@@ -357,7 +357,7 @@ pop-corn|EPSU||1|1
 crêpes|EPSU||1|1
 œufs en chocolat|EPSU||1|1
 lapins en chocolat|EPSU||1|1
-bougies d’anniversaire|EPSU||1|1
+bougies d’anniversaire|ENT||1|1
 légumes surgelés|SURG||1|1
 haricots verts surgelés|SURG||1|1
 petits pois surgelés|SURG||1|1
