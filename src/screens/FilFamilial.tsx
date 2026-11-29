@@ -1,8 +1,8 @@
 // Le fil réunit les publications de la maison et les ajouts aux albums, du plus récent au plus ancien.
-import { ArrowUp, BookOpen, Camera, CornerDownRight, HandHelping, Laugh, Video, ChartNoAxesColumn, Check, ChevronRight, Ellipsis, Heart, Images, MessageCircle, Plus, PartyPopper, Search, SlidersHorizontal, Smile, SmilePlus, Sparkles, Sun, UtensilsCrossed, X } from 'lucide-react'
+import { ArrowUp, BookOpen, Camera, CornerDownRight, HandHelping, PenLine, Laugh, Video, ChartNoAxesColumn, Check, ChevronRight, Ellipsis, Heart, Images, MessageCircle, Plus, PartyPopper, Search, SlidersHorizontal, Smile, SmilePlus, Sparkles, Sun, UtensilsCrossed, X } from 'lucide-react'
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { flushSync } from 'react-dom'
-import { prendrePhoto } from '../components/appareil'
+import { filmerVideo, prendrePhoto } from '../components/appareil'
 import { photoBlob } from '../components/folderSouvenirs'
 import { PhotoEditeur } from '../components/photoEditeur'
 import { PhotoEnGrand } from '../components/photoEnGrand'
@@ -15,7 +15,8 @@ import { lesPlusDonnees, motDe, RAPIDES, reaction, retenir } from '../lib/reacti
 import { select, success, tap } from '../lib/haptic'
 import { coeurs } from '../lib/fete'
 import { useHome } from '../lib/store'
-import { cleSticker, PERSO } from '../lib/stickers'
+import { chargerLesEmojis, cleSticker, PERSO } from '../lib/stickers'
+import { apercuBrouillon, effacerBrouillon, garderBrouillon, lireBrouillons, surBrouillons, type Brouillon } from '../lib/brouillons'
 import { photosDe, type FamilyState, type Folder, type FolderItem, type Member, type Moment } from '../lib/types'
 import { ago, compressImage, uid } from '../lib/util'
 import { Corbeille } from './Corbeille'
@@ -104,7 +105,29 @@ function Fil({ onAlbum, onAlbums }: { onAlbum: (id: string) => void; onAlbums: (
   const [discussion, setDiscussion] = useState<string | null>(null)
   const [chercher, setChercher] = useState(false)
   const [recherche, setRecherche] = useState('')
-  const [compose, setCompose] = useState<null | { fichier?: File; video?: File }>(null)
+  const [compose, setCompose] = useState<null | { fichier?: File; video?: File; brouillon?: Brouillon }>(null)
+  // les brouillons de cette personne (gardés sur ce téléphone), en haut du fil
+  const [brouillons, setBrouillons] = useState<Brouillon[]>([])
+  useEffect(() => {
+    let vivant = true
+    const lire = () => void lireBrouillons(state.family.id, state.me.id).then((b) => vivant && setBrouillons(b))
+    lire()
+    const fin = surBrouillons(lire)
+    // les émojis du tiroir, chargés d'avance : ils sont là dès qu'on l'ouvre
+    const t = window.setTimeout(() => chargerLesEmojis(), 1200)
+    return () => {
+      vivant = false
+      fin()
+      window.clearTimeout(t)
+    }
+  }, [state.family.id, state.me.id])
+  const reprendreBrouillon = async () => {
+    tap()
+    if (brouillons.length === 1) return setCompose({ brouillon: brouillons[0] })
+    const liste = brouillons.slice(0, 8)
+    const i = await choisir({ title: 'Tes brouillons', message: 'Gardés sur ce téléphone, vus par toi seul.', actions: liste.map((b) => ({ label: `${apercuBrouillon(b)} · ${ago(new Date(b.at).toISOString())}` })) })
+    if (i >= 0 && liste[i]) setCompose({ brouillon: liste[i] })
+  }
   // depuis : ouvert depuis une nouvelle publication, qui attend dessous (fermer le sondage y ramène)
   const [sondage, setSondage] = useState<{ question: string; photo?: Blob; depuis?: boolean } | null>(null)
   const [commentaires, setCommentaires] = useState<{ id: string; ecrire: boolean; repondre?: string } | null>(null)
@@ -234,12 +257,16 @@ function Fil({ onAlbum, onAlbums }: { onAlbum: (id: string) => void; onAlbums: (
     else if (r === 'galerie' || r === 'natif') photoInput.current?.click()
   }
 
-  // ── une vidéo : la filmer (l'appareil de l'iPhone) ou la choisir ; elle est préparée pendant qu'on écrit
+  // ── une vidéo : la filmer (l'appareil de Nidoo) ou la choisir ; elle est préparée pendant qu'on écrit
   const ajouterVideo = async () => {
     tap()
     const i = await choisir({ title: 'Une vidéo', message: `${dureeEnMots(VIDEO_FIL_MAX_S)} au plus : tu choisis le passage à garder.`, actions: [{ label: 'Filmer une vidéo' }, { label: 'Choisir dans la photothèque' }] })
-    if (i === 0) filmerInput.current?.click()
-    else if (i === 1) videoInput.current?.click()
+    if (i === 1) return videoInput.current?.click()
+    if (i !== 0) return
+    const r = await filmerVideo({ titre: 'Une vidéo pour le fil', galerie: true, maxS: VIDEO_FIL_MAX_S })
+    if (r instanceof File) setCompose({ video: r })
+    else if (r === 'galerie') videoInput.current?.click()
+    else if (r === 'natif') filmerInput.current?.click()
   }
 
   const commentairesDe = commentaires ? moments.find((m) => m.id === commentaires.id && !m.reply_to) : undefined
@@ -325,6 +352,20 @@ function Fil({ onAlbum, onAlbums }: { onAlbum: (id: string) => void; onAlbums: (
               {state.videos && <Raccourci icone={<Video size={21} strokeWidth={2.2} className="text-teinte" />} label="Vidéo" onClick={() => void ajouterVideo()} />}
               <Raccourci icone={<ChartNoAxesColumn size={19} strokeWidth={2.4} className="text-teinte" />} label="Sondage" onClick={() => { tap(); setSondage({ question: '' }) }} />
             </div>
+            {/* une publication pas finie : on la retrouve ici, on la reprend */}
+            {brouillons.length > 0 && (
+              <button
+                type="button"
+                onClick={() => void reprendreBrouillon()}
+                className="presse anim-entre mt-1.5 flex min-h-11 w-full items-center gap-2 rounded-[12px] border-t border-trait px-1.5 pt-1.5 text-left text-note"
+                aria-label={brouillons.length > 1 ? `${brouillons.length} brouillons. Reprendre` : `Brouillon : ${apercuBrouillon(brouillons[0])}. Reprendre`}
+              >
+                <PenLine size={16} strokeWidth={2.4} className="shrink-0 text-teinte" aria-hidden="true" />
+                <span className="shrink-0 font-bold text-teinte-fonce">{brouillons.length > 1 ? `${brouillons.length} brouillons` : 'Brouillon'}</span>
+                <span className="min-w-0 flex-1 truncate text-brume">{brouillons.length > 1 ? 'à reprendre' : apercuBrouillon(brouillons[0])}</span>
+                <span className="shrink-0 font-bold text-teinte-fonce">Reprendre</span>
+              </button>
+            )}
           </section>
         )}
 
@@ -403,6 +444,7 @@ function Fil({ onAlbum, onAlbums }: { onAlbum: (id: string) => void; onAlbums: (
           <NouvellePublication
             fichier={compose.fichier}
             video={compose.video}
+            brouillon={compose.brouillon}
             onSondage={(q) => setSondage({ ...q, depuis: true })}
             onDepart={() => (attendue.current = Date.now())}
             onClose={(ok) => {
@@ -1328,14 +1370,18 @@ function Commentaire({ c, aime, nbAime, nbReponses = 0, petit = false, cible = f
 
 // ═════════════════════════ Publier ═════════════════════════
 
-function NouvellePublication({ fichier, video: videoChoisie, onSondage, onDepart, onClose }: { fichier?: File; video?: File; onSondage: (q: { question: string; photo?: Blob }) => void; onDepart?: () => void; onClose: (publie: boolean) => void }) {
+function NouvellePublication({ fichier, video: videoChoisie, brouillon, onSondage, onDepart, onClose }: { fichier?: File; video?: File; brouillon?: Brouillon; onSondage: (q: { question: string; photo?: Blob }) => void; onDepart?: () => void; onClose: (publie: boolean) => void }) {
   const { state, run, toast } = useHome()
   const { me, family, folders, folderMembers, members } = state
-  const [texte, setTexte] = useState('')
+  const [texte, setTexte] = useState(brouillon?.texte ?? '')
+  // le brouillon de cette publication (repris, ou créé au premier « Garder en brouillon »)
+  const brouillonId = useRef(brouillon?.id ?? null)
+  // la vidéo telle qu'on l'a choisie : c'est elle que garde un brouillon
+  const videoSource = useRef<Blob | null>(null)
   // les photos de la publication (jusqu'à 10 quand la base sait les garder) ; la première fait la couverture
   const [photos, setPhotos] = useState<Photo_[]>([])
   const photo = photos[0] ?? null
-  const [sticker, setSticker] = useState<string | null>(null)
+  const [sticker, setSticker] = useState<string | null>(brouillon?.sticker ?? null)
   const [tiroir, setTiroir] = useState(false)
   // la photo qu'on décore (sa place dans la publication)
   const [decorer, setDecorer] = useState<{ i: number; file: File } | null>(null)
@@ -1358,11 +1404,12 @@ function NouvellePublication({ fichier, video: videoChoisie, onSondage, onDepart
 
   // plusieurs photos : seulement si la base sait les garder (sinon, une seule, comme avant)
   const max = state.photos && !album ? MAX_PHOTOS : 1
-  const poserPhotos = async (fs: File[]) => {
+  const poserPhotos = async (fs: File[], telles = false) => {
     const prises: Photo_[] = []
     for (const f of fs) {
       try {
-        const blob = await compressImage(f, 1600, 0.86)
+        // (celles d'un brouillon sont déjà prêtes : on ne les réduit pas une seconde fois)
+        const blob = telles ? f : await compressImage(f, 1600, 0.86)
         const url = URL.createObjectURL(blob)
         // sa forme, connue avant de l'afficher : le cadre ne change pas de taille sous les yeux
         const ratio = await new Promise<number>((ok) => {
@@ -1400,7 +1447,19 @@ function NouvellePublication({ fichier, video: videoChoisie, onSondage, onDepart
     })
   }
   useEffect(() => {
-    if (fichier) void poserPhoto(fichier)
+    // les émojis du tiroir : chargés tout de suite, pour qu'ils soient là au premier toucher sur « Sticker »
+    chargerLesEmojis()
+    if (brouillon) {
+      // un brouillon repris : son texte, ses photos (telles quelles), sa vidéo
+      if (brouillon.photos.length) void poserPhotos(brouillon.photos.map((b, k) => new File([b], `photo-${k}.jpg`, { type: b.type || 'image/jpeg' })), true)
+      else if (brouillon.video) poserVideo(new File([brouillon.video], 'video.mp4', { type: brouillon.video.type || 'video/mp4' }))
+      window.setTimeout(() => {
+        const z = zone.current
+        if (!z) return
+        z.focus()
+        z.setSelectionRange(z.value.length, z.value.length)
+      }, 350)
+    } else if (fichier) void poserPhoto(fichier)
     else if (videoChoisie) void poserVideo(videoChoisie)
     else window.setTimeout(() => zone.current?.focus(), 350)
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
@@ -1434,6 +1493,7 @@ function NouvellePublication({ fichier, video: videoChoisie, onSondage, onDepart
     else if (r === 'galerie' || r === 'natif') input.current?.click()
   }
   const poserVideo = (f: File) => {
+    videoSource.current = f
     setPhotos([])
     setSticker(null)
     setTiroir(false)
@@ -1443,8 +1503,12 @@ function NouvellePublication({ fichier, video: videoChoisie, onSondage, onDepart
     tap()
     await clavierRange()
     const i = await choisir({ title: 'Une vidéo', message: `${dureeEnMots(VIDEO_FIL_MAX_S)} au plus : tu choisis le passage à garder.`, actions: [{ label: 'Filmer une vidéo' }, { label: 'Choisir dans la photothèque' }] })
-    if (i === 0) filmerInput.current?.click()
-    else if (i === 1) videoInput.current?.click()
+    if (i === 1) return videoInput.current?.click()
+    if (i !== 0) return
+    const r = await filmerVideo({ titre: 'Une vidéo pour le fil', galerie: true, maxS: VIDEO_FIL_MAX_S })
+    if (r instanceof File) poserVideo(r)
+    else if (r === 'galerie') videoInput.current?.click()
+    else if (r === 'natif') filmerInput.current?.click()
   }
   const videoPrete = video?.etat === 'pret' && !!video.prep
   // une vidéo pour le fil alors que la base ne sait pas encore les garder : seulement dans un album
@@ -1469,14 +1533,53 @@ function NouvellePublication({ fichier, video: videoChoisie, onSondage, onDepart
     }
     if (ok) {
       success()
+      // publiée : son brouillon n'a plus lieu d'être
+      if (brouillonId.current) void effacerBrouillon(brouillonId.current)
+      brouillonId.current = null
       void clavierRange().then(() => {
         setPartie(true)
         window.setTimeout(() => onClose(true), 340)
       })
     } else setEnvoi(false)
   }
+  // ce qu'un brouillon garde : le texte, les photos (décorées comprises), le sticker, la vidéo choisie
+  const contenu = () => ({ texte, sticker, photos: photos.map((p) => p.blob), video: video ? videoSource.current : null })
+  const aGarder = () => !!(texte.trim() || photos.length || video || sticker)
+  const enBrouillon = async () => {
+    const id = brouillonId.current ?? uid()
+    brouillonId.current = id
+    return garderBrouillon({ id, famille: family.id, membre: me.id, at: Date.now(), ...contenu() })
+  }
+  // l'appli part en arrière-plan (un appel, une autre appli) : ce qu'on écrivait est gardé en brouillon, au cas où
+  const fraisRef = useRef({ aGarder, enBrouillon })
+  fraisRef.current = { aGarder, enBrouillon }
+  useEffect(() => {
+    const cache = () => {
+      if (document.visibilityState === 'hidden' && fraisRef.current.aGarder()) void fraisRef.current.enBrouillon()
+    }
+    document.addEventListener('visibilitychange', cache)
+    return () => document.removeEventListener('visibilitychange', cache)
+  }, [])
+  // Fermer sans publier (Elisa, 29 nov. : « une partie brouillon… qu'on peut écrire plus tard ») : la garder pour plus
+  // tard, ou la supprimer
   const fermer = async () => {
-    if ((texte.trim() || photo || video) && !(await confirmer({ title: 'Abandonner cette publication ?', confirm: 'Abandonner', destructive: true }))) return
+    if (!aGarder()) {
+      if (brouillonId.current) void effacerBrouillon(brouillonId.current)
+      vid.retirer()
+      return onClose(false)
+    }
+    await clavierRange()
+    const i = await choisir({
+      title: brouillon ? 'Garder les changements ?' : 'Garder cette publication pour plus tard ?',
+      message: 'Elle t’attendra en haut du fil, dans « Brouillon ».',
+      actions: [{ label: 'Garder en brouillon' }, { label: brouillon ? 'Supprimer le brouillon' : 'Supprimer', destructive: true }],
+    })
+    if (i < 0) return
+    if (i === 0) {
+      if (!(await enBrouillon())) return toast('Ce téléphone n’a pas pu garder le brouillon.', 'err')
+      success()
+    } else if (brouillonId.current) void effacerBrouillon(brouillonId.current)
+    brouillonId.current = null
     vid.retirer()
     onClose(false)
   }
@@ -1585,13 +1688,12 @@ function NouvellePublication({ fichier, video: videoChoisie, onSondage, onDepart
             placeholder={photos.length > 1 ? 'Dis quelques mots sur ces photos…' : photo ? 'Dis quelques mots sur cette photo…' : video ? 'Dis quelques mots sur cette vidéo…' : 'Un petit moment à partager\u00A0?'}
             aria-label="Texte de la publication"
             rows={1}
-            className={`block w-full resize-none bg-transparent px-4 pb-3 pt-2.5 text-encre outline-none placeholder:text-brume focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-teinte ${tailleTexte}`}
+            className={`block w-full resize-none bg-transparent px-4 pb-3 pt-2.5 text-encre outline-none placeholder:text-brume ${tailleTexte}`}
           />
 
           {/* pas d'idée ? des débuts de phrase, à toucher */}
           {!texte && seul && !tiroir && (
-            <div data-pas-envol role="group" aria-labelledby="fil-idees" className="-mt-1 px-4 pb-4">
-              <p id="fil-idees" className="mb-2 text-note font-semibold text-brume">Un début de phrase ?</p>
+            <div data-pas-envol role="group" aria-label="Des débuts de phrase" className="-mt-1 px-4 pb-4">
               <div className="flex flex-wrap gap-2">
                 {IDEES.map((i, k) => (
                   <button

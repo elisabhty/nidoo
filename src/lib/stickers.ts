@@ -275,3 +275,9 @@ export function prechargerStickers(k: Sticker[] | undefined, onLoad: () => void)
   for (const st of k ?? []) if (!stickerSrc(cleSticker(st), onLoad)) manque++
   return manque === 0
 }
+
+/** Charge d'avance les images des stickers (Elisa, 29 novembre : les émojis mettaient du temps à apparaître) :
+ *  quand le tiroir s'ouvre, elles sont déjà là. */
+export function chargerLesEmojis(cles: string[] = [...EMOJIS, ...PANDAS]) {
+  for (const k of cles) stickerSrc(k)
+}
