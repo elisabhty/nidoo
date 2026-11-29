@@ -4,7 +4,7 @@ Tout ce qui sert à vérifier — et à fabriquer — ce dont les figurines ont 
 d'habits sans défaut. Rien de tout ça n'est dans l'appli : ce sont des outils de travail (Python 3, `pip install
 numpy scipy pillow opencv-contrib-python-headless rembg onnxruntime playwright`).
 
-## Voir les 78 figurines avec le vrai code de l'appli
+## Voir les 82 figurines avec le vrai code de l'appli
 
 `banc.html` (à la racine) et `src/banc.tsx` affichent une grille de `<Character>` décrite dans l'adresse de la page.
 `banc.py` la construit (`vite build -c vite.banc.config.ts`), la sert et la photographie :
@@ -34,6 +34,12 @@ Le masque de chaque figurine (`public/art/persos/<id>-m.webp`) dit, pixel par pi
 
 Après avoir ajouté ou redessiné une figurine : `python3 sam.py <id>` puis `masques_ecrire.py --ecrire` et
 `tenues_ecrire.py`, et une planche pour vérifier.
+
+Les figurines avec du vitiligo (`v: true` dans `persos.ts` : f19, h19, fi7, gi7) : leurs taches claires ne ressemblent
+pas à leur peau, l'anatomie les range dans les habits (mains, cou, bras). `vitiligo_peau.py`, une seule fois juste après
+l'anatomie, les rend à la peau ; les jambes nues de fi7 aussi (sa robe est partagée aux hanches). Ces quatre-là ont
+été générées une par une : `scripts/decoupe_personnage_seul.py image.jpg <id>.webp` les découpe (fond enfermé entre
+les jambes compris).
 
 ## Les défauts de détourage
 

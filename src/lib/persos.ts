@@ -23,6 +23,8 @@ export type Perso = {
   b?: boolean
   /** grand-parent */
   s?: boolean
+  /** vitiligo : une figurine qu'on choisit soi-même, jamais proposée d'office */
+  v?: boolean
   label: string
   m: [number, number, number, number, number, number, number, number]
 }
@@ -106,6 +108,10 @@ export const PERSOS: Perso[] = [
   { id: 'b4', g: 'bebe', a: 3, t: 3, c: 'noir', label: 'Petit nœud rose', m: [0.0091, 0.4898, 0.5026, 0.6667, 0.7267, 0.0356, -0.0164, 0.9338] },
   { id: 'b5', g: 'bebe', a: 3, t: 4, c: 'noir', label: 'Cheveux courts', m: [0.0091, 0.4898, 0.4974, 0.6167, 0.7, 0.0305, -0.0164, 0.9338] },
   { id: 'b6', g: 'bebe', a: 3, t: 1, c: 'noir', label: 'Mèche noire', m: [0.0091, 0.4898, 0.4996, 0.5367, 0.66, 0.0327, -0.0164, 0.9338] },
+  { id: 'f19', g: 'femme', a: 0, t: 3, c: 'brun', v: true, label: 'Vitiligo, boucles brunes', m: [0.0091, 0.4114, 0.494, 0.5767, 0.7833, 0.0868, -0.0131, 0.8146] },
+  { id: 'h19', g: 'homme', a: 0, t: 4, c: 'noir', v: true, label: 'Vitiligo, cheveux courts', m: [0.0091, 0.4114, 0.4997, 0.4733, 0.5467, 0.1074, -0.0123, 0.7844] },
+  { id: 'fi7', g: 'fille', a: 2, t: 2, c: 'brun', v: true, label: 'Vitiligo, couettes', m: [0.0091, 0.4506, 0.5014, 0.57, 0.78, 0.0719, -0.0143, 0.8591] },
+  { id: 'gi7', g: 'garcon', a: 2, t: 3, c: 'noir', v: true, label: 'Vitiligo, boucles', m: [0.0091, 0.4506, 0.5045, 0.58, 0.5967, 0.0749, -0.0143, 0.8591] },
 ]
 
 export const GROUPS: { key: Group; label: string }[] = [
@@ -149,7 +155,7 @@ export function nearest(look: Look): Perso {
   let best = PERSOS[0]
   let score = -1e9
   for (const p of PERSOS) {
-    if (p.g !== group) continue
+    if (p.g !== group || p.v) continue
     let s = 0
     s -= Math.abs(p.t - tone) * 3
     if (p.c === hair) s += 3

@@ -40,7 +40,7 @@ export const TEINTS = [
 /** Reteindre des cheveux : le numéro de la couleur dans CHEVEUX (personnalise.ts), à partir de 1. */
 const TEINTURE: Partial<Record<Cheveux, number>> = { noir: 1, brun: 3, blond: 4, roux: 6, gris: 7 }
 
-type Fig = { id: string; g: string; a: number; t: number; c: string; l?: boolean; b?: boolean; s?: boolean }
+type Fig = { id: string; g: string; a: number; t: number; c: string; l?: boolean; b?: boolean; s?: boolean; v?: boolean }
 type AutresPeaux = Record<string, { t: number; b: number }[]>
 
 /** Les cheveux qu'on propose selon l'âge et le genre (pas de cheveux gris à 10 ans, pas de voile pour un homme). */
@@ -120,6 +120,8 @@ export function figurinePour(pr: Presentation, figurines: Fig[], peaux: AutresPe
   let meilleur: { k: number; a: number; q: number; x: number; score: number } | null = null
   for (let i = 0; i < figurines.length; i++) {
     const f = figurines[i]
+    // le vitiligo ne se devine pas : ces figurines-là, on les choisit soi-même dans la galerie
+    if (f.v) continue
     const n = noterFigurine(pr, f, peaux)
     if (!n) continue
     const score = n.score + hasard() * 0.6

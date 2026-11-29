@@ -59,3 +59,12 @@ test('pas de cheveux gris à 10 ans, pas de voile pour un homme', () => {
   assert.ok(!cheveuxPossibles({ age: 'enfant' }).some((c) => c.key === 'gris'))
   assert.ok(!cheveuxPossibles({ genre: 'homme' }).some((c) => c.key === 'voile'))
 })
+
+test('une figurine avec du vitiligo n’est jamais proposée d’office : on la choisit soi-même', () => {
+  const avec = [...FIG, { id: 'f19', g: 'femme', a: 0, t: 3, c: 'noir', v: true }]
+  // la même figurine sans vitiligo (f05) gagne, même placée après elle
+  const avant = [{ id: 'f19', g: 'femme', a: 0, t: 3, c: 'noir', v: true }, ...FIG]
+  const pr = { genre: 'femme', age: 'adulte', cheveux: 'noir', teint: 3 }
+  assert.equal(avec[figurinePour(pr, avec, PEAUX, sansHasard).k - 1].id, 'f05')
+  assert.equal(avant[figurinePour(pr, avant, PEAUX, sansHasard).k - 1].id, 'f05')
+})
