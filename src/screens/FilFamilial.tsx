@@ -7,7 +7,7 @@ import { photoBlob } from '../components/folderSouvenirs'
 import { PhotoEditeur } from '../components/photoEditeur'
 import { PhotoEnGrand } from '../components/photoEnGrand'
 import { StickerImg, StickerTray } from '../components/stickers'
-import { Art, Avatar, Btn, choisir, clavierRange, confirmer, Rond, Screen, SearchField, Sheet, useHauteurQuiTient, montrerDans } from '../components/ui'
+import { Art, Avatar, Btn, choisir, clavierRange, confirmer, Page, Rond, Screen, SearchField, Sheet, useHauteurQuiTient, montrerDans } from '../components/ui'
 import { QuiAReagi, ReactionImg, ToutesReactions } from '../components/reactions'
 import { ApercuVideo, CoupeVideo, useVideoAPreparer, VideoDuFil } from '../components/videos'
 import { dureeEnMots, VIDEO_FIL_MAX_S } from '../lib/video'
@@ -26,12 +26,24 @@ import { Apercu, insecable, Sondage, SondageCompose, Texte, Vocal, type NouvelEn
 // ═════════════════════════ L'onglet : le fil, la liste des albums, un album ═════════════════════════
 
 type Vue = { k: 'fil' } | { k: 'albums' } | { k: 'corbeille' } | { k: 'album'; id: string; depuis: 'fil' | 'albums' }
+type RaccourciFil = { id: string; onClose: () => void; onFil: () => void }
 
-export default function FilFamilial() {
+export default function FilFamilial({ raccourci }: { raccourci?: RaccourciFil }) {
   const { state } = useHome()
   const [vue, setVue] = useState<Vue>({ k: 'fil' })
   const album = vue.k === 'album' && state.folders.some((f) => f.id === vue.id) ? vue : null
   const liste = vue.k === 'albums' || vue.k === 'corbeille' || album?.depuis === 'albums'
+  const ouvrirAlbum = (id: string) => {
+    setVue({ k: 'album', id, depuis: 'fil' })
+    raccourci?.onFil()
+  }
+  const vueRaccourci = raccourci ? {
+    ...raccourci,
+    onFil: () => {
+      setVue({ k: 'fil' })
+      raccourci.onFil()
+    },
+  } : undefined
   // toucher l'onglet Fil quand on y est déjà : on revient au fil (comme sur l'iPhone)
   useEffect(() => {
     const f = (e: Event) => (e as CustomEvent<string>).detail === 'fil' && setVue({ k: 'fil' })
@@ -42,16 +54,16 @@ export default function FilFamilial() {
   // l'endroit où l'on était
   return (
     <>
-      <div className="h-full" hidden={vue.k !== 'fil' && !(vue.k === 'album' && !album)}>
-        <Fil onAlbum={(id) => setVue({ k: 'album', id, depuis: 'fil' })} onAlbums={() => setVue({ k: 'albums' })} />
+      <div className="h-full" hidden={!raccourci && vue.k !== 'fil' && !(vue.k === 'album' && !album)}>
+        <Fil onAlbum={ouvrirAlbum} onAlbums={() => setVue({ k: 'albums' })} raccourci={vueRaccourci} />
       </div>
       {liste && (
-        <div className="h-full" hidden={!!album || vue.k === 'corbeille'}>
+        <div className="h-full" hidden={!!raccourci || !!album || vue.k === 'corbeille'}>
           <AlbumsListe onOpen={(id) => setVue({ k: 'album', id, depuis: 'albums' })} onBack={() => setVue({ k: 'fil' })} onCorbeille={() => setVue({ k: 'corbeille' })} />
         </div>
       )}
-      {vue.k === 'corbeille' && <Corbeille onBack={() => setVue({ k: 'albums' })} />}
-      {album && <FolderView key={album.id} id={album.id} retour={album.depuis === 'albums' ? 'Albums' : 'Le fil'} onBack={() => setVue(album.depuis === 'albums' ? { k: 'albums' } : { k: 'fil' })} />}
+      {vue.k === 'corbeille' && <div className="h-full" hidden={!!raccourci}><Corbeille onBack={() => setVue({ k: 'albums' })} /></div>}
+      {album && <div className="h-full" hidden={!!raccourci}><FolderView key={album.id} id={album.id} retour={album.depuis === 'albums' ? 'Albums' : 'Le fil'} onBack={() => setVue(album.depuis === 'albums' ? { k: 'albums' } : { k: 'fil' })} /></div>}
     </>
   )
 }
@@ -97,7 +109,7 @@ function ceQuIlAFait(items: FolderItem[]) {
 
 // ═════════════════════════ Le fil ═════════════════════════
 
-function Fil({ onAlbum, onAlbums }: { onAlbum: (id: string) => void; onAlbums: () => void }) {
+function Fil({ onAlbum, onAlbums, raccourci }: { onAlbum: (id: string) => void; onAlbums: () => void; raccourci?: RaccourciFil }) {
   const { state, run } = useHome()
   const { me, members, moments, folders, folderItems } = state
   const peutCommenter = !!state.commentaires
@@ -270,6 +282,27 @@ function Fil({ onAlbum, onAlbums }: { onAlbum: (id: string) => void; onAlbums: (
   }
 
   const commentairesDe = commentaires ? moments.find((m) => m.id === commentaires.id && !m.reply_to) : undefined
+  const publicationVisee = raccourci && moments.find((m) => m.id === raccourci.id && !m.reply_to && !m.hors_fil && members.some((membre) => membre.id === m.member_id))
+  const cartePublication = (mo: Moment, depuisMaison = false) => {
+    const commentaires = coms.get(mo.id) ?? []
+    return (
+      <Publication
+        key={mo.id}
+        arrivee={!depuisMaison && arrivee === mo.id}
+        mo={mo}
+        coms={commentaires}
+        nbReponses={commentaires.reduce((n, c) => n + (coms.get(c.id)?.length ?? 0), 0)}
+        peutCommenter={peutCommenter}
+        discussionOuverte={discussion === mo.id}
+        onDiscussion={(ouverte) => setDiscussion(ouverte ? mo.id : null)}
+        onPhoto={setPlein}
+        onCommentaires={(repondre) => setCommentaires({ id: mo.id, ecrire: !!repondre, repondre })}
+        onNouvelAlbum={() => setNouvelAlbum({ garder: mo })}
+        onToutes={() => setReactionsDe(mo.id)}
+        onQui={() => setQuiDe(mo.id)}
+      />
+    )
+  }
   const fermerRecherche = () => {
     setChercher(false)
     setRecherche('')
@@ -279,6 +312,7 @@ function Fil({ onAlbum, onAlbums }: { onAlbum: (id: string) => void; onAlbums: (
   // les feuilles vont après l'écran, pas dedans : dans la zone qui défile, elles se décaleraient avec le fil
   return (
     <>
+    <div className="h-full" hidden={!!raccourci}>
     <Screen
       title="Le fil"
       trailing={
@@ -412,23 +446,7 @@ function Fil({ onAlbum, onAlbums }: { onAlbum: (id: string) => void; onAlbums: (
             ))}
           <ParPaquets items={masquee ? visibles.filter((e) => e.id !== masquee) : visibles} cle={chercher ? 'recherche:' + q : filtre}>
             {(e) =>
-              e.k === 'post' ? (
-                <Publication
-                  key={e.id}
-                  arrivee={arrivee === e.id}
-                  mo={e.mo}
-                  coms={coms.get(e.mo.id) ?? []}
-                  nbReponses={(coms.get(e.mo.id) ?? []).reduce((n, c) => n + (coms.get(c.id)?.length ?? 0), 0)}
-                  peutCommenter={peutCommenter}
-                  discussionOuverte={discussion === e.id}
-                  onDiscussion={(ouverte) => setDiscussion(ouverte ? e.id : null)}
-                  onPhoto={setPlein}
-                  onCommentaires={(repondre) => setCommentaires({ id: e.mo.id, ecrire: !!repondre, repondre })}
-                  onNouvelAlbum={() => setNouvelAlbum({ garder: e.mo })}
-                  onToutes={() => setReactionsDe(e.mo.id)}
-                  onQui={() => setQuiDe(e.mo.id)}
-                />
-              ) : (
+              e.k === 'post' ? cartePublication(e.mo) : (
                 <AjoutAlbum key={e.id} a={e.a} onAlbum={() => onAlbum(e.a.folder.id)} onPhoto={setPlein} />
               )
             }
@@ -436,6 +454,18 @@ function Fil({ onAlbum, onAlbums }: { onAlbum: (id: string) => void; onAlbums: (
         </section>}
       </div>
     </Screen>
+    </div>
+
+      {raccourci && (
+        <Page title="Dans le fil" back="Maison" onClose={raccourci.onClose}>
+          <div className="px-4">
+            {publicationVisee ? cartePublication(publicationVisee, true) : (
+              <p role="status" className="groupe p-4 text-sous text-brume">Cette publication n’est plus disponible.</p>
+            )}
+            <Btn kind="gris" className="mt-4" onClick={raccourci.onFil}>Ouvrir le fil</Btn>
+          </div>
+        </Page>
+      )}
 
       {compose && (
         // pendant le sondage, la publication reste là, cachée, avec son texte et sa photo : fermer le sondage

@@ -11,6 +11,7 @@ export type HomeStory = {
   title: string
   detail: string
   target: 'fil' | 'organiser' | 'famille'
+  publicationId?: string
   event?: FamEvent
   /** la date de l'événement (pour la petite pastille calendrier) */
   at?: Date
@@ -92,6 +93,7 @@ export function homeStories(state: Sources, meId: string, next: NextEvent, now =
       title: photo.body?.trim() ? `« ${extrait(photo.body, 50)} »` : moi ? (video ? 'Ta vidéo est dans le fil' : 'Ta photo est dans le fil') : video ? `Une vidéo de ${qui(photo)}` : `Une photo de ${qui(photo)}`,
       detail: autres ? `Et ${autres} autre${autres > 1 ? 's' : ''} photo${autres > 1 ? 's' : ''} ou vidéo${autres > 1 ? 's' : ''} cette semaine` : moi ? 'Toute la famille peut la voir' : video ? 'Touche pour la regarder' : 'Touche pour la voir en grand',
       target: 'fil',
+      publicationId: photo.id,
       member: byId.get(photo.member_id),
       image: photo.image_url ?? photo.poster_url ?? null,
     })
@@ -108,6 +110,7 @@ export function homeStories(state: Sources, meId: string, next: NextEvent, now =
       title: message.audio_path ? `Un message vocal${message.duree ? ` de ${duree(message.duree)}` : ''}` : `« ${extrait(message.body ?? '')} »`,
       detail: moi ? 'Ton dernier message dans le fil' : autres ? `Et ${autres} autre${autres > 1 ? 's' : ''} message${autres > 1 ? 's' : ''} à lire` : `Réponds à ${qui(message)} dans le fil`,
       target: 'fil',
+      publicationId: message.id,
       member: byId.get(message.member_id),
       vocal: !!message.audio_path,
     })

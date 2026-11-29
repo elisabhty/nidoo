@@ -57,26 +57,34 @@ export default function App() {
   const { status, error, state, retry, requests, api, reload } = useStore()
   const [tab, setTab] = useState<Tab>('maison')
   const [visited, setVisited] = useState<Tab[]>(['maison'])
+  const [publication, setPublication] = useState<{ maison: string; id: string } | null>(null)
+  const raccourciFil = tab === 'fil' && publication?.maison === state?.family.id ? publication : null
   const panes = useRef<HTMLDivElement>(null)
   /** Le haut d'un onglet (Elisa, 21 novembre : « à chaque appui, que les onglets reviennent en haut »). */
   const enHaut = (t: Tab, doux: boolean) => {
     const scroll = Array.from(panes.current?.querySelectorAll<HTMLElement>(`[data-tab="${t}"] .no-bar`) ?? []).find(el => el.getClientRects().length > 0 && el.scrollHeight > el.clientHeight)
     scroll?.scrollTo({top:0,behavior:doux && !window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'smooth' : 'auto'})
   }
-  const navigate = (next: Tab) => {
+  const navigate = (next: Tab, remonter = true) => {
     // le même onglet : on remonte en douceur ; un autre : il s'ouvre en haut, pas là où on l'avait laissé
-    if(next === tab) {
+    if (remonter && next === tab) {
       enHaut(next, true)
       window.dispatchEvent(new CustomEvent('nidoo:onglet', {detail: next}))
     }
-    else requestAnimationFrame(() => requestAnimationFrame(() => enHaut(next, false)))
+    else if (remonter) requestAnimationFrame(() => requestAnimationFrame(() => enHaut(next, false)))
+    if (next !== 'fil' || remonter) setPublication(null)
     setVisited(current => current.includes(next) ? current : [...current, next])
     setTab(next)
   }
-  const [showIncoming, setShowIncoming] = useState(false)
-  const go = (g: Go) => {
-    if (g === 'recus') {setShowIncoming(true); return}
-    navigate(g)
+  const [attention, setAttention] = useState<{ dessin?: string } | null>(null)
+  const go = (g: Go, remonter = true) => {
+    if (g === 'recus') {setAttention({}); return}
+    navigate(g, remonter)
+  }
+  const ouvrirPublication = (id: string) => {
+    if (!state) return
+    setPublication({ maison: state.family.id, id })
+    navigate('fil', false)
   }
   // Les widgets de l'écran d'accueil (iPhone) : ils suivent la maison, et ouvrent l'appli au bon endroit.
   useEffect(() => {
@@ -132,7 +140,7 @@ export default function App() {
         const demande = demandeDuChemin(chemin)
         if (chemin === 'recus') {
           navigate('maison')
-          setShowIncoming(true)
+          setAttention({})
         } else if (chemin === 'ouest') {
           // « Où est la famille » : l'onglet Famille, et la carte
           demanderOuEst()
@@ -171,7 +179,7 @@ export default function App() {
     }
   })
   useEffect(() => {
-    if (tab !== 'fil' || !state) return
+    if (tab !== 'fil' || !state || raccourciFil) return
     const t = new Date().toISOString()
     setFilVu(t)
     try {
@@ -179,7 +187,7 @@ export default function App() {
     } catch {
       /* sans conséquence */
     }
-  }, [tab, state?.moments.length, state?.folderItems.length]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [tab, raccourciFil, state?.moments.length, state?.folderItems.length]) // eslint-disable-line react-hooks/exhaustive-deps
   // les publications, les commentaires et ce qui arrive dans les albums, des autres, depuis la dernière visite
   const filNonLus = state
     ? state.moments.filter((m) => m.member_id !== state.me.id && m.created_at > filVu).length +
@@ -202,8 +210,14 @@ export default function App() {
         {status === 'ready' && state && (
           <>
             <div ref={panes} className="nidoo-panes h-full" key={state.family.id}>
-              <div id="nidoo-tab-maison" data-tab="maison" hidden={tab !== 'maison'} className="h-full"><Home go={go} active={tab === 'maison'} /></div>
-              {visited.includes('fil') && <div id="nidoo-tab-fil" data-tab="fil" hidden={tab !== 'fil'} className="h-full"><FilFamilial /></div>}
+              <div id="nidoo-tab-maison" data-tab="maison" hidden={tab !== 'maison'} className="h-full"><Home go={go} ouvrirPublication={ouvrirPublication} active={tab === 'maison'} /></div>
+              {visited.includes('fil') && <div id="nidoo-tab-fil" data-tab="fil" hidden={tab !== 'fil'} className="h-full">
+                <FilFamilial raccourci={raccourciFil ? {
+                  id: raccourciFil.id,
+                  onClose: () => navigate('maison', false),
+                  onFil: () => setPublication(null),
+                } : undefined} />
+              </div>}
               {visited.includes('organiser') && <div id="nidoo-tab-organiser" data-tab="organiser" hidden={tab !== 'organiser'} className="h-full"><Organize /></div>}
               {visited.includes('famille') && <div id="nidoo-tab-famille" data-tab="famille" hidden={tab !== 'famille'} className="h-full"><Family onGuide={() => setGuide(true)} /></div>}
             </div>
@@ -248,8 +262,11 @@ export default function App() {
               })}
             </nav>
 
-            {tab === 'maison' && showIncoming && !guide && <Incoming onClose={() => setShowIncoming(false)} />}
-            {tab !== 'maison' && !guide && <DrawingBanner onOpen={() => navigate('maison')} />}
+            {tab === 'maison' && attention && !guide && <Incoming dessinPrioritaire={attention.dessin} onClose={() => setAttention(null)} />}
+            {tab !== 'maison' && !guide && <DrawingBanner onOpen={(dessin) => {
+              navigate('maison', false)
+              setAttention({ dessin })
+            }} />}
             {guide && <Guide onClose={closeGuide} />}
             <LiveInvites />
           </>

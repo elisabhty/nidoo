@@ -355,7 +355,7 @@ export function IncomingDrawing({ d, more, onReply, onSeen, onLater }: { d: Draw
 }
 
 /** Bandeau discret sur les autres onglets : un dessin vient d'arriver. */
-export function DrawingBanner({ onOpen }: { onOpen: () => void }) {
+export function DrawingBanner({ onOpen }: { onOpen: (id: string) => void }) {
   const { state } = useHome()
   const unseen = useUnseenDrawings(state)
   const d = unseen[unseen.length - 1]
@@ -371,7 +371,7 @@ export function DrawingBanner({ onOpen }: { onOpen: () => void }) {
     <button
       onClick={() => {
         tap()
-        onOpen()
+        onOpen(d.id)
       }}
       className="anim-hud verre absolute inset-x-3 z-50 flex items-center gap-3 rounded-[22px] p-2.5 pr-3 text-left shadow-flottant"
       style={{ top: 'calc(var(--sat) + 6px)' }}

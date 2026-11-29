@@ -13,7 +13,7 @@ import { Art, AuDessus, Avatar, Rond, Screen, Segments, Vide, Btn, montrerDans, 
 import { choc, select, success, tap, warn } from '../lib/haptic'
 import { bravo, confettis } from '../lib/fete'
 import { useHome } from '../lib/store'
-import { useDemandeOrganiser } from '../lib/demandes'
+import { useDemandeOrganiser, type DemandeOrganiser } from '../lib/demandes'
 import { titreCalendrier } from '../lib/calendrier'
 import type { EventKind, FamEvent, ListItem, ListKind, Member } from '../lib/types'
 import { anniversaireDe } from '../lib/naissance'
@@ -572,7 +572,7 @@ function envolerTexte(champ: HTMLInputElement, texte: string, id: string) {
  * Courses : la quantité de chaque article, rangé dans son rayon ; des idées (souvent ajoutés, pour aller avec).
  * À faire : pour qui, choisi dans la carte où l'on écrit ; les filtres au-dessus de la liste.
  */
-function Liste({ kind, actif }: { kind: ListKind; actif: boolean }) {
+function Liste({ kind, actif, raccourci }: { kind: ListKind; actif: boolean; raccourci?: DemandeOrganiser }) {
   const { state, api, reload, toast } = useHome()
   const { me, members, family } = state
   const [title, setTitle] = useState('')
@@ -591,6 +591,8 @@ function Liste({ kind, actif }: { kind: ListKind; actif: boolean }) {
   const tuilesAvant = useRef<string[]>([])
   const [changes, setChanges] = useState<Record<string, { done?: boolean; parti?: boolean; titre?: string }>>({})
   const champ = useRef<HTMLInputElement>(null)
+  const ligneVisee = useRef<HTMLButtonElement>(null)
+  const dernierRaccourci = useRef<DemandeOrganiser>()
 
   const titreSaisie = tache ? 'Ajouter une tâche' : 'Ajouter un article'
 
@@ -626,6 +628,25 @@ function Liste({ kind, actif }: { kind: ListKind; actif: boolean }) {
   const navigation = useListPage(choisies, 5, kind + filtre)
   const todoVisible = tache ? (filtre === 'terminees' ? [] : navigation.visible) : todo
   const doneVisible = tache ? (filtre === 'terminees' ? navigation.visible : []) : done
+  const setPage = navigation.setPage
+  useLayoutEffect(() => {
+    if (!raccourci) return
+    setFiltre('toutes')
+    setEditing(false)
+    setPage(1)
+  }, [raccourci, setPage])
+  const cibleVisible = !!raccourci?.tache && filtre === 'toutes' && todoVisible.some((i) => i.id === raccourci.tache)
+  useEffect(() => {
+    if (!actif || !cibleVisible || dernierRaccourci.current === raccourci) return
+    const frame = requestAnimationFrame(() => {
+      const bouton = ligneVisee.current
+      if (!bouton || !bouton.getClientRects().length) return
+      dernierRaccourci.current = raccourci
+      montrerDans(bouton, 'center', false)
+      bouton.focus({ preventScroll: true })
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [actif, cibleVisible, raccourci])
 
   // courses : les idées, et la liste rangée par rayon
   const nomsListe = todo.map((i) => lireArticle(i.title).nom)
@@ -888,7 +909,7 @@ function Liste({ kind, actif }: { kind: ListKind; actif: boolean }) {
       <Ligne key={cleDe(i)} entre={nouvelles.current.has(cleDe(i))} partant={partants.includes(i.id)} adieu={adieux.includes(i.id)} range={ranges.includes(i.id)}>
         <div className={`flex items-center ${arrivees.includes(cle(tache ? i.title : art.nom)) ? 'ligne-arrive' : ''} ${dernier || (!tache && !editing && !attente && estVague(art.nom)) ? '' : 'border-b border-trait'}`}>
           {/* le gris du toucher s'arrête avant la quantité, avec un peu d'air (Elisa, 21 novembre) */}
-          <button onClick={(e) => basculer(i, e.currentTarget)} className={`presse-ligne flex min-h-[54px] min-w-0 flex-1 items-center gap-3 py-2 pl-4 pr-3 text-left ${!tache && !editing ? 'rounded-r-[16px]' : ''}`} aria-label={`Cocher ${i.title}`}>
+          <button ref={i.id === raccourci?.tache ? ligneVisee : undefined} onClick={(e) => basculer(i, e.currentTarget)} className={`presse-ligne flex min-h-[54px] min-w-0 flex-1 items-center gap-3 py-2 pl-4 pr-3 text-left ${i.id === raccourci?.tache ? 'focus:bg-teinte-doux' : ''} ${!tache && !editing ? 'rounded-r-[16px]' : ''}`} aria-label={`Cocher ${i.title}`}>
             {barres.includes(i.id) ? <span className="coche-saut flex h-[26px] w-[26px] shrink-0 items-center justify-center rounded-full bg-teinte text-white"><Check size={16} strokeWidth={3.2} /></span> : <Coche fait={false} />}
             <span className="min-w-0 flex-1">
               <span className="block text-corps"><span data-titre-ligne={cleDe(i)} className={barres.includes(i.id) ? 'barre-lente' : ''}>{tache ? i.title : art.nom}</span></span>
@@ -1223,9 +1244,11 @@ export default function Organize() {
   const [vue, setVue] = useState<Vue>('liste')
   const [adding, setAdding] = useState<{ day?: Date; kind?: EventKind; pour?: Member } | null>(null)
   const [open, setOpen] = useState<Ouvert | null>(null)
+  const [raccourciTaches, setRaccourciTaches] = useState<DemandeOrganiser>()
   // un widget demande l'agenda (et la fiche d'un événement), les tâches ou les courses
   useDemandeOrganiser((d) => {
     choisirSegment(d.seg)
+    setRaccourciTaches(d.seg === 'tache' ? d : undefined)
     if (d.seg === 'agenda') setVue('liste')
     const e = d.evt ? state.events.find((x) => x.id === d.evt) : undefined
     if (e) {
@@ -1370,7 +1393,7 @@ export default function Organize() {
         ) : null}
         {listesVisitees.map((kind) => (
           <div key={kind} hidden={seg !== kind || undefined}>
-            <Liste kind={kind} actif={seg === kind} />
+            <Liste kind={kind} actif={seg === kind} raccourci={kind === 'tache' ? raccourciTaches : undefined} />
           </div>
         ))}
       </Screen>

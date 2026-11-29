@@ -1,5 +1,6 @@
 import { AlignLeft, Cake, CalendarClock, CalendarDays, CalendarPlus, Camera, Check, Plus, ChevronDown, ChevronRight, Clock, X, Frame, Images, MapPin, Navigation, PenLine, Repeat, Share, SlidersHorizontal, Sticker as StickerIcon, Timer, Trash2, Undo2, Users } from 'lucide-react'
 import { forwardRef, memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { attentionsEnAttente } from '../lib/attentions'
 import { rebond } from '../lib/rebond'
 import { moodOf, MOODS, THOUGHTS, thoughtOf } from '../lib/data'
 import { Smiley } from './Smiley'
@@ -606,12 +607,16 @@ export function ThoughtSheet({ onClose, to }: { onClose: () => void; to?: Member
 
 // ───────── Attentions reçues ─────────
 
-export function Incoming({ onClose }: {onClose?: () => void}) {
+export function Incoming({ dessinPrioritaire, onClose }: { dessinPrioritaire?: string; onClose?: () => void }) {
   const { state, run } = useHome()
   const [reply, setReply] = useState<string | null | undefined>(undefined)
+  const [enCours, setEnCours] = useState(false)
+  const verrou = useRef(false)
   const drawings = useUnseenDrawings(state)
-  const unseen = state.thoughts.filter((t) => t.to_member === state.me.id && !t.seen_at)
-  const t = unseen[unseen.length - 1] // la plus ancienne d'abord
+  const file = attentionsEnAttente(state.thoughts, drawings, state.me.id, dessinPrioritaire)
+  const premiere = file[0]
+  const restant = file.length - 1
+  const t = premiere?.kind === 'geste' ? premiere.item : undefined
   const id = t?.id
   const kind = t?.kind
   useEffect(() => {
@@ -619,14 +624,18 @@ export function Incoming({ onClose }: {onClose?: () => void}) {
   }, [id, kind])
   const sheet = reply !== undefined && <DrawSheet to={reply} onClose={() => {setReply(undefined); onClose?.()}} />
   if (!t) {
-    const d = drawings[0]
+    const d = premiere?.kind === 'dessin' ? premiere.item : undefined
     if (!d || reply !== undefined) return sheet || null
     return (
       <IncomingDrawing
+        key={d.id}
         d={d}
-        more={drawings.length - 1}
+        more={restant}
         onLater={onClose}
-        onSeen={() => {markDrawingsSeen([d.id]); onClose?.()}}
+        onSeen={() => {
+          markDrawingsSeen([d.id])
+          if (!restant) onClose?.()
+        }}
         onReply={() => {
           markDrawingsSeen([d.id])
           setReply(d.to_member ? d.from_member : null)
@@ -635,39 +644,46 @@ export function Incoming({ onClose }: {onClose?: () => void}) {
     )
   }
   const from = state.members.find((m) => m.id === t.from_member)
-  if (!from) return null
+  const nom = from?.display_name ?? 'Un proche'
   const th = thoughtOf(t.kind)
   const art = `geste-${t.kind}`
-  const seen = async () => {if(await run((api) => api.markSeen([t.id]))) onClose?.()}
-  const back = async () => {
-    const ok = await run(async (api) => {
-      await api.markSeen([t.id])
-      await api.sendThought(state.family.id, state.me.id, from.id, 'calin')
-    }, `Câlin envoyé à ${from.display_name}`)
-    if(ok) onClose?.()
+  const avancer = async (calin = false) => {
+    if (verrou.current) return
+    verrou.current = true
+    setEnCours(true)
+    try {
+      const ok = await run(async (api) => {
+        if (calin && from) await api.sendThought(state.family.id, state.me.id, from.id, 'calin')
+        await api.markSeen([t.id])
+      }, calin ? `Câlin envoyé à ${nom}` : undefined)
+      if (ok && !restant) onClose?.()
+    } finally {
+      verrou.current = false
+      setEnCours(false)
+    }
   }
 
   if (reply !== undefined) return sheet || null
   return (
     <div className="absolute inset-0 z-40 flex items-center justify-center px-9" role="dialog" aria-modal="true" aria-label="Attention reçue">
       <div className="anim-fondu absolute inset-0 bg-black/35 backdrop-blur-md" />
-      <Envol art={art} />
+      <Envol key={t.id} art={art} />
       <div className="anim-pop relative z-[60] w-full max-w-[310px] rounded-[34px] bg-fond px-5 pb-5 pt-7 text-center shadow-[0_30px_80px_-20px_rgba(29,26,43,0.5)]">
         <div className="relative mx-auto w-fit">
           <span className="anim-bat inline-block">
-            <Avatar m={from} size={96} />
+            {from ? <Avatar m={from} size={96} /> : <Art name="geste-coeur" size={96} />}
           </span>
           <Art name={art} size={46} className="absolute -bottom-2 -right-4 drop-shadow-md" />
         </div>
         <p className="mt-4 font-rond text-titre2">
-          {from.display_name} {th.said}
+          {nom} {th.said}
         </p>
         {t.message && <p className="mt-3 rounded-[18px] bg-carte px-4 py-3 text-corps">« {t.message} »</p>}
-        <Btn className="mt-5" onClick={back}>Lui renvoyer un câlin</Btn>
-        <Btn kind="gris" className="mt-2" onClick={seen}>
-          {unseen.length > 1 ? `Suivant (${unseen.length - 1} de plus)` : `Merci, ${from.display_name}`}
+        {from && <Btn className="mt-5" disabled={enCours} onClick={() => void avancer(true)}>Lui renvoyer un câlin</Btn>}
+        <Btn kind="gris" className="mt-2" disabled={enCours} onClick={() => void avancer()}>
+          {restant > 0 ? `Suivant (${restant} de plus)` : from ? `Merci, ${nom}` : 'Merci'}
         </Btn>
-        {onClose && <button onClick={onClose} className="mt-1 min-h-11 text-sous text-teinte-fonce">Revoir plus tard</button>}
+        {onClose && <button onClick={onClose} disabled={enCours} className="mt-1 min-h-11 text-sous text-teinte-fonce">Revoir plus tard</button>}
       </div>
     </div>
   )

@@ -1,6 +1,7 @@
 import { Capacitor } from '@capacitor/core'
 import { ALargeSmall, ChevronRight, LayoutGrid, type LucideIcon } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { attentionsEnAttente } from '../lib/attentions'
 import { confettis } from '../lib/fete'
 import { success, tap } from '../lib/haptic'
 import { anniversaireDe, naissanceEnAttente, naissanceProfil } from '../lib/naissance'
@@ -97,7 +98,7 @@ export function CarteDuMoment({ onAction, onPresence }: { onAction: (a: ActionMo
   const confort = useConfort()
   const others = members.filter((m) => m.id !== me.id)
   const received = useUnseenDrawings(state)
-  const pendingThoughts = state.thoughts.filter((t) => t.to_member === me.id && !t.seen_at)
+  const attentions = attentionsEnAttente(state.thoughts, received, me.id)
   // une carte rangée ou faite : la suivante attendra la prochaine ouverture (une chose à la fois)
   const [repos, setRepos] = useState(false)
   const [notifs, setNotifs] = useState(reponseNotifications)
@@ -115,13 +116,13 @@ export function CarteDuMoment({ onAction, onPresence }: { onAction: (a: ActionMo
   }
 
   const cartes: (Carte | null)[] = []
-  if (received.length || pendingThoughts.length) {
-    const de = pendingThoughts[pendingThoughts.length - 1]?.from_member ?? received[0]?.from_member
-    const m = members.find((x) => x.id === de)
+  if (attentions[0]) {
+    const premiere = attentions[0]
+    const m = members.find((x) => x.id === premiere.item.from_member)
     cartes.push({
       k: 'pense',
-      titre: `${m?.display_name ?? 'Un proche'} pense à toi`,
-      texte: 'Voir les attentions reçues',
+      titre: premiere.kind === 'dessin' ? `Une attention de ${m?.display_name ?? 'la famille'}` : `${m?.display_name ?? 'Un proche'} pense à toi`,
+      texte: attentions.length > 1 ? `${attentions.length} attentions à découvrir` : 'Découvrir cette attention',
       visuel: m ? <Avatar m={m} size={40} /> : <Art name="geste-coeur" size={40} />,
       go: () => onAction({ k: 'recus' }),
     })

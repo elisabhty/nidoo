@@ -69,7 +69,7 @@ export function upcoming(events: ReturnType<typeof useHome>['state']['events'], 
 
 const PLAYED = SCENES_JOUEES
 
-export default function Home({ go, active = true }: { go: (t: Go) => void; active?: boolean }) {
+export default function Home({ go, ouvrirPublication, active = true }: { go: (t: Go, remonter?: boolean) => void; ouvrirPublication: (id: string) => void; active?: boolean }) {
   const { state, toast, run, api, reload } = useHome()
   const [sheet, setSheet] = useState<Open>(null)
   const [scene, setScene] = useState<HouseScene | null>(null)
@@ -126,10 +126,13 @@ export default function Home({ go, active = true }: { go: (t: Go) => void; activ
   const histoires = homeStories(state, me.id, prochain)
   const evenementAvenir = histoires.find((h) => h.kind === 'evenement')
   const nouvelle = histoires.find((h) => h.kind === 'photo' || h.kind === 'message')
-  const tachesRestantes = state.items.filter((i) => i.kind === 'tache' && !i.done).length
-  const organiser = (seg: 'agenda' | 'tache') => {
-    demanderOrganiser({ seg })
-    go('organiser')
+  const publicationId = nouvelle?.publicationId
+  const taches = state.items.filter((i) => i.kind === 'tache' && !i.done)
+  const tacheUnique = taches.length === 1 ? taches[0] : undefined
+  const responsable = members.find((m) => m.id === tacheUnique?.assigned_to)
+  const organiser = (seg: 'agenda' | 'tache', tache?: string) => {
+    demanderOrganiser({ seg, tache })
+    go('organiser', !tache)
   }
   const lieux = useLieux(aventAction)
   const care = useCare(() => lieux.open({ k: 'centre', achat: { article: 'croquettes', retour: 'Retour à Maison' } }))
@@ -151,11 +154,18 @@ export default function Home({ go, active = true }: { go: (t: Go) => void; activ
           />,
         ]
       : []),
-    ...(!simple && tachesRestantes > 0
-      ? [<LigneMaison key="taches" titre={`${tachesRestantes} tâche${tachesRestantes > 1 ? 's' : ''} à faire`} detail="La liste de la maison" icone={<ListChecks size={20} />} teinte="menthe" onClick={() => organiser('tache')} />]
+    ...(!simple && taches.length > 0
+      ? [<LigneMaison
+          key="taches"
+          titre={tacheUnique?.title ?? `${taches.length} tâches à faire`}
+          detail={responsable ? responsable.id === me.id ? 'À faire · Pour toi' : `À faire · Pour ${responsable.display_name}` : 'À faire · La liste de la maison'}
+          icone={<ListChecks size={20} />}
+          teinte="menthe"
+          onClick={() => organiser('tache', tacheUnique?.id)}
+        />]
       : []),
-    ...(!simple && nouvelle
-      ? [<LigneMaison key="fil" titre={nouvelle.title} detail={`Dans le fil · ${nouvelle.label}`} icone={<PortraitNouvelle h={nouvelle} />} teinte="lavande" onClick={() => go('fil')} />]
+    ...(!simple && nouvelle && publicationId
+      ? [<LigneMaison key="fil" titre={nouvelle.title} detail={`Dans le fil · ${nouvelle.label}`} icone={<PortraitNouvelle h={nouvelle} />} teinte="lavande" onClick={() => ouvrirPublication(publicationId)} />]
       : []),
   ]
   const aRetenir = momentPresent || lignesPourToi.length > 0

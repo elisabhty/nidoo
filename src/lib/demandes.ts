@@ -4,7 +4,7 @@ import { useEffect, useRef } from 'react'
 // l'agenda, les tâches ou les courses, et parfois la fiche d'un événement. L'onglet n'est peut-être pas encore
 // affiché quand la demande arrive : elle attend qu'il la prenne.
 
-export type DemandeOrganiser = { seg: 'agenda' | 'tache' | 'course'; evt?: string }
+export type DemandeOrganiser = { seg: 'agenda' | 'tache' | 'course'; evt?: string; tache?: string }
 
 let enAttente: DemandeOrganiser | null = null
 const ecoutes = new Set<(d: DemandeOrganiser) => void>()
