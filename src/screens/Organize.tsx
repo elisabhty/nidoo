@@ -1,6 +1,6 @@
 import { ListPages, useListPage } from '../components/listNavigation'
 import { BookOpen, Check, ChevronLeft, ChevronRight, MapPin, Minus, Pencil, Plus, Trash2, Users } from 'lucide-react'
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { additionner, AUTRES, cle, completer, comprendre, ecrireArticle, estVague, iconeDe, precisions, lireArticle, memeArticle, lireQte, moinsUn, plusUn, pourAllerAvec, qteCourte, qteLisible, RAYONS, rayonDe, retenir, souvent } from '../lib/courses'
 import { occasionProche, recetteDe, recettesAvec, recettesDe, recettesDuMoment, type Recette } from '../lib/recettes'
 import { evenementsAVenir, jourCourt, useLienTaches } from '../lib/lienTaches'
@@ -421,9 +421,16 @@ function Coche({ fait }: { fait: boolean }) {
 /** Une ligne de la liste. Retirée (poubelle ou « Retirer ») : elle frémit, s'efface en glissant un peu, et la place
  *  se referme d'un seul mouvement. Plus de bande rouge ni de fond rose, plus de glisser pour retirer (Elisa, 21 novembre :
  *  « j'aime pas le truc rouge qui apparaît, ça sert à rien »). */
-function Ligne({ children, partant = false, range = false, adieu = false }: { children: ReactNode; partant?: boolean; range?: boolean; adieu?: boolean }) {
+function Ligne({ children, partant = false, range = false, adieu = false, entre = false }: { children: ReactNode; partant?: boolean; range?: boolean; adieu?: boolean; entre?: boolean }) {
+  // une ligne qui arrive ouvre sa place en douceur : les lignes dessous glissent, elles ne sautent plus
+  const [ouverte, setOuverte] = useState(!entre)
+  useLayoutEffect(() => {
+    if (ouverte) return
+    const i = requestAnimationFrame(() => requestAnimationFrame(() => setOuverte(true)))
+    return () => cancelAnimationFrame(i)
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
   return (
-    <div className={`grid transition-[grid-template-rows,opacity] duration-[320ms] ease-[cubic-bezier(0.32,0.72,0,1)] ${partant ? 'delay-[140ms]' : ''} ${partant || range ? 'grid-rows-[0fr] opacity-0' : 'grid-rows-[1fr]'}`}>
+    <div className={`grid transition-[grid-template-rows,opacity] duration-[320ms] ease-[cubic-bezier(0.32,0.72,0,1)] ${partant ? 'delay-[140ms]' : ''} ${partant || range || !ouverte ? 'grid-rows-[0fr] opacity-0' : 'grid-rows-[1fr]'}`}>
       <div className="min-h-0 overflow-hidden">
         <div
           className={`bg-carte ${adieu && !partant ? 'adieu' : ''}`}
@@ -469,12 +476,68 @@ function Quantite({ qte, nom, onChange, onRetirer }: { qte: string; nom: string;
       >
         {moins === null ? <Trash2 key="poubelle" size={15} strokeWidth={2.4} className="anim-pop" /> : <Minus size={16} strokeWidth={3} />}
       </button>
-      <span key={qte} className="anim-pop min-w-[24px] whitespace-nowrap px-0.5 text-center text-sous font-extrabold text-encre" aria-live="polite">{qteCourte(q)}</span>
+      {/* de l'air de chaque côté de la quantité (Elisa, 29 nov. : « le kg est trop rapproché du + ») */}
+      <span key={qte} className="anim-pop min-w-[30px] whitespace-nowrap px-2 text-center text-sous font-extrabold text-encre" aria-live="polite">{qteCourte(q)}</span>
       <button type="button" onPointerDown={garderLeClavier} onClick={() => plus && (select(), onChange(plus))} aria-label={`Plus de ${nom}`} className="presse cible flex h-8 w-8 items-center justify-center rounded-full bg-carte text-teinte-fonce shadow-[0_1px_2px_rgba(29,26,43,0.08)]">
         <Plus size={16} strokeWidth={3} />
       </button>
     </span>
   )
+}
+
+/** Ce qu'on vient d'écrire quitte le champ et glisse jusqu'à sa ligne, qui ouvre sa place pendant ce temps ; il s'y
+ *  pose d'un petit ressort, la ligne s'éclaire et le téléphone le sent (Elisa, 29 nov. : « la micro-interaction ici
+ *  est bof » ; avant, une ligne pâle apparaissait d'un coup, puis clignait quand le serveur répondait). */
+function envolerTexte(champ: HTMLInputElement, texte: string, id: string) {
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  const depart = champ.getBoundingClientRect()
+  const st = getComputedStyle(champ)
+  const fantome = document.createElement('span')
+  fantome.textContent = texte
+  fantome.setAttribute('aria-hidden', 'true')
+  const haut = depart.top + (depart.height - parseFloat(st.fontSize) * 1.3) / 2
+  Object.assign(fantome.style, {
+    position: 'fixed', left: `${depart.left + parseFloat(st.paddingLeft || '0')}px`, top: `${haut}px`, margin: '0', zIndex: '90',
+    font: st.font, lineHeight: '1.3', color: st.color, whiteSpace: 'nowrap', pointerEvents: 'none', transformOrigin: '0 0', willChange: 'transform',
+  })
+  document.body.appendChild(fantome)
+  let essais = 0
+  const viser = () => {
+    const cible = document.querySelector<HTMLElement>(`[data-titre-ligne="${CSS.escape(id)}"]`)
+    if (!cible) {
+      if (++essais < 6) return requestAnimationFrame(viser)
+      return fantome.remove()
+    }
+    cible.style.opacity = '0'
+    const r = cible.getBoundingClientRect()
+    const f = fantome.getBoundingClientRect()
+    const echelle = parseFloat(getComputedStyle(cible).fontSize) / parseFloat(st.fontSize)
+    // alignés sur leur milieu (le fantôme et la ligne n'ont pas la même hauteur de ligne)
+    const dx = r.left - f.left
+    const dy = r.top + r.height / 2 - (f.top + (f.height * echelle) / 2)
+    // Nunito est une police variable : le gras du champ s'affine en vol jusqu'à celui de la ligne, ils se fondent
+    const poids0 = Number(st.fontWeight) || 600
+    const poids1 = Number(getComputedStyle(cible).fontWeight) || 400
+    const vol = fantome.animate(
+      [
+        { transform: 'translate(0, 0) scale(1)', fontWeight: poids0 },
+        { transform: `translate(${dx * 0.55}px, ${dy * 0.5 - 14}px) scale(${1 + (echelle - 1) * 0.5})`, fontWeight: (poids0 + poids1) / 2, offset: 0.45 },
+        { transform: `translate(${dx}px, ${dy}px) scale(${echelle})`, fontWeight: poids1 },
+      ],
+      { duration: 480, easing: 'cubic-bezier(0.32, 0.72, 0, 1)', fill: 'forwards' },
+    )
+    vol.onfinish = () => {
+      cible.style.transition = 'opacity 0.1s ease-out'
+      cible.style.opacity = ''
+      fantome.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 100, fill: 'forwards' }).onfinish = () => fantome.remove()
+      window.setTimeout(() => (cible.style.transition = ''), 200)
+      select()
+      // le rond à cocher accueille la ligne d'un petit rebond
+      const rond = cible.closest('button')?.firstElementChild
+      rond?.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.2)' }, { transform: 'scale(1)' }], { duration: 380, easing: 'cubic-bezier(0.3, 1.5, 0.5, 1)' })
+    }
+  }
+  requestAnimationFrame(viser)
 }
 
 /**
@@ -507,6 +570,16 @@ function Liste({ kind }: { kind: ListKind }) {
   const aVenir = tache && peutLier ? evenementsAVenir(state.events) : []
   const evtDe = (id?: string | null) => (id ? state.events.find((e) => e.id === id) : undefined)
   const enAttente = ajouts.filter((a) => !reels.some((i) => !a.connus.has(i.id) && i.title === a.title))
+  // la ligne enregistrée garde la place (et la clé) de celle qu'on venait d'ajouter : elle ne se redessine pas,
+  // plus de clignement quand le serveur répond
+  const clesStables = useRef(new Map<string, string>())
+  for (const a of ajouts) {
+    const r = reels.find((i) => !a.connus.has(i.id) && i.title === a.title)
+    if (r && !clesStables.current.has(r.id)) clesStables.current.set(r.id, a.id)
+  }
+  const cleDe = (i: ListItem) => clesStables.current.get(i.id) ?? i.id
+  // les lignes ajoutées ici, pendant qu'on regarde : elles ouvrent leur place en arrivant
+  const nouvelles = useRef(new Set<string>())
   const items = [
     ...reels
       .filter((i) => !changes[i.id]?.parti)
@@ -664,6 +737,9 @@ function Liste({ kind }: { kind: ListKind }) {
     marquerArrivee(tache ? t : lireArticle(t).nom)
     const evt = tache && peutLier ? pourEvt : null
     const tmp = { id: `attente-${Date.now()}-${Math.random()}`, family_id: family.id, kind, title: t, done: false, done_by: null, assigned_to: tache ? to : null, created_by: me.id, created_at: new Date().toISOString(), event_id: evt, connus: new Set(state.items.map((i) => i.id)) }
+    nouvelles.current.add(tmp.id)
+    // écrit dans le champ : le texte quitte le champ et glisse jusqu'à sa ligne
+    if (!texte && champ.current) envolerTexte(champ.current, tache ? t : lireArticle(t).nom, tmp.id)
     setAjouts((a) => [...a, tmp])
     if (tache) { setFiltre('toutes'); navigation.setPage(1) }
     const pour = tache ? to : null
@@ -780,13 +856,13 @@ function Liste({ kind }: { kind: ListKind }) {
     const attente = i.id.startsWith('attente-')
     const art = lireArticle(i.title)
     return (
-      <Ligne key={i.id} partant={partants.includes(i.id)} adieu={adieux.includes(i.id)} range={ranges.includes(i.id)}>
-        <div className={`flex items-center ${attente ? 'ligne-arrive-pop opacity-70' : ''} ${arrivees.includes(cle(tache ? i.title : art.nom)) ? 'ligne-arrive' : ''} ${dernier || (!tache && !editing && !attente && estVague(art.nom)) ? '' : 'border-b border-trait'}`}>
+      <Ligne key={cleDe(i)} entre={nouvelles.current.has(cleDe(i))} partant={partants.includes(i.id)} adieu={adieux.includes(i.id)} range={ranges.includes(i.id)}>
+        <div className={`flex items-center ${arrivees.includes(cle(tache ? i.title : art.nom)) ? 'ligne-arrive' : ''} ${dernier || (!tache && !editing && !attente && estVague(art.nom)) ? '' : 'border-b border-trait'}`}>
           {/* le gris du toucher s'arrête avant la quantité, avec un peu d'air (Elisa, 21 novembre) */}
           <button onClick={(e) => basculer(i, e.currentTarget)} className={`presse-ligne flex min-h-[54px] min-w-0 flex-1 items-center gap-3 py-2 pl-4 pr-3 text-left ${!tache && !editing ? 'rounded-r-[16px]' : ''}`} aria-label={`Cocher ${i.title}`}>
             {barres.includes(i.id) ? <span className="coche-saut flex h-[26px] w-[26px] shrink-0 items-center justify-center rounded-full bg-teinte text-white"><Check size={16} strokeWidth={3.2} /></span> : <Coche fait={false} />}
             <span className="min-w-0 flex-1">
-              <span className="block text-corps"><span className={barres.includes(i.id) ? 'barre-lente' : ''}>{tache ? i.title : art.nom}</span></span>
+              <span className="block text-corps"><span data-titre-ligne={cleDe(i)} className={barres.includes(i.id) ? 'barre-lente' : ''}>{tache ? i.title : art.nom}</span></span>
               {!tache && !editing && estVague(art.nom) && <span className="mt-0.5 block text-note font-semibold text-peche-fonce">{decomposes.includes(i.id) ? 'D’autres ?' : 'Lesquels ?'}</span>}
               {tache && evtDe(i.event_id) && (
                 <span className="mt-0.5 flex items-center gap-1 text-note font-semibold text-teinte-fonce">
