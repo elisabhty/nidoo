@@ -27,7 +27,7 @@ import Onboarding from './Onboarding'
 import { OuEstApercu, OuEstPage } from '../components/ouEst'
 import { LettresCode, useCopie } from '../components/copie'
 import { nouveauPetit, petitDe, PetitSheet, type Petit } from '../components/petit'
-import { useDemandeOuEst } from '../lib/demandes'
+import { useDemandeOuEst, useDemandeInviter } from '../lib/demandes'
 import { autoActif, etatDirect, reglerAuto, retirerRendezVous } from '../lib/direct'
 import { reglerGrandTexte, reglerModeSimple, useConfort } from '../lib/confort'
 import { HEURE_QUESTION, reglerRituel, rituelActif } from '../lib/rituels'
@@ -162,6 +162,11 @@ export default function Family({ onGuide }: { onGuide: () => void }) {
   useDemandeOuEst(() => {
     setSection('proches')
     setOuEst(true)
+  })
+  // depuis l'accueil, « Faire venir tes proches » : l'invitation, tout de suite
+  useDemandeInviter(() => {
+    setSection('proches')
+    setSheet('invitation')
   })
   const [dessin, setDessin] = useState<{ to: string | null } | null>(null)
   const [dessins, setDessins] = useState<Drawing | null>(null)

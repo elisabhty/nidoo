@@ -1,4 +1,4 @@
-import { CalendarDays, ChevronRight, Heart, ListChecks, MessageCircleHeart } from 'lucide-react'
+import { CalendarDays, ChevronRight, Heart, ListChecks, MessageCircleHeart, UserRoundPlus } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useAvent } from '../components/avent'
 import { DefisDuJour, QuestionSheet } from '../components/defis'
@@ -8,8 +8,7 @@ import { DecorPage, GoneSheet, useGone } from '../components/decor'
 import { DrawingsSheet } from '../components/drawing'
 import { DrawSheet } from '../components/planche'
 import { HousePhotosSheet } from '../components/housePhotos'
-import { InvitationAccueil } from '../components/invitationAccueil'
-import { nouveauPetit, PetitSheet, type Petit } from '../components/petit'
+import { PetitSheet, type Petit } from '../components/petit'
 import { housePhotoSlots, housePhotoSources } from '../lib/housePhotos'
 import House, { type HouseScene } from '../components/House'
 import { myTurns } from '../components/jeux'
@@ -25,10 +24,10 @@ import { StarsSheet } from '../components/stars'
 import { Art, Avatar, choisir, montrerDans, Volet } from '../components/ui'
 import type { AventAction } from '../lib/avent'
 import { challengeOfDay } from '../lib/data'
-import { demanderOrganiser } from '../lib/demandes'
+import { demanderInviter, demanderOrganiser } from '../lib/demandes'
 import { feel, tap } from '../lib/haptic'
 import { shareInvite } from '../lib/share'
-import { codeExpire, codeValable, voitLeCode } from '../lib/invitation'
+import { codeValable, voitLeCode } from '../lib/invitation'
 import { homeStories, type HomeStory } from '../lib/homeStories'
 import { GAMES } from '../lib/jeux'
 import { PARTIES } from '../lib/parties'
@@ -320,7 +319,22 @@ export default function Home({ go, active = true }: { go: (t: Go) => void; activ
                 gold={state.owned.includes('gamelle:or')}
               />
             </div>
-            {!simple && others.length > 0 && (
+            {/* seul dans la maison : une ligne qui mène à l'invitation, à la place de la grande carte (Elisa, 29 nov. :
+                « ça nous enlève la carte qui sert à rien, et ça passe directement à Dans la maison ») */}
+            {actifs === 0 && (
+              <LigneMaison
+                titre="Faire venir tes proches"
+                detail="Invite-les à entrer dans la maison"
+                icone={<UserRoundPlus size={20} />}
+                teinte="lavande"
+                onClick={() => {
+                  demanderInviter()
+                  go('famille')
+                }}
+                accueil
+              />
+            )}
+            {!simple && actifs > 0 && (
               <LigneMaison
                 titre="Créer une attention"
                 detail="Un petit mot, un dessin ou une carte"
@@ -332,13 +346,6 @@ export default function Home({ go, active = true }: { go: (t: Go) => void; activ
             )}
           </section>
 
-          {actifs === 0 && (
-            <InvitationAccueil
-              code={voitLeCode(me) && !codeExpire(family) ? family.invite_code : null}
-              onInviter={() => void inviter()}
-              onPetit={() => (tap(), setSheet({ k: 'petit', p: nouveauPetit() }))}
-            />
-          )}
 
           {/* les lieux juste sous « Créer une attention » (demande d'Elisa, 29 novembre) */}
           {!simple && (

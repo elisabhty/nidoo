@@ -64,3 +64,28 @@ export function useDemandeOuEst(f: () => void) {
     }
   }, [])
 }
+
+// « Faire venir tes proches » (l'accueil, Elisa, 29 novembre) : l'onglet Famille s'ouvre sur l'invitation.
+let inviterEnAttente = false
+const ecoutesInviter = new Set<() => void>()
+
+export function demanderInviter() {
+  inviterEnAttente = true
+  for (const f of ecoutesInviter) f()
+}
+
+export function useDemandeInviter(f: () => void) {
+  const actuelle = useRef(f)
+  actuelle.current = f
+  useEffect(() => {
+    const prendre = () => {
+      inviterEnAttente = false
+      actuelle.current()
+    }
+    if (inviterEnAttente) prendre()
+    ecoutesInviter.add(prendre)
+    return () => {
+      ecoutesInviter.delete(prendre)
+    }
+  }, [])
+}
