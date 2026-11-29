@@ -1111,13 +1111,6 @@ html.grand-texte .maison-defi-etat { position: static; flex: none; margin-left: 
   .maison-ligne-accueil:hover { background: #eee5fb; }
   .maison-jeu:hover, .maison-defi:hover { filter: brightness(0.98); }
 }
-@media (min-width: 960px) and (min-height: 570px) and (pointer: fine) {
-  html:not(.grand-texte) .maison-en-bref:has(#home-lieux) {
-    grid-template-columns: 1.2fr 1fr;
-    align-items: start;
-    gap: 22px;
-  }
-}
 
 .nidoo-details summary { list-style: none; }
 .nidoo-details summary::-webkit-details-marker { display: none; }

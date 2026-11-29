@@ -263,6 +263,25 @@ export default function Home({ go, active = true }: { go: (t: Go) => void; activ
             />
           )}
 
+          {/* les lieux juste sous « Créer une attention » (demande d'Elisa, 29 novembre) */}
+          {!simple && (
+            <section className="mx-4 mt-5" aria-labelledby="home-lieux">
+              <h2 id="home-lieux" className="mb-2 px-1 font-rond text-titre3">Dans la maison</h2>
+              <div className="maison-lieux">
+                {[
+                  { k: 'compagnon' as const, label: 'Compagnon', icon: state.pet ? <PetFigure pet={state.pet} className="h-12 w-12" /> : <Art name="pet-chat" size={46} /> },
+                  { k: 'potager' as const, label: 'Potager', icon: <Art name={state.plots[0]?.plant ?? 'plant-pousse'} size={46} /> },
+                  { k: 'centre' as const, label: 'Boutiques', icon: <Art name="centre-commercial" size={48} /> },
+                ].map(({ k, label, icon }) => (
+                  <button key={k} type="button" onClick={() => (tap(), lieux.open({ k }))} className="maison-lieu presse">
+                    <span className="maison-lieu-image" aria-hidden="true">{icon}</span>
+                    <span className="text-note font-extrabold text-encre">{label}</span>
+                  </button>
+                ))}
+              </div>
+            </section>
+          )}
+
           {simple ? (
             /* le mode simple : quatre grands boutons, l'essentiel d'un toucher (réunion UX du 29 novembre) */
             <section className="mx-4 mt-5 grid grid-cols-2 gap-3" aria-label="L’essentiel">
@@ -352,23 +371,6 @@ export default function Home({ go, active = true }: { go: (t: Go) => void; activ
               </div>
             </section>
 
-            {!simple && (
-              <section className="min-w-0" aria-labelledby="home-lieux">
-                <h2 id="home-lieux" className="mb-2 px-1 font-rond text-titre3">Dans la maison</h2>
-                <div className="maison-lieux">
-                  {[
-                    { k: 'compagnon' as const, label: 'Compagnon', icon: state.pet ? <PetFigure pet={state.pet} className="h-12 w-12" /> : <Art name="pet-chat" size={46} /> },
-                    { k: 'potager' as const, label: 'Potager', icon: <Art name={state.plots[0]?.plant ?? 'plant-pousse'} size={46} /> },
-                    { k: 'centre' as const, label: 'Boutiques', icon: <Art name="centre-commercial" size={48} /> },
-                  ].map(({ k, label, icon }) => (
-                    <button key={k} type="button" onClick={() => (tap(), lieux.open({ k }))} className="maison-lieu presse">
-                      <span className="maison-lieu-image" aria-hidden="true">{icon}</span>
-                      <span className="text-note font-extrabold text-encre">{label}</span>
-                    </button>
-                  ))}
-                </div>
-              </section>
-            )}
           </div>
 
         </div>
