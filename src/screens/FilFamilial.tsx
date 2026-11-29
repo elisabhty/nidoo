@@ -1,11 +1,8 @@
-// L'onglet Fil, devenu un fil d'actualité façon Facebook (Elisa, 27 novembre : « comme un fil Facebook, fusionner
-// souvenirs et le fil actuel »). En haut, « Quoi de neuf ? » pour publier (à toute la famille, ou dans un album) ;
-// puis les albums (les anciens Souvenirs) ; puis le fil : les publications, des plus récentes aux plus anciennes, avec
-// leurs réactions et leurs commentaires, et ce que chacun ajoute dans les albums qu'on partage avec lui.
-import { ArrowUp, BookOpen, Camera, HandHelping, Laugh, Video, BookmarkCheck, BookmarkPlus, ChartNoAxesColumn, Check, ChevronRight, Ellipsis, Heart, Images, MessageCircle, Plus, PartyPopper, Search, Smile, SmilePlus, Sparkles, Sun, UtensilsCrossed, X } from 'lucide-react'
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+// Le fil réunit les publications de la maison et les ajouts aux albums, du plus récent au plus ancien.
+import { ArrowUp, BookOpen, Camera, HandHelping, Laugh, Video, ChartNoAxesColumn, Check, ChevronRight, Ellipsis, Heart, Images, MessageCircle, Plus, PartyPopper, Search, SlidersHorizontal, Smile, SmilePlus, Sparkles, Sun, UtensilsCrossed, X } from 'lucide-react'
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { flushSync } from 'react-dom'
 import { prendrePhoto } from '../components/appareil'
-import { FolderCover } from '../components/folder'
 import { photoBlob } from '../components/folderSouvenirs'
 import { PhotoEditeur } from '../components/photoEditeur'
 import { PhotoEnGrand } from '../components/photoEnGrand'
@@ -15,7 +12,6 @@ import { QuiAReagi, ReactionImg, ToutesReactions } from '../components/reactions
 import { ApercuVideo, CoupeVideo, useVideoAPreparer, VideoDuFil } from '../components/videos'
 import { dureeEnMots, VIDEO_FIL_MAX_S } from '../lib/video'
 import { lesPlusDonnees, motDe, RAPIDES, reaction, retenir } from '../lib/reactions'
-import { folderStats } from '../lib/folders'
 import { select, success, tap } from '../lib/haptic'
 import { coeurs } from '../lib/fete'
 import { useHome } from '../lib/store'
@@ -105,6 +101,7 @@ function Fil({ onAlbum, onAlbums }: { onAlbum: (id: string) => void; onAlbums: (
   const { me, members, moments, folders, folderItems } = state
   const peutCommenter = !!state.commentaires
   const [filtre, setFiltre] = useState<Filtre>('tout')
+  const [discussion, setDiscussion] = useState<string | null>(null)
   const [chercher, setChercher] = useState(false)
   const [recherche, setRecherche] = useState('')
   const [compose, setCompose] = useState<null | { fichier?: File; video?: File }>(null)
@@ -157,12 +154,23 @@ function Fil({ onAlbum, onAlbums }: { onAlbum: (id: string) => void; onAlbums: (
   // les filtres : « Tout », puis seulement ce que le fil contient (et celui qu'on regarde). Plus de « Vocaux » : on
   // ne peut plus en publier depuis le 27 novembre (Elisa, 29 nov.) ; ceux d'avant s'écoutent toujours dans « Tout »
   const filtres = ([
-    ['tout', 'Tout'],
+    ['tout', 'Tout le fil'],
     ['photos', 'Photos'],
     ['videos', 'Vidéos'],
     ['sondages', 'Sondages'],
     ['albums', 'Ajouts aux albums'],
   ] as const).filter(([k]) => k === 'tout' || k === filtre || entrees.some((e) => passe(e, k)))
+
+  const labelFiltre = filtres.find(([k]) => k === filtre)?.[1]
+  const choisirFiltre = async () => {
+    tap()
+    const choix = await choisir({
+      title: 'Afficher dans le fil',
+      actions: filtres.map(([k, label]) => ({ label: k === filtre ? `${label} · affiché` : label })),
+    })
+    const selection = filtres[choix]?.[0]
+    if (selection && selection !== filtre) setFiltre(selection)
+  }
 
   // ── de nouvelles publications pendant qu'on lit plus bas : une pastille pour remonter
   const racine = useRef<HTMLDivElement>(null)
@@ -300,7 +308,7 @@ function Fil({ onAlbum, onAlbums }: { onAlbum: (id: string) => void; onAlbums: (
 
         {/* publier : « Quoi de neuf ? », et les raccourcis */}
         {!chercher && (
-          <section className="mx-4 rounded-[23px] bg-carte p-3 shadow-carte" aria-label="Publier">
+          <section className="fil-carte mx-4 p-3" aria-label="Publier">
             <div className="flex items-center gap-2.5">
               <Avatar m={me} size={38} />
               <button
@@ -312,7 +320,7 @@ function Fil({ onAlbum, onAlbums }: { onAlbum: (id: string) => void; onAlbums: (
                 <ChevronRight size={17} className="shrink-0" aria-hidden="true" />
               </button>
             </div>
-            <div className={`mt-2.5 grid gap-1 border-t border-trait pt-2 ${state.videos ? 'grid-cols-3' : 'grid-cols-2'}`}>
+            <div className={`mt-1 grid gap-1 pt-1 ${state.videos ? 'grid-cols-3' : 'grid-cols-2'}`}>
               <Raccourci icone={<Images size={20} strokeWidth={2.2} className="text-teinte" />} label="Photo" onClick={() => void ajouterPhoto()} />
               {state.videos && <Raccourci icone={<Video size={21} strokeWidth={2.2} className="text-teinte" />} label="Vidéo" onClick={() => void ajouterVideo()} />}
               <Raccourci icone={<ChartNoAxesColumn size={19} strokeWidth={2.4} className="text-teinte" />} label="Sondage" onClick={() => { tap(); setSondage({ question: '' }) }} />
@@ -320,18 +328,19 @@ function Fil({ onAlbum, onAlbums }: { onAlbum: (id: string) => void; onAlbums: (
           </section>
         )}
 
-        {/* les albums (les anciens Souvenirs) */}
-        {!chercher && <AccesAlbums onTout={onAlbums} onNouveau={() => setNouvelAlbum({})} />}
-        {!chercher && entrees.length > 0 && <h2 className="mx-5 mt-4 font-rond text-titre3">Dernières publications</h2>}
-
-        {/* les filtres, seulement quand il y a de quoi trier */}
-        {!chercher && entrees.length > 0 && filtres.length > 1 && (
-          <div className="mt-2 flex flex-wrap gap-1.5 px-4 pb-1" role="group" aria-label="Filtrer les publications">
-            {filtres.map(([k, label]) => (
-              <button key={k} onClick={() => { select(); setFiltre(k) }} aria-pressed={filtre === k} className={`presse flex min-h-11 shrink-0 items-center rounded-full px-3.5 text-note font-bold transition-colors ${filtre === k ? 'bg-teinte text-white' : 'bg-carte text-encre shadow-carte'}`}>
-                {label}
+        {!chercher && (
+          <div className="mx-4 mt-3 flex flex-wrap items-baseline justify-between gap-x-2">
+            <h2 className="pl-1 font-rond text-titre3">{filtre === 'tout' ? 'Publications' : labelFiltre}</h2>
+            <div className="flex flex-wrap gap-1" role="group" aria-label="Outils du fil">
+              {entrees.length > 0 && filtres.length > 1 && (
+                <button type="button" onClick={() => void choisirFiltre()} aria-haspopup="dialog" aria-label={filtre !== 'tout' ? `Filtrer les publications : ${labelFiltre}` : 'Filtrer les publications'} className={`fil-outil presse ${filtre !== 'tout' ? 'bg-teinte-doux text-teinte-fonce' : ''}`}>
+                  <SlidersHorizontal size={17} aria-hidden="true" /> Filtrer
+                </button>
+              )}
+              <button type="button" onClick={() => (tap(), onAlbums())} className="fil-outil presse">
+                <BookOpen size={17} aria-hidden="true" /> Albums
               </button>
-            ))}
+            </div>
           </div>
         )}
 
@@ -344,7 +353,7 @@ function Fil({ onAlbum, onAlbums }: { onAlbum: (id: string) => void; onAlbums: (
         )}
 
         {/* le fil */}
-        {(!chercher || q) && <section className="mt-2.5 space-y-3" aria-label={chercher ? 'Résultats de recherche' : 'Publications'}>
+        {(!chercher || q) && <section className="mx-4 mt-2 space-y-3.5" aria-label={chercher ? 'Résultats de recherche' : 'Publications'}>
           {visibles.length === 0 &&
             (entrees.length === 0 && !q ? (
               <div className="flex flex-col items-center px-8 pb-6 pt-8 text-center">
@@ -369,6 +378,8 @@ function Fil({ onAlbum, onAlbums }: { onAlbum: (id: string) => void; onAlbums: (
                   mo={e.mo}
                   coms={coms.get(e.mo.id) ?? []}
                   peutCommenter={peutCommenter}
+                  discussionOuverte={discussion === e.id}
+                  onDiscussion={(ouverte) => setDiscussion(ouverte ? e.id : null)}
                   onPhoto={setPlein}
                   onCommentaires={() => setCommentaires({ id: e.mo.id, ecrire: false })}
                   onNouvelAlbum={() => setNouvelAlbum({ garder: e.mo })}
@@ -479,42 +490,6 @@ function Raccourci({ icone, label, onClick }: { icone: ReactNode; label: string;
   )
 }
 
-// ═════════════════════════ Accès aux albums ═════════════════════════
-
-function AccesAlbums({ onTout, onNouveau }: { onTout: () => void; onNouveau: () => void }) {
-  const { state } = useHome()
-  const { folders, folderItems } = state
-  const photos = useMemo(() => folders
-    .filter((f) => !f.parent_id)
-    .map((f) => ({ f, ...folderStats(folders, folderItems, f) }))
-    .sort((a, b) => b.last - a.last)
-    .slice(0, 2), [folders, folderItems])
-  const nombre = folders.filter((f) => !f.parent_id).length
-  return (
-    <div className="mx-4 mt-3 flex flex-wrap items-center gap-x-2 rounded-[19px] border border-trait bg-carte px-2 py-1" role="group" aria-label="Albums">
-      <button type="button" onClick={() => (tap(), onTout())} className="presse flex min-h-[54px] min-w-[155px] flex-1 items-center gap-2.5 rounded-[14px] px-2 text-left">
-        {photos.length ? (
-          <span className="flex shrink-0 items-center pl-0.5" aria-hidden="true">
-            {photos.map(({ f, cover }, i) => (
-              <span key={f.id} className={`relative h-8 w-8 overflow-hidden rounded-lg ring-2 ring-white ${i ? '-ml-1.5' : ''}`}>
-                <FolderCover folder={f} url={cover} size="sm" />
-              </span>
-            ))}
-          </span>
-        ) : <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-teinte-doux text-teinte-fonce"><BookOpen size={18} aria-hidden="true" /></span>}
-        <span className="min-w-0 flex-1">
-          <span className="block text-sous font-extrabold">Voir les albums</span>
-          <span className="block text-legende text-brume">{nombre ? `${nombre} album${nombre === 1 ? '' : 's'}` : 'Tes souvenirs partagés'}</span>
-        </span>
-        <ChevronRight size={16} className="shrink-0 text-brume" aria-hidden="true" />
-      </button>
-      <button type="button" onClick={() => (tap(), onNouveau())} className="presse flex min-h-11 items-center gap-1 rounded-xl px-2 text-note font-bold text-teinte-fonce">
-        <Plus size={16} aria-hidden="true" /> Nouvel album
-      </button>
-    </div>
-  )
-}
-
 /** La barre du bas masque une partie du fil sur mobile. La barre latérale ne masque pas le contenu. */
 function hautDeLaBarreDuBas(zone: DOMRect, el: Element) {
   const barre = el.closest('.app-frame')?.querySelector('nav.ios-tabbar:not(.barre-cachee)')
@@ -563,13 +538,32 @@ function useReagir() {
   }
 }
 
-function Publication({ mo, coms, peutCommenter, onPhoto, onCommentaires, onNouvelAlbum, onToutes, onQui, arrivee = false }: { mo: Moment; coms: Moment[]; peutCommenter: boolean; arrivee?: boolean; onPhoto: (url: string, toutes?: string[]) => void; onCommentaires: () => void; onNouvelAlbum: () => void; onToutes: () => void; onQui: () => void }) {
+function Publication({
+  mo, coms, peutCommenter, discussionOuverte, onDiscussion, onPhoto, onCommentaires, onNouvelAlbum, onToutes, onQui, arrivee = false,
+}: {
+  mo: Moment
+  coms: Moment[]
+  peutCommenter: boolean
+  discussionOuverte: boolean
+  onDiscussion: (ouverte: boolean) => void
+  onPhoto: (url: string, toutes?: string[]) => void
+  onCommentaires: () => void
+  onNouvelAlbum: () => void
+  onToutes: () => void
+  onQui: () => void
+  arrivee?: boolean
+}) {
   // La publication qu'on vient de publier (Elisa, 29 nov. : « elle descend pas jusqu'à la publication » ; « pas assez
   // ouf ») : le fil glisse d'abord jusqu'à sa place, pour qu'on la voie en entier ; puis elle s'y pose d'un ressort,
   // un reflet passe dessus, une coche verte sur le portrait dit « publié », des cœurs s'envolent, un halo et des
   // étincelles. Chaque geste dure moins d'une seconde ; avec « Réduire les animations », elle apparaît simplement.
   const art = useRef<HTMLElement>(null)
   const [pose, setPose] = useState(false)
+  useEffect(() => {
+    if (!pose) return
+    const t = window.setTimeout(() => setPose(false), 2700)
+    return () => window.clearTimeout(t)
+  }, [pose])
   useLayoutEffect(() => {
     const el = art.current
     if (!arrivee || !el) return
@@ -663,6 +657,7 @@ function Publication({ mo, coms, peutCommenter, onPhoto, onCommentaires, onNouve
   const court = !!mo.body && !mo.image_url && !mo.video_path && !mo.audio_path && !sondage && mo.body.length <= 90 && !/https?:|www\./.test(mo.body)
   // une photo ou une vidéo : on peut la garder dans un album
   const gardable = !!mo.image_url || !!mo.video_url
+  const aDesOptions = gardable || (!!mo.body && !sondage) || mien
   const toutesPhotos = photosDe(mo)
   const [choix, setChoix] = useState(false)
   const reagirSur = useReagir()
@@ -680,19 +675,20 @@ function Publication({ mo, coms, peutCommenter, onPhoto, onCommentaires, onNouve
     if (i === albums.length) return onNouvelAlbum()
     const album = albums[i]
     if (!album || !gardable) return
-    // le bouton devient « Gardée » : pas besoin d'un message en plus
     if (
       await run(async (api) => {
         for (const g of await aGarder(mo)) await api.addFolderItem(album, me.id, g.kind === 'photo' ? { kind: 'photo', blob: g.blob, body: mo.body ?? undefined, sourceMomentId: mo.id } : { kind: 'video', blob: g.blob, title: mo.body?.slice(0, 80) || undefined, sourceMomentId: mo.id })
       })
-    )
+    ) {
       success()
+      toast(`Ajouté à « ${album.name} »`)
+    }
   }
 
   const options = async () => {
     tap()
     const actions: { label: string; destructive?: boolean; go: () => void }[] = [
-      ...(gardable ? [{ label: 'Garder dans un album', go: () => void garder() }] : []),
+      ...(gardable ? [{ label: gardee ? 'Garder dans un autre album' : 'Garder dans un album', go: () => void garder() }] : []),
       ...(mo.body && !sondage ? [{ label: 'Copier le texte', go: () => void navigator.clipboard?.writeText(mo.body!).then(() => toast('Texte copié')).catch(() => undefined) }] : []),
       ...(mien ? [{ label: 'Supprimer la publication', destructive: true, go: async () => {
         const corbeille = !!state.corbeille
@@ -714,16 +710,21 @@ function Publication({ mo, coms, peutCommenter, onPhoto, onCommentaires, onNouve
   // Écrire un commentaire sans quitter le fil (Elisa, 29 nov. : « le mettre directement quand on clique sur la zone,
   // ne pas ouvrir une page ») : on touche le champ (ou « Commenter »), le clavier monte, on écrit, on envoie
   const champ = useRef<HTMLTextAreaElement>(null)
+  const panneau = useId()
   const [mot, setMot] = useState('')
   useLayoutEffect(() => {
     const z = champ.current
     if (!z) return
     z.style.height = 'auto'
     z.style.height = `${Math.min(z.scrollHeight, 22 * 5 + 18)}px`
-  }, [mot])
+  }, [mot, discussionOuverte])
   const commenter = () => {
     tap()
-    champ.current?.focus()
+    if (discussionOuverte || coms.length > 0) onDiscussion(!discussionOuverte)
+    else {
+      flushSync(() => onDiscussion(true))
+      champ.current?.focus()
+    }
   }
   const envoyerCommentaire = async () => {
     const t = mot.trim().slice(0, 1000)
@@ -735,30 +736,18 @@ function Publication({ mo, coms, peutCommenter, onPhoto, onCommentaires, onNouve
     if (ok) success()
     else setMot((x) => x || t)
   }
-  // les derniers commentaires : celui qui arrive glisse en place. Reconnu à son auteur et son texte (pas à son id,
-  // qui change quand il est enregistré) : il ne rejoue pas son entrée et ne clignote pas
   const derniers = coms.slice(-2)
-  const vus = useRef<Set<string> | null>(null)
-  const entres = useRef(new Set<string>())
-  const deja = new Map<string, number>()
-  const cles = derniers.map((c) => {
-    const base = `${c.member_id}|${c.body ?? ''}`
-    const n = deja.get(base) ?? 0
-    deja.set(base, n + 1)
-    return `${base}|${n}`
-  })
-  if (!vus.current) vus.current = new Set(cles)
-  for (const k of cles) if (!vus.current.has(k)) (vus.current.add(k), entres.current.add(k))
+  const nbCommentaires = `${coms.length} commentaire${coms.length > 1 ? 's' : ''}`
   if (!auteur) return null
   return (
-    <article ref={art} className={`relative mx-3 rounded-[24px] bg-carte shadow-carte ${pose ? 'anim-halo' : ''}`} aria-label={`Publication de ${auteur.display_name}`}>
+    <article ref={art} className={`fil-carte relative ${pose ? 'anim-halo' : ''}`} aria-label={`Publication de ${auteur.display_name}`}>
       {pose && <Etincelles />}
       {/* un reflet passe sur la publication posée, comme sur une photo qu'on vient de tirer */}
       {pose && <span aria-hidden="true" className="reflet-carte" />}
       {/* qui, quand */}
-      <header className="flex items-center gap-3 pl-4 pr-1.5 pt-3.5">
+      <header className="flex items-center gap-2.5 px-4 pt-3">
         <span className="relative shrink-0">
-          <Avatar m={auteur} size={42} />
+          <Avatar m={auteur} size={38} />
           {/* « publié » : une coche verte se pose sur le portrait, puis s'efface */}
           {pose && (
             <span aria-hidden="true" className="coche-publiee absolute -bottom-1 -right-1 flex h-[22px] w-[22px] items-center justify-center rounded-full bg-vert text-white ring-[2.5px] ring-carte">
@@ -770,9 +759,11 @@ function Publication({ mo, coms, peutCommenter, onPhoto, onCommentaires, onNouve
           <p className="truncate text-corps font-bold leading-tight">{auteur.display_name}</p>
           <p className="truncate text-note text-brume">{ago(mo.created_at)}{sondage ? ' · a lancé un sondage' : ''}</p>
         </div>
-        <button onClick={() => void options()} className="presse flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-brume" aria-label="Plus d’options">
-          <Ellipsis size={21} />
-        </button>
+        {aDesOptions && (
+          <button type="button" onClick={() => void options()} className="presse -mr-2 grid h-11 w-11 shrink-0 place-items-center rounded-full text-brume" aria-label="Plus d’options">
+            <Ellipsis size={21} aria-hidden="true" />
+          </button>
+        )}
       </header>
 
       {/* ce qu'on publie */}
@@ -804,10 +795,10 @@ function Publication({ mo, coms, peutCommenter, onPhoto, onCommentaires, onNouve
           <StickerImg cle={mo.sticker!} className="block h-[128px] w-[128px] object-contain" />
         </div>
       )}
-      {mo.video_path && <VideoDuFil mo={mo} />}
+      {mo.video_path && <div className="fil-media [&>div]:mt-0"><VideoDuFil mo={mo} /></div>}
       {mo.image_url && toutesPhotos.length < 2 && (
-        <button onClick={() => onPhoto(mo.image_url!)} className="mt-3 block w-full overflow-hidden bg-remplissage" aria-label="Voir la photo en grand">
-          <img src={mo.image_url} alt={mo.body ?? `Photo de ${auteur.display_name}`} loading="lazy" className={`block w-full object-cover ${sondage ? 'max-h-[380px]' : 'max-h-[540px]'}`} />
+        <button onClick={() => onPhoto(mo.image_url!)} className="fil-media fil-image-seule block bg-remplissage" aria-label="Voir la photo en grand">
+          <img src={mo.image_url} alt={mo.body ?? `Photo de ${auteur.display_name}`} loading="lazy" className="block w-full object-contain" />
         </button>
       )}
       {/* plusieurs photos : la mosaïque, « +N » sur la quatrième ; toucher l'une l'ouvre, on glisse vers les autres */}
@@ -825,109 +816,95 @@ function Publication({ mo, coms, peutCommenter, onPhoto, onCommentaires, onNouve
         </div>
       )}
 
-      {/* qui a réagi, combien de commentaires */}
-      {(rs.length > 0 || coms.length > 0) && (
-        <div className="mx-4 mt-3 flex items-center justify-between gap-3 text-note text-brume">
-          {rs.length > 0 ? (
-            <button onClick={() => { tap(); onQui() }} className="presse cible flex min-w-0 items-center gap-1.5 text-left" aria-label={`Réactions : ${quiAReagi(rs.map((r) => r.member_id), me.id, members)}. Voir qui a réagi`}>
-              <span className="flex shrink-0">
-                {sortes.map((r, k) => (
-                  <span key={r.cle} className="flex h-[22px] w-[22px] items-center justify-center rounded-full bg-white shadow-[0_0_0_2px_#fff]" style={{ marginLeft: k ? -6 : 0, zIndex: 3 - k }}>
-                    <ReactionImg r={r} size={18} />
-                  </span>
-                ))}
-              </span>
-              <span className="truncate">{quiAReagi(rs.map((r) => r.member_id), me.id, members)}</span>
-            </button>
-          ) : (
-            <span />
-          )}
-          {coms.length > 0 && peutCommenter && (
-            <button onClick={() => { tap(); onCommentaires() }} className="presse cible shrink-0">
-              {coms.length} commentaire{coms.length > 1 ? 's' : ''}
-            </button>
-          )}
-        </div>
-      )}
-
-      {/* réagir, commenter, garder */}
-      <div className={`relative mx-2 mt-2 grid border-t border-trait ${[true, peutCommenter, gardable].filter(Boolean).length === 3 ? 'grid-cols-3' : [true, peutCommenter, gardable].filter(Boolean).length === 2 ? 'grid-cols-2' : 'grid-cols-1'}`}>
+      <div className="fil-actions relative mx-4 mt-3 flex flex-wrap items-center gap-x-1 border-t border-trait">
         <BoutonReaction ma={ma} onOuvrir={() => { select(); setChoix(true) }} />
-        {peutCommenter && (
-          <button onClick={commenter} className="presse flex h-11 items-center justify-center gap-1.5 text-sous font-semibold text-brume">
-            <MessageCircle size={19} strokeWidth={2.2} /> Commenter
+        {rs.length > 0 && (
+          <button type="button" onClick={() => (tap(), onQui())} className="presse flex min-h-11 shrink-0 items-center gap-1 rounded-lg px-1.5 text-note font-bold text-brume" aria-label={`Voir ${rs.length} réaction${rs.length > 1 ? 's' : ''} : ${quiAReagi(rs.map((r) => r.member_id), me.id, members)}`}>
+            <span className="flex shrink-0 -space-x-1" aria-hidden="true">
+              {sortes.slice(0, 2).map((r) => <span key={r.cle} className="grid h-5 w-5 place-items-center rounded-full bg-white"><ReactionImg r={r} size={16} /></span>)}
+            </span>
+            {rs.length}
           </button>
         )}
-        {gardable && (
-          <button onClick={() => void garder()} className={`presse flex h-11 items-center justify-center gap-1.5 text-sous font-semibold ${gardee ? 'text-teinte-fonce' : 'text-brume'}`}>
-            {gardee ? <BookmarkCheck size={19} strokeWidth={2.2} /> : <BookmarkPlus size={19} strokeWidth={2.2} />} {gardee ? 'Gardée' : 'Garder'}
+        {peutCommenter && (
+          <button
+            type="button"
+            onClick={commenter}
+            aria-expanded={discussionOuverte}
+            aria-controls={panneau}
+            aria-label={discussionOuverte ? 'Masquer les commentaires' : coms.length ? `Commenter · ${nbCommentaires}` : 'Commenter'}
+            className="presse ml-auto flex min-h-11 items-center gap-1.5 rounded-lg px-1 text-note font-bold text-brume"
+          >
+            <MessageCircle size={18} strokeWidth={2.2} aria-hidden="true" />
+            {discussionOuverte ? 'Masquer' : 'Commenter'}
+            {!discussionOuverte && coms.length > 0 && <span className="rounded-full bg-remplissage px-1.5 text-legende text-encre" aria-hidden="true">{coms.length}</span>}
           </button>
         )}
         {choix && <ChoixReaction ma={ma} onChoix={reagir} onPlus={() => { tap(); setChoix(false); onToutes() }} onClose={() => setChoix(false)} />}
       </div>
 
-      {/* les derniers commentaires, et l'endroit pour en écrire un */}
       {peutCommenter && (
-        <div className="space-y-2 px-4 pb-3.5 pt-1">
-          {coms.length > 2 && (
-            <button onClick={() => { tap(); onCommentaires() }} className="presse cible text-sous font-semibold text-brume">
-              Voir les {coms.length} commentaires
-            </button>
-          )}
-          {derniers.map((c, k) => (
-            <button key={cles[k]} onClick={() => { tap(); onCommentaires() }} className={`flex w-full items-start gap-2 text-left ${entres.current.has(cles[k]) ? 'anim-entre' : ''}`}>
-              <Avatar m={members.find((m) => m.id === c.member_id) ?? auteur} size={30} />
-              <span className="min-w-0 rounded-[18px] bg-remplissage px-3 py-1.5">
-                <span className="block text-note font-bold">{nomCourt(members, c.member_id)}</span>
-                <span className="line-clamp-3 block whitespace-pre-wrap break-words text-sous">{c.body}</span>
-              </span>
-            </button>
-          ))}
-          <div className="flex w-full items-end gap-2">
-            <span className="shrink-0 pb-[5px]">
-              <Avatar m={me} size={30} />
-            </span>
-            <div className="relative min-w-0 flex-1">
-              <textarea
-                ref={champ}
-                rows={1}
-                value={mot}
-                maxLength={1000}
-                onChange={(e) => setMot(e.target.value)}
-                onFocus={(e) => {
-                  // sans clavier à l'écran (ordinateur), la barre d'onglets reste : le champ ne doit pas rester dessous
-                  const el = e.currentTarget
-                  window.setTimeout(() => {
-                    const zone = el.closest('.nidoo-screen-scroll')?.getBoundingClientRect()
-                    if (document.activeElement === el && zone && el.getBoundingClientRect().bottom > hautDeLaBarreDuBas(zone, el) - 8) montrerDans(el, 'center')
-                  }, 420)
-                }}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' && !e.shiftKey && !('ontouchstart' in window)) {
-                    e.preventDefault()
-                    void envoyerCommentaire()
-                  }
-                }}
-                placeholder="Écrire un commentaire…"
-                aria-label={`Commenter la publication de ${auteur.display_name}`}
-                className="block min-h-[40px] w-full resize-none rounded-[20px] bg-remplissage py-[9px] pl-3.5 pr-11 text-corps leading-[22px] text-encre outline-none placeholder:text-brume focus:ring-2 focus:ring-teinte/25"
-              />
-              {/* la flèche paraît dès qu'il y a un mot ; sa place est gardée : le texte ne bouge pas */}
-              <button
-                onPointerDown={(e) => e.preventDefault()}
-                onClick={() => void envoyerCommentaire()}
-                disabled={!mot.trim()}
-                tabIndex={mot.trim() ? 0 : -1}
-                aria-label="Publier le commentaire"
-                className={`presse ios-primary absolute bottom-[4px] right-[4px] flex h-8 w-8 items-center justify-center rounded-full text-white transition-[opacity,transform] duration-200 ${mot.trim() ? 'scale-100 opacity-100' : 'pointer-events-none scale-75 opacity-0'}`}
-              >
-                <ArrowUp size={18} strokeWidth={2.6} />
+        <div id={panneau} hidden={!discussionOuverte} className="fil-discussion px-4 pb-3 pt-2" role="group" aria-label={`Commentaires de la publication de ${auteur.display_name}`}>
+          {discussionOuverte && <>
+            {derniers.map((c) => (
+              <div key={c.id} className="flex items-start gap-2 py-1.5">
+                <Avatar m={members.find((m) => m.id === c.member_id) ?? auteur} size={28} />
+                <div className="min-w-0 flex-1">
+                  <p className="break-words text-note font-bold">{nomCourt(members, c.member_id)}</p>
+                  <p className="line-clamp-3 whitespace-pre-wrap break-words text-sous">{c.body}</p>
+                </div>
+              </div>
+            ))}
+            {coms.length > 0 && (
+              <button type="button" onClick={() => (tap(), onCommentaires())} className="presse mb-1 flex min-h-11 items-center gap-1 rounded-lg text-note font-bold text-teinte-fonce">
+                Voir toute la discussion <ChevronRight size={15} aria-hidden="true" />
               </button>
+            )}
+            <div className="flex w-full items-end gap-2">
+              <span className="shrink-0 pb-[5px]">
+                <Avatar m={me} size={30} />
+              </span>
+              <div className="relative min-w-0 flex-1">
+                <textarea
+                  ref={champ}
+                  rows={1}
+                  value={mot}
+                  maxLength={1000}
+                  onChange={(e) => setMot(e.target.value)}
+                  onFocus={(e) => {
+                    // sans clavier à l'écran (ordinateur), la barre d'onglets reste : le champ ne doit pas rester dessous
+                    const el = e.currentTarget
+                    window.setTimeout(() => {
+                      const zone = el.closest('.nidoo-screen-scroll')?.getBoundingClientRect()
+                      if (document.activeElement === el && zone && el.getBoundingClientRect().bottom > hautDeLaBarreDuBas(zone, el) - 8) montrerDans(el, 'center')
+                    }, 420)
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' && !e.shiftKey && !('ontouchstart' in window)) {
+                      e.preventDefault()
+                      void envoyerCommentaire()
+                    }
+                  }}
+                  placeholder="Écrire un commentaire…"
+                  aria-label={`Commenter la publication de ${auteur.display_name}`}
+                  className="block min-h-[40px] w-full resize-none rounded-[20px] bg-remplissage py-[9px] pl-3.5 pr-11 text-corps leading-[22px] text-encre outline-none placeholder:text-brume focus:ring-2 focus:ring-teinte/25"
+                />
+                {/* la flèche paraît dès qu'il y a un mot ; sa place est gardée : le texte ne bouge pas */}
+                <button
+                  onPointerDown={(e) => e.preventDefault()}
+                  onClick={() => void envoyerCommentaire()}
+                  disabled={!mot.trim()}
+                  tabIndex={mot.trim() ? 0 : -1}
+                  aria-label="Publier le commentaire"
+                  className={`presse ios-primary absolute bottom-[4px] right-[4px] flex h-8 w-8 items-center justify-center rounded-full text-white transition-[opacity,transform] duration-200 ${mot.trim() ? 'scale-100 opacity-100' : 'pointer-events-none scale-75 opacity-0'}`}
+                >
+                  <ArrowUp size={18} strokeWidth={2.6} />
+                </button>
+              </div>
             </div>
-          </div>
+          </>}
         </div>
       )}
-      {!peutCommenter && <div className="h-1.5" />}
     </article>
   )
 }
@@ -961,7 +938,7 @@ function BoutonReaction({ ma, onOuvrir }: { ma?: string; onOuvrir: () => void })
       onClick={onOuvrir}
       aria-haspopup="true"
       aria-label={r ? `Ta réaction : ${r.emoji ?? r.label}. Toucher pour en changer ou la retirer` : 'Réagir'}
-      className={`presse flex h-11 select-none items-center justify-center gap-1.5 text-sous font-semibold ${r ? 'text-teinte-fonce' : 'text-brume'}`}
+      className={`presse flex min-h-11 select-none items-center gap-1.5 rounded-lg px-1 text-note font-bold ${r ? 'text-teinte-fonce' : 'text-brume'}`}
     >
       {r ? <span key={r.cle} className="anim-pop flex"><ReactionImg r={r} size={21} /></span> : <SmilePlus size={19} strokeWidth={2.2} />}
       <span className="max-w-[92px] truncate">{r ? motDe(r) : 'Réagir'}</span>
@@ -1016,14 +993,12 @@ function AjoutAlbum({ a, onAlbum, onPhoto }: { a: Ajout; onAlbum: () => void; on
   const qui = a.auteur?.id === me.id ? 'Tu' : a.auteur?.display_name ?? 'Un proche'
   const phrase = ceQuIlAFait(a.items).replace(/^a /, a.auteur?.id === me.id ? 'as ' : 'a ')
   return (
-    <article className="mx-3 overflow-hidden rounded-[24px] bg-carte shadow-carte" aria-label={`${qui} ${phrase} ${a.folder.name}`}>
-      <header className="flex items-start gap-3 px-4 pt-3.5">
-        {a.auteur ? <Avatar m={a.auteur} size={42} /> : <span className="h-[42px] w-[42px] rounded-full bg-remplissage" />}
+    <article className="fil-carte" aria-label={`${qui} ${phrase} ${a.folder.name}`}>
+      <header className="flex items-center gap-2.5 px-4 pt-3">
+        {a.auteur ? <Avatar m={a.auteur} size={38} /> : <span className="grid h-[38px] w-[38px] shrink-0 place-items-center rounded-full bg-teinte-doux text-teinte-fonce"><BookOpen size={18} aria-hidden="true" /></span>}
         <div className="min-w-0 flex-1">
-          <p className="text-sous leading-snug">
-            <b className="font-bold">{qui}</b> {phrase} <b className="font-bold">{a.folder.name}</b>
-          </p>
-          <p className="mt-0.5 text-note text-brume">{ago(a.at)}</p>
+          <p className="break-words text-corps font-bold leading-tight">{a.folder.name}</p>
+          <p className="text-note text-brume">{qui} {phrase.replace(/ à$| dans$/, '')} · {ago(a.at)}</p>
         </div>
       </header>
 
@@ -1036,49 +1011,57 @@ function AjoutAlbum({ a, onAlbum, onPhoto }: { a: Ajout; onAlbum: () => void; on
       {premier && (
         <div className="mx-4 mt-3">
           {premier.kind === 'note' && (
-            <div className="rounded-[18px] bg-[#FFF7DE] px-4 py-3">
+            <div className="rounded-[13px] border border-[#efe5cc] bg-[#fffbef] px-3 py-2.5">
               <p className="font-rond text-corps font-bold">{premier.title || 'Une note'}</p>
-              <p className="mt-1 line-clamp-4 whitespace-pre-line text-sous text-encre/80">{premier.body}</p>
+              <p className="mt-1 line-clamp-2 whitespace-pre-line break-words text-sous text-encre/80">{premier.body}</p>
             </div>
           )}
-          {premier.kind === 'message' && <p className="rounded-[18px] bg-remplissage px-3.5 py-2.5 text-corps">« {premier.body} »</p>}
+          {premier.kind === 'message' && <p className="line-clamp-3 break-words px-1 text-corps">« {premier.body} »</p>}
           {premier.kind === 'audio' && (premier.media_url ? <audio src={premier.media_url} controls preload="metadata" className="w-full" /> : <p className="text-sous text-brume">Un souvenir vocal</p>)}
           {premier.kind === 'video' && premier.media_url && <video src={premier.media_url} controls playsInline preload="metadata" className="max-h-[340px] w-full rounded-[16px] bg-black" />}
           {autres.length > 1 && <p className="mt-2 text-note text-brume">Et {autres.length - 1} autre{autres.length > 2 ? 's' : ''} souvenir{autres.length > 2 ? 's' : ''}</p>}
         </div>
       )}
-      {/* comme la barre d'une publication : une seule action, ouvrir l'album (on y réagit et on y écrit) */}
-      <div className="mx-2 mt-3 border-t border-trait">
-        <button onClick={() => { tap(); onAlbum() }} className="presse flex h-11 w-full items-center justify-center gap-1.5 text-sous font-semibold text-teinte-fonce">
-          <BookOpen size={18} strokeWidth={2.3} /> Ouvrir l’album
+      <div className="mx-4 mt-3 border-t border-trait">
+        <button type="button" onClick={() => (tap(), onAlbum())} className="presse flex min-h-11 w-full items-center gap-2 rounded-lg px-1 text-left text-note font-bold text-teinte-fonce">
+          <BookOpen size={17} aria-hidden="true" /> <span className="flex-1">Ouvrir l’album</span> <ChevronRight size={16} aria-hidden="true" />
         </button>
       </div>
     </article>
   )
 }
 
-/** Les photos d'un ajout : une seule en grand ; deux côte à côte ; trois, une grande et deux petites ; quatre et plus,
- *  un carré de quatre et « +N ». */
+/** Trois aperçus au maximum. La dernière tuile signale le reste et la galerie garde toutes les photos. */
 function Mosaique({ photos, onPhoto }: { photos: { id: string; url: string; alt?: string }[]; onPhoto: (i: number) => void }) {
-  const n = photos.length
-  const vues = photos.slice(0, 4)
-  const tuile = (p: (typeof photos)[number], k: number, className: string) => (
-    <button key={p.id} onClick={() => onPhoto(k)} className={`relative overflow-hidden bg-remplissage ${className}`} aria-label={k === 3 && n > 4 ? `Voir les ${n} photos` : p.alt ?? `Photo ${k + 1} sur ${n}`}>
-      <img src={p.url} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
-      {k === 3 && n > 4 && <span className="absolute inset-0 flex items-center justify-center bg-black/45 font-rond text-titre1 text-white">+{n - 4}</span>}
-    </button>
-  )
-  if (n === 1) return <div className="mt-3">{tuile(photos[0], 0, 'block aspect-[4/3] w-full')}</div>
-  if (n === 2) return <div className="mt-3 grid grid-cols-2 gap-0.5">{vues.map((p, k) => tuile(p, k, 'aspect-[3/4]'))}</div>
-  if (n === 3)
+  if (photos.length === 0) return null
+  if (photos.length === 1) {
     return (
-      <div className="mt-3 grid h-[300px] grid-cols-2 grid-rows-2 gap-0.5">
-        {tuile(photos[0], 0, 'row-span-2')}
-        {tuile(photos[1], 1, '')}
-        {tuile(photos[2], 2, '')}
-      </div>
+      <button type="button" onClick={() => onPhoto(0)} className="fil-media fil-image-seule block bg-remplissage" aria-label={photos[0].alt || 'Voir la photo en grand'}>
+        <img src={photos[0].url} alt="" loading="lazy" className="block w-full object-contain" />
+      </button>
     )
-  return <div className="mt-3 grid grid-cols-2 gap-0.5">{vues.map((p, k) => tuile(p, k, 'aspect-square'))}</div>
+  }
+
+  const vues = photos.slice(0, 3)
+  return (
+    <div className="fil-media fil-mosaique" data-photos={vues.length}>
+      {vues.map((p, i) => {
+        const reste = i === 2 ? photos.length - vues.length : 0
+        return (
+          <button
+            key={p.id}
+            type="button"
+            onClick={() => onPhoto(i)}
+            className="relative min-h-0 min-w-0 overflow-hidden bg-remplissage"
+            aria-label={reste ? `Ouvrir la galerie de ${photos.length} photos` : p.alt || `Photo ${i + 1} sur ${photos.length}`}
+          >
+            <img src={p.url} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
+            {reste > 0 && <span aria-hidden="true" className="absolute inset-0 grid place-items-center bg-black/55 font-rond text-titre1 font-bold text-white">+{reste}</span>}
+          </button>
+        )
+      })}
+    </div>
+  )
 }
 
 // ═════════════════════════ Les commentaires ═════════════════════════
