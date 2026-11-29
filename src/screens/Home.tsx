@@ -1,4 +1,4 @@
-import { CalendarDays, ChevronRight, Compass, Gamepad2, Heart, ListChecks, MessageCircleHeart, Sparkles } from 'lucide-react'
+import { ArrowRight, CalendarDays, ChevronRight, Heart, ListChecks, MessageCircleHeart } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useAvent } from '../components/avent'
 import { DefisDuJour, QuestionSheet } from '../components/defis'
@@ -22,7 +22,7 @@ import { PersonnageSheet, WidgetsSheet } from '../components/monPersonnage'
 import { useConfort } from '../lib/confort'
 import { surRituel } from '../lib/rituels'
 import { StarsSheet } from '../components/stars'
-import { Art, Avatar, choisir, Sheet, montrerDans } from '../components/ui'
+import { Art, Avatar, choisir, montrerDans } from '../components/ui'
 import type { AventAction } from '../lib/avent'
 import { challengeOfDay } from '../lib/data'
 import { demanderOrganiser } from '../lib/demandes'
@@ -30,6 +30,8 @@ import { feel, tap } from '../lib/haptic'
 import { shareInvite } from '../lib/share'
 import { codeExpire, codeValable, voitLeCode } from '../lib/invitation'
 import { homeStories, type HomeStory } from '../lib/homeStories'
+import { GAMES } from '../lib/jeux'
+import { PARTIES } from '../lib/parties'
 import { useHome } from '../lib/store'
 import type { Drawing, FamEvent, Member } from '../lib/types'
 import { familyLabel, finDe, greeting, isToday, nextOccurrence, season } from '../lib/util'
@@ -44,12 +46,10 @@ type Open =
   | { k: 'dessins'; start?: Drawing }
   | { k: 'etoiles' }
   | { k: 'decor'; food?: boolean }
-  | { k: 'explorer' }
-  | { k: 'defis' }
-  | { k: 'question'; depuisDefis?: boolean }
-  | { k: 'defiPhoto'; depuisDefis?: boolean }
+  | { k: 'question' }
+  | { k: 'defiPhoto' }
   | { k: 'photosMaison'; mode: 'add' | 'replace'; index?: number }
-  | { k: 'mot'; depuisDefis?: boolean }
+  | { k: 'mot' }
   | { k: 'evenement'; e: FamEvent; at?: Date }
   | { k: 'petit'; p: Petit }
   | { k: 'semaine' }
@@ -119,6 +119,10 @@ export default function Home({ go, active = true }: { go: (t: Go) => void; activ
   const petAnimal = usePet()
   const petted = pettedToday(state.starLog, me.id)
   const tours = myTurns(state)
+  const partieAttendue = tours.length === 1 ? tours[0] : undefined
+  const jeuAttendu = partieAttendue
+    ? 'p1' in partieAttendue ? GAMES[partieAttendue.kind] : PARTIES[partieAttendue.kind]
+    : undefined
   const prochain = upcoming(state.events, 1)[0] ?? null
   const histoires = homeStories(state, me.id, prochain)
   const evenementAvenir = histoires.find((h) => h.kind === 'evenement')
@@ -276,10 +280,44 @@ export default function Home({ go, active = true }: { go: (t: Go) => void; activ
             </section>
           ) : null}
 
-          <div className={`maison-sections mx-4 mt-5 ${simple ? 'maison-sections-simple' : ''}`}>
-            <section className="min-w-0" aria-labelledby="home-retenir">
+          {!simple && (
+            <section className="mx-4 mt-5" aria-labelledby="home-activites">
+              <div className="mb-2 flex flex-wrap items-center justify-between gap-x-2 px-1">
+                <h2 id="home-activites" className="font-rond text-titre3">À faire ensemble</h2>
+                {tours.length === 1 && (
+                  <button type="button" className="presse min-h-11 rounded-lg px-1 text-note font-bold text-teinte-fonce" onClick={() => (tap(), lieux.open({ k: 'jeux' }))}>
+                    Tous les jeux
+                  </button>
+                )}
+              </div>
+              <button
+                type="button"
+                onClick={() => (tap(), lieux.open({ k: 'jeux', game: partieAttendue?.id }))}
+                className="maison-jeu presse w-full"
+              >
+                <img src={`./art/${jeuAttendu?.art ?? 'jeu-puissance4'}.webp`} alt="" width={76} height={76} className="maison-jeu-image shrink-0 object-contain" />
+                <span className="min-w-0 flex-1">
+                  <span className="block font-rond text-titre2 leading-tight">{jeuAttendu ? 'À toi de jouer' : 'Jouer ensemble'}</span>
+                  <span className="mt-1 block text-note leading-snug">
+                    {jeuAttendu ? `Reprendre ta partie de ${jeuAttendu.name}` : tours.length > 1 ? `${tours.length} parties t’attendent` : 'Choisis un jeu à partager'}
+                  </span>
+                </span>
+                <span className="maison-jeu-fleche" aria-hidden="true"><ArrowRight size={19} /></span>
+              </button>
+              <DefisDuJour
+                avent={av.visible ? { aOuvrir: caseDuJour, etoiles: av.today === 24 ? 3 : 1 } : null}
+                onOpen={(d) => {
+                  if (d === 'avent') lieux.open({ k: 'avent' })
+                  else setSheet({ k: d === 'photo' ? 'defiPhoto' : d })
+                }}
+              />
+            </section>
+          )}
+
+          <div className="maison-en-bref mx-4 mt-6">
+            <section className="maison-retenir min-w-0" aria-labelledby="home-retenir">
               <h2 id="home-retenir" className="mb-2 px-1 font-rond text-titre3">À retenir</h2>
-              <div className="maison-carte">
+              <div className="maison-rappels">
                 <CarteDuMoment onAction={surMoment} />
                 <LigneMaison
                   titre={evenementAvenir?.title ?? 'Agenda'}
@@ -315,30 +353,19 @@ export default function Home({ go, active = true }: { go: (t: Go) => void; activ
             </section>
 
             {!simple && (
-              <section className="min-w-0" aria-labelledby="home-activites">
-                <h2 id="home-activites" className="mb-2 px-1 font-rond text-titre3">Activités</h2>
-                <div className="maison-carte">
-                  <LigneMaison
-                    titre="Jouer ensemble"
-                    detail={tours.length ? `${tours.length} partie${tours.length > 1 ? 's t’attendent' : ' t’attend'}` : 'Jeux à deux ou en famille'}
-                    icone={<Gamepad2 size={20} />}
-                    teinte="lavande"
-                    onClick={() => lieux.open({ k: 'jeux' })}
-                  />
-                  <LigneMaison
-                    titre="Défis du jour"
-                    detail={av.visible ? 'Question, photo, mot mystère et Avent' : 'Question, photo et mot mystère'}
-                    icone={<Sparkles size={19} />}
-                    teinte="peche"
-                    onClick={() => setSheet({ k: 'defis' })}
-                  />
-                  <LigneMaison
-                    titre="Explorer"
-                    detail="Compagnon, potager et boutiques"
-                    icone={<Compass size={20} />}
-                    teinte="menthe"
-                    onClick={() => setSheet({ k: 'explorer' })}
-                  />
+              <section className="min-w-0" aria-labelledby="home-lieux">
+                <h2 id="home-lieux" className="mb-2 px-1 font-rond text-titre3">Dans la maison</h2>
+                <div className="maison-lieux">
+                  {[
+                    { k: 'compagnon' as const, label: 'Compagnon', icon: state.pet ? <PetFigure pet={state.pet} className="h-12 w-12" /> : <Art name="pet-chat" size={46} /> },
+                    { k: 'potager' as const, label: 'Potager', icon: <Art name={state.plots[0]?.plant ?? 'plant-pousse'} size={46} /> },
+                    { k: 'centre' as const, label: 'Boutiques', icon: <Art name="centre-commercial" size={48} /> },
+                  ].map(({ k, label, icon }) => (
+                    <button key={k} type="button" onClick={() => (tap(), lieux.open({ k }))} className="maison-lieu presse">
+                      <span className="maison-lieu-image" aria-hidden="true">{icon}</span>
+                      <span className="text-note font-extrabold text-encre">{label}</span>
+                    </button>
+                  ))}
                 </div>
               </section>
             )}
@@ -365,55 +392,17 @@ export default function Home({ go, active = true }: { go: (t: Go) => void; activ
           onDecorate={() => setSheet({ k: 'decor' })}
         />
       )}
-      {sheet?.k === 'question' && <QuestionSheet onClose={() => setSheet(sheet.depuisDefis ? { k: 'defis' } : null)} />}
+      {sheet?.k === 'question' && <QuestionSheet onClose={() => setSheet(null)} />}
       {sheet?.k === 'photosMaison' && <HousePhotosSheet mode={sheet.mode} index={sheet.index} onClose={() => setSheet(null)} />}
-      {sheet?.k === 'defiPhoto' && <ComposeSheet challenge={challengeOfDay()} onClose={() => setSheet(sheet.depuisDefis ? { k: 'defis' } : null)} />}
+      {sheet?.k === 'defiPhoto' && <ComposeSheet challenge={challengeOfDay()} onClose={() => setSheet(null)} />}
       {sheet?.k === 'evenement' && <EventDetailSheet event={sheet.e} at={sheet.at} onClose={() => setSheet(null)} />}
-      {sheet?.k === 'mot' && <MotPage onClose={() => setSheet(sheet.depuisDefis ? { k: 'defis' } : null)} />}
+      {sheet?.k === 'mot' && <MotPage onClose={() => setSheet(null)} />}
       {sheet?.k === 'petit' && <PetitSheet depart={sheet.p} onClose={() => setSheet(null)} />}
       {sheet?.k === 'semaine' && <SemaineSheet onClose={() => setSheet(null)} onFil={() => (setSheet(null), go('fil'))} />}
       {/* mon anniversaire : une seule fois, dans mon profil, avec mon accord pour l'agenda (Elisa, 29 nov.) */}
       {sheet?.k === 'naissance' && <MonAnniversaireSheet onClose={() => setSheet(null)} />}
       {sheet?.k === 'perso' && <PersonnageSheet onClose={() => setSheet(null)} />}
       {sheet?.k === 'widgets' && <WidgetsSheet onClose={() => setSheet(null)} />}
-      {sheet?.k === 'defis' && (
-        <Sheet title="Défis du jour" onClose={() => setSheet(null)}>
-          <DefisDuJour
-            avent={av.visible ? { aOuvrir: caseDuJour, etoiles: av.today === 24 ? 3 : 1 } : null}
-            onOpen={(d) => {
-              if (d === 'avent') {
-                setSheet(null)
-                lieux.open({ k: 'avent' })
-              } else setSheet({ k: d === 'photo' ? 'defiPhoto' : d, depuisDefis: true })
-            }}
-          />
-        </Sheet>
-      )}
-      {sheet?.k === 'explorer' && (
-        <Sheet title="Explorer" onClose={() => setSheet(null)}>
-          <div className="grid grid-cols-2 gap-2.5 pb-2">
-            {[
-              { k: 'compagnon' as const, label: state.pet ? state.pet.name : 'Un compagnon', hint: state.pet ? 'Le compagnon de la maison' : 'Adopter un animal', icon: state.pet ? <PetFigure pet={state.pet} className="w-14" /> : <img src="./art/pet-chat.webp" alt="" className="h-14 w-14 object-contain" /> },
-              { k: 'potager' as const, label: 'Le potager', hint: 'Planter et récolter', icon: <img src={`./art/${state.plots[0] ? state.plots[0].plant : 'plant-pousse'}.webp`} alt="" className="h-14 w-14 object-contain" /> },
-              { k: 'centre' as const, label: 'Centre commercial', hint: 'Déco, vêtements, animalerie', icon: <img src="./art/centre-commercial.webp" alt="" className="h-14 w-[84px] object-contain" /> },
-            ].map((x, i, tous) => (
-              <button
-                key={x.k}
-                onClick={() => {
-                  tap()
-                  setSheet(null)
-                  lieux.open({ k: x.k })
-                }}
-                className={`presse flex flex-col items-center gap-1 rounded-[22px] bg-carte px-2 pb-3 pt-4 text-center shadow-carte ${i === tous.length - 1 && tous.length % 2 ? 'col-span-2' : ''}`}
-              >
-                {x.icon}
-                <span className="mt-1 text-sous font-bold">{x.label}</span>
-                <span className="text-note text-brume">{x.hint}</span>
-              </button>
-            ))}
-          </div>
-        </Sheet>
-      )}
       {sheet?.k === 'decor' && <DecorPage food={sheet.food} onClose={() => setSheet(null)} />}
       {!sheet && gone && (
         <GoneSheet

@@ -66,7 +66,7 @@ function MesParties({ listes, ligne }: {
   listes: Record<FiltreParties, Item[]>
   ligne: (partie: Item, index: number, liste: Item[]) => ReactNode
 }) {
-  const [filtre, setFiltre] = useState<FiltreParties>('jouer')
+  const [filtre, setFiltre] = useState<FiltreParties>(() => listes.jouer.length ? 'jouer' : listes.attente.length ? 'attente' : 'terminees')
   const [selection, setSelection] = useState(1)
   const parties = listes[filtre]
   const total = Math.max(1, Math.ceil(parties.length / PARTIES_PAR_PAGE))
@@ -75,9 +75,9 @@ function MesParties({ listes, ligne }: {
   const debut = (page - 1) * PARTIES_PAR_PAGE
   const bouton = 'presse grid h-11 w-11 place-items-center rounded-full text-teinte disabled:opacity-30'
   return (
-    <section aria-label="Mes parties" className="mt-6">
-      <h2 className="entete mb-2">Mes parties</h2>
-      <div className="groupe mx-4 shadow-carte">
+    <section aria-labelledby="titre-mes-parties" className="mx-4 rounded-[20px] border border-[#d8e5d9] bg-[#edf4eb] px-0.5 pb-0.5 pt-3">
+      <h2 id="titre-mes-parties" className="mb-2 px-3 font-rond text-titre3">Mes parties</h2>
+      <div className="groupe border border-[#e4ebe5]">
         <div className="border-b border-trait p-2">
           <Segments
             value={filtre}
@@ -128,6 +128,8 @@ export function JeuxPage({ onClose, start }: { onClose: () => void; start?: stri
   const finies = mine.filter((x) => !enCours(x))
   const game = open ? state.games.find((g) => g.id === open) : null
   const partie = open ? state.parties.find((p) => p.id === open) : null
+  const partieOuverteDepuisMaison = open === start && !!(game || partie)
+  const quitterPartie = () => partieOuverteDepuisMaison ? onClose() : setOpen(null)
 
   const fermer = async (x: Item) => {
     if (fermeture || !joue(x) || !enCours(x)) return
@@ -224,22 +226,25 @@ export function JeuxPage({ onClose, start }: { onClose: () => void; start?: stri
 
   return (
     <>
-      <Page title="Jouer ensemble" onClose={onClose}>
-        <p className="-mt-1 px-5 text-sous text-brume">Chacun joue quand il veut : la partie vous attend. Et si vous êtes là en même temps, ça se joue en direct.</p>
-        <MotCarte onOpen={() => setMot(true)} />
-        <MesParties listes={{ jouer: aJouer, attente, terminees: finies }} ligne={row} />
-        <p className="entete mt-6">À deux</p>
-        <div className="mx-4 grid grid-cols-3 gap-2.5">
-          {A_DEUX.map(tuile)}
-          <PorteTuile onOpen={() => setPorte(true)} />
-        </div>
-        <p className="entete mt-6">En famille</p>
-        <div className="mx-4 grid grid-cols-3 gap-2.5">{EN_FAMILLE.map(tuile)}</div>
-        {group('Dans la famille', famille)}
-        {!mine.length && !famille.length && <p className="mx-8 mb-4 mt-8 text-center text-note text-brume">Choisis un jeu, puis avec qui jouer. Une partie gagnée rapporte des étoiles à la maison.</p>}
-      </Page>
-      {game && <GameView game={game} onClose={() => setOpen(null)} onRematch={(k, against) => setNouveau({ k, against })} onOpen={setOpen} />}
-      {partie && <PartieView partie={partie} onClose={() => setOpen(null)} onOpen={setOpen} onNouvelle={(k, avec) => setNouvelle({ k, avec })} />}
+      {!partieOuverteDepuisMaison && (
+        <Page title="Jouer ensemble" onClose={onClose}>
+          {mine.length > 0 && <MesParties listes={{ jouer: aJouer, attente, terminees: finies }} ligne={row} />}
+          <section className={mine.length ? 'mt-5' : ''} aria-labelledby="titre-choisir-jeu">
+            <h2 id="titre-choisir-jeu" className="px-5 font-rond text-titre2">Choisir un jeu</h2>
+            <h3 className="mx-5 mb-2 mt-3 text-sous font-extrabold text-brume">À deux</h3>
+            <div className="jeux-grille mx-4">
+              {A_DEUX.map(tuile)}
+              <PorteTuile onOpen={() => setPorte(true)} />
+            </div>
+            <h3 className="mx-5 mb-2 mt-4 text-sous font-extrabold text-brume">En famille</h3>
+            <div className="jeux-grille mx-4">{EN_FAMILLE.map(tuile)}</div>
+          </section>
+          <div className="mt-5"><MotCarte onOpen={() => setMot(true)} /></div>
+          {group('Dans la famille', famille)}
+        </Page>
+      )}
+      {game && <GameView game={game} onClose={quitterPartie} onRematch={(k, against) => setNouveau({ k, against })} onOpen={setOpen} />}
+      {partie && <PartieView partie={partie} onClose={quitterPartie} onOpen={setOpen} onNouvelle={(k, avec) => setNouvelle({ k, avec })} />}
       {mot && <MotPage onClose={() => setMot(false)} />}
       {porte && <PortePage onClose={() => setPorte(false)} />}
       {nouveau && (

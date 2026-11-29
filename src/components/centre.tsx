@@ -15,14 +15,13 @@ import { Art, confirmerAchat, Page, Segments } from './ui'
 // Tout s'achète avec les étoiles gagnées ensemble.
 
 export function CentrePage({ onClose, start = 'superette' }: { onClose: () => void; start?: Shop }) {
-  const { state } = useHome()
   const [shop, setShop] = useState<Shop>(start)
   return (
-    <Page title="Centre commercial" onClose={onClose} trailing={<StarsPill />}>
+    <Page title="Les boutiques" onClose={onClose} trailing={<StarsPill />}>
       <div className="px-4">
-        <div className="relative overflow-hidden rounded-[28px] shadow-carte" style={{ background: 'linear-gradient(180deg, #EFE9FF 0%, #FFF4EC 100%)' }}>
-          <img src="./art/centre-commercial.webp" alt="La supérette, l’animalerie et la boutique" className="mx-auto block w-full max-w-[420px] px-3 pt-3" />
-          <p className="px-4 pb-3 pt-1 text-center text-note text-brume">Tout s’achète avec les étoiles de la famille.</p>
+        <div className="boutiques-intro">
+          <img src="./art/centre-commercial.webp" alt="" width={112} height={68} className="boutiques-illustration object-contain" />
+          <p className="min-w-0 text-note font-semibold leading-snug">Utilise les étoiles de la famille à la supérette, à l’animalerie ou pour habiller ton personnage.</p>
         </div>
         <div className="mt-4">
           <Segments
@@ -34,7 +33,7 @@ export function CentrePage({ onClose, start = 'superette' }: { onClose: () => vo
             options={[
               { key: 'superette', label: 'Supérette' },
               { key: 'animalerie', label: 'Animalerie' },
-              { key: 'boutique', label: 'Boutique' },
+              { key: 'boutique', label: 'Vêtements' },
             ]}
           />
         </div>
@@ -58,7 +57,7 @@ function Price({ cost, can, onClick, label }: { cost: number; can: boolean; onCl
       disabled={!can}
       onClick={onClick}
       aria-label={label}
-      className={`presse flex h-9 shrink-0 items-center gap-1 rounded-full px-3 text-sous font-semibold disabled:opacity-100 ${can ? 'bg-teinte text-white' : 'bg-remplissage text-brume'}`}
+      className={`presse flex min-h-11 shrink-0 items-center gap-1 rounded-full px-3 text-sous font-semibold disabled:opacity-100 ${can ? 'bg-teinte text-white' : 'bg-remplissage text-brume'}`}
     >
       {can ? <Art name="picto-etoile" size={16} /> : <Lock size={12} strokeWidth={2.6} />} {cost}
     </button>
@@ -128,8 +127,8 @@ function Line({ art, name, text, have, price, last }: { art: React.ReactNode; na
       <span className="flex h-[52px] w-[52px] shrink-0 items-center justify-center">{art}</span>
       <div className={`flex min-w-0 flex-1 items-center gap-2 py-2.5 pr-3 ${last ? '' : 'border-b border-trait'}`}>
         <div className="min-w-0 flex-1">
-          <p className="truncate text-corps font-semibold">{name}</p>
-          <p className="truncate text-note text-brume">{text}</p>
+          <p className="break-words text-corps font-bold leading-tight">{name}</p>
+          <p className="mt-0.5 break-words text-note leading-snug text-brume">{text}</p>
           {have && <p className="text-legende font-semibold text-vert-fonce">{have}</p>}
         </div>
         {price}
