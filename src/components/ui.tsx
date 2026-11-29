@@ -658,11 +658,15 @@ export function useHauteurQuiTient(actif: boolean, ratio: number, min = 160, dep
   const ref = useRef<HTMLDivElement>(null)
   const [h, setH] = useState<number | null>(null)
   useLayoutEffect(() => {
-    const el = ref.current
-    const boite = el?.closest('.overflow-y-auto') as HTMLElement | null
+    const el0 = ref.current
+    const boite = el0?.closest('.overflow-y-auto') as HTMLElement | null
     const contenu = boite?.firstElementChild as HTMLElement | null
-    if (!actif || !el || !boite || !contenu) return setH(null)
+    if (!actif || !el0 || !boite || !contenu) return setH(null)
     const ajuster = () => {
+      // le cadre du moment (une photo décorée le remplace par un nouveau) : mesurer l'ancien, détaché, comptait la
+      // photo deux fois, et elle rapetissait à chaque fois (Elisa, 29 nov.)
+      const el = ref.current
+      if (!el || !el.isConnected || !boite.contains(el)) return
       // pendant qu'on écrit (clavier ouvert, ou un champ de la feuille actif), la taille ne bouge plus : sinon la
       // photo grandit et rapetisse à chaque lettre et pendant que le clavier monte (Elisa, 28 nov. : « comme une
       // machine à laver ») ; elle se recalcule une fois le clavier rangé
@@ -679,11 +683,20 @@ export function useHauteurQuiTient(actif: boolean, ratio: number, min = 160, dep
     const ro = new ResizeObserver(ajuster)
     ro.observe(boite)
     ro.observe(contenu)
-    // le champ quitté (clavier rangé) : on recalcule
+    // le champ quitté (clavier rangé) : on recalcule ; et quand le clavier a fini de descendre (dans l'appli iPhone,
+    // il s'annonce rangé un peu après : sans ce second rendez-vous, la photo restait à sa taille « clavier ouvert »)
     const quitte = () => window.setTimeout(ajuster, 340)
     boite.addEventListener('focusout', quitte)
+    let ouvert = document.documentElement.classList.contains('kb-ouvert')
+    const mo = new MutationObserver(() => {
+      const o = document.documentElement.classList.contains('kb-ouvert')
+      if (ouvert && !o) requestAnimationFrame(ajuster)
+      ouvert = o
+    })
+    mo.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] })
     return () => {
       ro.disconnect()
+      mo.disconnect()
       boite.removeEventListener('focusout', quitte)
     }
   }, [actif, ratio, min, ...deps]) // eslint-disable-line react-hooks/exhaustive-deps

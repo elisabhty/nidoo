@@ -2,7 +2,7 @@
 // souvenirs et le fil actuel »). En haut, « Quoi de neuf ? » pour publier (à toute la famille, ou dans un album) ;
 // puis les albums (les anciens Souvenirs) ; puis le fil : les publications, des plus récentes aux plus anciennes, avec
 // leurs réactions et leurs commentaires, et ce que chacun ajoute dans les albums qu'on partage avec lui.
-import { ArrowUp, BookOpen, Video, BookmarkCheck, BookmarkPlus, ChartNoAxesColumn, Check, ChevronDown, ChevronRight, Ellipsis, Heart, Images, Lock, MessageCircle, Plus, PartyPopper, Search, Smile, SmilePlus, Sparkles, Sun, UsersRound, UtensilsCrossed, X } from 'lucide-react'
+import { ArrowUp, BookOpen, Video, BookmarkCheck, BookmarkPlus, ChartNoAxesColumn, Check, ChevronRight, Ellipsis, Heart, Images, MessageCircle, Plus, PartyPopper, Search, Smile, SmilePlus, Sparkles, Sun, UtensilsCrossed, X } from 'lucide-react'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { prendrePhoto } from '../components/appareil'
@@ -15,8 +15,9 @@ import { QuiAReagi, ReactionImg, ToutesReactions } from '../components/reactions
 import { ApercuVideo, CoupeVideo, useVideoAPreparer, VideoDuFil } from '../components/videos'
 import { VIDEO_FIL_MAX_S } from '../lib/video'
 import { lesPlusDonnees, motDe, RAPIDES, reaction, retenir } from '../lib/reactions'
-import { folderStats, membersOf, whoText } from '../lib/folders'
+import { folderStats } from '../lib/folders'
 import { select, success, tap } from '../lib/haptic'
+import { coeurs } from '../lib/fete'
 import { useHome } from '../lib/store'
 import { cleSticker, PERSO } from '../lib/stickers'
 import type { FamilyState, Folder, FolderItem, Member, Moment } from '../lib/types'
@@ -192,14 +193,6 @@ function Fil({ onAlbum, onAlbums }: { onAlbum: (id: string) => void; onAlbums: (
     setNouvelles(0)
     boite()?.scrollTo({ top: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
   }
-  // ce qu'on vient de publier : on remonte le voir
-  const publie = (tout_de_suite = false) => {
-    setFiltre('tout')
-    setRecherche('')
-    setChercher(false)
-    if (tout_de_suite) boite()?.scrollTo({ top: 0, behavior: 'auto' })
-    else window.setTimeout(() => boite()?.scrollTo({ top: 0, behavior: 'smooth' }), 80)
-  }
   // la publication qu'on vient d'envoyer : on la reconnaît à son arrivée, pour qu'elle se pose avec un halo
   // elle reste cachée tant que la feuille est ouverte, puis se déplie en haut du fil une fois la feuille redescendue
   const attendue = useRef(0)
@@ -212,7 +205,10 @@ function Fil({ onAlbum, onAlbums }: { onAlbum: (id: string) => void; onAlbums: (
   }, [arrivee, masquee])
   const devoiler = () => {
     setMasquee(null)
-    publie()
+    // le fil ne remonte plus tout en haut : la publication elle-même l'amène jusqu'à elle (voir Publication)
+    setFiltre('tout')
+    setRecherche('')
+    setChercher(false)
   }
 
   // ── une photo : la prendre (l'appareil de Nidoo) ou la choisir, puis l'écrire
@@ -537,14 +533,33 @@ function useReagir() {
 }
 
 function Publication({ mo, coms, peutCommenter, onPhoto, onCommentaires, onNouvelAlbum, onToutes, onQui, arrivee = false }: { mo: Moment; coms: Moment[]; peutCommenter: boolean; arrivee?: boolean; onPhoto: (url: string) => void; onCommentaires: (ecrire: boolean) => void; onNouvelAlbum: () => void; onToutes: () => void; onQui: () => void }) {
-  // la publication qu'on vient de publier : elle se déplie en haut du fil (sa photo d'abord chargée, pour qu'elle
-  // ne saute pas ensuite), puis un halo violet et des étincelles (Elisa, 28 nov. : « je veux un truc mieux »)
+  // La publication qu'on vient de publier (Elisa, 29 nov. : « elle descend pas jusqu'à la publication » ; « pas assez
+  // ouf ») : le fil glisse d'abord jusqu'à sa place, pour qu'on la voie en entier ; puis elle s'y pose d'un ressort,
+  // un reflet passe dessus, une coche verte sur le portrait dit « publié », des cœurs s'envolent, un halo et des
+  // étincelles. Chaque geste dure moins d'une seconde ; avec « Réduire les animations », elle apparaît simplement.
   const art = useRef<HTMLElement>(null)
   const [pose, setPose] = useState(false)
   useLayoutEffect(() => {
     const el = art.current
     if (!arrivee || !el) return
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return void setPose(true)
+    const boite = el.closest('.overflow-y-auto') as HTMLElement | null
+    // où l'amener : sous la barre du haut, au-dessus des onglets, entière si elle tient (sinon son haut)
+    const viser = (h: number) => {
+      if (!boite) return null
+      const b = boite.getBoundingClientRect()
+      const haut = Math.max(b.top, document.querySelector('[data-tab]:not([hidden]) .ios-topbar')?.getBoundingClientRect().bottom ?? b.top + 90) + 12
+      const bas = Math.min(b.bottom, document.querySelector('nav.ios-tabbar')?.getBoundingClientRect().top ?? b.bottom - 90) - 12
+      const place = bas - haut
+      const debut = el.getBoundingClientRect().top
+      const voulu = h <= place ? haut + (place - h) / 2 : haut
+      const max = Math.max(0, boite.scrollHeight - boite.clientHeight)
+      return Math.min(max, Math.max(0, boite.scrollTop + debut - voulu))
+    }
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      const y = viser(el.offsetHeight)
+      if (boite && y !== null) boite.scrollTop = y
+      return void setPose(true)
+    }
     let fini = false
     el.style.height = '0px'
     el.style.opacity = '0'
@@ -552,27 +567,50 @@ function Publication({ mo, coms, peutCommenter, onPhoto, onCommentaires, onNouve
     const imgs = [...el.querySelectorAll('img')]
     imgs.forEach((i) => (i.loading = 'eager'))
     const enAttente = imgs.filter((i) => !i.complete)
+    const attendre = (ms: number) => new Promise((ok) => window.setTimeout(ok, ms))
     void Promise.race([
       Promise.all(enAttente.map((i) => new Promise((ok) => { i.addEventListener('load', ok, { once: true }); i.addEventListener('error', ok, { once: true }) }))),
-      new Promise((ok) => window.setTimeout(ok, 1600)),
-    ]).then(() => {
-      if (fini) return
-      el.style.height = ''
-      el.style.opacity = ''
-      const h = el.offsetHeight
-      const a = el.animate(
-        [
-          { height: '0px', opacity: 0, transform: 'scale(0.94) translateY(-6px)' },
-          { height: `${h}px`, opacity: 1, transform: 'scale(1) translateY(0)', offset: 0.75 },
-          { height: `${h}px`, opacity: 1, transform: 'scale(1)' },
-        ],
-        { duration: 560, easing: 'cubic-bezier(0.32, 0.72, 0, 1)' },
-      )
-      a.onfinish = () => {
-        el.style.overflow = ''
-        setPose(true)
-      }
-    })
+      attendre(1600),
+    ])
+      .then(async () => {
+        if (fini) return
+        // sa taille, une fois dépliée (mesurée sans être vue)
+        el.style.height = ''
+        const h = el.offsetHeight
+        el.style.height = '0px'
+        // 1. le fil glisse jusqu'à elle
+        const y = viser(h)
+        if (boite && y !== null && Math.abs(y - boite.scrollTop) > 8) {
+          boite.scrollTo({ top: y, behavior: 'smooth' })
+          await attendre(Math.min(520, 240 + Math.abs(y - boite.scrollTop) / 4))
+        }
+        if (fini) return
+        // 2. elle se pose, d'un ressort
+        el.style.height = ''
+        el.style.opacity = ''
+        const a = el.animate(
+          [
+            { height: '0px', opacity: 0, transform: 'translateY(28px) scale(0.9)' },
+            { height: `${h}px`, opacity: 1, transform: 'translateY(-6px) scale(1.02)', offset: 0.62 },
+            { height: `${h}px`, opacity: 1, transform: 'translateY(2px) scale(0.995)', offset: 0.82 },
+            { height: `${h}px`, opacity: 1, transform: 'none' },
+          ],
+          { duration: 680, easing: 'cubic-bezier(0.3, 0.7, 0.2, 1)' },
+        )
+        // l'instant où elle touche sa place : un petit choc, et des cœurs jaillissent du milieu de ce qu'on en voit
+        window.setTimeout(() => {
+          if (fini) return
+          tap()
+          const r = el.getBoundingClientRect()
+          const b = boite?.getBoundingClientRect()
+          const haut = Math.max(r.top, b?.top ?? 0), bas = Math.min(r.bottom, b?.bottom ?? window.innerHeight)
+          coeurs({ left: r.left, width: r.width, top: haut, height: Math.max(0, bas - haut) }, 14)
+        }, 420)
+        a.onfinish = () => {
+          el.style.overflow = ''
+          setPose(true)
+        }
+      })
     return () => {
       fini = true
       el.style.height = ''
@@ -648,9 +686,19 @@ function Publication({ mo, coms, peutCommenter, onPhoto, onCommentaires, onNouve
   return (
     <article ref={art} className={`relative mx-3 rounded-[24px] bg-carte shadow-carte ${pose ? 'anim-halo' : ''}`} aria-label={`Publication de ${auteur.display_name}`}>
       {pose && <Etincelles />}
+      {/* un reflet passe sur la publication posée, comme sur une photo qu'on vient de tirer */}
+      {pose && <span aria-hidden="true" className="reflet-carte" />}
       {/* qui, quand */}
       <header className="flex items-center gap-3 pl-4 pr-1.5 pt-3.5">
-        <Avatar m={auteur} size={42} />
+        <span className="relative shrink-0">
+          <Avatar m={auteur} size={42} />
+          {/* « publié » : une coche verte se pose sur le portrait, puis s'efface */}
+          {pose && (
+            <span aria-hidden="true" className="coche-publiee absolute -bottom-1 -right-1 flex h-[22px] w-[22px] items-center justify-center rounded-full bg-vert text-white ring-[2.5px] ring-carte">
+              <Check size={13} strokeWidth={3.4} />
+            </span>
+          )}
+        </span>
         <div className="min-w-0 flex-1">
           <p className="truncate text-corps font-bold leading-tight">{auteur.display_name}</p>
           <p className="truncate text-note text-brume">{ago(mo.created_at)}{sondage ? ' · a lancé un sondage' : ''}</p>

@@ -19,9 +19,11 @@ function canon(): confetti.CreateTypes {
 }
 
 /** Le centre d'un élément, en fractions de l'écran (là d'où partent les confettis). */
-function depuis(el?: Element | null, x = 0.5, y = 0.45) {
+/** Le point d'où ça part : le centre d'un élément, ou d'un rectangle de l'écran (la partie visible d'une carte). */
+type Source = Element | { left: number; top: number; width: number; height: number }
+function depuis(el?: Source | null, x = 0.5, y = 0.45) {
   if (!el) return { x, y }
-  const r = el.getBoundingClientRect()
+  const r = el instanceof Element ? el.getBoundingClientRect() : el
   return { x: (r.left + r.width / 2) / window.innerWidth, y: (r.top + r.height / 2) / window.innerHeight }
 }
 
@@ -80,7 +82,7 @@ export function humeurEnVol(el: Element | null | undefined, humeur: string, n = 
 }
 
 /** Des cœurs qui s'envolent d'un élément (un proche choisi, le panda caressé, un bisou). */
-export function coeurs(el?: Element | null, n = 9) {
+export function coeurs(el?: Source | null, n = 9) {
   if (calme()) return
   formes()
   canon()({ particleCount: n, spread: 60, startVelocity: 20, ticks: 90, gravity: 0.55, scalar: 1.5, decay: 0.92, flat: true, origin: depuis(el), shapes: coeur ? [coeur] : ['circle'], colors: ['#FF6F9C'] })

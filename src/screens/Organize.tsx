@@ -1,5 +1,5 @@
 import { ListPages, useListPage } from '../components/listNavigation'
-import { BookOpen, Check, ChevronLeft, ChevronRight, MapPin, Minus, Plus, Trash2, Users } from 'lucide-react'
+import { BookOpen, Check, ChevronLeft, ChevronRight, MapPin, Minus, Pencil, Plus, Trash2, Users } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { additionner, AUTRES, cle, completer, comprendre, ecrireArticle, estVague, iconeDe, precisions, lireArticle, memeArticle, lireQte, moinsUn, plusUn, pourAllerAvec, qteCourte, qteLisible, RAYONS, rayonDe, retenir, souvent } from '../lib/courses'
 import { occasionProche, recetteDe, recettesAvec, recettesDe, recettesDuMoment, type Recette } from '../lib/recettes'
@@ -778,15 +778,32 @@ function Liste({ kind }: { kind: ListKind }) {
       </div>
 
       {/* à faire : les filtres, sur une ligne, au-dessus de la liste */}
+      {/* (« Modifier » vient au bout de la même ligne : plus de ligne presque vide entre les filtres et la liste,
+          Elisa, 29 nov. : « pb d'espace » ; rien à modifier — les terminées s'effacent d'un bouton — : il s'efface) */}
       {tache && items.length > 0 && (
-        <div role="group" aria-label="Filtrer les tâches" className="no-bar mt-[13px] flex gap-1.5 overflow-x-auto px-4 pb-1 pt-[3px]">
+        <div className="mt-[13px] flex items-center gap-1 pr-4">
+        <div role="group" aria-label="Filtrer les tâches" className="no-bar flex min-w-0 flex-1 gap-1.5 overflow-x-auto pb-1 pl-4 pr-1 pt-[3px]">
           {/* trois filtres, pas plus (Elisa, 21 novembre) */}
           {[['toutes', 'À faire', todo.length], ['terminees', 'Terminées', done.length], ['moi', 'Pour moi', todo.filter((i) => i.assigned_to === me.id).length]].map(([id, label, n]) => (
-            <button key={id} type="button" aria-pressed={filtre === id} onClick={() => (select(), setFiltre(id as string))} className={`presse cible flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-full px-3.5 text-note font-bold ${filtre === id ? 'bg-teinte text-white' : 'bg-carte text-encre ring-1 ring-inset ring-trait'}`}>
+            <button key={id} type="button" aria-pressed={filtre === id} onClick={() => (select(), setFiltre(id as string))} className={`presse cible flex min-h-[38px] shrink-0 items-center gap-1 rounded-full px-3 text-note font-bold ${filtre === id ? 'bg-teinte text-white' : 'bg-carte text-encre ring-1 ring-inset ring-trait'}`}>
               {label}
               {n !== undefined && Number(n) > 0 && <span className={`rounded-full px-1.5 text-[11px] ${filtre === id ? 'bg-white/25' : 'bg-teinte-doux text-teinte-fonce'}`}>{n}</span>}
             </button>
           ))}
+        </div>
+        {(editing || !rienAModifier) && (
+          <button
+            onClick={() => {
+              tap()
+              setEditing((v) => !v)
+            }}
+            aria-label={editing ? 'Terminé' : 'Modifier la liste'}
+            aria-pressed={editing}
+            className={`presse anim-pop flex h-[38px] shrink-0 items-center justify-center rounded-full text-sous font-bold ${editing ? 'bg-teinte px-3.5 text-white' : 'w-[38px] bg-carte text-teinte-fonce ring-1 ring-inset ring-trait'}`}
+          >
+            {editing ? 'OK' : <Pencil size={16} strokeWidth={2.4} />}
+          </button>
+        )}
         </div>
       )}
 
@@ -798,7 +815,7 @@ function Liste({ kind }: { kind: ListKind }) {
         />
       )}
 
-      {items.length > 0 && (
+      {!tache && items.length > 0 && (
         <div className="mx-5 mt-3 flex min-h-11 items-center justify-between gap-3">
           {/* à faire : les compteurs sont sur les filtres juste au-dessus, on ne les redit pas */}
           <p className={`min-w-0 flex-1 truncate text-note font-semibold text-brume transition-opacity ${rien ? 'opacity-0' : ''}`} role="status">
@@ -833,12 +850,13 @@ function Liste({ kind }: { kind: ListKind }) {
             <div className="groupe mx-4 overflow-hidden shadow-carte">{dans.map((i, k) => ligne(i, k === dans.length - 1))}</div>
           </div>
         ))}
-      {tache && todoVisible.length > 0 && <div className="groupe mx-4 mt-1 overflow-hidden shadow-carte">{todoVisible.map((i, k) => ligne(i, k === todoVisible.length - 1))}</div>}
+      {tache && todoVisible.length > 0 && <div className="groupe mx-4 mt-2.5 overflow-hidden shadow-carte">{todoVisible.map((i, k) => ligne(i, k === todoVisible.length - 1))}</div>}
 
       {doneVisible.length > 0 && (
         <>
-          <div className="mt-6 flex items-baseline justify-between px-5">
-            <p className="entete !px-0">{tache ? 'Terminées' : 'Dans le panier'}</p>
+          {/* le filtre « Terminées » choisi : pas de titre qui le redit, ni de grand vide au-dessus */}
+          <div className={`flex items-baseline px-5 ${tache && filtre === 'terminees' ? 'mt-1.5 justify-end' : 'mt-6 justify-between'}`}>
+            {!(tache && filtre === 'terminees') && <p className="entete !px-0">{tache ? 'Terminées' : 'Dans le panier'}</p>}
             <button onClick={() => retirerAnime(done.map((d) => d.id))} className="presse min-h-11 text-sous font-semibold text-teinte">
               {tache ? 'Effacer les tâches terminées' : 'Vider le panier'}
             </button>
