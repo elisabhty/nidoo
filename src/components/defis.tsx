@@ -38,37 +38,68 @@ export function DefisDuJour({ avent, onOpen }: { avent: null | { aOuvrir: boolea
     },
     ...(avent ? [{ k: 'avent' as const, art: 'avent-sapin-mini', titre: 'Calendrier de l’Avent', texte: avent.aOuvrir ? 'La case du jour t’attend' : 'Case du jour ouverte', fait: !avent.aOuvrir, etoiles: avent.etoiles }] : []),
   ]
+  const faits = lignes.filter((l) => l.fait).length
+  const aGagner = lignes.filter((l) => !l.fait).reduce((n, l) => n + l.etoiles, 0)
+  const tousFaits = faits === lignes.length
   return (
-    // sous « À faire ensemble », sans titre de plus : le nom de chaque défi suffit (Elisa, 29 nov. : « pas trop de choses »)
-    <section className="mt-2.5" aria-label="Défis du jour">
-      <div className="maison-defis">
-        {lignes.map((l) => (
-          <button
-            key={l.k}
-            type="button"
-            onClick={() => (tap(), onOpen(l.k))}
-            aria-label={[l.titre, l.texte, l.aide, l.fait ? 'Terminé' : `${l.etoiles} étoiles à gagner`].filter(Boolean).join('. ')}
-            className={`maison-defi maison-defi-${l.k} presse`}
-          >
-            <span className="maison-defi-visuel" aria-hidden="true"><Art name={l.art} size={42} /></span>
-            <span className="min-w-0">
-              <span className="block text-sous font-extrabold leading-tight">{l.titre}</span>
-              {/* une ligne seulement quand elle apprend quelque chose (« 2 réponses à lire », « 3 essais sur 6 ») ;
-                  la question et le thème du jour se découvrent en touchant */}
-              {(l.aide || (l.k === 'mot' && monMot) || l.k === 'avent') && (
-                <span className="maison-defi-detail mt-0.5 line-clamp-2 text-legende font-semibold leading-snug">{l.aide ?? l.texte}</span>
-              )}
-            </span>
-            {l.fait ? (
-              <span className="maison-defi-etat" aria-hidden="true"><Check size={14} strokeWidth={3} /></span>
-            ) : (
-              <span className="maison-defi-etat" aria-hidden="true">
-                +{l.etoiles} <Art name="picto-etoile" size={12} />
-              </span>
-            )}
-          </button>
-        ))}
+    <section className="mt-6" aria-labelledby="home-defis">
+      <div className="mb-2 flex items-baseline justify-between gap-2 px-1">
+        <h2 id="home-defis" className="font-rond text-titre3">Défis du jour</h2>
+        {/* où on en est : ce qu'il reste à gagner, puis « 2 sur 3 » */}
+        {!tousFaits && (
+          <span className="flex shrink-0 items-center gap-1 text-note font-bold text-brume">
+            {faits ? `${faits} sur ${lignes.length}` : <>+{aGagner} <Art name="picto-etoile" size={13} /> à gagner</>}
+          </span>
+        )}
       </div>
+      {tousFaits ? (
+        // tout est fait : une seule ligne qui félicite, les défis en petit (on peut encore lire les réponses)
+        <div className="maison-defis-faits">
+          <span className="flex min-w-0 flex-1 items-center gap-2.5">
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#DDF1E4] text-[#24704A]" aria-hidden="true"><Check size={19} strokeWidth={3} /></span>
+            <span className="min-w-0">
+              <span className="block text-sous font-extrabold leading-tight">Bravo, tout est fait !</span>
+              <span className="block text-note text-brume">De nouveaux défis demain</span>
+            </span>
+          </span>
+          <span className="flex shrink-0 gap-1.5">
+            {lignes.map((l) => (
+              <button key={l.k} type="button" onClick={() => (tap(), onOpen(l.k))} aria-label={[l.titre, l.aide].filter(Boolean).join('. ')} className={`maison-defi-mini maison-defi-${l.k} presse`}>
+                <Art name={l.art} size={26} />
+              </button>
+            ))}
+          </span>
+        </div>
+      ) : (
+        <div className="maison-defis">
+          {lignes.map((l) => (
+            <button
+              key={l.k}
+              type="button"
+              onClick={() => (tap(), onOpen(l.k))}
+              aria-label={[l.titre, l.texte, l.aide, l.fait ? 'Terminé' : `${l.etoiles} étoiles à gagner`].filter(Boolean).join('. ')}
+              className={`maison-defi maison-defi-${l.k} presse ${l.fait ? 'maison-defi-fait' : ''}`}
+            >
+              <span className="maison-defi-visuel" aria-hidden="true"><Art name={l.art} size={42} /></span>
+              <span className="min-w-0">
+                <span className="block text-sous font-extrabold leading-tight">{l.titre}</span>
+                {/* une ligne seulement quand elle apprend quelque chose (« 2 réponses à lire », « 3 essais sur 6 ») ;
+                    la question et le thème du jour se découvrent en touchant */}
+                {(l.aide || (l.k === 'mot' && monMot) || l.k === 'avent') && (
+                  <span className="maison-defi-detail mt-0.5 line-clamp-2 text-legende font-semibold leading-snug">{l.aide ?? l.texte}</span>
+                )}
+              </span>
+              {l.fait ? (
+                <span className="maison-defi-etat" aria-hidden="true"><Check size={14} strokeWidth={3} /></span>
+              ) : (
+                <span className="maison-defi-etat" aria-hidden="true">
+                  +{l.etoiles} <Art name="picto-etoile" size={12} />
+                </span>
+              )}
+            </button>
+          ))}
+        </div>
+      )}
     </section>
   )
 }

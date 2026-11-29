@@ -1079,6 +1079,54 @@ html.kb-visible .editeur-legende.au-clavier { padding-bottom: 10px !important; }
   font-weight: 800;
 }
 .maison-en-bref { display: grid; gap: 19px; }
+/* un défi fait : il s'efface un peu, la coche verte dit « c'est fait » */
+.maison-defi-fait { opacity: .72; }
+.maison-defi-fait .maison-defi-etat { color: #24704A; background: #DDF1E4; }
+/* les défis tous faits : une ligne, et les trois en petit */
+.maison-defis-faits {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 64px;
+  padding: 10px 12px;
+  border: 1px solid #e7e1ee;
+  border-radius: 18px;
+  background: #fff;
+}
+.maison-defi-mini {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--defi-trait);
+  border-radius: 12px;
+  background: var(--defi-fond);
+}
+/* « Pour toi » : les choses du moment, dans une carte, comme les publications du fil */
+.maison-pour-toi {
+  overflow: hidden;
+  border: 1px solid #e7e1ee;
+  border-radius: 20px;
+  background: #fff;
+  box-shadow: 0 3px 10px -8px #39265738;
+}
+.maison-pour-toi .maison-moment { border-bottom: 0; }
+.maison-pour-toi > .maison-ligne { border-top: 1px solid #eee8f1; }
+.maison-pour-toi > [aria-hidden="true"] + .maison-ligne { border-top: 0; }
+.maison-icone-jeu { background: #e6f2e7; }
+.maison-lieux-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
+.maison-lieux-4 .maison-lieu-image { width: 54px; height: 54px; }
+.maison-lieux-4 .maison-lieu:nth-child(1) .maison-lieu-image { background: #e3efe7; }
+.maison-lieux-4 .maison-lieu:nth-child(2) .maison-lieu-image { background: #eae6f3; }
+.maison-lieux-4 .maison-lieu:nth-child(3) .maison-lieu-image { background: #e8f1dc; }
+.maison-lieux-4 .maison-lieu:nth-child(4) .maison-lieu-image { background: #f7e8dc; }
+html.grand-texte .maison-lieux-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+/* les noms des lieux ne se coupent jamais au milieu d'un mot ; sur un petit écran, un peu plus petits */
+.maison-lieux-4 .maison-lieu { overflow-wrap: normal; }
+@media (max-width: 360px) {
+  .maison-lieux-4 .maison-lieu-nom { font-size: 12px; letter-spacing: -0.2px; }
+  .maison-lieux-4 .maison-lieu-image { width: 48px; height: 48px; }
+}
 .maison-rappels { border-top: 1px solid #e1dae8; border-bottom: 1px solid #e1dae8; }
 .maison-rappels .maison-icone { background: #e9e5ef; color: #514763; }
 .maison-rappels .maison-ligne { min-height: 57px; padding: 8px 4px; }

@@ -1,4 +1,4 @@
-import { ArrowRight, CalendarDays, ChevronRight, Heart, ListChecks, MessageCircleHeart } from 'lucide-react'
+import { CalendarDays, ChevronRight, Heart, ListChecks, MessageCircleHeart } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useAvent } from '../components/avent'
 import { DefisDuJour, QuestionSheet } from '../components/defis'
@@ -124,6 +124,12 @@ export default function Home({ go, active = true }: { go: (t: Go) => void; activ
   const jeuAttendu = partieAttendue
     ? 'p1' in partieAttendue ? GAMES[partieAttendue.kind] : PARTIES[partieAttendue.kind]
     : undefined
+  // avec qui on joue (le premier des autres joueurs)
+  const adversaire = (p: (typeof tours)[number]) => {
+    const ids = 'p1' in p ? [p.p1, p.p2] : (p.players ?? [])
+    const autre = ids.find((id) => id !== me.id)
+    return autre ? members.find((m) => m.id === autre)?.display_name ?? '' : ''
+  }
   const prochain = upcoming(state.events, 1)[0] ?? null
   const histoires = homeStories(state, me.id, prochain)
   const evenementAvenir = histoires.find((h) => h.kind === 'evenement')
@@ -136,7 +142,42 @@ export default function Home({ go, active = true }: { go: (t: Go) => void; activ
   const lieux = useLieux(aventAction)
   // « À retenir » : seulement quand il y a quelque chose (une attention, une date proche, des tâches, une nouvelle)
   const [momentPresent, setMomentPresent] = useState(false)
-  const aRetenir = momentPresent || simple || !!evenementAvenir || tachesRestantes > 0 || !!nouvelle
+  const lignesPourToi: ReactNode[] = [
+    ...(!simple && tours.length
+      ? [
+          <LigneMaison
+            key="jeu"
+            titre="À toi de jouer"
+            detail={jeuAttendu && partieAttendue ? `${jeuAttendu.name}${adversaire(partieAttendue) ? ` avec ${adversaire(partieAttendue)}` : ''}` : `${tours.length} parties t’attendent`}
+            icone={<img src={`./art/${jeuAttendu?.art ?? 'jeu-puissance4'}.webp`} alt="" className="h-8 w-8 object-contain" />}
+            teinte="jeu"
+            onClick={() => lieux.open({ k: 'jeux', game: partieAttendue?.id })}
+          />,
+        ]
+      : []),
+    ...(evenementAvenir || simple
+      ? [
+          <LigneMaison
+            key="agenda"
+            titre={evenementAvenir?.title ?? 'Agenda'}
+            detail={evenementAvenir ? evenementAvenir.label : 'Voir les dates de la famille'}
+            icone={<CalendarDays size={20} />}
+            teinte="peche"
+            onClick={() => {
+              if (!evenementAvenir?.event) return organiser('agenda')
+              setSheet({ k: 'evenement', e: evenementAvenir.event, at: evenementAvenir.at })
+            }}
+          />,
+        ]
+      : []),
+    ...(!simple && tachesRestantes > 0
+      ? [<LigneMaison key="taches" titre={`${tachesRestantes} tâche${tachesRestantes > 1 ? 's' : ''} à faire`} detail="La liste de la maison" icone={<ListChecks size={20} />} teinte="menthe" onClick={() => organiser('tache')} />]
+      : []),
+    ...(!simple && nouvelle
+      ? [<LigneMaison key="fil" titre={nouvelle.title} detail={`Dans le fil · ${nouvelle.label}`} icone={<PortraitNouvelle h={nouvelle} />} teinte="lavande" onClick={() => go('fil')} />]
+      : []),
+  ]
+  const aRetenir = momentPresent || lignesPourToi.length > 0
   // les trois lieux de la maison, chacun avec un mot sur ce qui l'attend
   const aujourdHui = todayKey()
   const nourri = state.cares.some((c) => c.item_key === 'compagnon' && c.day === aujourdHui)
@@ -146,6 +187,13 @@ export default function Home({ go, active = true }: { go: (t: Go) => void; activ
     return !!info && p.growth >= info.ripe
   })
   const lieuxMaison = [
+    {
+      k: 'jeux' as const,
+      label: 'Jeux',
+      icon: <Art name="jeu-puissance4" size={44} />,
+      etat: tours.length ? 'Ton tour !' : 'À plusieurs',
+      attend: tours.length > 0,
+    },
     {
       k: 'compagnon' as const,
       label: 'Compagnon',
@@ -160,7 +208,7 @@ export default function Home({ go, active = true }: { go: (t: Go) => void; activ
       etat: !houseItems.includes('potager') ? 'À installer' : aCueillir ? 'À cueillir' : !state.plots.length ? 'À semer' : arrose ? 'Arrosé' : 'À arroser',
       attend: houseItems.includes('potager') && (aCueillir || (!!state.plots.length && !arrose)),
     },
-    { k: 'centre' as const, label: 'Boutiques', icon: <Art name="centre-commercial" size={48} />, etat: 'Déco et graines', attend: false },
+    { k: 'centre' as const, label: 'Boutiques', icon: <Art name="centre-commercial" size={48} />, etat: 'Décorer', attend: false },
   ]
   const av = useAvent()
   const caseDuJour = av.visible && av.aOuvrir.includes(av.today)
@@ -298,11 +346,11 @@ export default function Home({ go, active = true }: { go: (t: Go) => void; activ
               <h2 id="home-lieux" className="mb-2 px-1 font-rond text-titre3">Dans la maison</h2>
               {/* chaque lieu dit d'un mot où il en est (« Miel a faim », « À arroser ») : on comprend tout de suite
                   ce qu'il y a à faire, et ce qui attend est en couleur */}
-              <div className="maison-lieux">
+              <div className="maison-lieux maison-lieux-4">
                 {lieuxMaison.map(({ k, label, icon, etat, attend }) => (
                   <button key={k} type="button" onClick={() => (tap(), lieux.open({ k }))} className="maison-lieu presse" aria-label={`${label} : ${etat}`}>
                     <span className="maison-lieu-image" aria-hidden="true">{icon}</span>
-                    <span className="text-note font-extrabold text-encre" aria-hidden="true">{label}</span>
+                    <span className="maison-lieu-nom text-note font-extrabold text-encre" aria-hidden="true">{label}</span>
                     <span className={`-mt-1 line-clamp-1 text-legende font-semibold ${attend ? 'text-[#A4502A]' : 'text-brume'}`} aria-hidden="true">{etat}</span>
                   </button>
                 ))}
@@ -327,71 +375,21 @@ export default function Home({ go, active = true }: { go: (t: Go) => void; activ
             </section>
           ) : null}
 
-          {/* À retenir : ce qui concerne la famille maintenant (une attention reçue, la date qui arrive, les tâches,
-              la dernière nouvelle du fil). Rien à retenir : la partie ne s'affiche pas (pas de lignes « vides »). */}
+          {/* Pour toi (Elisa, 29 nov. : « pousser très très loin » la clarté) : une seule liste, dans l'ordre de ce qui
+              compte maintenant (une attention reçue ou un anniversaire, ton tour dans un jeu, la date qui arrive, les
+              tâches, la dernière nouvelle du fil), quatre lignes au plus. Rien : la partie se replie. */}
           <Volet ouvert={aRetenir}>
-          <section className="maison-retenir mx-4 mt-6 min-w-0" aria-labelledby="home-retenir">
-            <h2 id="home-retenir" className="mb-2 px-1 font-rond text-titre3">À retenir</h2>
-            <div className="maison-rappels">
+          <section className="mx-4 mt-6 min-w-0" aria-labelledby="home-pour-toi">
+            <h2 id="home-pour-toi" className="mb-2 px-1 font-rond text-titre3">Pour toi</h2>
+            <div className="maison-pour-toi">
               <CarteDuMoment onAction={surMoment} onPresence={setMomentPresent} />
-              {(evenementAvenir || simple) && (
-                <LigneMaison
-                  titre={evenementAvenir?.title ?? 'Agenda'}
-                  detail={evenementAvenir ? `Agenda · ${evenementAvenir.label}` : 'Voir les dates de la famille'}
-                  icone={<CalendarDays size={20} />}
-                  teinte="peche"
-                  onClick={() => {
-                    if (!evenementAvenir?.event) return organiser('agenda')
-                    setSheet({ k: 'evenement', e: evenementAvenir.event, at: evenementAvenir.at })
-                  }}
-                />
-              )}
-              {!simple && tachesRestantes > 0 && (
-                <LigneMaison
-                  titre="Liste de tâches"
-                  detail={`${tachesRestantes} tâche${tachesRestantes > 1 ? 's' : ''} à faire`}
-                  icone={<ListChecks size={20} />}
-                  teinte="menthe"
-                  onClick={() => organiser('tache')}
-                />
-              )}
-              {!simple && nouvelle && (
-                <LigneMaison
-                  titre="Dans le fil"
-                  detail={`${nouvelle.label} · ${nouvelle.title}`}
-                  icone={<PortraitNouvelle h={nouvelle} />}
-                  teinte="lavande"
-                  onClick={() => go('fil')}
-                />
-              )}
+              {lignesPourToi.slice(0, momentPresent ? 3 : 4)}
             </div>
           </section>
           </Volet>
 
           {!simple && (
-            <section className="mx-4 mt-6" aria-labelledby="home-activites">
-              <div className="mb-2 flex flex-wrap items-center justify-between gap-x-2 px-1">
-                <h2 id="home-activites" className="font-rond text-titre3">À faire ensemble</h2>
-                {tours.length === 1 && (
-                  <button type="button" className="presse min-h-11 rounded-lg px-1 text-note font-bold text-teinte-fonce" onClick={() => (tap(), lieux.open({ k: 'jeux' }))}>
-                    Tous les jeux
-                  </button>
-                )}
-              </div>
-              <button
-                type="button"
-                onClick={() => (tap(), lieux.open({ k: 'jeux', game: partieAttendue?.id }))}
-                className="maison-jeu presse w-full"
-              >
-                <img src={`./art/${jeuAttendu?.art ?? 'jeu-puissance4'}.webp`} alt="" width={76} height={76} className="maison-jeu-image shrink-0 object-contain" />
-                <span className="min-w-0 flex-1">
-                  <span className="block font-rond text-titre2 leading-tight">{jeuAttendu ? 'À toi de jouer' : 'Jouer ensemble'}</span>
-                  <span className="mt-1 block text-note leading-snug">
-                    {jeuAttendu ? `Reprendre ta partie de ${jeuAttendu.name}` : tours.length > 1 ? `${tours.length} parties t’attendent` : 'Choisis un jeu à partager'}
-                  </span>
-                </span>
-                <span className="maison-jeu-fleche" aria-hidden="true"><ArrowRight size={19} /></span>
-              </button>
+            <div className="mx-4">
               <DefisDuJour
                 avent={av.visible ? { aOuvrir: caseDuJour, etoiles: av.today === 24 ? 3 : 1 } : null}
                 onOpen={(d) => {
@@ -399,7 +397,7 @@ export default function Home({ go, active = true }: { go: (t: Go) => void; activ
                   else setSheet({ k: d === 'photo' ? 'defiPhoto' : d })
                 }}
               />
-            </section>
+            </div>
           )}
 
 
@@ -458,7 +456,7 @@ function LigneMaison({
   titre: string
   detail: string
   icone: ReactNode
-  teinte: 'lavande' | 'peche' | 'menthe'
+  teinte: 'lavande' | 'peche' | 'menthe' | 'jeu'
   onClick: () => void
   accueil?: boolean
 }) {
