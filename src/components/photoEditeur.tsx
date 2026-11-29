@@ -41,6 +41,8 @@ export function PhotoEditeur({ file, onClose, onSend, confirmLabel = 'Envoyer la
   const [gestes, setGestes] = useState<Geste[]>([])
   const [saisie, setSaisie] = useState<{ id: number | null; t: string } | null>(null)
   const [legende, setLegende] = useState(initialCaption)
+  // la légende monte avec le clavier, et elle seule (pas quand on écrit un mot sur la photo)
+  const [ecritLegende, setEcritLegende] = useState(false)
   const [cadre, setCadre] = useState<CadreKey>('aucun')
   const [cadresOuverts, setCadresOuverts] = useState(false)
   const [error, setError] = useState('')
@@ -234,7 +236,7 @@ export function PhotoEditeur({ file, onClose, onSend, confirmLabel = 'Envoyer la
         >
           <Type size={20} />
         </button>
-        <button onClick={() => { setCadresOuverts(v => !v); setTiroir(false) }} aria-label="Choisir un cadre" aria-pressed={cadresOuverts} className={`presse flex h-11 w-11 shrink-0 items-center justify-center rounded-full ${cadresOuverts ? 'bg-white text-[#0E0C16]' : 'bg-white/15'}`}><Frame size={21} /></button>
+        <button onClick={() => { tap(); setCadresOuverts((v) => !v); setTiroir(false); setMode('rien'); setSel(null) }} aria-label="Choisir un cadre" aria-pressed={cadresOuverts} className={`presse flex h-11 w-11 shrink-0 items-center justify-center rounded-full transition-colors duration-200 ${cadresOuverts ? 'bg-white text-[#0E0C16]' : 'bg-white/15'}`}><Frame size={21} /></button>
         <button
           onClick={() => {
             tap()
@@ -243,7 +245,7 @@ export function PhotoEditeur({ file, onClose, onSend, confirmLabel = 'Envoyer la
             setCadresOuverts(false)
             setTiroir((t) => !t)
           }}
-          className={`presse flex h-11 w-11 items-center justify-center rounded-full ${tiroir ? 'bg-white text-[#0E0C16]' : 'bg-white/15'}`}
+          className={`presse flex h-11 w-11 items-center justify-center rounded-full transition-colors duration-200 ${tiroir ? 'bg-white text-[#0E0C16]' : 'bg-white/15'}`}
           aria-pressed={tiroir}
           aria-label="Coller un sticker"
         >
@@ -253,10 +255,11 @@ export function PhotoEditeur({ file, onClose, onSend, confirmLabel = 'Envoyer la
           onClick={() => {
             tap()
             setTiroir(false)
+            setCadresOuverts(false)
             setSel(null)
             setMode((m) => (m === 'dessin' ? 'rien' : 'dessin'))
           }}
-          className={`presse flex h-11 w-11 items-center justify-center rounded-full ${mode === 'dessin' ? 'bg-white text-[#0E0C16]' : 'bg-white/15'}`}
+          className={`presse flex h-11 w-11 items-center justify-center rounded-full transition-colors duration-200 ${mode === 'dessin' ? 'bg-white text-[#0E0C16]' : 'bg-white/15'}`}
           aria-pressed={mode === 'dessin'}
           aria-label={initialDrawing ? 'Dessiner sur la note' : 'Dessiner sur la photo'}
         >
@@ -266,22 +269,6 @@ export function PhotoEditeur({ file, onClose, onSend, confirmLabel = 'Envoyer la
         <button onClick={onClose} disabled={envoi} className="presse flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white/15" aria-label="Annuler">
           <X size={22} />
         </button>
-      </div>
-
-      {/* couleurs */}
-      <div className={`flex justify-center gap-2 px-3 pb-2 transition-opacity ${mode === 'dessin' || saisie ? 'opacity-100' : 'pointer-events-none h-0 overflow-hidden pb-0 opacity-0'}`}>
-        {COULEURS.map((c) => (
-          <button
-            key={c}
-            onClick={() => {
-              select()
-              setCouleur(c)
-            }}
-            className={`h-8 w-8 rounded-full border-2 transition-transform ${couleur === c ? 'scale-110 border-white' : 'border-white/30'}`}
-            style={{ background: c }}
-            aria-label={`Couleur ${c}`}
-          />
-        ))}
       </div>
 
       {/* la photo */}
@@ -371,32 +358,52 @@ export function PhotoEditeur({ file, onClose, onSend, confirmLabel = 'Envoyer la
         )}
       </div>
 
-      {cadresOuverts && <div className="no-bar flex shrink-0 gap-2 overflow-x-auto px-3 py-2" role="group" aria-label="Cadres photo">{CADRES.map(c => <button key={c.key} onClick={() => { select(); setCadre(c.key) }} aria-pressed={cadre === c.key} className={`presse min-h-11 shrink-0 rounded-full px-4 text-sous font-semibold ${cadre === c.key ? 'bg-white text-[#0E0C16]' : 'bg-white/15 text-white'}`}>{c.label}</button>)}</div>}
-      {/* les stickers à coller */}
-      {tiroir && (
-        <div className="px-3">
-          <StickerTray
-            start="emojis"
-            onClose={() => setTiroir(false)}
-            onPick={(key, t, c) => {
-              if (colles.length >= MAX_STICKERS) return
-              const nv = nouveauSticker(key, SW, SH, colles.length, t, c)
-              setGestes((g) => [...g, { k: 'stickers', avant: colles }])
-              setColles([...colles, nv])
-              setSel(colles.length)
-              setTiroir(false)
-            }}
-          />
+      {/* Sous la photo, une bande de hauteur fixe pour l'outil choisi (les cadres, ou les couleurs du pinceau) : passer
+          d'un outil à l'autre ne change plus la taille de la photo (Elisa, 29 nov. : « de cadre à emoji, ça saute »,
+          « le pinceau, ça saute »). Les outils s'y relaient en fondu. */}
+      <div className="relative h-[60px] shrink-0">
+        <div
+          className={`no-bar absolute inset-0 flex items-center gap-2 overflow-x-auto px-3 transition-[opacity,transform] duration-200 ${cadresOuverts ? 'opacity-100' : 'pointer-events-none translate-y-1.5 opacity-0'}`}
+          role="group"
+          aria-label="Cadres photo"
+          aria-hidden={!cadresOuverts || undefined}
+        >
+          {CADRES.map((c) => (
+            <button key={c.key} tabIndex={cadresOuverts ? 0 : -1} onClick={() => { select(); setCadre(c.key) }} aria-pressed={cadre === c.key} className={`presse min-h-11 shrink-0 rounded-full px-4 text-sous font-semibold transition-colors duration-200 ${cadre === c.key ? 'bg-white text-[#0E0C16]' : 'bg-white/15 text-white'}`}>{c.label}</button>
+          ))}
         </div>
-      )}
+        <div
+          className={`absolute inset-0 flex items-center justify-center gap-2 px-3 transition-[opacity,transform] duration-200 ${mode === 'dessin' ? 'opacity-100' : 'pointer-events-none translate-y-1.5 opacity-0'}`}
+          role="group"
+          aria-label="Couleur du pinceau"
+          aria-hidden={mode !== 'dessin' || undefined}
+        >
+          {COULEURS.map((c) => (
+            <button
+              key={c}
+              tabIndex={mode === 'dessin' ? 0 : -1}
+              onClick={() => {
+                select()
+                setCouleur(c)
+              }}
+              className={`h-8 w-8 shrink-0 rounded-full border-2 transition-transform duration-150 ${couleur === c ? 'scale-110 border-white' : 'border-white/30'}`}
+              style={{ background: c }}
+              aria-label={`Couleur ${c}`}
+            />
+          ))}
+        </div>
+        <p className={`pointer-events-none absolute inset-0 flex items-center justify-center px-6 text-center text-note font-semibold text-white/55 transition-opacity duration-200 ${!cadresOuverts && mode !== 'dessin' ? 'opacity-100' : 'opacity-0'}`} aria-hidden="true">
+          {initialDrawing ? 'Un outil en haut pour écrire, coller ou dessiner' : 'Un outil en haut pour un cadre, un sticker, un dessin'}
+        </p>
+      </div>
 
       {/* légende + envoi */}
-      <div className="editeur-legende relative z-[5] flex items-end gap-2 bg-[#0E0C16]/85 px-3 pt-3 backdrop-blur-md" style={{ paddingBottom: 'calc(var(--sab) + 10px)' }}>
+      <div className={`editeur-legende relative z-[5] flex items-end gap-2 bg-[#0E0C16]/85 px-3 pt-3 backdrop-blur-md ${ecritLegende ? 'au-clavier' : ''}`} style={{ paddingBottom: 'calc(var(--sab) + 10px)' }}>
         <input
           value={legende}
           onChange={(e) => setLegende(e.target.value)}
-          onFocus={() => (enLegende.current = true)}
-          onBlur={() => (enLegende.current = false)}
+          onFocus={() => ((enLegende.current = true), setEcritLegende(true), setTiroir(false))}
+          onBlur={() => ((enLegende.current = false), setEcritLegende(false))}
           maxLength={initialDrawing ? 80 : 500}
           placeholder={initialDrawing ? 'Nom du dessin (facultatif)…' : 'Ajoute une légende…'}
           aria-label={initialDrawing ? 'Nom du dessin' : 'Légende'}
@@ -407,9 +414,30 @@ export function PhotoEditeur({ file, onClose, onSend, confirmLabel = 'Envoyer la
         </button>
       </div>
 
+      {/* les stickers à coller : un tiroir qui monte par-dessus le bas de l'écran (la photo ne bouge pas) ; toucher
+          ailleurs le referme */}
+      {tiroir && (
+        <div className="absolute inset-x-0 bottom-0 z-[8] flex flex-col justify-end" style={{ top: 'calc(var(--sat) + 60px)' }} onPointerDown={(e) => e.target === e.currentTarget && setTiroir(false)}>
+          <div className="anim-monte px-3" style={{ paddingBottom: 'calc(var(--sab) + 10px)' }}>
+            <StickerTray
+              start="emojis"
+              onClose={() => setTiroir(false)}
+              onPick={(key, t, c) => {
+                if (colles.length >= MAX_STICKERS) return
+                const nv = nouveauSticker(key, SW, SH, colles.length, t, c)
+                setGestes((g) => [...g, { k: 'stickers', avant: colles }])
+                setColles([...colles, nv])
+                setSel(colles.length)
+                setTiroir(false)
+              }}
+            />
+          </div>
+        </div>
+      )}
+
       {/* écrire un mot sur la photo */}
       {saisie && (
-        <div className="absolute inset-0 z-10 flex flex-col bg-black/60" onClick={validerMot}>
+        <div className="anim-fondu absolute inset-0 z-10 flex flex-col bg-black/60" onClick={validerMot}>
           <div className="flex justify-end px-3" style={{ paddingTop: 'calc(var(--sat) + 8px)' }}>
             <button
               onClick={(e) => {
@@ -426,7 +454,8 @@ export function PhotoEditeur({ file, onClose, onSend, confirmLabel = 'Envoyer la
               <button key={c} onClick={() => setCouleur(c)} className={`h-8 w-8 rounded-full border-2 ${couleur === c ? 'scale-110 border-white' : 'border-white/30'}`} style={{ background: c }} aria-label={`Couleur ${c}`} />
             ))}
           </div>
-          <div className="flex flex-1 items-center justify-center px-6">
+          {/* le mot s'écrit en haut, au-dessus du clavier : rien ne se recentre quand il monte */}
+          <div className="flex justify-center px-6 pt-[9vh]">
             <input
               autoFocus
               value={saisie.t}

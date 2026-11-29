@@ -630,7 +630,7 @@ export function NewFolderSheet({ onClose, onCreated }: { onClose: () => void; on
           {preview ? <img src={preview} alt="" className="absolute inset-0 h-full w-full object-cover" /> : <FolderCover folder={{ id: name || 'nouveau', name: name || '·' }} url={null} size="md" />}
           <span className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-black/45 to-transparent" />
           <span className="verre absolute bottom-3 left-3 flex h-9 items-center gap-1.5 rounded-full px-3.5 text-sous font-semibold text-encre">
-            <ImagePlus size={17} strokeWidth={2.3} /> {cover ? 'Changer la couverture' : 'Couverture · facultative'}
+            <ImagePlus size={17} strokeWidth={2.3} /> {cover ? 'Changer la couverture' : 'Ajouter une couverture'}
           </span>
         </button>
       )}

@@ -20,8 +20,8 @@ import { select, success, tap } from '../lib/haptic'
 import { coeurs } from '../lib/fete'
 import { useHome } from '../lib/store'
 import { cleSticker, PERSO } from '../lib/stickers'
-import type { FamilyState, Folder, FolderItem, Member, Moment } from '../lib/types'
-import { ago, compressImage } from '../lib/util'
+import { photosDe, type FamilyState, type Folder, type FolderItem, type Member, type Moment } from '../lib/types'
+import { ago, compressImage, uid } from '../lib/util'
 import { Corbeille } from './Corbeille'
 import { AlbumsListe, FolderView, NewFolderSheet } from './Folders'
 import { Apercu, insecable, Sondage, SondageCompose, Texte, Vocal, type NouvelEnvoi } from './Moments'
@@ -111,7 +111,9 @@ function Fil({ onAlbum, onAlbums }: { onAlbum: (id: string) => void; onAlbums: (
   // depuis : ouvert depuis une nouvelle publication, qui attend dessous (fermer le sondage y ramène)
   const [sondage, setSondage] = useState<{ question: string; photo?: Blob; depuis?: boolean } | null>(null)
   const [commentaires, setCommentaires] = useState<{ id: string; ecrire: boolean } | null>(null)
-  const [plein, setPlein] = useState<string | null>(null)
+  // la photo en grand, et ses voisines (une publication de plusieurs photos : on glisse de l'une à l'autre)
+  const [plein, setPleinEtat] = useState<{ urls: string[]; i: number } | null>(null)
+  const setPlein = (url: string, toutes?: string[]) => setPleinEtat({ urls: toutes?.length ? toutes : [url], i: Math.max(0, (toutes ?? [url]).indexOf(url)) })
   // les feuilles des réactions (toutes les réactions, qui a réagi) : au niveau de l'écran, pas dans la carte
   const [reactionsDe, setReactionsDe] = useState<string | null>(null)
   const [quiDe, setQuiDe] = useState<string | null>(null)
@@ -399,8 +401,7 @@ function Fil({ onAlbum, onAlbums }: { onAlbum: (id: string) => void; onAlbums: (
             const t = new Date().toISOString()
             const album: Folder = { id, family_id: state.family.id, parent_id: null, root_id: id, owner_id: me.id, name: '', cover_path: null, created_at: t, updated_at: t }
             void run(async (api) => {
-              const g = await aGarder(mo)
-              if (g) await api.addFolderItem(album, me.id, g.kind === 'photo' ? { kind: 'photo', blob: g.blob, body: mo.body ?? undefined, sourceMomentId: mo.id } : { kind: 'video', blob: g.blob, title: mo.body?.slice(0, 80) || undefined, sourceMomentId: mo.id })
+              for (const g of await aGarder(mo)) await api.addFolderItem(album, me.id, g.kind === 'photo' ? { kind: 'photo', blob: g.blob, body: mo.body ?? undefined, sourceMomentId: mo.id } : { kind: 'video', blob: g.blob, title: mo.body?.slice(0, 80) || undefined, sourceMomentId: mo.id })
             })
           }}
         />
@@ -420,7 +421,7 @@ function Fil({ onAlbum, onAlbums }: { onAlbum: (id: string) => void; onAlbums: (
         )
       })()}
       {quiDe && <QuiAReagi momentId={quiDe} onClose={() => setQuiDe(null)} />}
-      {plein && <PhotoEnGrand url={plein} onClose={() => setPlein(null)} />}
+      {plein && <PhotoEnGrand urls={plein.urls} depart={plein.i} onClose={() => setPleinEtat(null)} />}
     </>
   )
 }
@@ -497,16 +498,18 @@ function BandeAlbums({ onAlbum, onTout, onNouveau }: { onAlbum: (id: string) => 
 // ═════════════════════════ Une publication ═════════════════════════
 
 /** Ce qu'on garde d'une publication dans un album : sa photo, ou sa vidéo. */
-async function aGarder(mo: Moment): Promise<{ kind: 'photo' | 'video'; blob: Blob } | null> {
-  if (mo.image_url) return { kind: 'photo', blob: await photoBlob(mo.image_url) }
+/** Ce qu'on garde d'une publication dans un album : toutes ses photos, ou sa vidéo. */
+async function aGarder(mo: Moment): Promise<{ kind: 'photo' | 'video'; blob: Blob }[]> {
+  const urls = photosDe(mo)
+  if (urls.length) return Promise.all(urls.map(async (u) => ({ kind: 'photo' as const, blob: await photoBlob(u) })))
   if (mo.video_url) {
     const r = await fetch(mo.video_url)
     if (!r.ok) throw new Error('VIDEO_INACCESSIBLE')
     const b = await r.blob()
     const type = b.type.startsWith('video/') ? b.type.split(';')[0] : mo.video_path?.endsWith('.mov') ? 'video/quicktime' : 'video/mp4'
-    return { kind: 'video', blob: b.type === type ? b : new Blob([b], { type }) }
+    return [{ kind: 'video', blob: b.type === type ? b : new Blob([b], { type }) }]
   }
-  return null
+  return []
 }
 
 /** « Toi et 2 autres », « Léa et Papa », « Léa, Papa et 3 autres » */
@@ -532,7 +535,7 @@ function useReagir() {
   }
 }
 
-function Publication({ mo, coms, peutCommenter, onPhoto, onCommentaires, onNouvelAlbum, onToutes, onQui, arrivee = false }: { mo: Moment; coms: Moment[]; peutCommenter: boolean; arrivee?: boolean; onPhoto: (url: string) => void; onCommentaires: (ecrire: boolean) => void; onNouvelAlbum: () => void; onToutes: () => void; onQui: () => void }) {
+function Publication({ mo, coms, peutCommenter, onPhoto, onCommentaires, onNouvelAlbum, onToutes, onQui, arrivee = false }: { mo: Moment; coms: Moment[]; peutCommenter: boolean; arrivee?: boolean; onPhoto: (url: string, toutes?: string[]) => void; onCommentaires: (ecrire: boolean) => void; onNouvelAlbum: () => void; onToutes: () => void; onQui: () => void }) {
   // La publication qu'on vient de publier (Elisa, 29 nov. : « elle descend pas jusqu'à la publication » ; « pas assez
   // ouf ») : le fil glisse d'abord jusqu'à sa place, pour qu'on la voie en entier ; puis elle s'y pose d'un ressort,
   // un reflet passe dessus, une coche verte sur le portrait dit « publié », des cœurs s'envolent, un halo et des
@@ -632,6 +635,7 @@ function Publication({ mo, coms, peutCommenter, onPhoto, onCommentaires, onNouve
   const court = !!mo.body && !mo.image_url && !mo.video_path && !mo.audio_path && !sondage && mo.body.length <= 90 && !/https?:|www\./.test(mo.body)
   // une photo ou une vidéo : on peut la garder dans un album
   const gardable = !!mo.image_url || !!mo.video_url
+  const toutesPhotos = photosDe(mo)
   const [choix, setChoix] = useState(false)
   const reagirSur = useReagir()
   const reagir = (cle: string | null) => {
@@ -644,16 +648,14 @@ function Publication({ mo, coms, peutCommenter, onPhoto, onCommentaires, onNouve
     // les albums où elle n'est pas encore
     const albums = folders.filter((f) => !f.parent_id && !folderItems.some((x) => x.folder_id === f.id && x.source_moment_id === mo.id))
     if (!folders.some((f) => !f.parent_id)) return onNouvelAlbum()
-    const i = await choisir({ title: mo.video_url ? 'Garder la vidéo dans un album' : 'Garder la photo dans un album', message: gardee ? 'Elle est déjà gardée dans un album.' : undefined, actions: [...albums.map((f) => ({ label: f.name })), { label: 'Nouvel album' }] })
+    const i = await choisir({ title: mo.video_url ? 'Garder la vidéo dans un album' : toutesPhotos.length > 1 ? `Garder les ${toutesPhotos.length} photos dans un album` : 'Garder la photo dans un album', message: gardee ? 'Elle est déjà gardée dans un album.' : undefined, actions: [...albums.map((f) => ({ label: f.name })), { label: 'Nouvel album' }] })
     if (i === albums.length) return onNouvelAlbum()
     const album = albums[i]
     if (!album || !gardable) return
     // le bouton devient « Gardée » : pas besoin d'un message en plus
     if (
       await run(async (api) => {
-        const g = await aGarder(mo)
-        if (!g) return
-        await api.addFolderItem(album, me.id, g.kind === 'photo' ? { kind: 'photo', blob: g.blob, body: mo.body ?? undefined, sourceMomentId: mo.id } : { kind: 'video', blob: g.blob, title: mo.body?.slice(0, 80) || undefined, sourceMomentId: mo.id })
+        for (const g of await aGarder(mo)) await api.addFolderItem(album, me.id, g.kind === 'photo' ? { kind: 'photo', blob: g.blob, body: mo.body ?? undefined, sourceMomentId: mo.id } : { kind: 'video', blob: g.blob, title: mo.body?.slice(0, 80) || undefined, sourceMomentId: mo.id })
       })
     )
       success()
@@ -738,10 +740,14 @@ function Publication({ mo, coms, peutCommenter, onPhoto, onCommentaires, onNouve
         </div>
       )}
       {mo.video_path && <VideoDuFil mo={mo} />}
-      {mo.image_url && (
+      {mo.image_url && toutesPhotos.length < 2 && (
         <button onClick={() => onPhoto(mo.image_url!)} className="mt-3 block w-full overflow-hidden bg-remplissage" aria-label="Voir la photo en grand">
           <img src={mo.image_url} alt={mo.body ?? `Photo de ${auteur.display_name}`} loading="lazy" className={`block w-full object-cover ${sondage ? 'max-h-[380px]' : 'max-h-[540px]'}`} />
         </button>
+      )}
+      {/* plusieurs photos : la mosaïque, « +N » sur la quatrième ; toucher l'une l'ouvre, on glisse vers les autres */}
+      {toutesPhotos.length > 1 && (
+        <Mosaique photos={toutesPhotos.map((url, k) => ({ id: `${mo.id}-${k}`, url }))} onPhoto={(k) => onPhoto(toutesPhotos[k], toutesPhotos)} />
       )}
       {sondage && mo.image_url && (
         <div className="px-4 pt-3">
@@ -898,7 +904,7 @@ function ChoixReaction({ ma, onChoix, onPlus, onClose }: { ma?: string; onChoix:
 
 // ═════════════════════════ Ce que quelqu'un a mis dans un album ═════════════════════════
 
-function AjoutAlbum({ a, onAlbum, onPhoto }: { a: Ajout; onAlbum: () => void; onPhoto: (url: string) => void }) {
+function AjoutAlbum({ a, onAlbum, onPhoto }: { a: Ajout; onAlbum: () => void; onPhoto: (url: string, toutes?: string[]) => void }) {
   const { state } = useHome()
   const { me } = state
   const photos = a.items.filter((i) => (i.kind === 'photo' || i.kind === 'dessin') && i.image_url)
@@ -918,7 +924,12 @@ function AjoutAlbum({ a, onAlbum, onPhoto }: { a: Ajout; onAlbum: () => void; on
         </div>
       </header>
 
-      {photos.length > 0 && <Mosaique photos={photos} onPhoto={onPhoto} />}
+      {photos.length > 0 && (
+        <Mosaique
+          photos={photos.map((p) => ({ id: p.id, url: p.image_url!, alt: p.body ?? undefined }))}
+          onPhoto={(k) => onPhoto(photos[k].image_url!, photos.map((p) => p.image_url!))}
+        />
+      )}
       {premier && (
         <div className="mx-4 mt-3">
           {premier.kind === 'note' && (
@@ -945,13 +956,13 @@ function AjoutAlbum({ a, onAlbum, onPhoto }: { a: Ajout; onAlbum: () => void; on
 
 /** Les photos d'un ajout : une seule en grand ; deux côte à côte ; trois, une grande et deux petites ; quatre et plus,
  *  un carré de quatre et « +N ». */
-function Mosaique({ photos, onPhoto }: { photos: FolderItem[]; onPhoto: (url: string) => void }) {
+function Mosaique({ photos, onPhoto }: { photos: { id: string; url: string; alt?: string }[]; onPhoto: (i: number) => void }) {
   const n = photos.length
   const vues = photos.slice(0, 4)
-  const tuile = (p: FolderItem, k: number, className: string) => (
-    <button key={p.id} onClick={() => onPhoto(p.image_url!)} className={`relative overflow-hidden bg-remplissage ${className}`} aria-label={p.body ?? `Photo ${k + 1}`}>
-      <img src={p.image_url!} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
-      {k === 3 && n > 4 && <span className="absolute inset-0 flex items-center justify-center bg-black/45 font-rond text-titre2 text-white">+{n - 4}</span>}
+  const tuile = (p: (typeof photos)[number], k: number, className: string) => (
+    <button key={p.id} onClick={() => onPhoto(k)} className={`relative overflow-hidden bg-remplissage ${className}`} aria-label={k === 3 && n > 4 ? `Voir les ${n} photos` : p.alt ?? `Photo ${k + 1} sur ${n}`}>
+      <img src={p.url} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
+      {k === 3 && n > 4 && <span className="absolute inset-0 flex items-center justify-center bg-black/45 font-rond text-titre1 text-white">+{n - 4}</span>}
     </button>
   )
   if (n === 1) return <div className="mt-3">{tuile(photos[0], 0, 'block aspect-[4/3] w-full')}</div>
@@ -969,7 +980,7 @@ function Mosaique({ photos, onPhoto }: { photos: FolderItem[]; onPhoto: (url: st
 
 // ═════════════════════════ Les commentaires ═════════════════════════
 
-function FeuilleCommentaires({ post, ecrire, onPhoto, onClose }: { post: Moment; ecrire: boolean; onPhoto: (url: string) => void; onClose: () => void }) {
+function FeuilleCommentaires({ post, ecrire, onPhoto, onClose }: { post: Moment; ecrire: boolean; onPhoto: (url: string, toutes?: string[]) => void; onClose: () => void }) {
   const { state, run } = useHome()
   const { me, members, moments, reactions, family } = state
   const liste = moments.filter((m) => m.reply_to === post.id).sort((a, b) => a.created_at.localeCompare(b.created_at))
@@ -1053,7 +1064,7 @@ function FeuilleCommentaires({ post, ecrire, onPhoto, onClose }: { post: Moment;
             </span>
           )}
           {post.image_url && (
-            <button onClick={() => onPhoto(post.image_url!)} className="h-14 w-14 shrink-0 overflow-hidden rounded-[12px] bg-remplissage" aria-label="Voir la photo en grand">
+            <button onClick={() => onPhoto(post.image_url!, photosDe(post))} className="h-14 w-14 shrink-0 overflow-hidden rounded-[12px] bg-remplissage" aria-label="Voir la photo en grand">
               <img src={post.image_url} alt="" className="h-full w-full object-cover" />
             </button>
           )}
@@ -1138,10 +1149,13 @@ function NouvellePublication({ fichier, video: videoChoisie, onSondage, onDepart
   const { state, run, toast } = useHome()
   const { me, family, folders, folderMembers, members } = state
   const [texte, setTexte] = useState('')
-  const [photo, setPhoto] = useState<{ blob: Blob; url: string } | null>(null)
+  // les photos de la publication (jusqu'à 10 quand la base sait les garder) ; la première fait la couverture
+  const [photos, setPhotos] = useState<Photo_[]>([])
+  const photo = photos[0] ?? null
   const [sticker, setSticker] = useState<string | null>(null)
   const [tiroir, setTiroir] = useState(false)
-  const [decorer, setDecorer] = useState<File | null>(null)
+  // la photo qu'on décore (sa place dans la publication)
+  const [decorer, setDecorer] = useState<{ i: number; file: File } | null>(null)
   const [envoi, setEnvoi] = useState(false)
   // publiée : le bouton le dit, la feuille redescend, puis la publication se déplie dans le fil
   const [partie, setPartie] = useState(false)
@@ -1159,29 +1173,60 @@ function NouvellePublication({ fichier, video: videoChoisie, onSondage, onDepart
   // le fil sait-il garder une vidéo ? (la base à jour) ; un album, toujours
   const videoPossible = !!album || !!state.videos
 
-  const poserPhoto = async (f: File) => {
-    try {
-      const blob = await compressImage(f, 1600, 0.86)
-      setPhoto((x) => {
-        if (x) URL.revokeObjectURL(x.url)
-        return { blob, url: URL.createObjectURL(blob) }
-      })
-      setSticker(null)
-      vid.retirer()
-    } catch {
-      toast('Cette photo ne s’ouvre pas. Essaie une autre.', 'err')
+  // plusieurs photos : seulement si la base sait les garder (sinon, une seule, comme avant)
+  const max = state.photos && !album ? MAX_PHOTOS : 1
+  const carrousel = useRef<HTMLDivElement>(null)
+  const poserPhotos = async (fs: File[]) => {
+    const prises: Photo_[] = []
+    for (const f of fs) {
+      try {
+        const blob = await compressImage(f, 1600, 0.86)
+        prises.push({ id: uid(), blob, url: URL.createObjectURL(blob), ratio: 4 / 3 })
+      } catch {
+        toast('Cette photo ne s’ouvre pas. Essaie une autre.', 'err')
+      }
     }
+    if (!prises.length) return
+    setPhotos((x) => {
+      const garde = max > 1 ? x : []
+      if (max === 1) x.forEach((p) => URL.revokeObjectURL(p.url))
+      const place = Math.max(0, max - garde.length)
+      if (prises.length > place) toast(`${max} photos au plus dans une publication`, 'err')
+      prises.slice(place).forEach((p) => URL.revokeObjectURL(p.url))
+      return [...garde, ...prises.slice(0, place)]
+    })
+    setSticker(null)
+    vid.retirer()
+    // la nouvelle photo, sous les yeux
+    window.setTimeout(() => carrousel.current?.scrollTo({ left: carrousel.current.scrollWidth, behavior: 'smooth' }), 120)
+  }
+  const poserPhoto = (f: File) => poserPhotos([f])
+  const retirerPhoto = (id: string) => {
+    tap()
+    setPhotos((x) => {
+      const p = x.find((y) => y.id === id)
+      if (p) window.setTimeout(() => URL.revokeObjectURL(p.url), 400)
+      return x.filter((y) => y.id !== id)
+    })
   }
   useEffect(() => {
     if (fichier) void poserPhoto(fichier)
     else if (videoChoisie) void poserVideo(videoChoisie)
     else window.setTimeout(() => zone.current?.focus(), 350)
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => () => void (photo && URL.revokeObjectURL(photo.url)), [photo])
+  // en partant, les photos qu'on n'a pas publiées libèrent leur place
+  const toutes = useRef(photos)
+  toutes.current = photos
+  useEffect(() => () => toutes.current.forEach((p) => URL.revokeObjectURL(p.url)), [])
   // avec une photo, une vidéo ou un sticker : texte plus court et barre d'ajout compacte, pour que tout tienne
-  const joint = !!(photo || video || sticker)
-  const [ratioPhoto, setRatioPhoto] = useState(4 / 3)
-  const cadre = useHauteurQuiTient(!!photo && !tiroir, ratioPhoto, 170, [joint, album?.id], { x: 48, y: 16 })
+  const joint = !!(photos.length || video || sticker)
+  // la hauteur des photos : tout tient dans l'écran ; à plusieurs, chacune laisse voir le bord de la suivante
+  const plusieurs = photos.length > 1 || max > 1
+  const ratioPhoto = photo?.ratio ?? 4 / 3
+  // (une photo seule, avec la place « + » à côté : sa largeur moins cette place ; plusieurs : des cartes hautes, qui
+  // laissent voir le bord de la suivante)
+  const ratioCadre = photos.length > 1 ? Math.min(ratioPhoto, 0.8) / 0.78 : plusieurs ? ratioPhoto / 0.75 : ratioPhoto
+  const cadre = useHauteurQuiTient(!!photo && !tiroir, ratioCadre, 170, [joint, album?.id, plusieurs], { x: 48, y: 16 })
   useEffect(() => {
     const z = zone.current
     if (!z) return
@@ -1192,7 +1237,8 @@ function NouvellePublication({ fichier, video: videoChoisie, onSondage, onDepart
   const choisirPhoto = async () => {
     tap()
     await clavierRange()
-    const i = await choisir({ title: 'Une photo', actions: [{ label: 'Prendre une photo' }, { label: 'Choisir dans la photothèque' }] })
+    if (photos.length >= max && max > 1) return toast(`${max} photos au plus dans une publication`, 'err')
+    const i = await choisir({ title: photos.length ? 'Une autre photo' : max > 1 ? 'Des photos' : 'Une photo', actions: [{ label: 'Prendre une photo' }, { label: 'Choisir dans la photothèque' }] })
     if (i === 1) return input.current?.click()
     if (i !== 0) return
     const r = await prendrePhoto({ titre: album ? album.name : 'Une photo pour le fil', galerie: true })
@@ -1200,7 +1246,7 @@ function NouvellePublication({ fichier, video: videoChoisie, onSondage, onDepart
     else if (r === 'galerie' || r === 'natif') input.current?.click()
   }
   const poserVideo = (f: File) => {
-    setPhoto(null)
+    setPhotos([])
     setSticker(null)
     setTiroir(false)
     void vid.lancer(f)
@@ -1229,7 +1275,7 @@ function NouvellePublication({ fichier, video: videoChoisie, onSondage, onDepart
       })
     } else {
       const p = videoPrete ? video!.prep! : null
-      const m: NouvelEnvoi = { body: t || undefined, blob: photo?.blob, sticker: sticker ?? undefined, video: p ? { blob: p.blob, affiche: p.affiche, duree: p.duree } : undefined }
+      const m: NouvelEnvoi = { body: t || undefined, blob: photo?.blob, photos: photos.length > 1 ? photos.slice(1).map((x) => x.blob) : undefined, sticker: sticker ?? undefined, video: p ? { blob: p.blob, affiche: p.affiche, duree: p.duree } : undefined }
       onDepart?.()
       ok = await run((api) => api.postMoment(family.id, me.id, m))
     }
@@ -1253,7 +1299,7 @@ function NouvellePublication({ fichier, video: videoChoisie, onSondage, onDepart
   // (les mêmes tailles que dans le fil : ce qu'on écrit est exactement ce que la famille verra)
   const tailleTexte = seul && texte.length <= 90 && !/https?:|www\./.test(texte) ? 'text-[22px] font-semibold leading-[29px] tracking-[-0.2px]' : 'text-appel leading-[23px]'
   const outils = [
-    { cle: 'photo', label: 'Photo', icone: <Images size={21} strokeWidth={2.2} />, actif: !!photo, go: () => void choisirPhoto() },
+    { cle: 'photo', label: photos.length && max > 1 ? '+ Photo' : 'Photo', icone: <Images size={21} strokeWidth={2.2} />, actif: !!photo, go: () => void choisirPhoto() },
     ...(videoPossible ? [{ cle: 'video', label: 'Vidéo', icone: <Video size={22} strokeWidth={2.2} />, actif: !!video, go: () => void choisirVideo() }] : []),
     ...(!album ? [{ cle: 'sticker', label: 'Sticker', icone: <Smile size={21} strokeWidth={2.2} />, actif: tiroir || !!sticker, go: () => {
       tap()
@@ -1312,11 +1358,12 @@ function NouvellePublication({ fichier, video: videoChoisie, onSondage, onDepart
           ref={input}
           type="file"
           accept="image/*"
+          multiple={max > 1}
           hidden
           onChange={(e) => {
-            const f = e.target.files?.[0]
+            const fs = [...(e.target.files ?? [])]
             e.target.value = ''
-            if (f) void poserPhoto(f)
+            if (fs.length) void poserPhotos(fs)
           }}
         />
         {[videoInput, filmerInput].map((ref, k) => (
@@ -1350,7 +1397,7 @@ function NouvellePublication({ fichier, video: videoChoisie, onSondage, onDepart
             value={texte}
             maxLength={1000}
             onChange={(e) => setTexte(e.target.value)}
-            placeholder={photo ? 'Dis quelques mots sur cette photo…' : video ? 'Dis quelques mots sur cette vidéo…' : `Quoi de neuf, ${me.display_name}\u00A0?`}
+            placeholder={photos.length > 1 ? 'Dis quelques mots sur ces photos…' : photo ? 'Dis quelques mots sur cette photo…' : video ? 'Dis quelques mots sur cette vidéo…' : `Quoi de neuf, ${me.display_name}\u00A0?`}
             aria-label="Ta publication"
             rows={1}
             className={`block w-full resize-none bg-transparent px-4 pb-3 pt-2.5 text-encre outline-none placeholder:text-pale ${tailleTexte}`}
@@ -1376,30 +1423,55 @@ function NouvellePublication({ fichier, video: videoChoisie, onSondage, onDepart
           {/* ce qu'on joint */}
           {video && <div className="px-3 pb-3"><ApercuVideo v={video} onRetirer={vid.retirer} onCouper={vid.recouper} /></div>}
           {videoBloquee && <p className="mx-4 mb-3 rounded-[14px] bg-peche-doux px-3 py-2 text-note text-peche-fonce">Les vidéos arrivent bientôt dans le fil. En attendant, choisis un album pour la partager.</p>}
+          {/* les photos : une seule, au centre ; plusieurs (ou la place pour d'autres), côte à côte, qu'on fait glisser.
+              Toucher une photo la décore ; la croix la retire ; « + » en ajoute (Elisa, 29 nov.) */}
           {photo && (
-            <div className="px-4 pb-4">
+            <div className="pb-4">
               <div
-                ref={cadre.ref}
-                key={photo.url}
-                className="tirage relative mx-auto"
-                style={cadre.h ? { height: cadre.h, width: `min(100%, ${Math.round((cadre.h - 16) * ratioPhoto) + 16}px)`, transition: 'height 0.28s cubic-bezier(0.32, 0.72, 0, 1), width 0.28s cubic-bezier(0.32, 0.72, 0, 1)' } : undefined}
+                ref={carrousel}
+                className={`no-bar flex snap-x snap-mandatory items-center gap-2.5 overflow-x-auto px-4 ${plusieurs ? '' : 'justify-center'}`}
               >
-                <img
-                  src={photo.url}
-                  alt="La photo de ta publication"
-                  onLoad={(e) => {
-                    const i = e.currentTarget
-                    if (i.naturalWidth && i.naturalHeight) setRatioPhoto(i.naturalWidth / i.naturalHeight)
-                  }}
-                  className={`tirage-image block w-full rounded-[12px] object-cover ${cadre.h ? 'h-full' : 'max-h-[340px]'}`}
-                />
-                {/* « Décorer », toujours écrit en entier : on comprend tout de suite ce que c'est */}
-                <button onClick={() => { tap(); setDecorer(new File([photo.blob], 'photo.jpg', { type: 'image/jpeg' })) }} className="presse verre absolute bottom-4 left-4 flex h-10 items-center gap-1.5 rounded-full pl-3 pr-3.5 text-sous font-semibold text-encre">
-                  <Sparkles size={16} strokeWidth={2.4} className="text-teinte" /> Décorer
-                </button>
-                <button onClick={() => { tap(); setPhoto(null) }} className="presse verre absolute right-4 top-4 flex h-10 w-10 items-center justify-center rounded-full text-encre" aria-label="Retirer la photo">
-                  <X size={18} />
-                </button>
+                {photos.map((p, k) => (
+                  <div
+                    key={p.id}
+                    ref={k === 0 ? cadre.ref : undefined}
+                    className="tirage anim-pop relative shrink-0 snap-center"
+                    style={cadre.h ? { height: cadre.h, width: `min(${plusieurs ? (photos.length > 1 ? '78%' : 'calc(100% - 84px)') : '100%'}, ${Math.round((cadre.h - 16) * p.ratio) + 16}px)`, transition: 'height 0.28s cubic-bezier(0.32, 0.72, 0, 1), width 0.28s cubic-bezier(0.32, 0.72, 0, 1)' } : { width: plusieurs ? '78%' : '100%' }}
+                  >
+                    <button onClick={() => { tap(); setDecorer({ i: k, file: new File([p.blob], 'photo.jpg', { type: 'image/jpeg' }) }) }} className="block h-full w-full" aria-label={`Décorer la photo ${k + 1}`}>
+                      <img
+                        src={p.url}
+                        alt=""
+                        onLoad={(e) => {
+                          const im = e.currentTarget
+                          if (im.naturalWidth && im.naturalHeight) setPhotos((x) => x.map((y) => (y.id === p.id ? { ...y, ratio: im.naturalWidth / im.naturalHeight } : y)))
+                        }}
+                        className={`tirage-image block w-full rounded-[12px] object-cover ${cadre.h ? 'h-full' : 'max-h-[340px]'}`}
+                      />
+                    </button>
+                    {/* « Décorer », toujours écrit (une photo étroite : l'icône seule) */}
+                    <span className="verre pointer-events-none absolute bottom-4 left-4 flex h-10 items-center gap-1.5 rounded-full pl-3 pr-3.5 text-sous font-semibold text-encre" aria-hidden="true">
+                      <Sparkles size={16} strokeWidth={2.4} className="text-teinte" /> {(cadre.h ? (cadre.h - 16) * p.ratio : 300) > 150 ? 'Décorer' : ''}
+                    </span>
+                    {photos.length > 1 && (
+                      <span className="pointer-events-none absolute left-4 top-4 rounded-full bg-black/45 px-2.5 py-1 text-note font-bold text-white backdrop-blur" aria-hidden="true">{k + 1}/{photos.length}</span>
+                    )}
+                    <button onClick={() => retirerPhoto(p.id)} className="presse verre absolute right-4 top-4 flex h-10 w-10 items-center justify-center rounded-full text-encre" aria-label={`Retirer la photo ${k + 1}`}>
+                      <X size={18} />
+                    </button>
+                  </div>
+                ))}
+                {photos.length < max && (
+                  <button
+                    onClick={() => void choisirPhoto()}
+                    className="presse flex w-[72px] shrink-0 snap-center flex-col items-center justify-center gap-1.5 rounded-[18px] border-2 border-dashed border-teinte/35 bg-teinte-doux/50 text-teinte-fonce"
+                    style={{ height: cadre.h ? cadre.h - 16 : 200 }}
+                    aria-label="Ajouter une photo"
+                  >
+                    <Plus size={24} strokeWidth={2.6} />
+                    <span className="text-legende font-bold">Photo</span>
+                  </button>
+                )}
               </div>
             </div>
           )}
@@ -1421,7 +1493,7 @@ function NouvellePublication({ fichier, video: videoChoisie, onSondage, onDepart
               start="emojis"
               onPick={(key, t, c) => {
                 setSticker((key === PERSO ? cleSticker({ i: PERSO, t, c }) : key).slice(0, 60))
-                setPhoto(null)
+                setPhotos([])
                 vid.retirer()
                 setTiroir(false)
               }}
@@ -1433,16 +1505,20 @@ function NouvellePublication({ fichier, video: videoChoisie, onSondage, onDepart
       {vid.coupe && <CoupeVideo {...vid.coupe} />}
       {decorer && (
         <PhotoEditeur
-          file={decorer}
+          file={decorer.file}
           title="Décorer la photo"
           confirmLabel="Garder la photo"
           initialCaption={texte}
           onClose={() => setDecorer(null)}
           onSend={(blob, legende) => {
-            setPhoto((x) => {
-              if (x) URL.revokeObjectURL(x.url)
-              return { blob, url: URL.createObjectURL(blob) }
-            })
+            const i = decorer.i
+            setPhotos((x) =>
+              x.map((p, k) => {
+                if (k !== i) return p
+                URL.revokeObjectURL(p.url)
+                return { ...p, id: uid(), blob, url: URL.createObjectURL(blob) }
+              }),
+            )
             setTexte(legende)
             setDecorer(null)
           }}
@@ -1451,6 +1527,10 @@ function NouvellePublication({ fichier, video: videoChoisie, onSondage, onDepart
     </>
   )
 }
+
+/** Une photo de la publication qu'on écrit. */
+type Photo_ = { id: string; blob: Blob; url: string; ratio: number }
+const MAX_PHOTOS = 10
 
 /** Des débuts de phrase pour se lancer, quand la page est blanche. */
 const IDEES: { label: string; debut: string; icone: ReactNode }[] = [
@@ -1462,19 +1542,52 @@ const IDEES: { label: string; debut: string; icone: ReactNode }[] = [
 
 // ═════════════════════════ Une photo en grand ═════════════════════════
 
-function PhotoEnGrand({ url, onClose }: { url: string; onClose: () => void }) {
+function PhotoEnGrand({ urls, depart = 0, onClose }: { urls: string[]; depart?: number; onClose: () => void }) {
+  const [ici, setIci] = useState(depart)
+  const rail = useRef<HTMLDivElement>(null)
   useEffect(() => {
     const k = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
     window.addEventListener('keydown', k)
     return () => window.removeEventListener('keydown', k)
   }, [onClose])
+  // on ouvre sur la photo touchée, sans glisser jusqu'à elle
+  useLayoutEffect(() => {
+    const r = rail.current
+    if (r) r.scrollLeft = depart * r.clientWidth
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
   return createPortal(
-    <button onClick={onClose} className="anim-fondu fixed inset-0 z-[90] flex items-center justify-center bg-[#0B0A10] px-3" style={{ paddingTop: 'calc(var(--sat) + 68px)', paddingBottom: 'calc(var(--sab) + 24px)' }} aria-label="Fermer la photo">
-      <img src={url} alt="" className="max-h-full max-w-full rounded-[14px] object-contain" />
-      <span className="absolute right-4 flex h-11 w-11 items-center justify-center rounded-full bg-black/55 text-white shadow-[0_4px_14px_rgba(0,0,0,0.35)] ring-1 ring-white/30 backdrop-blur-md" style={{ top: 'calc(var(--sat) + 12px)' }}>
+    <div className="anim-fondu fixed inset-0 z-[90] bg-[#0B0A10]" role="dialog" aria-label={urls.length > 1 ? `Photo ${ici + 1} sur ${urls.length}` : 'La photo en grand'}>
+      {/* on glisse d'une photo à l'autre ; un toucher referme */}
+      <div
+        ref={rail}
+        className="no-bar flex h-full snap-x snap-mandatory overflow-x-auto overscroll-x-contain"
+        onScroll={(e) => {
+          const r = e.currentTarget
+          setIci(Math.round(r.scrollLeft / Math.max(1, r.clientWidth)))
+        }}
+      >
+        {urls.map((u, k) => (
+          <button key={u + k} onClick={onClose} className="flex h-full w-full shrink-0 snap-center items-center justify-center px-3" style={{ paddingTop: 'calc(var(--sat) + 68px)', paddingBottom: 'calc(var(--sab) + 40px)' }} aria-label="Fermer la photo">
+            <img src={u} alt="" loading={Math.abs(k - depart) <= 1 ? 'eager' : 'lazy'} className="max-h-full max-w-full rounded-[14px] object-contain" />
+          </button>
+        ))}
+      </div>
+      {urls.length > 1 && (
+        <>
+          <p className="pointer-events-none absolute left-1/2 -translate-x-1/2 rounded-full bg-black/55 px-3 py-1.5 text-sous font-bold tabular-nums text-white ring-1 ring-white/20 backdrop-blur-md" style={{ top: 'calc(var(--sat) + 18px)' }} aria-hidden="true">
+            {ici + 1} / {urls.length}
+          </p>
+          <div className="pointer-events-none absolute inset-x-0 flex justify-center gap-1.5" style={{ bottom: 'calc(var(--sab) + 16px)' }} aria-hidden="true">
+            {urls.map((u, k) => (
+              <span key={u + k} className={`h-1.5 rounded-full transition-all duration-200 ${k === ici ? 'w-5 bg-white' : 'w-1.5 bg-white/40'}`} />
+            ))}
+          </div>
+        </>
+      )}
+      <button onClick={onClose} className="absolute right-4 flex h-11 w-11 items-center justify-center rounded-full bg-black/55 text-white shadow-[0_4px_14px_rgba(0,0,0,0.35)] ring-1 ring-white/30 backdrop-blur-md" style={{ top: 'calc(var(--sat) + 12px)' }} aria-label="Fermer">
         <X size={22} />
-      </span>
-    </button>,
+      </button>
+    </div>,
     document.body,
   )
 }

@@ -775,7 +775,7 @@ export function createLocalBackend(): Backend {
       const albumsJetes = new Set(f.folders.filter((d) => d.deleted_at).map((d) => d.id))
       const vivant = (d: { deleted_at?: string | null; root_id: string }) => !d.deleted_at && !albumsJetes.has(d.root_id)
       const aMoi = (x: { deleted_at?: string | null; deleted_by?: string | null }) => !!x.deleted_at && x.deleted_by === me.id
-      const avecUrl = (m: Moment) => ({ ...m, image_url: m.image_path, audio_url: m.audio_path ?? null, video_url: m.video_path ?? null, poster_url: m.poster_path ?? null })
+      const avecUrl = (m: Moment) => ({ ...m, image_url: m.image_path, audio_url: m.audio_path ?? null, video_url: m.video_path ?? null, poster_url: m.poster_path ?? null, ...(m.photos?.length ? { photo_urls: m.photos } : {}) })
       return structuredClone({
         ...f,
         me,
@@ -818,6 +818,7 @@ export function createLocalBackend(): Backend {
         positionsReglables: true,
         commentaires: true,
         videos: true,
+        photos: true,
         corbeille: true,
         endroits: f.endroits ?? [],
         endroitsPartages: true,
@@ -864,6 +865,8 @@ export function createLocalBackend(): Backend {
         sticker: m.sticker ?? null, poll_options: m.pollOptions ?? null, reply_to: m.replyTo ?? null,
         // la démo garde la vidéo le temps de la session (trop lourde pour le stockage du navigateur), et son affiche
         ...(m.video ? { video_path: URL.createObjectURL(m.video.blob), poster_path: m.video.affiche ? await blobToDataUrl(m.video.affiche) : null, duree: Math.round(m.video.duree) } : {}),
+        // (la démo les réduit : elles vivent dans le stockage du navigateur)
+        ...(m.blob && m.photos?.length ? { photos: await Promise.all(m.photos.slice(0, 9).map(async (b) => blobToDataUrl(await compressImage(b, 1024, 0.72)))) } : {}),
       }
       if (m.replyTo && !f.moments.some((x) => x.id === m.replyTo && !x.reply_to)) throw new Error('COMMENTAIRE_INVALIDE')
       f.moments.unshift(moment)

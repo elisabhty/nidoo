@@ -58,8 +58,9 @@ async function corbeille() {
   const avant = new Date(Date.now() - TRENTE_JOURS).toISOString()
 
   // les publications (et leurs fichiers dans « moments »)
-  const mo = await tout(() => sb.from('moments').select('id, image_path, audio_path, video_path, poster_path').lt('deleted_at', avant))
-  const fichiersMo = mo.flatMap((m) => [m.image_path, m.audio_path, m.video_path, m.poster_path]).filter(Boolean)
+  // (« * » : la colonne des photos en plus peut ne pas exister encore)
+  const mo = await tout(() => sb.from('moments').select('*').lt('deleted_at', avant))
+  const fichiersMo = mo.flatMap((m) => [m.image_path, m.audio_path, m.video_path, m.poster_path, ...(m.photos ?? [])]).filter(Boolean)
   for (const p of paquets(mo.map((m) => m.id), 200)) check(await sb.from('moments').delete().in('id', p))
   for (const p of paquets(fichiersMo, 100)) await sb.storage.from('moments').remove(p)
 

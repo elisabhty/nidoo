@@ -80,10 +80,16 @@ export type Moment = {
   video_url?: string | null
   poster_path?: string | null
   poster_url?: string | null
+  /** Les photos en plus de la première (image_path), dans l'ordre : une publication en a jusqu'à 10 (29 nov.). */
+  photos?: string[] | null
+  photo_urls?: (string | null)[]
   /** à la corbeille (« Supprimés récemment ») depuis cette date, par ce proche ; effacé pour de bon après 30 jours */
   deleted_at?: string | null
   deleted_by?: string | null
 }
+
+/** Toutes les photos d'une publication (la première, puis les autres), avec leur lien. */
+export const photosDe = (m: Pick<Moment, 'image_url' | 'photo_urls'>): string[] => [m.image_url, ...(m.photo_urls ?? [])].filter((u): u is string => !!u)
 
 export type PollVote = { moment_id: string; member_id: string; family_id: string; option_index: number }
 
@@ -342,6 +348,8 @@ export type FamilyState = {
   videos?: boolean
   /** La corbeille de 30 jours : la base la connaît (colonnes deleted_at) ; sinon, supprimer efface tout de suite. */
   corbeille?: boolean
+  /** Plusieurs photos dans une publication : la base sait les garder (colonne moments.photos) ; sinon, une seule. */
+  photos?: boolean
   /** Ce que j'ai mis à la corbeille (moins de 30 jours) : seulement moi le vois. */
   jetes?: { moments: Moment[]; folderItems: FolderItem[]; folders: Folder[] }
 }
@@ -379,7 +387,7 @@ export interface Backend {
   /** Efface mon compte : mes profils dans toutes mes maisons (messages, photos, vocaux…), puis le compte lui-même. */
   deleteAccount(): Promise<void>
   /** replyTo : un commentaire sous cette publication (seulement si la base les connaît : state.commentaires). */
-  postMoment(familyId: string, memberId: string, m: { blob?: Blob; body?: string; challenge?: string; audio?: { blob: Blob; duree: number; ondes: number[] }; video?: { blob: Blob; affiche: Blob | null; duree: number }; sticker?: string; pollOptions?: string[]; replyTo?: string }): Promise<void>
+  postMoment(familyId: string, memberId: string, m: { blob?: Blob; photos?: Blob[]; body?: string; challenge?: string; audio?: { blob: Blob; duree: number; ondes: number[] }; video?: { blob: Blob; affiche: Blob | null; duree: number }; sticker?: string; pollOptions?: string[]; replyTo?: string }): Promise<void>
   /** Dire à la famille qu'on écrit (ou qu'on a arrêté : null), en direct, sans rien enregistrer. */
   ecrit(familyId: string, memberId: string, quoi: Ecrit | null): void
   onEcrit(familyId: string, me: string, cb: (e: { m: string; quoi: Ecrit | null }) => void): () => void

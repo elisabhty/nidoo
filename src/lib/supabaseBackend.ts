@@ -23,7 +23,7 @@ import { emptyCounts, type WeeklyCounts } from './weekly'
 // Même chose pour les vidéos du fil (colonnes video_path et poster_path, supabase/migrations/20261127210000_videos_fil.sql).
 const colonnesVues = new Map<string, { ok: boolean; at: number }>()
 let sbCommentaires: SupabaseClient | null = null
-async function colonneEnBase(colonne: 'reply_to' | 'video_path' | 'deleted_at') {
+async function colonneEnBase(colonne: 'reply_to' | 'video_path' | 'deleted_at' | 'photos') {
   const vu = colonnesVues.get(colonne)
   if (vu?.ok || (vu && Date.now() - vu.at < 60000) || !sbCommentaires) return vu?.ok ?? false
   const { error } = await sbCommentaires.from('moments').select(colonne).limit(1)
@@ -32,6 +32,10 @@ async function colonneEnBase(colonne: 'reply_to' | 'video_path' | 'deleted_at') 
 }
 const commentairesEnBase = () => colonneEnBase('reply_to')
 const videosEnBase = () => colonneEnBase('video_path')
+// …et plusieurs photos par publication (colonne photos, supabase/migrations/20261129120000_plusieurs_photos.sql)
+const photosEnBase = () => colonneEnBase('photos')
+/** Tous les fichiers d'une publication (pour les effacer avec elle). */
+const fichiersDe = (m: Moment) => [m.image_path, m.audio_path, m.video_path, m.poster_path, ...(m.photos ?? [])].filter((x): x is string => !!x)
 // …et pour la corbeille de 30 jours (supabase/migrations/20261127230000_corbeille.sql)
 const corbeilleEnBase = () => colonneEnBase('deleted_at')
 const TRENTE_JOURS = 30 * 86400000
@@ -352,7 +356,7 @@ export function createSupabaseBackend(): Backend {
       const moms = check(moments) as Moment[]
       const reponses = (check(answers) ?? []) as Answer[]
       // Photos du fil et de la question du jour : même espace privé, lisible par la famille.
-      const paths = [...moms.flatMap((m) => [m.image_path, m.audio_path, m.video_path, m.poster_path]), ...reponses.map((a) => a.photo_path)].filter((x): x is string => !!x)
+      const paths = [...moms.flatMap(fichiersDe), ...reponses.map((a) => a.photo_path)].filter((x): x is string => !!x)
       if (paths.length) {
         const byPath = await signedUrls('moments', paths)
         for (const m of moms) {
@@ -360,6 +364,7 @@ export function createSupabaseBackend(): Backend {
           m.audio_url = m.audio_path ? (byPath.get(m.audio_path) ?? null) : null
           m.video_url = m.video_path ? (byPath.get(m.video_path) ?? null) : null
           m.poster_url = m.poster_path ? (byPath.get(m.poster_path) ?? null) : null
+          if (m.photos?.length) m.photo_urls = m.photos.map((x) => byPath.get(x) ?? null)
         }
         for (const a of reponses) a.photo_url = a.photo_path ? (byPath.get(a.photo_path) ?? null) : null
       }
@@ -452,6 +457,7 @@ export function createSupabaseBackend(): Backend {
         positionsReglables: reglagesEnBase === true,
         commentaires: await commentairesEnBase(),
         videos: await videosEnBase(),
+        photos: await photosEnBase(),
         corbeille,
         jetes,
         ...(await nosEndroits(fid, adresses)),
@@ -654,7 +660,7 @@ export function createSupabaseBackend(): Backend {
         if (mes.length) {
           // « * » : les colonnes des vidéos peuvent ne pas exister encore
           const mo = check(await sb.from('moments').select('*').in('member_id', mes)) as Moment[]
-          const fichiers = mo.flatMap((m) => [m.image_path, m.audio_path, m.video_path, m.poster_path]).filter((x): x is string => !!x)
+          const fichiers = mo.flatMap(fichiersDe)
           for (let i = 0; i < fichiers.length; i += 100) await sb.storage.from('moments').remove(fichiers.slice(i, i + 100))
           const dr = check(await sb.from('drawings').select('photo_path').in('from_member', mes)) as { photo_path: string | null }[]
           const photos = dr.map((d) => d.photo_path).filter((x): x is string => !!x)
@@ -677,6 +683,23 @@ export function createSupabaseBackend(): Backend {
         image_path = `${fid}/${uid()}.jpg`
         const up = await sb.storage.from('moments').upload(image_path, m.blob, { contentType: 'image/jpeg' })
         if (up.error) throw new Error(up.error.message)
+      }
+      // les photos en plus de la première, envoyées ensemble (la publication attend qu'elles soient toutes là)
+      let photos: string[] = []
+      if (m.blob && m.photos?.length) {
+        const envoi = await Promise.all(
+          m.photos.slice(0, 9).map(async (b) => {
+            const chemin = `${fid}/${uid()}.jpg`
+            const up = await sb.storage.from('moments').upload(chemin, b, { contentType: 'image/jpeg' })
+            return { chemin, ok: !up.error, message: up.error?.message }
+          }),
+        )
+        photos = envoi.filter((x) => x.ok).map((x) => x.chemin)
+        const rate = envoi.find((x) => !x.ok)
+        if (rate) {
+          await sb.storage.from('moments').remove([...(image_path ? [image_path] : []), ...photos]).catch(() => undefined)
+          throw new Error(rate.message ?? 'ENVOI_PHOTOS')
+        }
       }
       let audio_path: string | null = null
       if (m.audio) {
@@ -705,10 +728,11 @@ export function createSupabaseBackend(): Backend {
           // un commentaire, une vidéo : seulement quand il y en a (les colonnes peuvent ne pas exister encore)
           ...(m.replyTo ? { reply_to: m.replyTo } : {}),
           ...(video_path ? { video_path, poster_path } : {}),
+          ...(photos.length ? { photos } : {}),
         })
       if (r.error) {
         // la publication n'est pas partie : ses fichiers non plus
-        const envoyes = [image_path, audio_path, video_path, poster_path].filter((x): x is string => !!x)
+        const envoyes = [image_path, audio_path, video_path, poster_path, ...photos].filter((x): x is string => !!x)
         if (envoyes.length) await sb.storage.from('moments').remove(envoyes).catch(() => undefined)
         throw new Error(r.error.message)
       }
@@ -736,7 +760,7 @@ export function createSupabaseBackend(): Backend {
       check(await sb.rpc('corbeille_restaurer', { p_table: table, p_id: id }))
     },
     async deleteMoment(moment) {
-      const fichiers = [moment.image_path, moment.audio_path, moment.video_path, moment.poster_path].filter((x): x is string => !!x)
+      const fichiers = fichiersDe(moment)
       if (fichiers.length) await sb.storage.from('moments').remove(fichiers)
       check(await sb.from('moments').delete().eq('id', moment.id))
     },

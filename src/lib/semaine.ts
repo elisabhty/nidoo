@@ -2,7 +2,7 @@
 // les photos, les petits mots, les câlins, qui a donné des nouvelles — et ce qui arrive la semaine d'après.
 // Rien d'inventé : seulement ce qui est vraiment arrivé (ce module reste sans dépendance, pour ses tests).
 
-type M = { id: string; member_id: string; created_at: string; image_path?: string | null; image_url?: string | null; video_path?: string | null; body?: string | null; reply_to?: string | null; audio_path?: string | null; poll_options?: string[] | null }
+type M = { id: string; member_id: string; created_at: string; image_path?: string | null; image_url?: string | null; photos?: string[] | null; photo_urls?: (string | null)[]; video_path?: string | null; body?: string | null; reply_to?: string | null; audio_path?: string | null; poll_options?: string[] | null }
 type I = { author_id: string | null; created_at: string; kind: string; source_moment_id?: string | null; image_url?: string | null }
 type T = { from_member: string; created_at: string }
 type D = { from_member: string; created_at: string }
@@ -51,12 +51,12 @@ export function laSemaine(s: { moments: M[]; folderItems: I[]; thoughts: T[]; dr
   calins.forEach((t) => compte(t.from_member))
   dessins.forEach((d) => compte(d.from_member))
   const images = [
-    ...avecImage.filter((m) => m.image_url).map((m) => ({ u: m.image_url!, t: m.created_at })),
+    ...avecImage.flatMap((m) => [m.image_url, ...(m.photo_urls ?? [])].filter((u): u is string => !!u).map((u) => ({ u, t: m.created_at }))),
     ...albums.filter((i) => i.image_url).map((i) => ({ u: i.image_url!, t: i.created_at })),
   ]
     .sort((a, b) => b.t.localeCompare(a.t))
     .map((x) => x.u)
-  const photos = avecImage.length + albums.length
+  const photos = avecImage.reduce((n, m) => n + 1 + (m.photos?.length ?? 0), 0) + albums.length
   const nouvelles = publications.length - avecImage.length
   return {
     photos,
