@@ -138,7 +138,7 @@ export function EnRouteSheet({ onClose }: { onClose: () => void }) {
 function PuceProche({ m, on, classe, onClick }: { m: Member; on: boolean; classe: string; onClick: () => void }) {
   return (
     <button type="button" onClick={onClick} aria-pressed={on} className={`${classe} py-1 pl-1 pr-3`}>
-      <span className={`rounded-full ${on ? 'ring-2 ring-white' : ''}`}>
+      <span className={`flex shrink-0 rounded-full ${on ? 'ring-2 ring-white' : ''}`}>
         <Avatar m={m} size={26} />
       </span>
       {m.display_name}

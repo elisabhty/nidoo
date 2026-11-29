@@ -1,7 +1,21 @@
 -- Dessine et devine, en direct (Elisa, 29 novembre : « il peut faire les propositions en même temps que je fais le
 -- dessin »). Celui qui dessine envoie sa feuille trait par trait (« trace ») : l'autre la voit se faire et propose
 -- pendant ce temps, avec ses 3 essais. « Envoyer le dessin » reste possible (l'autre devine plus tard, s'il n'est pas là).
--- Un autre mot efface la feuille et les propositions. Le reste ne change pas (manches, étoiles, mot secret).
+-- Un autre mot efface la feuille et les propositions. Les mots ne reviennent plus dans une même partie : ni celui
+-- qu'on vient de dessiner, ni un mot déjà passé (Elisa, 29 nov. : « ne pas avoir les mêmes mots nous deux »).
+-- Le reste ne change pas (manches, étoiles, mot secret).
+
+-- un mot jamais tiré dans cette partie (s'il n'en reste plus, n'importe lequel sauf l'actuel)
+create or replace function private.mot_nouveau(sec jsonb) returns text
+language sql volatile set search_path = '' as $$
+  select coalesce(
+    (select m.mot from private.mots_dessin m
+      where m.mot is distinct from sec ->> 'mot'
+        and not (coalesce(sec -> 'vus', '[]'::jsonb) ? m.mot)
+      order by random() limit 1),
+    private.mot_au_hasard(sec ->> 'mot'))
+$$;
+
 create or replace function private.act_dessin(pa public.parties, sec jsonb, me uuid, side int, a jsonb) returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare
@@ -21,7 +35,7 @@ begin
     else
       if pa.turn is distinct from me or side <> dessinateur then raise exception 'PAS_TON_TOUR'; end if;
       if t = 'autre' then
-        sec := jsonb_set(sec, '{mot}', to_jsonb(private.mot_au_hasard(mot)));
+        sec := jsonb_set(jsonb_set(sec, '{vus}', coalesce(sec -> 'vus', '[]') || to_jsonb(mot)), '{mot}', to_jsonb(private.mot_nouveau(sec)));
         update private.partie_secrets set data = sec where partie_id = pa.id;
         st := jsonb_set(jsonb_set(st, '{dessin}', 'null'), '{essais}', '[]');
         update public.parties set state = st, updated_at = now() where id = pa.id;
@@ -71,7 +85,7 @@ begin
   if fin then
     update public.parties set state = st, status = 'fini', turn = null, updated_at = now() where id = pa.id;
   else
-    sec := jsonb_set(sec, '{mot}', to_jsonb(private.mot_au_hasard(mot)));
+    sec := jsonb_set(jsonb_set(sec, '{vus}', coalesce(sec -> 'vus', '[]') || to_jsonb(mot)), '{mot}', to_jsonb(private.mot_nouveau(sec)));
     update private.partie_secrets set data = sec where partie_id = pa.id;
     -- celui qui devinait dessine à son tour
     update public.parties set state = st, turn = me, updated_at = now() where id = pa.id;

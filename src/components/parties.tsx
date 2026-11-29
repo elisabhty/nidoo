@@ -160,11 +160,11 @@ export function NewPartie({ kind, onClose, onStarted, avec }: { kind: PartieKind
       )}
       <p className="text-center text-sous text-brume">{seul ? 'Avec qui ?' : `Qui joue ? (${meta.min} joueurs ou plus, toi compris)`}</p>
       {proches.length || tour ? (
-        <div className="no-bar mt-3 flex justify-center gap-4 overflow-x-auto pb-1">
+        <div className="no-bar rangee-persos mt-1.5 flex gap-4 overflow-x-auto px-2">
           {tour && (
             // le panda roux : toujours là pour jouer, même seul
-            <button onClick={() => toggleWho(PANDA)} aria-pressed={who.includes(PANDA)} className="presse flex w-[70px] shrink-0 flex-col items-center gap-1">
-              <span className={`relative rounded-full ${who.includes(PANDA) ? 'ring-[3px] ring-teinte ring-offset-2' : ''}`}>
+            <button onClick={() => toggleWho(PANDA)} aria-pressed={who.includes(PANDA)} className="choix-perso presse flex w-[70px] shrink-0 flex-col items-center gap-1">
+              <span className="rond-perso">
                 <span className="flex h-[58px] w-[58px] items-center justify-center rounded-full bg-[#FFEDE2]">
                   <img src="./art/stickers/panda-heureux.webp" alt="" className="h-[50px] w-[50px]" />
                 </span>
@@ -180,8 +180,8 @@ export function NewPartie({ kind, onClose, onStarted, avec }: { kind: PartieKind
           {proches.map((m) => {
             const on = who.includes(m.id)
             return (
-              <button key={m.id} onClick={() => toggleWho(m.id)} aria-pressed={on} className="presse flex w-[70px] shrink-0 flex-col items-center gap-1">
-                <span className={`relative rounded-full ${on ? 'ring-[3px] ring-teinte ring-offset-2' : ''}`}>
+              <button key={m.id} onClick={() => toggleWho(m.id)} aria-pressed={on} className="choix-perso presse flex w-[70px] shrink-0 flex-col items-center gap-1">
+                <span className="rond-perso">
                   <Avatar m={m} size={58} />
                   {on && !seul && (
                     <span className="absolute -bottom-0.5 -right-0.5 flex h-5 w-5 items-center justify-center rounded-full bg-teinte text-white ring-2 ring-white">
@@ -688,32 +688,44 @@ function DessineDevine({ p, sec, me, members = [], busy, act, dire }: Props) {
     rondesVues.current = s.rondes.length
     const r = s.rondes[s.rondes.length - 1]
     if (r.par !== me) return
-    if (r.trouve) {
-      jouer('etoiles', 0.6)
-      success()
-      dire?.(`${nom(members, autre, me)} a trouvé « ${r.mot} » !`)
-    } else dire?.(`Pas trouvé… c’était « ${r.mot} »`)
+    if (r.trouve) feter(`${nom(members, autre, me)} a trouvé !`, r.mot, false)
+    else dire?.(`Pas trouvé… c’était « ${r.mot} »`)
   }, [s.rondes.length]) // eslint-disable-line react-hooks/exhaustive-deps
   const dessiner = (v: Dessin) => {
     touche.current = true
     setD(v)
   }
+  // Trouvé ! (Elisa, 29 nov. : « il n'y a pas de micro-interaction quand on a trouvé ») : l'étoile tourne et se pose,
+  // le mot apparaît en grand, les confettis tombent, le téléphone le sent ; une mauvaise réponse secoue le champ
+  const [fete, setFete] = useState<{ titre: string; mot: string; etoile: boolean } | null>(null)
+  const feteFin = useRef(0)
+  const feter = (titre: string, mot: string, etoile: boolean) => {
+    window.clearTimeout(feteFin.current)
+    setFete({ titre, mot, etoile })
+    success()
+    jouer('etoiles', 0.6)
+    feteFin.current = window.setTimeout(() => setFete(null), 2600)
+  }
+  useEffect(() => () => window.clearTimeout(feteFin.current), [])
+  const [secoue, setSecoue] = useState(0)
 
   const devine = async () => {
     if (!essai.trim()) return
     const r = await act({ t: 'devine', mot: essai })
     setEssai('')
     if (!r) return
-    if (r.trouve) {
-      jouer('etoiles', 0.6)
-      dire?.(`Bravo, c’était « ${String(r.mot)} » !`)
-    } else if (r.mot) dire?.(`Raté… c’était « ${String(r.mot)} »`)
-    else dire?.(`Non… encore ${String(r.reste)} essai${Number(r.reste) > 1 ? 's' : ''}`)
+    if (r.trouve) feter('Trouvé !', String(r.mot), true)
+    else {
+      setSecoue((n) => n + 1)
+      if (r.mot) dire?.(`Raté… c’était « ${String(r.mot)} »`)
+      else dire?.(`Non… encore ${String(r.reste)} essai${Number(r.reste) > 1 ? 's' : ''}`)
+    }
   }
 
   const formulaire = (
     <form
-      className="mt-3 flex gap-2"
+      key={secoue}
+      className={`mt-3 flex gap-2 ${secoue ? 'secoue' : ''}`}
       onSubmit={(e) => {
         e.preventDefault()
         void devine()
@@ -738,7 +750,20 @@ function DessineDevine({ p, sec, me, members = [], busy, act, dire }: Props) {
   )
 
   return (
-    <div>
+    <div className="relative">
+      {fete && (
+        <div className="pointer-events-none absolute inset-x-0 top-14 z-30 flex justify-center" role="status" aria-live="polite">
+          <Confettis />
+          <div className="trouve-pop flex flex-col items-center rounded-[28px] bg-white px-8 pb-5 pt-4 text-center shadow-[0_24px_60px_-18px_rgba(102,70,204,0.55)]">
+            <img src="./art/picto-etoile.webp" alt="" className="trouve-etoile h-[68px] w-[68px] object-contain" />
+            <p className="mt-1 font-rond text-titre1 text-teinte-fonce">{fete.titre}</p>
+            <p className="mt-0.5 text-corps text-encre">
+              C’était « <span className="font-bold">{fete.mot}</span> »
+            </p>
+            {fete.etoile && <p className="mt-2 rounded-full bg-[#FFF4D6] px-3 py-1 text-note font-bold text-[#9A6B00]">+1 étoile pour la maison</p>}
+          </div>
+        </div>
+      )}
       {p.status === 'en_cours' && (
         <p className="mb-3 text-center text-note text-brume">
           Manche {s.i + 1} sur {s.n} · {s.trouves} trouvé{s.trouves > 1 ? 's' : ''}

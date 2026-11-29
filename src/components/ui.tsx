@@ -21,7 +21,7 @@ export function Avatar({ m, size = 44, mood = false, ring = false }: { m: Pick<M
   const md = mood && isToday(m.mood_at ?? null) && m.mood ? m.mood : null
   const look = useMemo(() => lookOf(m.avatar, m.user_id ?? m.id ?? ''), [m.avatar, m.user_id, m.id])
   return (
-    <span className="relative inline-block shrink-0" style={{ width: size, height: size }}>
+    <span className="relative inline-block shrink-0 align-top" style={{ width: size, height: size }}>
       <span
         className="block h-full w-full overflow-hidden rounded-full"
         style={{ background: `linear-gradient(160deg, ${c.bg}, ${c.deep})`, boxShadow: ring ? `0 0 0 2.5px #fff, 0 0 0 5px ${c.ring}` : 'inset 0 0 0 0.5px rgba(29,26,43,0.06)' }}

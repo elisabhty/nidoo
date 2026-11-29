@@ -35,7 +35,7 @@ export function MemberStack({ ids, size = 28, max = 4, ring = 'white' }: { ids: 
   return (
     <span className="flex items-center">
       {shown.map((m, i) => (
-        <span key={m.id} className="rounded-full" style={{ marginLeft: i ? -size * 0.3 : 0, boxShadow: `0 0 0 2px ${ring}` }}>
+        <span key={m.id} className="flex shrink-0 rounded-full" style={{ marginLeft: i ? -size * 0.3 : 0, boxShadow: `0 0 0 2px ${ring}` }}>
           <Avatar m={m} size={size} />
         </span>
       ))}

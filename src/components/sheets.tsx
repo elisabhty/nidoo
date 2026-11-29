@@ -276,7 +276,7 @@ export function ComposeSheet({ onClose, challenge, startWith = 'photo' }: { onCl
                   <button key={m.id} role="listitem" onClick={() => (tap(), setPlein(k))} className="presse relative shrink-0" aria-label={`La photo de ${m.member_id === state.me.id ? 'toi' : qui?.display_name ?? 'un proche'}`}>
                     <img src={m.image_url!} alt="" className="h-16 w-16 rounded-[14px] object-cover ring-2 ring-white" />
                     {qui && (
-                      <span className="absolute -bottom-1 -right-1 rounded-full ring-2 ring-white">
+                      <span className="absolute -bottom-1 -right-1 flex rounded-full ring-2 ring-white">
                         <Avatar m={qui} size={22} />
                       </span>
                     )}
@@ -290,7 +290,7 @@ export function ComposeSheet({ onClose, challenge, startWith = 'photo' }: { onCl
               {photosDuDefi.length === 0 && (
                 <span className="flex">
                   {ontReleve.slice(0, 3).map((m, k) => (
-                    <span key={m.id} className="rounded-full ring-2 ring-white" style={{ marginLeft: k ? -8 : 0 }}>
+                    <span key={m.id} className="flex shrink-0 rounded-full ring-2 ring-white" style={{ marginLeft: k ? -8 : 0 }}>
                       <Avatar m={m} size={26} />
                     </span>
                   ))}
@@ -539,7 +539,7 @@ export function ThoughtSheet({ onClose, to }: { onClose: () => void; to?: Member
         <p className="px-4 py-8 text-center text-sous text-brume">Invite d’abord un proche dans la maison pour lui envoyer une attention.</p>
       ) : (
         <>
-          <div className="no-bar -mx-5 flex gap-4 overflow-x-auto px-5 pb-1 pt-1.5">
+          <div className="no-bar rangee-persos -mx-5 flex gap-4 overflow-x-auto px-5">
             {others.map((m) => {
               const on = target?.id === m.id
               return (
@@ -550,9 +550,11 @@ export function ThoughtSheet({ onClose, to }: { onClose: () => void; to?: Member
                     setTarget(m)
                   }}
                   aria-pressed={on}
-                  className="presse flex w-[66px] shrink-0 flex-col items-center gap-2"
+                  className="choix-perso presse flex w-[66px] shrink-0 flex-col items-center gap-2"
                 >
-                  <Avatar m={m} size={60} ring={on} mood />
+                  <span className="rond-perso">
+                    <Avatar m={m} size={60} mood />
+                  </span>
                   <span className={`w-full truncate text-center text-legende ${on ? 'font-semibold text-encre' : 'text-brume'}`}>{m.display_name}</span>
                 </button>
               )
@@ -720,8 +722,8 @@ export const WhoPicker = memo(function WhoPicker({ value, onChange, famille, onF
 /** Une tête qu'on coche : un anneau violet et une petite coche qui arrive avec un rebond. */
 function Bulle({ on, nom, onClick, children, taille = 50 }: { on: boolean; nom: string; onClick: () => void; children: React.ReactNode; taille?: number }) {
   return (
-    <button type="button" aria-pressed={on} onClick={onClick} className="presse flex w-[66px] shrink-0 flex-col items-center gap-1.5 py-1">
-      <span className={`choix-pop relative rounded-full p-[3px] transition-shadow duration-200 ${on ? 'shadow-[0_0_0_2px_#7050D5]' : ''}`} data-on={on}>
+    <button type="button" aria-pressed={on} onClick={onClick} className="choix-perso presse flex w-[66px] shrink-0 flex-col items-center gap-1.5 py-1">
+      <span className="choix-pop rond-perso" data-on={on}>
         <span className="block overflow-hidden rounded-full" style={{ width: taille, height: taille }}>{children}</span>
         {on && (
           <span className="anim-pop absolute -bottom-0.5 -right-0.5 flex h-5 w-5 items-center justify-center rounded-full border-2 border-white bg-teinte text-white">
@@ -1434,7 +1436,7 @@ export function EventDetailSheet({ event, onClose }: { event: FamEvent; at?: Dat
             {concernes.length > 0 && (
               <span className="flex shrink-0 -space-x-2">
                 {concernes.slice(0, 4).map((m) => (
-                  <span key={m.id} className="rounded-full ring-2 ring-carte">
+                  <span key={m.id} className="flex shrink-0 rounded-full ring-2 ring-carte">
                     <Avatar m={m} size={26} />
                   </span>
                 ))}

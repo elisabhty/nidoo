@@ -35,6 +35,8 @@ export type Cache = {
   f2?: number[][]
   votes?: Record<string, string>
   mot?: string
+  /** les mots déjà passés dans la partie : ils ne reviennent pas */
+  vus?: string[]
   annees?: number[]
   reponses?: Record<string, number[]>
   carnets?: Etape[][]
@@ -48,6 +50,12 @@ const hasard = <T,>(a: readonly T[]) => a[Math.floor(Math.random() * a.length)]
 const mauvais = ['un chien', 'une voiture', 'un ballon', 'une tortue', 'un robot', 'une étoile', 'une pomme']
 const now = () => new Date().toISOString()
 const ok = (d: unknown): d is Dessin => Array.isArray(d) && d.length >= 1 && d.length <= 400 && JSON.stringify(d).length < 90000
+
+/** Un mot pas encore passé dans la partie (comme private.mot_nouveau) ; s'il n'en reste plus, n'importe lequel sauf l'actuel. */
+function motNeuf(liste: readonly string[], c: Cache) {
+  const neufs = liste.filter((m) => m !== c.mot && !(c.vus ?? []).includes(m))
+  return hasard(neufs.length ? neufs : liste.filter((m) => m !== c.mot))
+}
 
 export function partiesDemo({ award: awardAny, save, myId: myIdAny }: Deps) {
   const award = awardAny as (f: Fam, member: string, reason: string, amount: number, cap?: number) => void
@@ -214,7 +222,8 @@ export function partiesDemo({ award: awardAny, save, myId: myIdAny }: Deps) {
       } else if (s.phase === 'dessin') {
         if (p.turn !== who || side !== dessinateur) throw new Error('PAS_TON_TOUR')
         if (t === 'autre') {
-          c.mot = hasard(MOTS_A_DESSINER.filter((m) => m !== c.mot))
+          c.vus = [...(c.vus ?? []), ...(c.mot ? [c.mot] : [])]
+          c.mot = motNeuf(MOTS_A_DESSINER, c)
           s.dessin = null
           s.essais = []
           return { mot: c.mot }
@@ -252,7 +261,8 @@ export function partiesDemo({ award: awardAny, save, myId: myIdAny }: Deps) {
       const fin = s.i >= s.n
       if (fin) finir(p)
       else {
-        c.mot = hasard(MOTS_A_DESSINER.filter((m) => m !== mot))
+        c.vus = [...(c.vus ?? []), mot]
+        c.mot = motNeuf(MOTS_A_DESSINER, c)
         p.turn = who
       }
       return { trouve, mot, fini: fin }
@@ -415,7 +425,7 @@ export function partiesDemo({ award: awardAny, save, myId: myIdAny }: Deps) {
         if (p.turn !== bot) return null
         if (s.phase === 'dessin') {
           // le proche dessine en direct : un trait à la fois, puis il envoie
-          const mot = c.mot && DESSINS_DEMO[c.mot] ? c.mot : hasard(Object.keys(DESSINS_DEMO))
+          const mot = c.mot && DESSINS_DEMO[c.mot] ? c.mot : motNeuf(Object.keys(DESSINS_DEMO), c)
           c.mot = mot
           const modele = DESSINS_DEMO[mot]
           const fait = Array.isArray(s.dessin) ? s.dessin.length : 0

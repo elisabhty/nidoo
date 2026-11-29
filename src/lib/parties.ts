@@ -10,7 +10,10 @@ export type Trait = { c: number; w: number; p: number[] }
 export type Dessin = Trait[]
 export const FEUILLE_W = 1000
 export const FEUILLE_H = 750
-export const ENCRES = ['#2B2540', '#E5484D', '#2F7FE0', '#2F9E5B', '#F5A524', '#8A5CF0']
+// Les couleurs de l'ardoise (le numéro de chaque trait) : les six premières, puis jaune, rose, marron, gris,
+// des paillettes dorées et l'arc-en-ciel (Elisa, 29 nov. : « mettre plus de couleurs, paillettes, jaune, gris… »).
+// Les deux dernières ne sont pas des couleurs : l'ardoise les dessine avec un motif (src/components/ardoise.tsx).
+export const ENCRES = ['#2B2540', '#E5484D', '#2F7FE0', '#2F9E5B', '#F5A524', '#8A5CF0', '#FFD23F', '#F27BB5', '#8A5A3B', '#9A96AE', 'paillettes', 'arcenciel']
 
 type Fin = { abandon?: boolean; par?: string }
 export type BatailleState = Fin & {

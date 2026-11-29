@@ -157,7 +157,7 @@ export function OuEstApercu({ onOuvrir }: { onOuvrir: () => void }) {
       {autres.length > 0 && (
         <span className="flex shrink-0 -space-x-2.5 max-[379px]:hidden">
           {autres.slice(0, 2).map((x) => (
-            <span key={x.m.id} className="rounded-full ring-2 ring-carte">
+            <span key={x.m.id} className="flex shrink-0 rounded-full ring-2 ring-carte">
               <Avatar m={x.m} size={30} />
             </span>
           ))}
@@ -475,7 +475,7 @@ export function OuEstPage({ onClose }: { onClose: () => void }) {
                 {la.length > 0 && (
                   <span className="flex shrink-0 -space-x-2">
                     {la.slice(0, 3).map((m) => (
-                      <span key={m.id} className="rounded-full ring-2 ring-carte">
+                      <span key={m.id} className="flex shrink-0 rounded-full ring-2 ring-carte">
                         <Avatar m={m} size={26} />
                       </span>
                     ))}

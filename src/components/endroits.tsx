@@ -270,7 +270,7 @@ export function EndroitSheet({ endroit, onClose, onFait }: { endroit?: Endroit; 
 function PuceProche({ m, on, pale, classe, onClick }: { m: Member; on: boolean; pale: boolean; classe: string; onClick: () => void }) {
   return (
     <button type="button" onClick={onClick} aria-pressed={on} aria-label={`Là où est ${m.display_name}`} className={`${classe} py-1 pl-1 pr-3 ${pale && !on ? 'opacity-70' : ''}`}>
-      <span className={`rounded-full ${on ? 'ring-2 ring-white' : ''}`}>
+      <span className={`flex shrink-0 rounded-full ${on ? 'ring-2 ring-white' : ''}`}>
         <Avatar m={m} size={26} />
       </span>
       {m.display_name}

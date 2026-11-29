@@ -361,7 +361,7 @@ function NewGame({ kind, onClose, onStarted, against }: { kind: GameKind; onClos
     >
       <p className="text-center text-sous text-brume">Contre qui ?</p>
       {players.length ? (
-        <div className="no-bar mt-3 flex justify-center gap-4 overflow-x-auto pb-1">
+        <div className="no-bar rangee-persos mt-1.5 flex gap-4 overflow-x-auto px-2">
           {players.map((m) => (
             <button
               key={m.id}
@@ -370,9 +370,9 @@ function NewGame({ kind, onClose, onStarted, against }: { kind: GameKind; onClos
                 setWho(m.id)
               }}
               aria-pressed={who === m.id}
-              className="presse flex w-[70px] shrink-0 flex-col items-center gap-1"
+              className="choix-perso presse flex w-[70px] shrink-0 flex-col items-center gap-1"
             >
-              <span className={`rounded-full ${who === m.id ? 'ring-[3px] ring-teinte ring-offset-2' : ''}`}>
+              <span className="rond-perso">
                 <Avatar m={m} size={58} />
               </span>
               <span className={`w-full truncate text-sous ${who === m.id ? 'font-semibold text-teinte-fonce' : ''}`}>{m.display_name}</span>

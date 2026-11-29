@@ -1080,3 +1080,30 @@ html.kb-visible .editeur-legende.au-clavier { padding-bottom: 10px !important; }
   .fil-actions { column-gap: 0; }
   .fil-outil { padding-inline: 6px; }
 }
+
+/* Dessine et devine : « Trouvé ! » (Elisa, 29 nov.) — la carte jaillit d'un ressort, l'étoile tourne et se pose,
+   puis tout s'efface en douceur ; avec « Réduire les animations », elle apparaît et disparaît simplement. */
+.trouve-pop { animation: trouvePop 2.6s cubic-bezier(0.2, 1.2, 0.4, 1) both; }
+@keyframes trouvePop {
+  0% { transform: translateY(18px) scale(0.6); opacity: 0; }
+  14% { transform: translateY(0) scale(1.06); opacity: 1; }
+  22% { transform: scale(1); }
+  84% { transform: scale(1); opacity: 1; }
+  100% { transform: translateY(-8px) scale(0.96); opacity: 0; }
+}
+.trouve-etoile { animation: trouveEtoile 0.9s cubic-bezier(0.2, 1.4, 0.4, 1) 0.08s both; }
+@keyframes trouveEtoile { 0% { transform: rotate(-200deg) scale(0.2); } 70% { transform: rotate(12deg) scale(1.15); } 100% { transform: rotate(0) scale(1); } }
+@media (prefers-reduced-motion: reduce) {
+  .trouve-pop { animation: fondu 0.3s ease both; }
+  .trouve-etoile { animation: none; }
+}
+
+/* Choisir un proche (jeux, attentions, agenda…) : l'anneau du choix et celui du clavier suivent le rond du personnage
+   (jamais un carré autour du bouton), et la rangée qui défile ne les rogne plus (Elisa, 29 nov.). */
+button.choix-perso { outline: none; -webkit-tap-highlight-color: transparent; }
+.choix-perso .rond-perso { position: relative; display: block; border-radius: 9999px; padding: 3px; transition: box-shadow 0.2s ease; }
+.choix-perso[aria-pressed='true'] .rond-perso { box-shadow: 0 0 0 2.5px #7050d5; }
+.choix-perso:focus-visible .rond-perso { box-shadow: 0 0 0 2.5px #7050d5, 0 0 0 6px rgba(112, 80, 213, 0.22); }
+.rangee-persos { padding-top: 6px; padding-bottom: 6px; }
+.rangee-persos > :first-child { margin-left: auto; }
+.rangee-persos > :last-child { margin-right: auto; }

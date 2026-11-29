@@ -1,5 +1,5 @@
 import { Eraser, Undo2 } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { select, tap } from '../lib/haptic'
 import { ENCRES, FEUILLE_H, FEUILLE_W, type Dessin, type Trait } from '../lib/parties'
 
@@ -16,17 +16,62 @@ const pts = (p: number[]) => {
   return s
 }
 
+/** Les paillettes dorées et l'arc-en-ciel : des motifs, que chaque feuille déclare (un id par feuille). Les paillettes
+ *  scintillent doucement (le motif glisse le long du trait), sauf avec « Réduire les animations ». */
+function Motifs({ id }: { id: string }) {
+  const calme = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+  return (
+    <defs>
+      <pattern id={`${id}-paillettes`} width="44" height="44" patternUnits="userSpaceOnUse">
+        <rect width="44" height="44" fill="#E8B23A" />
+        <circle cx="6" cy="8" r="3.4" fill="#FFF7CF" />
+        <circle cx="24" cy="5" r="2.2" fill="#FFFFFF" />
+        <circle cx="35" cy="19" r="3.8" fill="#FFE07A" />
+        <circle cx="14" cy="24" r="2.6" fill="#FFFFFF" />
+        <circle cx="31" cy="36" r="2.4" fill="#FFF3B0" />
+        <circle cx="5" cy="38" r="2" fill="#C98411" />
+        <circle cx="21" cy="15" r="1.6" fill="#B8740C" />
+        <circle cx="41" cy="7" r="1.5" fill="#FFFFFF" />
+        <circle cx="18" cy="38" r="1.8" fill="#FFFFFF" />
+        <path d="M27 24 l1.4 3.6 3.6 1.4 -3.6 1.4 -1.4 3.6 -1.4 -3.6 -3.6 -1.4 3.6 -1.4z" fill="#FFFFFF" />
+        {!calme && <animateTransform attributeName="patternTransform" type="translate" from="0 0" to="44 44" dur="4s" repeatCount="indefinite" />}
+      </pattern>
+      <linearGradient id={`${id}-arcenciel`} gradientUnits="userSpaceOnUse" x1="0" y1="0" x2={FEUILLE_W} y2={FEUILLE_H}>
+        {['#E5484D', '#F5A524', '#FFD23F', '#2F9E5B', '#2F7FE0', '#8A5CF0', '#F27BB5'].map((c, i) => (
+          <stop key={c} offset={`${(i / 6) * 100}%`} stopColor={c} />
+        ))}
+      </linearGradient>
+    </defs>
+  )
+}
+/** La couleur d'un trait (un motif pour les paillettes et l'arc-en-ciel). */
+const encreDe = (c: number, id: string) => {
+  const e = ENCRES[c] ?? ENCRES[0]
+  return e === 'paillettes' || e === 'arcenciel' ? `url(#${id}-${e})` : e
+}
+/** L'échantillon d'une couleur, sur un bouton (CSS). */
+const echantillon = (e: string) =>
+  e === 'paillettes'
+    ? 'radial-gradient(circle at 30% 30%, #FFFFFF 0 9%, transparent 10%), radial-gradient(circle at 68% 42%, #FFF7CF 0 8%, transparent 9%), radial-gradient(circle at 45% 72%, #FFFFFF 0 7%, transparent 8%), radial-gradient(circle at 76% 76%, #FFE07A 0 9%, transparent 10%), #E8B23A'
+    : e === 'arcenciel'
+      ? 'conic-gradient(#E5484D, #F5A524, #FFD23F, #2F9E5B, #2F7FE0, #8A5CF0, #F27BB5, #E5484D)'
+      : e
+const NOMS = ['Noir', 'Rouge', 'Bleu', 'Vert', 'Orange', 'Violet', 'Jaune', 'Rose', 'Marron', 'Gris', 'Paillettes dorées', 'Arc-en-ciel']
+
 export function DessinVue({ d, className = '', fond = '#FFFDF8' }: { d: Dessin | null | undefined; className?: string; fond?: string }) {
+  const id = useId().replace(/:/g, '')
   return (
     <svg viewBox={`0 0 ${FEUILLE_W} ${FEUILLE_H}`} className={`block w-full rounded-[18px] ${className}`} style={{ background: fond, aspectRatio: `${FEUILLE_W} / ${FEUILLE_H}` }} role="img" aria-label="Un dessin">
+      <Motifs id={id} />
       {(d ?? []).map((t, i) => (
-        <polyline key={i} points={pts(t.p)} fill="none" stroke={ENCRES[t.c] ?? ENCRES[0]} strokeWidth={t.w} strokeLinecap="round" strokeLinejoin="round" />
+        <polyline key={i} points={pts(t.p)} fill="none" stroke={encreDe(t.c, id)} strokeWidth={t.w} strokeLinecap="round" strokeLinejoin="round" />
       ))}
     </svg>
   )
 }
 
 export function Ardoise({ value, onChange }: { value: Dessin; onChange: (d: Dessin) => void }) {
+  const id = useId().replace(/:/g, '')
   const svg = useRef<SVGSVGElement>(null)
   const [encre, setEncre] = useState(0)
   const [ep, setEp] = useState(1)
@@ -89,26 +134,34 @@ export function Ardoise({ value, onChange }: { value: Dessin; onChange: (d: Dess
         role="img"
         aria-label="L’ardoise : dessine avec le doigt"
       >
+        <Motifs id={id} />
         {[...value, ...(cur ? [cur] : [])].map((t, i) => (
-          <polyline key={i} points={pts(t.p)} fill="none" stroke={ENCRES[t.c]} strokeWidth={t.w} strokeLinecap="round" strokeLinejoin="round" />
+          <polyline key={i} points={pts(t.p)} fill="none" stroke={encreDe(t.c, id)} strokeWidth={t.w} strokeLinecap="round" strokeLinejoin="round" />
         ))}
       </svg>
+      {/* les couleurs sur deux rangées (douze, dont les paillettes et l'arc-en-ciel), les épaisseurs à droite */}
       <div className="mt-2.5 flex items-center gap-1.5">
-        {ENCRES.map((c, i) => (
-          <button
-            key={c}
-            aria-label={`Couleur ${i + 1}`}
-            aria-pressed={encre === i}
-            onClick={() => {
-              select()
-              setEncre(i)
-            }}
-            className="presse flex h-9 w-9 items-center justify-center rounded-full"
-          >
-            <span className="block h-7 w-7 rounded-full" style={{ background: c, boxShadow: encre === i ? `0 0 0 2.5px #fff, 0 0 0 4.5px ${c}` : 'inset 0 0 0 1px rgba(0,0,0,0.08)' }} />
-          </button>
-        ))}
+        <div className="grid min-w-0 grid-cols-6 gap-x-0.5 gap-y-1" role="group" aria-label="Les couleurs">
+          {ENCRES.map((c, i) => (
+            <button
+              key={c}
+              aria-label={NOMS[i] ?? `Couleur ${i + 1}`}
+              aria-pressed={encre === i}
+              onClick={() => {
+                select()
+                setEncre(i)
+              }}
+              className="presse flex h-9 w-9 items-center justify-center rounded-full"
+            >
+              <span
+                className={`block h-7 w-7 rounded-full transition-transform duration-150 ${encre === i ? 'scale-105' : ''}`}
+                style={{ background: echantillon(c), boxShadow: encre === i ? `0 0 0 2.5px #fff, 0 0 0 4.5px ${c === 'paillettes' ? '#E8B23A' : c === 'arcenciel' ? '#8A5CF0' : c}` : 'inset 0 0 0 1px rgba(0,0,0,0.08)' }}
+              />
+            </button>
+          ))}
+        </div>
         <span className="flex-1" />
+        <div className="flex flex-col items-center gap-0.5 self-stretch justify-center" role="group" aria-label="L’épaisseur">
         {EPAISSEURS.map((w, i) => (
           <button
             key={w}
@@ -118,11 +171,12 @@ export function Ardoise({ value, onChange }: { value: Dessin; onChange: (d: Dess
               select()
               setEp(i)
             }}
-            className={`presse flex h-9 w-9 items-center justify-center rounded-full ${ep === i ? 'bg-teinte-doux' : ''}`}
+            className={`presse flex h-[26px] w-11 items-center justify-center rounded-full ${ep === i ? 'bg-teinte-doux' : ''}`}
           >
-            <span className="block rounded-full" style={{ width: 6 + i * 6, height: 6 + i * 6, background: ENCRES[encre] }} />
+            <span className="block rounded-full" style={{ width: 5 + i * 5, height: 5 + i * 5, background: echantillon(ENCRES[encre]) }} />
           </button>
         ))}
+        </div>
       </div>
       <div className="mt-1.5 flex gap-2">
         <button
