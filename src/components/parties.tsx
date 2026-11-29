@@ -376,7 +376,10 @@ export function PartieView({ partie: p, onClose, onOpen, onNouvelle }: { partie:
           <LigneSous>{p.winner === me.id ? 'Bravo ! +2 étoiles pour la maison' : 'Bien joué ! La maison gagne quand même 2 étoiles'}</LigneSous>
         )}
         {p.status === 'fini' && p.winner === me.id && !(p.state as { abandon?: boolean }).abandon && !finiAuDebut.current && <Confettis />}
-        {msg && <p className="anim-pop mx-auto mt-2 w-fit rounded-full bg-teinte px-4 py-1.5 text-sous font-semibold text-white">{msg}</p>}
+        {/* la bulle (« Non… encore 2 essais ») passe par-dessus, sans pousser le jeu vers le bas */}
+        <div className="relative h-0">
+          {msg && <p role="status" className="anim-pop absolute inset-x-0 top-2 z-20 mx-auto w-max max-w-[92%] rounded-full bg-teinte px-4 py-1.5 text-center text-sous font-semibold text-white shadow-[0_10px_26px_-8px_rgba(102,70,204,0.6)]">{msg}</p>}
+        </div>
 
         <div className="game-table">
           {p.kind === 'bataille' && <Bataille p={p} sec={sec} me={me.id} members={members} busy={busy} act={act} dire={dire} />}
@@ -644,12 +647,57 @@ function QuiDeNous({ p, sec, me, members = [], busy, act, dire }: Props) {
 // ───────── Dessine et devine ─────────
 
 function DessineDevine({ p, sec, me, members = [], busy, act, dire }: Props) {
+  const { api } = useHome()
   const s = p.state as DessinState
   const [d, setD] = useState<Dessin>([])
   const [essai, setEssai] = useState('')
   const dessinateur = p.players[s.i % 2]
   const moiDessine = dessinateur === me
   const monTour = p.status === 'en_cours' && p.turn === me
+  const autre = p.players.find((x) => x !== me)
+  const jeDessine = p.status === 'en_cours' && s.phase === 'dessin' && moiDessine && monTour
+  // En direct (Elisa, 29 nov. : « il peut faire les propositions en même temps que je fais le dessin ») : ma feuille
+  // part trait par trait, l'autre la voit se faire et propose pendant ce temps. null : on ne sait pas encore si la
+  // base le permet ; false : elle ne le permet pas encore (on revient à « Envoyer le dessin », puis il devine).
+  const [direct, setDirect] = useState<boolean | null>(null)
+  const touche = useRef(false)
+  const minuteur = useRef(0)
+  useEffect(() => {
+    if (!jeDessine || !touche.current || direct === false) return
+    window.clearTimeout(minuteur.current)
+    minuteur.current = window.setTimeout(() => {
+      api.actPartie(p, { t: 'trace', d }).then(
+        () => setDirect(true),
+        (e: unknown) => {
+          // une base sans le direct refuse le coup : on n'insiste pas ; le reste (manche finie entre-temps) se tait
+          if (/COUP_INTERDIT/.test(e instanceof Error ? e.message : String(e))) setDirect(false)
+        },
+      )
+    }, 250)
+    return () => window.clearTimeout(minuteur.current)
+  }, [d]) // eslint-disable-line react-hooks/exhaustive-deps
+  // une nouvelle manche (ou un autre mot) : feuille blanche
+  useEffect(() => {
+    touche.current = false
+    setD([])
+  }, [s.i])
+  // la manche se termine pendant que je dessine : l'autre a trouvé (ou a usé ses 3 essais)
+  const rondesVues = useRef(s.rondes.length)
+  useEffect(() => {
+    if (s.rondes.length <= rondesVues.current) return
+    rondesVues.current = s.rondes.length
+    const r = s.rondes[s.rondes.length - 1]
+    if (r.par !== me) return
+    if (r.trouve) {
+      jouer('etoiles', 0.6)
+      success()
+      dire?.(`${nom(members, autre, me)} a trouvé « ${r.mot} » !`)
+    } else dire?.(`Pas trouvé… c’était « ${r.mot} »`)
+  }, [s.rondes.length]) // eslint-disable-line react-hooks/exhaustive-deps
+  const dessiner = (v: Dessin) => {
+    touche.current = true
+    setD(v)
+  }
 
   const devine = async () => {
     if (!essai.trim()) return
@@ -662,6 +710,32 @@ function DessineDevine({ p, sec, me, members = [], busy, act, dire }: Props) {
     } else if (r.mot) dire?.(`Raté… c’était « ${String(r.mot)} »`)
     else dire?.(`Non… encore ${String(r.reste)} essai${Number(r.reste) > 1 ? 's' : ''}`)
   }
+
+  const formulaire = (
+    <form
+      className="mt-3 flex gap-2"
+      onSubmit={(e) => {
+        e.preventDefault()
+        void devine()
+      }}
+    >
+      <input value={essai} onChange={(e) => setEssai(e.target.value)} placeholder="C’est…" maxLength={40} enterKeyHint="send" className="h-12 min-w-0 flex-1 rounded-full bg-remplissage px-4 text-corps outline-none" aria-label="Ta réponse" />
+      <button type="submit" onPointerDown={(e) => e.preventDefault()} disabled={!essai.trim() || busy} className="presse ios-primary h-12 shrink-0 rounded-full px-5 text-sous font-semibold text-white disabled:opacity-40">
+        Proposer
+      </button>
+    </form>
+  )
+  const barres = (
+    s.essais.length > 0 && (
+      <div className="mt-2.5 flex flex-wrap justify-center gap-1.5">
+        {s.essais.map((e, i) => (
+          <span key={i} className="anim-pop rounded-full bg-remplissage px-3 py-1 text-note text-brume line-through">
+            {e}
+          </span>
+        ))}
+      </div>
+    )
+  )
 
   return (
     <div>
@@ -681,6 +755,7 @@ function DessineDevine({ p, sec, me, members = [], busy, act, dire }: Props) {
               disabled={busy}
               onClick={() => {
                 tap()
+                touche.current = false
                 setD([])
                 void act({ t: 'autre' })
               }}
@@ -689,8 +764,28 @@ function DessineDevine({ p, sec, me, members = [], busy, act, dire }: Props) {
               Autre mot
             </button>
           </div>
-          <Ardoise value={d} onChange={setD} />
-          <p className="mt-2 text-center text-note text-brume">Ensuite, {nom(members, p.players.find((x) => x !== me), me)} voit ton dessin et a 3 essais pour trouver le mot.</p>
+          <Ardoise value={d} onChange={dessiner} />
+          {direct === false ? (
+            <p className="mt-2 text-center text-note text-brume">Ensuite, {nom(members, autre, me)} voit ton dessin et a 3 essais pour trouver le mot.</p>
+          ) : s.essais.length ? (
+            // ses propositions arrivent pendant que je dessine
+            <div className="mt-2.5 flex items-center gap-2">
+              {(() => {
+                const g = members.find((x) => x.id === autre)
+                return g ? <Avatar m={g} size={34} /> : null
+              })()}
+              <div className="flex min-w-0 flex-1 flex-wrap gap-1.5">
+                {s.essais.map((e, i) => (
+                  <span key={i} className="anim-pop rounded-[16px] rounded-bl-md bg-white px-3 py-1.5 text-sous font-semibold text-encre shadow-carte">
+                    <span className="line-through decoration-[#FF8A7A] decoration-2">{e}</span> <span className="text-[#E0604F]">✗</span>
+                  </span>
+                ))}
+              </div>
+              <span className="shrink-0 text-note text-brume">{3 - s.essais.length} essai{3 - s.essais.length > 1 ? 's' : ''}</span>
+            </div>
+          ) : (
+            <p className="mt-2 text-center text-note text-brume">{nom(members, autre, me)} voit ton dessin se faire et peut proposer pendant que tu dessines (3 essais).</p>
+          )}
           <Btn
             className="mt-3"
             disabled={!d.length || busy}
@@ -705,32 +800,30 @@ function DessineDevine({ p, sec, me, members = [], busy, act, dire }: Props) {
           </Btn>
         </div>
       )}
-      {p.status === 'en_cours' && s.phase === 'dessin' && !moiDessine && <p className="py-8 text-center text-sous text-brume">{nom(members, dessinateur, me)} dessine… Tu devineras dès que c’est envoyé.</p>}
+      {/* l'autre dessine : sa feuille se fait sous mes yeux, et je propose pendant ce temps */}
+      {p.status === 'en_cours' && s.phase === 'dessin' && !moiDessine &&
+        (Array.isArray(s.dessin) && s.dessin.length ? (
+          <div>
+            <div className="relative">
+              <DessinVue d={s.dessin} className="shadow-carte" />
+              <span className="absolute left-2.5 top-2.5 flex items-center gap-1.5 rounded-full bg-white/90 px-2.5 py-1 text-mini font-bold text-[#E5484D] shadow-carte">
+                <span className="h-2 w-2 animate-pulse rounded-full bg-[#E5484D]" aria-hidden="true" /> En direct
+              </span>
+            </div>
+            <p className="mt-2 text-center text-note text-brume">{nom(members, dessinateur, me)} dessine… propose dès que tu as une idée</p>
+            {barres}
+            {formulaire}
+            <p className="mt-1.5 text-center text-note text-brume">{3 - s.essais.length} essai{3 - s.essais.length > 1 ? 's' : ''} pour trouver</p>
+          </div>
+        ) : (
+          <p className="py-8 text-center text-sous text-brume">{nom(members, dessinateur, me)} dessine… Tu pourras proposer dès son premier trait.</p>
+        ))}
       {p.status === 'en_cours' && s.phase === 'devine' && (
         <div>
           <DessinVue d={s.dessin} className="shadow-carte" />
-          {s.essais.length > 0 && (
-            <div className="mt-2.5 flex flex-wrap justify-center gap-1.5">
-              {s.essais.map((e, i) => (
-                <span key={i} className="rounded-full bg-remplissage px-3 py-1 text-note text-brume line-through">
-                  {e}
-                </span>
-              ))}
-            </div>
-          )}
+          {barres}
           {monTour ? (
-            <form
-              className="mt-3 flex gap-2"
-              onSubmit={(e) => {
-                e.preventDefault()
-                void devine()
-              }}
-            >
-              <input value={essai} onChange={(e) => setEssai(e.target.value)} placeholder="C’est…" maxLength={40} className="h-12 min-w-0 flex-1 rounded-full bg-remplissage px-4 text-corps outline-none" aria-label="Ta réponse" />
-              <button type="submit" disabled={!essai.trim() || busy} className="presse ios-primary h-12 shrink-0 rounded-full px-5 text-sous font-semibold text-white disabled:opacity-40">
-                Proposer
-              </button>
-            </form>
+            formulaire
           ) : (
             // celui qui devine, en direct : son personnage, ses propositions, et « … » pendant qu'il cherche
             <div className="mt-4">

@@ -208,22 +208,32 @@ export function partiesDemo({ award: awardAny, save, myId: myIdAny }: Deps) {
     if (p.kind === 'dessin') {
       const s = p.state as DessinState
       const dessinateur = (s.i % 2) + 1
-      if (p.turn !== who) throw new Error('PAS_TON_TOUR')
-      if (s.phase === 'dessin') {
-        if (side !== dessinateur) throw new Error('PAS_TON_TOUR')
+      // comme la base (20261129180000_dessin_en_direct.sql) : on devine pendant que l'autre dessine
+      if (s.phase === 'dessin' && t === 'devine' && side !== dessinateur) {
+        if (!Array.isArray(s.dessin) || !s.dessin.length) throw new Error('PAS_ENCORE')
+      } else if (s.phase === 'dessin') {
+        if (p.turn !== who || side !== dessinateur) throw new Error('PAS_TON_TOUR')
         if (t === 'autre') {
           c.mot = hasard(MOTS_A_DESSINER.filter((m) => m !== c.mot))
+          s.dessin = null
+          s.essais = []
           return { mot: c.mot }
+        }
+        if (t === 'trace') {
+          if (!Array.isArray(a.d) || a.d.length > 400) throw new Error('DESSIN_VIDE')
+          s.dessin = a.d as Dessin
+          return {}
         }
         if (t !== 'dessin') throw new Error('COUP_INTERDIT')
         if (!ok(a.d)) throw new Error('DESSIN_VIDE')
         s.dessin = a.d
         s.phase = 'devine'
-        s.essais = []
         p.turn = p.players[2 - dessinateur]
         return {}
+      } else {
+        if (p.turn !== who) throw new Error('PAS_TON_TOUR')
+        if (t !== 'devine' || side === dessinateur) throw new Error('COUP_INTERDIT')
       }
-      if (t !== 'devine' || side === dessinateur) throw new Error('COUP_INTERDIT')
       const essai = String(a.mot ?? '').trim().slice(0, 40)
       if (!norm(essai)) throw new Error('REPONSE_VIDE')
       const trouve = bonneReponse(essai, c.mot ?? '')
@@ -396,11 +406,20 @@ export function partiesDemo({ award: awardAny, save, myId: myIdAny }: Deps) {
       }
       case 'dessin': {
         const s = p.state as DessinState
+        // le proche regarde mon dessin se faire et propose : plus il y a de traits, plus il a de chances de trouver
+        if (s.phase === 'dessin' && p.turn !== bot && p.players[s.i % 2] !== bot) {
+          const traits = Array.isArray(s.dessin) ? s.dessin.length : 0
+          if (traits < 2 + s.essais.length * 2 || s.essais.length >= 3) return null
+          return { t: 'devine', mot: Math.random() < Math.min(0.7, 0.12 * traits) ? (c.mot ?? '') : hasard(mauvais.filter((x) => !s.essais.includes(x))) }
+        }
         if (p.turn !== bot) return null
         if (s.phase === 'dessin') {
-          const mot = hasard(Object.keys(DESSINS_DEMO))
+          // le proche dessine en direct : un trait à la fois, puis il envoie
+          const mot = c.mot && DESSINS_DEMO[c.mot] ? c.mot : hasard(Object.keys(DESSINS_DEMO))
           c.mot = mot
-          return { t: 'dessin', d: DESSINS_DEMO[mot] }
+          const modele = DESSINS_DEMO[mot]
+          const fait = Array.isArray(s.dessin) ? s.dessin.length : 0
+          return fait < modele.length ? { t: 'trace', d: modele.slice(0, fait + 1) } : { t: 'dessin', d: modele }
         }
         return { t: 'devine', mot: Math.random() < 0.55 ? (c.mot ?? '') : hasard(mauvais) }
       }
