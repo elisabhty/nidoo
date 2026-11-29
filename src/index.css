@@ -359,12 +359,12 @@ html.natif.kb-ouvert, html.natif.kb-ouvert body { background: var(--fond-clavier
 
 /* Fil : la bulle qu'on envoie monte depuis la barre d'envoi avec un rebond, celle qui arrive glisse depuis la gauche,
    et un reflet passe sur la nôtre. */
-@keyframes envol {
+@keyframes envoiBulle {
   0% { transform: translateY(56px) scale(0.6); opacity: 0; }
   55% { transform: translateY(-5px) scale(1.03); opacity: 1; }
   100% { transform: none; opacity: 1; }
 }
-.anim-envoi { animation: envol 0.55s cubic-bezier(0.22, 1.2, 0.36, 1) both; transform-origin: 100% 100%; }
+.anim-envoi { animation: envoiBulle 0.55s cubic-bezier(0.22, 1.2, 0.36, 1) both; transform-origin: 100% 100%; }
 /* Une photo entre sans voile blanc ni variation d’opacité. */
 @keyframes photo-envoi {
   from { transform: translateY(12px) scale(0.97); }

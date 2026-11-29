@@ -1,4 +1,4 @@
-import { CalendarDays, Camera, ChevronRight, Heart, MessageCircleHeart, Mic, Plus, X } from 'lucide-react'
+import { CalendarDays, Camera, ChevronRight, Heart, MessageCircleHeart, Mic, Plus, UsersRound, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useAvent } from '../components/avent'
 import { DefisDuJour, QuestionSheet } from '../components/defis'
@@ -39,7 +39,7 @@ type Open =
   | null
   | { k: 'humeur' }
   | { k: 'pensee'; to?: Member }
-  | { k: 'dessin'; to?: string | null; carte?: string }
+  | { k: 'dessin'; to?: string | null; carte?: string; tous?: boolean }
   | { k: 'dessins'; start?: Drawing }
   | { k: 'etoiles' }
   | { k: 'decor'; food?: boolean }
@@ -268,7 +268,7 @@ export default function Home({ go, active = true }: { go: (t: Go) => void; activ
                 }}
                 season={now}
                 people={members.map((m) => ({ m, mood: isToday(m.mood_at) ? m.mood : null, label: m.id === me.id ? 'Moi' : m.display_name, me: m.id === me.id }))}
-                onPerson={(m) => setSheet(m.id === me.id ? { k: 'humeur' } : { k: 'pensee', to: m })}
+                onPerson={(m) => setSheet(m.id === me.id ? { k: 'humeur' } : { k: 'dessin', to: m.id })}
                 scene={scene}
                 onSceneEnd={() => setScene(null)}
                 cares={state.cares}
@@ -282,24 +282,68 @@ export default function Home({ go, active = true }: { go: (t: Go) => void; activ
               />
             </div>
           </div>
-          {/* L'action principale, juste sous la maison et visible dès l'ouverture (Elisa, 29 nov. : « c'est trop bas ») :
-              un dessin, une photo ou une carte, pour un proche ou pour tous */}
+          {/* L'action principale, juste sous la maison (Elisa, 29 nov. : « c'est trop bas ») ; la rangée des proches y est
+              fusionnée (Elisa, 29 nov. : « Touche un proche pour lui faire signe… il faudrait fusionner avec Créer une
+              attention ») : on touche un proche (ou toute la famille), et son attention s'ouvre, un signe d'un toucher ou
+              quelque chose fait main. « Toi » en premier : ton humeur. */}
           {!simple && others.length > 0 && (
-            <div className="mx-4 mt-3">
-              <button
-                onClick={() => {
-                  tap()
-                  setSheet({ k: 'dessin' })
-                }}
-                className="presse ios-primary flex min-h-[56px] w-full items-center justify-center gap-2.5 rounded-full pl-2 pr-6 text-corps font-bold text-white"
-                aria-label="Créer une attention : un dessin, une photo ou une carte, pour un proche ou pour tous"
-              >
-                <span className="flex h-10 w-10 items-center justify-center rounded-full bg-white/20" aria-hidden="true">
-                  <Heart size={20} strokeWidth={2.4} fill="currentColor" />
+            <section className="ios-primary mx-4 mt-3 overflow-hidden rounded-[26px] pb-2.5 pt-3.5 text-white" aria-label="Créer une attention">
+              <div className="flex items-center gap-2.5 px-4">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/20" aria-hidden="true">
+                  <Heart size={18} strokeWidth={2.4} fill="currentColor" />
                 </span>
-                Créer une attention
-              </button>
-            </div>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-corps font-bold leading-tight">Créer une attention</span>
+                  <span className="block text-note text-white/80">Touche un proche, ou toute la famille</span>
+                </span>
+              </div>
+              <div
+                className="no-bar mt-3 flex gap-3.5 overflow-x-auto px-4 pb-1"
+                aria-label="À qui ?"
+                // un fondu à droite montre qu'il y a d'autres proches en faisant glisser
+                style={others.length > 2 ? { maskImage: 'linear-gradient(to right, #000 84%, transparent)', WebkitMaskImage: 'linear-gradient(to right, #000 84%, transparent)', paddingRight: 28 } : undefined}
+              >
+                {[me, null, ...others].map((m) => {
+                  // « Tous » juste après « Toi » : toujours visible, même avec beaucoup de proches
+                  if (!m)
+                    return others.length > 1 ? (
+                      <button key="tous" onClick={() => (tap(), setSheet({ k: 'dessin', to: null, tous: true }))} className="bande-proche presse flex w-[64px] shrink-0 flex-col items-center gap-1" aria-label="Créer une attention pour toute la famille">
+                      <span className="flex h-[54px] w-[54px] items-center justify-center rounded-full bg-white/20 ring-2 ring-white/70">
+                        <UsersRound size={26} strokeWidth={2.3} />
+                      </span>
+                      <span className="w-full truncate text-center text-sous font-semibold">Tous</span>
+                      <span className="text-legende leading-[15px]">{'\u00a0'}</span>
+                    </button>
+                    ) : null
+                  const moi = m.id === me.id
+                  const humeur = humeurCourte(m)
+                  return (
+                    <button
+                      key={m.id}
+                      onClick={() => (tap(), setSheet(moi ? { k: 'humeur' } : { k: 'dessin', to: m.id }))}
+                      className="bande-proche presse flex w-[64px] shrink-0 flex-col items-center gap-1"
+                      aria-label={moi ? `Toi${humeur ? ` : ${humeur}` : ''}. Changer mon humeur` : `${m.display_name}${humeur ? ` : ${humeur}` : ''}. Lui créer une attention`}
+                    >
+                      <span className="flex rounded-full ring-2 ring-white/70">
+                        <Avatar m={m} size={54} mood />
+                      </span>
+                      <span className="w-full truncate text-center text-sous font-semibold">{moi ? 'Toi' : m.display_name}</span>
+                      {/* l'humeur sous chacun (une ligne vide chez qui n'en a pas donné, pour rester alignés) */}
+                      <span className={`line-clamp-2 w-full text-center text-legende leading-[15px] ${moi && !humeur ? 'font-semibold text-white' : 'text-white/75'}`}>{humeur ?? (moi ? 'Humeur\u00a0?' : '\u00a0')}</span>
+                    </button>
+                  )
+                })}
+                {actifs > 0 && actifs < 3 && (
+                  <button onClick={() => void inviter()} className="bande-proche presse flex w-[64px] shrink-0 flex-col items-center gap-1" aria-label="Inviter un proche">
+                    <span className="flex h-[54px] w-[54px] items-center justify-center rounded-full border-2 border-dashed border-white/70 bg-white/10">
+                      <Plus size={26} strokeWidth={2.6} />
+                    </span>
+                    <span className="w-full truncate text-center text-sous font-semibold">Inviter</span>
+                    <span className="text-legende leading-[15px]">{'\u00a0'}</span>
+                  </button>
+                )}
+              </div>
+            </section>
           )}
           {/* Les jeux toujours à portée (« À toi de jouer » quand une partie attend), puis le reste rangé dans « Explorer » */}
           {!simple && (
@@ -406,39 +450,6 @@ export default function Home({ go, active = true }: { go: (t: Go) => void; activ
               </button>
             ))}
           </section>}
-          {/* la famille, « Toi » en premier avec ton humeur (la toucher la change) ; puis les proches, à qui faire signe,
-              et « Inviter » tant qu'on est moins de 4 avec l'appli */}
-          {others.length > 0 && <p className="mx-5 mt-4 text-note font-semibold text-brume">Touche un proche pour lui faire signe</p>}
-          {others.length > 0 && (
-            <div
-              className="no-bar mx-5 mt-2 flex gap-4 overflow-x-auto pb-2"
-              aria-label="Les humeurs de la famille"
-              // un fondu à droite montre qu'il y a d'autres proches en faisant glisser
-              style={others.length > 3 ? { maskImage: 'linear-gradient(to right, #000 82%, transparent)', WebkitMaskImage: 'linear-gradient(to right, #000 82%, transparent)', paddingRight: 24 } : undefined}
-            >
-              {[me, ...others].map((m) => {
-                const moi = m.id === me.id
-                const humeur = humeurCourte(m)
-                return (
-                  <button key={m.id} onClick={() => (tap(), setSheet(moi ? { k: 'humeur' } : { k: 'pensee', to: m }))} className="bande-proche presse flex w-[70px] shrink-0 flex-col items-center gap-1" aria-label={moi ? `Toi${humeur ? ` : ${humeur}` : ''}. Changer mon humeur` : `${m.display_name}${humeur ? ` : ${humeur}` : ''}. Lui faire signe`}>
-                    <Avatar m={m} size={58} mood ring={moi} />
-                    <span className={`w-full truncate text-center text-sous font-semibold ${moi ? 'text-teinte-fonce' : ''}`}>{moi ? 'Toi' : m.display_name}</span>
-                    {/* l'humeur sous chacun (une ligne vide chez qui n'en a pas donné, pour rester alignés) ; la mienne
-                        m'invite à la donner */}
-                    <span className={`line-clamp-2 w-full text-center text-legende leading-[15px] ${moi && !humeur ? 'font-semibold text-teinte-fonce' : 'text-brume'}`}>{humeur ?? (moi ? 'Humeur\u00a0?' : '\u00a0')}</span>
-                  </button>
-                )
-              })}
-              {actifs > 0 && actifs < 3 && (
-                <button onClick={() => void inviter()} className="bande-proche presse flex w-[70px] shrink-0 flex-col items-center gap-1" aria-label="Inviter un proche">
-                  <span className="flex h-[58px] w-[58px] items-center justify-center rounded-full border-2 border-dashed border-teinte/60 bg-teinte-doux text-teinte-fonce">
-                    <Plus size={26} strokeWidth={2.6} />
-                  </span>
-                  <span className="w-full truncate text-center text-sous font-semibold text-teinte-fonce">Inviter</span>
-                </button>
-              )}
-            </div>
-          )}
           {simple ? (
             /* le mode simple : quatre grands boutons, l'essentiel d'un toucher (réunion UX du 29 novembre) */
             <section className="mx-4 mt-5 grid grid-cols-2 gap-3" aria-label="L’essentiel">
@@ -461,7 +472,7 @@ export default function Home({ go, active = true }: { go: (t: Go) => void; activ
 
       {sheet?.k === 'humeur' && <MoodSheet onClose={() => setSheet(null)} />}
       {sheet?.k === 'pensee' && <ThoughtSheet to={sheet.to} onClose={() => setSheet(null)} />}
-      {sheet?.k === 'dessin' && <DrawSheet to={sheet.to} carte={sheet.carte} onClose={() => setSheet(null)} />}
+      {sheet?.k === 'dessin' && <DrawSheet to={sheet.to} carte={sheet.carte} pourTous={sheet.tous} onClose={() => setSheet(null)} />}
       {sheet?.k === 'dessins' && <DrawingsSheet start={sheet.start} onClose={() => setSheet(null)} onDraw={(to) => setSheet({ k: 'dessin', to })} />}
       {sheet?.k === 'etoiles' && (
         <StarsSheet
