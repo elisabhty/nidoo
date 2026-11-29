@@ -782,7 +782,7 @@ function Publication({
     if (ok) success()
     else setMot((x) => x || t)
   }
-  const derniers = coms.slice(-2)
+  const derniers = enFils(coms, state.moments, members).tetes.slice(-2)
   const total = coms.length + nbReponses
   const nbCommentaires = `${total} commentaire${total > 1 ? 's' : ''}`
   if (!auteur) return null
@@ -981,6 +981,39 @@ function Etincelles() {
 
 const nomCourt = (members: Member[], id: string) => members.find((m) => m.id === id)?.display_name ?? 'Un proche'
 
+/** Les commentaires d'une publication, rangés en fils (Elisa, 29 nov. : « une hiérarchie des commentaires, qu'ils ne
+ *  soient pas tous au même niveau »). Une vraie réponse désigne son commentaire (reply_to) ; tant que la base ne sait pas
+ *  les garder, une réponse part en commentaire qui commence par « @Prénom » : elle se range sous le dernier commentaire
+ *  de cette personne (ou sous le fil où ce commentaire se trouve). */
+export function enFils(coms: Moment[], tous: Moment[], members: Member[]) {
+  const parDate = (a: Moment, b: Moment) => a.created_at.localeCompare(b.created_at)
+  const ordre = [...coms].sort(parDate)
+  const noms = members.map((m) => ({ id: m.id, nom: m.display_name.toLowerCase() })).filter((n) => n.nom).sort((a, b) => b.nom.length - a.nom.length)
+  const tete = new Map<string, string>()
+  const mention = new Map<string, string>()
+  ordre.forEach((c, i) => {
+    const b = (c.body ?? '').trimStart()
+    if (!b.startsWith('@')) return
+    const qui = noms.find((n) => b.slice(1).toLowerCase().startsWith(n.nom) && /^(\s|$|[,:])/.test(b.slice(1 + n.nom.length)))
+    if (!qui) return
+    const avant = ordre.slice(0, i).reverse().find((x) => x.member_id === qui.id)
+    if (!avant) return
+    const t = tete.get(avant.id) ?? avant.id
+    tete.set(c.id, t)
+    mention.set(c.id, qui.id)
+  })
+  const tetes = ordre.filter((c) => !tete.has(c.id))
+  const reponsesDe = (c: Moment) => [...tous.filter((m) => m.reply_to === c.id), ...ordre.filter((x) => tete.get(x.id) === c.id)].sort(parDate)
+  /** le « @Prénom » du début, quand il ne fait que répéter à qui l'on répond (le retrait le dit déjà) */
+  const sansMention = (c: Moment, t: Moment) => {
+    const qui = mention.get(c.id)
+    if (!qui || qui !== t.member_id) return c.body
+    const nom = members.find((m) => m.id === qui)?.display_name ?? ''
+    return (c.body ?? '').trimStart().slice(1 + nom.length).replace(/^[\s,:]+/, '')
+  }
+  return { tetes, reponsesDe, sansMention }
+}
+
 /** « Réagir » en bas de la publication (Elisa, 28 nov.) : toucher ouvre les réactions, plus besoin de deviner
  *  l'appui long. Une fois qu'on a réagi, le bouton montre sa réaction ; le retoucher permet d'en changer ou de la retirer. */
 function BoutonReaction({ ma, onOuvrir }: { ma?: string; onOuvrir: () => void }) {
@@ -1122,9 +1155,10 @@ function FeuilleCommentaires({ post, ecrire, repondre, onPhoto, onClose }: { pos
   const { state, run } = useHome()
   const { me, members, moments, reactions, family } = state
   const parDate = (a: Moment, b: Moment) => a.created_at.localeCompare(b.created_at)
-  const liste = moments.filter((m) => m.reply_to === post.id).sort(parDate)
-  // les réponses de chaque commentaire, sous lui (un seul étage, comme Instagram ou Facebook)
-  const reponses = (c: Moment) => moments.filter((m) => m.reply_to === c.id).sort(parDate)
+  // les commentaires en fils : chacun, puis ses réponses en retrait (un seul étage, comme Instagram ou Facebook)
+  const fils = enFils(moments.filter((m) => m.reply_to === post.id), moments, members)
+  const liste = fils.tetes.slice().sort(parDate)
+  const reponses = fils.reponsesDe
   const auteur = members.find((m) => m.id === post.member_id)
   const [texte, setTexte] = useState('')
   // Répondre (Elisa, 29 nov. : « pouvoir répondre aux commentaires également ») : le commentaire auquel on répond
@@ -1154,9 +1188,9 @@ function FeuilleCommentaires({ post, ecrire, repondre, onPhoto, onClose }: { pos
   }, [texte])
 
   /** Répondre à c : à un commentaire, ou (pour une réponse) au commentaire qui la porte, en nommant la personne. */
-  const repondreA = (c: Moment) => {
+  const repondreA = (c: Moment, sous?: Moment) => {
     tap()
-    const tete = c.reply_to && c.reply_to !== post.id ? moments.find((m) => m.id === c.reply_to) ?? c : c
+    const tete = sous ?? (c.reply_to && c.reply_to !== post.id ? moments.find((m) => m.id === c.reply_to) ?? c : c)
     setReponse(tete)
     if (tete.id !== c.id && c.member_id !== me.id) {
       const nom = `@${nomDe(c.member_id)} `
@@ -1287,12 +1321,12 @@ function FeuilleCommentaires({ post, ecrire, repondre, onPhoto, onClose }: { pos
             const rep = reponses(c)
             return (
               <div key={c.id} id={`com-${c.id}`}>
-                <Commentaire c={c} aime={reactions.some((r) => r.moment_id === c.id && r.member_id === me.id)} nbAime={reactions.filter((r) => r.moment_id === c.id).length} nbReponses={rep.length} cible={reponse?.id === c.id} onRepondre={() => repondreA(c)} />
+                <Commentaire c={c} aime={reactions.some((r) => r.moment_id === c.id && r.member_id === me.id)} nbAime={reactions.filter((r) => r.moment_id === c.id).length} nbReponses={moments.filter((m) => m.reply_to === c.id).length} cible={reponse?.id === c.id} onRepondre={() => repondreA(c)} />
                 {rep.length > 0 && (
                   // les réponses, en retrait sous le commentaire, reliées à lui par un fin trait
                   <div className="ml-[17px] mt-2 space-y-2.5 border-l-2 border-trait pl-[25px]">
                     {rep.map((r) => (
-                      <Commentaire key={r.id} c={r} petit aime={reactions.some((x) => x.moment_id === r.id && x.member_id === me.id)} nbAime={reactions.filter((x) => x.moment_id === r.id).length} onRepondre={() => repondreA(r)} />
+                      <Commentaire key={r.id} c={r} petit aime={reactions.some((x) => x.moment_id === r.id && x.member_id === me.id)} nbAime={reactions.filter((x) => x.moment_id === r.id).length} texte={fils.sansMention(r, c)} onRepondre={() => repondreA(r, c)} />
                     ))}
                   </div>
                 )}
@@ -1307,7 +1341,7 @@ function FeuilleCommentaires({ post, ecrire, repondre, onPhoto, onClose }: { pos
   )
 }
 
-function Commentaire({ c, aime, nbAime, nbReponses = 0, petit = false, cible = false, onRepondre }: { c: Moment; aime: boolean; nbAime: number; nbReponses?: number; petit?: boolean; cible?: boolean; onRepondre: () => void }) {
+function Commentaire({ c, texte, aime, nbAime, nbReponses = 0, petit = false, cible = false, onRepondre }: { c: Moment; texte?: string | null; aime: boolean; nbAime: number; nbReponses?: number; petit?: boolean; cible?: boolean; onRepondre: () => void }) {
   const { state, run } = useHome()
   const { me, members } = state
   const auteur = members.find((m) => m.id === c.member_id)
@@ -1321,7 +1355,7 @@ function Commentaire({ c, aime, nbAime, nbReponses = 0, petit = false, cible = f
         {/* le commentaire auquel on répond : un liseré lavande, le temps d'écrire */}
         <div className={`inline-block max-w-full rounded-[18px] bg-carte px-3.5 py-2 shadow-carte transition-shadow duration-200 ${cible ? 'ring-2 ring-teinte/35' : ''}`}>
           <p className="text-note font-bold">{auteur.display_name}</p>
-          {c.body && <p className="whitespace-pre-wrap break-words text-sous">{c.body}</p>}
+          {(texte ?? c.body) && <p className="whitespace-pre-wrap break-words text-sous"><AvecMention texte={(texte ?? c.body)!} /></p>}
           {c.sticker && <StickerImg cle={c.sticker} className="mt-1 block h-16 w-16 object-contain" />}
         </div>
         <div className="mt-1 flex flex-wrap items-center gap-x-3.5 pl-2 text-note text-brume">
@@ -1852,4 +1886,9 @@ const IDEES: { label: string; debut: string; icone: ReactNode }[] = [
   { label: 'Besoin d’aide', debut: 'J’aurais besoin d’un petit coup de main pour ', icone: <HandHelping size={15} strokeWidth={2.4} /> },
 ]
 
-
+/** Un « @Prénom » au début d'un commentaire, en gras : on voit à qui il répond. */
+function AvecMention({ texte }: { texte: string }) {
+  const m = /^@(\S+(?: \S+)?)/.exec(texte)
+  if (!m) return <>{texte}</>
+  return <><b className="font-bold text-teinte-fonce">@{m[1].split(' ')[0]}</b>{texte.slice(1 + m[1].split(' ')[0].length)}</>
+}
