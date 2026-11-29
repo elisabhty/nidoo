@@ -806,7 +806,8 @@ export function EventSheet({ onClose, day, kind: kind0 = 'evenement', event, tit
   const [fin, setFin] = useState(event?.ends_on ?? '')
   // « Répéter » : jamais, chaque jour, chaque semaine… (les rythmes en plus attendent la colonne repete)
   const repOk = useRepetitions(api, state.events)
-  const [rep, setRep] = useState<Repete | null>(event && event.kind !== 'anniversaire' ? repeteDe(event) : null)
+  const [rep, setRep] = useState<Repete | null>(event && event.kind !== 'anniversaire' ? repeteDe(event) : (categorieDe(kind0).repete ?? null))
+  const repTouchee = useRef(false)
   const [repOuvert, setRepOuvert] = useState(false)
   const [time, setTime] = useState(event && !event.all_day ? `${pad(first.getHours())}:${pad(first.getMinutes())}` : categorieDe(kind0).heures[0])
   const [description, setDescription] = useState(event?.description ?? '')
@@ -852,6 +853,8 @@ export function EventSheet({ onClose, day, kind: kind0 = 'evenement', event, tit
       }
     }
     if (!heureTouchee.current) setTime(c.heures[0])
+    // une activité revient chaque semaine (tant qu'on n'a pas choisi soi-même)
+    if (!repTouchee.current && !event) setRep(c.repete ?? null)
   }
   const choisirHeure = (h: string) => {
     heureTouchee.current = true
@@ -1012,8 +1015,7 @@ export function EventSheet({ onClose, day, kind: kind0 = 'evenement', event, tit
         {busy ? 'Enregistrement…' : event ? 'Enregistrer' : 'Ajouter à l’agenda'}
       </Btn>
     }>
-      {/* la catégorie : sept cartes basses, quatre par ligne (Elisa, 29 novembre : anniversaire, rendez-vous, repas en
-          famille, sortie, vacances, événement, autre) */}
+      {/* la catégorie : huit cartes basses, deux rangées de quatre, « Autre » en dernier (Elisa, 29 et 30 novembre) */}
       <div className="grid grid-cols-4 gap-2 pt-1" role="group" aria-label="La catégorie">
         {CATEGORIES.map((k) => {
           const on = kind === k.key
@@ -1178,7 +1180,7 @@ export function EventSheet({ onClose, day, kind: kind0 = 'evenement', event, tit
           {repOuvert && (
             <div className="anim-entre -mt-1 flex flex-wrap gap-1.5 px-4 pb-4" role="group" aria-label="Répéter">
               {repetitions.map((o) => (
-                <button key={o.label} type="button" aria-pressed={rep === o.v} onClick={() => { select(); setRep(o.v); window.setTimeout(() => setRepOuvert(false), 260) }} className={puce(rep === o.v)}>{o.label}</button>
+                <button key={o.label} type="button" aria-pressed={rep === o.v} onClick={() => { select(); repTouchee.current = true; setRep(o.v); window.setTimeout(() => setRepOuvert(false), 260) }} className={puce(rep === o.v)}>{o.label}</button>
               ))}
             </div>
           )}

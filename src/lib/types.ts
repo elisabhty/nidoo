@@ -7,7 +7,7 @@ export type HouseType = 'maison' | 'appartement' | 'chalet'
 export type ThoughtKind = 'coeur' | 'calin' | 'courage' | 'bisou' | 'mot'
 export type ListKind = 'course' | 'tache'
 /** Les catégories de l'agenda (src/lib/categories.ts). */
-export type EventKind = 'anniversaire' | 'rdv' | 'repas' | 'sortie' | 'vacances' | 'evenement' | 'autre'
+export type EventKind = 'anniversaire' | 'rdv' | 'activite' | 'repas' | 'sortie' | 'vacances' | 'evenement' | 'autre'
 
 export type Family = {
   id: string

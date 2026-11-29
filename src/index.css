@@ -137,6 +137,9 @@ button, a, label, [role='button'] { touch-action: manipulation; }
 @keyframes efface { from { opacity: 1; } to { opacity: 0; } }
 @keyframes descend { from { transform: translateY(0); } to { transform: translateY(115%); } }
 .anim-efface { animation: efface 0.3s ease both; }
+/* le micro qui écoute (la dictée des courses) */
+@keyframes micro-ecoute { 0%, 100% { box-shadow: 0 0 0 0 rgba(229, 72, 77, 0.45); } 50% { box-shadow: 0 0 0 9px rgba(229, 72, 77, 0); } }
+.micro-ecoute { animation: micro-ecoute 1.3s ease-in-out infinite; }
 .anim-descend { animation: descend 0.28s cubic-bezier(0.32, 0.72, 0, 1) both; }
 .anim-entre { animation: entre 0.45s var(--ressort) both; }
 .anim-pop { animation: pop 0.4s var(--ressort) both; }
