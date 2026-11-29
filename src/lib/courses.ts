@@ -549,6 +549,22 @@ export function retenir(famille: string, nom: string) {
   }
 }
 
+/** L'historique des courses (sur cet appareil) : ce que la famille a déjà ajouté, combien de fois, et quand pour la
+ *  dernière fois ; le plus récent d'abord, ou le plus fréquent. */
+export function historique(famille: string, ordre: 'recents' | 'frequents' = 'recents'): { nom: string; n: number; le: number }[] {
+  return Object.values(lireHisto(famille))
+    .filter((x) => x.nom && !estVague(x.nom))
+    .sort((a, b) => (ordre === 'frequents' ? b.n - a.n || b.le - a.le : b.le - a.le))
+}
+
+/** Une liste dite d'une traite (« du lait, six œufs et des pommes ») : un article par morceau. */
+export function decouperListe(texte: string): string[] {
+  return texte
+    .split(/\s*[,;\n]\s*|\s+(?:et|puis|plus|aussi)\s+/i)
+    .map((x) => x.trim().replace(/[.!?]+$/, ''))
+    .filter((x) => x.length > 1)
+}
+
 /** Les idées du moment : d'abord ce qu'on ajoute souvent (et ce qui vient d'être acheté), puis les classiques. */
 export function souvent(famille: string, dansLaListe: string[], achetes: string[], max = 10): string[] {
   const presents = new Set(dansLaListe.flatMap((n) => [cle(n), cle(fiche(n)?.nom ?? n)]))

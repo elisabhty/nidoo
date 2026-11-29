@@ -1,7 +1,7 @@
 import { ListPages, useListPage } from '../components/listNavigation'
-import { BookOpen, Check, ChevronLeft, ChevronRight, MapPin, Minus, Pencil, Plus, Trash2, Users } from 'lucide-react'
+import { BookOpen, Check, ChevronDown, ChevronLeft, ChevronRight, History, MapPin, Mic, Minus, Pencil, Plus, ShoppingCart, Trash2, Users, X } from 'lucide-react'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { additionner, AUTRES, cle, completer, comprendre, ecrireArticle, estVague, iconeDe, precisions, lireArticle, memeArticle, lireQte, moinsUn, plusUn, pourAllerAvec, qteCourte, qteLisible, RAYONS, rayonDe, retenir, souvent } from '../lib/courses'
+import { additionner, AUTRES, cle, completer, comprendre, decouperListe, ecrireArticle, estVague, historique, iconeDe, precisions, lireArticle, memeArticle, lireQte, moinsUn, plusUn, pourAllerAvec, qteCourte, qteLisible, RAYONS, rayonDe, retenir, souvent } from '../lib/courses'
 import { occasionProche, recetteDe, recettesAvec, recettesDe, recettesDuMoment, type Recette } from '../lib/recettes'
 import { actionsAPreparer, evenementsAVenir, jourCourt, preparationsParEvenement, useLienTaches } from '../lib/lienTaches'
 import { RecetteSheet, RecettesSheet } from '../components/recettes'
@@ -9,7 +9,8 @@ import { MemberStack } from '../components/folder'
 import { IconeArticle } from '../components/iconeArticle'
 import { LieuEvt } from '../components/iconeEndroit'
 import { EventDetailSheet, EventSheet, EventIcon } from '../components/sheets'
-import { Art, AuDessus, Avatar, Rond, Screen, Segments, Vide, Btn, montrerDans, Volet } from '../components/ui'
+import { Art, AuDessus, Avatar, Rond, Screen, Segments, Sheet, Vide, Btn, montrerDans, Volet } from '../components/ui'
+import { Capacitor } from '@capacitor/core'
 import { choc, select, success, tap, warn } from '../lib/haptic'
 import { bravo, confettis } from '../lib/fete'
 import { useHome } from '../lib/store'
@@ -473,17 +474,6 @@ function Ligne({ children, partant = false, range = false, adieu = false, entre 
  *  (avant, le clavier se fermait puis se rouvrait : tout l'écran sautait). */
 const garderLeClavier = (e: React.PointerEvent) => e.preventDefault()
 
-/** Le titre d'une partie de la liste, avec son illustration (comme dans « Nouvel événement »). */
-function TitrePartie({ emoji, children, n }: { emoji: string; children: ReactNode; n?: number }) {
-  return (
-    <div className="mb-2 mt-5 flex items-center gap-2 px-5">
-      <span className="flex h-7 w-7 items-center justify-center rounded-[9px] bg-carte text-[15px] ring-1 ring-inset ring-trait" aria-hidden="true">{emoji}</span>
-      <p className="flex-1 text-sous font-bold">{children}</p>
-      {n !== undefined && <span className="text-note font-semibold text-brume">{n}</span>}
-    </div>
-  )
-}
-
 /** − 2 + : la quantité d'un article, d'un toucher, au pas de l'article (œufs de 6 en 6, pommes de 0,5 kg en 0,5 kg).
  *  Au plus bas, le − devient une poubelle : il retire l'article (Elisa, 21 novembre : « à 1, le − ne fait rien »). */
 function Quantite({ qte, nom, onChange, onRetirer }: { qte: string; nom: string; onChange: (q: string) => void; onRetirer: () => void }) {
@@ -566,6 +556,92 @@ function envolerTexte(champ: HTMLInputElement, texte: string, id: string) {
   requestAnimationFrame(viser)
 }
 
+/** Glisser une ligne vers la gauche la retire (la revue des courses, 30 nov.) : la ligne suit le doigt et s'en va,
+ *  sans bande rouge derrière (Elisa, 21 novembre : « j'aime pas le truc rouge qui apparaît »). Un geste vertical
+ *  fait défiler la liste comme avant ; un petit glissé revient en place. */
+function Glisser({ actif, onRetirer, children }: { actif: boolean; onRetirer: () => void; children: ReactNode }) {
+  const boite = useRef<HTMLDivElement>(null)
+  const geste = useRef<{ x: number; y: number; on: boolean; dx: number } | null>(null)
+  const sansClic = useRef(false)
+  const [dx, setDx] = useState(0)
+  const [tient, setTient] = useState(false)
+  const largeur = () => boite.current?.offsetWidth || 320
+  return (
+    <div
+      ref={boite}
+      style={{ transform: dx ? `translateX(${dx}px)` : undefined, opacity: dx ? Math.max(0.25, 1 + (dx / largeur()) * 0.9) : undefined, transition: tient ? 'none' : 'transform 0.32s cubic-bezier(0.32, 0.72, 0, 1), opacity 0.3s ease', touchAction: actif ? 'pan-y' : undefined }}
+      onPointerDown={(e) => {
+        if (!actif || (e.pointerType === 'mouse' && e.button !== 0)) return
+        geste.current = { x: e.clientX, y: e.clientY, on: false, dx: 0 }
+      }}
+      onPointerMove={(e) => {
+        const g = geste.current
+        if (!g) return
+        const mx = e.clientX - g.x
+        const my = e.clientY - g.y
+        if (!g.on) {
+          if (Math.abs(my) > 10 && Math.abs(my) > Math.abs(mx)) return void (geste.current = null)
+          if (mx > -10 || Math.abs(mx) < Math.abs(my) * 1.4) return
+          g.on = true
+          setTient(true)
+          boite.current?.setPointerCapture(e.pointerId)
+        }
+        g.dx = Math.min(0, mx + 10)
+        setDx(g.dx)
+      }}
+      onPointerUp={() => {
+        const g = geste.current
+        geste.current = null
+        if (!g?.on) return
+        sansClic.current = true
+        window.setTimeout(() => (sansClic.current = false), 80)
+        setTient(false)
+        if (g.dx < -largeur() * 0.33) {
+          setDx(-largeur())
+          onRetirer()
+        } else setDx(0)
+      }}
+      onPointerCancel={() => {
+        geste.current = null
+        setTient(false)
+        setDx(0)
+      }}
+      onClickCapture={(e) => {
+        if (sansClic.current) {
+          e.stopPropagation()
+          e.preventDefault()
+        }
+      }}
+    >
+      {children}
+    </div>
+  )
+}
+
+/** Les rayons qu'on a repliés (sur cet appareil). */
+const CLE_REPLIES = 'nidoo.courses.rayons-replies'
+const lireReplies = (): string[] => {
+  try {
+    return JSON.parse(localStorage.getItem(CLE_REPLIES) ?? '[]') as string[]
+  } catch {
+    return []
+  }
+}
+
+/** « il y a 3 jours » */
+const ilYa = (t: number) => {
+  const j = Math.floor((Date.now() - t) / 86400000)
+  return j <= 0 ? 'aujourd’hui' : j === 1 ? 'hier' : j < 30 ? `il y a ${j} jours` : j < 60 ? 'il y a un mois' : `il y a ${Math.floor(j / 30)} mois`
+}
+
+/** La dictée du navigateur (le site) ; dans l'appli, c'est le micro du clavier d'iOS qui dicte. */
+type Reconnaissance = { lang: string; interimResults: boolean; continuous: boolean; start: () => void; stop: () => void; onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }> & { isFinal: boolean }> }) => void) | null; onend: (() => void) | null; onerror: ((e: { error: string }) => void) | null }
+const Dictee = (): (new () => Reconnaissance) | null => {
+  if (Capacitor.isNativePlatform()) return null
+  const w = window as unknown as { SpeechRecognition?: new () => Reconnaissance; webkitSpeechRecognition?: new () => Reconnaissance }
+  return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null
+}
+
 /**
  * Les courses et les choses à faire. Tout répond tout de suite : la ligne se coche, s'ajoute ou part à l'écran
  * pendant que l'enregistrement se fait en arrière-plan (en cas d'erreur, elle revient comme avant).
@@ -593,6 +669,37 @@ function Liste({ kind, actif, raccourci, onEvenement }: { kind: ListKind; actif:
   const champ = useRef<HTMLInputElement>(null)
   const ligneVisee = useRef<HTMLButtonElement>(null)
   const dernierRaccourci = useRef<DemandeOrganiser>()
+  // courses (la revue du 30 nov.) : le mode courses en magasin, l'historique, les rayons repliés, la dictée
+  const [enMagasin, setEnMagasin] = useState(false)
+  const [histo, setHisto] = useState<'recents' | 'frequents' | null>(null)
+  const [replies, setReplies] = useState<string[]>(lireReplies)
+  const [dicte, setDicte] = useState<'clavier' | 'ecoute' | null>(null)
+  const ecoute = useRef<Reconnaissance | null>(null)
+  const basculerRayon = (k: string) => {
+    select()
+    setReplies((r) => {
+      const n = r.includes(k) ? r.filter((x) => x !== k) : [...r, k]
+      try {
+        localStorage.setItem(CLE_REPLIES, JSON.stringify(n))
+      } catch {
+        /* sans conséquence */
+      }
+      return n
+    })
+  }
+  // en magasin : l'écran reste allumé, la barre des onglets se range
+  useEffect(() => {
+    if (!enMagasin) return
+    document.documentElement.classList.add('sans-onglets')
+    let verrou: { release: () => Promise<void> } | null = null
+    const nav = navigator as unknown as { wakeLock?: { request: (t: 'screen') => Promise<{ release: () => Promise<void> }> } }
+    nav.wakeLock?.request('screen').then((v) => (verrou = v)).catch(() => undefined)
+    return () => {
+      document.documentElement.classList.remove('sans-onglets')
+      void verrou?.release().catch(() => undefined)
+    }
+  }, [enMagasin])
+  useEffect(() => () => ecoute.current?.stop(), [])
 
   const titreSaisie = tache ? 'Ajouter une tâche' : 'Ajouter un article'
 
@@ -750,10 +857,64 @@ function Liste({ kind, actif, raccourci, onEvenement }: { kind: ListKind; actif:
       return n
     })
 
+  /** Une liste dite ou écrite d'une traite (« du lait, six œufs et des pommes ») : un article par morceau, qui
+   *  arrivent l'un après l'autre. */
+  const ajouterPlusieurs = (texte: string) => {
+    const morceaux = decouperListe(texte)
+    if (morceaux.length < 2) return false
+    setTitle('')
+    setDicte(null)
+    tap()
+    morceaux.slice(0, 15).forEach((m, n) => window.setTimeout(() => ajouter(m, { discret: true }), n * 140))
+    return true
+  }
+  /** Le micro : sur le site, la dictée du navigateur ; dans l'appli, le micro du clavier (on ouvre le clavier et on le
+   *  montre). */
+  const dicter = () => {
+    tap()
+    if (dicte === 'ecoute') return ecoute.current?.stop()
+    const R = Dictee()
+    if (!R) {
+      setDicte('clavier')
+      champ.current?.focus({ preventScroll: true })
+      return
+    }
+    try {
+      const r = new R()
+      r.lang = 'fr-FR'
+      r.interimResults = true
+      r.continuous = false
+      let dit = ''
+      r.onresult = (e) => {
+        dit = Array.from(e.results).map((x) => x[0].transcript).join(' ')
+        setTitle(dit)
+      }
+      r.onerror = (e) => {
+        if (e.error === 'not-allowed' || e.error === 'service-not-allowed') {
+          setDicte('clavier')
+          champ.current?.focus({ preventScroll: true })
+        }
+      }
+      r.onend = () => {
+        ecoute.current = null
+        setDicte((d) => (d === 'ecoute' ? null : d))
+        if (dit.trim() && !ajouterPlusieurs(dit)) champ.current?.focus({ preventScroll: true })
+      }
+      ecoute.current = r
+      setDicte('ecoute')
+      r.start()
+    } catch {
+      setDicte('clavier')
+      champ.current?.focus({ preventScroll: true })
+    }
+  }
+
   /** depuisLeChamp : on a écrit et validé (le clavier reste ouvert pour la suite) ; sinon, une idée touchée. */
   const ajouter = (texte?: string, o: { exact?: boolean; discret?: boolean } = {}) => {
     const brut = (texte ?? title).trim()
     if (!brut) return
+    // plusieurs articles d'un coup (une virgule, ou une liste dictée) : chacun sa ligne
+    if (!texte && !tache && (dicte === 'clavier' || /[,;]/.test(brut)) && ajouterPlusieurs(brut)) return
     // une course : sa quantité (« 2 lait » → « Lait · 2 » ; rien de tapé : la quantité habituelle, « Œufs » → 12) ;
     // déjà dans la liste : on en reprend (la quantité tapée, sinon un pas de plus).
     // exact : la quantité vient d'une recette (rien = un seul paquet), on ne met pas la quantité habituelle.
@@ -859,11 +1020,12 @@ function Liste({ kind, actif, raccourci, onEvenement }: { kind: ListKind; actif:
     window.setTimeout(() => setArrivees((a) => a.filter((x) => x !== k)), 1500)
   }
   const [adieux, setAdieux] = useState<string[]>([])
-  const retirerAnime = (ids: string[]) => {
+  const retirerAnime = (ids: string[], glisse = false) => {
     if (ids.some((id) => adieux.includes(id))) return
     choc()
-    setAdieux((a) => [...a, ...ids])
-    window.setTimeout(() => setPartants((p) => [...p, ...ids]), 420)
+    // glissée hors de l'écran, la ligne est déjà partie : sa place se referme tout de suite
+    if (!glisse) setAdieux((a) => [...a, ...ids])
+    window.setTimeout(() => setPartants((p) => [...p, ...ids]), glisse ? 120 : 420)
     window.setTimeout(() => {
       retirer(ids)
       setPartants((p) => p.filter((x) => !ids.includes(x)))
@@ -906,17 +1068,21 @@ function Liste({ kind, actif, raccourci, onEvenement }: { kind: ListKind; actif:
     const attente = i.id.startsWith('attente-')
     const art = lireArticle(i.title)
     const evenement = tache ? evtDe(i.event_id) : undefined
+    // courses : qui l'a ajouté (quand ce n'est pas moi), d'un petit visage
+    const auteur = !tache && i.created_by && i.created_by !== me.id ? members.find((m) => m.id === i.created_by) : undefined
     return (
       <Ligne key={cleDe(i)} entre={nouvelles.current.has(cleDe(i))} partant={partants.includes(i.id)} adieu={adieux.includes(i.id)} range={ranges.includes(i.id)}>
-        <div className={`flex items-center ${arrivees.includes(cle(tache ? i.title : art.nom)) ? 'ligne-arrive' : ''} ${dernier || evenement || (!tache && !editing && !attente && estVague(art.nom)) ? '' : 'border-b border-trait'}`}>
+        <Glisser actif={!tache && !editing && !attente} onRetirer={() => retirerAnime([i.id], true)}>
+        <div className={`flex items-center bg-carte ${arrivees.includes(cle(tache ? i.title : art.nom)) ? 'ligne-arrive' : ''} ${dernier || evenement || (!tache && !editing && !attente && estVague(art.nom)) ? '' : 'border-b border-trait'}`}>
           {/* le gris du toucher s'arrête avant la quantité, avec un peu d'air (Elisa, 21 novembre) */}
-          <button ref={i.id === raccourci?.tache ? ligneVisee : undefined} onClick={(e) => basculer(i, e.currentTarget)} className={`presse-ligne flex min-h-[54px] min-w-0 flex-1 items-center gap-3 py-2 pl-4 pr-3 text-left ${i.id === raccourci?.tache ? 'focus:bg-teinte-doux' : ''} ${!tache && !editing ? 'rounded-r-[16px]' : ''}`} aria-label={`Cocher ${i.title}`}>
+          <button ref={i.id === raccourci?.tache ? ligneVisee : undefined} onClick={(e) => basculer(i, e.currentTarget)} className={`presse-ligne flex min-h-[54px] min-w-0 flex-1 items-center gap-3 py-2 pl-4 pr-3 text-left ${i.id === raccourci?.tache ? 'focus:bg-teinte-doux' : ''} ${!tache && !editing ? 'rounded-r-[16px]' : ''}`} aria-label={`Cocher ${i.title}${auteur ? `, ajouté par ${auteur.display_name}` : ''}`}>
             {barres.includes(i.id) ? <span className="coche-saut flex h-[26px] w-[26px] shrink-0 items-center justify-center rounded-full bg-teinte text-white"><Check size={16} strokeWidth={3.2} /></span> : <Coche fait={false} />}
             <span className="min-w-0 flex-1">
               <span className="block text-corps"><span data-titre-ligne={cleDe(i)} className={barres.includes(i.id) ? 'barre-lente' : ''}>{tache ? i.title : art.nom}</span></span>
               {!tache && !editing && estVague(art.nom) && <span className="mt-0.5 block text-note font-semibold text-peche-fonce">{decomposes.includes(i.id) ? 'D’autres ?' : 'Lesquels ?'}</span>}
             </span>
             {who && <Avatar m={who} size={28} />}
+            {auteur && <span className="shrink-0 opacity-90" aria-hidden="true"><Avatar m={auteur} size={24} /></span>}
           </button>
           {/* « Légumes » n'a pas de quantité : on le décompose */}
           {!tache && !editing && !attente && !estVague(art.nom) && <Quantite qte={art.qte} nom={art.nom} onChange={(q) => changerQuantite(i, q)} onRetirer={() => retirerAnime([i.id])} />}
@@ -927,6 +1093,7 @@ function Liste({ kind, actif, raccourci, onEvenement }: { kind: ListKind; actif:
             </button>
           )}
         </div>
+        </Glisser>
         {evenement && (
           <div className={`pl-[49px] pr-3 pb-0.5 ${dernier ? '' : 'border-b border-trait'}`}>
             <button type="button" className="presse flex min-h-11 max-w-full items-center gap-1.5 rounded-lg px-1 text-left text-note font-semibold text-teinte-fonce" onClick={() => (tap(), onEvenement(evenement))} aria-label={`Ouvrir ${titreCalendrier(evenement)} depuis cette tâche`}>
@@ -974,7 +1141,7 @@ function Liste({ kind, actif, raccourci, onEvenement }: { kind: ListKind; actif:
             ref={champ}
             id={`organiser-saisie-${kind}`}
             className="h-11 min-w-0 flex-1 rounded-[10px] bg-transparent px-1 text-corps font-semibold outline-none placeholder:font-normal placeholder:text-brume focus-visible:ring-2 focus-visible:ring-teinte/50"
-            placeholder={tache ? 'Ex. Acheter le gâteau' : 'Ex. 1 kg de pommes'}
+            placeholder={tache ? 'Ex. Acheter le gâteau' : dicte === 'ecoute' ? 'J’écoute…' : 'Ex. 1 kg de pommes'}
             maxLength={80}
             // Entrée ajoute et garde le clavier pour la suite ; champ vide : le clavier se ferme
             enterKeyHint="next"
@@ -992,14 +1159,36 @@ function Liste({ kind, actif, raccourci, onEvenement }: { kind: ListKind; actif:
               }
             }}
           />
-          {title.trim() && (
+          {title.trim() && dicte !== 'ecoute' && (
             <button type="submit" onPointerDown={garderLeClavier} className="presse anim-pop min-h-11 shrink-0 rounded-full bg-teinte px-2.5 text-sous font-semibold text-white">
               Ajouter
             </button>
           )}
+          {/* dicter sa liste (la revue des courses, 30 nov.) */}
+          {!tache && (!title.trim() || dicte === 'ecoute') && (
+            <button
+              type="button"
+              onPointerDown={garderLeClavier}
+              onClick={dicter}
+              aria-label={dicte === 'ecoute' ? 'Arrêter la dictée' : 'Dicter des articles'}
+              aria-pressed={dicte === 'ecoute'}
+              className={`presse anim-pop flex h-11 w-11 shrink-0 items-center justify-center rounded-full ${dicte === 'ecoute' ? 'micro-ecoute bg-rouge text-white' : 'bg-teinte-doux text-teinte-fonce'}`}
+            >
+              <Mic size={19} strokeWidth={2.4} />
+            </button>
+          )}
 
         </form>
-        {saisie && !lesquels?.length && (
+        {!tache && dicte === 'clavier' && (
+          <p className="anim-entre mt-1.5 flex items-start gap-2 px-1 text-note font-semibold text-teinte-fonce" role="status">
+            <Mic size={15} strokeWidth={2.6} className="mt-0.5 shrink-0" aria-hidden="true" />
+            <span className="min-w-0 flex-1">Touche le micro du clavier et dis ta liste : « du lait, six œufs et des pommes ». Chaque article aura sa ligne.</span>
+            <button type="button" onPointerDown={garderLeClavier} onClick={() => (tap(), setDicte(null))} aria-label="Fermer l’aide de la dictée" className="presse -my-2 -mr-1 flex h-9 w-9 shrink-0 items-center justify-center text-brume">
+              <X size={15} strokeWidth={2.6} />
+            </button>
+          </p>
+        )}
+        {saisie && !lesquels?.length && dicte !== 'clavier' && (
           <p className="anim-entre mt-1.5 flex items-center gap-1.5 px-1 text-note font-semibold text-teinte-fonce">
             <span aria-hidden="true">{rayonDe(saisie.nom).emoji}</span>
             {saisie.nom}
@@ -1036,11 +1225,15 @@ function Liste({ kind, actif, raccourci, onEvenement }: { kind: ListKind; actif:
         {!tache && (
           <Volet ouvert={!title.trim()}>
             <div className="pt-3">
-              <div className="flex flex-wrap items-center justify-between gap-1 px-1">
-                <button type="button" aria-expanded={suggestionsOuvertes} aria-controls="course-suggestions" onClick={() => (select(), setSuggestionsOuvertes((on) => !on))} className="presse flex min-h-11 items-center gap-1 rounded-full px-2 text-note font-bold text-teinte-fonce">
-                  Suggestions <ChevronRight size={16} className={suggestionsOuvertes ? 'rotate-90' : ''} aria-hidden="true" />
+              {/* sur une seule ligne : les suggestions, l'historique, les recettes */}
+              <div className="flex items-center gap-1.5">
+                <button type="button" aria-expanded={suggestionsOuvertes} aria-controls="course-suggestions" onClick={() => (select(), setSuggestionsOuvertes((on) => !on))} className="presse flex min-h-11 min-w-0 flex-1 items-center gap-0.5 rounded-full pl-1 text-note font-bold text-teinte-fonce">
+                  <span className="truncate">Suggestions</span> <ChevronRight size={16} className={`shrink-0 transition-transform duration-200 ${suggestionsOuvertes ? 'rotate-90' : ''}`} aria-hidden="true" />
                 </button>
-                <button type="button" onClick={() => (select(), setToutesRecettes(true))} className="presse flex min-h-11 items-center gap-1 rounded-full bg-peche-doux px-3 text-note font-bold text-peche-fonce">
+                <button type="button" onClick={() => (select(), setHisto('recents'))} className="presse flex min-h-11 shrink-0 items-center gap-1 rounded-full bg-teinte-doux px-2.5 text-note font-bold text-teinte-fonce">
+                  <History size={15} aria-hidden="true" /> Historique
+                </button>
+                <button type="button" onClick={() => (select(), setToutesRecettes(true))} className="presse flex min-h-11 shrink-0 items-center gap-1 rounded-full bg-peche-doux px-2.5 text-note font-bold text-peche-fonce">
                   <BookOpen size={15} aria-hidden="true" /> Recettes
                 </button>
               </div>
@@ -1135,66 +1328,89 @@ function Liste({ kind, actif, raccourci, onEvenement }: { kind: ListKind; actif:
       {items.length === 0 && (
         <Vide
           art={tache ? 'picto-missions' : 'picto-courses'}
-          title={tache ? 'Rien à faire pour l’instant' : 'La liste est vide'}
-          text={tache ? 'Ajoute les choses à ne pas oublier, puis coche-les au fur et à mesure.' : 'Tout le monde la voit et peut cocher en direct au magasin.'}
+          title={tache ? 'Rien à faire pour l’instant' : 'Ta liste de courses est vide'}
+          text={tache ? 'Ajoute les choses à ne pas oublier, puis coche-les au fur et à mesure.' : 'Ajoute un article : toute la famille voit la liste et peut cocher en direct au magasin.'}
         />
       )}
 
-      {!tache && items.length > 0 && (
-        <div className="mx-5 mt-3 flex min-h-11 items-center justify-between gap-3">
-          {/* à faire : les compteurs sont sur les filtres juste au-dessus, on ne les redit pas */}
-          <p className={`min-w-0 flex-1 truncate text-note font-semibold text-brume transition-opacity ${rien ? 'opacity-0' : ''}`} role="status">
-            {!tache && `${todo.length} article${todo.length > 1 ? 's' : ''} à prendre${done.length > 0 ? ` · ${done.length} dans le panier` : ''}`}
-          </p>
-          <button
-            onClick={() => {
-              // rien dans la liste à modifier : on le dit (Elisa, 21 novembre)
-              if (!editing && rienAModifier) {
-                warn()
-                setRien((n) => n + 1)
-                window.clearTimeout(rienFin.current)
-                rienFin.current = window.setTimeout(() => setRien(0), 1800)
-                return
-              }
-              tap()
-              setEditing((v) => !v)
-            }}
-            className={`presse min-h-11 shrink-0 whitespace-nowrap text-sous font-semibold ${rien ? 'text-brume' : 'text-teinte-fonce'}`}
-          >
-            <span key={rien} className={rien ? 'adieu inline-block' : 'inline-block'}>{editing ? 'Terminé' : rien ? 'Rien à modifier pour le moment' : 'Modifier'}</span>
-          </button>
-        </div>
-      )}
-      {tache && items.length > 0 && choisies.length === 0 && <p role="status" className="mx-5 py-6 text-center text-note text-brume">{filtre === 'moi' ? 'Aucune tâche ne t’est attribuée.' : filtre === 'terminees' ? 'Les tâches cochées apparaîtront ici.' : 'Tout est fait !'}</p>}
-      {!tache && todo.length > 0 && (
-        <div className="mx-5 mt-4 flex flex-wrap items-baseline justify-between gap-x-2">
-          <h2 className="font-rond text-titre3">Liste de courses</h2>
-          <p className="text-note font-semibold text-brume">{todo.length} article{todo.length > 1 ? 's' : ''} à acheter</p>
-        </div>
-      )}
-
-      {/* courses : par rayon, dans l'ordre d'un magasin */}
-      {!tache &&
-        rayons.map(({ r, items: dans }) => (
-          <div key={r.key}>
-            <TitrePartie emoji={r.emoji} n={dans.length}>{r.label}</TitrePartie>
-            <div className="groupe mx-4 overflow-hidden shadow-carte">{dans.map((i, k) => ligne(i, k === dans.length - 1))}</div>
+      {/* courses : où on en est (« 8 articles sur 21 · 38 % »), le mode courses pour le magasin, et « Modifier » */}
+      {!tache && items.length > 0 && (() => {
+        const total = todo.length + done.length
+        const pct = total ? Math.round((done.length / total) * 100) : 0
+        return (
+          <div className="mx-4 mt-3 rounded-[20px] bg-carte px-3.5 pb-1.5 pt-3 shadow-carte">
+            <div className="flex items-center justify-between gap-3">
+              <h2 className="font-rond text-titre3">Liste de courses</h2>
+              {todo.length > 0 && (
+                <button onClick={() => (tap(), setEnMagasin(true))} className="presse flex min-h-10 shrink-0 items-center gap-1.5 rounded-full bg-teinte px-3.5 text-note font-bold text-white">
+                  <ShoppingCart size={15} strokeWidth={2.6} aria-hidden="true" /> Mode courses
+                </button>
+              )}
+            </div>
+            <div className="mt-2.5 h-2 overflow-hidden rounded-full bg-remplissage" role="progressbar" aria-label="Avancement des courses" aria-valuemin={0} aria-valuemax={total} aria-valuenow={done.length}>
+              <div className="h-full rounded-full bg-teinte transition-[width] duration-500 ease-out" style={{ width: `${pct}%` }} />
+            </div>
+            <div className="flex min-h-11 items-center justify-between gap-3">
+              <p className={`min-w-0 flex-1 truncate text-note font-semibold text-brume transition-opacity ${rien ? 'opacity-0' : ''}`} role="status">
+                {!todo.length ? 'Tout est dans le panier · 100 %' : done.length ? `${done.length} article${done.length > 1 ? 's' : ''} sur ${total} · ${pct} %` : `${total} article${total > 1 ? 's' : ''} à acheter`}
+              </p>
+              <button
+                onClick={() => {
+                  // rien dans la liste à modifier : on le dit (Elisa, 21 novembre)
+                  if (!editing && rienAModifier) {
+                    warn()
+                    setRien((n) => n + 1)
+                    window.clearTimeout(rienFin.current)
+                    rienFin.current = window.setTimeout(() => setRien(0), 1800)
+                    return
+                  }
+                  tap()
+                  setEditing((v) => !v)
+                }}
+                className={`presse min-h-11 shrink-0 whitespace-nowrap text-sous font-semibold ${rien ? 'text-brume' : 'text-teinte-fonce'}`}
+              >
+                <span key={rien} className={rien ? 'adieu inline-block' : 'inline-block'}>{editing ? 'Terminé' : rien ? 'Rien à modifier pour le moment' : 'Modifier'}</span>
+              </button>
+            </div>
           </div>
-        ))}
+        )
+      })()}
+      {tache && items.length > 0 && choisies.length === 0 && <p role="status" className="mx-5 py-6 text-center text-note text-brume">{filtre === 'moi' ? 'Aucune tâche ne t’est attribuée.' : filtre === 'terminees' ? 'Les tâches cochées apparaîtront ici.' : 'Tout est fait !'}</p>}
+      {/* courses : par rayon, dans l'ordre d'un magasin ; un rayon se replie d'un toucher sur son titre */}
+      {!tache &&
+        rayons.map(({ r, items: dans }) => {
+          const ferme = replies.includes(r.key)
+          return (
+            <div key={r.key}>
+              <button type="button" onClick={() => basculerRayon(r.key)} aria-expanded={!ferme} className="presse mb-1 mt-3 flex min-h-11 w-full items-center gap-2 px-5 text-left">
+                <span className="flex h-7 w-7 items-center justify-center rounded-[9px] bg-carte text-[15px] ring-1 ring-inset ring-trait" aria-hidden="true">{r.emoji}</span>
+                <span className="flex-1 text-sous font-bold">{r.label}</span>
+                <span className="text-note font-semibold text-brume">{dans.length}</span>
+                <ChevronDown size={17} strokeWidth={2.4} className={`text-brume transition-transform duration-300 ${ferme ? '-rotate-90' : ''}`} aria-hidden="true" />
+              </button>
+              <Volet ouvert={!ferme} className="-mb-2">
+                <div className="pb-2">
+                  <div className="groupe mx-4 overflow-hidden shadow-carte">{dans.map((i, k) => ligne(i, k === dans.length - 1))}</div>
+                </div>
+              </Volet>
+            </div>
+          )
+        })}
       {tache && todoVisible.length > 0 && <div className="groupe mx-4 mt-2.5 overflow-hidden shadow-carte">{todoVisible.map((i, k) => ligne(i, k === todoVisible.length - 1))}</div>}
 
       {doneVisible.length > 0 && (
         <>
           {/* le filtre « Terminées » choisi : pas de titre qui le redit, ni de grand vide au-dessus */}
           <div className={`flex items-baseline px-5 ${tache && filtre === 'terminees' ? 'mt-1.5 justify-end' : 'mt-6 justify-between'}`}>
-            {!(tache && filtre === 'terminees') && <p className="entete !px-0">{tache ? 'Terminées' : 'Dans le panier'}</p>}
+            {!(tache && filtre === 'terminees') && <p className="entete !px-0">{tache ? 'Terminées' : `Dans le panier · ${done.length}`}</p>}
             <button onClick={() => retirerAnime(done.map((d) => d.id))} className="presse min-h-11 text-sous font-semibold text-teinte">
               {tache ? 'Effacer les tâches terminées' : 'Vider le panier'}
             </button>
           </div>
           <div className="groupe mx-4 overflow-hidden shadow-carte">
             {doneVisible.map((i, k) => {
-              const who = members.find((m) => m.id === i.assigned_to)
+              // courses : qui l'a mis dans le panier
+              const who = members.find((m) => m.id === (tache ? i.assigned_to : i.done_by))
               return (
                 <Ligne key={i.id} partant={partants.includes(i.id)} adieu={adieux.includes(i.id)}>
                   <button onClick={() => basculer(i)} className="presse-ligne flex w-full items-center gap-3 pl-4 text-left" aria-label={`Décocher ${i.title}`}>
@@ -1217,6 +1433,134 @@ function Liste({ kind, actif, raccourci, onEvenement }: { kind: ListKind; actif:
       )}
       {tache && <ListPages {...navigation} label="Pages des tâches" />}
       <AuDessus>
+        {/* le mode courses (la revue du 30 nov.) : au magasin, la liste en grand, rayon par rayon, l'écran qui reste
+            allumé ; on coche d'un toucher, la barre avance ; à la fin, on vide le panier */}
+        {actif && enMagasin && !tache && (() => {
+          const total = todo.length + done.length
+          const pct = total ? Math.round((done.length / total) * 100) : 0
+          return (
+            <div className="anim-entre absolute inset-0 z-[45] flex flex-col bg-fond" role="dialog" aria-modal="true" aria-label="Mode courses">
+              <div className="px-4 pb-3" style={{ paddingTop: 'calc(var(--sat) + 12px)' }}>
+                <div className="flex items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="flex items-center gap-1.5 text-note font-bold text-teinte-fonce"><ShoppingCart size={15} strokeWidth={2.6} aria-hidden="true" /> Mode courses</p>
+                    <p className="font-rond text-titre2" aria-live="polite">{todo.length ? `Encore ${todo.length} article${todo.length > 1 ? 's' : ''}` : 'Tout est dans le panier !'}</p>
+                  </div>
+                  <button onClick={() => (tap(), setEnMagasin(false))} className="presse verre flex min-h-11 shrink-0 items-center rounded-full px-4 text-sous font-bold text-teinte-fonce">
+                    Terminer
+                  </button>
+                </div>
+                <div className="mt-3 flex items-center gap-3">
+                  <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-remplissage" role="progressbar" aria-label="Avancement des courses" aria-valuemin={0} aria-valuemax={total} aria-valuenow={done.length}>
+                    <div className="h-full rounded-full bg-teinte transition-[width] duration-500 ease-out" style={{ width: `${pct}%` }} />
+                  </div>
+                  <span className="shrink-0 text-sous font-extrabold tabular-nums text-teinte-fonce">{done.length}/{total}</span>
+                </div>
+              </div>
+              <div className="nidoo-screen-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-6">
+                {rayons.map(({ r, items: dans }) => (
+                  <div key={r.key}>
+                    <p className="mb-1.5 mt-3 flex items-center gap-2 px-1 text-sous font-bold text-brume">
+                      <span aria-hidden="true">{r.emoji}</span> {r.label}
+                    </p>
+                    <div className="groupe overflow-hidden shadow-carte">
+                      {dans.map((i, k) => {
+                        const art = lireArticle(i.title)
+                        const coche = barres.includes(i.id)
+                        return (
+                          <Ligne key={cleDe(i)} range={ranges.includes(i.id)}>
+                            <button onClick={(e) => basculer(i, e.currentTarget)} className={`presse-ligne flex min-h-[66px] w-full items-center gap-3.5 pl-4 pr-4 text-left ${k < dans.length - 1 ? 'border-b border-trait' : ''}`} aria-label={`Cocher ${art.nom}${art.qte ? `, ${qteLisible(art.qte)}` : ''}`}>
+                              {coche ? (
+                                <span className="coche-saut flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-teinte text-white"><Check size={18} strokeWidth={3.2} /></span>
+                              ) : (
+                                <span className="block h-8 w-8 shrink-0 rounded-full border-[2.5px] border-pale" />
+                              )}
+                              <IconeArticle nom={art.nom} taille={36} className="-my-1 shrink-0" />
+                              <span className="min-w-0 flex-1 text-[19px] font-semibold leading-tight"><span className={coche ? 'barre-lente' : ''}>{art.nom}</span></span>
+                              {art.qte && <span className="shrink-0 rounded-full bg-teinte-doux px-3 py-1 text-sous font-extrabold text-teinte-fonce">{qteLisible(art.qte)}</span>}
+                            </button>
+                          </Ligne>
+                        )
+                      })}
+                    </div>
+                  </div>
+                ))}
+                {!todo.length && (
+                  <div className="flex flex-col items-center px-6 pt-10 text-center">
+                    <img src="./art/stickers/panda-bravo.webp" alt="" className="anim-pop h-28 w-28 object-contain" />
+                    <p className="mt-3 font-rond text-titre2">Bravo, les courses sont faites</p>
+                    <p className="mt-1 text-sous text-brume">Vide le panier pour repartir d’une liste propre.</p>
+                  </div>
+                )}
+                {done.length > 0 && (
+                  <>
+                    <p className="mb-1.5 mt-6 px-1 text-sous font-bold text-brume">Dans le panier · {done.length}</p>
+                    <div className="groupe overflow-hidden shadow-carte">
+                      {done.map((i, k) => {
+                        const art = lireArticle(i.title)
+                        return (
+                          <button key={i.id} onClick={() => basculer(i)} className={`presse-ligne flex min-h-[54px] w-full items-center gap-3 pl-4 pr-4 text-left ${k < done.length - 1 ? 'border-b border-trait' : ''}`} aria-label={`Décocher ${art.nom}`}>
+                            <Coche fait />
+                            <span className="min-w-0 flex-1 text-corps text-pale line-through">{art.nom}</span>
+                            {art.qte && <span className="text-note font-semibold text-pale">{qteLisible(art.qte)}</span>}
+                          </button>
+                        )
+                      })}
+                    </div>
+                  </>
+                )}
+              </div>
+              {!todo.length && done.length > 0 && (
+                <div className="px-4 pt-2" style={{ paddingBottom: 'calc(var(--sab) + 12px)' }}>
+                  <Btn onClick={() => { retirerAnime(done.map((d) => d.id)); setEnMagasin(false) }}>
+                    <Check size={18} strokeWidth={3} /> Vider le panier et terminer
+                  </Btn>
+                </div>
+              )}
+            </div>
+          )
+        })()}
+        {/* l'historique : ce qu'on a déjà ajouté (sur ce téléphone), pour le remettre d'un toucher */}
+        {actif && histo && !tache && (() => {
+          const l = historique(family.id, histo).slice(0, 60)
+          return (
+            <Sheet title="Historique" tall onClose={() => setHisto(null)}>
+              <p className="px-1 text-note text-brume">Ce que tu as déjà ajouté à la liste sur ce téléphone. Touche + pour le remettre.</p>
+              <div className="mt-3 flex gap-1.5" role="group" aria-label="Trier l’historique">
+                {([['recents', 'Récents'], ['frequents', 'Les plus fréquents']] as const).map(([k, label]) => (
+                  <button key={k} type="button" aria-pressed={histo === k} onClick={() => (select(), setHisto(k))} className={`presse choix-pop min-h-[38px] rounded-full px-3.5 text-note font-bold ${histo === k ? 'bg-teinte text-white' : 'bg-carte text-encre ring-1 ring-inset ring-trait'}`}>
+                    {label}
+                  </button>
+                ))}
+              </div>
+              {l.length ? (
+                <div className="groupe mt-3 overflow-hidden shadow-carte">
+                  {l.map((x, k) => {
+                    const la = dansLaListe(x.nom)
+                    return (
+                      <div key={x.nom} className={`flex min-h-[60px] items-center gap-3 pl-3 pr-2 ${k < l.length - 1 ? 'border-b border-trait' : ''}`}>
+                        <IconeArticle nom={x.nom} taille={34} className="shrink-0" />
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-corps font-semibold">{x.nom}</span>
+                          <span className="block truncate text-note text-brume">{x.n > 1 ? `Ajouté ${x.n} fois · ` : ''}{x.n > 1 ? 'la dernière fois ' : 'Ajouté '}{ilYa(x.le)}</span>
+                        </span>
+                        {la ? (
+                          <span className="anim-pop flex min-h-9 shrink-0 items-center gap-1 rounded-full bg-teinte-doux px-3 text-note font-bold text-teinte-fonce"><Check size={14} strokeWidth={3} /> Dans la liste</span>
+                        ) : (
+                          <button type="button" onClick={() => prendre(x.nom)} aria-label={`Remettre ${x.nom} dans la liste`} className={`presse flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-teinte text-white ${sortants.includes(x.nom) ? 'idee-part' : ''}`}>
+                            <Plus size={19} strokeWidth={2.8} />
+                          </button>
+                        )}
+                      </div>
+                    )
+                  })}
+                </div>
+              ) : (
+                <p className="px-4 py-10 text-center text-sous text-brume">Rien pour l’instant : ce que tu ajoutes à la liste s’affichera ici.</p>
+              )}
+            </Sheet>
+          )
+        })()}
         {/* la liste des recettes reste montée sous la recette ouverte : au retour, rien ne bouge */}
         {actif && toutesRecettes && (
           <div className="contents" style={recette ? { visibility: 'hidden' } : undefined} aria-hidden={recette ? true : undefined}>

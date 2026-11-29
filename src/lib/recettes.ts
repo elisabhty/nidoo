@@ -13,8 +13,8 @@ export type Occasion = 'noel' | 'nouvelan' | 'epiphanie' | 'chandeleur' | 'saint
 export type Recette = { id: string; nom: string; cat: Categorie; parts: number | null; mois: number[]; emoji: string; mots: string[]; occasions: Occasion[]; pays: string[]; ingredients: Ingredient[] }
 
 export const CATEGORIES: { key: Categorie; label: string }[] = [
-  { key: 'quotidien', label: 'Du quotidien' },
-  { key: 'weekend', label: 'Du week-end' },
+  { key: 'quotidien', label: 'Plats du quotidien' },
+  { key: 'weekend', label: 'Plats du week-end' },
   { key: 'entree', label: 'Entrées et apéros' },
   { key: 'dessert', label: 'Desserts et goûters' },
   { key: 'fete', label: 'Plats de fête' },
@@ -339,6 +339,23 @@ export function recettesDe(o: Occasion): Recette[] {
 }
 /** Ce que c'est dans le menu. */
 export const service = (r: Recette) => (r.cat === 'entree' ? 'Entrées et apéros' : r.cat === 'dessert' ? 'Desserts' : r.cat === 'liste' ? 'Listes' : 'Plats')
+
+/** « Préparons Noël », « Préparons la Chandeleur »… (la carte de la fête qui approche). */
+export function preparons(o: { key: Occasion; label: string }): string {
+  const de: Partial<Record<Occasion, string>> = { nouvelan: 'le Nouvel An', epiphanie: 'l’Épiphanie', chandeleur: 'la Chandeleur', saintvalentin: 'la Saint-Valentin', parents: `la ${o.label.toLowerCase()}`, anniversaire: 'un anniversaire' }
+  return `Préparons ${de[o.key] ?? o.label}`
+}
+
+// ───────── Rapides ─────────
+
+/** Les recettes prêtes en 30 minutes environ (la revue des recettes, 30 nov. : un filtre « Rapide »). */
+const RAPIDES = new Set(['Q02', 'Q06', 'Q07', 'Q09', 'Q13', 'Q14', 'Q18', 'Q21', 'Q22', 'Q29', 'Q31', 'Q32', 'Q34', 'Q36', 'Q37', 'Q38', 'Q41', 'FR3', 'TN1', 'TN2', 'TN3', 'DE1', 'CI1', 'MX1', 'TH1', 'US1', 'D01', 'D11', 'D18', 'D21', 'D24', 'E03', 'E04', 'E05', 'E08'])
+export const estRapide = (r: Recette) => RAPIDES.has(r.id)
+/** Les rapides : les plats d'abord, puis les entrées, puis les desserts. */
+export function recettesRapides(): Recette[] {
+  const ordre: Record<Categorie, number> = { quotidien: 0, weekend: 0, fete: 0, entree: 1, dessert: 2, liste: 3 }
+  return LES_RECETTES.filter(estRapide).sort((a, b) => ordre[a.cat] - ordre[b.cat])
+}
 
 /** La prochaine occasion qui approche (dans moins de `jours`), s'il y en a une. */
 export function occasionProche(d = new Date(), jours = 40): OccasionDatee | null {
