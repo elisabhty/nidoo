@@ -1176,13 +1176,20 @@ function NouvellePublication({ fichier, video: videoChoisie, onSondage, onDepart
 
   // plusieurs photos : seulement si la base sait les garder (sinon, une seule, comme avant)
   const max = state.photos && !album ? MAX_PHOTOS : 1
-  const carrousel = useRef<HTMLDivElement>(null)
   const poserPhotos = async (fs: File[]) => {
     const prises: Photo_[] = []
     for (const f of fs) {
       try {
         const blob = await compressImage(f, 1600, 0.86)
-        prises.push({ id: uid(), blob, url: URL.createObjectURL(blob), ratio: 4 / 3 })
+        const url = URL.createObjectURL(blob)
+        // sa forme, connue avant de l'afficher : le cadre ne change pas de taille sous les yeux
+        const ratio = await new Promise<number>((ok) => {
+          const i = new Image()
+          i.onload = () => ok(i.naturalWidth && i.naturalHeight ? i.naturalWidth / i.naturalHeight : 4 / 3)
+          i.onerror = () => ok(4 / 3)
+          i.src = url
+        })
+        prises.push({ id: uid(), blob, url, ratio })
       } catch {
         toast('Cette photo ne s’ouvre pas. Essaie une autre.', 'err')
       }
@@ -1199,7 +1206,7 @@ function NouvellePublication({ fichier, video: videoChoisie, onSondage, onDepart
     setSticker(null)
     vid.retirer()
     // la nouvelle photo, sous les yeux
-    window.setTimeout(() => carrousel.current?.scrollTo({ left: carrousel.current.scrollWidth, behavior: 'smooth' }), 120)
+    window.setTimeout(() => cadre.ref.current?.scrollTo({ left: cadre.ref.current.scrollWidth, behavior: 'smooth' }), 120)
   }
   const poserPhoto = (f: File) => poserPhotos([f])
   const retirerPhoto = (id: string) => {
@@ -1221,13 +1228,10 @@ function NouvellePublication({ fichier, video: videoChoisie, onSondage, onDepart
   useEffect(() => () => toutes.current.forEach((p) => URL.revokeObjectURL(p.url)), [])
   // avec une photo, une vidéo ou un sticker : texte plus court et barre d'ajout compacte, pour que tout tienne
   const joint = !!(photos.length || video || sticker)
-  // la hauteur des photos : tout tient dans l'écran ; à plusieurs, chacune laisse voir le bord de la suivante
-  const plusieurs = photos.length > 1 || max > 1
-  const ratioPhoto = photo?.ratio ?? 4 / 3
-  // (une photo seule, avec la place « + » à côté : sa largeur moins cette place ; plusieurs : des cartes hautes, qui
-  // laissent voir le bord de la suivante)
-  const ratioCadre = photos.length > 1 ? Math.min(ratioPhoto, 0.8) / 0.78 : plusieurs ? ratioPhoto / 0.75 : ratioPhoto
-  const cadre = useHauteurQuiTient(!!photo && !tiroir, ratioCadre, 170, [joint, album?.id, plusieurs], { x: 48, y: 16 })
+  // La place d'une photo : toute la largeur ; à plusieurs, chacune laisse voir le bord de la suivante. La hauteur est
+  // celle qui reste (tout tient dans l'écran) ; chaque photo y prend sa forme, sans être rognée.
+  const largeurMax = photos.length > 1 ? '78%' : '100%'
+  const cadre = useHauteurQuiTient(!!photo && !tiroir, 0.4, 170, [joint, album?.id, photos.length], { x: 48, y: 16 })
   useEffect(() => {
     const z = zone.current
     if (!z) return
@@ -1424,35 +1428,41 @@ function NouvellePublication({ fichier, video: videoChoisie, onSondage, onDepart
           {/* ce qu'on joint */}
           {video && <div className="px-3 pb-3"><ApercuVideo v={video} onRetirer={vid.retirer} onCouper={vid.recouper} /></div>}
           {videoBloquee && <p className="mx-4 mb-3 rounded-[14px] bg-peche-doux px-3 py-2 text-note text-peche-fonce">Les vidéos arrivent bientôt dans le fil. En attendant, choisis un album pour la partager.</p>}
-          {/* les photos : une seule, au centre ; plusieurs (ou la place pour d'autres), côte à côte, qu'on fait glisser.
+          {/* les photos : une seule, au centre (« + » dessus pour en ajouter) ; plusieurs, côte à côte, qu'on fait glisser.
               Toucher une photo la décore ; la croix la retire ; « + » en ajoute (Elisa, 29 nov.) */}
           {photo && (
             <div className="pb-4">
               <div
-                ref={carrousel}
-                className={`no-bar flex snap-x snap-mandatory items-center gap-2.5 overflow-x-auto px-4 ${plusieurs ? '' : 'justify-center'}`}
+                ref={cadre.ref}
+                className={`no-bar flex snap-x snap-mandatory items-center gap-2.5 overflow-x-auto px-4 ${photos.length > 1 ? '' : 'justify-center'}`}
               >
+                {/* chaque photo garde sa forme (Elisa, 29 nov. : « ça ne s'adapte pas à la taille de la photo ») : sa largeur
+                    suit la hauteur disponible, sans dépasser la place ; sa hauteur suit alors sa largeur. Rien n'est rogné. */}
                 {photos.map((p, k) => (
                   <div
                     key={p.id}
-                    ref={k === 0 ? cadre.ref : undefined}
-                    className="tirage anim-pop relative shrink-0 snap-center"
-                    style={cadre.h ? { height: cadre.h, width: `min(${plusieurs ? (photos.length > 1 ? '78%' : 'calc(100% - 84px)') : '100%'}, ${Math.round((cadre.h - 16) * p.ratio) + 16}px)`, transition: 'height 0.28s cubic-bezier(0.32, 0.72, 0, 1), width 0.28s cubic-bezier(0.32, 0.72, 0, 1)' } : { width: plusieurs ? '78%' : '100%' }}
+                    className="tirage relative shrink-0 snap-center"
+                    style={{
+                      width: cadre.h ? `min(${largeurMax}, ${Math.round((cadre.h - 16) * p.ratio) + 16}px)` : largeurMax,
+                      transition: 'width 0.28s cubic-bezier(0.32, 0.72, 0, 1)',
+                    }}
                   >
-                    <button onClick={() => { tap(); setDecorer({ i: k, file: new File([p.blob], 'photo.jpg', { type: 'image/jpeg' }) }) }} className="block h-full w-full" aria-label={`Décorer la photo ${k + 1}`}>
+                    <button onClick={() => { tap(); setDecorer({ i: k, file: new File([p.blob], 'photo.jpg', { type: 'image/jpeg' }) }) }} className="block w-full" aria-label={`Décorer la photo ${k + 1}`}>
                       <img
                         src={p.url}
                         alt=""
                         onLoad={(e) => {
                           const im = e.currentTarget
-                          if (im.naturalWidth && im.naturalHeight) setPhotos((x) => x.map((y) => (y.id === p.id ? { ...y, ratio: im.naturalWidth / im.naturalHeight } : y)))
+                          const r = im.naturalWidth && im.naturalHeight ? im.naturalWidth / im.naturalHeight : 0
+                          if (r && Math.abs(r - p.ratio) > 0.01) setPhotos((x) => x.map((y) => (y.id === p.id ? { ...y, ratio: r } : y)))
                         }}
-                        className={`tirage-image block w-full rounded-[12px] object-cover ${cadre.h ? 'h-full' : 'max-h-[340px]'}`}
+                        className="tirage-image block h-auto w-full rounded-[12px] object-cover"
+                        style={{ aspectRatio: String(p.ratio) }}
                       />
                     </button>
                     {/* « Décorer », toujours écrit (une photo étroite : l'icône seule) */}
                     <span className="verre pointer-events-none absolute bottom-4 left-4 flex h-10 items-center gap-1.5 rounded-full pl-3 pr-3.5 text-sous font-semibold text-encre" aria-hidden="true">
-                      <Sparkles size={16} strokeWidth={2.4} className="text-teinte" /> {(cadre.h ? (cadre.h - 16) * p.ratio : 300) > 150 ? 'Décorer' : ''}
+                      <Sparkles size={16} strokeWidth={2.4} className="text-teinte" /> {(cadre.h ? (cadre.h - 16) * p.ratio : 300) > (photos.length === 1 && max > 1 ? 250 : 150) ? 'Décorer' : ''}
                     </span>
                     {photos.length > 1 && (
                       <span className="pointer-events-none absolute left-4 top-4 rounded-full bg-black/45 px-2.5 py-1 text-note font-bold text-white backdrop-blur" aria-hidden="true">{k + 1}/{photos.length}</span>
@@ -1460,13 +1470,18 @@ function NouvellePublication({ fichier, video: videoChoisie, onSondage, onDepart
                     <button onClick={() => retirerPhoto(p.id)} className="presse verre absolute right-4 top-4 flex h-10 w-10 items-center justify-center rounded-full text-encre" aria-label={`Retirer la photo ${k + 1}`}>
                       <X size={18} />
                     </button>
+                    {/* une seule photo : elle garde toute la largeur ; « + » sur elle pour en ajouter d'autres */}
+                    {photos.length === 1 && max > 1 && (
+                      <button onClick={() => void choisirPhoto()} className="presse verre absolute bottom-4 right-4 flex h-10 items-center gap-1 rounded-full pl-2.5 pr-3.5 text-sous font-semibold text-encre" aria-label="Ajouter une photo">
+                        <Plus size={18} strokeWidth={2.6} className="text-teinte" /> Photo
+                      </button>
+                    )}
                   </div>
                 ))}
-                {photos.length < max && (
+                {photos.length > 1 && photos.length < max && (
                   <button
                     onClick={() => void choisirPhoto()}
-                    className="presse flex w-[72px] shrink-0 snap-center flex-col items-center justify-center gap-1.5 rounded-[18px] border-2 border-dashed border-teinte/35 bg-teinte-doux/50 text-teinte-fonce"
-                    style={{ height: cadre.h ? cadre.h - 16 : 200 }}
+                    className="presse my-2 flex min-h-[120px] w-[72px] shrink-0 snap-center flex-col items-center justify-center gap-1.5 self-stretch rounded-[18px] border-2 border-dashed border-teinte/35 bg-teinte-doux/50 text-teinte-fonce"
                     aria-label="Ajouter une photo"
                   >
                     <Plus size={24} strokeWidth={2.6} />
