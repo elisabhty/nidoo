@@ -870,7 +870,12 @@ export function createLocalBackend(): Backend {
         ...(m.horsFil && m.challenge ? { hors_fil: true } : {}),
         ...(m.blob && m.photos?.length ? { photos: await Promise.all(m.photos.slice(0, 9).map(async (b) => blobToDataUrl(await compressImage(b, 1024, 0.72)))) } : {}),
       }
-      if (m.replyTo && !f.moments.some((x) => x.id === m.replyTo && !x.reply_to)) throw new Error('COMMENTAIRE_INVALIDE')
+      // un commentaire répond à une publication, une réponse à un commentaire (un seul étage, comme dans la base)
+      if (m.replyTo) {
+        const cible = f.moments.find((x) => x.id === m.replyTo)
+        const ok = !!cible && (!cible.reply_to || f.moments.some((x) => x.id === cible.reply_to && !x.reply_to))
+        if (!ok) throw new Error('COMMENTAIRE_INVALIDE')
+      }
       f.moments.unshift(moment)
       award(f, memberId, 'moment', 3, 5)
       // une publication : un proche la commente ; un commentaire : parfois, on lui répond
@@ -945,7 +950,8 @@ export function createLocalBackend(): Backend {
     async deleteMoment(moment) {
       const f = fam(moment.family_id)
       // la publication part avec ses commentaires (comme dans la base : on delete cascade)
-      const partis = new Set([moment.id, ...f.moments.filter((m) => m.reply_to === moment.id).map((m) => m.id)])
+      const coms = f.moments.filter((m) => m.reply_to === moment.id).map((m) => m.id)
+      const partis = new Set([moment.id, ...coms, ...f.moments.filter((m) => !!m.reply_to && coms.includes(m.reply_to)).map((m) => m.id)])
       f.moments = f.moments.filter((m) => !partis.has(m.id))
       f.reactions = f.reactions.filter((r) => !partis.has(r.moment_id))
       f.pollVotes = f.pollVotes.filter((v) => v.moment_id !== moment.id)
