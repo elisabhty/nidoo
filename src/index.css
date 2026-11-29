@@ -251,7 +251,8 @@ button:focus-visible, a:focus-visible { outline: 3px solid #6646CC; outline-offs
   -webkit-backdrop-filter: blur(16px) saturate(150%);
 }
 .ios-toolbar-active {
-  background: linear-gradient(180deg, rgba(242,241,248,.92), rgba(242,241,248,.72));
+  /* presque opaque : une photo ou une vidéo sombre qui passe dessous ne la grise plus (Elisa, 29 novembre) */
+  background: linear-gradient(180deg, rgba(242,241,248,.97), rgba(242,241,248,.94));
   border-bottom: 1px solid rgba(103,83,139,.10);
   box-shadow: 0 4px 16px -12px rgba(43,30,70,.16);
   backdrop-filter: blur(22px) saturate(150%);

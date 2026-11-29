@@ -40,6 +40,17 @@ test('range chaque article dans son rayon', () => {
   assert.equal(rayonDe('Tomates').key, 'fruits')
 })
 
+test('reconnaît bien plus de produits (Elisa, 29 novembre : « Mont d’or » tombait dans « Autres »)', () => {
+  const attendus = {
+    'Mont d’or': 'cremerie', 'Purée': 'epicerie', 'Gâteau': 'sucre', 'Gâteau d’anniversaire': 'boulangerie', 'Saint-Nectaire': 'cremerie',
+    'Yaourt à la fraise': 'cremerie', 'Tarte aux pommes': 'boulangerie', 'Steak haché surgelé': 'surgeles', 'Haricots verts en conserve': 'epicerie',
+    'Taboulé': 'traiteur', 'Houmous': 'traiteur', 'Poulet rôti': 'traiteur', 'Bar': 'boucherie', 'Fruits de mer': 'boucherie', 'Panais': 'fruits',
+    'Sauce tartare': 'epicerie', 'Sel lave-vaisselle': 'maison', 'Kinder': 'sucre', 'Heineken': 'boissons', 'Eau micellaire': 'hygiene',
+    'Bougie parfumée': 'maison', 'Sable à chat': 'animaux', 'Croquettes de pommes de terre': 'surgeles', 'Bonbons à la menthe': 'sucre',
+  }
+  for (const [nom, rayon] of Object.entries(attendus)) assert.equal(rayonDe(nom).key, rayon, nom)
+})
+
 test('propose ce qui va avec, pas ce qui est déjà là', () => {
   const r = pourAllerAvec(['Pâtes', 'Parmesan'])
   assert.equal(r[0].avec, 'Parmesan')

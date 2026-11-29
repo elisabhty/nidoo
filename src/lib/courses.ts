@@ -9,7 +9,7 @@
 // • Les idées : ce que la famille ajoute souvent (gardé sur l'appareil), ce qui va avec ce qui est déjà dans la liste
 //   (environ 180 associations). Les recettes, avec leurs quantités pour la famille : recettes.ts.
 
-import { ABREGES, ALIAS, ARTICLES, AVEC } from './coursesDonnees'
+import { ABREGES, ALIAS, ALIAS_PLUS, ARTICLES, AVEC, PLUS } from './coursesDonnees'
 
 export type Article = { nom: string; qte: string }
 
@@ -43,9 +43,10 @@ export const cle = (nom: string) =>
 // ───────── Le référentiel ─────────
 
 export type Unite = '' | 'kg' | 'g' | 'l' | 'cl' | 'ml' | 'tranche' | 'douzaine' | (string & {})
-export type Fiche = { nom: string; rayon: string; u: Unite; d: number; p: number }
+/** fam : la famille de l'article (« fromage »), pour son icône et son émoji quand son nom ne les donne pas. */
+export type Fiche = { nom: string; rayon: string; u: Unite; d: number; p: number; fam?: string }
 
-const CODES: Record<string, string> = { FL: 'fruits', BOUL: 'boulangerie', VIA: 'boucherie', CREM: 'cremerie', EPS: 'epicerie', EPSU: 'sucre', BOI: 'boissons', BEBE: 'bebe', HYG: 'hygiene', ENT: 'maison', ANI: 'animaux', SURG: 'surgeles' }
+const CODES: Record<string, string> = { FL: 'fruits', BOUL: 'boulangerie', VIA: 'boucherie', CREM: 'cremerie', TRAIT: 'traiteur', EPS: 'epicerie', EPSU: 'sucre', BOI: 'boissons', BEBE: 'bebe', HYG: 'hygiene', ENT: 'maison', ANI: 'animaux', SURG: 'surgeles' }
 const UNITES_REF: Record<string, Unite> = { kg: 'kg', g: 'g', l: 'l', tr: 'tranche', dz: 'douzaine', '': '' }
 
 const FICHES = new Map<string, Fiche>()
@@ -61,8 +62,35 @@ const lireCorrespondances = (texte: string) => {
   }
   return m
 }
-const ALIAS_MAP = lireCorrespondances(ALIAS)
+const ALIAS_MAP = lireCorrespondances(`${ALIAS.trim()}\n${ALIAS_PLUS.trim()}`)
 const ABREGES_MAP = lireCorrespondances(ABREGES)
+// Le référentiel élargi : un article déjà connu garde sa fiche (« !nom » le change de rayon), un autre nom d'un article
+// (un alias) reste un alias.
+for (const ligne of PLUS.trim().split('\n')) {
+  const m = /^([A-Z]+)(?:\s+([a-z-]+))?\s*:\s*(.+)$/.exec(ligne.trim())
+  if (!m) continue
+  const [, code, fam, liste] = m
+  const rayon = CODES[code] ?? 'autres'
+  for (const brut of liste.split(',')) {
+    let x = brut.trim()
+    if (!x) continue
+    const force = x.startsWith('!')
+    if (force) x = x.slice(1)
+    const [nom, mesure = ''] = x.split('=')
+    const k = cle(nom)
+    const avant = FICHES.get(k)
+    if (avant) {
+      if (force) FICHES.set(k, { ...avant, rayon, fam: fam ?? avant.fam })
+      else if (fam && !avant.fam) avant.fam = fam
+      continue
+    }
+    // un autre nom d'un autre article (« laitue » : salade) le reste ; un alias qui écrit le même nom autrement n'empêche rien
+    const vers = ALIAS_MAP.get(k) ?? ABREGES_MAP.get(k)
+    if (vers && cle(vers) !== k) continue
+    const [u = '', d = '1', pas = '1'] = mesure.split('/')
+    FICHES.set(k, { nom: nom.trim(), rayon, u: UNITES_REF[u] ?? '', d: Number(d) || 1, p: Number(pas) || 1, fam })
+  }
+}
 /** Toutes les façons connues de nommer un article, des plus longues aux plus courtes (« lait de coco » avant « lait »). */
 const TOUTES: [string, Fiche][] = [
   ...[...FICHES].map(([k, f]) => [k, f] as [string, Fiche]),
@@ -107,11 +135,24 @@ function ficheExacte(k: string): Fiche | null {
     if (v) f = FICHES.get(cle(v)) ?? null
   }
   if (!f) {
+    // un article connu dans le nom : le premier qui vient (en français, le nom d'abord : « Yaourt à la fraise » est un
+    // yaourt, « Tarte aux pommes » une tarte), et à égalité le plus long (« crème fraîche » plutôt que « crème »)
     const n = ` ${k} `
-    f = TOUTES.find(([c]) => n.includes(` ${c} `))?.[1] ?? null
+    let pos = Infinity
+    let long = 0
+    for (const [c, fi] of TOUTES) {
+      const i = n.indexOf(` ${c} `)
+      if (i >= 0 && (i < pos || (i === pos && c.length > long))) {
+        f = fi
+        pos = i
+        long = c.length
+      }
+    }
   }
   return f
 }
+/** Le nom tel quel est-il un article (ou un autre nom d'un article) ? */
+const connuTelQuel = (k: string) => FICHES.has(k) || ALIAS_MAP.has(k) || ABREGES_MAP.has(k)
 /** Le même article, écrit autrement (« Pommes » et « pomme », « PQ » et « Papier toilette », « Yaourts » et « Yaourt nature »). */
 export function memeArticle(a: string, b: string): boolean {
   const x = cle(a)
@@ -136,15 +177,16 @@ export type Rayon = { key: string; label: string; emoji: string; mots: string[] 
  *  pour ce que le référentiel ne connaît pas (« tarte aux pommes » → fruits et légumes). */
 export const RAYONS: Rayon[] = [
   { key: 'fruits', label: 'Fruits et légumes', emoji: '🍎', mots: ['fruit', 'legume', 'pomme', 'poire', 'banane', 'orange', 'citron', 'fraise', 'raisin', 'tomate', 'salade', 'carotte', 'courgette', 'oignon', 'ail', 'champignon', 'chou', 'herbe', 'potiron', 'courge'] },
-  { key: 'boulangerie', label: 'Boulangerie', emoji: '🥖', mots: ['pain', 'baguette', 'viennoiserie', 'wrap', 'tarte', 'gateau', 'brioche'] },
+  { key: 'boulangerie', label: 'Boulangerie', emoji: '🥖', mots: ['pain', 'baguette', 'viennoiserie', 'wrap', 'tarte', 'brioche', 'patisserie'] },
   { key: 'boucherie', label: 'Viande et poisson', emoji: '🥩', mots: ['viande', 'boeuf', 'porc', 'veau', 'agneau', 'canard', 'poisson', 'charcuterie', 'saucisse', 'filet', 'roti', 'bacon', 'escalope'] },
-  { key: 'cremerie', label: 'Crèmerie', emoji: '🥛', mots: ['lait', 'fromage', 'yaourt', 'creme', 'oeuf', 'dessert', 'kefir'] },
+  { key: 'cremerie', label: 'Crèmerie', emoji: '🥛', mots: ['lait', 'fromage', 'yaourt', 'creme', 'oeuf', 'dessert', 'kefir', 'tomme', 'brebis', 'chevre'] },
+  { key: 'traiteur', label: 'Traiteur', emoji: '🥗', mots: ['traiteur', 'quiche', 'plat cuisine', 'plat prepare', 'sushi', 'salade composee'] },
   { key: 'epicerie', label: 'Épicerie salée', emoji: '🥫', mots: ['sauce', 'conserve', 'boite', 'epice', 'huile', 'pate', 'riz', 'apero', 'soupe', 'bocal'] },
   { key: 'sucre', label: 'Épicerie sucrée', emoji: '🍪', mots: ['chocolat', 'biscuit', 'gateau', 'gouter', 'cafe', 'the', 'sucre', 'bonbon', 'confiserie'] },
   { key: 'boissons', label: 'Boissons', emoji: '🧃', mots: ['eau', 'jus', 'boisson', 'vin', 'biere', 'limonade', 'sirop'] },
   { key: 'bebe', label: 'Bébé', emoji: '🍼', mots: ['bebe', 'tetine', 'biberon'] },
   { key: 'hygiene', label: 'Hygiène et beauté', emoji: '🧴', mots: ['savon', 'douche', 'shampoing', 'dent', 'deodorant', 'coton', 'rasoir', 'creme visage', 'maquillage', 'vernis', 'brosse'] },
-  { key: 'maison', label: 'Entretien et maison', emoji: '🧽', mots: ['nettoyant', 'menage', 'lessive', 'vaisselle', 'poubelle', 'ampoule', 'pile', 'sac'] },
+  { key: 'maison', label: 'Entretien et maison', emoji: '🧽', mots: ['nettoyant', 'menage', 'lessive', 'vaisselle', 'poubelle', 'ampoule', 'pile', 'sac', 'produit', 'detergent', 'desinfectant'] },
   { key: 'animaux', label: 'Animaux', emoji: '🐾', mots: ['chat', 'chien', 'croquette', 'litiere', 'patee', 'oiseau', 'poisson rouge'] },
   { key: 'surgeles', label: 'Surgelés', emoji: '🧊', mots: ['surgele', 'glace', 'congele'] },
 ]
@@ -152,6 +194,13 @@ export const AUTRES: Rayon = { key: 'autres', label: 'Autres', emoji: '🛒', mo
 
 /** Le rayon d'un article : celui du référentiel, sinon le mot le plus long trouvé. */
 export function rayonDe(nom: string): Rayon {
+  // « Steak haché surgelé », « Haricots en conserve » : le mot qui dit où il se range l'emporte (sauf article connu tel quel)
+  const k = cle(nom)
+  if (!connuTelQuel(k)) {
+    const n = ` ${k} `
+    if (/ (surgelee?|congelee?) /.test(n)) return RAYONS.find((r) => r.key === 'surgeles')!
+    if (/ en (conserve|boite|bocal) /.test(n)) return RAYONS.find((r) => r.key === 'epicerie')!
+  }
   const f = fiche(nom)
   if (f) return RAYONS.find((r) => r.key === f.rayon) ?? AUTRES
   return motDeRayon(cle(nom)) ?? AUTRES
@@ -541,12 +590,20 @@ const EMOJIS: [string, string][] = ([
   ['croquette', '🐾'], ['patee', '🐾'], ['litiere', '🐈'],
 ] as [string, string][]).sort((a, b) => b[0].length - a[0].length)
 
+/** Les familles du référentiel élargi : leur émoji et leur icône en feutrine (null : pas d'icône). */
+const FAMILLES: Record<string, [string, string | null]> = {
+  fromage: ['🧀', 'fromage'], fruit: ['🍎', null], legume: ['🥕', null], pain: ['🥖', 'baguette'], gateau: ['🍰', null],
+  lait: ['🥛', 'lait'], yaourt: ['🥄', 'yaourt'], creme: ['🥛', 'creme'], steak: ['🥩', 'steak'], poulet: ['🍗', 'poulet'],
+  jambon: ['🍖', 'jambon'], poisson: ['🐟', 'poisson'], pates: ['🍝', 'pates'], riz: ['🍚', 'riz'], conserve: ['🥫', null],
+  sauce: ['🫙', null], apero: ['🥨', null], soupe: ['🍲', null], biscuits: ['🍪', 'biscuits'], chocolat: ['🍫', 'chocolat'],
+}
 export function emojiDe(nom: string): string {
-  const k = cle(fiche(nom)?.nom ?? nom)
+  const f = fiche(nom)
+  const k = cle(f?.nom ?? nom)
   const kk = cle(nom)
   const debut = (x: string, m: string) => x === m || x.startsWith(m + ' ')
   for (const [m, e] of EMOJIS) if (debut(k, m) || debut(kk, m)) return e
-  return rayonDe(nom).emoji
+  return (f?.fam && FAMILLES[f.fam]?.[0]) || rayonDe(nom).emoji
 }
 
 // Les vraies icônes (des articles en feutrine, public/art/courses) : Elisa, 21 novembre, « faire des vrais icônes,
@@ -590,5 +647,6 @@ export function iconeDe(nom: string): string | null {
   // le nom écrit d'abord (« choux de Bruxelles »), puis celui du référentiel
   for (const [m, f] of ICONES) if (debut(kk, m)) return f
   for (const [m, f] of ICONES) if (debut(k, m)) return f
-  return null
+  const fam = fiche(nom)?.fam
+  return (fam && FAMILLES[fam]?.[1]) ?? null
 }

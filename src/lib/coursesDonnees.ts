@@ -722,3 +722,122 @@ croquettes chat=Litière,Pâtée chat,Friandises chat
 litière=Croquettes chat,Pâtée chat
 croquettes chien=Friandises chien,Pâtée chien,Sacs à crottes
 `
+
+/** Le référentiel élargi (Elisa, 29 novembre : « la reconnaissance des produits ne se fait pas bien » ; « Mont d'or »
+ *  tombait dans « Autres »). Une ligne : un rayon, une famille (l'icône et l'émoji), puis les articles, séparés par des
+ *  virgules. « nom=kg/1/0.5 » : l'unité, la quantité habituelle et le pas. « !nom » : l'article existait, il change de rayon.
+ *  Ce qui existe déjà garde sa fiche. Les rayons ont les noms des grandes surfaces françaises. */
+export const PLUS = `
+FL fruit: mirabelle=kg/0.5/0.5, reine-claude=kg/0.5/0.5, quetsche=kg/1/0.5, groseille, cassis, mûre, litchi=kg/0.5/0.5, kaki, grenade, coing, papaye, goyave, physalis, fruit du dragon, pomelo, nashi, kumquat, noix de coco, datte fraîche, figue de Barbarie, carambole, melon jaune, pomme golden=kg/1/0.5, pomme granny=kg/1/0.5, pomme gala=kg/1/0.5, pomme pink lady=kg/1/0.5, poire conférence=kg/1/0.5, banane bio=kg/1/0.5, citron bio
+FL legume: panais=kg/0.5/0.5, topinambour=kg/0.5/0.5, salsifis, betterave crue, chou rouge, chou blanc, chou kale, chou chinois, pak choï, chou romanesco, chou pointu, chou-rave, céleri-rave, céleri branche, courge spaghetti, pâtisson, cardon, blettes, cresson, pourpier, jeunes pousses, mesclun, laitue, frisée, scarole, trévise, roquette, pois gourmands, haricots plats=kg/0.5/0.5, haricots beurre=kg/0.5/0.5, fèves=kg/0.5/0.5, edamame, radis noir, oignon blanc, oignons nouveaux, ail des ours, grenaille=kg/1/0.5, pommes de terre primeur=kg/1/0.5, pommes de terre à purée=kg/2/1, pommes de terre à frites=kg/2/1, poivron rouge, poivron vert, poivron jaune, piment vert, jalapeño, shiitakés, pleurotes, girolles, cèpes, champignons de saison, truffe, maïs doux, gingembre frais, curcuma frais, citronnelle, ciboule, oseille, estragon, cerfeuil, sauge, thym frais, laurier frais, menthe fraîche, coriandre fraîche, persil plat, persil frisé, herbes fraîches, avocat bio, tomates anciennes, tomates grappe, tomates cœur de bœuf, tomates allongées, concombre bio, mini concombres, carottes fanes, carottes bio=kg/1/0.5, salade de saison, potimarron bio, châtaignes
+BOUL pain: pain aux céréales, pain de seigle, pain sans gluten, pain aux noix, pain aux olives, pain viennois, pain au lait, ficelle, flûte, fougasse, ciabatta, focaccia, bagels, muffins anglais, pain nordique, pain naan, pain azyme, pain polaire, pain bagnat, pain brioché, brioche tressée, pain de mie complet, pain de mie sans croûte, pain à hamburger, pain spécial, pain tranché, demi-baguette, baguette tradition, baguette viennoise, pain de campagne tranché, pain bio, pain complet tranché, pain grillé, toasts
+BOUL gateau: gâteau d’anniversaire, tarte, tarte aux pommes, tarte aux fraises, tarte au citron, tartelettes, flan pâtissier, éclair, éclairs, chouquettes, chausson aux pommes, pain aux raisins, kouign-amann, beignets, donuts, macarons, mille-feuille, paris-brest, fraisier, forêt-noire, opéra, bûche de Noël, bûche pâtissière, viennoiseries, pâtisseries, cookies frais, muffins, brownies frais, gâteau basque, far breton, kugelhof, couronne des rois
+CREM fromage: mont d’or, vacherin, munster, roquefort, bleu d’Auvergne, bleu, fourme d’Ambert, gorgonzola, saint-agur, saint-nectaire, tomme, tomme de Savoie, tomme de brebis, cantal, salers, morbier, abondance, coulommiers, carré de l’Est, pont-l’évêque, livarot, maroilles, langres, époisses, chaource, neufchâtel, brillat-savarin, saint-marcellin, saint-félicien, rocamadour, crottin de chèvre, crottin de Chavignol, bûche de chèvre, sainte-maure, valençay, ossau-iraty, fromage de brebis, manchego, pecorino, grana padano, gouda, edam, mimolette, maasdam, leerdammer, babybel, cancoillotte, burrata, halloumi, provolone, scamorza, gruyère suisse, raclette fumée, fromage à tartiner, fromage de chèvre frais, chèvre frais, emmental en tranches, comté râpé=g/200/100, parmesan râpé=g/100/50, mozzarella râpée=g/200/100, cheddar en tranches, raclette en tranches=g/800/200, plateau de fromages, fromages
+CREM lait: lait fermenté, lait ribot, lait de chèvre, lait sans lactose, lait bio, lait frais, lait UHT, lait d’avoine, lait d’amande, lait de soja, lait de riz, lait de coco frais
+CREM yaourt: yaourt grec, yaourt au soja, yaourt de brebis, yaourt à la vanille, yaourt au chocolat, yaourt brassé, yaourt sans lactose, faisselle, cottage cheese, flan, île flottante, mousse au chocolat, riz au lait, gâteau de riz, semoule au lait, panna cotta, tiramisu, liégeois, crème brûlée, crème anglaise, crème caramel, profiteroles, petits pots de crème, desserts lactés, compote en gourde, gourdes de compote, compote sans sucre
+CREM creme: crème épaisse, crème légère, crème fouettée, crème de soja, crème d’avoine, beurre doux, beurre salé, beurre de baratte, margarine, beurre allégé, œufs bio, œufs plein air, œufs de caille, blancs d’œufs
+CREM: pâte à tarte, pâte à crêpes, pâte à cookies, pâte à pain, pâte filo, pâte à pizza fraîche, galettes de sarrasin, crêpes fraîches, tortellinis, ravioles, quenelles, tofu, tofu fumé, seitan, tempeh, steak végétal, galettes végétales, nuggets végétaux, burger végétarien, saucisses végétales, levure de boulanger, beurre de ghee, ghee
+TRAIT: taboulé, salade piémontaise, salade de pâtes, salade de riz, salade composée, carottes râpées, céleri rémoulade, macédoine, quiche, quiche lorraine, tarte salée, tarte aux poireaux, pizza fraîche, hachis parmentier, gratin dauphinois, gratin de pâtes, lasagnes à la bolognaise, lasagnes préparées, plat cuisiné, plats préparés, poulet rôti, paëlla, couscous préparé, sushis, makis, california rolls, nems, samoussas, accras, falafels, wraps préparés, sandwich, sandwichs, croque-monsieur, croques, feuilletés apéritifs, mini quiches, olives marinées, antipasti, salade de fruits frais, soupe fraîche, velouté frais, gaspacho, purée fraîche, poke bowl, bento, rôti cuit, poulet cuit, !houmous, !tarama, !tzatziki, !guacamole
+VIA steak: côte de bœuf, bavette, onglet, faux-filet, rumsteck, paleron, joue de bœuf, carpaccio, steak tartare, tartare, bœuf haché, bœuf pour pot-au-feu, pot-au-feu, bourguignon, hampe, tournedos, filet de bœuf, rôti de veau, côte de veau, tendron de veau, sauté de veau, osso buco, jarret de veau, paupiettes, rognons, foie de veau, foie de volaille, tête de veau, langue de bœuf, côtelettes d’agneau, carré d’agneau, navarin, souris d’agneau, sauté d’agneau, viande de cheval, chevreuil, sanglier, viande à kebab, boulettes de viande, boulettes de bœuf, haché de veau, sauté de porc, échine de porc, palette de porc, jambonneau, filet de porc, longe de porc, côtes de porc, travers, ribs, spare ribs, porc au caramel
+VIA poulet: filet de poulet, filets de poulet, aiguillettes de poulet, pilons de poulet, ailes de poulet, hauts de cuisse, haut de cuisse de poulet, poulet fermier, poulet label rouge, pintade, caille, cailles, oie, canette, canard, cuisses de canard, aiguillettes de canard, rôti de dinde, sauté de dinde, cuisse de dinde, blanc de dinde, escalope de poulet, poulet mariné, brochettes de poulet, chipolatas de volaille, merguez de volaille, saucisses de volaille
+VIA jambon: jambon de Bayonne, jambon de Parme, jambon sec, jambon fumé, jambon braisé, jambon à l’os, jambon de dinde, jambon de poulet, blanc de dinde tranches, coppa, bresaola, pancetta, mortadelle, salami, chorizo doux, chorizo fort, saucisson sec, saucisson à l’ail, saucisson brioché, saucisse sèche, pâté en croûte, terrine, terrine de campagne, mousse de canard, mousse de foie, galantine, boudin noir, boudin blanc, andouille, andouillette, cervelas, saucisse de Morteau, saucisse fumée, saucisse de Francfort, knackis, lardons fumés, lardons nature, allumettes de jambon, poitrine fumée, lard fumé, viande des Grisons, rillettes de porc, rillettes de canard, rillettes de poulet, magret fumé, gésiers, foie gras de canard
+VIA poisson: bar, loup, dorade, daurade, sole, lieu noir, lieu jaune, merlu, maquereau, maquereaux, sardines fraîches, truite, rouget, raie, lotte, flétan, haddock, hareng, harengs, églefin, tilapia, pangasius, espadon, saumon frais, pavé de saumon, pavés de saumon, filet de saumon, dos de cabillaud, filet de cabillaud, filets de poisson, filet de lieu, thon rouge, crabe, tourteau, homard, langouste, langoustines, gambas, crevettes roses, crevettes grises, crevettes cuites, crevettes crues, calamars, calmars, seiche, poulpe, bulots, coques, palourdes, couteaux, bigorneaux, oursins, œufs de lump, œufs de saumon, caviar, saumon fumé tranches, truite fumée tranches, maquereaux fumés, haddock fumé, anguille fumée, surimi râpé, fruits de mer, plateau de fruits de mer
+EPS pates: pâtes complètes, pâtes sans gluten, macaronis, coquillettes, penne, fusilli, farfalle, tagliatelles, linguine, rigatoni, conchiglie, orzo, pâtes alphabet, pâtes à lasagnes, feuilles de lasagnes, nouilles chinoises, nouilles udon, nouilles soba, ramen, nouilles instantanées, vermicelles chinois
+EPS riz: riz complet, riz thaï, riz sauvage, riz parfumé, riz long, riz pour risotto, riz pour paella, riz rouge, riz noir, riz cantonais, riz en sachets, blé, ebly, orge, épeautre, sarrasin, millet, fonio, tapioca, polenta, couscous, graine de couscous, semoule de couscous, purée, flocons de pommes de terre, purée mousseline, lentilles corail, lentilles vertes, lentilles beluga, pois cassés, haricots secs, fèves sèches, haricots mungo, flocons de quinoa
+EPS conserve: conserves, conserve, champignons en conserve, haricots verts en conserve, petits pois en conserve, carottes en conserve, maïs en boîte, ratatouille, cassoulet, raviolis en boîte, chili con carne, lentilles cuisinées, choucroute garnie, petit salé aux lentilles, couscous en boîte, saucisses lentilles, maquereaux en conserve, maquereaux à la tomate, rillettes de thon, rillettes de saumon, miettes de thon, miettes de crabe, thon au naturel, thon à l’huile, sardines à l’huile, tomates pelées, purée de tomates, passata, tomates séchées, poivrons grillés, artichauts marinés, cœurs de palmier, cœurs d’artichaut, asperges en bocal, pickles, oignons frits, piments au vinaigre, salsifis en conserve, betteraves en bocal, fruits au sirop, salade de fruits en boîte, pêches au sirop, ananas au sirop, compote en bocal
+EPS sauce: sauce carbonara, sauce curry, sauce béarnaise, sauce hollandaise, sauce samouraï, sauce algérienne, sauce blanche, sauce burger, sauce piquante, sauce aigre-douce, sauce teriyaki, sauce worcestershire, sauce au poivre, sauce chasseur, sauce napolitaine, sauce arrabbiata, sauce pour pâtes, sauce pizza, sauce salade, sauce tartare, tabasco, sriracha, crème de balsamique, vinaigre balsamique, vinaigre de cidre, vinaigre de vin, vinaigre de riz, vinaigre de framboise, huile de colza, huile de sésame, huile de noix, huile de coco, huile de friture, huile de pépins de raisin, huile pimentée, aïoli, rouille, tapenade, tahini, pâte de curry, pâte de piment, mirin, wasabi, gingembre mariné, algues nori, feuilles de nori, sauce poisson, crème de coco, fond de volaille, fumet de poisson, aide culinaire, sel fin, fleur de sel, sel de Guérande, sel aux herbes, poivre noir, poivre en grains, poivre blanc, mélange cinq baies, gingembre moulu, clou de girofle, clous de girofle, cardamome, anis étoilé, badiane, coriandre moulue, cumin moulu, piment d’Espelette, piment de Cayenne, paprika fumé, cannelle moulue, noix de muscade, ail en poudre, oignon en poudre, ail semoule, herbes séchées, persil séché, ciboulette séchée, estragon séché, aneth séché, sauge séchée, épices à couscous, épices à colombo, colombo, tandoori, zaatar, sumac, mélange d’épices, levure maltée, graines de chia, graines de lin, graines de courge, graines de tournesol, graines de sésame, sésame, graines germées
+EPS apero: noix de cajou, pistaches, mélange apéritif, apéritif, gressins, bretzels, curly, tuc, crackers apéritif, tortillas chips, chips nature, chips au paprika, chips à l’ancienne, biscuits salés, olives vertes, olives noires, olives dénoyautées, croûtons, chapelure panko, panko, cacahuètes grillées, amandes grillées, graines apéritives, pop-corn salé
+EPS soupe: velouté, soupe en brique, soupe déshydratée, soupe miso, bouillon de poule, bouillon déshydraté, cubes de bouillon
+EPSU biscuits: gâteau, gâteaux, gâteaux secs, cookies, galettes bretonnes, palets bretons, sablés, petits beurre, boudoirs, langues de chat, spéculoos, financiers, cakes, quatre-quarts, brownies, gaufres, gaufrettes, pancakes, crêpes industrielles, barres chocolatées, biscuits fourrés, biscuits au chocolat, biscuits petit-déjeuner, biscuits sans gluten, pain d’épices tranché, roulés, madeleines longues, cake aux fruits, panettone, stollen, brioches individuelles, pains au lait, pitch, petits pains au lait, goûters, gâteaux individuels
+EPSU chocolat: chocolat noir, chocolat au lait, chocolat blanc, chocolat noisettes, chocolat à cuire, tablette de chocolat, chocolats, boîte de chocolats, truffes en chocolat, rochers, bouchées chocolat, bonbons chocolat, pâte d’amande, pralin, praliné, noix de coco râpée, vermicelles en chocolat, sucre perlé, colorant alimentaire, gélatine, agar-agar, nappage, coulis de fruits, coulis de framboise, préparation pour gâteau, préparation pancakes, préparation crêpes, préparation brownie, chocolat chaud, poudre de cacao
+EPSU: sucre roux, sucre de canne, sucre complet, sucre en morceaux, édulcorant, stévia, sirop d’agave, sirop de glucose, mélasse, chewing-gum, chewing-gums, sucettes, guimauve, guimauves, chamallows, nougat, nougats, pâtes de fruits, réglisse, dragées, calissons, marrons glacés, caramels, bonbons acidulés, bonbons gélifiés, fraises Tagada, oursons, sucre d’orge, cotillons, lait concentré, lait concentré sucré, lait en poudre, café moulu, café en grains, café décaféiné, café en dosettes, dosettes café, chicorée, infusion, thé vert, thé noir, thé à la menthe, rooibos, verveine, camomille, cappuccino, marmelade, marmelade d’orange, confiture de fraises, confiture d’abricots, confiture de framboises, gelée, beurre de cacahuète, purée d’amande, purée de noisette, crème de pistache, pruneaux, abricots secs, raisins secs, dattes, figues sèches, cranberries séchées, noisettes, noix de pécan, noix du Brésil, noix de macadamia, mélange de fruits secs, corn flakes, granola, porridge, céréales au chocolat, galettes de riz soufflé, riz soufflé, biscottes complètes, pain grillé suédois, tartines craquantes, compote de pommes en bocal, sirop de grenadine, miel de fleurs, miel d’acacia, sucre glace vanillé
+BOI: eau aromatisée, eau minérale, eau de source, bouteille d’eau, bouteilles d’eau, pack d’eau, limonade, tonic, ginger ale, ginger beer, jus multifruits, jus d’ananas, jus de raisin, jus de pamplemousse, jus de tomate, jus de carotte, jus de citron, nectar, nectar d’abricot, smoothie, kombucha, boisson énergisante, café glacé, thé froid, soda zéro, cola, cola zéro, eau de coco, boisson végétale, whisky, vodka, gin, pastis, liqueur, limoncello, crème de cassis, crémant, prosecco, mousseux, vin rosé, vin pétillant, bière sans alcool, bière blonde, bière blanche, bière ambrée, panaché, martini, apérol, Lillet, cognac, armagnac, calvados, tequila, saké, vin chaud, sangria, spritz, vin de table, bordeaux, bourgogne, côtes-du-rhône, muscadet, beaujolais
+BEBE: lait 1er âge, lait 2e âge, lait 3e âge, lait de croissance, lait bébé, purée bébé, gourdes bébé, compotes bébé, biscuits bébé, petits pots bébé, pots bébé, tétine, tétines, sucette bébé, crème bébé, shampoing bébé, gel lavant bébé, lait de toilette, eau nettoyante bébé, cotons bébé, couches culottes, couches lavables, mouche-bébé, dosettes de sérum, sérum phy, bavoirs, lingettes bébé, liniment oléo-calcaire, eau minérale bébé, céréales infantiles, crème pour le change
+HYG: gel lavant intime, démaquillant, lait démaquillant, eau micellaire, lingettes démaquillantes, cotons démaquillants, disques démaquillants, crème mains, crème pour les mains, baume à lèvres, stick à lèvres, rouge à lèvres, mascara, fond de teint, maquillage, vernis à ongles, dissolvant, laque, gel coiffant, cire coiffante, mousse coiffante, coloration, élastiques à cheveux, chouchous, brosse à cheveux, peigne, lime à ongles, coupe-ongles, pince à épiler, préservatifs, test de grossesse, test d’ovulation, paracétamol, doliprane, ibuprofène, sirop pour la toux, pastilles pour la gorge, vitamines, compléments alimentaires, lames de rasoir, rasoir jetable, rasoirs jetables, crème à raser, gel à raser, après-rasage, baume après-rasage, parfum, eau de toilette, eau de parfum, crème visage, crème de jour, crème de nuit, sérum visage, masque visage, gommage, lait corps, lait pour le corps, huile corps, huile pour le corps, crème corps, savon liquide, savon mains, gel hydroalcoolique, masques chirurgicaux, masques, cup menstruelle, culottes menstruelles, bain moussant, sels de bain, autobronzant, après-soleil, lait solaire, spray solaire, anti-moustique, spray anti-moustiques, crème anti-moustiques, désinfectant, antiseptique, compresses, sparadrap, thermomètre, brosse à dents électrique, recharges brosse à dents, brossettes, pommade, crème dépilatoire, bandes de cire, rasoir femme, mouchoirs en papier, papier toilette humide, serviettes de bain, gants de toilette, éponge de bain, fleur de douche, déodorant spray, déodorant bille, déodorant stick, shampoing sec, après-shampooing, masque cheveux, huile cheveux, sérum cheveux, gel douche homme, savon solide, shampoing solide
+ENT: spray dégraissant, dégraissant, nettoyant vitres, lave-vitres, nettoyant sol, nettoyant salle de bain, nettoyant cuisine, nettoyant four, nettoyant inox, crème à récurer, poudre à récurer, cif, serpillière, balai, balai-brosse, balai espagnol, pelle et balayette, seau, chiffons, chiffon microfibre, microfibres, lingettes désinfectantes, désodorisant, parfum d’ambiance, diffuseur, bougie parfumée, bougie, anticalcaire, déboucheur, destop, sacs aspirateur, insecticide, anti-mites, piège à mouches, raid, ampoules, piles AA, piles AAA, piles bouton, scotch, ruban adhésif, papier cadeau, enveloppes, timbres, stylos, stylo, crayons, cahier, cahiers, cartouches d’encre, ramette de papier, papier imprimante, boîtes de conservation, boîtes hermétiques, gobelets, gobelets en carton, assiettes en carton, couverts jetables, serviettes en papier, serviettes de table, pailles, nappe, cure-dents, briquet, bouteille de gaz, bois de chauffage, granulés de bois, désherbant, terreau, engrais, bouquet de fleurs, fleurs, plante, capsules de lessive, lessive liquide, lessive en poudre, assouplissant, tablettes lave-vaisselle, capsules lave-vaisselle, sel lave-vaisselle, produit lave-vaisselle, liquide lave-vaisselle, savon noir, savon de Marseille, cristaux de soude, percarbonate, vinaigre blanc, alcool ménager, pierre d’argent, cire pour meubles, produit parquet, produit WC, gel WC, bloc WC, brosse WC, pastilles WC, torchons, essuie-mains, gants jetables, sacs zip, sacs congélation zip, papier sulfurisé, moules en papier, caissettes, bougies chauffe-plat, allume-gaz, lave-glace, liquide lave-glace, antigel, sac de courses, sacs réutilisables, cintres, pinces à linge, étendoir, filtre à eau, cartouches filtrantes
+ANI: nourriture chat, nourriture chien, nourriture poisson, nourriture oiseaux, nourriture lapin, granulés lapin, foin, sable à chat, litière agglomérante, os à mâcher, bâtonnets à mâcher, shampoing chien, anti-puces, pipette anti-puces, collier anti-puces, vermifuge, jouet chat, jouet chien, gamelle, laisse, collier, harnais, sachets fraîcheur, croquettes chaton, croquettes chiot, pâtée chaton, lait pour chat, herbe à chat, cage, aquarium, copeaux, graines perroquet, graisse pour oiseaux, boules de graisse
+SURG: crevettes surgelées, poisson surgelé, filets de cabillaud surgelés, saumon surgelé, colin surgelé, moules surgelées, noix de Saint-Jacques surgelées, fruits de mer surgelés, galettes de légumes, plats cuisinés surgelés, lasagnes surgelées, pain surgelé, baguettes surgelées, viennoiseries surgelées, pains au chocolat surgelés, sorbet, sorbets, cônes glacés, esquimaux, glace au chocolat, pot de glace, crème glacée, mochis glacés, tarte surgelée, quiche surgelée, pommes noisettes, pommes dauphines, rösti, croquettes de pommes de terre, potatoes, wedges, frites au four, galettes de pommes de terre, mangue surgelée, avocat surgelé, fruits surgelés, framboises surgelées, myrtilles surgelées, herbes surgelées, oignons surgelés, ail surgelé, échalotes surgelées, wok de légumes, ratatouille surgelée, poêlée de légumes, poêlée de champignons, champignons surgelés, chou-fleur surgelé, carottes surgelées, mélange de légumes, soupe surgelée, nems surgelés, samoussas surgelés, pizzas surgelées, burgers surgelés, cordons bleus surgelés, nuggets surgelés, poulet pané, aiguillettes panées, poisson pané surgelé, bâtonnets de poisson, fish sticks, gratin surgelé, hachis parmentier surgelé, paëlla surgelée, risotto surgelé, légumes pour soupe, purée surgelée, épinards hachés surgelés, petits pois carottes surgelés, glace vanille fraise, bûche glacée chocolat, vacherin glacé, profiteroles surgelées
+`
+
+/** Les autres façons de dire, pour le référentiel élargi. */
+export const ALIAS_PLUS = `
+raclette,fromage raclette,fromage pour raclette=fromage à raclette
+mont d’or chaud,mont dor,boîte chaude=mont d’or
+pommes golden,golden=pomme golden
+granny smith,pomme granny smith=pomme granny
+pink lady=pomme pink lady
+purée en flocons,purée mousseline,mousseline=purée
+levure=levure chimique
+chocolat en tablette,tablettes de chocolat=tablette de chocolat
+kinder,milka,côte d’or,lindt=chocolat au lait
+mars,twix,snickers,kitkat,bounty,lion=barres chocolatées
+haribo,dragibus,carambar=bonbons
+mentos,hollywood,freedent=chewing-gum
+schweppes,indian tonic=tonic
+red bull,monster=boisson énergisante
+ricard,pastis 51=pastis
+coca zéro,coca zero,pepsi max=soda zéro
+doliprane 1000,efferalgan,dafalgan=paracétamol
+advil,nurofen=ibuprofène
+cif crème=crème à récurer
+sanytol,dettol=désinfectant
+st marc=nettoyant sol
+mr propre,monsieur propre=nettoyant multi-usage
+lave vitre=lave-vitres
+sopalin cuisine=essuie-tout
+ebly blé=ebly
+corn flakes kellogg’s,kellogg’s,special k,chocapic,trésor,miel pops=céréales
+ricoré instantané=chicorée
+pom’potes,pompotes=gourdes de compote
+babybell,mini babybel=babybel
+saint nectaire=saint-nectaire
+pont l’évêque=pont-l’évêque
+st agur=saint-agur
+st marcellin=saint-marcellin
+gruyère suisse aop=gruyère suisse
+bleu d’auvergne aop=bleu d’Auvergne
+tagada=fraises Tagada
+petit beurre,lu petit beurre=petits beurre
+prince,pépito,granola biscuit,petits écoliers=biscuits au chocolat
+belvita=biscuits petit-déjeuner
+bonne maman=confiture
+st michel=galettes bretonnes
+pitch brioche=pitch
+harrys,harry’s=pain de mie
+jacquet=pain de mie
+heudebert=biscottes
+cracotte,cracottes=tartines craquantes
+wasa=pain grillé suédois
+knorr=soupe déshydratée
+liebig=soupe en brique
+herta=jambon
+fleury michon=jambon
+justin bridou=saucisson sec
+cochonou=saucisson sec
+daunat=sandwich
+sushi=sushis
+maki=makis
+nem=nems
+samoussa,samosa,samosas=samoussas
+accra=accras
+falafel=falafels
+quiches=quiche
+pizza fraiche,pizza à cuire=pizza fraîche
+poulet rôti cuit,poulet roti=poulet rôti
+crevette=crevettes
+gambas surgelées=crevettes surgelées
+saint-jacques=noix de Saint-Jacques
+bâtonnets de surimi=surimi
+tofu nature=tofu
+yaourt grec nature=yaourt grec
+fromage blanc nature=fromage blanc
+faisselles=faisselle
+crème glacée vanille=glace à la vanille
+magnum,cornetto=cônes glacés
+eskimo=esquimaux
+mochi=mochis glacés
+fraises surgelées=fruits surgelés
+eau en bouteille=bouteille d’eau
+bière pression=bière blonde
+heineken,kronenbourg,1664,leffe,desperados,corona=bière
+`
