@@ -23,7 +23,7 @@ export function CompagnonPage({ onClose, onShop }: { onClose: () => void; onShop
   const [bienvenue, setBienvenue] = useState<{ species: string; name: string } | null>(null)
   return (
     <>
-      <Page title={state.pet ? state.pet.name : 'Notre petit compagnon'} onClose={onClose} trailing={<StarsPill />} scrollKey={state.pet ? 'compagnon' : 'adoption'}>
+      <Page title={state.pet ? state.pet.name : 'Choisir un compagnon'} onClose={onClose} trailing={<StarsPill />} scrollKey={state.pet ? 'compagnon' : 'adoption'}>
         {state.pet ? <PetView pet={state.pet} onShop={onShop} /> : <Adopt onAdopte={setBienvenue} />}
       </Page>
       {bienvenue && <Bienvenue {...bienvenue} onMaison={onClose} onRester={() => setBienvenue(null)} />}
@@ -88,10 +88,8 @@ function Adopt({ onAdopte }: { onAdopte: (x: { species: string; name: string }) 
 
   return (
     <div className="px-4">
-      <p className="-mt-1 px-1 text-sous text-brume">Adoptez ensemble un petit compagnon qui grandira à vos côtés !</p>
-
       {/* son caractère, en grand : on sait tout de suite qui on adopte */}
-      <section className="relative mt-4 overflow-hidden rounded-[26px] p-4 pb-3.5 transition-colors duration-300" style={{ background: `linear-gradient(165deg, ${c.fond} 0%, #FFFFFF 135%)` }} aria-live="polite">
+      <section className="relative overflow-hidden rounded-[22px] p-3.5 transition-colors duration-300" style={{ background: `linear-gradient(165deg, ${c.fond} 0%, #FFFFFF 135%)` }} aria-live="polite">
         <button
           type="button"
           onClick={() => {
@@ -99,14 +97,14 @@ function Adopt({ onAdopte }: { onAdopte: (x: { species: string; name: string }) 
             jouer(sonCompagnon(species))
             sautille(figure.current)
           }}
-          className="presse absolute right-3 top-3 flex h-9 w-9 items-center justify-center rounded-full bg-white/80"
+          className="presse absolute right-2 top-2 grid h-11 w-11 place-items-center rounded-full bg-white/80"
           style={{ color: c.encre }}
           aria-label={`Écouter le ${sp.name.toLowerCase()}`}
         >
           <Volume2 size={18} strokeWidth={2.4} />
         </button>
         <div className="flex items-center gap-3.5">
-          <span ref={figure} className="block w-[104px] shrink-0" style={{ transformOrigin: '50% 100%' }}>
+          <span ref={figure} className="compagnon-figure block shrink-0" style={{ transformOrigin: '50% 100%' }}>
             <PetFigure pet={{ species, outfit: null }} className="w-full" />
           </span>
           <div className="min-w-0 flex-1 pr-8">
@@ -131,7 +129,8 @@ function Adopt({ onAdopte }: { onAdopte: (x: { species: string; name: string }) 
         </div>
       </section>
 
-      <div className="mt-3 grid grid-cols-4 gap-2">
+      <h2 id="choix-animaux" className="mb-2 mt-4 px-1 font-rond text-corps font-extrabold">Les compagnons</h2>
+      <div className="compagnon-choix" role="group" aria-labelledby="choix-animaux">
         {SPECIES.map((x) => {
           const on = x.key === species
           return (
@@ -142,7 +141,7 @@ function Adopt({ onAdopte }: { onAdopte: (x: { species: string; name: string }) 
               aria-label={`${x.prenom}, le ${x.name.toLowerCase()}`}
               className={`presse flex flex-col items-center rounded-[20px] px-1 pb-2 pt-2.5 transition-shadow ${on ? 'bg-teinte-doux ring-[2.5px] ring-teinte' : 'bg-carte shadow-carte'}`}
             >
-              <span data-figure className="block w-[60px]">
+              <span data-figure className="block w-full max-w-[57px]">
                 <PetFigure pet={{ species: x.key, outfit: null }} className="w-full" />
               </span>
               {/* son prénom, pas son espèce : on voit bien que c'est un pingouin */}
@@ -150,23 +149,6 @@ function Adopt({ onAdopte }: { onAdopte: (x: { species: string; name: string }) 
             </button>
           )
         })}
-      </div>
-
-      <div className="groupe mt-5">
-        <Row icon={<Heart size={22} className="text-[#E77BA0]" fill="#E77BA0" />} text="Nourrissez-le, câlinez-le et jouez avec lui pour le faire grandir." />
-        <Row
-          icon={<BagIcon size={26} />}
-          text={
-            state.family.food ? (
-              `Un repas par jour. Il reste ${state.family.food} repas à la maison.`
-            ) : (
-              <>
-                Un repas par jour : {FOOD.meals} repas pour {FOOD.cost} <Art name="picto-etoile" size={16} className="inline-block -translate-y-px" />
-              </>
-            )
-          }
-        />
-        <Row icon={<Art name="lit-panier" size={28} />} text="Décorez son petit coin et offrez-lui des accessoires." last />
       </div>
 
       <Btn
@@ -190,6 +172,28 @@ function Adopt({ onAdopte }: { onAdopte: (x: { species: string; name: string }) 
           </>
         )}
       </Btn>
+      <details className="nidoo-details mt-4 rounded-[16px] border border-trait bg-carte">
+        <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 px-4 text-sous font-bold">
+          Comment s’en occuper ?
+          <ChevronRight size={16} className="nidoo-details-flèche shrink-0 text-brume" aria-hidden="true" />
+        </summary>
+        <div className="border-t border-trait">
+          <Row icon={<Heart size={22} className="text-[#E77BA0]" fill="#E77BA0" />} text="Nourrissez-le, câlinez-le et jouez avec lui pour le faire grandir." />
+          <Row
+            icon={<BagIcon size={26} />}
+            text={
+              state.family.food ? (
+                `Un repas par jour. Il reste ${state.family.food} repas à la maison.`
+              ) : (
+                <>
+                  Un repas par jour : {FOOD.meals} repas pour {FOOD.cost} <Art name="picto-etoile" size={16} className="inline-block -translate-y-px" />
+                </>
+              )
+            }
+          />
+          <Row icon={<Art name="lit-panier" size={28} />} text="Décorez son petit coin et offrez-lui des accessoires." last />
+        </div>
+      </details>
     </div>
   )
 }
@@ -333,10 +337,12 @@ function PetView({ pet, onShop }: { pet: Pet; onShop: (shop: Shop) => void }) {
     void run((a) => a.dressPet(family.id, { outfit: pet.outfit, bed: pet.bed, name: pet.name, ...patch }))
   }
 
+  const progression = next ? Math.max(0, Math.min(100, Math.round(((pet.love - stage.min) / (next.min - stage.min)) * 100))) : 100
+
   return (
     <div className="px-4">
       {/* la scène : il vit, on voit l'effet de chaque geste */}
-      <div className="relative mt-1 h-[268px] overflow-hidden rounded-[28px] shadow-carte" style={{ background: 'linear-gradient(180deg, #D9ECFF 0%, #F1F7FF 54%, #CFEAC0 54.4%, #BBDFA6 100%)' }}>
+      <div className="compagnon-scene relative mt-1 overflow-hidden rounded-[24px] shadow-carte" style={{ background: 'linear-gradient(180deg, #D9ECFF 0%, #F1F7FF 54%, #CFEAC0 54.4%, #BBDFA6 100%)' }}>
         <span className="absolute left-[8%] top-[10%] h-[40px] w-[96px] rounded-full bg-white/70 blur-[6px]" />
         <span className="absolute right-[10%] top-[18%] h-[30px] w-[70px] rounded-full bg-white/60 blur-[6px]" />
         {/* chacun a son ombre douce sur l'herbe (les images n'en portent plus : elle y était dessinée en gris clair,
@@ -377,26 +383,6 @@ function PetView({ pet, onShop }: { pet: Pet; onShop: (shop: Shop) => void }) {
         )}
       </div>
 
-      {/* son prénom (il vient avec lui : on ne le change pas), son âge, son amour */}
-      <div className="mt-4 flex items-center gap-2 px-1">
-        <p className="min-w-0 flex-1 truncate font-rond text-titre1">{pet.name}</p>
-        <span className="shrink-0 rounded-full bg-teinte-doux px-3 py-1 text-legende font-semibold text-teinte-fonce">{stage.label}</span>
-      </div>
-      <div className="mt-2 px-1">
-        <div className="flex items-baseline justify-between text-note text-brume">
-          <span className="flex items-center gap-1 font-semibold text-[#D45D88]">
-            <Heart size={13} fill="#E77BA0" strokeWidth={0} /> {pet.love} d’amour
-          </span>
-          <span>{next ? `${Math.round(Math.min(100, ((pet.love - stage.min) / (next.min - stage.min)) * 100))} % · encore ${next.min - pet.love} ♥ pour devenir ${next.label.toLowerCase()}` : 'il a tout l’amour du monde'}</span>
-        </div>
-        <div className="mt-1.5 h-[8px] overflow-hidden rounded-full bg-remplissage">
-          <div
-            className="h-full rounded-full transition-all duration-700"
-            style={{ width: `${next ? Math.min(100, ((pet.love - stage.min) / (next.min - stage.min)) * 100) : 100}%`, background: 'linear-gradient(90deg, #F5A3BF, #E77BA0)' }}
-          />
-        </div>
-      </div>
-
       {mood !== 'bien' && (
         <div className="mt-3 flex gap-3 rounded-[18px] bg-peche-doux px-4 py-3">
           <Frown size={20} strokeWidth={2.3} className="mt-0.5 shrink-0 text-peche-fonce" />
@@ -404,8 +390,8 @@ function PetView({ pet, onShop }: { pet: Pet; onShop: (shop: Shop) => void }) {
         </div>
       )}
 
-      {/* les gestes du jour */}
-      <div className="mt-4 grid grid-cols-2 gap-2.5">
+      <h2 className="mb-2 mt-4 px-1 font-rond text-titre3">Soins du jour</h2>
+      <div className="compagnon-soins">
         <Action
           icon={<CareIcon k="compagnon" size={34} />}
           title={fed ? 'Nourri' : 'Nourrir'}
@@ -439,6 +425,27 @@ function PetView({ pet, onShop }: { pet: Pet; onShop: (shop: Shop) => void }) {
           ))}
         </div>
       )}
+
+      <div className="mt-5 flex flex-wrap items-center gap-2 px-1">
+        <h2 className="min-w-0 flex-1 font-rond text-titre3">Sa croissance</h2>
+        <span className="shrink-0 rounded-full bg-teinte-doux px-3 py-1 text-legende font-semibold text-teinte-fonce">{stage.label}</span>
+      </div>
+      <div className="mt-2 px-1">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-2 text-note text-brume">
+          <span className="flex items-center gap-1 font-semibold text-[#D45D88]">
+            <Heart size={13} fill="#E77BA0" strokeWidth={0} /> {pet.love} d’amour
+          </span>
+          <span>{next ? `${progression} % · encore ${next.min - pet.love} ♥ pour devenir ${next.label.toLowerCase()}` : 'il a tout l’amour du monde'}</span>
+        </div>
+        <div
+          role="progressbar"
+          aria-label="Croissance du compagnon"
+          aria-valuenow={progression}
+          className="mt-1.5 h-[8px] overflow-hidden rounded-full bg-remplissage"
+        >
+          <div className="h-full rounded-full transition-all duration-700" style={{ width: `${progression}%`, background: 'linear-gradient(90deg, #F5A3BF, #E77BA0)' }} />
+        </div>
+      </div>
 
       {/* ses affaires */}
       <Things title="Sa tenue" empty="Nœud, bandana, bonnet, petit pull : à l’animalerie." items={outfits} value={pet.outfit} onPick={(k) => dress({ outfit: k })} onShop={() => onShop('animalerie')} />
@@ -476,7 +483,7 @@ function Action({ icon, title, sub, onClick, done, muted, urgent }: { icon: Reac
         <span className="flex items-center gap-1 text-corps font-semibold">
           {title} {done && <Check size={15} strokeWidth={3} className="text-vert-fonce" />}
         </span>
-        <span className="block truncate text-note text-brume">{sub}</span>
+        <span className="block break-words text-note leading-snug text-brume">{sub}</span>
       </span>
     </button>
   )

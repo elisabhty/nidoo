@@ -44,7 +44,7 @@ export function DefisDuJour({ avent, onOpen, enHaut = false }: { avent: null | {
   const tousFaits = faits === lignes.length
   return (
     <section className={enHaut ? 'mt-3' : 'mt-6'} aria-labelledby="home-defis">
-      <div className="mb-2 flex items-baseline justify-between gap-2 px-1">
+      <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2 px-1">
         <h2 id="home-defis" className="font-rond text-titre3">Défis du jour</h2>
         {/* où on en est : ce qu'il reste à gagner, puis « 2 sur 3 » */}
         {!tousFaits && (
@@ -84,11 +84,7 @@ export function DefisDuJour({ avent, onOpen, enHaut = false }: { avent: null | {
               <span className="maison-defi-visuel" aria-hidden="true"><Art name={l.art} size={42} /></span>
               <span className="min-w-0">
                 <span className="block text-sous font-extrabold leading-tight">{l.titre}</span>
-                {/* une ligne seulement quand elle apprend quelque chose (« 2 réponses à lire », « 3 essais sur 6 ») ;
-                    la question et le thème du jour se découvrent en touchant */}
-                {(l.aide || (l.k === 'mot' && monMot) || l.k === 'avent') && (
-                  <span className="maison-defi-detail mt-0.5 line-clamp-2 text-legende font-semibold leading-snug">{l.aide ?? l.texte}</span>
-                )}
+                <span className="maison-defi-detail mt-0.5 line-clamp-2 text-legende font-semibold leading-snug">{l.aide ?? l.texte}</span>
               </span>
               {l.fait ? (
                 <span className="maison-defi-etat" aria-hidden="true"><Check size={14} strokeWidth={3} /></span>

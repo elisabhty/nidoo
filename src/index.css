@@ -1050,7 +1050,7 @@ html.kb-visible .editeur-legende.au-clavier { padding-bottom: 10px !important; }
   display: flex;
   position: relative;
   min-width: 0;
-  min-height: 104px;
+  min-height: 118px;
   flex-direction: column;
   align-items: flex-start;
   gap: 4px;
@@ -1087,6 +1087,7 @@ html.kb-visible .editeur-legende.au-clavier { padding-bottom: 10px !important; }
 /* les défis tous faits : une ligne, et les trois en petit */
 .maison-defis-faits {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 10px;
   min-height: 64px;
@@ -1098,8 +1099,8 @@ html.kb-visible .editeur-legende.au-clavier { padding-bottom: 10px !important; }
 .maison-defi-mini {
   display: grid;
   place-items: center;
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   border: 1px solid var(--defi-trait);
   border-radius: 12px;
   background: var(--defi-fond);
@@ -1115,7 +1116,6 @@ html.kb-visible .editeur-legende.au-clavier { padding-bottom: 10px !important; }
 .maison-pour-toi .maison-moment { border-bottom: 0; }
 .maison-pour-toi > .maison-ligne { border-top: 1px solid #eee8f1; }
 .maison-pour-toi > [aria-hidden="true"] + .maison-ligne { border-top: 0; }
-.maison-icone-jeu { background: #e6f2e7; }
 .maison-lieux-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
 .maison-lieux-4 .maison-lieu-image { width: 54px; height: 54px; }
 .maison-lieux-4 .maison-lieu:nth-child(1) .maison-lieu-image { background: #e3efe7; }
@@ -1255,3 +1255,43 @@ button.choix-perso { outline: none; -webkit-tap-highlight-color: transparent; }
 
 /* Qui de nous : les marches du podium montent du sol, l'une après l'autre (Elisa, 29 nov.) */
 @keyframes podiumMonte { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+
+/* Les écrans d'activité laissent d'abord place à ce qu'on peut y faire. */
+.jeux-grille {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.compagnon-figure { width: clamp(62px, 21vw, 94px); }
+.compagnon-choix {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+.compagnon-scene { height: clamp(188px, 33dvh, 246px); }
+.compagnon-soins, .potager-soins {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.potager-intro, .boutiques-intro {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 90px;
+  padding: 12px;
+  border-radius: 20px;
+}
+.potager-intro { background: #eaf3e6; color: #2a4634; }
+.boutiques-intro { background: #f9ece0; color: #593f31; }
+.potager-illustration, .boutiques-illustration { flex: none; max-width: 33%; height: auto; }
+.potager-progression { appearance: none; accent-color: #477653; border-radius: 8px; overflow: hidden; }
+.potager-progression::-webkit-progress-bar { background: #e5eee3; }
+.potager-progression::-webkit-progress-value { background: #477653; }
+.potager-progression::-moz-progress-bar { background: #477653; }
+html.grand-texte :is(.compagnon-soins, .potager-soins) { grid-template-columns: 1fr; }
+html.grand-texte .jeux-grille { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 350px) {
+  .compagnon-choix { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+  .potager-soins, .compagnon-soins { grid-template-columns: 1fr; }
+}
