@@ -24,6 +24,7 @@ import { etatDirect, retirerRendezVous, suivreRendezVous } from '../lib/direct'
 import { suivable } from '../lib/directRegles'
 import { estFerie, prochainsJoursSpeciaux } from '../lib/joursSpeciaux'
 import { anniversaireDe } from '../lib/naissance'
+import { CATEGORIES, categorieDe } from '../lib/categories'
 import { IncomingDrawing, markDrawingsSeen, useUnseenDrawings } from './drawing'
 import { DrawSheet } from './planche'
 import { Art, Avatar, Btn, choisir, confirmer, Envol, Segments, Sheet, Switch, ChampRequis, CHAMP_REQUIS, montrerDans, Volet } from './ui'
@@ -679,16 +680,10 @@ function Info({ icone, children, fleche, dernier }: { icone: React.ReactNode; ch
 
 // ───────── Nouvel événement ─────────
 
-const KINDS: { key: EventKind; label: string; art: string; aide: string; exemple: string }[] = [
-  { key: 'evenement', label: 'Événement', art: 'picto-fete', aide: 'Un moment en famille : un repas, une sortie, les vacances…', exemple: 'Quoi ? Ex. : Repas chez Mamie' },
-  { key: 'rdv', label: 'Rendez-vous', art: 'picto-lieu', aide: 'Un rendez-vous à une heure précise : médecin, école, coiffeur…', exemple: 'Quoi ? Ex. : Dentiste de Léa' },
-  { key: 'anniversaire', label: 'Anniversaire', art: 'picto-gateau', aide: 'Il revient tout seul chaque année, à la même date.', exemple: 'Anniversaire de… (son prénom)' },
-]
-export const eventArt = (k: string) => KINDS.find((x) => x.key === k)?.art ?? 'picto-fete'
+export const eventArt = (k: string) => categorieDe(k).art
 export function EventIcon({event,size=34,className=''}:{event:Pick<FamEvent,'kind'|'sticker'>;size?:number;className?:string}) {
   return event.sticker ? <StickerImg cle={event.sticker} className={`object-contain ${className}`} style={{width:size,height:size}} /> : <Art name={eventArt(event.kind)} size={size} className={className} />
 }
-const LIEU_EXEMPLE: Record<string, string> = { evenement: 'Ex. : Chez Mamie, à Lyon', rdv: 'Ex. : Cabinet du Dr Martin', anniversaire: 'Où se fête-t-il ?' }
 
 /** Qui est concerné (Elisa, 21 novembre : « les personnes concernées, de manière UI UX ») : une rangée de têtes,
  *  comme pour partager à quelqu'un sur iPhone. « Toute la famille » d'abord ; toucher une tête la coche. */
@@ -782,7 +777,6 @@ function TitreCarte({ icone: I, titre, extra }: { icone: typeof CalendarDays; ti
   )
 }
 const FACULTATIF = <span className="text-note text-brume">Facultatif</span>
-const NOTES_EXEMPLE: Record<string, string> = { evenement: 'Ajouter un détail (menu, qui apporte quoi…)', rdv: 'Ajouter un détail (papiers à apporter…)', anniversaire: 'Ajouter un détail (idée de cadeau…)' }
 
 /** Nouvel événement ; « day » : le jour touché dans la vue de la semaine. */
 /** Ajouter un événement, ou en modifier un (titre, type, jour, heure, lieu, qui, détails : tout se change). */
@@ -798,15 +792,15 @@ export function EventSheet({ onClose, day, kind: kind0 = 'evenement', event, tit
   const pad = (n: number) => String(n).padStart(2, '0')
   const [date, setDate] = useState(`${first.getFullYear()}-${pad(first.getMonth() + 1)}-${pad(first.getDate())}`)
   // « Toute la journée » se voit (avant, une case d'heure vide ne disait rien) ; un rendez-vous a une heure
-  const [journee, setJournee] = useState(event ? event.all_day : kind0 !== 'rdv')
-  // un week-end, des vacances : plusieurs jours d'affilée
-  const [plusieurs, setPlusieurs] = useState(!!event?.ends_on)
+  const [journee, setJournee] = useState(event ? event.all_day : categorieDe(kind0).journee)
+  // un week-end, des vacances : plusieurs jours d'affilée (des vacances le sont au départ)
+  const [plusieurs, setPlusieurs] = useState(event ? !!event.ends_on : !!categorieDe(kind0).plusieurs)
   const [fin, setFin] = useState(event?.ends_on ?? '')
   // « Répéter » : jamais, chaque jour, chaque semaine… (les rythmes en plus attendent la colonne repete)
   const repOk = useRepetitions(api, state.events)
   const [rep, setRep] = useState<Repete | null>(event && event.kind !== 'anniversaire' ? repeteDe(event) : null)
   const [repOuvert, setRepOuvert] = useState(false)
-  const [time, setTime] = useState(event && !event.all_day ? `${pad(first.getHours())}:${pad(first.getMinutes())}` : kind0 === 'rdv' ? '09:00' : '12:00')
+  const [time, setTime] = useState(event && !event.all_day ? `${pad(first.getHours())}:${pad(first.getMinutes())}` : categorieDe(kind0).heures[0])
   const [description, setDescription] = useState(event?.description ?? '')
   const [lieu, setLieu] = useState(event?.lieu ?? '')
   const [who, setWho] = useState<string[]>(event?.members ?? qui0)
@@ -831,13 +825,25 @@ export function EventSheet({ onClose, day, kind: kind0 = 'evenement', event, tit
   }, [repOuvert, stickersOpen])
   // les lieux déjà utilisés par la famille (les plus récents d'abord), proposés quand le champ est vide
   const lieuxConnus = useMemo(() => [...new Set([...state.events].sort((a, b) => b.starts_at.localeCompare(a.starts_at)).map((e) => e.lieu?.trim()).filter((x): x is string => !!x))], [state.events])
-  // l'heure proposée suit le genre (9h00 pour un rendez-vous, 12h00 pour un repas), tant qu'on ne l'a pas choisie
+  // l'heure, « toute la journée » et « plusieurs jours » suivent la catégorie (9h00 pour un rendez-vous, 12h00 pour un
+  // repas, des vacances sur plusieurs jours), tant qu'on ne les a pas choisis soi-même
   const heureTouchee = useRef(!!event)
+  const journeeTouchee = useRef(false)
+  const plusieursTouche = useRef(!!event?.ends_on)
   const changeKind = (k: EventKind) => {
+    const c = categorieDe(k)
     setKind(k)
-    if (k === 'rdv') setJournee(false)
-    if (k === 'evenement' && kind === 'rdv') setJournee(true)
-    if (!heureTouchee.current) setTime(k === 'rdv' ? '09:00' : '12:00')
+    if (!journeeTouchee.current) setJournee(c.journee)
+    if (!plusieursTouche.current) {
+      setPlusieurs(!!c.plusieurs)
+      // des vacances : une semaine au départ (on la change avec « Jusqu'au »), jamais une fin vide en rouge
+      if (c.plusieurs && !(fin > date)) {
+        const d = new Date(`${date}T12:00`)
+        d.setDate(d.getDate() + 7)
+        setFin(`${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`)
+      }
+    }
+    if (!heureTouchee.current) setTime(c.heures[0])
   }
   const choisirHeure = (h: string) => {
     heureTouchee.current = true
@@ -928,21 +934,25 @@ export function EventSheet({ onClose, day, kind: kind0 = 'evenement', event, tit
   const court = (d: Date, o: Intl.DateTimeFormatOptions) => d.toLocaleDateString('fr-FR', o).replace(/^./, (c) => c.toUpperCase())
   type Raccourci = { label: string; detail?: string; v: string; titre?: string }
   const suite: Raccourci[] = []
-  if (kind === 'rdv') {
+  const sorteDeRaccourcis = categorieDe(kind).raccourcis
+  const weekEnd = () => {
+    const samedi = dans(((6 - auj.getDay() + 7) % 7) || 7)
+    const dimanche = dans(((7 - auj.getDay()) % 7) || 7)
+    suite.push({ label: `Sam. ${samedi.getDate()}`, v: iso(samedi) }, { label: `Dim. ${dimanche.getDate()}`, v: iso(dimanche) })
+  }
+  if (sorteDeRaccourcis === 'semaine') {
     for (let n = 2; suite.length < 3 && n < 16; n++) {
       const d = dans(n)
       if (d.getDay() !== 0 && d.getDay() !== 6 && !estFerie(d)) suite.push({ label: court(d, { weekday: 'short', day: 'numeric' }), v: iso(d) })
     }
-  } else if (kind === 'evenement') {
+  } else if (sorteDeRaccourcis === 'weekend') {
+    weekEnd()
+  } else if (sorteDeRaccourcis === 'fetes') {
     const fetes = prochainsJoursSpeciaux(auj)
     // les noms longs, raccourcis sur leur puce (le nom proposé pour l'événement reste entier)
     const NOM_COURT: Record<string, string> = { 'Réveillon de Noël': 'Réveillon', 'Fête des grands-mères': 'Grands-mères', 'Fête des grands-pères': 'Grands-pères' }
     if (fetes.length) for (const j of fetes.slice(0, 3)) suite.push({ label: NOM_COURT[j.nom] ?? j.nom, detail: court(j.date, { day: 'numeric', month: 'short' }), v: iso(j.date), titre: j.titre ?? j.nom })
-    else {
-      const samedi = dans(((6 - auj.getDay() + 7) % 7) || 7)
-      const dimanche = dans(((7 - auj.getDay()) % 7) || 7)
-      suite.push({ label: `Sam. ${samedi.getDate()}`, v: iso(samedi) }, { label: `Dim. ${dimanche.getDate()}`, v: iso(dimanche) })
-    }
+    else weekEnd()
   }
   const jours: Raccourci[] = [{ label: 'Aujourd’hui', v: iso(auj) }, { label: 'Demain', v: iso(dans(1)) }, ...suite].filter((x, k, t) => t.findIndex((y) => y.v === x.v) === k)
   const surRaccourci = jours.some((j) => j.v === date)
@@ -960,7 +970,7 @@ export function EventSheet({ onClose, day, kind: kind0 = 'evenement', event, tit
   const autres = state.events.filter((e) => e.id !== event?.id)
   const sansAnniv = birthday ? state.members.filter((m) => !anniversaireDe(m, autres)) : []
   const avecAnniv = birthday ? state.members.map((m) => ({ m, e: anniversaireDe(m, autres) })).filter((x) => x.e) : []
-  const HEURES = kind === 'rdv' ? ['09:00', '14:00', '17:00'] : ['12:00', '16:00', '19:30']
+  const HEURES = categorieDe(kind).heures
   const heure = (h: string) => { const [a, b] = h.split(':'); return `${Number(a)}h${b}` }
   const dateDe = (v: string) => new Date(`${v}T12:00`)
   const dateCourte = (v: string) => {
@@ -994,16 +1004,17 @@ export function EventSheet({ onClose, day, kind: kind0 = 'evenement', event, tit
         {busy ? 'Enregistrement…' : event ? 'Enregistrer' : 'Ajouter à l’agenda'}
       </Btn>
     }>
-      {/* le genre : trois cartes basses (l'explication en dessous est partie, Elisa, 21 novembre) */}
-      <div className="grid grid-cols-3 gap-2 pt-1" role="group" aria-label="Le genre d’événement">
-        {KINDS.map((k) => {
+      {/* la catégorie : sept cartes basses, quatre par ligne (Elisa, 29 novembre : anniversaire, rendez-vous, repas en
+          famille, sortie, vacances, événement, autre) */}
+      <div className="grid grid-cols-4 gap-2 pt-1" role="group" aria-label="La catégorie">
+        {CATEGORIES.map((k) => {
           const on = kind === k.key
           return (
-            <button key={k.key} type="button" aria-pressed={on} onClick={(e) => { select(); changeKind(k.key); rebond(e.currentTarget.querySelector('img')) }}
-              className={`presse choix-pop relative flex h-[60px] flex-col items-center justify-center gap-0.5 rounded-[16px] text-[12.5px] font-bold transition-[box-shadow,background-color,color] duration-200 ${on ? 'bg-teinte-doux text-teinte-fonce shadow-[inset_0_0_0_1.5px_#7050D5]' : 'carte-evt bg-carte text-encre'}`}>
-              <Art name={k.art} size={27} />
-              {k.label}
-              {on && <span className="anim-pop absolute right-1.5 top-1.5 flex h-[17px] w-[17px] items-center justify-center rounded-full bg-teinte text-white"><Check size={10} strokeWidth={3.6} /></span>}
+            <button key={k.key} type="button" aria-pressed={on} aria-label={k.label} onClick={(e) => { select(); changeKind(k.key); rebond(e.currentTarget.querySelector('img')) }}
+              className={`presse choix-pop relative flex h-[62px] min-w-0 flex-col items-center justify-center gap-0.5 rounded-[16px] px-0.5 text-[12px] font-bold transition-[box-shadow,background-color,color] duration-200 ${on ? 'bg-teinte-doux text-teinte-fonce shadow-[inset_0_0_0_1.5px_#7050D5]' : 'carte-evt bg-carte text-encre'}`}>
+              <Art name={k.art} size={28} />
+              <span className="max-w-full truncate">{k.court}</span>
+              {on && <span className="anim-pop absolute right-1 top-1 flex h-[17px] w-[17px] items-center justify-center rounded-full bg-teinte text-white"><Check size={10} strokeWidth={3.6} /></span>}
             </button>
           )
         })}
@@ -1019,7 +1030,7 @@ export function EventSheet({ onClose, day, kind: kind0 = 'evenement', event, tit
           <div className="min-w-0 flex-1">
             <label htmlFor="event-name" className="mb-1.5 block px-0.5 text-note font-semibold text-brume">{birthday ? 'Anniversaire de…' : 'Nom de l’événement'} <span className="text-teinte" aria-hidden="true">*</span></label>
             <div className="champ-evt flex items-center rounded-[14px] bg-doux pl-3.5 pr-1 transition-shadow focus-within:shadow-[0_0_0_2px_rgba(112,80,213,0.35)]">
-              <input ref={nom} id="event-name" required className="h-11 min-w-0 flex-1 bg-transparent font-rond text-[18px] font-extrabold text-encre outline-none placeholder:font-sans placeholder:text-[16px] placeholder:font-medium placeholder:text-pale" placeholder={birthday ? 'Son prénom' : kind === 'rdv' ? 'Ex. : Dentiste de Léa' : 'Ex. : Repas chez Mamie'} maxLength={60} value={title} onChange={e => setTitle(e.target.value)} enterKeyHint="done" onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); e.currentTarget.blur() } }} />
+              <input ref={nom} id="event-name" required className="h-11 min-w-0 flex-1 bg-transparent font-rond text-[18px] font-extrabold text-encre outline-none placeholder:font-sans placeholder:text-[16px] placeholder:font-medium placeholder:text-pale" placeholder={categorieDe(kind).exemple} maxLength={60} value={title} onChange={e => setTitle(e.target.value)} enterKeyHint="done" onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); e.currentTarget.blur() } }} />
               {title && (
                 <button type="button" onPointerDown={(e) => e.preventDefault()} onClick={() => (tap(), setTitle(''), nom.current?.focus())} aria-label="Effacer le nom" className="presse anim-pop flex h-9 w-9 shrink-0 items-center justify-center">
                   <span className="flex h-[19px] w-[19px] items-center justify-center rounded-full bg-[rgba(60,56,82,0.32)] text-white"><X size={11} strokeWidth={3.4} /></span>
@@ -1109,7 +1120,7 @@ export function EventSheet({ onClose, day, kind: kind0 = 'evenement', event, tit
           <p className="mt-3 flex items-center gap-2 px-0.5 text-note text-brume"><Repeat size={14} className="text-teinte" /> Revient tout seul chaque année à cette date.</p>
         ) : (
           <>
-            <div className={`${ligne} mt-3 border-t border-trait/60 pt-3`}>Toute la journée<Switch on={journee} onChange={setJournee} label="Toute la journée" /></div>
+            <div className={`${ligne} mt-3 border-t border-trait/60 pt-3`}>Toute la journée<Switch on={journee} onChange={(v) => { journeeTouchee.current = true; setJournee(v) }} label="Toute la journée" /></div>
             <Volet ouvert={!journee}>
               <div className="flex gap-1.5 pt-2" role="group" aria-label="L’heure">
                 {HEURES.map((h) => (
@@ -1123,7 +1134,7 @@ export function EventSheet({ onClose, day, kind: kind0 = 'evenement', event, tit
               </div>
             </Volet>
             <Volet ouvert={journee}>
-              <div className={`${ligne} mt-2 border-t border-trait/60 pt-2`}>Sur plusieurs jours<Switch on={plusieurs} onChange={v => {setPlusieurs(v);if(v && !(fin > date)){const d=new Date(`${date}T12:00`);d.setDate(d.getDate()+1);setFin(iso(d))}}} label="Sur plusieurs jours" /></div>
+              <div className={`${ligne} mt-2 border-t border-trait/60 pt-2`}>Sur plusieurs jours<Switch on={plusieurs} onChange={v => {plusieursTouche.current = true;setPlusieurs(v);if(v && !(fin > date)){const d=new Date(`${date}T12:00`);d.setDate(d.getDate()+1);setFin(iso(d))}}} label="Sur plusieurs jours" /></div>
             </Volet>
             <Volet ouvert={journee && plusieurs}>
               <div className={`${ligne} mt-1`}>
@@ -1169,7 +1180,7 @@ export function EventSheet({ onClose, day, kind: kind0 = 'evenement', event, tit
       {/* Lieu */}
       <CarteEvt>
         <TitreCarte icone={MapPin} titre="Lieu" extra={FACULTATIF} />
-        <ChampLieu value={lieu} onChange={setLieu} placeholder={LIEU_EXEMPLE[kind] ?? 'Où ?'} recents={lieuxConnus} endroits={state.endroits} />
+        <ChampLieu value={lieu} onChange={setLieu} placeholder={categorieDe(kind).lieu} recents={lieuxConnus} endroits={state.endroits} />
       </CarteEvt>
 
       {/* Les personnes concernées (un anniversaire : tout en haut, sous son prénom) */}
@@ -1183,7 +1194,7 @@ export function EventSheet({ onClose, day, kind: kind0 = 'evenement', event, tit
       {/* Notes */}
       <CarteEvt>
         <TitreCarte icone={AlignLeft} titre="Notes" extra={FACULTATIF} />
-        <textarea id="event-details" className="block min-h-[84px] w-full resize-none rounded-[14px] bg-doux px-3.5 py-3 text-corps outline-none transition-shadow placeholder:text-pale focus:shadow-[0_0_0_2px_rgba(112,80,213,0.35)]" placeholder={NOTES_EXEMPLE[kind]} maxLength={500} value={description} onChange={e => setDescription(e.target.value)} aria-label="Notes" />
+        <textarea id="event-details" className="block min-h-[84px] w-full resize-none rounded-[14px] bg-doux px-3.5 py-3 text-corps outline-none transition-shadow placeholder:text-pale focus:shadow-[0_0_0_2px_rgba(112,80,213,0.35)]" placeholder={categorieDe(kind).notes} maxLength={500} value={description} onChange={e => setDescription(e.target.value)} aria-label="Notes" />
       </CarteEvt>
       {calendrier && (
         <ChoixDate
@@ -1292,7 +1303,8 @@ export function EventDetailSheet({ event, onClose }: { event: FamEvent; at?: Dat
   const author = state.members.find((m) => m.id === ev.created_by)
   // seule la personne qui l'a ajouté peut le modifier ou le supprimer (Elisa, 21 novembre) ;
   // un événement dont l'auteur n'est plus dans la maison reste modifiable par tous
-  const peutModifier = !author || author.id === state.me.id
+  // et son propre anniversaire, même ajouté par un proche : c'est le sien (Elisa, 29 nov. : « avec l'accord du membre »)
+  const peutModifier = !author || author.id === state.me.id || (ev.kind === 'anniversaire' && ev.members?.length === 1 && ev.members[0] === state.me.id)
   const fin = finDe(ev, at)
   // sur plusieurs jours : « Du samedi 28 au dimanche 29 novembre »
   const full = (joursEnPlus(ev)
@@ -1340,7 +1352,7 @@ export function EventDetailSheet({ event, onClose }: { event: FamEvent; at?: Dat
   ].filter(Boolean)
 
   return (
-    <Sheet title={KINDS.find((k) => k.key === ev.kind)?.label ?? 'Événement'} onClose={onClose}>
+    <Sheet title={categorieDe(ev.kind).label} onClose={onClose}>
       <div className="flex flex-col items-center pt-1 text-center">
         <span className="anim-pop relative">
           <span className="flotte-doux block">

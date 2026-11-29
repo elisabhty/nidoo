@@ -9,6 +9,10 @@ import { ENDROITS_MAX, nomPris, nomPropre, RAYON } from './endroits'
 import type { AdventDoor, AppFlag, Answer, Backend, Game, Partie, HouseCare, Pet, Plot, Circle, Drawing, DrawingData, Endroit, FamEvent, Family, FamilyState, Folder, JoinRequest, LiveEvent, LiveInvite, MyRequest, FolderItem, FolderMember, ListItem, Member, Moment, PollVote, Position, Reaction, StarEntry, Thought, Ecrit } from './types'
 import { compressImage, daysAgoKey, todayKey, uid } from './util'
 import { createSignedUrlCache } from './signedUrls'
+import { ancienGenre } from './categories'
+
+/** La base refuse une catégorie qu'elle ne connaît pas encore (avant 20261129160000_agenda_categories.sql). */
+const refusCategorie = (e: { code?: string; message?: string } | null) => !!e && e.code === '23514' && /events_kind_check/.test(e.message ?? '')
 import { ecrireCopie, effacerCopies, lireCopie } from './cacheEtat'
 
 /** Durée des liens signés des photos, en jours. */
@@ -884,11 +888,15 @@ export function createSupabaseBackend(): Backend {
     },
 
     async addEvent(fid, memberId, e) {
-      check(await sb.from('events').insert({ family_id: fid, created_by: memberId, ...e }))
+      const ligne = { family_id: fid, created_by: memberId, ...e }
+      let r = await sb.from('events').insert(ligne)
+      // une base qui n'a pas encore les catégories (repas, sortie, vacances, autre) : rangé en « événement »
+      if (refusCategorie(r.error)) r = await sb.from('events').insert({ ...ligne, kind: ancienGenre(ligne.kind) })
+      check(r)
     },
     async updateEvent(id, patch) {
-      check(
-        await sb
+      const envoyer = (p: typeof patch) =>
+        sb
           .from('events')
           .update({
             ...(patch.title !== undefined ? { title: patch.title.trim().slice(0, 60) } : {}),
@@ -904,11 +912,18 @@ export function createSupabaseBackend(): Backend {
             ...(patch.lieu !== undefined ? { lieu: patch.lieu?.trim().slice(0, 200) || null } : {}),
             ...(patch.members ? { members: patch.members } : {}),
           })
-          .eq('id', id),
-      )
+          .eq('id', id)
+          .select('id')
+      let r = await envoyer(patch)
+      if (refusCategorie(r.error) && patch.kind) r = await envoyer({ ...patch, kind: ancienGenre(patch.kind) })
+      // personne n'a été changé : on n'en a pas le droit (seul l'auteur, ou la personne dont c'est l'anniversaire)
+      if (!r.error && !(r.data ?? []).length) throw new Error('AUTEUR_SEUL')
+      check(r)
     },
     async deleteEvent(id) {
-      check(await sb.from('events').delete().eq('id', id))
+      const r = await sb.from('events').delete().eq('id', id).select('id')
+      if (!r.error && !(r.data ?? []).length) throw new Error('AUTEUR_SEUL')
+      check(r)
     },
 
     async addItem(fid, memberId, kind, title, assignedTo, eventId) {

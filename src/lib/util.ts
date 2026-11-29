@@ -181,6 +181,7 @@ export const uid = () =>
   typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : Math.random().toString(36).slice(2) + Date.now().toString(36)
 
 const ERRORS: Record<string, string> = {
+  AUTEUR_SEUL: 'Seule la personne qui l’a ajouté peut le changer.',
   FORMAT_SOUVENIR_INVALIDE: 'Ce format n’est pas pris en charge. Choisis un autre fichier.',
   FICHIER_VIDE: 'Ce fichier est vide. Choisis-en un autre.',
   VIDEO_TROP_LOURDE: 'Choisis une vidéo de moins de 25 Mo.',
