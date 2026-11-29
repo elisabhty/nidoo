@@ -16,10 +16,11 @@ import { persoImg } from '../lib/personnalise'
 import { AGES, cheveuxPossibles, figurinePour, GENRES, noterFigurine, type Age, type Genre, type Presentation } from '../lib/presentation'
 import { errorText, familyLabel } from '../lib/util'
 import { ONBOARDING as T } from '../lib/textes'
+import { naissanceProfil, retenirNaissance, retenirProfil } from '../lib/naissance'
 
 /* L’accueil vérifie l’invitation avant de demander un profil.
    Depuis Famille, le choix de maison ouvre un parcours plus court. */
-type Step = 'bonjour' | 'prenom' | 'qui' | 'choix' | 'code' | 'perso' | 'maison' | 'connexion' | 'invite'
+type Step = 'bonjour' | 'prenom' | 'qui' | 'anniv' | 'choix' | 'code' | 'perso' | 'maison' | 'connexion' | 'invite'
 
 const CODE_LEN = 6
 const NAME_MAX = 40
@@ -89,6 +90,8 @@ function Panda({ humeur = 'heureux', children, visuel }: { humeur?: string; chil
   )
 }
 
+const MOIS_LONGS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre']
+
 /** Un titre avec un mot mis en avant : « Faisons [connaissance]. » */
 function Titre({ avant = '', mot, apres = '' }: { avant?: string; mot: string; apres?: string }) {
   return (
@@ -117,6 +120,10 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
   const [name, setName] = useState('')
   const [avatar, setAvatar] = useState(() => encodeLook(randomLook()))
   const [color, setColor] = useState('lavande')
+  // l'anniversaire (jour et mois), demandé à l'arrivée (Elisa, 29 nov. : « obligatoire dans l'onboarding ») : il part
+  // tout seul dans l'agenda de la maison, avec ceux de toute la famille
+  const [ne, setNe] = useState<{ j: number | null; m: number | null }>({ j: null, m: null })
+  const mmjj = ne.j && ne.m ? `${String(ne.m).padStart(2, '0')}-${String(ne.j).padStart(2, '0')}` : null
   // se présenter, pour qu'on propose la figurine qui ressemble
   const [pres, setPres] = useState<Presentation>({})
   const propose = useRef('')
@@ -173,7 +180,7 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
 
   const flow = useMemo<Step[]>(() => {
     if (onCancel) return rejoint ? ['choix', 'code', 'perso'] : ['choix', 'perso', 'maison']
-    return rejoint ? ['bonjour', 'code', 'prenom', 'qui', 'connexion'] : ['bonjour', 'prenom', 'qui', 'maison', 'connexion']
+    return rejoint ? ['bonjour', 'code', 'prenom', 'qui', 'anniv', 'connexion'] : ['bonjour', 'prenom', 'qui', 'anniv', 'maison', 'connexion']
   }, [onCancel, rejoint])
   const etapes: Step[] = flow.filter((s) => s !== 'bonjour')
   const rang = etapes.indexOf(step) + 1
@@ -239,6 +246,7 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
     setSubmitError('')
     try {
       garderReponses()
+      if (onCancel && naissanceProfil()) retenirNaissance(naissanceProfil())
       const id = await api.createFamily({ name: family.trim(), houseType, displayName: name.trim(), avatar, color })
       const cs = await api.circles().catch(() => [])
       success()
@@ -256,6 +264,7 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
     setSubmitError('')
     try {
       garderReponses()
+      if (onCancel && naissanceProfil()) retenirNaissance(naissanceProfil())
       // Le code ne fait pas entrer : il envoie une demande à la famille.
       const id = await api.joinFamily({ code, displayName: name.trim(), avatar, color })
       const url = new URL(location.href)
@@ -300,6 +309,9 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
         return { label: 'Continuer', ok: !!prenom, go: suivant }
       case 'qui':
         return { label: 'Continuer', ok: !!pres.genre && !!pres.age, go: suivant, passer: true }
+      case 'anniv':
+        // obligatoire : pas de « Passer »
+        return { label: 'Continuer', ok: !!mmjj, go: () => (mmjj && (retenirNaissance(mmjj), retenirProfil(mmjj)), suivant()) }
       case 'choix':
         return { label: 'Continuer', ok: !!path, go: suivant }
       case 'code':
@@ -465,6 +477,55 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
               </div>
             </div>
           )}
+
+          {step === 'anniv' && (() => {
+            const max = ne.m ? new Date(2024, ne.m, 0).getDate() : 31
+            const prochain = ne.j && ne.m ? (() => {
+              const auj = new Date()
+              const d = new Date(auj.getFullYear(), ne.m - 1, ne.j)
+              if (d < new Date(auj.getFullYear(), auj.getMonth(), auj.getDate())) d.setFullYear(d.getFullYear() + 1)
+              return d
+            })() : null
+            const choisirNe = (v: { j?: number | null; m?: number | null }) => {
+              const n = { ...ne, ...v }
+              const lim = n.m ? new Date(2024, n.m, 0).getDate() : 31
+              if (n.j && n.j > lim) n.j = lim
+              if (n.j && n.m && !(ne.j && ne.m)) success()
+              else select()
+              setNe(n)
+            }
+            return (
+              <div className="flex flex-1 flex-col">
+                <div className="mt-4"><Titre avant="Ton " mot="anniversaire" apres=" ?" /></div>
+                <p className="ob-sous mt-2 text-center">Il rejoint l’agenda de la maison, avec ceux de toute la famille : plus personne ne l’oublie.</p>
+                <Panda humeur={prochain ? 'fete' : 'heureux'}>
+                  {prochain ? `Le ${ne.j === 1 ? '1er' : ne.j} ${MOIS_LONGS[ne.m! - 1]} ! Je préparerai les bougies 🎂` : `${prenom ? `${prenom}, tu` : 'Tu'} souffles tes bougies quel jour ?`}
+                </Panda>
+                <div key={`${ne.j}-${ne.m}`} className="ob-calendrier apercu-pop mx-auto mt-6" aria-hidden="true">
+                  <p className="ob-calendrier-mois">{ne.m ? MOIS_LONGS[ne.m - 1] : 'mois'}</p>
+                  <p className="ob-calendrier-jour">{ne.j ?? '?'}</p>
+                  <p className="ob-calendrier-pied">{prochain ? `cette fois, un ${prochain.toLocaleDateString('fr-FR', { weekday: 'long' })}` : 'jour et mois'}</p>
+                </div>
+                <div className="mt-6 grid grid-cols-[1fr_1.7fr] gap-2.5">
+                  <label className="block">
+                    <span className="mb-1.5 block px-1 text-sous font-bold">Jour</span>
+                    <select className="ob-champ ob-choix-liste" value={ne.j ?? ''} onChange={(e) => choisirNe({ j: Number(e.target.value) || null })} aria-label="Jour de ton anniversaire" required>
+                      <option value="" disabled>Jour</option>
+                      {Array.from({ length: max }, (_, i) => i + 1).map((j) => <option key={j} value={j}>{j}</option>)}
+                    </select>
+                  </label>
+                  <label className="block">
+                    <span className="mb-1.5 block px-1 text-sous font-bold">Mois</span>
+                    <select className="ob-champ ob-choix-liste" value={ne.m ?? ''} onChange={(e) => choisirNe({ m: Number(e.target.value) || null })} aria-label="Mois de ton anniversaire" required>
+                      <option value="" disabled>Mois</option>
+                      {MOIS_LONGS.map((m, i) => <option key={m} value={i + 1}>{m.charAt(0).toUpperCase() + m.slice(1)}</option>)}
+                    </select>
+                  </label>
+                </div>
+                <p className="mt-2 px-1 text-note text-white/75">Pas besoin de l’année : seulement le jour qu’on fête. Tu pourras le changer dans Réglages.</p>
+              </div>
+            )
+          })()}
 
           {step === 'choix' && (
             <div className="flex flex-1 flex-col">

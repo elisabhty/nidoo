@@ -363,6 +363,15 @@ export default function Family({ onGuide }: { onGuide: () => void }) {
 
         </>}
         {section === 'maison' && <>
+        {/* Famille+ tout en haut de « La maison » (Elisa, 29 nov.) */}
+        <button onClick={() => setSheet('plus')} className="presse mx-4 mb-4 flex w-[calc(100%-2rem)] items-center gap-3 overflow-hidden rounded-groupe p-3.5 text-left text-white shadow-flottant" style={{ background: 'linear-gradient(135deg, #8E6FF0 0%, #6646CC 100%)' }}>
+          <Art name="picto-couronne" size={50} />
+          <span className="min-w-0 flex-1">
+            <span className="block font-rond text-titre3">NIDOO Famille+</span>
+            <span className="block text-note text-white/80">15 membres, tous les widgets, plusieurs maisons</span>
+          </span>
+          <span className="flex h-8 shrink-0 items-center rounded-full bg-white px-3.5 text-sous font-semibold text-teinte-fonce">Voir</span>
+        </button>
         <div className="mx-4 mb-4 flex items-center gap-3 rounded-[20px] border border-trait bg-carte p-3.5">
           <div className="h-[56px] w-[72px] shrink-0 overflow-hidden rounded-[13px]">
             <House type={family.house_type} items={[]} className="h-full !aspect-auto" bare />
@@ -418,15 +427,6 @@ export default function Family({ onGuide }: { onGuide: () => void }) {
           <p className="-mt-1.5 mb-3 px-5 text-sous text-brume">Les widgets montrent la famille sur l’écran d’accueil de l’iPhone, sans ouvrir l’appli. Voici leur aperçu, à jour en direct.</p>
           <Widgets onDraw={() => setDessin({ to: null })} onOpen={(d) => setDessins(d)} />
         </Section>
-
-        <button onClick={() => setSheet('plus')} className="presse mx-4 mt-6 flex w-[calc(100%-2rem)] items-center gap-3 overflow-hidden rounded-groupe p-3.5 text-left text-white shadow-flottant" style={{ background: 'linear-gradient(135deg, #8E6FF0 0%, #6646CC 100%)' }}>
-          <Art name="picto-couronne" size={50} />
-          <span className="min-w-0 flex-1">
-            <span className="block font-rond text-titre3">NIDOO Famille+</span>
-            <span className="block text-note text-white/80">15 membres, tous les widgets, plusieurs maisons</span>
-          </span>
-          <span className="flex h-8 shrink-0 items-center rounded-full bg-white px-3.5 text-sous font-semibold text-teinte-fonce">Voir</span>
-        </button>
 
         </>}
         {section === 'reglages' && <>

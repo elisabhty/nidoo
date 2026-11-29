@@ -16,8 +16,7 @@ import { useHome } from '../lib/store'
 import { useDemandeOrganiser } from '../lib/demandes'
 import { titreCalendrier } from '../lib/calendrier'
 import type { EventKind, FamEvent, ListItem, ListKind, Member } from '../lib/types'
-import { anniversaireDe, naissanceEnAttente, naissanceProfil } from '../lib/naissance'
-import { MonAnniversaireSheet, reprendreMonAnniversaire } from '../components/monAnniversaire'
+import { anniversaireDe } from '../lib/naissance'
 import { categorieDe } from '../lib/categories'
 import { decalerMois, grilleDuMois, isoDe, isoJour, moisDe } from '../lib/moisGrille'
 import { dayLabel, errorText, finDe, nextOccurrence, occursOn, repeteDe, rythme, timeLabel, todayKey } from '../lib/util'
@@ -379,27 +378,54 @@ function Mois({ onOpen, onAdd }: { onOpen: (o: Ouvert) => void; onAdd: (day: Dat
   )
 }
 
-function AnniversairesAAjouter({ membres, onAjouter }: { membres: Member[]; onAjouter: (m: Member) => void }) {
+/** Les anniversaires de la famille, réunis dans une seule carte en haut de l'agenda (Elisa, 29 nov. : « c'est pas
+ *  des événements, c'est anniversaire… les anniversaires de tous les membres de la famille, regroupés là ») : du plus
+ *  proche au plus lointain, puis les proches dont on ne connaît pas encore la date (un « + » pour l'ajouter). */
+function LesAnniversaires({ annivs, manquent, onOuvrir, onAjouter }: { annivs: Ouvert[]; manquent: Member[]; onOuvrir: (o: Ouvert) => void; onAjouter: (m: Member) => void }) {
   const { state } = useHome()
+  const auj = new Date()
+  auj.setHours(0, 0, 0, 0)
+  const dans = (at: Date) => {
+    const j = Math.round((new Date(at.getFullYear(), at.getMonth(), at.getDate()).getTime() - auj.getTime()) / 86400000)
+    return j <= 0 ? 'Aujourd’hui !' : j === 1 ? 'Demain' : j < 31 ? `Dans ${j} jours` : at.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }).replace('.', '')
+  }
+  if (!annivs.length && !manquent.length) return null
   return (
-    <section className="groupe mx-4 mb-6 p-3.5 pb-2 shadow-carte" aria-label="Anniversaires à ajouter">
+    <section className="groupe mx-4 mb-6 p-3.5 pb-2 shadow-carte" aria-labelledby="agenda-annivs">
       <div className="flex items-center gap-2.5">
         <Art name="picto-gateau" size={34} />
         <div className="min-w-0">
-          <p className="text-corps font-semibold">Leurs anniversaires</p>
-          <p className="text-note text-brume">Touche un proche pour ajouter le sien</p>
+          <h2 id="agenda-annivs" className="text-corps font-semibold">Les anniversaires</h2>
+          <p className="text-note text-brume">{annivs.length ? 'Toute la famille, chaque année' : 'Touche un proche pour ajouter le sien'}</p>
         </div>
       </div>
       <div className="no-bar -mx-3.5 mt-2.5 flex gap-3 overflow-x-auto px-3.5 pb-1.5">
-        {membres.map((m) => (
-          <button key={m.id} onClick={() => (tap(), onAjouter(m))} className="presse flex w-[64px] shrink-0 flex-col items-center gap-1" aria-label={`Ajouter l’anniversaire de ${m.id === state.me.id ? 'toi' : m.display_name}`}>
-            <span className="relative">
+        {annivs.map(({ e, at }) => {
+          // le proche dont c'est l'anniversaire (lié à lui, ou du même prénom)
+          const m = state.members.find((x) => anniversaireDe(x, [e]))
+          const nom = m ? (m.id === state.me.id ? 'Toi' : m.display_name) : e.title.replace(/^anniversaire\s+(de\s+|d['’]\s*)/i, '')
+          const quand = dans(at)
+          const fete = quand === 'Aujourd’hui !'
+          return (
+            <button key={e.id} onClick={() => (tap(), onOuvrir({ e, at }))} className="presse flex w-[70px] shrink-0 flex-col items-center gap-1" aria-label={`Anniversaire de ${nom === 'Toi' ? 'toi' : nom} : ${at.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}, ${quand}`}>
+              <span className={`relative rounded-full ${fete ? 'ring-[3px] ring-[#F58B5C] ring-offset-2 ring-offset-carte' : ''}`}>
+                {m ? <Avatar m={m} size={50} /> : <span className="flex h-[50px] w-[50px] items-center justify-center rounded-full bg-peche-doux"><Art name="picto-gateau" size={34} /></span>}
+              </span>
+              <span className="w-full truncate text-center text-note font-semibold">{nom}</span>
+              <span className={`-mt-1 w-full truncate text-center text-legende ${fete ? 'font-bold text-peche-fonce' : 'text-brume'}`}>{quand}</span>
+            </button>
+          )
+        })}
+        {manquent.map((m) => (
+          <button key={m.id} onClick={() => (tap(), onAjouter(m))} className="presse flex w-[70px] shrink-0 flex-col items-center gap-1" aria-label={`Ajouter l’anniversaire de ${m.display_name}`}>
+            <span className="relative opacity-80">
               <Avatar m={m} size={50} />
               <span className="absolute -bottom-0.5 -right-0.5 flex h-[22px] w-[22px] items-center justify-center rounded-full bg-teinte text-white ring-2 ring-carte">
                 <Plus size={14} strokeWidth={3} />
               </span>
             </span>
-            <span className="w-full truncate text-center text-note font-semibold">{m.id === state.me.id ? 'Toi' : m.display_name}</span>
+            <span className="w-full truncate text-center text-note font-semibold">{m.display_name}</span>
+            <span className="-mt-1 w-full truncate text-center text-legende text-teinte-fonce">Ajouter</span>
           </button>
         ))}
       </div>
@@ -1195,14 +1221,6 @@ export default function Organize() {
     if (suivant !== 'agenda') setListesVisitees((v) => v.includes(suivant) ? v : [...v, suivant])
   }
   const [vue, setVue] = useState<Vue>('liste')
-  const [monAnniv, setMonAnniv] = useState(false)
-  // mon anniversaire : repris de mon profil d'un toucher (avec mon accord), sinon donné une seule fois
-  const ajouterLeMien = async () => {
-    tap()
-    const r = await reprendreMonAnniversaire(state.me, naissanceProfil(), (e) => run((api) => api.addEvent(state.family.id, state.me.id, e)))
-    if (r === 'profil') setMonAnniv(true)
-  }
-  const leMienManque = !anniversaireDe(state.me, state.events) && !naissanceEnAttente()
   const [adding, setAdding] = useState<{ day?: Date; kind?: EventKind; pour?: Member } | null>(null)
   const [open, setOpen] = useState<Ouvert | null>(null)
   // un widget demande l'agenda (et la fiche d'un événement), les tâches ou les courses
@@ -1220,11 +1238,15 @@ export default function Organize() {
   start.setHours(0, 0, 0, 0)
   // les proches dont l'anniversaire manque (le mien, s'il attend déjà d'être ajouté ou si je le garde pour moi dans
   // mon profil, ne compte pas : c'est mon choix)
-  const sansAnniv = state.members.filter((m) => !anniversaireDe(m, state.events) && !(m.id === state.me.id && (naissanceEnAttente() || naissanceProfil())))
-  const coming = state.events
+  // (le mien n'y est pas : il est demandé à l'arrivée et part tout seul dans l'agenda)
+  const sansAnniv = state.members.filter((m) => m.id !== state.me.id && !anniversaireDe(m, state.events))
+  const tout = state.events
     .map((e) => ({ e, at: nextOccurrence(e) }))
     .filter((x) => finDe(x.e, x.at) >= start) // un week-end commencé hier compte encore
     .sort(ordreAgenda)
+  // les anniversaires dans leur carte ; la liste, ce sont les événements
+  const annivs = tout.filter((x) => x.e.kind === 'anniversaire')
+  const coming = tout.filter((x) => x.e.kind !== 'anniversaire')
   const groups = new Map<string, typeof coming>()
   for (const x of coming) {
     const k = x.at.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })
@@ -1276,7 +1298,9 @@ export default function Organize() {
         ) : seg === 'agenda' && vue === 'mois' ? (
           <Mois onOpen={setOpen} onAdd={(day) => setAdding({ day })} />
         ) : seg === 'agenda' ? (
-          coming.length === 0 ? (
+          <>
+          <LesAnniversaires annivs={annivs} manquent={sansAnniv} onOuvrir={setOpen} onAjouter={(m) => setAdding({ pour: m })} />
+          {coming.length === 0 ? (
             // un agenda vide qui dit à quoi il sert, et par où commencer (maquette d'Elisa, 29 novembre)
             <div className="flex flex-col items-center px-8 pb-4 pt-7 text-center">
               <Art name="picto-agenda" size={84} className="anim-pop" />
@@ -1286,11 +1310,6 @@ export default function Organize() {
                 <Btn onClick={() => setAdding({})}>
                   <Plus size={18} strokeWidth={2.6} /> Ajouter un événement
                 </Btn>
-                {leMienManque && (
-                  <button onClick={() => void ajouterLeMien()} className="presse mx-auto mt-2 flex min-h-11 items-center gap-1.5 px-3 text-sous font-semibold text-teinte-fonce">
-                    <Art name="picto-gateau" size={22} /> Ajouter mon anniversaire
-                  </button>
-                )}
               </div>
             </div>
           ) : (
@@ -1345,9 +1364,9 @@ export default function Organize() {
                 </div>
               </div>
             ))}
-            {sansAnniv.length > 0 && <AnniversairesAAjouter membres={sansAnniv} onAjouter={(m) => (m.id === state.me.id ? void ajouterLeMien() : setAdding({ pour: m }))} />}
             </>
-          )
+          )}
+          </>
         ) : null}
         {listesVisitees.map((kind) => (
           <div key={kind} hidden={seg !== kind || undefined}>
@@ -1356,7 +1375,6 @@ export default function Organize() {
         ))}
       </Screen>
       {adding && <EventSheet day={adding.day} kind={adding.pour ? 'anniversaire' : adding.kind} titre0={adding.pour?.display_name} qui0={adding.pour ? [adding.pour.id] : undefined} onClose={() => setAdding(null)} />}
-      {monAnniv && <MonAnniversaireSheet onClose={() => setMonAnniv(false)} />}
       {open && <EventDetailSheet key={open.e.id} event={state.events.find((x) => x.id === open.e.id) ?? open.e} at={open.at} onClose={() => setOpen(null)} />}
     </>
   )
