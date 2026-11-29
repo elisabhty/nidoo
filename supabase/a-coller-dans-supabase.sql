@@ -1,5 +1,5 @@
 -- NIDOO — À coller dans Supabase : SQL Editor › New query › coller tout › Run.
--- Cinq changements, sans rien effacer. On peut le relancer sans risque : chaque partie vérifie ce qui existe déjà.
+-- Six changements, sans rien effacer. On peut le relancer sans risque : chaque partie vérifie ce qui existe déjà.
 
 -- ═══════════ 1. Les vidéos dans le fil ═══════════
 -- NIDOO — Des vidéos dans le fil (Elisa, 27 novembre : « optimiser les vidéos, pour la partie fil surtout »).
@@ -183,3 +183,14 @@ alter table public.moments
     photos is null
     or (cardinality(photos) between 1 and 9 and image_path is not null and private.chemins_de_la_maison(photos, family_id))
   );
+
+-- ═══════════ 6. Un défi photo hors du fil ═══════════
+-- NIDOO — Un défi photo peut rester dans le défi du jour, sans paraître dans le fil (Elisa, 29 novembre : « une photo,
+-- on veut peut-être pas la mettre dans le fil, même si on fait le défi »). Par défaut, il va dans le fil, comme avant.
+-- La famille le voit toujours dans le défi du jour ; seuls les défis peuvent rester hors du fil.
+
+alter table public.moments add column if not exists hors_fil boolean not null default false;
+
+alter table public.moments drop constraint if exists moments_hors_fil;
+alter table public.moments
+  add constraint moments_hors_fil check (not hors_fil or challenge is not null);

@@ -80,6 +80,8 @@ export type Moment = {
   video_url?: string | null
   poster_path?: string | null
   poster_url?: string | null
+  /** Un défi photo gardé dans le défi du jour, sans paraître dans le fil (Elisa, 29 nov.) */
+  hors_fil?: boolean | null
   /** Les photos en plus de la première (image_path), dans l'ordre : une publication en a jusqu'à 10 (29 nov.). */
   photos?: string[] | null
   photo_urls?: (string | null)[]
@@ -350,6 +352,8 @@ export type FamilyState = {
   corbeille?: boolean
   /** Plusieurs photos dans une publication : la base sait les garder (colonne moments.photos) ; sinon, une seule. */
   photos?: boolean
+  /** Un défi photo peut rester hors du fil (colonne moments.hors_fil) ; sinon, il va toujours dans le fil. */
+  defiHorsFil?: boolean
   /** Ce que j'ai mis à la corbeille (moins de 30 jours) : seulement moi le vois. */
   jetes?: { moments: Moment[]; folderItems: FolderItem[]; folders: Folder[] }
 }
@@ -387,7 +391,7 @@ export interface Backend {
   /** Efface mon compte : mes profils dans toutes mes maisons (messages, photos, vocaux…), puis le compte lui-même. */
   deleteAccount(): Promise<void>
   /** replyTo : un commentaire sous cette publication (seulement si la base les connaît : state.commentaires). */
-  postMoment(familyId: string, memberId: string, m: { blob?: Blob; photos?: Blob[]; body?: string; challenge?: string; audio?: { blob: Blob; duree: number; ondes: number[] }; video?: { blob: Blob; affiche: Blob | null; duree: number }; sticker?: string; pollOptions?: string[]; replyTo?: string }): Promise<void>
+  postMoment(familyId: string, memberId: string, m: { blob?: Blob; photos?: Blob[]; horsFil?: boolean; body?: string; challenge?: string; audio?: { blob: Blob; duree: number; ondes: number[] }; video?: { blob: Blob; affiche: Blob | null; duree: number }; sticker?: string; pollOptions?: string[]; replyTo?: string }): Promise<void>
   /** Dire à la famille qu'on écrit (ou qu'on a arrêté : null), en direct, sans rien enregistrer. */
   ecrit(familyId: string, memberId: string, quoi: Ecrit | null): void
   onEcrit(familyId: string, me: string, cb: (e: { m: string; quoi: Ecrit | null }) => void): () => void

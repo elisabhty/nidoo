@@ -281,6 +281,25 @@ export default function Home({ go, active = true }: { go: (t: Go) => void; activ
               />
             </div>
           </div>
+          {/* L'action principale, juste sous la maison et visible dès l'ouverture (Elisa, 29 nov. : « c'est trop bas ») :
+              un dessin, une photo ou une carte, pour un proche ou pour tous */}
+          {!simple && others.length > 0 && (
+            <div className="mx-4 mt-3">
+              <button
+                onClick={() => {
+                  tap()
+                  setSheet({ k: 'dessin' })
+                }}
+                className="presse ios-primary flex min-h-[56px] w-full items-center justify-center gap-2.5 rounded-full pl-2 pr-6 text-corps font-bold text-white"
+                aria-label="Créer une attention : un dessin, une photo ou une carte, pour un proche ou pour tous"
+              >
+                <span className="flex h-10 w-10 items-center justify-center rounded-full bg-white/20" aria-hidden="true">
+                  <Heart size={20} strokeWidth={2.4} fill="currentColor" />
+                </span>
+                Créer une attention
+              </button>
+            </div>
+          )}
           {/* Les jeux toujours à portée (« À toi de jouer » quand une partie attend), puis le reste rangé dans « Explorer » */}
           {!simple && (
             <div className="no-bar mt-1 flex gap-2 overflow-x-auto px-5 py-2" aria-label="Les lieux de la maison">
@@ -434,18 +453,7 @@ export default function Home({ go, active = true }: { go: (t: Go) => void; activ
                 </button>
               ))}
             </section>
-          ) : (
-            <>
-              {others.length > 0 && (
-                <>
-                  <div className="mx-5 mt-4">
-                    <button onClick={() => setSheet({ k: 'dessin' })} className="presse ios-primary flex min-h-[54px] w-full items-center justify-center rounded-full text-corps font-bold text-white">Créer une attention</button>
-                  </div>
-                  <p className="mx-5 mt-2 text-center text-note text-brume">Un dessin, une photo ou une carte, pour un proche ou pour tous.</p>
-                </>
-              )}
-            </>
-          )}
+          ) : null}
 
         </div>
       </div>

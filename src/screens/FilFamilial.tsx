@@ -4,11 +4,11 @@
 // leurs réactions et leurs commentaires, et ce que chacun ajoute dans les albums qu'on partage avec lui.
 import { ArrowUp, BookOpen, Video, BookmarkCheck, BookmarkPlus, ChartNoAxesColumn, Check, ChevronRight, Ellipsis, Heart, Images, MessageCircle, Plus, PartyPopper, Search, Smile, SmilePlus, Sparkles, Sun, UtensilsCrossed, X } from 'lucide-react'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
-import { createPortal } from 'react-dom'
 import { prendrePhoto } from '../components/appareil'
 import { FolderCover } from '../components/folder'
 import { photoBlob } from '../components/folderSouvenirs'
 import { PhotoEditeur } from '../components/photoEditeur'
+import { PhotoEnGrand } from '../components/photoEnGrand'
 import { StickerImg, StickerTray } from '../components/stickers'
 import { Art, Avatar, Btn, choisir, clavierRange, confirmer, Rond, Screen, SearchField, Sheet, useHauteurQuiTient, montrerDans } from '../components/ui'
 import { QuiAReagi, ReactionImg, ToutesReactions } from '../components/reactions'
@@ -132,7 +132,8 @@ function Fil({ onAlbum, onAlbums }: { onAlbum: (id: string) => void; onAlbums: (
     return par
   }, [moments])
   const entrees = useMemo<Entree[]>(() => {
-    const posts: Entree[] = moments.filter((m) => !m.reply_to).map((mo) => ({ k: 'post', id: mo.id, at: mo.created_at, mo }))
+    // (un défi gardé dans le défi du jour n'y paraît pas)
+    const posts: Entree[] = moments.filter((m) => !m.reply_to && !m.hors_fil).map((mo) => ({ k: 'post', id: mo.id, at: mo.created_at, mo }))
     const albums: Entree[] = ajoutsAlbums(folderItems, folders, members).map((a) => ({ k: 'album', id: a.id, at: a.at, a }))
     return [...posts, ...albums].sort((x, y) => y.at.localeCompare(x.at))
   }, [moments, folderItems, folders, members])
@@ -1540,54 +1541,4 @@ const IDEES: { label: string; debut: string; icone: ReactNode }[] = [
   { label: 'Un merci', debut: 'Merci à ', icone: <Heart size={14} strokeWidth={2.4} /> },
 ]
 
-// ═════════════════════════ Une photo en grand ═════════════════════════
 
-function PhotoEnGrand({ urls, depart = 0, onClose }: { urls: string[]; depart?: number; onClose: () => void }) {
-  const [ici, setIci] = useState(depart)
-  const rail = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    const k = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
-    window.addEventListener('keydown', k)
-    return () => window.removeEventListener('keydown', k)
-  }, [onClose])
-  // on ouvre sur la photo touchée, sans glisser jusqu'à elle
-  useLayoutEffect(() => {
-    const r = rail.current
-    if (r) r.scrollLeft = depart * r.clientWidth
-  }, []) // eslint-disable-line react-hooks/exhaustive-deps
-  return createPortal(
-    <div className="anim-fondu fixed inset-0 z-[90] bg-[#0B0A10]" role="dialog" aria-label={urls.length > 1 ? `Photo ${ici + 1} sur ${urls.length}` : 'La photo en grand'}>
-      {/* on glisse d'une photo à l'autre ; un toucher referme */}
-      <div
-        ref={rail}
-        className="no-bar flex h-full snap-x snap-mandatory overflow-x-auto overscroll-x-contain"
-        onScroll={(e) => {
-          const r = e.currentTarget
-          setIci(Math.round(r.scrollLeft / Math.max(1, r.clientWidth)))
-        }}
-      >
-        {urls.map((u, k) => (
-          <button key={u + k} onClick={onClose} className="flex h-full w-full shrink-0 snap-center items-center justify-center px-3" style={{ paddingTop: 'calc(var(--sat) + 68px)', paddingBottom: 'calc(var(--sab) + 40px)' }} aria-label="Fermer la photo">
-            <img src={u} alt="" loading={Math.abs(k - depart) <= 1 ? 'eager' : 'lazy'} className="max-h-full max-w-full rounded-[14px] object-contain" />
-          </button>
-        ))}
-      </div>
-      {urls.length > 1 && (
-        <>
-          <p className="pointer-events-none absolute left-1/2 -translate-x-1/2 rounded-full bg-black/55 px-3 py-1.5 text-sous font-bold tabular-nums text-white ring-1 ring-white/20 backdrop-blur-md" style={{ top: 'calc(var(--sat) + 18px)' }} aria-hidden="true">
-            {ici + 1} / {urls.length}
-          </p>
-          <div className="pointer-events-none absolute inset-x-0 flex justify-center gap-1.5" style={{ bottom: 'calc(var(--sab) + 16px)' }} aria-hidden="true">
-            {urls.map((u, k) => (
-              <span key={u + k} className={`h-1.5 rounded-full transition-all duration-200 ${k === ici ? 'w-5 bg-white' : 'w-1.5 bg-white/40'}`} />
-            ))}
-          </div>
-        </>
-      )}
-      <button onClick={onClose} className="absolute right-4 flex h-11 w-11 items-center justify-center rounded-full bg-black/55 text-white shadow-[0_4px_14px_rgba(0,0,0,0.35)] ring-1 ring-white/30 backdrop-blur-md" style={{ top: 'calc(var(--sat) + 12px)' }} aria-label="Fermer">
-        <X size={22} />
-      </button>
-    </div>,
-    document.body,
-  )
-}

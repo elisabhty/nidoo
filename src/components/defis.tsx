@@ -24,12 +24,13 @@ export function DefisDuJour({ avent, onOpen }: { avent: null | { aOuvrir: boolea
   const repondu = answers.some((a) => a.member_id === me.id)
   const autres = answers.filter((a) => a.member_id !== me.id).length
   const photoFaite = moments.some((m) => m.member_id === me.id && m.challenge === photo && todayKey(new Date(m.created_at)) === todayKey())
+  const photosAutres = moments.filter((m) => m.member_id !== me.id && !m.reply_to && m.challenge === photo && !!m.image_url && todayKey(new Date(m.created_at)) === todayKey()).length
   const monMot = mot.find((l) => l.member_id === me.id)
   const motFini = !!monMot && (monMot.trouve || monMot.motifs.length >= MOT_ESSAIS)
 
   const lignes: { k: Defi; art: string; titre: string; texte: string; fait: boolean; etoiles: number; aide?: string }[] = [
     { k: 'question', art: 'picto-bulle', titre: 'Question du jour', texte: q.text, fait: repondu, etoiles: 2, aide: repondu ? (autres ? `${autres} réponse${autres > 1 ? 's' : ''} à lire` : 'Les autres répondront à leur rythme') : undefined },
-    { k: 'photo', art: 'picto-photo', titre: 'Défi photo', texte: photo, fait: photoFaite, etoiles: 3 },
+    { k: 'photo', art: 'picto-photo', titre: 'Défi photo', texte: photo, fait: photoFaite, etoiles: 3, aide: photosAutres ? `${photosAutres} photo${photosAutres > 1 ? 's' : ''} à voir` : undefined },
     {
       k: 'mot',
       art: 'jeu-mot',

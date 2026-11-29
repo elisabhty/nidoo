@@ -23,7 +23,7 @@ import { emptyCounts, type WeeklyCounts } from './weekly'
 // Même chose pour les vidéos du fil (colonnes video_path et poster_path, supabase/migrations/20261127210000_videos_fil.sql).
 const colonnesVues = new Map<string, { ok: boolean; at: number }>()
 let sbCommentaires: SupabaseClient | null = null
-async function colonneEnBase(colonne: 'reply_to' | 'video_path' | 'deleted_at' | 'photos') {
+async function colonneEnBase(colonne: 'reply_to' | 'video_path' | 'deleted_at' | 'photos' | 'hors_fil') {
   const vu = colonnesVues.get(colonne)
   if (vu?.ok || (vu && Date.now() - vu.at < 60000) || !sbCommentaires) return vu?.ok ?? false
   const { error } = await sbCommentaires.from('moments').select(colonne).limit(1)
@@ -34,6 +34,8 @@ const commentairesEnBase = () => colonneEnBase('reply_to')
 const videosEnBase = () => colonneEnBase('video_path')
 // …et plusieurs photos par publication (colonne photos, supabase/migrations/20261129120000_plusieurs_photos.sql)
 const photosEnBase = () => colonneEnBase('photos')
+// …et le défi photo gardé hors du fil (colonne hors_fil, supabase/migrations/20261129140000_defi_hors_fil.sql)
+const horsFilEnBase = () => colonneEnBase('hors_fil')
 /** Tous les fichiers d'une publication (pour les effacer avec elle). */
 const fichiersDe = (m: Moment) => [m.image_path, m.audio_path, m.video_path, m.poster_path, ...(m.photos ?? [])].filter((x): x is string => !!x)
 // …et pour la corbeille de 30 jours (supabase/migrations/20261127230000_corbeille.sql)
@@ -458,6 +460,7 @@ export function createSupabaseBackend(): Backend {
         commentaires: await commentairesEnBase(),
         videos: await videosEnBase(),
         photos: await photosEnBase(),
+        defiHorsFil: await horsFilEnBase(),
         corbeille,
         jetes,
         ...(await nosEndroits(fid, adresses)),
@@ -729,6 +732,7 @@ export function createSupabaseBackend(): Backend {
           ...(m.replyTo ? { reply_to: m.replyTo } : {}),
           ...(video_path ? { video_path, poster_path } : {}),
           ...(photos.length ? { photos } : {}),
+          ...(m.horsFil && m.challenge ? { hors_fil: true } : {}),
         })
       if (r.error) {
         // la publication n'est pas partie : ses fichiers non plus

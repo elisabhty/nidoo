@@ -28,6 +28,7 @@ import { IncomingDrawing, markDrawingsSeen, useUnseenDrawings } from './drawing'
 import { DrawSheet } from './planche'
 import { Art, Avatar, Btn, choisir, confirmer, Envol, Segments, Sheet, Switch, ChampRequis, CHAMP_REQUIS, montrerDans, Volet } from './ui'
 import { ChoixDate } from './choixDate'
+import { PhotoEnGrand } from './photoEnGrand'
 import { prendrePhoto } from './appareil'
 
 // ───────── Humeur du jour ─────────
@@ -106,9 +107,14 @@ export function ComposeSheet({ onClose, challenge, startWith = 'photo' }: { onCl
   const [, setHistN] = useState(0)
   const [body, setBody] = useState('')
   const [busy, setBusy] = useState(false)
+  // le défi va aussi dans le fil (comme avant) ; on peut le garder dans le défi du jour seulement (Elisa, 29 nov.)
+  const [dansFil, setDansFil] = useState(true)
+  const [plein, setPlein] = useState<number | null>(null)
   // le défi se relève en photo, et seulement en photo (Elisa, 27 novembre : « ne pas mettre le petit mot »)
   const duJour = challenge ? state.moments.filter((m) => !m.reply_to && m.challenge === challenge && isToday(m.created_at)) : []
   const dejaFait = duJour.some((m) => m.member_id === state.me.id)
+  // les photos du défi, de toute la famille (aussi celles gardées hors du fil) : on les regarde ici
+  const photosDuDefi = duJour.filter((m) => !!m.image_url)
   const ontReleve = [...new Set(duJour.map((m) => m.member_id).filter((id) => id !== state.me.id))]
     .map((id) => state.members.find((x) => x.id === id))
     .filter((m): m is Member => !!m)
@@ -208,7 +214,7 @@ export function ComposeSheet({ onClose, challenge, startWith = 'photo' }: { onCl
       return
     }
     const ok = await run(
-      (api) => api.postMoment(state.family.id, state.me.id, { blob, body, challenge }),
+      (api) => api.postMoment(state.family.id, state.me.id, { blob, body, challenge, horsFil: !!challenge && !dansFil }),
       challenge && blob && !dejaFait ? 'Défi relevé, bravo !' : blob ? 'Photo partagée avec la famille' : 'Petit mot partagé',
     )
     setBusy(false)
@@ -225,9 +231,21 @@ export function ComposeSheet({ onClose, challenge, startWith = 'photo' }: { onCl
       tall={!!preview}
       footer={
         preview ? (
-          <Btn onClick={send} disabled={busy || !orig}>
-            {busy ? 'Envoi…' : challenge && !dejaFait ? 'Relever le défi' : 'Envoyer à la famille'}
-          </Btn>
+          <>
+            {/* où va la photo du défi : on le dit, et on choisit (dans le défi du jour, toujours ; dans le fil, si on veut) */}
+            {challenge && state.defiHorsFil && (
+              <div className="mb-2.5 flex items-center gap-3 rounded-[18px] bg-carte py-2 pl-3.5 pr-2.5 shadow-carte">
+                <span className="min-w-0 flex-1">
+                  <span className="block text-sous font-semibold">Aussi dans le fil</span>
+                  <span className="block text-note text-brume">{dansFil ? 'La famille la verra dans le fil et dans le défi' : 'Seulement dans le défi du jour'}</span>
+                </span>
+                <Switch on={dansFil} label="Publier aussi dans le fil" onChange={(v) => (select(), setDansFil(v))} />
+              </div>
+            )}
+            <Btn onClick={send} disabled={busy || !orig}>
+              {busy ? 'Envoi…' : challenge && !dejaFait ? 'Relever le défi' : 'Envoyer à la famille'}
+            </Btn>
+          </>
         ) : undefined
       }
     >
@@ -248,15 +266,35 @@ export function ComposeSheet({ onClose, challenge, startWith = 'photo' }: { onCl
           <Art name="picto-photo" size={84} className="anim-flotte mx-auto mt-1" />
           <p className="mx-auto mt-2 max-w-[300px] font-rond text-titre2 text-encre">{challenge}</p>
           <p className="mx-auto mt-1.5 max-w-[280px] text-sous text-encre/70">{dejaFait ? 'Tu l’as relevé aujourd’hui. Une autre idée ? Envoie-la aussi.' : 'Une photo prise maintenant, là où tu es.'}</p>
+          {/* les photos déjà prises pour ce défi : on les voit ici, même gardées hors du fil */}
+          {photosDuDefi.length > 0 && (
+            <div className="no-bar -mx-5 mt-3 flex justify-center gap-2 overflow-x-auto px-5 pb-1" role="list" aria-label="Les photos du défi">
+              {photosDuDefi.map((m, k) => {
+                const qui = state.members.find((x) => x.id === m.member_id)
+                return (
+                  <button key={m.id} role="listitem" onClick={() => (tap(), setPlein(k))} className="presse relative shrink-0" aria-label={`La photo de ${m.member_id === state.me.id ? 'toi' : qui?.display_name ?? 'un proche'}`}>
+                    <img src={m.image_url!} alt="" className="h-16 w-16 rounded-[14px] object-cover ring-2 ring-white" />
+                    {qui && (
+                      <span className="absolute -bottom-1 -right-1 rounded-full ring-2 ring-white">
+                        <Avatar m={qui} size={22} />
+                      </span>
+                    )}
+                  </button>
+                )
+              })}
+            </div>
+          )}
           {ontReleve.length > 0 && (
-            <div className="mt-3 flex items-center justify-center gap-2">
-              <span className="flex">
-                {ontReleve.slice(0, 3).map((m, k) => (
-                  <span key={m.id} className="rounded-full ring-2 ring-white" style={{ marginLeft: k ? -8 : 0 }}>
-                    <Avatar m={m} size={26} />
-                  </span>
-                ))}
-              </span>
+            <div className="mt-2.5 flex items-center justify-center gap-2">
+              {photosDuDefi.length === 0 && (
+                <span className="flex">
+                  {ontReleve.slice(0, 3).map((m, k) => (
+                    <span key={m.id} className="rounded-full ring-2 ring-white" style={{ marginLeft: k ? -8 : 0 }}>
+                      <Avatar m={m} size={26} />
+                    </span>
+                  ))}
+                </span>
+              )}
               <span className="text-note font-semibold text-encre/75">
                 {ontReleve.length === 1 ? `${ontReleve[0].display_name} l’a relevé` : ontReleve.length === 2 ? `${ontReleve[0].display_name} et ${ontReleve[1].display_name} l’ont relevé` : `${ontReleve[0].display_name} et ${ontReleve.length - 1} autres l’ont relevé`}
               </span>
@@ -441,6 +479,7 @@ export function ComposeSheet({ onClose, challenge, startWith = 'photo' }: { onCl
           </Btn>
         </>
       )}
+      {plein !== null && <PhotoEnGrand urls={photosDuDefi.map((m) => m.image_url!)} depart={plein} onClose={() => setPlein(null)} />}
     </Sheet>
   )
 }

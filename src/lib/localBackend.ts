@@ -819,6 +819,7 @@ export function createLocalBackend(): Backend {
         commentaires: true,
         videos: true,
         photos: true,
+        defiHorsFil: true,
         corbeille: true,
         endroits: f.endroits ?? [],
         endroitsPartages: true,
@@ -866,6 +867,7 @@ export function createLocalBackend(): Backend {
         // la démo garde la vidéo le temps de la session (trop lourde pour le stockage du navigateur), et son affiche
         ...(m.video ? { video_path: URL.createObjectURL(m.video.blob), poster_path: m.video.affiche ? await blobToDataUrl(m.video.affiche) : null, duree: Math.round(m.video.duree) } : {}),
         // (la démo les réduit : elles vivent dans le stockage du navigateur)
+        ...(m.horsFil && m.challenge ? { hors_fil: true } : {}),
         ...(m.blob && m.photos?.length ? { photos: await Promise.all(m.photos.slice(0, 9).map(async (b) => blobToDataUrl(await compressImage(b, 1024, 0.72)))) } : {}),
       }
       if (m.replyTo && !f.moments.some((x) => x.id === m.replyTo && !x.reply_to)) throw new Error('COMMENTAIRE_INVALIDE')
