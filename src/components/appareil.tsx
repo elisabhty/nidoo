@@ -96,6 +96,9 @@ function Appareil({ demande, fin }: { demande: Demande; fin: (r: ReponseAppareil
   const [enregistre, setEnregistre] = useState(false)
   const [ecoule, setEcoule] = useState(0)
   const [clip, setClip] = useState<{ blob: Blob; url: string; type: string } | null>(null)
+  // filmer : le cadre a la forme exacte de ce que filme la caméra (9 × 16 sur un iPhone tenu droit) ; ce qu'on voit
+  // est ce qui est enregistré, et la vidéo se rejoue sans bords noirs (Elisa, 29 nov.)
+  const [forme, setForme] = useState(9 / 16)
   const pris = photo ?? clip
   // ce qu'on vient de régler, dit sur l'image un court instant (« Retardateur : 3 secondes »)
   const [annonce, setAnnonce] = useState<{ n: number; texte: string } | null>(null)
@@ -131,6 +134,11 @@ function Appareil({ demande, fin }: { demande: Demande; fin: (r: ReponseAppareil
       piste?.addEventListener('ended', () => vivant.current && document.visibilityState === 'visible' && void demarrer(f))
       const v = video.current
       if (v) {
+        if (filmer) {
+          const lire = () => v.videoWidth && v.videoHeight && setForme(Math.min(4 / 3, Math.max(9 / 16, v.videoWidth / v.videoHeight)))
+          v.onloadedmetadata = lire
+          v.onresize = lire
+        }
         v.srcObject = s
         await v.play().catch(() => undefined)
       }
@@ -362,7 +370,7 @@ function Appareil({ demande, fin }: { demande: Demande; fin: (r: ReponseAppareil
       aria-modal="true"
       aria-label={titre}
       // le cadre : toute la largeur, ou ce que laisse la hauteur une fois le haut (56) et les boutons (176) posés
-      style={{ paddingTop: 'var(--sat)', paddingBottom: 'var(--sab)', containerType: 'size', '--cadre': 'min(calc(100cqw - 32px), calc((100cqh - 232px) * 0.75))' } as CSSProperties}
+      style={{ paddingTop: 'var(--sat)', paddingBottom: 'var(--sab)', containerType: 'size', '--cadre': `min(calc(100cqw - 32px), calc((100cqh - 232px) * ${filmer ? forme : 0.75}))` } as CSSProperties}
     >
       {/* en haut : fermer, ce qu'on photographie, le retardateur */}
       {/* le titre est centré sur l'écran, quoi qu'il y ait sur les côtés : rien ne bouge quand le retardateur change
@@ -397,8 +405,9 @@ function Appareil({ demande, fin }: { demande: Demande; fin: (r: ReponseAppareil
       </div>
 
       {/* le cadre (ou la photo prise), aussi grand que l'écran le permet */}
-      <div className="relative mx-auto mt-1 shrink-0" style={{ width: 'var(--cadre)', aspectRatio: '3 / 4' }}>
-        <div className={`absolute inset-0 overflow-hidden rounded-[30px] bg-encre shadow-[0_16px_40px_-18px_rgba(36,16,110,0.55)] ${pris ? 'invisible' : ''}`}>
+      <div className="relative mx-auto mt-1 shrink-0 transition-[width] duration-200" style={{ width: 'var(--cadre)', aspectRatio: filmer ? String(forme) : '3 / 4' }}>
+        {/* (la vidéo prise se pose par-dessus l'image en direct, qui reste dessous : rien ne clignote) */}
+        <div className={`absolute inset-0 overflow-hidden rounded-[30px] bg-encre shadow-[0_16px_40px_-18px_rgba(36,16,110,0.55)] ${photo ? 'invisible' : ''}`}>
           <video
             ref={video}
             playsInline
@@ -418,7 +427,7 @@ function Appareil({ demande, fin }: { demande: Demande; fin: (r: ReponseAppareil
           )}
 
           {/* ce qu'on photographie, posé sur l'image */}
-          {consigne && etat === 'pret' && !enregistre && (
+          {consigne && etat === 'pret' && !enregistre && !clip && (
             <p className="absolute left-1/2 top-3 flex max-w-[88%] -translate-x-1/2 items-center gap-1.5 rounded-full bg-black/40 px-3.5 py-1.5 text-note font-semibold text-white backdrop-blur-md">
               <span aria-hidden="true">📸</span>
               <span className="truncate">{consigne}</span>
@@ -478,7 +487,7 @@ function Appareil({ demande, fin }: { demande: Demande; fin: (r: ReponseAppareil
           )}
 
           {/* 1× · 2× */}
-          {etat === 'pret' && zooms.length > 1 && compte === null && !enregistre && (
+          {etat === 'pret' && zooms.length > 1 && compte === null && !enregistre && !clip && (
             <div className="absolute bottom-3 left-1/2 flex -translate-x-1/2 gap-1 rounded-full bg-black/35 p-1 backdrop-blur-md" role="group" aria-label="Zoom">
               {zooms.map((z) => (
                 <button
@@ -595,18 +604,39 @@ function Appareil({ demande, fin }: { demande: Demande; fin: (r: ReponseAppareil
 /** 0:07 */
 const duree = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`
 
-/** La vidéo qu'on vient de filmer, rejouée en boucle dans le cadre (sans le son, comme dans le fil ; un toucher le met). */
+/** La vidéo qu'on vient de filmer, rejouée en boucle dans le cadre (sans le son, comme dans le fil ; un toucher le met).
+ *  Elle se pose en fondu sur l'image en direct quand sa première image est prête : pas d'écran noir ni d'éclair entre
+ *  les deux (Elisa, 29 nov. : « ça flashe quand on a fini »). Même forme que le cadre : pas de bords noirs. */
 function ClipRejoue({ url }: { url: string }) {
   const v = useRef<HTMLVideoElement>(null)
   const [son, setSon] = useState(false)
+  const [prete, setPrete] = useState(false)
+  // sans le son tant qu'on ne le demande pas : réglé sur l'élément lui-même (sinon iOS refuse de la lancer seule)
+  useEffect(() => {
+    const e = v.current
+    if (!e) return
+    e.muted = !son
+    void e.play().catch(() => undefined)
+  }, [son, url])
   return (
-    <div className="anim-pop absolute inset-0 overflow-hidden rounded-[30px] bg-encre shadow-[0_16px_40px_-18px_rgba(36,16,110,0.55)]">
-      <video ref={v} src={url} autoPlay loop playsInline muted={!son} className="absolute inset-0 h-full w-full object-contain" aria-label="La vidéo que tu viens de filmer" />
+    <div className="absolute inset-0 overflow-hidden rounded-[30px] transition-opacity duration-300" style={{ opacity: prete ? 1 : 0 }}>
+      <video
+        ref={v}
+        src={url}
+        autoPlay
+        loop
+        muted
+        playsInline
+        disablePictureInPicture
+        controls={false}
+        onPlaying={() => setPrete(true)}
+        className="appareil-clip absolute inset-0 h-full w-full object-cover"
+        aria-label="La vidéo que tu viens de filmer"
+      />
       <button
         onClick={() => {
           select()
           setSon((x) => !x)
-          void v.current?.play().catch(() => undefined)
         }}
         aria-pressed={son}
         aria-label={son ? 'Couper le son' : 'Mettre le son'}
