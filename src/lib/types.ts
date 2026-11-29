@@ -86,7 +86,7 @@ export type Moment = {
   /** Les photos en plus de la première (image_path), dans l'ordre : une publication en a jusqu'à 10 (29 nov.). */
   photos?: string[] | null
   photo_urls?: (string | null)[]
-  /** à la corbeille (« Supprimés récemment ») depuis cette date, par ce proche ; effacé pour de bon après 30 jours */
+  /** à la corbeille (« Suppressions récentes ») depuis cette date, par ce proche ; effacé pour de bon après 30 jours */
   deleted_at?: string | null
   deleted_by?: string | null
 }
@@ -113,7 +113,10 @@ export type Folder = {
   updated_at: string
   deleted_at?: string | null
   deleted_by?: string | null
+  /** un album à la corbeille : ce qu'il contient (pour dire ce qu'on supprime définitivement) */
+  contenu?: Contenu
 }
+export type Contenu = { photos: number; videos: number; notes: number }
 export type FolderMember = { folder_id: string; member_id: string }
 export type ItemKind = 'photo' | 'note' | 'message' | 'dessin' | 'audio' | 'video'
 export type FolderItem = {

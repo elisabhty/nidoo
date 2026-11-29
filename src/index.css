@@ -133,6 +133,11 @@ button, a, label, [role='button'] { touch-action: manipulation; }
 
 .anim-monte { animation: monte 0.5s var(--ressort) both; }
 .anim-fondu { animation: fondu 0.3s ease both; }
+/* une feuille d'actions qui s'en va pendant que la suivante arrive (pas de flash entre les deux) */
+@keyframes efface { from { opacity: 1; } to { opacity: 0; } }
+@keyframes descend { from { transform: translateY(0); } to { transform: translateY(115%); } }
+.anim-efface { animation: efface 0.3s ease both; }
+.anim-descend { animation: descend 0.28s cubic-bezier(0.32, 0.72, 0, 1) both; }
 .anim-entre { animation: entre 0.45s var(--ressort) both; }
 .anim-pop { animation: pop 0.4s var(--ressort) both; }
 .anim-hud { animation: hud 0.5s var(--ressort) both; }
@@ -280,6 +285,8 @@ input, textarea { caret-color: #7050D5; }
 /* la barre d'onglets et le clavier : cachée d'un coup quand il s'annonce, et pendant que l'appli reprend sa taille
    (kb-ouvert reste 0,3 s après) ; puis elle remonte doucement d'en bas, une seule fois */
 .ios-tabbar { transition: opacity 0.22s ease, transform 0.34s cubic-bezier(0.32, 0.72, 0, 1), visibility 0s; }
+/* une page secondaire (Suppressions récentes) : la barre des onglets se range en glissant */
+html.sans-onglets .ios-tabbar:not(.barre-cachee) { opacity: 0; transform: translateY(120%); pointer-events: none; transition: transform 0.3s cubic-bezier(0.32, 0.72, 0, 1), opacity 0.2s ease; }
 .ios-tabbar.barre-cachee, html.kb-ouvert .ios-tabbar { opacity: 0; transform: translateY(28px); visibility: hidden; pointer-events: none; transition: none; }
 @media (prefers-reduced-motion: reduce) { .ios-tabbar { transition: opacity 0.15s ease, visibility 0s; } }
 

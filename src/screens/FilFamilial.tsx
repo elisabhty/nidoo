@@ -758,10 +758,10 @@ function Publication({
       ...(mo.body && !sondage ? [{ label: 'Copier le texte', go: () => void navigator.clipboard?.writeText(mo.body!).then(() => toast('Texte copié')).catch(() => undefined) }] : []),
       ...(peutSupprimer(mo.member_id, me, state.family) ? [{ label: 'Supprimer la publication', destructive: true, go: async () => {
         const corbeille = !!state.corbeille
-        const message = `Elle disparaît du fil pour toute la famille${coms.length ? ', avec ses commentaires' : ''}.${corbeille ? ' Tu pourras la remettre pendant 30 jours : Albums › Supprimés récemment.' : ''}`
+        const message = `Elle disparaît du fil pour toute la famille${coms.length ? ', avec ses commentaires' : ''}.${corbeille ? ' Tu pourras la restaurer pendant 30 jours : Albums › Suppressions récentes.' : ''}`
         if (!(await confirmer({ title: 'Supprimer cette publication ?', message, confirm: 'Supprimer', destructive: true }))) return
         if (!corbeille) return void run((api) => api.deleteMoment(mo))
-        // à la corbeille : elle quitte le fil tout de suite, et m'attend dans « Supprimés récemment »
+        // à la corbeille : elle quitte le fil tout de suite, et m'attend dans « Suppressions récentes »
         void run(
           (api) => api.jeter('moments', mo.id),
           undefined,

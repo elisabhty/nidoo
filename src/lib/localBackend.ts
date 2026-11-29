@@ -793,7 +793,10 @@ export function createLocalBackend(): Backend {
         folderItems: f.folderItems.filter((i) => mine.has(i.root_id) && vivant(i)).map((i) => ({ ...i, image_url: i.image_path, media_url: i.media_path ?? null })),
         jetes: {
           moments: f.moments.filter(aMoi).map(avecUrl),
-          folders: f.folders.filter((d) => aMoi(d) && mine.has(d.root_id)).map((d) => ({ ...d, cover_url: d.cover_path })),
+          folders: f.folders.filter((d) => aMoi(d) && mine.has(d.root_id)).map((d) => {
+            const l = f.folderItems.filter((i) => !i.deleted_at && (i.folder_id === d.id || i.root_id === d.id))
+            return { ...d, cover_url: d.cover_path, contenu: { photos: l.filter((i) => i.kind === 'photo').length, videos: l.filter((i) => i.kind === 'video').length, notes: l.filter((i) => i.kind === 'note' || i.kind === 'dessin').length } }
+          }),
           folderItems: f.folderItems.filter((i) => aMoi(i) && mine.has(i.root_id)).map((i) => ({ ...i, image_url: i.image_path, media_url: i.media_path ?? null })),
         },
         dossiersDemo: undefined,

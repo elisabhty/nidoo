@@ -473,7 +473,13 @@ export function ComposeSheet({ onClose, challenge, startWith = 'photo' }: { onCl
             placeholder="Ou écris juste un petit mot à toute la famille"
             value={body}
             onChange={(e) => setBody(e.target.value)}
-            autoFocus={startWith === 'mot'}
+            ref={(el) => {
+              // le clavier dès l'ouverture, sans faire sauter la page de dessous
+              if (el && startWith === 'mot' && !el.dataset.pose) {
+                el.dataset.pose = '1'
+                el.focus({ preventScroll: true })
+              }
+            }}
           />
           <Btn className="mt-3" onClick={send} disabled={busy || !body.trim()}>
             {busy ? 'Envoi…' : 'Envoyer à la famille'}

@@ -9,7 +9,7 @@ import { BoutonDiaporama } from '../components/diaporama'
 import { Cadrage, imageCadree, type Cadre } from '../components/cadrage'
 import { PhotosDuFil, SouvenirMedia } from '../components/folderSouvenirs'
 import { FolderCover, MemberStack } from '../components/folder'
-import { Art, Avatar, Btn, choisir, confirmer, Rond, Screen, SearchField, Sheet, Vide, ChampRequis, CHAMP_REQUIS, apresClavier } from '../components/ui'
+import { Art, Avatar, Btn, choisir, confirmer, Rond, Screen, SearchField, Sheet, Vide, ChampRequis, CHAMP_REQUIS, apresClavier, useFocusPose } from '../components/ui'
 import { contentLine, folderStats, membersOf, subtreeIds, whoText } from '../lib/folders'
 import { select, success, tap } from '../lib/haptic'
 import { useHome } from '../lib/store'
@@ -80,8 +80,8 @@ export function AlbumsListe({ onOpen, onBack, onCorbeille }: { onOpen: (id: stri
               <Trash2 size={19} strokeWidth={2.3} />
             </span>
             <span className="min-w-0 flex-1">
-              <span className="block text-corps font-semibold">Supprimés récemment</span>
-              <span className="block text-note text-brume">Gardés 30 jours, puis effacés</span>
+              <span className="block text-corps font-semibold">Suppressions récentes</span>
+              <span className="block text-note text-brume">Conservés 30 jours, puis définitivement effacés</span>
             </span>
             {nbJetes > 0 && <span className="text-sous font-semibold tabular-nums text-brume">{nbJetes}</span>}
             <ChevronRight size={18} strokeWidth={2.4} className="shrink-0 text-pale" />
@@ -127,7 +127,7 @@ type Open =
 /** La couverture d'un album : entre la carte de la liste et le haut de l'album. */
 export const RATIO_COUVERTURE = 16 / 10
 
-const IL_RESTE = ' Tu pourras le remettre pendant 30 jours : Albums › Supprimés récemment.'
+const IL_RESTE = ' Tu pourras le restaurer pendant 30 jours : Albums › Suppressions récentes.'
 
 /** Retirer un souvenir d'un album : à la corbeille quand la base la connaît (30 jours pour le remettre), sinon effacé. */
 function useRetirer() {
@@ -202,7 +202,7 @@ export function FolderView({ id, onBack, retour = 'Le fil' }: { id: string; onBa
     const corbeille = !!state.corbeille
     const ok = await confirmer({
       title: `Supprimer « ${folder.name} » ?`,
-      message: corbeille ? 'Cet album et tout son contenu disparaissent pour tous les membres. Tu pourras le remettre pendant 30 jours : Albums › Supprimés récemment.' : 'Cet album et tout son contenu seront supprimés pour tous les membres.',
+      message: corbeille ? 'Cet album et tout son contenu disparaissent pour tous les membres. Tu pourras le restaurer pendant 30 jours : Albums › Suppressions récentes.' : 'Cet album et tout son contenu seront supprimés pour tous les membres.',
       confirm: 'Supprimer l’album',
       destructive: true,
     })
@@ -566,6 +566,7 @@ function NoteSheet({ folder, note, onClose, onSaved }: { folder: Folder; note?: 
     }
   }
   const auteur = by ? (by.id === state.me.id ? 'toi' : by.display_name) : 'la personne qui l’a écrite'
+  const titreChamp = useFocusPose<HTMLInputElement>(!note)
 
   return (
     <Sheet
@@ -577,7 +578,7 @@ function NoteSheet({ folder, note, onClose, onSaved }: { folder: Folder; note?: 
       <div className="groupe flex flex-col p-4">
         {modifiable ? (
           <>
-            <input className="bg-transparent font-rond text-titre2 outline-none placeholder:text-pale" placeholder="Titre" aria-label="Titre de la note" maxLength={80} value={title} onChange={(e) => setTitle(e.target.value)} autoFocus={!note} />
+            <input ref={titreChamp} className="bg-transparent font-rond text-titre2 outline-none placeholder:text-pale" placeholder="Titre" aria-label="Titre de la note" maxLength={80} value={title} onChange={(e) => setTitle(e.target.value)} />
             <textarea
               className="mt-2 min-h-[34vh] flex-1 resize-none bg-transparent text-corps leading-[24px] outline-none placeholder:text-pale"
               placeholder="Liste, idée, recette, adresse…" aria-label="Contenu de la note"
@@ -609,7 +610,7 @@ function NoteSheet({ folder, note, onClose, onSaved }: { folder: Folder; note?: 
           className="mt-2 [&>button]:!text-rouge"
           onClick={async () => {
             const sienne = note!.author_id === state.me.id
-            if (!(await confirmer({ title: 'Supprimer cette note ?', message: (sienne ? 'Elle disparaîtra pour tous les membres.' : `C’est la note de ${by?.display_name ?? 'un proche'} : elle disparaîtra pour tous les membres.`) + apres.replace('le remettre', 'la remettre'), confirm: 'Supprimer', destructive: true }))) return
+            if (!(await confirmer({ title: 'Supprimer cette note ?', message: (sienne ? 'Elle disparaîtra pour tous les membres.' : `C’est la note de ${by?.display_name ?? 'un proche'} : elle disparaîtra pour tous les membres.`) + apres.replace('le restaurer', 'la restaurer'), confirm: 'Supprimer', destructive: true }))) return
             if (await retirer(note!, 'Note supprimée')) onClose()
           }}
         >
@@ -725,12 +726,22 @@ export function NewFolderSheet({ onClose, onCreated }: { onClose: () => void; on
 function RenameSheet({ folder, onClose }: { folder: Folder; onClose: () => void }) {
   const { run } = useHome()
   const [name, setName] = useState(folder.name)
+  const champ = useFocusPose<HTMLInputElement>()
   return (
     <Sheet title="Renommer" onClose={onClose}>
       <ChampRequis id="renommer-dossier" label="Nom de l’album" aide="Les proches qui y ont accès verront le nouveau nom.">
-        <input id="renommer-dossier" required aria-describedby="renommer-dossier-aide" className={CHAMP_REQUIS} maxLength={40} value={name} onChange={(e) => setName(e.target.value)} autoFocus />
+        <input ref={champ} id="renommer-dossier" required aria-describedby="renommer-dossier-aide" className={CHAMP_REQUIS} maxLength={40} value={name} onChange={(e) => setName(e.target.value)} />
       </ChampRequis>
-      <Btn className="mt-4" disabled={!name.trim() || name.trim() === folder.name} onClick={async () => (await run((api) => api.renameFolder(folder.id, name), 'Album renommé')) && onClose()}>
+      <Btn
+        className="mt-4"
+        disabled={!name.trim() || name.trim() === folder.name}
+        onClick={() => {
+          // le nouveau nom tout de suite, la feuille se range ; la base suit
+          const nom = name.trim()
+          onClose()
+          void run((api) => api.renameFolder(folder.id, nom), undefined, (st: FamilyState) => ({ ...st, folders: st.folders.map((f) => (f.id === folder.id ? { ...f, name: nom } : f)) }))
+        }}
+      >
         Enregistrer
       </Btn>
     </Sheet>
