@@ -153,7 +153,7 @@ function Fil({ onAlbum, onAlbums }: { onAlbum: (id: string) => void; onAlbums: (
         : [e.a.folder.name, e.a.auteur?.display_name, ...e.a.items.flatMap((i) => [i.title, i.body])]
     return textes.some((t) => sansAccents(t ?? '').includes(q))
   }
-  const visibles = entrees.filter((e) => passe(e, filtre) && trouve(e))
+  const visibles = entrees.filter((e) => (chercher ? !!q && trouve(e) : passe(e, filtre)))
   // les filtres : « Tout », puis seulement ce que le fil contient (et celui qu'on regarde). Plus de « Vocaux » : on
   // ne peut plus en publier depuis le 27 novembre (Elisa, 29 nov.) ; ceux d'avant s'écoutent toujours dans « Tout »
   const filtres = ([
@@ -161,7 +161,7 @@ function Fil({ onAlbum, onAlbums }: { onAlbum: (id: string) => void; onAlbums: (
     ['photos', 'Photos'],
     ['videos', 'Vidéos'],
     ['sondages', 'Sondages'],
-    ['albums', 'Albums'],
+    ['albums', 'Ajouts aux albums'],
   ] as const).filter(([k]) => k === 'tout' || k === filtre || entrees.some((e) => passe(e, k)))
 
   // ── de nouvelles publications pendant qu'on lit plus bas : une pastille pour remonter
@@ -235,6 +235,11 @@ function Fil({ onAlbum, onAlbums }: { onAlbum: (id: string) => void; onAlbums: (
   }
 
   const commentairesDe = commentaires ? moments.find((m) => m.id === commentaires.id && !m.reply_to) : undefined
+  const fermerRecherche = () => {
+    setChercher(false)
+    setRecherche('')
+    requestAnimationFrame(() => rechercheBouton.current?.querySelector('button')?.focus({ preventScroll: true }))
+  }
 
   // les feuilles vont après l'écran, pas dedans : dans la zone qui défile, elles se décaleraient avec le fil
   return (
@@ -286,13 +291,10 @@ function Fil({ onAlbum, onAlbums }: { onAlbum: (id: string) => void; onAlbums: (
             onChange={setRecherche}
             placeholder="Un mot, un album, un proche…"
             label="Rechercher dans le fil"
-            onAnnuler={() => {
-              setChercher(false)
-              requestAnimationFrame(() => rechercheBouton.current?.querySelector('button')?.focus({ preventScroll: true }))
-            }}
+            onAnnuler={fermerRecherche}
           />
           <p role="status" className="-mt-2 px-5 text-note font-semibold text-brume">
-            {q ? `${visibles.length} résultat${visibles.length > 1 ? 's' : ''}` : 'Cherche dans les publications, les commentaires et les albums.'}
+            {q ? `${visibles.length} résultat${visibles.length > 1 ? 's' : ''} dans le fil` : 'Recherche dans les publications, les commentaires et les ajouts aux albums.'}
           </p>
         </>}
 
@@ -319,11 +321,12 @@ function Fil({ onAlbum, onAlbums }: { onAlbum: (id: string) => void; onAlbums: (
         )}
 
         {/* les albums (les anciens Souvenirs) */}
-        {!chercher && <BandeAlbums onAlbum={onAlbum} onTout={onAlbums} onNouveau={() => setNouvelAlbum({})} />}
+        {!chercher && <AccesAlbums onTout={onAlbums} onNouveau={() => setNouvelAlbum({})} />}
+        {!chercher && entrees.length > 0 && <h2 className="mx-5 mt-4 font-rond text-titre3">Dernières publications</h2>}
 
         {/* les filtres, seulement quand il y a de quoi trier */}
-        {entrees.length > 0 && filtres.length > 1 && (
-          <div className="no-bar mt-5 flex gap-1.5 overflow-x-auto px-4 pb-1 pt-[3px]" role="group" aria-label="Filtrer les publications">
+        {!chercher && entrees.length > 0 && filtres.length > 1 && (
+          <div className="mt-2 flex flex-wrap gap-1.5 px-4 pb-1" role="group" aria-label="Filtrer les publications">
             {filtres.map(([k, label]) => (
               <button key={k} onClick={() => { select(); setFiltre(k) }} aria-pressed={filtre === k} className={`presse flex min-h-11 shrink-0 items-center rounded-full px-3.5 text-note font-bold transition-colors ${filtre === k ? 'bg-teinte text-white' : 'bg-carte text-encre shadow-carte'}`}>
                 {label}
@@ -332,7 +335,7 @@ function Fil({ onAlbum, onAlbums }: { onAlbum: (id: string) => void; onAlbums: (
           </div>
         )}
 
-        {nouvelles > 0 && (
+        {!chercher && nouvelles > 0 && (
           <div className="pointer-events-none sticky top-[60px] z-10 flex h-0 justify-center overflow-visible">
             <button onClick={enHaut} className="presse anim-pop pointer-events-auto flex h-10 items-center gap-1.5 rounded-full bg-teinte px-4 text-sous font-bold text-white shadow-[0_8px_22px_-6px_rgba(102,70,204,0.6)]">
               <ArrowUp size={17} strokeWidth={2.6} /> {nouvelles > 1 ? 'Nouvelles publications' : 'Nouvelle publication'}
@@ -341,7 +344,7 @@ function Fil({ onAlbum, onAlbums }: { onAlbum: (id: string) => void; onAlbums: (
         )}
 
         {/* le fil */}
-        <div className="mt-3 space-y-3" aria-label="Publications">
+        {(!chercher || q) && <section className="mt-2.5 space-y-3" aria-label={chercher ? 'Résultats de recherche' : 'Publications'}>
           {visibles.length === 0 &&
             (entrees.length === 0 && !q ? (
               <div className="flex flex-col items-center px-8 pb-6 pt-8 text-center">
@@ -352,12 +355,12 @@ function Fil({ onAlbum, onAlbums }: { onAlbum: (id: string) => void; onAlbums: (
               </div>
             ) : (
               <div className="px-8 py-10 text-center">
-                <p className="font-rond text-titre3">Aucun résultat</p>
-                <p className="mt-1 text-sous text-brume">{q ? 'Essaie un autre mot ou affiche tout le fil.' : 'Aucune publication dans cette catégorie pour le moment.'}</p>
-                <button onClick={() => { setFiltre('tout'); setRecherche('') }} className="presse mt-3 min-h-11 text-sous font-semibold text-teinte-fonce">Tout afficher</button>
+                <h2 className="font-rond text-titre3">{chercher ? 'Aucun résultat' : 'Aucune publication ici'}</h2>
+                <p className="mt-1 text-sous text-brume">{chercher ? 'Essaie un autre mot ou le prénom d’un proche.' : 'Rien dans cette catégorie pour le moment.'}</p>
+                <button type="button" onClick={chercher ? fermerRecherche : () => setFiltre('tout')} className="presse mt-3 min-h-11 text-sous font-semibold text-teinte-fonce">Revenir au fil</button>
               </div>
             ))}
-          <ParPaquets items={masquee ? visibles.filter((e) => e.id !== masquee) : visibles} cle={filtre + q}>
+          <ParPaquets items={masquee ? visibles.filter((e) => e.id !== masquee) : visibles} cle={chercher ? 'recherche:' + q : filtre}>
             {(e) =>
               e.k === 'post' ? (
                 <Publication
@@ -377,7 +380,7 @@ function Fil({ onAlbum, onAlbums }: { onAlbum: (id: string) => void; onAlbums: (
               )
             }
           </ParPaquets>
-        </div>
+        </section>}
       </div>
     </Screen>
 
@@ -476,48 +479,48 @@ function Raccourci({ icone, label, onClick }: { icone: ReactNode; label: string;
   )
 }
 
-// ═════════════════════════ Les albums, en bande ═════════════════════════
+// ═════════════════════════ Accès aux albums ═════════════════════════
 
-function BandeAlbums({ onAlbum, onTout, onNouveau }: { onAlbum: (id: string) => void; onTout: () => void; onNouveau: () => void }) {
+function AccesAlbums({ onTout, onNouveau }: { onTout: () => void; onNouveau: () => void }) {
   const { state } = useHome()
-  const { folders, folderItems, folderMembers, me, members } = state
-  const albums = useMemo(
-    () =>
-      folders
-        .filter((f) => !f.parent_id)
-        .map((f) => ({ f, s: folderStats(folders, folderItems, f) }))
-        .sort((a, b) => b.s.last - a.s.last),
-    [folders, folderItems],
-  )
+  const { folders, folderItems } = state
+  const photos = useMemo(() => folders
+    .filter((f) => !f.parent_id)
+    .map((f) => ({ f, ...folderStats(folders, folderItems, f) }))
+    .sort((a, b) => b.last - a.last)
+    .slice(0, 2), [folders, folderItems])
+  const nombre = folders.filter((f) => !f.parent_id).length
   return (
-    <section className="mt-3" aria-labelledby="titre-albums-fil">
-      <div className="flex flex-wrap items-center justify-between gap-x-2 px-5">
-        <h2 id="titre-albums-fil" className="font-rond text-titre3">Albums</h2>
-        <div className="flex items-center gap-3">
-          <button type="button" onClick={() => (tap(), onNouveau())} className="presse flex min-h-11 items-center gap-1 text-note font-bold text-teinte-fonce">
-            <Plus size={16} aria-hidden="true" /> Nouvel album
-          </button>
-          {albums.length > 0 && (
-            <button type="button" onClick={() => (tap(), onTout())} className="presse flex min-h-11 items-center gap-0.5 text-note font-bold text-teinte-fonce">
-              Tout voir <ChevronRight size={15} aria-hidden="true" />
-            </button>
-          )}
-        </div>
-      </div>
-      {albums.length === 0 && <p className="mx-4 rounded-[15px] border border-dashed border-teinte/25 px-4 py-3 text-note text-brume">Rassemble les photos et souvenirs que tu veux garder ensemble.</p>}
-      {albums.length > 0 && <div className="no-bar flex gap-2.5 overflow-x-auto px-4 pb-2 pt-1">
-        {albums.map(({ f, s }) => {
-          return (
-            <button key={f.id} onClick={() => { tap(); onAlbum(f.id) }} className="presse relative h-[124px] w-[112px] shrink-0 overflow-hidden rounded-[17px] text-left shadow-carte" aria-label={f.name}>
-              <FolderCover folder={f} url={s.cover} size="md" />
-              <span className={`absolute inset-x-0 bottom-0 h-[62%] ${s.cover ? 'bg-gradient-to-t from-black/65 via-black/25 to-transparent' : ''}`} />
-              <span className={`absolute inset-x-2.5 bottom-2.5 line-clamp-2 font-rond text-sous font-bold leading-tight ${s.cover ? 'text-white [text-shadow:0_1px_8px_rgba(0,0,0,0.3)]' : 'text-encre'}`}>{f.name}</span>
-            </button>
-          )
-        })}
-      </div>}
-    </section>
+    <div className="mx-4 mt-3 flex flex-wrap items-center gap-x-2 rounded-[19px] border border-trait bg-carte px-2 py-1" role="group" aria-label="Albums">
+      <button type="button" onClick={() => (tap(), onTout())} className="presse flex min-h-[54px] min-w-[155px] flex-1 items-center gap-2.5 rounded-[14px] px-2 text-left">
+        {photos.length ? (
+          <span className="flex shrink-0 items-center pl-0.5" aria-hidden="true">
+            {photos.map(({ f, cover }, i) => (
+              <span key={f.id} className={`relative h-8 w-8 overflow-hidden rounded-lg ring-2 ring-white ${i ? '-ml-1.5' : ''}`}>
+                <FolderCover folder={f} url={cover} size="sm" />
+              </span>
+            ))}
+          </span>
+        ) : <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-teinte-doux text-teinte-fonce"><BookOpen size={18} aria-hidden="true" /></span>}
+        <span className="min-w-0 flex-1">
+          <span className="block text-sous font-extrabold">Voir les albums</span>
+          <span className="block text-legende text-brume">{nombre ? `${nombre} album${nombre === 1 ? '' : 's'}` : 'Tes souvenirs partagés'}</span>
+        </span>
+        <ChevronRight size={16} className="shrink-0 text-brume" aria-hidden="true" />
+      </button>
+      <button type="button" onClick={() => (tap(), onNouveau())} className="presse flex min-h-11 items-center gap-1 rounded-xl px-2 text-note font-bold text-teinte-fonce">
+        <Plus size={16} aria-hidden="true" /> Nouvel album
+      </button>
+    </div>
   )
+}
+
+/** La barre du bas masque une partie du fil sur mobile. La barre latérale ne masque pas le contenu. */
+function hautDeLaBarreDuBas(zone: DOMRect, el: Element) {
+  const barre = el.closest('.app-frame')?.querySelector('nav.ios-tabbar:not(.barre-cachee)')
+  if (!barre || getComputedStyle(barre).visibility === 'hidden') return zone.bottom
+  const r = barre.getBoundingClientRect()
+  return r.left < zone.right && r.right > zone.left && r.top > zone.top ? r.top : zone.bottom
 }
 
 // ═════════════════════════ Une publication ═════════════════════════
@@ -576,7 +579,7 @@ function Publication({ mo, coms, peutCommenter, onPhoto, onCommentaires, onNouve
       if (!boite) return null
       const b = boite.getBoundingClientRect()
       const haut = Math.max(b.top, document.querySelector('[data-tab]:not([hidden]) .ios-topbar')?.getBoundingClientRect().bottom ?? b.top + 90) + 12
-      const bas = Math.min(b.bottom, document.querySelector('nav.ios-tabbar')?.getBoundingClientRect().top ?? b.bottom - 90) - 12
+      const bas = Math.min(b.bottom, hautDeLaBarreDuBas(b, el)) - 12
       const place = bas - haut
       const debut = el.getBoundingClientRect().top
       const voulu = h <= place ? haut + (place - h) / 2 : haut
@@ -895,8 +898,8 @@ function Publication({ mo, coms, peutCommenter, onPhoto, onCommentaires, onNouve
                   // sans clavier à l'écran (ordinateur), la barre d'onglets reste : le champ ne doit pas rester dessous
                   const el = e.currentTarget
                   window.setTimeout(() => {
-                    const barre = document.querySelector('nav.ios-tabbar:not(.barre-cachee)')
-                    if (document.activeElement === el && barre && getComputedStyle(barre).visibility !== 'hidden' && el.getBoundingClientRect().bottom > barre.getBoundingClientRect().top - 8) montrerDans(el, 'center')
+                    const zone = el.closest('.nidoo-screen-scroll')?.getBoundingClientRect()
+                    if (document.activeElement === el && zone && el.getBoundingClientRect().bottom > hautDeLaBarreDuBas(zone, el) - 8) montrerDans(el, 'center')
                   }, 420)
                 }}
                 onKeyDown={(e) => {

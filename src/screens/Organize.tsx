@@ -546,12 +546,13 @@ function envolerTexte(champ: HTMLInputElement, texte: string, id: string) {
  * Courses : la quantité de chaque article, rangé dans son rayon ; des idées (souvent ajoutés, pour aller avec).
  * À faire : pour qui, choisi dans la carte où l'on écrit ; les filtres au-dessus de la liste.
  */
-function Liste({ kind }: { kind: ListKind }) {
+function Liste({ kind, actif }: { kind: ListKind; actif: boolean }) {
   const { state, api, reload, toast } = useHome()
   const { me, members, family } = state
   const [title, setTitle] = useState('')
   const [editing, setEditing] = useState(false)
   const [to, setTo] = useState<string | null>(null)
+  const [suggestionsOuvertes, setSuggestionsOuvertes] = useState(false)
   const tache = kind === 'tache'
   // à faire : liée à un événement de l'agenda (facultatif)
   const [pourEvt, setPourEvt] = useState<string | null>(null)
@@ -564,6 +565,8 @@ function Liste({ kind }: { kind: ListKind }) {
   const tuilesAvant = useRef<string[]>([])
   const [changes, setChanges] = useState<Record<string, { done?: boolean; parti?: boolean; titre?: string }>>({})
   const champ = useRef<HTMLInputElement>(null)
+
+  const titreSaisie = tache ? 'Ajouter une tâche' : 'Ajouter un article'
 
   const reels = state.items.filter((i) => i.kind === kind)
   const peutLier = useLienTaches(api, state.items)
@@ -905,6 +908,7 @@ function Liste({ kind }: { kind: ListKind }) {
     <>
       {/* la carte où l'on écrit : ce qu'on ajoute, et juste dessous les idées (courses) ou pour qui (à faire) */}
       <div className="mx-4 rounded-[22px] bg-carte p-3 shadow-carte">
+        <label htmlFor={`organiser-saisie-${kind}`} className="mb-1.5 block px-1 text-sous font-extrabold">{titreSaisie}</label>
         <form
           className="flex items-center gap-2.5"
           onSubmit={(e) => {
@@ -917,9 +921,9 @@ function Liste({ kind }: { kind: ListKind }) {
           </span>
           <input
             ref={champ}
-            aria-label={tache ? 'Ajouter une chose à faire' : 'Ajouter un article'}
-            className="h-11 min-w-0 flex-1 bg-transparent text-corps font-semibold outline-none placeholder:font-normal placeholder:text-brume"
-            placeholder={tache ? 'Ajouter une chose à faire' : 'Un article ou un repas (ex. raclette)'}
+            id={`organiser-saisie-${kind}`}
+            className="h-11 min-w-0 flex-1 rounded-[10px] bg-transparent px-1 text-corps font-semibold outline-none placeholder:font-normal placeholder:text-brume focus-visible:ring-2 focus-visible:ring-teinte/50"
+            placeholder={tache ? 'Ex. Acheter le gâteau' : 'Ex. 1 kg de pommes'}
             maxLength={80}
             // Entrée ajoute et garde le clavier pour la suite ; champ vide : le clavier se ferme
             enterKeyHint="next"
@@ -938,7 +942,7 @@ function Liste({ kind }: { kind: ListKind }) {
             }}
           />
           {title.trim() && (
-            <button type="submit" onPointerDown={garderLeClavier} className="presse anim-pop min-h-11 shrink-0 rounded-full bg-teinte px-4 text-sous font-semibold text-white">
+            <button type="submit" onPointerDown={garderLeClavier} className="presse anim-pop min-h-11 shrink-0 rounded-full bg-teinte px-2.5 text-sous font-semibold text-white">
               Ajouter
             </button>
           )}
@@ -980,40 +984,45 @@ function Liste({ kind }: { kind: ListKind }) {
         {/* pendant qu'on écrit, les suggestions se replient en glissant (la liste dessous ne saute plus) */}
         {!tache && (
           <Volet ouvert={!title.trim()}>
-          <div className="pt-3">
-            <div className="mb-2 flex items-center justify-between gap-2 px-1">
-              <p className="text-note font-bold text-brume">{tuiles.length ? 'Suggestions' : 'Envie d’un bon repas ?'}</p>
-              <button type="button" onPointerDown={garderLeClavier} onClick={() => (select(), setToutesRecettes(true))} className="presse cible -my-1 flex min-h-9 items-center gap-1 rounded-full bg-peche-doux pl-3 pr-2 text-note font-bold text-peche-fonce">
-                <BookOpen size={14} strokeWidth={2.5} /> Recettes <ChevronRight size={15} strokeWidth={2.8} className="fleche-signe" />
-              </button>
-            </div>
-            {tuiles.length > 0 && (
-              <div className="grid grid-cols-4 gap-1.5" aria-label="Suggestions à ajouter">
-                {tuiles.map((t, n) => (
-                  <button key={t} type="button" onPointerDown={garderLeClavier} onClick={() => prendre(t)} aria-label={`Ajouter ${t}`}
-                    className={`presse ligne-arrive-pop relative flex min-h-[78px] min-w-0 flex-col items-center justify-center rounded-[16px] bg-doux px-1 pb-1.5 pt-1.5 text-center ${sortants.includes(t) ? 'idee-part' : ''}`} style={{ animationDelay: `${n * 30}ms` }}>
-                    <IconeArticle nom={t} taille={42} className="-my-0.5" />
-                    <span className="mt-1 line-clamp-2 w-full break-words text-[12px] font-semibold leading-[1.15] text-encre">{t}</span>
-                    <span className="absolute right-1 top-1 flex h-[18px] w-[18px] items-center justify-center rounded-full bg-carte text-teinte" aria-hidden="true"><Plus size={11} strokeWidth={3.2} /></span>
-                  </button>
-                ))}
+            <div className="pt-3">
+              <div className="flex flex-wrap items-center justify-between gap-1 px-1">
+                <button type="button" aria-expanded={suggestionsOuvertes} aria-controls="course-suggestions" onClick={() => (select(), setSuggestionsOuvertes((on) => !on))} className="presse flex min-h-11 items-center gap-1 rounded-full px-2 text-note font-bold text-teinte-fonce">
+                  Suggestions <ChevronRight size={16} className={suggestionsOuvertes ? 'rotate-90' : ''} aria-hidden="true" />
+                </button>
+                <button type="button" onClick={() => (select(), setToutesRecettes(true))} className="presse flex min-h-11 items-center gap-1 rounded-full bg-peche-doux px-3 text-note font-bold text-peche-fonce">
+                  <BookOpen size={15} aria-hidden="true" /> Recettes
+                </button>
               </div>
-            )}
-            {ideeRepas && (
-              <button type="button" onPointerDown={garderLeClavier} onClick={() => (select(), setRecette(ideeRepas.r))} className="presse anim-entre mt-2 flex w-full items-center gap-2.5 rounded-[16px] bg-[#FFF5EF] p-2 pr-3 text-left">
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[11px] bg-carte text-[20px]" aria-hidden="true">{ideeRepas.r.emoji}</span>
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sous font-bold text-encre">{ideeRepas.r.nom}</span>
-                  <span className="block truncate text-note text-peche-fonce">{ideeRepas.texte}</span>
-                </span>
-                <ChevronRight size={17} className="shrink-0 text-peche-fonce" />
-              </button>
-            )}
-          </div>
+              <div id="course-suggestions" hidden={!suggestionsOuvertes} className="pt-2">
+                {tuiles.length > 0 && (
+                  <div className="grid grid-cols-4 gap-1.5" aria-label="Suggestions à ajouter">
+                    {tuiles.map((t, n) => (
+                      <button key={t} type="button" onPointerDown={garderLeClavier} onClick={() => prendre(t)} aria-label={`Ajouter ${t}`}
+                        className={`presse ligne-arrive-pop relative flex min-h-[78px] min-w-0 flex-col items-center justify-center rounded-[16px] bg-doux px-1 pb-1.5 pt-1.5 text-center ${sortants.includes(t) ? 'idee-part' : ''}`} style={{ animationDelay: `${n * 30}ms` }}>
+                        <IconeArticle nom={t} taille={42} className="-my-0.5" />
+                        <span className="mt-1 line-clamp-2 w-full break-words text-[12px] font-semibold leading-[1.15] text-encre">{t}</span>
+                        <span className="absolute right-1 top-1 flex h-[18px] w-[18px] items-center justify-center rounded-full bg-carte text-teinte" aria-hidden="true"><Plus size={11} strokeWidth={3.2} /></span>
+                      </button>
+                    ))}
+                  </div>
+                )}
+                {ideeRepas && (
+                  <button type="button" onPointerDown={garderLeClavier} onClick={() => (select(), setRecette(ideeRepas.r))} className="presse anim-entre mt-2 flex w-full items-center gap-2.5 rounded-[16px] bg-[#FFF5EF] p-2 pr-3 text-left">
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[11px] bg-carte text-[20px]" aria-hidden="true">{ideeRepas.r.emoji}</span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-sous font-bold text-encre">{ideeRepas.r.nom}</span>
+                      <span className="block truncate text-note text-peche-fonce">{ideeRepas.texte}</span>
+                    </span>
+                    <ChevronRight size={17} className="shrink-0 text-peche-fonce" />
+                  </button>
+                )}
+                {!tuiles.length && !ideeRepas && <p className="px-1 py-2 text-note text-brume">Tes suggestions apparaîtront ici à mesure que tu utilises la liste.</p>}
+              </div>
+            </div>
           </Volet>
         )}
         {tache && (
-          <>
+          <Volet ouvert={!!title.trim()}>
             <p className="mb-1.5 mt-3 px-1 text-note font-bold text-brume">Pour qui ?</p>
             <div className="no-bar -mx-3 -my-[3px] flex gap-1.5 overflow-x-auto px-3 pb-[5px] pt-[3px]" role="group" aria-label="Pour qui">
               <button type="button" onPointerDown={garderLeClavier} onClick={() => (select(), setTo(null))} aria-pressed={to === null} className={`presse cible flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-full px-3 text-sous font-semibold ${to === null ? 'bg-teinte text-white' : 'bg-fond text-encre'}`}>
@@ -1039,7 +1048,7 @@ function Liste({ kind }: { kind: ListKind }) {
                 </div>
               </>
             )}
-          </>
+          </Volet>
         )}
       </div>
 
@@ -1047,11 +1056,10 @@ function Liste({ kind }: { kind: ListKind }) {
       {/* (« Modifier » vient au bout de la même ligne : plus de ligne presque vide entre les filtres et la liste,
           Elisa, 29 nov. : « pb d'espace » ; rien à modifier — les terminées s'effacent d'un bouton — : il s'efface) */}
       {tache && items.length > 0 && (
-        <div className="mt-[13px] flex items-center gap-1 pr-4">
-        <div role="group" aria-label="Filtrer les tâches" className="no-bar flex min-w-0 flex-1 gap-1.5 overflow-x-auto pb-1 pl-4 pr-1 pt-[3px]">
-          {/* trois filtres, pas plus (Elisa, 21 novembre) */}
-          {[['toutes', 'À faire', todo.length], ['terminees', 'Terminées', done.length], ['moi', 'Pour moi', todo.filter((i) => i.assigned_to === me.id).length]].map(([id, label, n]) => (
-            <button key={id} type="button" aria-pressed={filtre === id} onClick={() => (select(), setFiltre(id as string))} className={`presse cible flex min-h-[38px] shrink-0 items-center gap-1 rounded-full px-3 text-note font-bold ${filtre === id ? 'bg-teinte text-white' : 'bg-carte text-encre ring-1 ring-inset ring-trait'}`}>
+        <div className="mx-4 mt-3 flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+        <div role="group" aria-label="Filtrer les tâches" className="flex flex-wrap gap-1.5 pt-1">
+          {[['toutes', 'À faire', todo.length], ['moi', 'Pour moi', todo.filter((i) => i.assigned_to === me.id).length], ['terminees', 'Terminées', done.length]].map(([id, label, n]) => (
+            <button key={id} type="button" aria-pressed={filtre === id} onClick={() => (select(), setFiltre(id as string))} className={`presse flex min-h-11 shrink-0 items-center gap-1 rounded-full px-3 text-note font-bold ${filtre === id ? 'bg-teinte text-white' : 'bg-carte text-encre ring-1 ring-inset ring-trait'}`}>
               {label}
               {n !== undefined && Number(n) > 0 && <span className={`rounded-full px-1.5 text-[11px] ${filtre === id ? 'bg-white/25' : 'bg-teinte-doux text-teinte-fonce'}`}>{n}</span>}
             </button>
@@ -1106,7 +1114,13 @@ function Liste({ kind }: { kind: ListKind }) {
           </button>
         </div>
       )}
-      {tache && items.length > 0 && choisies.length === 0 && <p role="status" className="mx-5 py-6 text-center text-note text-brume">Aucune tâche dans cette catégorie.</p>}
+      {tache && items.length > 0 && choisies.length === 0 && <p role="status" className="mx-5 py-6 text-center text-note text-brume">{filtre === 'moi' ? 'Aucune tâche ne t’est attribuée.' : filtre === 'terminees' ? 'Les tâches cochées apparaîtront ici.' : 'Tout est fait !'}</p>}
+      {!tache && todo.length > 0 && (
+        <div className="mx-5 mt-4 flex flex-wrap items-baseline justify-between gap-x-2">
+          <h2 className="font-rond text-titre3">Liste de courses</h2>
+          <p className="text-note font-semibold text-brume">{todo.length} article{todo.length > 1 ? 's' : ''} à acheter</p>
+        </div>
+      )}
 
       {/* courses : par rayon, dans l'ordre d'un magasin */}
       {!tache &&
@@ -1153,7 +1167,7 @@ function Liste({ kind }: { kind: ListKind }) {
       {tache && <ListPages {...navigation} label="Pages des tâches" />}
       <AuDessus>
         {/* la liste des recettes reste montée sous la recette ouverte : au retour, rien ne bouge */}
-        {toutesRecettes && (
+        {actif && toutesRecettes && (
           <div className="contents" style={recette ? { visibility: 'hidden' } : undefined} aria-hidden={recette ? true : undefined}>
             <RecettesSheet
               onClose={() => setToutesRecettes(false)}
@@ -1165,7 +1179,7 @@ function Liste({ kind }: { kind: ListKind }) {
             />
           </div>
         )}
-        {recette && <RecetteSheet key={recette.id} recette={recette} onClose={() => setRecette(null)} onAjouter={(a) => ajouterRecette(recette, a)} dejaDansLaListe={dansLaListe} />}
+        {actif && recette && <RecetteSheet key={recette.id} recette={recette} onClose={() => setRecette(null)} onAjouter={(a) => ajouterRecette(recette, a)} dejaDansLaListe={dansLaListe} />}
       </AuDessus>
     </>
   )
@@ -1175,10 +1189,12 @@ function Liste({ kind }: { kind: ListKind }) {
 export default function Organize() {
   const { state, run } = useHome()
   const [seg, setSeg] = useState<Seg>('agenda')
-  const [vue0, setVue] = useState<Vue>('liste')
-  // un agenda encore vide : pas de vues à choisir, juste par où commencer (maquette d'Elisa, 29 nov.)
-  const vide = state.events.length === 0
-  const vue: Vue = vide ? 'liste' : vue0
+  const [listesVisitees, setListesVisitees] = useState<ListKind[]>([])
+  const choisirSegment = (suivant: Seg) => {
+    setSeg(suivant)
+    if (suivant !== 'agenda') setListesVisitees((v) => v.includes(suivant) ? v : [...v, suivant])
+  }
+  const [vue, setVue] = useState<Vue>('liste')
   const [monAnniv, setMonAnniv] = useState(false)
   // mon anniversaire : repris de mon profil d'un toucher (avec mon accord), sinon donné une seule fois
   const ajouterLeMien = async () => {
@@ -1191,7 +1207,7 @@ export default function Organize() {
   const [open, setOpen] = useState<Ouvert | null>(null)
   // un widget demande l'agenda (et la fiche d'un événement), les tâches ou les courses
   useDemandeOrganiser((d) => {
-    setSeg(d.seg)
+    choisirSegment(d.seg)
     if (d.seg === 'agenda') setVue('liste')
     const e = d.evt ? state.events.find((x) => x.id === d.evt) : undefined
     if (e) {
@@ -1217,16 +1233,22 @@ export default function Organize() {
 
   return (
     <>
-      <Screen title="Organiser" trailing={seg === 'agenda' ? <Rond label="Nouvel événement" tint onClick={() => setAdding({})}><Plus size={21} strokeWidth={2.4} /></Rond> : undefined}>
-        {/* une phrase pour tout l'onglet : changer d'Agenda à Courses ne fait plus sauter les boutons (revue façon Apple,
-            27 novembre — avant, la phrase changeait de longueur et le sélecteur bougeait) */}
-        <p className="-mt-1 px-5 text-sous text-brume">Moins de choses à retenir, plus de temps ensemble.</p>
-        <div className="mx-4 mb-4 mt-3">
-          <Segments value={seg} onChange={setSeg} options={[{ key: 'agenda', label: 'Agenda' }, { key: 'tache', label: 'À faire' }, { key: 'course', label: 'Courses' }]} />
+      <Screen title="Organiser" trailing={
+        <Rond label={seg === 'agenda' ? 'Nouvel événement' : seg === 'tache' ? 'Saisir une tâche' : 'Saisir un article'} tint onClick={() => {
+          if (seg === 'agenda') setAdding({})
+          else {
+            const champ = document.getElementById(`organiser-saisie-${seg}`)
+            champ?.closest('.nidoo-screen-scroll')?.scrollTo({ top: 0 })
+            champ?.focus()
+          }
+        }}><Plus size={21} strokeWidth={2.4} /></Rond>
+      }>
+        <div className="mx-4 mb-4">
+          <Segments value={seg} onChange={choisirSegment} options={[{ key: 'agenda', label: 'Agenda' }, { key: 'tache', label: 'À faire' }, { key: 'course', label: 'Courses' }]} />
         </div>
 
-        {seg === 'agenda' && !vide && (
-          <div className="-mt-1 mb-4 flex flex-wrap gap-2 px-4">
+        {seg === 'agenda' && (
+          <div role="group" aria-label="Vues de l’agenda" className="-mt-1 mb-3 flex flex-wrap gap-2 px-4">
             {(
               [
                 ['liste', 'À venir'],
@@ -1273,7 +1295,6 @@ export default function Organize() {
             </div>
           ) : (
             <>
-            {sansAnniv.length > 0 && <AnniversairesAAjouter membres={sansAnniv} onAjouter={(m) => (m.id === state.me.id ? void ajouterLeMien() : setAdding({ pour: m }))} />}
             {[...groups.entries()].map(([month, list]) => (
               <div key={month} className="mb-6">
                 <p className="entete">{month}</p>
@@ -1324,11 +1345,15 @@ export default function Organize() {
                 </div>
               </div>
             ))}
+            {sansAnniv.length > 0 && <AnniversairesAAjouter membres={sansAnniv} onAjouter={(m) => (m.id === state.me.id ? void ajouterLeMien() : setAdding({ pour: m }))} />}
             </>
           )
-        ) : (
-          <Liste key={seg} kind={seg} />
-        )}
+        ) : null}
+        {listesVisitees.map((kind) => (
+          <div key={kind} hidden={seg !== kind || undefined}>
+            <Liste kind={kind} actif={seg === kind} />
+          </div>
+        ))}
       </Screen>
       {adding && <EventSheet day={adding.day} kind={adding.pour ? 'anniversaire' : adding.kind} titre0={adding.pour?.display_name} qui0={adding.pour ? [adding.pour.id] : undefined} onClose={() => setAdding(null)} />}
       {monAnniv && <MonAnniversaireSheet onClose={() => setMonAnniv(false)} />}

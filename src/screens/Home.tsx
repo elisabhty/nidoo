@@ -1,4 +1,4 @@
-import { CalendarDays, Camera, ChevronRight, Heart, MessageCircleHeart, Mic, Plus, UsersRound, X } from 'lucide-react'
+import { CalendarDays, Camera, ChevronRight, Heart, ListChecks, MessageCircleHeart, Mic, Plus, UsersRound, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useAvent } from '../components/avent'
 import { DefisDuJour, QuestionSheet } from '../components/defis'
@@ -25,6 +25,7 @@ import { StarsSheet } from '../components/stars'
 import { Art, Avatar, choisir, Sheet, montrerDans } from '../components/ui'
 import type { AventAction } from '../lib/avent'
 import { challengeOfDay } from '../lib/data'
+import { demanderOrganiser } from '../lib/demandes'
 import { feel, tap } from '../lib/haptic'
 import { shareInvite } from '../lib/share'
 import { codeExpire, codeValable, voitLeCode } from '../lib/invitation'
@@ -48,7 +49,7 @@ type Open =
   | { k: 'defiPhoto' }
   | { k: 'photosMaison'; mode: 'add' | 'replace'; index?: number }
   | { k: 'mot' }
-  | { k: 'evenement'; e: FamEvent }
+  | { k: 'evenement'; e: FamEvent; at?: Date }
   | { k: 'petit'; p: Petit }
   | { k: 'semaine' }
   | { k: 'naissance' }
@@ -137,6 +138,14 @@ export default function Home({ go, active = true }: { go: (t: Go) => void; activ
   const tours = myTurns(state)
   const prochain = upcoming(state.events, 1)[0] ?? null
   const histoires = homeStories(state, me.id, prochain)
+  const evenementAvenir = histoires.find((h) => h.kind === 'evenement')
+  const nouvellesMaison = histoires.filter((h) => h.kind !== 'evenement')
+  const tachesRestantes = state.items.filter((i) => i.kind === 'tache' && !i.done).length
+  const organiser = (seg: 'agenda' | 'tache') => {
+    tap()
+    demanderOrganiser({ seg })
+    go('organiser')
+  }
   const lieux = useLieux(aventAction)
   const av = useAvent()
   const caseDuJour = av.visible && av.aOuvrir.includes(av.today)
@@ -187,7 +196,7 @@ export default function Home({ go, active = true }: { go: (t: Go) => void; activ
     <>
       <div className="relative h-full">
         <div
-          className={`ios-topbar pointer-events-none absolute inset-x-0 top-0 z-20 transition-opacity duration-200 ${scrolled ? 'ios-toolbar-active opacity-100' : 'opacity-0'}`}
+          className={`ios-topbar pointer-events-none absolute inset-x-0 top-0 z-20 ${scrolled ? 'ios-toolbar-active' : 'invisible'}`}
           style={{ paddingTop: 'var(--sat)' }}
           aria-hidden="true"
         >
@@ -200,7 +209,7 @@ export default function Home({ go, active = true }: { go: (t: Go) => void; activ
           className="nidoo-home-scroll no-bar h-full overflow-y-auto overscroll-contain"
           onScroll={(e) => {
             const y = e.currentTarget.scrollTop
-            setScrolled(y > 74)
+            setScrolled(y >= (e.currentTarget.firstElementChild?.getBoundingClientRect().height ?? 80) + 18)
             e.currentTarget.style.setProperty('--par', String(Math.max(0, Math.min(y, 400))))
           }}
         >
@@ -316,6 +325,37 @@ export default function Home({ go, active = true }: { go: (t: Go) => void; activ
             </section>
           )}
           {!simple && (
+            <section className="mx-4 mt-4" aria-labelledby="home-pratique">
+              <h2 id="home-pratique" className="mb-2 px-1 font-rond text-titre3">À venir et à faire</h2>
+              <div className="nidoo-raccourcis-maison">
+                <button
+                  type="button"
+                  className="nidoo-raccourci-maison presse"
+                  onClick={() => {
+                    if (!evenementAvenir?.event) return organiser('agenda')
+                    tap()
+                    setSheet({ k: 'evenement', e: evenementAvenir.event, at: evenementAvenir.at })
+                  }}
+                >
+                  <span className="nidoo-raccourci-icône nidoo-raccourci-agenda"><CalendarDays size={20} aria-hidden="true" /></span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-legende font-bold text-brume">{evenementAvenir?.label ?? 'Agenda'}</span>
+                    <span className="block break-words text-sous font-extrabold">{evenementAvenir?.title ?? 'Voir les dates'}</span>
+                  </span>
+                  <ChevronRight size={17} className="shrink-0 text-brume" aria-hidden="true" />
+                </button>
+                <button type="button" className="nidoo-raccourci-maison presse" onClick={() => organiser('tache')}>
+                  <span className="nidoo-raccourci-icône nidoo-raccourci-tache"><ListChecks size={21} aria-hidden="true" /></span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-legende font-bold text-brume">Liste partagée</span>
+                    <span className="block text-sous font-extrabold">{tachesRestantes ? `${tachesRestantes} tâche${tachesRestantes > 1 ? 's' : ''} à faire` : 'Voir les tâches'}</span>
+                  </span>
+                  <ChevronRight size={17} className="shrink-0 text-brume" aria-hidden="true" />
+                </button>
+              </div>
+            </section>
+          )}
+          {!simple && (
             <div className="mx-4 mt-3 grid grid-cols-2 gap-2" role="group" aria-label="Activités de la maison">
               <button
                 type="button"
@@ -361,7 +401,7 @@ export default function Home({ go, active = true }: { go: (t: Go) => void; activ
           )}
           {/* Une chronique vivante, alimentée uniquement par les vrais moments de cette maison (seul et sans rien encore :
               pas de chronique, l'invitation juste au-dessus suffit). */}
-          {histoires.length > 0 && <section className="mx-5 mt-4 rounded-[22px] bg-carte pb-1 pt-3.5 shadow-carte" aria-labelledby="home-chronique">
+          {(simple ? histoires : nouvellesMaison).length > 0 && <section className="mx-5 mt-4 rounded-[22px] bg-carte pb-1 pt-3.5 shadow-carte" aria-labelledby="home-chronique">
             <div className="mb-1 flex flex-wrap items-center justify-between gap-x-2 px-4">
               <h2 id="home-chronique" className="font-rond text-titre3">La vie de notre maison</h2>
               <button
@@ -374,12 +414,12 @@ export default function Home({ go, active = true }: { go: (t: Go) => void; activ
                 Ouvrir le fil
               </button>
             </div>
-            {histoires.map((h, index) => (
+            {(simple ? histoires : nouvellesMaison).map((h, index) => (
               <button
                 key={h.id}
                 onClick={() => {
                   tap()
-                  if (h.event) setSheet({ k: 'evenement', e: h.event })
+                  if (h.event) setSheet({ k: 'evenement', e: h.event, at: h.at })
                   else go(h.target)
                 }}
                 className="presse relative flex min-h-[72px] w-full items-center gap-3 px-4 py-2.5 text-left"
@@ -437,7 +477,7 @@ export default function Home({ go, active = true }: { go: (t: Go) => void; activ
       {sheet?.k === 'question' && <QuestionSheet onClose={() => setSheet(null)} />}
       {sheet?.k === 'photosMaison' && <HousePhotosSheet mode={sheet.mode} index={sheet.index} onClose={() => setSheet(null)} />}
       {sheet?.k === 'defiPhoto' && <ComposeSheet challenge={challengeOfDay()} onClose={() => setSheet(null)} />}
-      {sheet?.k === 'evenement' && <EventDetailSheet event={sheet.e} onClose={() => setSheet(null)} />}
+      {sheet?.k === 'evenement' && <EventDetailSheet event={sheet.e} at={sheet.at} onClose={() => setSheet(null)} />}
       {sheet?.k === 'mot' && <MotPage onClose={() => setSheet(null)} />}
       {sheet?.k === 'petit' && <PetitSheet depart={sheet.p} onClose={() => setSheet(null)} />}
       {sheet?.k === 'semaine' && <SemaineSheet onClose={() => setSheet(null)} onFil={() => (setSheet(null), go('fil'))} />}

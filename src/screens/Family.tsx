@@ -1,4 +1,4 @@
-import { ALargeSmall, Baby, BellRing, Cake, Check, CircleHelp, Glasses, Clock, Copy, Crown, House as HouseIcon, LayoutGrid, LogOut, Mail, Pencil, Plus, RefreshCw, Share, ShieldCheck, Timer, Trash2, UserRound, Volume2 } from 'lucide-react'
+import { ALargeSmall, Baby, BellRing, Cake, Check, ChevronRight, CircleHelp, Glasses, Clock, Copy, Crown, House as HouseIcon, LayoutGrid, LogOut, Mail, Pencil, Plus, RefreshCw, Share, ShieldCheck, Timer, Trash2, UserRound, UserRoundPlus, Volume2 } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
 import House from '../components/House'
 import { careFor, careTodo, gardenKeys } from '../components/care'
@@ -34,7 +34,7 @@ import { HEURE_QUESTION, reglerRituel, rituelActif } from '../lib/rituels'
 import { reponseNotifications } from '../lib/notifications'
 import { Capacitor } from '@capacitor/core'
 
-type Open = null | 'profil' | 'maison' | 'plus' | 'compte' | 'ajouter' | 'widgets' | 'anniversaire'
+type Open = null | 'profil' | 'maison' | 'plus' | 'compte' | 'ajouter' | 'widgets' | 'anniversaire' | 'invitation'
 
 /** Taille des widgets iOS : petit 158 × 158, moyen 338 × 158, grand 338 × 354. */
 function Tuile({ title, hint, locked, wide, large, children }: { title: string; hint?: string; locked?: boolean; wide?: boolean; large?: boolean; children: ReactNode }) {
@@ -191,12 +191,9 @@ export default function Family({ onGuide }: { onGuide: () => void }) {
   const autresResponsables = admins.filter((m) => m.id !== me.id).map((m) => m.display_name)
   // à qui demander le code : « Papa », « Papa ou Mamie Jo », sinon « un responsable »
   const aQuiDemander = autresResponsables.length === 1 ? autresResponsables[0] : autresResponsables.length === 2 ? autresResponsables.join(' ou ') : 'un responsable'
-  const whoAccepts =
-    admins.length === 1
-      ? admins[0].id === me.id
-        ? 'Pour protéger votre espace familial, c’est toi qui approuves chaque nouvelle demande d’accès.'
-        : `Pour protéger votre espace familial, ${admins[0].display_name} doit approuver chaque nouvelle demande d’accès.`
-      : `Pour protéger votre espace familial, un responsable (${admins.map((m) => (m.id === me.id ? 'toi' : m.display_name)).join(', ')}) doit approuver chaque nouvelle demande d’accès.`
+  const whoAccepts = admins.length === 1
+    ? admins[0].id === me.id ? 'Tu approuves chaque demande avant l’arrivée d’un proche.' : `${admins[0].display_name} doit approuver chaque demande d’accès.`
+    : 'Un responsable doit approuver chaque demande d’accès.'
 
   // le code expiré se remplace tout seul (App.tsx) et s'affiche directement : ni code barré, ni message d'attente
   const invite = async () => {
@@ -276,22 +273,6 @@ export default function Family({ onGuide }: { onGuide: () => void }) {
           « Partager le lien d'invitation ») */}
       <Screen title="Notre famille">
         <div className="mx-4 mb-4"><Segments value={section} onChange={setSection} options={[{key:'proches',label:'Mes proches'},{key:'maison',label:'La maison'},{key:'reglages',label:'Réglages'}]} /></div>
-        {section === 'reglages' && api.mode === 'local' && (
-          <div className="mx-4 mb-3 mt-1 rounded-[16px] bg-peche-doux px-4 py-3">
-            <p className="text-note">
-              <span className="font-semibold">Mode démo.</span> Cette maison vit uniquement sur cet appareil, avec des proches fictifs pour essayer.
-            </p>
-            {api.demoDecos && (
-              <button
-                onClick={() => run((a) => a.demoDecos!(family.id, !allDecos), allDecos ? 'Maison remise à zéro' : 'Toutes les décorations sont installées')}
-                className="presse mt-2.5 min-h-11 rounded-full bg-white px-4 text-sous font-semibold text-peche-fonce"
-              >
-                {allDecos ? 'Remettre la maison à zéro' : 'Débloquer toutes les décorations'}
-              </button>
-            )}
-          </div>
-        )}
-
         {section === 'proches' && <>
         {state.requests.length > 0 && (
           <>
@@ -300,25 +281,26 @@ export default function Family({ onGuide }: { onGuide: () => void }) {
           </>
         )}
 
-        <div className="groupe mx-4 mt-1 shadow-carte">
-          <div className="flex items-center gap-3 border-b border-trait p-3.5">
-            <div className="h-[58px] w-[76px] shrink-0 overflow-hidden rounded-[14px]">
+        <section className="mx-4 mb-3 rounded-[22px] border border-[#e7daf5] bg-[#f7f0fd] p-3.5" aria-labelledby="famille-active">
+          <div className="flex items-center gap-3">
+            <div className="h-[54px] w-[70px] shrink-0 overflow-hidden rounded-[12px]">
               <House type={family.house_type} items={[]} className="h-full !aspect-auto" bare />
             </div>
             <div className="min-w-0 flex-1">
-              <h2 className="break-words font-rond text-titre3">{familyLabel(family.name)}</h2>
-              {/* deux lignes courtes plutôt qu'une phrase de trois lignes : qui est là, puis l'offre */}
-              <p className="text-note text-brume">{avecAppli} sur {limit} places utilisées</p>
-              <p className="text-note text-brume">
-                {sansTelephone ? `${sansTelephone} sans téléphone · ` : ''}
-                {family.plan === 'plus' ? 'Famille+' : 'Offre gratuite'}
-              </p>
+              <h2 id="famille-active" className="break-words font-rond text-titre3 leading-tight">{familyLabel(family.name)}</h2>
+              <p className="mt-1 text-note text-brume">{members.length} membre{members.length > 1 ? 's' : ''}{sansTelephone ? ` · ${sansTelephone} sans téléphone` : ''}</p>
             </div>
-            <button onClick={() => setSheet('maison')} className="presse flex h-11 w-11 items-center justify-center rounded-full bg-remplissage text-teinte" aria-label="Modifier la maison">
-              <Pencil size={16} strokeWidth={2.4} />
-            </button>
           </div>
-          {members.map((m, i) => (
+          <button type="button" onClick={() => setSheet('invitation')} className="presse mt-3 flex min-h-11 w-full items-center gap-2 rounded-[14px] bg-white px-3 py-2 text-left text-sous font-extrabold text-teinte-fonce">
+            <UserRoundPlus size={19} className="shrink-0" aria-hidden="true" />
+            <span className="min-w-0 flex-1">{admin ? 'Inviter un proche' : 'Comment inviter un proche ?'}</span>
+            <ChevronRight size={17} className="shrink-0" aria-hidden="true" />
+          </button>
+        </section>
+
+        <h2 className="mx-5 mb-2 mt-4 font-rond text-titre3">Les membres</h2>
+        <div className="groupe mx-4 shadow-carte">
+          {[me, ...members.filter((m) => m.id !== me.id)].map((m) => (
             <button
               key={m.id}
               disabled={!!m.user_id && !admin && m.id !== me.id}
@@ -328,7 +310,7 @@ export default function Family({ onGuide }: { onGuide: () => void }) {
                 else void manage(m)
               }}
               className={`flex w-full items-center gap-3 pl-3.5 text-left ${(admin && m.id !== me.id) || !m.user_id ? 'presse-ligne' : ''}`}
-              aria-label={(admin && m.id !== me.id) || !m.user_id ? `Gérer ${m.display_name}` : undefined}
+              aria-label={m.id === me.id ? 'Ouvrir mon profil' : admin || !m.user_id ? `Gérer ${m.display_name}` : undefined}
             >
               <Avatar m={m} size={42} mood />
               <div className="min-w-0 flex-1 border-b border-trait py-2.5 pr-4">
@@ -365,7 +347,7 @@ export default function Family({ onGuide }: { onGuide: () => void }) {
               <Baby size={21} strokeWidth={2.2} />
             </span>
             <span className="min-w-0 flex-1 py-3 pr-4">
-              <span className="block text-corps text-teinte">Ajouter un enfant ou un bébé</span>
+              <span className="block text-corps font-semibold text-teinte-fonce">Ajouter un enfant ou un bébé</span>
               <span className="block text-note text-brume">Pour les petits sans téléphone</span>
             </span>
           </button>
@@ -374,76 +356,22 @@ export default function Family({ onGuide }: { onGuide: () => void }) {
         {/* où est la famille (Elisa, 21 novembre) : la carte s'ouvre en page */}
         <OuEstApercu onOuvrir={() => setOuEst(true)} />
 
-        <p className="entete mt-6">{admin ? 'Inviter un proche' : 'Rejoindre la famille'}</p>
-        <div className="groupe mx-4 shadow-carte">
-          {admin ? (
-            <>
-              {/* copié : il le montre là où on a touché (la vague, une coche, des étincelles), plus de bandeau en haut */}
-              <button
-                disabled={expired}
-                onClick={(e) => void copierCode(family.invite_code, e.currentTarget)}
-                className="presse-ligne flex min-h-[64px] w-full items-center justify-between border-b border-trait px-4 py-2 text-left"
-                aria-label={expired ? 'Code d’invitation' : codeCopie ? 'Code copié' : `Copier le code ${family.invite_code}`}
-              >
-                <span>
-                  {expired ? (
-                    <span className="block animate-pulse font-rond text-titre2 tracking-[0.18em] text-pale" aria-hidden="true">••••••</span>
-                  ) : (
-                    <LettresCode code={family.invite_code} vague={vagueCode} className="block font-rond text-titre2 tracking-[0.18em]" />
-                  )}
-                  <span className="block text-note text-brume">{expired ? '\u00a0' : `Valable jusqu’au ${until}`}</span>
-                </span>
-                {!expired &&
-                  (codeCopie ? (
-                    <span key="ok" className="anim-pop flex items-center gap-1 rounded-full bg-[#E3F5EC] py-1 pl-2 pr-2.5 text-note font-extrabold text-[#15803D]">
-                      <Check size={14} strokeWidth={3.2} /> Copié
-                    </span>
-                  ) : (
-                    <Copy size={18} className="text-teinte" />
-                  ))}
-              </button>
-              {/* deux actions, une seule allure : l'icône et le texte dans la teinte de l'appli (revue façon Apple, 27 novembre) */}
-              <button onClick={invite} className="presse-ligne flex h-[50px] w-full items-center gap-2.5 border-b border-trait px-4 text-corps text-teinte">
-                <Share size={18} strokeWidth={2.3} aria-hidden="true" /> Partager le lien d’invitation
-              </button>
-            </>
-          ) : (
-            // les autres membres ne voient pas le code : six points noirs à sa place (Elisa, 25 novembre)
-            <div className="flex min-h-[76px] w-full flex-col justify-center gap-2.5 px-4 py-3.5">
-              <span className="flex gap-2" aria-hidden="true">
-                {[0, 1, 2, 3, 4, 5].map((i) => <span key={i} className="h-3.5 w-3.5 rounded-full bg-encre" />)}
-              </span>
-              <span className="block text-sous text-brume">Demande le code d’invitation à {aQuiDemander}.</span>
-            </div>
-          )}
-          {admin && (
-            <button onClick={renew} className="presse-ligne flex h-[50px] w-full items-center gap-2.5 px-4 text-corps text-teinte">
-              <RefreshCw size={18} strokeWidth={2.3} aria-hidden="true" /> Changer le code
-            </button>
-          )}
-        </div>
-        <p className="flex gap-1.5 px-8 pt-2 text-note text-brume">
-          <ShieldCheck size={15} strokeWidth={2.4} className="mt-[1px] shrink-0 text-teinte" />
-          <span>{whoAccepts}{admin ? ' Touche un membre pour nommer un autre responsable ou le retirer.' : ''}</span>
-        </p>
-
         </>}
         {section === 'maison' && <>
-        <Section title="Widgets">
-          <p className="-mt-1.5 mb-3 px-5 text-sous text-brume">Les widgets montrent la famille sur l’écran d’accueil de l’iPhone, sans ouvrir l’appli. Voici leur aperçu, à jour en direct.</p>
-          <Widgets onDraw={() => setDessin({ to: null })} onOpen={(d) => setDessins(d)} />
-        </Section>
+        <div className="mx-4 mb-4 flex items-center gap-3 rounded-[20px] border border-trait bg-carte p-3.5">
+          <div className="h-[56px] w-[72px] shrink-0 overflow-hidden rounded-[13px]">
+            <House type={family.house_type} items={[]} className="h-full !aspect-auto" bare />
+          </div>
+          <div className="min-w-0 flex-1">
+            <p className="text-legende font-semibold text-brume">Maison active</p>
+            <h2 className="break-words font-rond text-titre3 leading-tight">{familyLabel(family.name)}</h2>
+          </div>
+          <button type="button" onClick={() => setSheet('maison')} className="presse grid h-11 w-11 shrink-0 place-items-center rounded-full bg-teinte-doux text-teinte-fonce" aria-label="Modifier la maison">
+            <Pencil size={17} strokeWidth={2.4} aria-hidden="true" />
+          </button>
+        </div>
 
-        <button onClick={() => setSheet('plus')} className="presse mx-4 mt-6 flex w-[calc(100%-2rem)] items-center gap-3 overflow-hidden rounded-groupe p-3.5 text-left text-white shadow-flottant" style={{ background: 'linear-gradient(135deg, #8E6FF0 0%, #6646CC 100%)' }}>
-          <Art name="picto-couronne" size={50} />
-          <span className="min-w-0 flex-1">
-            <span className="block font-rond text-titre3">NIDOO Famille+</span>
-            <span className="block text-note text-white/80">15 membres, tous les widgets, plusieurs maisons</span>
-          </span>
-          <span className="flex h-8 shrink-0 items-center rounded-full bg-white px-3.5 text-sous font-semibold text-teinte-fonce">Voir</span>
-        </button>
-
-        <p className="entete mt-7">Mes maisons</p>
+        <h2 className="mx-5 mb-2 mt-4 font-rond text-titre3">Mes maisons</h2>
         <div className="groupe mx-4 shadow-carte">
           {circles.map((c) => (
             <Row
@@ -452,7 +380,7 @@ export default function Family({ onGuide }: { onGuide: () => void }) {
               tint="#F58B5C"
               label={familyLabel(c.family.name)}
               chevron={false}
-              value={c.family.id === family.id ? <Check size={19} strokeWidth={2.8} className="text-teinte" /> : undefined}
+              value={c.family.id === family.id ? <span className="inline-flex items-center gap-1 text-note font-bold text-teinte-fonce"><Check size={16} aria-hidden="true" /> Active</span> : undefined}
               onClick={() => {
                 select()
                 if (c.family.id !== family.id) void open(c.family.id)
@@ -481,58 +409,144 @@ export default function Family({ onGuide }: { onGuide: () => void }) {
         </div>
         <p className="px-8 pt-2 text-note text-brume">Chaque maison garde ses photos et ses informations séparées.</p>
 
+        <Section title="Widgets">
+          <p className="-mt-1.5 mb-3 px-5 text-sous text-brume">Les widgets montrent la famille sur l’écran d’accueil de l’iPhone, sans ouvrir l’appli. Voici leur aperçu, à jour en direct.</p>
+          <Widgets onDraw={() => setDessin({ to: null })} onOpen={(d) => setDessins(d)} />
+        </Section>
+
+        <button onClick={() => setSheet('plus')} className="presse mx-4 mt-6 flex w-[calc(100%-2rem)] items-center gap-3 overflow-hidden rounded-groupe p-3.5 text-left text-white shadow-flottant" style={{ background: 'linear-gradient(135deg, #8E6FF0 0%, #6646CC 100%)' }}>
+          <Art name="picto-couronne" size={50} />
+          <span className="min-w-0 flex-1">
+            <span className="block font-rond text-titre3">NIDOO Famille+</span>
+            <span className="block text-note text-white/80">15 membres, tous les widgets, plusieurs maisons</span>
+          </span>
+          <span className="flex h-8 shrink-0 items-center rounded-full bg-white px-3.5 text-sous font-semibold text-teinte-fonce">Voir</span>
+        </button>
+
         </>}
         {section === 'reglages' && <>
-        <p className="entete mt-6">Réglages</p>
-        <div className="groupe mx-4 shadow-carte">
-          <Row icon={<CircleHelp size={17} strokeWidth={2.4} />} tint="#F58B5C" label="Comment ça marche" onClick={onGuide} />
-          {WIDGETS && <Row icon={<LayoutGrid size={16} strokeWidth={2.4} />} tint="#8E6FF0" label="Widgets de l’écran d’accueil" onClick={() => setSheet('widgets')} />}
-          <SonsRow />
-          <ConfortRows />
-          <RappelRow />
-          <DirectRow />
+        <GroupeReglages titre="Mon profil">
           <Row icon={<UserRound size={17} strokeWidth={2.4} />} label="Mon personnage" value={me.display_name} onClick={() => setSheet('profil')} />
           <MonAnniversaireRow onClick={() => setSheet('anniversaire')} last={api.mode !== 'supabase'} />
           {api.mode === 'supabase' && <Row icon={<Mail size={16} strokeWidth={2.4} />} tint="#5AA3E0" label="Sauvegarder mon compte" value={linked ? 'Activé' : undefined} onClick={() => setSheet('compte')} last />}
-        </div>
-        <div className="groupe mx-4 mt-5 shadow-carte">
-          <Row
-            icon={<LogOut size={16} strokeWidth={2.4} />}
-            danger
-            label="Quitter cette maison"
-            chevron={false}
-            onClick={async () =>
-              (await confirmer({ title: `Quitter « ${familyLabel(family.name)} » ?`, message: 'Tes photos et tes messages y seront retirés.', confirm: 'Quitter la maison', destructive: true })) && run((a) => a.leave(me.id))
-            }
-          />
-          <Row
-            icon={<Trash2 size={16} strokeWidth={2.4} />}
-            danger
-            label="Supprimer mon compte"
-            chevron={false}
-            last
-            onClick={async () => {
-              const ok = await confirmer({
-                title: 'Supprimer ton compte ?',
-                message: 'Ton personnage, tes messages, tes photos et tes vocaux seront effacés de toutes tes maisons. Une maison où personne d’autre n’a l’appli sera supprimée avec. C’est définitif.',
-                confirm: 'Supprimer définitivement',
-                destructive: true,
-              })
-              if (!ok) return
-              try {
-                await api.deleteAccount()
-                toast('Ton compte est supprimé')
-                window.setTimeout(() => window.location.reload(), 1200) // on repart sur l'écran d'accueil
-              } catch (e) {
-                toast(errorText(e), 'err')
-              }
-            }}
-          />
-        </div>
+        </GroupeReglages>
+        <GroupeReglages titre="Confort et rappels">
+          <ConfortRows />
+          <SonsRow />
+          <RappelRow />
+          <DirectRow />
+        </GroupeReglages>
+        <GroupeReglages titre="Aide">
+          <Row icon={<CircleHelp size={17} strokeWidth={2.4} />} tint="#F58B5C" label="Comment ça marche" onClick={onGuide} last={!WIDGETS} />
+          {WIDGETS && <Row icon={<LayoutGrid size={16} strokeWidth={2.4} />} tint="#8E6FF0" label="Widgets de l’écran d’accueil" onClick={() => setSheet('widgets')} last />}
+        </GroupeReglages>
+        <details className="nidoo-details mx-4 mt-5 rounded-[18px] border border-trait bg-carte">
+          <summary className="flex min-h-[54px] cursor-pointer items-center gap-2 px-4 text-sous font-bold">
+            <ShieldCheck size={18} className="text-brume" aria-hidden="true" />
+            <span className="flex-1">Gestion du compte</span>
+            <ChevronRight size={17} className="nidoo-details-flèche text-brume" aria-hidden="true" />
+          </summary>
+          <div className="border-t border-trait">
+              <Row
+                icon={<LogOut size={16} strokeWidth={2.4} />}
+                danger
+                label="Quitter cette maison"
+                chevron={false}
+                onClick={async () =>
+                  (await confirmer({ title: `Quitter « ${familyLabel(family.name)} » ?`, message: 'Tes photos et tes messages y seront retirés.', confirm: 'Quitter la maison', destructive: true })) && run((a) => a.leave(me.id))
+                }
+              />
+              <Row
+                icon={<Trash2 size={16} strokeWidth={2.4} />}
+                danger
+                label="Supprimer mon compte"
+                chevron={false}
+                last
+                onClick={async () => {
+                  const ok = await confirmer({
+                    title: 'Supprimer ton compte ?',
+                    message: 'Ton personnage, tes messages, tes photos et tes vocaux seront effacés de toutes tes maisons. Une maison où personne d’autre n’a l’appli sera supprimée avec. C’est définitif.',
+                    confirm: 'Supprimer définitivement',
+                    destructive: true,
+                  })
+                  if (!ok) return
+                  try {
+                    await api.deleteAccount()
+                    toast('Ton compte est supprimé')
+                    window.setTimeout(() => window.location.reload(), 1200) // on repart sur l'écran d'accueil
+                  } catch (e) {
+                    toast(errorText(e), 'err')
+                  }
+                }}
+              />
+          </div>
+        </details>
+        {api.mode === 'local' && (
+          <div className="mx-4 mb-3 mt-5 rounded-[16px] bg-peche-doux px-4 py-3">
+            <p className="text-note">
+              <span className="font-semibold">Mode démo.</span> Cette maison vit uniquement sur cet appareil, avec des proches fictifs pour essayer.
+            </p>
+            {api.demoDecos && (
+              <button
+                onClick={() => run((a) => a.demoDecos!(family.id, !allDecos), allDecos ? 'Maison remise à zéro' : 'Toutes les décorations sont installées')}
+                className="presse mt-2.5 min-h-11 rounded-full bg-white px-4 text-sous font-semibold text-peche-fonce"
+              >
+                {allDecos ? 'Remettre la maison à zéro' : 'Débloquer toutes les décorations'}
+              </button>
+            )}
+          </div>
+        )}
+
         <VersionNidoo />
         </>}
       </Screen>
 
+      {sheet === 'invitation' && (
+        <Sheet title="Inviter un proche" onClose={() => setSheet(null)}>
+          <p className="text-sous text-brume">{admin ? `${avecAppli} sur ${limit} places avec l’appli. ${whoAccepts}` : whoAccepts}</p>
+          <div className="groupe mt-3 shadow-carte">
+            {admin ? (
+              <>
+                {/* copié : il le montre là où on a touché (la vague, une coche, des étincelles), plus de bandeau en haut */}
+                <button
+                  disabled={expired}
+                  onClick={(e) => void copierCode(family.invite_code, e.currentTarget)}
+                  className="presse-ligne flex min-h-[64px] w-full items-center justify-between border-b border-trait px-4 py-2 text-left"
+                  aria-label={expired ? 'Code d’invitation' : codeCopie ? 'Code copié' : `Copier le code ${family.invite_code}`}
+                >
+                  <span>
+                    {expired ? (
+                      <span className="block animate-pulse font-rond text-titre2 tracking-[0.18em] text-pale" aria-hidden="true">••••••</span>
+                    ) : (
+                      <LettresCode code={family.invite_code} vague={vagueCode} className="block font-rond text-titre2 tracking-[0.18em]" />
+                    )}
+                    <span className="block text-note text-brume">{expired ? 'Code en cours de renouvellement' : `Valable jusqu’au ${until}`}</span>
+                  </span>
+                  {!expired &&
+                    (codeCopie ? (
+                      <span key="ok" className="anim-pop flex items-center gap-1 rounded-full bg-[#E3F5EC] py-1 pl-2 pr-2.5 text-note font-extrabold text-[#15803D]">
+                        <Check size={14} strokeWidth={3.2} /> Copié
+                      </span>
+                    ) : (
+                      <Copy size={18} className="text-teinte" />
+                    ))}
+                </button>
+                {/* deux actions, une seule allure : l'icône et le texte dans la teinte de l'appli (revue façon Apple, 27 novembre) */}
+                <button onClick={invite} className="presse-ligne flex min-h-[50px] w-full items-center gap-2.5 border-b border-trait px-4 text-corps text-teinte">
+                  <Share size={18} strokeWidth={2.3} aria-hidden="true" /> Partager le lien d’invitation
+                </button>
+              </>
+            ) : (
+              <p className="px-4 py-3 text-sous text-brume">Demande un lien ou un code d’invitation à {aQuiDemander}.</p>
+            )}
+            {admin && (
+              <button onClick={renew} className="presse-ligne flex min-h-[50px] w-full items-center gap-2.5 px-4 text-corps text-teinte">
+                <RefreshCw size={18} strokeWidth={2.3} aria-hidden="true" /> Changer le code
+              </button>
+            )}
+          </div>
+        </Sheet>
+      )}
       {sheet === 'profil' && <PersonnageSheet onClose={() => setSheet(null)} />}
       {sheet === 'anniversaire' && <MonAnniversaireSheet onClose={() => setSheet(null)} />}
 
@@ -630,6 +644,15 @@ export default function Family({ onGuide }: { onGuide: () => void }) {
 }
 
 /** Le confort de lecture (réunion UX du 29 novembre) : tout en plus gros, ou le mode simple des grands-parents. */
+function GroupeReglages({ titre, children }: { titre: string; children: ReactNode }) {
+  return (
+    <section className="mt-4">
+      <h2 className="mx-5 mb-2 font-rond text-titre3">{titre}</h2>
+      <div className="groupe mx-4 shadow-carte">{children}</div>
+    </section>
+  )
+}
+
 function ConfortRows() {
   const { grand, simple } = useConfort()
   return (
