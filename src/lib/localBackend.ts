@@ -793,7 +793,10 @@ export function createLocalBackend(): Backend {
         folderItems: f.folderItems.filter((i) => mine.has(i.root_id) && vivant(i)).map((i) => ({ ...i, image_url: i.image_path, media_url: i.media_path ?? null })),
         jetes: {
           moments: f.moments.filter(aMoi).map(avecUrl),
-          folders: f.folders.filter((d) => aMoi(d) && mine.has(d.root_id)).map((d) => ({ ...d, cover_url: d.cover_path })),
+          folders: f.folders.filter((d) => aMoi(d) && mine.has(d.root_id)).map((d) => {
+            const l = f.folderItems.filter((i) => !i.deleted_at && (i.folder_id === d.id || i.root_id === d.id))
+            return { ...d, cover_url: d.cover_path, contenu: { photos: l.filter((i) => i.kind === 'photo').length, videos: l.filter((i) => i.kind === 'video').length, notes: l.filter((i) => i.kind === 'note' || i.kind === 'dessin').length } }
+          }),
           folderItems: f.folderItems.filter((i) => aMoi(i) && mine.has(i.root_id)).map((i) => ({ ...i, image_url: i.image_path, media_url: i.media_path ?? null })),
         },
         dossiersDemo: undefined,
@@ -924,7 +927,10 @@ export function createLocalBackend(): Backend {
       for (const f of Object.values(db.families)) {
         const me = f.members.find((x) => x.user_id === db.userId)
         const l: { id: string; deleted_at?: string | null; deleted_by?: string | null }[] = table === 'moments' ? f.moments : table === 'folders' ? f.folders : f.folderItems
-        const x = l.find((y) => y.id === id && !y.deleted_at)
+        const x = l.find((y) => y.id === id && !y.deleted_at) as ({ id: string; deleted_at?: string | null; deleted_by?: string | null; member_id?: string; author_id?: string | null; owner_id?: string | null } | undefined)
+        const chef = f.family.created_by === db.userId
+        const auteur = table === 'moments' ? x?.member_id : table === 'folder_items' ? x?.author_id : x?.owner_id
+        if (x && me && !chef && auteur !== me.id && table !== 'folders') throw new Error('CORBEILLE_REFUSEE')
         if (x && me) {
           x.deleted_at = at
           x.deleted_by = me.id
@@ -949,6 +955,8 @@ export function createLocalBackend(): Backend {
     },
     async deleteMoment(moment) {
       const f = fam(moment.family_id)
+      // son auteur, ou la personne qui a créé la maison
+      if (moment.member_id !== myId(f) && f.family.created_by !== db.userId) throw new Error('SUPPRESSION_REFUSEE')
       // la publication part avec ses commentaires (comme dans la base : on delete cascade)
       const coms = f.moments.filter((m) => m.reply_to === moment.id).map((m) => m.id)
       const partis = new Set([moment.id, ...coms, ...f.moments.filter((m) => !!m.reply_to && coms.includes(m.reply_to)).map((m) => m.id)])
@@ -1031,6 +1039,8 @@ export function createLocalBackend(): Backend {
         const i = f.folderItems.find((x) => x.id === id)
         if (!i) continue
         if (i.kind !== 'note') throw new Error('Seules les notes écrites peuvent être modifiées.')
+        // seulement la personne qui l'a écrite
+        if (i.author_id !== myId(f)) throw new Error('NOTE_PAS_A_TOI')
         i.title = patch.title?.trim() || null
         i.body = patch.body?.trim() || null
         i.updated_at = new Date().toISOString()
@@ -1039,6 +1049,7 @@ export function createLocalBackend(): Backend {
     },
     async deleteFolderItem(item) {
       for (const f of Object.values(db.families)) {
+        if (f.folderItems.some((i) => i.id === item.id) && item.author_id !== myId(f) && f.family.created_by !== db.userId) throw new Error('SUPPRESSION_REFUSEE')
         f.folderItems = f.folderItems.filter((i) => i.id !== item.id)
         if (item.image_path) for (const d of f.folders) if (d.cover_path === item.image_path) d.cover_path = null
       }

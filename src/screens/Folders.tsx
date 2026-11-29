@@ -1,15 +1,19 @@
 import { ProgressiveList } from '../components/listNavigation'
 import {
-  Check, ChevronLeft, ChevronRight, Ellipsis, FolderPlus, ImagePlus, Lock, Mic, Minus, NotebookPen, Plus, Video, Trash2, UsersRound, X,
+  Check, Crop, ChevronLeft, ChevronRight, Ellipsis, FolderPlus, ImagePlus, Lock, Mic, Minus, NotebookPen, Plus, Video, Trash2, UsersRound, X,
 } from 'lucide-react'
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react'
 import { PhotoEditeur } from '../components/photoEditeur'
+import { LecteurVideo } from '../components/videos'
+import { BoutonDiaporama } from '../components/diaporama'
+import { Cadrage, imageCadree, type Cadre } from '../components/cadrage'
 import { PhotosDuFil, SouvenirMedia } from '../components/folderSouvenirs'
 import { FolderCover, MemberStack } from '../components/folder'
-import { Art, Avatar, Btn, choisir, confirmer, Rond, Screen, SearchField, Sheet, Vide, ChampRequis, CHAMP_REQUIS, apresClavier } from '../components/ui'
+import { Art, Avatar, Btn, choisir, confirmer, Rond, Screen, SearchField, Sheet, Vide, ChampRequis, CHAMP_REQUIS, apresClavier, useFocusPose } from '../components/ui'
 import { contentLine, folderStats, membersOf, subtreeIds, whoText } from '../lib/folders'
 import { select, success, tap } from '../lib/haptic'
 import { useHome } from '../lib/store'
+import { peutModifier, peutSupprimer } from '../lib/droits'
 import type { FamilyState, Folder, FolderItem } from '../lib/types'
 import { ago, compressImage, errorText } from '../lib/util'
 
@@ -76,8 +80,8 @@ export function AlbumsListe({ onOpen, onBack, onCorbeille }: { onOpen: (id: stri
               <Trash2 size={19} strokeWidth={2.3} />
             </span>
             <span className="min-w-0 flex-1">
-              <span className="block text-corps font-semibold">Supprimés récemment</span>
-              <span className="block text-note text-brume">Gardés 30 jours, puis effacés</span>
+              <span className="block text-corps font-semibold">Suppressions récentes</span>
+              <span className="block text-note text-brume">Conservés 30 jours, puis définitivement effacés</span>
             </span>
             {nbJetes > 0 && <span className="text-sous font-semibold tabular-nums text-brume">{nbJetes}</span>}
             <ChevronRight size={18} strokeWidth={2.4} className="shrink-0 text-pale" />
@@ -120,7 +124,10 @@ type Open =
   | { k: 'photos' }
   | { k: 'media'; kind: 'audio' | 'video' }
 
-const IL_RESTE = ' Tu pourras le remettre pendant 30 jours : Albums › Supprimés récemment.'
+/** La couverture d'un album : entre la carte de la liste et le haut de l'album. */
+export const RATIO_COUVERTURE = 16 / 10
+
+const IL_RESTE = ' Tu pourras le restaurer pendant 30 jours : Albums › Suppressions récentes.'
 
 /** Retirer un souvenir d'un album : à la corbeille quand la base la connaît (30 jours pour le remettre), sinon effacé. */
 function useRetirer() {
@@ -165,6 +172,8 @@ export function FolderView({ id, onBack, retour = 'Le fil' }: { id: string; onBa
   const [preparing, setPreparing] = useState(false)
   const coverInput = useRef<HTMLInputElement>(null)
   const heroText = useRef<HTMLDivElement>(null)
+  // la couverture qu'on cadre (une photo du téléphone, de l'album, ou celle d'aujourd'hui)
+  const [aCadrer, setACadrer] = useState<Blob | string | null>(null)
 
   const openEditor = async () => {
     if (preparing) return
@@ -193,7 +202,7 @@ export function FolderView({ id, onBack, retour = 'Le fil' }: { id: string; onBa
     const corbeille = !!state.corbeille
     const ok = await confirmer({
       title: `Supprimer « ${folder.name} » ?`,
-      message: corbeille ? 'Cet album et tout son contenu disparaissent pour tous les membres. Tu pourras le remettre pendant 30 jours : Albums › Supprimés récemment.' : 'Cet album et tout son contenu seront supprimés pour tous les membres.',
+      message: corbeille ? 'Cet album et tout son contenu disparaissent pour tous les membres. Tu pourras le restaurer pendant 30 jours : Albums › Suppressions récentes.' : 'Cet album et tout son contenu seront supprimés pour tous les membres.',
       confirm: 'Supprimer l’album',
       destructive: true,
     })
@@ -219,9 +228,10 @@ export function FolderView({ id, onBack, retour = 'Le fil' }: { id: string; onBa
   }
 
   const changeCover = async () => {
-    const actions = [{ label: 'Choisir une photo' }, ...(stats.photos ? [{ label: 'Parmi les photos de l’album' }] : []), ...(folder.cover_path ? [{ label: 'Retirer la couverture', destructive: true }] : [])]
+    const actions = [...(stats.cover ? [{ label: 'Cadrer la couverture' }] : []), { label: 'Choisir une photo' }, ...(stats.photos ? [{ label: 'Parmi les photos de l’album' }] : []), ...(folder.cover_path ? [{ label: 'Retirer la couverture', destructive: true }] : [])]
     const i = await choisir({ title: 'Couverture de l’album', actions })
     const label = actions[i]?.label
+    if (label === 'Cadrer la couverture' && stats.cover) setACadrer(stats.cover)
     if (label === 'Choisir une photo') coverInput.current?.click()
     if (label === 'Parmi les photos de l’album') setSheet({ k: 'couverture' })
     if (label === 'Retirer la couverture') void run((api) => api.setFolderCover(folder, null), 'Couverture retirée')
@@ -276,8 +286,8 @@ export function FolderView({ id, onBack, retour = 'Le fil' }: { id: string; onBa
           e.target.value = ''
           if (!f) return
           try {
-            const blob = await compressImage(f, 1600, 0.82)
-            await run((api) => api.setFolderCover(folder, { blob }), 'Couverture mise à jour')
+            // d'abord la cadrer
+            setACadrer(await compressImage(f, 2400, 0.9))
           } catch (err) {
             toast(errorText(err), 'err')
           }
@@ -348,12 +358,12 @@ export function FolderView({ id, onBack, retour = 'Le fil' }: { id: string; onBa
             </div>}
 
             {/* les photos : dans « Tout », seulement s'il y en a (« Ajouter », en haut, sert à en mettre) */}
-            {showPhotos && (visiblePhotos.length > 0 || (filter === 'photos' && !q)) && <Bloc title="Photos">
+            {showPhotos && (visiblePhotos.length > 0 || (filter === 'photos' && !q)) && <Bloc title="Photos" action={<BoutonDiaporama folder={folder} photos={photos} />}>
               {!visiblePhotos.length && <p className="-mt-1 mb-3 px-5 text-note text-brume">Ajoute des photos depuis ton téléphone ou le fil familial.</p>}
               <ProgressiveList key={query + filter + id + 'photos'} items={visiblePhotos} size={12}>{(pagePhotos) => <div className="mx-4 grid grid-cols-3 gap-2">
-                {pagePhotos.map(p => <div key={p.id} className="relative aspect-square overflow-hidden rounded-[16px] bg-remplissage">
+                {pagePhotos.map(p => <div key={p.id} className={`relative aspect-square overflow-hidden rounded-[16px] bg-remplissage transition-opacity ${p.id.startsWith('envoi-') ? 'opacity-70' : ''}`}>
                   <button onClick={() => setViewer(photos.indexOf(p))} className="absolute inset-0 h-full w-full" aria-label={p.body ?? 'Ouvrir la photo'}>{p.image_url && <img src={p.image_url} alt="" loading="lazy" className="h-full w-full object-cover" />}</button>
-                  {(admin || p.author_id === me.id) && <button onClick={() => void removeItem(p)} className="presse absolute right-0 top-0 flex h-11 w-11 items-center justify-center" aria-label="Retirer cette photo de l’album"><span className="flex h-6 w-6 items-center justify-center rounded-full bg-white/95 text-rouge shadow-carte"><Minus size={17} /></span></button>}
+                  {peutSupprimer(p.author_id, me, state.family) && !p.id.startsWith('envoi-') && <button onClick={() => void removeItem(p)} className="presse absolute right-0 top-0 flex h-11 w-11 items-center justify-center" aria-label="Retirer cette photo de l’album"><span className="flex h-6 w-6 items-center justify-center rounded-full bg-white/95 text-rouge shadow-carte"><Minus size={17} /></span></button>}
                 </div>)}
                 {!q && !visiblePhotos.length && <button onClick={() => setSheet({k:'photos'})} className="presse flex aspect-square flex-col items-center justify-center gap-2 rounded-[16px] border-2 border-dashed border-teinte/30 bg-teinte-doux text-teinte-fonce" aria-label="Ajouter des photos"><Plus size={28} /><span className="text-note font-semibold">Ajouter</span></button>}
               </div>}</ProgressiveList>
@@ -371,8 +381,8 @@ export function FolderView({ id, onBack, retour = 'Le fil' }: { id: string; onBa
             </Bloc>}
             {(['audio','video'] as const).map(kind => { const entries = visibleMedia.filter(m => m.kind === kind); return entries.length > 0 && <Bloc key={kind} title={kind === 'audio' ? 'À écouter' : 'Vidéos'}>
               <ProgressiveList key={query + filter + id + kind} items={entries} size={5}>{(pageMedia) => <div className="space-y-3 px-4">{pageMedia.map(m => <div key={m.id} className="rounded-[22px] bg-carte p-4 shadow-carte">
-                <div className="mb-3 flex items-center gap-2.5">{m.kind === 'audio' ? <Mic size={21} className="shrink-0 text-teinte" /> : <Video size={21} className="shrink-0 text-teinte" />}<span className="min-w-0 flex-1 truncate text-corps font-semibold">{m.title || (m.kind === 'audio' ? 'Un souvenir vocal' : 'Un souvenir vidéo')}</span>{(admin || m.author_id === me.id) && <button onClick={() => void removeItem(m)} aria-label={`Retirer ${m.title || 'ce souvenir'}`} className="presse flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-remplissage text-rouge"><Minus size={19} /></button>}</div>
-                {m.media_url ? m.kind === 'audio' ? <audio src={m.media_url} controls preload="metadata" className="w-full" /> : <video src={m.media_url} controls playsInline preload="metadata" className="max-h-[320px] w-full rounded-[14px] bg-black" /> : <p className="text-sous text-brume">Ce souvenir ne peut pas être chargé. Réessaie dans un instant.</p>}
+                <div className="mb-3 flex items-center gap-2.5">{m.kind === 'audio' ? <Mic size={21} className="shrink-0 text-teinte" /> : <Video size={21} className="shrink-0 text-teinte" />}<span className="min-w-0 flex-1 truncate text-corps font-semibold">{m.title || (m.kind === 'audio' ? 'Un souvenir vocal' : 'Un souvenir vidéo')}</span>{peutSupprimer(m.author_id, me, state.family) && !m.id.startsWith('envoi-') && <button onClick={() => void removeItem(m)} aria-label={`Retirer ${m.title || 'ce souvenir'}`} className="presse flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-remplissage text-rouge"><Minus size={19} /></button>}</div>
+                {m.media_url ? m.kind === 'audio' ? <audio src={m.media_url} controls preload="metadata" className="w-full" /> : <div className="overflow-hidden rounded-[14px]"><LecteurVideo id={m.id} url={m.media_url} poster={null} /></div> : <p className="text-sous text-brume">Ce souvenir ne peut pas être chargé. Réessaie dans un instant.</p>}
                 <p className="mt-2 text-note text-brume">Ajouté par {members.find(member => member.id === m.author_id)?.display_name ?? 'un proche'} · {ago(m.created_at)}</p>
               </div>)}</div>}</ProgressiveList>
             </Bloc> })}
@@ -383,9 +393,9 @@ export function FolderView({ id, onBack, retour = 'Le fil' }: { id: string; onBa
       </div>
 
       {viewer !== null && photos.length > 0 && (
-        <PhotoViewer photos={photos} start={Math.min(viewer, photos.length - 1)} folder={folder} admin={admin} onClose={() => setViewer(null)} />
+        <PhotoViewer photos={photos} start={Math.min(viewer, photos.length - 1)} folder={folder} onClose={() => setViewer(null)} />
       )}
-      {drawingViewer && <PhotoViewer photos={[drawingViewer]} start={0} folder={folder} admin={admin} onClose={() => setDrawingViewer(null)} />}
+      {drawingViewer && <PhotoViewer photos={[drawingViewer]} start={0} folder={folder} onClose={() => setDrawingViewer(null)} />}
       {sheet?.k === 'photos' && <PhotosDuFil folder={folder} onClose={() => setSheet(null)} onSaved={() => { setQuery(''); setFilter('photos') }} />}
       {sheet?.k === 'media' && <SouvenirMedia folder={folder} kind={sheet.kind} onClose={() => setSheet(null)} onSaved={() => { setQuery(''); if (sheet.k === 'media') setFilter(sheet.kind) }} />}
       {editor && <PhotoEditeur file={editor.file} initialDrawing={editor.kind === 'dessin'} initialCaption="" title={editor.kind === 'dessin' ? 'Une note dessinée' : 'Décorer la photo'} confirmLabel="Enregistrer dans l’album" onClose={() => setEditor(null)} onSend={async (blob, caption) => {
@@ -393,19 +403,36 @@ export function FolderView({ id, onBack, retour = 'Le fil' }: { id: string; onBa
         if (!ok) throw new Error('Ton image n’a pas été enregistrée. Réessaie.')
         setQuery(''); setFilter(editor.kind === 'dessin' ? 'notes' : 'photos'); setEditor(null)
       }} />}
-      {sheet?.k === 'note' && <NoteSheet folder={folder} note={sheet.note} admin={admin} onClose={() => setSheet(null)} onSaved={() => { setQuery(''); setFilter('notes') }} />}
+      {sheet?.k === 'note' && <NoteSheet folder={folder} note={sheet.note} onClose={() => setSheet(null)} onSaved={() => { setQuery(''); setFilter('notes') }} />}
       {sheet?.k === 'renommer' && <RenameSheet folder={folder} onClose={() => setSheet(null)} />}
-      {sheet?.k === 'couverture' && <CoverPicker folder={folder} onClose={() => setSheet(null)} />}
+      {sheet?.k === 'couverture' && <CoverPicker folder={folder} onChoix={(url) => { setSheet(null); setACadrer(url) }} onClose={() => setSheet(null)} />}
+      {aCadrer && (
+        <Cadrage
+          src={aCadrer}
+          ratio={RATIO_COUVERTURE}
+          titre="Cadrer la couverture"
+          onClose={() => setACadrer(null)}
+          onCadre={async (c: Cadre) => {
+            try {
+              const blob = await imageCadree(aCadrer, RATIO_COUVERTURE, c)
+              if (await run((api) => api.setFolderCover(folder, { blob }))) setACadrer(null)
+            } catch (err) {
+              toast(errorText(err), 'err')
+            }
+          }}
+        />
+      )}
     </>
   )
 }
 
 /** Une partie du dossier (Photos, Notes…) : son titre seul, le nombre est déjà sous le nom de l’album. */
-function Bloc({ title, children }: { title: string; children: ReactNode }) {
+function Bloc({ title, action, children }: { title: string; action?: ReactNode; children: ReactNode }) {
   return (
     <section className="mt-6">
-      <div className="mb-2.5 flex items-baseline gap-2 px-5">
-        <h3 className="font-rond text-titre3">{title}</h3>
+      <div className="mb-2.5 flex items-center gap-2 px-5">
+        <h3 className="min-w-0 flex-1 font-rond text-titre3">{title}</h3>
+        {action}
       </div>
       {children}
     </section>
@@ -414,7 +441,7 @@ function Bloc({ title, children }: { title: string; children: ReactNode }) {
 
 // ═════════════════════════ Visionneuse ═════════════════════════
 
-function PhotoViewer({ photos, start, admin, onClose }: { photos: FolderItem[]; start: number; folder: Folder; admin: boolean; onClose: () => void }) {
+function PhotoViewer({ photos, start, onClose }: { photos: FolderItem[]; start: number; folder: Folder; onClose: () => void }) {
   const { retirer, apres } = useRetirer()
   const { state } = useHome()
   const [i, setI] = useState(start)
@@ -434,9 +461,11 @@ function PhotoViewer({ photos, start, admin, onClose }: { photos: FolderItem[]; 
   if (!p) return null
   const by = state.members.find((m) => m.id === p.author_id)
   const mine = p.author_id === state.me.id
+  // le retirer : son auteur, ou la personne qui a créé la maison
+  const retirable = peutSupprimer(p.author_id, state.me, state.family)
 
   const actions = async () => {
-    const list = mine || admin ? [{ label: 'Retirer de l’album', destructive: true }] : []
+    const list = retirable ? [{ label: 'Retirer de l’album', destructive: true }] : []
     if (!list.length) return
     const k = await choisir({ actions: list })
     const label = list[k]?.label
@@ -463,7 +492,7 @@ function PhotoViewer({ photos, start, admin, onClose }: { photos: FolderItem[]; 
       onPointerCancel={() => ((from.current = null), setDx(0))}
     >
       <div className="flex items-center justify-between px-4" style={{ paddingTop: 'calc(var(--sat) + 8px)' }}>
-        {mine || admin ? (
+        {retirable ? (
           <button onClick={actions} className="presse flex h-11 w-11 items-center justify-center rounded-full bg-white/15" aria-label="Options de la photo">
             <Ellipsis size={20} />
           </button>
@@ -511,7 +540,7 @@ function PhotoViewer({ photos, start, admin, onClose }: { photos: FolderItem[]; 
 
 // ═════════════════════════ Feuilles ═════════════════════════
 
-function NoteSheet({ folder, note, admin, onClose, onSaved }: { folder: Folder; note?: FolderItem; admin: boolean; onClose: () => void; onSaved: () => void }) {
+function NoteSheet({ folder, note, onClose, onSaved }: { folder: Folder; note?: FolderItem; onClose: () => void; onSaved: () => void }) {
   const { retirer, apres } = useRetirer()
   const { state, run } = useHome()
   const [title, setTitle] = useState(note?.title ?? '')
@@ -519,13 +548,16 @@ function NoteSheet({ folder, note, admin, onClose, onSaved }: { folder: Folder; 
   const [busy, setBusy] = useState(false)
   const by = note && state.members.find((m) => m.id === note.author_id)
   const changed = title !== (note?.title ?? '') || body !== (note?.body ?? '')
+  // toute la famille lit ; seule la personne qui l'a écrite la modifie (Elisa, 29 nov.)
+  const modifiable = !note || peutModifier(note.author_id, state.me)
+  const supprimable = !!note && peutSupprimer(note.author_id, state.me, state.family)
 
   const save = async () => {
-    if (busy || (!title.trim() && !body.trim())) return
+    if (busy || !modifiable || (!title.trim() && !body.trim())) return
     setBusy(true)
     const ok = note
-      ? await run((api) => api.updateFolderItem(note.id, { title: title || null, body: body || null }), 'Note enregistrée')
-      : await run((api) => api.addFolderItem(folder, state.me.id, { kind: 'note', title, body }), 'Note ajoutée')
+      ? await run((api) => api.updateFolderItem(note.id, { title: title || null, body: body || null }))
+      : await run((api) => api.addFolderItem(folder, state.me.id, { kind: 'note', title, body }))
     setBusy(false)
     if (ok) {
       success()
@@ -533,33 +565,53 @@ function NoteSheet({ folder, note, admin, onClose, onSaved }: { folder: Folder; 
       onClose()
     }
   }
+  const auteur = by ? (by.id === state.me.id ? 'toi' : by.display_name) : 'la personne qui l’a écrite'
+  const titreChamp = useFocusPose<HTMLInputElement>(!note)
 
   return (
-    <Sheet title={note ? 'Note' : 'Nouvelle note'} onClose={() => { if (!busy) onClose() }} tall footer={<Btn onClick={save} disabled={busy || (!title.trim() && !body.trim()) || (!!note && !changed)}>{busy ? 'Enregistrement…' : note ? 'Enregistrer' : 'Ajouter la note'}</Btn>}>
+    <Sheet
+      title={note ? (modifiable ? 'Ta note' : 'Note') : 'Nouvelle note'}
+      onClose={() => { if (!busy) onClose() }}
+      tall
+      footer={modifiable ? <Btn onClick={save} disabled={busy || (!title.trim() && !body.trim()) || (!!note && !changed)}>{busy ? 'Enregistrement…' : note ? 'Enregistrer' : 'Ajouter la note'}</Btn> : undefined}
+    >
       <div className="groupe flex flex-col p-4">
-        <input className="bg-transparent font-rond text-titre2 outline-none placeholder:text-pale" placeholder="Titre" aria-label="Titre de la note" maxLength={80} value={title} onChange={(e) => setTitle(e.target.value)} autoFocus={!note} />
-        <textarea
-          className="mt-2 min-h-[34vh] flex-1 resize-none bg-transparent text-corps leading-[24px] outline-none placeholder:text-pale"
-          placeholder="Liste, idée, recette, adresse…" aria-label="Contenu de la note"
-          maxLength={4000}
-          value={body}
-          onChange={(e) => setBody(e.target.value)}
-        />
+        {modifiable ? (
+          <>
+            <input ref={titreChamp} className="bg-transparent font-rond text-titre2 outline-none placeholder:text-pale" placeholder="Titre" aria-label="Titre de la note" maxLength={80} value={title} onChange={(e) => setTitle(e.target.value)} />
+            <textarea
+              className="mt-2 min-h-[34vh] flex-1 resize-none bg-transparent text-corps leading-[24px] outline-none placeholder:text-pale"
+              placeholder="Liste, idée, recette, adresse…" aria-label="Contenu de la note"
+              maxLength={4000}
+              value={body}
+              onChange={(e) => setBody(e.target.value)}
+            />
+          </>
+        ) : (
+          // la note d'un proche : à lire (on peut en copier le texte), pas à changer
+          <>
+            <h2 className="break-words font-rond text-titre2">{note?.title || 'Note sans titre'}</h2>
+            <p className="mt-2 min-h-[34vh] select-text whitespace-pre-wrap break-words text-corps leading-[24px]">{note?.body}</p>
+          </>
+        )}
       </div>
       {note && (
         <p className="flex items-center gap-1.5 px-2 pt-2 text-note text-brume">
           {by && <Avatar m={by} size={18} />}
-          {by ? (by.id === state.me.id ? 'Créée par toi' : `Créée par ${by.display_name}`) : 'Note'} · modifiée {ago(note.updated_at)}
+          {by ? (by.id === state.me.id ? 'Écrite par toi' : `Écrite par ${by.display_name}`) : 'Note'} · modifiée {ago(note.updated_at)}
         </p>
       )}
-      <p className="px-2 pt-1 text-note text-brume">Toute la famille peut la lire et la modifier.</p>
-      {note && (note.author_id === state.me.id || admin) && (
+      <p className="px-2 pt-1 text-note text-brume">
+        {note ? `Toute la famille peut la lire ; il n’y a que ${auteur} qui ${auteur === 'toi' ? 'peux' : 'peut'} la modifier.` : 'Toute la famille pourra la lire ; il n’y a que toi qui pourras la modifier.'}
+      </p>
+      {supprimable && (
         <Btn
           kind="gris"
           className="mt-2 [&>button]:!text-rouge"
           onClick={async () => {
-            if (!(await confirmer({ title: 'Supprimer cette note ?', message: 'Elle disparaîtra pour tous les membres.' + apres.replace('le remettre', 'la remettre'), confirm: 'Supprimer', destructive: true }))) return
-            if (await retirer(note, 'Note supprimée')) onClose()
+            const sienne = note!.author_id === state.me.id
+            if (!(await confirmer({ title: 'Supprimer cette note ?', message: (sienne ? 'Elle disparaîtra pour tous les membres.' : `C’est la note de ${by?.display_name ?? 'un proche'} : elle disparaîtra pour tous les membres.`) + apres.replace('le restaurer', 'la restaurer'), confirm: 'Supprimer', destructive: true }))) return
+            if (await retirer(note!, 'Note supprimée')) onClose()
           }}
         >
           <Trash2 size={17} /> Supprimer la note
@@ -576,6 +628,10 @@ export function NewFolderSheet({ onClose, onCreated }: { onClose: () => void; on
   const [name, setName] = useState('')
   const nameId = useId()
   const [cover, setCover] = useState<Blob | null>(null)
+  // la photo choisie, entière, et son cadrage : on peut la recadrer autant qu'on veut avant de créer l'album
+  const [brut, setBrut] = useState<Blob | null>(null)
+  const [cadre, setCadre] = useState<Cadre | undefined>(undefined)
+  const [cadrer, setCadrer] = useState(false)
   const [busy, setBusy] = useState(false)
   const input = useRef<HTMLInputElement>(null)
   const preview = useMemo(() => (cover ? URL.createObjectURL(cover) : null), [cover])
@@ -614,7 +670,9 @@ export function NewFolderSheet({ onClose, onCreated }: { onClose: () => void; on
           e.target.value = ''
           if (!f) return
           try {
-            setCover(await compressImage(f, 1600, 0.82))
+            setBrut(await compressImage(f, 2400, 0.9))
+            setCadre(undefined)
+            setCadrer(true)
           } catch (err) {
             toast(errorText(err), 'err')
           }
@@ -625,14 +683,40 @@ export function NewFolderSheet({ onClose, onCreated }: { onClose: () => void; on
         <input id={nameId} required aria-describedby={`${nameId}-aide`} className={CHAMP_REQUIS} placeholder="Ex. : Vacances en famille" maxLength={40} value={name} onChange={(e) => setName(e.target.value)} />
       </ChampRequis>
 
-      {(
-        <button onClick={() => apresClavier(() => input.current?.click())} className="presse relative block aspect-[16/6] w-full overflow-hidden rounded-[22px] text-left shadow-carte">
+      {/* la couverture telle qu'elle sera : on la choisit, puis on la cadre (et on peut la recadrer) */}
+      <div className="relative w-full overflow-hidden rounded-[22px] shadow-carte" style={{ aspectRatio: String(RATIO_COUVERTURE) }}>
+        <button onClick={() => apresClavier(() => input.current?.click())} className="presse absolute inset-0 block text-left" aria-label={cover ? 'Changer la couverture' : 'Ajouter une couverture'}>
           {preview ? <img src={preview} alt="" className="absolute inset-0 h-full w-full object-cover" /> : <FolderCover folder={{ id: name || 'nouveau', name: name || '·' }} url={null} size="md" />}
           <span className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-black/45 to-transparent" />
-          <span className="verre absolute bottom-3 left-3 flex h-9 items-center gap-1.5 rounded-full px-3.5 text-sous font-semibold text-encre">
-            <ImagePlus size={17} strokeWidth={2.3} /> {cover ? 'Changer la couverture' : 'Ajouter une couverture'}
-          </span>
         </button>
+        <div className="pointer-events-none absolute bottom-3 left-3 right-3 flex flex-wrap gap-2">
+          <button onClick={() => apresClavier(() => input.current?.click())} className="presse verre pointer-events-auto flex h-11 items-center gap-1.5 rounded-full px-3.5 text-sous font-semibold text-encre">
+            <ImagePlus size={17} strokeWidth={2.3} /> {cover ? 'Changer' : 'Ajouter une couverture'}
+          </button>
+          {brut && (
+            <button onClick={() => { tap(); setCadrer(true) }} className="presse verre pointer-events-auto flex h-11 items-center gap-1.5 rounded-full px-3.5 text-sous font-semibold text-encre">
+              <Crop size={17} strokeWidth={2.3} /> Cadrer
+            </button>
+          )}
+        </div>
+      </div>
+      {cadrer && brut && (
+        <Cadrage
+          src={brut}
+          ratio={RATIO_COUVERTURE}
+          titre="Cadrer la couverture"
+          initial={cadre}
+          onClose={() => { setCadrer(false); if (!cover) setBrut(null) }}
+          onCadre={async (c) => {
+            try {
+              setCover(await imageCadree(brut, RATIO_COUVERTURE, c))
+              setCadre(c)
+              setCadrer(false)
+            } catch (err) {
+              toast(errorText(err), 'err')
+            }
+          }}
+        />
       )}
 
     </Sheet>
@@ -642,29 +726,40 @@ export function NewFolderSheet({ onClose, onCreated }: { onClose: () => void; on
 function RenameSheet({ folder, onClose }: { folder: Folder; onClose: () => void }) {
   const { run } = useHome()
   const [name, setName] = useState(folder.name)
+  const champ = useFocusPose<HTMLInputElement>()
   return (
     <Sheet title="Renommer" onClose={onClose}>
       <ChampRequis id="renommer-dossier" label="Nom de l’album" aide="Les proches qui y ont accès verront le nouveau nom.">
-        <input id="renommer-dossier" required aria-describedby="renommer-dossier-aide" className={CHAMP_REQUIS} maxLength={40} value={name} onChange={(e) => setName(e.target.value)} autoFocus />
+        <input ref={champ} id="renommer-dossier" required aria-describedby="renommer-dossier-aide" className={CHAMP_REQUIS} maxLength={40} value={name} onChange={(e) => setName(e.target.value)} />
       </ChampRequis>
-      <Btn className="mt-4" disabled={!name.trim() || name.trim() === folder.name} onClick={async () => (await run((api) => api.renameFolder(folder.id, name), 'Album renommé')) && onClose()}>
+      <Btn
+        className="mt-4"
+        disabled={!name.trim() || name.trim() === folder.name}
+        onClick={() => {
+          // le nouveau nom tout de suite, la feuille se range ; la base suit
+          const nom = name.trim()
+          onClose()
+          void run((api) => api.renameFolder(folder.id, nom), undefined, (st: FamilyState) => ({ ...st, folders: st.folders.map((f) => (f.id === folder.id ? { ...f, name: nom } : f)) }))
+        }}
+      >
         Enregistrer
       </Btn>
     </Sheet>
   )
 }
 
-function CoverPicker({ folder, onClose }: { folder: Folder; onClose: () => void }) {
-  const { state, run } = useHome()
+function CoverPicker({ folder, onChoix, onClose }: { folder: Folder; onChoix: (url: string) => void; onClose: () => void }) {
+  const { state } = useHome()
   const ids = subtreeIds(state.folders, folder.id)
   const photos = state.folderItems.filter((i) => i.kind === 'photo' && ids.has(i.folder_id)).sort((a, b) => b.created_at.localeCompare(a.created_at))
   return (
     <Sheet title="Choisir la couverture" onClose={onClose} tall>
+      <p className="-mt-1 mb-3 px-1 text-note text-brume">Tu la cadreras juste après.</p>
       <div className="grid grid-cols-3 gap-[3px] overflow-hidden rounded-[20px]">
         {photos.map((p) => (
           <button
             key={p.id}
-            onClick={async () => p.image_path && (await run((api) => api.setFolderCover(folder, { path: p.image_path! }), 'Couverture mise à jour')) && onClose()}
+            onClick={() => { tap(); if (p.image_url) onChoix(p.image_url) }}
             className="relative aspect-square bg-remplissage"
             aria-label="Utiliser cette photo"
           >

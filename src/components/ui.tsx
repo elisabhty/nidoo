@@ -535,6 +535,17 @@ type Action = { label: string; destructive?: boolean }
 type Ask = { title?: string; message?: string; actions: Action[]; resolve: (index: number) => void }
 let push: ((a: Ask) => void) | null = null
 
+/** Le champ prend le clavier dès que sa fenêtre s'ouvre, sans faire défiler ce qu'il y a derrière : `autoFocus` sur
+ *  un champ d'une feuille qui monte fait sauter la page du dessous (Elisa, 30 nov. : « quand on veut renommer
+ *  l'album, il y a un flash »). */
+export function useFocusPose<T extends HTMLElement>(actif = true) {
+  const ref = useRef<T>(null)
+  useEffect(() => {
+    if (actif) ref.current?.focus({ preventScroll: true })
+  }, [actif])
+  return ref
+}
+
 /** Propose plusieurs actions dans une feuille iOS ; renvoie l'indice choisi, ou -1 si annulé. */
 export function choisir(o: Omit<Ask, 'resolve'>): Promise<number> {
   // une feuille d'actions ouverte pendant qu'on écrit : le clavier se range d'abord, puis elle monte (plus de flash
@@ -554,10 +565,25 @@ export async function confirmer(o: { title: string; message?: string; confirm: s
 
 export function ActionSheetHost() {
   const [ask, setAsk] = useState<Ask | null>(null)
+  // en partant, le voile s'efface doucement pendant que la fenêtre suivante (une feuille, une confirmation) monte :
+  // l'écran ne s'éclaire plus d'un coup entre les deux (Elisa, 30 nov. : « quand on veut renommer l'album, il y a un
+  // flash »)
+  const [sortie, setSortie] = useState(false)
+  const [enchainee, setEnchainee] = useState(false)
+  const minuteur = useRef<number | undefined>(undefined)
+  const sortieRef = useRef(false)
   useEffect(() => {
-    push = setAsk
+    push = (a) => {
+      window.clearTimeout(minuteur.current)
+      // une deuxième feuille d'actions juste après la première (une confirmation) : son voile est déjà là
+      setEnchainee(sortieRef.current)
+      sortieRef.current = false
+      setSortie(false)
+      setAsk(a)
+    }
     return () => {
       push = null
+      window.clearTimeout(minuteur.current)
     }
   }, [])
   const dialog = useRef<HTMLDivElement>(null)
@@ -579,13 +605,21 @@ export function ActionSheetHost() {
   }, [ask])
   if (!ask) return null
   const done = (i: number) => {
+    if (sortieRef.current) return
+    sortieRef.current = true
+    setSortie(true)
     ask.resolve(i)
-    setAsk(null)
+    minuteur.current = window.setTimeout(() => {
+      if (!sortieRef.current) return
+      sortieRef.current = false
+      setSortie(false)
+      setAsk(null)
+    }, 300)
   }
   return (
-    <div ref={dialog} className="absolute inset-0 z-[60] flex flex-col justify-end px-2.5" style={{ paddingBottom: 'calc(var(--sab) + 10px)' }} role="alertdialog" aria-modal="true" aria-label={ask.title ?? 'Actions'}>
-      <button className="anim-fondu absolute inset-0 bg-black/30" onClick={() => done(-1)} tabIndex={-1} aria-label="Annuler" />
-      <div className="anim-monte relative">
+    <div ref={dialog} className={`absolute inset-0 z-[60] flex flex-col justify-end px-2.5 ${sortie ? 'pointer-events-none' : ''}`} style={{ paddingBottom: 'calc(var(--sab) + 10px)' }} role="alertdialog" aria-modal="true" aria-label={ask.title ?? 'Actions'}>
+      <button className={`${sortie ? 'anim-efface' : enchainee ? '' : 'anim-fondu'} absolute inset-0 bg-black/30`} onClick={() => done(-1)} tabIndex={-1} aria-label="Annuler" />
+      <div className={`${sortie ? 'anim-descend' : 'anim-monte'} relative`}>
         <div className="verre overflow-hidden rounded-[26px] bg-white/85">
           {(ask.title || ask.message) && (
             <div className="border-b border-trait px-5 py-3.5 text-center">

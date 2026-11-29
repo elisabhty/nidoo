@@ -413,7 +413,12 @@ export function createSupabaseBackend(): Backend {
       const jete = (x: { deleted_at?: string | null }) => !!x.deleted_at
       const perime = (x: { deleted_at?: string | null }) => !!x.deleted_at && Date.now() - Date.parse(x.deleted_at) > TRENTE_JOURS
       const albumsVivants = new Set(dossiers.filter((d) => !jete(d) && !dossiers.some((r) => r.id === d.root_id && jete(r))).map((d) => d.id))
-      const jetes = { moments: moms.filter((m) => jete(m) && !perime(m)), folders: dossiers.filter((d) => jete(d) && !perime(d)), folderItems: contenus.filter((i) => jete(i) && !perime(i)) }
+      // un album à la corbeille : ce qu'il contient encore (ses photos, vidéos et notes partent avec lui)
+      const contenuDe = (id: string) => {
+        const l = contenus.filter((i) => !jete(i) && (i.folder_id === id || i.root_id === id))
+        return { photos: l.filter((i) => i.kind === 'photo').length, videos: l.filter((i) => i.kind === 'video').length, notes: l.filter((i) => i.kind === 'note' || i.kind === 'dessin').length }
+      }
+      const jetes = { moments: moms.filter((m) => jete(m) && !perime(m)), folders: dossiers.filter((d) => jete(d) && !perime(d)).map((d) => ({ ...d, contenu: contenuDe(d.id) })), folderItems: contenus.filter((i) => jete(i) && !perime(i)) }
       if (corbeille) {
         const vieux = { moments: moms.filter(perime), folders: dossiers.filter(perime), folderItems: contenus.filter(perime) }
         if (vieux.moments.length || vieux.folders.length || vieux.folderItems.length)

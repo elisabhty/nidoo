@@ -1,6 +1,7 @@
 // Les vidéos à l'écran : couper le passage à garder (comme sur Snap), préparer la vidéo qu'on va envoyer (avec sa
 // progression), et la regarder dans le fil.
-import { Pause, Play, Scissors, X } from 'lucide-react'
+import { Image as ImageIcon, Maximize2, Pause, Play, Scissors, Volume2, VolumeX, X } from 'lucide-react'
+import { Cadrage, imageCadree } from './cadrage'
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent as PE } from 'react'
 import { createPortal } from 'react-dom'
 import { select, tap } from '../lib/haptic'
@@ -103,11 +104,16 @@ export function useVideoAPreparer(maxS: number | null, onErreur: (message: strin
     void preparer(c.fichier, c.duree, entiere ? null : e)
   }
 
+  /** Une autre affiche, prise dans la vidéo et cadrée : c'est elle qui montre la vidéo dans le fil. */
+  const changerAffiche = (b: Blob) =>
+    setVideo((x) => (x && x.prep ? { ...x, prep: { ...x.prep, affiche: b }, afficheUrl: garder(URL.createObjectURL(b)) } : x))
+
   return {
     video,
     lancer,
     retirer,
     recouper,
+    changerAffiche,
     enPreparation: video?.etat === 'prep',
     /** la coupe en cours, à afficher avec <CoupeVideo> */
     coupe: coupe ? { ...coupe, maxS: maxS ?? coupe.duree, valider: validerCoupe, annuler: () => setCoupe(null) } : null,
@@ -337,7 +343,8 @@ export function CoupeVideo({ fichier, duree, maxS, extrait, valider, annuler }: 
 
 /** L'aperçu de la vidéo qu'on va envoyer : pendant la préparation, un anneau qui se remplit ; ensuite, la vidéo prête,
  *  qu'on peut encore couper. */
-export function ApercuVideo({ v, onRetirer, onCouper }: { v: VideoEnCours; onRetirer: () => void; onCouper?: () => void }) {
+export function ApercuVideo({ v, onRetirer, onCouper, onAffiche }: { v: VideoEnCours; onRetirer: () => void; onCouper?: () => void; onAffiche?: (b: Blob) => void }) {
+  const [choixAffiche, setChoixAffiche] = useState(false)
   const pct = Math.round(v.progres * 100)
   // L'aperçu a la forme de la vidéo (Elisa, 29 nov. : « je veux pas les bords noirs ») : il attend de la connaître pour
   // apparaître (en fondu), et ne change plus de taille ensuite.
@@ -360,6 +367,7 @@ export function ApercuVideo({ v, onRetirer, onCouper }: { v: VideoEnCours; onRet
     else e.pause()
   }
   return (
+    <>
     <div
       className="relative mx-auto mt-2 overflow-hidden rounded-[20px] bg-black transition-opacity duration-200"
       style={{ aspectRatio: String(r), width: `min(100%, ${Math.round(360 * r)}px)`, opacity: ratio ? 1 : 0 }}
@@ -417,39 +425,393 @@ export function ApercuVideo({ v, onRetirer, onCouper }: { v: VideoEnCours; onRet
         </span>
       )}
       <div className="absolute right-2 top-2 flex gap-2">
-        {v.etat === 'pret' && onCouper && v.dureeOrigine > MIN_S + 0.5 && (
-          <button onClick={() => { tap(); onCouper() }} className="presse verre flex h-11 items-center gap-1.5 rounded-full px-3.5 text-sous font-semibold text-encre">
-            <Scissors size={16} strokeWidth={2.4} /> Couper
-          </button>
-        )}
         <button onClick={() => { tap(); onRetirer() }} className="presse verre flex h-11 w-11 items-center justify-center rounded-full text-encre" aria-label="Retirer la vidéo">
           <X size={19} />
         </button>
       </div>
     </div>
+    {/* sous la vidéo : choisir sa couverture (une image prise dedans, cadrée), et la couper */}
+    {v.etat === 'pret' && v.prep && (onAffiche || (onCouper && v.dureeOrigine > MIN_S + 0.5)) && (
+      <div className="mt-2 flex justify-center gap-2">
+        {onAffiche && (
+          <button onClick={() => { tap(); setChoixAffiche(true) }} className="presse flex min-h-11 items-center gap-1.5 rounded-full bg-teinte-doux px-3.5 text-sous font-semibold text-teinte-fonce">
+            <ImageIcon size={16} strokeWidth={2.4} /> Couverture
+          </button>
+        )}
+        {onCouper && v.dureeOrigine > MIN_S + 0.5 && (
+          <button onClick={() => { tap(); onCouper() }} className="presse flex min-h-11 items-center gap-1.5 rounded-full bg-teinte-doux px-3.5 text-sous font-semibold text-teinte-fonce">
+            <Scissors size={16} strokeWidth={2.4} /> Couper
+          </button>
+        )}
+      </div>
+    )}
+    {choixAffiche && v.prep && v.urlPrete && onAffiche && (
+      <ChoixAffiche
+        url={v.urlPrete}
+        fichier={v.prep.blob}
+        duree={v.prep.duree}
+        onClose={() => setChoixAffiche(false)}
+        onAffiche={(b) => {
+          onAffiche(b)
+          setChoixAffiche(false)
+        }}
+      />
+    )}
+    </>
   )
 }
 
-/** Une vidéo dans le fil : son affiche et sa durée ; elle ne se télécharge qu'au moment où on la lance. */
-export function VideoDuFil({ mo }: { mo: Moment }) {
-  const [lecture, setLecture] = useState(false)
-  if (!mo.video_url) return <div className="mt-3 flex aspect-video w-full items-center justify-center bg-remplissage text-sous text-brume">Vidéo indisponible</div>
+/** Une seule vidéo joue à la fois dans le fil : celle qu'on lance arrête les autres. */
+const UNE_SEULE = 'nidoo-video-joue'
+
+/** Les petits ronds clairs posés sur la vidéo (son, agrandir) : 44 points à toucher, un rond de 36 à voir. */
+function RondVideo({ onClick, label, children }: { onClick: () => void; label: string; children: React.ReactNode }) {
   return (
-    <div className="relative mt-3 bg-black">
-      {lecture ? (
-        <video src={mo.video_url} poster={mo.poster_url ?? undefined} controls autoPlay playsInline className="block max-h-[540px] w-full" />
-      ) : (
-        <button onClick={() => { tap(); setLecture(true) }} className="relative block w-full" aria-label={`Regarder la vidéo${mo.duree ? `, ${dureeEnMots(mo.duree)}` : ''}`}>
-          {mo.poster_url ? <img src={mo.poster_url} alt="" loading="lazy" className="block max-h-[540px] w-full object-cover" /> : <span className="block aspect-[4/3] w-full bg-gradient-to-br from-[#3A3358] to-[#17141F]" />}
-          <span className="absolute inset-0 flex items-center justify-center">
-            <span className="flex h-16 w-16 items-center justify-center rounded-full bg-white/95 text-teinte shadow-[0_8px_24px_rgba(0,0,0,0.3)]">
+    <button
+      onClick={(e) => { e.stopPropagation(); tap(); onClick() }}
+      className="flex h-11 w-11 items-center justify-center"
+      aria-label={label}
+    >
+      <span className="flex h-9 w-9 items-center justify-center rounded-full bg-black/45 text-white ring-1 ring-white/25 backdrop-blur-md">{children}</span>
+    </button>
+  )
+}
+
+/** Une vidéo dans le fil, avec nos boutons (pas ceux d'iOS) : sa forme à elle, sans bords noirs (comme une photo, le
+ *  fond clair du fil sur les côtés si elle est en hauteur) ; elle ne se télécharge qu'au moment où on la lance. Un
+ *  toucher la met en pause, un trait avance en bas ; le son, et « agrandir » pour la voir en entier sur tout l'écran.
+ *  Elle s'arrête quand on la fait sortir de l'écran ou qu'on en lance une autre. */
+export function VideoDuFil({ mo }: { mo: Moment }) {
+  if (!mo.video_url) return <div className="mt-3 flex aspect-video w-full items-center justify-center bg-remplissage text-sous text-brume">Vidéo indisponible</div>
+  return <LecteurVideo id={mo.id} url={mo.video_url} poster={mo.poster_url ?? null} duree={mo.duree ?? 0} />
+}
+
+/** Notre lecteur (le fil, les albums) : la forme de la vidéo, nos boutons, jamais ceux d'iOS. Sans affiche (une vidéo
+ *  gardée dans un album), sa première image en tient lieu. */
+export function LecteurVideo({ id, url, poster, duree = 0, fond = '#f5f2f8' }: { id: string; url: string; poster: string | null; duree?: number; fond?: string }) {
+  const el = useRef<HTMLVideoElement>(null)
+  const boite = useRef<HTMLDivElement>(null)
+  const [lancee, setLancee] = useState(false)
+  const [joue, setJoue] = useState(false)
+  const [t, setT] = useState(0)
+  const [total, setTotal] = useState(duree)
+  const [muet, setMuet] = useState(false)
+  const [ratio, setRatio] = useState<number | null>(null)
+  const [enGrand, setEnGrand] = useState(false)
+  // elle sort de l'écran : on l'arrête ; une autre démarre : on l'arrête aussi
+  useEffect(() => {
+    const b = boite.current
+    if (!b || typeof IntersectionObserver === 'undefined') return
+    const o = new IntersectionObserver(([e]) => { if (!e.isIntersecting) el.current?.pause() }, { threshold: 0.2 })
+    o.observe(b)
+    const autre = (e: Event) => { if ((e as CustomEvent).detail !== id) el.current?.pause() }
+    window.addEventListener(UNE_SEULE, autre)
+    return () => { o.disconnect(); window.removeEventListener(UNE_SEULE, autre) }
+  }, [id])
+  const basculer = () => {
+    const v = el.current
+    if (!v) return
+    tap()
+    if (v.paused) {
+      setLancee(true)
+      window.dispatchEvent(new CustomEvent(UNE_SEULE, { detail: id }))
+      // lancée dans le toucher même : iOS la laisse jouer avec le son
+      void v.play().catch(() => { v.muted = true; setMuet(true); void v.play().catch(() => undefined) })
+    } else v.pause()
+  }
+  const agrandir = () => {
+    el.current?.pause()
+    setEnGrand(true)
+  }
+  const fini = total > 0 ? Math.min(100, (t / total) * 100) : 0
+  // sans affiche, la boîte prend la forme de la vidéo dès qu'on la connaît (en fondu) ; avant, 4/3
+  const r = ratio ?? 4 / 3
+  return (
+    <div className="flex justify-center" style={{ background: fond }}>
+      <div
+        ref={boite}
+        className="relative max-w-full cursor-pointer"
+        role="button"
+        tabIndex={0}
+        aria-label={joue ? 'Mettre la vidéo en pause' : `Regarder la vidéo${total ? `, ${dureeEnMots(total)}` : ''}`}
+        onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); basculer() } }}
+        style={poster ? undefined : { aspectRatio: String(r), width: `min(100%, calc(min(58dvh, 440px) * ${r}))`, opacity: ratio ? 1 : 0, transition: 'opacity 0.2s' }}
+        onClick={basculer}
+      >
+        {poster ? (
+          <img src={poster} alt="" loading="lazy" className="block h-auto max-h-[min(58dvh,440px)] w-auto max-w-full" />
+        ) : (
+          <span className="absolute inset-0 block bg-gradient-to-br from-[#3A3358] to-[#17141F]" />
+        )}
+        <video
+          ref={el}
+          src={poster ? url : `${url}#t=0.1`}
+          poster={poster ?? undefined}
+          preload={poster ? 'none' : 'metadata'}
+          playsInline
+          controls={false}
+          muted={muet}
+          onLoadedMetadata={(e) => {
+            const v = e.currentTarget
+            if (v.videoWidth && v.videoHeight) setRatio(v.videoWidth / v.videoHeight)
+            if (Number.isFinite(v.duration) && v.duration > 0) setTotal(v.duration)
+          }}
+          onPlay={() => setJoue(true)}
+          onPause={() => setJoue(false)}
+          onEnded={(e) => { setJoue(false); e.currentTarget.currentTime = 0; setT(0); setLancee(false) }}
+          onTimeUpdate={(e) => setT(e.currentTarget.currentTime)}
+          className={`appareil-clip absolute inset-0 h-full w-full object-cover ${lancee || !poster ? '' : 'opacity-0'}`}
+          style={{ maxHeight: 'none' }}
+        />
+        {!joue && (
+          <span className="pointer-events-none absolute inset-0 flex items-center justify-center">
+            <span className="anim-pop flex h-16 w-16 items-center justify-center rounded-full bg-white/95 text-teinte shadow-[0_8px_24px_rgba(0,0,0,0.3)]">
               <Play size={28} fill="currentColor" strokeWidth={0} className="ml-1" />
             </span>
           </span>
-          {!!mo.duree && <span className="absolute bottom-2.5 left-2.5 rounded-full bg-black/55 px-2.5 py-1 text-note font-semibold tabular-nums text-white">{mmss(mo.duree)}</span>}
-        </button>
+        )}
+        {/* une fois lancée : le son, et la voir en entier sur tout l'écran */}
+        {lancee && (
+          <div className="absolute right-1 top-1 flex">
+            <RondVideo onClick={agrandir} label="Voir la vidéo sur tout l'écran"><Maximize2 size={16} strokeWidth={2.4} /></RondVideo>
+            <RondVideo onClick={() => { const v = el.current; const m = !muet; if (v) v.muted = m; setMuet(m) }} label={muet ? 'Mettre le son' : 'Couper le son'}>
+              {muet ? <VolumeX size={17} strokeWidth={2.4} /> : <Volume2 size={17} strokeWidth={2.4} />}
+            </RondVideo>
+          </div>
+        )}
+        {/* la durée (au repos) ; où on en est (en pause) */}
+        {!joue && total > 0 && (
+          <span className="pointer-events-none absolute bottom-2.5 left-2.5 rounded-full bg-black/55 px-2.5 py-1 text-note font-semibold tabular-nums text-white">
+            {lancee ? `${mmss(t)} / ${mmss(total)}` : mmss(total)}
+          </span>
+        )}
+        {lancee && (
+          <span className="pointer-events-none absolute inset-x-3 bottom-2 block h-1 overflow-hidden rounded-full bg-white/35" aria-hidden="true">
+            <span className="block h-full rounded-full bg-white" style={{ width: `${fini}%`, transition: joue ? 'width 0.25s linear' : 'none' }} />
+          </span>
+        )}
+        <span className="sr-only" aria-live="polite">{joue ? 'Lecture' : lancee ? 'En pause' : ''}</span>
+      </div>
+      {enGrand && (
+        <VideoEnGrand
+          url={url}
+          poster={poster ?? undefined}
+          depart={el.current?.currentTime ?? 0}
+          muet={muet}
+          onClose={(fin, m) => {
+            setEnGrand(false)
+            setMuet(m)
+            const v = el.current
+            if (v) { v.muted = m; if (fin > 0) { v.currentTime = fin; setT(fin); setLancee(true) } }
+          }}
+        />
       )}
     </div>
   )
 }
 
+/** La vidéo en entier sur tout l'écran, avec nos boutons : un toucher met en pause, on avance ou on recule en faisant
+ *  glisser le trait du bas ; la croix referme et la vidéo du fil reprend là où on s'est arrêté. */
+function VideoEnGrand({ url, poster, depart, muet: muet0, onClose }: { url: string; poster?: string; depart: number; muet: boolean; onClose: (t: number, muet: boolean) => void }) {
+  const el = useRef<HTMLVideoElement>(null)
+  const [joue, setJoue] = useState(false)
+  const [t, setT] = useState(depart)
+  const [total, setTotal] = useState(0)
+  const [muet, setMuet] = useState(muet0)
+  const fermer = () => { tap(); onClose(el.current?.currentTime ?? t, muet) }
+  useEffect(() => {
+    const k = (e: globalThis.KeyboardEvent) => e.key === 'Escape' && onClose(el.current?.currentTime ?? 0, muet)
+    window.addEventListener('keydown', k)
+    // ouverte d'un toucher : on la lance tout de suite
+    const v = el.current
+    if (v) {
+      v.currentTime = depart
+      void v.play().catch(() => { v.muted = true; setMuet(true); void v.play().catch(() => undefined) })
+    }
+    return () => window.removeEventListener('keydown', k)
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  const basculer = () => {
+    const v = el.current
+    if (!v) return
+    tap()
+    if (v.paused) void v.play().catch(() => undefined)
+    else v.pause()
+  }
+  return createPortal(
+    <div className="anim-fondu fixed inset-0 z-[90] bg-[#0B0A10]" role="dialog" aria-label="La vidéo sur tout l'écran">
+      <div className="absolute inset-x-0 flex items-center justify-center px-3" style={{ top: 'calc(var(--sat) + 68px)', bottom: 'calc(var(--sab) + 92px)' }} onClick={basculer}>
+        <video
+          ref={el}
+          src={url}
+          poster={poster}
+          playsInline
+          controls={false}
+          muted={muet}
+          preload="auto"
+          onLoadedMetadata={(e) => { const d = e.currentTarget.duration; if (Number.isFinite(d)) setTotal(d) }}
+          onPlay={() => setJoue(true)}
+          onPause={() => setJoue(false)}
+          onEnded={() => setJoue(false)}
+          onTimeUpdate={(e) => setT(e.currentTarget.currentTime)}
+          className="appareil-clip max-h-full max-w-full rounded-[14px] object-contain"
+        />
+        {!joue && (
+          <span className="pointer-events-none absolute inset-0 flex items-center justify-center">
+            <span className="anim-pop flex h-16 w-16 items-center justify-center rounded-full bg-white/95 text-teinte shadow-[0_8px_24px_rgba(0,0,0,0.3)]">
+              <Play size={28} fill="currentColor" strokeWidth={0} className="ml-1" />
+            </span>
+          </span>
+        )}
+      </div>
+      {/* en bas : où on en est, et le trait qu'on fait glisser pour avancer ou reculer */}
+      <div className="absolute inset-x-5 flex items-center gap-3" style={{ bottom: 'calc(var(--sab) + 28px)' }}>
+        <span className="w-10 text-right text-note font-semibold tabular-nums text-white/90">{mmss(t)}</span>
+        <input
+          type="range"
+          min={0}
+          max={total || 1}
+          step={0.05}
+          value={Math.min(t, total || 1)}
+          onChange={(e) => { const v = el.current; const x = Number(e.target.value); if (v) v.currentTime = x; setT(x) }}
+          className="video-trait h-11 flex-1"
+          style={{ ['--fini' as string]: `${total ? (t / total) * 100 : 0}%` }}
+          aria-label="Avancer ou reculer dans la vidéo"
+          aria-valuetext={`${mmss(t)} sur ${mmss(total)}`}
+        />
+        <span className="w-10 text-note font-semibold tabular-nums text-white/60">{mmss(total)}</span>
+      </div>
+      <div className="absolute left-3 flex" style={{ top: 'calc(var(--sat) + 12px)' }}>
+        <RondVideo onClick={() => { const v = el.current; const m = !muet; if (v) v.muted = m; setMuet(m) }} label={muet ? 'Mettre le son' : 'Couper le son'}>
+          {muet ? <VolumeX size={18} strokeWidth={2.4} /> : <Volume2 size={18} strokeWidth={2.4} />}
+        </RondVideo>
+      </div>
+      <button onClick={fermer} className="absolute right-4 flex h-11 w-11 items-center justify-center rounded-full bg-black/55 text-white shadow-[0_4px_14px_rgba(0,0,0,0.35)] ring-1 ring-white/30 backdrop-blur-md" style={{ top: 'calc(var(--sat) + 12px)' }} aria-label="Fermer">
+        <X size={22} />
+      </button>
+    </div>,
+    document.body,
+  )
+}
+
+/** Choisir l'affiche d'une vidéo (Elisa, 29 nov. : « une photo de couverture prise dans la vidéo ») : on fait glisser
+ *  le repère sur la bande des images jusqu'au bon moment, puis on cadre cette image (zoomer, dézoomer). */
+function ChoixAffiche({ url, fichier, duree, onClose, onAffiche }: { url: string; fichier: Blob; duree: number; onClose: () => void; onAffiche: (b: Blob) => void }) {
+  const el = useRef<HTMLVideoElement>(null)
+  const bande = useRef<HTMLDivElement>(null)
+  const [t, setT] = useState(0)
+  const [images, setImages] = useState<string[]>([])
+  const [image, setImage] = useState<Blob | null>(null)
+  const [ratio, setRatio] = useState(9 / 16)
+  const total = duree || 1
+  useEffect(() => {
+    const c = new AbortController()
+    const faites: string[] = []
+    void vignettes(fichier, 8, 56, (i, u) => {
+      faites.push(u)
+      setImages((x) => {
+        const n = [...x]
+        n[i] = u
+        return n
+      })
+    }, c.signal)
+    return () => {
+      c.abort()
+      faites.forEach((u) => URL.revokeObjectURL(u))
+    }
+  }, [fichier])
+  const aller = (clientX: number) => {
+    const b = bande.current
+    const v = el.current
+    if (!b || !v) return
+    const r = b.getBoundingClientRect()
+    const x = Math.max(0, Math.min(1, (clientX - r.left) / r.width))
+    const nt = x * Math.max(0, total - 0.05)
+    setT(nt)
+    v.currentTime = nt
+  }
+  // l'image du moment choisi, à la taille de la vidéo (720p au plus)
+  const prendre = async () => {
+    const v = el.current
+    if (!v || !v.videoWidth) return
+    tap()
+    const k = Math.min(1, 1280 / Math.max(v.videoWidth, v.videoHeight))
+    const c = document.createElement('canvas')
+    c.width = Math.round(v.videoWidth * k)
+    c.height = Math.round(v.videoHeight * k)
+    c.getContext('2d')!.drawImage(v, 0, 0, c.width, c.height)
+    const b = await new Promise<Blob | null>((r) => c.toBlob(r, 'image/jpeg', 0.9))
+    if (b) setImage(b)
+  }
+  return createPortal(
+    <div className="anim-fondu fixed inset-0 z-[92] flex flex-col bg-[#0B0A10] text-white" role="dialog" aria-modal="true" aria-label="Choisir la couverture de la vidéo">
+      <div className="flex items-center justify-between gap-3 px-4" style={{ paddingTop: 'calc(var(--sat) + 10px)' }}>
+        <button onClick={() => { tap(); onClose() }} className="flex h-11 w-11 items-center justify-center rounded-full bg-white/15" aria-label="Annuler">
+          <X size={21} />
+        </button>
+        <p className="min-w-0 flex-1 truncate text-center text-corps font-semibold">Couverture de la vidéo</p>
+        <button onClick={() => void prendre()} className="presse flex h-11 items-center rounded-full bg-teinte px-4 text-sous font-bold text-white">Suivant</button>
+      </div>
+      <div className="flex min-h-0 flex-1 items-center justify-center px-6 py-4">
+        <video
+          ref={el}
+          src={url}
+          muted
+          playsInline
+          preload="auto"
+          controls={false}
+          onLoadedMetadata={(e) => {
+            const v = e.currentTarget
+            if (v.videoWidth && v.videoHeight) setRatio(v.videoWidth / v.videoHeight)
+            v.currentTime = 0.05
+          }}
+          className="appareil-clip max-h-full max-w-full rounded-[16px] object-contain"
+          style={{ aspectRatio: String(ratio) }}
+        />
+      </div>
+      <div className="px-5" style={{ paddingBottom: 'calc(var(--sab) + 18px)' }}>
+        <p className="mb-3 text-center text-note text-white/70">Fais glisser le repère jusqu’à la bonne image : {mmss(t)}</p>
+        <div
+          ref={bande}
+          className="relative h-14 touch-none overflow-hidden rounded-[12px] bg-white/10"
+          onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); aller(e.clientX) }}
+          onPointerMove={(e) => { if (e.buttons || e.pointerType === 'touch') aller(e.clientX) }}
+          role="slider"
+          tabIndex={0}
+          aria-label="Moment de la vidéo pour la couverture"
+          aria-valuemin={0}
+          aria-valuemax={Math.round(total)}
+          aria-valuenow={Math.round(t)}
+          aria-valuetext={mmss(t)}
+          onKeyDown={(e) => {
+            const v = el.current
+            if (!v) return
+            const pas = e.key === 'ArrowRight' ? 0.5 : e.key === 'ArrowLeft' ? -0.5 : 0
+            if (!pas) return
+            const nt = Math.max(0, Math.min(total - 0.05, t + pas))
+            setT(nt)
+            v.currentTime = nt
+          }}
+        >
+          <div className="flex h-full">
+            {Array.from({ length: 8 }, (_, i) => (images[i] ? <img key={i} src={images[i]} alt="" className="h-full min-w-0 flex-1 object-cover" /> : <span key={i} className="h-full flex-1 bg-white/5" />))}
+          </div>
+          <span
+            className="pointer-events-none absolute top-0 h-full w-9 -translate-x-1/2 rounded-[10px] ring-[3px] ring-white shadow-[0_0_0_9999px_rgba(11,10,16,0.45)]"
+            style={{ left: `${(t / total) * 100}%` }}
+          />
+        </div>
+      </div>
+      {image && (
+        <Cadrage
+          src={image}
+          ratio={ratio}
+          titre="Cadrer la couverture"
+          valider="Utiliser"
+          onClose={() => setImage(null)}
+          onCadre={async (c) => onAffiche(await imageCadree(image, ratio, c, 1080))}
+        />
+      )}
+    </div>,
+    document.body,
+  )
+}
