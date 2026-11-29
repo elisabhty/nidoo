@@ -13,19 +13,8 @@ import { prendrePhoto } from './appareil'
 
 export type Defi = 'question' | 'photo' | 'mot' | 'avent'
 
-function Etoiles({ n, texte }: { n?: number; texte?: string }) {
-  return (
-    <span className="flex shrink-0 items-center gap-1 rounded-full bg-teinte-doux py-1 pl-2.5 pr-2 text-sous font-bold text-teinte-fonce">
-      {texte ?? `+${n}`} <Art name="picto-etoile" size={16} />
-    </span>
-  )
-}
-
-const Fait = () => (
-  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-vert text-white" aria-label="fait">
-    <Check size={18} strokeWidth={3} />
-  </span>
-)
+/** Le nom court de chaque défi, pour qu'il tienne sur une ligne dans sa carte. */
+const COURT: Record<Defi, string> = { question: 'Question', photo: 'Défi photo', mot: 'Mot mystère', avent: 'Avent' }
 
 export function DefisDuJour({ avent, onOpen }: { avent: null | { aOuvrir: boolean; etoiles: number }; onOpen: (d: Defi) => void }) {
   const { state } = useHome()
@@ -53,33 +42,53 @@ export function DefisDuJour({ avent, onOpen }: { avent: null | { aOuvrir: boolea
   ]
   const reste = lignes.filter((l) => !l.fait).reduce((n, l) => n + l.etoiles, 0)
 
-  const ligne = (l: (typeof lignes)[number], i: number) => (
-    <button
-      key={l.k}
-      onClick={() => {
-        tap()
-        onOpen(l.k)
-      }}
-      className={`presse-ligne flex w-full items-center gap-3 py-3 pl-3 pr-3.5 text-left ${i > 0 ? 'border-t border-trait' : ''}`}
-    >
-      <img src={`./art/${l.art}.webp`} alt="" className={`h-11 w-11 shrink-0 object-contain ${l.fait ? 'opacity-60' : ''}`} />
-      <span className="min-w-0 flex-1">
-        <span className="block text-note font-semibold uppercase tracking-[0.03em] text-teinte">{l.titre}</span>
-        <span className={`line-clamp-2 block text-sous font-semibold ${l.fait ? 'text-brume' : ''}`}>{l.texte}</span>
-        {l.aide && <span className="block text-note text-brume">{l.aide}</span>}
-      </span>
-      {l.fait ? <Fait /> : <Etoiles n={l.etoiles} />}
-    </button>
-  )
-
+  const faits = lignes.filter((l) => l.fait).length
+  // Des cartes côte à côte, juste sous la maison (Elisa, 29 nov. : « où mettre les défis pour que ce soit plus
+  // voyant ») : on les voit sans faire défiler, les étoiles à gagner en doré. Trois tiennent dans la largeur ;
+  // avec la case de l'Avent, elles glissent.
+  const large = lignes.length <= 3
   return (
-    <section className="mx-4 mt-6" aria-label="Les défis du jour">
-      <div className="flex items-baseline justify-between gap-2 px-1">
+    <section className="mt-4" aria-label="Les défis du jour">
+      <div className="mx-5 flex items-baseline justify-between gap-2">
         <h2 className="font-rond text-titre3">Les défis du jour</h2>
-        <p className="text-note font-semibold text-teinte-fonce">{reste > 0 ? `Encore ${reste} étoiles à gagner` : 'Tout est fait, bravo !'}</p>
+        <p className="flex shrink-0 items-center gap-1 text-note font-semibold text-teinte-fonce">
+          {reste > 0 ? (
+            <>
+              {faits}/{lignes.length} · encore {reste} <Art name="picto-etoile" size={15} />
+            </>
+          ) : (
+            'Tout est fait, bravo !'
+          )}
+        </p>
       </div>
-      <div className="groupe mt-2 overflow-hidden shadow-carte">
-        {lignes.map(ligne)}
+      <div className="no-bar mt-2 flex snap-x gap-2.5 overflow-x-auto px-4 pb-2 pt-1">
+        {lignes.map((l) => (
+          <button
+            key={l.k}
+            onClick={() => {
+              tap()
+              onOpen(l.k)
+            }}
+            aria-label={`${l.titre} : ${l.texte}. ${l.fait ? 'Fait' : `${l.etoiles} étoiles à gagner`}`}
+            className={`presse relative flex snap-start flex-col rounded-[22px] p-3 pb-3.5 text-left shadow-carte ${large ? 'min-w-[104px] flex-1 basis-0' : 'w-[132px] shrink-0'} ${l.fait ? 'bg-carte/70' : 'bg-carte'}`}
+          >
+            <img src={`./art/${l.art}.webp`} alt="" className={`h-10 w-10 object-contain ${l.fait ? 'opacity-55' : ''}`} />
+            <span className="absolute right-2.5 top-2.5">
+              {l.fait ? (
+                <span className="flex h-7 w-7 items-center justify-center rounded-full bg-vert text-white" aria-hidden="true">
+                  <Check size={16} strokeWidth={3.2} />
+                </span>
+              ) : (
+                <span className="flex items-center gap-0.5 rounded-full bg-[#FFF1CC] py-0.5 pl-2 pr-1.5 text-note font-bold text-[#7A5200]" aria-hidden="true">
+                  +{l.etoiles} <Art name="picto-etoile" size={14} />
+                </span>
+              )}
+            </span>
+            <span className="mt-2 text-legende font-bold text-teinte">{COURT[l.k]}</span>
+            <span className={`mt-0.5 line-clamp-4 text-note font-semibold leading-snug ${l.fait ? 'text-brume' : 'text-encre'}`}>{l.texte}</span>
+            {l.aide && <span className="mt-1 line-clamp-2 text-legende text-brume">{l.aide}</span>}
+          </button>
+        ))}
       </div>
     </section>
   )

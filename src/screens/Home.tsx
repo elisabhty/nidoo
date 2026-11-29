@@ -338,9 +338,20 @@ export default function Home({ go, active = true }: { go: (t: Go) => void; activ
               onPetit={() => (tap(), setSheet({ k: 'petit', p: nouveauPetit() }))}
             />
           )}
+          {/* les défis du jour, juste sous la maison : on les voit sans faire défiler (Elisa, 29 nov.) ; en mode
+              simple, la question du jour a son grand bouton plus bas */}
+          {!simple && (
+            <DefisDuJour
+              avent={av.visible ? { aOuvrir: caseDuJour, etoiles: av.today === 24 ? 3 : 1 } : null}
+              onOpen={(d) => {
+                if (d === 'avent') lieux.open({ k: 'avent' })
+                else setSheet({ k: d === 'photo' ? 'defiPhoto' : d })
+              }}
+            />
+          )}
           {/* Une chronique vivante, alimentée uniquement par les vrais moments de cette maison (seul et sans rien encore :
               pas de chronique, l'invitation juste au-dessus suffit). */}
-          {histoires.length > 0 && <section className="mx-5 mt-3 rounded-[22px] bg-carte pb-1 pt-3.5 shadow-carte" aria-label="La vie de notre maison">
+          {histoires.length > 0 && <section className="mx-5 mt-4 rounded-[22px] bg-carte pb-1 pt-3.5 shadow-carte" aria-label="La vie de notre maison">
             <div className="mb-1 flex items-baseline justify-between px-4">
               <h2 className="font-rond text-titre3">La vie de notre maison</h2>
               <button
@@ -433,13 +444,6 @@ export default function Home({ go, active = true }: { go: (t: Go) => void; activ
                   <p className="mx-5 mt-2 text-center text-note text-brume">Un dessin, une photo ou une carte, pour un proche ou pour tous.</p>
                 </>
               )}
-              <DefisDuJour
-                avent={av.visible ? { aOuvrir: caseDuJour, etoiles: av.today === 24 ? 3 : 1 } : null}
-                onOpen={(d) => {
-                  if (d === 'avent') lieux.open({ k: 'avent' })
-                  else setSheet({ k: d === 'photo' ? 'defiPhoto' : d })
-                }}
-              />
             </>
           )}
 
