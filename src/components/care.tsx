@@ -66,18 +66,18 @@ export function careTodo(items: string[], cares: HouseCare[]) {
 export function useCare(onEmpty?: () => void) {
   const { state, run, toast } = useHome()
   const busy = useRef(new Set<string>())
-  return (key: string) => {
-    if (busy.current.has(key)) return
+  return async (key: string) => {
+    if (busy.current.has(key)) return false
     if (ANIMALS.includes(key) && state.family.food <= 0) {
       warn()
-      toast('Plus de croquettes ! Il faut en racheter un sac.', 'err')
-      onEmpty?.()
-      return
+      if (onEmpty) onEmpty()
+      else toast('Plus de croquettes ! Il faut en racheter un sac.', 'err')
+      return false
     }
     busy.current.add(key)
     tap()
     jouer(CARE[key]?.kind === 'arroser' ? 'arrosage' : 'croquettes')
-    void run((api) => api.care(state.family.id, key)).finally(() => busy.current.delete(key))
+    return run((api) => api.care(state.family.id, key)).finally(() => busy.current.delete(key))
   }
 }
 

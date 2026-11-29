@@ -9,6 +9,7 @@ import { useHome } from '../lib/store'
 import type { Pet } from '../lib/types'
 import { todayKey } from '../lib/util'
 import { animalMood, BagIcon, CareIcon, HandIcon, hungerOf, pettedToday, useCare, usePet } from './care'
+import type { AchatCible } from './centre'
 import { PetFigure } from './pet'
 import { Art, Btn, Page } from './ui'
 
@@ -17,7 +18,7 @@ import { Art, Btn, Page } from './ui'
 
 type Effect = { id: number; kind: 'repas' | 'caresse' | 'friandise' | 'jeu'; love: number; stars: number; toy?: string }
 
-export function CompagnonPage({ onClose, onShop }: { onClose: () => void; onShop: (shop: Shop) => void }) {
+export function CompagnonPage({ onClose, onShop }: { onClose: () => void; onShop: (shop: Shop, achat?: AchatCible) => void }) {
   const { state } = useHome()
   // le moment de l'adoption : « Bienvenue dans la famille ! » (Elisa, 21 novembre)
   const [bienvenue, setBienvenue] = useState<{ species: string; name: string } | null>(null)
@@ -249,15 +250,19 @@ function Bienvenue({ species, name, onMaison, onRester }: { species: string; nam
 
 // ───────── Le compagnon au quotidien ─────────
 
-function PetView({ pet, onShop }: { pet: Pet; onShop: (shop: Shop) => void }) {
-  const { state, api, run, reload, toast } = useHome()
-  const { family, cares, stock, owned, starLog, me } = state
+function PetView({ pet, onShop }: { pet: Pet; onShop: (shop: Shop, achat?: AchatCible) => void }) {
+  const { state, api, run, reload } = useHome()
+  const { family, cares, stock, owned, starLog, me, members } = state
   const [fx, setFx] = useState<Effect[]>([])
-  const care = useCare(() => onShop('superette'))
+  const [repasEnCours, setRepasEnCours] = useState(false)
+  const retour = `Retour à ${pet.name}`
+  const acheterCroquettes = () => onShop('superette', { article: 'croquettes', retour })
+  const care = useCare(acheterCroquettes)
   const stroke = usePet()
   const stage = petStage(pet.love)
   const next = nextStage(pet.love)
-  const fed = cares.some((c) => c.item_key === 'compagnon' && c.day === todayKey())
+  const repas = cares.find((c) => c.item_key === 'compagnon' && c.day === todayKey())
+  const nourriPar = members.find((m) => m.id === repas?.member_id)
   const petted = pettedToday(starLog, me.id)
   const played = starLog.some((s) => s.reason === 'jeu' && s.member_id === me.id && todayKey(new Date(s.created_at)) === todayKey())
   const mood = animalMood(hungerOf('compagnon', cares, state.houseSince))
@@ -283,19 +288,19 @@ function PetView({ pet, onShop }: { pet: Pet; onShop: (shop: Shop) => void }) {
   }, [stage.key, lastStage, stage.label])
 
   const play = (e: Omit<Effect, 'id'>) => setFx((all) => [...all, { ...e, id: Date.now() + Math.random() }])
-  const feed = () => {
-    if (fed) {
-      toast(`${pet.name} a déjà mangé aujourd’hui.`)
-      return
-    }
+  const feed = async () => {
+    if (repas || repasEnCours) return
     if (family.food <= 0) {
-      warn()
-      toast('Plus de croquettes : il y en a à la supérette.', 'err')
-      onShop('superette')
+      tap()
+      acheterCroquettes()
       return
     }
-    play({ kind: 'repas', love: LOVE.feed, stars: 3 })
-    care('compagnon')
+    setRepasEnCours(true)
+    try {
+      if (await care('compagnon')) play({ kind: 'repas', love: LOVE.feed, stars: 3 })
+    } finally {
+      setRepasEnCours(false)
+    }
   }
   const caress = async () => {
     tap()
@@ -307,7 +312,8 @@ function PetView({ pet, onShop }: { pet: Pet; onShop: (shop: Shop) => void }) {
   }
   const treat = async () => {
     if (!treats) {
-      onShop('superette')
+      tap()
+      onShop('superette', { article: 'friandises', retour })
       return
     }
     tap()
@@ -394,16 +400,19 @@ function PetView({ pet, onShop }: { pet: Pet; onShop: (shop: Shop) => void }) {
       <div className="compagnon-soins">
         <Action
           icon={<CareIcon k="compagnon" size={34} />}
-          title={fed ? 'Nourri' : 'Nourrir'}
-          sub={fed ? 'Déjà mangé aujourd’hui' : family.food ? `+3 ★ · +${LOVE.feed} ♥ · ${family.food} repas` : 'Plus de croquettes'}
-          done={fed}
-          urgent={!fed && mood !== 'bien'}
-          onClick={feed}
+          title={repas ? 'Repas donné' : repasEnCours ? 'Repas en cours…' : family.food ? `Nourrir ${pet.name}` : 'Acheter des croquettes'}
+          sub={repas
+            ? nourriPar?.id === me.id ? 'Tu lui as donné son repas' : nourriPar ? `Par ${nourriPar.display_name} aujourd’hui` : 'Déjà mangé aujourd’hui'
+            : family.food ? `${family.food} repas en réserve · +3 ★` : 'Le placard est vide'}
+          done={!!repas}
+          disabled={!!repas || repasEnCours}
+          urgent={!repas}
+          onClick={() => void feed()}
         />
         <Action icon={<HandIcon size={36} />} title="Caresser" sub={petted ? 'Pour le plaisir' : `+1 ★ · +${LOVE.pet} ♥`} onClick={() => void caress()} />
         <Action
           icon={<Art name="shop-friandises" size={36} />}
-          title="Friandise"
+          title={treats ? 'Donner une friandise' : 'Acheter des friandises'}
           sub={treats ? `${treats} en stock · +${LOVE.treat} ♥` : 'À la supérette'}
           muted={!treats}
           onClick={() => void treat()}
@@ -472,11 +481,13 @@ function PetView({ pet, onShop }: { pet: Pet; onShop: (shop: Shop) => void }) {
 
 const PETSTAGE_ORDER = ['bebe', 'jeune', 'adulte']
 
-function Action({ icon, title, sub, onClick, done, muted, urgent }: { icon: ReactNode; title: string; sub: string; onClick: () => void; done?: boolean; muted?: boolean; urgent?: boolean }) {
+function Action({ icon, title, sub, onClick, done, muted, urgent, disabled }: { icon: ReactNode; title: string; sub: string; onClick: () => void; done?: boolean; muted?: boolean; urgent?: boolean; disabled?: boolean }) {
   return (
     <button
+      type="button"
       onClick={onClick}
-      className={`presse flex items-center gap-3 rounded-[20px] p-3 text-left shadow-carte ${done ? 'bg-remplissage' : 'bg-carte'} ${urgent ? 'ring-2 ring-rouge/60' : ''}`}
+      disabled={disabled}
+      className={`presse flex items-center gap-3 rounded-[20px] p-3 text-left shadow-carte ${done ? 'bg-remplissage' : urgent ? 'bg-[#fff5e9] ring-1 ring-[#e2bfa0]' : 'bg-carte'}`}
     >
       <span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-[14px] ${done ? 'bg-white/70' : 'bg-teinte-doux'} ${muted ? 'opacity-60' : ''}`}>{icon}</span>
       <span className="min-w-0">

@@ -221,7 +221,11 @@ export function ComposeSheet({ onClose, challenge, startWith = 'photo' }: { onCl
     setBusy(false)
     if (ok) {
       success()
-      onClose()
+      if (challenge) {
+        setOrig(null)
+        setShown(null)
+        setTray(false)
+      } else onClose()
     }
   }
 
@@ -269,21 +273,23 @@ export function ComposeSheet({ onClose, challenge, startWith = 'photo' }: { onCl
           <p className="mx-auto mt-1.5 max-w-[280px] text-sous text-encre/70">{dejaFait ? 'Tu l’as relevé aujourd’hui. Une autre idée ? Envoie-la aussi.' : 'Une photo prise maintenant, là où tu es.'}</p>
           {/* les photos déjà prises pour ce défi : on les voit ici, même gardées hors du fil */}
           {photosDuDefi.length > 0 && (
-            <div className="no-bar -mx-5 mt-3 flex justify-center gap-2 overflow-x-auto px-5 pb-1" role="list" aria-label="Les photos du défi">
+            <ul className="no-bar -mx-5 mt-3 flex gap-2 overflow-x-auto px-5 pb-1 [&>li:first-child]:ml-auto [&>li:last-child]:mr-auto" aria-label="Les photos du défi">
               {photosDuDefi.map((m, k) => {
                 const qui = state.members.find((x) => x.id === m.member_id)
                 return (
-                  <button key={m.id} role="listitem" onClick={() => (tap(), setPlein(k))} className="presse relative shrink-0" aria-label={`La photo de ${m.member_id === state.me.id ? 'toi' : qui?.display_name ?? 'un proche'}`}>
-                    <img src={m.image_url!} alt="" className="h-16 w-16 rounded-[14px] object-cover ring-2 ring-white" />
-                    {qui && (
-                      <span className="absolute -bottom-1 -right-1 flex rounded-full ring-2 ring-white">
-                        <Avatar m={qui} size={22} />
-                      </span>
-                    )}
-                  </button>
+                  <li key={m.id} className="shrink-0">
+                    <button type="button" onClick={() => (tap(), setPlein(k))} className="presse relative block rounded-[14px]" aria-label={m.member_id === state.me.id ? 'Ta photo du défi' : `Photo de ${qui?.display_name ?? 'ce proche'}`}>
+                      <img src={m.image_url!} alt="" className="h-16 w-16 rounded-[14px] object-cover ring-2 ring-white" />
+                      {qui && (
+                        <span className="absolute -bottom-1 -right-1 flex rounded-full ring-2 ring-white" aria-hidden="true">
+                          <Avatar m={qui} size={22} />
+                        </span>
+                      )}
+                    </button>
+                  </li>
                 )
               })}
-            </div>
+            </ul>
           )}
           {ontReleve.length > 0 && (
             <div className="mt-2.5 flex items-center justify-center gap-2">

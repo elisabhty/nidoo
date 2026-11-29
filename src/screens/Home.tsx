@@ -45,7 +45,7 @@ type Open =
   | { k: 'dessin'; to?: string | null; carte?: string; tous?: boolean; depuisAccueil?: boolean }
   | { k: 'dessins'; start?: Drawing }
   | { k: 'etoiles' }
-  | { k: 'decor'; food?: boolean }
+  | { k: 'decor' }
   | { k: 'question' }
   | { k: 'defiPhoto' }
   | { k: 'photosMaison'; mode: 'add' | 'replace'; index?: number }
@@ -115,7 +115,6 @@ export default function Home({ go, active = true }: { go: (t: Go) => void; activ
     }
   }
   const now = season()
-  const care = useCare(() => setSheet({ k: 'decor', food: true }))
   const petAnimal = usePet()
   const petted = pettedToday(state.starLog, me.id)
   const tours = myTurns(state)
@@ -133,6 +132,7 @@ export default function Home({ go, active = true }: { go: (t: Go) => void; activ
     go('organiser')
   }
   const lieux = useLieux(aventAction)
+  const care = useCare(() => lieux.open({ k: 'centre', achat: { article: 'croquettes', retour: 'Retour à Maison' } }))
   // « À retenir » : seulement quand il y a quelque chose (une attention, une date proche, des tâches, une nouvelle)
   const [momentPresent, setMomentPresent] = useState(false)
   const lignesPourToi: ReactNode[] = [
@@ -432,7 +432,7 @@ export default function Home({ go, active = true }: { go: (t: Go) => void; activ
       {sheet?.k === 'naissance' && <MonAnniversaireSheet onClose={() => setSheet(null)} />}
       {sheet?.k === 'perso' && <PersonnageSheet onClose={() => setSheet(null)} />}
       {sheet?.k === 'widgets' && <WidgetsSheet onClose={() => setSheet(null)} />}
-      {sheet?.k === 'decor' && <DecorPage food={sheet.food} onClose={() => setSheet(null)} />}
+      {sheet?.k === 'decor' && <DecorPage onClose={() => setSheet(null)} />}
       {!sheet && gone && (
         <GoneSheet
           entry={gone.entry}
