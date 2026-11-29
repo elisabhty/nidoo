@@ -13,7 +13,8 @@ import { prendrePhoto } from './appareil'
 
 export type Defi = 'question' | 'photo' | 'mot' | 'avent'
 
-export function DefisDuJour({ avent, onOpen }: { avent: null | { aOuvrir: boolean; etoiles: number }; onOpen: (d: Defi) => void }) {
+/** enHaut : posés tout en haut de l'accueil, juste sous le titre (moins d'espace au-dessus). */
+export function DefisDuJour({ avent, onOpen, enHaut = false }: { avent: null | { aOuvrir: boolean; etoiles: number }; onOpen: (d: Defi) => void; enHaut?: boolean }) {
   const { state } = useHome()
   const { me, answers, moments, mot } = state
   const q = questionOfDay()
@@ -42,7 +43,7 @@ export function DefisDuJour({ avent, onOpen }: { avent: null | { aOuvrir: boolea
   const aGagner = lignes.filter((l) => !l.fait).reduce((n, l) => n + l.etoiles, 0)
   const tousFaits = faits === lignes.length
   return (
-    <section className="mt-6" aria-labelledby="home-defis">
+    <section className={enHaut ? 'mt-3' : 'mt-6'} aria-labelledby="home-defis">
       <div className="mb-2 flex items-baseline justify-between gap-2 px-1">
         <h2 id="home-defis" className="font-rond text-titre3">Défis du jour</h2>
         {/* où on en est : ce qu'il reste à gagner, puis « 2 sur 3 » */}

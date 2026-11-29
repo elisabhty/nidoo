@@ -291,7 +291,21 @@ export default function Home({ go, active = true }: { go: (t: Go) => void; activ
             </button>
           </header>
 
-          <section className="maison-carte mx-4 mt-3" aria-label="La maison et les proches">
+          {/* les défis du jour en premier, avant la maison (Elisa, 29 nov.) */}
+          {!simple && (
+            <div className="mx-4">
+              <DefisDuJour
+                enHaut
+                avent={av.visible ? { aOuvrir: caseDuJour, etoiles: av.today === 24 ? 3 : 1 } : null}
+                onOpen={(d) => {
+                  if (d === 'avent') lieux.open({ k: 'avent' })
+                  else setSheet({ k: d === 'photo' ? 'defiPhoto' : d })
+                }}
+              />
+            </div>
+          )}
+
+          <section className={`maison-carte mx-4 ${simple ? 'mt-3' : 'mt-5'}`} aria-label="La maison et les proches">
             <div ref={houseRef} className="maison-scene relative overflow-hidden">
               <House
                 ratio={16 / 10}
@@ -395,17 +409,6 @@ export default function Home({ go, active = true }: { go: (t: Go) => void; activ
           </section>
           </Volet>
 
-          {!simple && (
-            <div className="mx-4">
-              <DefisDuJour
-                avent={av.visible ? { aOuvrir: caseDuJour, etoiles: av.today === 24 ? 3 : 1 } : null}
-                onOpen={(d) => {
-                  if (d === 'avent') lieux.open({ k: 'avent' })
-                  else setSheet({ k: d === 'photo' ? 'defiPhoto' : d })
-                }}
-              />
-            </div>
-          )}
 
 
         </div>
