@@ -747,9 +747,10 @@ const NOTES_EXEMPLE: Record<string, string> = { evenement: 'Ajouter un détail (
 
 /** Nouvel événement ; « day » : le jour touché dans la vue de la semaine. */
 /** Ajouter un événement, ou en modifier un (titre, type, jour, heure, lieu, qui, détails : tout se change). */
-export function EventSheet({ onClose, day, kind: kind0 = 'evenement', event }: { onClose: () => void; day?: Date; kind?: EventKind; event?: FamEvent }) {
+/** `titre0`, `qui0` : un événement déjà amorcé (« l'anniversaire de Léa », depuis l'agenda ou l'accueil). */
+export function EventSheet({ onClose, day, kind: kind0 = 'evenement', event, titre0 = '', qui0 = [] }: { onClose: () => void; day?: Date; kind?: EventKind; event?: FamEvent; titre0?: string; qui0?: string[] }) {
   const { state, run, api } = useHome()
-  const [title, setTitle] = useState(event?.title ?? '')
+  const [title, setTitle] = useState(event?.title ?? titre0)
   const [kind, setKind] = useState<EventKind>(event?.kind ?? kind0)
   const [sticker,setSticker] = useState<string|null>(event?.sticker ?? null)
   const [stickersOpen,setStickersOpen] = useState(false)
@@ -769,7 +770,7 @@ export function EventSheet({ onClose, day, kind: kind0 = 'evenement', event }: {
   const [time, setTime] = useState(event && !event.all_day ? `${pad(first.getHours())}:${pad(first.getMinutes())}` : kind0 === 'rdv' ? '09:00' : '12:00')
   const [description, setDescription] = useState(event?.description ?? '')
   const [lieu, setLieu] = useState(event?.lieu ?? '')
-  const [who, setWho] = useState<string[]>(event?.members ?? [])
+  const [who, setWho] = useState<string[]>(event?.members ?? qui0)
   const birthday = kind === 'anniversaire'
   // le calendrier de l'appli (plus celui de l'iPhone) : pour le jour, ou pour la fin
   const [calendrier, setCalendrier] = useState<null | 'date' | 'fin'>(null)

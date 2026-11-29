@@ -11,7 +11,8 @@ export function inviteLink(code: string): string {
 /** Partage l'invitation ; renvoie 'copie' si on a dû se rabattre sur le presse-papiers. */
 export async function shareInvite(familyName: string, code: string): Promise<'partage' | 'copie' | 'annule'> {
   const url = inviteLink(code)
-  const text = `Rejoins « ${familyLabel(familyName)} » sur NIDOO. Code : ${code}`
+  // un message tout prêt, chaleureux, qu'on envoie d'un geste par WhatsApp ou SMS (réunion UX du 29 novembre)
+  const text = `Coucou ! Je t’ai fait une place dans notre maison « ${familyLabel(familyName)} » sur NIDOO 🏡 Touche le lien pour nous rejoindre (ton code : ${code}).`
   try {
     if (Capacitor.isNativePlatform()) {
       await Share.share({ title: 'NIDOO', text, url })

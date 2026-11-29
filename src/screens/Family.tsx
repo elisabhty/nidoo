@@ -1,4 +1,4 @@
-import { Baby, Check, CircleHelp, Clock, Copy, Crown, House as HouseIcon, LayoutGrid, LogOut, Mail, Pencil, Plus, RefreshCw, Share, ShieldCheck, Timer, Trash2, UserRound, Volume2 } from 'lucide-react'
+import { ALargeSmall, Baby, BellRing, Check, CircleHelp, Glasses, Clock, Copy, Crown, House as HouseIcon, LayoutGrid, LogOut, Mail, Pencil, Plus, RefreshCw, Share, ShieldCheck, Timer, Trash2, UserRound, Volume2 } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
 import House from '../components/House'
 import { careFor, careTodo, gardenKeys } from '../components/care'
@@ -18,7 +18,8 @@ import type { Drawing, HouseType, Member } from '../lib/types'
 import { AGES, lookOf } from '../lib/look'
 import { dayLabel, errorText, familyLabel, isToday, timeLabel } from '../lib/util'
 import { upcoming } from './Home'
-import { HousePicker, ProfilePicker } from '../components/pickers'
+import { HousePicker } from '../components/pickers'
+import { PersonnageSheet, WidgetsSheet } from '../components/monPersonnage'
 import { dateVersion, etatMaj, verifier } from '../lib/majDistance'
 import Onboarding from './Onboarding'
 import { OuEstApercu, OuEstPage } from '../components/ouEst'
@@ -26,6 +27,10 @@ import { LettresCode, useCopie } from '../components/copie'
 import { nouveauPetit, petitDe, PetitSheet, type Petit } from '../components/petit'
 import { useDemandeOuEst } from '../lib/demandes'
 import { autoActif, etatDirect, reglerAuto, retirerRendezVous } from '../lib/direct'
+import { reglerGrandTexte, reglerModeSimple, useConfort } from '../lib/confort'
+import { HEURE_QUESTION, reglerRituel, rituelActif } from '../lib/rituels'
+import { reponseNotifications } from '../lib/notifications'
+import { Capacitor } from '@capacitor/core'
 
 type Open = null | 'profil' | 'maison' | 'plus' | 'compte' | 'ajouter' | 'widgets'
 
@@ -158,9 +163,6 @@ export default function Family({ onGuide }: { onGuide: () => void }) {
   })
   const [dessin, setDessin] = useState<{ to: string | null } | null>(null)
   const [dessins, setDessins] = useState<Drawing | null>(null)
-  const [name, setName] = useState(me.display_name)
-  const [avatar, setAvatar] = useState(me.avatar)
-  const [color, setColor] = useState(me.color)
   const [famName, setFamName] = useState(family.name)
   const [houseType, setHouseType] = useState<HouseType>(family.house_type)
   const [email, setEmail] = useState('')
@@ -175,12 +177,9 @@ export default function Family({ onGuide }: { onGuide: () => void }) {
     api.accountEmail().then(setLinked).catch(() => undefined)
   }, [api])
   useEffect(() => {
-    setName(me.display_name)
-    setAvatar(me.avatar)
-    setColor(me.color)
     setFamName(family.name)
     setHouseType(family.house_type)
-  }, [me.id, me.display_name, me.avatar, me.color, family.name, family.house_type])
+  }, [family.name, family.house_type])
 
   const admin = me.role === 'responsable'
   const admins = members.filter((m) => m.role === 'responsable')
@@ -489,6 +488,8 @@ export default function Family({ onGuide }: { onGuide: () => void }) {
           <Row icon={<CircleHelp size={17} strokeWidth={2.4} />} tint="#F58B5C" label="Comment ça marche" onClick={onGuide} />
           {WIDGETS && <Row icon={<LayoutGrid size={16} strokeWidth={2.4} />} tint="#8E6FF0" label="Widgets de l’écran d’accueil" onClick={() => setSheet('widgets')} />}
           <SonsRow />
+          <ConfortRows />
+          <RappelRow />
           <DirectRow />
           <Row icon={<UserRound size={17} strokeWidth={2.4} />} label="Mon personnage" value={me.display_name} onClick={() => setSheet('profil')} last={api.mode !== 'supabase'} />
           {api.mode === 'supabase' && <Row icon={<Mail size={16} strokeWidth={2.4} />} tint="#5AA3E0" label="Sauvegarder mon compte" value={linked ? 'Activé' : undefined} onClick={() => setSheet('compte')} last />}
@@ -531,11 +532,7 @@ export default function Family({ onGuide }: { onGuide: () => void }) {
         </>}
       </Screen>
 
-      {sheet === 'profil' && (
-        <Sheet title="Mon personnage" onClose={() => setSheet(null)} tall footer={<Btn manque={!name.trim() ? 'ton prénom' : null} onManque={() => document.querySelector<HTMLInputElement>('[role=dialog] input')?.focus()} onClick={async () => (await run((a) => a.updateMember(me.id, { display_name: name.trim(), avatar, color }), 'Profil mis à jour')) && setSheet(null)}>Enregistrer</Btn>}>
-          <ProfilePicker name={name} setName={setName} avatar={avatar} setAvatar={setAvatar} color={color} setColor={setColor} owned={state.owned} />
-        </Sheet>
-      )}
+      {sheet === 'profil' && <PersonnageSheet onClose={() => setSheet(null)} />}
 
       {sheet === 'maison' && (
         <Sheet title="Notre maison" onClose={() => setSheet(null)}>
@@ -588,25 +585,7 @@ export default function Family({ onGuide }: { onGuide: () => void }) {
         </Sheet>
       )}
 
-      {sheet === 'widgets' && (
-        <Sheet title="Widgets" onClose={() => setSheet(null)}>
-          <p className="text-center text-sous text-brume">Ta famille sur ton écran d’accueil : un bisou d’un toucher, les prochaines dates, la liste à cocher, une partie de morpion…</p>
-          <ol className="mt-4 space-y-2.5">
-            {[
-              'Reste appuyé sur un coin vide de ton écran d’accueil.',
-              'Touche « Modifier », puis « Ajouter un widget ».',
-              'Cherche NIDOO, choisis un widget et sa taille.',
-              'Pour changer de proche ou de liste : reste appuyé sur le widget, puis « Modifier le widget ».',
-            ].map((t, i) => (
-              <li key={i} className="flex items-start gap-3 rounded-groupe bg-carte p-3 shadow-carte">
-                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-teinte text-[13px] font-bold text-white">{i + 1}</span>
-                <span className="text-corps">{t}</span>
-              </li>
-            ))}
-          </ol>
-          <p className="mt-4 text-center text-note text-brume">Sur l’écran verrouillé aussi : reste appuyé dessus, « Personnaliser », puis ajoute NIDOO sous l’heure.</p>
-        </Sheet>
-      )}
+      {sheet === 'widgets' && <WidgetsSheet onClose={() => setSheet(null)} />}
       {sheet === 'compte' && (
         <Sheet title="Sauvegarder mon compte" onClose={() => setSheet(null)}>
           <p className="text-center text-sous text-brume">
@@ -645,6 +624,55 @@ export default function Family({ onGuide }: { onGuide: () => void }) {
       {petit && <PetitSheet depart={petit} onClose={() => setPetit(null)} />}
       {humeurDe && <MoodSheet member={humeurDe} onClose={() => setHumeurDe(null)} />}
     </>
+  )
+}
+
+/** Le confort de lecture (réunion UX du 29 novembre) : tout en plus gros, ou le mode simple des grands-parents. */
+function ConfortRows() {
+  const { grand, simple } = useConfort()
+  return (
+    <>
+      <Row
+        icon={<ALargeSmall size={18} strokeWidth={2.4} />}
+        tint="#5AA3E0"
+        label="Grand texte"
+        hint={simple ? 'Déjà compris dans le mode simple' : 'Toute l’appli, un cran plus gros'}
+        value={<Switch on={grand || simple} disabled={simple} label="Grand texte" onChange={(v) => (select(), reglerGrandTexte(v))} />}
+      />
+      <Row
+        icon={<Glasses size={18} strokeWidth={2.4} />}
+        tint="#34A37A"
+        label="Mode simple"
+        hint="L’essentiel, en plus gros"
+        value={<Switch on={simple} label="Mode simple" onChange={(v) => (select(), reglerModeSimple(v))} />}
+      />
+    </>
+  )
+}
+
+/** Le rappel du soir pour la question du jour (appli iPhone, notifications autorisées). */
+function RappelRow() {
+  const { state } = useHome()
+  const [on, setOn] = useState(rituelActif)
+  if (!Capacitor.isNativePlatform() || reponseNotifications() !== 'oui') return null
+  return (
+    <Row
+      icon={<BellRing size={17} strokeWidth={2.4} />}
+      tint="#F5A623"
+      label="Question du jour"
+      hint={`Un rappel chaque soir à ${HEURE_QUESTION} h`}
+      value={
+        <Switch
+          on={on}
+          label="Rappel de la question du jour"
+          onChange={(v) => {
+            select()
+            setOn(v)
+            reglerRituel(v, state.answers.some((a) => a.member_id === state.me.id))
+          }}
+        />
+      }
+    />
   )
 }
 

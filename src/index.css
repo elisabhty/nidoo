@@ -7,6 +7,32 @@
   --sat: env(safe-area-inset-top, 0px);
   --sab: env(safe-area-inset-bottom, 0px);
   --ressort: cubic-bezier(0.32, 0.72, 0, 1); /* courbe des feuilles iOS */
+  /* les tailles de texte (tailwind.config) : les petites remontent d'un cran pour se lire sans lunettes */
+  --t-grand: 34px; --l-grand: 41px;
+  --t-titre1: 28px; --l-titre1: 34px;
+  --t-titre2: 22px; --l-titre2: 28px;
+  --t-titre3: 20px; --l-titre3: 25px;
+  --t-corps: 17px; --l-corps: 22px;
+  --t-appel: 16px; --l-appel: 21px;
+  --t-sous: 15px; --l-sous: 20px;
+  --t-note: 14px; --l-note: 19px;
+  --t-legende: 12.5px; --l-legende: 16px;
+  --t-mini: 12.5px; --l-mini: 15.5px;
+}
+/* « Grand texte » (et le mode simple) : tout un cran plus gros, rien sous 15 px */
+html.grand-texte .onglet-nom { font-size: 13px; }
+html.grand-texte .bande-proche { width: 86px; }
+html.grand-texte {
+  --t-grand: 37px; --l-grand: 44px;
+  --t-titre1: 31px; --l-titre1: 37px;
+  --t-titre2: 25px; --l-titre2: 31px;
+  --t-titre3: 22px; --l-titre3: 28px;
+  --t-corps: 19.5px; --l-corps: 25px;
+  --t-appel: 18.5px; --l-appel: 24px;
+  --t-sous: 17.5px; --l-sous: 23px;
+  --t-note: 16px; --l-note: 21px;
+  --t-legende: 15px; --l-legende: 19px;
+  --t-mini: 15px; --l-mini: 19px;
 }
 html, body, #root { height: 100%; }
 body {
@@ -15,8 +41,8 @@ body {
   color: #1d1a2b;
   font-family: 'Nunito Variable', Nunito, ui-rounded, -apple-system, system-ui, sans-serif;
   font-weight: 400;
-  font-size: 17px;
-  line-height: 22px;
+  font-size: var(--t-corps);
+  line-height: var(--l-corps);
   letter-spacing: -0.2px;
   -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: transparent;
@@ -25,7 +51,7 @@ body {
 }
 button { -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; font: inherit; letter-spacing: inherit; color: inherit; }
 img { -webkit-user-drag: none; user-select: none; -webkit-touch-callout: none; }
-input, textarea { font-size: 17px; letter-spacing: -0.2px; }
+input, textarea { font-size: max(17px, var(--t-corps)); letter-spacing: -0.2px; }
 input[type='date'], input[type='time'] { -webkit-appearance: none; appearance: none; min-height: 44px; }
 .no-bar { scrollbar-width: none; -webkit-overflow-scrolling: touch; }
 .no-bar::-webkit-scrollbar { display: none; }

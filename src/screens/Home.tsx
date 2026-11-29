@@ -1,11 +1,11 @@
-import { CalendarDays, Camera, ChevronRight, Heart, MessageCircleHeart, Mic, X } from 'lucide-react'
+import { CalendarDays, Camera, ChevronRight, Heart, MessageCircleHeart, Mic, Plus, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useAvent } from '../components/avent'
 import { DefisDuJour, QuestionSheet } from '../components/defis'
 import { MotPage } from '../components/motmystere'
 import { pettedToday, useCare, usePet } from '../components/care'
 import { DecorPage, GoneSheet, useGone } from '../components/decor'
-import { DrawingsSheet, useUnseenDrawings } from '../components/drawing'
+import { DrawingsSheet } from '../components/drawing'
 import { DrawSheet } from '../components/planche'
 import { HousePhotosSheet } from '../components/housePhotos'
 import { InvitationAccueil } from '../components/invitationAccueil'
@@ -15,11 +15,15 @@ import House, { type HouseScene } from '../components/House'
 import { myTurns } from '../components/jeux'
 import { useLieux } from '../components/lieux'
 import { PetFigure } from '../components/pet'
-import { ComposeSheet, EventDetailSheet, MoodSheet, ThoughtSheet } from '../components/sheets'
+import { ComposeSheet, EventDetailSheet, EventSheet, MoodSheet, ThoughtSheet } from '../components/sheets'
+import { CarteDuMoment, humeurCourte, SemaineSheet, type ActionMoment } from '../components/carteDuMoment'
+import { PersonnageSheet, WidgetsSheet } from '../components/monPersonnage'
+import { useConfort } from '../lib/confort'
+import { surRituel } from '../lib/rituels'
 import { StarsSheet } from '../components/stars'
 import { Art, Avatar, choisir, Sheet, montrerDans } from '../components/ui'
 import type { AventAction } from '../lib/avent'
-import { challengeOfDay, moodOf } from '../lib/data'
+import { challengeOfDay } from '../lib/data'
 import { feel, tap } from '../lib/haptic'
 import { shareInvite } from '../lib/share'
 import { codeExpire, codeValable, voitLeCode } from '../lib/invitation'
@@ -45,6 +49,10 @@ type Open =
   | { k: 'mot' }
   | { k: 'evenement'; e: FamEvent }
   | { k: 'petit'; p: Petit }
+  | { k: 'semaine' }
+  | { k: 'naissance' }
+  | { k: 'perso' }
+  | { k: 'widgets' }
 
 export function upcoming(events: ReturnType<typeof useHome>['state']['events'], limit = 3) {
   const start = new Date()
@@ -72,11 +80,7 @@ export default function Home({ go, active = true }: { go: (t: Go) => void; activ
   const houseRef = useRef<HTMLDivElement>(null)
   const [scrolled, setScrolled] = useState(false)
   const { family, me, members, houseItems } = state
-  const received = useUnseenDrawings(state)
-  const pendingThoughts = state.thoughts.filter(t => t.to_member === me.id && !t.seen_at)
-  const nextSender = pendingThoughts[pendingThoughts.length - 1]?.from_member ?? received[0]?.from_member
   const others = members.filter((m) => m.id !== me.id)
-  const humeursDuJour = others.some((m) => isToday(m.mood_at) && !!m.mood && !!moodOf(m.mood))
   const inviter = async () => {
     tap()
     // un code expiré se remplace tout seul avant le partage ; sinon (pas responsable, pas de réseau) : la page Famille
@@ -85,6 +89,17 @@ export default function Home({ go, active = true }: { go: (t: Go) => void; activ
     if (f.invite_code !== family.invite_code) void reload().catch(() => undefined)
     if ((await shareInvite(family.name, f.invite_code)) === 'copie') toast('Invitation copiée')
   }
+  // la carte du moment : ce qu'elle demande d'ouvrir
+  const surMoment = (a: ActionMoment) => {
+    if (a.k === 'recus') go('recus')
+    else if (a.k === 'carte') setSheet({ k: 'dessin', to: a.to, carte: 'anniversaire' })
+    else setSheet({ k: a.k })
+  }
+  // un rappel touché (la question du soir, la semaine du dimanche) : on l'ouvre
+  useEffect(() => surRituel((r) => setSheet({ k: r })), [])
+  const { simple } = useConfort()
+  // « Inviter » d'un geste, tant que la maison compte moins de 3 proches avec l'appli (réunion UX du 29 novembre)
+  const actifs = others.filter((m) => !!m.user_id).length
   // les places de la corde : une photo, ou une place libre là où on en a décroché une
   const places = housePhotoSlots(housePhotoSources(state), family.house_photo_ids)
   const photos = places.map((p) => p?.url ?? null)
@@ -121,15 +136,6 @@ export default function Home({ go, active = true }: { go: (t: Go) => void; activ
     }
   }
   const now = season()
-  // un anniversaire aujourd'hui : on propose la carte toute prête, avec le prénom
-  const anniv = state.events
-    .filter((e) => e.kind === 'anniversaire' && isToday(nextOccurrence(e).toISOString()))
-    .map((e) => {
-      const m = others.find((o) => e.members?.includes(o.id)) ?? others.find((o) => e.title.toLowerCase().includes(o.display_name.toLowerCase()))
-      const nom = m?.display_name ?? e.title.replace(/^anniversaire\s+(de\s+|d['’])?/i, '')
-      return { e, m, nom }
-    })
-    .filter((x) => !x.e.members?.includes(me.id) || x.m)[0]
   const care = useCare(() => setSheet({ k: 'decor', food: true }))
   const petAnimal = usePet()
   const petted = pettedToday(state.starLog, me.id)
@@ -225,9 +231,8 @@ export default function Home({ go, active = true }: { go: (t: Go) => void; activ
 
 
 
-          {received.length > 0 || pendingThoughts.length > 0 ? <button onClick={() => go('recus')} className="presse mx-5 mt-5 flex w-[calc(100%-2.5rem)] items-center gap-3 rounded-[22px] bg-teinte-doux p-4 text-left">
-            <Art name="geste-coeur" size={36} /><span className="flex-1"><span className="block text-corps font-semibold">{members.find(m => m.id === nextSender)?.display_name ?? 'Un proche'} pense à toi</span><span className="mt-1 block text-sous text-brume">Touche pour voir ce qu’on t’a envoyé</span></span><ChevronRight size={20} />
-          </button> : null}
+          {/* une seule chose à faire, choisie selon le moment (réunion UX du 29 novembre) */}
+          <CarteDuMoment onAction={surMoment} />
 
           {/* La maison et les proches restent au cœur de l’accueil. */}
           <div className="mx-4 mt-5">
@@ -277,50 +282,52 @@ export default function Home({ go, active = true }: { go: (t: Go) => void; activ
             </div>
           </div>
           {/* Les jeux toujours à portée (« À toi de jouer » quand une partie attend), puis le reste rangé dans « Explorer » */}
-          <div className="no-bar mt-1 flex gap-2 overflow-x-auto px-5 py-2" aria-label="Les lieux de la maison">
-            {[
-              { k: 'jeux' as const, label: tours.length ? `À toi de jouer (${tours.length})` : 'Jouer ensemble', icon: <img src="./art/jeu-puissance4.webp" alt="" className="h-[30px] w-[30px] object-contain" /> },
-            ].map((x) => (
+          {!simple && (
+            <div className="no-bar mt-1 flex gap-2 overflow-x-auto px-5 py-2" aria-label="Les lieux de la maison">
+              {[
+                { k: 'jeux' as const, label: tours.length ? `À toi de jouer (${tours.length})` : 'Jouer ensemble', icon: <img src="./art/jeu-puissance4.webp" alt="" className="h-[30px] w-[30px] object-contain" /> },
+              ].map((x) => (
+                <button
+                  key={x.k}
+                  onClick={() => {
+                    tap()
+                    lieux.open({ k: x.k })
+                  }}
+                  className={`presse flex h-11 shrink-0 items-center gap-1.5 rounded-full bg-white pl-1.5 pr-3.5 text-sous font-semibold shadow-carte ${tours.length ? 'text-teinte-fonce ring-2 ring-inset ring-teinte' : 'text-encre'}`}
+                >
+                  {x.icon} {x.label}
+                </button>
+              ))}
+              {/* « Explorer » se voit : un aperçu de ce qu'il y a dedans (compagnon, potager, boutiques)
+                  et une flèche qui fait signe, jusqu'à la première visite */}
               <button
-                key={x.k}
                 onClick={() => {
                   tap()
-                  lieux.open({ k: x.k })
-                }}
-                className={`presse flex h-11 shrink-0 items-center gap-1.5 rounded-full bg-white pl-1.5 pr-3.5 text-sous font-semibold shadow-carte ${tours.length ? 'text-teinte-fonce ring-2 ring-inset ring-teinte' : 'text-encre'}`}
-              >
-                {x.icon} {x.label}
-              </button>
-            ))}
-            {/* « Explorer » se voit : un aperçu de ce qu'il y a dedans (compagnon, potager, boutiques)
-                et une flèche qui fait signe, jusqu'à la première visite */}
-            <button
-              onClick={() => {
-                tap()
-                setSheet({ k: 'explorer' })
-                if (!explorerVu) {
-                  setExplorerVu(true)
-                  try {
-                    localStorage.setItem('nidoo.explorer.vu', '1')
-                  } catch {
-                    /* stockage indisponible */
+                  setSheet({ k: 'explorer' })
+                  if (!explorerVu) {
+                    setExplorerVu(true)
+                    try {
+                      localStorage.setItem('nidoo.explorer.vu', '1')
+                    } catch {
+                      /* stockage indisponible */
+                    }
                   }
-                }
-              }}
-              className="presse relative flex h-11 shrink-0 items-center gap-2 rounded-full pl-1.5 pr-3 text-sous font-bold text-white shadow-[0_3px_8px_rgba(102,70,204,0.3)]"
-              style={{ background: 'linear-gradient(120deg, #8E6CF0, #6646CC)' }}
-              aria-label="Explorer : compagnon, potager, centre commercial"
-            >
-              <span className="flex">
-                {['pet-chat', 'plant-pousse'].map((a, i) => (
-                  <img key={a} src={`./art/${a}.webp`} alt="" className={`h-8 w-8 rounded-full bg-white object-contain p-0.5 ring-2 ring-[#7A5AE0] ${i ? '-ml-1.5' : ''}`} />
-                ))}
-              </span>
-              Explorer
-              <ChevronRight size={18} strokeWidth={2.8} style={explorerVu ? undefined : { animation: 'faitSigne 1.6s ease-in-out infinite' }} />
-              {!explorerVu && <span className="absolute -right-0.5 -top-0.5 h-3 w-3 animate-pulse rounded-full bg-[#FF8A7A] ring-2 ring-fond" />}
-            </button>
-          </div>
+                }}
+                className="presse relative flex h-11 shrink-0 items-center gap-2 rounded-full pl-1.5 pr-3 text-sous font-bold text-white shadow-[0_3px_8px_rgba(102,70,204,0.3)]"
+                style={{ background: 'linear-gradient(120deg, #8E6CF0, #6646CC)' }}
+                aria-label="Explorer : compagnon, potager, centre commercial"
+              >
+                <span className="flex">
+                  {['pet-chat', 'plant-pousse'].map((a, i) => (
+                    <img key={a} src={`./art/${a}.webp`} alt="" className={`h-8 w-8 rounded-full bg-white object-contain p-0.5 ring-2 ring-[#7A5AE0] ${i ? '-ml-1.5' : ''}`} />
+                  ))}
+                </span>
+                Explorer
+                <ChevronRight size={18} strokeWidth={2.8} style={explorerVu ? undefined : { animation: 'faitSigne 1.6s ease-in-out infinite' }} />
+                {!explorerVu && <span className="absolute -right-0.5 -top-0.5 h-3 w-3 animate-pulse rounded-full bg-[#FF8A7A] ring-2 ring-fond" />}
+              </button>
+            </div>
+          )}
           {/* seul dans la maison (ou avec des petits sans téléphone) : l'invitation d'abord, c'est la prochaine chose à
               faire ; et les petits, qu'on ajoute soi-même (les cinq familles : les Martin, Inès et Lou) */}
           {!others.some((m) => !!m.user_id) && (
@@ -368,57 +375,73 @@ export default function Home({ go, active = true }: { go: (t: Go) => void; activ
               </button>
             ))}
           </section>}
-          {/* les proches : choisir quelqu'un, avec son prénom et son humeur (moi, je suis dans le jardin) */}
+          {/* la famille, « Toi » en premier avec ton humeur (la toucher la change) ; puis les proches, à qui faire signe,
+              et « Inviter » tant qu'on est moins de 4 avec l'appli */}
           {others.length > 0 && <p className="mx-5 mt-4 text-note font-semibold text-brume">Touche un proche pour lui faire signe</p>}
           {others.length > 0 && (
             <div
-              className="no-bar mx-5 mt-2 flex gap-5 overflow-x-auto pb-2"
+              className="no-bar mx-5 mt-2 flex gap-4 overflow-x-auto pb-2"
               aria-label="Les humeurs de la famille"
               // un fondu à droite montre qu'il y a d'autres proches en faisant glisser
-              style={others.length > 4 ? { maskImage: 'linear-gradient(to right, #000 82%, transparent)', WebkitMaskImage: 'linear-gradient(to right, #000 82%, transparent)', paddingRight: 24 } : undefined}
+              style={others.length > 3 ? { maskImage: 'linear-gradient(to right, #000 82%, transparent)', WebkitMaskImage: 'linear-gradient(to right, #000 82%, transparent)', paddingRight: 24 } : undefined}
             >
-              {others.map((m) => (
-                <button key={m.id} onClick={() => setSheet({ k: 'pensee', to: m })} className="presse flex w-[68px] shrink-0 flex-col items-center gap-1">
-                  <Avatar m={m} size={58} mood />
-                  <span className="w-full truncate text-sous font-semibold">{m.display_name}</span>
-                  {/* la ligne d'humeur seulement si quelqu'un en a donné une aujourd'hui (sinon un grand vide sous les
-                      prénoms : Elisa, 27 novembre, « pb d'espace ») ; vide chez les autres, pour rester alignés */}
-                  {humeursDuJour && <span className="line-clamp-2 w-full text-center text-legende leading-[15px] text-brume">{isToday(m.mood_at) && m.mood ? moodOf(m.mood)?.label ?? '\u00a0' : '\u00a0'}</span>}
+              {[me, ...others].map((m) => {
+                const moi = m.id === me.id
+                const humeur = humeurCourte(m)
+                return (
+                  <button key={m.id} onClick={() => (tap(), setSheet(moi ? { k: 'humeur' } : { k: 'pensee', to: m }))} className="bande-proche presse flex w-[70px] shrink-0 flex-col items-center gap-1" aria-label={moi ? `Toi${humeur ? ` : ${humeur}` : ''}. Changer mon humeur` : `${m.display_name}${humeur ? ` : ${humeur}` : ''}. Lui faire signe`}>
+                    <Avatar m={m} size={58} mood ring={moi} />
+                    <span className={`w-full truncate text-center text-sous font-semibold ${moi ? 'text-teinte-fonce' : ''}`}>{moi ? 'Toi' : m.display_name}</span>
+                    {/* l'humeur sous chacun (une ligne vide chez qui n'en a pas donné, pour rester alignés) ; la mienne
+                        m'invite à la donner */}
+                    <span className={`line-clamp-2 w-full text-center text-legende leading-[15px] ${moi && !humeur ? 'font-semibold text-teinte-fonce' : 'text-brume'}`}>{humeur ?? (moi ? 'Humeur\u00a0?' : '\u00a0')}</span>
+                  </button>
+                )
+              })}
+              {actifs > 0 && actifs < 3 && (
+                <button onClick={() => void inviter()} className="bande-proche presse flex w-[70px] shrink-0 flex-col items-center gap-1" aria-label="Inviter un proche">
+                  <span className="flex h-[58px] w-[58px] items-center justify-center rounded-full border-2 border-dashed border-teinte/60 bg-teinte-doux text-teinte-fonce">
+                    <Plus size={26} strokeWidth={2.6} />
+                  </span>
+                  <span className="w-full truncate text-center text-sous font-semibold text-teinte-fonce">Inviter</span>
                 </button>
-              ))}
+              )}
             </div>
           )}
-          {anniv && others.length > 0 && (
-            <button
-              onClick={() => {
-                tap()
-                setSheet({ k: 'dessin', to: anniv.m?.id ?? null, carte: 'anniversaire' })
-              }}
-              className="presse mx-5 mt-4 flex w-[calc(100%-2.5rem)] items-center gap-3 rounded-[24px] bg-[#FFE9EF] p-3 pr-4 text-left shadow-carte"
-            >
-              {anniv.m ? <Avatar m={anniv.m} size={48} /> : <Art name="picto-gateau" size={48} />}
-              <span className="min-w-0 flex-1">
-                <span className="block text-appel font-semibold">C’est l’anniversaire de {anniv.nom} !</span>
-                <span className="block text-note text-brume">{anniv.m ? 'Envoie-lui une carte toute prête' : 'Envoie une carte à la famille'}</span>
-              </span>
-              <img src="./art/stickers/gateau.webp" alt="" className="h-12 w-12 shrink-0 rotate-6 object-contain" />
-            </button>
-          )}
-          {others.length > 0 && (
+          {simple ? (
+            /* le mode simple : quatre grands boutons, l'essentiel d'un toucher (réunion UX du 29 novembre) */
+            <section className="mx-4 mt-5 grid grid-cols-2 gap-3" aria-label="L’essentiel">
+              {[
+                ...(others.length ? [{ k: 'bisou', art: 'geste-bisou', label: 'Faire un bisou', go: () => setSheet({ k: 'pensee' }) }] : []),
+                { k: 'photos', art: 'picto-photo', label: 'Voir les photos', go: () => go('fil') },
+                ...(others.length ? [{ k: 'carte', art: 'picto-cadeau', label: 'Envoyer une carte', go: () => setSheet({ k: 'dessin' }) }] : []),
+                { k: 'question', art: 'picto-bulle', label: 'La question du jour', go: () => setSheet({ k: 'question' }) },
+              ].map((x) => (
+                <button key={x.k} onClick={() => (tap(), x.go())} className="presse flex min-h-[132px] flex-col items-center justify-center gap-2 rounded-[24px] bg-carte p-3 text-center shadow-carte">
+                  <Art name={x.art} size={60} />
+                  <span className="text-appel font-bold leading-tight">{x.label}</span>
+                </button>
+              ))}
+            </section>
+          ) : (
             <>
-              <div className="mx-5 mt-4">
-                <button onClick={() => setSheet({ k: 'dessin' })} className="presse ios-primary flex min-h-[54px] w-full items-center justify-center rounded-full text-corps font-bold text-white">Créer une attention</button>
-              </div>
-              <p className="mx-5 mt-2 text-center text-note text-brume">Un dessin, une photo ou une carte, pour un proche ou pour tous.</p>
+              {others.length > 0 && (
+                <>
+                  <div className="mx-5 mt-4">
+                    <button onClick={() => setSheet({ k: 'dessin' })} className="presse ios-primary flex min-h-[54px] w-full items-center justify-center rounded-full text-corps font-bold text-white">Créer une attention</button>
+                  </div>
+                  <p className="mx-5 mt-2 text-center text-note text-brume">Un dessin, une photo ou une carte, pour un proche ou pour tous.</p>
+                </>
+              )}
+              <DefisDuJour
+                avent={av.visible ? { aOuvrir: caseDuJour, etoiles: av.today === 24 ? 3 : 1 } : null}
+                onOpen={(d) => {
+                  if (d === 'avent') lieux.open({ k: 'avent' })
+                  else setSheet({ k: d === 'photo' ? 'defiPhoto' : d })
+                }}
+              />
             </>
           )}
-          <DefisDuJour
-            avent={av.visible ? { aOuvrir: caseDuJour, etoiles: av.today === 24 ? 3 : 1 } : null}
-            onOpen={(d) => {
-              if (d === 'avent') lieux.open({ k: 'avent' })
-              else setSheet({ k: d === 'photo' ? 'defiPhoto' : d })
-            }}
-          />
 
         </div>
       </div>
@@ -439,6 +462,10 @@ export default function Home({ go, active = true }: { go: (t: Go) => void; activ
       {sheet?.k === 'evenement' && <EventDetailSheet event={sheet.e} onClose={() => setSheet(null)} />}
       {sheet?.k === 'mot' && <MotPage onClose={() => setSheet(null)} />}
       {sheet?.k === 'petit' && <PetitSheet depart={sheet.p} onClose={() => setSheet(null)} />}
+      {sheet?.k === 'semaine' && <SemaineSheet onClose={() => setSheet(null)} onFil={() => (setSheet(null), go('fil'))} />}
+      {sheet?.k === 'naissance' && <EventSheet kind="anniversaire" titre0={me.display_name} qui0={[me.id]} onClose={() => setSheet(null)} />}
+      {sheet?.k === 'perso' && <PersonnageSheet onClose={() => setSheet(null)} />}
+      {sheet?.k === 'widgets' && <WidgetsSheet onClose={() => setSheet(null)} />}
       {sheet?.k === 'explorer' && (
         <Sheet title="Explorer" onClose={() => setSheet(null)}>
           {/* les jeux n'y sont plus (ils ont leur bouton sous la maison), ni le calendrier de l'Avent (dans les défis du

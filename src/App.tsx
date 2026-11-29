@@ -12,6 +12,7 @@ import { ajouterNaissance } from './lib/naissance'
 import { select } from './lib/haptic'
 import { useStore } from './lib/store'
 import { ecouterWidgets, oublierWidgets, synchroniserWidgets } from './lib/widgets'
+import { ecouterRituels, planifierRituels } from './lib/rituels'
 import { demanderOrganiser, demanderOuEst, demandeDuChemin } from './lib/demandes'
 import { suivreProchain } from './lib/direct'
 import { codeExpire, codeValable, resteAvantExpiration, voitLeCode } from './lib/invitation'
@@ -115,6 +116,12 @@ export default function App() {
       window.removeEventListener('online', voir)
     }
   }, [api, state?.family.id, state?.family.invite_code, state?.family.invite_expires_at, state?.me.role]) // eslint-disable-line react-hooks/exhaustive-deps
+  // les rituels (la question du soir, la semaine du dimanche) : reposés à chaque ouverture, et quand on a répondu
+  const repondu = !!state?.answers.some((a) => a.member_id === state.me.id)
+  useEffect(() => {
+    if (state) void planifierRituels(repondu)
+  }, [state?.family.id, repondu]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => ecouterRituels(() => navigate('maison')), []) // eslint-disable-line react-hooks/exhaustive-deps
   // l'anniversaire donné à l'accueil rejoint l'agenda dès qu'on est dans la maison
   useEffect(() => {
     if (state) void ajouterNaissance(api, state.family.id, state.me, state.events).then((ok) => { if (ok) void reload().catch(() => undefined) })
@@ -222,13 +229,17 @@ export default function App() {
                     <span key={on ? `${t.key}-on` : t.key} className={on ? 'onglet-saut' : 'inline-flex'}>
                       <t.icon size={23} strokeWidth={on ? 2.4 : 2} fill={on ? 'currentColor' : 'none'} fillOpacity={on ? 0.18 : 0} />
                     </span>
-                    <span className={`text-[11.5px] leading-none tracking-normal ${on ? 'font-semibold' : 'font-medium'}`}>{t.label}</span>
+                    <span className={`onglet-nom text-[11.5px] leading-none tracking-normal ${on ? 'font-semibold' : 'font-medium'}`}>{t.label}</span>
                     {(() => {
-                      // le nombre de nouveautés, comme sur les icônes de l'iPhone
-                      const n = t.key === 'maison' ? unseen : t.key === 'fil' ? filNonLus : t.key === 'famille' ? state.requests.length : 0
-                      return n > 0 && !on ? (
+                      // Ce qui t'attend (on t'a envoyé quelque chose, quelqu'un demande à entrer) : un nombre, « 9+ » au-delà.
+                      // Le fil qui avance : un simple point violet, pas un « 15 » rouge qui culpabilise (réunion UX du 29 novembre).
+                      if (on) return null
+                      if (t.key === 'fil')
+                        return filNonLus > 0 ? <span className="anim-pop absolute left-1/2 top-[6px] ml-[7px] h-[11px] w-[11px] rounded-full bg-teinte ring-2 ring-white" aria-label="Du nouveau dans le fil" /> : null
+                      const n = t.key === 'maison' ? unseen : t.key === 'famille' ? state.requests.length : 0
+                      return n > 0 ? (
                         <span className="anim-pop absolute left-1/2 top-[3px] ml-[3px] h-[18px] min-w-[18px] rounded-full bg-rouge px-[5px] text-center text-[11px] font-bold leading-[18px] tabular-nums text-white ring-2 ring-white">
-                          {n > 99 ? '99+' : n}
+                          {n > 9 ? '9+' : n}
                         </span>
                       ) : null
                     })()}

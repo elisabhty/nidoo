@@ -6,9 +6,11 @@ import { StoreProvider } from './lib/store'
 import { surveillerMiseAJour } from './lib/miseAJour'
 import { preparerClavier } from './lib/useKeyboardViewport'
 import { installerAuLancement } from './lib/majDistance'
+import { appliquerConfort } from './lib/confort'
 
 surveillerMiseAJour()
 preparerClavier()
+appliquerConfort()
 
 let affichee = false
 const afficher = () => {

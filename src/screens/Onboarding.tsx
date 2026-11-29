@@ -1,14 +1,11 @@
-import { CalendarDays, Check, ChevronLeft, ChevronRight, Copy, Heart, House as HouseIcon, Images, KeyRound, Mail, MessageCircleHeart, Share, Smile } from 'lucide-react'
+import { Check, ChevronLeft, ChevronRight, Copy, House as HouseIcon, KeyRound, Mail, Share } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { BulleCopie, LettresCode, useCopie } from '../components/copie'
 import House from '../components/House'
-import { CommentAjouter, EcranNotifications, EcranWidgets } from '../components/accueilApercus'
 import { Avatar } from '../components/ui'
 import { coeurs, confettis, feuxDArtifice, petille } from '../lib/fete'
-import { demanderNotifications, noterNotifications, premiereNotification } from '../lib/notifications'
-import { WIDGETS } from '../lib/widgets'
 import { HousePicker, ProfileStep } from '../components/pickers'
-import { select, success, tap, warn } from '../lib/haptic'
+import { select, success, tap } from '../lib/haptic'
 import { shareInvite } from '../lib/share'
 import { useStore } from '../lib/store'
 import type { HouseType } from '../lib/types'
@@ -16,35 +13,16 @@ import { encodeLook, lookOf, randomLook } from '../lib/look'
 import { PEAUX } from '../lib/peaux'
 import { PERSOS } from '../lib/persos'
 import { persoImg } from '../lib/personnalise'
-import { AGES, cheveuxPossibles, figurinePour, GENRES, noterFigurine, TEINTS, type Age, type Genre, type Presentation } from '../lib/presentation'
+import { AGES, cheveuxPossibles, figurinePour, GENRES, noterFigurine, type Age, type Genre, type Presentation } from '../lib/presentation'
 import { errorText, familyLabel } from '../lib/util'
-import { retenirNaissance } from '../lib/naissance'
 import { ONBOARDING as T } from '../lib/textes'
 
 /* L'accueil, dans l'esprit de celui de Requête (un panda qui parle dans une bulle, une question par écran,
    des cartes à choisir, l'étape en cours en haut), aux couleurs de Nidoo.
-   Premier passage : bonjour → Panda se présente → prénom → qui es-tu → allure → ce qui t'amène → tes proches → créer ou rejoindre
-   → (personnage, maison) ou (code, personnage) → notifications → widgets → connexion → invitation.
+   Premier passage, en trois écrans (réunion UX du 29 novembre) : bonjour → prénom → qui es-tu (le personnage se fait
+   tout seul) → la maison, ou le code → connexion → invitation. Le reste se fait ensuite dans la maison (la carte du moment).
    Depuis Famille (« ajouter une maison ») : on va droit au choix, sans les questions ni la connexion. */
-type Step = 'bonjour' | 'panda' | 'prenom' | 'qui' | 'allure' | 'naissance' | 'raison' | 'proches' | 'choix' | 'code' | 'perso' | 'maison' | 'notifs' | 'widgets' | 'connexion' | 'invite'
-
-const RAISONS = [
-  { key: 'lien', label: 'Garder le lien avec mes proches éloignés', Icon: Heart, fond: '#FFE6EE', encre: '#D23F72' },
-  { key: 'photos', label: 'Partager nos photos et nos souvenirs', Icon: Images, fond: '#E3F0FF', encre: '#2F6FD6' },
-  { key: 'quotidien', label: 'Organiser le quotidien de la famille', Icon: CalendarDays, fond: '#E3F6EC', encre: '#15803D' },
-  { key: 'nouvelles', label: 'Prendre des nouvelles d’un proche âgé', Icon: MessageCircleHeart, fond: '#FFEDE2', encre: '#E26F3C' },
-  { key: 'jouer', label: 'Jouer et rire ensemble', Icon: Smile, fond: '#FFF4D6', encre: '#B07A00' },
-] as const
-
-// chaque cercle de proches, avec deux têtes de personnages de l'appli
-const PROCHES = [
-  { key: 'parents', label: 'Mes parents', persos: ['f03', 'h02'] },
-  { key: 'grands-parents', label: 'Mes grands-parents', persos: ['gf1', 'gm1'] },
-  { key: 'enfants', label: 'Mes enfants', persos: ['fi1', 'gi1'] },
-  { key: 'petits-enfants', label: 'Mes petits-enfants', persos: ['b1', 'fi2'] },
-  { key: 'fratrie', label: 'Mes frères et sœurs', persos: ['fa1', 'ga1'] },
-  { key: 'amoureux', label: 'Mon amoureux·se', persos: ['f14', 'h13'] },
-] as const
+type Step = 'bonjour' | 'prenom' | 'qui' | 'choix' | 'code' | 'perso' | 'maison' | 'connexion' | 'invite'
 
 const PANDA = (humeur: string) => `./art/stickers/panda-${humeur}.webp`
 
@@ -111,8 +89,6 @@ function Panda({ humeur = 'heureux', children, visuel }: { humeur?: string; chil
 }
 
 /** Un titre avec un mot mis en avant : « Faisons [connaissance]. » */
-const MOIS_LONGS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre']
-
 function Titre({ avant = '', mot, apres = '' }: { avant?: string; mot: string; apres?: string }) {
   return (
     <h1 className="ob-titre text-center outline-none">
@@ -144,10 +120,6 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
   const [name, setName] = useState('')
   const [avatar, setAvatar] = useState(() => encodeLook(randomLook()))
   const [color, setColor] = useState('lavande')
-  const [raison, setRaison] = useState<string | null>(null)
-  // l'anniversaire (jour et mois) : il ira tout seul dans l'agenda de la maison
-  const [ne, setNe] = useState<{ j: number | null; m: number | null }>({ j: null, m: null })
-  const [proches, setProches] = useState<string[]>([])
   // se présenter, pour qu'on propose la figurine qui ressemble
   const [pres, setPres] = useState<Presentation>({})
   const propose = useRef('')
@@ -161,8 +133,6 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
     const f = pres.genre || pres.age ? proposition(pres) : null
     return f ? encodeLook({ ...lookOf(avatar), k: f.k, a: f.a, q: f.q, x: f.x, p: 0 }) : null
   }, [pres]) // eslint-disable-line react-hooks/exhaustive-deps
-  const [notifs, setNotifs] = useState<'oui' | 'non' | null>(null)
-  const [bulle, setBulle] = useState(0)
   const { copie, vague, copier } = useCopie(2200)
   const [busy, setBusy] = useState(false)
   const [created, setCreated] = useState<{ id: string; code: string } | null>(null)
@@ -178,7 +148,7 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
   // Les images de l'accueil, chargées d'avance : chaque écran arrive entier (pas de panda ni de figurine qui apparaît après).
   useEffect(() => {
     for (const h of ['heureux', 'motive', 'amour', 'fete']) new Image().src = PANDA(h)
-    for (const id of new Set([...Object.values(TETES).flat(), ...PROCHES.flatMap((p) => p.persos)])) new Image().src = `./art/persos/${id}.webp`
+    for (const id of new Set(Object.values(TETES).flat())) new Image().src = `./art/persos/${id}.webp`
   }, [])
   // …et les figurines qui ressemblent le plus à ce qu'on vient de dire
   useEffect(() => {
@@ -203,23 +173,6 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
     }
   }, [step])
 
-  // Les notifications : la vraie demande d'iOS ; un « oui » fait la fête et envoie un premier petit mot de Panda
-  const activerNotifications = async () => {
-    const r = await demanderNotifications()
-    if (r === 'oui') {
-      setNotifs('oui')
-      success()
-      confettis()
-      void premiereNotification(name.trim())
-      window.setTimeout(suivant, 1400)
-    } else {
-      setNotifs('non')
-      if (r === 'non') warn()
-      toast(r === 'non' ? 'Pas de souci : tu pourras les activer dans les Réglages de ton iPhone.' : 'Les notifications arrivent avec l’appli iPhone.')
-      window.setTimeout(suivant, 700)
-    }
-  }
-
   // Invité par un lien : on montre tout de suite la maison qui l'attend.
   useEffect(() => {
     if (!invite || urlCode.length !== 6) return
@@ -229,15 +182,17 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
   // Le parcours, selon qu'on crée ou qu'on rejoint (Elisa, 26 novembre, les cinq familles : qui rejoint ses proches
   // ne répond plus aux questions faites pour créer une maison — « ce qui compte », « ta tribu » ; le choix vient
   // juste après les questions sur soi)
+  // Trois écrans, pas douze (la réunion UX du 29 novembre : « ≈ 4 min » faisait fuir avant d'entrer) : le prénom,
+  // qui tu es (le personnage se fait tout seul), puis la maison — ou le code. Le reste vient après, dans la maison,
+  // une chose à la fois : les notifications, l'anniversaire, peaufiner son personnage, les widgets.
   const flow = useMemo<Step[]>(() => {
-    const toi: Step[] = ['prenom', 'qui', 'allure', 'naissance']
-    const fin: Step[] = onCancel ? [] : ['notifs', 'widgets', 'connexion']
     if (onCancel) return path === 'rejoindre' ? ['choix', 'code', 'perso'] : ['choix', 'perso', 'maison']
-    if (parCode) return ['bonjour', 'code', 'panda', ...toi, 'perso', ...fin]
-    if (invite) return ['bonjour', 'panda', ...toi, 'code', 'perso', ...fin]
-    return ['bonjour', 'panda', ...toi, 'choix', ...(path === 'rejoindre' ? (['code', 'perso'] as Step[]) : (['raison', 'proches', 'perso', 'maison'] as Step[])), ...fin]
+    const toi: Step[] = ['prenom', 'qui']
+    if (parCode) return ['bonjour', 'code', ...toi, 'connexion']
+    if (invite) return ['bonjour', ...toi, 'code', 'connexion']
+    return ['bonjour', ...toi, 'maison', 'connexion']
   }, [onCancel, invite, parCode, path])
-  const etapes: Step[] = flow.filter((s) => s !== 'bonjour' && s !== 'panda')
+  const etapes: Step[] = flow.filter((s) => s !== 'bonjour' && s !== 'connexion')
   const rang = etapes.indexOf(step) + 1
   const minutes = Math.max(1, Math.ceil((etapes.length - rang + 1) / 3))
   const aller = (s: Step) => {
@@ -245,7 +200,8 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
     // en arrivant au personnage : la figurine qui ressemble à ce qu'on a dit (une fois par réponses données),
     // choisie avant d'afficher l'écran — pas une figurine au hasard remplacée sous les yeux
     const cle = JSON.stringify(pres)
-    if (s === 'perso' && cle !== '{}' && propose.current !== cle) {
+    const apresQui = flow.includes('qui') ? flow.indexOf(s) > flow.indexOf('qui') : s === 'perso'
+    if (apresQui && cle !== '{}' && propose.current !== cle) {
       propose.current = cle
       const f = proposition(pres)
       if (f) setAvatar((v) => encodeLook({ ...lookOf(v), k: f.k, a: f.a, q: f.q, x: f.x, p: 0 }))
@@ -291,7 +247,7 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
   // on garde les réponses pour plus tard (elles ne quittent pas l'appareil)
   const garderReponses = () => {
     try {
-      localStorage.setItem('nidoo.bienvenue', JSON.stringify({ raison, proches, ...pres }))
+      localStorage.setItem('nidoo.bienvenue', JSON.stringify(pres))
     } catch {
       /* rien */
     }
@@ -353,42 +309,14 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
   }
 
   const prenom = name.trim()
-  // ce qu'on va faire ensemble (l'écran de Panda)
-  const intro: { Icon: typeof Smile; texte: string; fond: string; encre: string; maison?: boolean }[] = rejoint
-    ? [
-        { Icon: Smile, texte: 'Ton personnage, qui te ressemble', fond: '#FFF4D6', encre: '#B07A00' },
-        { Icon: HouseIcon, texte: 'Ta place dans leur maison', fond: '#EEE8FC', encre: '#6646CC', maison: true },
-        { Icon: Heart, texte: 'Câlins, photos et nouvelles', fond: '#FFE6EE', encre: '#D23F72' },
-      ]
-    : [
-        { Icon: Smile, texte: 'Ton personnage, qui te ressemble', fond: '#FFF4D6', encre: '#B07A00' },
-        { Icon: HouseIcon, texte: 'Votre maison, à décorer ensemble', fond: '#EEE8FC', encre: '#6646CC' },
-        { Icon: Heart, texte: 'Tes proches, invités avec un code', fond: '#FFE6EE', encre: '#D23F72' },
-      ]
   const header = step !== 'bonjour' && step !== 'invite'
-  const compte = step !== 'connexion' && step !== 'panda'
-  const pied = (() => {
+  const compte = step !== 'connexion'
+  const pied = ((): { label: string; ok: boolean; go: () => void; passer?: boolean } | null => {
     switch (step) {
-      case 'panda':
-        return { label: 'C’est parti', ok: true, go: suivant }
       case 'prenom':
         return { label: 'Continuer', ok: !!prenom, go: suivant }
       case 'qui':
         return { label: 'Continuer', ok: !!pres.genre && !!pres.age, go: suivant, passer: true }
-      case 'allure':
-        return { label: 'Continuer', ok: !!pres.cheveux && pres.teint !== undefined, go: suivant, passer: true }
-      case 'naissance':
-        return {
-          label: 'Continuer',
-          ok: !!ne.j && !!ne.m,
-          go: () => (retenirNaissance(`${String(ne.m).padStart(2, '0')}-${String(ne.j).padStart(2, '0')}`), suivant()),
-          passer: true,
-          surPasser: () => retenirNaissance(null),
-        }
-      case 'raison':
-        return { label: 'Continuer', ok: !!raison, go: suivant, passer: true }
-      case 'proches':
-        return { label: 'Continuer', ok: proches.length > 0, go: suivant, passer: true }
       case 'choix':
         return { label: 'Continuer', ok: !!path, go: suivant }
       case 'code':
@@ -401,12 +329,6 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
         }
       case 'maison':
         return { label: busy ? T.create.loading : onCancel ? T.create.submit : 'Continuer', ok: !busy && !!family.trim(), go: validerMaison }
-      case 'notifs':
-        return notifs === 'oui'
-          ? { label: 'C’est activé', ok: false, go: () => undefined }
-          : { label: 'Activer les notifications', ok: true, go: () => void activerNotifications(), passer: 'Plus tard', surPasser: () => noterNotifications('plus-tard') }
-      case 'widgets':
-        return { label: 'J’ai compris', ok: true, go: suivant }
       default:
         return null
     }
@@ -464,20 +386,18 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
               <div className="rounded-[28px] bg-white p-5 text-encre shadow-xl">
                 <h2 className="text-center font-rond text-titre2">{invite ? 'Tes proches t’attendent' : 'On s’installe ?'}</h2>
                 <p className="mt-1 text-center text-note text-brume [text-wrap:pretty]">
-                  {invite ? 'Quelques minutes pour créer ton personnage et entrer dans leur maison.' : 'Quelques minutes pour créer votre maison, ou rejoindre celle de tes proches.'}
+                  {invite ? 'Une minute pour créer ton personnage et entrer dans leur maison.' : 'Une minute pour créer votre maison. Tu as reçu un code ? Rejoins celle de tes proches.'}
                 </p>
                 <button
                   className="ob-cta violet mt-5"
                   onClick={() => {
                     tap()
-                    if (parCode) {
-                      setParCode(false)
-                      setPath(null)
-                    }
-                    aller('panda')
+                    setParCode(false)
+                    setPath(invite ? 'rejoindre' : 'creer')
+                    aller('prenom')
                   }}
                 >
-                  Commencer <ChevronRight size={20} strokeWidth={2.8} />
+                  {invite ? 'Commencer' : 'Créer notre maison'} <ChevronRight size={20} strokeWidth={2.8} />
                 </button>
                 {/* reçu un code (par message, de vive voix) : on y va tout droit, sans les questions pour créer une maison */}
                 {!invite && (
@@ -498,56 +418,19 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
             </div>
           )}
 
-          {step === 'panda' && (
-            <div className="flex flex-1 flex-col items-center text-center">
-              <div className="mt-5"><Titre avant="Coucou, moi c’est " mot="Panda" apres=" !" /></div>
-              <div className="relative mt-4 flex h-[176px] w-[176px] items-center justify-center">
-                <span className="absolute inset-0 rounded-full bg-white/[0.12]" aria-hidden="true" />
-                <span className="absolute inset-5 rounded-full bg-white/[0.10]" aria-hidden="true" />
-                <button type="button" aria-label="Caresser Panda" className="relative" onClick={(e) => (tap(), coeurs(e.currentTarget, 10), setBulle((b) => b + 1))}>
-                  <img key={bulle} src={PANDA(bulle ? 'amour' : 'heureux')} alt="" width={140} height={140} className={`${bulle ? 'panda-saute' : 'ob-salut'} h-[140px] w-[140px] drop-shadow-[0_10px_16px_rgba(30,10,90,0.4)]`} />
-                </button>
-              </div>
-              <p key={bulle} className="ob-bulle queue-haut bulle-rebond mt-4 max-w-[340px] !text-center text-[17px] leading-[23px]">
-                {bulle ? (
-                  CHATOUILLES[(bulle - 1) % CHATOUILLES.length]
-                ) : rejoint ? (
-                  <>Je vais t’accompagner jusqu’à la maison de tes proches. Quelques questions sur toi, et on y va&nbsp;!</>
-                ) : (
-                  <>Je vais t’accompagner pour préparer ta maison de famille. Quelques questions, et on s’y met&nbsp;!</>
-                )}
-              </p>
-              <ul className="mt-6 grid w-full max-w-[360px] gap-2.5 text-left" aria-label="Ce qu’on va faire ensemble">
-                {/* qui rejoint ses proches ne crée ni maison ni invitation : ce qui l'attend, à la place — et, le code
-                    vérifié, leur vraie maison */}
-                {intro.map(({ Icon, texte, fond, encre, maison }, i) => (
-                  <li key={texte} className="ob-etape flex items-center gap-3 rounded-[16px] bg-white/[0.14] px-3.5 py-2.5 text-[15px] font-bold ring-[1.5px] ring-inset ring-white/25" style={{ animationDelay: `${0.15 + i * 0.09}s` }}>
-                    {maison && preview ? (
-                      <>
-                        <span className="h-9 w-12 shrink-0 overflow-hidden rounded-[11px] bg-white">
-                          <House type={preview.house_type} items={[]} phase="jour" className="h-full !aspect-auto" bare />
-                        </span>
-                        <span className="min-w-0 leading-[19px]">
-                          <span className="block truncate">{familyLabel(preview.name)}</span>
-                          <span className="block text-note font-semibold text-white/80">{preview.member_count > 1 ? `${preview.member_count} proches t’attendent` : 'Un proche t’attend'}</span>
-                        </span>
-                      </>
-                    ) : (
-                      <>
-                        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[11px]" style={{ background: fond, color: encre }}>
-                          <Icon size={19} strokeWidth={2.4} />
-                        </span>
-                        {texte}
-                      </>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-
           {step === 'prenom' && (
             <form className="flex flex-1 flex-col" noValidate onSubmit={(e) => (e.preventDefault(), prenom && suivant())}>
+              {/* le code vérifié : la maison qui attend, pour savoir où l'on entre */}
+              {rejoint && preview && (
+                <div className="mx-auto mt-3 flex max-w-full items-center gap-2.5 rounded-full bg-white/[0.14] py-1.5 pl-1.5 pr-4 ring-[1.5px] ring-inset ring-white/25">
+                  <span className="h-8 w-11 shrink-0 overflow-hidden rounded-full bg-white">
+                    <House type={preview.house_type} items={[]} phase="jour" className="h-full !aspect-auto" bare />
+                  </span>
+                  <span className="min-w-0 truncate text-note font-bold">
+                    {familyLabel(preview.name)} · {preview.member_count > 1 ? `${preview.member_count} proches t’attendent` : 'un proche t’attend'}
+                  </span>
+                </div>
+              )}
               <div className="mt-4"><Titre avant="Faisons " mot="connaissance" apres="." /></div>
               <p className="ob-sous mt-2 text-center">{rejoint ? 'Quelques questions rapides pour préparer ton personnage.' : 'Quelques questions rapides pour préparer votre petit chez-vous.'}</p>
               <Panda humeur={prenom ? 'amour' : 'heureux'}>{prenom ? `Enchanté, ${prenom} ! Joli prénom 💛` : <>Pour commencer : comment tes proches t’appellent&#8209;ils ?</>}</Panda>
@@ -570,8 +453,14 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
             <div className="flex flex-1 flex-col">
               <div className="mt-4"><Titre avant="Qui " mot="es-tu" apres=" ?" /></div>
               <p className="ob-sous mt-2 text-center">Pour te proposer un personnage qui te ressemble.</p>
-              <Panda humeur={pres.genre && pres.age ? 'fete' : 'heureux'}>
-                {pres.genre && pres.age ? 'Parfait ! J’ai déjà une petite idée…' : prenom ? `Enchanté, ${prenom} ! Dis-m’en un peu plus.` : 'Enchanté ! Dis-m’en un peu plus.'}
+              {/* le personnage se dessine à mesure qu'on répond : on le peaufinera plus tard, dans la maison */}
+              <Panda
+                humeur={pres.genre && pres.age ? 'fete' : 'heureux'}
+                visuel={pres.genre && pres.age && apercu ? (
+                  <span key={apercu} className="apercu-pop shrink-0"><Avatar m={{ avatar: apercu, color }} size={74} ring /></span>
+                ) : undefined}
+              >
+                {pres.genre && pres.age ? 'Voilà ton personnage ! Tu pourras le peaufiner quand tu veux.' : prenom ? `Enchanté, ${prenom} ! Dis-m’en un peu plus.` : 'Enchanté ! Dis-m’en un peu plus.'}
               </Panda>
               <p id="ob-genre" className="mb-2.5 mt-6 px-1 text-sous font-bold">Tu es</p>
               <div className="grid grid-cols-3 gap-2.5" role="group" aria-labelledby="ob-genre">
@@ -610,142 +499,6 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
                         <img key={id} src={`./art/persos/${id}.webp`} alt="" draggable={false} className="ob-age-perso block w-auto select-none" style={{ height: `${TAILLE_AGE[g.key] * 92}px` }} />
                       </span>
                       <span className="text-[11.5px] leading-[14px]">{AGE_COURT[g.key]}</span>
-                    </button>
-                  )
-                })}
-              </div>
-            </div>
-          )}
-
-          {step === 'allure' && (
-            <div className="flex flex-1 flex-col">
-              <div className="mt-4"><Titre avant="Ton " mot="allure" apres="." /></div>
-              <p className="ob-sous mt-2 text-center">Encore quelques détails, et ton personnage est prêt.</p>
-              <Panda
-                visuel={apercu ? (
-                  <span key={apercu} className="apercu-pop shrink-0"><Avatar m={{ avatar: apercu, color: 'lavande' }} size={74} ring /></span>
-                ) : undefined}
-                humeur="motive"
-              >
-                {pres.cheveux && pres.teint !== undefined ? 'Ça te ressemble ? Je peaufine ton personnage !' : apercu ? 'Le voilà qui se dessine… et tes cheveux ?' : 'Et tes cheveux, ils sont comment ?'}
-              </Panda>
-              <p id="ob-cheveux" className="mb-2 mt-6 px-1 text-sous font-bold">Tes cheveux</p>
-              <div className="flex flex-wrap gap-2" role="group" aria-labelledby="ob-cheveux">
-                {cheveuxPossibles(pres).map((c) => (
-                  <button key={c.key} type="button" className="ob-puce !pl-2.5" aria-pressed={pres.cheveux === c.key} onClick={(e) => (select(), pres.cheveux !== c.key && petille(e.currentTarget), setPres((p) => ({ ...p, cheveux: c.key })))}>
-                    <span className="h-6 w-6 shrink-0 rounded-full ring-2 ring-white/70" style={{ background: c.couleur }} aria-hidden="true" />
-                    {c.label}
-                  </button>
-                ))}
-              </div>
-              <p id="ob-peau" className="mb-2 mt-6 px-1 text-sous font-bold">Ta peau</p>
-              <div className="flex justify-between gap-2 px-1" role="group" aria-labelledby="ob-peau">
-                {TEINTS.map((t, i) => (
-                  <button key={t.couleur} type="button" className="ob-teint" style={{ background: t.couleur }} aria-label={t.label} aria-pressed={pres.teint === i} onClick={(e) => (select(), pres.teint !== i && petille(e.currentTarget), setPres((p) => ({ ...p, teint: i })))} />
-                ))}
-              </div>
-              <p id="ob-lunettes" className="mb-2 mt-6 px-1 text-sous font-bold">Des lunettes ?</p>
-              <div className="flex gap-2" role="group" aria-labelledby="ob-lunettes">
-                {([[true, 'Oui'], [false, 'Non']] as const).map(([v, l]) => (
-                  <button key={l} type="button" className="ob-puce min-w-[96px]" aria-pressed={pres.lunettes === v} onClick={(e) => (select(), pres.lunettes !== v && petille(e.currentTarget), setPres((p) => ({ ...p, lunettes: v })))}>
-                    {l}
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {step === 'naissance' && (() => {
-            const max = ne.m ? new Date(2024, ne.m, 0).getDate() : 31
-            const prochain = ne.j && ne.m ? (() => {
-              const auj = new Date()
-              const d = new Date(auj.getFullYear(), ne.m - 1, ne.j)
-              if (d < new Date(auj.getFullYear(), auj.getMonth(), auj.getDate())) d.setFullYear(d.getFullYear() + 1)
-              return d
-            })() : null
-            const choisir = (v: { j?: number | null; m?: number | null }) => {
-              const n = { ...ne, ...v }
-              const lim = n.m ? new Date(2024, n.m, 0).getDate() : 31
-              if (n.j && n.j > lim) n.j = lim
-              if (n.j && n.m && !(ne.j && ne.m)) success()
-              else select()
-              setNe(n)
-            }
-            return (
-              <div className="flex flex-1 flex-col">
-                <div className="mt-4"><Titre avant="Ton " mot="anniversaire" apres=" ?" /></div>
-                <p className="ob-sous mt-2 text-center">Il s’ajoute tout seul à l’agenda de la maison : plus personne ne l’oublie.</p>
-                <Panda humeur={prochain ? 'fete' : 'heureux'}>
-                  {prochain ? `Le ${ne.j === 1 ? '1er' : ne.j} ${MOIS_LONGS[ne.m! - 1]} ! Je préparerai les bougies 🎂` : `${prenom ? `${prenom}, tu` : 'Tu'} souffles tes bougies quel jour ?`}
-                </Panda>
-                <div key={`${ne.j}-${ne.m}`} className="ob-calendrier apercu-pop mx-auto mt-6" aria-hidden="true">
-                  <p className="ob-calendrier-mois">{ne.m ? MOIS_LONGS[ne.m - 1] : 'mois'}</p>
-                  <p className="ob-calendrier-jour">{ne.j ?? '?'}</p>
-                  <p className="ob-calendrier-pied">{prochain ? `cette fois, un ${prochain.toLocaleDateString('fr-FR', { weekday: 'long' })}` : 'jour et mois'}</p>
-                </div>
-                <div className="mt-6 grid grid-cols-[1fr_1.7fr] gap-2.5">
-                  <label className="block">
-                    <span className="mb-1.5 block px-1 text-sous font-bold">Jour</span>
-                    <select className="ob-champ ob-choix-liste" value={ne.j ?? ''} onChange={(e) => choisir({ j: Number(e.target.value) || null })} aria-label="Jour de ton anniversaire">
-                      <option value="" disabled>Jour</option>
-                      {Array.from({ length: max }, (_, i) => i + 1).map((j) => <option key={j} value={j}>{j}</option>)}
-                    </select>
-                  </label>
-                  <label className="block">
-                    <span className="mb-1.5 block px-1 text-sous font-bold">Mois</span>
-                    <select className="ob-champ ob-choix-liste" value={ne.m ?? ''} onChange={(e) => choisir({ m: Number(e.target.value) || null })} aria-label="Mois de ton anniversaire">
-                      <option value="" disabled>Mois</option>
-                      {MOIS_LONGS.map((m, i) => <option key={m} value={i + 1}>{m.charAt(0).toUpperCase() + m.slice(1)}</option>)}
-                    </select>
-                  </label>
-                </div>
-                <p className="mt-2 px-1 text-note text-white/75">Pas besoin de l’année : seulement le jour qu’on fête.</p>
-              </div>
-            )
-          })()}
-
-          {step === 'raison' && (
-            <div className="flex flex-1 flex-col">
-              <div className="mt-4"><Titre avant="Ce qui " mot="compte" apres=" pour toi." /></div>
-              <p className="ob-sous mt-2 text-center">Nidoo s’adapte à ce que vous aimez partager.</p>
-              <Panda humeur={raison ? 'amour' : 'motive'}>{raison ? 'Oh, j’adore ! On va en faire quelque chose de beau.' : `${prenom ? `${prenom}, qu’est-ce` : 'Qu’est-ce'} qui t’amène sur Nidoo ?`}</Panda>
-              <div className="mt-5 grid gap-3" role="group" aria-label="Ce qui t’amène">
-                {RAISONS.map(({ key, label, Icon, fond, encre }) => (
-                  <button key={key} type="button" aria-pressed={raison === key} className="ob-choix" onClick={(e) => (select(), raison !== key && petille(e.currentTarget), setRaison(key))}>
-                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[11px]" style={{ background: fond, color: encre }}>
-                      <Icon size={19} strokeWidth={2.4} />
-                    </span>
-                    <span className="min-w-0 flex-1">{label}</span>
-                    {raison === key && <span className="ob-coche anim-pop"><Check size={15} strokeWidth={3.4} /></span>}
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {step === 'proches' && (
-            <div className="flex flex-1 flex-col">
-              <div className="mt-4"><Titre avant="Ta " mot="tribu" apres=", en un clin d’œil." /></div>
-              <p className="ob-sous mt-2 text-center">Choisis tous ceux qui comptent : on préparera la maison pour eux.</p>
-              <Panda humeur={proches.length ? 'fete' : 'amour'}>{proches.length > 2 ? 'Quelle belle tribu ! La maison va être animée 🎉' : proches.length ? 'Super, on leur gardera une place !' : 'Avec qui veux-tu partager ta maison ?'}</Panda>
-              <div className="mt-5 grid grid-cols-2 gap-3" role="group" aria-label="Tes proches (plusieurs choix possibles)">
-                {PROCHES.map(({ key, label, persos }) => {
-                  const on = proches.includes(key)
-                  return (
-                    <button
-                      key={key}
-                      type="button"
-                      aria-pressed={on}
-                      className="ob-choix !flex-col !items-start !gap-2 !py-3"
-                      onClick={(e) => (select(), !on && coeurs(e.currentTarget, 6), setProches((p) => (on ? p.filter((x) => x !== key) : [...p, key])))}
-                    >
-                      <span className="flex">
-                        {persos.map((id, k) => (
-                          <span key={id} className={on ? 'tete-saute' : ''} style={{ marginLeft: k ? -9 : 0, animationDelay: `${k * 0.08}s` }}><Tete id={id} size={38} /></span>
-                        ))}
-                      </span>
-                      <span className="text-[15px] leading-[19px]">{label}</span>
-                      {on && <span className="ob-coche anim-pop"><Check size={15} strokeWidth={3.4} /></span>}
                     </button>
                   )
                 })}
@@ -887,33 +640,6 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
             </form>
           )}
 
-          {step === 'notifs' && (
-            <div className="flex flex-1 flex-col">
-              <div className="mt-4"><Titre avant="Ne rate aucun " mot="bisou" apres="." /></div>
-              <p className="ob-sous mt-2 text-center">Un proche pense à toi, une date approche, c’est ton tour de jouer : on te prévient.</p>
-              <EcranNotifications active={notifs === 'oui'} />
-              <Panda humeur={notifs === 'oui' ? 'fete' : 'amour'}>
-                {notifs === 'oui' ? 'Youpi ! Regarde, je t’envoie un premier petit mot…' : 'Promis, je ne t’embête pas : seulement ce qui compte.'}
-              </Panda>
-            </div>
-          )}
-
-          {step === 'widgets' && (
-            <div className="flex flex-1 flex-col">
-              {/* « widget », un mot que tout le monde ne connaît pas (les cinq familles) : on dit ce que c'est */}
-              <div className="mt-4"><Titre avant="Nidoo sur ton " mot="écran d’accueil" apres="." /></div>
-              <p className="ob-sous mt-2 text-center [text-wrap:pretty]">
-                {WIDGETS
-                  ? 'Les widgets, ce sont de petites fenêtres posées à côté de tes applis : un bisou, une course, une partie, sans ouvrir Nidoo.'
-                  : 'Avec l’appli iPhone, de petites fenêtres (les widgets) se posent à côté de tes applis : un bisou, une course, une partie, sans ouvrir Nidoo.'}
-              </p>
-              <Panda humeur="motive">Touche-les, ils marchent pour de vrai !</Panda>
-              <EcranWidgets />
-              {/* sur le site, pas de widget à poser : pas de mode d'emploi qui mènerait nulle part */}
-              {WIDGETS && <CommentAjouter />}
-            </div>
-          )}
-
           {step === 'connexion' && (
             <div className="flex flex-1 flex-col">
               <div className="px-5 text-center">
@@ -928,7 +654,7 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
                   <h2 className="ob-titre text-center !text-[27px] !leading-[32px] text-encre">
                     Tout est <span className="ob-mot">prêt</span>.
                   </h2>
-                  <p className="mt-2 text-center text-sous text-[#625A75] [text-wrap:pretty]">Voici ce que tu as préparé. Tu pourras le modifier ensuite dans Famille.</p>
+                  <p className="mt-2 text-center text-sous text-[#625A75] [text-wrap:pretty]">Ton personnage, tes notifications, ton anniversaire : on règle tout ça ensuite, dans la maison.</p>
                   <div className="mt-5 rounded-[20px] bg-[#F5F1FD] p-4">
                     <div className="flex items-center gap-3">
                       <span className="tete-saute"><Avatar m={{ avatar, color }} size={52} ring /></span>
@@ -999,8 +725,8 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
             {pied.label} {pied.ok && !busy && !checking && <ChevronRight size={20} strokeWidth={2.8} />}
           </button>
           {pied.passer && (
-            <button className="presse mx-auto mt-1.5 flex min-h-11 items-center px-4 text-sous font-bold text-white/80" onClick={() => (tap(), 'surPasser' in pied && pied.surPasser?.(), suivant())}>
-              {typeof pied.passer === 'string' ? pied.passer : 'Passer'}
+            <button className="presse mx-auto mt-1.5 flex min-h-11 items-center px-4 text-sous font-bold text-white/80" onClick={() => (tap(), suivant())}>
+              Passer
             </button>
           )}
         </div>
