@@ -248,12 +248,12 @@ export function FolderView({ id, onBack, retour = 'Le fil' }: { id: string; onBa
   const showPhotos = filter === 'tout' || filter === 'photos'
   const showNotes = filter === 'tout' || filter === 'notes'
   const hasResults = (showPhotos && visiblePhotos.length > 0) || (showNotes && visibleNotes.length > 0) || visibleMedia.length > 0
-  // les filtres : « Tout », puis seulement les sortes de souvenirs que le dossier contient (et celui qu'on regarde)
+  // les filtres : « Tout », puis seulement les sortes de souvenirs que le dossier contient (et celui qu'on regarde).
+  // Pas de « Vocaux » : on ne peut plus en ajouter (27 nov.) ; ceux d'avant restent dans « Tout », « À écouter »
   const filtres = ([
     { key: 'tout', label: 'Tout', n: 1 },
     { key: 'photos', label: 'Photos', n: photos.length },
     { key: 'notes', label: 'Notes', n: notes.length },
-    { key: 'audio', label: 'Vocaux', n: media.filter((m) => m.kind === 'audio').length },
     { key: 'video', label: 'Vidéos', n: media.filter((m) => m.kind === 'video').length },
   ] as const).filter((t) => t.n > 0 || t.key === filter)
   const addCurrent = () => {

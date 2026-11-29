@@ -354,7 +354,7 @@ export function ApercuVideo({ v, onRetirer, onCouper }: { v: VideoEnCours; onRet
             <span className="mt-2.5 block h-2 w-full overflow-hidden rounded-full bg-teinte-doux">
               <span className="block h-full rounded-full bg-teinte transition-[width] duration-300 ease-out" style={{ width: `${Math.max(4, pct)}%` }} />
             </span>
-            <p className="mt-1.5 text-note tabular-nums text-brume">{pct} % · plus légère pour ta famille</p>
+            <p className="mt-1.5 text-note tabular-nums text-brume">{pct} %</p>
           </div>
         </div>
       )}
