@@ -1107,3 +1107,6 @@ button.choix-perso { outline: none; -webkit-tap-highlight-color: transparent; }
 .rangee-persos { padding-top: 6px; padding-bottom: 6px; }
 .rangee-persos > :first-child { margin-left: auto; }
 .rangee-persos > :last-child { margin-right: auto; }
+
+/* Qui de nous : les marches du podium montent du sol, l'une après l'autre (Elisa, 29 nov.) */
+@keyframes podiumMonte { from { transform: scaleY(0); } to { transform: scaleY(1); } }

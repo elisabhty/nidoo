@@ -1,5 +1,5 @@
 import { GamePresentation, GameStatus } from './gamePresentation'
-import { Check, Crown, ImagePlus, Lightbulb, RotateCcw } from 'lucide-react'
+import { Check, Crown, ImagePlus, Lightbulb, RotateCcw, X } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { select, success, tap } from '../lib/haptic'
 import {
@@ -10,14 +10,19 @@ import {
   PANDA,
   PARTIES,
   PHRASES_DEMO,
+  nettoyerQuestion,
+  QDN_PERSO_MAX,
   questionsAuHasard,
   QUESTIONS_QDN,
   quiDeNous,
+  texteQdn,
   type AnneeState,
   type BatailleState,
   type Dessin,
   type DessinState,
   type PartieKind,
+  type QdnQuestion,
+  type QdnRonde,
   type QdnState,
   type Secret,
   type TelState,
@@ -31,7 +36,7 @@ import type { Member, Partie } from '../lib/types'
 import { errorText } from '../lib/util'
 import { Ardoise, DessinVue } from './ardoise'
 import { TourJeu } from './tourJeu'
-import { Avatar, Btn, confirmer, Confettis, LigneSous, Page, Sheet } from './ui'
+import { Art, Avatar, Btn, confirmer, Confettis, LigneSous, Page, Sheet } from './ui'
 
 // Les jeux à plusieurs : bataille navale, Qui de nous ?, dessine et devine, devine l'année, téléphone dessiné.
 // Chacun joue quand il veut ; ce qui doit rester caché (bateaux, mot à dessiner, votes, années, carnets)
@@ -86,6 +91,16 @@ export function NewPartie({ kind, onClose, onStarted, avec }: { kind: PartieKind
   const [busy, setBusy] = useState(false)
   const input = useRef<HTMLInputElement>(null)
   const annee = kind === 'annee'
+  // Qui de nous : ses propres questions, trois au plus (Elisa, 29 nov.), mêlées aux nôtres
+  const [persos, setPersos] = useState<string[]>([])
+  const [saisie, setSaisie] = useState('')
+  const ajouterQuestion = () => {
+    const q = nettoyerQuestion(saisie)
+    if (q.length < 3 || persos.length >= QDN_PERSO_MAX) return
+    select()
+    setPersos((l) => (l.some((x) => x.toLowerCase() === q.toLowerCase()) ? l : [...l, q]))
+    setSaisie('')
+  }
   const family = useMemo(() => {
     const urls = [...state.moments.map((m) => m.image_url), ...state.folderItems.map((i) => i.image_url), ...state.answers.map((a) => a.photo_url)].filter((u): u is string => !!u)
     return [...new Set(urls)].slice(0, 24)
@@ -115,8 +130,16 @@ export function NewPartie({ kind, onClose, onStarted, avec }: { kind: PartieKind
         blobs = await Promise.all(picks.map(async (p) => p.blob ?? (await (await fetch(p.url)).blob())))
         setup = { annees: picks.map((p) => p.annee) }
       }
-      if (kind === 'quidenous') setup = { q: questionsAuHasard() }
-      const id = await api.startPartie(state.family.id, kind, who, setup, blobs)
+      if (kind === 'quidenous') setup = { q: [...persos, ...questionsAuHasard().slice(0, Math.max(3, 8 - persos.length))] }
+      let id: string
+      try {
+        id = await api.startPartie(state.family.id, kind, who, setup, blobs)
+      } catch (e) {
+        // une base qui ne connaît pas encore les questions écrites : la partie part avec les nôtres
+        if (!(kind === 'quidenous' && persos.length && /COUP_INTERDIT/.test(e instanceof Error ? e.message : String(e)))) throw e
+        id = await api.startPartie(state.family.id, kind, who, { q: questionsAuHasard() }, blobs)
+        toast('Vos questions arrivent avec la prochaine mise à jour : la partie démarre avec les nôtres.')
+      }
       await reload()
       success()
       onStarted(id)
@@ -141,7 +164,7 @@ export function NewPartie({ kind, onClose, onStarted, avec }: { kind: PartieKind
     <Sheet
       title={meta.name}
       onClose={onClose}
-      tall={annee}
+      tall={annee || kind === 'quidenous'}
       footer={
         pasAssez ? (
           // inviter : pour les responsables, les seuls à voir le code de la maison
@@ -197,7 +220,44 @@ export function NewPartie({ kind, onClose, onStarted, avec }: { kind: PartieKind
       ) : (
         <p className="mt-3 text-center text-note text-brume">Invite d’abord des proches dans la maison (Famille › Inviter) : il faut l’appli sur son téléphone pour jouer.</p>
       )}
-      {kind === 'quidenous' && <p className="mt-5 text-center text-note text-brume">{QUESTIONS_QDN.length > 0 && `${quiDeNous(nbJoueurs)} ${QUESTIONS_QDN[0]} ?`} Huit questions, chacun retourne en secret la carte de quelqu’un, puis on découvre les choix.</p>}
+      {kind === 'quidenous' && (
+        <>
+          <p className="mt-5 text-center text-note text-brume">{QUESTIONS_QDN.length > 0 && `${quiDeNous(nbJoueurs)} ${QUESTIONS_QDN[0]} ?`} Huit questions, chacun retourne en secret la carte de quelqu’un, puis on découvre les choix.</p>
+          {/* ses propres questions (trois au plus), qui passent en premier */}
+          <p className="mt-5 text-sous font-semibold">
+            Tes questions <span className="font-normal text-brume">· facultatif, {QDN_PERSO_MAX} au plus</span>
+          </p>
+          {persos.map((q, i) => (
+            <div key={q} className="anim-entre mt-2 flex items-center gap-2 rounded-[16px] bg-carte py-2 pl-3.5 pr-1.5 shadow-carte">
+              <span className="min-w-0 flex-1 text-sous">
+                <span className="text-brume">{quiDeNous(nbJoueurs)} </span>
+                <span className="font-semibold">{q}</span> ?
+              </span>
+              <button type="button" onClick={() => (tap(), setPersos((l) => l.filter((_, k) => k !== i)))} aria-label={`Retirer « ${q} »`} className="presse flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-remplissage text-brume">
+                <X size={16} strokeWidth={2.6} />
+              </button>
+            </div>
+          ))}
+          {persos.length < QDN_PERSO_MAX && (
+            <form
+              className="mt-2 flex items-center gap-2"
+              onSubmit={(e) => {
+                e.preventDefault()
+                ajouterQuestion()
+              }}
+            >
+              <label className="flex min-h-12 min-w-0 flex-1 items-center rounded-full bg-carte pl-4 pr-3 shadow-carte focus-within:ring-2 focus-within:ring-teinte/30">
+                <span className="shrink-0 text-sous text-brume">{quiDeNous(nbJoueurs)}</span>
+                <input value={saisie} onChange={(e) => setSaisie(e.target.value)} placeholder="chante le plus faux" maxLength={90} enterKeyHint="done" aria-label="Ta question" className="h-12 min-w-0 flex-1 bg-transparent px-1.5 text-corps outline-none placeholder:text-pale" />
+                <span className="shrink-0 text-sous text-brume">?</span>
+              </label>
+              <button type="submit" onPointerDown={(e) => e.preventDefault()} disabled={nettoyerQuestion(saisie).length < 3} className="presse ios-primary h-12 shrink-0 rounded-full px-4 text-sous font-semibold text-white disabled:opacity-40">
+                Ajouter
+              </button>
+            </form>
+          )}
+        </>
+      )}
       {kind === 'telephone' && <p className="mt-5 text-center text-note text-brume">Chacun écrit une phrase, le suivant la dessine, le suivant devine le dessin… À la fin, on découvre ce que sont devenues les phrases.</p>}
       {kind === 'dessin' && <p className="mt-5 text-center text-note text-brume">Quatre manches : l’un dessine un mot, l’autre a trois essais pour le deviner, puis on échange.</p>}
       {kind === 'tour' && <p className="mt-5 text-center text-note text-brume">Chacun son tour, on reçoit une forme en feutrine : on la glisse, on la tourne, on la lâche sur la tour. Celui qui fait tomber une pièce a perdu. De 2 joueurs à toute la famille ! Le panda peut jouer aussi : il joue son tour dès qu’un joueur ouvre la partie.</p>}
@@ -542,7 +602,7 @@ function Carte({ m, me, face = true, on = false, dim = false, small = false, onC
       {face && m ? (
         <>
           <Avatar m={m} size={small ? 42 : 64} />
-          <span className="w-full truncate text-center text-sous font-semibold">{m.id === me ? 'Moi' : m.display_name}</span>
+          <span className={`w-full text-center font-semibold ${small ? 'line-clamp-2 break-words text-[13px] leading-[1.15]' : 'truncate text-sous'}`}>{m.id === me ? 'Moi' : m.display_name}</span>
         </>
       ) : (
         <span className="font-rond text-[40px] font-bold text-white/90">?</span>
@@ -557,8 +617,29 @@ function QuiDeNous({ p, sec, me, members = [], busy, act, dire }: Props) {
   const n = p.players.length
   const joueurs = p.players.map((x) => members.find((m) => m.id === x))
   const aVote = s.votes.includes(me)
-  const derniere = s.rondes[s.rondes.length - 1]
   const playing = p.players.includes(me)
+  // Le résultat d'une question a son propre moment (Elisa, 29 nov. : « mettre l'état de la question à part, en
+  // deuxième, et puis ensuite la question suivante ») : quand les cartes se dévoilent, on ne voit qu'elles ; la
+  // question suivante vient quand on touche « Question suivante ». Ce qu'on a déjà vu est retenu sur le téléphone.
+  const cle = `nidoo.qdn.vu.${p.id}`
+  const [vues, setVues] = useState(() => {
+    try {
+      const v = localStorage.getItem(cle)
+      if (v !== null) return Number(v) || 0
+    } catch {
+      /* sans mémoire : on montre le dernier résultat une fois */
+    }
+    return Math.max(0, s.rondes.length - 1)
+  })
+  const voir = (k: number) => {
+    tap()
+    setVues(k)
+    try {
+      localStorage.setItem(cle, String(k))
+    } catch {
+      /* tant pis */
+    }
+  }
 
   const vote = async (cible: string) => {
     select()
@@ -567,27 +648,28 @@ function QuiDeNous({ p, sec, me, members = [], busy, act, dire }: Props) {
     if (r?.revele && r.accord) jouer('etoiles', 0.6)
   }
 
-  const resultat = (r: typeof derniere, titre: string) => {
+  const titreQuestion = (q: QdnQuestion | undefined) => `${quiDeNous(n)} ${texteQdn(q)}\u00a0?`
+
+  const resultat = (r: QdnRonde, titre: string, grand = false) => {
     const parCible = new Map<string, string[]>()
     for (const [voteur, cible] of Object.entries(r.v)) parCible.set(cible, [...(parCible.get(cible) ?? []), voteur])
     return (
-      <div className="groupe mt-4 p-3.5 shadow-carte">
+      <div className={`groupe p-3.5 shadow-carte ${grand ? '' : 'mt-4'}`}>
         <p className="text-note font-semibold uppercase tracking-[0.04em] text-brume">{titre}</p>
-        <p className="mt-0.5 font-rond text-appel">
-          {quiDeNous(n)} {QUESTIONS_QDN[r.q] ?? '…'}{'\u00a0'}?
-        </p>
-        <div className="mt-3 grid grid-cols-4 gap-2">
+        {!grand && <p className="mt-0.5 font-rond text-appel">{titreQuestion(r.q)}</p>}
+        <div className={`mt-3 grid gap-2 ${grand ? 'grid-cols-3' : 'grid-cols-4'}`}>
           {[...parCible.entries()]
             .sort((a, b) => b[1].length - a[1].length)
-            .map(([cible, voteurs]) => (
-              <div key={cible} className="flex flex-col items-center">
-                <Carte m={members.find((m) => m.id === cible)} me={me} small />
-                <span className="mt-1 flex -space-x-2">
+            .map(([cible, voteurs], k) => (
+              <div key={cible} className="flex flex-col items-center" style={grand ? { animation: `pop 0.45s var(--ressort) ${0.12 + k * 0.14}s both` } : undefined}>
+                <Carte m={members.find((m) => m.id === cible)} me={me} small={!grand} on={grand && k === 0 && voteurs.length > 1} />
+                <span className="mt-1.5 flex -space-x-2">
                   {voteurs.map((v) => {
                     const m = members.find((x) => x.id === v)
-                    return m ? <Avatar key={v} m={m} size={22} /> : null
+                    return m ? <span key={v} className="flex rounded-full ring-2 ring-carte"><Avatar m={m} size={grand ? 26 : 22} /></span> : null
                   })}
                 </span>
+                {grand && <span className="mt-0.5 text-mini font-semibold text-brume">{voteurs.length} vote{voteurs.length > 1 ? 's' : ''}</span>}
               </div>
             ))}
         </div>
@@ -596,18 +678,66 @@ function QuiDeNous({ p, sec, me, members = [], busy, act, dire }: Props) {
     )
   }
 
+  // ── les cartes se dévoilent : le résultat seul, puis « Question suivante »
+  if (vues < s.rondes.length) {
+    const k = vues
+    const r = s.rondes[k]
+    const derniere = k === s.rondes.length - 1
+    return (
+      <div key={`resultat-${k}`} className="anim-entre">
+        <div className="rounded-[26px] px-5 py-5 text-center shadow-carte" style={{ background: 'linear-gradient(160deg, #F3EEFF, #FFF1EC)' }}>
+          <p className="text-note font-semibold uppercase tracking-[0.04em] text-teinte">Question {k + 1} sur {s.q.length} · les cartes se dévoilent</p>
+          <p className="mt-1 font-rond text-titre2">{titreQuestion(r.q)}</p>
+        </div>
+        <div className="mt-4">{resultat(r, r.accord ? 'Tout le monde a choisi la même carte' : 'Les choix de chacun', true)}</div>
+        <Btn className="mt-4" onClick={() => voir(k + 1)}>
+          {!derniere ? 'Voir la suite' : p.status === 'fini' ? 'Voir le podium' : 'Question suivante'}
+        </Btn>
+      </div>
+    )
+  }
+
   if (p.status === 'fini') {
+    // le podium (Elisa, 29 nov. : « faire comme un podium, désigné 11 fois ») : les trois plus désignés
     const total = new Map<string, number>()
     for (const r of s.rondes) for (const c of Object.values(r.v)) total.set(c, (total.get(c) ?? 0) + 1)
-    const top = [...total.entries()].sort((a, b) => b[1] - a[1])[0]
+    const classement = [...total.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3)
+    const marches = [
+      { rang: 2, h: 92, x: classement[1] },
+      { rang: 1, h: 128, x: classement[0] },
+      { rang: 3, h: 68, x: classement[2] },
+    ]
     return (
       <div>
-        {top && (
-          <div className="flex flex-col items-center">
-            <div className="w-[120px]">
-              <Carte m={members.find((m) => m.id === top[0])} me={me} />
+        {classement.length > 0 && (
+          <div className="pt-2">
+            <Confettis />
+            <div className="flex items-end justify-center gap-2">
+              {marches.map(({ rang, h, x }, k) =>
+                x ? (
+                  <div key={rang} className="flex w-[31%] max-w-[118px] flex-col items-center">
+                    <div className="relative w-full px-1.5" style={{ animation: `pop 0.5s var(--ressort) ${0.35 + (3 - rang) * 0.25}s both` }}>
+                      {rang === 1 && <Art name="picto-couronne" size={40} className="absolute -top-7 left-1/2 z-10 -translate-x-1/2 rotate-[-8deg]" />}
+                      <Carte m={members.find((m) => m.id === x[0])} me={me} small={rang !== 1} on={rang === 1} />
+                    </div>
+                    <p className="mt-1.5 text-center text-mini font-semibold text-brume" style={{ animation: `fondu 0.4s ease ${0.6 + (3 - rang) * 0.25}s both` }}>
+                      désigné {x[1]} fois
+                    </p>
+                    <div
+                      className="mt-1.5 flex w-full origin-bottom items-start justify-center rounded-t-[14px] pt-2 font-rond text-[26px] font-extrabold text-white"
+                      style={{ height: h, background: rang === 1 ? 'linear-gradient(180deg, #FFC94D, #F5A524)' : rang === 2 ? 'linear-gradient(180deg, #C9C4DD, #9A96AE)' : 'linear-gradient(180deg, #F2B48C, #D98A5B)', animation: `podiumMonte 0.6s cubic-bezier(0.2, 1.2, 0.4, 1) ${0.1 + k * 0.12}s both` }}
+                    >
+                      {rang}
+                    </div>
+                  </div>
+                ) : (
+                  <div key={rang} className="w-[31%] max-w-[118px]" />
+                ),
+              )}
             </div>
-            <p className="mt-2 text-center text-sous text-brume">La personne la plus désignée : {nom(members, top[0], me)} ({top[1]} fois)</p>
+            <p className="mt-3 text-center text-sous text-brume">
+              {nom(members, classement[0][0], me)} {classement[0][0] === me ? 'as' : 'a'} été désigné {classement[0][1]} fois sur {s.rondes.length} questions
+            </p>
           </div>
         )}
         {[...s.rondes].reverse().map((r, i) => (
@@ -618,14 +748,13 @@ function QuiDeNous({ p, sec, me, members = [], busy, act, dire }: Props) {
   }
 
   return (
-    <div>
+    <div key={`question-${s.i}`} className="anim-entre">
       <div className="rounded-[26px] px-5 py-5 text-center shadow-carte" style={{ background: 'linear-gradient(160deg, #F3EEFF, #FFF1EC)' }}>
         <p className="text-note font-semibold uppercase tracking-[0.04em] text-teinte">
           Question {s.i + 1} sur {s.q.length}
+          {typeof s.q[s.i] === 'string' && ' · écrite par la famille'}
         </p>
-        <p className="mt-1 font-rond text-titre2">
-          {quiDeNous(n)} {QUESTIONS_QDN[s.q[s.i]] ?? '…'}{'\u00a0'}?
-        </p>
+        <p className="mt-1 font-rond text-titre2">{titreQuestion(s.q[s.i])}</p>
       </div>
       {playing && !aVote && <p className="mt-4 text-center text-sous text-brume">Touche la carte de ton choix : personne ne la verra avant que tout le monde ait choisi.</p>}
       {playing && aVote && <p className="mt-4 text-center text-sous text-brume">C’est noté ! Les cartes se dévoilent quand tout le monde a choisi.</p>}
@@ -639,7 +768,6 @@ function QuiDeNous({ p, sec, me, members = [], busy, act, dire }: Props) {
           )
         })}
       </div>
-      {derniere && resultat(derniere, 'La question d’avant')}
     </div>
   )
 }

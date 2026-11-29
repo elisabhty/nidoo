@@ -67,7 +67,7 @@ export function partiesDemo({ award: awardAny, save, myId: myIdAny }: Deps) {
     for (const x of others) if (x && !pl.includes(x)) pl.push(x)
     if (pl.some((x) => !(kind === 'tour' && x === PANDA) && !f.members.find((m) => m.id === x && m.user_id))) throw new Error('ADVERSAIRE_INCONNU')
     const n = pl.length
-    if ((['bataille', 'dessin'].includes(kind) && n !== 2) || (['quidenous', 'annee'].includes(kind) && (n < 2 || n > 8)) || (kind === 'telephone' && (n < 3 || n > 8)) || (kind === 'tour' && (n < 2 || n > 15))) throw new Error('JOUEURS')
+    if ((['bataille', 'dessin'].includes(kind) && n !== 2) || (['quidenous', 'annee'].includes(kind) && (n < 2 || n > 8)) || (kind === 'telephone' && (n < 3 || n > 8)) || (kind === 'tour' && n !== 2)) throw new Error('JOUEURS')
     let state: Partie['state']
     let cache: Cache = {}
     let turn: string | null = null
@@ -75,8 +75,9 @@ export function partiesDemo({ award: awardAny, save, myId: myIdAny }: Deps) {
       state = { phase: 'placement', pret: [false, false], b1: Array(64).fill(0), b2: Array(64).fill(0), s1: [], s2: [] }
       cache = { f1: flotte(), f2: flotte() }
     } else if (kind === 'quidenous') {
-      const q = setup.q as number[]
-      if (!Array.isArray(q) || q.length < 3 || q.length > 15) throw new Error('COUP_INTERDIT')
+      const q = setup.q as (number | string)[]
+      // comme la base : nos questions (des numéros) et au plus trois écrites par la famille (3 à 80 lettres)
+      if (!Array.isArray(q) || q.length < 3 || q.length > 15 || q.filter((x) => typeof x === 'string').length > 3 || q.some((x) => (typeof x === 'string' ? x.trim().length < 3 || x.length > 80 : typeof x !== 'number'))) throw new Error('COUP_INTERDIT')
       state = { q, i: 0, votes: [], rondes: [], accords: 0 }
       cache = { votes: {} }
     } else if (kind === 'dessin') {

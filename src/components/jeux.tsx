@@ -5,7 +5,7 @@ import { select, success, tap } from '../lib/haptic'
 import { COLS, dropCell, GAMES, isMemory, MEMORY_MAX, MEMORY_MIN, ROWS, type GameKind, type GridState, type MemoryState } from '../lib/jeux'
 import { jouer } from '../lib/sons'
 import { useHome } from '../lib/store'
-import type { FamilyState, Game, Member, Partie } from '../lib/types'
+import { photosDe, type FamilyState, type Game, type Member, type Partie } from '../lib/types'
 import { PortePage, PorteTuile } from './porte'
 import { aMoi, PANDA, PARTIES, type PartieKind } from '../lib/parties'
 import { MotCarte, MotPage } from './motmystere'
@@ -297,26 +297,35 @@ function NewGame({ kind, onClose, onStarted, against }: { kind: GameKind; onClos
   const [busy, setBusy] = useState(false)
   const input = useRef<HTMLInputElement>(null)
   const memory = kind === 'memory'
-  // Les photos déjà partagées dans la famille (le fil, les instants, la question du jour).
+  // Les photos du fil et des albums (Elisa, 29 nov. : « ça doit être les photos du fil, album, ou + mon téléphone »),
+  // les plus récentes d'abord
   const family = useMemo(() => {
-    const urls = [
-      ...state.moments.map((m) => m.image_url),
-      ...state.drawings.map((d) => d.photo_url),
-      ...state.answers.map((a) => a.photo_url),
-      ...state.folderItems.map((i) => i.image_url),
-    ].filter((u): u is string => !!u)
-    return [...new Set(urls)].slice(0, 24)
-  }, [state])
+    const fil = [...state.moments]
+      .filter((m) => !m.reply_to && !m.hors_fil)
+      .sort((a, b) => b.created_at.localeCompare(a.created_at))
+      .flatMap((m) => photosDe(m))
+    const albums = [...state.folderItems]
+      .filter((i) => i.kind === 'photo')
+      .sort((a, b) => b.created_at.localeCompare(a.created_at))
+      .map((i) => i.image_url)
+    return [...new Set([...fil, ...albums].filter((u): u is string => !!u))].slice(0, 24)
+  }, [state.moments, state.folderItems])
   useEffect(() => () => picks.forEach((p) => p.blob && URL.revokeObjectURL(p.url)), []) // eslint-disable-line react-hooks/exhaustive-deps
-  // Au memory, 6 cartes émojis sont déjà prêtes : on peut lancer tout de suite, ou les remplacer par des photos.
+  // Au memory, les six dernières photos de la famille sont déjà choisies : on peut lancer tout de suite, ou en changer.
+  // Pas encore assez de photos dans le fil : des cartes émojis complètent.
   useEffect(() => {
     if (!memory) return
     let fini = false
+    const dernieres = family.slice(0, 6).map((url) => ({ key: url, url }))
+    if (dernieres.length >= MEMORY_MIN) {
+      setPicks((p) => (p.length ? p : dernieres))
+      return
+    }
     void (async () => {
       try {
-        const choix = [...EMOJIS].sort(() => Math.random() - 0.5).slice(0, 6)
+        const choix = [...EMOJIS].sort(() => Math.random() - 0.5).slice(0, 6 - dernieres.length)
         const cartes = await Promise.all(choix.map((k, i) => carteEmoji(k, FONDS_CARTES[i % FONDS_CARTES.length])))
-        if (!fini) setPicks((p) => (p.length ? p : cartes.map((c, i) => ({ key: `emo-${choix[i]}`, url: URL.createObjectURL(c), blob: c }))))
+        if (!fini) setPicks((p) => (p.length ? p : [...dernieres, ...cartes.map((c, i) => ({ key: `emo-${choix[i]}`, url: URL.createObjectURL(c), blob: c }))]))
       } catch {
         /* sans cartes prêtes, on choisit ses photos comme avant */
       }
@@ -324,7 +333,7 @@ function NewGame({ kind, onClose, onStarted, against }: { kind: GameKind; onClos
     return () => {
       fini = true
     }
-  }, [memory])
+  }, [memory]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const toggle = (p: Pick) => {
     select()
@@ -388,8 +397,8 @@ function NewGame({ kind, onClose, onStarted, against }: { kind: GameKind; onClos
           <p className="mt-6 text-center text-sous font-semibold">Les photos des cartes</p>
           <p className="mt-0.5 text-center text-note text-brume">
             {picks.some((p) => p.key.startsWith('emo-'))
-              ? 'Des cartes émojis sont prêtes : lance la partie, ou touche-les pour mettre vos photos à la place.'
-              : `Choisis de ${MEMORY_MIN} à ${MEMORY_MAX} photos à partager : chacune fera une paire.`}{' '}
+              ? 'Pas encore assez de photos dans le fil : des cartes émojis complètent. Ajoute les tiennes depuis ton téléphone.'
+              : `Les photos du fil et des albums, ou de ton téléphone : de ${MEMORY_MIN} à ${MEMORY_MAX}, chacune fera une paire.`}{' '}
             {picks.length > 0 && `${picks.length} choisie${picks.length > 1 ? 's' : ''}.`}
           </p>
           <div className="mt-3 grid grid-cols-4 gap-2">

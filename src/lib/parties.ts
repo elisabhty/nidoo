@@ -27,8 +27,10 @@ export type BatailleState = Fin & {
   s2: number[][]
   dernier?: { c: number; par: 1 | 2 }
 }
-export type QdnRonde = { q: number; v: Record<string, string>; accord: boolean }
-export type QdnState = Fin & { q: number[]; i: number; votes: string[]; rondes: QdnRonde[]; accords: number }
+/** Une question : le numéro d'une des nôtres (QUESTIONS_QDN), ou le texte d'une question écrite par la famille. */
+export type QdnQuestion = number | string
+export type QdnRonde = { q: QdnQuestion; v: Record<string, string>; accord: boolean }
+export type QdnState = Fin & { q: QdnQuestion[]; i: number; votes: string[]; rondes: QdnRonde[]; accords: number }
 export type DessinRonde = { mot: string; dessin: Dessin; essais: string[]; trouve: boolean; par: string }
 export type DessinState = Fin & { n: number; i: number; phase: 'dessin' | 'devine'; dessin: Dessin | null; essais: string[]; rondes: DessinRonde[]; trouves: number }
 export type AnneeState = Fin & { photos: string[]; fait: string[]; annees?: number[]; reponses?: Record<string, number[]>; totaux?: Record<string, number> }
@@ -58,7 +60,8 @@ export const PARTIES: Record<PartieKind, { name: string; hint: string; art: stri
   quidenous: { name: 'Qui de nous ?', hint: 'Votez en secret', art: 'jeu-quidenous', min: 2, max: 8 },
   annee: { name: 'Devine l’année', hint: 'Dater une photo', art: 'jeu-annee', min: 2, max: 8 },
   telephone: { name: 'Téléphone', hint: 'Phrase, dessin…', art: 'jeu-telephone', min: 3, max: 8 },
-  tour: { name: 'La tour', hint: 'Ne tremble pas', art: 'jeu-tour', min: 2, max: 15 },
+  // à deux, toujours (Elisa, 29 nov. : « la tour max 2 joueurs ») : avec un proche, ou avec le panda
+  tour: { name: 'La tour', hint: 'Ne tremble pas', art: 'jeu-tour', min: 2, max: 2 },
 }
 
 export const ANNEE_MIN = 1850
@@ -128,6 +131,21 @@ export const QUESTIONS_QDN = [
   'serait le premier à sauter en parachute',
 ]
 export const QDN_MANCHES = 8
+
+/** Le texte d'une question de Qui de nous (sans « Qui de nous quatre » ni le point d'interrogation). */
+export const texteQdn = (q: QdnQuestion | undefined) => (typeof q === 'string' ? q : q === undefined ? '…' : (QUESTIONS_QDN[q] ?? '…'))
+/** Les questions qu'on écrit soi-même en lançant la partie (Elisa, 29 nov. : « max 3 par personne »). */
+export const QDN_PERSO_MAX = 3
+/** « Qui de nous quatre chante faux ? » → « chante faux » : sans le début ni le point d'interrogation. */
+export function nettoyerQuestion(t: string) {
+  return t
+    .replace(/\s+/g, ' ')
+    .trim()
+    .replace(/^qui\s+(de|d['’])\s*(nous|vous)(\s+(deux|trois|quatre|cinq|six|sept|huit|tous|toutes))?\s*/i, '')
+    .replace(/\s*\?+\s*$/, '')
+    .slice(0, 80)
+    .trim()
+}
 
 export function quiDeNous(n: number) {
   return n === 2 ? 'Qui de nous deux' : `Qui de nous ${['', '', 'deux', 'trois', 'quatre', 'cinq', 'six', 'sept', 'huit'][n] ?? n}`
