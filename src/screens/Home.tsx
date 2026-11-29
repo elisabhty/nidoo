@@ -22,7 +22,7 @@ import { PersonnageSheet, WidgetsSheet } from '../components/monPersonnage'
 import { useConfort } from '../lib/confort'
 import { surRituel } from '../lib/rituels'
 import { StarsSheet } from '../components/stars'
-import { Art, Avatar, choisir, montrerDans } from '../components/ui'
+import { Art, Avatar, choisir, montrerDans, Volet } from '../components/ui'
 import type { AventAction } from '../lib/avent'
 import { challengeOfDay } from '../lib/data'
 import { demanderOrganiser } from '../lib/demandes'
@@ -34,7 +34,8 @@ import { GAMES } from '../lib/jeux'
 import { PARTIES } from '../lib/parties'
 import { useHome } from '../lib/store'
 import type { Drawing, FamEvent, Member } from '../lib/types'
-import { familyLabel, finDe, greeting, isToday, nextOccurrence, season } from '../lib/util'
+import { familyLabel, finDe, greeting, isToday, nextOccurrence, season, todayKey } from '../lib/util'
+import { plantOf } from '../lib/data'
 import type { Go } from '../App'
 import { SCENES_JOUEES } from '../lib/scenes'
 
@@ -133,6 +134,34 @@ export default function Home({ go, active = true }: { go: (t: Go) => void; activ
     go('organiser')
   }
   const lieux = useLieux(aventAction)
+  // « À retenir » : seulement quand il y a quelque chose (une attention, une date proche, des tâches, une nouvelle)
+  const [momentPresent, setMomentPresent] = useState(false)
+  const aRetenir = momentPresent || simple || !!evenementAvenir || tachesRestantes > 0 || !!nouvelle
+  // les trois lieux de la maison, chacun avec un mot sur ce qui l'attend
+  const aujourdHui = todayKey()
+  const nourri = state.cares.some((c) => c.item_key === 'compagnon' && c.day === aujourdHui)
+  const arrose = state.cares.some((c) => c.item_key === 'potager' && c.day === aujourdHui)
+  const aCueillir = state.plots.some((p) => {
+    const info = plantOf(p.plant)
+    return !!info && p.growth >= info.ripe
+  })
+  const lieuxMaison = [
+    {
+      k: 'compagnon' as const,
+      label: 'Compagnon',
+      icon: state.pet ? <PetFigure pet={state.pet} className="h-12 w-12" /> : <Art name="pet-chat" size={46} />,
+      etat: !state.pet ? 'À adopter' : nourri ? `${state.pet.name} est repu` : `${state.pet.name} a faim`,
+      attend: !!state.pet && !nourri,
+    },
+    {
+      k: 'potager' as const,
+      label: 'Potager',
+      icon: <Art name={state.plots[0]?.plant ?? 'plant-pousse'} size={46} />,
+      etat: !houseItems.includes('potager') ? 'À installer' : aCueillir ? 'À cueillir' : !state.plots.length ? 'À semer' : arrose ? 'Arrosé' : 'À arroser',
+      attend: houseItems.includes('potager') && (aCueillir || (!!state.plots.length && !arrose)),
+    },
+    { k: 'centre' as const, label: 'Boutiques', icon: <Art name="centre-commercial" size={48} />, etat: 'Déco et graines', attend: false },
+  ]
   const av = useAvent()
   const caseDuJour = av.visible && av.aOuvrir.includes(av.today)
   // Le bouton d'une case du calendrier de l'Avent : on ferme le calendrier pour ouvrir le bon endroit
@@ -267,15 +296,14 @@ export default function Home({ go, active = true }: { go: (t: Go) => void; activ
           {!simple && (
             <section className="mx-4 mt-5" aria-labelledby="home-lieux">
               <h2 id="home-lieux" className="mb-2 px-1 font-rond text-titre3">Dans la maison</h2>
+              {/* chaque lieu dit d'un mot où il en est (« Miel a faim », « À arroser ») : on comprend tout de suite
+                  ce qu'il y a à faire, et ce qui attend est en couleur */}
               <div className="maison-lieux">
-                {[
-                  { k: 'compagnon' as const, label: 'Compagnon', icon: state.pet ? <PetFigure pet={state.pet} className="h-12 w-12" /> : <Art name="pet-chat" size={46} /> },
-                  { k: 'potager' as const, label: 'Potager', icon: <Art name={state.plots[0]?.plant ?? 'plant-pousse'} size={46} /> },
-                  { k: 'centre' as const, label: 'Boutiques', icon: <Art name="centre-commercial" size={48} /> },
-                ].map(({ k, label, icon }) => (
-                  <button key={k} type="button" onClick={() => (tap(), lieux.open({ k }))} className="maison-lieu presse">
+                {lieuxMaison.map(({ k, label, icon, etat, attend }) => (
+                  <button key={k} type="button" onClick={() => (tap(), lieux.open({ k }))} className="maison-lieu presse" aria-label={`${label} : ${etat}`}>
                     <span className="maison-lieu-image" aria-hidden="true">{icon}</span>
-                    <span className="text-note font-extrabold text-encre">{label}</span>
+                    <span className="text-note font-extrabold text-encre" aria-hidden="true">{label}</span>
+                    <span className={`-mt-1 line-clamp-1 text-legende font-semibold ${attend ? 'text-[#A4502A]' : 'text-brume'}`} aria-hidden="true">{etat}</span>
                   </button>
                 ))}
               </div>
@@ -299,8 +327,49 @@ export default function Home({ go, active = true }: { go: (t: Go) => void; activ
             </section>
           ) : null}
 
+          {/* À retenir : ce qui concerne la famille maintenant (une attention reçue, la date qui arrive, les tâches,
+              la dernière nouvelle du fil). Rien à retenir : la partie ne s'affiche pas (pas de lignes « vides »). */}
+          <Volet ouvert={aRetenir}>
+          <section className="maison-retenir mx-4 mt-6 min-w-0" aria-labelledby="home-retenir">
+            <h2 id="home-retenir" className="mb-2 px-1 font-rond text-titre3">À retenir</h2>
+            <div className="maison-rappels">
+              <CarteDuMoment onAction={surMoment} onPresence={setMomentPresent} />
+              {(evenementAvenir || simple) && (
+                <LigneMaison
+                  titre={evenementAvenir?.title ?? 'Agenda'}
+                  detail={evenementAvenir ? `Agenda · ${evenementAvenir.label}` : 'Voir les dates de la famille'}
+                  icone={<CalendarDays size={20} />}
+                  teinte="peche"
+                  onClick={() => {
+                    if (!evenementAvenir?.event) return organiser('agenda')
+                    setSheet({ k: 'evenement', e: evenementAvenir.event, at: evenementAvenir.at })
+                  }}
+                />
+              )}
+              {!simple && tachesRestantes > 0 && (
+                <LigneMaison
+                  titre="Liste de tâches"
+                  detail={`${tachesRestantes} tâche${tachesRestantes > 1 ? 's' : ''} à faire`}
+                  icone={<ListChecks size={20} />}
+                  teinte="menthe"
+                  onClick={() => organiser('tache')}
+                />
+              )}
+              {!simple && nouvelle && (
+                <LigneMaison
+                  titre="Dans le fil"
+                  detail={`${nouvelle.label} · ${nouvelle.title}`}
+                  icone={<PortraitNouvelle h={nouvelle} />}
+                  teinte="lavande"
+                  onClick={() => go('fil')}
+                />
+              )}
+            </div>
+          </section>
+          </Volet>
+
           {!simple && (
-            <section className="mx-4 mt-5" aria-labelledby="home-activites">
+            <section className="mx-4 mt-6" aria-labelledby="home-activites">
               <div className="mb-2 flex flex-wrap items-center justify-between gap-x-2 px-1">
                 <h2 id="home-activites" className="font-rond text-titre3">À faire ensemble</h2>
                 {tours.length === 1 && (
@@ -333,45 +402,6 @@ export default function Home({ go, active = true }: { go: (t: Go) => void; activ
             </section>
           )}
 
-          <div className="maison-en-bref mx-4 mt-6">
-            <section className="maison-retenir min-w-0" aria-labelledby="home-retenir">
-              <h2 id="home-retenir" className="mb-2 px-1 font-rond text-titre3">À retenir</h2>
-              <div className="maison-rappels">
-                <CarteDuMoment onAction={surMoment} />
-                <LigneMaison
-                  titre={evenementAvenir?.title ?? 'Agenda'}
-                  detail={evenementAvenir ? `Agenda · ${evenementAvenir.label}` : 'Voir les dates de la famille'}
-                  icone={<CalendarDays size={20} />}
-                  teinte="peche"
-                  onClick={() => {
-                    if (!evenementAvenir?.event) return organiser('agenda')
-                    setSheet({ k: 'evenement', e: evenementAvenir.event, at: evenementAvenir.at })
-                  }}
-                />
-                {!simple && (
-                  <>
-                    <LigneMaison
-                      titre="Liste de tâches"
-                      detail={tachesRestantes ? `${tachesRestantes} tâche${tachesRestantes > 1 ? 's' : ''} à faire` : 'Aucune tâche en cours'}
-                      icone={<ListChecks size={20} />}
-                      teinte="menthe"
-                      onClick={() => organiser('tache')}
-                    />
-                    {nouvelle && (
-                      <LigneMaison
-                        titre="Dans le fil"
-                        detail={`${nouvelle.label} · ${nouvelle.title}`}
-                        icone={<PortraitNouvelle h={nouvelle} />}
-                        teinte="lavande"
-                        onClick={() => go('fil')}
-                      />
-                    )}
-                  </>
-                )}
-              </div>
-            </section>
-
-          </div>
 
         </div>
       </div>

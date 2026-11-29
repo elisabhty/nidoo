@@ -39,8 +39,8 @@ export function DefisDuJour({ avent, onOpen }: { avent: null | { aOuvrir: boolea
     ...(avent ? [{ k: 'avent' as const, art: 'avent-sapin-mini', titre: 'Calendrier de l’Avent', texte: avent.aOuvrir ? 'La case du jour t’attend' : 'Case du jour ouverte', fait: !avent.aOuvrir, etoiles: avent.etoiles }] : []),
   ]
   return (
-    <section className="mt-4" aria-labelledby="home-defis">
-      <h3 id="home-defis" className="mb-2 px-1 font-rond text-corps font-extrabold">Défis du jour</h3>
+    // sous « À faire ensemble », sans titre de plus : le nom de chaque défi suffit (Elisa, 29 nov. : « pas trop de choses »)
+    <section className="mt-2.5" aria-label="Défis du jour">
       <div className="maison-defis">
         {lignes.map((l) => (
           <button
@@ -53,7 +53,11 @@ export function DefisDuJour({ avent, onOpen }: { avent: null | { aOuvrir: boolea
             <span className="maison-defi-visuel" aria-hidden="true"><Art name={l.art} size={42} /></span>
             <span className="min-w-0">
               <span className="block text-sous font-extrabold leading-tight">{l.titre}</span>
-              <span className="maison-defi-detail mt-1 line-clamp-2 text-legende leading-snug">{l.aide ?? l.texte}</span>
+              {/* une ligne seulement quand elle apprend quelque chose (« 2 réponses à lire », « 3 essais sur 6 ») ;
+                  la question et le thème du jour se découvrent en touchant */}
+              {(l.aide || (l.k === 'mot' && monMot) || l.k === 'avent') && (
+                <span className="maison-defi-detail mt-0.5 line-clamp-2 text-legende font-semibold leading-snug">{l.aide ?? l.texte}</span>
+              )}
             </span>
             {l.fait ? (
               <span className="maison-defi-etat" aria-hidden="true"><Check size={14} strokeWidth={3} /></span>

@@ -1,6 +1,6 @@
 import { Capacitor } from '@capacitor/core'
 import { ALargeSmall, ChevronRight, LayoutGrid, type LucideIcon } from 'lucide-react'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { confettis } from '../lib/fete'
 import { success, tap } from '../lib/haptic'
 import { anniversaireDe, naissanceEnAttente, naissanceProfil } from '../lib/naissance'
@@ -90,7 +90,8 @@ type Carte = {
   plusTard?: () => void
 }
 
-export function CarteDuMoment({ onAction }: { onAction: (a: ActionMoment) => void }) {
+/** onPresence : dit s'il y a une carte à montrer (l'accueil replie « À retenir » quand il n'y a rien). */
+export function CarteDuMoment({ onAction, onPresence }: { onAction: (a: ActionMoment) => void; onPresence?: (b: boolean) => void }) {
   const { state } = useHome()
   const { me, members, events } = state
   const confort = useConfort()
@@ -230,6 +231,9 @@ export function CarteDuMoment({ onAction }: { onAction: (a: ActionMoment) => voi
   const derniere = useRef<Carte | null>(null)
   if (carte) derniere.current = carte
   const montree = carte ?? derniere.current
+  // avant d'être dessinée : l'accueil sait tout de suite s'il y a quelque chose à retenir (rien ne bouge au lancement)
+  const presente = !!carte
+  useLayoutEffect(() => onPresence?.(presente), [presente]) // eslint-disable-line react-hooks/exhaustive-deps
   // une humeur donnée ailleurs (le portrait en haut) : la carte d'humeur se range aussi
   useEffect(() => {
     if (isToday(me.mood_at) && carte?.k === 'humeur') setRepos(true)
