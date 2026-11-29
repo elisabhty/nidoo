@@ -439,7 +439,9 @@ export function SondageCompose({ question0 = '', photo0, onClose, envoyer }: { q
               maxLength={80}
               enterKeyHint={i === options.length - 1 && options.length >= 2 ? 'done' : 'next'}
               onChange={(e) => setOptions((x) => x.map((v, j) => (j === i ? e.target.value : v)))}
-              onFocus={(e) => { const el = e.currentTarget; window.setTimeout(() => montrerDans(el, 'nearest'), 320) }}
+              // la dernière réponse : on descend tout en bas, pour voir aussi « Ajouter une réponse » juste dessous
+              // (montrer seulement le champ arrêtait la descente lancée par « Ajouter », et le bouton restait caché)
+              onFocus={(e) => { const el = e.currentTarget; window.setTimeout(() => (i === options.length - 1 ? enBas() : montrerDans(el, 'nearest')), 320) }}
               onKeyDown={(e) => {
                 if (e.key !== 'Enter') return
                 e.preventDefault()
