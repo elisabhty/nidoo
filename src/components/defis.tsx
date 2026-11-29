@@ -84,7 +84,7 @@ export function DefisDuJour({ avent, onOpen, enHaut = false }: { avent: null | {
               <span className="maison-defi-visuel" aria-hidden="true"><Art name={l.art} size={42} /></span>
               <span className="min-w-0">
                 <span className="block text-sous font-extrabold leading-tight">{l.titre}</span>
-                <span className="maison-defi-detail mt-0.5 line-clamp-2 text-legende font-semibold leading-snug">{l.aide ?? l.texte}</span>
+                <span className="maison-defi-detail mt-0.5 line-clamp-3 text-legende font-semibold leading-snug">{l.aide ?? l.texte}</span>
               </span>
               {l.fait ? (
                 <span className="maison-defi-etat" aria-hidden="true"><Check size={14} strokeWidth={3} /></span>
