@@ -1,4 +1,4 @@
-import { ALargeSmall, Baby, BellRing, Check, CircleHelp, Glasses, Clock, Copy, Crown, House as HouseIcon, LayoutGrid, LogOut, Mail, Pencil, Plus, RefreshCw, Share, ShieldCheck, Timer, Trash2, UserRound, Volume2 } from 'lucide-react'
+import { ALargeSmall, Baby, BellRing, Cake, Check, CircleHelp, Glasses, Clock, Copy, Crown, House as HouseIcon, LayoutGrid, LogOut, Mail, Pencil, Plus, RefreshCw, Share, ShieldCheck, Timer, Trash2, UserRound, Volume2 } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
 import House from '../components/House'
 import { careFor, careTodo, gardenKeys } from '../components/care'
@@ -20,6 +20,8 @@ import { dayLabel, errorText, familyLabel, isToday, timeLabel } from '../lib/uti
 import { upcoming } from './Home'
 import { HousePicker } from '../components/pickers'
 import { PersonnageSheet, WidgetsSheet } from '../components/monPersonnage'
+import { MonAnniversaireSheet } from '../components/monAnniversaire'
+import { jourMois, monAnniversaire } from '../lib/naissance'
 import { dateVersion, etatMaj, verifier } from '../lib/majDistance'
 import Onboarding from './Onboarding'
 import { OuEstApercu, OuEstPage } from '../components/ouEst'
@@ -32,7 +34,7 @@ import { HEURE_QUESTION, reglerRituel, rituelActif } from '../lib/rituels'
 import { reponseNotifications } from '../lib/notifications'
 import { Capacitor } from '@capacitor/core'
 
-type Open = null | 'profil' | 'maison' | 'plus' | 'compte' | 'ajouter' | 'widgets'
+type Open = null | 'profil' | 'maison' | 'plus' | 'compte' | 'ajouter' | 'widgets' | 'anniversaire'
 
 /** Taille des widgets iOS : petit 158 × 158, moyen 338 × 158, grand 338 × 354. */
 function Tuile({ title, hint, locked, wide, large, children }: { title: string; hint?: string; locked?: boolean; wide?: boolean; large?: boolean; children: ReactNode }) {
@@ -491,7 +493,8 @@ export default function Family({ onGuide }: { onGuide: () => void }) {
           <ConfortRows />
           <RappelRow />
           <DirectRow />
-          <Row icon={<UserRound size={17} strokeWidth={2.4} />} label="Mon personnage" value={me.display_name} onClick={() => setSheet('profil')} last={api.mode !== 'supabase'} />
+          <Row icon={<UserRound size={17} strokeWidth={2.4} />} label="Mon personnage" value={me.display_name} onClick={() => setSheet('profil')} />
+          <MonAnniversaireRow onClick={() => setSheet('anniversaire')} last={api.mode !== 'supabase'} />
           {api.mode === 'supabase' && <Row icon={<Mail size={16} strokeWidth={2.4} />} tint="#5AA3E0" label="Sauvegarder mon compte" value={linked ? 'Activé' : undefined} onClick={() => setSheet('compte')} last />}
         </div>
         <div className="groupe mx-4 mt-5 shadow-carte">
@@ -533,6 +536,7 @@ export default function Family({ onGuide }: { onGuide: () => void }) {
       </Screen>
 
       {sheet === 'profil' && <PersonnageSheet onClose={() => setSheet(null)} />}
+      {sheet === 'anniversaire' && <MonAnniversaireSheet onClose={() => setSheet(null)} />}
 
       {sheet === 'maison' && (
         <Sheet title="Notre maison" onClose={() => setSheet(null)}>
@@ -651,6 +655,23 @@ function ConfortRows() {
 }
 
 /** Le rappel du soir pour la question du jour (appli iPhone, notifications autorisées). */
+/** Mon anniversaire : le jour, et s'il est dans l'agenda de la famille (mon accord). */
+function MonAnniversaireRow({ onClick, last }: { onClick: () => void; last?: boolean }) {
+  const { state } = useHome()
+  const a = monAnniversaire(state.me, state.events)
+  return (
+    <Row
+      icon={<Cake size={17} strokeWidth={2.4} />}
+      tint="#F58B5C"
+      label="Mon anniversaire"
+      hint={a ? (a.e ? 'Dans l’agenda de la famille' : 'Rien que pour toi') : undefined}
+      value={a ? jourMois(a.mmjj) : 'Ajouter'}
+      onClick={onClick}
+      last={last}
+    />
+  )
+}
+
 function RappelRow() {
   const { state } = useHome()
   const [on, setOn] = useState(rituelActif)

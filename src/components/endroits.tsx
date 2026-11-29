@@ -16,6 +16,11 @@ import { ChampLieu } from './champLieu'
 import { PastilleEndroit } from './iconeEndroit'
 import { Avatar, Btn, ChampRequis, CHAMP_REQUIS, confirmer, Sheet } from './ui'
 
+/** L'événement d'un proche qu'on n'a pas le droit de changer : on passe au suivant (comme avant, sans bruit). */
+const sautAuteur = (e: unknown) => {
+  if (!(e instanceof Error && e.message === 'AUTEUR_SEUL')) throw e
+}
+
 type Point = { lat: number; lon: number; texte: string; de: string }
 
 /** La fiche d'un lieu. `endroit` absent : un nouveau. `onFait` : le nom enregistré (null : retiré). */
@@ -95,7 +100,7 @@ export function EndroitSheet({ endroit, onClose, onFait }: { endroit?: Endroit; 
         await a.enregistrerEndroit(fid, { id: endroit?.id, nom: propre, adresse: texte, lat, lon, rayon_m: rayon })
         // renommée : les événements qui avaient son ancien nom pour lieu prennent le nouveau
         if (ancien && cle(ancien) !== cle(propre)) {
-          for (const e of state.events.filter((x) => x.lieu && cle(x.lieu) === cle(ancien))) await a.updateEvent(e.id, { lieu: propre })
+          for (const e of state.events.filter((x) => x.lieu && cle(x.lieu) === cle(ancien))) await a.updateEvent(e.id, { lieu: propre }).catch(sautAuteur)
         }
       },
       undefined,
@@ -122,7 +127,7 @@ export function EndroitSheet({ endroit, onClose, onFait }: { endroit?: Endroit; 
         await a.supprimerEndroit(fid, endroit.id)
         // les événements qui y avaient lieu gardent l'adresse en entier : rien ne se perd
         const complet = lieuComplet(endroit.nom, [endroit])
-        if (complet !== endroit.nom) for (const e of avecLui) await a.updateEvent(e.id, { lieu: complet.slice(0, 200) })
+        if (complet !== endroit.nom) for (const e of avecLui) await a.updateEvent(e.id, { lieu: complet.slice(0, 200) }).catch(sautAuteur)
       },
       undefined,
       (st) => ({ ...st, endroits: st.endroits.filter((x) => x.id !== endroit.id) }),

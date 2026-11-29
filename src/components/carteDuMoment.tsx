@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { moodOf } from '../lib/data'
 import { confettis } from '../lib/fete'
 import { success, tap } from '../lib/haptic'
-import { anniversaireDe, naissanceEnAttente } from '../lib/naissance'
+import { anniversaireDe, naissanceEnAttente, naissanceProfil } from '../lib/naissance'
 import { demanderNotifications, noterNotifications, premiereNotification, reponseNotifications } from '../lib/notifications'
 import { planifierRituels, HEURE_QUESTION } from '../lib/rituels'
 import { cleSemaine, laSemaine, momentDeLaSemaine, resumeSemaine, type Semaine } from '../lib/semaine'
@@ -204,11 +204,12 @@ export function CarteDuMoment({ onAction }: { onAction: (a: ActionMoment) => voi
         cta: { label: 'Essayer', go: () => (success(), reglerModeSimple(true), ranger('simple')) },
         plusTard: () => ranger('simple'),
       })
-    if (!anniversaireDe(me, events) && !naissanceEnAttente() && !vu('naissance'))
+    // (gardé dans mon profil, rien que pour moi : c'est mon choix, on ne le redemande pas)
+    if (!anniversaireDe(me, events) && !naissanceEnAttente() && !naissanceProfil() && !vu('naissance'))
       cartes.push({
         k: 'naissance',
         titre: 'Et ton anniversaire ?',
-        texte: 'Ajoute-le à l’agenda : la famille ne l’oubliera pas.',
+        texte: 'Donne-le une fois : l’agenda de la famille le reprend tout seul.',
         visuel: <Art name="picto-gateau" size={48} />,
         cta: { label: 'Ajouter', go: () => (ranger('naissance'), onAction({ k: 'naissance' })) },
         plusTard: () => ranger('naissance'),

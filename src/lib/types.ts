@@ -6,7 +6,8 @@ import type { WeeklyState } from './weekly'
 export type HouseType = 'maison' | 'appartement' | 'chalet'
 export type ThoughtKind = 'coeur' | 'calin' | 'courage' | 'bisou' | 'mot'
 export type ListKind = 'course' | 'tache'
-export type EventKind = 'anniversaire' | 'rdv' | 'evenement'
+/** Les catégories de l'agenda (src/lib/categories.ts). */
+export type EventKind = 'anniversaire' | 'rdv' | 'repas' | 'sortie' | 'vacances' | 'evenement' | 'autre'
 
 export type Family = {
   id: string

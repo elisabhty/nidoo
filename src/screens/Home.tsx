@@ -16,6 +16,7 @@ import { myTurns } from '../components/jeux'
 import { useLieux } from '../components/lieux'
 import { PetFigure } from '../components/pet'
 import { ComposeSheet, EventDetailSheet, EventSheet, MoodSheet, ThoughtSheet } from '../components/sheets'
+import { MonAnniversaireSheet } from '../components/monAnniversaire'
 import { CarteDuMoment, humeurCourte, SemaineSheet, type ActionMoment } from '../components/carteDuMoment'
 import { PersonnageSheet, WidgetsSheet } from '../components/monPersonnage'
 import { useConfort } from '../lib/confort'
@@ -475,7 +476,8 @@ export default function Home({ go, active = true }: { go: (t: Go) => void; activ
       {sheet?.k === 'mot' && <MotPage onClose={() => setSheet(null)} />}
       {sheet?.k === 'petit' && <PetitSheet depart={sheet.p} onClose={() => setSheet(null)} />}
       {sheet?.k === 'semaine' && <SemaineSheet onClose={() => setSheet(null)} onFil={() => (setSheet(null), go('fil'))} />}
-      {sheet?.k === 'naissance' && <EventSheet kind="anniversaire" titre0={me.display_name} qui0={[me.id]} onClose={() => setSheet(null)} />}
+      {/* mon anniversaire : une seule fois, dans mon profil, avec mon accord pour l'agenda (Elisa, 29 nov.) */}
+      {sheet?.k === 'naissance' && <MonAnniversaireSheet onClose={() => setSheet(null)} />}
       {sheet?.k === 'perso' && <PersonnageSheet onClose={() => setSheet(null)} />}
       {sheet?.k === 'widgets' && <WidgetsSheet onClose={() => setSheet(null)} />}
       {sheet?.k === 'explorer' && (

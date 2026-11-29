@@ -45,6 +45,7 @@ export async function ajouterNaissance(api: Backend, familyId: string, me: Membe
     const d = new Date(new Date().getFullYear(), mm - 1, jj, 9)
     await api.addEvent(familyId, me.id, { title: me.display_name, kind: 'anniversaire', starts_at: d.toISOString(), all_day: true, yearly: true, members: [me.id] })
     retenirNaissance(null)
+    retenirProfil(mmjj)
     return true
   } catch {
     return false // on réessaiera au prochain lancement
@@ -52,3 +53,57 @@ export async function ajouterNaissance(api: Backend, familyId: string, me: Membe
     enCours = false
   }
 }
+
+// ───────── Mon anniversaire, dans mon profil (Elisa, 29 novembre) ─────────
+// La date se donne une seule fois, dans Famille › Réglages › Mon anniversaire, avec mon accord pour la montrer :
+// « Dans l'agenda de la famille ». Partagée, elle EST l'anniversaire de l'agenda (lié à moi, chaque année) ;
+// gardée pour moi, elle reste sur ce téléphone, et l'agenda me propose de la reprendre d'un toucher.
+
+const PROFIL = 'nidoo.naissance.profil'
+
+/** La date de mon profil (« MM-JJ »), gardée sur ce téléphone. */
+export function naissanceProfil(): string | null {
+  try {
+    const v = localStorage.getItem(PROFIL)
+    return v && /^\d{2}-\d{2}$/.test(v) ? v : null
+  } catch {
+    return null
+  }
+}
+export function retenirProfil(mmjj: string | null) {
+  try {
+    if (mmjj) localStorage.setItem(PROFIL, mmjj)
+    else localStorage.removeItem(PROFIL)
+  } catch {
+    /* tant pis : elle reste dans l'agenda si elle y est */
+  }
+}
+
+const pad = (n: number) => String(n).padStart(2, '0')
+/** « 03-12 » d'une date (l'heure locale). */
+export const mmjjDe = (d: Date) => `${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+/** Le jour de l'anniversaire cette année, à 9 h (comme les anniversaires de l'agenda). */
+export const dateAnniv = (mmjj: string, annee = new Date().getFullYear()) => {
+  const [mm, jj] = mmjj.split('-').map(Number)
+  return new Date(annee, mm - 1, jj, 9)
+}
+/** « 12 mars » */
+export const jourMois = (mmjj: string) => dateAnniv(mmjj, 2024).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })
+
+/** Mon anniversaire : celui de l'agenda (partagé), sinon celui de mon profil (gardé pour moi). */
+export function monAnniversaire(me: Pick<Member, 'id' | 'display_name'>, events: FamEvent[]): { mmjj: string; e?: FamEvent } | null {
+  const e = anniversaireDe(me, events)
+  if (e) return { mmjj: mmjjDe(new Date(e.starts_at)), e }
+  const p = naissanceProfil()
+  return p ? { mmjj: p } : null
+}
+
+/** L'anniversaire à mettre dans l'agenda, lié à moi. */
+export const anniversaireAAjouter = (me: Pick<Member, 'id' | 'display_name'>, mmjj: string) => ({
+  title: me.display_name,
+  kind: 'anniversaire' as const,
+  starts_at: dateAnniv(mmjj).toISOString(),
+  all_day: true,
+  yearly: true,
+  members: [me.id],
+})

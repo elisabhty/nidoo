@@ -207,7 +207,7 @@
           quand += journee ? ' · toute la journée' : ' · ' + heure(d)
           $('quand').textContent = quand
           // le genre, avec son image
-          var genres = { evenement: ['Événement', 'picto-fete'], rdv: ['Rendez-vous', 'picto-lieu'], anniversaire: ['Anniversaire', 'picto-gateau'] }
+          var genres = { evenement: ['Événement', 'picto-fete'], rdv: ['Rendez-vous', 'picto-rdv'], anniversaire: ['Anniversaire', 'picto-gateau'], repas: ['Repas en famille', 'picto-repas'], sortie: ['Sortie', 'picto-sortie'], vacances: ['Vacances', 'picto-vacances'], autre: ['Autre', 'picto-autre'] }
           var g = genre && genres[genre.valeur.trim()]
           if (g) {
             $('genre-nom').textContent = g[0]
