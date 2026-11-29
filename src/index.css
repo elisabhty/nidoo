@@ -1255,3 +1255,7 @@ button.choix-perso { outline: none; -webkit-tap-highlight-color: transparent; }
 
 /* Qui de nous : les marches du podium montent du sol, l'une après l'autre (Elisa, 29 nov.) */
 @keyframes podiumMonte { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+/* le trait de la vidéo sur tout l'écran : fin, blanc, et un rond qu'on fait glisser */
+.video-trait { -webkit-appearance: none; appearance: none; background: transparent; }
+.video-trait::-webkit-slider-runnable-track { height: 4px; border-radius: 9999px; background: linear-gradient(to right, #fff var(--fini), rgba(255, 255, 255, 0.3) var(--fini)); }
+.video-trait::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; margin-top: -6px; border-radius: 9999px; background: #fff; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4); }
