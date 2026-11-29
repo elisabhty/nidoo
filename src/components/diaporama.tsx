@@ -1,0 +1,846 @@
+// Le diaporama d'un album : on le prépare (les photos, leur cadre, un texte, un sticker, un effet, la musique), on le
+// regarde en plein écran, et d'un geste on l'envoie sur la télé, on le partage, on le garde dans l'album ou on le
+// publie dans le fil. Le dessin et la vidéo sont dans src/lib/diaporama.ts.
+import {
+  ArrowLeft, ArrowRight, Ban, Check, ChevronLeft, ChevronRight, Circle, Crop, Heart, Music, Pause, PartyPopper, Play,
+  Plus, Send, Settings2, Share2, Smile, Snowflake, Sparkles, Star, Trash2, Tv, Type, X, FolderDown, RotateCcw,
+} from 'lucide-react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
+import { select, success, tap } from '../lib/haptic'
+import { useHome } from '../lib/store'
+import type { Folder, FolderItem } from '../lib/types'
+import { errorText } from '../lib/util'
+import { VIDEO_FIL_MAX_S } from '../lib/video'
+import {
+  chargerMusique, chargerRessources, musiquesDispo, COULEURS, dessiner, DUREES, dureeTotale, EFFETS, enVideo, FIN, FORMATS, garderDiaporama, INTRO,
+  instant, lireDiaporama, MAX_PHOTOS, MUSIQUES, nouveauDiaporama, ratioDe, STICKERS_DIAPO, TRANSITIONS, volumeA,
+  type Diapo, type Diaporama, type Effet, type Ressources, type StyleTexte, type Video,
+} from '../lib/diaporama'
+import { Cadrage } from './cadrage'
+import { Btn, Sheet } from './ui'
+
+const ICONES_EFFETS: Record<string, ReactNode> = {
+  aucun: <Ban size={20} />,
+  confettis: <PartyPopper size={20} />,
+  coeurs: <Heart size={20} />,
+  etoiles: <Star size={20} />,
+  bulles: <Circle size={20} />,
+  neige: <Snowflake size={20} />,
+}
+const STYLES: { cle: StyleTexte; nom: string }[] = [
+  { cle: 'simple', nom: 'Simple' },
+  { cle: 'surligne', nom: 'Surligné' },
+  { cle: 'etiquette', nom: 'Étiquette' },
+]
+const PLACES = [
+  { y: 0.16, nom: 'En haut' },
+  { y: 0.5, nom: 'Au milieu' },
+  { y: 0.82, nom: 'En bas' },
+]
+const TAILLES = [
+  { v: 0.16, nom: 'Petit' },
+  { v: 0.24, nom: 'Moyen' },
+  { v: 0.34, nom: 'Grand' },
+]
+
+/** Le bouton qui ouvre le diaporama d'un album (à partir de deux photos). */
+export function BoutonDiaporama({ folder, photos }: { folder: Folder; photos: FolderItem[] }) {
+  const [ouvert, setOuvert] = useState(false)
+  const pretes = photos.filter((p) => p.image_url && !p.id.startsWith('envoi-'))
+  if (pretes.length < 2) return null
+  return (
+    <>
+      <button onClick={() => { tap(); setOuvert(true) }} className="presse flex min-h-11 items-center gap-1.5 rounded-full bg-teinte-doux px-3.5 text-sous font-semibold text-teinte-fonce">
+        <Play size={15} fill="currentColor" strokeWidth={0} /> Diaporama
+      </button>
+      {ouvert && <EditeurDiaporama folder={folder} photos={pretes} onClose={() => setOuvert(false)} />}
+    </>
+  )
+}
+
+function useRessources(d: Diaporama | null) {
+  const res = useRef<Ressources>({ images: new Map(), stickers: new Map() })
+  const [version, setVersion] = useState(0)
+  const cle = d ? `${d.format}|${d.diapos.map((x) => x.url + (x.sticker?.cle ?? '')).join(',')}` : ''
+  useEffect(() => {
+    if (!d) return
+    let vivant = true
+    void (async () => {
+      // la police ronde de Nidoo, avant de dessiner le moindre texte
+      await document.fonts?.load('800 40px "Nunito Variable"').catch(() => undefined)
+      await chargerRessources(d, res.current)
+      if (vivant) setVersion((v) => v + 1)
+    })()
+    return () => {
+      vivant = false
+    }
+  }, [cle]) // eslint-disable-line react-hooks/exhaustive-deps
+  return { res: res.current, version }
+}
+
+type Feuille = null | 'reglages' | 'photos'
+type Mode = null | 'texte' | 'sticker' | 'effet'
+
+function EditeurDiaporama({ folder, photos, onClose }: { folder: Folder; photos: FolderItem[]; onClose: () => void }) {
+  const [d, setD] = useState<Diaporama | null>(null)
+  const [sel, setSel] = useState(0)
+  const [feuille, setFeuille] = useState<Feuille>(null)
+  // régler le texte, le sticker ou l'effet de la photo : sous l'aperçu, qui reste visible
+  const [mode, setMode] = useState<Mode>(null)
+  const [cadrer, setCadrer] = useState(false)
+  const [lecture, setLecture] = useState(false)
+  // les photos de l'album, des plus anciennes aux plus récentes (l'ordre de l'histoire)
+  const album = useMemo(() => [...photos].sort((a, b) => a.created_at.localeCompare(b.created_at)).map((p) => ({ id: p.id, url: p.image_url! })), [photos])
+
+  // le brouillon de cet album, s'il y en a un (ses photos remises à jour : les liens changent) ; sinon un nouveau
+  useEffect(() => {
+    let vivant = true
+    void lireDiaporama(folder.id).then((b) => {
+      if (!vivant) return
+      const urls = new Map(album.map((p) => [p.id, p.url]))
+      const repris = b ? { ...b, diapos: b.diapos.filter((x) => urls.has(x.id)).map((x) => ({ ...x, url: urls.get(x.id)! })) } : null
+      setD(repris && repris.diapos.length >= 1 ? repris : nouveauDiaporama(folder.id, folder.name, album))
+    })
+    return () => {
+      vivant = false
+    }
+  }, [folder.id]) // eslint-disable-line react-hooks/exhaustive-deps
+  // gardé sur le téléphone à chaque changement
+  useEffect(() => {
+    if (!d) return
+    const t = window.setTimeout(() => void garderDiaporama(d), 400)
+    return () => window.clearTimeout(t)
+  }, [d])
+
+  const { res, version } = useRessources(d)
+  const [dispo, setDispo] = useState<Set<string> | null>(null)
+  useEffect(() => {
+    void musiquesDispo().then(setDispo)
+  }, [])
+  const diapo = d?.diapos[Math.min(sel, (d?.diapos.length ?? 1) - 1)]
+  const changer = (f: (x: Diapo) => Diapo) => setD((v) => (v ? { ...v, diapos: v.diapos.map((x, k) => (k === sel ? f(x) : x)) } : v))
+  const regler = (p: Partial<Diaporama>) => setD((v) => (v ? { ...v, ...p } : v))
+
+  // l'aperçu : la photo choisie, qui se joue en boucle (figée pendant qu'on la règle, pour bien voir son texte)
+  const toile = useRef<HTMLCanvasElement>(null)
+  const fige = mode === 'texte' || mode === 'sticker'
+  const glisse = useRef<null | 'sticker' | 'texte'>(null)
+  useEffect(() => {
+    const c = toile.current
+    if (!c || !d) return
+    const ctx = c.getContext('2d')!
+    const intro = d.titre.trim() ? INTRO : 0
+    const debut = intro + sel * d.duree
+    const t0 = performance.now()
+    let id = 0
+    const image = () => {
+      const u = fige || glisse.current ? Math.min(d.duree - 0.1, 2.2) : 0.35 + (((performance.now() - t0) / 1000) % (d.duree - 0.35))
+      dessiner(ctx, d, debut + u, res)
+      id = requestAnimationFrame(image)
+    }
+    image()
+    return () => cancelAnimationFrame(id)
+  }, [d, sel, fige, version, res])
+
+  // faire glisser le sticker ou le texte sur la photo
+  const pointer = (e: React.PointerEvent<HTMLCanvasElement>, phase: 'debut' | 'bouge' | 'fin') => {
+    if (!diapo) return
+    const r = e.currentTarget.getBoundingClientRect()
+    const x = (e.clientX - r.left) / r.width
+    const y = (e.clientY - r.top) / r.height
+    if (phase === 'debut') {
+      const s = diapo.sticker
+      if (s && Math.hypot((x - s.x) * r.width, (y - s.y) * r.height) < Math.min(r.width, r.height) * s.taille * 0.7) glisse.current = 'sticker'
+      else if (diapo.texte?.t && Math.abs(y - diapo.texte.y) < 0.14) glisse.current = 'texte'
+      else glisse.current = null
+      if (glisse.current) {
+        e.currentTarget.setPointerCapture(e.pointerId)
+        select()
+      }
+      return
+    }
+    if (phase === 'fin') {
+      glisse.current = null
+      return
+    }
+    const cx = Math.max(0.06, Math.min(0.94, x))
+    const cy = Math.max(0.08, Math.min(0.92, y))
+    if (glisse.current === 'sticker') changer((v) => (v.sticker ? { ...v, sticker: { ...v.sticker, x: cx, y: cy } } : v))
+    if (glisse.current === 'texte') changer((v) => (v.texte ? { ...v, texte: { ...v.texte, y: cy } } : v))
+  }
+
+  if (!d || !diapo) {
+    return createPortal(<div className="fixed inset-0 z-[80] bg-fond" />, document.body)
+  }
+  const ratio = ratioDe(d.format)
+  const total = dureeTotale(d)
+  const musique = MUSIQUES.find((m) => m.cle === d.musique && (!dispo || dispo.has(m.cle)))
+  const deplacer = (sens: -1 | 1) => {
+    const j = sel + sens
+    if (j < 0 || j >= d.diapos.length) return
+    select()
+    const l = [...d.diapos]
+    ;[l[sel], l[j]] = [l[j], l[sel]]
+    regler({ diapos: l })
+    setSel(j)
+  }
+
+  return createPortal(
+    <div className="fixed inset-0 z-[80] flex flex-col bg-fond text-encre" role="dialog" aria-modal="true" aria-label="Diaporama">
+      <div className="flex items-center gap-2 px-4" style={{ paddingTop: 'calc(var(--sat) + 8px)' }}>
+        <button onClick={() => { tap(); onClose() }} className="presse glass-control flex h-11 w-11 items-center justify-center rounded-full" aria-label="Fermer le diaporama (il reste gardé)">
+          <X size={20} />
+        </button>
+        <div className="min-w-0 flex-1 text-center" aria-live="polite">
+          <p className="truncate text-corps font-semibold">Diaporama</p>
+          <p className="truncate text-note text-brume">{d.diapos.length} photo{d.diapos.length > 1 ? 's' : ''} · {Math.floor(total / 60)} min {String(Math.round(total % 60)).padStart(2, '0')}</p>
+        </div>
+        <button onClick={() => { tap(); setLecture(true) }} className="presse flex h-11 items-center gap-1.5 rounded-full bg-teinte px-4 text-sous font-bold text-white">
+          <Play size={15} fill="currentColor" strokeWidth={0} /> Regarder
+        </button>
+      </div>
+
+      {/* l'aperçu de la photo choisie, en haut : on y fait glisser le sticker et le texte, et il reste visible pendant
+          qu'on écrit (le clavier monte en dessous) */}
+      <div className="flex shrink-0 justify-center px-4 pt-3">
+        <canvas
+          ref={toile}
+          width={ratio >= 1 ? 640 : 360}
+          height={ratio >= 1 ? 360 : 640}
+          className="max-h-[40dvh] w-auto max-w-full touch-none rounded-[18px] shadow-carte"
+          style={{ aspectRatio: String(ratio), height: ratio >= 1 ? undefined : '40dvh', width: ratio >= 1 ? '100%' : undefined }}
+          onPointerDown={(e) => pointer(e, 'debut')}
+          onPointerMove={(e) => glisse.current && pointer(e, 'bouge')}
+          onPointerUp={(e) => pointer(e, 'fin')}
+          onPointerCancel={(e) => pointer(e, 'fin')}
+          aria-label={`Photo ${sel + 1} sur ${d.diapos.length}${diapo.texte?.t ? `, texte : ${diapo.texte.t}` : ''}`}
+          role="img"
+        />
+      </div>
+
+      {mode ? (
+        <div className="anim-fondu flex min-h-0 flex-1 flex-col px-4 pt-3" style={{ paddingBottom: 'calc(var(--sab) + 12px)' }}>
+          <div className="mb-2 flex items-center gap-2">
+            <p className="min-w-0 flex-1 truncate font-rond text-titre3">{mode === 'texte' ? 'Texte sur la photo' : mode === 'sticker' ? 'Un sticker' : 'Un effet'}</p>
+            <button onClick={() => { tap(); setMode(null) }} className="presse flex h-11 items-center gap-1 rounded-full bg-teinte px-4 text-sous font-bold text-white">
+              <Check size={16} strokeWidth={3} /> OK
+            </button>
+          </div>
+          <div className="no-bar min-h-0 flex-1 overflow-y-auto pb-2">
+            {mode === 'texte' && <PanneauTexte diapo={diapo} onChange={changer} onFini={() => setMode(null)} />}
+            {mode === 'sticker' && <PanneauSticker diapo={diapo} onChange={changer} onFini={() => setMode(null)} />}
+            {mode === 'effet' && <PanneauEffet diapo={diapo} onChange={changer} />}
+          </div>
+        </div>
+      ) : (
+        <>
+          <div className="min-h-0 flex-1" />
+          {/* les photos, dans l'ordre du diaporama */}
+          <div className="no-bar flex shrink-0 gap-2 overflow-x-auto px-4 pb-2 pt-1" role="listbox" aria-label="Les photos du diaporama">
+            {d.diapos.map((x, k) => (
+              <button
+                key={x.id}
+                role="option"
+                aria-selected={k === sel}
+                aria-label={`Photo ${k + 1}`}
+                onClick={() => { select(); setSel(k) }}
+                className={`relative h-14 w-14 shrink-0 overflow-hidden rounded-[12px] bg-remplissage transition-shadow ${k === sel ? 'ring-[3px] ring-teinte ring-offset-2 ring-offset-fond' : ''}`}
+              >
+                <img src={x.url} alt="" className="h-full w-full object-cover" loading="lazy" />
+                <span className="absolute bottom-0.5 left-0.5 rounded-full bg-black/55 px-1.5 text-[11px] font-bold tabular-nums text-white">{k + 1}</span>
+                {(x.texte?.t || x.sticker || x.effet) && <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-teinte ring-2 ring-white" aria-hidden="true" />}
+              </button>
+            ))}
+            <button onClick={() => { tap(); setFeuille('photos') }} className="presse flex h-14 w-14 shrink-0 flex-col items-center justify-center rounded-[12px] border-2 border-dashed border-teinte/35 bg-teinte-doux text-teinte-fonce" aria-label="Choisir les photos">
+              <Plus size={20} />
+            </button>
+          </div>
+
+          {/* ce qu'on fait sur cette photo */}
+          <div className="no-bar flex shrink-0 gap-1.5 overflow-x-auto px-4 pb-2" role="group" aria-label={`Photo ${sel + 1}`}>
+            <Outil icone={<Crop size={18} />} nom="Cadrer" onClick={() => setCadrer(true)} />
+            <Outil icone={<Type size={18} />} nom="Texte" actif={!!diapo.texte?.t} onClick={() => setMode('texte')} />
+            <Outil icone={<Smile size={18} />} nom="Sticker" actif={!!diapo.sticker} onClick={() => setMode('sticker')} />
+            <Outil icone={<Sparkles size={18} />} nom="Effet" actif={!!diapo.effet} onClick={() => setMode('effet')} />
+            <Outil icone={<ArrowLeft size={18} />} nom="Avant" disabled={sel === 0} onClick={() => deplacer(-1)} />
+            <Outil icone={<ArrowRight size={18} />} nom="Après" disabled={sel === d.diapos.length - 1} onClick={() => deplacer(1)} />
+            <Outil
+              icone={<Trash2 size={18} />}
+              nom="Retirer"
+              disabled={d.diapos.length <= 1}
+              onClick={() => {
+                regler({ diapos: d.diapos.filter((_, k) => k !== sel) })
+                setSel((s) => Math.max(0, Math.min(s, d.diapos.length - 2)))
+              }}
+            />
+          </div>
+
+          {/* le diaporama entier : sa musique, son rythme, son format, son titre */}
+          <div className="shrink-0 px-4" style={{ paddingBottom: 'calc(var(--sab) + 12px)' }}>
+            <button onClick={() => { tap(); setFeuille('reglages') }} className="presse flex min-h-[52px] w-full items-center gap-3 rounded-[18px] bg-carte px-4 text-left shadow-carte">
+              <Music size={19} className="shrink-0 text-teinte" />
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-sous font-semibold">{musique ? musique.nom : 'Sans musique'} · {TRANSITIONS.find((x) => x.cle === d.transition)?.nom} · {d.duree} s par photo</span>
+                <span className="block truncate text-note text-brume">{FORMATS[d.format].nom} · {d.titre.trim() ? `« ${d.titre.trim()} »` : 'sans titre'}</span>
+              </span>
+              <Settings2 size={18} className="shrink-0 text-brume" />
+            </button>
+          </div>
+        </>
+      )}
+
+      {feuille === 'reglages' && <FeuilleReglages d={d} onChange={regler} onClose={() => setFeuille(null)} />}
+      {feuille === 'photos' && (
+        <FeuillePhotos
+          album={album}
+          choisies={d.diapos}
+          onChange={(diapos) => {
+            regler({ diapos })
+            setSel((s) => Math.min(s, diapos.length - 1))
+          }}
+          onClose={() => setFeuille(null)}
+        />
+      )}
+      {cadrer && (
+        <Cadrage
+          src={diapo.url}
+          ratio={ratio}
+          titre={`Cadrer la photo ${sel + 1}`}
+          initial={diapo.cadre}
+          onClose={() => setCadrer(false)}
+          onCadre={(c) => {
+            changer((v) => ({ ...v, cadre: c }))
+            setCadrer(false)
+          }}
+        />
+      )}
+      {lecture && <LecteurDiaporama d={d} res={res} folder={folder} onClose={() => setLecture(false)} />}
+    </div>,
+    document.body,
+  )
+}
+
+function Outil({ icone, nom, onClick, actif = false, disabled = false }: { icone: ReactNode; nom: string; onClick: () => void; actif?: boolean; disabled?: boolean }) {
+  return (
+    <button
+      disabled={disabled}
+      onClick={() => { tap(); onClick() }}
+      className={`presse flex min-h-11 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-sous font-semibold disabled:opacity-35 ${actif ? 'bg-teinte text-white' : 'bg-carte text-encre shadow-carte'}`}
+      aria-pressed={actif || undefined}
+    >
+      {icone}
+      {nom}
+    </button>
+  )
+}
+
+function Choix<T extends string | number | null>({ valeurs, valeur, onChange, label }: { valeurs: { v: T; nom: string }[]; valeur: T; onChange: (v: T) => void; label: string }) {
+  return (
+    <div className="flex gap-1.5" role="radiogroup" aria-label={label}>
+      {valeurs.map((x) => (
+        <button
+          key={String(x.v)}
+          data-garde-clavier
+          role="radio"
+          aria-checked={x.v === valeur}
+          onClick={() => { select(); onChange(x.v) }}
+          className={`presse min-h-11 flex-1 rounded-full px-2 text-sous font-semibold ${x.v === valeur ? 'bg-teinte text-white' : 'bg-remplissage text-encre'}`}
+        >
+          {x.nom}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+function Titre({ children }: { children: ReactNode }) {
+  return <p className="mb-2 mt-4 px-1 text-note font-bold uppercase tracking-wide text-brume first:mt-0">{children}</p>
+}
+
+function PanneauTexte({ diapo, onChange, onFini }: { diapo: Diapo; onChange: (f: (x: Diapo) => Diapo) => void; onFini: () => void }) {
+  const tx = diapo.texte ?? { t: '', style: 'surligne' as StyleTexte, couleur: COULEURS[1], y: 0.82 }
+  const poser = (p: Partial<typeof tx>) => onChange((v) => ({ ...v, texte: { ...tx, ...p } }))
+  return (
+    <>
+      <input
+        autoFocus
+        maxLength={90}
+        value={tx.t}
+        onChange={(e) => poser({ t: e.target.value })}
+        onKeyDown={(e) => e.key === 'Enter' && onFini()}
+        enterKeyHint="done"
+        placeholder="Un mot, une date, un souvenir…"
+        aria-label="Le texte"
+        className="min-h-[50px] w-full rounded-[16px] bg-carte px-4 text-corps outline-none ring-1 ring-ligne focus:ring-2 focus:ring-teinte"
+      />
+      <div className="mt-3"><Choix label="Style du texte" valeurs={STYLES.map((s) => ({ v: s.cle, nom: s.nom }))} valeur={tx.style} onChange={(style) => poser({ style })} /></div>
+      <div className="mt-2 flex justify-between" role="radiogroup" aria-label="Couleur du texte">
+        {COULEURS.map((c) => (
+          <button key={c} data-garde-clavier role="radio" aria-checked={tx.couleur === c} aria-label={NOMS_COULEURS[c] ?? c} onClick={() => { select(); poser({ couleur: c }) }} className="flex h-11 w-11 items-center justify-center">
+            <span className={`flex h-9 w-9 items-center justify-center rounded-full ring-1 ring-black/10 ${tx.couleur === c ? 'ring-[3px] ring-teinte ring-offset-2' : ''}`} style={{ background: c }}>
+              {tx.couleur === c && <Check size={16} strokeWidth={3} className={c === '#FFFFFF' || c === '#F5B63B' ? 'text-encre' : 'text-white'} />}
+            </span>
+          </button>
+        ))}
+      </div>
+      <div className="mt-2"><Choix label="Place du texte" valeurs={PLACES.map((p) => ({ v: p.y, nom: p.nom }))} valeur={PLACES.reduce((a, p) => (Math.abs(p.y - tx.y) < Math.abs(a.y - tx.y) ? p : a)).y} onChange={(y) => poser({ y })} /></div>
+      <p className="mt-2 px-1 text-note text-brume">Tu peux aussi le faire glisser sur la photo.</p>
+      {diapo.texte?.t && (
+        <button onClick={() => { tap(); onChange((v) => ({ ...v, texte: null })); onFini() }} className="presse mt-1 min-h-11 w-full text-sous font-semibold text-rouge">
+          Retirer le texte
+        </button>
+      )}
+    </>
+  )
+}
+const NOMS_COULEURS: Record<string, string> = { '#FFFFFF': 'Blanc', '#7A5AF8': 'Violet', '#E8508A': 'Rose', '#F5B63B': 'Jaune', '#2FB57C': 'Vert', '#1D1A2B': 'Noir' }
+
+function PanneauSticker({ diapo, onChange, onFini }: { diapo: Diapo; onChange: (f: (x: Diapo) => Diapo) => void; onFini: () => void }) {
+  const s = diapo.sticker
+  return (
+    <>
+      {s && (
+        <>
+          <Choix label="Taille du sticker" valeurs={TAILLES.map((t) => ({ v: t.v, nom: t.nom }))} valeur={TAILLES.reduce((a, t) => (Math.abs(t.v - s.taille) < Math.abs(a.v - s.taille) ? t : a)).v} onChange={(taille) => onChange((v) => (v.sticker ? { ...v, sticker: { ...v.sticker, taille } } : v))} />
+          <p className="mb-2 mt-2 px-1 text-note text-brume">Fais-le glisser sur la photo pour le placer.</p>
+        </>
+      )}
+      <div className="grid grid-cols-6 gap-1.5">
+        {STICKERS_DIAPO.map((cle) => (
+          <button
+            key={cle}
+            onClick={() => { select(); onChange((v) => ({ ...v, sticker: { cle, x: v.sticker?.x ?? 0.78, y: v.sticker?.y ?? 0.26, taille: v.sticker?.taille ?? 0.24 } })) }}
+            className={`presse flex aspect-square items-center justify-center rounded-[14px] ${s?.cle === cle ? 'bg-teinte-doux ring-2 ring-teinte' : 'bg-carte'}`}
+            aria-label={cle.replace(/^(emo|panda)-/, '')}
+            aria-pressed={s?.cle === cle}
+          >
+            <img src={`./art/stickers/${cle}.webp`} alt="" className="h-[78%] w-[78%] object-contain" loading="lazy" />
+          </button>
+        ))}
+      </div>
+      {s && (
+        <button onClick={() => { tap(); onChange((v) => ({ ...v, sticker: null })); onFini() }} className="presse mt-2 min-h-11 w-full text-sous font-semibold text-rouge">
+          Retirer le sticker
+        </button>
+      )}
+    </>
+  )
+}
+
+function PanneauEffet({ diapo, onChange }: { diapo: Diapo; onChange: (f: (x: Diapo) => Diapo) => void }) {
+  return (
+    <div className="grid grid-cols-3 gap-2">
+      {EFFETS.map((e) => {
+        const actif = (diapo.effet ?? null) === e.cle
+        return (
+          <button
+            key={e.nom}
+            onClick={() => { select(); onChange((v) => ({ ...v, effet: e.cle as Effet | null })) }}
+            className={`presse flex min-h-[72px] flex-col items-center justify-center gap-1.5 rounded-[18px] text-sous font-semibold ${actif ? 'bg-teinte text-white' : 'bg-carte text-encre shadow-carte'}`}
+            aria-pressed={actif}
+          >
+            {ICONES_EFFETS[e.cle ?? 'aucun']}
+            {e.nom}
+          </button>
+        )
+      })}
+    </div>
+  )
+}
+
+function FeuilleReglages({ d, onChange, onClose }: { d: Diaporama; onChange: (p: Partial<Diaporama>) => void; onClose: () => void }) {
+  // écouter une musique avant de la choisir
+  const [ecoute, setEcoute] = useState<string | null>(null)
+  const [dispo, setDispo] = useState<Set<string> | null>(null)
+  useEffect(() => {
+    void musiquesDispo().then(setDispo)
+  }, [])
+  const proposees = MUSIQUES.filter((m) => !dispo || dispo.has(m.cle))
+  const audio = useRef<HTMLAudioElement | null>(null)
+  useEffect(() => () => audio.current?.pause(), [])
+  const ecouter = (src: string) => {
+    audio.current?.pause()
+    if (ecoute === src) return setEcoute(null)
+    const a = new Audio(src)
+    audio.current = a
+    a.onended = () => setEcoute(null)
+    void a.play().then(() => setEcoute(src)).catch(() => setEcoute(null))
+  }
+  return (
+    <Sheet title="Le diaporama" onClose={onClose} tall footer={<Btn onClick={onClose}>OK</Btn>}>
+      <Titre>Titre</Titre>
+      <input value={d.titre} maxLength={50} onChange={(e) => onChange({ titre: e.target.value })} placeholder="Sans titre, il commence par la première photo" aria-label="Titre du diaporama" className="min-h-[50px] w-full rounded-[16px] bg-carte px-4 text-corps outline-none ring-1 ring-ligne focus:ring-2 focus:ring-teinte" />
+      <Titre>Musique</Titre>
+      <div className="overflow-hidden rounded-[18px] bg-carte shadow-carte" role="radiogroup" aria-label="Musique">
+        {[...proposees, null].map((m, k) => {
+          const actif = (m?.cle ?? null) === d.musique
+          return (
+            <div key={m?.cle ?? 'aucune'} className={`flex items-center gap-2 pl-4 pr-1.5 ${k ? 'border-t border-ligne' : ''}`}>
+              <button role="radio" aria-checked={actif} onClick={() => { select(); onChange({ musique: m?.cle ?? null }) }} className="flex min-h-[52px] min-w-0 flex-1 items-center gap-3 text-left">
+                <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full ${actif ? 'bg-teinte text-white' : 'ring-2 ring-pale'}`}>{actif && <Check size={14} strokeWidth={3.2} />}</span>
+                <span className="truncate text-corps">{m?.nom ?? 'Sans musique'}</span>
+              </button>
+              {m && (
+                <button onClick={() => { tap(); ecouter(m.src) }} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-teinte" aria-label={ecoute === m.src ? `Arrêter ${m.nom}` : `Écouter ${m.nom}`}>
+                  {ecoute === m.src ? <Pause size={18} fill="currentColor" strokeWidth={0} /> : <Play size={18} fill="currentColor" strokeWidth={0} />}
+                </button>
+              )}
+            </div>
+          )
+        })}
+      </div>
+      <Titre>Passage d’une photo à l’autre</Titre>
+      <Choix label="Transition" valeurs={TRANSITIONS.map((t) => ({ v: t.cle, nom: t.nom }))} valeur={d.transition} onChange={(transition) => onChange({ transition })} />
+      <Titre>Temps par photo</Titre>
+      <Choix label="Secondes par photo" valeurs={DUREES.map((s) => ({ v: s, nom: `${s} s` }))} valeur={d.duree} onChange={(duree) => onChange({ duree })} />
+      <Titre>Format</Titre>
+      <Choix label="Format" valeurs={(['tele', 'telephone'] as const).map((f) => ({ v: f, nom: f === 'tele' ? 'Télé (en largeur)' : 'Téléphone (en hauteur)' }))} valeur={d.format} onChange={(format) => onChange({ format })} />
+    </Sheet>
+  )
+}
+
+function FeuillePhotos({ album, choisies, onChange, onClose }: { album: { id: string; url: string }[]; choisies: Diapo[]; onChange: (d: Diapo[]) => void; onClose: () => void }) {
+  const rang = new Map(choisies.map((x, k) => [x.id, k]))
+  return (
+    <Sheet title="Les photos du diaporama" onClose={onClose} tall footer={<Btn onClick={onClose}>OK · {choisies.length} photo{choisies.length > 1 ? 's' : ''}</Btn>}>
+      <p className="-mt-1 mb-3 px-1 text-note text-brume">Touche une photo pour l’ajouter ou la retirer ({MAX_PHOTOS} au plus). Elles passent dans l’ordre des numéros.</p>
+      <div className="grid grid-cols-4 gap-1.5">
+        {album.map((p) => {
+          const k = rang.get(p.id)
+          const dedans = k !== undefined
+          return (
+            <button
+              key={p.id}
+              onClick={() => {
+                select()
+                if (dedans) {
+                  if (choisies.length > 1) onChange(choisies.filter((x) => x.id !== p.id))
+                } else if (choisies.length < MAX_PHOTOS) onChange([...choisies, { id: p.id, url: p.url, cadre: { z: 1, x: 0, y: 0 } }])
+              }}
+              className="relative aspect-square overflow-hidden rounded-[12px] bg-remplissage"
+              aria-pressed={dedans}
+              aria-label={dedans ? `Photo ${k! + 1} du diaporama` : 'Ajouter cette photo'}
+            >
+              <img src={p.url} alt="" loading="lazy" className={`h-full w-full object-cover transition-opacity ${dedans ? '' : 'opacity-55'}`} />
+              <span className={`absolute right-1 top-1 flex h-6 min-w-6 items-center justify-center rounded-full px-1 text-[12px] font-bold tabular-nums ${dedans ? 'bg-teinte text-white ring-2 ring-white' : 'bg-white/80 ring-2 ring-white'}`}>{dedans ? k! + 1 : ''}</span>
+            </button>
+          )
+        })}
+      </div>
+    </Sheet>
+  )
+}
+
+// ═════════════════════════ La lecture ═════════════════════════
+
+type Pret = { cle: number; v: Video; url: string }
+
+function LecteurDiaporama({ d, res, folder, onClose }: { d: Diaporama; res: Ressources; folder: Folder; onClose: () => void }) {
+  const { state, api, reload } = useHome()
+  const toile = useRef<HTMLCanvasElement>(null)
+  const total = dureeTotale(d)
+  const [t, setT] = useState(0)
+  const [joue, setJoue] = useState(false)
+  const horloge = useRef<{ debut: number; t0: number } | null>(null)
+  const son = useRef<{ ac: AudioContext; src: AudioBufferSourceNode | null; gain: GainNode } | null>(null)
+  const tRef = useRef(0)
+  const { w: W, h: H } = FORMATS[d.format]
+
+  const couperSon = () => {
+    try {
+      son.current?.src?.stop()
+    } catch {
+      /* déjà arrêtée */
+    }
+    if (son.current) son.current.src = null
+  }
+  const lancerSon = useCallback(async (depuis: number) => {
+    couperSon()
+    if (!d.musique) return
+    const ac = son.current?.ac ?? new (window.AudioContext ?? (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext)()
+    if (!son.current) {
+      const gain = ac.createGain()
+      gain.connect(ac.destination)
+      son.current = { ac, src: null, gain }
+    }
+    await ac.resume().catch(() => undefined)
+    const buf = await chargerMusique(ac, d.musique)
+    if (!buf || !son.current) return
+    const s = ac.createBufferSource()
+    s.buffer = buf
+    s.loop = true
+    s.connect(son.current.gain)
+    const g = son.current.gain.gain
+    const now = ac.currentTime
+    g.cancelScheduledValues(now)
+    g.setValueAtTime(volumeA(depuis, total), now)
+    if (depuis < 1.2) g.linearRampToValueAtTime(0.85, now + (1.2 - depuis))
+    const avantFin = total - 1.6 - depuis
+    if (avantFin > 0) g.setValueAtTime(0.85, now + avantFin)
+    g.linearRampToValueAtTime(0, now + Math.max(0.05, total - depuis))
+    s.start(now, depuis % buf.duration)
+    son.current.src = s
+  }, [d.musique, total]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  const jouer = (depuis = tRef.current >= total - 0.05 ? 0 : tRef.current) => {
+    horloge.current = { debut: performance.now(), t0: depuis }
+    setJoue(true)
+    void lancerSon(depuis)
+  }
+  const pause = () => {
+    horloge.current = null
+    setJoue(false)
+    couperSon()
+  }
+  const aller = (nt: number) => {
+    const v = Math.max(0, Math.min(total, nt))
+    tRef.current = v
+    setT(v)
+    if (joue) jouer(v)
+  }
+  // on démarre tout de suite (on vient de toucher « Regarder » : la musique a le droit de jouer)
+  useEffect(() => {
+    jouer(0)
+    return () => {
+      couperSon()
+      void son.current?.ac.close()
+    }
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    const c = toile.current
+    if (!c) return
+    const ctx = c.getContext('2d')!
+    let id = 0
+    const image = () => {
+      const h = horloge.current
+      if (h) {
+        const nt = h.t0 + (performance.now() - h.debut) / 1000
+        if (nt >= total) {
+          tRef.current = total
+          setT(total)
+          pause()
+        } else {
+          tRef.current = nt
+          if (Math.abs(nt - t) > 0.2) setT(nt)
+        }
+      }
+      dessiner(ctx, d, tRef.current, res)
+      id = requestAnimationFrame(image)
+    }
+    image()
+    return () => cancelAnimationFrame(id)
+  }, [d, res, total, joue]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  const k = instant(d, t)
+  const intro = d.titre.trim() ? INTRO : 0
+  const debutDe = (i: number) => intro + i * d.duree + (i === 0 && !intro ? 0 : 0.01)
+
+  // ── la vidéo : pour la télé, le partage, l'album, le fil ──
+  const [prete, setPrete] = useState<Pret | null>(null)
+  const [prepa, setPrepa] = useState<{ p: number; pour: string } | null>(null)
+  const [panneau, setPanneau] = useState<null | 'tele' | 'partager'>(null)
+  const [fait, setFait] = useState<{ album?: boolean; fil?: boolean }>({})
+  const [erreur, setErreur] = useState<string | null>(null)
+  const ctrl = useRef<AbortController | null>(null)
+  useEffect(() => () => {
+    ctrl.current?.abort()
+  }, [])
+  useEffect(() => () => void (prete && URL.revokeObjectURL(prete.url)), [prete])
+  // le fil garde 30 secondes : on y met une version plus rapide (le même diaporama, chaque photo un peu moins longtemps)
+  const dureeFil = Math.max(1.6, Math.min(d.duree, (VIDEO_FIL_MAX_S - intro - FIN) / Math.max(1, d.diapos.length)))
+  const filPossible = intro + d.diapos.length * 1.6 + FIN <= VIDEO_FIL_MAX_S
+  const preparer = async (duree: number, pour: string): Promise<Pret | null> => {
+    if (prete && prete.cle === duree) return prete
+    pause()
+    ctrl.current?.abort()
+    const c = new AbortController()
+    ctrl.current = c
+    setPrepa({ p: 0, pour })
+    try {
+      const v = await enVideo(d, (p) => !c.signal.aborted && setPrepa({ p, pour }), c.signal, duree)
+      const p = { cle: duree, v, url: URL.createObjectURL(v.blob) }
+      setPrete(p)
+      return p
+    } catch (e) {
+      if (!c.signal.aborted) setErreur(errorText(e) === 'Une erreur est survenue.' ? 'La vidéo n’a pas pu se préparer sur ce téléphone.' : errorText(e))
+      return null
+    } finally {
+      setPrepa(null)
+    }
+  }
+  const garder = async () => {
+    const p = await preparer(d.duree, 'l’album')
+    if (!p) return
+    // l'erreur s'affiche ici, au-dessus du diaporama (un message de l'appli resterait caché dessous)
+    try {
+      await api.addFolderItem(folder, state.me.id, { kind: 'video', blob: p.v.blob, title: `Diaporama · ${d.titre.trim() || folder.name}` })
+      await reload().catch(() => undefined)
+      success()
+      setFait((f) => ({ ...f, album: true }))
+    } catch (e) {
+      setErreur(errorText(e))
+    }
+  }
+  const publier = async () => {
+    const p = await preparer(dureeFil, 'le fil')
+    if (!p) return
+    try {
+      await api.postMoment(state.family.id, state.me.id, { body: d.titre.trim() || undefined, video: { blob: p.v.blob, affiche: p.v.affiche, duree: p.v.duree } })
+      await reload().catch(() => undefined)
+      success()
+      setFait((f) => ({ ...f, fil: true }))
+    } catch (e) {
+      setErreur(errorText(e))
+    }
+  }
+  const versLaTele = async () => {
+    if (await preparer(d.duree, 'la télé')) setPanneau('tele')
+  }
+  const partager = async () => {
+    if (await preparer(d.duree, 'le partage')) setPanneau('partager')
+  }
+
+  return createPortal(
+    <div className="anim-fondu fixed inset-0 z-[90] flex flex-col bg-[#0B0A10] text-white" role="dialog" aria-modal="true" aria-label={`Diaporama ${d.titre}`}>
+      <div className="flex items-center gap-2 px-4" style={{ paddingTop: 'calc(var(--sat) + 8px)' }}>
+        <button onClick={() => { tap(); onClose() }} className="flex h-11 w-11 items-center justify-center rounded-full bg-white/15" aria-label="Fermer">
+          <X size={21} />
+        </button>
+        <p className="min-w-0 flex-1 truncate text-center text-corps font-semibold">{d.titre.trim() || 'Diaporama'}</p>
+        <span className="w-11" />
+      </div>
+      <div className="relative flex min-h-0 flex-1 items-center justify-center px-2 py-3" onClick={() => { tap(); if (joue) pause(); else jouer() }}>
+        <canvas ref={toile} width={W} height={H} className="max-h-full max-w-full rounded-[14px]" style={{ aspectRatio: `${W} / ${H}` }} role="img" aria-label={k.titre ? 'Le titre du diaporama' : `Photo ${k.i + 1} sur ${d.diapos.length}`} />
+        {!joue && (
+          <span className="pointer-events-none absolute inset-0 flex items-center justify-center">
+            <span className="anim-pop flex h-16 w-16 items-center justify-center rounded-full bg-white/95 text-teinte shadow-[0_8px_24px_rgba(0,0,0,0.3)]">
+              {t >= total - 0.05 ? <RotateCcw size={26} /> : <Play size={28} fill="currentColor" strokeWidth={0} className="ml-1" />}
+            </span>
+          </span>
+        )}
+      </div>
+      {/* où on en est, et d'une photo à l'autre */}
+      <div className="flex items-center gap-2 px-4">
+        <button onClick={() => { tap(); aller(k.titre ? 0 : debutDe(Math.max(0, k.i - (k.u < 1 ? 1 : 0)))) }} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white/10" aria-label="Photo précédente">
+          <ChevronLeft size={21} />
+        </button>
+        <span className="w-10 text-right text-note font-semibold tabular-nums text-white/85">{Math.floor(t / 60)}:{String(Math.floor(t % 60)).padStart(2, '0')}</span>
+        <input
+          type="range"
+          min={0}
+          max={total}
+          step={0.05}
+          value={Math.min(t, total)}
+          onChange={(e) => aller(Number(e.target.value))}
+          className="video-trait h-11 min-w-0 flex-1"
+          style={{ ['--fini' as string]: `${(t / total) * 100}%` }}
+          aria-label="Avancer ou reculer dans le diaporama"
+        />
+        <span className="w-10 text-note font-semibold tabular-nums text-white/55">{Math.floor(total / 60)}:{String(Math.round(total % 60)).padStart(2, '0')}</span>
+        <button onClick={() => { tap(); aller(k.titre ? debutDe(0) : debutDe(Math.min(d.diapos.length - 1, k.i + 1))) }} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white/10" aria-label="Photo suivante">
+          <ChevronRight size={21} />
+        </button>
+      </div>
+      {/* les commandes rapides */}
+      <div className="grid grid-cols-2 gap-2 px-4 pt-3" style={{ paddingBottom: 'calc(var(--sab) + 14px)' }}>
+        <Rapide icone={<Tv size={18} />} nom="Sur la télé" onClick={() => void versLaTele()} />
+        <Rapide icone={<Share2 size={18} />} nom="Partager" onClick={() => void partager()} />
+        <Rapide icone={fait.album ? <Check size={18} /> : <FolderDown size={18} />} nom={fait.album ? 'Dans l’album' : 'Garder dans l’album'} disabled={fait.album} onClick={() => void garder()} />
+        <Rapide icone={fait.fil ? <Check size={18} /> : <Send size={18} />} nom={fait.fil ? 'Publié dans le fil' : filPossible ? 'Publier dans le fil' : `Fil : ${Math.floor((VIDEO_FIL_MAX_S - intro - FIN) / 1.6)} photos max`} disabled={fait.fil || !filPossible} onClick={() => void publier()} />
+      </div>
+
+      {prepa && (
+        <div className="anim-fondu absolute inset-0 z-10 flex items-center justify-center bg-black/55 p-6" role="status" aria-live="polite">
+          <div className="anim-pop w-full max-w-[290px] rounded-[24px] bg-carte px-5 pb-5 pt-4 text-center text-encre shadow-[0_20px_50px_-20px_rgba(0,0,0,0.6)]">
+            <img src="./art/stickers/panda-motive.webp" alt="" className="anim-flotte mx-auto h-14 w-14 object-contain" />
+            <p className="mt-1 font-rond text-corps font-bold">On prépare la vidéo pour {prepa.pour}…</p>
+            <span className="mt-3 block h-2 overflow-hidden rounded-full bg-teinte-doux">
+              <span className="block h-full rounded-full bg-teinte transition-[width] duration-300" style={{ width: `${Math.max(4, Math.round(prepa.p * 100))}%` }} />
+            </span>
+            <p className="mt-1.5 text-note tabular-nums text-brume">{Math.round(prepa.p * 100)} %</p>
+            <button onClick={() => { tap(); ctrl.current?.abort() }} className="presse mt-2 min-h-11 text-sous font-semibold text-teinte-fonce">Annuler</button>
+          </div>
+        </div>
+      )}
+      {erreur && (
+        <div className="anim-fondu absolute inset-x-4 z-10 rounded-[18px] bg-carte p-4 text-encre shadow-carte" style={{ bottom: 'calc(var(--sab) + 84px)' }} role="alert">
+          <p className="text-sous">{erreur}</p>
+          <button onClick={() => setErreur(null)} className="presse mt-1 min-h-11 text-sous font-semibold text-teinte-fonce">OK</button>
+        </div>
+      )}
+      {panneau && prete && <PanneauVideo pour={panneau} p={prete} titre={d.titre.trim() || folder.name} onClose={() => setPanneau(null)} />}
+    </div>,
+    document.body,
+  )
+}
+
+function Rapide({ icone, nom, onClick, disabled = false }: { icone: ReactNode; nom: string; onClick: () => void; disabled?: boolean }) {
+  return (
+    <button disabled={disabled} onClick={(e) => { e.stopPropagation(); tap(); onClick() }} className="presse flex min-h-12 min-w-0 items-center justify-center gap-1.5 rounded-full bg-white/15 px-3 text-sous font-semibold text-white ring-1 ring-white/20 disabled:opacity-60">
+      {icone}
+      <span className="truncate">{nom}</span>
+    </button>
+  )
+}
+
+/** La vidéo est prête : un toucher choisit la télé (AirPlay) ou ouvre le partage d'iOS. */
+function PanneauVideo({ pour, p, titre, onClose }: { pour: 'tele' | 'partager'; p: Pret; titre: string; onClose: () => void }) {
+  const video = useRef<HTMLVideoElement>(null)
+  const airplay = typeof (HTMLVideoElement.prototype as unknown as { webkitShowPlaybackTargetPicker?: () => void }).webkitShowPlaybackTargetPicker === 'function'
+  const fichier = useMemo(() => new File([p.v.blob], `diaporama-${titre.replace(/[^\p{L}\p{N}]+/gu, '-').toLowerCase() || 'nidoo'}.${p.v.blob.type.includes('webm') ? 'webm' : 'mp4'}`, { type: p.v.blob.type }), [p, titre])
+  const peutPartager = typeof navigator.canShare === 'function' && navigator.canShare({ files: [fichier] })
+  const [info, setInfo] = useState<string | null>(null)
+  return (
+    <Sheet title={pour === 'tele' ? 'Sur la télé' : 'Partager le diaporama'} onClose={onClose}>
+      <video ref={video} src={p.url} playsInline controls={false} className="appareil-clip hidden" />
+      {pour === 'tele' ? (
+        <>
+          <p className="px-1 text-sous text-brume">La vidéo est prête. Choisis ta télé (Apple TV ou télé compatible AirPlay) : elle s’y joue en grand, avec la musique.</p>
+          {airplay ? (
+            <Btn
+              className="mt-4"
+              onClick={() => {
+                const v = video.current as (HTMLVideoElement & { webkitShowPlaybackTargetPicker?: () => void }) | null
+                v?.webkitShowPlaybackTargetPicker?.()
+                void v?.play().catch(() => undefined)
+              }}
+            >
+              <Tv size={18} /> Choisir la télé
+            </Btn>
+          ) : (
+            <p className="mt-3 rounded-[16px] bg-teinte-doux p-3 text-sous text-teinte-fonce">Ouvre le Centre de contrôle de l’iPhone, touche « Recopie de l’écran » et choisis ta télé, puis lance le diaporama.</p>
+          )}
+          {peutPartager && (
+            <Btn kind="gris" className="mt-2" onClick={() => void navigator.share({ files: [fichier], title: titre }).catch(() => undefined)}>
+              <Share2 size={18} /> Envoyer la vidéo autrement
+            </Btn>
+          )}
+        </>
+      ) : (
+        <>
+          <p className="px-1 text-sous text-brume">La vidéo est prête ({Math.round(p.v.duree)} s). Envoie-la par message, garde-la dans Photos ou envoie-la sur un autre appareil.</p>
+          <Btn
+            className="mt-4"
+            onClick={async () => {
+              if (peutPartager) {
+                await navigator.share({ files: [fichier], title: titre }).catch(() => undefined)
+                return
+              }
+              // sans partage (un ordinateur) : on la télécharge
+              const a = document.createElement('a')
+              a.href = p.url
+              a.download = fichier.name
+              a.click()
+              setInfo('La vidéo est dans tes téléchargements.')
+            }}
+          >
+            <Share2 size={18} /> {peutPartager ? 'Partager la vidéo' : 'Télécharger la vidéo'}
+          </Btn>
+          {info && <p className="mt-2 text-center text-note text-brume" role="status">{info}</p>}
+        </>
+      )}
+    </Sheet>
+  )
+}

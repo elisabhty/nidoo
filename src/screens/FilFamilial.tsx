@@ -21,6 +21,7 @@ import { photosDe, type FamilyState, type Folder, type FolderItem, type Member, 
 import { ago, compressImage, uid } from '../lib/util'
 import { Corbeille } from './Corbeille'
 import { AlbumsListe, FolderView, NewFolderSheet } from './Folders'
+import { peutSupprimer } from '../lib/droits'
 import { Apercu, insecable, Sondage, SondageCompose, Texte, Vocal, type NouvelEnvoi } from './Moments'
 
 // ═════════════════════════ L'onglet : le fil, la liste des albums, un album ═════════════════════════
@@ -482,9 +483,13 @@ function Fil({ onAlbum, onAlbums }: { onAlbum: (id: string) => void; onAlbums: (
             if (!mo?.image_url && !mo?.video_url) return
             const t = new Date().toISOString()
             const album: Folder = { id, family_id: state.family.id, parent_id: null, root_id: id, owner_id: me.id, name: '', cover_path: null, created_at: t, updated_at: t }
-            void run(async (api) => {
-              for (const g of await aGarder(mo)) await api.addFolderItem(album, me.id, g.kind === 'photo' ? { kind: 'photo', blob: g.blob, body: mo.body ?? undefined, sourceMomentId: mo.id } : { kind: 'video', blob: g.blob, title: mo.body?.slice(0, 80) || undefined, sourceMomentId: mo.id })
-            })
+            void run(
+              async (api) => {
+                for (const g of await aGarder(mo)) await api.addFolderItem(album, me.id, g.kind === 'photo' ? { kind: 'photo', blob: g.blob, body: mo.body ?? undefined, sourceMomentId: mo.id } : { kind: 'video', blob: g.blob, title: mo.body?.slice(0, 80) || undefined, sourceMomentId: mo.id })
+              },
+              undefined,
+              (st: FamilyState) => ({ ...st, folderItems: [...enAttendant(mo, album, me.id), ...st.folderItems] }),
+            )
           }}
         />
       )}
@@ -545,6 +550,17 @@ function hautDeLaBarreDuBas(zone: DOMRect, el: Element) {
 
 /** Ce qu'on garde d'une publication dans un album : sa photo, ou sa vidéo. */
 /** Ce qu'on garde d'une publication dans un album : toutes ses photos, ou sa vidéo. */
+/** Ce que l'album montre tout de suite, le temps que la copie parte (Elisa, 29 nov. : « ça a montré pendant 2 secondes
+ *  qu'il n'y avait pas de photo ») : les photos ou la vidéo de la publication, déjà chargées dans le fil. */
+function enAttendant(mo: Moment, album: Pick<Folder, 'id' | 'root_id' | 'family_id'>, auteur: string): FolderItem[] {
+  const t = new Date().toISOString()
+  const base = { folder_id: album.id, root_id: album.root_id, family_id: album.family_id, author_id: auteur, title: null, body: mo.body ?? null, image_path: null, source_moment_id: mo.id, created_at: t, updated_at: t }
+  const urls = photosDe(mo)
+  if (urls.length) return urls.map((u, k) => ({ ...base, id: `envoi-${mo.id}-${k}`, kind: 'photo' as const, image_url: u }))
+  if (mo.video_url) return [{ ...base, id: `envoi-${mo.id}-v`, kind: 'video' as const, title: mo.body?.slice(0, 80) || null, body: null, media_url: mo.video_url }]
+  return []
+}
+
 async function aGarder(mo: Moment): Promise<{ kind: 'photo' | 'video'; blob: Blob }[]> {
   const urls = photosDe(mo)
   if (urls.length) return Promise.all(urls.map(async (u) => ({ kind: 'photo' as const, blob: await photoBlob(u) })))
@@ -703,7 +719,7 @@ function Publication({
   const court = !!mo.body && !mo.image_url && !mo.video_path && !mo.audio_path && !sondage && mo.body.length <= 90 && !/https?:|www\./.test(mo.body)
   // une photo ou une vidéo : on peut la garder dans un album
   const gardable = !!mo.image_url || !!mo.video_url
-  const aDesOptions = gardable || (!!mo.body && !sondage) || mien
+  const aDesOptions = gardable || (!!mo.body && !sondage) || peutSupprimer(mo.member_id, me, state.family)
   const toutesPhotos = photosDe(mo)
   const [choix, setChoix] = useState(false)
   const reagirSur = useReagir()
@@ -722,9 +738,13 @@ function Publication({
     const album = albums[i]
     if (!album || !gardable) return
     if (
-      await run(async (api) => {
-        for (const g of await aGarder(mo)) await api.addFolderItem(album, me.id, g.kind === 'photo' ? { kind: 'photo', blob: g.blob, body: mo.body ?? undefined, sourceMomentId: mo.id } : { kind: 'video', blob: g.blob, title: mo.body?.slice(0, 80) || undefined, sourceMomentId: mo.id })
-      })
+      await run(
+        async (api) => {
+          for (const g of await aGarder(mo)) await api.addFolderItem(album, me.id, g.kind === 'photo' ? { kind: 'photo', blob: g.blob, body: mo.body ?? undefined, sourceMomentId: mo.id } : { kind: 'video', blob: g.blob, title: mo.body?.slice(0, 80) || undefined, sourceMomentId: mo.id })
+        },
+        undefined,
+        (st: FamilyState) => ({ ...st, folderItems: [...enAttendant(mo, album, me.id), ...st.folderItems] }),
+      )
     ) {
       success()
       toast(`Ajouté à « ${album.name} »`)
@@ -736,7 +756,7 @@ function Publication({
     const actions: { label: string; destructive?: boolean; go: () => void }[] = [
       ...(gardable ? [{ label: gardee ? 'Garder dans un autre album' : 'Garder dans un album', go: () => void garder() }] : []),
       ...(mo.body && !sondage ? [{ label: 'Copier le texte', go: () => void navigator.clipboard?.writeText(mo.body!).then(() => toast('Texte copié')).catch(() => undefined) }] : []),
-      ...(mien ? [{ label: 'Supprimer la publication', destructive: true, go: async () => {
+      ...(peutSupprimer(mo.member_id, me, state.family) ? [{ label: 'Supprimer la publication', destructive: true, go: async () => {
         const corbeille = !!state.corbeille
         const message = `Elle disparaît du fil pour toute la famille${coms.length ? ', avec ses commentaires' : ''}.${corbeille ? ' Tu pourras la remettre pendant 30 jours : Albums › Supprimés récemment.' : ''}`
         if (!(await confirmer({ title: 'Supprimer cette publication ?', message, confirm: 'Supprimer', destructive: true }))) return
@@ -1385,7 +1405,7 @@ function Commentaire({ c, texte, aime, nbAime, nbReponses = 0, petit = false, ci
               Répondre
             </button>
           )}
-          {mien && !provisoire && (
+          {peutSupprimer(c.member_id, me, state.family) && !provisoire && (
             <button
               onClick={async () => {
                 const message = nbReponses > 1 ? `Ses ${nbReponses} réponses partent avec lui.` : nbReponses ? 'Sa réponse part avec lui.' : undefined
@@ -1745,7 +1765,7 @@ function NouvellePublication({ fichier, video: videoChoisie, brouillon, onSondag
           )}
 
           {/* ce qu'on joint */}
-          {video && <div className="px-3 pb-3"><ApercuVideo v={video} onRetirer={vid.retirer} onCouper={vid.recouper} /></div>}
+          {video && <div className="px-3 pb-3"><ApercuVideo v={video} onRetirer={vid.retirer} onCouper={vid.recouper} onAffiche={vid.changerAffiche} /></div>}
           {videoBloquee && <p className="mx-4 mb-3 rounded-[14px] bg-peche-doux px-3 py-2 text-note text-peche-fonce">Les vidéos arrivent bientôt dans le fil. En attendant, choisis un album pour la partager.</p>}
           {/* les photos : une seule, au centre (« + » dessus pour en ajouter) ; plusieurs, côte à côte, qu'on fait glisser.
               Toucher une photo la décore ; la croix la retire ; « + » en ajoute (Elisa, 29 nov.) */}
