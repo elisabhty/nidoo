@@ -322,9 +322,9 @@ function Fil({ onAlbum, onAlbums }: { onAlbum: (id: string) => void; onAlbums: (
             (entrees.length === 0 ? (
               <div className="flex flex-col items-center px-8 pb-6 pt-8 text-center">
                 <Art name="picto-bulle" size={72} className="anim-flotte" />
-                <p className="mt-3 font-rond text-titre3">Le fil est tout neuf</p>
-                <p className="mt-1 max-w-[290px] text-sous text-brume">Une photo, un mot, un sondage : toute la famille le voit, réagit et commente.</p>
-                <Btn className="mt-5 max-w-[240px]" onClick={() => setCompose({})}>Publier quelque chose</Btn>
+                <p className="mt-3 font-rond text-titre3">À toi de lancer le fil</p>
+                <p className="mt-1 max-w-[290px] text-sous text-brume">Une photo, une nouvelle ou une pensée à partager avec toute la maison.</p>
+                <Btn className="mt-5 max-w-[240px]" onClick={() => setCompose({})}>Créer une publication</Btn>
               </div>
             ) : (
               <div className="px-8 py-10 text-center">
@@ -1397,12 +1397,9 @@ function NouvellePublication({ fichier, video: videoChoisie, onSondage, onDepart
   const idee = (debut: string) => {
     select()
     setTexte(debut)
-    requestAnimationFrame(() => {
-      const z = zone.current
-      if (!z) return
-      z.focus({ preventScroll: true })
-      z.setSelectionRange(debut.length, debut.length)
-    })
+    const champ = zone.current
+    champ?.focus()
+    requestAnimationFrame(() => champ?.setSelectionRange(debut.length, debut.length))
   }
 
   return (
@@ -1478,25 +1475,28 @@ function NouvellePublication({ fichier, video: videoChoisie, onSondage, onDepart
             maxLength={1000}
             onChange={(e) => setTexte(e.target.value)}
             placeholder={photos.length > 1 ? 'Dis quelques mots sur ces photos…' : photo ? 'Dis quelques mots sur cette photo…' : video ? 'Dis quelques mots sur cette vidéo…' : 'Un petit moment à partager\u00A0?'}
-            aria-label="Ta publication"
+            aria-label="Texte de la publication"
             rows={1}
-            className={`block w-full resize-none bg-transparent px-4 pb-3 pt-2.5 text-encre outline-none placeholder:text-pale ${tailleTexte}`}
+            className={`block w-full resize-none bg-transparent px-4 pb-3 pt-2.5 text-encre outline-none placeholder:text-brume focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-teinte ${tailleTexte}`}
           />
 
           {/* pas d'idée ? des débuts de phrase, à toucher */}
           {!texte && seul && !tiroir && (
-            <div data-pas-envol className="-mt-1 flex flex-wrap gap-2 px-4 pb-4">
-              {IDEES.map((i, k) => (
-                <button
-                  key={i.label}
-                  onPointerDown={(e) => e.preventDefault()}
-                  onClick={() => idee(i.debut)}
-                  className="presse anim-pop flex h-9 items-center gap-1.5 rounded-full bg-teinte-doux px-3 text-note font-semibold text-teinte-fonce"
-                  style={{ animationDelay: `${0.12 + k * 0.06}s` }}
-                >
-                  {i.icone} {i.label}
-                </button>
-              ))}
+            <div data-pas-envol role="group" aria-labelledby="fil-idees" className="-mt-1 px-4 pb-4">
+              <p id="fil-idees" className="mb-2 text-note font-semibold text-brume">Un début de phrase ?</p>
+              <div className="flex flex-wrap gap-2">
+                {IDEES.map((i, k) => (
+                  <button
+                    key={i.label}
+                    type="button"
+                    onClick={() => idee(i.debut)}
+                    className="presse anim-pop flex min-h-11 items-center gap-1.5 rounded-full bg-teinte-doux px-3 text-note font-semibold text-teinte-fonce"
+                    style={{ animationDelay: `${0.12 + k * 0.06}s` }}
+                  >
+                    <span aria-hidden="true">{i.icone}</span> {i.label}
+                  </button>
+                ))}
+              </div>
             </div>
           )}
 
@@ -1638,7 +1638,7 @@ const IDEES: { label: string; debut: string; icone: ReactNode }[] = [
   { label: 'Au menu', debut: 'Aujourd’hui, je mange ', icone: <UtensilsCrossed size={14} strokeWidth={2.4} /> },
   { label: 'Bonne nouvelle', debut: 'J’ai une bonne nouvelle à vous annoncer : ', icone: <PartyPopper size={15} strokeWidth={2.4} /> },
   { label: 'Moment drôle', debut: 'Vous ne devinerez jamais ce qui m’est arrivé… ', icone: <Laugh size={15} strokeWidth={2.4} /> },
-  { label: 'Un souvenir', debut: 'Vous vous souvenez de ', icone: <Camera size={15} strokeWidth={2.4} /> },
+  { label: 'Une pensée', debut: 'Je pense à vous et ', icone: <Heart size={15} strokeWidth={2.4} /> },
   { label: 'Besoin d’aide', debut: 'J’aurais besoin d’un petit coup de main pour ', icone: <HandHelping size={15} strokeWidth={2.4} /> },
 ]
 

@@ -1,6 +1,6 @@
 import { ListPages, useListPage } from '../components/listNavigation'
 import { BookOpen, Check, ChevronLeft, ChevronRight, MapPin, Minus, Pencil, Plus, Trash2, Users } from 'lucide-react'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { additionner, AUTRES, cle, completer, comprendre, ecrireArticle, estVague, iconeDe, precisions, lireArticle, memeArticle, lireQte, moinsUn, plusUn, pourAllerAvec, qteCourte, qteLisible, RAYONS, rayonDe, retenir, souvent } from '../lib/courses'
 import { occasionProche, recetteDe, recettesAvec, recettesDe, recettesDuMoment, type Recette } from '../lib/recettes'
 import { evenementsAVenir, jourCourt, useLienTaches } from '../lib/lienTaches'
@@ -15,12 +15,13 @@ import { bravo, confettis } from '../lib/fete'
 import { useHome } from '../lib/store'
 import { useDemandeOrganiser } from '../lib/demandes'
 import { titreCalendrier } from '../lib/calendrier'
+import { decalerMois, grilleDuMois, moisDe } from '../lib/moisGrille'
 import type { EventKind, FamEvent, ListItem, ListKind, Member } from '../lib/types'
 import { anniversaireDe, naissanceEnAttente } from '../lib/naissance'
 import { dayLabel, errorText, finDe, nextOccurrence, occursOn, repeteDe, rythme, timeLabel, todayKey } from '../lib/util'
 
 type Seg = 'agenda' | 'course' | 'tache'
-type Vue = 'liste' | 'semaine'
+type Vue = 'liste' | 'semaine' | 'mois'
 type Ouvert = { e: FamEvent; at: Date }
 
 /** L'ordre de l'agenda (Elisa, 21 novembre : « bien ranger dans l'ordre ») : jour par jour ; dans une journée,
@@ -184,6 +185,86 @@ function Semaine({ onOpen, onAdd }: { onOpen: (o: Ouvert) => void; onAdd: (day: 
           )
         })}
       </div>
+    </>
+  )
+}
+
+const JOURS_MOIS = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim']
+const DATE_LONGUE: Intl.DateTimeFormatOptions = { weekday: 'long', day: 'numeric', month: 'long' }
+
+function AgendaMois({ onOpen, onAdd }: { onOpen: (o: Ouvert) => void; onAdd: (day: Date) => void }) {
+  const { state } = useHome()
+  const aujourdhui = todayKey()
+  const [jour, setJour] = useState(aujourdhui)
+  const { a, m } = moisDe(jour)
+  const date = new Date(`${jour}T12:00`)
+  const nomMois = date.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })
+  const jours = useMemo(() => grilleDuMois(a, m).map((iso) => {
+    if (!iso) return null
+    const date = new Date(`${iso}T12:00`)
+    const evenements = state.events
+      .map((e) => ({ e, at: occursOn(e, date) }))
+      .filter((x): x is Ouvert => !!x.at)
+      .sort(ordreAgenda)
+    return { iso, date, evenements }
+  }), [a, m, state.events])
+  const evenements = jours.find((j) => j?.iso === jour)?.evenements ?? []
+  const changerMois = (sens: number) => {
+    select()
+    const prochain = decalerMois({ a, m }, sens)
+    const memeMois = moisDe(aujourdhui)
+    setJour(prochain.a === memeMois.a && prochain.m === memeMois.m ? aujourdhui : todayKey(new Date(prochain.a, prochain.m, 1)))
+  }
+
+  return (
+    <>
+      <section aria-label="Calendrier du mois" className="groupe mx-4 p-3 shadow-carte">
+        <div className="flex items-center justify-between gap-2">
+          <Rond label="Mois précédent" onClick={() => changerMois(-1)}><ChevronLeft size={21} /></Rond>
+          <h2 aria-live="polite" className="text-center text-corps font-bold first-letter:uppercase">{nomMois}</h2>
+          <Rond label="Mois suivant" onClick={() => changerMois(1)}><ChevronRight size={21} /></Rond>
+        </div>
+        <div aria-hidden="true" className="mt-3 grid grid-cols-7 text-center text-legende font-bold text-brume">
+          {JOURS_MOIS.map((j) => <span key={j}>{j}</span>)}
+        </div>
+        <div className="mt-1 grid grid-cols-7 gap-y-0.5">
+          {jours.map((j, i) => j ? (
+            <button
+              key={j.iso}
+              type="button"
+              aria-pressed={j.iso === jour}
+              aria-current={j.iso === aujourdhui ? 'date' : undefined}
+              aria-label={`${j.date.toLocaleDateString('fr-FR', DATE_LONGUE)}, ${j.evenements.length || 'aucun'} événement${j.evenements.length > 1 ? 's' : ''}`}
+              onClick={() => (select(), setJour(j.iso))}
+              className={`presse mx-auto flex h-11 w-full max-w-11 flex-col items-center justify-center gap-0.5 rounded-xl text-sous tabular-nums ${j.iso === jour ? 'bg-teinte font-bold text-white' : j.iso === aujourdhui ? 'bg-teinte-doux font-bold text-teinte-fonce' : 'text-encre'}`}
+            >
+              {j.date.getDate()}
+              <span aria-hidden="true" className={`h-1 w-1 rounded-full ${j.evenements.length ? 'bg-current' : 'invisible'}`} />
+            </button>
+          ) : <span key={i} aria-hidden="true" />)}
+        </div>
+        {jour !== aujourdhui && <button type="button" className="presse mx-auto block min-h-11 px-2 text-sous font-semibold text-teinte-fonce" onClick={() => setJour(aujourdhui)}>Revenir à aujourd’hui</button>}
+      </section>
+      <section className="mx-4 mt-4" aria-labelledby="agenda-jour">
+        <div className="flex items-center justify-between gap-2 px-1">
+          <h2 id="agenda-jour" aria-live="polite" className="text-sous font-bold first-letter:uppercase">{date.toLocaleDateString('fr-FR', DATE_LONGUE)}</h2>
+          {jour >= aujourdhui && <Rond label="Ajouter un événement ce jour" onClick={() => onAdd(date)}><Plus size={20} /></Rond>}
+        </div>
+        {evenements.length ? (
+          <div className="groupe mt-2 divide-y divide-trait shadow-carte">
+            {evenements.map(({ e, at }) => (
+              <button key={e.id} type="button" className="presse-ligne flex min-h-14 w-full items-center gap-3 p-3 text-left" onClick={() => (tap(), onOpen({ e, at }))}>
+                <EventIcon event={e} size={32} className="shrink-0" />
+                <span className="min-w-0 flex-1">
+                  <span className="block break-words text-corps">{titreCalendrier(e)}</span>
+                  <span className="block text-note text-brume">{e.all_day ? 'Toute la journée' : timeLabel(at)}</span>
+                </span>
+                <ChevronRight size={17} className="shrink-0 text-brume" aria-hidden="true" />
+              </button>
+            ))}
+          </div>
+        ) : <p className="mt-2 rounded-[18px] border border-dashed border-trait px-4 py-3 text-sous text-brume">Rien de prévu ce jour.</p>}
+      </section>
     </>
   )
 }
@@ -953,6 +1034,7 @@ export default function Organize() {
               [
                 ['liste', 'À venir'],
                 ['semaine', 'Semaine'],
+                ['mois', 'Mois'],
               ] as const
             ).map(([k, label]) => (
               <button
@@ -970,29 +1052,24 @@ export default function Organize() {
           </div>
         )}
 
-        {seg === 'agenda' && vue === 'semaine' ? (
+        {seg === 'agenda' && vue === 'mois' ? (
+          <AgendaMois onOpen={setOpen} onAdd={(day) => setAdding({ day })} />
+        ) : seg === 'agenda' && vue === 'semaine' ? (
           <Semaine onOpen={setOpen} onAdd={(day) => setAdding({ day })} />
         ) : seg === 'agenda' ? (
           coming.length === 0 ? (
             <>
-              {/* un agenda vide qui dit par où commencer : les anniversaires (réunion UX du 29 novembre) */}
-              <Vide art="picto-gateau" title="Commence par les anniversaires" text="Ajoute ceux de la famille : l’accueil vous les rappellera la veille et le jour J, chaque année.">
-                {sansAnniv[0] ? (
-                  <Btn onClick={() => setAdding({ pour: sansAnniv[0] })}>
-                    <Plus size={18} strokeWidth={2.6} /> {sansAnniv[0].id === state.me.id ? 'Ajouter le mien' : `L’anniversaire de ${sansAnniv[0].display_name}`}
-                  </Btn>
-                ) : (
-                  <Btn onClick={() => setAdding({})}>
-                    <Plus size={18} strokeWidth={2.6} /> Ajouter un événement
-                  </Btn>
-                )}
-                {sansAnniv[0] && (
-                  <button onClick={() => setAdding({})} className="presse mx-auto mt-2 flex min-h-11 items-center px-3 text-sous font-semibold text-teinte-fonce">
-                    Ou un autre événement
+              <Vide art="picto-agenda" title="De beaux moments à venir" text="Anniversaires, sorties, rendez-vous… ajoute les dates importantes de ta famille.">
+                <Btn onClick={() => setAdding({})}>
+                  <Plus size={18} strokeWidth={2.6} /> Ajouter un événement
+                </Btn>
+                {sansAnniv.some((m) => m.id === state.me.id) && (
+                  <button onClick={() => setAdding({ pour: state.me })} className="presse mx-auto mt-2 flex min-h-11 items-center px-3 text-sous font-semibold text-teinte-fonce">
+                    Ajouter mon anniversaire
                   </button>
                 )}
               </Vide>
-              {sansAnniv.length > 1 && <AnniversairesAAjouter membres={sansAnniv.slice(1)} onAjouter={(m) => setAdding({ pour: m })} />}
+              {sansAnniv.some((m) => m.id !== state.me.id) && <AnniversairesAAjouter membres={sansAnniv.filter((m) => m.id !== state.me.id)} onAjouter={(m) => setAdding({ pour: m })} />}
             </>
           ) : (
             <>
