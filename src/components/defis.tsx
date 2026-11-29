@@ -32,48 +32,40 @@ export function DefisDuJour({ avent, onOpen }: { avent: null | { aOuvrir: boolea
       k: 'mot',
       art: 'jeu-mot',
       titre: 'Mot mystère',
-      texte: !monMot ? 'Le même mot pour toute la famille' : monMot.trouve ? `Trouvé en ${monMot.motifs.length} essai${monMot.motifs.length > 1 ? 's' : ''}` : motFini ? 'Pas trouvé aujourd’hui, à demain !' : `${monMot.motifs.length} essai${monMot.motifs.length > 1 ? 's' : ''} sur ${MOT_ESSAIS}`,
+      texte: !monMot ? 'Un mot à deviner' : monMot.trouve ? `Trouvé en ${monMot.motifs.length} essai${monMot.motifs.length > 1 ? 's' : ''}` : motFini ? 'Pas trouvé aujourd’hui, à demain !' : `${monMot.motifs.length} essai${monMot.motifs.length > 1 ? 's' : ''} sur ${MOT_ESSAIS}`,
       fait: motFini,
       etoiles: 2,
     },
     ...(avent ? [{ k: 'avent' as const, art: 'avent-sapin-mini', titre: 'Calendrier de l’Avent', texte: avent.aOuvrir ? 'La case du jour t’attend' : 'Case du jour ouverte', fait: !avent.aOuvrir, etoiles: avent.etoiles }] : []),
   ]
-  const reste = lignes.filter((l) => !l.fait).reduce((n, l) => n + l.etoiles, 0)
-
-  const faits = lignes.filter((l) => l.fait).length
   return (
-    <div>
-      <p className="mb-3 px-1 text-note font-semibold text-brume">
-        {faits === lignes.length ? 'Tous les défis sont terminés, bravo !' : `${faits} sur ${lignes.length} terminés · ${reste} étoiles à gagner`}
-      </p>
-      <div className="maison-carte">
+    <section className="mt-4" aria-labelledby="home-defis">
+      <h3 id="home-defis" className="mb-2 px-1 font-rond text-corps font-extrabold">Défis du jour</h3>
+      <div className="maison-defis">
         {lignes.map((l) => (
           <button
             key={l.k}
             type="button"
             onClick={() => (tap(), onOpen(l.k))}
-            aria-label={`${l.titre} : ${l.texte}. ${l.fait ? 'Terminé' : `${l.etoiles} étoiles à gagner`}`}
-            className="maison-ligne presse w-full"
+            aria-label={[l.titre, l.texte, l.aide, l.fait ? 'Terminé' : `${l.etoiles} étoiles à gagner`].filter(Boolean).join('. ')}
+            className={`maison-defi maison-defi-${l.k} presse`}
           >
-            <span className="maison-icone maison-icone-lavande" aria-hidden="true"><Art name={l.art} size={30} /></span>
-            <span className="min-w-0 flex-1">
-              <span className="block text-sous font-extrabold leading-snug">{l.titre}</span>
-              <span className="mt-0.5 block text-note leading-snug text-brume">{l.texte}</span>
-              {l.aide && <span className="mt-1 block text-legende text-teinte-fonce">{l.aide}</span>}
+            <span className="maison-defi-visuel" aria-hidden="true"><Art name={l.art} size={42} /></span>
+            <span className="min-w-0">
+              <span className="block text-sous font-extrabold leading-tight">{l.titre}</span>
+              <span className="maison-defi-detail mt-1 line-clamp-2 text-legende leading-snug">{l.aide ?? l.texte}</span>
             </span>
             {l.fait ? (
-              <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-[#e4f3ee] text-[#245f4d]" aria-hidden="true">
-                <Check size={15} strokeWidth={3} />
-              </span>
+              <span className="maison-defi-etat" aria-hidden="true"><Check size={14} strokeWidth={3} /></span>
             ) : (
-              <span className="flex shrink-0 items-center gap-0.5 rounded-full bg-[#fff3d6] px-2 py-1 text-legende font-bold text-[#73521b]" aria-hidden="true">
-                +{l.etoiles} <Art name="picto-etoile" size={13} />
+              <span className="maison-defi-etat" aria-hidden="true">
+                +{l.etoiles} <Art name="picto-etoile" size={12} />
               </span>
             )}
           </button>
         ))}
       </div>
-    </div>
+    </section>
   )
 }
 

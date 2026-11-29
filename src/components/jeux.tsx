@@ -128,6 +128,8 @@ export function JeuxPage({ onClose, start }: { onClose: () => void; start?: stri
   const finies = mine.filter((x) => !enCours(x))
   const game = open ? state.games.find((g) => g.id === open) : null
   const partie = open ? state.parties.find((p) => p.id === open) : null
+  const partieOuverteDepuisMaison = open === start && !!(game || partie)
+  const quitterPartie = () => partieOuverteDepuisMaison ? onClose() : setOpen(null)
 
   const fermer = async (x: Item) => {
     if (fermeture || !joue(x) || !enCours(x)) return
@@ -224,22 +226,24 @@ export function JeuxPage({ onClose, start }: { onClose: () => void; start?: stri
 
   return (
     <>
-      <Page title="Jouer ensemble" onClose={onClose}>
-        <p className="-mt-1 px-5 text-sous text-brume">Chacun joue quand il veut : la partie vous attend. Et si vous êtes là en même temps, ça se joue en direct.</p>
-        <MotCarte onOpen={() => setMot(true)} />
-        <MesParties listes={{ jouer: aJouer, attente, terminees: finies }} ligne={row} />
-        <p className="entete mt-6">À deux</p>
-        <div className="mx-4 grid grid-cols-3 gap-2.5">
-          {A_DEUX.map(tuile)}
-          <PorteTuile onOpen={() => setPorte(true)} />
-        </div>
-        <p className="entete mt-6">En famille</p>
-        <div className="mx-4 grid grid-cols-3 gap-2.5">{EN_FAMILLE.map(tuile)}</div>
-        {group('Dans la famille', famille)}
-        {!mine.length && !famille.length && <p className="mx-8 mb-4 mt-8 text-center text-note text-brume">Choisis un jeu, puis avec qui jouer. Une partie gagnée rapporte des étoiles à la maison.</p>}
-      </Page>
-      {game && <GameView game={game} onClose={() => setOpen(null)} onRematch={(k, against) => setNouveau({ k, against })} onOpen={setOpen} />}
-      {partie && <PartieView partie={partie} onClose={() => setOpen(null)} onOpen={setOpen} onNouvelle={(k, avec) => setNouvelle({ k, avec })} />}
+      {!partieOuverteDepuisMaison && (
+        <Page title="Jouer ensemble" onClose={onClose}>
+          <p className="-mt-1 px-5 text-sous text-brume">Chacun joue quand il veut : la partie vous attend. Et si vous êtes là en même temps, ça se joue en direct.</p>
+          <MotCarte onOpen={() => setMot(true)} />
+          <MesParties listes={{ jouer: aJouer, attente, terminees: finies }} ligne={row} />
+          <p className="entete mt-6">À deux</p>
+          <div className="mx-4 grid grid-cols-3 gap-2.5">
+            {A_DEUX.map(tuile)}
+            <PorteTuile onOpen={() => setPorte(true)} />
+          </div>
+          <p className="entete mt-6">En famille</p>
+          <div className="mx-4 grid grid-cols-3 gap-2.5">{EN_FAMILLE.map(tuile)}</div>
+          {group('Dans la famille', famille)}
+          {!mine.length && !famille.length && <p className="mx-8 mb-4 mt-8 text-center text-note text-brume">Choisis un jeu, puis avec qui jouer. Une partie gagnée rapporte des étoiles à la maison.</p>}
+        </Page>
+      )}
+      {game && <GameView game={game} onClose={quitterPartie} onRematch={(k, against) => setNouveau({ k, against })} onOpen={setOpen} />}
+      {partie && <PartieView partie={partie} onClose={quitterPartie} onOpen={setOpen} onNouvelle={(k, avec) => setNouvelle({ k, avec })} />}
       {mot && <MotPage onClose={() => setMot(false)} />}
       {porte && <PortePage onClose={() => setPorte(false)} />}
       {nouveau && (

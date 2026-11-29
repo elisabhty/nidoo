@@ -84,7 +84,6 @@ type Carte = {
   titre: string
   texte: string
   visuel: ReactNode
-  fond?: string
   /** toucher la carte entière (une nouvelle) ; sinon un bouton et « Plus tard » */
   go?: () => void
   cta?: { label: string; go: () => void }
@@ -123,7 +122,6 @@ export function CarteDuMoment({ onAction }: { onAction: (a: ActionMoment) => voi
       titre: `${m?.display_name ?? 'Un proche'} pense à toi`,
       texte: 'Voir les attentions reçues',
       visuel: m ? <Avatar m={m} size={40} /> : <Art name="geste-coeur" size={40} />,
-      fond: '#EEE8FC',
       go: () => onAction({ k: 'recus' }),
     })
   }
@@ -134,7 +132,6 @@ export function CarteDuMoment({ onAction }: { onAction: (a: ActionMoment) => voi
       titre: `C’est l’anniversaire de ${anniv.nom} !`,
       texte: anniv.m ? 'Envoie-lui une carte toute prête' : 'Envoie une carte à la famille',
       visuel: anniv.m ? <Avatar m={anniv.m} size={40} /> : <Art name="picto-gateau" size={40} />,
-      fond: '#FFE9EF',
       go: () => onAction({ k: 'carte', to: anniv.m?.id ?? null }),
     })
   const annivDemain = others.length && !anniv ? anniversaire(events, others, me, demain()) : undefined
@@ -144,7 +141,6 @@ export function CarteDuMoment({ onAction }: { onAction: (a: ActionMoment) => voi
       titre: `Demain, c’est l’anniversaire de ${annivDemain.nom}`,
       texte: 'Prépare une carte pour lui souhaiter son anniversaire.',
       visuel: annivDemain.m ? <Avatar m={annivDemain.m} size={40} /> : <Art name="picto-gateau" size={40} />,
-      fond: '#FFF1E8',
       cta: { label: 'Préparer une carte', go: () => onAction({ k: 'carte', to: annivDemain.m?.id ?? null }) },
       plusTard: () => ranger(`anniv-${annivDemain.e.id}`, todayKey()),
     })
@@ -155,7 +151,6 @@ export function CarteDuMoment({ onAction }: { onAction: (a: ActionMoment) => voi
       titre: 'La semaine de la famille',
       texte: resumeSemaine(semaine),
       visuel: <Art name="picto-fete" size={40} />,
-      fond: '#EEE8FC',
       go: () => onAction({ k: 'semaine' }),
     })
   if (!repos) {
@@ -243,7 +238,7 @@ export function CarteDuMoment({ onAction }: { onAction: (a: ActionMoment) => voi
   return (
     <Volet ouvert={!!carte}>
       {montree && (
-        <div key={montree.k} className="maison-moment" aria-label="Pour toi" style={{ background: montree.fond ?? '#f8f4fe' }}>
+        <div key={montree.k} className="maison-moment" aria-label="Pour toi">
           {montree.go ? (
             <button type="button" onClick={() => (tap(), montree.go?.())} className="maison-ligne presse w-full">
               <span className="shrink-0" aria-hidden="true">{montree.visuel}</span>
