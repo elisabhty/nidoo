@@ -1434,7 +1434,7 @@ function NouvellePublication({ fichier, video: videoChoisie, onSondage, onDepart
             <div className="pb-4">
               <div
                 ref={cadre.ref}
-                className={`no-bar flex snap-x snap-mandatory items-center gap-2.5 overflow-x-auto px-4 ${photos.length > 1 ? '' : 'justify-center'}`}
+                className={`no-bar -mb-7 -mt-2 flex snap-x snap-mandatory items-center gap-2.5 overflow-x-auto px-5 pb-10 pt-2 ${photos.length > 1 ? '' : 'justify-center'}`}
               >
                 {/* chaque photo garde sa forme (Elisa, 29 nov. : « ça ne s'adapte pas à la taille de la photo ») : sa largeur
                     suit la hauteur disponible, sans dépasser la place ; sa hauteur suit alors sa largeur. Rien n'est rogné. */}
@@ -1460,22 +1460,12 @@ function NouvellePublication({ fichier, video: videoChoisie, onSondage, onDepart
                         style={{ aspectRatio: String(p.ratio) }}
                       />
                     </button>
-                    {/* « Décorer », toujours écrit (une photo étroite : l'icône seule) */}
-                    <span className="verre pointer-events-none absolute bottom-4 left-4 flex h-10 items-center gap-1.5 rounded-full pl-3 pr-3.5 text-sous font-semibold text-encre" aria-hidden="true">
-                      <Sparkles size={16} strokeWidth={2.4} className="text-teinte" /> {(cadre.h ? (cadre.h - 16) * p.ratio : 300) > (photos.length === 1 && max > 1 ? 250 : 150) ? 'Décorer' : ''}
-                    </span>
                     {photos.length > 1 && (
                       <span className="pointer-events-none absolute left-4 top-4 rounded-full bg-black/45 px-2.5 py-1 text-note font-bold text-white backdrop-blur" aria-hidden="true">{k + 1}/{photos.length}</span>
                     )}
                     <button onClick={() => retirerPhoto(p.id)} className="presse verre absolute right-4 top-4 flex h-10 w-10 items-center justify-center rounded-full text-encre" aria-label={`Retirer la photo ${k + 1}`}>
                       <X size={18} />
                     </button>
-                    {/* une seule photo : elle garde toute la largeur ; « + » sur elle pour en ajouter d'autres */}
-                    {photos.length === 1 && max > 1 && (
-                      <button onClick={() => void choisirPhoto()} className="presse verre absolute bottom-4 right-4 flex h-10 items-center gap-1 rounded-full pl-2.5 pr-3.5 text-sous font-semibold text-encre" aria-label="Ajouter une photo">
-                        <Plus size={18} strokeWidth={2.6} className="text-teinte" /> Photo
-                      </button>
-                    )}
                   </div>
                 ))}
                 {photos.length > 1 && photos.length < max && (
@@ -1489,6 +1479,24 @@ function NouvellePublication({ fichier, video: videoChoisie, onSondage, onDepart
                   </button>
                 )}
               </div>
+              {/* sous la photo, jamais dessus (rien ne cache l'image) : décorer, en ajouter une autre ; à plusieurs, on
+                  touche celle qu'on veut décorer */}
+              {photos.length === 1 ? (
+                <div className="relative flex justify-center gap-2 px-4">
+                  <button onClick={() => { tap(); setDecorer({ i: 0, file: new File([photos[0].blob], 'photo.jpg', { type: 'image/jpeg' }) }) }} className="presse flex h-10 items-center gap-1.5 rounded-full bg-teinte-doux pl-3 pr-3.5 text-sous font-semibold text-teinte-fonce">
+                    <Sparkles size={16} strokeWidth={2.4} /> Décorer
+                  </button>
+                  {max > 1 && (
+                    <button onClick={() => void choisirPhoto()} className="presse flex h-10 items-center gap-1 rounded-full bg-teinte-doux pl-2.5 pr-3.5 text-sous font-semibold text-teinte-fonce" aria-label="Ajouter une photo">
+                      <Plus size={18} strokeWidth={2.6} /> Photo
+                    </button>
+                  )}
+                </div>
+              ) : (
+                <p className="relative flex items-center justify-center gap-1.5 px-4 text-note text-brume">
+                  <Sparkles size={14} strokeWidth={2.4} className="text-teinte" /> Touche une photo pour la décorer
+                </p>
+              )}
             </div>
           )}
           {sticker && (
