@@ -921,51 +921,8 @@ html.kb-visible .editeur-legende.au-clavier { padding-bottom: 10px !important; }
   }
   .nidoo-home-salutation { align-self: center; }
 }
-.nidoo-attention {
-  background: linear-gradient(135deg, #fbf8ff, #f2ebfc);
-  border: 1px solid #e6daf6;
-  box-shadow: 0 6px 16px -12px #4e2c78;
-}
-.nidoo-recipient {
-  display: flex;
-  min-width: 0;
-  min-height: 72px;
-  align-items: center;
-  flex-direction: column;
-  gap: 5px;
-  border-radius: 15px;
-  padding: 4px 2px;
-  color: #302342;
-  font-size: var(--t-legende);
-  line-height: var(--l-legende);
-  font-weight: 750;
-  text-align: center;
-}
-.nidoo-recipient > :last-child { min-width: 0; width: 100%; overflow-wrap: anywhere; }
-.nidoo-activite {
-  display: flex;
-  min-height: 52px;
-  min-width: 0;
-  align-items: center;
-  gap: 6px;
-  padding: 7px 9px;
-  border-radius: 17px;
-  text-align: left;
-  background: #fff;
-  border: 1px solid #e8e0f0;
-  font-size: var(--t-note);
-  line-height: 1.2;
-  font-weight: 750;
-}
-.nidoo-activite-attendue { background: #eee6fb; color: #432883; border-color: #e0d1f7; }
-.nidoo-activite-nombre { border-radius: 99px; padding: 3px 6px; background: #e0d0f7; font-size: var(--t-legende); font-variant-numeric: tabular-nums; }
 .nidoo-nav-marque { display: none; }
 .nidoo-nav-bouton:focus-visible { outline-offset: -2px; }
-@media (hover: hover) {
-  .nidoo-recipient:hover { background: #eae0f8; }
-  .nidoo-activite:hover { background: #f3edf9; }
-}
-
 @media (min-width: 960px) and (min-height: 570px) and (pointer: fine) {
   .app-frame.nidoo-interieur {
     --rail: 190px;
@@ -1021,36 +978,51 @@ html.kb-visible .editeur-legende.au-clavier { padding-bottom: 10px !important; }
   .nidoo-interieur .nidoo-home-scroll { padding-bottom: 40px; }
 }
 
-.nidoo-raccourcis-maison {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
+/* Maison : la scène, les prochains rendez-vous, puis les activités. */
+.maison-carte {
+  overflow: hidden;
+  border: 1px solid #e7e1ee;
+  border-radius: 20px;
+  background: #fff;
+  box-shadow: 0 3px 10px -8px #39265738;
 }
-.nidoo-raccourci-maison {
+.maison-scene { background: #edf1f8; }
+.maison-ligne {
   display: flex;
   align-items: center;
-  gap: 8px;
-  min-height: 68px;
-  padding: 9px;
-  border: 1px solid #e7e0ed;
-  border-radius: 17px;
-  background: #fff;
+  gap: 11px;
+  min-height: 62px;
+  padding: 10px 13px;
   text-align: left;
 }
-.nidoo-raccourci-icône {
+.maison-ligne + .maison-ligne { border-top: 1px solid #eee8f1; }
+.maison-ligne-accueil { background: #f8f3fd; border-top: 1px solid #eee6f7; }
+.maison-moment { border-bottom: 1px solid #eee7f3; }
+.maison-ligne:focus-visible { outline-offset: -3px; border-radius: 12px; }
+.maison-icone {
   display: grid;
   place-items: center;
   flex: none;
-  width: 34px;
-  height: 34px;
-  border-radius: 11px;
+  width: 38px;
+  height: 38px;
+  overflow: hidden;
+  border-radius: 12px;
 }
-.nidoo-raccourci-agenda { background: #fff0df; color: #81501f; }
-.nidoo-raccourci-tache { background: #e4f3ee; color: #245f4d; }
-@media (max-width: 360px) {
-  .nidoo-raccourcis-maison { grid-template-columns: 1fr; }
+.maison-icone-lavande { background: #eee5fb; color: #55378a; }
+.maison-icone-peche { background: #fff0df; color: #81501f; }
+.maison-icone-menthe { background: #e4f3ee; color: #245f4d; }
+.maison-sections { display: grid; gap: 18px; }
+@media (hover: hover) {
+  .maison-ligne:hover { background: #f8f4fc; }
+  .maison-ligne-accueil:hover { background: #eee5fb; }
 }
-html.grand-texte .nidoo-raccourcis-maison { grid-template-columns: 1fr; }
+@media (min-width: 960px) and (min-height: 570px) and (pointer: fine) {
+  html:not(.grand-texte) .maison-sections:not(.maison-sections-simple) {
+    grid-template-columns: 1.12fr 1fr;
+    align-items: start;
+    gap: 12px;
+  }
+}
 
 .nidoo-details summary { list-style: none; }
 .nidoo-details summary::-webkit-details-marker { display: none; }

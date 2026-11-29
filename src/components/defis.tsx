@@ -8,13 +8,10 @@ import { todayKey } from '../lib/util'
 import { Art, Avatar, Btn, choisir, Sheet } from './ui'
 import { prendrePhoto } from './appareil'
 
-// Les défis du jour, sur l'accueil : la question du jour, le défi photo, le mot mystère,
+// Les défis du jour, réunis depuis Maison : la question du jour, le défi photo, le mot mystère,
 // la case du calendrier (en décembre), chacun avec les étoiles à gagner.
 
 export type Defi = 'question' | 'photo' | 'mot' | 'avent'
-
-/** Le nom court de chaque défi, pour qu'il tienne sur une ligne dans sa carte. */
-const COURT: Record<Defi, string> = { question: 'Question', photo: 'Défi photo', mot: 'Mot mystère', avent: 'Avent' }
 
 export function DefisDuJour({ avent, onOpen }: { avent: null | { aOuvrir: boolean; etoiles: number }; onOpen: (d: Defi) => void }) {
   const { state } = useHome()
@@ -44,54 +41,39 @@ export function DefisDuJour({ avent, onOpen }: { avent: null | { aOuvrir: boolea
   const reste = lignes.filter((l) => !l.fait).reduce((n, l) => n + l.etoiles, 0)
 
   const faits = lignes.filter((l) => l.fait).length
-  // Des cartes côte à côte, juste sous la maison (Elisa, 29 nov. : « où mettre les défis pour que ce soit plus
-  // voyant ») : on les voit sans faire défiler, les étoiles à gagner en doré. Trois tiennent dans la largeur ;
-  // avec la case de l'Avent, elles glissent.
-  const large = lignes.length <= 3
   return (
-    <section className="mt-4" aria-label="Les défis du jour">
-      <div className="mx-5 flex items-baseline justify-between gap-2">
-        <h2 className="font-rond text-titre3">Les défis du jour</h2>
-        <p className="flex shrink-0 items-center gap-1 text-note font-semibold text-teinte-fonce">
-          {reste > 0 ? (
-            <>
-              {faits}/{lignes.length} · encore {reste} <Art name="picto-etoile" size={15} />
-            </>
-          ) : (
-            'Tout est fait, bravo !'
-          )}
-        </p>
-      </div>
-      <div className="no-bar mt-2 flex snap-x gap-2.5 overflow-x-auto px-4 pb-2 pt-1">
+    <div>
+      <p className="mb-3 px-1 text-note font-semibold text-brume">
+        {faits === lignes.length ? 'Tous les défis sont terminés, bravo !' : `${faits} sur ${lignes.length} terminés · ${reste} étoiles à gagner`}
+      </p>
+      <div className="maison-carte">
         {lignes.map((l) => (
           <button
             key={l.k}
-            onClick={() => {
-              tap()
-              onOpen(l.k)
-            }}
-            aria-label={`${l.titre} : ${l.texte}. ${l.fait ? 'Fait' : `${l.etoiles} étoiles à gagner`}`}
-            className={`presse relative flex snap-start flex-col rounded-[22px] p-3 pb-3.5 text-left shadow-carte ${large ? 'min-w-[104px] flex-1 basis-0' : 'w-[132px] shrink-0'} ${l.fait ? 'bg-carte/70' : 'bg-carte'}`}
+            type="button"
+            onClick={() => (tap(), onOpen(l.k))}
+            aria-label={`${l.titre} : ${l.texte}. ${l.fait ? 'Terminé' : `${l.etoiles} étoiles à gagner`}`}
+            className="maison-ligne presse w-full"
           >
-            <img src={`./art/${l.art}.webp`} alt="" className={`h-10 w-10 object-contain ${l.fait ? 'opacity-55' : ''}`} />
-            <span className="absolute right-2.5 top-2.5">
-              {l.fait ? (
-                <span className="flex h-7 w-7 items-center justify-center rounded-full bg-vert text-white" aria-hidden="true">
-                  <Check size={16} strokeWidth={3.2} />
-                </span>
-              ) : (
-                <span className="flex items-center gap-0.5 rounded-full bg-[#FFF1CC] py-0.5 pl-2 pr-1.5 text-note font-bold text-[#7A5200]" aria-hidden="true">
-                  +{l.etoiles} <Art name="picto-etoile" size={14} />
-                </span>
-              )}
+            <span className="maison-icone maison-icone-lavande" aria-hidden="true"><Art name={l.art} size={30} /></span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-sous font-extrabold leading-snug">{l.titre}</span>
+              <span className="mt-0.5 block text-note leading-snug text-brume">{l.texte}</span>
+              {l.aide && <span className="mt-1 block text-legende text-teinte-fonce">{l.aide}</span>}
             </span>
-            <span className="mt-2 text-legende font-bold text-teinte">{COURT[l.k]}</span>
-            <span className={`mt-0.5 line-clamp-4 text-note font-semibold leading-snug ${l.fait ? 'text-brume' : 'text-encre'}`}>{l.texte}</span>
-            {l.aide && <span className="mt-1 line-clamp-2 text-legende text-brume">{l.aide}</span>}
+            {l.fait ? (
+              <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-[#e4f3ee] text-[#245f4d]" aria-hidden="true">
+                <Check size={15} strokeWidth={3} />
+              </span>
+            ) : (
+              <span className="flex shrink-0 items-center gap-0.5 rounded-full bg-[#fff3d6] px-2 py-1 text-legende font-bold text-[#73521b]" aria-hidden="true">
+                +{l.etoiles} <Art name="picto-etoile" size={13} />
+              </span>
+            )}
           </button>
         ))}
       </div>
-    </section>
+    </div>
   )
 }
 

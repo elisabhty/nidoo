@@ -1,7 +1,6 @@
 import { Capacitor } from '@capacitor/core'
 import { ALargeSmall, ChevronRight, LayoutGrid, type LucideIcon } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { moodOf } from '../lib/data'
 import { confettis } from '../lib/fete'
 import { success, tap } from '../lib/haptic'
 import { anniversaireDe, naissanceEnAttente, naissanceProfil } from '../lib/naissance'
@@ -75,8 +74,8 @@ function anniversaire(events: FamEvent[], others: Member[], me: Member, jour: st
 
 /** Une icône dans un carré doux, à la taille des illustrations. */
 const Pastille = ({ Icon }: { Icon: LucideIcon }) => (
-  <span className="flex h-12 w-12 items-center justify-center rounded-[15px] bg-teinte-doux text-teinte-fonce">
-    <Icon size={26} strokeWidth={2.2} />
+  <span className="flex h-10 w-10 items-center justify-center rounded-[12px] bg-teinte-doux text-teinte-fonce">
+    <Icon size={22} strokeWidth={2.2} />
   </span>
 )
 
@@ -90,7 +89,6 @@ type Carte = {
   go?: () => void
   cta?: { label: string; go: () => void }
   plusTard?: () => void
-  photos?: string[]
 }
 
 export function CarteDuMoment({ onAction }: { onAction: (a: ActionMoment) => void }) {
@@ -124,7 +122,7 @@ export function CarteDuMoment({ onAction }: { onAction: (a: ActionMoment) => voi
       k: 'pense',
       titre: `${m?.display_name ?? 'Un proche'} pense à toi`,
       texte: 'Voir les attentions reçues',
-      visuel: m ? <Avatar m={m} size={50} /> : <Art name="geste-coeur" size={46} />,
+      visuel: m ? <Avatar m={m} size={40} /> : <Art name="geste-coeur" size={40} />,
       fond: '#EEE8FC',
       go: () => onAction({ k: 'recus' }),
     })
@@ -135,7 +133,7 @@ export function CarteDuMoment({ onAction }: { onAction: (a: ActionMoment) => voi
       k: 'anniv',
       titre: `C’est l’anniversaire de ${anniv.nom} !`,
       texte: anniv.m ? 'Envoie-lui une carte toute prête' : 'Envoie une carte à la famille',
-      visuel: anniv.m ? <Avatar m={anniv.m} size={50} /> : <Art name="picto-gateau" size={48} />,
+      visuel: anniv.m ? <Avatar m={anniv.m} size={40} /> : <Art name="picto-gateau" size={40} />,
       fond: '#FFE9EF',
       go: () => onAction({ k: 'carte', to: anniv.m?.id ?? null }),
     })
@@ -144,8 +142,8 @@ export function CarteDuMoment({ onAction }: { onAction: (a: ActionMoment) => voi
     cartes.push({
       k: 'anniv-demain',
       titre: `Demain, c’est l’anniversaire de ${annivDemain.nom}`,
-      texte: 'Prépare ta carte dès maintenant, elle partira à l’heure.',
-      visuel: annivDemain.m ? <Avatar m={annivDemain.m} size={50} /> : <Art name="picto-gateau" size={48} />,
+      texte: 'Prépare une carte pour lui souhaiter son anniversaire.',
+      visuel: annivDemain.m ? <Avatar m={annivDemain.m} size={40} /> : <Art name="picto-gateau" size={40} />,
       fond: '#FFF1E8',
       cta: { label: 'Préparer une carte', go: () => onAction({ k: 'carte', to: annivDemain.m?.id ?? null }) },
       plusTard: () => ranger(`anniv-${annivDemain.e.id}`, todayKey()),
@@ -156,10 +154,9 @@ export function CarteDuMoment({ onAction }: { onAction: (a: ActionMoment) => voi
       k: 'semaine',
       titre: 'La semaine de la famille',
       texte: resumeSemaine(semaine),
-      visuel: <Art name="picto-fete" size={48} />,
+      visuel: <Art name="picto-fete" size={40} />,
       fond: '#EEE8FC',
       go: () => onAction({ k: 'semaine' }),
-      photos: semaine.images.slice(0, 3),
     })
   if (!repos) {
     // chaque jour, dès minuit, jusqu'à « Partager mon humeur » ou « Plus tard » (le rituel passe avant le reste)
@@ -168,7 +165,7 @@ export function CarteDuMoment({ onAction }: { onAction: (a: ActionMoment) => voi
         k: 'humeur',
         titre: 'Comment te sens-tu aujourd’hui ?',
         texte: 'Un petit geste pour donner de tes nouvelles à tes proches.',
-        visuel: <img src="./art/stickers/panda-heureux.webp" alt="" className="h-[50px] w-[50px] object-contain" />,
+        visuel: <img src="./art/stickers/panda-heureux.webp" alt="" className="h-10 w-10 object-contain" />,
         cta: { label: 'Partager mon humeur', go: () => (ranger('humeur', todayKey()), onAction({ k: 'humeur' })) },
         plusTard: () => ranger('humeur', todayKey()),
       })
@@ -178,7 +175,7 @@ export function CarteDuMoment({ onAction }: { onAction: (a: ActionMoment) => voi
         k: 'notifs',
         titre: 'Ne rate aucun bisou',
         texte: `On te prévient quand un proche pense à toi, et chaque soir à ${HEURE_QUESTION} h pour la question du jour.`,
-        visuel: <Art name="picto-cloche" size={48} />,
+        visuel: <Art name="picto-cloche" size={40} />,
         cta: {
           label: 'Activer',
           go: async () => {
@@ -209,8 +206,8 @@ export function CarteDuMoment({ onAction }: { onAction: (a: ActionMoment) => voi
       cartes.push({
         k: 'naissance',
         titre: 'Et ton anniversaire ?',
-        texte: 'Donne-le une fois : l’agenda de la famille le reprend tout seul.',
-        visuel: <Art name="picto-gateau" size={48} />,
+        texte: 'Ajoute ta date et choisis si elle apparaît dans l’agenda familial.',
+        visuel: <Art name="picto-gateau" size={40} />,
         cta: { label: 'Ajouter', go: () => (ranger('naissance'), onAction({ k: 'naissance' })) },
         plusTard: () => ranger('naissance'),
       })
@@ -219,7 +216,7 @@ export function CarteDuMoment({ onAction }: { onAction: (a: ActionMoment) => voi
         k: 'perso',
         titre: 'Peaufine ton personnage',
         texte: 'Cheveux, tenue, lunettes : qu’il te ressemble vraiment.',
-        visuel: <Avatar m={me} size={50} />,
+        visuel: <Avatar m={me} size={40} />,
         cta: { label: 'Personnaliser', go: () => (ranger('perso'), onAction({ k: 'perso' })) },
         plusTard: () => ranger('perso'),
       })
@@ -246,48 +243,38 @@ export function CarteDuMoment({ onAction }: { onAction: (a: ActionMoment) => voi
   return (
     <Volet ouvert={!!carte}>
       {montree && (
-        <section className="px-4 pt-3.5" aria-label="Pour toi, maintenant">
-          <div key={montree.k} className="anim-entre overflow-hidden rounded-[22px] shadow-carte" style={{ background: montree.fond ?? '#FFFFFF' }}>
-            {montree.go ? (
-              <button onClick={() => (tap(), montree.go!())} className="presse flex w-full items-center gap-3 p-3.5 pr-3 text-left">
-                <span className="shrink-0">{montree.visuel}</span>
-                <span className="min-w-0 flex-1">
-                  <span className="block text-corps font-bold leading-snug">{montree.titre}</span>
-                  <span className="mt-0.5 block text-note text-brume">{montree.texte}</span>
-                </span>
-                {montree.photos?.length ? (
-                  <span className="flex shrink-0" aria-hidden="true">
-                    {montree.photos.map((u, i) => (
-                      <img key={u} src={u} alt="" className={`h-10 w-10 rounded-[10px] object-cover ring-2 ring-white ${i ? '-ml-4' : ''}`} style={{ transform: `rotate(${(i - 1) * 6}deg)` }} />
-                    ))}
-                  </span>
-                ) : (
-                  <ChevronRight size={20} className="shrink-0 text-brume" aria-hidden="true" />
-                )}
-              </button>
-            ) : (
-              <div className="flex gap-3 p-3.5 pb-3">
-                <span className="shrink-0 pt-0.5">{montree.visuel}</span>
-                <div className="min-w-0 flex-1">
-                  <p className="text-corps font-bold leading-snug">{montree.titre}</p>
-                  <p className="mt-0.5 text-note text-brume [text-wrap:pretty]">{montree.texte}</p>
-                  <div className="mt-2.5 flex flex-wrap items-center gap-x-1 gap-y-1">
-                    {montree.cta && (
-                      <button onClick={() => (tap(), montree.cta!.go())} className="presse flex min-h-[40px] items-center rounded-full bg-teinte px-4 text-sous font-bold text-white">
-                        {montree.cta.label}
-                      </button>
-                    )}
-                    {montree.plusTard && (
-                      <button onClick={() => (tap(), montree.plusTard!())} className="presse flex min-h-[40px] items-center px-3 text-sous font-semibold text-brume">
-                        Plus tard
-                      </button>
-                    )}
-                  </div>
+        <div key={montree.k} className="maison-moment" aria-label="Pour toi" style={{ background: montree.fond ?? '#f8f4fe' }}>
+          {montree.go ? (
+            <button type="button" onClick={() => (tap(), montree.go?.())} className="maison-ligne presse w-full">
+              <span className="shrink-0" aria-hidden="true">{montree.visuel}</span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-sous font-extrabold leading-snug">{montree.titre}</span>
+                <span className="mt-0.5 block text-note leading-snug text-brume">{montree.texte}</span>
+              </span>
+              <ChevronRight size={17} className="shrink-0 text-brume" aria-hidden="true" />
+            </button>
+          ) : (
+            <div className="flex items-start gap-3 p-3.5">
+              <span className="shrink-0" aria-hidden="true">{montree.visuel}</span>
+              <div className="min-w-0 flex-1">
+                <p className="text-sous font-extrabold leading-snug">{montree.titre}</p>
+                <p className="mt-0.5 text-note leading-snug text-brume">{montree.texte}</p>
+                <div className="mt-1.5 flex flex-wrap items-center gap-x-2">
+                  {montree.cta && (
+                    <button type="button" onClick={() => (tap(), montree.cta?.go())} className="presse min-h-11 rounded-lg text-note font-bold text-teinte-fonce">
+                      {montree.cta.label}
+                    </button>
+                  )}
+                  {montree.plusTard && (
+                    <button type="button" onClick={() => (tap(), montree.plusTard?.())} className="presse min-h-11 rounded-lg px-1 text-note font-semibold text-brume">
+                      Plus tard
+                    </button>
+                  )}
                 </div>
               </div>
-            )}
-          </div>
-        </section>
+            </div>
+          )}
+        </div>
       )}
     </Volet>
   )
@@ -369,6 +356,3 @@ export function SemaineSheet({ onClose, onFil }: { onClose: () => void; onFil: (
     </Sheet>
   )
 }
-
-/** L'humeur sous le portrait, dans la bande des proches (« Toi » compris). */
-export const humeurCourte = (m: Member) => (isToday(m.mood_at) && m.mood ? moodOf(m.mood)?.label ?? null : null)
