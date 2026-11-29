@@ -1,3 +1,4 @@
+import { Check } from 'lucide-react'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { select, success, tap } from '../lib/haptic'
 import { MOT_ESSAIS, type MotMoi } from '../lib/parties'
@@ -161,8 +162,9 @@ export function MotPage({ onClose }: { onClose: () => void }) {
           {RANGEES.map((r, ri) => (
             <div key={r} className="flex justify-center gap-1">
               {ri === 2 && (
-                <button onClick={() => void valide()} disabled={saisie.length !== 5 || busy} style={{ height: touche }} className="presse rounded-[10px] bg-teinte px-2.5 text-mini font-bold text-white disabled:opacity-40">
-                  ENTRÉE
+                // « Valider » plutôt qu'« Entrée » (Elisa, 29 nov. : « je préfère un bouton confirmer ou valider »)
+                <button onClick={() => void valide()} disabled={saisie.length !== 5 || busy} aria-label="Valider le mot" style={{ height: touche }} className="presse flex items-center gap-1 rounded-[10px] bg-teinte px-2.5 text-mini font-bold text-white disabled:opacity-40">
+                  <Check size={14} strokeWidth={3.2} aria-hidden="true" /> VALIDER
                 </button>
               )}
               {[...r].map((ch) => (
