@@ -166,6 +166,7 @@ function Fil({ onAlbum, onAlbums }: { onAlbum: (id: string) => void; onAlbums: (
 
   // ── de nouvelles publications pendant qu'on lit plus bas : une pastille pour remonter
   const racine = useRef<HTMLDivElement>(null)
+  const rechercheBouton = useRef<HTMLDivElement>(null)
   const connues = useRef<Set<string> | null>(null)
   if (!connues.current) connues.current = new Set(entrees.map((e) => e.id))
   const [nouvelles, setNouvelles] = useState(0)
@@ -238,16 +239,19 @@ function Fil({ onAlbum, onAlbums }: { onAlbum: (id: string) => void; onAlbums: (
   // les feuilles vont après l'écran, pas dedans : dans la zone qui défile, elles se décaleraient avec le fil
   return (
     <>
-    <Screen title="Le fil" trailing={<Rond label="Rechercher dans le fil" onClick={() => {
-        // toujours la loupe (Elisa, 28 nov. : une croix en bas du fil donnait l'impression de tout remettre à zéro) :
-        // on remonte en haut et on place le curseur dans la recherche ; « Annuler » à côté du champ la ferme
-        tap()
-        setChercher(true)
-        const boite = racine.current?.closest('.overflow-y-auto')
-        const loin = !!boite && boite.scrollTop > 8
-        boite?.scrollTo({ top: 0, behavior: 'smooth' })
-        window.setTimeout(() => racine.current?.querySelector<HTMLInputElement>('input[type="search"]')?.focus({ preventScroll: true }), loin ? 380 : 60)
-      }}><Search size={19} /></Rond>}>
+    <Screen
+      title="Le fil"
+      trailing={
+        <div ref={rechercheBouton}>
+          <Rond label="Rechercher dans le fil" onClick={() => {
+            tap()
+            racine.current?.closest('.overflow-y-auto')?.scrollTo({ top: 0 })
+            setChercher(true)
+            racine.current?.querySelector<HTMLInputElement>('input[type="search"]')?.focus()
+          }}><Search size={20} /></Rond>
+        </div>
+      }
+    >
       <div ref={racine}>
         <input
           ref={photoInput}
@@ -275,15 +279,35 @@ function Fil({ onAlbum, onAlbums }: { onAlbum: (id: string) => void; onAlbums: (
             }}
           />
         ))}
-        {chercher && <SearchField value={recherche} onChange={setRecherche} placeholder="Une publication, un album, un proche" label="Rechercher dans le fil" onAnnuler={() => setChercher(false)} />}
+        {chercher && <>
+          <SearchField
+            autoFocus
+            value={recherche}
+            onChange={setRecherche}
+            placeholder="Un mot, un album, un proche…"
+            label="Rechercher dans le fil"
+            onAnnuler={() => {
+              setChercher(false)
+              requestAnimationFrame(() => rechercheBouton.current?.querySelector('button')?.focus({ preventScroll: true }))
+            }}
+          />
+          <p role="status" className="-mt-2 px-5 text-note font-semibold text-brume">
+            {q ? `${visibles.length} résultat${visibles.length > 1 ? 's' : ''}` : 'Cherche dans les publications, les commentaires et les albums.'}
+          </p>
+        </>}
 
         {/* publier : « Quoi de neuf ? », et les raccourcis */}
         {!chercher && (
-          <section className="mx-3 rounded-[24px] bg-carte p-3 shadow-carte" aria-label="Publier">
+          <section className="mx-4 rounded-[23px] bg-carte p-3 shadow-carte" aria-label="Publier">
             <div className="flex items-center gap-2.5">
-              <Avatar m={me} size={40} />
-              <button onClick={() => { tap(); setCompose({}) }} className="presse flex min-h-11 min-w-0 flex-1 items-center rounded-full bg-remplissage px-4 text-left text-corps text-brume">
-                <span className="truncate">Un petit moment à partager ?</span>
+              <Avatar m={me} size={38} />
+              <button
+                type="button"
+                onClick={() => (tap(), setCompose({}))}
+                className="presse flex min-h-12 min-w-0 flex-1 items-center justify-between gap-2 rounded-[14px] bg-teinte-doux px-3.5 py-2 text-left text-sous font-bold text-teinte-fonce"
+              >
+                <span>Écrire une publication</span>
+                <ChevronRight size={17} className="shrink-0" aria-hidden="true" />
               </button>
             </div>
             <div className={`mt-2.5 grid gap-1 border-t border-trait pt-2 ${state.videos ? 'grid-cols-3' : 'grid-cols-2'}`}>
@@ -298,10 +322,10 @@ function Fil({ onAlbum, onAlbums }: { onAlbum: (id: string) => void; onAlbums: (
         {!chercher && <BandeAlbums onAlbum={onAlbum} onTout={onAlbums} onNouveau={() => setNouvelAlbum({})} />}
 
         {/* les filtres, seulement quand il y a de quoi trier */}
-        {entrees.length > 0 && filtres.length > 2 && (
-          <div className="no-bar mt-5 flex gap-1.5 overflow-x-auto px-4 pb-1 pt-[3px]" role="group" aria-label="Trier le fil">
+        {entrees.length > 0 && filtres.length > 1 && (
+          <div className="no-bar mt-5 flex gap-1.5 overflow-x-auto px-4 pb-1 pt-[3px]" role="group" aria-label="Filtrer les publications">
             {filtres.map(([k, label]) => (
-              <button key={k} onClick={() => { select(); setFiltre(k) }} aria-pressed={filtre === k} className={`presse cible flex h-9 shrink-0 items-center rounded-full px-3.5 text-note font-bold transition-colors ${filtre === k ? 'bg-teinte text-white' : 'bg-carte text-encre shadow-carte'}`}>
+              <button key={k} onClick={() => { select(); setFiltre(k) }} aria-pressed={filtre === k} className={`presse flex min-h-11 shrink-0 items-center rounded-full px-3.5 text-note font-bold transition-colors ${filtre === k ? 'bg-teinte text-white' : 'bg-carte text-encre shadow-carte'}`}>
                 {label}
               </button>
             ))}
@@ -317,9 +341,9 @@ function Fil({ onAlbum, onAlbums }: { onAlbum: (id: string) => void; onAlbums: (
         )}
 
         {/* le fil */}
-        <div className="mt-3 space-y-3">
+        <div className="mt-3 space-y-3" aria-label="Publications">
           {visibles.length === 0 &&
-            (entrees.length === 0 ? (
+            (entrees.length === 0 && !q ? (
               <div className="flex flex-col items-center px-8 pb-6 pt-8 text-center">
                 <Art name="picto-bulle" size={72} className="anim-flotte" />
                 <p className="mt-3 font-rond text-titre3">À toi de lancer le fil</p>
@@ -329,7 +353,7 @@ function Fil({ onAlbum, onAlbums }: { onAlbum: (id: string) => void; onAlbums: (
             ) : (
               <div className="px-8 py-10 text-center">
                 <p className="font-rond text-titre3">Aucun résultat</p>
-                <p className="mt-1 text-sous text-brume">{q ? 'Essaie un autre mot.' : 'Rien de ce genre dans le fil pour l’instant.'}</p>
+                <p className="mt-1 text-sous text-brume">{q ? 'Essaie un autre mot ou affiche tout le fil.' : 'Aucune publication dans cette catégorie pour le moment.'}</p>
                 <button onClick={() => { setFiltre('tout'); setRecherche('') }} className="presse mt-3 min-h-11 text-sous font-semibold text-teinte-fonce">Tout afficher</button>
               </div>
             ))}
@@ -466,32 +490,32 @@ function BandeAlbums({ onAlbum, onTout, onNouveau }: { onAlbum: (id: string) => 
     [folders, folderItems],
   )
   return (
-    <section className="mt-5" aria-label="Albums">
-      <div className="mb-2 flex items-baseline justify-between px-5">
-        <h2 className="font-rond text-titre3">Albums</h2>
-        {albums.length > 0 && (
-          <button onClick={() => { tap(); onTout() }} className="presse cible flex items-center gap-0.5 text-note font-semibold text-teinte-fonce">
-            Tout voir <ChevronRight size={15} strokeWidth={2.6} />
+    <section className="mt-3" aria-labelledby="titre-albums-fil">
+      <div className="flex flex-wrap items-center justify-between gap-x-2 px-5">
+        <h2 id="titre-albums-fil" className="font-rond text-titre3">Albums</h2>
+        <div className="flex items-center gap-3">
+          <button type="button" onClick={() => (tap(), onNouveau())} className="presse flex min-h-11 items-center gap-1 text-note font-bold text-teinte-fonce">
+            <Plus size={16} aria-hidden="true" /> Nouvel album
           </button>
-        )}
+          {albums.length > 0 && (
+            <button type="button" onClick={() => (tap(), onTout())} className="presse flex min-h-11 items-center gap-0.5 text-note font-bold text-teinte-fonce">
+              Tout voir <ChevronRight size={15} aria-hidden="true" />
+            </button>
+          )}
+        </div>
       </div>
-      <div className="no-bar flex gap-2.5 overflow-x-auto px-4 pb-2 pt-0.5">
-        <button onClick={() => { tap(); onNouveau() }} className="presse flex h-[156px] w-[118px] shrink-0 flex-col items-center justify-center gap-2 rounded-[20px] border-2 border-dashed border-teinte/30 bg-teinte-doux px-3 text-center text-teinte-fonce">
-          <span className="flex h-11 w-11 items-center justify-center rounded-full bg-white shadow-carte">
-            <Plus size={22} strokeWidth={2.6} />
-          </span>
-          <span className="text-note font-bold leading-tight">{albums.length ? 'Nouvel album' : 'Créer un premier album'}</span>
-        </button>
+      {albums.length === 0 && <p className="mx-4 rounded-[15px] border border-dashed border-teinte/25 px-4 py-3 text-note text-brume">Rassemble les photos et souvenirs que tu veux garder ensemble.</p>}
+      {albums.length > 0 && <div className="no-bar flex gap-2.5 overflow-x-auto px-4 pb-2 pt-1">
         {albums.map(({ f, s }) => {
           return (
-            <button key={f.id} onClick={() => { tap(); onAlbum(f.id) }} className="presse relative h-[156px] w-[118px] shrink-0 overflow-hidden rounded-[20px] text-left shadow-carte" aria-label={f.name}>
+            <button key={f.id} onClick={() => { tap(); onAlbum(f.id) }} className="presse relative h-[124px] w-[112px] shrink-0 overflow-hidden rounded-[17px] text-left shadow-carte" aria-label={f.name}>
               <FolderCover folder={f} url={s.cover} size="md" />
               <span className={`absolute inset-x-0 bottom-0 h-[62%] ${s.cover ? 'bg-gradient-to-t from-black/65 via-black/25 to-transparent' : ''}`} />
               <span className={`absolute inset-x-2.5 bottom-2.5 line-clamp-2 font-rond text-sous font-bold leading-tight ${s.cover ? 'text-white [text-shadow:0_1px_8px_rgba(0,0,0,0.3)]' : 'text-encre'}`}>{f.name}</span>
             </button>
           )
         })}
-      </div>
+      </div>}
     </section>
   )
 }
@@ -1466,6 +1490,7 @@ function NouvellePublication({ fichier, video: videoChoisie, onSondage, onDepart
             <Avatar m={me} size={44} />
             <div className="min-w-0 flex-1">
               <p className="truncate text-corps font-bold">{me.display_name}</p>
+              <p className="text-note text-brume">Visible par toute la famille</p>
             </div>
           </div>
 

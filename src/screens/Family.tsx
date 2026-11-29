@@ -275,9 +275,7 @@ export default function Family({ onGuide }: { onGuide: () => void }) {
       {/* inviter un proche : dans « Inviter un proche », plus bas (le bouton rond d'en haut faisait la même chose que
           « Partager le lien d'invitation ») */}
       <Screen title="Notre famille">
-        <p className="px-5 pb-5 text-sous text-brume">Votre cercle, votre maison, vos habitudes.</p>
-
-        <div className="mx-5 mb-5"><Segments value={section} onChange={setSection} options={[{key:'proches',label:'Mes proches'},{key:'maison',label:'La maison'},{key:'reglages',label:'Réglages'}]} /></div>
+        <div className="mx-4 mb-4"><Segments value={section} onChange={setSection} options={[{key:'proches',label:'Mes proches'},{key:'maison',label:'La maison'},{key:'reglages',label:'Réglages'}]} /></div>
         {section === 'reglages' && api.mode === 'local' && (
           <div className="mx-4 mb-3 mt-1 rounded-[16px] bg-peche-doux px-4 py-3">
             <p className="text-note">
@@ -308,9 +306,9 @@ export default function Family({ onGuide }: { onGuide: () => void }) {
               <House type={family.house_type} items={[]} className="h-full !aspect-auto" bare />
             </div>
             <div className="min-w-0 flex-1">
-              <p className="truncate font-rond text-titre3">{familyLabel(family.name)}</p>
+              <h2 className="break-words font-rond text-titre3">{familyLabel(family.name)}</h2>
               {/* deux lignes courtes plutôt qu'une phrase de trois lignes : qui est là, puis l'offre */}
-              <p className="text-note text-brume">{avecAppli} sur {limit} avec l’appli</p>
+              <p className="text-note text-brume">{avecAppli} sur {limit} places utilisées</p>
               <p className="text-note text-brume">
                 {sansTelephone ? `${sansTelephone} sans téléphone · ` : ''}
                 {family.plan === 'plus' ? 'Famille+' : 'Offre gratuite'}

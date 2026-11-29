@@ -1226,7 +1226,7 @@ export default function Organize() {
         </div>
 
         {seg === 'agenda' && !vide && (
-          <div className="-mt-1 mb-4 flex gap-2 px-4">
+          <div className="-mt-1 mb-4 flex flex-wrap gap-2 px-4">
             {(
               [
                 ['liste', 'À venir'],

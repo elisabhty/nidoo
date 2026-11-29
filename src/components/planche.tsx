@@ -44,11 +44,11 @@ export type Live = { session: string; partner: string; hote: boolean }
 type Phase = 'destinataire' | 'format' | 'cartes' | 'coloriages' | 'edition'
 
 /** `pourTous` : une attention pour toute la famille, sans passer par « À qui penses-tu ? » (on l'a déjà choisi). */
-export function DrawSheet({ to: initialTo = null, onClose, carte, live: liveInit, pourTous = false }: { to?: string | null; onClose: () => void; carte?: string; live?: Live; pourTous?: boolean }) {
+export function DrawSheet({ to: initialTo = null, onClose, carte, live: liveInit, pourTous = false, onInvite }: { to?: string | null; onClose: () => void; carte?: string; live?: Live; pourTous?: boolean; onInvite?: () => void }) {
   const { state, run, toast, api } = useHome()
   const { me, members, family } = state
   const others = members.filter((m) => m.id !== me.id)
-  const draftKey = `${family.id}:${me.id}:${initialTo ?? 'famille'}`
+  const draftKey = `${family.id}:${me.id}:${initialTo ?? (pourTous ? 'famille' : 'choisir')}`
   const draft = liveInit || carte ? undefined : attentionDrafts.get(draftKey)
   const nomDe = (id: string | null) => (id ? members.find((m) => m.id === id)?.display_name : undefined)
   const modele = carte ? carteDe(carte)?.data(initialTo ? prenom(nomDe(initialTo) ?? '') : undefined) : undefined
@@ -477,6 +477,11 @@ export function DrawSheet({ to: initialTo = null, onClose, carte, live: liveInit
               <span className="text-note text-brume">Visible par les membres de cette maison</span>
             </span>
           </button>
+          {onInvite && (
+            <button type="button" onClick={onInvite} className="presse flex min-h-11 w-full items-center justify-center rounded-xl px-4 text-sous font-bold text-teinte-fonce">
+              Inviter un proche
+            </button>
+          )}
         </div>
       </Sheet>
     )

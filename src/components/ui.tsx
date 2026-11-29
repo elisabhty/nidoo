@@ -71,6 +71,7 @@ export function AuDessus({ children }: { children: ReactNode }) {
 
 export function Screen({ title, trailing, leading, children, compact = false }: { title: string; trailing?: ReactNode; leading?: ReactNode; children: ReactNode; compact?: boolean }) {
   const [scrolled, setScrolled] = useState(false)
+  const titreHaut = !compact && !leading
   return (
     <div className="relative h-full">
       {/* la zone de l'heure et de la batterie : rien ne défile jamais dessous (comme dans Requête : Elisa, 21 novembre,
@@ -82,16 +83,16 @@ export function Screen({ title, trailing, leading, children, compact = false }: 
       >
         <div className="relative flex h-[52px] items-center justify-between px-4">
           <div className="pointer-events-auto flex items-center gap-2">{leading}</div>
-          {compact ? <h1 className="absolute inset-x-20 truncate text-center text-corps font-bold tracking-[-0.2px]">{title}</h1> : <p className={`absolute inset-x-24 truncate text-center text-corps font-semibold transition-opacity duration-200 ${scrolled ? 'opacity-100' : 'opacity-0'}`}>{title}</p>}
+          {compact ? <h1 className="absolute inset-x-20 truncate text-center text-corps font-bold tracking-[-0.2px]">{title}</h1> : <p aria-hidden="true" className={`absolute inset-x-24 truncate text-center text-corps font-semibold transition-opacity duration-200 ${scrolled ? 'opacity-100' : 'opacity-0'}`}>{title}</p>}
           <div className="pointer-events-auto flex items-center gap-2">{trailing}</div>
         </div>
       </div>
       <div
-        className="no-bar absolute inset-x-0 bottom-0 overflow-y-auto overscroll-contain pb-[120px]"
-        style={compact ? { top: 'calc(var(--sat) + 52px)' } : { top: 'var(--sat)', paddingTop: '52px' }}
+        className="nidoo-screen-scroll no-bar absolute inset-x-0 bottom-0 overflow-y-auto overscroll-contain"
+        style={compact ? { top: 'calc(var(--sat) + 52px)' } : { top: 'var(--sat)', paddingTop: titreHaut ? '9px' : '52px' }}
         onScroll={(e) => setScrolled(e.currentTarget.scrollTop > 34)}
       >
-        {!compact && <h1 className="px-5 pb-3 pt-2 tracking-[-0.8px] font-sans text-grand">{title}</h1>}
+        {!compact && <h1 className={`break-words px-5 pb-3 pt-2 font-rond text-grand font-extrabold tracking-[-0.8px] ${titreHaut && trailing ? 'pr-[74px]' : ''}`}>{title}</h1>}
         {children}
       </div>
     </div>
@@ -360,13 +361,13 @@ export function Lien({ children, onClick }: { children: ReactNode; onClick: () =
 
 /** Search stays in context and can be cancelled without leaving its screen. */
 /** `onAnnuler` : la recherche se ferme avec « Annuler » (toujours visible), au lieu de seulement se vider. */
-export function SearchField({value,onChange,placeholder='Rechercher',label=placeholder,onAnnuler}: {value:string;onChange:(value:string)=>void;placeholder?:string;label?:string;onAnnuler?:()=>void}) {
+export function SearchField({value,onChange,placeholder='Rechercher',label=placeholder,onAnnuler,autoFocus=false}: {value:string;onChange:(value:string)=>void;placeholder?:string;label?:string;onAnnuler?:()=>void;autoFocus?:boolean}) {
   const input = useRef<HTMLInputElement>(null)
   const [editing,setEditing] = useState(false)
   return <div className="ios-search mx-4 mb-5 flex items-center gap-3">
     <div className={`flex min-h-[46px] min-w-0 flex-1 items-center gap-2 rounded-[14px] bg-remplissage pl-3 ${editing ? 'ring-2 ring-teinte/20' : ''}`}>
       <Search size={18} strokeWidth={2.2} className="shrink-0 text-brume" />
-      <input ref={input} type="search" enterKeyHint="search" autoComplete="off" aria-label={label} placeholder={placeholder} value={value} onChange={e=>onChange(e.target.value)} onFocus={()=>setEditing(true)} onKeyDown={e=>{if(e.key==='Enter') input.current?.blur();if(e.key==='Escape'){e.preventDefault();e.stopPropagation();onChange('');setEditing(false);input.current?.blur()}}} className="min-w-0 flex-1 appearance-none bg-transparent py-3 text-corps text-encre outline-none placeholder:text-brume" />
+      <input ref={input} type="search" autoFocus={autoFocus} enterKeyHint="search" autoComplete="off" aria-label={label} placeholder={placeholder} value={value} onChange={e=>onChange(e.target.value)} onFocus={()=>setEditing(true)} onKeyDown={e=>{if(e.key==='Enter') input.current?.blur();if(e.key==='Escape'){e.preventDefault();e.stopPropagation();onChange('');setEditing(false);input.current?.blur();onAnnuler?.()}}} className="min-w-0 flex-1 appearance-none bg-transparent py-3 text-corps text-encre outline-none placeholder:text-brume" />
       {value ? <button aria-label="Effacer la recherche" onPointerDown={e=>e.preventDefault()} onClick={()=>{onChange('');input.current?.focus()}} className="flex h-11 w-11 shrink-0 items-center justify-center text-brume"><span className="flex h-[18px] w-[18px] items-center justify-center rounded-full bg-brume text-white"><X size={12} strokeWidth={3} /></span></button> : <span className="w-3" />}
     </div>
     {(editing || onAnnuler) && <button onPointerDown={e=>e.preventDefault()} onClick={()=>{onChange('');setEditing(false);input.current?.blur();onAnnuler?.()}} className="presse min-h-11 shrink-0 text-corps text-teinte-fonce">Annuler</button>}
