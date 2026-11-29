@@ -123,7 +123,7 @@ export function CarteDuMoment({ onAction }: { onAction: (a: ActionMoment) => voi
     cartes.push({
       k: 'pense',
       titre: `${m?.display_name ?? 'Un proche'} pense à toi`,
-      texte: 'Touche pour voir ce qu’on t’a envoyé',
+      texte: 'Voir les attentions reçues',
       visuel: m ? <Avatar m={m} size={50} /> : <Art name="geste-coeur" size={46} />,
       fond: '#EEE8FC',
       go: () => onAction({ k: 'recus' }),
@@ -246,7 +246,7 @@ export function CarteDuMoment({ onAction }: { onAction: (a: ActionMoment) => voi
   return (
     <Volet ouvert={!!carte}>
       {montree && (
-        <section className="px-5 pt-5" aria-label="Pour toi, maintenant">
+        <section className="px-4 pt-3.5" aria-label="Pour toi, maintenant">
           <div key={montree.k} className="anim-entre overflow-hidden rounded-[22px] shadow-carte" style={{ background: montree.fond ?? '#FFFFFF' }}>
             {montree.go ? (
               <button onClick={() => (tap(), montree.go!())} className="presse flex w-full items-center gap-3 p-3.5 pr-3 text-left">

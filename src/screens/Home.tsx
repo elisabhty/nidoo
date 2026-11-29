@@ -39,7 +39,7 @@ type Open =
   | null
   | { k: 'humeur' }
   | { k: 'pensee'; to?: Member }
-  | { k: 'dessin'; to?: string | null; carte?: string; tous?: boolean }
+  | { k: 'dessin'; to?: string | null; carte?: string; tous?: boolean; depuisAccueil?: boolean }
   | { k: 'dessins'; start?: Drawing }
   | { k: 'etoiles' }
   | { k: 'decor'; food?: boolean }
@@ -70,13 +70,6 @@ const PLAYED = SCENES_JOUEES
 export default function Home({ go, active = true }: { go: (t: Go) => void; active?: boolean }) {
   const { state, toast, run, api, reload } = useHome()
   const [sheet, setSheet] = useState<Open>(null)
-  const [explorerVu, setExplorerVu] = useState(() => {
-    try {
-      return localStorage.getItem('nidoo.explorer.vu') === '1'
-    } catch {
-      return true
-    }
-  })
   const [scene, setScene] = useState<HouseScene | null>(null)
   const houseRef = useRef<HTMLDivElement>(null)
   const [scrolled, setScrolled] = useState(false)
@@ -101,6 +94,7 @@ export default function Home({ go, active = true }: { go: (t: Go) => void; activ
   const { simple } = useConfort()
   // « Inviter » d'un geste, tant que la maison compte moins de 3 proches avec l'appli (réunion UX du 29 novembre)
   const actifs = others.filter((m) => !!m.user_id).length
+  const raccourcisProches = others.slice(0, 3)
   // les places de la corde : une photo, ou une place libre là où on en a décroché une
   const places = housePhotoSlots(housePhotoSources(state), family.house_photo_ids)
   const photos = places.map((p) => p?.url ?? null)
@@ -193,51 +187,44 @@ export default function Home({ go, active = true }: { go: (t: Go) => void; activ
     <>
       <div className="relative h-full">
         <div
-          className={`ios-topbar pointer-events-none absolute inset-x-0 top-0 z-20 transition-[background-color,backdrop-filter,border-color] duration-200 ${scrolled ? 'ios-toolbar-active' : 'border-b border-transparent'}`}
+          className={`ios-topbar pointer-events-none absolute inset-x-0 top-0 z-20 transition-opacity duration-200 ${scrolled ? 'ios-toolbar-active opacity-100' : 'opacity-0'}`}
           style={{ paddingTop: 'var(--sat)' }}
+          aria-hidden="true"
         >
-          <div className="relative flex h-[52px] items-center justify-between px-4">
-            <button onClick={() => setSheet({ k: 'humeur' })} className="presse pointer-events-auto -ml-[3px] flex h-11 w-11 items-center justify-center" aria-label="Mon humeur du jour">
-              <Avatar m={me} size={38} mood />
-            </button>
-            <p className={`absolute inset-x-24 truncate text-center text-corps font-semibold transition-opacity duration-200 ${scrolled ? 'opacity-100' : 'opacity-0'}`}>{familyLabel(family.name)}</p>
-            <button
-              onClick={() => {
-                tap()
-                setSheet({ k: 'etoiles' })
-              }}
-              className="presse verre cible pointer-events-auto flex h-10 items-center gap-1.5 rounded-full pl-2 pr-3.5 text-appel font-semibold"
-              aria-label={`${family.stars} étoiles : comment en gagner`}
-            >
-              <Art name="picto-etoile" size={24} /> {family.stars}
-            </button>
-          </div>
+          <p className="flex h-[52px] items-center justify-center px-5 text-center text-corps font-bold">
+            <span className="truncate">{familyLabel(family.name)}</span>
+          </p>
         </div>
 
         <div
-          className="no-bar h-full overflow-y-auto overscroll-contain"
-          style={{ paddingTop: 'calc(var(--sat) + 56px)', paddingBottom: 'calc(var(--sab) + 136px)' }}
+          className="nidoo-home-scroll no-bar h-full overflow-y-auto overscroll-contain"
           onScroll={(e) => {
             const y = e.currentTarget.scrollTop
-            setScrolled(y > 60)
+            setScrolled(y > 74)
             e.currentTarget.style.setProperty('--par', String(Math.max(0, Math.min(y, 400))))
           }}
         >
-          <div className="px-5">
-            {/* le grand titre, c'est le nom de la maison (comme dans l'appli Maison d'Apple) : le même qui reste en haut
-                quand on fait défiler — plus de « Notre maison » au-dessus d'un sous-titre qui le répétait */}
-            <p className="text-sous font-medium text-brume">{greeting()} {me.display_name}</p>
-            <h1 className="break-words font-rond text-grand">{familyLabel(family.name)}</h1>
-          </div>
+          <header className="nidoo-home-titre px-5 pb-1">
+            <button type="button" onClick={() => (tap(), setSheet({ k: 'humeur' }))} className="nidoo-home-humeur presse flex h-11 w-11 items-center justify-center rounded-full bg-carte shadow-carte" aria-label="Mon humeur du jour">
+              <Avatar m={me} size={40} mood />
+            </button>
+            <p className="nidoo-home-salutation min-w-0 break-words text-note font-semibold text-brume">{greeting()}, {me.display_name}</p>
+            <h1 className="nidoo-home-nom min-w-0 break-words font-rond text-titre1 font-extrabold leading-[1.11] tracking-[-0.035em]">{familyLabel(family.name)}</h1>
+            <button
+              type="button"
+              onClick={() => (tap(), setSheet({ k: 'etoiles' }))}
+              className="nidoo-home-etoiles presse flex min-h-11 items-center gap-1 rounded-full bg-[#FFF6DE] px-2.5 font-bold tabular-nums text-[#5F4417]"
+              aria-label={`${family.stars} étoiles. Comment en gagner`}
+            >
+              <Art name="picto-etoile" size={23} /> {family.stars}
+            </button>
+          </header>
 
-
-
-          {/* une seule chose à faire, choisie selon le moment (réunion UX du 29 novembre) */}
           <CarteDuMoment onAction={surMoment} />
 
           {/* La maison et les proches restent au cœur de l’accueil. */}
           <div className="mx-4 mt-5">
-            <div ref={houseRef} className="relative overflow-hidden rounded-[22px]">
+            <div ref={houseRef} className="relative overflow-hidden rounded-[26px] bg-carte shadow-carte ring-1 ring-black/[0.04]">
               {!cordeVue && places.some(Boolean) && (
                 <button
                   onClick={() => {
@@ -282,113 +269,72 @@ export default function Home({ go, active = true }: { go: (t: Go) => void; activ
               />
             </div>
           </div>
-          {/* L'action principale, juste sous la maison (Elisa, 29 nov. : « c'est trop bas ») ; la rangée des proches y est
-              fusionnée (Elisa, 29 nov. : « Touche un proche pour lui faire signe… il faudrait fusionner avec Créer une
-              attention ») : on touche un proche (ou toute la famille), et son attention s'ouvre, un signe d'un toucher ou
-              quelque chose fait main. « Toi » en premier : ton humeur. */}
           {!simple && others.length > 0 && (
-            <section className="ios-primary mx-4 mt-3 overflow-hidden rounded-[26px] pb-2.5 pt-3.5 text-white" aria-label="Créer une attention">
-              <div className="flex items-center gap-2.5 px-4">
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/20" aria-hidden="true">
-                  <Heart size={18} strokeWidth={2.4} fill="currentColor" />
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block text-corps font-bold leading-tight">Créer une attention</span>
-                  <span className="block text-note text-white/80">Touche un proche, ou toute la famille</span>
-                </span>
+            <section className="nidoo-attention mx-4 mt-3 rounded-[25px] p-3.5" aria-labelledby="home-attention">
+              <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+                <div className="flex min-w-0 items-center gap-2">
+                  <span className="grid h-9 w-9 shrink-0 place-items-center rounded-[12px] bg-[#E7DDFB] text-teinte-fonce" aria-hidden="true">
+                    <Heart size={18} strokeWidth={2.4} />
+                  </span>
+                  <h2 id="home-attention" className="font-rond text-titre3 leading-tight">Créer une attention</h2>
+                </div>
+                {(others.length > raccourcisProches.length || (others.length > 2 && actifs > 0 && actifs < 3)) && (
+                  <button type="button" aria-label="Choisir un destinataire" onClick={() => (tap(), setSheet({ k: 'dessin', depuisAccueil: true }))} className="presse flex min-h-11 items-center gap-0.5 rounded-full px-2 text-note font-bold text-teinte-fonce">
+                    Choisir <ChevronRight size={16} aria-hidden="true" />
+                  </button>
+                )}
               </div>
-              <div
-                className="no-bar mt-3 flex gap-3.5 overflow-x-auto px-4 pb-1"
-                aria-label="À qui ?"
-                // un fondu à droite montre qu'il y a d'autres proches en faisant glisser
-                style={others.length > 2 ? { maskImage: 'linear-gradient(to right, #000 84%, transparent)', WebkitMaskImage: 'linear-gradient(to right, #000 84%, transparent)', paddingRight: 28 } : undefined}
-              >
-                {[me, null, ...others].map((m) => {
-                  // « Tous » juste après « Toi » : toujours visible, même avec beaucoup de proches
-                  if (!m)
-                    return others.length > 1 ? (
-                      <button key="tous" onClick={() => (tap(), setSheet({ k: 'dessin', to: null, tous: true }))} className="bande-proche presse flex w-[64px] shrink-0 flex-col items-center gap-1" aria-label="Créer une attention pour toute la famille">
-                      <span className="flex h-[54px] w-[54px] items-center justify-center rounded-full bg-white/20 ring-2 ring-white/70">
-                        <UsersRound size={26} strokeWidth={2.3} />
-                      </span>
-                      <span className="w-full truncate text-center text-sous font-semibold">Tous</span>
-                      <span className="text-legende leading-[15px]">{'\u00a0'}</span>
-                    </button>
-                    ) : null
-                  const moi = m.id === me.id
+              <div className="mt-2 grid grid-flow-col auto-cols-fr gap-1" role="group" aria-label="Destinataires">
+                {others.length > 1 && (
+                  <button type="button" onClick={() => (tap(), setSheet({ k: 'dessin', to: null, tous: true }))} className="nidoo-recipient presse" aria-label="Créer une attention pour toute la famille">
+                    <span className="grid h-11 w-11 place-items-center rounded-full bg-[#E7DDFB] text-teinte-fonce"><UsersRound size={22} aria-hidden="true" /></span>
+                    <span>Tous</span>
+                  </button>
+                )}
+                {raccourcisProches.map((m) => {
                   const humeur = humeurCourte(m)
                   return (
                     <button
                       key={m.id}
-                      onClick={() => (tap(), setSheet(moi ? { k: 'humeur' } : { k: 'dessin', to: m.id }))}
-                      className="bande-proche presse flex w-[64px] shrink-0 flex-col items-center gap-1"
-                      aria-label={moi ? `Toi${humeur ? ` : ${humeur}` : ''}. Changer mon humeur` : `${m.display_name}${humeur ? ` : ${humeur}` : ''}. Lui créer une attention`}
+                      type="button"
+                      onClick={() => (tap(), setSheet({ k: 'dessin', to: m.id }))}
+                      className="nidoo-recipient presse"
+                      aria-label={`Créer une attention pour ${m.display_name}${humeur ? `. Humeur : ${humeur}` : ''}`}
                     >
-                      <span className="flex rounded-full ring-2 ring-white/70">
-                        <Avatar m={m} size={54} mood />
-                      </span>
-                      <span className="w-full truncate text-center text-sous font-semibold">{moi ? 'Toi' : m.display_name}</span>
-                      {/* l'humeur sous chacun (une ligne vide chez qui n'en a pas donné, pour rester alignés) */}
-                      <span className={`line-clamp-2 w-full text-center text-legende leading-[15px] ${moi && !humeur ? 'font-semibold text-white' : 'text-white/75'}`}>{humeur ?? (moi ? 'Humeur\u00a0?' : '\u00a0')}</span>
+                      <Avatar m={m} size={44} mood />
+                      <span>{m.display_name}</span>
                     </button>
                   )
                 })}
-                {actifs > 0 && actifs < 3 && (
-                  <button onClick={() => void inviter()} className="bande-proche presse flex w-[64px] shrink-0 flex-col items-center gap-1" aria-label="Inviter un proche">
-                    <span className="flex h-[54px] w-[54px] items-center justify-center rounded-full border-2 border-dashed border-white/70 bg-white/10">
-                      <Plus size={26} strokeWidth={2.6} />
-                    </span>
-                    <span className="w-full truncate text-center text-sous font-semibold">Inviter</span>
-                    <span className="text-legende leading-[15px]">{'\u00a0'}</span>
+                {actifs > 0 && actifs < 3 && others.length <= 2 && (
+                  <button type="button" onClick={() => void inviter()} className="nidoo-recipient presse" aria-label="Inviter un proche">
+                    <span className="grid h-11 w-11 place-items-center rounded-full border border-dashed border-teinte/50 text-teinte-fonce"><Plus size={22} aria-hidden="true" /></span>
+                    <span>Inviter</span>
                   </button>
                 )}
               </div>
             </section>
           )}
-          {/* Les jeux toujours à portée (« À toi de jouer » quand une partie attend), puis le reste rangé dans « Explorer » */}
           {!simple && (
-            <div className="no-bar mt-1 flex gap-2 overflow-x-auto px-5 py-2" aria-label="Les lieux de la maison">
-              {[
-                { k: 'jeux' as const, label: tours.length ? `À toi de jouer (${tours.length})` : 'Jouer ensemble', icon: <img src="./art/jeu-puissance4.webp" alt="" className="h-[30px] w-[30px] object-contain" /> },
-              ].map((x) => (
-                <button
-                  key={x.k}
-                  onClick={() => {
-                    tap()
-                    lieux.open({ k: x.k })
-                  }}
-                  className={`presse flex h-11 shrink-0 items-center gap-1.5 rounded-full bg-white pl-1.5 pr-3.5 text-sous font-semibold shadow-carte ${tours.length ? 'text-teinte-fonce ring-2 ring-inset ring-teinte' : 'text-encre'}`}
-                >
-                  {x.icon} {x.label}
-                </button>
-              ))}
-              {/* « Explorer » se voit : un aperçu de ce qu'il y a dedans (compagnon, potager, boutiques)
-                  et une flèche qui fait signe, jusqu'à la première visite */}
+            <div className="mx-4 mt-3 grid grid-cols-2 gap-2" role="group" aria-label="Activités de la maison">
               <button
-                onClick={() => {
-                  tap()
-                  setSheet({ k: 'explorer' })
-                  if (!explorerVu) {
-                    setExplorerVu(true)
-                    try {
-                      localStorage.setItem('nidoo.explorer.vu', '1')
-                    } catch {
-                      /* stockage indisponible */
-                    }
-                  }
-                }}
-                className="presse relative flex h-11 shrink-0 items-center gap-2 rounded-full pl-1.5 pr-3 text-sous font-bold text-white shadow-[0_3px_8px_rgba(102,70,204,0.3)]"
-                style={{ background: 'linear-gradient(120deg, #8E6CF0, #6646CC)' }}
-                aria-label="Explorer : compagnon, potager, centre commercial"
+                type="button"
+                onClick={() => (tap(), lieux.open({ k: 'jeux' }))}
+                className={`nidoo-activite presse ${tours.length ? 'nidoo-activite-attendue' : ''}`}
               >
-                <span className="flex">
-                  {['pet-chat', 'plant-pousse'].map((a, i) => (
-                    <img key={a} src={`./art/${a}.webp`} alt="" className={`h-8 w-8 rounded-full bg-white object-contain p-0.5 ring-2 ring-[#7A5AE0] ${i ? '-ml-1.5' : ''}`} />
-                  ))}
-                </span>
-                Explorer
-                <ChevronRight size={18} strokeWidth={2.8} style={explorerVu ? undefined : { animation: 'faitSigne 1.6s ease-in-out infinite' }} />
-                {!explorerVu && <span className="absolute -right-0.5 -top-0.5 h-3 w-3 animate-pulse rounded-full bg-[#FF8A7A] ring-2 ring-fond" />}
+                <img src="./art/jeu-puissance4.webp" alt="" width={29} height={29} className="shrink-0 object-contain" />
+                <span className="min-w-0 flex-1">{tours.length ? 'À toi de jouer' : 'Jouer ensemble'}</span>
+                {!!tours.length && <span className="nidoo-activite-nombre" aria-label={`${tours.length} partie${tours.length > 1 ? 's' : ''}`}>{tours.length}</span>}
+              </button>
+              <button
+                type="button"
+                onClick={() => (tap(), setSheet({ k: 'explorer' }))}
+                className="nidoo-activite presse"
+                aria-label="Explorer : compagnon, potager et centre commercial"
+              >
+                <img src="./art/plant-pousse.webp" alt="" width={29} height={29} className="shrink-0 object-contain" />
+                <span className="min-w-0 flex-1">Explorer</span>
+                <ChevronRight size={17} className="shrink-0 text-brume" aria-hidden="true" />
               </button>
             </div>
           )}
@@ -415,15 +361,15 @@ export default function Home({ go, active = true }: { go: (t: Go) => void; activ
           )}
           {/* Une chronique vivante, alimentée uniquement par les vrais moments de cette maison (seul et sans rien encore :
               pas de chronique, l'invitation juste au-dessus suffit). */}
-          {histoires.length > 0 && <section className="mx-5 mt-4 rounded-[22px] bg-carte pb-1 pt-3.5 shadow-carte" aria-label="La vie de notre maison">
-            <div className="mb-1 flex items-baseline justify-between px-4">
-              <h2 className="font-rond text-titre3">La vie de notre maison</h2>
+          {histoires.length > 0 && <section className="mx-5 mt-4 rounded-[22px] bg-carte pb-1 pt-3.5 shadow-carte" aria-labelledby="home-chronique">
+            <div className="mb-1 flex flex-wrap items-center justify-between gap-x-2 px-4">
+              <h2 id="home-chronique" className="font-rond text-titre3">La vie de notre maison</h2>
               <button
                 onClick={() => {
                   tap()
                   go('fil')
                 }}
-                className="presse cible -mr-1 px-1 py-1 text-note font-semibold text-teinte-fonce"
+                className="presse -mr-1 flex min-h-11 items-center px-1 text-note font-bold text-teinte-fonce"
               >
                 Ouvrir le fil
               </button>
@@ -472,7 +418,15 @@ export default function Home({ go, active = true }: { go: (t: Go) => void; activ
 
       {sheet?.k === 'humeur' && <MoodSheet onClose={() => setSheet(null)} />}
       {sheet?.k === 'pensee' && <ThoughtSheet to={sheet.to} onClose={() => setSheet(null)} />}
-      {sheet?.k === 'dessin' && <DrawSheet to={sheet.to} carte={sheet.carte} pourTous={sheet.tous} onClose={() => setSheet(null)} />}
+      {sheet?.k === 'dessin' && (
+        <DrawSheet
+          to={sheet.to}
+          carte={sheet.carte}
+          pourTous={sheet.tous}
+          onClose={() => setSheet(null)}
+          onInvite={sheet.depuisAccueil && actifs > 0 && actifs < 3 ? () => (setSheet(null), void inviter()) : undefined}
+        />
+      )}
       {sheet?.k === 'dessins' && <DrawingsSheet start={sheet.start} onClose={() => setSheet(null)} onDraw={(to) => setSheet({ k: 'dessin', to })} />}
       {sheet?.k === 'etoiles' && (
         <StarsSheet

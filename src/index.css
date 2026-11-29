@@ -899,3 +899,124 @@ html.kb-visible .editeur-legende.au-clavier { padding-bottom: 10px !important; }
 @keyframes jourAnneau { 0% { box-shadow: 0 0 0 0 rgba(112, 80, 213, 0.45); } 100% { box-shadow: 0 0 0 12px rgba(112, 80, 213, 0); } }
 @media (prefers-reduced-motion: reduce) { .jour-choisi { animation: none; } }
 
+
+/* L’intérieur de la maison : mêmes marges et contrôles sur les écrans du quotidien. */
+.nidoo-screen-scroll { padding-bottom: calc(var(--sab) + 106px); }
+.nidoo-home-scroll { padding-top: calc(var(--sat) + 17px); padding-bottom: calc(var(--sab) + 106px); }
+.nidoo-home-titre {
+  display: grid;
+  grid-template-areas: "humeur salutation etoiles" "humeur nom etoiles";
+  grid-template-columns: 44px minmax(0, 1fr) auto;
+  column-gap: 12px;
+  align-items: center;
+}
+.nidoo-home-humeur { grid-area: humeur; }
+.nidoo-home-salutation { grid-area: salutation; align-self: end; }
+.nidoo-home-nom { grid-area: nom; align-self: start; }
+.nidoo-home-etoiles { grid-area: etoiles; justify-self: end; }
+@media (max-width: 430px) {
+  .nidoo-home-titre {
+    grid-template-areas: "humeur salutation etoiles" "nom nom nom";
+    row-gap: 5px;
+  }
+  .nidoo-home-salutation { align-self: center; }
+}
+.nidoo-attention {
+  background: linear-gradient(135deg, #fbf8ff, #f2ebfc);
+  border: 1px solid #e6daf6;
+  box-shadow: 0 6px 16px -12px #4e2c78;
+}
+.nidoo-recipient {
+  display: flex;
+  min-width: 0;
+  min-height: 72px;
+  align-items: center;
+  flex-direction: column;
+  gap: 5px;
+  border-radius: 15px;
+  padding: 4px 2px;
+  color: #302342;
+  font-size: var(--t-legende);
+  line-height: var(--l-legende);
+  font-weight: 750;
+  text-align: center;
+}
+.nidoo-recipient > :last-child { min-width: 0; width: 100%; overflow-wrap: anywhere; }
+.nidoo-activite {
+  display: flex;
+  min-height: 52px;
+  min-width: 0;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 9px;
+  border-radius: 17px;
+  text-align: left;
+  background: #fff;
+  border: 1px solid #e8e0f0;
+  font-size: var(--t-note);
+  line-height: 1.2;
+  font-weight: 750;
+}
+.nidoo-activite-attendue { background: #eee6fb; color: #432883; border-color: #e0d1f7; }
+.nidoo-activite-nombre { border-radius: 99px; padding: 3px 6px; background: #e0d0f7; font-size: var(--t-legende); font-variant-numeric: tabular-nums; }
+.nidoo-nav-marque { display: none; }
+.nidoo-nav-bouton:focus-visible { outline-offset: -2px; }
+@media (hover: hover) {
+  .nidoo-recipient:hover { background: #eae0f8; }
+  .nidoo-activite:hover { background: #f3edf9; }
+}
+
+@media (min-width: 960px) and (min-height: 570px) and (pointer: fine) {
+  .app-frame.nidoo-interieur {
+    --rail: 190px;
+    max-width: min(830px, 92vw);
+    height: min(900px, 94vh);
+    border-radius: 32px;
+    border: 1px solid #e2daee;
+  }
+  .nidoo-interieur .nidoo-panes { position: relative; margin-left: var(--rail); }
+  .nidoo-interieur .ios-tabbar {
+    inset: 0 auto 0 0 !important;
+    width: var(--rail);
+    height: auto;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 4px;
+    padding: 24px 12px;
+    border: 0;
+    border-right: 1px solid #e8dff0;
+    border-radius: 0;
+    background: #faf7fe;
+    box-shadow: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+  .nidoo-interieur .ios-tabbar::after,
+  .nidoo-interieur .ios-tab-selection { display: none; }
+  .nidoo-nav-marque {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 0 12px 20px;
+    color: #392662;
+    font-size: 22px;
+    font-weight: 900;
+  }
+  .nidoo-nav-marque img { border-radius: 11px; }
+  .nidoo-interieur .nidoo-nav-bouton {
+    min-height: 49px;
+    height: auto;
+    flex: none;
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 10px;
+    border-radius: 14px;
+    padding: 8px 12px;
+  }
+  .nidoo-interieur .nidoo-nav-bouton[aria-current] { background: #eee4fa; }
+  .nidoo-interieur .nidoo-nav-bouton:hover { background: #f0e9fa; }
+  .nidoo-interieur .onglet-nom { font-size: var(--t-sous); }
+  .nidoo-interieur .nidoo-nav-signal { position: static; margin: 0 0 0 auto; flex-shrink: 0; }
+  .nidoo-interieur .nidoo-screen-scroll,
+  .nidoo-interieur .nidoo-home-scroll { padding-bottom: 40px; }
+}

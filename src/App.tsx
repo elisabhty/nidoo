@@ -189,7 +189,7 @@ export default function App() {
 
   return (
     <div className="app-clavier flex items-center justify-center" style={{ height: 'var(--app-height, 100%)', transform: decale ? 'translateY(var(--app-top, 0px))' : undefined }} data-keyboard={keyboard || undefined}>
-      <div className="app-frame relative h-full w-full overflow-hidden bg-fond sm:h-[min(880px,96vh)] sm:max-w-[410px] sm:rounded-[48px] sm:shadow-[0_40px_100px_-30px_rgba(29,26,43,0.45)]" style={{maxHeight:'100%'}}>
+      <div className={`app-frame relative h-full w-full overflow-hidden bg-fond sm:h-[min(880px,96vh)] sm:max-w-[410px] sm:rounded-[48px] sm:shadow-[0_40px_100px_-30px_rgba(29,26,43,0.45)] ${status === 'ready' && state ? 'nidoo-interieur' : ''}`} style={{maxHeight:'100%'}}>
         {status === 'loading' && <Splash />}
         {status === 'error' && (
           <Splash>
@@ -201,7 +201,7 @@ export default function App() {
         {status === 'ready' && !state && (requests.length ? <Waiting /> : <Onboarding />)}
         {status === 'ready' && state && (
           <>
-            <div ref={panes} className="h-full" key={state.family.id}>
+            <div ref={panes} className="nidoo-panes h-full" key={state.family.id}>
               <div id="nidoo-tab-maison" data-tab="maison" hidden={tab !== 'maison'} className="h-full"><Home go={go} active={tab === 'maison'} /></div>
               {visited.includes('fil') && <div id="nidoo-tab-fil" data-tab="fil" hidden={tab !== 'fil'} className="h-full"><FilFamilial /></div>}
               {visited.includes('organiser') && <div id="nidoo-tab-organiser" data-tab="organiser" hidden={tab !== 'organiser'} className="h-full"><Organize /></div>}
@@ -212,9 +212,15 @@ export default function App() {
             {/* clavier ouvert : la barre s'efface ; elle ne revient qu'une fois l'appli revenue à sa taille, en glissant
                 d'en bas (Elisa, 21 novembre : « quand on ajoute une tâche, la barre de nav remonte, redescend ») */}
             <nav className={`ios-tabbar absolute inset-x-5 z-30 flex h-[66px] items-center rounded-full p-1.5 ${keyboard ? 'barre-cachee' : ''}`} style={{ bottom: 'calc(var(--sab) + 8px)' }} aria-label="Navigation principale">
+              <div className="nidoo-nav-marque" aria-hidden="true"><img src="./panda.webp" alt="" width={36} height={36} /> <span>Nidoo</span></div>
               <span aria-hidden="true" className="ios-tab-selection" style={{width:`calc((100% - 12px) / ${TABS.length})`,transform:`translateX(${TABS.findIndex(t => t.key === tab) * 100}%)`}} />
               {TABS.map((t) => {
                 const on = tab === t.key
+                const n = on ? 0 : t.key === 'maison' ? unseen : t.key === 'famille' ? state.requests.length : 0
+                const nouveau = !on && t.key === 'fil' && filNonLus > 0
+                const annonce = n && t.key === 'maison'
+                  ? `${n} attention${n === 1 ? '' : 's'} à découvrir`
+                  : n ? `${n} demande${n === 1 ? '' : 's'} à examiner` : nouveau ? 'Du nouveau dans le fil' : ''
                 return (
                   <button
                     key={t.key}
@@ -223,26 +229,20 @@ export default function App() {
                       navigate(t.key)
                     }}
                     aria-current={on ? 'page' : undefined}
-                    aria-controls={`nidoo-tab-${t.key}`}
-                    className={`relative z-10 flex h-full flex-1 flex-col items-center justify-center gap-[3px] rounded-full transition-colors duration-200 ${on ? 'text-teinte-fonce' : 'text-encre/60'}`}
+                    aria-label={annonce ? `${t.label}. ${annonce}` : t.label}
+                    aria-controls={visited.includes(t.key) ? `nidoo-tab-${t.key}` : undefined}
+                    className={`nidoo-nav-bouton relative z-10 flex h-full min-w-0 flex-1 flex-col items-center justify-center gap-[3px] rounded-full transition-colors duration-200 ${on ? 'text-teinte-fonce' : 'text-encre/75'}`}
                   >
                     <span key={on ? `${t.key}-on` : t.key} className={on ? 'onglet-saut' : 'inline-flex'}>
                       <t.icon size={23} strokeWidth={on ? 2.4 : 2} fill={on ? 'currentColor' : 'none'} fillOpacity={on ? 0.18 : 0} />
                     </span>
                     <span className={`onglet-nom text-[11.5px] leading-none tracking-normal ${on ? 'font-semibold' : 'font-medium'}`}>{t.label}</span>
-                    {(() => {
-                      // Ce qui t'attend (on t'a envoyé quelque chose, quelqu'un demande à entrer) : un nombre, « 9+ » au-delà.
-                      // Le fil qui avance : un simple point violet, pas un « 15 » rouge qui culpabilise (réunion UX du 29 novembre).
-                      if (on) return null
-                      if (t.key === 'fil')
-                        return filNonLus > 0 ? <span className="anim-pop absolute left-1/2 top-[6px] ml-[7px] h-[11px] w-[11px] rounded-full bg-teinte ring-2 ring-white" aria-label="Du nouveau dans le fil" /> : null
-                      const n = t.key === 'maison' ? unseen : t.key === 'famille' ? state.requests.length : 0
-                      return n > 0 ? (
-                        <span className="anim-pop absolute left-1/2 top-[3px] ml-[3px] h-[18px] min-w-[18px] rounded-full bg-rouge px-[5px] text-center text-[11px] font-bold leading-[18px] tabular-nums text-white ring-2 ring-white">
-                          {n > 9 ? '9+' : n}
-                        </span>
-                      ) : null
-                    })()}
+                    {nouveau && <span aria-hidden="true" className="nidoo-nav-signal absolute left-1/2 top-[6px] ml-[7px] h-[11px] w-[11px] rounded-full bg-teinte ring-2 ring-white" />}
+                    {n > 0 && (
+                      <span aria-hidden="true" className="nidoo-nav-signal absolute left-1/2 top-[3px] ml-[3px] h-[18px] min-w-[18px] rounded-full bg-rouge px-[5px] text-center text-[11px] font-bold leading-[18px] tabular-nums text-white ring-2 ring-white">
+                        {n > 9 ? '9+' : n}
+                      </span>
+                    )}
                   </button>
                 )
               })}
