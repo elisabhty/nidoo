@@ -11,6 +11,7 @@ export default function Waiting() {
   const [checking, setChecking] = useState(false)
   const [checked, setChecked] = useState(false)
   const check = async () => {
+    setChecked(false)
     setChecking(true)
     try { await reload(); setChecked(true) } catch(e) { toast(errorText(e), 'err') }
     setChecking(false)
@@ -34,7 +35,7 @@ export default function Waiting() {
   const steps = [
     { label: 'Code vérifié', done: true },
     { label: 'Demande envoyée à la maison', done: true },
-    { label: refused ? 'Demande refusée' : 'Un responsable accepte ta demande', done: false },
+    { label: refused ? 'Demande refusée' : 'En attente de l’accord de la famille', done: false },
   ]
 
   return (
@@ -48,8 +49,8 @@ export default function Waiting() {
         <h1 className="mt-6 text-center font-rond text-titre1">{refused ? 'Demande non acceptée' : 'Demande envoyée'}</h1>
         <p className="mx-auto mt-1.5 max-w-[310px] text-center text-sous text-brume">
           {refused
-            ? `« ${familyLabel(r.family_name)} » n’a pas accepté ta demande. Vérifie le code qu’on t’a envoyé.`
-            : `Un responsable de « ${familyLabel(r.family_name)} » doit t’ouvrir la porte. Dès qu’il accepte, tu entres : cet écran se met à jour tout seul.`}
+            ? `La maison « ${familyLabel(r.family_name)} » n’a pas accepté ta demande. Contacte la personne qui t’a invité si tu penses qu’il y a une erreur.`
+            : `Un responsable de « ${familyLabel(r.family_name)} » doit encore accepter ta demande.`}
         </p>
 
         <div className="groupe mt-6 shadow-carte">
@@ -70,9 +71,9 @@ export default function Waiting() {
             </div>
           ))}
         </div>
-        {!refused && <p className="px-4 pt-2 text-center text-note text-brume">Envoyée {ago(r.created_at)}. Tu ne vois rien de la maison tant que ta demande n’est pas acceptée.</p>}
+        {!refused && <p className="px-4 pt-2 text-center text-note text-brume">Envoyée {ago(r.created_at)}.</p>}
 
-        {!refused && <><p className="mt-5 text-center text-sous text-brume">Tu peux fermer l’application et revenir plus tard avec ce même appareil.</p><Btn className="mt-4" disabled={checking || busy} onClick={() => void check()}>{checking ? 'Vérification…' : 'Vérifier ma demande'}</Btn>{checked && <p role="status" className="mt-2 text-center text-note text-brume">Ta demande est toujours en attente de validation.</p>}</>}
+        {!refused && <><p className="mt-5 text-center text-sous text-brume">Tu peux revenir plus tard sur cet appareil. Cet écran se met à jour automatiquement.</p><Btn className="mt-4" disabled={checking || busy} onClick={() => void check()}>{checking ? 'Vérification…' : 'Actualiser le statut'}</Btn>{checked && <p role="status" className="mt-2 text-center text-note text-brume">Ta demande est toujours en attente de validation.</p>}</>}
         <div className="flex-1" />
         <Btn kind={refused ? 'plein' : 'gris'} className="mt-6" disabled={busy || checking} onClick={drop}>
           {busy ? 'Un instant…' : refused ? 'Revenir à l’accueil' : 'Annuler ma demande'}
