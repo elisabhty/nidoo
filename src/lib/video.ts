@@ -1,13 +1,14 @@
 // Les vidéos du fil et des albums (Elisa, 27 novembre : « optimiser les vidéos, pour la partie fil surtout »).
-// Avant l'envoi, le téléphone prépare la vidéo : 720p, environ 2 Mbit/s, la première minute au plus dans le fil.
-// Elle pèse alors 3 à 4 fois moins (une vidéo de 30 s : ~7 Mo au lieu de ~25). Le travail est fait par la puce vidéo
+// Avant l'envoi, le téléphone prépare la vidéo : 720p, environ 1,5 Mbit/s, 30 secondes au plus dans le fil (29 nov.).
+// Elle pèse alors 4 à 5 fois moins (une vidéo de 30 s : ~6 Mo au lieu de ~25). Le travail est fait par la puce vidéo
 // du téléphone (WebCodecs, iOS 16.4 et après), avec la bibliothèque Mediabunny, chargée seulement à ce moment-là.
 // Si le téléphone ne sait pas faire, la vidéo d'origine part telle quelle (25 Mo au plus).
 
-export const VIDEO_FIL_MAX_S = 60
+// 30 secondes au plus dans le fil (Elisa, 29 nov. : « le moins coûteux en stockage ») : ~6 Mo la vidéo
+export const VIDEO_FIL_MAX_S = 30
 export const VIDEO_MAX_OCTETS = 25 * 1024 * 1024
 const COTE_MAX = 1280
-const DEBIT = 2_000_000
+const DEBIT = 1_500_000
 
 export type Preparation = {
   blob: Blob

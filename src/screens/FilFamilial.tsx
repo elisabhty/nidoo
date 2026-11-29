@@ -2,7 +2,7 @@
 // souvenirs et le fil actuel »). En haut, « Quoi de neuf ? » pour publier (à toute la famille, ou dans un album) ;
 // puis les albums (les anciens Souvenirs) ; puis le fil : les publications, des plus récentes aux plus anciennes, avec
 // leurs réactions et leurs commentaires, et ce que chacun ajoute dans les albums qu'on partage avec lui.
-import { ArrowUp, BookOpen, Video, BookmarkCheck, BookmarkPlus, ChartNoAxesColumn, Check, ChevronRight, Ellipsis, Heart, Images, MessageCircle, Plus, PartyPopper, Search, Smile, SmilePlus, Sparkles, Sun, UtensilsCrossed, X } from 'lucide-react'
+import { ArrowUp, BookOpen, Camera, HandHelping, Laugh, Video, BookmarkCheck, BookmarkPlus, ChartNoAxesColumn, Check, ChevronRight, Ellipsis, Heart, Images, MessageCircle, Plus, PartyPopper, Search, Smile, SmilePlus, Sparkles, Sun, UtensilsCrossed, X } from 'lucide-react'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { prendrePhoto } from '../components/appareil'
 import { FolderCover } from '../components/folder'
@@ -13,7 +13,7 @@ import { StickerImg, StickerTray } from '../components/stickers'
 import { Art, Avatar, Btn, choisir, clavierRange, confirmer, Rond, Screen, SearchField, Sheet, useHauteurQuiTient, montrerDans } from '../components/ui'
 import { QuiAReagi, ReactionImg, ToutesReactions } from '../components/reactions'
 import { ApercuVideo, CoupeVideo, useVideoAPreparer, VideoDuFil } from '../components/videos'
-import { VIDEO_FIL_MAX_S } from '../lib/video'
+import { dureeEnMots, VIDEO_FIL_MAX_S } from '../lib/video'
 import { lesPlusDonnees, motDe, RAPIDES, reaction, retenir } from '../lib/reactions'
 import { folderStats } from '../lib/folders'
 import { select, success, tap } from '../lib/haptic'
@@ -228,7 +228,7 @@ function Fil({ onAlbum, onAlbums }: { onAlbum: (id: string) => void; onAlbums: (
   // ── une vidéo : la filmer (l'appareil de l'iPhone) ou la choisir ; elle est préparée pendant qu'on écrit
   const ajouterVideo = async () => {
     tap()
-    const i = await choisir({ title: 'Une vidéo', message: 'Une minute au plus : tu choisis le passage à garder.', actions: [{ label: 'Filmer une vidéo' }, { label: 'Choisir dans la photothèque' }] })
+    const i = await choisir({ title: 'Une vidéo', message: `${dureeEnMots(VIDEO_FIL_MAX_S)} au plus : tu choisis le passage à garder.`, actions: [{ label: 'Filmer une vidéo' }, { label: 'Choisir dans la photothèque' }] })
     if (i === 0) filmerInput.current?.click()
     else if (i === 1) videoInput.current?.click()
   }
@@ -283,7 +283,7 @@ function Fil({ onAlbum, onAlbums }: { onAlbum: (id: string) => void; onAlbums: (
             <div className="flex items-center gap-2.5">
               <Avatar m={me} size={40} />
               <button onClick={() => { tap(); setCompose({}) }} className="presse flex min-h-11 min-w-0 flex-1 items-center rounded-full bg-remplissage px-4 text-left text-corps text-brume">
-                <span className="truncate">Quoi de neuf, {me.display_name} ?</span>
+                <span className="truncate">Un petit moment à partager ?</span>
               </button>
             </div>
             <div className={`mt-2.5 grid gap-1 border-t border-trait pt-2 ${state.videos ? 'grid-cols-3' : 'grid-cols-2'}`}>
@@ -1168,7 +1168,7 @@ function NouvellePublication({ fichier, video: videoChoisie, onSondage, onDepart
   const carte = useRef<HTMLDivElement>(null)
   // tout le monde dans la famille voit tout (Elisa, 28 nov.) : une publication va toujours dans le fil
   const album = null as Folder | null
-  // une vidéo, préparée pendant qu'on écrit (1 minute au plus, comme dans le fil)
+  // une vidéo, préparée pendant qu'on écrit (30 secondes au plus, comme dans le fil)
   const vid = useVideoAPreparer(VIDEO_FIL_MAX_S, (m) => toast(m, 'err'))
   const video = vid.video
   // le fil sait-il garder une vidéo ? (la base à jour) ; un album, toujours
@@ -1236,7 +1236,8 @@ function NouvellePublication({ fichier, video: videoChoisie, onSondage, onDepart
     const z = zone.current
     if (!z) return
     z.style.height = 'auto'
-    z.style.height = `${Math.max(joint ? 0 : 112, Math.min(z.scrollHeight, joint ? 120 : 260))}px`
+    // vide, une ligne (les idées juste dessous) ; elle grandit avec ce qu'on écrit (Elisa, 29 nov.)
+    z.style.height = `${Math.min(z.scrollHeight, joint ? 120 : 260)}px`
   }, [texte, joint])
 
   const choisirPhoto = async () => {
@@ -1259,7 +1260,7 @@ function NouvellePublication({ fichier, video: videoChoisie, onSondage, onDepart
   const choisirVideo = async () => {
     tap()
     await clavierRange()
-    const i = await choisir({ title: 'Une vidéo', message: 'Une minute au plus : tu choisis le passage à garder.', actions: [{ label: 'Filmer une vidéo' }, { label: 'Choisir dans la photothèque' }] })
+    const i = await choisir({ title: 'Une vidéo', message: `${dureeEnMots(VIDEO_FIL_MAX_S)} au plus : tu choisis le passage à garder.`, actions: [{ label: 'Filmer une vidéo' }, { label: 'Choisir dans la photothèque' }] })
     if (i === 0) filmerInput.current?.click()
     else if (i === 1) videoInput.current?.click()
   }
@@ -1393,7 +1394,6 @@ function NouvellePublication({ fichier, video: videoChoisie, onSondage, onDepart
             <Avatar m={me} size={44} />
             <div className="min-w-0 flex-1">
               <p className="truncate text-corps font-bold">{me.display_name}</p>
-              <p className="mt-0.5 text-note text-brume">à l’instant</p>
             </div>
           </div>
 
@@ -1402,7 +1402,7 @@ function NouvellePublication({ fichier, video: videoChoisie, onSondage, onDepart
             value={texte}
             maxLength={1000}
             onChange={(e) => setTexte(e.target.value)}
-            placeholder={photos.length > 1 ? 'Dis quelques mots sur ces photos…' : photo ? 'Dis quelques mots sur cette photo…' : video ? 'Dis quelques mots sur cette vidéo…' : `Quoi de neuf, ${me.display_name}\u00A0?`}
+            placeholder={photos.length > 1 ? 'Dis quelques mots sur ces photos…' : photo ? 'Dis quelques mots sur cette photo…' : video ? 'Dis quelques mots sur cette vidéo…' : 'Un petit moment à partager\u00A0?'}
             aria-label="Ta publication"
             rows={1}
             className={`block w-full resize-none bg-transparent px-4 pb-3 pt-2.5 text-encre outline-none placeholder:text-pale ${tailleTexte}`}
@@ -1410,13 +1410,13 @@ function NouvellePublication({ fichier, video: videoChoisie, onSondage, onDepart
 
           {/* pas d'idée ? des débuts de phrase, à toucher */}
           {!texte && seul && !tiroir && (
-            <div data-pas-envol className="no-bar -mt-1 flex gap-2 overflow-x-auto px-4 pb-4">
+            <div data-pas-envol className="-mt-1 flex flex-wrap gap-2 px-4 pb-4">
               {IDEES.map((i, k) => (
                 <button
                   key={i.label}
                   onPointerDown={(e) => e.preventDefault()}
                   onClick={() => idee(i.debut)}
-                  className="presse anim-pop flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-teinte-doux px-3 text-note font-semibold text-teinte-fonce"
+                  className="presse anim-pop flex h-9 items-center gap-1.5 rounded-full bg-teinte-doux px-3 text-note font-semibold text-teinte-fonce"
                   style={{ animationDelay: `${0.12 + k * 0.06}s` }}
                 >
                   {i.icone} {i.label}
@@ -1550,10 +1550,13 @@ const MAX_PHOTOS = 10
 
 /** Des débuts de phrase pour se lancer, quand la page est blanche. */
 const IDEES: { label: string; debut: string; icone: ReactNode }[] = [
-  { label: 'Notre journée', debut: 'Aujourd’hui, ', icone: <Sun size={15} strokeWidth={2.4} /> },
-  { label: 'Au menu', debut: 'Au menu ce soir : ', icone: <UtensilsCrossed size={14} strokeWidth={2.4} /> },
-  { label: 'Bonne nouvelle', debut: 'Bonne nouvelle : ', icone: <PartyPopper size={15} strokeWidth={2.4} /> },
-  { label: 'Un merci', debut: 'Merci à ', icone: <Heart size={14} strokeWidth={2.4} /> },
+  // chacune commence la phrase (Elisa, 29 nov.) : on n'a plus qu'à continuer
+  { label: 'Ma journée', debut: 'Aujourd’hui, j’ai ', icone: <Sun size={15} strokeWidth={2.4} /> },
+  { label: 'Au menu', debut: 'Aujourd’hui, je mange ', icone: <UtensilsCrossed size={14} strokeWidth={2.4} /> },
+  { label: 'Bonne nouvelle', debut: 'J’ai une bonne nouvelle à vous annoncer : ', icone: <PartyPopper size={15} strokeWidth={2.4} /> },
+  { label: 'Moment drôle', debut: 'Vous ne devinerez jamais ce qui m’est arrivé… ', icone: <Laugh size={15} strokeWidth={2.4} /> },
+  { label: 'Un souvenir', debut: 'Vous vous souvenez de ', icone: <Camera size={15} strokeWidth={2.4} /> },
+  { label: 'Besoin d’aide', debut: 'J’aurais besoin d’un petit coup de main pour ', icone: <HandHelping size={15} strokeWidth={2.4} /> },
 ]
 
 

@@ -48,6 +48,8 @@ export function surveillerMiseAJour() {
     }
   }
   window.setTimeout(verifier, 1200)
+  // une page restée ouverte longtemps (l'ordinateur) : on regarde aussi toutes les 5 minutes
+  window.setInterval(() => void verifier(), 5 * 60000)
   document.addEventListener('visibilitychange', () => void verifier())
   window.addEventListener('pageshow', (e) => {
     if ((e as PageTransitionEvent).persisted) void verifier()

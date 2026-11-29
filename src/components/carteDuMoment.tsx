@@ -103,6 +103,14 @@ export function CarteDuMoment({ onAction }: { onAction: (a: ActionMoment) => voi
   // une carte rangée ou faite : la suivante attendra la prochaine ouverture (une chose à la fois)
   const [repos, setRepos] = useState(false)
   const [notifs, setNotifs] = useState(reponseNotifications)
+  // à minuit, un nouveau jour : la carte de l'humeur revient même si l'appli est restée ouverte
+  const [jour, setJour] = useState(todayKey)
+  useEffect(() => {
+    const n = new Date()
+    const minuit = new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1, 0, 0, 5)
+    const t = window.setTimeout(() => (setRepos(false), setJour(todayKey())), minuit.getTime() - n.getTime())
+    return () => window.clearTimeout(t)
+  }, [jour])
   const ranger = (k: string, v?: string) => {
     if (k) marquerMoment(k, v)
     setRepos(true)
@@ -154,6 +162,16 @@ export function CarteDuMoment({ onAction }: { onAction: (a: ActionMoment) => voi
       photos: semaine.images.slice(0, 3),
     })
   if (!repos) {
+    // chaque jour, dès minuit, jusqu'à « Partager mon humeur » ou « Plus tard » (le rituel passe avant le reste)
+    if (!isToday(me.mood_at) && vu('humeur') !== todayKey())
+      cartes.push({
+        k: 'humeur',
+        titre: 'Comment te sens-tu aujourd’hui ?',
+        texte: 'Un petit geste pour donner de tes nouvelles à tes proches.',
+        visuel: <img src="./art/stickers/panda-heureux.webp" alt="" className="h-[50px] w-[50px] object-contain" />,
+        cta: { label: 'Partager mon humeur', go: () => (ranger('humeur', todayKey()), onAction({ k: 'humeur' })) },
+        plusTard: () => ranger('humeur', todayKey()),
+      })
     const natif = Capacitor.isNativePlatform() || import.meta.env.MODE === 'demo'
     if (natif && (notifs === null || (notifs === 'plus-tard' && vu('notifs-plus-tard') !== todayKey())))
       cartes.push({
@@ -185,15 +203,6 @@ export function CarteDuMoment({ onAction }: { onAction: (a: ActionMoment) => voi
         visuel: <Pastille Icon={ALargeSmall} />,
         cta: { label: 'Essayer', go: () => (success(), reglerModeSimple(true), ranger('simple')) },
         plusTard: () => ranger('simple'),
-      })
-    if (!isToday(me.mood_at) && vu('humeur') !== todayKey())
-      cartes.push({
-        k: 'humeur',
-        titre: 'Comment te sens-tu aujourd’hui ?',
-        texte: 'Un toucher, et la famille le voit, même sans un mot.',
-        visuel: <img src="./art/stickers/panda-heureux.webp" alt="" className="h-[50px] w-[50px] object-contain" />,
-        cta: { label: 'Partager mon humeur', go: () => (ranger('humeur', todayKey()), onAction({ k: 'humeur' })) },
-        plusTard: () => ranger('humeur', todayKey()),
       })
     if (!anniversaireDe(me, events) && !naissanceEnAttente() && !vu('naissance'))
       cartes.push({
