@@ -95,7 +95,14 @@ function Appareil({ demande, fin }: { demande: Demande; fin: (r: ReponseAppareil
   const morceaux = useRef<Blob[]>([])
   const [enregistre, setEnregistre] = useState(false)
   const [ecoule, setEcoule] = useState(0)
-  const [clip, setClip] = useState<{ blob: Blob; url: string; type: string } | null>(null)
+  const [clip, setClip] = useState<{ blob: Blob; url: string; type: string; duree: number } | null>(null)
+  // le temps filmé (pour la durée de la vidéo prise : celle du fichier n'est pas toujours connue)
+  const ecouleRef = useRef(0)
+  // la forme du cadre ne bouge plus dès qu'on filme (sinon il change de taille sous les yeux à la fin)
+  const formeFigee = useRef(false)
+  // la dernière image en direct, figée au moment où l'on arrête : la vidéo prise s'y pose en fondu (rien ne saute)
+  const gel = useRef<HTMLCanvasElement>(null)
+  const [gele, setGele] = useState(false)
   // filmer : le cadre a la forme exacte de ce que filme la caméra (9 × 16 sur un iPhone tenu droit) ; ce qu'on voit
   // est ce qui est enregistré, et la vidéo se rejoue sans bords noirs (Elisa, 29 nov.)
   const [forme, setForme] = useState(9 / 16)
@@ -135,7 +142,7 @@ function Appareil({ demande, fin }: { demande: Demande; fin: (r: ReponseAppareil
       const v = video.current
       if (v) {
         if (filmer) {
-          const lire = () => v.videoWidth && v.videoHeight && setForme(Math.min(4 / 3, Math.max(9 / 16, v.videoWidth / v.videoHeight)))
+          const lire = () => !formeFigee.current && v.videoWidth && v.videoHeight && setForme(Math.min(4 / 3, Math.max(9 / 16, v.videoWidth / v.videoHeight)))
           v.onloadedmetadata = lire
           v.onresize = lire
         }
@@ -196,6 +203,7 @@ function Appareil({ demande, fin }: { demande: Demande; fin: (r: ReponseAppareil
     const t = window.setInterval(() => {
       const e = (Date.now() - debut) / 1000
       setEcoule(Math.min(e, maxS))
+      ecouleRef.current = Math.min(e, maxS)
       if (e >= maxS) arreterFilm()
     }, 100)
     return () => window.clearInterval(t)
@@ -291,11 +299,13 @@ function Appareil({ demande, fin }: { demande: Demande; fin: (r: ReponseAppareil
       const type = r.mimeType || format || 'video/mp4'
       const blob = new Blob(morceaux.current, { type })
       morceaux.current = []
-      if (!vivant.current || !blob.size) return
+      if (!vivant.current || !blob.size) return setGele(false)
       success()
-      setClip({ blob, url: URL.createObjectURL(blob), type })
+      setClip({ blob, url: URL.createObjectURL(blob), type, duree: Math.max(1, Math.round(ecouleRef.current)) })
     }
     enregistreur.current = r
+    formeFigee.current = true
+    ecouleRef.current = 0
     r.start(1000)
     choc()
     setEcoule(0)
@@ -303,10 +313,18 @@ function Appareil({ demande, fin }: { demande: Demande; fin: (r: ReponseAppareil
   }
   const arreterFilm = () => {
     const r = enregistreur.current
-    if (r?.state === 'recording') {
-      tap()
-      r.stop()
+    if (r?.state !== 'recording') return
+    tap()
+    // l'image du moment reste à l'écran pendant que la vidéo se termine
+    const v = video.current
+    const c = gel.current
+    if (v && c && v.videoWidth) {
+      c.width = v.videoWidth
+      c.height = v.videoHeight
+      c.getContext('2d')?.drawImage(v, 0, 0)
+      setGele(true)
     }
+    r.stop()
   }
 
   const annulerCompte = () => {
@@ -343,7 +361,9 @@ function Appareil({ demande, fin }: { demande: Demande; fin: (r: ReponseAppareil
     tap()
     setPhoto(null)
     setClip(null)
+    setGele(false)
     setEcoule(0)
+    formeFigee.current = false
   }
 
   const garder = () => {
@@ -416,6 +436,12 @@ function Appareil({ demande, fin }: { demande: Demande; fin: (r: ReponseAppareil
             aria-hidden="true"
             className={`absolute inset-0 h-full w-full object-cover transition-[opacity,filter] duration-300 ${ilFautDeLaLumiere ? 'opacity-0' : 'opacity-100'}`}
             style={{ transform: `${face === 'user' ? 'scaleX(-1) ' : ''}scale(${zoomNatif ? 1 : zoom})` }}
+          />
+          <canvas
+            ref={gel}
+            aria-hidden="true"
+            className={`absolute inset-0 h-full w-full object-cover ${gele ? '' : 'invisible'}`}
+            style={{ transform: face === 'user' ? 'scaleX(-1)' : undefined }}
           />
 
           {/* en train de filmer : un point qui bat et le temps, en haut de l'image */}
@@ -517,7 +543,7 @@ function Appareil({ demande, fin }: { demande: Demande; fin: (r: ReponseAppareil
         </div>
 
         {/* la vidéo prise : elle se rejoue en boucle dans le cadre ; un toucher sur le haut-parleur met le son */}
-        {clip && <ClipRejoue url={clip.url} />}
+        {clip && <ClipRejoue url={clip.url} duree={clip.duree} maxS={maxS} />}
 
         {/* la photo prise : un Polaroid qui se pose, net, avec l’éclair du déclic */}
         {photo && (
@@ -605,12 +631,14 @@ function Appareil({ demande, fin }: { demande: Demande; fin: (r: ReponseAppareil
 const duree = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`
 
 /** La vidéo qu'on vient de filmer, rejouée en boucle dans le cadre (sans le son, comme dans le fil ; un toucher le met).
- *  Elle se pose en fondu sur l'image en direct quand sa première image est prête : pas d'écran noir ni d'éclair entre
- *  les deux (Elisa, 29 nov. : « ça flashe quand on a fini »). Même forme que le cadre : pas de bords noirs. */
-function ClipRejoue({ url }: { url: string }) {
+ *  Elle se pose en fondu sur la dernière image figée quand sa première image est prête : rien ne saute ni ne clignote
+ *  (Elisa, 29 nov.). Même forme que le cadre : pas de bords noirs. En bas, sa durée et où on en est (« 0:04 / 0:12 »),
+ *  avec le maximum permis : on voit qu'elle tient dans les 30 secondes. */
+function ClipRejoue({ url, duree, maxS }: { url: string; duree: number; maxS: number }) {
   const v = useRef<HTMLVideoElement>(null)
   const [son, setSon] = useState(false)
   const [prete, setPrete] = useState(false)
+  const [t, setT] = useState(0)
   // sans le son tant qu'on ne le demande pas : réglé sur l'élément lui-même (sinon iOS refuse de la lancer seule)
   useEffect(() => {
     const e = v.current
@@ -618,6 +646,11 @@ function ClipRejoue({ url }: { url: string }) {
     e.muted = !son
     void e.play().catch(() => undefined)
   }, [son, url])
+  // la durée du fichier quand elle est connue, sinon le temps filmé
+  const total = (() => {
+    const d = v.current?.duration
+    return d && Number.isFinite(d) && d > 0 ? d : duree
+  })()
   return (
     <div className="absolute inset-0 overflow-hidden rounded-[30px] transition-opacity duration-300" style={{ opacity: prete ? 1 : 0 }}>
       <video
@@ -630,20 +663,34 @@ function ClipRejoue({ url }: { url: string }) {
         disablePictureInPicture
         controls={false}
         onPlaying={() => setPrete(true)}
+        onTimeUpdate={(e) => setT(e.currentTarget.currentTime)}
         className="appareil-clip absolute inset-0 h-full w-full object-cover"
-        aria-label="La vidéo que tu viens de filmer"
+        aria-label={`La vidéo que tu viens de filmer, ${Math.round(total)} secondes`}
       />
-      <button
-        onClick={() => {
-          select()
-          setSon((x) => !x)
-        }}
-        aria-pressed={son}
-        aria-label={son ? 'Couper le son' : 'Mettre le son'}
-        className="presse absolute bottom-3 right-3 flex h-11 w-11 items-center justify-center rounded-full bg-black/45 text-white backdrop-blur-md"
-      >
-        {son ? <Volume2 size={20} strokeWidth={2.4} /> : <VolumeX size={20} strokeWidth={2.4} />}
-      </button>
+      {/* en bas : la durée, et un trait qui avance pendant qu'elle se rejoue */}
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-black/45 to-transparent" aria-hidden="true" />
+      <div className="absolute inset-x-3 bottom-3 flex items-center gap-2.5">
+        <div className="min-w-0 flex-1" aria-hidden="true">
+          <p className="mb-1.5 text-note font-bold tabular-nums text-white [text-shadow:0_1px_3px_rgba(0,0,0,0.35)]">
+            {duree0(Math.min(t, total))} <span className="font-semibold text-white/70">/ {duree0(total)} · {duree0(maxS)} au plus</span>
+          </p>
+          <span className="block h-1 overflow-hidden rounded-full bg-white/30">
+            <span className="block h-full rounded-full bg-white" style={{ width: `${total ? Math.min(100, (t / total) * 100) : 0}%`, transition: 'width 0.25s linear' }} />
+          </span>
+        </div>
+        <button
+          onClick={() => {
+            select()
+            setSon((x) => !x)
+          }}
+          aria-pressed={son}
+          aria-label={son ? 'Couper le son' : 'Mettre le son'}
+          className="presse flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-black/45 text-white backdrop-blur-md"
+        >
+          {son ? <Volume2 size={20} strokeWidth={2.4} /> : <VolumeX size={20} strokeWidth={2.4} />}
+        </button>
+      </div>
     </div>
   )
 }
+const duree0 = (s: number) => duree(Math.round(s))

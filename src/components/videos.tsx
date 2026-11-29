@@ -339,16 +339,68 @@ export function CoupeVideo({ fichier, duree, maxS, extrait, valider, annuler }: 
  *  qu'on peut encore couper. */
 export function ApercuVideo({ v, onRetirer, onCouper }: { v: VideoEnCours; onRetirer: () => void; onCouper?: () => void }) {
   const pct = Math.round(v.progres * 100)
+  // L'aperçu a la forme de la vidéo (Elisa, 29 nov. : « je veux pas les bords noirs ») : il attend de la connaître pour
+  // apparaître (en fondu), et ne change plus de taille ensuite.
+  const [ratio, setRatio] = useState<number | null>(v.prep?.largeur && v.prep.hauteur ? v.prep.largeur / v.prep.hauteur : null)
+  const lire = (e: React.SyntheticEvent<HTMLVideoElement>) => {
+    const { videoWidth: w, videoHeight: h } = e.currentTarget
+    if (w && h && !ratio) setRatio(w / h)
+  }
+  const r = ratio ?? 3 / 4
+  // la lecture : notre bouton, pas celui d'iOS ; un trait en bas avance pendant qu'elle se joue
+  const el = useRef<HTMLVideoElement>(null)
+  const [joue, setJoue] = useState(false)
+  const [t, setT] = useState(0)
+  const total = v.prep?.duree ?? v.dureeOrigine
+  const basculer = () => {
+    const e = el.current
+    if (!e) return
+    tap()
+    if (e.paused) void e.play().catch(() => undefined)
+    else e.pause()
+  }
   return (
-    <div className="relative mt-2 overflow-hidden rounded-[20px] bg-black">
+    <div
+      className="relative mx-auto mt-2 overflow-hidden rounded-[20px] bg-black transition-opacity duration-200"
+      style={{ aspectRatio: String(r), width: `min(100%, ${Math.round(360 * r)}px)`, opacity: ratio ? 1 : 0 }}
+    >
       {v.etat === 'pret' && v.urlPrete ? (
-        <video key={v.urlPrete} src={v.urlPrete} poster={v.afficheUrl} controls playsInline preload="metadata" className="block max-h-[360px] w-full" />
+        <>
+          <video
+            ref={el}
+            key={v.urlPrete}
+            src={v.urlPrete}
+            poster={v.afficheUrl}
+            playsInline
+            preload="metadata"
+            controls={false}
+            onLoadedMetadata={lire}
+            onPlay={() => setJoue(true)}
+            onPause={() => setJoue(false)}
+            onEnded={() => setJoue(false)}
+            onTimeUpdate={(e) => setT(e.currentTarget.currentTime)}
+            onClick={basculer}
+            className="appareil-clip absolute inset-0 h-full w-full object-cover"
+          />
+          {!joue && (
+            <button onClick={basculer} className="absolute inset-0 flex items-center justify-center" aria-label={`Regarder la vidéo, ${dureeEnMots(total)}`}>
+              <span className="flex h-14 w-14 items-center justify-center rounded-full bg-white/95 text-teinte shadow-[0_8px_24px_rgba(0,0,0,0.3)]">
+                <Play size={24} fill="currentColor" strokeWidth={0} className="ml-0.5" />
+              </span>
+            </button>
+          )}
+          {joue && (
+            <span className="pointer-events-none absolute inset-x-3 bottom-3 block h-1 overflow-hidden rounded-full bg-white/35" aria-hidden="true">
+              <span className="block h-full rounded-full bg-white" style={{ width: `${total ? Math.min(100, (t / total) * 100) : 0}%`, transition: 'width 0.25s linear' }} />
+            </span>
+          )}
+        </>
       ) : (
-        <video key={v.url} src={v.url} muted playsInline preload="metadata" className="block max-h-[360px] min-h-[200px] w-full opacity-40" />
+        <video key={v.url} src={v.url} muted playsInline preload="metadata" onLoadedMetadata={lire} className="absolute inset-0 h-full w-full object-cover opacity-40" />
       )}
       {v.etat === 'prep' && (
-        <div className="absolute inset-0 flex items-center justify-center p-4" role="status" aria-live="polite">
-          <div className="anim-pop flex w-full max-w-[250px] flex-col items-center rounded-[22px] bg-carte/95 px-5 pb-4 pt-3 text-center text-encre shadow-[0_12px_32px_-12px_rgba(36,16,110,0.45)]">
+        <div className="absolute inset-0 flex items-center justify-center p-3" role="status" aria-live="polite">
+          <div className="anim-pop flex w-full max-w-[250px] flex-col items-center rounded-[22px] bg-carte/95 px-4 pb-4 pt-3 text-center text-encre shadow-[0_12px_32px_-12px_rgba(36,16,110,0.45)]">
             <img src="./art/stickers/panda-motive.webp" alt="" className="anim-flotte h-14 w-14 object-contain" />
             <p className="mt-1 font-rond text-sous font-bold">On prépare ta vidéo…</p>
             <span className="mt-2.5 block h-2 w-full overflow-hidden rounded-full bg-teinte-doux">
@@ -358,8 +410,9 @@ export function ApercuVideo({ v, onRetirer, onCouper }: { v: VideoEnCours; onRet
           </div>
         </div>
       )}
-      {v.etat === 'pret' && v.prep && (
-        <span className="pointer-events-none absolute left-2.5 top-2.5 rounded-full bg-black/55 px-2.5 py-1 text-note font-semibold tabular-nums text-white">
+      {/* sa durée et son poids, en bas (en haut, les boutons ; pendant la lecture, le trait qui avance) */}
+      {v.etat === 'pret' && v.prep && !joue && (
+        <span className="pointer-events-none absolute bottom-2.5 left-2.5 rounded-full bg-black/55 px-2.5 py-1 text-note font-semibold tabular-nums text-white">
           {mmss(v.prep.duree)} · {(v.prep.blob.size / 1048576).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} Mo
         </span>
       )}
