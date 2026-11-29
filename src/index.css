@@ -784,6 +784,33 @@ html.natif.kb-ouvert, html.natif.kb-ouvert body { background: var(--fond-clavier
 /* La fiche « Nouvel événement » (Elisa, 21 novembre : « alléger les bordures et les ombres ») : des cartes blanches
    sans trait, une ombre à peine là ; les raccourcis de date s'effacent à droite plutôt que d'être coupés net. */
 .carte-evt { box-shadow: 0 1px 1px rgba(29, 26, 43, 0.025), 0 3px 12px -6px rgba(29, 26, 43, 0.08); }
+.fiche-rendez-vous {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 100px;
+  padding: 14px;
+  border: 1px solid #e7daf2;
+  border-radius: 21px;
+  background: linear-gradient(115deg, #f3ebfa, #f8f3fa);
+}
+.fiche-rendez-vous-art {
+  display: grid;
+  place-items: center;
+  width: 66px;
+  height: 66px;
+}
+.fiche-rendez-vous-actions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(80px, 1fr));
+  gap: 8px;
+}
+html.grand-texte .fiche-rendez-vous-actions { grid-template-columns: repeat(auto-fit, minmax(106px, 1fr)); }
+@media (max-width: 350px) {
+  .fiche-rendez-vous { gap: 8px; padding: 12px; }
+  .fiche-rendez-vous-art { width: 52px; height: 52px; }
+  .fiche-rendez-vous-art > img { max-width: 52px; max-height: 52px; }
+}
 .fleche-signe { animation: faitSigne 2.2s ease-in-out 0.8s infinite; }
 @media (prefers-reduced-motion: reduce) { .fleche-signe { animation: none; } }
 /* le bouton du bas : un trait léger seulement quand il reste de quoi lire dessous ; caché quand le clavier est ouvert

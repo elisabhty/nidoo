@@ -29,6 +29,7 @@ import { feel, tap } from '../lib/haptic'
 import { shareInvite } from '../lib/share'
 import { codeValable, voitLeCode } from '../lib/invitation'
 import { homeStories, type HomeStory } from '../lib/homeStories'
+import { actionsAPreparer, preparationsParEvenement } from '../lib/lienTaches'
 import { GAMES } from '../lib/jeux'
 import { PARTIES } from '../lib/parties'
 import { useHome } from '../lib/store'
@@ -125,6 +126,7 @@ export default function Home({ go, ouvrirPublication, active = true }: { go: (t:
   const prochain = upcoming(state.events, 1)[0] ?? null
   const histoires = homeStories(state, me.id, prochain)
   const evenementAvenir = histoires.find((h) => h.kind === 'evenement')
+  const aPreparer = evenementAvenir?.event ? preparationsParEvenement(state.items).get(evenementAvenir.event.id) ?? 0 : 0
   const nouvelle = histoires.find((h) => h.kind === 'photo' || h.kind === 'message')
   const publicationId = nouvelle?.publicationId
   const taches = state.items.filter((i) => i.kind === 'tache' && !i.done)
@@ -144,7 +146,7 @@ export default function Home({ go, ouvrirPublication, active = true }: { go: (t:
           <LigneMaison
             key="agenda"
             titre={evenementAvenir?.title ?? 'Agenda'}
-            detail={evenementAvenir ? evenementAvenir.label : 'Voir les dates de la famille'}
+            detail={evenementAvenir ? [evenementAvenir.label, aPreparer ? actionsAPreparer(aPreparer) : ''].filter(Boolean).join(' · ') : 'Voir les dates de la famille'}
             icone={<CalendarDays size={20} />}
             teinte="peche"
             onClick={() => {

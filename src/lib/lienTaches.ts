@@ -42,3 +42,13 @@ export function evenementsAVenir(events: FamEvent[], max = 8): { e: FamEvent; at
 }
 
 export const jourCourt = (d: Date) => d.toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric' }).replace(/^./, (c) => c.toUpperCase())
+
+export function preparationsParEvenement(items: ListItem[]) {
+  const compte = new Map<string, number>()
+  for (const tache of items) {
+    if (tache.kind === 'tache' && tache.event_id && !tache.done) compte.set(tache.event_id, (compte.get(tache.event_id) ?? 0) + 1)
+  }
+  return compte
+}
+
+export const actionsAPreparer = (n: number) => n === 1 ? '1 chose à préparer' : `${n} choses à préparer`
