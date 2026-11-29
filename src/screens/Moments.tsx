@@ -167,24 +167,46 @@ export function Sondage({ mo, mine, envoi, pleine = false, sansQuestion = false 
   const moi = state.me.id
   const duServeur = state.pollVotes.filter((v) => v.moment_id === mo.id)
   const serveur = duServeur.find((v) => v.member_id === moi)?.option_index
-  // mon choix, affiché dès le toucher ; il s'efface quand le serveur dit la même chose (ou en cas d'erreur)
+  // mon choix, affiché dès le toucher ; il s'efface quand plus rien n'est en route et que le serveur dit la même chose
+  // (ou en cas d'erreur)
   const [optimiste, setOptimiste] = useState<number | null>(null)
+  const [enVol, setEnVol] = useState(false)
   useEffect(() => {
-    if (optimiste != null && serveur === optimiste) setOptimiste(null)
-  }, [serveur, optimiste])
+    if (!enVol && optimiste != null && serveur === optimiste) setOptimiste(null)
+  }, [serveur, optimiste, enVol])
   const mien = optimiste ?? serveur
   const votes = optimiste == null ? duServeur : [...duServeur.filter((v) => v.member_id !== moi), { member_id: moi, option_index: optimiste }]
   const total = votes.length
   // qui a voté quoi (le plus récent devant) : on voit les portraits à côté de chaque réponse
   const qui = options.map((_, i) => votes.filter((v) => v.option_index === i).map((v) => state.members.find((m) => m.id === v.member_id)).filter((m): m is NonNullable<typeof m> => !!m))
+  // Chaque toucher compte, même pendant l'envoi du vote d'avant (Elisa, 29 nov. : « ça ne répond pas bien ») :
+  // le choix s'affiche aussitôt, et seul le dernier part au serveur, une fois le précédent arrivé.
+  const voulu = useRef<number | null>(null)
   const enCours = useRef(false)
+  const [rebond, setRebond] = useState(0)
   const choisirVote = async (index: number) => {
-    if (envoi || enCours.current || mien === index) return
+    if (envoi) return
+    if (mien === index) {
+      // déjà ma réponse : la coche rebondit, pour dire « c'est bien celle-là »
+      tap()
+      setRebond((n) => n + 1)
+      return
+    }
     select()
-    enCours.current = true
     setOptimiste(index)
-    const ok = await run((api) => api.votePoll(mo, moi, index))
+    voulu.current = index
+    if (enCours.current) return
+    enCours.current = true
+    setEnVol(true)
+    let ok = true
+    while (ok && voulu.current != null) {
+      const i = voulu.current
+      voulu.current = null
+      ok = await run((api) => api.votePoll(mo, moi, i))
+    }
+    voulu.current = null
     enCours.current = false
+    setEnVol(false)
     if (!ok) setOptimiste(null)
   }
   const vu = mien !== undefined
@@ -220,7 +242,9 @@ export function Sondage({ mo, mine, envoi, pleine = false, sansQuestion = false 
                 aria-hidden="true"
               />
               <span className="relative flex min-w-0 flex-1 items-center gap-1.5">
-                <Check size={15} className="shrink-0 transition-[opacity,width] duration-200" strokeWidth={3} style={{ opacity: selected ? 1 : 0, width: selected ? 15 : 0 }} aria-hidden="true" />
+                <span key={selected ? `coche-${rebond}` : 'coche'} className={`flex shrink-0 ${selected && rebond ? 'anim-rebond' : ''}`} aria-hidden="true">
+                  <Check size={15} className="shrink-0 transition-[opacity,width] duration-200" strokeWidth={3} style={{ opacity: selected ? 1 : 0, width: selected ? 15 : 0 }} />
+                </span>
                 <span className="break-words">{option}</span>
               </span>
               {/* qui a choisi cette réponse : leurs portraits, l'un sur l'autre */}
