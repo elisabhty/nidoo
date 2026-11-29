@@ -1,64 +1,61 @@
-import { ShieldCheck } from 'lucide-react'
+import { useRef, useState } from 'react'
 import { success, tap } from '../lib/haptic'
 import { useHome } from '../lib/store'
 import type { JoinRequest } from '../lib/types'
 import { ago } from '../lib/util'
 import { Avatar, confirmer } from './ui'
 
-/** Demandes d'entrée, visibles par les responsables : accepter ou refuser, en un geste. */
-export function JoinRequests({ className = '' }: { className?: string }) {
+/** Demandes d’entrée, réservées aux responsables de la maison. */
+export function JoinRequests({ places }: { places: number }) {
   const { state, run } = useHome()
-  if (!state.requests.length) return null
+  const [enCours, setEnCours] = useState<string | null>(null)
+  const traitement = useRef(false)
 
-  const accept = (r: JoinRequest) => {
-    success()
-    void run((api) => api.answerRequest(r.id, true), `${r.display_name} fait maintenant partie de la famille`)
+  async function repondre(demande: JoinRequest, accepter: boolean) {
+    if (traitement.current || (accepter && !places)) return
+    traitement.current = true
+    setEnCours(demande.id)
+    try {
+      if (!accepter && !(await confirmer({
+        title: `Refuser la demande de ${demande.display_name} ?`,
+        message: 'Cette personne n’aura pas accès à la maison.',
+        confirm: 'Refuser la demande',
+        destructive: true,
+      }))) return
+      if (await run((api) => api.answerRequest(demande.id, accepter), accepter ? `${demande.display_name} a rejoint la famille` : 'Demande refusée')) success()
+    } finally {
+      traitement.current = false
+      setEnCours(null)
+    }
   }
-  const refuse = async (r: JoinRequest) => {
-    const ok = await confirmer({
-      title: `Refuser ${r.display_name} ?`,
-      message: 'Cette personne n’entrera pas et ne verra rien de la famille.',
-      confirm: 'Refuser',
-      destructive: true,
-    })
-    if (ok) void run((api) => api.answerRequest(r.id, false), 'Demande refusée')
-  }
+
+  if (!state.requests.length) return <p className="rounded-[16px] bg-carte px-4 py-3 text-sous text-brume" role="status">Toutes les demandes ont été examinées.</p>
 
   return (
-    <div className={`space-y-2.5 ${className}`}>
-      {state.requests.map((r) => (
-        <div key={r.id} className="anim-entre groupe mx-4 p-3.5 shadow-carte ring-1 ring-teinte/15">
-          <div className="flex items-center gap-3">
-            <span className="relative">
+    <>
+      <p className="mb-3 px-1 text-sous text-brume">Une fois accepté, un proche pourra voir la maison, les humeurs, le fil et l’agenda.</p>
+      {!places && <p className="mb-3 rounded-[14px] bg-peche-doux px-3 py-2.5 text-sous font-semibold text-peche-fonce">Toutes les places sont prises. Une place doit se libérer pour accepter une demande.</p>}
+      <ul className="space-y-2.5">
+        {state.requests.map((r) => (
+          <li key={r.id} className="groupe border border-trait p-3.5 shadow-carte">
+            <div className="flex items-center gap-3">
               <Avatar m={r} size={46} />
-              <span className="absolute -bottom-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full bg-teinte text-white ring-2 ring-white">
-                <ShieldCheck size={12} strokeWidth={2.6} />
-              </span>
-            </span>
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-appel font-semibold">{r.display_name} veut entrer</p>
-              <p className="truncate text-note text-brume">A tapé le code d’invitation · {ago(r.created_at)}</p>
+              <div className="min-w-0 flex-1">
+                <h3 className="break-words font-rond text-titre3 leading-tight">{r.display_name}</h3>
+                <p className="mt-0.5 text-note text-brume">Demande envoyée {ago(r.created_at)}</p>
+              </div>
             </div>
-          </div>
-          <p className="mt-2.5 rounded-[12px] bg-remplissage px-3 py-2 text-note text-encre/80">
-            Accepte seulement si tu sais qui c’est : une fois dans la famille, cette personne voit la maison, les humeurs, le fil et l’agenda.
-          </p>
-          <div className="mt-3 grid grid-cols-2 gap-2">
-            <button
-              onClick={() => {
-                tap()
-                void refuse(r)
-              }}
-              className="presse h-11 rounded-full bg-remplissage text-sous font-semibold text-encre"
-            >
-              Refuser
-            </button>
-            <button onClick={() => accept(r)} className="presse h-11 rounded-full bg-teinte text-sous font-semibold text-white">
-              Accepter
-            </button>
-          </div>
-        </div>
-      ))}
-    </div>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <button type="button" onClick={() => (tap(), void repondre(r, false))} disabled={!!enCours} aria-label={`Refuser la demande de ${r.display_name}`} className="presse min-h-11 flex-1 rounded-full bg-remplissage px-3 text-sous font-semibold text-encre disabled:opacity-50">
+                Refuser
+              </button>
+              <button type="button" onClick={() => (tap(), void repondre(r, true))} disabled={!!enCours || !places} aria-label={`Accepter la demande de ${r.display_name}`} className="presse min-h-11 flex-1 rounded-full bg-teinte px-3 text-sous font-semibold text-white disabled:bg-remplissage disabled:text-brume">
+                {enCours === r.id ? 'En cours…' : 'Accepter'}
+              </button>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </>
   )
 }
