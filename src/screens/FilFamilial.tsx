@@ -882,13 +882,13 @@ function Publication({
           <Apercu body={mo.body} mine={false} />
         </div>
       )}
-      {sondage && !mo.image_url && (
+      {sondage && !mo.image_url && !mo.video_path && (
         <div className="px-3.5 pt-2">
           <Sondage mo={mo} mine={false} pleine />
         </div>
       )}
-      {/* un sondage sur une photo : la question, la photo, puis les réponses */}
-      {sondage && mo.image_url && (
+      {/* un sondage sur une photo ou une vidéo : la question, la photo (ou la vidéo), puis les réponses */}
+      {sondage && (mo.image_url || mo.video_path) && (
         <div className="px-3.5 pt-1.5">
           <p className="text-note font-bold text-teinte-fonce">Sondage</p>
           <p className="whitespace-pre-wrap break-words text-titre3 font-semibold">{insecable(mo.body)}</p>
@@ -901,15 +901,15 @@ function Publication({
       )}
       {mo.video_path && <div className="fil-media [&>div]:mt-0"><VideoDuFil mo={mo} /></div>}
       {mo.image_url && toutesPhotos.length < 2 && (
-        <button onClick={() => onPhoto(mo.image_url!)} className="fil-media fil-image-seule block bg-remplissage" aria-label="Voir la photo en grand">
-          <img src={mo.image_url} alt={mo.body ?? `Photo de ${auteur.display_name}`} loading="lazy" className="block w-full object-contain" />
+        <button onClick={() => onPhoto(mo.image_url!)} className="fil-media fil-image-seule block" aria-label="Voir la photo en grand">
+          <img src={mo.image_url} alt={mo.body ?? `Photo de ${auteur.display_name}`} loading="lazy" className="block" />
         </button>
       )}
       {/* plusieurs photos : la mosaïque, « +N » sur la quatrième ; toucher l'une l'ouvre, on glisse vers les autres */}
       {toutesPhotos.length > 1 && (
         <Mosaique photos={toutesPhotos.map((url, k) => ({ id: `${mo.id}-${k}`, url }))} onPhoto={(k) => onPhoto(toutesPhotos[k], toutesPhotos)} />
       )}
-      {sondage && mo.image_url && (
+      {sondage && (mo.image_url || mo.video_path) && (
         <div className="px-3.5 pt-2.5">
           <Sondage mo={mo} mine={false} pleine sansQuestion />
         </div>
@@ -1197,8 +1197,8 @@ function Mosaique({ photos, onPhoto }: { photos: { id: string; url: string; alt?
   if (photos.length === 0) return null
   if (photos.length === 1) {
     return (
-      <button type="button" onClick={() => onPhoto(0)} className="fil-media fil-image-seule block bg-remplissage" aria-label={photos[0].alt || 'Voir la photo en grand'}>
-        <img src={photos[0].url} alt="" loading="lazy" className="block w-full object-contain" />
+      <button type="button" onClick={() => onPhoto(0)} className="fil-media fil-image-seule block" aria-label={photos[0].alt || 'Voir la photo en grand'}>
+        <img src={photos[0].url} alt="" loading="lazy" className="block" />
       </button>
     )
   }

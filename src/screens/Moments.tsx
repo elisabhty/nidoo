@@ -1,7 +1,9 @@
-import { ChartNoAxesColumn, Check, ImagePlus, Pause, Play, Plus, X } from 'lucide-react'
+import { ChartNoAxesColumn, Check, ImagePlus, Pause, Play, Plus, Video, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Avatar, Btn, choisir, clavierRange, Sheet, useHauteurQuiTient, montrerDans } from '../components/ui'
-import { prendrePhoto } from '../components/appareil'
+import { filmerVideo, prendrePhoto } from '../components/appareil'
+import { ApercuVideo, CoupeVideo, useVideoAPreparer } from '../components/videos'
+import { dureeEnMots, VIDEO_FIL_MAX_S } from '../lib/video'
 import { compressImage } from '../lib/util'
 import { select, tap } from '../lib/haptic'
 import { useHome } from '../lib/store'
@@ -309,7 +311,12 @@ export const insecable = (t?: string | null) => (t ?? '').replace(/ ([?!:;»])/g
 /** Nouveau sondage (refait le 28 nov.) : la question et les réponses comme elles apparaîtront dans le fil, une photo
  *  si on veut (« pouvoir mettre un sondage au sein d'une photo »), et tout tient dans la feuille. */
 export function SondageCompose({ question0 = '', photo0, onClose, envoyer }: { question0?: string; photo0?: Blob; onClose: (publie?: boolean) => void; envoyer: (m: NouvelEnvoi) => Promise<boolean> }) {
-  const { toast } = useHome()
+  const { toast, state } = useHome()
+  // une vidéo dans le sondage (Elisa, 30 nov.), préparée pendant qu'on écrit la question (30 s au plus, comme le fil)
+  const vid = useVideoAPreparer(VIDEO_FIL_MAX_S, (m) => toast(m, 'err'))
+  const video = vid.video
+  const videoInput = useRef<HTMLInputElement>(null)
+  const filmerInput = useRef<HTMLInputElement>(null)
   const [question, setQuestion] = useState(question0.slice(0, 200))
   const [options, setOptions] = useState(['', ''])
   const [photo, setPhoto] = useState<{ blob: Blob; url: string } | null>(() => (photo0 ? { blob: photo0, url: URL.createObjectURL(photo0) } : null))
@@ -387,11 +394,28 @@ export function SondageCompose({ question0 = '', photo0, onClose, envoyer }: { q
     if (r instanceof File) void poserPhoto(r)
     else if (r === 'galerie' || r === 'natif') fichier.current?.click()
   }
+  const poserVideo = (f: File) => {
+    setPhoto(null)
+    void vid.lancer(f)
+  }
+  const ajouterVideo = async () => {
+    tap()
+    await clavierRange()
+    const i = await choisir({ title: 'Une vidéo', message: `${dureeEnMots(VIDEO_FIL_MAX_S)} au plus : tu choisis le passage à garder.`, actions: [{ label: 'Filmer une vidéo' }, { label: 'Choisir dans la photothèque' }] })
+    if (i === 1) return videoInput.current?.click()
+    if (i !== 0) return
+    const r = await filmerVideo({ titre: 'Une vidéo pour le sondage', galerie: true, maxS: VIDEO_FIL_MAX_S })
+    if (r instanceof File) poserVideo(r)
+    else if (r === 'galerie') videoInput.current?.click()
+    else if (r === 'natif') filmerInput.current?.click()
+  }
+  const videoPrete = video?.etat === 'pret' && !!video.prep
   const publier = async () => {
-    if (manque || loading) return
+    if (manque || loading || vid.enPreparation) return
     setLoading(true)
     try {
-      if (await envoyer({ body: question.trim().slice(0, 200), pollOptions: cleaned, blob: photo?.blob })) {
+      const p = videoPrete ? video!.prep! : null
+      if (await envoyer({ body: question.trim().slice(0, 200), pollOptions: cleaned, blob: p ? undefined : photo?.blob, video: p ? { blob: p.blob, affiche: p.affiche, duree: p.duree } : undefined })) {
         await clavierRange()
         setParti(true)
         window.setTimeout(() => onClose(true), 340)
@@ -404,11 +428,26 @@ export function SondageCompose({ question0 = '', photo0, onClose, envoyer }: { q
   }
   return (
     <Sheet title="Nouveau sondage" onClose={() => onClose()} tall ferme={parti} footer={
-      <Btn onClick={() => void publier()} disabled={loading} manque={manque} onManque={allerAuManque}>
-        {parti ? 'Publié' : loading ? 'Publication…' : 'Publier le sondage'}
+      <Btn onClick={() => void publier()} disabled={loading || vid.enPreparation} manque={manque} onManque={allerAuManque}>
+        {parti ? 'Publié' : loading ? (videoPrete ? 'Envoi de la vidéo…' : 'Publication…') : vid.enPreparation ? `Préparation de la vidéo… ${Math.round((video?.progres ?? 0) * 100)} %` : 'Publier le sondage'}
       </Btn>
     }>
       <input ref={fichier} type="file" accept="image/*" hidden onChange={(e) => void poserPhoto(e.target.files?.[0]).then(() => (e.target.value = ''))} />
+      {[videoInput, filmerInput].map((ref, k) => (
+        <input
+          key={k}
+          ref={ref}
+          type="file"
+          accept="video/*"
+          {...(k ? { capture: 'environment' as const } : {})}
+          hidden
+          onChange={(e) => {
+            const f = e.target.files?.[0]
+            e.target.value = ''
+            if (f) poserVideo(f)
+          }}
+        />
+      ))}
       {/* la question, et la photo si on en met une */}
       <div className="rounded-[22px] bg-carte p-4 shadow-carte">
         <div className="flex items-center justify-between gap-2">
@@ -445,12 +484,23 @@ export function SondageCompose({ question0 = '', photo0, onClose, envoyer }: { q
               </div>
             )}
           </div>
+        ) : video ? (
+          <ApercuVideo v={video} onRetirer={vid.retirer} onCouper={vid.recouper} onAffiche={vid.changerAffiche} />
         ) : (
-          <button onPointerDown={(e) => e.preventDefault()} onClick={() => void ajouterPhoto()} className="presse mt-3 flex min-h-11 items-center gap-2 rounded-full bg-teinte-doux py-2 pl-3 pr-4 text-sous font-semibold text-teinte-fonce">
-            <ImagePlus size={18} strokeWidth={2.4} /> Ajouter une photo
-          </button>
+          // une photo ou une vidéo (si la base sait garder les vidéos du fil)
+          <div className="mt-3 flex flex-wrap gap-2">
+            <button onPointerDown={(e) => e.preventDefault()} onClick={() => void ajouterPhoto()} className="presse flex min-h-11 items-center gap-2 rounded-full bg-teinte-doux py-2 pl-3 pr-4 text-sous font-semibold text-teinte-fonce">
+              <ImagePlus size={18} strokeWidth={2.4} /> Ajouter une photo
+            </button>
+            {state.videos && (
+              <button onPointerDown={(e) => e.preventDefault()} onClick={() => void ajouterVideo()} className="presse flex min-h-11 items-center gap-2 rounded-full bg-teinte-doux py-2 pl-3 pr-4 text-sous font-semibold text-teinte-fonce">
+                <Video size={18} strokeWidth={2.4} /> Ajouter une vidéo
+              </button>
+            )}
+          </div>
         )}
       </div>
+      {vid.coupe && <CoupeVideo {...vid.coupe} />}
 
       {/* les réponses, comme on les verra dans le fil */}
       <div ref={liste} className="mt-3 space-y-2">

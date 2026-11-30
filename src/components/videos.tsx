@@ -490,7 +490,7 @@ export function VideoDuFil({ mo }: { mo: Moment }) {
 
 /** Notre lecteur (le fil, les albums) : la forme de la vidéo, nos boutons, jamais ceux d'iOS. Sans affiche (une vidéo
  *  gardée dans un album), sa première image en tient lieu. */
-export function LecteurVideo({ id, url, poster, duree = 0, fond = '#f5f2f8' }: { id: string; url: string; poster: string | null; duree?: number; fond?: string }) {
+export function LecteurVideo({ id, url, poster, duree = 0, fond = 'transparent' }: { id: string; url: string; poster: string | null; duree?: number; fond?: string }) {
   const el = useRef<HTMLVideoElement>(null)
   const boite = useRef<HTMLDivElement>(null)
   const [lancee, setLancee] = useState(false)
@@ -532,7 +532,8 @@ export function LecteurVideo({ id, url, poster, duree = 0, fond = '#f5f2f8' }: {
     <div className="flex justify-center" style={{ background: fond }}>
       <div
         ref={boite}
-        className="relative max-w-full cursor-pointer"
+        // la vidéo a sa forme et ses coins arrondis, sans bandes autour (Elisa, 30 nov.)
+        className="relative max-w-full cursor-pointer overflow-hidden rounded-[14px]"
         role="button"
         tabIndex={0}
         aria-label={joue ? 'Mettre la vidéo en pause' : `Regarder la vidéo${total ? `, ${dureeEnMots(total)}` : ''}`}

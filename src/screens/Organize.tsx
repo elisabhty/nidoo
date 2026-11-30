@@ -854,6 +854,8 @@ function Liste({ kind, actif, raccourci, onEvenement }: { kind: ListKind; actif:
   /** Une liste dite ou écrite d'une traite (« du lait, six œufs et des pommes ») : un article par morceau, qui
    *  arrivent l'un après l'autre. */
   const ajouterPlusieurs = (texte: string) => {
+    // une tâche dictée reste une tâche (« Appeler Mamie, lui souhaiter sa fête » ne se coupe pas en deux)
+    if (tache) return false
     const morceaux = decouperListe(texte)
     if (morceaux.length < 2) return false
     setTitle('')
@@ -881,7 +883,8 @@ function Liste({ kind, actif, raccourci, onEvenement }: { kind: ListKind; actif:
       let dit = ''
       r.onresult = (e) => {
         dit = entendu(e)
-        setTitle(dit)
+        // dans le champ, sans le point final de la dictée
+        setTitle(dit.replace(/\.$/, ''))
       }
       r.onerror = (e) => {
         if (e.error !== 'aborted' && e.error !== 'no-speech') {
@@ -1135,7 +1138,7 @@ function Liste({ kind, actif, raccourci, onEvenement }: { kind: ListKind; actif:
             ref={champ}
             id={`organiser-saisie-${kind}`}
             className="h-11 min-w-0 flex-1 rounded-[10px] bg-transparent px-1 text-corps font-semibold outline-none placeholder:font-normal placeholder:text-brume focus-visible:ring-2 focus-visible:ring-teinte/50"
-            placeholder={tache ? 'Ex. Acheter le gâteau' : dicte === 'ecoute' ? 'J’écoute…' : 'Ex. 1 kg de pommes'}
+            placeholder={dicte === 'ecoute' ? 'J’écoute…' : tache ? 'Ex. Acheter le gâteau' : 'Ex. 1 kg de pommes'}
             maxLength={80}
             // Entrée ajoute et garde le clavier pour la suite ; champ vide : le clavier se ferme
             enterKeyHint="next"
@@ -1159,12 +1162,13 @@ function Liste({ kind, actif, raccourci, onEvenement }: { kind: ListKind; actif:
             </button>
           )}
           {/* dicter sa liste (la revue des courses, 30 nov.) */}
-          {!tache && (!title.trim() || dicte === 'ecoute') && (
+          {/* le micro, pour les courses comme pour les tâches (Elisa, 30 nov.) */}
+          {(!title.trim() || dicte === 'ecoute') && (
             <button
               type="button"
               onPointerDown={garderLeClavier}
               onClick={dicter}
-              aria-label={dicte === 'ecoute' ? 'Arrêter la dictée' : 'Dicter des articles'}
+              aria-label={dicte === 'ecoute' ? 'Arrêter la dictée' : tache ? 'Dicter une tâche' : 'Dicter des articles'}
               aria-pressed={dicte === 'ecoute'}
               className={`presse anim-pop flex h-11 w-11 shrink-0 items-center justify-center rounded-full ${dicte === 'ecoute' ? 'micro-ecoute bg-rouge text-white' : 'bg-teinte-doux text-teinte-fonce'}`}
             >
@@ -1173,10 +1177,10 @@ function Liste({ kind, actif, raccourci, onEvenement }: { kind: ListKind; actif:
           )}
 
         </form>
-        {!tache && dicte === 'clavier' && (
+        {dicte === 'clavier' && (
           <p className="anim-entre mt-1.5 flex items-start gap-2 px-1 text-note font-semibold text-teinte-fonce" role="status">
             <Mic size={15} strokeWidth={2.6} className="mt-0.5 shrink-0" aria-hidden="true" />
-            <span className="min-w-0 flex-1">Touche le micro du clavier et dis ta liste : « du lait, six œufs et des pommes ». Chaque article aura sa ligne.</span>
+            <span className="min-w-0 flex-1">{tache ? 'Touche le micro du clavier et dis ta tâche : « Appeler Mamie dimanche ».' : 'Touche le micro du clavier et dis ta liste : « du lait, six œufs et des pommes ». Chaque article aura sa ligne.'}</span>
             <button type="button" onPointerDown={garderLeClavier} onClick={() => (tap(), setDicte(null))} aria-label="Fermer l’aide de la dictée" className="presse -my-2 -mr-1 flex h-9 w-9 shrink-0 items-center justify-center text-brume">
               <X size={15} strokeWidth={2.6} />
             </button>

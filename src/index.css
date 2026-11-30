@@ -1283,8 +1283,10 @@ html.grand-texte .fil-invite { white-space: normal; text-overflow: clip; }
   z-index: 1;
   outline-offset: -4px;
 }
-.fil-image-seule { background: #f5f2f8; }
-.fil-image-seule img { height: auto; }
+/* une photo seule : elle garde sa forme, coins arrondis, sans bandes grises autour (Elisa, 30 nov. : « j'aime bien
+   quand coin arrondi ») ; en hauteur, elle est moins large et centrée */
+.fil-image-seule { width: fit-content; max-width: calc(100% - 28px); margin-inline: auto; background: transparent; }
+.fil-image-seule img { width: auto; max-width: 100%; height: auto; }
 .fil-mosaique {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
