@@ -1,4 +1,4 @@
-import { Check, ChevronLeft, ChevronRight, Copy, House as HouseIcon, KeyRound, Mail, Share } from 'lucide-react'
+import { Check, ChevronLeft, ChevronRight, Copy, House as HouseIcon, KeyRound, LockKeyhole, Mail, Share, UsersRound } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { BulleCopie, LettresCode, useCopie } from '../components/copie'
 import House from '../components/House'
@@ -330,7 +330,7 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
   })()
 
   return (
-    <div data-feuilles data-fond-clavier="#5132B4" className="ob relative flex h-full flex-col" style={{ paddingTop: 'var(--sat)' }}>
+    <div data-feuilles data-fond-clavier="#5132B4" className={`ob relative flex h-full flex-col ${step === 'bonjour' ? 'ob-bienvenue' : ''}`} style={{ paddingTop: 'var(--sat)' }}>
       {header && (
         <div className="shrink-0 px-5">
           <div className="grid h-[52px] grid-cols-[1fr_auto_1fr] items-center">
@@ -359,7 +359,7 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
                   </button>
                 </div>
                 <h1 className="ob-titre ob-accueil-titre outline-none">{T.home.headline} <span>{T.home.headline_accent}</span></h1>
-                <p className="ob-sous mt-3 max-w-[300px]">{T.home.description}</p>
+                <p className="ob-sous ob-promesse">{T.home.description}</p>
               </div>
               <div className="ob-actions">
                 <button
@@ -370,7 +370,7 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
                   <span className="ob-action-icone"><HouseIcon size={21} aria-hidden="true" /></span>
                   <span className="min-w-0 flex-1">
                     <span className="ob-action-titre">{T.home.create_cta}</span>
-                    <span className="ob-action-aide">Invite ensuite tes proches.</span>
+                    <span className="ob-action-aide">{T.home.create_hint}</span>
                   </span>
                   <ChevronRight size={19} className="shrink-0" aria-hidden="true" />
                 </button>
@@ -379,14 +379,17 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
                   className="ob-action ob-action-secondaire"
                   onClick={() => (tap(), setPath('rejoindre'), aller('code'))}
                 >
-                  <span className="ob-action-icone"><Mail size={21} aria-hidden="true" /></span>
+                  <span className="ob-action-icone"><UsersRound size={21} aria-hidden="true" /></span>
                   <span className="min-w-0 flex-1">
                     <span className="ob-action-titre">{T.home.join_cta}</span>
-                    <span className="ob-action-aide">Avec ton code d’invitation.</span>
+                    <span className="ob-action-aide">{T.home.join_hint}</span>
                   </span>
                   <ChevronRight size={19} className="shrink-0" aria-hidden="true" />
                 </button>
-                <p className="pt-1 text-center text-note text-[#5d5272]">Sans adresse e-mail ni mot de passe.</p>
+                <p className="ob-acces">
+                  <LockKeyhole size={15} strokeWidth={2} className="shrink-0" aria-hidden="true" />
+                  <span>{T.home.access_hint}</span>
+                </p>
               </div>
             </main>
           )}
@@ -534,8 +537,8 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
               <Panda humeur="fete">On crée votre maison, ou tu as reçu un code d’invitation ?</Panda>
               <div className="mt-5 grid gap-3" role="group" aria-label="Créer ou rejoindre">
                 {([
-                  { key: 'creer', titre: T.home.create_cta, sous: 'Tu inviteras tes proches juste après.', Icon: HouseIcon, fond: '#EEE8FC', encre: '#6646CC' },
-                  { key: 'rejoindre', titre: T.home.join_cta, sous: 'Avec le code reçu d’un proche.', Icon: Mail, fond: '#FFEDE2', encre: '#E26F3C' },
+                  { key: 'creer', titre: 'Créer une maison', sous: 'Tu inviteras tes proches juste après.', Icon: HouseIcon, fond: '#EEE8FC', encre: '#6646CC' },
+                  { key: 'rejoindre', titre: 'Rejoindre une maison', sous: 'Avec le code reçu d’un proche.', Icon: Mail, fond: '#FFEDE2', encre: '#E26F3C' },
                 ] as const).map(({ key, titre, sous, Icon, fond, encre }) => (
                   <button key={key} type="button" aria-pressed={path === key} className="ob-choix !min-h-[76px]" onClick={(e) => (select(), path !== key && petille(e.currentTarget), setPath(key))}>
                     <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[14px]" style={{ background: fond, color: encre }}>

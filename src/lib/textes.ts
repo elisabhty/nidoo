@@ -3,14 +3,17 @@
 
 export const ONBOARDING = {
   home: {
-    headline: 'En famille,',
+    headline: 'Plus proches,',
     headline_accent: 'même à distance.',
-    description: 'Partage des nouvelles, joue avec tes proches et retrouve les dates de la famille au même endroit.',
-    create_cta: 'Créer une maison',
-    join_cta: 'Rejoindre une maison',
+    description: 'Partage tes petits et grands moments, joue avec tes proches et garde le lien au quotidien, où que tu sois.',
+    create_cta: 'Créer mon espace familial',
+    create_hint: 'Invite tes proches à te rejoindre.',
+    join_cta: 'Rejoindre ma famille',
+    join_hint: 'Utilise ton code d’invitation.',
+    access_hint: 'Sans e-mail, sans mot de passe.',
   },
   join: {
-    title: 'Rejoindre une maison',
+    title: 'Rejoindre ma famille',
     description: 'Entre les 6 lettres ou chiffres envoyés par un proche.',
     field_label: 'Code d’invitation',
     placeholder: 'Ex. ABC123',
