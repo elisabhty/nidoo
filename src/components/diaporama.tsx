@@ -754,7 +754,7 @@ function LecteurDiaporama({ d, res, folder, onClose }: { d: Diaporama; res: Ress
       {prepa && (
         <div className="anim-fondu absolute inset-0 z-10 flex items-center justify-center bg-black/55 p-6" role="status" aria-live="polite">
           <div className="anim-pop w-full max-w-[290px] rounded-[24px] bg-carte px-5 pb-5 pt-4 text-center text-encre shadow-[0_20px_50px_-20px_rgba(0,0,0,0.6)]">
-            <img src="./art/stickers/panda-motive.webp" alt="" className="anim-flotte mx-auto h-14 w-14 object-contain" />
+            <img src="./art/stickers/panda-heureux.webp" alt="" className="anim-flotte mx-auto h-14 w-14 object-contain" />
             <p className="mt-1 font-rond text-corps font-bold">On prépare la vidéo pour {prepa.pour}…</p>
             <span className="mt-3 block h-2 overflow-hidden rounded-full bg-teinte-doux">
               <span className="block h-full rounded-full bg-teinte transition-[width] duration-300" style={{ width: `${Math.max(4, Math.round(prepa.p * 100))}%` }} />

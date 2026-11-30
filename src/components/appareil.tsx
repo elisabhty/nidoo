@@ -468,7 +468,7 @@ function Appareil({ demande, fin }: { demande: Demande; fin: (r: ReponseAppareil
 
           {ilFautDeLaLumiere && (
             <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 text-white">
-              <img src="./art/stickers/panda-motive.webp" alt="" className="h-20 w-20 animate-pulse object-contain" />
+              <img src="./art/stickers/panda-heureux.webp" alt="" className="h-20 w-20 animate-pulse object-contain" />
               <p className="text-sous font-semibold text-white/85">On allume l’appareil photo…</p>
             </div>
           )}
