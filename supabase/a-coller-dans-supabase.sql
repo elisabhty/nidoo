@@ -1,5 +1,6 @@
 -- NIDOO — À coller dans Supabase : SQL Editor › New query › coller tout › Run.
 -- Cinq changements (les six d'avant sont déjà en place), sans rien effacer ; on peut le relancer sans risque.
+-- ✅ Appliqué sur la base de production le 30 novembre 2026 (migration nidoo_parties_7_a_11_…) : rien à coller.
 
 -- ═══════════ 7. L'agenda en 8 catégories, et son anniversaire avec son accord ═══════════
 -- L'agenda en 8 catégories (Elisa, 29 et 30 novembre) : anniversaire, rendez-vous, activité, repas en famille,
