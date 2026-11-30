@@ -4,7 +4,7 @@ import { demoDrawing, DRAW_H, DRAW_W, fit, loadPhoto, paint, pointCount, replayP
 import { success, tap } from '../lib/haptic'
 import { useHome } from '../lib/store'
 import type { Drawing, DrawingData, FamilyState, Member } from '../lib/types'
-import { ago } from '../lib/util'
+import { Ago, ago } from '../lib/util'
 import { Avatar, Btn, confirmer, Sheet } from './ui'
 
 const RATIO = `${DRAW_W} / ${DRAW_H}`
@@ -256,7 +256,7 @@ export function DrawingsSheet({ start, onClose, onDraw }: { start?: Drawing; onC
         {from && <Avatar m={from} size={40} />}
         <div className="min-w-0 flex-1">
           <p className="truncate text-corps font-semibold">{mine ? `Toi, pour ${toName}` : `${fromName}, pour ${toName}`}</p>
-          <p className="text-note text-brume">{ago(d.created_at)}</p>
+          <p className="text-note text-brume">{Ago(d.created_at)}</p>
         </div>
         <button
           onClick={() => {

@@ -15,7 +15,7 @@ import { select, success, tap } from '../lib/haptic'
 import { useHome } from '../lib/store'
 import { peutModifier, peutSupprimer } from '../lib/droits'
 import type { FamilyState, Folder, FolderItem } from '../lib/types'
-import { ago, compressImage, errorText } from '../lib/util'
+import { Ago, ago, compressImage, errorText } from '../lib/util'
 
 // Les albums (photos, notes, vocaux, vidéos), avec les proches de son choix. Ils vivent dans le fil depuis que le fil
 // est devenu un fil d'actualité (Elisa, 27 novembre : « fusionner souvenirs et le fil ») : une bande d'albums en
@@ -107,7 +107,7 @@ function FolderCard({ folder, cover, line, last, onOpen }: { folder: Folder; cov
       <span className={`absolute left-4 right-[40%] bottom-4 ${cover ? 'text-white' : 'text-encre'}`}>
         <span className="line-clamp-2 font-rond text-titre2" style={cover ? { textShadow: '0 1px 8px rgba(0,0,0,0.25)' } : undefined}>{folder.name}</span>
         <span className={`block truncate text-legende ${cover ? 'text-white/85' : 'text-encre/65'}`}>{line}</span>
-        <span className={`block truncate text-mini ${cover ? 'text-white/80' : 'text-encre/65'}`}>{ago(new Date(last).toISOString())}</span>
+        <span className={`block truncate text-mini ${cover ? 'text-white/80' : 'text-encre/65'}`}>{Ago(new Date(last).toISOString())}</span>
       </span>
     </button>
   )
@@ -520,7 +520,7 @@ function PhotoViewer({ photos, start, onClose }: { photos: FolderItem[]; start: 
         {by && <Avatar m={by} size={36} />}
         <div className="min-w-0 flex-1">
           <p className="truncate text-sous font-semibold">{mine ? 'Toi' : (by?.display_name ?? 'Ancien membre')}</p>
-          <p className="truncate text-note text-white/65">{ago(p.created_at)}</p>
+          <p className="truncate text-note text-white/65">{Ago(p.created_at)}</p>
         </div>
         {photos.length > 1 && (
           <div className="flex gap-1">

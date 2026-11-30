@@ -3,7 +3,7 @@ import { DECOS, STAR_REASONS } from '../lib/data'
 import { useHome } from '../lib/store'
 import { CareIcon, HandIcon } from './care'
 import { DoodleIcon } from './drawing'
-import { ago } from '../lib/util'
+import { Ago } from '../lib/util'
 import { Art, Avatar, Btn, Sheet } from './ui'
 
 const EARN: { icon: ReactNode; label: string; stars: number; limit?: string }[] = [
@@ -86,7 +86,7 @@ export function StarsSheet({ onClose, onDecorate }: { onClose: () => void; onDec
                     <p className="min-w-0 flex-1 text-sous">
                       <span className="font-semibold">{m ? (m.id === me.id ? 'Tu' : m.display_name) : 'Un proche'}</span>{' '}
                       {m?.id === me.id ? what.replace(/^a /, 'as ').replace('son humeur', 'ton humeur') : what}
-                      <span className="block text-note text-brume">{ago(s.created_at)}</span>
+                      <span className="block text-note text-brume">{Ago(s.created_at)}</span>
                     </p>
                     <span className="flex items-center gap-1 text-sous font-semibold text-brume">
                       +{s.amount} <Art name="picto-etoile" size={16} />

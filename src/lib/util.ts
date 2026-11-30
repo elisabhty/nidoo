@@ -17,6 +17,13 @@ export function ago(iso: string): string {
   return new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })
 }
 
+/** La même chose en début de ligne : « Hier », « Il y a 5 min », « À l’instant » (Elisa, 30 nov. : « Hier » avec
+ *  une majuscule). Au milieu d'une phrase (« modifiée hier »), on garde ago(). */
+export const Ago = (iso: string): string => {
+  const t = ago(iso)
+  return t.charAt(0).toUpperCase() + t.slice(1)
+}
+
 /** Ce qu'il faut savoir d'un événement pour placer ses dates. */
 type Quand = { starts_at: string; yearly: boolean; weekly?: boolean; repete?: Repete | null; ends_on?: string | null }
 

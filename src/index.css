@@ -1252,11 +1252,15 @@ html.grand-texte .maison-defi-etat { position: static; flex: none; margin-left: 
 
 /* Les publications et les ajouts aux albums partagent la même grille et les mêmes marges. */
 .fil-carte {
-  border: 1px solid #e7e1ee;
+  /* des bordures plus discrètes (Elisa, 30 nov.) */
+  border: 1px solid #efebf4;
   border-radius: 20px;
   background: #fff;
-  box-shadow: 0 3px 10px -8px #39265738;
+  box-shadow: 0 3px 10px -8px #3926572e;
 }
+.fil-trait { border-color: rgba(60, 56, 82, 0.08); }
+/* « Qu'as-tu envie de partager ? » : sur une ligne ; en très grand texte, elle peut passer à la ligne plutôt que d'être coupée */
+html.grand-texte .fil-invite { white-space: normal; text-overflow: clip; }
 .fil-outil {
   display: inline-flex;
   align-items: center;
@@ -1271,7 +1275,7 @@ html.grand-texte .maison-defi-etat { position: static; flex: none; margin-left: 
 .fil-media {
   display: block;
   width: calc(100% - 28px);
-  margin: 10px 14px 0;
+  margin: 8px 14px 0;
   overflow: hidden;
   border-radius: 13px;
 }
@@ -1294,7 +1298,7 @@ html.grand-texte .maison-defi-etat { position: static; flex: none; margin-left: 
 .fil-mosaique img { max-height: none; }
 .fil-discussion {
   border-radius: 0 0 19px 19px;
-  border-top: 1px solid #eee8f1;
+  border-top: 1px solid #f3f0f6;
   background: #faf8fc;
 }
 @media (max-width: 360px) {

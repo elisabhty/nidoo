@@ -19,7 +19,7 @@ import { useHome } from '../lib/store'
 import { chargerLesEmojis, cleSticker, PERSO } from '../lib/stickers'
 import { apercuBrouillon, effacerBrouillon, garderBrouillon, lireBrouillons, surBrouillons, type Brouillon } from '../lib/brouillons'
 import { photosDe, type FamilyState, type Folder, type FolderItem, type Member, type Moment } from '../lib/types'
-import { ago, compressImage, uid } from '../lib/util'
+import { Ago, ago, compressImage, uid } from '../lib/util'
 import { Corbeille } from './Corbeille'
 import { AlbumsListe, FolderView, NewFolderSheet } from './Folders'
 import { peutSupprimer } from '../lib/droits'
@@ -369,18 +369,19 @@ function Fil({ onAlbum, onAlbums, raccourci }: { onAlbum: (id: string) => void; 
           </p>
         </>}
 
-        {/* publier : « Qu'as-tu envie de partager aujourd'hui ? » (Elisa, 30 nov.), et les raccourcis */}
+        {/* publier : « Qu'as-tu envie de partager ? » (Elisa, 30 nov. : court, sur une ligne même sur un petit écran), et
+            les raccourcis */}
         {!chercher && (
           <section className="fil-carte mx-4 p-3" aria-label="Publier">
-            <div className="flex items-center gap-2.5">
-              <Avatar m={me} size={38} />
+            {/* tout sur une ligne, même sur un petit écran : le champ (sans chevron, le micro est à côté) prend la place */}
+            <div className="flex items-center gap-2">
+              <span className="shrink-0 max-[360px]:hidden"><Avatar m={me} size={36} /></span>
               <button
                 type="button"
                 onClick={() => (tap(), setCompose({}))}
-                className="presse flex min-h-12 min-w-0 flex-1 items-center justify-between gap-2 rounded-[14px] bg-teinte-doux px-3.5 py-2 text-left text-sous font-semibold text-teinte-fonce"
+                className="presse flex min-h-12 min-w-0 flex-1 items-center rounded-[14px] bg-teinte-doux px-3 py-2 text-left text-sous font-semibold text-teinte-fonce max-[360px]:text-note"
               >
-                <span className="min-w-0 leading-snug">Qu’as-tu envie de partager aujourd’hui{'\u00A0'}?</span>
-                <ChevronRight size={17} className="shrink-0" aria-hidden="true" />
+                <span className="fil-invite min-w-0 truncate">Qu’as-tu envie de partager{'\u00A0'}?</span>
               </button>
               {/* dicter sa publication (Elisa, 30 nov. : le micro des courses, « à ce niveau » aussi) */}
               <button type="button" onClick={() => (tap(), setCompose({ dicter: true }))} aria-label="Dicter une publication" className="presse flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-teinte-doux text-teinte-fonce">
@@ -434,7 +435,7 @@ function Fil({ onAlbum, onAlbums, raccourci }: { onAlbum: (id: string) => void; 
         )}
 
         {/* le fil */}
-        {(!chercher || q) && <section className="mx-4 mt-2 space-y-3.5" aria-label={chercher ? 'Résultats de recherche' : 'Publications'}>
+        {(!chercher || q) && <section className="mx-4 mt-2 space-y-3" aria-label={chercher ? 'Résultats de recherche' : 'Publications'}>
           {visibles.length === 0 &&
             (entrees.length === 0 && !q ? (
               <div className="flex flex-col items-center px-8 pb-6 pt-8 text-center">
@@ -848,7 +849,7 @@ function Publication({
       {/* un reflet passe sur la publication posée, comme sur une photo qu'on vient de tirer */}
       {pose && <span aria-hidden="true" className="reflet-carte" />}
       {/* qui, quand */}
-      <header className="flex items-center gap-2.5 px-3.5 pt-2.5">
+      <header className="flex items-center gap-2.5 px-3.5 pt-2">
         <span className="relative shrink-0">
           <Avatar m={auteur} size={38} />
           {/* « publié » : une coche verte se pose sur le portrait, puis s'efface */}
@@ -860,7 +861,7 @@ function Publication({
         </span>
         <div className="min-w-0 flex-1">
           <p className="truncate text-corps font-bold leading-tight">{auteur.display_name}</p>
-          <p className="truncate text-note text-brume">{ago(mo.created_at)}{sondage ? ' · a lancé un sondage' : ''}</p>
+          <p className="truncate text-note text-brume">{Ago(mo.created_at)}{sondage ? ' · a lancé un sondage' : ''}</p>
         </div>
         {aDesOptions && (
           <button type="button" onClick={() => void options()} className="presse -mr-2 grid h-11 w-11 shrink-0 place-items-center rounded-full text-brume" aria-label="Plus d’options">
@@ -876,7 +877,7 @@ function Publication({
         </p>
       )}
       {mo.body && !sondage && (
-        <div className="px-3.5 pt-1.5">
+        <div className="px-3.5 pt-1">
           <Texte body={mo.body} mine={false} grand={court} />
           <Apercu body={mo.body} mine={false} />
         </div>
@@ -919,28 +920,34 @@ function Publication({
         </div>
       )}
 
-      <div className="fil-actions relative mx-3.5 mt-2.5 flex flex-wrap items-center gap-x-1 border-t border-trait">
-        <BoutonReaction ma={ma} onOuvrir={() => { select(); setChoix(true) }} />
-        {rs.length > 0 && (
-          <button type="button" onClick={() => (tap(), onQui())} className="presse flex min-h-11 shrink-0 items-center gap-1 rounded-lg px-1.5 text-note font-bold text-brume" aria-label={`Voir ${rs.length} réaction${rs.length > 1 ? 's' : ''} : ${quiAReagi(rs.map((r) => r.member_id), me.id, members)}`}>
-            <span className="flex shrink-0 -space-x-1" aria-hidden="true">
-              {sortes.slice(0, 2).map((r) => <span key={r.cle} className="grid h-5 w-5 place-items-center rounded-full bg-white"><ReactionImg r={r} size={16} /></span>)}
-            </span>
-            {rs.length}
-          </button>
-        )}
+      <div className="fil-actions fil-trait relative mx-3.5 mt-1.5 flex flex-wrap items-center gap-x-1 border-t">
+        {/* ma réaction et le nombre dans une seule pastille (« 🦊 Trop drôle · 1 », Elisa, 30 nov. : la mascotte n'est
+            plus répétée) ; à côté, seulement les autres réactions de la famille */}
+        <BoutonReaction ma={ma} n={rs.length} onOuvrir={() => { select(); setChoix(true) }} onQui={rs.length > 1 ? () => (tap(), onQui()) : undefined} />
+        {(() => {
+          // quand j'ai réagi, le nombre de ma pastille ouvre déjà qui a réagi : rien à répéter à côté
+          const autres = ma ? [] : sortes
+          if (!rs.length || !autres.length) return null
+          return (
+            <button type="button" onClick={() => (tap(), onQui())} className="presse flex min-h-11 shrink-0 items-center gap-1 rounded-lg px-1.5 text-note font-bold text-brume" aria-label={`Voir ${rs.length} réaction${rs.length > 1 ? 's' : ''} : ${quiAReagi(rs.map((r) => r.member_id), me.id, members)}`}>
+              <span className="flex shrink-0 -space-x-1" aria-hidden="true">
+                {autres.slice(0, 2).map((r) => <span key={r.cle} className="grid h-5 w-5 place-items-center rounded-full bg-white"><ReactionImg r={r} size={16} /></span>)}
+              </span>
+              {rs.length}
+            </button>
+          )
+        })()}
         {peutCommenter && (
           <button
             type="button"
             onClick={commenter}
             aria-expanded={discussionOuverte}
             aria-controls={panneau}
-            aria-label={discussionOuverte ? 'Masquer les commentaires' : coms.length ? `Commenter · ${nbCommentaires}` : 'Commenter'}
+            aria-label={discussionOuverte ? 'Masquer les commentaires' : total > 0 ? `${nbCommentaires}. Commenter` : 'Commenter'}
             className="presse ml-auto flex min-h-11 items-center gap-1.5 rounded-lg px-1 text-note font-bold text-brume"
           >
             <MessageCircle size={18} strokeWidth={2.2} aria-hidden="true" />
-            {discussionOuverte ? 'Masquer' : 'Commenter'}
-            {!discussionOuverte && total > 0 && <span className="rounded-full bg-remplissage px-1.5 text-legende text-encre" aria-hidden="true">{total}</span>}
+            {discussionOuverte ? 'Masquer' : total > 0 ? nbCommentaires : 'Commenter'}
           </button>
         )}
         {choix && <ChoixReaction ma={ma} onChoix={reagir} onPlus={() => { tap(); setChoix(false); onToutes() }} onClose={() => setChoix(false)} />}
@@ -1072,18 +1079,31 @@ export function enFils(coms: Moment[], tous: Moment[], members: Member[]) {
 
 /** « Réagir » en bas de la publication (Elisa, 28 nov.) : toucher ouvre les réactions, plus besoin de deviner
  *  l'appui long. Une fois qu'on a réagi, le bouton montre sa réaction ; le retoucher permet d'en changer ou de la retirer. */
-function BoutonReaction({ ma, onOuvrir }: { ma?: string; onOuvrir: () => void }) {
+function BoutonReaction({ ma, n, onOuvrir, onQui }: { ma?: string; n: number; onOuvrir: () => void; onQui?: () => void }) {
   const r = reaction(ma)
+  if (!r)
+    return (
+      <button onClick={onOuvrir} aria-haspopup="true" aria-label="Réagir" className="presse flex min-h-11 select-none items-center gap-1.5 rounded-lg px-1 text-note font-bold text-brume">
+        <SmilePlus size={19} strokeWidth={2.2} />
+        <span>Réagir</span>
+      </button>
+    )
+  // la pastille : ma réaction (la toucher pour en changer ou la retirer) et combien on est ; le nombre ouvre qui a réagi
   return (
-    <button
-      onClick={onOuvrir}
-      aria-haspopup="true"
-      aria-label={r ? `Ta réaction : ${r.emoji ?? r.label}. Toucher pour en changer ou la retirer` : 'Réagir'}
-      className={`presse flex min-h-11 select-none items-center gap-1.5 rounded-lg px-1 text-note font-bold ${r ? 'text-teinte-fonce' : 'text-brume'}`}
-    >
-      {r ? <span key={r.cle} className="anim-pop flex"><ReactionImg r={r} size={21} /></span> : <SmilePlus size={19} strokeWidth={2.2} />}
-      <span className="max-w-[92px] truncate">{r ? motDe(r) : 'Réagir'}</span>
-    </button>
+    <span className="flex min-h-11 shrink-0 items-center">
+      <span className="flex h-9 items-center rounded-full bg-teinte-doux text-note font-bold text-teinte-fonce">
+        <button onClick={onOuvrir} aria-haspopup="true" aria-label={`Ta réaction : ${motDe(r)}. Toucher pour en changer ou la retirer`} className={`presse -my-1 flex h-11 select-none items-center gap-1.5 rounded-full pl-2.5 ${onQui ? 'pr-1' : 'pr-3'}`}>
+          <span key={r.cle} className="anim-pop flex"><ReactionImg r={r} size={19} /></span>
+          <span className="max-w-[110px] truncate">{motDe(r)}</span>
+          {!onQui && <span aria-hidden="true">· {n}</span>}
+        </button>
+        {onQui && (
+          <button onClick={onQui} aria-label={`Voir les ${n} réactions`} className="presse -my-1 flex h-11 min-w-9 items-center rounded-full pl-0.5 pr-3">
+            · {n}
+          </button>
+        )}
+      </span>
+    </span>
   )
 }
 
@@ -1135,7 +1155,7 @@ function AjoutAlbum({ a, onAlbum, onPhoto }: { a: Ajout; onAlbum: () => void; on
   const phrase = ceQuIlAFait(a.items).replace(/^a /, a.auteur?.id === me.id ? 'as ' : 'a ')
   return (
     <article className="fil-carte" aria-label={`${qui} ${phrase} ${a.folder.name}`}>
-      <header className="flex items-center gap-2.5 px-3.5 pt-2.5">
+      <header className="flex items-center gap-2.5 px-3.5 pt-2">
         {a.auteur ? <Avatar m={a.auteur} size={38} /> : <span className="grid h-[38px] w-[38px] shrink-0 place-items-center rounded-full bg-teinte-doux text-teinte-fonce"><BookOpen size={18} aria-hidden="true" /></span>}
         <div className="min-w-0 flex-1">
           <p className="break-words text-corps font-bold leading-tight">{a.folder.name}</p>
@@ -1150,7 +1170,7 @@ function AjoutAlbum({ a, onAlbum, onPhoto }: { a: Ajout; onAlbum: () => void; on
         />
       )}
       {premier && (
-        <div className="mx-3.5 mt-2.5">
+        <div className="mx-3.5 mt-2">
           {premier.kind === 'note' && (
             <div className="rounded-[13px] border border-[#efe5cc] bg-[#fffbef] px-3 py-2.5">
               <p className="font-rond text-corps font-bold">{premier.title || 'Une note'}</p>
@@ -1163,7 +1183,7 @@ function AjoutAlbum({ a, onAlbum, onPhoto }: { a: Ajout; onAlbum: () => void; on
           {autres.length > 1 && <p className="mt-2 text-note text-brume">Et {autres.length - 1} autre{autres.length > 2 ? 's' : ''} souvenir{autres.length > 2 ? 's' : ''}</p>}
         </div>
       )}
-      <div className="mx-3.5 mt-2.5 border-t border-trait">
+      <div className="fil-trait mx-3.5 mt-1.5 border-t">
         <button type="button" onClick={() => (tap(), onAlbum())} className="presse flex min-h-11 w-full items-center gap-2 rounded-lg px-1 text-left text-note font-bold text-teinte-fonce">
           <BookOpen size={17} aria-hidden="true" /> <span className="flex-1">Ouvrir l’album</span> <ChevronRight size={16} aria-hidden="true" />
         </button>
@@ -1415,7 +1435,7 @@ function Commentaire({ c, texte, aime, nbAime, nbReponses = 0, petit = false, ci
           {c.sticker && <StickerImg cle={c.sticker} className="mt-1 block h-16 w-16 object-contain" />}
         </div>
         <div className="mt-1 flex flex-wrap items-center gap-x-3.5 pl-2 text-note text-brume">
-          <span>{provisoire ? 'Envoi…' : ago(c.created_at)}</span>
+          <span>{provisoire ? 'Envoi…' : Ago(c.created_at)}</span>
           {!provisoire && (
             <button
               onClick={() => {
