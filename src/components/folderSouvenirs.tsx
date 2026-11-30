@@ -170,7 +170,6 @@ export function SouvenirMedia({ folder, kind, onClose, onSaved }: { folder: Fold
     {vid.coupe && <CoupeVideo {...vid.coupe} />}
     {preview && !recording && kind !== 'video' && <div className="mt-4 rounded-[20px] bg-white p-3 shadow-carte"><audio key={preview} src={preview} controls preload="metadata" className="w-full" /></div>}
     {!recording && <button onClick={() => apresClavier(() => file.current?.click())} disabled={busy || starting} className="presse mt-4 flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-teinte-doux px-4 text-sous font-semibold text-teinte-fonce">{kind === 'video' ? <Video size={19} /> : <Upload size={19} />}{kind === 'video' ? vid.video ? 'Changer de vidéo' : 'Choisir une vidéo' : 'Importer un audio'}</button>}
-    <p className="mt-2 text-center text-note text-brume">{kind === 'video' ? 'Elle est allégée avant l’envoi · 25 Mo au plus' : 'Audio · 10 Mo maximum'}</p>
     <label className="mb-2 mt-6 block text-sous font-semibold" htmlFor={`souvenir-${kind}`}>Nom du souvenir <span className="font-normal text-brume">(facultatif)</span></label>
     <input id={`souvenir-${kind}`} disabled={busy} value={title} onChange={e => setTitle(e.target.value)} maxLength={80} placeholder={kind === 'audio' ? 'Ex. : L’histoire de Mamie' : 'Ex. : Notre journée au lac'} className="champ" />
   </Sheet>

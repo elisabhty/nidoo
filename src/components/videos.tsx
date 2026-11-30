@@ -133,6 +133,9 @@ export function CoupeVideo({ fichier, duree, maxS, extrait, valider, annuler }: 
   const [fin, setFin] = useState(Math.min(extrait.fin, duree))
   const [instant, setInstant] = useState(extrait.debut)
   const [lecture, setLecture] = useState(true)
+  // le son (Elisa, 30 nov. : « entendre le son ») : la vidéo démarre muette (iOS ne laisse pas jouer le son tout seul),
+  // un toucher sur le haut-parleur le met
+  const [son, setSon] = useState(false)
   const [images, setImages] = useState<(string | null)[]>(() => Array(NB_IMAGES).fill(null))
   const url = useMemo(() => URL.createObjectURL(fichier), [fichier])
   const lecteur = useRef<HTMLVideoElement>(null)
@@ -246,12 +249,13 @@ export function CoupeVideo({ fichier, duree, maxS, extrait, valider, annuler }: 
         </button>
       </div>
 
-      {/* la vidéo, en boucle sur le passage gardé ; la toucher : pause / lecture */}
-      <button onClick={basculer} className="relative mx-4 mt-1 min-h-0 flex-1 overflow-hidden rounded-[30px] bg-encre shadow-[0_16px_40px_-18px_rgba(36,16,110,0.55)]" aria-label={lecture ? 'Mettre en pause' : 'Lire le passage'}>
+      {/* la vidéo, en boucle sur le passage gardé ; la toucher : pause / lecture ; en bas à droite, le son */}
+      <div className="relative mx-4 mt-1 min-h-0 flex-1">
+      <button onClick={basculer} className="absolute inset-0 overflow-hidden rounded-[30px] bg-encre shadow-[0_16px_40px_-18px_rgba(36,16,110,0.55)]" aria-label={lecture ? 'Mettre en pause' : 'Lire le passage'}>
         <video
           ref={lecteur}
           src={url}
-          muted
+          muted={!son}
           playsInline
           autoPlay
           preload="auto"
@@ -270,6 +274,26 @@ export function CoupeVideo({ fichier, duree, maxS, extrait, valider, annuler }: 
           </span>
         )}
       </button>
+      <button
+        onClick={() => {
+          tap()
+          const v = lecteur.current
+          const s2 = !son
+          setSon(s2)
+          if (v) {
+            v.muted = !s2
+            // mettre le son relance aussi la lecture (le toucher le permet, même sur iPhone)
+            if (s2 && v.paused) void v.play().then(() => setLecture(true)).catch(() => undefined)
+          }
+        }}
+        aria-pressed={son}
+        aria-label={son ? 'Couper le son' : 'Mettre le son'}
+        className="presse absolute bottom-3 right-3 flex h-11 items-center gap-1.5 rounded-full bg-black/45 pl-3 pr-3.5 text-note font-semibold text-white backdrop-blur-md"
+      >
+        {son ? <Volume2 size={18} strokeWidth={2.4} /> : <VolumeX size={18} strokeWidth={2.4} />}
+        {son ? 'Son' : 'Mettre le son'}
+      </button>
+      </div>
 
       {/* en bas : la bande, la durée gardée, et les boutons */}
       <div className="shrink-0 px-4 pt-4" style={{ paddingBottom: 'calc(var(--sab) + 12px)' }}>
