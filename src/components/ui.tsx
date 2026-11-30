@@ -209,7 +209,9 @@ export function Page({ title, back = 'Retour', onClose, trailing, children, scro
 }
 
 /** Feuille modale iOS : poignée, glisser vers le bas pour fermer. */
-export function Sheet({ title, onClose, children, tall = false, footer, cacherBasAuClavier = false, ferme = false }: { title: string; onClose: () => void; children: ReactNode; tall?: boolean; footer?: ReactNode
+export function Sheet({ title, onClose, children, tall = false, footer, cacherBasAuClavier = false, ferme = false, action }: { title: string; onClose: () => void; children: ReactNode; tall?: boolean; footer?: ReactNode
+  /** Le bouton principal en haut à droite (« Publier ») : la croix passe alors à gauche, comme dans iOS. */
+  action?: ReactNode
   /** Le bouton du bas se cache quand le clavier est ouvert (une fiche à remplir : il ne masque plus le champ). */
   cacherBasAuClavier?: boolean
   /** La feuille redescend en douceur (après un envoi réussi), avant d'être retirée par son parent. */
@@ -279,15 +281,16 @@ export function Sheet({ title, onClose, children, tall = false, footer, cacherBa
         >
           <div className="mx-auto mt-[6px] h-[5px] w-9 rounded-full bg-pale" />
           <div className="relative flex min-h-[60px] items-center justify-center px-5 py-2">
-            <h2 className="px-12 text-center text-corps font-semibold leading-snug">{title}</h2>
+            <h2 className={`text-center font-semibold leading-snug ${action ? 'truncate px-20 text-corps max-[359px]:px-[68px] max-[359px]:text-[14.5px]' : 'px-12 text-corps'}`}>{title}</h2>
             <button
               onClick={onClose}
               onPointerDown={(e) => e.stopPropagation()}
-              className="presse absolute right-4 flex h-11 w-11 items-center justify-center rounded-full glass-control text-encre/70"
+              className={`presse absolute ${action ? 'left-4' : 'right-4'} flex h-11 w-11 items-center justify-center rounded-full glass-control text-encre/70`}
               aria-label="Fermer"
             >
               <X size={16} strokeWidth={2.8} />
             </button>
+            {action && <div className="absolute right-3 flex items-center" onPointerDown={(e) => e.stopPropagation()}>{action}</div>}
           </div>
         </div>
         {/* de l'air sous le dernier champ : il ne colle plus au bouton du bas, même clavier ouvert (Elisa, 21 novembre) */}

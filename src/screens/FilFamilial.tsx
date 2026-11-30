@@ -1,5 +1,5 @@
 // Le fil réunit les publications de la maison et les ajouts aux albums, du plus récent au plus ancien.
-import { ArrowUp, BookOpen, Camera, CornerDownRight, HandHelping, PenLine, Laugh, Video, ChartNoAxesColumn, Check, ChevronRight, Ellipsis, Heart, Images, MessageCircle, Mic, Plus, PartyPopper, Search, SlidersHorizontal, Smile, SmilePlus, Sparkles, Sun, UtensilsCrossed, X } from 'lucide-react'
+import { ArrowUp, BookOpen, Camera, CornerDownRight, HandHelping, PenLine, Laugh, Lightbulb, Video, ChartNoAxesColumn, Check, ChevronRight, Ellipsis, Heart, Images, MessageCircle, Mic, Plus, PartyPopper, Search, SlidersHorizontal, Smile, SmilePlus, Sparkles, Sun, UsersRound, UtensilsCrossed, X } from 'lucide-react'
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { flushSync } from 'react-dom'
 import { filmerVideo, prendrePhoto } from '../components/appareil'
@@ -1581,7 +1581,7 @@ function NouvellePublication({ fichier, video: videoChoisie, brouillon, dicter, 
   function demarrerDictee() {
     zone.current?.focus({ preventScroll: true })
     const R = Dictee()
-    if (!R) return setDictee('clavier')
+    if (!R) return aideClavier()
     try {
       const r = new R()
       r.lang = 'fr-FR'
@@ -1594,7 +1594,7 @@ function NouvellePublication({ fichier, video: videoChoisie, brouillon, dicter, 
       }
       r.onerror = (e) => {
         // refusée ou impossible (pas de réseau…) : le micro du clavier prend le relais
-        if (e.error !== 'aborted' && e.error !== 'no-speech') setDictee('clavier')
+        if (e.error !== 'aborted' && e.error !== 'no-speech') aideClavier()
       }
       r.onend = () => {
         ecoute.current = null
@@ -1604,8 +1604,29 @@ function NouvellePublication({ fichier, video: videoChoisie, brouillon, dicter, 
       setDictee('ecoute')
       r.start()
     } catch {
-      setDictee('clavier')
+      aideClavier()
     }
+  }
+  /** Le clavier s'ouvre : si tout tient, la fiche revient en haut (le nom et l'avatar ne restent pas sous l'en-tête). */
+  function remonter() {
+    window.setTimeout(() => {
+      const z = zone.current
+      const box = z?.closest<HTMLElement>('.overflow-y-auto')
+      if (!z || !box || box.scrollTop <= 0) return
+      const r = z.getBoundingClientRect()
+      const b = box.getBoundingClientRect()
+      if (r.bottom + box.scrollTop <= b.bottom - 16) box.scrollTo({ top: 0, behavior: 'smooth' })
+    }, 420)
+  }
+  /** « Touche le micro du clavier » : la première fois seulement (Elisa, 30 nov. : l'aide était trop imposante). */
+  function aideClavier() {
+    try {
+      if (localStorage.getItem(AIDE_DICTEE)) return
+      localStorage.setItem(AIDE_DICTEE, '1')
+    } catch {
+      return
+    }
+    setDictee('clavier')
   }
   // en partant, les photos qu'on n'a pas publiées libèrent leur place
   const toutes = useRef(photos)
@@ -1763,26 +1784,35 @@ function NouvellePublication({ fichier, video: videoChoisie, brouillon, dicter, 
         tall
         ferme={partie}
         onClose={() => void fermer()}
+        // « Publier » en haut à droite : la place va à ce qu'on écrit (Elisa, 30 nov.)
+        action={
+          <button
+            onClick={() => void publier()}
+            disabled={!pret || envoi}
+            className="presse flex h-11 items-center gap-1 rounded-full px-2.5 text-corps font-bold text-teinte transition-colors duration-200 disabled:text-encre/30 max-[359px]:px-1.5 max-[359px]:text-sous"
+          >
+            {partie ? <><Check size={18} strokeWidth={3} className="anim-pop" /> Publié</> : envoi ? 'Envoi…' : album ? 'Ajouter' : 'Publier'}
+          </button>
+        }
         footer={
           <div>
-            {/* de quoi enrichir la publication, toujours à portée de pouce (au-dessus du clavier aussi) */}
-            <div className={`mb-3 grid gap-1.5 ${outils.length === 4 ? 'grid-cols-4' : outils.length === 3 ? 'grid-cols-3' : 'grid-cols-2'}`}>
+            {/* la vidéo se prépare : on le dit ici (le bouton du haut attend) */}
+            {vid.enPreparation && <p className="mb-2 text-center text-note font-semibold text-teinte-fonce" role="status">Préparation de la vidéo… {Math.round((video?.progres ?? 0) * 100)} %</p>}
+            {/* de quoi enrichir la publication : une barre d'icônes discrète, toujours à portée de pouce */}
+            <div className="-mx-2 -mt-2 flex border-t border-trait pt-1">
               {outils.map((o) => (
                 <button
                   key={o.cle}
                   onPointerDown={(e) => e.preventDefault()}
                   onClick={o.go}
                   aria-pressed={o.actif}
-                  className={`presse flex h-[54px] flex-col items-center justify-center gap-0.5 rounded-[16px] text-legende font-semibold transition-colors duration-200 ${o.actif ? 'bg-teinte-doux text-teinte-fonce' : 'bg-carte text-encre shadow-carte'}`}
+                  className={`presse flex h-[52px] min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-[14px] text-legende font-medium transition-colors duration-200 ${o.actif ? 'text-teinte-fonce' : 'text-encre/80'}`}
                 >
-                  <span className={o.actif ? 'text-teinte-fonce' : 'text-teinte'}>{o.icone}</span>
+                  <span className={`flex h-7 w-10 items-center justify-center rounded-full ${o.actif ? 'bg-teinte-doux text-teinte-fonce' : 'text-teinte'}`}>{o.icone}</span>
                   {o.label}
                 </button>
               ))}
             </div>
-            <Btn onClick={() => void publier()} disabled={!pret || envoi} className={pret && !envoi ? 'reflet overflow-hidden rounded-full' : ''}>
-              {partie ? <><Check size={20} strokeWidth={3} className="anim-pop" /> Publié</> : envoi ? (videoPrete ? 'Envoi de la vidéo…' : 'Publication…') : vid.enPreparation ? `Préparation de la vidéo… ${Math.round((video?.progres ?? 0) * 100)} %` : album ? `Ajouter à l’album` : 'Publier'}
-            </Btn>
           </div>
         }
       >
@@ -1820,7 +1850,7 @@ function NouvellePublication({ fichier, video: videoChoisie, brouillon, dicter, 
             <Avatar m={me} size={44} />
             <div className="min-w-0 flex-1">
               <p className="truncate text-corps font-bold">{me.display_name}</p>
-              <p className="text-note text-brume">Visible par toute la famille</p>
+              <p className="flex items-center gap-1 text-note text-brume"><UsersRound size={14} strokeWidth={2.2} aria-hidden="true" /> Toute la famille</p>
             </div>
           </div>
 
@@ -1832,7 +1862,8 @@ function NouvellePublication({ fichier, video: videoChoisie, brouillon, dicter, 
             placeholder={photos.length > 1 ? 'Dis quelques mots sur ces photos…' : photo ? 'Dis quelques mots sur cette photo…' : video ? 'Dis quelques mots sur cette vidéo…' : 'Un petit moment à partager\u00A0?'}
             aria-label="Texte de la publication"
             rows={1}
-            className={`block w-full resize-none bg-transparent px-4 pb-3 pt-2.5 text-encre outline-none placeholder:text-brume ${tailleTexte}`}
+            onFocus={remonter}
+            className={`block w-full resize-none bg-transparent px-4 pb-3 pt-2.5 text-encre outline-none placeholder:text-brume ${tailleTexte} ${seul ? 'min-h-[92px]' : ''}`}
           />
 
           {/* la dictée : on écoute (sur le site), ou on montre le micro du clavier (dans l'appli) */}
@@ -1862,17 +1893,18 @@ function NouvellePublication({ fichier, video: videoChoisie, brouillon, dicter, 
 
           {/* pas d'idée ? des débuts de phrase, à toucher */}
           {!texte && seul && !tiroir && (
-            <div data-pas-envol role="group" aria-label="Des débuts de phrase" className="-mt-1 px-4 pb-4">
-              <div className="flex flex-wrap gap-2">
+            <div data-pas-envol role="group" aria-label="Besoin d’inspiration ?" className="pb-3.5">
+              <p className="flex items-center gap-1.5 px-4 text-note text-brume"><Lightbulb size={15} strokeWidth={2.2} className="text-teinte" aria-hidden="true" /> Besoin d’inspiration ?</p>
+              <div className="no-bar mt-2 flex gap-2 overflow-x-auto px-4 pb-0.5">
                 {IDEES.map((i, k) => (
                   <button
                     key={i.label}
                     type="button"
                     onClick={() => idee(i.debut)}
-                    className="presse anim-pop flex min-h-11 items-center gap-1.5 rounded-full bg-teinte-doux px-3 text-note font-semibold text-teinte-fonce"
-                    style={{ animationDelay: `${0.12 + k * 0.06}s` }}
+                    className="presse anim-pop flex min-h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-[#F2F0F7] px-3 text-note font-semibold text-encre"
+                    style={{ animationDelay: `${0.12 + k * 0.05}s` }}
                   >
-                    <span aria-hidden="true">{i.icone}</span> {i.label}
+                    <span className="text-teinte" aria-hidden="true">{i.icone}</span> {i.label}
                   </button>
                 ))}
               </div>
@@ -2011,6 +2043,8 @@ type Photo_ = { id: string; blob: Blob; url: string; ratio: number }
 const MAX_PHOTOS = 10
 
 /** Des débuts de phrase pour se lancer, quand la page est blanche. */
+const AIDE_DICTEE = 'nidoo.fil.aideDictee'
+
 const IDEES: { label: string; debut: string; icone: ReactNode }[] = [
   // chacune commence la phrase (Elisa, 29 nov.) : on n'a plus qu'à continuer
   { label: 'Ma journée', debut: 'Aujourd’hui, j’ai ', icone: <Sun size={15} strokeWidth={2.4} /> },
