@@ -409,7 +409,7 @@ function Fil({ onAlbum, onAlbums, raccourci }: { onAlbum: (id: string) => void; 
             <h2 className="pl-1 font-rond text-titre3">{filtre === 'tout' ? 'Publications' : labelFiltre}</h2>
             <div className="flex flex-wrap gap-1" role="group" aria-label="Outils du fil">
               {entrees.length > 0 && filtres.length > 1 && (
-                <button type="button" onClick={() => void choisirFiltre()} aria-haspopup="dialog" aria-label={filtre !== 'tout' ? `Filtrer les publications : ${labelFiltre}` : 'Filtrer les publications'} className={`fil-outil presse ${filtre !== 'tout' ? 'bg-teinte-doux text-teinte-fonce' : ''}`}>
+                <button type="button" onClick={() => void choisirFiltre()} aria-haspopup="dialog" aria-label={filtre !== 'tout' ? `Filtrer les publications : ${labelFiltre}` : 'Filtrer les publications'} className={`fil-outil presse ${filtre !== 'tout' ? 'bg-teinte-doux' : ''}`}>
                   <SlidersHorizontal size={17} aria-hidden="true" /> Filtrer
                 </button>
               )}
@@ -842,7 +842,7 @@ function Publication({
       {/* un reflet passe sur la publication posée, comme sur une photo qu'on vient de tirer */}
       {pose && <span aria-hidden="true" className="reflet-carte" />}
       {/* qui, quand */}
-      <header className="flex items-center gap-2.5 px-4 pt-3">
+      <header className="flex items-center gap-2.5 px-3.5 pt-2.5">
         <span className="relative shrink-0">
           <Avatar m={auteur} size={38} />
           {/* « publié » : une coche verte se pose sur le portrait, puis s'efface */}
@@ -865,30 +865,30 @@ function Publication({
 
       {/* ce qu'on publie */}
       {mo.challenge && (
-        <p className="mx-4 mt-2.5 inline-flex max-w-[calc(100%-2rem)] items-center gap-1.5 rounded-full bg-teinte-doux px-3 py-1 text-note font-semibold text-teinte-fonce">
+        <p className="mx-3.5 mt-2 inline-flex max-w-[calc(100%-1.75rem)] items-center gap-1.5 rounded-full bg-teinte-doux px-3 py-1 text-note font-semibold text-teinte-fonce">
           <Sparkles size={13} strokeWidth={2.6} className="shrink-0" /> <span className="truncate">Défi photo · {mo.challenge}</span>
         </p>
       )}
       {mo.body && !sondage && (
-        <div className="px-4 pt-2">
+        <div className="px-3.5 pt-1.5">
           <Texte body={mo.body} mine={false} grand={court} />
           <Apercu body={mo.body} mine={false} />
         </div>
       )}
       {sondage && !mo.image_url && (
-        <div className="px-4 pt-2.5">
+        <div className="px-3.5 pt-2">
           <Sondage mo={mo} mine={false} pleine />
         </div>
       )}
       {/* un sondage sur une photo : la question, la photo, puis les réponses */}
       {sondage && mo.image_url && (
-        <div className="px-4 pt-2">
+        <div className="px-3.5 pt-1.5">
           <p className="text-note font-bold text-teinte-fonce">Sondage</p>
           <p className="whitespace-pre-wrap break-words text-titre3 font-semibold">{insecable(mo.body)}</p>
         </div>
       )}
       {stickerSeul && (
-        <div className="px-4 pt-2">
+        <div className="px-3.5 pt-1.5">
           <StickerImg cle={mo.sticker!} className="block h-[128px] w-[128px] object-contain" />
         </div>
       )}
@@ -903,17 +903,17 @@ function Publication({
         <Mosaique photos={toutesPhotos.map((url, k) => ({ id: `${mo.id}-${k}`, url }))} onPhoto={(k) => onPhoto(toutesPhotos[k], toutesPhotos)} />
       )}
       {sondage && mo.image_url && (
-        <div className="px-4 pt-3">
+        <div className="px-3.5 pt-2.5">
           <Sondage mo={mo} mine={false} pleine sansQuestion />
         </div>
       )}
       {mo.audio_path && (
-        <div className="mx-4 mt-3 rounded-[18px] bg-teinte-doux px-3 py-1.5">
+        <div className="mx-3.5 mt-2.5 rounded-[18px] bg-teinte-doux px-3 py-1.5">
           {mo.audio_url ? <Vocal mo={mo} mine={false} /> : <p className="py-2 text-sous text-brume">Vocal indisponible</p>}
         </div>
       )}
 
-      <div className="fil-actions relative mx-4 mt-3 flex flex-wrap items-center gap-x-1 border-t border-trait">
+      <div className="fil-actions relative mx-3.5 mt-2.5 flex flex-wrap items-center gap-x-1 border-t border-trait">
         <BoutonReaction ma={ma} onOuvrir={() => { select(); setChoix(true) }} />
         {rs.length > 0 && (
           <button type="button" onClick={() => (tap(), onQui())} className="presse flex min-h-11 shrink-0 items-center gap-1 rounded-lg px-1.5 text-note font-bold text-brume" aria-label={`Voir ${rs.length} réaction${rs.length > 1 ? 's' : ''} : ${quiAReagi(rs.map((r) => r.member_id), me.id, members)}`}>
@@ -941,7 +941,7 @@ function Publication({
       </div>
 
       {peutCommenter && (
-        <div id={panneau} hidden={!discussionOuverte} className="fil-discussion px-4 pb-3 pt-2" role="group" aria-label={`Commentaires de la publication de ${auteur.display_name}`}>
+        <div id={panneau} hidden={!discussionOuverte} className="fil-discussion px-3.5 pb-2.5 pt-1.5" role="group" aria-label={`Commentaires de la publication de ${auteur.display_name}`}>
           {discussionOuverte && <>
             {derniers.map((c) => (
               <div key={c.id} className="flex items-start gap-2 py-1.5">
@@ -1129,7 +1129,7 @@ function AjoutAlbum({ a, onAlbum, onPhoto }: { a: Ajout; onAlbum: () => void; on
   const phrase = ceQuIlAFait(a.items).replace(/^a /, a.auteur?.id === me.id ? 'as ' : 'a ')
   return (
     <article className="fil-carte" aria-label={`${qui} ${phrase} ${a.folder.name}`}>
-      <header className="flex items-center gap-2.5 px-4 pt-3">
+      <header className="flex items-center gap-2.5 px-3.5 pt-2.5">
         {a.auteur ? <Avatar m={a.auteur} size={38} /> : <span className="grid h-[38px] w-[38px] shrink-0 place-items-center rounded-full bg-teinte-doux text-teinte-fonce"><BookOpen size={18} aria-hidden="true" /></span>}
         <div className="min-w-0 flex-1">
           <p className="break-words text-corps font-bold leading-tight">{a.folder.name}</p>
@@ -1144,7 +1144,7 @@ function AjoutAlbum({ a, onAlbum, onPhoto }: { a: Ajout; onAlbum: () => void; on
         />
       )}
       {premier && (
-        <div className="mx-4 mt-3">
+        <div className="mx-3.5 mt-2.5">
           {premier.kind === 'note' && (
             <div className="rounded-[13px] border border-[#efe5cc] bg-[#fffbef] px-3 py-2.5">
               <p className="font-rond text-corps font-bold">{premier.title || 'Une note'}</p>
@@ -1157,7 +1157,7 @@ function AjoutAlbum({ a, onAlbum, onPhoto }: { a: Ajout; onAlbum: () => void; on
           {autres.length > 1 && <p className="mt-2 text-note text-brume">Et {autres.length - 1} autre{autres.length > 2 ? 's' : ''} souvenir{autres.length > 2 ? 's' : ''}</p>}
         </div>
       )}
-      <div className="mx-4 mt-3 border-t border-trait">
+      <div className="mx-3.5 mt-2.5 border-t border-trait">
         <button type="button" onClick={() => (tap(), onAlbum())} className="presse flex min-h-11 w-full items-center gap-2 rounded-lg px-1 text-left text-note font-bold text-teinte-fonce">
           <BookOpen size={17} aria-hidden="true" /> <span className="flex-1">Ouvrir l’album</span> <ChevronRight size={16} aria-hidden="true" />
         </button>
