@@ -400,7 +400,8 @@ function LesAnniversaires({ annivs, manquent, onOuvrir, onAjouter }: { annivs: O
           <p className="text-note text-brume">{annivs.length ? 'Toute la famille, chaque année' : 'Touche un proche pour ajouter le sien'}</p>
         </div>
       </div>
-      <div className="no-bar -mx-3.5 mt-2.5 flex gap-3 overflow-x-auto px-3.5 pb-1.5">
+      {/* un peu d'air en haut : l'anneau orange de l'anniversaire du jour n'est plus coupé par le bord du défilement */}
+      <div className="no-bar -mx-3.5 mt-1 flex gap-3 overflow-x-auto px-3.5 pb-1.5 pt-1.5">
         {annivs.map(({ e, at }) => {
           // le proche dont c'est l'anniversaire (lié à lui, ou du même prénom)
           const m = state.members.find((x) => anniversaireDe(x, [e]))
@@ -408,12 +409,13 @@ function LesAnniversaires({ annivs, manquent, onOuvrir, onAjouter }: { annivs: O
           const quand = dans(at)
           const fete = quand === 'Aujourd’hui !'
           return (
-            <button key={e.id} onClick={() => (tap(), onOuvrir({ e, at }))} className="presse flex w-[70px] shrink-0 flex-col items-center gap-1" aria-label={`Anniversaire de ${nom === 'Toi' ? 'toi' : nom} : ${at.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}, ${quand}`}>
+            // la colonne s'élargit pour que « Aujourd'hui ! » ou « Dans 12 jours » s'écrive en entier (plus de « Aujourd'h… »)
+            <button key={e.id} onClick={() => (tap(), onOuvrir({ e, at }))} className="presse flex min-w-[70px] max-w-[104px] shrink-0 flex-col items-center gap-1" aria-label={`Anniversaire de ${nom === 'Toi' ? 'toi' : nom} : ${at.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}, ${quand}`}>
               <span className={`relative rounded-full ${fete ? 'ring-[3px] ring-[#F58B5C] ring-offset-2 ring-offset-carte' : ''}`}>
                 {m ? <Avatar m={m} size={50} /> : <span className="flex h-[50px] w-[50px] items-center justify-center rounded-full bg-peche-doux"><Art name="picto-gateau" size={34} /></span>}
               </span>
               <span className="w-full truncate text-center text-note font-semibold">{nom}</span>
-              <span className={`-mt-1 w-full truncate text-center text-legende ${fete ? 'font-bold text-peche-fonce' : 'text-brume'}`}>{quand}</span>
+              <span className={`-mt-1 whitespace-nowrap text-center text-legende ${fete ? 'font-bold text-peche-fonce' : 'text-brume'}`}>{quand}</span>
             </button>
           )
         })}
