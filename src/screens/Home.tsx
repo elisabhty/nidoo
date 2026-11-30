@@ -348,8 +348,8 @@ export default function Home({ go, ouvrirPublication, active = true }: { go: (t:
                 « ça nous enlève la carte qui sert à rien, et ça passe directement à Dans la maison ») */}
             {actifs === 0 && (
               <LigneMaison
-                titre="Faire venir tes proches"
-                detail="Invite-les à entrer dans la maison"
+                titre="Invite tes proches"
+                detail="Construis ton cocon familial"
                 icone={<UserRoundPlus size={20} />}
                 teinte="lavande"
                 onClick={() => {

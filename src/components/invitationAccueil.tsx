@@ -8,7 +8,7 @@ export function InvitationAccueil({ code, onInviter, onPetit }: { code: string |
       <header className="flex items-center gap-3 px-3.5 pb-1 pt-3.5">
         <span className="maison-icone maison-icone-lavande" aria-hidden="true"><UserRoundPlus size={20} /></span>
         <div className="min-w-0">
-          <h2 id="premiers-proches" className="font-rond text-titre3 leading-tight">Faire venir tes proches</h2>
+          <h2 id="premiers-proches" className="font-rond text-titre3 leading-tight">Invite tes proches</h2>
           <p className="mt-0.5 text-note text-brume">Partage la maison avec ta famille.</p>
         </div>
       </header>

@@ -69,7 +69,7 @@ export function DefisDuJour({ avent, onOpen, enHaut = false }: { avent: null | {
         {/* où on en est : ce qu'il reste à gagner, puis « 2 sur 3 » */}
         {!tousFaits && (
           <span className="flex shrink-0 items-center gap-1 text-note font-bold text-brume">
-            {faits ? `${faits} sur ${lignes.length}` : <>+{aGagner} <Art name="picto-etoile" size={13} /> à gagner</>}
+            {faits ? `${faits} sur ${lignes.length}` : <>{aGagner} <Art name="picto-etoile" size={13} /> à gagner<span className="max-[359px]:hidden">&nbsp;aujourd’hui</span></>}
           </span>
         )}
       </div>

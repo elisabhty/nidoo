@@ -18,7 +18,8 @@ const SKY = {
   matin: 'linear-gradient(180deg, #FFD9C2 0%, #FBE3EC 45%, #EFE6FB 100%)',
   jour: 'linear-gradient(180deg, #CFE4FB 0%, #E6ECFC 50%, #F3ECFB 100%)',
   soir: 'linear-gradient(180deg, #F7B48E 0%, #EBB2C6 45%, #BFA6EC 100%)',
-  nuit: 'linear-gradient(180deg, #2B2260 0%, #4B3D8F 55%, #7E69BE 100%)',
+  // la nuit (Elisa, 30 nov. : « plus douce et féerique ») : un ciel profond en haut, lavande à l'horizon
+  nuit: 'linear-gradient(180deg, #282043 0%, #3A2F63 30%, #50417F 62%, #8872AD 100%)',
 } as const
 type Phase = keyof typeof SKY
 
@@ -460,11 +461,12 @@ export default function House({
       <div style={{ ...cover, transform: 'translateY(calc(var(--par, 0) * 0.14px))' }}>
         {night ? (
           <>
-            {[[10, 14], [24, 30], [41, 9], [68, 16], [86, 34], [92, 10], [55, 24], [16, 44], [33, 20], [77, 6]].map(([x, y], i) => (
-              <span key={i} className="absolute h-[3px] w-[3px] rounded-full bg-[#FFF6D6]" style={{ left: `${x}%`, top: `${y}%`, animation: `scintille ${2 + (i % 4) * 0.6}s ease-in-out ${i * 0.3}s infinite` }} />
+            {[[10, 14], [24, 30], [41, 9], [68, 16], [86, 34], [92, 10], [55, 24], [16, 44], [33, 20], [77, 6], [48, 38], [62, 4], [5, 28]].map(([x, y], i) => (
+              <span key={i} className={`absolute rounded-full bg-[#FFE5AC] ${i % 4 === 1 ? 'h-[4px] w-[4px] shadow-[0_0_6px_rgba(255,229,172,0.8)]' : 'h-[3px] w-[3px]'}`} style={{ left: `${x}%`, top: `${y}%`, animation: `scintille ${2 + (i % 4) * 0.6}s ease-in-out ${i * 0.3}s infinite` }} />
             ))}
-            {!bare && <span className="absolute left-[18%] top-[12%] h-[2px] w-[14%] rounded-full opacity-0" style={{ background: 'linear-gradient(90deg, rgba(255,246,214,0) 0%, #FFF6D6 100%)', animation: 'filante 11s ease-in 3s infinite' }} />}
-            <span className="absolute right-[13%] top-[11%] h-[11%] w-[8%] rounded-full" style={{ boxShadow: 'inset -7px 3px 0 0 #FFF1C4', transform: 'rotate(-20deg)' }} />
+            {!bare && <span className="absolute left-[18%] top-[12%] h-[2px] w-[14%] rounded-full opacity-0" style={{ background: 'linear-gradient(90deg, rgba(255,229,172,0) 0%, #FFE5AC 100%)', animation: 'filante 11s ease-in 3s infinite' }} />}
+            {/* la lune, tout à droite : entre la dernière photo du fil et le bord, elle n'est plus cachée */}
+            <span className="absolute right-[2.5%] top-[11%] aspect-square w-[7.5%] rounded-full" style={{ boxShadow: 'inset -8px 3px 0 0 #FFE5AC', transform: 'rotate(-20deg)', filter: 'drop-shadow(0 0 8px rgba(255,229,172,0.6))' }} />
           </>
         ) : (
           <>
@@ -485,12 +487,12 @@ export default function House({
       <svg viewBox="0 0 320 220" preserveAspectRatio="none" className="absolute inset-0 h-full w-full" style={{ transform: 'translateY(calc(var(--par, 0) * 0.05px))' }} aria-hidden>
         <defs>
           <linearGradient id={`c1-${phase}-${uid}`} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor={night ? '#5B7F7C' : '#CDE9CC'} />
-            <stop offset="1" stopColor={night ? '#4A6B6C' : '#B5DCB9'} />
+            <stop offset="0" stopColor={night ? '#6E9487' : '#CDE9CC'} />
+            <stop offset="1" stopColor={night ? '#648B80' : '#B5DCB9'} />
           </linearGradient>
           <linearGradient id={`c2-${phase}-${uid}`} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor={night ? '#4F7272' : '#BFE3C0'} />
-            <stop offset="1" stopColor={night ? '#3E5E62' : '#A3D2AB'} />
+            <stop offset="0" stopColor={night ? '#4E786D' : '#BFE3C0'} />
+            <stop offset="1" stopColor={night ? '#456E65' : '#A3D2AB'} />
           </linearGradient>
         </defs>
         <ellipse cx="60" cy="190" rx="170" ry="52" fill={`url(#c1-${phase}-${uid})`} />
@@ -603,13 +605,14 @@ export default function House({
               const x = ((i + 1) / (all.length + 1)) * 100
               const t = (x + 2) / 104
               const y = 3 + 28 * t * (1 - t) // le creux du cordon à cet endroit (sur 40)
-              const r = [-5, 4, -3, 5, -4, 3, -2][i]
+              // des inclinaisons légères (Elisa, 30 nov.)
+              const r = [-3, 2.5, -2, 3, -2.5, 2, -1.5][i]
               const cadre = src ? (
-                <span className="relative block bg-white p-[7%] pb-[22%] shadow-[0_5px_12px_rgba(29,26,43,0.28)]" style={{ transform: `translateY(14%) rotate(${r}deg)`, transformOrigin: '50% 0' }}>
+                <span className="relative block rounded-[2px] bg-white p-[7%] pb-[22%] shadow-[0_1px_1.5px_rgba(29,26,43,0.16),0_7px_10px_-5px_rgba(29,26,43,0.32)]" style={{ transform: `translateY(14%) rotate(${r}deg)`, transformOrigin: '50% 0' }}>
                   <img src={src} alt="" className="block aspect-square w-full object-cover" />
-                  {/* un petit crayon dans la marge du bas : la photo se change */}
+                  {/* le petit crayon n'apparaît qu'au toucher (Elisa, 30 nov.) : au repos, juste la photo */}
                   {onPhoto && (
-                    <span className="absolute bottom-[2.5%] right-[5%] flex aspect-square w-[22%] items-center justify-center rounded-full bg-teinte text-white">
+                    <span className="absolute bottom-[2.5%] right-[5%] flex aspect-square w-[22%] items-center justify-center rounded-full bg-teinte text-white opacity-0 transition-opacity duration-150 group-active:opacity-100 group-focus-visible:opacity-100">
                       <svg viewBox="0 0 24 24" className="h-[62%] w-[62%]" fill="none" stroke="currentColor" strokeWidth={2.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
                         <path d="M4 20h4L19 9l-4-4L4 16v4z" />
                       </svg>
@@ -617,11 +620,14 @@ export default function House({
                   )}
                 </span>
               ) : (
-                <span className="block rounded-[3px] border-[1.5px] border-dashed border-teinte/45 bg-white/70 p-[7%] pb-[22%] shadow-[0_3px_10px_rgba(29,26,43,0.14)] backdrop-blur-[3px]" style={{ transform: `translateY(14%) rotate(${r}deg)`, transformOrigin: '50% 0' }}>
-                  <span className="flex aspect-square w-full items-center justify-center text-teinte">
-                    <svg viewBox="0 0 24 24" className="h-[55%] w-[55%]" fill="none" stroke="currentColor" strokeWidth={2.6} strokeLinecap="round" aria-hidden>
-                      <path d="M12 5v14M5 12h14" />
-                    </svg>
+                <span className="block rounded-[3px] border-[1.5px] border-dashed border-teinte/70 bg-white/90 p-[7%] pb-[22%] shadow-[0_1px_1.5px_rgba(29,26,43,0.12),0_6px_9px_-5px_rgba(29,26,43,0.25)]" style={{ transform: `translateY(14%) rotate(${r}deg)`, transformOrigin: '50% 0' }}>
+                  {/* la place libre : un « + » bien visible, dans un rond violet */}
+                  <span className="flex aspect-square w-full items-center justify-center">
+                    <span className="flex aspect-square w-[62%] items-center justify-center rounded-full bg-teinte text-white shadow-[0_2px_5px_rgba(104,66,206,0.35)]">
+                      <svg viewBox="0 0 24 24" className="h-[60%] w-[60%]" fill="none" stroke="currentColor" strokeWidth={3} strokeLinecap="round" aria-hidden>
+                        <path d="M12 5v14M5 12h14" />
+                      </svg>
+                    </span>
                   </span>
                 </span>
               )
@@ -636,7 +642,7 @@ export default function House({
                           e.stopPropagation()
                           touche()
                         }}
-                        className="presse cible pointer-events-auto block w-full"
+                        className="presse cible group pointer-events-auto block w-full"
                         aria-label={src ? `Photo ${i + 1} accrochée : la remplacer ou la décrocher` : 'Place libre : accrocher une photo'}
                       >
                         {cadre}
@@ -645,8 +651,9 @@ export default function House({
                       cadre
                     )}
                     {/* la pince à linge en bois */}
-                    <span className="pointer-events-none absolute left-1/2 top-[-9%] block h-[34%] w-[22%] -translate-x-1/2 rounded-[2px] shadow-[0_1px_2px_rgba(29,26,43,0.35)]" style={{ background: 'linear-gradient(90deg, #C98F55 0%, #E7BD86 45%, #D7A267 100%)' }}>
-                      <span className="absolute inset-x-0 top-[42%] h-[14%] bg-[#8E5E33]/70" />
+                    {/* plus petite et plus claire : on la remarque à peine (Elisa, 30 nov.) */}
+                    <span className="pointer-events-none absolute left-1/2 top-[-6%] block h-[26%] w-[15%] -translate-x-1/2 rounded-[1.5px] shadow-[0_1px_1px_rgba(29,26,43,0.22)]" style={{ background: 'linear-gradient(90deg, #D9AE7C 0%, #F0D3A8 50%, #DDB383 100%)' }}>
+                      <span className="absolute inset-x-0 top-[44%] h-[10%] bg-[#A9784A]/45" />
                     </span>
                   </span>
                 </span>
@@ -730,7 +737,7 @@ function arrange(people: HousePerson[], op: Openings): { placed: Placed[]; extra
  *  maison). Une phrase après l'autre, sur deux lignes au plus : la maison reste visible. */
 function BulleSeul({ m, x }: { m: Member; x: number }) {
   const feminin = ['femme', 'fille'].includes(persoOf(lookOf(m.avatar, m.user_id ?? m.id)).g)
-  const phrases = [`Je me sens un peu ${feminin ? 'seule' : 'seul'}…`, 'Appuie sur moi pour ton humeur', 'Ou invite tes proches !']
+  const phrases = [`Je me sens un peu ${feminin ? 'seule' : 'seul'}…`, 'Comment te sens-tu\u00a0?', 'Ou invite tes proches\u00a0!']
   const [i, setI] = useState(0)
   useEffect(() => {
     const t = window.setInterval(() => setI((n) => (n + 1) % 3), 3400)
