@@ -217,8 +217,9 @@ button:focus-visible, a:focus-visible { outline: 3px solid #6646CC; outline-offs
 }
 
 /* iOS surface and control language, shared across the app. */
+/* le violet signature, à plat, comme les autres boutons violets de l'appli (Elisa, 30 nov. : « supprimer le dégradé ») */
 .ios-primary {
-  background: linear-gradient(180deg, #7C5DDF 0%, #6948CF 100%);
+  background: #6842CE;
   box-shadow: inset 0 1px 0 rgba(255,255,255,.18), 0 4px 12px -6px rgba(87,55,182,.38);
 }
 .ios-segments {

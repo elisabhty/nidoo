@@ -1,6 +1,6 @@
 // Les vidéos à l'écran : couper le passage à garder (comme sur Snap), préparer la vidéo qu'on va envoyer (avec sa
 // progression), et la regarder dans le fil.
-import { Image as ImageIcon, Maximize2, Pause, Play, RotateCcw, Scissors, Volume2, VolumeX, X } from 'lucide-react'
+import { Image as ImageIcon, Maximize2, Pause, Play, RotateCcw, Scissors, Trash2, Volume2, VolumeX, X } from 'lucide-react'
 import { Cadrage, imageCadree } from './cadrage'
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent as PE } from 'react'
 import { createPortal } from 'react-dom'
@@ -418,8 +418,8 @@ export function ApercuVideo({ v, onRetirer, onCouper, onAffiche }: { v: VideoEnC
           />
           {!joue && (
             <button onClick={basculer} className="absolute inset-0 flex items-center justify-center" aria-label={finie ? 'Revoir la vidéo' : `Regarder la vidéo, ${dureeEnMots(total)}`}>
-              <span key={String(finie)} className="anim-pop flex h-14 w-14 items-center justify-center rounded-full bg-white/95 text-teinte shadow-[0_8px_24px_rgba(0,0,0,0.3)]">
-                {finie ? <RotateCcw size={24} strokeWidth={2.6} /> : <Play size={24} fill="currentColor" strokeWidth={0} className="ml-0.5" />}
+              <span key={String(finie)} className="anim-pop flex h-12 w-12 items-center justify-center rounded-full bg-white/95 text-teinte shadow-[0_8px_24px_rgba(0,0,0,0.3)]">
+                {finie ? <RotateCcw size={21} strokeWidth={2.6} /> : <Play size={21} fill="currentColor" strokeWidth={0} className="ml-0.5" />}
               </span>
             </button>
           )}
@@ -451,7 +451,7 @@ export function ApercuVideo({ v, onRetirer, onCouper, onAffiche }: { v: VideoEnC
         </span>
       )}
       {/* dans la vidéo (Elisa, 30 nov.) : en haut à gauche, choisir sa couverture (une image prise dedans, cadrée) et
-          la couper, l'un sous l'autre pour tenir dans une vidéo étroite ; en haut à droite, la retirer. Pendant la
+          la couper, l'un sous l'autre pour tenir dans une vidéo étroite ; en haut à droite, la retirer (une poubelle, pas une croix : la croix ferme la fenêtre, Elisa 30 nov.). Pendant la
           lecture, ils s'effacent (un toucher remet en pause et les ramène). */}
       {v.etat === 'pret' && v.prep && !joue && (onAffiche || (onCouper && v.dureeOrigine > MIN_S + 0.5)) && (
         <div className="anim-fondu absolute left-2 top-2 flex flex-col items-start gap-1.5">
@@ -462,14 +462,14 @@ export function ApercuVideo({ v, onRetirer, onCouper, onAffiche }: { v: VideoEnC
           )}
           {onCouper && v.dureeOrigine > MIN_S + 0.5 && (
             <button onClick={() => { tap(); onCouper() }} className="presse flex min-h-10 items-center gap-1.5 rounded-full bg-black/55 pl-2.5 pr-3 text-note font-semibold text-white">
-              <Scissors size={15} strokeWidth={2.4} aria-hidden="true" /> Couper
+              <Scissors size={15} strokeWidth={2.4} aria-hidden="true" /> Raccourcir
             </button>
           )}
         </div>
       )}
       <div className="absolute right-2 top-2 flex gap-2">
         <button onClick={() => { tap(); onRetirer() }} className="presse verre flex h-11 w-11 items-center justify-center rounded-full text-encre" aria-label="Retirer la vidéo">
-          <X size={19} />
+          <Trash2 size={18} />
         </button>
       </div>
     </div>
