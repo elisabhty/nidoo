@@ -1,4 +1,4 @@
-import { AlignLeft, Cake, CalendarClock, CalendarDays, CalendarPlus, Camera, Check, Plus, ChevronDown, ChevronRight, Clock, X, Frame, Images, ListChecks, MapPin, PenLine, Repeat, Share, SlidersHorizontal, Sticker as StickerIcon, Timer, Trash2, Undo2, Users } from 'lucide-react'
+import { AlignLeft, Cake, CalendarClock, CalendarDays, CalendarPlus, Camera, Check, Plus, ChevronDown, ChevronRight, Clock, X, Frame, Images, ListChecks, MapPin, Mic, PenLine, Repeat, Share, SlidersHorizontal, Sticker as StickerIcon, Timer, Trash2, Undo2, Users } from 'lucide-react'
 import { forwardRef, memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import { attentionsEnAttente } from '../lib/attentions'
 import { rebond } from '../lib/rebond'
@@ -11,6 +11,7 @@ import { partagerTexte } from '../lib/share'
 import { ouvrirLieu } from '../lib/plans'
 import { actionsAPreparer, useLienTaches } from '../lib/lienTaches'
 import { ChampLieu } from './champLieu'
+import { useDictee } from '../lib/dictee'
 import { IconeEndroit } from './iconeEndroit'
 import { lieuAffiche, lieuComplet } from '../lib/endroits'
 import type { EventKind, FamEvent, ListItem, Member, Repete, Sticker, ThoughtKind } from '../lib/types'
@@ -839,6 +840,7 @@ export function EventSheet({ onClose, day, kind: kind0 = 'evenement', event, tit
   // le calendrier de l'appli (plus celui de l'iPhone) : pour le jour, ou pour la fin
   const [calendrier, setCalendrier] = useState<null | 'date' | 'fin'>(null)
   const nom = useRef<HTMLInputElement>(null)
+  const dictee = useDictee((t) => setTitle(t.slice(0, 60)), () => nom.current)
   const imageEvt = useRef<HTMLSpanElement>(null)
   useEffect(() => rebond(imageEvt.current), [kind, sticker])
   // une seule partie ouverte à la fois (Elisa, 21 novembre) : toucher ailleurs referme « Répéter » et les stickers
@@ -1062,15 +1064,29 @@ export function EventSheet({ onClose, day, kind: kind0 = 'evenement', event, tit
           <div className="min-w-0 flex-1">
             <label htmlFor="event-name" className="mb-1.5 block px-0.5 text-note font-semibold text-brume">{birthday ? 'Anniversaire de…' : 'Nom de l’événement'} <span className="text-teinte" aria-hidden="true">*</span></label>
             <div className="champ-evt flex items-center rounded-[14px] bg-doux pl-3.5 pr-1 transition-shadow focus-within:shadow-[0_0_0_2px_rgba(112,80,213,0.35)]">
-              <input ref={nom} id="event-name" required className="h-11 min-w-0 flex-1 bg-transparent font-rond text-[18px] font-extrabold text-encre outline-none placeholder:font-sans placeholder:text-[16px] placeholder:font-medium placeholder:text-pale" placeholder={categorieDe(kind).exemple} maxLength={60} value={title} onChange={e => setTitle(e.target.value)} enterKeyHint="done" onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); e.currentTarget.blur() } }} />
-              {title && (
+              <input ref={nom} id="event-name" required className="h-11 min-w-0 flex-1 bg-transparent font-rond text-[18px] font-extrabold text-encre outline-none placeholder:font-sans placeholder:text-[16px] placeholder:font-medium placeholder:text-pale" placeholder={dictee.etat === 'ecoute' ? 'J’écoute…' : categorieDe(kind).exemple} maxLength={60} value={title} onChange={e => setTitle(e.target.value)} enterKeyHint="done" onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); e.currentTarget.blur() } }} />
+              {title && dictee.etat !== 'ecoute' ? (
                 <button type="button" onPointerDown={(e) => e.preventDefault()} onClick={() => (tap(), setTitle(''), nom.current?.focus())} aria-label="Effacer le nom" className="presse anim-pop flex h-9 w-9 shrink-0 items-center justify-center">
                   <span className="flex h-[19px] w-[19px] items-center justify-center rounded-full bg-[rgba(60,56,82,0.32)] text-white"><X size={11} strokeWidth={3.4} /></span>
+                </button>
+              ) : (
+                // dicter le nom (Elisa, 30 nov. : « pareil micro »)
+                <button type="button" onPointerDown={(e) => e.preventDefault()} onClick={() => (tap(), dictee.demarrer())} aria-label={dictee.etat === 'ecoute' ? 'Arrêter la dictée' : 'Dicter le nom'} aria-pressed={dictee.etat === 'ecoute'} className={`presse anim-pop flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${dictee.etat === 'ecoute' ? 'micro-ecoute bg-rouge text-white' : 'text-teinte-fonce'}`}>
+                  <Mic size={18} strokeWidth={2.4} />
                 </button>
               )}
             </div>
           </div>
         </div>
+        {dictee.etat === 'clavier' && (
+          <p className="anim-entre mt-2.5 flex items-center gap-2 px-0.5 text-note font-semibold text-teinte-fonce" role="status">
+            <Mic size={14} strokeWidth={2.6} className="shrink-0" aria-hidden="true" />
+            <span className="min-w-0 flex-1">Touche le micro du clavier pour dicter le nom.</span>
+            <button type="button" onPointerDown={(e) => e.preventDefault()} onClick={() => (tap(), dictee.fermer())} aria-label="Fermer l’aide de la dictée" className="presse -my-2 flex h-9 w-9 shrink-0 items-center justify-center text-brume">
+              <X size={14} strokeWidth={2.6} />
+            </button>
+          </p>
+        )}
         {stickersOpen && <div className="anim-entre mt-4"><StickerTray start="fete" onClose={() => setStickersOpen(false)} onPick={key => {setSticker(key);setStickersOpen(false)}} /><button onClick={() => {setSticker(null);setStickersOpen(false)}} className="mt-1 min-h-11 px-1 text-sous font-semibold text-teinte-fonce">Revenir à l’image initiale</button></div>}
         {/* la personne concernée, tout de suite sous son prénom et sur une seule ligne (Elisa, 26 novembre : elle était
             en double, « Dans la famille » ici et « Personnes concernées » en bas) ; la toucher écrit aussi son prénom */}
@@ -1102,6 +1118,17 @@ export function EventSheet({ onClose, day, kind: kind0 = 'evenement', event, tit
                 )
               })}
             </div>
+          </div>
+        )}
+        {/* les personnes concernées, au niveau du nom (Elisa, 30 nov. : « monte la personne concernée au niveau du nom
+            de l'événement ») */}
+        {!birthday && (
+          <div className="mt-3.5">
+            <p className="flex items-center justify-between px-0.5 text-note font-semibold text-brume">
+              <span className="flex items-center gap-1.5"><Users size={14} strokeWidth={2.6} aria-hidden="true" /> Personnes concernées</span>
+              {who.length > 0 && <span key={who.length} className="anim-entre font-normal">{`${who.length} personne${who.length > 1 ? 's' : ''}`}</span>}
+            </p>
+            <WhoPicker value={who} onChange={setWho} />
           </div>
         )}
         {birthday && avecAnniv.length > 0 && (
@@ -1214,14 +1241,6 @@ export function EventSheet({ onClose, day, kind: kind0 = 'evenement', event, tit
         <TitreCarte icone={MapPin} titre="Lieu" extra={FACULTATIF} />
         <ChampLieu value={lieu} onChange={setLieu} placeholder={categorieDe(kind).lieu} recents={lieuxConnus} endroits={state.endroits} />
       </CarteEvt>
-
-      {/* Les personnes concernées (un anniversaire : tout en haut, sous son prénom) */}
-      {!birthday && (
-        <CarteEvt>
-          <TitreCarte icone={Users} titre="Personnes concernées" extra={who.length ? <span key={who.length} className="anim-entre text-note text-brume">{`${who.length} personne${who.length > 1 ? 's' : ''}`}</span> : undefined} />
-          <WhoPicker value={who} onChange={setWho} />
-        </CarteEvt>
-      )}
 
       {/* Notes */}
       <CarteEvt>

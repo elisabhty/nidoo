@@ -1,6 +1,6 @@
 import { ListPages, useListPage } from '../components/listNavigation'
 import { BookOpen, Check, ChevronDown, ChevronLeft, ChevronRight, History, MapPin, Mic, Minus, Pencil, Plus, ShoppingCart, Trash2, Users, X } from 'lucide-react'
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MutableRefObject, type ReactNode } from 'react'
 import { additionner, AUTRES, cle, completer, comprendre, decouperListe, ecrireArticle, estVague, historique, iconeDe, precisions, lireArticle, memeArticle, lireQte, moinsUn, plusUn, pourAllerAvec, qteCourte, qteLisible, RAYONS, rayonDe, retenir, souvent } from '../lib/courses'
 import { occasionProche, recetteDe, recettesAvec, recettesDe, recettesDuMoment, type Recette } from '../lib/recettes'
 import { actionsAPreparer, evenementsAVenir, jourCourt, preparationsParEvenement, useLienTaches } from '../lib/lienTaches'
@@ -125,69 +125,81 @@ function Semaine({ onOpen, onAdd }: { onOpen: (o: Ouvert) => void; onAdd: (day: 
         )}
       </div>
 
-      {/* la semaine entière, jour par jour */}
-      <div className="mt-4 space-y-2">
-        {days.map((day, i) => {
-          const k = todayKey(day)
-          const now = k === today
-          const past = k < today
-          const list = byDay[i]
+      {/* la semaine entière, jour par jour, dans une seule carte */}
+      <JoursAgenda className="mt-4" jours={days.map((day, i) => ({ day, list: byDay[i] }))} onOpen={onOpen} onAdd={onAdd} refs={refs} />
+    </>
+  )
+}
+
+/** Les jours de l'agenda (la Semaine, et le jour touché dans Mois), dans une carte (Elisa, 30 nov. : « améliore l'UI
+ *  UX ») : à gauche le jour (son nom court et sa date ; aujourd'hui en violet plein), au milieu ses événements ou
+ *  « Rien de prévu », à droite « + » pour en ajouter un ce jour-là. Un jour vide se touche en entier pour ajouter. */
+function JoursAgenda({ jours, onOpen, onAdd, refs, className = '' }: { jours: { day: Date; list: Ouvert[] }[]; onOpen: (o: Ouvert) => void; onAdd: (day: Date) => void; refs?: MutableRefObject<Record<string, HTMLDivElement | null>>; className?: string }) {
+  const { state } = useHome()
+  const today = todayKey()
+  return (
+    <div className={`groupe mx-4 shadow-carte ${className}`}>
+      {jours.map(({ day, list }, n) => {
+        const k = todayKey(day)
+        const now = k === today
+        const past = k < today
+        const nom = day.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })
+        const date = (
+          <span className={`flex w-[58px] shrink-0 flex-col items-center self-start pb-2 pt-2.5 ${past ? 'opacity-50' : ''}`} aria-hidden="true">
+            <span className={`text-legende font-bold uppercase tracking-wide ${now ? 'text-teinte-fonce' : 'text-brume'}`}>{day.toLocaleDateString('fr-FR', { weekday: 'short' }).replace('.', '')}</span>
+            <span className={`mt-0.5 flex h-8 w-8 items-center justify-center rounded-full font-rond text-[17px] font-bold ${now ? 'bg-teinte text-white' : 'text-encre'}`}>{day.getDate()}</span>
+          </span>
+        )
+        const plus = (
+          <span className="flex h-10 w-10 items-center justify-center rounded-full bg-teinte-doux text-teinte-fonce">
+            <Plus size={18} strokeWidth={2.6} />
+          </span>
+        )
+        const ligne = `flex w-full scroll-mt-[110px] ${n ? 'border-t border-trait' : ''} ${now ? 'bg-teinte-doux/40' : ''}`
+        // un jour vide (à venir) : toute la ligne ajoute un événement ce jour-là
+        if (!list.length && !past)
           return (
-            <div key={k} ref={(el) => void (refs.current[k] = el)} className="scroll-mt-[110px]">
-              <div className="flex items-center justify-between px-5 pb-1.5">
-                <p className={`text-sous font-semibold ${now ? 'text-teinte' : past ? 'text-pale' : 'text-brume'}`}>
-                  {day.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }).replace(/^./, (c) => c.toUpperCase())}
-                  {now && ' · aujourd’hui'}
-                  {/* un jour sans rien : une seule ligne (plus de grand cadre en pointillés sous chaque jour vide) */}
-                  {!list.length && <span className="whitespace-nowrap font-normal text-pale"> · rien de prévu</span>}
-                </p>
-                {!past && (
-                <button
-                  onClick={() => {
-                    tap()
-                    onAdd(day)
-                  }}
-                  className="presse -mr-1.5 flex h-11 w-11 items-center justify-center rounded-full text-teinte"
-                  aria-label={`Ajouter un événement le ${day.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}`}
-                >
-                  <Plus size={19} strokeWidth={2.5} />
-                </button>
-                )}
-              </div>
-              {list.length ? (
-                <div className={`groupe mx-4 shadow-carte ${past ? 'opacity-60' : ''}`}>
-                  {list.map(({ e, at }, n) => (
-                    <button
-                      key={e.id}
-                      onClick={() => {
-                        tap()
-                        onOpen({ e, at })
-                      }}
-                      className="presse-ligne flex w-full items-center gap-3 pl-3.5 text-left"
-                    >
-                      <EventIcon event={e} size={34} className="shrink-0" />
-                      <span className={`flex min-w-0 flex-1 items-center gap-2 py-2.5 pr-3.5 ${n < list.length - 1 ? 'border-b border-trait' : ''}`}>
-                        <span className="min-w-0 flex-1">
-                          <span className="block truncate text-corps">{titreCalendrier(e)}</span>
-                          <span className="block truncate text-note text-brume">
-                            {e.all_day ? (rythme(e, at) && !repeteDe(e) ? rythme(e, at) : 'Toute la journée') : timeLabel(at)}
-                            {repeteDe(e) && repeteDe(e) !== 'annee' ? ` · ${rythme(e, at)?.toLowerCase()}` : repeteDe(e) === 'annee' && e.kind !== 'anniversaire' ? ' · chaque année' : ''}
-                            {!e.lieu && e.description ? ` · ${e.description}` : ''}
-                          </span>
-                          {e.lieu && <LieuEvt lieu={e.lieu} endroits={state.endroits} />}
-                        </span>
-                        {!!e.members?.length && <MemberStack ids={e.members} size={26} max={3} />}
-                        <ChevronRight size={17} strokeWidth={2.6} className="shrink-0 text-pale" />
-                      </span>
-                    </button>
-                  ))}
-                </div>
-              ) : null}
+            <div key={k} ref={refs ? (el) => void (refs.current[k] = el) : undefined} className={ligne}>
+              <button onClick={() => (tap(), onAdd(day))} className="presse-ligne flex min-h-[60px] w-full items-center pr-2.5 text-left" aria-label={`${nom}${now ? ', aujourd’hui' : ''} : rien de prévu. Ajouter un événement`}>
+                {date}
+                <span className="min-w-0 flex-1 text-sous text-pale">{now ? 'Rien de prévu aujourd’hui' : 'Rien de prévu'}</span>
+                {plus}
+              </button>
             </div>
           )
-        })}
-      </div>
-    </>
+        return (
+          <div key={k} ref={refs ? (el) => void (refs.current[k] = el) : undefined} className={ligne} role="group" aria-label={`${nom}${now ? ', aujourd’hui' : ''}`}>
+            {date}
+            <div className={`min-w-0 flex-1 ${past ? 'opacity-60' : ''}`}>
+              {list.length ? (
+                list.map(({ e, at }, i) => (
+                  <button key={e.id} onClick={() => (tap(), onOpen({ e, at }))} className={`presse-ligne flex min-h-[60px] w-full items-center gap-2.5 py-2 pr-2 text-left ${i ? 'border-t border-trait' : ''}`}>
+                    <EventIcon event={e} size={30} className="shrink-0" />
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-corps">{titreCalendrier(e)}</span>
+                      <span className="block truncate text-note text-brume">
+                        {e.all_day ? (rythme(e, at) && !repeteDe(e) ? rythme(e, at) : 'Toute la journée') : timeLabel(at)}
+                        {repeteDe(e) && repeteDe(e) !== 'annee' ? ` · ${rythme(e, at)?.toLowerCase()}` : repeteDe(e) === 'annee' && e.kind !== 'anniversaire' ? ' · chaque année' : ''}
+                        {!e.lieu && e.description ? ` · ${e.description}` : ''}
+                      </span>
+                      {e.lieu && <LieuEvt lieu={e.lieu} endroits={state.endroits} />}
+                    </span>
+                    {!!e.members?.length && <MemberStack ids={e.members} size={24} max={3} />}
+                  </button>
+                ))
+              ) : (
+                <p className="flex min-h-[60px] items-center text-sous text-pale">Rien ce jour-là</p>
+              )}
+            </div>
+            {!past && (
+              <button onClick={() => (tap(), onAdd(day))} className="presse flex shrink-0 items-start self-start pr-2.5 pt-2.5" aria-label={`Ajouter un événement le ${nom}`}>
+                {plus}
+              </button>
+            )}
+          </div>
+        )
+      })}
+    </div>
   )
 }
 
@@ -242,7 +254,6 @@ function Mois({ onOpen, onAdd }: { onOpen: (o: Ouvert) => void; onAdd: (day: Dat
   }
   const jour = new Date(`${choisi}T12:00`)
   const liste = parJour.get(choisi) ?? []
-  const passe = choisi < auj
   const nomDuMois = new Date(vue.a, vue.m, 1).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })
   const ceMois = auj.slice(0, 7) === isoJour(vue.a, vue.m, 1).slice(0, 7)
 
@@ -315,65 +326,9 @@ function Mois({ onOpen, onAdd }: { onOpen: (o: Ouvert) => void; onAdd: (day: Dat
         )}
       </div>
 
-      {/* la journée touchée */}
+      {/* la journée touchée, comme un jour de la Semaine */}
       <div key={choisi} className="anim-entre mt-4">
-        <div className="flex items-center justify-between px-5 pb-1.5">
-          <p className={`text-sous font-semibold ${choisi === auj ? 'text-teinte' : passe ? 'text-pale' : 'text-brume'}`}>
-            {jour.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }).replace(/^./, (c) => c.toUpperCase())}
-            {choisi === auj && ' · aujourd’hui'}
-          </p>
-          {!passe && (
-            <button
-              onClick={() => {
-                tap()
-                onAdd(jour)
-              }}
-              className="presse -mr-1.5 flex h-11 w-11 items-center justify-center rounded-full text-teinte"
-              aria-label={`Ajouter un événement le ${jour.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}`}
-            >
-              <Plus size={19} strokeWidth={2.5} />
-            </button>
-          )}
-        </div>
-        {liste.length ? (
-          <div className={`groupe mx-4 shadow-carte ${passe ? 'opacity-60' : ''}`}>
-            {liste.map(({ e, at }, n) => (
-              <button
-                key={e.id}
-                onClick={() => {
-                  tap()
-                  onOpen({ e, at })
-                }}
-                className="presse-ligne flex w-full items-center gap-3 pl-3.5 text-left"
-              >
-                <EventIcon event={e} size={34} className="shrink-0" />
-                <span className={`flex min-w-0 flex-1 items-center gap-2 py-2.5 pr-3.5 ${n < liste.length - 1 ? 'border-b border-trait' : ''}`}>
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-corps">{titreCalendrier(e)}</span>
-                    <span className="block truncate text-note text-brume">
-                      {[categorieDe(e.kind).label, e.all_day ? rythme(e, at) ?? 'Toute la journée' : timeLabel(at)].join(' · ')}
-                    </span>
-                    {e.lieu && <LieuEvt lieu={e.lieu} endroits={state.endroits} />}
-                  </span>
-                  {!!e.members?.length && <MemberStack ids={e.members} size={26} max={3} />}
-                  <ChevronRight size={17} strokeWidth={2.6} className="shrink-0 text-pale" />
-                </span>
-              </button>
-            ))}
-          </div>
-        ) : passe ? (
-          <p className="mx-4 rounded-[18px] border border-dashed border-trait px-4 py-2.5 text-sous text-pale opacity-60">Rien ce jour-là</p>
-        ) : (
-          <button
-            onClick={() => {
-              tap()
-              onAdd(jour)
-            }}
-            className="presse mx-4 flex w-[calc(100%-2rem)] items-center gap-2 rounded-[18px] border border-dashed border-trait px-4 py-2.5 text-left text-sous text-brume"
-          >
-            <Plus size={16} strokeWidth={2.6} className="text-teinte" /> Rien de prévu · <span className="font-semibold text-teinte-fonce">Ajouter</span>
-          </button>
-        )}
+        <JoursAgenda jours={[{ day: jour, list: liste }]} onOpen={onOpen} onAdd={onAdd} />
       </div>
     </>
   )
