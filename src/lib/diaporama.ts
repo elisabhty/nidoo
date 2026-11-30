@@ -7,8 +7,8 @@ import { rectangleCadre, type Cadre } from './cadre'
 
 export type Format = 'tele' | 'telephone'
 export const FORMATS: Record<Format, { w: number; h: number; nom: string }> = {
-  tele: { w: 1280, h: 720, nom: 'Télé' },
-  telephone: { w: 720, h: 1280, nom: 'Téléphone' },
+  tele: { w: 1280, h: 720, nom: 'Paysage' },
+  telephone: { w: 720, h: 1280, nom: 'Portrait' },
 }
 export const ratioDe = (f: Format) => FORMATS[f].w / FORMATS[f].h
 

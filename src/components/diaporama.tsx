@@ -2,8 +2,8 @@
 // regarde en plein écran, et d'un geste on l'envoie sur la télé, on le partage, on le garde dans l'album ou on le
 // publie dans le fil. Le dessin et la vidéo sont dans src/lib/diaporama.ts.
 import {
-  ArrowLeft, ArrowRight, Ban, Check, ChevronLeft, ChevronRight, Circle, Crop, Heart, Music, Pause, PartyPopper, Play,
-  Plus, Send, Settings2, Share2, Smile, Snowflake, Sparkles, Star, Trash2, Tv, Type, X, FolderDown, RotateCcw,
+  ArrowLeft, ArrowRight, Ban, Check, ChevronLeft, ChevronRight, Circle, Crop, Heart, Monitor, Music, Pause, PartyPopper, Play,
+  Plus, Send, Settings2, Share2, Smartphone, Smile, Snowflake, Sparkles, Star, Trash2, Tv, Type, X, FolderDown, RotateCcw,
 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
@@ -18,7 +18,7 @@ import {
   type Diapo, type Diaporama, type Effet, type Ressources, type StyleTexte, type Video,
 } from '../lib/diaporama'
 import { Cadrage } from './cadrage'
-import { Btn, Sheet } from './ui'
+import { Btn, Segments, Sheet } from './ui'
 
 const ICONES_EFFETS: Record<string, ReactNode> = {
   aucun: <Ban size={20} />,
@@ -290,7 +290,7 @@ function EditeurDiaporama({ folder, photos, onClose }: { folder: Folder; photos:
         </>
       )}
 
-      {feuille === 'reglages' && <FeuilleReglages d={d} onChange={regler} onClose={() => setFeuille(null)} />}
+      {feuille === 'reglages' && <FeuilleReglages d={d} onChange={regler} onClose={() => setFeuille(null)} onRegarder={() => { setFeuille(null); setLecture(true) }} />}
       {feuille === 'photos' && (
         <FeuillePhotos
           album={album}
@@ -345,7 +345,7 @@ function Choix<T extends string | number | null>({ valeurs, valeur, onChange, la
           role="radio"
           aria-checked={x.v === valeur}
           onClick={() => { select(); onChange(x.v) }}
-          className={`presse min-h-11 flex-1 rounded-full px-2 text-sous font-semibold ${x.v === valeur ? 'bg-teinte text-white' : 'bg-remplissage text-encre'}`}
+          className={`presse min-h-11 flex-1 rounded-full px-2 text-sous font-semibold ${x.v === valeur ? 'bg-teinte text-white' : 'bg-carte text-encre shadow-carte'}`}
         >
           {x.nom}
         </button>
@@ -354,8 +354,9 @@ function Choix<T extends string | number | null>({ valeurs, valeur, onChange, la
   )
 }
 
+/** Le titre d'une partie : une phrase simple, plus de majuscules partout (Elisa, 30 nov.). */
 function Titre({ children }: { children: ReactNode }) {
-  return <p className="mb-2 mt-4 px-1 text-note font-bold uppercase tracking-wide text-brume first:mt-0">{children}</p>
+  return <p className="mb-2 mt-5 px-1 text-sous font-semibold text-encre first:mt-0">{children}</p>
 }
 
 function PanneauTexte({ diapo, onChange, onFini }: { diapo: Diapo; onChange: (f: (x: Diapo) => Diapo) => void; onFini: () => void }) {
@@ -449,7 +450,47 @@ function PanneauEffet({ diapo, onChange }: { diapo: Diapo; onChange: (f: (x: Dia
   )
 }
 
-function FeuilleReglages({ d, onChange, onClose }: { d: Diaporama; onChange: (p: Partial<Diaporama>) => void; onClose: () => void }) {
+/** Les petits dessins des transitions : on voit ce que fait chacune avant de la choisir (Elisa, 30 nov.). */
+const DESSINS_TRANSITIONS: Record<string, ReactNode> = {
+  fondu: (
+    <svg viewBox="0 0 64 40" className="h-9 w-14" aria-hidden="true">
+      <rect x="9" y="5" width="28" height="22" rx="5" fill="#6842CE" opacity=".3" />
+      <rect x="25" y="13" width="28" height="22" rx="5" fill="#6842CE" opacity=".6" />
+    </svg>
+  ),
+  glisse: (
+    <svg viewBox="0 0 64 40" className="h-9 w-14" aria-hidden="true">
+      <rect x="5" y="10" width="18" height="20" rx="4" fill="#6842CE" opacity=".3" />
+      <path d="M27 20h9m-3.5-4 4 4-4 4" fill="none" stroke="#6842CE" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+      <rect x="41" y="8" width="18" height="24" rx="4" fill="#6842CE" />
+    </svg>
+  ),
+  zoom: (
+    <svg viewBox="0 0 64 40" className="h-9 w-14" aria-hidden="true">
+      <rect x="13" y="3" width="38" height="34" rx="5" fill="#6842CE" opacity=".2" />
+      <rect x="24" y="13" width="16" height="14" rx="3" fill="#6842CE" />
+      <path d="M17 7l4 4M47 7l-4 4M17 33l4-4M47 33l-4-4" stroke="#6842CE" strokeWidth="2.2" strokeLinecap="round" />
+    </svg>
+  ),
+}
+
+/** Une carte à choisir (transition, format) : blanche, lilas quand elle est choisie. */
+function Carte({ actif, onClick, children, label }: { actif: boolean; onClick: () => void; children: ReactNode; label: string }) {
+  return (
+    <button
+      data-garde-clavier
+      role="radio"
+      aria-checked={actif}
+      aria-label={label}
+      onClick={() => { select(); onClick() }}
+      className={`presse flex min-h-[92px] min-w-0 flex-1 flex-col items-center justify-center gap-1.5 rounded-[18px] px-2 py-3 transition-colors duration-200 ${actif ? 'bg-teinte-doux text-teinte-fonce shadow-[inset_0_0_0_2px_#6842CE]' : 'bg-carte text-encre shadow-carte'}`}
+    >
+      {children}
+    </button>
+  )
+}
+
+function FeuilleReglages({ d, onChange, onClose, onRegarder }: { d: Diaporama; onChange: (p: Partial<Diaporama>) => void; onClose: () => void; onRegarder: () => void }) {
   // écouter une musique avant de la choisir
   const [ecoute, setEcoute] = useState<string | null>(null)
   const [dispo, setDispo] = useState<Set<string> | null>(null)
@@ -467,19 +508,29 @@ function FeuilleReglages({ d, onChange, onClose }: { d: Diaporama; onChange: (p:
     a.onended = () => setEcoute(null)
     void a.play().then(() => setEcoute(src)).catch(() => setEcoute(null))
   }
+  // un petit film de famille plutôt qu'un panneau de réglages (Elisa, 30 nov.) : des titres simples, des cartes
+  // illustrées, et le bouton du bas le fait regarder tout de suite (c'est là qu'on le garde, le partage ou le publie)
   return (
-    <Sheet title="Le diaporama" onClose={onClose} tall footer={<Btn onClick={onClose}>OK</Btn>}>
-      <Titre>Titre</Titre>
-      <input value={d.titre} maxLength={50} onChange={(e) => onChange({ titre: e.target.value })} placeholder="Sans titre, il commence par la première photo" aria-label="Titre du diaporama" className="min-h-[50px] w-full rounded-[16px] bg-carte px-4 text-corps outline-none ring-1 ring-ligne focus:ring-2 focus:ring-teinte" />
-      <Titre>Musique</Titre>
-      <div className="overflow-hidden rounded-[18px] bg-carte shadow-carte" role="radiogroup" aria-label="Musique">
+    <Sheet
+      title="Ton diaporama"
+      onClose={onClose}
+      tall
+      footer={<Btn onClick={() => { audio.current?.pause(); onRegarder() }}><Play size={17} fill="currentColor" strokeWidth={0} />Regarder le diaporama</Btn>}
+    >
+      <p className="mb-5 text-sous text-brume">Fais revivre vos plus beaux souvenirs.</p>
+      <Titre><label htmlFor="titre-diaporama">Titre du diaporama <span className="font-normal text-brume">(facultatif)</span></label></Titre>
+      <input id="titre-diaporama" value={d.titre} maxLength={50} onChange={(e) => onChange({ titre: e.target.value })} enterKeyHint="done" onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur() }} placeholder="Ex. : Nos vacances en famille" className="champ" />
+      <Titre>Ambiance musicale</Titre>
+      <div className="overflow-hidden rounded-[18px] bg-carte shadow-carte" role="radiogroup" aria-label="Ambiance musicale">
         {[...proposees, null].map((m, k) => {
           const actif = (m?.cle ?? null) === d.musique
           return (
-            <div key={m?.cle ?? 'aucune'} className={`flex items-center gap-2 pl-4 pr-1.5 ${k ? 'border-t border-ligne' : ''}`}>
-              <button role="radio" aria-checked={actif} onClick={() => { select(); onChange({ musique: m?.cle ?? null }) }} className="flex min-h-[52px] min-w-0 flex-1 items-center gap-3 text-left">
-                <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full ${actif ? 'bg-teinte text-white' : 'ring-2 ring-pale'}`}>{actif && <Check size={14} strokeWidth={3.2} />}</span>
-                <span className="truncate text-corps">{m?.nom ?? 'Sans musique'}</span>
+            <div key={m?.cle ?? 'aucune'} className={`flex items-center gap-2 pl-3 pr-1.5 ${k ? 'border-t border-ligne' : ''}`}>
+              <button role="radio" aria-checked={actif} onClick={() => { select(); onChange({ musique: m?.cle ?? null }) }} className="flex min-h-[56px] min-w-0 flex-1 items-center gap-3 text-left">
+                <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-[11px] transition-colors duration-200 ${actif ? 'bg-teinte text-white' : 'bg-teinte-doux text-teinte'}`}>
+                  {actif ? <Check size={17} strokeWidth={3} /> : <Music size={17} strokeWidth={2.2} />}
+                </span>
+                <span className={`truncate text-corps ${actif ? 'font-semibold' : ''}`}>{m?.nom ?? 'Sans musique'}</span>
               </button>
               {m && (
                 <button onClick={() => { tap(); ecouter(m.src) }} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-teinte" aria-label={ecoute === m.src ? `Arrêter ${m.nom}` : `Écouter ${m.nom}`}>
@@ -490,12 +541,27 @@ function FeuilleReglages({ d, onChange, onClose }: { d: Diaporama; onChange: (p:
           )
         })}
       </div>
-      <Titre>Passage d’une photo à l’autre</Titre>
-      <Choix label="Transition" valeurs={TRANSITIONS.map((t) => ({ v: t.cle, nom: t.nom }))} valeur={d.transition} onChange={(transition) => onChange({ transition })} />
-      <Titre>Temps par photo</Titre>
-      <Choix label="Secondes par photo" valeurs={DUREES.map((s) => ({ v: s, nom: `${s} s` }))} valeur={d.duree} onChange={(duree) => onChange({ duree })} />
-      <Titre>Format</Titre>
-      <Choix label="Format" valeurs={(['tele', 'telephone'] as const).map((f) => ({ v: f, nom: f === 'tele' ? 'Télé (en largeur)' : 'Téléphone (en hauteur)' }))} valeur={d.format} onChange={(format) => onChange({ format })} />
+      <Titre>Transition entre les photos</Titre>
+      <div className="flex gap-2" role="radiogroup" aria-label="Transition entre les photos">
+        {TRANSITIONS.map((t) => (
+          <Carte key={t.cle} actif={d.transition === t.cle} onClick={() => onChange({ transition: t.cle })} label={t.nom}>
+            {DESSINS_TRANSITIONS[t.cle]}
+            <span className="text-sous font-semibold">{t.nom}</span>
+          </Carte>
+        ))}
+      </div>
+      <Titre>Durée par photo</Titre>
+      <Segments value={String(d.duree)} onChange={(v) => onChange({ duree: Number(v) })} options={DUREES.map((s) => ({ key: String(s), label: `${s} s` }))} />
+      <Titre>Format d’affichage</Titre>
+      <div className="flex gap-2" role="radiogroup" aria-label="Format d’affichage">
+        {(['tele', 'telephone'] as const).map((f) => (
+          <Carte key={f} actif={d.format === f} onClick={() => onChange({ format: f })} label={f === 'tele' ? 'Paysage, 16:9, pour la télé' : 'Portrait, 9:16, pour le téléphone'}>
+            {f === 'tele' ? <Monitor size={26} strokeWidth={2} /> : <Smartphone size={26} strokeWidth={2} />}
+            <span className="text-sous font-semibold">{FORMATS[f].nom}</span>
+            <span className="-mt-1 text-note tabular-nums text-brume">{f === 'tele' ? '16:9' : '9:16'}</span>
+          </Carte>
+        ))}
+      </div>
     </Sheet>
   )
 }
@@ -747,7 +813,7 @@ function LecteurDiaporama({ d, res, folder, onClose }: { d: Diaporama; res: Ress
       <div className="grid grid-cols-2 gap-2 px-4 pt-3" style={{ paddingBottom: 'calc(var(--sab) + 14px)' }}>
         <Rapide icone={<Tv size={18} />} nom="Sur la télé" onClick={() => void versLaTele()} />
         <Rapide icone={<Share2 size={18} />} nom="Partager" onClick={() => void partager()} />
-        <Rapide icone={fait.album ? <Check size={18} /> : <FolderDown size={18} />} nom={fait.album ? 'Dans l’album' : 'Garder dans l’album'} disabled={fait.album} onClick={() => void garder()} />
+        <Rapide icone={fait.album ? <Check size={18} /> : <FolderDown size={18} />} nom={fait.album ? 'Dans l’album' : 'Ajouter à l’album'} disabled={fait.album} onClick={() => void garder()} />
         <Rapide icone={fait.fil ? <Check size={18} /> : <Send size={18} />} nom={fait.fil ? 'Publié dans le fil' : filPossible ? 'Publier dans le fil' : `Fil : ${Math.floor((VIDEO_FIL_MAX_S - intro - FIN) / 1.6)} photos max`} disabled={fait.fil || !filPossible} onClick={() => void publier()} />
       </div>
 
