@@ -266,24 +266,43 @@ export function RecettesSheet({ onClose, onChoisir, occasion: occasionDepart }: 
     setCat('occasion')
   }
 
-  const ligne = (r: Recette, dernier: boolean) => (
-    <button key={r.id} type="button" onClick={() => (select(), onChoisir(r))} className="presse-ligne flex w-full items-center gap-3 pl-3 text-left">
-      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px] bg-peche-doux text-[24px]" aria-hidden="true">{r.emoji}</span>
-      <span className={`flex min-h-[60px] min-w-0 flex-1 items-center gap-2 py-2 pr-3 ${dernier ? '' : 'border-b border-trait'}`}>
-        <span className="min-w-0 flex-1">
-          <span className="block text-corps font-semibold">{r.nom}</span>
-          <span className="block text-note text-brume">
-            {cat !== 'monde' && r.pays[0] && PAYS[r.pays[0]] ? `${PAYS[r.pays[0]].drapeau} ` : ''}
-            {r.ingredients.filter((x) => !x.placard).length} ingrédients{r.parts ? ` · un plat de ${r.parts} parts` : ''}
-            {cat !== 'rapide' && estRapide(r) && ' · 30 min'}
-            {cat !== 'occasion' && saisonDe(r) && ` · ${saisonDe(r)}`}
+  // chaque ligne : la recette (la toucher l'ouvre) et son marque-page, pour la sauvegarder sans l'ouvrir (Elisa, 30 nov.)
+  const ligne = (r: Recette, dernier: boolean) => {
+    const sauvee = sauvees.ids.includes(r.id)
+    const trait = dernier ? '' : 'border-b border-trait'
+    return (
+      <div key={r.id} className="flex w-full items-stretch pl-3">
+        <button type="button" onClick={() => (select(), onChoisir(r))} className="presse-ligne flex min-w-0 flex-1 items-center gap-3 text-left">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px] bg-peche-doux text-[24px]" aria-hidden="true">{r.emoji}</span>
+          <span className={`flex min-h-[60px] min-w-0 flex-1 items-center py-2 pr-1 ${trait}`}>
+            <span className="min-w-0 flex-1">
+              <span className="block text-corps font-semibold">{r.nom}</span>
+              <span className="block text-note text-brume">
+                {cat !== 'monde' && r.pays[0] && PAYS[r.pays[0]] ? `${PAYS[r.pays[0]].drapeau} ` : ''}
+                {r.ingredients.filter((x) => !x.placard).length} ingrédients{r.parts ? ` · un plat de ${r.parts} parts` : ''}
+                {cat !== 'rapide' && estRapide(r) && ' · 30 min'}
+                {cat !== 'occasion' && saisonDe(r) && ` · ${saisonDe(r)}`}
+              </span>
+            </span>
           </span>
+        </button>
+        <span className={`flex items-center pr-1.5 ${trait}`}>
+          <button
+            type="button"
+            onClick={() => {
+              if (sauvees.basculer(r.id)) success()
+              else tap()
+            }}
+            aria-pressed={sauvee}
+            aria-label={sauvee ? `Retirer ${r.nom} des recettes sauvegardées` : `Sauvegarder ${r.nom}`}
+            className="presse flex h-11 w-11 items-center justify-center rounded-full"
+          >
+            <Bookmark key={String(sauvee)} size={20} strokeWidth={2.3} fill={sauvee ? 'currentColor' : 'none'} className={sauvee ? 'anim-pop text-teinte' : 'text-pale'} />
+          </button>
         </span>
-        {sauvees.ids.includes(r.id) && <Bookmark size={16} strokeWidth={2.4} fill="currentColor" className="shrink-0 text-teinte" aria-label="Sauvegardée" />}
-        <ChevronRight size={17} className="shrink-0 text-pale" />
-      </span>
-    </button>
-  )
+      </div>
+    )
+  }
   // le menu d'une occasion, rangé comme un repas : entrées et apéros, plats, desserts
   const services = cat === 'occasion' && !q.trim() ? [...new Set(menu.map(service))].map((titre) => ({ titre, recettes: menu.filter((r) => service(r) === titre) })) : null
 

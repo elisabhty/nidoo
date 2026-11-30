@@ -1,6 +1,6 @@
 // Les vidéos à l'écran : couper le passage à garder (comme sur Snap), préparer la vidéo qu'on va envoyer (avec sa
 // progression), et la regarder dans le fil.
-import { Image as ImageIcon, Maximize2, Pause, Play, Scissors, Volume2, VolumeX, X } from 'lucide-react'
+import { Image as ImageIcon, Maximize2, Pause, Play, RotateCcw, Scissors, Volume2, VolumeX, X } from 'lucide-react'
 import { Cadrage, imageCadree } from './cadrage'
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent as PE } from 'react'
 import { createPortal } from 'react-dom'
@@ -357,6 +357,8 @@ export function ApercuVideo({ v, onRetirer, onCouper, onAffiche }: { v: VideoEnC
   // la lecture : notre bouton, pas celui d'iOS ; un trait en bas avance pendant qu'elle se joue
   const el = useRef<HTMLVideoElement>(null)
   const [joue, setJoue] = useState(false)
+  // arrivée à la fin : le bouton du milieu devient « revoir » (Elisa, 30 nov.)
+  const [finie, setFinie] = useState(false)
   const [t, setT] = useState(0)
   const total = v.prep?.duree ?? v.dureeOrigine
   const basculer = () => {
@@ -383,17 +385,17 @@ export function ApercuVideo({ v, onRetirer, onCouper, onAffiche }: { v: VideoEnC
             preload="metadata"
             controls={false}
             onLoadedMetadata={lire}
-            onPlay={() => setJoue(true)}
+            onPlay={() => (setJoue(true), setFinie(false))}
             onPause={() => setJoue(false)}
-            onEnded={() => setJoue(false)}
+            onEnded={() => (setJoue(false), setFinie(true))}
             onTimeUpdate={(e) => setT(e.currentTarget.currentTime)}
             onClick={basculer}
             className="appareil-clip absolute inset-0 h-full w-full object-cover"
           />
           {!joue && (
-            <button onClick={basculer} className="absolute inset-0 flex items-center justify-center" aria-label={`Regarder la vidéo, ${dureeEnMots(total)}`}>
-              <span className="flex h-14 w-14 items-center justify-center rounded-full bg-white/95 text-teinte shadow-[0_8px_24px_rgba(0,0,0,0.3)]">
-                <Play size={24} fill="currentColor" strokeWidth={0} className="ml-0.5" />
+            <button onClick={basculer} className="absolute inset-0 flex items-center justify-center" aria-label={finie ? 'Revoir la vidéo' : `Regarder la vidéo, ${dureeEnMots(total)}`}>
+              <span key={String(finie)} className="anim-pop flex h-14 w-14 items-center justify-center rounded-full bg-white/95 text-teinte shadow-[0_8px_24px_rgba(0,0,0,0.3)]">
+                {finie ? <RotateCcw size={24} strokeWidth={2.6} /> : <Play size={24} fill="currentColor" strokeWidth={0} className="ml-0.5" />}
               </span>
             </button>
           )}
@@ -500,6 +502,8 @@ export function LecteurVideo({ id, url, poster, duree = 0, fond = 'transparent' 
   const [muet, setMuet] = useState(false)
   const [ratio, setRatio] = useState<number | null>(null)
   const [enGrand, setEnGrand] = useState(false)
+  // arrivée à la fin : « revoir » au milieu (Elisa, 30 nov.)
+  const [finie, setFinie] = useState(false)
   // elle sort de l'écran : on l'arrête ; une autre démarre : on l'arrête aussi
   useEffect(() => {
     const b = boite.current
@@ -536,7 +540,7 @@ export function LecteurVideo({ id, url, poster, duree = 0, fond = 'transparent' 
         className="relative max-w-full cursor-pointer overflow-hidden rounded-[14px]"
         role="button"
         tabIndex={0}
-        aria-label={joue ? 'Mettre la vidéo en pause' : `Regarder la vidéo${total ? `, ${dureeEnMots(total)}` : ''}`}
+        aria-label={joue ? 'Mettre la vidéo en pause' : finie ? 'Revoir la vidéo' : `Regarder la vidéo${total ? `, ${dureeEnMots(total)}` : ''}`}
         onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); basculer() } }}
         style={poster ? undefined : { aspectRatio: String(r), width: `min(100%, calc(min(58dvh, 440px) * ${r}))`, opacity: ratio ? 1 : 0, transition: 'opacity 0.2s' }}
         onClick={basculer}
@@ -559,17 +563,17 @@ export function LecteurVideo({ id, url, poster, duree = 0, fond = 'transparent' 
             if (v.videoWidth && v.videoHeight) setRatio(v.videoWidth / v.videoHeight)
             if (Number.isFinite(v.duration) && v.duration > 0) setTotal(v.duration)
           }}
-          onPlay={() => setJoue(true)}
+          onPlay={() => (setJoue(true), setFinie(false))}
           onPause={() => setJoue(false)}
-          onEnded={(e) => { setJoue(false); e.currentTarget.currentTime = 0; setT(0); setLancee(false) }}
+          onEnded={(e) => { setJoue(false); setFinie(true); e.currentTarget.currentTime = 0; setT(0); setLancee(false) }}
           onTimeUpdate={(e) => setT(e.currentTarget.currentTime)}
           className={`appareil-clip absolute inset-0 h-full w-full object-cover ${lancee || !poster ? '' : 'opacity-0'}`}
           style={{ maxHeight: 'none' }}
         />
         {!joue && (
           <span className="pointer-events-none absolute inset-0 flex items-center justify-center">
-            <span className="anim-pop flex h-16 w-16 items-center justify-center rounded-full bg-white/95 text-teinte shadow-[0_8px_24px_rgba(0,0,0,0.3)]">
-              <Play size={28} fill="currentColor" strokeWidth={0} className="ml-1" />
+            <span key={String(finie)} className="anim-pop flex h-16 w-16 items-center justify-center rounded-full bg-white/95 text-teinte shadow-[0_8px_24px_rgba(0,0,0,0.3)]">
+              {finie ? <RotateCcw size={27} strokeWidth={2.6} /> : <Play size={28} fill="currentColor" strokeWidth={0} className="ml-1" />}
             </span>
           </span>
         )}
@@ -621,6 +625,7 @@ function VideoEnGrand({ url, poster, depart, muet: muet0, onClose }: { url: stri
   const [t, setT] = useState(depart)
   const [total, setTotal] = useState(0)
   const [muet, setMuet] = useState(muet0)
+  const [finie, setFinie] = useState(false)
   const fermer = () => { tap(); onClose(el.current?.currentTime ?? t, muet) }
   useEffect(() => {
     const k = (e: globalThis.KeyboardEvent) => e.key === 'Escape' && onClose(el.current?.currentTime ?? 0, muet)
@@ -652,16 +657,16 @@ function VideoEnGrand({ url, poster, depart, muet: muet0, onClose }: { url: stri
           muted={muet}
           preload="auto"
           onLoadedMetadata={(e) => { const d = e.currentTarget.duration; if (Number.isFinite(d)) setTotal(d) }}
-          onPlay={() => setJoue(true)}
+          onPlay={() => (setJoue(true), setFinie(false))}
           onPause={() => setJoue(false)}
-          onEnded={() => setJoue(false)}
+          onEnded={() => (setJoue(false), setFinie(true))}
           onTimeUpdate={(e) => setT(e.currentTarget.currentTime)}
           className="appareil-clip max-h-full max-w-full rounded-[14px] object-contain"
         />
         {!joue && (
           <span className="pointer-events-none absolute inset-0 flex items-center justify-center">
-            <span className="anim-pop flex h-16 w-16 items-center justify-center rounded-full bg-white/95 text-teinte shadow-[0_8px_24px_rgba(0,0,0,0.3)]">
-              <Play size={28} fill="currentColor" strokeWidth={0} className="ml-1" />
+            <span key={String(finie)} className="anim-pop flex h-16 w-16 items-center justify-center rounded-full bg-white/95 text-teinte shadow-[0_8px_24px_rgba(0,0,0,0.3)]">
+              {finie ? <RotateCcw size={27} strokeWidth={2.6} /> : <Play size={28} fill="currentColor" strokeWidth={0} className="ml-1" />}
             </span>
           </span>
         )}
