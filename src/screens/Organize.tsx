@@ -10,7 +10,7 @@ import { IconeArticle } from '../components/iconeArticle'
 import { LieuEvt } from '../components/iconeEndroit'
 import { EventDetailSheet, EventSheet, EventIcon } from '../components/sheets'
 import { Art, AuDessus, Avatar, Rond, Screen, Segments, Sheet, Vide, Btn, montrerDans, Volet } from '../components/ui'
-import { Capacitor } from '@capacitor/core'
+import { Dictee, entendu, type Reconnaissance } from '../lib/dictee'
 import { choc, select, success, tap, warn } from '../lib/haptic'
 import { bravo, confettis } from '../lib/fete'
 import { useHome } from '../lib/store'
@@ -636,14 +636,6 @@ const ilYa = (t: number) => {
   return j <= 0 ? 'aujourd’hui' : j === 1 ? 'hier' : j < 30 ? `il y a ${j} jours` : j < 60 ? 'il y a un mois' : `il y a ${Math.floor(j / 30)} mois`
 }
 
-/** La dictée du navigateur (le site) ; dans l'appli, c'est le micro du clavier d'iOS qui dicte. */
-type Reconnaissance = { lang: string; interimResults: boolean; continuous: boolean; start: () => void; stop: () => void; onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }> & { isFinal: boolean }> }) => void) | null; onend: (() => void) | null; onerror: ((e: { error: string }) => void) | null }
-const Dictee = (): (new () => Reconnaissance) | null => {
-  if (Capacitor.isNativePlatform()) return null
-  const w = window as unknown as { SpeechRecognition?: new () => Reconnaissance; webkitSpeechRecognition?: new () => Reconnaissance }
-  return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null
-}
-
 /**
  * Les courses et les choses à faire. Tout répond tout de suite : la ligne se coche, s'ajoute ou part à l'écran
  * pendant que l'enregistrement se fait en arrière-plan (en cas d'erreur, elle revient comme avant).
@@ -888,11 +880,11 @@ function Liste({ kind, actif, raccourci, onEvenement }: { kind: ListKind; actif:
       r.continuous = false
       let dit = ''
       r.onresult = (e) => {
-        dit = Array.from(e.results).map((x) => x[0].transcript).join(' ')
+        dit = entendu(e)
         setTitle(dit)
       }
       r.onerror = (e) => {
-        if (e.error === 'not-allowed' || e.error === 'service-not-allowed') {
+        if (e.error !== 'aborted' && e.error !== 'no-speech') {
           setDicte('clavier')
           champ.current?.focus({ preventScroll: true })
         }

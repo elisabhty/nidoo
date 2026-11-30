@@ -1,5 +1,5 @@
 // Le fil réunit les publications de la maison et les ajouts aux albums, du plus récent au plus ancien.
-import { ArrowUp, BookOpen, Camera, CornerDownRight, HandHelping, PenLine, Laugh, Video, ChartNoAxesColumn, Check, ChevronRight, Ellipsis, Heart, Images, MessageCircle, Plus, PartyPopper, Search, SlidersHorizontal, Smile, SmilePlus, Sparkles, Sun, UtensilsCrossed, X } from 'lucide-react'
+import { ArrowUp, BookOpen, Camera, CornerDownRight, HandHelping, PenLine, Laugh, Video, ChartNoAxesColumn, Check, ChevronRight, Ellipsis, Heart, Images, MessageCircle, Mic, Plus, PartyPopper, Search, SlidersHorizontal, Smile, SmilePlus, Sparkles, Sun, UtensilsCrossed, X } from 'lucide-react'
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { flushSync } from 'react-dom'
 import { filmerVideo, prendrePhoto } from '../components/appareil'
@@ -7,6 +7,7 @@ import { photoBlob } from '../components/folderSouvenirs'
 import { PhotoEditeur } from '../components/photoEditeur'
 import { PhotoEnGrand } from '../components/photoEnGrand'
 import { StickerImg, StickerTray } from '../components/stickers'
+import { Dictee, entendu, type Reconnaissance } from '../lib/dictee'
 import { Art, Avatar, Btn, choisir, clavierRange, confirmer, Page, Rond, Screen, SearchField, Sheet, useHauteurQuiTient, montrerDans } from '../components/ui'
 import { QuiAReagi, ReactionImg, ToutesReactions } from '../components/reactions'
 import { ApercuVideo, CoupeVideo, useVideoAPreparer, VideoDuFil } from '../components/videos'
@@ -118,7 +119,7 @@ function Fil({ onAlbum, onAlbums, raccourci }: { onAlbum: (id: string) => void; 
   const [discussion, setDiscussion] = useState<string | null>(null)
   const [chercher, setChercher] = useState(false)
   const [recherche, setRecherche] = useState('')
-  const [compose, setCompose] = useState<null | { fichier?: File; video?: File; brouillon?: Brouillon }>(null)
+  const [compose, setCompose] = useState<null | { fichier?: File; video?: File; brouillon?: Brouillon; dicter?: boolean }>(null)
   // les brouillons de cette personne (gardés sur ce téléphone), en haut du fil
   const [brouillons, setBrouillons] = useState<Brouillon[]>([])
   useEffect(() => {
@@ -381,6 +382,10 @@ function Fil({ onAlbum, onAlbums, raccourci }: { onAlbum: (id: string) => void; 
                 <span className="min-w-0 leading-snug">Qu’as-tu envie de partager aujourd’hui{'\u00A0'}?</span>
                 <ChevronRight size={17} className="shrink-0" aria-hidden="true" />
               </button>
+              {/* dicter sa publication (Elisa, 30 nov. : le micro des courses, « à ce niveau » aussi) */}
+              <button type="button" onClick={() => (tap(), setCompose({ dicter: true }))} aria-label="Dicter une publication" className="presse flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-teinte-doux text-teinte-fonce">
+                <Mic size={20} strokeWidth={2.4} />
+              </button>
             </div>
             <div className={`mt-1 grid gap-1 pt-1 ${state.videos ? 'grid-cols-3' : 'grid-cols-2'}`}>
               <Raccourci icone={<Images size={20} strokeWidth={2.2} className="text-teinte" />} label="Photo" onClick={() => void ajouterPhoto()} />
@@ -476,6 +481,7 @@ function Fil({ onAlbum, onAlbums, raccourci }: { onAlbum: (id: string) => void; 
             fichier={compose.fichier}
             video={compose.video}
             brouillon={compose.brouillon}
+            dicter={compose.dicter}
             onSondage={(q) => setSondage({ ...q, depuis: true })}
             onDepart={() => (attendue.current = Date.now())}
             onClose={(ok) => {
@@ -1454,8 +1460,12 @@ function Commentaire({ c, texte, aime, nbAime, nbReponses = 0, petit = false, ci
 
 // ═════════════════════════ Publier ═════════════════════════
 
-function NouvellePublication({ fichier, video: videoChoisie, brouillon, onSondage, onDepart, onClose }: { fichier?: File; video?: File; brouillon?: Brouillon; onSondage: (q: { question: string; photo?: Blob }) => void; onDepart?: () => void; onClose: (publie: boolean) => void }) {
+function NouvellePublication({ fichier, video: videoChoisie, brouillon, dicter, onSondage, onDepart, onClose }: { fichier?: File; video?: File; brouillon?: Brouillon; dicter?: boolean; onSondage: (q: { question: string; photo?: Blob }) => void; onDepart?: () => void; onClose: (publie: boolean) => void }) {
   const { state, run, toast } = useHome()
+  // la dictée : sur le site, le texte s'écrit pendant qu'on parle ; dans l'appli, le micro du clavier d'iOS
+  const [dictee, setDictee] = useState<'ecoute' | 'clavier' | null>(null)
+  const ecoute = useRef<Reconnaissance | null>(null)
+  useEffect(() => () => ecoute.current?.stop(), [])
   const { me, family, folders, folderMembers, members } = state
   const [texte, setTexte] = useState(brouillon?.texte ?? '')
   // le brouillon de cette publication (repris, ou créé au premier « Garder en brouillon »)
@@ -1545,8 +1555,38 @@ function NouvellePublication({ fichier, video: videoChoisie, brouillon, onSondag
       }, 350)
     } else if (fichier) void poserPhoto(fichier)
     else if (videoChoisie) void poserVideo(videoChoisie)
+    else if (dicter) window.setTimeout(demarrerDictee, 350)
     else window.setTimeout(() => zone.current?.focus(), 350)
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  function demarrerDictee() {
+    zone.current?.focus({ preventScroll: true })
+    const R = Dictee()
+    if (!R) return setDictee('clavier')
+    try {
+      const r = new R()
+      r.lang = 'fr-FR'
+      r.continuous = true
+      r.interimResults = true
+      const avant = zone.current?.value.trim() ?? ''
+      r.onresult = (e) => {
+        const dit = entendu(e)
+        setTexte(`${avant}${avant && dit ? ' ' : ''}${dit ? dit.charAt(0).toUpperCase() + dit.slice(1) : ''}`.slice(0, 1000))
+      }
+      r.onerror = (e) => {
+        // refusée ou impossible (pas de réseau…) : le micro du clavier prend le relais
+        if (e.error !== 'aborted' && e.error !== 'no-speech') setDictee('clavier')
+      }
+      r.onend = () => {
+        ecoute.current = null
+        setDictee((d) => (d === 'ecoute' ? null : d))
+      }
+      ecoute.current = r
+      setDictee('ecoute')
+      r.start()
+    } catch {
+      setDictee('clavier')
+    }
+  }
   // en partant, les photos qu'on n'a pas publiées libèrent leur place
   const toutes = useRef(photos)
   toutes.current = photos
@@ -1774,6 +1814,31 @@ function NouvellePublication({ fichier, video: videoChoisie, brouillon, onSondag
             rows={1}
             className={`block w-full resize-none bg-transparent px-4 pb-3 pt-2.5 text-encre outline-none placeholder:text-brume ${tailleTexte}`}
           />
+
+          {/* la dictée : on écoute (sur le site), ou on montre le micro du clavier (dans l'appli) */}
+          {dictee && (
+            <div className="anim-entre mx-4 mb-3 flex items-center gap-2.5 rounded-[14px] bg-teinte-doux py-1.5 pl-3 pr-1.5" role="status">
+              <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${dictee === 'ecoute' ? 'micro-ecoute bg-rouge text-white' : 'bg-carte text-teinte-fonce'}`} aria-hidden="true">
+                <Mic size={16} strokeWidth={2.6} />
+              </span>
+              <span className="min-w-0 flex-1 text-note font-semibold text-teinte-fonce">
+                {dictee === 'ecoute' ? 'J’écoute… parle, ton texte s’écrit tout seul.' : 'Touche le micro du clavier pour dicter ta publication.'}
+              </span>
+              <button
+                type="button"
+                onPointerDown={(e) => e.preventDefault()}
+                onClick={() => {
+                  tap()
+                  ecoute.current?.stop()
+                  setDictee(null)
+                }}
+                className="presse flex min-h-9 shrink-0 items-center rounded-full px-2.5 text-note font-bold text-teinte-fonce"
+                aria-label={dictee === 'ecoute' ? 'Arrêter la dictée' : 'Fermer l’aide de la dictée'}
+              >
+                {dictee === 'ecoute' ? 'Arrêter' : <X size={16} strokeWidth={2.6} />}
+              </button>
+            </div>
+          )}
 
           {/* pas d'idée ? des débuts de phrase, à toucher */}
           {!texte && seul && !tiroir && (
