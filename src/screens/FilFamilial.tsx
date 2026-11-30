@@ -379,7 +379,7 @@ function Fil({ onAlbum, onAlbums, raccourci }: { onAlbum: (id: string) => void; 
               <button
                 type="button"
                 onClick={() => (tap(), setCompose({}))}
-                className="presse flex min-h-12 min-w-0 flex-1 items-center rounded-[14px] bg-teinte-doux px-3 py-2 text-left text-sous font-semibold text-teinte-fonce max-[360px]:text-note"
+                className="presse flex min-h-12 min-w-0 flex-1 items-center rounded-[14px] bg-[#F2F0F7] px-3.5 py-2 text-left text-sous text-brume max-[360px]:text-note"
               >
                 <span className="fil-invite min-w-0 truncate">Qu’as-tu envie de partager{'\u00A0'}?</span>
               </button>
@@ -412,7 +412,8 @@ function Fil({ onAlbum, onAlbums, raccourci }: { onAlbum: (id: string) => void; 
 
         {!chercher && (
           <div className="mx-4 mt-3 flex flex-wrap items-baseline justify-between gap-x-2">
-            <h2 className="pl-1 font-rond text-titre3">{filtre === 'tout' ? 'Publications' : labelFiltre}</h2>
+            {/* « En famille » : « Publications » redisait « Le fil » (Elisa, 1er déc.) */}
+            <h2 className="pl-1 font-rond text-titre3">{filtre === 'tout' ? 'En famille' : labelFiltre}</h2>
             <div className="flex flex-wrap gap-1" role="group" aria-label="Outils du fil">
               {entrees.length > 0 && filtres.length > 1 && (
                 <button type="button" onClick={() => void choisirFiltre()} aria-haspopup="dialog" aria-label={filtre !== 'tout' ? `Filtrer les publications : ${labelFiltre}` : 'Filtrer les publications'} className={`fil-outil presse ${filtre !== 'tout' ? 'bg-teinte-doux' : ''}`}>

@@ -596,8 +596,9 @@ export function LecteurVideo({ id, url, poster, duree = 0, fond = 'transparent' 
         />
         {!joue && (
           <span className="pointer-events-none absolute inset-0 flex items-center justify-center">
-            <span key={String(finie)} className="anim-pop flex h-16 w-16 items-center justify-center rounded-full bg-white/95 text-teinte shadow-[0_8px_24px_rgba(0,0,0,0.3)]">
-              {finie ? <RotateCcw size={27} strokeWidth={2.6} /> : <Play size={28} fill="currentColor" strokeWidth={0} className="ml-1" />}
+            {/* plus petit (Elisa, 1er déc. : le bouton « revoir » cachait la vidéo) */}
+            <span key={String(finie)} className="anim-pop flex h-12 w-12 items-center justify-center rounded-full bg-white/90 text-teinte shadow-[0_6px_16px_rgba(0,0,0,0.25)]">
+              {finie ? <RotateCcw size={20} strokeWidth={2.6} /> : <Play size={21} fill="currentColor" strokeWidth={0} className="ml-0.5" />}
             </span>
           </span>
         )}

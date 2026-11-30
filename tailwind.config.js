@@ -45,7 +45,7 @@ export default {
       boxShadow: {
         // la même carte partout (Elisa, 30 nov. : la cohérence entre les pages, comme le Fil) : un liseré très léger,
         // une ombre douce
-        carte: '0 0 0 1px rgba(80, 50, 130, 0.07), 0 3px 10px -8px rgba(57, 38, 87, 0.18)',
+        carte: '0 0 0 1px rgba(80, 50, 130, 0.05), 0 3px 10px -8px rgba(57, 38, 87, 0.16)',
         verre: '0 8px 32px -6px rgba(29, 26, 43, 0.18), inset 0 0 0 0.5px rgba(255, 255, 255, 0.7)',
         flottant: '0 10px 30px -8px rgba(102, 70, 204, 0.45)',
       },
