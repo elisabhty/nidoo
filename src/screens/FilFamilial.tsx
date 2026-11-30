@@ -368,7 +368,7 @@ function Fil({ onAlbum, onAlbums, raccourci }: { onAlbum: (id: string) => void; 
           </p>
         </>}
 
-        {/* publier : « Quoi de neuf ? », et les raccourcis */}
+        {/* publier : « Qu'as-tu envie de partager aujourd'hui ? » (Elisa, 30 nov.), et les raccourcis */}
         {!chercher && (
           <section className="fil-carte mx-4 p-3" aria-label="Publier">
             <div className="flex items-center gap-2.5">
@@ -376,9 +376,9 @@ function Fil({ onAlbum, onAlbums, raccourci }: { onAlbum: (id: string) => void; 
               <button
                 type="button"
                 onClick={() => (tap(), setCompose({}))}
-                className="presse flex min-h-12 min-w-0 flex-1 items-center justify-between gap-2 rounded-[14px] bg-teinte-doux px-3.5 py-2 text-left text-sous font-bold text-teinte-fonce"
+                className="presse flex min-h-12 min-w-0 flex-1 items-center justify-between gap-2 rounded-[14px] bg-teinte-doux px-3.5 py-2 text-left text-sous font-semibold text-teinte-fonce"
               >
-                <span>Écrire une publication</span>
+                <span className="min-w-0 leading-snug">Qu’as-tu envie de partager aujourd’hui{'\u00A0'}?</span>
                 <ChevronRight size={17} className="shrink-0" aria-hidden="true" />
               </button>
             </div>
