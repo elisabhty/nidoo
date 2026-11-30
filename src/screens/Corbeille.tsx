@@ -206,7 +206,7 @@ export function Corbeille({ onBack, retour = 'Albums' }: { onBack: () => void; r
           <h2 className="text-note font-semibold uppercase tracking-wide text-brume">{titre}</h2>
           <span className="text-note text-brume">{titre === 'Albums' ? pluriel(l.length, 'album') : pluriel(l.length, 'élément')}</span>
         </div>
-        <div className="mx-4 overflow-hidden rounded-[22px] bg-carte shadow-carte">
+        <div className="mx-4 overflow-hidden rounded-groupe bg-carte shadow-carte">
           {l.map((x, k) => {
             const j = jours(x.at)
             const coche = !!choix?.has(x.cle)

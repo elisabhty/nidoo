@@ -410,7 +410,7 @@ export function ApercuVideo({ v, onRetirer, onCouper, onAffiche }: { v: VideoEnC
       )}
       {v.etat === 'prep' && (
         <div className="absolute inset-0 flex items-center justify-center p-3" role="status" aria-live="polite">
-          <div className="anim-pop flex w-full max-w-[250px] flex-col items-center rounded-[22px] bg-carte/95 px-4 pb-4 pt-3 text-center text-encre shadow-[0_12px_32px_-12px_rgba(36,16,110,0.45)]">
+          <div className="anim-pop flex w-full max-w-[250px] flex-col items-center rounded-groupe bg-carte/95 px-4 pb-4 pt-3 text-center text-encre shadow-[0_12px_32px_-12px_rgba(36,16,110,0.45)]">
             <img src="./art/stickers/panda-motive.webp" alt="" className="anim-flotte h-14 w-14 object-contain" />
             <p className="mt-1 font-rond text-sous font-bold">On prépare ta vidéo…</p>
             <span className="mt-2.5 block h-2 w-full overflow-hidden rounded-full bg-teinte-doux">

@@ -274,7 +274,7 @@ export function StickerTray({ onPick, onClose, start, hauteurGrille = 200 }: { o
     setMot('')
   }
   return (
-    <div className="anim-fondu mt-3 rounded-[22px] bg-carte p-2.5 shadow-carte">
+    <div className="anim-fondu mt-3 rounded-groupe bg-carte p-2.5 shadow-carte">
       {/* en haut : le titre et « Fermer » en rond avec une croix (Elisa, 21 novembre) */}
       <div className="mb-2 flex items-center justify-between pl-1.5">
         <p className="text-sous font-bold text-encre">Stickers</p>

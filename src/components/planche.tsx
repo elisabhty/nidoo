@@ -603,7 +603,7 @@ export function DrawSheet({ to: initialTo = null, onClose, carte, live: liveInit
                 if (t.off) return toast(t.off, 'err')
                 t.go()
               }}
-              className={`presse flex rounded-[22px] bg-carte p-3.5 text-left shadow-carte ${t.k === 'deux' ? 'col-span-2 min-h-[76px] items-center gap-3' : 'min-h-[104px] flex-col items-start justify-between'} ${t.off ? 'opacity-60' : ''}`}
+              className={`presse flex rounded-groupe bg-carte p-3.5 text-left shadow-carte ${t.k === 'deux' ? 'col-span-2 min-h-[76px] items-center gap-3' : 'min-h-[104px] flex-col items-start justify-between'} ${t.off ? 'opacity-60' : ''}`}
             >
               <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[13px] text-white" style={{ background: t.tint }}>
                 <t.icon size={21} strokeWidth={2.3} />
@@ -913,7 +913,7 @@ export function DrawSheet({ to: initialTo = null, onClose, carte, live: liveInit
       {panel === 'stickers' ? (
         <StickerTray onPick={addSticker} onClose={() => setPanel(null)} />
       ) : panel === 'cadres' ? (
-        <div className="anim-fondu mt-3 rounded-[22px] bg-carte p-2.5 shadow-carte">
+        <div className="anim-fondu mt-3 rounded-groupe bg-carte p-2.5 shadow-carte">
           <div className="flex items-center justify-between px-1">
             <p className="text-sous font-semibold">Cadres</p>
             <button onClick={() => setPanel(null)} className="h-8 rounded-full px-2 text-note font-semibold text-teinte-fonce">

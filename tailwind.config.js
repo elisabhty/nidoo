@@ -41,7 +41,7 @@ export default {
         legende: ['var(--t-legende)', { lineHeight: 'var(--l-legende)' }],
         mini: ['var(--t-mini)', { lineHeight: 'var(--l-mini)', letterSpacing: '0.02px' }],
       },
-      borderRadius: { groupe: '22px', feuille: '34px' },
+      borderRadius: { groupe: '20px', feuille: '34px' }, // les cartes : le même arrondi que celles du fil (20 px)
       boxShadow: {
         // la même carte partout (Elisa, 30 nov. : la cohérence entre les pages, comme le Fil) : un liseré très léger,
         // une ombre douce

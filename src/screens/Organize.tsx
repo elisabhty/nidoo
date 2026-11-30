@@ -1,5 +1,5 @@
 import { ListPages, useListPage } from '../components/listNavigation'
-import { BookOpen, Check, ChevronDown, ChevronLeft, ChevronRight, History, MapPin, Mic, Minus, Pencil, Plus, ShoppingCart, Trash2, Users, X } from 'lucide-react'
+import { BookOpen, Check, ChevronDown, ChevronLeft, ChevronRight, Ellipsis, History, MapPin, Mic, Minus, Plus, ShoppingCart, Trash2, Users, X } from 'lucide-react'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MutableRefObject, type ReactNode } from 'react'
 import { additionner, AUTRES, cle, completer, comprendre, decouperListe, ecrireArticle, estVague, historique, iconeDe, precisions, lireArticle, memeArticle, lireQte, moinsUn, plusUn, pourAllerAvec, qteCourte, qteLisible, RAYONS, rayonDe, retenir, souvent } from '../lib/courses'
 import { occasionProche, recetteDe, recettesAvec, recettesDe, recettesDuMoment, type Recette } from '../lib/recettes'
@@ -9,7 +9,7 @@ import { MemberStack } from '../components/folder'
 import { IconeArticle } from '../components/iconeArticle'
 import { LieuEvt } from '../components/iconeEndroit'
 import { EventDetailSheet, EventSheet, EventIcon } from '../components/sheets'
-import { Art, AuDessus, Avatar, Rond, Screen, Segments, Sheet, Vide, Btn, montrerDans, Volet } from '../components/ui'
+import { Art, AuDessus, Avatar, choisir, Rond, Screen, Segments, Sheet, Vide, Btn, montrerDans, Volet } from '../components/ui'
 import { Dictee, entendu, type Reconnaissance } from '../lib/dictee'
 import { choc, select, success, tap, warn } from '../lib/haptic'
 import { bravo, confettis } from '../lib/fete'
@@ -398,7 +398,7 @@ function Coche({ fait }: { fait: boolean }) {
       <Check size={16} strokeWidth={3.2} />
     </span>
   ) : (
-    <span className="block h-[26px] w-[26px] shrink-0 rounded-full border-2 border-pale" />
+    <span className="block h-[26px] w-[26px] shrink-0 rounded-full border-[1.5px] border-[rgba(60,56,82,0.38)]" />
   )
 }
 
@@ -1077,23 +1077,22 @@ function Liste({ kind, actif, raccourci, onEvenement }: { kind: ListKind; actif:
   return (
     <>
       {/* la carte où l'on écrit : ce qu'on ajoute, et juste dessous les idées (courses) ou pour qui (à faire) */}
-      <div className="mx-4 rounded-[22px] bg-carte p-3 shadow-carte">
-        <label htmlFor={`organiser-saisie-${kind}`} className="mb-1.5 block px-1 text-sous font-extrabold">{titreSaisie}</label>
+      {/* (Elisa, 30 nov. : le titre, puis le champ sur un fond lilas clair, comme dans la création d'événement) */}
+      <div className="mx-4 rounded-groupe bg-carte p-3.5 shadow-carte">
+        <label htmlFor={`organiser-saisie-${kind}`} className="mb-2 block px-0.5 text-corps font-extrabold">{titreSaisie}</label>
         <form
-          className="flex items-center gap-2.5"
+          className="flex min-h-[50px] items-center gap-2 rounded-[14px] bg-doux pl-3 pr-1 transition-shadow focus-within:shadow-[0_0_0_2px_rgba(112,80,213,0.35)]"
           onSubmit={(e) => {
             e.preventDefault()
             ajouter()
           }}
         >
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] bg-teinte-doux text-teinte-fonce" aria-hidden="true">
-            <Art name={tache ? 'picto-missions' : 'picto-courses'} size={26} />
-          </span>
+          <Art name={tache ? 'picto-missions' : 'picto-courses'} size={26} className="shrink-0" />
           <input
             ref={champ}
             id={`organiser-saisie-${kind}`}
-            className="h-11 min-w-0 flex-1 rounded-[10px] bg-transparent px-1 text-corps font-semibold outline-none placeholder:font-normal placeholder:text-brume focus-visible:ring-2 focus-visible:ring-teinte/50"
-            placeholder={dicte === 'ecoute' ? 'J’écoute…' : tache ? 'Ex. Acheter le gâteau' : 'Ex. 1 kg de pommes'}
+            className="h-12 min-w-0 flex-1 bg-transparent px-0.5 text-corps font-semibold outline-none placeholder:font-normal placeholder:text-brume"
+            placeholder={dicte === 'ecoute' ? 'J’écoute…' : tache ? 'Ex. : Acheter le gâteau' : 'Ex. : 1 kg de pommes'}
             maxLength={80}
             // Entrée ajoute et garde le clavier pour la suite ; champ vide : le clavier se ferme
             enterKeyHint="next"
@@ -1112,7 +1111,7 @@ function Liste({ kind, actif, raccourci, onEvenement }: { kind: ListKind; actif:
             }}
           />
           {title.trim() && dicte !== 'ecoute' && (
-            <button type="submit" onPointerDown={garderLeClavier} className="presse anim-pop min-h-11 shrink-0 rounded-full bg-teinte px-2.5 text-sous font-semibold text-white">
+            <button type="submit" onPointerDown={garderLeClavier} className="presse anim-pop min-h-10 shrink-0 rounded-full bg-teinte px-3 text-sous font-semibold text-white">
               Ajouter
             </button>
           )}
@@ -1125,9 +1124,9 @@ function Liste({ kind, actif, raccourci, onEvenement }: { kind: ListKind; actif:
               onClick={dicter}
               aria-label={dicte === 'ecoute' ? 'Arrêter la dictée' : tache ? 'Dicter une tâche' : 'Dicter des articles'}
               aria-pressed={dicte === 'ecoute'}
-              className={`presse anim-pop flex h-11 w-11 shrink-0 items-center justify-center rounded-full ${dicte === 'ecoute' ? 'micro-ecoute bg-rouge text-white' : 'bg-teinte-doux text-teinte-fonce'}`}
+              className={`presse anim-pop flex h-11 w-11 shrink-0 items-center justify-center rounded-full ${dicte === 'ecoute' ? 'micro-ecoute bg-rouge text-white' : 'text-teinte-fonce'}`}
             >
-              <Mic size={19} strokeWidth={2.4} />
+              <Mic size={20} strokeWidth={2.4} />
             </button>
           )}
 
@@ -1249,34 +1248,45 @@ function Liste({ kind, actif, raccourci, onEvenement }: { kind: ListKind; actif:
         )}
       </div>
 
-      {/* à faire : les filtres, sur une ligne, au-dessus de la liste */}
-      {/* (« Modifier » vient au bout de la même ligne : plus de ligne presque vide entre les filtres et la liste,
-          Elisa, 29 nov. : « pb d'espace » ; rien à modifier — les terminées s'effacent d'un bouton — : il s'efface) */}
-      {tache && items.length > 0 && (
-        <div className="mx-4 mt-3 flex flex-wrap items-center justify-between gap-x-1.5 gap-y-1">
-        <div role="group" aria-label="Filtrer les tâches" className="flex flex-wrap gap-1">
-          {[['toutes', 'À faire', todo.length], ['moi', 'Pour moi', todo.filter((i) => i.assigned_to === me.id).length], ['terminees', 'Terminées', done.length]].map(([id, label, n]) => (
-            <button key={id} type="button" aria-pressed={filtre === id} onClick={() => (select(), setFiltre(id as string))} className={`presse flex min-h-11 shrink-0 items-center gap-1 rounded-full px-2 text-note font-bold ${filtre === id ? 'bg-teinte text-white' : 'bg-carte text-encre ring-1 ring-inset ring-trait'}`}>
-              {label}
-              {n !== undefined && Number(n) > 0 && <span className={`rounded-full px-1.5 text-[11px] ${filtre === id ? 'bg-white/25' : 'bg-teinte-doux text-teinte-fonce'}`}>{n}</span>}
-            </button>
-          ))}
-        </div>
-        {(editing || !rienAModifier) && (
-          <button
-            onClick={() => {
-              tap()
-              setEditing((v) => !v)
-            }}
-            aria-label={editing ? 'Terminé' : 'Modifier la liste'}
-            aria-pressed={editing}
-            className={`presse anim-pop flex h-[38px] shrink-0 items-center justify-center rounded-full text-sous font-bold ${editing ? 'bg-teinte px-3.5 text-white' : 'w-[38px] bg-carte text-teinte-fonce ring-1 ring-inset ring-trait'}`}
-          >
-            {editing ? 'OK' : <Pencil size={16} strokeWidth={2.4} />}
-          </button>
-        )}
-        </div>
-      )}
+      {/* à faire : les filtres dans un contrôle segmenté façon iOS, puis le nom de la liste et « ⋯ » (Modifier, effacer
+          les terminées) (Elisa, 30 nov.) */}
+      {tache && items.length > 0 && (() => {
+        const pourMoi = todo.filter((i) => i.assigned_to === me.id).length
+        const options = async () => {
+          tap()
+          const actions = [{ label: 'Modifier les tâches' }, ...(done.length ? [{ label: 'Effacer les tâches terminées', destructive: true }] : [])]
+          const i = await choisir({ title: 'La liste', actions })
+          if (i === 0) setEditing(true)
+          else if (i === 1) retirerAnime(done.map((d) => d.id))
+        }
+        return (
+          <div className="mx-4 mt-3">
+            <Segments
+              value={filtre as 'toutes' | 'moi' | 'terminees'}
+              onChange={(v) => setFiltre(v)}
+              options={[
+                { key: 'toutes', label: todo.length ? `À faire · ${todo.length}` : 'À faire' },
+                { key: 'moi', label: pourMoi ? `Pour moi · ${pourMoi}` : 'Pour moi' },
+                { key: 'terminees', label: done.length ? `Terminées · ${done.length}` : 'Terminées' },
+              ]}
+            />
+            <div className="mt-2 flex min-h-11 items-center justify-between pl-1">
+              <h2 className="text-note font-semibold text-brume">{filtre === 'terminees' ? 'Tâches terminées' : filtre === 'moi' ? 'Mes tâches' : 'Tâches en cours'}</h2>
+              {editing ? (
+                <button onClick={() => (tap(), setEditing(false))} aria-pressed className="presse anim-pop flex min-h-9 items-center rounded-full bg-teinte px-3.5 text-sous font-bold text-white">
+                  OK
+                </button>
+              ) : (
+                (!rienAModifier || done.length > 0) && (
+                  <button onClick={() => void options()} aria-label="Options de la liste" className="presse -mr-1.5 flex h-11 w-11 items-center justify-center rounded-full text-teinte-fonce">
+                    <Ellipsis size={21} strokeWidth={2.4} />
+                  </button>
+                )
+              )}
+            </div>
+          </div>
+        )
+      })()}
 
       {items.length === 0 && (
         <Vide
@@ -1426,7 +1436,7 @@ function Liste({ kind, actif, raccourci, onEvenement }: { kind: ListKind; actif:
                               {coche ? (
                                 <span className="coche-saut flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-teinte text-white"><Check size={18} strokeWidth={3.2} /></span>
                               ) : (
-                                <span className="block h-8 w-8 shrink-0 rounded-full border-[2.5px] border-pale" />
+                                <span className="block h-8 w-8 shrink-0 rounded-full border-[1.5px] border-[rgba(60,56,82,0.38)]" />
                               )}
                               <IconeArticle nom={art.nom} taille={36} className="-my-1 shrink-0" />
                               <span className="min-w-0 flex-1 text-[19px] font-semibold leading-tight"><span className={coche ? 'barre-lente' : ''}>{art.nom}</span></span>

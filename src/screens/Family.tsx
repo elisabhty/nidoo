@@ -250,7 +250,7 @@ export default function Family({ onGuide }: { onGuide: () => void }) {
           </div>
         )}
         {section === 'proches' && <>
-        <section className="mx-4 mb-3 rounded-[22px] border border-[#efe6f8] bg-[#f7f0fd] p-3.5" aria-labelledby="famille-active">
+        <section className="mx-4 mb-3 rounded-groupe border border-[#efe6f8] bg-[#f7f0fd] p-3.5" aria-labelledby="famille-active">
           <div className="flex items-center gap-3">
             <div className="h-[54px] w-[70px] shrink-0 overflow-hidden rounded-[12px]">
               <House type={family.house_type} items={[]} className="h-full !aspect-auto" bare />

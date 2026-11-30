@@ -449,7 +449,7 @@ export function SondageCompose({ question0 = '', photo0, onClose, envoyer }: { q
         />
       ))}
       {/* la question, et la photo si on en met une */}
-      <div className="rounded-[22px] bg-carte p-4 shadow-carte">
+      <div className="rounded-groupe bg-carte p-4 shadow-carte">
         <div className="flex items-center justify-between gap-2">
           <p className="flex items-center gap-1.5 text-note font-bold text-teinte-fonce"><ChartNoAxesColumn size={15} strokeWidth={2.6} /> Ta question</p>
           {question.length > 150 && <p className="text-note tabular-nums text-brume">{question.length}/200</p>}

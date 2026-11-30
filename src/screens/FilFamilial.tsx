@@ -1349,7 +1349,7 @@ function FeuilleCommentaires({ post, ecrire, repondre, onPhoto, onClose }: { pos
               }}
               placeholder={reponse ? `Répondre à ${reponse.member_id === me.id ? 'ton commentaire' : nomDe(reponse.member_id)}…` : 'Écrire un commentaire…'}
               aria-label={reponse ? 'Ta réponse' : 'Ton commentaire'}
-              className="min-h-11 min-w-0 flex-1 resize-none rounded-[22px] bg-carte px-4 py-[10px] text-corps leading-[22px] shadow-carte outline-none placeholder:text-brume focus:ring-2 focus:ring-teinte/40"
+              className="min-h-11 min-w-0 flex-1 resize-none rounded-groupe bg-carte px-4 py-[10px] text-corps leading-[22px] shadow-carte outline-none placeholder:text-brume focus:ring-2 focus:ring-teinte/40"
             />
             <button onPointerDown={(e) => e.preventDefault()} onClick={() => void envoyer()} disabled={!texte.trim()} className="presse ios-primary btn-desactive flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-white" aria-label={reponse ? 'Publier la réponse' : 'Publier le commentaire'}>
               <ArrowUp size={21} strokeWidth={2.6} />
