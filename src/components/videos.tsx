@@ -7,6 +7,7 @@ import { createPortal } from 'react-dom'
 import { select, tap } from '../lib/haptic'
 import type { Moment } from '../lib/types'
 import { dureeEnMots, infosVideo, mmss, preparerVideo, texteErreurVideo, vignettes, type Extrait, type Preparation } from '../lib/video'
+import { useGlisserPourFermer } from '../lib/glisserFermer'
 
 export type VideoEnCours = {
   /** la vidéo choisie (pour l'aperçu pendant la préparation, et pour la recouper) */
@@ -652,6 +653,8 @@ function VideoEnGrand({ url, poster, depart, muet: muet0, onClose }: { url: stri
   const [muet, setMuet] = useState(muet0)
   const [finie, setFinie] = useState(false)
   const fermer = () => { tap(); onClose(el.current?.currentTime ?? t, muet) }
+  // tirer vers le bas : elle se ferme, comme une photo en grand (Elisa, 1er déc.)
+  const g = useGlisserPourFermer(fermer)
   useEffect(() => {
     const k = (e: globalThis.KeyboardEvent) => e.key === 'Escape' && onClose(el.current?.currentTime ?? 0, muet)
     window.addEventListener('keydown', k)
@@ -671,8 +674,9 @@ function VideoEnGrand({ url, poster, depart, muet: muet0, onClose }: { url: stri
     else v.pause()
   }
   return createPortal(
-    <div className="anim-fondu fixed inset-0 z-[90] bg-[#0B0A10]" role="dialog" aria-label="La vidéo sur tout l'écran">
-      <div className="absolute inset-x-0 flex items-center justify-center px-3" style={{ top: 'calc(var(--sat) + 68px)', bottom: 'calc(var(--sab) + 92px)' }} onClick={basculer}>
+    <div className="anim-fondu fixed inset-0 z-[90]" role="dialog" aria-label="La vidéo sur tout l'écran" {...g.gestes}>
+      <div className="absolute inset-0 bg-[#0B0A10]" style={g.fond} aria-hidden="true" />
+      <div className="absolute inset-x-0 flex items-center justify-center px-3" style={{ top: 'calc(var(--sat) + 68px)', bottom: 'calc(var(--sab) + 92px)', touchAction: 'none', ...g.contenu }} onClick={() => !g.vientDeGlisser() && basculer()}>
         <video
           ref={el}
           src={url}

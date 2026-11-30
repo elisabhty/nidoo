@@ -1,12 +1,15 @@
 import { X } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { useGlisserPourFermer } from '../lib/glisserFermer'
 
 /** Une photo en grand, et ses voisines (une publication de plusieurs photos, les photos d'un défi) : on glisse de
  *  l'une à l'autre ; un toucher referme. */
 export function PhotoEnGrand({ urls, depart = 0, onClose }: { urls: string[]; depart?: number; onClose: () => void }) {
   const [ici, setIci] = useState(depart)
   const rail = useRef<HTMLDivElement>(null)
+  // tirer vers le bas : elle se ferme (Elisa, 1er déc.)
+  const g = useGlisserPourFermer(onClose)
   useEffect(() => {
     const k = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
     window.addEventListener('keydown', k)
@@ -18,18 +21,20 @@ export function PhotoEnGrand({ urls, depart = 0, onClose }: { urls: string[]; de
     if (r) r.scrollLeft = depart * r.clientWidth
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
   return createPortal(
-    <div className="anim-fondu fixed inset-0 z-[90] bg-[#0B0A10]" role="dialog" aria-label={urls.length > 1 ? `Photo ${ici + 1} sur ${urls.length}` : 'La photo en grand'}>
-      {/* on glisse d'une photo à l'autre ; un toucher referme */}
+    <div className="anim-fondu fixed inset-0 z-[90]" role="dialog" aria-label={urls.length > 1 ? `Photo ${ici + 1} sur ${urls.length}` : 'La photo en grand'} {...g.gestes}>
+      <div className="absolute inset-0 bg-[#0B0A10]" style={g.fond} aria-hidden="true" />
+      {/* on glisse d'une photo à l'autre ; un toucher referme ; vers le bas aussi */}
       <div
         ref={rail}
-        className="no-bar flex h-full snap-x snap-mandatory overflow-x-auto overscroll-x-contain"
+        style={{ touchAction: 'pan-x', ...g.contenu }}
+        className="no-bar relative flex h-full snap-x snap-mandatory overflow-x-auto overscroll-x-contain"
         onScroll={(e) => {
           const r = e.currentTarget
           setIci(Math.round(r.scrollLeft / Math.max(1, r.clientWidth)))
         }}
       >
         {urls.map((u, k) => (
-          <button key={u + k} onClick={onClose} className="flex h-full w-full shrink-0 snap-center items-center justify-center px-3" style={{ paddingTop: 'calc(var(--sat) + 68px)', paddingBottom: 'calc(var(--sab) + 40px)' }} aria-label="Fermer la photo">
+          <button key={u + k} onClick={() => !g.vientDeGlisser() && onClose()} className="flex h-full w-full shrink-0 snap-center items-center justify-center px-3" style={{ paddingTop: 'calc(var(--sat) + 68px)', paddingBottom: 'calc(var(--sab) + 40px)' }} aria-label="Fermer la photo">
             <img src={u} alt="" loading={Math.abs(k - depart) <= 1 ? 'eager' : 'lazy'} className="max-h-full max-w-full rounded-[14px] object-contain" />
           </button>
         ))}

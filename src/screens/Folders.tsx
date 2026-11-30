@@ -446,7 +446,11 @@ function PhotoViewer({ photos, start, onClose }: { photos: FolderItem[]; start: 
   const { state } = useHome()
   const [i, setI] = useState(start)
   const [dx, setDx] = useState(0)
+  // tirer vers le bas : elle se ferme, comme une photo en grand du fil (Elisa, 1er déc.)
+  const [dy, setDy] = useState(0)
   const from = useRef<number | null>(null)
+  const fromY = useRef(0)
+  const sens = useRef<'h' | 'v' | null>(null)
   const idx = Math.min(i, photos.length - 1)
   const p = photos[idx]
   useEffect(() => {
@@ -477,19 +481,37 @@ function PhotoViewer({ photos, start, onClose }: { photos: FolderItem[]; start: 
 
   return (
     <div
-      className="anim-fondu absolute inset-0 z-50 flex flex-col bg-black text-white"
+      className="anim-fondu absolute inset-0 z-50 flex flex-col text-white"
+      style={{ backgroundColor: `rgba(0, 0, 0, ${Math.max(0.3, 1 - dy / 420)})`, touchAction: 'none' }}
       role="dialog"
       aria-modal="true"
       aria-label="Photo"
-      onPointerDown={(e) => (from.current = e.clientX)}
-      onPointerMove={(e) => from.current !== null && setDx(e.clientX - from.current)}
+      onPointerDown={(e) => {
+        from.current = e.clientX
+        fromY.current = e.clientY
+        sens.current = null
+      }}
+      onPointerMove={(e) => {
+        if (from.current === null) return
+        const vx = e.clientX - from.current
+        const vy = e.clientY - fromY.current
+        if (!sens.current) {
+          if (Math.abs(vx) < 10 && Math.abs(vy) < 10) return
+          sens.current = vy > 0 && Math.abs(vy) > Math.abs(vx) ? 'v' : 'h'
+        }
+        if (sens.current === 'v') setDy(Math.max(0, vy))
+        else setDx(vx)
+      }}
       onPointerUp={() => {
+        if (sens.current === 'v' && dy > 110) onClose()
         if (dx < -60) setI((n) => Math.min(photos.length - 1, n + 1))
         if (dx > 60) setI((n) => Math.max(0, n - 1))
         from.current = null
+        sens.current = null
         setDx(0)
+        setDy(0)
       }}
-      onPointerCancel={() => ((from.current = null), setDx(0))}
+      onPointerCancel={() => ((from.current = null), (sens.current = null), setDx(0), setDy(0))}
     >
       <div className="flex items-center justify-between px-4" style={{ paddingTop: 'calc(var(--sat) + 8px)' }}>
         {retirable ? (
@@ -512,7 +534,7 @@ function PhotoViewer({ photos, start, onClose }: { photos: FolderItem[]; start: 
             alt={p.body ?? ''}
             draggable={false}
             className="anim-fondu absolute inset-0 h-full w-full select-none object-contain"
-            style={{ transform: `translateX(${dx}px)`, transition: from.current === null ? 'transform 0.25s var(--ressort)' : 'none' }}
+            style={{ transform: `translate(${dx}px, ${dy}px) scale(${Math.max(0.86, 1 - dy / 1600)})`, transition: from.current === null ? 'transform 0.25s var(--ressort)' : 'none' }}
           />
         )}
       </div>
