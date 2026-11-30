@@ -1,11 +1,12 @@
 import { Camera, Check, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
+import { effacerBrouillon, garderBrouillon, idBrouillonQuestion, lireBrouillonQuestion, surBrouillons } from '../lib/brouillons'
 import { challengeOfDay, questionOfDay } from '../lib/data'
 import { success, tap } from '../lib/haptic'
 import { MOT_ESSAIS } from '../lib/parties'
 import { useHome } from '../lib/store'
 import { todayKey } from '../lib/util'
-import { Art, Avatar, Btn, choisir, Sheet } from './ui'
+import { Art, Avatar, Btn, choisir, confirmer, Sheet } from './ui'
 import { prendrePhoto } from './appareil'
 
 // Les défis du jour, réunis depuis Maison : la question du jour, le défi photo, le mot mystère,
@@ -13,10 +14,12 @@ import { prendrePhoto } from './appareil'
 
 export type Defi = 'question' | 'photo' | 'mot' | 'avent'
 
+const cleQuestion = (key: string) => `${todayKey()}:${key}`
+
 /** enHaut : posés tout en haut de l'accueil, juste sous le titre (moins d'espace au-dessus). */
 export function DefisDuJour({ avent, onOpen, enHaut = false }: { avent: null | { aOuvrir: boolean; etoiles: number }; onOpen: (d: Defi) => void; enHaut?: boolean }) {
   const { state } = useHome()
-  const { me, answers, moments, mot } = state
+  const { family, me, answers, moments, mot } = state
   const q = questionOfDay()
   const photo = challengeOfDay()
   const repondu = answers.some((a) => a.member_id === me.id)
@@ -26,8 +29,24 @@ export function DefisDuJour({ avent, onOpen, enHaut = false }: { avent: null | {
   const monMot = mot.find((l) => l.member_id === me.id)
   const motFini = !!monMot && (monMot.trouve || monMot.motifs.length >= MOT_ESSAIS)
 
+  const [questionEnBrouillon, setQuestionEnBrouillon] = useState(false)
+  const idBrouillon = idBrouillonQuestion(family.id, me.id)
+  const question = cleQuestion(q.key)
+  useEffect(() => {
+    let active = true
+    const charger = () => void lireBrouillonQuestion(idBrouillon, question).then((draft) => {
+      if (active) setQuestionEnBrouillon(!!draft)
+    })
+    charger()
+    const desabonner = surBrouillons(charger)
+    return () => {
+      active = false
+      desabonner()
+    }
+  }, [idBrouillon, question])
+
   const lignes: { k: Defi; art: string; titre: string; texte: string; fait: boolean; etoiles: number; aide?: string }[] = [
-    { k: 'question', art: 'picto-bulle', titre: 'Question du jour', texte: q.text, fait: repondu, etoiles: 2, aide: repondu ? (autres ? `${autres} réponse${autres > 1 ? 's' : ''} à lire` : 'Les autres répondront à leur rythme') : undefined },
+    { k: 'question', art: 'picto-bulle', titre: 'Question du jour', texte: q.text, fait: repondu, etoiles: 2, aide: repondu ? (autres ? `${autres} réponse${autres > 1 ? 's' : ''} à lire` : 'Réponse envoyée') : questionEnBrouillon ? 'Reprendre ta réponse' : undefined },
     { k: 'photo', art: 'picto-photo', titre: 'Défi photo', texte: photo, fait: photoFaite, etoiles: 3, aide: photosAutres ? `${photosAutres} photo${photosAutres > 1 ? 's' : ''} à voir` : undefined },
     {
       k: 'mot',
@@ -44,7 +63,7 @@ export function DefisDuJour({ avent, onOpen, enHaut = false }: { avent: null | {
   const tousFaits = faits === lignes.length
   return (
     <section className={enHaut ? 'mt-3' : 'mt-6'} aria-labelledby="home-defis">
-      <div className="mb-2 flex items-baseline justify-between gap-2 px-1">
+      <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2 px-1">
         <h2 id="home-defis" className="font-rond text-titre3">Défis du jour</h2>
         {/* où on en est : ce qu'il reste à gagner, puis « 2 sur 3 » */}
         {!tousFaits && (
@@ -84,11 +103,7 @@ export function DefisDuJour({ avent, onOpen, enHaut = false }: { avent: null | {
               <span className="maison-defi-visuel" aria-hidden="true"><Art name={l.art} size={42} /></span>
               <span className="min-w-0">
                 <span className="block text-sous font-extrabold leading-tight">{l.titre}</span>
-                {/* une ligne seulement quand elle apprend quelque chose (« 2 réponses à lire », « 3 essais sur 6 ») ;
-                    la question et le thème du jour se découvrent en touchant */}
-                {(l.aide || (l.k === 'mot' && monMot) || l.k === 'avent') && (
-                  <span className="maison-defi-detail mt-0.5 line-clamp-2 text-legende font-semibold leading-snug">{l.aide ?? l.texte}</span>
-                )}
+                <span className="maison-defi-detail mt-0.5 line-clamp-3 text-legende font-semibold leading-snug">{l.aide ?? l.texte}</span>
               </span>
               {l.fait ? (
                 <span className="maison-defi-etat" aria-hidden="true"><Check size={14} strokeWidth={3} /></span>
@@ -105,60 +120,119 @@ export function DefisDuJour({ avent, onOpen, enHaut = false }: { avent: null | {
   )
 }
 
-/** La question du jour : y répondre (un mot, une photo ou les deux), puis lire les réponses de la famille. */
+/** Après l’envoi, la question devient une conversation que la famille peut relire. */
 export function QuestionSheet({ onClose }: { onClose: () => void }) {
-  const { state, run } = useHome()
+  const { state, run, toast } = useHome()
   const { family, me, members, answers } = state
   const q = questionOfDay()
   const [text, setText] = useState('')
-  const [pic, setPic] = useState<{ blob: Blob; url: string } | null>(null)
+  const [photo, setPhoto] = useState<Blob | null>(null)
+  const [photoUrl, setPhotoUrl] = useState('')
+  const [pret, setPret] = useState(false)
+  const [action, setAction] = useState<'envoyer' | 'garder' | null>(null)
+  const brouillonPresent = useRef(false)
+  const enCours = useRef(false)
   const picker = useRef<HTMLInputElement>(null)
-  useEffect(() => () => void (pic && URL.revokeObjectURL(pic.url)), [pic])
   const mine = answers.find((a) => a.member_id === me.id)
+  const id = idBrouillonQuestion(family.id, me.id)
+  const question = cleQuestion(q.key)
+  const aConserver = !!(text.trim() || photo)
+
+  useEffect(() => {
+    let active = true
+    void lireBrouillonQuestion(id, question).then((draft) => {
+      if (!active) return
+      brouillonPresent.current = !!draft
+      setText(draft?.texte ?? '')
+      setPhoto(draft?.photos[0] ?? null)
+      setPret(true)
+    })
+    return () => { active = false }
+  }, [id, question])
+
+  useEffect(() => {
+    const url = photo ? URL.createObjectURL(photo) : ''
+    setPhotoUrl(url)
+    if (url) return () => URL.revokeObjectURL(url)
+  }, [photo])
+
+  async function fermer(garder = false) {
+    if (enCours.current) return
+    if (mine || !pret) return onClose()
+    enCours.current = true
+    setAction('garder')
+    try {
+      if (aConserver) {
+        const ok = await garderBrouillon({ id, famille: family.id, membre: me.id, at: Date.now(), question, texte: text, photos: photo ? [photo] : [] })
+        if (!ok) {
+          toast('Impossible de garder le brouillon sur cet appareil.', 'err')
+          if (!garder && await confirmer({
+            title: 'Fermer la réponse ?',
+            message: 'Le brouillon n’a pas pu être enregistré. Si tu fermes, cette réponse sera perdue.',
+            confirm: 'Fermer la réponse',
+          })) onClose()
+          return
+        }
+        toast('Réponse gardée sur cet appareil')
+      } else if (brouillonPresent.current) {
+        await effacerBrouillon(id)
+      }
+      onClose()
+    } finally {
+      enCours.current = false
+      setAction(null)
+    }
+  }
+
+  async function envoyer() {
+    if (!pret || enCours.current || !aConserver) return
+    enCours.current = true
+    setAction('envoyer')
+    try {
+      const ok = await run((api) => api.answer(family.id, me.id, q.key, text, photo), 'Réponse envoyée · +2 étoiles pour la maison')
+      if (ok) {
+        success()
+        await effacerBrouillon(id)
+      }
+    } finally {
+      enCours.current = false
+      setAction(null)
+    }
+  }
+
+  const participants = mine
+    ? [{ membre: me, reponse: mine }, ...answers.flatMap((reponse) => {
+      if (reponse.member_id === me.id) return []
+      const membre = members.find((m) => m.id === reponse.member_id)
+      return membre ? [{ membre, reponse }] : []
+    })]
+    : []
 
   return (
-    <Sheet title="Question du jour" onClose={onClose}>
-      {/* les étoiles à gagner sont dites sur le bouton « Répondre · +2 étoiles » : pas deux fois */}
-      {mine && (
-        <div className="flex items-center gap-2.5">
-          <Art name="picto-bulle" size={30} />
-          <p className="text-note font-semibold uppercase tracking-[0.03em] text-teinte">Vos réponses</p>
-        </div>
-      )}
-      <p className={`font-rond text-titre2 ${mine ? 'mt-2' : ''}`}>{q.text}</p>
+    <Sheet title="Question du jour" onClose={() => void fermer()}>
+      <p className="font-rond text-titre2">{q.text}</p>
       {mine ? (
-        <div className="mt-3.5 space-y-2.5">
-          {members.map((m) => {
-            const a = answers.find((x) => x.member_id === m.id)
-            return (
-              <div key={m.id} className="flex items-start gap-2.5">
-                <Avatar m={m} size={34} />
-                <div className={`min-w-0 flex-1 rounded-[18px] rounded-tl-[6px] px-3.5 py-2 ${a ? (m.id === me.id ? 'bg-teinte text-white' : 'bg-remplissage') : 'bg-transparent px-0'}`}>
-                  {a ? (
-                    <>
-                      {m.id !== me.id && <p className="text-legende font-semibold text-brume">{m.display_name}</p>}
-                      {a.photo_url && <img src={a.photo_url} alt={`Photo de ${m.display_name}`} className="my-1.5 block max-h-[220px] w-full rounded-[14px] object-cover" />}
-                      {a.answer && <p className="text-appel">{a.answer}</p>}
-                    </>
-                  ) : (
-                    <p className="pt-1 text-sous text-brume">{m.display_name} pourra répondre à son rythme</p>
-                  )}
+        <section className="mt-4" aria-labelledby="reponses-question">
+          <h3 id="reponses-question" className="text-sous font-extrabold text-teinte-fonce">Vos réponses</h3>
+          <ul className="mt-3 space-y-3">
+            {participants.map(({ membre, reponse }) => (
+              <li key={membre.id} className="flex items-start gap-2.5">
+                <Avatar m={membre} size={34} />
+                <div className={`min-w-0 flex-1 rounded-[18px] rounded-tl-[6px] px-3.5 py-2.5 ${membre.id === me.id ? 'bg-teinte-doux' : 'bg-remplissage'}`}>
+                  <p className="text-note font-bold text-teinte-fonce">{membre.id === me.id ? 'Ta réponse' : membre.display_name}</p>
+                  {reponse.photo_url && <img src={reponse.photo_url} alt={membre.id === me.id ? 'Ta photo' : `Photo de ${membre.display_name}`} className="my-1.5 block max-h-[220px] w-full rounded-[14px] object-contain" />}
+                  {reponse.answer && <p className="mt-1 whitespace-pre-wrap break-words text-corps">{reponse.answer}</p>}
                 </div>
-              </div>
-            )
-          })}
-        </div>
+              </li>
+            ))}
+          </ul>
+          {participants.length === 1 && <p className="mt-3 px-1 text-note text-brume">Les réponses de tes proches apparaîtront ici.</p>}
+        </section>
       ) : (
-        <form
-          className="mt-3.5"
-          onSubmit={(e) => {
-            e.preventDefault()
-            if (text.trim() || pic) {
-              success()
-              void run((api) => api.answer(family.id, me.id, q.key, text, pic?.blob ?? null), '2 étoiles pour la maison')
-            }
-          }}
-        >
+        <form className="mt-3.5" onSubmit={(e) => {
+          e.preventDefault()
+          void envoyer()
+        }}>
           <input
             ref={picker}
             type="file"
@@ -167,22 +241,19 @@ export function QuestionSheet({ onClose }: { onClose: () => void }) {
             onChange={(e) => {
               const f = e.target.files?.[0]
               e.target.value = ''
-              if (f) setPic({ blob: f, url: URL.createObjectURL(f) })
+              if (f) setPhoto(f)
             }}
           />
-          {/* la réponse : une carte blanche, le mot et (si on veut) une photo ; plus de bloc gris (Elisa, 27 novembre) */}
           <div className="overflow-hidden rounded-[20px] bg-carte shadow-carte transition-shadow focus-within:shadow-[0_0_0_2px_#9B85E8,0_6px_18px_-10px_rgba(102,70,204,0.35)]">
-            {pic && (
-              <div key={pic.url} className="tirage relative m-3 mb-0">
-                <img src={pic.url} alt="Ta photo" className="tirage-image block max-h-[220px] w-full rounded-[12px] object-cover" />
+            {photoUrl && (
+              <div className="tirage relative m-3 mb-0">
+                <img src={photoUrl} alt="Ta photo" className="tirage-image block max-h-[220px] w-full rounded-[12px] object-contain" />
                 <button
                   type="button"
-                  onClick={() => {
-                    tap()
-                    setPic(null)
-                  }}
+                  onClick={() => (tap(), setPhoto(null))}
                   className="presse verre absolute right-2 top-2 flex h-11 w-11 items-center justify-center rounded-full text-encre"
                   aria-label="Retirer la photo"
+                  disabled={!!action}
                 >
                   <X size={17} strokeWidth={2.8} />
                 </button>
@@ -190,37 +261,46 @@ export function QuestionSheet({ onClose }: { onClose: () => void }) {
             )}
             <textarea
               aria-label="Ta réponse à la question du jour"
-              rows={pic ? 2 : 3}
+              rows={photo ? 2 : 3}
               className="block w-full resize-none bg-transparent px-4 pb-2 pt-3.5 text-corps text-encre outline-none placeholder:text-pale"
-              placeholder={pic ? 'Un mot avec ta photo (facultatif)' : 'Écris ta réponse ici…'}
+              placeholder={photo ? 'Un mot avec ta photo (facultatif)' : 'Écris ta réponse ici…'}
               maxLength={140}
               value={text}
+              disabled={!pret || !!action}
               onChange={(e) => setText(e.target.value)}
             />
-            <div className="flex items-center justify-between border-t border-trait py-1 pl-1.5 pr-3.5">
+            <div className="flex flex-wrap items-center justify-between gap-x-2 border-t border-trait py-1 pl-1.5 pr-3.5">
               <button
                 type="button"
+                disabled={!pret || !!action}
                 onClick={async () => {
                   tap()
-                  // prendre la photo avec l'appareil de Nidoo (la question posée sur l'image), ou en choisir une
-                  const i = await choisir({ title: pic ? 'Changer la photo' : 'Répondre avec une photo', actions: [{ label: 'Prendre une photo' }, { label: 'Choisir dans la photothèque' }] })
+                  const i = await choisir({ title: photo ? 'Changer la photo' : 'Répondre avec une photo', actions: [{ label: 'Prendre une photo' }, { label: 'Choisir dans la photothèque' }] })
                   if (i === 1) return picker.current?.click()
                   if (i !== 0) return
                   const r = await prendrePhoto({ titre: 'Question du jour', consigne: q.text, galerie: true })
-                  if (r instanceof File) setPic({ blob: r, url: URL.createObjectURL(r) })
+                  if (r instanceof File) setPhoto(r)
                   else if (r === 'galerie' || r === 'natif') picker.current?.click()
                 }}
-                className="presse flex h-11 items-center gap-2 rounded-full px-3 text-sous font-semibold text-teinte-fonce"
+                className="presse flex min-h-11 items-center gap-2 rounded-full px-3 text-left text-sous font-semibold text-teinte-fonce"
               >
-                <Camera size={19} strokeWidth={2.3} /> {pic ? 'Changer la photo' : 'Ajouter une photo'}
+                <Camera size={19} strokeWidth={2.3} className="shrink-0" /> {photo ? 'Changer la photo' : 'Ajouter une photo'}
               </button>
-              <span className="text-note tabular-nums text-pale" aria-hidden="true">{text.length}/140</span>
+              <span className="text-note tabular-nums text-brume" aria-hidden="true">{text.length}/140</span>
             </div>
           </div>
-          <p className="px-1 pt-2 text-note text-brume">Les réponses des autres apparaissent dès que tu as envoyé la tienne.</p>
-          <Btn type="submit" className="mt-3" disabled={!text.trim() && !pic}>
-            Répondre · +2 étoiles
+          <p className="px-1 pt-3 text-note text-brume">Envoie ta réponse pour découvrir celles de tes proches.</p>
+          <Btn type="submit" className="mt-3" disabled={!pret || !!action || !aConserver}>
+            {action === 'envoyer' ? 'Envoi…' : 'Envoyer ma réponse · +2 étoiles'}
           </Btn>
+          {aConserver && (
+            <>
+              <Btn type="button" kind="gris" className="mt-2" onClick={() => void fermer(true)} disabled={!!action}>
+                {action === 'garder' ? 'Enregistrement…' : 'Garder pour plus tard'}
+              </Btn>
+              <p className="mt-1 text-center text-note text-brume">Le brouillon reste sur cet appareil.</p>
+            </>
+          )}
         </form>
       )}
     </Sheet>

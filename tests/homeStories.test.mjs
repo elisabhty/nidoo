@@ -26,6 +26,7 @@ test('mentionne une photo et un message réellement partagés, sans répétition
   ]
   const stories = homeStories(state, 'moi', null, now)
   assert.deepEqual(stories.map((s) => s.kind), ['photo', 'message'])
+  assert.deepEqual(stories.map((s) => s.publicationId), ['p1', 'm1'])
   // la légende de la photo, qui l'a envoyée et quand ; le message cité
   assert.equal(stories[0].title, '« À la mer »')
   assert.equal(stories[0].label, 'Léa · il y a 2 h')

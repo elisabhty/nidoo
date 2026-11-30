@@ -72,7 +72,7 @@ export function nextOccurrence(e: Quand | string, yearly = false, from = new Dat
   }
   // tous les jours, chaque semaine, une semaine sur deux : la dernière fois qui touche encore aujourd'hui, sinon la prochaine
   const pas = r === 'jour' ? 1 : r === '2semaines' ? 14 : 7
-  const ecart = Math.floor((jour.getTime() - minuit(d).getTime()) / 86400000)
+  const ecart = Math.round((jour.getTime() - minuit(d).getTime()) / 86400000)
   let n = plusJours(d, ecart - (ecart % pas))
   if (!encore(n)) n = plusJours(n, pas)
   return n
@@ -90,6 +90,11 @@ export function occursOn(e: Quand, day: Date): Date | null {
   const j = minuit(day)
   if (j < debut || j > finDe(e, n)) return null
   return new Date(j.getFullYear(), j.getMonth(), j.getDate(), n.getHours(), n.getMinutes())
+}
+
+/** Retrouve le début de l’occurrence choisie, même si la case ouverte est son dernier jour. */
+export function dateEvenementAffichee(e: Quand, choisie?: Date): Date {
+  return choisie && occursOn(e, choisie) ? nextOccurrence(e, false, choisie) : nextOccurrence(e)
 }
 
 /** « Du 28 au 29 novembre », « Tous les mercredis »… : la petite ligne qui dit quand ça revient ou combien ça dure. */

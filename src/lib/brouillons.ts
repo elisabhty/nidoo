@@ -12,6 +12,7 @@ export type Brouillon = {
   sticker?: string | null
   photos: Blob[]
   video?: Blob | null
+  question?: string
 }
 
 const BASE = 'nidoo-brouillons'
@@ -31,9 +32,11 @@ async function tx<T>(mode: IDBTransactionMode, f: (s: IDBObjectStore) => IDBRequ
   const db = await ouvrir()
   try {
     return await new Promise<T>((ok, ko) => {
-      const r = f(db.transaction(TABLE, mode).objectStore(TABLE))
-      r.onsuccess = () => ok(r.result)
-      r.onerror = () => ko(r.error)
+      const transaction = db.transaction(TABLE, mode)
+      const r = f(transaction.objectStore(TABLE))
+      transaction.oncomplete = () => ok(r.result)
+      transaction.onabort = () => ko(transaction.error)
+      transaction.onerror = () => ko(transaction.error ?? r.error)
     })
   } finally {
     db.close()
@@ -46,9 +49,20 @@ const prevenir = () => window.dispatchEvent(new Event(EVENEMENT))
 export async function lireBrouillons(famille: string, membre: string): Promise<Brouillon[]> {
   try {
     const tous = (await tx('readonly', (s) => s.getAll())) as Brouillon[]
-    return tous.filter((b) => b.famille === famille && b.membre === membre).sort((a, b) => b.at - a.at)
+    return tous.filter((b) => !b.question && b.famille === famille && b.membre === membre).sort((a, b) => b.at - a.at)
   } catch {
     return []
+  }
+}
+
+export const idBrouillonQuestion = (famille: string, membre: string) => `question:${famille}:${membre}`
+
+export async function lireBrouillonQuestion(id: string, question: string): Promise<Brouillon | null> {
+  try {
+    const brouillon = (await tx('readonly', (s) => s.get(id))) as Brouillon | undefined
+    return brouillon?.question === question ? brouillon : null
+  } catch {
+    return null
   }
 }
 

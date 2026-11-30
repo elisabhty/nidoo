@@ -1,6 +1,6 @@
 import { Check, Lock } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import { FOOD, SHOP, type Shop, type ShopItem } from '../lib/data'
+import { FOOD, SHOP, shopItem, type Shop, type ShopItem } from '../lib/data'
 import { success, tap } from '../lib/haptic'
 import { enlever, encodeLook, lookOf, mettre, placeDe, portes, toutEnlever, type Look } from '../lib/look'
 import { useHome } from '../lib/store'
@@ -8,21 +8,28 @@ import { BagIcon } from './care'
 import { Character, prechargerHabits } from './Character'
 import { StarsPill } from './compagnon'
 import { PetFigure } from './pet'
-import { Art, confirmerAchat, Page, Segments } from './ui'
+import { StarsSheet } from './stars'
+import { Art, Btn, confirmerAchat, Page, Segments } from './ui'
 
 // Le centre commercial : la supérette (ce qui se mange et ce qui se sème), l'animalerie
 // (le coin, les jeux et les vêtements du compagnon) et la boutique (les accessoires de la famille).
 // Tout s'achète avec les étoiles gagnées ensemble.
 
-export function CentrePage({ onClose, start = 'superette' }: { onClose: () => void; start?: Shop }) {
-  const { state } = useHome()
+export type AchatCible = {
+  article: 'croquettes' | 'friandises' | 'engrais'
+  retour: string
+}
+
+export function CentrePage({ onClose, start = 'superette', achat }: { onClose: () => void; start?: Shop; achat?: AchatCible }) {
   const [shop, setShop] = useState<Shop>(start)
+  const [cible, setCible] = useState(achat)
+  if (cible) return <ArticleSuperette achat={cible} onClose={onClose} onBrowse={() => setCible(undefined)} />
   return (
-    <Page title="Centre commercial" onClose={onClose} trailing={<StarsPill />}>
+    <Page title="Les boutiques" onClose={onClose} trailing={<StarsPill />}>
       <div className="px-4">
-        <div className="relative overflow-hidden rounded-[28px] shadow-carte" style={{ background: 'linear-gradient(180deg, #EFE9FF 0%, #FFF4EC 100%)' }}>
-          <img src="./art/centre-commercial.webp" alt="La supérette, l’animalerie et la boutique" className="mx-auto block w-full max-w-[420px] px-3 pt-3" />
-          <p className="px-4 pb-3 pt-1 text-center text-note text-brume">Tout s’achète avec les étoiles de la famille.</p>
+        <div className="boutiques-intro">
+          <img src="./art/centre-commercial.webp" alt="" width={112} height={68} className="boutiques-illustration object-contain" />
+          <p className="min-w-0 text-note font-semibold leading-snug">Utilise les étoiles de la famille à la supérette, à l’animalerie ou pour habiller ton personnage.</p>
         </div>
         <div className="mt-4">
           <Segments
@@ -34,7 +41,7 @@ export function CentrePage({ onClose, start = 'superette' }: { onClose: () => vo
             options={[
               { key: 'superette', label: 'Supérette' },
               { key: 'animalerie', label: 'Animalerie' },
-              { key: 'boutique', label: 'Boutique' },
+              { key: 'boutique', label: 'Vêtements' },
             ]}
           />
         </div>
@@ -46,10 +53,84 @@ export function CentrePage({ onClose, start = 'superette' }: { onClose: () => vo
 
 function useBuy() {
   const { state, run } = useHome()
-  return async (it: ShopItem) => {
-    if (!(await confirmerAchat(it.name.toLowerCase(), it.cost))) return
+  return async (it: ShopItem, nom = it.name.toLowerCase()) => {
+    if (!(await confirmerAchat(nom, it.cost))) return
     if (await run((a) => a.buyItem(state.family.id, it.key), it.qty ? `${it.name} : dans le placard` : `${it.name} : à vous !`)) success()
   }
+}
+
+function useBuyFood() {
+  const { state, run } = useHome()
+  return async () => {
+    if (!(await confirmerAchat('un sac de croquettes', FOOD.cost))) return
+    if (await run((a) => a.buyFood(state.family.id), `Un sac de croquettes · +${FOOD.meals} repas`)) success()
+  }
+}
+
+function ArticleSuperette({ achat, onClose, onBrowse }: { achat: AchatCible; onClose: () => void; onBrowse: () => void }) {
+  const { state: { family, stock } } = useHome()
+  const acheter = useBuy()
+  const acheterCroquettes = useBuyFood()
+  const [enCours, setEnCours] = useState(false)
+  const [voirEtoiles, setVoirEtoiles] = useState(false)
+  const verrou = useRef(false)
+  const croquettes = achat.article === 'croquettes'
+  const produit = croquettes ? undefined : shopItem(achat.article)
+  const cout = produit?.cost ?? FOOD.cost
+  const nom = produit?.name ?? 'Sac de croquettes'
+  const reserve = croquettes ? family.food : stock[achat.article] ?? 0
+  const manque = Math.max(0, cout - family.stars)
+
+  async function commander() {
+    if (verrou.current || reserve || manque) return
+    verrou.current = true
+    setEnCours(true)
+    try {
+      if (produit) await acheter(produit, achat.article === 'engrais' ? 'de l’engrais' : 'des friandises')
+      else await acheterCroquettes()
+    } finally {
+      verrou.current = false
+      setEnCours(false)
+    }
+  }
+
+  return (
+    <Page title="La supérette" onClose={() => { if (!verrou.current) onClose() }} trailing={<StarsPill />}>
+      <div className="px-4">
+        <section className="groupe border border-trait bg-carte p-4" aria-labelledby="article-superette">
+          <div className="flex items-center gap-3">
+            <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-[20px] bg-[#f9ece0]">
+              {produit ? <Art name={produit.art} size={48} /> : <BagIcon size={52} />}
+            </span>
+            <div className="min-w-0">
+              <h2 id="article-superette" className="font-rond text-titre3">{nom}</h2>
+              <p className="mt-0.5 text-note text-brume">{produit?.text ?? `${FOOD.meals} repas pour le compagnon et les oiseaux`}</p>
+            </div>
+          </div>
+          {reserve > 0 ? (
+            <div className="mt-4">
+              <p role="status" className="mb-2 flex items-center gap-2 text-sous font-bold text-vert-fonce">
+                <Check size={18} aria-hidden="true" /> {croquettes ? `${reserve} repas dans le placard` : 'Disponible dans le placard'}
+              </p>
+              <Btn onClick={onClose}>{achat.retour}</Btn>
+            </div>
+          ) : manque ? (
+            <div className="mt-4">
+              <p className="text-sous font-semibold">{cout} étoiles · Il manque {manque} étoile{manque > 1 ? 's' : ''}.</p>
+              <Btn kind="gris" className="mt-2" onClick={() => setVoirEtoiles(true)}>Comment gagner des étoiles ?</Btn>
+            </div>
+          ) : (
+            <Btn className="mt-4" onClick={() => void commander()} disabled={enCours}>
+              {enCours ? 'Achat en cours…' : `Acheter · ${cout} étoiles`}
+            </Btn>
+          )}
+        </section>
+        <Btn kind="gris" className="mt-3" onClick={onBrowse} disabled={enCours}>Voir toute la supérette</Btn>
+        {!reserve && <Btn kind="gris" className="mt-2" onClick={onClose} disabled={enCours}>{achat.retour}</Btn>}
+      </div>
+      {voirEtoiles && <StarsSheet onClose={() => setVoirEtoiles(false)} />}
+    </Page>
+  )
 }
 
 function Price({ cost, can, onClick, label }: { cost: number; can: boolean; onClick: () => void; label: string }) {
@@ -58,7 +139,7 @@ function Price({ cost, can, onClick, label }: { cost: number; can: boolean; onCl
       disabled={!can}
       onClick={onClick}
       aria-label={label}
-      className={`presse flex h-9 shrink-0 items-center gap-1 rounded-full px-3 text-sous font-semibold disabled:opacity-100 ${can ? 'bg-teinte text-white' : 'bg-remplissage text-brume'}`}
+      className={`presse flex min-h-11 shrink-0 items-center gap-1 rounded-full px-3 text-sous font-semibold disabled:opacity-100 ${can ? 'bg-teinte text-white' : 'bg-remplissage text-brume'}`}
     >
       {can ? <Art name="picto-etoile" size={16} /> : <Lock size={12} strokeWidth={2.6} />} {cost}
     </button>
@@ -68,9 +149,10 @@ function Price({ cost, can, onClick, label }: { cost: number; can: boolean; onCl
 // ───────── La supérette ─────────
 
 function Superette() {
-  const { state, run } = useHome()
+  const { state } = useHome()
   const { family, stock } = state
   const buy = useBuy()
+  const buyFood = useBuyFood()
   const groups = [...new Set(SHOP.filter((i) => i.shop === 'superette').map((i) => i.group))]
   const canFood = family.stars >= FOOD.cost && family.food <= FOOD.max - FOOD.meals
   return (
@@ -87,10 +169,7 @@ function Superette() {
               cost={FOOD.cost}
               can={canFood}
               label={`Acheter un sac de croquettes : ${FOOD.cost} étoiles`}
-              onClick={async () => {
-                if (!(await confirmerAchat('un sac de croquettes', FOOD.cost))) return
-                if (await run((a) => a.buyFood(family.id), `Un sac de croquettes : +${FOOD.meals} repas`)) success()
-              }}
+              onClick={() => void buyFood()}
             />
           }
         />
@@ -128,8 +207,8 @@ function Line({ art, name, text, have, price, last }: { art: React.ReactNode; na
       <span className="flex h-[52px] w-[52px] shrink-0 items-center justify-center">{art}</span>
       <div className={`flex min-w-0 flex-1 items-center gap-2 py-2.5 pr-3 ${last ? '' : 'border-b border-trait'}`}>
         <div className="min-w-0 flex-1">
-          <p className="truncate text-corps font-semibold">{name}</p>
-          <p className="truncate text-note text-brume">{text}</p>
+          <p className="break-words text-corps font-bold leading-tight">{name}</p>
+          <p className="mt-0.5 break-words text-note leading-snug text-brume">{text}</p>
           {have && <p className="text-legende font-semibold text-vert-fonce">{have}</p>}
         </div>
         {price}

@@ -3,7 +3,7 @@ import { BookOpen, Check, ChevronDown, ChevronLeft, ChevronRight, History, MapPi
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { additionner, AUTRES, cle, completer, comprendre, decouperListe, ecrireArticle, estVague, historique, iconeDe, precisions, lireArticle, memeArticle, lireQte, moinsUn, plusUn, pourAllerAvec, qteCourte, qteLisible, RAYONS, rayonDe, retenir, souvent } from '../lib/courses'
 import { occasionProche, recetteDe, recettesAvec, recettesDe, recettesDuMoment, type Recette } from '../lib/recettes'
-import { evenementsAVenir, jourCourt, useLienTaches } from '../lib/lienTaches'
+import { actionsAPreparer, evenementsAVenir, jourCourt, preparationsParEvenement, useLienTaches } from '../lib/lienTaches'
 import { RecetteSheet, RecettesSheet } from '../components/recettes'
 import { MemberStack } from '../components/folder'
 import { IconeArticle } from '../components/iconeArticle'
@@ -14,7 +14,7 @@ import { Capacitor } from '@capacitor/core'
 import { choc, select, success, tap, warn } from '../lib/haptic'
 import { bravo, confettis } from '../lib/fete'
 import { useHome } from '../lib/store'
-import { useDemandeOrganiser } from '../lib/demandes'
+import { useDemandeOrganiser, type DemandeOrganiser } from '../lib/demandes'
 import { titreCalendrier } from '../lib/calendrier'
 import type { EventKind, FamEvent, ListItem, ListKind, Member } from '../lib/types'
 import { anniversaireDe } from '../lib/naissance'
@@ -650,7 +650,7 @@ const Dictee = (): (new () => Reconnaissance) | null => {
  * Courses : la quantité de chaque article, rangé dans son rayon ; des idées (souvent ajoutés, pour aller avec).
  * À faire : pour qui, choisi dans la carte où l'on écrit ; les filtres au-dessus de la liste.
  */
-function Liste({ kind, actif }: { kind: ListKind; actif: boolean }) {
+function Liste({ kind, actif, raccourci, onEvenement }: { kind: ListKind; actif: boolean; raccourci?: DemandeOrganiser; onEvenement: (e: FamEvent) => void }) {
   const { state, api, reload, toast } = useHome()
   const { me, members, family } = state
   const [title, setTitle] = useState('')
@@ -669,6 +669,8 @@ function Liste({ kind, actif }: { kind: ListKind; actif: boolean }) {
   const tuilesAvant = useRef<string[]>([])
   const [changes, setChanges] = useState<Record<string, { done?: boolean; parti?: boolean; titre?: string }>>({})
   const champ = useRef<HTMLInputElement>(null)
+  const ligneVisee = useRef<HTMLButtonElement>(null)
+  const dernierRaccourci = useRef<DemandeOrganiser>()
   // courses (la revue du 30 nov.) : le mode courses en magasin, l'historique, les rayons repliés, la dictée
   const [enMagasin, setEnMagasin] = useState(false)
   const [histo, setHisto] = useState<'recents' | 'frequents' | null>(null)
@@ -735,6 +737,25 @@ function Liste({ kind, actif }: { kind: ListKind; actif: boolean }) {
   const navigation = useListPage(choisies, 5, kind + filtre)
   const todoVisible = tache ? (filtre === 'terminees' ? [] : navigation.visible) : todo
   const doneVisible = tache ? (filtre === 'terminees' ? navigation.visible : []) : done
+  const setPage = navigation.setPage
+  useLayoutEffect(() => {
+    if (!raccourci) return
+    setFiltre('toutes')
+    setEditing(false)
+    setPage(1)
+  }, [raccourci, setPage])
+  const cibleVisible = !!raccourci?.tache && filtre === 'toutes' && todoVisible.some((i) => i.id === raccourci.tache)
+  useEffect(() => {
+    if (!actif || !cibleVisible || dernierRaccourci.current === raccourci) return
+    const frame = requestAnimationFrame(() => {
+      const bouton = ligneVisee.current
+      if (!bouton || !bouton.getClientRects().length) return
+      dernierRaccourci.current = raccourci
+      montrerDans(bouton, 'center', false)
+      bouton.focus({ preventScroll: true })
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [actif, cibleVisible, raccourci])
 
   // courses : les idées, et la liste rangée par rayon
   const nomsListe = todo.map((i) => lireArticle(i.title).nom)
@@ -1048,24 +1069,19 @@ function Liste({ kind, actif }: { kind: ListKind; actif: boolean }) {
     const who = members.find((m) => m.id === i.assigned_to)
     const attente = i.id.startsWith('attente-')
     const art = lireArticle(i.title)
+    const evenement = tache ? evtDe(i.event_id) : undefined
     // courses : qui l'a ajouté (quand ce n'est pas moi), d'un petit visage
     const auteur = !tache && i.created_by && i.created_by !== me.id ? members.find((m) => m.id === i.created_by) : undefined
     return (
       <Ligne key={cleDe(i)} entre={nouvelles.current.has(cleDe(i))} partant={partants.includes(i.id)} adieu={adieux.includes(i.id)} range={ranges.includes(i.id)}>
         <Glisser actif={!tache && !editing && !attente} onRetirer={() => retirerAnime([i.id], true)}>
-        <div className={`flex items-center bg-carte ${arrivees.includes(cle(tache ? i.title : art.nom)) ? 'ligne-arrive' : ''} ${dernier || (!tache && !editing && !attente && estVague(art.nom)) ? '' : 'border-b border-trait'}`}>
+        <div className={`flex items-center bg-carte ${arrivees.includes(cle(tache ? i.title : art.nom)) ? 'ligne-arrive' : ''} ${dernier || evenement || (!tache && !editing && !attente && estVague(art.nom)) ? '' : 'border-b border-trait'}`}>
           {/* le gris du toucher s'arrête avant la quantité, avec un peu d'air (Elisa, 21 novembre) */}
-          <button onClick={(e) => basculer(i, e.currentTarget)} className={`presse-ligne flex min-h-[54px] min-w-0 flex-1 items-center gap-3 py-2 pl-4 pr-3 text-left ${!tache && !editing ? 'rounded-r-[16px]' : ''}`} aria-label={`Cocher ${i.title}${auteur ? `, ajouté par ${auteur.display_name}` : ''}`}>
+          <button ref={i.id === raccourci?.tache ? ligneVisee : undefined} onClick={(e) => basculer(i, e.currentTarget)} className={`presse-ligne flex min-h-[54px] min-w-0 flex-1 items-center gap-3 py-2 pl-4 pr-3 text-left ${i.id === raccourci?.tache ? 'focus:bg-teinte-doux' : ''} ${!tache && !editing ? 'rounded-r-[16px]' : ''}`} aria-label={`Cocher ${i.title}${auteur ? `, ajouté par ${auteur.display_name}` : ''}`}>
             {barres.includes(i.id) ? <span className="coche-saut flex h-[26px] w-[26px] shrink-0 items-center justify-center rounded-full bg-teinte text-white"><Check size={16} strokeWidth={3.2} /></span> : <Coche fait={false} />}
             <span className="min-w-0 flex-1">
               <span className="block text-corps"><span data-titre-ligne={cleDe(i)} className={barres.includes(i.id) ? 'barre-lente' : ''}>{tache ? i.title : art.nom}</span></span>
               {!tache && !editing && estVague(art.nom) && <span className="mt-0.5 block text-note font-semibold text-peche-fonce">{decomposes.includes(i.id) ? 'D’autres ?' : 'Lesquels ?'}</span>}
-              {tache && evtDe(i.event_id) && (
-                <span className="mt-0.5 flex items-center gap-1 text-note font-semibold text-teinte-fonce">
-                  <EventIcon event={evtDe(i.event_id)!} size={15} />
-                  <span className="truncate">{evtDe(i.event_id)!.kind === 'anniversaire' ? `Anniversaire de ${evtDe(i.event_id)!.title}` : evtDe(i.event_id)!.title} · {jourCourt(nextOccurrence(evtDe(i.event_id)!))}</span>
-                </span>
-              )}
             </span>
             {who && <Avatar m={who} size={28} />}
             {auteur && <span className="shrink-0 opacity-90" aria-hidden="true"><Avatar m={auteur} size={24} /></span>}
@@ -1080,6 +1096,15 @@ function Liste({ kind, actif }: { kind: ListKind; actif: boolean }) {
           )}
         </div>
         </Glisser>
+        {evenement && (
+          <div className={`pl-[49px] pr-3 pb-0.5 ${dernier ? '' : 'border-b border-trait'}`}>
+            <button type="button" className="presse flex min-h-11 max-w-full items-center gap-1.5 rounded-lg px-1 text-left text-note font-semibold text-teinte-fonce" onClick={() => (tap(), onEvenement(evenement))} aria-label={`Ouvrir ${titreCalendrier(evenement)} depuis cette tâche`}>
+              <EventIcon event={evenement} size={17} />
+              <span className="min-w-0 break-words">{titreCalendrier(evenement)} · {jourCourt(nextOccurrence(evenement))}</span>
+              <ChevronRight size={15} className="shrink-0" aria-hidden="true" />
+            </button>
+          </div>
+        )}
         {!tache && !editing && !attente && estVague(art.nom) && (
           <div className={`no-bar flex gap-1.5 overflow-x-auto pb-2.5 pl-[54px] pr-4 ${dernier ? '' : 'border-b border-trait'}`} role="group" aria-label={`Préciser ${art.nom}`}>
             {/* en premier, bien visible : on a pris ce qu'il fallait, « Légumes » s'en va */}
@@ -1569,9 +1594,11 @@ export default function Organize() {
   const [vue, setVue] = useState<Vue>('liste')
   const [adding, setAdding] = useState<{ day?: Date; kind?: EventKind; pour?: Member } | null>(null)
   const [open, setOpen] = useState<Ouvert | null>(null)
+  const [raccourciTaches, setRaccourciTaches] = useState<DemandeOrganiser>()
   // un widget demande l'agenda (et la fiche d'un événement), les tâches ou les courses
   useDemandeOrganiser((d) => {
     choisirSegment(d.seg)
+    setRaccourciTaches(d.seg === 'tache' ? d : undefined)
     if (d.seg === 'agenda') setVue('liste')
     const e = d.evt ? state.events.find((x) => x.id === d.evt) : undefined
     if (e) {
@@ -1590,6 +1617,7 @@ export default function Organize() {
     .map((e) => ({ e, at: nextOccurrence(e) }))
     .filter((x) => finDe(x.e, x.at) >= start) // un week-end commencé hier compte encore
     .sort(ordreAgenda)
+  const preparations = preparationsParEvenement(state.items)
   // les anniversaires dans leur carte ; la liste, ce sont les événements
   const annivs = tout.filter((x) => x.e.kind === 'anniversaire')
   const coming = tout.filter((x) => x.e.kind !== 'anniversaire')
@@ -1668,6 +1696,7 @@ export default function Organize() {
                     const today = dayLabel(at) === 'Aujourd’hui'
                     const suite = k > 0 && jourDe(list[k - 1].at) === jourDe(at)
                     const finDuJour = k === list.length - 1 || jourDe(list[k + 1].at) !== jourDe(at)
+                    const aPreparer = preparations.get(e.id) ?? 0
                     return (
                       <button
                         key={e.id}
@@ -1700,6 +1729,7 @@ export default function Organize() {
                               })()}
                             </span>
                             {e.lieu && <LieuEvt lieu={e.lieu} endroits={state.endroits} />}
+                            {aPreparer > 0 && <span className="block text-note font-semibold text-peche-fonce">{actionsAPreparer(aPreparer)}</span>}
                             {e.description && <span className="block truncate text-note text-brume">{e.description}</span>}
                           </span>
                           {e.members?.length ? <MemberStack ids={e.members} size={24} max={2} /> : null}<EventIcon event={e} size={32} className="shrink-0" />
@@ -1716,7 +1746,7 @@ export default function Organize() {
         ) : null}
         {listesVisitees.map((kind) => (
           <div key={kind} hidden={seg !== kind || undefined}>
-            <Liste kind={kind} actif={seg === kind} />
+            <Liste kind={kind} actif={seg === kind} raccourci={kind === 'tache' ? raccourciTaches : undefined} onEvenement={(e) => setOpen({ e, at: nextOccurrence(e) })} />
           </div>
         ))}
       </Screen>

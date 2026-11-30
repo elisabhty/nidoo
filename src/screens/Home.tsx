@@ -29,6 +29,7 @@ import { feel, tap } from '../lib/haptic'
 import { shareInvite } from '../lib/share'
 import { codeValable, voitLeCode } from '../lib/invitation'
 import { homeStories, type HomeStory } from '../lib/homeStories'
+import { actionsAPreparer, preparationsParEvenement } from '../lib/lienTaches'
 import { GAMES } from '../lib/jeux'
 import { PARTIES } from '../lib/parties'
 import { useHome } from '../lib/store'
@@ -45,7 +46,7 @@ type Open =
   | { k: 'dessin'; to?: string | null; carte?: string; tous?: boolean; depuisAccueil?: boolean }
   | { k: 'dessins'; start?: Drawing }
   | { k: 'etoiles' }
-  | { k: 'decor'; food?: boolean }
+  | { k: 'decor' }
   | { k: 'question' }
   | { k: 'defiPhoto' }
   | { k: 'photosMaison'; mode: 'add' | 'replace'; index?: number }
@@ -69,7 +70,7 @@ export function upcoming(events: ReturnType<typeof useHome>['state']['events'], 
 
 const PLAYED = SCENES_JOUEES
 
-export default function Home({ go, active = true }: { go: (t: Go) => void; active?: boolean }) {
+export default function Home({ go, ouvrirPublication, active = true }: { go: (t: Go, remonter?: boolean) => void; ouvrirPublication: (id: string) => void; active?: boolean }) {
   const { state, toast, run, api, reload } = useHome()
   const [sheet, setSheet] = useState<Open>(null)
   const [scene, setScene] = useState<HouseScene | null>(null)
@@ -115,7 +116,6 @@ export default function Home({ go, active = true }: { go: (t: Go) => void; activ
     }
   }
   const now = season()
-  const care = useCare(() => setSheet({ k: 'decor', food: true }))
   const petAnimal = usePet()
   const petted = pettedToday(state.starLog, me.id)
   const tours = myTurns(state)
@@ -123,43 +123,30 @@ export default function Home({ go, active = true }: { go: (t: Go) => void; activ
   const jeuAttendu = partieAttendue
     ? 'p1' in partieAttendue ? GAMES[partieAttendue.kind] : PARTIES[partieAttendue.kind]
     : undefined
-  // avec qui on joue (le premier des autres joueurs)
-  const adversaire = (p: (typeof tours)[number]) => {
-    const ids = 'p1' in p ? [p.p1, p.p2] : (p.players ?? [])
-    const autre = ids.find((id) => id !== me.id)
-    return autre ? members.find((m) => m.id === autre)?.display_name ?? '' : ''
-  }
   const prochain = upcoming(state.events, 1)[0] ?? null
   const histoires = homeStories(state, me.id, prochain)
   const evenementAvenir = histoires.find((h) => h.kind === 'evenement')
+  const aPreparer = evenementAvenir?.event ? preparationsParEvenement(state.items).get(evenementAvenir.event.id) ?? 0 : 0
   const nouvelle = histoires.find((h) => h.kind === 'photo' || h.kind === 'message')
-  const tachesRestantes = state.items.filter((i) => i.kind === 'tache' && !i.done).length
-  const organiser = (seg: 'agenda' | 'tache') => {
-    demanderOrganiser({ seg })
-    go('organiser')
+  const publicationId = nouvelle?.publicationId
+  const taches = state.items.filter((i) => i.kind === 'tache' && !i.done)
+  const tacheUnique = taches.length === 1 ? taches[0] : undefined
+  const responsable = members.find((m) => m.id === tacheUnique?.assigned_to)
+  const organiser = (seg: 'agenda' | 'tache', tache?: string) => {
+    demanderOrganiser({ seg, tache })
+    go('organiser', !tache)
   }
   const lieux = useLieux(aventAction)
+  const care = useCare(() => lieux.open({ k: 'centre', achat: { article: 'croquettes', retour: 'Retour à Maison' } }))
   // « À retenir » : seulement quand il y a quelque chose (une attention, une date proche, des tâches, une nouvelle)
   const [momentPresent, setMomentPresent] = useState(false)
   const lignesPourToi: ReactNode[] = [
-    ...(!simple && tours.length
-      ? [
-          <LigneMaison
-            key="jeu"
-            titre="À toi de jouer"
-            detail={jeuAttendu && partieAttendue ? `${jeuAttendu.name}${adversaire(partieAttendue) ? ` avec ${adversaire(partieAttendue)}` : ''}` : `${tours.length} parties t’attendent`}
-            icone={<img src={`./art/${jeuAttendu?.art ?? 'jeu-puissance4'}.webp`} alt="" className="h-8 w-8 object-contain" />}
-            teinte="jeu"
-            onClick={() => lieux.open({ k: 'jeux', game: partieAttendue?.id })}
-          />,
-        ]
-      : []),
     ...(evenementAvenir || simple
       ? [
           <LigneMaison
             key="agenda"
             titre={evenementAvenir?.title ?? 'Agenda'}
-            detail={evenementAvenir ? evenementAvenir.label : 'Voir les dates de la famille'}
+            detail={evenementAvenir ? [evenementAvenir.label, aPreparer ? actionsAPreparer(aPreparer) : ''].filter(Boolean).join(' · ') : 'Voir les dates de la famille'}
             icone={<CalendarDays size={20} />}
             teinte="peche"
             onClick={() => {
@@ -169,11 +156,18 @@ export default function Home({ go, active = true }: { go: (t: Go) => void; activ
           />,
         ]
       : []),
-    ...(!simple && tachesRestantes > 0
-      ? [<LigneMaison key="taches" titre={`${tachesRestantes} tâche${tachesRestantes > 1 ? 's' : ''} à faire`} detail="La liste de la maison" icone={<ListChecks size={20} />} teinte="menthe" onClick={() => organiser('tache')} />]
+    ...(!simple && taches.length > 0
+      ? [<LigneMaison
+          key="taches"
+          titre={tacheUnique?.title ?? `${taches.length} tâches à faire`}
+          detail={responsable ? responsable.id === me.id ? 'À faire · Pour toi' : `À faire · Pour ${responsable.display_name}` : 'À faire · La liste de la maison'}
+          icone={<ListChecks size={20} />}
+          teinte="menthe"
+          onClick={() => organiser('tache', tacheUnique?.id)}
+        />]
       : []),
-    ...(!simple && nouvelle
-      ? [<LigneMaison key="fil" titre={nouvelle.title} detail={`Dans le fil · ${nouvelle.label}`} icone={<PortraitNouvelle h={nouvelle} />} teinte="lavande" onClick={() => go('fil')} />]
+    ...(!simple && nouvelle && publicationId
+      ? [<LigneMaison key="fil" titre={nouvelle.title} detail={`Dans le fil · ${nouvelle.label}`} icone={<PortraitNouvelle h={nouvelle} />} teinte="lavande" onClick={() => ouvrirPublication(publicationId)} />]
       : []),
   ]
   const aRetenir = momentPresent || lignesPourToi.length > 0
@@ -188,9 +182,11 @@ export default function Home({ go, active = true }: { go: (t: Go) => void; activ
   const lieuxMaison = [
     {
       k: 'jeux' as const,
-      label: 'Jeux',
-      icon: <Art name="jeu-puissance4" size={44} />,
-      etat: tours.length ? 'Ton tour !' : 'À plusieurs',
+      label: jeuAttendu?.name ?? 'Jeux',
+      icon: <Art name={jeuAttendu?.art ?? 'jeu-puissance4'} size={44} />,
+      etat: partieAttendue ? 'À toi de jouer' : tours.length > 1 ? `${tours.length} parties` : 'À plusieurs',
+      action: jeuAttendu ? `Reprendre ${jeuAttendu.name}` : undefined,
+      game: partieAttendue?.id,
       attend: tours.length > 0,
     },
     {
@@ -364,12 +360,19 @@ export default function Home({ go, active = true }: { go: (t: Go) => void; activ
           {/* les lieux juste sous « Créer une attention » (demande d'Elisa, 29 novembre) */}
           {!simple && (
             <section className="mx-4 mt-5" aria-labelledby="home-lieux">
-              <h2 id="home-lieux" className="mb-2 px-1 font-rond text-titre3">Dans la maison</h2>
+              <div className="mb-2 flex flex-wrap items-center justify-between gap-x-2 px-1">
+                <h2 id="home-lieux" className="font-rond text-titre3">Dans la maison</h2>
+                {partieAttendue && (
+                  <button type="button" onClick={() => (tap(), lieux.open({ k: 'jeux' }))} className="presse min-h-11 rounded-lg px-1 text-note font-bold text-teinte-fonce">
+                    Tous les jeux
+                  </button>
+                )}
+              </div>
               {/* chaque lieu dit d'un mot où il en est (« Miel a faim », « À arroser ») : on comprend tout de suite
                   ce qu'il y a à faire, et ce qui attend est en couleur */}
               <div className="maison-lieux maison-lieux-4">
-                {lieuxMaison.map(({ k, label, icon, etat, attend }) => (
-                  <button key={k} type="button" onClick={() => (tap(), lieux.open({ k }))} className="maison-lieu presse" aria-label={`${label} : ${etat}`}>
+                {lieuxMaison.map(({ k, label, icon, etat, attend, action, game }) => (
+                  <button key={k} type="button" onClick={() => (tap(), lieux.open({ k, game }))} className="maison-lieu presse" aria-label={action ?? `${label} : ${etat}`}>
                     <span className="maison-lieu-image" aria-hidden="true">{icon}</span>
                     <span className="maison-lieu-nom text-note font-extrabold text-encre" aria-hidden="true">{label}</span>
                     <span className={`-mt-1 line-clamp-1 text-legende font-semibold ${attend ? 'text-[#A4502A]' : 'text-brume'}`} aria-hidden="true">{etat}</span>
@@ -396,9 +399,7 @@ export default function Home({ go, active = true }: { go: (t: Go) => void; activ
             </section>
           ) : null}
 
-          {/* Pour toi (Elisa, 29 nov. : « pousser très très loin » la clarté) : une seule liste, dans l'ordre de ce qui
-              compte maintenant (une attention reçue ou un anniversaire, ton tour dans un jeu, la date qui arrive, les
-              tâches, la dernière nouvelle du fil), quatre lignes au plus. Rien : la partie se replie. */}
+          {/* Les rappels apparaissent seulement lorsqu’il y a quelque chose à consulter. */}
           <Volet ouvert={aRetenir}>
           <section className="mx-4 mt-6 min-w-0" aria-labelledby="home-pour-toi">
             <h2 id="home-pour-toi" className="mb-2 px-1 font-rond text-titre3">Pour toi</h2>
@@ -443,7 +444,7 @@ export default function Home({ go, active = true }: { go: (t: Go) => void; activ
       {sheet?.k === 'naissance' && <MonAnniversaireSheet onClose={() => setSheet(null)} />}
       {sheet?.k === 'perso' && <PersonnageSheet onClose={() => setSheet(null)} />}
       {sheet?.k === 'widgets' && <WidgetsSheet onClose={() => setSheet(null)} />}
-      {sheet?.k === 'decor' && <DecorPage food={sheet.food} onClose={() => setSheet(null)} />}
+      {sheet?.k === 'decor' && <DecorPage onClose={() => setSheet(null)} />}
       {!sheet && gone && (
         <GoneSheet
           entry={gone.entry}
@@ -466,7 +467,7 @@ function LigneMaison({
   titre: string
   detail: string
   icone: ReactNode
-  teinte: 'lavande' | 'peche' | 'menthe' | 'jeu'
+  teinte: 'lavande' | 'peche' | 'menthe'
   onClick: () => void
   accueil?: boolean
 }) {

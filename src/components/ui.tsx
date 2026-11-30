@@ -99,12 +99,48 @@ export function Screen({ title, trailing, leading, children, compact = false }: 
   )
 }
 
+function encadrerFocus(dialogue: HTMLElement, contenu: HTMLElement, fermer: () => void) {
+  const avant = document.activeElement instanceof HTMLElement ? document.activeElement : null
+  const frame = requestAnimationFrame(() => {
+    if (!contenu.contains(document.activeElement)) contenu.focus({ preventScroll: true })
+  })
+  function touche(e: KeyboardEvent) {
+    if (e.defaultPrevented || (e.key !== 'Escape' && e.key !== 'Tab')) return
+    const dialogues = Array.from(document.querySelectorAll<HTMLElement>('[role="dialog"], [role="alertdialog"]')).filter((el) => el.getClientRects().length > 0)
+    if (dialogues[dialogues.length - 1] !== dialogue) return
+    if (e.key === 'Escape') {
+      e.preventDefault()
+      fermer()
+      return
+    }
+    const controles = Array.from(contenu.querySelectorAll<HTMLElement>('button, input, textarea, select, a[href], [tabindex="0"]'))
+      .filter((el) => el.tabIndex >= 0 && !el.matches(':disabled') && !el.closest('[aria-hidden="true"], [inert]') && el.getClientRects().length > 0)
+    const premier = controles[0]
+    const dernier = controles[controles.length - 1]
+    const actif = document.activeElement
+    const aLaLimite = actif === contenu || !contenu.contains(actif) || actif === (e.shiftKey ? premier : dernier)
+    if (aLaLimite || !premier) {
+      e.preventDefault()
+      const cible = e.shiftKey ? dernier : premier
+      cible?.focus()
+    }
+  }
+  window.addEventListener('keydown', touche)
+  return () => {
+    cancelAnimationFrame(frame)
+    window.removeEventListener('keydown', touche)
+    if (avant?.isConnected) avant.focus({ preventScroll: true })
+  }
+}
+
 /** Page iOS qui glisse par-dessus l'écran : « Retour » en haut à gauche, grand titre qui se replie au défilement. */
 export function Page({ title, back = 'Retour', onClose, trailing, children, scrollKey }: { title: string; back?: string; onClose: () => void; trailing?: ReactNode; children: ReactNode; scrollKey?: string }) {
   const [scrolled, setScrolled] = useState(false)
   const body = useRef<HTMLDivElement>(null)
   const page = useRef<HTMLDivElement>(null)
   const grandTitre = useRef<HTMLHeadingElement>(null)
+  const close = useRef(onClose)
+  close.current = onClose
   // un titre un peu long (« Où sont mes proches ? » sur un petit iPhone) rapetisse un peu pour tenir sur une ligne,
   // jusqu'à 29 px ; plus long encore, il passe à la ligne à sa taille
   useLayoutEffect(() => {
@@ -136,18 +172,10 @@ export function Page({ title, back = 'Retour', onClose, trailing, children, scro
     body.current?.scrollTo({ top: 0 })
   }, [scrollKey])
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape' || e.defaultPrevented) return
-      const dialogs = Array.from(document.querySelectorAll<HTMLElement>('[role="dialog"], [role="alertdialog"]')).filter((el) => el.getClientRects().length > 0)
-      if (dialogs[dialogs.length - 1] !== page.current) return
-      e.preventDefault()
-      onClose()
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [onClose])
+    if (page.current) return encadrerFocus(page.current, page.current, () => close.current())
+  }, [])
   return (
-    <div ref={page} className="anim-glisse absolute inset-0 z-40 bg-fond shadow-[-8px_0_30px_rgba(29,26,43,0.12)]" role="dialog" aria-modal="true" aria-label={title}>
+    <div ref={page} tabIndex={-1} className="anim-glisse absolute inset-0 z-40 bg-fond outline-none shadow-[-8px_0_30px_rgba(29,26,43,0.12)]" role="dialog" aria-modal="true" aria-label={title}>
       <div className="barre-etat pointer-events-none absolute inset-x-0 top-0 z-30 bg-fond" style={{ height: 'var(--sat)' }} aria-hidden="true" />
       <div
         className={`ios-topbar absolute inset-x-0 top-0 z-20 transition-[background-color,backdrop-filter,border-color] duration-200 ${scrolled ? 'ios-toolbar-active' : 'border-b border-transparent'}`}
@@ -214,21 +242,7 @@ export function Sheet({ title, onClose, children, tall = false, footer, cacherBa
   const close = useRef(onClose)
   close.current = onClose
   useEffect(() => {
-    const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null
-    const frame = requestAnimationFrame(() => panel.current?.focus({preventScroll:true}))
-    const onKey = (e: KeyboardEvent) => {
-      const dialogs = Array.from(document.querySelectorAll<HTMLElement>('[role="dialog"], [role="alertdialog"]')).filter(el => el.getClientRects().length > 0)
-      if (dialogs[dialogs.length - 1] !== root.current) return
-      if (e.key === 'Escape') { e.preventDefault(); close.current(); return }
-      if (e.key !== 'Tab') return
-      const controls = Array.from(panel.current?.querySelectorAll<HTMLElement>('button:not([disabled]), input:not([disabled]), textarea:not([disabled]), select:not([disabled]), a[href], [tabindex="0"]') ?? []).filter(el => el.getClientRects().length > 0)
-      if (!controls.length) { e.preventDefault(); return }
-      const first = controls[0], last = controls[controls.length - 1]
-      if (e.shiftKey && (document.activeElement === first || document.activeElement === panel.current)) {e.preventDefault(); last.focus()}
-      else if (!e.shiftKey && (document.activeElement === last || document.activeElement === panel.current)) {e.preventDefault(); first.focus()}
-    }
-    window.addEventListener('keydown', onKey)
-    return () => {cancelAnimationFrame(frame); window.removeEventListener('keydown',onKey); if(previous?.isConnected) previous.focus({preventScroll:true})}
+    if (root.current && panel.current) return encadrerFocus(root.current, panel.current, () => close.current())
   }, [])
   const end = (e: {clientY: number}) => {
     const distance = start.current === null ? 0 : Math.max(0,e.clientY - start.current)
