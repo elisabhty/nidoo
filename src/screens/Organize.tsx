@@ -1,5 +1,5 @@
 import { ListPages, useListPage } from '../components/listNavigation'
-import { BookOpen, Check, ChevronDown, ChevronLeft, ChevronRight, Ellipsis, History, MapPin, Mic, Minus, Plus, ShoppingCart, Trash2, Users, X } from 'lucide-react'
+import { BookOpen, Check, ChevronDown, ChevronLeft, ChevronRight, Ellipsis, History, MapPin, Mic, Minus, Plus, ShoppingCart, Sparkles, Users, X } from 'lucide-react'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MutableRefObject, type ReactNode } from 'react'
 import { additionner, AUTRES, cle, completer, comprendre, decouperListe, ecrireArticle, estVague, historique, iconeDe, precisions, lireArticle, memeArticle, lireQte, moinsUn, plusUn, pourAllerAvec, qteCourte, qteLisible, RAYONS, rayonDe, retenir, souvent } from '../lib/courses'
 import { occasionProche, recetteDe, recettesAvec, recettesDe, recettesDuMoment, type Recette } from '../lib/recettes'
@@ -432,22 +432,25 @@ function Ligne({ children, partant = false, range = false, adieu = false, entre 
 const garderLeClavier = (e: React.PointerEvent) => e.preventDefault()
 
 /** − 2 + : la quantité d'un article, d'un toucher, au pas de l'article (œufs de 6 en 6, pommes de 0,5 kg en 0,5 kg).
- *  Au plus bas, le − devient une poubelle : il retire l'article (Elisa, 21 novembre : « à 1, le − ne fait rien »). */
-function Quantite({ qte, nom, onChange, onRetirer }: { qte: string; nom: string; onChange: (q: string) => void; onRetirer: () => void }) {
+ *  Au plus bas, le − s'éteint : retirer un article se fait à part (le glisser vers la gauche, ou « Modifier »), pour ne
+ *  pas le perdre d'un toucher de trop (Elisa, 30 nov. : « pas de poubelle rouge à la place du − »). Sur un lilas très
+ *  clair, comme le reste de la page. */
+function Quantite({ qte, nom, onChange }: { qte: string; nom: string; onChange: (q: string) => void }) {
   const q = lireQte(qte)
   if (!q) return <span className="ml-2.5 mr-3 shrink-0 rounded-full bg-teinte-doux px-2.5 py-1 text-note font-bold text-teinte-fonce">{qte}</span>
   const moins = moinsUn(nom, qte)
   const plus = plusUn(nom, qte)
   return (
-    <span className="ml-2.5 mr-2.5 flex shrink-0 items-center rounded-full bg-remplissage p-0.5" role="group" aria-label={`Quantité de ${nom}`}>
+    <span className="ml-2.5 mr-2.5 flex shrink-0 items-center rounded-full bg-[#F3EEFB] p-0.5" role="group" aria-label={`Quantité de ${nom}`}>
       <button
         type="button"
         onPointerDown={garderLeClavier}
-        onClick={() => (select(), moins === null ? onRetirer() : onChange(moins))}
-        aria-label={moins === null ? `Retirer ${nom} de la liste` : `Moins de ${nom}`}
-        className={`presse cible flex h-8 w-8 items-center justify-center rounded-full ${moins === null ? 'text-rouge' : 'text-teinte-fonce'}`}
+        onClick={() => moins !== null && (select(), onChange(moins))}
+        disabled={moins === null}
+        aria-label={`Moins de ${nom}`}
+        className="presse cible flex h-8 w-8 items-center justify-center rounded-full text-teinte-fonce disabled:opacity-30"
       >
-        {moins === null ? <Trash2 key="poubelle" size={15} strokeWidth={2.4} className="anim-pop" /> : <Minus size={16} strokeWidth={3} />}
+        <Minus size={16} strokeWidth={3} />
       </button>
       {/* de l'air de chaque côté de la quantité (Elisa, 29 nov. : « le kg est trop rapproché du + ») */}
       <span key={qte} className="anim-pop min-w-[30px] whitespace-nowrap px-2 text-center text-sous font-extrabold text-encre" aria-live="polite">{qteCourte(q)}</span>
@@ -573,6 +576,12 @@ function Glisser({ actif, onRetirer, children }: { actif: boolean; onRetirer: ()
       {children}
     </div>
   )
+}
+
+/** Une couleur pastel par rayon (Elisa, 30 nov.) : vert les fruits et légumes, bleu le frais, pêche la boulangerie… */
+const COULEUR_RAYON: Record<string, string> = {
+  fruits: '#E2F2DF', boulangerie: '#FCE7D9', boucherie: '#FBE3E4', cremerie: '#E1EDFB', traiteur: '#E6F3EC', epicerie: '#F4ECDD',
+  sucre: '#FFF0D2', boissons: '#DDF2F4', bebe: '#FCE8F1', hygiene: '#EEE6FA', maison: '#E9E8F7', animaux: '#F3EAE2', surgeles: '#E3ECFA', autres: '#EFEDF5',
 }
 
 /** Les rayons qu'on a repliés (sur cet appareil). */
@@ -1037,7 +1046,7 @@ function Liste({ kind, actif, raccourci, onEvenement }: { kind: ListKind; actif:
             {auteur && <span className="shrink-0 opacity-90" aria-hidden="true"><Avatar m={auteur} size={24} /></span>}
           </button>
           {/* « Légumes » n'a pas de quantité : on le décompose */}
-          {!tache && !editing && !attente && !estVague(art.nom) && <Quantite qte={art.qte} nom={art.nom} onChange={(q) => changerQuantite(i, q)} onRetirer={() => retirerAnime([i.id])} />}
+          {!tache && !editing && !attente && !estVague(art.nom) && <Quantite qte={art.qte} nom={art.nom} onChange={(q) => changerQuantite(i, q)} />}
           {!tache && attente && art.qte && <span className="ml-2.5 mr-3 shrink-0 text-note font-bold text-brume">{qteLisible(art.qte)}</span>}
           {editing && (
             <button onClick={() => retirerAnime([i.id])} className="presse mr-2 flex min-h-11 items-center rounded-full bg-rouge/10 px-3 text-note font-semibold text-rouge" aria-label={`Retirer ${i.title}`}>
@@ -1177,17 +1186,24 @@ function Liste({ kind, actif, raccourci, onEvenement }: { kind: ListKind; actif:
         {!tache && (
           <Volet ouvert={!title.trim()}>
             <div className="pt-3">
-              {/* sur une seule ligne : les suggestions, l'historique, les recettes */}
-              <div className="flex items-center gap-1.5">
-                <button type="button" aria-expanded={suggestionsOuvertes} aria-controls="course-suggestions" onClick={() => (select(), setSuggestionsOuvertes((on) => !on))} className="presse flex min-h-11 min-w-0 flex-1 items-center gap-0.5 rounded-full pl-1 text-note font-bold text-teinte-fonce">
-                  <span className="truncate">Suggestions</span> <ChevronRight size={16} className={`shrink-0 transition-transform duration-200 ${suggestionsOuvertes ? 'rotate-90' : ''}`} aria-hidden="true" />
-                </button>
-                <button type="button" onClick={() => (select(), setHisto('recents'))} className="presse flex min-h-11 shrink-0 items-center gap-1 rounded-full bg-teinte-doux px-2.5 text-note font-bold text-teinte-fonce">
-                  <History size={15} aria-hidden="true" /> Historique
-                </button>
-                <button type="button" onClick={() => (select(), setToutesRecettes(true))} className="presse flex min-h-11 shrink-0 items-center gap-1 rounded-full bg-peche-doux px-2.5 text-note font-bold text-peche-fonce">
-                  <BookOpen size={15} aria-hidden="true" /> Recettes
-                </button>
+              {/* trois tuiles égales : les suggestions (s'ouvrent dessous), l'historique, les recettes (Elisa, 30 nov.) */}
+              <div className="grid grid-cols-3 gap-2">
+                {[
+                  { k: 'sugg', label: 'Suggestions', icone: <Sparkles size={19} strokeWidth={2.3} />, actif: suggestionsOuvertes, go: () => setSuggestionsOuvertes((on) => !on) },
+                  { k: 'histo', label: 'Historique', icone: <History size={19} strokeWidth={2.3} />, actif: false, go: () => setHisto('recents') },
+                  { k: 'rec', label: 'Recettes', icone: <BookOpen size={19} strokeWidth={2.3} />, actif: false, go: () => setToutesRecettes(true) },
+                ].map((t) => (
+                  <button
+                    key={t.k}
+                    type="button"
+                    onClick={() => (select(), t.go())}
+                    {...(t.k === 'sugg' ? { 'aria-expanded': suggestionsOuvertes, 'aria-controls': 'course-suggestions' } : {})}
+                    className={`presse flex min-h-[60px] flex-col items-center justify-center gap-1 rounded-[14px] text-note font-semibold transition-colors duration-200 ${t.actif ? 'bg-teinte text-white' : 'bg-[#F3EEFB] text-teinte-fonce'}`}
+                  >
+                    {t.icone}
+                    {t.label}
+                  </button>
+                ))}
               </div>
               <div id="course-suggestions" hidden={!suggestionsOuvertes} className="pt-2">
                 {tuiles.length > 0 && (
@@ -1346,7 +1362,7 @@ function Liste({ kind, actif, raccourci, onEvenement }: { kind: ListKind; actif:
           return (
             <div key={r.key}>
               <button type="button" onClick={() => basculerRayon(r.key)} aria-expanded={!ferme} className="presse mb-1 mt-3 flex min-h-11 w-full items-center gap-2 px-5 text-left">
-                <span className="flex h-7 w-7 items-center justify-center rounded-[9px] bg-carte text-[15px] ring-1 ring-inset ring-trait" aria-hidden="true">{r.emoji}</span>
+                <span className="flex h-7 w-7 items-center justify-center rounded-[9px] text-[15px]" style={{ background: COULEUR_RAYON[r.key] ?? '#EFEDF5' }} aria-hidden="true">{r.emoji}</span>
                 <span className="flex-1 text-sous font-bold">{r.label}</span>
                 <span className="text-note font-semibold text-brume">{dans.length}</span>
                 <ChevronDown size={17} strokeWidth={2.4} className={`text-brume transition-transform duration-300 ${ferme ? '-rotate-90' : ''}`} aria-hidden="true" />
@@ -1395,6 +1411,8 @@ function Liste({ kind, actif, raccourci, onEvenement }: { kind: ListKind; actif:
         </>
       )}
       {tache && <ListPages {...navigation} label="Pages des tâches" />}
+      {/* un peu d'air sous le dernier article : la barre des onglets n'en cache aucun (Elisa, 30 nov.) */}
+      <div aria-hidden="true" className="h-8" />
       <AuDessus>
         {/* le mode courses (la revue du 30 nov.) : au magasin, la liste en grand, rayon par rayon, l'écran qui reste
             allumé ; on coche d'un toucher, la barre avance ; à la fin, on vide le panier */}
