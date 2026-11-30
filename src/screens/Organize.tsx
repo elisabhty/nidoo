@@ -1036,7 +1036,7 @@ function Liste({ kind, actif, raccourci, onEvenement }: { kind: ListKind; actif:
         <Glisser actif={!tache && !editing && !attente} onRetirer={() => retirerAnime([i.id], true)}>
         <div className={`flex items-center bg-carte ${arrivees.includes(cle(tache ? i.title : art.nom)) ? 'ligne-arrive' : ''} ${dernier || evenement || (!tache && !editing && !attente && estVague(art.nom)) ? '' : 'border-b border-trait'}`}>
           {/* le gris du toucher s'arrête avant la quantité, avec un peu d'air (Elisa, 21 novembre) */}
-          <button ref={i.id === raccourci?.tache ? ligneVisee : undefined} onClick={(e) => basculer(i, e.currentTarget)} className={`presse-ligne flex min-h-[54px] min-w-0 flex-1 items-center gap-3 py-2 pl-4 pr-3 text-left ${i.id === raccourci?.tache ? 'focus:bg-teinte-doux' : ''} ${!tache && !editing ? 'rounded-r-[16px]' : ''}`} aria-label={`Cocher ${i.title}${auteur ? `, ajouté par ${auteur.display_name}` : ''}`}>
+          <button ref={i.id === raccourci?.tache ? ligneVisee : undefined} onClick={(e) => basculer(i, e.currentTarget)} className={`presse-ligne flex min-w-0 flex-1 items-center gap-3 pl-4 pr-3 text-left ${evenement ? 'min-h-[44px] pb-0 pt-2' : 'min-h-[54px] py-2'} ${i.id === raccourci?.tache ? 'focus:bg-teinte-doux' : ''} ${!tache && !editing ? 'rounded-r-[16px]' : ''}`} aria-label={`Cocher ${i.title}${auteur ? `, ajouté par ${auteur.display_name}` : ''}`}>
             {barres.includes(i.id) ? <span className="coche-saut flex h-[26px] w-[26px] shrink-0 items-center justify-center rounded-full bg-teinte text-white"><Check size={16} strokeWidth={3.2} /></span> : <Coche fait={false} />}
             <span className="min-w-0 flex-1">
               <span className="block text-corps"><span data-titre-ligne={cleDe(i)} className={barres.includes(i.id) ? 'barre-lente' : ''}>{tache ? i.title : art.nom}</span></span>
@@ -1056,8 +1056,9 @@ function Liste({ kind, actif, raccourci, onEvenement }: { kind: ListKind; actif:
         </div>
         </Glisser>
         {evenement && (
-          <div className={`pl-[49px] pr-3 pb-0.5 ${dernier ? '' : 'border-b border-trait'}`}>
-            <button type="button" className="presse flex min-h-11 max-w-full items-center gap-1.5 rounded-lg px-1 text-left text-note font-semibold text-teinte-fonce" onClick={() => (tap(), onEvenement(evenement))} aria-label={`Ouvrir ${titreCalendrier(evenement)} depuis cette tâche`}>
+          // juste sous le nom de la tâche, sans grand vide entre les deux (Elisa, 30 nov.)
+          <div className={`pl-[49px] pr-3 pb-1.5 ${dernier ? '' : 'border-b border-trait'}`}>
+            <button type="button" className="presse flex min-h-8 max-w-full items-center gap-1.5 rounded-lg px-1 text-left text-note font-semibold text-teinte-fonce" onClick={() => (tap(), onEvenement(evenement))} aria-label={`Ouvrir ${titreCalendrier(evenement)} depuis cette tâche`}>
               <EventIcon event={evenement} size={17} />
               <span className="min-w-0 break-words">{titreCalendrier(evenement)} · {jourCourt(nextOccurrence(evenement))}</span>
               <ChevronRight size={15} className="shrink-0" aria-hidden="true" />
