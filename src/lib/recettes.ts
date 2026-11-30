@@ -348,6 +348,11 @@ export function preparons(o: { key: Occasion; label: string }): string {
 
 // ───────── Rapides ─────────
 
+/** Les recettes qui ont leur photo (public/art/recettes/<id>.webp) ; les autres gardent leur dessin sur fond pastel.
+ *  La première, en essai (Elisa, 30 nov. : « pour une recette en exemple, génère le plat de couverture ») : la tartiflette. */
+const PHOTOS = new Set(['W07', 'Q09', 'Q29'])
+export const photoDe = (r: Recette) => (PHOTOS.has(r.id) ? `./art/recettes/${r.id}.webp` : null)
+
 /** Les recettes prêtes en 30 minutes environ (la revue des recettes, 30 nov. : un filtre « Rapide »). */
 const RAPIDES = new Set(['Q02', 'Q06', 'Q07', 'Q09', 'Q13', 'Q14', 'Q18', 'Q21', 'Q22', 'Q29', 'Q31', 'Q32', 'Q34', 'Q36', 'Q37', 'Q38', 'Q41', 'FR3', 'TN1', 'TN2', 'TN3', 'DE1', 'CI1', 'MX1', 'TH1', 'US1', 'D01', 'D11', 'D18', 'D21', 'D24', 'E03', 'E04', 'E05', 'E08'])
 export const estRapide = (r: Recette) => RAPIDES.has(r.id)

@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { choc, select, success, tap } from '../lib/haptic'
 import { lookOf } from '../lib/look'
 import { qteLisible } from '../lib/courses'
-import { CATEGORIES, chercherRecettes, estRapide, OCCASIONS, LES_RECETTES, PAYS, preparons, recettesDuMonde, recettesRapides, REGIONS, lignesDe, occasionsAVenir, portionsFamille, recettesDe, recettesDuMoment, service, type Categorie, type Ligne, type Occasion, type Recette } from '../lib/recettes'
+import { CATEGORIES, chercherRecettes, estRapide, photoDe, OCCASIONS, LES_RECETTES, PAYS, preparons, recettesDuMonde, recettesRapides, REGIONS, lignesDe, occasionsAVenir, portionsFamille, recettesDe, recettesDuMoment, service, type Categorie, type Ligne, type Occasion, type Recette } from '../lib/recettes'
 import { useSauvegardees } from '../lib/recettesSauvegardees'
 import { useHome } from '../lib/store'
 import { Avatar, Btn, Sheet } from './ui'
@@ -111,8 +111,10 @@ export function RecetteSheet({ recette, onClose, onAjouter, dejaDansLaListe }: {
         </Btn>
       }
     >
+      {/* sa photo, quand elle en a une : en grand, en haut de la fiche */}
+      {photoDe(recette) && <img src={photoDe(recette)!} alt="" className="anim-entre mb-3.5 block aspect-[16/9] w-full rounded-[20px] object-cover shadow-carte" />}
       <div className="flex items-center gap-3.5 pt-1">
-        <span className="anim-pop flex h-[68px] w-[68px] shrink-0 items-center justify-center rounded-[22px] bg-peche-doux text-[38px]" aria-hidden="true">{recette.emoji}</span>
+        {!photoDe(recette) && <span className="anim-pop flex h-[68px] w-[68px] shrink-0 items-center justify-center rounded-[22px] bg-peche-doux text-[38px]" aria-hidden="true">{recette.emoji}</span>}
         <div className="min-w-0 flex-1">
           <p className="font-rond text-titre2 leading-tight">{recette.nom}</p>
           <p className="mt-0.5 text-note text-brume">
@@ -289,7 +291,11 @@ export function RecettesSheet({ onClose, onChoisir, occasion: occasionDepart }: 
       <div key={r.id} className="relative min-w-0">
         <button type="button" onClick={() => (select(), onChoisir(r))} className="presse flex h-full w-full flex-col overflow-hidden rounded-[18px] bg-carte text-left shadow-carte">
           <span className="relative flex aspect-[16/11] w-full items-center justify-center" style={{ background: FONDS[r.cat] }}>
-            <span className="text-[50px] leading-none drop-shadow-[0_6px_8px_rgba(29,26,43,0.16)]" aria-hidden="true">{r.emoji}</span>
+            {photoDe(r) ? (
+              <img src={photoDe(r)!} alt="" loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover" />
+            ) : (
+              <span className="text-[50px] leading-none drop-shadow-[0_6px_8px_rgba(29,26,43,0.16)]" aria-hidden="true">{r.emoji}</span>
+            )}
             {pays && <span className="absolute bottom-2 left-2 rounded-full bg-white/85 px-1.5 py-0.5 text-[13px] leading-none" title={pays.label} aria-hidden="true">{pays.drapeau}</span>}
           </span>
           <span className="flex flex-1 flex-col px-3 pb-3 pt-2.5">

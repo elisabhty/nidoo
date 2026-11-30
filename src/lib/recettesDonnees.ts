@@ -276,7 +276,7 @@ Farine 150 g P
 Levure chimique P
 Huile P
 
-# Q29 | Galettes complètes | quotidien | pers | 1-12 | 🥞 | galette complete, galettes, galettes bretonnes, galette de sarrasin | chandeleur | france
+# Q29 | Galettes complètes | quotidien | pers | 1-12 | 🍳 | galette complete, galettes, galettes bretonnes, galette de sarrasin | chandeleur | france
 Farine de sarrasin 50 g
 Jambon 2 tranche
 Fromage râpé 40 g
