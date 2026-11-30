@@ -62,7 +62,7 @@ export function DefisDuJour({ avent, onOpen, enHaut = false }: { avent: null | {
   const aGagner = lignes.filter((l) => !l.fait).reduce((n, l) => n + l.etoiles, 0)
   const tousFaits = faits === lignes.length
   return (
-    <section className={enHaut ? 'mt-3' : 'mt-6'} aria-labelledby="home-defis">
+    <section className={enHaut ? 'mt-[11px]' : 'mt-[21px]'} aria-labelledby="home-defis">
       <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2 px-1">
         <h2 id="home-defis" className="font-rond text-titre3">Défis du jour</h2>
         {/* où on en est : ce qu'il reste à gagner, puis « 2 sur 3 » */}
@@ -76,7 +76,7 @@ export function DefisDuJour({ avent, onOpen, enHaut = false }: { avent: null | {
         // tout est fait : une seule ligne qui félicite, les défis en petit (on peut encore lire les réponses)
         <div className="maison-defis-faits">
           <span className="flex min-w-0 flex-1 items-center gap-2.5">
-            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#DDF1E4] text-[#24704A]" aria-hidden="true"><Check size={19} strokeWidth={3} /></span>
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-vert-doux text-vert-fonce" aria-hidden="true"><Check size={19} strokeWidth={3} /></span>
             <span className="min-w-0">
               <span className="block text-sous font-extrabold leading-tight">Bravo, tout est fait !</span>
               <span className="block text-note text-brume">De nouveaux défis demain</span>
@@ -100,9 +100,9 @@ export function DefisDuJour({ avent, onOpen, enHaut = false }: { avent: null | {
               aria-label={[l.titre, l.texte, l.aide, l.fait ? 'Terminé' : `${l.etoiles} étoiles à gagner`].filter(Boolean).join('. ')}
               className={`maison-defi maison-defi-${l.k} presse ${l.fait ? 'maison-defi-fait' : ''}`}
             >
-              <span className="maison-defi-visuel" aria-hidden="true"><Art name={l.art} size={42} /></span>
+              <span className="maison-defi-visuel" aria-hidden="true"><Art name={l.art} size={l.k === 'mot' ? 54 : 42} /></span>
               <span className="min-w-0">
-                <span className="block text-sous font-extrabold leading-tight">{l.titre}</span>
+                <span className="maison-defi-titre">{l.titre}</span>
                 <span className="maison-defi-detail mt-0.5 line-clamp-3 text-legende font-semibold leading-snug">{l.aide ?? l.texte}</span>
               </span>
               {l.fait ? (

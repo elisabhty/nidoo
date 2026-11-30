@@ -303,6 +303,7 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
 
   const prenom = name.trim()
   const header = step !== 'bonjour' && step !== 'invite'
+  const pastel = step === 'bonjour' || step === 'connexion'
   const pied = ((): { label: string; ok: boolean; go: () => void; passer?: boolean } | null => {
     switch (step) {
       case 'prenom':
@@ -330,14 +331,14 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
   })()
 
   return (
-    <div data-feuilles data-fond-clavier="#5132B4" className={`ob relative flex h-full flex-col ${step === 'bonjour' ? 'ob-bienvenue' : ''}`} style={{ paddingTop: 'var(--sat)' }}>
+    <div data-feuilles data-fond-clavier={pastel ? undefined : '#5132B4'} className={`ob relative flex h-full flex-col ${pastel ? 'ob-pastel' : ''} ${step === 'bonjour' ? 'ob-bienvenue' : ''}`} style={{ paddingTop: 'var(--sat)' }}>
       {header && (
         <div className="shrink-0 px-5">
           <div className="grid h-[52px] grid-cols-[1fr_auto_1fr] items-center">
-            <button type="button" onClick={back} disabled={busy || checking} className="presse -ml-2 flex h-11 w-fit items-center gap-0.5 pr-2 text-sous font-bold text-white disabled:opacity-60">
+            <button type="button" onClick={back} disabled={busy || checking} className="presse -ml-2 flex h-11 w-fit items-center gap-0.5 rounded-lg pr-2 text-sous font-bold disabled:opacity-60">
               <ChevronLeft size={21} strokeWidth={2.6} aria-hidden="true" /> {rang === 1 && onCancel ? 'Annuler' : 'Retour'}
             </button>
-            <p className="text-center text-note font-bold text-white/90">Étape {rang} sur {etapes.length}</p>
+            <p className="ob-etape-compte text-center text-note font-bold">Étape {rang} sur {etapes.length}</p>
           </div>
           <div className="ob-traits" style={{ gridTemplateColumns: `repeat(${etapes.length}, 1fr)` }} aria-hidden="true">
             {etapes.map((s, i) => (
@@ -664,27 +665,30 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
           )}
 
           {step === 'connexion' && (
-            <div className="flex flex-1 flex-col px-5 pb-5 pt-5">
-              <Titre avant="Confirme ta " mot={rejoint ? 'demande' : 'maison'} />
+            <main className="mx-auto flex w-full max-w-[390px] flex-1 flex-col px-5 pb-5 pt-7">
+              <h1 className="ob-titre text-center outline-none">Confirme ta {rejoint ? 'demande' : 'maison'}</h1>
               <p className="ob-sous mt-2 text-center">
                 {rejoint ? 'Un responsable de la maison devra accepter ta demande.' : 'Tu pourras inviter tes proches dès que ta maison sera créée.'}
               </p>
-              <div className="ob-confirmation mt-6 rounded-[24px] bg-white p-4 text-encre">
-                <div className="flex items-center gap-3">
-                  <Avatar m={{ avatar, color }} size={52} ring />
+              <div className="ob-confirmation mt-5 p-3">
+                <div className="flex items-center gap-3 rounded-[17px] bg-teinte-doux p-3">
+                  <Avatar m={{ avatar, color }} size={48} ring />
                   <div className="min-w-0">
                     <p className="break-words font-bold">{rejoint && preview ? familyLabel(preview.name) : family.trim()}</p>
                     <p className="mt-0.5 break-words text-note text-brume">Ton prénom · {prenom}</p>
                   </div>
                 </div>
                 {submitError && <p role="alert" className="mt-3 rounded-xl bg-[#FCE8E8] p-3 text-sous font-semibold text-[#8D2132]">{submitError}</p>}
-                <button type="button" className="ob-cta violet mt-4" onClick={() => (tap(), entrer())} disabled={busy}>
+                <button type="button" className="ob-cta ob-cta-acces mt-3" onClick={() => (tap(), entrer())} disabled={busy}>
                   {busy ? (rejoint ? 'Envoi de la demande…' : T.create.loading) : rejoint ? 'Envoyer ma demande' : T.create.submit}
                   {!busy && <ChevronRight size={20} strokeWidth={2.8} aria-hidden="true" />}
                 </button>
-                <p className="mt-4 text-center text-note text-brume">Ton accès est lié à cet appareil et à ce navigateur.</p>
+                <p className="ob-acces mt-3">
+                  <LockKeyhole size={15} strokeWidth={2} className="shrink-0" aria-hidden="true" />
+                  <span>Ton accès est lié à cet appareil et à ce navigateur.</span>
+                </p>
               </div>
-            </div>
+            </main>
           )}
 
           {step === 'invite' && created && (

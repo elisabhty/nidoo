@@ -1,4 +1,4 @@
-import { CalendarDays, ChevronRight, Heart, ListChecks, MessageCircleHeart, UserRoundPlus } from 'lucide-react'
+import { CalendarDays, ChevronRight, ListChecks, MessageCircleHeart, UserRoundPlus } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useAvent } from '../components/avent'
 import { DefisDuJour, QuestionSheet } from '../components/defis'
@@ -12,7 +12,7 @@ import { PetitSheet, type Petit } from '../components/petit'
 import { housePhotoSlots, housePhotoSources } from '../lib/housePhotos'
 import House, { type HouseScene } from '../components/House'
 import { myTurns } from '../components/jeux'
-import { useLieux } from '../components/lieux'
+import { useLieux, type Lieu } from '../components/lieux'
 import { PetFigure } from '../components/pet'
 import { ComposeSheet, EventDetailSheet, MoodSheet, ThoughtSheet } from '../components/sheets'
 import { MonAnniversaireSheet } from '../components/monAnniversaire'
@@ -57,6 +57,16 @@ type Open =
   | { k: 'naissance' }
   | { k: 'perso' }
   | { k: 'widgets' }
+
+type TuileLieu = {
+  k: Exclude<Lieu['k'], 'avent'>
+  label: string
+  icon: ReactNode
+  etat: string
+  statut: 'disponible' | 'a-faire' | 'termine'
+  action?: string
+  game?: string
+}
 
 export function upcoming(events: ReturnType<typeof useHome>['state']['events'], limit = 3) {
   const start = new Date()
@@ -179,31 +189,32 @@ export default function Home({ go, ouvrirPublication, active = true }: { go: (t:
     const info = plantOf(p.plant)
     return !!info && p.growth >= info.ripe
   })
-  const lieuxMaison = [
+  const potagerInstalle = houseItems.includes('potager')
+  const lieuxMaison: TuileLieu[] = [
     {
-      k: 'jeux' as const,
+      k: 'jeux',
       label: jeuAttendu?.name ?? 'Jeux',
       icon: <Art name={jeuAttendu?.art ?? 'jeu-puissance4'} size={44} />,
       etat: partieAttendue ? 'À toi de jouer' : tours.length > 1 ? `${tours.length} parties` : 'À plusieurs',
       action: jeuAttendu ? `Reprendre ${jeuAttendu.name}` : undefined,
       game: partieAttendue?.id,
-      attend: tours.length > 0,
+      statut: 'disponible',
     },
     {
-      k: 'compagnon' as const,
+      k: 'compagnon',
       label: 'Compagnon',
       icon: state.pet ? <PetFigure pet={state.pet} className="h-12 w-12" /> : <Art name="pet-chat" size={46} />,
       etat: !state.pet ? 'À adopter' : nourri ? `${state.pet.name} est repu` : `${state.pet.name} a faim`,
-      attend: !!state.pet && !nourri,
+      statut: !state.pet ? 'disponible' : nourri ? 'termine' : 'a-faire',
     },
     {
-      k: 'potager' as const,
+      k: 'potager',
       label: 'Potager',
       icon: <Art name={state.plots[0]?.plant ?? 'plant-pousse'} size={46} />,
-      etat: !houseItems.includes('potager') ? 'À installer' : aCueillir ? 'À cueillir' : !state.plots.length ? 'À semer' : arrose ? 'Arrosé' : 'À arroser',
-      attend: houseItems.includes('potager') && (aCueillir || (!!state.plots.length && !arrose)),
+      etat: !potagerInstalle ? 'À installer' : aCueillir ? 'À cueillir' : !state.plots.length ? 'À semer' : arrose ? 'Arrosé' : 'À arroser',
+      statut: !potagerInstalle || !state.plots.length ? 'disponible' : aCueillir || !arrose ? 'a-faire' : 'termine',
     },
-    { k: 'centre' as const, label: 'Boutiques', icon: <Art name="centre-commercial" size={48} />, etat: 'Décorer', attend: false },
+    { k: 'centre', label: 'Boutiques', icon: <Art name="centre-commercial" size={48} />, etat: 'Décorer', statut: 'disponible' },
   ]
   const av = useAvent()
   const caseDuJour = av.visible && av.aOuvrir.includes(av.today)
@@ -301,7 +312,7 @@ export default function Home({ go, ouvrirPublication, active = true }: { go: (t:
             </div>
           )}
 
-          <section className={`maison-carte mx-4 ${simple ? 'mt-3' : 'mt-5'}`} aria-label="La maison et les proches">
+          <section className={`maison-carte mx-4 ${simple ? 'mt-[11px]' : 'mt-[17px]'}`} aria-label="La maison et les proches">
             <div ref={houseRef} className="maison-scene relative overflow-hidden">
               <House
                 ratio={16 / 10}
@@ -348,8 +359,8 @@ export default function Home({ go, ouvrirPublication, active = true }: { go: (t:
               <LigneMaison
                 titre="Créer une attention"
                 detail="Un petit mot, un dessin ou une carte"
-                icone={<Heart size={20} />}
-                teinte="lavande"
+                icone={<Art name="geste-coeur" size={29} className="saturate-[.72]" />}
+                teinte="creme"
                 onClick={() => setSheet({ k: 'dessin', depuisAccueil: true })}
                 accueil
               />
@@ -359,7 +370,7 @@ export default function Home({ go, ouvrirPublication, active = true }: { go: (t:
 
           {/* les lieux juste sous « Créer une attention » (demande d'Elisa, 29 novembre) */}
           {!simple && (
-            <section className="mx-4 mt-5" aria-labelledby="home-lieux">
+            <section className="mx-4 mt-[17px]" aria-labelledby="home-lieux">
               <div className="mb-2 flex flex-wrap items-center justify-between gap-x-2 px-1">
                 <h2 id="home-lieux" className="font-rond text-titre3">Dans la maison</h2>
                 {partieAttendue && (
@@ -368,14 +379,12 @@ export default function Home({ go, ouvrirPublication, active = true }: { go: (t:
                   </button>
                 )}
               </div>
-              {/* chaque lieu dit d'un mot où il en est (« Miel a faim », « À arroser ») : on comprend tout de suite
-                  ce qu'il y a à faire, et ce qui attend est en couleur */}
               <div className="maison-lieux maison-lieux-4">
-                {lieuxMaison.map(({ k, label, icon, etat, attend, action, game }) => (
-                  <button key={k} type="button" onClick={() => (tap(), lieux.open({ k, game }))} className="maison-lieu presse" aria-label={action ?? `${label} : ${etat}`}>
+                {lieuxMaison.map(({ k, label, icon, etat, statut, action, game }) => (
+                  <button key={k} type="button" onClick={() => (tap(), lieux.open({ k, game }))} className="maison-lieu presse" aria-label={action ? `${action} · ${etat}` : undefined}>
                     <span className="maison-lieu-image" aria-hidden="true">{icon}</span>
-                    <span className="maison-lieu-nom text-note font-extrabold text-encre" aria-hidden="true">{label}</span>
-                    <span className={`-mt-1 line-clamp-1 text-legende font-semibold ${attend ? 'text-[#A4502A]' : 'text-brume'}`} aria-hidden="true">{etat}</span>
+                    <span className="maison-lieu-nom text-note font-extrabold text-encre">{label}</span>
+                    <span className={`maison-lieu-etat maison-lieu-${statut}`}>{etat}</span>
                   </button>
                 ))}
               </div>
@@ -384,7 +393,7 @@ export default function Home({ go, ouvrirPublication, active = true }: { go: (t:
 
           {simple ? (
             /* le mode simple : quatre grands boutons, l'essentiel d'un toucher (réunion UX du 29 novembre) */
-            <section className="mx-4 mt-5 grid grid-cols-2 gap-3" aria-label="L’essentiel">
+            <section className="mx-4 mt-[17px] grid grid-cols-2 gap-3" aria-label="L’essentiel">
               {[
                 ...(others.length ? [{ k: 'bisou', art: 'geste-bisou', label: 'Faire un bisou', go: () => setSheet({ k: 'pensee' }) }] : []),
                 { k: 'photos', art: 'picto-photo', label: 'Voir les photos', go: () => go('fil') },
@@ -401,7 +410,7 @@ export default function Home({ go, ouvrirPublication, active = true }: { go: (t:
 
           {/* Les rappels apparaissent seulement lorsqu’il y a quelque chose à consulter. */}
           <Volet ouvert={aRetenir}>
-          <section className="mx-4 mt-6 min-w-0" aria-labelledby="home-pour-toi">
+          <section className="mx-4 mt-[21px] min-w-0" aria-labelledby="home-pour-toi">
             <h2 id="home-pour-toi" className="mb-2 px-1 font-rond text-titre3">Pour toi</h2>
             <div className="maison-pour-toi">
               <CarteDuMoment onAction={surMoment} onPresence={setMomentPresent} />
@@ -467,7 +476,7 @@ function LigneMaison({
   titre: string
   detail: string
   icone: ReactNode
-  teinte: 'lavande' | 'peche' | 'menthe'
+  teinte: 'lavande' | 'peche' | 'menthe' | 'creme'
   onClick: () => void
   accueil?: boolean
 }) {

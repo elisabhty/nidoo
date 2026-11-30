@@ -243,7 +243,7 @@ export function CarteDuMoment({ onAction, onPresence }: { onAction: (a: ActionMo
   return (
     <Volet ouvert={!!carte}>
       {montree && (
-        <div key={montree.k} className="maison-moment" aria-label="Pour toi">
+        <div key={montree.k} className={`maison-moment${montree.k === 'pense' ? ' maison-moment-non-lu' : ''}`}>
           {montree.go ? (
             <button type="button" onClick={() => (tap(), montree.go?.())} className="maison-ligne presse w-full">
               <span className="shrink-0" aria-hidden="true">{montree.visuel}</span>

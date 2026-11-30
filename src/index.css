@@ -38,7 +38,7 @@ html, body, #root { height: 100%; }
 body {
   margin: 0;
   background: #e9e4f2;
-  color: #1d1a2b;
+  color: theme('colors.encre');
   font-family: 'Nunito Variable', Nunito, ui-rounded, -apple-system, system-ui, sans-serif;
   font-weight: 400;
   font-size: var(--t-corps);
@@ -229,7 +229,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid #6646CC; outline-offs
 .ios-tabbar {
   background: linear-gradient(155deg, rgba(255,255,255,.9), rgba(250,248,255,.74) 55%, rgba(241,235,255,.82));
   border: 1px solid rgba(255,255,255,.8);
-  box-shadow: 0 14px 42px -16px rgba(40,27,70,.28), 0 2px 8px -4px rgba(40,27,70,.15), inset 0 1px 1px #fff, inset 0 -1px 1px rgba(255,255,255,.5);
+  box-shadow: 0 10px 28px -14px rgba(40,27,70,.20), 0 2px 6px -4px rgba(40,27,70,.12), inset 0 1px 1px #fff, inset 0 -1px 1px rgba(255,255,255,.5);
   backdrop-filter: blur(24px) saturate(175%);
   -webkit-backdrop-filter: blur(24px) saturate(175%);
 }
@@ -260,7 +260,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid #6646CC; outline-offs
 }
 .ios-toolbar-active {
   /* presque opaque : une photo ou une vidéo sombre qui passe dessous ne la grise plus (Elisa, 29 novembre) */
-  background: linear-gradient(180deg, rgba(242,241,248,.97), rgba(242,241,248,.94));
+  background: linear-gradient(180deg, rgba(241,239,247,.97), rgba(241,239,247,.94));
   border-bottom: 1px solid rgba(103,83,139,.10);
   box-shadow: 0 4px 16px -12px rgba(43,30,70,.16);
   backdrop-filter: blur(22px) saturate(150%);
@@ -269,7 +269,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid #6646CC; outline-offs
 .ios-sheet {
   /* opaque, sans flou derrière : le flou recalculé à chaque image rendait les micro-animations saccadées
      (Elisa, 21 novembre : « les micro animations ne sont pas fluides ») ; à 95 % d'opacité, on ne le voyait pas */
-  background: linear-gradient(165deg, #F6F5FB, #F2F1F8);
+  background: linear-gradient(165deg, #F6F5FB, theme('colors.fond'));
   border: 1px solid rgba(255,255,255,.82);
   box-shadow: 0 -16px 64px -20px rgba(29,26,43,.22), inset 0 1px 1px #fff;
 }
@@ -279,7 +279,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid #6646CC; outline-offs
 input, textarea { caret-color: #7050D5; }
 ::selection { background: #DDD2FA; color: #28174C; }
 @media (prefers-reduced-transparency: reduce) {
-  .ios-tabbar, .verre, .glass-control, .ios-sheet, .ios-toolbar-active { background: #F2F1F8; backdrop-filter: none; -webkit-backdrop-filter: none; }
+  .ios-tabbar, .verre, .glass-control, .ios-sheet, .ios-toolbar-active { background: theme('colors.fond'); backdrop-filter: none; -webkit-backdrop-filter: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   .ios-tab-selection { transition: none; }
@@ -306,13 +306,13 @@ html.sans-onglets .ios-tabbar:not(.barre-cachee) { opacity: 0; transform: transl
 .sheet-header { border-bottom: 1px solid transparent; transition: border-color 180ms ease, background-color 180ms ease; }
 .sheet-header-scrolled { border-bottom-color: rgba(103,83,139,.12); background: rgba(255,255,255,.3); }
 /* le bas des fenêtres : ni trait ni brume au-dessus du bouton (Elisa, 21 novembre) */
-.sheet-footer { position: relative; background: #F2F1F8; }
+.sheet-footer { position: relative; background: theme('colors.fond'); }
 @media (hover: hover) and (pointer: fine) {
   .glass-control:hover, .verre:hover { background-color: rgba(255,255,255,.95); }
 }
 .glass-control:active, .glass-tinted:active, .ios-primary:active { filter: brightness(.96); }
 @media (prefers-reduced-transparency: reduce) {
-  .sheet-header-scrolled, .sheet-footer { background: #F2F1F8; }
+  .sheet-header-scrolled, .sheet-footer { background: theme('colors.fond'); }
 }
 
 /* la petite croix du navigateur dans les champs de recherche : jamais (Elisa, 26 novembre : « trop de croix ») ;
@@ -324,7 +324,7 @@ html, body { overflow: hidden; width: 100%; }
 /* Sur téléphone, derrière les barres de Safari au-dessus du clavier, on voit le fond de la page :
    il doit être celui de l'appli (pas le mauve du cadre pour ordinateur), sinon une bande grise apparaît. */
 @media (max-width: 639px) {
-  html, body { background: #F2F1F8; }
+  html, body { background: theme('colors.fond'); }
 }
 #root { position: fixed; inset: 0; overflow: hidden; }
 
@@ -336,7 +336,7 @@ html, body { overflow: hidden; width: 100%; }
 @media (prefers-reduced-motion: no-preference) {
   html.natif .app-clavier { transition: height 0.26s cubic-bezier(0.38, 0.7, 0.125, 1); }
 }
-html.natif.kb-ouvert, html.natif.kb-ouvert body { background: var(--fond-clavier, #F2F1F8) !important; }
+html.natif.kb-ouvert, html.natif.kb-ouvert body { background: var(--fond-clavier, theme('colors.fond')) !important; }
 
 /* la flèche d'« Explorer » fait signe tant qu'on n'y est jamais allé */
 @keyframes faitSigne {
@@ -353,10 +353,10 @@ html.natif.kb-ouvert, html.natif.kb-ouvert body { background: var(--fond-clavier
 
 /* Fil familial : un fond sous la barre d'envoi pour que les messages ne dépassent pas entre elle et les onglets,
    et la barre colle au clavier quand il est ouvert (les onglets sont cachés). */
-.fil-saisie { background: linear-gradient(to bottom, rgba(242, 241, 248, 0), #F2F1F8 12px); }
+.fil-saisie { background: linear-gradient(to bottom, transparent, theme('colors.fond') 12px); }
 /* Le fond descend exactement jusqu'au bas de la zone qui défile : plus long, il allongerait le défilement
    et la barre remonterait au-dessus d'un grand vide (surtout clavier ouvert). */
-.fil-saisie::after { content: ''; position: absolute; left: 0; right: 0; top: 100%; height: calc(80px + var(--sab)); background: #F2F1F8; pointer-events: none; }
+.fil-saisie::after { content: ''; position: absolute; left: 0; right: 0; top: 100%; height: calc(80px + var(--sab)); background: theme('colors.fond'); pointer-events: none; }
 [data-keyboard] .fil-saisie { bottom: -112px !important; margin-bottom: -112px !important; }
 /* La colonne du fil remplit exactement l'écran : même avec deux messages, la barre d'envoi est posée juste au-dessus
    des onglets (elle flottait 110 px plus haut), et juste au-dessus du clavier quand il est ouvert. */
@@ -462,33 +462,40 @@ html.natif.kb-ouvert, html.natif.kb-ouvert body { background: var(--fond-clavier
     linear-gradient(90deg, rgba(255, 255, 255, 0.055) 1px, transparent 1px) 0 0 / 28px 28px,
     linear-gradient(170deg, #7A5BE6 0%, #6646CC 48%, #5132B4 100%);
 }
+.ob-etape-compte { color: rgba(255, 255, 255, .9); }
+.ob-pastel { color: theme('colors.encre'); background: theme('colors.fond'); }
+.ob-pastel .ob-etape-compte, .ob-pastel .ob-sous { color: theme('colors.brume'); }
+.ob-pastel .ob-traits i { background: #d7cbea; }
+.ob-pastel .ob-traits i.fait, .ob-pastel .ob-traits i.ici { background: theme('colors.teinte.DEFAULT'); }
+.ob.ob-pastel button:focus-visible { outline-color: theme('colors.teinte.DEFAULT'); }
 .ob-bienvenue {
-  --ob-jaune: #ffe39a;
-  --ob-violet-fonce: #40277e;
-  background: linear-gradient(180deg, #8565df, #6845c5);
+  background: radial-gradient(ellipse at 50% 20%, theme('colors.creme'), transparent 54%) theme('colors.fond');
 }
 .ob-accueil { width: 100%; max-width: 390px; margin: auto; padding-block: 18px 4px; }
 .ob-accueil-intro { display: flex; flex-direction: column; align-items: center; text-align: center; }
-.ob-marque { color: var(--ob-jaune); font-weight: 900; font-size: 21px; letter-spacing: 0.24em; text-indent: 0.24em; text-transform: uppercase; }
+.ob-marque { color: theme('colors.teinte.DEFAULT'); font-weight: 900; font-size: 21px; letter-spacing: 0.24em; text-indent: 0.24em; text-transform: uppercase; }
 .ob-mascotte { position: relative; width: clamp(104px, 19dvh, 142px); aspect-ratio: 1; display: grid; place-items: center; margin: 15px 0 14px; }
-.ob-mascotte::before { content: ''; position: absolute; inset: 10%; border-radius: 50%; background: rgba(255, 255, 255, 0.10); pointer-events: none; }
+.ob-mascotte::before { content: ''; position: absolute; inset: 8%; border-radius: 50%; background: theme('colors.peche.doux'); pointer-events: none; }
 .ob-mascotte button { position: relative; width: 94%; border-radius: 42%; }
-.ob .ob-mascotte button:focus-visible { outline-color: var(--ob-jaune); }
 .ob-mascotte img { height: auto; }
 .ob-accueil .ob-accueil-titre { font-size: clamp(28px, 8.5vw, 38px); line-height: 1.1; letter-spacing: -0.035em; }
-.ob-accueil-titre span { display: block; color: var(--ob-jaune); }
-.ob-accueil .ob-promesse { max-width: 320px; margin-top: 13px; color: #fff; line-height: 1.43; }
-.ob-actions { display: grid; gap: 10px; margin-top: clamp(20px, 4dvh, 29px); border-radius: 25px; background: #fff; padding: 12px; box-shadow: 0 14px 36px -22px #241050; }
+.ob-accueil-titre span { display: block; color: theme('colors.teinte.DEFAULT'); }
+.ob-accueil .ob-promesse { max-width: 320px; margin-top: 13px; line-height: 1.43; }
+.ob-actions, .ob-confirmation { border: 1px solid #e7e1ee; border-radius: 25px; background: #fff; box-shadow: 0 14px 32px -22px rgba(61, 43, 87, .36); }
+.ob-actions { display: grid; gap: 10px; margin-top: clamp(20px, 4dvh, 29px); padding: 12px; }
 .ob-action { display: flex; align-items: center; gap: 10px; min-height: 70px; padding: 11px 12px; text-align: left; border-radius: 17px; transition: background-color 0.15s; }
-.ob-action-primaire { background: #7047d7; color: #fff; }
-.ob-action-primaire:hover { background: #6339c6; }
-.ob-action-secondaire { background: #f2edfc; color: var(--ob-violet-fonce); }
-.ob-action-secondaire:hover { background: #e9e1f7; }
+.ob-action-primaire, .ob-cta.ob-cta-acces { background: theme('colors.teinte.DEFAULT'); color: #fff; }
+.ob-action-secondaire { background: theme('colors.teinte.doux'); color: theme('colors.encre'); }
+.ob-action-secondaire .ob-action-icone { color: theme('colors.teinte.fonce'); }
+.ob-action-secondaire .ob-action-aide { color: theme('colors.brume'); }
+@media (hover: hover) {
+  .ob-action-primaire:hover, .ob-cta.ob-cta-acces:hover:not(:disabled) { background: #5935b9; }
+  .ob-action-secondaire:hover { background: #e6dcf3; }
+}
 .ob-action-icone { display: grid; place-items: center; width: 30px; height: 34px; flex: none; }
 .ob-action-titre { display: block; font-size: clamp(16px, 4.5vw, 18px); font-weight: 850; line-height: 1.25; }
 .ob-action-aide { display: block; margin-top: 3px; font-size: 13px; line-height: 1.3; }
-.ob-acces { display: flex; justify-content: center; align-items: center; gap: 7px; padding: 4px 2px 0; color: var(--ob-violet-fonce); font-size: 13px; line-height: 1.35; text-align: center; }
-.ob .ob-actions button:focus-visible, .ob .ob-confirmation button:focus-visible { outline-color: #302064; }
+.ob-acces { display: flex; justify-content: center; align-items: center; gap: 7px; padding: 4px 2px 0; color: theme('colors.brume'); font-size: var(--t-legende); line-height: 1.35; text-align: center; }
 @media (max-width: 360px) {
   .ob-ages { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .ob-age-image { height: 56px; }
@@ -539,9 +546,9 @@ html.natif.kb-ouvert, html.natif.kb-ouvert body { background: var(--fond-clavier
 }
 .ob-cta:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 2px 0 rgba(36, 16, 110, 0.42); }
 .ob-cta:disabled { background: rgba(255, 255, 255, 0.14); color: rgba(255, 255, 255, 0.6); box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.22); }
-.ob-cta.violet { background: #6646CC; color: #fff; box-shadow: 0 5px 0 #46289E; }
-.ob-cta.violet:disabled { background: #ECE6F9; color: #534674; box-shadow: none; }
-.ob-cta.violet:active:not(:disabled) { box-shadow: 0 2px 0 #46289E; }
+.ob-cta.ob-cta-acces { box-shadow: 0 3px 0 #5132a6; }
+.ob-cta.ob-cta-acces:disabled { background: theme('colors.teinte.doux'); color: theme('colors.brume'); box-shadow: none; }
+.ob-cta.ob-cta-acces:active:not(:disabled) { box-shadow: 0 1px 0 #5132a6; }
 .ob-cta.leger { background: rgba(255, 255, 255, 0.14); color: #fff; box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.3); }
 /* le second choix, sur la carte blanche de l'accueil (« J'ai un code d'invitation ») */
 .ob-cta.doux { min-height: 52px; background: #F1ECFD; color: #5132B4; box-shadow: 0 4px 0 #DCD2F6; }
@@ -954,7 +961,7 @@ html.kb-visible .editeur-legende.au-clavier { padding-bottom: 10px !important; }
 
 /* L’intérieur de la maison : mêmes marges et contrôles sur les écrans du quotidien. */
 .nidoo-screen-scroll { padding-bottom: calc(var(--sab) + 106px); }
-.nidoo-home-scroll { padding-top: calc(var(--sat) + 17px); padding-bottom: calc(var(--sab) + 106px); }
+.nidoo-home-scroll { padding-top: calc(var(--sat) + 15px); padding-bottom: calc(var(--sab) + 106px); }
 .nidoo-home-titre {
   display: grid;
   grid-template-areas: "humeur salutation etoiles" "humeur nom etoiles";
@@ -1048,7 +1055,7 @@ html.kb-visible .editeur-legende.au-clavier { padding-bottom: 10px !important; }
   text-align: left;
 }
 .maison-ligne + .maison-ligne { border-top: 1px solid #eee8f1; }
-.maison-ligne-accueil { background: #f8f3fd; border-top: 1px solid #eee6f7; }
+.maison-ligne-accueil { border-top: 1px solid #eee8f1; }
 .maison-moment { border-bottom: 1px solid #eee7f3; }
 .maison-ligne:focus-visible { outline-offset: -3px; border-radius: 12px; }
 .maison-icone {
@@ -1060,9 +1067,10 @@ html.kb-visible .editeur-legende.au-clavier { padding-bottom: 10px !important; }
   overflow: hidden;
   border-radius: 12px;
 }
-.maison-icone-lavande { background: #eee5fb; color: #55378a; }
-.maison-icone-peche { background: #fff0df; color: #81501f; }
-.maison-icone-menthe { background: #e4f3ee; color: #245f4d; }
+.maison-icone-lavande { background: theme('colors.teinte.doux'); color: theme('colors.teinte.fonce'); }
+.maison-icone-peche { background: theme('colors.peche.doux'); color: theme('colors.peche.fonce'); }
+.maison-icone-menthe { background: theme('colors.vert.doux'); color: theme('colors.vert.fonce'); }
+.maison-icone-creme { background: theme('colors.creme'); }
 .maison-jeu {
   display: flex;
   align-items: center;
@@ -1089,6 +1097,10 @@ html.kb-visible .editeur-legende.au-clavier { padding-bottom: 10px !important; }
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
 }
+.maison-defis:has(> .maison-defi-avent) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (min-width: 960px) and (min-height: 570px) and (pointer: fine) {
+  .maison-defis:has(> .maison-defi-avent) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
 .maison-defi {
   display: flex;
   position: relative;
@@ -1105,10 +1117,14 @@ html.kb-visible .editeur-legende.au-clavier { padding-bottom: 10px !important; }
   text-align: left;
   overflow-wrap: anywhere;
 }
-.maison-defi-question { --defi-trait: #e0d6ec; --defi-fond: #f1eafa; --defi-encre: #412d60; }
-.maison-defi-photo { --defi-trait: #eadbbc; --defi-fond: #fff3dc; --defi-encre: #644820; }
-.maison-defi-mot { --defi-trait: #ead7cd; --defi-fond: #fbece3; --defi-encre: #653c32; }
-.maison-defi-avent { --defi-trait: #cedfd1; --defi-fond: #e8f2e8; --defi-encre: #2d503c; }
+.maison-defi-question { --defi-trait: #e0d6ec; --defi-fond: theme('colors.teinte.doux'); --defi-encre: #412d60; }
+.maison-defi-photo { --defi-trait: #eadbbc; --defi-fond: theme('colors.creme'); --defi-encre: #644820; }
+.maison-defi-mot { --defi-trait: #ead7cd; --defi-fond: theme('colors.peche.doux'); --defi-encre: #653c32; }
+.maison-defi-avent { --defi-trait: #cedfd1; --defi-fond: theme('colors.vert.doux'); --defi-encre: #2d503c; }
+.maison-defi-visuel { display: flex; flex: none; align-items: center; justify-content: center; height: 44px; }
+.maison-defi-mot .maison-defi-visuel { width: 54px; border-radius: 12px; background: rgba(255, 255, 255, .56); }
+.maison-defi-mot .maison-defi-visuel img { transform: translateY(3px); }
+.maison-defi-titre { display: block; font-size: calc(var(--t-sous) - 1px); font-weight: 800; line-height: 1.16; }
 .maison-defi-etat {
   position: absolute;
   top: 8px;
@@ -1126,7 +1142,7 @@ html.kb-visible .editeur-legende.au-clavier { padding-bottom: 10px !important; }
 .maison-en-bref { display: grid; gap: 19px; }
 /* un défi fait : il s'efface un peu, la coche verte dit « c'est fait » */
 .maison-defi-fait { opacity: .72; }
-.maison-defi-fait .maison-defi-etat { color: #24704A; background: #DDF1E4; }
+.maison-defi-fait .maison-defi-etat { color: theme('colors.vert.fonce'); background: theme('colors.vert.doux'); }
 /* les défis tous faits : une ligne, et les trois en petit */
 .maison-defis-faits {
   display: flex;
@@ -1157,19 +1173,36 @@ html.kb-visible .editeur-legende.au-clavier { padding-bottom: 10px !important; }
   box-shadow: 0 3px 10px -8px #39265738;
 }
 .maison-pour-toi .maison-moment { border-bottom: 0; }
+.maison-pour-toi .maison-moment-non-lu { background: theme('colors.teinte.doux'); }
 .maison-pour-toi > .maison-ligne { border-top: 1px solid #eee8f1; }
 .maison-pour-toi > [aria-hidden="true"] + .maison-ligne { border-top: 0; }
 .maison-lieux-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
 .maison-lieux-4 .maison-lieu-image { width: 54px; height: 54px; }
-.maison-lieux-4 .maison-lieu:nth-child(1) .maison-lieu-image { background: #e3efe7; }
-.maison-lieux-4 .maison-lieu:nth-child(2) .maison-lieu-image { background: #eae6f3; }
+.maison-lieux-4 .maison-lieu:nth-child(1) .maison-lieu-image { background: theme('colors.vert.doux'); }
+.maison-lieux-4 .maison-lieu:nth-child(2) .maison-lieu-image { background: theme('colors.teinte.doux'); }
 .maison-lieux-4 .maison-lieu:nth-child(3) .maison-lieu-image { background: #e8f1dc; }
-.maison-lieux-4 .maison-lieu:nth-child(4) .maison-lieu-image { background: #f7e8dc; }
+.maison-lieux-4 .maison-lieu:nth-child(4) .maison-lieu-image { background: theme('colors.peche.doux'); }
 html.grand-texte .maison-lieux-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 /* les noms des lieux ne se coupent jamais au milieu d'un mot ; sur un petit écran, un peu plus petits */
-.maison-lieux-4 .maison-lieu { overflow-wrap: normal; }
+.maison-lieux-4 .maison-lieu { overflow-wrap: normal; text-align: center; }
+.maison-lieu-nom { max-width: 100%; line-height: 1.2; }
+.maison-lieu-etat {
+  max-width: 100%;
+  padding: 3px 5px;
+  border-radius: 12px;
+  font-size: var(--t-legende);
+  font-weight: 750;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+.maison-lieu-disponible { background: theme('colors.teinte.doux'); color: theme('colors.teinte.fonce'); }
+.maison-lieu-a-faire { background: theme('colors.peche.doux'); color: theme('colors.peche.fonce'); }
+.maison-lieu-termine { background: theme('colors.vert.doux'); color: theme('colors.vert.fonce'); }
 @media (max-width: 360px) {
-  .maison-lieux-4 .maison-lieu-nom { font-size: 12px; letter-spacing: -0.2px; }
+  .maison-lieux-4 .maison-lieu { padding-inline: 1px; }
+  .maison-lieu-etat { padding-inline: 4px; }
+  html:not(.grand-texte) .maison-lieu-nom { font-size: 12px; letter-spacing: -0.2px; }
   .maison-lieux-4 .maison-lieu-image { width: 48px; height: 48px; }
 }
 .maison-rappels { border-top: 1px solid #e1dae8; border-bottom: 1px solid #e1dae8; }
@@ -1200,7 +1233,8 @@ html.grand-texte .maison-lieux-4 { grid-template-columns: repeat(2, minmax(0, 1f
 @media (max-width: 360px) {
   .maison-jeu-image { width: 57px; height: 57px; }
   .maison-defis { gap: 5px; }
-  .maison-defi { padding-inline: 7px; }
+  .maison-defi { padding-inline: 6px; }
+  html:not(.grand-texte) .maison-defi-titre { font-size: 13.5px; }
 }
 html.grand-texte .maison-defis { grid-template-columns: 1fr; }
 html.grand-texte .maison-defi { min-height: 68px; flex-direction: row; align-items: center; gap: 9px; }
@@ -1208,7 +1242,8 @@ html.grand-texte .maison-defi-detail { display: block; }
 html.grand-texte .maison-defi-etat { position: static; flex: none; margin-left: auto; }
 @media (hover: hover) {
   .maison-ligne:hover, .maison-lieu:hover { background: #f8f4fc; }
-  .maison-ligne-accueil:hover { background: #eee5fb; }
+  .maison-pour-toi .maison-ligne:hover, .maison-ligne-accueil:hover { background: #faf9fc; }
+  .maison-pour-toi .maison-moment-non-lu .maison-ligne:hover { background: #e6dcf3; }
   .maison-jeu:hover, .maison-defi:hover { filter: brightness(0.98); }
 }
 
