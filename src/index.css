@@ -1122,8 +1122,6 @@ html.kb-visible .editeur-legende.au-clavier { padding-bottom: 10px !important; }
 .maison-defi-mot { --defi-trait: #ead7cd; --defi-fond: theme('colors.peche.doux'); --defi-encre: #653c32; }
 .maison-defi-avent { --defi-trait: #cedfd1; --defi-fond: theme('colors.vert.doux'); --defi-encre: #2d503c; }
 .maison-defi-visuel { display: flex; flex: none; align-items: center; justify-content: center; height: 44px; }
-.maison-defi-mot .maison-defi-visuel { width: 54px; border-radius: 12px; background: rgba(255, 255, 255, .56); }
-.maison-defi-mot .maison-defi-visuel img { transform: translateY(3px); }
 .maison-defi-titre { display: block; font-size: calc(var(--t-sous) - 1px); font-weight: 800; line-height: 1.16; }
 .maison-defi-etat {
   position: absolute;

@@ -63,6 +63,8 @@ type TuileLieu = {
   label: string
   icon: ReactNode
   etat: string
+  /** l'état dit en entier pour VoiceOver, quand la pastille est raccourcie */
+  etatLong?: string
   statut: 'disponible' | 'a-faire' | 'termine'
   action?: string
   game?: string
@@ -195,7 +197,9 @@ export default function Home({ go, ouvrirPublication, active = true }: { go: (t:
       k: 'jeux',
       label: jeuAttendu?.name ?? 'Jeux',
       icon: <Art name={jeuAttendu?.art ?? 'jeu-puissance4'} size={44} />,
-      etat: partieAttendue ? 'À toi de jouer' : tours.length > 1 ? `${tours.length} parties` : 'À plusieurs',
+      // la pastille tient sur une ligne dans la grille de quatre (« À toi de jouer » passait sur deux lignes)
+      etat: partieAttendue ? 'À toi !' : tours.length > 1 ? `${tours.length} parties` : 'À plusieurs',
+      etatLong: partieAttendue ? 'À toi de jouer' : undefined,
       action: jeuAttendu ? `Reprendre ${jeuAttendu.name}` : undefined,
       game: partieAttendue?.id,
       statut: 'disponible',
@@ -380,11 +384,11 @@ export default function Home({ go, ouvrirPublication, active = true }: { go: (t:
                 )}
               </div>
               <div className="maison-lieux maison-lieux-4">
-                {lieuxMaison.map(({ k, label, icon, etat, statut, action, game }) => (
-                  <button key={k} type="button" onClick={() => (tap(), lieux.open({ k, game }))} className="maison-lieu presse" aria-label={action ? `${action} · ${etat}` : undefined}>
+                {lieuxMaison.map(({ k, label, icon, etat, etatLong, statut, action, game }) => (
+                  <button key={k} type="button" onClick={() => (tap(), lieux.open({ k, game }))} className="maison-lieu presse" aria-label={action ? `${action} · ${etatLong ?? etat}` : etatLong ? `${label} · ${etatLong}` : undefined}>
                     <span className="maison-lieu-image" aria-hidden="true">{icon}</span>
                     <span className="maison-lieu-nom text-note font-extrabold text-encre">{label}</span>
-                    <span className={`maison-lieu-etat maison-lieu-${statut}`}>{etat}</span>
+                    <span className={`maison-lieu-etat maison-lieu-${statut} whitespace-nowrap`}>{etat}</span>
                   </button>
                 ))}
               </div>

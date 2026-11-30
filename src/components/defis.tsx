@@ -50,7 +50,8 @@ export function DefisDuJour({ avent, onOpen, enHaut = false }: { avent: null | {
     { k: 'photo', art: 'picto-photo', titre: 'Défi photo', texte: photo, fait: photoFaite, etoiles: 3, aide: photosAutres ? `${photosAutres} photo${photosAutres > 1 ? 's' : ''} à voir` : undefined },
     {
       k: 'mot',
-      art: 'jeu-mot',
+      // les lettres en carré (MOT / ? ? et la loupe) : la bande d'origine, toute en largeur, devenait minuscule et coupée
+      art: 'jeu-mot-carre',
       titre: 'Mot mystère',
       texte: !monMot ? 'Un mot à deviner' : monMot.trouve ? `Trouvé en ${monMot.motifs.length} essai${monMot.motifs.length > 1 ? 's' : ''}` : motFini ? 'Pas trouvé aujourd’hui, à demain !' : `${monMot.motifs.length} essai${monMot.motifs.length > 1 ? 's' : ''} sur ${MOT_ESSAIS}`,
       fait: motFini,
@@ -100,7 +101,7 @@ export function DefisDuJour({ avent, onOpen, enHaut = false }: { avent: null | {
               aria-label={[l.titre, l.texte, l.aide, l.fait ? 'Terminé' : `${l.etoiles} étoiles à gagner`].filter(Boolean).join('. ')}
               className={`maison-defi maison-defi-${l.k} presse ${l.fait ? 'maison-defi-fait' : ''}`}
             >
-              <span className="maison-defi-visuel" aria-hidden="true"><Art name={l.art} size={l.k === 'mot' ? 54 : 42} /></span>
+              <span className="maison-defi-visuel" aria-hidden="true"><Art name={l.art} size={l.k === 'mot' ? 46 : 42} /></span>
               <span className="min-w-0">
                 <span className="maison-defi-titre">{l.titre}</span>
                 <span className="maison-defi-detail mt-0.5 line-clamp-3 text-legende font-semibold leading-snug">{l.aide ?? l.texte}</span>
