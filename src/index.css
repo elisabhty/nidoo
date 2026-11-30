@@ -1252,11 +1252,10 @@ html.grand-texte .maison-defi-etat { position: static; flex: none; margin-left: 
 
 /* Les publications et les ajouts aux albums partagent la même grille et les mêmes marges. */
 .fil-carte {
-  /* des bordures plus discrètes (Elisa, 30 nov.) */
-  border: 1px solid #efebf4;
+  /* des bordures plus discrètes (Elisa, 30 nov.) ; la même carte que sur les autres pages (shadow-carte) */
   border-radius: 20px;
   background: #fff;
-  box-shadow: 0 3px 10px -8px #3926572e;
+  box-shadow: theme('boxShadow.carte');
 }
 .fil-trait { border-color: rgba(60, 56, 82, 0.08); }
 /* « Qu'as-tu envie de partager ? » : sur une ligne ; en très grand texte, elle peut passer à la ligne plutôt que d'être coupée */

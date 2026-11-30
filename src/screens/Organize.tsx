@@ -126,7 +126,7 @@ function Semaine({ onOpen, onAdd }: { onOpen: (o: Ouvert) => void; onAdd: (day: 
       </div>
 
       {/* la semaine entière, jour par jour */}
-      <div className="mt-4 space-y-3">
+      <div className="mt-4 space-y-2">
         {days.map((day, i) => {
           const k = todayKey(day)
           const now = k === today
@@ -138,6 +138,8 @@ function Semaine({ onOpen, onAdd }: { onOpen: (o: Ouvert) => void; onAdd: (day: 
                 <p className={`text-sous font-semibold ${now ? 'text-teinte' : past ? 'text-pale' : 'text-brume'}`}>
                   {day.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }).replace(/^./, (c) => c.toUpperCase())}
                   {now && ' · aujourd’hui'}
+                  {/* un jour sans rien : une seule ligne (plus de grand cadre en pointillés sous chaque jour vide) */}
+                  {!list.length && <span className="whitespace-nowrap font-normal text-pale"> · rien de prévu</span>}
                 </p>
                 {!past && (
                 <button
@@ -180,9 +182,7 @@ function Semaine({ onOpen, onAdd }: { onOpen: (o: Ouvert) => void; onAdd: (day: 
                     </button>
                   ))}
                 </div>
-              ) : (
-                <p className={`mx-4 rounded-[18px] border border-dashed border-trait px-4 py-2.5 text-sous text-pale ${past ? 'opacity-60' : ''}`}>Rien de prévu</p>
-              )}
+              ) : null}
             </div>
           )
         })}
@@ -1294,10 +1294,10 @@ function Liste({ kind, actif, raccourci, onEvenement }: { kind: ListKind; actif:
       {/* (« Modifier » vient au bout de la même ligne : plus de ligne presque vide entre les filtres et la liste,
           Elisa, 29 nov. : « pb d'espace » ; rien à modifier — les terminées s'effacent d'un bouton — : il s'efface) */}
       {tache && items.length > 0 && (
-        <div className="mx-4 mt-3 flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
-        <div role="group" aria-label="Filtrer les tâches" className="flex flex-wrap gap-1.5 pt-1">
+        <div className="mx-4 mt-3 flex flex-wrap items-center justify-between gap-x-1.5 gap-y-1">
+        <div role="group" aria-label="Filtrer les tâches" className="flex flex-wrap gap-1">
           {[['toutes', 'À faire', todo.length], ['moi', 'Pour moi', todo.filter((i) => i.assigned_to === me.id).length], ['terminees', 'Terminées', done.length]].map(([id, label, n]) => (
-            <button key={id} type="button" aria-pressed={filtre === id} onClick={() => (select(), setFiltre(id as string))} className={`presse flex min-h-11 shrink-0 items-center gap-1 rounded-full px-3 text-note font-bold ${filtre === id ? 'bg-teinte text-white' : 'bg-carte text-encre ring-1 ring-inset ring-trait'}`}>
+            <button key={id} type="button" aria-pressed={filtre === id} onClick={() => (select(), setFiltre(id as string))} className={`presse flex min-h-11 shrink-0 items-center gap-1 rounded-full px-2 text-note font-bold ${filtre === id ? 'bg-teinte text-white' : 'bg-carte text-encre ring-1 ring-inset ring-trait'}`}>
               {label}
               {n !== undefined && Number(n) > 0 && <span className={`rounded-full px-1.5 text-[11px] ${filtre === id ? 'bg-white/25' : 'bg-teinte-doux text-teinte-fonce'}`}>{n}</span>}
             </button>
@@ -1671,7 +1671,7 @@ export default function Organize() {
             <div className="flex flex-col items-center px-8 pb-4 pt-7 text-center">
               <Art name="picto-agenda" size={84} className="anim-pop" />
               <h2 className="mt-4 font-rond text-titre2">De beaux moments à venir</h2>
-              <p className="mt-1.5 max-w-[320px] text-sous text-brume [text-wrap:pretty]">Anniversaires, sorties, rendez-vous… Retrouvez toutes vos dates importantes au même endroit.</p>
+              <p className="mt-1.5 max-w-[320px] text-sous text-brume [text-wrap:pretty]">Anniversaires, sorties, rendez-vous… Toutes les dates importantes de la famille, au même endroit.</p>
               <div className="mt-5 w-full max-w-[340px]">
                 <Btn onClick={() => setAdding({})}>
                   <Plus size={18} strokeWidth={2.6} /> Ajouter un événement

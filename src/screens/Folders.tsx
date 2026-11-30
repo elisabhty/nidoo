@@ -50,7 +50,7 @@ export function AlbumsListe({ onOpen, onBack, onCorbeille }: { onOpen: (id: stri
         }
         trailing={<Rond label="Nouvel album" tint onClick={() => setCreating(true)}><FolderPlus size={19} /></Rond>}
       >
-        <p className="-mt-1 mb-4 px-5 text-sous text-brume">Photos, notes, dessins et vidéos, avec les proches de votre choix.</p>
+        <p className="-mt-1 mb-4 px-5 text-sous text-brume">Photos, notes, dessins et vidéos, avec les proches de ton choix.</p>
 
         {total === 0 ? (
           <Vide art="picto-cadeau" title="Votre premier souvenir commence ici" text="Un album rassemble les souvenirs que tu choisis, avec les proches de ton choix. Les autres ne le voient pas.">
@@ -59,7 +59,7 @@ export function AlbumsListe({ onOpen, onBack, onCorbeille }: { onOpen: (id: stri
         ) : (
           <>
             <SearchField value={query} onChange={setQuery} placeholder="Rechercher un album" label="Rechercher un album" />
-            <div className="mx-5 mb-4 flex items-center justify-between"><h2 className="font-rond text-titre2">{query ? 'Résultats' : 'Votre collection'}</h2><span className="text-note text-brume">{roots.length} album{roots.length > 1 ? 's' : ''}</span></div>
+            <div className="mx-5 mb-4 flex items-center justify-between"><h2 className="font-rond text-titre2">{query ? 'Résultats' : 'Tous les albums'}</h2><span className="text-note text-brume">{roots.length} album{roots.length > 1 ? 's' : ''}</span></div>
             {roots.length === 0 ? (
               <p className="px-8 py-10 text-center text-sous text-brume">Aucun album ne correspond à « {query.trim()} ».</p>
             ) : (

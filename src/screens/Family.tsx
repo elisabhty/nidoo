@@ -250,7 +250,7 @@ export default function Family({ onGuide }: { onGuide: () => void }) {
           </div>
         )}
         {section === 'proches' && <>
-        <section className="mx-4 mb-3 rounded-[22px] border border-[#e7daf5] bg-[#f7f0fd] p-3.5" aria-labelledby="famille-active">
+        <section className="mx-4 mb-3 rounded-[22px] border border-[#efe6f8] bg-[#f7f0fd] p-3.5" aria-labelledby="famille-active">
           <div className="flex items-center gap-3">
             <div className="h-[54px] w-[70px] shrink-0 overflow-hidden rounded-[12px]">
               <House type={family.house_type} items={[]} className="h-full !aspect-auto" bare />
@@ -397,7 +397,7 @@ export default function Family({ onGuide }: { onGuide: () => void }) {
           <Row icon={<CircleHelp size={17} strokeWidth={2.4} />} tint="#F58B5C" label="Comment ça marche" onClick={onGuide} last={!WIDGETS} />
           {WIDGETS && <Row icon={<LayoutGrid size={16} strokeWidth={2.4} />} tint="#8E6FF0" label="Widgets de l’écran d’accueil" onClick={() => setSheet('widgets')} last />}
         </GroupeReglages>
-        <details className="nidoo-details mx-4 mt-5 rounded-[18px] border border-trait bg-carte">
+        <details className="nidoo-details mx-4 mt-5 rounded-[18px] bg-carte shadow-carte">
           <summary className="flex min-h-[54px] cursor-pointer items-center gap-2 px-4 text-sous font-bold">
             <ShieldCheck size={18} className="text-brume" aria-hidden="true" />
             <span className="flex-1">Gestion du compte</span>
