@@ -2,14 +2,16 @@
 // la liste (où, depuis quand, à quelle distance, la batterie presque vide), « Je suis en route », mon interrupteur pour
 // partager ou arrêter, et nos lieux. La carte passe d'abord, en grand, et s'ouvre en plein écran.
 // La carte : MapLibre (libre) avec les fonds d'OpenFreeMap (gratuits, sans clé, données OpenStreetMap), chargée à la demande.
-import { BatteryLow, BellRing, Car, ChevronRight, EyeOff, LocateFixed, Lock, MapPin, Maximize2, Navigation, Plus, RefreshCw, Settings, Users, X } from 'lucide-react'
+import { BatteryLow, BellRing, Car, Check, ChevronRight, EyeOff, LocateFixed, Lock, MapPin, Maximize2, Navigation, Plus, RefreshCw, Users, X } from 'lucide-react'
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createPortal, flushSync } from 'react-dom'
 import type { GeoJSONSource, LngLatLike, Map as CarteML } from 'maplibre-gl'
-import { cercle, cle, endroitDe } from '../lib/endroits'
+import { cercle, cle, endroitDe, villeDe } from '../lib/endroits'
 import { chargerMapLibre, urlStyleCarte } from '../lib/fondCarte'
 import { avantLesNoms, cadrer, choisirRelief, COUCHE_BATIMENTS, coucheBatiments, LUMIERE, MONDE, PENTE, PENTE_MAX, penteMax, reliefChoisi, SEUIL_3D, type Camera } from '../lib/relief'
-import { select, tap } from '../lib/haptic'
+import { select, success, tap } from '../lib/haptic'
+import { demanderInviter } from '../lib/demandes'
+import { scenesDejaVues } from '../lib/scenes'
 import { ancienne, autorisation, cadre, distance, ilYA, libelle, lirePosition, messagePosition, POSITION_DEMO, suivre, texteDistance, type Autorisation } from '../lib/localisation'
 import { DUREES, dureeDe, enCours, finDuree, prochaineFin, texteJusqua, type Duree } from '../lib/positions'
 import { NATIF_IOS } from '../lib/pont'
@@ -184,7 +186,7 @@ const HAUTEUR_CARTE = 'clamp(300px, 46vh, 440px)'
 /** La page : la carte d'abord (elle s'agrandit aussi en plein écran), mes proches juste dessous, puis « Je suis en
  *  route », ma position et nos lieux ; ce qu'on garde (et pour qui) tout en bas (Elisa, 26 novembre : « de façon UI UX »). */
 export function OuEstPage({ onClose }: { onClose: () => void }) {
-  const { state, api } = useHome()
+  const { state, api, run } = useHome()
   const { gens, points, parId, moi } = useFamillePositions()
   const { partager, arreter, regler, occupe } = usePartager()
   // je commence à partager : pour une heure, jusqu'à ce soir, ou toujours
@@ -247,15 +249,30 @@ export function OuEstPage({ onClose }: { onClose: () => void }) {
       : auto === 'active'
         ? 'Seulement quand l’appli est ouverte'
         : 'Elle suit tes déplacements'
-  const versDe = (p: Position) => (NATIF_IOS ? `maps://?daddr=${p.lat},${p.lon}` : `https://maps.apple.com/?daddr=${p.lat},${p.lon}`)
+  // « Demander » à un proche qui ne partage pas : un petit mot, sans obligation (Elisa, 30 nov.)
+  const [demandes, setDemandes] = useState<string[]>([])
+  const demander = async (m: Member) => {
+    if (demandes.includes(m.id)) return
+    setDemandes((d) => [...d, m.id])
+    let ids: string[] = []
+    const ok = await run(async (a) => {
+      ids = await a.sendThoughts(state.family.id, state.me.id, [m.id], 'mot', 'Tu veux bien partager ta position dans NIDOO ? Seulement si tu en as envie 💜')
+    })
+    if (!ok) return setDemandes((d) => d.filter((x) => x !== m.id))
+    scenesDejaVues(ids)
+    success()
+  }
 
   return (
     <>
-    <Page title="Où sont mes proches ?" onClose={onClose}>
+    {/* « Ma famille sur la carte » (Elisa, 30 nov. : « Où sont mes proches ? » était un peu imposant) */}
+    <Page title="Ma famille sur la carte" onClose={onClose}>
       {/* la carte d'abord, et plus grande ; un passe-partout blanc comme les autres cartes de la page (Elisa,
           25 novembre : « améliore le cadre ») ; dedans, la 3D, ma position et le plein écran */}
-      <div ref={cadreCarte} className="mx-4 rounded-[26px] bg-carte p-1.5 shadow-carte">
-        <CarteFamille points={points} moi={state.me.id} focus={focus} hauteur={HAUTEUR_CARTE} endroits={state.endroits} onMoi={moi ? () => viser(state.me.id) : undefined} />
+      {/* un passe-partout plus fin (Elisa, 30 nov.) ; « ma position » sur la carte la remet aussi à jour : plus de
+          ligne « Actualiser » sous la carte */}
+      <div ref={cadreCarte} className="mx-4 rounded-[24px] bg-carte p-1 shadow-carte">
+        <CarteFamille points={points} moi={state.me.id} focus={focus} hauteur={HAUTEUR_CARTE} endroits={state.endroits} cherche={occupe} onMoi={moi ? () => { viser(state.me.id); void partager(false) } : undefined} />
       </div>
 
       {/* je ne partage pas encore ma position : l'invitation à le faire, juste sous la carte */}
@@ -294,6 +311,18 @@ export function OuEstPage({ onClose }: { onClose: () => void }) {
       )}
 
       {/* mes proches, juste sous la carte (Elisa, 26 novembre : « Mes proches » plutôt que « La famille ») */}
+      {/* seul dans la famille : une invitation, avec un vrai bouton (Elisa, 30 nov.) */}
+      {!autres.length ? (
+        <div className="groupe mx-4 mt-4 flex flex-col items-center px-5 pb-5 pt-5 text-center shadow-carte">
+          <span className="flex h-14 w-14 items-center justify-center rounded-full bg-teinte-doux text-teinte">
+            <Users size={26} strokeWidth={2.2} />
+          </span>
+          <p className="mt-3 text-corps font-bold">Retrouve ta famille sur la carte</p>
+          <p className="mt-1 text-sous text-brume">Tes proches apparaîtront ici quand ils partageront leur position.</p>
+          <Btn className="mt-4" onClick={() => { tap(); demanderInviter(); onClose() }}>Inviter mes proches</Btn>
+        </div>
+      ) : (
+      <>
       <p className="entete mt-6">Mes proches</p>
       <div className="groupe mx-4 shadow-carte">
         {autres.map((m, i, t) => {
@@ -336,7 +365,7 @@ export function OuEstPage({ onClose }: { onClose: () => void }) {
                       </span>
                     </>
                   ) : (
-                    <span className="block text-note text-brume">Ne partage pas sa position</span>
+                    <span className="block text-note text-brume">{m.user_id ? 'Ne partage pas encore sa position' : 'Ne partage pas sa position'}</span>
                   )}
                 </span>
               </button>
@@ -346,12 +375,19 @@ export function OuEstPage({ onClose }: { onClose: () => void }) {
                     <Navigation size={16} strokeWidth={2.6} />
                   </a>
                 )}
+                {/* il a NIDOO mais ne partage pas : lui demander, gentiment (un petit mot) */}
+                {!p && m.user_id && api.mode !== 'local' && (
+                  <button onClick={() => void demander(m)} disabled={demandes.includes(m.id)} aria-label={demandes.includes(m.id) ? `Demande envoyée à ${m.display_name}` : `Demander à ${m.display_name} de partager sa position`} className="presse flex h-9 shrink-0 items-center gap-1 rounded-full bg-teinte-doux px-3.5 text-note font-bold text-teinte-fonce disabled:opacity-70">
+                    {demandes.includes(m.id) ? <><Check size={14} strokeWidth={3} /> Demandé</> : 'Demander'}
+                  </button>
+                )}
               </span>
             </div>
           )
         })}
-        {!autres.length && <p className="p-4 text-sous text-brume">Invite tes proches : quand ils partageront leur position, ils apparaîtront ici.</p>}
       </div>
+      </>
+      )}
 
       {/* « Je suis en route » (Elisa, 26 novembre) : un petit mot à mes proches, avec l'heure d'arrivée */}
       {autres.length > 0 && (
@@ -380,25 +416,13 @@ export function OuEstPage({ onClose }: { onClose: () => void }) {
               </span>
               <div className="min-w-0 flex-1">
                 <p className="text-corps font-semibold">Partager ma position</p>
-                {ici ? (
-                  <p className="flex min-w-0 items-center gap-1 text-note font-semibold text-encre">
-                    <IconeEndroit nom={ici.nom} size={14} />
-                    <span className="truncate">{ici.nom}</span>
-                  </p>
-                ) : (
-                  <p className="truncate text-note text-brume">{libelle(moi)}</p>
-                )}
+                {/* plus d'adresse ici (Elisa, 30 nov.) : elle est sur la carte, sous ma tête */}
+                <p className="flex min-w-0 items-center gap-1 text-note text-brume">
+                  {ici && <IconeEndroit nom={ici.nom} size={14} />}
+                  <span className="truncate">{ici ? ici.nom : 'Position partagée'} · {ilYA(moi.updated_at, maintenant)}</span>
+                </p>
               </div>
               <Switch on label="Partager ma position" onChange={() => void arreter()} />
-            </div>
-            <div className="flex items-center gap-3 border-t border-trait py-2.5 pl-3.5 pr-3">
-              <div className="min-w-0 flex-1">
-                <p className="text-note font-semibold text-encre">Mise à jour {ilYA(moi.updated_at, maintenant)}</p>
-                <p className="text-mini text-brume">{suivi}</p>
-              </div>
-              <button onClick={() => (tap(), void partager(false))} disabled={occupe} className="presse flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-teinte-doux px-3.5 text-note font-bold text-teinte-fonce disabled:opacity-50">
-                <RefreshCw size={14} strokeWidth={2.8} className={occupe ? 'animate-spin' : ''} /> Actualiser
-              </button>
             </div>
             {/* pour combien de temps, approximative, « Bien arrivé ! » (Elisa, 26 novembre : « la partie géo ») */}
             {reglable && (
@@ -435,18 +459,16 @@ export function OuEstPage({ onClose }: { onClose: () => void }) {
                 />
               </>
             )}
-            {/* « Partager même appli fermée » (avant : « Suivre aussi appli fermée ») : l'iPhone doit dire « Toujours » */}
+            {/* le partage en arrière-plan, une option comme une autre : plus de fond orangé, qui faisait croire à un
+                souci (Elisa, 30 nov.) ; « Activer » ouvre les Réglages (Position › Toujours) */}
             {NATIF_IOS && auto === 'active' && (
-              <a href="app-settings:" onClick={() => tap()} className="presse flex items-center gap-3 border-t border-trait bg-peche-doux/45 py-3 pl-3.5 pr-3">
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-peche-doux text-peche-fonce">
-                  <Settings size={18} strokeWidth={2.3} />
-                </span>
+              <div className="flex items-center gap-3 border-t border-trait py-2.5 pl-3.5 pr-2">
                 <span className="min-w-0 flex-1">
-                  <span className="block text-sous font-semibold text-encre">Partager même appli fermée</span>
-                  <span className="block text-note text-brume">Réglages › Position › Toujours</span>
+                  <span className="block text-sous font-semibold text-encre">Partage en arrière-plan</span>
+                  <span className="block text-note text-brume">Pour l’instant, seulement quand NIDOO est ouvert</span>
                 </span>
-                <ChevronRight size={18} className="shrink-0 text-pale" />
-              </a>
+                <a href="app-settings:" onClick={() => tap()} className="presse flex min-h-11 shrink-0 items-center px-2.5 text-sous font-semibold text-teinte">Activer</a>
+              </div>
             )}
           </div>
         </>
@@ -469,7 +491,7 @@ export function OuEstPage({ onClose }: { onClose: () => void }) {
               <span className="flex min-w-0 flex-1 items-center gap-2 border-b border-trait py-2.5 pr-3">
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-corps font-semibold">{e.nom}</span>
-                  <span className="block truncate text-note text-brume">{e.adresse ?? 'Position enregistrée'}</span>
+                  <span className="block truncate text-note text-brume">{villeDe(e.adresse) ?? 'Position enregistrée'}</span>
                 </span>
                 {/* qui y est en ce moment */}
                 {la.length > 0 && (
@@ -497,15 +519,18 @@ export function OuEstPage({ onClose }: { onClose: () => void }) {
         </button>
       </div>
       <p className="mt-2 px-5 text-note text-brume">
-        {state.endroits.length ? `Quand quelqu’un s’y trouve, on lit « ${state.endroits[0].nom} » plutôt que l’adresse. Ils servent aussi pour l’agenda.` : 'Quand quelqu’un s’y trouve, on lit son nom plutôt que l’adresse. Ils servent aussi pour l’agenda.'}
+        Retrouve tes proches dans vos lieux habituels, et choisis-les dans l’agenda familial.
         {!state.endroitsPartages && ' Pour l’instant, ils restent sur ce téléphone.'}
       </p>
 
       {/* ce qu'on garde, et pour qui : tout en bas (avant, sous le titre, il repoussait la carte) */}
-      <p className="mx-5 mt-7 flex gap-2 text-note text-brume">
-        <Lock size={14} strokeWidth={2.4} className="mt-[3px] shrink-0" aria-hidden="true" />
-        <span>Chacun choisit de partager sa position et peut arrêter quand il veut. Seule la dernière est gardée, et seule la famille la voit.</span>
-      </p>
+      <div className="mx-5 mt-7 flex gap-2.5">
+        <Lock size={15} strokeWidth={2.4} className="mt-[3px] shrink-0 text-brume" aria-hidden="true" />
+        <p>
+          <span className="block text-sous font-semibold text-encre">Ta position, ton choix.</span>
+          <span className="block text-note text-brume">Seule ta famille voit ta dernière position. Tu peux arrêter le partage à tout moment.</span>
+        </p>
+      </div>
       <p className="mt-2 px-5 text-mini text-brume">Carte : © OpenStreetMap · OpenFreeMap</p>
     </Page>
     {/* à côté de la page (pas dedans : elle défile), pour couvrir tout l'écran */}
@@ -522,6 +547,9 @@ export function OuEstPage({ onClose }: { onClose: () => void }) {
 }
 
 /** La goutte des repères (50 × 58), la pointe en bas au milieu. */
+/** L'itinéraire vers une position, dans Plans. */
+const versDe = (p: Position) => (NATIF_IOS ? `maps://?daddr=${p.lat},${p.lon}` : `https://maps.apple.com/?daddr=${p.lat},${p.lon}`)
+
 const GOUTTE = 'M25 57.2 Q22.2 50.6 16.45 48.49 A25 25 0 1 1 33.55 48.49 Q27.8 50.6 25 57.2 Z'
 
 /**
@@ -531,9 +559,15 @@ const GOUTTE = 'M25 57.2 Q22.2 50.6 16.45 48.49 A25 25 0 1 1 33.55 48.49 Q27.8 5
  * 50 × 58 : la pointe, en bas au milieu, est exactement sur la position (le repère est accroché par le bas).
  * En 3D, une ombre douce sous la pointe : il est posé sur la carte, debout.
  */
-function Repere({ m, moi, pale, relief }: { m: Member; moi: boolean; pale: boolean; relief: boolean }) {
+function Repere({ m, moi, pale, relief, nom, quand }: { m: Member; moi: boolean; pale: boolean; relief: boolean; nom: string; quand: string }) {
   return (
-    <div className={`relative h-[58px] w-[50px] ${pale ? 'opacity-60' : ''}`}>
+    <div className={`relative h-[58px] w-[50px] cursor-pointer ${pale ? 'opacity-60' : ''}`}>
+      {/* son nom et depuis quand, sous la pointe (Elisa, 30 nov.) : hors de la boîte, la pointe reste sur la position */}
+      <span className="pointer-events-none absolute left-1/2 top-[61px] flex -translate-x-1/2 items-center gap-1 whitespace-nowrap rounded-full bg-white/95 py-[3px] pl-1.5 pr-2 text-mini shadow-[0_2px_8px_-1px_rgba(29,26,43,0.22)]" aria-hidden="true">
+        <span className={`h-[7px] w-[7px] shrink-0 rounded-full ${pale ? 'bg-pale' : 'bg-[#34C759]'}`} />
+        <span className="max-w-[96px] truncate font-bold text-encre">{nom}</span>
+        <span className="text-brume">· {quand}</span>
+      </span>
       <span
         className={`pointer-events-none absolute left-1/2 top-[52px] h-[11px] w-[34px] -translate-x-1/2 rounded-[50%] transition-opacity duration-500 ${relief ? 'opacity-100' : 'opacity-0'}`}
         style={{ background: 'radial-gradient(closest-side, rgba(29,26,43,0.4), rgba(29,26,43,0.14) 55%, rgba(29,26,43,0))' }}
@@ -672,7 +706,7 @@ function Aiguille() {
  *  Nos adresses y sont aussi : leur zone, et leur nom. `focus` : un membre (son id) ou une adresse (« endroit:id »).
  *  En 3D (Elisa, 26 novembre) : la carte inclinée, les bâtiments en relief, un bouton pour revenir à plat ; on peut
  *  aussi l'incliner ou la tourner à deux doigts (la boussole remet le nord en haut). */
-export function CarteFamille({ points, moi, focus, hauteur, endroits = AUCUN, onMoi }: { points: Point[]; moi: string; focus: { id: string; n: number } | null; hauteur: number | string; endroits?: readonly Endroit[]; onMoi?: () => void }) {
+export function CarteFamille({ points, moi, focus, hauteur, endroits = AUCUN, onMoi, cherche = false }: { points: Point[]; moi: string; focus: { id: string; n: number } | null; hauteur: number | string; endroits?: readonly Endroit[]; onMoi?: () => void; cherche?: boolean }) {
   // la place de la carte dans la page (elle la garde pendant le plein écran), et la carte elle-même
   const place = useRef<HTMLDivElement>(null)
   const scene = useRef<HTMLDivElement>(null)
@@ -713,6 +747,9 @@ export function CarteFamille({ points, moi, focus, hauteur, endroits = AUCUN, on
   const pleinVu = useRef(false)
   const sur = useRef({ haut: 0, bas: 0 })
   const [puce, setPuce] = useState<string | null>(null) // un proche, « tous », ou aucune
+  // la tête touchée sur la carte : sa petite fiche en bas (où, depuis quand, l'itinéraire) (Elisa, 30 nov.)
+  const [choisi, setChoisi] = useState<string | null>(null)
+  const toucher = useRef<(id: string) => void>(() => undefined)
   const cle = points.map((x) => `${x.m.id}:${x.p.lat},${x.p.lon}`).join('|')
   const cleLieux = endroits.map((e) => `${e.id}:${e.lat},${e.lon},${e.rayon_m},${e.nom}`).join('|')
 
@@ -810,6 +847,7 @@ export function CarteFamille({ points, moi, focus, hauteur, endroits = AUCUN, on
         propose.current = rendue.current = nouvelle.getPitch()
         // un fond qui ne se charge pas (hors ligne) : la carte reste, sans planter
         nouvelle.on('error', () => undefined)
+        nouvelle.on('click', () => setChoisi(null))
         // bougée du doigt : elle ne se recadre plus toute seule
         nouvelle.on('movestart', (e) => {
           if (calcul.current || !(e as { originalEvent?: unknown }).originalEvent) return
@@ -907,6 +945,19 @@ export function CarteFamille({ points, moi, focus, hauteur, endroits = AUCUN, on
           // les têtes passent devant le nom des adresses
           el.className = 'repere-famille'
           el.style.zIndex = '2'
+          const id = x.m.id
+          el.setAttribute('role', 'button')
+          el.tabIndex = 0
+          el.setAttribute('aria-label', id === moi ? 'Ma position : voir le détail' : `${x.m.display_name} : voir le détail`)
+          el.addEventListener('click', (ev) => {
+            ev.stopPropagation()
+            toucher.current(id)
+          })
+          el.addEventListener('keydown', (ev) => {
+            if (ev.key !== 'Enter' && ev.key !== ' ') return
+            ev.preventDefault()
+            toucher.current(id)
+          })
           mk = new maplibre.Marker({ element: el, anchor: 'bottom' }).setLngLat([x.p.lon, x.p.lat]).addTo(c)
         } else mk.setLngLat([x.p.lon, x.p.lat])
         neufs[x.m.id] = mk
@@ -1117,7 +1168,15 @@ export function CarteFamille({ points, moi, focus, hauteur, endroits = AUCUN, on
     c.flyTo({ center: [x.lon, x.lat], zoom: reliefVu.current ? 16 : 15, pitch: voulue.current, duration: 900 })
     programme.current = true
   }
+  toucher.current = (id: string) => {
+    setChoisi(id)
+    aller(id)
+  }
   const bandeau = plein && points.length > 0
+  // nos lieux où quelqu'un se trouve : leur nom s'efface (la tête de celui qui y est le dit déjà)
+  const occupes = new Set(points.map((x) => endroitDe(x.p, endroits)?.id).filter(Boolean))
+  const fiche = choisi ? points.find((x) => x.m.id === choisi) : undefined
+  const ficheMoi = points.find((x) => x.m.id === moi)?.p
 
   return (
     // la place de la carte dans la page : elle la garde quand la carte passe en plein écran
@@ -1133,14 +1192,14 @@ export function CarteFamille({ points, moi, focus, hauteur, endroits = AUCUN, on
         <div ref={boite} style={{ position: 'absolute', inset: 0 }} />
         {Object.entries(lieux).map(([id, el]) => {
           const e = endroits.find((y) => y.id === id)
-          return e ? createPortal(<EtiquetteEndroit nom={e.nom} />, el, `endroit:${id}`) : null
+          return e && !occupes.has(id) ? createPortal(<EtiquetteEndroit nom={e.nom} />, el, `endroit:${id}`) : null
         })}
         {Object.entries(marques).map(([id, el]) => {
           const x = points.find((y) => y.m.id === id)
           if (!x) return null
           const pale = ancienne(x.p)
           return createPortal(
-            <Repere m={x.m} moi={id === moi} pale={pale} relief={penche} />,
+            <Repere m={x.m} moi={id === moi} pale={pale} relief={penche} nom={id === moi ? 'Moi' : x.m.display_name} quand={ilYA(x.p.updated_at)} />,
             el,
             id,
           )
@@ -1182,42 +1241,78 @@ export function CarteFamille({ points, moi, focus, hauteur, endroits = AUCUN, on
             carte est tournée */}
         {prete && !panne && (
           <div className={`absolute z-[7] flex flex-col items-center gap-2 ${plein ? 'right-3' : 'right-2.5 top-2.5'}`} style={plein ? { top: 'calc(var(--sat) + 10px)' } : undefined}>
-            <div className="verre flex w-10 flex-col overflow-hidden rounded-full">
-              {/* de loin, la 3D n'est pas possible (la carte reste à plat) : grisé, il revient en se rapprochant */}
-              <button
-                onClick={basculer}
-                disabled={!troisD}
-                aria-label={!troisD ? 'Vue 3D : rapproche-toi pour l’activer' : relief ? 'Voir la carte à plat' : 'Voir la carte en 3D'}
-                className="presse flex h-10 w-10 items-center justify-center disabled:opacity-35"
-              >
-                <span key={troisD && relief ? 'plat' : 'relief'} className="anim-pop text-[14px] font-extrabold tracking-[-0.2px] text-teinte-fonce">
-                  {troisD && relief ? '2D' : '3D'}
-                </span>
+            {/* des boutons séparés, un peu plus petits (Elisa, 30 nov.) : 3D ou à plat, ma position (elle se remet à
+                jour), toute la famille, le plein écran */}
+            {/* de loin, la 3D n'est pas possible (la carte reste à plat) : grisé, il revient en se rapprochant */}
+            <button
+              onClick={basculer}
+              disabled={!troisD}
+              aria-label={!troisD ? 'Vue 3D : rapproche-toi pour l’activer' : relief ? 'Voir la carte à plat' : 'Voir la carte en 3D'}
+              className="presse verre flex h-[38px] w-[38px] items-center justify-center rounded-full"
+            >
+              <span key={troisD && relief ? 'plat' : 'relief'} className={`anim-pop text-[13px] font-extrabold tracking-[-0.2px] text-teinte-fonce ${troisD ? '' : 'opacity-35'}`}>
+                {troisD && relief ? '2D' : '3D'}
+              </span>
+            </button>
+            {onMoi && (
+              <button onClick={() => (select(), onMoi())} aria-label="Revenir sur ma position et la mettre à jour" className="presse verre flex h-[38px] w-[38px] items-center justify-center rounded-full text-teinte-fonce">
+                <LocateFixed size={18} strokeWidth={2.4} className={cherche ? 'animate-pulse' : ''} />
               </button>
-              {onMoi && (
-                <>
-                  <span className="mx-2.5 h-px bg-encre/10" aria-hidden="true" />
-                  <button onClick={() => (select(), onMoi())} aria-label="Revenir sur ma position" className="presse flex h-10 w-10 items-center justify-center text-teinte-fonce">
-                    <LocateFixed size={19} strokeWidth={2.4} />
-                  </button>
-                </>
-              )}
-              {!plein && (
-                <>
-                  <span className="mx-2.5 h-px bg-encre/10" aria-hidden="true" />
-                  <button onClick={() => agrandir(true)} aria-label="Agrandir la carte" className="presse flex h-10 w-10 items-center justify-center text-teinte-fonce">
-                    <Maximize2 size={17} strokeWidth={2.6} />
-                  </button>
-                </>
-              )}
-            </div>
+            )}
+            {points.length > 1 && (
+              <button onClick={() => aller('tous')} aria-label="Voir toute la famille" className="presse verre flex h-[38px] w-[38px] items-center justify-center rounded-full text-teinte-fonce">
+                <Users size={17} strokeWidth={2.4} />
+              </button>
+            )}
+            {!plein && (
+              <button onClick={() => agrandir(true)} aria-label="Agrandir la carte" className="presse verre flex h-[38px] w-[38px] items-center justify-center rounded-full text-teinte-fonce">
+                <Maximize2 size={16} strokeWidth={2.6} />
+              </button>
+            )}
             {!nord && (
-              <button onClick={() => (select(), carte.current?.easeTo({ bearing: 0, duration: 500 }))} aria-label="Remettre le nord en haut" className="presse verre anim-pop flex h-10 w-10 items-center justify-center rounded-full">
+              <button onClick={() => (select(), carte.current?.easeTo({ bearing: 0, duration: 500 }))} aria-label="Remettre le nord en haut" className="presse verre anim-pop flex h-[38px] w-[38px] items-center justify-center rounded-full">
                 <span ref={aiguille} className="flex" style={{ transform: `rotate(${-(carte.current?.getBearing() ?? 0)}deg)` }}>
                   <Aiguille />
                 </span>
               </button>
             )}
+          </div>
+        )}
+        {/* la tête touchée : où, depuis quand, à quelle distance, et l'itinéraire (ou « actualiser » pour moi) */}
+        {fiche && (
+          <div className="absolute inset-x-2 z-[8]" style={plein ? { bottom: `calc(var(--sab) + ${bandeau ? 84 : 12}px)` } : { bottom: 8 }}>
+            <div key={fiche.m.id} className="verre anim-entre flex items-center gap-2.5 rounded-[20px] py-2 pl-2 pr-1 shadow-[0_10px_28px_-12px_rgba(29,26,43,0.45)]">
+              <Avatar m={fiche.m} size={42} />
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-sous font-bold text-encre">{fiche.m.id === moi ? 'Moi' : fiche.m.display_name}</p>
+                {endroitDe(fiche.p, endroits) ? (
+                  <p className="flex min-w-0 items-center gap-1 text-note font-semibold text-encre">
+                    <IconeEndroit nom={endroitDe(fiche.p, endroits)!.nom} size={13} />
+                    <span className="truncate">{endroitDe(fiche.p, endroits)!.nom}</span>
+                  </p>
+                ) : (
+                  <p className="truncate text-note text-encre">{libelle(fiche.p)}</p>
+                )}
+                <p className="truncate text-mini text-brume">
+                  {ilYA(fiche.p.updated_at)}
+                  {fiche.m.id !== moi && ficheMoi && !fiche.p.approx && ` · ${texteDistance(distance(fiche.p, ficheMoi))}`}
+                </p>
+              </div>
+              {fiche.m.id === moi ? (
+                onMoi && (
+                  <button onClick={() => (tap(), onMoi())} aria-label="Actualiser ma position" className="presse flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-teinte-doux px-3 text-note font-bold text-teinte-fonce">
+                    <RefreshCw size={14} strokeWidth={2.8} className={cherche ? 'animate-spin' : ''} /> Actualiser
+                  </button>
+                )
+              ) : (
+                <a href={versDe(fiche.p)} target="_blank" rel="noreferrer" onClick={() => tap()} aria-label={`Itinéraire vers ${fiche.m.display_name}`} className="presse flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-teinte px-3 text-note font-bold text-white">
+                  <Navigation size={14} strokeWidth={2.6} /> Itinéraire
+                </a>
+              )}
+              <button onClick={() => (tap(), setChoisi(null))} aria-label="Fermer" className="presse flex h-10 w-9 shrink-0 items-center justify-center text-brume">
+                <X size={18} strokeWidth={2.6} />
+              </button>
+            </div>
           </div>
         )}
         {/* en plein écran, en bas : chacun d'un toucher (comme la liste de la page), et « Tout le monde » */}

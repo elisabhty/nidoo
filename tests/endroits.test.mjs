@@ -110,3 +110,20 @@ test('la zone sur la carte : un cercle fermé, au bon rayon dans toutes les dire
   for (const [lon, lat] of pts) assert.ok(Math.abs(distance(c, { lat, lon }) - 150) < 1.5, 'chaque point du bord est à 150 m')
   assert.deepEqual(TAILLES.map((t) => t.rayon), [100, RAYON, 300])
 })
+
+test('la ville d’une adresse, pour la liste de nos lieux', async () => {
+  const { villeDe } = await loadTs('src/lib/endroits.ts')
+  assert.equal(villeDe('15 Rue André Lalande, 91000 Évry-Courcouronnes'), 'Évry-Courcouronnes')
+  assert.equal(villeDe('Chute du Poirier, La Planche du Poirier, 23250 Soubrebost, France'), 'Soubrebost')
+  assert.equal(villeDe('Avenue d’Albigny, Annecy'), 'Annecy')
+  assert.equal(villeDe('Annecy'), 'Annecy')
+  assert.equal(villeDe(null), null)
+})
+
+test('deux de nos lieux au même endroit : on le voit', async () => {
+  const { voisinDe } = await loadTs('src/lib/endroits.ts')
+  const maison = { id: 'a', nom: 'Maison', lat: 48.6, lon: 2.4, rayon_m: 150 }
+  assert.equal(voisinDe({ lat: 48.6, lon: 2.4 }, 150, [maison])?.e.nom, 'Maison')
+  assert.equal(voisinDe({ lat: 48.6, lon: 2.4 }, 150, [maison], 'a'), null)
+  assert.equal(voisinDe({ lat: 48.7, lon: 2.4 }, 150, [maison]), null)
+})

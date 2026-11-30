@@ -6,7 +6,7 @@ import { Check, LocateFixed, MapPin, Radius, Trash2 } from 'lucide-react'
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import type { GeoJSONSource, Map as CarteML } from 'maplibre-gl'
 import { trouverPoint, type Suggestion } from '../lib/adresses'
-import { cercle, cle, ENDROITS_MAX, lieuComplet, memeAdresse, nomPris, nomPropre, nomsLibres, NOMS_COURANTS, RAYON, TAILLES } from '../lib/endroits'
+import { cercle, cle, ENDROITS_MAX, lieuComplet, memeAdresse, nomPris, nomPropre, nomsLibres, NOMS_COURANTS, RAYON, TAILLES, voisinDe } from '../lib/endroits'
 import { chargerMapLibre, urlStyleCarte, zoomPourRayon } from '../lib/fondCarte'
 import { select, success, tap } from '../lib/haptic'
 import { lirePosition, messagePosition, POSITION_DEMO, libelle, ancienne } from '../lib/localisation'
@@ -54,6 +54,8 @@ export function EndroitSheet({ endroit, onClose, onFait }: { endroit?: Endroit; 
   }, [state.positions, state.members, state.me.id])
   const pointValable = !!point && memeAdresse(point.texte, adresse)
   const de = pointValable ? point!.de : null
+  // un autre de nos lieux au même endroit (Maison et École à la même adresse) : on le dit, sans bloquer
+  const voisin = pointValable ? voisinDe(point!, rayon, state.endroits, endroit?.id) : null
 
   const prendre = (p: Omit<Point, 'texte'>, texte: string) => {
     select()
@@ -251,6 +253,13 @@ export function EndroitSheet({ endroit, onClose, onFait }: { endroit?: Endroit; 
           ))}
         </div>
         <p className="mt-2.5 text-note text-brume">Plus grande pour un campus ou une grande entreprise.</p>
+        {voisin && (
+          <p className="anim-entre mt-2.5 rounded-[12px] bg-teinte-doux px-3 py-2 text-note text-teinte-fonce">
+            {voisin.d < 40
+              ? `Même adresse que « ${voisin.e.nom} » : quand quelqu’un y sera, on ne lira qu’un des deux noms.`
+              : `Sa zone touche celle de « ${voisin.e.nom} » : entre les deux, on lira le lieu le plus proche.`}
+          </p>
+        )}
       </section>
 
       {!state.endroitsPartages && (

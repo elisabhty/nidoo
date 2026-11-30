@@ -40,6 +40,30 @@ export const nomsLibres = (endroits: readonly Endroit[]) => NOMS_COURANTS.filter
 
 type Point = { lat: number; lon: number }
 
+/** La ville d'une adresse, pour une liste courte (Elisa, 30 nov.) : « 15 Rue André Lalande, 91000 Évry-Courcouronnes »
+ *  donne « Évry-Courcouronnes ». Sans code postal, le dernier morceau (sauf « France ») ; null sans adresse. */
+export function villeDe(adresse: string | null | undefined): string | null {
+  if (!adresse) return null
+  const morceaux = adresse.split(',').map((x) => x.trim()).filter((x) => x && !/^france$/i.test(x))
+  for (const m of morceaux) {
+    const v = /^\d{4,5}\s+(.+)$/.exec(m)
+    if (v) return v[1]
+  }
+  return morceaux.length ? morceaux[morceaux.length - 1] : null
+}
+
+/** Un autre de nos lieux dont la zone touche celle-ci (le plus proche), pour le dire avant d'enregistrer : deux lieux
+ *  à la même adresse (Maison et École), et on ne saurait plus lequel lire (Elisa, 30 nov.). */
+export function voisinDe(p: { lat: number; lon: number }, rayon: number, endroits: readonly Endroit[], sauf?: string): { e: Endroit; d: number } | null {
+  let mieux: { e: Endroit; d: number } | null = null
+  for (const e of endroits) {
+    if (e.id === sauf) continue
+    const d = distance(p, e)
+    if (d < rayon + e.rayon_m && (!mieux || d < mieux.d)) mieux = { e, d }
+  }
+  return mieux
+}
+
 /** L'endroit où se trouve une position : le plus proche parmi ceux dont elle est dans le rayon (null : aucun). */
 export function endroitDe(p: Point & { precision_m?: number | null; approx?: boolean }, endroits: readonly Endroit[]): Endroit | null {
   // une position approximative ne dit jamais « École » : ce serait dire où l'on est
