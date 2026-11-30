@@ -1057,9 +1057,10 @@ export function EventSheet({ onClose, day, kind: kind0 = 'evenement', event, tit
       {/* le nom : un vrai champ, qu'on touche pour écrire ; l'image se change à côté (« Changer », plus de crayon ambigu) */}
       <CarteEvt ref={carteNom}>
         <div className="flex items-center gap-3.5">
-          <button type="button" onClick={() => (tap(), setStickersOpen((v) => !v))} aria-label="Changer l’image de l’événement" aria-expanded={stickersOpen} className="presse relative flex h-[66px] w-[66px] shrink-0 items-center justify-center rounded-[18px] bg-teinte-doux pb-1.5">
-            <span ref={imageEvt} className="inline-flex"><EventIcon event={{ kind, sticker }} size={40} /></span>
-            <span className="absolute -bottom-3 left-1/2 -translate-x-1/2 rounded-full bg-white px-2 py-[2px] text-[11px] font-bold text-teinte-fonce shadow-[0_2px_6px_rgba(29,26,43,0.12)]">Changer</span>
+          {/* l'image, et « Modifier » écrit dedans, en bas de la tuile (Elisa, 30 nov. : plus de pastille qui dépasse) */}
+          <button type="button" onClick={() => (tap(), setStickersOpen((v) => !v))} aria-label="Modifier l’image de l’événement" aria-expanded={stickersOpen} className="presse flex h-[72px] w-[72px] shrink-0 flex-col items-center justify-center gap-0.5 rounded-[18px] bg-teinte-doux pt-1">
+            <span ref={imageEvt} className="inline-flex"><EventIcon event={{ kind, sticker }} size={36} /></span>
+            <span className="text-[12px] font-semibold leading-none text-teinte-fonce" aria-hidden="true">Modifier</span>
           </button>
           <div className="min-w-0 flex-1">
             <label htmlFor="event-name" className="mb-1.5 block px-0.5 text-note font-semibold text-brume">{birthday ? 'Anniversaire de…' : 'Nom de l’événement'} <span className="text-teinte" aria-hidden="true">*</span></label>
@@ -1123,7 +1124,7 @@ export function EventSheet({ onClose, day, kind: kind0 = 'evenement', event, tit
         {/* les personnes concernées, au niveau du nom (Elisa, 30 nov. : « monte la personne concernée au niveau du nom
             de l'événement ») */}
         {!birthday && (
-          <div className="mt-3.5">
+          <div className="mt-3.5 border-t border-trait pt-3">
             <p className="flex items-center justify-between px-0.5 text-note font-semibold text-brume">
               <span className="flex items-center gap-1.5"><Users size={14} strokeWidth={2.6} aria-hidden="true" /> Personnes concernées</span>
               {who.length > 0 && <span key={who.length} className="anim-entre font-normal">{`${who.length} personne${who.length > 1 ? 's' : ''}`}</span>}
