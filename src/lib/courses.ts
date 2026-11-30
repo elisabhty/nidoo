@@ -560,8 +560,10 @@ export function historique(famille: string, ordre: 'recents' | 'frequents' = 're
 /** Une liste dite d'une traite (« du lait, six œufs et des pommes ») : un article par morceau. */
 export function decouperListe(texte: string): string[] {
   return texte
-    .split(/\s*[,;\n]\s*|\s+(?:et|puis|plus|aussi)\s+/i)
-    .map((x) => x.trim().replace(/[.!?]+$/, ''))
+    // (une virgule entre deux chiffres reste : « 1,5 kg de pommes » ; un point suivi d'un espace sépare, comme la dictée)
+    .split(/\s*(?:;|,(?!\d)|\n|\.\s+)\s*|\s+(?:et|puis|plus|aussi)\s+/i)
+    // (« Et 1 kg de pommes » : la dictée commence parfois une phrase par « et »)
+    .map((x) => x.trim().replace(/^(?:et|puis|plus|aussi)\s+/i, '').replace(/[.!?]+$/, ''))
     .filter((x) => x.length > 1)
 }
 

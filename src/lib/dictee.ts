@@ -2,6 +2,7 @@
 // dicte (la reconnaissance du navigateur demanderait une autorisation que la version installée n'a pas encore :
 // NSSpeechRecognitionUsageDescription, au prochain TestFlight).
 import { Capacitor } from '@capacitor/core'
+import { texteDicte } from './ponctuation'
 
 export type Reconnaissance = {
   lang: string
@@ -21,9 +22,7 @@ export function Dictee(): (new () => Reconnaissance) | null {
   return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null
 }
 
-/** Le texte entendu jusqu'ici (les morceaux sûrs et celui en cours). */
-export const entendu = (e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) =>
-  Array.from(e.results)
-    .map((x) => x[0].transcript.trim())
-    .filter(Boolean)
-    .join(' ')
+/** Le texte entendu jusqu'ici (les morceaux sûrs et celui en cours), ponctué : la ponctuation dite (« virgule »,
+ *  « point »…), une majuscule et un point à chaque pause (src/lib/ponctuation.ts). */
+export const entendu = (e: { results: ArrayLike<ArrayLike<{ transcript: string }> & { isFinal: boolean }> }) =>
+  texteDicte(Array.from(e.results).map((x) => ({ texte: x[0].transcript.trim(), fini: x.isFinal })))

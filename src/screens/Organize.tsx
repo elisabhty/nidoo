@@ -908,7 +908,7 @@ function Liste({ kind, actif, raccourci, onEvenement }: { kind: ListKind; actif:
     const brut = (texte ?? title).trim()
     if (!brut) return
     // plusieurs articles d'un coup (une virgule, ou une liste dictée) : chacun sa ligne
-    if (!texte && !tache && (dicte === 'clavier' || /[,;]/.test(brut)) && ajouterPlusieurs(brut)) return
+    if (!texte && !tache && (dicte === 'clavier' || /;|,(?!\d)/.test(brut)) && ajouterPlusieurs(brut)) return
     // une course : sa quantité (« 2 lait » → « Lait · 2 » ; rien de tapé : la quantité habituelle, « Œufs » → 12) ;
     // déjà dans la liste : on en reprend (la quantité tapée, sinon un pas de plus).
     // exact : la quantité vient d'une recette (rien = un seul paquet), on ne met pas la quantité habituelle.

@@ -424,27 +424,29 @@ export function ApercuVideo({ v, onRetirer, onCouper, onAffiche }: { v: VideoEnC
           {mmss(v.prep.duree)} · {(v.prep.blob.size / 1048576).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} Mo
         </span>
       )}
+      {/* dans la vidéo (Elisa, 30 nov.) : en haut à gauche, choisir sa couverture (une image prise dedans, cadrée) et
+          la couper, l'un sous l'autre pour tenir dans une vidéo étroite ; en haut à droite, la retirer. Pendant la
+          lecture, ils s'effacent (un toucher remet en pause et les ramène). */}
+      {v.etat === 'pret' && v.prep && !joue && (onAffiche || (onCouper && v.dureeOrigine > MIN_S + 0.5)) && (
+        <div className="anim-fondu absolute left-2 top-2 flex flex-col items-start gap-1.5">
+          {onAffiche && (
+            <button onClick={() => { tap(); setChoixAffiche(true) }} className="presse flex min-h-10 items-center gap-1.5 rounded-full bg-black/55 pl-2.5 pr-3 text-note font-semibold text-white">
+              <ImageIcon size={15} strokeWidth={2.4} aria-hidden="true" /> Couverture
+            </button>
+          )}
+          {onCouper && v.dureeOrigine > MIN_S + 0.5 && (
+            <button onClick={() => { tap(); onCouper() }} className="presse flex min-h-10 items-center gap-1.5 rounded-full bg-black/55 pl-2.5 pr-3 text-note font-semibold text-white">
+              <Scissors size={15} strokeWidth={2.4} aria-hidden="true" /> Couper
+            </button>
+          )}
+        </div>
+      )}
       <div className="absolute right-2 top-2 flex gap-2">
         <button onClick={() => { tap(); onRetirer() }} className="presse verre flex h-11 w-11 items-center justify-center rounded-full text-encre" aria-label="Retirer la vidéo">
           <X size={19} />
         </button>
       </div>
     </div>
-    {/* sous la vidéo : choisir sa couverture (une image prise dedans, cadrée), et la couper */}
-    {v.etat === 'pret' && v.prep && (onAffiche || (onCouper && v.dureeOrigine > MIN_S + 0.5)) && (
-      <div className="mt-2 flex justify-center gap-2">
-        {onAffiche && (
-          <button onClick={() => { tap(); setChoixAffiche(true) }} className="presse flex min-h-11 items-center gap-1.5 rounded-full bg-teinte-doux px-3.5 text-sous font-semibold text-teinte-fonce">
-            <ImageIcon size={16} strokeWidth={2.4} /> Couverture
-          </button>
-        )}
-        {onCouper && v.dureeOrigine > MIN_S + 0.5 && (
-          <button onClick={() => { tap(); onCouper() }} className="presse flex min-h-11 items-center gap-1.5 rounded-full bg-teinte-doux px-3.5 text-sous font-semibold text-teinte-fonce">
-            <Scissors size={16} strokeWidth={2.4} /> Couper
-          </button>
-        )}
-      </div>
-    )}
     {choixAffiche && v.prep && v.urlPrete && onAffiche && (
       <ChoixAffiche
         url={v.urlPrete}
