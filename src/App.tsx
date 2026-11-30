@@ -1,4 +1,4 @@
-import { CalendarDays, House as HouseIcon, MessageCircleHeart, UsersRound } from 'lucide-react'
+import { CalendarDays, House as HouseIcon, MapPin, MessageCircleHeart, UsersRound } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { DrawingBanner, useUnseenDrawings } from './components/drawing'
 import { LiveInvites } from './components/planche'
@@ -13,7 +13,8 @@ import { select } from './lib/haptic'
 import { useStore } from './lib/store'
 import { ecouterWidgets, oublierWidgets, synchroniserWidgets } from './lib/widgets'
 import { ecouterRituels, planifierRituels } from './lib/rituels'
-import { demanderOrganiser, demanderOuEst, demandeDuChemin } from './lib/demandes'
+import { demanderInviter, demanderOrganiser, demandeDuChemin, useDemandeOuEst } from './lib/demandes'
+import { OuEstPage } from './components/ouEst'
 import { suivreProchain } from './lib/direct'
 import { codeExpire, codeValable, resteAvantExpiration, voitLeCode } from './lib/invitation'
 import { NATIF_IOS } from './lib/pont'
@@ -27,7 +28,7 @@ import Waiting from './screens/Waiting'
 const GUIDE = 'nidoo.guide.vu'
 const FIL_VU = 'nidoo.fil.vu'
 
-export type Tab = 'maison' | 'fil' | 'organiser' | 'famille'
+export type Tab = 'maison' | 'fil' | 'organiser' | 'carte' | 'famille'
 export type Go = Tab | 'recus'
 
 // Le fil réunit, comme un fil Facebook, ce qu'on publie à la famille et les albums (les anciens Souvenirs : Elisa,
@@ -36,6 +37,8 @@ const TABS: { key: Tab; label: string; icon: typeof HouseIcon }[] = [
   { key: 'maison', label: 'Maison', icon: HouseIcon },
   { key: 'fil', label: 'Fil', icon: MessageCircleHeart },
   { key: 'organiser', label: 'Organiser', icon: CalendarDays },
+  // la carte de la famille, son onglet à elle (Elisa, 30 nov. : « une icône dans la barre de nav pour la localisation »)
+  { key: 'carte', label: 'Carte', icon: MapPin },
   { key: 'famille', label: 'Famille', icon: UsersRound },
 ]
 /** Les anciens chemins (un widget, un lien) : « moments » et « souvenirs » mènent au fil. */
@@ -77,6 +80,8 @@ export default function App() {
     setTab(next)
   }
   const [attention, setAttention] = useState<{ dessin?: string } | null>(null)
+  // une tuile ou un lien qui mène à la carte : son onglet
+  useDemandeOuEst(() => navigate('carte'))
   const go = (g: Go, remonter = true) => {
     if (g === 'recus') {setAttention({}); return}
     navigate(g, remonter)
@@ -142,9 +147,8 @@ export default function App() {
           navigate('maison')
           setAttention({})
         } else if (chemin === 'ouest') {
-          // « Où est la famille » : l'onglet Famille, et la carte
-          demanderOuEst()
-          navigate('famille')
+          // « Où est la famille » : l'onglet Carte
+          navigate('carte')
         } else if (demande) {
           // l'agenda (et la fiche de l'événement), les tâches ou les courses
           demanderOrganiser(demande)
@@ -219,6 +223,7 @@ export default function App() {
                 } : undefined} />
               </div>}
               {visited.includes('organiser') && <div id="nidoo-tab-organiser" data-tab="organiser" hidden={tab !== 'organiser'} className="h-full"><Organize /></div>}
+              {visited.includes('carte') && <div id="nidoo-tab-carte" data-tab="carte" hidden={tab !== 'carte'} className="h-full"><OuEstPage onInviter={() => { demanderInviter(); navigate('famille') }} /></div>}
               {visited.includes('famille') && <div id="nidoo-tab-famille" data-tab="famille" hidden={tab !== 'famille'} className="h-full"><Family onGuide={() => setGuide(true)} /></div>}
             </div>
 

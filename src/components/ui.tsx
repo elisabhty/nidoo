@@ -69,7 +69,7 @@ export function AuDessus({ children }: { children: ReactNode }) {
   )
 }
 
-export function Screen({ title, trailing, leading, children, compact = false }: { title: string; trailing?: ReactNode; leading?: ReactNode; children: ReactNode; compact?: boolean }) {
+export function Screen({ title, trailing, leading, children, compact = false, titreClasse = '' }: { title: string; trailing?: ReactNode; leading?: ReactNode; children: ReactNode; compact?: boolean; titreClasse?: string }) {
   const [scrolled, setScrolled] = useState(false)
   const titreHaut = !compact && !leading
   return (
@@ -92,7 +92,7 @@ export function Screen({ title, trailing, leading, children, compact = false }: 
         style={compact ? { top: 'calc(var(--sat) + 52px)' } : { top: 'var(--sat)', paddingTop: titreHaut ? '9px' : '52px' }}
         onScroll={(e) => setScrolled(e.currentTarget.scrollTop > 34)}
       >
-        {!compact && <h1 className={`break-words px-5 pb-3 pt-2 font-rond text-grand font-extrabold tracking-[-0.8px] ${titreHaut && trailing ? 'pr-[74px]' : ''}`}>{title}</h1>}
+        {!compact && <h1 className={`break-words px-5 pb-3 pt-2 font-rond text-grand font-extrabold tracking-[-0.8px] ${titreHaut && trailing ? 'pr-[74px]' : ''} ${titreClasse}`}>{title}</h1>}
         {children}
       </div>
     </div>

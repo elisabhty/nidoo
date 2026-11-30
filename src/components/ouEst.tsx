@@ -10,7 +10,6 @@ import { cercle, cle, endroitDe, villeDe } from '../lib/endroits'
 import { chargerMapLibre, urlStyleCarte } from '../lib/fondCarte'
 import { avantLesNoms, cadrer, choisirRelief, COUCHE_BATIMENTS, coucheBatiments, LUMIERE, MONDE, PENTE, PENTE_MAX, penteMax, reliefChoisi, SEUIL_3D, type Camera } from '../lib/relief'
 import { select, success, tap } from '../lib/haptic'
-import { demanderInviter } from '../lib/demandes'
 import { scenesDejaVues } from '../lib/scenes'
 import { ancienne, autorisation, cadre, distance, ilYA, libelle, lirePosition, messagePosition, POSITION_DEMO, suivre, texteDistance, type Autorisation } from '../lib/localisation'
 import { DUREES, dureeDe, enCours, finDuree, prochaineFin, texteJusqua, type Duree } from '../lib/positions'
@@ -20,7 +19,7 @@ import type { Endroit, Member, Position, ReglagesPartage } from '../lib/types'
 import { EndroitSheet } from './endroits'
 import { EnRouteSheet } from './enRoute'
 import { IconeEndroit, PastilleEndroit } from './iconeEndroit'
-import { Avatar, Btn, Page, Switch } from './ui'
+import { Avatar, Btn, Screen, Switch } from './ui'
 
 /** De la place en haut pour les têtes (le repère est accroché par sa pointe, en bas). */
 const MARGES = { top: 84, bottom: 28, left: 44, right: 44 }
@@ -185,7 +184,8 @@ const HAUTEUR_CARTE = 'clamp(300px, 46vh, 440px)'
 
 /** La page : la carte d'abord (elle s'agrandit aussi en plein écran), mes proches juste dessous, puis « Je suis en
  *  route », ma position et nos lieux ; ce qu'on garde (et pour qui) tout en bas (Elisa, 26 novembre : « de façon UI UX »). */
-export function OuEstPage({ onClose }: { onClose: () => void }) {
+/** La carte de la famille : son onglet (Elisa, 30 nov.), avec le grand titre des autres onglets. */
+export function OuEstPage({ onInviter }: { onInviter: () => void }) {
   const { state, api, run } = useHome()
   const { gens, points, parId, moi } = useFamillePositions()
   const { partager, arreter, regler, occupe } = usePartager()
@@ -266,7 +266,7 @@ export function OuEstPage({ onClose }: { onClose: () => void }) {
   return (
     <>
     {/* « Ma famille sur la carte » (Elisa, 30 nov. : « Où sont mes proches ? » était un peu imposant) */}
-    <Page title="Ma famille sur la carte" onClose={onClose}>
+    <Screen title="Ma famille sur la carte" titreClasse="max-[389px]:text-[30px] max-[359px]:text-[26px]">
       {/* la carte d'abord, et plus grande ; un passe-partout blanc comme les autres cartes de la page (Elisa,
           25 novembre : « améliore le cadre ») ; dedans, la 3D, ma position et le plein écran */}
       {/* un passe-partout plus fin (Elisa, 30 nov.) ; « ma position » sur la carte la remet aussi à jour : plus de
@@ -319,7 +319,7 @@ export function OuEstPage({ onClose }: { onClose: () => void }) {
           </span>
           <p className="mt-3 text-corps font-bold">Retrouve ta famille sur la carte</p>
           <p className="mt-1 text-sous text-brume">Tes proches apparaîtront ici quand ils partageront leur position.</p>
-          <Btn className="mt-4" onClick={() => { tap(); demanderInviter(); onClose() }}>Inviter mes proches</Btn>
+          <Btn className="mt-4" onClick={() => { tap(); onInviter() }}>Inviter mes proches</Btn>
         </div>
       ) : (
       <>
@@ -532,7 +532,7 @@ export function OuEstPage({ onClose }: { onClose: () => void }) {
         </p>
       </div>
       <p className="mt-2 px-5 text-mini text-brume">Carte : © OpenStreetMap · OpenFreeMap</p>
-    </Page>
+    </Screen>
     {/* à côté de la page (pas dedans : elle défile), pour couvrir tout l'écran */}
     {fiche && (
       <EndroitSheet

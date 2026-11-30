@@ -24,10 +24,9 @@ import { MonAnniversaireSheet } from '../components/monAnniversaire'
 import { jourMois, monAnniversaire } from '../lib/naissance'
 import { dateVersion, etatMaj, verifier } from '../lib/majDistance'
 import Onboarding from './Onboarding'
-import { OuEstApercu, OuEstPage } from '../components/ouEst'
 import { LettresCode, useCopie } from '../components/copie'
 import { nouveauPetit, petitDe, PetitSheet, type Petit } from '../components/petit'
-import { useDemandeOuEst, useDemandeInviter } from '../lib/demandes'
+import { useDemandeInviter } from '../lib/demandes'
 import { autoActif, etatDirect, reglerAuto, retirerRendezVous } from '../lib/direct'
 import { reglerGrandTexte, reglerModeSimple, useConfort } from '../lib/confort'
 import { HEURE_QUESTION, reglerRituel, rituelActif } from '../lib/rituels'
@@ -158,11 +157,6 @@ export default function Family({ onGuide }: { onGuide: () => void }) {
   const { state, run, api, circles, open, toast, requests } = useHome()
   const { family, me, members } = state
   const [sheet, setSheet] = useState<Open>(null)
-  const [ouEst, setOuEst] = useState(false)
-  useDemandeOuEst(() => {
-    setSection('proches')
-    setOuEst(true)
-  })
   // depuis l'accueil, « Faire venir tes proches » : l'invitation, tout de suite
   useDemandeInviter(() => {
     setSection('proches')
@@ -310,8 +304,6 @@ export default function Family({ onGuide }: { onGuide: () => void }) {
           )}
         </section>
 
-        {/* où est la famille (Elisa, 21 novembre) : la carte s'ouvre en page */}
-        <OuEstApercu onOuvrir={() => setOuEst(true)} />
 
         </>}
         {section === 'maison' && <>
@@ -499,7 +491,6 @@ export default function Family({ onGuide }: { onGuide: () => void }) {
         </Sheet>
       )}
 
-      {ouEst && <OuEstPage onClose={() => setOuEst(false)} />}
       {sheet === 'plus' && (
         <Sheet title="Famille+" onClose={() => setSheet(null)}>
           <div className="flex flex-col items-center text-center">
