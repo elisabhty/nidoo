@@ -26,13 +26,15 @@
 
 import { cle } from './courses'
 
-export type Regime = 'vegetarien' | 'vegan' | 'bebe' | 'diversification' | 'reequilibrage' | 'sansgluten' | 'lowcarb' | 'sanslactose' | 'keto'
+export type Regime = 'vegetarien' | 'vegan' | 'pescetarien' | 'sansporc' | 'bebe' | 'diversification' | 'reequilibrage' | 'sansgluten' | 'lowcarb' | 'sanslactose' | 'keto'
 export type Objectif = 'leger' | 'proteines' | 'fibres' | 'equilibre' | 'sanssucre'
 
-/** Dans l'ordre où Elisa les a demandés. */
+/** Dans l'ordre où Elisa les a demandés (pescétarien et sans porc : la revue du 1er déc.). */
 export const REGIMES: { key: Regime; label: string; emoji: string }[] = [
   { key: 'vegetarien', label: 'Végétarien', emoji: '🥕' },
   { key: 'vegan', label: 'Vegan', emoji: '🌱' },
+  { key: 'pescetarien', label: 'Pescétarien', emoji: '🐟' },
+  { key: 'sansporc', label: 'Sans porc', emoji: '🚫' },
   { key: 'bebe', label: 'Bébé', emoji: '🧸' },
   { key: 'reequilibrage', label: 'Rééquilibrage', emoji: '⚖️' },
   { key: 'diversification', label: 'Diversification', emoji: '🥄' },
@@ -57,6 +59,11 @@ const VIANDE = re(
 const POISSON = re(
   'poisson|saumon|thon|cabillaud|colin|lieu|merlu|sardine|maquereau|truite|crevette|moule|huitre|saint jacque|noix de saint jacque|encornet|calamar|poulpe|anchoi|surimi|crabe|homard|langoustine|haddock|dorade|daurade|bar|sole|tilapia|tarama|nuoc mam|sauce poisson|oeuf de lump',
 )
+// le porc, et ce qui en contient presque toujours (charcuterie, saucisses, gélatine) ; la merguez, le jambon de dinde, non
+const PORC = re(
+  'porc|jambon|jambon cru|lardon|bacon|lard|saucisson|rosette|chorizo|chipolata|saucisse|chair a saucisse|travers|filet mignon|poitrine|rillette|knacki|gelatine|plat de cote de porc|roti de porc|cervela|boudin|andouille',
+)
+const PAS_PORC = re('jambon de dinde|jambon de poulet|saucisse de volaille|merguez')
 const LAITIER = re(
   'lait|creme fraiche|creme liquide|creme chantilly|beurre|fromage|fromage frai|fromage rape|parmesan|mozzarella|comte|emmental|gruyere|chevre|feta|mascarpone|ricotta|reblochon|cheddar|raclette|fondue|yaourt|yaourt nature|yaourt grec|skyr|cottage cheese|petit suisse|ghee|glace a la vanille|pate feuilletee|pate brisee|brioche|croissant|pain de mie|blini|gnocchi|chocolat au lait|lait concentre|creme de marron|biscuit cuillere|lait infantile|lait de croissance',
 )
@@ -84,6 +91,9 @@ export function regimesDeduits(ingredients: { nom: string }[]): { regimes: Regim
   const laitier = contient(noms, LAITIER, PAS_LAITIER)
   if (vege) regimes.push('vegetarien')
   if (vege && !laitier && !contient(noms, OEUF) && !contient(noms, MIEL)) regimes.push('vegan')
+  // pas de viande, du poisson : pescétarien (les plats végétariens aussi)
+  if (!contient(noms, VIANDE)) regimes.push('pescetarien')
+  if (!contient(noms, PORC, PAS_PORC)) regimes.push('sansporc')
   if (!contient(noms, GLUTEN, SANS_GLUTEN_SUR)) regimes.push('sansgluten')
   if (!laitier) regimes.push('sanslactose')
   const objectifs: Objectif[] = contient(noms, SUCRE, SANS_SUCRE_SUR) ? [] : ['sanssucre']
@@ -106,9 +116,35 @@ export function convient(r: { regimes: Regime[]; objectifs: Objectif[] }, regime
   return regimes.every((x) => r.regimes.includes(x)) && objectifs.every((x) => r.objectifs.includes(x))
 }
 
-/** « Dès 6 mois », « Dès 4 à 6 mois », « Dès 1 an ». */
+/** « 4–6 mois », « 9 mois et + », « 12 mois et + » (la revue du 1er déc. : plus court que « Dès 4 à 6 mois »). */
 export function desAge(mois: number): string {
-  if (mois <= 4) return 'Dès 4 à 6 mois'
-  if (mois >= 12) return `Dès ${Math.floor(mois / 12)} an${mois >= 24 ? 's' : ''}`
-  return `Dès ${mois} mois`
+  if (mois <= 4) return '4–6 mois'
+  return `${mois} mois et +`
 }
+
+/** Les pastilles d'une recette, sans redites : vegan dit déjà végétarien, sans lactose, sans porc ; végétarien dit
+ *  déjà pescétarien et sans porc ; pour bébé, l'âge (dans le sous-titre) dit déjà bébé et diversification. */
+export function pastillesDe(r: { regimes: Regime[] }): Regime[] {
+  const a = new Set(r.regimes)
+  const sans = new Set<Regime>(['bebe', 'diversification'])
+  if (a.has('vegan')) ['vegetarien', 'pescetarien', 'sansporc', 'sanslactose'].forEach((x) => sans.add(x as Regime))
+  if (a.has('vegetarien')) ['pescetarien', 'sansporc'].forEach((x) => sans.add(x as Regime))
+  if (a.has('pescetarien')) sans.add('sansporc')
+  if (a.has('keto')) sans.add('lowcarb')
+  return REGIMES.map((x) => x.key).filter((k) => a.has(k) && !sans.has(k))
+}
+
+/** L'âge de bébé, pour choisir ses recettes : celles qu'il peut manger à cet âge (les plus proches d'abord). */
+export const AGES_BEBE: { key: string; label: string; max: number }[] = [
+  { key: '4-6', label: '4–6 mois', max: 6 },
+  { key: '6-8', label: '6–8 mois', max: 8 },
+  { key: '9-11', label: '9–11 mois', max: 11 },
+  { key: '12+', label: '12 mois et +', max: 36 },
+]
+export function pourAge(r: { age: number | null }, cle: string | null): boolean {
+  if (!cle) return true
+  const a = AGES_BEBE.find((x) => x.key === cle)
+  return !!a && r.age !== null && r.age <= a.max
+}
+/** Ce qui ne se donne pas à un bébé : les objectifs de poids et les régimes « adultes ». */
+export const PAS_POUR_BEBE: (Regime | Objectif)[] = ['leger', 'lowcarb', 'keto', 'reequilibrage']

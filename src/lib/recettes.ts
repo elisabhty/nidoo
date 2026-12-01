@@ -131,7 +131,7 @@ export const LES_RECETTES: Recette[] = `${RECETTES.trim()}\n\n${RECETTES_REGIMES
     // étiquettes données à la main (bébé, rééquilibrage, low carb, cétogène, léger, protéines, fibres, équilibré)
     const lu = regimesDeduits(r.ingredients)
     const donne = etiquettes(tags)
-    const DEDUITS: Regime[] = ['vegetarien', 'vegan', 'sansgluten', 'sanslactose']
+    const DEDUITS: Regime[] = ['vegetarien', 'vegan', 'pescetarien', 'sansporc', 'sansgluten', 'sanslactose']
     const regimes = [...lu.regimes, ...donne.regimes.filter((x) => !DEDUITS.includes(x))]
     if (regimes.includes('keto') && !regimes.includes('lowcarb')) regimes.push('lowcarb')
     const objectifs = [...lu.objectifs, ...donne.objectifs.filter((x) => x !== 'sanssucre')]

@@ -171,7 +171,7 @@ Levure chimique P
 Sucre vanillé P
 Eau P
 
-# VG18 | Velouté de butternut au lait de coco | entree | pers | 9-3 | 🎃 | veloute butternut, soupe butternut, butternut coco |  |  | leger
+# VG18 | Velouté de butternut au lait de coco | entree | pers | 9-3 | 🥣 | veloute butternut, soupe butternut, butternut coco |  |  | leger
 Butternut 0.25 pce
 Lait de coco 5 cl
 Oignons 0.25 pce
@@ -489,7 +489,7 @@ Petits pois surgelés 150 g
 Pommes de terre 1 pce
 Huile de colza P
 
-# DV06 | Purée de butternut au poulet | bebe | plat:4 | 9-3 | 🎃 | puree butternut bebe, puree poulet bebe |  |  | diversification age:6
+# DV06 | Purée de butternut au poulet | bebe | plat:4 | 9-3 | 🥣 | puree butternut bebe, puree poulet bebe |  |  | diversification age:6
 Butternut 0.5 pce
 Pommes de terre 1 pce
 Blanc de poulet 40 g

@@ -1,11 +1,11 @@
-import { Baby, Bookmark, Check, CheckCheck, ChevronRight, Minus, Plus, Search, Timer, UserPlus, Users, X } from 'lucide-react'
+import { Baby, Bookmark, Check, CheckCheck, ChevronDown, ChevronRight, Minus, Plus, Search, SlidersHorizontal, Timer, UserPlus, Users, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { choc, select, success, tap } from '../lib/haptic'
 import { lookOf } from '../lib/look'
-import { qteLisible } from '../lib/courses'
+import { moinsUn, plusUn, qteLisible } from '../lib/courses'
 import { CATEGORIES, chercherRecettes, estRapide, photoDe, OCCASIONS, LES_RECETTES, PAYS, preparons, recettesDuMonde, recettesRapides, REGIONS, lignesDe, occasionsAVenir, portionsFamille, recettesDe, recettesDuMoment, service, type Categorie, type Ligne, type Occasion, type Recette } from '../lib/recettes'
 import { useSauvegardees } from '../lib/recettesSauvegardees'
-import { convient, desAge, OBJECTIFS, REGIMES, type Objectif, type Regime } from '../lib/regimes'
+import { AGES_BEBE, convient, desAge, OBJECTIFS, PAS_POUR_BEBE, pastillesDe, pourAge, REGIMES, type Objectif, type Regime } from '../lib/regimes'
 import { useHome } from '../lib/store'
 import { Avatar, Btn, Sheet } from './ui'
 
@@ -48,6 +48,34 @@ export function RecetteSheet({ recette, onClose, onAjouter, dejaDansLaListe }: {
   const ratio = pourBebe ? 1 : portions.parts / portions.personnes
   const { lignes, plats } = lignesDe(recette, personnes, ratio)
   const [bascules, setBascules] = useState<Record<string, boolean>>({})
+  // la quantité à acheter, qu'on peut changer d'un toucher sur sa pastille (la revue du 1er déc. : « pour éviter le
+  // gaspillage ») ; elle revient au calcul quand on change le nombre de personnes
+  const [qtes, setQtes] = useState<Record<string, string>>({})
+  const [edite, setEdite] = useState<string | null>(null)
+  useEffect(() => {
+    setQtes({})
+    setEdite(null)
+  }, [personnes])
+  const qteDe = (l: Ligne) => qtes[l.nom] ?? l.qte
+  // ce qu'on achète, en clair : « 1 paquet de 500 g » devient « 2 paquets de 500 g » (pas un « 2 » tout seul)
+  const achatDe = (l: Ligne) => {
+    const v = qtes[l.nom]
+    if (v === undefined) return qteLisible(l.achat)
+    const m = /^(\d+)\s+(\S+)(.*)$/.exec(l.achat)
+    if (/^\d+$/.test(v) && m) {
+      const n = Number(v)
+      const mot = m[2].replace(/s$/, '')
+      return `${n} ${n > 1 && !/[sx]$/.test(mot) ? `${mot}s` : mot}${m[3]}`
+    }
+    return qteLisible(v || '1')
+  }
+  // dans le − / + : court (« 2 × 500 g »), la ligne garde la place pour son nom
+  const courtDe = (l: Ligne) => {
+    const t = achatDe(l)
+    const m = /^(\d+)\s+\S+\s+de\s+(.+)$/.exec(t)
+    return m ? `${m[1]} × ${m[2]}` : t
+  }
+  const [conseils, setConseils] = useState(false)
   const coche = (l: Ligne) => bascules[l.nom] ?? (l.coche && !dejaDansLaListe(l.nom))
   const achats = lignes.filter((l) => !l.placard)
   const placard = lignes.filter((l) => l.placard)
@@ -68,19 +96,30 @@ export function RecetteSheet({ recette, onClose, onAjouter, dejaDansLaListe }: {
   const ligne = (l: Ligne, dernier: boolean, rang: number) => {
     const on = coche(l)
     const deja = dejaDansLaListe(l.nom)
+    const change = qtes[l.nom] !== undefined
+    const enEdition = edite === l.nom
+    const pas = (sens: 1 | -1) => {
+      const v = qteDe(l) || '1'
+      const n = sens > 0 ? plusUn(l.nom, v) : moinsUn(l.nom, v)
+      if (!n) return choc()
+      select()
+      setQtes((q) => ({ ...q, [l.nom]: n }))
+      if (!on) setBascules((b) => ({ ...b, [l.nom]: true }))
+    }
     return (
+      <div key={l.nom} className={`flex items-center transition-colors duration-300 ${on ? '' : 'bg-fond/40'}`}>
       <button
-        key={l.nom}
         type="button"
         aria-pressed={on}
         onClick={() => {
           // cocher : un petit toc ; décocher : un toc plus marqué
           if (on) choc()
           else tap()
+          setEdite(null)
           setBascules((b) => ({ ...b, [l.nom]: !on }))
           setTouches((t) => (t.includes(l.nom) ? t : [...t, l.nom]))
         }}
-        className={`presse-ligne flex w-full items-center gap-3 pl-4 text-left transition-colors duration-300 ${on ? '' : 'bg-fond/40'}`}
+        className="presse-ligne flex min-w-0 flex-1 items-center gap-3 self-stretch pl-4 text-left"
       >
         <span
           key={`${vague.n}-${on}`}
@@ -89,19 +128,47 @@ export function RecetteSheet({ recette, onClose, onAjouter, dejaDansLaListe }: {
         >
           {on && <Check size={13} strokeWidth={3.2} />}
         </span>
-        <span className={`flex min-h-[54px] min-w-0 flex-1 items-center gap-2 py-2 pr-4 ${dernier ? '' : 'border-b border-trait'}`}>
+        <span className={`flex min-h-[54px] min-w-0 flex-1 items-center gap-2 self-stretch py-2 pr-2 ${dernier ? '' : 'border-b border-trait'}`}>
           <span className="min-w-0 flex-1">
             <span className={`block text-corps ${on ? 'text-encre' : 'text-brume'}`}>{l.nom}</span>
             {(l.besoin || deja) && (
               <span className="block text-note text-brume">
-                {l.besoin && `Recette : ${l.besoin}`}
+                {l.besoin && `Pour la recette : ${l.besoin}`}
                 {deja && `${l.besoin ? ' · ' : ''}déjà dans la liste`}
               </span>
             )}
           </span>
-          {l.achat && <span key={l.achat} className={`anim-pop shrink-0 rounded-full px-2.5 py-1 text-note font-bold transition-colors ${on ? 'bg-[#F1EFF6] text-encre' : 'bg-remplissage text-brume'}`}>{qteLisible(l.achat)}</span>}
         </span>
       </button>
+      {/* à acheter : la pastille ; touchée, un − / + pour acheter plus ou moins */}
+      {l.achat && (
+        <span className={`flex min-h-[54px] shrink-0 items-center self-stretch pr-4 ${dernier ? '' : 'border-b border-trait'}`}>
+          {enEdition ? (
+            <span className="anim-pop flex h-9 items-center rounded-full bg-remplissage p-0.5" role="group" aria-label={`Quantité de ${l.nom} à acheter`}>
+              <button type="button" onClick={() => pas(-1)} aria-label="Moins" className="presse flex h-8 w-8 items-center justify-center rounded-full text-encre">
+                <Minus size={14} strokeWidth={3} />
+              </button>
+              <button type="button" onClick={() => (tap(), setEdite(null))} aria-label="Valider la quantité" className="presse min-w-[44px] px-1 text-center text-note font-bold tabular-nums text-encre">
+                {courtDe(l)}
+              </button>
+              <button type="button" onClick={() => pas(1)} aria-label="Plus" className="presse flex h-8 w-8 items-center justify-center rounded-full bg-carte text-encre shadow-[0_1px_2px_rgba(29,26,43,0.08)]">
+                <Plus size={14} strokeWidth={3} />
+              </button>
+            </span>
+          ) : (
+            <button
+              type="button"
+              onClick={() => (tap(), setEdite(l.nom))}
+              aria-label={`À acheter : ${achatDe(l)}. Modifier`}
+              key={change ? qtes[l.nom] : l.achat}
+              className={`presse anim-pop rounded-full px-2.5 py-1 text-note font-bold transition-colors ${on ? 'bg-[#F1EFF6] text-encre' : 'bg-remplissage text-brume'} ${change ? 'ring-1 ring-inset ring-encre/15' : ''}`}
+            >
+              {achatDe(l)}
+            </button>
+          )}
+        </span>
+      )}
+      </div>
     )
   }
 
@@ -111,8 +178,8 @@ export function RecetteSheet({ recette, onClose, onAjouter, dejaDansLaListe }: {
       tall
       onClose={onClose}
       footer={
-        <Btn onClick={() => onAjouter(choisies.map((l) => ({ nom: l.nom, qte: l.qte })))} disabled={!choisies.length}>
-          <Plus size={18} strokeWidth={2.8} /> {choisies.length ? <span>Ajouter <span key={choisies.length} className="anim-pop inline-block">{choisies.length}</span> article{choisies.length > 1 ? 's' : ''} à la liste</span> : 'Rien à ajouter'}
+        <Btn onClick={() => onAjouter(choisies.map((l) => ({ nom: l.nom, qte: qteDe(l) })))} disabled={!choisies.length}>
+          <Plus size={18} strokeWidth={2.8} /> {choisies.length ? <span>Ajouter à mes courses (<span key={choisies.length} className="anim-pop inline-block">{choisies.length}</span>)</span> : 'Rien à ajouter'}
         </Btn>
       }
     >
@@ -124,7 +191,7 @@ export function RecetteSheet({ recette, onClose, onAjouter, dejaDansLaListe }: {
           <p className="font-rond text-titre2 leading-tight">{recette.nom}</p>
           <p className="mt-0.5 text-note text-brume">
             {recette.pays[0] && PAYS[recette.pays[0]] && `${PAYS[recette.pays[0]].drapeau} ${PAYS[recette.pays[0]].label} · `}
-            {pourBebe ? `Pour bébé${recette.age ? ` · ${desAge(recette.age).toLowerCase()}` : ''}` : CATEGORIES.find((c) => c.key === recette.cat)?.label}
+            {pourBebe ? `Bébé${recette.age ? ` · ${desAge(recette.age)}` : ''}` : CATEGORIES.find((c) => c.key === recette.cat)?.label}
             {estRapide(recette) && ' · prête en 30 min'}
             {recette.occasions.length > 0 ? ` · ${recette.occasions.map((o) => { const x = OCCASIONS.find((y) => y.key === o)!; return `${x.emoji} ${x.label}` }).join(', ')}` : saisonDe(recette) && ` · ${saisonDe(recette)}`}
           </p>
@@ -145,9 +212,9 @@ export function RecetteSheet({ recette, onClose, onAjouter, dejaDansLaListe }: {
       </div>
 
       {/* ses régimes et ses objectifs, en petites pastilles (Elisa, 1ᵉʳ déc.) */}
-      {(recette.regimes.length > 0 || recette.objectifs.length > 0) && (
+      {(pastillesDe(recette).length > 0 || recette.objectifs.some((o) => o !== 'sanssucre')) && (
         <div className="mt-3 flex flex-wrap gap-1.5">
-          {[...REGIMES.filter((x) => recette.regimes.includes(x.key)), ...OBJECTIFS.filter((x) => recette.objectifs.includes(x.key) && x.key !== 'sanssucre' && (x.key !== 'equilibre' || !recette.regimes.includes('bebe')))].map((x) => (
+          {[...REGIMES.filter((x) => pastillesDe(recette).includes(x.key)), ...OBJECTIFS.filter((x) => recette.objectifs.includes(x.key) && x.key !== 'sanssucre' && (x.key !== 'equilibre' || !pourBebe))].map((x) => (
             <span key={x.key} className="flex items-center gap-1 rounded-full bg-carte px-2.5 py-1 text-mini font-semibold text-encre shadow-[0_0_0_1px_rgba(80,50,130,0.08)]">
               <span aria-hidden="true">{x.emoji}</span>
               {x.label}
@@ -167,7 +234,8 @@ export function RecetteSheet({ recette, onClose, onAjouter, dejaDansLaListe }: {
               <p className="text-sous font-bold">
                 <span key={preparations} className="anim-pop inline-block">{preparations * (recette.parts ?? 4)}</span> portions
               </p>
-              <p className="text-note text-brume">Elles se gardent 48 h au frais, ou se congèlent.</p>
+              {/* au frais : 24 h avec viande, poisson ou œuf ; 48 h pour les légumes et les fruits seuls */}
+              <p className="text-note text-brume">Au frais {!recette.regimes.includes('vegetarien') || recette.ingredients.some((i) => i.nom === 'Œufs') ? '24 h' : '48 h'}, ou au congélateur.</p>
             </div>
             <span className="flex h-[44px] shrink-0 items-center rounded-full bg-remplissage p-0.5" role="group" aria-label="Préparations">
               <button type="button" onClick={() => (select(), setPreparations((n) => Math.max(1, n - 1)))} disabled={preparations <= 1} aria-label="Moins de portions" className="presse flex h-10 w-9 items-center justify-center rounded-full text-teinte-fonce disabled:opacity-30">
@@ -178,9 +246,17 @@ export function RecetteSheet({ recette, onClose, onAjouter, dejaDansLaListe }: {
               </button>
             </span>
           </div>
-          <p className="mt-3 rounded-[14px] bg-[#F1F7FE] px-3 py-2.5 text-note text-encre">
-            Ni sel ni sucre ajoutés, pas de miel avant 1 an, et tout bien cuit.{recette.ingredients.some((i) => i.nom === 'Huile de colza') && ' Une cuillère à café d’huile de colza dans chaque portion.'} Le rythme de bébé se voit avec ton médecin ou la PMI.
-          </p>
+          {/* les conseils, repliés (la revue du 1er déc. : « le bloc bleu prend beaucoup de place ») */}
+          <button type="button" onClick={() => (tap(), setConseils((c) => !c))} aria-expanded={conseils} className="presse mt-3 flex min-h-11 w-full items-center gap-2 rounded-[14px] bg-[#F1F7FE] px-3 text-left text-note font-semibold text-encre">
+            <span className="min-w-0 flex-1">Conseils pour bébé</span>
+            <ChevronDown size={16} strokeWidth={2.6} className={`shrink-0 text-brume transition-transform duration-200 ${conseils ? 'rotate-180' : ''}`} />
+          </button>
+          {conseils && (
+            <p className="anim-entre mt-1.5 px-1 text-note text-encre">
+              Ni sel ni sucre ajoutés, pas de miel avant 1 an, et tout bien cuit.{recette.ingredients.some((i) => i.nom === 'Huile de colza') && ' Une cuillère à café d’huile de colza dans chaque portion.'} Le rythme de bébé se voit avec ton médecin ou la PMI.
+              <span className="mt-1 block text-mini text-brume">D’après les repères de Santé publique France (Manger Bouger).</span>
+            </p>
+          )}
         </div>
       ) : (
       /* pour qui : la famille (tout le monde compte), qu'on peut retirer ou remettre, et des invités */
@@ -249,15 +325,22 @@ export function RecetteSheet({ recette, onClose, onAjouter, dejaDansLaListe }: {
           {toutCoche ? 'Tout désélectionner' : 'Tout sélectionner'}
         </button>
       </div>
-      <div className="groupe overflow-hidden shadow-carte">{achats.map((l, i) => ligne(l, i === achats.length - 1, i))}</div>
+      <div className="groupe overflow-hidden shadow-carte">
+        {/* ce qu'il faut pour la recette, à gauche ; ce qu'on achète (les formats du magasin), à droite */}
+        <div className="flex items-center justify-between border-b border-trait px-4 pb-2 pt-2.5 text-mini font-semibold text-brume">
+          <span>Ingrédient</span>
+          <span>À acheter</span>
+        </div>
+        {achats.map((l, i) => ligne(l, i === achats.length - 1, i))}
+      </div>
       {placard.length > 0 && (
         <>
-          <p className="mb-1 mt-5 px-1 text-sous font-bold">Sûrement dans tes placards</p>
+          <p className="mb-1 mt-5 px-1 text-sous font-bold">Les essentiels du placard</p>
           <p className="mb-2 px-1 text-note text-brume">Touche ce qui manque pour l’ajouter aussi.</p>
           <div className="groupe overflow-hidden shadow-carte">{placard.map((l, i) => ligne(l, i === placard.length - 1, achats.length + i))}</div>
         </>
       )}
-      <p className="mt-3 px-1 text-mini text-brume">Quantités arrondies aux formats du magasin (paquets, pots, barquettes).</p>
+      <p className="mt-3 px-1 text-mini text-brume">Quantités arrondies aux formats du magasin (paquets, pots, barquettes) ; touche une quantité pour la changer.</p>
     </Sheet>
   )
 }
@@ -270,7 +353,85 @@ const dansTexte = (n: number | null) => (n === null ? '' : n === 0 ? 'aujourd’
 type Onglet = Categorie | 'saison' | 'rapide' | 'occasion' | 'sauvegardees' | 'monde'
 /** Où l'on en était (Elisa, 21 novembre : « quand on regarde une recette et qu'on la quitte, ça retourne à saison ») :
  *  l'onglet, l'occasion, la région et la recherche sont gardés le temps de la session. */
-const vue: { cat: Onglet; occasion: Occasion | null; region: string; q: string; regimes: Regime[]; objectifs: Objectif[] } = { cat: 'saison', occasion: null, region: 'maghreb', q: '', regimes: [], objectifs: [] }
+const vue: { cat: Onglet; occasion: Occasion | null; region: string; q: string; regimes: Regime[]; objectifs: Objectif[]; age: string | null } = { cat: 'saison', occasion: null, region: 'maghreb', q: '', regimes: [], objectifs: [], age: null }
+
+/** Les filtres, rangés (la revue du 1er déc. : « l'accumulation des filtres ») : l'âge de bébé, le régime, les
+ *  préférences nutritionnelles. Rien ne s'applique avant « Afficher les recettes ». */
+type Filtres = { regimes: Regime[]; objectifs: Objectif[]; age: string | null }
+const REGIME_ALIMENTAIRE: Regime[] = ['vegetarien', 'vegan', 'pescetarien', 'sansporc', 'sansgluten', 'sanslactose']
+const PREFERENCES: (Regime | Objectif)[] = ['leger', 'proteines', 'fibres', 'equilibre', 'sanssucre', 'reequilibrage', 'lowcarb', 'keto']
+const etiquette = (k: Regime | Objectif) => REGIMES.find((x) => x.key === k) ?? OBJECTIFS.find((x) => x.key === k)!
+const estObjectif = (k: Regime | Objectif): k is Objectif => OBJECTIFS.some((x) => x.key === k)
+function FiltresSheet({ depart, compter, onClose, onAppliquer }: { depart: Filtres; compter: (f: Filtres) => number; onClose: () => void; onAppliquer: (f: Filtres) => void }) {
+  const [f, setF] = useState<Filtres>(depart)
+  const n = compter(f)
+  const choisi = (k: Regime | Objectif) => (estObjectif(k) ? f.objectifs.includes(k) : f.regimes.includes(k))
+  const basculer = (k: Regime | Objectif) => {
+    select()
+    setF((x) =>
+      estObjectif(k)
+        ? { ...x, objectifs: x.objectifs.includes(k) ? x.objectifs.filter((y) => y !== k) : [...x.objectifs, k] }
+        : { ...x, regimes: x.regimes.includes(k) ? x.regimes.filter((y) => y !== k) : [...x.regimes, k] },
+    )
+  }
+  // un âge de bébé : pas d'objectif de poids ni de régime « adulte » (léger, low carb, cétogène, rééquilibrage)
+  const choisirAge = (a: string) => {
+    select()
+    setF((x) => {
+      const age = x.age === a ? null : a
+      return age ? { regimes: x.regimes.filter((y) => !PAS_POUR_BEBE.includes(y)), objectifs: x.objectifs.filter((y) => !PAS_POUR_BEBE.includes(y)), age } : { ...x, age }
+    })
+  }
+  const pastille = (on: boolean) =>
+    `presse choix-pop flex min-h-[38px] items-center gap-1.5 rounded-full px-3.5 text-note font-semibold transition-[background-color,box-shadow,color] duration-200 ${on ? 'bg-carte text-teinte-fonce shadow-[inset_0_0_0_1.5px_#6842CE]' : 'bg-carte text-encre shadow-[inset_0_0_0_1px_rgba(60,56,82,0.12)]'}`
+  const groupe = (titre: string, cles: (Regime | Objectif)[]) => (
+    <section className="mt-5">
+      <h3 className="mb-2 px-1 text-sous font-bold">{titre}</h3>
+      <div className="flex flex-wrap gap-2">
+        {cles.map((k) => {
+          const x = etiquette(k)
+          return (
+            <button key={k} type="button" aria-pressed={choisi(k)} onClick={() => basculer(k)} className={pastille(choisi(k))}>
+              <span aria-hidden="true">{x.emoji}</span>
+              {x.label}
+            </button>
+          )
+        })}
+      </div>
+    </section>
+  )
+  const vide = !f.regimes.length && !f.objectifs.length && !f.age
+  return (
+    <Sheet
+      title="Filtres"
+      onClose={onClose}
+      action={
+        <button type="button" disabled={vide} onClick={() => (tap(), setF({ regimes: [], objectifs: [], age: null }))} className="presse min-h-11 px-1 text-sous font-semibold text-teinte-fonce disabled:text-pale">
+          Réinitialiser
+        </button>
+      }
+      footer={
+        <Btn onClick={() => (success(), onAppliquer(f))} disabled={!n}>
+          {n ? <span>Afficher les <span key={n} className="anim-pop inline-block">{n}</span> recette{n > 1 ? 's' : ''}</span> : 'Aucune recette avec ces filtres'}
+        </Btn>
+      }
+    >
+      <section className="mt-1">
+        <h3 className="mb-2 px-1 text-sous font-bold">Pour bébé</h3>
+        <div className="flex flex-wrap gap-2">
+          {AGES_BEBE.map((a) => (
+            <button key={a.key} type="button" aria-pressed={f.age === a.key} onClick={() => choisirAge(a.key)} className={pastille(f.age === a.key)}>
+              {a.label}
+            </button>
+          ))}
+        </div>
+      </section>
+      {groupe('Régime alimentaire', REGIME_ALIMENTAIRE)}
+      {groupe('Préférences nutritionnelles', f.age ? PREFERENCES.filter((k) => !PAS_POUR_BEBE.includes(k)) : PREFERENCES)}
+      <p className="mt-5 px-1 text-mini text-brume">Des repères indicatifs, tirés des ingrédients et des recommandations du PNNS ; pour un régime médical, demande l’avis d’un professionnel.</p>
+    </Sheet>
+  )
+}
 
 export function RecettesSheet({ onClose, onChoisir, occasion: occasionDepart }: { onClose: () => void; onChoisir: (r: Recette) => void; occasion?: Occasion }) {
   const [q, setQ] = useState(occasionDepart ? '' : vue.q)
@@ -281,14 +442,17 @@ export function RecettesSheet({ onClose, onChoisir, occasion: occasionDepart }: 
   // les régimes et l'objectif nutritionnel (Elisa, 1ᵉʳ déc.) : des pastilles qui se cumulent, sur n'importe quel onglet
   const [regimes, setRegimes] = useState<Regime[]>(occasionDepart ? [] : vue.regimes)
   const [objectifs, setObjectifs] = useState<Objectif[]>(occasionDepart ? [] : vue.objectifs)
-  const filtre = regimes.length + objectifs.length > 0
-  const ok = (r: Recette) => convient(r, regimes, objectifs)
+  const [age, setAge] = useState<string | null>(occasionDepart ? null : vue.age)
+  const [filtresOuverts, setFiltresOuverts] = useState(false)
+  const filtre = regimes.length + objectifs.length > 0 || !!age
+  const okAvec = (f: Filtres) => (r: Recette) => convient(r, f.regimes, f.objectifs) && pourAge(r, f.age)
+  const ok = okAvec({ regimes, objectifs, age })
   const { state } = useHome()
   const sauvees = useSauvegardees(state.family.id)
   const lesSauvees = sauvees.ids.map((id) => LES_RECETTES.find((r) => r.id === id)).filter((r): r is Recette => !!r)
   useEffect(() => {
-    Object.assign(vue, { cat, occasion, region, q, regimes, objectifs })
-  }, [cat, occasion, region, q, regimes, objectifs])
+    Object.assign(vue, { cat, occasion, region, q, regimes, objectifs, age })
+  }, [cat, occasion, region, q, regimes, objectifs, age])
   // La liste reste ouverte (cachée) sous la recette qu'on regarde : en revenant, elle est exactement là où on l'avait
   // laissée, sans rien recharger ni remettre en place (Elisa, 21 novembre : « on retourne en arrière, la liste saute »).
   const haut = useRef<HTMLDivElement>(null)
@@ -322,7 +486,8 @@ export function RecettesSheet({ onClose, onChoisir, occasion: occasionDepart }: 
             : cat === 'monde'
               ? monde.flatMap((g) => g.recettes)
               : LES_RECETTES.filter((r) => r.cat === cat)
-  const liste = filtre ? brute.filter(ok) : brute
+  // l'âge de bébé : les recettes de son âge d'abord (« 9–11 mois » : celles dès 9 mois, puis 8, 6, 4)
+  const liste = filtre ? brute.filter(ok).sort((a, b) => (age ? (b.age ?? 0) - (a.age ?? 0) : 0)) : brute
   const onglets: { key: Onglet; label: string; n?: number }[] = [
     { key: 'saison', label: 'De saison' },
     { key: 'rapide', label: 'Rapide' },
@@ -349,7 +514,7 @@ export function RecettesSheet({ onClose, onChoisir, occasion: occasionDepart }: 
     return (
       <div key={r.id} className="relative min-w-0">
         <button type="button" onClick={() => (select(), onChoisir(r))} className="presse flex h-full w-full flex-col overflow-hidden rounded-[18px] bg-carte text-left shadow-carte">
-          <span className="relative flex aspect-[16/11] w-full items-center justify-center" style={{ background: FONDS[r.cat] }}>
+          <span className="relative flex aspect-[16/10] w-full items-center justify-center" style={{ background: FONDS[r.cat] }}>
             {photoDe(r) ? (
               <img src={photoDe(r)!} alt="" loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover" />
             ) : (
@@ -412,41 +577,61 @@ export function RecettesSheet({ onClose, onChoisir, occasion: occasionDepart }: 
           {onglets.map((o) => (
             <button key={o.key} type="button" aria-pressed={cat === o.key} onClick={() => changerOnglet(o.key)} className={`presse choix-pop flex min-h-[38px] shrink-0 items-center gap-1 rounded-full px-3.5 text-note font-bold ${cat === o.key ? 'bg-teinte text-white' : 'bg-carte text-encre ring-1 ring-inset ring-trait'}`}>
               {o.key === 'rapide' && <Timer size={14} strokeWidth={2.6} aria-hidden="true" />}
-              {o.key === 'sauvegardees' && <Bookmark size={13} strokeWidth={2.6} fill={cat === o.key ? 'currentColor' : 'none'} aria-hidden="true" />}
-              {o.label}
+              {o.key === 'sauvegardees' && <Bookmark size={14} strokeWidth={2.6} fill={cat === o.key ? 'currentColor' : 'none'} aria-hidden="true" />}
+              {o.key === 'sauvegardees' ? <span className="sr-only">{o.label}</span> : o.label}
               {!!o.n && <span className={`rounded-full px-1.5 text-[11px] ${cat === o.key ? 'bg-white/25' : 'bg-teinte-doux text-teinte-fonce'}`}>{o.n}</span>}
             </button>
           ))}
         </div>
       )}
 
-      {/* les régimes, puis l'objectif nutritionnel : des pastilles qui se cumulent (Elisa, 1ᵉʳ déc.) */}
-      <div className="no-bar -mx-5 mt-2 flex gap-1.5 overflow-x-auto px-5 pb-1" role="group" aria-label="Régimes">
-        {REGIMES.map((x) => (
-          <button key={x.key} type="button" aria-pressed={regimes.includes(x.key)} onClick={() => basculer(x.key, regimes, setRegimes)} className={pastille(regimes.includes(x.key))}>
-            <span aria-hidden="true">{x.emoji}</span>
-            {x.label}
+      {/* une seule rangée : « Filtres » (rangés par groupe dans leur fenêtre), puis ceux qu'on a choisis, à retirer
+          d'un toucher (la revue du 1er déc. : « l'accumulation des filtres ») */}
+      <div className="no-bar -mx-5 mt-2 flex items-center gap-1.5 overflow-x-auto px-5 pb-1" role="group" aria-label="Filtres">
+        <button type="button" onClick={() => (tap(), setFiltresOuverts(true))} className={pastille(false)}>
+          <SlidersHorizontal size={14} strokeWidth={2.4} aria-hidden="true" />
+          Filtres
+          {filtre && <span className="rounded-full bg-[#F1EFF6] px-1.5 text-[11px] font-bold text-encre">{regimes.length + objectifs.length + (age ? 1 : 0)}</span>}
+        </button>
+        {age && (
+          <button type="button" onClick={() => (tap(), setAge(null))} aria-label={`Retirer ${AGES_BEBE.find((a) => a.key === age)?.label}`} className={pastille(true)}>
+            🧸 {AGES_BEBE.find((a) => a.key === age)?.label}
+            <X size={13} strokeWidth={2.8} aria-hidden="true" />
           </button>
-        ))}
-      </div>
-      <div className="no-bar -mx-5 mt-1 flex items-center gap-1.5 overflow-x-auto px-5 pb-1" role="group" aria-label="Objectif nutritionnel">
-        <span className="shrink-0 pr-0.5 text-mini font-bold uppercase tracking-[0.04em] text-brume">Objectif</span>
-        {OBJECTIFS.map((x) => (
-          <button key={x.key} type="button" aria-pressed={objectifs.includes(x.key)} onClick={() => basculer(x.key, objectifs, setObjectifs)} className={pastille(objectifs.includes(x.key))}>
-            <span aria-hidden="true">{x.emoji}</span>
-            {x.label}
-          </button>
-        ))}
+        )}
+        {[...regimes, ...objectifs].map((k) => {
+          const x = etiquette(k)
+          return (
+            <button key={k} type="button" onClick={() => (estObjectif(k) ? basculer(k, objectifs, setObjectifs) : basculer(k, regimes, setRegimes))} aria-label={`Retirer ${x.label}`} className={pastille(true)}>
+              <span aria-hidden="true">{x.emoji}</span>
+              {x.label}
+              <X size={13} strokeWidth={2.8} aria-hidden="true" />
+            </button>
+          )
+        })}
       </div>
       {filtre && (
         <p className="anim-entre mt-1.5 flex items-center gap-2 px-1 text-note text-brume">
           <span className="min-w-0 flex-1">
-            <span key={nVu} className="anim-pop inline-block font-bold text-encre">{nVu}</span> recette{nVu > 1 ? 's' : ''} · repères indicatifs
+            <span key={nVu} className="anim-pop inline-block font-bold text-encre">{nVu}</span> recette{nVu > 1 ? 's' : ''}
           </span>
-          <button type="button" onClick={() => (tap(), setRegimes([]), setObjectifs([]))} className="presse min-h-9 shrink-0 px-1 font-bold text-teinte-fonce">
-            Tout effacer
+          <button type="button" onClick={() => (tap(), setRegimes([]), setObjectifs([]), setAge(null))} className="presse min-h-9 shrink-0 px-1 font-bold text-teinte-fonce">
+            Réinitialiser
           </button>
         </p>
+      )}
+      {filtresOuverts && (
+        <FiltresSheet
+          depart={{ regimes, objectifs, age }}
+          compter={(f) => (q.trim() ? chercherRecettes(q).filter((r) => r.cat !== 'liste') : cat === 'saison' ? toutes : brute).filter(okAvec(f)).length}
+          onClose={() => setFiltresOuverts(false)}
+          onAppliquer={(f) => {
+            setRegimes(f.regimes)
+            setObjectifs(f.objectifs)
+            setAge(f.age)
+            setFiltresOuverts(false)
+          }}
+        />
       )}
 
       {/* la fête qui approche : « Préparons Noël », son menu en un geste */}
