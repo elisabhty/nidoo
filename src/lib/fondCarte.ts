@@ -28,13 +28,42 @@ export function zoomPourRayon(rayon: number, lat: number, hauteur: number, part 
  *  fois, on charge MapLibre et son travailleur, et on demande le fond, ses icônes, ses polices et les tuiles autour de la
  *  dernière position connue. Le navigateur les garde : en ouvrant l'onglet Carte, presque tout est déjà là. */
 let prechargee = false
-export function prechargerCarte(centre?: { lat: number; lon: number } | null) {
+/** Les tuiles qui couvrent ces positions, au zoom où la carte les montrera toutes (au plus 16). */
+export function tuilesPour(pts: { lat: number; lon: number }[], largeur = 360, hauteur = 300): { z: number; x: number; y: number }[] {
+  if (!pts.length) return []
+  const X = (lon: number, n: number) => ((lon + 180) / 360) * n
+  const Y = (lat: number, n: number) => {
+    const r = (Math.max(-85, Math.min(85, lat)) * Math.PI) / 180
+    return ((1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2) * n
+  }
+  const lons = pts.map((p) => p.lon)
+  const lats = pts.map((p) => p.lat)
+  // le zoom où l'étendue (avec une marge) tient dans la carte, sans dépasser 14 (le plus fin du fond)
+  let z = 14
+  while (z > 3) {
+    const n = 2 ** z
+    const dx = (X(Math.max(...lons), n) - X(Math.min(...lons), n)) * 256 * 1.5
+    const dy = (Y(Math.min(...lats), n) - Y(Math.max(...lats), n)) * 256 * 1.5
+    if (dx <= largeur && dy <= hauteur) break
+    z--
+  }
+  const n = 2 ** z
+  const x0 = Math.floor(X(Math.min(...lons), n)) - 1
+  const x1 = Math.floor(X(Math.max(...lons), n)) + 1
+  const y0 = Math.floor(Y(Math.max(...lats), n)) - 1
+  const y1 = Math.floor(Y(Math.min(...lats), n)) + 1
+  const out: { z: number; x: number; y: number }[] = []
+  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (out.length < 16) out.push({ z, x: ((x % n) + n) % n, y: Math.max(0, Math.min(n - 1, y)) })
+  return out
+}
+
+export function prechargerCarte(positions: { lat: number; lon: number }[] = []) {
   if (prechargee || typeof window === 'undefined') return
   prechargee = true
   const auCalme = (f: () => void) => {
     const w = window as Window & { requestIdleCallback?: (f: () => void, o?: { timeout: number }) => number }
-    if (w.requestIdleCallback) w.requestIdleCallback(f, { timeout: 5000 })
-    else window.setTimeout(f, 1500)
+    if (w.requestIdleCallback) w.requestIdleCallback(f, { timeout: 2000 })
+    else window.setTimeout(f, 600)
   }
   auCalme(() => {
     void (async () => {
@@ -48,20 +77,18 @@ export function prechargerCarte(centre?: { lat: number; lon: number } | null) {
         }
         if (style.glyphs) for (const police of ['Noto Sans Regular', 'Noto Sans Bold', 'Noto Sans Italic']) adresses.push(style.glyphs.replace('{fontstack}', encodeURIComponent(police)).replace('{range}', '0-255'))
         const tilejson = style.sources?.openmaptiles?.url
-        if (tilejson && centre) {
+        if (tilejson && positions.length) {
           const modele = ((await (await fetch(tilejson)).json()) as { tiles?: string[] }).tiles?.[0]
-          if (modele) {
-            // les tuiles du zoom 14 (le plus fin du fond, la carte les agrandit au-delà) : la case de la position et ses voisines
-            const z = 14
-            const n = 2 ** z
-            const x0 = Math.floor(((centre.lon + 180) / 360) * n)
-            const r = (centre.lat * Math.PI) / 180
-            const y0 = Math.floor(((1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2) * n)
-            for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) adresses.push(modele.replace('{z}', String(z)).replace('{x}', String(x0 + dx)).replace('{y}', String(y0 + dy)))
-          }
+          // les tuiles là où la carte s'ouvrira : toute la famille dans le cadre (comme elle la cadre)
+          if (modele) for (const t of tuilesPour(positions)) adresses.push(modele.replace('{z}', String(t.z)).replace('{x}', String(t.x)).replace('{y}', String(t.y)))
         }
-        // l'une après l'autre, sans se presser : l'appli reste fluide
-        for (const a of adresses) await fetch(a).catch(() => undefined)
+        // quatre à la fois : vite, sans tout bloquer
+        let i = 0
+        await Promise.all(
+          Array.from({ length: 4 }, async () => {
+            while (i < adresses.length) await fetch(adresses[i++]).catch(() => undefined)
+          }),
+        )
       } catch {
         // pas grave : la carte se chargera en l'ouvrant, comme avant
       }

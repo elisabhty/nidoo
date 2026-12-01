@@ -702,6 +702,42 @@ function camera(c: CarteML): Camera {
 }
 const versLonLat = (x: LngLatLike | undefined) => (!x ? null : Array.isArray(x) ? { lon: x[0], lat: x[1] } : 'lng' in x ? { lon: x.lng, lat: x.lat } : { lon: x.lon, lat: x.lat })
 
+// L'aperçu de la carte (Elisa, 1er déc. : « pour une première ouverture, la carte met du temps à charger ») : la
+// dernière carte dessinée, gardée en petite image sur le téléphone. À l'ouverture, elle s'affiche tout de suite, les
+// têtes par-dessus ; la vraie carte la remplace en fondu dès que toutes ses tuiles sont là.
+const CLE_APERCU = 'nidoo.carte.apercu'
+type Apercu = { img: string; w: number; h: number }
+function lireApercu(): Apercu | null {
+  try {
+    const a = JSON.parse(localStorage.getItem(CLE_APERCU) ?? 'null') as Apercu | null
+    return a?.img ? a : null
+  } catch {
+    return null
+  }
+}
+/** À appeler juste après un dessin (l'événement « render ») : l'image de la carte est encore là. */
+function garderApercu(c: CarteML, boite: HTMLElement) {
+  const w = boite.clientWidth
+  const h = boite.clientHeight
+  if (w < 100 || h < 100) return
+  const k = Math.min(2, window.devicePixelRatio || 1)
+  const t = document.createElement('canvas')
+  t.width = Math.round(w * k)
+  t.height = Math.round(h * k)
+  const ctx = t.getContext('2d')
+  if (!ctx) return
+  try {
+    ctx.drawImage(c.getCanvas(), 0, 0, t.width, t.height)
+    // une image vide (le dessin déjà effacé) serait noire : on ne la garde pas
+    const d = ctx.getImageData(Math.round(t.width / 2), Math.round(t.height / 2), 1, 1).data
+    const d2 = ctx.getImageData(Math.round(t.width / 4), Math.round(t.height / 4), 1, 1).data
+    if ((d[3] === 0 || d[0] + d[1] + d[2] < 30) && (d2[3] === 0 || d2[0] + d2[1] + d2[2] < 30)) return
+    localStorage.setItem(CLE_APERCU, JSON.stringify({ img: t.toDataURL('image/jpeg', 0.72), w, h }))
+  } catch {
+    /* plus de place, ou une image refusée : tant pis, la carte se chargera comme avant */
+  }
+}
+
 /** La boussole : l'aiguille rouge montre le nord ; touchée, la carte se remet le nord en haut. */
 function Aiguille() {
   return (
@@ -728,6 +764,9 @@ export function CarteFamille({ points, moi, focus, hauteur, endroits = AUCUN, on
   const [prete, setPrete] = useState(false)
   const [chargee, setChargee] = useState(false)
   const [panne, setPanne] = useState(false)
+  // l'aperçu gardé de la dernière fois, tant que la vraie carte n'a pas fini de se dessiner
+  const [apercu] = useState(lireApercu)
+  const [apercuParti, setApercuParti] = useState(false)
   // en 3D (le dernier choix, gardé sur le téléphone ; en 3D la première fois) ; et le nord en haut, ou pas
   const [relief, setRelief] = useState(reliefChoisi)
   const reliefVu = useRef(relief)
@@ -851,6 +890,38 @@ export function CarteFamille({ points, moi, focus, hauteur, endroits = AUCUN, on
           cooperativeGestures: BUREAU,
           locale: AIDE_ZOOM,
           attributionControl: { compact: true },
+          // plus vite : les tuiles et les noms apparaissent d'un coup (sans fondu), et pas plus de 2 pixels par point
+          // (l'écran de l'iPhone en a 3 : un tiers de dessin en moins, la différence ne se voit pas sur une carte)
+          fadeDuration: 0,
+          pixelRatio: Math.min(window.devicePixelRatio || 1, 2),
+          refreshExpiredTiles: false,
+        })
+        // l'aperçu passe juste au-dessus du dessin de la carte, sous les têtes (qui arrivent tout de suite)
+        let imageApercu: HTMLImageElement | null = null
+        const taille = boite.current.getBoundingClientRect()
+        if (apercu && Math.abs(apercu.w - taille.width) < 12 && Math.abs(apercu.h - taille.height) < 40) {
+          imageApercu = document.createElement('img')
+          imageApercu.src = apercu.img
+          imageApercu.alt = ''
+          imageApercu.className = 'carte-apercu'
+          nouvelle.getCanvasContainer().insertBefore(imageApercu, nouvelle.getCanvas().nextSibling)
+        }
+        setApercuParti(true)
+        // la carte entièrement dessinée (toutes ses tuiles) : l'aperçu s'efface en fondu, et on garde la nouvelle
+        // image pour la prochaine fois (seulement le cadrage de toute la famille, pas en plein écran)
+        let derniere = 0
+        nouvelle.on('idle', () => {
+          if (imageApercu) {
+            const im = imageApercu
+            imageApercu = null
+            im.style.opacity = '0'
+            window.setTimeout(() => im.remove(), 400)
+          }
+          if (!ajuste.current || pleinVu.current || Date.now() - derniere < 15000 || !boite.current) return
+          derniere = Date.now()
+          const b = boite.current
+          nouvelle.once('render', () => garderApercu(nouvelle, b))
+          nouvelle.triggerRepaint()
         })
         // tout le monde dans la carte, en perspective si elle est inclinée (avant même d'être dessinée)
         recadrer(nouvelle, false)
@@ -1200,6 +1271,8 @@ export function CarteFamille({ points, moi, focus, hauteur, endroits = AUCUN, on
       >
         {/* en style (MapLibre met « position: relative » sur la carte : la classe seule ne suffit pas) */}
         <div ref={boite} style={{ position: 'absolute', inset: 0 }} />
+        {/* l'aperçu de la dernière fois, avant même que la carte existe (le temps de charger MapLibre) */}
+        {apercu && !apercuParti && <img src={apercu.img} alt="" className="carte-apercu" />}
         {Object.entries(lieux).map(([id, el]) => {
           const e = endroits.find((y) => y.id === id)
           return e && !occupes.has(id) ? createPortal(<EtiquetteEndroit nom={e.nom} />, el, `endroit:${id}`) : null

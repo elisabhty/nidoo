@@ -127,3 +127,15 @@ test('deux de nos lieux au même endroit : on le voit', async () => {
   assert.equal(voisinDe({ lat: 48.6, lon: 2.4 }, 150, [maison], 'a'), null)
   assert.equal(voisinDe({ lat: 48.7, lon: 2.4 }, 150, [maison]), null)
 })
+
+test('les tuiles à préparer : toute la famille au bon zoom, au plus 16', async () => {
+  const { tuilesPour } = await loadTs('src/lib/fondCarte.ts')
+  // une seule position : le zoom le plus fin (14), la case et ses voisines
+  const une = tuilesPour([{ lat: 48.85, lon: 2.35 }])
+  assert.equal(une[0].z, 14)
+  assert.equal(une.length, 9)
+  // Paris et Lyon : un zoom bien plus large, toujours au plus 16 tuiles
+  const deux = tuilesPour([{ lat: 48.85, lon: 2.35 }, { lat: 45.76, lon: 4.83 }])
+  assert.ok(deux[0].z <= 7 && deux.length <= 16)
+  assert.deepEqual(tuilesPour([]), [])
+})

@@ -15,7 +15,7 @@ import { ecouterWidgets, oublierWidgets, synchroniserWidgets } from './lib/widge
 import { ecouterRituels, planifierRituels } from './lib/rituels'
 import { demanderInviter, demanderOrganiser, demandeDuChemin, useDemandeOuEst } from './lib/demandes'
 import { OuEstPage } from './components/ouEst'
-import { prechargerCarte } from './lib/fondCarte'
+import { chargerMapLibre, prechargerCarte } from './lib/fondCarte'
 import { suivreProchain } from './lib/direct'
 import { codeExpire, codeValable, resteAvantExpiration, voitLeCode } from './lib/invitation'
 import { NATIF_IOS } from './lib/pont'
@@ -102,10 +102,11 @@ export default function App() {
   useEffect(() => {
     if (!aUnEtat) return
     const t = window.setTimeout(() => {
-      const ps = state?.positions ?? []
-      const p = ps.find((x) => x.member_id === state?.me.id) ?? ps[0]
-      prechargerCarte(p ? { lat: p.lat, lon: p.lon } : null)
-    }, 3500)
+      // tout le monde (et nos lieux s'il n'y a personne) : la carte s'ouvrira sur eux
+      const ps = (state?.positions ?? []).map((p) => ({ lat: p.lat, lon: p.lon }))
+      const lieux = (state?.endroits ?? []).map((e) => ({ lat: e.lat, lon: e.lon }))
+      prechargerCarte(ps.length ? ps : lieux)
+    }, 1200)
     return () => window.clearTimeout(t)
   }, [aUnEtat]) // eslint-disable-line react-hooks/exhaustive-deps
   // L'activité en direct (appli iPhone) : à l'ouverture et à chaque retour dans l'appli, le rendez-vous qui me
@@ -255,6 +256,8 @@ export default function App() {
                 return (
                   <button
                     key={t.key}
+                    // la carte : MapLibre se charge dès que le doigt touche l'onglet (pas au relâché)
+                    onPointerDown={t.key === 'carte' ? () => void chargerMapLibre().catch(() => undefined) : undefined}
                     onClick={() => {
                       select()
                       navigate(t.key)

@@ -1462,3 +1462,6 @@ html.grand-texte .jeux-grille { grid-template-columns: repeat(2, minmax(0, 1fr))
 .video-trait { -webkit-appearance: none; appearance: none; background: transparent; }
 .video-trait::-webkit-slider-runnable-track { height: 4px; border-radius: 9999px; background: linear-gradient(to right, #fff var(--fini), rgba(255, 255, 255, 0.3) var(--fini)); }
 .video-trait::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; margin-top: -6px; border-radius: 9999px; background: #fff; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4); }
+
+/* l'aperçu de la carte (la dernière dessinée), le temps que la vraie se charge (Elisa, 1er déc.) */
+.carte-apercu { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; object-fit: cover; pointer-events: none; transition: opacity 0.35s ease; }
