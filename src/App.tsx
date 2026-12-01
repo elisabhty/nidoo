@@ -15,6 +15,7 @@ import { ecouterWidgets, oublierWidgets, synchroniserWidgets } from './lib/widge
 import { ecouterRituels, planifierRituels } from './lib/rituels'
 import { demanderInviter, demanderOrganiser, demandeDuChemin, useDemandeOuEst } from './lib/demandes'
 import { OuEstPage } from './components/ouEst'
+import { prechargerCarte } from './lib/fondCarte'
 import { suivreProchain } from './lib/direct'
 import { codeExpire, codeValable, resteAvantExpiration, voitLeCode } from './lib/invitation'
 import { NATIF_IOS } from './lib/pont'
@@ -96,6 +97,17 @@ export default function App() {
     if (state) synchroniserWidgets(api, state)
     else if (status === 'ready') oublierWidgets()
   }, [api, state, status])
+  // la carte prête d'avance : quelques secondes après l'ouverture, au calme (Elisa, 1er déc. : « met du temps à se charger »)
+  const aUnEtat = !!state
+  useEffect(() => {
+    if (!aUnEtat) return
+    const t = window.setTimeout(() => {
+      const ps = state?.positions ?? []
+      const p = ps.find((x) => x.member_id === state?.me.id) ?? ps[0]
+      prechargerCarte(p ? { lat: p.lat, lon: p.lon } : null)
+    }, 3500)
+    return () => window.clearTimeout(t)
+  }, [aUnEtat]) // eslint-disable-line react-hooks/exhaustive-deps
   // L'activité en direct (appli iPhone) : à l'ouverture et à chaque retour dans l'appli, le rendez-vous qui me
   // concerne et commence dans moins de deux heures s'affiche sur l'écran verrouillé et dans l'île dynamique.
   useEffect(() => {
