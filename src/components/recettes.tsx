@@ -225,11 +225,12 @@ export function RecetteSheet({ recette, onClose, onAjouter, dejaDansLaListe }: {
           })}
           {/* des invités en plus */}
           <div className="flex shrink-0 flex-col items-center gap-1">
-            <span className="flex h-[44px] items-center rounded-full bg-remplissage p-0.5" role="group" aria-label="Invités">
+            <span className="flex h-[44px] items-center gap-1 rounded-full bg-remplissage p-0.5" role="group" aria-label="Invités">
               <button type="button" onClick={() => (select(), setInvites((n) => Math.max(0, n - 1)))} disabled={!invites} aria-label="Un invité de moins" className="presse flex h-10 w-9 items-center justify-center rounded-full text-teinte-fonce disabled:opacity-30">
                 <Minus size={15} strokeWidth={3} />
               </button>
-              <span key={invites} className="anim-pop min-w-[20px] text-center text-sous font-extrabold">{invites}</span>
+              {/* la place de deux chiffres (« 11 ») : le nombre ne touche plus le bouton (Elisa, 1er déc.) */}
+              <span key={invites} className="anim-pop min-w-[26px] text-center text-sous font-extrabold tabular-nums">{invites}</span>
               <button type="button" onClick={() => (select(), setInvites((n) => Math.min(30, n + 1)))} aria-label="Un invité de plus" className="presse flex h-10 w-9 items-center justify-center rounded-full bg-carte text-teinte-fonce shadow-[0_1px_2px_rgba(29,26,43,0.08)]">
                 <UserPlus size={15} strokeWidth={2.6} />
               </button>
