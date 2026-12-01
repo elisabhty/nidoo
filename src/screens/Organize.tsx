@@ -1514,11 +1514,11 @@ function Liste({ kind, actif, raccourci, onEvenement }: { kind: ListKind; actif:
           const pct = total ? Math.round((done.length / total) * 100) : 0
           return (
             <div className="anim-entre absolute inset-0 z-[45] flex flex-col bg-fond" role="dialog" aria-modal="true" aria-label="Mode courses">
-              <div className="px-4 pb-3" style={{ paddingTop: 'calc(var(--sat) + 12px)' }}>
+              <div className="px-5 pb-3" style={{ paddingTop: 'calc(var(--sat) + 14px)' }}>
                 <div className="flex items-center justify-between gap-3">
                   <div className="min-w-0">
-                    <p className="flex items-center gap-1.5 text-note font-bold text-teinte-fonce"><ShoppingCart size={15} strokeWidth={2.6} aria-hidden="true" /> Mode courses</p>
-                    <p className="font-rond text-titre2" aria-live="polite">{todo.length ? `Encore ${todo.length} article${todo.length > 1 ? 's' : ''}` : 'Tout est dans le panier !'}</p>
+                    <p className="flex items-center gap-2 text-note font-bold text-teinte-fonce"><ShoppingCart size={15} strokeWidth={2.6} aria-hidden="true" /> Mode courses</p>
+                    <p className="mt-1 font-rond text-titre2" aria-live="polite">{todo.length ? `Encore ${todo.length} article${todo.length > 1 ? 's' : ''}` : 'Tout est dans le panier !'}</p>
                   </div>
                   <button onClick={() => (tap(), setEnMagasin(false))} className="presse verre flex min-h-11 shrink-0 items-center rounded-full px-4 text-sous font-bold text-teinte-fonce">
                     Terminer
@@ -1531,7 +1531,7 @@ function Liste({ kind, actif, raccourci, onEvenement }: { kind: ListKind; actif:
                   <span className="shrink-0 text-sous font-extrabold tabular-nums text-teinte-fonce">{done.length}/{total}</span>
                 </div>
               </div>
-              <div className="nidoo-screen-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-6">
+              <div className="nidoo-screen-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-6">
                 {rayons.map(({ r, items: dans }) => (
                   <div key={r.key}>
                     <p className="mb-1.5 mt-3 flex items-center gap-2 px-1 text-sous font-bold text-brume">
@@ -1551,7 +1551,7 @@ function Liste({ kind, actif, raccourci, onEvenement }: { kind: ListKind; actif:
                               )}
                               <IconeArticle nom={art.nom} taille={36} className="-my-1 shrink-0" />
                               <span className="min-w-0 flex-1 text-[19px] font-semibold leading-tight"><span className={coche ? 'barre-lente' : ''}>{art.nom}</span></span>
-                              {art.qte && <span className="shrink-0 rounded-full bg-teinte-doux px-3 py-1 text-sous font-extrabold text-teinte-fonce">{qteLisible(art.qte)}</span>}
+                              {art.qte && <span className="shrink-0 rounded-full bg-[#F1EFF6] px-3 py-1 text-sous font-extrabold text-encre">{qteLisible(art.qte)}</span>}
                             </button>
                           </Ligne>
                         )

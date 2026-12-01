@@ -99,7 +99,7 @@ export function RecetteSheet({ recette, onClose, onAjouter, dejaDansLaListe }: {
               </span>
             )}
           </span>
-          {l.achat && <span key={l.achat} className={`anim-pop shrink-0 rounded-full px-2.5 py-1 text-note font-bold transition-colors ${on ? 'bg-teinte-doux text-teinte-fonce' : 'bg-remplissage text-brume'}`}>{qteLisible(l.achat)}</span>}
+          {l.achat && <span key={l.achat} className={`anim-pop shrink-0 rounded-full px-2.5 py-1 text-note font-bold transition-colors ${on ? 'bg-[#F1EFF6] text-encre' : 'bg-remplissage text-brume'}`}>{qteLisible(l.achat)}</span>}
         </span>
       </button>
     )
@@ -186,7 +186,7 @@ export function RecetteSheet({ recette, onClose, onAjouter, dejaDansLaListe }: {
       /* pour qui : la famille (tout le monde compte), qu'on peut retirer ou remettre, et des invités */
       <div className="mt-4 rounded-[20px] bg-carte p-3.5 shadow-carte">
         <div className="flex items-center gap-3">
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-teinte-doux text-teinte-fonce">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-doux text-encre">
             <Users size={18} strokeWidth={2.4} />
           </span>
           <div className="min-w-0 flex-1">
@@ -243,7 +243,8 @@ export function RecetteSheet({ recette, onClose, onAjouter, dejaDansLaListe }: {
 
       <div className="mb-2 mt-5 flex items-center justify-between px-1">
         <p className="text-sous font-bold">Ingrédients à acheter</p>
-        <button type="button" onClick={toutBasculer} className="presse flex min-h-9 items-center gap-1.5 rounded-full bg-teinte-doux px-3 text-note font-bold text-teinte-fonce">
+        {/* « tout violet », non (Elisa, 1er déc.) : un simple lien, le violet reste aux coches */}
+        <button type="button" onClick={toutBasculer} className="presse -mr-1 flex min-h-9 items-center gap-1.5 px-1 text-note font-bold text-teinte-fonce">
           <span key={String(toutCoche)} className="anim-pop flex">{toutCoche ? <X size={14} strokeWidth={3} /> : <CheckCheck size={15} strokeWidth={2.8} />}</span>
           {toutCoche ? 'Tout désélectionner' : 'Tout sélectionner'}
         </button>
