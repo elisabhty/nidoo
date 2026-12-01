@@ -36,10 +36,9 @@ export type Go = Tab | 'recus'
 const TABS: { key: Tab; label: string; icon: typeof HouseIcon }[] = [
   { key: 'maison', label: 'Maison', icon: HouseIcon },
   { key: 'fil', label: 'Fil', icon: MessageCircleHeart },
-  // la carte de la famille, son onglet à elle (Elisa, 30 nov. : « une icône dans la barre de nav pour la localisation »),
-  // juste après le fil
-  { key: 'carte', label: 'Carte', icon: MapPin },
   { key: 'organiser', label: 'Organiser', icon: CalendarDays },
+  // la carte de la famille, son onglet à elle (Elisa, 30 nov. : « une icône dans la barre de nav pour la localisation »)
+  { key: 'carte', label: 'Carte', icon: MapPin },
   { key: 'famille', label: 'Famille', icon: UsersRound },
 ]
 /** Les anciens chemins (un widget, un lien) : « moments » et « souvenirs » mènent au fil. */

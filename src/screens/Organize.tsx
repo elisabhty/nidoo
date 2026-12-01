@@ -1,5 +1,5 @@
 import { ListPages, useListPage } from '../components/listNavigation'
-import { BookOpen, Check, ChevronDown, ChevronLeft, ChevronRight, Ellipsis, History, MapPin, Mic, Minus, Plus, ShoppingCart, Sparkles, Users, X } from 'lucide-react'
+import { BookOpen, CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, Ellipsis, History, MapPin, Mic, Minus, Plus, ShoppingCart, Sparkles, Users, X } from 'lucide-react'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MutableRefObject, type ReactNode } from 'react'
 import { additionner, AUTRES, cle, completer, comprendre, decouperListe, ecrireArticle, estVague, historique, iconeDe, precisions, lireArticle, memeArticle, lireQte, moinsUn, plusUn, pourAllerAvec, qteCourte, qteLisible, RAYONS, rayonDe, retenir, souvent } from '../lib/courses'
 import { occasionProche, recetteDe, recettesAvec, recettesDe, recettesDuMoment, type Recette } from '../lib/recettes'
@@ -337,61 +337,106 @@ function Mois({ onOpen, onAdd }: { onOpen: (o: Ouvert) => void; onAdd: (day: Dat
 /** Les anniversaires de la famille, réunis dans une seule carte en haut de l'agenda (Elisa, 29 nov. : « c'est pas
  *  des événements, c'est anniversaire… les anniversaires de tous les membres de la famille, regroupés là ») : du plus
  *  proche au plus lointain, puis les proches dont on ne connaît pas encore la date (un « + » pour l'ajouter). */
+/** Les anniversaires, en petit (Elisa, 1er déc.) : le prochain, et « Voir tous les anniversaires » (la liste, dans
+ *  l'ordre où ils viennent, et ceux qui manquent à ajouter). La carte prend moins de place que les événements. */
 function LesAnniversaires({ annivs, manquent, onOuvrir, onAjouter }: { annivs: Ouvert[]; manquent: Member[]; onOuvrir: (o: Ouvert) => void; onAjouter: (m: Member) => void }) {
   const { state } = useHome()
+  const [tous, setTous] = useState(false)
   const auj = new Date()
   auj.setHours(0, 0, 0, 0)
-  const dans = (at: Date) => {
-    const j = Math.round((new Date(at.getFullYear(), at.getMonth(), at.getDate()).getTime() - auj.getTime()) / 86400000)
-    return j <= 0 ? 'Aujourd’hui !' : j === 1 ? 'Demain' : j < 31 ? `Dans ${j} jours` : at.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }).replace('.', '')
+  const jours = (at: Date) => Math.round((new Date(at.getFullYear(), at.getMonth(), at.getDate()).getTime() - auj.getTime()) / 86400000)
+  const quand = (at: Date) => {
+    const j = jours(at)
+    return j <= 0 ? 'Aujourd’hui' : j === 1 ? 'Demain' : `Dans ${j}\u00a0j`
   }
+  const qui = (e: Ouvert['e']) => {
+    const m = state.members.find((x) => anniversaireDe(x, [e]))
+    return { m, nom: m ? (m.id === state.me.id ? 'Toi' : m.display_name) : e.title.replace(/^anniversaire\s+(de\s+|d['’]\s*)/i, '') }
+  }
+  const date = (at: Date) => at.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })
   if (!annivs.length && !manquent.length) return null
+  // le prochain (et ceux du même jour)
+  const premier = annivs[0]
+  const memeJour = premier ? annivs.filter((x) => jours(x.at) === jours(premier.at)) : []
+  const noms = memeJour.map((x) => qui(x.e).nom)
+  const fete = premier ? jours(premier.at) <= 0 : false
+  const photo = (o: Ouvert, size: number) => {
+    const { m } = qui(o.e)
+    return m ? <Avatar m={m} size={size} /> : <span className="flex items-center justify-center rounded-full bg-peche-doux" style={{ width: size, height: size }}><Art name="picto-gateau" size={Math.round(size * 0.68)} /></span>
+  }
   return (
-    <section className="groupe mx-4 mb-6 p-3.5 pb-2 shadow-carte" aria-labelledby="agenda-annivs">
-      <div className="flex items-center gap-2.5">
-        <Art name="picto-gateau" size={34} />
-        <div className="min-w-0">
-          <h2 id="agenda-annivs" className="text-corps font-semibold">Les anniversaires</h2>
-          <p className="text-note text-brume">{annivs.length ? 'Toute la famille, chaque année' : 'Touche un proche pour ajouter le sien'}</p>
-        </div>
-      </div>
-      {/* un peu d'air en haut : l'anneau orange de l'anniversaire du jour n'est plus coupé par le bord du défilement */}
-      <div className="no-bar -mx-3.5 mt-1 flex gap-3 overflow-x-auto px-3.5 pb-1.5 pt-1.5">
-        {annivs.map(({ e, at }) => {
-          // le proche dont c'est l'anniversaire (lié à lui, ou du même prénom)
-          const m = state.members.find((x) => anniversaireDe(x, [e]))
-          const nom = m ? (m.id === state.me.id ? 'Toi' : m.display_name) : e.title.replace(/^anniversaire\s+(de\s+|d['’]\s*)/i, '')
-          const quand = dans(at)
-          const fete = quand === 'Aujourd’hui !'
-          return (
-            // la colonne s'élargit pour que « Aujourd'hui ! » ou « Dans 12 jours » s'écrive en entier (plus de « Aujourd'h… »)
-            <button key={e.id} onClick={() => (tap(), onOuvrir({ e, at }))} className="presse flex min-w-[70px] max-w-[104px] shrink-0 flex-col items-center gap-1" aria-label={`Anniversaire de ${nom === 'Toi' ? 'toi' : nom} : ${at.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}, ${quand}`}>
-              <span className={`relative rounded-full ${fete ? 'ring-[3px] ring-[#F58B5C] ring-offset-2 ring-offset-carte' : ''}`}>
-                {m ? <Avatar m={m} size={50} /> : <span className="flex h-[50px] w-[50px] items-center justify-center rounded-full bg-peche-doux"><Art name="picto-gateau" size={34} /></span>}
-              </span>
-              <span className="w-full truncate text-center text-note font-semibold">{nom}</span>
-              <span className={`-mt-1 whitespace-nowrap text-center text-legende ${fete ? 'font-bold text-peche-fonce' : 'text-brume'}`}>{quand}</span>
-            </button>
-          )
-        })}
-        {manquent.map((m) => (
-          <button key={m.id} onClick={() => (tap(), onAjouter(m))} className="presse flex w-[70px] shrink-0 flex-col items-center gap-1" aria-label={`Ajouter l’anniversaire de ${m.display_name}`}>
-            <span className="relative opacity-80">
-              <Avatar m={m} size={50} />
-              <span className="absolute -bottom-0.5 -right-0.5 flex h-[22px] w-[22px] items-center justify-center rounded-full bg-teinte text-white ring-2 ring-carte">
-                <Plus size={14} strokeWidth={3} />
-              </span>
-            </span>
-            <span className="w-full truncate text-center text-note font-semibold">{m.display_name}</span>
-            <span className="-mt-1 w-full truncate text-center text-legende text-teinte-fonce">Ajouter</span>
-          </button>
-        ))}
-      </div>
+    <section className="groupe mx-4 mb-5 overflow-hidden shadow-carte" aria-labelledby="agenda-annivs">
+      <button type="button" onClick={() => (tap(), setTous(true))} className="presse-ligne flex min-h-11 w-full items-center gap-2 px-3.5 pt-1.5 text-left">
+        <Art name="picto-gateau" size={26} />
+        <h2 id="agenda-annivs" className="flex-1 text-sous font-bold">Anniversaires</h2>
+        <ChevronRight size={18} className="text-teinte" aria-hidden="true" />
+      </button>
+      {premier ? (
+        <button
+          type="button"
+          onClick={() => (tap(), onOuvrir(premier))}
+          className="presse-ligne flex w-full items-center gap-3 px-3.5 pb-3 pt-1 text-left"
+          aria-label={`${fete ? 'Aujourd’hui' : 'Prochain anniversaire'} : ${noms.join(' et ')}, le ${date(premier.at)}`}
+        >
+          <span className={`relative shrink-0 rounded-full ${fete ? 'ring-[3px] ring-[#F58B5C] ring-offset-2 ring-offset-carte' : ''}`}>{photo(premier, 50)}</span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-corps font-bold">{fete ? 'C’est aujourd’hui\u00a0!' : 'Prochain anniversaire'}</span>
+            <span className="block truncate text-note text-brume">{noms.join(' et ')} · {date(premier.at)}</span>
+          </span>
+          <span className={`shrink-0 whitespace-nowrap text-sous font-bold ${fete ? 'text-peche-fonce' : 'text-teinte-fonce'}`}>{quand(premier.at)}</span>
+        </button>
+      ) : (
+        <p className="px-3.5 pb-3 text-note text-brume">Ajoute l’anniversaire de tes proches pour ne plus en oublier.</p>
+      )}
+      <button type="button" onClick={() => (tap(), setTous(true))} className="presse-ligne flex min-h-11 w-full items-center gap-2 border-t border-trait px-3.5 text-left text-sous font-semibold text-teinte-fonce">
+        <CalendarDays size={17} strokeWidth={2.2} aria-hidden="true" />
+        <span className="flex-1">Voir tous les anniversaires</span>
+        {manquent.length > 0 && <span className="rounded-full bg-teinte-doux px-2 py-0.5 text-mini font-bold">{manquent.length} à ajouter</span>}
+        <ChevronRight size={17} aria-hidden="true" />
+      </button>
+      {tous && (
+        <Sheet title="Les anniversaires" tall onClose={() => setTous(false)}>
+          <p className="mb-4 text-sous text-brume">Les prochains anniversaires de la famille.</p>
+          {annivs.length > 0 && (
+            <div className="groupe overflow-hidden shadow-carte">
+              {annivs.map((o, k) => {
+                const { nom } = qui(o.e)
+                const f = jours(o.at) <= 0
+                return (
+                  <button key={o.e.id} type="button" onClick={() => (tap(), setTous(false), onOuvrir(o))} className={`presse-ligne flex min-h-[60px] w-full items-center gap-3 px-3.5 py-2 text-left ${k ? 'border-t border-trait' : ''}`}>
+                    {photo(o, 40)}
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-corps font-semibold">{nom}</span>
+                      <span className="block text-note text-brume">{date(o.at)}</span>
+                    </span>
+                    <span className={`shrink-0 whitespace-nowrap text-note font-bold ${f ? 'text-peche-fonce' : 'text-teinte-fonce'}`}>{quand(o.at)}</span>
+                  </button>
+                )
+              })}
+            </div>
+          )}
+          {manquent.length > 0 && (
+            <>
+              <p className="entete mt-5 !px-1">Il manque leur date</p>
+              <div className="groupe overflow-hidden shadow-carte">
+                {manquent.map((m, k) => (
+                  <div key={m.id} className={`flex min-h-[60px] items-center gap-3 px-3.5 py-2 ${k ? 'border-t border-trait' : ''}`}>
+                    <Avatar m={m} size={40} />
+                    <span className="min-w-0 flex-1 truncate text-corps font-semibold">{m.display_name}</span>
+                    <button type="button" onClick={() => (tap(), setTous(false), onAjouter(m))} className="presse flex h-9 shrink-0 items-center gap-1 rounded-full bg-teinte-doux px-3.5 text-note font-bold text-teinte-fonce" aria-label={`Ajouter l’anniversaire de ${m.display_name}`}>
+                      <Plus size={14} strokeWidth={3} /> Ajouter
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </>
+          )}
+        </Sheet>
+      )}
     </section>
   )
 }
 
-/** Le rond à cocher (il saute un peu quand on coche). */
 /** Découpe une liste de tâches en paquets qui se suivent : celles d'un même événement ensemble, les autres à part. */
 function paquets(taches: ListItem[], evtDe: (id?: string | null) => FamEvent | undefined): { evenement?: FamEvent; taches: ListItem[] }[] {
   const out: { evenement?: FamEvent; taches: ListItem[] }[] = []
@@ -404,6 +449,7 @@ function paquets(taches: ListItem[], evtDe: (id?: string | null) => FamEvent | u
   return out
 }
 
+/** Le rond à cocher (il saute un peu quand on coche). */
 function Coche({ fait }: { fait: boolean }) {
   return fait ? (
     <span className="anim-pop flex h-[26px] w-[26px] shrink-0 items-center justify-center rounded-full bg-teinte text-white">
@@ -1689,7 +1735,7 @@ export default function Organize() {
                   setVue(k)
                 }}
                 aria-pressed={vue === k}
-                className={`presse min-h-11 rounded-full px-4 text-sous font-semibold transition-colors ${vue === k ? 'bg-teinte text-white' : 'bg-carte text-encre shadow-carte'}`}
+                className={`presse min-h-9 rounded-full px-3.5 text-note font-semibold transition-colors ${vue === k ? 'bg-teinte text-white' : 'bg-carte text-encre shadow-carte'}`}
               >
                 {label}
               </button>
@@ -1739,7 +1785,7 @@ export default function Organize() {
                         {/* le jour une seule fois : les suivants du même jour se rangent dessous */}
                         {suite ? <span className="w-[44px] shrink-0" aria-hidden="true" /> : (
                         <span className="flex h-[44px] w-[44px] shrink-0 flex-col items-center justify-center overflow-hidden rounded-[12px] bg-fond leading-none">
-                          <span className={`text-[11px] font-semibold uppercase ${today ? 'text-peche-fonce' : 'text-rouge'}`}>{at.toLocaleDateString('fr-FR', { weekday: 'short' }).replace('.', '')}</span>
+                          <span className={`text-[11px] font-semibold uppercase ${today ? 'text-peche-fonce' : 'text-teinte'}`}>{at.toLocaleDateString('fr-FR', { weekday: 'short' }).replace('.', '')}</span>
                           <span className="mt-0.5 font-rond text-[19px] font-semibold">{at.getDate()}</span>
                         </span>
                         )}
