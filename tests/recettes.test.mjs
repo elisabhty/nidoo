@@ -141,10 +141,13 @@ test('les farcis : tomates, poivrons, courgettes, chou, petits farcis, dinde far
 test('les régimes : déduits des ingrédients, donnés à la main, et cumulables', async () => {
   const { convient, desAge } = await loadTs('src/lib/regimes.ts')
   // le dahl : végétarien, vegan, sans gluten, sans lactose, sans sucres ajoutés (lus) ; fibres, équilibré (donnés)
-  assert.deepEqual(r('Q32').regimes.slice(0, 4), ['vegetarien', 'vegan', 'sansgluten', 'sanslactose'])
+  assert.deepEqual(r('Q32').regimes.slice(0, 6), ['vegetarien', 'vegan', 'pescetarien', 'sansporc', 'sansgluten', 'sanslactose'])
   assert.ok(r('Q32').objectifs.includes('sanssucre') && r('Q32').objectifs.includes('fibres'))
-  // la carbonara : ni végétarienne, ni sans gluten, ni sans lactose
+  // la carbonara : ni végétarienne, ni sans gluten, ni sans lactose, ni sans porc (les lardons)
   assert.deepEqual(r('Q02').regimes, [])
+  // le saumon en papillote : pescétarien ; le couscous (merguez, poulet) : sans porc, pas pescétarien
+  assert.ok(r('Q14').regimes.includes('pescetarien') && !r('Q14').regimes.includes('vegetarien'))
+  assert.ok(r('W01').regimes.includes('sansporc') && !r('W01').regimes.includes('pescetarien'))
   // l'omelette : végétarienne, sans gluten, cétogène (donc low carb aussi), mais du beurre
   assert.ok(['vegetarien', 'sansgluten', 'keto', 'lowcarb'].every((k) => r('Q07').regimes.includes(k)) && !r('Q07').regimes.includes('sanslactose'))
   // le tamari garde la salade de concombre sans gluten ; la sauce soja du riz cantonais, non
@@ -155,9 +158,14 @@ test('les régimes : déduits des ingrédients, donnés à la main, et cumulable
   assert.ok(!r('Q27').regimes.includes('sansgluten'))
   // pour bébé : ni sel ni poivre, et l'âge
   for (const x of LES_RECETTES.filter((y) => y.cat === 'bebe')) assert.ok(!x.ingredients.some((i) => i.nom === 'Sel' || i.nom === 'Poivre'), x.nom)
-  assert.equal(desAge(r('DV01').age), 'Dès 4 à 6 mois')
-  assert.equal(desAge(r('DV10').age), 'Dès 9 mois')
-  assert.equal(desAge(r('BB01').age), 'Dès 1 an')
+  assert.equal(desAge(r('DV01').age), '4–6 mois')
+  assert.equal(desAge(r('DV10').age), '9 mois et +')
+  assert.equal(desAge(r('BB01').age), '12 mois et +')
+  // l'âge de bébé : à 9–11 mois, les recettes dès 4, 6, 8 et 9 mois, pas celles d'un an
+  const { pourAge, pastillesDe } = await loadTs('src/lib/regimes.ts')
+  assert.ok(pourAge(r('DV10'), '9-11') && pourAge(r('DV01'), '9-11') && !pourAge(r('BB01'), '9-11') && !pourAge(r('Q01'), '9-11'))
+  // les pastilles sans redites : le dahl dit « vegan », pas « végétarien » ni « sans lactose »
+  assert.ok(pastillesDe(r('Q32')).includes('vegan') && !pastillesDe(r('Q32')).includes('vegetarien') && !pastillesDe(r('Q32')).includes('sanslactose'))
   // végétarien + sans gluten + riche en fibres : plusieurs, et tous les trois à la fois
   const vu = LES_RECETTES.filter((x) => convient(x, ['vegetarien', 'sansgluten'], ['fibres']))
   assert.ok(vu.length >= 6 && vu.every((x) => x.regimes.includes('vegetarien') && x.regimes.includes('sansgluten') && x.objectifs.includes('fibres')))
