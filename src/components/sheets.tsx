@@ -1463,7 +1463,7 @@ export function EventDetailSheet({ event, at: choisie, onClose }: { event: FamEv
         {ev.lieu && (
           <button type="button" onClick={() => (tap(), allerAuLieu())} className={`presse-ligne block w-full text-left ${lieuArrive ? 'ligne-arrive' : ''}`}>
             {/* une de nos adresses : son nom, et l'adresse en dessous */}
-            <Info icone={lieuVu?.endroit ? <IconeEndroit nom={lieuVu.endroit.nom} size={18} sobre /> : <MapPin size={18} strokeWidth={2.3} />} fleche>
+            <Info icone={lieuVu?.endroit ? <IconeEndroit nom={lieuVu.endroit.nom} size={18} /> : <MapPin size={18} strokeWidth={2.3} />} fleche>
               <span className={`block break-words ${lieuVu?.endroit ? 'font-semibold' : ''}`}>{lieuVu?.titre ?? ev.lieu}</span>
               <span className="text-note text-brume">{lieuVu?.detail ?? 'Ouvrir l’itinéraire'}</span>
             </Info>

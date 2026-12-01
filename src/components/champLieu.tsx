@@ -4,7 +4,7 @@ import { avecCodePostal, chercherAdresses, verifierAdresse, type Suggestion } fr
 import { cle, endroitNomme, endroitsQuiCollent } from '../lib/endroits'
 import { select, tap } from '../lib/haptic'
 import type { Endroit } from '../lib/types'
-import { IconeEndroit } from './iconeEndroit'
+import { IconeEndroit, PastilleEndroit } from './iconeEndroit'
 
 const AUCUN: readonly Endroit[] = []
 
@@ -140,7 +140,8 @@ export const ChampLieu = memo(function ChampLieu({ value, onChange, placeholder,
   return (
     <div>
       <div ref={cadre} className="flex items-center gap-2.5 rounded-[14px] bg-doux pl-3.5 pr-1 transition-shadow focus-within:shadow-[0_0_0_2px_rgba(112,80,213,0.35)]">
-        <MapPin size={18} className="shrink-0 text-teinte" />
+        {/* une de nos adresses écrite : sa pastille, comme sur la Carte (Elisa, 1er déc.) */}
+        {ecrite ? <PastilleEndroit nom={ecrite.nom} size={26} vivante /> : <MapPin size={18} className="shrink-0 text-teinte" />}
         <input
           ref={champ}
           className="h-12 min-w-0 flex-1 bg-transparent text-corps outline-none placeholder:text-pale"
@@ -174,8 +175,9 @@ export const ChampLieu = memo(function ChampLieu({ value, onChange, placeholder,
           <p className="mb-1.5 flex items-center gap-1 px-1 text-note font-semibold text-brume"><Bookmark size={13} /> Nos lieux</p>
           <div className="flex flex-wrap gap-1.5">
             {noms.map((e, i) => (
-              <button key={e.id} type="button" {...toucher(e.nom)} className="presse anim-pop flex max-w-full items-center gap-1.5 rounded-full bg-teinte-doux py-2 pl-2.5 pr-3 text-note font-semibold text-teinte-fonce" style={{ animationDelay: `${i * 35}ms` }}>
-                <IconeEndroit nom={e.nom} size={15} sobre />
+              <button key={e.id} type="button" {...toucher(e.nom)} className="presse anim-pop flex max-w-full items-center gap-1.5 rounded-full bg-doux py-1.5 pl-1.5 pr-3 text-note font-semibold text-encre" style={{ animationDelay: `${i * 35}ms` }}>
+                {/* la même pastille que dans « Nos lieux » de la Carte (Elisa, 1er déc.) */}
+                <PastilleEndroit nom={e.nom} size={26} />
                 <span className="min-w-0 truncate">{e.nom}</span>
               </button>
             ))}
