@@ -201,17 +201,18 @@ function EditeurDiaporama({ folder, photos, onClose }: { folder: Folder; photos:
         </button>
       </div>
 
-      {/* l'aperçu, les photos et les outils ensemble, au milieu de l'écran (Elisa, 1er déc. : « trop de vide ») ; en
-          écrivant un texte ou en choisissant un sticker, l'aperçu reste en haut (le clavier monte en dessous) */}
-      <div className={mode ? 'shrink-0' : 'no-bar flex min-h-0 flex-1 flex-col overflow-y-auto'} style={mode ? undefined : { paddingBottom: 'calc(var(--sab) + 12px)' }}>
-        <div className={mode ? '' : 'my-auto'}>
-          <div className="flex shrink-0 justify-center px-4 pt-3">
+      {/* un vrai petit éditeur (Elisa, 1er déc. : « réfléchis pour que ce soit pratique ») : l'aperçu en haut ; dessous,
+          les réglages du film et toutes ses photos en grand (on voit l'histoire d'un coup d'œil, on en touche une pour
+          la travailler) ; en bas, sous le pouce, ce qu'on fait sur la photo choisie. En écrivant un texte ou en
+          choisissant un sticker, l'aperçu reste en haut et le panneau prend la place du reste. */}
+      <div className={mode ? 'shrink-0' : 'flex min-h-0 flex-1 flex-col'}>
+        <div className="flex shrink-0 justify-center px-4 pt-3">
           <canvas
             ref={toile}
             width={ratio >= 1 ? 640 : 360}
             height={ratio >= 1 ? 360 : 640}
-            className={`${mode ? 'max-h-[40dvh]' : 'max-h-[50dvh]'} w-auto max-w-full touch-none rounded-[18px] shadow-carte`}
-            style={{ aspectRatio: String(ratio), height: ratio >= 1 ? undefined : mode ? '40dvh' : '50dvh', width: ratio >= 1 ? '100%' : undefined }}
+            className={`${mode ? 'max-h-[40dvh]' : 'max-h-[36dvh]'} w-auto max-w-full touch-none rounded-[18px] shadow-carte`}
+            style={{ aspectRatio: String(ratio), height: ratio >= 1 ? undefined : mode ? '40dvh' : '36dvh', width: ratio >= 1 ? '100%' : undefined }}
             onPointerDown={(e) => pointer(e, 'debut')}
             onPointerMove={(e) => glisse.current && pointer(e, 'bouge')}
             onPointerUp={(e) => pointer(e, 'fin')}
@@ -219,51 +220,11 @@ function EditeurDiaporama({ folder, photos, onClose }: { folder: Folder; photos:
             aria-label={`Photo ${sel + 1} sur ${d.diapos.length}${diapo.texte?.t ? `, texte : ${diapo.texte.t}` : ''}`}
             role="img"
           />
-          </div>
-          {!mode && (
-            <>
-            {/* les photos, dans l'ordre du diaporama */}
-            <div className="no-bar mt-3 flex shrink-0 gap-2 overflow-x-auto px-4 pb-2 pt-1" role="listbox" aria-label="Les photos du diaporama">
-              {d.diapos.map((x, k) => (
-                <button
-                  key={x.id}
-                  role="option"
-                  aria-selected={k === sel}
-                  aria-label={`Photo ${k + 1}`}
-                  onClick={() => { select(); setSel(k) }}
-                  className={`relative h-16 w-16 shrink-0 overflow-hidden rounded-[12px] bg-remplissage transition-shadow ${k === sel ? 'ring-[3px] ring-teinte ring-offset-2 ring-offset-fond' : ''}`}
-                >
-                  <img src={x.url} alt="" className="h-full w-full object-cover" loading="lazy" />
-                  <span className="absolute bottom-0.5 left-0.5 rounded-full bg-black/55 px-1.5 text-[11px] font-bold tabular-nums text-white">{k + 1}</span>
-                  {(x.texte?.t || x.sticker || x.effet) && <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-teinte ring-2 ring-white" aria-hidden="true" />}
-                </button>
-              ))}
-              <button onClick={() => { tap(); setFeuille('photos') }} className="presse flex h-16 w-16 shrink-0 flex-col items-center justify-center rounded-[12px] border-2 border-dashed border-teinte/35 bg-teinte-doux text-teinte-fonce" aria-label="Choisir les photos">
-                <Plus size={20} />
-              </button>
-            </div>
-
-            {/* ce qu'on fait sur cette photo */}
-            <div className="no-bar flex shrink-0 gap-1.5 overflow-x-auto px-4 pb-2" role="group" aria-label={`Photo ${sel + 1}`}>
-              <Outil icone={<Crop size={18} />} nom="Cadrer" onClick={() => setCadrer(true)} />
-              <Outil icone={<Type size={18} />} nom="Texte" actif={!!diapo.texte?.t} onClick={() => setMode('texte')} />
-              <Outil icone={<Smile size={18} />} nom="Sticker" actif={!!diapo.sticker} onClick={() => setMode('sticker')} />
-              <Outil icone={<Sparkles size={18} />} nom="Effet" actif={!!diapo.effet} onClick={() => setMode('effet')} />
-              <Outil icone={<ArrowLeft size={18} />} nom="Avant" disabled={sel === 0} onClick={() => deplacer(-1)} />
-              <Outil icone={<ArrowRight size={18} />} nom="Après" disabled={sel === d.diapos.length - 1} onClick={() => deplacer(1)} />
-              <Outil
-                icone={<Trash2 size={18} />}
-                nom="Retirer"
-                disabled={d.diapos.length <= 1}
-                onClick={() => {
-                  regler({ diapos: d.diapos.filter((_, k) => k !== sel) })
-                  setSel((s) => Math.max(0, Math.min(s, d.diapos.length - 2)))
-                }}
-              />
-            </div>
-
-            {/* le diaporama entier : sa musique, son rythme, son format, son titre */}
-            <div className="shrink-0 px-4 pt-1">
+        </div>
+        {!mode && (
+          <>
+            <div className="no-bar min-h-0 flex-1 overflow-y-auto px-4 pb-4 pt-3">
+              {/* le film entier : sa musique, son rythme, son format, son titre */}
               <button onClick={() => { tap(); setFeuille('reglages') }} className="presse flex min-h-[52px] w-full items-center gap-3 rounded-[18px] bg-carte px-4 text-left shadow-carte">
                 <Music size={19} className="shrink-0 text-teinte" />
                 <span className="min-w-0 flex-1">
@@ -272,10 +233,64 @@ function EditeurDiaporama({ folder, photos, onClose }: { folder: Folder; photos:
                 </span>
                 <Settings2 size={18} className="shrink-0 text-brume" />
               </button>
+
+              {/* toutes les photos, dans l'ordre du film, en grand */}
+              <div className="mb-2 mt-4 flex items-baseline justify-between gap-2 px-1">
+                <p className="shrink-0 whitespace-nowrap text-sous font-bold">Les photos <span className="font-normal text-brume">· {d.diapos.length}</span></p>
+                <p className="min-w-0 truncate text-note text-brume max-[359px]:hidden">Touche une photo pour la modifier</p>
+              </div>
+              <div className={`grid gap-2.5 ${ratio >= 1 ? 'grid-cols-2' : 'grid-cols-3'}`} role="listbox" aria-label="Les photos du diaporama">
+                {d.diapos.map((x, k) => (
+                  <button
+                    key={x.id}
+                    role="option"
+                    aria-selected={k === sel}
+                    aria-label={`Photo ${k + 1}${k === sel ? ', choisie' : ''}`}
+                    onClick={() => { select(); setSel(k) }}
+                    className={`relative overflow-hidden rounded-[14px] bg-remplissage transition-shadow duration-200 ${k === sel ? 'ring-[3px] ring-teinte ring-offset-2 ring-offset-fond' : ''}`}
+                    style={{ aspectRatio: ratio >= 1 ? '16 / 10' : '3 / 4' }}
+                  >
+                    <img src={x.url} alt="" className="h-full w-full object-cover" loading="lazy" />
+                    <span className="absolute bottom-1.5 left-1.5 rounded-full bg-black/55 px-2 py-px text-mini font-bold tabular-nums text-white">{k + 1}</span>
+                    {(x.texte?.t || x.sticker || x.effet) && (
+                      <span className="absolute right-1.5 top-1.5 flex h-6 w-6 items-center justify-center rounded-full bg-white/90 text-teinte" aria-hidden="true">
+                        <Sparkles size={13} strokeWidth={2.4} />
+                      </span>
+                    )}
+                  </button>
+                ))}
+                <button
+                  onClick={() => { tap(); setFeuille('photos') }}
+                  className="presse flex flex-col items-center justify-center gap-1 rounded-[14px] border-2 border-dashed border-teinte/35 bg-teinte-doux text-note font-semibold text-teinte-fonce"
+                  style={{ aspectRatio: ratio >= 1 ? '16 / 10' : '3 / 4' }}
+                >
+                  <Plus size={22} /> Ajouter
+                </button>
+              </div>
             </div>
-            </>
-          )}
-        </div>
+
+            {/* ce qu'on fait sur la photo choisie : en bas, sous le pouce, tout visible d'un coup */}
+            <div className="shrink-0 border-t border-trait bg-fond px-1.5 pt-1" style={{ paddingBottom: 'calc(var(--sab) + 6px)' }} role="group" aria-label={`Photo ${sel + 1}`}>
+              <div className="flex">
+                <OutilBarre icone={<Crop size={19} />} nom="Cadrer" onClick={() => setCadrer(true)} />
+                <OutilBarre icone={<Type size={19} />} nom="Texte" actif={!!diapo.texte?.t} onClick={() => setMode('texte')} />
+                <OutilBarre icone={<Smile size={19} />} nom="Sticker" actif={!!diapo.sticker} onClick={() => setMode('sticker')} />
+                <OutilBarre icone={<Sparkles size={19} />} nom="Effet" actif={!!diapo.effet} onClick={() => setMode('effet')} />
+                <OutilBarre icone={<ArrowLeft size={19} />} nom="Avant" disabled={sel === 0} onClick={() => deplacer(-1)} />
+                <OutilBarre icone={<ArrowRight size={19} />} nom="Après" disabled={sel === d.diapos.length - 1} onClick={() => deplacer(1)} />
+                <OutilBarre
+                  icone={<Trash2 size={19} />}
+                  nom="Retirer"
+                  disabled={d.diapos.length <= 1}
+                  onClick={() => {
+                    regler({ diapos: d.diapos.filter((_, k) => k !== sel) })
+                    setSel((x) => Math.max(0, Math.min(x, d.diapos.length - 2)))
+                  }}
+                />
+              </div>
+            </div>
+          </>
+        )}
       </div>
 
       {mode ? (
@@ -324,16 +339,17 @@ function EditeurDiaporama({ folder, photos, onClose }: { folder: Folder; photos:
   )
 }
 
-function Outil({ icone, nom, onClick, actif = false, disabled = false }: { icone: ReactNode; nom: string; onClick: () => void; actif?: boolean; disabled?: boolean }) {
+/** Un outil de la barre du bas : l'icône (pleine quand la photo l'utilise déjà) et son nom, tout petit. */
+function OutilBarre({ icone, nom, onClick, actif = false, disabled = false }: { icone: ReactNode; nom: string; onClick: () => void; actif?: boolean; disabled?: boolean }) {
   return (
     <button
       disabled={disabled}
       onClick={() => { tap(); onClick() }}
-      className={`presse flex min-h-11 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-sous font-semibold disabled:opacity-35 ${actif ? 'bg-teinte text-white' : 'bg-carte text-encre shadow-carte'}`}
       aria-pressed={actif || undefined}
+      className="presse flex h-[54px] min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-[14px] text-[11px] font-semibold text-encre/80 disabled:opacity-30"
     >
-      {icone}
-      {nom}
+      <span className={`flex h-7 w-10 items-center justify-center rounded-full transition-colors duration-200 ${actif ? 'bg-teinte text-white' : 'text-teinte'}`}>{icone}</span>
+      <span className="max-w-full truncate">{nom}</span>
     </button>
   )
 }
