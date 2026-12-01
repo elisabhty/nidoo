@@ -218,7 +218,7 @@ export default function Home({ go, ouvrirPublication, active = true }: { go: (t:
       etat: !potagerInstalle ? 'À installer' : aCueillir ? 'À cueillir' : !state.plots.length ? 'À semer' : arrose ? 'Arrosé' : 'À arroser',
       statut: !potagerInstalle || !state.plots.length ? 'disponible' : aCueillir || !arrose ? 'a-faire' : 'termine',
     },
-    { k: 'centre', label: 'Boutiques', icon: <Art name="centre-commercial" size={48} />, etat: 'Décorer', statut: 'disponible' },
+    { k: 'centre', label: 'Boutique', icon: <Art name="centre-commercial" size={48} />, etat: 'Décorer', statut: 'disponible' },
   ]
   const av = useAvent()
   const caseDuJour = av.visible && av.aOuvrir.includes(av.today)
@@ -302,21 +302,7 @@ export default function Home({ go, ouvrirPublication, active = true }: { go: (t:
             </button>
           </header>
 
-          {/* les défis du jour en premier, avant la maison (Elisa, 29 nov.) */}
-          {!simple && (
-            <div className="mx-4">
-              <DefisDuJour
-                enHaut
-                avent={av.visible ? { aOuvrir: caseDuJour, etoiles: av.today === 24 ? 3 : 1 } : null}
-                onOpen={(d) => {
-                  if (d === 'avent') lieux.open({ k: 'avent' })
-                  else setSheet({ k: d === 'photo' ? 'defiPhoto' : d })
-                }}
-              />
-            </div>
-          )}
-
-          <section className={`maison-carte mx-4 ${simple ? 'mt-[11px]' : 'mt-[17px]'}`} aria-label="La maison et les proches">
+          <section className="maison-carte mx-4 mt-[11px]" aria-label="La maison et les proches">
             <div ref={houseRef} className="maison-scene relative overflow-hidden">
               <House
                 ratio={16 / 10}
@@ -348,8 +334,9 @@ export default function Home({ go, ouvrirPublication, active = true }: { go: (t:
                 « ça nous enlève la carte qui sert à rien, et ça passe directement à Dans la maison ») */}
             {actifs === 0 && (
               <LigneMaison
-                titre="Invite tes proches"
-                detail="Construis ton cocon familial"
+                // des profils déjà là (les enfants…) mais personne d'autre n'a NIDOO : « Agrandir la famille »
+                titre={members.length > 1 ? 'Agrandir la famille' : 'Invite tes proches'}
+                detail={members.length > 1 ? 'Invite tes proches à vous rejoindre' : 'Construis ton cocon familial'}
                 icone={<UserRoundPlus size={20} />}
                 teinte="lavande"
                 onClick={() => {
@@ -372,14 +359,28 @@ export default function Home({ go, ouvrirPublication, active = true }: { go: (t:
           </section>
 
 
+          {/* les défis du jour, juste sous la maison (Elisa, 1er déc. : la maison d'abord, c'est elle le cœur de Nidoo) */}
+          {!simple && (
+            <div className="mx-4">
+              <DefisDuJour
+                avent={av.visible ? { aOuvrir: caseDuJour, etoiles: av.today === 24 ? 3 : 1 } : null}
+                onOpen={(d) => {
+                  if (d === 'avent') lieux.open({ k: 'avent' })
+                  else setSheet({ k: d === 'photo' ? 'defiPhoto' : d })
+                }}
+              />
+            </div>
+          )}
+
+
           {/* les lieux juste sous « Créer une attention » (demande d'Elisa, 29 novembre) */}
           {!simple && (
             <section className="mx-4 mt-[17px]" aria-labelledby="home-lieux">
               <div className="mb-2 flex flex-wrap items-center justify-between gap-x-2 px-1">
-                <h2 id="home-lieux" className="font-rond text-titre3">Dans la maison</h2>
+                <h2 id="home-lieux" className="font-rond text-titre3">Nos activités</h2>
                 {partieAttendue && (
                   <button type="button" onClick={() => (tap(), lieux.open({ k: 'jeux' }))} className="presse min-h-11 rounded-lg px-1 text-note font-bold text-teinte-fonce">
-                    Tous les jeux
+                    Tout voir
                   </button>
                 )}
               </div>

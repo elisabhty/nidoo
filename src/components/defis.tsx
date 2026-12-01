@@ -69,7 +69,7 @@ export function DefisDuJour({ avent, onOpen, enHaut = false }: { avent: null | {
         {/* où on en est : ce qu'il reste à gagner, puis « 2 sur 3 » */}
         {!tousFaits && (
           <span className="flex shrink-0 items-center gap-1 text-note font-bold text-brume">
-            {faits ? `${faits} sur ${lignes.length}` : <>{aGagner} <Art name="picto-etoile" size={13} /> à gagner<span className="max-[359px]:hidden">&nbsp;aujourd’hui</span></>}
+            {faits ? `${faits}/${lignes.length} réalisés` : <>{aGagner} <Art name="picto-etoile" size={13} /> à gagner<span className="max-[359px]:hidden">&nbsp;aujourd’hui</span></>}
           </span>
         )}
       </div>
@@ -101,7 +101,7 @@ export function DefisDuJour({ avent, onOpen, enHaut = false }: { avent: null | {
               aria-label={[l.titre, l.texte, l.aide, l.fait ? 'Terminé' : `${l.etoiles} étoiles à gagner`].filter(Boolean).join('. ')}
               className={`maison-defi maison-defi-${l.k} presse ${l.fait ? 'maison-defi-fait' : ''}`}
             >
-              <span className="maison-defi-visuel" aria-hidden="true"><Art name={l.art} size={l.k === 'mot' ? 46 : 42} /></span>
+              <span className="maison-defi-visuel" aria-hidden="true"><Art name={l.art} size={l.k === 'mot' ? 42 : 38} /></span>
               <span className="min-w-0">
                 <span className="maison-defi-titre">{l.titre}</span>
                 <span className="maison-defi-detail mt-0.5 line-clamp-3 text-legende font-semibold leading-snug">{l.aide ?? l.texte}</span>

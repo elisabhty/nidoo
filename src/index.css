@@ -1106,7 +1106,7 @@ html.kb-visible .editeur-legende.au-clavier { padding-bottom: 10px !important; }
   display: flex;
   position: relative;
   min-width: 0;
-  min-height: 118px;
+  min-height: 104px; /* un peu moins hautes (Elisa, 1er déc.) */
   flex-direction: column;
   align-items: flex-start;
   gap: 4px;
@@ -1122,7 +1122,7 @@ html.kb-visible .editeur-legende.au-clavier { padding-bottom: 10px !important; }
 .maison-defi-photo { --defi-trait: #eadbbc; --defi-fond: theme('colors.creme'); --defi-encre: #644820; }
 .maison-defi-mot { --defi-trait: #ead7cd; --defi-fond: theme('colors.peche.doux'); --defi-encre: #653c32; }
 .maison-defi-avent { --defi-trait: #cedfd1; --defi-fond: theme('colors.vert.doux'); --defi-encre: #2d503c; }
-.maison-defi-visuel { display: flex; flex: none; align-items: center; justify-content: center; height: 44px; }
+.maison-defi-visuel { display: flex; flex: none; align-items: center; justify-content: center; height: 38px; }
 .maison-defi-titre { display: block; font-size: calc(var(--t-sous) - 1px); font-weight: 800; line-height: 1.16; }
 .maison-defi-etat {
   position: absolute;

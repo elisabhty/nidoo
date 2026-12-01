@@ -350,14 +350,14 @@ export default function House({
                 touch(key)
                 onCare(key)
               }}
-              className={`cible pointer-events-auto absolute bottom-[88%] left-1/2 flex rounded-full bg-white p-[3px] shadow-[0_3px_10px_rgba(29,26,43,0.25)] ${mood !== 'bien' ? 'ring-2 ring-rouge/70' : ''}`}
+              className={`cible pointer-events-auto absolute bottom-[88%] left-1/2 flex rounded-full bg-white p-[3px] shadow-[0_3px_10px_rgba(29,26,43,0.25)] ${mood !== 'bien' ? 'ring-2 ring-[#F4B793]' : ''}`}
               style={{ animation: `appelle ${mood === 'bien' ? 2.2 : 1.1}s ease-in-out infinite` }}
               aria-label={`${sadLabel || `${c.need}. `}${c.verb} : +${c.stars} étoile${c.stars > 1 ? 's' : ''}`}
             >
               <CareIcon k={key} size={icon} />
             </button>
           ) : (
-            <span className={`absolute bottom-[88%] left-1/2 flex -translate-x-1/2 rounded-full bg-white p-[2px] shadow-[0_2px_6px_rgba(29,26,43,0.22)] ${mood !== 'bien' ? 'ring-2 ring-rouge/70' : ''}`}>
+            <span className={`absolute bottom-[88%] left-1/2 flex -translate-x-1/2 rounded-full bg-white p-[2px] shadow-[0_2px_6px_rgba(29,26,43,0.22)] ${mood !== 'bien' ? 'ring-2 ring-[#F4B793]' : ''}`}>
               <CareIcon k={key} size={Math.round(17 * Math.max(0.75, s))} />
             </span>
           ))}
@@ -599,9 +599,15 @@ export default function House({
           {(() => {
             // cinq places sur la corde (Elisa, 21 novembre) : les photos, puis des cadres « + » à remplir
             // (seulement là où l'on peut en accrocher ; ailleurs, juste les photos)
-            const shown = photos.slice(0, 5).filter((p) => p || onAddPhoto)
-            const slots: (string | null)[] = onAddPhoto ? [...shown, ...Array<null>(Math.max(0, 5 - shown.length)).fill(null)] : shown
-            return slots.map((src, i, all) => {
+            // une seule place « + » à la fois (Elisa, 1er déc.) : les photos, puis un cadre libre s'il reste de la place
+            // (à l'endroit d'une photo décrochée s'il y en a une, sinon au bout)
+            const base = photos.slice(0, 5)
+            const slots: { src: string | null; i: number }[] = base.flatMap((src, i) => (src ? [{ src, i }] : []))
+            if (onAddPhoto && slots.length < 5) {
+              const trou = base.findIndex((p) => !p)
+              slots.push({ src: null, i: trou >= 0 ? trou : base.length })
+            }
+            return slots.map(({ src, i: place }, i, all) => {
               const x = ((i + 1) / (all.length + 1)) * 100
               const t = (x + 2) / 104
               const y = 3 + 28 * t * (1 - t) // le creux du cordon à cet endroit (sur 40)
@@ -631,7 +637,7 @@ export default function House({
                   </span>
                 </span>
               )
-              const touche = src ? onPhoto && (() => onPhoto(i)) : onAddPhoto && (() => onAddPhoto(i))
+              const touche = src ? onPhoto && (() => onPhoto(place)) : onAddPhoto && (() => onAddPhoto(place))
               return (
                 <span key={(src ?? 'libre').slice(-32) + i} className="absolute -translate-x-1/2" style={{ left: `${x}%`, top: `${(y / 40) * 100}%`, width: `${11.5 * s}%` }}>
                   <span className="block origin-top" style={{ animation: `balance ${4.2 + (i % 3) * 0.9}s ease-in-out ${-i * 0.7}s infinite` }}>
@@ -643,7 +649,7 @@ export default function House({
                           touche()
                         }}
                         className="presse cible group pointer-events-auto block w-full"
-                        aria-label={src ? `Photo ${i + 1} accrochée : la remplacer ou la décrocher` : 'Place libre : accrocher une photo'}
+                        aria-label={src ? `Photo ${place + 1} accrochée : la remplacer ou la décrocher` : 'Place libre : accrocher une photo'}
                       >
                         {cadre}
                       </button>
