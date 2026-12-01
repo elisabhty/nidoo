@@ -1177,7 +1177,7 @@ export function EventSheet({ onClose, day, kind: kind0 = 'evenement', event, tit
           </div>
         )}
         {birthday ? (
-          <p className="mt-3 flex items-center gap-2 px-0.5 text-note text-brume"><Repeat size={14} className="text-teinte" /> Revient tout seul chaque année à cette date.</p>
+          <p className="mt-3 flex items-center gap-2 px-0.5 text-note text-brume"><Repeat size={14} className="text-teinte" /> Revient chaque année à cette date.</p>
         ) : (
           <>
             <div className={`${ligne} mt-3 border-t border-trait/60 pt-3`}>Toute la journée<Switch on={journee} onChange={(v) => { journeeTouchee.current = true; setJournee(v) }} label="Toute la journée" /></div>

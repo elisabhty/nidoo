@@ -53,7 +53,7 @@ export function MonAnniversaireSheet({ onClose }: { onClose: () => void }) {
     >
       <div className="flex flex-col items-center pt-1 text-center">
         <Art name="picto-gateau" size={72} className="anim-pop" />
-        <p className="mt-2 max-w-[290px] text-sous text-brume">Donne-le une seule fois : l’agenda le reprend tout seul, chaque année.</p>
+        <p className="mt-2 max-w-[290px] text-sous text-brume">Donne-le une seule fois : l’agenda le reprend chaque année.</p>
       </div>
 
       <button
