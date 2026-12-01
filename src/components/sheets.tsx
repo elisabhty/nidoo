@@ -1415,6 +1415,13 @@ export function EventDetailSheet({ event, at: choisie, onClose }: { event: FamEv
           )}
           <h3 className="break-words font-rond text-titre2 leading-tight">{titreCalendrier(ev)}</h3>
           <p className="mt-1.5 text-sous text-encre/80">{quand}</p>
+          {/* qui l'a ajouté, en haut avec le reste (Elisa, 1er déc.) */}
+          {author && (
+            <p className="mt-1.5 flex items-center gap-1.5 text-note text-brume">
+              <Avatar m={author} size={18} />
+              {author.id === state.me.id ? 'Ajouté par toi' : `Ajouté par ${author.display_name}`}
+            </p>
+          )}
         </div>
         <span className="fiche-rendez-vous-art relative shrink-0" aria-hidden="true">
           {fete ? (
@@ -1508,12 +1515,6 @@ export function EventDetailSheet({ event, at: choisie, onClose }: { event: FamEv
         </div>
       )}
 
-      {author && (
-        <p className="mt-2.5 flex items-center justify-center gap-1.5 px-1 text-note text-brume">
-          <Avatar m={author} size={20} />
-          {author.id === state.me.id ? 'Ajouté par toi' : `Ajouté par ${author.display_name}`}
-        </p>
-      )}
       {peutModifier && (
         <button onClick={() => void supprimer()} className="presse groupe mt-4 flex min-h-[50px] w-full items-center justify-center gap-1.5 text-corps font-semibold text-rouge">
           <Trash2 size={17} strokeWidth={2.4} /> Supprimer l’événement
