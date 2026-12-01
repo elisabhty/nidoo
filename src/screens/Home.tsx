@@ -25,7 +25,7 @@ import { Art, Avatar, choisir, montrerDans, Volet } from '../components/ui'
 import type { AventAction } from '../lib/avent'
 import { challengeOfDay } from '../lib/data'
 import { demanderInviter, demanderOrganiser } from '../lib/demandes'
-import { feel, tap } from '../lib/haptic'
+import { feel, select, tap } from '../lib/haptic'
 import { shareInvite } from '../lib/share'
 import { codeValable, voitLeCode } from '../lib/invitation'
 import { homeStories, type HomeStory } from '../lib/homeStories'
@@ -85,6 +85,9 @@ const PLAYED = SCENES_JOUEES
 export default function Home({ go, ouvrirPublication, active = true }: { go: (t: Go, remonter?: boolean) => void; ouvrirPublication: (id: string) => void; active?: boolean }) {
   const { state, toast, run, api, reload } = useHome()
   const [sheet, setSheet] = useState<Open>(null)
+  // la photo qu'on vient de décrocher (elle tombe), puis le cadre « + » qui fait coucou
+  const [tombe, setTombe] = useState<{ place: number; src: string } | null>(null)
+  const [appel, setAppel] = useState(false)
   const [scene, setScene] = useState<HouseScene | null>(null)
   const houseRef = useRef<HTMLDivElement>(null)
   const [scrolled, setScrolled] = useState(false)
@@ -123,8 +126,17 @@ export default function Home({ go, ouvrirPublication, active = true }: { go: (t:
     if (choix.startsWith('Accrocher')) setSheet({ k: 'photosMaison', mode: 'add' })
     if (choix.startsWith('Décrocher')) {
       const ids = places.map((p, j) => (j === i || !p ? '' : p.id))
-      // plus aucune photo : la corde redevient vide
-      await run((a) => a.updateFamily(family.id, { house_photo_ids: ids.some(Boolean) ? ids : [] }), 'Photo décrochée : touche le cadre « + » pour en mettre une autre')
+      const garde = ids.some(Boolean) ? ids : [] // plus aucune photo : la corde redevient vide
+      // pas de message (Elisa, 1ᵉʳ déc.) : la photo tombe du fil, les autres se resserrent, le cadre « + » fait coucou
+      const src = photos[i]
+      if (src) setTombe({ place: i, src })
+      select()
+      window.setTimeout(() => {
+        setTombe(null)
+        setAppel(true)
+        window.setTimeout(() => setAppel(false), 1900)
+      }, 700)
+      await run((a) => a.updateFamily(family.id, { house_photo_ids: garde }), undefined, (st) => ({ ...st, family: { ...st.family, house_photo_ids: garde } }))
     }
   }
   const now = season()
@@ -309,6 +321,8 @@ export default function Home({ go, ouvrirPublication, active = true }: { go: (t:
                 type={family.house_type}
                 items={houseItems}
                 photos={photos}
+                tombe={tombe}
+                appel={appel}
                 onPhoto={(i) => void surPhoto(i)}
                 onAddPhoto={(i) => {
                   tap()

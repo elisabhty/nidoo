@@ -53,7 +53,7 @@ export function DecorPage({ onClose, food: forFood = false }: { onClose: () => v
 
   const install = async (d: Deco) => {
     success()
-    await run((api) => api.unlock(family.id, d.key), `${d.name} : installé`)
+    await run((api) => api.unlock(family.id, d.key))
   }
 
   return (

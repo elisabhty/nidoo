@@ -11,7 +11,7 @@ import { Btn, Sheet, apresClavier } from './ui'
  *  claire, puis un aperçu à recadrer avant d'accrocher). À une place précise de la corde (index : remplacer une
  *  photo, ou remplir une place libre), ou en plus au bout de la corde. */
 export function HousePhotosSheet({ mode, index, onClose }: { mode: 'add' | 'replace'; index?: number; onClose: () => void }) {
-  const { state, api, reload, toast } = useHome()
+  const { state, api, reload } = useHome()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [fichier, setFichier] = useState<File | null>(null)
@@ -30,10 +30,10 @@ export function HousePhotosSheet({ mode, index, onClose }: { mode: 'add' | 'repl
     else out.push(id)
     return out.slice(0, 5)
   }
-  const fini = (msg: string) => {
+  // pas de message (Elisa, 1ᵉʳ déc. : « je préfère des micro-interactions ») : la photo se balance sur le fil, ça pétille
+  const fini = () => {
     success()
     petille()
-    toast(msg)
     onClose()
   }
   const save = async (id: string) => {
@@ -44,7 +44,7 @@ export function HousePhotosSheet({ mode, index, onClose }: { mode: 'add' | 'repl
     try {
       await api.updateFamily(state.family.id, { house_photo_ids: avec(ids, id) })
       await reload()
-      fini(remplace ? 'Photo remplacée' : 'Photo accrochée dans la maison')
+      fini()
     } catch (e) {
       setError(errorText(e))
     } finally {
@@ -66,7 +66,7 @@ export function HousePhotosSheet({ mode, index, onClose }: { mode: 'add' | 'repl
       const latest = housePhotoSlots(housePhotoSources(fresh), fresh.family.house_photo_ids).map((p) => p?.id ?? '')
       await api.updateFamily(state.family.id, { house_photo_ids: avec(latest, `m:${added.id}`) })
       await reload()
-      fini(remplace ? 'Photo remplacée et partagée dans le fil' : 'Photo accrochée et partagée dans le fil')
+      fini()
     } catch (e) {
       if (shared) await reload().catch(() => undefined)
       setError(`${shared ? 'La photo est dans le fil. ' : ''}${errorText(e)}`)

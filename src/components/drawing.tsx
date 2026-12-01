@@ -272,7 +272,8 @@ export function DrawingsSheet({ start, onClose, onDraw }: { start?: Drawing; onC
             onClick={async () => {
               if (!(await confirmer({ title: 'Supprimer cette attention ?', message: 'Elle disparaîtra aussi chez ceux qui l’ont reçue.', confirm: 'Supprimer', destructive: true }))) return
               const next = drawings.find((x) => x.id !== d.id)
-              if (await run((api) => api.deleteDrawing(d.id), 'Attention supprimée')) {
+              if (await run((api) => api.deleteDrawing(d.id))) {
+                success()
                 if (next) setId(next.id)
                 else onClose()
               }

@@ -97,6 +97,22 @@ button, a, label, [role='button'] { touch-action: manipulation; }
 @keyframes fumee { 0% { transform: translate(0, 0) scale(0.5); opacity: 0; } 25% { opacity: 0.85; } 100% { transform: translate(14px, -46px) scale(1.7); opacity: 0; } }
 @keyframes scintille { 0%, 100% { opacity: 0.3; } 50% { opacity: 1; } }
 @keyframes balance { 0%, 100% { transform: rotate(-1.6deg); } 50% { transform: rotate(1.6deg); } }
+/* une photo décrochée tombe du fil en tournoyant, sa pince reste ; puis le cadre « + » fait coucou
+   (Elisa, 1er déc. : « je préfère des micro-interactions » à un message) */
+@keyframes photo-tombe {
+  0% { transform: translateY(14%) rotate(var(--r)); opacity: 1; }
+  22% { transform: translateY(24%) rotate(calc(var(--r) + 9deg)); opacity: 1; }
+  100% { transform: translateY(320%) rotate(calc(var(--r) + 34deg)); opacity: 0; }
+}
+.photo-tombe { animation: photo-tombe 0.7s cubic-bezier(0.55, 0, 0.85, 0.35) forwards; }
+@keyframes cadre-coucou {
+  0%, 100% { transform: rotate(0) scale(1); }
+  18% { transform: rotate(-9deg) scale(1.08); }
+  40% { transform: rotate(7deg) scale(1.08); }
+  62% { transform: rotate(-4deg) scale(1.04); }
+  82% { transform: rotate(2deg) scale(1.01); }
+}
+.cadre-coucou { animation: cadre-coucou 0.95s ease-in-out 2; }
 @keyframes respire { 0%, 100% { transform: scale(1, 1); } 50% { transform: scale(1.012, 0.984); } }
 @keyframes lueur { 0%, 100% { opacity: 1; } 45% { opacity: 0.86; } 55% { opacity: 0.97; } 70% { opacity: 0.88; } }
 @keyframes pousse { 0% { transform: scale(0.2, 0); opacity: 0; } 60% { transform: scale(1.06, 1.1); opacity: 1; } 100% { transform: scale(1, 1); opacity: 1; } }

@@ -50,7 +50,7 @@ export function PhotosDuFil({ folder, onClose, onSaved }: { folder: Folder; onCl
           added++; setProgress(added); setSelected(current => current.filter(x => x !== id))
         }
       }
-      await reload(); success(); toast(`${added} photo${added > 1 ? 's ajoutées' : ' ajoutée'}`)
+      await reload(); success()
       onSaved(); onClose()
     } catch (e) {
       if (added) await reload().catch(() => undefined)
@@ -157,7 +157,7 @@ export function SouvenirMedia({ folder, kind, onClose, onSaved }: { folder: Fold
     if (!blob || busy || recording || vid.enPreparation) return
     try { folderAsset(kind, blob) } catch (e) { setError(errorText(e)); return }
     setBusy(true)
-    const ok = await run(api => api.addFolderItem(folder,state.me.id,{kind,blob,title:title.trim() || (kind === 'audio' ? 'Un souvenir vocal' : 'Un souvenir vidéo')}), 'Souvenir enregistré')
+    const ok = await run(api => api.addFolderItem(folder,state.me.id,{kind,blob,title:title.trim() || (kind === 'audio' ? 'Un souvenir vocal' : 'Un souvenir vidéo')}))
     setBusy(false)
     if (ok) { success(); onSaved(); onClose() } else setError('Ton souvenir n’a pas été enregistré. Il reste prêt à réessayer ici.')
   }

@@ -106,7 +106,7 @@ const LEAVES = ['#E8833A', '#D9572B', '#F2B33D', '#B5532A', '#E9A23B']
 const PETALS = ['#F9C4D5', '#FDE6EE', '#F4A9C2', '#FFFFFF']
 
 export default function House({
-  type, items, className = '', phase = dayPhase(), bare = false, season = seasonOf(), photos = [], onPhoto, onAddPhoto, people = [], onPerson, scene = null, onSceneEnd, ratio, cares, onCare, since, petted = true, onPet, pet = null, plots = [], gold = false,
+  type, items, className = '', phase = dayPhase(), bare = false, season = seasonOf(), photos = [], onPhoto, onAddPhoto, tombe = null, appel = false, people = [], onPerson, scene = null, onSceneEnd, ratio, cares, onCare, since, petted = true, onPet, pet = null, plots = [], gold = false,
 }: {
   type: HouseType
   items: string[]
@@ -121,6 +121,11 @@ export default function House({
   onPhoto?: (i: number) => void
   /** toucher une place libre (un cadre vide « + », là où une photo a été décrochée) */
   onAddPhoto?: (i: number) => void
+  /** la photo qu'on vient de décrocher : elle tombe du fil, sa pince reste (Elisa, 1ᵉʳ déc. : « je préfère des
+   *  micro-interactions » à un message) */
+  tombe?: { place: number; src: string } | null
+  /** le cadre « + » fait coucou juste après : c'est là qu'on en accroche une autre */
+  appel?: boolean
   /** La famille devant la maison, chacun avec son humeur. */
   people?: HousePerson[]
   onPerson?: (m: Member) => void
@@ -602,19 +607,24 @@ export default function House({
             // une seule place « + » à la fois (Elisa, 1er déc.) : les photos, puis un cadre libre s'il reste de la place
             // (à l'endroit d'une photo décrochée s'il y en a une, sinon au bout)
             const base = photos.slice(0, 5)
-            const slots: { src: string | null; i: number }[] = base.flatMap((src, i) => (src ? [{ src, i }] : []))
+            const slots: { src: string | null; i: number; tombe?: boolean }[] = base.flatMap((src, i) => (src ? [{ src, i }] : []))
+            // la photo décrochée garde sa place le temps de tomber ; les autres se resserrent ensuite (en glissant)
+            if (tombe && !base.includes(tombe.src)) {
+              const rang = base.slice(0, tombe.place).filter(Boolean).length
+              slots.splice(Math.min(rang, slots.length), 0, { src: tombe.src, i: tombe.place, tombe: true })
+            }
             if (onAddPhoto && slots.length < 5) {
               const trou = base.findIndex((p) => !p)
               slots.push({ src: null, i: trou >= 0 ? trou : base.length })
             }
-            return slots.map(({ src, i: place }, i, all) => {
+            return slots.map(({ src, i: place, tombe: tombante }, i, all) => {
               const x = ((i + 1) / (all.length + 1)) * 100
               const t = (x + 2) / 104
               const y = 3 + 28 * t * (1 - t) // le creux du cordon à cet endroit (sur 40)
               // des inclinaisons légères (Elisa, 30 nov.)
               const r = [-3, 2.5, -2, 3, -2.5, 2, -1.5][i]
               const cadre = src ? (
-                <span className="relative block rounded-[2px] bg-white p-[7%] pb-[22%] shadow-[0_1px_1.5px_rgba(29,26,43,0.16),0_7px_10px_-5px_rgba(29,26,43,0.32)]" style={{ transform: `translateY(14%) rotate(${r}deg)`, transformOrigin: '50% 0' }}>
+                <span className={`relative block rounded-[2px] bg-white p-[7%] pb-[22%] shadow-[0_1px_1.5px_rgba(29,26,43,0.16),0_7px_10px_-5px_rgba(29,26,43,0.32)] ${tombante ? 'photo-tombe' : ''}`} style={{ transform: `translateY(14%) rotate(${r}deg)`, transformOrigin: '50% 0', ['--r' as string]: `${r}deg` }}>
                   <img src={src} alt="" className="block aspect-square w-full object-cover" />
                   {/* le petit crayon n'apparaît qu'au toucher (Elisa, 30 nov.) : au repos, juste la photo */}
                   {onPhoto && (
@@ -637,10 +647,11 @@ export default function House({
                   </span>
                 </span>
               )
-              const touche = src ? onPhoto && (() => onPhoto(place)) : onAddPhoto && (() => onAddPhoto(place))
+              const touche = tombante ? undefined : src ? onPhoto && (() => onPhoto(place)) : onAddPhoto && (() => onAddPhoto(place))
               return (
-                <span key={(src ?? 'libre').slice(-32) + i} className="absolute -translate-x-1/2" style={{ left: `${x}%`, top: `${(y / 40) * 100}%`, width: `${11.5 * s}%` }}>
-                  <span className="block origin-top" style={{ animation: `balance ${4.2 + (i % 3) * 0.9}s ease-in-out ${-i * 0.7}s infinite` }}>
+                // une clé par photo (pas par rang) : quand une photo s'en va, les autres glissent à leur nouvelle place
+                <span key={src ? src.slice(-48) : 'libre'} className={`absolute -translate-x-1/2 ${src ? '' : 'anim-pop'}`} style={{ left: `${x}%`, top: `${(y / 40) * 100}%`, width: `${11.5 * s}%`, transition: 'left 0.55s cubic-bezier(0.22, 1, 0.36, 1), top 0.55s cubic-bezier(0.22, 1, 0.36, 1)' }}>
+                  <span className={`block origin-top ${!src && appel ? 'cadre-coucou' : ''}`} style={!src && appel ? undefined : { animation: `balance ${4.2 + (i % 3) * 0.9}s ease-in-out ${-i * 0.7}s infinite` }}>
                     {touche ? (
                       <button
                         type="button"

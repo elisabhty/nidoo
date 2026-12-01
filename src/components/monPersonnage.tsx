@@ -20,7 +20,7 @@ export function PersonnageSheet({ onClose, onSaved }: { onClose: () => void; onS
           manque={!name.trim() ? 'ton prénom' : null}
           onManque={() => document.querySelector<HTMLInputElement>('[role=dialog] input')?.focus()}
           onClick={async () => {
-            if (await run((a) => a.updateMember(me.id, { display_name: name.trim(), avatar, color }), 'Profil mis à jour')) {
+            if (await run((a) => a.updateMember(me.id, { display_name: name.trim(), avatar, color }))) {
               onSaved?.()
               onClose()
             }

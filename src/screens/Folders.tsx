@@ -210,7 +210,7 @@ export function FolderView({ id, onBack, retour = 'Le fil' }: { id: string; onBa
     const fait = corbeille
       ? await run(
           (api) => api.jeter('folders', folder.id),
-          'Album supprimé',
+          undefined,
           (st: FamilyState) => ({
             ...st,
             folders: st.folders.filter((d) => d.id !== folder.id && d.root_id !== folder.id),
@@ -218,13 +218,13 @@ export function FolderView({ id, onBack, retour = 'Le fil' }: { id: string; onBa
             jetes: { moments: st.jetes?.moments ?? [], folderItems: st.jetes?.folderItems ?? [], folders: [{ ...folder, deleted_at: new Date().toISOString(), deleted_by: st.me.id }, ...(st.jetes?.folders ?? [])] },
           }),
         )
-      : await run((api) => api.deleteFolder(folder), 'Album supprimé')
+      : await run((api) => api.deleteFolder(folder))
     if (fait) onBack()
   }
 
   const leave = async () => {
     const ok = await confirmer({ title: `Quitter « ${root.name} » ?`, message: 'Tu ne le verras plus. Son créateur pourra te réinviter.', confirm: 'Quitter l’album', destructive: true })
-    if (ok && (await run((api) => api.leaveFolder(root.id, me.id), 'Tu as quitté l’album'))) onBack()
+    if (ok && (await run((api) => api.leaveFolder(root.id, me.id)))) onBack()
   }
 
   const changeCover = async () => {
@@ -234,7 +234,7 @@ export function FolderView({ id, onBack, retour = 'Le fil' }: { id: string; onBa
     if (label === 'Cadrer la couverture' && stats.cover) setACadrer(stats.cover)
     if (label === 'Choisir une photo') coverInput.current?.click()
     if (label === 'Parmi les photos de l’album') setSheet({ k: 'couverture' })
-    if (label === 'Retirer la couverture') void run((api) => api.setFolderCover(folder, null), 'Couverture retirée')
+    if (label === 'Retirer la couverture') void run((api) => api.setFolderCover(folder, null))
   }
 
   const menu = async () => {
@@ -399,7 +399,7 @@ export function FolderView({ id, onBack, retour = 'Le fil' }: { id: string; onBa
       {sheet?.k === 'photos' && <PhotosDuFil folder={folder} onClose={() => setSheet(null)} onSaved={() => { setQuery(''); setFilter('photos') }} />}
       {sheet?.k === 'media' && <SouvenirMedia folder={folder} kind={sheet.kind} onClose={() => setSheet(null)} onSaved={() => { setQuery(''); if (sheet.k === 'media') setFilter(sheet.kind) }} />}
       {editor && <PhotoEditeur file={editor.file} initialDrawing={editor.kind === 'dessin'} initialCaption="" title={editor.kind === 'dessin' ? 'Une note dessinée' : 'Décorer la photo'} confirmLabel="Enregistrer dans l’album" onClose={() => setEditor(null)} onSend={async (blob, caption) => {
-        const ok = await run(api => api.addFolderItem(folder,me.id,{kind:'dessin',blob,title:caption || 'Note dessinée'}),'Souvenir enregistré')
+        const ok = await run(api => api.addFolderItem(folder,me.id,{kind:'dessin',blob,title:caption || 'Note dessinée'}))
         if (!ok) throw new Error('Ton image n’a pas été enregistrée. Réessaie.')
         setQuery(''); setFilter(editor.kind === 'dessin' ? 'notes' : 'photos'); setEditor(null)
       }} />}

@@ -71,7 +71,7 @@ export function PotagerPage({ onClose, onShop }: { onClose: () => void; onShop: 
               </>
             ) : (
               <Btn className="mt-4" onClick={async () => {
-                if (await run((a) => a.unlock(family.id, 'potager'), 'Le potager est installé')) success()
+                if (await run((a) => a.unlock(family.id, 'potager'))) success()
               }}>
                 Installer · {deco.cost} étoiles
               </Btn>
@@ -124,7 +124,7 @@ export function PotagerPage({ onClose, onShop }: { onClose: () => void; onShop: 
               if (!engrais) return onShop('superette', { article: 'engrais', retour: 'Retour au potager' })
               setEngraisEnCours(true)
               try {
-                if (await run((a) => a.fertilize(family.id), 'Le potager a poussé d’un cran')) success()
+                if (await run((a) => a.fertilize(family.id))) success()
               } finally {
                 setEngraisEnCours(false)
               }
@@ -268,7 +268,7 @@ function SowSheet({ plot, onClose, onShop }: { plot: number; onClose: () => void
                     })
                     if (!ok || !(await run((a) => a.buyItem(family.id, key)))) return
                   }
-                  if (await run((a) => a.plant(family.id, plot, p.key), `Parcelle ${plot + 1} · ${p.name} en terre`)) {
+                  if (await run((a) => a.plant(family.id, plot, p.key))) {
                     success()
                     onClose()
                   }

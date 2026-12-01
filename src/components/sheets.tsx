@@ -48,7 +48,7 @@ export function MoodSheet({ onClose, member }: { onClose: () => void; member?: M
 
   const save = async () => {
     setBusy(true)
-    const ok = await run((api) => api.setMood(who.id, mood, note.trim() || null), mood ? (mine ? 'Ton humeur est partagée' : `Humeur de ${who.display_name} partagée`) : 'Humeur effacée')
+    const ok = await run((api) => api.setMood(who.id, mood, note.trim() || null))
     setBusy(false)
     if (ok) {
       success()
@@ -1355,7 +1355,7 @@ export function EventDetailSheet({ event, at: choisie, onClose }: { event: FamEv
   const fete = birthday ? state.members.find((m) => anniversaireDe(m, [ev])) : undefined
   const supprimer = async () => {
     if (!(await confirmer({ title: `Supprimer « ${ev.title} » ?`, message: 'Il disparaîtra de l’agenda de toute la famille.', confirm: 'Supprimer l’événement', destructive: true }))) return
-    if (await run((api) => api.deleteEvent(ev.id), 'Événement supprimé')) onClose()
+    if (await run((api) => api.deleteEvent(ev.id))) (success(), onClose())
   }
   const calendrier = async () => {
     // une de nos adresses (« École ») : le calendrier du téléphone reçoit aussi l'adresse, le nom seul n'y dirait rien

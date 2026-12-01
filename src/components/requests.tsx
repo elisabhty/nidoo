@@ -22,7 +22,7 @@ export function JoinRequests({ places }: { places: number }) {
         confirm: 'Refuser la demande',
         destructive: true,
       }))) return
-      if (await run((api) => api.answerRequest(demande.id, accepter), accepter ? `${demande.display_name} a rejoint la famille` : 'Demande refusée')) success()
+      if (await run((api) => api.answerRequest(demande.id, accepter))) success()
     } finally {
       traitement.current = false
       setEnCours(null)

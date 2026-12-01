@@ -28,8 +28,8 @@ export function PetitSheet({ depart, onClose }: { depart: Petit; onClose: () => 
           disabled={!petit.name.trim()}
           onClick={async () => {
             const ok = petit.m
-              ? await run((a) => a.updateMember(petit.m!.id, { display_name: petit.name.trim(), avatar: petit.avatar, color: petit.color }), 'Personnage mis à jour')
-              : await run((a) => a.addChild(state.family.id, { displayName: petit.name, avatar: petit.avatar, color: petit.color }), `${petit.name.trim()} arrive dans la maison`)
+              ? await run((a) => a.updateMember(petit.m!.id, { display_name: petit.name.trim(), avatar: petit.avatar, color: petit.color }))
+              : await run((a) => a.addChild(state.family.id, { displayName: petit.name, avatar: petit.avatar, color: petit.color }))
             if (ok) onClose()
           }}
         >

@@ -8,7 +8,7 @@ import { EventIcon, MoodSheet } from '../components/sheets'
 import { JoinRequests } from '../components/requests'
 import { Art, Avatar, Btn, choisir, confirmer, Row, Screen, SearchField, Section, Segments, Sheet, Switch, ChampRequis, CHAMP_REQUIS } from '../components/ui'
 import { CARE, DECOS, moodOf, PLAN_LIMITS } from '../lib/data'
-import { select } from '../lib/haptic'
+import { select, success } from '../lib/haptic'
 import { activerSons, jouer, sonsActives } from '../lib/sons'
 import { shareInvite } from '../lib/share'
 import { codeExpire, codeValable, voitLeCode } from '../lib/invitation'
@@ -198,7 +198,7 @@ export default function Family({ onGuide }: { onGuide: () => void }) {
   const retirerPetit = async (m: Member) => {
     if (!(admin || m.managed_by === me.id)) return
     const ok = await confirmer({ title: `Retirer ${m.display_name} de la maison ?`, message: 'Son personnage quittera le jardin.', confirm: 'Retirer', destructive: true })
-    if (ok) void run((a) => a.removeMember(m.id), `${m.display_name} a quitté la maison`)
+    if (ok) void run((a) => a.removeMember(m.id))
   }
 
   const manage = async (m: Member) => {
@@ -209,7 +209,7 @@ export default function Family({ onGuide }: { onGuide: () => void }) {
       message: boss ? 'Responsable : accepte les nouveaux venus et gère le code d’invitation.' : 'Membre de la famille.',
       actions: [{ label: boss ? 'Retirer le rôle de responsable' : 'Nommer responsable' }, { label: 'Retirer de la famille', destructive: true }],
     })
-    if (i === 0) void run((a) => a.setRole(m.id, boss ? 'membre' : 'responsable'), boss ? `${m.display_name} n’est plus responsable` : `${m.display_name} est maintenant responsable`)
+    if (i === 0) void run((a) => a.setRole(m.id, boss ? 'membre' : 'responsable')).then((ok) => ok && success())
     if (i === 1) {
       const ok = await confirmer({
         title: `Retirer ${m.display_name} de la famille ?`,
@@ -217,7 +217,7 @@ export default function Family({ onGuide }: { onGuide: () => void }) {
         confirm: 'Retirer',
         destructive: true,
       })
-      if (ok) void run((a) => a.removeMember(m.id), `${m.display_name} a été retiré de la famille`)
+      if (ok) void run((a) => a.removeMember(m.id))
     }
   }
 
@@ -440,7 +440,7 @@ export default function Family({ onGuide }: { onGuide: () => void }) {
             </p>
             {api.demoDecos && (
               <button
-                onClick={() => run((a) => a.demoDecos!(family.id, !allDecos), allDecos ? 'Maison remise à zéro' : 'Toutes les décorations sont installées')}
+                onClick={() => run((a) => a.demoDecos!(family.id, !allDecos)).then((ok) => ok && success())}
                 className="presse mt-2.5 min-h-11 rounded-full bg-white px-4 text-sous font-semibold text-peche-fonce"
               >
                 {allDecos ? 'Remettre la maison à zéro' : 'Débloquer toutes les décorations'}
@@ -495,7 +495,7 @@ export default function Family({ onGuide }: { onGuide: () => void }) {
             <input id="nom-maison-modif" required aria-describedby="nom-maison-modif-aide" className={`${CHAMP_REQUIS} font-semibold`} maxLength={40} placeholder="Notre maison" value={famName} onChange={(e) => setFamName(e.target.value)} />
           </ChampRequis>
           <HousePicker value={houseType} onChange={setHouseType} />
-          <Btn className="mt-5" manque={!famName.trim() ? 'le nom de la maison' : null} onManque={() => document.getElementById('nom-maison-modif')?.focus()} onClick={async () => (await run((a) => a.updateFamily(family.id, { name: famName.trim(), house_type: houseType }), 'Maison mise à jour')) && setSheet(null)}>
+          <Btn className="mt-5" manque={!famName.trim() ? 'le nom de la maison' : null} onManque={() => document.getElementById('nom-maison-modif')?.focus()} onClick={async () => (await run((a) => a.updateFamily(family.id, { name: famName.trim(), house_type: houseType }))) && (success(), setSheet(null))}>
             Enregistrer
           </Btn>
         </Sheet>
@@ -627,7 +627,7 @@ function InvitationFamille({ places, onClose, onContacter }: { places: number; o
     setAction('code')
     try {
       if (await confirmer({ title: 'Créer un nouveau code ?', message: 'L’ancien code ne marchera plus. Le nouveau restera valable 7 jours.', confirm: 'Créer le nouveau code' })) {
-        await run((a) => a.renewInvite(family.id), 'Nouveau code créé')
+        if (await run((a) => a.renewInvite(family.id))) success()
       }
     } finally {
       enCours.current = false
