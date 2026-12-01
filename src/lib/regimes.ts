@@ -1,0 +1,114 @@
+// Les régimes et les objectifs nutritionnels des recettes (Elisa, 1ᵉʳ déc. : « recette végétarienne, vegan, bébé,
+// adaptée à un rééquilibrage alimentaire, diversification, sans gluten, low carb, sans lactose, cétogène » ; et « un
+// filtre distinct Objectif nutritionnel : léger, riche en protéines, riche en fibres, équilibré, sans sucres ajoutés »).
+//
+// Ce qui se lit dans les ingrédients se déduit d'eux, pour toutes les recettes d'un coup, et prudemment (un doute :
+// la recette n'a pas l'étiquette) : végétarien, vegan, sans gluten, sans lactose, sans sucres ajoutés. Le reste se
+// donne recette par recette (une colonne de plus dans les données) : bébé, diversification (avec l'âge),
+// rééquilibrage, low carb, cétogène, léger, riche en protéines, riche en fibres, équilibré.
+//
+// Repères (pour donner ces étiquettes) :
+// - sans gluten : ni blé, seigle, orge, avoine (non certifiée), épeautre, ni ce qui en contient souvent (sauce soja,
+//   bouillon en cube, chapelure, bière, gochujang, miso) — le tamari remplace la sauce soja ;
+// - sans lactose : aucun produit laitier (lait, crème, beurre, fromages, yaourts) ;
+// - low carb : environ 20 g de glucides nets par portion au plus ; cétogène : une dizaine au plus, riche en graisses ;
+// - rééquilibrage : l'assiette du PNNS (Manger Bouger) : des légumes, une protéine, un féculent complet ou des légumes
+//   secs, peu de matières grasses saturées, fait maison ;
+// - léger : un plat autour de 450 kcal par portion au plus (une entrée, un dessert : bien moins) ;
+// - riche en protéines : au moins 20 % de l'énergie apportée par les protéines (règlement européen 1924/2006) ;
+// - riche en fibres : au moins 6 g pour 100 g ou 3 g pour 100 kcal (même règlement), ici une portion de légumes secs,
+//   de céréales complètes ou beaucoup de légumes ;
+// - équilibré : un plat complet (légumes, protéines, féculents) dans les proportions du PNNS ;
+// - sans sucres ajoutés : ni sucre, ni miel, ni sirop, ni rien qui sucre (dattes, chocolat, confiture…).
+// Bébé et diversification : les repères de Santé publique France (2021) : de 4 à 6 mois révolus pour commencer, des
+// purées lisses puis des morceaux fondants, 10 g de viande, de poisson ou d'œuf par jour de 6 mois à 1 an (puis 20 à
+// 30 g), une cuillère à café d'huile (colza) par repas, ni sel ni sucre ajoutés, pas de miel avant 1 an, tout bien cuit.
+
+import { cle } from './courses'
+
+export type Regime = 'vegetarien' | 'vegan' | 'bebe' | 'diversification' | 'reequilibrage' | 'sansgluten' | 'lowcarb' | 'sanslactose' | 'keto'
+export type Objectif = 'leger' | 'proteines' | 'fibres' | 'equilibre' | 'sanssucre'
+
+/** Dans l'ordre où Elisa les a demandés. */
+export const REGIMES: { key: Regime; label: string; emoji: string }[] = [
+  { key: 'vegetarien', label: 'Végétarien', emoji: '🥕' },
+  { key: 'vegan', label: 'Vegan', emoji: '🌱' },
+  { key: 'bebe', label: 'Bébé', emoji: '🧸' },
+  { key: 'reequilibrage', label: 'Rééquilibrage', emoji: '⚖️' },
+  { key: 'diversification', label: 'Diversification', emoji: '🥄' },
+  { key: 'sansgluten', label: 'Sans gluten', emoji: '🌾' },
+  { key: 'lowcarb', label: 'Low carb', emoji: '🥩' },
+  { key: 'sanslactose', label: 'Sans lactose', emoji: '🥛' },
+  { key: 'keto', label: 'Cétogène', emoji: '🥑' },
+]
+export const OBJECTIFS: { key: Objectif; label: string; emoji: string }[] = [
+  { key: 'leger', label: 'Léger', emoji: '🪶' },
+  { key: 'proteines', label: 'Riche en protéines', emoji: '💪' },
+  { key: 'fibres', label: 'Riche en fibres', emoji: '🫘' },
+  { key: 'equilibre', label: 'Équilibré', emoji: '🍽️' },
+  { key: 'sanssucre', label: 'Sans sucres ajoutés', emoji: '🍎' },
+]
+
+// Les mots qui trahissent un ingrédient (sur la forme comparable : minuscules, sans accents ni pluriel).
+const re = (mots: string) => new RegExp(`(?:^| )(?:${mots})(?: |$)`)
+const VIANDE = re(
+  'viande|boeuf|veau|porc|agneau|mouton|poulet|dinde|canard|lapin|jambon|lardon|bacon|lard|saucisse|saucisses de [a-z ]+|merguez|chorizo|saucisson|rosette|steak|rumsteck|roti|filet mignon|gigot|epaule d agneau|plat de cote|o a moelle|travers|escalope|cuisse|magret|foie gra|chapon|chair a saucisse|confit de canard|poitrine|chipolata|fond de veau|bouillon de volaille|bouillon de boeuf|gelatine|bourguignon|blanquette|kefta|haut de cuisse|blanc de poulet|blanc de dinde',
+)
+const POISSON = re(
+  'poisson|saumon|thon|cabillaud|colin|lieu|merlu|sardine|maquereau|truite|crevette|moule|huitre|saint jacque|noix de saint jacque|encornet|calamar|poulpe|anchoi|surimi|crabe|homard|langoustine|haddock|dorade|daurade|bar|sole|tilapia|tarama|nuoc mam|sauce poisson|oeuf de lump',
+)
+const LAITIER = re(
+  'lait|creme fraiche|creme liquide|creme chantilly|beurre|fromage|fromage frai|fromage rape|parmesan|mozzarella|comte|emmental|gruyere|chevre|feta|mascarpone|ricotta|reblochon|cheddar|raclette|fondue|yaourt|yaourt nature|yaourt grec|skyr|cottage cheese|petit suisse|ghee|glace a la vanille|pate feuilletee|pate brisee|brioche|croissant|pain de mie|blini|gnocchi|chocolat au lait|lait concentre|creme de marron|biscuit cuillere|lait infantile|lait de croissance',
+)
+// ce qui porte « lait » ou « crème » sans en être
+const PAS_LAITIER = re('lait de coco|lait d amande|lait d avoine|lait de soja|lait de riz|lait sans lactose|creme de coco|creme de soja|creme d avoine|yaourt au soja|yaourt sans lactose|beurre de cacahuete')
+const OEUF = re('oeuf|mayonnaise')
+const MIEL = re('miel')
+const GLUTEN = re(
+  // les saucisses en contiennent souvent (liants) : prudence
+  'saucisse|merguez|chipolata|chair a saucisse|pate|spaghetti|lasagne|cannelloni|coquillette|pate alphabet|vermicelle|farine|pain|baguette|chapelure|semoule|couscou|boulgour|frik|ble|seigle|orge|epeautre|avoine|flocon d avoine|biscuit|biscuit cuillere|brioche|croissant|blini|gnocchi|tortilla|pate a pizza|pate brisee|pate feuilletee|feuille de brick|sauce soja|sauce teriyaki|biere|bouillon|bouillon de legume|bouillon de volaille|bouillon de boeuf|fond de veau|gochujang|pate miso|nouille soba|nouille udon|pain d epice|cereale|cereale infantile|seitan',
+)
+const SANS_GLUTEN_SUR = re('pate de curry|pate d arachide|pate de noix de palme|pate de datte|nouille de riz|vermicelle de riz|galette de riz|farine de sarrasin|farine de pois chiche|farine de riz|farine de mai|pate sans gluten|pain sans gluten|pate a tartiner')
+const SUCRE = re(
+  'sucre|sucre vanille|sucre glace|sucre perle|cassonade|miel|sirop|sirop d erable|sirop de liege|confiture|chocolat|chocolat patissier|pepite de chocolat|oeuf en chocolat|ketchup|sauce barbecue|biscuit|bonbon|creme de marron|lait concentre|glace a la vanille|pain d epice|fruit confit|datte|creme chantilly|cereale|pain de mie|pain burger|brioche|confit d oignon|sauce teriyaki|amaretto|rhum|kirsch|compote',
+)
+const SANS_SUCRE_SUR = re('compote sans sucre|compote bebe')
+
+const contient = (noms: string[], mots: RegExp, sauf?: RegExp) => noms.some((n) => mots.test(n) && !(sauf && sauf.test(n)))
+
+/** Ce qui se déduit des ingrédients (tous comptent, ceux du placard aussi). */
+export function regimesDeduits(ingredients: { nom: string }[]): { regimes: Regime[]; objectifs: Objectif[] } {
+  const noms = ingredients.map((i) => cle(i.nom))
+  const regimes: Regime[] = []
+  const vege = !contient(noms, VIANDE) && !contient(noms, POISSON)
+  const laitier = contient(noms, LAITIER, PAS_LAITIER)
+  if (vege) regimes.push('vegetarien')
+  if (vege && !laitier && !contient(noms, OEUF) && !contient(noms, MIEL)) regimes.push('vegan')
+  if (!contient(noms, GLUTEN, SANS_GLUTEN_SUR)) regimes.push('sansgluten')
+  if (!laitier) regimes.push('sanslactose')
+  const objectifs: Objectif[] = contient(noms, SUCRE, SANS_SUCRE_SUR) ? [] : ['sanssucre']
+  return { regimes, objectifs }
+}
+
+/** Les étiquettes données à la main (« bebe age:6 fibres ») : régimes, objectifs, et l'âge (en mois) pour bébé. */
+export function etiquettes(texte: string): { regimes: Regime[]; objectifs: Objectif[]; age: number | null } {
+  const mots = texte.split(/[\s,]+/).filter(Boolean)
+  const age = mots.find((m) => m.startsWith('age:'))
+  return {
+    regimes: mots.filter((m): m is Regime => REGIMES.some((r) => r.key === m)),
+    objectifs: mots.filter((m): m is Objectif => OBJECTIFS.some((o) => o.key === m)),
+    age: age ? Number(age.slice(4)) : null,
+  }
+}
+
+/** Une recette qui a tout ce qu'on a choisi (chaque régime et chaque objectif). */
+export function convient(r: { regimes: Regime[]; objectifs: Objectif[] }, regimes: Regime[], objectifs: Objectif[]): boolean {
+  return regimes.every((x) => r.regimes.includes(x)) && objectifs.every((x) => r.objectifs.includes(x))
+}
+
+/** « Dès 6 mois », « Dès 4 à 6 mois », « Dès 1 an ». */
+export function desAge(mois: number): string {
+  if (mois <= 4) return 'Dès 4 à 6 mois'
+  if (mois >= 12) return `Dès ${Math.floor(mois / 12)} an${mois >= 24 ? 's' : ''}`
+  return `Dès ${mois} mois`
+}

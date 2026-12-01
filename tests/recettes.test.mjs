@@ -6,8 +6,8 @@ const { estVague, fiche, iconeDe, pourAllerAvec, precisions, souvent } = await l
 const r = (id) => LES_RECETTES.find((x) => x.id === id)
 const ligne = (res, nom) => res.lignes.find((l) => l.nom === nom)
 
-test('159 recettes et 6 listes, chaque ingrédient connu du référentiel, aucun nom vague', () => {
-  assert.equal(LES_RECETTES.filter((x) => x.cat !== 'liste').length, 159)
+test('222 recettes et 6 listes, chaque ingrédient connu du référentiel, aucun nom vague', () => {
+  assert.equal(LES_RECETTES.filter((x) => x.cat !== 'liste').length, 222)
   assert.equal(new Set(LES_RECETTES.map((x) => x.id)).size, LES_RECETTES.length)
   for (const x of LES_RECETTES) for (const i of x.ingredients) assert.ok(!estVague(i.nom), `${x.nom} : ${i.nom} est trop vague`)
   assert.equal(LES_RECETTES.filter((x) => x.cat === 'liste').length, 6)
@@ -136,4 +136,35 @@ test('les farcis : tomates, poivrons, courgettes, chou, petits farcis, dinde far
   assert.equal(ligne(dinde, 'Chair à saucisse').besoin, '400 g')
   assert.equal(ligne(dinde, 'Marrons').achat, '2 × bocal de 400 g')
   assert.equal(ligne(lignesDe(r('F14'), 8), 'Cidre').achat, '1 bouteille')
+})
+
+test('les régimes : déduits des ingrédients, donnés à la main, et cumulables', async () => {
+  const { convient, desAge } = await loadTs('src/lib/regimes.ts')
+  // le dahl : végétarien, vegan, sans gluten, sans lactose, sans sucres ajoutés (lus) ; fibres, équilibré (donnés)
+  assert.deepEqual(r('Q32').regimes.slice(0, 4), ['vegetarien', 'vegan', 'sansgluten', 'sanslactose'])
+  assert.ok(r('Q32').objectifs.includes('sanssucre') && r('Q32').objectifs.includes('fibres'))
+  // la carbonara : ni végétarienne, ni sans gluten, ni sans lactose
+  assert.deepEqual(r('Q02').regimes, [])
+  // l'omelette : végétarienne, sans gluten, cétogène (donc low carb aussi), mais du beurre
+  assert.ok(['vegetarien', 'sansgluten', 'keto', 'lowcarb'].every((k) => r('Q07').regimes.includes(k)) && !r('Q07').regimes.includes('sanslactose'))
+  // le tamari garde la salade de concombre sans gluten ; la sauce soja du riz cantonais, non
+  assert.ok(r('VG02').regimes.includes('sansgluten') && !r('Q13').regimes.includes('sansgluten'))
+  // le miel n'est pas vegan, les dattes sucrent
+  assert.ok(!r('E10').regimes.includes('vegan') && !r('VG16').objectifs.includes('sanssucre'))
+  // les saucisses : prudence pour le gluten
+  assert.ok(!r('Q27').regimes.includes('sansgluten'))
+  // pour bébé : ni sel ni poivre, et l'âge
+  for (const x of LES_RECETTES.filter((y) => y.cat === 'bebe')) assert.ok(!x.ingredients.some((i) => i.nom === 'Sel' || i.nom === 'Poivre'), x.nom)
+  assert.equal(desAge(r('DV01').age), 'Dès 4 à 6 mois')
+  assert.equal(desAge(r('DV10').age), 'Dès 9 mois')
+  assert.equal(desAge(r('BB01').age), 'Dès 1 an')
+  // végétarien + sans gluten + riche en fibres : plusieurs, et tous les trois à la fois
+  const vu = LES_RECETTES.filter((x) => convient(x, ['vegetarien', 'sansgluten'], ['fibres']))
+  assert.ok(vu.length >= 6 && vu.every((x) => x.regimes.includes('vegetarien') && x.regimes.includes('sansgluten') && x.objectifs.includes('fibres')))
+  // chaque régime et chaque objectif a au moins 7 recettes
+  for (const k of ['vegetarien', 'vegan', 'bebe', 'reequilibrage', 'diversification', 'sansgluten', 'lowcarb', 'sanslactose', 'keto']) assert.ok(LES_RECETTES.filter((x) => x.regimes.includes(k)).length >= 7, k)
+  for (const k of ['leger', 'proteines', 'fibres', 'equilibre', 'sanssucre']) assert.ok(LES_RECETTES.filter((x) => x.objectifs.includes(k)).length >= 7, k)
+  // une préparation pour bébé : 4 portions ; deux préparations : tout double
+  const deux = lignesDe(r('DV01'), 8)
+  assert.equal(deux.plats, 2)
 })

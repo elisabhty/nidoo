@@ -5,12 +5,18 @@
 import { cle, ecrireQte, fiche, memeArticle, type Fiche } from './courses'
 import { FORMATS, PIECES, PORTIONS, RECETTES } from './recettesDonnees'
 import { joursSpeciaux } from './joursSpeciaux'
+import { ETIQUETTES_EXISTANTES, RECETTES_REGIMES } from './recettesRegimes'
+import { etiquettes, regimesDeduits, type Objectif, type Regime } from './regimes'
 
 export type Unite = 'g' | 'kg' | 'cl' | 'ml' | 'l' | 'pce' | 'tranche' | 'gousse' | 'botte' | 'rouleau' | 'boule' | 'pot' | 'cas' | 'cac'
 export type Ingredient = { nom: string; qty?: number; unit?: Unite; placard?: boolean; base?: boolean; parTete?: boolean }
-export type Categorie = 'quotidien' | 'weekend' | 'entree' | 'dessert' | 'fete' | 'liste'
+export type Categorie = 'quotidien' | 'weekend' | 'entree' | 'dessert' | 'fete' | 'liste' | 'bebe'
 export type Occasion = 'noel' | 'nouvelan' | 'epiphanie' | 'chandeleur' | 'saintvalentin' | 'mardigras' | 'paques' | 'parents' | 'halloween' | 'anniversaire'
-export type Recette = { id: string; nom: string; cat: Categorie; parts: number | null; mois: number[]; emoji: string; mots: string[]; occasions: Occasion[]; pays: string[]; ingredients: Ingredient[] }
+export type Recette = {
+  id: string; nom: string; cat: Categorie; parts: number | null; mois: number[]; emoji: string; mots: string[]; occasions: Occasion[]; pays: string[]; ingredients: Ingredient[]
+  /** végétarien, vegan, sans gluten… (regimes.ts) ; l'objectif nutritionnel ; pour bébé, dès quel âge (en mois) */
+  regimes: Regime[]; objectifs: Objectif[]; age: number | null
+}
 
 export const CATEGORIES: { key: Categorie; label: string }[] = [
   { key: 'quotidien', label: 'Plats du quotidien' },
@@ -29,13 +35,17 @@ export const PAYS: Record<string, { label: string; drapeau: string }> = {
   italie: { label: 'Italie', drapeau: '🇮🇹' }, espagne: { label: 'Espagne', drapeau: '🇪🇸' }, uk: { label: 'Royaume-Uni', drapeau: '🇬🇧' },
   usa: { label: 'États-Unis', drapeau: '🇺🇸' }, mexique: { label: 'Mexique', drapeau: '🇲🇽' }, argentine: { label: 'Argentine', drapeau: '🇦🇷' }, bresil: { label: 'Brésil', drapeau: '🇧🇷' },
   vietnam: { label: 'Vietnam', drapeau: '🇻🇳' }, inde: { label: 'Inde', drapeau: '🇮🇳' }, thailande: { label: 'Thaïlande', drapeau: '🇹🇭' }, chine: { label: 'Chine', drapeau: '🇨🇳' },
+  // avec les recettes des régimes (1ᵉʳ déc.)
+  cameroun: { label: 'Cameroun', drapeau: '🇨🇲' }, grece: { label: 'Grèce', drapeau: '🇬🇷' }, perou: { label: 'Pérou', drapeau: '🇵🇪' },
+  japon: { label: 'Japon', drapeau: '🇯🇵' }, coree: { label: 'Corée', drapeau: '🇰🇷' }, liban: { label: 'Liban', drapeau: '🇱🇧' }, turquie: { label: 'Turquie', drapeau: '🇹🇷' },
 }
 export const REGIONS: { key: string; label: string; emoji: string; pays: string[] }[] = [
   { key: 'maghreb', label: 'Maghreb', emoji: '🫖', pays: ['maroc', 'algerie', 'tunisie'] },
-  { key: 'afrique', label: 'Afrique', emoji: '🌍', pays: ['senegal', 'cotedivoire', 'congo'] },
-  { key: 'europe', label: 'Europe', emoji: '🏰', pays: ['france', 'belgique', 'allemagne', 'italie', 'espagne', 'uk'] },
-  { key: 'ameriques', label: 'Amériques', emoji: '🌎', pays: ['usa', 'mexique', 'argentine', 'bresil'] },
-  { key: 'asie', label: 'Asie', emoji: '🥢', pays: ['vietnam', 'inde', 'thailande', 'chine'] },
+  { key: 'afrique', label: 'Afrique', emoji: '🌍', pays: ['senegal', 'cotedivoire', 'congo', 'cameroun'] },
+  { key: 'orient', label: 'Moyen-Orient', emoji: '🫓', pays: ['liban', 'turquie'] },
+  { key: 'europe', label: 'Europe', emoji: '🏰', pays: ['france', 'belgique', 'allemagne', 'italie', 'espagne', 'grece', 'uk'] },
+  { key: 'ameriques', label: 'Amériques', emoji: '🌎', pays: ['usa', 'mexique', 'perou', 'argentine', 'bresil'] },
+  { key: 'asie', label: 'Asie', emoji: '🥢', pays: ['vietnam', 'inde', 'thailande', 'chine', 'japon', 'coree'] },
 ]
 /** Les recettes d'une région, rangées par pays (dans l'ordre de la région). */
 export function recettesDuMonde(region: string): { pays: string; recettes: Recette[] }[] {
@@ -77,7 +87,8 @@ function mois(t: string): number[] {
 // salés, et le sel dans les desserts à pâte (une pincée). Pas pour raclette, fondue, brunch, apéro, ni les listes.
 const SANS_ASSAISONNEMENT = new Set(['W08', 'W09', 'F02', 'F04', 'F05', 'F06', 'E02'])
 function assaisonner(r: Recette): Recette {
-  if (r.cat === 'liste' || SANS_ASSAISONNEMENT.has(r.id)) return r
+  // pour bébé : ni sel ni poivre (Santé publique France : pas de sel ajouté)
+  if (r.cat === 'liste' || r.cat === 'bebe' || SANS_ASSAISONNEMENT.has(r.id)) return r
   const a = (nom: string) => r.ingredients.some((i) => cle(i.nom) === cle(nom))
   const pate = r.ingredients.some((i) => /^(farine|pate)/.test(cle(i.nom)))
   const plus: Ingredient[] = []
@@ -86,11 +97,11 @@ function assaisonner(r: Recette): Recette {
   return plus.length ? { ...r, ingredients: [...r.ingredients, ...plus] } : r
 }
 
-export const LES_RECETTES: Recette[] = RECETTES.trim()
+export const LES_RECETTES: Recette[] = `${RECETTES.trim()}\n\n${RECETTES_REGIMES.trim()}`
   .split(/\n(?=# )/)
   .map((bloc) => {
     const [tete, ...lignes] = bloc.trim().split('\n')
-    const [id, nom, cat, base, m, emoji, mots, occ, pays] = tete.replace(/^#\s*/, '').split('|').map((x) => x.trim())
+    const [id, nom, cat, base, m, emoji, mots, occ, pays, tags] = tete.replace(/^#\s*/, '').split('|').map((x) => x.trim())
     return {
       id,
       nom,
@@ -109,7 +120,22 @@ export const LES_RECETTES: Recette[] = RECETTES.trim()
           const drapeaux = r[4] ?? ''
           return { nom: r[1], qty: r[2] ? Number(r[2]) : undefined, unit: r[3] as Unite | undefined, placard: drapeaux.includes('P'), base: drapeaux.includes('B'), parTete: drapeaux.includes('H') }
         }),
+      regimes: [] as Regime[],
+      objectifs: [] as Objectif[],
+      age: null as number | null,
+      tags: tags || ETIQUETTES_EXISTANTES[id] || '',
     }
+  })
+  .map(({ tags, ...r }) => {
+    // ce que disent les ingrédients (végétarien, vegan, sans gluten, sans lactose, sans sucres ajoutés), puis les
+    // étiquettes données à la main (bébé, rééquilibrage, low carb, cétogène, léger, protéines, fibres, équilibré)
+    const lu = regimesDeduits(r.ingredients)
+    const donne = etiquettes(tags)
+    const DEDUITS: Regime[] = ['vegetarien', 'vegan', 'sansgluten', 'sanslactose']
+    const regimes = [...lu.regimes, ...donne.regimes.filter((x) => !DEDUITS.includes(x))]
+    if (regimes.includes('keto') && !regimes.includes('lowcarb')) regimes.push('lowcarb')
+    const objectifs = [...lu.objectifs, ...donne.objectifs.filter((x) => x !== 'sanssucre')]
+    return r.cat === 'liste' ? { ...r, regimes: [], objectifs: [], age: null } : { ...r, regimes, objectifs, age: donne.age }
   })
   .map(assaisonner)
 
@@ -292,7 +318,7 @@ export function recettesDuMoment(d = new Date(), max = 6): Recette[] {
   const m = d.getMonth() + 1
   // les plats d'abord (les entrées et desserts de saison viennent après), du plus court de saison au plus long
   const plat = (r: Recette) => (r.cat === 'quotidien' || r.cat === 'weekend' ? 0 : 1)
-  const saison = LES_RECETTES.filter((r) => r.mois.length < 12 && r.mois.includes(m) && r.cat !== 'liste').sort((a, b) => plat(a) - plat(b) || a.mois.length - b.mois.length)
+  const saison = LES_RECETTES.filter((r) => r.mois.length < 12 && r.mois.includes(m) && r.cat !== 'liste' && r.cat !== 'bebe').sort((a, b) => plat(a) - plat(b) || a.mois.length - b.mois.length)
   const classiques = ['Q01', 'Q05', 'Q02', 'D01', 'Q04', 'Q23', 'Q24', 'D04', 'Q11', 'Q10'].map((id) => LES_RECETTES.find((r) => r.id === id)!)
   const jour = Math.floor(d.getTime() / 86400000)
   const out: Recette[] = []
@@ -303,7 +329,7 @@ export function recettesDuMoment(d = new Date(), max = 6): Recette[] {
 /** Les recettes qu'on a presque déjà avec ce qu'il y a dans la liste (au moins deux ingrédients à acheter). */
 export function recettesAvec(noms: string[], max = 2): { recette: Recette; ont: number; manque: number }[] {
   if (noms.length < 2) return []
-  return LES_RECETTES.filter((r) => r.cat !== 'liste')
+  return LES_RECETTES.filter((r) => r.cat !== 'liste' && r.cat !== 'bebe')
     .map((recette) => {
       const utiles = recette.ingredients.filter((i) => !i.placard && !i.base)
       const ont = utiles.filter((i) => noms.some((n) => memeArticle(n, i.nom) || (fiche(n) && fiche(n) === fiche(i.nom)))).length
@@ -332,7 +358,7 @@ export function occasionsAVenir(d = new Date()): OccasionDatee[] {
   }).sort((a, b) => (a.dans ?? 1e9) - (b.dans ?? 1e9))
 }
 
-const ORDRE_SERVICE: Record<Categorie, number> = { entree: 0, fete: 1, weekend: 1, quotidien: 1, dessert: 2, liste: 3 }
+const ORDRE_SERVICE: Record<Categorie, number> = { entree: 0, fete: 1, weekend: 1, quotidien: 1, dessert: 2, liste: 3, bebe: 3 }
 /** Le menu d'une occasion : les entrées et apéros, puis les plats, puis les desserts. */
 export function recettesDe(o: Occasion): Recette[] {
   return LES_RECETTES.filter((r) => r.occasions.includes(o)).sort((a, b) => ORDRE_SERVICE[a.cat] - ORDRE_SERVICE[b.cat])
@@ -354,11 +380,11 @@ const PHOTOS = new Set(['W07', 'Q09', 'Q29'])
 export const photoDe = (r: Recette) => (PHOTOS.has(r.id) ? `./art/recettes/${r.id}.webp` : null)
 
 /** Les recettes prêtes en 30 minutes environ (la revue des recettes, 30 nov. : un filtre « Rapide »). */
-const RAPIDES = new Set(['Q02', 'Q06', 'Q07', 'Q09', 'Q13', 'Q14', 'Q18', 'Q21', 'Q22', 'Q29', 'Q31', 'Q32', 'Q34', 'Q36', 'Q37', 'Q38', 'Q41', 'FR3', 'TN1', 'TN2', 'TN3', 'DE1', 'CI1', 'MX1', 'TH1', 'US1', 'D01', 'D11', 'D18', 'D21', 'D24', 'E03', 'E04', 'E05', 'E08'])
+const RAPIDES = new Set(['VG02', 'VG09', 'VG12', 'VG14', 'VG15', 'VG21', 'SG01', 'SG02', 'SG03', 'KT01', 'KT06', 'KT07', 'KT08', 'EQ04', 'Q02', 'Q06', 'Q07', 'Q09', 'Q13', 'Q14', 'Q18', 'Q21', 'Q22', 'Q29', 'Q31', 'Q32', 'Q34', 'Q36', 'Q37', 'Q38', 'Q41', 'FR3', 'TN1', 'TN2', 'TN3', 'DE1', 'CI1', 'MX1', 'TH1', 'US1', 'D01', 'D11', 'D18', 'D21', 'D24', 'E03', 'E04', 'E05', 'E08'])
 export const estRapide = (r: Recette) => RAPIDES.has(r.id)
 /** Les rapides : les plats d'abord, puis les entrées, puis les desserts. */
 export function recettesRapides(): Recette[] {
-  const ordre: Record<Categorie, number> = { quotidien: 0, weekend: 0, fete: 0, entree: 1, dessert: 2, liste: 3 }
+  const ordre: Record<Categorie, number> = { quotidien: 0, weekend: 0, fete: 0, entree: 1, dessert: 2, liste: 3, bebe: 3 }
   return LES_RECETTES.filter(estRapide).sort((a, b) => ordre[a.cat] - ordre[b.cat])
 }
 
