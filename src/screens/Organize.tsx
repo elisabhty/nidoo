@@ -392,6 +392,18 @@ function LesAnniversaires({ annivs, manquent, onOuvrir, onAjouter }: { annivs: O
 }
 
 /** Le rond à cocher (il saute un peu quand on coche). */
+/** Découpe une liste de tâches en paquets qui se suivent : celles d'un même événement ensemble, les autres à part. */
+function paquets(taches: ListItem[], evtDe: (id?: string | null) => FamEvent | undefined): { evenement?: FamEvent; taches: ListItem[] }[] {
+  const out: { evenement?: FamEvent; taches: ListItem[] }[] = []
+  for (const t of taches) {
+    const e = evtDe(t.event_id)
+    const dernier = out[out.length - 1]
+    if (dernier && dernier.evenement?.id === e?.id) dernier.taches.push(t)
+    else out.push({ evenement: e, taches: [t] })
+  }
+  return out
+}
+
 function Coche({ fait }: { fait: boolean }) {
   return fait ? (
     <span className="anim-pop flex h-[26px] w-[26px] shrink-0 items-center justify-center rounded-full bg-teinte text-white">
@@ -686,8 +698,20 @@ function Liste({ kind, actif, raccourci, onEvenement }: { kind: ListKind; actif:
       }),
     ...enAttente,
   ]
-  const todo = items.filter((i) => !i.done)
-  if (tache) todo.sort((a, b) => b.created_at.localeCompare(a.created_at))
+  let todo = items.filter((i) => !i.done)
+  if (tache) {
+    todo.sort((a, b) => b.created_at.localeCompare(a.created_at))
+    // les tâches d'un même événement se suivent, à la place de la plus récente d'entre elles (Elisa, 1er déc. :
+    // « réunir les tâches qui sont pour le même événement ») ; les autres gardent leur ordre
+    const premier = new Map<string, number>()
+    todo.forEach((i, k) => {
+      if (i.event_id && evtDe(i.event_id) && !premier.has(i.event_id)) premier.set(i.event_id, k)
+    })
+    todo = todo
+      .map((i, k) => ({ i, k, rang: i.event_id && premier.has(i.event_id) ? premier.get(i.event_id)! : k }))
+      .sort((a, b) => a.rang - b.rang || a.k - b.k)
+      .map((x) => x.i)
+  }
   const done = items.filter((i) => i.done)
   const choisies = filtre === 'terminees' ? done : todo.filter((i) => filtre === 'toutes' || i.assigned_to === me.id)
   const navigation = useListPage(choisies, 5, kind + filtre)
@@ -1024,11 +1048,12 @@ function Liste({ kind, actif, raccourci, onEvenement }: { kind: ListKind; actif:
   )
 
   /** Une ligne de la liste : le rond à cocher, le nom, et (courses) la quantité. */
-  const ligne = (i: ListItem, dernier: boolean) => {
+  // dansEvt : la tâche est sous l'en-tête de son événement, on ne le redit pas sur sa ligne
+  const ligne = (i: ListItem, dernier: boolean, dansEvt = false) => {
     const who = members.find((m) => m.id === i.assigned_to)
     const attente = i.id.startsWith('attente-')
     const art = lireArticle(i.title)
-    const evenement = tache ? evtDe(i.event_id) : undefined
+    const evenement = tache && !dansEvt ? evtDe(i.event_id) : undefined
     // courses : qui l'a ajouté (quand ce n'est pas moi), d'un petit visage
     const auteur = !tache && i.created_by && i.created_by !== me.id ? members.find((m) => m.id === i.created_by) : undefined
     return (
@@ -1376,7 +1401,32 @@ function Liste({ kind, actif, raccourci, onEvenement }: { kind: ListKind; actif:
             </div>
           )
         })}
-      {tache && todoVisible.length > 0 && <div className="groupe mx-4 mt-2.5 overflow-hidden shadow-carte">{todoVisible.map((i, k) => ligne(i, k === todoVisible.length - 1))}</div>}
+      {/* les tâches, par paquets : celles d'un même événement ensemble, sous son nom (un toucher l'ouvre) */}
+      {tache &&
+        paquets(todoVisible, evtDe).map((p, n) => {
+          // toutes ses tâches (une page peut n'en montrer qu'une partie)
+          const nb = p.evenement ? choisies.filter((t) => t.event_id === p.evenement!.id).length : 0
+          return (
+          <div key={p.evenement ? `evt:${p.evenement.id}` : `seules:${p.taches[0].id}`} className={`groupe mx-4 overflow-hidden shadow-carte ${n ? 'mt-3' : 'mt-2.5'}`}>
+            {p.evenement && (
+              <button
+                type="button"
+                onClick={() => (tap(), onEvenement(p.evenement!))}
+                aria-label={`Ouvrir ${titreCalendrier(p.evenement)}, ${nb} tâche${nb > 1 ? 's' : ''}`}
+                className="presse-ligne flex min-h-[48px] w-full items-center gap-2.5 border-b border-trait bg-teinte-doux/40 pl-4 pr-3 text-left"
+              >
+                <EventIcon event={p.evenement} size={20} />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-sous font-bold text-encre">{titreCalendrier(p.evenement)}</span>
+                  <span className="block text-mini font-semibold text-teinte-fonce">{jourCourt(nextOccurrence(p.evenement))} · {nb} tâche{nb > 1 ? 's' : ''}</span>
+                </span>
+                <ChevronRight size={17} className="shrink-0 text-teinte-fonce" aria-hidden="true" />
+              </button>
+            )}
+            {p.taches.map((i, k) => ligne(i, k === p.taches.length - 1, !!p.evenement))}
+          </div>
+          )
+        })}
 
       {doneVisible.length > 0 && (
         <>
