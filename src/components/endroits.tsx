@@ -13,6 +13,8 @@ import { lirePosition, messagePosition, POSITION_DEMO, libelle, ancienne } from 
 import { useHome } from '../lib/store'
 import type { Endroit, FamilyState, Member } from '../lib/types'
 import { ChampLieu } from './champLieu'
+import { ChampNumero } from './appeler'
+import { afficherNumero, numeroPropre, numeroValable } from '../lib/telephone'
 import { PastilleEndroit } from './iconeEndroit'
 import { Avatar, Btn, ChampRequis, CHAMP_REQUIS, confirmer, Sheet } from './ui'
 
@@ -32,6 +34,9 @@ export function EndroitSheet({ endroit, onClose, onFait }: { endroit?: Endroit; 
   // le point : celui de l'adresse choisie dans la liste, ou la position de quelqu'un (« de » : qui, ou « liste »)
   const [point, setPoint] = useState<Point | null>(endroit ? { lat: endroit.lat, lon: endroit.lon, texte: endroit.adresse ?? '', de: 'garde' } : null)
   const [rayon, setRayon] = useState(endroit?.rayon_m ?? RAYON)
+  // son numéro (la crèche, l'école), facultatif (Elisa, 1ᵉʳ déc.)
+  const [tel, setTel] = useState(afficherNumero(endroit?.telephone))
+  const telFaux = !!tel.trim() && !numeroValable(tel)
   const rayonTouche = useRef(false)
   const [busy, setBusy] = useState(false)
   const [cherche, setCherche] = useState<string | null>(null)
@@ -86,7 +91,7 @@ export function EndroitSheet({ endroit, onClose, onFait }: { endroit?: Endroit; 
     }
   }
 
-  const manque = !propre ? 'le nom' : pris && !maj ? 'un autre nom' : !adresse.trim() && !pointValable ? 'l’adresse' : null
+  const manque = !propre ? 'le nom' : pris && !maj ? 'un autre nom' : !adresse.trim() && !pointValable ? 'l’adresse' : telFaux ? 'un numéro complet' : null
   const enregistrer = async () => {
     if (busy || manque) return
     setBusy(true)
@@ -106,10 +111,12 @@ export function EndroitSheet({ endroit, onClose, onFait }: { endroit?: Endroit; 
     const lat = pt.lat
     const lon = pt.lon
     const nomFinal = maj ? maj.nom : propre
-    const provisoire: Endroit = { id: cible?.id ?? `nouveau-${Date.now()}`, family_id: fid, nom: nomFinal, adresse: texte, lat, lon, rayon_m: rayon, created_at: cible?.created_at ?? new Date().toISOString() }
+    // mis à jour sans numéro tapé : il garde le sien
+    const telephone = numeroPropre(tel) ?? (maj ? (maj.telephone ?? null) : null)
+    const provisoire: Endroit = { id: cible?.id ?? `nouveau-${Date.now()}`, family_id: fid, nom: nomFinal, adresse: texte, lat, lon, rayon_m: rayon, created_at: cible?.created_at ?? new Date().toISOString(), telephone }
     const ok = await run(
       async (a) => {
-        await a.enregistrerEndroit(fid, { id: cible?.id, nom: nomFinal, adresse: texte, lat, lon, rayon_m: rayon })
+        await a.enregistrerEndroit(fid, { id: cible?.id, nom: nomFinal, adresse: texte, lat, lon, rayon_m: rayon, telephone })
         // renommée : les événements qui avaient son ancien nom pour lieu prennent le nouveau
         if (ancien && cle(ancien) !== cle(propre)) {
           for (const e of state.events.filter((x) => x.lieu && cle(x.lieu) === cle(ancien))) await a.updateEvent(e.id, { lieu: propre }).catch(sautAuteur)
@@ -163,7 +170,7 @@ export function EndroitSheet({ endroit, onClose, onFait }: { endroit?: Endroit; 
       cacherBasAuClavier
       onClose={() => !busy && onClose()}
       footer={
-        <Btn onClick={() => void enregistrer()} disabled={busy || plein} manque={manque} onManque={() => (!propre || pris ? champNom.current?.focus() : document.querySelector<HTMLInputElement>('[aria-label="Adresse"]')?.focus())}>
+        <Btn onClick={() => void enregistrer()} disabled={busy || plein} manque={manque} onManque={() => (!propre || (pris && !maj) ? champNom.current?.focus() : manque === 'un numéro complet' ? document.querySelector<HTMLInputElement>('input[type="tel"]')?.focus() : document.querySelector<HTMLInputElement>('[aria-label="Adresse"]')?.focus())}>
           {cherche === 'adresse' ? 'Je cherche l’adresse…' : busy ? 'Enregistrement…' : endroit ? 'Enregistrer' : maj ? (maj.nom.length <= 14 ? `Mettre à jour « ${maj.nom} »` : 'Mettre à jour le lieu') : 'Ajouter le lieu'}
         </Btn>
       }
@@ -271,6 +278,11 @@ export function EndroitSheet({ endroit, onClose, onFait }: { endroit?: Endroit; 
             </div>
           </>
         )}
+      </section>
+
+      {/* son numéro : on l'appelle d'un toucher depuis « Nos lieux » et l'événement qui s'y passe */}
+      <section className="carte-evt mt-3 rounded-[20px] bg-carte p-4">
+        <ChampNumero valeur={tel} onChange={setTel} label="Téléphone" facultatif surCarte placeholder="01 23 45 67 89" aide="Pour l’appeler d’un toucher, depuis « Nos lieux » et l’agenda." />
       </section>
 
       {/* la taille de la zone : elle se voit sur la carte, en haut */}

@@ -7,6 +7,7 @@ import { partiesDemo, type Cache, type MotDemo } from './partiesDemo'
 import type { AnneeState } from './parties'
 import { etoilesDe, parisToday } from './avent'
 import { ENDROITS_MAX, nomPris, nomPropre, RAYON } from './endroits'
+import { numeroPropre } from './telephone'
 import { enCours } from './positions'
 import type { AdventDoor, AppFlag, Backend, Drawing, Ecrit, Endroit, Game, Family, FamilyState, Folder, FolderItem, JoinRequest, LiveEvent, Member, Moment, MyRequest, Position, Sticker, ThoughtKind } from './types'
 import { blobToDataUrl, compressImage, daysAgoKey, todayKey, uid } from './util'
@@ -16,7 +17,7 @@ import { challenge, nextReward, WEEKLY, weekIndex, weekKey, weekStart, type Week
 // qui répondent aux attentions. Même contrat que le backend Supabase.
 
 type Raw = Omit<FamilyState, 'me' | 'weekly' | 'houseSince' | 'mot' | 'flags' | 'advent' | 'positions' | 'endroits' | 'endroitsPartages'> & { houseSince?: Record<string, string>; advent?: AdventDoor[] }
-  & { positions?: (Position & { il?: number })[]; endroits?: Endroit[] }
+  & { positions?: (Position & { il?: number })[]; endroits?: Endroit[]; numerosDemo?: boolean }
   & { caches?: Record<string, Cache>; motDemo?: MotDemo } & { dossiersDemo?: boolean; enfantsDemo?: boolean; commentairesDemo?: boolean; weeklyClaims?: Record<string, string>; aventDemo?: number }
   & { jeuxDemo?: boolean; decks?: Record<string, { deck: number[]; pending: number | null }> }
   & { porte?: Record<string, Record<number, { e: number; t: number }>> }
@@ -270,6 +271,12 @@ function migrate(f: Raw, userId: string) {
       return p ? [{ id: uid(), family_id: f.family.id, nom, adresse: [p.lieu, p.ville].filter(Boolean).join(', ') || null, lat: p.lat, lon: p.lon, rayon_m: RAYON, created_at: iso(il) }] : []
     }
     f.endroits = [...chez('Papa', 'Bureau de Papa', 5000), ...chez('Mamie Jo', 'Chez Mamie Jo', 4990)]
+  }
+  if (!f.numerosDemo) {
+    // Les numéros des proches fictifs (06 39 98… : une plage que l'Arcep réserve à la fiction) et celui de la crèche
+    f.numerosDemo = true
+    const NUMEROS: Record<string, string> = { Papa: '0639981204', 'Mamie Jo': '0639981877', Léa: '0639983512' }
+    for (const m of f.members) if (m.user_id && m.user_id !== userId && NUMEROS[m.display_name] && m.telephone === undefined) m.telephone = NUMEROS[m.display_name]
   }
   if (!f.drawings) {
     // Un premier dessin de Léa pour toute la famille, pour voir le widget rempli.
@@ -826,6 +833,7 @@ export function createLocalBackend(): Backend {
         corbeille: true,
         endroits: f.endroits ?? [],
         endroitsPartages: true,
+        numerosPartages: true,
       })
     },
     subscribe(_fid, onChange) {
@@ -843,6 +851,10 @@ export function createLocalBackend(): Backend {
     },
     async updateMember(memberId, patch) {
       Object.assign(famOfMember(memberId).members.find((x) => x.id === memberId)!, patch)
+      save()
+    },
+    async enregistrerNumero(memberId, numero) {
+      famOfMember(memberId).members.find((x) => x.id === memberId)!.telephone = numeroPropre(numero)
       save()
     },
     async updateFamily(familyId, patch) {
@@ -1508,7 +1520,7 @@ export function createLocalBackend(): Backend {
       const nom = nomPropre(e.nom)
       if (!nom) throw new Error('ENDROIT_NOM')
       if (nomPris(nom, liste, e.id)) throw new Error('ENDROIT_EXISTE')
-      const champs = { nom, adresse: e.adresse?.trim().slice(0, 200) || null, lat: Math.round(e.lat * 1e5) / 1e5, lon: Math.round(e.lon * 1e5) / 1e5, rayon_m: e.rayon_m ?? RAYON }
+      const champs = { nom, adresse: e.adresse?.trim().slice(0, 200) || null, lat: Math.round(e.lat * 1e5) / 1e5, lon: Math.round(e.lon * 1e5) / 1e5, rayon_m: e.rayon_m ?? RAYON, telephone: numeroPropre(e.telephone) }
       const deja = e.id ? liste.find((x) => x.id === e.id) : undefined
       if (deja) Object.assign(deja, champs)
       else {

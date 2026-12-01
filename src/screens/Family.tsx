@@ -1,4 +1,4 @@
-import { ALargeSmall, Baby, BellRing, Cake, Check, ChevronRight, CircleHelp, Glasses, Clock, Copy, Crown, Heart, House as HouseIcon, LayoutGrid, LogOut, Mail, Pencil, Plus, RefreshCw, Share, ShieldCheck, Timer, Trash2, UserRound, UserRoundPlus, Volume2 } from 'lucide-react'
+import { ALargeSmall, Baby, BellRing, Cake, Check, ChevronRight, CircleHelp, Glasses, Clock, Copy, Crown, Heart, House as HouseIcon, LayoutGrid, LogOut, Mail, Pencil, Phone, Plus, RefreshCw, Share, ShieldCheck, Timer, Trash2, UserRound, UserRoundPlus, Volume2 } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import House from '../components/House'
 import { careFor, careTodo, gardenKeys } from '../components/care'
@@ -21,6 +21,8 @@ import { upcoming } from './Home'
 import { HousePicker } from '../components/pickers'
 import { PersonnageSheet, WidgetsSheet } from '../components/monPersonnage'
 import { MonAnniversaireSheet } from '../components/monAnniversaire'
+import { AppelerEcrire, MonNumeroSheet } from '../components/appeler'
+import { afficherNumero } from '../lib/telephone'
 import { jourMois, monAnniversaire } from '../lib/naissance'
 import { dateVersion, etatMaj, verifier } from '../lib/majDistance'
 import Onboarding from './Onboarding'
@@ -33,7 +35,7 @@ import { HEURE_QUESTION, reglerRituel, rituelActif } from '../lib/rituels'
 import { reponseNotifications } from '../lib/notifications'
 import { Capacitor } from '@capacitor/core'
 
-type Open = null | 'profil' | 'maison' | 'plus' | 'compte' | 'ajouter' | 'widgets' | 'anniversaire' | 'invitation' | 'demandes'
+type Open = null | 'profil' | 'maison' | 'plus' | 'compte' | 'ajouter' | 'widgets' | 'anniversaire' | 'invitation' | 'demandes' | 'numero'
 const texteRecherche = (v: string) => v.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim()
 
 /** Taille des widgets iOS : petit 158 × 158, moyen 338 × 158, grand 338 × 354. */
@@ -376,7 +378,8 @@ export default function Family({ onGuide }: { onGuide: () => void }) {
         {section === 'reglages' && <>
         <GroupeReglages titre="Mon profil">
           <Row icon={<UserRound size={17} strokeWidth={2.4} />} label="Mon personnage" value={me.display_name} onClick={() => setSheet('profil')} />
-          <MonAnniversaireRow onClick={() => setSheet('anniversaire')} last={api.mode !== 'supabase'} />
+          <MonAnniversaireRow onClick={() => setSheet('anniversaire')} />
+          <Row icon={<Phone size={16} strokeWidth={2.4} />} tint="#34C759" label="Mon numéro" value={me.telephone ? afficherNumero(me.telephone) : 'Ajouter'} onClick={() => setSheet('numero')} last={api.mode !== 'supabase'} />
           {api.mode === 'supabase' && <Row icon={<Mail size={16} strokeWidth={2.4} />} tint="#5AA3E0" label="Sauvegarder mon compte" value={linked ? 'Activé' : undefined} onClick={() => setSheet('compte')} last />}
         </GroupeReglages>
         <GroupeReglages titre="Confort et rappels">
@@ -463,6 +466,12 @@ export default function Family({ onGuide }: { onGuide: () => void }) {
               <InfosMembre membre={proche} fiche />
             </div>
           </div>
+          {/* l'appeler, lui écrire (son numéro, s'il l'a donné) */}
+          {proche.telephone ? (
+            <AppelerEcrire numero={proche.telephone} nom={proche.display_name} className="mt-3" />
+          ) : proche.user_id ? (
+            <p className="mt-2.5 px-1 text-note text-brume">Pas encore de numéro : {proche.display_name} peut l’ajouter dans Famille › Réglages.</p>
+          ) : null}
           <Btn className="mt-4" onClick={() => (setProcheId(null), setDessin({ to: proche.id }))}>
             <Heart size={18} aria-hidden="true" /> Créer une attention
           </Btn>
@@ -478,6 +487,7 @@ export default function Family({ onGuide }: { onGuide: () => void }) {
       )}
       {sheet === 'profil' && <PersonnageSheet onClose={() => setSheet(null)} />}
       {sheet === 'anniversaire' && <MonAnniversaireSheet onClose={() => setSheet(null)} />}
+      {sheet === 'numero' && <MonNumeroSheet onClose={() => setSheet(null)} />}
 
       {sheet === 'maison' && (
         <Sheet title="Notre maison" onClose={() => setSheet(null)}>

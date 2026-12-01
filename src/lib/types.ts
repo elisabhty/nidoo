@@ -40,6 +40,8 @@ export type Member = {
   joined_at: string
   /** Les responsables acceptent les nouveaux venus et gèrent le code d'invitation. */
   role: 'responsable' | 'membre'
+  /** Son numéro (il le donne lui-même) : pour l'appeler ou lui écrire depuis sa fiche et la carte. */
+  telephone?: string | null
 }
 
 /** Quelqu'un qui a tapé le code et attend qu'un responsable l'accepte (vu par les responsables). */
@@ -294,9 +296,9 @@ export type Position = {
 export type ReglagesPartage = { jusqua?: string | null; approx?: boolean; prevenir?: boolean }
 /** « Nos adresses » : un endroit de la famille qui a un nom (École, Travail, Chez Mamie). Dans « Où est la famille »,
  *  celui qui s'y trouve (à moins de rayon_m mètres) est « École » au lieu de « Rue André Lalande, Évry ». */
-export type Endroit = { id: string; family_id: string; nom: string; adresse: string | null; lat: number; lon: number; rayon_m: number; created_at: string }
+export type Endroit = { id: string; family_id: string; nom: string; adresse: string | null; lat: number; lon: number; rayon_m: number; created_at: string; telephone?: string | null }
 /** Ce qu'on enregistre : sans id, une nouvelle adresse ; avec, celle qu'on modifie. */
-export type EndroitSaisi = { id?: string; nom: string; adresse: string | null; lat: number; lon: number; rayon_m?: number }
+export type EndroitSaisi = { id?: string; nom: string; adresse: string | null; lat: number; lon: number; rayon_m?: number; telephone?: string | null }
 export type StarEntry = { id: string | number; member_id: string | null; reason: string; amount: number; created_at: string }
 
 export type FamilyState = {
@@ -346,6 +348,8 @@ export type FamilyState = {
   endroits: Endroit[]
   /** Faux : la maison ne sait pas encore les garder, elles restent sur ce téléphone (les autres ne les voient pas). */
   endroitsPartages: boolean
+  /** Faux : la maison ne sait pas encore garder les numéros ; le mien reste sur ce téléphone en attendant. */
+  numerosPartages?: boolean
   /** La maison sait partager pour un temps, en approximatif, et « Bien arrivé ! » (base à jour). */
   positionsReglables?: boolean
   /** La base sait garder les commentaires d'une publication (la colonne moments.reply_to). */
@@ -390,6 +394,8 @@ export interface Backend {
   subscribe(familyId: string, onChange: () => void): () => void
   setMood(memberId: string, mood: string | null, note: string | null): Promise<void>
   updateMember(memberId: string, patch: Partial<Pick<Member, 'display_name' | 'avatar' | 'color'>>): Promise<void>
+  /** Mon numéro (null : le retirer). Sans la colonne en base, il reste sur ce téléphone et monte plus tard. */
+  enregistrerNumero(memberId: string, numero: string | null): Promise<void>
   updateFamily(familyId: string, patch: Partial<Pick<Family, 'name' | 'house_type' | 'house_photo_ids'>>): Promise<void>
   leave(memberId: string): Promise<void>
   /** Efface mon compte : mes profils dans toutes mes maisons (messages, photos, vocaux…), puis le compte lui-même. */

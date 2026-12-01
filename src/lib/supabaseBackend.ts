@@ -6,6 +6,7 @@ import { isMemory } from './jeux'
 import { avecSonPrenom } from './data'
 import { jourParis, type AnneeState, type MotLigne, type MotMoi, type Secret } from './parties'
 import { ENDROITS_MAX, nomPris, nomPropre, RAYON } from './endroits'
+import { numeroPropre } from './telephone'
 import type { AdventDoor, AppFlag, Answer, Backend, Game, Partie, HouseCare, Pet, Plot, Circle, Drawing, DrawingData, Endroit, FamEvent, Family, FamilyState, Folder, JoinRequest, LiveEvent, LiveInvite, MyRequest, FolderItem, FolderMember, ListItem, Member, Moment, PollVote, Position, Reaction, StarEntry, Thought, Ecrit } from './types'
 import { compressImage, daysAgoKey, todayKey, uid } from './util'
 import { createSignedUrlCache } from './signedUrls'
@@ -55,7 +56,7 @@ function check<T>(r: { data: T; error: { message: string } | null }): T {
 // La table « endroits » (supabase/migrations/20261126013000_endroits.sql) les partage avec toute la famille. Tant
 // qu'elle n'est pas là, elles sont gardées sur ce téléphone (les autres ne les voient pas) ; le jour où elle existe,
 // elles rejoignent la maison toutes seules.
-const COLONNES_ENDROIT = 'id, family_id, nom, adresse, lat, lon, rayon_m, created_at'
+const COLONNES_ENDROIT = 'id, family_id, nom, adresse, lat, lon, rayon_m, created_at, telephone'
 const cleEndroits = (fid: string) => `nidoo.endroits.${fid}`
 const bonEndroit = (e: unknown): e is Endroit => {
   const x = e as Partial<Endroit> | null
@@ -83,6 +84,24 @@ const PAS_DEMANDE = 'PAS_DEMANDE'
 const tableAbsente = (e: { code?: string; message: string }) => /PGRST205|42P01/.test(e.code ?? '') || /schema cache|does not exist/i.test(e.message)
 const colonneAbsente = (e: { code?: string; message: string }) => /42703|PGRST204/.test(e.code ?? '') || /column .* does not exist/i.test(e.message)
 const COLONNES_POSITION = 'member_id, family_id, lat, lon, precision_m, lieu, ville, batterie, updated_at'
+// Mon numéro (members.telephone, migration 20261201140000_telephones.sql) : tant que la base ne le connaît pas, il
+// reste sur ce téléphone, et monte tout seul le jour où elle le connaît.
+const cleNumero = (memberId: string) => `nidoo.numero.${memberId}`
+function lireNumero(memberId: string): string | null {
+  try {
+    return localStorage.getItem(cleNumero(memberId))
+  } catch {
+    return null
+  }
+}
+function garderNumero(memberId: string, numero: string | null) {
+  try {
+    if (numero) localStorage.setItem(cleNumero(memberId), numero)
+    else localStorage.removeItem(cleNumero(memberId))
+  } catch {
+    /* rien */
+  }
+}
 
 export function createSupabaseBackend(): Backend {
   const sb: SupabaseClient = createClient(SUPABASE_URL, SUPABASE_KEY, {
@@ -176,7 +195,7 @@ export function createSupabaseBackend(): Backend {
       else {
         enMontee.add(fid)
         try {
-          const mises = await sb.from('endroits').insert(neuves.map((g) => ({ family_id: fid, nom: g.nom, adresse: g.adresse, lat: g.lat, lon: g.lon, rayon_m: g.rayon_m }))).select(COLONNES_ENDROIT)
+          const mises = await sb.from('endroits').insert(neuves.map((g) => ({ family_id: fid, nom: g.nom, adresse: g.adresse, lat: g.lat, lon: g.lon, rayon_m: g.rayon_m, telephone: g.telephone ?? null }))).select(COLONNES_ENDROIT)
           if (mises.error) liste = [...liste, ...neuves] // pas cette fois : elles restent ici, on réessaiera
           else liste = [...liste, ...((mises.data ?? []) as Endroit[])]
           if (!mises.error) ecrireEndroits(fid, [])
@@ -359,6 +378,19 @@ export function createSupabaseBackend(): Backend {
       const mem = check(members) as Member[]
       const me = mem.find((m) => m.user_id === userId)
       if (!me) throw new Error('PAS_MEMBRE')
+      // mon numéro gardé ici en attendant la base : il monte dès qu'elle le connaît, sinon on le montre quand même
+      const numerosPartages = mem.length > 0 && 'telephone' in mem[0]
+      const garde = lireNumero(me.id)
+      if (garde !== null) {
+        if (!numerosPartages) me.telephone = garde || null
+        else {
+          const r = await sb.from('members').update({ telephone: garde || null }).eq('id', me.id)
+          if (!r.error) {
+            me.telephone = garde || null
+            garderNumero(me.id, null)
+          }
+        }
+      }
       const moms = check(moments) as Moment[]
       const reponses = (check(answers) ?? []) as Answer[]
       // Photos du fil et de la question du jour : même espace privé, lisible par la famille.
@@ -473,6 +505,7 @@ export function createSupabaseBackend(): Backend {
         corbeille,
         jetes,
         ...(await nosEndroits(fid, adresses)),
+        numerosPartages,
       }
       return state
     },
@@ -571,7 +604,7 @@ export function createSupabaseBackend(): Backend {
     async enregistrerEndroit(fid, e) {
       const nom = nomPropre(e.nom)
       if (!nom) throw new Error('ENDROIT_NOM')
-      const champs = { nom, adresse: e.adresse?.trim().slice(0, 200) || null, lat: Math.round(e.lat * 1e5) / 1e5, lon: Math.round(e.lon * 1e5) / 1e5, rayon_m: e.rayon_m ?? RAYON }
+      const champs = { nom, adresse: e.adresse?.trim().slice(0, 200) || null, lat: Math.round(e.lat * 1e5) / 1e5, lon: Math.round(e.lon * 1e5) / 1e5, rayon_m: e.rayon_m ?? RAYON, telephone: numeroPropre(e.telephone) }
       const gardes = lireEndroits(fid)
       const ici = e.id ? gardes.findIndex((x) => x.id === e.id) : -1
       if (endroitsEnBase !== false && ici < 0) {
@@ -656,6 +689,14 @@ export function createSupabaseBackend(): Backend {
     },
     async updateMember(memberId, patch) {
       check(await sb.from('members').update(patch).eq('id', memberId))
+    },
+    async enregistrerNumero(memberId, numero) {
+      const n = numeroPropre(numero)
+      const r = await sb.from('members').update({ telephone: n }).eq('id', memberId)
+      if (!r.error) return garderNumero(memberId, null)
+      if (!colonneAbsente(r.error)) throw new Error(r.error.message)
+      // la base ne sait pas (encore) le garder : sur ce téléphone en attendant
+      garderNumero(memberId, n)
     },
     async updateFamily(familyId, patch) {
       check(await sb.from('families').update(patch).eq('id', familyId))

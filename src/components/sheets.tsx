@@ -1,4 +1,4 @@
-import { AlignLeft, Cake, CalendarClock, CalendarDays, CalendarPlus, Camera, Check, Plus, ChevronDown, ChevronRight, Clock, X, Frame, Images, ListChecks, MapPin, Mic, PenLine, Repeat, Share, SlidersHorizontal, Sticker as StickerIcon, Timer, Trash2, Undo2, Users } from 'lucide-react'
+import { AlignLeft, Cake, CalendarClock, CalendarDays, CalendarPlus, Camera, Check, Plus, ChevronDown, ChevronRight, Clock, X, Frame, Images, ListChecks, MapPin, Mic, PenLine, Phone, Repeat, Share, SlidersHorizontal, Sticker as StickerIcon, Timer, Trash2, Undo2, Users } from 'lucide-react'
 import { forwardRef, memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import { attentionsEnAttente } from '../lib/attentions'
 import { rebond } from '../lib/rebond'
@@ -14,6 +14,7 @@ import { ChampLieu } from './champLieu'
 import { useDictee } from '../lib/dictee'
 import { IconeEndroit } from './iconeEndroit'
 import { lieuAffiche, lieuComplet } from '../lib/endroits'
+import { afficherNumero, lienAppel } from '../lib/telephone'
 import type { EventKind, FamEvent, ListItem, Member, Repete, Sticker, ThoughtKind } from '../lib/types'
 import { chargerImage, photoFinale, vignettesFiltres, type FiltreKey } from '../lib/filtres'
 import { MAX_STICKERS } from '../lib/stickers'
@@ -1475,6 +1476,15 @@ export function EventDetailSheet({ event, at: choisie, onClose }: { event: FamEv
               <span className="text-note text-brume">{lieuVu?.detail ?? 'Ouvrir l’itinéraire'}</span>
             </Info>
           </button>
+        )}
+        {/* le lieu a un numéro (la crèche, l'école) : l'appeler d'ici (Elisa, 1ᵉʳ déc.) */}
+        {lieuVu?.endroit?.telephone && (
+          <a href={lienAppel(lieuVu.endroit.telephone)} onClick={() => tap()} className="presse-ligne block w-full text-left">
+            <Info icone={<Phone size={18} strokeWidth={2.3} className="text-vert-fonce" />}>
+              <span className="block break-words font-semibold">Appeler {lieuVu.endroit.nom}</span>
+              <span className="text-note text-brume">{afficherNumero(lieuVu.endroit.telephone)}</span>
+            </Info>
+          </a>
         )}
         <Info icone={<Users size={18} strokeWidth={2.3} />} dernier={!ev.description}>
           <span className="flex items-center gap-2">

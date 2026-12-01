@@ -17,6 +17,7 @@ import { NATIF_IOS } from '../lib/pont'
 import { useHome } from '../lib/store'
 import type { Endroit, Member, Position, ReglagesPartage } from '../lib/types'
 import { EndroitSheet } from './endroits'
+import { RondAppel } from './appeler'
 import { EnRouteSheet } from './enRoute'
 import { IconeEndroit, PastilleEndroit } from './iconeEndroit'
 import { Avatar, Btn, Screen, Switch } from './ui'
@@ -369,7 +370,9 @@ export function OuEstPage({ onInviter }: { onInviter: () => void }) {
                   )}
                 </span>
               </button>
-              <span className={`flex items-center self-stretch pr-3.5 ${dernier ? '' : 'border-b border-trait'}`}>
+              <span className={`flex items-center gap-2 self-stretch pr-3.5 ${dernier ? '' : 'border-b border-trait'}`}>
+                {/* l'appeler (son numéro, s'il l'a donné : Elisa, 1ᵉʳ déc.) */}
+                {m.telephone && <RondAppel numero={m.telephone} nom={m.display_name} />}
                 {p && (
                   <a href={versDe(p)} target="_blank" rel="noreferrer" onClick={() => tap()} aria-label={`Itinéraire vers ${m.display_name}`} className="presse flex h-9 w-9 items-center justify-center rounded-full bg-[#E3F1FD] text-[#2F7FD0]">
                     <Navigation size={16} strokeWidth={2.6} />
@@ -481,31 +484,38 @@ export function OuEstPage({ onInviter }: { onInviter: () => void }) {
         {state.endroits.map((e) => {
           const la = points.filter((x) => ou(x.p)?.id === e.id).map((x) => x.m)
           return (
-            <button
-              key={e.id}
-              onClick={() => (tap(), setFiche(e))}
-              className={`presse-ligne flex w-full items-center gap-3 pl-3.5 text-left ${arrivee === cle(e.nom) ? 'ligne-arrive' : ''}`}
-              aria-label={`${e.nom}${la.length ? `, ${la.map((m) => m.display_name).join(' et ')} y ${la.length > 1 ? 'sont' : 'est'}` : ''} : modifier`}
-            >
-              <PastilleEndroit nom={e.nom} size={40} />
-              <span className="flex min-w-0 flex-1 items-center gap-2 border-b border-trait py-2.5 pr-3">
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-corps font-semibold">{e.nom}</span>
-                  <span className="block truncate text-note text-brume">{villeDe(e.adresse) ?? 'Position enregistrée'}</span>
-                </span>
-                {/* qui y est en ce moment */}
-                {la.length > 0 && (
-                  <span className="flex shrink-0 -space-x-2">
-                    {la.slice(0, 3).map((m) => (
-                      <span key={m.id} className="flex shrink-0 rounded-full ring-2 ring-carte">
-                        <Avatar m={m} size={26} />
-                      </span>
-                    ))}
+            <div key={e.id} className={`flex items-center ${arrivee === cle(e.nom) ? 'ligne-arrive' : ''}`}>
+              <button
+                onClick={() => (tap(), setFiche(e))}
+                className="presse-ligne flex min-w-0 flex-1 items-center gap-3 self-stretch pl-3.5 text-left"
+                aria-label={`${e.nom}${la.length ? `, ${la.map((m) => m.display_name).join(' et ')} y ${la.length > 1 ? 'sont' : 'est'}` : ''} : modifier`}
+              >
+                <PastilleEndroit nom={e.nom} size={40} />
+                <span className="flex min-w-0 flex-1 items-center gap-2 self-stretch border-b border-trait py-2.5 pr-3">
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-corps font-semibold">{e.nom}</span>
+                    <span className="block truncate text-note text-brume">{villeDe(e.adresse) ?? 'Position enregistrée'}</span>
                   </span>
-                )}
-                <ChevronRight size={17} className="shrink-0 text-pale" />
-              </span>
-            </button>
+                  {/* qui y est en ce moment */}
+                  {la.length > 0 && (
+                    <span className="flex shrink-0 -space-x-2">
+                      {la.slice(0, 3).map((m) => (
+                        <span key={m.id} className="flex shrink-0 rounded-full ring-2 ring-carte">
+                          <Avatar m={m} size={26} />
+                        </span>
+                      ))}
+                    </span>
+                  )}
+                  {!e.telephone && <ChevronRight size={17} className="shrink-0 text-pale" />}
+                </span>
+              </button>
+              {/* son numéro (la crèche, l'école) : l'appeler d'un toucher (Elisa, 1ᵉʳ déc.) */}
+              {e.telephone && (
+                <span className="flex items-center self-stretch border-b border-trait pr-3.5">
+                  <RondAppel numero={e.telephone} nom={e.nom} />
+                </span>
+              )}
+            </div>
           )
         })}
         <button onClick={() => (tap(), setFiche('nouvelle'))} className="presse-ligne flex w-full items-center gap-3 pl-3.5 text-left">
@@ -1304,6 +1314,14 @@ export function CarteFamille({ points, moi, focus, hauteur, endroits = AUCUN, on
                     <RefreshCw size={14} strokeWidth={2.8} className={cherche ? 'animate-spin' : ''} /> Actualiser
                   </button>
                 )
+              ) : fiche.m.telephone ? (
+                // avec son numéro : l'appeler, et l'itinéraire, deux ronds côte à côte (la fiche tient sur un petit écran)
+                <span className="flex shrink-0 items-center gap-1.5">
+                  <RondAppel numero={fiche.m.telephone} nom={fiche.m.display_name} size={40} />
+                  <a href={versDe(fiche.p)} target="_blank" rel="noreferrer" onClick={() => tap()} aria-label={`Itinéraire vers ${fiche.m.display_name}`} className="presse flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-teinte text-white">
+                    <Navigation size={17} strokeWidth={2.6} />
+                  </a>
+                </span>
               ) : (
                 <a href={versDe(fiche.p)} target="_blank" rel="noreferrer" onClick={() => tap()} aria-label={`Itinéraire vers ${fiche.m.display_name}`} className="presse flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-teinte px-3 text-note font-bold text-white">
                   <Navigation size={14} strokeWidth={2.6} /> Itinéraire

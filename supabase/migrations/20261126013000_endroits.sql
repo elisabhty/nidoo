@@ -13,6 +13,8 @@ create table public.endroits (
   lat double precision not null check (lat between -90 and 90),
   lon double precision not null check (lon between -180 and 180),
   rayon_m integer not null default 150 check (rayon_m between 50 and 1000),
+  -- son numéro (la crèche, l'école), facultatif : des chiffres, un + au début (Elisa, 1ᵉʳ déc.)
+  telephone text check (telephone is null or telephone ~ '^\+?[0-9]{2,15}$'),
   created_at timestamptz not null default now()
 );
 create index endroits_family_idx on public.endroits (family_id);
