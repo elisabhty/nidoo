@@ -252,12 +252,10 @@ button:focus-visible, a:focus-visible { outline: 3px solid #6646CC; outline-offs
   backdrop-filter: blur(18px) saturate(150%);
   -webkit-backdrop-filter: blur(18px) saturate(150%);
 }
+/* un violet uni, sans reflet ni contour brillant, une ombre légère (Elisa, 1er déc.) */
 .glass-tinted {
-  background: linear-gradient(145deg, rgba(124,91,220,.96), rgba(96,64,199,.92));
-  border: 1px solid rgba(255,255,255,.28);
-  box-shadow: inset 0 1px 1px rgba(255,255,255,.4), inset 0 -1px 1px rgba(53,28,127,.15), 0 8px 24px -10px rgba(87,55,182,.5);
-  backdrop-filter: blur(16px) saturate(150%);
-  -webkit-backdrop-filter: blur(16px) saturate(150%);
+  background: #6842CE;
+  box-shadow: 0 4px 12px -6px rgba(87,55,182,.45);
 }
 .ios-toolbar-active {
   /* presque opaque : une photo ou une vidéo sombre qui passe dessous ne la grise plus (Elisa, 29 novembre) */

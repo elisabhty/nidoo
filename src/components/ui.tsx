@@ -47,7 +47,7 @@ export function Rond({ children, onClick, label, tint = false }: { children: Rea
         onClick()
       }}
       aria-label={label}
-      className={`presse flex h-11 min-w-11 items-center justify-center gap-1.5 rounded-full px-3 text-appel font-semibold ${tint ? 'glass-tinted text-white' : 'glass-control text-encre'}`}
+      className={`presse flex items-center justify-center gap-1.5 rounded-full text-appel font-semibold ${tint ? 'h-10 min-w-10 bg-teinte px-2.5 text-white shadow-[0_4px_12px_-6px_rgba(87,55,182,0.45)]' : 'h-11 min-w-11 glass-control px-3 text-encre'}`}
     >
       {children}
     </button>

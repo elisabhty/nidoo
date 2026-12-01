@@ -1,5 +1,5 @@
 import { ListPages, useListPage } from '../components/listNavigation'
-import { BookOpen, CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, Ellipsis, History, MapPin, Mic, Minus, Plus, ShoppingCart, Sparkles, Users, X } from 'lucide-react'
+import { BookOpen, CalendarDays, Check, ListChecks, ChevronDown, ChevronLeft, ChevronRight, Ellipsis, History, MapPin, Mic, Minus, Plus, ShoppingCart, Sparkles, Users, X } from 'lucide-react'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MutableRefObject, type ReactNode } from 'react'
 import { additionner, AUTRES, cle, completer, comprendre, decouperListe, ecrireArticle, estVague, historique, iconeDe, precisions, lireArticle, memeArticle, lireQte, moinsUn, plusUn, pourAllerAvec, qteCourte, qteLisible, RAYONS, rayonDe, retenir, souvent } from '../lib/courses'
 import { occasionProche, recetteDe, recettesAvec, recettesDe, recettesDuMoment, type Recette } from '../lib/recettes'
@@ -1801,7 +1801,13 @@ export default function Organize() {
                               })()}
                             </span>
                             {e.lieu && <LieuEvt lieu={e.lieu} endroits={state.endroits} />}
-                            {aPreparer > 0 && <span className="block text-note font-semibold text-peche-fonce">{actionsAPreparer(aPreparer)}</span>}
+                            {aPreparer > 0 && (
+                              // gris avec une petite liste ; en pêche seulement quand ça presse (aujourd'hui, demain)
+                              <span className={`mt-0.5 flex items-center gap-1 text-note ${at.getTime() - Date.now() < 2 * 86400000 ? 'font-semibold text-peche-fonce' : 'text-brume'}`}>
+                                <ListChecks size={13} strokeWidth={2.4} className="shrink-0" aria-hidden="true" />
+                                {actionsAPreparer(aPreparer)}
+                              </span>
+                            )}
                             {e.description && <span className="block truncate text-note text-brume">{e.description}</span>}
                           </span>
                           {e.members?.length ? <MemberStack ids={e.members} size={24} max={2} /> : null}<EventIcon event={e} size={32} className="shrink-0" />

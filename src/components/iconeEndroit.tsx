@@ -40,9 +40,10 @@ export function PastilleEndroit({ nom, size = 44, vivante = false }: { nom: stri
 export function LieuEvt({ lieu, endroits }: { lieu: string; endroits: readonly Endroit[] }) {
   const e = endroitNomme(lieu, endroits)
   return (
-    <span className="mt-0.5 flex items-start gap-1 text-note text-teinte-fonce">
-      {e ? <IconeEndroit nom={e.nom} size={12} sobre className="mt-[3px]" /> : <MapPin size={12} strokeWidth={2.4} className="mt-[3px] shrink-0" />}
-      <span className={`min-w-0 break-words ${e ? 'font-semibold' : ''}`}>{e ? e.nom : lieu}</span>
+    // le texte en gris, l'icône à la couleur du lieu (École en bleu) : le violet reste aux boutons (Elisa, 1er déc.)
+    <span className="mt-0.5 flex items-start gap-1 text-note text-brume">
+      {e ? <IconeEndroit nom={e.nom} size={12} className="mt-[3px]" /> : <MapPin size={12} strokeWidth={2.4} className="mt-[3px] shrink-0" />}
+      <span className={`min-w-0 break-words ${e ? 'font-medium' : ''}`}>{e ? e.nom : lieu}</span>
     </span>
   )
 }
