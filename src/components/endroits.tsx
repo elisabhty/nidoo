@@ -2,7 +2,7 @@
 // une adresse (cherchée dans la liste, déjà utilisée dans l'agenda, ma position ou celle d'un proche), la taille de la zone.
 // En haut, le lieu lui-même (Elisa, 26 novembre : « améliore l'UI UX de cette page ») : son image et son nom, puis, dès que
 // l'adresse est trouvée, la carte avec sa zone, qui suit la taille choisie.
-import { Check, Info, LocateFixed, MapPin, Radius, RefreshCw, Trash2 } from 'lucide-react'
+import { Check, Info, LocateFixed, RefreshCw, Trash2 } from 'lucide-react'
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import type { GeoJSONSource, Map as CarteML } from 'maplibre-gl'
 import { trouverPoint, type Suggestion } from '../lib/adresses'
@@ -221,10 +221,10 @@ export function EndroitSheet({ endroit, onClose, onFait }: { endroit?: Endroit; 
         </div>
       )}
 
-      {/* l'adresse : à taper (la liste propose), ou là où je suis, ou là où est un proche */}
+      {/* l'adresse : à taper (la liste propose), ou là où je suis, ou là où est un proche. L'épingle n'est que dans le
+          champ (Elisa, 1ᵉʳ déc. : « redondance de l'icône épingle ») ; les titres des deux cartes vont donc sans icône */}
       <section className="carte-evt mt-5 rounded-[20px] bg-carte p-4">
         <div className="mb-3 flex items-center gap-2.5">
-          <span className={tuile}><MapPin size={17} strokeWidth={2.3} /></span>
           <h3 className="min-w-0 flex-1 text-corps font-bold">Adresse</h3>
           {de === 'liste' || de === 'garde' ? (
             <span key="ok" className="anim-pop flex items-center gap-1 text-note font-semibold text-vert-fonce"><Check size={14} strokeWidth={3} /> Trouvée</span>
@@ -276,7 +276,6 @@ export function EndroitSheet({ endroit, onClose, onFait }: { endroit?: Endroit; 
       {/* la taille de la zone : elle se voit sur la carte, en haut */}
       <section className="carte-evt mt-3 rounded-[20px] bg-carte p-4">
         <div className="flex items-center gap-2.5">
-          <span className={tuile}><Radius size={17} strokeWidth={2.3} /></span>
           <h3 className="min-w-0 flex-1 text-corps font-bold">Taille de la zone</h3>
           <span key={rayon} className="anim-entre text-note font-semibold text-brume">{rayon} m autour</span>
         </div>
