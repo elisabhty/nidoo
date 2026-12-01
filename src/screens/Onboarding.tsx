@@ -1,6 +1,7 @@
 import { Check, ChevronLeft, ChevronRight, Copy, House as HouseIcon, KeyRound, LockKeyhole, Mail, Share, UsersRound } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { BulleCopie, LettresCode, useCopie } from '../components/copie'
+import { Orbite, TitreEcrit } from '../components/accueilOrbite'
 import House from '../components/House'
 import { Avatar } from '../components/ui'
 import { coeurs, confettis, feuxDArtifice, petille } from '../lib/fete'
@@ -353,14 +354,14 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
           {step === 'bonjour' && (
             <main className="ob-accueil">
               <div className="ob-accueil-intro">
-                <p className="ob-marque">Nidoo</p>
-                <div className="ob-mascotte">
+                {/* la famille et ce qu'elle partage tournent autour de Panda ; la promesse s'écrit lettre après lettre */}
+                <Orbite>
                   <button type="button" aria-label="Caresser Panda" onClick={(e) => (tap(), coeurs(e.currentTarget, 9), sauter(e.currentTarget.firstElementChild))}>
-                    <img src={PANDA('heureux')} alt="" width={150} height={150} className="relative w-full object-contain drop-shadow-xl" />
+                    <img src={PANDA('heureux')} alt="" width={150} height={150} className="relative w-full object-contain" />
                   </button>
-                </div>
-                <h1 className="ob-titre ob-accueil-titre outline-none">{T.home.headline} <span>{T.home.headline_accent}</span></h1>
-                <p className="ob-sous ob-promesse">{T.home.description}</p>
+                </Orbite>
+                <p className="ob-marque">Nidoo</p>
+                <TitreEcrit />
               </div>
               <div className="ob-actions">
                 <button
