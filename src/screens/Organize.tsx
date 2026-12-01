@@ -365,17 +365,13 @@ function LesAnniversaires({ annivs, manquent, onOuvrir, onAjouter }: { annivs: O
     return m ? <Avatar m={m} size={size} /> : <span className="flex items-center justify-center rounded-full bg-peche-doux" style={{ width: size, height: size }}><Art name="picto-gateau" size={Math.round(size * 0.68)} /></span>
   }
   return (
-    <section className="groupe mx-4 mb-5 overflow-hidden shadow-carte" aria-labelledby="agenda-annivs">
-      <button type="button" onClick={() => (tap(), setTous(true))} className="presse-ligne flex min-h-11 w-full items-center gap-2 px-3.5 pt-1.5 text-left">
-        <Art name="picto-gateau" size={26} />
-        <h2 id="agenda-annivs" className="flex-1 text-sous font-bold">Anniversaires</h2>
-        <ChevronRight size={18} className="text-teinte" aria-hidden="true" />
-      </button>
+    // plus de ligne « Anniversaires › » en haut (Elisa, 1er déc.) : elle redisait « Voir tous les anniversaires › »
+    <section className="groupe mx-4 mb-5 overflow-hidden shadow-carte" aria-label="Les anniversaires">
       {premier ? (
         <button
           type="button"
           onClick={() => (tap(), onOuvrir(premier))}
-          className="presse-ligne flex w-full items-center gap-3 px-3.5 pb-3 pt-1 text-left"
+          className="presse-ligne flex w-full items-center gap-3 px-3.5 py-3 text-left"
           aria-label={`${fete ? 'Aujourd’hui' : 'Prochain anniversaire'} : ${noms.join(' et ')}, le ${date(premier.at)}`}
         >
           <span className={`relative shrink-0 rounded-full ${fete ? 'ring-[3px] ring-[#F58B5C] ring-offset-2 ring-offset-carte' : ''}`}>{photo(premier, 50)}</span>
@@ -386,7 +382,7 @@ function LesAnniversaires({ annivs, manquent, onOuvrir, onAjouter }: { annivs: O
           <span className={`shrink-0 whitespace-nowrap text-sous font-bold ${fete ? 'text-peche-fonce' : 'text-teinte-fonce'}`}>{quand(premier.at)}</span>
         </button>
       ) : (
-        <p className="px-3.5 pb-3 text-note text-brume">Ajoute l’anniversaire de tes proches pour ne plus en oublier.</p>
+        <p className="flex items-center gap-2.5 px-3.5 py-3 text-note text-brume"><Art name="picto-gateau" size={30} /> Ajoute l’anniversaire de tes proches pour ne plus en oublier.</p>
       )}
       <button type="button" onClick={() => (tap(), setTous(true))} className="presse-ligne flex min-h-11 w-full items-center gap-2 border-t border-trait px-3.5 text-left text-sous font-semibold text-teinte-fonce">
         <CalendarDays size={17} strokeWidth={2.2} aria-hidden="true" />
