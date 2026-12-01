@@ -169,7 +169,7 @@ export function cercle(c: Point, rayon: number, cotes = 48): [number, number][] 
 
 /** Les tailles de zone qu'on propose (en mètres) : une maison, un groupe scolaire, un campus. */
 export const TAILLES = [
-  { rayon: 100, label: 'Petite' },
-  { rayon: RAYON, label: 'Moyenne' },
-  { rayon: 300, label: 'Grande' },
+  { rayon: 100, label: 'Petite', aide: 'Pour une maison ou un appartement.' },
+  { rayon: RAYON, label: 'Moyenne', aide: 'Pour une école, une crèche ou un bureau.' },
+  { rayon: 300, label: 'Grande', aide: 'Pour un campus ou une grande entreprise.' },
 ] as const

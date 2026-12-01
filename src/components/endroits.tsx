@@ -2,7 +2,7 @@
 // une adresse (cherchée dans la liste, déjà utilisée dans l'agenda, ma position ou celle d'un proche), la taille de la zone.
 // En haut, le lieu lui-même (Elisa, 26 novembre : « améliore l'UI UX de cette page ») : son image et son nom, puis, dès que
 // l'adresse est trouvée, la carte avec sa zone, qui suit la taille choisie.
-import { Check, LocateFixed, MapPin, Radius, Trash2 } from 'lucide-react'
+import { Check, Info, LocateFixed, MapPin, Radius, RefreshCw, Trash2 } from 'lucide-react'
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import type { GeoJSONSource, Map as CarteML } from 'maplibre-gl'
 import { trouverPoint, type Suggestion } from '../lib/adresses'
@@ -32,6 +32,7 @@ export function EndroitSheet({ endroit, onClose, onFait }: { endroit?: Endroit; 
   // le point : celui de l'adresse choisie dans la liste, ou la position de quelqu'un (« de » : qui, ou « liste »)
   const [point, setPoint] = useState<Point | null>(endroit ? { lat: endroit.lat, lon: endroit.lon, texte: endroit.adresse ?? '', de: 'garde' } : null)
   const [rayon, setRayon] = useState(endroit?.rayon_m ?? RAYON)
+  const rayonTouche = useRef(false)
   const [busy, setBusy] = useState(false)
   const [cherche, setCherche] = useState<string | null>(null)
   const [introuvable, setIntrouvable] = useState(false)
@@ -41,6 +42,10 @@ export function EndroitSheet({ endroit, onClose, onFait }: { endroit?: Endroit; 
   const propre = nomPropre(nom)
   const pris = !!propre && nomPris(propre, state.endroits, endroit?.id)
   const doublon = pris ? state.endroits.find((e) => e.id !== endroit?.id && cle(e.nom) === cle(propre)) : undefined
+  // un nouveau lieu au nom d'un lieu qu'on a déjà (« Crèche » une 2ᵉ fois) : on propose de mettre celui-là à jour
+  // (Elisa, 1ᵉʳ déc. : « quand on a le même nom de lieu, demander si on veut update ») plutôt que de bloquer
+  const maj = !endroit ? doublon : undefined
+  const cible = endroit ?? maj
   const libres = nomsLibres(state.endroits.filter((e) => e.id !== endroit?.id))
   // les lieux déjà écrits dans l'agenda (« 15 Rue André Lalande, 91000 Évry ») : souvent l'adresse qu'on veut nommer
   const lieuxConnus = useMemo(
@@ -55,7 +60,11 @@ export function EndroitSheet({ endroit, onClose, onFait }: { endroit?: Endroit; 
   const pointValable = !!point && memeAdresse(point.texte, adresse)
   const de = pointValable ? point!.de : null
   // un autre de nos lieux au même endroit (Maison et École à la même adresse) : on le dit, sans bloquer
-  const voisin = pointValable ? voisinDe(point!, rayon, state.endroits, endroit?.id) : null
+  const voisin = pointValable ? voisinDe(point!, rayon, state.endroits, cible?.id) : null
+  // en le mettant à jour, sa zone reste la sienne tant qu'on n'en choisit pas une autre
+  useEffect(() => {
+    if (maj && !rayonTouche.current) setRayon(maj.rayon_m)
+  }, [maj?.id]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const prendre = (p: Omit<Point, 'texte'>, texte: string) => {
     select()
@@ -77,7 +86,7 @@ export function EndroitSheet({ endroit, onClose, onFait }: { endroit?: Endroit; 
     }
   }
 
-  const manque = !propre ? 'le nom' : pris ? 'un autre nom' : !adresse.trim() && !pointValable ? 'l’adresse' : null
+  const manque = !propre ? 'le nom' : pris && !maj ? 'un autre nom' : !adresse.trim() && !pointValable ? 'l’adresse' : null
   const enregistrer = async () => {
     if (busy || manque) return
     setBusy(true)
@@ -93,25 +102,26 @@ export function EndroitSheet({ endroit, onClose, onFait }: { endroit?: Endroit; 
       return
     }
     const texte = adresse.trim() || null
-    const ancien = endroit?.nom
+    const ancien = cible?.nom
     const lat = pt.lat
     const lon = pt.lon
-    const provisoire: Endroit = { id: endroit?.id ?? `nouveau-${Date.now()}`, family_id: fid, nom: propre, adresse: texte, lat, lon, rayon_m: rayon, created_at: endroit?.created_at ?? new Date().toISOString() }
+    const nomFinal = maj ? maj.nom : propre
+    const provisoire: Endroit = { id: cible?.id ?? `nouveau-${Date.now()}`, family_id: fid, nom: nomFinal, adresse: texte, lat, lon, rayon_m: rayon, created_at: cible?.created_at ?? new Date().toISOString() }
     const ok = await run(
       async (a) => {
-        await a.enregistrerEndroit(fid, { id: endroit?.id, nom: propre, adresse: texte, lat, lon, rayon_m: rayon })
+        await a.enregistrerEndroit(fid, { id: cible?.id, nom: nomFinal, adresse: texte, lat, lon, rayon_m: rayon })
         // renommée : les événements qui avaient son ancien nom pour lieu prennent le nouveau
         if (ancien && cle(ancien) !== cle(propre)) {
           for (const e of state.events.filter((x) => x.lieu && cle(x.lieu) === cle(ancien))) await a.updateEvent(e.id, { lieu: propre }).catch(sautAuteur)
         }
       },
       undefined,
-      (st: FamilyState) => ({ ...st, endroits: endroit ? st.endroits.map((x) => (x.id === endroit.id ? provisoire : x)) : [...st.endroits, provisoire] }),
+      (st: FamilyState) => ({ ...st, endroits: cible ? st.endroits.map((x) => (x.id === cible.id ? provisoire : x)) : [...st.endroits, provisoire] }),
     )
     setBusy(false)
     if (!ok) return
     success()
-    onFait?.(propre)
+    onFait?.(nomFinal)
     onClose()
   }
 
@@ -119,9 +129,9 @@ export function EndroitSheet({ endroit, onClose, onFait }: { endroit?: Endroit; 
     if (!endroit) return
     const avecLui = state.events.filter((x) => x.lieu && cle(x.lieu) === cle(endroit.nom))
     if (!(await confirmer({
-      title: `Retirer « ${endroit.nom} » ?`,
-      message: state.endroitsPartages ? 'Il disparaît de « Nos lieux » pour toute la famille.' : 'Il disparaît de « Nos lieux » sur ce téléphone.',
-      confirm: 'Retirer le lieu',
+      title: `Supprimer « ${endroit.nom} » ?`,
+      message: state.endroitsPartages ? 'Il disparaît de « Nos lieux » pour toute la famille. Les événements gardent leur adresse.' : 'Il disparaît de « Nos lieux » sur ce téléphone. Les événements gardent leur adresse.',
+      confirm: 'Supprimer le lieu',
       destructive: true,
     }))) return
     const ok = await run(
@@ -139,8 +149,12 @@ export function EndroitSheet({ endroit, onClose, onFait }: { endroit?: Endroit; 
     onClose()
   }
 
-  const plein = !endroit && state.endroits.length >= ENDROITS_MAX
-  const puce = (on: boolean) => `presse choix-pop flex shrink-0 items-center gap-1.5 rounded-full py-[7px] text-[14.5px] font-semibold transition-colors duration-200 ${on ? 'bg-teinte text-white' : 'bg-doux text-encre'}`
+  const plein = !cible && state.endroits.length >= ENDROITS_MAX
+  // « trop violet » (Elisa, 1ᵉʳ déc.) : choisi = blanc, liseré violet ; le violet plein reste au seul bouton du bas
+  const puce = (on: boolean, surFond = false) =>
+    `presse choix-pop flex shrink-0 items-center gap-1.5 rounded-full py-[7px] text-[14.5px] font-semibold transition-[background-color,box-shadow,color] duration-200 ${on ? 'bg-carte text-teinte-fonce shadow-[inset_0_0_0_1.5px_#6842CE]' : surFond ? 'bg-carte text-encre shadow-[0_0_0_1px_rgba(80,50,130,0.07)]' : 'bg-doux text-encre'}`
+  const tuile = 'flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] bg-doux text-encre'
+  const taille = TAILLES.find((t) => t.rayon === rayon)
 
   return (
     <Sheet
@@ -150,20 +164,20 @@ export function EndroitSheet({ endroit, onClose, onFait }: { endroit?: Endroit; 
       onClose={() => !busy && onClose()}
       footer={
         <Btn onClick={() => void enregistrer()} disabled={busy || plein} manque={manque} onManque={() => (!propre || pris ? champNom.current?.focus() : document.querySelector<HTMLInputElement>('[aria-label="Adresse"]')?.focus())}>
-          {cherche === 'adresse' ? 'Je cherche l’adresse…' : busy ? 'Enregistrement…' : endroit ? 'Enregistrer' : 'Ajouter le lieu'}
+          {cherche === 'adresse' ? 'Je cherche l’adresse…' : busy ? 'Enregistrement…' : endroit ? 'Enregistrer' : maj ? (maj.nom.length <= 14 ? `Mettre à jour « ${maj.nom} »` : 'Mettre à jour le lieu') : 'Ajouter le lieu'}
         </Btn>
       }
     >
       {/* le lieu lui-même : son image (elle suit le nom : un cartable pour l'école), et sur la carte dès que l'adresse
           est trouvée, avec sa zone */}
-      <ApercuLieu nom={propre} point={pointValable ? point : null} rayon={rayon} />
+      <ApercuLieu nom={maj ? maj.nom : propre} point={pointValable ? point : null} rayon={rayon} />
 
-      <ChampRequis id={nomId} className="mt-5" label="Nom" aide="Il remplacera l’adresse dans « Où sont mes proches ? » et dans l’agenda." erreur={doublon ? `Un de vos lieux s’appelle déjà « ${doublon.nom} ».` : null}>
+      <ChampRequis id={nomId} className="mt-5" label="Nom" aide="Il remplacera l’adresse dans « Où sont mes proches ? » et dans l’agenda." erreur={doublon && !maj ? `Un de vos lieux s’appelle déjà « ${doublon.nom} ».` : null}>
         <input
           ref={champNom}
           id={nomId}
           aria-describedby={`${nomId}-aide`}
-          aria-invalid={pris || undefined}
+          aria-invalid={(pris && !maj) || undefined}
           className={CHAMP_REQUIS}
           placeholder="Ex. : École, Travail, Chez Mamie"
           maxLength={40}
@@ -178,7 +192,7 @@ export function EndroitSheet({ endroit, onClose, onFait }: { endroit?: Endroit; 
           {NOMS_COURANTS.filter((n) => libres.includes(n)).map((n) => {
             const on = cle(n) === cle(nom)
             return (
-              <button key={n} type="button" aria-pressed={on} onClick={() => (select(), setNom(n))} className={`${puce(on)} px-3`}>
+              <button key={n} type="button" aria-pressed={on} onClick={() => (select(), setNom(n))} className={`${puce(on, true)} px-3.5`}>
                 {n}
               </button>
             )
@@ -186,10 +200,31 @@ export function EndroitSheet({ endroit, onClose, onFait }: { endroit?: Endroit; 
         </div>
       )}
 
+      {maj && (
+        <div role="status" className="anim-entre carte-evt mt-3 flex items-start gap-3 rounded-[18px] bg-carte p-3.5">
+          <span className={`${tuile} mt-0.5`}><RefreshCw size={16} strokeWidth={2.4} /></span>
+          <div className="min-w-0 flex-1">
+            <p className="text-sous font-bold text-encre">« {maj.nom} » existe déjà</p>
+            <p className="mt-0.5 text-note text-brume">On le met à jour avec la nouvelle adresse ?{maj.adresse ? ` Aujourd’hui : ${maj.adresse.replace(/\b\d{5}\s+/, '')}.` : ''}</p>
+            <button
+              type="button"
+              onClick={() => {
+                tap()
+                champNom.current?.focus()
+                champNom.current?.select()
+              }}
+              className="presse -ml-1 mt-1 min-h-9 px-1 text-note font-semibold text-teinte-fonce"
+            >
+              Non, choisir un autre nom
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* l'adresse : à taper (la liste propose), ou là où je suis, ou là où est un proche */}
       <section className="carte-evt mt-5 rounded-[20px] bg-carte p-4">
         <div className="mb-3 flex items-center gap-2.5">
-          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] bg-teinte-doux text-teinte"><MapPin size={17} strokeWidth={2.3} /></span>
+          <span className={tuile}><MapPin size={17} strokeWidth={2.3} /></span>
           <h3 className="min-w-0 flex-1 text-corps font-bold">Adresse</h3>
           {de === 'liste' || de === 'garde' ? (
             <span key="ok" className="anim-pop flex items-center gap-1 text-note font-semibold text-vert-fonce"><Check size={14} strokeWidth={3} /> Trouvée</span>
@@ -220,9 +255,9 @@ export function EndroitSheet({ endroit, onClose, onFait }: { endroit?: Endroit; 
           onClick={() => void maPosition()}
           disabled={!!cherche}
           aria-pressed={de === 'moi'}
-          className={`presse mt-2.5 flex min-h-11 w-full items-center gap-2.5 rounded-[14px] px-3 text-left text-sous font-semibold transition-colors duration-200 disabled:opacity-60 ${de === 'moi' ? 'bg-teinte-doux text-teinte-fonce' : 'text-teinte-fonce'}`}
+          className={`presse mt-2.5 flex min-h-11 w-full items-center gap-2.5 rounded-[14px] px-3 text-left text-sous font-semibold transition-colors duration-200 disabled:opacity-60 ${de === 'moi' ? 'text-encre' : 'text-teinte-fonce'}`}
         >
-          {de === 'moi' ? <Check size={18} strokeWidth={3} className="shrink-0" /> : <LocateFixed size={18} strokeWidth={2.4} className={`shrink-0 ${cherche === 'moi' ? 'animate-pulse' : ''}`} />}
+          {de === 'moi' ? <Check size={18} strokeWidth={3} className="shrink-0 text-vert-fonce" /> : <LocateFixed size={18} strokeWidth={2.4} className={`shrink-0 ${cherche === 'moi' ? 'animate-pulse' : ''}`} />}
           <span className="min-w-0 flex-1">{cherche === 'moi' ? 'Je cherche ta position…' : de === 'moi' ? 'Là où tu es en ce moment' : 'Utiliser ma position actuelle'}</span>
         </button>
         {/* ou là où est un proche qui partage sa position (Papa à son bureau) */}
@@ -241,23 +276,40 @@ export function EndroitSheet({ endroit, onClose, onFait }: { endroit?: Endroit; 
       {/* la taille de la zone : elle se voit sur la carte, en haut */}
       <section className="carte-evt mt-3 rounded-[20px] bg-carte p-4">
         <div className="flex items-center gap-2.5">
-          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] bg-teinte-doux text-teinte"><Radius size={17} strokeWidth={2.3} /></span>
+          <span className={tuile}><Radius size={17} strokeWidth={2.3} /></span>
           <h3 className="min-w-0 flex-1 text-corps font-bold">Taille de la zone</h3>
-          <span key={rayon} className="anim-entre text-note font-semibold text-teinte-fonce">{rayon} m autour</span>
+          <span key={rayon} className="anim-entre text-note font-semibold text-brume">{rayon} m autour</span>
         </div>
-        <div className="mt-3 flex gap-1.5" role="group" aria-label="Taille de la zone">
-          {TAILLES.map((t) => (
-            <button key={t.rayon} type="button" aria-pressed={rayon === t.rayon} onClick={() => (select(), setRayon(t.rayon))} className={`${puce(rayon === t.rayon)} flex-1 justify-center px-2`}>
-              {t.label}
-            </button>
-          ))}
+        {/* un sélecteur à l'iOS : le choix en blanc sur un rail gris clair */}
+        <div className="mt-3 flex gap-1 rounded-full bg-doux p-1" role="group" aria-label="Taille de la zone">
+          {TAILLES.map((t) => {
+            const on = rayon === t.rayon
+            return (
+              <button
+                key={t.rayon}
+                type="button"
+                aria-pressed={on}
+                onClick={() => {
+                  select()
+                  rayonTouche.current = true
+                  setRayon(t.rayon)
+                }}
+                className={`presse flex min-h-9 flex-1 items-center justify-center rounded-full px-2 text-[14.5px] font-semibold transition-[background-color,box-shadow,color] duration-200 ${on ? 'bg-carte text-encre shadow-[0_1px_4px_rgba(57,38,87,0.16)]' : 'text-brume'}`}
+              >
+                {t.label}
+              </button>
+            )
+          })}
         </div>
-        <p className="mt-2.5 text-note text-brume">Plus grande pour un campus ou une grande entreprise.</p>
+        <p key={rayon} className="anim-entre mt-2.5 text-note text-brume">{taille?.aide ?? 'Plus grande pour un campus ou une grande entreprise.'}</p>
         {voisin && (
-          <p className="anim-entre mt-2.5 rounded-[12px] bg-teinte-doux px-3 py-2 text-note text-teinte-fonce">
-            {voisin.d < 40
-              ? `Même adresse que « ${voisin.e.nom} » : quand quelqu’un y sera, on ne lira qu’un des deux noms.`
-              : `Sa zone touche celle de « ${voisin.e.nom} » : entre les deux, on lira le lieu le plus proche.`}
+          <p className="anim-entre mt-2.5 flex gap-2 rounded-[12px] bg-doux px-3 py-2 text-note text-encre">
+            <Info size={15} strokeWidth={2.4} className="mt-[2px] shrink-0 text-brume" aria-hidden="true" />
+            <span>
+              {voisin.d < 40
+                ? `Même adresse que « ${voisin.e.nom} » : quand quelqu’un y sera, on ne lira qu’un des deux noms.`
+                : `Sa zone touche celle de « ${voisin.e.nom} » : entre les deux, on lira le lieu le plus proche.`}
+            </span>
           </p>
         )}
       </section>
@@ -267,9 +319,10 @@ export function EndroitSheet({ endroit, onClose, onFait }: { endroit?: Endroit; 
       )}
       {plein && <p className="mt-3 px-1 text-note font-semibold text-peche-fonce">Trente lieux au plus : retirez-en un d’abord.</p>}
 
+      {/* supprimer : un vrai bouton, bien visible (Elisa, 1ᵉʳ déc.), et toujours une confirmation avant */}
       {endroit && (
-        <button type="button" onClick={() => void retirer()} className="presse mx-auto mt-6 flex min-h-11 items-center gap-2 px-4 text-sous font-semibold text-rouge">
-          <Trash2 size={17} strokeWidth={2.3} /> Retirer ce lieu
+        <button type="button" onClick={() => void retirer()} className="presse mt-6 flex min-h-[52px] w-full items-center justify-center gap-2 rounded-[18px] bg-rouge/[0.08] text-corps font-semibold text-rouge">
+          <Trash2 size={18} strokeWidth={2.3} /> Supprimer ce lieu
         </button>
       )}
     </Sheet>
@@ -279,7 +332,7 @@ export function EndroitSheet({ endroit, onClose, onFait }: { endroit?: Endroit; 
 function PuceProche({ m, on, pale, classe, onClick }: { m: Member; on: boolean; pale: boolean; classe: string; onClick: () => void }) {
   return (
     <button type="button" onClick={onClick} aria-pressed={on} aria-label={`Là où est ${m.display_name}`} className={`${classe} py-1 pl-1 pr-3 ${pale && !on ? 'opacity-70' : ''}`}>
-      <span className={`flex shrink-0 rounded-full ${on ? 'ring-2 ring-white' : ''}`}>
+      <span className="flex shrink-0 rounded-full">
         <Avatar m={m} size={26} />
       </span>
       {m.display_name}

@@ -686,9 +686,9 @@ export function ChampRequis({ id, label, aide, children, className = '', compact
         <label htmlFor={id} className={`${compact ? 'text-sous' : 'text-corps'} font-semibold text-encre`}>
           {label}
         </label>
-        <span className="text-note font-semibold text-teinte-fonce">Obligatoire</span>
+        <span className="text-note text-brume">Obligatoire</span>
       </div>
-      <div className={`overflow-hidden rounded-[14px] border bg-carte focus-within:ring-2 ${erreur ? 'border-peche focus-within:border-peche focus-within:ring-peche/15' : 'border-teinte/25 focus-within:border-teinte focus-within:ring-teinte/15'}`}>{children}</div>
+      <div className={`overflow-hidden rounded-[14px] border bg-carte focus-within:ring-2 ${erreur ? 'border-peche focus-within:border-peche focus-within:ring-peche/15' : 'border-[#E3DFEB] focus-within:border-teinte focus-within:ring-teinte/15'}`}>{children}</div>
       {erreur ? (
         <p id={`${id}-aide`} role="alert" className="anim-entre mt-1.5 px-1 text-note font-semibold text-peche-fonce">
           {erreur}
