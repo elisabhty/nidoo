@@ -1728,8 +1728,9 @@ function FiltresSheet({ depart, compter, onClose, onAppliquer }: { depart: Filtr
         </Btn>
       }
     >
-      {/* le moment du repas (2 déc. : « filtre brunch ») */}
-      <div className="-mt-4">{groupe('Repas', ['brunch'])}</div>
+      {/* le moment du repas (2 déc. : « filtre brunch ») ; un peu d'air sous l'en-tête (Elisa, 2 déc. : « laisser un petit
+          espace en haut » — « Repas » collait au titre) */}
+      <div className="-mt-2">{groupe('Repas', ['brunch'])}</div>
       <section className="mt-5">
         <h3 className="mb-2 px-1 text-sous font-bold">Pour bébé</h3>
         <div className="flex flex-wrap gap-2">
