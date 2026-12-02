@@ -355,3 +355,12 @@ test('grossesse : ni lait cru, ni charcuterie crue, ni poisson cru ou fumé, ni 
   assert.equal(grossesseDe(r('Q01')).note, null)
   assert.ok(LES_RECETTES.filter((x) => x.regimes.includes('grossesse')).length >= 170)
 })
+
+test('le brunch : le sucré et le salé d’un brunch, en un filtre (Elisa, 2 déc.)', () => {
+  const brunch = LES_RECETTES.filter((x) => x.regimes.includes('brunch'))
+  assert.ok(brunch.length >= 25, `${brunch.length}`)
+  for (const id of ['F04', 'D01', 'D11', 'Q05', 'Q07', 'VG13', 'E03']) assert.ok(r(id).regimes.includes('brunch'), id)
+  for (const id of ['W04', 'Q01', 'F01']) assert.ok(!r(id).regimes.includes('brunch'), id)
+  // un filtre, pas une pastille de plus sur la fiche
+  assert.ok(brunch.every((x) => x.regimes.includes('brunch')))
+})

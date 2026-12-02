@@ -1334,7 +1334,9 @@ function FiltresSheet({ depart, compter, onClose, onAppliquer }: { depart: Filtr
         </Btn>
       }
     >
-      <section className="mt-1">
+      {/* le moment du repas (2 déc. : « filtre brunch ») */}
+      <div className="-mt-4">{groupe('Repas', ['brunch'])}</div>
+      <section className="mt-5">
         <h3 className="mb-2 px-1 text-sous font-bold">Pour bébé</h3>
         <div className="flex flex-wrap gap-2">
           {AGES_BEBE.map((a) => (

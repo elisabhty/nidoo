@@ -26,7 +26,7 @@
 
 import { cle } from './courses'
 
-export type Regime = 'vegetarien' | 'vegan' | 'pescetarien' | 'sansporc' | 'bebe' | 'diversification' | 'reequilibrage' | 'sansgluten' | 'lowcarb' | 'sanslactose' | 'keto' | 'grossesse'
+export type Regime = 'vegetarien' | 'vegan' | 'pescetarien' | 'sansporc' | 'bebe' | 'diversification' | 'reequilibrage' | 'sansgluten' | 'lowcarb' | 'sanslactose' | 'keto' | 'grossesse' | 'brunch'
 export type Objectif = 'leger' | 'proteines' | 'fibres' | 'equilibre' | 'sanssucre' | 'antiinflammatoire'
 
 /** Dans l'ordre où Elisa les a demandés (pescétarien et sans porc : la revue du 1er déc.). */
@@ -43,6 +43,7 @@ export const REGIMES: { key: Regime; label: string; emoji: string }[] = [
   { key: 'sanslactose', label: 'Sans lactose', emoji: '🥛' },
   { key: 'keto', label: 'Cétogène', emoji: '🥑' },
   { key: 'grossesse', label: 'Grossesse', emoji: '🤰' },
+  { key: 'brunch', label: 'Brunch', emoji: '🥞' },
 ]
 export const OBJECTIFS: { key: Objectif; label: string; emoji: string }[] = [
   { key: 'leger', label: 'Léger', emoji: '🪶' },
@@ -163,6 +164,7 @@ export function pastillesDe(r: { regimes: Regime[] }): Regime[] {
   if (a.has('keto')) sans.add('lowcarb')
   // grossesse : un filtre, pas une pastille sur chaque fiche
   sans.add('grossesse')
+  sans.add('brunch')
   return REGIMES.map((x) => x.key).filter((k) => a.has(k) && !sans.has(k))
 }
 
@@ -229,3 +231,11 @@ export function grossesseDe(r: { id: string; cat: string; ingredients: { nom: st
   const conseils = [...ALCOOL.filter(([m]) => contient(noms, m)).map(([, c]) => c), ...(PRECAUTION_GROSSESSE[r.id] ? [PRECAUTION_GROSSESSE[r.id]] : [])]
   return { ok: true, note: conseils.length ? `Enceinte : ${conseils.join(' ; ')}.` : null }
 }
+
+/** Le brunch (Elisa, 2 déc. : « filtre brunch ») : le sucré (crêpes, gaufres, pancakes, brioche, porridge, fruits,
+ *  chocolat chaud) et le salé (œufs, quiches, cake salé, croque, saumon fumé, tortilla, chakchouka) qu'on pose sur
+ *  la table d'un brunch, et le brunch tout prêt. */
+export const BRUNCH = new Set([
+  'F04', 'D01', 'D02', 'D04', 'D11', 'D18', 'D19', 'D21', 'D27', 'VG13', 'VG14', 'VG15', 'EQ04', 'BB07',
+  'Q05', 'Q40', 'Q06', 'Q07', 'Q28', 'Q29', 'Q20', 'E03', 'E08', 'ES1', 'TN3', 'KT04', 'KT07',
+])
