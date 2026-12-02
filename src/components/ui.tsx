@@ -494,7 +494,7 @@ export function Btn({
         }}
         disabled={disabled}
         aria-disabled={incomplet || undefined}
-        className={`presse flex min-h-[52px] py-3 leading-snug shrink-0 w-full items-center justify-center gap-2 rounded-full px-5 text-corps font-bold btn-desactive ${incomplet ? 'btn-incomplet' : ''} ${incomplet && dit ? 'secoue' : ''} ${styles}`}
+        className={`presse flex min-h-[52px] py-3 leading-snug shrink-0 w-full items-center justify-center gap-2 rounded-full px-5 text-corps font-bold ${kind === 'plein' ? 'btn-desactive' : 'disabled:opacity-50'} ${incomplet ? 'btn-incomplet' : ''} ${incomplet && dit ? 'secoue' : ''} ${styles}`}
       >
         {children}
       </button>

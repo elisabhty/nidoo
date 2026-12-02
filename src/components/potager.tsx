@@ -258,16 +258,19 @@ function SowSheet({ plot, onClose, onShop }: { plot: number; onClose: () => void
               onClick={async () => {
                 if (verrou.current) return
                 verrou.current = true
-                setEnCours(true)
                 try {
+                  // (la question d'abord : la liste ne pâlit pas derrière la fenêtre)
                   if (!have) {
                     const ok = await confirmer({
                       title: `Semer : ${p.name}`,
                       message: `L’achat coûte ${cost} étoiles de la famille. Les graines seront semées dans la parcelle ${plot + 1}.`,
                       confirm: 'Acheter et semer',
                     })
-                    if (!ok || !(await run((a) => a.buyItem(family.id, key)))) return
+                    if (!ok) return
+                    setEnCours(true)
+                    if (!(await run((a) => a.buyItem(family.id, key)))) return
                   }
+                  setEnCours(true)
                   if (await run((a) => a.plant(family.id, plot, p.key))) {
                     success()
                     onClose()

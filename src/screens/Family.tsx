@@ -628,14 +628,18 @@ function InvitationFamille({ places, onClose, onContacter }: { places: number; o
     }
   }
 
+  // La question posée, rien ne bouge derrière (Elisa, 2 déc. : « souvent, les deux boutons restent appuyés ») : avant,
+  // « Partager l'invitation » et « Copier le code » passaient au violet pâle (désactivés) tant que la fenêtre de
+  // confirmation était ouverte. Le renouvellement lui-même ne les grise pas non plus : la flèche du lien tourne.
+  const [renouvellement, setRenouvellement] = useState(false)
   async function changerCode() {
     if (enCours.current) return
     enCours.current = true
-    setAction('code')
     try {
       // (Elisa, 2 déc. : « Renouveler » plutôt que « Créer un nouveau code », une petite fenêtre au milieu, pas de rouge :
       // ce n'est pas une suppression)
       if (await confirmer({ title: 'Renouveler le code ?', message: 'L’ancien code sera désactivé. Le nouveau sera valable 7 jours.', confirm: 'Renouveler le code', icone: <RefreshCw size={24} strokeWidth={2.3} /> })) {
+        setRenouvellement(true)
         if (await run((a) => a.renewInvite(family.id))) {
           success()
           setRenouvele((n) => n + 1)
@@ -643,7 +647,7 @@ function InvitationFamille({ places, onClose, onContacter }: { places: number; o
       }
     } finally {
       enCours.current = false
-      setAction(null)
+      setRenouvellement(false)
     }
   }
 
@@ -697,7 +701,7 @@ function InvitationFamille({ places, onClose, onContacter }: { places: number; o
                 </Btn>
                 <div aria-live="polite" className="sr-only">{codeCopie ? 'Code d’invitation copié' : ''}</div>
                 <button type="button" className="presse mt-1 flex min-h-11 items-center gap-1.5 rounded-lg px-1 text-note font-bold text-teinte-fonce" disabled={!!action} onClick={() => void changerCode()}>
-                  <RefreshCw size={15} aria-hidden="true" /> Renouveler le code
+                  <RefreshCw size={15} aria-hidden="true" className={renouvellement ? 'animate-spin' : ''} /> {renouvellement ? 'Renouvellement…' : 'Renouveler le code'}
                 </button>
               </>
             )}
