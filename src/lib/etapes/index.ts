@@ -80,7 +80,7 @@ export function attenteDe(texte: string, four = false): Attente | null {
 }
 
 // des espaces insécables : « : », « ; », « 20 min » ne partent jamais seuls à la ligne
-const net = (t: string) =>
+export const net = (t: string) =>
   t
     .replace(/ ([:;!?»])/g, '\u00a0$1')
     .replace(/« /g, '«\u00a0')

@@ -26,7 +26,7 @@
 
 import { cle } from './courses'
 
-export type Regime = 'vegetarien' | 'vegan' | 'pescetarien' | 'sansporc' | 'bebe' | 'diversification' | 'reequilibrage' | 'sansgluten' | 'lowcarb' | 'sanslactose' | 'keto'
+export type Regime = 'vegetarien' | 'vegan' | 'pescetarien' | 'sansporc' | 'bebe' | 'diversification' | 'reequilibrage' | 'sansgluten' | 'lowcarb' | 'sanslactose' | 'keto' | 'grossesse'
 export type Objectif = 'leger' | 'proteines' | 'fibres' | 'equilibre' | 'sanssucre' | 'antiinflammatoire'
 
 /** Dans l'ordre où Elisa les a demandés (pescétarien et sans porc : la revue du 1er déc.). */
@@ -42,6 +42,7 @@ export const REGIMES: { key: Regime; label: string; emoji: string }[] = [
   { key: 'lowcarb', label: 'Low carb', emoji: '🥩' },
   { key: 'sanslactose', label: 'Sans lactose', emoji: '🥛' },
   { key: 'keto', label: 'Cétogène', emoji: '🥑' },
+  { key: 'grossesse', label: 'Grossesse', emoji: '🤰' },
 ]
 export const OBJECTIFS: { key: Objectif; label: string; emoji: string }[] = [
   { key: 'leger', label: 'Léger', emoji: '🪶' },
@@ -160,6 +161,8 @@ export function pastillesDe(r: { regimes: Regime[] }): Regime[] {
   if (a.has('vegetarien')) ['pescetarien', 'sansporc'].forEach((x) => sans.add(x as Regime))
   if (a.has('pescetarien')) sans.add('sansporc')
   if (a.has('keto')) sans.add('lowcarb')
+  // grossesse : un filtre, pas une pastille sur chaque fiche
+  sans.add('grossesse')
   return REGIMES.map((x) => x.key).filter((k) => a.has(k) && !sans.has(k))
 }
 
@@ -176,4 +179,53 @@ export function pourAge(r: { age: number | null }, cle: string | null): boolean 
   return !!a && r.age !== null && r.age <= a.max
 }
 /** Ce qui ne se donne pas à un bébé : les objectifs de poids et les régimes « adultes ». */
-export const PAS_POUR_BEBE: (Regime | Objectif)[] = ['leger', 'lowcarb', 'keto', 'reequilibrage', 'antiinflammatoire']
+export const PAS_POUR_BEBE: (Regime | Objectif)[] = ['leger', 'lowcarb', 'keto', 'reequilibrage', 'antiinflammatoire', 'grossesse']
+
+// Grossesse (Elisa, 2 déc. : « ajoute filtre grossesse »). Les repères de Santé publique France et de sante.fr
+// (listériose, toxoplasmose, salmonellose, zéro alcool) : pas de lait cru ni de fromages au lait cru, à pâte molle ou
+// à pâte pressée non cuite (reblochon, raclette, chèvre) — les pâtes pressées cuites (comté, emmental, parmesan)
+// vont ; pas de charcuterie crue (jambon cru, saucisson, rosette), de foie gras, de poisson cru ou fumé, de
+// coquillages crus, de crustacés décortiqués vendus cuits servis froids, de graines germées crues ; des œufs, de la
+// viande et du poisson bien cuits ; et pas d'alcool, même cuit (la cuisson n'en retire pas tout).
+// Une recette va, n'y va pas, ou va avec une précaution (« remplace le vin blanc par du bouillon ») qui s'affiche
+// dans sa fiche quand le filtre est choisi.
+const RISQUE_GROSSESSE: [RegExp, string][] = [
+  [re('reblochon|fromage a raclette|chevre|camembert|brie|roquefort|bleu|munster|maroille|morbier|mont d or|lait cru'), 'fromage au lait cru ou à pâte molle'],
+  [re('jambon cru|rosette|saucisson|rillette|pate de campagne'), 'charcuterie crue'],
+  [re('foie gra'), 'foie gras'],
+  [re('saumon fume|truite fumee|tarama'), 'poisson fumé ou cru'],
+  [re('huitre'), 'huîtres crues'],
+  [re('pousse de soja'), 'graines germées crues'],
+]
+const NON_GROSSESSE: Record<string, string> = {
+  Q02: 'œufs à peine cuits', D08: 'œufs crus', D09: 'œufs crus', D24: 'œufs peu cuits', SG01: 'poisson cru', SG02: 'poisson cru',
+  E04: 'crevettes cuites servies froides', F13: 'viande peu cuite', W04: 'vin', FR1: 'vin', BE1: 'bière', W09: 'vin et kirsch',
+}
+const OEUFS_CUITS = 'fais bien cuire les œufs, jaune compris'
+const VIANDE_CUITE = 'fais cuire la viande à cœur, sans la laisser rosée'
+const PRECAUTION_GROSSESSE: Record<string, string> = {
+  MA3: OEUFS_CUITS, TN1: OEUFS_CUITS, TN2: OEUFS_CUITS, TN3: OEUFS_CUITS, Q29: OEUFS_CUITS, SG03: OEUFS_CUITS, Q07: OEUFS_CUITS, F04: OEUFS_CUITS,
+  FR3: VIANDE_CUITE, F03: VIANDE_CUITE, W19: VIANDE_CUITE, F10: VIANDE_CUITE,
+  F09: 'fais cuire le filet à cœur, sans le laisser rosé',
+  Q22: 'râpe toi-même un comté ou un emmental plutôt qu’un fromage râpé en sachet',
+}
+// l'alcool qu'on peut retirer ou remplacer
+const ALCOOL: [RegExp, string][] = [
+  [re('vin blanc|vin rouge|vin'), 'remplace le vin par du bouillon'],
+  [re('biere|biere brune'), 'remplace la bière par de l’eau pétillante bien froide'],
+  [re('rhum'), 'sans le rhum'],
+  [re('kirsch'), 'sans le kirsch'],
+  [re('amaretto'), 'sans l’amaretto'],
+  [re('cidre'), 'remplace le cidre par du jus de pomme'],
+]
+/** Pendant la grossesse : la recette va-t-elle, et avec quelle précaution ? (ok : false avec la raison, sinon la précaution s'il y en a une) */
+export function grossesseDe(r: { id: string; cat: string; ingredients: { nom: string }[] }): { ok: boolean; note: string | null } {
+  if (r.cat === 'bebe' || r.cat === 'liste') return { ok: false, note: null }
+  const noms = r.ingredients.map((i) => cle(i.nom))
+  // le jambon cru du filet mignon en croûte cuit 30 min au four : il ne compte pas
+  const risque = RISQUE_GROSSESSE.find(([m], n) => contient(noms, m) && !(r.id === 'F09' && n === 1))
+  if (risque) return { ok: false, note: `Pas pendant la grossesse : ${risque[1]}.` }
+  if (NON_GROSSESSE[r.id]) return { ok: false, note: `Pas pendant la grossesse : ${NON_GROSSESSE[r.id]}.` }
+  const conseils = [...ALCOOL.filter(([m]) => contient(noms, m)).map(([, c]) => c), ...(PRECAUTION_GROSSESSE[r.id] ? [PRECAUTION_GROSSESSE[r.id]] : [])]
+  return { ok: true, note: conseils.length ? `Enceinte : ${conseils.join(' ; ')}.` : null }
+}

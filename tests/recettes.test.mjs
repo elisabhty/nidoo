@@ -341,3 +341,17 @@ test('les quantités en cuisine : ½ plutôt que 0,5 (Elisa, 2 déc.)', async ()
   const bolo = lignesDe(r('Q01'), 1, 1)
   assert.ok(bolo.lignes.every((l) => !/\d,5 pi/.test(l.besoin)), bolo.lignes.map((l) => l.besoin).join(' / '))
 })
+
+test('grossesse : ni lait cru, ni charcuterie crue, ni poisson cru ou fumé, ni œufs peu cuits, ni alcool (Elisa, 2 déc.)', async () => {
+  const { grossesseDe } = await loadTs('src/lib/regimes.ts')
+  const avec = (id) => r(id).regimes.includes('grossesse')
+  for (const id of ['Q01', 'Q09', 'Q05', 'W01', 'D03', 'VG04', 'F09']) assert.ok(avec(id), id)
+  for (const id of ['Q02', 'W04', 'W07', 'W08', 'D08', 'D09', 'D24', 'E01', 'E02', 'E03', 'SG01', 'SG02', 'F13', 'TH1']) assert.ok(!avec(id), id)
+  assert.ok(LES_RECETTES.filter((x) => x.cat === 'bebe').every((x) => !x.regimes.includes('grossesse')))
+  // ce qui se fait enceinte, avec une précaution écrite dans la fiche
+  assert.match(grossesseDe(r('Q12')).note, /vin par du bouillon/)
+  assert.match(grossesseDe(r('MA3')).note, /jaune compris/)
+  assert.match(grossesseDe(r('D01')).note, /sans le rhum/)
+  assert.equal(grossesseDe(r('Q01')).note, null)
+  assert.ok(LES_RECETTES.filter((x) => x.regimes.includes('grossesse')).length >= 170)
+})

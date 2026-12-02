@@ -5,10 +5,10 @@ import { lookOf } from '../lib/look'
 import { memeArticle, moinsUn, plusUn, qteLisible } from '../lib/courses'
 import { CATEGORIES, chercherRecettes, photoDe, OCCASIONS, LES_RECETTES, PAYS, preparons, recettesDuMonde, recettesRapides, REGIONS, lignesDe, occasionsAVenir, portionsFamille, recettesDe, recettesDuMoment, service, type Categorie, type Ligne, type Occasion, type Recette } from '../lib/recettes'
 import { useSauvegardees } from '../lib/recettesSauvegardees'
-import { AGES_BEBE, convient, desAge, OBJECTIFS, PAS_POUR_BEBE, pastillesDe, pourAge, REGIMES, type Objectif, type Regime } from '../lib/regimes'
+import { AGES_BEBE, convient, desAge, grossesseDe, OBJECTIFS, PAS_POUR_BEBE, pastillesDe, pourAge, REGIMES, type Objectif, type Regime } from '../lib/regimes'
 import { useHome } from '../lib/store'
 import { Avatar, Btn, Confettis, Segments, Sheet } from './ui'
-import { attentionDe, chrono, duree, fourDe, preparationDe, tempsDe, type Attente, type Feu, type Preparation } from '../lib/etapes'
+import { attentionDe, chrono, duree, fourDe, net, preparationDe, tempsDe, type Attente, type Feu, type Preparation } from '../lib/etapes'
 import { astucesPour, BONS_REFLEXES_BEBE, type Astuce } from '../lib/etapes/astuces'
 import { arreter, lancer, mettreEnPause, reprendre, resteDe, useMinuteur, useMinuteurs } from '../lib/minuteurs'
 
@@ -879,6 +879,9 @@ export function RecetteSheet({ recette, onClose, onAjouter, onAjouterUn, dejaDan
     [recette, prep],
   )
   const aide: AideCourses = { deja: dejaDansLaListe, ajouter: onAjouterUn }
+  // le filtre « Grossesse » choisi : la précaution pour une future maman passe avant la ligne habituelle
+  const enceinte = vue.regimes.includes('grossesse') && !!grossesseDe(recette).note
+  const attention = enceinte ? net(grossesseDe(recette).note!) : attentionDe(recette)
   const extras = [...new Set(astuces.flatMap((a) => a.ajouts))]
   const [onglet, setOnglet] = useState<'ingredients' | 'preparation'>(preparationDe(recette.id) ? ongletInitial : 'ingredients')
   const [faites, setFaites] = useState<number[]>([])
@@ -1057,11 +1060,12 @@ export function RecetteSheet({ recette, onClose, onAjouter, onAjouterUn, dejaDan
         </div>
       )}
 
-      {/* pas pour tout le monde (œufs crus, poisson cru…) : une ligne discrète, sans bloc de couleur */}
-      {attentionDe(recette) && (
+      {/* pas pour tout le monde (œufs crus, poisson cru…) : une ligne discrète, sans bloc de couleur ; avec le filtre
+          « Grossesse » (2 déc.), la précaution à prendre enceinte (« remplace le vin blanc par du bouillon ») */}
+      {attention && (
         <p className="mt-2.5 flex items-start gap-1.5 px-1 text-note text-brume">
-          <CircleAlert size={14} strokeWidth={2.6} className="mt-[3px] shrink-0" aria-hidden="true" />
-          <span>{attentionDe(recette)}</span>
+          {enceinte ? <span className="mt-px shrink-0 text-[14px] leading-5" aria-hidden="true">🤰</span> : <CircleAlert size={14} strokeWidth={2.6} className="mt-[3px] shrink-0" aria-hidden="true" />}
+          <span>{attention}</span>
         </p>
       )}
 
@@ -1340,6 +1344,8 @@ function FiltresSheet({ depart, compter, onClose, onAppliquer }: { depart: Filtr
           ))}
         </div>
       </section>
+      {groupe('Future maman', ['grossesse'])}
+      <p className="mt-2 px-1 text-mini leading-snug text-brume">Ni lait cru, ni charcuterie crue, ni poisson cru ou fumé, ni œufs peu cuits, ni alcool : quand une recette demande une précaution, elle est écrite dans sa fiche.</p>
       {groupe('Régime alimentaire', REGIME_ALIMENTAIRE)}
       {groupe('Préférences nutritionnelles', PREFERENCES)}
       <p className="mt-5 px-1 text-mini text-brume">Des repères indicatifs, tirés des ingrédients et des recommandations du PNNS ; pour un régime médical, demande l’avis d’un professionnel.</p>

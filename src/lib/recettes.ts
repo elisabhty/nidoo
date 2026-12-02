@@ -6,7 +6,7 @@ import { cle, ecrireQte, fiche, memeArticle, type Fiche } from './courses'
 import { FORMATS, PIECES, PORTIONS, RECETTES } from './recettesDonnees'
 import { joursSpeciaux } from './joursSpeciaux'
 import { ETIQUETTES_EXISTANTES, RECETTES_REGIMES } from './recettesRegimes'
-import { etiquettes, regimesDeduits, type Objectif, type Regime } from './regimes'
+import { etiquettes, grossesseDe, regimesDeduits, type Objectif, type Regime } from './regimes'
 import { preparationDe } from './etapes'
 
 export type Unite = 'g' | 'kg' | 'cl' | 'ml' | 'l' | 'pce' | 'tranche' | 'gousse' | 'botte' | 'rouleau' | 'boule' | 'pot' | 'cas' | 'cac'
@@ -135,6 +135,8 @@ export const LES_RECETTES: Recette[] = `${RECETTES.trim()}\n\n${RECETTES_REGIMES
     const DEDUITS: Regime[] = ['vegetarien', 'vegan', 'pescetarien', 'sansporc', 'sansgluten', 'sanslactose']
     const regimes = [...lu.regimes, ...donne.regimes.filter((x) => !DEDUITS.includes(x))]
     if (regimes.includes('keto') && !regimes.includes('lowcarb')) regimes.push('lowcarb')
+    // grossesse (2 déc.) : d'après les ingrédients et la façon de cuire (œufs crus, poisson cru, viande rosée)
+    if (grossesseDe(r).ok) regimes.push('grossesse')
     // anti-inflammatoire : un repère pour les grands, pas pour les recettes de bébé
     const objectifs = [...lu.objectifs.filter((x) => x !== 'antiinflammatoire' || r.cat !== 'bebe'), ...donne.objectifs.filter((x) => x !== 'sanssucre' && x !== 'antiinflammatoire')]
     return r.cat === 'liste' ? { ...r, regimes: [], objectifs: [], age: null } : { ...r, regimes, objectifs, age: donne.age }
