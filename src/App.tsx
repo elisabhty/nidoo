@@ -15,7 +15,7 @@ import { ecouterWidgets, oublierWidgets, synchroniserWidgets } from './lib/widge
 import { ecouterRituels, planifierRituels } from './lib/rituels'
 import { ecouterMinuteurs } from './lib/minuteurs'
 import { demanderInviter, demanderOrganiser, demandeDuChemin, useDemandeOuEst } from './lib/demandes'
-import { OuEstPage } from './components/ouEst'
+import { OuEstPage, SuiviPosition } from './components/ouEst'
 import { chargerMapLibre, prechargerCarte } from './lib/fondCarte'
 import { suivreProchain } from './lib/direct'
 import { codeExpire, codeValable, resteAvantExpiration, voitLeCode } from './lib/invitation'
@@ -250,6 +250,8 @@ export default function App() {
         {status === 'ready' && !state && (requests.length ? <Waiting /> : <Onboarding />)}
         {status === 'ready' && state && (
           <>
+            {/* le partage en arrière-plan coupé : la position se remet à jour à chaque ouverture de l'appli */}
+            <SuiviPosition key={`suivi-${state.family.id}`} />
             <div ref={panes} className="nidoo-panes h-full" key={state.family.id}>
               <div id="nidoo-tab-maison" data-tab="maison" hidden={tab !== 'maison'} className="h-full"><Home go={go} ouvrirPublication={ouvrirPublication} active={tab === 'maison'} /></div>
               {visited.includes('fil') && <div id="nidoo-tab-fil" data-tab="fil" hidden={tab !== 'fil'} className="h-full">

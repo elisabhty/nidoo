@@ -84,18 +84,25 @@ const ACTION = 'presse flex min-h-11 shrink-0 items-center px-2.5 text-corps fon
 
 /** Les deux lignes de « Ma position ». Je partage : la première ouvre les réglages. Je ne partage pas : « Activer »
  *  (la carte, sous le plan, le propose aussi, avec la durée). La seconde ligne n'existe que dans l'appli iPhone, la
- *  seule à suivre appli fermée : « Activer » ouvre les Réglages de l'iPhone (Position › Toujours). */
-export function MaPosition({ moi, natif, auto, occupe, onReglages, onActiver }: {
+ *  seule à suivre appli fermée : un interrupteur (Elisa, 2 déc. : « on doit pouvoir modifier le partage en
+ *  arrière-plan ») — coupé, l'iPhone ne suit plus mes déplacements appli fermée ; remis, et si l'iPhone ne l'autorise
+ *  pas encore (« Toujours »), il le demande, ou ouvre ses Réglages. */
+export function MaPosition({ moi, natif, auto, arriere: voulu, occupe, onReglages, onActiver, onArriere }: {
   moi: Position | null
   /** dans l'appli iPhone */
   natif: boolean
   auto: Autorisation | null
+  /** le partage en arrière-plan est voulu (sur ce téléphone) */
+  arriere: boolean
   /** on cherche ma position (je viens de toucher « Activer ») */
   occupe: boolean
   onReglages: () => void
   onActiver: () => void
+  onArriere: (oui: boolean) => void
 }) {
-  const etat = etatPartage(moi, { natif, autorisation: auto })
+  // en arrière-plan pour de vrai : voulu, et autorisé par l'iPhone (« Toujours »)
+  const enArriere = auto === 'toujours' && voulu
+  const etat = etatPartage(moi, { natif, autorisation: auto === 'toujours' && !voulu ? 'active' : auto })
   const refusee = natif && auto === 'refusee'
   const arriere = !!moi && natif && (auto === 'active' || auto === 'toujours' || auto === 'refusee')
   return (
@@ -140,22 +147,22 @@ export function MaPosition({ moi, natif, auto, occupe, onReglages, onActiver }: 
               <RefreshCw size={20} strokeWidth={2.4} />
             </Tuile>
           )}
-          <span className={`${LIGNE} ${auto === 'toujours' ? 'pr-3.5' : 'pr-1.5'}`}>
+          <span className={`${LIGNE} ${refusee ? 'pr-1.5' : 'pr-3.5'}`}>
             <span className="min-w-0 flex-1">
               {/* (un trait d'union qui ne coupe pas : jamais « plan » seul à la ligne) */}
               <span className="block text-corps font-semibold">{refusee ? 'Accès à ta position' : 'Partage en arrière\u2011plan'}</span>
-              <span className={`block text-note ${auto === 'toujours' ? 'font-semibold text-vert-fonce' : 'text-brume'}`}>
-                {auto === 'toujours' ? 'Activé' : refusee ? 'Refusé dans les Réglages de l’iPhone' : 'Désactivé'}
-              </span>
+              {/* ce que fait l'interrupteur (où il en est, la première ligne le dit déjà) */}
+              <span className="block text-note text-brume">{refusee ? 'Refusé dans les Réglages de l’iPhone' : 'Même quand NIDOO est fermé'}</span>
             </span>
-            {auto !== 'toujours' && (
+            {!refusee && <Switch on={enArriere} label="Partage en arrière-plan" onChange={onArriere} />}
+            {refusee && (
               <a
                 href="app-settings:"
                 onClick={() => tap()}
                 className={ACTION}
-                aria-label={refusee ? 'Ouvrir les Réglages de l’iPhone pour redonner l’accès à ta position' : 'Activer le partage en arrière-plan : ouvre les Réglages de l’iPhone (Position, puis Toujours)'}
+                aria-label="Ouvrir les Réglages de l’iPhone pour redonner l’accès à ta position"
               >
-                {refusee ? 'Réglages' : 'Activer'}
+                Réglages
               </a>
             )}
           </span>

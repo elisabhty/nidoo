@@ -15,7 +15,7 @@ import { chargerMapLibre, urlStyleCarte } from '../lib/fondCarte'
 import { avantLesNoms, cadrer, choisirRelief, COUCHE_BATIMENTS, coucheBatiments, LUMIERE, MONDE, PENTE, PENTE_MAX, penteMax, reliefChoisi, SEUIL_3D, type Camera } from '../lib/relief'
 import { select, success, tap } from '../lib/haptic'
 import { scenesDejaVues } from '../lib/scenes'
-import { ancienne, autorisation, cadre, distance, ilYA, libelle, lirePosition, messagePosition, POSITION_DEMO, suivre, texteDistance, type Autorisation } from '../lib/localisation'
+import { ancienne, arrierePlanVoulu, autorisation, cadre, distance, ilYA, libelle, lirePosition, messagePosition, POSITION_DEMO, suivre, texteDistance, vouloirArrierePlan, type Autorisation } from '../lib/localisation'
 import { enCours, finDuree, prochaineFin, texteJusqua, type Duree } from '../lib/positions'
 import { NATIF_IOS } from '../lib/pont'
 import { lienAppel } from '../lib/telephone'
@@ -81,8 +81,9 @@ function usePartager() {
     try {
       const p = api.mode === 'local' ? POSITION_DEMO : await lirePosition()
       const ok = await run((a) => a.partagerPosition(state.family.id, p, reglages))
-      // l'iPhone suit ensuite les déplacements, même appli fermée (il demande « Toujours » la première fois)
-      if (ok && premiereFois) await suivre(true)
+      // l'iPhone suit ensuite les déplacements, même appli fermée (il demande « Toujours » la première fois), sauf si
+      // on a coupé le partage en arrière-plan
+      if (ok && premiereFois) await suivre(arrierePlanVoulu())
       return ok
     } catch (e) {
       toast(messagePosition(e), 'err')
@@ -143,14 +144,51 @@ export function OuEstApercu({ onOuvrir }: { onOuvrir: () => void }) {
   )
 }
 
-/** Dans l'appli iPhone : si je partage ma position ici, le suivi en arrière-plan est bien en route (une fois par session). */
+/** Dans l'appli iPhone : si je partage ma position ici, le suivi en arrière-plan est bien en route — ou bien arrêté,
+ *  si je l'ai coupé (une fois par session). */
 let suiviRepris = false
 function useReprendreSuivi(jePartage: boolean) {
   useEffect(() => {
     if (!NATIF_IOS || !jePartage || suiviRepris) return
     suiviRepris = true
-    void suivre(true)
+    void suivre(arrierePlanVoulu())
   }, [jePartage])
+}
+
+/** Le partage en arrière-plan coupé : l'iPhone ne suit plus mes déplacements, ni appli fermée ni appli ouverte (le
+ *  pont de l'appli fait les deux ensemble). Appli ouverte, c'est donc la page qui envoie une position fraîche : à
+ *  l'ouverture et à chaque retour dans l'appli, si la dernière a plus de deux minutes. Rien ne s'affiche (pas de
+ *  message d'erreur à chaque retour) : au pire, la carte montre la position d'avant, avec son heure. */
+export function SuiviPosition() {
+  const { state, api, reload } = useHome()
+  const moi = state.positions.find((p) => p.member_id === state.me.id && enCours(p))
+  const fid = state.family.id
+  const vu = useRef({ partage: !!moi, le: moi?.updated_at })
+  vu.current = { partage: !!moi, le: moi?.updated_at }
+  useEffect(() => {
+    if (!NATIF_IOS || api.mode === 'local') return
+    let enCoursEnvoi = false
+    const envoyer = async () => {
+      const { partage, le } = vu.current
+      if (!partage || arrierePlanVoulu() || document.visibilityState !== 'visible' || enCoursEnvoi) return
+      if (le && Date.now() - new Date(le).getTime() < 2 * 60000) return
+      enCoursEnvoi = true
+      try {
+        const p = await lirePosition()
+        await api.partagerPosition(fid, p)
+        await reload()
+      } catch {
+        /* pas de position pour l'instant : on réessaiera au prochain retour */
+      } finally {
+        enCoursEnvoi = false
+      }
+    }
+    void envoyer()
+    const retour = () => void envoyer()
+    document.addEventListener('visibilitychange', retour)
+    return () => document.removeEventListener('visibilitychange', retour)
+  }, [fid, api, reload])
+  return null
 }
 
 /** La carte, plus grande : près de la moitié de l'écran (Elisa, 26 novembre : « davantage de place à la carte »). */
@@ -280,6 +318,18 @@ export function OuEstPage({ onInviter }: { onInviter: () => void }) {
   // ce que fait vraiment le partage : « même appli fermée » seulement si l'iPhone l'autorise (lib/positions.ts, etatPartage)
   const natif = NATIF_IOS || !!AUTO_DEMO
   const autoVue = AUTO_DEMO ?? auto
+  // le partage en arrière-plan, que l'on peut couper ou remettre (Elisa, 2 déc. : « on doit pouvoir le modifier »)
+  const [arriere, setArriere] = useState(arrierePlanVoulu)
+  const changerArriere = async (oui: boolean) => {
+    vouloirArrierePlan(oui)
+    setArriere(oui)
+    if (!oui) return void suivre(false)
+    const etat = await suivre(true)
+    if (!etat) return // (sur le web, en démo : rien de plus à faire)
+    setAuto(etat)
+    // iOS ne propose « Toujours » qu'une fois : sinon, il se choisit dans Réglages › NIDOO › Position
+    if (etat !== 'toujours') window.location.href = 'app-settings:'
+  }
 
   // sur le web (pas de suivi en arrière-plan) : ma position se remet à jour en ouvrant la carte, si elle a plus de 5 min
   useEffect(() => {
@@ -545,7 +595,7 @@ export function OuEstPage({ onInviter }: { onInviter: () => void }) {
       {/* ma position, en deux lignes (Elisa, 2 déc.) : où en est le partage, et l'arrière-plan ; les réglages
           s'ouvrent dans une feuille. Sous nos lieux : on la règle une fois, on consulte les lieux tous les jours. */}
       <Titre>Ma position</Titre>
-      <MaPosition moi={moi} natif={natif} auto={autoVue} occupe={occupe} onReglages={() => setFeuille('partage')} onActiver={commencer} />
+      <MaPosition moi={moi} natif={natif} auto={autoVue} arriere={arriere} occupe={occupe} onReglages={() => setFeuille('partage')} onActiver={commencer} onArriere={(v) => void changerArriere(v)} />
 
       {/* ce qu'on garde, et pour qui : derrière un lien, tout en bas (avant : deux lignes de texte) */}
       <LienConfidentialite onClick={() => setFeuille('confidentialite')} className="mt-5" />

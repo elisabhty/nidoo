@@ -65,6 +65,26 @@ export async function lirePosition(): Promise<PositionLue> {
   return { lat, lon, precision: Math.round(accuracy), ...adresse, batterie }
 }
 
+/** Le partage en arrière-plan, voulu ou non (« Ma position », Elisa, 2 déc. : « on doit pouvoir le modifier ») : un
+ *  choix gardé sur ce téléphone. Oui par défaut (dès qu'on partage, l'iPhone suit) ; non : il ne suit plus mes
+ *  déplacements appli fermée, et la position se remet à jour à chaque ouverture de l'appli. */
+const CLE_ARRIERE = 'nidoo.position.arriere'
+export function arrierePlanVoulu(): boolean {
+  try {
+    return localStorage.getItem(CLE_ARRIERE) !== '0'
+  } catch {
+    return true
+  }
+}
+export function vouloirArrierePlan(oui: boolean) {
+  try {
+    if (oui) localStorage.removeItem(CLE_ARRIERE)
+    else localStorage.setItem(CLE_ARRIERE, '0')
+  } catch {
+    /* tant pis : le choix vaut pour cette fois */
+  }
+}
+
 /** En arrière-plan (iPhone) : suivre ses déplacements, ou arrêter. Sur le web : rien (une seule position à la fois). */
 export async function suivre(oui: boolean): Promise<Autorisation | null> {
   if (!pont) return null
