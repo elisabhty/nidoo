@@ -5,7 +5,8 @@ import { lookOf } from '../lib/look'
 import { memeArticle, moinsUn, plusUn, qteLisible } from '../lib/courses'
 import { CATEGORIES, chercherRecettes, photoDe, OCCASIONS, LES_RECETTES, PAYS, preparons, recettesDuMonde, recettesRapides, REGIONS, lignesDe, occasionsAVenir, portionsFamille, recettesDe, recettesDuMoment, service, type Categorie, type Ligne, type Occasion, type Recette } from '../lib/recettes'
 import { useSauvegardees } from '../lib/recettesSauvegardees'
-import { AGES_BEBE, convient, desAge, grossesseDe, OBJECTIFS, PAS_POUR_BEBE, pastillesDe, pourAge, REGIMES, type Objectif, type Regime } from '../lib/regimes'
+import { AGES_BEBE, convient, desAge, grossesseDe, OBJECTIFS, PAS_POUR_BEBE, pastillesFiche, pourAge, REGIMES, type Objectif, type Regime } from '../lib/regimes'
+import { pastillesRepliees } from '../lib/pastilles'
 import { useHome } from '../lib/store'
 import { Avatar, Btn, Confettis, Segments, Sheet } from './ui'
 import { attentionDe, chrono, duree, fourDe, net, preparationDe, tempsDe, type Attente, type Feu, type Preparation } from '../lib/etapes'
@@ -1216,6 +1217,119 @@ export function useConvives() {
 
 /** Une recette : pour combien de personnes (la famille d'office, modifiable), et tout ce qu'il faut acheter,
  *  aux bonnes quantités, dans les formats du magasin. Ce qu'on a sûrement (sel, huile, un peu de beurre) est à part. */
+const calme = () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+/** Une pastille d'information de la fiche (le temps, la difficulté, le four, le repos) : grise, sans liseré. */
+const INFO = 'flex items-center gap-1 rounded-full bg-[#F1EFF6] px-2.5 py-1 text-mini font-semibold text-encre'
+
+/** Les pastilles sous le titre d'une recette : le temps, la difficulté, le four, le repos (`devant`), puis ses régimes
+ *  et ses objectifs — les filtres qu'on a choisis d'abord, cerclés de violet comme dans la liste. Deux lignes au
+ *  plus : quand il y en a trop, « Voir plus » déplie le reste et « Voir moins » le range (Elisa, 2 déc. : « mettre
+ *  voir plus quand il y en a trop sur une recette, et en premier ceux qu'on a sélectionnés » — une recette pouvait
+ *  porter quatre lignes de pastilles, celles de ses filtres perdues au milieu). */
+function PastillesFiche({ devant, pastilles }: { devant: ReactNode[]; pastilles: { key: string; label: string; emoji: string; choisi: boolean }[] }) {
+  const total = pastilles.length
+  const toujours = pastilles.filter((x) => x.choisi).length
+  const [ouvert, setOuvert] = useState(false)
+  // combien se montrent, la fiche repliée (tout, tant qu'on n'a pas mesuré : rien ne se cache à tort)
+  const [n, setN] = useState(total)
+  const regle = useRef<HTMLDivElement>(null)
+  const boite = useRef<HTMLDivElement>(null)
+  const signature = pastilles.map((x) => `${x.key}${x.choisi ? '*' : ''}`).join(' ')
+  // la règle : les mêmes pastilles, invisibles, et « Voir plus » au bout — on y lit les largeurs, et le calcul dit
+  // combien tiennent sur deux lignes (lib/pastilles.ts)
+  const mesurer = () => {
+    const r = regle.current
+    if (!r) return
+    const largeur = r.getBoundingClientRect().width
+    if (largeur < 60) return
+    const ls = Array.from(r.children, (c) => c.getBoundingClientRect().width)
+    const nd = ls.length - total - 1
+    if (nd < 0) return
+    const k = pastillesRepliees({ largeur, ecart: 6, devant: ls.slice(0, nd), pastilles: ls.slice(nd, nd + total), toujours, bouton: ls[ls.length - 1] })
+    setN((v) => (v === k ? v : k))
+  }
+  useLayoutEffect(mesurer, [signature]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    const r = regle.current
+    if (!r || typeof ResizeObserver === 'undefined') return
+    const o = new ResizeObserver(mesurer)
+    o.observe(r)
+    // la police arrive parfois après la fiche : les largeurs changent
+    void document.fonts?.ready.then(mesurer).catch(() => undefined)
+    return () => o.disconnect()
+  }, [signature]) // eslint-disable-line react-hooks/exhaustive-deps
+  // déplier, replier : la fiche s'allonge et se raccourcit d'un seul mouvement (rien ne saute en dessous)
+  const avant = useRef<number | null>(null)
+  const basculer = () => {
+    select()
+    avant.current = boite.current?.getBoundingClientRect().height ?? null
+    setOuvert((o) => !o)
+  }
+  useLayoutEffect(() => {
+    const b = boite.current
+    const de = avant.current
+    avant.current = null
+    if (!b || de === null || calme()) return
+    const vers = b.getBoundingClientRect().height
+    if (Math.abs(vers - de) < 1) return
+    b.style.overflow = 'hidden'
+    b.style.height = `${de}px`
+    void b.offsetHeight
+    b.style.transition = 'height 0.28s cubic-bezier(0.32, 0.72, 0, 1)'
+    b.style.height = `${vers}px`
+    const fin = () => {
+      b.style.transition = ''
+      b.style.height = ''
+      b.style.overflow = ''
+    }
+    const t = window.setTimeout(fin, 320)
+    return () => {
+      window.clearTimeout(t)
+      fin()
+    }
+  }, [ouvert])
+  const repliable = n < total
+  const pastille = (x: { key: string; label: string; emoji: string; choisi: boolean }, arrive = false) => (
+    <span key={x.key} className={`flex items-center gap-1 rounded-full bg-carte px-2.5 py-1 text-mini font-semibold ${x.choisi ? 'text-teinte-fonce shadow-[inset_0_0_0_1.5px_#6842CE]' : 'text-encre shadow-[0_0_0_1px_rgba(80,50,130,0.08)]'} ${arrive ? 'anim-fondu' : ''}`}>
+      <span aria-hidden="true">{x.emoji}</span>
+      {x.label}
+      {x.choisi && <span className="sr-only"> (dans tes filtres)</span>}
+    </span>
+  )
+  const bouton = (libelle: string, pourLaRegle = false) => (
+    <button
+      type="button"
+      onClick={pourLaRegle ? undefined : basculer}
+      aria-expanded={pourLaRegle ? undefined : ouvert}
+      tabIndex={pourLaRegle ? -1 : undefined}
+      data-haptique="non"
+      // (la zone qu'on touche dépasse la pastille : 44 px de haut)
+      className="presse relative flex items-center gap-0.5 rounded-full py-1 pl-1.5 pr-1 text-mini font-bold text-teinte-fonce before:absolute before:-inset-x-1.5 before:-inset-y-2.5 before:content-['']"
+    >
+      {libelle}
+      <ChevronDown size={13} strokeWidth={2.8} className={`transition-transform duration-200 ${libelle === 'Voir moins' ? 'rotate-180' : ''}`} aria-hidden="true" />
+    </button>
+  )
+  if (!devant.length && !total) return null
+  return (
+    <div className="relative mt-3">
+      <div ref={regle} aria-hidden="true" className="pointer-events-none invisible absolute inset-x-0 top-0 flex h-0 flex-wrap gap-1.5 overflow-hidden">
+        {devant}
+        {pastilles.map((x) => pastille(x))}
+        {bouton('Voir plus', true)}
+      </div>
+      {/* (un peu de marge autour : le liseré des pastilles n'est pas rogné pendant que la fiche s'allonge) */}
+      <div ref={boite} className="-m-0.5 p-0.5">
+        <div className="flex flex-wrap gap-1.5">
+          {devant}
+          {pastilles.map((x, i) => (ouvert || i < n ? pastille(x, ouvert && i >= n) : null))}
+          {repliable && bouton(ouvert ? 'Voir moins' : 'Voir plus')}
+        </div>
+      </div>
+    </div>
+  )
+}
+
 export function RecetteSheet({ recette, onClose, onAjouter, onAjouterUn, dejaDansLaListe, ongletInitial = 'ingredients' }: { recette: Recette; onClose: () => void; onAjouter: (articles: { nom: string; qte: string }[]) => void; onAjouterUn?: (nom: string) => void; dejaDansLaListe: (nom: string) => boolean; ongletInitial?: 'ingredients' | 'preparation' }) {
   // pour qui : toute la famille d'office ; on retire ou on remet quelqu'un, et on ajoute des invités (pour cette recette)
   const convives = useConvives()
@@ -1421,42 +1535,42 @@ export function RecetteSheet({ recette, onClose, onAjouter, onAjouterUn, dejaDan
         />
       </div>
 
-      {/* le temps, la difficulté, puis ses régimes et ses objectifs, en petites pastilles (Elisa, 1ᵉʳ déc.) */}
-      {(prep || pastillesDe(recette).length > 0 || recette.objectifs.some((o) => o !== 'sanssucre')) && (
-        <div className="mt-3 flex flex-wrap gap-1.5">
-          {prep && (
-            <>
-              <span className="flex items-center gap-1 rounded-full bg-[#F1EFF6] px-2.5 py-1 text-mini font-semibold text-encre">
-                <Clock size={12} strokeWidth={2.8} aria-hidden="true" />
-                <span className="sr-only">Temps : </span>
-                {duree(prep.minutes)}
-              </span>
-              <span className="flex items-center gap-1 rounded-full bg-[#F1EFF6] px-2.5 py-1 text-mini font-semibold text-encre">
-                <ChefHat size={12} strokeWidth={2.8} aria-hidden="true" />
-                {prep.difficulte === 'facile' ? 'Facile' : 'Moyen'}
-              </span>
-              {fourDe(prep) && (
-                <span className="flex items-center gap-1 rounded-full bg-[#F1EFF6] px-2.5 py-1 text-mini font-semibold text-encre">
-                  <Flame size={12} strokeWidth={2.8} aria-hidden="true" />
-                  Four {fourDe(prep)}{'\u00a0'}°C
-                </span>
-              )}
-              {prep.repos && (
-                <span className="flex items-center gap-1 rounded-full bg-[#F1EFF6] px-2.5 py-1 text-mini font-semibold text-encre">
-                  <Hourglass size={12} strokeWidth={2.8} aria-hidden="true" />
-                  {prep.repos}
-                </span>
-              )}
-            </>
-          )}
-          {[...REGIMES.filter((x) => pastillesDe(recette).includes(x.key)), ...OBJECTIFS.filter((x) => recette.objectifs.includes(x.key) && x.key !== 'sanssucre' && (x.key !== 'equilibre' || !pourBebe))].map((x) => (
-            <span key={x.key} className="flex items-center gap-1 rounded-full bg-carte px-2.5 py-1 text-mini font-semibold text-encre shadow-[0_0_0_1px_rgba(80,50,130,0.08)]">
-              <span aria-hidden="true">{x.emoji}</span>
-              {x.label}
-            </span>
-          ))}
-        </div>
-      )}
+      {/* le temps, la difficulté, puis ses régimes et ses objectifs, en petites pastilles (Elisa, 1ᵉʳ déc.) : les
+          filtres qu'on a choisis d'abord, deux lignes au plus, « Voir plus » pour le reste (Elisa, 2 déc.) */}
+      <PastillesFiche
+        devant={
+          prep
+            ? [
+                <span key="temps" className={INFO}>
+                  <Clock size={12} strokeWidth={2.8} aria-hidden="true" />
+                  <span className="sr-only">Temps : </span>
+                  {duree(prep.minutes)}
+                </span>,
+                <span key="difficulte" className={INFO}>
+                  <ChefHat size={12} strokeWidth={2.8} aria-hidden="true" />
+                  {prep.difficulte === 'facile' ? 'Facile' : 'Moyen'}
+                </span>,
+                ...(fourDe(prep)
+                  ? [
+                      <span key="four" className={INFO}>
+                        <Flame size={12} strokeWidth={2.8} aria-hidden="true" />
+                        Four {fourDe(prep)}{'\u00a0'}°C
+                      </span>,
+                    ]
+                  : []),
+                ...(prep.repos
+                  ? [
+                      <span key="repos" className={INFO}>
+                        <Hourglass size={12} strokeWidth={2.8} aria-hidden="true" />
+                        {prep.repos}
+                      </span>,
+                    ]
+                  : []),
+              ]
+            : []
+        }
+        pastilles={pastillesFiche(recette, vue).map((x) => ({ ...etiquette(x.key), choisi: x.choisi }))}
+      />
 
       {/* pas pour tout le monde (œufs crus, poisson cru…) : une ligne discrète, sans bloc de couleur ; avec le filtre
           « Grossesse » (2 déc.), la précaution à prendre enceinte (« remplace le vin blanc par du bouillon ») */}
@@ -1750,6 +1864,34 @@ function FiltresSheet({ depart, compter, onClose, onAppliquer }: { depart: Filtr
   )
 }
 
+/** Dans une rangée de pastilles qui défile, celle qu'on a choisie reste sous les yeux (Elisa, 2 déc. : « en premier
+ *  ceux qu'on a sélectionnés ») : en rouvrant les recettes sur « Plats de fête », la rangée s'ouvrait sur « De saison »
+ *  et rien n'y paraissait choisi. La rangée s'ouvre donc sur la pastille choisie ; et quand on en touche une à moitié
+ *  cachée au bord, elle vient se placer en entier (la suivante se devine). Seule la rangée défile, jamais la page. */
+function useChoisiVisible(cle: unknown) {
+  const rangee = useRef<HTMLDivElement>(null)
+  const connue = useRef<HTMLElement | null>(null)
+  useLayoutEffect(() => {
+    const r = rangee.current
+    const p = r?.querySelector<HTMLElement>('[aria-pressed="true"]')
+    if (!r || !p) {
+      connue.current = r
+      return
+    }
+    const a = r.getBoundingClientRect()
+    const b = p.getBoundingClientRect()
+    // la rangée vient d'apparaître : elle s'ouvre sur la pastille choisie, sans mouvement
+    const arrive = connue.current !== r
+    connue.current = r
+    const BORD = 48
+    if (b.left >= a.left + (arrive ? 0 : BORD) - 0.5 && b.right <= a.right - (arrive ? 0 : BORD) + 0.5) return
+    // (quand elle touche déjà un bout de la rangée, le navigateur s'arrête de lui-même)
+    const vers = arrive ? r.scrollLeft + b.left - a.left - (a.width - b.width) / 2 : r.scrollLeft + (b.left < a.left + BORD ? b.left - a.left - BORD : b.right - a.right + BORD)
+    r.scrollTo({ left: Math.max(0, vers), behavior: arrive || calme() ? 'auto' : 'smooth' })
+  }, [cle])
+  return rangee
+}
+
 export function RecettesSheet({ onClose, onChoisir, occasion: occasionDepart }: { onClose: () => void; onChoisir: (r: Recette) => void; occasion?: Occasion }) {
   const [q, setQ] = useState(occasionDepart ? '' : vue.q)
   const [cat, setCat] = useState<Onglet>(occasionDepart ? 'occasion' : vue.cat)
@@ -1774,6 +1916,10 @@ export function RecettesSheet({ onClose, onChoisir, occasion: occasionDepart }: 
   // laissée, sans rien recharger ni remettre en place (Elisa, 21 novembre : « on retourne en arrière, la liste saute »).
   const haut = useRef<HTMLDivElement>(null)
   const recherche = useRef<HTMLInputElement>(null)
+  // les rangées qui défilent s'ouvrent sur ce qu'on a choisi (le genre, l'occasion, la région)
+  const rangGenres = useChoisiVisible(`${cat}|${!q.trim()}`)
+  const rangOccasions = useChoisiVisible(`${cat}|${occasion}|${!q.trim()}`)
+  const rangRegions = useChoisiVisible(`${cat}|${region}|${!q.trim()}`)
   const changerOnglet = (o: Onglet) => {
     select()
     setCat(o)
@@ -1886,7 +2032,7 @@ export function RecettesSheet({ onClose, onChoisir, occasion: occasionDepart }: 
         )}
       </div>
       {!q.trim() && (
-        <div className="no-bar -mx-5 mt-3 flex gap-1.5 overflow-x-auto px-5 pb-1" role="group" aria-label="Genres de recettes">
+        <div ref={rangGenres} className="no-bar -mx-5 mt-3 flex gap-1.5 overflow-x-auto px-5 pb-1" role="group" aria-label="Genres de recettes">
           {onglets.map((o) => (
             <button key={o.key} type="button" aria-pressed={cat === o.key} onClick={() => changerOnglet(o.key)} className={`presse choix-pop flex min-h-[38px] shrink-0 items-center gap-1 rounded-full px-3.5 text-note font-bold ${cat === o.key ? 'bg-teinte text-white' : 'bg-carte text-encre ring-1 ring-inset ring-trait'}`}>
               {o.key === 'rapide' && <Timer size={14} strokeWidth={2.6} aria-hidden="true" />}
@@ -1964,7 +2110,7 @@ export function RecettesSheet({ onClose, onChoisir, occasion: occasionDepart }: 
       {/* les occasions, de la plus proche à la plus lointaine */}
       {!q.trim() && cat === 'occasion' && (
         <>
-          <div className="no-bar -mx-5 mt-2 flex gap-2 overflow-x-auto px-5 pb-1" role="group" aria-label="Occasions">
+          <div ref={rangOccasions} className="no-bar -mx-5 mt-2 flex gap-2 overflow-x-auto px-5 pb-1" role="group" aria-label="Occasions">
             {occasions.map((o) => (
               <button key={o.key} type="button" aria-pressed={occasion === o.key} onClick={() => (select(), setOccasion(o.key))} className={`presse choix-pop flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-[14px] pl-2 pr-3 text-note font-bold ${occasion === o.key ? 'bg-peche-doux text-encre ring-2 ring-inset ring-[#F3B79A]' : 'bg-carte text-encre ring-1 ring-inset ring-trait'}`}>
                 <span className="text-[20px] leading-none" aria-hidden="true">{o.emoji}</span>
@@ -1981,7 +2127,7 @@ export function RecettesSheet({ onClose, onChoisir, occasion: occasionDepart }: 
 
       {/* le monde : une région, puis ses pays */}
       {!q.trim() && cat === 'monde' && (
-        <div className="no-bar -mx-5 mt-2 flex gap-2 overflow-x-auto px-5 pb-1" role="group" aria-label="Régions du monde">
+        <div ref={rangRegions} className="no-bar -mx-5 mt-2 flex gap-2 overflow-x-auto px-5 pb-1" role="group" aria-label="Régions du monde">
           {REGIONS.map((r) => (
             <button key={r.key} type="button" aria-pressed={region === r.key} onClick={() => { select(); setRegion(r.key) }} className={`presse choix-pop flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-[14px] pl-2 pr-3 text-note font-bold ${region === r.key ? 'bg-peche-doux text-encre ring-2 ring-inset ring-[#F3B79A]' : 'bg-carte text-encre ring-1 ring-inset ring-trait'}`}>
               <span className="text-[20px] leading-none" aria-hidden="true">{r.emoji}</span>

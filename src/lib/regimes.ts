@@ -168,6 +168,25 @@ export function pastillesDe(r: { regimes: Regime[] }): Regime[] {
   return REGIMES.map((x) => x.key).filter((k) => a.has(k) && !sans.has(k))
 }
 
+/** Les pastilles de la fiche d'une recette, dans l'ordre où on les lit (Elisa, 2 déc. : « en premier ceux qu'on a
+ *  sélectionnés ») : d'abord les filtres choisis que la recette respecte — tels qu'on les a choisis, même ceux qu'une
+ *  autre pastille dit déjà (« Végétarien » devant « Vegan ») et ceux qui ne sont d'ordinaire que des filtres
+ *  (grossesse, brunch, sans sucres ajoutés) —, puis ses autres régimes et objectifs, sans redites. */
+export function pastillesFiche(
+  r: { regimes: Regime[]; objectifs: Objectif[]; cat?: string },
+  choisis: { regimes: readonly Regime[]; objectifs: readonly Objectif[] } = { regimes: [], objectifs: [] },
+): { key: Regime | Objectif; choisi: boolean }[] {
+  const mesRegimes = REGIMES.map((x) => x.key).filter((k) => choisis.regimes.includes(k) && r.regimes.includes(k))
+  const mesObjectifs = OBJECTIFS.map((x) => x.key).filter((k) => choisis.objectifs.includes(k) && r.objectifs.includes(k))
+  const autresRegimes = pastillesDe(r).filter((k) => !mesRegimes.includes(k))
+  // « sans sucres ajoutés » : presque tous les plats salés (un filtre, pas une pastille) ; pour bébé, « équilibré » va de soi
+  const autresObjectifs = OBJECTIFS.map((x) => x.key).filter((k) => r.objectifs.includes(k) && !mesObjectifs.includes(k) && k !== 'sanssucre' && (k !== 'equilibre' || r.cat !== 'bebe'))
+  return [
+    ...[...mesRegimes, ...mesObjectifs].map((key) => ({ key, choisi: true })),
+    ...[...autresRegimes, ...autresObjectifs].map((key) => ({ key, choisi: false })),
+  ]
+}
+
 /** L'âge de bébé, pour choisir ses recettes : celles qu'il peut manger à cet âge (les plus proches d'abord). */
 export const AGES_BEBE: { key: string; label: string; max: number }[] = [
   { key: '4-6', label: '4–6 mois', max: 6 },

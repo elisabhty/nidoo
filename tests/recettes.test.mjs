@@ -168,6 +168,19 @@ test('les régimes : déduits des ingrédients, donnés à la main, et cumulable
   assert.ok(pourAge(r('DV10'), '9-11') && pourAge(r('DV01'), '9-11') && !pourAge(r('BB01'), '9-11') && !pourAge(r('Q01'), '9-11'))
   // les pastilles sans redites : le dahl dit « vegan », pas « végétarien » ni « sans lactose »
   assert.ok(pastillesDe(r('Q32')).includes('vegan') && !pastillesDe(r('Q32')).includes('vegetarien') && !pastillesDe(r('Q32')).includes('sanslactose'))
+  // sur la fiche (Elisa, 2 déc. : « en premier ceux qu'on a sélectionnés ») : sans filtre, les pastilles d'avant…
+  const { pastillesFiche } = await loadTs('src/lib/regimes.ts')
+  const cles = (x, c) => pastillesFiche(x, c).map((p) => (p.choisi ? '*' : '') + p.key)
+  assert.deepEqual(cles(r('EQ01')), ['sansporc', 'reequilibrage', 'sansgluten', 'sanslactose', 'leger', 'proteines', 'equilibre', 'antiinflammatoire'])
+  assert.deepEqual(pastillesFiche(r('Q32')).map((p) => p.key).filter((k) => ['vegan', 'vegetarien', 'sanslactose'].includes(k)), ['vegan'])
+  // …avec des filtres : ceux qu'on a choisis d'abord (régimes puis préférences), les autres ensuite, chacun une fois
+  assert.deepEqual(cles(r('EQ01'), { regimes: ['sansgluten', 'sanslactose'], objectifs: ['proteines', 'leger'] }), ['*sansgluten', '*sanslactose', '*leger', '*proteines', 'sansporc', 'reequilibrage', 'equilibre', 'antiinflammatoire'])
+  // un filtre que la recette ne respecte pas n'y est pas ; un filtre qu'une autre pastille disait déjà se montre quand même
+  assert.ok(!cles(r('EQ01'), { regimes: ['vegetarien'], objectifs: [] }).some((k) => k.endsWith('vegetarien')))
+  assert.deepEqual(cles(r('Q32'), { regimes: ['vegetarien', 'sanslactose'], objectifs: [] }).slice(0, 3), ['*vegetarien', '*sanslactose', 'vegan'])
+  // « sans sucres ajoutés » : un filtre, pas une pastille… sauf quand c'est le filtre qu'on a choisi
+  assert.ok(r('EQ01').objectifs.includes('sanssucre') && !cles(r('EQ01')).includes('sanssucre'))
+  assert.equal(cles(r('EQ01'), { regimes: [], objectifs: ['sanssucre'] })[0], '*sanssucre')
   // végétarien + sans gluten + riche en fibres : plusieurs, et tous les trois à la fois
   const vu = LES_RECETTES.filter((x) => convient(x, ['vegetarien', 'sansgluten'], ['fibres']))
   assert.ok(vu.length >= 6 && vu.every((x) => x.regimes.includes('vegetarien') && x.regimes.includes('sansgluten') && x.objectifs.includes('fibres')))
