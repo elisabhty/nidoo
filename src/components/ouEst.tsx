@@ -266,8 +266,8 @@ export function OuEstPage({ onInviter }: { onInviter: () => void }) {
 
   return (
     <>
-    {/* « Ma famille sur la carte » (Elisa, 30 nov. : « Où sont mes proches ? » était un peu imposant) */}
-    <Screen title="Ma famille sur la carte" titreClasse="max-[389px]:text-[30px] max-[359px]:text-[26px]">
+    {/* « Où sont mes proches ? » (Elisa, 2 déc. : plutôt que « Ma famille sur la carte ») */}
+    <Screen title={'Où sont mes proches\u00a0?'} titreClasse="max-[389px]:text-[30px] max-[359px]:text-[26px]">
       {/* la carte d'abord, et plus grande ; un passe-partout blanc comme les autres cartes de la page (Elisa,
           25 novembre : « améliore le cadre ») ; dedans, la 3D, ma position et le plein écran */}
       {/* un passe-partout plus fin (Elisa, 30 nov.) ; « ma position » sur la carte la remet aussi à jour : plus de
