@@ -40,7 +40,7 @@ Incorpore les blancs au chocolat délicatement, en soulevant la masse.
 Répartis dans des ramequins et mets au frais 3 à 6 h.
 
 # D10 | 50 | facile
-Rince le riz et fais-le blanchir 2 min dans une casserole d'eau bouillante ; égoutte.
+Fais blanchir le riz 2 min dans une casserole d'eau bouillante, sans le rincer ; égoutte.
 Dans une casserole à fond épais, fais chauffer le lait avec la vanille fendue et la cannelle.
 Ajoute le riz et laisse cuire 35 min à feu très doux en remuant souvent.
 Ajoute le sucre à la fin, et sers tiède ou froid.
@@ -83,7 +83,7 @@ Préchauffe le four à 200 °C.
 Pique le gigot de gousses d'ail, frotte-le de beurre, de thym, de romarin, de sel et de poivre, et pose-le dans un plat à rôtir.
 Fais-le rôtir environ 15 min par livre, en l'arrosant de son jus.
 Dans une casserole, fais réchauffer les flageolets avec un peu de beurre et d'ail.
-Laisse reposer le gigot 10 min sous un papier aluminium avant de le découper.
+Laisse reposer le gigot 15 min sous un papier aluminium avant de le découper.
 
 # F04 | 30 | facile
 Presse les oranges ou verse le jus, et lave les fruits rouges.

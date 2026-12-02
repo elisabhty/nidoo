@@ -1,7 +1,9 @@
-// Les astuces des recettes (Elisa, 2 déc. : « pour les quiches c'est mieux d'étaler de la moutarde sur la pâte,
-// c'est ce genre d'astuce que je veux… ajout de bouillons, épices spéciales ; cherche sur internet les meilleures »).
-// Tirées d'une recherche (blogs et presse culinaires, Serious Eats, America's Test Kitchen, Santé publique France,
-// ANSES), réécrites avec nos mots, au « tu ». Une à trois par recette, accrochées à l'étape qu'elles concernent.
+// « Le petit + Nidoo » : les astuces des recettes (Elisa, 2 déc. : « pour les quiches c'est mieux d'étaler de la
+// moutarde sur la pâte, c'est ce genre d'astuce que je veux… ajout de bouillons, épices spéciales »). Le texte est
+// celui du document « Nidoo — Le petit + Nidoo » qu'Elisa a relu (222 recettes, 302 astuces, 11 de tous les jours),
+// accroché à l'étape qu'il concerne. Les catégories et les ingrédients en plus viennent de son annexe : les
+// catégories ne s'affichent pas. Quelques retouches pour coller aux étapes (durées, températures), et les astuces
+// que l'étape dit déjà mot pour mot sont laissées de côté.
 //
 // Une recette : « # id », puis une astuce par ligne : « ancre | catégorie | texte | ingrédients à ajouter ».
 //   ancre : un bout du texte de l'étape (le premier qui le contient) ; « ^ » la première étape, « $ » la dernière
@@ -12,750 +14,769 @@
 // Les recettes pour bébé : ni sel, ni sucre, ni miel, ni cube de bouillon (Santé publique France).
 
 const TOUS_LES_JOURS: Record<string, string> = {
-  U1: "R | Garde une louche d'eau de cuisson avant d'égoutter : elle lie la sauce et la rend crémeuse.",
-  U2: 'G | Fais dorer la viande en petites quantités : trop serrée dans la poêle, elle bout au lieu de colorer.',
-  U3: "G | Déglace les sucs du fond avec un trait d'eau, de vin ou de bouillon : c'est là qu'est le goût.",
-  U4: "R | Laisse reposer la viande quelques minutes sous une feuille d'alu avant de la couper : elle reste juteuse.",
-  U5: 'E | Sale la viande au moins 40 min avant de la cuire, ou juste avant, mais jamais entre les deux.',
-  U6: 'E | Fais revenir les épices 1 min dans la matière grasse chaude avant le liquide : elles libèrent leurs arômes.',
-  U7: 'G | Au moment de servir, un trait de citron et des herbes fraîches réveillent tout le plat. | Citron',
-  U8: 'R | Ajoute le fromage hors du feu : il fond sans grainer ni filer en paquets.',
-  U9: 'E | Rectifie le sel à la toute fin : en réduisant, la sauce se concentre.',
-  U10: "TPS | Fais-le la veille : réchauffé, c'est encore meilleur, et le gras se retire facilement une fois froid.",
-  U11: 'R | Enfourne sur la grille du bas : le fond de pâte cuit bien et reste croustillant.',
+  U1: "R | Sale modérément l'eau des pâtes et réserve une louche de leur eau de cuisson pour lier la sauce.",
+  U2: "G | Fais dorer la viande en plusieurs petites portions : elle colorera mieux et rendra moins d'eau.",
+  U3: "G | Après avoir fait dorer la viande, verse un peu de vin, de bouillon ou d'eau dans la poêle pour récupérer les sucs de cuisson.",
+  U4: 'R | Laisse la viande reposer quelques minutes avant de la découper : environ 5 minutes pour un steak et 15 à 30 minutes pour un rôti.',
+  U5: 'E | Pour un steak épais, sale-le au moins 40 minutes avant la cuisson ou juste avant de le saisir.',
+  U6: "E | Fais revenir les épices environ 1 minute dans un peu de matière grasse avant d'ajouter le liquide, sans les laisser brûler.",
+  U7: 'G | Au moment de servir, ajoute un filet de citron ou de vinaigre et quelques herbes fraîches pour équilibrer les saveurs.',
+  U8: 'R | Ajoute le fromage hors du feu en remuant pour obtenir une sauce bien lisse.',
+  U9: "E | Goûte la sauce une fois qu'elle a réduit avant de rectifier le sel : ses saveurs se concentrent pendant la cuisson.",
+  U10: 'TPS | Prépare les plats mijotés la veille, refroidis-les rapidement et conserve-les au réfrigérateur : ils seront encore plus savoureux une fois réchauffés.',
+  U11: 'R | Place les tartes et quiches dans le bas du four pour aider la pâte à bien cuire.',
 }
 
 const ASTUCES = `
 # Q01
-mijoter | G | En fin de cuisson, ajoute 1 cuillère à café de nuoc-mâm : plus de goût, et aucun goût de poisson. | Nuoc-mâm
-spaghetti | =U1
-$ | T | Finis de mélanger pâtes et sauce dans la sauteuse, avec une louche d'eau de cuisson.
+mijoter | G | En fin de cuisson, ajoute une petite cuillère de nuoc-mâm à la sauce, avec le parmesan, pour lui donner plus de profondeur. | Nuoc-mâm
+$ | T | Mélange les pâtes et la sauce dans la sauteuse avec une louche d'eau de cuisson pour obtenir une sauce bien onctueuse.
 
 # Q02
-lardons | G | Pars d'une poêle froide : les lardons fondent doucement et leur gras parfume les pâtes.
-hors du feu | R | Verse les œufs hors du feu et remue vite : la sauce devient crémeuse sans faire d'omelette.
+hors du feu | R | Hors du feu, incorpore les œufs et le parmesan aux pâtes avec 3 à 4 cuillères à soupe d'eau de cuisson. Mélange rapidement pour obtenir une sauce crémeuse.
+lardons | G | Commence la cuisson des lardons dans une poêle froide et conserve un peu de leur gras pour donner du goût aux pâtes.
 
 # Q03
-pâtes | T | Cuis les pâtes 2 min de moins qu'indiqué : elles finissent de cuire au four sans devenir molles.
-crème | G | Ajoute 1 cuillère à café de moutarde dans la crème : ça relève sans masquer. | Moutarde
+pâtes | T | Fais cuire tes pâtes 2 minutes de moins que le temps indiqué : elles termineront leur cuisson au four !
+crème | G | Une cuillère à café de moutarde dans la crème suffit à relever le gratin tout en douceur. | Moutarde
 
 # Q04
-Écrase | T | Écrase au presse-purée, jamais au mixeur, et ajoute le beurre bien froid en morceaux.
-viande hachée | G | Déglace la viande avec un trait de sauce Worcestershire. | Sauce Worcestershire
+Écrase | T | Utilise un presse-purée plutôt qu'un mixeur pour éviter une texture collante. Ajoute ensuite le beurre froid en morceaux.
+viande hachée | G | Verse un filet de sauce Worcestershire dans la poêle après avoir fait dorer la viande pour enrichir sa saveur. | Sauce Worcestershire
 
 # Q05
-étale la pâte | C | Étale une fine couche de moutarde sur le fond de pâte : plus de goût, et elle ne détrempe pas. | Moutarde
-à blanc | R | Couvre la pâte de papier cuisson et de légumes secs pendant la cuisson à blanc : elle ne gonfle pas.
-Verse sur les lardons | =U11
+étale la pâte | T | Étale une fine couche de moutarde à l'ancienne sur le fond de pâte pour apporter du goût et limiter l'humidité. | Moutarde
+à blanc | R | Précuis la pâte avec du papier cuisson et des légumes secs avant d'ajouter la garniture.
+Verse sur les lardons | R | Place la quiche dans le bas du four pour obtenir un fond bien cuit.
 
 # Q06
-Beurre | T | Beurre l'extérieur des tranches, pas l'intérieur : la croûte devient bien dorée.
-Pose une tranche | G | Tartine l'intérieur d'un voile de moutarde. | Moutarde
+Beurre | T | Beurre l'extérieur des tranches de pain pour un croque-monsieur bien doré et croustillant.
+Pose une tranche | G | Une fine couche de moutarde à l'intérieur apporte une petite note relevée. | Moutarde
 
 # Q07
-champignons | T | Ne sale les champignons qu'à la fin : salés trop tôt, ils rendent leur eau.
-Bats | C | Glisse une noisette de beurre froid dans les œufs battus juste avant de cuire : plus moelleux.
+champignons | T | Fais revenir les champignons à feu vif et sale-les en fin de cuisson pour éviter qu'ils ne rendent trop d'eau.
+Bats | C | Glisse une noisette de beurre froid dans les œufs battus juste avant la cuisson pour une omelette plus moelleuse.
 
 # Q08
-^ | T | La veille, sale le poulet et laisse-le au frigo sans le couvrir : la peau sèche et devient croustillante.
-Frotte le poulet | G | Glisse aussi un peu de beurre au thym sous la peau des blancs : ils restent moelleux.
-pommes de terre | T | Précuis les pommes de terre 10 min dans l'eau avec une pincée de bicarbonate, secoue-les, puis rôtis : ultra croustillantes. | Bicarbonate
+^ | T | Pour une peau croustillante, sale le poulet la veille et laisse-le sécher au réfrigérateur, à l'écart des autres aliments.
+Frotte le poulet | G | Glisse un peu de beurre au thym sous la peau des blancs pour les parfumer.
+pommes de terre | T | Précuis les pommes de terre 10 minutes dans de l'eau salée avec une demi-cuillère à café de bicarbonate pour 2 kg. Égoutte-les, secoue-les légèrement puis passe-les au four. | Bicarbonate
 
 # Q09
-curry | =U6
-riz | R | Rince le riz jusqu'à ce que l'eau soit claire : les grains restent bien détachés.
-$ | G | Finis par un filet de citron vert. | Citron vert
+curry | E | Fais revenir le curry avec les oignons dans l'huile pendant 1 minute avant de verser le lait de coco.
+riz | R | Rince le riz basmati jusqu'à ce que l'eau soit claire pour obtenir des grains bien séparés.
+$ | G | Au moment de servir, ajoute quelques gouttes de citron vert pour une touche de fraîcheur. | Citron vert
 
 # Q10
-cumin | E | Fais griller le cumin 1 min à sec avant de l'utiliser : il devient bien plus parfumé.
-mijoter | G | Ajoute un carré de chocolat noir en fin de cuisson : la sauce est plus ronde. | Chocolat noir
+cumin | E | Fais chauffer le cumin quelques instants dans une poêle sèche pour libérer ses arômes.
+mijoter | G | En fin de cuisson, laisse fondre un carré de chocolat noir dans le chili pour une sauce plus riche et équilibrée. | Chocolat noir
 
 # Q11
-béchamel | R | Verse le lait chaud sur le roux en fouettant : pas de grumeaux.
-$ | R | Attends 15 min avant de couper : les parts se tiennent.
+béchamel | R | Pour une béchamel sans grumeaux, verse progressivement le lait chaud sur le mélange beurre-farine refroidi en fouettant.
+$ | R | Laisse reposer les lasagnes 15 minutes à la sortie du four : les parts se découperont plus facilement.
 
 # Q12
-bouillon | R | Garde le bouillon frémissant : froid, il casse la cuisson du riz.
-$ | C | Hors du feu, ajoute le beurre froid en dés et le parmesan, puis remue vivement : c'est la mantecatura.
+Ajoute le bouillon | R | Ajoute le bouillon chaud petit à petit, une louche à la fois, pour une cuisson régulière du risotto.
+$ | C | Hors du feu, incorpore le parmesan et le beurre froid en dés, puis mélange énergiquement pour rendre le risotto crémeux.
 
 # Q13
-riz | R | Prends du riz cuit la veille et gardé au frigo : les grains restent séparés.
-sauce soja | G | Verse la sauce soja tout à la fin, à feu vif.
+riz | R | Prépare le riz la veille, refroidis-le rapidement et conserve-le au réfrigérateur. Il sera plus facile à faire sauter sans que les grains collent.
+sauce soja | G | Verse la sauce soja au dernier moment, à feu vif, pour bien enrober le riz.
 
 # Q14
-courgettes | R | Taille les courgettes très fin : elles cuisent en même temps que le saumon.
-$ | G | Râpe un zeste de citron sur le saumon au moment de servir.
+courgettes | R | Coupe les courgettes en tranches très fines pour qu'elles soient prêtes en même temps que le saumon.
+$ | G | Ajoute un peu de zeste de citron juste avant de servir pour parfumer le poisson.
 
 # Q15
-farine | T | Sèche bien le poisson, et garde une main pour la farine et la chapelure, l'autre pour l'œuf.
-chapelure | G | Mélange un zeste de citron à la chapelure.
+farine | T | Éponge le poisson avant de le paner. Utilise une main pour l'œuf et l'autre pour la farine et la chapelure : ce sera plus facile.
+chapelure | G | Ajoute un peu de zeste de citron à la chapelure pour une panure délicatement parfumée.
 
 # Q16
-marmite | G | Fais d'abord suer poireaux et oignon au beurre 5 min, avant d'ajouter l'eau.
-Laisse cuire | AG | Plonge une croûte de parmesan dans la soupe pendant la cuisson : elle donne du goût. | Parmesan
+marmite | G | Fais revenir les poireaux et les oignons 5 minutes dans le beurre avant de verser le bouillon pour donner plus de goût à la soupe.
+Laisse cuire | AG | Ne jette pas tes croûtes de parmesan : laisse-en infuser une pendant la cuisson, puis retire-la avant de servir. | Parmesan
 
 # Q17
-potiron | G | Rôtis le potiron 30 min au four avant de le cuire : le goût est plus profond.
+potiron | G | Fais rôtir le potiron 30 minutes au four avant de le mixer pour intensifier sa saveur.
+$ | E | Une pincée de muscade fraîchement râpée apporte une note chaleureuse au velouté.
 
 # Q18
-œufs | R | Plonge les œufs cuits dans l'eau glacée : ils s'écalent mieux et le jaune ne verdit pas.
-Dispose | G | Ajoute quelques filets d'anchois, comme dans la vraie niçoise. | Anchois
+œufs | R | Après cuisson, plonge les œufs dans de l'eau glacée pour faciliter l'épluchage.
+Dispose | G | Quelques filets d'anchois apportent une touche salée typique de la salade niçoise. | Anchois
 
 # Q19
-semoule | T | Fais gonfler la semoule à froid dans le jus de citron, l'huile et le jus des tomates, 1 h au frais.
-persil | G | Mets bien plus d'herbes que de semoule, ciselées au couteau.
+semoule | T | Laisse la semoule gonfler dans l'huile, le citron et le jus des tomates pendant 1 heure au réfrigérateur.
+persil | G | Pour un taboulé plein de fraîcheur, privilégie une belle quantité d'herbes fraîches, finement coupées au couteau.
 
 # Q20
-tomates | R | Sale les rondelles de tomate et laisse-les égoutter 20 min sur du papier absorbant.
-moutarde | T | Sur la moutarde, parsème d'abord un peu de fromage : il fait barrière au jus des tomates. | Fromage râpé
+tomates | R | Sale les rondelles de tomate et laisse-les dégorger 20 minutes sur du papier absorbant pour limiter l'eau dans la tarte.
+moutarde | T | Ajoute une couche de fromage entre la moutarde et les tomates pour protéger le croustillant de la pâte.
 
 # Q21
-poulet | G | Fais mariner le poulet 30 min avec les épices et un jus de citron vert. | Citron vert
-tortillas | T | Chauffe les tortillas 20 s par face dans une poêle sèche : elles ne craquent pas.
+poulet | G | Laisse le poulet mariner 30 minutes au réfrigérateur avec les épices et du jus de citron vert. | Citron vert
+tortillas | T | Réchauffe les tortillas 20 secondes de chaque côté dans une poêle sans matière grasse pour les assouplir avant de les rouler.
 
 # Q22
-viande | E | Ajoute un fond d'eau avec les épices et laisse réduire : la viande devient juteuse.
-$ | G | Finis avec du citron vert et de la coriandre. | Citron vert, Coriandre
+viande | E | Verse un petit fond d'eau avec les épices et laisse réduire pour garder la viande juteuse.
+$ | G | Termine avec un filet de citron vert et un peu de coriandre fraîche. | Citron vert, Coriandre
 
 # Q23
-steak | T | Écrase la boule de viande dans une poêle très chaude dès la première minute : croûte garantie.
-pain | T | Toaste le côté mie des pains au beurre.
-frites | T | À la friteuse, fais deux bains : 150 °C pour cuire, puis 180 °C pour dorer.
+steak | T | Écrase la boule de viande dès le début de la cuisson dans une poêle très chaude pour créer une jolie croûte dorée. Cuis la viande hachée à cœur.
+pain | T | Fais dorer la mie des pains à burger dans un peu de beurre pour qu'elle résiste mieux à la sauce.
+frites | T | Pour des frites croustillantes, utilise deux bains d'huile : un premier à 150 °C, puis un second à 180 °C.
 
 # Q24
-^ | T | Fais chauffer une plaque dans le four au maximum et glisse la pizza dessus.
-champignons | R | Poêle les champignons et sèche la mozzarella avant : la pâte ne détrempe pas.
+^ | T | Fais préchauffer une plaque dans le four à sa température maximale avant d'y déposer la pizza.
+champignons | R | Fais revenir les champignons et égoutte soigneusement la mozzarella avant de garnir pour que la pâte reste croustillante.
 
 # Q25
-sans les rincer | T | Ne rince jamais les pommes de terre tranchées : leur amidon lie le gratin.
-lait et la crème | R | Fais frémir les tranches 10 min dans le lait et la crème avant d'enfourner.
+sans les rincer | T | Une fois les pommes de terre tranchées, ne les rince pas : leur amidon aide à épaissir naturellement la crème.
+lait et la crème | R | Fais précuire les pommes de terre 10 à 15 minutes dans le mélange lait-crème avant de les passer au four.
 
 # Q26
-endives | R | Retire le petit cône amer à la base, et presse bien les endives cuites.
-endives | GM | Une pincée de sucre en cuisant les endives adoucit leur amertume. | Sucre
+endives | R | Retire le cœur amer des endives et presse-les après cuisson pour éviter d'allonger la béchamel avec leur eau.
+endives | G | Une pincée de sucre pendant la cuisson des endives peut adoucir leur amertume. | Sucre
 
 # Q27
-bouquet garni | R | Ne sale les lentilles qu'en fin de cuisson : salées trop tôt, elles restent fermes.
-oignon | E | Pique l'oignon d'un clou de girofle. | Clous de girofle
+bouquet garni | R | Goûte et ajuste le sel en fin de cuisson des lentilles, lorsqu'elles sont fondantes.
+oignon | E | Pique un clou de girofle dans l'oignon pour parfumer doucement le bouillon. | Clous de girofle
 
 # Q28
-olives | GM | Roule les olives et le jambon dans un peu de farine : ils ne tombent pas au fond.
-farine | T | Mélange juste assez : trop travaillée, la pâte donne un cake dense.
+olives | R | Enrobe légèrement les morceaux de jambon et les olives de farine pour mieux les répartir dans le cake.
+farine | T | Arrête de mélanger dès que la pâte est homogène pour garder une texture moelleuse.
 
 # Q29
-reposer | T | Laisse reposer la pâte une nuit au frigo : les galettes sont plus fines et plus souples.
-casse un œuf | R | Couvre la poêle 1 min après avoir cassé l'œuf : le blanc prend sans brûler la galette.
+reposer | T | Prépare la pâte à galettes la veille et laisse-la reposer une nuit au réfrigérateur.
+casse un œuf | R | Casse l'œuf sur la galette encore dans la poêle et couvre environ 1 minute pour aider le blanc à cuire.
 
 # Q30
-courgettes | R | Fais bien revenir les courgettes pour évaporer leur eau : le gratin ne baigne pas.
+courgettes | R | Fais revenir les courgettes avant de les mettre au four pour éliminer leur excès d'eau et obtenir un gratin plus crémeux.
 
 # Q31
-gnocchis | T | Poêle les gnocchis dans le gras des lardons au lieu de les bouillir : ils deviennent croustillants.
+gnocchis | T | Pour des gnocchis dorés et croustillants, fais-les revenir directement dans le gras des lardons si leur mode de cuisson le permet.
 
 # Q32
+$ | E | Fais revenir de l'ail et des graines de cumin dans un peu d'huile chaude, puis verse le tout sur le dahl au moment de servir. | Graines de cumin
+$ | G | Un filet de citron juste avant de déguster équilibre les saveurs du plat. | Citron
 curry | =U6
-$ | E | Au service, verse dessus de l'ail et du cumin grésillés dans l'huile chaude : c'est le tadka. | Graines de cumin
-$ | G | Finis avec un filet de citron. | Citron
 
 # Q33
-chapelure | T | Fais une double panure, œuf puis chapelure, deux fois : encore plus croustillant.
-$ | R | Au four, pose-les sur une grille : le dessous ne ramollit pas.
+chapelure | T | Passe deux fois les morceaux de poulet dans l'œuf puis dans la chapelure pour une panure encore plus croustillante.
+$ | R | Fais cuire les nuggets sur une grille au-dessus d'une plaque pour éviter que le dessous ne ramollisse. Vérifie la cuisson à cœur.
 
 # Q34
-saumon | T | Pas plus de 3 min pour le saumon : il doit juste devenir opaque, sinon il sèche.
+saumon | T | Ajoute les dés de saumon en fin de cuisson pour éviter qu'ils se dessèchent, et cuis-les à cœur.
+$ | G | Au dernier moment, ajoute du zeste de citron et de l'aneth pour une touche fraîche et parfumée.
 pâtes | =U1
-$ | G | Ajoute le zeste de citron et l'aneth au dernier moment.
 
 # Q35
-puis les poivrons | G | Fais revenir chaque légume séparément, puis réunis-les pour mijoter : chacun garde son goût.
-$ | TPS | Elle est encore meilleure le lendemain, tiède ou froide.
+puis les poivrons | G | Fais revenir les légumes séparément avant de les réunir pour préserver leur texture et développer leurs saveurs.
+$ | TPS | Prépare la ratatouille la veille et conserve-la au frais : ses saveurs auront le temps de se mélanger.
 
 # Q36
-Mélange | G | Assaisonne les pâtes encore tièdes : elles absorbent mieux la vinaigrette.
+Mélange | G | Verse la vinaigrette sur les pâtes encore tièdes pour qu'elles s'imprègnent mieux des saveurs.
 
 # Q37
-pesto | R | Ne chauffe jamais le pesto : détends-le hors du feu avec un peu d'eau de cuisson.
+pesto | R | Mélange le pesto aux pâtes hors du feu avec un peu d'eau de cuisson pour préserver ses arômes et obtenir une sauce souple.
 
 # Q38
-escalopes | T | Saisis la dinde 2 à 3 min par face seulement, puis remets-la dans la sauce au dernier moment.
-crème | G | Déglace les sucs, puis ajoute 1 cuillère à café de moutarde dans la crème. | Moutarde
+crème | G | Verse un peu de liquide dans la poêle pour récupérer les sucs, puis ajoute une cuillère à café de moutarde à la crème. | Moutarde
+escalopes | T | Fais dorer les escalopes de chaque côté, puis termine leur cuisson dans la sauce sans les laisser mijoter trop longtemps.
 
 # Q39
-chou-fleur | R | Égoutte très bien le chou-fleur : sinon le gratin rend de l'eau.
+chou-fleur | R | Préfère une cuisson vapeur et égoutte bien le chou-fleur avant le montage pour éviter un gratin trop liquide.
 
 # Q40
-poireaux | R | Fais fondre les poireaux jusqu'à ce qu'il ne reste plus de liquide.
-moule | C | Étale une fine couche de moutarde sur le fond de pâte : plus de goût, et elle ne détrempe pas. | Moutarde
+poireaux | R | Laisse les poireaux fondre dans le beurre jusqu'à évaporation de leur eau pour ne pas détremper la pâte.
+moule | T | Étale un peu de moutarde sur le fond de tarte avant d'ajouter les poireaux pour une saveur plus relevée. | Moutarde
 Verse sur la pâte | =U11
 
 # Q41
-pâte | R | Travaille la pâte bien froide : les bandelettes gardent leur forme à la cuisson.
+pâte | R | Utilise une pâte feuilletée bien froide et laisse une ouverture entre les bandelettes pour dessiner les yeux avec du ketchup ou de la moutarde après cuisson.
 
 # Q42
-chapeau | R | Sale l'intérieur des tomates et laisse-les égoutter 20 min à l'envers.
-riz cru | GM | Le riz cru au fond du plat boit le jus des tomates et cuit en même temps.
+chapeau | R | Sale légèrement l'intérieur des tomates et retourne-les 20 minutes pour les faire dégorger.
+riz cru | GM | Dépose un peu de riz cru au fond du plat pour absorber le jus des tomates. Vérifie qu'il dispose d'assez de liquide pour cuire.
 
 # Q43
-poivrons | R | Précuis les poivrons vides 10 min au four : ils seront fondants.
-paprika | E | Remplace une partie du paprika par du paprika fumé. | Paprika fumé
+poivrons | R | Enfourne les poivrons vidés 10 minutes avant de les garnir pour qu'ils soient bien fondants.
+paprika | E | Remplace une partie du paprika classique par du paprika fumé pour parfumer la farce. | Paprika fumé
 
 # Q44
-chair | AG | La chair retirée des courgettes va dans la farce : rien ne se perd.
+chair | AG | Récupère la chair des courgettes, hache-la et incorpore-la à la farce : rien ne se perd !
 
 # Q45
-^ | T | Cuis les pommes de terre entières au four plutôt qu'à l'eau : la peau se tient mieux.
+^ | T | Fais cuire les pommes de terre entières au four plutôt qu'à l'eau pour conserver une peau assez solide pour être garnie.
 
 # Q46
-quadrille | T | Rôtis les aubergines face coupée vers le bas : la chair devient fondante.
+quadrille | T | Entaille la chair des aubergines en croisillons et précuis-les au four, face coupée vers le bas, avant de les garnir.
 
 # Q47
-Garnis | TPS | Remplis les cannellonis avec un sac de congélation dont tu coupes un coin.
-$ | R | Recouvre-les entièrement de sauce : sinon les bords restent durs.
+Garnis | TPS | Utilise un sac de congélation propre dont tu coupes un coin pour remplir facilement les cannellonis.
+$ | R | Recouvre entièrement les cannellonis de sauce pour que les bords restent tendres après cuisson.
 
 # W01
-semoule | T | Passe la semoule 2 à 3 fois à la vapeur en l'égrenant entre chaque passage, puis ajoute le beurre.
-courgettes | R | Ajoute les légumes selon leur cuisson : les courgettes en dernier.
+semoule | T | Passe la semoule 2 à 3 fois à la vapeur, sépare les grains entre chaque passage puis incorpore le beurre à chaud.
+courgettes | R | Ajoute les légumes progressivement selon leur durée de cuisson, en gardant les courgettes pour la fin.
 
 # W02
-gingembre | E | Ajoute une pincée de safran avec les épices. | Safran
-citron confit | G | Rince l'écorce du citron confit et coupe-la en lanières : elle parfume sans amertume.
+citron confit | G | Rince l'écorce du citron confit, coupe-la en fines lanières et ajoute-la en fin de cuisson pour éviter une saveur trop forte.
+gingembre | E | Une pincée de safran dans les oignons fondus parfume délicatement le tajine. | Safran
 
 # W03
-crème | R | Lie la sauce hors du feu et ne la fais plus bouillir : sinon elle tranche.
+crème | R | Incorpore la crème et le jaune d'œuf à la sauce hors du feu, sans la faire rebouillir, pour garder une texture lisse.
 
 # W04
-mariner | G | Une nuit de marinade, et la viande est plus tendre et plus parfumée.
-mijoter | C | Hors du feu, fais fondre un carré de chocolat noir dans la sauce : elle devient ronde et brillante. | Chocolat noir
+mariner | G | Fais mariner la viande au réfrigérateur une nuit dans le vin et les aromates pour l'imprégner de leurs saveurs.
+mijoter | C | Hors du feu, laisse fondre un carré de chocolat noir à 70 % dans la sauce pour lui donner plus de rondeur. | Chocolat noir
 $ | =U10
 
 # W05
-^ | G | Démarre la viande à l'eau froide et écume souvent : le bouillon reste clair.
-^ | GM | Fais noircir à sec la face coupée d'un oignon : le bouillon prend une belle couleur dorée.
+^ | G | Commence la cuisson de la viande dans l'eau froide et retire régulièrement l'écume pour obtenir un bouillon clair.
+^ | GM | Fais brunir la face coupée d'un oignon dans une poêle sèche pour donner une jolie couleur dorée au bouillon.
 
 # W06
-^ | G | Fais revenir 1 cuillère à soupe de concentré de tomate avant de mouiller. | Concentré de tomate
+^ | G | Fais revenir une cuillère à soupe de concentré de tomate avant de verser le liquide pour apporter plus de profondeur à la sauce. | Concentré de tomate
 $ | =U10
 
 # W07
-pommes de terre | R | Prends des pommes de terre à chair ferme : elles se tiennent à la cuisson.
-reblochon | T | Croûte vers le haut, le reblochon fond dans le plat et gratine dessus.
+reblochon | T | Coupe le reblochon en deux dans l'épaisseur, puis dispose-le croûte vers le haut pour un gratin généreux.
+pommes de terre | R | Fais précuire des pommes de terre à chair ferme avec leur peau pour qu'elles gardent leur forme.
 
 # W08
-^ | G | Sors le fromage 30 min avant le repas, et garde les pommes de terre au chaud dans un torchon.
+^ | G | Sors le fromage 30 minutes avant le repas et enveloppe les pommes de terre chaudes dans un torchon propre pour conserver leur chaleur.
 
 # W09
-Coupe la baguette | R | Prends du pain de la veille : il tient mieux sur la fourchette.
-fromage râpé | R | Ajoute le fromage poignée par poignée, en attendant que la précédente ait fondu : la fondue reste lisse.
+Frotte le caquelon | G | Frotte le caquelon avec une gousse d'ail et mélange la fécule au kirsch avant de l'incorporer.
+fromage râpé | R | Remue le fromage en formant des huit et utilise du pain de la veille, qui se tient mieux dans la fondue.
 
 # W10
-saucisses | R | Fais seulement frémir les saucisses : bouillies, elles éclatent.
-choucroute | G | Rince la choucroute une seule fois, et seulement si elle est trop acide.
+saucisses | R | Laisse les saucisses cuire dans un liquide juste frémissant pour éviter qu'elles éclatent.
+choucroute | G | Si le chou est trop acide, rince-le une fois avant de le cuisiner.
 
 # W11
-moules | S | Une moule ouverte qui ne se referme pas quand tu la tapotes part à la poubelle.
-vin blanc | C | Jette aussi celles qui restent fermées après la cuisson.
+moules | S | Avant cuisson, élimine les moules cassées ou ouvertes qui ne se referment pas lorsqu'on les tapote.
+vin blanc | C | Fais cuire les moules à couvert et à feu vif en secouant la cocotte, jusqu'à ce qu'elles soient ouvertes et cuites.
 
 # W12
-bouillon chaud | R | Une fois le bouillon versé, ne touche plus au riz : il cuit sans coller.
-crevettes | T | Monte le feu 1 à 2 min à la fin : le fond devient croustillant, c'est le socarrat.
+bouillon chaud | R | Une fois le riz réparti dans le bouillon, évite de remuer pour respecter sa texture.
+crevettes | T | En toute fin de cuisson, augmente le feu 1 à 2 minutes en surveillant pour former une fine croûte dorée au fond.
 
 # W13
-précuire | R | Pas de sel pendant la précuisson : salés trop tôt, les haricots restent fermes.
-croûte | GM | Casse la croûte et enfonce-la plusieurs fois : c'est ce qui donne un cassoulet fondant.
-
-# W14
-$ | E | Finis avec du piment d'Espelette : il parfume sans trop piquer. | Piment d'Espelette
-
-# W15
-saucisses | R | Ne saute pas le blanchiment : les saucisses fumées sont moins salées et moins grasses.
-ail | E | Pile l'ail, le gingembre et le sel en pâte avant de les faire revenir.
-
-# W16
-crème | G | Déglace au vin blanc avant d'ajouter la crème. | Vin blanc
-
-# W17
-échalotes | G | Fais revenir les échalotes dans la graisse du confit.
-
-# W18
-oignons | G | Ne te presse pas : 30 à 40 min à feu doux, les oignons caramélisent et donnent tout le goût.
-
-# W19
-reposer | R | Plus il repose, plus il est juteux : jusqu'à autant de temps qu'il a cuit.
-remuant les pommes de terre | G | En remuant, enrobe bien les pommes de terre du jus du rôti : elles en prennent tout le goût.
-
-# W20
-chair | AG | Précuis les légumes vidés et garde leur chair hachée pour la farce.
-
-# W21
-feuilles | R | Retire la grosse côte des feuilles blanchies : elles se roulent sans se casser.
+^ | R | Laisse les haricots tremper une nuit, puis ajuste le sel vers la fin de leur cuisson.
+croûte | GM | En cours de cuisson, enfonce doucement la croûte qui se forme sur le cassoulet pour renouveler le dessus gratiné.
 
 # D01
-farine | T | Laisse reposer la pâte au moins 1 h : les crêpes sont plus souples.
-beurre fondu | G | Fais cuire le beurre jusqu'à ce qu'il soit noisette avant de l'ajouter.
-lait | T | Remplace un quart du lait par de la bière blonde : des crêpes plus légères. | Bière blonde
+farine | T | Laisse la pâte reposer au moins 1 heure avant de cuire les crêpes.
+beurre fondu | G | Fais chauffer le beurre jusqu'à ce qu'il prenne une couleur noisette, puis incorpore-le à la pâte une fois tiédi.
+lait | T | Tu peux remplacer un quart du lait par de la bière blonde pour une pâte plus légère. | Bière blonde
 
 # D02
-œufs | T | Sépare les œufs, monte les blancs en neige et ajoute-les à la fin : des gaufres aériennes.
+œufs | T | Monte les blancs d'œufs en neige et ajoute-les délicatement à la pâte en dernier pour des gaufres légères et aériennes.
 
 # D03
-Fouette | G | Ajoute 1 cuillère à café de café soluble et une pincée de sel : le chocolat ressort. | Café soluble
-$ | T | Sors le gâteau quand le centre tremble encore un peu.
+Fouette | G | Ajoute une cuillère à café de café soluble et une pincée de sel pour intensifier la saveur du chocolat. | Café soluble
+$ | T | Surveille la fin de cuisson et évite de trop cuire le gâteau si tu souhaites garder un centre moelleux.
 
 # D04
-^ | G | Ajoute le zeste d'un citron dans la pâte. | Citron
+^ | G | Râpe le zeste d'un citron dans la pâte pour parfumer naturellement ton gâteau au yaourt. | Citron
 
 # D05
-Forme des boules | G | Si tu peux, laisse reposer la pâte une nuit au frigo, jusqu'à 3 jours : plus de goût, meilleure texture.
-$ | G | Parsème les cookies de fleur de sel à la sortie du four. | Fleur de sel
+Forme des boules | G | Laisse la pâte à cookies reposer au réfrigérateur une nuit, idéalement 24 heures, pour développer les arômes et obtenir une meilleure texture.
+$ | G | Utilise du beurre noisette refroidi dans la pâte, puis ajoute quelques grains de fleur de sel à la sortie du four. | Fleur de sel
 
 # D06
-Sable | T | Sable le beurre froid du bout des doigts et ne tasse pas le crumble.
+Sable | T | Travaille le beurre froid du bout des doigts pour former de petites miettes, puis répartis-les sur les pommes sans les tasser.
 
 # D07
-^ | R | Saupoudre le fond de tarte de poudre d'amande : elle boit le jus des pommes. | Poudre d'amande
-pommes | G | Mélange deux variétés de pommes, une fondante et une ferme.
+^ | R | Saupoudre la pâte de poudre d'amande avant d'ajouter les pommes pour absorber une partie de leur jus. | Poudre d'amande
+pommes | G | Associe une variété de pommes fondantes à une variété plus ferme pour varier les textures.
 
 # D08
-Trempe | T | Trempe les biscuits 1 seconde seulement, et laisse reposer le tiramisu une nuit.
+Trempe | T | Trempe très rapidement les biscuits dans le café froid, puis laisse le tiramisu reposer au réfrigérateur.
+^ | S | Si tu utilises des œufs crus, conserve le tiramisu au frais et consomme-le dans les 24 heures suivant sa préparation. Pour les jeunes enfants et les femmes enceintes, préfère une version sans œufs crus.
 
 # D09
-chocolat | R | Incorpore les blancs à un chocolat tiède, pas chaud : la mousse reste aérienne.
+chocolat | R | Attends que le chocolat soit tiède avant d'incorporer délicatement les blancs en neige et une pincée de sel.
+^ | S | Si ta mousse contient des œufs crus, conserve-la au frais et consomme-la dans les 24 heures suivant sa préparation. Pour les jeunes enfants et les femmes enceintes, préfère une mousse sans œufs crus.
 
 # D10
-laisse cuire 35 | T | Tout petit feu : c'est l'amidon du riz qui fait le crémeux, laisse-le faire.
+laisse cuire 35 | T | Ne rince pas le riz avant cuisson et laisse-le mijoter à feu très doux : son amidon donnera naturellement de l'onctuosité au dessert.
 
 # D11
-lait | T | Mélange à peine, quelques grumeaux c'est normal, et laisse reposer 10 min.
+lait | T | Mélange la pâte sans trop la travailler, même s'il reste quelques petits grumeaux, et laisse-la reposer 10 minutes.
 
 # D12
-Dore | R | Dore deux fois, et perce une petite cheminée : la galette ne gonfle pas de travers.
-$ | G | À la sortie du four, badigeonne d'un sirop de sucre pour qu'elle brille. | Sucre
+Dore | R | Applique deux fines couches de dorure et perce un petit trou au centre pour laisser la vapeur s'échapper sans faire éclater la galette.
+$ | G | À la sortie du four, badigeonne la galette d'un peu de sirop de sucre pour une finition brillante.
 
 # D13
-cerises | G | Garde les noyaux, ils parfument à l'amande ; préviens tout le monde, et dénoyaute pour les petits.
-
-# D14
-mascarpone | T | Fouette le mascarpone bien froid : la crème se tient mieux.
-
-# D15
-crème | T | Verse la crème chaude en 3 fois sur le chocolat, et roule les truffes vite, mains froides.
-
-# D17
-Étale la pâte | R | Si la pâte colle, remets-la 15 min au frais : les formes restent nettes.
-
-# D18
-chocolat | T | Verse le lait chaud en 3 fois sur le chocolat haché en fouettant : il est bien lisse.
-
-# D19
-beurre | T | Ajoute le beurre en fin de pétrissage, et laisse pousser la pâte une nuit au frigo si tu peux.
-
-# D20
-poires | R | Égoutte et sèche bien les poires : la pâte ne détrempe pas.
-
-# D21
-$ | G | Laisse macérer 1 h au frais avec quelques feuilles de menthe ciselées. | Menthe
-
-# D22
-farine | R | Dessèche bien la pâte sur le feu, et n'ouvre pas le four pendant la cuisson.
-
-# D23
-frire | R | Garde l'huile autour de 170 °C, et égoutte les beignets sur du papier absorbant.
-
-# D24
-Verse | R | Mets les ramequins garnis 30 min au congélateur avant la cuisson : le cœur coulant est garanti.
-
-# D25
-fraises | GM | Lave les fraises avant de les équeuter : elles ne se gorgent pas d'eau.
-
-# D26
-^ | TPS | Cuis le gâteau la veille, et décore au dernier moment.
-
-# D27
-caissettes | T | Démarre à 220 °C 5 min, puis baisse à 180 °C : les muffins font un beau dôme.
-
-# D28
-pommes | R | Poêle d'abord les pommes quelques minutes : leur jus s'évapore et la pâte reste croustillante.
+cerises | S | La tradition consiste à conserver les noyaux pour leur parfum. Si tu prépares ce dessert pour des enfants, dénoyaute soigneusement les cerises.
 
 # F01
-Fais-le rôtir | T | Cuis doucement à 160 °C et arrose toutes les 20 min, jusqu'à ce que le jus de la cuisse soit clair.
+Fais-le rôtir | T | Fais cuire le chapon doucement en l'arrosant régulièrement, environ toutes les 20 minutes, et vérifie la cuisson à cœur avant de servir.
 $ | =U4
 
 # F02
-^ | R | Roule le biscuit encore chaud dans un torchon humide : il ne casse pas.
+^ | R | Enroule le biscuit encore chaud dans un torchon propre légèrement humide pour éviter qu'il ne se fissure.
 
 # F03
-^ | R | Sors le gigot du frigo 1 h avant de le cuire : il cuit plus régulièrement.
-flageolets | G | Rince les flageolets et réchauffe-les dans le jus du gigot.
+reposer | R | Laisse reposer le gigot environ 15 minutes sous une feuille d'aluminium après cuisson, avant de le découper.
+flageolets | G | Rince les flageolets et réchauffe-les dans un peu de jus de cuisson du gigot pour les parfumer.
 
 # F04
-bacon | T | Tu peux aussi cuire le bacon au four à 200 °C sur une plaque : croustillant, sans éclaboussures.
-œufs brouillés | T | Brouille les œufs à feu doux et ajoute un peu de beurre à la fin.
+bacon | T | Fais cuire le bacon sur une plaque au four à 200 °C pour des tranches croustillantes sans éclabousser la cuisine.
+œufs brouillés | T | Fais cuire les œufs brouillés à feu doux et ajoute une noisette de beurre en fin de cuisson.
 
 # F05
-^ | G | Sors le fromage et le saucisson 30 min avant de servir : ils ont plus de goût.
+^ | G | Sors le comté et le saucisson environ 30 minutes avant l'apéritif pour mieux apprécier leurs saveurs.
 
 # F06
-^ | S | Pour les moins de 5 ans, coupe les grains de raisin en quatre : risque d'étouffement.
+^ | S | Pour les enfants de moins de 5 ans, coupe les grains de raisin en quatre dans la longueur pour limiter le risque d'étouffement.
+
+# E01
+^ | T | Passe la lame du couteau sous l'eau chaude avant de découper le foie gras et fais légèrement griller le pain d'épices.
+
+# E02
+^ | G | Vider la première eau des huîtres juste après ouverture permet de laisser se former une nouvelle eau plus douce.
+^ | S | Pour les femmes enceintes et les jeunes enfants, évite les huîtres crues.
+
+# E03
+crème fraîche | T | Réchauffe les blinis 2 minutes au four, puis garnis-les d'une crème fouettée au citron et à l'aneth.
+
+# E04
+avocat | R | Arrose l'avocat de citron vert, couvre directement sa surface avec un film alimentaire et conserve-le au réfrigérateur pour limiter le brunissement.
+
+# E05
+^ | T | Fais griller les tranches de pain de mie et attends qu'elles refroidissent avant de les garnir pour préserver leur croustillant.
+
+# E06
+farine | R | Fais bien évaporer l'humidité de la pâte à choux dans la casserole et évite d'ouvrir le four pendant les 20 premières minutes.
+
+# E07
+pâte | T | Travaille avec une pâte froide et ajoute une fine couche de moutarde avant d'y enrouler les saucisses.
+
+# E08
+œufs | R | Après 10 minutes dans l'eau bouillante, plonge les œufs dans de l'eau glacée pour les écaler plus facilement.
+écrase | G | Une pointe de moutarde ou de paprika dans les jaunes écrasés donne du caractère à la garniture. | Paprika
+
+# E09
+marrons | G | Fais dorer les châtaignes dans un peu de beurre avant de verser le bouillon pour obtenir un velouté plus parfumé.
+
+# E10
+^ | G | Fais griller les noix à sec et verse un peu de miel sur le chèvre avant de le passer sous le gril.
+
+# E11
+Garnis | R | Fais précuire les chapeaux des champignons 10 minutes à l'envers pour évacuer leur eau.
+pieds | AG | Hache les pieds des champignons et ajoute-les à la farce pour éviter le gaspillage.
+
+# W14
+$ | E | En fin de cuisson, ajoute une pincée de piment d'Espelette pour une touche basque et délicatement relevée. | Piment d'Espelette
+
+# W15
+saucisses | R | Fais blanchir les saucisses fumées pour éliminer une partie de leur sel et de leur gras.
+ail | E | Écrase l'ail, le gingembre et le sel ensemble avant de les faire revenir pour mieux répartir leurs saveurs.
+
+# W16
+crème | G | Après avoir fait dorer le poulet, verse un peu de vin blanc pour récupérer les sucs, puis ajoute la crème. | Vin blanc
+
+# W17
+échalotes | G | Fais revenir les échalotes dans un peu de graisse du confit de canard pour parfumer la garniture.
+
+# W18
+oignons | G | Laisse les oignons cuire à feu doux environ 40 minutes pour développer une belle couleur dorée et une saveur douce.
+
+# W19
+reposer | R | Après cuisson, laisse reposer le rôti avant de le trancher pour conserver son jus.
+remuant les pommes de terre | G | Fais cuire les pommes de terre grenaille dans le jus du rôti pour leur donner un maximum de goût.
+
+# W20
+chair | R | Précuis les légumes évidés et récupère leur chair pour l'incorporer à la farce.
+
+# W21
+feuilles | R | Après avoir plongé les feuilles de chou dans l'eau bouillante, retire leur nervure centrale pour les rouler facilement.
 
 # F07
-^ | R | Arrose souvent, vérifie que le jus de la cuisse est clair, puis laisse reposer 30 min.
+^ | R | Arrose régulièrement la dinde pendant la cuisson, vérifie qu'elle et sa farce sont bien cuites à cœur, puis laisse-la reposer 30 minutes.
 
 # F08
-épinards | R | Essore à fond les épinards : la pâte ne détrempe pas.
+épinards | R | Presse soigneusement les épinards cuits avant d'envelopper le saumon dans la pâte pour garder celle-ci croustillante.
 
 # F09
-moutarde | R | Laisse le filet refroidir complètement avant de l'emballer : la pâte reste feuilletée.
+moutarde | R | Fais d'abord dorer le filet mignon, puis refroidis-le rapidement et conserve-le au frais avant de l'envelopper dans la pâte.
 $ | =U4
 
 # F10
-côté peau | T | Démarre côté peau dans une poêle froide : la graisse fond doucement et la peau croustille.
-côté peau | AG | Garde la graisse retirée : elle fait les meilleures pommes de terre sautées.
+côté peau | T | Entaille la peau du magret en croisillons sans couper la chair, puis commence la cuisson côté peau dans une poêle froide.
+côté peau | AG | Conserve un peu de graisse rendue par le magret pour faire dorer les pommes de terre.
 
 # F11
-Saisis | T | Sèche bien les noix avec du papier absorbant avant : elles dorent au lieu de bouillir.
+Saisis | T | Éponge les noix de Saint-Jacques avant de les saisir rapidement sur chaque face dans une poêle très chaude.
 
 # F12
-Couvre et fais cuire | T | Plus c'est long et doux, plus c'est fondant : ne monte pas le four pour aller plus vite.
+Couvre et fais cuire | T | Fais cuire l'épaule lentement et à couvert, sans monter le four : plus la cuisson est douce, plus la viande est tendre.
 
 # F13
-bœuf | R | Sèche la viande et n'en plonge que quelques morceaux à la fois : l'huile reste chaude.
+bœuf | R | Éponge les morceaux de viande et plonge-les dans l'huile par petites quantités pour éviter que sa température ne baisse trop.
 
 # F14
-pommes restantes | G | Choisis des pommes acidulées, et arrose la dinde avec le jus au cidre du plat.
+pommes restantes | G | Verse un peu de cidre dans le plat pour récupérer les sucs de cuisson et choisis des pommes légèrement acidulées.
 
-# E01
-^ | T | Tranche le foie gras avec un couteau trempé dans l'eau chaude, et toaste le pain d'épices.
+# D14
+mascarpone | T | Utilise un mascarpone bien froid pour le fouetter avec la crème de marrons et obtenir une garniture qui se tient.
 
-# E02
-^ | G | Jette la première eau de l'huître : elle en refait une, plus douce.
+# D15
+crème | T | Verse la crème chaude sur le chocolat haché en trois fois en mélangeant, puis roule les truffes rapidement avec les mains froides.
 
-# E03
-crème fraîche | T | Fouette un peu la crème avec le citron : elle se tient mieux sur les blinis.
+# D17
+Ajoute la farine | R | Si tu as le temps, laisse la pâte 1 heure au réfrigérateur avant d'utiliser les emporte-pièces pour que les sablés gardent de belles formes.
 
-# E04
-avocat | R | Si tu prépares à l'avance, filme l'avocat au contact : il ne noircit pas.
+# D18
+chocolat | T | Ajoute le lait chaud au chocolat haché en trois fois, en fouettant à chaque ajout pour obtenir une boisson bien lisse.
 
-# E05
-^ | T | Toaste le pain et laisse-le refroidir avant de garnir : il ne ramollit pas.
+# D19
+beurre | T | Ajoute le beurre en fin de pétrissage et laisse la pâte lever une nuit au réfrigérateur pour une brioche moelleuse.
 
-# E06
-farine | R | Dessèche bien la pâte sur le feu, et n'ouvre pas le four avant 20 min : les gougères ne retombent pas.
+# D20
+poires | R | Égoutte et éponge les poires avant de garnir la galette pour éviter que leur jus ne ramollisse la pâte.
 
-# E07
-pâte | T | Garde la pâte bien froide jusqu'au dernier moment : elle feuillette mieux.
+# D28
+pommes | R | Fais revenir les morceaux de pomme à la poêle avant de garnir la galette pour éliminer leur excès de jus.
 
-# E08
-œufs | R | Plonge les œufs cuits dans l'eau glacée : ils s'écalent tout seuls.
-écrase | G | Ajoute une pointe de moutarde ou de paprika dans la farce. | Paprika
+# D21
+$ | G | Ajoute quelques feuilles de menthe ciselées et laisse la salade de fruits reposer 1 heure au réfrigérateur. | Menthe
 
-# E09
-marrons | G | Fais d'abord rissoler les marrons au beurre avant de mouiller.
+# D22
+farine | R | Fais sécher la pâte à choux quelques instants dans la casserole, puis garde la porte du four fermée pendant la cuisson.
 
-# E10
-^ | G | Fais griller les noix à sec, et mets le miel sur le chèvre avant de le passer au four.
+# D23
+frire | R | Maintiens l'huile autour de 170 °C, puis dépose les beignets sur du papier absorbant pour éliminer le surplus d'huile.
 
-# E11
-Garnis | R | Précuis les chapeaux 10 min à l'envers : ils rendent leur eau avant d'être farcis.
-pieds | AG | Les pieds hachés vont dans la farce : rien ne se perd.
+# D24
+Verse | R | Place les moules garnis au congélateur 30 minutes avant cuisson pour favoriser un cœur coulant.
+^ | S | Si le cœur contient des œufs peu cuits, préfère un dessert bien cuit pour les femmes enceintes et les jeunes enfants.
+
+# D25
+fraises | R | Lave et égoutte les fraises avant de retirer leur queue pour éviter qu'elles n'absorbent trop d'eau.
+
+# D26
+^ | TPS | Prépare le gâteau la veille et ajoute les décorations le jour même pour gagner du temps.
+
+# D27
+caissettes | T | Commence la cuisson à 220 °C pendant 5 minutes, puis baisse à 180 °C pour favoriser la jolie forme bombée des muffins.
 
 # MA1
-$ | G | Ajoute de la coriandre fraîche avec le citron. | Coriandre
+$ | G | Ajoute un filet de citron et de la coriandre fraîche juste avant de servir. | Coriandre
 
 # MA2
-réduire | R | Fais bien réduire la sauce : elle ne détrempe pas les feuilles de brick.
+réduire | R | Laisse la garniture réduire jusqu'à ce qu'elle contienne très peu de liquide pour que les feuilles de brick restent croustillantes.
 
 # MA3
-œufs | R | Couvre jusqu'à ce que le blanc soit pris, le jaune encore coulant.
+œufs | R | Casse les œufs directement dans la sauce en fin de cuisson, puis couvre le tajine jusqu'à obtenir la cuisson souhaitée. Pour les jeunes enfants et les femmes enceintes, cuis aussi le jaune à cœur.
 
 # DZ1
-$ | G | Ajoute la menthe séchée et un filet de citron au service. | Citron
+$ | G | Une pincée de menthe séchée et un filet de citron au moment de servir apportent une note fraîche à la chorba. | Citron
 
 # DZ2
-$ | G | Arrose d'un filet d'huile d'olive crue et d'une pincée de cumin au service.
+$ | G | Ajoute un filet d'huile d'olive et une pincée de cumin directement dans l'assiette pour relever les haricots.
 
 # DZ3
-tiédir | R | Laisse bien refroidir la farce avant de rouler : les feuilles ne se déchirent pas.
+tiédir | R | Laisse refroidir la farce avant d'enrouler les feuilles de brick pour éviter qu'elles se déchirent.
 
 # DZ4
-creuse | AG | Hache la chair retirée des courgettes et ajoute-la à la sauce.
+creuse | AG | Garde la chair retirée des courgettes, coupe-la finement et incorpore-la à la sauce.
 
 # TN1
-œuf | R | Casse l'œuf au dernier moment et plie vite ; pour les enfants, laisse cuire jusqu'à ce que le blanc soit bien pris.
+œuf | S | Ajoute l'œuf au dernier moment, referme aussitôt la brick et fais-la frire. Pour les enfants, veille à ce que l'œuf soit bien cuit.
 
 # TN2
-harissa | =U6
+harissa | E | Fais chauffer la harissa et le cumin quelques instants dans l'huile avant d'ajouter les tomates pour intensifier leurs arômes.
 
 # TN3
-poivrons | G | Fais griller et peler les poivrons avant : ils sont plus doux.
+poivrons | G | Fais griller les poivrons et retire leur peau pour obtenir une chakchouka à la texture plus fondante.
 
 # FR1
-mariner | G | Une nuit de marinade dans le vin, et la sauce a tout son goût.
-champignons | R | Cuis les champignons et les lardons à part : ils restent fermes.
+mariner | G | Laisse le poulet mariner une nuit au réfrigérateur dans le vin. Fais dorer séparément les lardons et les champignons pour préserver leur texture.
 
 # FR2
-petits pois | R | Pas plus de 10 min pour les petits pois : ils restent bien verts.
+petits pois | R | Verse les petits pois dans le navarin environ 10 minutes avant la fin de cuisson pour qu'ils gardent leur belle couleur verte.
 
 # FR3
+$ | G | En fin de cuisson, arrose le steak de beurre fondu légèrement mousseux, puis laisse-le reposer quelques minutes avant de le servir. | Beurre
 steak | =U5
-$ | G | En fin de cuisson, arrose le steak de beurre mousseux, puis laisse-le reposer. | Beurre
 
 # BE1
 $ | =U10
 
 # BE2
-Fouette | R | Lie la sauce hors du feu : elle reste lisse et ne tranche pas.
+Fouette | R | Hors du feu, ajoute le mélange crème-jaune d'œuf à la sauce en remuant pour conserver son onctuosité.
 
 # BE3
-oignons | G | Fais compoter longuement les oignons avant d'ajouter le sirop de Liège.
+oignons | G | Laisse les oignons devenir bien fondants avant d'ajouter le sirop de Liège pour une sauce riche en saveurs.
 
 # DE1
-ketchup | E | Ajoute une pincée de paprika dans la sauce au curry. | Paprika
+ketchup | E | Fais chauffer doucement le ketchup avec le curry et une pincée de paprika pour préparer une sauce parfumée. | Paprika
 
 # DE2
-Aplatis | T | Aplatis la viande à 4 mm, ne presse pas la panure, et secoue la poêle : elle gonfle.
+Aplatis | T | Aplatis l'escalope à environ 4 mm et évite de trop presser la chapelure. Remue doucement la poêle pendant la cuisson pour obtenir une panure légère.
 
 # CI2
-secouant | C | Ne soulève pas le couvercle : c'est la vapeur des légumes qui cuit le poulet, à l'étouffée.
+secouant | C | Laisse le poulet mijoter à couvert dans son propre jus sans ajouter d'eau. Secoue doucement la cocotte de temps en temps plutôt que de remuer.
 
 # CI3
-plantains | G | Prends des plantains bien mûrs, à la peau tachée de noir : ils sont plus sucrés.
+plantains | G | Choisis des bananes plantains bien mûres, à la peau tachetée de noir, puis fais-les dorer dans une huile à 170 °C.
 
 # CD1
-mijoter | T | C'est prêt quand la sauce nappe la cuillère.
+mijoter | T | Laisse la sauce à la noix de palme mijoter doucement jusqu'à ce qu'elle soit assez épaisse pour recouvrir le dos d'une cuillère.
 
 # CD2
-^ | S | Cuis longuement les feuilles de manioc : la cuisson élimine leurs composés toxiques.
+^ | S | Utilise des feuilles de manioc préparées pour la consommation et respecte leur méthode de préparation et de cuisson : ne les consomme jamais crues.
 
 # SN1
-mariner | G | Une nuit de marinade, et le poulet est parfumé jusqu'au cœur.
-confire | G | Prends ton temps : 20 à 30 min à feu doux, les oignons caramélisent.
+mariner | G | Pour un poulet bien parfumé, laisse-le mariner une nuit au réfrigérateur avec le citron, la moutarde et les oignons.
+confire | G | Fais cuire les oignons à feu doux pendant 20 à 30 minutes pour développer leur douceur et leur belle couleur dorée.
 
 # SN2
-rof | G | Le rof (persil, ail, piment pilés) glissé dans le poisson, c'est tout le goût du plat.
-$ | T | Sers aussi le riz gratiné du fond : c'est le morceau préféré.
+rof | G | Garnis le poisson d'un mélange de persil, d'ail et de piment écrasés pour le parfumer de l'intérieur.
+$ | T | Au moment de servir, récupère aussi les grains de riz dorés et croustillants au fond de la marmite.
 
 # SN3
-arachide | R | Délaie bien la pâte d'arachide et laisse mijoter jusqu'à ce que l'huile remonte en surface.
+arachide | R | Délaye la pâte d'arachide dans le bouillon avant de laisser mijoter, jusqu'à ce que l'huile commence à remonter à la surface.
 
 # US1
-lait | T | Remplace le lait par du lait concentré non sucré : la sauce reste lisse. | Lait concentré non sucré
-cheddar | G | Ajoute ½ cuillère à café de moutarde : le fromage a plus de goût. | Moutarde
+lait | T | Pour une sauce au fromage bien lisse, remplace le lait classique par du lait concentré non sucré. | Lait concentré non sucré
+cheddar | G | Ajoute une demi-cuillère à café de moutarde en poudre pour relever délicatement le goût du fromage. | Moutarde
 
 # US2
-$ | T | Sors-les encore humides au centre, et fais griller les noix avant.
+$ | T | Sors les brownies lorsque leur centre est encore moelleux, sans laisser de pâte crue. Fais griller les noix au préalable pour développer leur saveur.
 
 # US3
-caraméliser | R | Ne mets la sauce qu'à la fin : sinon elle brûle.
+caraméliser | R | Fais cuire les travers de porc à couvert et à basse température pendant environ 2 heures. Badigeonne-les de sauce barbecue en fin de cuisson pour éviter qu'elle brûle.
 
 # UK1
-bière | T | Prends une bière bien glacée, et farine le poisson séché avant de le tremper dans la pâte.
+bière | T | Prépare la pâte à frire avec de la bière bien froide. Éponge le poisson et farine-le légèrement avant de le plonger dans la pâte.
 
 # AR1
-refroidir | R | Laisse refroidir la farce avant de garnir : la pâte ne ramollit pas.
+refroidir | R | Laisse refroidir la farce avant de garnir les empanadas, puis replie leurs bords sur eux-mêmes pour bien les fermer.
 
 # BR1
-$ | G | Sers-la avec des quartiers d'orange : ils allègent le plat. | Oranges
+$ | G | Accompagne la feijoada de quartiers d'orange pour apporter une touche fruitée et fraîche au plat.
 
 # MX1
-fais sauter | =U2
+fais sauter | T | Fais revenir le poulet et les poivrons à feu vif en plusieurs petites portions pour les dorer sans qu'ils rendent trop d'eau.
 
 # VN1
-galette | R | Trempe les galettes 2 secondes seulement : elles finissent de ramollir sur le plan de travail.
+galette | R | Trempe les feuilles de riz brièvement, environ 2 secondes : elles continueront de ramollir sur le plan de travail.
 
 # VN2
-sauce | E | Pour la sauce : 1 part de sucre, 1 de citron vert, 1 de nuoc-mâm et 3 d'eau, puis goûte.
+sauce | E | Pour une sauce équilibrée, mélange 1 dose de sucre, 1 de citron vert, 1 de nuoc-mâm et 3 d'eau, puis ajuste selon ton goût.
 
 # IN1
-mariner | T | Une nuit de marinade dans le yaourt, et le poulet est très tendre.
-crème | E | Garde un peu de garam masala pour la fin : il parfume davantage.
+mariner | T | Laisse le poulet mariner une nuit au réfrigérateur dans le yaourt et les épices pour une viande bien parfumée.
+crème | E | Ajoute le garam masala vers la fin de la cuisson pour préserver ses arômes.
 
 # TH1
-nouilles | R | Ne fais jamais bouillir les nouilles de riz : un bain d'eau chaude suffit.
+nouilles | R | Laisse les nouilles de riz ramollir dans l'eau tiède avant de les faire sauter, en suivant les indications du paquet.
 
 # ES1
-huile | T | Fais confire les pommes de terre doucement, sans les dorer : elles restent fondantes.
-Bats | C | Laisse reposer les pommes de terre dans les œufs battus avant de cuire : la tortilla est plus moelleuse.
+huile | T | Fais cuire doucement les pommes de terre dans l'huile sans les laisser dorer pour qu'elles restent fondantes.
+Bats | C | Mélange les pommes de terre aux œufs battus et laisse reposer 10 minutes avant de cuire la tortilla.
 
 # VG01
-Écrase | T | Ajoute une louche d'eau de cuisson en écrasant la feta : la sauce devient crémeuse.
+Écrase | T | Écrase la feta et les tomates dès la sortie du four, puis ajoute un peu d'eau de cuisson des pâtes pour une sauce onctueuse.
 
 # VG02
-Coupe le concombre | T | Sale le concombre écrasé 15 min et égoutte-le avant d'assaisonner : il reste croquant.
+Coupe le concombre | T | Écrase légèrement le concombre avec un rouleau à pâtisserie, sale-le et laisse-le dégorger 15 minutes avant de l'assaisonner.
 
 # VG03
-pois chiches | T | Sèche bien les pois chiches avant de les rôtir : ils croustillent.
-tahini | T | Détends le tahini avec de l'eau bien froide et du citron : la sauce devient lisse.
+pois chiches | T | Éponge bien les pois chiches avant de les faire rôtir au paprika pour qu'ils deviennent croustillants.
+tahini | T | Ajoute progressivement un peu d'eau glacée et de jus de citron au tahini pour obtenir une sauce bien souple.
 
 # VG04
-épinards | R | Ajoute les épinards hors du feu : ils tombent en 1 min et restent bien verts.
+épinards | R | Incorpore les épinards hors du feu et laisse-les s'attendrir dans la chaleur du curry pendant environ 1 minute.
 
 # VG05
-tremper | R | Prends des pois chiches secs trempés, jamais en conserve : les falafels se tiennent à la cuisson.
-houmous | T | Pour le houmous, mixe d'abord le reste, puis ajoute le tahini : il est plus crémeux.
+tremper | R | Pour les falafels, utilise des pois chiches secs trempés une nuit plutôt que des pois chiches en conserve. Mixe-les égouttés et cuis complètement les falafels.
+houmous | T | Pour un houmous bien lisse, mixe les autres ingrédients avant d'incorporer le tahini.
 
 # VG06
-tofu | T | Presse le tofu 20 min et roule-le dans la fécule : il devient croustillant. | Fécule de maïs
+tofu | T | Presse le tofu environ 20 minutes pour retirer son eau, puis enrobe-le d'un peu de fécule de maïs avant de le faire dorer. | Fécule de maïs
 
 # VG07
-épinards | R | Essore à fond les épinards cuits : les lasagnes ne baignent pas.
+épinards | R | Presse soigneusement les épinards cuits pour éviter que leur eau ne dilue la garniture des lasagnes.
 
 # VG08
-mijoter | G | Un trait de sauce soja apporte du goût, comme la viande. | Sauce soja
+mijoter | G | Verse un filet de sauce soja pendant la cuisson pour enrichir la saveur du chili sans viande. | Sauce soja
 
 # VG09
-cottage | T | Chauffe doucement : trop chaud, le cottage cheese graine.
+cottage | T | Mixe le cottage cheese avec les poivrons rôtis, puis réchauffe la sauce à feu doux pour éviter qu'elle devienne granuleuse.
 
 # VG10
-mijoter | R | C'est prêt quand l'huile d'arachide remonte en surface.
+mijoter | R | Laisse le mafé mijoter doucement jusqu'à ce qu'un peu d'huile d'arachide remonte à la surface de la sauce.
 
 # VG11
-riz | T | Pour un riz croustillant, fais-le dorer quelques minutes au fond d'une poêle avec l'huile de sésame.
+riz | T | Pour obtenir une fine couche de riz croustillant, laisse-le dorer au fond d'une poêle avec un peu d'huile de sésame.
 
 # VG12
-miso | R | Coupe le feu avant d'ajouter le miso, et ne le fais jamais bouillir : il garde tout son goût.
+miso | R | Retire la soupe du feu avant de délayer la pâte de miso pour conserver ses arômes sans la faire bouillir.
 
 # VG13
-^ | G | Ajoute une pincée de sel et une banane écrasée : elle sucre naturellement. | Banane
+^ | G | Ajoute une banane mûre écrasée et une petite pincée de sel pour donner naturellement plus de goût aux flocons d'avoine. | Banane
 
 # VG14
-bananes | G | Prends des bananes très mûres, et cuis de petits pancakes à feu moyen.
+bananes | G | Utilise une banane bien mûre et forme de petits pancakes dans une poêle à feu moyen : ils seront plus faciles à retourner.
 
 # VG15
-Remue | R | Remue une deuxième fois au bout de 5 min : pas de grumeaux.
+Remue | R | Mélange à nouveau les graines de chia 5 minutes après le premier mélange pour éviter la formation de petits amas.
 
 # VG16
-dattes | T | Si les dattes sont sèches, trempe-les 10 min dans l'eau chaude.
+dattes | T | Si tes dattes sont trop sèches, laisse-les tremper 10 minutes dans de l'eau chaude pour les rendre plus faciles à mixer.
 
 # VG17
-vinaigre | R | Ajoute le vinaigre en dernier et enfourne aussitôt : le gâteau lève mieux.
+vinaigre | R | Incorpore le vinaigre en dernier et enfourne immédiatement la pâte pour profiter de son effet sur la levée.
 
 # VG18
-curry | G | Pour plus de goût, rôtis d'abord la butternut 30 min au four avec le curry.
+curry | G | Fais rôtir la courge butternut avec le curry avant de la mixer pour obtenir un velouté plus parfumé.
 
 # VG19
-oignons | G | Fais frire les oignons bien bruns et garde-en la moitié pour le dessus.
+oignons | G | Fais bien dorer les oignons et réserve-en la moitié pour apporter une touche caramélisée sur le plat au moment du service.
 
 # VG20
-plaque | T | Plus la plaque est brûlante, plus la socca est grillée : laisse-la bien chauffer.
+plaque | T | Laisse la pâte reposer 1 heure, puis verse-la sur une plaque bien chaude dans un four préchauffé à température maximale.
 
 # VG21
-^ | G | Pose la feta en bloc, saupoudrée d'origan et arrosée d'huile d'olive.
+^ | G | Dispose la feta en bloc sur les légumes, puis ajoute un filet d'huile d'olive et une pincée d'origan.
 
 # SG01
-vinaigre de riz | G | Assaisonne le riz encore tiède : il prend mieux le vinaigre.
+vinaigre de riz | G | Verse un peu de vinaigre de riz sur le riz encore tiède pour bien répartir ses saveurs.
+^ | S | Pour préparer le saumon cru à la maison, congèle-le au préalable pendant 7 jours dans un congélateur domestique. Cela limite le risque parasitaire, sans éliminer tous les risques. Pour les jeunes enfants et les femmes enceintes, préfère du saumon bien cuit.
 
 # SG02
-citron vert | S | Le citron rend le poisson blanc, mais ne le rend pas plus sûr : seule la congélation le fait.
+citron vert | S | Le citron ne suffit pas à sécuriser le poisson cru. Congèle-le au préalable pendant 7 jours dans un congélateur domestique pour limiter le risque parasitaire. Pour les jeunes enfants et les femmes enceintes, préfère une version au poisson bien cuit.
 
 # SG03
-basilic | G | Ajoute le basilic hors du feu, et sers avec un œuf frit bien croustillant.
+basilic | G | Ajoute le basilic thaï hors du feu pour garder son parfum et accompagne le poulet d'un œuf frit.
 
 # SG04
-pâte de curry | G | Fais frire la pâte de curry dans la crème de coco jusqu'à ce que l'huile se sépare.
+pâte de curry | G | Fais revenir la pâte de curry dans la partie épaisse de la crème de coco pendant environ 2 minutes, jusqu'à ce que l'huile commence à se séparer.
 
 # SG05
 fais-le dorer | =U2
 
 # SG06
-mariner | G | Une nuit de marinade, c'est encore mieux : le colombo parfume jusqu'au cœur.
+mariner | G | Laisse le poulet mariner au réfrigérateur avec du jus de citron vert, de l'ail et des épices à colombo pour qu'il s'imprègne de leurs arômes.
 
 # SG07
-Tzatziki | R | Sale le concombre râpé 10 min avant de le presser : il rend son eau, le tzatziki reste épais.
+Tzatziki | R | Râpe le concombre, sale-le légèrement et presse-le bien avant de le mélanger au yaourt pour un tzatziki épais.
 
 # SG08
-$ | E | Au service, verse dessus un peu d'huile chaude au paprika, avec le citron.
+$ | E | Fais chauffer une pincée de paprika dans un peu de beurre ou d'huile et verse le mélange sur la soupe avec un filet de citron.
 
 # KT01
-fais sauter le chou-fleur | T | Fais sécher les grains de chou-fleur à la poêle chaude, sans couvercle.
+fais sauter le chou-fleur | T | Fais revenir les grains de chou-fleur dans une poêle chaude sans couvercle pour évacuer l'humidité.
 
 # KT02
-brocoli | T | Rôtis le brocoli à 220 °C : il caramélise.
+brocoli | T | Fais rôtir le brocoli dans un four bien chaud pour obtenir des pointes légèrement dorées et plus savoureuses.
 
 # KT03
-poulet | G | Saisis le poulet dans l'huile des tomates séchées.
+poulet | G | Utilise un peu de l'huile des tomates séchées pour faire dorer le poulet et lui donner plus de goût.
 
 # KT04
-épinards | R | Essore les épinards : les muffins ne sont pas mouillés.
+épinards | R | Presse les épinards avant de les incorporer aux œufs pour éviter que les muffins ne deviennent trop humides.
 
 # KT05
-courgettes | T | Sale les spaghettis de courgette 10 min et égoutte-les : ils ne rendent plus d'eau.
+courgettes | T | Sale légèrement les courgettes coupées en filaments, laisse-les dégorger 10 minutes, puis fais-les sauter 2 minutes maximum.
 
 # KT06
-bœuf | T | Taille le bœuf finement et roule-le dans la fécule avant de le saisir : il reste tendre. | Fécule de maïs
+bœuf | T | Coupe le bœuf en fines lamelles dans le sens opposé aux fibres et enrobe-les de fécule avant de les saisir. | Fécule de maïs
 
 # KT07
-thon | G | Arrose l'avocat de citron, et relève la mayonnaise d'une pointe de moutarde. | Moutarde
+thon | G | Arrose l'avocat de citron pour ralentir son brunissement et ajoute une pointe de moutarde à la mayonnaise. | Moutarde
 
 # KT08
-mayonnaise | G | Ajoute des cornichons hachés dans la sauce : comme une vraie sauce burger.
+mayonnaise | G | Mélange la mayonnaise avec de la moutarde et des cornichons finement hachés pour retrouver les saveurs d'une sauce à burger.
 
 # EQ01
-quinoa | R | Rince le quinoa avant de le cuire : il perd son amertume.
+quinoa | R | Rince le quinoa à l'eau claire avant de le cuire pour atténuer son amertume naturelle.
 
 # EQ02
-papillotes | R | Ferme bien les papillotes : le poisson cuit à la vapeur dans son jus.
+papillotes | R | Ferme bien la papillote pour retenir la vapeur et garder le cabillaud tendre pendant la cuisson.
 
 # EQ03
-lentilles tièdes | G | Assaisonne les lentilles encore tièdes : elles boivent la vinaigrette.
+lentilles tièdes | G | Verse la vinaigrette sur les lentilles encore tièdes pour qu'elles s'imprègnent davantage de ses arômes.
 
 # EQ04
-^ | G | Fais griller les amandes 3 min à sec : elles sont bien plus parfumées.
+^ | G | Fais dorer les amandes environ 3 minutes dans une poêle sans matière grasse pour renforcer leur parfum et leur croquant.
+
+# EQ05
+soba | T | Passe les nouilles soba sous l'eau froide après cuisson pour retirer l'excès d'amidon et éviter qu'elles collent.
+
+# EQ06
+Chermoula | G | Réserve la moitié de la chermoula avant tout contact avec le poisson cru : elle pourra servir de sauce fraîche au moment du repas.
+
+# EQ07
+^ | G | Fais griller légèrement l'oignon et le gingembre, puis les épices dans une poêle sèche avant de les faire infuser dans le bouillon.
 
 # BB01
-saumon | R | Vérifie du bout des doigts qu'il ne reste aucune arête.
-$ | G | L'huile de colza crue ajoutée à la fin apporte les bons gras dont bébé a besoin.
+saumon | S | Cuis le saumon à cœur et vérifie soigneusement qu'il ne reste aucune arête. Ajoute l'huile de colza après cuisson.
 
 # BB02
-viande | R | La viande hachée se cuit bien à cœur, sans aucune trace rosée.
+viande | S | Fais cuire la viande hachée complètement, sans partie rosée, avant de l'incorporer à la patate douce.
 
 # BB03
-cuit-vapeur | T | À la vapeur, les légumes gardent plus de goût et de vitamines qu'à l'eau.
+cuit-vapeur | T | Privilégie la cuisson vapeur des courgettes pour conserver leur goût et obtenir une texture fondante adaptée à bébé.
 
 # BB04
-presse | R | Presse bien les légumes râpés : les galettes se tiennent et cuisent à cœur.
+presse | S | Presse les courgettes râpées avant de former les galettes et veille à ce que l'œuf soit bien cuit à cœur. Adapte la texture aux capacités de bébé.
 
 # BB05
-Mixe | TPS | Congèle des portions dans un bac à glaçons : un repas prêt en quelques minutes.
+Mixe | TPS | Prépare plusieurs petites portions de purée, refroidis-les rapidement puis congèle-les dans un bac à glaçons propre et couvert.
 
 # BB06
-beurre | G | Ajoute le beurre à la fin, hors du feu.
+beurre | G | Ajoute une petite noisette de beurre après la cuisson pour enrichir la purée.
 
 # BB07
-banane | G | Choisis une banane bien tachetée : plus elle est mûre, plus le pancake est doux.
+banane | G | Choisis une banane bien mûre : elle suffit à apporter une saveur sucrée aux pancakes, sans ajouter de sucre ni de sirop.
 
 # DV01
-Mixe | T | Détends la purée avec l'eau de cuisson plutôt qu'avec du lait.
+Mixe | T | Ajoute progressivement un peu d'eau de cuisson non salée pour ajuster la texture de la purée de carottes.
 
 # DV02
-Épluche | T | Au début, pèle les courgettes et retire les graines : la purée est plus douce.
+Épluche | T | Au début de la diversification, retire la peau et les graines des courgettes pour faciliter l'obtention d'une purée lisse.
 
 # DV03
-cuire | G | Tu peux aussi rôtir la patate douce entière au four : elle a plus de goût.
+cuire | G | Fais rôtir la patate douce entière au four, puis récupère sa chair fondante pour une purée naturellement savoureuse.
 
 # DV04
-cuire | E | Ajoute une demi-gousse de vanille pendant la cuisson. | Vanille
+cuire | E | Fais infuser une demi-gousse de vanille avec les fruits pendant la cuisson, puis retire-la avant de mixer la compote. | Vanille
 
 # DV05
-cuit-vapeur | T | 8 à 10 min de vapeur pour le brocoli : il garde sa belle couleur.
+cuit-vapeur | T | Fais cuire le brocoli et les petits pois à la vapeur jusqu'à ce qu'ils soient fondants, puis adapte la texture à bébé.
 
 # DV06
-poulet | R | Mixe le poulet avec un peu d'eau de cuisson maison, sans sel.
+poulet | S | Cuis le poulet à cœur et mixe-le avec un peu d'eau ou de bouillon maison sans sel pour une purée souple.
 
 # DV07
-arêtes | R | Vérifie les arêtes du bout des doigts avant de mixer.
+arêtes | S | Passe soigneusement les doigts sur le cabillaud cuit pour vérifier l'absence d'arêtes avant de le mixer.
+
+# DV08
+œuf | S | Fais cuire l'œuf 10 minutes pour que le jaune et le blanc soient bien durs, puis écrase-le avec les courgettes.
 
 # DV09
-Mixe | E | À partir de 8 à 10 mois, ajoute une pincée de cumin ou de curcuma doux. | Cumin
+Mixe | E | Une petite pincée de cumin ou de curcuma doux peut faire découvrir de nouvelles saveurs à bébé, progressivement, sans ajouter de sel. | Cumin
 
 # DV10
-semoule | T | Fais gonfler la semoule dans l'eau de cuisson des légumes : elle a plus de goût.
+semoule | T | Utilise un peu d'eau de cuisson non salée des légumes pour faire gonfler la semoule et la parfumer naturellement.
 
 # DV11
-^ | G | Prends une mangue bien mûre, souple sous le doigt : la compote est plus douce.
+$ | TPS | Répartis la compote en petites portions, refroidis-les rapidement et conserve-les au congélateur dans un bac propre et couvert.
 
 # DV12
-flocons | E | Une pincée de cannelle donne du goût, sans rien ajouter d'autre. | Cannelle
+flocons | E | Une petite pincée de cannelle suffit à parfumer le porridge à la pomme sans ajouter de sucre. | Cannelle
 `
+
+/** Les bons réflexes pour bébé (le même document, d'après Santé publique France) : en tête de la préparation. */
+export const BONS_REFLEXES_BEBE =
+  "Pas de sel, de sucre ni de cube de bouillon ajouté. Aucun miel avant 1 an, même cuit. Fais bien cuire la viande, le poisson et les œufs. Dès la diversification, ajoute un peu de matière grasse (par exemple une cuillère à café d'huile de colza, de noix ou d'olive dans la préparation qui n'en contient pas). Adapte les textures à l'âge et aux capacités de bébé."
 
 export type CategorieAstuce = 'gout' | 'texture' | 'grand-mere' | 'chef' | 'temps' | 'epice' | 'anti-gaspi' | 'reussite' | 'securite'
 export type Astuce = { texte: string; etape: number; cat: CategorieAstuce; ajouts: string[] }
@@ -770,7 +791,7 @@ export const LIBELLE_ASTUCE: Record<CategorieAstuce, { label: string; emoji: str
   epice: { label: 'Assaisonnement', emoji: '🌶️' },
   'anti-gaspi': { label: 'Anti-gaspi', emoji: '♻️' },
   reussite: { label: 'Pour réussir', emoji: '💡' },
-  securite: { label: 'Prudence', emoji: '⚠️' },
+  securite: { label: 'Sécurité', emoji: '⚠️' },
 }
 
 /** Les lignes brutes d'une recette : { ancre, cat, texte, ajouts }. */

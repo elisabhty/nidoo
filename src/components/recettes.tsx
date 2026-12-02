@@ -9,7 +9,7 @@ import { AGES_BEBE, convient, desAge, OBJECTIFS, PAS_POUR_BEBE, pastillesDe, pou
 import { useHome } from '../lib/store'
 import { Avatar, Btn, Confettis, Segments, Sheet } from './ui'
 import { attentionDe, chrono, duree, fourDe, preparationDe, tempsDe, type Attente, type Feu, type Preparation } from '../lib/etapes'
-import { astucesPour, LIBELLE_ASTUCE, type Astuce } from '../lib/etapes/astuces'
+import { astucesPour, BONS_REFLEXES_BEBE, type Astuce } from '../lib/etapes/astuces'
 import { arreter, lancer, mettreEnPause, reprendre, resteDe, useMinuteur, useMinuteurs } from '../lib/minuteurs'
 
 /** Le fond de la carte d'une recette, selon sa catégorie : des pastels doux, comme le reste de l'appli. */
@@ -154,7 +154,6 @@ function AjoutAstuce({ nom, aide, grand = false }: { nom: string; aide: AideCour
  *  une petite carte couleur miel sous l'étape, sa famille (goût, grand-mère, chef…), et de quoi ajouter
  *  l'ingrédient en plus aux courses. La prudence (moules, manioc, raisin des petits) passe en rose. */
 function CarteAstuce({ astuce, aide, grand = false, delai = 0 }: { astuce: Astuce; aide: AideCourses; grand?: boolean; delai?: number }) {
-  const l = LIBELLE_ASTUCE[astuce.cat]
   const prudence = astuce.cat === 'securite'
   return (
     <div
@@ -163,9 +162,12 @@ function CarteAstuce({ astuce, aide, grand = false, delai = 0 }: { astuce: Astuc
       className={`astuce-entre rounded-[16px] ${prudence ? 'bg-[#FDEFEF]' : 'bg-[#FFF5E2]'} ${grand ? 'px-4 py-3.5' : 'px-3 py-2.5'}`}
       style={delai ? { animationDelay: `${delai}ms` } : undefined}
     >
-      <p className={`flex items-center gap-1.5 font-bold uppercase tracking-[0.04em] ${prudence ? 'text-[#A3322B]' : 'text-[#8A5200]'} ${grand ? 'text-note' : 'text-mini'}`}>
-        <span className="astuce-emoji inline-block normal-case" aria-hidden="true">{l.emoji}</span>
-        {l.label}
+      {/* « Le petit + Nidoo » (le document d'Elisa) : la marque, pas la catégorie, qui reste en coulisses */}
+      <p className={`flex items-center gap-1.5 font-bold ${prudence ? 'text-[#A3322B]' : 'text-[#8A5200]'} ${grand ? 'text-note' : 'text-mini'}`}>
+        <span className={`astuce-emoji flex shrink-0 items-center justify-center rounded-full text-white ${prudence ? 'bg-[#D9534F]' : 'bg-[#E9A23B]'} ${grand ? 'h-5 w-5' : 'h-[18px] w-[18px]'}`} aria-hidden="true">
+          {prudence ? <CircleAlert size={grand ? 13 : 12} strokeWidth={2.8} /> : <Plus size={grand ? 13 : 12} strokeWidth={3.6} />}
+        </span>
+        {prudence ? 'Sécurité' : 'Le petit + Nidoo'}
       </p>
       <p className={`mt-1 leading-snug text-encre ${grand ? 'text-[19px]' : 'text-note'}`}>{avecTemps(astuce.texte)}</p>
       {astuce.ajouts.length > 0 && (
@@ -311,6 +313,17 @@ function Etapes({ recette, prep, faites, basculer, astuces, aide }: { recette: R
           {t.genre && <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-[#D9D2F3]" aria-hidden="true" /> {LIBELLE_PASSIF[t.genre]} <b className="font-bold">{duree(t.passif)}</b></span>}
         </div>
       </li>
+      {recette.cat === 'bebe' && (
+        <li className="rounded-[18px] bg-[#EAF3FD] p-3.5">
+          <p className="flex items-center gap-2 text-sous font-bold text-[#1F5A99]">
+            <span className="flex h-7 w-7 items-center justify-center rounded-full bg-carte text-[#2F6FB5]" aria-hidden="true">
+              <Baby size={16} strokeWidth={2.4} />
+            </span>
+            Les bons réflexes pour bébé
+          </p>
+          <p className="mt-1.5 text-note leading-snug text-encre">{BONS_REFLEXES_BEBE}</p>
+        </li>
+      )}
       {blocs.map((b) =>
         b.length === 1 ? (
           <li key={b[0]}>
@@ -1198,11 +1211,14 @@ export function RecetteSheet({ recette, onClose, onAjouter, onAjouterUn, dejaDan
           <div className="groupe overflow-hidden shadow-carte">{placard.map((l, i) => ligne(l, i === placard.length - 1, achats.length + i))}</div>
         </>
       )}
-      {/* ce que les astuces ajoutent (moutarde de la quiche, nuoc-mâm de la bolognaise…) : en option, d'un toucher */}
+      {/* ce que « le petit + » ajoute (moutarde de la quiche, nuoc-mâm de la bolognaise…) : en option, d'un toucher */}
       {extras.length > 0 && (
         <div className="anim-entre mt-4 rounded-[20px] bg-[#FFF5E2] p-3.5">
           <p className="flex items-center gap-1.5 text-mini font-bold uppercase tracking-[0.04em] text-[#8A5200]">
-            <span aria-hidden="true">💡</span> En plus, pour les astuces
+            <span className="flex h-[18px] w-[18px] items-center justify-center rounded-full bg-[#E9A23B] text-white" aria-hidden="true">
+              <Plus size={12} strokeWidth={3.6} />
+            </span>
+            Pour le petit + Nidoo
           </p>
           <p className="mt-1 text-note leading-snug text-encre">{extras.length > 1 ? 'Pas obligatoires, mais elles changent tout : elles sont expliquées dans la préparation.' : 'Pas obligatoire, mais ça change tout : c’est expliqué dans la préparation.'}</p>
           <div className="mt-2.5 flex flex-wrap gap-1.5">

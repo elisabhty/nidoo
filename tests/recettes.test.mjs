@@ -289,7 +289,7 @@ test('anti-inflammatoire : poissons gras, légumes, légumes secs, épices… et
   assert.ok(n >= 20 && n <= 45, `${n} recettes`)
 })
 
-test('les astuces : accrochées à une vraie étape, 3 au plus, au « tu », et rien d’interdit pour bébé (Elisa, 2 déc.)', async () => {
+test('le petit + Nidoo : le texte relu par Elisa, accroché à une vraie étape, 3 au plus, et rien d’interdit pour bébé (Elisa, 2 déc.)', async () => {
   const { preparationDe } = await loadTs('src/lib/etapes/index.ts')
   const { astucesBrutes, astucesPour, etapeDeLAncre, LIBELLE_ASTUCE } = await loadTs('src/lib/etapes/astuces.ts')
   const ids = new Set(LES_RECETTES.map((x) => x.id))
@@ -304,12 +304,15 @@ test('les astuces : accrochées à une vraie étape, 3 au plus, au « tu », et 
       assert.ok(LIBELLE_ASTUCE[a.cat], `${id} : catégorie inconnue`)
       assert.ok(!/\b(vous|votre|vos)\b/i.test(a.texte), `${id} : « ${a.texte} » vouvoie`)
       assert.ok(/[.!]$/.test(a.texte), `${id} : « ${a.texte} » sans point final`)
-      assert.ok(a.texte.split(/\s+/).length <= 26, `${id} : « ${a.texte} » trop long`)
+      assert.ok(a.texte.split(/\s+/).length <= 60, `${id} : « ${a.texte} » trop long`)
       if (r(id).cat === 'bebe')
-        assert.ok(!/\bsel\b|\bsucre\b|\bsucrer\b|miel|bouillon cube|\bcube\b/i.test(a.texte.replace(/sans sel/g, '')), `${id} : « ${a.texte} » pas pour bébé`)
+        assert.ok(!/\bsel\b|\bsucre\b|\bsucrer\b|miel|\bcube\b/i.test(a.texte.replace(/sans (ajouter de )?(sel|sucre)( ni de sirop)?/g, '')), `${id} : « ${a.texte} » pas pour bébé`)
     }
   }
   assert.ok(n >= 280, `${n} astuces`)
+  // le texte du document « Le petit + Nidoo », mot pour mot
+  assert.ok(astucesPour('Q01', preparationDe('Q01').etapes).some((a) => a.texte.startsWith('En fin de cuisson, ajoute une petite cuillère de nuoc-mâm')))
+  assert.ok(astucesPour('SG02', preparationDe('SG02').etapes).some((a) => a.cat === 'securite' && a.texte.startsWith('Le citron ne suffit pas')))
   assert.ok(astucesBrutes().size >= 210)
   // la moutarde sur le fond de la quiche, sous la première étape, et à ajouter aux courses
   const q = astucesPour('Q05', preparationDe('Q05').etapes)
