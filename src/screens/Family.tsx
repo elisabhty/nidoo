@@ -26,7 +26,7 @@ import { afficherNumero } from '../lib/telephone'
 import { jourMois, monAnniversaire } from '../lib/naissance'
 import { dateVersion, etatMaj, verifier } from '../lib/majDistance'
 import Onboarding from './Onboarding'
-import { LettresCode, useCopie } from '../components/copie'
+import { BulleCopie, LettresCode, useCopie } from '../components/copie'
 import { nouveauPetit, petitDe, PetitSheet, type Petit } from '../components/petit'
 import { useDemandeInviter } from '../lib/demandes'
 import { autoActif, etatDirect, reglerAuto, retirerRendezVous } from '../lib/direct'
@@ -611,7 +611,8 @@ function InvitationFamille({ places, onClose, onContacter }: { places: number; o
   const [action, setAction] = useState<'lien' | 'code' | null>(null)
   const enCours = useRef(false)
   const expire = codeExpire(family)
-  const echeance = new Date(family.invite_expires_at).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })
+  // « 9 déc. » : court, sur la même ligne que « Renouveler »
+  const echeance = new Date(family.invite_expires_at).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })
 
   async function utiliserCode(mode: 'lien' | 'code') {
     if (!admin || !places || enCours.current) return
@@ -652,13 +653,15 @@ function InvitationFamille({ places, onClose, onContacter }: { places: number; o
   }
 
   return (
+    // (Elisa, 2 déc., d'après la maquette qu'elle a envoyée : la maison et ses places, « Partager l'invitation », « ou »,
+    // le code dans sa carte — copier à côté de lui, l'échéance et « Renouveler » dessous —, puis une seule phrase)
     <Sheet title="Inviter un proche" onClose={onClose}>
       <div className="flex items-center gap-3 rounded-[20px] bg-teinte-doux p-3.5">
-        <Art name="picto-cadeau" size={48} />
+        <Art name={`maison-${family.house_type}`} size={48} />
         <div className="min-w-0">
           <h3 className="break-words font-rond text-titre3">{familyLabel(family.name)}</h3>
-          <p className="mt-0.5 text-note font-semibold text-teinte-fonce">
-            {places ? `${places} place${places > 1 ? 's' : ''} pour les proches avec l’appli` : 'Toutes les places avec l’appli sont prises'}
+          <p className="mt-0.5 text-sous font-semibold text-teinte-fonce">
+            {places ? `${places} place${places > 1 ? 's' : ''} disponible${places > 1 ? 's' : ''}` : 'Plus de place disponible'}
           </p>
         </div>
       </div>
@@ -666,46 +669,72 @@ function InvitationFamille({ places, onClose, onContacter }: { places: number; o
         <p className="mt-3 rounded-[16px] bg-peche-doux px-3.5 py-3 text-sous text-peche-fonce">Une place doit se libérer avant de pouvoir accueillir un nouveau proche.</p>
       ) : admin ? (
         <>
-          <p className="mt-3 px-1 text-sous text-brume">Ton proche reçoit le lien ou le code et demande à rejoindre la maison. Un responsable valide ensuite sa demande.</p>
-          <Btn className="mt-3" disabled={!!action} onClick={() => void utiliserCode('lien')}>
+          <Btn className="mt-4" disabled={action === 'lien'} onClick={() => void utiliserCode('lien')}>
             <Share size={18} aria-hidden="true" /> {action === 'lien' ? 'Préparation du lien…' : 'Partager l’invitation'}
           </Btn>
-          <section className="groupe mt-3 p-3.5" aria-labelledby="code-famille">
-            <h3 id="code-famille" className="text-sous font-bold">Code d’invitation</h3>
-            {expire ? (
-              <>
-                <p className="mt-1 text-note text-brume">Un nouveau code est nécessaire.</p>
-                <Btn kind="gris" className="mt-2" disabled={!!action} onClick={() => void utiliserCode('code')}>
-                  {action === 'code' ? 'Recherche du code…' : 'Actualiser le code'}
-                </Btn>
-              </>
-            ) : (
-              <>
-                <LettresCode code={family.invite_code} vague={vague || (renouvele ? 1000 + renouvele : 0)} className="mt-1 block break-all font-rond text-titre2 tracking-[0.18em]" />
-                <span className="sr-only">{family.invite_code}</span>
-                {/* le code renouvelé : dit ici, sous le code, plutôt que par une bulle qui couvrirait la fenêtre */}
-                <p role="status" className={`text-note ${renouvele ? 'font-semibold text-vert-fonce' : 'text-brume'}`}>
-                  {renouvele ? (
-                    <span key={renouvele} className="anim-entre inline-flex items-center gap-1">
-                      <Check size={14} strokeWidth={3} aria-hidden="true" /> Nouveau code, valable jusqu’au {echeance}
-                    </span>
-                  ) : (
-                    <>Valable jusqu’au {echeance}</>
-                  )}
-                </p>
-                <Btn kind="gris" className="mt-2" disabled={!!action} onClick={() => {
-                  const bouton = document.activeElement
-                  void copier(family.invite_code, bouton).then((ok) => { if (!ok) toast('Impossible de copier le code.', 'err') })
-                }}>
-                  {codeCopie ? <Check size={17} aria-hidden="true" /> : <Copy size={17} aria-hidden="true" />} {codeCopie ? 'Code copié' : 'Copier le code'}
-                </Btn>
-                <div aria-live="polite" className="sr-only">{codeCopie ? 'Code d’invitation copié' : ''}</div>
-                <button type="button" className="presse mt-1 flex min-h-11 items-center gap-1.5 rounded-lg px-1 text-note font-bold text-teinte-fonce" disabled={!!action} onClick={() => void changerCode()}>
-                  <RefreshCw size={15} aria-hidden="true" className={renouvellement ? 'animate-spin' : ''} /> {renouvellement ? 'Renouvellement…' : 'Renouveler le code'}
+          <div className="my-3 flex items-center gap-3 px-1" aria-hidden="true">
+            <span className="h-px flex-1 bg-trait" />
+            <span className="text-note text-brume">ou</span>
+            <span className="h-px flex-1 bg-trait" />
+          </div>
+          <section className="groupe carte-evt px-4 pb-2 pt-3.5" aria-labelledby="code-famille">
+            <h3 id="code-famille" className="text-note text-brume">Code d’invitation</h3>
+            <div className="mt-1 flex items-center gap-3">
+              <span className="min-w-0 flex-1">
+                <LettresCode
+                  code={family.invite_code}
+                  vague={vague || (renouvele ? 1000 + renouvele : 0)}
+                  className={`block break-all font-rond text-[30px] font-extrabold leading-[38px] tracking-[0.22em] ${expire ? 'text-pale line-through decoration-2' : ''}`}
+                />
+                <span className="sr-only">{expire ? `${family.invite_code}, expiré` : family.invite_code}</span>
+              </span>
+              {!expire && (
+                <span className="relative shrink-0">
+                  <BulleCopie vague={vague} />
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      const bouton = e.currentTarget
+                      void copier(family.invite_code, bouton).then((ok) => { if (!ok) toast('Impossible de copier le code.', 'err') })
+                    }}
+                    aria-label={codeCopie ? 'Code copié' : 'Copier le code'}
+                    className="presse grid h-12 w-12 place-items-center rounded-[16px] bg-teinte-doux text-teinte-fonce"
+                  >
+                    {codeCopie ? <Check key="ok" size={21} strokeWidth={2.8} className="anim-pop" aria-hidden="true" /> : <Copy size={20} strokeWidth={2.3} aria-hidden="true" />}
+                  </button>
+                </span>
+              )}
+            </div>
+            <div aria-live="polite" className="sr-only">{codeCopie ? 'Code d’invitation copié' : ''}</div>
+            {/* l'échéance (ou « Nouveau code », quelques secondes, quand on vient de le renouveler), et « Renouveler » */}
+            <div className="mt-1 flex min-h-11 items-center gap-2">
+              <p role="status" className={`min-w-0 flex-1 text-note ${renouvele ? 'font-semibold text-vert-fonce' : expire ? 'font-semibold text-peche-fonce' : 'text-brume'}`}>
+                {renouvele ? (
+                  <span key={renouvele} className="anim-entre inline-flex items-center gap-1">
+                    <Check size={14} strokeWidth={3} aria-hidden="true" /> Nouveau code
+                  </span>
+                ) : expire ? (
+                  'Ce code a expiré'
+                ) : (
+                  <>Expire le {echeance}</>
+                )}
+              </p>
+              {expire ? (
+                <button type="button" className="presse -mr-1.5 flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg px-1.5 text-sous font-bold text-teinte-fonce" disabled={action === 'code'} onClick={() => void utiliserCode('code')}>
+                  <RefreshCw size={16} aria-hidden="true" className={action === 'code' ? 'animate-spin' : ''} /> {action === 'code' ? 'Un instant…' : 'Nouveau code'}
                 </button>
-              </>
-            )}
+              ) : (
+                <button type="button" className="presse -mr-1.5 flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg px-1.5 text-sous font-bold text-teinte-fonce" onClick={() => void changerCode()} aria-label={renouvellement ? 'Renouvellement du code' : 'Renouveler le code'}>
+                  <RefreshCw size={16} aria-hidden="true" className={renouvellement ? 'animate-spin' : ''} /> Renouveler
+                </button>
+              )}
+            </div>
           </section>
+          {/* (l'icône dans la phrase : sur deux lignes, elle reste devant le premier mot) */}
+          <p className="mt-3 px-2 text-center text-note text-brume">
+            <ShieldCheck size={16} strokeWidth={2.3} className="mr-1.5 inline-block -translate-y-px align-middle" aria-hidden="true" />
+            Un responsable doit approuver chaque demande.
+          </p>
         </>
       ) : (
         <>
