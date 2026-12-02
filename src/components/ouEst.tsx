@@ -1,11 +1,15 @@
 // « Où sont mes proches ? » (Elisa, 21 novembre ; « Où est la famille » jusqu'au 26) : la carte avec chacun là où il est, s'il a choisi de partager sa position,
 // la liste (où, depuis quand, à quelle distance, la batterie presque vide), « Je suis en route », mon interrupteur pour
 // partager ou arrêter, et nos lieux. La carte passe d'abord, en grand, et s'ouvre en plein écran.
+// Plus pratique (Elisa, 2 déc.) : les têtes au même endroit se réunissent au lieu de se cacher, les étiquettes ne se
+// recouvrent plus (src/lib/dispositionCarte.ts) ; la tête choisie a sa fiche (l'adresse entière, appeler, l'itinéraire),
+// sa ligne s'éclaire dans la liste, et en la fermant la carte remontre tout le monde.
 // La carte : MapLibre (libre) avec les fonds d'OpenFreeMap (gratuits, sans clé, données OpenStreetMap), chargée à la demande.
-import { BatteryLow, BellRing, Car, Check, ChevronRight, EyeOff, LocateFixed, Lock, MapPin, Maximize2, Navigation, Plus, RefreshCw, Users, X } from 'lucide-react'
+import { BatteryLow, BellRing, Car, Check, ChevronRight, EyeOff, LocateFixed, Lock, MapPin, Maximize2, Navigation, Phone, Plus, RefreshCw, Users, X } from 'lucide-react'
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createPortal, flushSync } from 'react-dom'
 import type { GeoJSONSource, LngLatLike, Map as CarteML } from 'maplibre-gl'
+import { disposerCarte, signatureDisposition, type Etiquette, type GroupeCarte, type Mesure } from '../lib/dispositionCarte'
 import { cercle, cle, endroitDe, villeDe } from '../lib/endroits'
 import { chargerMapLibre, urlStyleCarte } from '../lib/fondCarte'
 import { avantLesNoms, cadrer, choisirRelief, COUCHE_BATIMENTS, coucheBatiments, LUMIERE, MONDE, PENTE, PENTE_MAX, penteMax, reliefChoisi, SEUIL_3D, type Camera } from '../lib/relief'
@@ -14,6 +18,7 @@ import { scenesDejaVues } from '../lib/scenes'
 import { ancienne, autorisation, cadre, distance, ilYA, libelle, lirePosition, messagePosition, POSITION_DEMO, suivre, texteDistance, type Autorisation } from '../lib/localisation'
 import { DUREES, dureeDe, enCours, finDuree, prochaineFin, texteJusqua, type Duree } from '../lib/positions'
 import { NATIF_IOS } from '../lib/pont'
+import { lienAppel } from '../lib/telephone'
 import { useHome } from '../lib/store'
 import type { Endroit, Member, Position, ReglagesPartage } from '../lib/types'
 import { EndroitSheet } from './endroits'
@@ -204,9 +209,14 @@ export function OuEstPage({ onInviter }: { onInviter: () => void }) {
   const [arrivee, setArrivee] = useState<string | null>(null)
   const [enRoute, setEnRoute] = useState(false)
   const cadreCarte = useRef<HTMLDivElement>(null)
+  // la tête choisie : sa fiche est ouverte sur la carte, et sa ligne s'éclaire dans la liste (Elisa, 2 déc. : « pratique »)
+  const [choisi, setChoisi] = useState<string | null>(null)
   const viser = (id: string) => setFocus((f) => ({ id, n: (f?.n ?? 0) + 1 }))
-  /** Touché dans la liste : si la carte est sortie de l'écran, la page remonte d'abord jusqu'à elle. */
+  /** Touché dans la liste : la carte va vers lui et sa fiche s'ouvre ; si la carte est sortie de l'écran, la page
+   *  remonte d'abord jusqu'à elle. Retouché : sa fiche se ferme (la carte remontre tout le monde). */
   const montrer = (id: string) => {
+    if (choisi === id) return setChoisi(null)
+    setChoisi(id)
     const el = cadreCarte.current
     const page = el?.closest<HTMLElement>('.overflow-y-auto')
     if (el && page) {
@@ -273,7 +283,18 @@ export function OuEstPage({ onInviter }: { onInviter: () => void }) {
       {/* un passe-partout plus fin (Elisa, 30 nov.) ; « ma position » sur la carte la remet aussi à jour : plus de
           ligne « Actualiser » sous la carte */}
       <div ref={cadreCarte} className="mx-4 rounded-[24px] bg-carte p-1 shadow-carte">
-        <CarteFamille points={points} moi={state.me.id} focus={focus} hauteur={HAUTEUR_CARTE} endroits={state.endroits} cherche={occupe} onMoi={moi ? () => { viser(state.me.id); void partager(false) } : undefined} />
+        <CarteFamille
+          points={points}
+          moi={state.me.id}
+          focus={focus}
+          hauteur={HAUTEUR_CARTE}
+          endroits={state.endroits}
+          cherche={occupe}
+          onMoi={moi ? () => { viser(state.me.id); void partager(false) } : undefined}
+          choisi={choisi}
+          onChoisir={setChoisi}
+          onEnRoute={autres.length > 0 ? () => setEnRoute(true) : undefined}
+        />
       </div>
 
       {/* je ne partage pas encore ma position : l'invitation à le faire, juste sous la carte */}
@@ -326,23 +347,31 @@ export function OuEstPage({ onInviter }: { onInviter: () => void }) {
       <>
       <p className="entete mt-6">Mes proches</p>
       <div className="groupe mx-4 shadow-carte">
-        {autres.map((m, i, t) => {
+        {/* ceux qui partagent leur position d'abord (dans l'ordre de la famille), les autres ensuite */}
+        {[...autres].sort((a, b) => Number(parId.has(b.id)) - Number(parId.has(a.id))).map((m, i, t) => {
           const p = parId.get(m.id)
           const loin = p && moi ? texteDistance(distance(p, moi)) : null
           // à un de nos lieux : « École » plutôt que la rue (Elisa, 26 novembre)
           const la = p ? ou(p) : null
           const dernier = i === t.length - 1
+          // sa fiche est ouverte sur la carte : sa ligne s'éclaire (la liste et la carte parlent de la même personne)
+          const surLui = !!p && choisi === m.id
           return (
-            <div key={m.id} className="flex items-center gap-3 pl-3.5">
+            <div key={m.id} className={`relative flex items-center gap-3 pl-3.5 transition-colors duration-200 ${surLui ? 'bg-[#F5F1FD]' : ''}`}>
               <button
                 onClick={() => p && (select(), montrer(m.id))}
                 disabled={!p}
-                className={`presse-ligne flex min-w-0 flex-1 items-center gap-3 py-2.5 text-left ${p ? '' : 'opacity-55'}`}
-                aria-label={p ? `Voir ${m.display_name} sur la carte` : `${m.display_name} ne partage pas sa position`}
+                aria-current={surLui ? 'true' : undefined}
+                className="presse-ligne flex min-w-0 flex-1 items-center gap-3 py-2.5 text-left"
+                aria-label={p ? (surLui ? `${m.display_name} : fermer sa fiche` : `Voir ${m.display_name} sur la carte`) : `${m.display_name} ne partage pas sa position`}
               >
-                <Avatar m={m} size={44} />
+                <span className={`relative flex shrink-0 ${p ? '' : 'opacity-50'}`}>
+                  <Avatar m={m} size={44} />
+                  {/* la même pastille que sur la carte : verte, ou grise quand sa position a plus de 12 h */}
+                  {p && <span className={`absolute bottom-0 right-0 h-3 w-3 rounded-full ring-2 ring-carte ${ancienne(p, maintenant) ? 'bg-[#B9B5C8]' : 'bg-[#34C759]'}`} aria-hidden="true" />}
+                </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-corps font-semibold">{m.display_name}</span>
+                  <span className={`block truncate text-corps font-semibold ${p ? '' : 'text-brume'}`}>{m.display_name}</span>
                   {p ? (
                     <>
                       {la ? (
@@ -370,7 +399,7 @@ export function OuEstPage({ onInviter }: { onInviter: () => void }) {
                   )}
                 </span>
               </button>
-              <span className={`flex items-center gap-2 self-stretch pr-3.5 ${dernier ? '' : 'border-b border-trait'}`}>
+              <span className="flex items-center gap-2 pr-3.5">
                 {/* l'appeler (son numéro, s'il l'a donné : Elisa, 1ᵉʳ déc.) */}
                 {m.telephone && <RondAppel numero={m.telephone} nom={m.display_name} />}
                 {p && (
@@ -385,6 +414,8 @@ export function OuEstPage({ onInviter }: { onInviter: () => void }) {
                   </button>
                 )}
               </span>
+              {/* le trait sous la ligne, du texte jusqu'au bord (avant : seulement sous les boutons) */}
+              {!dernier && <span className="pointer-events-none absolute bottom-0 left-[70px] right-0 h-px bg-trait" aria-hidden="true" />}
             </div>
           )
         })}
@@ -562,22 +593,38 @@ const versDe = (p: Position) => (NATIF_IOS ? `maps://?daddr=${p.lat},${p.lon}` :
 
 const GOUTTE = 'M25 57.2 Q22.2 50.6 16.45 48.49 A25 25 0 1 1 33.55 48.49 Q27.8 50.6 25 57.2 Z'
 
+/** L'étiquette d'un repère (Elisa, 30 nov. : « son nom et depuis quand, sous la pointe ») : hors de la boîte, la pointe
+ *  reste sur la position. Elle se pose sous la tête, ou au-dessus quand la place est prise (src/lib/dispositionCarte.ts). */
+function EtiquetteRepere({ place, children }: { place: Etiquette; children: ReactNode }) {
+  if (place === 'aucune') return null
+  return (
+    <span
+      key={place.startsWith('bas') ? 'bas' : 'haut'}
+      className={`etiquette-repere pointer-events-none absolute left-1/2 flex -translate-x-1/2 items-center gap-1 whitespace-nowrap rounded-full bg-white/95 py-[3px] pl-1.5 pr-2 text-mini shadow-[0_2px_8px_-1px_rgba(29,26,43,0.22)] ${place.startsWith('bas') ? 'top-[61px]' : 'bottom-[61px]'}`}
+      aria-hidden="true"
+    >
+      {children}
+    </span>
+  )
+}
+
 /**
  * Le repère d'un proche sur la carte : une goutte d'un seul tenant (le rond et sa pointe dans le même tracé), la tête
  * dedans. Avant, c'était un rond et un petit carré tourné posé dessous : on voyait le raccord (Elisa, 25 novembre :
  * « le rond autour de la personne, ça fait bizarre, c'est mal fait »). Le mien est violet avec un filet blanc.
  * 50 × 58 : la pointe, en bas au milieu, est exactement sur la position (le repère est accroché par le bas).
  * En 3D, une ombre douce sous la pointe : il est posé sur la carte, debout.
+ * À un de nos lieux : sa petite image au coin de la tête (la mallette du bureau, le cartable de l'école). Choisi (sa
+ * fiche est ouverte) : il grandit un peu, cerclé de violet.
  */
-function Repere({ m, moi, pale, relief, nom, quand }: { m: Member; moi: boolean; pale: boolean; relief: boolean; nom: string; quand: string }) {
+function Repere({ m, moi, pale, relief, nom, quand, etiquette, choisi, lieu }: { m: Member; moi: boolean; pale: boolean; relief: boolean; nom: string; quand: string; etiquette: Etiquette; choisi: boolean; lieu: string | null }) {
   return (
-    <div className={`relative h-[58px] w-[50px] cursor-pointer ${pale ? 'opacity-60' : ''}`}>
-      {/* son nom et depuis quand, sous la pointe (Elisa, 30 nov.) : hors de la boîte, la pointe reste sur la position */}
-      <span className="pointer-events-none absolute left-1/2 top-[61px] flex -translate-x-1/2 items-center gap-1 whitespace-nowrap rounded-full bg-white/95 py-[3px] pl-1.5 pr-2 text-mini shadow-[0_2px_8px_-1px_rgba(29,26,43,0.22)]" aria-hidden="true">
+    <div className={`relative h-[58px] w-[50px] origin-bottom cursor-pointer transition-transform duration-200 ${pale ? 'opacity-60' : ''} ${choisi ? 'scale-[1.12]' : ''}`}>
+      <EtiquetteRepere place={etiquette}>
         <span className={`h-[7px] w-[7px] shrink-0 rounded-full ${pale ? 'bg-pale' : 'bg-[#34C759]'}`} />
         <span className="max-w-[96px] truncate font-bold text-encre">{nom}</span>
-        <span className="text-brume">· {quand}</span>
-      </span>
+        {!etiquette.endsWith('court') && <span className="text-brume">· {quand}</span>}
+      </EtiquetteRepere>
       <span
         className={`pointer-events-none absolute left-1/2 top-[52px] h-[11px] w-[34px] -translate-x-1/2 rounded-[50%] transition-opacity duration-500 ${relief ? 'opacity-100' : 'opacity-0'}`}
         style={{ background: 'radial-gradient(closest-side, rgba(29,26,43,0.4), rgba(29,26,43,0.14) 55%, rgba(29,26,43,0))' }}
@@ -586,8 +633,8 @@ function Repere({ m, moi, pale, relief, nom, quand }: { m: Member; moi: boolean;
       <svg viewBox="0 0 50 58" className="absolute inset-0 h-full w-full overflow-visible" style={{ filter: 'drop-shadow(0 3px 5px rgba(29,26,43,0.3))' }} aria-hidden="true">
         <path
           d={GOUTTE}
-          className={moi ? 'fill-teinte stroke-teinte' : 'fill-white stroke-white'}
-          strokeWidth="1.2"
+          className={moi ? 'fill-teinte stroke-teinte' : choisi ? 'fill-white stroke-teinte' : 'fill-white stroke-white'}
+          strokeWidth={choisi && !moi ? 2.6 : 1.2}
           strokeLinejoin="round"
         />
       </svg>
@@ -595,6 +642,62 @@ function Repere({ m, moi, pale, relief, nom, quand }: { m: Member; moi: boolean;
       <span className={`absolute left-1 top-1 flex h-[42px] w-[42px] rounded-full ${moi ? 'ring-[1.5px] ring-white' : ''}`}>
         <Avatar m={m} size={42} />
       </span>
+      {lieu && (
+        <span className="absolute left-[30px] top-[29px] flex h-[19px] w-[19px] items-center justify-center rounded-full bg-white shadow-[0_1px_3px_rgba(29,26,43,0.32)]" aria-hidden="true">
+          <IconeEndroit nom={lieu} size={11} />
+        </span>
+      )}
+    </div>
+  )
+}
+
+/** Combien de têtes une gélule montre (au-delà : « +2 »), leur taille, et de combien chacune avance sur la suivante. */
+const TETES_GROUPE = 3
+const TETE_GROUPE = 38
+const PAS_GROUPE = 27
+/** La largeur de la gélule qui réunit n têtes. */
+const largeurGroupe = (n: number) => 12 + TETE_GROUPE + (Math.min(n, TETES_GROUPE) - 1 + (n > TETES_GROUPE ? 1 : 0)) * PAS_GROUPE
+/** La gélule d'un seul tenant, sa pointe en bas au milieu (comme la goutte). */
+const gelule = (w: number) => {
+  const c = w / 2
+  return `M25 0 H${w - 25} A25 25 0 0 1 ${w - 25} 50 H${c + 9.5} Q${c + 2.8} 51.6 ${c} 57.2 Q${c - 2.8} 51.6 ${c - 9.5} 50 H25 A25 25 0 0 1 25 0 Z`
+}
+
+/**
+ * Plusieurs proches au même endroit, ou trop près les uns des autres pour tenir côte à côte à ce zoom (Elisa, 2 déc. :
+ * « améliore… pratique ») : avant, leurs têtes se cachaient l'une derrière l'autre — toute la famille à la maison, on
+ * n'en voyait qu'une. Maintenant, une gélule blanche d'un seul tenant, les têtes qui se recouvrent un peu, et une
+ * seule étiquette : le nom du lieu s'ils y sont tous, sinon leurs prénoms.
+ */
+function RepereGroupe({ membres, moi, relief, etiquette, choisi, texte, lieu, pale }: { membres: Member[]; moi: string; relief: boolean; etiquette: Etiquette; choisi: boolean; texte: string; lieu: string | null; pale: boolean }) {
+  const w = largeurGroupe(membres.length)
+  const vus = membres.slice(0, TETES_GROUPE)
+  const enPlus = membres.length - vus.length
+  return (
+    <div className={`relative h-[58px] origin-bottom cursor-pointer transition-transform duration-200 ${choisi ? 'scale-[1.08]' : ''}`} style={{ width: w }}>
+      <EtiquetteRepere place={etiquette}>
+        {lieu ? <IconeEndroit nom={lieu} size={12} /> : <span className={`h-[7px] w-[7px] shrink-0 rounded-full ${pale ? 'bg-pale' : 'bg-[#34C759]'}`} />}
+        <span className="max-w-[150px] truncate font-bold text-encre">{texte}</span>
+      </EtiquetteRepere>
+      <span
+        className={`pointer-events-none absolute left-1/2 top-[52px] h-[11px] w-[34px] -translate-x-1/2 rounded-[50%] transition-opacity duration-500 ${relief ? 'opacity-100' : 'opacity-0'}`}
+        style={{ background: 'radial-gradient(closest-side, rgba(29,26,43,0.4), rgba(29,26,43,0.14) 55%, rgba(29,26,43,0))' }}
+        aria-hidden="true"
+      />
+      <svg viewBox={`0 0 ${w} 58`} className="absolute inset-0 h-full w-full overflow-visible" style={{ filter: 'drop-shadow(0 3px 5px rgba(29,26,43,0.3))' }} aria-hidden="true">
+        <path d={gelule(w)} className={choisi ? 'fill-white stroke-teinte' : 'fill-white stroke-white'} strokeWidth={choisi ? 2.6 : 1.2} strokeLinejoin="round" />
+      </svg>
+      {vus.map((m, k) => (
+        // la mienne cerclée de violet, comme mon repère
+        <span key={m.id} className={`absolute top-1.5 flex rounded-full ring-2 ${m.id === moi ? 'ring-teinte' : 'ring-white'}`} style={{ left: 6 + k * PAS_GROUPE, height: TETE_GROUPE, width: TETE_GROUPE }}>
+          <Avatar m={m} size={TETE_GROUPE} />
+        </span>
+      ))}
+      {enPlus > 0 && (
+        <span className="absolute top-1.5 flex items-center justify-center rounded-full bg-teinte-doux text-note font-extrabold text-teinte-fonce ring-2 ring-white" style={{ left: 6 + TETES_GROUPE * PAS_GROUPE, height: TETE_GROUPE, width: TETE_GROUPE }}>
+          +{enPlus}
+        </span>
+      )}
     </div>
   )
 }
@@ -654,6 +757,11 @@ const BOUTONS_HAUT = 56
 /** La colonne de boutons, en haut à droite de la carte (et de quoi y loger une tête à côté). */
 const BOUTONS_DROITE = 76
 const BANDEAU_BAS = 76
+/** En allant vers quelqu'un, la carte le pose un peu au-dessus du centre : sa tête et son étiquette restent visibles
+ *  au-dessus de sa fiche, même sur un petit iPhone. */
+const AU_DESSUS_DE_LA_FICHE: [number, number] = [0, -30]
+/** En dessous de 60 m, on est « au même endroit » (la maison, l'école) : la carte ne peut pas séparer les têtes. */
+const MEME_ENDROIT = 60
 const COURBE = 'cubic-bezier(0.32, 0.72, 0, 1)'
 /** Sur un ordinateur (souris, pavé tactile), la molette fait défiler la page au lieu de dézoomer la carte d'un coup
  *  jusqu'au monde entier : on zoome avec ⌘ (ou Ctrl) + molette, ou en pinçant le pavé. Pas sur un téléphone. */
@@ -752,7 +860,20 @@ function Aiguille() {
  *  Nos adresses y sont aussi : leur zone, et leur nom. `focus` : un membre (son id) ou une adresse (« endroit:id »).
  *  En 3D (Elisa, 26 novembre) : la carte inclinée, les bâtiments en relief, un bouton pour revenir à plat ; on peut
  *  aussi l'incliner ou la tourner à deux doigts (la boussole remet le nord en haut). */
-export function CarteFamille({ points, moi, focus, hauteur, endroits = AUCUN, onMoi, cherche = false }: { points: Point[]; moi: string; focus: { id: string; n: number } | null; hauteur: number | string; endroits?: readonly Endroit[]; onMoi?: () => void; cherche?: boolean }) {
+export function CarteFamille({ points, moi, focus, hauteur, endroits = AUCUN, onMoi, cherche = false, choisi, onChoisir, onEnRoute }: {
+  points: Point[]
+  moi: string
+  focus: { id: string; n: number } | null
+  hauteur: number | string
+  endroits?: readonly Endroit[]
+  onMoi?: () => void
+  cherche?: boolean
+  /** la tête choisie (sa fiche est ouverte en bas de la carte) : elle vit dans la page, la liste s'éclaire avec elle */
+  choisi: string | null
+  onChoisir: (id: string | null) => void
+  /** « Je suis en route », depuis ma fiche */
+  onEnRoute?: () => void
+}) {
   // la place de la carte dans la page (elle la garde pendant le plein écran), et la carte elle-même
   const place = useRef<HTMLDivElement>(null)
   const scene = useRef<HTMLDivElement>(null)
@@ -796,9 +917,17 @@ export function CarteFamille({ points, moi, focus, hauteur, endroits = AUCUN, on
   const pleinVu = useRef(false)
   const sur = useRef({ haut: 0, bas: 0 })
   const [puce, setPuce] = useState<string | null>(null) // un proche, « tous », ou aucune
-  // la tête touchée sur la carte : sa petite fiche en bas (où, depuis quand, l'itinéraire) (Elisa, 30 nov.)
-  const [choisi, setChoisi] = useState<string | null>(null)
+  // la tête touchée sur la carte (ou dans la liste) : sa fiche en bas (où, depuis quand, appeler, l'itinéraire)
+  const choisir = useRef(onChoisir)
+  choisir.current = onChoisir
   const toucher = useRef<(id: string) => void>(() => undefined)
+  // la carte est allée vers quelqu'un (et personne ne l'a bougée depuis) : en fermant sa fiche, elle remontre tout le monde
+  const vise = useRef(false)
+  // les repères tels qu'ils se dessinent : les têtes trop proches réunies, chaque étiquette là où elle a la place
+  // (src/lib/dispositionCarte.ts) ; recalculé quand la carte change d'échelle, pas quand elle glisse
+  const [disposition, setDisposition] = useState<{ groupes: GroupeCarte[]; lieuxCaches: string[] }>({ groupes: [], lieuxCaches: [] })
+  const dispositionVue = useRef<{ sig: string; groupes: GroupeCarte[] }>({ sig: '', groupes: [] })
+  const disposer = useRef<() => void>(() => undefined)
   const cle = points.map((x) => `${x.m.id}:${x.p.lat},${x.p.lon}`).join('|')
   const cleLieux = endroits.map((e) => `${e.id}:${e.lat},${e.lon},${e.rayon_m},${e.nom}`).join('|')
 
@@ -928,14 +1057,30 @@ export function CarteFamille({ points, moi, focus, hauteur, endroits = AUCUN, on
         propose.current = rendue.current = nouvelle.getPitch()
         // un fond qui ne se charge pas (hors ligne) : la carte reste, sans planter
         nouvelle.on('error', () => undefined)
-        nouvelle.on('click', () => setChoisi(null))
-        // bougée du doigt : elle ne se recadre plus toute seule
+        nouvelle.on('click', () => choisir.current(null))
+        // bougée du doigt : elle ne se recadre plus toute seule (ni en fermant une fiche)
         nouvelle.on('movestart', (e) => {
           if (calcul.current || !(e as { originalEvent?: unknown }).originalEvent) return
           ajuste.current = false
+          vise.current = false
           programme.current = false
           setPuce(null)
         })
+        // l'échelle change (zoom, inclinaison, rotation, taille) : les têtes se réunissent ou se séparent, les
+        // étiquettes se replacent ; une fois par image au plus, et pas pendant les essais d'un cadrage
+        let image = 0
+        const bientot = () => {
+          if (image || calcul.current) return
+          image = window.requestAnimationFrame(() => {
+            image = 0
+            if (!fini) disposer.current()
+          })
+        }
+        nouvelle.on('zoom', bientot)
+        nouvelle.on('pitch', bientot)
+        nouvelle.on('rotate', bientot)
+        nouvelle.on('resize', bientot)
+        nouvelle.on('moveend', bientot)
         // la boussole suit l'orientation de la carte
         nouvelle.on('rotate', () => {
           if (calcul.current) return
@@ -1142,10 +1287,25 @@ export function CarteFamille({ points, moi, focus, hauteur, endroits = AUCUN, on
     const x = e ? { lat: e.lat, lon: e.lon } : points.find((y) => y.m.id === focus.id)?.p
     if (!x || !carte.current) return
     ajuste.current = false
+    vise.current = !e
     setPuce(e ? null : focus.id)
-    carte.current.flyTo({ center: [x.lon, x.lat], zoom: reliefVu.current ? 16 : 15, pitch: voulue.current, duration: 900 })
+    carte.current.flyTo({ center: [x.lon, x.lat], zoom: reliefVu.current ? 16 : 15, pitch: voulue.current, duration: 900, offset: e ? [0, 0] : AU_DESSUS_DE_LA_FICHE })
     programme.current = true
   }, [focus]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // fermer une fiche (la croix, un toucher sur la carte, la ligne retouchée) : si la carte était allée vers lui et
+  // que personne ne l'a bougée depuis, elle remontre tout le monde
+  const choisiAvant = useRef(choisi)
+  useEffect(() => {
+    const avant = choisiAvant.current
+    choisiAvant.current = choisi
+    const c = carte.current
+    if (!avant || choisi || !vise.current || !c) return
+    vise.current = false
+    ajuste.current = true
+    setPuce(pleinVu.current ? 'tous' : null)
+    recadrer(c, true)
+  }, [choisi]) // eslint-disable-line react-hooks/exhaustive-deps
 
   /** Le bouton 3D : la carte s'incline (ou se remet à plat), tout le monde reste dedans si elle montrait le cadrage.
    *  De loin, il est grisé : la carte reste à plat jusqu'à ce qu'on se rapproche. */
@@ -1240,17 +1400,46 @@ export function CarteFamille({ points, moi, focus, hauteur, endroits = AUCUN, on
     setPuce(id)
     if (id === 'tous') {
       ajuste.current = true
+      vise.current = false
+      onChoisir(null)
       recadrer(c, true)
       return
     }
     const x = points.find((y) => y.m.id === id)?.p
     if (!x) return
     ajuste.current = false
-    c.flyTo({ center: [x.lon, x.lat], zoom: reliefVu.current ? 16 : 15, pitch: voulue.current, duration: 900 })
+    vise.current = true
+    c.flyTo({ center: [x.lon, x.lat], zoom: reliefVu.current ? 16 : 15, pitch: voulue.current, duration: 900, offset: AU_DESSUS_DE_LA_FICHE })
     programme.current = true
   }
+  /** Une tête touchée : sa fiche. Plusieurs têtes réunies : si elles ne sont pas au même endroit, la carte s'approche
+   *  jusqu'à les voir chacune ; sinon la fiche s'ouvre, et l'on y passe de l'une à l'autre. */
   toucher.current = (id: string) => {
-    setChoisi(id)
+    const c = carte.current
+    const ids = dispositionVue.current.groupes.find((g) => g.ids.includes(id))?.ids ?? [id]
+    const pts = ids.flatMap((y) => points.find((z) => z.m.id === y)?.p ?? [])
+    if (c && pts.length > 1) {
+      const etendue = Math.max(...pts.flatMap((a) => pts.map((b) => distance(a, b))))
+      if (etendue > MEME_ENDROIT && c.getZoom() < 16.5) {
+        select()
+        ajuste.current = false
+        // (pas « visé » : fermer une fiche restée ouverte ne doit pas ramener la carte en arrière)
+        vise.current = false
+        setPuce(null)
+        onChoisir(null)
+        const lons = pts.map((q) => q.lon)
+        const lats = pts.map((q) => q.lat)
+        c.fitBounds([[Math.min(...lons), Math.min(...lats)], [Math.max(...lons), Math.max(...lats)]], { padding: { top: 120, bottom: 96, left: 84, right: 104 }, maxZoom: 17, pitch: voulue.current, duration: 800 })
+        programme.current = true
+        return
+      }
+      // au même endroit : d'abord quelqu'un d'autre que moi (je sais où je suis)
+      const qui = ids.find((y) => y !== moi) ?? id
+      onChoisir(qui)
+      aller(qui)
+      return
+    }
+    onChoisir(id)
     aller(id)
   }
   const bandeau = plein && points.length > 0
@@ -1258,6 +1447,85 @@ export function CarteFamille({ points, moi, focus, hauteur, endroits = AUCUN, on
   const occupes = new Set(points.map((x) => endroitDe(x.p, endroits)?.id).filter(Boolean))
   const fiche = choisi ? points.find((x) => x.m.id === choisi) : undefined
   const ficheMoi = points.find((x) => x.m.id === moi)?.p
+  const parId = new Map(points.map((x) => [x.m.id, x]))
+  const nomDe = (x: Point) => (x.m.id === moi ? 'Moi' : x.m.display_name)
+  /** Ce que dit l'étiquette d'un groupe : le nom du lieu s'ils y sont tous, sinon leurs prénoms. */
+  const texteGroupe = (xs: Point[]) => {
+    const e = xs.length ? endroitDe(xs[0].p, endroits) : null
+    if (e && xs.every((x) => endroitDe(x.p, endroits)?.id === e.id)) return { texte: e.nom, lieu: e.nom }
+    const noms = xs.map(nomDe)
+    return { texte: noms.length > 2 ? `${noms.slice(0, 2).join(', ')} +${noms.length - 2}` : noms.join(' et '), lieu: null }
+  }
+  // les repères à dessiner : ceux que la carte a calculés ; une tête qu'elle ne connaît pas encore reste seule
+  const places = new Set(disposition.groupes.flatMap((g) => g.ids))
+  const reperes: { ids: string[]; etiquette: Etiquette; membres: Point[] }[] = [
+    ...disposition.groupes.map((g) => ({ ...g, membres: g.ids.flatMap((id) => parId.get(id) ?? []) })),
+    ...points.filter((x) => !places.has(x.m.id)).map((x) => ({ ids: [x.m.id], etiquette: 'bas' as Etiquette, membres: [x] })),
+  ].filter((g) => g.membres.length > 0 && g.membres[0].m.id === g.ids[0])
+  // dans la fiche : ceux qui sont au même endroit que la tête choisie (on passe de l'un à l'autre)
+  const ensemble = fiche ? (reperes.find((g) => g.ids.includes(fiche.m.id))?.membres ?? []).filter((x) => distance(x.p, fiche.p) <= MEME_ENDROIT) : []
+
+  // la disposition, recalculée avec ce qui est à l'écran maintenant (les boutons, la fiche : mesurés tels qu'ils sont)
+  disposer.current = () => {
+    const c = carte.current
+    const el = scene.current
+    if (!c || !el) return
+    const cadreCarte = el.getBoundingClientRect()
+    // l'onglet Carte est caché (on est sur un autre onglet) : rien à mesurer ; la carte se redisposera en revenant
+    if (cadreCarte.width < 60 || cadreCarte.height < 60) return
+    const projeter = (p: { lon: number; lat: number }) => c.project([p.lon, p.lat])
+    // la largeur d'un texte d'étiquette, à peu près (12,5 px ; plus gros avec « Grand texte »)
+    const echelle = (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--t-mini')) || 12.5) / 12.5
+    const large = (t: string, gras: boolean) => t.length * (gras ? 7.3 : 6.4) * echelle
+    const mesure = (ids: string[]): Mesure => {
+      const xs = ids.flatMap((id) => parId.get(id) ?? [])
+      if (xs.length < 2) {
+        const court = 27 + Math.min(96, large(xs[0] ? nomDe(xs[0]) : '', true))
+        return { tete: 50, court, plein: court + 4 + large(`· ${xs[0] ? ilYA(xs[0].p.updated_at) : ''}`, false) }
+      }
+      const t = texteGroupe(xs)
+      const l = (t.lieu ? 32 : 27) + Math.min(150, large(t.texte, true))
+      return { tete: largeurGroupe(xs.length), plein: l, court: l }
+    }
+    const d = disposerCarte(
+      points.map((x) => ({ id: x.m.id, ...projeter(x.p) })),
+      {
+        mesure,
+        avant: dispositionVue.current.groupes.map((g) => g.ids),
+        premier: choisi,
+        dernier: moi,
+        lieux: endroits.filter((e) => !occupes.has(e.id)).map((e) => ({ id: e.id, ...projeter(e), largeur: Math.min(150, 36 + large(e.nom, true)) })),
+        cadre: { w: cadreCarte.width, h: cadreCarte.height },
+        obstacles: [...el.querySelectorAll<HTMLElement>('[data-obstacle]')].map((o) => {
+          const r = o.getBoundingClientRect()
+          return { x0: r.left - cadreCarte.left, y0: r.top - cadreCarte.top, x1: r.right - cadreCarte.left, y1: r.bottom - cadreCarte.top }
+        }),
+      },
+    )
+    const sig = signatureDisposition(d)
+    if (sig === dispositionVue.current.sig) return
+    dispositionVue.current = { sig, groupes: d.groupes }
+    setDisposition(d)
+  }
+
+  // après chaque dessin où quelque chose a pu changer : qui partage, nos lieux, la tête choisie, sa fiche, le plein
+  // écran ; avant que l'écran ne se peigne (deux têtes au même endroit n'apparaissent jamais l'une sur l'autre)
+  const cleMarques = Object.keys(marques).join(',')
+  useLayoutEffect(() => {
+    disposer.current()
+  }, [cle, cleLieux, cleMarques, choisi, plein, prete, chargee, ensemble.length]) // eslint-disable-line react-hooks/exhaustive-deps
+  // un repère par groupe, celui de sa première tête : les autres têtes du groupe n'ont plus le leur (ni pour l'œil, ni
+  // pour VoiceOver) ; la tête choisie passe devant
+  useLayoutEffect(() => {
+    const porteurs = new Map(reperes.map((g) => [g.ids[0], g]))
+    for (const [id, el] of Object.entries(marques)) {
+      const g = porteurs.get(id)
+      el.style.display = g || !parId.has(id) ? '' : 'none'
+      if (!g) continue
+      el.style.zIndex = choisi && g.ids.includes(choisi) ? '4' : '2'
+      el.setAttribute('aria-label', g.membres.length > 1 ? `${g.membres.map(nomDe).join(', ')} : voir le détail` : id === moi ? 'Ma position : voir le détail' : `${g.membres[0].m.display_name} : voir le détail`)
+    }
+  })
 
   return (
     // la place de la carte dans la page : elle la garde quand la carte passe en plein écran
@@ -1275,16 +1543,26 @@ export function CarteFamille({ points, moi, focus, hauteur, endroits = AUCUN, on
         {apercu && !apercuParti && <img src={apercu.img} alt="" className="carte-instantane" />}
         {Object.entries(lieux).map(([id, el]) => {
           const e = endroits.find((y) => y.id === id)
-          return e && !occupes.has(id) ? createPortal(<EtiquetteEndroit nom={e.nom} />, el, `endroit:${id}`) : null
+          // son nom se tait aussi quand il tomberait sur une tête ou sur une étiquette
+          return e && !occupes.has(id) && !disposition.lieuxCaches.includes(id) ? createPortal(<EtiquetteEndroit nom={e.nom} />, el, `endroit:${id}`) : null
         })}
-        {Object.entries(marques).map(([id, el]) => {
-          const x = points.find((y) => y.m.id === id)
-          if (!x) return null
-          const pale = ancienne(x.p)
+        {reperes.map((g) => {
+          const el = marques[g.ids[0]]
+          if (!el) return null
+          const surLui = !!choisi && g.ids.includes(choisi)
+          if (g.membres.length === 1) {
+            const x = g.membres[0]
+            return createPortal(
+              <Repere m={x.m} moi={x.m.id === moi} pale={ancienne(x.p)} relief={penche} nom={nomDe(x)} quand={ilYA(x.p.updated_at)} etiquette={g.etiquette} choisi={surLui} lieu={endroitDe(x.p, endroits)?.nom ?? null} />,
+              el,
+              x.m.id,
+            )
+          }
+          const t = texteGroupe(g.membres)
           return createPortal(
-            <Repere m={x.m} moi={id === moi} pale={pale} relief={penche} nom={id === moi ? 'Moi' : x.m.display_name} quand={ilYA(x.p.updated_at)} />,
+            <RepereGroupe membres={g.membres.map((x) => x.m)} moi={moi} relief={penche} etiquette={g.etiquette} choisi={surLui} texte={t.texte} lieu={t.lieu} pale={g.membres.every((x) => ancienne(x.p))} />,
             el,
-            id,
+            `groupe:${g.ids[0]}`,
           )
         })}
         {panne && (
@@ -1316,14 +1594,14 @@ export function CarteFamille({ points, moi, focus, hauteur, endroits = AUCUN, on
         {!plein && <span className="pointer-events-none absolute inset-0 z-[6] rounded-[20px] ring-1 ring-inset ring-encre/[0.06]" aria-hidden="true" />}
         {/* en plein écran : réduire, en haut à gauche (là où est « Retour » dans la page) */}
         {plein && (
-          <button ref={reduire} onClick={() => agrandir(false)} aria-label="Réduire la carte" className="presse verre absolute left-3 z-[7] flex h-11 w-11 items-center justify-center rounded-full text-encre" style={{ top: 'calc(var(--sat) + 8px)' }}>
+          <button ref={reduire} data-obstacle onClick={() => agrandir(false)} aria-label="Réduire la carte" className="presse verre absolute left-3 z-[7] flex h-11 w-11 items-center justify-center rounded-full text-encre" style={{ top: 'calc(var(--sat) + 8px)' }}>
             <X size={21} strokeWidth={2.6} />
           </button>
         )}
         {/* en haut à droite, comme dans Plans : 3D ou à plat, ma position, le plein écran, et la boussole quand la
             carte est tournée */}
         {prete && !panne && (
-          <div className={`absolute z-[7] flex flex-col items-center gap-2 ${plein ? 'right-3' : 'right-2.5 top-2.5'}`} style={plein ? { top: 'calc(var(--sat) + 10px)' } : undefined}>
+          <div data-obstacle className={`absolute z-[7] flex flex-col items-center gap-2 ${plein ? 'right-3' : 'right-2.5 top-2.5'}`} style={plein ? { top: 'calc(var(--sat) + 10px)' } : undefined}>
             {/* des boutons séparés, un peu plus petits (Elisa, 30 nov.) : 3D ou à plat, ma position (elle se remet à
                 jour), toute la famille, le plein écran */}
             {/* de loin, la 3D n'est pas possible (la carte reste à plat) : grisé, il revient en se rapprochant */}
@@ -1331,7 +1609,8 @@ export function CarteFamille({ points, moi, focus, hauteur, endroits = AUCUN, on
               onClick={basculer}
               disabled={!troisD}
               aria-label={!troisD ? 'Vue 3D : rapproche-toi pour l’activer' : relief ? 'Voir la carte à plat' : 'Voir la carte en 3D'}
-              className="presse verre flex h-[38px] w-[38px] items-center justify-center rounded-full"
+              // sur un petit iPhone, la carte est plus basse : fiche ouverte, ce bouton s'efface (les autres tiennent au-dessus d'elle)
+              className={`presse verre flex h-[38px] w-[38px] items-center justify-center rounded-full ${fiche && !plein ? '[@media(max-height:760px)]:hidden' : ''}`}
             >
               <span key={troisD && relief ? 'plat' : 'relief'} className={`anim-pop text-[13px] font-extrabold tracking-[-0.2px] text-teinte-fonce ${troisD ? '' : 'opacity-35'}`}>
                 {troisD && relief ? '2D' : '3D'}
@@ -1361,54 +1640,92 @@ export function CarteFamille({ points, moi, focus, hauteur, endroits = AUCUN, on
             )}
           </div>
         )}
-        {/* la tête touchée : où, depuis quand, à quelle distance, et l'itinéraire (ou « actualiser » pour moi) */}
+        {/* la tête choisie (sur la carte ou dans la liste) : où (en entier), depuis quand, à quelle distance, sa
+            batterie si elle est presque vide ; et de vrais boutons, avec leur nom : « Appeler », « Itinéraire » ; pour
+            moi, « Actualiser » et « Je suis en route » (Elisa, 2 déc. : « pratique ») */}
         {fiche && (
-          <div className="absolute inset-x-2 z-[8]" style={plein ? { bottom: `calc(var(--sab) + ${bandeau ? 84 : 12}px)` } : { bottom: 8 }}>
-            <div key={fiche.m.id} className="verre anim-entre flex items-center gap-2.5 rounded-[20px] py-2 pl-2 pr-1 shadow-[0_10px_28px_-12px_rgba(29,26,43,0.45)]">
-              <Avatar m={fiche.m} size={42} />
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-sous font-bold text-encre">{fiche.m.id === moi ? 'Moi' : fiche.m.display_name}</p>
-                {endroitDe(fiche.p, endroits) ? (
-                  <p className="flex min-w-0 items-center gap-1 text-note font-semibold text-encre">
-                    <IconeEndroit nom={endroitDe(fiche.p, endroits)!.nom} size={13} />
-                    <span className="truncate">{endroitDe(fiche.p, endroits)!.nom}</span>
-                  </p>
-                ) : (
-                  <p className="truncate text-note text-encre">{libelle(fiche.p)}</p>
-                )}
-                <p className="truncate text-mini text-brume">
-                  {ilYA(fiche.p.updated_at)}
-                  {fiche.m.id !== moi && ficheMoi && !fiche.p.approx && ` · ${texteDistance(distance(fiche.p, ficheMoi))}`}
-                </p>
-              </div>
-              {fiche.m.id === moi ? (
-                onMoi && (
-                  <button onClick={() => (tap(), onMoi())} aria-label="Actualiser ma position" className="presse flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-teinte-doux px-3 text-note font-bold text-teinte-fonce">
-                    <RefreshCw size={14} strokeWidth={2.8} className={cherche ? 'animate-spin' : ''} /> Actualiser
-                  </button>
-                )
-              ) : fiche.m.telephone ? (
-                // avec son numéro : l'appeler, et l'itinéraire, deux ronds côte à côte (la fiche tient sur un petit écran)
-                <span className="flex shrink-0 items-center gap-1.5">
-                  <RondAppel numero={fiche.m.telephone} nom={fiche.m.display_name} size={40} />
-                  <a href={versDe(fiche.p)} target="_blank" rel="noreferrer" onClick={() => tap()} aria-label={`Itinéraire vers ${fiche.m.display_name}`} className="presse flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-teinte text-white">
-                    <Navigation size={17} strokeWidth={2.6} />
-                  </a>
-                </span>
-              ) : (
-                <a href={versDe(fiche.p)} target="_blank" rel="noreferrer" onClick={() => tap()} aria-label={`Itinéraire vers ${fiche.m.display_name}`} className="presse flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-teinte px-3 text-note font-bold text-white">
-                  <Navigation size={14} strokeWidth={2.6} /> Itinéraire
-                </a>
+          <div data-obstacle className="absolute inset-x-2 z-[8]" style={plein ? { bottom: `calc(var(--sab) + ${bandeau ? 84 : 12}px)` } : { bottom: 8 }}>
+            <div className="verre anim-entre rounded-[22px] p-2.5 shadow-[0_10px_28px_-12px_rgba(29,26,43,0.45)]">
+              {/* plusieurs au même endroit : on passe de l'un à l'autre */}
+              {ensemble.length > 1 && (
+                <div className="mb-2 flex items-center gap-1.5" role="tablist" aria-label="Au même endroit">
+                  {ensemble.map((x) => (
+                    <button
+                      key={x.m.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={x.m.id === fiche.m.id}
+                      aria-label={nomDe(x)}
+                      onClick={() => x.m.id !== fiche.m.id && (select(), onChoisir(x.m.id))}
+                      className={`flex rounded-full p-[2px] transition-[box-shadow,opacity] duration-200 ${x.m.id === fiche.m.id ? 'shadow-[0_0_0_2px_#6842CE]' : 'opacity-55'}`}
+                    >
+                      <Avatar m={x.m} size={30} />
+                    </button>
+                  ))}
+                  <span className="ml-1 text-mini font-semibold text-brume">au même endroit</span>
+                </div>
               )}
-              <button onClick={() => (tap(), setChoisi(null))} aria-label="Fermer" className="presse flex h-10 w-9 shrink-0 items-center justify-center text-brume">
-                <X size={18} strokeWidth={2.6} />
-              </button>
+              <div className="flex items-start gap-2.5">
+                <Avatar m={fiche.m} size={44} />
+                <div className="min-w-0 flex-1" aria-live="polite">
+                  <p className="truncate text-sous font-bold text-encre">{nomDe(fiche)}</p>
+                  {endroitDe(fiche.p, endroits) ? (
+                    <p className="flex min-w-0 items-center gap-1 text-note font-semibold text-encre">
+                      <IconeEndroit nom={endroitDe(fiche.p, endroits)!.nom} size={13} />
+                      <span className="truncate">{endroitDe(fiche.p, endroits)!.nom}</span>
+                    </p>
+                  ) : (
+                    // l'adresse en entier, sur deux lignes s'il le faut (avant : coupée après quelques lettres)
+                    <p className="line-clamp-2 text-note leading-snug text-encre">{libelle(fiche.p)}</p>
+                  )}
+                  <p className="flex flex-wrap items-center gap-x-1.5 text-mini text-brume">
+                    {ilYA(fiche.p.updated_at)}
+                    {fiche.p.approx ? <> · à 1 km près</> : fiche.m.id !== moi && ficheMoi && <> · {texteDistance(distance(fiche.p, ficheMoi))}</>}
+                    {fiche.p.jusqua && <> · {texteJusqua(fiche.p)}</>}
+                    {fiche.p.batterie != null && fiche.p.batterie <= 20 && (
+                      <span className="flex items-center gap-0.5 font-semibold text-rouge">
+                        · <BatteryLow size={13} strokeWidth={2.4} aria-label="batterie" /> {fiche.p.batterie} %
+                      </span>
+                    )}
+                  </p>
+                </div>
+                <button onClick={() => (tap(), onChoisir(null))} aria-label="Fermer" className="presse -mr-1 -mt-1 flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-brume">
+                  <X size={18} strokeWidth={2.6} />
+                </button>
+              </div>
+              <div className="mt-2 flex gap-2">
+                {fiche.m.id === moi ? (
+                  <>
+                    {onMoi && (
+                      <button onClick={() => (tap(), onMoi())} className="presse flex h-10 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-full bg-teinte-doux px-3 text-note font-bold text-teinte-fonce">
+                        <RefreshCw size={15} strokeWidth={2.7} className={cherche ? 'animate-spin' : ''} aria-hidden="true" /> Actualiser
+                      </button>
+                    )}
+                    {onEnRoute && (
+                      <button onClick={() => (tap(), plein && agrandir(false), onEnRoute())} className="presse flex h-10 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-full bg-peche-doux px-3 text-note font-bold text-peche-fonce">
+                        <Car size={16} strokeWidth={2.5} aria-hidden="true" /> <span className="truncate">Je suis en route</span>
+                      </button>
+                    )}
+                  </>
+                ) : (
+                  <>
+                    {fiche.m.telephone && (
+                      <a href={lienAppel(fiche.m.telephone)} onClick={() => tap()} aria-label={`Appeler ${fiche.m.display_name}`} className="presse flex h-10 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-full bg-vert-doux px-3 text-note font-bold text-vert-fonce">
+                        <Phone size={15} strokeWidth={2.6} aria-hidden="true" /> Appeler
+                      </a>
+                    )}
+                    <a href={versDe(fiche.p)} target="_blank" rel="noreferrer" onClick={() => tap()} aria-label={`Itinéraire vers ${fiche.m.display_name}`} className="presse flex h-10 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-full bg-teinte px-3 text-note font-bold text-white">
+                      <Navigation size={15} strokeWidth={2.6} aria-hidden="true" /> Itinéraire
+                    </a>
+                  </>
+                )}
+              </div>
             </div>
           </div>
         )}
         {/* en plein écran, en bas : chacun d'un toucher (comme la liste de la page), et « Tout le monde » */}
         {bandeau && (
-          <div className="absolute inset-x-0 bottom-0 z-[7]" style={{ paddingBottom: 'calc(var(--sab) + 12px)' }}>
+          <div data-obstacle className="absolute inset-x-0 bottom-0 z-[7]" style={{ paddingBottom: 'calc(var(--sab) + 12px)' }}>
             <div className="no-bar flex gap-2 overflow-x-auto px-3 pb-1 pt-2" style={{ touchAction: 'pan-x', overscrollBehaviorX: 'contain' }} role="group" aria-label="Aller vers">
               {points.length > 1 && (
                 <PuceCarte actif={puce === 'tous'} onClick={() => aller('tous')}>
@@ -1421,7 +1738,8 @@ export function CarteFamille({ points, moi, focus, hauteur, endroits = AUCUN, on
               {points.map((x) => {
                 const nom = x.m.id === moi ? 'Moi' : x.m.display_name
                 return (
-                  <PuceCarte key={x.m.id} actif={puce === x.m.id} onClick={() => aller(x.m.id)} label={`Aller vers ${x.m.id === moi ? 'ma position' : x.m.display_name}`}>
+                  // une puce touchée : la carte y va et sa fiche s'ouvre (appeler, l'itinéraire), comme une ligne de la liste
+                  <PuceCarte key={x.m.id} actif={puce === x.m.id} onClick={() => (onChoisir(x.m.id), aller(x.m.id))} label={`Aller vers ${x.m.id === moi ? 'ma position' : x.m.display_name}`}>
                     <Avatar m={x.m} size={42} />
                     <span className="min-w-0">
                       <span className="block max-w-[132px] truncate text-note font-bold">{nom}</span>

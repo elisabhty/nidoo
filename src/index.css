@@ -1468,6 +1468,11 @@ html.grand-texte .jeux-grille { grid-template-columns: repeat(2, minmax(0, 1fr))
 /* l'aperçu de la carte (la dernière dessinée), le temps que la vraie se charge (Elisa, 1er déc.) */
 /* l'image de la dernière carte (première ouverture) ; un autre nom que l'aperçu d'un lieu (.carte-apercu), qui sinon
    passait en absolu par-dessus le formulaire du lieu (Elisa, 2 déc. : « soucis formatage ») */
+/* « Où sont mes proches ? » (Elisa, 2 déc.) : l'étiquette d'un repère apparaît en douceur quand elle retrouve sa place
+   (les têtes se réunissent et se séparent selon le zoom : src/lib/dispositionCarte.ts) */
+@keyframes etiquetteRepere { from { opacity: 0; } to { opacity: 1; } }
+.etiquette-repere { animation: etiquetteRepere 0.22s ease-out both; }
+@media (prefers-reduced-motion: reduce) { .etiquette-repere { animation: none; } }
 .carte-instantane { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; object-fit: cover; pointer-events: none; transition: opacity 0.35s ease; }
 
 /* Sauvegarder une recette (Elisa, 2 déc.) : le marque-page tombe en rebondissant et se remplit de haut en bas, un halo
