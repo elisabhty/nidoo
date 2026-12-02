@@ -8,7 +8,7 @@ import { useSauvegardees } from '../lib/recettesSauvegardees'
 import { AGES_BEBE, convient, desAge, OBJECTIFS, PAS_POUR_BEBE, pastillesDe, pourAge, REGIMES, type Objectif, type Regime } from '../lib/regimes'
 import { useHome } from '../lib/store'
 import { Avatar, Btn, Confettis, Segments, Sheet } from './ui'
-import { attentionDe, chrono, duree, fourDe, preparationDe, tempsDe, type Attente, type Preparation } from '../lib/etapes'
+import { attentionDe, chrono, duree, fourDe, preparationDe, tempsDe, type Attente, type Feu, type Preparation } from '../lib/etapes'
 import { arreter, lancer, mettreEnPause, reprendre, resteDe, useMinuteur, useMinuteurs } from '../lib/minuteurs'
 
 /** Le fond de la carte d'une recette, selon sa catégorie : des pastels doux, comme le reste de l'appli. */
@@ -133,21 +133,23 @@ function Etapes({ recette, prep, faites, basculer }: { recette: Recette; prep: P
   const ligne = (i: number, extra = '') => {
     const faite = faites.includes(i)
     const a = prep.attentes[i]
+    const feux = prep.feux[i]
     const bouton = (
-      <button type="button" aria-pressed={faite} onClick={() => basculer(i)} className={`presse flex w-full items-start gap-3 text-left ${a ? '' : extra}`}>
+      <button type="button" aria-pressed={faite} onClick={() => basculer(i)} className={`presse flex w-full items-start gap-3 text-left ${a || feux.length ? '' : extra}`}>
         {rond(i)}
         <span className={`min-w-0 flex-1 pt-0.5 text-corps leading-snug transition-colors duration-300 ${faite ? 'text-brume' : 'text-encre'}`}>{avecTemps(prep.etapes[i])}</span>
       </button>
     )
-    if (!a) return bouton
-    // une attente dans une étape (M1) : le minuteur sous le texte, la barre en bas de la carte
+    if (!a && !feux.length) return bouton
+    // sous le texte : le feu (la jauge), et le minuteur d'une attente (M1), avec sa barre en bas de la carte
     return (
       <div className={`relative overflow-hidden ${extra}`}>
         {bouton}
-        <div className="ml-10 mt-2.5">
-          <PastilleMinuteur cle={`${recette.id}:${i}`} attente={a} titre={titre} />
+        <div className="ml-10 mt-2.5 flex flex-wrap items-center gap-2">
+          {feux.length > 0 && <JaugeFeu feux={feux} eteint={faite} />}
+          {a && <PastilleMinuteur cle={`${recette.id}:${i}`} attente={a} titre={titre} />}
         </div>
-        {extra.includes('p-3.5') && <BarreMinuteur cle={`${recette.id}:${i}`} />}
+        {a && extra.includes('p-3.5') && <BarreMinuteur cle={`${recette.id}:${i}`} />}
       </div>
     )
   }
@@ -165,6 +167,11 @@ function Etapes({ recette, prep, faites, basculer }: { recette: Recette; prep: P
           <span className="min-w-0 flex-1">
             <span className={`block font-rond text-titre3 leading-tight ${faite ? 'text-brume' : 'text-encre'}`}>{a.libelle}</span>
             <span className="block text-note text-brume">{a.sans}</span>
+            {prep.feux[i].length > 0 && (
+              <span className="mt-1.5 block">
+                <JaugeFeu feux={prep.feux[i]} eteint={faite} />
+              </span>
+            )}
           </span>
         </button>
         <span className="relative z-10">
@@ -229,6 +236,45 @@ function ingredientsDe(texte: string, lignes: Ligne[]): Ligne[] {
     if (nom.includes(' ')) return t.includes(racine(nom.split(' ').slice(0, 3).join(' ')))
     return mots.has(racine(nom))
   })
+}
+
+/** Le feu (Elisa, 2 déc. : « feu doux, feu fort, de façon UI UX ») : trois flammes comme sur une plaque — une pour
+ *  doux, deux pour moyen, trois pour vif ; les flammes allumées dansent (lentement à feu doux, vite à feu vif). */
+const FEU: Record<Feu, { n: number; label: string; court: string }> = {
+  'tres-doux': { n: 1, label: 'Feu très doux', court: 'très doux' },
+  doux: { n: 1, label: 'Feu doux', court: 'doux' },
+  moyen: { n: 2, label: 'Feu moyen', court: 'moyen' },
+  vif: { n: 3, label: 'Feu vif', court: 'vif' },
+}
+function JaugeFeu({ feux, grand = false, eteint = false }: { feux: Feu[]; grand?: boolean; eteint?: boolean }) {
+  const taille = grand ? 18 : 12
+  return (
+    <span className={`inline-flex items-center gap-1.5 transition-opacity duration-300 ${eteint ? 'opacity-45' : ''}`} role="img" aria-label={feux.map((f, k) => (k ? `puis ${FEU[f].court}` : FEU[f].label)).join(', ')}>
+      {feux.map((f, k) => (
+        <span key={k} className="inline-flex items-center gap-1.5">
+          {k > 0 && <ChevronRight size={grand ? 16 : 12} strokeWidth={2.8} className="text-[#D9B9A6]" aria-hidden="true" />}
+          <span className={`inline-flex items-center rounded-full bg-[#FFF1E8] ${grand ? 'gap-2 px-3.5 py-2' : 'gap-1.5 px-2.5 py-1'}`}>
+            <span className="flex items-end gap-px" aria-hidden="true">
+              {[1, 2, 3].map((n) => {
+                const on = n <= FEU[f].n && !eteint
+                return (
+                  <Flame
+                    key={n}
+                    size={taille}
+                    strokeWidth={2.4}
+                    fill={n <= FEU[f].n ? 'currentColor' : 'none'}
+                    className={`${n <= FEU[f].n ? (f === 'tres-doux' ? 'text-[#F5A27C]' : 'text-[#F26B3A]') : 'text-[#EBD8CC]'} ${on ? `feu-danse feu-${f}` : ''}`}
+                    style={on ? { animationDelay: `${n * 0.17}s` } : undefined}
+                  />
+                )
+              })}
+            </span>
+            <span className={`${grand ? 'text-sous' : 'text-mini'} font-bold text-[#B4471A]`}>{k ? FEU[f].court : FEU[f].label}</span>
+          </span>
+        </span>
+      ))}
+    </span>
+  )
 }
 
 /** le grand minuteur du mode cuisine : un anneau qui se vide, le temps au centre, et les boutons en dessous */
@@ -505,6 +551,11 @@ function ModeCuisine({ recette, prep, lignes, personnes, faites, cocher, onClose
             <div className="flex flex-col items-center text-center">
               <GrandMinuteur cle={`${recette.id}:${b![0]}`} attente={prep.attentes[b![0]]!} titre={titre} />
               <p className="mt-6 text-[22px] leading-snug">{prep.attentes[b![0]]!.sans}</p>
+              {prep.feux[b![0]].length > 0 && (
+                <div className="mt-3">
+                  <JaugeFeu feux={prep.feux[b![0]]} grand />
+                </div>
+              )}
               <p className="mt-2 text-note text-brume">Rien à faire pendant ce temps : la suite s’affiche juste en dessous.</p>
             </div>
           ) : (
@@ -523,6 +574,11 @@ function ModeCuisine({ recette, prep, lignes, personnes, faites, cocher, onClose
                   </span>
                   <div className="min-w-0 flex-1">
                     <p className="text-[24px] leading-[1.35]">{avecTemps(prep.etapes[i])}</p>
+                    {prep.feux[i].length > 0 && (
+                      <div className="mt-3.5">
+                        <JaugeFeu feux={prep.feux[i]} grand />
+                      </div>
+                    )}
                     {prep.attentes[i] && (
                       <div className="mt-3.5">
                         <PastilleMinuteur cle={`${recette.id}:${i}`} attente={prep.attentes[i]!} titre={titre} />

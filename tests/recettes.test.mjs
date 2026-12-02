@@ -266,3 +266,17 @@ test('les attentes : mijoter, four, au frais, avec leur minuteur ; le temps aux 
   assert.equal(chrono(65e3), '1:05')
   assert.equal(chrono(3723e3), '1:02:03')
 })
+
+test('le feu : dit ou sous-entendu, au plus deux, jamais pour le four (Elisa, 2 déc.)', async () => {
+  const { preparationDe, feuxDe } = await loadTs('src/lib/etapes/index.ts')
+  assert.deepEqual(feuxDe('Couvre et laisse mijoter 2h30 à feu très doux.'), ['tres-doux'])
+  assert.deepEqual(feuxDe('Fais revenir l’oignon, ajoute la viande puis les tomates ; laisse mijoter 15 min.'), ['moyen', 'doux'])
+  assert.deepEqual(feuxDe('Saisis le bœuf 2 min à feu vif.'), ['vif'])
+  assert.deepEqual(feuxDe('Fais dorer 10 min au four.'), [])
+  assert.deepEqual(feuxDe('Épluche les pommes.'), [])
+  assert.deepEqual(preparationDe('W04').feux[3], ['tres-doux'])
+  assert.deepEqual(preparationDe('Q05').feux[4], []) // la quiche au four
+  let n = 0
+  for (const x of LES_RECETTES.filter((y) => y.cat !== 'liste')) for (const f of preparationDe(x.id).feux) (n += f.length ? 1 : 0, assert.ok(f.length <= 2))
+  assert.ok(n > 120, `${n} étapes avec un feu`)
+})

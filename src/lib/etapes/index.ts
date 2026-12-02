@@ -8,7 +8,35 @@ import { ETAPES_5 } from './partie5'
  *  recettes de référence en ligne (750g, sites de cuisine du Maghreb et d'Afrique, Santé publique France pour bébé) :
  *  le temps (préparation et cuisson), la difficulté, le repos à part (au frais, marinade, trempage, pousse, repos de
  *  pâte ; « ~ » devant = facultatif ou conseillé) et les étapes, au tutoiement. */
-export type Preparation = { minutes: number; difficulte: 'facile' | 'moyen'; repos: string | null; reposFacultatif: boolean; etapes: string[]; ensemble: boolean[]; attentes: (Attente | null)[] }
+export type Preparation = { minutes: number; difficulte: 'facile' | 'moyen'; repos: string | null; reposFacultatif: boolean; etapes: string[]; ensemble: boolean[]; attentes: (Attente | null)[]; feux: Feu[][] }
+
+/** Le feu d'une étape (Elisa, 2 déc. : « le feu doux, feu fort, de façon UI UX ») : dit dans le texte (« à feu doux »)
+ *  ou sous-entendu par le geste (revenir, dorer : moyen ; mijoter, frémir : doux ; saisir, bouillir : vif). Au plus
+ *  deux, dans l'ordre (« moyen, puis doux ») ; rien pour le four (sa température a sa pastille). */
+export type Feu = 'tres-doux' | 'doux' | 'moyen' | 'vif'
+const FEUX: [Feu, RegExp, boolean][] = [
+  ['tres-doux', /feu très doux/g, true],
+  ['doux', /feu doux|feu tout doux/g, true],
+  ['moyen', /feu moyen/g, true],
+  ['vif', /feu vif|feu fort|à vif\b/g, true],
+  ['vif', /très chaude|saisis|ébullition|fais bouillir|gros bouillons|fais sauter/g, false],
+  ['moyen', /fais(?:-[a-z]+)? (?:revenir|dorer|rissoler)|fais (?:fondre|suer) [^.;]*(?:poêle|cocotte)/g, false],
+  ['doux', /mijot|frémi|petits bouillons|bain-marie|fais(?:-[a-z]+)? (?:fondre|suer|confire)|confire/g, false],
+]
+export function feuxDe(texte: string): Feu[] {
+  const t = texte.toLowerCase()
+  const four = /four|°c|gril\b|sous le gril|plaque/.test(t)
+  const vus: { feu: Feu; i: number; dit: boolean }[] = []
+  for (const [feu, re, dit] of FEUX) {
+    if (four && !dit) continue
+    for (const m of t.matchAll(re)) vus.push({ feu, i: m.index ?? 0, dit })
+  }
+  // ce qui est dit l'emporte sur ce qui est sous-entendu, dans la même proposition
+  const dits = vus.filter((v) => v.dit)
+  const garder = vus.filter((v) => v.dit || !dits.some((d) => Math.abs(d.i - v.i) < 60))
+  const ordre = garder.sort((a, b) => a.i - b.i).map((v) => v.feu)
+  return ordre.filter((f, n) => f !== ordre[n - 1]).slice(0, 2)
+}
 
 /** Une étape où l'on attend (Elisa, 2 déc. : la mijotation) : combien de temps (la borne basse : on vérifie tôt), le
  *  libellé tel qu'écrit (« 1h30 à 2h »), le texte sans la durée, et ce qui se passe (ça mijote, au four, au frais…). */
@@ -74,9 +102,11 @@ for (const bloc of [ETAPES_1, ETAPES_2, ETAPES_3, ETAPES_4, ETAPES_5].join('\n')
     // « & » devant une étape : elle se fait en même temps que la précédente
     ensemble: lignes.map((l) => l.trim()).filter(Boolean).map((l) => l.startsWith('& ')),
     attentes: [],
+    feux: [],
   })
   const p = PREPARATIONS.get(id)!
   p.attentes = p.etapes.map((e, i) => attenteDe(e, p.etapes.slice(0, i + 1).some((x) => /four|°C/.test(x))))
+  p.feux = p.etapes.map((e, i) => (p.attentes[i]?.genre === 'four' || p.attentes[i]?.genre === 'frais' ? [] : feuxDe(e)))
 }
 
 export const preparationDe = (id: string): Preparation | null => PREPARATIONS.get(id) ?? null
