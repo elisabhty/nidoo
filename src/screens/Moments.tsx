@@ -1,11 +1,14 @@
-import { ChartNoAxesColumn, Check, ImagePlus, Pause, Play, Plus, Video, X } from 'lucide-react'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { ChartNoAxesColumn, Check, ChevronDown, ImagePlus, Pause, Play, Plus, Video, X } from 'lucide-react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { Avatar, Btn, choisir, clavierRange, Sheet, useHauteurQuiTient, montrerDans } from '../components/ui'
 import { filmerVideo, prendrePhoto } from '../components/appareil'
 import { ApercuVideo, CoupeVideo, useVideoAPreparer } from '../components/videos'
 import { dureeEnMots, VIDEO_FIL_MAX_S } from '../lib/video'
 import { compressImage } from '../lib/util'
 import { select, tap } from '../lib/haptic'
+import { useConfort } from '../lib/confort'
+import { texteLong } from '../lib/suite'
 import { useHome } from '../lib/store'
 import type { Moment } from '../lib/types'
 
@@ -35,10 +38,78 @@ function youtube(u: URL) {
   return null
 }
 
+/** Un texte long, dans le fil : huit lignes (line-clamp-[8], plus bas), puis « Voir plus » ; il lui en faut plus de
+ *  douze pour se replier (on ne cache pas trois lignes derrière un bouton qui en prend deux). */
+const LIGNES_SANS_REPLI = 12
+
 /** Le texte d'une publication, toujours à la même taille (Elisa, 2 déc. : « trop grands, les caractères » — un texte
  *  court publié seul s'écrivait en 22 px demi-gras, comme un titre, à côté des autres en 16 px).
- *  emojis : rien que des émojis, publiés seuls (« ❤️ », « 😂😂 ») — eux gardent leur taille, un peu plus grande. */
-export function Texte({ body, mine, emojis = false }: { body: string; mine: boolean; emojis?: boolean }) {
+ *  emojis : rien que des émojis, publiés seuls (« ❤️ », « 😂😂 ») — eux gardent leur taille, un peu plus grande.
+ *  repli : dans le fil, un texte long se replie à huit lignes et « Voir plus » le déplie (Elisa, 2 déc. : « mettre
+ *  voir plus quand il y en a trop ») — un long récit prenait tout l'écran et repoussait le reste du fil. */
+export function Texte({ body, mine, emojis = false, repli = false }: { body: string; mine: boolean; emojis?: boolean; repli?: boolean }) {
+  const p = useRef<HTMLParagraphElement>(null)
+  const boite = useRef<HTMLDivElement>(null)
+  const regle = useRef<HTMLSpanElement>(null)
+  const [long, setLong] = useState(false)
+  const [ouvert, setOuvert] = useState(false)
+  const mesure = useRef(false) // la dernière mesure (ce que vaut « long »)
+  const confort = useConfort()
+  const gros = confort.grand || confort.simple
+  // (la hauteur du texte entier se lit même replié : scrollHeight compte les lignes cachées)
+  useLayoutEffect(() => {
+    const el = p.current
+    if (!repli || !el) return
+    // sans mise en page (le fil est monté mais caché, on est sur un autre onglet), rien à mesurer : null
+    const lire = () => (el.clientWidth ? texteLong(el.scrollHeight, parseFloat(getComputedStyle(el).lineHeight), LIGNES_SANS_REPLI) : null)
+    const mesurer = (toutDeSuite = false) => {
+      const l = lire()
+      if (l === null || l === mesure.current) return
+      mesure.current = l
+      if (toutDeSuite) flushSync(() => setLong(l))
+      else setLong(l)
+    }
+    mesurer()
+    let ici = true
+    void document.fonts?.ready.then(() => ici && mesurer())
+    // La largeur change, ou le fil revient à l'écran avec une publication arrivée entre-temps : on remesure avant
+    // l'image suivante (flushSync), sinon le texte entier s'affiche le temps d'une image, puis se replie — un saut.
+    // On observe une règle sans hauteur, pas le texte : sa taille ne bouge pas quand le texte se replie (observer
+    // le texte ferait tourner l'observateur sur lui-même).
+    const r = regle.current
+    const o = r && typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => mesurer(true)) : null
+    if (r) o?.observe(r)
+    return () => {
+      ici = false
+      o?.disconnect()
+    }
+  }, [repli, body, gros])
+  // déplié : le texte s'allonge d'un seul mouvement (rien ne saute en dessous)
+  const avant = useRef<number | null>(null)
+  useLayoutEffect(() => {
+    const b = boite.current
+    const de = avant.current
+    avant.current = null
+    if (!b || de === null || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    const vers = b.getBoundingClientRect().height
+    if (Math.abs(vers - de) < 1) return
+    b.style.overflow = 'hidden'
+    b.style.height = `${de}px`
+    void b.offsetHeight
+    b.style.transition = 'height 0.32s cubic-bezier(0.32, 0.72, 0, 1)'
+    b.style.height = `${vers}px`
+    const fin = () => {
+      b.style.transition = ''
+      b.style.height = ''
+      b.style.overflow = ''
+    }
+    const t = window.setTimeout(fin, 360)
+    return () => {
+      window.clearTimeout(t)
+      fin()
+    }
+  }, [ouvert])
+  const replie = repli && long && !ouvert
   const morceaux: (string | { url: string; txt: string })[] = []
   let i = 0
   for (const m of body.matchAll(LIEN)) {
@@ -47,8 +118,8 @@ export function Texte({ body, mine, emojis = false }: { body: string; mine: bool
     i = m.index! + m[0].length
   }
   if (i < body.length) morceaux.push(body.slice(i))
-  return (
-    <p className={`whitespace-pre-wrap break-words ${emojis ? 'text-[22px] leading-[29px]' : 'text-appel'}`}>
+  const texte = (
+    <p ref={p} tabIndex={repli && long ? -1 : undefined} className={`whitespace-pre-wrap break-words ${emojis ? 'text-[22px] leading-[29px]' : 'text-appel'} ${replie ? 'line-clamp-[8]' : ''} ${repli && long ? 'outline-none' : ''}`}>
       {morceaux.map((x, k) =>
         typeof x === 'string' ? (
           x.replace(/ ([?!:;»])/g, '\u00a0$1').replace(/« /g, '«\u00a0') // pas de « ? » tout seul en début de ligne
@@ -59,6 +130,31 @@ export function Texte({ body, mine, emojis = false }: { body: string; mine: bool
         ),
       )}
     </p>
+  )
+  if (!repli) return texte
+  return (
+    <div ref={boite}>
+      <span ref={regle} aria-hidden="true" className="block h-0" />
+      {texte}
+      {replie && (
+        <button
+          type="button"
+          data-haptique="non"
+          onClick={() => {
+            select()
+            avant.current = boite.current?.getBoundingClientRect().height ?? null
+            // le bouton s'en va : la lecture (VoiceOver) reprend sur le texte, pas dans le vide
+            p.current?.focus({ preventScroll: true })
+            setOuvert(true)
+          }}
+          aria-label="Voir plus : lire toute la publication"
+          className="presse -mb-1.5 flex min-h-11 items-center gap-0.5 text-sous font-bold text-teinte-fonce"
+        >
+          Voir plus
+          <ChevronDown size={15} strokeWidth={2.8} aria-hidden="true" />
+        </button>
+      )}
+    </div>
   )
 }
 

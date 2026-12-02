@@ -291,6 +291,7 @@ function Fil({ onAlbum, onAlbums, raccourci }: { onAlbum: (id: string) => void; 
       <Publication
         key={mo.id}
         arrivee={!depuisMaison && arrivee === mo.id}
+        entiere={depuisMaison || (chercher && !!q)}
         mo={mo}
         coms={commentaires}
         nbReponses={commentaires.reduce((n, c) => n + (coms.get(c.id)?.length ?? 0), 0)}
@@ -644,7 +645,7 @@ function useReagir() {
 }
 
 function Publication({
-  mo, coms, nbReponses = 0, peutCommenter, discussionOuverte, onDiscussion, onPhoto, onCommentaires, onNouvelAlbum, onToutes, onQui, arrivee = false,
+  mo, coms, nbReponses = 0, peutCommenter, discussionOuverte, onDiscussion, onPhoto, onCommentaires, onNouvelAlbum, onToutes, onQui, arrivee = false, entiere = false,
 }: {
   mo: Moment
   coms: Moment[]
@@ -660,6 +661,9 @@ function Publication({
   onToutes: () => void
   onQui: () => void
   arrivee?: boolean
+  /** son texte en entier, sans « Voir plus » : la publication ouverte seule depuis l'accueil, ou trouvée en cherchant
+   *  (le mot cherché peut être dans la suite) */
+  entiere?: boolean
 }) {
   // La publication qu'on vient de publier (Elisa, 29 nov. : « elle descend pas jusqu'à la publication » ; « pas assez
   // ouf ») : le fil glisse d'abord jusqu'à sa place, pour qu'on la voie en entier ; puis elle s'y pose d'un ressort,
@@ -889,7 +893,7 @@ function Publication({
       )}
       {mo.body && !sondage && (
         <div className="px-3.5 pt-1">
-          <Texte body={mo.body} mine={false} emojis={emojisSeuls} />
+          <Texte body={mo.body} mine={false} emojis={emojisSeuls} repli={!entiere} />
           <Apercu body={mo.body} mine={false} />
         </div>
       )}

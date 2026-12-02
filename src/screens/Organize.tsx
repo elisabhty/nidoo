@@ -1,4 +1,4 @@
-import { ListPages, useListPage } from '../components/listNavigation'
+import { ListSuite, useListSuite } from '../components/listNavigation'
 import { BookOpen, CalendarDays, Check, ListChecks, ChevronDown, ChevronLeft, ChevronRight, Ellipsis, History, MapPin, Mic, Minus, Plus, ShoppingCart, Sparkles, Users, X } from 'lucide-react'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MutableRefObject, type ReactNode } from 'react'
 import { additionner, AUTRES, cle, completer, comprendre, decouperListe, ecrireArticle, estVague, historique, iconeDe, precisions, lireArticle, memeArticle, lireQte, moinsUn, plusUn, pourAllerAvec, qteCourte, qteLisible, RAYONS, rayonDe, retenir, souvent } from '../lib/courses'
@@ -97,18 +97,23 @@ function Semaine({ onOpen, onAdd }: { onOpen: (o: Ouvert) => void; onAdd: (day: 
           {days.map((day, i) => {
             const k = todayKey(day)
             const now = k === today
+            // un jour passé où il n'y a rien eu : plus de ligne dessous (voir JoursAgenda), il ne mène nulle part
+            const efface = k < today && !byDay[i].length
             return (
               <button
                 key={k}
+                aria-disabled={efface || undefined}
                 onClick={() => {
+                  if (efface) return
                   tap()
                   montrerDans(refs.current[k], 'start')
                 }}
-                className="presse flex flex-col items-center gap-1 rounded-[14px] py-1.5"
+                className={`flex flex-col items-center gap-1 rounded-[14px] py-1.5 ${efface ? '' : 'presse'}`}
+                data-calme={efface || undefined}
                 aria-label={`${day.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}, ${byDay[i].length || 'aucun'} événement${byDay[i].length > 1 ? 's' : ''}`}
               >
-                <span className={`text-legende font-semibold uppercase ${now ? 'text-teinte' : 'text-brume'}`}>{day.toLocaleDateString('fr-FR', { weekday: 'narrow' })}</span>
-                <span className={`flex h-9 w-9 items-center justify-center rounded-full font-rond text-[17px] font-semibold ${now ? 'bg-teinte text-white' : ''}`}>{day.getDate()}</span>
+                <span className={`text-legende font-semibold uppercase ${now ? 'text-teinte' : 'text-brume'} ${efface ? 'opacity-60' : ''}`}>{day.toLocaleDateString('fr-FR', { weekday: 'narrow' })}</span>
+                <span className={`flex h-9 w-9 items-center justify-center rounded-full font-rond text-[17px] font-semibold ${now ? 'bg-teinte text-white' : efface ? 'text-pale' : ''}`}>{day.getDate()}</span>
                 <span className="flex h-[6px] items-center gap-[3px]">
                   {byDay[i].slice(0, 3).map((x) => (
                     <span key={x.e.id} className="h-[6px] w-[6px] rounded-full" style={{ background: categorieDe(x.e.kind).couleur }} />
@@ -125,8 +130,10 @@ function Semaine({ onOpen, onAdd }: { onOpen: (o: Ouvert) => void; onAdd: (day: 
         )}
       </div>
 
-      {/* la semaine entière, jour par jour, dans une seule carte */}
-      <JoursAgenda className="mt-4" jours={days.map((day, i) => ({ day, list: byDay[i] }))} onOpen={onOpen} onAdd={onAdd} refs={refs} />
+      {/* la semaine, jour par jour, dans une seule carte — sans les jours passés où il n'y a rien eu (Elisa, 2 déc. :
+          « plus pratique ») : le week-end, la carte s'ouvrait sur cinq lignes « Rien ce jour-là », et aujourd'hui
+          restait caché sous les onglets. Aujourd'hui vient donc en premier, ou juste après ce qui s'est passé. */}
+      <JoursAgenda className="mt-4" jours={days.map((day, i) => ({ day, list: byDay[i] }))} onOpen={onOpen} onAdd={onAdd} refs={refs} sansPasseVide />
     </>
   )
 }
@@ -134,9 +141,12 @@ function Semaine({ onOpen, onAdd }: { onOpen: (o: Ouvert) => void; onAdd: (day: 
 /** Les jours de l'agenda (la Semaine, et le jour touché dans Mois), dans une carte (Elisa, 30 nov. : « améliore l'UI
  *  UX ») : à gauche le jour (son nom court et sa date ; aujourd'hui en violet plein), au milieu ses événements ou
  *  « Rien de prévu », à droite « + » pour en ajouter un ce jour-là. Un jour vide se touche en entier pour ajouter. */
-function JoursAgenda({ jours, onOpen, onAdd, refs, className = '' }: { jours: { day: Date; list: Ouvert[] }[]; onOpen: (o: Ouvert) => void; onAdd: (day: Date) => void; refs?: MutableRefObject<Record<string, HTMLDivElement | null>>; className?: string }) {
+function JoursAgenda({ jours: tous, onOpen, onAdd, refs, className = '', sansPasseVide = false }: { jours: { day: Date; list: Ouvert[] }[]; onOpen: (o: Ouvert) => void; onAdd: (day: Date) => void; refs?: MutableRefObject<Record<string, HTMLDivElement | null>>; className?: string; /** la Semaine : un jour passé où il n'y a rien eu n'a pas de ligne */ sansPasseVide?: boolean }) {
   const { state } = useHome()
   const today = todayKey()
+  const jours = sansPasseVide ? tous.filter(({ day, list }) => list.length > 0 || todayKey(day) >= today) : tous
+  // une semaine passée où il ne s'est rien passé
+  if (!jours.length) return <p role="status" className={`groupe mx-4 px-4 py-4 text-sous text-pale shadow-carte ${className}`}>Rien cette semaine-là</p>
   return (
     <div className={`groupe mx-4 shadow-carte ${className}`}>
       {jours.map(({ day, list }, n) => {
@@ -759,16 +769,18 @@ function Liste({ kind, actif, raccourci, onEvenement }: { kind: ListKind; actif:
   }
   const done = items.filter((i) => i.done)
   const choisies = filtre === 'terminees' ? done : todo.filter((i) => filtre === 'toutes' || i.assigned_to === me.id)
-  const navigation = useListPage(choisies, 5, kind + filtre)
-  const todoVisible = tache ? (filtre === 'terminees' ? [] : navigation.visible) : todo
-  const doneVisible = tache ? (filtre === 'terminees' ? navigation.visible : []) : done
-  const setPage = navigation.setPage
+  // une longue liste de tâches : les six premières, puis « Voir plus » (Elisa, 2 déc. : « mettre voir plus quand il
+  // y en a trop ») — avant, des pages de cinq (« Page 1 sur 4 ») qu'il fallait tourner une à une
+  // (la tâche ouverte depuis l'accueil se montre, même plus bas que les premières)
+  const rangVise = raccourci?.tache && filtre === 'toutes' ? todo.findIndex((i) => i.id === raccourci.tache) : -1
+  const suite = useListSuite(choisies, 6, 15, kind + filtre, rangVise + 1)
+  const todoVisible = tache ? (filtre === 'terminees' ? [] : suite.visible) : todo
+  const doneVisible = tache ? (filtre === 'terminees' ? suite.visible : []) : done
   useLayoutEffect(() => {
     if (!raccourci) return
     setFiltre('toutes')
     setEditing(false)
-    setPage(1)
-  }, [raccourci, setPage])
+  }, [raccourci])
   const cibleVisible = !!raccourci?.tache && filtre === 'toutes' && todoVisible.some((i) => i.id === raccourci.tache)
   useEffect(() => {
     if (!actif || !cibleVisible || dernierRaccourci.current === raccourci) return
@@ -999,7 +1011,7 @@ function Liste({ kind, actif, raccourci, onEvenement }: { kind: ListKind; actif:
     // écrit dans le champ : le texte quitte le champ et glisse jusqu'à sa ligne
     if (!texte && champ.current) envolerTexte(champ.current, tache ? t : lireArticle(t).nom, tmp.id)
     setAjouts((a) => [...a, tmp])
-    if (tache) { setFiltre('toutes'); navigation.setPage(1) }
+    if (tache) setFiltre('toutes')
     const pour = tache ? to : null
     void fond(
       () => api.addItem(family.id, me.id, kind, t, pour, evt),
@@ -1466,7 +1478,7 @@ function Liste({ kind, actif, raccourci, onEvenement }: { kind: ListKind; actif:
       {/* les tâches, par paquets : celles d'un même événement ensemble, sous son nom (un toucher l'ouvre) */}
       {tache &&
         paquets(todoVisible, evtDe).map((p, n) => {
-          // toutes ses tâches (une page peut n'en montrer qu'une partie)
+          // toutes ses tâches (avant « Voir plus », la liste peut n'en montrer qu'une partie)
           const nb = p.evenement ? choisies.filter((t) => t.event_id === p.evenement!.id).length : 0
           return (
           <div key={p.evenement ? `evt:${p.evenement.id}` : `seules:${p.taches[0].id}`} className={`groupe mx-4 overflow-hidden shadow-carte ${n ? 'mt-3' : 'mt-2.5'}`}>
@@ -1523,7 +1535,7 @@ function Liste({ kind, actif, raccourci, onEvenement }: { kind: ListKind; actif:
           </div>
         </>
       )}
-      {tache && <ListPages {...navigation} label="Pages des tâches" />}
+      {tache && <ListSuite reste={suite.reste} plus={suite.plus} mot={(n) => `${n} restante${n > 1 ? 's' : ''}`} />}
       {/* un peu d'air sous le dernier article : la barre des onglets n'en cache aucun (Elisa, 30 nov.) */}
       <div aria-hidden="true" className="h-8" />
       <AuDessus>

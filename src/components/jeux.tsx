@@ -1,5 +1,6 @@
 import { GamePresentation, GameStatus, GameTile } from './gamePresentation'
-import { ChevronLeft, ChevronRight, Check, Crown, Heart, ImagePlus, Star, X } from 'lucide-react'
+import { ListSuite, useListSuite } from './listNavigation'
+import { Check, Crown, Heart, ImagePlus, Star, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { select, success, tap } from '../lib/haptic'
 import { COLS, dropCell, GAMES, isMemory, MEMORY_MAX, MEMORY_MIN, ROWS, type GameKind, type GridState, type MemoryState } from '../lib/jeux'
@@ -53,8 +54,6 @@ const A_DEUX: (GameKind | PartieKind)[] = ['puissance4', 'morpion', 'memory', 'b
 const EN_FAMILLE: PartieKind[] = ['tour', 'quidenous', 'telephone']
 const meta = (k: GameKind | PartieKind) => (k in GAMES ? GAMES[k as GameKind] : PARTIES[k as PartieKind])
 
-const PARTIES_PAR_PAGE = 5
-
 type FiltreParties = 'jouer' | 'attente' | 'terminees'
 const FILTRES_PARTIES: { id: FiltreParties; label: string; vide: string }[] = [
   { id: 'jouer', label: 'À toi', vide: 'Tu as joué tous tes tours pour le moment.' },
@@ -67,13 +66,10 @@ function MesParties({ listes, ligne }: {
   ligne: (partie: Item, index: number, liste: Item[]) => ReactNode
 }) {
   const [filtre, setFiltre] = useState<FiltreParties>(() => listes.jouer.length ? 'jouer' : listes.attente.length ? 'attente' : 'terminees')
-  const [selection, setSelection] = useState(1)
   const parties = listes[filtre]
-  const total = Math.max(1, Math.ceil(parties.length / PARTIES_PAR_PAGE))
-  const page = Math.min(selection, total)
-  useEffect(() => setSelection((courante) => Math.min(courante, total)), [total])
-  const debut = (page - 1) * PARTIES_PAR_PAGE
-  const bouton = 'presse grid h-11 w-11 place-items-center rounded-full text-teinte disabled:opacity-30'
+  // beaucoup de parties : les cinq premières, puis « Voir plus » (Elisa, 2 déc. : « mettre voir plus quand il y en a
+  // trop ») — avant, des pages à tourner (« Page 1 sur 3 »)
+  const suite = useListSuite(parties, 5, 10, filtre)
   return (
     <section aria-labelledby="titre-mes-parties" className="mx-4 rounded-[20px] border border-[#d8e5d9] bg-[#edf4eb] px-0.5 pb-0.5 pt-3">
       <h2 id="titre-mes-parties" className="mb-2 px-3 font-rond text-titre3">Mes parties</h2>
@@ -81,25 +77,19 @@ function MesParties({ listes, ligne }: {
         <div className="border-b border-trait p-2">
           <Segments
             value={filtre}
-            onChange={(f) => { setFiltre(f); setSelection(1) }}
+            onChange={setFiltre}
             options={FILTRES_PARTIES.map((f) => ({ key: f.id, label: listes[f.id].length ? `${f.label} · ${listes[f.id].length}` : f.label }))}
           />
         </div>
         <div>
           {parties.length > 0
-            ? parties.slice(debut, debut + PARTIES_PAR_PAGE).map(ligne)
+            ? suite.visible.map(ligne)
             : <p role="status" className="px-5 py-8 text-center text-note text-brume">{FILTRES_PARTIES.find((f) => f.id === filtre)?.vide}</p>}
         </div>
-        {total > 1 && (
-          <nav aria-label="Pages des parties" className="flex items-center justify-between border-t border-trait px-3 py-2">
-            <button type="button" className={bouton} aria-label="Page précédente" disabled={page === 1} onClick={() => setSelection(page - 1)}>
-              <ChevronLeft size={18} />
-            </button>
-            <span aria-live="polite" aria-atomic="true" className="text-mini font-semibold tabular-nums text-brume">Page {page} sur {total}</span>
-            <button type="button" className={bouton} aria-label="Page suivante" disabled={page === total} onClick={() => setSelection(page + 1)}>
-              <ChevronRight size={18} />
-            </button>
-          </nav>
+        {suite.reste > 0 && (
+          <div className="border-t border-trait px-3 py-2">
+            <ListSuite reste={suite.reste} plus={suite.plus} mot={(n) => `${n} autre${n > 1 ? 's' : ''} partie${n > 1 ? 's' : ''}`} className="mx-auto" />
+          </div>
         )}
       </div>
     </section>

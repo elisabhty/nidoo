@@ -1,25 +1,29 @@
-import { ChevronLeft, ChevronRight } from 'lucide-react'
-import { useEffect, useState, type ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
+import { tap } from '../lib/haptic'
+import { combienMontrer } from '../lib/suite'
 
-export function useListPage<T>(items: T[], size: number, resetKey: string) {
-  const [selected, setSelected] = useState(1)
-  const total = Math.max(1, Math.ceil(items.length / size))
-  const page = Math.min(selected, total)
-  useEffect(() => setSelected(1), [resetKey])
-  useEffect(() => setSelected((value) => Math.min(value, total)), [total])
-  return { visible: items.slice((page - 1) * size, page * size), page, total, setPage: setSelected }
+/** Une longue liste se montre par morceaux : les `debut` premiers, puis « Voir plus » pour la suite (Elisa, 2 déc. :
+ *  « mettre voir plus quand il y en a trop ») — à la place des pages « 1 sur 4 », qu'il fallait tourner une à une
+ *  pour tout lire, et où l'on perdait de vue ce qu'on venait de lire. S'il n'en reste qu'une ou deux, elles se
+ *  montrent aussi (lib/suite.ts). resetKey : la liste change (un autre filtre), on revient au début. */
+export function useListSuite<T>(items: T[], debut: number, pas: number, resetKey: string, /** qu'au moins les n premiers se voient (une tâche ouverte depuis l'accueil, plus bas dans la liste) */ auMoins = 0) {
+  const [etat, setEtat] = useState({ cle: resetKey, voulu: debut })
+  // Une autre liste : on repart du début. Un élément visé plus bas : on montre jusqu'à lui, et on y reste (une
+  // fois la tâche cochée, la liste ne se raccourcit pas sous le doigt). Les deux se règlent pendant le rendu, pas
+  // dans un effet : l'ancienne longueur ne s'affiche pas, même le temps d'une image.
+  const voulu = Math.max(etat.cle === resetKey ? etat.voulu : debut, auMoins)
+  if (etat.cle !== resetKey || etat.voulu !== voulu) setEtat({ cle: resetKey, voulu })
+  const n = combienMontrer(items.length, voulu)
+  return { visible: items.slice(0, n), reste: items.length - n, plus: () => setEtat({ cle: resetKey, voulu: n + pas }) }
 }
 
-export function ListPages({ page, total, setPage, label }: {
-  page: number; total: number; setPage: (page: number) => void; label: string
-}) {
-  if (total <= 1) return null
+/** « Voir plus · 10 restantes » : le même bouton partout où une liste continue. */
+export function ListSuite({ reste, plus, mot, className = 'mx-auto mt-3' }: { reste: number; plus: () => void; /** « 10 restantes », « 1 restante » */ mot: (n: number) => string; className?: string }) {
+  if (reste <= 0) return null
   return (
-    <nav aria-label={label} className="mx-4 mt-3 mb-3 flex items-center justify-between rounded-full bg-teinte-doux px-2">
-      <button type="button" aria-label="Page précédente" disabled={page === 1} onClick={() => setPage(page - 1)} className="presse grid h-11 w-11 place-items-center text-teinte disabled:opacity-30"><ChevronLeft size={18} /></button>
-      <span aria-live="polite" className="text-mini font-semibold text-brume">Page {page} sur {total}</span>
-      <button type="button" aria-label="Page suivante" disabled={page === total} onClick={() => setPage(page + 1)} className="presse grid h-11 w-11 place-items-center text-teinte disabled:opacity-30"><ChevronRight size={18} /></button>
-    </nav>
+    <button type="button" onClick={() => (tap(), plus())} className={`presse block min-h-11 rounded-full bg-teinte-doux px-5 text-note font-semibold text-teinte-fonce ${className}`}>
+      Voir plus · {mot(reste)}
+    </button>
   )
 }
 
