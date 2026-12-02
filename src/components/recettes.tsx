@@ -467,15 +467,25 @@ function FiltresSheet({ depart, compter, onClose, onAppliquer }: { depart: Filtr
     })
   }
   const pastille = (on: boolean) =>
-    `presse choix-pop flex min-h-[38px] items-center gap-1.5 rounded-full px-3.5 text-note font-semibold transition-[background-color,box-shadow,color] duration-200 ${on ? 'bg-carte text-teinte-fonce shadow-[inset_0_0_0_1.5px_#6842CE]' : 'bg-carte text-encre shadow-[inset_0_0_0_1px_rgba(60,56,82,0.12)]'}`
+    `presse choix-pop flex min-h-[38px] items-center gap-1.5 rounded-full px-3.5 text-note font-semibold transition-[background-color,box-shadow,color,opacity] duration-200 ${on ? 'bg-carte text-teinte-fonce shadow-[inset_0_0_0_1.5px_#6842CE]' : 'bg-carte text-encre shadow-[inset_0_0_0_1px_rgba(60,56,82,0.12)]'}`
+  // un âge de bébé choisi : les pastilles « adulte » restent à leur place, éteintes (Elisa, 2 déc. : « ça saute » —
+  // elles disparaissaient, la feuille rapetissait d'un coup)
   const groupe = (titre: string, cles: (Regime | Objectif)[]) => (
     <section className="mt-5">
       <h3 className="mb-2 px-1 text-sous font-bold">{titre}</h3>
       <div className="flex flex-wrap gap-2">
         {cles.map((k) => {
           const x = etiquette(k)
+          const eteinte = !!f.age && PAS_POUR_BEBE.includes(k)
           return (
-            <button key={k} type="button" aria-pressed={choisi(k)} onClick={() => basculer(k)} className={pastille(choisi(k))}>
+            <button
+              key={k}
+              type="button"
+              aria-pressed={choisi(k)}
+              aria-disabled={eteinte || undefined}
+              onClick={() => (eteinte ? choc() : basculer(k))}
+              className={`${pastille(choisi(k))} ${eteinte ? 'opacity-35' : ''}`}
+            >
               <span aria-hidden="true">{x.emoji}</span>
               {x.label}
             </button>
@@ -511,7 +521,7 @@ function FiltresSheet({ depart, compter, onClose, onAppliquer }: { depart: Filtr
         </div>
       </section>
       {groupe('Régime alimentaire', REGIME_ALIMENTAIRE)}
-      {groupe('Préférences nutritionnelles', f.age ? PREFERENCES.filter((k) => !PAS_POUR_BEBE.includes(k)) : PREFERENCES)}
+      {groupe('Préférences nutritionnelles', PREFERENCES)}
       <p className="mt-5 px-1 text-mini text-brume">Des repères indicatifs, tirés des ingrédients et des recommandations du PNNS ; pour un régime médical, demande l’avis d’un professionnel.</p>
     </Sheet>
   )
