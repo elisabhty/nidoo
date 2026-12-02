@@ -1,13 +1,14 @@
-import { Baby, Bookmark, Check, CheckCheck, ChevronDown, ChevronRight, Minus, Plus, Search, SlidersHorizontal, Timer, UserPlus, Users, X } from 'lucide-react'
+import { Baby, Bookmark, Check, CheckCheck, ChefHat, ChevronDown, ChevronRight, Clock, Minus, Moon, Plus, Search, SlidersHorizontal, Timer, UserPlus, Users, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { choc, select, success, tap } from '../lib/haptic'
 import { lookOf } from '../lib/look'
 import { moinsUn, plusUn, qteLisible } from '../lib/courses'
-import { CATEGORIES, chercherRecettes, estRapide, photoDe, OCCASIONS, LES_RECETTES, PAYS, preparons, recettesDuMonde, recettesRapides, REGIONS, lignesDe, occasionsAVenir, portionsFamille, recettesDe, recettesDuMoment, service, type Categorie, type Ligne, type Occasion, type Recette } from '../lib/recettes'
+import { CATEGORIES, chercherRecettes, photoDe, OCCASIONS, LES_RECETTES, PAYS, preparons, recettesDuMonde, recettesRapides, REGIONS, lignesDe, occasionsAVenir, portionsFamille, recettesDe, recettesDuMoment, service, type Categorie, type Ligne, type Occasion, type Recette } from '../lib/recettes'
 import { useSauvegardees } from '../lib/recettesSauvegardees'
 import { AGES_BEBE, convient, desAge, OBJECTIFS, PAS_POUR_BEBE, pastillesDe, pourAge, REGIMES, type Objectif, type Regime } from '../lib/regimes'
 import { useHome } from '../lib/store'
-import { Avatar, Btn, Sheet } from './ui'
+import { Avatar, Btn, Segments, Sheet } from './ui'
+import { duree, preparationDe } from '../lib/etapes'
 
 /** Le fond de la carte d'une recette, selon sa catégorie : des pastels doux, comme le reste de l'appli. */
 const FONDS: Record<Categorie, string> = {
@@ -18,6 +19,12 @@ const FONDS: Record<Categorie, string> = {
   fete: 'linear-gradient(160deg, #FFF8E5 0%, #FBE2A9 100%)',
   liste: 'linear-gradient(160deg, #F6F4FB 0%, #E5E0F1 100%)',
   bebe: 'linear-gradient(160deg, #EEF6FF 0%, #D4E6FA 100%)',
+}
+
+/** Dans une étape, les durées en gras (« 35 min », « 1 h 30 », « 10 à 12 min ») : on les repère d'un coup d'œil. */
+const RE_TEMPS = /(\d+(?: à \d+)? (?:min\b|h(?: \d+)?))/
+function avecTemps(texte: string) {
+  return texte.split(RE_TEMPS).map((bout, i) => (i % 2 ? <b key={i} className="font-semibold">{bout}</b> : bout))
 }
 
 const MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre']
@@ -76,6 +83,11 @@ export function RecetteSheet({ recette, onClose, onAjouter, dejaDansLaListe }: {
     return m ? `${m[1]} × ${m[2]}` : t
   }
   const [conseils, setConseils] = useState(false)
+  // la préparation (Elisa, 2 déc. : « il n'y a pas les étapes des recettes ») : un onglet à côté des ingrédients ;
+  // en cuisinant, on touche une étape faite et elle s'efface doucement
+  const prep = preparationDe(recette.id)
+  const [onglet, setOnglet] = useState<'ingredients' | 'preparation'>('ingredients')
+  const [faites, setFaites] = useState<number[]>([])
   const coche = (l: Ligne) => bascules[l.nom] ?? (l.coche && !dejaDansLaListe(l.nom))
   const achats = lignes.filter((l) => !l.placard)
   const placard = lignes.filter((l) => l.placard)
@@ -192,7 +204,6 @@ export function RecetteSheet({ recette, onClose, onAjouter, dejaDansLaListe }: {
           <p className="mt-0.5 text-note text-brume">
             {recette.pays[0] && PAYS[recette.pays[0]] && `${PAYS[recette.pays[0]].drapeau} ${PAYS[recette.pays[0]].label} · `}
             {pourBebe ? `Bébé${recette.age ? ` · ${desAge(recette.age)}` : ''}` : CATEGORIES.find((c) => c.key === recette.cat)?.label}
-            {estRapide(recette) && ' · prête en 30 min'}
             {recette.occasions.length > 0 ? ` · ${recette.occasions.map((o) => { const x = OCCASIONS.find((y) => y.key === o)!; return `${x.emoji} ${x.label}` }).join(', ')}` : saisonDe(recette) && ` · ${saisonDe(recette)}`}
           </p>
         </div>
@@ -211,9 +222,28 @@ export function RecetteSheet({ recette, onClose, onAjouter, dejaDansLaListe }: {
         </button>
       </div>
 
-      {/* ses régimes et ses objectifs, en petites pastilles (Elisa, 1ᵉʳ déc.) */}
-      {(pastillesDe(recette).length > 0 || recette.objectifs.some((o) => o !== 'sanssucre')) && (
+      {/* le temps, la difficulté, puis ses régimes et ses objectifs, en petites pastilles (Elisa, 1ᵉʳ déc.) */}
+      {(prep || pastillesDe(recette).length > 0 || recette.objectifs.some((o) => o !== 'sanssucre')) && (
         <div className="mt-3 flex flex-wrap gap-1.5">
+          {prep && (
+            <>
+              <span className="flex items-center gap-1 rounded-full bg-[#F1EFF6] px-2.5 py-1 text-mini font-semibold text-encre">
+                <Clock size={12} strokeWidth={2.8} aria-hidden="true" />
+                <span className="sr-only">Temps : </span>
+                {duree(prep.minutes)}
+              </span>
+              <span className="flex items-center gap-1 rounded-full bg-[#F1EFF6] px-2.5 py-1 text-mini font-semibold text-encre">
+                <ChefHat size={12} strokeWidth={2.8} aria-hidden="true" />
+                {prep.difficulte === 'facile' ? 'Facile' : 'Moyen'}
+              </span>
+              {prep.repos && (
+                <span className="flex items-center gap-1 rounded-full bg-[#F1EFF6] px-2.5 py-1 text-mini font-semibold text-encre">
+                  <Moon size={12} strokeWidth={2.8} aria-hidden="true" />
+                  Repos {prep.repos}
+                </span>
+              )}
+            </>
+          )}
           {[...REGIMES.filter((x) => pastillesDe(recette).includes(x.key)), ...OBJECTIFS.filter((x) => recette.objectifs.includes(x.key) && x.key !== 'sanssucre' && (x.key !== 'equilibre' || !pourBebe))].map((x) => (
             <span key={x.key} className="flex items-center gap-1 rounded-full bg-carte px-2.5 py-1 text-mini font-semibold text-encre shadow-[0_0_0_1px_rgba(80,50,130,0.08)]">
               <span aria-hidden="true">{x.emoji}</span>
@@ -223,6 +253,50 @@ export function RecetteSheet({ recette, onClose, onAjouter, dejaDansLaListe }: {
         </div>
       )}
 
+      {prep && (
+        <div className="mt-4">
+          <Segments
+            value={onglet}
+            onChange={setOnglet}
+            options={[
+              { key: 'ingredients', label: 'Ingrédients' },
+              { key: 'preparation', label: 'Préparation' },
+            ]}
+          />
+        </div>
+      )}
+
+      {onglet === 'preparation' && prep ? (
+        <ol className="anim-entre mt-4 flex flex-col gap-2" aria-label="Étapes">
+          {prep.etapes.map((e, i) => {
+            const faite = faites.includes(i)
+            return (
+              <li key={i}>
+                <button
+                  type="button"
+                  aria-pressed={faite}
+                  onClick={() => {
+                    if (faite) tap()
+                    else select()
+                    setFaites((f) => (faite ? f.filter((x) => x !== i) : [...f, i]))
+                  }}
+                  className="presse flex w-full items-start gap-3 rounded-[18px] bg-carte p-3.5 text-left shadow-carte"
+                >
+                  <span
+                    key={String(faite)}
+                    className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-note font-extrabold tabular-nums transition-colors duration-200 ${faite ? 'coche-saut bg-teinte text-white' : 'bg-[#F1EFF6] text-encre'}`}
+                  >
+                    {faite ? <Check size={14} strokeWidth={3.2} /> : i + 1}
+                  </span>
+                  <span className={`min-w-0 flex-1 pt-0.5 text-corps leading-snug transition-colors duration-300 ${faite ? 'text-brume' : 'text-encre'}`}>{avecTemps(e)}</span>
+                </button>
+              </li>
+            )
+          })}
+          <li className="px-1 pt-1 text-mini text-brume">Touche une étape quand elle est faite.</li>
+        </ol>
+      ) : (
+      <>
       {pourBebe ? (
         // pour bébé : combien de préparations, et les repères de Santé publique France en deux lignes
         <div className="mt-4 rounded-[20px] bg-carte p-3.5 shadow-carte">
@@ -341,6 +415,8 @@ export function RecetteSheet({ recette, onClose, onAjouter, dejaDansLaListe }: {
         </>
       )}
       <p className="mt-3 px-1 text-mini text-brume">Quantités arrondies aux formats du magasin (paquets, pots, barquettes) ; touche une quantité pour la changer.</p>
+      </>
+      )}
     </Sheet>
   )
 }
@@ -503,7 +579,7 @@ export function RecettesSheet({ onClose, onChoisir, occasion: occasionDepart }: 
   }
 
   // chaque recette en carte, deux par rangée (Elisa, 30 nov. : la maquette « Recettes en famille ») : son dessin sur
-  // un fond pastel de sa catégorie, son nom, le temps (si elle est rapide) et pour combien ; le marque-page dans le coin
+  // un fond pastel de sa catégorie, son nom, le temps de préparation et pour combien ; le marque-page dans le coin
   // de l'image, pour la sauvegarder sans l'ouvrir
   const personnes = Math.max(1, state.members.length)
   const carte = (r: Recette) => {
@@ -525,7 +601,7 @@ export function RecettesSheet({ onClose, onChoisir, occasion: occasionDepart }: 
           </span>
           <span className="flex flex-1 flex-col px-3 pb-3 pt-2.5">
             <span className="line-clamp-2 break-words text-sous font-semibold leading-snug">{r.nom}</span>
-            <span className="mt-auto block truncate pt-0.5 text-note text-brume">{estRapide(r) && '30 min · '}{pour}</span>
+            <span className="mt-auto block truncate pt-0.5 text-note text-brume">{preparationDe(r.id) && `${duree(preparationDe(r.id)!.minutes)} · `}{pour}</span>
           </span>
         </button>
         <button

@@ -7,6 +7,7 @@ import { FORMATS, PIECES, PORTIONS, RECETTES } from './recettesDonnees'
 import { joursSpeciaux } from './joursSpeciaux'
 import { ETIQUETTES_EXISTANTES, RECETTES_REGIMES } from './recettesRegimes'
 import { etiquettes, regimesDeduits, type Objectif, type Regime } from './regimes'
+import { preparationDe } from './etapes'
 
 export type Unite = 'g' | 'kg' | 'cl' | 'ml' | 'l' | 'pce' | 'tranche' | 'gousse' | 'botte' | 'rouleau' | 'boule' | 'pot' | 'cas' | 'cac'
 export type Ingredient = { nom: string; qty?: number; unit?: Unite; placard?: boolean; base?: boolean; parTete?: boolean }
@@ -380,12 +381,15 @@ const PHOTOS = new Set(['W07', 'Q09', 'Q29'])
 export const photoDe = (r: Recette) => (PHOTOS.has(r.id) ? `./art/recettes/${r.id}.webp` : null)
 
 /** Les recettes prêtes en 30 minutes environ (la revue des recettes, 30 nov. : un filtre « Rapide »). */
-const RAPIDES = new Set(['VG02', 'VG09', 'VG12', 'VG14', 'VG15', 'VG21', 'SG01', 'SG02', 'SG03', 'KT01', 'KT06', 'KT07', 'KT08', 'EQ04', 'Q02', 'Q06', 'Q07', 'Q09', 'Q13', 'Q14', 'Q18', 'Q21', 'Q22', 'Q29', 'Q31', 'Q32', 'Q34', 'Q36', 'Q37', 'Q38', 'Q41', 'FR3', 'TN1', 'TN2', 'TN3', 'DE1', 'CI1', 'MX1', 'TH1', 'US1', 'D01', 'D11', 'D18', 'D21', 'D24', 'E03', 'E04', 'E05', 'E08'])
-export const estRapide = (r: Recette) => RAPIDES.has(r.id)
+// rapide : prête en 30 min au plus, sans repos (au frais, trempage), d'après le temps de sa préparation
+export const estRapide = (r: Recette) => {
+  const p = preparationDe(r.id)
+  return !!p && p.minutes <= 30 && !p.repos
+}
 /** Les rapides : les plats d'abord, puis les entrées, puis les desserts. */
 export function recettesRapides(): Recette[] {
   const ordre: Record<Categorie, number> = { quotidien: 0, weekend: 0, fete: 0, entree: 1, dessert: 2, liste: 3, bebe: 3 }
-  return LES_RECETTES.filter(estRapide).sort((a, b) => ordre[a.cat] - ordre[b.cat])
+  return LES_RECETTES.filter((r) => r.cat !== 'bebe' && estRapide(r)).sort((a, b) => ordre[a.cat] - ordre[b.cat])
 }
 
 /** La prochaine occasion qui approche (dans moins de `jours`), s'il y en a une. */

@@ -176,3 +176,28 @@ test('les régimes : déduits des ingrédients, donnés à la main, et cumulable
   const deux = lignesDe(r('DV01'), 8)
   assert.equal(deux.plats, 2)
 })
+
+test('les étapes : chaque recette a sa préparation, au tutoiement, et « rapide » = 30 min sans repos (Elisa, 2 déc.)', async () => {
+  const { preparationDe, duree, idsAvecEtapes } = await loadTs('src/lib/etapes/index.ts')
+  const { estRapide, recettesRapides } = await loadTs('src/lib/recettes.ts')
+  const ids = new Set(LES_RECETTES.map((x) => x.id))
+  for (const id of idsAvecEtapes()) assert.ok(ids.has(id), `${id} : des étapes pour une recette inconnue`)
+  for (const x of LES_RECETTES.filter((y) => y.cat !== 'liste')) {
+    const p = preparationDe(x.id)
+    assert.ok(p, `${x.nom} : pas d'étapes`)
+    assert.ok(p.minutes > 0 && p.minutes <= 300, `${x.nom} : ${p.minutes} min`)
+    assert.ok(p.etapes.length >= 2, `${x.nom} : une seule étape`)
+    for (const e of p.etapes) {
+      assert.ok(!/\b(vous|votre|vos)\b/i.test(e), `${x.nom} : « ${e} » vouvoie`)
+      assert.ok(/[.!]$/.test(e), `${x.nom} : « ${e} » sans point final`)
+    }
+    if (x.cat === 'bebe') assert.ok(!p.etapes.some((e) => /\bsale\b|\bsucre\b(?! ajouté)/i.test(e) && !/sans sel|sans sucre|sans ajouter de sucre/i.test(e)), `${x.nom} : du sel ou du sucre pour bébé`)
+  }
+  assert.equal(preparationDe('LISTE'), null)
+  assert.equal(duree(45), '45 min')
+  assert.equal(duree(60), '1 h')
+  assert.equal(duree(90), '1 h 30')
+  assert.equal(estRapide(r('Q09')), true)
+  assert.equal(estRapide(r('D09')), false) // la mousse au chocolat : 3 h au frais
+  assert.ok(recettesRapides().every((x) => x.cat !== 'bebe'))
+})

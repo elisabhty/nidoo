@@ -290,7 +290,7 @@ export function Sheet({ title, onClose, children, tall = false, footer, cacherBa
             >
               <X size={16} strokeWidth={2.8} />
             </button>
-            {action && <div className="absolute right-3 flex items-center" onPointerDown={(e) => e.stopPropagation()}>{action}</div>}
+            {action && <div className="absolute right-5 flex items-center" onPointerDown={(e) => e.stopPropagation()}>{action}</div>}
           </div>
         </div>
         {/* de l'air sous le dernier champ : il ne colle plus au bouton du bas, même clavier ouvert (Elisa, 21 novembre) */}
