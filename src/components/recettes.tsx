@@ -675,7 +675,7 @@ export function useConvives() {
 
 /** Une recette : pour combien de personnes (la famille d'office, modifiable), et tout ce qu'il faut acheter,
  *  aux bonnes quantités, dans les formats du magasin. Ce qu'on a sûrement (sel, huile, un peu de beurre) est à part. */
-export function RecetteSheet({ recette, onClose, onAjouter, dejaDansLaListe }: { recette: Recette; onClose: () => void; onAjouter: (articles: { nom: string; qte: string }[]) => void; dejaDansLaListe: (nom: string) => boolean }) {
+export function RecetteSheet({ recette, onClose, onAjouter, dejaDansLaListe, ongletInitial = 'ingredients' }: { recette: Recette; onClose: () => void; onAjouter: (articles: { nom: string; qte: string }[]) => void; dejaDansLaListe: (nom: string) => boolean; ongletInitial?: 'ingredients' | 'preparation' }) {
   // pour qui : toute la famille d'office ; on retire ou on remet quelqu'un, et on ajoute des invités (pour cette recette)
   const convives = useConvives()
   const { state } = useHome()
@@ -723,7 +723,7 @@ export function RecetteSheet({ recette, onClose, onAjouter, dejaDansLaListe }: {
   // la préparation (Elisa, 2 déc. : « il n'y a pas les étapes des recettes ») : un onglet à côté des ingrédients ;
   // en cuisinant, on touche une étape faite et elle s'efface doucement
   const prep = preparationDe(recette.id)
-  const [onglet, setOnglet] = useState<'ingredients' | 'preparation'>('ingredients')
+  const [onglet, setOnglet] = useState<'ingredients' | 'preparation'>(preparationDe(recette.id) ? ongletInitial : 'ingredients')
   const [faites, setFaites] = useState<number[]>([])
   const [cuisine, setCuisine] = useState(false)
   const coche = (l: Ligne) => bascules[l.nom] ?? (l.coche && !dejaDansLaListe(l.nom))
@@ -1085,7 +1085,7 @@ const vue: { cat: Onglet; occasion: Occasion | null; region: string; q: string; 
  *  préférences nutritionnelles. Rien ne s'applique avant « Afficher les recettes ». */
 type Filtres = { regimes: Regime[]; objectifs: Objectif[]; age: string | null }
 const REGIME_ALIMENTAIRE: Regime[] = ['vegetarien', 'vegan', 'pescetarien', 'sansporc', 'sansgluten', 'sanslactose']
-const PREFERENCES: (Regime | Objectif)[] = ['leger', 'proteines', 'fibres', 'equilibre', 'sanssucre', 'reequilibrage', 'lowcarb', 'keto']
+const PREFERENCES: (Regime | Objectif)[] = ['leger', 'proteines', 'fibres', 'equilibre', 'antiinflammatoire', 'sanssucre', 'reequilibrage', 'lowcarb', 'keto']
 const etiquette = (k: Regime | Objectif) => REGIMES.find((x) => x.key === k) ?? OBJECTIFS.find((x) => x.key === k)!
 const estObjectif = (k: Regime | Objectif): k is Objectif => OBJECTIFS.some((x) => x.key === k)
 function FiltresSheet({ depart, compter, onClose, onAppliquer }: { depart: Filtres; compter: (f: Filtres) => number; onClose: () => void; onAppliquer: (f: Filtres) => void }) {

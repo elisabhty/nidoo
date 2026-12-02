@@ -280,3 +280,11 @@ test('le feu : dit ou sous-entendu, au plus deux, jamais pour le four (Elisa, 2 
   for (const x of LES_RECETTES.filter((y) => y.cat !== 'liste')) for (const f of preparationDe(x.id).feux) (n += f.length ? 1 : 0, assert.ok(f.length <= 2))
   assert.ok(n > 120, `${n} étapes avec un feu`)
 })
+
+test('anti-inflammatoire : poissons gras, légumes, légumes secs, épices… et ni charcuterie, ni viande rouge, ni sucre (Elisa, 2 déc.)', () => {
+  const ai = (id) => r(id).objectifs.includes('antiinflammatoire')
+  for (const id of ['Q14', 'Q32', 'VG04', 'VG21', 'SG08', 'EQ02', 'EQ06']) assert.ok(ai(id), id)
+  for (const id of ['Q02', 'W04', 'D03', 'Q23', 'CD1', 'KT02', 'DV06', 'BB01']) assert.ok(!ai(id), id)
+  const n = LES_RECETTES.filter((x) => x.objectifs.includes('antiinflammatoire')).length
+  assert.ok(n >= 20 && n <= 45, `${n} recettes`)
+})

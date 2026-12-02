@@ -13,6 +13,7 @@ import { select } from './lib/haptic'
 import { useStore } from './lib/store'
 import { ecouterWidgets, oublierWidgets, synchroniserWidgets } from './lib/widgets'
 import { ecouterRituels, planifierRituels } from './lib/rituels'
+import { ecouterMinuteurs } from './lib/minuteurs'
 import { demanderInviter, demanderOrganiser, demandeDuChemin, useDemandeOuEst } from './lib/demandes'
 import { OuEstPage } from './components/ouEst'
 import { chargerMapLibre, prechargerCarte } from './lib/fondCarte'
@@ -148,6 +149,16 @@ export default function App() {
     if (state) void planifierRituels(repondu)
   }, [state?.family.id, repondu]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => ecouterRituels(() => navigate('maison')), []) // eslint-disable-line react-hooks/exhaustive-deps
+  // le minuteur d'une recette a sonné, on touche la notification : la recette s'ouvre, sur sa préparation
+  useEffect(() => {
+    const ouvrir = (recette: string) => {
+      demanderOrganiser({ seg: 'course', recette })
+      navigate('organiser')
+    }
+    ecouterMinuteurs(ouvrir)
+    // dans la démo (tests), le même chemin sans notification
+    if (import.meta.env.MODE === 'demo') (window as Window & { __ouvrirRecette?: (id: string) => void }).__ouvrirRecette = ouvrir
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
   // l'anniversaire donné à l'accueil rejoint l'agenda dès qu'on est dans la maison
   useEffect(() => {
     if (state) void ajouterNaissance(api, state.family.id, state.me, state.events).then((ok) => { if (ok) void reload().catch(() => undefined) })

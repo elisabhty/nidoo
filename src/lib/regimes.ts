@@ -27,7 +27,7 @@
 import { cle } from './courses'
 
 export type Regime = 'vegetarien' | 'vegan' | 'pescetarien' | 'sansporc' | 'bebe' | 'diversification' | 'reequilibrage' | 'sansgluten' | 'lowcarb' | 'sanslactose' | 'keto'
-export type Objectif = 'leger' | 'proteines' | 'fibres' | 'equilibre' | 'sanssucre'
+export type Objectif = 'leger' | 'proteines' | 'fibres' | 'equilibre' | 'sanssucre' | 'antiinflammatoire'
 
 /** Dans l'ordre où Elisa les a demandés (pescétarien et sans porc : la revue du 1er déc.). */
 export const REGIMES: { key: Regime; label: string; emoji: string }[] = [
@@ -49,6 +49,7 @@ export const OBJECTIFS: { key: Objectif; label: string; emoji: string }[] = [
   { key: 'fibres', label: 'Riche en fibres', emoji: '🫘' },
   { key: 'equilibre', label: 'Équilibré', emoji: '🍽️' },
   { key: 'sanssucre', label: 'Sans sucres ajoutés', emoji: '🍎' },
+  { key: 'antiinflammatoire', label: 'Anti-inflammatoire', emoji: '🫚' },
 ]
 
 // Les mots qui trahissent un ingrédient (sur la forme comparable : minuscules, sans accents ni pluriel).
@@ -81,6 +82,33 @@ const SUCRE = re(
 )
 const SANS_SUCRE_SUR = re('compote sans sucre|compote bebe')
 
+// Anti-inflammatoire (Elisa, 2 déc.) : proche du régime méditerranéen — des poissons gras (oméga-3), des légumes
+// (verts, crucifères, tomates), des légumes secs, des céréales complètes, des fruits rouges, des noix et des graines,
+// les huiles d'olive, de colza ou de noix, le curcuma et le gingembre ; et ni charcuterie, ni viande rouge, ni sucre,
+// ni friture, ni produit transformé, ni beurre ou crème ; les herbes, l'ail et les produits fermentés (yaourt, skyr,
+// miso) comptent aussi. Un repère, déduit des ingrédients : au moins trois points
+// (le poisson gras en vaut deux) et rien de ce qu'on évite.
+const ANTI_INFLA: [RegExp, number][] = [
+  [re('saumon|maquereau|sardine|hareng|truite|thon frai|anchoi'), 2],
+  [re('lentille|lentille corail|lentille verte|poi chiche|haricot rouge|haricot blanc|haricot noir|flageolet|edamame|feve'), 1],
+  [re('quinoa|riz complet|sarrasin|farine de sarrasin|flocon d avoine|boulgour|riz brun|frik'), 1],
+  [re('epinard|epinard frai|brocoli|chou|chou vert|chou rouge|chou fleur|chou kale|pak choi|tomate|tomate cerise|tomate concassee|courgette|poivron|aubergine|patate douce|butternut|potiron|carotte|betterave|avocat|concombre|salade|poireau|fenouil|artichaut|champignon|haricot vert|petit poi|pousse de soja|oignon rouge|algue nori'), 1],
+  [re('fruit rouge|myrtille|framboise|fraise|cerise|grenade|kiwi|orange|citron|citron vert|mangue|pomme|poire'), 1],
+  [re('ail|persil|coriandre|menthe|basilic|origan|thym|romarin|aneth|ciboulette|herbe de provence'), 1],
+  [re('yaourt|yaourt nature|yaourt grec|skyr|kefir|pate miso'), 1],
+  [re('noix|amande|poudre d amande|noisette|graine de chia|graine de lin|graine de sesame|graine de courge|tahini'), 1],
+  [re('huile d olive|huile de colza|huile de noix'), 1],
+  [re('curcuma|gingembre|curry|garam masala'), 1],
+]
+const PRO_INFLA = re(
+  'lardon|bacon|lard|jambon|jambon cru|saucisse|saucisses de [a-z ]+|saucisson|rosette|chorizo|merguez|chair a saucisse|poitrine|chipolata|boeuf|veau|agneau|epaule d agneau|gigot|steak|steak hache|viande hachee|rumsteck|roti de boeuf|plat de cote|o a moelle|bourguignon|bœuf a fondue|foie gra|confit de canard|magret|frite|chip|pate feuilletee|pate brisee|pain de mie|pain burger|ketchup|mayonnaise|sauce barbecue|creme fraiche|creme liquide|creme chantilly|fromage rape|cheddar|raclette|reblochon|mascarpone|beurre|huile de tournesol|huile de palme|pate de noix de palme|cube de bouillon|biscuit|glace a la vanille',
+)
+const antiInflammatoire = (noms: string[]) => {
+  if (contient(noms, PRO_INFLA) || contient(noms, SUCRE, SANS_SUCRE_SUR)) return false
+  const points = ANTI_INFLA.reduce((s, [mots, p]) => s + (contient(noms, mots) ? p : 0), 0)
+  return points >= 3
+}
+
 const contient = (noms: string[], mots: RegExp, sauf?: RegExp) => noms.some((n) => mots.test(n) && !(sauf && sauf.test(n)))
 
 /** Ce qui se déduit des ingrédients (tous comptent, ceux du placard aussi). */
@@ -97,6 +125,7 @@ export function regimesDeduits(ingredients: { nom: string }[]): { regimes: Regim
   if (!contient(noms, GLUTEN, SANS_GLUTEN_SUR)) regimes.push('sansgluten')
   if (!laitier) regimes.push('sanslactose')
   const objectifs: Objectif[] = contient(noms, SUCRE, SANS_SUCRE_SUR) ? [] : ['sanssucre']
+  if (antiInflammatoire(noms)) objectifs.push('antiinflammatoire')
   return { regimes, objectifs }
 }
 
@@ -147,4 +176,4 @@ export function pourAge(r: { age: number | null }, cle: string | null): boolean 
   return !!a && r.age !== null && r.age <= a.max
 }
 /** Ce qui ne se donne pas à un bébé : les objectifs de poids et les régimes « adultes ». */
-export const PAS_POUR_BEBE: (Regime | Objectif)[] = ['leger', 'lowcarb', 'keto', 'reequilibrage']
+export const PAS_POUR_BEBE: (Regime | Objectif)[] = ['leger', 'lowcarb', 'keto', 'reequilibrage', 'antiinflammatoire']

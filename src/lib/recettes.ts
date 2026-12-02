@@ -135,7 +135,8 @@ export const LES_RECETTES: Recette[] = `${RECETTES.trim()}\n\n${RECETTES_REGIMES
     const DEDUITS: Regime[] = ['vegetarien', 'vegan', 'pescetarien', 'sansporc', 'sansgluten', 'sanslactose']
     const regimes = [...lu.regimes, ...donne.regimes.filter((x) => !DEDUITS.includes(x))]
     if (regimes.includes('keto') && !regimes.includes('lowcarb')) regimes.push('lowcarb')
-    const objectifs = [...lu.objectifs, ...donne.objectifs.filter((x) => x !== 'sanssucre')]
+    // anti-inflammatoire : un repère pour les grands, pas pour les recettes de bébé
+    const objectifs = [...lu.objectifs.filter((x) => x !== 'antiinflammatoire' || r.cat !== 'bebe'), ...donne.objectifs.filter((x) => x !== 'sanssucre' && x !== 'antiinflammatoire')]
     return r.cat === 'liste' ? { ...r, regimes: [], objectifs: [], age: null } : { ...r, regimes, objectifs, age: donne.age }
   })
   .map(assaisonner)

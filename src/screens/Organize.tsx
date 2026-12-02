@@ -2,7 +2,7 @@ import { ListPages, useListPage } from '../components/listNavigation'
 import { BookOpen, CalendarDays, Check, ListChecks, ChevronDown, ChevronLeft, ChevronRight, Ellipsis, History, MapPin, Mic, Minus, Plus, ShoppingCart, Sparkles, Users, X } from 'lucide-react'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MutableRefObject, type ReactNode } from 'react'
 import { additionner, AUTRES, cle, completer, comprendre, decouperListe, ecrireArticle, estVague, historique, iconeDe, precisions, lireArticle, memeArticle, lireQte, moinsUn, plusUn, pourAllerAvec, qteCourte, qteLisible, RAYONS, rayonDe, retenir, souvent } from '../lib/courses'
-import { occasionProche, recetteDe, recettesAvec, recettesDe, recettesDuMoment, type Recette } from '../lib/recettes'
+import { LES_RECETTES, occasionProche, recetteDe, recettesAvec, recettesDe, recettesDuMoment, type Recette } from '../lib/recettes'
 import { actionsAPreparer, evenementsAVenir, jourCourt, preparationsParEvenement, useLienTaches } from '../lib/lienTaches'
 import { RecetteSheet, RecettesSheet } from '../components/recettes'
 import { MemberStack } from '../components/folder'
@@ -792,6 +792,14 @@ function Liste({ kind, actif, raccourci, onEvenement }: { kind: ListKind; actif:
   // les recettes : tapées (« bolognaise »), de saison, ou celles qu'on a presque avec ce qu'il y a dans la liste
   const [recette, setRecette] = useState<Recette | null>(null)
   const [toutesRecettes, setToutesRecettes] = useState(false)
+  // la notification d'un minuteur touchée : sa recette s'ouvre, sur la préparation
+  const [ongletRecette, setOngletRecette] = useState<'ingredients' | 'preparation'>('ingredients')
+  useEffect(() => {
+    const r = raccourci?.recette ? LES_RECETTES.find((x) => x.id === raccourci.recette) : undefined
+    if (!r) return
+    setOngletRecette('preparation')
+    setRecette(r)
+  }, [raccourci])
   const recetteTapee = tache || !title.trim() ? null : recetteDe(title)
   const saisons = tache ? [] : recettesDuMoment()
   const presque = tache ? [] : recettesAvec(nomsListe)
@@ -1648,7 +1656,7 @@ function Liste({ kind, actif, raccourci, onEvenement }: { kind: ListKind; actif:
             />
           </div>
         )}
-        {actif && recette && <RecetteSheet key={recette.id} recette={recette} onClose={() => setRecette(null)} onAjouter={(a) => ajouterRecette(recette, a)} dejaDansLaListe={dansLaListe} />}
+        {actif && recette && <RecetteSheet key={recette.id} recette={recette} ongletInitial={ongletRecette} onClose={() => (setRecette(null), setOngletRecette('ingredients'))} onAjouter={(a) => ajouterRecette(recette, a)} dejaDansLaListe={dansLaListe} />}
       </AuDessus>
     </>
   )
@@ -1667,10 +1675,12 @@ export default function Organize() {
   const [adding, setAdding] = useState<{ day?: Date; kind?: EventKind; pour?: Member } | null>(null)
   const [open, setOpen] = useState<Ouvert | null>(null)
   const [raccourciTaches, setRaccourciTaches] = useState<DemandeOrganiser>()
+  const [raccourciCourses, setRaccourciCourses] = useState<DemandeOrganiser>()
   // un widget demande l'agenda (et la fiche d'un événement), les tâches ou les courses
   useDemandeOrganiser((d) => {
     choisirSegment(d.seg)
     setRaccourciTaches(d.seg === 'tache' ? d : undefined)
+    setRaccourciCourses(d.seg === 'course' && d.recette ? d : undefined)
     if (d.seg === 'agenda') setVue('liste')
     const e = d.evt ? state.events.find((x) => x.id === d.evt) : undefined
     if (e) {
@@ -1824,7 +1834,7 @@ export default function Organize() {
         ) : null}
         {listesVisitees.map((kind) => (
           <div key={kind} hidden={seg !== kind || undefined}>
-            <Liste kind={kind} actif={seg === kind} raccourci={kind === 'tache' ? raccourciTaches : undefined} onEvenement={(e) => setOpen({ e, at: nextOccurrence(e) })} />
+            <Liste kind={kind} actif={seg === kind} raccourci={kind === 'tache' ? raccourciTaches : raccourciCourses} onEvenement={(e) => setOpen({ e, at: nextOccurrence(e) })} />
           </div>
         ))}
       </Screen>

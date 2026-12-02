@@ -39,7 +39,9 @@ async function annoncer(cle: string, fin: number, titre: string, texte: string) 
     // la permission, demandée au bon moment : quand on lance son premier minuteur
     if (!reponseNotifications() || reponseNotifications() === 'plus-tard') await demanderNotifications()
     if ((await LocalNotifications.checkPermissions()).display !== 'granted') return
-    await LocalNotifications.schedule({ notifications: [{ id: idDe(cle), title: titre, body: texte, schedule: { at: new Date(fin), allowWhileIdle: true } }] })
+    await LocalNotifications.schedule({
+      notifications: [{ id: idDe(cle), title: titre, body: texte, schedule: { at: new Date(fin), allowWhileIdle: true }, extra: { ouvrir: 'recette', recette: cle.split(':')[0] } }],
+    })
   } catch {
     /* le minuteur marche quand même dans l'appli */
   }
@@ -92,3 +94,14 @@ export function useMinuteur(cle: string): Minuteur | undefined {
 }
 
 export const resteDe = (m: Minuteur) => (m.reste !== undefined ? m.reste : Math.max(0, m.fin - Date.now()))
+
+/** Toucher la notification « c'est l'heure » (Elisa, 2 déc.) : l'appli ouvre la recette, sur sa préparation. */
+let installe = false
+export function ecouterMinuteurs(ouvrir: (recette: string) => void) {
+  if (installe || !Capacitor.isNativePlatform()) return
+  installe = true
+  void LocalNotifications.addListener('localNotificationActionPerformed', (a) => {
+    const x = a.notification.extra as { ouvrir?: string; recette?: string } | undefined
+    if (x?.ouvrir === 'recette' && x.recette) ouvrir(x.recette)
+  }).catch(() => undefined)
+}
