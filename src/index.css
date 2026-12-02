@@ -1465,3 +1465,24 @@ html.grand-texte .jeux-grille { grid-template-columns: repeat(2, minmax(0, 1fr))
 
 /* l'aperçu de la carte (la dernière dessinée), le temps que la vraie se charge (Elisa, 1er déc.) */
 .carte-apercu { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; object-fit: cover; pointer-events: none; transition: opacity 0.35s ease; }
+
+/* Sauvegarder une recette (Elisa, 2 déc.) : le marque-page tombe en rebondissant et se remplit de haut en bas, un halo
+   violet s'étend et six petits éclats s'échappent ; le retirer, il se tasse un instant. */
+@keyframes sauveRuban { 0% { transform: translateY(-4px) scale(0.7); } 45% { transform: translateY(1px) scale(1.2); } 72% { transform: scale(0.94); } 100% { transform: none; } }
+@keyframes sauveRemplit { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0 0 0 0); } }
+@keyframes sauveHalo { 0% { box-shadow: 0 0 0 0 rgba(122, 90, 224, 0.45); } 100% { box-shadow: 0 0 0 12px rgba(122, 90, 224, 0); } }
+@keyframes sauveEclat {
+  0% { transform: translate(-50%, -50%) rotate(var(--a)) translateY(0) scale(0.4); opacity: 0; }
+  25% { opacity: 1; }
+  100% { transform: translate(-50%, -50%) rotate(var(--a)) translateY(calc(-1 * var(--d))) scale(1); opacity: 0; }
+}
+@keyframes sauveRetire { 0% { transform: scale(1); } 40% { transform: scale(0.78); } 100% { transform: none; } }
+.sauve-ruban { animation: sauveRuban 0.5s cubic-bezier(0.3, 1.4, 0.5, 1) both; }
+.sauve-remplit { animation: sauveRemplit 0.32s 0.1s ease-out both; }
+.sauve-halo { animation: sauveHalo 0.7s ease-out both; }
+.sauve-eclat { position: absolute; left: 50%; top: 50%; width: 5px; height: 5px; border-radius: 9999px; background: #7A5AE0; pointer-events: none; animation: sauveEclat 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.sauve-retire { animation: sauveRetire 0.3s ease-out both; }
+@media (prefers-reduced-motion: reduce) {
+  .sauve-ruban, .sauve-remplit, .sauve-halo, .sauve-retire { animation: none; }
+  .sauve-eclat { display: none; }
+}

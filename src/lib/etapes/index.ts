@@ -8,14 +8,17 @@ import { ETAPES_5 } from './partie5'
  *  recettes de référence en ligne (750g, sites de cuisine du Maghreb et d'Afrique, Santé publique France pour bébé) :
  *  le temps (préparation et cuisson), la difficulté, le repos à part (au frais, marinade, trempage, pousse, repos de
  *  pâte ; « ~ » devant = facultatif ou conseillé) et les étapes, au tutoiement. */
-export type Preparation = { minutes: number; difficulte: 'facile' | 'moyen'; repos: string | null; reposFacultatif: boolean; etapes: string[] }
+export type Preparation = { minutes: number; difficulte: 'facile' | 'moyen'; repos: string | null; reposFacultatif: boolean; etapes: string[]; ensemble: boolean[] }
 
 // des espaces insécables : « : », « ; », « 20 min » ne partent jamais seuls à la ligne
 const net = (t: string) =>
   t
     .replace(/ ([:;!?»])/g, '\u00a0$1')
     .replace(/« /g, '«\u00a0')
-    .replace(/(\d) (min|h|°C|cl|l|g|ml)\b/g, '$1\u00a0$2')
+    // les heures sans espace (Elisa, 2 déc. : « 2h30 plutôt ») : « 2h30 », « 1h », « 3 à 6h »
+    .replace(/(\d) h (\d{2})\b/g, '$1h$2')
+    .replace(/(\d) h\b/g, '$1h')
+    .replace(/(\d) (min|°C|cl|l|g|ml)\b/g, '$1\u00a0$2')
 
 const PREPARATIONS = new Map<string, Preparation>()
 for (const bloc of [ETAPES_1, ETAPES_2, ETAPES_3, ETAPES_4, ETAPES_5].join('\n').split(/^# /m).slice(1)) {
@@ -24,9 +27,11 @@ for (const bloc of [ETAPES_1, ETAPES_2, ETAPES_3, ETAPES_4, ETAPES_5].join('\n')
   PREPARATIONS.set(id, {
     minutes: Number(minutes),
     difficulte: difficulte === 'moyen' ? 'moyen' : 'facile',
-    repos: repos ? repos.replace(/^~/, '') : null,
+    repos: repos ? net(repos.replace(/^~/, '')) : null,
     reposFacultatif: repos.startsWith('~'),
-    etapes: lignes.map((l) => net(l.trim())).filter(Boolean),
+    etapes: lignes.map((l) => net(l.trim().replace(/^& /, ''))).filter(Boolean),
+    // « & » devant une étape : elle se fait en même temps que la précédente
+    ensemble: lignes.map((l) => l.trim()).filter(Boolean).map((l) => l.startsWith('& ')),
   })
 }
 
@@ -48,10 +53,10 @@ export const attentionDe = (r: { id: string; ingredients: { nom: string }[] }): 
   net(ATTENTION[r.id] ?? (r.ingredients.some((i) => i.nom === 'Mayonnaise') ? MAYO : '')) || null
 export const idsAvecEtapes = () => [...PREPARATIONS.keys()]
 
-/** « 45 min », « 1 h », « 1 h 30 » */
+/** « 45 min », « 1h », « 1h30 » */
 export function duree(min: number): string {
-  if (min < 60) return `${min} min`
+  if (min < 60) return `${min}\u00a0min`
   const h = Math.floor(min / 60)
   const m = min % 60
-  return m ? `${h} h ${String(m).padStart(2, '0')}` : `${h} h`
+  return m ? `${h}h${String(m).padStart(2, '0')}` : `${h}h`
 }

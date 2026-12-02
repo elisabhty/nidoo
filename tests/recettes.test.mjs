@@ -203,14 +203,15 @@ test('les étapes : chaque recette a sa préparation, au tutoiement, et « rapid
     }
   }
   assert.equal(preparationDe('LISTE'), null)
-  assert.equal(duree(45), '45 min')
-  assert.equal(duree(60), '1 h')
-  assert.equal(duree(90), '1 h 30')
+  assert.equal(duree(45), '45\u00a0min')
+  assert.equal(duree(60), '1h')
+  assert.equal(duree(90), '1h30')
+  assert.ok(preparationDe('W04').etapes.some((e) => e.includes('2h30')))
   assert.equal(estRapide(r('Q09')), true)
   assert.equal(estRapide(r('D09')), false) // la mousse au chocolat : 3 h au frais
   assert.ok(recettesRapides().every((x) => x.cat !== 'bebe'))
   // les repos à part (marinade, trempage, repos de pâte) ; « conseillé » ou « facultatif » n'empêchent pas « rapide »
-  assert.equal(preparationDe('SN1').repos, 'Marinade 2 h à 1 nuit')
+  assert.equal(preparationDe('SN1').repos, 'Marinade 2h à 1 nuit')
   assert.equal(preparationDe('W04').reposFacultatif, true)
   assert.equal(estRapide(r('D01')), true)
   assert.equal(estRapide(r('VN2')), false)

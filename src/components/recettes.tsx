@@ -1,5 +1,5 @@
-import { Baby, Bookmark, Check, CheckCheck, ChefHat, ChevronDown, ChevronRight, CircleAlert, Clock, Hourglass, Minus, Plus, Search, SlidersHorizontal, Timer, UserPlus, Users, X } from 'lucide-react'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { Baby, Bookmark, Check, CheckCheck, ChefHat, ChevronDown, ChevronRight, CircleAlert, Clock, Hourglass, Minus, Plus, Search, SlidersHorizontal, Split, Timer, UserPlus, Users, X } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { choc, select, success, tap } from '../lib/haptic'
 import { lookOf } from '../lib/look'
 import { moinsUn, plusUn, qteLisible } from '../lib/courses'
@@ -21,10 +21,139 @@ const FONDS: Record<Categorie, string> = {
   bebe: 'linear-gradient(160deg, #EEF6FF 0%, #D4E6FA 100%)',
 }
 
-/** Dans une étape, les durées en gras (« 35 min », « 1 h 30 », « 10 à 12 min ») : on les repère d'un coup d'œil. */
-const RE_TEMPS = /(\d+(?:\sà\s\d+)?\s(?:min\b|h(?:\s\d+)?))/
+/** Dans une étape, les durées en gras (« 35 min », « 1h30 », « 10 à 12 min ») : on les repère d'un coup d'œil. */
+const RE_TEMPS = /(\d+(?:\sà\s\d+)?(?:\smin\b|h(?:\d{2})?\b))/
 function avecTemps(texte: string) {
   return texte.split(RE_TEMPS).map((bout, i) => (i % 2 ? <b key={i} className="font-semibold">{bout}</b> : bout))
+}
+
+/** Les étapes, numérotées ; celles qui se font en même temps sont réunies (maquettes A, B, C : Elisa, 2 déc.). */
+function Etapes({ prep, faites, basculer }: { prep: { etapes: string[]; ensemble: boolean[] }; faites: number[]; basculer: (i: number) => void }) {
+  let variante = 'a'
+  try {
+    variante = localStorage.getItem('nidoo.parallele') ?? 'a'
+  } catch {
+    /* rien */
+  }
+  // les blocs : une étape, ou plusieurs à faire en même temps
+  const blocs: number[][] = []
+  prep.etapes.forEach((_, i) => (prep.ensemble[i] && blocs.length ? blocs[blocs.length - 1].push(i) : blocs.push([i])))
+  const rond = (i: number, petit = false) => {
+    const faite = faites.includes(i)
+    return (
+      <span
+        key={String(faite)}
+        className={`relative z-10 flex ${petit ? 'h-6 w-6 text-mini' : 'h-7 w-7 text-note'} shrink-0 items-center justify-center rounded-full font-extrabold tabular-nums transition-colors duration-200 ${faite ? 'coche-saut bg-teinte text-white' : petit ? 'bg-carte text-encre' : 'bg-[#F1EFF6] text-encre'}`}
+      >
+        {faite ? <Check size={petit ? 12 : 14} strokeWidth={3.2} /> : i + 1}
+      </span>
+    )
+  }
+  const texte = (i: number) => <span className={`min-w-0 flex-1 pt-0.5 text-corps leading-snug transition-colors duration-300 ${faites.includes(i) ? 'text-brume' : 'text-encre'}`}>{avecTemps(prep.etapes[i])}</span>
+  const ligne = (i: number, extra = '') => (
+    <button type="button" aria-pressed={faites.includes(i)} onClick={() => basculer(i)} className={`presse flex w-full items-start gap-3 text-left ${extra}`}>
+      {rond(i)}
+      {texte(i)}
+    </button>
+  )
+  const carte = 'rounded-[18px] bg-carte shadow-carte'
+  return (
+    <ol className="anim-entre mt-4 flex flex-col gap-2" aria-label="Étapes">
+      {blocs.map((b) => {
+        if (b.length === 1) return <li key={b[0]}>{ligne(b[0], `${carte} p-3.5`)}</li>
+        if (variante === 'a')
+          // A — réunies : une seule carte « En même temps », les numéros reliés par un trait
+          return (
+            <li key={b[0]} className={`${carte} px-3.5 pb-1 pt-2.5`} aria-label="En même temps">
+              <p className="mb-1 flex items-center gap-1.5 text-mini font-semibold text-brume">
+                <Split size={13} strokeWidth={2.6} aria-hidden="true" />
+                En même temps
+              </p>
+              {b.map((i, n) => (
+                <div key={i} className="relative">
+                  {n < b.length - 1 && <span className="absolute -bottom-4 left-[13px] top-9 w-0.5 rounded-full bg-[#E3DFEB]" aria-hidden="true" />}
+                  {ligne(i, `py-2.5 ${n ? 'border-t border-trait' : ''}`)}
+                </div>
+              ))}
+            </li>
+          )
+        if (variante === 'b')
+          // B — « Pendant ce temps » : la carte suivante en retrait, accrochée à la précédente par un coude
+          return (
+            <li key={b[0]} className="flex flex-col gap-2">
+              {ligne(b[0], `${carte} p-3.5`)}
+              {b.slice(1).map((i) => (
+                <div key={i} className="relative pl-6">
+                  <span className="absolute -top-2 bottom-1/2 left-[27px] w-3 rounded-bl-[10px] border-b-2 border-l-2 border-[#E3DFEB]" aria-hidden="true" />
+                  <button type="button" aria-pressed={faites.includes(i)} onClick={() => basculer(i)} className={`presse flex w-full items-start gap-3 text-left ${carte} p-3.5`}>
+                    {rond(i)}
+                    <span className="min-w-0 flex-1">
+                      <span className="mb-1 inline-flex items-center gap-1 rounded-full bg-[#F1EFF6] px-2 py-0.5 text-mini font-semibold text-encre">
+                        <Timer size={12} strokeWidth={2.6} aria-hidden="true" />
+                        Pendant ce temps
+                      </span>
+                      <span className="block">{texte(i)}</span>
+                    </span>
+                  </button>
+                </div>
+              ))}
+            </li>
+          )
+        // C — imbriquées : la tâche à faire pendant l'attente, dans la carte de l'étape qui attend
+        const attente = RE_TEMPS.exec(prep.etapes[b[0]])
+        return (
+          <li key={b[0]} className={`${carte} p-3.5`}>
+            {ligne(b[0])}
+            <div className="ml-10 mt-3 rounded-[14px] bg-fond px-3 pb-3 pt-2">
+              <p className="mb-1.5 flex items-center gap-1.5 text-mini font-semibold text-brume">
+                <Timer size={13} strokeWidth={2.6} aria-hidden="true" />
+                {attente ? `Pendant ces ${attente[1]}` : 'Pendant ce temps'}
+              </p>
+              {b.slice(1).map((i) => (
+                <button key={i} type="button" aria-pressed={faites.includes(i)} onClick={() => basculer(i)} className="presse flex w-full items-start gap-2.5 text-left">
+                  {rond(i, true)}
+                  {texte(i)}
+                </button>
+              ))}
+            </div>
+          </li>
+        )
+      })}
+      <li className="px-1 pt-1 text-mini text-brume">Touche une étape quand elle est faite.</li>
+    </ol>
+  )
+}
+
+/** Le marque-page (Elisa, 2 déc. : « micro-interaction à la sauvegarde d'une recette ») : sauvegarder, il tombe en
+ *  rebondissant et se remplit de haut en bas, un halo s'étend et six petits éclats s'échappent ; retirer, il se tasse. */
+const ECLATS = [0, 60, 120, 180, 240, 300]
+function Marque({ sauvee, basculer, label, className, taille, zone = false }: { sauvee: boolean; basculer: () => boolean; label: string; className: string; taille: number; zone?: boolean }) {
+  const [mis, setMis] = useState(0)
+  const [retire, setRetire] = useState(0)
+  return (
+    <button
+      type="button"
+      onClick={() => {
+        if (basculer()) {
+          success()
+          setMis((n) => n + 1)
+        } else {
+          tap()
+          setRetire((n) => n + 1)
+        }
+      }}
+      aria-pressed={sauvee}
+      aria-label={label}
+      className={`presse relative flex items-center justify-center transition-colors duration-200 ${zone ? 'before:absolute before:-inset-1.5 before:content-[""]' : ''} ${className}`}
+    >
+      {sauvee && mis > 0 && <span key={`h${mis}`} className="sauve-halo pointer-events-none absolute inset-0 rounded-full" aria-hidden="true" />}
+      {sauvee && mis > 0 && ECLATS.map((a, i) => <span key={`${mis}-${a}`} className="sauve-eclat" style={{ '--a': `${a + 30}deg`, '--d': `${taille + 12}px`, animationDelay: `${i % 2 ? 40 : 0}ms` } as CSSProperties} aria-hidden="true" />)}
+      <span key={sauvee ? `m${mis}` : `r${retire}`} className={`relative flex ${sauvee ? (mis ? 'sauve-ruban' : '') : retire ? 'sauve-retire' : ''}`}>
+        <Bookmark size={taille} strokeWidth={2.4} aria-hidden="true" />
+        {sauvee && <Bookmark size={taille} strokeWidth={2.4} fill="currentColor" className={`absolute inset-0 ${mis ? 'sauve-remplit' : ''}`} aria-hidden="true" />}
+      </span>
+    </button>
+  )
 }
 
 const MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre']
@@ -207,19 +336,14 @@ export function RecetteSheet({ recette, onClose, onAjouter, dejaDansLaListe }: {
             {recette.occasions.length > 0 ? ` · ${recette.occasions.map((o) => { const x = OCCASIONS.find((y) => y.key === o)!; return `${x.emoji} ${x.label}` }).join(', ')}` : saisonDe(recette) && ` · ${saisonDe(recette)}`}
           </p>
         </div>
-        {/* la sauvegarder (Elisa, 30 nov.) : le marque-page se remplit d'un petit bond, elle se range dans « Sauvegardées » */}
-        <button
-          type="button"
-          onClick={() => {
-            if (sauvees.basculer(recette.id)) success()
-            else tap()
-          }}
-          aria-pressed={sauvee}
-          aria-label={sauvee ? 'Retirer des recettes sauvegardées' : 'Sauvegarder la recette'}
-          className={`presse flex h-11 w-11 shrink-0 items-center justify-center rounded-full transition-colors duration-200 ${sauvee ? 'bg-teinte text-white' : 'bg-teinte-doux text-teinte-fonce'}`}
-        >
-          <Bookmark key={String(sauvee)} size={20} strokeWidth={2.4} fill={sauvee ? 'currentColor' : 'none'} className={sauvee ? 'anim-pop' : ''} />
-        </button>
+        {/* la sauvegarder (Elisa, 30 nov.) : elle se range dans « Sauvegardées » */}
+        <Marque
+          sauvee={sauvee}
+          basculer={() => sauvees.basculer(recette.id)}
+          label={sauvee ? 'Retirer des recettes sauvegardées' : 'Sauvegarder la recette'}
+          className={`h-11 w-11 shrink-0 rounded-full ${sauvee ? 'bg-teinte text-white' : 'bg-teinte-doux text-teinte-fonce'}`}
+          taille={20}
+        />
       </div>
 
       {/* le temps, la difficulté, puis ses régimes et ses objectifs, en petites pastilles (Elisa, 1ᵉʳ déc.) */}
@@ -275,34 +399,12 @@ export function RecetteSheet({ recette, onClose, onAjouter, dejaDansLaListe }: {
       )}
 
       {onglet === 'preparation' && prep ? (
-        <ol className="anim-entre mt-4 flex flex-col gap-2" aria-label="Étapes">
-          {prep.etapes.map((e, i) => {
-            const faite = faites.includes(i)
-            return (
-              <li key={i}>
-                <button
-                  type="button"
-                  aria-pressed={faite}
-                  onClick={() => {
-                    if (faite) tap()
-                    else select()
-                    setFaites((f) => (faite ? f.filter((x) => x !== i) : [...f, i]))
-                  }}
-                  className="presse flex w-full items-start gap-3 rounded-[18px] bg-carte p-3.5 text-left shadow-carte"
-                >
-                  <span
-                    key={String(faite)}
-                    className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-note font-extrabold tabular-nums transition-colors duration-200 ${faite ? 'coche-saut bg-teinte text-white' : 'bg-[#F1EFF6] text-encre'}`}
-                  >
-                    {faite ? <Check size={14} strokeWidth={3.2} /> : i + 1}
-                  </span>
-                  <span className={`min-w-0 flex-1 pt-0.5 text-corps leading-snug transition-colors duration-300 ${faite ? 'text-brume' : 'text-encre'}`}>{avecTemps(e)}</span>
-                </button>
-              </li>
-            )
-          })}
-          <li className="px-1 pt-1 text-mini text-brume">Touche une étape quand elle est faite.</li>
-        </ol>
+        <Etapes prep={prep} faites={faites} basculer={(i) => {
+          const faite = faites.includes(i)
+          if (faite) tap()
+          else select()
+          setFaites((f) => (faite ? f.filter((x) => x !== i) : [...f, i]))
+        }} />
       ) : (
       <>
       {pourBebe ? (
@@ -317,7 +419,7 @@ export function RecetteSheet({ recette, onClose, onAjouter, dejaDansLaListe }: {
                 <span key={preparations} className="anim-pop inline-block">{preparations * (recette.parts ?? 4)}</span> portions
               </p>
               {/* Santé publique France (« Pas à pas ») : 24 h au plus au réfrigérateur, 2 mois au plus au congélateur */}
-              <p className="text-note text-brume">Au frais 24 h maximum, ou 2 mois au congélateur.</p>
+              <p className="text-note text-brume">Au frais 24h maximum, ou 2 mois au congélateur.</p>
             </div>
             <span className="flex h-[44px] shrink-0 items-center rounded-full bg-remplissage p-0.5" role="group" aria-label="Préparations">
               <button type="button" onClick={() => (select(), setPreparations((n) => Math.max(1, n - 1)))} disabled={preparations <= 1} aria-label="Moins de portions" className="presse flex h-10 w-9 items-center justify-center rounded-full text-teinte-fonce disabled:opacity-30">
@@ -622,20 +724,16 @@ export function RecettesSheet({ onClose, onChoisir, occasion: occasionDepart }: 
             <span className="mt-auto block truncate pt-0.5 text-note text-brume">{preparationDe(r.id) && `${duree(preparationDe(r.id)!.minutes)} · `}{pour}</span>
           </span>
         </button>
-        <button
-          type="button"
-          onClick={() => {
-            if (sauvees.basculer(r.id)) success()
-            else tap()
-          }}
-          aria-pressed={sauvee}
-          aria-label={sauvee ? `Retirer ${r.nom} des recettes sauvegardées` : `Sauvegarder ${r.nom}`}
-          className="presse absolute right-0.5 top-0.5 flex h-11 w-11 items-center justify-center"
-        >
-          <span className="flex h-8 w-8 items-center justify-center rounded-full bg-white/90 shadow-[0_2px_6px_rgba(29,26,43,0.16)]">
-            <Bookmark key={String(sauvee)} size={16} strokeWidth={2.4} fill={sauvee ? 'currentColor' : 'none'} className={sauvee ? 'anim-pop text-teinte' : 'text-encre/70'} />
-          </span>
-        </button>
+        <span className="absolute right-0.5 top-0.5 flex h-11 w-11 items-center justify-center">
+          <Marque
+            sauvee={sauvee}
+            basculer={() => sauvees.basculer(r.id)}
+            label={sauvee ? `Retirer ${r.nom} des recettes sauvegardées` : `Sauvegarder ${r.nom}`}
+            className={`h-8 w-8 rounded-full bg-white/90 shadow-[0_2px_6px_rgba(29,26,43,0.16)] ${sauvee ? 'text-teinte' : 'text-encre/70'}`}
+            taille={16}
+            zone
+          />
+        </span>
       </div>
     )
   }
@@ -671,9 +769,9 @@ export function RecettesSheet({ onClose, onChoisir, occasion: occasionDepart }: 
           {onglets.map((o) => (
             <button key={o.key} type="button" aria-pressed={cat === o.key} onClick={() => changerOnglet(o.key)} className={`presse choix-pop flex min-h-[38px] shrink-0 items-center gap-1 rounded-full px-3.5 text-note font-bold ${cat === o.key ? 'bg-teinte text-white' : 'bg-carte text-encre ring-1 ring-inset ring-trait'}`}>
               {o.key === 'rapide' && <Timer size={14} strokeWidth={2.6} aria-hidden="true" />}
-              {o.key === 'sauvegardees' && <Bookmark size={14} strokeWidth={2.6} fill={cat === o.key ? 'currentColor' : 'none'} aria-hidden="true" />}
+              {o.key === 'sauvegardees' && <Bookmark key={o.n} size={14} strokeWidth={2.6} fill={cat === o.key ? 'currentColor' : 'none'} className={o.n ? 'sauve-ruban' : ''} aria-hidden="true" />}
               {o.key === 'sauvegardees' ? <span className="sr-only">{o.label}</span> : o.label}
-              {!!o.n && <span className={`rounded-full px-1.5 text-[11px] ${cat === o.key ? 'bg-white/25' : 'bg-teinte-doux text-teinte-fonce'}`}>{o.n}</span>}
+              {!!o.n && <span key={o.n} className={`anim-pop rounded-full px-1.5 text-[11px] ${cat === o.key ? 'bg-white/25' : 'bg-teinte-doux text-teinte-fonce'}`}>{o.n}</span>}
             </button>
           ))}
         </div>
