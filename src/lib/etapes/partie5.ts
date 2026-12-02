@@ -1,13 +1,15 @@
 export const ETAPES_5 = `
+
 # SG01 | 30 | facile
+Prends un saumon vendu « à consommer cru », ou congèle-le d'abord 24 h à −20 °C.
 Fais cuire le riz et assaisonne-le tiède avec un peu de vinaigre de riz.
-Coupe le saumon très frais en dés et mélange-le avec un peu de tamari.
-Coupe l'avocat et le concombre ; fais cuire les edamame 3 min.
+Coupe le saumon en dés et mélange-le avec un peu de tamari ; coupe l'avocat et le concombre, et fais cuire les edamame 3 min.
 Dans des bols, mets le riz, puis le saumon et les légumes en petits tas.
 Arrose de tamari et parsème de sésame.
 
 # SG02 | 20 | facile
-Coupe le poisson très frais en petits dés.
+Prends un poisson vendu « à consommer cru », ou congèle-le d'abord 24 h à −20 °C.
+Coupe-le en petits dés.
 Couvre-le de jus de citron vert et mets au frais 15 min : il devient blanc et nacré.
 Ajoute l'oignon rouge émincé, le piment et la coriandre ; sale.
 Sers tout de suite, bien frais.
@@ -40,8 +42,8 @@ Ajoute les pommes de terre en morceaux, couvre d'eau et laisse mijoter 30 min.
 Ajoute les courgettes et laisse cuire 15 min de plus.
 Sers avec le riz.
 
-# SG07 | 40 | facile
-Coupe le poulet en cubes et fais-le mariner avec l'huile d'olive, le jus de citron, l'ail et l'origan.
+# SG07 | 40 | facile | Marinade 1 h
+Coupe le poulet en cubes et fais-le mariner au moins 1 h avec l'huile d'olive, le jus de citron, l'ail et l'origan.
 Tzatziki : râpe le concombre, presse-le, et mélange-le avec le yaourt grec, un peu d'ail et du sel.
 Enfile le poulet sur des brochettes et fais-les griller 10 min en les retournant.
 Garnis les pitas de poulet, de tzatziki, de tomates et d'oignon rouge.
@@ -127,126 +129,126 @@ Fais sauter les champignons, les carottes en lanières et le gingembre dans l'hu
 Ajoute le pak choï et les edamame et fais sauter 3 min.
 Ajoute les nouilles et le tamari et mélange.
 
-# EQ06 | 50 | facile
+# EQ06 | 50 | facile | Marinade 30 min
 Chermoula : mixe la coriandre, le persil, l'ail, le cumin, le paprika, le jus de citron et l'huile d'olive.
-Badigeonne le poisson avec la moitié de la chermoula.
+Badigeonne le poisson avec la moitié de la chermoula et laisse mariner 30 min au frais.
 Préchauffe le four à 200 °C ; mets les pommes de terre en rondelles, les poivrons et les tomates dans un plat avec le reste de chermoula.
 Fais cuire 25 min, puis pose le poisson dessus et fais cuire encore 15 min.
 
 # EQ07 | 50 | moyen
-Fais griller l'oignon et le gingembre coupés en deux à sec, jusqu'à ce qu'ils noircissent un peu.
-Mets-les dans 1,5 l d'eau avec l'anis étoilé et la cannelle, et laisse frémir 30 min.
+Version express : fais griller à sec l'oignon et le gingembre coupés en deux, jusqu'à ce qu'ils noircissent un peu.
+Mets-les dans 1,5 l d'eau avec l'anis étoilé et la cannelle, et laisse frémir 30 min (plusieurs heures pour un bouillon traditionnel).
 Ajoute le poulet et laisse-le pocher 12 min, puis coupe-le en lamelles ; ajoute le nuoc-mâm au bouillon.
 Fais tremper les nouilles et répartis-les dans les bols avec le poulet.
 Verse le bouillon bien chaud et ajoute les pousses de soja, la coriandre, la menthe et le citron vert.
 
 # BB01 | 20 | facile
 Fais cuire les pâtes alphabet bien tendres dans l'eau, sans sel.
-Fais cuire le saumon et les petits pois 10 min à la vapeur.
-Émiette le saumon en vérifiant qu'il ne reste aucune arête, et écrase un peu les petits pois.
-Mélange avec les pâtes et une cuillère à café d'huile de colza.
+Fais cuire le saumon et les petits pois environ 10 min à la vapeur : le saumon doit être opaque à cœur.
+Émiette le saumon en retirant toutes les arêtes, et écrase les petits pois.
+Mélange avec les pâtes, puis ajoute une cuillère à café d'huile de colza crue, hors du feu.
 
 # BB02 | 40 | facile
-Fais cuire la patate douce et les carottes en morceaux 20 min à la vapeur.
-Fais bien cuire la viande, sans sel, en l'émiettant finement.
-Écrase les légumes avec le lait et le beurre.
+Fais cuire la patate douce et les carottes en morceaux 20 min à la vapeur ou à l'eau, sans sel.
+Fais cuire la viande en l'émiettant finement, sans sel, jusqu'à ce qu'il n'y ait plus de rose à cœur.
+Écrase les légumes avec le lait (entier ou de croissance) et une noisette de beurre.
 Mets la viande au fond d'un petit plat, couvre de purée et fais dorer 10 min au four.
 
 # BB03 | 30 | facile
 Fais cuire le riz bien tendre, sans sel.
-Fais cuire le poulet, les courgettes et les carottes en petits dés 15 min à la vapeur.
-Hache le poulet finement.
-Mélange le tout avec une cuillère à café d'huile de colza.
+Fais cuire le poulet, les courgettes et les carottes en petits dés 15 min à la vapeur : le poulet doit être bien cuit à cœur.
+Effiloche finement le poulet et écrase un peu les légumes fondants.
+Mélange le tout et ajoute une cuillère à café d'huile de colza crue, hors du feu, au moment de servir.
 
 # BB04 | 30 | facile
 Râpe finement les courgettes et les carottes, et presse-les pour retirer l'eau.
-Mélange-les avec l'œuf, la farine et le fromage.
-Fais cuire de petites galettes dans un peu d'huile, 4 min de chaque côté : elles doivent être bien cuites au centre.
-Laisse tiédir et coupe-les en bâtonnets faciles à attraper.
+Mélange-les avec l'œuf, la farine et le fromage râpé (pasteurisé, pas au lait cru), sans sel.
+Fais cuire de petites galettes dans un peu d'huile, 4 min de chaque côté : l'œuf doit être bien cuit au centre.
+Laisse tiédir et coupe-les en bâtonnets moelleux, faciles à attraper.
 
 # BB05 | 30 | facile
-Épluche les carottes et la pomme de terre et coupe-les en dés.
-Fais-les cuire 20 min dans l'eau avec les lentilles rincées, sans sel.
-Mixe ou écrase selon l'âge de bébé.
-Ajoute une cuillère à café d'huile de colza.
+Rince les lentilles ; épluche les carottes et la pomme de terre et coupe-les en dés.
+Fais-les cuire ensemble environ 20 min dans l'eau, sans sel.
+Mixe bien lisse, ou écrase plus grossièrement selon l'âge de bébé.
+Ajoute une cuillère à café d'huile de colza crue, hors du feu.
 
 # BB06 | 25 | facile
-Fais cuire la pomme de terre et le brocoli 15 min à la vapeur.
-Fais cuire le poisson 8 min à la vapeur et vérifie qu'il ne reste aucune arête.
-Écrase les légumes avec le lait et le beurre.
+Fais cuire la pomme de terre et le brocoli 15 min à la vapeur, sans sel.
+Fais cuire le poisson 8 à 10 min à la vapeur, jusqu'à ce qu'il soit bien cuit à cœur, et retire toutes les arêtes.
+Écrase les légumes avec le lait (entier ou de croissance) et une noisette de beurre.
 Émiette le poisson à côté ou mélange-le à la purée.
 
 # BB07 | 15 | facile
-Écrase la banane bien mûre et mélange-la avec l'œuf et les flocons d'avoine.
-Fais cuire de petits pancakes dans un peu d'huile, 2 min de chaque côté : ils doivent être bien cuits.
+Écrase la banane bien mûre et mélange-la avec l'œuf et les flocons d'avoine mixés, sans sucre.
+Fais cuire de petits pancakes dans un peu d'huile, 2 min de chaque côté : l'intérieur ne doit plus être coulant.
 Laisse tiédir et coupe-les en lanières.
 
 # DV01 | 25 | facile
 Épluche les carottes et coupe-les en rondelles.
-Fais-les cuire 20 min à la vapeur, jusqu'à ce qu'elles soient bien tendres.
-Mixe très finement avec un peu d'eau de cuisson, sans sel.
-Ajoute une cuillère à café d'huile de colza.
+Fais-les cuire environ 20 min à la vapeur, sans sel, jusqu'à ce qu'elles soient bien tendres.
+Mixe bien lisse avec un peu d'eau de cuisson.
+Ajoute une cuillère à café d'huile de colza crue, hors du feu.
 
 # DV02 | 25 | facile
 Épluche la pomme de terre et les courgettes et coupe-les en dés.
-Fais-les cuire 15 à 20 min à la vapeur.
-Mixe très finement, sans sel.
-Ajoute une cuillère à café d'huile de colza.
+Fais-les cuire 15 à 20 min à la vapeur, sans sel.
+Mixe bien lisse avec un peu d'eau de cuisson.
+Ajoute une cuillère à café d'huile de colza crue, hors du feu.
 
 # DV03 | 25 | facile
 Épluche la patate douce et coupe-la en dés.
-Fais-la cuire 15 à 20 min à la vapeur.
-Mixe très finement avec un peu d'eau de cuisson, sans sel.
-Ajoute une cuillère à café d'huile de colza.
+Fais-la cuire 15 à 20 min à la vapeur, sans sel.
+Mixe bien lisse avec un peu d'eau de cuisson.
+Ajoute une cuillère à café d'huile de colza crue, hors du feu.
 
 # DV04 | 20 | facile
-Épluche les pommes et les poires et retire le cœur et les pépins.
-Coupe-les en morceaux et fais-les cuire 15 min avec un fond d'eau, à couvert.
+Épluche les pommes et les poires, retire le cœur et les pépins, et coupe-les en morceaux.
+Fais-les cuire 10 à 15 min à couvert avec 2 cuillères à soupe d'eau.
 Mixe finement, sans ajouter de sucre.
 
 # DV05 | 25 | facile
 Épluche la pomme de terre et coupe-la en dés.
-Fais-la cuire 20 min à la vapeur avec le brocoli en petits bouquets et les petits pois.
-Mixe très finement, sans sel ; passe au tamis si la peau des petits pois reste.
-Ajoute une cuillère à café d'huile de colza.
+Fais-la cuire 20 min à la vapeur avec le brocoli en petits bouquets et les petits pois, sans sel.
+Mixe très finement, ou passe au moulin à légumes pour retirer les peaux des petits pois.
+Ajoute une cuillère à café d'huile de colza crue, hors du feu.
 
 # DV06 | 30 | facile
-Épluche la butternut et la pomme de terre et coupe-les en dés.
-Fais-les cuire 20 min à la vapeur avec le poulet.
-Vérifie que le poulet est bien cuit à cœur, puis mixe le tout très finement, sans sel.
-Ajoute une cuillère à café d'huile de colza.
+Épluche la butternut et la pomme de terre et coupe-les en dés ; fais-les cuire 20 min à la vapeur, sans sel.
+Fais cuire le poulet à la vapeur en même temps, jusqu'à ce qu'il soit bien cuit à cœur.
+Mixe le poulet à part, puis mélange-le à la purée de légumes mixée bien lisse.
+Ajoute une cuillère à café d'huile de colza crue, hors du feu.
 
 # DV07 | 30 | facile
-Épluche les carottes et la pomme de terre et coupe-les en dés.
-Fais-les cuire 20 min à la vapeur, en ajoutant le poisson les 8 dernières minutes.
-Vérifie qu'il ne reste aucune arête, puis mixe le tout très finement, sans sel.
-Ajoute une cuillère à café d'huile de colza.
+Épluche les carottes et la pomme de terre et coupe-les en dés ; fais-les cuire 20 min à la vapeur, sans sel.
+Ajoute le poisson les 8 à 10 dernières minutes : il doit être bien cuit à cœur.
+Retire toutes les arêtes, puis mixe le tout bien lisse.
+Ajoute une cuillère à café d'huile de colza crue, hors du feu.
 
 # DV08 | 25 | facile
-Fais cuire l'œuf 10 min dans l'eau bouillante : il doit être bien dur.
-Fais cuire les courgettes et la pomme de terre en dés 15 à 20 min à la vapeur.
-Mixe les légumes très finement, sans sel.
-Écrase la part d'œuf adaptée à son âge et mélange-la à la purée ; ajoute l'huile de colza.
+Fais cuire l'œuf au moins 10 min dans l'eau bouillante : le jaune doit être bien pris.
+Fais cuire les courgettes et la pomme de terre en dés 15 à 20 min à la vapeur, sans sel.
+Mixe les légumes, puis ajoute la part d'œuf dur adaptée à son âge, hachée ou écrasée.
+Ajoute une cuillère à café d'huile de colza crue, hors du feu.
 
 # DV09 | 30 | facile
-Épluche la patate douce et les carottes et coupe-les en dés.
-Fais-les cuire 20 min dans l'eau avec les lentilles rincées.
-Mixe très finement, sans sel.
-Ajoute une cuillère à café d'huile de colza.
+Rince les lentilles ; épluche la patate douce et les carottes et coupe-les en dés.
+Fais-les cuire environ 20 min dans l'eau, sans sel.
+Mixe bien lisse.
+Ajoute une cuillère à café d'huile de colza crue, hors du feu.
 
 # DV10 | 30 | facile
-Fais cuire les carottes, les courgettes en dés et le poulet 20 min à la vapeur.
-Fais gonfler la semoule fine dans l'eau chaude, sans sel.
-Hache finement le poulet et écrase les légumes.
-Mélange le tout avec une cuillère à café d'huile de colza.
+Fais cuire les carottes et les courgettes en dés et le poulet 20 min à la vapeur, sans sel : le poulet doit être bien cuit à cœur.
+Fais gonfler la semoule fine dans de l'eau chaude non salée.
+Hache finement le poulet et écrase les légumes à la fourchette.
+Mélange le tout et ajoute une cuillère à café d'huile de colza crue, hors du feu.
 
 # DV11 | 5 | facile
-Épluche la banane bien mûre et la mangue.
-Mixe-les finement ensemble, sans sucre.
+Épluche la banane et la mangue bien mûres.
+Écrase-les à la fourchette ou mixe-les, sans sucre.
 Sers tout de suite pour que la banane ne noircisse pas.
 
 # DV12 | 10 | facile
-Épluche la pomme, coupe-la en petits dés et fais-la cuire 5 min avec un fond d'eau.
-Fais cuire les flocons d'avoine avec le lait infantile 3 min en remuant.
-Mixe le tout finement selon l'âge de bébé.
+Épluche la pomme et râpe-la finement, ou coupe-la en petits dés et fais-la cuire 5 min avec un fond d'eau.
+Fais cuire les flocons d'avoine fins dans le lait infantile environ 5 min en remuant.
+Mélange avec la pomme et mixe selon l'âge de bébé, sans sucre.
 `

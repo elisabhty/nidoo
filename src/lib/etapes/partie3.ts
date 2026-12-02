@@ -1,4 +1,5 @@
 export const ETAPES_3 = `
+
 # W14 | 70 | facile
 Fais dorer les cuisses de poulet dans une cocotte avec un filet d'huile ; réserve.
 Fais revenir les oignons, les poivrons en lanières, l'ail et le chorizo en rondelles.
@@ -106,25 +107,25 @@ Ajoute une pomme en dés, farcis la dinde et ferme-la.
 Frotte-la de beurre, sale, poivre et fais-la rôtir environ 3 h avec le cidre au fond du plat, en l'arrosant souvent.
 Ajoute les pommes restantes en quartiers pour les 45 dernières minutes.
 
-# D14 | 30 | facile | 4 h
+# D14 | 30 | facile | Au frais 4 h
 Fouette le mascarpone avec la crème de marrons.
 Fais fondre le chocolat avec un peu de lait.
 Trempe rapidement les biscuits dans le lait et range-les en ligne dans un moule à cake tapissé de film.
 Alterne crème et biscuits, termine par des biscuits et mets au frais au moins 4 h.
 Démoule et nappe de chocolat fondu.
 
-# D15 | 30 | facile | 2 h
+# D15 | 30 | facile | Au frais 2 h
 Fais chauffer la crème et verse-la sur le chocolat en morceaux ; mélange jusqu'à ce que ce soit lisse.
 Ajoute le beurre et mets au frais 2 h.
 Forme des petites boules entre tes mains.
 Roule-les dans le cacao et garde-les au frais.
 
-# D16 | 75 | facile
+# D16 | 75 | facile | ~Repos 24 h (facultatif)
 Préchauffe le four à 160 °C et beurre un moule à cake.
 Fais tiédir le lait avec le miel et la cassonade jusqu'à ce qu'ils fondent.
 Mélange la farine, la levure, le quatre-épices et la cannelle, puis ajoute le lait au miel et les œufs.
-Verse dans le moule et fais cuire 1 h.
-Il est encore meilleur le lendemain.
+Verse dans le moule et fais cuire environ 1 h.
+Il est encore meilleur le lendemain : emballe-le et attends 24 h si tu peux.
 
 # D17 | 40 | facile
 Mélange le beurre mou avec le sucre, le sucre vanillé et la cannelle, puis l'œuf.
@@ -138,7 +139,7 @@ Fais chauffer le lait avec la cannelle sans le faire bouillir.
 Ajoute le chocolat en morceaux et fouette jusqu'à ce qu'il fonde.
 Verse dans les tasses et ajoute la chantilly.
 
-# D19 | 180 | moyen
+# D19 | 75 | moyen | Pousses 2 h 15
 Délaye la levure dans le lait tiède.
 Mélange la farine, le sucre, les œufs, la fleur d'oranger et la levure, puis pétris en ajoutant le beurre mou petit à petit.
 Laisse lever 1 h 30, jusqu'à ce que la pâte double de volume.
@@ -172,7 +173,7 @@ Hors du feu, ajoute les œufs un à un, puis forme des petites boules sur une pl
 Fais cuire 25 min sans ouvrir le four et laisse refroidir.
 Fais fondre le chocolat dans la crème chaude ; coupe les choux, garnis-les de glace et nappe de sauce.
 
-# D23 | 90 | moyen
+# D23 | 50 | moyen | Repos de la pâte 1 h
 Mélange la farine, le sucre et la levure, puis les œufs, le beurre fondu et la fleur d'oranger.
 Laisse reposer la pâte 1 h au frais.
 Étale-la finement et découpe des losanges, fends-les au centre.
@@ -186,7 +187,7 @@ Fouette les œufs avec le sucre, ajoute le chocolat, puis la farine.
 Verse dans les ramequins et fais cuire 8 à 10 min : le cœur doit rester coulant.
 Démoule et sers tout de suite.
 
-# D25 | 40 | facile | 6 h
+# D25 | 40 | facile | Au frais 6 h
 Lave et équeute les fraises ; coupe-en la moitié en morceaux.
 Fouette le mascarpone avec la crème, le sucre et le sucre vanillé jusqu'à ce que ce soit ferme.
 Trempe rapidement les biscuits dans un sirop (eau et sucre) et tapisse-en un moule à charlotte.
@@ -206,19 +207,19 @@ Mélange la farine, le sucre, le cacao et la levure.
 Ajoute les œufs, le lait et le beurre fondu, puis les pépites de chocolat.
 Remplis des caissettes aux deux tiers et fais cuire 20 min.
 
-# MA1 | 100 | moyen
-Coupe l'agneau en petits morceaux et fais-le revenir avec l'oignon, le céleri, le gingembre et la cannelle.
-Ajoute les pois chiches, les lentilles, les tomates et couvre largement d'eau ; laisse cuire 1 h.
-Délaye la farine dans un peu d'eau froide et verse-la en remuant pour épaissir la soupe.
-Ajoute les vermicelles et laisse cuire 10 min.
-Parsème de coriandre et de persil ciselés au moment de servir.
+# MA1 | 120 | moyen | ~Trempage 1 nuit (pois chiches secs)
+Fais revenir l'agneau en petits morceaux avec l'oignon, le céleri, la coriandre, le persil, le gingembre, le curcuma et la cannelle.
+Ajoute les tomates, les lentilles et environ 2 l d'eau, et laisse mijoter 1 h.
+Ajoute les pois chiches (en fin de cuisson s'ils sont en conserve), puis les vermicelles 10 min.
+Délaye la farine dans un peu d'eau froide (la tadouira) et verse-la en remuant pour épaissir la soupe.
+Sers avec un filet de citron.
 
 # MA2 | 120 | moyen
-Fais cuire les cuisses de poulet 45 min avec l'oignon, le gingembre, la cannelle, le safran et un peu d'eau ; effiloche la viande.
-Fais réduire le jus, ajoute les œufs battus et remue jusqu'à ce qu'ils prennent ; ajoute le persil et la coriandre.
-Fais dorer les amandes, mixe-les grossièrement avec un peu de sucre glace et de cannelle.
+Fais mijoter les cuisses de poulet 30 à 45 min avec les oignons, le safran, le gingembre, la cannelle et un peu d'eau, puis effiloche la viande.
+Fais réduire la sauce, ajoute les œufs battus et remue jusqu'à ce qu'ils prennent ; ajoute le persil et la coriandre.
+Fais griller les amandes et mixe-les grossièrement avec un peu de sucre glace et de cannelle.
 Préchauffe le four à 180 °C ; superpose des feuilles de brick beurrées dans un moule, garnis de poulet, d'œufs et d'amandes, et referme.
-Fais cuire 25 min, puis saupoudre de sucre glace et de cannelle.
+Fais cuire 25 à 35 min, puis saupoudre de sucre glace et de cannelle.
 
 # MA3 | 40 | facile
 Mélange la viande avec la moitié de l'oignon, la coriandre, le cumin et le paprika ; forme de petites boulettes.
@@ -233,9 +234,10 @@ Ajoute les tomates, les pois chiches et 1,5 l d'eau, et laisse cuire 45 min.
 Ajoute le frik et laisse cuire 20 min en remuant de temps en temps.
 Parsème de coriandre et de menthe ciselées.
 
-# DZ2 | 40 | facile
+# DZ2 | 40 | facile | ~Trempage 1 nuit (haricots secs)
+Avec des haricots en conserve, égoutte-les ; avec des secs, fais-les tremper une nuit puis cuire 1 h à 1 h 30 avant.
 Fais revenir l'oignon et l'ail dans l'huile d'olive avec le cumin et le paprika.
-Ajoute les tomates et les haricots égouttés, avec un verre d'eau.
+Ajoute les tomates et les haricots, avec un verre d'eau.
 Laisse mijoter 25 min, sale et poivre.
 Sers avec la baguette.
 
@@ -271,12 +273,12 @@ Ajoute l'ail, les tomates en dés, le cumin et l'harissa ; laisse mijoter 15 min
 Creuse des petits puits et casse un œuf dans chacun.
 Couvre et laisse cuire 5 min.
 
-# FR1 | 150 | moyen
-Fais dorer les cuisses de poulet dans le beurre ; réserve.
-Fais revenir les lardons, les oignons et les carottes en rondelles, saupoudre de farine.
-Verse le vin rouge, ajoute le bouquet garni et remets le poulet.
-Couvre et laisse mijoter 1 h 30.
-Fais sauter les champignons à part et ajoute-les 15 min avant la fin.
+# FR1 | 150 | moyen | ~Marinade 12 h (facultatif)
+Si tu as le temps, fais mariner le poulet la veille dans le vin rouge avec les carottes, les oignons et le bouquet garni.
+Fais dorer les lardons, puis le poulet égoutté dans le beurre ; saupoudre de farine.
+Mouille avec le vin rouge, ajoute les légumes et le bouquet garni.
+Couvre et fais cuire environ 1 h 30 au four à 160 °C.
+Ajoute les champignons et poursuis 30 min.
 
 # FR2 | 100 | facile
 Coupe l'agneau en morceaux et fais-les dorer dans une cocotte ; saupoudre de farine.
@@ -290,10 +292,10 @@ Sors les steaks un peu avant, sale-les juste avant la cuisson.
 Saisis-les dans une poêle très chaude 2 à 3 min de chaque côté selon la cuisson voulue.
 Laisse-les reposer 2 min et sers avec les frites, la salade et la moutarde.
 
-# BE1 | 180 | facile
-Coupe le bœuf en morceaux et fais-les dorer dans une cocotte ; réserve.
-Fais fondre les oignons émincés avec la cassonade.
-Remets la viande, verse la bière, ajoute le thym et le laurier.
-Tartine le pain d'épices de moutarde et pose-le sur le dessus : il fondra et épaissira la sauce.
-Couvre et laisse mijoter 2 h 30 à feu doux ; sers avec les frites.
+# BE1 | 210 | facile
+Émince beaucoup d'oignons et fais-les suer doucement ; réserve.
+Fais dorer le bœuf en morceaux dans la cocotte.
+Remets les oignons, mouille avec la bière brune, ajoute la cassonade, le thym et le laurier.
+Tartine le pain d'épices de moutarde et pose-le sur le dessus : il fond et épaissit la sauce.
+Laisse mijoter au moins 3 h à feu très doux (ou au four à 150 °C), et sers avec les frites.
 `

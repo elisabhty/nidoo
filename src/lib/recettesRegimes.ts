@@ -53,8 +53,8 @@ Garam masala P
 Huile P
 
 # VG05 | Falafels et houmous en pita | quotidien | pers | 1-12 | 🧆 | falafel, falafels, smash falafel, pita falafel |  | liban | fibres
-Pois chiches 100 g
-Farine de pois chiche 20 g
+Pois chiches secs 70 g
+Farine de pois chiche 10 g
 Oignons 0.25 pce
 Persil 0.1 botte
 Coriandre 0.1 botte
@@ -406,7 +406,7 @@ Cumin P
 Paprika P
 Huile d’olive P
 
-# EQ07 | Phở au poulet | quotidien | pers | 10-4 | 🍜 | pho, pho ga, soupe pho |  | vietnam | leger proteines equilibre
+# EQ07 | Phở express au poulet | quotidien | pers | 10-4 | 🍜 | pho, pho ga, soupe pho |  | vietnam | leger proteines equilibre
 Blanc de poulet 100 g
 Nouilles de riz 60 g
 Pousses de soja 30 g

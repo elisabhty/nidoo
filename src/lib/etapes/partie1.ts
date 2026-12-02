@@ -2,18 +2,19 @@
 // Une recette : « # id | minutes en tout | facile ou moyen », puis une étape par ligne. Les quantités sont dans les
 // ingrédients (elles suivent le nombre de personnes) : les étapes n'en donnent que pour les proportions utiles.
 export const ETAPES_1 = `
+
 # Q01 | 45 | facile
 Pèle et hache finement l'oignon, l'ail et les carottes.
 Fais-les revenir 5 min dans l'huile d'olive, puis ajoute la viande hachée et laisse-la dorer en l'émiettant.
-Verse les tomates concassées et les herbes de Provence, sale, poivre, et laisse mijoter 20 min à feu doux.
+Verse les tomates concassées et les herbes de Provence, sale, poivre, et laisse mijoter 20 min à feu doux (1 h 30 si tu as le temps, c'est encore meilleur).
 Fais cuire les spaghetti dans une grande casserole d'eau bouillante salée, le temps indiqué sur le paquet.
 Égoutte-les, nappe de sauce et sers avec le parmesan râpé.
 
 # Q02 | 20 | facile
 Fais cuire les pâtes dans l'eau bouillante salée.
 Pendant ce temps, fais dorer les lardons à sec dans une poêle.
-Fouette les œufs avec la crème fraîche, la moitié du parmesan et du poivre.
-Égoutte les pâtes en gardant un fond d'eau de cuisson, mélange-les hors du feu avec les lardons puis la sauce : elle doit napper sans cuire les œufs.
+Bats les jaunes d'œufs (et un œuf entier) avec la moitié du parmesan et beaucoup de poivre.
+Égoutte les pâtes en gardant de l'eau de cuisson ; hors du feu, mélange-les avec les lardons et leur gras, puis avec les œufs, en ajoutant un peu d'eau de cuisson jusqu'à ce que la sauce soit crémeuse.
 Sers aussitôt avec le reste de parmesan.
 
 # Q03 | 40 | facile
@@ -29,11 +30,12 @@ Préchauffe le four à 200 °C.
 Étale la viande dans un plat, couvre de purée, parsème de fromage râpé.
 Fais gratiner 20 min.
 
-# Q05 | 50 | facile
-Préchauffe le four à 180 °C et étale la pâte dans un moule, en la piquant à la fourchette.
-Fais dorer les lardons à sec et répartis-les sur la pâte.
-Fouette les œufs avec la crème, le lait, la muscade, un peu de sel et de poivre.
-Verse sur les lardons et fais cuire 35 min, jusqu'à ce que la quiche soit dorée et prise.
+# Q05 | 55 | facile
+Préchauffe le four à 180 °C, étale la pâte dans un moule et pique-la à la fourchette.
+Fais-la cuire à blanc 15 min.
+Fais rissoler les lardons à sec et répartis-les sur la pâte.
+Fouette les œufs avec la crème, le lait, la muscade et un peu de poivre.
+Verse sur les lardons et fais cuire 25 à 30 min à 180 °C, jusqu'à ce que la quiche soit prise et dorée.
 
 # Q06 | 20 | facile
 Préchauffe le four à 220 °C (ou le gril).
@@ -120,11 +122,11 @@ Coupe les tomates en quartiers et le poivron en lamelles.
 Dispose la salade, les légumes, le thon émietté, les olives et les œufs en quartiers.
 Arrose d'une vinaigrette (huile d'olive, vinaigre, sel, poivre).
 
-# Q19 | 20 | facile
+# Q19 | 20 | facile | ~Au frais 1 h (conseillé)
 Verse la semoule dans un saladier, arrose-la du jus de citron, d'huile d'olive et d'un peu d'eau, et laisse gonfler 10 min.
 Coupe les tomates et le concombre en petits dés, hache l'oignon rouge, cisèle la menthe et le persil.
 Égraine la semoule à la fourchette et mélange avec le reste.
-Sale, poivre, et mets au frais au moins 1 h si tu peux.
+Sale, poivre, et laisse reposer 1 h au frais : la semoule finit de gonfler dans le jus.
 
 # Q20 | 45 | facile
 Préchauffe le four à 200 °C et étale la pâte dans un moule.
@@ -157,11 +159,12 @@ Préchauffe le four à 240 °C.
 Ajoute le jambon, les champignons émincés et la mozzarella en morceaux, l'origan et un filet d'huile d'olive.
 Fais cuire 12 à 15 min, jusqu'à ce que le bord soit doré.
 
-# Q25 | 80 | facile
-Préchauffe le four à 160 °C et frotte un plat avec une gousse d'ail coupée, puis beurre-le.
-Coupe les pommes de terre en fines rondelles, sans les laver.
-Fais chauffer le lait et la crème avec l'ail écrasé, la muscade, du sel et du poivre ; ajoute les pommes de terre et laisse frémir 10 min.
-Verse le tout dans le plat et fais cuire 1 h, jusqu'à ce que le dessus soit doré.
+# Q25 | 115 | facile
+Préchauffe le four à 150 °C ; frotte un plat avec une gousse d'ail coupée, puis beurre-le.
+Coupe les pommes de terre en fines rondelles, sans les rincer.
+Mélange le lait et la crème avec l'ail écrasé, la muscade, du sel et du poivre.
+Range les pommes de terre dans le plat et couvre-les du mélange, sans fromage.
+Fais cuire 1 h 30, jusqu'à ce que les pommes de terre soient fondantes et le dessus doré.
 
 # Q26 | 60 | facile
 Fais cuire les endives 15 min à la vapeur ou à l'eau, puis presse-les pour enlever l'eau.
@@ -182,8 +185,9 @@ Mélange la farine et la levure, puis ajoute les œufs, le lait et l'huile.
 Ajoute le jambon en dés, les olives et le fromage râpé ; poivre.
 Verse dans le moule et fais cuire 45 min (une lame doit ressortir sèche).
 
-# Q29 | 30 | moyen
-Mélange la farine de sarrasin avec une pincée de gros sel, un œuf et de l'eau froide petit à petit, pour une pâte fluide ; laisse reposer 1 h si tu peux.
+# Q29 | 30 | moyen | Repos de la pâte 1 à 2 h
+Mélange la farine de sarrasin avec une pincée de gros sel, un œuf et de l'eau froide petit à petit, pour une pâte fluide.
+Laisse reposer la pâte 1 à 2 h (ou une nuit au frais).
 Fais chauffer une poêle beurrée et verse une louche de pâte en l'étalant bien.
 Quand le dessous est cuit, ajoute du fromage râpé, une tranche de jambon et casse un œuf au centre.
 Replie les bords quand le blanc est pris, et sers aussitôt.
@@ -203,39 +207,39 @@ Couvre et laisse mijoter 40 min.
 Ajoute le citron confit en lamelles et les olives, et poursuis 10 min.
 Sers avec la semoule.
 
-# W03 | 150 | moyen
-Mets la viande dans une cocotte, couvre d'eau froide, porte à ébullition et écume.
-Ajoute les carottes, l'oignon, le bouquet garni et le fond de veau ; laisse mijoter 1 h 30.
-Fais revenir les champignons au beurre ; mets le riz à cuire.
-Prépare la sauce : beurre fondu et farine, puis du bouillon de cuisson filtré en fouettant ; hors du feu, ajoute la crème, le jaune d'œuf et un filet de citron.
-Remets la viande, les carottes et les champignons dans la sauce, réchauffe sans bouillir et sers avec le riz.
+# W03 | 180 | moyen
+Mets la viande dans une cocotte, couvre d'eau froide, porte à ébullition 5 min et écume.
+Ajoute les carottes, l'oignon, le bouquet garni et le fond de veau, et laisse mijoter 1 h 30 à 2 h à feu doux.
+Fais cuire les champignons à part avec un peu de beurre ; mets le riz à cuire.
+Prépare un roux : beurre fondu et farine, puis du bouillon filtré en fouettant, jusqu'à ce que la sauce nappe.
+Hors du feu, lie avec la crème, le jaune d'œuf et un filet de citron, ajoute la viande et les légumes, et réchauffe sans faire bouillir.
 
-# W04 | 210 | moyen
-Fais dorer la viande en morceaux dans une cocotte, puis les lardons et l'oignon émincé.
-Saupoudre de farine et remue 1 min.
-Verse le vin rouge et le bouillon, ajoute l'ail, les carottes et le bouquet garni.
-Couvre et laisse mijoter 2 h 30 à feu doux.
-Ajoute les champignons 30 min avant la fin, et sers avec les pommes de terre cuites à l'eau.
+# W04 | 210 | moyen | ~Marinade 10 h (facultatif)
+Si tu as le temps, fais mariner la viande la veille dans le vin rouge avec les carottes, l'oignon et le bouquet garni.
+Fais dorer les lardons, puis la viande égouttée ; saupoudre de farine et remue 1 min.
+Mouille avec le vin et le bouillon, ajoute l'ail, les carottes et le bouquet garni, et laisse réduire un peu.
+Couvre et laisse mijoter 2 h 30 à feu très doux.
+Ajoute les champignons et les oignons en fin de cuisson, et sers avec les pommes de terre cuites à l'eau.
 
-# W05 | 210 | facile
+# W05 | 240 | facile
 Mets le plat de côtes dans une grande marmite, couvre d'eau froide, porte à ébullition et écume.
-Ajoute l'oignon, le bouquet garni et le gros sel ; laisse frémir 2 h.
-Ajoute les carottes, les navets et les poireaux ficelés ; poursuis 40 min.
-Ajoute les pommes de terre et les os à moelle (bouts salés) pour les 25 dernières minutes.
+Ajoute l'oignon, le bouquet garni et le gros sel, et laisse frémir 2 h à 2 h 30.
+Ajoute les carottes, les navets et les poireaux ficelés, et poursuis 30 min.
+Ajoute les pommes de terre et les os à moelle (bouts salés) pour les 20 dernières minutes.
 Sers la viande et les légumes avec un peu de bouillon, du gros sel, de la moutarde et des cornichons.
 
-# W06 | 150 | facile
+# W06 | 180 | facile
 Fais dorer la viande en morceaux dans une cocotte, puis l'oignon émincé.
 Verse le vin blanc et le bouillon, ajoute le thym et le laurier.
-Couvre et laisse mijoter 1 h 15.
-Ajoute les carottes en rondelles et poursuis 45 min, jusqu'à ce que la viande soit fondante.
+Couvre et laisse mijoter 1 h 30 à feu doux.
+Ajoute les carottes en rondelles et poursuis 1 h à 1 h 30, jusqu'à ce que la viande soit fondante.
 
 # W07 | 60 | facile
-Fais cuire les pommes de terre 20 min à l'eau, épluche-les et coupe-les en rondelles.
+Fais cuire les pommes de terre environ 15 min à la vapeur, épluche-les et coupe-les en rondelles.
 Préchauffe le four à 200 °C.
 Fais revenir les oignons émincés et les lardons, puis déglace avec un peu de vin blanc.
 Dans un plat, alterne pommes de terre et lardons-oignons.
-Coupe le reblochon en deux dans l'épaisseur, pose-le croûte vers le haut, et fais gratiner 25 min.
+Coupe le reblochon en deux dans l'épaisseur, pose-le croûte vers le haut, et fais cuire environ 20 min.
 
 # W08 | 30 | facile
 Fais cuire les pommes de terre en robe des champs 25 min et garde-les au chaud.
@@ -264,26 +268,26 @@ Parsème de persil et sers avec les frites cuites à part.
 # W12 | 70 | moyen
 Fais dorer le poulet dans une grande poêle à l'huile d'olive, puis le chorizo, l'oignon, le poivron et les encornets.
 Ajoute les tomates râpées, le riz, et remue 2 min.
-Verse le bouillon chaud avec le safran et les épices, et laisse cuire 15 min sans remuer.
+Verse le bouillon chaud avec le safran, et laisse cuire 15 min sans remuer.
 Dispose les crevettes, les moules et les petits pois, couvre et poursuis 10 min.
 Laisse reposer 5 min hors du feu avant de servir.
 
-# W13 | 240 | moyen | 1 nuit
-Fais tremper les haricots une nuit, puis cuis-les 1 h dans l'eau avec le bouquet garni (sans sel).
-Fais dorer la poitrine, les saucisses et l'oignon dans la graisse du confit ; ajoute l'ail et les tomates.
-Préchauffe le four à 150 °C.
-Dans une cocotte, alterne haricots, viandes et confit, et couvre de leur jus de cuisson.
-Fais cuire 2 h au four, en enfonçant la croûte qui se forme de temps en temps.
+# W13 | 240 | moyen | Trempage 1 nuit
+Fais tremper les haricots une nuit.
+Fais-les précuire 1 h à 1 h 30 dans l'eau avec le bouquet garni, sans sel, et garde leur jus.
+Fais dorer la poitrine, les saucisses, le confit et l'oignon ; ajoute l'ail et les tomates.
+Dans une cassole ou une cocotte, alterne haricots et viandes, et mouille avec le jus des haricots.
+Fais cuire environ 2 h au four à 150 °C, en enfonçant plusieurs fois la croûte qui se forme.
 
-# D01 | 30 | facile
+# D01 | 30 | facile | ~Repos de la pâte 1 h (conseillé)
 Mélange la farine, le sucre et le sucre vanillé, puis ajoute les œufs.
 Verse le lait petit à petit en fouettant pour éviter les grumeaux, puis le beurre fondu, la fleur d'oranger et le rhum.
-Laisse reposer 30 min si tu peux.
+Laisse reposer la pâte 1 h si tu peux.
 Fais cuire les crêpes dans une poêle chaude huilée, 1 min de chaque côté.
 
-# D02 | 30 | facile
+# D02 | 30 | facile | ~Repos de la pâte 1 h (conseillé)
 Mélange la farine, la levure, le sucre et le sucre vanillé.
-Ajoute les œufs, puis le lait petit à petit, le beurre fondu et la vanille.
+Ajoute les œufs, puis le lait petit à petit, le beurre fondu et la vanille ; laisse reposer 1 h si tu peux.
 Fais chauffer le gaufrier et huile-le.
 Verse une louche de pâte et fais cuire 3 à 4 min, jusqu'à ce que la gaufre soit dorée.
 

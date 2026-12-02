@@ -33,9 +33,8 @@ Poivre P
 # Q02 | Carbonara | quotidien | pers | 1-12 | 🍝 | pates carbonara, spaghetti carbonara, carbo |  | italie
 Pâtes 100 g
 Lardons 50 g
-Crème fraîche 5 cl
-Œufs 0.5 pce B
-Parmesan 15 g
+Œufs 1 pce B
+Parmesan 20 g
 Poivre P
 
 # Q03 | Gratin de pâtes au jambon | quotidien | pers | 1-12 | 🧀 | gratin de pates, pates au jambon
@@ -406,7 +405,6 @@ Poivrons 0.25 pce
 Petits pois surgelés 25 g
 Tomates 0.5 pce
 Oignons 0.25 pce
-Épices paella P
 Bouillon de volaille P
 Safran P
 Huile d’olive P
@@ -1138,6 +1136,7 @@ Vermicelles 15 g
 Coriandre P
 Persil P
 Gingembre P
+Curcuma P
 Cannelle P
 Farine P
 
@@ -1291,6 +1290,10 @@ Chapelure 15 g
 Frites 200 g
 Œufs 0.25 pce B
 Vinaigre P
+Cassonade P
+Bouillon de bœuf P
+Baies de genièvre P
+Clous de girofle P
 
 # DE1 | Currywurst | quotidien | pers | 1-12 | 🌭 | currywurst | | allemagne
 Saucisses 1.5 pce
@@ -1298,15 +1301,18 @@ Ketchup 40 g
 Frites 200 g
 Curry P
 
-# DE2 | Schnitzel et salade de pommes de terre | quotidien | pers | 1-12 | 🥩 | schnitzel, escalope viennoise, escalope panee | | allemagne
+# DE2 | Escalope panée façon schnitzel | quotidien | pers | 1-12 | 🥩 | schnitzel, escalope viennoise, escalope panee | | allemagne
 Escalope de dinde 1 pce H
 Pommes de terre 200 g
 Chapelure 30 g
 Citrons 0.25 pce
 Œufs 0.5 pce B
+Oignons 0.25 pce
 Farine P
 Cornichons P
 Moutarde P
+Vinaigre P
+Bouillon de légumes P
 
 # CI1 | Garba (attiéké et thon) | quotidien | pers | 1-12 | 🐟 | garba, attieke thon, attieke | | cotedivoire
 Attiéké 150 g
@@ -1364,8 +1370,8 @@ Moutarde P
 Piment P
 
 # SN2 | Thiéboudienne | weekend | pers | 1-12 | 🐟 | thieboudienne, tieboudienne, tchep, thiep, tieb, ceebu jen, riz au poisson | | senegal
-Cabillaud 1 pce H
-Riz 80 g
+Bar 0.5 pce H
+Riz brisé 80 g
 Concentré de tomate 20 g
 Carottes 0.5 pce
 Chou 0.1 pce
@@ -1378,6 +1384,7 @@ Piment P
 # SN3 | Mafé | weekend | pers | 1-12 | 🥜 | mafe, maffe, sauce arachide | | senegal
 Bœuf bourguignon 150 g
 Pâte d’arachide 40 g
+Concentré de tomate 20 g
 Tomates concassées 80 g
 Carottes 0.5 pce
 Patate douce 100 g
@@ -1487,7 +1494,8 @@ Pousses de soja 40 g
 Cacahuètes 15 g
 Citron vert 0.25 pce
 Œufs 1 pce B
-Sauce soja P
+Pâte de tamarin 1 cac
+Cassonade P
 Nuoc-mâm P
 Coriandre P
 
@@ -1567,6 +1575,7 @@ lasagnes|500 g|paquet de 500 g|sec
 cannellonis|250 g|boîte de 250 g|sec
 riz|1000 g|paquet de 1 kg|sec
 riz basmati|1000 g|paquet de 1 kg|sec
+riz brisé|1000 g|paquet de 1 kg|sec
 riz rond|500 g|paquet de 500 g|sec
 riz arborio|500 g|paquet de 500 g|sec
 semoule|500 g|paquet de 500 g|sec
@@ -1603,6 +1612,7 @@ cornichons|200 g|bocal|sec
 thon|100 g|boîte|sec
 haricots rouges|250 g|boîte de 400 g|sec
 pois chiches|250 g|boîte de 400 g|sec
+pois chiches secs|500 g|paquet de 500 g|sec
 flageolets|250 g|boîte de 400 g|sec
 maïs|285 g|boîte|sec
 salade|300 g|salade|frais

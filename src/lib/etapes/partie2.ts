@@ -1,4 +1,5 @@
 export const ETAPES_2 = `
+
 # D04 | 50 | facile
 Préchauffe le four à 180 °C et huile un moule.
 Verse le yaourt dans un saladier et garde le pot : il sert de mesure.
@@ -24,19 +25,19 @@ Préchauffe le four à 200 °C et étale la pâte dans un moule.
 Dispose-les en rosace sur la pâte, saupoudre de sucre, de sucre vanillé et de cannelle, et parsème de petits morceaux de beurre.
 Fais cuire 35 min.
 
-# D08 | 30 | moyen | 4 h
+# D08 | 30 | facile | Au frais 4 h
 Prépare un café fort, laisse-le refroidir et ajoute l'amaretto.
-Sépare les blancs des jaunes ; fouette les jaunes avec le sucre et le sucre vanillé, puis ajoute le mascarpone.
+Sépare les blancs des jaunes ; fouette les jaunes avec le sucre et le sucre vanillé jusqu'à ce qu'ils blanchissent, puis ajoute le mascarpone.
 Monte les blancs en neige et incorpore-les délicatement.
 Trempe rapidement les biscuits dans le café et alterne couches de biscuits et de crème.
 Mets au frais au moins 4 h et saupoudre de cacao au moment de servir.
 
-# D09 | 20 | facile | 3 h
+# D09 | 20 | facile | Au frais 3 à 6 h
 Fais fondre le chocolat au bain-marie et laisse-le tiédir.
-Sépare les blancs des jaunes, mélange les jaunes au chocolat.
-Monte les blancs en neige avec une pincée de sel, ajoute le sucre en fin de battage.
-Incorpore les blancs au chocolat en soulevant la masse, sans casser les bulles.
-Mets au frais au moins 3 h.
+Sépare les blancs des jaunes, et incorpore les jaunes au chocolat.
+Monte les blancs en neige avec une pincée de sel, en ajoutant le sucre à la fin.
+Incorpore les blancs au chocolat délicatement, en soulevant la masse.
+Mets au frais 3 à 6 h.
 
 # D10 | 50 | facile
 Rince le riz et fais-le blanchir 2 min dans l'eau bouillante ; égoutte.
@@ -50,12 +51,12 @@ Ajoute les œufs, puis le lait petit à petit, le beurre fondu et la vanille : l
 Fais cuire de petites louches de pâte dans une poêle chaude beurrée ; retourne quand des bulles apparaissent.
 Sers en pile avec le sirop d'érable.
 
-# D12 | 60 | moyen
-Mélange le beurre mou avec le sucre, la poudre d'amande, un œuf, l'extrait d'amande amère et le rhum.
+# D12 | 60 | moyen | ~Au frais 45 min (facultatif)
+Mélange le beurre mou avec le sucre, les œufs, la poudre d'amande, l'extrait d'amande amère et le rhum.
 Étale un disque de pâte feuilletée, garnis-le de crème en laissant 2 cm de bord, et cache la fève.
 Couvre du second disque et soude bien les bords en appuyant.
-Dore au jaune d'œuf, dessine des motifs à la pointe du couteau, fais quelques petits trous.
-Fais cuire 35 min à 200 °C.
+Dore au jaune d'œuf, dessine des motifs à la pointe du couteau et fais une petite cheminée ; si tu peux, laisse 45 min au frais.
+Fais cuire 30 à 35 min à 200 °C.
 
 # D13 | 50 | facile
 Préchauffe le four à 180 °C et beurre un plat ; dispose les cerises au fond.
@@ -70,7 +71,7 @@ Frotte-le de beurre, sale, poivre, et mets-le au four avec un peu de bouillon au
 Fais-le rôtir environ 3 h (selon son poids) en l'arrosant souvent.
 Ajoute le reste des marrons dans le plat pour les 30 dernières minutes.
 
-# F02 | 90 | moyen | 2 h
+# F02 | 90 | moyen | Au frais 2 h
 Préchauffe le four à 200 °C.
 Biscuit : fouette les œufs avec le sucre jusqu'à ce qu'ils blanchissent, ajoute la farine et le cacao ; étale sur une plaque et fais cuire 8 min.
 Roule le biscuit encore chaud dans un torchon humide et laisse refroidir.
@@ -92,7 +93,7 @@ Fais dorer le bacon à la poêle, puis cuis les œufs brouillés ou au plat.
 Dresse le tout sur la table avec le beurre.
 
 # F05 | 40 | facile
-Coupe les carottes et le concombre en bâtonnets et dispose-les avec les tomates cerises autour du houmous.
+Coupe les carottes et le concombre en bâtonnets et dispose-les avec les tomates cerises autour du houmous ; pour les moins de 5 ans, coupe les tomates cerises en deux.
 Coupe le saucisson et le comté en lamelles ou en dés.
 Roule la pâte feuilletée avec un peu de comté, coupe-la en tranches et fais-les cuire 15 min à 200 °C.
 Coupe la baguette et dispose les chips dans des bols.
@@ -101,6 +102,7 @@ Coupe la baguette et dispose les chips dans des bols.
 Prépare un gâteau au chocolat : chocolat et beurre fondus, œufs, 25 min à 180 °C.
 Laisse-le refroidir et plante les bougies.
 Dispose les bonbons, les chips, le raisin et les jus de fruits dans des bols et des verres.
+Pour les moins de 5 ans, coupe les grains de raisin en deux et évite les bonbons durs et ronds.
 
 # E01 | 10 | facile
 Sors le foie gras du réfrigérateur 10 min avant.

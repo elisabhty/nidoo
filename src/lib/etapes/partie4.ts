@@ -1,15 +1,16 @@
 export const ETAPES_4 = `
+
 # BE2 | 60 | facile
 Coupe les poireaux, les carottes et le céleri en fines lanières et les pommes de terre en dés.
 Fais-les revenir quelques minutes, puis couvre de bouillon et laisse cuire 15 min.
 Ajoute le poulet en morceaux et laisse pocher 15 min.
-Fouette la crème avec un jaune d'œuf, verse-la hors du feu en remuant ; sale et poivre.
+Fouette la crème avec un jaune d'œuf, verse-la hors du feu en remuant et réchauffe sans faire bouillir ; sale et poivre.
 
 # BE3 | 60 | facile
 Mélange la viande avec l'œuf, la chapelure, sale et poivre ; forme de grosses boulettes.
 Fais-les dorer dans une cocotte ; réserve.
-Fais fondre les oignons émincés, ajoute le sirop de Liège, un trait de vinaigre et un verre d'eau.
-Remets les boulets et laisse mijoter 30 min.
+Fais fondre les oignons émincés, ajoute le sirop de Liège, la cassonade, un trait de vinaigre, le bouillon, les baies de genièvre et les clous de girofle.
+Remets les boulets et laisse mijoter 30 min dans cette sauce « lapin ».
 Sers avec les frites.
 
 # DE1 | 25 | facile
@@ -19,10 +20,10 @@ Fais chauffer le ketchup avec le curry et un peu d'eau.
 Nappe les saucisses de sauce et saupoudre d'un peu de curry.
 
 # DE2 | 45 | facile
-Fais cuire les pommes de terre à l'eau 20 min, coupe-les en rondelles et mélange-les tièdes avec la moutarde, un filet d'huile, du vinaigre et les cornichons.
-Aplatis les escalopes, sale-les.
-Passe-les dans la farine, l'œuf battu puis la chapelure.
-Fais-les dorer dans un fond d'huile 3 min de chaque côté.
+Fais cuire les pommes de terre à l'eau 20 min, épluche-les et coupe-les en rondelles.
+Arrose-les tièdes de bouillon chaud et de vinaigre, ajoute l'oignon haché, un peu de moutarde, d'huile et les cornichons, sans mayonnaise.
+Aplatis les escalopes et sale-les.
+Passe-les dans la farine, l'œuf battu puis la chapelure, et fais-les dorer dans un bon fond d'huile 3 min de chaque côté.
 Sers avec des quartiers de citron et la salade de pommes de terre.
 
 # CI1 | 30 | facile
@@ -32,9 +33,10 @@ Coupe les tomates, les oignons et le piment finement.
 Sers l'attiéké arrosé d'un peu d'huile de friture, avec le thon et la garniture.
 
 # CI2 | 75 | facile
-Mets les cuisses de poulet dans une cocotte avec les tomates, les oignons, les aubergines en morceaux, l'ail, le gingembre, le piment et le laurier ; sale.
-Ferme bien la cocotte, sans eau ni matière grasse.
-Laisse cuire 1 h à feu doux en secouant la cocotte de temps en temps, sans ouvrir.
+Frotte les cuisses de poulet d'ail, de gingembre et de sel.
+Mets-les à froid au fond d'une cocotte, avec par-dessus les tomates, les oignons, les aubergines, le piment et le laurier.
+N'ajoute ni eau ni matière grasse, et ferme bien la cocotte.
+Laisse cuire 45 min à 1 h 15 à feu très doux, en secouant la cocotte fermée de temps en temps au lieu de remuer.
 Sers avec l'attiéké.
 
 # CI3 | 60 | facile
@@ -44,38 +46,39 @@ Fais-le griller au four à 220 °C 35 min, en le retournant à mi-cuisson.
 Sers avec une salade de tomates et d'oignons.
 
 # CD1 | 75 | facile
-Fais dorer les cuisses de poulet dans une cocotte ; réserve.
-Fais revenir l'oignon et l'ail, ajoute les tomates et le piment.
-Ajoute la pâte de noix de palme délayée dans un peu d'eau, remets le poulet.
-Laisse mijoter 45 min à couvert en remuant de temps en temps.
+Fais dorer les cuisses de poulet avec l'oignon dans une cocotte.
+Ajoute l'ail, les tomates et le piment.
+Délaye la pâte de noix de palme dans de l'eau et verse-la sur le poulet.
+Laisse mijoter 40 à 45 min à couvert, en remuant de temps en temps.
 Sers avec le riz.
 
 # CD2 | 120 | moyen
-Fais cuire les feuilles de manioc 1 h dans de l'eau avec l'oignon et l'ail.
-Ajoute les aubergines en morceaux et le poisson fumé émietté.
-Verse l'huile de palme et laisse mijoter encore 30 min, jusqu'à ce que ce soit fondant.
+Pile les feuilles de manioc et fais-les bouillir au moins 10 à 15 min dans un grand volume d'eau avant de poursuivre la cuisson.
+Laisse-les cuire encore 45 min à 1 h, jusqu'à ce qu'elles soient tendres.
+Ajoute l'oignon, l'ail et les aubergines en morceaux.
+Ajoute l'huile de palme et le poisson fumé émietté, et laisse mijoter 30 min.
 Sers avec le riz.
 
-# SN1 | 90 | facile
-Émince les oignons et mélange-les avec le jus des citrons, la moutarde, l'ail et le piment ; fais mariner le poulet au moins 1 h.
-Fais dorer le poulet ; réserve.
-Fais fondre les oignons de la marinade 20 min à feu doux.
-Remets le poulet avec la marinade et un peu d'eau, et laisse mijoter 30 min.
+# SN1 | 90 | facile | Marinade 2 h à 1 nuit
+Émince beaucoup d'oignons et mélange-les avec le jus des citrons, l'ail, la moutarde et le piment ; fais mariner le poulet au moins 2 h, idéalement une nuit.
+Égoutte le poulet et fais-le dorer à la poêle, au gril ou au four.
+Fais confire longuement les oignons de la marinade à feu doux.
+Remets le poulet avec un peu d'eau et laisse mijoter 30 min, jusqu'à ce que la sauce soit fondante.
 Sers avec le riz.
 
-# SN2 | 90 | moyen
-Pile le persil, l'ail et le piment et glisse cette farce dans des entailles du poisson.
-Fais revenir l'oignon et le concentré de tomate, ajoute de l'eau et les légumes coupés en gros morceaux.
-Ajoute le poisson et laisse cuire 30 min ; retire le poisson et les légumes, et garde-les au chaud.
-Verse le riz rincé dans le bouillon et laisse-le cuire 25 min à couvert.
+# SN2 | 120 | moyen
+Pile le persil, l'ail, le piment et un peu d'oignon (le rof), et glisse-le dans des entailles du poisson.
+Fais dorer le poisson, puis fais revenir l'oignon et le concentré de tomate avec de l'eau pour faire la sauce.
+Fais cuire les légumes dans ce bouillon, des plus fermes aux plus tendres, avec le poisson ; retire-les au fur et à mesure et garde-les au chaud.
+Verse le riz brisé rincé dans le bouillon réduit et laisse-le cuire à couvert à feu doux, environ 25 min.
 Sers le riz avec le poisson et les légumes par-dessus.
 
-# SN3 | 120 | facile
-Fais dorer le bœuf en morceaux avec l'oignon.
-Ajoute les tomates, le piment et la pâte d'arachide délayée dans un peu d'eau.
-Couvre d'eau et laisse mijoter 1 h.
-Ajoute les carottes et la patate douce en morceaux, et laisse cuire 30 min de plus.
-Sers avec le riz.
+# SN3 | 135 | facile
+Fais dorer la viande en morceaux.
+Ajoute les oignons, l'ail, le concentré de tomate et les tomates, et laisse cuire 30 min.
+Délaye la pâte d'arachide dans un peu d'eau chaude, ajoute-la avec le piment et laisse mijoter 40 min en remuant souvent : elle accroche.
+Ajoute les carottes et la patate douce en morceaux pour les 30 dernières minutes.
+C'est prêt quand l'huile de l'arachide remonte en surface ; sers avec le riz.
 
 # US1 | 30 | facile
 Fais cuire les pâtes.
@@ -106,15 +109,15 @@ Sers avec les citrons.
 # AR1 | 60 | moyen
 Fais revenir l'oignon et le poivron, ajoute la viande, le cumin et le paprika ; laisse cuire 10 min.
 Ajoute les olives hachées et un œuf dur en petits dés, et laisse refroidir.
-Préchauffe le four à 200 °C ; découpe des disques de pâte.
+Préchauffe le four à 200 °C ; découpe des disques de pâte à empanadas (ou de pâte brisée).
 Garnis-les, replie en chausson et ferme les bords en torsade.
 Dore au jaune d'œuf et fais cuire 20 min.
 
-# BR1 | 180 | moyen | 1 nuit
-Fais tremper les haricots une nuit, puis fais-les cuire 1 h avec le laurier.
-Fais dorer les lardons, la viande en morceaux et les saucisses en rondelles.
-Ajoute l'oignon et l'ail, puis les haricots avec leur eau.
-Laisse mijoter 1 h 30, jusqu'à ce que ce soit bien fondant.
+# BR1 | 180 | moyen | Trempage 1 nuit
+Fais tremper les haricots une nuit (et dessale les viandes salées si tu en utilises).
+Fais dorer les lardons et le porc en morceaux, puis l'oignon et l'ail.
+Ajoute les haricots égouttés, le laurier et de l'eau à hauteur.
+Laisse mijoter 2 h 30 à feu doux, et ajoute les saucisses en rondelles en fin de cuisson.
 Sers avec le riz et des quartiers d'orange.
 
 # MX1 | 30 | facile
@@ -123,32 +126,33 @@ Fais sauter le poulet avec les épices tex-mex, puis ajoute les légumes et lais
 Écrase l'avocat avec un peu de sel.
 Réchauffe les tortillas et garnis-les de poulet, d'avocat et de crème.
 
-# VN1 | 60 | moyen
+# VN1 | 80 | moyen
 Fais tremper les vermicelles 5 min dans l'eau chaude et coupe-les.
 Mélange la chair à saucisse, les vermicelles, les carottes râpées, l'œuf et un peu de nuoc-mâm.
 Trempe chaque galette dans l'eau tiède, garnis-la d'un peu de farce et roule en serrant, en rabattant les côtés.
 Fais frire les nems 8 min dans l'huile chaude jusqu'à ce qu'ils soient dorés.
 Sers avec la salade, la menthe et du nuoc-mâm.
 
-# VN2 | 30 | facile
-Fais cuire les vermicelles, rince-les à l'eau froide.
-Coupe le bœuf en fines lamelles et fais-le sauter 2 min avec un peu de nuoc-mâm.
+# VN2 | 30 | facile | Marinade 30 min
+Coupe le bœuf en fines lamelles et fais-le mariner 30 min avec un peu de nuoc-mâm.
+Fais cuire les vermicelles et rince-les à l'eau froide.
 Prépare la sauce : nuoc-mâm, jus de citron vert, un peu de sucre et d'eau.
-Dans des bols, mets la salade, les vermicelles, les carottes et le concombre râpés, puis le bœuf.
-Parsème de cacahuètes, de menthe et de coriandre, et arrose de sauce.
+Fais sauter le bœuf 2 min à feu vif.
+Dans des bols, mets la salade, les vermicelles, les carottes et le concombre râpés, puis le bœuf ; parsème de cacahuètes concassées (pas pour les moins de 5 ans), de menthe et de coriandre, et arrose de sauce.
 
-# IN1 | 45 | facile
-Fais mariner le poulet en morceaux avec le yaourt, la moitié du garam masala et l'ail ; mets le riz à cuire.
-Fais dorer le poulet ; réserve.
+# IN1 | 45 | facile | Marinade 1 h à 1 nuit
+Fais mariner le poulet en morceaux avec le yaourt, la moitié du garam masala et l'ail, au moins 1 h (une nuit, c'est encore mieux).
+Mets le riz à cuire, et fais dorer le poulet ; réserve.
 Fais revenir l'oignon et le gingembre, ajoute le reste des épices et les tomates ; laisse cuire 10 min.
 Ajoute la crème et le poulet, et laisse mijoter 10 min.
 Sers avec le riz.
 
 # TH1 | 30 | facile
 Fais tremper les nouilles dans l'eau chaude 10 min et égoutte-les.
+Mélange la pâte de tamarin, le nuoc-mâm et un peu de sucre (de palme, ou de la cassonade) pour la sauce.
 Fais sauter les crevettes 2 min, pousse-les sur le côté et brouille les œufs.
-Ajoute les nouilles, la sauce soja, le nuoc-mâm et un peu de sucre, et mélange 2 min.
-Ajoute les pousses de soja, puis sers avec les cacahuètes, la coriandre et le citron vert.
+Ajoute les nouilles et la sauce, et mélange 2 min.
+Ajoute les pousses de soja, puis sers avec les cacahuètes concassées (pas pour les moins de 5 ans), la coriandre et le citron vert.
 
 # ES1 | 45 | facile
 Épluche les pommes de terre et coupe-les en fines lamelles ; émince l'oignon.
@@ -180,10 +184,11 @@ Fais revenir l'oignon, l'ail et le gingembre dans l'huile avec le garam masala.
 Ajoute les pois chiches, les tomates et le lait de coco, et laisse mijoter 15 min.
 Ajoute les épinards et laisse-les tomber 2 min ; sale.
 
-# VG05 | 50 | moyen
-Mixe les pois chiches égouttés avec l'oignon, le persil, la coriandre, le cumin et la farine de pois chiche.
+# VG05 | 50 | moyen | Trempage 12 à 24 h
+Fais tremper les pois chiches secs 12 à 24 h dans beaucoup d'eau, puis égoutte-les bien, sans les cuire.
+Mixe-les avec l'oignon, le persil, la coriandre, le cumin et un peu de farine de pois chiche.
 Forme de petites boulettes et aplatis-les un peu.
-Fais-les dorer dans l'huile chaude 3 min et égoutte-les.
+Fais-les dorer 3 à 4 min dans l'huile chaude et égoutte-les.
 Garnis les pitas de houmous, de falafels, de tomates et de concombre.
 
 # VG06 | 25 | facile
@@ -231,7 +236,7 @@ Ajoute les champignons émincés et laisse cuire 3 min.
 Délaye la pâte miso dans un peu de bouillon et verse-la dans la casserole.
 Ajoute le tofu en dés, les oignons nouveaux et la nori en lanières.
 
-# VG13 | 5 | facile | 1 nuit
+# VG13 | 5 | facile | Au frais 1 nuit
 Mélange les flocons d'avoine, les graines de chia et le lait d'avoine dans des bocaux.
 Ajoute la banane écrasée et mélange.
 Ferme et mets au frais toute la nuit.
@@ -242,7 +247,7 @@ Le matin, ajoute les fruits rouges.
 Fais chauffer un peu d'huile dans une poêle.
 Fais cuire de petites louches de pâte 2 min de chaque côté.
 
-# VG15 | 10 | facile | 2 h
+# VG15 | 10 | facile | Au frais 2 h
 Mélange les graines de chia avec le lait de coco.
 Remue après 10 min pour éviter les grumeaux, puis mets au frais au moins 2 h.
 Mixe la mangue ou coupe-la en dés, et dispose-la sur le pudding.
@@ -251,7 +256,7 @@ Mixe la mangue ou coupe-la en dés, et dispose-la sur le pudding.
 Dénoyaute les dattes.
 Mixe-les avec la poudre d'amande et le cacao jusqu'à obtenir une pâte.
 Forme des petites boules et roule-les dans la noix de coco.
-Garde-les au frais.
+Garde-les au frais ; pour les moins de 5 ans, coupe-les en petits morceaux.
 
 # VG17 | 45 | facile
 Préchauffe le four à 180 °C et huile un moule.
@@ -271,10 +276,10 @@ Fais cuire les lentilles 20 min à l'eau.
 Ajoute le riz rincé, le cumin, les lentilles égouttées et deux fois le volume du riz en eau.
 Laisse cuire 15 min à couvert ; sers avec les oignons frits par-dessus.
 
-# VG20 | 40 | facile
-Fouette la farine de pois chiche avec l'eau, un peu d'huile d'olive et une pincée de sel ; laisse reposer 30 min.
-Préchauffe le four au maximum avec une plaque huilée dedans.
-Verse une fine couche de pâte et fais cuire 8 min, jusqu'à ce que ce soit doré.
+# VG20 | 20 | facile | Repos de la pâte 1 à 2 h
+Fouette la farine de pois chiche avec l'eau, un peu d'huile d'olive et une pincée de sel, et laisse reposer 1 à 2 h.
+Préchauffe le four le plus chaud possible, avec une plaque huilée dedans.
+Verse une fine couche de pâte et fais cuire quelques minutes, jusqu'à ce que ce soit doré et grillé par endroits.
 Coupe en morceaux et poivre généreusement.
 
 # VG21 | 15 | facile

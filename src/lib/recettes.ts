@@ -381,10 +381,10 @@ const PHOTOS = new Set(['W07', 'Q09', 'Q29'])
 export const photoDe = (r: Recette) => (PHOTOS.has(r.id) ? `./art/recettes/${r.id}.webp` : null)
 
 /** Les recettes prêtes en 30 minutes environ (la revue des recettes, 30 nov. : un filtre « Rapide »). */
-// rapide : prête en 30 min au plus, sans repos (au frais, trempage), d'après le temps de sa préparation
+// rapide : prête en 30 min au plus, sans repos obligé (au frais, marinade, trempage), d'après sa préparation
 export const estRapide = (r: Recette) => {
   const p = preparationDe(r.id)
-  return !!p && p.minutes <= 30 && !p.repos
+  return !!p && p.minutes <= 30 && (!p.repos || p.reposFacultatif)
 }
 /** Les rapides : les plats d'abord, puis les entrées, puis les desserts. */
 export function recettesRapides(): Recette[] {

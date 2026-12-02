@@ -38,8 +38,10 @@ test('raclette pour 4, quiche pour 7, burgers, crêpes', () => {
   assert.equal(ligne(b, 'Steak haché').qte, '4')
   assert.equal(ligne(b, 'Pains burger').achat, '1 sachet de 4')
   const c = lignesDe(r('Q02'), 4)
-  assert.equal(ligne(c, 'Œufs').coche, false)
-  assert.equal(ligne(c, 'Crème fraîche').achat, '1 pot de 20 cl')
+  assert.equal(ligne(lignesDe(r('Q02'), 2), 'Œufs').coche, false) // 2 œufs : on en a sûrement
+  assert.equal(ligne(c, 'Œufs').coche, true) // 4 œufs : à acheter
+  // la vraie carbonara : la sauce, c'est les œufs, le fromage et l'eau des pâtes (pas de crème)
+  assert.equal(ligne(c, 'Crème fraîche'), undefined)
 })
 
 test('trouver une recette', () => {
@@ -191,7 +193,14 @@ test('les étapes : chaque recette a sa préparation, au tutoiement, et « rapid
       assert.ok(!/\b(vous|votre|vos)\b/i.test(e), `${x.nom} : « ${e} » vouvoie`)
       assert.ok(/[.!]$/.test(e), `${x.nom} : « ${e} » sans point final`)
     }
-    if (x.cat === 'bebe') assert.ok(!p.etapes.some((e) => /\bsale\b|\bsucre\b(?! ajouté)/i.test(e) && !/sans sel|sans sucre|sans ajouter de sucre/i.test(e)), `${x.nom} : du sel ou du sucre pour bébé`)
+    if (x.cat === 'bebe') {
+      // Santé publique France (« Pas à pas ») : sans sel ni sucre, l'huile crue hors du feu, tout bien cuit à cœur
+      assert.ok(!p.etapes.some((e) => /\bsale\b|\bsucre\b/i.test(e) && !/sans sel|sans sucre|sans ajouter de sucre/i.test(e)), `${x.nom} : du sel ou du sucre pour bébé`)
+      const a = (n) => x.ingredients.some((i) => i.nom === n)
+      if (a('Huile de colza') && !p.etapes.some((e) => /dans un peu d'huile/.test(e))) assert.ok(p.etapes.some((e) => /crue, hors du feu/.test(e)), `${x.nom} : l'huile pas crue`)
+      if (['Saumon', 'Colin', 'Cabillaud', 'Blanc de poulet', 'Viande hachée'].some(a)) assert.ok(p.etapes.some((e) => /à\scœur/.test(e)), `${x.nom} : pas « à cœur »`)
+      if (['Saumon', 'Colin', 'Cabillaud'].some(a)) assert.ok(p.etapes.some((e) => /arêtes/.test(e)), `${x.nom} : les arêtes`)
+    }
   }
   assert.equal(preparationDe('LISTE'), null)
   assert.equal(duree(45), '45 min')
@@ -200,4 +209,21 @@ test('les étapes : chaque recette a sa préparation, au tutoiement, et « rapid
   assert.equal(estRapide(r('Q09')), true)
   assert.equal(estRapide(r('D09')), false) // la mousse au chocolat : 3 h au frais
   assert.ok(recettesRapides().every((x) => x.cat !== 'bebe'))
+  // les repos à part (marinade, trempage, repos de pâte) ; « conseillé » ou « facultatif » n'empêchent pas « rapide »
+  assert.equal(preparationDe('SN1').repos, 'Marinade 2 h à 1 nuit')
+  assert.equal(preparationDe('W04').reposFacultatif, true)
+  assert.equal(estRapide(r('D01')), true)
+  assert.equal(estRapide(r('VN2')), false)
+  assert.equal(preparationDe('SN2').minutes, 120)
+  assert.equal(preparationDe('BE1').minutes, 210)
+  assert.ok(r('SN2').ingredients.some((i) => i.nom === 'Riz brisé'))
+  assert.ok(r('TH1').ingredients.some((i) => i.nom === 'Pâte de tamarin') && !r('TH1').ingredients.some((i) => i.nom === 'Sauce soja'))
+  // pas pour tout le monde : œufs crus, poisson cru, mayonnaise maison
+  const { attentionDe } = await loadTs('src/lib/etapes/index.ts')
+  assert.match(attentionDe(r('D09')), /^Œufs crus/)
+  assert.match(attentionDe(r('SG02')), /^Poisson cru/)
+  assert.match(attentionDe(r('KT07')), /^Mayonnaise maison/)
+  assert.equal(attentionDe(r('Q01')), null)
+  // des espaces insécables : rien ne part seul à la ligne
+  assert.ok(preparationDe('SG02').etapes[0].includes('«\u00a0à consommer cru\u00a0»'))
 })

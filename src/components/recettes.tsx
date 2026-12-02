@@ -1,4 +1,4 @@
-import { Baby, Bookmark, Check, CheckCheck, ChefHat, ChevronDown, ChevronRight, Clock, Minus, Moon, Plus, Search, SlidersHorizontal, Timer, UserPlus, Users, X } from 'lucide-react'
+import { Baby, Bookmark, Check, CheckCheck, ChefHat, ChevronDown, ChevronRight, CircleAlert, Clock, Hourglass, Minus, Plus, Search, SlidersHorizontal, Timer, UserPlus, Users, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { choc, select, success, tap } from '../lib/haptic'
 import { lookOf } from '../lib/look'
@@ -8,7 +8,7 @@ import { useSauvegardees } from '../lib/recettesSauvegardees'
 import { AGES_BEBE, convient, desAge, OBJECTIFS, PAS_POUR_BEBE, pastillesDe, pourAge, REGIMES, type Objectif, type Regime } from '../lib/regimes'
 import { useHome } from '../lib/store'
 import { Avatar, Btn, Segments, Sheet } from './ui'
-import { duree, preparationDe } from '../lib/etapes'
+import { attentionDe, duree, preparationDe } from '../lib/etapes'
 
 /** Le fond de la carte d'une recette, selon sa catégorie : des pastels doux, comme le reste de l'appli. */
 const FONDS: Record<Categorie, string> = {
@@ -22,7 +22,7 @@ const FONDS: Record<Categorie, string> = {
 }
 
 /** Dans une étape, les durées en gras (« 35 min », « 1 h 30 », « 10 à 12 min ») : on les repère d'un coup d'œil. */
-const RE_TEMPS = /(\d+(?: à \d+)? (?:min\b|h(?: \d+)?))/
+const RE_TEMPS = /(\d+(?:\sà\s\d+)?\s(?:min\b|h(?:\s\d+)?))/
 function avecTemps(texte: string) {
   return texte.split(RE_TEMPS).map((bout, i) => (i % 2 ? <b key={i} className="font-semibold">{bout}</b> : bout))
 }
@@ -238,8 +238,8 @@ export function RecetteSheet({ recette, onClose, onAjouter, dejaDansLaListe }: {
               </span>
               {prep.repos && (
                 <span className="flex items-center gap-1 rounded-full bg-[#F1EFF6] px-2.5 py-1 text-mini font-semibold text-encre">
-                  <Moon size={12} strokeWidth={2.8} aria-hidden="true" />
-                  Repos {prep.repos}
+                  <Hourglass size={12} strokeWidth={2.8} aria-hidden="true" />
+                  {prep.repos}
                 </span>
               )}
             </>
@@ -251,6 +251,14 @@ export function RecetteSheet({ recette, onClose, onAjouter, dejaDansLaListe }: {
             </span>
           ))}
         </div>
+      )}
+
+      {/* pas pour tout le monde (œufs crus, poisson cru…) : une ligne discrète, sans bloc de couleur */}
+      {attentionDe(recette) && (
+        <p className="mt-2.5 flex items-start gap-1.5 px-1 text-note text-brume">
+          <CircleAlert size={14} strokeWidth={2.6} className="mt-[3px] shrink-0" aria-hidden="true" />
+          <span>{attentionDe(recette)}</span>
+        </p>
       )}
 
       {prep && (
@@ -308,8 +316,8 @@ export function RecetteSheet({ recette, onClose, onAjouter, dejaDansLaListe }: {
               <p className="text-sous font-bold">
                 <span key={preparations} className="anim-pop inline-block">{preparations * (recette.parts ?? 4)}</span> portions
               </p>
-              {/* au frais : 24 h avec viande, poisson ou œuf ; 48 h pour les légumes et les fruits seuls */}
-              <p className="text-note text-brume">Au frais {!recette.regimes.includes('vegetarien') || recette.ingredients.some((i) => i.nom === 'Œufs') ? '24 h' : '48 h'}, ou au congélateur.</p>
+              {/* Santé publique France (« Pas à pas ») : 24 h au plus au réfrigérateur, 2 mois au plus au congélateur */}
+              <p className="text-note text-brume">Au frais 24 h maximum, ou 2 mois au congélateur.</p>
             </div>
             <span className="flex h-[44px] shrink-0 items-center rounded-full bg-remplissage p-0.5" role="group" aria-label="Préparations">
               <button type="button" onClick={() => (select(), setPreparations((n) => Math.max(1, n - 1)))} disabled={preparations <= 1} aria-label="Moins de portions" className="presse flex h-10 w-9 items-center justify-center rounded-full text-teinte-fonce disabled:opacity-30">
@@ -327,7 +335,7 @@ export function RecetteSheet({ recette, onClose, onAjouter, dejaDansLaListe }: {
           </button>
           {conseils && (
             <p className="anim-entre mt-1.5 px-1 text-note text-encre">
-              Ni sel ni sucre ajoutés, pas de miel avant 1 an, et tout bien cuit.{recette.ingredients.some((i) => i.nom === 'Huile de colza') && ' Une cuillère à café d’huile de colza dans chaque portion.'} Le rythme de bébé se voit avec ton médecin ou la PMI.
+              Cuisson à l’eau ou à la vapeur, sans sel (pas avant 3 ans) ni sucre, et pas de miel avant 1 an. Viande, poisson et œuf bien cuits à cœur, jamais de lait ni de fromage au lait cru.{recette.ingredients.some((i) => i.nom === 'Huile de colza') && ' L’huile s’ajoute crue, hors du feu : 1 cuillère à café par jour (2 après 1 an), en variant colza, noix et olive.'} Range-la dans une boîte en verre fermée. Le rythme de bébé se voit avec ton médecin ou la PMI.
               <span className="mt-1 block text-mini text-brume">D’après les repères de Santé publique France (Manger Bouger).</span>
             </p>
           )}
