@@ -228,3 +228,16 @@ test('les étapes : chaque recette a sa préparation, au tutoiement, et « rapid
   // des espaces insécables : rien ne part seul à la ligne
   assert.ok(preparationDe('SG02').etapes[0].includes('«\u00a0à consommer cru\u00a0»'))
 })
+
+test('les étapes en même temps : jamais la première, et pas de « pendant ce temps » en double (Elisa, 2 déc.)', async () => {
+  const { preparationDe } = await loadTs('src/lib/etapes/index.ts')
+  let n = 0
+  for (const x of LES_RECETTES.filter((y) => y.cat !== 'liste')) {
+    const p = preparationDe(x.id)
+    assert.equal(p.ensemble.length, p.etapes.length)
+    assert.equal(p.ensemble[0], false, `${x.nom} : la première étape ne peut pas être « en même temps »`)
+    p.ensemble.forEach((e, i) => e && (n++, assert.ok(!/^pendant ce temps|en même temps/i.test(p.etapes[i]), `${x.nom} : « ${p.etapes[i]} »`)))
+  }
+  assert.ok(n >= 50, `${n} étapes en même temps`)
+  assert.deepEqual(preparationDe('Q01').ensemble, [false, false, false, true, false])
+})

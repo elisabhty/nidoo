@@ -27,98 +27,47 @@ function avecTemps(texte: string) {
   return texte.split(RE_TEMPS).map((bout, i) => (i % 2 ? <b key={i} className="font-semibold">{bout}</b> : bout))
 }
 
-/** Les étapes, numérotées ; celles qui se font en même temps sont réunies (maquettes A, B, C : Elisa, 2 déc.). */
+/** Les étapes, numérotées ; celles qui se font en même temps sont réunies dans une carte « En même temps », leurs
+ *  numéros reliés par un trait (Elisa, 2 déc. : « ça c'est parfait »). */
 function Etapes({ prep, faites, basculer }: { prep: { etapes: string[]; ensemble: boolean[] }; faites: number[]; basculer: (i: number) => void }) {
-  let variante = 'a'
-  try {
-    variante = localStorage.getItem('nidoo.parallele') ?? 'a'
-  } catch {
-    /* rien */
-  }
   // les blocs : une étape, ou plusieurs à faire en même temps
   const blocs: number[][] = []
   prep.etapes.forEach((_, i) => (prep.ensemble[i] && blocs.length ? blocs[blocs.length - 1].push(i) : blocs.push([i])))
-  const rond = (i: number, petit = false) => {
+  const ligne = (i: number, extra = '') => {
     const faite = faites.includes(i)
     return (
-      <span
-        key={String(faite)}
-        className={`relative z-10 flex ${petit ? 'h-6 w-6 text-mini' : 'h-7 w-7 text-note'} shrink-0 items-center justify-center rounded-full font-extrabold tabular-nums transition-colors duration-200 ${faite ? 'coche-saut bg-teinte text-white' : petit ? 'bg-carte text-encre' : 'bg-[#F1EFF6] text-encre'}`}
-      >
-        {faite ? <Check size={petit ? 12 : 14} strokeWidth={3.2} /> : i + 1}
-      </span>
+      <button type="button" aria-pressed={faite} onClick={() => basculer(i)} className={`presse flex w-full items-start gap-3 text-left ${extra}`}>
+        <span
+          key={String(faite)}
+          className={`relative z-10 flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-note font-extrabold tabular-nums transition-colors duration-200 ${faite ? 'coche-saut bg-teinte text-white' : 'bg-[#F1EFF6] text-encre'}`}
+        >
+          {faite ? <Check size={14} strokeWidth={3.2} /> : i + 1}
+        </span>
+        <span className={`min-w-0 flex-1 pt-0.5 text-corps leading-snug transition-colors duration-300 ${faite ? 'text-brume' : 'text-encre'}`}>{avecTemps(prep.etapes[i])}</span>
+      </button>
     )
   }
-  const texte = (i: number) => <span className={`min-w-0 flex-1 pt-0.5 text-corps leading-snug transition-colors duration-300 ${faites.includes(i) ? 'text-brume' : 'text-encre'}`}>{avecTemps(prep.etapes[i])}</span>
-  const ligne = (i: number, extra = '') => (
-    <button type="button" aria-pressed={faites.includes(i)} onClick={() => basculer(i)} className={`presse flex w-full items-start gap-3 text-left ${extra}`}>
-      {rond(i)}
-      {texte(i)}
-    </button>
-  )
   const carte = 'rounded-[18px] bg-carte shadow-carte'
   return (
     <ol className="anim-entre mt-4 flex flex-col gap-2" aria-label="Étapes">
-      {blocs.map((b) => {
-        if (b.length === 1) return <li key={b[0]}>{ligne(b[0], `${carte} p-3.5`)}</li>
-        if (variante === 'a')
-          // A — réunies : une seule carte « En même temps », les numéros reliés par un trait
-          return (
-            <li key={b[0]} className={`${carte} px-3.5 pb-1 pt-2.5`} aria-label="En même temps">
-              <p className="mb-1 flex items-center gap-1.5 text-mini font-semibold text-brume">
-                <Split size={13} strokeWidth={2.6} aria-hidden="true" />
-                En même temps
-              </p>
-              {b.map((i, n) => (
-                <div key={i} className="relative">
-                  {n < b.length - 1 && <span className="absolute -bottom-4 left-[13px] top-9 w-0.5 rounded-full bg-[#E3DFEB]" aria-hidden="true" />}
-                  {ligne(i, `py-2.5 ${n ? 'border-t border-trait' : ''}`)}
-                </div>
-              ))}
-            </li>
-          )
-        if (variante === 'b')
-          // B — « Pendant ce temps » : la carte suivante en retrait, accrochée à la précédente par un coude
-          return (
-            <li key={b[0]} className="flex flex-col gap-2">
-              {ligne(b[0], `${carte} p-3.5`)}
-              {b.slice(1).map((i) => (
-                <div key={i} className="relative pl-6">
-                  <span className="absolute -top-2 bottom-1/2 left-[27px] w-3 rounded-bl-[10px] border-b-2 border-l-2 border-[#E3DFEB]" aria-hidden="true" />
-                  <button type="button" aria-pressed={faites.includes(i)} onClick={() => basculer(i)} className={`presse flex w-full items-start gap-3 text-left ${carte} p-3.5`}>
-                    {rond(i)}
-                    <span className="min-w-0 flex-1">
-                      <span className="mb-1 inline-flex items-center gap-1 rounded-full bg-[#F1EFF6] px-2 py-0.5 text-mini font-semibold text-encre">
-                        <Timer size={12} strokeWidth={2.6} aria-hidden="true" />
-                        Pendant ce temps
-                      </span>
-                      <span className="block">{texte(i)}</span>
-                    </span>
-                  </button>
-                </div>
-              ))}
-            </li>
-          )
-        // C — imbriquées : la tâche à faire pendant l'attente, dans la carte de l'étape qui attend
-        const attente = RE_TEMPS.exec(prep.etapes[b[0]])
-        return (
-          <li key={b[0]} className={`${carte} p-3.5`}>
-            {ligne(b[0])}
-            <div className="ml-10 mt-3 rounded-[14px] bg-fond px-3 pb-3 pt-2">
-              <p className="mb-1.5 flex items-center gap-1.5 text-mini font-semibold text-brume">
-                <Timer size={13} strokeWidth={2.6} aria-hidden="true" />
-                {attente ? `Pendant ces ${attente[1]}` : 'Pendant ce temps'}
-              </p>
-              {b.slice(1).map((i) => (
-                <button key={i} type="button" aria-pressed={faites.includes(i)} onClick={() => basculer(i)} className="presse flex w-full items-start gap-2.5 text-left">
-                  {rond(i, true)}
-                  {texte(i)}
-                </button>
-              ))}
-            </div>
+      {blocs.map((b) =>
+        b.length === 1 ? (
+          <li key={b[0]}>{ligne(b[0], `${carte} p-3.5`)}</li>
+        ) : (
+          <li key={b[0]} className={`${carte} px-3.5 pb-1 pt-2.5`} aria-label="En même temps">
+            <p className="mb-1 flex items-center gap-1.5 text-mini font-semibold text-brume">
+              <Split size={13} strokeWidth={2.6} aria-hidden="true" />
+              En même temps
+            </p>
+            {b.map((i, n) => (
+              <div key={i} className="relative">
+                {n < b.length - 1 && <span className="absolute -bottom-4 left-[13px] top-9 w-0.5 rounded-full bg-[#E3DFEB]" aria-hidden="true" />}
+                {ligne(i, `py-2.5 ${n ? 'border-t border-trait' : ''}`)}
+              </div>
+            ))}
           </li>
-        )
-      })}
+        ),
+      )}
       <li className="px-1 pt-1 text-mini text-brume">Touche une étape quand elle est faite.</li>
     </ol>
   )

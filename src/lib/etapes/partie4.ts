@@ -15,15 +15,15 @@ Sers avec les frites.
 
 # DE1 | 25 | facile
 Fais cuire les frites au four ou à la friteuse.
-Fais dorer les saucisses à la poêle et coupe-les en tronçons.
-Fais chauffer le ketchup avec le curry et un peu d'eau.
+& Fais dorer les saucisses à la poêle et coupe-les en tronçons.
+& Fais chauffer le ketchup avec le curry et un peu d'eau.
 Nappe les saucisses de sauce et saupoudre d'un peu de curry.
 
 # DE2 | 45 | facile
-Fais cuire les pommes de terre à l'eau 20 min, épluche-les et coupe-les en rondelles.
-Arrose-les tièdes de bouillon chaud et de vinaigre, ajoute l'oignon haché, un peu de moutarde, d'huile et les cornichons, sans mayonnaise.
-Aplatis les escalopes et sale-les.
-Passe-les dans la farine, l'œuf battu puis la chapelure, et fais-les dorer dans un bon fond d'huile 3 min de chaque côté.
+Fais cuire les pommes de terre à l'eau 20 min.
+& Aplatis les escalopes, sale-les et passe-les dans la farine, l'œuf battu puis la chapelure.
+Épluche les pommes de terre, coupe-les en rondelles et arrose-les tièdes de bouillon chaud et de vinaigre ; ajoute l'oignon haché, un peu de moutarde, d'huile et les cornichons, sans mayonnaise.
+Fais dorer les escalopes dans un bon fond d'huile 3 min de chaque côté.
 Sers avec des quartiers de citron et la salade de pommes de terre.
 
 # CI1 | 30 | facile
@@ -82,8 +82,8 @@ C'est prêt quand l'huile de l'arachide remonte en surface ; sers avec le riz.
 
 # US1 | 30 | facile
 Fais cuire les pâtes.
-Fais fondre le beurre, ajoute la farine, puis le lait en fouettant jusqu'à ce que ça épaississe.
-Ajoute le cheddar et le fromage râpé, et remue jusqu'à ce qu'ils fondent.
+& Fais fondre le beurre, ajoute la farine, puis le lait en fouettant jusqu'à ce que ça épaississe.
+& Ajoute le cheddar et le fromage râpé, et remue jusqu'à ce qu'ils fondent.
 Mélange avec les pâtes, et fais gratiner 10 min au four si tu veux.
 
 # US2 | 40 | facile
@@ -96,13 +96,13 @@ Laisse refroidir avant de couper en carrés.
 # US3 | 150 | facile
 Préchauffe le four à 150 °C.
 Sale les travers, enveloppe-les dans du papier aluminium et fais-les cuire 2 h.
+& Vers la fin, fais cuire les épis de maïs et les pommes de terre.
 Ouvre le papier, badigeonne de sauce barbecue et fais caraméliser 15 min à 220 °C.
-Fais cuire les épis de maïs et les pommes de terre en même temps.
 
 # UK1 | 35 | moyen
 Fais cuire les frites et les petits pois.
-Mélange la farine avec la bière froide et une pincée de sel : la pâte doit être lisse et épaisse.
-Coupe le poisson en morceaux, sèche-les et passe-les dans un peu de farine, puis dans la pâte.
+& Mélange la farine avec la bière froide et une pincée de sel : la pâte doit être lisse et épaisse.
+& Coupe le poisson en morceaux, sèche-les et passe-les dans un peu de farine, puis dans la pâte.
 Fais-les frire 5 min dans l'huile bien chaude et égoutte-les.
 Sers avec les citrons.
 
@@ -142,8 +142,9 @@ Dans des bols, mets la salade, les vermicelles, les carottes et le concombre râ
 
 # IN1 | 45 | facile | Marinade 1 h à 1 nuit
 Fais mariner le poulet en morceaux avec le yaourt, la moitié du garam masala et l'ail, au moins 1 h (une nuit, c'est encore mieux).
-Mets le riz à cuire, et fais dorer le poulet ; réserve.
+Fais dorer le poulet ; réserve.
 Fais revenir l'oignon et le gingembre, ajoute le reste des épices et les tomates ; laisse cuire 10 min.
+& Fais cuire le riz.
 Ajoute la crème et le poulet, et laisse mijoter 10 min.
 Sers avec le riz.
 
@@ -163,7 +164,8 @@ Fais cuire dans une poêle huilée 5 min, retourne à l'aide d'une assiette et f
 # VG01 | 35 | facile
 Préchauffe le four à 200 °C.
 Mets la feta au centre d'un plat et les tomates cerises et l'ail autour ; arrose d'huile d'olive.
-Fais cuire 25 min et fais cuire les pâtes pendant ce temps.
+Fais cuire 25 min.
+& Fais cuire les pâtes.
 Écrase la feta et les tomates, mélange avec les pâtes et un peu d'eau de cuisson, et ajoute le basilic.
 
 # VG02 | 10 | facile
@@ -174,14 +176,14 @@ Verse sur le concombre et parsème de sésame.
 # VG03 | 40 | facile
 Préchauffe le four à 200 °C.
 Coupe la patate douce en dés, mélange avec les pois chiches égouttés, le paprika et l'huile, et fais rôtir 25 min.
-Fais cuire le quinoa.
-Mélange le tahini avec le jus de citron et un peu d'eau.
+& Fais cuire le quinoa.
+& Mélange le tahini avec le jus de citron et un peu d'eau.
 Dans des bols, mets le quinoa, les légumes rôtis, le chou rouge émincé, l'avocat et la sauce.
 
 # VG04 | 30 | facile
-Mets le riz à cuire.
 Fais revenir l'oignon, l'ail et le gingembre dans l'huile avec le garam masala.
 Ajoute les pois chiches, les tomates et le lait de coco, et laisse mijoter 15 min.
+& Fais cuire le riz.
 Ajoute les épinards et laisse-les tomber 2 min ; sale.
 
 # VG05 | 50 | moyen | Trempage 12 à 24 h
@@ -192,8 +194,8 @@ Fais-les dorer 3 à 4 min dans l'huile chaude et égoutte-les.
 Garnis les pitas de houmous, de falafels, de tomates et de concombre.
 
 # VG06 | 25 | facile
-Mets le riz à cuire.
-Coupe le tofu en dés et fais-le dorer dans l'huile de sésame ; réserve.
+Fais cuire le riz.
+& Coupe le tofu en dés et fais-le dorer dans l'huile de sésame ; réserve.
 Fais sauter le brocoli en petits bouquets avec l'ail et le gingembre 5 min.
 Remets le tofu, ajoute le tamari et mélange.
 Parsème de sésame et sers avec le riz.
@@ -206,15 +208,16 @@ Termine par du coulis, la mozzarella et le parmesan.
 Fais cuire 40 min.
 
 # VG08 | 40 | facile
-Mets le riz à cuire.
 Fais revenir l'oignon et les poivrons dans l'huile avec le cumin, le paprika et le piment.
 Ajoute les tomates, les haricots et le maïs égouttés.
-Laisse mijoter 20 min, sale et sers avec le riz.
+Laisse mijoter 20 min ; sale.
+& Fais cuire le riz.
+Sers avec le riz.
 
 # VG09 | 25 | facile
-Fais cuire les pâtes.
 Fais rôtir les poivrons et les tomates cerises 15 min au four avec l'ail et l'huile d'olive.
-Mixe-les avec le cottage cheese et le parmesan jusqu'à obtenir une sauce lisse.
+& Fais cuire les pâtes.
+Mixe les légumes rôtis avec le cottage cheese et le parmesan jusqu'à obtenir une sauce lisse.
 Mélange avec les pâtes et un peu d'eau de cuisson.
 
 # VG10 | 45 | facile
@@ -225,8 +228,8 @@ Sers avec le riz.
 
 # VG11 | 40 | moyen
 Fais cuire le riz.
-Fais sauter séparément les carottes et les courgettes en bâtonnets, les champignons, et fais tomber les épinards.
-Fais blanchir les pousses de soja 1 min.
+& Fais sauter séparément les carottes et les courgettes en bâtonnets, les champignons, et fais tomber les épinards.
+& Fais blanchir les pousses de soja 1 min.
 Fais cuire les œufs au plat.
 Dans des bols, mets le riz, les légumes en petits tas et l'œuf ; sers avec le gochujang, l'huile et les graines de sésame.
 

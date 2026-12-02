@@ -3,7 +3,7 @@ export const ETAPES_5 = `
 # SG01 | 30 | facile
 Prends un saumon vendu « à consommer cru », ou congèle-le d'abord 24 h à −20 °C.
 Fais cuire le riz et assaisonne-le tiède avec un peu de vinaigre de riz.
-Coupe le saumon en dés et mélange-le avec un peu de tamari ; coupe l'avocat et le concombre, et fais cuire les edamame 3 min.
+& Coupe le saumon en dés et mélange-le avec un peu de tamari ; coupe l'avocat et le concombre, et fais cuire les edamame 3 min.
 Dans des bols, mets le riz, puis le saumon et les légumes en petits tas.
 Arrose de tamari et parsème de sésame.
 
@@ -15,15 +15,15 @@ Ajoute l'oignon rouge émincé, le piment et la coriandre ; sale.
 Sers tout de suite, bien frais.
 
 # SG03 | 25 | facile
-Mets le riz à cuire.
-Hache le poulet au couteau ou coupe-le en petits morceaux.
+Fais cuire le riz.
+& Hache le poulet au couteau ou coupe-le en petits morceaux.
 Fais revenir l'ail et le piment dans l'huile, ajoute le poulet et fais sauter 5 min.
 Ajoute le tamari et le nuoc-mâm, puis le basilic hors du feu.
 Sers avec le riz et un œuf au plat bien croustillant.
 
 # SG04 | 30 | facile
-Mets le riz à cuire.
-Fais chauffer la pâte de curry avec un peu de lait de coco jusqu'à ce qu'elle sente bon.
+Fais cuire le riz.
+& Fais chauffer la pâte de curry avec un peu de lait de coco jusqu'à ce qu'elle sente bon.
 Ajoute le poulet en lamelles et fais-le cuire 5 min.
 Verse le reste du lait de coco, ajoute les courgettes et les poivrons, et laisse mijoter 10 min.
 Ajoute le nuoc-mâm et le basilic, et sers avec le riz.
@@ -104,15 +104,13 @@ Ajoute la viande et nappe de sauce.
 # EQ01 | 40 | facile
 Préchauffe le four à 200 °C.
 Coupe les courgettes, les poivrons et l'oignon en morceaux, mélange-les avec l'huile et les herbes, et fais rôtir 25 min.
-Fais cuire le quinoa.
-Fais griller le poulet 5 min de chaque côté et coupe-le en tranches.
+& Fais cuire le quinoa.
+& Fais griller le poulet 5 min de chaque côté et coupe-le en tranches.
 
 # EQ02 | 40 | facile
 Fais cuire le riz complet.
-Préchauffe le four à 200 °C.
-Sur une feuille de papier cuisson, pose les carottes et les courgettes en fines lanières, puis le poisson.
-Ajoute une rondelle de citron, de l'aneth et un filet d'huile, et ferme bien la papillote.
-Fais cuire 15 min.
+& Préchauffe le four à 200 °C et prépare les papillotes : les carottes et les courgettes en fines lanières, le poisson, une rondelle de citron, de l'aneth et un filet d'huile.
+Ferme bien les papillotes et fais cuire 15 min.
 
 # EQ03 | 30 | facile
 Fais cuire les lentilles 20 min à l'eau avec les carottes en petits dés.
@@ -125,7 +123,7 @@ Ajoute les fruits rouges, les graines de chia et les amandes concassées.
 
 # EQ05 | 20 | facile
 Fais cuire les nouilles soba et rince-les à l'eau froide.
-Fais sauter les champignons, les carottes en lanières et le gingembre dans l'huile de sésame.
+& Fais sauter les champignons, les carottes en lanières et le gingembre dans l'huile de sésame.
 Ajoute le pak choï et les edamame et fais sauter 3 min.
 Ajoute les nouilles et le tamari et mélange.
 
@@ -144,19 +142,19 @@ Verse le bouillon bien chaud et ajoute les pousses de soja, la coriandre, la men
 
 # BB01 | 20 | facile
 Fais cuire les pâtes alphabet bien tendres dans l'eau, sans sel.
-Fais cuire le saumon et les petits pois environ 10 min à la vapeur : le saumon doit être opaque à cœur.
+& Fais cuire le saumon et les petits pois environ 10 min à la vapeur : le saumon doit être opaque à cœur.
 Émiette le saumon en retirant toutes les arêtes, et écrase les petits pois.
 Mélange avec les pâtes, puis ajoute une cuillère à café d'huile de colza crue, hors du feu.
 
 # BB02 | 40 | facile
 Fais cuire la patate douce et les carottes en morceaux 20 min à la vapeur ou à l'eau, sans sel.
-Fais cuire la viande en l'émiettant finement, sans sel, jusqu'à ce qu'il n'y ait plus de rose à cœur.
+& Fais cuire la viande en l'émiettant finement, sans sel, jusqu'à ce qu'il n'y ait plus de rose à cœur.
 Écrase les légumes avec le lait (entier ou de croissance) et une noisette de beurre.
 Mets la viande au fond d'un petit plat, couvre de purée et fais dorer 10 min au four.
 
 # BB03 | 30 | facile
 Fais cuire le riz bien tendre, sans sel.
-Fais cuire le poulet, les courgettes et les carottes en petits dés 15 min à la vapeur : le poulet doit être bien cuit à cœur.
+& Fais cuire le poulet, les courgettes et les carottes en petits dés 15 min à la vapeur : le poulet doit être bien cuit à cœur.
 Effiloche finement le poulet et écrase un peu les légumes fondants.
 Mélange le tout et ajoute une cuillère à café d'huile de colza crue, hors du feu, au moment de servir.
 
@@ -174,7 +172,7 @@ Ajoute une cuillère à café d'huile de colza crue, hors du feu.
 
 # BB06 | 25 | facile
 Fais cuire la pomme de terre et le brocoli 15 min à la vapeur, sans sel.
-Fais cuire le poisson 8 à 10 min à la vapeur, jusqu'à ce qu'il soit bien cuit à cœur, et retire toutes les arêtes.
+& Fais cuire le poisson 8 à 10 min à la vapeur, jusqu'à ce qu'il soit bien cuit à cœur, et retire toutes les arêtes.
 Écrase les légumes avec le lait (entier ou de croissance) et une noisette de beurre.
 Émiette le poisson à côté ou mélange-le à la purée.
 
@@ -214,7 +212,7 @@ Ajoute une cuillère à café d'huile de colza crue, hors du feu.
 
 # DV06 | 30 | facile
 Épluche la butternut et la pomme de terre et coupe-les en dés ; fais-les cuire 20 min à la vapeur, sans sel.
-Fais cuire le poulet à la vapeur en même temps, jusqu'à ce qu'il soit bien cuit à cœur.
+& Fais cuire le poulet à la vapeur, jusqu'à ce qu'il soit bien cuit à cœur.
 Mixe le poulet à part, puis mélange-le à la purée de légumes mixée bien lisse.
 Ajoute une cuillère à café d'huile de colza crue, hors du feu.
 
@@ -226,7 +224,7 @@ Ajoute une cuillère à café d'huile de colza crue, hors du feu.
 
 # DV08 | 25 | facile
 Fais cuire l'œuf au moins 10 min dans l'eau bouillante : le jaune doit être bien pris.
-Fais cuire les courgettes et la pomme de terre en dés 15 à 20 min à la vapeur, sans sel.
+& Fais cuire les courgettes et la pomme de terre en dés 15 à 20 min à la vapeur, sans sel.
 Mixe les légumes, puis ajoute la part d'œuf dur adaptée à son âge, hachée ou écrasée.
 Ajoute une cuillère à café d'huile de colza crue, hors du feu.
 
@@ -238,7 +236,7 @@ Ajoute une cuillère à café d'huile de colza crue, hors du feu.
 
 # DV10 | 30 | facile
 Fais cuire les carottes et les courgettes en dés et le poulet 20 min à la vapeur, sans sel : le poulet doit être bien cuit à cœur.
-Fais gonfler la semoule fine dans de l'eau chaude non salée.
+& Fais gonfler la semoule fine dans de l'eau chaude non salée.
 Hache finement le poulet et écrase les légumes à la fourchette.
 Mélange le tout et ajoute une cuillère à café d'huile de colza crue, hors du feu.
 

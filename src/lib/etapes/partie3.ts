@@ -22,8 +22,8 @@ Sers avec les pâtes.
 
 # W17 | 60 | facile
 Fais cuire les pommes de terre épluchées 20 min à l'eau salée.
-Fais réchauffer le confit, retire la peau et les os, effiloche la viande.
-Fais revenir les échalotes dans un peu de graisse de canard et mélange-les à la viande.
+& Fais réchauffer le confit, retire la peau et les os, effiloche la viande.
+& Fais revenir les échalotes dans un peu de graisse de canard et mélange-les à la viande.
 Écrase les pommes de terre avec le lait chaud et le beurre.
 Mets le canard dans un plat, couvre de purée, parsème de chapelure et fais gratiner 20 min à 200 °C.
 
@@ -249,7 +249,7 @@ Fais-les dorer dans l'huile chaude et égoutte-les sur du papier absorbant.
 
 # DZ4 | 70 | moyen
 Fais cuire le riz 10 min.
-Coupe les courgettes en tronçons et creuse-les.
+& Coupe les courgettes en tronçons et creuse-les.
 Mélange la viande avec le riz, l'oignon, l'ail, le persil, la cannelle et un œuf ; farcis les courgettes.
 Mets-les dans une cocotte avec les pois chiches, un filet d'huile d'olive et un peu d'eau.
 Laisse mijoter 40 min à couvert.
@@ -288,7 +288,7 @@ Ajoute les petits pois 10 min avant la fin.
 
 # FR3 | 25 | facile
 Fais cuire les frites au four ou à la friteuse.
-Sors les steaks un peu avant, sale-les juste avant la cuisson.
+& Sors les steaks un peu avant, sale-les juste avant la cuisson.
 Saisis-les dans une poêle très chaude 2 à 3 min de chaque côté selon la cuisson voulue.
 Laisse-les reposer 2 min et sers avec les frites, la salade et la moutarde.
 

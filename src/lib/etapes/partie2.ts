@@ -185,10 +185,10 @@ Verse la crème, mélange et laisse chauffer 2 min.
 Parsème de fromage râpé et sers.
 
 # Q32 | 30 | facile
-Mets le riz à cuire.
 Fais revenir l'oignon, l'ail et le gingembre hachés avec le curry.
 Ajoute les lentilles rincées, les tomates concassées, le lait de coco et un peu d'eau.
 Laisse cuire 15 à 20 min en remuant, jusqu'à ce que les lentilles soient fondantes ; sale.
+& Fais cuire le riz.
 Sers avec le riz.
 
 # Q33 | 40 | facile
@@ -199,8 +199,8 @@ Fais-les dorer dans un fond d'huile 3 min de chaque côté, ou 15 min au four à
 
 # Q34 | 25 | facile
 Fais cuire les pâtes.
-Coupe le saumon en dés et fais-le cuire 3 min à la poêle.
-Ajoute la crème, le zeste et un peu de jus de citron, l'aneth, du sel et du poivre.
+& Coupe le saumon en dés et fais-le cuire 3 min à la poêle.
+& Ajoute la crème, le zeste et un peu de jus de citron, l'aneth, du sel et du poivre.
 Mélange avec les pâtes égouttées.
 
 # Q35 | 70 | facile
@@ -211,19 +211,19 @@ Couvre et laisse mijoter 40 min à feu doux.
 
 # Q36 | 25 | facile
 Fais cuire les pâtes, rince-les à l'eau froide et égoutte-les.
-Coupe les tomates cerises en deux, la mozzarella et le jambon en dés.
+& Coupe les tomates cerises en deux, la mozzarella et le jambon en dés.
 Mélange avec le maïs, le basilic, l'huile d'olive et le vinaigre ; sale et poivre.
 Garde au frais jusqu'au repas.
 
 # Q37 | 15 | facile
 Fais cuire les pâtes.
-Coupe les tomates cerises en deux.
+& Coupe les tomates cerises en deux.
 Mélange les pâtes égouttées avec le pesto et un peu d'eau de cuisson.
 Ajoute les tomates et le parmesan.
 
 # Q38 | 30 | facile
-Mets le riz à cuire.
-Fais dorer les escalopes 3 min de chaque côté ; sale, poivre et réserve.
+Fais cuire le riz.
+& Fais dorer les escalopes 3 min de chaque côté ; sale, poivre et réserve.
 Dans la même poêle, fais revenir l'oignon et les champignons émincés.
 Ajoute la crème, remets les escalopes et laisse mijoter 5 min.
 
@@ -255,21 +255,21 @@ Arrose d'huile d'olive et fais cuire 50 min.
 
 # Q43 | 60 | facile
 Préchauffe le four à 180 °C et fais cuire le riz 10 min.
-Fais revenir l'oignon et l'ail, puis la viande hachée avec le paprika ; ajoute le riz et la moitié du coulis.
-Coupe le haut des poivrons, épépine-les et farcis-les.
-Mets-les dans un plat avec le reste du coulis, parsème de fromage.
-Fais cuire 35 min.
+& Fais revenir l'oignon et l'ail, puis la viande hachée avec le paprika.
+& Coupe le haut des poivrons et épépine-les.
+Mélange la viande avec le riz et la moitié du coulis, et farcis les poivrons.
+Mets-les dans un plat avec le reste du coulis, parsème de fromage et fais cuire 35 min.
 
 # Q44 | 60 | facile
 Préchauffe le four à 180 °C et fais cuire le riz 10 min.
-Coupe les courgettes en deux et creuse-les ; hache la chair.
+& Coupe les courgettes en deux et creuse-les ; hache la chair.
 Mélange la chair à saucisse, la chair des courgettes, l'oignon, l'ail, le riz, l'œuf et le thym.
 Garnis les courgettes, parsème de chapelure et de fromage, arrose d'huile.
 Fais cuire 35 min.
 
 # Q45 | 75 | facile
 Fais cuire les pommes de terre 40 min au four à 200 °C (ou 20 min à l'eau).
-Fais revenir l'oignon et la viande hachée ; sale et poivre.
+& Fais revenir l'oignon et la viande hachée ; sale et poivre.
 Coupe un chapeau à chaque pomme de terre et creuse-les ; écrase la chair avec le beurre, la crème et la viande.
 Remplis les pommes de terre, couvre de fromage et fais gratiner 15 min ; parsème de persil.
 

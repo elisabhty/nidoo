@@ -7,26 +7,27 @@ export const ETAPES_1 = `
 Pèle et hache finement l'oignon, l'ail et les carottes.
 Fais-les revenir 5 min dans l'huile d'olive, puis ajoute la viande hachée et laisse-la dorer en l'émiettant.
 Verse les tomates concassées et les herbes de Provence, sale, poivre, et laisse mijoter 20 min à feu doux (1 h 30 si tu as le temps, c'est encore meilleur).
-Fais cuire les spaghetti dans une grande casserole d'eau bouillante salée, le temps indiqué sur le paquet.
+& Fais cuire les spaghetti dans une grande casserole d'eau bouillante salée, le temps indiqué sur le paquet.
 Égoutte-les, nappe de sauce et sers avec le parmesan râpé.
 
 # Q02 | 20 | facile
 Fais cuire les pâtes dans l'eau bouillante salée.
-Pendant ce temps, fais dorer les lardons à sec dans une poêle.
-Bats les jaunes d'œufs (et un œuf entier) avec la moitié du parmesan et beaucoup de poivre.
+& Fais dorer les lardons à sec dans une poêle.
+& Bats les jaunes d'œufs (et un œuf entier) avec la moitié du parmesan et beaucoup de poivre.
 Égoutte les pâtes en gardant de l'eau de cuisson ; hors du feu, mélange-les avec les lardons et leur gras, puis avec les œufs, en ajoutant un peu d'eau de cuisson jusqu'à ce que la sauce soit crémeuse.
 Sers aussitôt avec le reste de parmesan.
 
 # Q03 | 40 | facile
 Préchauffe le four à 200 °C et fais cuire les pâtes 2 min de moins qu'indiqué.
-Coupe le jambon en dés.
+& Coupe le jambon en dés.
 Mélange les pâtes égouttées avec le jambon, la crème fraîche, un peu de lait, la muscade, du sel et du poivre.
 Verse dans un plat beurré, couvre de fromage râpé et fais gratiner 20 min.
 
 # Q04 | 60 | facile
-Fais cuire les pommes de terre épluchées 20 min dans l'eau salée, puis écrase-les avec le beurre et le lait chaud, et une pointe de muscade.
-Fais revenir l'oignon haché, ajoute la viande hachée et laisse cuire 10 min ; sale et poivre.
-Préchauffe le four à 200 °C.
+Fais cuire les pommes de terre épluchées 20 min dans l'eau salée.
+& Fais revenir l'oignon haché, ajoute la viande hachée et laisse cuire 10 min ; sale et poivre.
+& Préchauffe le four à 200 °C.
+Écrase les pommes de terre avec le beurre, le lait chaud et une pointe de muscade.
 Étale la viande dans un plat, couvre de purée, parsème de fromage râpé.
 Fais gratiner 20 min.
 
@@ -57,11 +58,11 @@ Fais rôtir environ 1 h 15 en arrosant le poulet de son jus toutes les 20 min.
 Laisse reposer 10 min avant de découper.
 
 # Q09 | 30 | facile
-Mets le riz à cuire.
 Coupe le poulet en morceaux et l'oignon en lamelles.
 Fais dorer l'oignon dans l'huile, ajoute le poulet et laisse-le colorer 5 min.
 Saupoudre de curry, verse le lait de coco, sale et laisse mijoter 15 min.
-Sers avec le riz.
+& Fais cuire le riz.
+Sers le poulet avec le riz.
 
 # Q10 | 50 | facile
 Fais revenir l'oignon et le poivron émincés dans un peu d'huile.
@@ -79,10 +80,11 @@ Couvre de fromage râpé et fais cuire 40 min.
 
 # Q12 | 40 | moyen
 Fais chauffer le bouillon et garde-le frémissant.
+& Fais sauter les champignons émincés dans un peu de beurre ; réserve.
 Fais revenir les échalotes hachées dans la moitié du beurre, ajoute le riz et remue jusqu'à ce qu'il devienne nacré.
 Verse le vin blanc et laisse-le s'évaporer.
 Ajoute le bouillon louche par louche, en remuant, en attendant qu'il soit absorbé avant la suivante (18 min environ).
-Fais sauter les champignons émincés à part ; ajoute-les à la fin avec le reste du beurre et le parmesan.
+Ajoute les champignons à la fin avec le reste du beurre et le parmesan.
 
 # Q13 | 25 | facile
 Fais cuire le riz la veille ou laisse-le bien refroidir.
@@ -91,17 +93,18 @@ Fais revenir l'oignon haché dans l'huile, ajoute les petits pois et le jambon e
 Ajoute le riz, mélange à feu vif 5 min, puis la sauce soja et l'omelette.
 
 # Q14 | 30 | facile
-Préchauffe le four à 200 °C et mets le riz à cuire.
+Préchauffe le four à 200 °C.
 Coupe les courgettes en fines rondelles.
 Pour chaque papillote, pose sur du papier cuisson des courgettes, un pavé de saumon, une rondelle de citron, de l'aneth, un filet d'huile, du sel et du poivre.
 Ferme bien et fais cuire 15 min.
-Sers avec le riz et le reste du citron.
+& Fais cuire le riz.
+Sers avec le reste du citron.
 
 # Q15 | 40 | facile
-Fais cuire les pommes de terre et écrase-les en purée avec le beurre et le lait chaud.
-Coupe le poisson en bâtonnets, sale-les.
-Passe-les dans la farine, puis dans l'œuf battu, puis dans la chapelure.
-Fais-les dorer 3 min de chaque côté dans un peu de beurre ou d'huile.
+Fais cuire les pommes de terre 20 min à l'eau.
+& Coupe le poisson en bâtonnets, sale-les, et passe-les dans la farine, puis dans l'œuf battu, puis dans la chapelure.
+Écrase les pommes de terre en purée avec le beurre et le lait chaud.
+Fais dorer le poisson 3 min de chaque côté dans un peu de beurre ou d'huile.
 Sers avec la purée et des quartiers de citron.
 
 # Q16 | 40 | facile
@@ -148,8 +151,8 @@ Garnis-les de viande, de tomates, de salade, de fromage râpé et d'une cuillèr
 
 # Q23 | 35 | facile
 Fais cuire les frites au four ou à la friteuse.
-Coupe les tomates et l'oignon en rondelles.
-Fais cuire les steaks à la poêle 2 à 3 min de chaque côté ; pose le cheddar dessus à la fin pour qu'il fonde.
+& Coupe les tomates et l'oignon en rondelles.
+& Fais cuire les steaks à la poêle 2 à 3 min de chaque côté ; pose le cheddar dessus à la fin pour qu'il fonde.
 Toaste les pains, garnis-les de ketchup, de salade, de tomate, d'oignon et du steak.
 Sers avec les frites.
 
@@ -196,8 +199,8 @@ Replie les bords quand le blanc est pris, et sers aussitôt.
 Fais dorer les morceaux de poulet dans un faitout avec l'oignon émincé et le ras el hanout.
 Ajoute les tomates concassées, le bouillon et de l'eau, puis les carottes et les navets en tronçons ; laisse cuire 40 min.
 Ajoute les courgettes et les pois chiches et poursuis 20 min.
-Fais griller les merguez à part.
-Prépare la semoule : verse dessus le même volume d'eau bouillante salée avec un filet d'huile, couvre 5 min, puis égraine.
+& Fais griller les merguez.
+& Prépare la semoule : verse dessus le même volume d'eau bouillante salée avec un filet d'huile, couvre 5 min, puis égraine.
 Sers la semoule avec les légumes, le bouillon, le poulet et les merguez.
 
 # W02 | 75 | facile
@@ -210,7 +213,7 @@ Sers avec la semoule.
 # W03 | 180 | moyen
 Mets la viande dans une cocotte, couvre d'eau froide, porte à ébullition 5 min et écume.
 Ajoute les carottes, l'oignon, le bouquet garni et le fond de veau, et laisse mijoter 1 h 30 à 2 h à feu doux.
-Fais cuire les champignons à part avec un peu de beurre ; mets le riz à cuire.
+& Vers la fin, fais cuire les champignons avec un peu de beurre et mets le riz à cuire.
 Prépare un roux : beurre fondu et farine, puis du bouillon filtré en fouettant, jusqu'à ce que la sauce nappe.
 Hors du feu, lie avec la crème, le jaune d'œuf et un filet de citron, ajoute la viande et les légumes, et réchauffe sans faire bouillir.
 
@@ -219,7 +222,8 @@ Si tu as le temps, fais mariner la viande la veille dans le vin rouge avec les c
 Fais dorer les lardons, puis la viande égouttée ; saupoudre de farine et remue 1 min.
 Mouille avec le vin et le bouillon, ajoute l'ail, les carottes et le bouquet garni, et laisse réduire un peu.
 Couvre et laisse mijoter 2 h 30 à feu très doux.
-Ajoute les champignons et les oignons en fin de cuisson, et sers avec les pommes de terre cuites à l'eau.
+& Vers la fin, fais cuire les pommes de terre à l'eau.
+Ajoute les champignons et les oignons en fin de cuisson, et sers avec les pommes de terre.
 
 # W05 | 240 | facile
 Mets le plat de côtes dans une grande marmite, couvre d'eau froide, porte à ébullition et écume.
@@ -236,8 +240,8 @@ Ajoute les carottes en rondelles et poursuis 1 h à 1 h 30, jusqu'à ce que la v
 
 # W07 | 60 | facile
 Fais cuire les pommes de terre environ 15 min à la vapeur, épluche-les et coupe-les en rondelles.
-Préchauffe le four à 200 °C.
-Fais revenir les oignons émincés et les lardons, puis déglace avec un peu de vin blanc.
+& Préchauffe le four à 200 °C.
+& Fais revenir les oignons émincés et les lardons, puis déglace avec un peu de vin blanc.
 Dans un plat, alterne pommes de terre et lardons-oignons.
 Coupe le reblochon en deux dans l'épaisseur, pose-le croûte vers le haut, et fais cuire environ 20 min.
 
@@ -260,10 +264,11 @@ Ajoute les pommes de terre épluchées et les saucisses de Montbéliard ; poursu
 Ajoute les saucisses de Strasbourg pour les 10 dernières minutes, et sers bien chaud avec de la moutarde.
 
 # W11 | 30 | facile
-Gratte et rince les moules, jette celles qui restent ouvertes.
+Fais cuire les frites au four ou à la friteuse.
+& Gratte et rince les moules, jette celles qui restent ouvertes.
 Fais fondre le beurre dans une grande casserole avec les échalotes hachées.
 Ajoute les moules et le vin blanc, couvre et fais cuire à feu vif 5 à 7 min en secouant, jusqu'à ce qu'elles s'ouvrent.
-Parsème de persil et sers avec les frites cuites à part.
+Parsème de persil et sers avec les frites.
 
 # W12 | 70 | moyen
 Fais dorer le poulet dans une grande poêle à l'huile d'olive, puis le chorizo, l'oignon, le poivron et les encornets.
