@@ -460,13 +460,13 @@ function GrandMinuteur({ cle, attente, titre }: { cle: string; attente: Attente;
           </button>
         )}
         {m && !fini && (
-          <button type="button" onClick={() => (select(), enPause ? reprendre(cle, titre, annonce) : mettreEnPause(cle))} className="presse inline-flex min-h-[48px] items-center gap-2 rounded-full bg-[#F1EFF6] px-5 text-sous font-bold text-encre">
+          <button type="button" onClick={() => (select(), enPause ? reprendre(cle, titre, annonce) : mettreEnPause(cle))} className="presse inline-flex min-h-[48px] items-center gap-2 rounded-full bg-carte px-5 text-sous font-bold text-encre shadow-carte">
             {enPause ? <Play size={16} strokeWidth={2.8} aria-hidden="true" /> : <Pause size={16} strokeWidth={2.8} aria-hidden="true" />}
             {enPause ? 'Reprendre' : 'Pause'}
           </button>
         )}
         {m && (
-          <button type="button" onClick={() => (tap(), arreter(cle))} aria-label={fini ? 'Arrêter la sonnerie' : 'Arrêter le minuteur'} className="presse inline-flex min-h-[48px] items-center gap-2 rounded-full bg-[#F1EFF6] px-5 text-sous font-bold text-encre">
+          <button type="button" onClick={() => (tap(), arreter(cle))} aria-label={fini ? 'Arrêter la sonnerie' : 'Arrêter le minuteur'} className="presse inline-flex min-h-[48px] items-center gap-2 rounded-full bg-carte px-5 text-sous font-bold text-encre shadow-carte">
             {fini ? <Check size={16} strokeWidth={3} aria-hidden="true" /> : <X size={16} strokeWidth={2.8} aria-hidden="true" />}
             {fini ? 'OK' : 'Arrêter'}
           </button>
@@ -912,13 +912,14 @@ function ModeCuisine({ recette, prep, lignes, personnes, faites, cocher, bascule
           <span className="h-11 w-11 shrink-0" />
         )}
       </div>
-      {/* une barre par page : pleine quand c'est fait, à moitié sur celle où l'on est (plus épaisse), vide si on l'a sautée */}
+      {/* une barre par page, toutes de la même épaisseur (Elisa, 2 déc. : plus épaisse, celle en cours faisait « deux
+          barres » sur l'iPhone) : pleine quand c'est fait, à moitié sur celle où l'on est, vide si on l'a sautée */}
       <div className="flex gap-1 px-5" aria-hidden="true">
         {blocs.map((x, n) => {
           const k = x.filter((i) => faites.includes(i)).length
           const part = k === x.length ? 1 : n === page ? 0.5 + (0.5 * k) / x.length : k / x.length
           return (
-            <span key={n} className={`h-1.5 flex-1 overflow-hidden rounded-full bg-[#E3DFEB] transition-transform duration-300 ${n === page ? 'scale-y-[1.6]' : ''}`}>
+            <span key={n} className="h-1.5 flex-1 overflow-hidden rounded-full bg-[#E3DFEB]">
               <span className="block h-full rounded-full bg-teinte transition-[width] duration-500" style={{ width: `${part * 100}%` }} />
             </span>
           )
