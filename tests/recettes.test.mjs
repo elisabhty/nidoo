@@ -288,3 +288,53 @@ test('anti-inflammatoire : poissons gras, légumes, légumes secs, épices… et
   const n = LES_RECETTES.filter((x) => x.objectifs.includes('antiinflammatoire')).length
   assert.ok(n >= 20 && n <= 45, `${n} recettes`)
 })
+
+test('les astuces : accrochées à une vraie étape, 3 au plus, au « tu », et rien d’interdit pour bébé (Elisa, 2 déc.)', async () => {
+  const { preparationDe } = await loadTs('src/lib/etapes/index.ts')
+  const { astucesBrutes, astucesPour, etapeDeLAncre, LIBELLE_ASTUCE } = await loadTs('src/lib/etapes/astuces.ts')
+  const ids = new Set(LES_RECETTES.map((x) => x.id))
+  let n = 0
+  for (const [id, l] of astucesBrutes()) {
+    assert.ok(ids.has(id), `${id} : des astuces pour une recette inconnue`)
+    const p = preparationDe(id)
+    assert.ok(l.length >= 1 && l.length <= 3, `${id} : ${l.length} astuces`)
+    for (const a of l) {
+      n++
+      assert.ok(etapeDeLAncre(a.ancre, p.etapes) >= 0, `${id} : « ${a.ancre} » ne trouve pas son étape`)
+      assert.ok(LIBELLE_ASTUCE[a.cat], `${id} : catégorie inconnue`)
+      assert.ok(!/\b(vous|votre|vos)\b/i.test(a.texte), `${id} : « ${a.texte} » vouvoie`)
+      assert.ok(/[.!]$/.test(a.texte), `${id} : « ${a.texte} » sans point final`)
+      assert.ok(a.texte.split(/\s+/).length <= 26, `${id} : « ${a.texte} » trop long`)
+      if (r(id).cat === 'bebe')
+        assert.ok(!/\bsel\b|\bsucre\b|\bsucrer\b|miel|bouillon cube|\bcube\b/i.test(a.texte.replace(/sans sel/g, '')), `${id} : « ${a.texte} » pas pour bébé`)
+    }
+  }
+  assert.ok(n >= 280, `${n} astuces`)
+  assert.ok(astucesBrutes().size >= 210)
+  // la moutarde sur le fond de la quiche, sous la première étape, et à ajouter aux courses
+  const q = astucesPour('Q05', preparationDe('Q05').etapes)
+  assert.ok(q.some((a) => a.etape === 0 && /moutarde/.test(a.texte) && a.ajouts.includes('Moutarde')))
+  // le poisson cru : 7 jours au congélateur (ANSES), plus 24 h à −20 °C
+  assert.ok(preparationDe('SG01').etapes[0].includes('7 jours au congélateur'))
+})
+
+test('les ustensiles : on sait toujours dans quoi fouetter, battre ou faire revenir (Elisa, 2 déc. : « fouetter dans quoi ? »)', async () => {
+  const { preparationDe, idsAvecEtapes } = await loadTs('src/lib/etapes/index.ts')
+  for (const id of idsAvecEtapes())
+    for (const e of preparationDe(id).etapes) {
+      if (/^(fouette|bats)\b/i.test(e)) assert.fail(`${id} : « ${e} » sans récipient`)
+      if (/^Mélange (la farine|le beurre|les œufs)/.test(e)) assert.fail(`${id} : « ${e} » sans saladier`)
+    }
+  assert.ok(preparationDe('Q05').etapes.some((e) => e.startsWith('Dans un saladier, fouette les œufs')))
+})
+
+test('les quantités en cuisine : ½ plutôt que 0,5 (Elisa, 2 déc.)', async () => {
+  const { fraction } = await loadTs('src/lib/recettes.ts')
+  assert.equal(fraction(0.5), '½')
+  assert.equal(fraction(1.5), '1½')
+  assert.equal(fraction(2), '2')
+  assert.equal(fraction(0.25), '¼')
+  assert.equal(fraction(2.75), '2¾')
+  const bolo = lignesDe(r('Q01'), 1, 1)
+  assert.ok(bolo.lignes.every((l) => !/\d,5 pi/.test(l.besoin)), bolo.lignes.map((l) => l.besoin).join(' / '))
+})

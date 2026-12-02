@@ -8,7 +8,7 @@ Verse dans le moule et fais cuire 35 min.
 
 # D05 | 30 | facile
 Préchauffe le four à 180 °C.
-Mélange le beurre mou avec la cassonade, puis l'œuf et la vanille.
+Dans un saladier, mélange le beurre mou avec la cassonade, puis l'œuf et la vanille.
 Ajoute la farine et la levure, puis les pépites de chocolat.
 Forme des boules, espace-les bien sur une plaque et aplatis-les un peu.
 Fais cuire 10 à 12 min : ils durcissent en refroidissant.
@@ -16,7 +16,7 @@ Fais cuire 10 à 12 min : ils durcissent en refroidissant.
 # D06 | 45 | facile
 Préchauffe le four à 180 °C.
 Épluche les pommes, coupe-les en dés et mets-les dans un plat avec la cannelle et le sucre vanillé.
-Sable la farine, la cassonade et le beurre froid du bout des doigts.
+Dans un saladier, sable la farine, la cassonade et le beurre froid du bout des doigts.
 Répartis sur les pommes et fais cuire 30 min.
 
 # D07 | 50 | facile
@@ -27,46 +27,46 @@ Fais cuire 35 min.
 
 # D08 | 30 | facile | Au frais 4 h
 Prépare un café fort, laisse-le refroidir et ajoute l'amaretto.
-Sépare les blancs des jaunes ; fouette les jaunes avec le sucre et le sucre vanillé jusqu'à ce qu'ils blanchissent, puis ajoute le mascarpone.
-Monte les blancs en neige et incorpore-les délicatement.
-Trempe rapidement les biscuits dans le café et alterne couches de biscuits et de crème.
+Sépare les blancs des jaunes ; dans un saladier, fouette les jaunes avec le sucre et le sucre vanillé jusqu'à ce qu'ils blanchissent, puis ajoute le mascarpone.
+Dans un autre saladier, monte les blancs en neige au fouet électrique et incorpore-les délicatement.
+Trempe rapidement les biscuits dans le café et alterne, dans un plat, couches de biscuits et de crème.
 Mets au frais au moins 4 h et saupoudre de cacao au moment de servir.
 
 # D09 | 20 | facile | Au frais 3 à 6 h
 Fais fondre le chocolat au bain-marie et laisse-le tiédir.
 Sépare les blancs des jaunes, et incorpore les jaunes au chocolat.
-Monte les blancs en neige avec une pincée de sel, en ajoutant le sucre à la fin.
+Dans un saladier, monte les blancs en neige au fouet électrique avec une pincée de sel, en ajoutant le sucre à la fin.
 Incorpore les blancs au chocolat délicatement, en soulevant la masse.
-Mets au frais 3 à 6 h.
+Répartis dans des ramequins et mets au frais 3 à 6 h.
 
 # D10 | 50 | facile
-Rince le riz et fais-le blanchir 2 min dans l'eau bouillante ; égoutte.
-Fais chauffer le lait avec la vanille fendue et la cannelle.
+Rince le riz et fais-le blanchir 2 min dans une casserole d'eau bouillante ; égoutte.
+Dans une casserole à fond épais, fais chauffer le lait avec la vanille fendue et la cannelle.
 Ajoute le riz et laisse cuire 35 min à feu très doux en remuant souvent.
 Ajoute le sucre à la fin, et sers tiède ou froid.
 
 # D11 | 30 | facile
-Mélange la farine, la levure et le sucre.
+Dans un saladier, mélange la farine, la levure et le sucre.
 Ajoute les œufs, puis le lait petit à petit, le beurre fondu et la vanille : la pâte doit être épaisse.
 Fais cuire de petites louches de pâte dans une poêle chaude beurrée ; retourne quand des bulles apparaissent.
 Sers en pile avec le sirop d'érable.
 
 # D12 | 60 | moyen | ~Au frais 45 min (facultatif)
-Mélange le beurre mou avec le sucre, les œufs, la poudre d'amande, l'extrait d'amande amère et le rhum.
-Étale un disque de pâte feuilletée, garnis-le de crème en laissant 2 cm de bord, et cache la fève.
+Dans un saladier, mélange le beurre mou avec le sucre, les œufs, la poudre d'amande, l'extrait d'amande amère et le rhum.
+Étale un disque de pâte feuilletée sur une plaque couverte de papier cuisson, garnis-le de crème en laissant 2 cm de bord, et cache la fève.
 Couvre du second disque et soude bien les bords en appuyant.
 Dore au jaune d'œuf, dessine des motifs à la pointe du couteau et fais une petite cheminée ; si tu peux, laisse 45 min au frais.
-Fais cuire 30 à 35 min à 200 °C.
+Fais cuire 30 à 35 min au four à 200 °C.
 
 # D13 | 50 | facile
 Préchauffe le four à 180 °C et beurre un plat ; dispose les cerises au fond.
-Fouette les œufs avec le sucre et le sucre vanillé, ajoute la farine, puis le lait et le kirsch.
+Dans un saladier, fouette les œufs avec le sucre et le sucre vanillé, ajoute la farine, puis le lait et le kirsch.
 Verse sur les cerises et fais cuire 35 min.
 Sers tiède.
 
 # F01 | 210 | moyen
 Préchauffe le four à 180 °C.
-Mélange la chair à saucisse avec les échalotes hachées et quelques marrons écrasés ; farcis le chapon et ferme-le.
+Dans un saladier, mélange la chair à saucisse avec les échalotes hachées et quelques marrons écrasés ; farcis le chapon et ferme-le.
 Frotte-le de beurre, sale, poivre, et mets-le au four avec un peu de bouillon au fond du plat.
 Fais-le rôtir environ 3 h (selon son poids) en l'arrosant souvent.
 Ajoute le reste des marrons dans le plat pour les 30 dernières minutes.
@@ -80,16 +80,16 @@ Déroule le biscuit, étale de la ganache, roule-le, couvre du reste et strie à
 
 # F03 | 90 | moyen
 Préchauffe le four à 200 °C.
-Pique le gigot de gousses d'ail, frotte-le de beurre, de thym, de romarin, de sel et de poivre.
+Pique le gigot de gousses d'ail, frotte-le de beurre, de thym, de romarin, de sel et de poivre, et pose-le dans un plat à rôtir.
 Fais-le rôtir environ 15 min par livre, en l'arrosant de son jus.
-Fais réchauffer les flageolets avec un peu de beurre et d'ail.
+Dans une casserole, fais réchauffer les flageolets avec un peu de beurre et d'ail.
 Laisse reposer le gigot 10 min sous un papier aluminium avant de le découper.
 
 # F04 | 30 | facile
 Presse les oranges ou verse le jus, et lave les fruits rouges.
 Fais griller le pain et réchauffe les croissants 5 min au four.
 Fais dorer le bacon à la poêle, puis cuis les œufs brouillés ou au plat.
-Écrase l'avocat avec un peu de sel et de citron pour les tartines.
+Dans une assiette creuse, écrase l'avocat à la fourchette avec un peu de sel et de citron pour les tartines.
 Dresse le tout sur la table avec le beurre.
 
 # F05 | 40 | facile
@@ -118,12 +118,12 @@ Sers sur de la glace pilée avec les citrons, le vinaigre et le pain de seigle b
 
 # E03 | 15 | facile
 Fais tiédir les blinis quelques minutes au four.
-Mélange la crème fraîche avec un peu de jus de citron et d'aneth ciselé.
+Dans un bol, mélange la crème fraîche avec un peu de jus de citron et d'aneth ciselé.
 Garnis chaque blini d'une cuillère de crème et d'un morceau de saumon fumé.
 Décore d'aneth et sers.
 
 # E04 | 20 | facile
-Écrase l'avocat avec le jus du citron vert, du sel et du poivre.
+Dans un bol, écrase l'avocat à la fourchette avec le jus du citron vert, du sel et du poivre.
 Coupe les tomates cerises en quatre et décortique les crevettes.
 Dans des verrines, mets l'avocat, puis les tomates, un peu de crème et les crevettes.
 Parsème de ciboulette et garde au frais jusqu'au service.
@@ -136,7 +136,7 @@ Garde au frais jusqu'au service.
 
 # E06 | 50 | moyen
 Préchauffe le four à 200 °C.
-Fais chauffer le lait, un peu d'eau, le beurre et une pincée de sel ; ajoute la farine d'un coup et remue jusqu'à ce que la pâte se détache.
+Dans une casserole, fais chauffer le lait, un peu d'eau, le beurre et une pincée de sel ; ajoute la farine d'un coup et remue jusqu'à ce que la pâte se détache.
 Hors du feu, ajoute les œufs un à un, puis le comté râpé et la muscade.
 Forme de petites boules sur une plaque, parsème de comté.
 Fais cuire 25 min sans ouvrir le four.
@@ -145,18 +145,18 @@ Fais cuire 25 min sans ouvrir le four.
 Préchauffe le four à 200 °C.
 Coupe la pâte en bandes, badigeonne-les d'un peu de moutarde.
 Enroule chaque saucisse coupée en tronçons dans une bande de pâte.
-Dore au jaune d'œuf et fais cuire 15 à 20 min.
+Pose-les sur une plaque, dore au jaune d'œuf et fais cuire 15 à 20 min au four.
 
 # E08 | 25 | facile
-Fais cuire les œufs 10 min dans l'eau bouillante, refroidis-les et écale-les.
+Fais cuire les œufs 10 min dans une casserole d'eau bouillante, refroidis-les et écale-les.
 Coupe-les en deux, retire les jaunes.
-Écrase la moitié des jaunes avec la mayonnaise, sale, poivre, et garnis les blancs.
+Dans un bol, écrase la moitié des jaunes avec la mayonnaise, sale, poivre, et garnis les blancs.
 Émiette le reste des jaunes par-dessus, parsème de persil et sers sur la salade.
 
 # E09 | 35 | facile
-Fais revenir l'oignon émincé dans le beurre.
+Dans une casserole, fais revenir l'oignon émincé dans le beurre.
 Ajoute les marrons et le bouillon, couvre d'eau et laisse cuire 20 min.
-Mixe avec la crème liquide, sale et poivre.
+Mixe au mixeur plongeant avec la crème liquide, sale et poivre.
 
 # E10 | 20 | facile
 Préchauffe le four en position gril.
@@ -167,14 +167,14 @@ Sers sur la salade assaisonnée (huile d'olive, vinaigre) avec les noix.
 # E11 | 40 | facile
 Préchauffe le four à 200 °C.
 Retire les pieds des champignons et hache-les avec l'échalote, l'ail et le persil.
-Mélange avec la chair à saucisse, sale et poivre.
-Garnis les têtes de champignons, parsème de chapelure et de fromage, arrose d'un filet d'huile.
-Fais cuire 25 min.
+Dans un saladier, mélange-les avec la chair à saucisse, sale et poivre.
+Garnis les têtes de champignons, range-les dans un plat, parsème de chapelure et de fromage, arrose d'un filet d'huile.
+Fais cuire 25 min au four.
 
 # Q30 | 45 | facile
 Préchauffe le four à 180 °C.
-Coupe les courgettes en rondelles et fais-les revenir 10 min avec l'ail ; égoutte-les bien.
-Fouette les œufs avec la crème, la moitié du fromage, du sel et du poivre.
+Coupe les courgettes en rondelles et fais-les revenir 10 min à la poêle avec l'ail ; égoutte-les bien.
+Dans un saladier, fouette les œufs avec la crème, la moitié du fromage, du sel et du poivre.
 Mets les courgettes dans un plat, verse le mélange et couvre du reste du fromage.
 Fais cuire 25 min.
 
@@ -185,10 +185,10 @@ Verse la crème, mélange et laisse chauffer 2 min.
 Parsème de fromage râpé et sers.
 
 # Q32 | 30 | facile
-Fais revenir l'oignon, l'ail et le gingembre hachés avec le curry.
+Dans une cocotte, fais revenir l'oignon, l'ail et le gingembre hachés avec le curry.
 Ajoute les lentilles rincées, les tomates concassées, le lait de coco et un peu d'eau.
 Laisse cuire 15 à 20 min en remuant, jusqu'à ce que les lentilles soient fondantes ; sale.
-& Fais cuire le riz.
+& Fais cuire le riz dans une casserole d'eau salée.
 Sers avec le riz.
 
 # Q33 | 40 | facile
@@ -198,91 +198,91 @@ Passe-les dans la farine, puis l'œuf battu, puis la chapelure.
 Fais-les dorer dans un fond d'huile 3 min de chaque côté, ou 15 min au four à 200 °C avec un filet d'huile.
 
 # Q34 | 25 | facile
-Fais cuire les pâtes.
+Fais cuire les pâtes dans une grande casserole d'eau bouillante salée.
 & Coupe le saumon en dés et fais-le cuire 3 min à la poêle.
 & Ajoute la crème, le zeste et un peu de jus de citron, l'aneth, du sel et du poivre.
-Mélange avec les pâtes égouttées.
+Mélange la sauce avec les pâtes égouttées, directement dans la poêle.
 
 # Q35 | 70 | facile
 Coupe les courgettes, les aubergines, les poivrons et les tomates en dés ; émince l'oignon et l'ail.
-Fais revenir l'oignon dans l'huile d'olive, puis les poivrons et les aubergines 10 min.
+Dans une cocotte, fais revenir l'oignon dans l'huile d'olive, puis les poivrons et les aubergines 10 min.
 Ajoute les courgettes, les tomates, l'ail et les herbes ; sale et poivre.
 Couvre et laisse mijoter 40 min à feu doux.
 
 # Q36 | 25 | facile
-Fais cuire les pâtes, rince-les à l'eau froide et égoutte-les.
+Fais cuire les pâtes dans une casserole d'eau bouillante salée, rince-les à l'eau froide et égoutte-les.
 & Coupe les tomates cerises en deux, la mozzarella et le jambon en dés.
-Mélange avec le maïs, le basilic, l'huile d'olive et le vinaigre ; sale et poivre.
+Dans un saladier, mélange le tout avec le maïs, le basilic, l'huile d'olive et le vinaigre ; sale et poivre.
 Garde au frais jusqu'au repas.
 
 # Q37 | 15 | facile
-Fais cuire les pâtes.
+Fais cuire les pâtes dans une grande casserole d'eau bouillante salée.
 & Coupe les tomates cerises en deux.
-Mélange les pâtes égouttées avec le pesto et un peu d'eau de cuisson.
+Dans un saladier, mélange les pâtes égouttées avec le pesto et un peu d'eau de cuisson.
 Ajoute les tomates et le parmesan.
 
 # Q38 | 30 | facile
-Fais cuire le riz.
-& Fais dorer les escalopes 3 min de chaque côté ; sale, poivre et réserve.
+Fais cuire le riz dans une casserole d'eau salée.
+& Dans une poêle, fais dorer les escalopes 3 min de chaque côté ; sale, poivre et réserve.
 Dans la même poêle, fais revenir l'oignon et les champignons émincés.
 Ajoute la crème, remets les escalopes et laisse mijoter 5 min.
 
 # Q39 | 50 | facile
-Fais cuire le chou-fleur en bouquets 10 min à l'eau salée ; égoutte bien.
-Prépare une béchamel : beurre fondu, farine, puis le lait en fouettant ; ajoute la muscade, sale, poivre.
+Fais cuire le chou-fleur en bouquets 10 min dans une casserole d'eau salée ; égoutte bien.
+Prépare une béchamel dans une casserole : beurre fondu, farine, puis le lait en fouettant ; ajoute la muscade, sale, poivre.
 Préchauffe le four à 200 °C.
 Mets le chou-fleur dans un plat, nappe de béchamel, couvre de fromage râpé.
 Fais gratiner 25 min.
 
 # Q40 | 55 | facile
 Préchauffe le four à 180 °C et étale la pâte dans un moule.
-Émince les poireaux et fais-les fondre 15 min dans le beurre.
-Fouette les œufs avec la crème, le fromage, du sel et du poivre ; ajoute les poireaux.
+Émince les poireaux et fais-les fondre 15 min dans une poêle avec le beurre.
+Dans un saladier, fouette les œufs avec la crème, le fromage, du sel et du poivre ; ajoute les poireaux.
 Verse sur la pâte et fais cuire 35 min.
 
 # Q41 | 25 | facile
 Préchauffe le four à 200 °C.
 Coupe la pâte en fines bandes et enroule-les autour des saucisses comme des bandelettes, en laissant un espace pour le visage.
-Fais cuire 15 min.
+Pose-les sur une plaque et fais cuire 15 min au four.
 Dessine les yeux avec un peu de moutarde ou de ketchup.
 
 # Q42 | 75 | facile
 Préchauffe le four à 180 °C.
 Coupe un chapeau à chaque tomate et vide-les ; sale l'intérieur et retourne-les pour qu'elles s'égouttent.
-Mélange la chair à saucisse, la viande hachée, l'oignon, l'ail, le persil, l'œuf et la chapelure ; ajoute les herbes.
-Farcis les tomates, pose le chapeau, et mets le riz cru au fond du plat avec un peu d'eau et la pulpe des tomates.
+Dans un saladier, mélange la chair à saucisse, la viande hachée, l'oignon, l'ail, le persil, l'œuf et la chapelure ; ajoute les herbes.
+Farcis les tomates, pose le chapeau, et mets le riz cru au fond d'un plat avec un peu d'eau et la pulpe des tomates.
 Arrose d'huile d'olive et fais cuire 50 min.
 
 # Q43 | 60 | facile
-Préchauffe le four à 180 °C et fais cuire le riz 10 min.
-& Fais revenir l'oignon et l'ail, puis la viande hachée avec le paprika.
+Préchauffe le four à 180 °C et fais cuire le riz 10 min dans une casserole d'eau salée.
+& Dans une poêle, fais revenir l'oignon et l'ail, puis la viande hachée avec le paprika.
 & Coupe le haut des poivrons et épépine-les.
-Mélange la viande avec le riz et la moitié du coulis, et farcis les poivrons.
+Dans un saladier, mélange la viande avec le riz et la moitié du coulis, et farcis les poivrons.
 Mets-les dans un plat avec le reste du coulis, parsème de fromage et fais cuire 35 min.
 
 # Q44 | 60 | facile
-Préchauffe le four à 180 °C et fais cuire le riz 10 min.
+Préchauffe le four à 180 °C et fais cuire le riz 10 min dans une casserole d'eau salée.
 & Coupe les courgettes en deux et creuse-les ; hache la chair.
-Mélange la chair à saucisse, la chair des courgettes, l'oignon, l'ail, le riz, l'œuf et le thym.
-Garnis les courgettes, parsème de chapelure et de fromage, arrose d'huile.
-Fais cuire 35 min.
+Dans un saladier, mélange la chair à saucisse, la chair des courgettes, l'oignon, l'ail, le riz, l'œuf et le thym.
+Garnis les courgettes, range-les dans un plat, parsème de chapelure et de fromage, arrose d'huile.
+Fais cuire 35 min au four.
 
 # Q45 | 75 | facile
-Fais cuire les pommes de terre 40 min au four à 200 °C (ou 20 min à l'eau).
-& Fais revenir l'oignon et la viande hachée ; sale et poivre.
-Coupe un chapeau à chaque pomme de terre et creuse-les ; écrase la chair avec le beurre, la crème et la viande.
-Remplis les pommes de terre, couvre de fromage et fais gratiner 15 min ; parsème de persil.
+Fais cuire les pommes de terre 40 min au four à 200 °C (ou 20 min dans une casserole d'eau).
+& Dans une poêle, fais revenir l'oignon et la viande hachée ; sale et poivre.
+Coupe un chapeau à chaque pomme de terre et creuse-les ; dans un saladier, écrase la chair à la fourchette avec le beurre, la crème et la viande.
+Remplis les pommes de terre, pose-les dans un plat, couvre de fromage et fais gratiner 15 min ; parsème de persil.
 
 # Q46 | 70 | facile
 Préchauffe le four à 200 °C.
-Coupe les aubergines en deux, quadrille la chair, arrose d'huile et fais-les cuire 25 min.
-Fais revenir l'oignon, l'ail, la viande et le cumin ; ajoute les tomates en dés et le riz cuit.
+Coupe les aubergines en deux, quadrille la chair, pose-les sur une plaque, arrose d'huile et fais-les cuire 25 min au four.
+Dans une poêle, fais revenir l'oignon, l'ail, la viande et le cumin ; ajoute les tomates en dés et le riz cuit.
 Creuse un peu les aubergines, mélange leur chair à la farce et garnis-les.
 Parsème de fromage et fais gratiner 20 min.
 
 # Q47 | 80 | moyen
-Fais revenir l'oignon et l'ail, ajoute la viande hachée puis les tomates ; laisse mijoter 15 min.
-Prépare une béchamel : beurre fondu, farine, puis le lait en fouettant ; muscade, sel, poivre.
+Dans une sauteuse, fais revenir l'oignon et l'ail, ajoute la viande hachée puis les tomates ; laisse mijoter 15 min.
+Prépare une béchamel dans une casserole : beurre fondu, farine, puis le lait en fouettant ; muscade, sel, poivre.
 Préchauffe le four à 180 °C.
 Garnis les cannellonis de farce et range-les dans un plat nappé d'un peu de béchamel.
 Couvre du reste de béchamel et du fromage, et fais cuire 35 min.

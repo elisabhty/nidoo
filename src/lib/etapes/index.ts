@@ -146,6 +146,7 @@ const ATTENTION: Record<string, string> = {
   SG02: `Poisson cru : ${GROSSESSE}.`,
   E02: `Huîtres crues : ${GROSSESSE}.`,
   E01: `Foie gras : ${GROSSESSE}.`,
+  D24: `Cœur coulant (œuf peu cuit) : ${GROSSESSE}.`,
 }
 const MAYO = `Mayonnaise maison (œufs crus) : ${GROSSESSE} ; celle du commerce convient.`
 export const attentionDe = (r: { id: string; ingredients: { nom: string }[] }): string | null =>

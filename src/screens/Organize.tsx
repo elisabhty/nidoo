@@ -1656,7 +1656,7 @@ function Liste({ kind, actif, raccourci, onEvenement }: { kind: ListKind; actif:
             />
           </div>
         )}
-        {actif && recette && <RecetteSheet key={recette.id} recette={recette} ongletInitial={ongletRecette} onClose={() => (setRecette(null), setOngletRecette('ingredients'))} onAjouter={(a) => ajouterRecette(recette, a)} dejaDansLaListe={dansLaListe} />}
+        {actif && recette && <RecetteSheet key={recette.id} recette={recette} ongletInitial={ongletRecette} onClose={() => (setRecette(null), setOngletRecette('ingredients'))} onAjouter={(a) => ajouterRecette(recette, a)} onAjouterUn={(nom) => ajouter(ecrireArticle({ nom, qte: '' }), { exact: true, discret: true })} dejaDansLaListe={dansLaListe} />}
       </AuDessus>
     </>
   )

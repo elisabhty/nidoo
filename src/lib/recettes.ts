@@ -181,6 +181,16 @@ export type Ligne = {
 }
 
 const nb = (n: number) => String(Math.round(n * 100) / 100).replace('.', ',')
+/** En cuisine on écrit « ½ », « 1½ » plutôt que « 0,5 », « 1,5 » (quarts et tiers compris). */
+export function fraction(n: number): string {
+  const ent = Math.floor(n + 1e-9)
+  const reste = Math.round((n - ent) * 100) / 100
+  const signe: Record<string, string> = { '0.25': '¼', '0.5': '½', '0.75': '¾', '0.33': '⅓', '0.67': '⅔' }
+  const f = signe[String(reste)]
+  if (!reste) return String(ent)
+  if (!f) return nb(n)
+  return ent ? `${ent}${f}` : f
+}
 const pluriel = (n: number, mot: string, motPluriel = `${mot}s`) => `${nb(n)} ${n > 1 ? motPluriel : mot}`
 /** En grammes, centilitres ou pièces. */
 function versBase(qty: number, unit: Unite): { n: number; dim: 'g' | 'cl' | 'pce' | 'tranche' | 'gousse' } {
@@ -214,7 +224,7 @@ function texteBesoin(n: number, dim: string, unit: Unite): string {
   if (dim === 'gousse') return pluriel(Math.ceil(n), 'gousse')
   const mot = unit === 'rouleau' ? ['rouleau', 'rouleaux'] : unit === 'boule' ? ['boule', 'boules'] : unit === 'pot' ? ['pot', 'pots'] : unit === 'botte' ? ['botte', 'bottes'] : ['pièce', 'pièces']
   const arrondi = Math.ceil(n * 2) / 2
-  return `${nb(arrondi)} ${arrondi > 1 ? mot[1] : mot[0]}`
+  return `${fraction(arrondi)} ${arrondi > 1 ? mot[1] : mot[0]}`
 }
 const plafond = (x: number, pas: number) => Math.max(pas, Math.ceil(x / pas - 1e-9) * pas)
 
