@@ -7,7 +7,7 @@ import { FORMATS, PIECES, PORTIONS, RECETTES } from './recettesDonnees'
 import { joursSpeciaux } from './joursSpeciaux'
 import { ETIQUETTES_EXISTANTES, RECETTES_REGIMES } from './recettesRegimes'
 import { BRUNCH, etiquettes, grossesseDe, regimesDeduits, type Objectif, type Regime } from './regimes'
-import { preparationDe } from './etapes'
+import { preparationDe, tempsDe } from './etapes'
 
 export type Unite = 'g' | 'kg' | 'cl' | 'ml' | 'l' | 'pce' | 'tranche' | 'gousse' | 'botte' | 'rouleau' | 'boule' | 'pot' | 'cas' | 'cac'
 export type Ingredient = { nom: string; qty?: number; unit?: Unite; placard?: boolean; base?: boolean; parTete?: boolean }
@@ -405,6 +405,47 @@ export function recettesRapides(): Recette[] {
   const ordre: Record<Categorie, number> = { quotidien: 0, weekend: 0, fete: 0, entree: 1, dessert: 2, liste: 3, bebe: 3 }
   return LES_RECETTES.filter((r) => r.cat !== 'bebe' && estRapide(r)).sort((a, b) => ordre[a.cat] - ordre[b.cat])
 }
+
+// ───────── « Ce soir, on mange quoi ? » ─────────
+
+/** Les idées de plats pour le soir de `d` (Elisa, 2 déc. : une carte sur la Maison, « avec une recette de saison »),
+ *  la première étant l'idée du jour : la même pour toute la famille, une autre chaque jour.
+ *  - les soirs de semaine (du dimanche au vendredi) : les plats du quotidien qui demandent 30 min au plus aux fourneaux
+ *    (le four ou la cocotte font le reste, 1h15 en tout au plus) et sans repos obligé ; le samedi,
+ *    les plats du week-end aussi, qui prennent leur temps ;
+ *  - d'abord ce qui est de saison ce mois-ci : on en fait le tour, un par jour, avant d'y revenir (dans un ordre qui
+ *    change à chaque tour) ; puis les plats de toute l'année ; jamais un plat hors saison. */
+export function ideesDuSoir(d = new Date()): Recette[] {
+  const m = d.getMonth() + 1
+  const jour = Math.floor((d.getTime() - d.getTimezoneOffset() * 60000) / 86400000)
+  const prendSonTemps = d.getDay() === 6
+  // un mélange qui ne dépend que d'un nombre et de la recette : le même ordre pour tous
+  const rang = (graine: number) => (r: Recette) => {
+    let h = Math.imul(graine | 0, 2654435761)
+    for (const c of r.id) h = Math.imul(h ^ c.charCodeAt(0), 16777619)
+    return (h >>> 0) / 4294967296
+  }
+  const possibles = LES_RECETTES.filter((r) => {
+    if (r.cat !== 'quotidien' && !(prendSonTemps && r.cat === 'weekend')) return false
+    if (!r.mois.includes(m)) return false
+    const p = preparationDe(r.id)
+    if (!p) return false
+    return prendSonTemps || (tempsDe(p).actif <= 30 && p.minutes <= 75 && (!p.repos || p.reposFacultatif))
+  })
+  const saison = possibles.filter((r) => r.mois.length < 12)
+  const annee = possibles.filter((r) => r.mois.length === 12)
+  if (saison.length) {
+    // le tour des plats de saison : un par jour, dans l'ordre de ce tour-ci
+    const tour = rang(Math.floor(jour / saison.length))
+    saison.sort((a, b) => tour(a) - tour(b))
+    const ou = jour % saison.length
+    saison.push(...saison.splice(0, ou))
+  }
+  const duJour = rang(jour)
+  return [...saison, ...annee.sort((a, b) => duJour(a) - duJour(b))]
+}
+/** La recette est-elle de saison ce mois-ci (et pas de toute l'année) ? */
+export const estDeSaison = (r: Recette, d = new Date()) => r.mois.length < 12 && r.mois.includes(d.getMonth() + 1)
 
 /** La prochaine occasion qui approche (dans moins de `jours`), s'il y en a une. */
 export function occasionProche(d = new Date(), jours = 40): OccasionDatee | null {

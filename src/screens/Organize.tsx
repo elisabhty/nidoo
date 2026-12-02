@@ -660,6 +660,9 @@ const ilYa = (t: number) => {
  * Courses : la quantité de chaque article, rangé dans son rayon ; des idées (souvent ajoutés, pour aller avec).
  * À faire : pour qui, choisi dans la carte où l'on écrit ; les filtres au-dessus de la liste.
  */
+/** Les demandes d'ajout (une recette choisie sur la Maison) déjà servies. */
+const ajoutsFaits = new WeakSet<DemandeOrganiser>()
+
 function Liste({ kind, actif, raccourci, onEvenement }: { kind: ListKind; actif: boolean; raccourci?: DemandeOrganiser; onEvenement: (e: FamEvent) => void }) {
   const { state, api, reload, toast } = useHome()
   const { me, members, family } = state
@@ -869,6 +872,15 @@ function Liste({ kind, actif, raccourci, onEvenement }: { kind: ListKind; actif:
     setToutesRecettes(false)
     setTitle('')
   }
+  // une recette choisie depuis la Maison (« Ce soir, on mange quoi ? ») : ses ingrédients arrivent ici, une seule fois
+  // (même si la liste se redessine ou se remonte : la demande est notée comme faite)
+  useEffect(() => {
+    const a = raccourci?.ajouter
+    if (!raccourci || !a || ajoutsFaits.has(raccourci)) return
+    ajoutsFaits.add(raccourci)
+    const r = LES_RECETTES.find((x) => x.id === a.recette)
+    if (r) ajouterRecette(r, a.articles)
+  }, [raccourci]) // eslint-disable-line react-hooks/exhaustive-deps
 
   /** Enregistre en arrière-plan ; en cas d'échec on remet comme avant. */
   const fond = async (op: () => Promise<unknown>, annuler: () => void, apres: () => void) => {
@@ -1680,7 +1692,7 @@ export default function Organize() {
   useDemandeOrganiser((d) => {
     choisirSegment(d.seg)
     setRaccourciTaches(d.seg === 'tache' ? d : undefined)
-    setRaccourciCourses(d.seg === 'course' && d.recette ? d : undefined)
+    setRaccourciCourses(d.seg === 'course' && (d.recette || d.ajouter) ? d : undefined)
     if (d.seg === 'agenda') setVue('liste')
     const e = d.evt ? state.events.find((x) => x.id === d.evt) : undefined
     if (e) {

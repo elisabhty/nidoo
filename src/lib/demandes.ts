@@ -4,7 +4,12 @@ import { useEffect, useRef } from 'react'
 // l'agenda, les tâches ou les courses, et parfois la fiche d'un événement. L'onglet n'est peut-être pas encore
 // affiché quand la demande arrive : elle attend qu'il la prenne.
 
-export type DemandeOrganiser = { seg: 'agenda' | 'tache' | 'course'; evt?: string; tache?: string; recette?: string }
+export type DemandeOrganiser = {
+  seg: 'agenda' | 'tache' | 'course'; evt?: string; tache?: string; recette?: string
+  /** les ingrédients d'une recette choisie ailleurs (la carte « Ce soir, on mange quoi ? » de la Maison) : la liste
+   *  de courses les ajoute elle-même, avec ses règles (un article déjà là prend sa quantité en plus) */
+  ajouter?: { recette: string; articles: { nom: string; qte: string }[] }
+}
 
 let enAttente: DemandeOrganiser | null = null
 const ecoutes = new Set<(d: DemandeOrganiser) => void>()

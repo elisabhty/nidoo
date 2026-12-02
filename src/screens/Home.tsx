@@ -33,6 +33,7 @@ import { actionsAPreparer, preparationsParEvenement } from '../lib/lienTaches'
 import { GAMES } from '../lib/jeux'
 import { PARTIES } from '../lib/parties'
 import { useHome } from '../lib/store'
+import { CeSoir } from '../components/ceSoir'
 import type { Drawing, FamEvent, Member } from '../lib/types'
 import { familyLabel, finDe, greeting, isToday, nextOccurrence, season, todayKey } from '../lib/util'
 import { plantOf } from '../lib/data'
@@ -409,6 +410,9 @@ export default function Home({ go, ouvrirPublication, active = true }: { go: (t:
               </div>
             </section>
           )}
+
+          {/* « Ce soir, on mange quoi ? » : une recette de saison, et toutes les recettes d'un toucher (2 déc.) */}
+          {!simple && <CeSoir go={go} />}
 
           {simple ? (
             /* le mode simple : quatre grands boutons, l'essentiel d'un toucher (réunion UX du 29 novembre) */

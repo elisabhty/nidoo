@@ -1582,3 +1582,14 @@ html.grand-texte .jeux-grille { grid-template-columns: repeat(2, minmax(0, 1fr))
 .etoiles-progression::-webkit-progress-bar { background: #F6ECD6; }
 .etoiles-progression::-webkit-progress-value { background: #E9A23B; }
 .etoiles-progression::-moz-progress-bar { background: #E9A23B; }
+
+/* « Ce soir, on mange quoi ? » (la Maison) : une autre idée arrive en glissant, les flèches du mélange tournent. */
+@keyframes ideeArrive { from { opacity: 0; transform: translateX(10px); } to { opacity: 1; transform: none; } }
+@keyframes ideeVisuel { from { opacity: 0; transform: scale(0.82) rotate(-6deg); } to { opacity: 1; transform: none; } }
+@keyframes ideeMelange { from { transform: rotate(-180deg) scale(0.8); } to { transform: none; } }
+.idee-texte { animation: ideeArrive 0.32s cubic-bezier(0.25, 0.8, 0.3, 1) both; }
+.idee-visuel { animation: ideeVisuel 0.36s cubic-bezier(0.3, 1.3, 0.5, 1) both; }
+.idee-melange { animation: ideeMelange 0.42s cubic-bezier(0.3, 1.2, 0.5, 1); }
+/* le nom tient sur deux lignes au plus */
+.idee-nom { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+@media (prefers-reduced-motion: reduce) { .idee-texte, .idee-visuel, .idee-melange { animation: none; } }

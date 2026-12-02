@@ -364,3 +364,28 @@ test('le brunch : le sucré et le salé d’un brunch, en un filtre (Elisa, 2 d�
   // un filtre, pas une pastille de plus sur la fiche
   assert.ok(brunch.every((x) => x.regimes.includes('brunch')))
 })
+
+test('« Ce soir, on mange quoi ? » : un plat de saison par jour, faisable un soir de semaine (Elisa, 2 déc.)', async () => {
+  const { ideesDuSoir, estDeSaison } = await loadTs('src/lib/recettes.ts')
+  const { preparationDe, tempsDe } = await loadTs('src/lib/etapes/index.ts')
+  const mercredi = new Date(2026, 11, 2, 19)
+  const idees = ideesDuSoir(mercredi)
+  assert.ok(idees.length >= 20, `${idees.length}`)
+  // la même idée pour toute la famille, toute la journée
+  assert.equal(ideesDuSoir(new Date(2026, 11, 2, 8))[0].id, idees[0].id)
+  // un plat (ni dessert, ni entrée, ni recette pour bébé), de saison d'abord, jamais hors saison
+  assert.ok(idees.every((x) => x.cat === 'quotidien' && x.mois.includes(12)))
+  assert.ok(estDeSaison(idees[0], mercredi))
+  const k = idees.findIndex((x) => !estDeSaison(x, mercredi))
+  assert.ok(idees.slice(k).every((x) => !estDeSaison(x, mercredi)), 'les plats de saison viennent tous avant les autres')
+  // un soir de semaine : 30 min au plus aux fourneaux, sans repos obligé
+  for (const x of idees) {
+    const p = preparationDe(x.id)
+    assert.ok(tempsDe(p).actif <= 30 && p.minutes <= 75 && (!p.repos || p.reposFacultatif), x.nom)
+  }
+  // le samedi, les plats du week-end aussi
+  assert.ok(ideesDuSoir(new Date(2026, 11, 5, 19)).some((x) => x.cat === 'weekend'))
+  // d'un jour à l'autre, l'idée change ; on fait le tour des plats de saison avant d'y revenir
+  const semaine = [7, 8, 9, 10, 11].map((j) => ideesDuSoir(new Date(2026, 11, j, 19))[0].id)
+  assert.ok(new Set(semaine).size >= 4, semaine.join(' '))
+})
