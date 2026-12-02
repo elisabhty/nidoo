@@ -581,6 +581,7 @@ function Appareil({ demande, fin }: { demande: Demande; fin: (r: ReponseAppareil
           <div className="flex justify-center">
             <button
               ref={declencheur}
+              data-calme
               onClick={declencher}
               disabled={etat !== 'pret'}
               aria-label={

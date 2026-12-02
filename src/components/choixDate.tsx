@@ -83,7 +83,7 @@ export function ChoixDate({ titre, value, min, sansAnnee = false, onChoisir, onC
           <p className="px-2 text-note font-semibold text-brume">{titre}</p>
           <div className="mt-0.5 flex items-center justify-between pl-2">
             <p key={`${vue.a}-${vue.m}`} className="anim-entre font-rond text-titre3 first-letter:uppercase" aria-live="polite">{nomDuMois}</p>
-            <div className="flex gap-1.5">
+            <div data-haptique="choix" className="flex gap-1.5">
               <button type="button" onClick={() => bouger(-1)} className={rond} aria-label="Mois précédent"><ChevronLeft size={20} strokeWidth={2.6} /></button>
               <button type="button" onClick={() => bouger(1)} className={rond} aria-label="Mois suivant"><ChevronRight size={20} strokeWidth={2.6} /></button>
             </div>

@@ -11,7 +11,7 @@ import { todayKey } from '../lib/util'
 import { animalMood, BagIcon, CareIcon, HandIcon, hungerOf, pettedToday, useCare, usePet } from './care'
 import type { AchatCible } from './centre'
 import { PetFigure } from './pet'
-import { Art, Btn, Page } from './ui'
+import { Art, Btn, Etoiles, Page } from './ui'
 
 // Le compagnon de la famille : on le choisit parmi huit animaux, qui ont chacun leur prénom (Moka, Biscuit, Glaçon…),
 // et il grandit avec l'amour qu'on lui donne (bébé, puis jeune, puis adulte).
@@ -36,7 +36,7 @@ export function StarsPill() {
   const { state } = useHome()
   return (
     <span className="verre flex h-10 items-center gap-1.5 rounded-full pl-2 pr-3.5 text-appel font-semibold" aria-label={`${state.family.stars} étoiles`}>
-      <Art name="picto-etoile" size={24} /> {state.family.stars}
+      <Etoiles n={state.family.stars} taille={24} />
     </span>
   )
 }
@@ -366,6 +366,7 @@ function PetView({ pet, onShop }: { pet: Pet; onShop: (shop: Shop, achat?: Achat
           </span>
         )}
         <button
+          data-calme
           onClick={() => void caress()}
           className="absolute bottom-[8%] left-1/2 block -translate-x-1/2 transition-[width] duration-700"
           style={{ width: `${46 * stage.scale}%` }}

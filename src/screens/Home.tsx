@@ -21,7 +21,7 @@ import { PersonnageSheet, WidgetsSheet } from '../components/monPersonnage'
 import { useConfort } from '../lib/confort'
 import { surRituel } from '../lib/rituels'
 import { StarsSheet } from '../components/stars'
-import { Art, Avatar, choisir, montrerDans, Volet } from '../components/ui'
+import { Art, Avatar, choisir, Etoiles, montrerDans, Volet } from '../components/ui'
 import type { AventAction } from '../lib/avent'
 import { challengeOfDay } from '../lib/data'
 import { demanderInviter, demanderOrganiser } from '../lib/demandes'
@@ -310,7 +310,7 @@ export default function Home({ go, ouvrirPublication, active = true }: { go: (t:
               className="nidoo-home-etoiles presse flex min-h-11 items-center gap-1 rounded-full bg-[#FFF6DE] px-2.5 font-bold tabular-nums text-[#5F4417]"
               aria-label={`${family.stars} étoiles. Comment en gagner`}
             >
-              <Art name="picto-etoile" size={23} /> {family.stars}
+              <Etoiles n={family.stars} />
             </button>
           </header>
 

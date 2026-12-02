@@ -81,6 +81,19 @@ export default function App() {
     setVisited(current => current.includes(next) ? current : [...current, next])
     setTab(next)
   }
+  // toucher l'heure, tout en haut de l'iPhone, remonte l'écran qu'on regarde (la fenêtre ouverte, sinon l'onglet),
+  // comme dans toutes les applis iOS : Capacitor prévient la page par « statusTap »
+  useEffect(() => {
+    const remonter = () => {
+      const visibles = (sel: string) => Array.from(document.querySelectorAll<HTMLElement>(sel)).filter((el) => el.getClientRects().length > 0)
+      const fenetres = visibles('[role="dialog"]')
+      const zone = fenetres[fenetres.length - 1] ?? visibles('[data-tab]')[0]
+      const boite = Array.from(zone?.querySelectorAll<HTMLElement>('.overflow-y-auto') ?? []).find((el) => el.getClientRects().length > 0 && el.scrollHeight > el.clientHeight + 4 && el.scrollTop > 0)
+      boite?.scrollTo({ top: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
+    }
+    window.addEventListener('statusTap', remonter)
+    return () => window.removeEventListener('statusTap', remonter)
+  }, [])
   const [attention, setAttention] = useState<{ dessin?: string } | null>(null)
   // une tuile ou un lien qui mène à la carte : son onglet
   useDemandeOuEst(() => navigate('carte'))

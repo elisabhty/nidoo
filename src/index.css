@@ -64,7 +64,7 @@ button, a, label, [role='button'] { touch-action: manipulation; }
   .groupe { @apply overflow-hidden rounded-groupe bg-carte; }
   /* un champ : blanc, bordé d'un trait lavande ; plus de bloc gris sur le fond lavande (Elisa, 27 novembre : « les gris
      ça fait sombre ») */
-  .champ { @apply w-full rounded-[14px] bg-carte px-4 py-[13px] text-corps text-encre outline-none shadow-[inset_0_0_0_1px_#E4DFF2] placeholder:text-pale focus:shadow-[inset_0_0_0_1.5px_#6842CE]; }
+  .champ { @apply w-full rounded-[14px] bg-carte px-4 py-[13px] text-corps text-encre outline-none shadow-[inset_0_0_0_1px_#E4DFF2] transition-shadow duration-200 placeholder:text-pale focus:shadow-[inset_0_0_0_1.5px_#6842CE]; }
   .presse { @apply transition-[transform,opacity] duration-150 active:scale-[0.97] active:opacity-80; }
   /* le toucher d'une ligne : un voile violet très léger, plus de gros gris (Elisa, 21 novembre) */
   .presse-ligne { transition: background-color 0.22s ease; }
@@ -1524,3 +1524,53 @@ html.grand-texte .jeux-grille { grid-template-columns: repeat(2, minmax(0, 1fr))
 @keyframes astuceEmoji { 0% { transform: scale(0.6) rotate(-12deg); } 60% { transform: scale(1.2) rotate(6deg); } 100% { transform: none; } }
 .astuce-emoji { animation: astuceEmoji 0.5s cubic-bezier(0.3, 0.8, 0.3, 1.2) 0.15s both; }
 @media (prefers-reduced-motion: reduce) { .astuce-entre, .astuce-emoji { animation: none; } }
+
+/* ───────── Sous le doigt, partout (Elisa, 2 déc. : « améliorer l'UI/UX, les micro-interactions, haptiques ») ───────── */
+/* Un bouton qui n'avait rien prévu répond quand même : il pâlit un instant sous le doigt. Ceux qui ont déjà leur geste
+   (.presse, .presse-ligne, les voiles derrière les fenêtres) gardent le leur. Sans poids (:where) : la moindre classe
+   posée sur un bouton passe devant. */
+:where(button, [role='button']):where(:not(.presse, .presse-ligne, .interrupteur, [class*='inset-0'], [data-calme], :disabled)) { transition: opacity 0.18s ease; }
+:where(button, [role='button']):where(:not(.presse, .presse-ligne, .interrupteur, [class*='inset-0'], [data-calme], :disabled)):active { opacity: 0.72; transition-duration: 0s; }
+
+/* L'interrupteur : le pouce s'étire sous le doigt (comme dans Réglages), puis file de l'autre côté avec un rebond. */
+.interrupteur-pouce { left: 2px; width: 27px; transition: left 0.3s cubic-bezier(0.3, 1.4, 0.5, 1), width 0.18s ease; }
+.interrupteur-pouce.est-on { left: 22px; }
+.interrupteur:active .interrupteur-pouce { width: 33px; }
+.interrupteur:active .interrupteur-pouce.est-on { left: 16px; }
+
+/* La poignée d'une feuille qu'on tire. */
+.poignee { transition: width 0.18s ease, background-color 0.18s ease; }
+
+/* Un écran vide : son illustration arrive en sautant, puis flotte doucement. */
+.vide-art { animation: pop 0.45s cubic-bezier(0.3, 1.3, 0.5, 1) both, flotteDoux 4.2s ease-in-out 0.5s infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .interrupteur-pouce, .poignee { transition: none; }
+  .vide-art { animation: none; }
+}
+
+/* L'image d'une fenêtre qui s'en va (ui.tsx, laisserFantome) : rien ne s'y rejoue, rien ne s'y touche. */
+.fantome, .fantome * { animation: none !important; pointer-events: none !important; }
+
+/* Un choix qu'on vient de faire (pastille, case, option) : il rebondit un peu sous le doigt ; retiré, il se tasse.
+   Posé par la couche « partout » de haptic.ts, seulement après un vrai toucher. « scale » (et non transform) : la
+   place de l'élément ne bouge pas, même s'il est déjà décalé ou tourné. */
+@keyframes choisi { 0% { scale: 0.93; } 55% { scale: 1.045; } 100% { scale: 1; } }
+@keyframes retire { 0% { scale: 0.95; } 100% { scale: 1; } }
+[data-choisi='oui'] { animation: choisi 0.32s cubic-bezier(0.3, 1.3, 0.5, 1); }
+[data-choisi='non'] { animation: retire 0.22s ease-out; }
+
+/* La barre d'onglets : l'icône se tasse sous le doigt, la pastille de nouveautés arrive en sautant. */
+.nidoo-nav-bouton > span:first-child { transition: scale 0.16s ease; }
+.nidoo-nav-bouton:active > span:first-child { scale: 0.86; }
+.nidoo-nav-signal { animation: pop 0.42s cubic-bezier(0.3, 1.5, 0.5, 1) both; }
+
+@media (prefers-reduced-motion: reduce) {
+  [data-choisi], .nidoo-nav-signal { animation: none; }
+  .nidoo-nav-bouton > span:first-child { transition: none; }
+}
+
+/* Les étoiles gagnées (ou dépensées) : l'étoile tourne sur elle-même et saute pendant que le nombre se compte. */
+@keyframes etoileSaute { 0% { transform: none; } 35% { transform: translateY(-5px) rotate(-18deg) scale(1.28); } 70% { transform: translateY(0) rotate(8deg) scale(0.94); } 100% { transform: none; } }
+.etoile-saute { animation: etoileSaute 0.6s cubic-bezier(0.3, 1.2, 0.5, 1); }
+@media (prefers-reduced-motion: reduce) { .etoile-saute { animation: none; } }

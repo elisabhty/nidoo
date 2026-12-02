@@ -2,6 +2,7 @@
 // vidéo en grand suit le doigt vers le bas, le fond pâlit ; lâchée assez bas (ou d'un geste vif), elle se ferme, sinon
 // elle revient. Un glissement de côté reste à la rangée de photos ; un toucher simple garde son rôle.
 import { useRef, useState, type PointerEvent } from 'react'
+import { cran } from './haptic'
 
 const SEUIL = 110 // px
 const VIF = 0.6 // px par ms
@@ -12,10 +13,12 @@ export function useGlisserPourFermer(onClose: () => void) {
   const sens = useRef<'v' | 'h' | null>(null)
   // un glissement vient de finir : le toucher qui suit (le « click ») ne compte pas
   const aGlisse = useRef(false)
+  const passe = useRef(false)
 
   const fin = (e: PointerEvent) => {
     const d = depart.current
     depart.current = null
+    passe.current = false
     if (sens.current !== 'v' || !d) {
       sens.current = null
       return
@@ -45,11 +48,19 @@ export function useGlisserPourFermer(onClose: () => void) {
         if (Math.abs(vy) < 10 && Math.abs(vx) < 10) return
         sens.current = vy > 0 && Math.abs(vy) > Math.abs(vx) ? 'v' : 'h'
       }
-      if (sens.current === 'v') setDy(Math.max(0, vy))
+      if (sens.current === 'v') {
+        // le seuil passé : un cran sous le doigt (« si tu lâches, ça se ferme »)
+        if (vy > SEUIL !== passe.current) {
+          passe.current = vy > SEUIL
+          cran()
+        }
+        setDy(Math.max(0, vy))
+      }
     },
     onPointerUp: fin,
     onPointerCancel: () => {
       depart.current = null
+      passe.current = false
       sens.current = null
       setDy(0)
     },

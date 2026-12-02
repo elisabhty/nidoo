@@ -74,7 +74,7 @@ function Panda({ humeur = 'heureux', children, visuel }: { humeur?: string; chil
       {visuel ?? (
         <button
           type="button"
-          aria-label="Caresser Panda"
+          data-calme aria-label="Caresser Panda"
           className="shrink-0"
           onClick={(e) => {
             tap()
@@ -356,7 +356,7 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
               <div className="ob-accueil-intro">
                 {/* la famille et ce qu'elle partage tournent autour de Panda ; la promesse s'écrit lettre après lettre */}
                 <Orbite>
-                  <button type="button" aria-label="Caresser Panda" onClick={(e) => (tap(), coeurs(e.currentTarget, 9), sauter(e.currentTarget.firstElementChild))}>
+                  <button type="button" data-calme aria-label="Caresser Panda" onClick={(e) => (tap(), coeurs(e.currentTarget, 9), sauter(e.currentTarget.firstElementChild))}>
                     <img src={PANDA('heureux')} alt="" width={150} height={150} className="relative w-full object-contain" />
                   </button>
                 </Orbite>

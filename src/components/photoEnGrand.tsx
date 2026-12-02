@@ -34,7 +34,7 @@ export function PhotoEnGrand({ urls, depart = 0, onClose }: { urls: string[]; de
         }}
       >
         {urls.map((u, k) => (
-          <button key={u + k} onClick={() => !g.vientDeGlisser() && onClose()} className="flex h-full w-full shrink-0 snap-center items-center justify-center px-3" style={{ paddingTop: 'calc(var(--sat) + 68px)', paddingBottom: 'calc(var(--sab) + 40px)' }} aria-label="Fermer la photo">
+          <button key={u + k} data-calme data-haptique="non" onClick={() => !g.vientDeGlisser() && onClose()} className="flex h-full w-full shrink-0 snap-center items-center justify-center px-3" style={{ paddingTop: 'calc(var(--sat) + 68px)', paddingBottom: 'calc(var(--sab) + 40px)' }} aria-label="Fermer la photo">
             <img src={u} alt="" loading={Math.abs(k - depart) <= 1 ? 'eager' : 'lazy'} className="max-h-full max-w-full rounded-[14px] object-contain" />
           </button>
         ))}

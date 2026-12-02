@@ -2,7 +2,7 @@ import { Check, ChevronLeft, ChevronRight, CircleAlert, Info, Search, X } from '
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { COLORS } from '../lib/data'
-import { select, tap, warn } from '../lib/haptic'
+import { cran, fete, select, success, tap, vientDeConfirmer, warn } from '../lib/haptic'
 import { useStore } from '../lib/store'
 import type { Member } from '../lib/types'
 import { lookOf } from '../lib/look'
@@ -42,10 +42,7 @@ export function Avatar({ m, size = 44, mood = false, ring = false }: { m: Pick<M
 export function Rond({ children, onClick, label, tint = false }: { children: ReactNode; onClick: () => void; label: string; tint?: boolean }) {
   return (
     <button
-      onClick={() => {
-        tap()
-        onClick()
-      }}
+      onClick={onClick}
       aria-label={label}
       className={`presse flex items-center justify-center gap-1.5 rounded-full text-appel font-semibold ${tint ? 'h-10 min-w-10 bg-teinte px-2.5 text-white shadow-[0_4px_12px_-6px_rgba(87,55,182,0.45)]' : 'h-11 min-w-11 glass-control px-3 text-encre'}`}
     >
@@ -98,6 +95,48 @@ export function Screen({ title, trailing, leading, children, compact = false, ti
     </div>
   )
 }
+
+/** La sortie en douceur (Elisa, 2 déc. : « les micro-interactions ») : une feuille ou une page qu'on retire ne
+ *  disparaît plus d'un coup. Au moment où elle quitte l'écran, on en garde une image (une copie inerte, sans rôle ni
+ *  focus) qui glisse dehors, puis s'efface. Rien ne change pour le reste de l'appli : la vraie fenêtre est bien
+ *  fermée tout de suite. Pas de copie pour une fenêtre à peine ouverte, ni avec une vidéo ou un dessin dedans (ils ne
+ *  se copient pas), ni quand les animations sont réduites. */
+function laisserFantome(el: HTMLElement | null, ne: number, jouer: (copie: HTMLElement) => void, duree = 320) {
+  const parent = el?.parentElement
+  if (!el || !parent || performance.now() - ne < 400) return
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || el.querySelector('canvas, video, iframe')) return
+  const copie = el.cloneNode(true) as HTMLElement
+  copie.classList.add('fantome')
+  copie.setAttribute('aria-hidden', 'true')
+  copie.setAttribute('inert', '')
+  for (const a of ['role', 'aria-modal', 'aria-label', 'tabindex', 'id']) copie.removeAttribute(a)
+  copie.querySelectorAll('[id]').forEach((n) => n.removeAttribute('id'))
+  copie.querySelectorAll('[role="dialog"], [role="alertdialog"]').forEach((n) => n.removeAttribute('role'))
+  // ce qu'on a tapé et l'endroit où on avait défilé : la copie les garde
+  const champs = 'input, textarea, select'
+  const avant = el.querySelectorAll<HTMLInputElement>(champs)
+  copie.querySelectorAll<HTMLInputElement>(champs).forEach((c, i) => {
+    const o = avant[i]
+    if (!o) return
+    if (o.type === 'checkbox' || o.type === 'radio') c.checked = o.checked
+    else if (o.type !== 'file') c.value = o.value
+  })
+  parent.appendChild(copie)
+  const defile = '.overflow-y-auto, .overflow-x-auto, .overflow-auto'
+  const boites = el.querySelectorAll<HTMLElement>(defile)
+  copie.querySelectorAll<HTMLElement>(defile).forEach((c, i) => {
+    const o = boites[i]
+    if (o && (o.scrollTop || o.scrollLeft)) c.scrollTo(o.scrollLeft, o.scrollTop)
+  })
+  try {
+    jouer(copie)
+  } catch {
+    copie.remove()
+    return
+  }
+  window.setTimeout(() => copie.remove(), duree + 60)
+}
+const SORTIE = 'cubic-bezier(0.32, 0.72, 0, 1)'
 
 function encadrerFocus(dialogue: HTMLElement, contenu: HTMLElement, fermer: () => void) {
   const avant = document.activeElement instanceof HTMLElement ? document.activeElement : null
@@ -174,8 +213,87 @@ export function Page({ title, back = 'Retour', onClose, trailing, children, scro
   useEffect(() => {
     if (page.current) return encadrerFocus(page.current, page.current, () => close.current())
   }, [])
+  // en partant, la page glisse vers la droite (voir laisserFantome)
+  const ne = useRef(performance.now())
+  useLayoutEffect(
+    () => () =>
+      laisserFantome(page.current, ne.current, (c) => {
+        c.animate([{ transform: c.style.transform || 'translateX(0)' }, { transform: 'translateX(100%)' }], { duration: 300, easing: SORTIE, fill: 'forwards' })
+      }),
+    [],
+  )
+  // le retour d'un glissement depuis le bord gauche, comme partout sur iPhone : la page suit le doigt ; lâchée au-delà
+  // d'un tiers de l'écran (ou d'un geste vif), elle s'en va, sinon elle revient. Un cran sous le doigt au seuil.
+  const [dx, setDx] = useState(0)
+  const [pose, setPose] = useState(false)
+  const bord = useRef<{ x: number; t: number; id: number; bouge: boolean } | null>(null)
+  const passe = useRef(false)
+  const seuil = () => (page.current?.clientWidth ?? 390) * 0.34
+  const lacher = () => {
+    bord.current = null
+    passe.current = false
+    setDx(0)
+  }
   return (
-    <div ref={page} tabIndex={-1} className="anim-glisse absolute inset-0 z-40 bg-fond outline-none shadow-[-8px_0_30px_rgba(29,26,43,0.12)]" role="dialog" aria-modal="true" aria-label={title}>
+    <div
+      ref={page}
+      tabIndex={-1}
+      className={`${pose ? '' : 'anim-glisse'} absolute inset-0 z-40 bg-fond outline-none shadow-[-8px_0_30px_rgba(29,26,43,0.12)]`}
+      style={{ transform: dx ? `translateX(${dx}px)` : undefined, transition: bord.current ? 'none' : 'transform 0.32s var(--ressort)' }}
+      onAnimationEnd={(e) => e.target === e.currentTarget && setPose(true)}
+      role="dialog"
+      aria-modal="true"
+      aria-label={title}
+    >
+      <div
+        className="absolute bottom-0 left-0 z-30 w-[18px] touch-none"
+        style={{ top: 'calc(var(--sat) + 52px)' }}
+        aria-hidden="true"
+        onPointerDown={(e) => {
+          bord.current = { x: e.clientX, t: performance.now(), id: e.pointerId, bouge: false }
+          e.currentTarget.setPointerCapture(e.pointerId)
+          setPose(true)
+        }}
+        onPointerMove={(e) => {
+          const b = bord.current
+          if (!b || b.id !== e.pointerId) return
+          const d = Math.max(0, e.clientX - b.x)
+          if (d > 6) b.bouge = true
+          if (d > seuil() !== passe.current) {
+            passe.current = d > seuil()
+            cran()
+          }
+          setDx(d)
+        }}
+        onPointerUp={(e) => {
+          const b = bord.current
+          if (!b) return
+          const d = Math.max(0, e.clientX - b.x)
+          const vif = d / Math.max(1, performance.now() - b.t) > 0.5
+          const part = b.bouge && (d > seuil() || (d > 30 && vif))
+          if (!b.bouge) {
+            // un simple toucher au bord : il va à ce qu'il y a dessous
+            const moi = e.currentTarget
+            moi.style.pointerEvents = 'none'
+            const dessous = document.elementFromPoint(e.clientX, e.clientY)
+            moi.style.pointerEvents = ''
+            const cible = dessous instanceof HTMLElement ? dessous.closest<HTMLElement>('button, a[href], [role="button"], label') : null
+            if (cible) {
+              tap()
+              cible.click()
+            }
+          }
+          bord.current = null
+          passe.current = false
+          if (part) {
+            tap()
+            close.current()
+            // la page n'a pas été fermée (une confirmation attend) : elle revient
+            requestAnimationFrame(() => requestAnimationFrame(() => setDx(0)))
+          } else setDx(0)
+        }}
+        onPointerCancel={lacher}
+      />
       <div className="barre-etat pointer-events-none absolute inset-x-0 top-0 z-30 bg-fond" style={{ height: 'var(--sat)' }} aria-hidden="true" />
       <div
         className={`ios-topbar absolute inset-x-0 top-0 z-20 transition-[background-color,backdrop-filter,border-color] duration-200 ${scrolled ? 'ios-toolbar-active' : 'border-b border-transparent'}`}
@@ -246,7 +364,34 @@ export function Sheet({ title, onClose, children, tall = false, footer, cacherBa
   useEffect(() => {
     if (root.current && panel.current) return encadrerFocus(root.current, panel.current, () => close.current())
   }, [])
+  // en partant, la feuille redescend et le voile s'efface (voir laisserFantome) ; pas si elle est déjà redescendue
+  const ne = useRef(performance.now())
+  const dejaPartie = useRef(ferme)
+  dejaPartie.current = ferme
+  useLayoutEffect(
+    () => () => {
+      if (dejaPartie.current) return
+      laisserFantome(root.current, ne.current, (c) => {
+        const voile = c.children[0] as HTMLElement | undefined
+        const feuille = c.children[1] as HTMLElement | undefined
+        voile?.animate([{ opacity: getComputedStyle(voile).opacity }, { opacity: 0 }], { duration: 280, easing: 'ease-out', fill: 'forwards' })
+        feuille?.animate([{ transform: feuille.style.transform || 'translateY(0)' }, { transform: 'translateY(105%)' }], { duration: 300, easing: SORTIE, fill: 'forwards' })
+      })
+    },
+    [],
+  )
+  // le seuil passé en tirant : un cran sous le doigt (« si tu lâches, ça se ferme »), et un autre si on remonte
+  const passe = useRef(false)
+  const tirer = (y: number) => {
+    const d = Math.max(0, y)
+    if (d > 110 !== passe.current) {
+      passe.current = d > 110
+      cran()
+    }
+    setDy(d)
+  }
   const end = (e: {clientY: number}) => {
+    passe.current = false
     const distance = start.current === null ? 0 : Math.max(0,e.clientY - start.current)
     const velocity = distance / Math.max(1,performance.now() - dragStarted.current)
     if (distance > 110 || (distance > 40 && velocity > .65)) close.current()
@@ -261,7 +406,7 @@ export function Sheet({ title, onClose, children, tall = false, footer, cacherBa
       aria-modal="true"
       aria-label={title}
     >
-      <button className="anim-fondu absolute inset-0 bg-black/30" style={{ opacity: ferme ? 0 : Math.max(0.3, 1 - dy / 400), transition: ferme ? 'opacity 0.3s ease-out' : undefined }} onClick={onClose} aria-label="Fermer" />
+      <button data-haptique="non" className="anim-fondu absolute inset-0 bg-black/30" style={{ opacity: ferme ? 0 : Math.max(0.3, 1 - dy / 400), transition: ferme ? 'opacity 0.3s ease-out' : undefined }} onClick={onClose} aria-label="Fermer" />
       <div
         ref={panel}
         tabIndex={-1}
@@ -275,11 +420,12 @@ export function Sheet({ title, onClose, children, tall = false, footer, cacherBa
             start.current = e.clientY
             e.currentTarget.setPointerCapture(e.pointerId)
           }}
-          onPointerMove={(e) => start.current !== null && setDy(Math.max(0, e.clientY - start.current))}
+          onPointerMove={(e) => start.current !== null && tirer(e.clientY - start.current)}
           onPointerUp={end}
-          onPointerCancel={() => {start.current = null; setDy(0)}}
+          onPointerCancel={() => {start.current = null; passe.current = false; setDy(0)}}
         >
-          <div className="mx-auto mt-[6px] h-[5px] w-9 rounded-full bg-pale" />
+          {/* la poignée s'élargit et fonce sous le doigt : on voit qu'on tient la feuille */}
+          <div className={`poignee mx-auto mt-[6px] h-[5px] rounded-full ${dy > 110 ? 'w-12 bg-brume' : dy > 0 ? 'w-11 bg-brume/70' : 'w-9 bg-pale'}`} />
           <div className="relative flex min-h-[60px] items-center justify-center px-5 py-2">
             <h2 className={`text-center font-semibold leading-snug ${action ? 'truncate px-20 text-corps max-[359px]:px-[68px] max-[359px]:text-[14.5px]' : 'px-12 text-corps'}`}>{title}</h2>
             <button
@@ -342,7 +488,8 @@ export function Btn({
             onManque?.()
             return
           }
-          tap()
+          // le retour sous le doigt vient de la couche « partout » (haptic.ts) : un toucher léger, sauf si l'action
+          // donne déjà le sien (une réussite, un choc), pour ne jamais en sentir deux
           onClick?.()
         }}
         disabled={disabled}
@@ -418,7 +565,7 @@ export function Row({
 export function Vide({ art, title, text, children }: { art: string; title: string; text: string; children?: ReactNode }) {
   return (
     <div className="flex flex-col items-center px-10 pb-4 pt-10 text-center">
-      <Art name={art} size={96} />
+      <span className="vide-art block"><Art name={art} size={96} /></span>
       <p className="mt-4 font-rond text-titre3">{title}</p>
       <p className="mt-1 text-sous text-brume">{text}</p>
       {children && <div className="mt-5 w-full max-w-[240px]">{children}</div>}
@@ -429,6 +576,16 @@ export function Vide({ art, title, text, children }: { art: string; title: strin
 /** Notifications discrètes en haut d'écran, comme les bandeaux système. */
 export function Toasts() {
   const { toasts, fermerToast } = useStore()
+  // le bandeau se sent aussi : une erreur avertit ; une réussite ne vibre que si le geste n'a pas déjà eu son retour
+  const sentis = useRef(new Set<number | string>())
+  useEffect(() => {
+    for (const t of toasts) {
+      if (sentis.current.has(t.id)) continue
+      sentis.current.add(t.id)
+      if (t.tone === 'err') warn()
+      else if (t.tone !== 'info' && !vientDeConfirmer()) success()
+    }
+  }, [toasts])
   return (
     <div className="pointer-events-none absolute inset-x-0 z-[70] flex flex-col items-center gap-2 px-6" style={{ top: 'calc(var(--sat) + 8px)' }} aria-live="polite">
       {toasts.map((t) => (
@@ -491,6 +648,39 @@ export function Segments<T extends string>({ value, onChange, options }: { value
   )
 }
 
+/** Les étoiles de la famille : quand le nombre change, il se compte sous les yeux et l'étoile saute (Elisa, 2 déc. :
+ *  « les micro-interactions »). Au premier affichage, rien ne bouge. */
+export function Etoiles({ n, taille = 23 }: { n: number; taille?: number }) {
+  const [vu, setVu] = useState(n)
+  const [saut, setSaut] = useState(0)
+  const depuis = useRef(n)
+  useEffect(() => {
+    const a = depuis.current
+    if (a === n) return
+    depuis.current = n
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return setVu(n)
+    setSaut((s) => s + 1)
+    const t0 = performance.now()
+    const duree = Math.min(900, 280 + Math.abs(n - a) * 70)
+    let f = 0
+    const pas = (t: number) => {
+      const k = Math.min(1, (t - t0) / duree)
+      setVu(Math.round(a + (n - a) * (1 - (1 - k) ** 3)))
+      if (k < 1) f = requestAnimationFrame(pas)
+    }
+    f = requestAnimationFrame(pas)
+    return () => cancelAnimationFrame(f)
+  }, [n])
+  return (
+    <>
+      <span key={saut} className={saut ? 'etoile-saute inline-flex' : 'inline-flex'}>
+        <Art name="picto-etoile" size={taille} />
+      </span>{' '}
+      <span className="tabular-nums">{vu}</span>
+    </>
+  )
+}
+
 /** Envolée d'illustrations, jouée quand une attention arrive ou part. */
 export function Envol({ art = 'geste-coeur', count = 14 }: { art?: string; count?: number }) {
   return (
@@ -525,9 +715,10 @@ export function Switch({ on, onChange, label, disabled }: { on: boolean; onChang
         select()
         onChange(!on)
       }}
-      className={`relative h-[31px] w-[51px] shrink-0 rounded-full transition-colors duration-200 ${on ? 'bg-vert' : 'bg-[rgba(120,120,128,0.24)]'}`}
+      className={`interrupteur relative h-[31px] w-[51px] shrink-0 rounded-full transition-colors duration-200 ${on ? 'bg-vert' : 'bg-[rgba(120,120,128,0.24)]'}`}
     >
-      <span className={`absolute left-[2px] top-[2px] h-[27px] w-[27px] rounded-full bg-white shadow-[0_3px_8px_rgba(0,0,0,0.15),0_1px_1px_rgba(0,0,0,0.06)] transition-transform duration-300 [transition-timing-function:cubic-bezier(0.3,1.5,0.5,1)] ${on ? 'translate-x-[20px]' : ''}`} />
+      {/* comme dans Réglages : le pouce s'étire sous le doigt, puis file de l'autre côté */}
+      <span className={`interrupteur-pouce absolute top-[2px] h-[27px] rounded-full bg-white shadow-[0_3px_8px_rgba(0,0,0,0.15),0_1px_1px_rgba(0,0,0,0.06)] ${on ? 'est-on' : ''}`} />
     </button>
   )
 }
@@ -621,7 +812,7 @@ export function ActionSheetHost() {
   }
   return (
     <div ref={dialog} className={`absolute inset-0 z-[60] flex flex-col justify-end px-2.5 ${sortie ? 'pointer-events-none' : ''}`} style={{ paddingBottom: 'calc(var(--sab) + 10px)' }} role="alertdialog" aria-modal="true" aria-label={ask.title ?? 'Actions'}>
-      <button className={`${sortie ? 'anim-efface' : enchainee ? '' : 'anim-fondu'} absolute inset-0 bg-black/30`} onClick={() => done(-1)} tabIndex={-1} aria-label="Annuler" />
+      <button data-haptique="non" className={`${sortie ? 'anim-efface' : enchainee ? '' : 'anim-fondu'} absolute inset-0 bg-black/30`} onClick={() => done(-1)} tabIndex={-1} aria-label="Annuler" />
       <div className={`${sortie ? 'anim-descend' : 'anim-monte'} relative`}>
         <div className="verre overflow-hidden rounded-[26px] bg-white/85">
           {(ask.title || ask.message) && (
@@ -631,7 +822,7 @@ export function ActionSheetHost() {
             </div>
           )}
           {ask.actions.map((a, i) => (
-            <button key={a.label} onClick={() => done(i)} className={`presse-ligne h-[56px] w-full text-titre3 font-normal ${i > 0 ? 'border-t border-trait' : ''} ${a.destructive ? 'text-rouge' : 'text-teinte'}`}>
+            <button key={a.label} data-haptique={a.destructive ? 'alerte' : undefined} onClick={() => done(i)} className={`presse-ligne h-[56px] w-full text-titre3 font-normal ${i > 0 ? 'border-t border-trait' : ''} ${a.destructive ? 'text-rouge' : 'text-teinte'}`}>
               {a.label}
             </button>
           ))}
@@ -657,6 +848,7 @@ export function Confettis() {
       })),
     [],
   )
+  useEffect(() => fete(), [])
   return (
     <div className="pointer-events-none fixed inset-0 z-[70] overflow-hidden" aria-hidden="true">
       {bouts.map((b, i) => (

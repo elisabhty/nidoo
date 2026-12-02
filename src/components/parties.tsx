@@ -323,7 +323,7 @@ function AnneePicker({ value, onChange, max }: { value: number; onChange: (y: nu
   }
   const b = 'presse flex h-9 min-w-9 items-center justify-center rounded-full bg-teinte-doux px-2 text-sous font-semibold text-teinte-fonce'
   return (
-    <div className="flex min-w-0 flex-1 items-center justify-between gap-1">
+    <div data-haptique="choix" className="flex min-w-0 flex-1 items-center justify-between gap-1">
       <button className={b} onClick={() => set(-10)} aria-label="Dix ans plus tôt">−10</button>
       <button className={b} onClick={() => set(-1)} aria-label="Un an plus tôt">−1</button>
       <span className="min-w-[64px] text-center font-rond text-titre2 tabular-nums">{value}</span>

@@ -841,7 +841,7 @@ function Jardin({
         if (at.where === 'fenetre') {
           const busy = (isFrom || isTo) && doing
           return (
-            <button key={p.m.id} onClick={click} className="cible absolute flex -translate-x-1/2 flex-col items-center" style={{ left: `${at.x}%`, bottom: `${at.y}%`, width: `${at.w}%`, zIndex: 5 }} aria-label={label}>
+            <button key={p.m.id} data-calme onClick={click} className="cible absolute flex -translate-x-1/2 flex-col items-center" style={{ left: `${at.x}%`, bottom: `${at.y}%`, width: `${at.w}%`, zIndex: 5 }} aria-label={label}>
               {bubble}
               <span className="relative block w-full overflow-hidden" style={{ aspectRatio: '1 / 1.08', borderRadius: '44% 44% 9% 9% / 36% 36% 7% 7%', background: 'radial-gradient(circle at 50% 30%, #FFF4D2 0%, #FFDB8F 52%, #F0B661 100%)' }}>
                 <span key={hop ? poke!.n : 0} className="absolute -bottom-[16%] left-[-5%] block w-[110%]" style={{ animation: hop || (isTo && doing) ? 'rebond 0.7s var(--ressort)' : undefined, transformOrigin: '50% 100%' }}>
@@ -869,6 +869,7 @@ function Jardin({
         return (
           <button
             key={p.m.id}
+            data-calme
             onClick={click}
             className="absolute flex -translate-x-1/2 flex-col items-center"
             style={{

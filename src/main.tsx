@@ -7,10 +7,12 @@ import { surveillerMiseAJour } from './lib/miseAJour'
 import { preparerClavier } from './lib/useKeyboardViewport'
 import { installerAuLancement } from './lib/majDistance'
 import { appliquerConfort } from './lib/confort'
+import { installerHaptiques } from './lib/haptic'
 
 surveillerMiseAJour()
 preparerClavier()
 appliquerConfort()
+installerHaptiques()
 
 let affichee = false
 const afficher = () => {
