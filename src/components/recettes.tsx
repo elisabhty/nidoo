@@ -75,11 +75,18 @@ function PastilleMinuteur({ cle, attente, titre, idle, compact = false }: { cle:
     </span>
   )
 }
-/** la barre qui se remplit en bas de la carte, pendant que le minuteur tourne */
-function BarreMinuteur({ cle }: { cle: string }) {
+/** pendant que le minuteur tourne : une barre en bas de la carte, ou (dans une pause) la carte qui se remplit
+ *  doucement de violet clair — plus de point violet perdu dans le coin (Elisa, 2 déc.) */
+function BarreMinuteur({ cle, fond = false }: { cle: string; fond?: boolean }) {
   const m = useMinuteur(cle)
   if (!m) return null
-  const fait = Math.min(100, Math.max(2, 100 - (resteDe(m) / m.total) * 100))
+  const fait = Math.min(100, Math.max(0, 100 - (resteDe(m) / m.total) * 100))
+  if (fond)
+    return (
+      <span className="pointer-events-none absolute inset-0 z-0" aria-hidden="true">
+        <span className="block h-full bg-[rgba(122,90,224,0.09)] transition-[width] duration-1000 ease-linear" style={{ width: `${fait}%` }} />
+      </span>
+    )
   return (
     <span className="pointer-events-none absolute inset-x-0 bottom-0 h-1.5 bg-[#F1EFF6]" aria-hidden="true">
       <span className="block h-full rounded-r-full bg-teinte transition-[width] duration-1000 ease-linear" style={{ width: `${fait}%` }} />
@@ -150,7 +157,8 @@ function Etapes({ recette, prep, faites, basculer }: { recette: Recette; prep: P
     const cle = `${recette.id}:${i}`
     return (
       <div className="relative flex items-center gap-3 overflow-hidden rounded-[18px] border-2 border-dashed border-[#E3DFEB] py-3 pl-3.5 pr-3">
-        <button type="button" aria-pressed={faite} onClick={() => basculer(i)} className="presse flex min-w-0 flex-1 items-center gap-3 text-left">
+        <BarreMinuteur cle={cle} fond />
+        <button type="button" aria-pressed={faite} onClick={() => basculer(i)} className="presse relative z-10 flex min-w-0 flex-1 items-center gap-3 text-left">
           <span key={String(faite)} className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-[22px] ${faite ? 'coche-saut bg-teinte text-white' : 'bg-carte shadow-carte'}`} aria-hidden="true">
             {faite ? <Check size={18} strokeWidth={3.2} /> : EMOJI_ATTENTE[a.genre]}
           </span>
@@ -159,8 +167,9 @@ function Etapes({ recette, prep, faites, basculer }: { recette: Recette; prep: P
             <span className="block text-note text-brume">{a.sans}</span>
           </span>
         </button>
-        <PastilleMinuteur cle={cle} attente={a} titre={titre} idle="Minuteur" compact />
-        <BarreMinuteur cle={cle} />
+        <span className="relative z-10">
+          <PastilleMinuteur cle={cle} attente={a} titre={titre} idle="Minuteur" compact />
+        </span>
       </div>
     )
   }
