@@ -1,0 +1,94 @@
+// Les minuteurs des recettes (Elisa, 2 déc. : la mijotation) : lancés d'un toucher sur une étape d'attente, ils
+// continuent si on ferme la fiche ou l'appli (l'heure de fin est gardée), et une notification dit « c'est l'heure ».
+import { Capacitor } from '@capacitor/core'
+import { LocalNotifications } from '@capacitor/local-notifications'
+import { useEffect, useState, useSyncExternalStore } from 'react'
+import { demanderNotifications, reponseNotifications } from './notifications'
+
+/** fin : l'heure de fin (ms) ; total : la durée (ms) ; reste : en pause, ce qu'il restait (ms). */
+export type Minuteur = { fin: number; total: number; reste?: number }
+const CLE = 'nidoo.minuteurs'
+
+function lire(): Record<string, Minuteur> {
+  try {
+    const tous = JSON.parse(localStorage.getItem(CLE) || '{}') as Record<string, Minuteur>
+    // les minuteurs finis depuis plus de 6 h s'en vont
+    return Object.fromEntries(Object.entries(tous).filter(([, m]) => m.reste !== undefined || m.fin > Date.now() - 6 * 3600e3))
+  } catch {
+    return {}
+  }
+}
+let etat = lire()
+const abonnes = new Set<() => void>()
+function changer(suivant: Record<string, Minuteur>) {
+  etat = suivant
+  try {
+    localStorage.setItem(CLE, JSON.stringify(etat))
+  } catch {
+    /* tant pis : il vit le temps de la session */
+  }
+  abonnes.forEach((f) => f())
+}
+
+// un numéro de notification par minuteur (7000 à 7899), stable
+const idDe = (cle: string) => 7000 + (Math.abs([...cle].reduce((h, c) => (h * 31 + c.charCodeAt(0)) | 0, 7)) % 900)
+
+async function annoncer(cle: string, fin: number, titre: string, texte: string) {
+  if (!Capacitor.isNativePlatform()) return
+  try {
+    // la permission, demandée au bon moment : quand on lance son premier minuteur
+    if (!reponseNotifications() || reponseNotifications() === 'plus-tard') await demanderNotifications()
+    if ((await LocalNotifications.checkPermissions()).display !== 'granted') return
+    await LocalNotifications.schedule({ notifications: [{ id: idDe(cle), title: titre, body: texte, schedule: { at: new Date(fin), allowWhileIdle: true } }] })
+  } catch {
+    /* le minuteur marche quand même dans l'appli */
+  }
+}
+function oublier(cle: string) {
+  if (!Capacitor.isNativePlatform()) return
+  void LocalNotifications.cancel({ notifications: [{ id: idDe(cle) }] }).catch(() => undefined)
+}
+
+export function lancer(cle: string, minutes: number, titre: string, texte: string) {
+  const fin = Date.now() + minutes * 60e3
+  changer({ ...etat, [cle]: { fin, total: minutes * 60e3 } })
+  void annoncer(cle, fin, titre, texte)
+}
+export function mettreEnPause(cle: string) {
+  const m = etat[cle]
+  if (!m || m.reste !== undefined) return
+  changer({ ...etat, [cle]: { ...m, reste: Math.max(0, m.fin - Date.now()) } })
+  oublier(cle)
+}
+export function reprendre(cle: string, titre: string, texte: string) {
+  const m = etat[cle]
+  if (!m || m.reste === undefined) return
+  const fin = Date.now() + m.reste
+  changer({ ...etat, [cle]: { fin, total: m.total } })
+  void annoncer(cle, fin, titre, texte)
+}
+export function arreter(cle: string) {
+  const suivant = { ...etat }
+  delete suivant[cle]
+  changer(suivant)
+  oublier(cle)
+}
+
+export function useMinuteur(cle: string): Minuteur | undefined {
+  const tous = useSyncExternalStore(
+    (f) => (abonnes.add(f), () => abonnes.delete(f)),
+    () => etat,
+  )
+  const m = tous[cle]
+  // une seconde de plus, tant qu'il tourne
+  const [, setTic] = useState(0)
+  const tourne = !!m && m.reste === undefined && m.fin > Date.now()
+  useEffect(() => {
+    if (!tourne) return
+    const t = window.setInterval(() => setTic((n) => n + 1), 1000)
+    return () => window.clearInterval(t)
+  }, [tourne])
+  return m
+}
+
+export const resteDe = (m: Minuteur) => (m.reste !== undefined ? m.reste : Math.max(0, m.fin - Date.now()))

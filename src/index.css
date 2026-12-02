@@ -1486,3 +1486,12 @@ html.grand-texte .jeux-grille { grid-template-columns: repeat(2, minmax(0, 1fr))
   .sauve-ruban, .sauve-remplit, .sauve-halo, .sauve-retire { animation: none; }
   .sauve-eclat { display: none; }
 }
+
+/* Le minuteur d'une recette (Elisa, 2 déc.) : « C'est prêt » bat trois fois ; le mode cuisine glisse d'une étape à l'autre. */
+@keyframes minuteurFini { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.08); box-shadow: 0 0 0 6px rgba(122, 90, 224, 0.16); } }
+.minuteur-fini { animation: minuteurFini 0.9s ease-in-out 3; }
+@keyframes cuisineSuivante { from { transform: translateX(28px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes cuisinePrecedente { from { transform: translateX(-28px); opacity: 0; } to { transform: none; opacity: 1; } }
+.cuisine-suivante { animation: cuisineSuivante 0.32s cubic-bezier(0.25, 0.8, 0.3, 1) both; }
+.cuisine-precedente { animation: cuisinePrecedente 0.32s cubic-bezier(0.25, 0.8, 0.3, 1) both; }
+@media (prefers-reduced-motion: reduce) { .minuteur-fini, .cuisine-suivante, .cuisine-precedente { animation: none; } }

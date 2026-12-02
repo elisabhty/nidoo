@@ -241,3 +241,28 @@ test('les étapes en même temps : jamais la première, et pas de « pendant ce 
   assert.ok(n >= 50, `${n} étapes en même temps`)
   assert.deepEqual(preparationDe('Q01').ensemble, [false, false, false, true, false])
 })
+
+test('les attentes : mijoter, four, au frais, avec leur minuteur ; le temps aux fourneaux et ce qui cuit seul (Elisa, 2 déc.)', async () => {
+  const { preparationDe, attenteDe, tempsDe, fourDe, chrono } = await loadTs('src/lib/etapes/index.ts')
+  const w04 = preparationDe('W04')
+  assert.deepEqual({ ...w04.attentes[3] }, { minutes: 150, libelle: '2h30', sans: 'Couvre et laisse mijoter à feu très doux.', genre: 'mijote' })
+  assert.deepEqual(tempsDe(w04), { actif: 60, passif: 150, genre: 'mijote' })
+  assert.equal(attenteDe('Laisse cuire 45 min à 1h15 à feu très doux.').minutes, 45)
+  assert.equal(attenteDe('Mets au frais 3 à 6h.').minutes, 180)
+  assert.equal(attenteDe('Mets au frais 3 à 6h.').genre, 'frais')
+  assert.equal(attenteDe('Fais-le rôtir environ 15 min par livre, en l’arrosant.'), null)
+  assert.equal(attenteDe('Fais revenir l’oignon 5 min.'), null)
+  assert.equal(preparationDe('D24').attentes[3].genre, 'four')
+  assert.equal(preparationDe('D09').attentes[4].genre, 'frais')
+  assert.equal(tempsDe(preparationDe('D09')).passif, 0) // le repos au frais est dans sa pastille
+  assert.equal(fourDe(preparationDe('Q05')), 180)
+  assert.equal(fourDe(preparationDe('Q02')), null)
+  for (const x of LES_RECETTES.filter((y) => y.cat !== 'liste')) {
+    const p = preparationDe(x.id)
+    const t = tempsDe(p)
+    assert.ok(t.actif >= 5 && t.actif + t.passif <= Math.max(p.minutes, 5) + 0.5, `${x.nom} : ${JSON.stringify(t)} pour ${p.minutes} min`)
+    for (const a of p.attentes) if (a) assert.ok(a.minutes >= 5 && a.sans.length > 8 && !a.sans.includes(a.libelle) && /[.!]$/.test(a.sans), `${x.nom} : « ${a.sans} »`)
+  }
+  assert.equal(chrono(65e3), '1:05')
+  assert.equal(chrono(3723e3), '1:02:03')
+})

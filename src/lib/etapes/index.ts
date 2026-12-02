@@ -8,7 +8,48 @@ import { ETAPES_5 } from './partie5'
  *  recettes de référence en ligne (750g, sites de cuisine du Maghreb et d'Afrique, Santé publique France pour bébé) :
  *  le temps (préparation et cuisson), la difficulté, le repos à part (au frais, marinade, trempage, pousse, repos de
  *  pâte ; « ~ » devant = facultatif ou conseillé) et les étapes, au tutoiement. */
-export type Preparation = { minutes: number; difficulte: 'facile' | 'moyen'; repos: string | null; reposFacultatif: boolean; etapes: string[]; ensemble: boolean[] }
+export type Preparation = { minutes: number; difficulte: 'facile' | 'moyen'; repos: string | null; reposFacultatif: boolean; etapes: string[]; ensemble: boolean[]; attentes: (Attente | null)[] }
+
+/** Une étape où l'on attend (Elisa, 2 déc. : la mijotation) : combien de temps (la borne basse : on vérifie tôt), le
+ *  libellé tel qu'écrit (« 1h30 à 2h »), le texte sans la durée, et ce qui se passe (ça mijote, au four, au frais…). */
+export type Attente = { minutes: number; libelle: string; sans: string; genre: 'mijote' | 'four' | 'cuit' | 'frais' | 'leve' | 'repos' }
+const RE_DUREE = /(\d+(?:h(?:\d{2})?|\smin)\sà\s\d+h(?:\d{2})?|\d+(?:\sà\s\d+)?(?:h(?:\d{2})?|\smin)\b)/
+const RE_VERBE = /(laisse (?:encore )?(?:mijoter|cuire|frémir|lever|reposer|gonfler|réduire)|mets(?:-la|-le|-les)? au frais|au frais|poursuis|fais (?:cuire|gratiner|rôtir|précuire|mijoter)|fais-(?:le|la|les) (?:cuire|rôtir|précuire))/i
+// la borne basse, avec son unité (« 45 min à 1h15 » : 45 ; « 3 à 6h » : 180 ; « 1h30 à 2h » : 90)
+const minutesDe = (libelle: string) => {
+  const m = /^(\d+)(h(\d{2})?|\smin)?/.exec(libelle)!
+  if (m[2]?.startsWith('h')) return Number(m[1]) * 60 + Number(m[3] ?? 0)
+  if (m[2]) return Number(m[1])
+  return /h(?:\d{2})?$/.test(libelle) ? Number(m[1]) * 60 : Number(m[1])
+}
+export function attenteDe(texte: string, four = false): Attente | null {
+  const v = RE_VERBE.exec(texte)
+  if (!v) return null
+  const apres = texte.slice(v.index)
+  const d = RE_DUREE.exec(apres)
+  // « fais-le rôtir 15 min par livre », « louche par louche » : du temps actif, pas une attente
+  if (!d || /par livre|louche/.test(apres.slice(0, d.index + d[0].length + 12))) return null
+  const minutes = minutesDe(d[1])
+  if (minutes < 5) return null
+  // ce qui se passe, lu dans la proposition de l'attente seulement (« fais cuire 30 min ; laisse reposer 5 min »)
+  const t = (apres.slice(0, d.index + d[0].length) + apres.slice(d.index + d[0].length).split(/[;:.,(]/)[0]).toLowerCase()
+  const genre = /au frais|réfrigérateur/.test(t)
+    ? 'frais'
+    : /laisse (?:encore )?lever/.test(t)
+      ? 'leve'
+      : /reposer|gonfler/.test(t)
+        ? 'repos'
+        : /four|gratiner|rôtir|à blanc|°c/.test(t) || (four && /^fais(?:-[a-z]+)? cuire/.test(t) && !/riz|pâtes|pommes de terre|œufs|eau|vapeur|poêle|cocotte|casserole|faitout|couvert|feu/.test(t))
+          ? 'four'
+          : /mijot|frémir|réduire|couvert|feu (?:très )?doux|poursuis|cocotte/.test(t)
+            ? 'mijote'
+            : 'cuit'
+  const sans = texte
+    .replace(new RegExp(`\\s(?:environ |au moins |encore )?${d[1].replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`), '')
+    .replace(/\s+([,.])/g, '$1')
+    .replace(/\s+([;:])/g, '\u00a0$1')
+  return { minutes, libelle: d[1], sans, genre }
+}
 
 // des espaces insécables : « : », « ; », « 20 min » ne partent jamais seuls à la ligne
 const net = (t: string) =>
@@ -32,10 +73,38 @@ for (const bloc of [ETAPES_1, ETAPES_2, ETAPES_3, ETAPES_4, ETAPES_5].join('\n')
     etapes: lignes.map((l) => net(l.trim().replace(/^& /, ''))).filter(Boolean),
     // « & » devant une étape : elle se fait en même temps que la précédente
     ensemble: lignes.map((l) => l.trim()).filter(Boolean).map((l) => l.startsWith('& ')),
+    attentes: [],
   })
+  const p = PREPARATIONS.get(id)!
+  p.attentes = p.etapes.map((e, i) => attenteDe(e, p.etapes.slice(0, i + 1).some((x) => /four|°C/.test(x))))
 }
 
 export const preparationDe = (id: string): Preparation | null => PREPARATIONS.get(id) ?? null
+
+/** Le temps d'une recette, en deux : « aux fourneaux » et ce qui cuit tout seul (mijoter, four, cuisson à l'eau). Le
+ *  repos (au frais, pousse) est à part, dans sa pastille ; deux attentes en même temps ne comptent qu'une fois. */
+export function tempsDe(p: Preparation): { actif: number; passif: number; genre: 'mijote' | 'four' | 'cuit' | null } {
+  let passif = 0
+  const parGenre: Record<string, number> = {}
+  let bloc = 0
+  p.etapes.forEach((_, i) => {
+    const a = p.attentes[i]
+    const m = a && ['mijote', 'four', 'cuit'].includes(a.genre) ? a.minutes : 0
+    if (a && m) parGenre[a.genre] = (parGenre[a.genre] ?? 0) + m
+    if (p.ensemble[i]) bloc = Math.max(bloc, m)
+    else {
+      passif += bloc
+      bloc = m
+    }
+  })
+  passif = Math.min(passif + bloc, Math.max(0, p.minutes - 5))
+  const genre = (Object.entries(parGenre).sort((a, b) => b[1] - a[1])[0]?.[0] ?? null) as 'mijote' | 'four' | 'cuit' | null
+  return { actif: Math.max(5, p.minutes - passif), passif, genre: passif ? genre : null }
+}
+export const fourDe = (p: Preparation): number | null => {
+  const m = /(\d+)\s°C/.exec(p.etapes.join(' '))
+  return m ? Number(m[1]) : null
+}
 
 /** Pas pour tout le monde (le rapport du 2 déc. : œufs crus, poisson cru, huîtres, foie gras, mayonnaise maison) :
  *  une ligne discrète dans la fiche. */
@@ -59,4 +128,13 @@ export function duree(min: number): string {
   const h = Math.floor(min / 60)
   const m = min % 60
   return m ? `${h}h${String(m).padStart(2, '0')}` : `${h}h`
+}
+
+/** « 4:05 », « 1:02:30 » */
+export function chrono(ms: number): string {
+  const s = Math.ceil(ms / 1000)
+  const h = Math.floor(s / 3600)
+  const m = Math.floor((s % 3600) / 60)
+  const ss = String(s % 60).padStart(2, '0')
+  return h ? `${h}:${String(m).padStart(2, '0')}:${ss}` : `${m}:${ss}`
 }
