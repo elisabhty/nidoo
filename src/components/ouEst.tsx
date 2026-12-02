@@ -619,7 +619,7 @@ function EtiquetteRepere({ place, children }: { place: Etiquette; children: Reac
  */
 function Repere({ m, moi, pale, relief, nom, quand, etiquette, choisi, lieu }: { m: Member; moi: boolean; pale: boolean; relief: boolean; nom: string; quand: string; etiquette: Etiquette; choisi: boolean; lieu: string | null }) {
   return (
-    <div className={`relative h-[58px] w-[50px] origin-bottom cursor-pointer transition-transform duration-200 ${pale ? 'opacity-60' : ''} ${choisi ? 'scale-[1.12]' : ''}`}>
+    <div className={`repere-entre relative h-[58px] w-[50px] origin-bottom cursor-pointer transition-transform duration-200 ${pale ? 'opacity-60' : ''} ${choisi ? 'scale-[1.12]' : ''}`}>
       <EtiquetteRepere place={etiquette}>
         <span className={`h-[7px] w-[7px] shrink-0 rounded-full ${pale ? 'bg-pale' : 'bg-[#34C759]'}`} />
         <span className="max-w-[96px] truncate font-bold text-encre">{nom}</span>
@@ -674,7 +674,7 @@ function RepereGroupe({ membres, moi, relief, etiquette, choisi, texte, lieu, pa
   const vus = membres.slice(0, TETES_GROUPE)
   const enPlus = membres.length - vus.length
   return (
-    <div className={`relative h-[58px] origin-bottom cursor-pointer transition-transform duration-200 ${choisi ? 'scale-[1.08]' : ''}`} style={{ width: w }}>
+    <div className={`repere-entre relative h-[58px] origin-bottom cursor-pointer transition-transform duration-200 ${choisi ? 'scale-[1.08]' : ''}`} style={{ width: w }}>
       <EtiquetteRepere place={etiquette}>
         {lieu ? <IconeEndroit nom={lieu} size={12} /> : <span className={`h-[7px] w-[7px] shrink-0 rounded-full ${pale ? 'bg-pale' : 'bg-[#34C759]'}`} />}
         <span className="max-w-[150px] truncate font-bold text-encre">{texte}</span>

@@ -1472,7 +1472,11 @@ html.grand-texte .jeux-grille { grid-template-columns: repeat(2, minmax(0, 1fr))
    (les têtes se réunissent et se séparent selon le zoom : src/lib/dispositionCarte.ts) */
 @keyframes etiquetteRepere { from { opacity: 0; } to { opacity: 1; } }
 .etiquette-repere { animation: etiquetteRepere 0.22s ease-out both; }
-@media (prefers-reduced-motion: reduce) { .etiquette-repere { animation: none; } }
+/* un repère qui arrive (une tête qui se détache d'un groupe, deux têtes qui se réunissent) : il sort du sol, depuis sa
+   pointe ; pas d'image d'arrivée « to » : il rejoint sa propre taille (un peu plus grand s'il est choisi) */
+@keyframes repereEntre { from { transform: scale(0.78); } }
+.repere-entre { animation: repereEntre 0.24s cubic-bezier(0.3, 1.35, 0.5, 1) backwards; }
+@media (prefers-reduced-motion: reduce) { .etiquette-repere, .repere-entre { animation: none; } }
 .carte-instantane { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; object-fit: cover; pointer-events: none; transition: opacity 0.35s ease; }
 
 /* Sauvegarder une recette (Elisa, 2 déc.) : le marque-page tombe en rebondissant et se remplit de haut en bas, un halo
