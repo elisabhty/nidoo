@@ -1500,6 +1500,28 @@ html.grand-texte .jeux-grille { grid-template-columns: repeat(2, minmax(0, 1fr))
 .cuisine-precedente { animation: cuisinePrecedente 0.32s cubic-bezier(0.25, 0.8, 0.3, 1) both; }
 @media (prefers-reduced-motion: reduce) { .minuteur-fini, .cuisine-suivante, .cuisine-precedente { animation: none; } }
 
+/* Le mode cuisine, plus pratique (Elisa, 2 déc.) : le texte de l'étape prend la place libre (--t : la plus grande
+   taille qui tient, choisie à l'arrivée sur la page) ; les durées ressortent ; une étape faite s'efface en douceur. */
+.cuisine-texte { font-size: var(--t, 24px); line-height: 1.3; letter-spacing: -0.3px; text-wrap: pretty; transition: color 0.3s ease; }
+.cuisine-texte b { font-weight: 700; }
+/* le grand minuteur d'une pause suit la même taille : 230 px sur un grand iPhone, 173 px quand la page est chargée */
+.cuisine-cadran { width: calc(var(--t, 30px) * 7.2); height: calc(var(--t, 30px) * 7.2); }
+.cuisine-cadran-emoji { font-size: calc(var(--t, 30px) * 1.12); }
+.cuisine-cadran-temps { font-size: calc(var(--t, 30px) * 1.26); }
+/* il reste à lire plus bas : la petite flèche se balance trois fois, puis se tient tranquille */
+@keyframes cuisineEncore { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(4px); } }
+.cuisine-encore { animation: cuisineEncore 1.4s ease-in-out 3; }
+/* la voix lit l'étape : trois barres qui dansent dans la pastille « Lecture… » */
+.voix-barres { display: inline-flex; align-items: center; gap: 2px; height: 14px; color: theme('colors.teinte.DEFAULT'); }
+.voix-barres span { width: 3px; height: 100%; border-radius: 2px; background: currentColor; animation: voixBarre 0.9s ease-in-out infinite; }
+.voix-barres span:nth-child(2) { animation-delay: -0.3s; }
+.voix-barres span:nth-child(3) { animation-delay: -0.6s; }
+@keyframes voixBarre { 0%, 100% { transform: scaleY(0.35); } 50% { transform: scaleY(1); } }
+@media (prefers-reduced-motion: reduce) {
+  .cuisine-encore, .voix-barres span { animation: none; }
+  .voix-barres span:nth-child(2) { transform: scaleY(0.6); }
+}
+
 /* Le feu (Elisa, 2 déc.) : les flammes allumées dansent — lentement à feu doux, vite à feu vif. */
 @keyframes feuDanse { 0%, 100% { transform: scaleY(1) scaleX(1); } 40% { transform: scaleY(1.14) scaleX(0.94); } 70% { transform: scaleY(0.94) scaleX(1.03); } }
 .feu-danse { transform-origin: 50% 90%; animation: feuDanse 1.6s ease-in-out infinite; }

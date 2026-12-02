@@ -389,3 +389,15 @@ test('« Ce soir, on mange quoi ? » : un plat de saison par jour, faisable un s
   const semaine = [7, 8, 9, 10, 11].map((j) => ideesDuSoir(new Date(2026, 11, j, 19))[0].id)
   assert.ok(new Set(semaine).size >= 4, semaine.join(' '))
 })
+
+test('le mode cuisine à voix haute : les heures et les fractions se disent, les quantités suivent l’étape (Elisa, 2 déc.)', async () => {
+  const { pourLaVoix, dosesDites } = await loadTs('src/lib/etapes/voix.ts')
+  assert.equal(pourLaVoix('Laisse mijoter 20\u00a0min (1h30 si tu as le temps), puis 2h au frais.'), 'Laisse mijoter 20 min (1 heure 30 si tu as le temps), puis 2 heures au frais.')
+  assert.equal(pourLaVoix('Oignons, 1½ ; Beurre, ½ ; Farine, 2¾ ; Eau, ⅓'), 'Oignons, 1 et demi ; Beurre, un demi ; Farine, 2 et trois quarts ; Eau, un tiers')
+  // « 6 pièces » se dit « 6 » ; ce qui n'a pas de quantité (la moutarde, le sel) ne se dit pas
+  assert.equal(dosesDites([{ nom: 'Steak', besoin: '6 pièces' }, { nom: 'Frites', besoin: '1 kg' }, { nom: 'Moutarde', besoin: '' }]), ' Il te faut : Steak, 6 ; Frites, 1 kg.')
+  assert.equal(dosesDites([{ nom: 'Sel', besoin: '' }]), '')
+  // toutes les étapes de toutes les recettes passent sans laisser un signe que la voix lirait mal
+  const { preparationDe, idsAvecEtapes } = await loadTs('src/lib/etapes/index.ts')
+  for (const id of idsAvecEtapes()) for (const e of preparationDe(id).etapes) assert.doesNotMatch(pourLaVoix(e), /[½¼¾⅓⅔\u00a0\u202f]|\dh\d|\dh\b/, `${id} : ${e}`)
+})
