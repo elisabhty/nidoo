@@ -389,9 +389,9 @@ function Fil({ onAlbum, onAlbums, raccourci }: { onAlbum: (id: string) => void; 
               </button>
             </div>
             <div className={`mt-1 grid gap-1 pt-1 ${state.videos ? 'grid-cols-3' : 'grid-cols-2'}`}>
-              <Raccourci icone={<Images size={20} strokeWidth={2.2} className="text-teinte" />} label="Photo" onClick={() => void ajouterPhoto()} />
-              {state.videos && <Raccourci icone={<Video size={21} strokeWidth={2.2} className="text-teinte" />} label="Vidéo" onClick={() => void ajouterVideo()} />}
-              <Raccourci icone={<ChartNoAxesColumn size={19} strokeWidth={2.4} className="text-teinte" />} label="Sondage" onClick={() => { tap(); setSondage({ question: '' }) }} />
+              <Raccourci teinte="vert" icone={<Images size={18} strokeWidth={2.3} />} label="Photo" onClick={() => void ajouterPhoto()} />
+              {state.videos && <Raccourci teinte="corail" icone={<Video size={19} strokeWidth={2.3} />} label="Vidéo" onClick={() => void ajouterVideo()} />}
+              <Raccourci teinte="bleu" icone={<ChartNoAxesColumn size={17} strokeWidth={2.6} />} label="Sondage" onClick={() => { tap(); setSondage({ question: '' }) }} />
             </div>
             {/* une publication pas finie : on la retrouve ici, on la reprend */}
             {brouillons.length > 0 && (
@@ -567,10 +567,18 @@ function ParPaquets<T>({ items, cle, children }: { items: T[]; cle: string; chil
   )
 }
 
-function Raccourci({ icone, label, onClick }: { icone: ReactNode; label: string; onClick: () => void }) {
+/** Chaque geste a sa couleur (2 déc. : moins de violet) : la photo en vert, la vidéo en corail, le sticker en miel,
+ *  le sondage en bleu. Le violet reste au bouton principal et à ce qui est choisi. */
+const PICTO = {
+  vert: 'bg-[#E3F4EA] text-[#1F8A57]',
+  corail: 'bg-[#FDE9E1] text-[#D9603A]',
+  miel: 'bg-[#FDF0D5] text-[#B9770E]',
+  bleu: 'bg-[#E3EEFB] text-[#2F6FB5]',
+} as const
+function Raccourci({ icone, label, onClick, teinte }: { icone: ReactNode; label: string; onClick: () => void; teinte: keyof typeof PICTO }) {
   return (
-    <button onClick={onClick} className="presse flex h-11 items-center justify-center gap-1.5 rounded-[14px] text-sous font-semibold text-encre">
-      {icone}
+    <button onClick={onClick} className="presse flex h-11 items-center justify-center gap-2 rounded-[14px] text-sous font-semibold text-encre">
+      <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full ${PICTO[teinte]}`}>{icone}</span>
       {label}
     </button>
   )
@@ -1756,9 +1764,9 @@ function NouvellePublication({ fichier, video: videoChoisie, brouillon, dicter, 
   // (les mêmes tailles que dans le fil : ce qu'on écrit est exactement ce que la famille verra)
   const tailleTexte = seul && texte.length <= 90 && !/https?:|www\./.test(texte) ? 'text-[22px] font-semibold leading-[29px] tracking-[-0.2px]' : 'text-appel leading-[23px]'
   const outils = [
-    { cle: 'photo', label: photos.length && max > 1 ? '+ Photo' : 'Photo', icone: <Images size={21} strokeWidth={2.2} />, actif: !!photo, go: () => void choisirPhoto() },
-    ...(videoPossible ? [{ cle: 'video', label: 'Vidéo', icone: <Video size={22} strokeWidth={2.2} />, actif: !!video, go: () => void choisirVideo() }] : []),
-    ...(!album ? [{ cle: 'sticker', label: 'Sticker', icone: <Smile size={21} strokeWidth={2.2} />, actif: tiroir || !!sticker, go: () => {
+    { cle: 'photo', teinte: 'vert' as const, label: photos.length && max > 1 ? '+ Photo' : 'Photo', icone: <Images size={21} strokeWidth={2.2} />, actif: !!photo, go: () => void choisirPhoto() },
+    ...(videoPossible ? [{ cle: 'video', teinte: 'corail' as const, label: 'Vidéo', icone: <Video size={22} strokeWidth={2.2} />, actif: !!video, go: () => void choisirVideo() }] : []),
+    ...(!album ? [{ cle: 'sticker', teinte: 'miel' as const, label: 'Sticker', icone: <Smile size={21} strokeWidth={2.2} />, actif: tiroir || !!sticker, go: () => {
       tap()
       void clavierRange().then(() => {
         setTiroir((t) => !t)
@@ -1768,7 +1776,7 @@ function NouvellePublication({ fichier, video: videoChoisie, brouillon, dicter, 
         }, 60)
       })
     } }] : []),
-    ...(!album && !video ? [{ cle: 'sondage', label: 'Sondage', icone: <ChartNoAxesColumn size={20} strokeWidth={2.4} />, actif: false, go: () => { tap(); void clavierRange().then(() => onSondage({ question: texte.trim(), photo: photo?.blob })) } }] : []),
+    ...(!album && !video ? [{ cle: 'sondage', teinte: 'bleu' as const, label: 'Sondage', icone: <ChartNoAxesColumn size={20} strokeWidth={2.4} />, actif: false, go: () => { tap(); void clavierRange().then(() => onSondage({ question: texte.trim(), photo: photo?.blob })) } }] : []),
   ]
   const idee = (debut: string) => {
     select()
@@ -1809,7 +1817,7 @@ function NouvellePublication({ fichier, video: videoChoisie, brouillon, dicter, 
                   aria-pressed={o.actif}
                   className={`presse flex h-[52px] min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-[14px] text-legende font-medium transition-colors duration-200 ${o.actif ? 'text-teinte-fonce' : 'text-encre/80'}`}
                 >
-                  <span className={`flex h-7 w-10 items-center justify-center rounded-full ${o.actif ? 'bg-teinte-doux text-teinte-fonce' : 'text-teinte'}`}>{o.icone}</span>
+                  <span className={`flex h-7 w-10 items-center justify-center rounded-full ${o.actif ? 'bg-teinte-doux text-teinte-fonce' : PICTO[o.teinte]}`}>{o.icone}</span>
                   {o.label}
                 </button>
               ))}

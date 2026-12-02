@@ -152,7 +152,20 @@ function Adopt({ onAdopte }: { onAdopte: (x: { species: string; name: string }) 
         })}
       </div>
 
-      <Btn
+      {/* pas encore assez d'étoiles : la même carte que « Installer le potager » (où l'on en est, ce qu'il manque),
+          plutôt qu'un grand bouton pâle qu'on ne peut pas toucher */}
+      {missing > 0 && (
+        <section className="mt-5 rounded-[19px] border border-trait bg-carte p-4" aria-labelledby="compagnon-adoption">
+          <h2 id="compagnon-adoption" className="font-rond text-titre3">Adopter {shown}</h2>
+          <div className="mt-2 flex flex-wrap items-baseline justify-between gap-x-2 text-note">
+            <label htmlFor="compagnon-etoiles">Étoiles de la famille</label>
+            <span className="font-bold tabular-nums text-[#8A5200]">{state.family.stars} / {PET_COST}</span>
+          </div>
+          <progress id="compagnon-etoiles" aria-label={`Étoiles de la famille pour adopter ${shown}`} className="etoiles-progression mt-2 block h-2 w-full" value={Math.min(state.family.stars, PET_COST)} max={PET_COST} />
+          <p className="mt-2 text-note text-brume">Il manque {missing} étoile{missing > 1 ? 's' : ''} : chaque petit geste de la famille en rapporte.</p>
+        </section>
+      )}
+      {missing <= 0 && <Btn
         className="mt-5"
         disabled={missing > 0}
         onClick={async () => {
@@ -172,7 +185,7 @@ function Adopt({ onAdopte }: { onAdopte: (x: { species: string; name: string }) 
             Adopter {shown} · {PET_COST} <Art name="picto-etoile" size={20} />
           </>
         )}
-      </Btn>
+      </Btn>}
       <details className="nidoo-details mt-4 rounded-[16px] border border-trait bg-carte">
         <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 px-4 text-sous font-bold">
           Comment s’en occuper ?

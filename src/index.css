@@ -1274,7 +1274,9 @@ html.grand-texte .maison-lieux-4 { grid-template-columns: repeat(2, minmax(0, 1f
   overflow-wrap: anywhere;
   text-wrap: balance;
 }
-.maison-lieu-disponible { background: theme('colors.teinte.doux'); color: theme('colors.teinte.fonce'); }
+/* ce qui est seulement possible reste neutre ; le violet est pour ce qui t'attend (2 déc. : moins de violet) */
+.maison-lieu-disponible { background: #fff; color: rgba(29, 26, 43, 0.78); box-shadow: 0 0 0 1px rgba(80, 50, 130, 0.07); }
+.maison-lieu-a-toi { background: theme('colors.teinte.doux'); color: theme('colors.teinte.fonce'); }
 .maison-lieu-a-faire { background: theme('colors.peche.doux'); color: theme('colors.peche.fonce'); }
 .maison-lieu-termine { background: theme('colors.vert.doux'); color: theme('colors.vert.fonce'); }
 @media (max-width: 360px) {
@@ -1574,3 +1576,9 @@ html.grand-texte .jeux-grille { grid-template-columns: repeat(2, minmax(0, 1fr))
 @keyframes etoileSaute { 0% { transform: none; } 35% { transform: translateY(-5px) rotate(-18deg) scale(1.28); } 70% { transform: translateY(0) rotate(8deg) scale(0.94); } 100% { transform: none; } }
 .etoile-saute { animation: etoileSaute 0.6s cubic-bezier(0.3, 1.2, 0.5, 1); }
 @media (prefers-reduced-motion: reduce) { .etoile-saute { animation: none; } }
+
+/* Les étoiles qu'il reste à gagner (adopter un compagnon) : la même barre que le potager, en doré. */
+.etoiles-progression { appearance: none; accent-color: #E9A23B; border-radius: 8px; overflow: hidden; }
+.etoiles-progression::-webkit-progress-bar { background: #F6ECD6; }
+.etoiles-progression::-webkit-progress-value { background: #E9A23B; }
+.etoiles-progression::-moz-progress-bar { background: #E9A23B; }

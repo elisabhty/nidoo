@@ -65,7 +65,7 @@ type TuileLieu = {
   etat: string
   /** l'état dit en entier pour VoiceOver, quand la pastille est raccourcie */
   etatLong?: string
-  statut: 'disponible' | 'a-faire' | 'termine'
+  statut: 'disponible' | 'a-toi' | 'a-faire' | 'termine'
   action?: string
   game?: string
 }
@@ -214,7 +214,7 @@ export default function Home({ go, ouvrirPublication, active = true }: { go: (t:
       etatLong: partieAttendue ? 'À toi de jouer' : undefined,
       action: jeuAttendu ? `Reprendre ${jeuAttendu.name}` : undefined,
       game: partieAttendue?.id,
-      statut: 'disponible',
+      statut: partieAttendue ? 'a-toi' : 'disponible',
     },
     {
       k: 'compagnon',

@@ -1265,18 +1265,18 @@ function Liste({ kind, actif, raccourci, onEvenement }: { kind: ListKind; actif:
               {/* trois tuiles égales : les suggestions (s'ouvrent dessous), l'historique, les recettes (Elisa, 30 nov.) */}
               <div className="grid grid-cols-3 gap-2">
                 {[
-                  { k: 'sugg', label: 'Suggestions', icone: <Sparkles size={19} strokeWidth={2.3} />, actif: suggestionsOuvertes, go: () => setSuggestionsOuvertes((on) => !on) },
-                  { k: 'histo', label: 'Historique', icone: <History size={19} strokeWidth={2.3} />, actif: false, go: () => setHisto('recents') },
-                  { k: 'rec', label: 'Recettes', icone: <BookOpen size={19} strokeWidth={2.3} />, actif: false, go: () => setToutesRecettes(true) },
+                  { k: 'sugg', couleur: 'text-[#B9770E]', label: 'Suggestions', icone: <Sparkles size={19} strokeWidth={2.3} />, actif: suggestionsOuvertes, go: () => setSuggestionsOuvertes((on) => !on) },
+                  { k: 'histo', couleur: 'text-[#2F6FB5]', label: 'Historique', icone: <History size={19} strokeWidth={2.3} />, actif: false, go: () => setHisto('recents') },
+                  { k: 'rec', couleur: 'text-[#D9603A]', label: 'Recettes', icone: <BookOpen size={19} strokeWidth={2.3} />, actif: false, go: () => setToutesRecettes(true) },
                 ].map((t) => (
                   <button
                     key={t.k}
                     type="button"
                     onClick={() => (select(), t.go())}
                     {...(t.k === 'sugg' ? { 'aria-expanded': suggestionsOuvertes, 'aria-controls': 'course-suggestions' } : {})}
-                    className={`presse flex min-h-[60px] flex-col items-center justify-center gap-1 rounded-[14px] text-note font-semibold transition-colors duration-200 ${t.actif ? 'bg-teinte text-white' : 'bg-[#F3EEFB] text-teinte-fonce'}`}
+                    className={`presse flex min-h-[60px] flex-col items-center justify-center gap-1 rounded-[14px] text-note font-semibold transition-colors duration-200 ${t.actif ? 'bg-teinte text-white' : 'bg-[#F1EFF6] text-encre'}`}
                   >
-                    {t.icone}
+                    <span className={t.actif ? '' : t.couleur}>{t.icone}</span>
                     {t.label}
                   </button>
                 ))}
