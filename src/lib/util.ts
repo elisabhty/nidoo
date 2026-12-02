@@ -197,6 +197,8 @@ const ERRORS: Record<string, string> = {
   CORBEILLE_REFUSEE: 'Seuls son auteur et la personne qui a créé la maison peuvent le supprimer.',
   NOTE_PAS_A_TOI: 'Seule la personne qui a écrit cette note peut la modifier.',
   SUPPRESSION_REFUSEE: 'Seuls son auteur et la personne qui a créé la maison peuvent le supprimer.',
+  MODIFICATION_REFUSEE: 'Seule la personne qui l’a écrit peut modifier ce commentaire.',
+  COMMENTAIRE_VIDE: 'Écris quelques mots avant d’enregistrer.',
   FORMAT_SOUVENIR_INVALIDE: 'Ce format n’est pas pris en charge. Choisis un autre fichier.',
   FICHIER_VIDE: 'Ce fichier est vide. Choisis-en un autre.',
   VIDEO_TROP_LOURDE: 'Choisis une vidéo de moins de 25 Mo.',

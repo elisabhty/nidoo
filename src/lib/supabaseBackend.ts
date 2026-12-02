@@ -28,7 +28,7 @@ import { emptyCounts, type WeeklyCounts } from './weekly'
 // Même chose pour les vidéos du fil (colonnes video_path et poster_path, supabase/migrations/20261127210000_videos_fil.sql).
 const colonnesVues = new Map<string, { ok: boolean; at: number }>()
 let sbCommentaires: SupabaseClient | null = null
-async function colonneEnBase(colonne: 'reply_to' | 'video_path' | 'deleted_at' | 'photos' | 'hors_fil') {
+async function colonneEnBase(colonne: 'reply_to' | 'video_path' | 'deleted_at' | 'photos' | 'hors_fil' | 'modifie_le') {
   const vu = colonnesVues.get(colonne)
   if (vu?.ok || (vu && Date.now() - vu.at < 60000) || !sbCommentaires) return vu?.ok ?? false
   const { error } = await sbCommentaires.from('moments').select(colonne).limit(1)
@@ -41,6 +41,8 @@ const videosEnBase = () => colonneEnBase('video_path')
 const photosEnBase = () => colonneEnBase('photos')
 // …et le défi photo gardé hors du fil (colonne hors_fil, supabase/migrations/20261129140000_defi_hors_fil.sql)
 const horsFilEnBase = () => colonneEnBase('hors_fil')
+// …et modifier son commentaire (colonne modifie_le, supabase/migrations/20261202230000_modifier_commentaire.sql)
+const modifiablesEnBase = () => colonneEnBase('modifie_le')
 /** Tous les fichiers d'une publication (pour les effacer avec elle). */
 const fichiersDe = (m: Moment) => [m.image_path, m.audio_path, m.video_path, m.poster_path, ...(m.photos ?? [])].filter((x): x is string => !!x)
 // …et pour la corbeille de 30 jours (supabase/migrations/20261127230000_corbeille.sql)
@@ -502,6 +504,7 @@ export function createSupabaseBackend(): Backend {
         videos: await videosEnBase(),
         photos: await photosEnBase(),
         defiHorsFil: await horsFilEnBase(),
+        modifiables: await modifiablesEnBase(),
         corbeille,
         jetes,
         ...(await nosEndroits(fid, adresses)),
@@ -812,6 +815,9 @@ export function createSupabaseBackend(): Backend {
     },
     async restaurer(table, id) {
       check(await sb.rpc('corbeille_restaurer', { p_table: table, p_id: id }))
+    },
+    async modifierCommentaire(moment, body) {
+      check(await sb.rpc('commentaire_modifier', { p_id: moment.id, p_body: body.trim().slice(0, 1000) }))
     },
     async deleteMoment(moment) {
       const fichiers = fichiersDe(moment)

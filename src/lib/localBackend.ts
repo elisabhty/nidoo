@@ -830,6 +830,7 @@ export function createLocalBackend(): Backend {
         videos: true,
         photos: true,
         defiHorsFil: true,
+        modifiables: true,
         corbeille: true,
         endroits: f.endroits ?? [],
         endroitsPartages: true,
@@ -964,6 +965,17 @@ export function createLocalBackend(): Backend {
         }
       }
       throw new Error('CORBEILLE_REFUSEE')
+    },
+    async modifierCommentaire(moment, body) {
+      const f = fam(moment.family_id)
+      const t = body.trim().slice(0, 1000)
+      if (!t) throw new Error('COMMENTAIRE_VIDE')
+      // comme dans la base : un commentaire ou une réponse, et seulement le sien
+      const m = f.moments.find((x) => x.id === moment.id)
+      if (!m || !m.reply_to || m.member_id !== myId(f)) throw new Error('MODIFICATION_REFUSEE')
+      m.body = t
+      m.modifie_le = new Date().toISOString()
+      save()
     },
     async deleteMoment(moment) {
       const f = fam(moment.family_id)

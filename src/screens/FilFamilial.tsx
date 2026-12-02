@@ -1,5 +1,5 @@
 // Le fil réunit les publications de la maison et les ajouts aux albums, du plus récent au plus ancien.
-import { ArrowUp, BookOpen, Camera, CornerDownRight, HandHelping, PenLine, Laugh, Lightbulb, Video, ChartNoAxesColumn, Check, ChevronRight, Ellipsis, Heart, Images, MessageCircle, Mic, Plus, PartyPopper, Search, SlidersHorizontal, Smile, SmilePlus, Sparkles, Sun, UsersRound, UtensilsCrossed, X } from 'lucide-react'
+import { ArrowUp, BookOpen, Camera, HandHelping, PenLine, Laugh, Lightbulb, Video, ChartNoAxesColumn, Check, ChevronRight, Ellipsis, Heart, Images, MessageCircle, Mic, Plus, PartyPopper, Search, SlidersHorizontal, Smile, SmilePlus, Sparkles, Sun, UsersRound, UtensilsCrossed, X } from 'lucide-react'
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { flushSync } from 'react-dom'
 import { filmerVideo, prendrePhoto } from '../components/appareil'
@@ -1254,6 +1254,9 @@ function FeuilleCommentaires({ post, ecrire, repondre, onPhoto, onClose }: { pos
   const [texte, setTexte] = useState('')
   // Répondre (Elisa, 29 nov. : « pouvoir répondre aux commentaires également ») : le commentaire auquel on répond
   const [reponse, setReponse] = useState<Moment | null>(() => (repondre ? moments.find((m) => m.id === repondre) ?? null : null))
+  // Modifier (Elisa, 2 déc. : « Modifier » et « Supprimer » dans un menu ··· ) : le commentaire qu'on corrige, dans le
+  // champ du bas, à la place d'un nouveau commentaire
+  const [edition, setEdition] = useState<Moment | null>(null)
   const zone = useRef<HTMLTextAreaElement>(null)
   const fin = useRef<HTMLDivElement>(null)
   const avant = useRef(liste.length)
@@ -1278,10 +1281,15 @@ function FeuilleCommentaires({ post, ecrire, repondre, onPhoto, onClose }: { pos
     z.style.height = `${Math.min(z.scrollHeight, 22 * 5 + 20)}px`
   }, [texte])
 
-  /** Répondre à c : à un commentaire, ou (pour une réponse) au commentaire qui la porte, en nommant la personne. */
+  /** Répondre à c : à un commentaire, ou (pour une réponse) au commentaire qui la porte, en nommant la personne. Un
+   *  seul étage de réponses : on ne répond jamais « sous » une réponse (pas de décalage en escalier). */
   const repondreA = (c: Moment, sous?: Moment) => {
     tap()
     const tete = sous ?? (c.reply_to && c.reply_to !== post.id ? moments.find((m) => m.id === c.reply_to) ?? c : c)
+    if (edition) {
+      setEdition(null)
+      setTexte('')
+    }
     setReponse(tete)
     if (tete.id !== c.id && c.member_id !== me.id) {
       const nom = `@${nomDe(c.member_id)} `
@@ -1290,10 +1298,47 @@ function FeuilleCommentaires({ post, ecrire, repondre, onPhoto, onClose }: { pos
     zone.current?.focus()
     window.setTimeout(() => montrerDans(document.getElementById(`com-${tete.id}`), 'center'), 380)
   }
+  /** Modifier mon commentaire : son texte dans le champ, le curseur à la fin. */
+  const modifier = (c: Moment) => {
+    setReponse(null)
+    setEdition(c)
+    setTexte(c.body ?? '')
+    window.setTimeout(() => {
+      const z = zone.current
+      if (!z) return
+      z.focus()
+      z.setSelectionRange(z.value.length, z.value.length)
+      montrerDans(document.getElementById(`com-${c.id}`), 'center')
+    }, 380)
+  }
+  /** Ne plus répondre, ne plus modifier : le champ redevient « Écrire un commentaire… ». */
+  const annuler = () => {
+    tap()
+    if (edition) setTexte('')
+    else setTexte((t) => t.replace(/^@\S+\s/, ''))
+    setEdition(null)
+    setReponse(null)
+  }
+  const enregistrer = async (c: Moment, t: string) => {
+    setEdition(null)
+    setTexte('')
+    if (t === (c.body ?? '').trim()) return
+    const ok = await run(
+      (api) => api.modifierCommentaire(c, t),
+      undefined,
+      (st: FamilyState) => ({ ...st, moments: st.moments.map((m) => (m.id === c.id ? { ...m, body: t, modifie_le: new Date().toISOString() } : m)) }),
+    )
+    if (ok) success()
+    else {
+      setEdition(c)
+      setTexte((x) => x || t)
+    }
+  }
 
   const envoyer = async () => {
     const t = texte.trim().slice(0, 1000)
     if (!t) return
+    if (edition) return void enregistrer(edition, t)
     const sous = reponse
     setTexte('')
     setReponse(null)
@@ -1328,28 +1373,10 @@ function FeuilleCommentaires({ post, ecrire, repondre, onPhoto, onClose }: { pos
       tall
       onClose={onClose}
       footer={
-        <div>
-          {reponse && (
-            <div className="anim-entre mb-2 flex min-h-9 items-center gap-2 pl-2 text-note text-brume">
-              <CornerDownRight size={15} strokeWidth={2.4} className="shrink-0 text-teinte" aria-hidden="true" />
-              <span className="min-w-0 flex-1 truncate">
-                Réponse à <b className="font-bold text-encre">{reponse.member_id === me.id ? 'ton commentaire' : nomDe(reponse.member_id)}</b>
-              </span>
-              <button
-                type="button"
-                onClick={() => {
-                  tap()
-                  setReponse(null)
-                  setTexte((t) => t.replace(/^@\S+\s/, ''))
-                }}
-                className="presse grid h-9 w-9 shrink-0 place-items-center rounded-full text-brume"
-                aria-label="Ne plus répondre à ce commentaire"
-              >
-                <X size={17} strokeWidth={2.4} />
-              </button>
-            </div>
-          )}
-          <div className="flex items-end gap-2">
+        // plus de bandeau « Réponse à … » au-dessus du champ (Elisa, 2 déc.) : le champ le dit (« Répondre à Ely… »,
+        // « Modifier ton commentaire… »), le commentaire visé est cerclé, et la croix, dans le champ, l'annule
+        <div className="flex items-end gap-2">
+          <div className="relative min-w-0 flex-1">
             <textarea
               ref={zone}
               rows={1}
@@ -1361,15 +1388,27 @@ function FeuilleCommentaires({ post, ecrire, repondre, onPhoto, onClose }: { pos
                   e.preventDefault()
                   void envoyer()
                 }
+                if (e.key === 'Escape' && (reponse || edition)) annuler()
               }}
-              placeholder={reponse ? `Répondre à ${reponse.member_id === me.id ? 'ton commentaire' : nomDe(reponse.member_id)}…` : 'Écrire un commentaire…'}
-              aria-label={reponse ? 'Ta réponse' : 'Ton commentaire'}
-              className="min-h-11 min-w-0 flex-1 resize-none rounded-groupe bg-carte px-4 py-[10px] text-corps leading-[22px] shadow-carte outline-none placeholder:text-brume focus:ring-2 focus:ring-teinte/40"
+              placeholder={edition ? 'Modifier ton commentaire…' : reponse ? `Répondre à ${reponse.member_id === me.id ? 'ton commentaire' : nomDe(reponse.member_id)}…` : 'Écrire un commentaire…'}
+              aria-label={edition ? 'Ton commentaire, à modifier' : reponse ? `Ta réponse à ${reponse.member_id === me.id ? 'ton commentaire' : nomDe(reponse.member_id)}` : 'Ton commentaire'}
+              className={`block min-h-11 w-full resize-none rounded-groupe bg-carte py-[10px] pl-4 text-corps leading-[22px] shadow-carte outline-none placeholder:text-brume focus:ring-2 focus:ring-teinte/40 ${reponse || edition ? 'pr-11' : 'pr-4'}`}
             />
-            <button onPointerDown={(e) => e.preventDefault()} onClick={() => void envoyer()} disabled={!texte.trim()} className="presse ios-primary btn-desactive flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-white" aria-label={reponse ? 'Publier la réponse' : 'Publier le commentaire'}>
-              <ArrowUp size={21} strokeWidth={2.6} />
-            </button>
+            {(reponse || edition) && (
+              <button
+                type="button"
+                onPointerDown={(e) => e.preventDefault()}
+                onClick={annuler}
+                className="anim-pop absolute bottom-[6px] right-[6px] grid h-8 w-8 place-items-center rounded-full bg-[#F1EFF6] text-brume"
+                aria-label={edition ? 'Ne plus modifier ce commentaire' : 'Ne plus répondre à ce commentaire'}
+              >
+                <X size={15} strokeWidth={2.6} />
+              </button>
+            )}
           </div>
+          <button onPointerDown={(e) => e.preventDefault()} onClick={() => void envoyer()} disabled={!texte.trim()} className="presse ios-primary btn-desactive flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-white" aria-label={edition ? 'Enregistrer la modification' : reponse ? 'Publier la réponse' : 'Publier le commentaire'}>
+            {edition ? <Check key="ok" size={21} strokeWidth={2.8} className="anim-pop" /> : <ArrowUp size={21} strokeWidth={2.6} />}
+          </button>
         </div>
       }
     >
@@ -1412,12 +1451,13 @@ function FeuilleCommentaires({ post, ecrire, repondre, onPhoto, onClose }: { pos
             const rep = reponses(c)
             return (
               <div key={c.id} id={`com-${c.id}`}>
-                <Commentaire c={c} aime={reactions.some((r) => r.moment_id === c.id && r.member_id === me.id)} nbAime={reactions.filter((r) => r.moment_id === c.id).length} nbReponses={moments.filter((m) => m.reply_to === c.id).length} cible={reponse?.id === c.id} onRepondre={() => repondreA(c)} />
+                <Commentaire c={c} aime={reactions.some((r) => r.moment_id === c.id && r.member_id === me.id)} nbAime={reactions.filter((r) => r.moment_id === c.id).length} nbReponses={moments.filter((m) => m.reply_to === c.id).length} cible={reponse?.id === c.id || edition?.id === c.id} repondu={reponse?.id === c.id} onRepondre={() => repondreA(c)} onModifier={() => modifier(c)} />
                 {rep.length > 0 && (
-                  // les réponses, en retrait sous le commentaire, reliées à lui par un fin trait
-                  <div className="ml-[17px] mt-2 space-y-2.5 border-l-2 border-trait pl-[25px]">
+                  // les réponses, en retrait sous le commentaire, reliées à lui par un fin trait : un retrait court
+                  // (Elisa, 2 déc.), le trait sous le milieu de son avatar
+                  <div className="ml-4 mt-2 space-y-2.5 border-l-2 border-trait pl-3">
                     {rep.map((r) => (
-                      <Commentaire key={r.id} c={r} petit aime={reactions.some((x) => x.moment_id === r.id && x.member_id === me.id)} nbAime={reactions.filter((x) => x.moment_id === r.id).length} texte={fils.sansMention(r, c)} onRepondre={() => repondreA(r, c)} />
+                      <Commentaire key={r.id} c={r} petit aime={reactions.some((x) => x.moment_id === r.id && x.member_id === me.id)} nbAime={reactions.filter((x) => x.moment_id === r.id).length} texte={fils.sansMention(r, c)} cible={edition?.id === r.id} onRepondre={() => repondreA(r, c)} onModifier={() => modifier(r)} />
                     ))}
                   </div>
                 )}
@@ -1432,59 +1472,74 @@ function FeuilleCommentaires({ post, ecrire, repondre, onPhoto, onClose }: { pos
   )
 }
 
-function Commentaire({ c, texte, aime, nbAime, nbReponses = 0, petit = false, cible = false, onRepondre }: { c: Moment; texte?: string | null; aime: boolean; nbAime: number; nbReponses?: number; petit?: boolean; cible?: boolean; onRepondre: () => void }) {
-  const { state, run } = useHome()
+/** Un commentaire (Elisa, 2 déc. : « la ligne d'actions sous chaque commentaire reste trop chargée ») : la bulle,
+ *  avec « ··· » en haut à droite (Copier, Modifier, Supprimer : une action qui efface ne se montre plus à côté des
+ *  autres) ; dessous, en petit, l'heure, un cœur à la place de « J'aime », et « Répondre ». */
+function Commentaire({ c, texte, aime, nbAime, nbReponses = 0, petit = false, cible = false, repondu = false, onRepondre, onModifier }: { c: Moment; texte?: string | null; aime: boolean; nbAime: number; nbReponses?: number; petit?: boolean; cible?: boolean; /** c'est à lui qu'on répond (« Répondre » en violet) */ repondu?: boolean; onRepondre: () => void; onModifier: () => void }) {
+  const { state, run, toast } = useHome()
   const { me, members } = state
   const auteur = members.find((m) => m.id === c.member_id)
   const provisoire = c.id.startsWith('envoi-')
   const mien = c.member_id === me.id
   if (!auteur) return null
+  const qui = mien ? 'ton commentaire' : `le commentaire de ${auteur.display_name}`
+  const actions: { label: string; destructive?: boolean; go: () => void }[] = provisoire
+    ? []
+    : [
+        ...(c.body ? [{ label: 'Copier le texte', go: () => void navigator.clipboard?.writeText(c.body!).then(() => toast('Texte copié')).catch(() => undefined) }] : []),
+        ...(mien && c.body && state.modifiables ? [{ label: 'Modifier', go: onModifier }] : []),
+        ...(peutSupprimer(c.member_id, me, state.family)
+          ? [{
+              label: 'Supprimer',
+              destructive: true,
+              go: async () => {
+                const message = nbReponses > 1 ? `Ses ${nbReponses} réponses partent avec lui.` : nbReponses ? 'Sa réponse part avec lui.' : undefined
+                if (await confirmer({ title: 'Supprimer ce commentaire ?', message, confirm: 'Supprimer', destructive: true })) void run((api) => api.deleteMoment(c))
+              },
+            }]
+          : []),
+      ]
+  const menu = async () => {
+    tap()
+    const i = await choisir({ actions })
+    if (i >= 0) actions[i].go()
+  }
+  const aimer = () => {
+    select()
+    void run((api) => api.react(c, me.id, aime ? null : 'coeur'), undefined, (st: FamilyState) => ({
+      ...st,
+      reactions: [...st.reactions.filter((r) => !(r.moment_id === c.id && r.member_id === me.id)), ...(aime ? [] : [{ moment_id: c.id, member_id: me.id, emoji: 'coeur' }])],
+    }))
+  }
   return (
     <div className={`flex items-start gap-2.5 transition-opacity ${provisoire ? 'opacity-60' : 'anim-fondu'}`}>
       <Avatar m={auteur} size={petit ? 28 : 34} />
       <div className="min-w-0 flex-1">
-        {/* le commentaire auquel on répond : un liseré lavande, le temps d'écrire */}
-        <div className={`inline-block max-w-full rounded-[18px] bg-carte px-3.5 py-2 shadow-carte transition-shadow duration-200 ${cible ? 'ring-2 ring-teinte/35' : ''}`}>
+        {/* le commentaire auquel on répond (ou qu'on modifie) : un liseré lavande, le temps d'écrire */}
+        <div className={`relative rounded-[18px] bg-carte py-2 pl-3.5 shadow-carte transition-shadow duration-200 ${actions.length ? 'pr-10' : 'pr-3.5'} ${cible ? 'ring-2 ring-teinte/35' : ''}`}>
           <p className="text-note font-bold">{auteur.display_name}</p>
           {(texte ?? c.body) && <p className="whitespace-pre-wrap break-words text-sous"><AvecMention texte={(texte ?? c.body)!} /></p>}
           {c.sticker && <StickerImg cle={c.sticker} className="mt-1 block h-16 w-16 object-contain" />}
+          {actions.length > 0 && (
+            <button type="button" onClick={() => void menu()} aria-haspopup="menu" aria-label={`Options pour ${qui}`} className="presse cible absolute right-1.5 top-1 grid h-8 w-8 place-items-center rounded-full text-brume">
+              <Ellipsis size={18} strokeWidth={2.4} aria-hidden="true" />
+            </button>
+          )}
         </div>
-        <div className="mt-1 flex flex-wrap items-center gap-x-3.5 pl-2 text-note text-brume">
-          <span>{provisoire ? 'Envoi…' : Ago(c.created_at)}</span>
+        <div className="mt-1 flex flex-wrap items-center gap-x-4 pl-2 text-mini text-brume">
+          <span>
+            {provisoire ? 'Envoi…' : Ago(c.created_at)}
+            {c.modifie_le && !provisoire && <> · modifié</>}
+          </span>
           {!provisoire && (
-            <button
-              onClick={() => {
-                select()
-                void run((api) => api.react(c, me.id, aime ? null : 'coeur'), undefined, (st: FamilyState) => ({
-                  ...st,
-                  reactions: [...st.reactions.filter((r) => !(r.moment_id === c.id && r.member_id === me.id)), ...(aime ? [] : [{ moment_id: c.id, member_id: me.id, emoji: 'coeur' }])],
-                }))
-              }}
-              aria-pressed={aime}
-              className={`presse cible font-semibold ${aime ? 'text-teinte-fonce' : ''}`}
-            >
-              J’aime
+            <button type="button" onClick={aimer} aria-pressed={aime} aria-label={`J’aime${nbAime ? ` (${nbAime})` : ''}`} className={`presse cible flex items-center gap-1 font-semibold ${aime ? 'text-[#D23F72]' : ''}`}>
+              <Heart key={String(aime)} size={15} strokeWidth={2.3} fill={aime ? '#D23F72' : 'none'} className={aime ? 'anim-pop' : ''} aria-hidden="true" />
+              {nbAime > 0 && <span className="tabular-nums">{nbAime}</span>}
             </button>
           )}
-          {nbAime > 0 && (
-            <span className="flex items-center gap-0.5" aria-label={`${nbAime} j’aime`}>
-              <Heart size={12} strokeWidth={0} fill="#D23F72" /> {nbAime}
-            </span>
-          )}
           {!provisoire && (
-            <button onClick={onRepondre} className={`presse cible font-semibold ${cible ? 'text-teinte-fonce' : ''}`} aria-label={`Répondre à ${mien ? 'ton commentaire' : auteur.display_name}`}>
+            <button type="button" onClick={onRepondre} className={`presse cible font-semibold ${repondu ? 'text-teinte-fonce' : ''}`} aria-label={`Répondre à ${mien ? 'ton commentaire' : auteur.display_name}`}>
               Répondre
-            </button>
-          )}
-          {peutSupprimer(c.member_id, me, state.family) && !provisoire && (
-            <button
-              onClick={async () => {
-                const message = nbReponses > 1 ? `Ses ${nbReponses} réponses partent avec lui.` : nbReponses ? 'Sa réponse part avec lui.' : undefined
-                if (await confirmer({ title: 'Supprimer ce commentaire ?', message, confirm: 'Supprimer', destructive: true })) void run((api) => api.deleteMoment(c))
-              }}
-              className="presse cible font-semibold"
-            >
-              Supprimer
             </button>
           )}
         </div>

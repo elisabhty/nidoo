@@ -91,6 +91,8 @@ export type Moment = {
   /** à la corbeille (« Suppressions récentes ») depuis cette date, par ce proche ; effacé pour de bon après 30 jours */
   deleted_at?: string | null
   deleted_by?: string | null
+  /** un commentaire dont son auteur a changé le texte, à cette date (« modifié ») */
+  modifie_le?: string | null
 }
 
 /** Toutes les photos d'une publication (la première, puis les autres), avec leur lien. */
@@ -362,6 +364,8 @@ export type FamilyState = {
   photos?: boolean
   /** Un défi photo peut rester hors du fil (colonne moments.hors_fil) ; sinon, il va toujours dans le fil. */
   defiHorsFil?: boolean
+  /** Son auteur peut modifier un commentaire (colonne moments.modifie_le, fonction commentaire_modifier). */
+  modifiables?: boolean
   /** Ce que j'ai mis à la corbeille (moins de 30 jours) : seulement moi le vois. */
   jetes?: { moments: Moment[]; folderItems: FolderItem[]; folders: Folder[] }
 }
@@ -406,6 +410,8 @@ export interface Backend {
   ecrit(familyId: string, memberId: string, quoi: Ecrit | null): void
   onEcrit(familyId: string, me: string, cb: (e: { m: string; quoi: Ecrit | null }) => void): () => void
   deleteMoment(moment: Moment): Promise<void>
+  /** Changer le texte d'un commentaire ou d'une réponse : seulement le sien (si la base le sait : state.modifiables). */
+  modifierCommentaire(moment: Moment, body: string): Promise<void>
   /** Mettre à la corbeille (30 jours), ou en sortir. Effacer pour de bon : deleteMoment, deleteFolderItem, deleteFolder. */
   jeter(table: Jetable, id: string): Promise<void>
   restaurer(table: Jetable, id: string): Promise<void>
