@@ -25,12 +25,14 @@ export function IconeEndroit({ nom, size = 14, sobre = false, className = '' }: 
   return <Icone size={size} strokeWidth={2.4} className={`shrink-0 ${sobre ? '' : trait} ${className}`} aria-hidden="true" />
 }
 
-/** La pastille d'une adresse : l'icône sur son fond doux. `vivante` : elle saute quand l'image change (on tape le nom). */
+/** La tuile d'une adresse : l'icône sur son fond doux, aux coins arrondis (Elisa, 2 déc., d'après l'interface qu'elle
+ *  a envoyée) — plus un rond : les ronds sont les personnes, et sur la page « Où sont mes proches ? » un lieu ne se
+ *  confond plus avec un proche. `vivante` : elle saute quand l'image change (on tape le nom). */
 export function PastilleEndroit({ nom, size = 44, vivante = false }: { nom: string; size?: number; vivante?: boolean }) {
   const genre = genreEndroit(nom)
   const { Icone, fond, trait } = IMAGES[genre]
   return (
-    <span key={vivante ? genre : undefined} className={`flex shrink-0 items-center justify-center rounded-full ${vivante ? 'anim-pop' : ''} ${fond} ${trait}`} style={{ width: size, height: size }} aria-hidden="true">
+    <span key={vivante ? genre : undefined} className={`flex shrink-0 items-center justify-center ${vivante ? 'anim-pop' : ''} ${fond} ${trait}`} style={{ width: size, height: size, borderRadius: Math.round(size * 0.32) }} aria-hidden="true">
       <Icone size={Math.round(size * 0.48)} strokeWidth={2.3} />
     </span>
   )

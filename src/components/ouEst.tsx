@@ -5,7 +5,7 @@
 // recouvrent plus (src/lib/dispositionCarte.ts) ; la tête choisie a sa fiche (l'adresse entière, appeler, l'itinéraire),
 // sa ligne s'éclaire dans la liste, et en la fermant la carte remontre tout le monde.
 // La carte : MapLibre (libre) avec les fonds d'OpenFreeMap (gratuits, sans clé, données OpenStreetMap), chargée à la demande.
-import { BatteryLow, BellRing, Car, Check, ChevronRight, EyeOff, LocateFixed, Lock, MapPin, Maximize2, Navigation, Phone, Plus, RefreshCw, Users, X } from 'lucide-react'
+import { BatteryLow, Car, Check, ChevronRight, LocateFixed, MapPin, Maximize2, Navigation, Phone, Plus, RefreshCw, Users, X } from 'lucide-react'
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createPortal, flushSync } from 'react-dom'
 import type { GeoJSONSource, LngLatLike, Map as CarteML } from 'maplibre-gl'
@@ -16,7 +16,7 @@ import { avantLesNoms, cadrer, choisirRelief, COUCHE_BATIMENTS, coucheBatiments,
 import { select, success, tap } from '../lib/haptic'
 import { scenesDejaVues } from '../lib/scenes'
 import { ancienne, autorisation, cadre, distance, ilYA, libelle, lirePosition, messagePosition, POSITION_DEMO, suivre, texteDistance, type Autorisation } from '../lib/localisation'
-import { DUREES, dureeDe, enCours, finDuree, prochaineFin, texteJusqua, type Duree } from '../lib/positions'
+import { enCours, finDuree, prochaineFin, texteJusqua, type Duree } from '../lib/positions'
 import { NATIF_IOS } from '../lib/pont'
 import { lienAppel } from '../lib/telephone'
 import { useHome } from '../lib/store'
@@ -25,7 +25,8 @@ import { EndroitSheet } from './endroits'
 import { RondAppel } from './appeler'
 import { EnRouteSheet } from './enRoute'
 import { IconeEndroit, PastilleEndroit } from './iconeEndroit'
-import { Avatar, Btn, Screen, Switch } from './ui'
+import { ChoixDuree, ConfidentialiteSheet, LienConfidentialite, MaPosition, PartageSheet, Tuile } from './maPosition'
+import { Avatar, Btn, Screen } from './ui'
 
 /** De la place en haut pour les têtes (le repère est accroché par sa pointe, en bas). */
 const MARGES = { top: 84, bottom: 28, left: 44, right: 44 }
@@ -94,6 +95,7 @@ function usePartager() {
     select()
     const ok = await run((a) => a.arreterPosition(state.family.id))
     if (ok) await suivre(false)
+    return ok
   }
   /** Pour combien de temps, approximative, « Bien arrivé ! » : tout de suite (la position précise revient aussitôt). */
   const regler = async (r: ReglagesPartage) => {
@@ -103,40 +105,6 @@ function usePartager() {
     return ok
   }
   return { partager, arreter, regler, occupe }
-}
-
-/** Les trois durées, comme des boutons radio. */
-function ChoixDuree({ valeur, onChoix }: { valeur: Duree; onChoix: (d: Duree) => void }) {
-  return (
-    <div className="grid grid-cols-3 gap-1.5" role="radiogroup" aria-label="Partager pendant">
-      {DUREES.map((d) => (
-        <button
-          key={d.cle}
-          type="button"
-          role="radio"
-          aria-checked={valeur === d.cle}
-          onClick={() => valeur !== d.cle && (select(), onChoix(d.cle))}
-          className={`presse choix-pop rounded-full py-[7px] text-[14.5px] font-semibold transition-colors duration-200 ${valeur === d.cle ? 'bg-teinte text-white' : 'bg-doux text-encre'}`}
-        >
-          {d.libelle}
-        </button>
-      ))}
-    </div>
-  )
-}
-
-/** Une ligne de réglage avec son interrupteur. */
-function LigneReglage({ icone, titre, detail, on, actif = true, onChange }: { icone: ReactNode; titre: string; detail: string; on: boolean; actif?: boolean; onChange: (v: boolean) => void }) {
-  return (
-    <div className={`flex items-center gap-3 border-t border-trait py-3 pl-3.5 pr-3 ${actif ? '' : 'opacity-55'}`}>
-      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-teinte-doux text-teinte-fonce">{icone}</span>
-      <span className="min-w-0 flex-1">
-        <span className="block text-sous font-semibold text-encre">{titre}</span>
-        <span className="block text-note text-brume">{detail}</span>
-      </span>
-      <Switch on={on} label={titre} disabled={!actif} onChange={onChange} />
-    </div>
-  )
 }
 
 /** L'aperçu dans « Mes proches » : qui est où, en un coup d'œil ; touché, la carte s'ouvre. */
@@ -188,8 +156,36 @@ function useReprendreSuivi(jePartage: boolean) {
 /** La carte, plus grande : près de la moitié de l'écran (Elisa, 26 novembre : « davantage de place à la carte »). */
 const HAUTEUR_CARTE = 'clamp(300px, 46vh, 440px)'
 
+/** En démo seulement : voir « Ma position » comme dans l'appli iPhone (« Partage en arrière-plan »), pour la montrer. */
+const AUTO_DEMO: Autorisation | null = (() => {
+  if (import.meta.env.MODE !== 'demo') return null
+  try {
+    const a = localStorage.getItem('nidoo.demo.autorisation')
+    return a === 'active' || a === 'toujours' || a === 'refusee' ? a : null
+  } catch {
+    return null
+  }
+})()
+
+/** Safari ne retient pas la page quand ce qui est plus haut que l'écran change de hauteur (pas d'« overflow-anchor ») :
+ *  là où ça compte, on la retient nous-mêmes. Ailleurs, le navigateur s'en charge déjà. */
+const PAGE_RETENUE = typeof CSS !== 'undefined' && !!CSS.supports?.('overflow-anchor', 'auto')
+
+/** Le titre d'une partie de la page, comme sur les autres onglets (« En famille », dans le fil) ; à droite, son action
+ *  (elle ne grandit pas la ligne : les trois titres gardent le même air autour d'eux). */
+function Titre({ children, action }: { children: ReactNode; action?: ReactNode }) {
+  return (
+    <div className="mx-5 mb-2 mt-7 flex items-center justify-between gap-3">
+      <h2 className="min-w-0 font-rond text-titre3">{children}</h2>
+      {action && <span className="-my-2 flex shrink-0">{action}</span>}
+    </div>
+  )
+}
+
 /** La page : la carte d'abord (elle s'agrandit aussi en plein écran), mes proches juste dessous, puis « Je suis en
- *  route », ma position et nos lieux ; ce qu'on garde (et pour qui) tout en bas (Elisa, 26 novembre : « de façon UI UX »). */
+ *  route », nos lieux et ma position ; ce qu'on garde (et pour qui) derrière un lien, tout en bas (Elisa, 26 novembre :
+ *  « de façon UI UX » ; 2 déc. : l'interface qu'elle a envoyée — de vrais titres, « + » en face de « Nos lieux », des
+ *  tuiles, « Ma position » en deux lignes). */
 /** La carte de la famille : son onglet (Elisa, 30 nov.), avec le grand titre des autres onglets. */
 export function OuEstPage({ onInviter }: { onInviter: () => void }) {
   const { state, api, run } = useHome()
@@ -202,6 +198,12 @@ export function OuEstPage({ onInviter }: { onInviter: () => void }) {
     const gardes = reglagesGardes()
     void partager(true, reglable ? { jusqua: finDuree(duree), approx: gardes.approx, prevenir: gardes.prevenir } : undefined)
   }
+  // « Ma position » : la feuille ouverte (les réglages du partage, ou ce qu'on garde et pour qui)
+  const [feuille, setFeuille] = useState<'partage' | 'confidentialite' | null>(null)
+  // la carte « Apparaître sur la carte », sous le plan : là quand je ne partage pas
+  const inviter = useRef<HTMLDivElement>(null)
+  const hautInviter = useRef(0)
+  const defile = useRef(0)
   const [focus, setFocus] = useState<{ id: string; n: number } | null>(null)
   const [auto, setAuto] = useState<Autorisation | null>(null)
   // nos lieux : la fiche ouverte (« nouvelle », ou celle qu'on modifie), et celle qui vient d'arriver
@@ -231,6 +233,32 @@ export function OuEstPage({ onInviter }: { onInviter: () => void }) {
   const ici = moi ? ou(moi) : null
   const autres = gens.filter((m) => m.id !== state.me.id)
   useReprendreSuivi(!!moi)
+  // Je commence ou j'arrête de partager depuis « Ma position », en bas de la page (ou mon partage arrive à son
+  // heure) : la carte « Apparaître sur la carte » s'en va ou revient tout en haut, sous le plan. Ce qu'on regarde ne
+  // saute pas : si on a défilé plus bas que le plan, la page se décale d'autant. (On part d'où la page en était
+  // avant : arrivée tout en bas, le navigateur l'a déjà remontée de lui-même quand elle a raccourci.)
+  useEffect(() => {
+    const page = cadreCarte.current?.closest<HTMLElement>('.overflow-y-auto')
+    if (!page || PAGE_RETENUE) return
+    const noter = () => {
+      defile.current = page.scrollTop
+    }
+    noter()
+    page.addEventListener('scroll', noter, { passive: true })
+    return () => page.removeEventListener('scroll', noter)
+  }, [])
+  useLayoutEffect(() => {
+    const plan = cadreCarte.current
+    const page = plan?.closest<HTMLElement>('.overflow-y-auto')
+    if (!plan || !page || !page.clientHeight) return // (l'onglet est caché : rien à mesurer)
+    const avant = hautInviter.current
+    const haut = inviter.current ? inviter.current.offsetHeight + 16 : 0 // (avec sa marge du haut)
+    hautInviter.current = haut
+    if (PAGE_RETENUE || haut === avant) return
+    // (52 : la barre du haut, qui couvre le début de la page)
+    if (defile.current + 52 >= plan.offsetTop + plan.offsetHeight) page.scrollTop = defile.current + haut - avant
+    defile.current = page.scrollTop
+  })
   // un lieu enregistré : sa ligne s'éclaire et la carte va le montrer (pas de bandeau : ça se voit)
   useEffect(() => {
     if (!arrivee) return
@@ -242,8 +270,16 @@ export function OuEstPage({ onInviter }: { onInviter: () => void }) {
 
   useEffect(() => {
     if (api.mode === 'local') return
-    void autorisation().then(setAuto)
+    const lire = () => void autorisation().then(setAuto)
+    lire()
+    // de retour des Réglages de l'iPhone (« Position › Toujours ») : « Ma position » le dit tout de suite
+    const retour = () => document.visibilityState === 'visible' && lire()
+    document.addEventListener('visibilitychange', retour)
+    return () => document.removeEventListener('visibilitychange', retour)
   }, [api.mode, moi?.updated_at])
+  // ce que fait vraiment le partage : « même appli fermée » seulement si l'iPhone l'autorise (lib/positions.ts, etatPartage)
+  const natif = NATIF_IOS || !!AUTO_DEMO
+  const autoVue = AUTO_DEMO ?? auto
 
   // sur le web (pas de suivi en arrière-plan) : ma position se remet à jour en ouvrant la carte, si elle a plus de 5 min
   useEffect(() => {
@@ -252,14 +288,6 @@ export function OuEstPage({ onInviter }: { onInviter: () => void }) {
     void autorisation().then((a) => (a === 'active' || a === 'toujours') && partager(false))
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
-  // ce que fait vraiment le partage : « même appli fermée » seulement si l'iPhone l'autorise (« Toujours »)
-  const suivi = !NATIF_IOS
-    ? 'Elle change quand tu ouvres la carte'
-    : auto === 'toujours'
-      ? 'Elle suit tes déplacements, même appli fermée'
-      : auto === 'active'
-        ? 'Seulement quand l’appli est ouverte'
-        : 'Elle suit tes déplacements'
   // « Demander » à un proche qui ne partage pas : un petit mot, sans obligation (Elisa, 30 nov.)
   const [demandes, setDemandes] = useState<string[]>([])
   const demander = async (m: Member) => {
@@ -299,11 +327,11 @@ export function OuEstPage({ onInviter }: { onInviter: () => void }) {
 
       {/* je ne partage pas encore ma position : l'invitation à le faire, juste sous la carte */}
       {!moi && (
-        <div className="groupe mx-4 mt-4 p-4 shadow-carte">
+        <div ref={inviter} className="groupe mx-4 mt-4 p-4 shadow-carte">
           <div className="flex items-start gap-3">
-            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#E3F1FD] text-[#2F7FD0]">
+            <Tuile className="bg-[#E3F1FD] text-[#2F7FD0]">
               <LocateFixed size={21} strokeWidth={2.4} />
-            </span>
+            </Tuile>
             <div className="min-w-0 flex-1">
               <p className="text-corps font-semibold">Apparaître sur la carte</p>
               <p className="mt-0.5 text-sous text-brume">
@@ -345,7 +373,7 @@ export function OuEstPage({ onInviter }: { onInviter: () => void }) {
         </div>
       ) : (
       <>
-      <p className="entete mt-6">Mes proches</p>
+      <Titre>Mes proches</Titre>
       <div className="groupe mx-4 shadow-carte">
         {/* ceux qui partagent leur position d'abord (dans l'ordre de la famille), les autres ensuite */}
         {[...autres].sort((a, b) => Number(parId.has(b.id)) - Number(parId.has(a.id))).map((m, i, t) => {
@@ -426,9 +454,9 @@ export function OuEstPage({ onInviter }: { onInviter: () => void }) {
       {/* « Je suis en route » (Elisa, 26 novembre) : un petit mot à mes proches, avec l'heure d'arrivée */}
       {autres.length > 0 && (
         <button onClick={() => (tap(), setEnRoute(true))} className="presse groupe mx-4 mt-3 flex w-[calc(100%-2rem)] items-center gap-3 p-3.5 text-left shadow-carte">
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-peche-doux text-peche-fonce">
+          <Tuile className="bg-peche-doux text-peche-fonce">
             <Car size={21} strokeWidth={2.3} />
-          </span>
+          </Tuile>
           <span className="min-w-0 flex-1">
             <span className="block text-corps font-semibold">Je suis en route</span>
             <span className="block truncate text-note text-brume">Prévenir mes proches de mon arrivée</span>
@@ -437,83 +465,26 @@ export function OuEstPage({ onInviter }: { onInviter: () => void }) {
         </button>
       )}
 
-      {/* ma position : les réglages, sous mes proches (Elisa, 26 novembre : « les membres de la famille plus vite ») */}
-      {moi && (
-        <>
-          <p className="entete mt-6">Ma position</p>
-          <div className="groupe mx-4 shadow-carte">
-            <div className="flex items-center gap-3 p-3.5">
-              <span className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#E3F1FD] text-[#2F7FD0]">
-                <LocateFixed size={21} strokeWidth={2.4} />
-                {/* le point vert : ma position est à jour (gris au-delà de 12 h) */}
-                <span className={`absolute -bottom-0.5 -right-0.5 h-3.5 w-3.5 rounded-full ring-2 ring-carte ${ancienne(moi, maintenant) ? 'bg-pale' : 'bg-[#34C759]'}`} aria-hidden="true" />
-              </span>
-              <div className="min-w-0 flex-1">
-                <p className="text-corps font-semibold">Partager ma position</p>
-                {/* plus d'adresse ici (Elisa, 30 nov.) : elle est sur la carte, sous ma tête */}
-                <p className="flex min-w-0 items-center gap-1 text-note text-brume">
-                  {ici && <IconeEndroit nom={ici.nom} size={14} />}
-                  <span className="truncate">{ici ? ici.nom : 'Position partagée'} · {ilYA(moi.updated_at, maintenant)}</span>
-                </p>
-              </div>
-              <Switch on label="Partager ma position" onChange={() => void arreter()} />
-            </div>
-            {/* pour combien de temps, approximative, « Bien arrivé ! » (Elisa, 26 novembre : « la partie géo ») */}
-            {reglable && (
-              <>
-                <div className="border-t border-trait px-3.5 pb-3 pt-2.5">
-                  <div className="mb-2 flex items-baseline justify-between gap-2">
-                    <p className="text-sous font-semibold text-encre">Pendant</p>
-                    {moi.jusqua && <p className="text-note font-semibold text-teinte-fonce">{texteJusqua(moi)}</p>}
-                  </div>
-                  <ChoixDuree valeur={dureeDe(moi)} onChoix={(d) => void regler({ jusqua: finDuree(d) })} />
-                </div>
-                <LigneReglage
-                  icone={<EyeOff size={17} strokeWidth={2.4} />}
-                  titre="Position approximative"
-                  detail="Tes proches voient la ville, pas la rue (à 1 km près)."
-                  on={!!moi.approx}
-                  onChange={(v) => void regler({ approx: v })}
-                />
-                <LigneReglage
-                  icone={<BellRing size={17} strokeWidth={2.4} />}
-                  titre={'Bien arrivé\u00a0!'}
-                  detail={
-                    moi.approx
-                      ? 'Pas avec une position approximative.'
-                      : !state.endroits.length
-                        ? 'Ajoute d’abord un de nos lieux (École, Travail…).'
-                        : !state.endroitsPartages
-                          ? 'Quand nos lieux seront partagés avec toute la famille.'
-                          : 'Un petit mot à tes proches quand tu arrives à un de nos lieux.'
-                  }
-                  on={!!moi.prevenir && !moi.approx}
-                  actif={!moi.approx && state.endroits.length > 0 && state.endroitsPartages}
-                  onChange={(v) => void regler({ prevenir: v })}
-                />
-              </>
-            )}
-            {/* le partage en arrière-plan, une option comme une autre : plus de fond orangé, qui faisait croire à un
-                souci (Elisa, 30 nov.) ; « Activer » ouvre les Réglages (Position › Toujours) */}
-            {NATIF_IOS && auto === 'active' && (
-              <div className="flex items-center gap-3 border-t border-trait py-2.5 pl-3.5 pr-2">
-                <span className="min-w-0 flex-1">
-                  <span className="block text-sous font-semibold text-encre">Partage en arrière-plan</span>
-                  <span className="block text-note text-brume">Pour l’instant, seulement quand NIDOO est ouvert</span>
-                </span>
-                <a href="app-settings:" onClick={() => tap()} className="presse flex min-h-11 shrink-0 items-center px-2.5 text-sous font-semibold text-teinte">Activer</a>
-              </div>
-            )}
-          </div>
-        </>
-      )}
-
       {/* nos lieux (Elisa, 26 novembre : « enregistrer des adresses, école, travail, pour ne pas mettre l'adresse
-          complète mais école » ; « Nos lieux » plutôt que « Nos adresses ») : qui s'y trouve se lit « École » */}
-      <p className="entete mt-6">Nos lieux</p>
+          complète mais école » ; « Nos lieux » plutôt que « Nos adresses ») : qui s'y trouve se lit « École ».
+          2 déc. : « + » en face du titre (plus de ligne « Ajouter un lieu » au bout de la liste), des tuiles et des
+          lignes plus aérées. */}
+      <Titre
+        action={
+          // (pas encore de lieu : la ligne « Ajouter un lieu », dessous, suffit — pas deux boutons pour la même chose)
+          state.endroits.length > 0 && (
+            <button type="button" onClick={() => (tap(), setFiche('nouvelle'))} aria-label="Ajouter un lieu" className="presse cible flex h-9 w-9 items-center justify-center rounded-full bg-teinte text-white shadow-[0_4px_12px_-6px_rgba(87,55,182,0.45)]">
+              <Plus size={21} strokeWidth={2.7} />
+            </button>
+          )
+        }
+      >
+        Nos lieux
+      </Titre>
       <div className="groupe mx-4 shadow-carte">
-        {state.endroits.map((e) => {
+        {state.endroits.map((e, i, tous) => {
           const la = points.filter((x) => ou(x.p)?.id === e.id).map((x) => x.m)
+          const trait = i < tous.length - 1 ? 'border-b border-trait' : ''
           return (
             <div key={e.id} className={`flex items-center ${arrivee === cle(e.nom) ? 'ligne-arrive' : ''}`}>
               <button
@@ -521,8 +492,8 @@ export function OuEstPage({ onInviter }: { onInviter: () => void }) {
                 className="presse-ligne flex min-w-0 flex-1 items-center gap-3 self-stretch pl-3.5 text-left"
                 aria-label={`${e.nom}${la.length ? `, ${la.map((m) => m.display_name).join(' et ')} y ${la.length > 1 ? 'sont' : 'est'}` : ''} : modifier`}
               >
-                <PastilleEndroit nom={e.nom} size={40} />
-                <span className="flex min-w-0 flex-1 items-center gap-2 self-stretch border-b border-trait py-2.5 pr-3">
+                <PastilleEndroit nom={e.nom} size={44} />
+                <span className={`flex min-h-[68px] min-w-0 flex-1 items-center gap-2 self-stretch py-3 pr-3 ${trait}`}>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-corps font-semibold">{e.nom}</span>
                     <span className="block truncate text-note text-brume">{villeDe(e.adresse) ?? 'Position enregistrée'}</span>
@@ -537,42 +508,48 @@ export function OuEstPage({ onInviter }: { onInviter: () => void }) {
                       ))}
                     </span>
                   )}
-                  {!e.telephone && <ChevronRight size={17} className="shrink-0 text-pale" />}
+                  {!e.telephone && <ChevronRight size={18} className="shrink-0 text-pale" />}
                 </span>
               </button>
               {/* son numéro (la crèche, l'école) : l'appeler d'un toucher (Elisa, 1ᵉʳ déc.) */}
               {e.telephone && (
-                <span className="flex items-center self-stretch border-b border-trait pr-3.5">
+                <span className={`flex items-center self-stretch pr-3.5 ${trait}`}>
                   <RondAppel numero={e.telephone} nom={e.nom} />
                 </span>
               )}
             </div>
           )
         })}
-        <button onClick={() => (tap(), setFiche('nouvelle'))} className="presse-ligne flex w-full items-center gap-3 pl-3.5 text-left">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-teinte-doux text-teinte-fonce">
-            <Plus size={21} strokeWidth={2.6} />
-          </span>
-          <span className="min-w-0 flex-1 py-2.5 pr-3.5">
-            <span className="block text-corps font-semibold text-teinte-fonce">Ajouter un lieu</span>
-            <span className="block truncate text-note text-brume">Maison, école, travail, chez Mamie…</span>
-          </span>
-        </button>
+        {/* pas encore de lieu : la ligne qui invite (ensuite, « + » suffit) */}
+        {!state.endroits.length && (
+          <button onClick={() => (tap(), setFiche('nouvelle'))} className="presse-ligne flex w-full items-center gap-3 pl-3.5 text-left">
+            <Tuile className="bg-teinte-doux text-teinte-fonce">
+              <Plus size={21} strokeWidth={2.6} />
+            </Tuile>
+            <span className="min-w-0 flex-1 py-3 pr-3.5">
+              <span className="block text-corps font-semibold text-teinte-fonce">Ajouter un lieu</span>
+              <span className="block truncate text-note text-brume">Maison, école, travail, chez Mamie…</span>
+            </span>
+          </button>
+        )}
       </div>
-      <p className="mt-2 px-5 text-note text-brume">
-        Retrouve tes proches dans vos lieux habituels, et choisis-les dans l’agenda familial.
-        {!state.endroitsPartages && ' Pour l’instant, ils restent sur ce téléphone.'}
-      </p>
-
-      {/* ce qu'on garde, et pour qui : tout en bas (avant, sous le titre, il repoussait la carte) */}
-      <div className="mx-5 mt-7 flex gap-2.5">
-        <Lock size={15} strokeWidth={2.4} className="mt-[3px] shrink-0 text-brume" aria-hidden="true" />
-        <p>
-          <span className="block text-sous font-semibold text-encre">Ta position, ton choix.</span>
-          <span className="block text-note text-brume">Seule ta famille voit ta dernière position. Tu peux arrêter le partage à tout moment.</span>
+      {/* à quoi ils servent, tant qu'il n'y en a pas ; et, tant que c'est vrai, qu'ils ne quittent pas ce téléphone */}
+      {(!state.endroits.length || !state.endroitsPartages) && (
+        <p className="mt-2 px-5 text-note text-brume">
+          {!state.endroits.length
+            ? `Retrouve tes proches dans vos lieux habituels, et choisis-les dans l’agenda familial.${state.endroitsPartages ? '' : ' Pour l’instant, ils restent sur ce téléphone.'}`
+            : 'Pour l’instant, nos lieux restent sur ce téléphone.'}
         </p>
-      </div>
-      <p className="mt-2 px-5 text-mini text-brume">Carte : © OpenStreetMap · OpenFreeMap</p>
+      )}
+
+      {/* ma position, en deux lignes (Elisa, 2 déc.) : où en est le partage, et l'arrière-plan ; les réglages
+          s'ouvrent dans une feuille. Sous nos lieux : on la règle une fois, on consulte les lieux tous les jours. */}
+      <Titre>Ma position</Titre>
+      <MaPosition moi={moi} natif={natif} auto={autoVue} occupe={occupe} onReglages={() => setFeuille('partage')} onActiver={commencer} />
+
+      {/* ce qu'on garde, et pour qui : derrière un lien, tout en bas (avant : deux lignes de texte) */}
+      <LienConfidentialite onClick={() => setFeuille('confidentialite')} className="mt-5" />
+      <p className="mt-1 px-5 text-center text-mini text-brume">Carte : © OpenStreetMap · OpenFreeMap</p>
     </Screen>
     {/* à côté de la page (pas dedans : elle défile), pour couvrir tout l'écran */}
     {fiche && (
@@ -583,6 +560,20 @@ export function OuEstPage({ onInviter }: { onInviter: () => void }) {
       />
     )}
     {enRoute && <EnRouteSheet onClose={() => setEnRoute(false)} />}
+    {feuille === 'partage' && (
+      <PartageSheet
+        moi={moi}
+        ici={ici}
+        reglable={reglable}
+        nbEndroits={state.endroits.length}
+        endroitsPartages={state.endroitsPartages}
+        onArreter={arreter}
+        onRegler={(r) => void regler(r)}
+        onConfidentialite={() => setFeuille('confidentialite')}
+        onClose={() => setFeuille(null)}
+      />
+    )}
+    {feuille === 'confidentialite' && <ConfidentialiteSheet reglable={reglable} endroitsPartages={state.endroitsPartages} onClose={() => setFeuille(null)} />}
     </>
   )
 }

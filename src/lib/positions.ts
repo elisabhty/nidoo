@@ -76,6 +76,26 @@ export function dureeDe(p: Pick<Position, 'jusqua'>): Duree {
   return d.getHours() === 23 && d.getMinutes() === 59 ? 'soir' : 'heure'
 }
 
+/** Où en est mon partage, en une ligne (« Ma position », sur la page « Où sont mes proches ? » ; Elisa, 2 déc.) :
+ *  « Actif, même appli fermée », « Actif jusqu'à 18:30 », « Dernière position hier à 18:30 », « Désactivé ».
+ *  frais : la pastille est verte (sinon grise : en pause, ou une position de plus de 12 h, peut-être plus vraie).
+ *  Seul l'iPhone sait suivre appli fermée, et seulement si on l'y a autorisé (« Toujours ») ; un partage pour un
+ *  temps dit d'abord jusqu'à quand. */
+export function etatPartage(
+  moi: Pick<Position, 'updated_at' | 'jusqua'> | null | undefined,
+  o: { natif?: boolean; autorisation?: 'inconnue' | 'refusee' | 'active' | 'toujours' | null } = {},
+  maintenant = Date.now(),
+): { actif: boolean; frais: boolean; texte: string } {
+  if (!moi) return { actif: false, frais: false, texte: 'Désactivé' }
+  // l'iPhone ne donne plus la position (retirée dans ses Réglages) : mes proches voient la dernière, qui vieillit
+  if (o.natif && o.autorisation === 'refusee') return { actif: true, frais: false, texte: 'NIDOO n’a plus accès à ta position' }
+  if (ancienne(moi, maintenant)) return { actif: true, frais: false, texte: `Dernière position ${ilYA(moi.updated_at, maintenant)}` }
+  if (moi.jusqua) return { actif: true, frais: true, texte: `Actif ${texteJusqua(moi)}` }
+  if (o.natif && o.autorisation === 'toujours') return { actif: true, frais: true, texte: 'Actif, même appli fermée' }
+  if (o.natif && o.autorisation === 'active') return { actif: true, frais: true, texte: 'Actif quand l’appli est ouverte' }
+  return { actif: true, frais: true, texte: 'Actif' }
+}
+
 /** La distance en mètres entre deux points (formule de haversine). */
 export function distance(a: { lat: number; lon: number }, b: { lat: number; lon: number }): number {
   const r = 6371000
