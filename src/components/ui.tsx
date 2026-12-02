@@ -1,4 +1,4 @@
-import { Check, ChevronLeft, ChevronRight, CircleAlert, Info, Search, X } from 'lucide-react'
+import { Check, ChevronLeft, ChevronRight, CircleAlert, Info, Search, Trash2, X } from 'lucide-react'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { COLORS } from '../lib/data'
@@ -726,7 +726,9 @@ export function Switch({ on, onChange, label, disabled }: { on: boolean; onChang
 // ───────── Feuille d'actions (menu et confirmation) ─────────
 
 type Action = { label: string; destructive?: boolean }
-type Ask = { title?: string; message?: string; actions: Action[]; resolve: (index: number) => void }
+type Ask = { title?: string; message?: string; actions: Action[]; resolve: (index: number) => void
+  /** une question (oui ou non) : une petite fenêtre au milieu de l'écran, plus une feuille d'actions */
+  confirmation?: { icone?: ReactNode; destructive?: boolean } }
 let push: ((a: Ask) => void) | null = null
 
 /** Le champ prend le clavier dès que sa fenêtre s'ouvre, sans faire défiler ce qu'il y a derrière : `autoFocus` sur
@@ -750,11 +752,16 @@ export function choisir(o: Omit<Ask, 'resolve'>): Promise<number> {
   }))
 }
 
-/** Demande une confirmation avec une feuille d'actions iOS. */
-export async function confirmer(o: { title: string; message?: string; confirm: string; destructive?: boolean }): Promise<boolean> {
+/** Demande une confirmation (Elisa, 2 déc. : « cette confirmation native iOS tranche un peu trop avec le design doux
+ *  de Nidoo ») : une petite fenêtre au milieu de l'écran — une icône si elle aide, la question, une phrase courte, le
+ *  bouton qui fait (violet ; rouge seulement pour ce qui efface) et « Annuler », en texte. Les menus (« ··· ») restent
+ *  des feuilles d'actions, en bas. */
+export async function confirmer(o: { title: string; message?: string; confirm: string; destructive?: boolean; icone?: ReactNode }): Promise<boolean> {
   if (!push) return window.confirm(o.title)
-  warn()
-  return (await choisir({ title: o.title, message: o.message, actions: [{ label: o.confirm, destructive: o.destructive }] })) === 0
+  // l'alerte ne se sent que pour ce qui efface
+  if (o.destructive) warn()
+  const icone = o.icone ?? (o.destructive ? <Trash2 size={24} strokeWidth={2.3} /> : undefined)
+  return (await choisir({ title: o.title, message: o.message, actions: [{ label: o.confirm, destructive: o.destructive }], confirmation: { icone, destructive: o.destructive } })) === 0
 }
 
 export function ActionSheetHost() {
@@ -785,7 +792,8 @@ export function ActionSheetHost() {
     if (!ask) return
     const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null
     const controls = () => Array.from(dialog.current?.querySelectorAll<HTMLButtonElement>('button:not([tabindex="-1"])') ?? [])
-    const frame = requestAnimationFrame(() => controls()[0]?.focus({preventScroll:true}))
+    // (une confirmation qui efface : le clavier se pose sur « Annuler », pas sur « Supprimer »)
+    const frame = requestAnimationFrame(() => (dialog.current?.querySelector<HTMLButtonElement>('[data-premier]') ?? controls()[0])?.focus({preventScroll:true}))
     const cancel = () => {ask.resolve(-1); setAsk(null)}
     const onKey = (e: KeyboardEvent) => {
       if(e.key === 'Escape') {e.preventDefault(); cancel(); return}
@@ -809,6 +817,34 @@ export function ActionSheetHost() {
       setSortie(false)
       setAsk(null)
     }, 300)
+  }
+  const conf = ask.confirmation
+  if (conf) {
+    const action = ask.actions[0]
+    return (
+      <div ref={dialog} className={`absolute inset-0 z-[60] flex items-center justify-center px-7 ${sortie ? 'pointer-events-none' : ''}`} style={{ paddingTop: 'var(--sat)', paddingBottom: 'var(--sab)' }} role="alertdialog" aria-modal="true" aria-labelledby="confirmation-titre" aria-describedby={ask.message ? 'confirmation-texte' : undefined}>
+        <button data-haptique="non" className={`${sortie ? 'anim-efface' : enchainee ? '' : 'anim-fondu'} absolute inset-0 bg-black/30`} onClick={() => done(-1)} tabIndex={-1} aria-label="Annuler" />
+        <div className={`${sortie ? 'dialogue-sort' : 'dialogue-entre'} relative w-full max-w-[340px] rounded-[28px] bg-carte px-6 pb-2.5 pt-6 text-center shadow-[0_24px_60px_-20px_rgba(29,26,43,0.45)]`}>
+          {conf.icone && (
+            <span className={`mx-auto mb-3.5 flex h-14 w-14 items-center justify-center rounded-full ${conf.destructive ? 'bg-[#FDE8EC] text-rouge' : 'bg-teinte-doux text-teinte-fonce'}`} aria-hidden="true">
+              {conf.icone}
+            </span>
+          )}
+          <p id="confirmation-titre" className="font-rond text-titre3">{ask.title}</p>
+          {ask.message && <p id="confirmation-texte" className="mt-1.5 text-sous text-brume">{ask.message}</p>}
+          <button
+            data-haptique={conf.destructive ? 'alerte' : undefined}
+            onClick={() => done(0)}
+            className={`presse mt-5 flex min-h-[52px] w-full items-center justify-center rounded-full px-5 py-3 text-corps font-bold leading-snug text-white ${conf.destructive ? 'bg-rouge' : 'ios-primary'}`}
+          >
+            {action?.label}
+          </button>
+          <button data-premier={conf.destructive || undefined} onClick={() => done(-1)} className="presse mt-1 min-h-12 w-full rounded-full text-corps font-semibold text-brume">
+            Annuler
+          </button>
+        </div>
+      </div>
+    )
   }
   return (
     <div ref={dialog} className={`absolute inset-0 z-[60] flex flex-col justify-end px-2.5 ${sortie ? 'pointer-events-none' : ''}`} style={{ paddingBottom: 'calc(var(--sab) + 10px)' }} role="alertdialog" aria-modal="true" aria-label={ask.title ?? 'Actions'}>

@@ -601,6 +601,13 @@ function InvitationFamille({ places, onClose, onContacter }: { places: number; o
   const admin = voitLeCode(me)
   const responsables = members.filter((m) => m.id !== me.id && voitLeCode(m))
   const { copie: codeCopie, vague, copier } = useCopie()
+  // le code renouvelé (Elisa, 2 déc.) : ses lettres font la vague, et la ligne dessous le dit quelques secondes
+  const [renouvele, setRenouvele] = useState(0)
+  useEffect(() => {
+    if (!renouvele) return
+    const t = window.setTimeout(() => setRenouvele(0), 3200)
+    return () => window.clearTimeout(t)
+  }, [renouvele])
   const [action, setAction] = useState<'lien' | 'code' | null>(null)
   const enCours = useRef(false)
   const expire = codeExpire(family)
@@ -626,8 +633,13 @@ function InvitationFamille({ places, onClose, onContacter }: { places: number; o
     enCours.current = true
     setAction('code')
     try {
-      if (await confirmer({ title: 'Créer un nouveau code ?', message: 'L’ancien code ne marchera plus. Le nouveau restera valable 7 jours.', confirm: 'Créer le nouveau code' })) {
-        if (await run((a) => a.renewInvite(family.id))) success()
+      // (Elisa, 2 déc. : « Renouveler » plutôt que « Créer un nouveau code », une petite fenêtre au milieu, pas de rouge :
+      // ce n'est pas une suppression)
+      if (await confirmer({ title: 'Renouveler le code ?', message: 'L’ancien code sera désactivé. Le nouveau sera valable 7 jours.', confirm: 'Renouveler le code', icone: <RefreshCw size={24} strokeWidth={2.3} /> })) {
+        if (await run((a) => a.renewInvite(family.id))) {
+          success()
+          setRenouvele((n) => n + 1)
+        }
       }
     } finally {
       enCours.current = false
@@ -665,9 +677,18 @@ function InvitationFamille({ places, onClose, onContacter }: { places: number; o
               </>
             ) : (
               <>
-                <LettresCode code={family.invite_code} vague={vague} className="mt-1 block break-all font-rond text-titre2 tracking-[0.18em]" />
+                <LettresCode code={family.invite_code} vague={vague || (renouvele ? 1000 + renouvele : 0)} className="mt-1 block break-all font-rond text-titre2 tracking-[0.18em]" />
                 <span className="sr-only">{family.invite_code}</span>
-                <p className="text-note text-brume">Valable jusqu’au {echeance}</p>
+                {/* le code renouvelé : dit ici, sous le code, plutôt que par une bulle qui couvrirait la fenêtre */}
+                <p role="status" className={`text-note ${renouvele ? 'font-semibold text-vert-fonce' : 'text-brume'}`}>
+                  {renouvele ? (
+                    <span key={renouvele} className="anim-entre inline-flex items-center gap-1">
+                      <Check size={14} strokeWidth={3} aria-hidden="true" /> Nouveau code, valable jusqu’au {echeance}
+                    </span>
+                  ) : (
+                    <>Valable jusqu’au {echeance}</>
+                  )}
+                </p>
                 <Btn kind="gris" className="mt-2" disabled={!!action} onClick={() => {
                   const bouton = document.activeElement
                   void copier(family.invite_code, bouton).then((ok) => { if (!ok) toast('Impossible de copier le code.', 'err') })
@@ -676,7 +697,7 @@ function InvitationFamille({ places, onClose, onContacter }: { places: number; o
                 </Btn>
                 <div aria-live="polite" className="sr-only">{codeCopie ? 'Code d’invitation copié' : ''}</div>
                 <button type="button" className="presse mt-1 flex min-h-11 items-center gap-1.5 rounded-lg px-1 text-note font-bold text-teinte-fonce" disabled={!!action} onClick={() => void changerCode()}>
-                  <RefreshCw size={15} aria-hidden="true" /> Changer le code
+                  <RefreshCw size={15} aria-hidden="true" /> Renouveler le code
                 </button>
               </>
             )}
