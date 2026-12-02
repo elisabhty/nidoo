@@ -1137,6 +1137,14 @@ html.kb-visible .editeur-legende.au-clavier { padding-bottom: 10px !important; }
 .maison-ligne + .maison-ligne { border-top: 1px solid #eee8f1; }
 .maison-ligne-accueil { border-top: 1px solid #eee8f1; }
 .maison-moment { border-bottom: 1px solid #eee7f3; }
+/* Ce qui ne peut pas attendre, dans la carte de la maison, juste sous la scène (Elisa, 2 déc. : « l'accueil, plus
+   pratique ») : un proche pense à toi (sur fond lavande : pas encore découvert), un anniversaire aujourd'hui */
+.maison-carte .maison-moment { border-bottom: 0; border-top: 1px solid #eee8f1; }
+.maison-carte .maison-moment-non-lu { background: theme('colors.teinte.doux'); border-top-color: transparent; }
+/* …et dans la scène : un cœur bat au-dessus de la tête de celui qui pense à toi */
+@keyframes coeurBat { 0%, 100% { transform: scale(1); } 14% { transform: scale(1.16); } 28% { transform: scale(1); } 42% { transform: scale(1.12); } 60% { transform: scale(1); } }
+.coeur-bat { animation: coeurBat 1.6s ease-in-out infinite; transform-origin: 50% 100%; }
+@media (prefers-reduced-motion: reduce) { .coeur-bat { animation: none; } }
 .maison-ligne:focus-visible { outline-offset: -3px; border-radius: 12px; }
 .maison-icone {
   display: grid;
@@ -1253,7 +1261,12 @@ html.kb-visible .editeur-legende.au-clavier { padding-bottom: 10px !important; }
 .maison-pour-toi .maison-moment { border-bottom: 0; }
 .maison-pour-toi .maison-moment-non-lu { background: theme('colors.teinte.doux'); }
 .maison-pour-toi > .maison-ligne { border-top: 1px solid #eee8f1; }
-.maison-pour-toi > [aria-hidden="true"] + .maison-ligne { border-top: 0; }
+.maison-pour-toi > [aria-hidden="true"]:first-child + .maison-ligne { border-top: 0; }
+/* une tâche qu'on coche d'ici (Elisa, 2 déc.) : sa ligne est dans un volet, qui se referme une fois la tâche cochée.
+   Son trait de séparation part avec elle ; la ligne d'après garde le sien, sauf si elle devient la première. */
+.maison-pour-toi > .maison-volet-ligne > div > .maison-ligne { border-top: 1px solid #eee8f1; }
+.maison-pour-toi > [aria-hidden="true"]:first-child + .maison-volet-ligne > div > .maison-ligne { border-top: 0; }
+.maison-pour-toi > [aria-hidden="true"]:first-child + .maison-volet-ligne[aria-hidden="true"] + .maison-ligne { border-top: 0; }
 .maison-lieux-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
 .maison-lieux-4 .maison-lieu-image { width: 54px; height: 54px; }
 .maison-lieux-4 .maison-lieu:nth-child(1) .maison-lieu-image { background: theme('colors.vert.doux'); }
@@ -1323,7 +1336,7 @@ html.grand-texte .maison-defi-etat { position: static; flex: none; margin-left: 
 @media (hover: hover) {
   .maison-ligne:hover, .maison-lieu:hover { background: #f8f4fc; }
   .maison-pour-toi .maison-ligne:hover, .maison-ligne-accueil:hover { background: #faf9fc; }
-  .maison-pour-toi .maison-moment-non-lu .maison-ligne:hover { background: #e6dcf3; }
+  .maison-pour-toi .maison-moment-non-lu .maison-ligne:hover, .maison-carte .maison-moment-non-lu .maison-ligne:hover { background: #e6dcf3; }
   .maison-jeu:hover, .maison-defi:hover { filter: brightness(0.98); }
 }
 

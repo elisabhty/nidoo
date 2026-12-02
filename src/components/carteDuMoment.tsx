@@ -1,6 +1,7 @@
 import { Capacitor } from '@capacitor/core'
 import { ALargeSmall, ChevronRight, LayoutGrid, type LucideIcon } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { momentALaPlace } from '../lib/accueil'
 import { attentionsEnAttente } from '../lib/attentions'
 import { confettis } from '../lib/fete'
 import { success, tap } from '../lib/haptic'
@@ -91,8 +92,11 @@ type Carte = {
   plusTard?: () => void
 }
 
-/** onPresence : dit s'il y a une carte à montrer (l'accueil replie « À retenir » quand il n'y a rien). */
-export function CarteDuMoment({ onAction, onPresence }: { onAction: (a: ActionMoment) => void; onPresence?: (b: boolean) => void }) {
+/** onPresence : dit s'il y a une carte à montrer (l'accueil replie « À retenir » quand il n'y a rien).
+ *  place (Elisa, 2 déc. : « l'accueil, plus pratique ») : « haut », sous la maison, seulement ce qui ne peut pas
+ *  attendre (un proche pense à toi, un anniversaire aujourd'hui) ; « bas », dans « Pour toi », le reste. Toujours
+ *  une seule carte à la fois, à l'une ou l'autre place. */
+export function CarteDuMoment({ onAction, onPresence, place }: { onAction: (a: ActionMoment) => void; onPresence?: (b: boolean) => void; place?: 'haut' | 'bas' }) {
   const { state } = useHome()
   const { me, members, events } = state
   const confort = useConfort()
@@ -227,7 +231,7 @@ export function CarteDuMoment({ onAction, onPresence }: { onAction: (a: ActionMo
         plusTard: () => ranger('widgets'),
       })
   }
-  const carte = cartes.find(Boolean) ?? null
+  const carte = momentALaPlace(cartes, place)
   // la carte qui s'en va reste dessinée le temps de se replier (pas de trou qui saute)
   const derniere = useRef<Carte | null>(null)
   if (carte) derniere.current = carte

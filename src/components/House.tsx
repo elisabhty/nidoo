@@ -66,7 +66,8 @@ const BASE = 16 / 11
 const careId = (c: HouseCare) => `${c.item_key}|${c.day}`
 
 /** Un proche dans le jardin, avec son humeur du jour (null : pas encore donnée). */
-export type HousePerson = { m: Member; mood: string | null; label: string; me: boolean }
+/** attention : il pense à moi (un petit mot, un dessin pas encore découverts) : un cœur bat au-dessus de sa tête. */
+export type HousePerson = { m: Member; mood: string | null; label: string; me: boolean; attention?: boolean }
 // Places dans le jardin : de chaque côté de la maison (devant, puis un peu plus loin) et devant la porte.
 const SLOTS = [
   { x: 13, y: 2, k: 1 },
@@ -817,8 +818,19 @@ function Jardin({
         const hop = poke?.key === p.m.id
         const isFrom = live?.from.p.m.id === p.m.id
         const isTo = live?.to.p.m.id === p.m.id
-        const label = p.me ? (md ? `Moi : ${md.label}. Changer mon humeur` : 'Partager mon humeur') : `${p.label}${at.where === 'fenetre' ? ', à la fenêtre' : at.where === 'porte' ? ', sur le pas de la porte' : ''} : ${md ? md.label : 'pas encore d’humeur aujourd’hui'}. Lui envoyer un câlin`
-        const bubble = md ? (
+        const label = p.me
+          ? md ? `Moi : ${md.label}. Changer mon humeur` : 'Partager mon humeur'
+          : p.attention
+            ? `${p.label} pense à toi. Découvrir son attention`
+            : `${p.label}${at.where === 'fenetre' ? ', à la fenêtre' : at.where === 'porte' ? ', sur le pas de la porte' : ''} : ${md ? md.label : 'pas encore d’humeur aujourd’hui'}. Lui envoyer un câlin`
+        const bubble = p.attention ? (
+          // il pense à moi (Elisa, 2 déc. : « l'accueil, plus pratique ») : la maison le dit, un cœur bat au-dessus de sa
+          // tête ; toucher ce proche ouvre son attention
+          <span className="coeur-bat relative mb-[3px] flex rounded-full bg-white p-[3px] shadow-[0_0_0_2px_#6842CE,0_3px_8px_rgba(102,70,204,0.4)]">
+            <img src="./art/geste-coeur.webp" alt="" className="block object-contain" style={{ width: Math.round(19 * Math.max(0.8, s)), height: Math.round(19 * Math.max(0.8, s)) }} />
+            <span className="absolute -bottom-[4px] left-1/2 -z-10 h-[8px] w-[8px] -translate-x-1/2 rotate-45 bg-white shadow-[2px_2px_0_0_#6842CE]" />
+          </span>
+        ) : md ? (
           <span className="relative mb-[3px] flex rounded-full bg-white p-[2px] shadow-[0_3px_8px_rgba(29,26,43,0.2)]" style={{ animation: `flotte ${3.6 + i * 0.5}s ease-in-out infinite` }}>
             <Smiley mood={md.key} size={Math.round(20 * Math.max(0.8, s))} />
             <span className="absolute -bottom-[3px] left-1/2 -z-10 h-[7px] w-[7px] -translate-x-1/2 rotate-45 bg-white" />
