@@ -74,11 +74,11 @@ export function arreter(cle: string) {
   oublier(cle)
 }
 
+const abonner = (f: () => void) => (abonnes.add(f), () => void abonnes.delete(f))
+/** tous les minuteurs (pour les pastilles « en cours ») */
+export const useMinuteurs = () => useSyncExternalStore(abonner, () => etat)
 export function useMinuteur(cle: string): Minuteur | undefined {
-  const tous = useSyncExternalStore(
-    (f) => (abonnes.add(f), () => abonnes.delete(f)),
-    () => etat,
-  )
+  const tous = useMinuteurs()
   const m = tous[cle]
   // une seconde de plus, tant qu'il tourne
   const [, setTic] = useState(0)
