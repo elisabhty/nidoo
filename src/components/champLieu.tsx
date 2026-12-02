@@ -144,7 +144,7 @@ export const ChampLieu = memo(function ChampLieu({ value, onChange, placeholder,
         {ecrite ? <PastilleEndroit nom={ecrite.nom} size={26} vivante /> : <MapPin size={18} className="shrink-0 text-teinte" />}
         <input
           ref={champ}
-          className="h-12 min-w-0 flex-1 bg-transparent text-corps outline-none placeholder:text-pale"
+          className="h-12 min-w-0 flex-1 text-ellipsis bg-transparent text-corps outline-none placeholder:text-pale"
           placeholder={placeholder}
           maxLength={200}
           value={value}

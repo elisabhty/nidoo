@@ -903,7 +903,7 @@ export function CarteFamille({ points, moi, focus, hauteur, endroits = AUCUN, on
           imageApercu = document.createElement('img')
           imageApercu.src = apercu.img
           imageApercu.alt = ''
-          imageApercu.className = 'carte-apercu'
+          imageApercu.className = 'carte-instantane'
           nouvelle.getCanvasContainer().insertBefore(imageApercu, nouvelle.getCanvas().nextSibling)
         }
         setApercuParti(true)
@@ -1272,7 +1272,7 @@ export function CarteFamille({ points, moi, focus, hauteur, endroits = AUCUN, on
         {/* en style (MapLibre met « position: relative » sur la carte : la classe seule ne suffit pas) */}
         <div ref={boite} style={{ position: 'absolute', inset: 0 }} />
         {/* l'aperçu de la dernière fois, avant même que la carte existe (le temps de charger MapLibre) */}
-        {apercu && !apercuParti && <img src={apercu.img} alt="" className="carte-apercu" />}
+        {apercu && !apercuParti && <img src={apercu.img} alt="" className="carte-instantane" />}
         {Object.entries(lieux).map(([id, el]) => {
           const e = endroits.find((y) => y.id === id)
           return e && !occupes.has(id) ? createPortal(<EtiquetteEndroit nom={e.nom} />, el, `endroit:${id}`) : null

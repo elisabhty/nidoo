@@ -1464,7 +1464,9 @@ html.grand-texte .jeux-grille { grid-template-columns: repeat(2, minmax(0, 1fr))
 .video-trait::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; margin-top: -6px; border-radius: 9999px; background: #fff; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4); }
 
 /* l'aperçu de la carte (la dernière dessinée), le temps que la vraie se charge (Elisa, 1er déc.) */
-.carte-apercu { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; object-fit: cover; pointer-events: none; transition: opacity 0.35s ease; }
+/* l'image de la dernière carte (première ouverture) ; un autre nom que l'aperçu d'un lieu (.carte-apercu), qui sinon
+   passait en absolu par-dessus le formulaire du lieu (Elisa, 2 déc. : « soucis formatage ») */
+.carte-instantane { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; object-fit: cover; pointer-events: none; transition: opacity 0.35s ease; }
 
 /* Sauvegarder une recette (Elisa, 2 déc.) : le marque-page tombe en rebondissant et se remplit de haut en bas, un halo
    violet s'étend et six petits éclats s'échappent ; le retirer, il se tasse un instant. */
