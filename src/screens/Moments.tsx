@@ -35,7 +35,10 @@ function youtube(u: URL) {
   return null
 }
 
-export function Texte({ body, mine, grand = false }: { body: string; mine: boolean; /** un texte court publié seul : en grand, comme sur Facebook */ grand?: boolean }) {
+/** Le texte d'une publication, toujours à la même taille (Elisa, 2 déc. : « trop grands, les caractères » — un texte
+ *  court publié seul s'écrivait en 22 px demi-gras, comme un titre, à côté des autres en 16 px).
+ *  emojis : rien que des émojis, publiés seuls (« ❤️ », « 😂😂 ») — eux gardent leur taille, un peu plus grande. */
+export function Texte({ body, mine, emojis = false }: { body: string; mine: boolean; emojis?: boolean }) {
   const morceaux: (string | { url: string; txt: string })[] = []
   let i = 0
   for (const m of body.matchAll(LIEN)) {
@@ -45,7 +48,7 @@ export function Texte({ body, mine, grand = false }: { body: string; mine: boole
   }
   if (i < body.length) morceaux.push(body.slice(i))
   return (
-    <p className={`whitespace-pre-wrap break-words ${grand ? 'text-[22px] font-semibold leading-[29px] tracking-[-0.2px]' : 'text-appel'}`}>
+    <p className={`whitespace-pre-wrap break-words ${emojis ? 'text-[22px] leading-[29px]' : 'text-appel'}`}>
       {morceaux.map((x, k) =>
         typeof x === 'string' ? (
           x.replace(/ ([?!:;»])/g, '\u00a0$1').replace(/« /g, '«\u00a0') // pas de « ? » tout seul en début de ligne

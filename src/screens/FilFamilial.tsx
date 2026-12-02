@@ -12,7 +12,7 @@ import { Art, Avatar, Btn, choisir, clavierRange, confirmer, Page, Rond, Screen,
 import { QuiAReagi, ReactionImg, ToutesReactions } from '../components/reactions'
 import { ApercuVideo, CoupeVideo, useVideoAPreparer, VideoDuFil } from '../components/videos'
 import { dureeEnMots, VIDEO_FIL_MAX_S } from '../lib/video'
-import { lesPlusDonnees, motDe, RAPIDES, reaction, retenir } from '../lib/reactions'
+import { estEmoji, lesPlusDonnees, motDe, RAPIDES, reaction, retenir } from '../lib/reactions'
 import { select, success, tap } from '../lib/haptic'
 import { coeurs } from '../lib/fete'
 import { useHome } from '../lib/store'
@@ -762,7 +762,9 @@ function Publication({
   const gardee = folderItems.some((i) => i.source_moment_id === mo.id)
   const sondage = !!mo.poll_options?.length
   const stickerSeul = !!mo.sticker && !mo.image_url && !mo.video_path && !mo.audio_path && !mo.body
-  const court = !!mo.body && !mo.image_url && !mo.video_path && !mo.audio_path && !sondage && mo.body.length <= 90 && !/https?:|www\./.test(mo.body)
+  // rien que des émojis, publiés seuls (« ❤️ », « 😂😂 ») : un peu plus grands ; les mots, eux, sont tous à la même
+  // taille (Elisa, 2 déc. : « trop grands, les caractères » — un texte court s'écrivait en 22 px demi-gras)
+  const emojisSeuls = !!mo.body && !mo.image_url && !mo.video_path && !mo.audio_path && !sondage && estEmoji(mo.body.trim())
   // une photo ou une vidéo : on peut la garder dans un album
   const gardable = !!mo.image_url || !!mo.video_url
   const aDesOptions = gardable || (!!mo.body && !sondage) || peutSupprimer(mo.member_id, me, state.family)
@@ -887,7 +889,7 @@ function Publication({
       )}
       {mo.body && !sondage && (
         <div className="px-3.5 pt-1">
-          <Texte body={mo.body} mine={false} grand={court} />
+          <Texte body={mo.body} mine={false} emojis={emojisSeuls} />
           <Apercu body={mo.body} mine={false} />
         </div>
       )}
@@ -1760,9 +1762,10 @@ function NouvellePublication({ fichier, video: videoChoisie, brouillon, dicter, 
 
 
   const seul = !photo && !video && !sticker
-  // le texte grandit quand il est court, comme dans le fil : on voit tout de suite à quoi ressemblera la publication
-  // (les mêmes tailles que dans le fil : ce qu'on écrit est exactement ce que la famille verra)
-  const tailleTexte = seul && texte.length <= 90 && !/https?:|www\./.test(texte) ? 'text-[22px] font-semibold leading-[29px] tracking-[-0.2px]' : 'text-appel leading-[23px]'
+  // les mêmes tailles que dans le fil (ce qu'on écrit est exactement ce que la famille verra) : les mots toujours à la
+  // même taille — plus de texte court en très grand (Elisa, 2 déc. : « trop grands, les caractères ») —, et rien que
+  // des émojis, un peu plus grands
+  const tailleTexte = seul && estEmoji(texte.trim()) ? 'text-[22px] leading-[29px]' : 'text-appel leading-[23px]'
   const outils = [
     { cle: 'photo', teinte: 'vert' as const, label: photos.length && max > 1 ? '+ Photo' : 'Photo', icone: <Images size={21} strokeWidth={2.2} />, actif: !!photo, go: () => void choisirPhoto() },
     ...(videoPossible ? [{ cle: 'video', teinte: 'corail' as const, label: 'Vidéo', icone: <Video size={22} strokeWidth={2.2} />, actif: !!video, go: () => void choisirVideo() }] : []),
