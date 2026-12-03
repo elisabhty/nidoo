@@ -5,16 +5,20 @@ export default {
     extend: {
       colors: {
         // Couleurs système façon iOS, teintées aux couleurs de NIDOO
-        fond: '#F1EFF7',
+        fond: '#F0EDF5',
         carte: '#FFFFFF',
-        encre: '#1D192C',
-        brume: '#565269',
+        encre: '#201B2E',
+        brume: '#625E70',
         pale: 'rgba(60, 56, 82, 0.62)', // label tertiaire : chevrons, textes indicatifs des champs, ce qui est fait ou passé
         // (un texte à lire — heures, « Facultatif », mentions — prend « brume » : 4,5:1 au moins, revue façon Apple, 27 novembre)
         trait: 'rgba(60, 56, 82, 0.14)', // séparateur
         remplissage: 'rgba(118, 112, 148, 0.12)', // fill
         doux: '#F4F2F9', // le fond d'un champ ou d'une puce posés sur une carte blanche (sans trait)
-        teinte: { DEFAULT: '#6842CE', doux: '#EDE6F7', fonce: '#6842CE' },
+        // le gris neutre d'une pastille d'information (« Bébé · sans téléphone ») et des puces, sans violet (Elisa, 3 déc.)
+        neutre: '#F0EFF3',
+        // la palette d'Elisa (3 déc.) : fond #F0EDF5, cartes blanches, violet #663CC9, sélection #EDE6FA, textes #201B2E
+        // et #625E70 ; l'orange pour les avertissements, le rouge pour les urgences, le vert pour les confirmations
+        teinte: { DEFAULT: '#663CC9', doux: '#EDE6FA', fonce: '#663CC9' },
         // « fonce » sert surtout au texte et aux icônes : assez sombre pour 4,5:1 sur blanc, sur le fond et sur « doux »
         peche: { DEFAULT: '#F58B5C', doux: '#FBEAE1', fonce: '#934019' },
         creme: '#FFF3DB',

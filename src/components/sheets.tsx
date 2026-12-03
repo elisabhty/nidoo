@@ -1185,7 +1185,7 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele,
               <Volet ouvert={journee} deborde={16}>
                 <div className={ligne}>
                   Fin
-                  <button id="event-fin" type="button" onClick={() => (tap(), plusieursTouche.current = true, setCalendrier('fin'))} aria-label={`Date de fin : ${fin > date ? dateCourte(fin) : 'le même jour'}`} className={`champ-evt presse flex items-center gap-1 rounded-full px-3 py-1.5 text-sous font-semibold ${fin > date ? 'bg-teinte-doux text-teinte-fonce' : 'bg-[#F1EFF6] text-encre'}`}>
+                  <button id="event-fin" type="button" onClick={() => (tap(), plusieursTouche.current = true, setCalendrier('fin'))} aria-label={`Date de fin : ${fin > date ? dateCourte(fin) : 'le même jour'}`} className={`champ-evt presse flex items-center gap-1 rounded-full px-3 py-1.5 text-sous font-semibold ${fin > date ? 'bg-teinte-doux text-teinte-fonce' : 'bg-neutre text-encre'}`}>
                     <span key={fin}>{fin > date ? dateCourte(fin) : 'Le même jour'}</span>
                     <ChevronDown size={15} className="opacity-70" />
                   </button>

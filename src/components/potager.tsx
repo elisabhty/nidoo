@@ -351,7 +351,7 @@ function Collection({ recoltes, total }: { recoltes: Record<string, number>; tot
           const n = recoltes[p.key] ?? 0
           const encore = encorePour(p, total)
           return (
-            <li key={p.key} className={`relative flex flex-col items-center rounded-[18px] px-1 pb-2.5 pt-2 text-center ${n ? 'bg-carte shadow-carte' : 'bg-[#F1EFF6]'}`}>
+            <li key={p.key} className={`relative flex flex-col items-center rounded-[18px] px-1 pb-2.5 pt-2 text-center ${n ? 'bg-carte shadow-carte' : 'bg-neutre'}`}>
               <span className="relative block">
                 <Art name={p.key} size={52} className={n ? '' : 'opacity-45 grayscale'} />
                 {!n && encore > 0 && (

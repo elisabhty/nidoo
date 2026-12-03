@@ -68,7 +68,7 @@ export function CeSoir({ go }: { go: (t: Go) => void }) {
             data-haptique="choix"
             onClick={() => setChoix({ jour: cleJour, n: n + 1 })}
             aria-label="Une autre idée"
-            className="presse flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#F1EFF6] text-encre/80"
+            className="presse flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-neutre text-encre/80"
           >
             <span key={n} className={n ? 'idee-melange inline-flex' : 'inline-flex'}>
               <Shuffle size={18} strokeWidth={2.4} aria-hidden="true" />

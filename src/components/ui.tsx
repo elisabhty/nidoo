@@ -531,7 +531,7 @@ export function SearchField({value,onChange,placeholder='Rechercher',label=place
   const input = useRef<HTMLInputElement>(null)
   const [editing,setEditing] = useState(false)
   return <div className="ios-search mx-4 mb-5 flex items-center gap-3">
-    <div className={`flex min-h-[46px] min-w-0 flex-1 items-center gap-2 rounded-[14px] bg-carte pl-3 transition-shadow duration-200 ${editing ? 'shadow-[inset_0_0_0_1.5px_#6842CE]' : 'shadow-[inset_0_0_0_1px_#E4DFF2]'}`}>
+    <div className={`flex min-h-[46px] min-w-0 flex-1 items-center gap-2 rounded-[14px] bg-carte pl-3 transition-shadow duration-200 ${editing ? 'shadow-[inset_0_0_0_1.5px_#663CC9]' : 'shadow-[inset_0_0_0_1px_#E4DFF2]'}`}>
       <Search size={18} strokeWidth={2.2} className="shrink-0 text-brume" />
       <input ref={input} type="search" autoFocus={autoFocus} enterKeyHint="search" autoComplete="off" aria-label={label} placeholder={placeholder} value={value} onChange={e=>onChange(e.target.value)} onFocus={()=>setEditing(true)} onKeyDown={e=>{if(e.key==='Enter') input.current?.blur();if(e.key==='Escape'){e.preventDefault();e.stopPropagation();onChange('');setEditing(false);input.current?.blur();onAnnuler?.()}}} className="min-w-0 flex-1 appearance-none bg-transparent py-3 text-corps text-encre outline-none placeholder:text-brume" />
       {value ? <button aria-label="Effacer la recherche" onPointerDown={e=>e.preventDefault()} onClick={()=>{onChange('');input.current?.focus()}} className="flex h-11 w-11 shrink-0 items-center justify-center text-brume"><span className="flex h-[18px] w-[18px] items-center justify-center rounded-full bg-brume text-white"><X size={12} strokeWidth={3} /></span></button> : <span className="w-3" />}

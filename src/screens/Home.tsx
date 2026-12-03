@@ -350,7 +350,7 @@ export default function Home({ go, ouvrirPublication, active = true }: { go: (t:
                   onClick={() => setSheet({ k: 'dessin', depuisAccueil: true })}
                   sansFleche
                 />
-                <button type="button" onClick={() => void inviter()} aria-label="Inviter un proche" className="presse mr-3 grid h-11 w-11 shrink-0 place-items-center rounded-full bg-[#F1EFF6] text-encre/70">
+                <button type="button" onClick={() => void inviter()} aria-label="Inviter un proche" className="presse mr-3 grid h-11 w-11 shrink-0 place-items-center rounded-full bg-neutre text-encre/70">
                   <UserRoundPlus size={19} strokeWidth={2.2} aria-hidden="true" />
                 </button>
               </div>

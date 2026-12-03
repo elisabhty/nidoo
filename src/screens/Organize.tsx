@@ -1199,7 +1199,7 @@ function Liste({ kind, actif, raccourci, onEvenement }: { kind: ListKind; actif:
                     type="button"
                     onClick={() => (select(), t.go())}
                     {...(t.k === 'sugg' ? { 'aria-expanded': suggestionsOuvertes, 'aria-controls': 'course-suggestions' } : {})}
-                    className={`presse flex min-h-[60px] flex-col items-center justify-center gap-1 rounded-[14px] text-note font-semibold transition-colors duration-200 ${t.actif ? 'bg-teinte text-white' : 'bg-[#F1EFF6] text-encre'}`}
+                    className={`presse flex min-h-[60px] flex-col items-center justify-center gap-1 rounded-[14px] text-note font-semibold transition-colors duration-200 ${t.actif ? 'bg-teinte text-white' : 'bg-neutre text-encre'}`}
                   >
                     <span className={t.actif ? '' : t.couleur}>{t.icone}</span>
                     {t.label}
@@ -1484,7 +1484,7 @@ function Liste({ kind, actif, raccourci, onEvenement }: { kind: ListKind; actif:
                               )}
                               <IconeArticle nom={art.nom} taille={36} className="-my-1 shrink-0" />
                               <span className="min-w-0 flex-1 text-[19px] font-semibold leading-tight"><span className={coche ? 'barre-lente' : ''}>{art.nom}</span></span>
-                              {art.qte && <span className="shrink-0 rounded-full bg-[#F1EFF6] px-3 py-1 text-sous font-extrabold text-encre">{qteLisible(art.qte)}</span>}
+                              {art.qte && <span className="shrink-0 rounded-full bg-neutre px-3 py-1 text-sous font-extrabold text-encre">{qteLisible(art.qte)}</span>}
                             </button>
                           </Ligne>
                         )

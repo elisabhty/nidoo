@@ -170,7 +170,8 @@ export default function Family({ onGuide }: { onGuide: () => void }) {
           </div>
         )}
         {section === 'proches' && <>
-        <section className="mx-4 mb-3 rounded-groupe border border-[#efe6f8] bg-[#f7f0fd] p-3.5" aria-labelledby="famille-active">
+        {/* une carte blanche, qui se détache du fond (Elisa, 3 déc.) ; ses deux boutons en gris neutre, texte violet */}
+        <section className="mx-4 mb-3 rounded-groupe bg-carte p-3.5 shadow-carte" aria-labelledby="famille-active">
           <div className="flex items-center gap-3">
             <div className="h-[54px] w-[70px] shrink-0 overflow-hidden rounded-[12px]">
               <House type={family.house_type} items={[]} className="h-full !aspect-auto" bare />
@@ -183,12 +184,12 @@ export default function Family({ onGuide }: { onGuide: () => void }) {
           {/* les deux façons d'agrandir la famille, au même endroit (Elisa, 3 déc. : « Mes proches », plus pratique) :
               avant, « Ajouter un enfant ou un bébé » attendait tout en bas de la liste */}
           <div className="mt-3 grid grid-cols-2 gap-2">
-            <button type="button" onClick={() => (select(), setSheet('invitation'))} className="presse flex min-h-12 items-center justify-center gap-1.5 rounded-[14px] bg-white px-2 py-2 text-center text-sous font-bold leading-tight text-teinte-fonce">
+            <button type="button" onClick={() => (select(), setSheet('invitation'))} className="presse flex min-h-12 items-center justify-center gap-1.5 rounded-[14px] bg-neutre px-2 py-2 text-center text-sous font-bold leading-tight text-teinte-fonce">
               <UserRoundPlus size={18} className="shrink-0" aria-hidden="true" />
               <span className="min-w-0">{admin ? 'Inviter un proche' : 'Comment inviter ?'}</span>
             </button>
-            <button type="button" onClick={() => (select(), setPetit(nouveauPetit()))} className="presse flex min-h-12 items-center justify-center gap-1.5 rounded-[14px] bg-white px-2 py-2 text-center text-sous font-bold leading-tight text-teinte-fonce">
-              <Baby size={18} strokeWidth={2.2} className="shrink-0 text-peche-fonce" aria-hidden="true" />
+            <button type="button" onClick={() => (select(), setPetit(nouveauPetit()))} className="presse flex min-h-12 items-center justify-center gap-1.5 rounded-[14px] bg-neutre px-2 py-2 text-center text-sous font-bold leading-tight text-teinte-fonce">
+              <Baby size={18} strokeWidth={2.2} className="shrink-0" aria-hidden="true" />
               <span className="min-w-0">Ajouter un enfant</span>
             </button>
           </div>
@@ -269,7 +270,7 @@ export default function Family({ onGuide }: { onGuide: () => void }) {
                     )}
                   </span>
                   {active ? (
-                    <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#F1EFF6] text-encre" aria-hidden="true">
+                    <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-neutre text-encre" aria-hidden="true">
                       <Pencil size={15} strokeWidth={2.4} />
                     </span>
                   ) : (
@@ -567,8 +568,10 @@ function InfosMembre({ membre, fiche = false }: { membre: Member; fiche?: boolea
   if (!fiche && membre.user_id && membre.role !== 'responsable' && !humeur) return null
   return (
     <span className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-note leading-snug text-brume">
-      {!membre.user_id && <span className="rounded-full bg-peche-doux px-1.5 text-legende font-bold text-peche-fonce">{AGES[lookOf(membre.avatar, membre.id).a]} · sans téléphone</span>}
-      {membre.role === 'responsable' && membre.user_id && <span className="inline-flex items-center gap-0.5 text-legende font-bold text-teinte-fonce"><ShieldCheck size={13} aria-hidden="true" /> Responsable</span>}
+      {/* des pastilles d'information, pas des alertes (Elisa, 3 déc.) : gris neutre pour un petit sans téléphone, lilas
+          pour le responsable ; l'orange reste aux avertissements */}
+      {!membre.user_id && <span className="rounded-full bg-neutre px-2 py-px text-legende font-semibold text-brume">{AGES[lookOf(membre.avatar, membre.id).a]} · sans téléphone</span>}
+      {membre.role === 'responsable' && membre.user_id && <span className="inline-flex items-center gap-1 rounded-full bg-teinte-doux py-px pl-1.5 pr-2 text-legende font-bold text-teinte-fonce"><ShieldCheck size={13} aria-hidden="true" /> Responsable</span>}
       {humeur ? (
         <span className="min-w-0 break-words">{humeur.label}{membre.mood_note ? ` · ${membre.mood_note}` : ''}</span>
       ) : fiche && <span className="min-w-0 break-words">Pas d’humeur partagée aujourd’hui</span>}

@@ -1399,7 +1399,7 @@ function FeuilleCommentaires({ post, ecrire, repondre, onPhoto, onClose }: { pos
                 type="button"
                 onPointerDown={(e) => e.preventDefault()}
                 onClick={annuler}
-                className="anim-pop absolute bottom-[6px] right-[6px] grid h-8 w-8 place-items-center rounded-full bg-[#F1EFF6] text-brume"
+                className="anim-pop absolute bottom-[6px] right-[6px] grid h-8 w-8 place-items-center rounded-full bg-neutre text-brume"
                 aria-label={edition ? 'Ne plus modifier ce commentaire' : 'Ne plus répondre à ce commentaire'}
               >
                 <X size={15} strokeWidth={2.6} />

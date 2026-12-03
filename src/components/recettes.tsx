@@ -53,7 +53,7 @@ function AnneauMinuteur({ part, enPause, grand = false }: { part: number; enPaus
           cy="14"
           r={R}
           fill="none"
-          stroke="#6842CE"
+          stroke="#663CC9"
           strokeWidth="3"
           strokeLinecap="round"
           strokeDasharray={C}
@@ -202,7 +202,7 @@ function BarreMinuteur({ cle, fond = false }: { cle: string; fond?: boolean }) {
       </span>
     )
   return (
-    <span className="pointer-events-none absolute inset-x-0 bottom-0 h-1.5 bg-[#F1EFF6]" aria-hidden="true">
+    <span className="pointer-events-none absolute inset-x-0 bottom-0 h-1.5 bg-neutre" aria-hidden="true">
       <span className="block h-full rounded-r-full bg-teinte transition-[width] duration-1000 ease-linear" style={{ width: `${fait}%` }} />
     </span>
   )
@@ -241,7 +241,7 @@ function Etapes({ recette, prep, faites, basculer, astuces, aide }: { recette: R
     return (
       <span
         key={String(faite)}
-        className={`relative z-10 flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-note font-extrabold tabular-nums transition-colors duration-200 ${faite ? 'coche-saut bg-teinte text-white' : 'bg-[#F1EFF6] text-encre'}`}
+        className={`relative z-10 flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-note font-extrabold tabular-nums transition-colors duration-200 ${faite ? 'coche-saut bg-teinte text-white' : 'bg-neutre text-encre'}`}
       >
         {faite ? <Check size={14} strokeWidth={3.2} /> : numeros[i]}
       </span>
@@ -313,7 +313,7 @@ function Etapes({ recette, prep, faites, basculer, astuces, aide }: { recette: R
             <b key={faites.length} className="anim-pop inline-block font-bold text-encre">{faites.length}</b> sur {prep.etapes.length} étapes
           </p>
         </div>
-        <div className="mt-2.5 flex h-2.5 overflow-hidden rounded-full bg-[#F1EFF6]" aria-hidden="true">
+        <div className="mt-2.5 flex h-2.5 overflow-hidden rounded-full bg-neutre" aria-hidden="true">
           <span className={`h-full bg-teinte ${t.passif ? 'rounded-l-full' : 'rounded-full'}`} style={{ width: `${(t.actif / total) * 100}%` }} />
           {t.passif > 0 && <span className="h-full" style={{ width: `${(t.passif / total) * 100}%`, background: 'repeating-linear-gradient(135deg, #D9D2F3 0 4px, #EEEAFB 4px 8px)' }} />}
         </div>
@@ -439,7 +439,7 @@ function GrandMinuteur({ cle, attente, titre }: { cle: string; attente: Attente;
       <div key={m ? 'tourne' : 'attend'} className={`cuisine-cadran relative rounded-full ${fini ? 'minuteur-fini' : m ? 'cadran-part' : ''}`}>
         <svg viewBox="0 0 220 220" className="h-full w-full -rotate-90" aria-hidden="true">
           <circle cx="110" cy="110" r={R} fill="white" stroke="#EEEAF6" strokeWidth="12" />
-          <circle cx="110" cy="110" r={R} fill="none" stroke="#6842CE" strokeWidth="12" strokeLinecap="round" strokeDasharray={C} strokeDashoffset={C * (1 - part)} style={{ transition: m && !enPause ? 'stroke-dashoffset 1s linear' : 'stroke-dashoffset 0.4s ease-out' }} />
+          <circle cx="110" cy="110" r={R} fill="none" stroke="#663CC9" strokeWidth="12" strokeLinecap="round" strokeDasharray={C} strokeDashoffset={C * (1 - part)} style={{ transition: m && !enPause ? 'stroke-dashoffset 1s linear' : 'stroke-dashoffset 0.4s ease-out' }} />
         </svg>
         <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
           <span className="cuisine-cadran-emoji leading-none" aria-hidden="true">{fini ? '🔔' : EMOJI_ATTENTE[attente.genre]}</span>
@@ -585,7 +585,7 @@ function PlanCuisine({ recette, prep, blocs, numeros, page, faites, lignes, pers
     const boite = el?.closest<HTMLElement>('.overflow-y-auto')
     if (el && boite) boite.scrollTop += el.getBoundingClientRect().top - boite.getBoundingClientRect().top - Math.max(0, (boite.clientHeight - el.offsetHeight) / 2)
   }, [onglet])
-  const ENTOURE = 'shadow-[0_0_0_2px_#6842CE]'
+  const ENTOURE = 'shadow-[0_0_0_2px_#663CC9]'
   const pour = personnes ? `Pour ${personnes} ${recette.cat === 'bebe' ? 'portions' : `personne${personnes > 1 ? 's' : ''}`}` : ''
   return (
     <Sheet title="Toute la recette" onClose={onClose} tall>
@@ -604,7 +604,7 @@ function PlanCuisine({ recette, prep, blocs, numeros, page, faites, lignes, pers
         <ol className="mt-1 flex flex-col gap-2" aria-label="Étapes">
           <li ref={page < 0 ? ici : undefined}>
             <button type="button" onClick={() => aller(-1)} aria-current={page < 0 ? 'step' : undefined} className={`presse flex w-full items-center gap-3 rounded-[18px] bg-carte p-3.5 text-left ${page < 0 ? ENTOURE : 'shadow-carte'}`}>
-              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#F1EFF6] text-encre" aria-hidden="true">
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-neutre text-encre" aria-hidden="true">
                 <ListChecks size={15} strokeWidth={2.6} />
               </span>
               <span className="min-w-0 flex-1 text-corps text-encre">Mise en place</span>
@@ -635,7 +635,7 @@ function PlanCuisine({ recette, prep, blocs, numeros, page, faites, lignes, pers
                     const faite = faites.includes(i)
                     return (
                       <span key={i} className={`flex items-start gap-3 ${n ? 'mt-2.5' : ''}`}>
-                        <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-note font-extrabold tabular-nums ${faite ? 'bg-teinte text-white' : 'bg-[#F1EFF6] text-encre'}`}>
+                        <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-note font-extrabold tabular-nums ${faite ? 'bg-teinte text-white' : 'bg-neutre text-encre'}`}>
                           {faite ? <Check size={14} strokeWidth={3.2} aria-label="faite" /> : numeros[i] || <span aria-hidden="true">{EMOJI_ATTENTE[prep.attentes[i]?.genre ?? 'cuit']}</span>}
                         </span>
                         <span className={`min-w-0 flex-1 pt-0.5 text-corps leading-snug ${faite ? 'text-pale' : 'text-encre'}`}>{avecTemps(prep.etapes[i])}</span>
@@ -1127,7 +1127,7 @@ function ModeCuisine({ recette, prep, lignes, personnes, faites, cocher, bascule
             <span className="line-clamp-2 min-w-0 flex-1 text-note text-encre">
               {page === -1 ? blocs[0].map((i) => prep.etapes[i]).join(' ') : ensuite ? ensuite.map((i) => prep.etapes[i]).join(' ') : 'C’est prêt, bon appétit !'}
             </span>
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#F1EFF6] text-encre/75" role="img" aria-label="Voir toute la recette">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-neutre text-encre/75" role="img" aria-label="Voir toute la recette">
               <ListOrdered size={16} strokeWidth={2.4} aria-hidden="true" />
             </span>
           </button>
@@ -1219,7 +1219,7 @@ export function useConvives() {
  *  aux bonnes quantités, dans les formats du magasin. Ce qu'on a sûrement (sel, huile, un peu de beurre) est à part. */
 const calme = () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
 /** Une pastille d'information de la fiche (le temps, la difficulté, le four, le repos) : grise, sans liseré. */
-const INFO = 'flex items-center gap-1 rounded-full bg-[#F1EFF6] px-2.5 py-1 text-mini font-semibold text-encre'
+const INFO = 'flex items-center gap-1 rounded-full bg-neutre px-2.5 py-1 text-mini font-semibold text-encre'
 
 /** Les pastilles sous le titre d'une recette : le temps, la difficulté, le four, le repos (`devant`), puis ses régimes
  *  et ses objectifs — les filtres qu'on a choisis d'abord, cerclés de violet comme dans la liste. Deux lignes au
@@ -1290,7 +1290,7 @@ function PastillesFiche({ devant, pastilles }: { devant: ReactNode[]; pastilles:
   }, [ouvert])
   const repliable = n < total
   const pastille = (x: { key: string; label: string; emoji: string; choisi: boolean }, arrive = false) => (
-    <span key={x.key} className={`flex items-center gap-1 rounded-full bg-carte px-2.5 py-1 text-mini font-semibold ${x.choisi ? 'text-teinte-fonce shadow-[inset_0_0_0_1.5px_#6842CE]' : 'text-encre shadow-[0_0_0_1px_rgba(80,50,130,0.08)]'} ${arrive ? 'anim-fondu' : ''}`}>
+    <span key={x.key} className={`flex items-center gap-1 rounded-full bg-carte px-2.5 py-1 text-mini font-semibold ${x.choisi ? 'text-teinte-fonce shadow-[inset_0_0_0_1.5px_#663CC9]' : 'text-encre shadow-[0_0_0_1px_rgba(80,50,130,0.08)]'} ${arrive ? 'anim-fondu' : ''}`}>
       <span aria-hidden="true">{x.emoji}</span>
       {x.label}
       {x.choisi && <span className="sr-only"> (dans tes filtres)</span>}
@@ -1483,7 +1483,7 @@ export function RecetteSheet({ recette, onClose, onAjouter, onAjouterUn, dejaDan
               onClick={() => (tap(), setEdite(l.nom))}
               aria-label={`À acheter : ${achatDe(l)}. Modifier`}
               key={change ? qtes[l.nom] : l.achat}
-              className={`presse anim-pop rounded-full px-2.5 py-1 text-note font-bold transition-colors ${on ? 'bg-[#F1EFF6] text-encre' : 'bg-remplissage text-brume'} ${change ? 'ring-1 ring-inset ring-encre/15' : ''}`}
+              className={`presse anim-pop rounded-full px-2.5 py-1 text-note font-bold transition-colors ${on ? 'bg-neutre text-encre' : 'bg-remplissage text-brume'} ${change ? 'ring-1 ring-inset ring-encre/15' : ''}`}
             >
               {achatDe(l)}
             </button>
@@ -1799,7 +1799,7 @@ function FiltresSheet({ depart, compter, onClose, onAppliquer }: { depart: Filtr
     })
   }
   const pastille = (on: boolean) =>
-    `presse choix-pop flex min-h-[38px] items-center gap-1.5 rounded-full px-3.5 text-note font-semibold transition-[background-color,box-shadow,color,opacity] duration-200 ${on ? 'bg-carte text-teinte-fonce shadow-[inset_0_0_0_1.5px_#6842CE]' : 'bg-carte text-encre shadow-[inset_0_0_0_1px_rgba(60,56,82,0.12)]'}`
+    `presse choix-pop flex min-h-[38px] items-center gap-1.5 rounded-full px-3.5 text-note font-semibold transition-[background-color,box-shadow,color,opacity] duration-200 ${on ? 'bg-carte text-teinte-fonce shadow-[inset_0_0_0_1.5px_#663CC9]' : 'bg-carte text-encre shadow-[inset_0_0_0_1px_rgba(60,56,82,0.12)]'}`
   // un âge de bébé choisi : les pastilles « adulte » restent à leur place, éteintes (Elisa, 2 déc. : « ça saute » —
   // elles disparaissaient, la feuille rapetissait d'un coup)
   const groupe = (titre: string, cles: (Regime | Objectif)[]) => (
@@ -2015,7 +2015,7 @@ export function RecettesSheet({ onClose, onChoisir, occasion: occasionDepart }: 
     set(liste.includes(x) ? liste.filter((y) => y !== x) : [...liste, x])
   }
   const pastille = (on: boolean) =>
-    `presse choix-pop flex min-h-[34px] shrink-0 items-center gap-1 rounded-full px-3 text-note font-semibold transition-[background-color,box-shadow,color] duration-200 ${on ? 'bg-carte text-teinte-fonce shadow-[inset_0_0_0_1.5px_#6842CE]' : 'bg-carte text-encre shadow-[inset_0_0_0_1px_rgba(60,56,82,0.12)]'}`
+    `presse choix-pop flex min-h-[34px] shrink-0 items-center gap-1 rounded-full px-3 text-note font-semibold transition-[background-color,box-shadow,color] duration-200 ${on ? 'bg-carte text-teinte-fonce shadow-[inset_0_0_0_1.5px_#663CC9]' : 'bg-carte text-encre shadow-[inset_0_0_0_1px_rgba(60,56,82,0.12)]'}`
 
   return (
     <Sheet title="Recettes en famille" tall onClose={onClose}>
@@ -2050,7 +2050,7 @@ export function RecettesSheet({ onClose, onChoisir, occasion: occasionDepart }: 
         <button type="button" onClick={() => (tap(), setFiltresOuverts(true))} className={pastille(false)}>
           <SlidersHorizontal size={14} strokeWidth={2.4} aria-hidden="true" />
           Filtres
-          {filtre && <span className="rounded-full bg-[#F1EFF6] px-1.5 text-[11px] font-bold text-encre">{regimes.length + objectifs.length + (age ? 1 : 0)}</span>}
+          {filtre && <span className="rounded-full bg-neutre px-1.5 text-[11px] font-bold text-encre">{regimes.length + objectifs.length + (age ? 1 : 0)}</span>}
         </button>
         {age && (
           <button type="button" onClick={() => (tap(), setAge(null))} aria-label={`Retirer ${AGES_BEBE.find((a) => a.key === age)?.label}`} className={pastille(true)}>

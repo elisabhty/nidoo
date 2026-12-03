@@ -278,7 +278,7 @@ function PrenomSheet({ species, onClose, onAdopte }: { species: string; onClose:
             type="button"
             aria-pressed={propre === n}
             onClick={() => (tap(), setNom(n))}
-            className={`presse min-h-10 rounded-full px-3.5 text-sous font-semibold transition-colors ${propre === n ? 'bg-teinte-doux text-teinte-fonce ring-2 ring-teinte' : 'bg-[#F1EFF6] text-encre'}`}
+            className={`presse min-h-10 rounded-full px-3.5 text-sous font-semibold transition-colors ${propre === n ? 'bg-teinte-doux text-teinte-fonce ring-2 ring-teinte' : 'bg-neutre text-encre'}`}
           >
             {n}
           </button>

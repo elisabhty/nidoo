@@ -828,9 +828,9 @@ function Jardin({
         const bubble = p.attention ? (
           // il pense à moi (Elisa, 2 déc. : « l'accueil, plus pratique ») : la maison le dit, un cœur bat au-dessus de sa
           // tête ; toucher ce proche ouvre son attention
-          <span className="coeur-bat relative mb-[3px] flex rounded-full bg-white p-[3px] shadow-[0_0_0_2px_#6842CE,0_3px_8px_rgba(102,70,204,0.4)]">
+          <span className="coeur-bat relative mb-[3px] flex rounded-full bg-white p-[3px] shadow-[0_0_0_2px_#663CC9,0_3px_8px_rgba(102,70,204,0.4)]">
             <img src="./art/geste-coeur.webp" alt="" className="block object-contain" style={{ width: Math.round(19 * Math.max(0.8, s)), height: Math.round(19 * Math.max(0.8, s)) }} />
-            <span className="absolute -bottom-[4px] left-1/2 -z-10 h-[8px] w-[8px] -translate-x-1/2 rotate-45 bg-white shadow-[2px_2px_0_0_#6842CE]" />
+            <span className="absolute -bottom-[4px] left-1/2 -z-10 h-[8px] w-[8px] -translate-x-1/2 rotate-45 bg-white shadow-[2px_2px_0_0_#663CC9]" />
           </span>
         ) : md ? (
           <span className="relative mb-[3px] flex rounded-full bg-white p-[2px] shadow-[0_3px_8px_rgba(29,26,43,0.2)]" style={{ animation: `flotte ${3.6 + i * 0.5}s ease-in-out infinite` }}>

@@ -16,7 +16,7 @@ export type Urgence = {
   encre: string
 }
 
-const NEUTRE = { fond: '#F1EFF6', encre: '#5B5670' }
+const NEUTRE = { fond: '#F0EFF3', encre: '#5B5670' }
 
 /** Appeler les secours (gratuits, 24 h/24). */
 export const SECOURS: readonly Urgence[] = [

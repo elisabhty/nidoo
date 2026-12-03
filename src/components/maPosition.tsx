@@ -65,7 +65,7 @@ const TEINTES = {
   corail: 'bg-[#FDE9E1] text-[#D9603A]',
   ardoise: 'bg-[#E9EAF4] text-[#565B8C]',
   violet: 'bg-teinte-doux text-teinte-fonce',
-  eteint: 'bg-[#F1EFF6] text-brume',
+  eteint: 'bg-neutre text-brume',
 } as const
 
 /** Où en est mon partage : la pastille (verte : à jour ; grise : arrêté, en pause ou ancien) et sa phrase. Jamais la

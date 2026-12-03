@@ -165,7 +165,7 @@ export function EndroitSheet({ endroit, onClose, onFait }: { endroit?: Endroit; 
   const plein = !cible && state.endroits.length >= ENDROITS_MAX
   // « trop violet » (Elisa, 1ᵉʳ déc.) : choisi = blanc, liseré violet ; le violet plein reste au seul bouton du bas
   const puce = (on: boolean, surFond = false) =>
-    `presse choix-pop flex shrink-0 items-center gap-1.5 rounded-full py-[7px] text-[14.5px] font-semibold transition-[background-color,box-shadow,color] duration-200 ${on ? 'bg-carte text-teinte-fonce shadow-[inset_0_0_0_1.5px_#6842CE]' : surFond ? 'bg-carte text-encre shadow-[0_0_0_1px_rgba(80,50,130,0.07)]' : 'bg-doux text-encre'}`
+    `presse choix-pop flex shrink-0 items-center gap-1.5 rounded-full py-[7px] text-[14.5px] font-semibold transition-[background-color,box-shadow,color] duration-200 ${on ? 'bg-carte text-teinte-fonce shadow-[inset_0_0_0_1.5px_#663CC9]' : surFond ? 'bg-carte text-encre shadow-[0_0_0_1px_rgba(80,50,130,0.07)]' : 'bg-doux text-encre'}`
   const tuile = 'flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] bg-doux text-encre'
   const taille = TAILLES.find((t) => t.rayon === rayon)
 
