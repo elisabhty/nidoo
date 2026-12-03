@@ -807,7 +807,8 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, titre0 
   const [stickersOpen,setStickersOpen] = useState(false)
   const [busy,setBusy] = useState(false)
   // une fiche courte (Elisa, 3 déc. : « créer un événement sans faire défiler ») : une seule partie dépliée à la fois
-  const [ouvert, setOuvert] = useState<null | 'categorie' | 'qui' | 'rep' | 'lieu' | 'rappel' | 'prep' | 'notes'>(null)
+  const [ouvert, setOuvert] = useState<null | 'qui' | 'rep' | 'lieu' | 'rappel' | 'prep' | 'notes'>(null)
+  const [choixIcone, setChoixIcone] = useState(false)
   const deplier = (k: NonNullable<typeof ouvert>) => (tap(), setOuvert((o) => (o === k ? null : k)), setStickersOpen(false))
   // mon rappel (sur ce téléphone) et la liste de préparation (des choses à faire liées à l'événement)
   const [rappel, setRappel] = useState<RappelEvt | null>(() => rappelDe(event?.id))
@@ -1031,11 +1032,17 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, titre0 
           colorés ») ; les options se déplient au besoin */}
       <section className="fiche-evt rounded-[20px] bg-carte px-4">
         {/* l'image de la catégorie, puis le nom ; toucher l'image déplie les huit catégories */}
-        <div className="flex items-center gap-3 py-3.5">
-          <button type="button" onClick={() => deplier('categorie')} aria-label={`Catégorie : ${categorieDe(kind).label}. Changer`} aria-expanded={ouvert === 'categorie'} className="presse flex h-14 w-14 shrink-0 items-center justify-center rounded-[16px] bg-teinte-doux">
-            <span ref={imageEvt} className="inline-flex"><EventIcon event={{ kind, sticker }} size={34} /></span>
+        <div className="flex items-start gap-3 pb-2.5 pt-3">
+          {/* l'image se voit touchable (Elisa, 3 déc. : « rien n'indique qu'elle est cliquable ») : un petit chevron, et
+              « Icône » dessous ; elle ouvre « Choisir une icône » */}
+          <button type="button" onClick={() => (tap(), setOuvert(null), setChoixIcone(true))} aria-label={`Icône : ${sticker ? 'un dessin' : categorieDe(kind).label}. Choisir une icône`} aria-haspopup="dialog" className="presse flex w-14 shrink-0 flex-col items-center gap-1">
+            <span className="relative flex h-[52px] w-14 items-center justify-center rounded-[16px] bg-teinte-doux">
+              <span ref={imageEvt} className="inline-flex"><EventIcon event={{ kind, sticker }} size={32} /></span>
+              <ChevronDown size={13} strokeWidth={3} className="absolute bottom-1 right-1 text-teinte-fonce" aria-hidden="true" />
+            </span>
+            <span className="text-[12px] font-semibold leading-none text-teinte-fonce" aria-hidden="true">Icône</span>
           </button>
-          <div className="champ-evt flex min-w-0 flex-1 items-center rounded-[14px] bg-doux pl-3.5 pr-1 transition-shadow focus-within:shadow-[0_0_0_2px_rgba(112,80,213,0.35)]">
+          <div className="champ-evt mt-0.5 flex min-w-0 flex-1 items-center rounded-[14px] bg-doux pl-3.5 pr-1 transition-shadow focus-within:shadow-[0_0_0_2px_rgba(112,80,213,0.35)]">
             <input ref={nom} id="event-name" required aria-label={birthday ? 'Anniversaire de…' : 'Nom de l’événement'} className="h-12 min-w-0 flex-1 bg-transparent font-rond text-[18px] font-extrabold text-encre outline-none placeholder:font-sans placeholder:text-[16px] placeholder:font-medium placeholder:text-pale" placeholder={dictee.etat === 'ecoute' ? 'J’écoute…' : birthday ? 'Son prénom' : 'Nom de l’événement'} maxLength={60} value={title} onChange={e => setTitle(e.target.value)} enterKeyHint="done" onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); e.currentTarget.blur() } }} />
             {title && dictee.etat !== 'ecoute' ? (
               <button type="button" onPointerDown={(e) => e.preventDefault()} onClick={() => (tap(), setTitle(''), nom.current?.focus())} aria-label="Effacer le nom" className="presse anim-pop flex h-9 w-9 shrink-0 items-center justify-center">
@@ -1057,28 +1064,6 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, titre0 
             </button>
           </p>
         )}
-        {/* les huit catégories illustrées (gardées), en petit, sans ombre ; et une autre image si on veut */}
-        <Volet ouvert={ouvert === 'categorie'}>
-          <div className="pb-3.5">
-            <div className="grid grid-cols-4 gap-1.5" role="group" aria-label="La catégorie">
-              {CATEGORIES_PROPOSEES.map((k) => {
-                const on = kind === k.key
-                return (
-                  <button key={k.key} type="button" aria-pressed={on} aria-label={k.label} onClick={(e) => { select(); changeKind(k.key); setSticker(null); rebond(e.currentTarget.querySelector('img')); window.setTimeout(() => setOuvert(null), 280) }}
-                    className={`presse choix-pop flex h-[58px] min-w-0 flex-col items-center justify-center gap-0.5 rounded-[14px] px-0.5 text-[12px] font-bold transition-[box-shadow,background-color,color] duration-200 ${on ? 'bg-teinte-doux text-teinte-fonce shadow-[inset_0_0_0_1.5px_#7050D5]' : 'bg-doux text-encre'}`}>
-                    <Art name={k.art} size={26} />
-                    <span className="max-w-full truncate">{k.court}</span>
-                  </button>
-                )
-              })}
-            </div>
-            <button type="button" onClick={() => (tap(), setStickersOpen((v) => !v))} aria-expanded={stickersOpen} className="presse mt-1.5 min-h-11 px-0.5 text-sous font-semibold text-teinte-fonce">
-              {stickersOpen ? 'Fermer les dessins' : 'Choisir un autre dessin'}
-            </button>
-            {stickersOpen && <div className="anim-entre"><StickerTray start="fete" onClose={() => setStickersOpen(false)} onPick={key => {setSticker(key);setStickersOpen(false);setOuvert(null)}} />{sticker && <button onClick={() => {setSticker(null);setStickersOpen(false)}} className="mt-1 min-h-11 px-1 text-sous font-semibold text-teinte-fonce">Revenir à l’image initiale</button>}</div>}
-          </div>
-        </Volet>
-
         {/* un anniversaire : la personne, sur une ligne (la toucher écrit aussi son prénom) */}
         {birthday ? (
           <div className="flex items-center gap-2.5 border-t border-trait py-2.5">
@@ -1235,6 +1220,28 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, titre0 
           </OptionEvt>
         </div>
       </section>
+      {/* « Choisir une icône » : les huit illustrations des catégories, et un autre dessin si on veut */}
+      {choixIcone && (
+        <Sheet title="Choisir une icône" onClose={() => (setChoixIcone(false), setStickersOpen(false))}>
+          <div className="grid grid-cols-4 gap-2" role="group" aria-label="La catégorie">
+            {CATEGORIES_PROPOSEES.map((k) => {
+              const on = !sticker && kind === k.key
+              return (
+                <button key={k.key} type="button" aria-pressed={on} aria-label={k.label} onClick={(e) => { select(); changeKind(k.key); setSticker(null); rebond(e.currentTarget.querySelector('img')); window.setTimeout(() => setChoixIcone(false), 260) }}
+                  className={`presse choix-pop flex h-[74px] min-w-0 flex-col items-center justify-center gap-1 rounded-[16px] px-0.5 text-[12.5px] font-bold transition-[box-shadow,background-color,color] duration-200 ${on ? 'bg-teinte-doux text-teinte-fonce shadow-[inset_0_0_0_2px_#7050D5]' : 'bg-carte text-encre'}`}>
+                  <Art name={k.art} size={34} />
+                  <span className="max-w-full truncate">{k.court}</span>
+                </button>
+              )
+            })}
+          </div>
+          <button type="button" onClick={() => (tap(), setStickersOpen((v) => !v))} aria-expanded={stickersOpen} className="presse mt-2 min-h-11 px-0.5 text-sous font-semibold text-teinte-fonce">
+            {stickersOpen ? 'Fermer les dessins' : 'Choisir un autre dessin'}
+          </button>
+          {stickersOpen && <div className="anim-entre"><StickerTray start="fete" onClose={() => setStickersOpen(false)} onPick={key => {setSticker(key);setStickersOpen(false);setChoixIcone(false)}} /></div>}
+          {sticker && !stickersOpen && <button onClick={() => (tap(), setSticker(null))} className="mt-0.5 block min-h-11 px-0.5 text-sous font-semibold text-teinte-fonce">Revenir à l’icône de la catégorie</button>}
+        </Sheet>
+      )}
       {calendrier && (
         <ChoixDate
           titre={calendrier === 'fin' ? 'Jusqu’au' : birthday ? 'Le jour de l’anniversaire' : 'Choisir une date'}
