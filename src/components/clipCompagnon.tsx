@@ -58,6 +58,9 @@ function preparer(toile: HTMLCanvasElement, clip: Clip) {
   }
 }
 
+/** Les derniers instants de la vidéo (en s), fondus dans son dessin fixe. */
+const FONDU = 0.35
+
 type AvecImage = HTMLVideoElement & { requestVideoFrameCallback?: (f: (t: number, m: { mediaTime: number }) => void) => number }
 
 /** À poser dans l'enveloppe de sa figure, à côté du dessin fixe (fixe : l'élément qui porte ce dessin, à la même
@@ -80,6 +83,7 @@ export function ClipCompagnon({ clip, ctrl, fixe, ombre }: { clip: Clip; ctrl: M
     v.playsInline = true
     v.src = `./${clip.src}`
     v.load()
+    const duree = clip.images / clip.fps
     let enCours = false
     let refuse = !dessiner
     let boucle = 0
@@ -88,7 +92,11 @@ export function ClipCompagnon({ clip, ctrl, fixe, ombre }: { clip: Clip; ctrl: M
       enCours = false
       montre = false
       t.style.visibility = 'hidden'
-      if (fixe.current) fixe.current.style.visibility = ''
+      t.style.opacity = ''
+      if (fixe.current) {
+        fixe.current.style.visibility = ''
+        fixe.current.style.opacity = ''
+      }
       if (ombre?.current) {
         ombre.current.style.transform = ''
         ombre.current.style.opacity = ''
@@ -102,6 +110,14 @@ export function ClipCompagnon({ clip, ctrl, fixe, ombre }: { clip: Clip; ctrl: M
         montre = true
         t.style.visibility = 'visible'
         if (fixe.current) fixe.current.style.visibility = 'hidden'
+      }
+      // la vidéo ne revient pas toujours pile sur sa pose : les derniers instants, elle se fond dans son dessin fixe
+      const reste = duree - temps
+      if (reste < FONDU && fixe.current) {
+        const x = Math.max(0, reste / FONDU)
+        t.style.opacity = x.toFixed(3)
+        fixe.current.style.visibility = ''
+        fixe.current.style.opacity = (1 - x).toFixed(3)
       }
       const o = ombre?.current
       const boite = fixe.current?.getBoundingClientRect()

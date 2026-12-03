@@ -40,14 +40,17 @@ def sonder(video):
     return s['width'], s['height'], float(n) / float(d)
 
 
-def images(video, w, h, combien=None):
-    p = subprocess.Popen(['ffmpeg', '-v', 'error', '-i', video] + (['-frames:v', str(combien)] if combien else []) + ['-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], stdout=subprocess.PIPE)
+def images(video, w, h, combien=None, echelle=None):
+    """Les images de la vidéo, en w×h (ramenées à cette taille si echelle)."""
+    filtre = ['-vf', f'scale={w}:{h}:flags=lanczos'] if echelle else []
+    p = subprocess.Popen(['ffmpeg', '-v', 'error', '-i', video] + (['-frames:v', str(combien)] if combien else []) + filtre + ['-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], stdout=subprocess.PIPE)
     taille = w * h * 3
     while True:
         b = p.stdout.read(taille)
         if len(b) < taille:
             break
         yield np.frombuffer(b, np.uint8).reshape(h, w, 3)
+    p.stdout.close()
     p.wait()
 
 
@@ -137,55 +140,98 @@ def boite_fixe(espece):
     return im.width, xs.min(), xs.max() + 1, ys.min(), ys.max() + 1
 
 
+def mesurer(args):
+    """1er passage, pour une image : où il est, et où sont ses pattes."""
+    rgb, fond, fond_cb, fond_cr = args
+    a = detourer(rgb, fond, fond_cb, fond_cr)[1]
+    plein = a > 0.5
+    lignes = np.nonzero(plein.sum(axis=1) >= 3)[0]
+    ys, xs = np.nonzero(a > 0.06)
+    boite = (xs.min(), xs.max() + 1, ys.min(), ys.max() + 1) if len(ys) else None
+    if len(lignes) == 0:
+        return boite, None, None
+    bas, haut = lignes.max() + 1, lignes.min()
+    zone = plein[max(haut, bas - max(4, (bas - haut) // 6)):bas]
+    cols = np.nonzero(zone.any(axis=0))[0]
+    vy, vx = np.nonzero(plein)
+    return boite, ((cols.min() + cols.max() + 1) / 2, bas), (vx.min(), vx.max() + 1, vy.min(), vy.max() + 1)
+
+
+def empiler(args):
+    """2e passage, pour une image : couleurs en haut, transparence en bas."""
+    rgb, fond, fond_cb, fond_cr, cadre, fondu = args
+    x0, x1, y0, y1 = cadre
+    c, a = detourer(rgb[y0:y1, x0:x1], fond, fond_cb, fond_cr)
+    a = np.clip(flou(a, 1) * 1.02, 0, 1) * fondu
+    c = etaler(c, a)
+    ch, cw = a.shape
+    pile = np.zeros((ch * 2 + ENTRE, cw, 3), np.uint8)
+    pile[:ch] = np.clip(c, 0, 255).astype(np.uint8)
+    pile[ch + ENTRE:] = (a * 255).astype(np.uint8)[..., None]
+    return pile.tobytes()
+
+
 def main():
+    from concurrent.futures import ProcessPoolExecutor
     video, espece = sys.argv[1], sys.argv[2]
     geste = sys.argv[3] if len(sys.argv) > 3 else 'joie'
-    w, h, fps = sonder(video)
+    # taille visée de son dessin fixe dans la vidéo, en pixels : à peu près sa taille à l'écran (×3)
+    cote = int(os.environ.get('COTE', '660'))
+    w0, h0, fps = sonder(video)
+    taille, sx0, sx1, sy0, sy1 = boite_fixe(espece)
 
-    # 1er passage : le fond, la transparence de chaque image, et tout ce qu'il parcourt
-    premiere = next(images(video, w, h, 1)).astype(np.float32)
+    # le fond, et l'échelle de travail (les vidéos agrandies font 1920 px : bien plus que l'écran)
+    premiere = next(images(video, w0, h0, 1)).astype(np.float32)
     bord = np.concatenate([premiere[:8].reshape(-1, 3), premiere[-8:].reshape(-1, 3), premiere[:, :8].reshape(-1, 3), premiere[:, -8:].reshape(-1, 3)])
     fond = np.median(bord, axis=0)
     fond_cb, fond_cr = chroma(fond)
-    alphas = []
-    for rgb in images(video, w, h):
-        alphas.append((detourer(rgb, fond, fond_cb, fond_cr)[1] * 255).astype(np.uint8))
-    union = np.zeros((h, w), bool)
-    for a in alphas:
-        union |= a > 16
-    ys, xs = np.nonzero(union)
+    _, _, b0 = mesurer((premiere.astype(np.uint8), fond, fond_cb, fond_cr))
+    e = min(1.0, cote / (taille * (b0[3] - b0[2]) / (sy1 - sy0)))
+    w, h = int(round(w0 * e / 2) * 2), int(round(h0 * e / 2) * 2)
+    reduit = (w, h) != (w0, h0)
+
+    # 1er passage : tout ce qu'il parcourt, et ses pattes
+    with ProcessPoolExecutor(max_workers=os.cpu_count() or 2) as pool:
+        mesures = list(pool.map(mesurer, ((rgb, fond, fond_cb, fond_cr) for rgb in images(video, w, h, echelle=reduit)), chunksize=4))
+    boites = [m[0] for m in mesures if m[0]]
     marge = 6
-    x0, x1 = max(0, xs.min() - marge), min(w, xs.max() + 1 + marge)
-    y0, y1 = max(0, ys.min() - marge), min(h, ys.max() + 1 + marge)
+    x0 = max(0, min(b[0] for b in boites) - marge)
+    x1 = min(w, max(b[1] for b in boites) + marge)
+    y0 = max(0, min(b[2] for b in boites) - marge)
+    y1 = min(h, max(b[3] for b in boites) + marge)
     if (x1 - x0) % 2:
         x1 = x1 + 1 if x1 < w else x1 - 1
     if (y1 - y0) % 2:
         y1 = y1 + 1 if y1 < h else y1 - 1
     cw, ch = int(x1 - x0), int(y1 - y0)
 
+    # s'il touche un bord de la vidéo (un saut trop haut), il s'y efface en douceur au lieu d'être coupé net
+    fondu = np.ones((ch, cw), np.float32)
+    rampe = np.linspace(0, 1, 14, dtype=np.float32)
+    if y0 == 0:
+        fondu[:14] *= rampe[:, None]
+    if y1 == h:
+        fondu[-14:] *= rampe[::-1, None]
+    if x0 == 0:
+        fondu[:, :14] *= rampe[None, :]
+    if x1 == w:
+        fondu[:, -14:] *= rampe[None, ::-1]
+
     # où tombe son dessin fixe : on cale la 1re image sur lui (même hauteur, même centre, mêmes pattes)
-    taille, sx0, sx1, sy0, sy1 = boite_fixe(espece)
-    a0 = alphas[0][y0:y1, x0:x1] > 128
-    vy, vx = np.nonzero(a0)
-    k = (vy.max() + 1 - vy.min()) / (sy1 - sy0)
-    cx_v, cx_s = (vx.min() + vx.max() + 1) / 2, (sx0 + sx1) / 2
-    rx = cx_v - cx_s * k
-    ry = (vy.max() + 1) - sy1 * k
+    vx0, vx1, vy0, vy1 = mesures[0][2]
+    k = (vy1 - vy0) / (sy1 - sy0)
+    rx = (vx0 + vx1) / 2 - x0 - (sx0 + sx1) / 2 * k
+    ry = vy1 - y0 - sy1 * k
     rt = taille * k
 
     # ses pattes, image par image (pour son ombre)
     pattes = []
-    for a in alphas:
-        a = a[y0:y1, x0:x1] > 128
-        lignes = np.nonzero(a.sum(axis=1) >= 3)[0]
-        if len(lignes) == 0:
+    for m in mesures:
+        p = m[1]
+        if p is None:
             pattes.append(pattes[-1] if pattes else [0.5, 1.0])
             continue
-        bas = lignes.max() + 1
-        haut = lignes.min()
-        zone = a[max(haut, bas - max(4, (bas - haut) // 6)):bas]
-        cols = np.nonzero(zone.any(axis=0))[0]
-        pattes.append([round(float((cols.min() + cols.max() + 1) / 2 / cw), 4), round(float(bas / ch), 4)])
+        pattes.append([round(float((p[0] - x0) / cw), 4), round(float((p[1] - y0) / ch), 4)])
 
     # 2e passage : les images empilées, encodées en H.264
     sortie = os.path.join(RACINE, 'public', 'anim', f'{espece}-{geste}.mp4')
@@ -198,15 +244,11 @@ def main():
         stdin=subprocess.PIPE,
     )
     n = 0
-    for rgb in images(video, w, h):
-        c, a = detourer(rgb[y0:y1, x0:x1], fond, fond_cb, fond_cr)
-        a = np.clip(flou(a, 1) * 1.02, 0, 1)
-        c = etaler(c, a)
-        pile = np.zeros((total, cw, 3), np.uint8)
-        pile[:ch] = np.clip(c, 0, 255).astype(np.uint8)
-        pile[ch + ENTRE:] = (a * 255).astype(np.uint8)[..., None]
-        enc.stdin.write(pile.tobytes())
-        n += 1
+    cadre = (x0, x1, y0, y1)
+    with ProcessPoolExecutor(max_workers=os.cpu_count() or 2) as pool:
+        for pile in pool.map(empiler, ((rgb, fond, fond_cb, fond_cr, cadre, fondu) for rgb in images(video, w, h, echelle=reduit)), chunksize=2):
+            enc.stdin.write(pile)
+            n += 1
     enc.stdin.close()
     enc.wait()
 
