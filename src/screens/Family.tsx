@@ -1,13 +1,12 @@
-import { ALargeSmall, Baby, Bell, Cake, Check, ChevronRight, CircleHelp, Glasses, Clock, Copy, Crown, Heart, HeartPulse, Info, LayoutGrid, LocateFixed, LogOut, Mail, MessageCircle, Pencil, Phone, Plus, RefreshCw, Share, ShieldCheck, Smartphone, Timer, Trash2, UserCog, UserRound, UserRoundPlus, Volume2 } from 'lucide-react'
+import { ALargeSmall, Baby, Bell, Cake, House as HouseIcon, PawPrint, Sparkles, Check, ChevronRight, CircleHelp, Glasses, Clock, Copy, Heart, HeartPulse, Info, LayoutGrid, LocateFixed, LogOut, Mail, MessageCircle, Pencil, Phone, Plus, RefreshCw, Share, ShieldCheck, Smartphone, Timer, Trash2, UserCog, UserRound, UserRoundPlus, Volume2 } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import House from '../components/House'
-import { careFor, careTodo, gardenKeys } from '../components/care'
-import { DrawingsSheet, DrawingWidget } from '../components/drawing'
+import { DrawingsSheet } from '../components/drawing'
 import { DrawSheet } from '../components/planche'
-import { EventIcon, MoodSheet } from '../components/sheets'
+import { MoodSheet } from '../components/sheets'
 import { JoinRequests } from '../components/requests'
 import { Art, Avatar, Btn, choisir, confirmer, Row, Screen, SearchField, Segments, Sheet, Switch, ChampRequis, CHAMP_REQUIS, Volet } from '../components/ui'
-import { CARE, DECOS, moodOf, PLAN_LIMITS } from '../lib/data'
+import { DECOS, moodOf, PLAN_LIMITS } from '../lib/data'
 import { select, success, tap } from '../lib/haptic'
 import { activerSons, jouer, sonsActives } from '../lib/sons'
 import { shareInvite } from '../lib/share'
@@ -16,12 +15,14 @@ import { useHome } from '../lib/store'
 import { WIDGETS } from '../lib/widgets'
 import type { Drawing, HouseType, Member } from '../lib/types'
 import { AGES, lookOf } from '../lib/look'
-import { dayLabel, errorText, familyLabel, isToday, timeLabel } from '../lib/util'
-import { upcoming } from './Home'
+import { errorText, familyLabel, isToday } from '../lib/util'
 import { HousePicker } from '../components/pickers'
 import { PersonnageSheet, WidgetsSheet } from '../components/monPersonnage'
 import { MonAnniversaireSheet } from '../components/monAnniversaire'
 import { AppelerEcrire, MonNumeroSheet } from '../components/appeler'
+import { CatalogueWidgets, NOMBRE_WIDGETS } from '../components/catalogueWidgets'
+import { DecorPage } from '../components/decor'
+import { useLieux } from '../components/lieux'
 import { ContactsUrgenceSheet } from '../components/urgences'
 import { ConfidentialiteSheet } from '../components/maPosition'
 import { lireContacts } from '../lib/contactsUrgence'
@@ -40,131 +41,21 @@ import { HEURE_QUESTION, reglerRituel, rituelActif } from '../lib/rituels'
 import { demanderNotifications, premiereNotification, reponseNotifications } from '../lib/notifications'
 import { Capacitor } from '@capacitor/core'
 
-type Open = null | 'profil' | 'maison' | 'plus' | 'compte' | 'ajouter' | 'widgets' | 'anniversaire' | 'invitation' | 'demandes' | 'numero' | 'gestion' | 'contacts' | 'confidentialite' | 'notifications' | 'rappels' | 'apropos'
+type Open = null | 'profil' | 'maison' | 'plus' | 'compte' | 'ajouter' | 'widgets' | 'catalogue' | 'anniversaire' | 'invitation' | 'demandes' | 'numero' | 'gestion' | 'contacts' | 'confidentialite' | 'notifications' | 'rappels' | 'apropos'
+/** Le style de la maison, tel qu'on le choisit (Mes maisons › Personnalisation). */
+const STYLE_MAISON: Record<HouseType, string> = { maison: 'Maison', appartement: 'Appartement', chalet: 'Chalet' }
 const texteRecherche = (v: string) => v.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim()
 
 /** Taille des widgets iOS : petit 158 × 158, moyen 338 × 158, grand 338 × 354. */
-function Tuile({ title, hint, locked, wide, large, children }: { title: string; hint?: string; locked?: boolean; wide?: boolean; large?: boolean; children: ReactNode }) {
-  return (
-    <div className={`${wide || large ? 'w-[338px]' : 'w-[158px]'} shrink-0`}>
-      <div className={`relative ${large ? 'h-[354px]' : 'h-[158px]'} overflow-hidden rounded-[26px] bg-carte shadow-carte`}>
-        {children}
-        {locked && (
-          <span className="verre absolute right-2.5 top-2.5 flex h-6 items-center gap-1 rounded-full px-2 text-mini font-semibold text-encre">
-            <Crown size={11} strokeWidth={2.6} /> Famille+
-          </span>
-        )}
-      </div>
-      <p className="mt-2 text-center text-note font-semibold text-encre">{title}</p>
-      {hint && <p className="mt-0.5 text-center text-mini leading-snug text-brume">{hint}</p>}
-    </div>
-  )
-}
-
-function Widgets({ onDraw, onOpen }: { onDraw: () => void; onOpen: (d: Drawing) => void }) {
-  const { state } = useHome()
-  const { family, members, me } = state
-  const free = family.plan === 'free'
-  const next = upcoming(state.events, 2)
-  const todo = state.items.filter((i) => i.kind === 'tache' && !i.done).slice(0, 3)
-  const word = state.thoughts.find((t) => t.to_member === me.id)
-  const from = word && members.find((m) => m.id === word.from_member)
-  // La maison du widget : chacun avec son humeur du jour, comme sur l'accueil.
-  const people = members.map((m) => ({ m, mood: isToday(m.mood_at) ? m.mood : null, label: m.display_name, me: m.id === me.id }))
-  const shared = members.filter((m) => isToday(m.mood_at)).length
-  const garden = careTodo(gardenKeys(state.houseItems, state.pet), state.cares)
-  const photos = [
-    ...state.moments.filter((m) => m.image_url).map((m) => ({ at: m.created_at, url: m.image_url! })),
-    ...state.drawings.filter((d) => !d.to_member && d.photo_url).map((d) => ({ at: d.created_at, url: d.photo_url! })),
-  ]
-    .sort((a, b) => b.at.localeCompare(a.at))
-    .slice(0, 6)
-    .map((x) => x.url)
-
-  return (
-    <>
-    <div className="no-bar flex items-start gap-3.5 overflow-x-auto px-4 pb-2">
-      <Tuile title="Notre maison · moyen" hint="La maison et l’humeur de chacun" wide>
-        <House type={family.house_type} items={state.houseItems} people={people} cares={state.cares} since={state.houseSince} pet={state.pet} plots={state.plots} gold={state.owned.includes('gamelle:or')} ratio={338 / 158} className="h-full" />
-      </Tuile>
-      <Tuile title="Créer une attention · moyen" hint="La dernière attention reçue" wide>
-        <DrawingWidget compact onOpen={onOpen} onDraw={onDraw} />
-      </Tuile>
-      <Tuile title="À venir · petit" hint="Les deux prochains moments" locked={free}>
-        <div className="flex h-full flex-col justify-start gap-2 p-3.5">
-          <p className="text-mini font-semibold uppercase tracking-wide text-rouge">À venir</p>
-          {next.length ? (
-            next.map(({ e, at }) => (
-              <div key={e.id} className="flex items-center gap-2">
-                <EventIcon event={e} size={24} />
-                <div className="min-w-0">
-                  <p className="truncate text-note font-semibold">{e.title}</p>
-                  <p className="text-mini text-brume">
-                    {dayLabel(at)}
-                    {e.all_day ? '' : ` · ${timeLabel(at)}`}
-                  </p>
-                </div>
-              </div>
-            ))
-          ) : (
-            <p className="text-note text-brume">Rien de prévu</p>
-          )}
-        </div>
-      </Tuile>
-      <Tuile title="À faire · petit" hint="Ce qu’il reste à faire" locked={free}>
-        <div className="flex h-full flex-col justify-start gap-2 p-3.5">
-          <p className="text-mini font-semibold uppercase tracking-wide text-teinte">À faire</p>
-          {todo.length ? (
-            todo.map((i) => (
-              <div key={i.id} className="flex items-center gap-2">
-                <span className="h-[15px] w-[15px] shrink-0 rounded-full border-[1.5px] border-pale" />
-                <span className="truncate text-note font-medium">{i.title}</span>
-              </div>
-            ))
-          ) : (
-            <p className="text-note text-brume">Tout est fait</p>
-          )}
-        </div>
-      </Tuile>
-      <Tuile title="Attention reçue · petit" hint="Qui pense à toi aujourd’hui" locked={free}>
-        <div className="flex h-full flex-col items-center justify-center bg-gradient-to-b from-teinte-doux to-peche-doux p-3 text-center">
-          <Art name="geste-coeur" size={62} className="anim-bat" />
-          <p className="mt-2 text-note font-semibold leading-tight">{from ? `${from.display_name} pense à toi` : 'Une attention à découvrir'}</p>
-        </div>
-      </Tuile>
-    </div>
-    <p className="mb-2 mt-4 px-5 text-note font-semibold text-brume">En grand</p>
-    <div className="flex justify-center px-4">
-      <Tuile title="Notre maison · grand" hint="La maison, les photos et le jardin" large>
-        <div className="flex h-full flex-col">
-          <House type={family.house_type} items={state.houseItems} people={people} cares={state.cares} since={state.houseSince} pet={state.pet} plots={state.plots} gold={state.owned.includes('gamelle:or')} photos={photos} />
-          <div className="flex min-h-0 flex-1 flex-col justify-center gap-1.5 px-4">
-            <div className="flex items-baseline justify-between gap-2">
-              <p className="truncate font-rond text-titre3">{familyLabel(family.name)}</p>
-              <span className="flex shrink-0 items-center gap-1 text-note font-semibold text-brume">
-                <Art name="picto-etoile" size={15} /> {family.stars}
-              </span>
-            </div>
-            <p className="truncate text-note text-brume">
-              {shared === members.length ? 'Tout le monde a partagé son humeur' : `${shared} sur ${members.length} ont partagé leur humeur`}
-            </p>
-            <p className={`truncate text-note font-semibold ${garden.length ? 'text-peche-fonce' : 'text-vert-fonce'}`}>
-              {garden.length ? garden.map((k) => careFor(k, state.pet).need).join(' · ') : state.pet || state.houseItems.some((k) => CARE[k]) ? 'Tout le jardin est nourri et arrosé' : next[0] ? `${next[0].e.title} · ${dayLabel(next[0].at).toLowerCase()}` : 'Une belle journée à la maison'}
-            </p>
-          </div>
-        </div>
-      </Tuile>
-    </div>
-    </>
-  )
-}
-
 export default function Family({ onGuide }: { onGuide: () => void }) {
   const { state, run, api, circles, open, toast, requests } = useHome()
   const { family, me, members } = state
   const [sheet, setSheet] = useState<Open>(null)
   // Réglages : mes contacts d'urgence (sur ce téléphone), et si je partage ma position
   const [nbContacts, setNbContacts] = useState(() => lireContacts().length)
+  // Mes maisons › Personnalisation : la boutique de la maison, et les pages du compagnon
+  const [decor, setDecor] = useState(false)
+  const lieux = useLieux()
   const jePartage = state.positions.some((p) => p.member_id === me.id && enCours(p))
   // depuis l'accueil, « Faire venir tes proches » : l'invitation, tout de suite
   useDemandeInviter(() => {
@@ -239,7 +130,7 @@ export default function Family({ onGuide }: { onGuide: () => void }) {
   return (
     <>
       <Screen title="Notre famille">
-        <div className="mx-4 mb-4"><Segments value={section} onChange={setSection} options={[{key:'proches',label:'Mes proches'},{key:'maison',label:'La maison'},{key:'reglages',label:'Réglages'}]} /></div>
+        <div className="mx-4 mb-4"><Segments value={section} onChange={setSection} options={[{key:'proches',label:'Mes proches'},{key:'maison',label:'Mes maisons'},{key:'reglages',label:'Réglages'}]} /></div>
         {admin && state.requests.length > 0 && (
           <div className="mx-4 mb-3">
             <button type="button" onClick={() => (select(), setSheet('demandes'))} aria-haspopup="dialog" className="presse flex min-h-14 w-full items-center gap-3 rounded-[18px] bg-[#fbefdb] px-3 py-2 text-left text-[#60451f]">
@@ -313,18 +204,9 @@ export default function Family({ onGuide }: { onGuide: () => void }) {
 
         </>}
         {section === 'maison' && <>
-        {/* Famille+ tout en haut de « La maison » (Elisa, 29 nov.) */}
-        <button onClick={() => setSheet('plus')} className="presse mx-4 mb-4 flex w-[calc(100%-2rem)] items-center gap-3 overflow-hidden rounded-groupe p-3.5 text-left text-white shadow-flottant" style={{ background: 'linear-gradient(135deg, #8E6FF0 0%, #6646CC 100%)' }}>
-          <Art name="picto-couronne" size={50} />
-          <span className="min-w-0 flex-1">
-            <span className="block font-rond text-titre3">NIDOO Famille+</span>
-            <span className="block text-note text-white/80">15 membres, tous les widgets, plusieurs maisons</span>
-          </span>
-          <span className="flex h-8 shrink-0 items-center rounded-full bg-white px-3.5 text-sous font-semibold text-teinte-fonce">Voir</span>
-        </button>
-        {/* une seule liste (Elisa, 3 déc.) : avant, la maison active avait sa carte, puis revenait dans « Mes maisons ».
-            Chaque maison avec son image ; l'active se modifie d'un toucher (le crayon le dit), les autres s'ouvrent. */}
-        <h2 className="mx-5 mb-2 mt-2 font-rond text-titre3">Mes maisons</h2>
+        {/* « Mes maisons » (Elisa, 3 déc. : « l'onglet mélange la gestion des maisons, l'abonnement et le catalogue des
+            widgets ») : les maisons, puis la personnalisation, puis Famille+, en petit ; les widgets ont leur page */}
+        <h2 className="mx-5 mb-2 font-rond text-titre3">Mes maisons</h2>
         <div className="groupe mx-4 shadow-carte">
           {circles.map((c) => {
             const active = c.family.id === family.id
@@ -337,7 +219,7 @@ export default function Family({ onGuide }: { onGuide: () => void }) {
                   if (active) setSheet('maison')
                   else void open(c.family.id)
                 }}
-                aria-label={active ? `${familyLabel(c.family.name)}, maison active : la modifier` : `Ouvrir ${familyLabel(c.family.name)}`}
+                aria-label={active ? `${familyLabel(c.family.name)}, maison active, ${members.length} membre${members.length > 1 ? 's' : ''} : la modifier` : `Ouvrir ${familyLabel(c.family.name)}`}
                 className="presse-ligne flex w-full items-center gap-3 pl-3.5 text-left"
               >
                 <span className="h-[44px] w-[58px] shrink-0 overflow-hidden rounded-[12px]" aria-hidden="true">
@@ -347,8 +229,9 @@ export default function Family({ onGuide }: { onGuide: () => void }) {
                   <span className="min-w-0 flex-1">
                     <span className="block break-words text-corps font-semibold">{familyLabel(c.family.name)}</span>
                     {active ? (
-                      <span className="flex items-center gap-1 text-note font-semibold text-vert-fonce">
+                      <span className="flex flex-wrap items-center gap-x-1 text-note font-semibold text-vert-fonce">
                         <Check size={14} strokeWidth={3} aria-hidden="true" /> Maison active
+                        <span className="font-normal text-brume">· {members.length} membre{members.length > 1 ? 's' : ''}</span>
                       </span>
                     ) : (
                       <span className="block text-note text-brume">Ouvrir cette maison</span>
@@ -383,22 +266,25 @@ export default function Family({ onGuide }: { onGuide: () => void }) {
               }}
             />
           ))}
-          <Row icon={<Plus size={18} strokeWidth={2.6} />} tint="#34C759" label="Ajouter une maison" hint="Ses photos et ses infos restent à part" onClick={() => setSheet('ajouter')} last />
+          <Row icon={<Plus size={18} strokeWidth={2.6} />} tint="#7A5AE0" label="Ajouter une maison" hint="Un espace familial indépendant" onClick={() => setSheet('ajouter')} last />
         </div>
 
-        {/* les widgets : un titre comme les autres, une phrase, et (dans l'appli iPhone) comment les ajouter */}
-        <section className="mt-7">
-          <div className="mx-5 mb-1 flex min-h-11 items-center justify-between gap-3">
-            <h2 className="font-rond text-titre3">Widgets</h2>
-            {WIDGETS && (
-              <button type="button" onClick={() => (tap(), setSheet('widgets'))} className="presse -mr-1 flex min-h-11 items-center gap-0.5 rounded-lg px-1 text-sous font-semibold text-teinte-fonce">
-                Comment les ajouter <ChevronRight size={17} strokeWidth={2.4} aria-hidden="true" />
-              </button>
-            )}
-          </div>
-          <p className="mb-3 px-5 text-sous text-brume">Ta famille sur l’écran d’accueil de l’iPhone, sans ouvrir l’appli.</p>
-          <Widgets onDraw={() => setDessin({ to: null })} onOpen={(d) => setDessins(d)} />
-        </section>
+        <GroupeReglages titre="Personnalisation">
+          <Row icon={<Sparkles size={17} strokeWidth={2.4} />} tint="#F58B5C" label="Décorer la maison et le jardin" onClick={() => setDecor(true)} />
+          <Row icon={<HouseIcon size={17} strokeWidth={2.4} />} tint="#7A5AE0" label="Le style de la maison" value={STYLE_MAISON[family.house_type]} onClick={() => setSheet('maison')} />
+          <Row icon={<PawPrint size={17} strokeWidth={2.4} />} tint="#E77BA0" label="Notre compagnon" onClick={() => lieux.open({ k: 'compagnon' })} />
+          <Row icon={<LayoutGrid size={16} strokeWidth={2.4} />} tint="#5AA3E0" label="Mes widgets" value={String(NOMBRE_WIDGETS)} onClick={() => setSheet('catalogue')} last />
+        </GroupeReglages>
+
+        {/* Famille+ : une carte compacte, sous la maison et sa personnalisation (avant : un grand bandeau tout en haut) */}
+        <button type="button" onClick={() => (tap(), setSheet('plus'))} className="presse mx-4 mt-4 flex w-[calc(100%-2rem)] items-center gap-3 rounded-groupe bg-carte p-3 text-left shadow-carte">
+          <Art name="picto-couronne" size={40} />
+          <span className="min-w-0 flex-1">
+            <span className="block text-corps font-bold">NIDOO Famille+</span>
+            <span className="block text-note text-brume">Jusqu’à 15 membres et plus de possibilités</span>
+          </span>
+          <span className="flex h-9 shrink-0 items-center rounded-full bg-teinte px-3.5 text-sous font-bold text-white">{family.plan === 'free' ? 'Découvrir' : 'Voir'}</span>
+        </button>
 
         </>}
         {section === 'reglages' && <>
@@ -541,6 +427,9 @@ export default function Family({ onGuide }: { onGuide: () => void }) {
       )}
 
       {sheet === 'widgets' && <WidgetsSheet onClose={() => setSheet(null)} />}
+      {sheet === 'catalogue' && <CatalogueWidgets onDraw={() => setDessin({ to: null })} onOpen={(d) => setDessins(d)} onClose={() => setSheet(null)} />}
+      {decor && <DecorPage onClose={() => setDecor(false)} />}
+      {lieux.node}
       {sheet === 'contacts' && <ContactsUrgenceSheet onChange={setNbContacts} onClose={() => setSheet(null)} />}
       {sheet === 'confidentialite' && <ConfidentialiteSheet reglable={!!state.positionsReglables} endroitsPartages={state.endroitsPartages} onClose={() => setSheet(null)} />}
       {sheet === 'notifications' && <NotificationsSheet onClose={() => setSheet(null)} />}
