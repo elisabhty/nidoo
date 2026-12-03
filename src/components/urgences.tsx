@@ -9,7 +9,7 @@ import { adresseExacte, coordonnees, phraseSms, type AdresseExacte } from '../li
 import { enregistrerContact, ecrireContacts, initiale, lireContacts, MAX_CONTACTS, retirerContact, roleContact, type ContactUrgence } from '../lib/contactsUrgence'
 import { endroitDe } from '../lib/endroits'
 import { select, success, tap } from '../lib/haptic'
-import { autorisation, ilYA, lirePosition, messagePosition, POSITION_DEMO } from '../lib/localisation'
+import { autorisation, ilYA, lirePosition, messagePosition } from '../lib/localisation'
 import { partagerTexte } from '../lib/share'
 import { useHome } from '../lib/store'
 import { afficherNumero, lienAppel, lienMessage, numeroValable } from '../lib/telephone'
@@ -47,31 +47,42 @@ function MaPositionActuelle({ ici, setIci }: { ici: Ici | null; setIci: (i: Ici 
   const [etat, setEtat] = useState<'attente' | 'cherche' | 'ok' | 'erreur'>('attente')
   const [erreur, setErreur] = useState('')
   const [tour, setTour] = useState(0)
-  const vivant = useRef(true)
+  const requete = useRef(0)
   const boutonCopie = useRef<HTMLButtonElement>(null)
   const { copie, copier } = useCopie()
-  useEffect(() => () => void (vivant.current = false), [])
+  const demo = api.mode === 'local'
   const chercher = async () => {
+    if (demo) return
+    const id = ++requete.current
+    // Ne jamais réutiliser l’ancienne position dans un brouillon pendant ou après un échec.
+    setIci(null)
     setEtat('cherche')
     try {
-      const p = api.mode === 'local' ? POSITION_DEMO : await lirePosition()
+      const p = await lirePosition({ maximumAge: 0 })
       const a = (await adresseExacte(p.lat, p.lon)) ?? { rue: p.lieu ?? null, ville: p.ville ?? null }
-      if (!vivant.current) return
+      if (id !== requete.current) return
       setIci({ ...a, lat: p.lat, lon: p.lon, precision: p.precision ?? null, quand: new Date().toISOString() })
       setEtat('ok')
     } catch (e) {
-      if (!vivant.current) return
+      if (id !== requete.current) return
       setErreur(messagePosition(e))
       setEtat('erreur')
     }
   }
-  // déjà autorisée : elle se cherche toute seule ; sinon, un bouton (l'iPhone demandera la permission)
+  // Déjà autorisée : elle se cherche toute seule ; sinon, l’utilisateur peut la demander.
   useEffect(() => {
-    if (api.mode === 'local') return void chercher()
-    void autorisation().then((a) => {
-      if (a === 'active' || a === 'toujours') void chercher()
-    })
-  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+    let annule = false
+    const debut = requete.current
+    if (!demo) {
+      void autorisation().then((a) => {
+        if (!annule && requete.current === debut && (a === 'active' || a === 'toujours')) void chercher()
+      })
+    }
+    return () => {
+      annule = true
+      ++requete.current
+    }
+  }, [demo]) // eslint-disable-line react-hooks/exhaustive-deps
   const lieu = ici ? endroitDe({ lat: ici.lat, lon: ici.lon, precision_m: ici.precision }, state.endroits) : null
   const adresse = adresseDe(ici)
   const texte = ici ? `${adresse ? `${adresse} ` : ''}(${coordonnees(ici.lat, ici.lon)})` : ''
@@ -82,14 +93,16 @@ function MaPositionActuelle({ ici, setIci }: { ici: Ici | null; setIci: (i: Ici 
       <div className="flex min-h-9 items-center gap-2">
         <LocateFixed size={19} strokeWidth={2.4} className="shrink-0 text-[#2F7FD0]" aria-hidden="true" />
         <h3 id="urgence-ici" className="min-w-0 flex-1 text-corps font-bold">Ma position actuelle</h3>
-        {(etat === 'ok' || etat === 'erreur') && (
+        {!demo && (etat === 'ok' || etat === 'erreur') && (
           <button type="button" onClick={() => (tap(), setTour((n) => n + 1), void chercher())} aria-label="Actualiser ma position" className="presse -mr-2 grid h-10 w-10 shrink-0 place-items-center rounded-full text-brume">
             <RefreshCw key={tour} size={18} strokeWidth={2.4} className={tour ? 'tourne-une-fois' : ''} aria-hidden="true" />
           </button>
         )}
       </div>
       <div aria-live="polite">
-        {etat === 'ok' && ici ? (
+        {demo ? (
+          <p className="mt-1 text-note text-brume">La position n’est pas partagée en mode démo.</p>
+        ) : etat === 'ok' && ici ? (
           <>
             {lieu && (
               <p className="mt-1 flex items-center gap-1 text-sous font-semibold text-teinte-fonce">
@@ -326,7 +339,9 @@ function AutresNumeros() {
 }
 
 export function UrgencesSheet({ onClose }: { onClose: () => void }) {
-  const [ici, setIci] = useState<Ici | null>(null)
+  const { api } = useHome()
+  const [position, setIci] = useState<Ici | null>(null)
+  const ici = api.mode === 'local' ? null : position
   const [contacts, setContactsEtat] = useState<ContactUrgence[]>(lireContacts)
   const setContacts = (l: ContactUrgence[]) => (setContactsEtat(l), ecrireContacts(l))
   const adresse = adresseDe(ici)

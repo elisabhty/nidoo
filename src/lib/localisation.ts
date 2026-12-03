@@ -43,7 +43,7 @@ export async function autorisation(): Promise<Autorisation> {
 }
 
 /** Lire la position maintenant (demande l'autorisation la première fois). */
-export async function lirePosition(): Promise<PositionLue> {
+export async function lirePosition({ maximumAge = 60000 }: { maximumAge?: number } = {}): Promise<PositionLue> {
   if (pont) {
     try {
       return await pont.positionMaintenant()
@@ -57,7 +57,7 @@ export async function lirePosition(): Promise<PositionLue> {
     navigator.geolocation.getCurrentPosition(ok, (e) => ko(new PositionErreur(e.code === 1 ? 'refusee' : e.code === 3 ? 'delai' : 'indisponible')), {
       enableHighAccuracy: true,
       timeout: 15000,
-      maximumAge: 60000,
+      maximumAge,
     }),
   )
   const { latitude: lat, longitude: lon, accuracy } = p.coords
