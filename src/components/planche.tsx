@@ -571,8 +571,9 @@ export function DrawSheet({ to: initialTo = null, onClose, carte, live: liveInit
             <span className={`text-center text-mini font-semibold leading-tight ${motOuvert ? 'text-teinte-fonce' : ''}`}>Un petit mot</span>
           </button>
         </div>
-        <Volet ouvert={motOuvert}>
-          <div className="flex items-end gap-2 pt-2.5">
+        {/* l'ombre et l'anneau du champ restent entiers (Elisa, 3 déc.) */}
+        <Volet ouvert={motOuvert} deborde={16} className="-mb-2">
+          <div className="flex items-end gap-2 pb-2 pt-2.5">
             <textarea
               aria-label="Ton petit mot"
               rows={2}

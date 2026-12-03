@@ -1282,7 +1282,7 @@ function Liste({ kind, actif, raccourci, onEvenement }: { kind: ListKind; actif:
             idée de repas, celle que la liste permet presque. Liste longue : une rangée de tuiles, la liste reste proche. */}
         {/* pendant qu'on écrit, les suggestions se replient en glissant (la liste dessous ne saute plus) */}
         {!tache && (
-          <Volet ouvert={!title.trim()}>
+          <Volet ouvert={!title.trim()} deborde={14}>
             <div className="pt-3">
               {/* trois tuiles égales : les suggestions (s'ouvrent dessous), l'historique, les recettes (Elisa, 30 nov.) */}
               <div className="grid grid-cols-3 gap-2">
@@ -1332,7 +1332,7 @@ function Liste({ kind, actif, raccourci, onEvenement }: { kind: ListKind; actif:
           </Volet>
         )}
         {tache && (
-          <Volet ouvert={!!title.trim()}>
+          <Volet ouvert={!!title.trim()} deborde={14}>
             <p className="mb-1.5 mt-3 px-1 text-note font-bold text-brume">Pour qui ?</p>
             <div className="no-bar -mx-3 -my-[3px] flex gap-1.5 overflow-x-auto px-3 pb-[5px] pt-[3px]" role="group" aria-label="Pour qui">
               <button type="button" onPointerDown={garderLeClavier} onClick={() => (select(), setTo(null))} aria-pressed={to === null} className={`presse cible flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-full px-3 text-sous font-semibold ${to === null ? 'bg-teinte text-white' : 'bg-fond text-encre'}`}>

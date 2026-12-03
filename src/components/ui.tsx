@@ -1048,7 +1048,10 @@ export function apresClavier(fn: () => void) {
 
 /** Une partie qui s'ouvre et se referme en glissant (sa hauteur suit), au lieu d'apparaître d'un coup et de pousser
  *  tout le reste (Elisa, 28 nov. : « vérifie les sauts sur toutes les pages »). Fermée, elle ne se touche pas. */
-export function Volet({ ouvert, children, className = '' }: { ouvert: boolean; children: ReactNode; className?: string }) {
+/** `deborde` : la largeur (px) que le contenu peut prendre de chaque côté sans être coupé, en général le retrait de la
+ *  carte : l'anneau d'un champ touché, une ombre, une rangée qui défile jusqu'au bord (Elisa, 3 déc. : « on ne voit pas
+ *  tout le cadre »). */
+export function Volet({ ouvert, children, className = '', deborde = 0 }: { ouvert: boolean; children: ReactNode; className?: string; deborde?: number }) {
   return (
     <div
       className={`grid transition-[grid-template-rows,opacity] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] ${className}`}
@@ -1057,7 +1060,7 @@ export function Volet({ ouvert, children, className = '' }: { ouvert: boolean; c
       // @ts-expect-error l'attribut inert est connu des navigateurs, pas encore des types de React 18
       inert={ouvert ? undefined : ''}
     >
-      <div className="min-h-0 overflow-hidden">{children}</div>
+      <div className="min-h-0 overflow-hidden" style={deborde ? { marginInline: -deborde, paddingInline: deborde } : undefined}>{children}</div>
     </div>
   )
 }

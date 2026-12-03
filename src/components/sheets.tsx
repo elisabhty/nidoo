@@ -1102,7 +1102,7 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, titre0 
                 <ChevronRight size={16} className={`shrink-0 transition-transform duration-200 ${ouvert === 'qui' ? 'rotate-90' : ''}`} aria-hidden="true" />
               </span>
             </button>
-            <Volet ouvert={ouvert === 'qui'}>
+            <Volet ouvert={ouvert === 'qui'} deborde={16}>
               <div className="pb-2"><WhoPicker value={who} onChange={setWho} /></div>
             </Volet>
           </div>
@@ -1137,7 +1137,7 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, titre0 
             <p className="mt-2 flex items-center gap-2 px-0.5 text-note text-brume"><Repeat size={14} className="text-teinte" /> Revient chaque année à cette date.</p>
           ) : (
             <>
-              <Volet ouvert={!journee}>
+              <Volet ouvert={!journee} deborde={16}>
                 <div className="flex gap-1.5 pt-2" role="group" aria-label="L’heure">
                   {HEURES.map((h) => (
                     <button key={h} type="button" aria-pressed={time === h} onClick={() => choisirHeure(h)} className={`${puce(time === h)} flex-1 !px-1`}>{heure(h)}</button>
@@ -1150,10 +1150,10 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, titre0 
                 </div>
               </Volet>
               <div className={`${ligne} mt-1`}>Toute la journée<Switch on={journee} onChange={(v) => { journeeTouchee.current = true; setJournee(v) }} label="Toute la journée" /></div>
-              <Volet ouvert={journee}>
+              <Volet ouvert={journee} deborde={16}>
                 <div className={ligne}>Sur plusieurs jours<Switch on={plusieurs} onChange={v => {plusieursTouche.current = true;setPlusieurs(v);if(v && !(fin > date)){const d=new Date(`${date}T12:00`);d.setDate(d.getDate()+1);setFin(iso(d))}}} label="Sur plusieurs jours" /></div>
               </Volet>
-              <Volet ouvert={journee && plusieurs}>
+              <Volet ouvert={journee && plusieurs} deborde={16}>
                 <div className={ligne}>
                   Jusqu’au
                   <button id="event-fin" type="button" onClick={() => (tap(), setCalendrier('fin'))} aria-label={`Date de fin : ${fin ? dateCourte(fin) : 'à choisir'}`} className="champ-evt presse flex items-center gap-1 rounded-full bg-teinte-doux px-3 py-1.5 text-sous font-semibold text-teinte-fonce">
@@ -1269,7 +1269,7 @@ function OptionEvt({ icone: I, label, valeur, ouvert, onToggle, children }: { ic
           <Plus size={18} strokeWidth={2.4} className={`shrink-0 text-brume transition-transform duration-200 ${ouvert ? 'rotate-45' : ''}`} aria-hidden="true" />
         )}
       </button>
-      <Volet ouvert={ouvert}>
+      <Volet ouvert={ouvert} deborde={16}>
         <div className="pb-3 pt-0.5">{children}</div>
       </Volet>
     </div>
