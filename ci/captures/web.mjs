@@ -38,6 +38,7 @@ const essai = async (nom, f) => {
 const defiler = (y) => page.locator('.nidoo-screen-scroll').first().evaluate((el, y) => el.scrollTo(0, y), y)
 const bouton = (nom) => page.getByRole('button', { name: nom })
 const onglet = (nom) => page.getByRole('tab', { name: nom, exact: true })
+const vue = (nom) => page.getByText(nom, { exact: true }).first()
 
 await page.goto('http://localhost:4173/', { waitUntil: 'networkidle' })
 
@@ -64,7 +65,7 @@ await essai('organiser', async () => {
 })
 
 await essai('mois', async () => {
-  await onglet('Mois').click()
+  await vue('Mois').click()
   await bouton(/jeudi 25 décembre/).first().click()
   await photo('1-mois-decembre')
   await defiler(420)
@@ -76,7 +77,7 @@ await essai('mois', async () => {
 })
 
 await essai('semaine', async () => {
-  await onglet('Semaine').click()
+  await vue('Semaine').click()
   for (let i = 0; i < 3; i++) await bouton('Semaine suivante').click()
   await photo('4-semaine-de-noel')
   await defiler(300)
@@ -85,7 +86,7 @@ await essai('semaine', async () => {
 })
 
 await essai('choix-date', async () => {
-  await onglet('Mois').click()
+  await vue('Mois').click()
   await bouton(/jeudi 25 décembre/).first().click()
   await defiler(420)
   await bouton(/Ajouter un événement le jeudi 25 décembre/).first().click()
