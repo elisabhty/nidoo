@@ -6,7 +6,8 @@ import { DrawSheet } from '../components/planche'
 import { MoodSheet } from '../components/sheets'
 import { JoinRequests } from '../components/requests'
 import { Art, Avatar, Btn, choisir, confirmer, Row, Screen, SearchField, Segments, Sheet, Switch, ChampRequis, CHAMP_REQUIS, Volet } from '../components/ui'
-import { DECOS, moodOf, PLAN_LIMITS } from '../lib/data'
+import { DECOS, HOUSES, moodOf, PLAN_LIMITS } from '../lib/data'
+import { petille } from '../lib/fete'
 import { select, success, tap } from '../lib/haptic'
 import { activerSons, jouer, sonsActives } from '../lib/sons'
 import { shareInvite } from '../lib/share'
@@ -43,7 +44,8 @@ import { Capacitor } from '@capacitor/core'
 
 type Open = null | 'profil' | 'maison' | 'plus' | 'compte' | 'ajouter' | 'widgets' | 'catalogue' | 'anniversaire' | 'invitation' | 'demandes' | 'numero' | 'gestion' | 'contacts' | 'confidentialite' | 'notifications' | 'rappels' | 'apropos'
 /** Le style de la maison, tel qu'on le choisit (Mes maisons › Personnalisation). */
-const STYLE_MAISON: Record<HouseType, string> = { maison: 'Maison', appartement: 'Appartement', chalet: 'Chalet' }
+// le même nom que sur les cartes du choix (« Le Refuge », pas « Chalet »)
+const STYLE_MAISON = Object.fromEntries(HOUSES.map((h) => [h.key, h.label])) as Record<HouseType, string>
 const texteRecherche = (v: string) => v.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim()
 
 /** Taille des widgets iOS : petit 158 × 158, moyen 338 × 158, grand 338 × 354. */
@@ -66,6 +68,11 @@ export default function Family({ onGuide }: { onGuide: () => void }) {
   const [dessins, setDessins] = useState<Drawing | null>(null)
   const [famName, setFamName] = useState(family.name)
   const [houseType, setHouseType] = useState<HouseType>(family.house_type)
+  // « Notre maison » : enregistrer se voit (Elisa, 3 déc. : « il n'y a pas de micro-interaction ») — le bouton dit
+  // « Enregistré », la feuille redescend, puis la vignette de la maison fait un petit bond (et pétille si le style a changé)
+  const [enregMaison, setEnregMaison] = useState<'non' | 'envoi' | 'fait' | 'ferme'>('non')
+  const [hopMaison, setHopMaison] = useState(0)
+  const vignette = useRef<HTMLSpanElement>(null)
   const [email, setEmail] = useState('')
   const [linked, setLinked] = useState<string | null>(null)
   const [period, setPeriod] = useState<'an' | 'mois'>('an')
@@ -82,6 +89,25 @@ export default function Family({ onGuide }: { onGuide: () => void }) {
   }, [family.name, family.house_type])
 
   const admin = voitLeCode(me)
+
+  const enregistrerMaison = async () => {
+    if (enregMaison !== 'non') return
+    const nouveauStyle = houseType !== family.house_type
+    setEnregMaison('envoi')
+    if (!(await run((a) => a.updateFamily(family.id, { name: famName.trim(), house_type: houseType })))) {
+      setEnregMaison('non')
+      return
+    }
+    success()
+    setEnregMaison('fait')
+    window.setTimeout(() => setEnregMaison('ferme'), 700)
+    window.setTimeout(() => {
+      setSheet(null)
+      setEnregMaison('non')
+      setHopMaison((n) => n + 1)
+      if (nouveauStyle) window.setTimeout(() => petille(vignette.current), 120)
+    }, 1040)
+  }
 
   const [section, setSection] = useState<'proches' | 'maison' | 'reglages'>('proches')
   const [petit, setPetit] = useState<Petit | null>(null)
@@ -222,7 +248,12 @@ export default function Family({ onGuide }: { onGuide: () => void }) {
                 aria-label={active ? `${familyLabel(c.family.name)}, maison active, ${members.length} membre${members.length > 1 ? 's' : ''} : la modifier` : `Ouvrir ${familyLabel(c.family.name)}`}
                 className="presse-ligne flex w-full items-center gap-3 pl-3.5 text-left"
               >
-                <span className="h-[44px] w-[58px] shrink-0 overflow-hidden rounded-[12px]" aria-hidden="true">
+                <span
+                  key={active ? `v${hopMaison}` : 'v'}
+                  ref={active ? vignette : undefined}
+                  className={`h-[44px] w-[58px] shrink-0 overflow-hidden rounded-[12px] ${active && hopMaison ? 'maison-hop' : ''}`}
+                  aria-hidden="true"
+                >
                   <House type={c.family.house_type} items={[]} className="h-full !aspect-auto" bare />
                 </span>
                 <span className="flex min-h-[64px] min-w-0 flex-1 items-center gap-2 border-b border-trait py-2.5 pr-3">
@@ -271,7 +302,7 @@ export default function Family({ onGuide }: { onGuide: () => void }) {
 
         <GroupeReglages titre="Personnalisation">
           <Row icon={<Sparkles size={17} strokeWidth={2.4} />} tint="#F58B5C" label="Décorer la maison et le jardin" onClick={() => setDecor(true)} />
-          <Row icon={<HouseIcon size={17} strokeWidth={2.4} />} tint="#7A5AE0" label="Le style de la maison" value={STYLE_MAISON[family.house_type]} onClick={() => setSheet('maison')} />
+          <Row icon={<HouseIcon size={17} strokeWidth={2.4} />} tint="#7A5AE0" label="Le style de la maison" hint={STYLE_MAISON[family.house_type]} onClick={() => setSheet('maison')} />
           <Row icon={<PawPrint size={17} strokeWidth={2.4} />} tint="#E77BA0" label="Notre compagnon" onClick={() => lieux.open({ k: 'compagnon' })} />
           <Row icon={<LayoutGrid size={16} strokeWidth={2.4} />} tint="#5AA3E0" label="Mes widgets" value={String(NOMBRE_WIDGETS)} onClick={() => setSheet('catalogue')} last />
         </GroupeReglages>
@@ -377,13 +408,29 @@ export default function Family({ onGuide }: { onGuide: () => void }) {
       {sheet === 'numero' && <MonNumeroSheet onClose={() => setSheet(null)} />}
 
       {sheet === 'maison' && (
-        <Sheet title="Notre maison" onClose={() => setSheet(null)}>
+        <Sheet
+          title="Notre maison"
+          ferme={enregMaison === 'ferme'}
+          onClose={() => {
+            // fermer sans enregistrer : on oublie le nom et le style essayés
+            setSheet(null)
+            setFamName(family.name)
+            setHouseType(family.house_type)
+          }}
+        >
           <ChampRequis id="nom-maison-modif" label="Nom de la maison" aide="Toute la famille le voit en haut de l’accueil.">
             <input id="nom-maison-modif" required aria-describedby="nom-maison-modif-aide" className={`${CHAMP_REQUIS} font-semibold`} maxLength={40} placeholder="Notre maison" value={famName} onChange={(e) => setFamName(e.target.value)} />
           </ChampRequis>
-          <HousePicker value={houseType} onChange={setHouseType} />
-          <Btn className="mt-5" manque={!famName.trim() ? 'le nom de la maison' : null} onManque={() => document.getElementById('nom-maison-modif')?.focus()} onClick={async () => (await run((a) => a.updateFamily(family.id, { name: famName.trim(), house_type: houseType }))) && (success(), setSheet(null))}>
-            Enregistrer
+          <HousePicker value={houseType} onChange={(v) => enregMaison === 'non' && setHouseType(v)} />
+          {/* rien de changé (le même nom, la même maison) : rien à enregistrer, le bouton reste pâle */}
+          <Btn
+            className="mt-5"
+            disabled={enregMaison === 'non' && famName.trim() === family.name && houseType === family.house_type}
+            manque={!famName.trim() ? 'le nom de la maison' : null}
+            onManque={() => document.getElementById('nom-maison-modif')?.focus()}
+            onClick={() => void enregistrerMaison()}
+          >
+            {enregMaison === 'fait' || enregMaison === 'ferme' ? <><Check size={19} strokeWidth={3} className="anim-pop" aria-hidden="true" /> Enregistré</> : 'Enregistrer'}
           </Btn>
         </Sheet>
       )}

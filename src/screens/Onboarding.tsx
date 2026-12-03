@@ -661,7 +661,7 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
                 </div>
               )}
               <p className="mb-0 mt-5 px-1 text-sous font-bold text-white">{T.create.decor}</p>
-              <HousePicker value={houseType} onChange={setHouseType} />
+              <HousePicker value={houseType} onChange={setHouseType} fonce />
             </form>
           )}
 
