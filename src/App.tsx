@@ -15,7 +15,9 @@ import { ecouterWidgets, oublierWidgets, synchroniserWidgets } from './lib/widge
 import { ecouterRituels, planifierRituels } from './lib/rituels'
 import { planifierRappels } from './lib/rappelsEvenements'
 import { ecouterMinuteurs } from './lib/minuteurs'
-import { demanderInviter, demanderOrganiser, demandeDuChemin, useDemandeOuEst } from './lib/demandes'
+import { demanderInviter, demanderOrganiser, demanderUrgences, demandeDuChemin, useDemandeOuEst } from './lib/demandes'
+import { urgenceDuChemin } from './lib/urgences'
+import { partagerAuWidgetUrgences } from './lib/urgencesWidget'
 import { OuEstPage, SuiviPosition } from './components/ouEst'
 import { chargerMapLibre, prechargerCarte } from './lib/fondCarte'
 import { suivreProchain } from './lib/direct'
@@ -187,11 +189,18 @@ export default function App() {
       .then(async (repris) => (await ajouterNaissance(api, family.id, me, events)) || repris)
       .then((change) => { if (change) void reload().catch(() => undefined) })
   }, [api, state?.family.id, state?.me.id]) // eslint-disable-line react-hooks/exhaustive-deps
+  // le widget « Urgences » : le prénom de mon contact principal (gardé sur ce téléphone)
+  useEffect(() => partagerAuWidgetUrgences(), [])
   useEffect(
     () =>
       ecouterWidgets((chemin) => {
         const demande = demandeDuChemin(chemin)
-        if (chemin === 'recus') {
+        const urgence = urgenceDuChemin(chemin)
+        if (urgence) {
+          // le widget « Urgences » : la Carte, et sa feuille sur « Qui appeler ? », le message prêt, ou un contact
+          navigate('carte')
+          demanderUrgences(urgence)
+        } else if (chemin === 'recus') {
           navigate('maison')
           setAttention({})
         } else if (chemin === 'ouest') {

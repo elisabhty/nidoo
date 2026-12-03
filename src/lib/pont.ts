@@ -25,6 +25,8 @@ export type Pont = {
   /** « Choisir dans mes contacts » (contacts d'urgence) : la fiche Contacts d'Apple, sans autorisation à demander ; on
    *  ne reçoit que la personne et le numéro choisis. */
   choisirContact(): Promise<{ nom?: string; numero?: string; annule?: boolean }>
+  /** Le widget « Urgences » : le prénom de mon contact principal (null : pas encore de contact). */
+  urgences(o: { principal: string | null }): Promise<void>
   addListener(nom: 'ouvrir', f: (e: { chemin: string }) => void): Promise<PluginListenerHandle>
 }
 

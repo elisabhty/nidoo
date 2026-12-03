@@ -13,7 +13,8 @@ import { autorisation, ilYA, lirePosition, messagePosition } from '../lib/locali
 import { partagerTexte } from '../lib/share'
 import { useHome } from '../lib/store'
 import { afficherNational, lienAppel, lienMessage, memeNumero, numeroAvecDrapeau, numeroCanonique, numeroValable } from '../lib/telephone'
-import { DUREE_DERNIERE_POSITION_URGENCE, lienCarte, lienPrevenir, lienUrgence, libelleUrgence, messageDernierePosition, messagePrevenir, SECOURS, UTILES, type Urgence } from '../lib/urgences'
+import { DUREE_DERNIERE_POSITION_URGENCE, lienCarte, lienPrevenir, lienUrgence, libelleUrgence, messageDernierePosition, messagePrevenir, SECOURS, UTILES, type ModeUrgences, type Urgence } from '../lib/urgences'
+import { partagerAuWidgetUrgences } from '../lib/urgencesWidget'
 import { pont } from '../lib/pont'
 import { ChampNumero } from './appeler'
 import { useCopie } from './copie'
@@ -407,14 +408,16 @@ function FormulaireContact({ fiche, contacts, onFini }: { fiche: Fiche; contacts
  *  y prend la place du reste, avec la flèche pour revenir (Elisa, 3 déc. : plus deux fenêtres l'une sur l'autre). Ce
  *  qu'on quitte reste là, caché : en revenant, rien ne se recharge (ma position ne se cherche pas une deuxième fois)
  *  et on retrouve la feuille où on l'avait laissée. */
-function FeuilleContacts({ titre, onClose, contacts, setContacts, children }: {
+function FeuilleContacts({ titre, onClose, contacts, setContacts, children, depart = null }: {
   titre: string
   onClose: () => void
   contacts: ContactUrgence[]
   setContacts: (l: ContactUrgence[]) => void
   children: (ouvrir: (f: Fiche) => void) => ReactNode
+  /** s'ouvrir sur le formulaire (le widget « Urgences » : « Ajouter ton contact d'urgence ») */
+  depart?: Fiche | null
 }) {
-  const [fiche, setFiche] = useState<Fiche | null>(null)
+  const [fiche, setFiche] = useState<Fiche | null>(depart)
   const [revenu, setRevenu] = useState(false)
   const boite = useRef<HTMLDivElement>(null)
   const page = useRef<HTMLDivElement>(null)
@@ -463,14 +466,14 @@ function FeuilleContacts({ titre, onClose, contacts, setContacts, children }: {
 }
 
 /** Mes contacts d'urgence, sur ce téléphone ; « Gérer » : toucher un contact le modifie (dans la même feuille). */
-function MesContacts({ contacts, ouvrir, titre = true }: { contacts: ContactUrgence[]; ouvrir: (f: Fiche) => void; titre?: boolean }) {
+function MesContacts({ contacts, ouvrir, titre = true, enTete = false }: { contacts: ContactUrgence[]; ouvrir: (f: Fiche) => void; titre?: boolean; enTete?: boolean }) {
   const [gerer, setGerer] = useState(false)
   // le dernier contact retiré : plus rien à gérer
   useEffect(() => {
     if (!contacts.length) setGerer(false)
   }, [contacts.length])
   return (
-    <section className={titre ? 'mt-5' : 'mt-3'} aria-labelledby={titre ? 'mes-contacts-urgence' : undefined} aria-label={titre ? undefined : 'Mes contacts d’urgence'}>
+    <section className={enTete ? 'mt-1' : titre ? 'mt-5' : 'mt-3'} aria-labelledby={titre ? 'mes-contacts-urgence' : undefined} aria-label={titre ? undefined : 'Mes contacts d’urgence'}>
       <div className={`flex items-center justify-between gap-2 px-1 ${titre || contacts.length ? 'mb-2' : ''}`}>
         {titre ? <h3 id="mes-contacts-urgence" className="font-rond text-titre3">Mes contacts d’urgence</h3> : <span />}
         {contacts.length > 0 && (
@@ -541,7 +544,62 @@ function AutresNumeros() {
   )
 }
 
-export function UrgencesSheet({ onClose }: { onClose: () => void }) {
+/** « Prévenir », depuis le widget (Elisa, 3 déc.) : Messages s'ouvre tout seul, vers mon contact principal, le message
+ *  déjà écrit, avec ma position si elle arrive vite (8 s au plus ; sans autorisation, on n'attend pas). Rien ne part
+ *  tant que je n'ai pas touché Envoyer ; ici, de quoi le rouvrir. */
+function PrevenirAuto({ contact, etat, lien }: { contact: ContactUrgence; etat: EtatPosition; lien: () => string }) {
+  const { api } = useHome()
+  const [ouvert, setOuvert] = useState(false)
+  const [attendre, setAttendre] = useState(api.mode !== 'local')
+  const fait = useRef(false)
+  const ouvrir = () => {
+    fait.current = true
+    setOuvert(true)
+    window.location.assign(lien())
+  }
+  useEffect(() => {
+    let fini = false
+    void autorisation().then((a) => !fini && a !== 'active' && a !== 'toujours' && setAttendre(false))
+    const t = window.setTimeout(() => setAttendre(false), 8000)
+    return () => {
+      fini = true
+      window.clearTimeout(t)
+    }
+  }, [])
+  useEffect(() => {
+    if (!fait.current && (etat === 'ok' || etat === 'erreur' || !attendre)) ouvrir()
+  }, [etat, attendre]) // eslint-disable-line react-hooks/exhaustive-deps
+  return (
+    <section className="groupe mb-5 p-4 shadow-carte" aria-live="polite">
+      <div className="flex items-center gap-3">
+        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-[#FDE8E8] text-[#A3161F]" aria-hidden="true">
+          {ouvert ? <MessageCircle size={21} strokeWidth={2.4} /> : <LoaderCircle size={21} strokeWidth={2.4} className="animate-spin motion-reduce:animate-none" />}
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-corps font-bold">{ouvert ? `Ton message pour ${contact.nom} est prêt` : `Je prépare ton message pour ${contact.nom}…`}</span>
+          <span className="block text-note text-brume">{ouvert ? 'Dans Messages, touche Envoyer : rien ne part tout seul.' : 'Avec ta position, si elle arrive vite.'}</span>
+        </span>
+      </div>
+      <a
+        href={lien()}
+        onClick={(event) => {
+          event.currentTarget.setAttribute('href', lien())
+          fait.current = true
+          setOuvert(true)
+          tap()
+        }}
+        className="presse ios-primary mt-3 flex min-h-[52px] w-full items-center justify-center gap-2 rounded-full text-corps font-bold text-white"
+      >
+        <MessageCircle size={19} strokeWidth={2.4} aria-hidden="true" /> {ouvert ? 'Rouvrir le message' : 'Ouvrir Messages sans attendre'}
+      </a>
+    </section>
+  )
+}
+
+/** La feuille « Urgences » (le bouton de la Carte : tout), ou ce que le widget demande (Elisa, 3 déc.) : « Qui appeler ? »
+ *  (mes contacts d'abord, puis les secours, et ma position à leur dire), le message prêt pour mon contact principal,
+ *  ou le formulaire d'un contact quand je n'en ai pas encore. */
+export function UrgencesSheet({ onClose, mode = 'tout' }: { onClose: () => void; mode?: ModeUrgences }) {
   const { api } = useHome()
   const [position, setIci] = useState<Ici | null>(null)
   const [etat, setEtat] = useState<EtatPosition>('attente')
@@ -557,7 +615,10 @@ export function UrgencesSheet({ onClose }: { onClose: () => void }) {
     return () => window.clearTimeout(timer)
   }, [ancienne])
   const [contacts, setContactsEtat] = useState<ContactUrgence[]>(lireContacts)
-  const setContacts = (l: ContactUrgence[]) => (setContactsEtat(l), ecrireContacts(l))
+  const setContacts = (l: ContactUrgence[]) => (setContactsEtat(l), ecrireContacts(l), partagerAuWidgetUrgences(l))
+  // « Prévenir » sans contact (le widget n'était pas à jour) : d'abord en ajouter un
+  const [depart] = useState<Fiche | null>(() => (mode === 'contact' || (mode === 'prevenir' && !contacts.length)) && contacts.length < MAX_CONTACTS ? { c: null, rang: contacts.length } : null)
+  const principal = mode === 'prevenir' ? contacts[0] ?? null : null
   const adresse = adresseDe(ici)
   const numeros = contacts.map((c) => c.numero)
   const messageActuel = messagePrevenir(ici ? { adresse, lat: ici.lat, lon: ici.lon } : null)
@@ -565,36 +626,55 @@ export function UrgencesSheet({ onClose }: { onClose: () => void }) {
   const brouillon = message()
   const avecDernierePosition = brouillon !== messageActuel
   const prevenir = lienPrevenir(numeros, brouillon)
-  return (
-    <FeuilleContacts titre="Urgences" onClose={onClose} contacts={contacts} setContacts={setContacts}>
-      {(ouvrir) => (
-      <>
-      <MaPositionActuelle ici={ici} setIci={setIci} etat={etat} setEtat={setEtat} />
+  const appeler = mode === 'appeler'
 
-      <h3 className="mb-2 mt-5 px-1 font-rond text-titre3">Appeler les secours</h3>
+  const maPosition = <MaPositionActuelle ici={ici} setIci={setIci} etat={etat} setEtat={setEtat} />
+  const secours = (
+    <>
+      <h3 className="mb-2 mt-5 px-1 font-rond text-titre3">{appeler ? 'Les secours' : 'Appeler les secours'}</h3>
       <div className="groupe shadow-carte">
         <ListeNumeros liste={SECOURS} sms={phraseSms(ici)} />
       </div>
-
-      <MesContacts contacts={contacts} ouvrir={ouvrir} />
-      {contacts.length > 0 && (
-        <a
-          href={prevenir}
-          onClick={(event) => {
-            // Le délai peut être dépassé si iOS a suspendu les minuteurs en arrière-plan.
-            event.currentTarget.setAttribute('href', lienPrevenir(numeros, message()))
-            tap()
-          }}
-          aria-label={`Prévenir mes proches : un message à ${contacts.map((c) => c.nom).join(', ')}${ici ? ', avec ma position' : avecDernierePosition ? ', avec ma dernière position connue' : ''}`}
-          className="presse ios-primary mt-3 flex min-h-[52px] w-full items-center justify-center gap-2 rounded-full text-corps font-bold text-white"
-        >
-          <BellRing size={19} strokeWidth={2.4} aria-hidden="true" /> Prévenir mes proches
-        </a>
-      )}
-
-      <AutresNumeros />
-      <p className="mt-3 px-1 text-center text-note text-brume">Les secours sont gratuits, 24 h/24. NIDOO ne les remplace pas.</p>
-      </>
+    </>
+  )
+  const prevenirTous = contacts.length > 0 && (
+    <a
+      href={prevenir}
+      onClick={(event) => {
+        // Le délai peut être dépassé si iOS a suspendu les minuteurs en arrière-plan.
+        event.currentTarget.setAttribute('href', lienPrevenir(numeros, message()))
+        tap()
+      }}
+      aria-label={`Prévenir mes proches : un message à ${contacts.map((c) => c.nom).join(', ')}${ici ? ', avec ma position' : avecDernierePosition ? ', avec ma dernière position connue' : ''}`}
+      className="presse ios-primary mt-3 flex min-h-[52px] w-full items-center justify-center gap-2 rounded-full text-corps font-bold text-white"
+    >
+      <BellRing size={19} strokeWidth={2.4} aria-hidden="true" /> Prévenir mes proches
+    </a>
+  )
+  return (
+    <FeuilleContacts titre={appeler ? 'Qui appeler ?' : 'Urgences'} onClose={onClose} contacts={contacts} setContacts={setContacts} depart={depart}>
+      {(ouvrir) => (
+        <>
+          {appeler ? (
+            // « Qui appeler ? » : mes proches d'abord, puis les secours ; ma position ensuite, à leur dire
+            <>
+              <MesContacts contacts={contacts} ouvrir={ouvrir} enTete />
+              {secours}
+              {prevenirTous}
+              <div className="mt-5">{maPosition}</div>
+            </>
+          ) : (
+            <>
+              {principal && <PrevenirAuto contact={principal} etat={etat} lien={() => lienPrevenir([principal.numero], message())} />}
+              {maPosition}
+              {secours}
+              <MesContacts contacts={contacts} ouvrir={ouvrir} />
+              {prevenirTous}
+            </>
+          )}
+          <AutresNumeros />
+          <p className="mt-3 px-1 text-center text-note text-brume">Les secours sont gratuits, 24 h/24. NIDOO ne les remplace pas.</p>
+        </>
       )}
     </FeuilleContacts>
   )
@@ -603,7 +683,7 @@ export function UrgencesSheet({ onClose }: { onClose: () => void }) {
 /** Famille › Réglages › Contacts d'urgence : les mêmes que dans la feuille « Urgences » de la Carte. */
 export function ContactsUrgenceSheet({ onClose, onChange }: { onClose: () => void; onChange?: (n: number) => void }) {
   const [contacts, setContactsEtat] = useState<ContactUrgence[]>(lireContacts)
-  const setContacts = (l: ContactUrgence[]) => (setContactsEtat(l), ecrireContacts(l), onChange?.(l.length))
+  const setContacts = (l: ContactUrgence[]) => (setContactsEtat(l), ecrireContacts(l), partagerAuWidgetUrgences(l), onChange?.(l.length))
   return (
     <FeuilleContacts titre="Contacts d’urgence" onClose={onClose} contacts={contacts} setContacts={setContacts}>
       {(ouvrir) => (

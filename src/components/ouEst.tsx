@@ -25,7 +25,8 @@ import { EndroitSheet } from './endroits'
 import { RondAppel } from './appeler'
 import { EnRouteSheet } from './enRoute'
 import { BoutonUrgences, UrgencesSheet } from './urgences'
-import { useDemandePartage } from '../lib/demandes'
+import { useDemandePartage, useDemandeUrgences } from '../lib/demandes'
+import type { ModeUrgences } from '../lib/urgences'
 import { IconeEndroit, PastilleEndroit } from './iconeEndroit'
 import { ChoixDuree, ConfidentialiteSheet, LienConfidentialite, MaPosition, PartageSheet, Tuile } from './maPosition'
 import { Avatar, Btn, Screen } from './ui'
@@ -256,7 +257,9 @@ export function OuEstPage({ onInviter }: { onInviter: () => void }) {
   const [arrivee, setArrivee] = useState<string | null>(null)
   const [enRoute, setEnRoute] = useState(false)
   // « Urgences » : les numéros, et mon adresse à dire aux secours (Elisa, 3 déc.)
-  const [urgences, setUrgences] = useState(false)
+  const [urgences, setUrgences] = useState<ModeUrgences | null>(null)
+  // le widget « Urgences » : « Qui appeler ? », le message prêt pour mon contact principal, ou un contact à ajouter
+  useDemandeUrgences((m) => setUrgences(m))
   const cadreCarte = useRef<HTMLDivElement>(null)
   // la tête choisie : sa fiche est ouverte sur la carte, et sa ligne s'éclaire dans la liste (Elisa, 2 déc. : « pratique »)
   const [choisi, setChoisi] = useState<string | null>(null)
@@ -368,7 +371,7 @@ export function OuEstPage({ onInviter }: { onInviter: () => void }) {
       title={'Où sont mes proches\u00a0?'}
       // le bouton « Urgences » reste en haut à droite, même quand on descend : le titre lui laisse sa place
       titreClasse="!pr-[128px] max-[389px]:text-[30px] max-[359px]:text-[26px]"
-      trailing={<BoutonUrgences onClick={() => setUrgences(true)} />}
+      trailing={<BoutonUrgences onClick={() => setUrgences('tout')} />}
       // en défilant, la barre garde le titre de la page (Elisa, 3 déc. : plus « Mes proches », le nom d'une rubrique) ;
       // alignée à gauche, comme le grand titre, pour qu'il tienne en entier à côté d'« Urgences »
       barreClasse="left-5 right-[136px] !text-left max-[359px]:hidden"
@@ -633,7 +636,7 @@ export function OuEstPage({ onInviter }: { onInviter: () => void }) {
       />
     )}
     {enRoute && <EnRouteSheet onClose={() => setEnRoute(false)} />}
-    {urgences && <UrgencesSheet onClose={() => setUrgences(false)} />}
+    {urgences && <UrgencesSheet key={urgences} mode={urgences} onClose={() => setUrgences(null)} />}
     {feuille === 'partage' && (
       <PartageSheet
         moi={moi}

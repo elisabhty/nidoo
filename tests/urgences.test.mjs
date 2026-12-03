@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import { strict as assert } from 'node:assert'
 import { loadTs } from './loadTs.mjs'
-const { SECOURS, UTILES, URGENCES, lienUrgence, libelleUrgence, lienPrevenir, messagePrevenir, messageDernierePosition, lienCarte } = await loadTs('src/lib/urgences.ts')
+const { SECOURS, UTILES, URGENCES, lienUrgence, libelleUrgence, lienPrevenir, messagePrevenir, messageDernierePosition, lienCarte, urgenceDuChemin } = await loadTs('src/lib/urgences.ts')
 const { numeroValable, afficherNational } = await loadTs('src/lib/telephone.ts')
 const { texteBan, textePhoton, coordonnees, phraseSms } = await loadTs('src/lib/adresseExacte.ts')
 const { enregistrerContact, retirerContact, roleContact, initiale, doublonDe, sousTitreContact, LIENS } = await loadTs('src/lib/contactsUrgence.ts')
@@ -98,3 +98,14 @@ test('l’adresse à dire aux secours : le numéro de la rue et le code postal',
   assert.equal(phraseSms({ rue: '3 Rue des Lilas', ville: '74000 Annecy' }), 'Mon adresse : 3 Rue des Lilas, 74000 Annecy. ')
   assert.equal(phraseSms(null), null)
 })
+
+test('le widget « Urgences » : chaque bouton ouvre ce qu’il faut', () => {
+  assert.equal(urgenceDuChemin('urgences/appeler'), 'appeler')
+  assert.equal(urgenceDuChemin('urgences'), 'appeler')
+  assert.equal(urgenceDuChemin('urgences/prevenir'), 'prevenir')
+  assert.equal(urgenceDuChemin('urgences/contact'), 'contact')
+  assert.equal(urgenceDuChemin('urgences/autre'), 'appeler')
+  assert.equal(urgenceDuChemin('ouest'), null)
+  assert.equal(urgenceDuChemin('agenda/123'), null)
+})
+

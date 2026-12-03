@@ -9,6 +9,7 @@ import WidgetKit
 struct LotNidoo: WidgetBundle {
     var body: some Widget {
         Tendresse().body
+        UrgencesWidget()
         Organisation().body
         Jeux().body
         RendezVousDirect()

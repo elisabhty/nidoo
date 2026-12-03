@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import type { ModeUrgences } from './urgences'
 
 // Ce qu'un widget demande à l'onglet Organiser (Elisa, 21 novembre : « quand on ouvre, ça nous emmène que rien ») :
 // l'agenda, les tâches ou les courses, et parfois la fiche d'un événement. L'onglet n'est peut-être pas encore
@@ -120,3 +121,29 @@ export function useDemandeInviter(f: () => void) {
     }
   }, [])
 }
+
+// « Urgences » (le widget, Elisa, 3 déc.) : la Carte s'ouvre, et sa feuille « Urgences » sur ce que le bouton demande.
+let urgencesEnAttente: ModeUrgences | null = null
+const ecoutesUrgences = new Set<(m: ModeUrgences) => void>()
+
+export function demanderUrgences(m: ModeUrgences) {
+  urgencesEnAttente = m
+  for (const f of ecoutesUrgences) f(m)
+}
+
+export function useDemandeUrgences(f: (m: ModeUrgences) => void) {
+  const actuelle = useRef(f)
+  actuelle.current = f
+  useEffect(() => {
+    const prendre = (m: ModeUrgences) => {
+      urgencesEnAttente = null
+      actuelle.current(m)
+    }
+    if (urgencesEnAttente) prendre(urgencesEnAttente)
+    ecoutesUrgences.add(prendre)
+    return () => {
+      ecoutesUrgences.delete(prendre)
+    }
+  }, [])
+}
+

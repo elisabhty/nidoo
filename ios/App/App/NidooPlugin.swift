@@ -29,6 +29,7 @@ public class NidooPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "activiteFin", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "activites", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "choisirContact", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "urgences", returnType: CAPPluginReturnPromise),
     ]
 
     private static weak var actif: NidooPlugin?
@@ -504,6 +505,21 @@ extension NidooPlugin: EKEventEditViewDelegate {
         controller.dismiss(animated: true)
         appelCalendrier?.resolve(["action": action == .saved ? "ajoute" : "annule"])
         appelCalendrier = nil
+    }
+}
+
+extension NidooPlugin {
+    /// Le widget « Urgences » (VuesUrgences.swift) : le prénom de mon contact principal, pour « Prévenir Maman ».
+    /// Rien d'autre ne quitte l'appli : ni son numéro (l'appli le garde et ouvre Messages elle-même), ni les autres.
+    /// { principal: String | null }
+    @objc func urgences(_ call: CAPPluginCall) {
+        let nom = (call.getString("principal") ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        let d = Partage.reglages
+        if (d.string(forKey: "urgence_principal") ?? "") != nom {
+            if nom.isEmpty { d.removeObject(forKey: "urgence_principal") } else { d.set(nom, forKey: "urgence_principal") }
+            WidgetCenter.shared.reloadTimelines(ofKind: "NidooUrgences")
+        }
+        call.resolve()
     }
 }
 

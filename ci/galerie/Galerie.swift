@@ -265,6 +265,15 @@ struct Planche: View {
             // Où sont mes proches ? : une position approximative (le halo), un partage pour une heure ; sans carte
             Cadre(f: .systemLarge) { VueOu(e: avecCarte(discret, "grand-discret"), f: .systemLarge) }
             Cadre(f: .systemLarge) { VueOu(e: discret, f: .systemLarge) }
+        case 14:
+            // Urgences : en petit, en moyen (avec un contact principal, et sans), sur l'écran verrouillé
+            HStack(spacing: 24) {
+                Cadre(f: .systemSmall) { VueUrgences(e: EntreeUrgences(date: Date(), principal: "Maman"), f: .systemSmall) }
+                Cadre(f: .accessoryCircular) { VueUrgences(e: EntreeUrgences(date: Date(), principal: "Maman"), f: .accessoryCircular) }
+            }
+            Cadre(f: .systemMedium) { VueUrgences(e: EntreeUrgences(date: Date(), principal: "Maman"), f: .systemMedium) }
+            Cadre(f: .systemMedium) { VueUrgences(e: EntreeUrgences(date: Date(), principal: "Marie-Christine"), f: .systemMedium) }
+            Cadre(f: .systemMedium) { VueUrgences(e: EntreeUrgences(date: Date(), principal: nil), f: .systemMedium) }
         case 11:
             // L'activité en direct du prochain rendez-vous : écran verrouillé, île dynamique réduite puis ouverte
             VueRdvVerrou(genre: "rdv", s: rdv)
