@@ -1,4 +1,5 @@
-// Les numéros d'urgence (Elisa, 3 déc. : « pouvoir également mettre les téléphones d'urgence, genre 17, 18 ») :
+// Les numéros d'urgence (Elisa, 3 déc. : « pouvoir également mettre les téléphones d'urgence, genre 17, 18 »), derrière
+// le bouton « Urgences » de la Carte :
 // ceux de service-public.fr, gratuits et joignables 24 h/24. Le 114 se joint par SMS (pour qui ne peut pas parler ou
 // entendre). Le centre antipoison : celui de Paris, qu'on peut joindre de partout en France.
 import { lienAppel, lienMessage } from './telephone'
@@ -24,8 +25,10 @@ export const URGENCES: readonly Urgence[] = [
   { numero: '0140054848', nom: 'Centre antipoison', pour: 'Produit, plante ou médicament avalé', fond: '#F1EFF6', encre: '#5B5670' },
 ]
 
-/** Le lien : un appel, ou Messages pour le 114. */
-export const lienUrgence = (u: Urgence) => (u.sms ? lienMessage(u.numero) : lienAppel(u.numero))
+/** Le lien : un appel, ou Messages pour le 114 (avec, si on la connaît, l'adresse déjà écrite : « sms:114&body= »,
+ *  la forme que comprend l'iPhone). */
+export const lienUrgence = (u: Urgence, texte?: string | null) =>
+  u.sms ? `${lienMessage(u.numero)}${texte ? `&body=${encodeURIComponent(texte)}` : ''}` : lienAppel(u.numero)
 
 /** Ce que VoiceOver lit : « Appeler le 15, SAMU : un malaise, une urgence médicale ». */
 export function libelleUrgence(u: Urgence, affiche: string): string {

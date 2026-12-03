@@ -22,7 +22,6 @@ import { HousePicker } from '../components/pickers'
 import { PersonnageSheet, WidgetsSheet } from '../components/monPersonnage'
 import { MonAnniversaireSheet } from '../components/monAnniversaire'
 import { AppelerEcrire, MonNumeroSheet } from '../components/appeler'
-import { NumerosUrgence } from '../components/urgences'
 import { afficherNumero } from '../lib/telephone'
 import { jourMois, monAnniversaire } from '../lib/naissance'
 import { dateVersion, etatMaj, verifier } from '../lib/majDistance'
@@ -302,9 +301,6 @@ export default function Family({ onGuide }: { onGuide: () => void }) {
             </div>
           ) : <p role="status" className="groupe px-4 py-3 text-sous text-brume">Aucun proche ne correspond à cette recherche.</p>}
         </section>
-
-        {/* les numéros d'urgence, juste sous la famille (Elisa, 3 déc. : « genre 17, 18 ») */}
-        <NumerosUrgence />
 
 
         </>}

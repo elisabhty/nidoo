@@ -24,6 +24,7 @@ import type { Endroit, Member, Position, ReglagesPartage } from '../lib/types'
 import { EndroitSheet } from './endroits'
 import { RondAppel } from './appeler'
 import { EnRouteSheet } from './enRoute'
+import { BoutonUrgences, UrgencesSheet } from './urgences'
 import { IconeEndroit, PastilleEndroit } from './iconeEndroit'
 import { ChoixDuree, ConfidentialiteSheet, LienConfidentialite, MaPosition, PartageSheet, Tuile } from './maPosition'
 import { Avatar, Btn, Screen } from './ui'
@@ -248,6 +249,8 @@ export function OuEstPage({ onInviter }: { onInviter: () => void }) {
   const [fiche, setFiche] = useState<Endroit | 'nouvelle' | null>(null)
   const [arrivee, setArrivee] = useState<string | null>(null)
   const [enRoute, setEnRoute] = useState(false)
+  // « Urgences » : les numéros, et mon adresse à dire aux secours (Elisa, 3 déc.)
+  const [urgences, setUrgences] = useState(false)
   const cadreCarte = useRef<HTMLDivElement>(null)
   // la tête choisie : sa fiche est ouverte sur la carte, et sa ligne s'éclaire dans la liste (Elisa, 2 déc. : « pratique »)
   const [choisi, setChoisi] = useState<string | null>(null)
@@ -355,7 +358,14 @@ export function OuEstPage({ onInviter }: { onInviter: () => void }) {
   return (
     <>
     {/* « Où sont mes proches ? » (Elisa, 2 déc. : plutôt que « Ma famille sur la carte ») */}
-    <Screen title={'Où sont mes proches\u00a0?'} titreClasse="max-[389px]:text-[30px] max-[359px]:text-[26px]">
+    <Screen
+      title={'Où sont mes proches\u00a0?'}
+      // le bouton « Urgences » reste en haut à droite, même quand on descend : le titre lui laisse sa place
+      titreClasse="!pr-[128px] max-[389px]:text-[30px] max-[359px]:text-[26px]"
+      trailing={<BoutonUrgences onClick={() => setUrgences(true)} />}
+      titreBarre="Mes proches"
+      barreClasse="inset-x-[136px] max-[359px]:hidden"
+    >
       {/* la carte d'abord, et plus grande ; un passe-partout blanc comme les autres cartes de la page (Elisa,
           25 novembre : « améliore le cadre ») ; dedans, la 3D, ma position et le plein écran */}
       {/* un passe-partout plus fin (Elisa, 30 nov.) ; « ma position » sur la carte la remet aussi à jour : plus de
@@ -610,6 +620,7 @@ export function OuEstPage({ onInviter }: { onInviter: () => void }) {
       />
     )}
     {enRoute && <EnRouteSheet onClose={() => setEnRoute(false)} />}
+    {urgences && <UrgencesSheet onClose={() => setUrgences(false)} />}
     {feuille === 'partage' && (
       <PartageSheet
         moi={moi}

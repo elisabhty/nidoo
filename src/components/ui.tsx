@@ -66,7 +66,9 @@ export function AuDessus({ children }: { children: ReactNode }) {
   )
 }
 
-export function Screen({ title, trailing, leading, children, compact = false, titreClasse = '' }: { title: string; trailing?: ReactNode; leading?: ReactNode; children: ReactNode; compact?: boolean; titreClasse?: string }) {
+/** `titreBarre` et `barreClasse` : le petit titre de la barre quand on descend, plus court et plus serré quand un
+ *  grand bouton est à droite (« Urgences » sur la Carte : il ne passe plus dessous). */
+export function Screen({ title, trailing, leading, children, compact = false, titreClasse = '', titreBarre, barreClasse = 'inset-x-24' }: { title: string; trailing?: ReactNode; leading?: ReactNode; children: ReactNode; compact?: boolean; titreClasse?: string; titreBarre?: string; barreClasse?: string }) {
   const [scrolled, setScrolled] = useState(false)
   const titreHaut = !compact && !leading
   return (
@@ -80,7 +82,7 @@ export function Screen({ title, trailing, leading, children, compact = false, ti
       >
         <div className="relative flex h-[52px] items-center justify-between px-4">
           <div className="pointer-events-auto flex items-center gap-2">{leading}</div>
-          {compact ? <h1 className="absolute inset-x-20 truncate text-center text-corps font-bold tracking-[-0.2px]">{title}</h1> : <p aria-hidden="true" className={`absolute inset-x-24 truncate text-center text-corps font-semibold transition-opacity duration-200 ${scrolled ? 'opacity-100' : 'opacity-0'}`}>{title}</p>}
+          {compact ? <h1 className="absolute inset-x-20 truncate text-center text-corps font-bold tracking-[-0.2px]">{title}</h1> : <p aria-hidden="true" className={`absolute ${barreClasse} truncate text-center text-corps font-semibold transition-opacity duration-200 ${scrolled ? 'opacity-100' : 'opacity-0'}`}>{titreBarre ?? title}</p>}
           <div className="pointer-events-auto flex items-center gap-2">{trailing}</div>
         </div>
       </div>
