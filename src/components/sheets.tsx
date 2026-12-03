@@ -1187,7 +1187,7 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, titre0 
             </OptionEvt>
           )}
           <OptionEvt icone={MapPin} label="Lieu" valeur={lieu.trim()} ouvert={ouvert === 'lieu'} onToggle={() => deplier('lieu')}>
-            <ChampLieu value={lieu} onChange={setLieu} placeholder={categorieDe(kind).lieu} recents={lieuxConnus} endroits={state.endroits} />
+            <ChampLieu value={lieu} onChange={setLieu} placeholder={categorieDe(kind).lieu} recents={lieuxConnus} endroits={state.endroits} sansIcone remonter />
           </OptionEvt>
           <OptionEvt icone={Bell} label="Rappel" valeur={rappel ? libelleRappel(rappel, birthday || journee) : ''} ouvert={ouvert === 'rappel'} onToggle={() => deplier('rappel')}>
             <div className="flex flex-wrap gap-1.5" role="group" aria-label="Rappel">
@@ -1259,7 +1259,7 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, titre0 
 /** Une option de la fiche « Nouvel événement », repliée : son nom et un « + » ; remplie, ce qu'on a choisi. */
 function OptionEvt({ icone: I, label, valeur, ouvert, onToggle, children }: { icone: typeof CalendarDays; label: string; valeur: string; ouvert: boolean; onToggle: () => void; children: React.ReactNode }) {
   return (
-    <div>
+    <div data-remonter>
       <button type="button" onClick={onToggle} aria-expanded={ouvert} className="presse-ligne flex min-h-[44px] w-full items-center gap-3 text-left text-corps">
         <I size={19} strokeWidth={2.2} className="shrink-0 text-teinte" aria-hidden="true" />
         <span className="flex-1">{label}</span>
