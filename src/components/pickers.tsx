@@ -1,4 +1,4 @@
-import { Check, ChevronLeft, ChevronRight, Palette, ZoomIn, ZoomOut } from 'lucide-react'
+import { Check, ChevronRight, Palette, ZoomIn, ZoomOut } from 'lucide-react'
 import { useEffect, useId, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { COLOR_KEYS, COLORS, HOUSES, shopItem } from '../lib/data'
@@ -54,7 +54,10 @@ const DECOUPE_ROND = { WebkitMaskImage: '-webkit-radial-gradient(white, black)',
 
 /** Le portrait : la figurine dans son rond. Un toucher alterne le zoom du visage et la vue entière.
  *  Elle tient toujours dans le rond : en entier (même à sa plus grande taille), ou zoomée sur le visage. */
-function Portrait({ ed, color, size = 206 }: { ed: Perso_; color: string; size?: number }) {
+/** Le rond de l'aperçu. enfant : la figurine y prend toute sa place, comme un adulte dans le sien (Elisa, 3 déc. :
+ *  « agrandir le personnage dans le cercle, il est beaucoup trop petit ») ; ailleurs, un enfant y paraît plus petit
+ *  qu'un adulte. */
+function Portrait({ ed, color, size = 206, enfant = false }: { ed: Perso_; color: string; size?: number; enfant?: boolean }) {
   const { look, mine, zoom } = ed
   const c = COLORS[color] ?? COLORS.lavande
   const R = CH / CW
@@ -76,7 +79,8 @@ function Portrait({ ed, color, size = 206 }: { ed: Perso_; color: string; size?:
   const D = size * 0.9
   const hautMax = D * 0.83
   const plusGrand = 1 + 4 * 0.035
-  const wf = Math.min((hautMax / (R * plusGrand)) * (AGE_SCALE[look.a] ?? 1) * echelleTaille(look), hautMax / (R * (1 + over)))
+  const age = enfant ? 1 : AGE_SCALE[look.a] ?? 1
+  const wf = Math.min((hautMax / (R * plusGrand)) * age * echelleTaille(look), hautMax / (R * (1 + over)))
   const he = wf * R * (1 + over)
   const left = (D - wf) / 2, top = D * 0.92 - he
   const ox = (bx + bs / 2) * wf, oy = (R * over + by + bs / 2) * wf
@@ -147,9 +151,12 @@ function Curseur({ label, gauche, droite, valeur, noms, onChange }: { label: str
 }
 
 /** Tout ce qu'on peut choisir : la figurine (par catégorie et couleur de peau), sa taille, les détails, le fond. */
-function PersoOptions({ ed, color, setColor, owned = [], pres }: { ed: Perso_; color: string; setColor: (v: string) => void; owned?: string[]; pres?: Presentation }) {
+function PersoOptions({ ed, color, setColor, owned = [], pres, enfant = false }: { ed: Perso_; color: string; setColor: (v: string) => void; owned?: string[]; pres?: Presentation; enfant?: boolean }) {
   const { look, mine, group, set, tune, pick } = ed
-  const peaux = peauxDe(mine)
+  // un enfant à ajouter : pas de « Femme » ni d'« Homme » (Elisa, 3 déc.)
+  const groupes = enfant ? GROUPS.filter((g) => g.key === 'fille' || g.key === 'garcon' || g.key === 'bebe') : GROUPS
+  // les teints, du plus clair au plus foncé (Elisa, 3 déc.) ; le sien (0) à sa place dans la suite
+  const peaux = [...peauxDe(mine)].sort((a, b) => b.lab[0] - a.lab[0])
   const peau = peauOf(mine, look)
   const [section, setSection] = useState<'personnage'|'details'|'fond'>('personnage')
   const [tab, setTab] = useState<'cheveux' | 'visage' | 'lunettes' | 'maquillage'>('cheveux')
@@ -177,34 +184,12 @@ function PersoOptions({ ed, color, setColor, owned = [], pres }: { ed: Perso_; c
   )
   const galerie = useRef<HTMLDivElement>(null)
   const galerieId = useId()
-  const [restants, setRestants] = useState(Math.max(0, list.length - 5))
-  const compter = () => {
-    const el = galerie.current
-    if (!el) return
-    const bord = el.getBoundingClientRect().right
-    let vus = 0
-    Array.from(el.children).forEach((carte, i) => {
-      if (carte.getBoundingClientRect().right <= bord + 1) vus = i + 1
-    })
-    setRestants(Math.max(0, list.length - vus))
-  }
+  // « Tout afficher » (Elisa, 3 déc.) : toutes les figurines de la catégorie, cinq par ligne ; sinon une seule ligne,
+  // qui défile au doigt
+  const [tout, setTout] = useState(false)
   useEffect(() => {
-    const el = galerie.current
-    if (!el) return
-    el.scrollTo({ left: 0, behavior: 'instant' })
-    compter()
-    const ro = new ResizeObserver(compter)
-    ro.observe(el)
-    return () => ro.disconnect()
-  }, [group, section]) // eslint-disable-line react-hooks/exhaustive-deps
-  const avancer = () => {
-    tap()
-    const el = galerie.current
-    if (!el) return
-    const behavior = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'
-    if (!restants) el.scrollTo({ left: 0, behavior })
-    else el.scrollBy({ left: el.clientWidth + 4, behavior })
-  }
+    galerie.current?.scrollTo({ left: 0, behavior: 'instant' })
+  }, [group, section])
   const titre = (t: string) => <p className="mb-2 mt-5 px-1 text-note font-semibold uppercase tracking-[0.02em] text-brume">{t}</p>
   const accs = ACCESSORIES.map((a, i) => ({ a, i })).filter(({ a, i }) => i && owned.includes(`mode:${a}`))
   const anneau = (on: boolean) => (on ? '0 0 0 2.5px #FFFFFF, 0 0 0 4.5px #7A5AE0' : 'inset 0 0 0 1px rgba(29,26,43,0.12)')
@@ -257,15 +242,23 @@ function PersoOptions({ ed, color, setColor, owned = [], pres }: { ed: Perso_; c
       </div>
       <div id={`perso-panel-${galerieId}`} role="tabpanel" aria-label={section === 'personnage' ? 'Personnage' : section === 'details' ? 'Détails' : 'Fond'}>
       {section === 'personnage' && <>
-      <Segments value={group} onChange={(g) => ed.setGroup(g)} options={GROUPS} />
+      <Segments value={group} onChange={(g) => ed.setGroup(g)} options={groupes} />
 
-      <div className="mb-2 mt-4 flex items-center justify-between px-1"><p className="text-sous font-semibold">Teint</p><span className="text-note text-brume">Aperçu en direct</span></div>
+      <p className="mb-2 mt-4 px-1 text-sous font-semibold">Teint</p>
       <div className="flex flex-wrap gap-1" role="group" aria-label="Couleur de peau">
         {peaux.map(skin => <button key={skin.t} onClick={() => chooseSkin(skin.t)} aria-pressed={peau === skin.t} aria-label={`${nomPeau(skin.lab[0])}${skin.t === 0 ? ' · teint d’origine' : ''}`} className="presse flex h-11 w-11 items-center justify-center rounded-full"><span className="block h-8 w-8 rounded-full" style={{background:labHex(skin.lab),boxShadow:anneau(peau === skin.t)}} /></button>)}
       </div>
-      <p className="mb-2 mt-4 px-1 text-sous font-semibold">Choisis ton personnage</p>
-      <div className="mt-3 flex items-stretch gap-2">
-        <div ref={galerie} id={galerieId} onScroll={compter} className="no-bar flex min-w-0 flex-1 snap-x snap-mandatory gap-0.5 overflow-x-auto p-1" role="group" aria-label="Galerie de personnages">
+      <div className="mb-1 mt-4 flex min-h-11 items-center justify-between gap-3 px-1">
+        <p className="text-sous font-semibold">Personnage</p>
+        {list.length > 5 && (
+          <button type="button" onClick={() => (tap(), setTout((v) => !v))} aria-controls={galerieId} aria-expanded={tout} className="presse -mr-1 flex min-h-11 items-center gap-0.5 rounded-lg px-1 text-sous font-semibold text-teinte-fonce">
+            {tout ? 'Afficher moins' : 'Tout afficher'}
+            <ChevronRight size={17} strokeWidth={2.4} aria-hidden="true" className={`transition-transform duration-200 ${tout ? '-rotate-90' : ''}`} />
+          </button>
+        )}
+      </div>
+      <div>
+        <div ref={galerie} id={galerieId} className={tout ? 'grid grid-cols-5 gap-1 p-1' : 'no-bar flex min-w-0 snap-x snap-mandatory gap-1 overflow-x-auto p-1'} role="group" aria-label="Galerie de personnages">
         {list.map((p) => {
           const on = p.id === mine.id
           const img = on ? persoImg(p, peau) : persoImg(p, 0)
@@ -275,7 +268,7 @@ function PersoOptions({ ed, color, setColor, owned = [], pres }: { ed: Perso_; c
               onClick={() => pick(p)}
               aria-pressed={on}
               aria-label={p.label}
-              style={{ flexBasis: 'calc((100% - 8px) / 5)', minWidth: 44 }}
+              style={tout ? undefined : { flexBasis: 'calc((100% - 16px) / 5)', minWidth: 44 }}
               className={`presse relative shrink-0 snap-start overflow-hidden rounded-[12px] px-0.5 pb-1 pt-2 transition-shadow ${on ? 'bg-teinte-doux ring-[2.5px] ring-inset ring-teinte' : 'bg-carte'}`}
             >
               <img src={img} alt="" loading="lazy" draggable={false} className="block aspect-[300/440] w-full select-none" />
@@ -289,30 +282,8 @@ function PersoOptions({ ed, color, setColor, owned = [], pres }: { ed: Perso_; c
         })}
       </div>
 
-      <button onClick={avancer} aria-controls={galerieId} className="presse flex w-[96px] shrink-0 items-center justify-center gap-1 rounded-[16px] bg-teinte-doux px-1.5 text-center text-[11px] font-semibold leading-[14px] text-teinte-fonce">
-        {restants > 0 ? <><span>Voir les {restants}<br />autres personnages</span><ChevronRight size={16} className="perso-arrow shrink-0" aria-hidden="true" /></> : <><span>Revenir<br />au début</span><ChevronLeft size={16} className="shrink-0" aria-hidden="true" /></>}
-      </button>
       </div>
 
-      {titre('Taille et morphologie')}
-      <div className="groupe space-y-4 px-4 pb-4 pt-3.5">
-        <Curseur
-          label="Taille"
-          gauche="Plus petite"
-          droite="Plus grande"
-          valeur={look.G || 5}
-          noms={['Toute petite', 'Petite', 'Plutôt petite', 'Un peu petite', 'Moyenne', 'Un peu grande', 'Plutôt grande', 'Grande', 'Très grande']}
-          onChange={(v) => ed.corps({ G: v === 5 ? 0 : v })}
-        />
-        <Curseur
-          label="Silhouette"
-          gauche="Plus fine"
-          droite="Plus ronde"
-          valeur={look.L || 5}
-          onChange={(v) => ed.corps({ L: v === 5 ? 0 : v })}
-        />
-      </div>
-      <p className="mt-2 px-1 text-note text-brume">Comme tu en as envie : ton personnage change en direct.</p>
 
       </>}
       {section === 'details' && <>
@@ -408,6 +379,24 @@ function PersoOptions({ ed, color, setColor, owned = [], pres }: { ed: Perso_; c
           </>
         )}
       </div>
+      {titre('Morphologie')}
+      <div className="groupe space-y-4 px-4 pb-4 pt-3.5">
+        <Curseur
+          label="Taille"
+          gauche="Plus petite"
+          droite="Plus grande"
+          valeur={look.G || 5}
+          noms={['Toute petite', 'Petite', 'Plutôt petite', 'Un peu petite', 'Moyenne', 'Un peu grande', 'Plutôt grande', 'Grande', 'Très grande']}
+          onChange={(v) => ed.corps({ G: v === 5 ? 0 : v })}
+        />
+        <Curseur
+          label="Silhouette"
+          gauche="Plus fine"
+          droite="Plus ronde"
+          valeur={look.L || 5}
+          onChange={(v) => ed.corps({ L: v === 5 ? 0 : v })}
+        />
+      </div>
       {accs.length > 0 && (
         <>
           {titre('De la boutique')}
@@ -477,21 +466,24 @@ function NameField({ name, setName, placeholder }: { name: string; setName: (v: 
 /** Les noms des fonds de portrait, dits à VoiceOver avec leurs accents. */
 const NOMS_FONDS: Record<string, string> = { peche: 'pêche', lavande: 'lavande', menthe: 'menthe', ciel: 'ciel', soleil: 'soleil', rose: 'rose', sauge: 'sauge', corail: 'corail' }
 
-export function ProfilePicker({ name, setName, avatar, setAvatar, color, setColor, placeholder = 'Ton prénom ou ton surnom', owned = [] }: ProfileProps) {
+/** Le personnage dans une fenêtre (Famille : le mien, ou celui d'un enfant). Le prénom à côté de l'aperçu, « Prénom * »,
+ *  sans phrase d'explication (Elisa, 3 déc. : « les personnages doivent être au centre de l'expérience, pas les
+ *  textes »). enfant : les catégories des enfants, et l'aperçu à leur échelle. */
+export function ProfilePicker({ name, setName, avatar, setAvatar, color, setColor, placeholder = 'Ton prénom ou ton surnom', owned = [], enfant = false }: ProfileProps & { enfant?: boolean }) {
   const ed = usePerso(avatar, setAvatar)
   const nameId = useId()
   return (
     <>
       <div className="sticky top-0 z-10 -mx-5 mb-4 flex items-center gap-3 border-b border-trait bg-fond px-5 pb-4">
-        <Portrait ed={ed} color={color} size={148} />
+        <Portrait ed={ed} color={color} size={148} enfant={enfant} />
         <div className="min-w-0 flex-1">
-          <ChampRequis id={nameId} compact label={placeholder.startsWith('Son') ? 'Son prénom' : 'Ton prénom ou surnom'} aide={aidePrenom(placeholder)}>
-            <input id={nameId} required aria-describedby={`${nameId}-aide`} autoComplete="given-name" enterKeyHint="done" className={`${CHAMP_REQUIS} font-rond text-titre3 placeholder:font-sans placeholder:text-corps placeholder:font-normal placeholder:text-pale`} placeholder={exemplePrenom(placeholder)} maxLength={24} value={name} onChange={e => setName(e.target.value)} />
+          <ChampRequis id={nameId} compact etoile label={enfant || placeholder.startsWith('Son') ? 'Prénom' : 'Ton prénom ou surnom'}>
+            <input id={nameId} required autoComplete="given-name" enterKeyHint="done" className={`${CHAMP_REQUIS} font-rond text-titre3 placeholder:font-sans placeholder:text-corps placeholder:font-normal placeholder:text-pale`} placeholder={exemplePrenom(placeholder)} maxLength={24} value={name} onChange={e => setName(e.target.value)} />
           </ChampRequis>
         </div>
       </div>
       <div>
-        <PersoOptions ed={ed} color={color} setColor={setColor} owned={owned} />
+        <PersoOptions ed={ed} color={color} setColor={setColor} owned={owned} enfant={enfant} />
       </div>
     </>
   )

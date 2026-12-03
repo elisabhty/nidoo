@@ -920,27 +920,35 @@ export const confirmerAchat = (nom: string, cout: number) =>
 
 /** Un champ obligatoire, présenté partout pareil (dossier, événement, prénom, maison) : son nom à gauche,
  *  « Obligatoire » à droite, un cadre teinté, et une ligne qui dit ce qu'il débloque. */
-export function ChampRequis({ id, label, aide, children, className = '', compact = false, erreur }: { id: string; label: string; aide: string; children: ReactNode; className?: string; compact?: boolean
+export function ChampRequis({ id, label, aide, children, className = '', compact = false, erreur, etoile = false }: { id: string; label: string; aide?: string; children: ReactNode; className?: string; compact?: boolean
   /** Ce qui ne va pas (« ce nom est déjà pris ») : dit à la place de l'aide, en orange. */
-  erreur?: string | null }) {
+  erreur?: string | null
+  /** « Prénom * » : une étoile après le nom du champ, plutôt que le mot « Obligatoire » à droite (Elisa, 3 déc.) */
+  etoile?: boolean }) {
   return (
     <div className={className}>
       <div className="mb-1.5 flex items-baseline justify-between gap-3 px-1">
         <label htmlFor={id} className={`${compact ? 'text-sous' : 'text-corps'} font-semibold text-encre`}>
           {label}
+          {etoile && (
+            <>
+              <span aria-hidden="true"> *</span>
+              <span className="sr-only"> (obligatoire)</span>
+            </>
+          )}
         </label>
-        <span className="text-note text-brume">Obligatoire</span>
+        {!etoile && <span className="text-note text-brume">Obligatoire</span>}
       </div>
       <div className={`overflow-hidden rounded-[14px] border bg-carte focus-within:ring-2 ${erreur ? 'border-peche focus-within:border-peche focus-within:ring-peche/15' : 'border-[#E3DFEB] focus-within:border-teinte focus-within:ring-teinte/15'}`}>{children}</div>
       {erreur ? (
         <p id={`${id}-aide`} role="alert" className="anim-entre mt-1.5 px-1 text-note font-semibold text-peche-fonce">
           {erreur}
         </p>
-      ) : (
+      ) : aide ? (
         <p id={`${id}-aide`} className="mt-1.5 px-1 text-note text-brume">
           {aide}
         </p>
-      )}
+      ) : null}
     </div>
   )
 }

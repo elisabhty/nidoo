@@ -20,7 +20,7 @@ export function PetitSheet({ depart, onClose }: { depart: Petit; onClose: () => 
   const [petit, setPetit] = useState(depart)
   return (
     <Sheet
-      title={petit.m ? petit.m.display_name : 'Un enfant ou un bébé'}
+      title={petit.m ? petit.m.display_name : 'Ajouter un enfant'}
       onClose={onClose}
       tall
       footer={
@@ -33,11 +33,12 @@ export function PetitSheet({ depart, onClose }: { depart: Petit; onClose: () => 
             if (ok) onClose()
           }}
         >
-          {petit.m ? 'Enregistrer' : 'Ajouter à la maison'}
+          {petit.m ? 'Enregistrer' : 'Ajouter à la famille'}
         </Btn>
       }
     >
-      {!petit.m && <p className="-mt-1 mb-3 text-center text-sous text-brume">Il ou elle vivra dans le jardin avec vous ; la famille donnera son humeur et lui enverra des câlins.</p>}
+      {/* (Elisa, 3 déc. : des textes courts, le personnage au centre) */}
+      {!petit.m && <p className="-mt-1 mb-3 text-center text-sous text-brume">Un petit membre de plus dans notre jardin.</p>}
       <ProfilePicker
         name={petit.name}
         setName={(v) => setPetit((x) => ({ ...x, name: v }))}
@@ -47,6 +48,7 @@ export function PetitSheet({ depart, onClose }: { depart: Petit; onClose: () => 
         setColor={(v) => setPetit((x) => ({ ...x, color: v }))}
         placeholder="Son prénom"
         owned={state.owned}
+        enfant
       />
     </Sheet>
   )
