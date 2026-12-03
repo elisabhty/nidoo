@@ -41,8 +41,8 @@ export function CeSoir({ go }: { go: (t: Go) => void }) {
     <section className="mx-4 mt-[17px]" aria-labelledby="home-ce-soir">
       <div className="mb-2 flex flex-wrap items-center justify-between gap-x-2 px-1">
         <h2 id="home-ce-soir" className="font-rond text-titre3">{demain ? 'Demain' : 'Ce soir'}, on mange quoi{' '}?</h2>
-        <button type="button" onClick={() => setToutes(true)} className="presse min-h-11 rounded-lg px-1 text-note font-bold text-teinte-fonce" aria-label="Tout voir : toutes les recettes">
-          Tout voir
+        <button type="button" onClick={() => setToutes(true)} className="presse min-h-11 rounded-lg px-1 text-note font-bold text-teinte-fonce" aria-label="Toutes les recettes">
+          Recettes
         </button>
       </div>
       <div className="flex items-center gap-1 rounded-groupe bg-carte p-2 pr-2.5 shadow-carte">

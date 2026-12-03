@@ -1,7 +1,7 @@
 import { Camera, Check, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { effacerBrouillon, garderBrouillon, idBrouillonQuestion, lireBrouillonQuestion, surBrouillons } from '../lib/brouillons'
-import { challengeOfDay, questionOfDay } from '../lib/data'
+import { challengeOfDay, DEFI_PHOTO_COURT, questionOfDay } from '../lib/data'
 import { success, tap } from '../lib/haptic'
 import { MOT_ESSAIS } from '../lib/parties'
 import { useHome } from '../lib/store'
@@ -45,19 +45,20 @@ export function DefisDuJour({ avent, onOpen, enHaut = false }: { avent: null | {
     }
   }, [idBrouillon, question])
 
-  const lignes: { k: Defi; art: string; titre: string; texte: string; fait: boolean; etoiles: number; aide?: string }[] = [
-    { k: 'question', art: 'picto-bulle', titre: 'Question du jour', texte: q.text, fait: repondu, etoiles: 2, aide: repondu ? (autres ? `${autres} réponse${autres > 1 ? 's' : ''} à lire` : 'Réponse envoyée') : questionEnBrouillon ? 'Reprendre ta réponse' : undefined },
-    { k: 'photo', art: 'picto-photo', titre: 'Défi photo', texte: photo, fait: photoFaite, etoiles: 3, aide: photosAutres ? `${photosAutres} photo${photosAutres > 1 ? 's' : ''} à voir` : undefined },
+  // texte : en quelques mots sur la carte (Elisa, 3 déc.) ; entier : la question ou le défi complet, pour VoiceOver
+  const lignes: { k: Defi; art: string; titre: string; texte: string; entier?: string; fait: boolean; etoiles: number; aide?: string }[] = [
+    { k: 'question', art: 'picto-bulle', titre: 'Question du jour', texte: q.court, entier: q.text, fait: repondu, etoiles: 2, aide: repondu ? (autres ? `${autres} réponse${autres > 1 ? 's' : ''} à lire` : 'Réponse envoyée') : questionEnBrouillon ? 'Reprendre ta réponse' : undefined },
+    { k: 'photo', art: 'picto-photo', titre: 'Défi photo', texte: DEFI_PHOTO_COURT[photo] ?? photo, entier: photo, fait: photoFaite, etoiles: 3, aide: photosAutres ? `${photosAutres} photo${photosAutres > 1 ? 's' : ''} à voir` : undefined },
     {
       k: 'mot',
       // les lettres en carré (MOT / ? ? et la loupe) : la bande d'origine, toute en largeur, devenait minuscule et coupée
       art: 'jeu-mot-carre',
       titre: 'Mot mystère',
-      texte: !monMot ? 'Un mot à deviner' : monMot.trouve ? `Trouvé en ${monMot.motifs.length} essai${monMot.motifs.length > 1 ? 's' : ''}` : motFini ? 'Pas trouvé aujourd’hui, à demain !' : `${monMot.motifs.length} essai${monMot.motifs.length > 1 ? 's' : ''} sur ${MOT_ESSAIS}`,
+      texte: !monMot ? 'À toi de deviner' : monMot.trouve ? `Trouvé en ${monMot.motifs.length} essai${monMot.motifs.length > 1 ? 's' : ''}` : motFini ? 'Pas trouvé aujourd’hui, à demain !' : `${monMot.motifs.length} essai${monMot.motifs.length > 1 ? 's' : ''} sur ${MOT_ESSAIS}`,
       fait: motFini,
       etoiles: 2,
     },
-    ...(avent ? [{ k: 'avent' as const, art: 'avent-sapin-mini', titre: 'Calendrier de l’Avent', texte: avent.aOuvrir ? 'La case du jour t’attend' : 'Case du jour ouverte', fait: !avent.aOuvrir, etoiles: avent.etoiles }] : []),
+    ...(avent ? [{ k: 'avent' as const, art: 'avent-sapin-mini', titre: 'Calendrier de l’Avent', texte: avent.aOuvrir ? 'Ouvre ta case' : 'Case du jour ouverte', fait: !avent.aOuvrir, etoiles: avent.etoiles }] : []),
   ]
   const faits = lignes.filter((l) => l.fait).length
   const aGagner = lignes.filter((l) => !l.fait).reduce((n, l) => n + l.etoiles, 0)
@@ -69,7 +70,7 @@ export function DefisDuJour({ avent, onOpen, enHaut = false }: { avent: null | {
         {/* où on en est : ce qu'il reste à gagner, puis « 2 sur 3 » */}
         {!tousFaits && (
           <span className="flex shrink-0 items-center gap-1 text-note font-bold text-brume">
-            {faits ? `${faits}/${lignes.length} réalisés` : <>{aGagner} <Art name="picto-etoile" size={13} /> à gagner<span className="max-[359px]:hidden">&nbsp;aujourd’hui</span></>}
+            {faits ? `${faits}/${lignes.length} réalisés` : `${aGagner} étoile${aGagner > 1 ? 's' : ''} à gagner`}
           </span>
         )}
       </div>
@@ -98,13 +99,13 @@ export function DefisDuJour({ avent, onOpen, enHaut = false }: { avent: null | {
               key={l.k}
               type="button"
               onClick={() => (tap(), onOpen(l.k))}
-              aria-label={[l.titre, l.texte, l.aide, l.fait ? 'Terminé' : `${l.etoiles} étoiles à gagner`].filter(Boolean).join('. ')}
+              aria-label={[l.titre, l.entier ?? l.texte, l.aide, l.fait ? 'Terminé' : `${l.etoiles} étoiles à gagner`].filter(Boolean).join('. ')}
               className={`maison-defi maison-defi-${l.k} presse ${l.fait ? 'maison-defi-fait' : ''}`}
             >
-              <span className="maison-defi-visuel" aria-hidden="true"><Art name={l.art} size={l.k === 'mot' ? 42 : 38} /></span>
+              <span className="maison-defi-visuel" aria-hidden="true"><Art name={l.art} size={l.k === 'mot' ? 34 : 30} /></span>
               <span className="min-w-0">
                 <span className="maison-defi-titre">{l.titre}</span>
-                <span className="maison-defi-detail mt-0.5 line-clamp-3 text-legende font-semibold leading-snug">{l.aide ?? l.texte}</span>
+                <span className="maison-defi-detail mt-0.5 line-clamp-2 text-legende font-semibold leading-snug">{l.aide ?? l.texte}</span>
               </span>
               {l.fait ? (
                 <span className="maison-defi-etat" aria-hidden="true"><Check size={14} strokeWidth={3} /></span>

@@ -12,7 +12,7 @@ import { cleSemaine, laSemaine, momentDeLaSemaine, resumeSemaine, type Semaine }
 import { reglerModeSimple, useConfort } from '../lib/confort'
 import { useHome } from '../lib/store'
 import type { FamEvent, Member } from '../lib/types'
-import { dayLabel, isToday, nextOccurrence, todayKey } from '../lib/util'
+import { dayLabel, nextOccurrence, todayKey } from '../lib/util'
 import { WIDGETS } from '../lib/widgets'
 import { useUnseenDrawings } from './drawing'
 import { Art, Avatar, Btn, Sheet, Volet } from './ui'
@@ -160,16 +160,7 @@ export function CarteDuMoment({ onAction, onPresence, place }: { onAction: (a: A
       go: () => onAction({ k: 'semaine' }),
     })
   if (!repos) {
-    // chaque jour, dès minuit, jusqu'à « Partager mon humeur » ou « Plus tard » (le rituel passe avant le reste)
-    if (!isToday(me.mood_at) && vu('humeur') !== todayKey())
-      cartes.push({
-        k: 'humeur',
-        titre: 'Comment te sens-tu aujourd’hui ?',
-        texte: 'Un petit geste pour donner de tes nouvelles à tes proches.',
-        visuel: <img src="./art/stickers/panda-heureux.webp" alt="" className="h-10 w-10 object-contain" />,
-        cta: { label: 'Partager mon humeur', go: () => (ranger('humeur', todayKey()), onAction({ k: 'humeur' })) },
-        plusTard: () => ranger('humeur', todayKey()),
-      })
+    // (son humeur n'est plus une carte du moment : c'est une ligne de « Ton quotidien », toujours là — 3 déc.)
     const natif = Capacitor.isNativePlatform() || import.meta.env.MODE === 'demo'
     if (natif && (notifs === null || (notifs === 'plus-tard' && vu('notifs-plus-tard') !== todayKey())))
       cartes.push({
@@ -239,11 +230,6 @@ export function CarteDuMoment({ onAction, onPresence, place }: { onAction: (a: A
   // avant d'être dessinée : l'accueil sait tout de suite s'il y a quelque chose à retenir (rien ne bouge au lancement)
   const presente = !!carte
   useLayoutEffect(() => onPresence?.(presente), [presente]) // eslint-disable-line react-hooks/exhaustive-deps
-  // une humeur donnée ailleurs (le portrait en haut) : la carte d'humeur se range aussi
-  useEffect(() => {
-    if (isToday(me.mood_at) && carte?.k === 'humeur') setRepos(true)
-  }, [me.mood_at]) // eslint-disable-line react-hooks/exhaustive-deps
-
   return (
     <Volet ouvert={!!carte}>
       {montree && (

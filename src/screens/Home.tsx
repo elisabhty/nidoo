@@ -1,4 +1,4 @@
-import { CalendarDays, Check, ChevronRight, ListChecks, MessageCircleHeart, UserRoundPlus } from 'lucide-react'
+import { CalendarDays, ChevronRight, CircleCheck, MessageCircleHeart, Smile, UserRoundPlus } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useAvent } from '../components/avent'
 import { DefisDuJour, QuestionSheet } from '../components/defis'
@@ -21,23 +21,22 @@ import { PersonnageSheet, WidgetsSheet } from '../components/monPersonnage'
 import { useConfort } from '../lib/confort'
 import { surRituel } from '../lib/rituels'
 import { StarsSheet } from '../components/stars'
-import { Art, Avatar, choisir, Etoiles, montrerDans, Volet } from '../components/ui'
+import { Smiley } from '../components/Smiley'
+import { Art, Avatar, choisir, Etoiles, montrerDans } from '../components/ui'
 import type { AventAction } from '../lib/avent'
-import { challengeOfDay } from '../lib/data'
+import { challengeOfDay, MOODS } from '../lib/data'
 import { demanderInviter, demanderOrganiser } from '../lib/demandes'
-import { detailTache, tacheALAccueil } from '../lib/accueil'
 import { attentionsEnAttente } from '../lib/attentions'
-import { bravo } from '../lib/fete'
-import { feel, select, success, tap } from '../lib/haptic'
+import { feel, select, tap } from '../lib/haptic'
 import { shareInvite } from '../lib/share'
 import { codeValable, voitLeCode } from '../lib/invitation'
-import { homeStories, type HomeStory } from '../lib/homeStories'
+import { homeStories } from '../lib/homeStories'
 import { actionsAPreparer, preparationsParEvenement } from '../lib/lienTaches'
 import { GAMES } from '../lib/jeux'
 import { PARTIES } from '../lib/parties'
 import { useHome } from '../lib/store'
 import { CeSoir } from '../components/ceSoir'
-import type { Drawing, FamEvent, ListItem, Member } from '../lib/types'
+import type { Drawing, FamEvent, Member } from '../lib/types'
 import { familyLabel, finDe, greeting, isToday, nextOccurrence, season, todayKey } from '../lib/util'
 import { plantOf } from '../lib/data'
 import type { Go } from '../App'
@@ -66,7 +65,8 @@ type TuileLieu = {
   k: Exclude<Lieu['k'], 'avent'>
   label: string
   icon: ReactNode
-  etat: string
+  /** une pastille seulement quand quelque chose attend */
+  etat?: string
   /** l'état dit en entier pour VoiceOver, quand la pastille est raccourcie */
   etatLong?: string
   statut: 'disponible' | 'a-toi' | 'a-faire' | 'termine'
@@ -159,77 +159,14 @@ export default function Home({ go, ouvrirPublication, active = true }: { go: (t:
   const histoires = homeStories(state, me.id, prochain)
   const evenementAvenir = histoires.find((h) => h.kind === 'evenement')
   const aPreparer = evenementAvenir?.event ? preparationsParEvenement(state.items).get(evenementAvenir.event.id) ?? 0 : 0
-  const nouvelle = histoires.find((h) => h.kind === 'photo' || h.kind === 'message')
-  const publicationId = nouvelle?.publicationId
   const taches = state.items.filter((i) => i.kind === 'tache' && !i.done)
-  // la tâche qu'on peut cocher d'ici : la seule de la liste, sinon la plus récente des miennes (lib/accueil.ts)
-  const { tache, autres: autresTaches } = tacheALAccueil(taches, me.id) ?? { tache: undefined, autres: 0 }
-  // une tâche cochée d'ici : la suivante prend sa place en fondu (rien ne clignote)
-  const cochees = useRef(0)
-  const cocherTache = (t: ListItem) => {
-    cochees.current += 1
-    void run((a) => a.toggleItem(t, me.id), undefined, (st) => ({ ...st, items: st.items.map((i) => (i.id === t.id ? { ...i, done: true, done_by: me.id } : i)) }))
-  }
+  const humeurDuJour = isToday(me.mood_at) && me.mood ? MOODS.find((x) => x.key === me.mood) : undefined
   const organiser = (seg: 'agenda' | 'tache', tache?: string) => {
     demanderOrganiser({ seg, tache })
     go('organiser', !tache)
   }
   const lieux = useLieux(aventAction)
   const care = useCare(() => lieux.open({ k: 'centre', achat: { article: 'croquettes', retour: 'Retour à Maison' } }))
-  // « À retenir » : seulement quand il y a quelque chose (une attention, une date proche, des tâches, une nouvelle)
-  const [momentPresent, setMomentPresent] = useState(false)
-  const lignesPourToi: ReactNode[] = [
-    ...(evenementAvenir || simple
-      ? [
-          <LigneMaison
-            key="agenda"
-            titre={evenementAvenir?.title ?? 'Agenda'}
-            detail={evenementAvenir ? [evenementAvenir.label, aPreparer ? actionsAPreparer(aPreparer) : ''].filter(Boolean).join(' · ') : 'Voir les dates de la famille'}
-            // la date se lit d'un coup d'œil : une petite feuille de calendrier, le mois et le jour
-            icone={evenementAvenir?.at ? <FeuilleDate d={evenementAvenir.at} /> : <CalendarDays size={20} />}
-            teinte="peche"
-            onClick={() => {
-              if (!evenementAvenir?.event) return organiser('agenda')
-              setSheet({ k: 'evenement', e: evenementAvenir.event, at: evenementAvenir.at })
-            }}
-          />,
-        ]
-      : []),
-    ...(!simple && taches.length > 0
-      ? [tache ? (
-          // une tâche qu'on coche d'ici, sans passer par Organiser
-          <LigneTache
-            // (une tâche cochée qui reviendrait — l'envoi a échoué — revient neuve, pas encore cochée)
-            key={`tache-${tache.id}-${cochees.current}`}
-            titre={tache.title}
-            detail={detailTache(tache, autresTaches, me.id, members)}
-            // la seule tâche, avec d'autres lignes autour : elle se replie d'abord (rien ne saute)
-            replie={!autresTaches && (momentPresent || !!evenementAvenir || (!!nouvelle && !!publicationId))}
-            arrive={cochees.current > 0}
-            onOuvrir={() => organiser('tache', tache.id)}
-            onFaite={() => cocherTache(tache)}
-          />
-        ) : (
-          <LigneMaison
-            key="taches"
-            titre={`${taches.length} tâches à faire`}
-            detail="À faire · La liste de la maison"
-            icone={<ListChecks size={20} />}
-            teinte="menthe"
-            onClick={() => organiser('tache')}
-            arrive={cochees.current > 0}
-          />
-        )]
-      : []),
-    ...(!simple && nouvelle && publicationId
-      ? [<LigneMaison key="fil" titre={nouvelle.title} detail={`Dans le fil · ${nouvelle.label}`} icone={<PortraitNouvelle h={nouvelle} />} teinte="lavande" onClick={() => ouvrirPublication(publicationId)} />]
-      : []),
-  ]
-  const aRetenir = momentPresent || lignesPourToi.length > 0
-  // « Pour toi » qui se replie (la dernière tâche cochée) garde ses lignes dessinées le temps de se fermer : rien ne saute
-  const dernieresLignes = useRef<ReactNode[]>([])
-  if (aRetenir) dernieresLignes.current = lignesPourToi
-  const lignesMontrees = aRetenir ? lignesPourToi : dernieresLignes.current
   // les trois lieux de la maison, chacun avec un mot sur ce qui l'attend
   const aujourdHui = todayKey()
   const nourri = state.cares.some((c) => c.item_key === 'compagnon' && c.day === aujourdHui)
@@ -239,33 +176,35 @@ export default function Home({ go, ouvrirPublication, active = true }: { go: (t:
     return !!info && p.growth >= info.ripe
   })
   const potagerInstalle = houseItems.includes('potager')
+  // une pastille seulement quand quelque chose t'attend vraiment (Elisa, 3 déc. : plus de « À adopter »,
+  // « À installer », « Décorer » sous chaque image)
   const lieuxMaison: TuileLieu[] = [
     {
       k: 'jeux',
       label: jeuAttendu?.name ?? 'Jeux',
       icon: <Art name={jeuAttendu?.art ?? 'jeu-puissance4'} size={44} />,
       // la pastille tient sur une ligne dans la grille de quatre (« À toi de jouer » passait sur deux lignes)
-      etat: partieAttendue ? 'À toi !' : tours.length > 1 ? `${tours.length} parties` : 'À plusieurs',
-      etatLong: partieAttendue ? 'À toi de jouer' : undefined,
+      etat: partieAttendue ? 'À toi !' : tours.length > 1 ? `${tours.length} parties` : undefined,
+      etatLong: partieAttendue ? 'À toi de jouer' : tours.length > 1 ? `${tours.length} parties t’attendent` : undefined,
       action: jeuAttendu ? `Reprendre ${jeuAttendu.name}` : undefined,
       game: partieAttendue?.id,
-      statut: partieAttendue ? 'a-toi' : 'disponible',
+      statut: 'a-toi',
     },
     {
       k: 'compagnon',
       label: 'Compagnon',
       icon: state.pet ? <PetFigure pet={state.pet} className="h-12 w-12" /> : <Art name="pet-chat" size={46} />,
-      etat: !state.pet ? 'À adopter' : nourri ? `${state.pet.name} est repu` : `${state.pet.name} a faim`,
-      statut: !state.pet ? 'disponible' : nourri ? 'termine' : 'a-faire',
+      etat: state.pet && !nourri ? `${state.pet.name} a faim` : undefined,
+      statut: 'a-faire',
     },
     {
       k: 'potager',
       label: 'Potager',
       icon: <Art name={state.plots[0]?.plant ?? 'plant-pousse'} size={46} />,
-      etat: !potagerInstalle ? 'À installer' : aCueillir ? 'À cueillir' : !state.plots.length ? 'À semer' : arrose ? 'Arrosé' : 'À arroser',
-      statut: !potagerInstalle || !state.plots.length ? 'disponible' : aCueillir || !arrose ? 'a-faire' : 'termine',
+      etat: potagerInstalle && state.plots.length ? (aCueillir ? 'À cueillir' : !arrose ? 'À arroser' : undefined) : undefined,
+      statut: 'a-faire',
     },
-    { k: 'centre', label: 'Boutique', icon: <Art name="centre-commercial" size={48} />, etat: 'Décorer', statut: 'disponible' },
+    { k: 'centre', label: 'Boutique', icon: <Art name="centre-commercial" size={48} />, statut: 'disponible' },
   ]
   const av = useAvent()
   const caseDuJour = av.visible && av.aOuvrir.includes(av.today)
@@ -352,7 +291,8 @@ export default function Home({ go, ouvrirPublication, active = true }: { go: (t:
           <section className="maison-carte mx-4 mt-[11px]" aria-label="La maison et les proches">
             <div ref={houseRef} className="maison-scene relative overflow-hidden">
               <House
-                ratio={16 / 10}
+                // un peu moins haut (Elisa, 3 déc. : « réduire légèrement la hauteur du décor »)
+                ratio={17 / 10}
                 type={family.house_type}
                 items={houseItems}
                 photos={photos}
@@ -382,13 +322,11 @@ export default function Home({ go, ouvrirPublication, active = true }: { go: (t:
             {/* ce qui ne peut pas attendre, tout en haut (Elisa, 2 déc. : « l'accueil, plus pratique ») : un proche pense à
                 toi, un anniversaire aujourd'hui. Avant, il fallait descendre tout en bas, jusqu'à « Pour toi ». */}
             <CarteDuMoment place="haut" onAction={surMoment} />
-            {/* seul dans la maison : une ligne qui mène à l'invitation, à la place de la grande carte (Elisa, 29 nov. :
-                « ça nous enlève la carte qui sert à rien, et ça passe directement à Dans la maison ») */}
+            {/* seul dans la maison : « Inviter un proche », sans sous-texte (Elisa, 3 déc. : plus naturel que
+                « Agrandir la famille ») */}
             {actifs === 0 && (
               <LigneMaison
-                // des profils déjà là (les enfants…) mais personne d'autre n'a NIDOO : « Agrandir la famille »
-                titre={members.length > 1 ? 'Agrandir la famille' : 'Invite tes proches'}
-                detail={members.length > 1 ? 'Invite tes proches à vous rejoindre' : 'Construis ton cocon familial'}
+                titre="Inviter un proche"
                 icone={<UserRoundPlus size={20} />}
                 teinte="lavande"
                 onClick={() => {
@@ -398,18 +336,71 @@ export default function Home({ go, ouvrirPublication, active = true }: { go: (t:
                 accueil
               />
             )}
+            {/* d'autres proches sont là : « Créer une attention », et l'invitation devient un petit bouton discret */}
             {!simple && actifs > 0 && (
-              <LigneMaison
-                titre="Créer une attention"
-                detail="Un petit mot, un dessin ou une carte"
-                icone={<Art name="geste-coeur" size={29} className="saturate-[.72]" />}
-                teinte="creme"
-                onClick={() => setSheet({ k: 'dessin', depuisAccueil: true })}
-                accueil
-              />
+              <div className="maison-ligne-accueil flex items-center">
+                <LigneMaison
+                  titre="Créer une attention"
+                  detail="Un petit mot, un dessin ou une carte"
+                  icone={<Art name="geste-coeur" size={29} className="saturate-[.72]" />}
+                  teinte="creme"
+                  onClick={() => setSheet({ k: 'dessin', depuisAccueil: true })}
+                  sansFleche
+                />
+                <button type="button" onClick={() => void inviter()} aria-label="Inviter un proche" className="presse mr-3 grid h-11 w-11 shrink-0 place-items-center rounded-full bg-[#F1EFF6] text-encre/70">
+                  <UserRoundPlus size={19} strokeWidth={2.2} aria-hidden="true" />
+                </button>
+              </div>
             )}
           </section>
 
+          {/* « Ton quotidien » (Elisa, 3 déc. : « Pour toi » mélangeait humeur, tâches et publications) : remonté
+              au-dessus des défis, une ligne par chose, chacune avec son nom */}
+          <section className="mx-4 mt-[21px] min-w-0" aria-labelledby="home-quotidien">
+            <h2 id="home-quotidien" className="mb-2 px-1 font-rond text-titre3">Ton quotidien</h2>
+            <div className="maison-pour-toi">
+              <CarteDuMoment place="bas" onAction={surMoment} />
+              <LigneMaison
+                titre="Ton humeur du jour"
+                detail={humeurDuJour ? humeurDuJour.label : 'Partager mon humeur'}
+                accent={!humeurDuJour}
+                icone={humeurDuJour && me.mood ? <Smiley mood={me.mood} size={26} /> : <Smile size={21} strokeWidth={2.2} />}
+                teinte="creme"
+                onClick={() => setSheet({ k: 'humeur' })}
+              />
+              {(evenementAvenir || simple) && (
+                <LigneMaison
+                  titre={evenementAvenir?.title ?? 'Agenda'}
+                  detail={evenementAvenir ? [evenementAvenir.label, aPreparer ? actionsAPreparer(aPreparer) : ''].filter(Boolean).join(' · ') : 'Voir les dates de la famille'}
+                  // la date se lit d'un coup d'œil : une petite feuille de calendrier, le mois et le jour
+                  icone={evenementAvenir?.at ? <FeuilleDate d={evenementAvenir.at} /> : <CalendarDays size={20} />}
+                  teinte="peche"
+                  onClick={() => {
+                    if (!evenementAvenir?.event) return organiser('agenda')
+                    setSheet({ k: 'evenement', e: evenementAvenir.event, at: evenementAvenir.at })
+                  }}
+                />
+              )}
+              {!simple && (
+                <LigneMaison
+                  titre="Tes tâches"
+                  detail={taches.length ? `${taches.length} tâche${taches.length > 1 ? 's' : ''} à faire` : 'Tout est fait'}
+                  icone={<CircleCheck size={21} strokeWidth={2.2} />}
+                  teinte="menthe"
+                  onClick={() => organiser('tache')}
+                />
+              )}
+              {!simple && (
+                <LigneMaison
+                  titre="Les nouvelles de la famille"
+                  detail="Retrouve les dernières publications"
+                  icone={<MessageCircleHeart size={21} strokeWidth={2.2} />}
+                  teinte="lavande"
+                  onClick={() => go('fil')}
+                />
+              )}
+            </div>
+          </section>
 
           {/* les défis du jour, juste sous la maison (Elisa, 1er déc. : la maison d'abord, c'est elle le cœur de Nidoo) */}
           {!simple && (
@@ -441,7 +432,7 @@ export default function Home({ go, ouvrirPublication, active = true }: { go: (t:
                   <button key={k} type="button" onClick={() => (tap(), lieux.open({ k, game }))} className="maison-lieu presse" aria-label={action ? `${action} · ${etatLong ?? etat}` : etatLong ? `${label} · ${etatLong}` : undefined}>
                     <span className="maison-lieu-image" aria-hidden="true">{icon}</span>
                     <span className="maison-lieu-nom text-note font-extrabold text-encre">{label}</span>
-                    <span className={`maison-lieu-etat maison-lieu-${statut} whitespace-nowrap`}>{etat}</span>
+                    {etat && <span className={`maison-lieu-etat maison-lieu-${statut} whitespace-nowrap`}>{etat}</span>}
                   </button>
                 ))}
               </div>
@@ -467,19 +458,6 @@ export default function Home({ go, ouvrirPublication, active = true }: { go: (t:
               ))}
             </section>
           ) : null}
-
-          {/* Les rappels apparaissent seulement lorsqu’il y a quelque chose à consulter. */}
-          <Volet ouvert={aRetenir}>
-          <section className="mx-4 mt-[21px] min-w-0" aria-labelledby="home-pour-toi">
-            <h2 id="home-pour-toi" className="mb-2 px-1 font-rond text-titre3">Pour toi</h2>
-            <div className="maison-pour-toi">
-              <CarteDuMoment place="bas" onAction={surMoment} onPresence={setMomentPresent} />
-              {lignesMontrees.slice(0, momentPresent ? 3 : 4)}
-            </div>
-          </section>
-          </Volet>
-
-
 
         </div>
       </div>
@@ -531,25 +509,27 @@ export default function Home({ go, ouvrirPublication, active = true }: { go: (t:
 }
 
 function LigneMaison({
-  titre, detail, icone, teinte, onClick, accueil = false, arrive = false,
+  titre, detail, icone, teinte, onClick, accueil = false, accent = false, sansFleche = false,
 }: {
   titre: string
-  detail: string
+  detail?: string
   icone: ReactNode
   teinte: 'lavande' | 'peche' | 'menthe' | 'creme'
   onClick: () => void
   accueil?: boolean
-  /** elle prend la place d'une ligne qui vient de partir (une tâche cochée) : en fondu */
-  arrive?: boolean
+  /** le sous-texte est ce qu'on peut faire (« Partager mon humeur ») : en violet */
+  accent?: boolean
+  /** un petit bouton à côté de la ligne prend la place de la flèche */
+  sansFleche?: boolean
 }) {
   return (
-    <button type="button" onClick={() => (tap(), onClick())} className={`maison-ligne w-full presse ${accueil ? 'maison-ligne-accueil' : ''} ${arrive ? 'anim-fondu' : ''}`}>
+    <button type="button" onClick={() => (tap(), onClick())} className={`maison-ligne w-full presse ${accueil ? 'maison-ligne-accueil' : ''}`}>
       <span className={`maison-icone maison-icone-${teinte}`} aria-hidden="true">{icone}</span>
       <span className="min-w-0 flex-1">
         <span className="block break-words text-sous font-extrabold leading-snug">{titre}</span>
-        <span className="mt-0.5 line-clamp-2 break-words text-note leading-snug text-brume">{detail}</span>
+        {detail && <span className={`mt-0.5 line-clamp-2 break-words text-note leading-snug ${accent ? 'font-semibold text-teinte-fonce' : 'text-brume'}`}>{detail}</span>}
       </span>
-      <ChevronRight size={17} className="shrink-0 text-brume" aria-hidden="true" />
+      {!sansFleche && <ChevronRight size={17} className="shrink-0 text-brume" aria-hidden="true" />}
     </button>
   )
 }
@@ -562,90 +542,4 @@ function FeuilleDate({ d }: { d: Date }) {
       <span className="mt-[1.5px] text-[17px] font-extrabold tabular-nums">{d.getDate()}</span>
     </span>
   )
-}
-
-/** Une tâche qu'on coche depuis l'accueil (Elisa, 2 déc. : « l'accueil, plus pratique »), sans passer par Organiser.
- *  Son rond à gauche — touché, il se coche, le titre se barre, des confettis en sortent (les mêmes temps que dans
- *  Organiser), puis la ligne laisse sa place. Touché de nouveau avant qu'elle parte : on se ravise, rien n'est envoyé.
- *  Le reste de la ligne ouvre la tâche dans Organiser, comme avant.
- *  replie : la ligne se referme avant de partir (il reste autre chose dans « Pour toi » : rien ne saute) ;
- *  arrive : elle prend la place d'une tâche qu'on vient de cocher, en fondu. */
-function LigneTache({ titre, detail, replie, arrive, onOuvrir, onFaite }: { titre: string; detail: string; replie: boolean; arrive: boolean; onOuvrir: () => void; onFaite: () => void }) {
-  const [faite, setFaite] = useState(false)
-  const [partie, setPartie] = useState(false)
-  const rond = useRef<HTMLSpanElement>(null)
-  const minuteries = useRef<number[]>([])
-  // ce qui reste à envoyer si l'accueil se ferme pendant que la ligne s'en va (la tâche est bien cochée)
-  const aEnvoyer = useRef<(() => void) | null>(null)
-  const oublier = () => {
-    minuteries.current.forEach((t) => window.clearTimeout(t))
-    minuteries.current = []
-  }
-  useEffect(
-    () => () => {
-      oublier()
-      aEnvoyer.current?.()
-      aEnvoyer.current = null
-    },
-    [],
-  )
-  const quand = useRef(0)
-  const cocher = () => {
-    if (partie) return
-    if (faite) {
-      // (un double toucher trop vif ne décoche pas : il faut vraiment le vouloir)
-      if (performance.now() - quand.current < 400) return
-      tap()
-      oublier()
-      aEnvoyer.current = null
-      setFaite(false)
-      return
-    }
-    select()
-    quand.current = performance.now()
-    setFaite(true)
-    const plusTard = (f: () => void, ms: number) => minuteries.current.push(window.setTimeout(f, ms))
-    const envoyer = () => {
-      aEnvoyer.current = null
-      onFaite()
-    }
-    aEnvoyer.current = envoyer
-    plusTard(() => {
-      // l'accueil n'est plus à l'écran (on a changé d'onglet entre-temps) : la tâche se coche, sans la fête
-      if (!rond.current?.getClientRects().length) return
-      success()
-      bravo(rond.current)
-    }, 650)
-    if (replie) plusTard(() => setPartie(true), 1050)
-    plusTard(envoyer, replie ? 1380 : 1350)
-  }
-  return (
-    <Volet ouvert={!partie} className="maison-volet-ligne">
-      <div className={`maison-ligne w-full ${arrive ? 'anim-fondu' : ''}`}>
-        <button type="button" role="checkbox" aria-checked={faite} aria-label={`Cocher ${titre}`} onClick={cocher} data-haptique="non" data-calme className="-m-[3px] flex h-11 w-11 shrink-0 items-center justify-center rounded-full transition-transform duration-150 active:scale-90">
-          {faite ? (
-            <span ref={rond} className="coche-saut flex h-[26px] w-[26px] items-center justify-center rounded-full bg-teinte text-white">
-              <Check size={16} strokeWidth={3.2} aria-hidden="true" />
-            </span>
-          ) : (
-            <span className="block h-[26px] w-[26px] rounded-full border-[1.5px] border-[rgba(60,56,82,0.38)]" />
-          )}
-        </button>
-        {/* cochée, elle s'en va : on ne l'ouvre plus (le rond, lui, permet encore de se raviser) */}
-        <button type="button" aria-disabled={faite || undefined} onClick={() => !faite && (tap(), onOuvrir())} className={`-my-[10px] -mr-[13px] flex min-w-0 flex-1 items-center gap-[11px] self-stretch py-[10px] pr-[13px] text-left ${faite ? '' : 'presse'}`} data-calme>
-          <span className="min-w-0 flex-1">
-            <span className="block break-words text-sous font-extrabold leading-snug"><span className={faite ? 'barre-lente' : ''}>{titre}</span></span>
-            <span className="mt-0.5 line-clamp-2 break-words text-note leading-snug text-brume">{detail}</span>
-          </span>
-          <ChevronRight size={17} className="shrink-0 text-brume" aria-hidden="true" />
-        </button>
-      </div>
-    </Volet>
-  )
-}
-
-function PortraitNouvelle({ h }: { h: HomeStory }) {
-  if (h.image) return <img src={h.image} alt="" loading="lazy" className="h-full w-full object-cover" />
-  if (h.member) return <Avatar m={h.member} size={38} />
-  return <MessageCircleHeart size={20} />
 }
