@@ -1487,6 +1487,8 @@ button.choix-perso { outline: none; -webkit-tap-highlight-color: transparent; }
 .potager-intro { background: #eaf3e6; color: #2a4634; }
 .boutiques-intro { background: #f9ece0; color: #593f31; }
 .potager-illustration, .boutiques-illustration { flex: none; max-width: 33%; height: auto; }
+/* le futur potager, avant son déblocage : un coin de jardin un peu pâle, ses trois parcelles sous cadenas */
+.potager-futur { height: clamp(150px, 44vw, 192px); background: linear-gradient(180deg, #E9F0EA 0%, #F1F6EF 50%, #DCE8D3 50.4%, #CCDDBF 100%); }
 .potager-progression { appearance: none; accent-color: #477653; border-radius: 8px; overflow: hidden; }
 .potager-progression::-webkit-progress-bar { background: #e5eee3; }
 .potager-progression::-webkit-progress-value { background: #477653; }

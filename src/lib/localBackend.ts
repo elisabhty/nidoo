@@ -1,4 +1,5 @@
 import { folderAsset } from './folderMedia'
+import { arrosageDuJour, compterRecoltes } from './potager'
 import { ANIMALS, CARE, DECOS, FOOD, GONE_AFTER, PET_COST, PLAN_LIMITS, plantOf, shopItem, THOUGHTS } from './data'
 import { demoDrawing, type DemoArt } from './drawing'
 import { DEMO_LOOKS } from './look'
@@ -21,6 +22,8 @@ type Raw = Omit<FamilyState, 'me' | 'weekly' | 'houseSince' | 'mot' | 'flags' | 
   & { caches?: Record<string, Cache>; motDemo?: MotDemo } & { dossiersDemo?: boolean; enfantsDemo?: boolean; commentairesDemo?: boolean; weeklyClaims?: Record<string, string>; aventDemo?: number }
   & { jeuxDemo?: boolean; decks?: Record<string, { deck: number[]; pending: number | null }> }
   & { porte?: Record<string, Record<number, { e: number; t: number }>> }
+  /** le potager : qui a arrosé, et quel jour (chacun peut arroser une fois par jour) */
+  & { arrosages?: { day: string; member_id: string }[] }
 type Pending = MyRequest & { profile: { displayName: string; avatar: string; color: string } }
 type Db = { userId: string; families: Record<string, Raw>; pending?: Pending[] }
 const KEY = 'nidoo.demo.v2'
@@ -612,6 +615,31 @@ export function createLocalBackend(): Backend {
   }
 
   /** Un repas fait grandir le compagnon ; un arrosage fait pousser le potager. */
+  /** Arroser le potager : une fois par jour chacun (+1 étoile) ; le premier arrosage fait pousser d'un cran, et quand
+   *  tous ceux qui ont l'appli ont arrosé (au moins deux), d'un cran de plus. */
+  function arroser(f: Raw, day: string) {
+    const me = myId(f)
+    f.arrosages = (f.arrosages ?? []).filter((a) => a.day >= daysAgoKey(6))
+    const deja = arroseursDe(f, day)
+    if (deja.includes(me)) throw new Error('DEJA_FAIT')
+    f.arrosages.push({ day, member_id: me })
+    if (!f.cares.some((x) => x.item_key === 'potager' && x.day === day)) {
+      f.cares.unshift({ item_key: 'potager', day, member_id: me, created_at: new Date().toISOString() })
+      grow(f, 'potager')
+    }
+    const famille = f.members.filter((m) => m.user_id).map((m) => m.id)
+    if (arrosageDuJour(famille, arroseursDe(f, day)).tous) grow(f, 'potager')
+    award(f, me, 'soin:potager', 1)
+    save()
+    return 1
+  }
+  /** Ceux qui ont arrosé ce jour-là (le premier arrosage du jour compte, même s'il vient d'un proche de la démo). */
+  function arroseursDe(f: Raw, day: string) {
+    const ids = new Set((f.arrosages ?? []).filter((a) => a.day === day).map((a) => a.member_id))
+    for (const c of f.cares) if (c.item_key === 'potager' && c.day === day && c.member_id) ids.add(c.member_id)
+    return [...ids]
+  }
+
   function grow(f: Raw, key: string) {
     if (key === 'compagnon' && f.pet) f.pet.love += 2
     if (key === 'potager') for (const p of f.plots) p.growth = Math.min(30, p.growth + 1)
@@ -792,6 +820,10 @@ export function createLocalBackend(): Backend {
         weeklyClaims: undefined,
         answers: f.answers.filter((a) => a.day === day).map((a) => ({ ...a, photo_url: a.photo_path ?? null })),
         cares: f.cares.filter((c) => c.day >= daysAgoKey(6)),
+        arroseurs: arroseursDe(f, day),
+        arrosageFamille: true,
+        recoltes: compterRecoltes(f.starLog.map((x) => x.reason)),
+        arrosages: undefined,
         houseSince: { ...f.houseSince, ...(f.pet ? { compagnon: f.pet.adopted_at } : {}) },
         pet: f.pet,
         moments: f.moments.filter((m) => !m.deleted_at).map(avecUrl),
@@ -1226,6 +1258,8 @@ export function createLocalBackend(): Backend {
       if (!c) throw new Error('PAS_DE_SOIN')
       if (!has(f, key)) throw new Error(key === 'compagnon' ? 'PAS_DE_COMPAGNON' : 'PAS_INSTALLE')
       const day = todayKey()
+      // le potager : chacun arrose à son tour (même règle que la base, arroser_potager)
+      if (key === 'potager') return arroser(f, day)
       if (f.cares.some((x) => x.item_key === key && x.day === day)) throw new Error('DEJA_FAIT')
       if (ANIMALS.includes(key)) {
         if (f.family.food <= 0) throw new Error('PLUS_DE_CROQUETTES')

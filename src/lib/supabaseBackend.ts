@@ -3,6 +3,7 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import { SUPABASE_KEY, SUPABASE_URL } from '../config'
 import type { RealtimeChannel } from '@supabase/supabase-js'
 import { isMemory } from './jeux'
+import { compterRecoltes } from './potager'
 import { jourParis, type AnneeState, type MotLigne, type MotMoi, type Secret } from './parties'
 import { ENDROITS_MAX, nomPris, nomPropre, RAYON } from './endroits'
 import { numeroPropre } from './telephone'
@@ -84,6 +85,23 @@ const PAS_DEMANDE = 'PAS_DEMANDE'
 /** La base répond qu'elle ne connaît pas la table (elle n'a pas encore reçu la migration). */
 const tableAbsente = (e: { code?: string; message: string }) => /PGRST205|42P01/.test(e.code ?? '') || /schema cache|does not exist/i.test(e.message)
 const colonneAbsente = (e: { code?: string; message: string }) => /42703|PGRST204/.test(e.code ?? '') || /column .* does not exist/i.test(e.message)
+const fonctionAbsente = (e: { code?: string; message: string }) => /PGRST202|42883/.test(e.code ?? '') || /could not find the function/i.test(e.message)
+/** La base sait laisser chacun arroser le potager (migration 20261203233000_arrosage_famille) : null tant qu'on ne sait pas. */
+let arrosageEnBase: boolean | null = null
+let arrosageVuLe = 0
+/** Qui a arrosé aujourd'hui : la table garden_water si la base la connaît, sinon le seul arrosage du jour. */
+function arrosagesDuJour(r: { data: unknown; error: { code?: string; message: string } | null }, cares: HouseCare[]): { arroseurs: string[]; arrosageFamille: boolean } {
+  if (!r.error) {
+    arrosageEnBase = true
+    return { arroseurs: ((r.data ?? []) as { member_id: string }[]).map((x) => x.member_id), arrosageFamille: true }
+  }
+  if (tableAbsente(r.error)) {
+    if (r.error.message !== PAS_DEMANDE) arrosageVuLe = Date.now()
+    arrosageEnBase = false
+  }
+  const seul = cares.find((c) => c.item_key === 'potager' && c.day === todayKey())
+  return { arroseurs: seul?.member_id ? [seul.member_id] : [], arrosageFamille: false }
+}
 const COLONNES_POSITION = 'member_id, family_id, lat, lon, precision_m, lieu, ville, batterie, updated_at'
 // Mon numéro (members.telephone, migration 20261201140000_telephones.sql) : tant que la base ne le connaît pas, il
 // reste sur ce téléphone, et monte tout seul le jour où elle le connaît.
@@ -335,7 +353,7 @@ export function createSupabaseBackend(): Backend {
       )
       const since = new Date(Date.now() - 14 * 86400000).toISOString()
       const weekAgo = new Date(Date.now() - 7 * 86400000).toISOString()
-      const [family, members, requests, weekly, moments, pollVotes, folders, folderMembers, folderItems, reactions, thoughts, drawings, events, items, answers, house, stars, cares, pets, plots, stock, owned, games, jeux2, motJour, flags, advent, positions, adresses] = await Promise.all([
+      const [family, members, requests, weekly, moments, pollVotes, folders, folderMembers, folderItems, reactions, thoughts, drawings, events, items, answers, house, stars, cares, pets, plots, stock, owned, games, jeux2, motJour, flags, advent, positions, adresses, arrosages, recoltesQ] = await Promise.all([
         sb.from('families').select('*').eq('id', fid).single(),
         sb.from('members').select('*').eq('family_id', fid).order('joined_at'),
         // Lisibles seulement par les responsables (RLS) : vide pour les autres.
@@ -375,6 +393,12 @@ export function createSupabaseBackend(): Backend {
         endroitsEnBase === false && Date.now() - endroitsVusLe < 15 * 60000
           ? Promise.resolve({ data: null, error: { message: PAS_DEMANDE } })
           : sb.from('endroits').select(COLONNES_ENDROIT).eq('family_id', fid).order('created_at'),
+        // Le potager : qui a arrosé aujourd'hui (si la table manque, la base ne sait pas encore laisser chacun arroser),
+        // et toutes les récoltes de la maison (la collection)
+        arrosageEnBase === false && Date.now() - arrosageVuLe < 15 * 60000
+          ? Promise.resolve({ data: null, error: { code: 'PGRST205', message: PAS_DEMANDE } })
+          : sb.from('garden_water').select('member_id').eq('family_id', fid).eq('day', jourParis()),
+        sb.from('star_log').select('reason').eq('family_id', fid).like('reason', 'recolte:%').limit(2000),
       ])
       const lePet = ((check(pets) ?? []) as Pet[])[0]
       // son prénom, celui que la famille lui a donné
@@ -495,6 +519,8 @@ export function createSupabaseBackend(): Backend {
         owned: ((check(owned) ?? []) as { item_key: string }[]).map((x) => x.item_key),
         starLog: (check(stars) ?? []) as StarEntry[],
         cares: (check(cares) ?? []) as HouseCare[],
+        ...arrosagesDuJour(arrosages, (check(cares) ?? []) as HouseCare[]),
+        recoltes: compterRecoltes(((recoltesQ.data ?? []) as { reason: string }[]).map((x) => x.reason)),
         games: parties,
         parties: groupes,
         mot: (motJour.data ?? []) as MotLigne[],
@@ -1016,6 +1042,16 @@ export function createSupabaseBackend(): Backend {
       check(await sb.from('daily_answers').insert({ family_id: fid, member_id: memberId, question_key: questionKey, answer: answer.trim(), photo_path, day: todayKey() }))
     },
     async care(fid, key) {
+      // le potager : chacun arrose à son tour (arroser_potager) ; sans la migration, un seul arrosage pour la maison
+      if (key === 'potager' && arrosageEnBase !== false) {
+        const r = await sb.rpc('arroser_potager', { p_family: fid })
+        if (!r.error) {
+          arrosageEnBase = true
+          return r.data as number
+        }
+        if (!fonctionAbsente(r.error)) throw new Error(r.error.message)
+        arrosageEnBase = false
+      }
       return check(await sb.rpc('care_item', { p_family: fid, p_key: key })) as number
     },
     async buyFood(fid) {

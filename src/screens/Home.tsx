@@ -170,7 +170,10 @@ export default function Home({ go, ouvrirPublication, active = true }: { go: (t:
   // les trois lieux de la maison, chacun avec un mot sur ce qui l'attend
   const aujourdHui = todayKey()
   const nourri = state.cares.some((c) => c.item_key === 'compagnon' && c.day === aujourdHui)
-  const arrose = state.cares.some((c) => c.item_key === 'potager' && c.day === aujourdHui)
+  // chacun peut arroser (Elisa, 3 déc.) : « À arroser » tant que je ne l'ai pas fait ; sinon, le seul arrosage de la maison
+  const arrose = state.arrosageFamille && state.members.filter((m) => m.user_id).length >= 2
+    ? (state.arroseurs ?? []).includes(state.me.id)
+    : state.cares.some((c) => c.item_key === 'potager' && c.day === aujourdHui)
   const aCueillir = state.plots.some((p) => {
     const info = plantOf(p.plant)
     return !!info && p.growth >= info.ripe

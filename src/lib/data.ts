@@ -246,15 +246,18 @@ export const LOVE = { feed: 2, pet: 1, treat: 3, play: 2 }
 
 // ───────── Le potager ─────────
 
-export type PlantInfo = { key: string; name: string; ripe: number; reward: number }
+/** ripe : les crans de pousse jusqu'à la récolte (un par jour arrosé) ; reward : les étoiles de la récolte, pour toute la
+ *  maison ; apres : les récoltes de la maison qu'il faut avoir faites pour pouvoir le semer (Elisa, 3 déc. : « plusieurs
+ *  variétés de légumes à débloquer »). */
+export type PlantInfo = { key: string; name: string; ripe: number; reward: number; apres: number }
 /** Combien d'arrosages avant la récolte, et ce qu'elle rapporte (les mêmes chiffres que la base). */
 export const PLANTS: PlantInfo[] = [
-  { key: 'carotte', name: 'Carottes', ripe: 4, reward: 8 },
-  { key: 'salade', name: 'Salade', ripe: 4, reward: 8 },
-  { key: 'tournesol', name: 'Tournesol', ripe: 5, reward: 10 },
-  { key: 'tomate', name: 'Tomates', ripe: 6, reward: 13 },
-  { key: 'fraise', name: 'Fraises', ripe: 7, reward: 17 },
-  { key: 'citrouille', name: 'Citrouille', ripe: 9, reward: 22 },
+  { key: 'carotte', name: 'Carottes', ripe: 4, reward: 8, apres: 0 },
+  { key: 'salade', name: 'Salade', ripe: 4, reward: 8, apres: 0 },
+  { key: 'tournesol', name: 'Tournesol', ripe: 5, reward: 10, apres: 1 },
+  { key: 'tomate', name: 'Tomates', ripe: 6, reward: 13, apres: 3 },
+  { key: 'fraise', name: 'Fraises', ripe: 7, reward: 17, apres: 5 },
+  { key: 'citrouille', name: 'Citrouille', ripe: 9, reward: 22, apres: 8 },
 ]
 export const plantOf = (k: string) => PLANTS.find((p) => p.key === k)
 export type PlantStage = 'graine' | 'pousse' | 'jeune' | 'mur'

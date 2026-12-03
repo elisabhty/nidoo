@@ -332,6 +332,13 @@ export type FamilyState = {
   /** Ce que la famille a acheté et garde (coins, jeux, vêtements, accessoires). */
   owned: string[]
   starLog: StarEntry[]
+  /** Qui a arrosé le potager aujourd'hui : chacun peut arroser (migration 20261203233000_arrosage_famille) ; sans elle,
+   *  le seul arrosage du jour de la maison. */
+  arroseurs?: string[]
+  /** La base sait laisser chacun arroser (arroser_potager) ; sinon, un seul arrosage par jour pour la maison. */
+  arrosageFamille?: boolean
+  /** Les récoltes de la maison depuis toujours, par légume : la collection, et les variétés qui s'ouvrent. */
+  recoltes?: Record<string, number>
   /** Défi de la semaine : progression de toute la famille, et récompense déjà reçue. */
   weekly: WeeklyState
   /** Les parties en cours, et celles finies depuis moins d'une semaine. */

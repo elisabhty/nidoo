@@ -1,15 +1,16 @@
-import { Check, ChevronRight, Sprout } from 'lucide-react'
-import { useRef, useState } from 'react'
+import { Check, Droplet, Lock, Sprout } from 'lucide-react'
+import { useRef, useState, type ReactNode } from 'react'
 import { DECOS, PLANTS, plantArt, plantOf, plantStage, shopItem, STAGE_LABEL, type Shop } from '../lib/data'
+import { confettis } from '../lib/fete'
 import { success, tap } from '../lib/haptic'
+import { arrosageDuJour, encorePour, prochaineVariete, totalRecoltes } from '../lib/potager'
 import { jouer } from '../lib/sons'
 import { useHome } from '../lib/store'
-import { todayKey } from '../lib/util'
 import { CareIcon, useCare } from './care'
 import type { AchatCible } from './centre'
 import { StarsPill } from './compagnon'
 import { StarsSheet } from './stars'
-import { Art, Btn, confirmer, Page, Sheet } from './ui'
+import { Art, Avatar, Btn, confirmer, Page, Sheet } from './ui'
 
 // Le potager : trois parcelles. On sème des graines achetées à la supérette ; chaque jour
 // où le potager est arrosé (et chaque engrais), tout ce qui est planté pousse d'un cran.
@@ -17,16 +18,16 @@ import { Art, Btn, confirmer, Page, Sheet } from './ui'
 
 export function PotagerPage({ onClose, onShop }: { onClose: () => void; onShop: (shop: Shop, achat?: AchatCible) => void }) {
   const { state, run } = useHome()
-  const { family, houseItems, plots, stock, cares, members, me } = state
+  const { family, houseItems, plots, stock, members, me } = state
   const [sow, setSow] = useState<number | null>(null)
   const [aideEtoiles, setAideEtoiles] = useState(false)
   const [cheer, setCheer] = useState<{ plot: number; n: number } | null>(null)
   const [arroserEnCours, setArroserEnCours] = useState(false)
   const [engraisEnCours, setEngraisEnCours] = useState(false)
+  // il vient d'être débloqué : « Faisons pousser notre potager ! »
+  const [debloque, setDebloque] = useState(false)
   const care = useCare()
   const has = houseItems.includes('potager')
-  const arrosage = cares.find((c) => c.item_key === 'potager' && c.day === todayKey())
-  const arrosePar = members.find((m) => m.id === arrosage?.member_id)
   const pousse = plots.some((p) => {
     const plante = plantOf(p.plant)
     return !!plante && p.growth < plante.ripe
@@ -35,48 +36,89 @@ export function PotagerPage({ onClose, onShop }: { onClose: () => void; onShop: 
   const soinsEnPremier = pousse && !aRecolter
   const deco = DECOS.find((d) => d.key === 'potager')!
   const engrais = stock.engrais ?? 0
+  const recoltes = state.recoltes ?? {}
+  const total = totalRecoltes(recoltes)
+  // l'arrosage du jour : chacun peut arroser (ceux qui ont l'appli) ; quand tous l'ont fait, ça pousse deux fois plus
+  const peuvent = members.filter((m) => m.user_id)
+  const arroseurs = state.arroseurs ?? []
+  const chacun = !!state.arrosageFamille && peuvent.length >= 2
+  const jour = arrosageDuJour(peuvent.map((m) => m.id), arroseurs)
+  const aiArrose = chacun ? arroseurs.includes(me.id) : arroseurs.length > 0
+  const premier = members.find((m) => m.id === arroseurs[0])
 
   if (!has) {
     const manque = Math.max(0, deco.cost - family.stars)
     return (
       <Page title="Notre potager" onClose={onClose} trailing={<StarsPill />}>
         <div className="px-4">
-          <div className="potager-intro">
-            <img src="./art/deco-potager.webp" alt="" width={116} height={116} className="potager-illustration object-contain" />
-            <div className="min-w-0">
-              <h2 className="font-rond text-titre2 leading-tight">Cultiver en famille</h2>
-              <p className="mt-1 text-note">Sème dans trois parcelles, arrose tes plantes et récolte des étoiles.</p>
+          {/* ce que la famille va obtenir : ses trois parcelles, un peu grises, sous cadenas (Elisa, 3 déc.) */}
+          <section className="overflow-hidden rounded-[24px] bg-carte shadow-carte" aria-labelledby="potager-futur">
+            <div className="potager-futur relative" aria-hidden="true">
+              {FUTUR.map((x, i) => (
+                <span key={x} className="absolute bottom-[9%] block w-[31%]" style={{ left: `${2 + i * 32.5}%` }}>
+                  <span className="absolute inset-x-[8%] bottom-[2%] block h-[12%] rounded-[50%] bg-[#3F5F35]/20 blur-[4px]" />
+                  <img src={`./art/${x}.webp`} alt="" className="absolute bottom-[34%] left-[18%] block w-[64%] opacity-60" style={{ filter: 'grayscale(0.55) saturate(0.7)' }} />
+                  <img src="./art/potager-bac.webp" alt="" className="relative block w-full" style={{ filter: 'grayscale(0.4) saturate(0.75) brightness(1.03)' }} />
+                  <span className="absolute bottom-[12%] left-1/2 grid h-9 w-9 -translate-x-1/2 place-items-center rounded-full bg-white/90 text-[#5E7D5A] shadow-[0_2px_6px_rgba(40,60,35,0.28)]">
+                    <Lock size={16} strokeWidth={2.6} />
+                  </span>
+                </span>
+              ))}
             </div>
-          </div>
+            <div className="px-4 pb-4 pt-3 text-center">
+              <h2 id="potager-futur" className="font-rond text-titre2 leading-tight text-[#2F5A3D]">Votre futur potager</h2>
+              <p className="mt-1 text-sous text-brume">Plantez, arrosez et récoltez ensemble.</p>
+            </div>
+          </section>
 
-          <section className="mt-4 rounded-[19px] border border-trait bg-carte p-4" aria-labelledby="potager-installation">
-            <h2 id="potager-installation" className="font-rond text-titre3">Installer le potager</h2>
-            <div className="mt-2 flex flex-wrap items-baseline justify-between gap-x-2 text-note">
-              <label htmlFor="potager-etoiles">Étoiles de la famille</label>
-              <span className="font-bold tabular-nums text-[#2b5b42]">{family.stars} / {deco.cost}</span>
+          <section className="mt-3 rounded-[20px] bg-carte p-4 shadow-carte" aria-labelledby="potager-deblocage">
+            <h2 id="potager-deblocage" className="font-rond text-titre3">Débloquer le potager</h2>
+            <div className="mt-2 flex items-center justify-between gap-2">
+              <label htmlFor="potager-etoiles" className="text-note text-brume">Objectif familial</label>
+              <span className="inline-flex shrink-0 items-center gap-1 font-rond text-titre3 tabular-nums text-[#2F6B45]">
+                {Math.min(family.stars, deco.cost)} / {deco.cost} <Art name="picto-etoile" size={22} />
+              </span>
             </div>
             <progress
               id="potager-etoiles"
-              aria-label="Étoiles de la famille pour installer le potager"
-              className="potager-progression mt-2 block h-2 w-full"
+              aria-label="Étoiles de la famille pour débloquer le potager"
+              className="potager-progression mt-2 block h-2.5 w-full"
               value={Math.min(family.stars, deco.cost)}
               max={deco.cost}
             />
             {manque > 0 ? (
               <>
-                <p className="mt-2 text-note text-brume">Il manque {manque} étoile{manque > 1 ? 's' : ''}.</p>
-                <button type="button" onClick={() => (tap(), setAideEtoiles(true))} className="presse mt-1 flex min-h-11 items-center gap-1 rounded-lg text-sous font-extrabold text-teinte-fonce">
-                  Comment gagner des étoiles ? <ChevronRight size={16} aria-hidden="true" />
+                <p className="mt-2.5 text-center text-sous text-encre/80">Plus que {manque} étoile{manque > 1 ? 's' : ''} !</p>
+                <button type="button" onClick={() => (tap(), setAideEtoiles(true))} className="presse mt-3 flex min-h-[50px] w-full items-center justify-center rounded-full bg-teinte-doux px-4 text-corps font-bold text-teinte-fonce">
+                  Comment gagner des étoiles ?
                 </button>
               </>
             ) : (
-              <Btn className="mt-4" onClick={async () => {
-                if (await run((a) => a.unlock(family.id, 'potager'))) success()
-              }}>
-                Installer · {deco.cost} étoiles
+              <Btn
+                className="mt-4"
+                onClick={async () => {
+                  if (await run((a) => a.unlock(family.id, 'potager'))) {
+                    success()
+                    confettis()
+                    setDebloque(true)
+                  }
+                }}
+              >
+                Débloquer le potager · {deco.cost} <Art name="picto-etoile" size={20} />
               </Btn>
             )}
           </section>
+
+          <h2 className="mb-2 mt-5 px-1 font-rond text-titre3">À découvrir dans votre potager</h2>
+          <ul className="grid grid-cols-3 gap-2.5">
+            {DECOUVRIR.map((x, i) => (
+              <li key={x.label} className="ligne-arrive-pop flex flex-col items-center rounded-[18px] bg-carte px-1.5 pb-3 pt-2.5 text-center shadow-carte" style={{ animationDelay: `${i * 70}ms` }}>
+                <span className="grid h-[52px] place-items-center" aria-hidden="true">{x.icone}</span>
+                <span className="mt-1 text-sous font-semibold">{x.label}</span>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-3 px-2 text-center text-note text-brume">Chaque jour, chacun peut arroser : quand toute la famille s’y met, ça pousse deux fois plus vite.</p>
         </div>
         {aideEtoiles && <StarsSheet onClose={() => setAideEtoiles(false)} />}
       </Page>
@@ -85,11 +127,39 @@ export function PotagerPage({ onClose, onShop }: { onClose: () => void; onShop: 
 
   const soins = (
     <section className="rounded-[20px] border border-[#d9e7d6] bg-[#eef5e9] p-3" aria-labelledby="soins-potager">
-      <h2 id="soins-potager" className="mb-2 px-1 font-rond text-titre3">Soins du jour</h2>
-      <div className={pousse ? 'potager-soins' : ''}>
+      <div className="mb-2 flex items-baseline justify-between gap-2 px-1">
+        <h2 id="soins-potager" className="font-rond text-titre3">L’arrosage du jour</h2>
+        {chacun && (
+          <span className="shrink-0 text-note font-semibold tabular-nums text-[#3D6B4A]">
+            {jour.n}/{jour.total}
+          </span>
+        )}
+      </div>
+      {/* chacun son tour : qui a arrosé aujourd'hui (une goutte), qui peut encore le faire */}
+      {chacun && (
+        <ul className="mb-2.5 flex flex-wrap gap-2.5 px-1" aria-label="Qui a arrosé aujourd’hui">
+          {peuvent.map((m) => {
+            const fait = arroseurs.includes(m.id)
+            return (
+              <li key={m.id} className="relative" aria-label={`${m.display_name} : ${fait ? 'a arrosé' : 'pas encore'}`}>
+                <span className={`block rounded-full transition-[filter,opacity] duration-500 ${fait ? '' : 'opacity-60 grayscale-[0.7]'}`}>
+                  <Avatar m={m} size={36} />
+                </span>
+                {fait && (
+                  <span className="anim-pop absolute -bottom-0.5 -right-1 grid h-[18px] w-[18px] place-items-center rounded-full bg-white shadow-[0_1px_3px_rgba(29,26,43,0.25)]" aria-hidden="true">
+                    <Droplet size={11} fill="#4AA3E8" strokeWidth={0} />
+                  </span>
+                )}
+              </li>
+            )
+          })}
+        </ul>
+      )}
+      {/* l'un sous l'autre : les textes de chacun tiennent sans se tasser */}
+      <div className="space-y-2">
         <button
           type="button"
-          disabled={!!arrosage || arroserEnCours}
+          disabled={aiArrose || arroserEnCours}
           onClick={async () => {
             setArroserEnCours(true)
             try {
@@ -98,20 +168,28 @@ export function PotagerPage({ onClose, onShop }: { onClose: () => void; onShop: 
               setArroserEnCours(false)
             }
           }}
-          className={`presse flex w-full items-center gap-3 rounded-[20px] p-3 text-left shadow-carte ${arrosage ? 'bg-remplissage' : 'bg-carte'}`}
+          className={`presse flex w-full items-center gap-3 rounded-[20px] p-3 text-left shadow-carte ${aiArrose ? 'bg-remplissage' : 'bg-carte'}`}
         >
           <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[14px] bg-[#E3F1FD]">
             <CareIcon k="potager" size={34} />
           </span>
           <span className="min-w-0">
             <span className="flex items-center gap-1 text-corps font-semibold">
-              {arrosage ? 'Arrosé' : arroserEnCours ? 'Arrosage…' : 'Arroser'}
-              {arrosage && <Check size={15} strokeWidth={3} className="text-vert-fonce" aria-hidden="true" />}
+              {aiArrose ? (chacun ? 'Tu as arrosé' : 'Arrosé') : arroserEnCours ? 'Arrosage…' : 'Arroser'}
+              {aiArrose && <Check size={15} strokeWidth={3} className="text-vert-fonce" aria-hidden="true" />}
             </span>
             <span className="block text-note leading-snug text-brume">
-              {arrosage
-                ? arrosePar?.id === me.id ? 'Tu as arrosé aujourd’hui' : arrosePar ? `Par ${arrosePar.display_name} aujourd’hui` : 'Déjà fait aujourd’hui'
-                : pousse ? 'Les plantes poussent · +1 étoile' : '+1 étoile aujourd’hui'}
+              {chacun
+                ? jour.tous
+                  ? 'Toute la famille a arrosé : ça pousse deux fois plus !'
+                  : aiArrose
+                    ? `Encore ${jour.total - jour.n} pour la double pousse`
+                    : arroseurs.length
+                      ? '+1 étoile · à ton tour'
+                      : pousse ? 'Les plantes poussent · +1 étoile' : '+1 étoile aujourd’hui'
+                : aiArrose
+                  ? premier?.id === me.id ? 'Tu as arrosé aujourd’hui' : premier ? `Par ${premier.display_name} aujourd’hui` : 'Déjà fait aujourd’hui'
+                  : pousse ? 'Les plantes poussent · +1 étoile' : '+1 étoile aujourd’hui'}
             </span>
           </span>
         </button>
@@ -129,7 +207,7 @@ export function PotagerPage({ onClose, onShop }: { onClose: () => void; onShop: 
                 setEngraisEnCours(false)
               }
             }}
-            className="presse flex items-center gap-3 rounded-[20px] bg-carte p-3 text-left shadow-carte"
+            className="presse flex w-full items-center gap-3 rounded-[20px] bg-carte p-3 text-left shadow-carte"
           >
             <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[14px] bg-[#E6F4DF]">
               <Art name="shop-engrais" size={34} />
@@ -147,10 +225,20 @@ export function PotagerPage({ onClose, onShop }: { onClose: () => void; onShop: 
   return (
     <Page title="Notre potager" onClose={onClose} trailing={<StarsPill />}>
       <div className="px-4">
+        {/* tout juste débloqué, ou rien encore de semé ni de récolté : l'invitation à commencer */}
+        {(debloque || (!plots.length && !total)) && (
+          <div className="anim-pop mb-4 flex items-center gap-3 rounded-[20px] bg-[#EAF3E6] px-3.5 py-3">
+            <Art name="plant-pousse" size={52} />
+            <p className="min-w-0 text-sous leading-snug text-[#2A4634]">
+              <span className="block font-rond text-titre3 leading-tight">Faisons pousser notre potager !</span>
+              Choisis une parcelle et sème tes premières graines.
+            </p>
+          </div>
+        )}
+
         {soinsEnPremier && soins}
 
         <h2 className={`mb-2 px-1 font-rond text-titre3 ${soinsEnPremier ? 'mt-5' : ''}`}>Parcelles</h2>
-        {!plots.length && <p className="mb-3 px-1 text-note text-brume">Choisis une parcelle pour y semer tes premières graines.</p>}
         {aRecolter > 0 && (
           <p className="mb-3 px-1 text-note font-semibold text-vert-fonce">
             {aRecolter === 1 ? 'Une récolte est prête.' : `${aRecolter} récoltes sont prêtes.`}
@@ -183,7 +271,7 @@ export function PotagerPage({ onClose, onShop }: { onClose: () => void; onShop: 
                     <>
                       <p className="text-corps font-semibold">{info.name}</p>
                       <p className={`text-note ${ripe ? 'font-semibold text-vert-fonce' : 'text-brume'}`}>
-                        {STAGE_LABEL[stage!]}
+                        {ripe ? `Prêt à récolter · +${info.reward} étoiles pour la famille` : STAGE_LABEL[stage!]}
                         {!ripe && ` · encore ${info.ripe - p.growth} arrosage${info.ripe - p.growth > 1 ? 's' : ''}`}
                       </p>
                       <div className="mt-2 h-[7px] overflow-hidden rounded-full bg-remplissage">
@@ -192,7 +280,8 @@ export function PotagerPage({ onClose, onShop }: { onClose: () => void; onShop: 
                       {ripe && (
                         <button
                           onClick={async () => {
-                            const ok = await run((a) => a.harvest(family.id, n), `Récolte : +${info.reward} étoiles`)
+                            // les étoiles qui jaillissent de la parcelle le disent : pas de bandeau en haut
+                            const ok = await run((a) => a.harvest(family.id, n))
                             if (ok) {
                               success()
                               jouer('etoiles')
@@ -226,6 +315,8 @@ export function PotagerPage({ onClose, onShop }: { onClose: () => void; onShop: 
           })}
         </div>
         {!soinsEnPremier && <div className="mt-5">{soins}</div>}
+
+        <Collection recoltes={recoltes} total={total} />
       </div>
 
       {sow !== null && <SowSheet plot={sow} onClose={() => setSow(null)} onShop={onShop} />}
@@ -233,10 +324,64 @@ export function PotagerPage({ onClose, onShop }: { onClose: () => void; onShop: 
   )
 }
 
+/** Les trois parcelles du futur potager, et ce qui y poussera. */
+const FUTUR = ['carotte', 'salade', 'tournesol']
+
+const DECOUVRIR: { icone: ReactNode; label: string }[] = [
+  { icone: <Art name="plant-pousse" size={52} />, label: 'Planter' },
+  { icone: <CareIcon k="potager" size={44} />, label: 'Arroser' },
+  { icone: <Art name="carotte" size={52} />, label: 'Récolter' },
+]
+
+/** Notre collection (Elisa, 3 déc.) : les légumes déjà cultivés en couleur, les autres en attente ; certains s'ouvrent
+ *  au fil des récoltes de la maison. */
+function Collection({ recoltes, total }: { recoltes: Record<string, number>; total: number }) {
+  const cultives = PLANTS.filter((p) => recoltes[p.key]).length
+  const suite = prochaineVariete(total)
+  return (
+    <section className="mt-6" aria-labelledby="potager-collection">
+      <div className="mb-2 flex items-baseline justify-between gap-2 px-1">
+        <h2 id="potager-collection" className="font-rond text-titre3">Notre collection</h2>
+        <span className="shrink-0 text-note font-semibold tabular-nums text-brume">
+          {cultives}/{PLANTS.length} légumes
+        </span>
+      </div>
+      <ul className="grid grid-cols-3 gap-2.5">
+        {PLANTS.map((p) => {
+          const n = recoltes[p.key] ?? 0
+          const encore = encorePour(p, total)
+          return (
+            <li key={p.key} className={`relative flex flex-col items-center rounded-[18px] px-1 pb-2.5 pt-2 text-center ${n ? 'bg-carte shadow-carte' : 'bg-[#F1EFF6]'}`}>
+              <span className="relative block">
+                <Art name={p.key} size={52} className={n ? '' : 'opacity-45 grayscale'} />
+                {!n && encore > 0 && (
+                  <span className="absolute -bottom-0.5 -right-1 grid h-5 w-5 place-items-center rounded-full bg-white text-brume shadow-[0_1px_3px_rgba(29,26,43,0.2)]" aria-hidden="true">
+                    <Lock size={11} strokeWidth={2.8} />
+                  </span>
+                )}
+              </span>
+              <span className={`mt-1 text-note font-semibold leading-tight ${n ? 'text-encre' : 'text-encre/70'}`}>{p.name}</span>
+              <span className={`mt-0.5 text-mini leading-tight ${n ? 'font-semibold text-vert-fonce' : 'text-brume'}`}>
+                {n ? `Récolté ×${n}` : encore > 0 ? `Après ${p.apres} récolte${p.apres > 1 ? 's' : ''}` : 'À cultiver'}
+              </span>
+            </li>
+          )
+        })}
+      </ul>
+      {suite && (
+        <p className="mt-2.5 px-1 text-note text-brume">
+          Encore {suite.encore} récolte{suite.encore > 1 ? 's' : ''} et la famille pourra semer : {suite.plante.name.toLowerCase()}.
+        </p>
+      )}
+    </section>
+  )
+}
+
 /** Choisir quoi semer : ce qu'on a dans le placard, ou l'acheter et le semer d'un coup. */
 function SowSheet({ plot, onClose, onShop }: { plot: number; onClose: () => void; onShop: (shop: Shop) => void }) {
   const { state, run } = useHome()
   const { family, stock } = state
+  const total = totalRecoltes(state.recoltes)
   const [enCours, setEnCours] = useState(false)
   const verrou = useRef(false)
   return (
@@ -250,11 +395,15 @@ function SowSheet({ plot, onClose, onShop }: { plot: number; onClose: () => void
           const have = stock[key] ?? 0
           const cost = article.cost
           const manque = Math.max(0, cost - family.stars)
-          const libelle = have ? `Semer · ${have} en stock` : manque ? `Il manque ${manque} ★` : `Acheter et semer · ${cost} ★`
+          // une variété pas encore ouverte (sauf s'il en reste au placard) : on sait combien de récoltes il faut
+          const encore = have ? 0 : encorePour(p, total)
+          const libelle = encore
+            ? `Après ${p.apres} récolte${p.apres > 1 ? 's' : ''} · encore ${encore}`
+            : have ? `Semer · ${have} en stock` : manque ? `Encore ${manque} ★ à gagner` : `Acheter et semer · ${cost} ★`
           return (
             <button
               key={p.key}
-              disabled={enCours || (!have && manque > 0)}
+              disabled={enCours || encore > 0 || (!have && manque > 0)}
               onClick={async () => {
                 if (verrou.current) return
                 verrou.current = true
@@ -282,12 +431,19 @@ function SowSheet({ plot, onClose, onShop }: { plot: number; onClose: () => void
               }}
               className="presse-ligne flex w-full items-center gap-3 pl-3 text-left disabled:opacity-50"
             >
-              <Art name={p.key} size={54} />
+              <span className="relative shrink-0">
+                <Art name={p.key} size={54} className={encore ? 'grayscale' : ''} />
+                {encore > 0 && (
+                  <span className="absolute -bottom-0.5 -right-0.5 grid h-5 w-5 place-items-center rounded-full bg-white text-brume shadow-[0_1px_3px_rgba(29,26,43,0.2)]" aria-hidden="true">
+                    <Lock size={11} strokeWidth={2.8} />
+                  </span>
+                )}
+              </span>
               <span className={`flex min-w-0 flex-1 items-center gap-2 py-2.5 pr-3.5 ${i < PLANTS.length - 1 ? 'border-b border-trait' : ''}`}>
                 <span className="min-w-0 flex-1">
                   <span className="block text-corps font-semibold">{p.name}</span>
-                  <span className="block text-note leading-snug text-brume">Prêt en {p.ripe} arrosages · récolte +{p.reward} ★</span>
-                  <span className="mt-1 block text-note font-bold leading-snug text-teinte-fonce">{libelle}</span>
+                  <span className="block text-note leading-snug text-brume">Prêt en {p.ripe} jours d’arrosage · +{p.reward} ★ pour la famille</span>
+                  <span className={`mt-1 block text-note font-bold leading-snug ${encore ? 'text-brume' : 'text-teinte-fonce'}`}>{libelle}</span>
                 </span>
               </span>
             </button>
