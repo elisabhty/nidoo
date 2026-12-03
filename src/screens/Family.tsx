@@ -537,6 +537,11 @@ function InvitationFamille({ places, onClose, onContacter }: { places: number; o
   const { copie: codeCopie, vague, copier } = useCopie()
   // le code renouvelé (Elisa, 2 déc.) : ses lettres font la vague, et la ligne dessous le dit quelques secondes
   const [renouvele, setRenouvele] = useState(0)
+  // le code renouvelé se dit là où on regarde (Elisa, 3 déc. : « pas de notification en haut ») : une bulle verte
+  // au-dessus du code, un instant, et « Nouveau code » devant l'échéance
+  const [bulleNouveau, setBulleNouveau] = useState(0)
+  const finBulle = useRef<number | undefined>(undefined)
+  useEffect(() => () => window.clearTimeout(finBulle.current), [])
   useEffect(() => {
     if (!renouvele) return
     const t = window.setTimeout(() => setRenouvele(0), 3200)
@@ -583,7 +588,9 @@ function InvitationFamille({ places, onClose, onContacter }: { places: number; o
       if (await run((a) => a.renewInvite(family.id))) {
         success()
         setRenouvele((n) => n + 1)
-        toast('Nouveau code généré')
+        setBulleNouveau((n) => n + 1)
+        window.clearTimeout(finBulle.current)
+        finBulle.current = window.setTimeout(() => setBulleNouveau(0), 2600)
       }
     } finally {
       enCours.current = false
@@ -619,7 +626,8 @@ function InvitationFamille({ places, onClose, onContacter }: { places: number; o
           <section className="groupe carte-evt px-4 pb-2 pt-3.5" aria-labelledby="code-famille">
             <h3 id="code-famille" className="text-note text-brume">Code d’invitation</h3>
             <div className="mt-1 flex items-center gap-3">
-              <span className="min-w-0 flex-1">
+              <span className="relative min-w-0 flex-1">
+                <span className="absolute left-0 top-0 w-[200px]"><BulleCopie vague={bulleNouveau} texte="Nouveau code !" /></span>
                 <LettresCode
                   code={family.invite_code}
                   vague={vague || (renouvele ? 1000 + renouvele : 0)}
@@ -645,11 +653,11 @@ function InvitationFamille({ places, onClose, onContacter }: { places: number; o
               )}
             </div>
             <div aria-live="polite" className="sr-only">{codeCopie ? 'Code d’invitation copié' : ''}</div>
-            {/* l'échéance, et « Renouveler » (le code renouvelé : ses lettres font la vague, « Nouveau code généré »
-                s'affiche un instant, et la date change) */}
+            {/* l'échéance, et « Renouveler » (le code renouvelé : ses lettres font la vague, « Nouveau code ! » jaillit
+                au-dessus, et la date change) */}
             <div className="mt-1 flex min-h-11 items-center gap-2">
               <p className={`min-w-0 flex-1 text-note ${expire ? 'font-semibold text-peche-fonce' : 'text-brume'}`}>
-                {expire ? 'Ce code a expiré' : <>Expire le {echeance}</>}
+                {expire ? 'Ce code a expiré' : renouvele ? <><span key={renouvele} className="anim-entre font-semibold text-vert-fonce">Nouveau code</span> · expire le {echeance}</> : <>Expire le {echeance}</>}
               </p>
               {expire ? (
                 <button type="button" className="presse -mr-1.5 flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg px-1.5 text-sous font-bold text-teinte-fonce" disabled={action === 'code'} onClick={() => void utiliserCode('code')}>
