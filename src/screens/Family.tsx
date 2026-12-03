@@ -694,7 +694,7 @@ function InvitationFamille({ places, onClose, onContacter }: { places: number; o
           {/* (l'icône dans la phrase : sur deux lignes, elle reste devant le premier mot) */}
           <p className="mt-3 px-2 text-center text-note text-brume">
             <ShieldCheck size={16} strokeWidth={2.3} className="mr-1.5 inline-block -translate-y-px align-middle" aria-hidden="true" />
-            Un responsable doit approuver chaque demande.
+            Le responsable de la maison doit approuver chaque demande.
           </p>
         </>
       ) : (
