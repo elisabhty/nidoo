@@ -1,4 +1,4 @@
-import { ALargeSmall, Baby, BellRing, Cake, Check, ChevronRight, CircleHelp, Glasses, Clock, Copy, Crown, Heart, LayoutGrid, LogOut, Mail, Pencil, Phone, Plus, RefreshCw, Share, ShieldCheck, Timer, Trash2, UserRound, UserRoundPlus, Volume2 } from 'lucide-react'
+import { ALargeSmall, Baby, Bell, Cake, Check, ChevronRight, CircleHelp, Glasses, Clock, Copy, Crown, Heart, HeartPulse, Info, LayoutGrid, LocateFixed, LogOut, Mail, MessageCircle, Pencil, Phone, Plus, RefreshCw, Share, ShieldCheck, Smartphone, Timer, Trash2, UserCog, UserRound, UserRoundPlus, Volume2 } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import House from '../components/House'
 import { careFor, careTodo, gardenKeys } from '../components/care'
@@ -22,20 +22,25 @@ import { HousePicker } from '../components/pickers'
 import { PersonnageSheet, WidgetsSheet } from '../components/monPersonnage'
 import { MonAnniversaireSheet } from '../components/monAnniversaire'
 import { AppelerEcrire, MonNumeroSheet } from '../components/appeler'
+import { ContactsUrgenceSheet } from '../components/urgences'
+import { ConfidentialiteSheet } from '../components/maPosition'
+import { lireContacts } from '../lib/contactsUrgence'
+import { enCours } from '../lib/positions'
+import { rappelParDefaut, reglerRappelParDefaut, type RappelEvt } from '../lib/rappelsEvenements'
 import { afficherNumero } from '../lib/telephone'
 import { jourMois, monAnniversaire } from '../lib/naissance'
-import { dateVersion, etatMaj, verifier } from '../lib/majDistance'
+import { dateVersion, etatMaj, verifier, VERSION_APPLI } from '../lib/majDistance'
 import Onboarding from './Onboarding'
 import { BulleCopie, LettresCode, useCopie } from '../components/copie'
 import { nouveauPetit, petitDe, PetitSheet, type Petit } from '../components/petit'
-import { useDemandeInviter } from '../lib/demandes'
+import { demanderPartage, useDemandeInviter } from '../lib/demandes'
 import { autoActif, etatDirect, reglerAuto, retirerRendezVous } from '../lib/direct'
 import { reglerGrandTexte, reglerModeSimple, useConfort } from '../lib/confort'
 import { HEURE_QUESTION, reglerRituel, rituelActif } from '../lib/rituels'
-import { reponseNotifications } from '../lib/notifications'
+import { demanderNotifications, premiereNotification, reponseNotifications } from '../lib/notifications'
 import { Capacitor } from '@capacitor/core'
 
-type Open = null | 'profil' | 'maison' | 'plus' | 'compte' | 'ajouter' | 'widgets' | 'anniversaire' | 'invitation' | 'demandes' | 'numero' | 'gestion'
+type Open = null | 'profil' | 'maison' | 'plus' | 'compte' | 'ajouter' | 'widgets' | 'anniversaire' | 'invitation' | 'demandes' | 'numero' | 'gestion' | 'contacts' | 'confidentialite' | 'notifications' | 'rappels' | 'apropos'
 const texteRecherche = (v: string) => v.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim()
 
 /** Taille des widgets iOS : petit 158 × 158, moyen 338 × 158, grand 338 × 354. */
@@ -158,6 +163,9 @@ export default function Family({ onGuide }: { onGuide: () => void }) {
   const { state, run, api, circles, open, toast, requests } = useHome()
   const { family, me, members } = state
   const [sheet, setSheet] = useState<Open>(null)
+  // Réglages : mes contacts d'urgence (sur ce téléphone), et si je partage ma position
+  const [nbContacts, setNbContacts] = useState(() => lireContacts().length)
+  const jePartage = state.positions.some((p) => p.member_id === me.id && enCours(p))
   // depuis l'accueil, « Faire venir tes proches » : l'invitation, tout de suite
   useDemandeInviter(() => {
     setSection('proches')
@@ -394,24 +402,37 @@ export default function Family({ onGuide }: { onGuide: () => void }) {
 
         </>}
         {section === 'reglages' && <>
+        {/* (Elisa, 3 déc. : « certaines catégories mélangent des fonctionnalités qui n'ont pas le même objectif ») :
+            mon profil, la sécurité, l'apparence, les notifications, mon compte, l'aide ; chaque groupe, un seul but */}
         <GroupeReglages titre="Mon profil">
           <Row icon={<UserRound size={17} strokeWidth={2.4} />} label="Mon personnage" value={me.display_name} onClick={() => setSheet('profil')} />
           <MonAnniversaireRow onClick={() => setSheet('anniversaire')} />
-          <Row icon={<Phone size={16} strokeWidth={2.4} />} tint="#34C759" label="Mon numéro" value={me.telephone ? afficherNumero(me.telephone) : 'Ajouter'} onClick={() => setSheet('numero')} last={api.mode !== 'supabase'} />
-          {api.mode === 'supabase' && <Row icon={<Mail size={16} strokeWidth={2.4} />} tint="#5AA3E0" label="Sauvegarder mon compte" value={linked ? 'Activé' : undefined} onClick={() => setSheet('compte')} last />}
+          <Row icon={<Phone size={16} strokeWidth={2.4} />} tint="#34C759" label="Mon numéro" value={me.telephone ? afficherNumero(me.telephone) : 'Ajouter'} onClick={() => setSheet('numero')} last />
         </GroupeReglages>
-        <GroupeReglages titre="Confort et rappels">
+        <GroupeReglages titre="Sécurité et confidentialité">
+          <Row icon={<HeartPulse size={17} strokeWidth={2.4} />} tint="#E5484D" label="Contacts d’urgence" value={nbContacts ? String(nbContacts) : 'Ajouter'} onClick={() => setSheet('contacts')} />
+          <Row icon={<LocateFixed size={17} strokeWidth={2.4} />} tint="#2F7FD0" label="Partage de position" value={jePartage ? 'Activé' : 'Désactivé'} onClick={() => demanderPartage()} />
+          <Row icon={<ShieldCheck size={17} strokeWidth={2.4} />} tint="#7A5AE0" label="Confidentialité" onClick={() => setSheet('confidentialite')} last />
+        </GroupeReglages>
+        <GroupeReglages titre="Apparence et accessibilité">
           <ConfortRows />
           <SonsRow />
-          <RappelRow />
-          <DirectRow />
         </GroupeReglages>
-        {/* (Elisa, 3 déc.) l'aide et le compte dans un même groupe, avec les mêmes lignes ; « Gestion du compte » ouvre
-            une fenêtre — quitter la maison, supprimer son compte —, plutôt qu'un volet à part qui se dépliait */}
-        <GroupeReglages titre="Aide et compte">
+        <GroupeReglages titre="Notifications et rappels">
+          <NotificationsRow onClick={() => setSheet('notifications')} />
+          <RappelRow />
+          <RappelsEvenementsRow onClick={() => setSheet('rappels')} />
+          <DirectRow />
+          {WIDGETS && <Row icon={<LayoutGrid size={16} strokeWidth={2.4} />} tint="#8E6FF0" label="Widgets" hint="Ta famille sur l’écran d’accueil" onClick={() => setSheet('widgets')} />}
+        </GroupeReglages>
+        {/* « Gestion du compte » ouvre une fenêtre : quitter la maison, supprimer son compte */}
+        <GroupeReglages titre="Mon compte">
+          {api.mode === 'supabase' && <Row icon={<Mail size={16} strokeWidth={2.4} />} tint="#5AA3E0" label="Sauvegarder mon compte" value={linked ? 'Activé' : undefined} onClick={() => setSheet('compte')} />}
+          <Row icon={<UserCog size={17} strokeWidth={2.4} />} tint="#8E8AA3" label="Gestion du compte" onClick={() => setSheet('gestion')} last />
+        </GroupeReglages>
+        <GroupeReglages titre="Aide et informations">
           <Row icon={<CircleHelp size={17} strokeWidth={2.4} />} tint="#F58B5C" label="Comment ça marche" onClick={onGuide} />
-          {WIDGETS && <Row icon={<LayoutGrid size={16} strokeWidth={2.4} />} tint="#8E6FF0" label="Widgets de l’écran d’accueil" onClick={() => setSheet('widgets')} />}
-          <Row icon={<ShieldCheck size={17} strokeWidth={2.4} />} tint="#8E8AA3" label="Gestion du compte" onClick={() => setSheet('gestion')} last />
+          <Row icon={<Info size={17} strokeWidth={2.4} />} tint="#8E8AA3" label="À propos de NIDOO" onClick={() => setSheet('apropos')} last />
         </GroupeReglages>
         {api.mode === 'local' && (
           <div className="mx-4 mb-3 mt-5 rounded-[16px] bg-peche-doux px-4 py-3">
@@ -520,6 +541,11 @@ export default function Family({ onGuide }: { onGuide: () => void }) {
       )}
 
       {sheet === 'widgets' && <WidgetsSheet onClose={() => setSheet(null)} />}
+      {sheet === 'contacts' && <ContactsUrgenceSheet onChange={setNbContacts} onClose={() => setSheet(null)} />}
+      {sheet === 'confidentialite' && <ConfidentialiteSheet reglable={!!state.positionsReglables} endroitsPartages={state.endroitsPartages} onClose={() => setSheet(null)} />}
+      {sheet === 'notifications' && <NotificationsSheet onClose={() => setSheet(null)} />}
+      {sheet === 'rappels' && <RappelsEvenementsSheet onClose={() => setSheet(null)} />}
+      {sheet === 'apropos' && <AProposSheet onClose={() => setSheet(null)} />}
       {sheet === 'gestion' && (
         <Sheet title="Gestion du compte" onClose={() => setSheet(null)}>
           <div className="groupe carte-evt">
@@ -807,16 +833,16 @@ function ConfortRows() {
       <Row
         icon={<ALargeSmall size={18} strokeWidth={2.4} />}
         tint="#5AA3E0"
-        label="Grand texte"
-        hint={simple ? 'Déjà compris dans le mode simple' : 'Toute l’appli, un cran plus gros'}
-        value={<Switch on={grand || simple} disabled={simple} label="Grand texte" onChange={(v) => (select(), reglerGrandTexte(v))} />}
+        label="Texte agrandi"
+        hint={simple ? 'Déjà compris dans le mode simplifié' : 'Agrandir les textes'}
+        value={<Switch on={grand || simple} disabled={simple} label="Texte agrandi" onChange={(v) => (select(), reglerGrandTexte(v))} />}
       />
       <Row
         icon={<Glasses size={18} strokeWidth={2.4} />}
         tint="#34A37A"
-        label="Mode simple"
-        hint="L’essentiel, en plus gros"
-        value={<Switch on={simple} label="Mode simple" onChange={(v) => (select(), reglerModeSimple(v))} />}
+        label="Mode simplifié"
+        hint="Une interface plus accessible"
+        value={<Switch on={simple} label="Mode simplifié" onChange={(v) => (select(), reglerModeSimple(v))} />}
       />
     </>
   )
@@ -846,10 +872,10 @@ function RappelRow() {
   if (!Capacitor.isNativePlatform() || reponseNotifications() !== 'oui') return null
   return (
     <Row
-      icon={<BellRing size={17} strokeWidth={2.4} />}
-      tint="#F5A623"
+      icon={<MessageCircle size={17} strokeWidth={2.4} />}
+      tint="#7A5AE0"
       label="Question du jour"
-      hint={`Un rappel chaque soir à ${HEURE_QUESTION} h`}
+      hint={`Tous les jours à ${HEURE_QUESTION} h`}
       value={
         <Switch
           on={on}
@@ -905,10 +931,10 @@ function DirectRow() {
   if (!possible) return null
   return (
     <Row
-      icon={<Timer size={17} strokeWidth={2.4} />}
-      tint="#241B4D"
+      icon={<Smartphone size={17} strokeWidth={2.4} />}
+      tint="#5AA3E0"
       label="Écran verrouillé"
-      hint="Le prochain rendez-vous, 2 h avant"
+      hint="Le prochain événement, 2 h avant"
       value={
         <Switch
           on={on}
@@ -924,11 +950,150 @@ function DirectRow() {
   )
 }
 
-/** La version de l'appli (et, dans l'appli iPhone, la mise à jour à distance : chercher, ce qui attend le prochain lancement). */
-function VersionNidoo() {
+/** Les notifications : autorisées ou non, et ce que NIDOO envoie (tout part de ce téléphone). */
+function etatNotifications(): 'oui' | 'non' | 'a-demander' | 'web' {
+  if (!Capacitor.isNativePlatform()) return 'web'
+  const r = reponseNotifications()
+  return r === 'oui' ? 'oui' : r === 'non' ? 'non' : 'a-demander'
+}
+
+function NotificationsRow({ onClick }: { onClick: () => void }) {
+  const e = etatNotifications()
+  return (
+    <Row
+      icon={<Bell size={17} strokeWidth={2.4} />}
+      tint="#F5A623"
+      label="Notifications"
+      value={e === 'oui' ? 'Activées' : e === 'non' ? 'Coupées' : e === 'a-demander' ? 'À activer' : undefined}
+      onClick={onClick}
+    />
+  )
+}
+
+function NotificationsSheet({ onClose }: { onClose: () => void }) {
+  const { state } = useHome()
+  const [e, setE] = useState(etatNotifications)
+  const prenom = state.me.display_name
+  const ce: { titre: string; detail: string }[] = [
+    { titre: 'Question du jour', detail: `Tous les jours à ${HEURE_QUESTION} h, si tu l’as gardée` },
+    { titre: 'Rappels d’événements', detail: 'Ceux que tu choisis dans la fiche d’un événement' },
+    { titre: 'Minuteurs de recette', detail: 'Quand c’est l’heure de sortir le plat' },
+  ]
+  return (
+    <Sheet title="Notifications" onClose={onClose}>
+      <div className="groupe flex items-start gap-3 p-4 shadow-carte">
+        <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-full ${e === 'oui' ? 'bg-vert-doux text-vert-fonce' : 'bg-[#FFF1DA] text-[#A86B08]'}`} aria-hidden="true">
+          {e === 'oui' ? <Check size={20} strokeWidth={3} /> : <Bell size={19} strokeWidth={2.4} />}
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="text-corps font-bold">
+            {e === 'oui' ? 'Les notifications sont activées' : e === 'non' ? 'Les notifications sont coupées' : e === 'a-demander' ? 'Les notifications ne sont pas encore activées' : 'Dans l’appli iPhone'}
+          </p>
+          <p className="mt-0.5 text-note text-brume">
+            {e === 'non' ? 'Elles se rallument dans les Réglages de l’iPhone, à NIDOO.' : e === 'web' ? 'Les notifications arrivent dans l’appli NIDOO de l’iPhone.' : 'Tu peux les couper à tout moment dans les Réglages de l’iPhone.'}
+          </p>
+          {e === 'non' && (
+            <a href="app-settings:" onClick={() => tap()} className="presse mt-2.5 inline-flex min-h-11 items-center rounded-full bg-teinte-doux px-4 text-sous font-bold text-teinte-fonce">Ouvrir les Réglages</a>
+          )}
+          {e === 'a-demander' && (
+            <button
+              type="button"
+              onClick={async () => {
+                tap()
+                const r = await demanderNotifications()
+                if (r === 'oui') (success(), void premiereNotification(prenom))
+                setE(etatNotifications())
+              }}
+              className="presse mt-2.5 inline-flex min-h-11 items-center rounded-full bg-teinte px-4 text-sous font-bold text-white"
+            >
+              Activer les notifications
+            </button>
+          )}
+        </div>
+      </div>
+      <h3 className="mb-2 mt-5 px-1 font-rond text-titre3">Ce que NIDOO t’envoie</h3>
+      <div className="groupe shadow-carte">
+        {ce.map((c, i) => (
+          <div key={c.titre} className={`px-4 py-3 ${i < ce.length - 1 ? 'border-b border-trait' : ''}`}>
+            <p className="text-corps font-semibold">{c.titre}</p>
+            <p className="text-note text-brume">{c.detail}</p>
+          </div>
+        ))}
+      </div>
+      <p className="mt-2 px-1 text-note text-brume">Les nouvelles de la famille (messages, câlins, tâches) se découvrent en ouvrant l’appli.</p>
+    </Sheet>
+  )
+}
+
+/** Rappels d'événements : le rappel proposé quand on crée un événement (on le change toujours dans sa fiche). */
+const NOM_RAPPEL = (r: RappelEvt | null) => (r === 'avant' ? 'Avant' : r === 'veille' ? 'La veille' : 'Aucun')
+
+function RappelsEvenementsRow({ onClick }: { onClick: () => void }) {
+  const [r, setR] = useState(rappelParDefaut)
+  // (de retour de la feuille, la valeur se relit)
+  useEffect(() => {
+    const relire = () => setR(rappelParDefaut())
+    window.addEventListener('nidoo-rappel-defaut', relire)
+    return () => window.removeEventListener('nidoo-rappel-defaut', relire)
+  }, [])
+  return <Row icon={<Timer size={17} strokeWidth={2.4} />} tint="#5B4FA8" label="Rappels d’événements" value={NOM_RAPPEL(r)} onClick={onClick} />
+}
+
+function RappelsEvenementsSheet({ onClose }: { onClose: () => void }) {
+  const [r, setR] = useState(rappelParDefaut)
+  const choix: { v: RappelEvt | null; titre: string; detail: string }[] = [
+    { v: null, titre: 'Aucun', detail: 'Pas de rappel, sauf si tu en choisis un' },
+    { v: 'avant', titre: 'Avant l’événement', detail: '1 h avant ; le matin à 9 h s’il dure toute la journée' },
+    { v: 'veille', titre: 'La veille', detail: 'À 19 h, la veille de l’événement' },
+  ]
+  return (
+    <Sheet title="Rappels d’événements" onClose={onClose}>
+      <p className="mb-3 px-1 text-sous text-brume">Le rappel proposé quand tu crées un événement. Tu le changes toujours dans sa fiche. Il sonne sur ce téléphone, rien que pour toi.</p>
+      <div className="groupe shadow-carte" role="radiogroup" aria-label="Rappel proposé">
+        {choix.map((c, i) => (
+          <button
+            key={c.titre}
+            type="button"
+            role="radio"
+            aria-checked={r === c.v}
+            onClick={() => {
+              select()
+              setR(c.v)
+              reglerRappelParDefaut(c.v)
+              window.dispatchEvent(new Event('nidoo-rappel-defaut'))
+            }}
+            className={`presse-ligne flex min-h-[60px] w-full items-center gap-3 px-4 py-2.5 text-left ${i < choix.length - 1 ? 'border-b border-trait' : ''}`}
+          >
+            <span className="min-w-0 flex-1">
+              <span className="block text-corps font-semibold">{c.titre}</span>
+              <span className="block text-note text-brume">{c.detail}</span>
+            </span>
+            {r === c.v && <Check key="ok" size={20} strokeWidth={3} className="anim-pop shrink-0 text-teinte" aria-hidden="true" />}
+          </button>
+        ))}
+      </div>
+    </Sheet>
+  )
+}
+
+/** Le mode développeur : la version technique (date, commit), seulement pour qui la cherche. */
+const CLE_DEV = 'nidoo.dev'
+const modeDev = () => {
+  try {
+    return localStorage.getItem(CLE_DEV) === '1'
+  } catch {
+    return false
+  }
+}
+
+/** À propos de NIDOO : la version ; « Chercher une mise à jour » (appli iPhone) ; cinq touchers sur la version
+ *  montrent le détail technique (le mode développeur). */
+function AProposSheet({ onClose }: { onClose: () => void }) {
   const [e, setE] = useState(etatMaj)
   const [cherche, setCherche] = useState(false)
   const [dit, setDit] = useState('')
+  const [dev, setDev] = useState(modeDev)
+  const touchers = useRef(0)
   const DIRE: Record<string, string> = {
     'à jour': 'C’est la dernière version.',
     prête: 'Nouvelle version téléchargée : ferme l’appli et rouvre-la.',
@@ -936,29 +1101,65 @@ function VersionNidoo() {
     'vérification ratée': 'Impossible de joindre le site pour l’instant.',
     'hors ligne': 'Pas de réseau pour l’instant.',
   }
+  const basculerDev = () => {
+    touchers.current += 1
+    if (touchers.current < 5) return
+    touchers.current = 0
+    const oui = !dev
+    try {
+      if (oui) localStorage.setItem(CLE_DEV, '1')
+      else localStorage.removeItem(CLE_DEV)
+    } catch {
+      /* pour cette fois */
+    }
+    success()
+    setDev(oui)
+  }
+  return (
+    <Sheet title="À propos de NIDOO" onClose={onClose}>
+      <div className="flex flex-col items-center pb-2 pt-1 text-center">
+        <img src="./icon-512.png" alt="" width={72} height={72} className="h-[72px] w-[72px] rounded-[18px] shadow-carte" draggable={false} />
+        <p className="mt-3 font-rond text-titre2">NIDOO</p>
+        <button type="button" onClick={basculerDev} className="mt-0.5 min-h-8 px-3 text-sous text-brume">Version {VERSION_APPLI}</button>
+        <p className="mt-1 text-note text-brume">Sans publicité, sans revente de données</p>
+      </div>
+      {e.branchee && (
+        <div className="groupe mt-3 shadow-carte">
+          <button
+            type="button"
+            disabled={cherche}
+            onClick={async () => {
+              tap()
+              setCherche(true)
+              const r = await verifier(true)
+              setE(etatMaj())
+              setDit(DIRE[r] ?? '')
+              setCherche(false)
+            }}
+            className="presse-ligne flex min-h-[52px] w-full items-center gap-3 px-4 text-left"
+          >
+            <RefreshCw size={18} strokeWidth={2.4} className={`shrink-0 text-teinte ${cherche ? 'animate-spin motion-reduce:animate-none' : ''}`} aria-hidden="true" />
+            <span className="min-w-0 flex-1 text-corps">{cherche ? 'Recherche…' : 'Chercher une mise à jour'}</span>
+          </button>
+        </div>
+      )}
+      {dit && <p role="status" className="mt-2 px-1 text-center text-note text-brume">{dit}</p>}
+      {dev && (
+        <p className="anim-entre mt-4 px-1 text-center text-legende text-brume">
+          Mode développeur · version du {dateVersion(e.version)} · {e.commit}
+          {e.prete ? ` · celle du ${dateVersion(e.prete)} s’installera au prochain lancement` : ''}
+        </p>
+      )}
+    </Sheet>
+  )
+}
+
+/** En bas des réglages : simple ; le détail technique est dans « À propos de NIDOO ». */
+function VersionNidoo() {
   return (
     <div className="mt-6 pb-2 text-center text-legende text-brume">
-      <p>NIDOO · sans publicité, sans revente de données</p>
-      <p className="mt-1">
-        Version du {dateVersion(e.version)} · {e.commit}
-        {e.prete ? ` · celle du ${dateVersion(e.prete)} s’installera au prochain lancement` : ''}
-      </p>
-      {e.branchee && (
-        <button
-          className="presse mt-1 min-h-11 px-3 font-semibold text-teinte"
-          disabled={cherche}
-          onClick={async () => {
-            setCherche(true)
-            const r = await verifier(true)
-            setE(etatMaj())
-            setDit(DIRE[r] ?? '')
-            setCherche(false)
-          }}
-        >
-          {cherche ? 'Recherche…' : 'Chercher une mise à jour'}
-        </button>
-      )}
-      {dit && <p role="status" className="text-brume">{dit}</p>}
+      <p>NIDOO · Sans publicité, sans revente de données</p>
+      <p className="mt-1">Version {VERSION_APPLI}</p>
     </div>
   )
 }

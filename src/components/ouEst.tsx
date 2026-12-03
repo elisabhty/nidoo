@@ -25,6 +25,7 @@ import { EndroitSheet } from './endroits'
 import { RondAppel } from './appeler'
 import { EnRouteSheet } from './enRoute'
 import { BoutonUrgences, UrgencesSheet } from './urgences'
+import { useDemandePartage } from '../lib/demandes'
 import { IconeEndroit, PastilleEndroit } from './iconeEndroit'
 import { ChoixDuree, ConfidentialiteSheet, LienConfidentialite, MaPosition, PartageSheet, Tuile } from './maPosition'
 import { Avatar, Btn, Screen } from './ui'
@@ -242,6 +243,10 @@ export function OuEstPage({ onInviter }: { onInviter: () => void }) {
   // la carte « Apparaître sur la carte », sous le plan : là quand je ne partage pas
   const inviter = useRef<HTMLDivElement>(null)
   const hautInviter = useRef(0)
+  // venu de Famille › Réglages › Partage de position : les réglages de mon partage ; sinon, « Apparaître sur la carte »
+  useDemandePartage(() => {
+    window.setTimeout(() => (moi ? setFeuille('partage') : inviter.current?.scrollIntoView({ block: 'center', behavior: 'smooth' })), 380)
+  })
   const defile = useRef(0)
   const [focus, setFocus] = useState<{ id: string; n: number } | null>(null)
   const [auto, setAuto] = useState<Autorisation | null>(null)

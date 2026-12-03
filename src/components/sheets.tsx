@@ -29,7 +29,7 @@ import { suivable } from '../lib/directRegles'
 import { anniversaireDe } from '../lib/naissance'
 import { CATEGORIES_PROPOSEES, categorieDe } from '../lib/categories'
 import { demanderNotifications } from '../lib/notifications'
-import { ecrireRappel, libelleRappel, planifierRappels, rappelDe, type RappelEvt } from '../lib/rappelsEvenements'
+import { ecrireRappel, libelleRappel, planifierRappels, rappelDe, rappelParDefaut, type RappelEvt } from '../lib/rappelsEvenements'
 import { IncomingDrawing, markDrawingsSeen, useUnseenDrawings } from './drawing'
 import { DrawSheet } from './planche'
 import { Art, Avatar, Btn, choisir, confirmer, Envol, Sheet, Switch, montrerDans, Volet } from './ui'
@@ -816,7 +816,7 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele,
   const [choixIcone, setChoixIcone] = useState(false)
   const deplier = (k: NonNullable<typeof ouvert>) => (tap(), setOuvert((o) => (o === k ? null : k)), setStickersOpen(false))
   // mon rappel (sur ce téléphone) et la liste de préparation (des choses à faire liées à l'événement)
-  const [rappel, setRappel] = useState<RappelEvt | null>(() => rappelDe(event?.id))
+  const [rappel, setRappel] = useState<RappelEvt | null>(() => (event ? rappelDe(event.id) : rappelParDefaut()))
   const peutPreparer = useLienTaches(api, state.items)
   const [prep, setPrep] = useState<string[]>(prep0)
   const [prepTexte, setPrepTexte] = useState('')

@@ -541,6 +541,16 @@ export function SearchField({value,onChange,placeholder='Rechercher',label=place
 }
 
 /** Ligne de liste groupée façon Réglages. */
+/** Une couleur mêlée de blanc (vers > 0) ou de noir (vers < 0) : `nuance('#5AA3E0', 0.82)` = un fond pastel. */
+export function nuance(hex: string, part: number): string {
+  const h = hex.replace('#', '')
+  const n = parseInt(h.length === 3 ? [...h].map((c) => c + c).join('') : h, 16)
+  const cible = part > 0 ? 255 : 0
+  const p = Math.abs(part)
+  const c = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((x) => Math.round(x + (cible - x) * p))
+  return `#${c.map((x) => x.toString(16).padStart(2, '0')).join('')}`
+}
+
 export function Row({
   icon, tint = '#7A5AE0', label, hint, value, onClick, danger, chevron = true, last,
 }: { icon?: ReactNode; tint?: string; label: string; hint?: string; value?: ReactNode; onClick?: () => void; danger?: boolean; chevron?: boolean; last?: boolean }) {
@@ -548,7 +558,8 @@ export function Row({
   return (
     <Tag onClick={onClick} className={`flex w-full items-center gap-3 pl-4 text-left ${onClick ? 'presse-ligne' : ''}`}>
       {icon && (
-        <span className="flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-[8px] text-white" style={{ background: danger ? '#FF453A' : tint }}>
+        // des fonds pastel et des pictogrammes plus foncés (Elisa, 3 déc. : « les icônes sont un peu trop colorées »)
+        <span className="flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-[8px]" style={{ background: nuance(danger ? '#FF453A' : tint, 0.8), color: nuance(danger ? '#FF453A' : tint, -0.22) }}>
           {icon}
         </span>
       )}
@@ -720,7 +731,7 @@ export function Switch({ on, onChange, label, disabled }: { on: boolean; onChang
       className={`interrupteur relative h-[31px] w-[51px] shrink-0 rounded-full transition-colors duration-200 ${on ? 'bg-teinte' : 'bg-[rgba(120,120,128,0.24)]'}`}
     >
       {/* comme dans Réglages : le pouce s'étire sous le doigt, puis file de l'autre côté */}
-      <span className={`interrupteur-pouce absolute top-[2px] h-[27px] rounded-full bg-white shadow-[0_3px_8px_rgba(0,0,0,0.15),0_1px_1px_rgba(0,0,0,0.06)] ${on ? 'est-on' : ''}`} />
+      <span className={`interrupteur-pouce absolute top-[2px] h-[27px] rounded-full bg-white shadow-[0_1px_3px_rgba(0,0,0,0.11),0_1px_1px_rgba(0,0,0,0.04)] ${on ? 'est-on' : ''}`} />
     </button>
   )
 }

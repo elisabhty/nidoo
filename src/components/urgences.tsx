@@ -239,7 +239,7 @@ function ContactSheet({ contact, rang, nombre, onFini, onClose }: {
 }
 
 /** Mes contacts d'urgence, sur ce téléphone ; « Gérer » : toucher un contact le modifie. */
-function MesContacts({ contacts, setContacts }: { contacts: ContactUrgence[]; setContacts: (l: ContactUrgence[]) => void }) {
+function MesContacts({ contacts, setContacts, titre = true }: { contacts: ContactUrgence[]; setContacts: (l: ContactUrgence[]) => void; titre?: boolean }) {
   const [gerer, setGerer] = useState(false)
   const [fiche, setFiche] = useState<{ c: ContactUrgence | null; rang: number } | null>(null)
   const fini = (c: ContactUrgence | null, principal: boolean) => {
@@ -251,9 +251,9 @@ function MesContacts({ contacts, setContacts }: { contacts: ContactUrgence[]; se
     if (!liste.length) setGerer(false)
   }
   return (
-    <section className="mt-5" aria-labelledby="mes-contacts-urgence">
-      <div className="mb-2 flex items-center justify-between gap-2 px-1">
-        <h3 id="mes-contacts-urgence" className="font-rond text-titre3">Mes contacts d’urgence</h3>
+    <section className={titre ? 'mt-5' : 'mt-3'} aria-labelledby={titre ? 'mes-contacts-urgence' : undefined} aria-label={titre ? undefined : 'Mes contacts d’urgence'}>
+      <div className={`flex items-center justify-between gap-2 px-1 ${titre || contacts.length ? 'mb-2' : ''}`}>
+        {titre ? <h3 id="mes-contacts-urgence" className="font-rond text-titre3">Mes contacts d’urgence</h3> : <span />}
         {contacts.length > 0 && (
           <button type="button" onClick={() => (tap(), setGerer((g) => !g))} aria-pressed={gerer} className="presse -my-2 -mr-2 min-h-11 px-2 text-sous font-semibold text-teinte-fonce">
             {gerer ? 'OK' : 'Gérer'}
@@ -298,7 +298,7 @@ function MesContacts({ contacts, setContacts }: { contacts: ContactUrgence[]; se
           <p className="px-3.5 py-3 text-note text-brume">Cinq contacts au plus.</p>
         )}
       </div>
-      {!contacts.length && <p className="mt-1.5 px-1 text-note text-brume">Les personnes à prévenir d’un toucher. Elles restent sur ce téléphone.</p>}
+      {!contacts.length && titre && <p className="mt-1.5 px-1 text-note text-brume">Les personnes à prévenir d’un toucher. Elles restent sur ce téléphone.</p>}
       {fiche && <ContactSheet contact={fiche.c} rang={fiche.rang} nombre={contacts.length} onFini={fini} onClose={() => setFiche(null)} />}
     </section>
   )
@@ -352,6 +352,18 @@ export function UrgencesSheet({ onClose }: { onClose: () => void }) {
 
       <AutresNumeros />
       <p className="mt-3 px-1 text-center text-note text-brume">Les secours sont gratuits, 24 h/24. NIDOO ne les remplace pas.</p>
+    </Sheet>
+  )
+}
+
+/** Famille › Réglages › Contacts d'urgence : les mêmes que dans la feuille « Urgences » de la Carte. */
+export function ContactsUrgenceSheet({ onClose, onChange }: { onClose: () => void; onChange?: (n: number) => void }) {
+  const [contacts, setContactsEtat] = useState<ContactUrgence[]>(lireContacts)
+  const setContacts = (l: ContactUrgence[]) => (setContactsEtat(l), ecrireContacts(l), onChange?.(l.length))
+  return (
+    <Sheet title="Contacts d’urgence" onClose={onClose}>
+      <p className="px-1 text-sous text-brume">Les personnes à prévenir d’un toucher, depuis le bouton « Urgences » de la Carte. Elles restent sur ce téléphone.</p>
+      <MesContacts contacts={contacts} setContacts={setContacts} titre={false} />
     </Sheet>
   )
 }

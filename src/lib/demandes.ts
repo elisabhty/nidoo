@@ -70,6 +70,32 @@ export function useDemandeOuEst(f: () => void) {
   }, [])
 }
 
+// « Partage de position » (Famille › Réglages, Elisa, 3 déc.) : la Carte s'ouvre sur les réglages de mon partage.
+let partageEnAttente = false
+const ecoutesPartage = new Set<() => void>()
+
+export function demanderPartage() {
+  partageEnAttente = true
+  for (const f of ecoutesPartage) f()
+  demanderOuEst()
+}
+
+export function useDemandePartage(f: () => void) {
+  const actuelle = useRef(f)
+  actuelle.current = f
+  useEffect(() => {
+    const prendre = () => {
+      partageEnAttente = false
+      actuelle.current()
+    }
+    if (partageEnAttente) prendre()
+    ecoutesPartage.add(prendre)
+    return () => {
+      ecoutesPartage.delete(prendre)
+    }
+  }, [])
+}
+
 // « Faire venir tes proches » (l'accueil, Elisa, 29 novembre) : l'onglet Famille s'ouvre sur l'invitation.
 let inviterEnAttente = false
 const ecoutesInviter = new Set<() => void>()

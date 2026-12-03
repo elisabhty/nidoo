@@ -24,6 +24,8 @@ import { Capacitor } from '@capacitor/core'
 import { CapacitorUpdater, type ManifestEntry } from '@capgo/capacitor-updater'
 
 export const VERSION_WEB: number = __NIDOO_VERSION__
+/** La version de l'appli, telle qu'on la montre (celle de l'App Store : MARKETING_VERSION dans Xcode). */
+export const VERSION_APPLI = '1.0'
 export const COMMIT_WEB: string = __NIDOO_COMMIT__
 
 const ORIGINE = 'https://elisabhty.github.io/nidoo/'

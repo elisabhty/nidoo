@@ -21,6 +21,25 @@ export function lireRappels(): Record<string, RappelEvt> {
 
 export const rappelDe = (eventId: string | undefined): RappelEvt | null => (eventId ? lireRappels()[eventId] ?? null : null)
 
+/** Le rappel proposé pour un nouvel événement (Famille › Réglages › Rappels d'événements, Elisa, 3 déc.). */
+const CLE_DEFAUT = 'nidoo.rappels.defaut'
+export function rappelParDefaut(): RappelEvt | null {
+  try {
+    const v = localStorage.getItem(CLE_DEFAUT)
+    return v === 'avant' || v === 'veille' ? v : null
+  } catch {
+    return null
+  }
+}
+export function reglerRappelParDefaut(r: RappelEvt | null) {
+  try {
+    if (r) localStorage.setItem(CLE_DEFAUT, r)
+    else localStorage.removeItem(CLE_DEFAUT)
+  } catch {
+    /* tant pis : aucun par défaut */
+  }
+}
+
 export function ecrireRappel(eventId: string, r: RappelEvt | null) {
   const tous = lireRappels()
   if (r) tous[eventId] = r
