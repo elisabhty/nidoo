@@ -1,6 +1,6 @@
 import { Check, ChevronLeft, ChevronRight, Copy, House as HouseIcon, KeyRound, LockKeyhole, Mail, Share, UsersRound } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { BulleCopie, LettresCode, useCopie } from '../components/copie'
+import { LettresCode, useCopie } from '../components/copie'
 import { Orbite, TitreEcrit } from '../components/accueilOrbite'
 import House from '../components/House'
 import { Avatar } from '../components/ui'
@@ -713,8 +713,9 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
                       <KeyRound size={19} strokeWidth={2.4} />
                     </span>
                     <LettresCode code={created.code} vague={vague} className="font-rond text-[30px] font-extrabold tracking-[0.2em] text-encre" />
-                    {copie ? <Check size={20} strokeWidth={3} className="anim-pop text-[#15803D]" /> : <Copy size={18} className="text-teinte" />}
-                    <BulleCopie vague={vague} />
+                    {/* copié : la coche suffit (pas de bulle verte, Elisa, 3 déc.) */}
+                    {copie ? <Check size={20} strokeWidth={3} className="anim-pop text-teinte" /> : <Copy size={18} className="text-teinte" />}
+                    <span className="sr-only" role="status">{copie ? 'Code copié' : ''}</span>
                   </button>
                   <p className="mx-auto mt-3 max-w-[310px] text-note font-semibold text-white/85 [text-wrap:pretty]">{T.invite.code_hint}</p>
                   <p className="mt-1 text-note font-semibold text-white/80">{T.invite.code_validite}</p>

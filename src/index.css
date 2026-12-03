@@ -84,8 +84,8 @@ button, a, label, [role='button'] { touch-action: manipulation; }
 /* un petit rebond sur place (la coche d'un sondage qu'on touche à nouveau) */
 .anim-rebond { animation: rebond 0.36s var(--ressort); }
 @keyframes rebond { 0% { transform: scale(1); } 40% { transform: scale(1.45); } 100% { transform: scale(1); } }
-/* le code qu'on vient de copier : chaque lettre saute et passe au vert, l'une après l'autre */
-@keyframes vagueCode { 0%, 100% { transform: translateY(0); } 35% { transform: translateY(-6px); color: #15803D; } 70% { color: #15803D; } }
+/* les lettres du code font la vague (copié, renouvelé) : en violet, pas en vert (Elisa, 3 déc. : « pas de messages verts ») */
+@keyframes vagueCode { 0%, 100% { transform: translateY(0); } 35% { transform: translateY(-6px); color: #663CC9; } 70% { color: #663CC9; } }
 @keyframes hud { 0% { transform: translateY(-140%) scale(0.9); opacity: 0; } 100% { transform: translateY(0) scale(1); opacity: 1; } }
 @keyframes flotte { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
 @keyframes envol {
