@@ -10,7 +10,7 @@ import type { Pet } from '../lib/types'
 import { todayKey } from '../lib/util'
 import { animalMood, BagIcon, CareIcon, HandIcon, hungerOf, pettedToday, useCare, usePet } from './care'
 import type { AchatCible } from './centre'
-import { PetFigure } from './pet'
+import { PetFigure, useGestes } from './pet'
 import { Art, Btn, Etoiles, Page } from './ui'
 
 // Le compagnon de la famille : on le choisit parmi huit animaux, qui ont chacun leur prénom (Moka, Biscuit, Glaçon…),
@@ -221,9 +221,19 @@ function Row({ icon, text, last }: { icon: ReactNode; text: ReactNode; last?: bo
   )
 }
 
-/** « Bienvenue dans la famille ! » : il arrive dans le jardin en sautillant, pousse son petit cri, et des confettis. */
+/** « Bienvenue dans la famille ! » : il arrive dans le jardin en sautillant, pousse son petit cri, et des confettis.
+ *  Puis il vit (Elisa, 3 déc. : « faire en sorte qu'il bouge ») : il respire, fait ses petits gestes, et saute de joie
+ *  quand on le touche (avec son cri et des cœurs). */
 function Bienvenue({ species, name, onMaison, onRester }: { species: string; name: string; onMaison: () => void; onRester: () => void }) {
   const c = CARACTERES[species] ?? CARACTERES.chat
+  const { corps, ombre, joie } = useGestes(true, 2700)
+  const [coeurs, setCoeurs] = useState(0)
+  const toucher = () => {
+    tap()
+    jouer(sonCompagnon(species))
+    joie()
+    setCoeurs((n) => n + 1)
+  }
   useEffect(() => {
     const t1 = window.setTimeout(() => jouer(sonCompagnon(species)), 1250)
     const t2 = window.setTimeout(() => {
@@ -240,10 +250,21 @@ function Bienvenue({ species, name, onMaison, onRester }: { species: string; nam
       <span className="absolute left-[8%] top-[14%] h-[44px] w-[110px] rounded-full bg-white/70 blur-[7px]" />
       <span className="absolute right-[10%] top-[24%] h-[32px] w-[80px] rounded-full bg-white/60 blur-[7px]" />
       <div className="relative flex flex-1 flex-col items-center justify-end pb-[6%]">
-        <span className="absolute bottom-[calc(6%-6px)] left-1/2 h-[18px] w-[150px] -translate-x-1/2 rounded-[50%] bg-[#1d1a2b]/15 blur-[5px]" style={{ animation: 'arriveOmbre 1.3s ease-out both' }} />
-        <span className="block w-[46%] max-w-[210px]" style={{ animation: 'arriveCompagnon 1.3s cubic-bezier(0.3, 0.6, 0.4, 1) both', transformOrigin: '50% 100%' }}>
-          <PetFigure pet={{ species, outfit: null }} className="w-full" />
+        <span className="absolute bottom-[calc(6%-6px)] left-1/2 h-[18px] w-[150px] -translate-x-1/2" style={{ animation: 'arriveOmbre 1.3s ease-out both' }}>
+          <span ref={ombre} className="block h-full w-full rounded-[50%] bg-[#1d1a2b]/15 blur-[5px]" />
         </span>
+        <button type="button" data-calme onClick={toucher} aria-label={`Caresser ${name}`} className="relative block w-[46%] max-w-[210px]" style={{ animation: 'arriveCompagnon 1.3s cubic-bezier(0.3, 0.6, 0.4, 1) both', transformOrigin: '50% 100%' }}>
+          <span ref={corps} className="block" style={{ transformOrigin: '50% 100%' }}>
+            <PetFigure pet={{ species, outfit: null }} className="w-full" style={{ animation: 'respire 3.2s ease-in-out 1.4s infinite', transformOrigin: '50% 100%' }} />
+          </span>
+          {coeurs > 0 && (
+            <span key={coeurs} aria-hidden="true" className="pointer-events-none absolute inset-0">
+              {[0, 1, 2].map((i) => (
+                <img key={i} src="./art/geste-coeur.webp" alt="" className="absolute left-[32%] top-[0%] w-[36%]" style={{ animation: `jaillit 1.3s ease-out ${0.1 + i * 0.16}s both`, ['--jx' as string]: `${(i - 1) * 90}%` }} />
+              ))}
+            </span>
+          )}
+        </button>
       </div>
       <div className="relative rounded-t-[30px] bg-fond px-6 pb-[calc(var(--sab)+18px)] pt-6 text-center" style={{ animation: 'monte 0.5s var(--ressort) 0.9s both' }}>
         <p className="font-rond text-titre1 leading-tight">Bienvenue dans la famille, {name} ! 🐾</p>
@@ -279,6 +300,8 @@ function PetView({ pet, onShop }: { pet: Pet; onShop: (shop: Shop, achat?: Achat
   const petted = pettedToday(starLog, me.id)
   const played = starLog.some((s) => s.reason === 'jeu' && s.member_id === me.id && todayKey(new Date(s.created_at)) === todayKey())
   const mood = animalMood(hungerOf('compagnon', cares, state.houseSince))
+  // ses petits gestes quand il va bien (Elisa, 3 déc.) ; pas quand il est triste, ni pendant un soin
+  const gestes = useGestes(mood === 'bien' && fx.length === 0, 2500)
   const toys = SHOP.filter((i) => i.key.startsWith('jeu:') && owned.includes(i.key))
   const outfits = SHOP.filter((i) => i.key.startsWith('habit:') && owned.includes(i.key))
   const beds = SHOP.filter((i) => i.key.startsWith('lit:') && owned.includes(i.key))
@@ -385,13 +408,17 @@ function PetView({ pet, onShop }: { pet: Pet; onShop: (shop: Shop, achat?: Achat
           style={{ width: `${46 * stage.scale}%` }}
           aria-label={`Caresser ${pet.name}`}
         >
-          <span aria-hidden className="absolute inset-x-[14%] bottom-[0.5%] block h-[8%] rounded-[50%] bg-[#35612B]/30 blur-[6px]" />
-          <PetFigure
-            pet={pet}
-            className="w-full"
-            style={{ animation: mood === 'bien' ? 'respire 3s ease-in-out infinite' : undefined, transformOrigin: '50% 100%' }}
-            filter={mood === 'deprime' ? 'grayscale(0.75) brightness(0.92)' : mood === 'triste' ? 'saturate(0.5)' : undefined}
-          />
+          <span aria-hidden className="absolute inset-x-[14%] bottom-[0.5%] block h-[8%]">
+            <span ref={gestes.ombre} className="block h-full w-full rounded-[50%] bg-[#35612B]/30 blur-[6px]" />
+          </span>
+          <span ref={gestes.corps} className="block" style={{ transformOrigin: '50% 100%' }}>
+            <PetFigure
+              pet={pet}
+              className="w-full"
+              style={{ animation: mood === 'bien' ? 'respire 3s ease-in-out infinite' : undefined, transformOrigin: '50% 100%' }}
+              filter={mood === 'deprime' ? 'grayscale(0.75) brightness(0.92)' : mood === 'triste' ? 'saturate(0.5)' : undefined}
+            />
+          </span>
         </button>
         {fx.map((e) => (
           <EffectLayer key={e.id} e={e} scale={stage.scale} onDone={() => setFx((all) => all.filter((x) => x.id !== e.id))} />

@@ -1,4 +1,5 @@
-import type { CSSProperties } from 'react'
+import { useCallback, useEffect, useRef, type CSSProperties } from 'react'
+import { attenteGeste, gesteSuivant, MOUVEMENTS, type Geste } from '../lib/gestes'
 import { animal, boiteHabit, boiteImage, BUSTE_DU_PULL, contourTete, depasse, OBJET, pullSansManches, type Boite } from '../lib/habitsAnimaux'
 import type { Pet } from '../lib/types'
 
@@ -14,6 +15,44 @@ import type { Pet } from '../lib/types'
 // - le bonnet se pose sur son crâne, à la largeur de sa tête ; s'il dépasse de l'image, l'animal et son bonnet
 //   rapetissent ensemble juste ce qu'il faut : rien ne sort jamais du cadre.
 // Les calculs sont dans lib/habitsAnimaux.ts (vérifiés par tests/animaux.test.mjs).
+
+const reduit = () => typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches
+
+/** Il vit (lib/gestes.ts) : à poser sur une enveloppe autour de sa figure (corps) et sur son ombre (ombre), deux
+ *  éléments sans autre animation CSS (sa respiration reste sur la figure elle-même). actif : il fait ses petits gestes
+ *  tout seul, à partir de « debut » ms ; joie() : il saute de joie (on l'a touché). Rien quand l'iPhone demande de
+ *  réduire les animations, ni quand il n'est pas à l'écran. */
+export function useGestes(actif: boolean, debut = 2000) {
+  const corps = useRef<HTMLSpanElement>(null)
+  const ombre = useRef<HTMLSpanElement>(null)
+  const dernier = useRef<Geste | null>(null)
+  const faire = useCallback((g: Geste) => {
+    const el = corps.current
+    if (!el || reduit() || typeof el.animate !== 'function') return
+    const m = MOUVEMENTS[g]
+    el.getAnimations().forEach((a) => a.cancel())
+    el.animate(m.cadres, { duration: m.duree, easing: 'ease-in-out' })
+    const o = ombre.current
+    if (o && typeof o.animate === 'function') {
+      o.getAnimations().forEach((a) => a.cancel())
+      if (m.ombre) o.animate(m.ombre, { duration: m.duree, easing: 'ease-in-out' })
+    }
+    dernier.current = g
+  }, [])
+  useEffect(() => {
+    if (!actif || reduit()) return
+    let t = 0
+    const suite = (attente: number) => {
+      t = window.setTimeout(() => {
+        if (document.visibilityState === 'visible' && corps.current?.getClientRects().length) faire(gesteSuivant(dernier.current))
+        suite(attenteGeste(Math.random()))
+      }, attente)
+    }
+    suite(debut)
+    return () => window.clearTimeout(t)
+  }, [actif, debut, faire])
+  return { corps, ombre, joie: () => faire('joie') }
+}
 
 const pct = (b: Boite): CSSProperties => ({ left: `${b.l * 100}%`, top: `${b.t * 100}%`, width: `${b.w * 100}%`, height: `${b.h * 100}%` })
 
