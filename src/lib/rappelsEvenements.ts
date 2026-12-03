@@ -4,22 +4,24 @@
 // c'est mon rappel, pas celui de toute la famille.
 import { Capacitor } from '@capacitor/core'
 import { LocalNotifications } from '@capacitor/local-notifications'
-import { rappelsAPoser, idRappel, type RappelEvt } from './rappelsRegles'
+import { commeListe, idRappel, idRappelAncien, rappelsAPoser, trierRappels, type RappelEvt } from './rappelsRegles'
 import type { FamEvent } from './types'
 
-export { libelleRappel, type RappelEvt } from './rappelsRegles'
+export { libelleRappel, RAPPELS_HEURE, RAPPELS_JOURNEE, resumeRappels, type RappelEvt } from './rappelsRegles'
 
 const CLE = 'nidoo.rappels.evenements'
 
-export function lireRappels(): Record<string, RappelEvt> {
+/** Mes rappels : un seul (gardé avant les rappels multiples) ou plusieurs par événement. */
+export function lireRappels(): Record<string, RappelEvt | RappelEvt[]> {
   try {
-    return JSON.parse(localStorage.getItem(CLE) ?? '{}') as Record<string, RappelEvt>
+    return JSON.parse(localStorage.getItem(CLE) ?? '{}') as Record<string, RappelEvt | RappelEvt[]>
   } catch {
     return {}
   }
 }
 
-export const rappelDe = (eventId: string | undefined): RappelEvt | null => (eventId ? lireRappels()[eventId] ?? null : null)
+/** Les rappels d'un événement (une liste, vide s'il n'en a pas). */
+export const rappelsDe = (eventId: string | undefined): RappelEvt[] => (eventId ? commeListe(lireRappels()[eventId]) : [])
 
 /** Le rappel proposé pour un nouvel événement (Famille › Réglages › Rappels d'événements, Elisa, 3 déc.). */
 const CLE_DEFAUT = 'nidoo.rappels.defaut'
@@ -40,9 +42,9 @@ export function reglerRappelParDefaut(r: RappelEvt | null) {
   }
 }
 
-export function ecrireRappel(eventId: string, r: RappelEvt | null) {
+export function ecrireRappels(eventId: string, rs: readonly RappelEvt[]) {
   const tous = lireRappels()
-  if (r) tous[eventId] = r
+  if (rs.length) tous[eventId] = trierRappels(rs)
   else delete tous[eventId]
   try {
     localStorage.setItem(CLE, JSON.stringify(tous))
@@ -67,7 +69,8 @@ export function planifierRappels(events: FamEvent[]): Promise<void> {
         /* tant pis */
       }
     }
-    const tous = Object.keys(rappels).map((id) => ({ id: idRappel(id) }))
+    // tous les numéros possibles (huit par événement), et ceux d'avant les rappels multiples
+    const tous = Object.keys(rappels).flatMap((id) => [idRappelAncien(id), ...Array.from({ length: 8 }, (_, k) => idRappel(id, k))]).map((id) => ({ id }))
     if (tous.length) await LocalNotifications.cancel({ notifications: tous }).catch(() => undefined)
     const aPoser = rappelsAPoser(events, rappels)
     if (!aPoser.length) return

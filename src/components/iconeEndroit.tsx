@@ -1,7 +1,8 @@
 // L'image d'une de nos adresses, devinée à son nom : « École » a son cartable, « Bureau de Papa » sa mallette,
 // « Chez Mamie » un cœur. Personne n'a d'icône à choisir : on écrit le nom, l'image suit.
 import { Baby, Backpack, Briefcase, Heart, House, MapPin, Music, ShoppingBasket, Stethoscope, TrainFront, Trees, Volleyball, type LucideIcon } from 'lucide-react'
-import { endroitNomme, genreEndroit, type GenreEndroit } from '../lib/endroits'
+import { endroitNomme, genreEndroit, nomDuLieu, type GenreEndroit } from '../lib/endroits'
+import { lieuCourt } from '../lib/lieuEvenement'
 import type { Endroit } from '../lib/types'
 
 const IMAGES: Record<GenreEndroit, { Icone: LucideIcon; fond: string; trait: string }> = {
@@ -40,12 +41,12 @@ export function PastilleEndroit({ nom, size = 44, vivante = false }: { nom: stri
 
 /** Le lieu d'un événement dans une liste : une de nos adresses avec son image et son nom (« École »), sinon le texte. */
 export function LieuEvt({ lieu, endroits }: { lieu: string; endroits: readonly Endroit[] }) {
-  const e = endroitNomme(lieu, endroits)
+  const e = endroitNomme(nomDuLieu(lieu), endroits)
   return (
     // le texte en gris, l'icône à la couleur du lieu (École en bleu) : le violet reste aux boutons (Elisa, 1er déc.)
     <span className="mt-0.5 flex items-start gap-1 text-note text-brume">
       {e ? <IconeEndroit nom={e.nom} size={12} className="mt-[3px]" /> : <MapPin size={12} strokeWidth={2.4} className="mt-[3px] shrink-0" />}
-      <span className={`min-w-0 break-words ${e ? 'font-medium' : ''}`}>{e ? e.nom : lieu}</span>
+      <span className={`min-w-0 break-words ${e ? 'font-medium' : ''}`}>{e ? e.nom : lieuCourt(lieu)}</span>
     </span>
   )
 }

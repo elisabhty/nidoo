@@ -6,6 +6,7 @@ import { select, tap } from '../lib/haptic'
 import type { Endroit } from '../lib/types'
 import { IconeEndroit, PastilleEndroit } from './iconeEndroit'
 import { montrerDans } from './ui'
+import { LIEU_VIDE, lieuCourt, lireLieu, type LieuSaisi } from '../lib/lieuEvenement'
 
 const AUCUN: readonly Endroit[] = []
 
@@ -275,3 +276,82 @@ export const ChampLieu = memo(function ChampLieu({ value, onChange, placeholder,
     </div>
   )
 })
+
+/** Le lieu d'un événement en trois champs (Elisa, 3 déc.) : son nom, son adresse (cherchée dans la liste), un
+ *  complément (résidence, étage) qui ne se perd plus quand on choisit une adresse ; et, d'un toucher, un de nos lieux
+ *  ou un lieu déjà utilisé. Un nom seul (« Chez Mamie ») suffit : il n'y aura simplement pas d'itinéraire. */
+export function ChampsLieu({ valeur, onChange, endroits, deja, onValider, placeholderNom = 'Ex. : Chez Mamie' }: {
+  valeur: LieuSaisi
+  onChange: (l: LieuSaisi) => void
+  endroits: readonly Endroit[]
+  /** les lieux déjà utilisés par la famille (le texte gardé), les plus récents d'abord */
+  deja: readonly string[]
+  onValider?: () => void
+  placeholderNom?: string
+}) {
+  const ecrit = !!(valeur.nom.trim() || valeur.adresse.trim() || valeur.complement.trim())
+  // un de nos lieux choisi par son nom : son adresse se lit en gris dans le champ de l'adresse
+  const nomme = endroitNomme(valeur.nom, endroits)
+  const prises = new Set(endroits.map((e) => cle(e.nom)))
+  const anciens = deja.filter((t) => !prises.has(cle(lieuCourt(t)))).slice(0, 6)
+  const champ = 'h-11 w-full rounded-[12px] bg-doux px-3.5 text-corps text-encre outline-none transition-shadow placeholder:text-pale focus:shadow-[0_0_0_2px_rgba(112,80,213,0.35)]'
+  const etiquette = 'mb-1 block px-0.5 text-note font-semibold text-brume'
+  return (
+    <div>
+      <label className="block">
+        <span className={etiquette}>Nom du lieu</span>
+        <input value={valeur.nom} onChange={(e) => onChange({ ...valeur, nom: e.target.value })} maxLength={60} enterKeyHint="next" placeholder={placeholderNom} className={champ} />
+      </label>
+      <div className="mt-2.5">
+        <span className={etiquette} aria-hidden="true">Adresse</span>
+        <ChampLieu
+          value={valeur.adresse}
+          onChange={(adresse) => onChange({ ...valeur, adresse })}
+          placeholder={nomme?.adresse ?? 'Rechercher une adresse'}
+          recents={[]}
+          label="Adresse"
+          sansIcone
+          remonter
+        />
+      </div>
+      <label className="mt-2.5 block">
+        <span className={etiquette}>Complément d’adresse</span>
+        <input value={valeur.complement} onChange={(e) => onChange({ ...valeur, complement: e.target.value })} maxLength={80} enterKeyHint="done" placeholder="Résidence, étage, appartement…" className={champ} />
+      </label>
+      {(endroits.length > 0 || anciens.length > 0) && (
+        <div className="mt-3">
+          <p className="mb-1.5 flex items-center gap-1 px-0.5 text-note font-semibold text-brume"><Bookmark size={13} aria-hidden="true" /> Choisir un lieu enregistré</p>
+          <div className="no-bar -mx-4 flex gap-1.5 overflow-x-auto px-4 pb-0.5">
+            {endroits.map((e) => {
+              const on = cle(valeur.nom) === cle(e.nom)
+              return (
+                <button key={e.id} type="button" aria-pressed={on} onClick={() => (select(), onChange({ nom: e.nom, adresse: '', complement: valeur.complement }))} className={`presse flex shrink-0 items-center gap-1.5 rounded-full py-1.5 pl-1.5 pr-3 text-note font-semibold ${on ? 'bg-teinte-doux text-teinte-fonce shadow-[inset_0_0_0_1.5px_#7050D5]' : 'bg-doux text-encre'}`}>
+                  <PastilleEndroit nom={e.nom} size={26} />
+                  <span className="whitespace-nowrap">{e.nom}</span>
+                </button>
+              )
+            })}
+            {anciens.map((t) => (
+              <button key={t} type="button" onClick={() => (select(), onChange(lireLieu(t)))} className="presse max-w-[70%] shrink-0 truncate rounded-full bg-doux px-3 py-2 text-note font-semibold text-encre">
+                <Clock size={12} strokeWidth={2.6} className="-mt-0.5 mr-1 inline text-brume" aria-hidden="true" />
+                {lieuCourt(t)}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+      {(onValider || ecrit) && (
+        <div className="mt-3 flex items-center justify-between gap-2">
+          {ecrit ? (
+            <button type="button" onClick={() => (tap(), onChange({ ...LIEU_VIDE }))} className="presse min-h-11 px-1 text-sous font-semibold text-brume">Effacer</button>
+          ) : <span />}
+          {onValider && (
+            <button type="button" onClick={() => (tap(), onValider())} className="presse flex min-h-11 items-center gap-1.5 rounded-full bg-teinte-doux px-4 text-sous font-bold text-teinte-fonce">
+              <Check size={16} strokeWidth={3} aria-hidden="true" /> Valider le lieu
+            </button>
+          )}
+        </div>
+      )}
+    </div>
+  )
+}

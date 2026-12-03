@@ -6,7 +6,8 @@ import { Check, Info, LocateFixed, RefreshCw, Trash2 } from 'lucide-react'
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import type { GeoJSONSource, Map as CarteML } from 'maplibre-gl'
 import { trouverPoint, type Suggestion } from '../lib/adresses'
-import { cercle, cle, ENDROITS_MAX, lieuComplet, memeAdresse, nomPris, nomPropre, nomsLibres, NOMS_COURANTS, RAYON, TAILLES, voisinDe } from '../lib/endroits'
+import { cercle, cle, ENDROITS_MAX, lieuComplet, memeAdresse, nomDuLieu, nomPris, nomPropre, nomsLibres, NOMS_COURANTS, RAYON, renommerLieu, TAILLES, voisinDe } from '../lib/endroits'
+import { composerLieu, lireLieu } from '../lib/lieuEvenement'
 import { chargerMapLibre, urlStyleCarte, zoomPourRayon } from '../lib/fondCarte'
 import { select, success, tap } from '../lib/haptic'
 import { lirePosition, messagePosition, POSITION_DEMO, libelle, ancienne } from '../lib/localisation'
@@ -54,7 +55,7 @@ export function EndroitSheet({ endroit, onClose, onFait }: { endroit?: Endroit; 
   const libres = nomsLibres(state.endroits.filter((e) => e.id !== endroit?.id))
   // les lieux déjà écrits dans l'agenda (« 15 Rue André Lalande, 91000 Évry ») : souvent l'adresse qu'on veut nommer
   const lieuxConnus = useMemo(
-    () => [...new Set([...state.events].sort((a, b) => b.starts_at.localeCompare(a.starts_at)).map((e) => e.lieu?.trim()).filter((x): x is string => !!x && !state.endroits.some((n) => cle(n.nom) === cle(x))))],
+    () => [...new Set([...state.events].sort((a, b) => b.starts_at.localeCompare(a.starts_at)).map((e) => lireLieu(e.lieu).adresse).filter((x): x is string => !!x && !state.endroits.some((n) => cle(n.nom) === cle(x))))],
     [state.events, state.endroits],
   )
   // ceux qui partagent leur position : « là où est Papa » (moi d'abord)
@@ -119,7 +120,7 @@ export function EndroitSheet({ endroit, onClose, onFait }: { endroit?: Endroit; 
         await a.enregistrerEndroit(fid, { id: cible?.id, nom: nomFinal, adresse: texte, lat, lon, rayon_m: rayon, telephone })
         // renommée : les événements qui avaient son ancien nom pour lieu prennent le nouveau
         if (ancien && cle(ancien) !== cle(propre)) {
-          for (const e of state.events.filter((x) => x.lieu && cle(x.lieu) === cle(ancien))) await a.updateEvent(e.id, { lieu: propre }).catch(sautAuteur)
+          for (const e of state.events.filter((x) => x.lieu && cle(nomDuLieu(x.lieu)) === cle(ancien))) await a.updateEvent(e.id, { lieu: renommerLieu(e.lieu!, propre) }).catch(sautAuteur)
         }
       },
       undefined,
@@ -134,7 +135,7 @@ export function EndroitSheet({ endroit, onClose, onFait }: { endroit?: Endroit; 
 
   const retirer = async () => {
     if (!endroit) return
-    const avecLui = state.events.filter((x) => x.lieu && cle(x.lieu) === cle(endroit.nom))
+    const avecLui = state.events.filter((x) => x.lieu && cle(nomDuLieu(x.lieu)) === cle(endroit.nom))
     if (!(await confirmer({
       title: `Supprimer « ${endroit.nom} » ?`,
       message: state.endroitsPartages ? 'Il disparaît de « Nos lieux » pour toute la famille. Les événements gardent leur adresse.' : 'Il disparaît de « Nos lieux » sur ce téléphone. Les événements gardent leur adresse.',
@@ -146,7 +147,12 @@ export function EndroitSheet({ endroit, onClose, onFait }: { endroit?: Endroit; 
         await a.supprimerEndroit(fid, endroit.id)
         // les événements qui y avaient lieu gardent l'adresse en entier : rien ne se perd
         const complet = lieuComplet(endroit.nom, [endroit])
-        if (complet !== endroit.nom) for (const e of avecLui) await a.updateEvent(e.id, { lieu: complet.slice(0, 200) }).catch(sautAuteur)
+        for (const e of avecLui) {
+          const l = lireLieu(e.lieu)
+          // en trois parties (« École », un complément) : l'adresse vient remplir la sienne
+          const garde = !l.nom && !l.complement ? (complet !== endroit.nom ? complet.slice(0, 200) : null) : composerLieu({ ...l, adresse: l.adresse || endroit.adresse || '' })
+          if (garde && garde !== e.lieu) await a.updateEvent(e.id, { lieu: garde }).catch(sautAuteur)
+        }
       },
       undefined,
       (st) => ({ ...st, endroits: st.endroits.filter((x) => x.id !== endroit.id) }),

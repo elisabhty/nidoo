@@ -3,6 +3,7 @@
 // un nom, un point et un rayon : dans « Où est la famille », celui qui s'y trouve est « École » au lieu de « Rue André
 // Lalande, Évry » ; dans l'agenda, on choisit « École » au lieu de taper l'adresse, et l'itinéraire mène au bon point.
 // Rien de natif ni d'écran ici : testé à part (tests/endroits.test.mjs).
+import { composerLieu, lireLieu, lieuUneLigne } from './lieuEvenement'
 import { distance, libelle } from './positions'
 import type { Endroit } from './types'
 
@@ -98,18 +99,48 @@ export function endroitNomme(texte: string | null | undefined, endroits: readonl
 
 /** Le lieu d'un événement tel qu'on l'affiche : le nom de l'adresse enregistrée (et son adresse en dessous), sinon
  *  ce qui a été écrit. */
-export function lieuAffiche(texte: string, endroits: readonly Endroit[]): { titre: string; detail: string | null; endroit: Endroit | null } {
-  const e = endroitNomme(texte, endroits)
-  return e ? { titre: e.nom, detail: e.adresse, endroit: e } : { titre: texte, detail: null, endroit: null }
+export function lieuAffiche(texte: string, endroits: readonly Endroit[]): { titre: string; detail: string | null; endroit: Endroit | null; itineraire: boolean } {
+  const l = lireLieu(texte)
+  // une de nos adresses : par son nom (« École »), ou par l'adresse écrite
+  const e = endroitNomme(l.nom || l.adresse, endroits) ?? (l.nom ? endroitNomme(l.adresse, endroits) : null)
+  if (!l.nom && !l.complement) return e ? { titre: e.nom, detail: e.adresse, endroit: e, itineraire: true } : { titre: texte, detail: null, endroit: null, itineraire: true }
+  const titre = l.nom || e?.nom || l.adresse
+  const adresse = l.adresse && l.adresse !== titre ? l.adresse : !l.adresse && e?.adresse ? e.adresse : ''
+  return { titre, detail: [adresse, l.complement].filter(Boolean).join(' · ') || null, endroit: e, itineraire: !!(l.adresse || e) }
 }
 
 /** Pour le calendrier du téléphone et le partage, où le nom seul ne dit rien : « École, 3 rue des Écoles, Annecy »
  *  (et l'adresse seule quand elle commence déjà par le nom : « École Vaugelas, Avenue d'Albigny »). */
 export function lieuComplet(texte: string, endroits: readonly Endroit[]): string {
+  const l = lireLieu(texte)
+  if (l.nom || l.complement) {
+    const e = !l.adresse ? endroitNomme(l.nom, endroits) : null
+    return lieuUneLigne(e?.adresse ? `${l.nom}\n${e.adresse}\n${l.complement}` : texte)
+  }
   const e = endroitNomme(texte, endroits)
   if (!e) return texte
   if (!e.adresse) return e.nom
   return cle(e.adresse).startsWith(cle(e.nom)) ? e.adresse : `${e.nom}, ${e.adresse}`
+}
+
+/** Ce qu'on donne à Plans pour l'itinéraire : l'adresse (et pas le nom, que Plans ne connaît pas). */
+export function lieuPourItineraire(texte: string, endroits: readonly Endroit[]): string {
+  const l = lireLieu(texte)
+  if (!l.nom && !l.complement) return lieuComplet(texte, endroits)
+  return l.adresse || endroitNomme(l.nom, endroits)?.adresse || l.nom
+}
+
+/** Le nom d'un lieu (pour retrouver ceux d'une de nos adresses, quand elle change de nom). */
+export const nomDuLieu = (texte: string | null | undefined) => {
+  const l = lireLieu(texte)
+  return l.nom || l.adresse
+}
+
+/** Le même lieu, sous un autre nom (une de nos adresses renommée). */
+export function renommerLieu(texte: string, nom: string): string {
+  const l = lireLieu(texte)
+  if (!l.nom && !l.complement) return nom
+  return composerLieu({ ...l, nom }) ?? nom
 }
 
 /** Les adresses enregistrées dont le nom commence par (ou contient) ce qu'on tape ; rien de tapé : toutes. */

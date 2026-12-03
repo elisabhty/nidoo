@@ -11,10 +11,11 @@ import { partagerTexte } from '../lib/share'
 import { ouvrirLieu } from '../lib/plans'
 import { useLienTaches } from '../lib/lienTaches'
 import { quandCourt } from '../lib/quandEvenement'
-import { ChampLieu } from './champLieu'
+import { ChampsLieu } from './champLieu'
 import { useDictee } from '../lib/dictee'
 import { IconeEndroit } from './iconeEndroit'
-import { lieuAffiche, lieuComplet } from '../lib/endroits'
+import { endroitNomme, lieuAffiche, lieuComplet, lieuPourItineraire } from '../lib/endroits'
+import { composerLieu, LIEU_VIDE, lieuCourt, lireLieu, type LieuSaisi } from '../lib/lieuEvenement'
 import { afficherNumero, lienAppel } from '../lib/telephone'
 import type { EventKind, FamEvent, ListItem, Member, Repete, Sticker, ThoughtKind } from '../lib/types'
 import { chargerImage, photoFinale, vignettesFiltres, type FiltreKey } from '../lib/filtres'
@@ -27,12 +28,12 @@ import { ajouterAuCalendrier, titreCalendrier } from '../lib/calendrier'
 import { etatDirect, retirerRendezVous, suivreRendezVous } from '../lib/direct'
 import { suivable } from '../lib/directRegles'
 import { anniversaireDe } from '../lib/naissance'
-import { CATEGORIES_PROPOSEES, categorieDe } from '../lib/categories'
+import { CATEGORIES_PROPOSEES, categorieDe, suggererCategorie } from '../lib/categories'
 import { demanderNotifications } from '../lib/notifications'
-import { ecrireRappel, libelleRappel, planifierRappels, rappelDe, rappelParDefaut, type RappelEvt } from '../lib/rappelsEvenements'
+import { ecrireRappels, libelleRappel, planifierRappels, rappelParDefaut, rappelsDe, RAPPELS_HEURE, RAPPELS_JOURNEE, resumeRappels, type RappelEvt } from '../lib/rappelsEvenements'
 import { IncomingDrawing, markDrawingsSeen, useUnseenDrawings } from './drawing'
 import { DrawSheet } from './planche'
-import { Art, Avatar, Btn, choisir, confirmer, Envol, Sheet, Switch, montrerDans, Volet } from './ui'
+import { Art, Avatar, Btn, choisir, confirmer, Envol, Segments, Sheet, Switch, montrerDans, Volet } from './ui'
 import { ChoixDate } from './choixDate'
 import { PhotoEnGrand } from './photoEnGrand'
 import { prendrePhoto } from './appareil'
@@ -801,7 +802,7 @@ export function WhoList({ ids }: { ids: string[] }) {
 /** Ajouter un événement, ou en modifier un (titre, type, jour, heure, lieu, qui, détails : tout se change). */
 /** `titre0`, `qui0` : un événement déjà amorcé (« l'anniversaire de Léa », depuis l'agenda ou l'accueil). */
 /** `modele` : « Dupliquer » (Elisa, 3 déc.) : la fiche remplie comme lui, enregistrée comme un nouvel événement ;
- *  `prep0` : ses choses à préparer, reprises dans la liste de préparation. */
+ *  `prep0` : ses choses à préparer, reprises dans « À préparer ». */
 export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele, prep0 = [], titre0 = '', qui0 = [] }: { onClose: () => void; day?: Date; kind?: EventKind; event?: FamEvent; modele?: FamEvent; prep0?: string[]; titre0?: string; qui0?: string[] }) {
   const { state, run, api, toast } = useHome()
   // ce qui remplit la fiche : l'événement qu'on modifie, ou celui qu'on duplique
@@ -809,14 +810,22 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele,
   const [title, setTitle] = useState(base?.title ?? titre0)
   const [kind, setKind] = useState<EventKind>(base?.kind ?? kind0)
   const [sticker,setSticker] = useState<string|null>(base?.sticker ?? null)
-  const [stickersOpen,setStickersOpen] = useState(false)
+  // « Choisir une icône » : deux onglets dans une seule fenêtre (Elisa, 3 déc.) ; la catégorie choisie à la main n'est
+  // plus devinée d'après le nom
+  const [ongletIcone, setOngletIcone] = useState<'categories' | 'stickers'>('categories')
+  const kindChoisi = useRef(!!base)
   const [busy,setBusy] = useState(false)
   // une fiche courte (Elisa, 3 déc. : « créer un événement sans faire défiler ») : une seule partie dépliée à la fois
   const [ouvert, setOuvert] = useState<null | 'qui' | 'rep' | 'lieu' | 'rappel' | 'prep' | 'notes'>(null)
   const [choixIcone, setChoixIcone] = useState(false)
-  const deplier = (k: NonNullable<typeof ouvert>) => (tap(), setOuvert((o) => (o === k ? null : k)), setStickersOpen(false))
+  const deplier = (k: NonNullable<typeof ouvert>) => (tap(), setOuvert((o) => (o === k ? null : k)))
   // mon rappel (sur ce téléphone) et la liste de préparation (des choses à faire liées à l'événement)
-  const [rappel, setRappel] = useState<RappelEvt | null>(() => (event ? rappelDe(event.id) : rappelParDefaut()))
+  // mes rappels : plusieurs au choix (la veille, et 1 h avant…), sur ce téléphone
+  const [rappels, setRappels] = useState<RappelEvt[]>(() => {
+    if (event) return rappelsDe(event.id)
+    const d = rappelParDefaut()
+    return d ? [d] : []
+  })
   const peutPreparer = useLienTaches(api, state.items)
   const [prep, setPrep] = useState<string[]>(prep0)
   const [prepTexte, setPrepTexte] = useState('')
@@ -825,22 +834,37 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele,
   const [date, setDate] = useState(`${first.getFullYear()}-${pad(first.getMonth() + 1)}-${pad(first.getDate())}`)
   // « Toute la journée » se voit (avant, une case d'heure vide ne disait rien) ; un rendez-vous a une heure
   const [journee, setJournee] = useState(base ? base.all_day : categorieDe(kind0).journee)
-  // un week-end, des vacances : plusieurs jours d'affilée (des vacances le sont au départ)
-  const [plusieurs, setPlusieurs] = useState(base ? !!base.ends_on : !!categorieDe(kind0).plusieurs)
-  const [fin, setFin] = useState(base?.ends_on ?? '')
+  // un week-end, des vacances : plusieurs jours d'affilée, dès que la fin n'est pas le jour du début (Elisa, 3 déc. :
+  // plus d'interrupteur « Sur plusieurs jours », une date de fin) ; des vacances : une semaine au départ
+  const [fin, setFin] = useState(() => {
+    if (base) return base.ends_on ?? ''
+    if (!categorieDe(kind0).plusieurs) return ''
+    const d = day ?? new Date(Date.now() + 86400000)
+    const f = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 7)
+    return `${f.getFullYear()}-${String(f.getMonth() + 1).padStart(2, '0')}-${String(f.getDate()).padStart(2, '0')}`
+  })
   // « Répéter » : jamais, chaque jour, chaque semaine… (les rythmes en plus attendent la colonne repete)
   const repOk = useRepetitions(api, state.events)
   const [rep, setRep] = useState<Repete | null>(base && base.kind !== 'anniversaire' ? repeteDe(base) : (categorieDe(kind0).repete ?? null))
   const repTouchee = useRef(false)
   const [time, setTime] = useState(base && !base.all_day ? `${pad(first.getHours())}:${pad(first.getMinutes())}` : categorieDe(kind0).heures[0])
   const [description, setDescription] = useState(base?.description ?? '')
-  const [lieu, setLieu] = useState(base?.lieu ?? '')
+  // le lieu en trois champs (nom, adresse, complément), gardé comme avant dans une seule colonne
+  const [lieuS, setLieuS] = useState<LieuSaisi>(() => lireLieu(base?.lieu))
+  const lieu = composerLieu(lieuS) ?? ''
   const [who, setWho] = useState<string[]>(base?.members ?? qui0)
   const birthday = kind === 'anniversaire'
   // le calendrier de l'appli (plus celui de l'iPhone) : pour le jour, ou pour la fin
   const [calendrier, setCalendrier] = useState<null | 'date' | 'fin'>(null)
   const nom = useRef<HTMLInputElement>(null)
-  const dictee = useDictee((t) => setTitle(t.slice(0, 60)), () => nom.current)
+  /** Le nom tapé (ou dicté) : tant qu'on n'a pas choisi la catégorie, elle se devine (« Dentiste » : un rendez-vous). */
+  const devinerDuNom = (t: string) => {
+    setTitle(t)
+    if (kindChoisi.current || kind === 'anniversaire') return
+    const k = suggererCategorie(t)
+    if (k && k !== kind && !sticker) changeKind(k)
+  }
+  const dictee = useDictee((t) => devinerDuNom(t.slice(0, 60)), () => nom.current)
   const imageEvt = useRef<HTMLSpanElement>(null)
   useEffect(() => rebond(imageEvt.current), [kind, sticker])
   // les lieux déjà utilisés par la famille (les plus récents d'abord), proposés quand le champ est vide
@@ -855,7 +879,7 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele,
     setKind(k)
     if (!journeeTouchee.current) setJournee(c.journee)
     if (!plusieursTouche.current) {
-      setPlusieurs(!!c.plusieurs)
+      if (!c.plusieurs) setFin('')
       // des vacances : une semaine au départ (on la change avec « Jusqu'au »), jamais une fin vide en rouge
       if (c.plusieurs && !(fin > date)) {
         const d = new Date(`${date}T12:00`)
@@ -901,7 +925,7 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele,
   }
 
   const save = async () => {
-    if (busy || !title.trim() || !date || (!birthday && journee && plusieurs && (!fin || fin < date))) return
+    if (busy || !title.trim() || !date || (!birthday && journee && !!fin && fin < date)) return
     if (conflit) {
       // Elisa, 21 novembre : « pas choisissez une autre heure, mais décalez le rendez-vous ou ajoutez-le quand même »
       const { qui } = sujetConflit(conflit.communs)
@@ -909,7 +933,7 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele,
       warn()
       const i = await choisir({
         title: `${qui} déjà un rendez-vous le ${jour} à ${timeLabel(conflit.quand)}`,
-        message: `« ${conflit.e.title} »${conflit.e.lieu ? ` · ${conflit.e.lieu}` : ''}. Êtes-vous sûr de vouloir ajouter « ${title.trim()} » à ${heure(time)} ?`,
+        message: `« ${conflit.e.title} »${conflit.e.lieu ? ` · ${lieuCourt(conflit.e.lieu)}` : ''}. Êtes-vous sûr de vouloir ajouter « ${title.trim()} » à ${heure(time)} ?`,
         actions: [{ label: 'Décaler le rendez-vous' }, { label: event ? 'Enregistrer quand même' : 'Ajouter quand même' }],
       })
       if (i !== 1) {
@@ -925,7 +949,7 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele,
     const allDay = birthday || journee || !time
     const starts = new Date(`${date}T${allDay ? '09:00' : time}`)
     if (Number.isNaN(starts.getTime())) return
-    const ends_on = !birthday && allDay && plusieurs && fin > date ? fin : null
+    const ends_on = !birthday && allDay && fin > date ? fin : null
     const r: Repete | null = birthday ? 'annee' : rep
     const champs = { sticker, title: title.trim(), kind, starts_at: starts.toISOString(), all_day: allDay, yearly: r === 'annee', weekly: r === 'semaine', ...(repOk ? { repete: r } : {}), ends_on, lieu: lieu.trim() || null, description: description.trim() || null, members: who }
     setBusy(true)
@@ -944,8 +968,8 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele,
         for (const t of prep) await run((a) => a.addItem(state.family.id, state.me.id, 'tache', t, null, id))
       }
       if (id) {
-        ecrireRappel(id, rappel)
-        if (rappel) {
+        ecrireRappels(id, rappels)
+        if (rappels.length) {
           const r = await demanderNotifications()
           if (r === 'non') toast('Autorise les notifications de NIDOO dans Réglages pour recevoir le rappel.', 'err')
         }
@@ -997,7 +1021,7 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele,
     const loin = d.getFullYear() !== auj.getFullYear() && (d < auj || d.getTime() - auj.getTime() > 330 * 86400000)
     return court(d, { weekday: 'short', day: 'numeric', month: 'short', ...(loin ? { year: 'numeric' } : {}) })
   }
-  const ko = !birthday && journee && plusieurs && (!fin || fin < date)
+  const ko = !birthday && journee && !!fin && fin < date
   /** Ce qui manque : on y va, et le champ s'allume un instant. */
   const montrerManque = () => {
     if (ko) setOuvert(null)
@@ -1028,6 +1052,8 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele,
 
   return (
     <Sheet title={event ? 'Modifier l’événement' : 'Nouvel événement'} tall cacherBasAuClavier onClose={() => {if(!busy) onClose()}} footer={
+      // une fenêtre ouverte par-dessus (l'icône, le calendrier) : pas de « Ajouter à l'agenda » qui reste à l'écran
+      choixIcone || calendrier ? undefined :
       <Btn onClick={save} disabled={busy} manque={!title.trim() ? (birthday ? 'son prénom' : 'le nom de l’événement') : !date ? 'la date' : ko ? 'la date de fin' : null} onManque={montrerManque}>
         {!busy && <Check size={19} strokeWidth={3} />}
         {busy ? 'Enregistrement…' : event ? 'Enregistrer' : 'Ajouter à l’agenda'}
@@ -1048,7 +1074,7 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele,
             <span className="text-[12px] font-semibold leading-none text-teinte-fonce" aria-hidden="true">Icône</span>
           </button>
           <div className="champ-evt mt-0.5 flex min-w-0 flex-1 items-center rounded-[14px] bg-doux pl-3.5 pr-1 transition-shadow focus-within:shadow-[0_0_0_2px_rgba(112,80,213,0.35)]">
-            <input ref={nom} id="event-name" required aria-label={birthday ? 'Anniversaire de…' : 'Nom de l’événement'} className="h-12 min-w-0 flex-1 bg-transparent font-rond text-[18px] font-extrabold text-encre outline-none placeholder:font-sans placeholder:text-[16px] placeholder:font-medium placeholder:text-pale" placeholder={dictee.etat === 'ecoute' ? 'J’écoute…' : birthday ? 'Son prénom' : 'Nom de l’événement'} maxLength={60} value={title} onChange={e => setTitle(e.target.value)} enterKeyHint="done" onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); e.currentTarget.blur() } }} />
+            <input ref={nom} id="event-name" required aria-label={birthday ? 'Anniversaire de…' : 'Nom de l’événement'} className="h-12 min-w-0 flex-1 bg-transparent font-rond text-[18px] font-extrabold text-encre outline-none placeholder:font-sans placeholder:text-[16px] placeholder:font-medium placeholder:text-pale" placeholder={dictee.etat === 'ecoute' ? 'J’écoute…' : birthday ? 'Son prénom' : 'Nom de l’événement'} maxLength={60} value={title} onChange={e => devinerDuNom(e.target.value)} enterKeyHint="done" onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); e.currentTarget.blur() } }} />
             {title && dictee.etat !== 'ecoute' ? (
               <button type="button" onPointerDown={(e) => e.preventDefault()} onClick={() => (tap(), setTitle(''), nom.current?.focus())} aria-label="Effacer le nom" className="presse anim-pop flex h-9 w-9 shrink-0 items-center justify-center">
                 <span className="flex h-[19px] w-[19px] items-center justify-center rounded-full bg-[rgba(60,56,82,0.32)] text-white"><X size={11} strokeWidth={3.4} /></span>
@@ -1155,14 +1181,12 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele,
                 </div>
               </Volet>
               <div className={`${ligne} mt-1`}>Toute la journée<Switch on={journee} onChange={(v) => { journeeTouchee.current = true; setJournee(v) }} label="Toute la journée" /></div>
+              {/* la fin : le même jour, ou une autre date (sur plusieurs jours, sans interrupteur de plus) */}
               <Volet ouvert={journee} deborde={16}>
-                <div className={ligne}>Sur plusieurs jours<Switch on={plusieurs} onChange={v => {plusieursTouche.current = true;setPlusieurs(v);if(v && !(fin > date)){const d=new Date(`${date}T12:00`);d.setDate(d.getDate()+1);setFin(iso(d))}}} label="Sur plusieurs jours" /></div>
-              </Volet>
-              <Volet ouvert={journee && plusieurs} deborde={16}>
                 <div className={ligne}>
-                  Jusqu’au
-                  <button id="event-fin" type="button" onClick={() => (tap(), setCalendrier('fin'))} aria-label={`Date de fin : ${fin ? dateCourte(fin) : 'à choisir'}`} className="champ-evt presse flex items-center gap-1 rounded-full bg-teinte-doux px-3 py-1.5 text-sous font-semibold text-teinte-fonce">
-                    <span key={fin}>{fin ? dateCourte(fin) : 'Choisir'}</span>
+                  Fin
+                  <button id="event-fin" type="button" onClick={() => (tap(), plusieursTouche.current = true, setCalendrier('fin'))} aria-label={`Date de fin : ${fin > date ? dateCourte(fin) : 'le même jour'}`} className={`champ-evt presse flex items-center gap-1 rounded-full px-3 py-1.5 text-sous font-semibold ${fin > date ? 'bg-teinte-doux text-teinte-fonce' : 'bg-[#F1EFF6] text-encre'}`}>
+                    <span key={fin}>{fin > date ? dateCourte(fin) : 'Le même jour'}</span>
                     <ChevronDown size={15} className="opacity-70" />
                   </button>
                 </div>
@@ -1191,19 +1215,26 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele,
               </div>
             </OptionEvt>
           )}
-          <OptionEvt icone={MapPin} label="Lieu" valeur={lieu.trim()} ouvert={ouvert === 'lieu'} onToggle={() => deplier('lieu')}>
-            <ChampLieu value={lieu} onChange={setLieu} placeholder={categorieDe(kind).lieu} recents={lieuxConnus} endroits={state.endroits} sansIcone remonter />
+          <OptionEvt icone={MapPin} label="Lieu" valeur={lieuCourt(lieu)} ouvert={ouvert === 'lieu'} onToggle={() => deplier('lieu')}>
+            <ChampsLieu valeur={lieuS} onChange={setLieuS} endroits={state.endroits} deja={lieuxConnus} onValider={() => setOuvert(null)} placeholderNom={categorieDe(kind).lieu} />
           </OptionEvt>
-          <OptionEvt icone={Bell} label="Rappel" valeur={rappel ? libelleRappel(rappel, birthday || journee) : ''} ouvert={ouvert === 'rappel'} onToggle={() => deplier('rappel')}>
-            <div className="flex flex-wrap gap-1.5" role="group" aria-label="Rappel">
-              {([null, 'avant', 'veille'] as (RappelEvt | null)[]).map((r) => (
-                <button key={r ?? 'aucun'} type="button" aria-pressed={rappel === r} onClick={() => { select(); setRappel(r); window.setTimeout(() => setOuvert(null), 260) }} className={puce(rappel === r)}>{libelleRappel(r, birthday || journee)}</button>
-              ))}
+          {/* plusieurs rappels au choix (Elisa, 3 déc.) : on en coche autant qu'on veut ; « Aucun » les retire */}
+          <OptionEvt icone={Bell} label={rappels.length > 1 ? 'Rappels' : 'Rappel'} valeur={resumeRappels(rappels, birthday || journee)} ouvert={ouvert === 'rappel'} onToggle={() => deplier('rappel')}>
+            <div className="flex flex-wrap gap-1.5" role="group" aria-label="Rappels">
+              <button type="button" aria-pressed={!rappels.length} onClick={() => (select(), setRappels([]))} className={puce(!rappels.length)}>Aucun</button>
+              {(birthday || journee ? RAPPELS_JOURNEE : RAPPELS_HEURE).map((r) => {
+                const on = rappels.includes(r) || (r === 'matin' && (birthday || journee) && rappels.includes('avant'))
+                return (
+                  <button key={r} type="button" aria-pressed={on} onClick={() => { select(); setRappels((rs) => (on ? rs.filter((x) => x !== r && !(r === 'matin' && x === 'avant')) : [...rs, r])) }} className={puce(on)}>
+                    {libelleRappel(r, birthday || journee)}
+                  </button>
+                )
+              })}
             </div>
-            <p className="mt-2 px-0.5 text-note text-brume">Sur ce téléphone, rien que pour toi.</p>
+            <p className="mt-2 px-0.5 text-note text-brume">Autant que tu veux. Sur ce téléphone, rien que pour toi.</p>
           </OptionEvt>
           {!event && peutPreparer && (
-            <OptionEvt icone={ListChecks} label="Liste de préparation" valeur={prep.length ? `${prep.length} chose${prep.length > 1 ? 's' : ''}` : ''} ouvert={ouvert === 'prep'} onToggle={() => deplier('prep')}>
+            <OptionEvt icone={ListChecks} label="À préparer" valeur={prep.length ? `${prep.length} préparatif${prep.length > 1 ? 's' : ''}` : ''} ouvert={ouvert === 'prep'} onToggle={() => deplier('prep')}>
               {prep.length > 0 && (
                 <ul className="mb-2 flex flex-wrap gap-1.5" aria-label="À préparer">
                   {prep.map((t, k) => (
@@ -1226,25 +1257,36 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele,
         </div>
       </section>
       {/* « Choisir une icône » : les huit illustrations des catégories, et un autre dessin si on veut */}
+      {/* « Choisir une icône » : une seule fenêtre, deux onglets (Elisa, 3 déc. : « trop de fenêtres superposées »).
+          La catégorie range l'événement (et donne son image) ; un sticker ne change que l'image : un gâteau ne fait
+          pas d'un repas un anniversaire */}
       {choixIcone && (
-        <Sheet title="Choisir une icône" onClose={() => (setChoixIcone(false), setStickersOpen(false))}>
-          <div className="grid grid-cols-4 gap-2" role="group" aria-label="La catégorie">
-            {CATEGORIES_PROPOSEES.map((k) => {
-              const on = !sticker && kind === k.key
-              return (
-                <button key={k.key} type="button" aria-pressed={on} aria-label={k.label} onClick={(e) => { select(); changeKind(k.key); setSticker(null); rebond(e.currentTarget.querySelector('img')); window.setTimeout(() => setChoixIcone(false), 260) }}
-                  className={`presse choix-pop flex h-[74px] min-w-0 flex-col items-center justify-center gap-1 rounded-[16px] px-0.5 text-[12.5px] font-bold transition-[box-shadow,background-color,color] duration-200 ${on ? 'bg-teinte-doux text-teinte-fonce shadow-[inset_0_0_0_2px_#7050D5]' : 'bg-carte text-encre'}`}>
-                  <Art name={k.art} size={34} />
-                  <span className="max-w-full truncate">{k.court}</span>
-                </button>
-              )
-            })}
+        <Sheet title="Choisir une icône" onClose={() => (setChoixIcone(false), setOngletIcone('categories'))}>
+          <Segments value={ongletIcone} onChange={(o) => setOngletIcone(o)} options={[{ key: 'categories', label: 'Catégories' }, { key: 'stickers', label: 'Stickers' }]} />
+          {ongletIcone === 'categories' ? (
+            <div key="cat" className="anim-entre mt-3 grid grid-cols-3 gap-2" role="group" aria-label="La catégorie">
+              {CATEGORIES_PROPOSEES.map((k) => {
+                const on = kind === k.key
+                return (
+                  <button key={k.key} type="button" aria-pressed={on} aria-label={k.label} onClick={(e) => { select(); kindChoisi.current = true; changeKind(k.key); setSticker(null); rebond(e.currentTarget.querySelector('img')); window.setTimeout(() => (setChoixIcone(false), setOngletIcone('categories')), 260) }}
+                    className={`presse choix-pop flex h-[84px] min-w-0 flex-col items-center justify-center gap-1.5 rounded-[16px] px-1 text-sous font-bold transition-[box-shadow,background-color,color] duration-200 ${on ? 'bg-teinte-doux text-teinte-fonce shadow-[inset_0_0_0_2px_#7050D5]' : 'bg-carte text-encre'}`}>
+                    <Art name={k.art} size={38} />
+                    <span className="max-w-full truncate">{k.court}</span>
+                  </button>
+                )
+              })}
+            </div>
+          ) : (
+            <div key="stk" className="anim-entre mt-3">
+              <StickerTray start="fete" hauteurGrille={236} onClose={() => setOngletIcone('categories')} onPick={(key) => { setSticker(key); window.setTimeout(() => (setChoixIcone(false), setOngletIcone('categories')), 200) }} />
+            </div>
+          )}
+          <div className="mt-3 flex min-h-11 items-center justify-between gap-2 border-t border-trait px-0.5 pt-2">
+            <p className="min-w-0 text-sous text-brume">
+              Sélection : <span className="font-semibold text-encre">{sticker ? `un sticker · ${categorieDe(kind).label}` : categorieDe(kind).label}</span>
+            </p>
+            {sticker && <button type="button" onClick={() => (tap(), setSticker(null))} className="presse min-h-11 shrink-0 px-1 text-sous font-semibold text-teinte-fonce">Enlever le sticker</button>}
           </div>
-          <button type="button" onClick={() => (tap(), setStickersOpen((v) => !v))} aria-expanded={stickersOpen} className="presse mt-2 min-h-11 px-0.5 text-sous font-semibold text-teinte-fonce">
-            {stickersOpen ? 'Fermer les dessins' : 'Choisir un autre dessin'}
-          </button>
-          {stickersOpen && <div className="anim-entre"><StickerTray start="fete" onClose={() => setStickersOpen(false)} onPick={key => {setSticker(key);setStickersOpen(false);setChoixIcone(false)}} /></div>}
-          {sticker && !stickersOpen && <button onClick={() => (tap(), setSticker(null))} className="mt-0.5 block min-h-11 px-0.5 text-sous font-semibold text-teinte-fonce">Revenir à l’icône de la catégorie</button>}
         </Sheet>
       )}
       {calendrier && (
@@ -1305,11 +1347,11 @@ export function EventDetailSheet({ event, at: choisie, onClose }: { event: FamEv
   const taches = state.items.filter((i) => i.kind === 'tache' && i.event_id === ev.id)
   // ajouter une adresse sans passer par « Modifier » (Elisa, 21 novembre : « de ici pouvoir mettre une adresse »)
   const [ajoutLieu, setAjoutLieu] = useState(false)
-  const [lieu, setLieu] = useState('')
+  const [lieuS, setLieuS] = useState<LieuSaisi>(LIEU_VIDE)
   const [lieuArrive, setLieuArrive] = useState(false)
   const lieuxConnus = useMemo(() => [...new Set([...state.events].sort((a, b) => b.starts_at.localeCompare(a.starts_at)).map((e) => e.lieu?.trim()).filter((x): x is string => !!x))], [state.events])
   const enregistrerLieu = async () => {
-    const l = lieu.trim().slice(0, 200)
+    const l = composerLieu(lieuS)
     if (!l) return
     ;(document.activeElement as HTMLElement | null)?.blur?.()
     setAjoutLieu(false)
@@ -1318,7 +1360,7 @@ export function EventDetailSheet({ event, at: choisie, onClose }: { event: FamEv
     const ok = await run((a) => a.updateEvent(ev.id, { lieu: l }), undefined, (st) => ({ ...st, events: st.events.map((x) => (x.id === ev.id ? { ...x, lieu: l } : x)) }))
     if (ok) success()
     else {
-      setLieu(l)
+      setLieuS(lireLieu(l))
       setAjoutLieu(true)
     }
   }
@@ -1376,7 +1418,7 @@ export function EventDetailSheet({ event, at: choisie, onClose }: { event: FamEv
     let aAjouter = ev.lieu ? { ...ev, lieu: lieuComplet(ev.lieu, state.endroits) } : ev
     if (repeteDe(ev)) {
       const choix = await choisir({
-        title: 'Ajouter au calendrier',
+        title: 'Ajouter à mon calendrier',
         message: quand,
         actions: [{ label: 'Cette date seulement' }, { label: 'Toute la série' }],
       })
@@ -1406,10 +1448,15 @@ export function EventDetailSheet({ event, at: choisie, onClose }: { event: FamEv
   const allerAuLieu = () => {
     if (!ev.lieu) return
     const e = lieuVu?.endroit
-    void ouvrirLieu(lieuComplet(ev.lieu, state.endroits), e ? { lat: e.lat, lon: e.lon } : undefined)
+    if (!lieuVu?.itineraire) return
+    // une de nos adresses : son point exact, sauf si une autre adresse a été écrite à côté de son nom
+    const l = lireLieu(ev.lieu)
+    const parSonPoint = e && (!l.adresse || endroitNomme(l.adresse, state.endroits)?.id === e.id)
+    void ouvrirLieu(lieuPourItineraire(ev.lieu, state.endroits), parSonPoint ? { lat: e.lat, lon: e.lon } : undefined)
   }
   const actions = [
-    <ActionEvt key="cal" icone={CalendarPlus} label="Calendrier" onClick={calendrier} />,
+    // « Mon calendrier » (Elisa, 3 déc.) : celui du téléphone, pas l'agenda de NIDOO
+    <ActionEvt key="cal" icone={CalendarPlus} label="Mon calendrier" onClick={calendrier} />,
     <ActionEvt key="partage" icone={Share} label="Partager" onClick={() => void partager()} />,
     peutModifier ? <ActionEvt key="modif" icone={PenLine} label="Modifier" onClick={() => setModif(true)} /> : null,
   ].filter(Boolean)
@@ -1462,10 +1509,10 @@ export function EventDetailSheet({ event, at: choisie, onClose }: { event: FamEv
       <div className="groupe mt-3">
         {!ev.lieu && peutModifier && (ajoutLieu ? (
           <form className="anim-entre border-b border-trait p-3" onSubmit={(e) => { e.preventDefault(); void enregistrerLieu() }}>
-            <ChampLieu value={lieu} onChange={setLieu} placeholder="Une adresse, un lieu…" recents={lieuxConnus} autoFocus endroits={state.endroits} />
+            <ChampsLieu valeur={lieuS} onChange={setLieuS} endroits={state.endroits} deja={lieuxConnus} />
             <div className="mt-2.5 flex gap-2">
-              <button type="button" onClick={() => (tap(), setAjoutLieu(false), setLieu(''))} className="presse min-h-11 flex-1 rounded-full bg-doux text-sous font-semibold text-encre">Annuler</button>
-              <button type="submit" disabled={!lieu.trim()} className="presse flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-full bg-teinte text-sous font-bold text-white transition-opacity disabled:opacity-40">
+              <button type="button" onClick={() => (tap(), setAjoutLieu(false), setLieuS(LIEU_VIDE))} className="presse min-h-11 flex-1 rounded-full bg-doux text-sous font-semibold text-encre">Annuler</button>
+              <button type="submit" disabled={!composerLieu(lieuS)} className="presse flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-full bg-teinte text-sous font-bold text-white transition-opacity disabled:opacity-40">
                 <Check size={17} strokeWidth={3} /> Enregistrer
               </button>
             </div>
@@ -1479,11 +1526,12 @@ export function EventDetailSheet({ event, at: choisie, onClose }: { event: FamEv
           </button>
         ))}
         {ev.lieu && (
-          <button type="button" onClick={() => (tap(), allerAuLieu())} className={`presse-ligne block w-full text-left ${lieuArrive ? 'ligne-arrive' : ''}`}>
+          <button type="button" onClick={() => (tap(), allerAuLieu())} disabled={!lieuVu?.itineraire} className={`presse-ligne block w-full text-left disabled:opacity-100 ${lieuArrive ? 'ligne-arrive' : ''}`}>
             {/* une de nos adresses : son nom, et l'adresse en dessous */}
-            <Info icone={lieuVu?.endroit ? <IconeEndroit nom={lieuVu.endroit.nom} size={18} /> : <MapPin size={18} strokeWidth={2.3} />} fleche>
-              <span className={`block break-words ${lieuVu?.endroit ? 'font-semibold' : ''}`}>{lieuVu?.titre ?? ev.lieu}</span>
-              <span className="text-note text-brume">{lieuVu?.detail ?? 'Ouvrir l’itinéraire'}</span>
+            {/* sans adresse ni lieu enregistré (« Chez Mamie ») : le nom seul, pas d'itinéraire (Elisa, 3 déc.) */}
+            <Info icone={lieuVu?.endroit ? <IconeEndroit nom={lieuVu.endroit.nom} size={18} /> : <MapPin size={18} strokeWidth={2.3} />} fleche={!!lieuVu?.itineraire}>
+              <span className={`block break-words ${lieuVu?.endroit || lireLieu(ev.lieu).nom ? 'font-semibold' : ''}`}>{lieuVu?.titre ?? ev.lieu}</span>
+              {(lieuVu?.detail || lieuVu?.itineraire) && <span className="block break-words text-note text-brume">{lieuVu?.detail ?? 'Ouvrir l’itinéraire'}</span>}
             </Info>
           </button>
         )}

@@ -34,3 +34,26 @@ test('on pose la prochaine fois, jamais un rappel déjà passé, ni celui d’un
   assert.equal(r[0].texte, 'Demain à 14 h · Cabinet')
   assert.deepEqual(r[1].at, new Date(2026, 11, 3, 16, 0))
 })
+
+const { resumeRappels, trierRappels, commeListe, idRappelAncien } = await loadTs('src/lib/rappelsRegles.ts')
+
+test('plusieurs rappels : la veille et 1 h avant, chacun son numéro', () => {
+  const maintenant = new Date(2026, 11, 3, 10, 0)
+  const e = { id: 'dentiste', family_id: 'f', title: 'Dentiste', kind: 'rdv', starts_at: new Date(2026, 11, 5, 14, 0).toISOString(), all_day: false, yearly: false, created_by: 'm', lieu: 'Cabinet\n3 rue Pasteur' }
+  const r = rappelsAPoser([e], { dentiste: ['avant', 'veille', '10min'] }, maintenant)
+  assert.deepEqual(r.map((x) => x.at), [new Date(2026, 11, 4, 19, 0), new Date(2026, 11, 5, 13, 0), new Date(2026, 11, 5, 13, 50)])
+  assert.deepEqual(r.map((x) => x.texte), ['Demain à 14 h · Cabinet', 'Dans 1 h · Cabinet', 'Dans 10 min · Cabinet'])
+  assert.equal(new Set(r.map((x) => x.id)).size, 3)
+  assert.ok(r.every((x) => x.id >= 8_000_000 && x.id < 8_900_000))
+  assert.notEqual(idRappelAncien('dentiste'), undefined)
+})
+
+test('ce qui se lit sur la ligne « Rappel »', () => {
+  assert.equal(resumeRappels([], false), '')
+  assert.equal(resumeRappels(['veille'], false), 'La veille à 19 h')
+  assert.equal(resumeRappels(['avant', 'veille'], false), 'La veille, 1 h')
+  assert.equal(resumeRappels(['semaine', 'matin'], true), '1 semaine, Le matin')
+  assert.deepEqual(trierRappels(['10min', 'veille', 'veille']), ['veille', '10min'])
+  assert.deepEqual(commeListe('avant'), ['avant'])
+  assert.deepEqual(commeListe(null), [])
+})

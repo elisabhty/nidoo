@@ -1,5 +1,6 @@
 import { Capacitor } from '@capacitor/core'
 import { pont } from './pont'
+import { lieuUneLigne } from './lieuEvenement'
 import type { FamEvent } from './types'
 import { finDe, nextOccurrence, repeteDe } from './util'
 
@@ -42,7 +43,7 @@ export function fichierIcs(e: FamEvent): string {
   lignes.push(`SUMMARY:${texte(titreCalendrier(e))}`)
   // le genre, pour la page « Ajouter au calendrier » (son image) ; les calendriers ignorent les lignes X-
   lignes.push(`X-NIDOO-GENRE:${e.kind}`)
-  if (e.lieu) lignes.push(`LOCATION:${texte(e.lieu)}`)
+  if (e.lieu) lignes.push(`LOCATION:${texte(lieuUneLigne(e.lieu))}`)
   if (e.description) lignes.push(`DESCRIPTION:${texte(e.description)}`)
   if (!e.all_day) lignes.push('BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${texte(e.title)}`, 'TRIGGER:-PT1H', 'END:VALARM')
   lignes.push('END:VEVENT', 'END:VCALENDAR')
@@ -75,7 +76,7 @@ async function ficheNative(e: FamEvent): Promise<'ajoute' | 'annule' | null> {
       debut: debut.getTime(),
       fin: fin.getTime(),
       journee: e.all_day,
-      lieu: e.lieu ?? undefined,
+      lieu: e.lieu ? lieuUneLigne(e.lieu) : undefined,
       notes: e.description ?? undefined,
       repete: r ?? undefined,
       rappel: !e.all_day,

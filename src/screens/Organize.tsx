@@ -1,9 +1,9 @@
 import { ListSuite, useListSuite } from '../components/listNavigation'
-import { BookOpen, Check, ListChecks, ChevronDown, ChevronLeft, ChevronRight, Ellipsis, History, MapPin, Mic, Minus, Plus, ShoppingCart, Sparkles, Users, X } from 'lucide-react'
+import { Cake, BookOpen, Check, ListChecks, ChevronDown, ChevronLeft, ChevronRight, Ellipsis, History, MapPin, Mic, Minus, Plus, ShoppingCart, Sparkles, Users, X } from 'lucide-react'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MutableRefObject, type ReactNode } from 'react'
 import { additionner, AUTRES, cle, completer, comprendre, decouperListe, ecrireArticle, estVague, historique, iconeDe, precisions, lireArticle, memeArticle, lireQte, moinsUn, plusUn, pourAllerAvec, qteCourte, qteLisible, RAYONS, rayonDe, retenir, souvent } from '../lib/courses'
 import { LES_RECETTES, occasionProche, recetteDe, recettesAvec, recettesDe, recettesDuMoment, type Recette } from '../lib/recettes'
-import { actionsAPreparer, evenementsAVenir, jourCourt, preparationsParEvenement, useLienTaches } from '../lib/lienTaches'
+import { evenementsAVenir, jourCourt, progressionParEvenement, textePreparatifs, useLienTaches } from '../lib/lienTaches'
 import { RecetteSheet, RecettesSheet } from '../components/recettes'
 import { MemberStack } from '../components/folder'
 import { IconeArticle } from '../components/iconeArticle'
@@ -341,103 +341,6 @@ function Mois({ onOpen, onAdd }: { onOpen: (o: Ouvert) => void; onAdd: (day: Dat
         <JoursAgenda jours={[{ day: jour, list: liste }]} onOpen={onOpen} onAdd={onAdd} />
       </div>
     </>
-  )
-}
-
-/** Les anniversaires de la famille, réunis dans une seule carte en haut de l'agenda (Elisa, 29 nov. : « c'est pas
- *  des événements, c'est anniversaire… les anniversaires de tous les membres de la famille, regroupés là ») : du plus
- *  proche au plus lointain, puis les proches dont on ne connaît pas encore la date (un « + » pour l'ajouter). */
-/** Les anniversaires, en petit (Elisa, 1er déc.) : le prochain, et « Voir tous les anniversaires » (la liste, dans
- *  l'ordre où ils viennent, et ceux qui manquent à ajouter). La carte prend moins de place que les événements. */
-function LesAnniversaires({ annivs, manquent, onOuvrir, onAjouter }: { annivs: Ouvert[]; manquent: Member[]; onOuvrir: (o: Ouvert) => void; onAjouter: (m: Member) => void }) {
-  const { state } = useHome()
-  const [tous, setTous] = useState(false)
-  const auj = new Date()
-  auj.setHours(0, 0, 0, 0)
-  const jours = (at: Date) => Math.round((new Date(at.getFullYear(), at.getMonth(), at.getDate()).getTime() - auj.getTime()) / 86400000)
-  const quand = (at: Date) => {
-    const j = jours(at)
-    return j <= 0 ? 'Aujourd’hui' : j === 1 ? 'Demain' : `Dans ${j}\u00a0j`
-  }
-  const qui = (e: Ouvert['e']) => {
-    const m = state.members.find((x) => anniversaireDe(x, [e]))
-    return { m, nom: m ? (m.id === state.me.id ? 'Toi' : m.display_name) : e.title.replace(/^anniversaire\s+(de\s+|d['’]\s*)/i, '') }
-  }
-  const date = (at: Date) => at.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })
-  if (!annivs.length && !manquent.length) return null
-  // le prochain (et ceux du même jour)
-  const premier = annivs[0]
-  const memeJour = premier ? annivs.filter((x) => jours(x.at) === jours(premier.at)) : []
-  const noms = memeJour.map((x) => qui(x.e).nom)
-  const fete = premier ? jours(premier.at) <= 0 : false
-  // le compte à rebours, seulement à moins d'un mois
-  const proche = !!premier && jours(premier.at) <= 30
-  const dateCourteAnnee = (at: Date) => at.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', ...(at.getFullYear() !== auj.getFullYear() ? { year: 'numeric' as const } : {}) })
-  const photo = (o: Ouvert, size: number) => {
-    const { m } = qui(o.e)
-    return m ? <Avatar m={m} size={size} /> : <span className="flex items-center justify-center rounded-full bg-peche-doux" style={{ width: size, height: size }}><Art name="picto-gateau" size={Math.round(size * 0.68)} /></span>
-  }
-  return (
-    // une seule ligne (Elisa, 3 déc. : « elle occupe beaucoup de place alors que le prochain est dans 354 jours ») :
-    // « Anniversaires », le prochain et sa date ; le compte à rebours seulement à moins d'un mois ; plus de « 1 à
-    // ajouter » (ceux qui manquent sont dans la liste)
-    <section className="groupe mx-4 mb-5 overflow-hidden" aria-label="Les anniversaires">
-      <button
-        type="button"
-        onClick={() => (tap(), fete && premier ? onOuvrir(premier) : setTous(true))}
-        className="presse-ligne flex w-full items-center gap-3 px-3.5 py-3 text-left"
-        aria-label={premier ? `${fete ? 'Anniversaire aujourd’hui' : 'Anniversaires. Le prochain'} : ${noms.join(' et ')}, le ${date(premier.at)}${proche ? `, ${quand(premier.at).toLowerCase()}` : ''}` : 'Anniversaires : ajoute ceux de tes proches'}
-      >
-        <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-peche-doux ${fete ? 'ring-[3px] ring-[#F58B5C] ring-offset-2 ring-offset-carte' : ''}`} aria-hidden="true">
-          <Art name="picto-gateau" size={28} />
-        </span>
-        <span className="min-w-0 flex-1">
-          <span className="block text-corps font-bold">{fete ? 'C’est aujourd’hui\u00a0!' : 'Anniversaires'}</span>
-          <span className="block truncate text-note text-brume">{premier ? `${noms.join(' et ')} · ${dateCourteAnnee(premier.at)}` : 'Ajoute ceux de tes proches'}</span>
-        </span>
-        {proche && !fete && <span className="shrink-0 whitespace-nowrap text-sous font-bold text-teinte-fonce">{quand(premier!.at)}</span>}
-        <ChevronRight size={17} className="shrink-0 text-brume" aria-hidden="true" />
-      </button>
-      {tous && (
-        <Sheet title="Les anniversaires" tall onClose={() => setTous(false)}>
-          <p className="mb-4 text-sous text-brume">Les prochains anniversaires de la famille.</p>
-          {annivs.length > 0 && (
-            <div className="groupe overflow-hidden shadow-carte">
-              {annivs.map((o, k) => {
-                const { nom } = qui(o.e)
-                const f = jours(o.at) <= 0
-                return (
-                  <button key={o.e.id} type="button" onClick={() => (tap(), setTous(false), onOuvrir(o))} className={`presse-ligne flex min-h-[60px] w-full items-center gap-3 px-3.5 py-2 text-left ${k ? 'border-t border-trait' : ''}`}>
-                    {photo(o, 40)}
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate text-corps font-semibold">{nom}</span>
-                      <span className="block text-note text-brume">{date(o.at)}</span>
-                    </span>
-                    <span className={`shrink-0 whitespace-nowrap text-note font-bold ${f ? 'text-peche-fonce' : 'text-teinte-fonce'}`}>{quand(o.at)}</span>
-                  </button>
-                )
-              })}
-            </div>
-          )}
-          {manquent.length > 0 && (
-            <>
-              <p className="entete mt-5 !px-1">Il manque leur date</p>
-              <div className="groupe overflow-hidden shadow-carte">
-                {manquent.map((m, k) => (
-                  <div key={m.id} className={`flex min-h-[60px] items-center gap-3 px-3.5 py-2 ${k ? 'border-t border-trait' : ''}`}>
-                    <Avatar m={m} size={40} />
-                    <span className="min-w-0 flex-1 truncate text-corps font-semibold">{m.display_name}</span>
-                    <button type="button" onClick={() => (tap(), setTous(false), onAjouter(m))} className="presse flex h-9 shrink-0 items-center gap-1 rounded-full bg-teinte-doux px-3.5 text-note font-bold text-teinte-fonce" aria-label={`Ajouter l’anniversaire de ${m.display_name}`}>
-                      <Plus size={14} strokeWidth={3} /> Ajouter
-                    </button>
-                  </div>
-                ))}
-              </div>
-            </>
-          )}
-        </Sheet>
-      )}
-    </section>
   )
 }
 
@@ -1694,6 +1597,7 @@ export default function Organize() {
     if (suivant !== 'agenda') setListesVisitees((v) => v.includes(suivant) ? v : [...v, suivant])
   }
   const [vue, setVue] = useState<Vue>('liste')
+  const [filtreAnniv, setFiltreAnniv] = useState(false)
   const [adding, setAdding] = useState<{ day?: Date; kind?: EventKind; pour?: Member } | null>(null)
   const [open, setOpen] = useState<Ouvert | null>(null)
   const [raccourciTaches, setRaccourciTaches] = useState<DemandeOrganiser>()
@@ -1721,10 +1625,10 @@ export default function Organize() {
     .map((e) => ({ e, at: nextOccurrence(e) }))
     .filter((x) => finDe(x.e, x.at) >= start) // un week-end commencé hier compte encore
     .sort(ordreAgenda)
-  const preparations = preparationsParEvenement(state.items)
-  // les anniversaires dans leur carte ; la liste, ce sont les événements
-  const annivs = tout.filter((x) => x.e.kind === 'anniversaire')
-  const coming = tout.filter((x) => x.e.kind !== 'anniversaire')
+  const preparations = progressionParEvenement(state.items)
+  // les anniversaires à leur date, dans la liste (Elisa, 3 déc. : plus de carte au-dessus, « le prochain est dans
+  // presque un an ») ; « Anniversaires » ne garde qu'eux
+  const coming = filtreAnniv ? tout.filter((x) => x.e.kind === 'anniversaire') : tout
   const groups = new Map<string, typeof coming>()
   for (const x of coming) {
     const k = x.at.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })
@@ -1768,6 +1672,17 @@ export default function Organize() {
                 {label}
               </button>
             ))}
+            {/* le filtre facultatif : les anniversaires seuls (ils sont aussi à leur date dans la liste) */}
+            {vue === 'liste' && (
+              <button
+                type="button"
+                onClick={() => (select(), setFiltreAnniv((f) => !f))}
+                aria-pressed={filtreAnniv}
+                className={`presse ml-auto flex min-h-9 items-center gap-1 rounded-full px-3 text-note font-semibold transition-colors ${filtreAnniv ? 'bg-teinte-doux text-teinte-fonce shadow-[inset_0_0_0_1.5px_#7050D5]' : 'bg-carte text-encre shadow-carte'}`}
+              >
+                <Cake size={14} strokeWidth={2.4} className="text-peche-fonce" aria-hidden="true" /> Anniversaires
+              </button>
+            )}
           </div>
         )}
 
@@ -1777,8 +1692,7 @@ export default function Organize() {
           <Mois onOpen={setOpen} onAdd={(day) => setAdding({ day })} />
         ) : seg === 'agenda' ? (
           <>
-          <LesAnniversaires annivs={annivs} manquent={sansAnniv} onOuvrir={setOpen} onAjouter={(m) => setAdding({ pour: m })} />
-          {coming.length === 0 ? (
+          {coming.length === 0 && !filtreAnniv ? (
             // un agenda vide qui dit à quoi il sert, et par où commencer (maquette d'Elisa, 29 novembre)
             <div className="flex flex-col items-center px-8 pb-4 pt-7 text-center">
               <Art name="picto-agenda" size={84} className="anim-pop" />
@@ -1800,7 +1714,7 @@ export default function Organize() {
                     const today = dayLabel(at) === 'Aujourd’hui'
                     const suite = k > 0 && jourDe(list[k - 1].at) === jourDe(at)
                     const finDuJour = k === list.length - 1 || jourDe(list[k + 1].at) !== jourDe(at)
-                    const aPreparer = preparations.get(e.id) ?? 0
+                    const prep = preparations.get(e.id)
                     return (
                       <button
                         key={e.id}
@@ -1833,11 +1747,12 @@ export default function Organize() {
                               })()}
                             </span>
                             {e.lieu && <LieuEvt lieu={e.lieu} endroits={state.endroits} />}
-                            {aPreparer > 0 && (
-                              // gris avec une petite liste ; en pêche seulement quand ça presse (aujourd'hui, demain)
-                              <span className={`mt-0.5 flex items-center gap-1 text-note ${at.getTime() - Date.now() < 2 * 86400000 ? 'font-semibold text-peche-fonce' : 'text-brume'}`}>
+                            {prep && (
+                              // « 2/5 préparatifs » (Elisa, 3 déc.) : gris ; en pêche quand ça presse et qu'il en reste ;
+                              // en vert quand tout est prêt
+                              <span className={`mt-0.5 flex items-center gap-1 text-note ${prep.faites >= prep.total ? 'font-semibold text-vert-fonce' : at.getTime() - Date.now() < 2 * 86400000 ? 'font-semibold text-peche-fonce' : 'text-brume'}`}>
                                 <ListChecks size={13} strokeWidth={2.4} className="shrink-0" aria-hidden="true" />
-                                {actionsAPreparer(aPreparer)}
+                                {textePreparatifs(prep)}
                               </span>
                             )}
                             {e.description && <span className="block truncate text-note text-brume">{e.description}</span>}
@@ -1851,6 +1766,23 @@ export default function Organize() {
               </div>
             ))}
             </>
+          )}
+          {/* « Anniversaires » : ceux des proches qui manquent, à ajouter d'un toucher */}
+          {filtreAnniv && (
+            <div className="mb-6">
+              {coming.length === 0 && <p className="mx-5 mb-3 text-sous text-brume">Aucun anniversaire dans l’agenda pour l’instant.</p>}
+              {sansAnniv.length > 0 && (
+                <div className="groupe mx-4 shadow-carte">
+                  {sansAnniv.map((m, i) => (
+                    <button key={m.id} type="button" onClick={() => (tap(), setAdding({ pour: m }))} className={`presse-ligne flex min-h-[56px] w-full items-center gap-3 px-3.5 text-left ${i < sansAnniv.length - 1 ? 'border-b border-trait' : ''}`}>
+                      <Avatar m={m} size={36} />
+                      <span className="min-w-0 flex-1 text-corps">Ajouter l’anniversaire de <span className="font-semibold">{m.display_name}</span></span>
+                      <Plus size={18} strokeWidth={2.6} className="shrink-0 text-teinte" aria-hidden="true" />
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
           )}
           </>
         ) : null}

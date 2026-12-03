@@ -5,7 +5,8 @@
 // Sur le web et en démo, rien de tout ceci n'existe : les boutons ne s'affichent pas.
 import { titreCalendrier } from './calendrier'
 import { avecQui, cleFois, prochainASuivre, suivable } from './directRegles'
-import { endroitNomme } from './endroits'
+import { endroitNomme, nomDuLieu } from './endroits'
+import { lieuCourt } from './lieuEvenement'
 import { pont } from './pont'
 import type { Endroit, FamEvent, Member } from './types'
 
@@ -64,7 +65,7 @@ export async function suivreRendezVous(e: FamEvent, members: Member[], moi: stri
       titre: titreCalendrier(e),
       debut: at.getTime(),
       // une de nos adresses : son nom (« École »), plutôt que le début de l'adresse
-      ...(e.lieu?.trim() ? { lieu: (endroitNomme(e.lieu, endroits)?.nom ?? e.lieu.trim().split(',')[0]).slice(0, 60) } : {}),
+      ...(e.lieu?.trim() ? { lieu: (endroitNomme(nomDuLieu(e.lieu), endroits)?.nom ?? lieuCourt(e.lieu)).slice(0, 60) } : {}),
       ...(avecQui(e, members, moi) ? { avec: avecQui(e, members, moi)! } : {}),
     })
     if (r.etat === 'lancee') noterVu(cleFois(e.id, at))

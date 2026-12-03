@@ -65,8 +65,8 @@ test('le lieu d’un événement : une adresse enregistrée se reconnaît à son
   assert.equal(endroitNomme('Restaurant Le Lac', TOUS), null)
   assert.equal(endroitNomme('', TOUS), null)
   assert.equal(endroitNomme(null, TOUS), null)
-  assert.deepEqual(lieuAffiche('15 Rue André Lalande, 91000 Évry-Courcouronnes', TOUS), { titre: 'Maison', detail: MAISON.adresse, endroit: MAISON })
-  assert.deepEqual(lieuAffiche('Chez Tonton', TOUS), { titre: 'Chez Tonton', detail: null, endroit: null })
+  assert.deepEqual(lieuAffiche('15 Rue André Lalande, 91000 Évry-Courcouronnes', TOUS), { titre: 'Maison', detail: MAISON.adresse, endroit: MAISON, itineraire: true })
+  assert.deepEqual(lieuAffiche('Chez Tonton', TOUS), { titre: 'Chez Tonton', detail: null, endroit: null, itineraire: true })
 })
 
 test('pour le calendrier et le partage, le nom vient avec son adresse', () => {

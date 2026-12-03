@@ -31,7 +31,7 @@ import { feel, select, tap } from '../lib/haptic'
 import { shareInvite } from '../lib/share'
 import { codeValable, voitLeCode } from '../lib/invitation'
 import { homeStories } from '../lib/homeStories'
-import { actionsAPreparer, preparationsParEvenement } from '../lib/lienTaches'
+import { progressionParEvenement, textePreparatifs } from '../lib/lienTaches'
 import { GAMES } from '../lib/jeux'
 import { PARTIES } from '../lib/parties'
 import { useHome } from '../lib/store'
@@ -158,7 +158,7 @@ export default function Home({ go, ouvrirPublication, active = true }: { go: (t:
   const prochain = upcoming(state.events, 1)[0] ?? null
   const histoires = homeStories(state, me.id, prochain)
   const evenementAvenir = histoires.find((h) => h.kind === 'evenement')
-  const aPreparer = evenementAvenir?.event ? preparationsParEvenement(state.items).get(evenementAvenir.event.id) ?? 0 : 0
+  const prepAvenir = evenementAvenir?.event ? progressionParEvenement(state.items).get(evenementAvenir.event.id) : undefined
   const taches = state.items.filter((i) => i.kind === 'tache' && !i.done)
   const humeurDuJour = isToday(me.mood_at) && me.mood ? MOODS.find((x) => x.key === me.mood) : undefined
   const organiser = (seg: 'agenda' | 'tache', tache?: string) => {
@@ -371,7 +371,7 @@ export default function Home({ go, ouvrirPublication, active = true }: { go: (t:
               {(evenementAvenir || simple) && (
                 <LigneMaison
                   titre={evenementAvenir?.title ?? 'Agenda'}
-                  detail={evenementAvenir ? [evenementAvenir.label, aPreparer ? actionsAPreparer(aPreparer) : ''].filter(Boolean).join(' · ') : 'Voir les dates de la famille'}
+                  detail={evenementAvenir ? [evenementAvenir.label, prepAvenir ? textePreparatifs(prepAvenir) : ''].filter(Boolean).join(' · ') : 'Voir les dates de la famille'}
                   // la date se lit d'un coup d'œil : une petite feuille de calendrier, le mois et le jour
                   icone={evenementAvenir?.at ? <FeuilleDate d={evenementAvenir.at} /> : <CalendarDays size={20} />}
                   teinte="peche"
