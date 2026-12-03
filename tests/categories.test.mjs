@@ -24,3 +24,10 @@ test('l’icône devinée d’après le nom', () => {
   // pas de faux amis au milieu d'un mot
   assert.equal(suggererCategorie('Transfert'), null)
 })
+
+test('une faute de frappe dans le titre : la catégorie se devine quand même (Elisa, 3 déc.)', () => {
+  assert.equal(suggererCategorie('Dentite de Léa'), 'rdv')
+  assert.equal(suggererCategorie('Piscinne avec Papa'), 'sortie')
+  assert.equal(suggererCategorie('Entrainemant de foot'), 'activite')
+  assert.equal(suggererCategorie('Zorglub'), null)
+})

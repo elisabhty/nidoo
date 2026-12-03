@@ -414,3 +414,13 @@ test('le mode cuisine à voix haute : les heures et les fractions se disent, les
   const { preparationDe, idsAvecEtapes } = await loadTs('src/lib/etapes/index.ts')
   for (const id of idsAvecEtapes()) for (const e of preparationDe(id).etapes) assert.doesNotMatch(pourLaVoix(e), /[½¼¾⅓⅔\u00a0\u202f]|\dh\d|\dh\b/, `${id} : ${e}`)
 })
+
+test('une recette mal tapée se trouve quand même (Elisa, 3 déc.)', () => {
+  const lasagnes = chercherRecettes('lasagnes')[0]
+  assert.ok(lasagnes, 'des lasagnes dans les recettes')
+  assert.ok(chercherRecettes('lazagnes').includes(lasagnes))
+  assert.equal(chercherRecettes('zorglub').length, 0)
+  const tapee = recetteDe('lasagnes')
+  if (tapee) assert.equal(recetteDe('lazagnes')?.id, tapee.id)
+})
+
