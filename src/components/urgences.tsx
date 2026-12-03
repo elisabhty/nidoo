@@ -13,7 +13,7 @@ import { autorisation, ilYA, lirePosition, messagePosition } from '../lib/locali
 import { partagerTexte } from '../lib/share'
 import { useHome } from '../lib/store'
 import { afficherNumero, lienAppel, lienMessage, numeroValable } from '../lib/telephone'
-import { lienCarte, lienPrevenir, lienUrgence, libelleUrgence, messagePrevenir, SECOURS, UTILES, type Urgence } from '../lib/urgences'
+import { DUREE_DERNIERE_POSITION_URGENCE, lienCarte, lienPrevenir, lienUrgence, libelleUrgence, messageDernierePosition, messagePrevenir, SECOURS, UTILES, type Urgence } from '../lib/urgences'
 import { ChampNumero } from './appeler'
 import { useCopie } from './copie'
 import { IconeEndroit } from './iconeEndroit'
@@ -42,9 +42,12 @@ const adresseDe = (i: Ici | null) => (i ? [i.rue, i.ville].filter(Boolean).join(
 
 /** Ma position actuelle : l'adresse entière (numéro, code postal), un de nos lieux si j'y suis, les coordonnées ;
  *  à copier ou à partager. */
-function MaPositionActuelle({ ici, setIci }: { ici: Ici | null; setIci: (i: Ici | null) => void }) {
+type EtatPosition = 'attente' | 'cherche' | 'ok' | 'erreur'
+
+function MaPositionActuelle({ ici, setIci, etat, setEtat }: {
+  ici: Ici | null; setIci: (i: Ici) => void; etat: EtatPosition; setEtat: (e: EtatPosition) => void
+}) {
   const { state, api } = useHome()
-  const [etat, setEtat] = useState<'attente' | 'cherche' | 'ok' | 'erreur'>('attente')
   const [erreur, setErreur] = useState('')
   const [tour, setTour] = useState(0)
   const requete = useRef(0)
@@ -54,14 +57,13 @@ function MaPositionActuelle({ ici, setIci }: { ici: Ici | null; setIci: (i: Ici 
   const chercher = async () => {
     if (demo) return
     const id = ++requete.current
-    // Ne jamais réutiliser l’ancienne position dans un brouillon pendant ou après un échec.
-    setIci(null)
     setEtat('cherche')
     try {
       const p = await lirePosition({ maximumAge: 0 })
+      const quand = new Date().toISOString()
       const a = (await adresseExacte(p.lat, p.lon)) ?? { rue: p.lieu ?? null, ville: p.ville ?? null }
       if (id !== requete.current) return
-      setIci({ ...a, lat: p.lat, lon: p.lon, precision: p.precision ?? null, quand: new Date().toISOString() })
+      setIci({ ...a, lat: p.lat, lon: p.lon, precision: p.precision ?? null, quand })
       setEtat('ok')
     } catch (e) {
       if (id !== requete.current) return
@@ -341,14 +343,30 @@ function AutresNumeros() {
 export function UrgencesSheet({ onClose }: { onClose: () => void }) {
   const { api } = useHome()
   const [position, setIci] = useState<Ici | null>(null)
-  const ici = api.mode === 'local' ? null : position
+  const [etat, setEtat] = useState<EtatPosition>('attente')
+  const demo = api.mode === 'local'
+  const ici = !demo && etat === 'ok' ? position : null
+  const ancienne = !demo && etat === 'erreur' ? position : null
+  useEffect(() => {
+    if (!ancienne) return
+    const delai = Date.parse(ancienne.quand) + DUREE_DERNIERE_POSITION_URGENCE - Date.now()
+    const expirer = () => setIci((p) => p === ancienne ? null : p)
+    if (delai <= 0) return void expirer()
+    const timer = window.setTimeout(expirer, delai)
+    return () => window.clearTimeout(timer)
+  }, [ancienne])
   const [contacts, setContactsEtat] = useState<ContactUrgence[]>(lireContacts)
   const setContacts = (l: ContactUrgence[]) => (setContactsEtat(l), ecrireContacts(l))
   const adresse = adresseDe(ici)
-  const prevenir = lienPrevenir(contacts.map((c) => c.numero), messagePrevenir(ici ? { adresse, lat: ici.lat, lon: ici.lon } : null))
+  const numeros = contacts.map((c) => c.numero)
+  const messageActuel = messagePrevenir(ici ? { adresse, lat: ici.lat, lon: ici.lon } : null)
+  const message = () => ancienne ? messageDernierePosition(ancienne) : messageActuel
+  const brouillon = message()
+  const avecDernierePosition = brouillon !== messageActuel
+  const prevenir = lienPrevenir(numeros, brouillon)
   return (
     <Sheet title="Urgences" onClose={onClose}>
-      <MaPositionActuelle ici={ici} setIci={setIci} />
+      <MaPositionActuelle ici={ici} setIci={setIci} etat={etat} setEtat={setEtat} />
 
       <h3 className="mb-2 mt-5 px-1 font-rond text-titre3">Appeler les secours</h3>
       <div className="groupe shadow-carte">
@@ -359,8 +377,12 @@ export function UrgencesSheet({ onClose }: { onClose: () => void }) {
       {contacts.length > 0 && (
         <a
           href={prevenir}
-          onClick={() => tap()}
-          aria-label={`Prévenir mes proches : un message à ${contacts.map((c) => c.nom).join(', ')}${ici ? ', avec ma position' : ''}`}
+          onClick={(event) => {
+            // Le délai peut être dépassé si iOS a suspendu les minuteurs en arrière-plan.
+            event.currentTarget.setAttribute('href', lienPrevenir(numeros, message()))
+            tap()
+          }}
+          aria-label={`Prévenir mes proches : un message à ${contacts.map((c) => c.nom).join(', ')}${ici ? ', avec ma position' : avecDernierePosition ? ', avec ma dernière position connue' : ''}`}
           className="presse ios-primary mt-3 flex min-h-[52px] w-full items-center justify-center gap-2 rounded-full text-corps font-bold text-white"
         >
           <BellRing size={19} strokeWidth={2.4} aria-hidden="true" /> Prévenir mes proches

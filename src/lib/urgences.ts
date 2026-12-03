@@ -71,3 +71,16 @@ export function messagePrevenir(ici: { adresse: string | null; lat: number; lon:
   if (!ici) return 'J’ai besoin d’aide. Appelle-moi dès que tu peux.'
   return `J’ai besoin d’aide. Je suis ici : ${ici.adresse ? `${ici.adresse} ` : ''}${lienCarte(ici.lat, ici.lon)}`
 }
+
+export const DUREE_DERNIERE_POSITION_URGENCE = 5 * 60 * 1000
+
+/** Un ancien relevé récent aide les proches, sans jamais être présenté comme la position actuelle. */
+export function messageDernierePosition(ici: { lat: number; lon: number; quand: string } | null, maintenant = Date.now()): string {
+  if (!ici) return messagePrevenir(null)
+  const date = new Date(ici.quand)
+  const age = maintenant - date.getTime()
+  if (!(age >= 0 && age < DUREE_DERNIERE_POSITION_URGENCE)) return messagePrevenir(null)
+  const jour = date.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })
+  const heure = date.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }).replace(':', ' h ')
+  return `${messagePrevenir(null)} Dernière position connue le ${jour} à ${heure} : ${lienCarte(ici.lat, ici.lon)}`
+}

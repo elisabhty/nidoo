@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import { strict as assert } from 'node:assert'
 import { loadTs } from './loadTs.mjs'
-const { SECOURS, UTILES, URGENCES, lienUrgence, libelleUrgence, lienPrevenir, messagePrevenir, lienCarte } = await loadTs('src/lib/urgences.ts')
+const { SECOURS, UTILES, URGENCES, lienUrgence, libelleUrgence, lienPrevenir, messagePrevenir, messageDernierePosition, lienCarte } = await loadTs('src/lib/urgences.ts')
 const { numeroValable, afficherNumero } = await loadTs('src/lib/telephone.ts')
 const { texteBan, textePhoton, coordonnees, phraseSms } = await loadTs('src/lib/adresseExacte.ts')
 const { enregistrerContact, retirerContact, roleContact, initiale } = await loadTs('src/lib/contactsUrgence.ts')
@@ -37,6 +37,19 @@ test('prévenir mes proches : Messages avec eux en destinataires, le message et 
   assert.equal(lienPrevenir(['06 12 34 56 78'], 'Aide'), 'sms:0612345678&body=Aide')
   assert.equal(lienPrevenir(['06 12 34 56 78', '+33 6 98 76 54 32'], 'Aide'), 'sms://open?addresses=0612345678,+33698765432/&body=Aide')
   assert.equal(lienCarte(-21.1, 55.5), 'https://maps.apple.com/?ll=-21.10000,55.50000&q=Ma%20position')
+})
+
+test('ancienne position aux proches : horodatage et expiration au bout de cinq minutes', () => {
+  const date = new Date(2026, 11, 3, 20, 24)
+  const ancienne = { lat: 45.9029, lon: 6.1269, quand: date.toISOString() }
+  const msg = messageDernierePosition(ancienne, date.getTime() + 299999)
+  assert.match(msg, /Dernière position connue le 3 déc\. à 20 h 24/)
+  assert.match(msg, /https:\/\/maps\.apple\.com/)
+  assert.doesNotMatch(msg, /Je suis ici/)
+  assert.equal(messageDernierePosition(ancienne, date.getTime() + 300000), messagePrevenir(null))
+  assert.equal(messageDernierePosition(ancienne, date.getTime() - 1), messagePrevenir(null))
+  assert.equal(messageDernierePosition({ ...ancienne, quand: '' }, date.getTime()), messagePrevenir(null))
+  assert.equal(messageDernierePosition(null, date.getTime()), messagePrevenir(null))
 })
 
 test('mes contacts d’urgence : le principal en tête', () => {
