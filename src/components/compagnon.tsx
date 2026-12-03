@@ -1,5 +1,6 @@
 import { BedDouble, BookOpen, Carrot, Check, ChevronRight, Compass, Drama, Feather, Flower2, Frown, Heart, HeartHandshake, Leaf, Lightbulb, Lock, Moon, Mountain, PawPrint, Search, Shield, Snowflake, Sprout, Star, Users, Volume2, Zap, type LucideIcon } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { clipDe } from '../lib/clips'
 import { CARACTERES, FOOD, LOVE, nextStage, PET_COST, petStage, SHOP, shopItem, SPECIES, type Shop } from '../lib/data'
 import { success, tap, warn } from '../lib/haptic'
 import { confettis } from '../lib/fete'
@@ -10,6 +11,7 @@ import type { Pet } from '../lib/types'
 import { todayKey } from '../lib/util'
 import { animalMood, BagIcon, CareIcon, HandIcon, hungerOf, pettedToday, useCare, usePet } from './care'
 import type { AchatCible } from './centre'
+import { ClipCompagnon, type Controle } from './clipCompagnon'
 import { PetFigure, useGestes } from './pet'
 import { Art, Btn, Etoiles, Page } from './ui'
 
@@ -226,7 +228,11 @@ function Row({ icon, text, last }: { icon: ReactNode; text: ReactNode; last?: bo
  *  quand on le touche (avec son cri et des cœurs). */
 function Bienvenue({ species, name, onMaison, onRester }: { species: string; name: string; onMaison: () => void; onRester: () => void }) {
   const c = CARACTERES[species] ?? CARACTERES.chat
-  const { corps, ombre, joie } = useGestes(true, 2700)
+  // sa vraie animation, s'il en a une (lib/clips.ts) : il la joue dès qu'il est arrivé
+  const clip = clipDe(species)
+  const ctrl = useRef<Controle | null>(null)
+  const fixe = useRef<HTMLSpanElement>(null)
+  const { corps, ombre, joie } = useGestes(true, clip ? 1500 : 2700, clip, ctrl)
   const [coeurs, setCoeurs] = useState(0)
   const toucher = () => {
     tap()
@@ -254,8 +260,11 @@ function Bienvenue({ species, name, onMaison, onRester }: { species: string; nam
           <span ref={ombre} className="block h-full w-full rounded-[50%] bg-[#1d1a2b]/15 blur-[5px]" />
         </span>
         <button type="button" data-calme onClick={toucher} aria-label={`Caresser ${name}`} className="relative block w-[46%] max-w-[210px]" style={{ animation: 'arriveCompagnon 1.3s cubic-bezier(0.3, 0.6, 0.4, 1) both', transformOrigin: '50% 100%' }}>
-          <span ref={corps} className="block" style={{ transformOrigin: '50% 100%' }}>
-            <PetFigure pet={{ species, outfit: null }} className="w-full" style={{ animation: 'respire 3.2s ease-in-out 1.4s infinite', transformOrigin: '50% 100%' }} />
+          <span ref={corps} className="relative block" style={{ transformOrigin: '50% 100%' }}>
+            <span ref={fixe} className="block">
+              <PetFigure pet={{ species, outfit: null }} className="w-full" style={{ animation: 'respire 3.2s ease-in-out 1.4s infinite', transformOrigin: '50% 100%' }} />
+            </span>
+            {clip && <ClipCompagnon clip={clip} ctrl={ctrl} fixe={fixe} ombre={ombre} />}
           </span>
           {coeurs > 0 && (
             <span key={coeurs} aria-hidden="true" className="pointer-events-none absolute inset-0">
@@ -300,8 +309,12 @@ function PetView({ pet, onShop }: { pet: Pet; onShop: (shop: Shop, achat?: Achat
   const petted = pettedToday(starLog, me.id)
   const played = starLog.some((s) => s.reason === 'jeu' && s.member_id === me.id && todayKey(new Date(s.created_at)) === todayKey())
   const mood = animalMood(hungerOf('compagnon', cares, state.houseSince))
-  // ses petits gestes quand il va bien (Elisa, 3 déc.) ; pas quand il est triste, ni pendant un soin
-  const gestes = useGestes(mood === 'bien' && fx.length === 0, 2500)
+  // ses petits gestes quand il va bien (Elisa, 3 déc.) ; pas quand il est triste, ni pendant un soin. Sa vraie
+  // animation (lib/clips.ts) seulement sans habit : la vidéo le montre tel qu'il est dessiné
+  const clip = mood === 'bien' && !pet.outfit ? clipDe(pet.species) : undefined
+  const ctrl = useRef<Controle | null>(null)
+  const fixe = useRef<HTMLSpanElement>(null)
+  const gestes = useGestes(mood === 'bien' && fx.length === 0, 2500, clip, ctrl)
   const toys = SHOP.filter((i) => i.key.startsWith('jeu:') && owned.includes(i.key))
   const outfits = SHOP.filter((i) => i.key.startsWith('habit:') && owned.includes(i.key))
   const beds = SHOP.filter((i) => i.key.startsWith('lit:') && owned.includes(i.key))
@@ -341,6 +354,7 @@ function PetView({ pet, onShop }: { pet: Pet; onShop: (shop: Shop, achat?: Achat
   const caress = async () => {
     tap()
     jouer(sonCompagnon(pet.species))
+    if (clip) ctrl.current?.jouer()
     const id = Date.now()
     setFx((all) => [...all, { id, kind: 'caresse', love: 0, stars: 0 }])
     const n = await stroke('compagnon')
@@ -411,13 +425,16 @@ function PetView({ pet, onShop }: { pet: Pet; onShop: (shop: Shop, achat?: Achat
           <span aria-hidden className="absolute inset-x-[14%] bottom-[0.5%] block h-[8%]">
             <span ref={gestes.ombre} className="block h-full w-full rounded-[50%] bg-[#35612B]/30 blur-[6px]" />
           </span>
-          <span ref={gestes.corps} className="block" style={{ transformOrigin: '50% 100%' }}>
-            <PetFigure
-              pet={pet}
-              className="w-full"
-              style={{ animation: mood === 'bien' ? 'respire 3s ease-in-out infinite' : undefined, transformOrigin: '50% 100%' }}
-              filter={mood === 'deprime' ? 'grayscale(0.75) brightness(0.92)' : mood === 'triste' ? 'saturate(0.5)' : undefined}
-            />
+          <span ref={gestes.corps} className="relative block" style={{ transformOrigin: '50% 100%' }}>
+            <span ref={fixe} className="block">
+              <PetFigure
+                pet={pet}
+                className="w-full"
+                style={{ animation: mood === 'bien' ? 'respire 3s ease-in-out infinite' : undefined, transformOrigin: '50% 100%' }}
+                filter={mood === 'deprime' ? 'grayscale(0.75) brightness(0.92)' : mood === 'triste' ? 'saturate(0.5)' : undefined}
+              />
+            </span>
+            {clip && <ClipCompagnon clip={clip} ctrl={ctrl} fixe={fixe} ombre={gestes.ombre} />}
           </span>
         </button>
         {fx.map((e) => (

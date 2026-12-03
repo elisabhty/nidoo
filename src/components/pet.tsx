@@ -1,5 +1,7 @@
-import { useCallback, useEffect, useRef, type CSSProperties } from 'react'
+import { useCallback, useEffect, useRef, type CSSProperties, type RefObject } from 'react'
+import { dureeClip, repitApresClip, type Clip } from '../lib/clips'
 import { attenteGeste, gesteSuivant, MOUVEMENTS, type Geste } from '../lib/gestes'
+import type { Controle } from './clipCompagnon'
 import { animal, boiteHabit, boiteImage, BUSTE_DU_PULL, contourTete, depasse, OBJET, pullSansManches, type Boite } from '../lib/habitsAnimaux'
 import type { Pet } from '../lib/types'
 
@@ -21,8 +23,10 @@ const reduit = () => typeof matchMedia !== 'undefined' && matchMedia('(prefers-r
 /** Il vit (lib/gestes.ts) : à poser sur une enveloppe autour de sa figure (corps) et sur son ombre (ombre), deux
  *  éléments sans autre animation CSS (sa respiration reste sur la figure elle-même). actif : il fait ses petits gestes
  *  tout seul, à partir de « debut » ms ; joie() : il saute de joie (on l'a touché). Rien quand l'iPhone demande de
- *  réduire les animations, ni quand il n'est pas à l'écran. */
-export function useGestes(actif: boolean, debut = 2000) {
+ *  réduire les animations, ni quand il n'est pas à l'écran.
+ *  Avec sa vraie animation (clip, joué par ctrl : components/clipCompagnon.tsx), c'est elle qu'il joue, tout seul de
+ *  temps en temps et quand on le touche ; ses petits gestes ne servent plus que si l'iPhone refuse la vidéo. */
+export function useGestes(actif: boolean, debut = 2000, clip?: Clip, ctrl?: RefObject<Controle | null>) {
   const corps = useRef<HTMLSpanElement>(null)
   const ombre = useRef<HTMLSpanElement>(null)
   const dernier = useRef<Geste | null>(null)
@@ -44,14 +48,24 @@ export function useGestes(actif: boolean, debut = 2000) {
     let t = 0
     const suite = (attente: number) => {
       t = window.setTimeout(() => {
-        if (document.visibilityState === 'visible' && corps.current?.getClientRects().length) faire(gesteSuivant(dernier.current))
+        const visible = document.visibilityState === 'visible' && corps.current?.getClientRects().length
+        const c = clip && ctrl?.current
+        if (visible && c) {
+          const r = c.jouer(() => faire(gesteSuivant(dernier.current)))
+          if (r !== 'non') return suite(dureeClip(clip) + repitApresClip(Math.random()))
+        }
+        if (visible) faire(gesteSuivant(dernier.current))
         suite(attenteGeste(Math.random()))
       }, attente)
     }
     suite(debut)
     return () => window.clearTimeout(t)
-  }, [actif, debut, faire])
-  return { corps, ombre, joie: () => faire('joie') }
+  }, [actif, debut, faire, clip, ctrl])
+  const joie = () => {
+    const r = clip && ctrl?.current ? ctrl.current.jouer(() => faire('joie')) : 'non'
+    if (r === 'non') faire('joie')
+  }
+  return { corps, ombre, joie }
 }
 
 const pct = (b: Boite): CSSProperties => ({ left: `${b.l * 100}%`, top: `${b.t * 100}%`, width: `${b.w * 100}%`, height: `${b.h * 100}%` })
