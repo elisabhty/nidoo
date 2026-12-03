@@ -3,7 +3,6 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import { SUPABASE_KEY, SUPABASE_URL } from '../config'
 import type { RealtimeChannel } from '@supabase/supabase-js'
 import { isMemory } from './jeux'
-import { avecSonPrenom } from './data'
 import { jourParis, type AnneeState, type MotLigne, type MotMoi, type Secret } from './parties'
 import { ENDROITS_MAX, nomPris, nomPropre, RAYON } from './endroits'
 import { numeroPropre } from './telephone'
@@ -327,8 +326,10 @@ export function createSupabaseBackend(): Backend {
     },
 
     async load(fid) {
-      // Les animaux oubliés trop longtemps s'en vont avant qu'on regarde le jardin.
-      await sb.rpc('check_garden', { p_family: fid }).then(
+      // Les oiseaux oubliés trop longtemps s'envolent avant qu'on regarde le jardin ; le compagnon, lui, ne part
+      // jamais (migration 20261203230000_compagnon_reste : tant qu'elle n'est pas passée, cet appel échoue et rien ne
+      // part ; l'ancien check_garden faisait partir le compagnon au 4e jour sans repas).
+      await sb.rpc('check_cabane', { p_family: fid }).then(
         () => undefined,
         () => undefined,
       )
@@ -376,7 +377,8 @@ export function createSupabaseBackend(): Backend {
           : sb.from('endroits').select(COLONNES_ENDROIT).eq('family_id', fid).order('created_at'),
       ])
       const lePet = ((check(pets) ?? []) as Pet[])[0]
-      const pet = lePet ? avecSonPrenom(lePet) : null
+      // son prénom, celui que la famille lui a donné
+      const pet = lePet ?? null
       const mem = check(members) as Member[]
       const me = mem.find((m) => m.user_id === userId)
       if (!me) throw new Error('PAS_MEMBRE')

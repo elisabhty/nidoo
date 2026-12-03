@@ -1,18 +1,19 @@
-import { Check, ChevronRight, CircleHelp, Frown, Heart, Lock, Volume2 } from 'lucide-react'
+import { Check, ChevronRight, CircleHelp, Heart, Volume2 } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { CARACTERES, FOOD, LOVE, nextStage, PET_COST, petStage, SHOP, shopItem, SPECIES, type Shop } from '../lib/data'
-import { success, tap, warn } from '../lib/haptic'
+import { CARACTERES, LOVE, nextStage, PET_COST, petStage, SHOP, shopItem, SPECIES, type Shop } from '../lib/data'
+import { success, tap } from '../lib/haptic'
 import { confettis } from '../lib/fete'
 import { rebond } from '../lib/rebond'
 import { jouer, precharger, sonCompagnon } from '../lib/sons'
 import { useHome } from '../lib/store'
-import type { Pet } from '../lib/types'
-import { todayKey } from '../lib/util'
-import { animalMood, BagIcon, CareIcon, HandIcon, hungerOf, pettedToday, useCare, usePet } from './care'
+import type { Member, Pet } from '../lib/types'
+import { isToday, todayKey } from '../lib/util'
+import { anniversaireAdoption, arriveLe, estNuit } from '../lib/compagnonDates'
+import { CareIcon, HandIcon, pettedToday, useCare, usePet } from './care'
 import type { AchatCible } from './centre'
 import { PetFigure, useGestes } from './pet'
 import { StarsSheet } from './stars'
-import { Art, Btn, Etoiles, Page, Sheet } from './ui'
+import { Art, Avatar, Btn, Etoiles, Page, Sheet } from './ui'
 
 // Le compagnon de la famille : on le choisit parmi huit animaux, qui ont chacun leur prénom (Moka, Biscuit, Glaçon…),
 // et il grandit avec l'amour qu'on lui donne (bébé, puis jeune, puis adulte).
@@ -61,16 +62,20 @@ function sautille(el: Element | null | undefined) {
 }
 
 function Adopt({ onAdopte }: { onAdopte: (x: { species: string; name: string }) => void }) {
-  const { state, run } = useHome()
+  const { state } = useHome()
   const [species, setSpecies] = useState('chat')
   const sp = SPECIES.find((x) => x.key === species)!
   const c = CARACTERES[species]
   const missing = PET_COST - state.family.stars
-  // son prénom vient avec lui (Elisa, 26 novembre : « le nom est déjà donné »)
+  // son prénom vient avec lui (Elisa, 26 novembre : « le nom est déjà donné ») ; la famille peut le changer en
+  // l'adoptant (Elisa, 3 déc.)
   const shown = sp.prenom
   const figure = useRef<HTMLSpanElement>(null)
-  const verrou = useRef<HTMLButtonElement>(null)
-  const [aide, setAide] = useState<'etoiles' | 'soins' | null>(null)
+  // il vit (Elisa, 3 déc.) : il respire, cligne des yeux, fait ses petits gestes
+  const gestes = useGestes(true, 2600)
+  const [aide, setAide] = useState<'etoiles' | 'soins' | 'prenom' | null>(null)
+  // la maison entière, en petites têtes : il sera le compagnon de toute la famille
+  const famille = [state.me, ...state.members.filter((m) => m.id !== state.me.id)].slice(0, 4)
   // leurs petits cris, prêts à partir dès le premier toucher
   useEffect(() => precharger(...SPECIES.map((x) => sonCompagnon(x.key))), [])
 
@@ -81,48 +86,52 @@ function Adopt({ onAdopte }: { onAdopte: (x: { species: string; name: string }) 
     setSpecies(key)
     window.requestAnimationFrame(() => sautille(figure.current))
   }
-  // pas encore assez d'étoiles : le bouton est là, mais il refuse d'un petit « non » de la tête
-  const pasEncore = () => {
-    warn()
-    const el = verrou.current
-    if (!el || typeof el.animate !== 'function' || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
-    el.animate([{ transform: 'none' }, { transform: 'translateX(-6px)' }, { transform: 'translateX(5px)' }, { transform: 'translateX(-3px)' }, { transform: 'none' }], { duration: 360, easing: 'ease-out' })
-  }
 
   return (
     <div className="px-4">
-      {/* son caractère, en grand : on sait tout de suite qui on adopte */}
+      {/* sa fiche : lui en grand, son prénom, une phrase, ses trois traits sur une ligne (Elisa, 3 déc.) */}
       <section className="relative overflow-hidden rounded-[22px] p-3.5 transition-colors duration-300" style={{ background: `linear-gradient(165deg, ${c.fond} 0%, #FFFFFF 135%)` }} aria-live="polite">
-        <button
-          type="button"
-          onClick={() => {
-            tap()
-            jouer(sonCompagnon(species))
-            sautille(figure.current)
-          }}
-          className="presse absolute right-2 top-2 grid h-11 w-11 place-items-center rounded-full bg-white/80"
-          style={{ color: c.encre }}
-          aria-label={`Écouter le ${sp.name.toLowerCase()}`}
-        >
-          <Volume2 size={18} strokeWidth={2.4} />
-        </button>
-        <div className="flex items-center gap-3.5">
+        <div className="flex items-center gap-3">
           <span ref={figure} className="compagnon-figure block shrink-0" style={{ transformOrigin: '50% 100%' }}>
-            <PetFigure pet={{ species, outfit: null }} className="w-full" />
+            <span ref={gestes.corps} className="block" style={{ transformOrigin: '50% 100%' }}>
+              <PetFigure pet={{ species, outfit: null }} yeux="cligne" className="w-full" style={{ animation: 'respire 3.2s ease-in-out infinite', transformOrigin: '50% 100%' }} />
+            </span>
           </span>
-          {/* son prénom, une phrase, ses trois traits : rien ne se répète (Elisa, 3 déc.) */}
-          <div key={`${species}-${shown}`} className="anim-entre min-w-0 flex-1 pr-9">
-            <h2 className="font-rond text-titre2 leading-tight text-encre">{shown}</h2>
+          <div key={`${species}-${shown}`} className="anim-entre min-w-0 flex-1">
+            <div className="flex items-start justify-between gap-1">
+              <h2 className="min-w-0 pt-1.5 font-rond text-titre2 leading-tight text-encre">{shown}</h2>
+              <button
+                type="button"
+                onClick={() => {
+                  tap()
+                  jouer(sonCompagnon(species))
+                  sautille(figure.current)
+                }}
+                className="presse -mr-1 -mt-0.5 grid h-11 w-11 shrink-0 place-items-center rounded-full bg-white/80"
+                style={{ color: c.encre }}
+                aria-label={`Écouter le ${sp.name.toLowerCase()}`}
+              >
+                <Volume2 size={18} strokeWidth={2.4} />
+              </button>
+            </div>
             <p className="mt-0.5 text-sous leading-snug text-encre/75">{c.devise}</p>
+            <p className="mt-1.5 text-note font-bold" style={{ color: c.encre }}>
+              <span className="sr-only">Son caractère : </span>
+              {c.traits.join(' · ')}
+            </p>
           </div>
         </div>
-        <ul className="mt-3 flex flex-wrap gap-1.5" aria-label="Son caractère">
-          {c.traits.map((t, i) => (
-            <li key={`${species}-${t}`} className="ligne-arrive-pop rounded-full bg-white/85 px-3 py-1 text-note font-semibold text-encre" style={{ animationDelay: `${i * 60}ms` }}>
-              {t}
-            </li>
-          ))}
-        </ul>
+        {/* à qui il sera : à toute la maison */}
+        <p className="mt-3 flex items-center gap-2 border-t border-black/[0.06] pt-2.5 text-note font-semibold text-encre/75">
+          <span className="flex shrink-0 -space-x-1.5" aria-hidden="true">
+            {famille.map((m) => (
+              <span key={m.id} className="rounded-full ring-2 ring-white">
+                <Avatar m={m} size={22} />
+              </span>
+            ))}
+          </span>
+          Le compagnon de toute la famille
+        </p>
       </section>
 
       {/* plus de titre « Les compagnons » : la page le dit déjà ; les animaux un peu plus grands */}
@@ -147,45 +156,26 @@ function Adopt({ onAdopte }: { onAdopte: (x: { species: string; name: string }) 
         })}
       </div>
 
-      {/* pas encore assez d'étoiles : un vrai bouton d'adoption quand même, avec son cadenas (Elisa, 3 déc.) ; où
-          l'on en est, ce qu'il manque, et comment en gagner */}
+      {/* pas encore assez d'étoiles : où l'on en est, ce qu'il manque, et comment en gagner (Elisa, 3 déc. : « le compteur
+          16/30 n'explique pas assez ce qu'il manque ») */}
       {missing > 0 ? (
-        <section className="mt-4 rounded-[19px] border border-trait bg-carte p-4" aria-labelledby="compagnon-adoption">
+        <section className="mt-4 rounded-[20px] bg-carte p-4 shadow-carte" aria-labelledby="compagnon-adoption">
           <div className="flex items-center justify-between gap-2">
             <h2 id="compagnon-adoption" className="font-rond text-titre3">Adopter {shown}</h2>
-            <span className="inline-flex items-center gap-1 text-sous font-bold tabular-nums text-encre" aria-label={`${state.family.stars} étoiles sur ${PET_COST}`}>
+            <span className="inline-flex shrink-0 items-center gap-1 text-sous font-bold tabular-nums text-encre" aria-label={`${state.family.stars} étoiles sur ${PET_COST}`}>
               <Art name="picto-etoile" size={20} /> {state.family.stars}/{PET_COST}
             </span>
           </div>
-          <progress aria-label={`Étoiles de la famille pour adopter ${shown}`} className="etoiles-progression mt-3 block h-2 w-full" value={Math.min(state.family.stars, PET_COST)} max={PET_COST} />
-          <p id="compagnon-manque" className="mt-2 text-note text-brume">
-            Plus que {missing} étoile{missing > 1 ? 's' : ''} pour adopter {shown} !
+          <progress aria-label={`Étoiles de la famille pour adopter ${shown}`} className="etoiles-progression mt-3 block h-2.5 w-full" value={Math.min(state.family.stars, PET_COST)} max={PET_COST} />
+          <p className="mt-2.5 text-center text-sous text-encre/75">
+            Plus que {missing} étoile{missing > 1 ? 's' : ''} pour accueillir {shown} !
           </p>
-          <button
-            ref={verrou}
-            type="button"
-            aria-disabled="true"
-            aria-describedby="compagnon-manque"
-            onClick={pasEncore}
-            className="mt-3 flex min-h-[50px] w-full items-center justify-center gap-2 rounded-full bg-[#F1EFF6] px-4 text-sous font-bold text-brume"
-          >
-            <Lock size={16} strokeWidth={2.6} aria-hidden="true" /> Adopter {shown} · {PET_COST} étoiles
-          </button>
-          <button type="button" onClick={() => (tap(), setAide('etoiles'))} className="presse mx-auto mt-1 flex min-h-11 items-center px-3 text-sous font-semibold text-encre/70">
+          <button type="button" onClick={() => (tap(), setAide('etoiles'))} className="presse mt-3 flex min-h-[50px] w-full items-center justify-center rounded-full bg-teinte-doux px-4 text-corps font-bold text-teinte-fonce">
             Comment gagner des étoiles ?
           </button>
         </section>
       ) : (
-        <Btn
-          className="mt-4"
-          onClick={async () => {
-            const nom = shown
-            if (await run((api) => api.adoptPet(state.family.id, species, nom))) {
-              success()
-              onAdopte({ species, name: nom })
-            }
-          }}
-        >
+        <Btn className="mt-4" onClick={() => setAide('prenom')}>
           Adopter {shown} · {PET_COST} <Art name="picto-etoile" size={20} />
         </Btn>
       )}
@@ -197,36 +187,104 @@ function Adopt({ onAdopte }: { onAdopte: (x: { species: string; name: string }) 
       </button>
 
       {aide === 'etoiles' && <StarsSheet onClose={() => setAide(null)} />}
-      {aide === 'soins' && (
-        <Sheet title="Prendre soin de son compagnon" onClose={() => setAide(null)}>
-          <div className="overflow-hidden rounded-[16px] border border-trait bg-carte">
-            <Row icon={<Heart size={22} className="text-[#E77BA0]" fill="#E77BA0" />} text="Nourrissez-le, câlinez-le et jouez avec lui pour le faire grandir." />
-            <Row
-              icon={<BagIcon size={26} />}
-              text={
-                state.family.food ? (
-                  `Un repas par jour. Il reste ${state.family.food} repas à la maison.`
-                ) : (
-                  <>
-                    Un repas par jour : {FOOD.meals} repas pour {FOOD.cost} <Art name="picto-etoile" size={16} className="inline-block -translate-y-px" />
-                  </>
-                )
-              }
-            />
-            <Row icon={<Art name="lit-panier" size={28} />} text="Décorez son petit coin et offrez-lui des accessoires." last />
-          </div>
-        </Sheet>
-      )}
+      {aide === 'soins' && <VieSheet onClose={() => setAide(null)} />}
+      {aide === 'prenom' && <PrenomSheet species={species} onClose={() => setAide(null)} onAdopte={onAdopte} />}
     </div>
   )
 }
 
-function Row({ icon, text, last }: { icon: ReactNode; text: ReactNode; last?: boolean }) {
+/** « La vie avec ton compagnon » : trois cartes plutôt qu'une notice (Elisa, 3 déc. : « plus chaleureuse, plus ludique
+ *  et plus concise »). Ce qu'il reste de repas se voit dans son espace, pas ici. */
+function VieSheet({ onClose }: { onClose: () => void }) {
+  const cartes: { icone: ReactNode; fond: string; titre: string; texte: string }[] = [
+    { icone: <Heart size={28} fill="#E77BA0" strokeWidth={0} />, fond: '#FCE7EF', titre: 'De l’amour', texte: 'Des câlins et des jeux pour le faire grandir.' },
+    { icone: <CareIcon k="compagnon" size={36} />, fond: '#FDF0DC', titre: 'Un repas par jour', texte: 'Toute la famille peut le nourrir.' },
+    { icone: <Art name="lit-panier" size={38} />, fond: '#EEE8FB', titre: 'Un petit cocon', texte: 'Personnalise son coin avec des accessoires.' },
+  ]
   return (
-    <div className={`flex items-center gap-3 px-4 py-3 ${last ? '' : 'border-b border-trait'}`}>
-      <span className="flex w-8 shrink-0 justify-center">{icon}</span>
-      <p className="min-w-0 flex-1 text-sous">{text}</p>
-    </div>
+    <Sheet title="La vie avec ton compagnon" onClose={onClose}>
+      <ul className="flex flex-col gap-2.5">
+        {cartes.map((x, i) => (
+          <li key={x.titre} className="ligne-arrive-pop flex items-center gap-3.5 rounded-[20px] bg-carte p-3.5 shadow-carte" style={{ animationDelay: `${i * 70}ms` }}>
+            <span className="grid h-14 w-14 shrink-0 place-items-center rounded-[16px]" style={{ background: x.fond }} aria-hidden="true">
+              {x.icone}
+            </span>
+            <span className="min-w-0">
+              <span className="block font-rond text-titre3 leading-tight">{x.titre}</span>
+              <span className="mt-0.5 block text-sous leading-snug text-brume">{x.texte}</span>
+            </span>
+          </li>
+        ))}
+      </ul>
+      <p className="mt-4 text-center text-sous font-semibold text-encre/70">Un compagnon dont toute la famille prend soin 💜</p>
+    </Sheet>
+  )
+}
+
+/** Son prénom, au moment de l'adoption (Elisa, 3 déc.) : le sien d'abord, deux autres idées, ou celui de la famille. */
+function PrenomSheet({ species, onClose, onAdopte }: { species: string; onClose: () => void; onAdopte: (x: { species: string; name: string }) => void }) {
+  const { state, run } = useHome()
+  const sp = SPECIES.find((x) => x.key === species)!
+  const [nom, setNom] = useState(sp.prenom)
+  const [envoi, setEnvoi] = useState(false)
+  const champ = useRef<HTMLInputElement>(null)
+  const propre = nom.trim().replace(/\s+/g, ' ')
+  const adopter = async () => {
+    if (!propre || envoi) return
+    setEnvoi(true)
+    if (await run((api) => api.adoptPet(state.family.id, species, propre))) {
+      success()
+      onAdopte({ species, name: propre })
+      return
+    }
+    setEnvoi(false)
+  }
+  return (
+    <Sheet
+      title="Son prénom"
+      onClose={onClose}
+      footer={
+        <Btn onClick={() => void adopter()} disabled={envoi} manque={!propre ? 'son prénom' : null} onManque={() => champ.current?.focus()}>
+          Adopter {propre || sp.prenom} · {PET_COST} <Art name="picto-etoile" size={20} />
+        </Btn>
+      }
+    >
+      <div className="flex flex-col items-center text-center">
+        <span className="block w-[112px]">
+          <PetFigure pet={{ species, outfit: null }} yeux="cligne" className="w-full" style={{ animation: 'respire 3.2s ease-in-out infinite', transformOrigin: '50% 100%' }} />
+        </span>
+        <label htmlFor="prenom-compagnon" className="mt-1 text-sous text-brume">
+          Comment la famille va-t-elle l’appeler ?
+        </label>
+      </div>
+      <input
+        ref={champ}
+        id="prenom-compagnon"
+        className="champ mt-3 text-center !text-titre3 font-semibold"
+        maxLength={20}
+        autoComplete="off"
+        autoCapitalize="words"
+        enterKeyHint="done"
+        value={nom}
+        onChange={(e) => setNom(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') e.currentTarget.blur()
+        }}
+      />
+      <div className="mt-2.5 flex flex-wrap justify-center gap-2" role="group" aria-label="Des idées de prénom">
+        {[sp.prenom, ...sp.idees].map((n) => (
+          <button
+            key={n}
+            type="button"
+            aria-pressed={propre === n}
+            onClick={() => (tap(), setNom(n))}
+            className={`presse min-h-10 rounded-full px-3.5 text-sous font-semibold transition-colors ${propre === n ? 'bg-teinte-doux text-teinte-fonce ring-2 ring-teinte' : 'bg-[#F1EFF6] text-encre'}`}
+          >
+            {n}
+          </button>
+        ))}
+      </div>
+    </Sheet>
   )
 }
 
@@ -264,7 +322,7 @@ function Bienvenue({ species, name, onMaison, onRester }: { species: string; nam
         </span>
         <button type="button" data-calme onClick={toucher} aria-label={`Caresser ${name}`} className="relative block w-[46%] max-w-[210px]" style={{ animation: 'arriveCompagnon 1.3s cubic-bezier(0.3, 0.6, 0.4, 1) both', transformOrigin: '50% 100%' }}>
           <span ref={corps} className="block" style={{ transformOrigin: '50% 100%' }}>
-            <PetFigure pet={{ species, outfit: null }} className="w-full" style={{ animation: 'respire 3.2s ease-in-out 1.4s infinite', transformOrigin: '50% 100%' }} />
+            <PetFigure pet={{ species, outfit: null }} yeux="cligne" className="w-full" style={{ animation: 'respire 3.2s ease-in-out 1.4s infinite', transformOrigin: '50% 100%' }} />
           </span>
           {coeurs > 0 && (
             <span key={coeurs} aria-hidden="true" className="pointer-events-none absolute inset-0">
@@ -278,7 +336,7 @@ function Bienvenue({ species, name, onMaison, onRester }: { species: string; nam
       <div className="relative rounded-t-[30px] bg-fond px-6 pb-[calc(var(--sab)+18px)] pt-6 text-center" style={{ animation: 'monte 0.5s var(--ressort) 0.9s both' }}>
         <p className="font-rond text-titre1 leading-tight">Bienvenue dans la famille, {name} ! 🐾</p>
         <p className="mt-2 text-sous text-brume">
-          {name} est très {c.adjectif}. Il s’installe dans votre jardin : nourrissez-le, câlinez-le et jouez avec lui pour le faire grandir.
+          {name} est très {c.adjectif}. Il s’installe dans votre jardin : toute la famille peut le nourrir, le câliner et jouer avec lui.
         </p>
         <Btn className="mt-5" onClick={onMaison}>
           Découvrir sa nouvelle maison
@@ -308,9 +366,17 @@ function PetView({ pet, onShop }: { pet: Pet; onShop: (shop: Shop, achat?: Achat
   const nourriPar = members.find((m) => m.id === repas?.member_id)
   const petted = pettedToday(starLog, me.id)
   const played = starLog.some((s) => s.reason === 'jeu' && s.member_id === me.id && todayKey(new Date(s.created_at)) === todayKey())
-  const mood = animalMood(hungerOf('compagnon', cares, state.houseSince))
-  // ses petits gestes quand il va bien (Elisa, 3 déc.) ; pas quand il est triste, ni pendant un soin
-  const gestes = useGestes(mood === 'bien' && fx.length === 0, 2500)
+  // il n'est jamais triste ni malade, et ne part jamais (Elisa, 3 déc. : « par affection, et non par culpabilité ») ;
+  // la nuit, il dort (les yeux fermés, de petits « z ») ; un câlin le réveille le temps d'un câlin
+  const nuit = useNuit()
+  const dort = nuit && fx.length === 0
+  // ses petits gestes (Elisa, 3 déc.) ; pas pendant un soin, ni quand il dort
+  const gestes = useGestes(!dort && fx.length === 0, 2500)
+  const anniv = anniversaireAdoption(pet.adopted_at)
+  // les câlins de la famille aujourd'hui : chacun peut lui en faire un (ceux qui ont leur téléphone)
+  const caliners = members.filter((m) => m.user_id)
+  const ontCaline = new Set(starLog.filter((x) => x.reason === 'caresse' && x.member_id && isToday(x.created_at)).map((x) => x.member_id))
+  const calins = caliners.filter((m) => ontCaline.has(m.id)).length
   const toys = SHOP.filter((i) => i.key.startsWith('jeu:') && owned.includes(i.key))
   const outfits = SHOP.filter((i) => i.key.startsWith('habit:') && owned.includes(i.key))
   const beds = SHOP.filter((i) => i.key.startsWith('lit:') && owned.includes(i.key))
@@ -392,20 +458,43 @@ function PetView({ pet, onShop }: { pet: Pet; onShop: (shop: Shop, achat?: Achat
 
   return (
     <div className="px-4">
-      {/* la scène : il vit, on voit l'effet de chaque geste */}
-      <div className="compagnon-scene relative mt-1 overflow-hidden rounded-[24px] shadow-carte" style={{ background: 'linear-gradient(180deg, #D9ECFF 0%, #F1F7FF 54%, #CFEAC0 54.4%, #BBDFA6 100%)' }}>
-        <span className="absolute left-[8%] top-[10%] h-[40px] w-[96px] rounded-full bg-white/70 blur-[6px]" />
-        <span className="absolute right-[10%] top-[18%] h-[30px] w-[70px] rounded-full bg-white/60 blur-[6px]" />
+      {/* à qui il est, et depuis quand : le souvenir de son arrivée (Elisa, 3 déc.) */}
+      <p className="-mt-1 mb-2.5 px-1 text-sous text-brume">
+        Le compagnon de toute la famille · {arriveLe(pet.adopted_at)}
+      </p>
+      {/* chaque année, le jour de son arrivée : sa fête */}
+      {anniv > 0 && <AnniversaireAdoption nom={pet.name} ans={anniv} />}
+      {/* la scène : il vit, on voit l'effet de chaque geste ; la nuit, il dort sous les étoiles */}
+      <div
+        className="compagnon-scene relative mt-1 overflow-hidden rounded-[24px] shadow-carte transition-[background] duration-700"
+        style={{ background: nuit ? 'linear-gradient(180deg, #1E2353 0%, #3A3F86 54%, #4C7A4A 54.4%, #3C6440 100%)' : 'linear-gradient(180deg, #D9ECFF 0%, #F1F7FF 54%, #CFEAC0 54.4%, #BBDFA6 100%)' }}
+      >
+        {nuit ? (
+          <>
+            <span aria-hidden className="absolute right-[9%] top-[11%] block h-[34px] w-[34px] rounded-full bg-[#FFF4C9] shadow-[0_0_24px_6px_rgba(255,240,190,0.45)]" />
+            {[[8, 30], [26, 36], [44, 12], [58, 26], [70, 40], [86, 50], [48, 44], [34, 22]].map(([x, y], i) => (
+              <span key={i} aria-hidden className="absolute block h-[3px] w-[3px] rounded-full bg-white" style={{ left: `${x}%`, top: `${y}%`, opacity: 0.5 + (i % 3) * 0.2, animation: `lueur ${2.4 + (i % 3) * 0.7}s ease-in-out ${i * 0.3}s infinite` }} />
+            ))}
+            <span className="absolute left-3 top-3 rounded-full bg-white/15 px-3 py-1 text-note font-semibold text-white" role="status">
+              {dort ? `${pet.name} dort… chut !` : `${pet.name} se réveille un instant`}
+            </span>
+          </>
+        ) : (
+          <>
+            <span className="absolute left-[8%] top-[10%] h-[40px] w-[96px] rounded-full bg-white/70 blur-[6px]" />
+            <span className="absolute right-[10%] top-[18%] h-[30px] w-[70px] rounded-full bg-white/60 blur-[6px]" />
+          </>
+        )}
         {/* chacun a son ombre douce sur l'herbe (les images n'en portent plus : elle y était dessinée en gris clair,
             et faisait une tache blanche sous l'animal) */}
         {pet.bed && (
-          <span className="absolute bottom-[10%] left-[6%] block w-[30%]">
+          <span className="absolute bottom-[10%] left-[6%] block w-[30%]" style={nuit ? { filter: 'brightness(0.72) saturate(0.85)' } : undefined}>
             <span aria-hidden className="absolute inset-x-[6%] bottom-[1%] block h-[9%] rounded-[50%] bg-[#35612B]/30 blur-[5px]" />
             <img src={`./art/${pet.bed.replace(':', '-')}.webp`} alt="" className="relative block w-full" />
           </span>
         )}
         {gold && (
-          <span className="absolute bottom-[8%] right-[8%] block w-[16%]">
+          <span className="absolute bottom-[8%] right-[8%] block w-[16%]" style={nuit ? { filter: 'brightness(0.72) saturate(0.85)' } : undefined}>
             <span aria-hidden className="absolute inset-x-[4%] bottom-[1%] block h-[10%] rounded-[50%] bg-[#35612B]/30 blur-[4px]" />
             <img src="./art/shop-gamelle.webp" alt="" className="relative block w-full" />
           </span>
@@ -415,19 +504,29 @@ function PetView({ pet, onShop }: { pet: Pet; onShop: (shop: Shop, achat?: Achat
           onClick={() => void caress()}
           className="absolute bottom-[8%] left-1/2 block -translate-x-1/2 transition-[width] duration-700"
           style={{ width: `${46 * stage.scale}%` }}
-          aria-label={`Caresser ${pet.name}`}
+          aria-label={dort ? `Faire un câlin à ${pet.name}, qui dort` : `Caresser ${pet.name}`}
         >
           <span aria-hidden className="absolute inset-x-[14%] bottom-[0.5%] block h-[8%]">
-            <span ref={gestes.ombre} className="block h-full w-full rounded-[50%] bg-[#35612B]/30 blur-[6px]" />
+            <span ref={gestes.ombre} className="block h-full w-full rounded-[50%] bg-[#1C3A18]/35 blur-[6px]" />
           </span>
           <span ref={gestes.corps} className="block" style={{ transformOrigin: '50% 100%' }}>
             <PetFigure
               pet={pet}
+              yeux={dort ? 'fermes' : 'cligne'}
               className="w-full"
-              style={{ animation: mood === 'bien' ? 'respire 3s ease-in-out infinite' : undefined, transformOrigin: '50% 100%' }}
-              filter={mood === 'deprime' ? 'grayscale(0.75) brightness(0.92)' : mood === 'triste' ? 'saturate(0.5)' : undefined}
+              style={{ animation: dort ? 'respire 4.6s ease-in-out infinite' : 'respire 3s ease-in-out infinite', transformOrigin: '50% 100%' }}
+              filter={nuit ? 'brightness(0.86) saturate(0.92)' : undefined}
             />
           </span>
+          {dort && (
+            <span aria-hidden className="pointer-events-none absolute right-[6%] top-[2%] block font-rond font-extrabold text-white [text-shadow:0_1px_4px_rgba(20,16,60,0.5)]">
+              {[0, 1, 2].map((i) => (
+                <span key={i} className="zzz absolute block" style={{ fontSize: 15 + i * 4, animationDelay: `${i}s`, ['--zx' as string]: `${12 + i * 6}px` }}>
+                  z
+                </span>
+              ))}
+            </span>
+          )}
         </button>
         {fx.map((e) => (
           <EffectLayer key={e.id} e={e} scale={stage.scale} onDone={() => setFx((all) => all.filter((x) => x.id !== e.id))} />
@@ -438,13 +537,6 @@ function PetView({ pet, onShop }: { pet: Pet; onShop: (shop: Shop, achat?: Achat
           </span>
         )}
       </div>
-
-      {mood !== 'bien' && (
-        <div className="mt-3 flex gap-3 rounded-[18px] bg-peche-doux px-4 py-3">
-          <Frown size={20} strokeWidth={2.3} className="mt-0.5 shrink-0 text-peche-fonce" />
-          <p className="text-sous">{mood === 'deprime' ? `${pet.name} déprime : deux jours sans manger. Demain, il s’en va.` : `${pet.name} est triste : il n’a pas mangé hier.`}</p>
-        </div>
-      )}
 
       <h2 className="mb-2 mt-4 px-1 font-rond text-titre3">Soins du jour</h2>
       <div className="compagnon-soins">
@@ -484,6 +576,8 @@ function PetView({ pet, onShop }: { pet: Pet; onShop: (shop: Shop, achat?: Achat
           ))}
         </div>
       )}
+
+      {caliners.length > 1 && <CalinsDuJour membres={caliners} ont={ontCaline} n={calins} nom={pet.name} />}
 
       <div className="mt-5 flex flex-wrap items-center gap-2 px-1">
         <h2 className="min-w-0 flex-1 font-rond text-titre3">Sa croissance</h2>
@@ -526,6 +620,79 @@ function PetView({ pet, onShop }: { pet: Pet; onShop: (shop: Shop, achat?: Achat
       </button>
       <p className="px-1 pt-4 text-note text-brume">{pet.name} mange une fois par jour : le premier de la famille qui le nourrit lui donne son repas.</p>
     </div>
+  )
+}
+
+/** Il fait nuit (de 21 h à 7 h) : revu chaque minute. */
+function useNuit() {
+  const [nuit, setNuit] = useState(() => estNuit())
+  useEffect(() => {
+    const t = window.setInterval(() => setNuit(estNuit()), 60000)
+    return () => window.clearInterval(t)
+  }, [])
+  return nuit
+}
+
+/** Chaque année, le jour de son arrivée : sa fête, avec des confettis (une fois par jour sur ce téléphone). */
+function AnniversaireAdoption({ nom, ans }: { nom: string; ans: number }) {
+  useEffect(() => {
+    const cle = `nidoo.compagnon.fete.${new Date().toDateString()}`
+    try {
+      if (localStorage.getItem(cle)) return
+      localStorage.setItem(cle, '1')
+    } catch {
+      /* la fête a lieu quand même */
+    }
+    const t = window.setTimeout(() => {
+      success()
+      confettis()
+    }, 600)
+    return () => window.clearTimeout(t)
+  }, [])
+  return (
+    <div className="anim-pop mb-3 flex items-center gap-3 rounded-[20px] bg-[#FFF4DD] px-3.5 py-3" role="status">
+      <Art name="picto-gateau" size={44} />
+      <p className="min-w-0 text-sous leading-snug">
+        <span className="block font-rond text-titre3 leading-tight">
+          {ans} an{ans > 1 ? 's' : ''} dans la famille !
+        </span>
+        Joyeux anniversaire d’adoption, {nom} 🎉
+      </p>
+    </div>
+  )
+}
+
+/** Les câlins de la famille aujourd'hui (Elisa, 3 déc. : « chaque membre peut lui témoigner de l'affection ») : un
+ *  petit défi tout doux, sans reproche pour ceux qui n'ont pas encore eu le temps. */
+function CalinsDuJour({ membres, ont, n, nom }: { membres: Member[]; ont: Set<string | null>; n: number; nom: string }) {
+  const tous = n >= membres.length
+  return (
+    <section className="mt-3 rounded-[20px] bg-carte p-3.5 shadow-carte" aria-labelledby="calins-du-jour">
+      <div className="flex items-baseline justify-between gap-2">
+        <h2 id="calins-du-jour" className="text-corps font-semibold">Les câlins de la famille</h2>
+        <span className="shrink-0 text-note font-semibold tabular-nums text-brume">
+          {n}/{membres.length} aujourd’hui
+        </span>
+      </div>
+      <ul className="mt-2.5 flex flex-wrap gap-2.5">
+        {membres.map((m) => {
+          const fait = ont.has(m.id)
+          return (
+            <li key={m.id} className="relative" aria-label={`${m.display_name} : ${fait ? 'un câlin aujourd’hui' : 'pas encore'}`}>
+              <span className={`block rounded-full transition-[filter,opacity] duration-500 ${fait ? '' : 'opacity-60 grayscale-[0.7]'}`}>
+                <Avatar m={m} size={38} />
+              </span>
+              {fait && (
+                <span className="anim-pop absolute -bottom-0.5 -right-1 grid h-[18px] w-[18px] place-items-center rounded-full bg-white shadow-[0_1px_3px_rgba(29,26,43,0.25)]" aria-hidden="true">
+                  <Heart size={11} fill="#E77BA0" strokeWidth={0} />
+                </span>
+              )}
+            </li>
+          )
+        })}
+      </ul>
+      <p className="mt-2.5 text-note text-brume">{tous ? `Toute la famille a fait un câlin à ${nom} aujourd’hui 💜` : `Un câlin de chacun, et ${nom} est aux anges.`}</p>
+    </section>
   )
 }
 
@@ -575,7 +742,8 @@ function Chip({ on, label, art, onClick }: { on: boolean; label: string; art?: s
   return (
     <button onClick={onClick} aria-pressed={on} className={`presse flex w-[84px] shrink-0 flex-col items-center rounded-[18px] px-1 pb-2 pt-2 ${on ? 'bg-teinte-doux ring-[2.5px] ring-teinte' : 'bg-carte shadow-carte'}`}>
       {art ? <Art name={art} size={46} /> : <span className="flex h-[46px] items-center text-titre3 text-pale">—</span>}
-      <span className={`mt-1 w-full truncate text-center text-mini ${on ? 'font-semibold text-teinte-fonce' : 'text-brume'}`}>{label}</span>
+      {/* le nom entier, sur deux lignes s'il le faut (« Panier douillet ») */}
+      <span className={`mt-1 line-clamp-2 w-full text-center text-mini leading-tight ${on ? 'font-semibold text-teinte-fonce' : 'text-brume'}`}>{label}</span>
     </button>
   )
 }

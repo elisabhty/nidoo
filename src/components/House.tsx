@@ -183,7 +183,8 @@ export default function House({
   const [gains, setGains] = useState<{ key: string; id: string; n: number }[]>([])
   // Comment va chaque animal ou plante (triste, déprimé, fané) ; les caresses en cours.
   const hunger = (k: string) => (cares ? hungerOf(k, cares, since) : 0)
-  const moodOfKey = (k: string) => (ANIMALS.includes(k) ? animalMood(hunger(k)) : 'bien')
+  // le compagnon n'est jamais triste ni déprimé : on revient le voir par affection, pas par culpabilité (Elisa, 3 déc.)
+  const moodOfKey = (k: string) => (ANIMALS.includes(k) && k !== 'compagnon' ? animalMood(hunger(k)) : 'bien')
   const sadFilter = (k: string) => {
     if (!cares || !CARE[k]) return undefined
     if (ANIMALS.includes(k)) {
@@ -272,7 +273,8 @@ export default function House({
         <span className="block" style={{ animation: `pousse 0.6s var(--ressort) ${fresh.includes(key) ? 0 : 0.15 + ORDER.indexOf(key) * 0.07}s both`, transformOrigin: '50% 100%' }}>
           <span key={poked ? poke.n : 0} className="block" style={{ animation: poked ? 'rebond 0.7s var(--ressort)' : undefined, transformOrigin: '50% 100%' }}>
             {key === 'compagnon' && pet ? (
-              <PetFigure pet={pet} className="w-full transition-[filter] duration-700" style={{ animation: sp.anim, transformOrigin: '50% 100%' }} filter={look} />
+              // il cligne des yeux, et dort la nuit (Elisa, 3 déc.)
+              <PetFigure pet={pet} yeux={night ? 'fermes' : 'cligne'} className="w-full transition-[filter] duration-700" style={{ animation: sp.anim, transformOrigin: '50% 100%' }} filter={look} />
             ) : key === 'potager' ? (
               // le bac du potager, et ce qui pousse dans ses trois parcelles
               <span className="relative block aspect-square w-full transition-[filter] duration-700" style={{ filter: look }}>

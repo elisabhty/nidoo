@@ -206,22 +206,18 @@ export const PLAN_LIMITS = { free: 5, plus: 15 }
 // ───────── Le compagnon ─────────
 
 /** Les huit compagnons, chacun avec son prénom (Elisa, 26 novembre : « le nom est déjà donné ») : on choisit Moka,
- *  Biscuit ou Glaçon, on ne baptise personne. */
-export const SPECIES: { key: string; name: string; prenom: string }[] = [
-  { key: 'chat', name: 'Chaton', prenom: 'Moka' },
-  { key: 'chien', name: 'Chiot', prenom: 'Biscuit' },
-  { key: 'lapin', name: 'Lapin', prenom: 'Flocon' },
-  { key: 'renard', name: 'Renardeau', prenom: 'Paprika' },
-  { key: 'panda', name: 'Panda', prenom: 'Mochi' },
-  { key: 'koala', name: 'Koala', prenom: 'Kiwi' },
-  { key: 'pingouin', name: 'Pingouin', prenom: 'Glaçon' },
-  { key: 'hibou', name: 'Hibou', prenom: 'Plume' },
+ *  Biscuit ou Glaçon. À l'adoption, la famille peut garder ce prénom ou en choisir un autre (Elisa, 3 déc.) : idees,
+ *  d'autres prénoms qui lui vont. */
+export const SPECIES: { key: string; name: string; prenom: string; idees: string[] }[] = [
+  { key: 'chat', name: 'Chaton', prenom: 'Moka', idees: ['Caramel', 'Pistache'] },
+  { key: 'chien', name: 'Chiot', prenom: 'Biscuit', idees: ['Gaufre', 'Praline'] },
+  { key: 'lapin', name: 'Lapin', prenom: 'Flocon', idees: ['Guimauve', 'Pompon'] },
+  { key: 'renard', name: 'Renardeau', prenom: 'Paprika', idees: ['Cannelle', 'Roux'] },
+  { key: 'panda', name: 'Panda', prenom: 'Mochi', idees: ['Bambou', 'Domino'] },
+  { key: 'koala', name: 'Koala', prenom: 'Kiwi', idees: ['Nuage', 'Eucalyptus'] },
+  { key: 'pingouin', name: 'Pingouin', prenom: 'Glaçon', idees: ['Banquise', 'Igloo'] },
+  { key: 'hibou', name: 'Hibou', prenom: 'Plume', idees: ['Noisette', 'Hulotte'] },
 ]
-/** Le compagnon avec son prénom à lui (un compagnon adopté avant, baptisé autrement, le reprend aussi). */
-export function avecSonPrenom<T extends { species: string; name: string }>(pet: T): T {
-  const prenom = SPECIES.find((x) => x.key === pet.species)?.prenom
-  return prenom && prenom !== pet.name ? { ...pet, name: prenom } : pet
-}
 /** Le caractère de chaque compagnon (Elisa, 21 novembre : « un cadre au début avec son caractère »). */
 /** devise : une phrase courte sous son prénom, qui ne répète pas ses trois traits (Elisa, 3 déc. : « Le curieux »,
  *  « Moka est très curieux » et « Curieux » se répétaient). */

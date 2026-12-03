@@ -114,6 +114,10 @@ button, a, label, [role='button'] { touch-action: manipulation; }
 }
 .cadre-coucou { animation: cadre-coucou 0.95s ease-in-out 2; }
 @keyframes respire { 0%, 100% { transform: scale(1, 1); } 50% { transform: scale(1.012, 0.984); } }
+/* il dort : trois « z » montent de sa tête, l'un après l'autre */
+@keyframes zzz { 0% { opacity: 0; transform: translate(0, 0) scale(0.6); } 20% { opacity: 0.95; } 100% { opacity: 0; transform: translate(var(--zx, 14px), -34px) scale(1.15); } }
+.zzz { animation: zzz 3s ease-out infinite both; }
+@media (prefers-reduced-motion: reduce) { .zzz { animation: none; opacity: 0.8; } }
 @keyframes lueur { 0%, 100% { opacity: 1; } 45% { opacity: 0.86; } 55% { opacity: 0.97; } 70% { opacity: 0.88; } }
 @keyframes pousse { 0% { transform: scale(0.2, 0); opacity: 0; } 60% { transform: scale(1.06, 1.1); opacity: 1; } 100% { transform: scale(1, 1); opacity: 1; } }
 @keyframes rebond { 0% { transform: scale(1, 1); } 22% { transform: scale(1.1, 0.86); } 50% { transform: scale(0.94, 1.1) translateY(-4%); } 75% { transform: scale(1.03, 0.97); } 100% { transform: scale(1, 1); } }
@@ -1459,7 +1463,7 @@ button.choix-perso { outline: none; -webkit-tap-highlight-color: transparent; }
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 10px;
 }
-.compagnon-figure { width: clamp(62px, 21vw, 94px); }
+.compagnon-figure { width: clamp(92px, 30vw, 128px); }
 .compagnon-choix {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));

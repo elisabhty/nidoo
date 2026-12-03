@@ -1,5 +1,5 @@
 import { folderAsset } from './folderMedia'
-import { ANIMALS, avecSonPrenom, CARE, DECOS, FOOD, GONE_AFTER, PET_COST, PLAN_LIMITS, plantOf, shopItem, THOUGHTS } from './data'
+import { ANIMALS, CARE, DECOS, FOOD, GONE_AFTER, PET_COST, PLAN_LIMITS, plantOf, shopItem, THOUGHTS } from './data'
 import { demoDrawing, type DemoArt } from './drawing'
 import { DEMO_LOOKS } from './look'
 import { applyMove, botMemory, botMorpion, botPuissance4, isMemory, MEMORY_MAX, MEMORY_MIN, newState, shuffledDeck, type Side } from './jeux'
@@ -554,7 +554,8 @@ export function createLocalBackend(): Backend {
   /** Le compagnon n'est pas une décoration : il est là si la famille en a un. */
   const has = (f: Raw, key: string) => (key === 'compagnon' ? !!f.pet : f.houseItems.includes(key))
 
-  // Un animal oublié trop longtemps s'en va (même règle que la base : au 4e jour sans repas).
+  // Les oiseaux oubliés trop longtemps s'envolent (même règle que la base : au 4e jour sans graines). Le compagnon ne
+  // part jamais (Elisa, 3 déc. : « par affection, et non par culpabilité »).
   function checkGarden(f: Raw) {
     const today = todayKey()
     const diff = (a: string) => {
@@ -563,7 +564,7 @@ export function createLocalBackend(): Backend {
       return Math.round((Date.UTC(ty, tm - 1, td) - Date.UTC(y, m - 1, d)) / 86400000)
     }
     let changed = false
-    for (const key of ANIMALS.filter((k) => has(f, k))) {
+    for (const key of ANIMALS.filter((k) => k !== 'compagnon' && has(f, k))) {
       const last = f.cares.filter((c) => c.item_key === key).reduce<string | null>((a, c) => (!a || c.day > a ? c.day : a), null)
       const since = key === 'compagnon' ? f.pet!.adopted_at : f.houseSince?.[key]
       const base = last ?? todayKey(new Date(since ?? Date.now()))
@@ -792,7 +793,7 @@ export function createLocalBackend(): Backend {
         answers: f.answers.filter((a) => a.day === day).map((a) => ({ ...a, photo_url: a.photo_path ?? null })),
         cares: f.cares.filter((c) => c.day >= daysAgoKey(6)),
         houseSince: { ...f.houseSince, ...(f.pet ? { compagnon: f.pet.adopted_at } : {}) },
-        pet: f.pet ? avecSonPrenom(f.pet) : null,
+        pet: f.pet,
         moments: f.moments.filter((m) => !m.deleted_at).map(avecUrl),
         drawings: f.drawings.filter((d) => !d.to_member || d.to_member === me.id || d.from_member === me.id).slice(0, 30).map((d) => ({ ...d, photo_url: d.photo_path ?? null })),
         folders: f.folders.filter((d) => mine.has(d.root_id) && vivant(d)).map((d) => ({ ...d, cover_url: d.cover_path })),
