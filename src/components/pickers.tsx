@@ -14,7 +14,7 @@ import { noterFigurine, type Presentation } from '../lib/presentation'
 import type { HouseType } from '../lib/types'
 import { Character } from './Character'
 import House from './House'
-import { Btn, Segments, Sheet, ChampRequis, CHAMP_REQUIS } from './ui'
+import { Btn, Segments, Sheet, ChampRequis, CHAMP_REQUIS, montrerDans } from './ui'
 
 /** L'état du personnage en cours de choix, partagé entre l'aperçu et les options (écran et fenêtre). */
 function usePerso(avatar: string, setAvatar: (v: string) => void) {
@@ -190,6 +190,12 @@ function PersoOptions({ ed, color, setColor, owned = [], pres, enfant = false }:
   useEffect(() => {
     galerie.current?.scrollTo({ left: 0, behavior: 'instant' })
   }, [group, section])
+  // tout affiché : la fiche descend d'elle-même jusqu'à la galerie, on voit les figurines arrivées dessous
+  // (Elisa, 3 déc. : « on reste sur la même zone, il y a un truc en bas, mais on ne l'a pas capté »)
+  const enTete = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (tout) montrerDans(enTete.current, 'start')
+  }, [tout])
   const titre = (t: string) => <p className="mb-2 mt-5 px-1 text-note font-semibold uppercase tracking-[0.02em] text-brume">{t}</p>
   const accs = ACCESSORIES.map((a, i) => ({ a, i })).filter(({ a, i }) => i && owned.includes(`mode:${a}`))
   const anneau = (on: boolean) => (on ? '0 0 0 2.5px #FFFFFF, 0 0 0 4.5px #7A5AE0' : 'inset 0 0 0 1px rgba(29,26,43,0.12)')
@@ -248,7 +254,7 @@ function PersoOptions({ ed, color, setColor, owned = [], pres, enfant = false }:
       <div className="flex flex-wrap gap-1" role="group" aria-label="Couleur de peau">
         {peaux.map(skin => <button key={skin.t} onClick={() => chooseSkin(skin.t)} aria-pressed={peau === skin.t} aria-label={`${nomPeau(skin.lab[0])}${skin.t === 0 ? ' · teint d’origine' : ''}`} className="presse flex h-11 w-11 items-center justify-center rounded-full"><span className="block h-8 w-8 rounded-full" style={{background:labHex(skin.lab),boxShadow:anneau(peau === skin.t)}} /></button>)}
       </div>
-      <div className="mb-1 mt-4 flex min-h-11 items-center justify-between gap-3 px-1">
+      <div ref={enTete} className="mb-1 mt-4 flex min-h-11 items-center justify-between gap-3 px-1">
         <p className="text-sous font-semibold">Personnage</p>
         {list.length > 5 && (
           <button type="button" onClick={() => (tap(), setTout((v) => !v))} aria-controls={galerieId} aria-expanded={tout} className="presse -mr-1 flex min-h-11 items-center gap-0.5 rounded-lg px-1 text-sous font-semibold text-teinte-fonce">
