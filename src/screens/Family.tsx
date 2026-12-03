@@ -6,9 +6,9 @@ import { DrawingsSheet, DrawingWidget } from '../components/drawing'
 import { DrawSheet } from '../components/planche'
 import { EventIcon, MoodSheet } from '../components/sheets'
 import { JoinRequests } from '../components/requests'
-import { Art, Avatar, Btn, choisir, confirmer, Row, Screen, SearchField, Section, Segments, Sheet, Switch, ChampRequis, CHAMP_REQUIS } from '../components/ui'
+import { Art, Avatar, Btn, choisir, confirmer, Row, Screen, SearchField, Section, Segments, Sheet, Switch, ChampRequis, CHAMP_REQUIS, Volet } from '../components/ui'
 import { CARE, DECOS, moodOf, PLAN_LIMITS } from '../lib/data'
-import { select, success } from '../lib/haptic'
+import { select, success, tap } from '../lib/haptic'
 import { activerSons, jouer, sonsActives } from '../lib/sons'
 import { shareInvite } from '../lib/share'
 import { codeExpire, codeValable, voitLeCode } from '../lib/invitation'
@@ -629,22 +629,27 @@ function InvitationFamille({ places, onClose, onContacter }: { places: number; o
     }
   }
 
-  // La question posée, rien ne bouge derrière (Elisa, 2 déc. : « souvent, les deux boutons restent appuyés ») : avant,
-  // « Partager l'invitation » et « Copier le code » passaient au violet pâle (désactivés) tant que la fenêtre de
-  // confirmation était ouverte. Le renouvellement lui-même ne les grise pas non plus : la flèche du lien tourne.
+  // Renouveler (Elisa, 3 déc. : « éviter la superposition de deux fenêtres ») : la question se pose dans la carte du
+  // code, pas dans une fenêtre de plus par-dessus la feuille. Rien ne se grise derrière (2 déc. : « les deux boutons
+  // restent appuyés ») ; pendant le renouvellement, la flèche tourne.
+  const [demande, setDemande] = useState(false)
+  const question = useRef<HTMLParagraphElement>(null)
   const [renouvellement, setRenouvellement] = useState(false)
-  async function changerCode() {
+  const demander = () => {
+    tap()
+    setDemande(true)
+    window.setTimeout(() => question.current?.focus({ preventScroll: true }), 60)
+  }
+  async function renouveler() {
     if (enCours.current) return
     enCours.current = true
+    setDemande(false)
+    setRenouvellement(true)
     try {
-      // (Elisa, 2 déc. : « Renouveler » plutôt que « Créer un nouveau code », une petite fenêtre au milieu, pas de rouge :
-      // ce n'est pas une suppression)
-      if (await confirmer({ title: 'Renouveler le code ?', message: 'L’ancien code sera désactivé. Le nouveau sera valable 7 jours.', confirm: 'Renouveler le code', icone: <RefreshCw size={24} strokeWidth={2.3} /> })) {
-        setRenouvellement(true)
-        if (await run((a) => a.renewInvite(family.id))) {
-          success()
-          setRenouvele((n) => n + 1)
-        }
+      if (await run((a) => a.renewInvite(family.id))) {
+        success()
+        setRenouvele((n) => n + 1)
+        toast('Nouveau code généré')
       }
     } finally {
       enCours.current = false
@@ -706,29 +711,43 @@ function InvitationFamille({ places, onClose, onContacter }: { places: number; o
               )}
             </div>
             <div aria-live="polite" className="sr-only">{codeCopie ? 'Code d’invitation copié' : ''}</div>
-            {/* l'échéance (ou « Nouveau code », quelques secondes, quand on vient de le renouveler), et « Renouveler » */}
+            {/* l'échéance, et « Renouveler » (le code renouvelé : ses lettres font la vague, « Nouveau code généré »
+                s'affiche un instant, et la date change) */}
             <div className="mt-1 flex min-h-11 items-center gap-2">
-              <p role="status" className={`min-w-0 flex-1 text-note ${renouvele ? 'font-semibold text-vert-fonce' : expire ? 'font-semibold text-peche-fonce' : 'text-brume'}`}>
-                {renouvele ? (
-                  <span key={renouvele} className="anim-entre inline-flex items-center gap-1">
-                    <Check size={14} strokeWidth={3} aria-hidden="true" /> Nouveau code
-                  </span>
-                ) : expire ? (
-                  'Ce code a expiré'
-                ) : (
-                  <>Expire le {echeance}</>
-                )}
+              <p className={`min-w-0 flex-1 text-note ${expire ? 'font-semibold text-peche-fonce' : 'text-brume'}`}>
+                {expire ? 'Ce code a expiré' : <>Expire le {echeance}</>}
               </p>
               {expire ? (
                 <button type="button" className="presse -mr-1.5 flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg px-1.5 text-sous font-bold text-teinte-fonce" disabled={action === 'code'} onClick={() => void utiliserCode('code')}>
                   <RefreshCw size={16} aria-hidden="true" className={action === 'code' ? 'animate-spin' : ''} /> {action === 'code' ? 'Un instant…' : 'Nouveau code'}
                 </button>
               ) : (
-                <button type="button" className="presse -mr-1.5 flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg px-1.5 text-sous font-bold text-teinte-fonce" onClick={() => void changerCode()} aria-label={renouvellement ? 'Renouvellement du code' : 'Renouveler le code'}>
+                <button
+                  type="button"
+                  className={`presse -mr-1.5 flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg px-1.5 text-sous font-bold text-teinte-fonce transition-opacity duration-200 ${demande ? 'pointer-events-none opacity-0' : ''}`}
+                  onClick={demander}
+                  aria-expanded={demande}
+                  aria-label={renouvellement ? 'Renouvellement du code' : 'Renouveler le code'}
+                >
                   <RefreshCw size={16} aria-hidden="true" className={renouvellement ? 'animate-spin' : ''} /> Renouveler
                 </button>
               )}
             </div>
+            {/* la question, dans la carte (une seule fenêtre à l'écran) */}
+            <Volet ouvert={demande && !expire}>
+              <div className="mb-2.5 rounded-[18px] bg-[#F4F2F9] px-3.5 pb-3 pt-2.5">
+                <p ref={question} tabIndex={-1} className="text-sous font-bold outline-none">Renouveler le code ?</p>
+                <p className="mt-0.5 text-note text-brume">Le code actuel ne sera plus valide. Le nouveau expirera dans 7 jours.</p>
+                <div className="mt-2.5 flex gap-2">
+                  <button type="button" onClick={() => (tap(), setDemande(false))} className="presse min-h-11 flex-1 rounded-full bg-carte text-sous font-semibold text-brume">
+                    Annuler
+                  </button>
+                  <button type="button" onClick={() => void renouveler()} style={{ boxShadow: 'none' }} className="presse ios-primary min-h-11 flex-1 rounded-full text-sous font-bold text-white">
+                    Renouveler
+                  </button>
+                </div>
+              </div>
+            </Volet>
           </section>
           {/* (l'icône dans la phrase : sur deux lignes, elle reste devant le premier mot) */}
           <p className="mt-3 px-2 text-center text-note text-brume">

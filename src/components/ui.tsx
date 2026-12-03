@@ -406,7 +406,7 @@ export function Sheet({ title, onClose, children, tall = false, footer, cacherBa
       aria-modal="true"
       aria-label={title}
     >
-      <button data-haptique="non" className="anim-fondu absolute inset-0 bg-black/30" style={{ opacity: ferme ? 0 : Math.max(0.3, 1 - dy / 400), transition: ferme ? 'opacity 0.3s ease-out' : undefined }} onClick={onClose} aria-label="Fermer" />
+      <button data-haptique="non" className="feuille-voile anim-fondu absolute inset-0 bg-black/30" style={{ opacity: ferme ? 0 : Math.max(0.3, 1 - dy / 400), transition: ferme ? 'opacity 0.3s ease-out' : undefined }} onClick={onClose} aria-label="Fermer" />
       <div
         ref={panel}
         tabIndex={-1}
@@ -788,6 +788,18 @@ export function ActionSheetHost() {
     }
   }, [])
   const dialog = useRef<HTMLDivElement>(null)
+  // Une confirmation au-dessus d'une feuille : un seul voile, le même partout (Elisa, 3 déc. : « assombrir uniformément
+  // l'arrière-plan ») — celui de la feuille s'efface le temps de la question (index.css, .confirmation-ouverte).
+  const question = !!ask?.confirmation && !sortie
+  useEffect(() => {
+    const html = document.documentElement
+    if (html.classList.contains('confirmation-ouverte') === question) return
+    html.classList.add('voile-en-fondu')
+    html.classList.toggle('confirmation-ouverte', question)
+    const t = window.setTimeout(() => html.classList.remove('voile-en-fondu'), 320)
+    return () => window.clearTimeout(t)
+  }, [question])
+  useEffect(() => () => document.documentElement.classList.remove('confirmation-ouverte', 'voile-en-fondu'), [])
   useEffect(() => {
     if (!ask) return
     const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null
@@ -824,22 +836,25 @@ export function ActionSheetHost() {
     return (
       <div ref={dialog} className={`absolute inset-0 z-[60] flex items-center justify-center px-7 ${sortie ? 'pointer-events-none' : ''}`} style={{ paddingTop: 'var(--sat)', paddingBottom: 'var(--sab)' }} role="alertdialog" aria-modal="true" aria-labelledby="confirmation-titre" aria-describedby={ask.message ? 'confirmation-texte' : undefined}>
         <button data-haptique="non" className={`${sortie ? 'anim-efface' : enchainee ? '' : 'anim-fondu'} absolute inset-0 bg-black/30`} onClick={() => done(-1)} tabIndex={-1} aria-label="Annuler" />
-        <div className={`${sortie ? 'dialogue-sort' : 'dialogue-entre'} relative w-full max-w-[340px] rounded-[28px] bg-carte px-6 pb-2.5 pt-6 text-center shadow-[0_24px_60px_-20px_rgba(29,26,43,0.45)]`}>
+        {/* (Elisa, 3 déc. : « un peu trop imposante pour une simple confirmation » : plus petite, moins d'air, une
+            petite icône, un bouton sans ombre) */}
+        <div className={`${sortie ? 'dialogue-sort' : 'dialogue-entre'} relative w-full max-w-[310px] rounded-[24px] bg-carte px-5 pb-1.5 pt-5 text-center shadow-[0_20px_50px_-24px_rgba(29,26,43,0.5)]`}>
           {conf.icone && (
-            <span className={`mx-auto mb-3.5 flex h-14 w-14 items-center justify-center rounded-full ${conf.destructive ? 'bg-[#FDE8EC] text-rouge' : 'bg-teinte-doux text-teinte-fonce'}`} aria-hidden="true">
+            <span className={`mx-auto mb-2.5 flex h-10 w-10 items-center justify-center rounded-full [&_svg]:h-[19px] [&_svg]:w-[19px] ${conf.destructive ? 'bg-[#FDE8EC] text-rouge' : 'bg-teinte-doux text-teinte-fonce'}`} aria-hidden="true">
               {conf.icone}
             </span>
           )}
-          <p id="confirmation-titre" className="font-rond text-titre3">{ask.title}</p>
-          {ask.message && <p id="confirmation-texte" className="mt-1.5 text-sous text-brume">{ask.message}</p>}
+          <p id="confirmation-titre" className="font-rond text-[19px] font-bold leading-6">{ask.title}</p>
+          {ask.message && <p id="confirmation-texte" className="mt-1 text-note text-brume">{ask.message}</p>}
           <button
             data-haptique={conf.destructive ? 'alerte' : undefined}
             onClick={() => done(0)}
-            className={`presse mt-5 flex min-h-[52px] w-full items-center justify-center rounded-full px-5 py-3 text-corps font-bold leading-snug text-white ${conf.destructive ? 'bg-rouge' : 'ios-primary'}`}
+            style={{ boxShadow: 'none' }}
+            className={`presse mt-4 flex min-h-[46px] w-full items-center justify-center rounded-full px-5 py-2.5 text-corps font-bold leading-snug text-white ${conf.destructive ? 'bg-rouge' : 'ios-primary'}`}
           >
             {action?.label}
           </button>
-          <button data-premier={conf.destructive || undefined} onClick={() => done(-1)} className="presse mt-1 min-h-12 w-full rounded-full text-corps font-semibold text-brume">
+          <button data-premier={conf.destructive || undefined} onClick={() => done(-1)} className="presse min-h-11 w-full rounded-full text-sous font-semibold text-brume">
             Annuler
           </button>
         </div>

@@ -162,6 +162,11 @@ button, a, label, [role='button'] { touch-action: manipulation; }
 @keyframes dialogue-entre { from { opacity: 0; transform: scale(0.92); } to { opacity: 1; transform: none; } }
 @keyframes dialogue-sort { from { opacity: 1; transform: none; } to { opacity: 0; transform: scale(0.96); } }
 .dialogue-entre { animation: dialogue-entre 0.36s var(--ressort) both; }
+/* une confirmation au-dessus d'une feuille : le voile de la feuille s'efface, celui de la confirmation suffit (un seul
+   voile, le même sur la page et sur la feuille) */
+.confirmation-ouverte .feuille-voile { opacity: 0 !important; }
+/* (en fondu, à l'arrivée et au départ de la question seulement : quand on tire la feuille, son voile suit le doigt) */
+.voile-en-fondu .feuille-voile { transition: opacity 0.26s ease-out; }
 .dialogue-sort { animation: dialogue-sort 0.2s ease both; }
 .anim-entre { animation: entre 0.45s var(--ressort) both; }
 .anim-pop { animation: pop 0.4s var(--ressort) both; }
