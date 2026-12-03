@@ -53,7 +53,7 @@ function AnneauMinuteur({ part, enPause, grand = false }: { part: number; enPaus
           cy="14"
           r={R}
           fill="none"
-          stroke="#663CC9"
+          stroke="#6840CC"
           strokeWidth="3"
           strokeLinecap="round"
           strokeDasharray={C}
@@ -439,7 +439,7 @@ function GrandMinuteur({ cle, attente, titre }: { cle: string; attente: Attente;
       <div key={m ? 'tourne' : 'attend'} className={`cuisine-cadran relative rounded-full ${fini ? 'minuteur-fini' : m ? 'cadran-part' : ''}`}>
         <svg viewBox="0 0 220 220" className="h-full w-full -rotate-90" aria-hidden="true">
           <circle cx="110" cy="110" r={R} fill="white" stroke="#EEEAF6" strokeWidth="12" />
-          <circle cx="110" cy="110" r={R} fill="none" stroke="#663CC9" strokeWidth="12" strokeLinecap="round" strokeDasharray={C} strokeDashoffset={C * (1 - part)} style={{ transition: m && !enPause ? 'stroke-dashoffset 1s linear' : 'stroke-dashoffset 0.4s ease-out' }} />
+          <circle cx="110" cy="110" r={R} fill="none" stroke="#6840CC" strokeWidth="12" strokeLinecap="round" strokeDasharray={C} strokeDashoffset={C * (1 - part)} style={{ transition: m && !enPause ? 'stroke-dashoffset 1s linear' : 'stroke-dashoffset 0.4s ease-out' }} />
         </svg>
         <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
           <span className="cuisine-cadran-emoji leading-none" aria-hidden="true">{fini ? '🔔' : EMOJI_ATTENTE[attente.genre]}</span>
@@ -585,7 +585,7 @@ function PlanCuisine({ recette, prep, blocs, numeros, page, faites, lignes, pers
     const boite = el?.closest<HTMLElement>('.overflow-y-auto')
     if (el && boite) boite.scrollTop += el.getBoundingClientRect().top - boite.getBoundingClientRect().top - Math.max(0, (boite.clientHeight - el.offsetHeight) / 2)
   }, [onglet])
-  const ENTOURE = 'shadow-[0_0_0_2px_#663CC9]'
+  const ENTOURE = 'shadow-[0_0_0_2px_#6840CC]'
   const pour = personnes ? `Pour ${personnes} ${recette.cat === 'bebe' ? 'portions' : `personne${personnes > 1 ? 's' : ''}`}` : ''
   return (
     <Sheet title="Toute la recette" onClose={onClose} tall>
@@ -1290,7 +1290,7 @@ function PastillesFiche({ devant, pastilles }: { devant: ReactNode[]; pastilles:
   }, [ouvert])
   const repliable = n < total
   const pastille = (x: { key: string; label: string; emoji: string; choisi: boolean }, arrive = false) => (
-    <span key={x.key} className={`flex items-center gap-1 rounded-full bg-carte px-2.5 py-1 text-mini font-semibold ${x.choisi ? 'text-teinte-fonce shadow-[inset_0_0_0_1.5px_#663CC9]' : 'text-encre shadow-[0_0_0_1px_rgba(80,50,130,0.08)]'} ${arrive ? 'anim-fondu' : ''}`}>
+    <span key={x.key} className={`flex items-center gap-1 rounded-full bg-carte px-2.5 py-1 text-mini font-semibold ${x.choisi ? 'text-teinte-fonce shadow-[inset_0_0_0_1.5px_#6840CC]' : 'text-encre shadow-[0_0_0_1px_rgba(80,50,130,0.08)]'} ${arrive ? 'anim-fondu' : ''}`}>
       <span aria-hidden="true">{x.emoji}</span>
       {x.label}
       {x.choisi && <span className="sr-only"> (dans tes filtres)</span>}
@@ -1799,7 +1799,7 @@ function FiltresSheet({ depart, compter, onClose, onAppliquer }: { depart: Filtr
     })
   }
   const pastille = (on: boolean) =>
-    `presse choix-pop flex min-h-[38px] items-center gap-1.5 rounded-full px-3.5 text-note font-semibold transition-[background-color,box-shadow,color,opacity] duration-200 ${on ? 'bg-carte text-teinte-fonce shadow-[inset_0_0_0_1.5px_#663CC9]' : 'bg-carte text-encre shadow-[inset_0_0_0_1px_rgba(60,56,82,0.12)]'}`
+    `presse choix-pop flex min-h-[38px] items-center gap-1.5 rounded-full px-3.5 text-note font-semibold transition-[background-color,box-shadow,color,opacity] duration-200 ${on ? 'bg-carte text-teinte-fonce shadow-[inset_0_0_0_1.5px_#6840CC]' : 'bg-carte text-encre shadow-[inset_0_0_0_1px_rgba(60,56,82,0.12)]'}`
   // un âge de bébé choisi : les pastilles « adulte » restent à leur place, éteintes (Elisa, 2 déc. : « ça saute » —
   // elles disparaissaient, la feuille rapetissait d'un coup)
   const groupe = (titre: string, cles: (Regime | Objectif)[]) => (
@@ -2015,7 +2015,7 @@ export function RecettesSheet({ onClose, onChoisir, occasion: occasionDepart }: 
     set(liste.includes(x) ? liste.filter((y) => y !== x) : [...liste, x])
   }
   const pastille = (on: boolean) =>
-    `presse choix-pop flex min-h-[34px] shrink-0 items-center gap-1 rounded-full px-3 text-note font-semibold transition-[background-color,box-shadow,color] duration-200 ${on ? 'bg-carte text-teinte-fonce shadow-[inset_0_0_0_1.5px_#663CC9]' : 'bg-carte text-encre shadow-[inset_0_0_0_1px_rgba(60,56,82,0.12)]'}`
+    `presse choix-pop flex min-h-[34px] shrink-0 items-center gap-1 rounded-full px-3 text-note font-semibold transition-[background-color,box-shadow,color] duration-200 ${on ? 'bg-carte text-teinte-fonce shadow-[inset_0_0_0_1.5px_#6840CC]' : 'bg-carte text-encre shadow-[inset_0_0_0_1px_rgba(60,56,82,0.12)]'}`
 
   return (
     <Sheet title="Recettes en famille" tall onClose={onClose}>

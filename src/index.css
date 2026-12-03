@@ -64,7 +64,7 @@ button, a, label, [role='button'] { touch-action: manipulation; }
   .groupe { @apply overflow-hidden rounded-groupe bg-carte; }
   /* un champ : blanc, bordé d'un trait lavande ; plus de bloc gris sur le fond lavande (Elisa, 27 novembre : « les gris
      ça fait sombre ») */
-  .champ { @apply w-full rounded-[14px] bg-carte px-4 py-[13px] text-corps text-encre outline-none shadow-[inset_0_0_0_1px_#E4DFF2] transition-shadow duration-200 placeholder:text-pale focus:shadow-[inset_0_0_0_1.5px_#663CC9]; }
+  .champ { @apply w-full rounded-[14px] bg-carte px-4 py-[13px] text-corps text-encre outline-none shadow-[inset_0_0_0_1px_#E4DFF2] transition-shadow duration-200 placeholder:text-pale focus:shadow-[inset_0_0_0_1.5px_#6840CC]; }
   .presse { @apply transition-[transform,opacity] duration-150 active:scale-[0.97] active:opacity-80; }
   /* le toucher d'une ligne : un voile violet très léger, plus de gros gris (Elisa, 21 novembre) */
   .presse-ligne { transition: background-color 0.22s ease; }
@@ -85,7 +85,7 @@ button, a, label, [role='button'] { touch-action: manipulation; }
 .anim-rebond { animation: rebond 0.36s var(--ressort); }
 @keyframes rebond { 0% { transform: scale(1); } 40% { transform: scale(1.45); } 100% { transform: scale(1); } }
 /* les lettres du code font la vague (copié, renouvelé) : en violet, pas en vert (Elisa, 3 déc. : « pas de messages verts ») */
-@keyframes vagueCode { 0%, 100% { transform: translateY(0); } 35% { transform: translateY(-6px); color: #663CC9; } 70% { color: #663CC9; } }
+@keyframes vagueCode { 0%, 100% { transform: translateY(0); } 35% { transform: translateY(-6px); color: #6840CC; } 70% { color: #6840CC; } }
 @keyframes hud { 0% { transform: translateY(-140%) scale(0.9); opacity: 0; } 100% { transform: translateY(0) scale(1); opacity: 1; } }
 @keyframes flotte { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
 @keyframes envol {
@@ -255,7 +255,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid #6646CC; outline-offs
 /* iOS surface and control language, shared across the app. */
 /* le violet signature, à plat, comme les autres boutons violets de l'appli (Elisa, 30 nov. : « supprimer le dégradé ») */
 .ios-primary {
-  background: #663CC9;
+  background: #6840CC;
   box-shadow: inset 0 1px 0 rgba(255,255,255,.18), 0 4px 12px -6px rgba(87,55,182,.38);
 }
 .ios-segments {
@@ -291,12 +291,12 @@ button:focus-visible, a:focus-visible { outline: 3px solid #6646CC; outline-offs
 }
 /* un violet uni, sans reflet ni contour brillant, une ombre légère (Elisa, 1er déc.) */
 .glass-tinted {
-  background: #663CC9;
+  background: #6840CC;
   box-shadow: 0 4px 12px -6px rgba(87,55,182,.45);
 }
 .ios-toolbar-active {
   /* presque opaque : une photo ou une vidéo sombre qui passe dessous ne la grise plus (Elisa, 29 novembre) */
-  background: linear-gradient(180deg, rgba(240,237,245,.97), rgba(240,237,245,.94));
+  background: linear-gradient(180deg, rgba(239,237,245,.97), rgba(239,237,245,.94));
   border-bottom: 1px solid rgba(103,83,139,.10);
   box-shadow: 0 4px 16px -12px rgba(43,30,70,.16);
   backdrop-filter: blur(22px) saturate(150%);
@@ -713,7 +713,7 @@ html.natif.kb-ouvert, html.natif.kb-ouvert body { background: var(--fond-clavier
 .choix-maison { transition: box-shadow 0.25s, transform 0.25s var(--ressort); box-shadow: 0 1px 2px rgba(36, 16, 110, 0.07), 0 6px 14px -10px rgba(36, 16, 110, 0.4); }
 .choix-maison::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; box-shadow: inset 0 0 0 3px transparent; transition: box-shadow 0.2s; }
 .choix-maison-on { transform: translateY(-2px); box-shadow: 0 12px 24px -10px rgba(102, 70, 204, 0.6); }
-.choix-maison-on::after { box-shadow: inset 0 0 0 3px #663CC9; }
+.choix-maison-on::after { box-shadow: inset 0 0 0 3px #6840CC; }
 /* sur le fond violet de la création de maison : l'anneau clair et son halo */
 .choix-maison-fonce { box-shadow: 0 3px 0 rgba(36, 16, 110, 0.18); }
 .choix-maison-fonce.choix-maison-on { box-shadow: 0 0 0 4px rgba(169, 139, 255, 0.4), 0 12px 26px -8px rgba(30, 12, 90, 0.7); }
@@ -1489,11 +1489,12 @@ button.choix-perso { outline: none; -webkit-tap-highlight-color: transparent; }
 .boutiques-intro { background: #f9ece0; color: #593f31; }
 .potager-illustration, .boutiques-illustration { flex: none; max-width: 33%; height: auto; }
 /* le futur potager, avant son déblocage : un coin de jardin un peu pâle, ses trois parcelles sous cadenas */
-.potager-futur { height: clamp(150px, 44vw, 192px); background: linear-gradient(180deg, #E9F0EA 0%, #F1F6EF 50%, #DCE8D3 50.4%, #CCDDBF 100%); }
-.potager-progression { appearance: none; accent-color: #477653; border-radius: 8px; overflow: hidden; }
-.potager-progression::-webkit-progress-bar { background: #e5eee3; }
-.potager-progression::-webkit-progress-value { background: #477653; }
-.potager-progression::-moz-progress-bar { background: #477653; }
+.potager-futur { height: clamp(150px, 44vw, 192px); background: linear-gradient(180deg, #F3F7EF 0%, #E7EFE0 50%, #D6E5C9 50.4%, #C8DCB8 100%); }
+/* l'univers du potager (Elisa, 3 déc.) : fond #E7EFE0, titres #36583D, barre #4C7953 */
+.potager-progression { appearance: none; accent-color: #4C7953; border-radius: 8px; overflow: hidden; }
+.potager-progression::-webkit-progress-bar { background: #E7EFE0; }
+.potager-progression::-webkit-progress-value { background: #4C7953; }
+.potager-progression::-moz-progress-bar { background: #4C7953; }
 html.grand-texte :is(.compagnon-soins, .potager-soins) { grid-template-columns: 1fr; }
 html.grand-texte .jeux-grille { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 @media (max-width: 350px) {

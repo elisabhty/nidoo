@@ -73,7 +73,7 @@ function fondDuBas(): string {
     const c = getComputedStyle(n).backgroundColor
     if (c && c !== 'transparent' && !/rgba\(.*,\s*0\)$/.test(c)) return c
   }
-  return '#F0EDF5'
+  return '#EFEDF5'
 }
 
 /** La zone qui défile autour d'un élément (pas la page entière). */

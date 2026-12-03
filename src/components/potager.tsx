@@ -1,12 +1,12 @@
-import { Check, Droplet, Lock, Sprout } from 'lucide-react'
-import { useRef, useState, type ReactNode } from 'react'
+import { Check, ChevronRight, Droplet, Lock, Sprout } from 'lucide-react'
+import { useId, useRef, useState, type ReactNode } from 'react'
 import { DECOS, PLANTS, plantArt, plantOf, plantStage, shopItem, STAGE_LABEL, type Shop } from '../lib/data'
 import { confettis } from '../lib/fete'
 import { success, tap } from '../lib/haptic'
 import { arrosageDuJour, encorePour, prochaineVariete, totalRecoltes } from '../lib/potager'
 import { jouer } from '../lib/sons'
 import { useHome } from '../lib/store'
-import { CareIcon, useCare } from './care'
+import { useCare } from './care'
 import type { AchatCible } from './centre'
 import { StarsPill } from './compagnon'
 import { StarsSheet } from './stars'
@@ -48,6 +48,7 @@ export function PotagerPage({ onClose, onShop }: { onClose: () => void; onShop: 
 
   if (!has) {
     const manque = Math.max(0, deco.cost - family.stars)
+    const parcouru = Math.min(99, Math.floor((family.stars / deco.cost) * 100))
     return (
       <Page title="Notre potager" onClose={onClose} trailing={<StarsPill />}>
         <div className="px-4">
@@ -57,8 +58,9 @@ export function PotagerPage({ onClose, onShop }: { onClose: () => void; onShop: 
               {FUTUR.map((x, i) => (
                 <span key={x} className="absolute bottom-[9%] block w-[31%]" style={{ left: `${2 + i * 32.5}%` }}>
                   <span className="absolute inset-x-[8%] bottom-[2%] block h-[12%] rounded-[50%] bg-[#3F5F35]/20 blur-[4px]" />
-                  <img src={`./art/${x}.webp`} alt="" className="absolute bottom-[34%] left-[18%] block w-[64%] opacity-60" style={{ filter: 'grayscale(0.55) saturate(0.7)' }} />
-                  <img src="./art/potager-bac.webp" alt="" className="relative block w-full" style={{ filter: 'grayscale(0.4) saturate(0.75) brightness(1.03)' }} />
+                  {/* le bois au naturel ; seules les plantations, encore à venir, sont transparentes (Elisa, 3 déc.) */}
+                  <img src={`./art/${x}.webp`} alt="" className="absolute bottom-[34%] left-[18%] block w-[64%] opacity-50" />
+                  <img src="./art/potager-bac.webp" alt="" className="relative block w-full" />
                   <span className="absolute bottom-[12%] left-1/2 grid h-9 w-9 -translate-x-1/2 place-items-center rounded-full bg-white/90 text-[#5E7D5A] shadow-[0_2px_6px_rgba(40,60,35,0.28)]">
                     <Lock size={16} strokeWidth={2.6} />
                   </span>
@@ -66,16 +68,17 @@ export function PotagerPage({ onClose, onShop }: { onClose: () => void; onShop: 
               ))}
             </div>
             <div className="px-4 pb-4 pt-3 text-center">
-              <h2 id="potager-futur" className="font-rond text-titre2 leading-tight text-[#2F5A3D]">Votre futur potager</h2>
-              <p className="mt-1 text-sous text-brume">Plantez, arrosez et récoltez ensemble.</p>
+              {/* « potager » une seule fois à l'écran, dans le titre de la page (Elisa, 3 déc. : « réduire les répétitions ») */}
+              <h2 id="potager-futur" className="font-rond text-titre2 leading-tight text-[#36583D]">Cultivons ensemble !</h2>
+              <p className="mt-1 text-sous text-brume">Plantez, arrosez et récoltez en famille.</p>
             </div>
           </section>
 
           <section className="mt-3 rounded-[20px] bg-carte p-4 shadow-carte" aria-labelledby="potager-deblocage">
-            <h2 id="potager-deblocage" className="font-rond text-titre3">Débloquer le potager</h2>
+            <h2 id="potager-deblocage" className="font-rond text-titre3">Objectif familial</h2>
             <div className="mt-2 flex items-center justify-between gap-2">
-              <label htmlFor="potager-etoiles" className="text-note text-brume">Objectif familial</label>
-              <span className="inline-flex shrink-0 items-center gap-1 font-rond text-titre3 tabular-nums text-[#2F6B45]">
+              <label htmlFor="potager-etoiles" className="text-note text-brume">Potager à débloquer</label>
+              <span className="inline-flex shrink-0 items-center gap-1 font-rond text-titre3 tabular-nums text-[#36583D]">
                 {Math.min(family.stars, deco.cost)} / {deco.cost} <Art name="picto-etoile" size={22} />
               </span>
             </div>
@@ -88,9 +91,12 @@ export function PotagerPage({ onClose, onShop }: { onClose: () => void; onShop: 
             />
             {manque > 0 ? (
               <>
-                <p className="mt-2.5 text-center text-sous text-encre/80">Plus que {manque} étoile{manque > 1 ? 's' : ''} !</p>
-                <button type="button" onClick={() => (tap(), setAideEtoiles(true))} className="presse mt-3 flex min-h-[50px] w-full items-center justify-center rounded-full bg-teinte-doux px-4 text-corps font-bold text-teinte-fonce">
-                  Comment gagner des étoiles ?
+                {/* le chemin déjà fait, plutôt que ce qu'il manque (Elisa, 3 déc. : « valoriser la progression ») */}
+                <p className="mt-2.5 text-center text-sous text-encre/80">
+                  {parcouru > 0 ? `Vous avez déjà parcouru ${parcouru} % du chemin !` : 'Chaque étoile vous rapproche du but !'}
+                </p>
+                <button type="button" onClick={() => (tap(), setAideEtoiles(true))} className="presse mt-3 flex min-h-[50px] w-full items-center justify-center gap-1 rounded-full bg-teinte-doux px-4 text-corps font-bold text-teinte-fonce">
+                  Gagner des étoiles <ChevronRight size={18} strokeWidth={2.6} aria-hidden="true" />
                 </button>
               </>
             ) : (
@@ -109,7 +115,7 @@ export function PotagerPage({ onClose, onShop }: { onClose: () => void; onShop: 
             )}
           </section>
 
-          <h2 className="mb-2 mt-5 px-1 font-rond text-titre3">À découvrir dans votre potager</h2>
+          <h2 className="mb-2 mt-5 px-1 font-rond text-titre3">Comment ça marche ?</h2>
           <ul className="grid grid-cols-3 gap-2.5">
             {DECOUVRIR.map((x, i) => (
               <li key={x.label} className="ligne-arrive-pop flex flex-col items-center rounded-[18px] bg-carte px-1.5 pb-3 pt-2.5 text-center shadow-carte" style={{ animationDelay: `${i * 70}ms` }}>
@@ -118,7 +124,12 @@ export function PotagerPage({ onClose, onShop }: { onClose: () => void; onShop: 
               </li>
             ))}
           </ul>
-          <p className="mt-3 px-2 text-center text-note text-brume">Chaque jour, chacun peut arroser : quand toute la famille s’y met, ça pousse deux fois plus vite.</p>
+          <div className="mt-3 rounded-[20px] bg-[#E7EFE0] px-3.5 py-3">
+            <p className="flex items-start gap-2 font-rond text-titre3 leading-tight text-[#36583D]">
+              <Sprout size={20} strokeWidth={2.4} className="mt-px shrink-0" aria-hidden="true" /> Ensemble, ça pousse deux fois plus vite !
+            </p>
+            <p className="mt-1 text-sous text-[#4A6650]">Chaque membre de la famille peut arroser les plantes tous les jours.</p>
+          </div>
         </div>
         {aideEtoiles && <StarsSheet onClose={() => setAideEtoiles(false)} />}
       </Page>
@@ -126,11 +137,11 @@ export function PotagerPage({ onClose, onShop }: { onClose: () => void; onShop: 
   }
 
   const soins = (
-    <section className="rounded-[20px] border border-[#d9e7d6] bg-[#eef5e9] p-3" aria-labelledby="soins-potager">
+    <section className="rounded-[20px] bg-[#E7EFE0] p-3" aria-labelledby="soins-potager">
       <div className="mb-2 flex items-baseline justify-between gap-2 px-1">
-        <h2 id="soins-potager" className="font-rond text-titre3">L’arrosage du jour</h2>
+        <h2 id="soins-potager" className="font-rond text-titre3 text-[#36583D]">L’arrosage du jour</h2>
         {chacun && (
-          <span className="shrink-0 text-note font-semibold tabular-nums text-[#3D6B4A]">
+          <span className="shrink-0 text-note font-semibold tabular-nums text-[#36583D]">
             {jour.n}/{jour.total}
           </span>
         )}
@@ -170,8 +181,8 @@ export function PotagerPage({ onClose, onShop }: { onClose: () => void; onShop: 
           }}
           className={`presse flex w-full items-center gap-3 rounded-[20px] p-3 text-left shadow-carte ${aiArrose ? 'bg-remplissage' : 'bg-carte'}`}
         >
-          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[14px] bg-[#E3F1FD]">
-            <CareIcon k="potager" size={34} />
+          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[14px] bg-[#EEF4E8]">
+            <Arrosoir size={38} />
           </span>
           <span className="min-w-0">
             <span className="flex items-center gap-1 text-corps font-semibold">
@@ -227,9 +238,9 @@ export function PotagerPage({ onClose, onShop }: { onClose: () => void; onShop: 
       <div className="px-4">
         {/* tout juste débloqué, ou rien encore de semé ni de récolté : l'invitation à commencer */}
         {(debloque || (!plots.length && !total)) && (
-          <div className="anim-pop mb-4 flex items-center gap-3 rounded-[20px] bg-[#EAF3E6] px-3.5 py-3">
+          <div className="anim-pop mb-4 flex items-center gap-3 rounded-[20px] bg-[#E7EFE0] px-3.5 py-3">
             <Art name="plant-pousse" size={52} />
-            <p className="min-w-0 text-sous leading-snug text-[#2A4634]">
+            <p className="min-w-0 text-sous leading-snug text-[#36583D]">
               <span className="block font-rond text-titre3 leading-tight">Faisons pousser notre potager !</span>
               Choisis une parcelle et sème tes premières graines.
             </p>
@@ -274,8 +285,8 @@ export function PotagerPage({ onClose, onShop }: { onClose: () => void; onShop: 
                         {ripe ? `Prêt à récolter · +${info.reward} étoiles pour la famille` : STAGE_LABEL[stage!]}
                         {!ripe && ` · encore ${info.ripe - p.growth} arrosage${info.ripe - p.growth > 1 ? 's' : ''}`}
                       </p>
-                      <div className="mt-2 h-[7px] overflow-hidden rounded-full bg-remplissage">
-                        <div className="h-full rounded-full bg-vert transition-all duration-700" style={{ width: `${Math.min(100, (p.growth / info.ripe) * 100)}%` }} />
+                      <div className="mt-2 h-[7px] overflow-hidden rounded-full bg-[#E7EFE0]">
+                        <div className="h-full rounded-full bg-[#4C7953] transition-all duration-700" style={{ width: `${Math.min(100, (p.growth / info.ripe) * 100)}%` }} />
                       </div>
                       {ripe && (
                         <button
@@ -329,9 +340,44 @@ const FUTUR = ['carotte', 'salade', 'tournesol']
 
 const DECOUVRIR: { icone: ReactNode; label: string }[] = [
   { icone: <Art name="plant-pousse" size={52} />, label: 'Planter' },
-  { icone: <CareIcon k="potager" size={44} />, label: 'Arroser' },
+  { icone: <Arrosoir size={50} />, label: 'Arroser' },
   { icone: <Art name="carotte" size={52} />, label: 'Récolter' },
 ]
+
+/** L'arrosoir (Elisa, 3 déc. : « l'arrosoir bleu en 2D dénote ») : vert sauge, en volume, comme les autres dessins.
+ *  En attendant son dessin en feutrine (public/art/arrosoir.webp), un arrosoir dessiné avec ses ombres et ses reflets. */
+function Arrosoir({ size }: { size: number }) {
+  const id = useId().replace(/:/g, '')
+  return (
+    <svg viewBox="0 0 48 48" width={size} height={size} aria-hidden="true">
+      <defs>
+        <radialGradient id={`${id}c`} cx="38%" cy="30%" r="80%">
+          <stop offset="0" stopColor="#C6DCB6" />
+          <stop offset="0.55" stopColor="#97B884" />
+          <stop offset="1" stopColor="#6F925E" />
+        </radialGradient>
+        <linearGradient id={`${id}b`} x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#F6EEDC" />
+          <stop offset="1" stopColor="#D9CBAA" />
+        </linearGradient>
+      </defs>
+      <ellipse cx="22" cy="42.5" rx="15" ry="2.6" fill="#3F5A33" opacity="0.16" />
+      {/* l'anse */}
+      <path d="M13 17c0-7 15-7 15 0" fill="none" stroke={`url(#${id}b)`} strokeWidth="3.6" strokeLinecap="round" />
+      {/* le bec et sa pomme */}
+      <path d="M31 27 41 15.5" stroke="#86A974" strokeWidth="4.2" strokeLinecap="round" />
+      <path d="M31 27 41 15.5" stroke="#B5CFA4" strokeWidth="1.4" strokeLinecap="round" opacity="0.7" />
+      <ellipse cx="42.2" cy="14.2" rx="3.4" ry="2.4" transform="rotate(-48 42.2 14.2)" fill={`url(#${id}b)`} />
+      {/* le corps, bien rond */}
+      <rect x="8" y="17" width="25" height="24" rx="8" fill={`url(#${id}c)`} />
+      <path d="M12 22.5c2.5-2 6-2.6 9-2.2" stroke="#fff" strokeOpacity="0.55" strokeWidth="2" strokeLinecap="round" fill="none" />
+      <rect x="8" y="33" width="25" height="3.2" rx="1.6" fill="#6F925E" opacity="0.35" />
+      {/* quelques gouttes */}
+      <path d="M44.5 20.5c1 1.5 1.5 2.4 1.5 3.1a1.5 1.5 0 0 1-3 0c0-.7.5-1.6 1.5-3.1z" fill="#9CCBEA" />
+      <path d="M40.5 23.5c.8 1.2 1.2 1.9 1.2 2.5a1.2 1.2 0 0 1-2.4 0c0-.6.4-1.3 1.2-2.5z" fill="#B7DAF2" />
+    </svg>
+  )
+}
 
 /** Notre collection (Elisa, 3 déc.) : les légumes déjà cultivés en couleur, les autres en attente ; certains s'ouvrent
  *  au fil des récoltes de la maison. */

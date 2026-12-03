@@ -1714,7 +1714,7 @@ export function CarteFamille({ points, moi, focus, hauteur, endroits = AUCUN, on
                       aria-selected={x.m.id === fiche.m.id}
                       aria-label={nomDe(x)}
                       onClick={() => x.m.id !== fiche.m.id && (select(), onChoisir(x.m.id))}
-                      className={`flex rounded-full p-[2px] transition-[box-shadow,opacity] duration-200 ${x.m.id === fiche.m.id ? 'shadow-[0_0_0_2px_#663CC9]' : 'opacity-55'}`}
+                      className={`flex rounded-full p-[2px] transition-[box-shadow,opacity] duration-200 ${x.m.id === fiche.m.id ? 'shadow-[0_0_0_2px_#6840CC]' : 'opacity-55'}`}
                     >
                       <Avatar m={x.m} size={30} />
                     </button>

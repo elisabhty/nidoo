@@ -473,22 +473,22 @@ function PanneauEffet({ diapo, onChange }: { diapo: Diapo; onChange: (f: (x: Dia
 const DESSINS_TRANSITIONS: Record<string, ReactNode> = {
   fondu: (
     <svg viewBox="0 0 64 40" className="h-9 w-14" aria-hidden="true">
-      <rect x="9" y="5" width="28" height="22" rx="5" fill="#663CC9" opacity=".3" />
-      <rect x="25" y="13" width="28" height="22" rx="5" fill="#663CC9" opacity=".6" />
+      <rect x="9" y="5" width="28" height="22" rx="5" fill="#6840CC" opacity=".3" />
+      <rect x="25" y="13" width="28" height="22" rx="5" fill="#6840CC" opacity=".6" />
     </svg>
   ),
   glisse: (
     <svg viewBox="0 0 64 40" className="h-9 w-14" aria-hidden="true">
-      <rect x="5" y="10" width="18" height="20" rx="4" fill="#663CC9" opacity=".3" />
-      <path d="M27 20h9m-3.5-4 4 4-4 4" fill="none" stroke="#663CC9" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
-      <rect x="41" y="8" width="18" height="24" rx="4" fill="#663CC9" />
+      <rect x="5" y="10" width="18" height="20" rx="4" fill="#6840CC" opacity=".3" />
+      <path d="M27 20h9m-3.5-4 4 4-4 4" fill="none" stroke="#6840CC" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+      <rect x="41" y="8" width="18" height="24" rx="4" fill="#6840CC" />
     </svg>
   ),
   zoom: (
     <svg viewBox="0 0 64 40" className="h-9 w-14" aria-hidden="true">
-      <rect x="13" y="3" width="38" height="34" rx="5" fill="#663CC9" opacity=".2" />
-      <rect x="24" y="13" width="16" height="14" rx="3" fill="#663CC9" />
-      <path d="M17 7l4 4M47 7l-4 4M17 33l4-4M47 33l-4-4" stroke="#663CC9" strokeWidth="2.2" strokeLinecap="round" />
+      <rect x="13" y="3" width="38" height="34" rx="5" fill="#6840CC" opacity=".2" />
+      <rect x="24" y="13" width="16" height="14" rx="3" fill="#6840CC" />
+      <path d="M17 7l4 4M47 7l-4 4M17 33l4-4M47 33l-4-4" stroke="#6840CC" strokeWidth="2.2" strokeLinecap="round" />
     </svg>
   ),
 }
@@ -502,7 +502,7 @@ function Carte({ actif, onClick, children, label }: { actif: boolean; onClick: (
       aria-checked={actif}
       aria-label={label}
       onClick={() => { select(); onClick() }}
-      className={`presse flex min-h-[92px] min-w-0 flex-1 flex-col items-center justify-center gap-1.5 rounded-[18px] px-2 py-3 transition-colors duration-200 ${actif ? 'bg-teinte-doux text-teinte-fonce shadow-[inset_0_0_0_2px_#663CC9]' : 'bg-carte text-encre shadow-carte'}`}
+      className={`presse flex min-h-[92px] min-w-0 flex-1 flex-col items-center justify-center gap-1.5 rounded-[18px] px-2 py-3 transition-colors duration-200 ${actif ? 'bg-teinte-doux text-teinte-fonce shadow-[inset_0_0_0_2px_#6840CC]' : 'bg-carte text-encre shadow-carte'}`}
     >
       {children}
     </button>

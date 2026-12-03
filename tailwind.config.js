@@ -5,7 +5,7 @@ export default {
     extend: {
       colors: {
         // Couleurs système façon iOS, teintées aux couleurs de NIDOO
-        fond: '#F0EDF5',
+        fond: '#EFEDF5',
         carte: '#FFFFFF',
         encre: '#201B2E',
         brume: '#625E70',
@@ -16,9 +16,9 @@ export default {
         doux: '#F4F2F9', // le fond d'un champ ou d'une puce posés sur une carte blanche (sans trait)
         // le gris neutre d'une pastille d'information (« Bébé · sans téléphone ») et des puces, sans violet (Elisa, 3 déc.)
         neutre: '#F0EFF3',
-        // la palette d'Elisa (3 déc.) : fond #F0EDF5, cartes blanches, violet #663CC9, sélection #EDE6FA, textes #201B2E
-        // et #625E70 ; l'orange pour les avertissements, le rouge pour les urgences, le vert pour les confirmations
-        teinte: { DEFAULT: '#663CC9', doux: '#EDE6FA', fonce: '#663CC9' },
+        // la palette d'Elisa (3 déc.) : fond #EFEDF5, cartes blanches, violet #6840CC, boutons secondaires #EDE6F7, textes
+        // #201B2E et #625E70 ; le potager en vert (#E7EFE0, #36583D, #4C7953) ; l'orange pour les avertissements, le rouge pour les urgences, le vert pour les confirmations
+        teinte: { DEFAULT: '#6840CC', doux: '#EDE6F7', fonce: '#6840CC' },
         // « fonce » sert surtout au texte et aux icônes : assez sombre pour 4,5:1 sur blanc, sur le fond et sur « doux »
         peche: { DEFAULT: '#F58B5C', doux: '#FBEAE1', fonce: '#934019' },
         creme: '#FFF3DB',
