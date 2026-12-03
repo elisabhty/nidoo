@@ -74,9 +74,20 @@ def detourer(rgb, fond, fond_cb, fond_cr):
     cb, cr = chroma(f)
     d = np.sqrt((cb - fond_cb) ** 2 + (cr - fond_cr) ** 2)
     a = np.clip((d - 16) / (46 - 16), 0, 1)
+    # les ombres que la vidéo dessine sur le fond (Elisa, 3 déc. : « des ombres bizarres derrière lui ») : un vert
+    # plus sombre, que la distance au vert du fond garde à moitié. On juge aussi à la part de vert : tout ce qui est
+    # nettement plus vert que rouge et bleu, clair ou sombre, est du fond (le noir de sa fourrure n'a pas d'excès de
+    # vert, et reste)
+    r, g, b = f[..., 0], f[..., 1], f[..., 2]
+    exces = g - np.maximum(r, b)
+    part = exces / np.maximum(g, 1)
+    fond_vert = np.clip((part - 0.12) / 0.22, 0, 1) * np.clip((exces - 8) / 24, 0, 1)
+    a = np.minimum(a, 1 - fond_vert)
     a[a < 0.04] = 0
-    # bords : on retire la part de vert mélangée à la fourrure
-    m = (a > 0.12) & (a < 0.98)
+    # bords : on retire la part de vert mélangée à la fourrure (là où le fond n'est pas dans l'ombre)
+    lum = 0.299 * r + 0.587 * g + 0.114 * b
+    lum_fond = 0.299 * fond[0] + 0.587 * fond[1] + 0.114 * fond[2]
+    m = (a > 0.12) & (a < 0.98) & (lum > lum_fond * 0.75)
     c = f.copy()
     c[m] = (f[m] - (1 - a[m, None]) * fond) / a[m, None]
     c = np.clip(c, 0, 255)
