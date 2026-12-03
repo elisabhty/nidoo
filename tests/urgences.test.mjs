@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import { strict as assert } from 'node:assert'
 import { loadTs } from './loadTs.mjs'
 const { SECOURS, UTILES, URGENCES, lienUrgence, libelleUrgence, lienPrevenir, messagePrevenir, messageDernierePosition, lienCarte } = await loadTs('src/lib/urgences.ts')
-const { numeroValable, afficherNumero } = await loadTs('src/lib/telephone.ts')
+const { numeroValable, afficherNational } = await loadTs('src/lib/telephone.ts')
 const { texteBan, textePhoton, coordonnees, phraseSms } = await loadTs('src/lib/adresseExacte.ts')
 const { enregistrerContact, retirerContact, roleContact, initiale, doublonDe, sousTitreContact, LIENS } = await loadTs('src/lib/contactsUrgence.ts')
 
@@ -27,7 +27,7 @@ test('ce que lit VoiceOver', () => {
   assert.match(libelleUrgence(SECOURS[4], '114'), /^Écrire un SMS au 114/)
   assert.equal(libelleUrgence(UTILES[1], '3237'), 'Appeler le 3237, Pharmacie de garde : numéro payant, 0,35 € la minute')
   const ap = UTILES[0]
-  assert.equal(libelleUrgence(ap, afficherNumero(ap.numero)), 'Appeler le centre antipoison, 01 40 05 48 48 : produit, plante ou médicament avalé')
+  assert.equal(libelleUrgence(ap, afficherNational(ap.numero)), 'Appeler le centre antipoison, 01 40 05 48 48 : produit, plante ou médicament avalé')
 })
 
 test('prévenir mes proches : Messages avec eux en destinataires, le message et ma position écrits', () => {

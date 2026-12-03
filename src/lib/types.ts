@@ -407,6 +407,10 @@ export interface Backend {
   updateMember(memberId: string, patch: Partial<Pick<Member, 'display_name' | 'avatar' | 'color'>>): Promise<void>
   /** Mon numéro (null : le retirer). Sans la colonne en base, il reste sur ce téléphone et monte plus tard. */
   enregistrerNumero(memberId: string, numero: string | null): Promise<void>
+  /** Mon anniversaire (« MM-JJ »), gardé avec mon compte (Elisa, 3 déc. : celui de l'accueil, retrouvé sur tous mes
+   *  appareils). Moi seul le lis : il n'est ni dans ma fiche ni dans l'agenda tant que je ne l'y mets pas. */
+  naissanceGardee(): Promise<string | null>
+  garderNaissance(mmjj: string | null): Promise<void>
   updateFamily(familyId: string, patch: Partial<Pick<Family, 'name' | 'house_type' | 'house_photo_ids'>>): Promise<void>
   leave(memberId: string): Promise<void>
   /** Efface mon compte : mes profils dans toutes mes maisons (messages, photos, vocaux…), puis le compte lui-même. */

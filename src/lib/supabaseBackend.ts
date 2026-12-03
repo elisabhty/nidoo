@@ -729,6 +729,16 @@ export function createSupabaseBackend(): Backend {
       // la base ne sait pas (encore) le garder : sur ce téléphone en attendant
       garderNumero(memberId, n)
     },
+    // dans les métadonnées de mon compte (auth.users) : la famille ne les voit pas
+    async naissanceGardee() {
+      const { data } = await sb.auth.getUser()
+      const v: unknown = data.user?.user_metadata?.naissance
+      return typeof v === 'string' && /^\d{2}-\d{2}$/.test(v) ? v : null
+    },
+    async garderNaissance(mmjj) {
+      const r = await sb.auth.updateUser({ data: { naissance: mmjj } })
+      if (r.error) throw new Error(r.error.message)
+    },
     async updateFamily(familyId, patch) {
       check(await sb.from('families').update(patch).eq('id', familyId))
     },

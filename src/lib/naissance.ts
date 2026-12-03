@@ -54,6 +54,34 @@ export async function ajouterNaissance(api: Backend, familyId: string, me: Membe
   }
 }
 
+/** L'anniversaire de l'accueil, retrouvé partout (Elisa, 3 déc. : « à récupérer de l'onboarding ») : la date ne
+ *  restait que sur l'appareil où on l'avait donnée (l'appli, ou Safari), et les autres demandaient « Ajouter ». Elle
+ *  est aussi gardée avec mon compte, que moi seul lis : un autre appareil la reprend. Ce qu'on vient de donner à
+ *  l'accueil passe devant ; sinon le compte fait foi ; une date d'avant, restée sur ce téléphone, y monte.
+ *  Renvoie vrai si la date de ce téléphone a changé (de quoi redessiner « Mon anniversaire »). */
+export async function synchroniserNaissance(api: Pick<Backend, 'naissanceGardee' | 'garderNaissance'>): Promise<boolean> {
+  const attente = naissanceEnAttente()
+  const ici = naissanceProfil()
+  let compte: string | null
+  try {
+    compte = await api.naissanceGardee()
+  } catch {
+    return false // hors ligne : on réessaiera au prochain lancement
+  }
+  const monter = (mmjj: string) => api.garderNaissance(mmjj).catch(() => undefined)
+  if (attente) {
+    if (attente !== compte) await monter(attente)
+    return false
+  }
+  if (compte) {
+    if (compte === ici) return false
+    retenirProfil(compte)
+    return true
+  }
+  if (ici) await monter(ici)
+  return false
+}
+
 // ───────── Mon anniversaire, dans mon profil (Elisa, 29 novembre) ─────────
 // La date se donne une seule fois, dans Famille › Réglages › Mon anniversaire, avec mon accord pour la montrer :
 // « Dans l'agenda de la famille ». Partagée, elle EST l'anniversaire de l'agenda (lié à moi, chaque année) ;

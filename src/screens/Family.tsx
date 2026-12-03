@@ -29,7 +29,7 @@ import { ConfidentialiteSheet } from '../components/maPosition'
 import { lireContacts } from '../lib/contactsUrgence'
 import { enCours } from '../lib/positions'
 import { rappelParDefaut, reglerRappelParDefaut, type RappelEvt } from '../lib/rappelsEvenements'
-import { afficherNumero } from '../lib/telephone'
+import { numeroAvecDrapeau } from '../lib/telephone'
 import { jourMois, monAnniversaire } from '../lib/naissance'
 import { dateVersion, etatMaj, verifier, VERSION_APPLI } from '../lib/majDistance'
 import Onboarding from './Onboarding'
@@ -325,7 +325,7 @@ export default function Family({ onGuide }: { onGuide: () => void }) {
         <GroupeReglages titre="Mon profil">
           <Row icon={<UserRound size={17} strokeWidth={2.4} />} label="Mon personnage" value={me.display_name} onClick={() => setSheet('profil')} />
           <MonAnniversaireRow onClick={() => setSheet('anniversaire')} />
-          <Row icon={<Phone size={16} strokeWidth={2.4} />} tint="#34C759" label="Mon numéro" value={me.telephone ? afficherNumero(me.telephone) : 'Ajouter'} onClick={() => setSheet('numero')} last />
+          <Row icon={<Phone size={16} strokeWidth={2.4} />} tint="#34C759" label="Mon numéro" value={me.telephone ? numeroAvecDrapeau(me.telephone) : 'Ajouter'} onClick={() => setSheet('numero')} last />
         </GroupeReglages>
         <GroupeReglages titre="Sécurité et confidentialité">
           <Row icon={<HeartPulse size={17} strokeWidth={2.4} />} tint="#E5484D" label="Contacts d’urgence" value={nbContacts ? String(nbContacts) : 'Ajouter'} onClick={() => setSheet('contacts')} />

@@ -16,7 +16,7 @@ import { useDictee } from '../lib/dictee'
 import { IconeEndroit } from './iconeEndroit'
 import { endroitNomme, lieuAffiche, lieuComplet, lieuPourItineraire } from '../lib/endroits'
 import { composerLieu, LIEU_VIDE, lieuCourt, lireLieu, type LieuSaisi } from '../lib/lieuEvenement'
-import { afficherNumero, lienAppel } from '../lib/telephone'
+import { lienAppel, numeroAvecDrapeau } from '../lib/telephone'
 import type { EventKind, FamEvent, ListItem, Member, Repete, Sticker, ThoughtKind } from '../lib/types'
 import { chargerImage, photoFinale, vignettesFiltres, type FiltreKey } from '../lib/filtres'
 import { MAX_STICKERS } from '../lib/stickers'
@@ -1540,7 +1540,7 @@ export function EventDetailSheet({ event, at: choisie, onClose }: { event: FamEv
           <a href={lienAppel(lieuVu.endroit.telephone)} onClick={() => tap()} className="presse-ligne block w-full text-left">
             <Info icone={<Phone size={18} strokeWidth={2.3} className="text-vert-fonce" />}>
               <span className="block break-words font-semibold">Appeler {lieuVu.endroit.nom}</span>
-              <span className="text-note text-brume">{afficherNumero(lieuVu.endroit.telephone)}</span>
+              <span className="text-note text-brume">{numeroAvecDrapeau(lieuVu.endroit.telephone)}</span>
             </Info>
           </a>
         )}

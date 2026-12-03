@@ -1,11 +1,11 @@
 // Appeler, écrire, donner son numéro (Elisa, 1ᵉʳ déc. : « mettre le numéro là où il y aurait besoin ») : les numéros
 // des proches (chacun donne le sien) et ceux de nos lieux (la crèche, l'école). tel: et sms: ouvrent Téléphone et
 // Messages ; l'appli ne compose rien toute seule.
-import { MessageCircle, Phone } from 'lucide-react'
-import { useId, useState } from 'react'
-import { success, tap } from '../lib/haptic'
+import { ChevronDown, MessageCircle, Phone } from 'lucide-react'
+import { useEffect, useId, useRef, useState, type Ref } from 'react'
+import { select, success, tap } from '../lib/haptic'
 import { useHome } from '../lib/store'
-import { afficherNumero, lienAppel, lienMessage, numeroPropre, numeroValable } from '../lib/telephone'
+import { composerNumero, FRANCE, lienAppel, lienMessage, numeroAvecDrapeau, numeroCanonique, numeroPropre, numeroValable, PAYS, partieNationale, paysDe, type Pays } from '../lib/telephone'
 import { Btn, confirmer, Sheet } from './ui'
 
 /** Un rond vert « Appeler » (listes, fiche sur la carte). */
@@ -36,46 +36,122 @@ export function AppelerEcrire({ numero, nom, className = '' }: { numero: string;
           <MessageCircle size={18} strokeWidth={2.4} className="text-[#2F7FD0]" aria-hidden="true" /> Message
         </a>
       </div>
-      <p className="mt-1.5 text-center text-note text-brume">{afficherNumero(numero)}</p>
+      <p className="mt-1.5 text-center text-note text-brume">{numeroAvecDrapeau(numero)}</p>
     </div>
   )
 }
 
-/** Le champ d'un numéro (le mien, celui d'un lieu) : le clavier des chiffres, et « incomplet » dit sans crier. */
-export function ChampNumero({ valeur, onChange, label, aide, placeholder = '06 12 34 56 78', autoFocus = false, facultatif = false, surCarte = false }: {
-  valeur: string; onChange: (v: string) => void; label: string; aide?: string; placeholder?: string; autoFocus?: boolean; facultatif?: boolean
+/** Le champ d'un numéro (le mien, celui d'un lieu, un contact d'urgence) : le drapeau et l'indicatif devant (Elisa,
+ *  3 déc. : « les numéros en +…, avec le drapeau à côté »), la France d'office ; on change de pays en touchant le
+ *  drapeau, et un numéro tapé ou collé avec son + (ou rempli par l'iPhone) choisit son pays tout seul. Le clavier des
+ *  chiffres, et « incomplet » dit sans crier. valeur / onChange : le numéro entier, « +33612345678 » ('' : vide).
+ *  erreur : ce qui ne va pas, vu d'ailleurs (« Maman a déjà ce numéro »). */
+export function ChampNumero({ valeur, onChange, label, aide, placeholder = '6 12 34 56 78', autoFocus = false, facultatif = false, surCarte = false, erreur, inputRef }: {
+  valeur: string; onChange: (v: string) => void; label: string; aide?: string
+  /** ce qu'on lit dans le champ vide, après l'indicatif français */
+  placeholder?: string
+  autoFocus?: boolean; facultatif?: boolean
   /** posé sur une carte blanche : le fond gris clair des champs, sans trait (comme l'adresse) */
   surCarte?: boolean
+  erreur?: string | null
+  inputRef?: Ref<HTMLInputElement>
 }) {
   const id = useId()
+  const [pays, setPays] = useState<Pays>(() => paysDe(valeur) ?? FRANCE)
+  const [saisie, setSaisie] = useState(() => partieNationale(valeur, paysDe(valeur) ?? FRANCE))
   const [vu, setVu] = useState(false)
-  const faux = vu && !!valeur.trim() && !numeroValable(valeur)
+  // le dernier numéro envoyé : si la valeur change d'ailleurs (un proche choisi, le répertoire), le champ la reprend
+  const envoye = useRef(valeur)
+  useEffect(() => {
+    if (valeur === envoye.current) return
+    envoye.current = valeur
+    const p = paysDe(valeur) ?? FRANCE
+    setPays(p)
+    setSaisie(partieNationale(valeur, p))
+  }, [valeur])
+  const envoyer = (p: Pays, s: string) => {
+    const v = composerNumero(p, s)
+    envoye.current = v
+    onChange(v)
+  }
+  const taper = (texte: string) => {
+    // tapé avec son indicatif : son pays passe devant, et le champ ne garde que la suite
+    if (/^\s*(\+|00)/.test(texte)) {
+      const complet = composerNumero(pays, texte)
+      const p = paysDe(complet)
+      if (p) {
+        const reste = partieNationale(complet, p)
+        setPays(p)
+        setSaisie(reste)
+        return envoyer(p, reste)
+      }
+    }
+    setSaisie(texte)
+    envoyer(pays, texte)
+  }
+  const choisirPays = (code: string) => {
+    const p = PAYS.find((x) => x.code === code) ?? FRANCE
+    select()
+    setPays(p)
+    envoyer(p, saisie)
+  }
+  const complet = composerNumero(pays, saisie)
+  const faux = vu && !!complet && !numeroValable(complet)
+  const dit = erreur || (faux ? 'Il manque des chiffres à ce numéro.' : null)
+  // un indicatif tapé que l'on ne connaît pas : plus de drapeau devant, le numéro se lit tel quel
+  const indicatif = !/^\s*(\+|00)/.test(saisie)
   return (
     <div>
       <div className={`flex items-baseline justify-between gap-3 ${surCarte ? 'mb-2.5' : 'mb-1.5 px-1'}`}>
         <label htmlFor={id} className={`text-corps text-encre ${surCarte ? 'font-bold' : 'font-semibold'}`}>{label}</label>
         {facultatif && <span className="text-note text-brume">Facultatif</span>}
       </div>
-      <input
-        id={id}
-        type="tel"
-        inputMode="tel"
-        autoComplete="tel"
-        autoFocus={autoFocus}
-        enterKeyHint="done"
-        placeholder={placeholder}
-        maxLength={24}
-        value={valeur}
-        onChange={(e) => onChange(e.target.value)}
-        onBlur={() => setVu(true)}
-        aria-invalid={faux || undefined}
-        aria-describedby={`${id}-aide`}
-        className={`h-[52px] w-full rounded-[14px] border px-4 text-corps text-encre outline-none placeholder:text-brume focus:ring-2 ${surCarte ? 'bg-doux' : 'bg-carte'} ${faux ? 'border-peche focus:border-peche focus:ring-peche/15' : `${surCarte ? 'border-transparent' : 'border-[#E3DFEB]'} focus:border-teinte focus:ring-teinte/15`}`}
-      />
-      {faux ? (
-        <p id={`${id}-aide`} role="alert" className="anim-entre mt-1.5 px-1 text-note font-semibold text-peche-fonce">Il manque des chiffres à ce numéro.</p>
+      <div className={`flex h-[52px] items-center rounded-[14px] border focus-within:ring-2 ${surCarte ? 'bg-doux' : 'bg-carte'} ${dit ? 'border-peche focus-within:border-peche focus-within:ring-peche/15' : `${surCarte ? 'border-transparent' : 'border-[#E3DFEB]'} focus-within:border-teinte focus-within:ring-teinte/15`}`}>
+        {indicatif && (
+          <span className="relative flex h-full shrink-0 items-center">
+            <span className="pointer-events-none flex items-center gap-1.5 pl-3.5 pr-2 text-corps text-encre" aria-hidden="true">
+              <span className="text-[20px] leading-none">{pays.drapeau}</span>+{pays.indicatif}
+              <ChevronDown size={14} strokeWidth={2.6} className="text-brume" />
+            </span>
+            {/* la liste des pays de l'iPhone, sous le drapeau (un vrai menu : VoiceOver le lit) */}
+            <select
+              value={pays.code}
+              onChange={(e) => choisirPays(e.target.value)}
+              aria-label={`Pays du numéro : ${pays.nom}, +${pays.indicatif}`}
+              className="absolute inset-0 cursor-pointer appearance-none opacity-0"
+              style={{ fontSize: 16 }}
+            >
+              {PAYS.map((p) => (
+                <option key={p.code} value={p.code}>{`${p.drapeau} ${p.nom} (+${p.indicatif})`}</option>
+              ))}
+            </select>
+            <span className="h-6 w-px bg-[#E3DFEB]" aria-hidden="true" />
+          </span>
+        )}
+        <input
+          ref={inputRef}
+          id={id}
+          type="tel"
+          inputMode="tel"
+          autoComplete="tel"
+          autoFocus={autoFocus}
+          enterKeyHint="done"
+          placeholder={pays.code === 'FR' ? placeholder : 'Numéro'}
+          maxLength={24}
+          value={saisie}
+          onChange={(e) => taper(e.target.value)}
+          onBlur={() => setVu(true)}
+          aria-invalid={!!dit || undefined}
+          aria-describedby={`${id}-aide`}
+          className={`h-full min-w-0 flex-1 rounded-[14px] bg-transparent text-corps text-encre outline-none placeholder:text-brume ${indicatif ? 'pl-2.5 pr-4' : 'px-4'}`}
+        />
+      </div>
+      {dit ? (
+        <p id={`${id}-aide`} role="alert" className="anim-entre mt-1.5 px-1 text-note font-semibold text-peche-fonce">{dit}</p>
+      ) : aide ? (
+        <p id={`${id}-aide`} className="mt-1.5 px-1 text-note text-brume">{aide}</p>
       ) : (
-        aide && <p id={`${id}-aide`} className="mt-1.5 px-1 text-note text-brume">{aide}</p>
+        <p id={`${id}-aide`} className="sr-only">{indicatif ? `Indicatif +${pays.indicatif}, ${pays.nom}.` : ''}</p>
       )}
     </div>
   )
@@ -85,7 +161,7 @@ export function ChampNumero({ valeur, onChange, label, aide, placeholder = '06 1
 export function MonNumeroSheet({ onClose }: { onClose: () => void }) {
   const { state, run } = useHome()
   const { me } = state
-  const [valeur, setValeur] = useState(afficherNumero(me.telephone))
+  const [valeur, setValeur] = useState(numeroCanonique(me.telephone) ?? '')
   const [busy, setBusy] = useState(false)
   const ok = numeroValable(valeur)
 

@@ -12,9 +12,10 @@ import { select, success, tap } from '../lib/haptic'
 import { autorisation, ilYA, lirePosition, messagePosition } from '../lib/localisation'
 import { partagerTexte } from '../lib/share'
 import { useHome } from '../lib/store'
-import { afficherNumero, depuisSaisieFrance, lienAppel, lienMessage, memeNumero, numeroAGarder, numeroValable, versSaisieFrance } from '../lib/telephone'
+import { afficherNational, lienAppel, lienMessage, memeNumero, numeroAvecDrapeau, numeroCanonique, numeroValable } from '../lib/telephone'
 import { DUREE_DERNIERE_POSITION_URGENCE, lienCarte, lienPrevenir, lienUrgence, libelleUrgence, messageDernierePosition, messagePrevenir, SECOURS, UTILES, type Urgence } from '../lib/urgences'
 import { pont } from '../lib/pont'
+import { ChampNumero } from './appeler'
 import { useCopie } from './copie'
 import { IconeEndroit } from './iconeEndroit'
 import { Avatar, Btn, Sheet, Switch, Volet } from './ui'
@@ -158,7 +159,7 @@ function ListeNumeros({ liste, sms }: { liste: readonly Urgence[]; sms?: string 
     <>
       {liste.map((u, i) => {
         const court = u.numero.length <= 4
-        const affiche = afficherNumero(u.numero)
+        const affiche = afficherNational(u.numero)
         return (
           <a
             key={u.numero}
@@ -231,24 +232,19 @@ function FormulaireContact({ fiche, contacts, onFini }: { fiche: Fiche; contacts
   const id = useId()
   const contact = fiche.c
   const [nom, setNom] = useState(contact?.nom ?? '')
-  const [saisie, setSaisie] = useState(() => versSaisieFrance(contact?.numero))
+  // le numéro entier (« +33612345678 ») : le champ met le drapeau et l'indicatif devant
+  const [numero, setNumero] = useState(() => numeroCanonique(contact?.numero) ?? '')
   const [lien, setLien] = useState(contact?.lien ?? '')
   const [principal, setPrincipal] = useState(contact ? fiche.rang === 0 : !contacts.length)
   const [famille, setFamille] = useState(false)
-  // le téléphone a été quitté une fois : on peut dire ce qui ne va pas (pas pendant qu'on tape)
-  const [vu, setVu] = useState(false)
   const champNom = useRef<HTMLInputElement>(null)
   const champNumero = useRef<HTMLInputElement>(null)
 
   // il est (ou sera) mon seul contact : forcément le principal
   const seul = !contacts.some((x) => x.id !== contact?.id)
   const enTete = seul || principal
-  const numero = depuisSaisieFrance(saisie)
   const valable = numeroValable(numero)
   const doublon = valable ? doublonDe(contacts, numero, contact?.id) : null
-  const faux = vu && !!numero && !valable
-  // « +33 » devant, sauf pour un numéro tapé avec son indicatif (« +44… », « 0044… »)
-  const indicatif = !/^\s*(\+|00)/.test(saisie)
 
   // les proches de la famille (ceux qui ont NIDOO, ou un numéro) ; on prend leur nom et le numéro qu'ils ont donné
   const proches = contact ? [] : state.members.filter((m) => m.id !== state.me.id && (!!m.user_id || !!m.telephone))
@@ -257,8 +253,7 @@ function FormulaireContact({ fiche, contacts, onFini }: { fiche: Fiche; contacts
   const choisir = (nomChoisi: string, tel: string | null | undefined) => {
     select()
     setNom(nomChoisi.trim().slice(0, 40))
-    setSaisie(versSaisieFrance(tel))
-    setVu(!!tel)
+    setNumero(numeroCanonique(tel) ?? '')
     setFamille(false)
     if (!tel) window.setTimeout(() => champNumero.current?.focus(), 60)
   }
@@ -289,7 +284,7 @@ function FormulaireContact({ fiche, contacts, onFini }: { fiche: Fiche; contacts
   const enregistrer = () => {
     if (manque) return
     success()
-    onFini({ id: contact?.id ?? `c${Date.now().toString(36)}`, nom: nom.trim(), numero: numeroAGarder(numero), ...(lien ? { lien } : {}) }, enTete)
+    onFini({ id: contact?.id ?? `c${Date.now().toString(36)}`, nom: nom.trim(), numero: numeroCanonique(numero) ?? '', ...(lien ? { lien } : {}) }, enTete)
   }
 
   return (
@@ -320,7 +315,7 @@ function FormulaireContact({ fiche, contacts, onFini }: { fiche: Fiche; contacts
                           <span className={`flex min-h-[56px] min-w-0 flex-1 items-center gap-2 py-2 pr-3.5 ${i < proches.length - 1 ? 'border-b border-trait' : ''}`}>
                             <span className="min-w-0 flex-1">
                               <span className="block truncate text-corps font-semibold">{m.display_name}</span>
-                              <span className="block truncate text-note text-brume">{deja ? 'Déjà dans tes contacts' : tel ? afficherNumero(tel) : 'N’a pas encore donné son numéro'}</span>
+                              <span className="block truncate text-note text-brume">{deja ? 'Déjà dans tes contacts' : tel ? numeroAvecDrapeau(tel) : 'N’a pas encore donné son numéro'}</span>
                             </span>
                             {pris && <Check size={18} strokeWidth={3} className="shrink-0 text-teinte" aria-hidden="true" />}
                           </span>
@@ -373,37 +368,15 @@ function FormulaireContact({ fiche, contacts, onFini }: { fiche: Fiche; contacts
         <ChevronDown size={19} strokeWidth={2.4} className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-brume" aria-hidden="true" />
       </div>
 
-      <label htmlFor={`${id}-tel`} className={`${ETIQUETTE} mt-4`}>Téléphone</label>
-      <div className={`flex h-[52px] items-center rounded-[14px] border bg-carte focus-within:ring-2 ${faux || doublon ? 'border-peche focus-within:border-peche focus-within:ring-peche/15' : 'border-[#E3DFEB] focus-within:border-teinte focus-within:ring-teinte/15'}`}>
-        {indicatif && (
-          <span className="flex shrink-0 items-center gap-1.5 pl-4 text-corps text-encre" aria-hidden="true">
-            <span className="text-[19px] leading-none">🇫🇷</span>+33
-          </span>
-        )}
-        <input
-          ref={champNumero}
-          id={`${id}-tel`}
-          type="tel"
-          inputMode="tel"
-          autoComplete="tel"
-          enterKeyHint="done"
-          maxLength={24}
-          value={saisie}
-          onChange={(e) => setSaisie(e.target.value)}
-          onBlur={() => setVu(true)}
-          placeholder="6 12 34 56 78"
-          aria-invalid={faux || !!doublon || undefined}
-          aria-describedby={`${id}-tel-aide`}
-          className={`h-full min-w-0 flex-1 rounded-[14px] bg-transparent text-corps text-encre outline-none placeholder:text-brume ${indicatif ? 'pl-2.5 pr-4' : 'px-4'}`}
+      <div className="mt-4">
+        <ChampNumero
+          valeur={numero}
+          onChange={setNumero}
+          label="Téléphone"
+          inputRef={champNumero}
+          erreur={doublon ? `${doublon.nom} a déjà ce numéro dans tes contacts.` : null}
         />
       </div>
-      {doublon ? (
-        <p id={`${id}-tel-aide`} role="alert" className="anim-entre mt-1.5 px-1 text-note font-semibold text-peche-fonce">{doublon.nom} a déjà ce numéro dans tes contacts.</p>
-      ) : faux ? (
-        <p id={`${id}-tel-aide`} role="alert" className="anim-entre mt-1.5 px-1 text-note font-semibold text-peche-fonce">Il manque des chiffres à ce numéro.</p>
-      ) : (
-        <p id={`${id}-tel-aide`} className="sr-only">{indicatif ? 'Indicatif +33, la France. Pour un numéro à l’étranger, commence par +.' : ''}</p>
-      )}
 
       <div className="mt-5 flex items-center gap-3 rounded-[16px] bg-carte px-4 py-3.5 shadow-carte">
         <span className="min-w-0 flex-1">
@@ -417,10 +390,7 @@ function FormulaireContact({ fiche, contacts, onFini }: { fiche: Fiche; contacts
         className="mt-6"
         onClick={enregistrer}
         manque={manque}
-        onManque={() => {
-          setVu(true)
-          ;(!nom.trim() ? champNom : champNumero).current?.focus()
-        }}
+        onManque={() => (!nom.trim() ? champNom : champNumero).current?.focus()}
       >
         {contact ? 'Enregistrer' : 'Ajouter le contact'}
       </Btn>
@@ -519,7 +489,7 @@ function MesContacts({ contacts, ouvrir, titre = true }: { contacts: ContactUrge
               <button type="button" onClick={() => (tap(), ouvrir({ c, rang: i }))} aria-label={`Modifier ${c.nom}`} className="presse-ligne flex min-h-[60px] min-w-0 flex-1 items-center gap-2 pr-3.5 text-left">
                 <span className="min-w-0 flex-1">
                   <span className="block break-words text-corps font-semibold">{c.nom}</span>
-                  <span className="block text-note text-brume">{sousTitreContact(c, i)} · {afficherNumero(c.numero)}</span>
+                  <span className="block text-note text-brume">{sousTitreContact(c, i)} · {numeroAvecDrapeau(c.numero)}</span>
                 </span>
                 <ChevronRight size={17} strokeWidth={2.5} className="shrink-0 text-brume" aria-hidden="true" />
               </button>

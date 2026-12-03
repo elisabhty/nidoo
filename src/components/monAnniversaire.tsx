@@ -13,7 +13,7 @@ import { Art, Btn, confirmer, Sheet, Switch } from './ui'
  *  « Dans l'agenda de la famille » est l'accord : allumé, l'agenda le reprend tout seul (chaque année, le rappel la
  *  veille) ; éteint, il reste dans le profil, sur ce téléphone, et n'apparaît nulle part. */
 export function MonAnniversaireSheet({ onClose }: { onClose: () => void }) {
-  const { state, run } = useHome()
+  const { state, run, api } = useHome()
   const { me, members, events, family } = state
   const actuel = monAnniversaire(me, events)
   const [mmjj, setMmjj] = useState<string | null>(actuel?.mmjj ?? null)
@@ -36,6 +36,8 @@ export function MonAnniversaireSheet({ onClose }: { onClose: () => void }) {
     setBusy(false)
     if (!ok) return
     retenirProfil(mmjj)
+    // (avec mon compte aussi : mes autres appareils la retrouvent)
+    void api.garderNaissance(mmjj).catch(() => undefined)
     success()
     if (partage && !e) confettis()
     onClose()

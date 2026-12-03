@@ -891,6 +891,11 @@ export function createLocalBackend(): Backend {
       famOfMember(memberId).members.find((x) => x.id === memberId)!.telephone = numeroPropre(numero)
       save()
     },
+    // (la démo n'a pas de compte : la date reste sur ce téléphone, dans naissance.ts)
+    async naissanceGardee() {
+      return null
+    },
+    async garderNaissance() {},
     async updateFamily(familyId, patch) {
       if (patch.house_photo_ids && patch.house_photo_ids.length > 6) throw new Error('La maison peut afficher 6 photos maximum.')
       const family = fam(familyId).family

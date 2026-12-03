@@ -15,7 +15,7 @@ import { useHome } from '../lib/store'
 import type { Endroit, FamilyState, Member } from '../lib/types'
 import { ChampLieu } from './champLieu'
 import { ChampNumero } from './appeler'
-import { afficherNumero, numeroPropre, numeroValable } from '../lib/telephone'
+import { numeroCanonique, numeroPropre, numeroValable } from '../lib/telephone'
 import { PastilleEndroit } from './iconeEndroit'
 import { Avatar, Btn, ChampRequis, CHAMP_REQUIS, confirmer, Sheet } from './ui'
 
@@ -36,7 +36,7 @@ export function EndroitSheet({ endroit, onClose, onFait }: { endroit?: Endroit; 
   const [point, setPoint] = useState<Point | null>(endroit ? { lat: endroit.lat, lon: endroit.lon, texte: endroit.adresse ?? '', de: 'garde' } : null)
   const [rayon, setRayon] = useState(endroit?.rayon_m ?? RAYON)
   // son numéro (la crèche, l'école), facultatif (Elisa, 1ᵉʳ déc.)
-  const [tel, setTel] = useState(afficherNumero(endroit?.telephone))
+  const [tel, setTel] = useState(numeroCanonique(endroit?.telephone) ?? '')
   const telFaux = !!tel.trim() && !numeroValable(tel)
   const rayonTouche = useRef(false)
   const [busy, setBusy] = useState(false)
@@ -288,7 +288,7 @@ export function EndroitSheet({ endroit, onClose, onFait }: { endroit?: Endroit; 
 
       {/* son numéro : on l'appelle d'un toucher depuis « Nos lieux » et l'événement qui s'y passe */}
       <section className="carte-evt mt-3 rounded-[20px] bg-carte p-4">
-        <ChampNumero valeur={tel} onChange={setTel} label="Téléphone" facultatif surCarte placeholder="01 23 45 67 89" aide="Pour l’appeler d’un toucher, depuis « Nos lieux » et l’agenda." />
+        <ChampNumero valeur={tel} onChange={setTel} label="Téléphone" facultatif surCarte placeholder="1 23 45 67 89" aide="Pour l’appeler d’un toucher, depuis « Nos lieux » et l’agenda." />
       </section>
 
       {/* la taille de la zone : elle se voit sur la carte, en haut */}

@@ -8,7 +8,7 @@ import { ActionSheetHost, Btn, Toasts } from './components/ui'
 import { AppareilHote } from './components/appareil'
 import { useKeyboardViewport } from './lib/useKeyboardViewport'
 import { appliPrete } from './lib/majDistance'
-import { ajouterNaissance } from './lib/naissance'
+import { ajouterNaissance, synchroniserNaissance } from './lib/naissance'
 import { select } from './lib/haptic'
 import { useStore } from './lib/store'
 import { ecouterWidgets, oublierWidgets, synchroniserWidgets } from './lib/widgets'
@@ -178,9 +178,14 @@ export default function App() {
     // dans la démo (tests), le même chemin sans notification
     if (import.meta.env.MODE === 'demo') (window as Window & { __ouvrirRecette?: (id: string) => void }).__ouvrirRecette = ouvrir
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
-  // l'anniversaire donné à l'accueil rejoint l'agenda dès qu'on est dans la maison
+  // l'anniversaire donné à l'accueil : gardé avec mon compte (retrouvé sur mes autres appareils), puis il rejoint
+  // l'agenda dès qu'on est dans la maison
   useEffect(() => {
-    if (state) void ajouterNaissance(api, state.family.id, state.me, state.events).then((ok) => { if (ok) void reload().catch(() => undefined) })
+    if (!state) return
+    const { family, me, events } = state
+    void synchroniserNaissance(api)
+      .then(async (repris) => (await ajouterNaissance(api, family.id, me, events)) || repris)
+      .then((change) => { if (change) void reload().catch(() => undefined) })
   }, [api, state?.family.id, state?.me.id]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(
     () =>
