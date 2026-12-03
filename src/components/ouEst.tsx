@@ -196,7 +196,7 @@ export function SuiviPosition() {
 /** La carte, plus grande : près de la moitié de l'écran (Elisa, 26 novembre : « davantage de place à la carte »). */
 const HAUTEUR_CARTE = 'clamp(300px, 46vh, 440px)'
 
-/** En démo seulement : voir « Ma position » comme dans l'appli iPhone (« Partage en arrière-plan »), pour la montrer. */
+/** En démo seulement : voir mon partage comme dans l'appli iPhone (« Partage en arrière-plan »), pour le montrer. */
 const AUTO_DEMO: Autorisation | null = (() => {
   if (import.meta.env.MODE !== 'demo') return null
   try {
@@ -222,10 +222,11 @@ function Titre({ children, action }: { children: ReactNode; action?: ReactNode }
   )
 }
 
-/** La page : la carte d'abord (elle s'agrandit aussi en plein écran), mes proches juste dessous, puis « Je suis en
- *  route », nos lieux et ma position ; ce qu'on garde (et pour qui) derrière un lien, tout en bas (Elisa, 26 novembre :
- *  « de façon UI UX » ; 2 déc. : l'interface qu'elle a envoyée — de vrais titres, « + » en face de « Nos lieux », des
- *  tuiles, « Ma position » en deux lignes). */
+/** La page : la carte d'abord (elle s'agrandit aussi en plein écran), mon partage juste dessous, puis mes proches,
+ *  mes trajets (« Je suis en route ») et nos lieux ; ce qu'on garde (et pour qui) derrière un lien, tout en bas
+ *  (Elisa, 26 novembre : « de façon UI UX » ; 2 déc. : l'interface qu'elle a envoyée — de vrais titres, « + » en face
+ *  de « Nos lieux », des tuiles ; 3 déc. : la localisation d'abord, le partage à un seul endroit, des textes plus
+ *  courts, moins de couleurs). */
 /** La carte de la famille : son onglet (Elisa, 30 nov.), avec le grand titre des autres onglets. */
 export function OuEstPage({ onInviter }: { onInviter: () => void }) {
   const { state, api, run } = useHome()
@@ -238,12 +239,12 @@ export function OuEstPage({ onInviter }: { onInviter: () => void }) {
     const gardes = reglagesGardes()
     void partager(true, reglable ? { jusqua: finDuree(duree), approx: gardes.approx, prevenir: gardes.prevenir } : undefined)
   }
-  // « Ma position » : la feuille ouverte (les réglages du partage, ou ce qu'on garde et pour qui)
+  // mon partage : la feuille ouverte (ses réglages, ou ce qu'on garde et pour qui)
   const [feuille, setFeuille] = useState<'partage' | 'confidentialite' | null>(null)
-  // la carte « Apparaître sur la carte », sous le plan : là quand je ne partage pas
+  // la carte de mon partage, sous le plan : l'invitation « Partager ma position », ou où il en est
   const inviter = useRef<HTMLDivElement>(null)
   const hautInviter = useRef(0)
-  // venu de Famille › Réglages › Partage de position : les réglages de mon partage ; sinon, « Apparaître sur la carte »
+  // venu de Famille › Réglages › Partage de position : les réglages de mon partage ; sinon, « Partager ma position »
   useDemandePartage(() => {
     window.setTimeout(() => (moi ? setFeuille('partage') : inviter.current?.scrollIntoView({ block: 'center', behavior: 'smooth' })), 380)
   })
@@ -279,10 +280,10 @@ export function OuEstPage({ onInviter }: { onInviter: () => void }) {
   const ici = moi ? ou(moi) : null
   const autres = gens.filter((m) => m.id !== state.me.id)
   useReprendreSuivi(!!moi)
-  // Je commence ou j'arrête de partager depuis « Ma position », en bas de la page (ou mon partage arrive à son
-  // heure) : la carte « Apparaître sur la carte » s'en va ou revient tout en haut, sous le plan. Ce qu'on regarde ne
-  // saute pas : si on a défilé plus bas que le plan, la page se décale d'autant. (On part d'où la page en était
-  // avant : arrivée tout en bas, le navigateur l'a déjà remontée de lui-même quand elle a raccourci.)
+  // Je commence ou j'arrête de partager (ou mon partage arrive à son heure) : la carte de mon partage, sous le plan,
+  // change de hauteur (l'invitation, ou les lignes de mon partage). Ce qu'on regarde ne saute pas : si on a défilé
+  // plus bas que le plan, la page se décale d'autant. (On part d'où la page en était avant : arrivée tout en bas, le
+  // navigateur l'a déjà remontée de lui-même quand elle a raccourci.)
   useEffect(() => {
     const page = cadreCarte.current?.closest<HTMLElement>('.overflow-y-auto')
     if (!page || PAGE_RETENUE) return
@@ -318,7 +319,7 @@ export function OuEstPage({ onInviter }: { onInviter: () => void }) {
     if (api.mode === 'local') return
     const lire = () => void autorisation().then(setAuto)
     lire()
-    // de retour des Réglages de l'iPhone (« Position › Toujours ») : « Ma position » le dit tout de suite
+    // de retour des Réglages de l'iPhone (« Position › Toujours ») : la carte de mon partage le dit tout de suite
     const retour = () => document.visibilityState === 'visible' && lire()
     document.addEventListener('visibilitychange', retour)
     return () => document.removeEventListener('visibilitychange', retour)
@@ -362,14 +363,15 @@ export function OuEstPage({ onInviter }: { onInviter: () => void }) {
 
   return (
     <>
-    {/* « Où sont mes proches ? » (Elisa, 2 déc. : plutôt que « Ma famille sur la carte ») */}
+    {/* « Où sont mes proches ? » (Elisa, 2 déc. : plutôt que « Ma famille sur la carte » ; 3 déc. : on le garde) */}
     <Screen
       title={'Où sont mes proches\u00a0?'}
       // le bouton « Urgences » reste en haut à droite, même quand on descend : le titre lui laisse sa place
       titreClasse="!pr-[128px] max-[389px]:text-[30px] max-[359px]:text-[26px]"
       trailing={<BoutonUrgences onClick={() => setUrgences(true)} />}
-      titreBarre="Mes proches"
-      barreClasse="inset-x-[136px] max-[359px]:hidden"
+      // en défilant, la barre garde le titre de la page (Elisa, 3 déc. : plus « Mes proches », le nom d'une rubrique) ;
+      // alignée à gauche, comme le grand titre, pour qu'il tienne en entier à côté d'« Urgences »
+      barreClasse="left-5 right-[136px] !text-left max-[359px]:hidden"
     >
       {/* la carte d'abord, et plus grande ; un passe-partout blanc comme les autres cartes de la page (Elisa,
           25 novembre : « améliore le cadre ») ; dedans, la 3D, ma position et le plein écran */}
@@ -390,15 +392,21 @@ export function OuEstPage({ onInviter }: { onInviter: () => void }) {
         />
       </div>
 
-      {/* je ne partage pas encore ma position : l'invitation à le faire, juste sous la carte */}
-      {!moi && (
-        <div ref={inviter} className="groupe mx-4 mt-4 p-4 shadow-carte">
+      {/* mon partage, juste sous la carte, et seulement là (Elisa, 3 déc. : plus de « Ma position » en bas, qui
+          faisait doublon) : je ne partage pas, l'invitation à le faire ; je partage, où il en est (touché : le régler
+          ou l'arrêter) et, dans l'appli iPhone, le partage en arrière-plan */}
+      <div ref={inviter} className="mt-4">
+      {moi ? (
+        <MaPosition moi={moi} natif={natif} auto={autoVue} arriere={arriere} onReglages={() => setFeuille('partage')} onArriere={(v) => void changerArriere(v)} />
+      ) : (
+        <div className="groupe mx-4 p-4 shadow-carte">
           <div className="flex items-start gap-3">
-            <Tuile className="bg-[#E3F1FD] text-[#2F7FD0]">
+            {/* le lilas des icônes (Elisa, 3 déc. : moins de couleurs pour les gestes de tous les jours) */}
+            <Tuile className="bg-teinte-doux text-teinte-fonce">
               <LocateFixed size={21} strokeWidth={2.4} />
             </Tuile>
             <div className="min-w-0 flex-1">
-              <p className="text-corps font-semibold">Apparaître sur la carte</p>
+              <p className="text-corps font-semibold">Partager ma position</p>
               <p className="mt-0.5 text-sous text-brume">
                 Tes proches te voient sur la carte{NATIF_IOS ? ', et ta position suit quand tu bouges, même appli fermée' : ''}. Tu peux arrêter quand tu veux.
               </p>
@@ -420,10 +428,11 @@ export function OuEstPage({ onInviter }: { onInviter: () => void }) {
             </div>
           )}
           <Btn className="mt-3" onClick={commencer} disabled={occupe}>
-            <MapPin size={18} strokeWidth={2.4} /> {occupe ? 'Je cherche ta position…' : 'Partager ma position'}
+            <MapPin size={18} strokeWidth={2.4} /> {occupe ? 'Je cherche ta position…' : 'Activer le partage'}
           </Btn>
         </div>
       )}
+      </div>
 
       {/* mes proches, juste sous la carte (Elisa, 26 novembre : « Mes proches » plutôt que « La famille ») */}
       {/* seul dans la famille : une invitation, avec un vrai bouton (Elisa, 30 nov.) */}
@@ -488,7 +497,7 @@ export function OuEstPage({ onInviter }: { onInviter: () => void }) {
                       </span>
                     </>
                   ) : (
-                    <span className="block text-note text-brume">{m.user_id ? 'Ne partage pas encore sa position' : 'Ne partage pas sa position'}</span>
+                    <span className="block truncate text-note text-brume">Position non partagée</span>
                   )}
                 </span>
               </button>
@@ -496,7 +505,7 @@ export function OuEstPage({ onInviter }: { onInviter: () => void }) {
                 {/* l'appeler (son numéro, s'il l'a donné : Elisa, 1ᵉʳ déc.) */}
                 {m.telephone && <RondAppel numero={m.telephone} nom={m.display_name} />}
                 {p && (
-                  <a href={versDe(p)} target="_blank" rel="noreferrer" onClick={() => tap()} aria-label={`Itinéraire vers ${m.display_name}`} className="presse flex h-9 w-9 items-center justify-center rounded-full bg-[#E3F1FD] text-[#2F7FD0]">
+                  <a href={versDe(p)} target="_blank" rel="noreferrer" onClick={() => tap()} aria-label={`Itinéraire vers ${m.display_name}`} className="presse flex h-9 w-9 items-center justify-center rounded-full bg-teinte-doux text-teinte-fonce">
                     <Navigation size={16} strokeWidth={2.6} />
                   </a>
                 )}
@@ -516,18 +525,22 @@ export function OuEstPage({ onInviter }: { onInviter: () => void }) {
       </>
       )}
 
-      {/* « Je suis en route » (Elisa, 26 novembre) : un petit mot à mes proches, avec l'heure d'arrivée */}
+      {/* « Je suis en route » (Elisa, 26 novembre) : un petit mot à mes proches, avec l'heure d'arrivée ;
+          3 déc. : sa rubrique, « Mes trajets », et le lilas des icônes plutôt que le marron */}
       {autres.length > 0 && (
-        <button onClick={() => (tap(), setEnRoute(true))} className="presse groupe mx-4 mt-3 flex w-[calc(100%-2rem)] items-center gap-3 p-3.5 text-left shadow-carte">
-          <Tuile className="bg-peche-doux text-peche-fonce">
+        <>
+        <Titre>Mes trajets</Titre>
+        <button onClick={() => (tap(), setEnRoute(true))} className="presse groupe mx-4 flex w-[calc(100%-2rem)] items-center gap-3 p-3.5 text-left shadow-carte">
+          <Tuile className="bg-teinte-doux text-teinte-fonce">
             <Car size={21} strokeWidth={2.3} />
           </Tuile>
           <span className="min-w-0 flex-1">
             <span className="block text-corps font-semibold">Je suis en route</span>
-            <span className="block truncate text-note text-brume">Prévenir mes proches de mon arrivée</span>
+            <span className="block truncate text-note text-brume">Prévenir mes proches</span>
           </span>
           <ChevronRight size={18} className="shrink-0 text-pale" />
         </button>
+        </>
       )}
 
       {/* nos lieux (Elisa, 26 novembre : « enregistrer des adresses, école, travail, pour ne pas mettre l'adresse
@@ -591,30 +604,25 @@ export function OuEstPage({ onInviter }: { onInviter: () => void }) {
             <Tuile className="bg-teinte-doux text-teinte-fonce">
               <Plus size={21} strokeWidth={2.6} />
             </Tuile>
-            <span className="min-w-0 flex-1 py-3 pr-3.5">
-              <span className="block text-corps font-semibold text-teinte-fonce">Ajouter un lieu</span>
-              <span className="block truncate text-note text-brume">Maison, école, travail, chez Mamie…</span>
+            <span className="flex min-w-0 flex-1 items-center gap-2 py-3 pr-3">
+              <span className="min-w-0 flex-1">
+                <span className="block text-corps font-semibold text-teinte-fonce">Ajouter un lieu</span>
+                <span className="block truncate text-note text-brume">Maison, école, travail…</span>
+              </span>
+              <ChevronRight size={18} className="shrink-0 text-pale" aria-hidden="true" />
             </span>
           </button>
         )}
       </div>
-      {/* à quoi ils servent, tant qu'il n'y en a pas ; et, tant que c'est vrai, qu'ils ne quittent pas ce téléphone */}
-      {(!state.endroits.length || !state.endroitsPartages) && (
-        <p className="mt-2 px-5 text-note text-brume">
-          {!state.endroits.length
-            ? `Retrouve tes proches dans vos lieux habituels, et choisis-les dans l’agenda familial.${state.endroitsPartages ? '' : ' Pour l’instant, ils restent sur ce téléphone.'}`
-            : 'Pour l’instant, nos lieux restent sur ce téléphone.'}
-        </p>
-      )}
+      {/* tant que c'est vrai : nos lieux ne quittent pas ce téléphone (Elisa, 3 déc. : une ligne courte, pour ne pas
+          laisser croire qu'ils sont partagés ; à quoi ils servent, la ligne « Ajouter un lieu » le dit déjà) */}
+      {!state.endroitsPartages && <p className="mt-2 px-5 text-note text-brume">Lieux enregistrés sur cet appareil</p>}
 
-      {/* ma position, en deux lignes (Elisa, 2 déc.) : où en est le partage, et l'arrière-plan ; les réglages
-          s'ouvrent dans une feuille. Sous nos lieux : on la règle une fois, on consulte les lieux tous les jours. */}
-      <Titre>Ma position</Titre>
-      <MaPosition moi={moi} natif={natif} auto={autoVue} arriere={arriere} occupe={occupe} onReglages={() => setFeuille('partage')} onActiver={commencer} onArriere={(v) => void changerArriere(v)} />
-
-      {/* ce qu'on garde, et pour qui : derrière un lien, tout en bas (avant : deux lignes de texte) */}
-      <LienConfidentialite onClick={() => setFeuille('confidentialite')} className="mt-5" />
-      <p className="mt-1 px-5 text-center text-mini text-brume">Carte : © OpenStreetMap · OpenFreeMap</p>
+      {/* ce qu'on garde, et pour qui : derrière un lien, tout en bas (avant : deux lignes de texte). Les crédits de la
+          carte (© OpenStreetMap…) restent sur la carte elle-même : plus de ligne en double ici (Elisa, 3 déc.). */}
+      <LienConfidentialite onClick={() => setFeuille('confidentialite')} className="mt-6" />
+      {/* un peu d'air sous le dernier lien, pour que la barre des onglets ne le frôle pas (Elisa, 3 déc.) */}
+      <div className="h-8" aria-hidden="true" />
     </Screen>
     {/* à côté de la page (pas dedans : elle défile), pour couvrir tout l'écran */}
     {fiche && (
@@ -806,7 +814,7 @@ type Marques = Record<string, InstanceType<typeof import('maplibre-gl').Marker>>
 /** Le zoom le plus serré pour cadrer la famille : à plat, ~800 m de large ; en 3D, ~450 m (les bâtiments se voient). */
 const ZOOM_MAX = 15
 const ZOOM_MAX_3D = 15.6
-/** Quand on ne montre que nos lieux : leur nom pend sous leur point, et « Vos têtes apparaîtront ici » en bas (au-dessus
+/** Quand on ne montre que nos lieux : leur nom pend sous leur point, et « Retrouve tes proches ici » en bas (au-dessus
  *  des crédits). */
 const MARGES_LIEUX = { top: 40, bottom: 108, left: 80, right: 80 }
 /** En plein écran : la place des boutons du haut, et celle des puces du bas (« Tout le monde », chacun). */
@@ -1634,7 +1642,7 @@ export function CarteFamille({ points, moi, focus, hauteur, endroits = AUCUN, on
           <div className="pointer-events-none absolute inset-0 z-[5] flex items-center justify-center px-6">
             <div className="verre flex max-w-[260px] flex-col items-center rounded-[24px] px-5 pb-3.5 pt-4 text-center">
               <TetesAVenir />
-              <p className="mt-2.5 text-corps font-bold text-encre">Vos têtes apparaîtront ici</p>
+              <p className="mt-2.5 text-corps font-bold text-encre">Retrouve tes proches ici</p>
               <p className="mt-1 text-note text-brume">{plein ? 'Quand vous partagerez votre position.' : 'Partage ta position pour commencer.'}</p>
             </div>
           </div>
@@ -1644,7 +1652,7 @@ export function CarteFamille({ points, moi, focus, hauteur, endroits = AUCUN, on
         {!panne && !points.length && endroits.length > 0 && (
           <p className="verre pointer-events-none absolute bottom-10 left-1/2 z-[5] flex -translate-x-1/2 items-center gap-1.5 whitespace-nowrap rounded-full py-1.5 pl-2.5 pr-3.5 text-note font-semibold text-encre" style={plein ? { bottom: 'calc(var(--sab) + 44px)' } : undefined}>
             <GoutteVide size={14} />
-            Vos têtes apparaîtront ici
+            Retrouve tes proches ici
           </p>
         )}
         {/* le liseré du cadre, dans la page */}

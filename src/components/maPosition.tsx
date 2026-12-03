@@ -1,8 +1,10 @@
-// « Ma position », sur la page « Où sont mes proches ? » (Elisa, 2 déc., d'après l'interface qu'elle a envoyée) :
+// Mon partage, sur la page « Où sont mes proches ? » (Elisa, 2 déc., d'après l'interface qu'elle a envoyée) :
 // où en est mon partage, en deux lignes qui se lisent d'un coup d'œil — « Partage de position · actif… » et
-// « Partage en arrière-plan · désactivé · Activer ». Les réglages (arrêter, pour combien de temps, approximative,
-// « Bien arrivé ! ») ne sont plus étalés sur la page : ils s'ouvrent dans une feuille. Et ce qu'on garde, pour qui,
-// se lit derrière « Confidentialité et partage », tout en bas.
+// « Partage en arrière-plan ». Les réglages (arrêter, pour combien de temps, approximative, « Bien arrivé ! ») ne
+// sont plus étalés sur la page : ils s'ouvrent dans une feuille. Et ce qu'on garde, pour qui, se lit derrière
+// « Confidentialité et partage », tout en bas.
+// 3 déc. (Elisa) : plus de rubrique « Ma position » en bas de la page, qui doublait la carte sous le plan. Le partage
+// se règle à un seul endroit, sous le plan : l'invitation tant que je ne partage pas, ces deux lignes ensuite.
 import { BellRing, ChevronRight, Eye, EyeOff, History, House, LocateFixed, LocateOff, Power, RefreshCw, ShieldCheck, Users } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { select, tap } from '../lib/haptic'
@@ -82,60 +84,40 @@ function Etat({ frais, texte }: { frais: boolean; texte: string }) {
 const LIGNE = 'flex min-h-[68px] min-w-0 flex-1 items-center gap-2 py-3'
 const ACTION = 'presse flex min-h-11 shrink-0 items-center px-2.5 text-corps font-semibold text-teinte'
 
-/** Les deux lignes de « Ma position ». Je partage : la première ouvre les réglages. Je ne partage pas : « Activer »
- *  (la carte, sous le plan, le propose aussi, avec la durée). La seconde ligne n'existe que dans l'appli iPhone, la
- *  seule à suivre appli fermée : un interrupteur (Elisa, 2 déc. : « on doit pouvoir modifier le partage en
- *  arrière-plan ») — coupé, l'iPhone ne suit plus mes déplacements appli fermée ; remis, et si l'iPhone ne l'autorise
- *  pas encore (« Toujours »), il le demande, ou ouvre ses Réglages. */
-export function MaPosition({ moi, natif, auto, arriere: voulu, occupe, onReglages, onActiver, onArriere }: {
-  moi: Position | null
+/** Mon partage, quand je partage : sous le plan, à la place de l'invitation (Elisa, 3 déc.). La première ligne dit
+ *  où il en est (vert : actif ; gris : en pause ou ancien) et ouvre les réglages, où on l'arrête d'un toucher. La
+ *  seconde n'existe que dans l'appli iPhone, la seule à suivre appli fermée : un interrupteur (Elisa, 2 déc. : « on
+ *  doit pouvoir modifier le partage en arrière-plan ») — coupé, l'iPhone ne suit plus mes déplacements appli fermée ;
+ *  remis, et si l'iPhone ne l'autorise pas encore (« Toujours »), il le demande, ou ouvre ses Réglages. */
+export function MaPosition({ moi, natif, auto, arriere: voulu, onReglages, onArriere }: {
+  moi: Position
   /** dans l'appli iPhone */
   natif: boolean
   auto: Autorisation | null
   /** le partage en arrière-plan est voulu (sur ce téléphone) */
   arriere: boolean
-  /** on cherche ma position (je viens de toucher « Activer ») */
-  occupe: boolean
   onReglages: () => void
-  onActiver: () => void
   onArriere: (oui: boolean) => void
 }) {
   // en arrière-plan pour de vrai : voulu, et autorisé par l'iPhone (« Toujours »)
   const enArriere = auto === 'toujours' && voulu
   const etat = etatPartage(moi, { natif, autorisation: auto === 'toujours' && !voulu ? 'active' : auto })
   const refusee = natif && auto === 'refusee'
-  const arriere = !!moi && natif && (auto === 'active' || auto === 'toujours' || auto === 'refusee')
+  const arriere = natif && (auto === 'active' || auto === 'toujours' || auto === 'refusee')
   return (
     <div className="groupe mx-4 shadow-carte">
-      {moi ? (
-        <button type="button" onClick={() => (tap(), onReglages())} className="presse-ligne flex w-full items-center gap-3 pl-3.5 text-left">
-          <Tuile className={`transition-colors duration-300 ${etat.frais ? TEINTES.vert : TEINTES.eteint}`}>
-            <LocateFixed size={21} strokeWidth={2.4} />
-          </Tuile>
-          <span className={`${LIGNE} pr-3 ${arriere ? 'border-b border-trait' : ''}`}>
-            <span className="min-w-0 flex-1">
-              <span className="block text-corps font-semibold">Partage de position</span>
-              <Etat frais={etat.frais} texte={etat.texte} />
-            </span>
-            <ChevronRight size={18} className="shrink-0 text-pale" aria-hidden="true" />
+      <button type="button" onClick={() => (tap(), onReglages())} className="presse-ligne flex w-full items-center gap-3 pl-3.5 text-left" aria-label={`Partage de position : ${etat.texte}. Régler ou arrêter`}>
+        <Tuile className={`transition-colors duration-300 ${etat.frais ? TEINTES.vert : TEINTES.eteint}`}>
+          <LocateFixed size={21} strokeWidth={2.4} />
+        </Tuile>
+        <span className={`${LIGNE} pr-3 ${arriere ? 'border-b border-trait' : ''}`}>
+          <span className="min-w-0 flex-1">
+            <span className="block text-corps font-semibold">Partage de position</span>
+            <Etat frais={etat.frais} texte={etat.texte} />
           </span>
-        </button>
-      ) : (
-        <div className="flex items-center gap-3 pl-3.5">
-          <Tuile className={TEINTES.eteint}>
-            <LocateFixed size={21} strokeWidth={2.4} />
-          </Tuile>
-          <span className={`${LIGNE} pr-1.5`}>
-            <span className="min-w-0 flex-1">
-              <span className="block text-corps font-semibold">Partage de position</span>
-              <span className="block text-note text-brume" role="status">{occupe ? 'Je cherche ta position…' : etat.texte}</span>
-            </span>
-            <button type="button" onClick={onActiver} disabled={occupe} className={`${ACTION} disabled:opacity-40`} aria-label="Activer le partage de ma position">
-              Activer
-            </button>
-          </span>
-        </div>
-      )}
+          <ChevronRight size={18} className="shrink-0 text-pale" aria-hidden="true" />
+        </span>
+      </button>
       {arriere && (
         <div className="flex items-center gap-3 pl-3.5">
           {refusee ? (
