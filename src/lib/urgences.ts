@@ -1,8 +1,8 @@
 // Les numéros d'urgence (Elisa, 3 déc. : « pouvoir également mettre les téléphones d'urgence, genre 17, 18 »), derrière
-// le bouton « Urgences » de la Carte :
-// ceux de service-public.fr, gratuits et joignables 24 h/24. Le 114 se joint par SMS (pour qui ne peut pas parler ou
+// le bouton « Urgences » de la Carte. Ceux de service-public.fr. Les secours d'abord, le 112 en tête (« en cas de
+// doute »), puis, repliés, les autres numéros utiles. Le 114 se joint par écrit (pour qui ne peut pas parler ou
 // entendre). Le centre antipoison : celui de Paris, qu'on peut joindre de partout en France.
-import { lienAppel, lienMessage } from './telephone'
+import { lienAppel, lienMessage, numeroPropre } from './telephone'
 
 export type Urgence = {
   numero: string
@@ -11,29 +11,63 @@ export type Urgence = {
   pour: string
   /** le 114 : un SMS, pas un appel */
   sms?: boolean
-  /** la pastille : le fond, puis le texte */
+  /** la pastille : le fond, puis le texte (neutre pour les numéros utiles) */
   fond: string
   encre: string
 }
 
-export const URGENCES: readonly Urgence[] = [
-  { numero: '15', nom: 'SAMU', pour: 'Un malaise, une urgence médicale', fond: '#FDE8E8', encre: '#C9252C' },
-  { numero: '17', nom: 'Police secours', pour: 'Une agression, un vol, un danger', fond: '#E3EEFB', encre: '#1F63B6' },
-  { numero: '18', nom: 'Pompiers', pour: 'Un incendie, un accident, un blessé', fond: '#FFE9DC', encre: '#C2410C' },
-  { numero: '112', nom: 'Urgence européenne', pour: 'Partout en Europe', fond: '#FFF4CC', encre: '#8A5B00' },
-  { numero: '114', nom: 'Urgence par SMS', pour: 'Pour qui ne peut pas parler ou entendre', sms: true, fond: '#E6F4EA', encre: '#1E7A3C' },
-  { numero: '0140054848', nom: 'Centre antipoison', pour: 'Produit, plante ou médicament avalé', fond: '#F1EFF6', encre: '#5B5670' },
+const NEUTRE = { fond: '#F1EFF6', encre: '#5B5670' }
+
+/** Appeler les secours (gratuits, 24 h/24). */
+export const SECOURS: readonly Urgence[] = [
+  { numero: '112', nom: 'Urgence européenne', pour: 'En cas de doute', fond: '#FDE8E8', encre: '#C9252C' },
+  { numero: '15', nom: 'SAMU', pour: 'Urgence médicale', fond: '#FDE8E8', encre: '#C9252C' },
+  { numero: '17', nom: 'Police secours', pour: 'Danger, agression', fond: '#E3EEFB', encre: '#1F63B6' },
+  { numero: '18', nom: 'Pompiers', pour: 'Incendie, accident', fond: '#FFE9DC', encre: '#C2410C' },
+  { numero: '114', nom: 'Urgence par écrit', pour: 'Si tu ne peux pas parler ou entendre', sms: true, fond: '#E6F4EA', encre: '#1E7A3C' },
 ]
+
+/** Les autres numéros utiles (repliés sous « Autres numéros utiles »). */
+export const UTILES: readonly Urgence[] = [
+  { numero: '0140054848', nom: 'Centre antipoison', pour: 'Produit, plante ou médicament avalé', ...NEUTRE },
+  { numero: '3237', nom: 'Pharmacie de garde', pour: 'Numéro payant, 0,35 € la minute', ...NEUTRE },
+  { numero: '119', nom: 'Enfance en danger', pour: 'Un enfant en danger ou maltraité', ...NEUTRE },
+  { numero: '3018', nom: 'Harcèlement', pour: 'À l’école ou en ligne', ...NEUTRE },
+  { numero: '3919', nom: 'Violences femmes info', pour: 'Écoute et conseils, anonyme', ...NEUTRE },
+  { numero: '3114', nom: 'Prévention du suicide', pour: 'Pour soi ou pour un proche', ...NEUTRE },
+  { numero: '115', nom: 'Samu social', pour: 'Une personne à la rue', ...NEUTRE },
+]
+
+/** Tous les numéros (pour les vérifier). */
+export const URGENCES: readonly Urgence[] = [...SECOURS, ...UTILES]
 
 /** Le lien : un appel, ou Messages pour le 114 (avec, si on la connaît, l'adresse déjà écrite : « sms:114&body= »,
  *  la forme que comprend l'iPhone). */
 export const lienUrgence = (u: Urgence, texte?: string | null) =>
   u.sms ? `${lienMessage(u.numero)}${texte ? `&body=${encodeURIComponent(texte)}` : ''}` : lienAppel(u.numero)
 
-/** Ce que VoiceOver lit : « Appeler le 15, SAMU : un malaise, une urgence médicale ». */
+/** Ce que VoiceOver lit : « Appeler le 15, SAMU : urgence médicale ». */
 export function libelleUrgence(u: Urgence, affiche: string): string {
   const pour = u.pour.charAt(0).toLowerCase() + u.pour.slice(1)
   if (u.sms) return `Écrire un SMS au ${u.numero}, ${u.nom} : ${pour}`
-  if (u.numero.length <= 3) return `Appeler le ${u.numero}, ${u.nom} : ${pour}`
+  if (u.numero.length <= 4) return `Appeler le ${u.numero}, ${u.nom} : ${pour}`
   return `Appeler le ${u.nom.toLowerCase()}, ${affiche} : ${pour}`
+}
+
+/** Un point sur Plans (il s'ouvre aussi sur un téléphone qui n'est pas un iPhone, dans le navigateur). */
+export const lienCarte = (lat: number, lon: number) => `https://maps.apple.com/?ll=${lat.toFixed(5)},${lon.toFixed(5)}&q=${encodeURIComponent('Ma position')}`
+
+/** « Prévenir mes proches » : Messages s'ouvre, mes contacts d'urgence déjà en destinataires, le message écrit
+ *  (rien ne part tout seul). Plusieurs destinataires : la forme « sms://open?addresses= » de l'iPhone. */
+export function lienPrevenir(numeros: readonly string[], texte: string): string {
+  const n = numeros.map((x) => numeroPropre(x)).filter((x): x is string => !!x)
+  const corps = encodeURIComponent(texte)
+  if (n.length <= 1) return `sms:${n[0] ?? ''}&body=${corps}`
+  return `sms://open?addresses=${n.join(',')}/&body=${corps}`
+}
+
+/** Le message : « J'ai besoin d'aide. Je suis ici : 3 Rue des Lilas, 74000 Annecy https://maps… » */
+export function messagePrevenir(ici: { adresse: string | null; lat: number; lon: number } | null): string {
+  if (!ici) return 'J’ai besoin d’aide. Appelle-moi dès que tu peux.'
+  return `J’ai besoin d’aide. Je suis ici : ${ici.adresse ? `${ici.adresse} ` : ''}${lienCarte(ici.lat, ici.lon)}`
 }

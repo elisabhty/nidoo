@@ -1,19 +1,23 @@
 // « Urgences » (Elisa, 3 déc.) : un petit bouton en haut de la Carte, toujours là sans défiler, qui ouvre une feuille.
-// En haut, mon adresse à dire aux secours (la première chose que demandent le 15 ou le 18) ; dessous, les numéros,
-// chacun appelle d'un toucher (l'iPhone demande de confirmer avant de composer) ; le 114 ouvre Messages, l'adresse
-// déjà écrite. L'adresse reste sur ce téléphone : rien ne part à la famille.
-import { FlaskConical, LoaderCircle, LocateFixed, MessageCircle, Phone, Siren } from 'lucide-react'
+// Dans l'ordre : ma position (l'adresse entière, à dire aux secours, à copier ou à partager) ; les secours, le 112 en
+// tête ; mes contacts d'urgence et « Prévenir mes proches » (Messages s'ouvre, le message et ma position déjà écrits,
+// rien ne part tout seul) ; les autres numéros utiles, repliés. Chaque numéro appelle d'un toucher (l'iPhone demande
+// de confirmer avant de composer). Ma position et mes contacts restent sur ce téléphone.
+import { BellRing, BookOpen, Check, ChevronDown, ChevronRight, Copy, FlaskConical, LoaderCircle, LocateFixed, MessageCircle, Phone, Plus, RefreshCw, Share, Siren } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { adresseExacte, coordonnees, phraseSms, type AdresseExacte } from '../lib/adresseExacte'
+import { enregistrerContact, ecrireContacts, initiale, lireContacts, MAX_CONTACTS, retirerContact, roleContact, type ContactUrgence } from '../lib/contactsUrgence'
 import { endroitDe } from '../lib/endroits'
-import { select, tap } from '../lib/haptic'
-import { autorisation, lirePosition, messagePosition, POSITION_DEMO } from '../lib/localisation'
+import { select, success, tap } from '../lib/haptic'
+import { autorisation, ilYA, lirePosition, messagePosition, POSITION_DEMO } from '../lib/localisation'
+import { partagerTexte } from '../lib/share'
 import { useHome } from '../lib/store'
-import { afficherNumero } from '../lib/telephone'
-import { lienUrgence, libelleUrgence, URGENCES } from '../lib/urgences'
+import { afficherNumero, lienAppel, lienMessage, numeroValable } from '../lib/telephone'
+import { lienCarte, lienPrevenir, lienUrgence, libelleUrgence, messagePrevenir, SECOURS, UTILES, type Urgence } from '../lib/urgences'
+import { ChampNumero } from './appeler'
+import { useCopie } from './copie'
 import { IconeEndroit } from './iconeEndroit'
-import { Tuile } from './maPosition'
-import { Sheet } from './ui'
+import { Btn, Sheet, Switch, Volet } from './ui'
 
 /** Le petit bouton, en haut à droite de la Carte. */
 export function BoutonUrgences({ onClick }: { onClick: () => void }) {
@@ -31,15 +35,19 @@ export function BoutonUrgences({ onClick }: { onClick: () => void }) {
   )
 }
 
-type Ici = AdresseExacte & { lat: number; lon: number; precision: number | null }
+type Ici = AdresseExacte & { lat: number; lon: number; precision: number | null; quand: string }
+const adresseDe = (i: Ici | null) => (i ? [i.rue, i.ville].filter(Boolean).join(', ') || null : null)
 
-/** Où je suis : l'adresse entière (numéro, code postal), un de nos lieux si j'y suis, et les coordonnées. */
-function TuEsIci({ onAdresse }: { onAdresse: (a: AdresseExacte | null) => void }) {
+/** Ma position actuelle : l'adresse entière (numéro, code postal), un de nos lieux si j'y suis, les coordonnées ;
+ *  à copier ou à partager. */
+function MaPositionActuelle({ ici, setIci }: { ici: Ici | null; setIci: (i: Ici | null) => void }) {
   const { state, api } = useHome()
   const [etat, setEtat] = useState<'attente' | 'cherche' | 'ok' | 'erreur'>('attente')
-  const [ici, setIci] = useState<Ici | null>(null)
   const [erreur, setErreur] = useState('')
+  const [tour, setTour] = useState(0)
   const vivant = useRef(true)
+  const boutonCopie = useRef<HTMLButtonElement>(null)
+  const { copie, copier } = useCopie()
   useEffect(() => () => void (vivant.current = false), [])
   const chercher = async () => {
     setEtat('cherche')
@@ -47,8 +55,7 @@ function TuEsIci({ onAdresse }: { onAdresse: (a: AdresseExacte | null) => void }
       const p = api.mode === 'local' ? POSITION_DEMO : await lirePosition()
       const a = (await adresseExacte(p.lat, p.lon)) ?? { rue: p.lieu ?? null, ville: p.ville ?? null }
       if (!vivant.current) return
-      setIci({ ...a, lat: p.lat, lon: p.lon, precision: p.precision ?? null })
-      onAdresse(a.rue || a.ville ? a : null)
+      setIci({ ...a, lat: p.lat, lon: p.lon, precision: p.precision ?? null, quand: new Date().toISOString() })
       setEtat('ok')
     } catch (e) {
       if (!vivant.current) return
@@ -64,63 +71,76 @@ function TuEsIci({ onAdresse }: { onAdresse: (a: AdresseExacte | null) => void }
     })
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
   const lieu = ici ? endroitDe({ lat: ici.lat, lon: ici.lon, precision_m: ici.precision }, state.endroits) : null
+  const adresse = adresseDe(ici)
+  const texte = ici ? `${adresse ? `${adresse} ` : ''}(${coordonnees(ici.lat, ici.lon)})` : ''
+  const bouton = 'presse relative flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-[14px] bg-teinte-doux px-2 text-sous font-bold text-teinte-fonce'
 
   return (
     <section className="groupe p-4 shadow-carte" aria-labelledby="urgence-ici" aria-busy={etat === 'cherche'}>
-      <div className="flex items-start gap-3">
-        <Tuile className="bg-[#E3F1FD] text-[#2F7FD0]">
-          <LocateFixed size={21} strokeWidth={2.4} />
-        </Tuile>
-        <div className="min-w-0 flex-1" aria-live="polite">
-          <p id="urgence-ici" className="text-note font-semibold text-brume">Ton adresse, à dire aux secours</p>
-          {etat === 'ok' && ici ? (
-            <>
-              {lieu && (
-                <p className="mt-0.5 flex items-center gap-1 text-sous font-semibold text-teinte-fonce">
-                  <IconeEndroit nom={lieu.nom} size={14} /> {lieu.nom}
-                </p>
-              )}
-              {ici.rue || ici.ville ? (
-                <p className="mt-0.5 break-words text-titre3 font-bold leading-snug text-encre">
-                  {ici.rue && <span className="block">{ici.rue}</span>}
-                  {ici.ville && <span className={ici.rue ? 'block text-corps font-semibold' : 'block'}>{ici.ville}</span>}
-                </p>
-              ) : (
-                <p className="mt-0.5 text-corps font-semibold text-encre">Pas d’adresse ici : donne ta position.</p>
-              )}
-              <p className="mt-1 text-note text-brume">
-                {coordonnees(ici.lat, ici.lon)}
-                {ici.precision != null && ici.precision > 30 && <> · à {Math.round(ici.precision)} m près</>}
+      <div className="flex min-h-9 items-center gap-2">
+        <LocateFixed size={19} strokeWidth={2.4} className="shrink-0 text-[#2F7FD0]" aria-hidden="true" />
+        <h3 id="urgence-ici" className="min-w-0 flex-1 text-corps font-bold">Ma position actuelle</h3>
+        {(etat === 'ok' || etat === 'erreur') && (
+          <button type="button" onClick={() => (tap(), setTour((n) => n + 1), void chercher())} aria-label="Actualiser ma position" className="presse -mr-2 grid h-10 w-10 shrink-0 place-items-center rounded-full text-brume">
+            <RefreshCw key={tour} size={18} strokeWidth={2.4} className={tour ? 'tourne-une-fois' : ''} aria-hidden="true" />
+          </button>
+        )}
+      </div>
+      <div aria-live="polite">
+        {etat === 'ok' && ici ? (
+          <>
+            {lieu && (
+              <p className="mt-1 flex items-center gap-1 text-sous font-semibold text-teinte-fonce">
+                <IconeEndroit nom={lieu.nom} size={14} /> {lieu.nom}
               </p>
-            </>
-          ) : etat === 'cherche' ? (
-            <p className="mt-1 flex items-center gap-2 text-corps text-encre">
-              <LoaderCircle size={18} className="animate-spin text-teinte motion-reduce:animate-none" aria-hidden="true" /> Je cherche ton adresse…
+            )}
+            {ici.rue || ici.ville ? (
+              <p className="mt-0.5 break-words font-rond text-titre3 leading-snug text-encre">
+                {ici.rue && <span className="block">{ici.rue}</span>}
+                {ici.ville && <span className={ici.rue ? 'block text-corps font-semibold' : 'block'}>{ici.ville}</span>}
+              </p>
+            ) : (
+              <p className="mt-0.5 text-corps font-semibold text-encre">Pas d’adresse ici : donne ta position GPS.</p>
+            )}
+            <p className="mt-1 text-note text-brume">
+              {coordonnees(ici.lat, ici.lon)} · {ilYA(ici.quand)}
+              {ici.precision != null && ici.precision > 30 && <> · à {Math.round(ici.precision)} m près</>}
             </p>
-          ) : (
-            <>
-              {etat === 'erreur' && <p className="mt-1 text-note font-semibold text-peche-fonce">{erreur}</p>}
-              <button
-                type="button"
-                onClick={() => (tap(), void chercher())}
-                className="presse mt-2 flex min-h-11 items-center gap-2 rounded-full bg-teinte-doux px-4 text-sous font-bold text-teinte-fonce"
-              >
-                <LocateFixed size={17} strokeWidth={2.4} aria-hidden="true" /> {etat === 'erreur' ? 'Réessayer' : 'Afficher mon adresse'}
+            <div className="mt-3 flex gap-2">
+              <button ref={boutonCopie} type="button" onClick={() => void copier(texte, boutonCopie.current)} className={bouton}>
+                {copie ? <Check size={17} strokeWidth={3} aria-hidden="true" /> : <Copy size={17} strokeWidth={2.4} aria-hidden="true" />}
+                <span key={copie ? 'oui' : 'non'} className="anim-entre">{copie ? 'Copiée' : 'Copier'}</span>
               </button>
-            </>
-          )}
-        </div>
+              <button type="button" onClick={() => (tap(), void partagerTexte(`Je suis ici : ${adresse ? `${adresse} ` : ''}${lienCarte(ici.lat, ici.lon)}`))} className={bouton}>
+                <Share size={17} strokeWidth={2.4} aria-hidden="true" /> Partager
+              </button>
+            </div>
+          </>
+        ) : etat === 'cherche' ? (
+          <p className="mt-1 flex items-center gap-2 text-corps text-encre">
+            <LoaderCircle size={18} className="animate-spin text-teinte motion-reduce:animate-none" aria-hidden="true" /> Je cherche ton adresse…
+          </p>
+        ) : (
+          <>
+            <p className={`mt-1 text-note ${etat === 'erreur' ? 'font-semibold text-peche-fonce' : 'text-brume'}`}>
+              {etat === 'erreur' ? erreur : 'Ton adresse exacte, à dire aux secours.'}
+            </p>
+            <button type="button" onClick={() => (tap(), void chercher())} className="presse mt-2.5 flex min-h-11 items-center gap-2 rounded-full bg-teinte-doux px-4 text-sous font-bold text-teinte-fonce">
+              <LocateFixed size={17} strokeWidth={2.4} aria-hidden="true" /> {etat === 'erreur' ? 'Réessayer' : 'Afficher ma position'}
+            </button>
+          </>
+        )}
       </div>
     </section>
   )
 }
 
-/** Les numéros, une ligne chacun. */
-function ListeUrgences({ sms }: { sms: string | null }) {
+/** Une liste de numéros, une ligne chacun. */
+function ListeNumeros({ liste, sms }: { liste: readonly Urgence[]; sms?: string | null }) {
   return (
-    <div className="groupe mt-4 shadow-carte">
-      {URGENCES.map((u, i) => {
-        const court = u.numero.length <= 3
+    <>
+      {liste.map((u, i) => {
+        const court = u.numero.length <= 4
         const affiche = afficherNumero(u.numero)
         return (
           <a
@@ -131,35 +151,207 @@ function ListeUrgences({ sms }: { sms: string | null }) {
             className="presse-ligne flex w-full items-center gap-3 pl-3.5 text-left"
           >
             <span
-              className="flex h-[42px] w-[42px] shrink-0 items-center justify-center rounded-[13px] font-rond font-extrabold"
-              style={{ background: u.fond, color: u.encre, fontSize: u.numero.length > 2 ? 16 : 19 }}
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[13px] font-rond font-extrabold"
+              style={{ background: u.fond, color: u.encre, fontSize: u.numero.length > 3 ? 14 : u.numero.length > 2 ? 16 : 19 }}
               aria-hidden="true"
             >
               {court ? u.numero : <FlaskConical size={20} strokeWidth={2.3} />}
             </span>
-            <span className={`flex min-w-0 flex-1 items-center gap-2 py-2.5 pr-3.5 ${i < URGENCES.length - 1 ? 'border-b border-trait' : ''}`}>
+            <span className={`flex min-w-0 flex-1 items-center gap-2 py-2.5 pr-3.5 ${i < liste.length - 1 ? 'border-b border-trait' : ''}`}>
               <span className="min-w-0 flex-1">
                 <span className="block break-words text-corps font-semibold">{u.nom}</span>
                 <span className="block break-words text-note text-brume">{court ? u.pour : `${affiche} · ${u.pour}`}</span>
               </span>
-              <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${u.sms ? 'bg-[#E3EEFB] text-[#2F7FD0]' : 'bg-vert-doux text-vert-fonce'}`} aria-hidden="true">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-vert-doux text-vert-fonce" aria-hidden="true">
                 {u.sms ? <MessageCircle size={16} strokeWidth={2.5} /> : <Phone size={16} strokeWidth={2.5} />}
               </span>
             </span>
           </a>
         )
       })}
+    </>
+  )
+}
+
+/** Ajouter ou modifier un contact d'urgence : un nom, un numéro (ou un proche de la famille qui a donné le sien). */
+function ContactSheet({ contact, rang, nombre, onFini, onClose }: {
+  contact: ContactUrgence | null
+  rang: number
+  nombre: number
+  onFini: (c: ContactUrgence | null, principal: boolean) => void
+  onClose: () => void
+}) {
+  const { state } = useHome()
+  const [nom, setNom] = useState(contact?.nom ?? '')
+  const [numero, setNumero] = useState(contact?.numero ?? '')
+  const [principal, setPrincipal] = useState(contact ? rang === 0 : nombre === 0)
+  const proches = state.members.filter((m) => m.id !== state.me.id && m.telephone && numeroValable(m.telephone))
+  const pret = !!nom.trim() && numeroValable(numero)
+  const enregistrer = () => {
+    if (!pret) return
+    success()
+    onFini({ id: contact?.id ?? `c${Date.now().toString(36)}`, nom: nom.trim(), numero }, principal)
+  }
+  return (
+    <Sheet
+      title={contact ? 'Modifier le contact' : 'Nouveau contact'}
+      onClose={onClose}
+      cacherBasAuClavier
+      footer={<Btn onClick={enregistrer} manque={!nom.trim() ? 'son nom' : !numeroValable(numero) ? 'son numéro' : null}><Check size={18} strokeWidth={2.6} /> Enregistrer</Btn>}
+    >
+      {proches.length > 0 && !contact && (
+        <div className="mb-4">
+          <p className="mb-1.5 px-1 text-note font-semibold text-brume">Dans la famille</p>
+          <div className="flex flex-wrap gap-1.5">
+            {proches.map((m) => (
+              <button key={m.id} type="button" aria-pressed={numero === m.telephone} onClick={() => (select(), setNom(m.display_name), setNumero(m.telephone ?? ''))} className={`presse min-h-10 rounded-full px-3.5 text-sous font-semibold ${numero === m.telephone ? 'bg-teinte text-white' : 'bg-carte text-encre shadow-carte'}`}>
+                {m.display_name}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+      <label htmlFor="contact-urgence-nom" className="mb-1.5 block px-1 text-corps font-semibold text-encre">Son nom</label>
+      <input
+        id="contact-urgence-nom"
+        value={nom}
+        onChange={(e) => setNom(e.target.value)}
+        maxLength={40}
+        autoComplete="name"
+        enterKeyHint="next"
+        placeholder="Ex. : Maman, Julie (voisine)"
+        className="h-[52px] w-full rounded-[14px] border border-[#E3DFEB] bg-carte px-4 text-corps text-encre outline-none placeholder:text-brume focus:border-teinte focus:ring-2 focus:ring-teinte/15"
+      />
+      <div className="mt-4">
+        <ChampNumero valeur={numero} onChange={setNumero} label="Son numéro" />
+      </div>
+      <div className="mt-4 flex min-h-[52px] items-center justify-between gap-3 rounded-[14px] bg-carte px-4">
+        <span className="text-corps">Contact principal</span>
+        <Switch on={principal} onChange={setPrincipal} label="Contact principal" />
+      </div>
+      {contact && (
+        <button type="button" onClick={() => (tap(), onFini(null, false))} className="presse mx-auto mt-4 flex min-h-11 items-center px-3 text-sous font-semibold text-rouge">
+          Retirer ce contact
+        </button>
+      )}
+    </Sheet>
+  )
+}
+
+/** Mes contacts d'urgence, sur ce téléphone ; « Gérer » : toucher un contact le modifie. */
+function MesContacts({ contacts, setContacts }: { contacts: ContactUrgence[]; setContacts: (l: ContactUrgence[]) => void }) {
+  const [gerer, setGerer] = useState(false)
+  const [fiche, setFiche] = useState<{ c: ContactUrgence | null; rang: number } | null>(null)
+  const fini = (c: ContactUrgence | null, principal: boolean) => {
+    const avant = fiche
+    setFiche(null)
+    if (!avant) return
+    const liste = c ? enregistrerContact(contacts, c, principal) : avant.c ? retirerContact(contacts, avant.c.id) : contacts
+    setContacts(liste)
+    if (!liste.length) setGerer(false)
+  }
+  return (
+    <section className="mt-5" aria-labelledby="mes-contacts-urgence">
+      <div className="mb-2 flex items-center justify-between gap-2 px-1">
+        <h3 id="mes-contacts-urgence" className="font-rond text-titre3">Mes contacts d’urgence</h3>
+        {contacts.length > 0 && (
+          <button type="button" onClick={() => (tap(), setGerer((g) => !g))} aria-pressed={gerer} className="presse -my-2 -mr-2 min-h-11 px-2 text-sous font-semibold text-teinte-fonce">
+            {gerer ? 'OK' : 'Gérer'}
+          </button>
+        )}
+      </div>
+      <div className="groupe shadow-carte">
+        {contacts.map((c, i) => (
+          <div key={c.id} className="flex items-center gap-3 border-b border-trait pl-3.5">
+            <span className={`grid h-11 w-11 shrink-0 place-items-center rounded-full font-rond text-corps font-extrabold ${i === 0 ? 'bg-[#F6E3EE] text-[#8E3B67]' : 'bg-[#E3E8F6] text-[#3B4F8E]'}`} aria-hidden="true">
+              {initiale(c.nom)}
+            </span>
+            {gerer ? (
+              <button type="button" onClick={() => (tap(), setFiche({ c, rang: i }))} aria-label={`Modifier ${c.nom}`} className="presse-ligne flex min-h-[60px] min-w-0 flex-1 items-center gap-2 pr-3.5 text-left">
+                <span className="min-w-0 flex-1">
+                  <span className="block break-words text-corps font-semibold">{c.nom}</span>
+                  <span className="block text-note text-brume">{roleContact(i)} · {afficherNumero(c.numero)}</span>
+                </span>
+                <ChevronRight size={17} strokeWidth={2.5} className="shrink-0 text-brume" aria-hidden="true" />
+              </button>
+            ) : (
+              <>
+                <span className="min-w-0 flex-1 py-2.5">
+                  <span className="block break-words text-corps font-semibold">{c.nom}</span>
+                  <span className="block text-note text-brume">{roleContact(i)}</span>
+                </span>
+                <a href={lienMessage(c.numero)} onClick={() => tap()} aria-label={`Écrire un message à ${c.nom}`} className="presse grid h-11 w-10 shrink-0 place-items-center text-teinte">
+                  <MessageCircle size={20} strokeWidth={2.4} aria-hidden="true" />
+                </a>
+                <a href={lienAppel(c.numero)} onClick={() => tap()} aria-label={`Appeler ${c.nom}`} className="presse mr-2 grid h-11 w-10 shrink-0 place-items-center text-vert-fonce">
+                  <Phone size={20} strokeWidth={2.4} aria-hidden="true" />
+                </a>
+              </>
+            )}
+          </div>
+        ))}
+        {contacts.length < MAX_CONTACTS ? (
+          <button type="button" onClick={() => (tap(), setFiche({ c: null, rang: contacts.length }))} className="presse-ligne flex min-h-[52px] w-full items-center gap-2.5 px-3.5 text-left text-corps font-semibold text-teinte-fonce">
+            <Plus size={19} strokeWidth={2.6} aria-hidden="true" /> Ajouter un contact
+          </button>
+        ) : (
+          <p className="px-3.5 py-3 text-note text-brume">Cinq contacts au plus.</p>
+        )}
+      </div>
+      {!contacts.length && <p className="mt-1.5 px-1 text-note text-brume">Les personnes à prévenir d’un toucher. Elles restent sur ce téléphone.</p>}
+      {fiche && <ContactSheet contact={fiche.c} rang={fiche.rang} nombre={contacts.length} onFini={fini} onClose={() => setFiche(null)} />}
+    </section>
+  )
+}
+
+/** Les autres numéros utiles : une ligne qui se déplie. */
+function AutresNumeros() {
+  const [ouvert, setOuvert] = useState(false)
+  return (
+    <div className="groupe mt-3 shadow-carte">
+      <button type="button" onClick={() => (tap(), setOuvert((o) => !o))} aria-expanded={ouvert} aria-controls="autres-numeros" className="presse-ligne flex min-h-[52px] w-full items-center gap-2.5 px-3.5 text-left">
+        <BookOpen size={19} strokeWidth={2.3} className="shrink-0 text-teinte" aria-hidden="true" />
+        <span className="min-w-0 flex-1 text-corps">Autres numéros utiles</span>
+        <ChevronDown size={18} strokeWidth={2.4} className={`shrink-0 text-brume transition-transform duration-300 ${ouvert ? 'rotate-180' : ''}`} aria-hidden="true" />
+      </button>
+      <Volet ouvert={ouvert}>
+        <div id="autres-numeros" className="border-t border-trait">
+          <ListeNumeros liste={UTILES} />
+        </div>
+      </Volet>
     </div>
   )
 }
 
 export function UrgencesSheet({ onClose }: { onClose: () => void }) {
-  const [adresse, setAdresse] = useState<AdresseExacte | null>(null)
+  const [ici, setIci] = useState<Ici | null>(null)
+  const [contacts, setContactsEtat] = useState<ContactUrgence[]>(lireContacts)
+  const setContacts = (l: ContactUrgence[]) => (setContactsEtat(l), ecrireContacts(l))
+  const adresse = adresseDe(ici)
+  const prevenir = lienPrevenir(contacts.map((c) => c.numero), messagePrevenir(ici ? { adresse, lat: ici.lat, lon: ici.lon } : null))
   return (
     <Sheet title="Urgences" onClose={onClose}>
-      <TuEsIci onAdresse={setAdresse} />
-      <ListeUrgences sms={phraseSms(adresse)} />
-      <p className="mt-2 px-1 text-note text-brume">Le 15, 17, 18, 112 et 114 sont gratuits, 24 h/24.</p>
+      <MaPositionActuelle ici={ici} setIci={setIci} />
+
+      <h3 className="mb-2 mt-5 px-1 font-rond text-titre3">Appeler les secours</h3>
+      <div className="groupe shadow-carte">
+        <ListeNumeros liste={SECOURS} sms={phraseSms(ici)} />
+      </div>
+
+      <MesContacts contacts={contacts} setContacts={setContacts} />
+      {contacts.length > 0 && (
+        <a
+          href={prevenir}
+          onClick={() => tap()}
+          aria-label={`Prévenir mes proches : un message à ${contacts.map((c) => c.nom).join(', ')}${ici ? ', avec ma position' : ''}`}
+          className="presse ios-primary mt-3 flex min-h-[52px] w-full items-center justify-center gap-2 rounded-full text-corps font-bold text-white"
+        >
+          <BellRing size={19} strokeWidth={2.4} aria-hidden="true" /> Prévenir mes proches
+        </a>
+      )}
+
+      <AutresNumeros />
+      <p className="mt-3 px-1 text-center text-note text-brume">Les secours sont gratuits, 24 h/24. NIDOO ne les remplace pas.</p>
     </Sheet>
   )
 }

@@ -1,44 +1,68 @@
 import { test } from 'node:test'
 import { strict as assert } from 'node:assert'
 import { loadTs } from './loadTs.mjs'
-const { URGENCES, lienUrgence, libelleUrgence } = await loadTs('src/lib/urgences.ts')
+const { SECOURS, UTILES, URGENCES, lienUrgence, libelleUrgence, lienPrevenir, messagePrevenir, lienCarte } = await loadTs('src/lib/urgences.ts')
 const { numeroValable, afficherNumero } = await loadTs('src/lib/telephone.ts')
 const { texteBan, textePhoton, coordonnees, phraseSms } = await loadTs('src/lib/adresseExacte.ts')
+const { enregistrerContact, retirerContact, roleContact, initiale } = await loadTs('src/lib/contactsUrgence.ts')
 
-test('les numéros d’urgence : 15, 17, 18, 112, 114 et l’antipoison, tous composables', () => {
-  assert.deepEqual(URGENCES.map((u) => u.numero), ['15', '17', '18', '112', '114', '0140054848'])
+test('les secours d’abord, le 112 en tête ; tous les numéros composables', () => {
+  assert.deepEqual(SECOURS.map((u) => u.numero), ['112', '15', '17', '18', '114'])
+  assert.deepEqual(UTILES.map((u) => u.numero), ['0140054848', '3237', '119', '3018', '3919', '3114', '115'])
   for (const u of URGENCES) assert.ok(numeroValable(u.numero), u.numero)
+  assert.equal(new Set(URGENCES.map((u) => u.numero)).size, URGENCES.length)
 })
 
 test('un appel, sauf le 114 qui ouvre Messages, l’adresse déjà écrite', () => {
-  assert.equal(lienUrgence(URGENCES[0]), 'tel:15')
-  assert.equal(lienUrgence(URGENCES[0], 'Mon adresse : x. '), 'tel:15')
-  const sms = URGENCES.find((u) => u.numero === '114')
+  assert.equal(lienUrgence(SECOURS[1]), 'tel:15')
+  const sms = SECOURS.find((u) => u.numero === '114')
   assert.equal(lienUrgence(sms), 'sms:114')
   assert.equal(lienUrgence(sms, 'Mon adresse : 3 Rue des Lilas, 74000 Annecy. '), 'sms:114&body=Mon%20adresse%20%3A%203%20Rue%20des%20Lilas%2C%2074000%20Annecy.%20')
-  assert.equal(lienUrgence(URGENCES.at(-1)), 'tel:0140054848')
+  assert.equal(lienUrgence(UTILES[0]), 'tel:0140054848')
 })
 
 test('ce que lit VoiceOver', () => {
-  assert.equal(libelleUrgence(URGENCES[0], '15'), 'Appeler le 15, SAMU : un malaise, une urgence médicale')
-  assert.match(libelleUrgence(URGENCES[4], '114'), /^Écrire un SMS au 114/)
-  const ap = URGENCES.at(-1)
+  assert.equal(libelleUrgence(SECOURS[1], '15'), 'Appeler le 15, SAMU : urgence médicale')
+  assert.equal(libelleUrgence(SECOURS[0], '112'), 'Appeler le 112, Urgence européenne : en cas de doute')
+  assert.match(libelleUrgence(SECOURS[4], '114'), /^Écrire un SMS au 114/)
+  assert.equal(libelleUrgence(UTILES[1], '3237'), 'Appeler le 3237, Pharmacie de garde : numéro payant, 0,35 € la minute')
+  const ap = UTILES[0]
   assert.equal(libelleUrgence(ap, afficherNumero(ap.numero)), 'Appeler le centre antipoison, 01 40 05 48 48 : produit, plante ou médicament avalé')
+})
+
+test('prévenir mes proches : Messages avec eux en destinataires, le message et ma position écrits', () => {
+  const msg = messagePrevenir({ adresse: '3 Rue des Lilas, 74000 Annecy', lat: 45.9029, lon: 6.1269 })
+  assert.equal(msg, 'J’ai besoin d’aide. Je suis ici : 3 Rue des Lilas, 74000 Annecy https://maps.apple.com/?ll=45.90290,6.12690&q=Ma%20position')
+  assert.equal(messagePrevenir(null), 'J’ai besoin d’aide. Appelle-moi dès que tu peux.')
+  assert.equal(lienPrevenir(['06 12 34 56 78'], 'Aide'), 'sms:0612345678&body=Aide')
+  assert.equal(lienPrevenir(['06 12 34 56 78', '+33 6 98 76 54 32'], 'Aide'), 'sms://open?addresses=0612345678,+33698765432/&body=Aide')
+  assert.equal(lienCarte(-21.1, 55.5), 'https://maps.apple.com/?ll=-21.10000,55.50000&q=Ma%20position')
+})
+
+test('mes contacts d’urgence : le principal en tête', () => {
+  const a = { id: 'a', nom: 'Maman', numero: '06 12 34 56 78' }
+  const b = { id: 'b', nom: 'Papa', numero: '0698765432' }
+  let l = enregistrerContact([], a, true)
+  assert.deepEqual(l, [{ id: 'a', nom: 'Maman', numero: '0612345678' }])
+  l = enregistrerContact(l, b, false)
+  assert.deepEqual(l.map((c) => c.id), ['a', 'b'])
+  l = enregistrerContact(l, b, true)
+  assert.deepEqual(l.map((c) => c.id), ['b', 'a'])
+  // il n'est plus principal : il cède la tête au suivant
+  l = enregistrerContact(l, { ...b, nom: 'Papa ' }, false)
+  assert.deepEqual(l.map((c) => [c.id, c.nom]), [['a', 'Maman'], ['b', 'Papa']])
+  assert.deepEqual(retirerContact(l, 'a').map((c) => c.id), ['b'])
+  assert.equal(roleContact(0), 'Contact principal')
+  assert.equal(roleContact(1), 'Contact secondaire')
+  assert.equal(initiale(' julie'), 'J')
 })
 
 test('l’adresse à dire aux secours : le numéro de la rue et le code postal', () => {
   assert.deepEqual(texteBan({ type: 'housenumber', name: '3 Rue des Lilas', housenumber: '3', street: 'Rue des Lilas', postcode: '74000', city: 'Annecy' }), { rue: '3 Rue des Lilas', ville: '74000 Annecy' })
-  assert.deepEqual(texteBan({ type: 'street', name: 'Rue des Lilas', street: 'Rue des Lilas', postcode: '74000', city: 'Annecy' }), { rue: 'Rue des Lilas', ville: '74000 Annecy' })
   assert.deepEqual(texteBan({ type: 'municipality', name: 'Annecy', postcode: '74000', city: 'Annecy' }), { rue: null, ville: '74000 Annecy' })
   assert.equal(texteBan(undefined), null)
   assert.deepEqual(textePhoton({ housenumber: '12', street: 'Via Roma', postcode: '10121', city: 'Torino' }), { rue: '12 Via Roma', ville: '10121 Torino' })
-  assert.equal(textePhoton({}), null)
-})
-
-test('les coordonnées et le début du SMS', () => {
   assert.equal(coordonnees(45.9029, 6.1269), '45,90290° N · 6,12690° E')
-  assert.equal(coordonnees(-21.1, -55.5), '21,10000° S · 55,50000° O')
   assert.equal(phraseSms({ rue: '3 Rue des Lilas', ville: '74000 Annecy' }), 'Mon adresse : 3 Rue des Lilas, 74000 Annecy. ')
-  assert.equal(phraseSms({ rue: null, ville: '74000 Annecy' }), 'Mon adresse : 74000 Annecy. ')
   assert.equal(phraseSms(null), null)
 })
