@@ -24,6 +24,7 @@ import sys
 
 import numpy as np
 from PIL import Image
+from scipy import ndimage
 
 RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ENTRE = 4  # lignes noires entre les couleurs et la transparence
@@ -82,17 +83,38 @@ def detourer(rgb, fond, fond_cb, fond_cr):
     exces = g - np.maximum(r, b)
     part = exces / np.maximum(g, 1)
     fond_vert = np.clip((part - 0.12) / 0.22, 0, 1) * np.clip((exces - 8) / 24, 0, 1)
-    a = np.minimum(a, 1 - fond_vert)
-    a[a < 0.04] = 0
-    # bords : on retire la part de vert mélangée à la fourrure (là où le fond n'est pas dans l'ombre)
     lum = 0.299 * r + 0.587 * g + 0.114 * b
     lum_fond = 0.299 * fond[0] + 0.587 * fond[1] + 0.114 * fond[2]
-    m = (a > 0.12) & (a < 0.98) & (lum > lum_fond * 0.75)
+    # … mais seulement autour de lui (Elisa, 3 déc. : « les ombres floues, parfois elles sont les mêmes sur le
+    # visage », le pingouin) : sur sa tête noire et brillante, le reflet du fond vert fait des taches vert sombre. Une
+    # zone vert sombre entourée par l'animal fait partie de lui : elle reste, et perd seulement son reflet vert. Ne
+    # part que ce qui touche le bord de l'image (le fond et ses ombres), ou un trou d'un vert aussi clair que le fond
+    # (l'espace entre une aile et le corps)
+    sombre = (fond_vert > 0.5) & (a > 0.5)
+    candidat = (a < 0.5) | sombre
+    zones, n = ndimage.label(candidat)
+    if n:
+        bord = np.unique(np.concatenate([zones[0], zones[-1], zones[:, 0], zones[:, -1]]))
+        clair = ndimage.mean(lum, zones, index=np.arange(1, n + 1)) > lum_fond * 0.7
+        dehors = np.zeros(n + 1, bool)
+        dehors[bord] = True
+        dehors[1:] |= clair
+        dehors[0] = False
+        dedans = candidat & ~dehors[zones]
+        # avec son pourtour flou (sinon un anneau à moitié transparent)
+        dedans = ndimage.binary_dilation(dedans, iterations=8) & ~(candidat & dehors[zones])
+    else:
+        dedans = np.zeros_like(candidat)
+    a = np.where(dedans, 1.0, np.minimum(a, 1 - fond_vert))
+    a[a < 0.04] = 0
+    # bords : on retire la part de vert mélangée à la fourrure (là où le fond n'est pas dans l'ombre)
+    m = (a > 0.12) & (a < 0.98) & (lum > lum_fond * 0.75) & ~dedans
     c = f.copy()
     c[m] = (f[m] - (1 - a[m, None]) * fond) / a[m, None]
     c = np.clip(c, 0, 255)
-    # reflet vert : le vert ne dépasse jamais le plus fort du rouge et du bleu
+    # reflet vert : le vert ne dépasse jamais le plus fort du rouge et du bleu ; sur lui, entre les deux
     c[..., 1] = np.minimum(c[..., 1], np.maximum(c[..., 0], c[..., 2]) + 4)
+    c[..., 1] = np.where(dedans, np.minimum(c[..., 1], (c[..., 0] + c[..., 2]) / 2 + 3), c[..., 1])
     return c, a
 
 
