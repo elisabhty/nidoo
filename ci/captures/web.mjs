@@ -66,7 +66,7 @@ await essai('organiser', async () => {
 
 await essai('mois', async () => {
   await vue('Mois').click()
-  await bouton(/jeudi 25 décembre/).first().click()
+  await bouton(/vendredi 25 décembre/).first().click()
   await photo('1-mois-decembre')
   await defiler(420)
   await photo('2-mois-decembre-le-25')
@@ -87,13 +87,13 @@ await essai('semaine', async () => {
 
 await essai('choix-date', async () => {
   await vue('Mois').click()
-  await bouton(/jeudi 25 décembre/).first().click()
+  await bouton(/vendredi 25 décembre/).first().click()
   await defiler(420)
-  await bouton(/Ajouter un événement le jeudi 25 décembre/).first().click()
+  await bouton(/Ajouter un événement le vendredi 25 décembre/).first().click()
   await pause(900)
   await page.locator('[aria-label^="Changer la date"], [aria-label="Autre date"]').first().click()
   await photo('6-choisir-une-date')
-  await page.getByRole('dialog', { name: 'Choisir une date' }).getByRole('button', { name: /jeudi 25 décembre/ }).click()
+  await page.getByRole('dialog', { name: 'Choisir une date' }).getByRole('button', { name: /vendredi 25 décembre/ }).click()
   await photo('7-choisir-une-date-noel')
 })
 
