@@ -1,5 +1,5 @@
-import { AlignLeft, Bell, Cake, CalendarClock, CalendarDays, CalendarPlus, Camera, Check, Plus, ChevronDown, ChevronRight, Clock, X, Frame, Images, ListChecks, MapPin, Mic, PenLine, Phone, Repeat, Share, SlidersHorizontal, Sticker as StickerIcon, Timer, Trash2, Undo2, Users } from 'lucide-react'
-import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react'
+import { AlignLeft, Bell, Cake, CalendarClock, CalendarDays, CalendarPlus, Camera, Check, Plus, ChevronDown, ChevronRight, Clock, Ellipsis, X, Frame, Images, ListChecks, MapPin, Mic, PenLine, Phone, Repeat, Share, SlidersHorizontal, Sticker as StickerIcon, Timer, Trash2, Undo2, Users } from 'lucide-react'
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { attentionsEnAttente } from '../lib/attentions'
 import { rebond } from '../lib/rebond'
 import { moodOf, MOODS, THOUGHTS, thoughtOf } from '../lib/data'
@@ -9,7 +9,8 @@ import { feel, select, success, tap, warn } from '../lib/haptic'
 import { useHome } from '../lib/store'
 import { partagerTexte } from '../lib/share'
 import { ouvrirLieu } from '../lib/plans'
-import { actionsAPreparer, useLienTaches } from '../lib/lienTaches'
+import { useLienTaches } from '../lib/lienTaches'
+import { quandCourt } from '../lib/quandEvenement'
 import { ChampLieu } from './champLieu'
 import { useDictee } from '../lib/dictee'
 import { IconeEndroit } from './iconeEndroit'
@@ -799,11 +800,15 @@ export function WhoList({ ids }: { ids: string[] }) {
 /** Nouvel événement ; « day » : le jour touché dans la vue de la semaine. */
 /** Ajouter un événement, ou en modifier un (titre, type, jour, heure, lieu, qui, détails : tout se change). */
 /** `titre0`, `qui0` : un événement déjà amorcé (« l'anniversaire de Léa », depuis l'agenda ou l'accueil). */
-export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, titre0 = '', qui0 = [] }: { onClose: () => void; day?: Date; kind?: EventKind; event?: FamEvent; titre0?: string; qui0?: string[] }) {
+/** `modele` : « Dupliquer » (Elisa, 3 déc.) : la fiche remplie comme lui, enregistrée comme un nouvel événement ;
+ *  `prep0` : ses choses à préparer, reprises dans la liste de préparation. */
+export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele, prep0 = [], titre0 = '', qui0 = [] }: { onClose: () => void; day?: Date; kind?: EventKind; event?: FamEvent; modele?: FamEvent; prep0?: string[]; titre0?: string; qui0?: string[] }) {
   const { state, run, api, toast } = useHome()
-  const [title, setTitle] = useState(event?.title ?? titre0)
-  const [kind, setKind] = useState<EventKind>(event?.kind ?? kind0)
-  const [sticker,setSticker] = useState<string|null>(event?.sticker ?? null)
+  // ce qui remplit la fiche : l'événement qu'on modifie, ou celui qu'on duplique
+  const base = event ?? modele
+  const [title, setTitle] = useState(base?.title ?? titre0)
+  const [kind, setKind] = useState<EventKind>(base?.kind ?? kind0)
+  const [sticker,setSticker] = useState<string|null>(base?.sticker ?? null)
   const [stickersOpen,setStickersOpen] = useState(false)
   const [busy,setBusy] = useState(false)
   // une fiche courte (Elisa, 3 déc. : « créer un événement sans faire défiler ») : une seule partie dépliée à la fois
@@ -813,24 +818,24 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, titre0 
   // mon rappel (sur ce téléphone) et la liste de préparation (des choses à faire liées à l'événement)
   const [rappel, setRappel] = useState<RappelEvt | null>(() => rappelDe(event?.id))
   const peutPreparer = useLienTaches(api, state.items)
-  const [prep, setPrep] = useState<string[]>([])
+  const [prep, setPrep] = useState<string[]>(prep0)
   const [prepTexte, setPrepTexte] = useState('')
-  const first = event ? new Date(event.starts_at) : (day ?? new Date(Date.now() + 86400000))
+  const first = base ? new Date(base.starts_at) : (day ?? new Date(Date.now() + 86400000))
   const pad = (n: number) => String(n).padStart(2, '0')
   const [date, setDate] = useState(`${first.getFullYear()}-${pad(first.getMonth() + 1)}-${pad(first.getDate())}`)
   // « Toute la journée » se voit (avant, une case d'heure vide ne disait rien) ; un rendez-vous a une heure
-  const [journee, setJournee] = useState(event ? event.all_day : categorieDe(kind0).journee)
+  const [journee, setJournee] = useState(base ? base.all_day : categorieDe(kind0).journee)
   // un week-end, des vacances : plusieurs jours d'affilée (des vacances le sont au départ)
-  const [plusieurs, setPlusieurs] = useState(event ? !!event.ends_on : !!categorieDe(kind0).plusieurs)
-  const [fin, setFin] = useState(event?.ends_on ?? '')
+  const [plusieurs, setPlusieurs] = useState(base ? !!base.ends_on : !!categorieDe(kind0).plusieurs)
+  const [fin, setFin] = useState(base?.ends_on ?? '')
   // « Répéter » : jamais, chaque jour, chaque semaine… (les rythmes en plus attendent la colonne repete)
   const repOk = useRepetitions(api, state.events)
-  const [rep, setRep] = useState<Repete | null>(event && event.kind !== 'anniversaire' ? repeteDe(event) : (categorieDe(kind0).repete ?? null))
+  const [rep, setRep] = useState<Repete | null>(base && base.kind !== 'anniversaire' ? repeteDe(base) : (categorieDe(kind0).repete ?? null))
   const repTouchee = useRef(false)
-  const [time, setTime] = useState(event && !event.all_day ? `${pad(first.getHours())}:${pad(first.getMinutes())}` : categorieDe(kind0).heures[0])
-  const [description, setDescription] = useState(event?.description ?? '')
-  const [lieu, setLieu] = useState(event?.lieu ?? '')
-  const [who, setWho] = useState<string[]>(event?.members ?? qui0)
+  const [time, setTime] = useState(base && !base.all_day ? `${pad(first.getHours())}:${pad(first.getMinutes())}` : categorieDe(kind0).heures[0])
+  const [description, setDescription] = useState(base?.description ?? '')
+  const [lieu, setLieu] = useState(base?.lieu ?? '')
+  const [who, setWho] = useState<string[]>(base?.members ?? qui0)
   const birthday = kind === 'anniversaire'
   // le calendrier de l'appli (plus celui de l'iPhone) : pour le jour, ou pour la fin
   const [calendrier, setCalendrier] = useState<null | 'date' | 'fin'>(null)
@@ -842,9 +847,9 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, titre0 
   const lieuxConnus = useMemo(() => [...new Set([...state.events].sort((a, b) => b.starts_at.localeCompare(a.starts_at)).map((e) => e.lieu?.trim()).filter((x): x is string => !!x))], [state.events])
   // l'heure, « toute la journée » et « plusieurs jours » suivent la catégorie (9h00 pour un rendez-vous, 12h00 pour un
   // repas, des vacances sur plusieurs jours), tant qu'on ne les a pas choisis soi-même
-  const heureTouchee = useRef(!!event)
+  const heureTouchee = useRef(!!base)
   const journeeTouchee = useRef(false)
-  const plusieursTouche = useRef(!!event?.ends_on)
+  const plusieursTouche = useRef(!!base?.ends_on)
   const changeKind = (k: EventKind) => {
     const c = categorieDe(k)
     setKind(k)
@@ -860,7 +865,7 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, titre0 
     }
     if (!heureTouchee.current) setTime(c.heures[0])
     // une activité revient chaque semaine (tant qu'on n'a pas choisi soi-même)
-    if (!repTouchee.current && !event) setRep(c.repete ?? null)
+    if (!repTouchee.current && !base) setRep(c.repete ?? null)
   }
   const choisirHeure = (h: string) => {
     heureTouchee.current = true
@@ -1280,9 +1285,9 @@ function OptionEvt({ icone: I, label, valeur, ouvert, onToggle, children }: { ic
 function ActionEvt({ icone: I, label, onClick }: { icone: typeof CalendarPlus; label: string; onClick: () => void }) {
   const [n, setN] = useState(0)
   return (
-    <button type="button" className="presse flex min-w-0 flex-col items-center gap-1.5 rounded-[18px] bg-carte px-1 pb-2.5 pt-3 text-note font-semibold text-teinte-fonce shadow-carte" onClick={() => (tap(), setN((x) => x + 1), onClick())}>
-      <span key={n} className={`flex h-10 w-10 items-center justify-center rounded-full bg-teinte-doux ${n ? 'saut' : ''}`}>
-        <I size={19} strokeWidth={2.4} aria-hidden="true" />
+    <button type="button" className="presse-ligne flex min-h-[64px] min-w-0 flex-col items-center justify-center gap-1 px-1 py-2.5 text-note font-semibold text-teinte-fonce border-l border-trait first:border-l-0" onClick={() => (tap(), setN((x) => x + 1), onClick())}>
+      <span key={n} className={`flex h-7 items-center justify-center ${n ? 'saut' : ''}`}>
+        <I size={21} strokeWidth={2.3} aria-hidden="true" />
       </span>
       <span className="w-full break-words text-center leading-snug">{label}</span>
     </button>
@@ -1293,12 +1298,11 @@ export function EventDetailSheet({ event, at: choisie, onClose }: { event: FamEv
   const { state, run, toast, api } = useHome()
   const ev = state.events.find((x) => x.id === event.id) ?? event // la version à jour, après une modification
   const [modif, setModif] = useState(false)
+  const [copie, setCopie] = useState(false)
   const [toutLire, setToutLire] = useState(false)
   // les choses à faire pour cet événement (Elisa, 21 novembre) : tout le monde peut en ajouter et en cocher
   const peutLier = useLienTaches(api, state.items)
   const taches = state.items.filter((i) => i.kind === 'tache' && i.event_id === ev.id)
-  const aPreparer = taches.filter((t) => !t.done).length
-  const preparatifs = useRef<HTMLHeadingElement>(null)
   // ajouter une adresse sans passer par « Modifier » (Elisa, 21 novembre : « de ici pouvoir mettre une adresse »)
   const [ajoutLieu, setAjoutLieu] = useState(false)
   const [lieu, setLieu] = useState('')
@@ -1348,19 +1352,16 @@ export function EventDetailSheet({ event, at: choisie, onClose }: { event: FamEv
   // et son propre anniversaire, même ajouté par un proche : c'est le sien (Elisa, 29 nov. : « avec l'accord du membre »)
   const peutModifier = !author || author.id === state.me.id || (ev.kind === 'anniversaire' && ev.members?.length === 1 && ev.members[0] === state.me.id)
   const fin = finDe(ev, at)
-  // sur plusieurs jours : « Du samedi 28 au dimanche 29 novembre »
   const d0 = new Date()
   d0.setHours(0, 0, 0, 0)
-  const dateLongue = (d: Date, mois: boolean) => d.toLocaleDateString('fr-FR', {
-    weekday: 'long', day: 'numeric', month: mois ? 'long' : undefined,
-    year: at.getFullYear() !== fin.getFullYear() || d.getFullYear() !== d0.getFullYear() ? 'numeric' : undefined,
-  })
-  const full = joursEnPlus(ev) ? `Du ${dateLongue(at, fin.getMonth() !== at.getMonth() || fin.getFullYear() !== at.getFullYear())} au ${dateLongue(fin, true)}` : dateLongue(at, true)
-  const quand = `${full.charAt(0).toUpperCase()}${full.slice(1)}${ev.all_day ? '' : ` à ${timeLabel(at)}`}`
+  // la date en court (Elisa, 3 déc. : « Du 31 déc. 2026 au 22 janv. 2027 ») ; un seul jour garde son nom
+  const quand = quandCourt(at, fin, { plusieurs: joursEnPlus(ev) > 0, journee: ev.all_day })
   const diff = Math.round((new Date(at.getFullYear(), at.getMonth(), at.getDate()).getTime() - d0.getTime()) / 86400000)
   const birthday = ev.kind === 'anniversaire'
   const soon = diff < 0 ? fin < d0 ? 'Passé' : 'En ce moment' : diff === 0 ? (birthday ? 'C’est aujourd’hui !' : 'Aujourd’hui') : diff === 1 ? 'Demain' : diff <= 60 ? `Dans ${diff} jours` : null
   if (modif && peutModifier) return <EventSheet event={ev} onClose={() => setModif(false)} />
+  // « Dupliquer » : la même fiche, à enregistrer comme un nouvel événement (avec ses choses à préparer)
+  if (copie) return <EventSheet modele={ev} prep0={taches.map((t) => t.title)} onClose={() => setCopie(false)} />
   const concernes = (ev.members ?? []).length ? state.members.filter((m) => ev.members!.includes(m.id)) : []
   const noms = concernes.map((m) => (m.id === state.me.id ? 'toi' : m.display_name))
   const qui = !concernes.length ? 'Toute la famille' : noms.length === 1 ? noms[0].replace(/^toi$/, 'Toi') : `${noms.slice(0, -1).join(', ')} et ${noms[noms.length - 1]}`.replace(/^toi/, 'Toi')
@@ -1412,9 +1413,22 @@ export function EventDetailSheet({ event, at: choisie, onClose }: { event: FamEv
     <ActionEvt key="partage" icone={Share} label="Partager" onClick={() => void partager()} />,
     peutModifier ? <ActionEvt key="modif" icone={PenLine} label="Modifier" onClick={() => setModif(true)} /> : null,
   ].filter(Boolean)
+  // « ··· » (Elisa, 3 déc.) : la suppression n'est plus un gros bouton rouge en bas, elle attend dans ce menu
+  const options = async () => {
+    tap()
+    const choix: { label: string; destructive?: boolean; go: () => void }[] = [
+      ...(peutModifier ? [{ label: 'Modifier', go: () => setModif(true) }] : []),
+      { label: 'Dupliquer', go: () => setCopie(true) },
+      ...(peutModifier ? [{ label: 'Supprimer l’événement', destructive: true, go: () => void supprimer() }] : []),
+    ]
+    const i = await choisir({ title: titreCalendrier(ev), actions: choix.map(({ label, destructive }) => ({ label, destructive })) })
+    if (i >= 0) choix[i].go()
+  }
 
   return (
     <Sheet title={categorieDe(ev.kind).label} onClose={onClose}>
+      {/* l'événement d'abord, et rien d'autre dans sa carte (Elisa, 3 déc. : « l'événement doit rester l'information
+          principale ») ; ses options dans « ··· », en haut à droite */}
       <div className="fiche-rendez-vous">
         <div className="min-w-0 flex-1">
           {(soon || repeteDe(ev)) && (
@@ -1428,41 +1442,24 @@ export function EventDetailSheet({ event, at: choisie, onClose }: { event: FamEv
             </div>
           )}
           <h3 className="break-words font-rond text-titre2 leading-tight">{titreCalendrier(ev)}</h3>
-          <p className="mt-1.5 text-sous text-encre/80">{quand}</p>
-          {/* qui l'a ajouté, en haut avec le reste (Elisa, 1er déc.) */}
-          {author && (
-            <p className="mt-1.5 flex items-center gap-1.5 text-note text-brume">
-              <Avatar m={author} size={18} />
-              {author.id === state.me.id ? 'Ajouté par toi' : `Ajouté par ${author.display_name}`}
-            </p>
-          )}
+          <p className="mt-1 text-sous text-encre/80">{quand}</p>
         </div>
-        <span className="fiche-rendez-vous-art relative shrink-0" aria-hidden="true">
-          {fete ? (
-            <>
-              <Avatar m={fete} size={52} mood />
-              <span className="absolute -bottom-1 -right-1 flex h-7 w-7 items-center justify-center rounded-full bg-carte shadow-carte"><EventIcon event={ev} size={20} /></span>
-            </>
-          ) : <EventIcon event={ev} size={58} />}
-        </span>
+        <div className="flex shrink-0 flex-col items-end self-stretch">
+          <button type="button" onClick={() => void options()} aria-label="Plus d’options" className="presse -mr-1.5 -mt-1.5 grid h-10 w-10 place-items-center rounded-full text-teinte-fonce">
+            <Ellipsis size={21} aria-hidden="true" />
+          </button>
+          <span className="fiche-rendez-vous-art relative" aria-hidden="true">
+            {fete ? (
+              <>
+                <Avatar m={fete} size={48} mood />
+                <span className="absolute -bottom-1 -right-1 flex h-7 w-7 items-center justify-center rounded-full bg-carte shadow-carte"><EventIcon event={ev} size={20} /></span>
+              </>
+            ) : <EventIcon event={ev} size={50} />}
+          </span>
+        </div>
       </div>
 
-      {aPreparer > 0 && (
-        <button
-          type="button"
-          className="presse mt-2 flex min-h-11 w-full items-center gap-2 rounded-[15px] bg-[#f8efdc] px-3 text-left text-sous font-bold text-[#62471d]"
-          onClick={() => {
-            tap()
-            preparatifs.current?.focus({ preventScroll: true })
-            montrerDans(preparatifs.current, 'start')
-          }}
-        >
-          <ListChecks size={19} className="shrink-0" aria-hidden="true" /> <span className="min-w-0 flex-1">{actionsAPreparer(aPreparer)}</span>
-          <ChevronDown size={17} className="shrink-0" aria-hidden="true" />
-        </button>
-      )}
-
-      <div className="groupe mt-4">
+      <div className="groupe mt-3">
         {!ev.lieu && peutModifier && (ajoutLieu ? (
           <form className="anim-entre border-b border-trait p-3" onSubmit={(e) => { e.preventDefault(); void enregistrerLieu() }}>
             <ChampLieu value={lieu} onChange={setLieu} placeholder="Une adresse, un lieu…" recents={lieuxConnus} autoFocus endroits={state.endroits} />
@@ -1521,8 +1518,9 @@ export function EventDetailSheet({ event, at: choisie, onClose }: { event: FamEv
           </Info>
         )}
       </div>
-      {peutLier && <PreparationEvenement evenement={ev.id} taches={taches} titreRef={preparatifs} />}
-      <div className="fiche-rendez-vous-actions mt-4">
+      {peutLier && <PreparationEvenement evenement={ev.id} taches={taches} />}
+      {/* les trois actions dans une seule carte (avant : trois cartes) */}
+      <div className="fiche-rendez-vous-actions groupe mt-3" style={{ gridTemplateColumns: `repeat(${actions.length}, minmax(0, 1fr))` }}>
         {actions}
       </div>
       {bientot && direct?.possible && (
@@ -1538,34 +1536,55 @@ export function EventDetailSheet({ event, at: choisie, onClose }: { event: FamEv
         </div>
       )}
 
-      {peutModifier && (
-        <button onClick={() => void supprimer()} className="presse groupe mt-4 flex min-h-[50px] w-full items-center justify-center gap-1.5 text-corps font-semibold text-rouge">
-          <Trash2 size={17} strokeWidth={2.4} /> Supprimer l’événement
-        </button>
+      {/* qui l'a ajouté : en bas, en petit (Elisa, 3 déc.) */}
+      {author && (
+        <p className="mt-4 flex items-center justify-center gap-1.5 text-note text-brume">
+          <Avatar m={author} size={18} />
+          {author.id === state.me.id ? 'Ajouté par toi' : `Ajouté par ${author.display_name}`}
+        </p>
       )}
     </Sheet>
   )
 }
 
 
-function PreparationEvenement({ evenement, taches, titreRef }: {
-  evenement: string
-  taches: ListItem[]
-  titreRef: RefObject<HTMLHeadingElement>
-}) {
+/** « À préparer » (Elisa, 3 déc.) : une carte qui se replie, repliée à l'ouverture de la fiche. Toute la ligne du titre
+ *  l'ouvre ; « 1/3 » et sa petite barre restent visibles repliée ; tout fait : « Tout est prêt », en vert. Le champ
+ *  pour ajouter n'est plus là en permanence : « + Ajouter une tâche » l'ouvre. */
+function PreparationEvenement({ evenement, taches }: { evenement: string; taches: ListItem[] }) {
   const { state, run } = useHome()
   const { family, me, members } = state
+  const [ouvert, setOuvert] = useState(false)
+  const [saisie, setSaisie] = useState(false)
   const [titre, setTitre] = useState('')
   const [responsable, setResponsable] = useState<string | null>(null)
   const [ajout, setAjout] = useState(false)
   const [retour, setRetour] = useState('')
   const enAjout = useRef(false)
   const coches = useRef(new Set<string>())
+  const champ = useRef<HTMLInputElement>(null)
+  const formulaire = useRef<HTMLFormElement>(null)
   const membre = (id: string | null) => members.find((m) => m.id === id)
   const nom = (m: Member) => m.id === me.id ? 'toi' : m.display_name
   const personne = membre(responsable)
   const ouvertes = taches.filter((t) => !t.done)
   const terminees = taches.filter((t) => t.done)
+  const total = taches.length
+  const pret = total > 0 && terminees.length === total
+  // le champ s'ouvre : il prend le clavier, et la fiche remonte pour le montrer au-dessus
+  useEffect(() => {
+    if (!saisie) return
+    champ.current?.focus({ preventScroll: true })
+    const t = window.setTimeout(() => montrerDans(formulaire.current, 'end'), 340)
+    return () => window.clearTimeout(t)
+  }, [saisie])
+
+  const basculer = () => {
+    tap()
+    // rien à préparer encore : la ligne ouvre directement le champ
+    if (!total) return (setOuvert(true), setSaisie(true))
+    setOuvert((o) => !o)
+  }
 
   async function choisirResponsable() {
     const choix = await choisir({
@@ -1573,6 +1592,7 @@ function PreparationEvenement({ evenement, taches, titreRef }: {
       actions: [{ label: 'Toute la famille' }, ...members.map((m) => ({ label: m.id === me.id ? 'Moi' : m.display_name }))],
     })
     if (choix >= 0) setResponsable(choix ? members[choix - 1].id : null)
+    champ.current?.focus({ preventScroll: true })
   }
 
   async function ajouter() {
@@ -1583,13 +1603,13 @@ function PreparationEvenement({ evenement, taches, titreRef }: {
     try {
       if (await run((a) => a.addItem(family.id, me.id, 'tache', texte, personne?.id ?? null, evenement))) {
         setTitre('')
-        setResponsable(null)
         setRetour(`${texte} a été ajoutée aux préparatifs`)
         success()
       }
     } finally {
       enAjout.current = false
       setAjout(false)
+      champ.current?.focus({ preventScroll: true })
     }
   }
 
@@ -1614,59 +1634,103 @@ function PreparationEvenement({ evenement, taches, titreRef }: {
   }
 
   return (
-    <section className="mt-4" aria-labelledby="fiche-preparatifs">
-      <div className="mb-2 flex flex-wrap items-baseline justify-between gap-1 px-1">
-        <h3 ref={titreRef} tabIndex={-1} id="fiche-preparatifs" className="font-rond text-titre3 outline-none">À préparer</h3>
-        {taches.length > 0 && <span className="text-note font-semibold text-brume">{terminees.length} sur {taches.length} {taches.length === 1 ? 'faite' : 'faites'}</span>}
-      </div>
-      <div className="groupe overflow-hidden">
-        {[...ouvertes, ...terminees].map((tache) => {
-          const assignation = membre(tache.assigned_to)
-          const faitPar = membre(tache.done_by)
-          const detail = tache.done
-            ? faitPar?.id === me.id ? 'Terminée par toi' : faitPar ? `Terminée par ${faitPar.display_name}` : 'Terminée'
-            : assignation ? `Pour ${nom(assignation)}` : 'Pour la famille'
-          return (
-            <button
-              key={tache.id}
-              type="button"
-              onClick={() => void cocher(tache)}
-              aria-pressed={tache.done}
-              className="presse-ligne flex min-h-[54px] w-full items-center gap-3 border-b border-trait px-3.5 py-2 text-left"
-            >
-              <span className={`grid h-6 w-6 shrink-0 place-items-center rounded-full border-2 ${tache.done ? 'border-vert-fonce bg-vert/10 text-vert-fonce' : 'border-pale'}`} aria-hidden="true">
-                {tache.done && <Check size={14} strokeWidth={3.2} />}
+    <section className="groupe mt-3" aria-label="À préparer">
+      <button
+        type="button"
+        onClick={basculer}
+        aria-expanded={total ? ouvert : undefined}
+        aria-controls={total ? 'fiche-preparatifs' : undefined}
+        aria-label={!total ? 'À préparer : ajouter une tâche' : `À préparer, ${pret ? 'tout est prêt' : `${terminees.length} sur ${total} ${total === 1 ? 'faite' : 'faites'}`}`}
+        className="presse-ligne flex min-h-[52px] w-full items-center gap-2.5 px-3.5 pt-2.5 text-left"
+        style={{ paddingBottom: total ? 6 : 10 }}
+      >
+        <ListChecks size={19} strokeWidth={2.4} className="shrink-0 text-teinte" aria-hidden="true" />
+        <span className="min-w-0 flex-1 font-rond text-titre3 leading-tight">À préparer</span>
+        {!total ? (
+          <span className="flex items-center gap-1 rounded-full bg-teinte-doux px-3 py-1.5 text-note font-bold text-teinte-fonce">
+            <Plus size={15} strokeWidth={2.8} aria-hidden="true" /> Ajouter
+          </span>
+        ) : (
+          <>
+            {pret ? (
+              <span key="pret" className="anim-pop flex items-center gap-1 text-sous font-bold text-vert-fonce">
+                Tout est prêt <Check size={16} strokeWidth={3} aria-hidden="true" />
               </span>
-              <span className="min-w-0 flex-1">
-                <span className={`block break-words text-corps font-semibold ${tache.done ? 'text-brume line-through' : ''}`}>{tache.title}</span>
-                <span className="block text-note text-brume">{detail}</span>
-              </span>
-              {assignation && !tache.done && <Avatar m={assignation} size={27} />}
+            ) : (
+              <span key={terminees.length} className="anim-entre text-sous font-bold tabular-nums text-teinte-fonce">{terminees.length}/{total}</span>
+            )}
+            <ChevronDown size={18} strokeWidth={2.4} className={`shrink-0 text-brume transition-transform duration-300 ${ouvert ? 'rotate-180' : ''}`} aria-hidden="true" />
+          </>
+        )}
+      </button>
+      {/* la progression, visible même repliée */}
+      {total > 0 && (
+        <div className="mx-3.5 mb-3 h-1.5 overflow-hidden rounded-full bg-[#ECE7F6]" aria-hidden="true">
+          <div className={`h-full rounded-full transition-[width,background-color] duration-500 ${pret ? 'bg-vert' : 'bg-teinte'}`} style={{ width: `${(terminees.length / total) * 100}%` }} />
+        </div>
+      )}
+      <Volet ouvert={ouvert}>
+        <div id="fiche-preparatifs">
+          {[...ouvertes, ...terminees].map((tache) => {
+            const assignation = membre(tache.assigned_to)
+            const faitPar = membre(tache.done_by)
+            const detail = tache.done
+              ? faitPar?.id === me.id ? 'Terminée par toi' : faitPar ? `Terminée par ${faitPar.display_name}` : 'Terminée'
+              : assignation ? `Pour ${nom(assignation)}` : 'Pour la famille'
+            return (
+              <button
+                key={tache.id}
+                type="button"
+                onClick={() => void cocher(tache)}
+                aria-pressed={tache.done}
+                className="presse-ligne flex min-h-[54px] w-full items-center gap-3 border-t border-trait px-3.5 py-2 text-left"
+              >
+                <span className={`grid h-6 w-6 shrink-0 place-items-center rounded-full border-2 ${tache.done ? 'border-vert-fonce bg-vert/10 text-vert-fonce' : 'border-pale'}`} aria-hidden="true">
+                  {tache.done && <Check size={14} strokeWidth={3.2} />}
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className={`block break-words text-corps font-semibold ${tache.done ? 'text-brume line-through' : ''}`}>{tache.title}</span>
+                  <span className="block text-note text-brume">{detail}</span>
+                </span>
+                {assignation && !tache.done && <Avatar m={assignation} size={27} />}
+              </button>
+            )
+          })}
+          {saisie ? (
+            <form ref={formulaire} onSubmit={(e) => (e.preventDefault(), void ajouter())} className="anim-entre border-t border-trait p-3">
+              <div className="flex items-center gap-2">
+                <input
+                  ref={champ}
+                  value={titre}
+                  onChange={(e) => setTitre(e.target.value)}
+                  maxLength={80}
+                  enterKeyHint="done"
+                  aria-label="Une tâche pour cet événement"
+                  placeholder="Ex. Apporter le dessert"
+                  disabled={ajout}
+                  className="min-h-11 min-w-0 flex-1 rounded-[12px] bg-remplissage px-3 text-corps outline-none placeholder:text-brume focus:ring-2 focus:ring-teinte/40"
+                />
+                <button type="submit" aria-label="Ajouter la tâche" disabled={ajout || !titre.trim()} className="presse grid h-11 w-11 shrink-0 place-items-center rounded-full bg-teinte text-white transition-colors disabled:bg-remplissage disabled:text-brume">
+                  <Plus size={20} strokeWidth={2.8} aria-hidden="true" />
+                </button>
+              </div>
+              <div className="mt-2 flex items-center justify-between gap-2">
+                <button type="button" className="presse flex min-h-11 min-w-0 items-center gap-1.5 rounded-full bg-teinte-doux px-3 text-left text-note font-bold text-teinte-fonce" onClick={() => void choisirResponsable()} disabled={ajout}>
+                  <Users size={16} className="shrink-0" aria-hidden="true" /> <span className="truncate">{personne ? `Pour ${nom(personne)}` : 'Pour la famille'}</span>
+                  <ChevronDown size={14} className="shrink-0" aria-hidden="true" />
+                </button>
+                <button type="button" onClick={() => (tap(), setSaisie(false), setTitre(''), setResponsable(null))} className="presse min-h-11 shrink-0 px-2 text-sous font-semibold text-brume">
+                  Terminé
+                </button>
+              </div>
+            </form>
+          ) : (
+            <button type="button" onClick={() => (tap(), setSaisie(true))} className="presse-ligne flex min-h-[50px] w-full items-center gap-2.5 border-t border-trait px-3.5 text-left text-corps font-semibold text-teinte-fonce">
+              <Plus size={19} strokeWidth={2.6} aria-hidden="true" /> Ajouter une tâche
             </button>
-          )
-        })}
-        <form onSubmit={(e) => (e.preventDefault(), void ajouter())} className="space-y-2 p-3">
-          <input
-            value={titre}
-            onChange={(e) => setTitre(e.target.value)}
-            maxLength={80}
-            enterKeyHint="done"
-            aria-label="Ajouter une chose à faire pour cet événement"
-            placeholder="Ex. Apporter le dessert"
-            disabled={ajout}
-            className="min-h-11 w-full rounded-[12px] bg-remplissage px-3 text-corps outline-none placeholder:text-brume focus:ring-2 focus:ring-teinte/40"
-          />
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <button type="button" className="presse flex min-h-11 max-w-full items-center gap-1.5 rounded-full bg-teinte-doux px-3 text-left text-note font-bold text-teinte-fonce" onClick={() => void choisirResponsable()} disabled={ajout}>
-              <Users size={16} className="shrink-0" aria-hidden="true" /> <span>{personne ? `Pour ${nom(personne)}` : 'Pour la famille'}</span>
-              <ChevronDown size={14} className="shrink-0" aria-hidden="true" />
-            </button>
-            <button type="submit" disabled={ajout || !titre.trim()} className="presse min-h-11 rounded-full bg-teinte px-4 text-sous font-bold text-white disabled:bg-remplissage disabled:text-brume">
-              {ajout ? 'Ajout…' : 'Ajouter'}
-            </button>
-          </div>
-        </form>
-      </div>
+          )}
+        </div>
+      </Volet>
       <span className="sr-only" role="status">{retour}</span>
     </section>
   )
