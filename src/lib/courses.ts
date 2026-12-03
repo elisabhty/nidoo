@@ -10,6 +10,7 @@
 //   (environ 180 associations). Les recettes, avec leurs quantités pour la famille : recettes.ts.
 
 import { ABREGES, ALIAS, ALIAS_PLUS, ARTICLES, AVEC, PLUS } from './coursesDonnees'
+import { fautes, plat, plusProche, Vocabulaire } from './orthographe'
 
 export type Article = { nom: string; qte: string }
 
@@ -153,13 +154,64 @@ function ficheExacte(k: string): Fiche | null {
 }
 /** Le nom tel quel est-il un article (ou un autre nom d'un article) ? */
 const connuTelQuel = (k: string) => FICHES.has(k) || ALIAS_MAP.has(k) || ABREGES_MAP.has(k)
-/** Le même article, écrit autrement (« Pommes » et « pomme », « PQ » et « Papier toilette », « Yaourts » et « Yaourt nature »). */
+/** L'article d'un nom connu tel quel (ou d'un autre nom de cet article). */
+const ficheDirecte = (k: string) => FICHES.get(k) ?? FICHES.get(cle(ALIAS_MAP.get(k) ?? ABREGES_MAP.get(k) ?? '')) ?? null
+/** Le même article, écrit autrement (« Pommes » et « pomme », « PQ » et « Papier toilette », « Yaourts » et « Yaourt
+ *  nature »), ou avec une faute (« Fromage rapee » et « Fromage râpé », « Chocapik » et « Chocapic » : Elisa, 3 déc.).
+ *  Deux articles connus et différents ne se confondent jamais (« Poire » n'est pas « Poivre »). */
 export function memeArticle(a: string, b: string): boolean {
   const x = cle(a)
   const y = cle(b)
   if (x === y) return true
-  const fx = FICHES.get(x) ?? FICHES.get(cle(ALIAS_MAP.get(x) ?? ABREGES_MAP.get(x) ?? ''))
-  return !!fx && fx === (FICHES.get(y) ?? FICHES.get(cle(ALIAS_MAP.get(y) ?? ABREGES_MAP.get(y) ?? '')))
+  const fx = ficheDirecte(x)
+  const fy = ficheDirecte(y)
+  if (fx && fy) return fx === fy
+  const cx = cle(corrigerArticle(a))
+  const cy = cle(corrigerArticle(b))
+  if (cx === cy) return true
+  const gx = ficheDirecte(cx)
+  const gy = ficheDirecte(cy)
+  if (gx && gy) return gx === gy
+  return fautes(cx, cy) !== null
+}
+
+// ───────── Les fautes (Elisa, 3 déc. : « il faut que l'app soit intelligente ») ─────────
+
+/** Les noms des articles par leur forme plate (« fromage rape » → « fromage râpé »), pour leur rendre leurs accents. */
+const NOMS_PLATS = new Map<string, string | null>()
+for (const f of FICHES.values()) {
+  const p = plat(f.nom)
+  NOMS_PLATS.set(p, NOMS_PLATS.has(p) && NOMS_PLATS.get(p) !== f.nom ? null : f.nom)
+}
+/** Les mots des articles, bien écrits (« râpé », « crème », « fraîche ») : chaque mot d'un article inconnu y reprend
+ *  ses accents, ou sa bonne orthographe. */
+const VOCAB = new Vocabulaire([...FICHES.values()].map((f) => f.nom))
+const corrections = new Map<string, string>()
+
+/** Le nom bien écrit (Elisa, 3 déc. : « au lieu de fromage râpe, mettre fromage râpé ») :
+ *  • un article connu écrit sans ses accents reprend les siens (« Fromage rape », « oeufs ») ;
+ *  • écrit autrement mais connu (un pluriel, un autre nom) : on garde ce qu'on a écrit ;
+ *  • avec une faute de frappe (« Fromage rapee », « Mozarela », « Carrote ») : le nom de l'article, si un seul lui
+ *    ressemble autant ;
+ *  • sinon, mot par mot : chaque mot reprend ses accents ou sa bonne orthographe, s'il est connu (« Yaourt à la frase »). */
+export function corrigerArticle(nom: string): string {
+  const brut = nom.trim().replace(/\s+/g, ' ')
+  if (!brut) return nom
+  const deja = corrections.get(brut)
+  if (deja !== undefined) return deja
+  const bon = trouverCorrection(brut)
+  corrections.set(brut, bon)
+  return bon
+}
+function trouverCorrection(brut: string): string {
+  const k = cle(brut)
+  if (!k) return brut
+  const meme = NOMS_PLATS.get(plat(brut))
+  if (meme) return majuscule(meme)
+  if (connuTelQuel(k)) return brut
+  const proche = plusProche(k, FICHES.entries(), ([c]) => c, (a, b) => a[1] === b[1])
+  if (proche) return majuscule(proche[1].nom)
+  return majuscule(VOCAB.phrase(brut))
 }
 function ficheFloue(k: string): Fiche | null {
   for (const mot of k.split(' ')) {
@@ -360,7 +412,7 @@ const RE_PACK = /(\d+)\s?[x×]\s?(\d+(?:[.,]\d+)?)\s?(l|cl|g|kg)\b/i
 export function comprendre(saisie: string): Article {
   let t = saisie.trim().replace(/\s+/g, ' ')
   const deja = lireArticle(t)
-  if (deja.qte) return { nom: majuscule(deja.nom), qte: deja.qte }
+  if (deja.qte) return { nom: corrigerArticle(majuscule(deja.nom)), qte: deja.qte }
   // « pack 6x1,5L » : le format reste dans le nom
   if (RE_PACK.test(t)) return { nom: majuscule(t.replace(RE_PACK, (_, a, b, u) => `${a} × ${b.replace('.', ',')} ${u.toUpperCase() === 'L' ? 'L' : u}`)), qte: '' }
   // les façons de dire une quantité, ramenées à des chiffres
@@ -412,7 +464,8 @@ export function comprendre(saisie: string): Article {
   if (!nom) return { nom: majuscule(t), qte: '' }
   // « un paquet », « une bouteille » : un seul, ça va sans dire
   const seul = q && q.n === 1 && !MESURES.includes(q.u) && q.u !== 'tranche' && q.u !== 'douzaine'
-  return { nom: majuscule(nom), qte: q && !seul ? ecrireQte(q) : '' }
+  // bien écrit, sans attendre (« fromage rapee » → « Fromage râpé ») : la ligne tapée le montre déjà
+  return { nom: corrigerArticle(majuscule(nom)), qte: q && !seul ? ecrireQte(q) : '' }
 }
 
 /** Sans quantité tapée : la quantité habituelle de l'article (« Œufs » → 12, « Pommes » → 1 kg, « Jambon » → 4 tranches). */
@@ -552,9 +605,25 @@ export function retenir(famille: string, nom: string) {
 /** L'historique des courses (sur cet appareil) : ce que la famille a déjà ajouté, combien de fois, et quand pour la
  *  dernière fois ; le plus récent d'abord, ou le plus fréquent. */
 export function historique(famille: string, ordre: 'recents' | 'frequents' = 'recents'): { nom: string; n: number; le: number }[] {
-  return Object.values(lireHisto(famille))
-    .filter((x) => x.nom && !estVague(x.nom))
+  return fusionner(Object.values(lireHisto(famille)))
+    .filter((x) => !estVague(x.nom))
     .sort((a, b) => (ordre === 'frequents' ? b.n - a.n || b.le - a.le : b.le - a.le))
+}
+
+/** Un article retenu plusieurs fois sous des noms un peu différents (« Fromage râpé », « Fromage rapee ») n'est
+ *  qu'une ligne, au nom bien écrit, avec toutes ses fois (Elisa, 3 déc. : « fusionner tout »). */
+function fusionner(liste: { nom: string; n: number; le: number }[]): { nom: string; n: number; le: number }[] {
+  const out: { nom: string; n: number; le: number }[] = []
+  for (const x of [...liste].sort((a, b) => b.n - a.n || b.le - a.le)) {
+    if (!x.nom) continue
+    const nom = corrigerArticle(x.nom)
+    const pareil = out.find((y) => memeArticle(y.nom, nom))
+    if (pareil) {
+      pareil.n += x.n
+      pareil.le = Math.max(pareil.le, x.le)
+    } else out.push({ nom, n: x.n, le: x.le })
+  }
+  return out
 }
 
 /** Une liste dite d'une traite (« du lait, six œufs et des pommes ») : un article par morceau. */
@@ -570,8 +639,7 @@ export function decouperListe(texte: string): string[] {
 /** Les idées du moment : d'abord ce qu'on ajoute souvent (et ce qui vient d'être acheté), puis les classiques. */
 export function souvent(famille: string, dansLaListe: string[], achetes: string[], max = 10): string[] {
   const presents = new Set(dansLaListe.flatMap((n) => [cle(n), cle(fiche(n)?.nom ?? n)]))
-  const h = lireHisto(famille)
-  const frequents = Object.values(h)
+  const frequents = fusionner(Object.values(lireHisto(famille)))
     .sort((a, b) => b.n - a.n || b.le - a.le)
     .map((x) => x.nom)
   const out: string[] = []

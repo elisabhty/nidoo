@@ -3,6 +3,7 @@
 // bonne quantité, dans le format qu'on achète (100 g de pâtes × 4 = 400 g → 1 paquet de 500 g).
 
 import { cle, ecrireQte, fiche, memeArticle, type Fiche } from './courses'
+import { fautesMot, plusProche } from './orthographe'
 import { FORMATS, PIECES, PORTIONS, RECETTES } from './recettesDonnees'
 import { joursSpeciaux } from './joursSpeciaux'
 import { ETIQUETTES_EXISTANTES, RECETTES_REGIMES } from './recettesRegimes'
@@ -318,14 +319,26 @@ const sansArticle = (k: string) => k.replace(/^(?:soiree|repas|diner|dejeuner|me
 export function recetteDe(saisie: string): Recette | null {
   const k = sansArticle(sansArticle(cle(saisie)))
   if (k.length < 3) return null
-  return LES_RECETTES.find((r) => cle(r.nom) === k || r.mots.some((m) => cle(m) === k)) ?? null
+  const exacte = LES_RECETTES.find((r) => cle(r.nom) === k || r.mots.some((m) => cle(m) === k))
+  if (exacte) return exacte
+  // une faute de frappe (« bolognese », « tartiflete ») : la recette, si une seule lui ressemble autant
+  if (k.length < 5) return null
+  return plusProche(k, LES_RECETTES.flatMap((r) => [r.nom, ...r.mots].map((x) => [r, cle(x)] as const)), ([, c]) => c, (a, b) => a[0] === b[0])?.[0] ?? null
 }
 
-/** Les recettes qui commencent comme ce qu'on tape (pour la recherche). */
+/** Les recettes qui commencent comme ce qu'on tape (pour la recherche) ; rien ne commence ainsi : celles dont un mot
+ *  ressemble à ce qu'on a tapé, à une faute près (« lazagnes », « quiches lorene »). */
 export function chercherRecettes(saisie: string): Recette[] {
   const k = cle(saisie)
   if (!k) return LES_RECETTES
-  return LES_RECETTES.filter((r) => [r.nom, ...r.mots].some((x) => cle(x).includes(k)) || r.ingredients.some((i) => !i.placard && cle(i.nom).startsWith(k)))
+  const trouvees = LES_RECETTES.filter((r) => [r.nom, ...r.mots].some((x) => cle(x).includes(k)) || r.ingredients.some((i) => !i.placard && cle(i.nom).startsWith(k)))
+  if (trouvees.length || k.length < 4) return trouvees
+  const tapes = k.split(' ').filter((m) => m.length >= 4)
+  const ressemble = (texte: string) => {
+    const mots = cle(texte).split(' ')
+    return tapes.every((t) => mots.some((m) => fautesMot(t, m) !== null || (m.length > t.length && fautesMot(t, m.slice(0, t.length)) !== null)))
+  }
+  return LES_RECETTES.filter((r) => [r.nom, ...r.mots].some(ressemble) || r.ingredients.some((i) => !i.placard && ressemble(i.nom)))
 }
 
 /** Les recettes de saison (raclette en hiver, salade niçoise en été…), puis quelques classiques du quotidien. */

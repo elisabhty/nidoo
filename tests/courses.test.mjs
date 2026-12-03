@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import { strict as assert } from 'node:assert'
 import { loadTs } from './loadTs.mjs'
-const { comprendre, completer, lireArticle, ecrireArticle, nombre, rayonDe, pourAllerAvec, fiche, plusUn, moinsUn, additionner, lireQte, qteLisible, qteCourte } = await loadTs('src/lib/courses.ts')
+const { comprendre, completer, lireArticle, ecrireArticle, nombre, rayonDe, pourAllerAvec, fiche, plusUn, moinsUn, additionner, lireQte, qteLisible, qteCourte, corrigerArticle, memeArticle } = await loadTs('src/lib/courses.ts')
 
 test('comprend la quantité tapée, devant ou derrière', () => {
   assert.deepEqual(comprendre('2 lait'), { nom: 'Lait', qte: '2' })
@@ -63,7 +63,8 @@ test('propose ce qui va avec, pas ce qui est déjà là', () => {
 
 test('comprend les mots et les façons de dire', () => {
   assert.deepEqual(comprendre('une douzaine d’œufs'), { nom: 'Œufs', qte: '12' })
-  assert.deepEqual(comprendre('demi-douzaine d’oeufs'), { nom: 'Oeufs', qte: '6' })
+  // (écrit sans son œ, il le reprend : Elisa, 3 déc. : « il faut que l'app soit intelligente »)
+  assert.deepEqual(comprendre('demi-douzaine d’oeufs'), { nom: 'Œufs', qte: '6' })
   assert.deepEqual(comprendre('deux douzaines d’huîtres'), { nom: 'Huîtres', qte: '2 douzaines' })
   assert.deepEqual(comprendre('une livre de cerises'), { nom: 'Cerises', qte: '500 g' })
   assert.deepEqual(comprendre('1,5 kg de pommes'), { nom: 'Pommes', qte: '1,5 kg' })
@@ -113,3 +114,33 @@ test('à l’œil, 1000 g se lit 1 kg, sans toucher à ce qui est rangé', () =>
   assert.equal(qteCourte(lireQte('1000 g')), '1 kg')
   assert.equal(plusUn('Fromage à raclette', '800 g'), '1000 g')
 })
+
+test('les fautes se corrigent toutes seules (Elisa, 3 déc. : « fromage rapee » → « Fromage râpé »)', () => {
+  // sans ses accents : il les reprend
+  assert.equal(corrigerArticle('Fromage rape'), 'Fromage râpé')
+  assert.equal(corrigerArticle('fromage rapé'), 'Fromage râpé')
+  assert.equal(corrigerArticle('creme fraiche'), 'Crème fraîche')
+  // une faute de frappe : le bon article, s'il est seul à ressembler autant
+  assert.equal(corrigerArticle('Fromage rapee'), 'Fromage râpé')
+  assert.equal(corrigerArticle('Carrote'), 'Carotte')
+  assert.equal(corrigerArticle('Mozarella'), 'Mozzarella')
+  assert.deepEqual(comprendre('2 fromage rapee'), { nom: 'Fromage râpé', qte: '2' })
+  // ce qui est bien écrit ne bouge pas, ni ce qu'on ne connaît pas
+  assert.equal(corrigerArticle('Pommes'), 'Pommes')
+  assert.equal(corrigerArticle('Riz'), 'Riz')
+  assert.equal(corrigerArticle('Ris'), 'Ris')
+  assert.equal(corrigerArticle('Croquettes'), 'Croquettes')
+  assert.equal(corrigerArticle('Zorglub'), 'Zorglub')
+})
+
+test('le même article, même avec une faute : on le fusionne', () => {
+  assert.ok(memeArticle('Fromage râpé', 'Fromage rapee'))
+  assert.ok(memeArticle('Fromage râpé', 'fromage rape'))
+  assert.ok(memeArticle('Chocapic', 'Chocapik'))
+  // deux articles différents restent deux
+  assert.ok(!memeArticle('Poire', 'Poivre'))
+  assert.ok(!memeArticle('Pain de mie', 'Pain de riz'))
+  assert.ok(!memeArticle('Lait de coco', 'Lait de soja'))
+  assert.ok(!memeArticle('Riz', 'Ris'))
+})
+

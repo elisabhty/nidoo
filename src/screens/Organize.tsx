@@ -1,7 +1,7 @@
 import { ListSuite, useListSuite } from '../components/listNavigation'
 import { Cake, BookOpen, Check, ListChecks, ChevronDown, ChevronLeft, ChevronRight, Ellipsis, History, MapPin, Mic, Minus, Plus, ShoppingCart, Sparkles, Users, X } from 'lucide-react'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MutableRefObject, type ReactNode } from 'react'
-import { additionner, AUTRES, cle, completer, comprendre, decouperListe, ecrireArticle, estVague, historique, iconeDe, precisions, lireArticle, memeArticle, lireQte, moinsUn, plusUn, pourAllerAvec, qteCourte, qteLisible, RAYONS, rayonDe, retenir, souvent } from '../lib/courses'
+import { additionner, AUTRES, cle, completer, comprendre, corrigerArticle, decouperListe, ecrireArticle, estVague, historique, iconeDe, precisions, lireArticle, memeArticle, lireQte, moinsUn, plusUn, pourAllerAvec, qteCourte, qteLisible, RAYONS, rayonDe, retenir, souvent } from '../lib/courses'
 import { LES_RECETTES, occasionProche, recetteDe, recettesAvec, recettesDe, recettesDuMoment, type Recette } from '../lib/recettes'
 import { evenementsAVenir, jourCourt, progressionParEvenement, textePreparatifs, useLienTaches } from '../lib/lienTaches'
 import { RecetteSheet, RecettesSheet } from '../components/recettes'
@@ -14,6 +14,7 @@ import { Dictee, entendu, type Reconnaissance } from '../lib/dictee'
 import { choc, select, success, tap, warn } from '../lib/haptic'
 import { bravo, confettis } from '../lib/fete'
 import { useHome } from '../lib/store'
+import { presqueMeme } from '../lib/orthographe'
 import { useDemandeOrganiser, type DemandeOrganiser } from '../lib/demandes'
 import { titreCalendrier } from '../lib/calendrier'
 import type { EventKind, FamEvent, ListItem, ListKind, Member } from '../lib/types'
@@ -701,6 +702,48 @@ function Liste({ kind, actif, raccourci, onEvenement }: { kind: ListKind; actif:
       .map((x) => x.i)
   }
   const done = items.filter((i) => i.done)
+  // les fautes déjà dans la liste de courses (Elisa, 3 déc. : « au lieu de fromage râpe, mettre fromage râpé et
+  // fusionner tout ») : une ligne mal écrite prend le bon nom, et deux lignes du même article n'en font plus qu'une
+  // (leurs quantités s'ajoutent quand elles le peuvent). Une seule fois par ligne, en arrière-plan.
+  const nettoyes = useRef(new Set<string>())
+  const lignesCourses = tache ? [] : todo.filter((i) => !i.id.startsWith('attente-') && !changes[i.id])
+  const signatureCourses = lignesCourses.map((i) => `${i.id}:${i.title}`).join('|')
+  useEffect(() => {
+    if (tache || editing || !lignesCourses.length) return
+    const gardees: { id: string; nom: string; qte: string; titre: string }[] = []
+    const ops: (() => Promise<unknown>)[] = []
+    for (const i of lignesCourses) {
+      const a = lireArticle(i.title)
+      const marque = `${i.id}:${i.title}`
+      const double = gardees.find((g) => memeArticle(g.nom, a.nom))
+      if (double) {
+        if (nettoyes.current.has(marque)) continue
+        nettoyes.current.add(marque)
+        const qte = additionner(double.qte || '1', a.qte || '1') ?? double.qte
+        const titre = ecrireArticle({ nom: corrigerArticle(double.nom), qte })
+        double.qte = qte
+        double.titre = titre
+        const id = double.id
+        ops.push(() => api.renameItem(id, titre), () => api.deleteItem(i.id))
+        continue
+      }
+      const bon = corrigerArticle(a.nom)
+      gardees.push({ id: i.id, nom: bon, qte: a.qte, titre: i.title })
+      if (bon !== a.nom && !nettoyes.current.has(marque)) {
+        nettoyes.current.add(marque)
+        ops.push(() => api.renameItem(i.id, ecrireArticle({ nom: bon, qte: a.qte })))
+      }
+    }
+    if (!ops.length) return
+    void (async () => {
+      try {
+        for (const op of ops) await op()
+      } catch {
+        /* un proche l'a peut-être déjà fait : la liste se recharge de toute façon */
+      }
+      await reload().catch(() => undefined)
+    })()
+  }, [signatureCourses, editing]) // eslint-disable-line react-hooks/exhaustive-deps
   const choisies = filtre === 'terminees' ? done : todo.filter((i) => filtre === 'toutes' || i.assigned_to === me.id)
   // une longue liste de tâches : les six premières, puis « Voir plus » (Elisa, 2 déc. : « mettre voir plus quand il
   // y en a trop ») — avant, des pages de cinq (« Page 1 sur 4 ») qu'il fallait tourner une à une
@@ -907,6 +950,16 @@ function Liste({ kind, actif, raccourci, onEvenement }: { kind: ListKind; actif:
     if (!brut) return
     // plusieurs articles d'un coup (une virgule, ou une liste dictée) : chacun sa ligne
     if (!texte && !tache && (dicte === 'clavier' || /;|,(?!\d)/.test(brut)) && ajouterPlusieurs(brut)) return
+    // une tâche déjà là, pour la même personne, à une faute près (« Apeler le pediatre ») : pas deux fois
+    if (tache && !texte) {
+      const pareille = todo.find((i) => !i.id.startsWith('attente-') && (i.assigned_to ?? null) === (to ?? null) && presqueMeme(i.title, brut))
+      if (pareille) {
+        setTitle('')
+        marquerArrivee(pareille.title)
+        toast('Déjà dans la liste', 'info')
+        return
+      }
+    }
     // une course : sa quantité (« 2 lait » → « Lait · 2 » ; rien de tapé : la quantité habituelle, « Œufs » → 12) ;
     // déjà dans la liste : on en reprend (la quantité tapée, sinon un pas de plus).
     // exact : la quantité vient d'une recette (rien = un seul paquet), on ne met pas la quantité habituelle.

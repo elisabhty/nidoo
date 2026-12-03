@@ -1,4 +1,5 @@
 import type { EventKind, Repete } from './types'
+import { plat, plusProche } from './orthographe'
 
 /** Les catégories de l'agenda (Elisa, 29 novembre) : anniversaire, rendez-vous, repas en famille, sortie, vacances,
  *  événement, autre ; et « Activité » (30 nov. : le judo, le piano, la danse… chaque semaine), « Autre » en dernier,
@@ -75,6 +76,13 @@ export function suggererCategorie(titre: string): EventKind | null {
   if (t.trim().length < 3) return null
   for (const [k, mots] of MOTS) {
     if (mots.some((m) => t.includes(` ${m}`))) return k
+  }
+  // une faute de frappe (Elisa, 3 déc. : « il faut que l'app soit intelligente ») : « dentite », « piscinne »,
+  // « aniversaire » se reconnaissent aussi, mot par mot, si un seul mot connu leur ressemble
+  const mots = plat(titre).split(' ').filter((m) => m.length >= 5)
+  for (const mot of mots) {
+    const trouve = plusProche(mot, MOTS.flatMap(([k, l]) => l.filter((m) => !m.includes(' ') && !m.includes('-')).map((m) => [k, m] as const)), ([, m]) => m, (a, b) => a[0] === b[0])
+    if (trouve) return trouve[0]
   }
   return null
 }
