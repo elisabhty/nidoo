@@ -27,7 +27,8 @@ export function BoutonUrgences({ onClick }: { onClick: () => void }) {
       onClick={() => (select(), onClick())}
       aria-haspopup="dialog"
       aria-label="Urgences : les numéros, et mon adresse"
-      className="presse flex h-9 items-center gap-1.5 rounded-full bg-[#FDE8E8] pl-2.5 pr-3.5 text-sous font-bold text-[#C9252C]"
+      // un rouge plein, le texte blanc (Elisa, 3 déc. : « il ne ressort pas bien, ton sur ton ») ; contraste 4,7:1
+      className="presse flex h-9 items-center gap-1.5 rounded-full bg-[#D93036] pl-2.5 pr-3.5 text-sous font-bold text-white shadow-[0_4px_12px_-4px_rgba(217,48,54,0.6)]"
     >
       <Siren size={17} strokeWidth={2.4} aria-hidden="true" />
       Urgences
