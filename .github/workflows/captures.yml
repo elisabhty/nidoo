@@ -1,0 +1,46 @@
+name: Captures de l'appli web (mode démo)
+
+# Sur la branche tmp-captures : construit l'appli en mode démo, la photographie au format iPhone
+# (ci/captures/web.mjs) et dépose les images sur la branche tmp-captures-images.
+
+on:
+  push:
+    branches: [tmp-captures]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: captures
+  cancel-in-progress: true
+
+jobs:
+  captures:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # le mode démo : sans les clés de .env.production, tout reste dans le navigateur
+      - run: npx vite build --mode demo
+      - run: npm install --no-save playwright && npx playwright install --with-deps chromium
+      - name: Photographier
+        run: |
+          npx vite preview --port 4173 --strictPort &
+          for i in $(seq 1 30); do curl -sf http://localhost:4173/ >/dev/null && break; sleep 1; done
+          node ci/captures/web.mjs
+      - name: Déposer les captures sur la branche tmp-captures-images
+        if: always()
+        run: |
+          mkdir -p captures && cd captures
+          git init -q -b tmp-captures-images
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Captures de l'appli web ($GITHUB_SHA)" --allow-empty
+          git push -f -q "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" tmp-captures-images
