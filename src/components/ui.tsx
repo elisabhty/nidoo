@@ -715,7 +715,7 @@ export function Switch({ on, onChange, label, disabled }: { on: boolean; onChang
         select()
         onChange(!on)
       }}
-      className={`interrupteur relative h-[31px] w-[51px] shrink-0 rounded-full transition-colors duration-200 ${on ? 'bg-vert' : 'bg-[rgba(120,120,128,0.24)]'}`}
+      className={`interrupteur relative h-[31px] w-[51px] shrink-0 rounded-full transition-colors duration-200 ${on ? 'bg-teinte' : 'bg-[rgba(120,120,128,0.24)]'}`}
     >
       {/* comme dans Réglages : le pouce s'étire sous le doigt, puis file de l'autre côté */}
       <span className={`interrupteur-pouce absolute top-[2px] h-[27px] rounded-full bg-white shadow-[0_3px_8px_rgba(0,0,0,0.15),0_1px_1px_rgba(0,0,0,0.06)] ${on ? 'est-on' : ''}`} />

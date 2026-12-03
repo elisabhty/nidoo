@@ -1,10 +1,10 @@
-import { AlignLeft, Cake, CalendarClock, CalendarDays, CalendarPlus, Camera, Check, Plus, ChevronDown, ChevronRight, Clock, X, Frame, Images, ListChecks, MapPin, Mic, PenLine, Phone, Repeat, Share, SlidersHorizontal, Sticker as StickerIcon, Timer, Trash2, Undo2, Users } from 'lucide-react'
-import { forwardRef, memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react'
+import { AlignLeft, Bell, Cake, CalendarClock, CalendarDays, CalendarPlus, Camera, Check, Plus, ChevronDown, ChevronRight, Clock, X, Frame, Images, ListChecks, MapPin, Mic, PenLine, Phone, Repeat, Share, SlidersHorizontal, Sticker as StickerIcon, Timer, Trash2, Undo2, Users } from 'lucide-react'
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import { attentionsEnAttente } from '../lib/attentions'
 import { rebond } from '../lib/rebond'
 import { moodOf, MOODS, THOUGHTS, thoughtOf } from '../lib/data'
 import { Smiley } from './Smiley'
-import { coeurs, confettis, humeurEnVol } from '../lib/fete'
+import { confettis, humeurEnVol } from '../lib/fete'
 import { feel, select, success, tap, warn } from '../lib/haptic'
 import { useHome } from '../lib/store'
 import { partagerTexte } from '../lib/share'
@@ -25,12 +25,13 @@ import { useRepetitions } from '../lib/repeter'
 import { ajouterAuCalendrier, titreCalendrier } from '../lib/calendrier'
 import { etatDirect, retirerRendezVous, suivreRendezVous } from '../lib/direct'
 import { suivable } from '../lib/directRegles'
-import { estFerie, prochainsJoursSpeciaux } from '../lib/joursSpeciaux'
 import { anniversaireDe } from '../lib/naissance'
-import { CATEGORIES, categorieDe } from '../lib/categories'
+import { CATEGORIES_PROPOSEES, categorieDe } from '../lib/categories'
+import { demanderNotifications } from '../lib/notifications'
+import { ecrireRappel, libelleRappel, planifierRappels, rappelDe, type RappelEvt } from '../lib/rappelsEvenements'
 import { IncomingDrawing, markDrawingsSeen, useUnseenDrawings } from './drawing'
 import { DrawSheet } from './planche'
-import { Art, Avatar, Btn, choisir, confirmer, Envol, Segments, Sheet, Switch, ChampRequis, CHAMP_REQUIS, montrerDans, Volet } from './ui'
+import { Art, Avatar, Btn, choisir, confirmer, Envol, Sheet, Switch, montrerDans, Volet } from './ui'
 import { ChoixDate } from './choixDate'
 import { PhotoEnGrand } from './photoEnGrand'
 import { prendrePhoto } from './appareil'
@@ -794,32 +795,25 @@ export function WhoList({ ids }: { ids: string[] }) {
   )
 }
 
-/** Une carte de la fiche « Nouvel événement » : blanche, sans trait, une ombre à peine là (Elisa, 21 novembre :
- *  « alléger les bordures et les ombres »). */
-const CarteEvt = forwardRef<HTMLElement, { children: React.ReactNode; className?: string }>(function CarteEvt({ children, className = '' }, ref) {
-  return <section ref={ref} className={`carte-evt mt-3 rounded-[20px] bg-carte p-4 ${className}`}>{children}</section>
-})
-function TitreCarte({ icone: I, titre, extra }: { icone: typeof CalendarDays; titre: string; extra?: React.ReactNode }) {
-  return (
-    <div className="mb-3 flex items-center gap-2.5">
-      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] bg-teinte-doux text-teinte"><I size={17} strokeWidth={2.3} /></span>
-      <h3 className="min-w-0 flex-1 text-corps font-bold">{titre}</h3>
-      {extra}
-    </div>
-  )
-}
-const FACULTATIF = <span className="text-note text-brume">Facultatif</span>
 
 /** Nouvel événement ; « day » : le jour touché dans la vue de la semaine. */
 /** Ajouter un événement, ou en modifier un (titre, type, jour, heure, lieu, qui, détails : tout se change). */
 /** `titre0`, `qui0` : un événement déjà amorcé (« l'anniversaire de Léa », depuis l'agenda ou l'accueil). */
-export function EventSheet({ onClose, day, kind: kind0 = 'evenement', event, titre0 = '', qui0 = [] }: { onClose: () => void; day?: Date; kind?: EventKind; event?: FamEvent; titre0?: string; qui0?: string[] }) {
-  const { state, run, api } = useHome()
+export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, titre0 = '', qui0 = [] }: { onClose: () => void; day?: Date; kind?: EventKind; event?: FamEvent; titre0?: string; qui0?: string[] }) {
+  const { state, run, api, toast } = useHome()
   const [title, setTitle] = useState(event?.title ?? titre0)
   const [kind, setKind] = useState<EventKind>(event?.kind ?? kind0)
   const [sticker,setSticker] = useState<string|null>(event?.sticker ?? null)
   const [stickersOpen,setStickersOpen] = useState(false)
   const [busy,setBusy] = useState(false)
+  // une fiche courte (Elisa, 3 déc. : « créer un événement sans faire défiler ») : une seule partie dépliée à la fois
+  const [ouvert, setOuvert] = useState<null | 'categorie' | 'qui' | 'rep' | 'lieu' | 'rappel' | 'prep' | 'notes'>(null)
+  const deplier = (k: NonNullable<typeof ouvert>) => (tap(), setOuvert((o) => (o === k ? null : k)), setStickersOpen(false))
+  // mon rappel (sur ce téléphone) et la liste de préparation (des choses à faire liées à l'événement)
+  const [rappel, setRappel] = useState<RappelEvt | null>(() => rappelDe(event?.id))
+  const peutPreparer = useLienTaches(api, state.items)
+  const [prep, setPrep] = useState<string[]>([])
+  const [prepTexte, setPrepTexte] = useState('')
   const first = event ? new Date(event.starts_at) : (day ?? new Date(Date.now() + 86400000))
   const pad = (n: number) => String(n).padStart(2, '0')
   const [date, setDate] = useState(`${first.getFullYear()}-${pad(first.getMonth() + 1)}-${pad(first.getDate())}`)
@@ -832,7 +826,6 @@ export function EventSheet({ onClose, day, kind: kind0 = 'evenement', event, tit
   const repOk = useRepetitions(api, state.events)
   const [rep, setRep] = useState<Repete | null>(event && event.kind !== 'anniversaire' ? repeteDe(event) : (categorieDe(kind0).repete ?? null))
   const repTouchee = useRef(false)
-  const [repOuvert, setRepOuvert] = useState(false)
   const [time, setTime] = useState(event && !event.all_day ? `${pad(first.getHours())}:${pad(first.getMinutes())}` : categorieDe(kind0).heures[0])
   const [description, setDescription] = useState(event?.description ?? '')
   const [lieu, setLieu] = useState(event?.lieu ?? '')
@@ -844,19 +837,6 @@ export function EventSheet({ onClose, day, kind: kind0 = 'evenement', event, tit
   const dictee = useDictee((t) => setTitle(t.slice(0, 60)), () => nom.current)
   const imageEvt = useRef<HTMLSpanElement>(null)
   useEffect(() => rebond(imageEvt.current), [kind, sticker])
-  // une seule partie ouverte à la fois (Elisa, 21 novembre) : toucher ailleurs referme « Répéter » et les stickers
-  const carteRep = useRef<HTMLElement>(null)
-  const carteNom = useRef<HTMLElement>(null)
-  useEffect(() => {
-    if (!repOuvert && !stickersOpen) return
-    const ailleurs = (e: PointerEvent) => {
-      const t = e.target as Node
-      if (repOuvert && !carteRep.current?.contains(t)) setRepOuvert(false)
-      if (stickersOpen && !carteNom.current?.contains(t)) setStickersOpen(false)
-    }
-    document.addEventListener('pointerdown', ailleurs, true)
-    return () => document.removeEventListener('pointerdown', ailleurs, true)
-  }, [repOuvert, stickersOpen])
   // les lieux déjà utilisés par la famille (les plus récents d'abord), proposés quand le champ est vide
   const lieuxConnus = useMemo(() => [...new Set([...state.events].sort((a, b) => b.starts_at.localeCompare(a.starts_at)).map((e) => e.lieu?.trim()).filter((x): x is string => !!x))], [state.events])
   // l'heure, « toute la journée » et « plusieurs jours » suivent la catégorie (9h00 pour un rendez-vous, 12h00 pour un
@@ -943,10 +923,30 @@ export function EventSheet({ onClose, day, kind: kind0 = 'evenement', event, tit
     const r: Repete | null = birthday ? 'annee' : rep
     const champs = { sticker, title: title.trim(), kind, starts_at: starts.toISOString(), all_day: allDay, yearly: r === 'annee', weekly: r === 'semaine', ...(repOk ? { repete: r } : {}), ends_on, lieu: lieu.trim() || null, description: description.trim() || null, members: who }
     setBusy(true)
+    let nouveau: string | void = undefined
     const ok = await run(
       // pas de notification : les confettis le disent déjà (Elisa, 21 novembre)
-      (api) => (event ? api.updateEvent(event.id, champs) : api.addEvent(state.family.id, state.me.id, champs)),
+      async (api) => {
+        if (event) await api.updateEvent(event.id, champs)
+        else nouveau = await api.addEvent(state.family.id, state.me.id, champs)
+      },
     )
+    if (ok) {
+      const id = event?.id ?? nouveau
+      // les choses à préparer, liées au nouvel événement
+      if (id && !event && peutPreparer && prep.length) {
+        for (const t of prep) await run((a) => a.addItem(state.family.id, state.me.id, 'tache', t, null, id))
+      }
+      if (id) {
+        ecrireRappel(id, rappel)
+        if (rappel) {
+          const r = await demanderNotifications()
+          if (r === 'non') toast('Autorise les notifications de NIDOO dans Réglages pour recevoir le rappel.', 'err')
+        }
+        const fait = { ...(event ?? {}), id, family_id: state.family.id, created_by: state.me.id, ...champs } as FamEvent
+        void planifierRappels([...state.events.filter((x) => x.id !== id), fait])
+      }
+    }
     setBusy(false)
     if (ok) {
       success()
@@ -955,11 +955,8 @@ export function EventSheet({ onClose, day, kind: kind0 = 'evenement', event, tit
     }
   }
 
-  // les raccourcis de date (Elisa, 21 novembre) : toujours aujourd'hui et demain, puis
-  // - un événement : les jours qu'on fête dans les deux mois (Noël, l'Épiphanie, la fête de la musique…), sinon le week-end ;
-  // - un rendez-vous : les prochains jours de semaine (ni week-end ni jour férié) ;
-  // - un anniversaire : pas de raccourci, le jour se choisit (les membres de la famille sont près du prénom).
-  // La date choisie ne s'écrit qu'une fois : sur son raccourci, ou sur « Autre date » (plus de résumé ni de champ en double).
+  // les raccourcis de date (Elisa, 3 déc.) : Aujourd'hui, Demain, Ce week-end, et « Autre » pour le calendrier ;
+  // plus de Noël, Réveillon, Saint-Sylvestre (« une bonne idée saisonnière, mais ils encombrent le formulaire »)
   const iso = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
   const auj = new Date()
   const dans = (n: number) => {
@@ -968,39 +965,18 @@ export function EventSheet({ onClose, day, kind: kind0 = 'evenement', event, tit
     return d
   }
   const court = (d: Date, o: Intl.DateTimeFormatOptions) => d.toLocaleDateString('fr-FR', o).replace(/^./, (c) => c.toUpperCase())
-  type Raccourci = { label: string; detail?: string; v: string; titre?: string }
-  const suite: Raccourci[] = []
-  const sorteDeRaccourcis = categorieDe(kind).raccourcis
-  const weekEnd = () => {
-    const samedi = dans(((6 - auj.getDay() + 7) % 7) || 7)
-    const dimanche = dans(((7 - auj.getDay()) % 7) || 7)
-    suite.push({ label: `Sam. ${samedi.getDate()}`, v: iso(samedi) }, { label: `Dim. ${dimanche.getDate()}`, v: iso(dimanche) })
-  }
-  if (sorteDeRaccourcis === 'semaine') {
-    for (let n = 2; suite.length < 3 && n < 16; n++) {
-      const d = dans(n)
-      if (d.getDay() !== 0 && d.getDay() !== 6 && !estFerie(d)) suite.push({ label: court(d, { weekday: 'short', day: 'numeric' }), v: iso(d) })
-    }
-  } else if (sorteDeRaccourcis === 'weekend') {
-    weekEnd()
-  } else if (sorteDeRaccourcis === 'fetes') {
-    const fetes = prochainsJoursSpeciaux(auj)
-    // les noms longs, raccourcis sur leur puce (le nom proposé pour l'événement reste entier)
-    const NOM_COURT: Record<string, string> = { 'Réveillon de Noël': 'Réveillon', 'Fête des grands-mères': 'Grands-mères', 'Fête des grands-pères': 'Grands-pères' }
-    if (fetes.length) for (const j of fetes.slice(0, 3)) suite.push({ label: NOM_COURT[j.nom] ?? j.nom, detail: court(j.date, { day: 'numeric', month: 'short' }), v: iso(j.date), titre: j.titre ?? j.nom })
-    else weekEnd()
-  }
-  const jours: Raccourci[] = [{ label: 'Aujourd’hui', v: iso(auj) }, { label: 'Demain', v: iso(dans(1)) }, ...suite].filter((x, k, t) => t.findIndex((y) => y.v === x.v) === k)
+  type Raccourci = { label: string; v: string }
+  // ce week-end : samedi (ou aujourd'hui, si c'est déjà le week-end)
+  const weekEnd = auj.getDay() === 6 || auj.getDay() === 0 ? auj : dans(6 - auj.getDay())
+  const jours: Raccourci[] = [
+    { label: 'Aujourd’hui', v: iso(auj) },
+    { label: 'Demain', v: iso(dans(1)) },
+    { label: 'Ce week-end', v: iso(weekEnd) },
+  ].filter((x, k, t) => t.findIndex((y) => y.v === x.v) === k)
   const surRaccourci = jours.some((j) => j.v === date)
-  // un jour de fête choisi alors que le nom est vide : on le propose comme nom (on le remplace si on change de jour)
-  const nomPropose = useRef('')
   const choisirJour = (j: Raccourci) => {
     select()
     setDate(j.v)
-    if (j.titre && (!title.trim() || title === nomPropose.current)) {
-      setTitle(j.titre)
-      nomPropose.current = j.titre
-    }
   }
   // les anniversaires de la famille : ceux qu'on n'a pas encore, et ceux déjà dans l'agenda
   const autres = state.events.filter((e) => e.id !== event?.id)
@@ -1018,6 +994,7 @@ export function EventSheet({ onClose, day, kind: kind0 = 'evenement', event, tit
   const ko = !birthday && journee && plusieurs && (!fin || fin < date)
   /** Ce qui manque : on y va, et le champ s'allume un instant. */
   const montrerManque = () => {
+    if (ko) setOuvert(null)
     const el = document.getElementById(!title.trim() ? 'event-name' : 'event-fin')
     const cadre = el?.closest('.champ-evt') ?? el
     montrerDans(el, 'center')
@@ -1031,7 +1008,17 @@ export function EventSheet({ onClose, day, kind: kind0 = 'evenement', event, tit
   const puce = (on: boolean) => `presse cible choix-pop shrink-0 rounded-full px-3 py-[7px] text-[14.5px] font-semibold transition-colors duration-200 ${on ? 'bg-teinte text-white' : 'bg-doux text-encre'}`
   const repetitions = REPETITIONS.filter((o) => repOk || o.v === null || o.v === 'semaine' || o.v === 'annee')
   const repLabel = (r: Repete | null) => (r === 'annee' ? 'Chaque année' : r ? rythme({ starts_at: dateDe(date).toISOString(), yearly: false, repete: r }, dateDe(date)) ?? '' : 'Jamais')
-  const ligne = 'flex min-h-[48px] items-center justify-between gap-3 text-corps'
+  const ligne = 'flex min-h-[44px] items-center justify-between gap-3 text-corps'
+  // qui est concerné, en un mot (la rangée de têtes se déplie)
+  const nomDe = (id: string) => (id === state.me.id ? 'Moi' : state.members.find((m) => m.id === id)?.display_name ?? '')
+  const quiResume = !who.length ? 'Toute la famille' : who.length <= 2 ? who.map(nomDe).join(' et ') : `${who.length} personnes`
+  const ajouterPrep = () => {
+    const t = prepTexte.trim().slice(0, 80)
+    if (!t) return
+    select()
+    setPrep((p) => [...p, t])
+    setPrepTexte('')
+  }
 
   return (
     <Sheet title={event ? 'Modifier l’événement' : 'Nouvel événement'} tall cacherBasAuClavier onClose={() => {if(!busy) onClose()}} footer={
@@ -1040,48 +1027,29 @@ export function EventSheet({ onClose, day, kind: kind0 = 'evenement', event, tit
         {busy ? 'Enregistrement…' : event ? 'Enregistrer' : 'Ajouter à l’agenda'}
       </Btn>
     }>
-      {/* la catégorie : huit cartes basses, deux rangées de quatre, « Autre » en dernier (Elisa, 29 et 30 novembre) */}
-      <div className="grid grid-cols-4 gap-2 pt-1" role="group" aria-label="La catégorie">
-        {CATEGORIES.map((k) => {
-          const on = kind === k.key
-          return (
-            <button key={k.key} type="button" aria-pressed={on} aria-label={k.label} onClick={(e) => { select(); changeKind(k.key); rebond(e.currentTarget.querySelector('img')) }}
-              className={`presse choix-pop relative flex h-[62px] min-w-0 flex-col items-center justify-center gap-0.5 rounded-[16px] px-0.5 text-[12px] font-bold transition-[box-shadow,background-color,color] duration-200 ${on ? 'bg-teinte-doux text-teinte-fonce shadow-[inset_0_0_0_1.5px_#7050D5]' : 'carte-evt bg-carte text-encre'}`}>
-              <Art name={k.art} size={28} />
-              <span className="max-w-full truncate">{k.court}</span>
-              {on && <span className="anim-pop absolute right-1 top-1 flex h-[17px] w-[17px] items-center justify-center rounded-full bg-teinte text-white"><Check size={10} strokeWidth={3.6} /></span>}
-            </button>
-          )
-        })}
-      </div>
-
-      {/* le nom : un vrai champ, qu'on touche pour écrire ; l'image se change à côté (« Changer », plus de crayon ambigu) */}
-      <CarteEvt ref={carteNom}>
-        <div className="flex items-center gap-3.5">
-          {/* l'image, et « Modifier » écrit dedans, en bas de la tuile (Elisa, 30 nov. : plus de pastille qui dépasse) */}
-          <button type="button" onClick={() => (tap(), setStickersOpen((v) => !v))} aria-label="Modifier l’image de l’événement" aria-expanded={stickersOpen} className="presse flex h-[72px] w-[72px] shrink-0 flex-col items-center justify-center gap-0.5 rounded-[18px] bg-teinte-doux pt-1">
-            <span ref={imageEvt} className="inline-flex"><EventIcon event={{ kind, sticker }} size={36} /></span>
-            <span className="text-[12px] font-semibold leading-none text-teinte-fonce" aria-hidden="true">Modifier</span>
+      {/* tout dans une seule carte compacte (Elisa, 3 déc. : « trop de grandes cartes blanches, d'icônes, de fonds
+          colorés ») ; les options se déplient au besoin */}
+      <section className="fiche-evt rounded-[20px] bg-carte px-4">
+        {/* l'image de la catégorie, puis le nom ; toucher l'image déplie les huit catégories */}
+        <div className="flex items-center gap-3 py-3.5">
+          <button type="button" onClick={() => deplier('categorie')} aria-label={`Catégorie : ${categorieDe(kind).label}. Changer`} aria-expanded={ouvert === 'categorie'} className="presse flex h-14 w-14 shrink-0 items-center justify-center rounded-[16px] bg-teinte-doux">
+            <span ref={imageEvt} className="inline-flex"><EventIcon event={{ kind, sticker }} size={34} /></span>
           </button>
-          <div className="min-w-0 flex-1">
-            <label htmlFor="event-name" className="mb-1.5 block px-0.5 text-note font-semibold text-brume">{birthday ? 'Anniversaire de…' : 'Nom de l’événement'} <span className="text-teinte" aria-hidden="true">*</span></label>
-            <div className="champ-evt flex items-center rounded-[14px] bg-doux pl-3.5 pr-1 transition-shadow focus-within:shadow-[0_0_0_2px_rgba(112,80,213,0.35)]">
-              <input ref={nom} id="event-name" required className="h-11 min-w-0 flex-1 bg-transparent font-rond text-[18px] font-extrabold text-encre outline-none placeholder:font-sans placeholder:text-[16px] placeholder:font-medium placeholder:text-pale" placeholder={dictee.etat === 'ecoute' ? 'J’écoute…' : categorieDe(kind).exemple} maxLength={60} value={title} onChange={e => setTitle(e.target.value)} enterKeyHint="done" onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); e.currentTarget.blur() } }} />
-              {title && dictee.etat !== 'ecoute' ? (
-                <button type="button" onPointerDown={(e) => e.preventDefault()} onClick={() => (tap(), setTitle(''), nom.current?.focus())} aria-label="Effacer le nom" className="presse anim-pop flex h-9 w-9 shrink-0 items-center justify-center">
-                  <span className="flex h-[19px] w-[19px] items-center justify-center rounded-full bg-[rgba(60,56,82,0.32)] text-white"><X size={11} strokeWidth={3.4} /></span>
-                </button>
-              ) : (
-                // dicter le nom (Elisa, 30 nov. : « pareil micro »)
-                <button type="button" onPointerDown={(e) => e.preventDefault()} onClick={() => (tap(), dictee.demarrer())} aria-label={dictee.etat === 'ecoute' ? 'Arrêter la dictée' : 'Dicter le nom'} aria-pressed={dictee.etat === 'ecoute'} className={`presse anim-pop flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${dictee.etat === 'ecoute' ? 'micro-ecoute bg-rouge text-white' : 'text-teinte-fonce'}`}>
-                  <Mic size={18} strokeWidth={2.4} />
-                </button>
-              )}
-            </div>
+          <div className="champ-evt flex min-w-0 flex-1 items-center rounded-[14px] bg-doux pl-3.5 pr-1 transition-shadow focus-within:shadow-[0_0_0_2px_rgba(112,80,213,0.35)]">
+            <input ref={nom} id="event-name" required aria-label={birthday ? 'Anniversaire de…' : 'Nom de l’événement'} className="h-12 min-w-0 flex-1 bg-transparent font-rond text-[18px] font-extrabold text-encre outline-none placeholder:font-sans placeholder:text-[16px] placeholder:font-medium placeholder:text-pale" placeholder={dictee.etat === 'ecoute' ? 'J’écoute…' : birthday ? 'Son prénom' : 'Nom de l’événement'} maxLength={60} value={title} onChange={e => setTitle(e.target.value)} enterKeyHint="done" onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); e.currentTarget.blur() } }} />
+            {title && dictee.etat !== 'ecoute' ? (
+              <button type="button" onPointerDown={(e) => e.preventDefault()} onClick={() => (tap(), setTitle(''), nom.current?.focus())} aria-label="Effacer le nom" className="presse anim-pop flex h-9 w-9 shrink-0 items-center justify-center">
+                <span className="flex h-[19px] w-[19px] items-center justify-center rounded-full bg-[rgba(60,56,82,0.32)] text-white"><X size={11} strokeWidth={3.4} /></span>
+              </button>
+            ) : (
+              <button type="button" onPointerDown={(e) => e.preventDefault()} onClick={() => (tap(), dictee.demarrer())} aria-label={dictee.etat === 'ecoute' ? 'Arrêter la dictée' : 'Dicter le nom'} aria-pressed={dictee.etat === 'ecoute'} className={`presse anim-pop flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${dictee.etat === 'ecoute' ? 'micro-ecoute bg-rouge text-white' : 'text-teinte-fonce'}`}>
+                <Mic size={18} strokeWidth={2.4} />
+              </button>
+            )}
           </div>
         </div>
         {dictee.etat === 'clavier' && (
-          <p className="anim-entre mt-2.5 flex items-center gap-2 px-0.5 text-note font-semibold text-teinte-fonce" role="status">
+          <p className="anim-entre -mt-1.5 mb-2.5 flex items-center gap-2 px-0.5 text-note font-semibold text-teinte-fonce" role="status">
             <Mic size={14} strokeWidth={2.6} className="shrink-0" aria-hidden="true" />
             <span className="min-w-0 flex-1">Touche le micro du clavier pour dicter le nom.</span>
             <button type="button" onPointerDown={(e) => e.preventDefault()} onClick={() => (tap(), dictee.fermer())} aria-label="Fermer l’aide de la dictée" className="presse -my-2 flex h-9 w-9 shrink-0 items-center justify-center text-brume">
@@ -1089,12 +1057,32 @@ export function EventSheet({ onClose, day, kind: kind0 = 'evenement', event, tit
             </button>
           </p>
         )}
-        {stickersOpen && <div className="anim-entre mt-4"><StickerTray start="fete" onClose={() => setStickersOpen(false)} onPick={key => {setSticker(key);setStickersOpen(false)}} /><button onClick={() => {setSticker(null);setStickersOpen(false)}} className="mt-1 min-h-11 px-1 text-sous font-semibold text-teinte-fonce">Revenir à l’image initiale</button></div>}
-        {/* la personne concernée, tout de suite sous son prénom et sur une seule ligne (Elisa, 26 novembre : elle était
-            en double, « Dans la famille » ici et « Personnes concernées » en bas) ; la toucher écrit aussi son prénom */}
-        {birthday && (
-          <div className="mt-3.5 flex items-center gap-2.5">
-            <p className="shrink-0 text-note font-semibold text-brume">Personne concernée</p>
+        {/* les huit catégories illustrées (gardées), en petit, sans ombre ; et une autre image si on veut */}
+        <Volet ouvert={ouvert === 'categorie'}>
+          <div className="pb-3.5">
+            <div className="grid grid-cols-4 gap-1.5" role="group" aria-label="La catégorie">
+              {CATEGORIES_PROPOSEES.map((k) => {
+                const on = kind === k.key
+                return (
+                  <button key={k.key} type="button" aria-pressed={on} aria-label={k.label} onClick={(e) => { select(); changeKind(k.key); setSticker(null); rebond(e.currentTarget.querySelector('img')); window.setTimeout(() => setOuvert(null), 280) }}
+                    className={`presse choix-pop flex h-[58px] min-w-0 flex-col items-center justify-center gap-0.5 rounded-[14px] px-0.5 text-[12px] font-bold transition-[box-shadow,background-color,color] duration-200 ${on ? 'bg-teinte-doux text-teinte-fonce shadow-[inset_0_0_0_1.5px_#7050D5]' : 'bg-doux text-encre'}`}>
+                    <Art name={k.art} size={26} />
+                    <span className="max-w-full truncate">{k.court}</span>
+                  </button>
+                )
+              })}
+            </div>
+            <button type="button" onClick={() => (tap(), setStickersOpen((v) => !v))} aria-expanded={stickersOpen} className="presse mt-1.5 min-h-11 px-0.5 text-sous font-semibold text-teinte-fonce">
+              {stickersOpen ? 'Fermer les dessins' : 'Choisir un autre dessin'}
+            </button>
+            {stickersOpen && <div className="anim-entre"><StickerTray start="fete" onClose={() => setStickersOpen(false)} onPick={key => {setSticker(key);setStickersOpen(false);setOuvert(null)}} />{sticker && <button onClick={() => {setSticker(null);setStickersOpen(false)}} className="mt-1 min-h-11 px-1 text-sous font-semibold text-teinte-fonce">Revenir à l’image initiale</button>}</div>}
+          </div>
+        </Volet>
+
+        {/* un anniversaire : la personne, sur une ligne (la toucher écrit aussi son prénom) */}
+        {birthday ? (
+          <div className="flex items-center gap-2.5 border-t border-trait py-2.5">
+            <p className="shrink-0 text-note font-semibold text-brume">Pour</p>
             <div className="no-bar -mr-4 flex min-w-0 flex-1 gap-1.5 overflow-x-auto py-0.5 pr-4" role="group" aria-label="Personne concernée">
               {[...sansAnniv, ...avecAnniv.map((x) => x.m)].map((m) => {
                 const on = who.includes(m.id)
@@ -1106,7 +1094,6 @@ export function EventSheet({ onClose, day, kind: kind0 = 'evenement', event, tit
                     onClick={() => {
                       select()
                       if (on) return setWho(who.filter((x) => x !== m.id))
-                      // son prénom s'écrit tout seul, sauf si on a déjà écrit autre chose qu'un prénom de la famille
                       if (!who.length && (!title.trim() || state.members.some((x) => x.display_name === title.trim()))) setTitle(m.display_name)
                       setWho([...who, m.id])
                     }}
@@ -1121,134 +1108,133 @@ export function EventSheet({ onClose, day, kind: kind0 = 'evenement', event, tit
               })}
             </div>
           </div>
-        )}
-        {/* les personnes concernées, au niveau du nom (Elisa, 30 nov. : « monte la personne concernée au niveau du nom
-            de l'événement ») */}
-        {!birthday && (
-          <div className="mt-3.5 border-t border-trait pt-3">
-            <p className="flex items-center justify-between px-0.5 text-note font-semibold text-brume">
-              <span className="flex items-center gap-1.5"><Users size={14} strokeWidth={2.6} aria-hidden="true" /> Personnes concernées</span>
-              {who.length > 0 && <span key={who.length} className="anim-entre font-normal">{`${who.length} personne${who.length > 1 ? 's' : ''}`}</span>}
-            </p>
-            <WhoPicker value={who} onChange={setWho} />
+        ) : (
+          <div className="border-t border-trait">
+            <button type="button" onClick={() => deplier('qui')} aria-expanded={ouvert === 'qui'} className={`${ligne} presse-ligne w-full text-left`}>
+              <span className="flex items-center gap-3"><Users size={19} strokeWidth={2.2} className="text-teinte" aria-hidden="true" /> Participants</span>
+              <span className="flex min-w-0 items-center gap-1 text-sous text-brume">
+                <span key={quiResume} className="anim-entre truncate">{quiResume}</span>
+                <ChevronRight size={16} className={`shrink-0 transition-transform duration-200 ${ouvert === 'qui' ? 'rotate-90' : ''}`} aria-hidden="true" />
+              </span>
+            </button>
+            <Volet ouvert={ouvert === 'qui'}>
+              <div className="pb-2"><WhoPicker value={who} onChange={setWho} /></div>
+            </Volet>
           </div>
         )}
         {birthday && avecAnniv.length > 0 && (
-          <p className="mt-2 flex items-start gap-1.5 px-0.5 text-note text-brume">
+          <p className="-mt-1 mb-2 flex items-start gap-1.5 px-0.5 text-note text-brume">
             <Cake size={14} className="mt-0.5 shrink-0 text-teinte" />
             <span>Déjà dans l’agenda : {avecAnniv.map(({ m, e }) => `${m.id === state.me.id ? 'toi' : m.display_name} (${new Date(e!.starts_at).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })})`).join(', ')}</span>
           </p>
         )}
-      </CarteEvt>
 
-      {/* Date et horaire */}
-      <CarteEvt>
-        <TitreCarte icone={CalendarDays} titre={birthday ? 'Date' : 'Date et horaire'} extra={birthday ? undefined : (
-          // « Autre date » en haut, avec une petite flèche qui fait signe (Elisa, 21 novembre) ; une date choisie au
-          // calendrier s'écrit à sa place, en violet : rien d'autre ne bouge dans la fiche (Elisa, 28 nov.)
-          surRaccourci ? (
-            <button type="button" onClick={() => (tap(), setCalendrier('date'))} className="presse cible -my-1 flex min-h-9 items-center gap-0.5 rounded-full bg-teinte-doux py-1 pl-3 pr-2 text-note font-bold text-teinte-fonce">
-              Autre date
-              <ChevronRight size={16} strokeWidth={2.8} className="fleche-signe" />
+        {/* la date : quatre raccourcis, « Autre » ouvre le calendrier (la date choisie s'écrit dessus) */}
+        <div className="border-t border-trait py-2.5">
+          {birthday ? (
+            <button type="button" onClick={() => (tap(), setCalendrier('date'))} aria-label={`Le jour de l’anniversaire : ${dateDe(date).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}`} className="champ-evt presse flex h-11 w-full items-center gap-2.5 rounded-[14px] bg-doux px-3.5 text-left text-corps font-semibold">
+              <CalendarDays size={18} className="shrink-0 text-teinte" />
+              <span key={date} className="anim-entre flex-1">Le {dateDe(date).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}</span>
+              <ChevronDown size={17} className="shrink-0 text-teinte" />
             </button>
           ) : (
-            <button key={date} type="button" onClick={() => (tap(), setCalendrier('date'))} aria-label={`Changer la date : ${dateCourte(date)}`} className="presse cible choix-pop -my-1 flex min-h-9 items-center gap-1.5 rounded-full bg-teinte py-1 pl-2.5 pr-2 text-note font-bold text-white" data-on="true">
-              <CalendarDays size={14} strokeWidth={2.5} />
-              {dateCourte(date)}
-              <ChevronRight size={15} strokeWidth={2.8} />
-            </button>
-          )
-        )} />
-        {birthday ? (
-          <button type="button" onClick={() => (tap(), setCalendrier('date'))} aria-label={`Le jour de l’anniversaire : ${dateDe(date).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}`} className="champ-evt presse flex h-12 w-full items-center gap-2.5 rounded-[14px] bg-doux px-3.5 text-left text-corps font-semibold">
-            <CalendarDays size={18} className="shrink-0 text-teinte" />
-            <span key={date} className="anim-entre flex-1">Le {dateDe(date).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}</span>
-            <ChevronDown size={17} className="shrink-0 text-teinte" />
-          </button>
-        ) : (
-          // tous les raccourcis se voient en entier (Noël, le réveillon…), sur deux lignes s'il le faut ;
-          // (une autre date choisie s'écrit en haut, à la place de « Autre date » : les puces ne bougent jamais)
-          <div className="flex flex-wrap gap-2" role="group" aria-label="Raccourcis de date">
-            {jours.map((j) => (
-              <button key={j.v} type="button" aria-pressed={date === j.v} onClick={() => choisirJour(j)} className={puce(date === j.v)}>
-                {j.label}
-                {j.detail && <span className={`ml-1.5 font-medium ${date === j.v ? 'text-white/80' : 'text-brume'}`}>{j.detail}</span>}
-              </button>
-            ))}
-          </div>
-        )}
-        {birthday ? (
-          <p className="mt-3 flex items-center gap-2 px-0.5 text-note text-brume"><Repeat size={14} className="text-teinte" /> Revient chaque année à cette date.</p>
-        ) : (
-          <>
-            <div className={`${ligne} mt-3 border-t border-trait/60 pt-3`}>Toute la journée<Switch on={journee} onChange={(v) => { journeeTouchee.current = true; setJournee(v) }} label="Toute la journée" /></div>
-            <Volet ouvert={!journee}>
-              <div className="flex gap-1.5 pt-2" role="group" aria-label="L’heure">
-                {HEURES.map((h) => (
-                  <button key={h} type="button" aria-pressed={time === h} onClick={() => choisirHeure(h)} className={`${puce(time === h)} flex-1 !px-1`}>{heure(h)}</button>
-                ))}
-                <label className={`${puce(!HEURES.includes(time))} relative flex flex-1 items-center justify-center gap-1 !px-1`} data-on={!HEURES.includes(time)}>
-                  <Clock size={15} strokeWidth={2.4} className={HEURES.includes(time) ? 'text-teinte' : ''} />
-                  <span key={HEURES.includes(time) ? 'autre' : time}>{HEURES.includes(time) ? 'Autre' : heure(time)}</span>
-                  <input aria-label="Choisir une autre heure" type="time" className="absolute inset-0 h-full w-full cursor-pointer opacity-0" value={time} onChange={e => e.target.value && choisirHeure(e.target.value)} />
-                </label>
-              </div>
-            </Volet>
-            <Volet ouvert={journee}>
-              <div className={`${ligne} mt-2 border-t border-trait/60 pt-2`}>Sur plusieurs jours<Switch on={plusieurs} onChange={v => {plusieursTouche.current = true;setPlusieurs(v);if(v && !(fin > date)){const d=new Date(`${date}T12:00`);d.setDate(d.getDate()+1);setFin(iso(d))}}} label="Sur plusieurs jours" /></div>
-            </Volet>
-            <Volet ouvert={journee && plusieurs}>
-              <div className={`${ligne} mt-1`}>
-                Jusqu’au
-                <button id="event-fin" type="button" onClick={() => (tap(), setCalendrier('fin'))} aria-label={`Date de fin : ${fin ? dateCourte(fin) : 'à choisir'}`} className="champ-evt presse flex items-center gap-1 rounded-full bg-teinte-doux px-3 py-1.5 text-sous font-semibold text-teinte-fonce">
-                  <span key={fin}>{fin ? dateCourte(fin) : 'Choisir'}</span>
-                  <ChevronDown size={15} className="opacity-70" />
-                </button>
-              </div>
-            </Volet>
-          </>
-        )}
-        {ko && <p role="alert" className="mt-2 px-0.5 text-note text-rouge">La fin doit être le même jour ou après le début.</p>}
-        {conflit && (
-          <div key={conflit.e.id + time} role="status" className="anim-entre mt-3 flex items-start gap-2.5 rounded-[14px] bg-peche-doux px-3 py-2.5">
-            <CalendarClock size={17} strokeWidth={2.4} className="mt-0.5 shrink-0 text-peche-fonce" />
-            <p className="text-note text-encre">
-              <span className="font-bold">{sujetConflit(conflit.communs).qui} déjà un rendez-vous à {timeLabel(conflit.quand)}</span> : « {conflit.e.title} ». Décalez le rendez-vous ou ajoutez-le quand même.
-            </p>
-          </div>
-        )}
-      </CarteEvt>
-
-      {/* Répéter (plus seulement « chaque semaine ») */}
-      {!birthday && (
-        <CarteEvt ref={carteRep} className="!p-0">
-          <button type="button" onClick={() => (tap(), setRepOuvert((v) => !v))} aria-expanded={repOuvert} className="flex w-full items-center gap-2.5 p-4 text-left transition-opacity active:opacity-60">
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] bg-teinte-doux text-teinte"><Repeat size={17} strokeWidth={2.3} /></span>
-            <span className="flex-1 text-corps font-bold">Répéter</span>
-            <span key={`${rep}${date}`} className={`anim-entre text-sous ${rep ? 'font-semibold text-teinte-fonce' : 'text-brume'}`}>{repLabel(rep)}</span>
-            <ChevronRight size={17} className={`shrink-0 text-pale transition-transform duration-200 ${repOuvert ? 'rotate-90' : ''}`} />
-          </button>
-          {repOuvert && (
-            <div className="anim-entre -mt-1 flex flex-wrap gap-1.5 px-4 pb-4" role="group" aria-label="Répéter">
-              {repetitions.map((o) => (
-                <button key={o.label} type="button" aria-pressed={rep === o.v} onClick={() => { select(); repTouchee.current = true; setRep(o.v); window.setTimeout(() => setRepOuvert(false), 260) }} className={puce(rep === o.v)}>{o.label}</button>
+            <div className="flex flex-wrap gap-1.5" role="group" aria-label="La date">
+              {jours.map((j) => (
+                <button key={j.v} type="button" aria-pressed={date === j.v} onClick={() => choisirJour(j)} className={puce(date === j.v)}>{j.label}</button>
               ))}
+              <button type="button" onClick={() => (tap(), setCalendrier('date'))} aria-label={surRaccourci ? 'Autre date' : `Changer la date : ${dateCourte(date)}`} className={`${puce(!surRaccourci)} flex items-center gap-1.5`}>
+                <CalendarDays size={15} strokeWidth={2.4} className={surRaccourci ? 'text-teinte' : ''} aria-hidden="true" />
+                <span key={surRaccourci ? 'autre' : date}>{surRaccourci ? 'Autre' : dateCourte(date)}</span>
+              </button>
             </div>
           )}
-        </CarteEvt>
-      )}
+          {birthday ? (
+            <p className="mt-2 flex items-center gap-2 px-0.5 text-note text-brume"><Repeat size={14} className="text-teinte" /> Revient chaque année à cette date.</p>
+          ) : (
+            <>
+              <Volet ouvert={!journee}>
+                <div className="flex gap-1.5 pt-2" role="group" aria-label="L’heure">
+                  {HEURES.map((h) => (
+                    <button key={h} type="button" aria-pressed={time === h} onClick={() => choisirHeure(h)} className={`${puce(time === h)} flex-1 !px-1`}>{heure(h)}</button>
+                  ))}
+                  <label className={`${puce(!HEURES.includes(time))} relative flex flex-1 items-center justify-center gap-1 !px-1`} data-on={!HEURES.includes(time)}>
+                    <Clock size={15} strokeWidth={2.4} className={HEURES.includes(time) ? 'text-teinte' : ''} />
+                    <span key={HEURES.includes(time) ? 'autre' : time}>{HEURES.includes(time) ? 'Autre' : heure(time)}</span>
+                    <input aria-label="Choisir une autre heure" type="time" className="absolute inset-0 h-full w-full cursor-pointer opacity-0" value={time} onChange={e => e.target.value && choisirHeure(e.target.value)} />
+                  </label>
+                </div>
+              </Volet>
+              <div className={`${ligne} mt-1`}>Toute la journée<Switch on={journee} onChange={(v) => { journeeTouchee.current = true; setJournee(v) }} label="Toute la journée" /></div>
+              <Volet ouvert={journee}>
+                <div className={ligne}>Sur plusieurs jours<Switch on={plusieurs} onChange={v => {plusieursTouche.current = true;setPlusieurs(v);if(v && !(fin > date)){const d=new Date(`${date}T12:00`);d.setDate(d.getDate()+1);setFin(iso(d))}}} label="Sur plusieurs jours" /></div>
+              </Volet>
+              <Volet ouvert={journee && plusieurs}>
+                <div className={ligne}>
+                  Jusqu’au
+                  <button id="event-fin" type="button" onClick={() => (tap(), setCalendrier('fin'))} aria-label={`Date de fin : ${fin ? dateCourte(fin) : 'à choisir'}`} className="champ-evt presse flex items-center gap-1 rounded-full bg-teinte-doux px-3 py-1.5 text-sous font-semibold text-teinte-fonce">
+                    <span key={fin}>{fin ? dateCourte(fin) : 'Choisir'}</span>
+                    <ChevronDown size={15} className="opacity-70" />
+                  </button>
+                </div>
+              </Volet>
+            </>
+          )}
+          {ko && <p role="alert" className="mt-2 px-0.5 text-note text-rouge">La fin doit être le même jour ou après le début.</p>}
+          {conflit && (
+            <div key={conflit.e.id + time} role="status" className="anim-entre mt-2.5 flex items-start gap-2.5 rounded-[14px] bg-peche-doux px-3 py-2.5">
+              <CalendarClock size={17} strokeWidth={2.4} className="mt-0.5 shrink-0 text-peche-fonce" />
+              <p className="text-note text-encre">
+                <span className="font-bold">{sujetConflit(conflit.communs).qui} déjà un rendez-vous à {timeLabel(conflit.quand)}</span> : « {conflit.e.title} ». Décalez le rendez-vous ou ajoutez-le quand même.
+              </p>
+            </div>
+          )}
+        </div>
 
-      {/* Lieu */}
-      <CarteEvt>
-        <TitreCarte icone={MapPin} titre="Lieu" extra={FACULTATIF} />
-        <ChampLieu value={lieu} onChange={setLieu} placeholder={categorieDe(kind).lieu} recents={lieuxConnus} endroits={state.endroits} />
-      </CarteEvt>
-
-      {/* Notes */}
-      <CarteEvt>
-        <TitreCarte icone={AlignLeft} titre="Notes" extra={FACULTATIF} />
-        <textarea id="event-details" className="block min-h-[84px] w-full resize-none rounded-[14px] bg-doux px-3.5 py-3 text-corps outline-none transition-shadow placeholder:text-pale focus:shadow-[0_0_0_2px_rgba(112,80,213,0.35)]" placeholder={categorieDe(kind).notes} maxLength={500} value={description} onChange={e => setDescription(e.target.value)} aria-label="Notes" />
-      </CarteEvt>
+        {/* les options, repliées : un « + » les déplie ; une fois remplies, on lit ce qu'on a choisi */}
+        <div className="border-t border-trait py-1">
+          {!birthday && (
+            <OptionEvt icone={Repeat} label="Répétition" valeur={rep ? repLabel(rep) : ''} ouvert={ouvert === 'rep'} onToggle={() => deplier('rep')}>
+              <div className="flex flex-wrap gap-1.5" role="group" aria-label="Répétition">
+                {repetitions.map((o) => (
+                  <button key={o.label} type="button" aria-pressed={rep === o.v} onClick={() => { select(); repTouchee.current = true; setRep(o.v); window.setTimeout(() => setOuvert(null), 260) }} className={puce(rep === o.v)}>{o.label}</button>
+                ))}
+              </div>
+            </OptionEvt>
+          )}
+          <OptionEvt icone={MapPin} label="Lieu" valeur={lieu.trim()} ouvert={ouvert === 'lieu'} onToggle={() => deplier('lieu')}>
+            <ChampLieu value={lieu} onChange={setLieu} placeholder={categorieDe(kind).lieu} recents={lieuxConnus} endroits={state.endroits} />
+          </OptionEvt>
+          <OptionEvt icone={Bell} label="Rappel" valeur={rappel ? libelleRappel(rappel, birthday || journee) : ''} ouvert={ouvert === 'rappel'} onToggle={() => deplier('rappel')}>
+            <div className="flex flex-wrap gap-1.5" role="group" aria-label="Rappel">
+              {([null, 'avant', 'veille'] as (RappelEvt | null)[]).map((r) => (
+                <button key={r ?? 'aucun'} type="button" aria-pressed={rappel === r} onClick={() => { select(); setRappel(r); window.setTimeout(() => setOuvert(null), 260) }} className={puce(rappel === r)}>{libelleRappel(r, birthday || journee)}</button>
+              ))}
+            </div>
+            <p className="mt-2 px-0.5 text-note text-brume">Sur ce téléphone, rien que pour toi.</p>
+          </OptionEvt>
+          {!event && peutPreparer && (
+            <OptionEvt icone={ListChecks} label="Liste de préparation" valeur={prep.length ? `${prep.length} chose${prep.length > 1 ? 's' : ''}` : ''} ouvert={ouvert === 'prep'} onToggle={() => deplier('prep')}>
+              {prep.length > 0 && (
+                <ul className="mb-2 flex flex-wrap gap-1.5" aria-label="À préparer">
+                  {prep.map((t, k) => (
+                    <li key={`${t}-${k}`} className="anim-pop flex items-center gap-1 rounded-full bg-doux py-1 pl-3 pr-1 text-sous">
+                      {t}
+                      <button type="button" onClick={() => (tap(), setPrep((p) => p.filter((_, x) => x !== k)))} aria-label={`Retirer ${t}`} className="presse flex h-7 w-7 items-center justify-center rounded-full text-brume"><X size={13} strokeWidth={2.8} /></button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <div className="flex items-center gap-2">
+                <input value={prepTexte} onChange={(e) => setPrepTexte(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); ajouterPrep() } }} maxLength={80} enterKeyHint="done" aria-label="Une chose à préparer" placeholder="Ex. : Acheter le gâteau" className="h-11 min-w-0 flex-1 rounded-[14px] bg-doux px-3.5 text-corps outline-none placeholder:text-pale focus:shadow-[0_0_0_2px_rgba(112,80,213,0.35)]" />
+                <button type="button" onClick={ajouterPrep} disabled={!prepTexte.trim()} aria-label="Ajouter à la liste" className="presse flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-teinte-doux text-teinte-fonce disabled:opacity-50"><Plus size={19} strokeWidth={2.6} /></button>
+              </div>
+            </OptionEvt>
+          )}
+          <OptionEvt icone={AlignLeft} label="Notes" valeur={description.trim()} ouvert={ouvert === 'notes'} onToggle={() => deplier('notes')}>
+            <textarea id="event-details" className="block min-h-[76px] w-full resize-none rounded-[14px] bg-doux px-3.5 py-3 text-corps outline-none transition-shadow placeholder:text-pale focus:shadow-[0_0_0_2px_rgba(112,80,213,0.35)]" placeholder={categorieDe(kind).notes} maxLength={500} value={description} onChange={e => setDescription(e.target.value)} aria-label="Notes" />
+          </OptionEvt>
+        </div>
+      </section>
       {calendrier && (
         <ChoixDate
           titre={calendrier === 'fin' ? 'Jusqu’au' : birthday ? 'Le jour de l’anniversaire' : 'Choisir une date'}
@@ -1260,6 +1246,26 @@ export function EventSheet({ onClose, day, kind: kind0 = 'evenement', event, tit
         />
       )}
     </Sheet>
+  )
+}
+
+/** Une option de la fiche « Nouvel événement », repliée : son nom et un « + » ; remplie, ce qu'on a choisi. */
+function OptionEvt({ icone: I, label, valeur, ouvert, onToggle, children }: { icone: typeof CalendarDays; label: string; valeur: string; ouvert: boolean; onToggle: () => void; children: React.ReactNode }) {
+  return (
+    <div>
+      <button type="button" onClick={onToggle} aria-expanded={ouvert} className="presse-ligne flex min-h-[44px] w-full items-center gap-3 text-left text-corps">
+        <I size={19} strokeWidth={2.2} className="shrink-0 text-teinte" aria-hidden="true" />
+        <span className="flex-1">{label}</span>
+        {valeur && !ouvert ? (
+          <span key={valeur} className="anim-entre max-w-[52%] truncate text-sous font-semibold text-teinte-fonce">{valeur}</span>
+        ) : (
+          <Plus size={18} strokeWidth={2.4} className={`shrink-0 text-brume transition-transform duration-200 ${ouvert ? 'rotate-45' : ''}`} aria-hidden="true" />
+        )}
+      </button>
+      <Volet ouvert={ouvert}>
+        <div className="pb-3 pt-0.5">{children}</div>
+      </Volet>
+    </div>
   )
 }
 

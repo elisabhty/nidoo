@@ -13,6 +13,7 @@ import { select } from './lib/haptic'
 import { useStore } from './lib/store'
 import { ecouterWidgets, oublierWidgets, synchroniserWidgets } from './lib/widgets'
 import { ecouterRituels, planifierRituels } from './lib/rituels'
+import { planifierRappels } from './lib/rappelsEvenements'
 import { ecouterMinuteurs } from './lib/minuteurs'
 import { demanderInviter, demanderOrganiser, demandeDuChemin, useDemandeOuEst } from './lib/demandes'
 import { OuEstPage, SuiviPosition } from './components/ouEst'
@@ -162,6 +163,11 @@ export default function App() {
     if (state) void planifierRituels(repondu)
   }, [state?.family.id, repondu]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => ecouterRituels(() => navigate('maison')), []) // eslint-disable-line react-hooks/exhaustive-deps
+  // mes rappels d'événements (lib/rappelsEvenements.ts) : reposés à l'ouverture, et quand l'agenda change
+  const agendaSignature = state ? state.events.map((e) => `${e.id}:${e.starts_at}:${e.all_day ? 1 : 0}:${e.repete ?? ''}`).join('|') : ''
+  useEffect(() => {
+    if (state) void planifierRappels(state.events)
+  }, [agendaSignature]) // eslint-disable-line react-hooks/exhaustive-deps
   // le minuteur d'une recette a sonné, on touche la notification : la recette s'ouvre, sur sa préparation
   useEffect(() => {
     const ouvrir = (recette: string) => {

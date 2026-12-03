@@ -1,5 +1,5 @@
 import { ListSuite, useListSuite } from '../components/listNavigation'
-import { BookOpen, CalendarDays, Check, ListChecks, ChevronDown, ChevronLeft, ChevronRight, Ellipsis, History, MapPin, Mic, Minus, Plus, ShoppingCart, Sparkles, Users, X } from 'lucide-react'
+import { BookOpen, Check, ListChecks, ChevronDown, ChevronLeft, ChevronRight, Ellipsis, History, MapPin, Mic, Minus, Plus, ShoppingCart, Sparkles, Users, X } from 'lucide-react'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MutableRefObject, type ReactNode } from 'react'
 import { additionner, AUTRES, cle, completer, comprendre, decouperListe, ecrireArticle, estVague, historique, iconeDe, precisions, lireArticle, memeArticle, lireQte, moinsUn, plusUn, pourAllerAvec, qteCourte, qteLisible, RAYONS, rayonDe, retenir, souvent } from '../lib/courses'
 import { LES_RECETTES, occasionProche, recetteDe, recettesAvec, recettesDe, recettesDuMoment, type Recette } from '../lib/recettes'
@@ -370,35 +370,33 @@ function LesAnniversaires({ annivs, manquent, onOuvrir, onAjouter }: { annivs: O
   const memeJour = premier ? annivs.filter((x) => jours(x.at) === jours(premier.at)) : []
   const noms = memeJour.map((x) => qui(x.e).nom)
   const fete = premier ? jours(premier.at) <= 0 : false
+  // le compte à rebours, seulement à moins d'un mois
+  const proche = !!premier && jours(premier.at) <= 30
+  const dateCourteAnnee = (at: Date) => at.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', ...(at.getFullYear() !== auj.getFullYear() ? { year: 'numeric' as const } : {}) })
   const photo = (o: Ouvert, size: number) => {
     const { m } = qui(o.e)
     return m ? <Avatar m={m} size={size} /> : <span className="flex items-center justify-center rounded-full bg-peche-doux" style={{ width: size, height: size }}><Art name="picto-gateau" size={Math.round(size * 0.68)} /></span>
   }
   return (
-    // plus de ligne « Anniversaires › » en haut (Elisa, 1er déc.) : elle redisait « Voir tous les anniversaires › »
-    <section className="groupe mx-4 mb-5 overflow-hidden shadow-carte" aria-label="Les anniversaires">
-      {premier ? (
-        <button
-          type="button"
-          onClick={() => (tap(), onOuvrir(premier))}
-          className="presse-ligne flex w-full items-center gap-3 px-3.5 py-3 text-left"
-          aria-label={`${fete ? 'Aujourd’hui' : 'Prochain anniversaire'} : ${noms.join(' et ')}, le ${date(premier.at)}`}
-        >
-          <span className={`relative shrink-0 rounded-full ${fete ? 'ring-[3px] ring-[#F58B5C] ring-offset-2 ring-offset-carte' : ''}`}>{photo(premier, 50)}</span>
-          <span className="min-w-0 flex-1">
-            <span className="block text-corps font-bold">{fete ? 'C’est aujourd’hui\u00a0!' : 'Prochain anniversaire'}</span>
-            <span className="block truncate text-note text-brume">{noms.join(' et ')} · {date(premier.at)}</span>
-          </span>
-          <span className={`shrink-0 whitespace-nowrap text-sous font-bold ${fete ? 'text-peche-fonce' : 'text-teinte-fonce'}`}>{quand(premier.at)}</span>
-        </button>
-      ) : (
-        <p className="flex items-center gap-2.5 px-3.5 py-3 text-note text-brume"><Art name="picto-gateau" size={30} /> Ajoute l’anniversaire de tes proches pour ne plus en oublier.</p>
-      )}
-      <button type="button" onClick={() => (tap(), setTous(true))} className="presse-ligne flex min-h-11 w-full items-center gap-2 border-t border-trait px-3.5 text-left text-sous font-semibold text-teinte-fonce">
-        <CalendarDays size={17} strokeWidth={2.2} aria-hidden="true" />
-        <span className="flex-1">Voir tous les anniversaires</span>
-        {manquent.length > 0 && <span className="rounded-full bg-teinte-doux px-2 py-0.5 text-mini font-bold">{manquent.length} à ajouter</span>}
-        <ChevronRight size={17} aria-hidden="true" />
+    // une seule ligne (Elisa, 3 déc. : « elle occupe beaucoup de place alors que le prochain est dans 354 jours ») :
+    // « Anniversaires », le prochain et sa date ; le compte à rebours seulement à moins d'un mois ; plus de « 1 à
+    // ajouter » (ceux qui manquent sont dans la liste)
+    <section className="groupe mx-4 mb-5 overflow-hidden" aria-label="Les anniversaires">
+      <button
+        type="button"
+        onClick={() => (tap(), fete && premier ? onOuvrir(premier) : setTous(true))}
+        className="presse-ligne flex w-full items-center gap-3 px-3.5 py-3 text-left"
+        aria-label={premier ? `${fete ? 'Anniversaire aujourd’hui' : 'Anniversaires. Le prochain'} : ${noms.join(' et ')}, le ${date(premier.at)}${proche ? `, ${quand(premier.at).toLowerCase()}` : ''}` : 'Anniversaires : ajoute ceux de tes proches'}
+      >
+        <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-peche-doux ${fete ? 'ring-[3px] ring-[#F58B5C] ring-offset-2 ring-offset-carte' : ''}`} aria-hidden="true">
+          <Art name="picto-gateau" size={28} />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-corps font-bold">{fete ? 'C’est aujourd’hui\u00a0!' : 'Anniversaires'}</span>
+          <span className="block truncate text-note text-brume">{premier ? `${noms.join(' et ')} · ${dateCourteAnnee(premier.at)}` : 'Ajoute ceux de tes proches'}</span>
+        </span>
+        {proche && !fete && <span className="shrink-0 whitespace-nowrap text-sous font-bold text-teinte-fonce">{quand(premier!.at)}</span>}
+        <ChevronRight size={17} className="shrink-0 text-brume" aria-hidden="true" />
       </button>
       {tous && (
         <Sheet title="Les anniversaires" tall onClose={() => setTous(false)}>

@@ -941,10 +941,11 @@ export function createSupabaseBackend(): Backend {
 
     async addEvent(fid, memberId, e) {
       const ligne = { family_id: fid, created_by: memberId, ...e }
-      let r = await sb.from('events').insert(ligne)
-      // une base qui n'a pas encore les catégories (repas, sortie, vacances, autre) : rangé en « événement »
-      if (refusCategorie(r.error)) r = await sb.from('events').insert({ ...ligne, kind: ancienGenre(ligne.kind) })
+      let r = await sb.from('events').insert(ligne).select('id').single()
+      // une base qui n'a pas encore les catégories (repas, sortie, vacances, autre, école) : rangé en « événement »
+      if (refusCategorie(r.error)) r = await sb.from('events').insert({ ...ligne, kind: ancienGenre(ligne.kind) }).select('id').single()
       check(r)
+      return (r.data as { id: string } | null)?.id
     },
     async updateEvent(id, patch) {
       const envoyer = (p: typeof patch) =>

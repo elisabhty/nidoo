@@ -1137,8 +1137,10 @@ export function createLocalBackend(): Backend {
     },
     async addEvent(fid, memberId, e) {
       const f = fam(fid)
-      f.events.push({ id: uid(), family_id: fid, created_by: memberId, ...e, members: f.members.filter((m) => e.members?.includes(m.id)).map((m) => m.id) })
+      const id = uid()
+      f.events.push({ id, family_id: fid, created_by: memberId, ...e, members: f.members.filter((m) => e.members?.includes(m.id)).map((m) => m.id) })
       save()
+      return id
     },
     async updateEvent(id, patch) {
       for (const f of Object.values(db.families)) {

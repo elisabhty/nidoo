@@ -7,7 +7,7 @@ export type HouseType = 'maison' | 'appartement' | 'chalet'
 export type ThoughtKind = 'coeur' | 'calin' | 'courage' | 'bisou' | 'mot'
 export type ListKind = 'course' | 'tache'
 /** Les catégories de l'agenda (src/lib/categories.ts). */
-export type EventKind = 'anniversaire' | 'rdv' | 'activite' | 'repas' | 'sortie' | 'vacances' | 'evenement' | 'autre'
+export type EventKind = 'anniversaire' | 'rdv' | 'activite' | 'repas' | 'sortie' | 'vacances' | 'evenement' | 'ecole' | 'autre'
 
 export type Family = {
   id: string
@@ -435,7 +435,8 @@ export interface Backend {
   /** to = null : pour toute la famille */
   sendDrawing(familyId: string, from: string, to: string | null, data: DrawingData, photo?: Blob | null): Promise<void>
   deleteDrawing(id: string): Promise<void>
-  addEvent(familyId: string, memberId: string, e: NewEvent): Promise<void>
+  /** rend l'identifiant du nouvel événement (pour y lier un rappel, une liste de préparation) */
+  addEvent(familyId: string, memberId: string, e: NewEvent): Promise<string | void>
   updateEvent(id: string, patch: Partial<NewEvent>): Promise<void>
   deleteEvent(id: string): Promise<void>
   addItem(familyId: string, memberId: string, kind: ListKind, title: string, assignedTo?: string | null, eventId?: string | null): Promise<void>
