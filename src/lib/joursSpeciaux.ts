@@ -83,3 +83,33 @@ export function prochainsJoursSpeciaux(depuis = new Date(), jours = 61, max = 5)
 
 /** Un jour férié ? (pour ne pas proposer un rendez-vous ce jour-là) */
 export const estFerie = (d: Date) => joursSpeciaux(d.getFullYear()).some((j) => j.ferie && j.date.getMonth() === d.getMonth() && j.date.getDate() === d.getDate())
+
+// ───────── Les jours fériés dans les calendriers (Elisa, 3 déc. : « mettre en évidence les jours fériés ») ─────────
+
+const pad2 = (n: number) => String(n).padStart(2, '0')
+const isoLocal = (d: Date) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`
+/** Leur nom dans un calendrier : celui qu'on dit (« Victoire 1945 » plutôt que « 8 Mai », que la case dit déjà). */
+const NOM_FERIE: Record<string, string> = { '8 Mai': 'Victoire 1945', '14 Juillet': 'Fête nationale', '11 Novembre': 'Armistice' }
+const parAn = new Map<number, ReadonlyMap<string, string>>()
+
+/** Les jours fériés d'une année (en métropole), par date : « 2026-12-25 » → « Noël ». */
+export function feriesDe(an: number): ReadonlyMap<string, string> {
+  let m = parAn.get(an)
+  if (!m) {
+    m = new Map(joursSpeciaux(an).filter((j) => j.ferie).map((j) => [isoLocal(j.date), NOM_FERIE[j.nom] ?? j.nom] as const))
+    parAn.set(an, m)
+  }
+  return m
+}
+
+/** Le jour férié de cette date (« 2026-12-25 », ou une Date), sinon null. */
+export function ferie(d: string | Date): string | null {
+  const iso = typeof d === 'string' ? d.slice(0, 10) : isoLocal(d)
+  return feriesDe(Number(iso.slice(0, 4))).get(iso) ?? null
+}
+
+/** Les jours fériés d'un mois (de 0 à 11), dans l'ordre. */
+export function feriesDuMois(an: number, mois: number): { iso: string; nom: string }[] {
+  const debut = `${an}-${pad2(mois + 1)}`
+  return [...feriesDe(an)].filter(([iso]) => iso.startsWith(debut)).map(([iso, nom]) => ({ iso, nom })).sort((a, b) => a.iso.localeCompare(b.iso))
+}

@@ -70,6 +70,13 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const sauve = useRef<number | undefined>(undefined)
   // Ne remplacer la maison (et tout redessiner) que si quelque chose a vraiment changé.
   const etat = useRef<FamilyState | null>(null)
+  // Ce qu'on montre tout de suite (une case cochée) ne doit pas être défait par un rechargement parti AVANT (Elisa,
+  // 3 déc. : « la barre se remplit, se déremplit, puis se remplit ») : un rechargement en route, ou une notification
+  // du serveur arrivée pendant l'envoi, apportait l'état d'avant. `changements` compte ce qu'on a montré d'avance,
+  // `enCours` les actions qui attendent encore le serveur : tant qu'il y en a, ou si l'écran a changé depuis son
+  // départ, un rechargement ne pose rien ; celui qui suit l'action posera la bonne version.
+  const changements = useRef(0)
+  const enCours = useRef(0)
   const poser = useCallback((next: FamilyState | null) => {
     if (pareil(etat.current, next)) return
     etat.current = next
@@ -87,6 +94,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   toastRef.current = toast
 
   const reload = useCallback(async () => {
+    const depart = changements.current
     // lancé sans réseau, sur la copie de démarrage : la session n'a pas encore pu s'ouvrir, on la rouvre d'abord
     if (!uid.current) {
       boot = null
@@ -119,6 +127,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       return
     }
     const next = await backend.load(wanted)
+    // (lu peut-être avant une action montrée d'avance : on le laisse au rechargement qui la suit)
+    if (enCours.current > 0 || changements.current !== depart) return
     poser(next)
     if (EN_LIGNE && uid.current) {
       // la copie pour le prochain lancement, écrite un peu plus tard pour ne pas gêner l'affichage
@@ -144,13 +154,20 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const run = useCallback<Store['run']>(
     async (fn, ok, tout_de_suite) => {
       const avant = etat.current
+      const davance = !!(tout_de_suite && avant)
       try {
         if (tout_de_suite && avant) {
           const vite = tout_de_suite(avant)
+          changements.current++
+          enCours.current++
           etat.current = vite
           setState(vite)
         }
-        await fn(backend)
+        try {
+          await fn(backend)
+        } finally {
+          if (davance) enCours.current--
+        }
         await reload()
         if (ok) toast(ok)
         return true

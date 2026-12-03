@@ -5,6 +5,7 @@
 import { Check, ChevronLeft, ChevronRight } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { select, tap } from '../lib/haptic'
+import { ferie, feriesDuMois } from '../lib/joursSpeciaux'
 import { decalerMois, grilleDuMois, isoDe, moisDe } from '../lib/moisGrille'
 import { AuDessus } from './ui'
 
@@ -26,6 +27,9 @@ export function ChoixDate({ titre, value, min, sansAnnee = false, onChoisir, onC
   const [choisi, setChoisi] = useState(value)
   const [sens, setSens] = useState(0)
   const cases = useMemo(() => grilleDuMois(vue.a, vue.m), [vue])
+  // les jours fériés du mois, en pêche (Elisa, 3 déc.) ; pas pour un anniversaire (sans année, Pâques bouge)
+  const feries = useMemo(() => (sansAnnee ? [] : feriesDuMois(vue.a, vue.m)), [vue, sansAnnee])
+  const ferieDe = (iso: string) => (sansAnnee ? null : ferie(iso))
   const carte = useRef<HTMLDivElement>(null)
   const glisse = useRef<{ x: number; y: number } | null>(null)
   const fermer = useRef(onClose)
@@ -110,28 +114,40 @@ export function ChoixDate({ titre, value, min, sansAnnee = false, onChoisir, onC
               const on = iso === choisi
               const jour = iso === aujourdhui
               const interdit = !!min && iso < min
+              const fe = ferieDe(iso)
               return (
                 <button
                   key={iso}
                   type="button"
                   disabled={interdit}
                   aria-pressed={on}
-                  aria-label={new Date(`${iso}T12:00`).toLocaleDateString('fr-FR', sansAnnee ? { weekday: 'long', day: 'numeric', month: 'long' } : { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
+                  aria-label={`${new Date(`${iso}T12:00`).toLocaleDateString('fr-FR', sansAnnee ? { weekday: 'long', day: 'numeric', month: 'long' } : { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}${fe ? `, férié : ${fe}` : ''}`}
                   onClick={() => choisir(iso)}
                   className="group flex h-11 items-center justify-center disabled:opacity-30"
                 >
-                  <span key={on && confirme ? `c${choisi}` : 'j'} className={`flex h-10 w-10 items-center justify-center rounded-full text-corps tabular-nums transition-transform duration-150 group-active:scale-90 ${on ? 'bg-teinte font-bold text-white shadow-[0_4px_10px_-3px_rgba(112,80,213,0.6)]' : jour ? 'bg-teinte-doux font-bold text-teinte-fonce' : 'font-medium'} ${on && confirme ? 'jour-choisi' : ''}`}>
+                  <span key={on && confirme ? `c${choisi}` : 'j'} className={`flex h-10 w-10 items-center justify-center rounded-full text-corps tabular-nums transition-transform duration-150 group-active:scale-90 ${on ? 'bg-teinte font-bold text-white shadow-[0_4px_10px_-3px_rgba(112,80,213,0.6)]' : jour ? 'bg-teinte-doux font-bold text-teinte-fonce' : fe ? 'bg-peche-doux font-bold text-peche-fonce' : 'font-medium'} ${on && confirme ? 'jour-choisi' : ''}`}>
                     {Number(iso.slice(8))}
                   </span>
                 </button>
               )
             })}
           </div>
+          {feries.length > 0 && (
+            <p className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 px-2 text-note text-brume">
+              <span className="sr-only">Jours fériés ce mois-ci :</span>
+              {feries.map((f) => (
+                <span key={f.iso} className="flex items-center gap-1">
+                  <span className="grid h-5 min-w-5 place-items-center rounded-full bg-peche-doux px-1 text-[11.5px] font-bold tabular-nums text-peche-fonce" aria-hidden="true">{Number(f.iso.slice(8))}</span>
+                  <span>{f.nom}</span>
+                </span>
+              ))}
+            </p>
+          )}
           {confirme ? (
             <div key={choisi} className="anim-entre mt-2 flex items-center justify-between gap-2 border-t border-trait/70 pt-2">
               <p className="flex min-w-0 items-center gap-2 pl-2 text-sous font-bold text-teinte-fonce" role="status">
                 <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-teinte text-white"><Check size={14} strokeWidth={3.2} /></span>
-                <span className="truncate first-letter:uppercase">{new Date(`${choisi}T12:00`).toLocaleDateString('fr-FR', sansAnnee ? { weekday: 'long', day: 'numeric', month: 'long' } : { weekday: 'long', day: 'numeric', month: 'long' })}</span>
+                <span className="truncate first-letter:uppercase">{new Date(`${choisi}T12:00`).toLocaleDateString('fr-FR', sansAnnee ? { weekday: 'long', day: 'numeric', month: 'long' } : { weekday: 'long', day: 'numeric', month: 'long' })}{ferieDe(choisi) ? ` · ${ferieDe(choisi)}` : ''}</span>
               </p>
               <button type="button" onClick={partir} className="presse min-h-11 shrink-0 rounded-full bg-teinte px-4 text-sous font-bold text-white">OK</button>
             </div>

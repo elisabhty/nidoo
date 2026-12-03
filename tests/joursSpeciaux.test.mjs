@@ -32,3 +32,22 @@ test('les deux mois qui viennent, sans aujourd’hui ni demain', () => {
   assert.ok(estFerie(new Date(2026, 11, 25)))
   assert.ok(!estFerie(new Date(2026, 11, 24)))
 })
+
+test('les jours fériés dans les calendriers (Elisa, 3 déc.)', async () => {
+  const { ferie, feriesDe, feriesDuMois } = await loadTs('src/lib/joursSpeciaux.ts')
+  assert.equal(feriesDe(2026).size, 11)
+  assert.equal(ferie('2026-12-25'), 'Noël')
+  assert.equal(ferie(new Date(2026, 0, 1, 9)), 'Jour de l’an')
+  assert.equal(ferie('2026-05-08'), 'Victoire 1945')
+  assert.equal(ferie('2026-07-14'), 'Fête nationale')
+  assert.equal(ferie('2026-12-24'), null)
+  // les fêtes qui suivent Pâques (le 5 avril en 2026)
+  assert.equal(ferie('2026-04-06'), 'Lundi de Pâques')
+  assert.deepEqual(feriesDuMois(2026, 4).map((f) => [f.iso, f.nom]), [
+    ['2026-05-01', 'Fête du Travail'],
+    ['2026-05-08', 'Victoire 1945'],
+    ['2026-05-14', 'Ascension'],
+    ['2026-05-25', 'Lundi de Pentecôte'],
+  ])
+  assert.deepEqual(feriesDuMois(2026, 1), [])
+})

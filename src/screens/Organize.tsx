@@ -20,6 +20,7 @@ import type { EventKind, FamEvent, ListItem, ListKind, Member } from '../lib/typ
 import { anniversaireDe } from '../lib/naissance'
 import { categorieDe } from '../lib/categories'
 import { decalerMois, grilleDuMois, isoDe, isoJour, moisDe } from '../lib/moisGrille'
+import { ferie, feriesDuMois } from '../lib/joursSpeciaux'
 import { dayLabel, errorText, finDe, nextOccurrence, occursOn, repeteDe, rythme, timeLabel, todayKey } from '../lib/util'
 
 type Seg = 'agenda' | 'course' | 'tache'
@@ -99,6 +100,7 @@ function Semaine({ onOpen, onAdd }: { onOpen: (o: Ouvert) => void; onAdd: (day: 
             const now = k === today
             // un jour passé où il n'y a rien eu : plus de ligne dessous (voir JoursAgenda), il ne mène nulle part
             const efface = k < today && !byDay[i].length
+            const fe = ferie(day)
             return (
               <button
                 key={k}
@@ -110,10 +112,10 @@ function Semaine({ onOpen, onAdd }: { onOpen: (o: Ouvert) => void; onAdd: (day: 
                 }}
                 className={`flex flex-col items-center gap-1 rounded-[14px] py-1.5 ${efface ? '' : 'presse'}`}
                 data-calme={efface || undefined}
-                aria-label={`${day.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}, ${byDay[i].length || 'aucun'} événement${byDay[i].length > 1 ? 's' : ''}`}
+                aria-label={`${day.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}${fe ? `, férié : ${fe}` : ''}, ${byDay[i].length || 'aucun'} événement${byDay[i].length > 1 ? 's' : ''}`}
               >
                 <span className={`text-legende font-semibold uppercase ${now ? 'text-teinte' : 'text-brume'} ${efface ? 'opacity-60' : ''}`}>{day.toLocaleDateString('fr-FR', { weekday: 'narrow' })}</span>
-                <span className={`flex h-9 w-9 items-center justify-center rounded-full font-rond text-[17px] font-semibold ${now ? 'bg-teinte text-white' : efface ? 'text-pale' : ''}`}>{day.getDate()}</span>
+                <span className={`flex h-9 w-9 items-center justify-center rounded-full font-rond text-[17px] font-semibold ${now ? 'bg-teinte text-white' : fe ? `bg-peche-doux text-peche-fonce ${efface ? 'opacity-60' : ''}` : efface ? 'text-pale' : ''}`}>{day.getDate()}</span>
                 <span className="flex h-[6px] items-center gap-[3px]">
                   {byDay[i].slice(0, 3).map((x) => (
                     <span key={x.e.id} className="h-[6px] w-[6px] rounded-full" style={{ background: categorieDe(x.e.kind).couleur }} />
@@ -154,10 +156,18 @@ function JoursAgenda({ jours: tous, onOpen, onAdd, refs, className = '', sansPas
         const now = k === today
         const past = k < today
         const nom = day.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })
+        // un jour férié (Elisa, 3 déc.) : sa date en pêche, et son nom au-dessus de ce qui est prévu
+        const fe = ferie(day)
+        const ferieLigne = fe && (
+          <p className={`flex min-h-[34px] items-center gap-1.5 pr-2 pt-1 text-note font-bold text-peche-fonce ${past ? 'opacity-60' : ''}`}>
+            <span className="h-[7px] w-[7px] shrink-0 rounded-full bg-peche" aria-hidden="true" />
+            {fe} · jour férié
+          </p>
+        )
         const date = (
           <span className={`flex w-[58px] shrink-0 flex-col items-center self-start pb-2 pt-2.5 ${past ? 'opacity-50' : ''}`} aria-hidden="true">
             <span className={`text-legende font-bold uppercase tracking-wide ${now ? 'text-teinte-fonce' : 'text-brume'}`}>{day.toLocaleDateString('fr-FR', { weekday: 'short' }).replace('.', '')}</span>
-            <span className={`mt-0.5 flex h-8 w-8 items-center justify-center rounded-full font-rond text-[17px] font-bold ${now ? 'bg-teinte text-white' : 'text-encre'}`}>{day.getDate()}</span>
+            <span className={`mt-0.5 flex h-8 w-8 items-center justify-center rounded-full font-rond text-[17px] font-bold ${now ? 'bg-teinte text-white' : fe ? 'bg-peche-doux text-peche-fonce' : 'text-encre'}`}>{day.getDate()}</span>
           </span>
         )
         const plus = (
@@ -170,20 +180,28 @@ function JoursAgenda({ jours: tous, onOpen, onAdd, refs, className = '', sansPas
         if (!list.length && !past)
           return (
             <div key={k} ref={refs ? (el) => void (refs.current[k] = el) : undefined} className={ligne}>
-              <button onClick={() => (tap(), onAdd(day))} className="presse-ligne flex min-h-[60px] w-full items-center pr-2.5 text-left" aria-label={`${nom}${now ? ', aujourd’hui' : ''} : rien de prévu. Ajouter un événement`}>
+              <button onClick={() => (tap(), onAdd(day))} className="presse-ligne flex min-h-[60px] w-full items-center pr-2.5 text-left" aria-label={`${nom}${now ? ', aujourd’hui' : ''}${fe ? `, férié : ${fe}` : ''} : rien de prévu. Ajouter un événement`}>
                 {date}
-                <span className="min-w-0 flex-1 text-sous text-pale">{now ? 'Rien de prévu aujourd’hui' : 'Rien de prévu'}</span>
+                {fe ? (
+                  <span className="flex min-w-0 flex-1 items-center gap-1.5 text-sous font-bold text-peche-fonce">
+                    <span className="h-[7px] w-[7px] shrink-0 rounded-full bg-peche" aria-hidden="true" />
+                    <span className="truncate">{fe} · jour férié</span>
+                  </span>
+                ) : (
+                  <span className="min-w-0 flex-1 text-sous text-pale">{now ? 'Rien de prévu aujourd’hui' : 'Rien de prévu'}</span>
+                )}
                 {plus}
               </button>
             </div>
           )
         return (
-          <div key={k} ref={refs ? (el) => void (refs.current[k] = el) : undefined} className={ligne} role="group" aria-label={`${nom}${now ? ', aujourd’hui' : ''}`}>
+          <div key={k} ref={refs ? (el) => void (refs.current[k] = el) : undefined} className={ligne} role="group" aria-label={`${nom}${now ? ', aujourd’hui' : ''}${fe ? `, férié : ${fe}` : ''}`}>
             {date}
             <div className={`min-w-0 flex-1 ${past ? 'opacity-60' : ''}`}>
+              {ferieLigne}
               {list.length ? (
                 list.map(({ e, at }, i) => (
-                  <button key={e.id} onClick={() => (tap(), onOpen({ e, at }))} className={`presse-ligne flex min-h-[60px] w-full items-center gap-2.5 py-2 pr-2 text-left ${i ? 'border-t border-trait' : ''}`}>
+                  <button key={e.id} onClick={() => (tap(), onOpen({ e, at }))} className={`presse-ligne flex min-h-[60px] w-full items-center gap-2.5 py-2 pr-2 text-left ${i || fe ? 'border-t border-trait' : ''}`}>
                     <EventIcon event={e} size={30} className="shrink-0" />
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-corps">{titreCalendrier(e)}</span>
@@ -197,7 +215,7 @@ function JoursAgenda({ jours: tous, onOpen, onAdd, refs, className = '', sansPas
                     {!!e.members?.length && <MemberStack ids={e.members} size={24} max={3} />}
                   </button>
                 ))
-              ) : (
+              ) : fe ? null : (
                 <p className="flex min-h-[60px] items-center text-sous text-pale">Rien ce jour-là</p>
               )}
             </div>
@@ -266,6 +284,7 @@ function Mois({ onOpen, onAdd }: { onOpen: (o: Ouvert) => void; onAdd: (day: Dat
   const liste = parJour.get(choisi) ?? []
   const nomDuMois = new Date(vue.a, vue.m, 1).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })
   const ceMois = auj.slice(0, 7) === isoJour(vue.a, vue.m, 1).slice(0, 7)
+  const feries = useMemo(() => feriesDuMois(vue.a, vue.m), [vue])
 
   return (
     <>
@@ -304,6 +323,7 @@ function Mois({ onOpen, onAdd }: { onOpen: (o: Ouvert) => void; onAdd: (day: Dat
             const l = parJour.get(iso) ?? []
             const on = iso === choisi
             const ajd = iso === auj
+            const fe = ferie(iso)
             return (
               <button
                 key={iso}
@@ -312,11 +332,11 @@ function Mois({ onOpen, onAdd }: { onOpen: (o: Ouvert) => void; onAdd: (day: Dat
                   setChoisi(iso)
                 }}
                 aria-pressed={on}
-                aria-label={`${new Date(`${iso}T12:00`).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}, ${l.length || 'aucun'} événement${l.length > 1 ? 's' : ''}`}
+                aria-label={`${new Date(`${iso}T12:00`).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}${fe ? `, férié : ${fe}` : ''}, ${l.length || 'aucun'} événement${l.length > 1 ? 's' : ''}`}
                 className="group flex h-[50px] flex-col items-center justify-start gap-[3px] pt-1"
               >
                 <span
-                  className={`flex h-[30px] w-[30px] items-center justify-center rounded-full text-[15.5px] tabular-nums transition-[background-color,color,transform] duration-150 group-active:scale-90 ${on ? 'bg-teinte font-bold text-white' : ajd ? 'bg-teinte-doux font-bold text-teinte-fonce' : iso < auj ? 'font-medium text-pale' : 'font-medium text-encre'}`}
+                  className={`flex h-[30px] w-[30px] items-center justify-center rounded-full text-[15.5px] tabular-nums transition-[background-color,color,transform] duration-150 group-active:scale-90 ${on ? 'bg-teinte font-bold text-white' : ajd ? 'bg-teinte-doux font-bold text-teinte-fonce' : fe ? `bg-peche-doux font-bold text-peche-fonce ${iso < auj ? 'opacity-60' : ''}` : iso < auj ? 'font-medium text-pale' : 'font-medium text-encre'}`}
                 >
                   {Number(iso.slice(8))}
                 </span>
@@ -329,6 +349,18 @@ function Mois({ onOpen, onAdd }: { onOpen: (o: Ouvert) => void; onAdd: (day: Dat
             )
           })}
         </div>
+        {/* les jours fériés du mois, en toutes lettres (Elisa, 3 déc.) */}
+        {feries.length > 0 && (
+          <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 px-1.5 pb-0.5 text-note text-brume">
+            <span className="sr-only">Jours fériés ce mois-ci :</span>
+            {feries.map((f) => (
+              <span key={f.iso} className="flex items-center gap-1">
+                <span className="grid h-5 min-w-5 place-items-center rounded-full bg-peche-doux px-1 text-[11.5px] font-bold tabular-nums text-peche-fonce" aria-hidden="true">{Number(f.iso.slice(8))}</span>
+                <span>{f.nom}</span>
+              </span>
+            ))}
+          </p>
+        )}
         {!ceMois && (
           <button onClick={revenir} className="presse mx-auto mt-0.5 block min-h-9 text-sous font-medium text-teinte">
             Revenir à aujourd’hui
