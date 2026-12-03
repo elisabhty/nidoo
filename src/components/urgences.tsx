@@ -14,6 +14,7 @@ import { partagerTexte } from '../lib/share'
 import { useHome } from '../lib/store'
 import { afficherNumero, depuisSaisieFrance, lienAppel, lienMessage, memeNumero, numeroAGarder, numeroValable, versSaisieFrance } from '../lib/telephone'
 import { DUREE_DERNIERE_POSITION_URGENCE, lienCarte, lienPrevenir, lienUrgence, libelleUrgence, messageDernierePosition, messagePrevenir, SECOURS, UTILES, type Urgence } from '../lib/urgences'
+import { pont } from '../lib/pont'
 import { useCopie } from './copie'
 import { IconeEndroit } from './iconeEndroit'
 import { Avatar, Btn, Sheet, Switch, Volet } from './ui'
@@ -192,13 +193,27 @@ function ListeNumeros({ liste, sms }: { liste: readonly Urgence[]; sms?: string 
 /** Le contact qu'on ajoute (c : null) ou qu'on modifie, et sa place dans la liste. */
 type Fiche = { c: ContactUrgence | null; rang: number }
 
-/** Le répertoire du téléphone, là où le navigateur sait l'ouvrir (Contact Picker : Chrome sur Android). On n'y lit que
- *  la personne choisie. Ni Safari ni l'appli iPhone ne le proposent encore : le bouton n'y apparaît pas. */
-type Repertoire = { select: (proprietes: string[], options?: { multiple?: boolean }) => Promise<{ name?: string[]; tel?: string[] }[]> }
-function repertoire(): Repertoire | null {
+/** Le répertoire du téléphone : dans l'appli iPhone, la fiche Contacts d'Apple (NidooPlugin.swift : rien à autoriser) ;
+ *  sur le web, là où le navigateur sait l'ouvrir (Contact Picker : Chrome sur Android). Dans les deux cas, on ne reçoit
+ *  que la personne et le numéro choisis. Ailleurs (Safari), le bouton n'apparaît pas. null : refermé sans choisir. */
+type Choisi = { nom: string; numero: string | null } | null
+type ContactPicker = { select: (proprietes: string[], options?: { multiple?: boolean }) => Promise<{ name?: string[]; tel?: string[] }[]> }
+function repertoire(): (() => Promise<Choisi>) | null {
+  const iphone = pont
+  if (iphone) {
+    return async () => {
+      const r = await iphone.choisirContact()
+      return r.annule ? null : { nom: r.nom ?? '', numero: r.numero || null }
+    }
+  }
   if (typeof navigator === 'undefined') return null
-  const r = (navigator as Navigator & { contacts?: Partial<Repertoire> }).contacts
-  return r && typeof r.select === 'function' ? (r as Repertoire) : null
+  const web = (navigator as Navigator & { contacts?: Partial<ContactPicker> }).contacts
+  if (!web || typeof web.select !== 'function') return null
+  const picker = web as ContactPicker
+  return async () => {
+    const [p] = await picker.select(['name', 'tel'], { multiple: false })
+    return p ? { nom: p.name?.[0] ?? '', numero: p.tel?.[0] ?? null } : null
+  }
 }
 
 const CHAMP = 'h-[52px] w-full rounded-[14px] border border-[#E3DFEB] bg-carte px-4 text-corps text-encre outline-none placeholder:text-brume focus:border-teinte focus:ring-2 focus:ring-teinte/15'
@@ -251,10 +266,11 @@ function FormulaireContact({ fiche, contacts, onFini }: { fiche: Fiche; contacts
     if (!annuaire) return
     tap()
     try {
-      const [p] = await annuaire.select(['name', 'tel'], { multiple: false })
-      if (p) choisir(p.name?.[0] || nom, p.tel?.[0] ?? null)
+      const p = await annuaire()
+      // (le numéro réduit à ses chiffres et au + : un répertoire y glisse parfois des espaces ou des marques invisibles)
+      if (p) choisir(p.nom.trim() || nom, p.numero?.replace(/[^\d+]/g, '') || null)
     } catch {
-      /* refermé sans choisir */
+      /* refermé sans choisir, ou pas de répertoire ici */
     }
   }
 

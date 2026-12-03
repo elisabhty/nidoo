@@ -6,6 +6,8 @@ import EventKit
 import EventKitUI
 import CoreLocation
 import ActivityKit
+import Contacts
+import ContactsUI
 
 /// Le pont entre l'appli (web) et les widgets : l'appli y dépose la clé widget et les images des personnages,
 /// et apprend à quel endroit un widget veut l'ouvrir.
@@ -26,12 +28,15 @@ public class NidooPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "activite", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "activiteFin", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "activites", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "choisirContact", returnType: CAPPluginReturnPromise),
     ]
 
     private static weak var actif: NidooPlugin?
     /// « Ajouter au calendrier » : l'appel en cours, et le calendrier de l'iPhone.
     private var appelCalendrier: CAPPluginCall?
     private lazy var magasin = EKEventStore()
+    /// « Choisir dans mes contacts » (les contacts d'urgence) : l'appel en cours.
+    private var appelContact: CAPPluginCall?
     /// L'endroit demandé par un widget avant que l'appli soit prête à l'entendre.
     private static var enAttente: String?
 
@@ -499,5 +504,57 @@ extension NidooPlugin: EKEventEditViewDelegate {
         controller.dismiss(animated: true)
         appelCalendrier?.resolve(["action": action == .saved ? "ajoute" : "annule"])
         appelCalendrier = nil
+    }
+}
+
+/// « Choisir dans mes contacts » (Elisa, 3 déc. : ajouter un contact d'urgence sans rien retaper) : la fiche Contacts
+/// d'Apple, par-dessus l'appli. Elle tourne hors de l'appli : aucune autorisation à demander, NIDOO ne lit jamais le
+/// répertoire, seulement la personne et le numéro choisis. Une personne sans numéro est grisée ; une personne qui en a
+/// plusieurs ouvre sa fiche, et on touche le bon. → { nom, numero } ou { annule: true }
+extension NidooPlugin: CNContactPickerDelegate {
+    @objc func choisirContact(_ call: CAPPluginCall) {
+        DispatchQueue.main.async { [weak self] in
+            guard let self, let vue = self.bridge?.viewController else {
+                call.reject("Pas de vue")
+                return
+            }
+            let fiche = CNContactPickerViewController()
+            fiche.delegate = self
+            fiche.displayedPropertyKeys = [CNContactPhoneNumbersKey]
+            fiche.predicateForEnablingContact = NSPredicate(format: "phoneNumbers.@count > 0")
+            fiche.predicateForSelectionOfContact = NSPredicate(format: "phoneNumbers.@count == 1")
+            self.appelContact?.resolve(["annule": true])
+            self.appelContact = call
+            var dessus = vue
+            while let p = dessus.presentedViewController { dessus = p }
+            dessus.present(fiche, animated: true)
+        }
+    }
+
+    /// Le nom (prénom et nom, sinon la société) et le numéro, réduit à ses chiffres et au + (iOS y glisse parfois des
+    /// espaces insécables ou des marques de sens d'écriture).
+    private func rendreContact(_ contact: CNContact, numero: CNPhoneNumber?) {
+        func lire(_ cle: String, _ valeur: () -> String) -> String { contact.isKeyAvailable(cle) ? valeur() : "" }
+        let nom = [lire(CNContactGivenNameKey) { contact.givenName }, lire(CNContactFamilyNameKey) { contact.familyName }]
+            .filter { !$0.isEmpty }
+            .joined(separator: " ")
+        let telephone = (numero?.stringValue ?? "").filter { "0123456789+".contains($0) }
+        appelContact?.resolve(["nom": nom.isEmpty ? lire(CNContactOrganizationNameKey) { contact.organizationName } : nom, "numero": telephone])
+        appelContact = nil
+    }
+
+    /// Une personne qui n'a qu'un numéro : choisie d'un toucher.
+    public func contactPicker(_ picker: CNContactPickerViewController, didSelect contact: CNContact) {
+        rendreContact(contact, numero: contact.isKeyAvailable(CNContactPhoneNumbersKey) ? contact.phoneNumbers.first?.value : nil)
+    }
+
+    /// Plusieurs numéros : celui qu'on a touché sur sa fiche.
+    public func contactPicker(_ picker: CNContactPickerViewController, didSelect contactProperty: CNContactProperty) {
+        rendreContact(contactProperty.contact, numero: contactProperty.value as? CNPhoneNumber)
+    }
+
+    public func contactPickerDidCancel(_ picker: CNContactPickerViewController) {
+        appelContact?.resolve(["annule": true])
+        appelContact = nil
     }
 }

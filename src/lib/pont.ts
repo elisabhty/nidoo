@@ -22,6 +22,9 @@ export type Pont = {
   activite(o: { id: string; genre: string; titre: string; debut: number; lieu?: string; avec?: string }): Promise<{ etat: 'lancee' | 'refusee' | 'indisponible' }>
   activiteFin(o: { id?: string }): Promise<void>
   activites(): Promise<{ possible: boolean; ids: string[] }>
+  /** « Choisir dans mes contacts » (contacts d'urgence) : la fiche Contacts d'Apple, sans autorisation à demander ; on
+   *  ne reçoit que la personne et le numéro choisis. */
+  choisirContact(): Promise<{ nom?: string; numero?: string; annule?: boolean }>
   addListener(nom: 'ouvrir', f: (e: { chemin: string }) => void): Promise<PluginListenerHandle>
 }
 
