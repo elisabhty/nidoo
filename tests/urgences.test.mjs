@@ -4,7 +4,7 @@ import { loadTs } from './loadTs.mjs'
 const { SECOURS, UTILES, URGENCES, lienUrgence, libelleUrgence, lienPrevenir, messagePrevenir, messageDernierePosition, lienCarte } = await loadTs('src/lib/urgences.ts')
 const { numeroValable, afficherNumero } = await loadTs('src/lib/telephone.ts')
 const { texteBan, textePhoton, coordonnees, phraseSms } = await loadTs('src/lib/adresseExacte.ts')
-const { enregistrerContact, retirerContact, roleContact, initiale } = await loadTs('src/lib/contactsUrgence.ts')
+const { enregistrerContact, retirerContact, roleContact, initiale, doublonDe, sousTitreContact, LIENS } = await loadTs('src/lib/contactsUrgence.ts')
 
 test('les secours d’abord, le 112 en tête ; tous les numéros composables', () => {
   assert.deepEqual(SECOURS.map((u) => u.numero), ['112', '15', '17', '18', '114'])
@@ -68,6 +68,25 @@ test('mes contacts d’urgence : le principal en tête', () => {
   assert.equal(roleContact(0), 'Contact principal')
   assert.equal(roleContact(1), 'Contact secondaire')
   assert.equal(initiale(' julie'), 'J')
+})
+
+test('un contact d’urgence : son lien avec moi, et jamais deux fois le même numéro', () => {
+  const a = { id: 'a', nom: 'Maman', numero: '0612345678', lien: ' Parent ' }
+  let l = enregistrerContact([], a, true)
+  assert.deepEqual(l, [{ id: 'a', nom: 'Maman', numero: '0612345678', lien: 'Parent' }])
+  // sans lien : pas de champ vide gardé
+  l = enregistrerContact(l, { id: 'b', nom: 'Julie', numero: '0698765432', lien: '  ' }, false)
+  assert.deepEqual(l[1], { id: 'b', nom: 'Julie', numero: '0698765432' })
+  assert.equal(sousTitreContact(l[0], 0), 'Contact principal · Parent')
+  assert.equal(sousTitreContact(l[1], 1), 'Contact secondaire')
+  assert.ok(LIENS.includes('Voisin(e)'))
+  // « +33 6… » et « 06… » : le même numéro
+  assert.equal(doublonDe(l, '+33612345678')?.id, 'a')
+  assert.equal(doublonDe(l, '+33612345678', 'a'), null)
+  assert.equal(doublonDe(l, '0711223344'), null)
+  // un seul contact principal : celui de tête
+  l = enregistrerContact(l, l[1], true)
+  assert.deepEqual(l.map((c) => c.id), ['b', 'a'])
 })
 
 test('l’adresse à dire aux secours : le numéro de la rue et le code postal', () => {

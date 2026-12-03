@@ -178,6 +178,12 @@ button, a, label, [role='button'] { touch-action: manipulation; }
 .voile-en-fondu .feuille-voile { transition: opacity 0.26s ease-out; }
 .dialogue-sort { animation: dialogue-sort 0.2s ease both; }
 .anim-entre { animation: entre 0.45s var(--ressort) both; }
+/* Une étape dans une feuille (Elisa, 3 déc. : le formulaire d'un contact d'urgence à la place d'« Urgences ») : elle
+   arrive de la droite, et on revient par la gauche, comme sur iPhone. */
+@keyframes vue-avance { from { opacity: 0; transform: translateX(24px); } to { opacity: 1; transform: none; } }
+@keyframes vue-recule { from { opacity: 0; transform: translateX(-24px); } to { opacity: 1; transform: none; } }
+.vue-avance { animation: vue-avance 0.32s cubic-bezier(0.32, 0.72, 0, 1) both; }
+.vue-recule { animation: vue-recule 0.32s cubic-bezier(0.32, 0.72, 0, 1) both; }
 .anim-pop { animation: pop 0.4s var(--ressort) both; }
 .anim-hud { animation: hud 0.5s var(--ressort) both; }
 .anim-flotte { animation: flotte 5s ease-in-out infinite; }

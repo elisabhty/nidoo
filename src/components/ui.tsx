@@ -329,15 +329,21 @@ export function Page({ title, back = 'Retour', onClose, trailing, children, scro
 }
 
 /** Feuille modale iOS : poignée, glisser vers le bas pour fermer. */
-export function Sheet({ title, onClose, children, tall = false, footer, cacherBasAuClavier = false, ferme = false, action }: { title: string; onClose: () => void; children: ReactNode; tall?: boolean; footer?: ReactNode
+export function Sheet({ title, onClose, children, tall = false, footer, cacherBasAuClavier = false, ferme = false, action, retour }: { title: string; onClose: () => void; children: ReactNode; tall?: boolean; footer?: ReactNode
   /** Le bouton principal en haut à droite (« Publier ») : la croix passe alors à gauche, comme dans iOS. */
   action?: ReactNode
+  /** Une étape dans la même feuille (Elisa, 3 déc. : « éviter les deux fenêtres superposées ») : la flèche, à gauche du
+   *  titre, ramène à ce qu'on regardait ; la croix ferme toujours tout. (Pas avec `action`, qui prend la gauche.) */
+  retour?: () => void
   /** Le bouton du bas se cache quand le clavier est ouvert (une fiche à remplir : il ne masque plus le champ). */
   cacherBasAuClavier?: boolean
   /** La feuille redescend en douceur (après un envoi réussi), avant d'être retirée par son parent. */
   ferme?: boolean }) {
   const [dy, setDy] = useState(0)
   const [contentScrolled, setContentScrolled] = useState(false)
+  // une feuille à étapes : son titre change en fondu, à l'aller comme au retour (les autres ne bougent pas)
+  const etapes = useRef(false)
+  if (retour) etapes.current = true
   // il reste de quoi lire sous le bouton du bas : un trait léger le dit
   const [dessous, setDessous] = useState(false)
   const defile = useRef<HTMLDivElement>(null)
@@ -429,7 +435,17 @@ export function Sheet({ title, onClose, children, tall = false, footer, cacherBa
           {/* la poignée s'élargit et fonce sous le doigt : on voit qu'on tient la feuille */}
           <div className={`poignee mx-auto mt-[6px] h-[5px] rounded-full ${dy > 110 ? 'w-12 bg-brume' : dy > 0 ? 'w-11 bg-brume/70' : 'w-9 bg-pale'}`} />
           <div className="relative flex min-h-[60px] items-center justify-center px-5 py-2">
-            <h2 className={`text-center font-semibold leading-snug ${action ? 'truncate px-20 text-corps max-[359px]:px-[68px] max-[359px]:text-[14.5px]' : 'px-12 text-corps'}`}>{title}</h2>
+            {retour && !action && (
+              <button
+                onClick={() => (tap(), retour())}
+                onPointerDown={(e) => e.stopPropagation()}
+                className="presse absolute left-2.5 flex h-11 w-11 items-center justify-center rounded-full text-teinte"
+                aria-label="Retour"
+              >
+                <ChevronLeft size={28} strokeWidth={2.4} />
+              </button>
+            )}
+            <h2 key={title} className={`text-center font-semibold leading-snug ${etapes.current ? 'anim-fondu' : ''} ${action ? 'truncate px-20 text-corps max-[359px]:px-[68px] max-[359px]:text-[14.5px]' : 'px-12 text-corps'}`}>{title}</h2>
             <button
               onClick={onClose}
               onPointerDown={(e) => e.stopPropagation()}

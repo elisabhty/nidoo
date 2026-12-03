@@ -33,6 +33,46 @@ export function afficherNumero(s: string | null | undefined): string {
   return t
 }
 
+/** Le même numéro, écrit à la française ou à l'international (« 06… », « +33 6… ») : sa forme +33, pour comparer. */
+export function numeroCanonique(s: string | null | undefined): string | null {
+  const t = numeroPropre(s)
+  if (!t) return null
+  return /^0[1-9]\d{8}$/.test(t) ? `+33${t.slice(1)}` : t
+}
+
+/** Deux numéros qui appellent la même personne (pour ne pas l'enregistrer deux fois). */
+export function memeNumero(a: string | null | undefined, b: string | null | undefined): boolean {
+  const x = numeroCanonique(a)
+  return !!x && x === numeroCanonique(b)
+}
+
+const FRANCE = /^\+33[1-9]\d{8}$/
+
+/** Le champ « Téléphone » avec « +33 » devant (Elisa, 3 déc.) : ce qu'on tape après l'indicatif, en numéro complet.
+ *  « 6 12 34 56 78 » ou « 06 12 34 56 78 » : +33612345678 (et « +33 06… », une erreur fréquente, aussi). Un numéro
+ *  qui commence par + ou 00 : tel quel, l'indicatif ne compte plus. null : rien de tapé. */
+export function depuisSaisieFrance(saisie: string | null | undefined): string | null {
+  const t = numeroPropre(saisie)
+  if (!t) return null
+  if (/^\+330[1-9]\d{8}$/.test(t)) return `+33${t.slice(4)}`
+  if (t.startsWith('+')) return t
+  return `+33${t.startsWith('0') ? t.slice(1) : t}`
+}
+
+/** L'inverse, pour remplir ce champ : un numéro français sans son indicatif (« 6 12 34 56 78 »), un autre entier. */
+export function versSaisieFrance(s: string | null | undefined): string {
+  const t = numeroCanonique(s)
+  if (!t) return ''
+  return FRANCE.test(t) ? `${t[3]} ${t.slice(4).match(/.{1,2}/g)!.join(' ')}` : afficherNumero(t)
+}
+
+/** Ce qu'on garde : un numéro français à la française (« 0612345678 », comme ceux de la famille), un autre tel quel. */
+export function numeroAGarder(s: string | null | undefined): string {
+  const t = numeroCanonique(s)
+  if (!t) return ''
+  return FRANCE.test(t) ? `0${t.slice(3)}` : t
+}
+
 /** Le lien qui appelle (« tel:0612345678 ») ou qui ouvre Messages (« sms:… »). */
 export const lienAppel = (s: string) => `tel:${numeroPropre(s) ?? ''}`
 export const lienMessage = (s: string) => `sms:${numeroPropre(s) ?? ''}`

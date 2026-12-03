@@ -3,21 +3,20 @@
 // tête ; mes contacts d'urgence et « Prévenir mes proches » (Messages s'ouvre, le message et ma position déjà écrits,
 // rien ne part tout seul) ; les autres numéros utiles, repliés. Chaque numéro appelle d'un toucher (l'iPhone demande
 // de confirmer avant de composer). Ma position et mes contacts restent sur ce téléphone.
-import { BellRing, BookOpen, Check, ChevronDown, ChevronRight, Copy, FlaskConical, LoaderCircle, LocateFixed, MessageCircle, Phone, Plus, RefreshCw, Share, Siren } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { BellRing, BookOpen, BookUser, Check, ChevronDown, ChevronRight, Copy, FlaskConical, LoaderCircle, LocateFixed, MessageCircle, Phone, Plus, RefreshCw, Share, Siren, Users } from 'lucide-react'
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { adresseExacte, coordonnees, phraseSms, type AdresseExacte } from '../lib/adresseExacte'
-import { enregistrerContact, ecrireContacts, initiale, lireContacts, MAX_CONTACTS, retirerContact, roleContact, type ContactUrgence } from '../lib/contactsUrgence'
+import { doublonDe, enregistrerContact, ecrireContacts, initiale, LIENS, lireContacts, MAX_CONTACTS, retirerContact, sousTitreContact, type ContactUrgence } from '../lib/contactsUrgence'
 import { endroitDe } from '../lib/endroits'
 import { select, success, tap } from '../lib/haptic'
 import { autorisation, ilYA, lirePosition, messagePosition } from '../lib/localisation'
 import { partagerTexte } from '../lib/share'
 import { useHome } from '../lib/store'
-import { afficherNumero, lienAppel, lienMessage, numeroValable } from '../lib/telephone'
+import { afficherNumero, depuisSaisieFrance, lienAppel, lienMessage, memeNumero, numeroAGarder, numeroValable, versSaisieFrance } from '../lib/telephone'
 import { DUREE_DERNIERE_POSITION_URGENCE, lienCarte, lienPrevenir, lienUrgence, libelleUrgence, messageDernierePosition, messagePrevenir, SECOURS, UTILES, type Urgence } from '../lib/urgences'
-import { ChampNumero } from './appeler'
 import { useCopie } from './copie'
 import { IconeEndroit } from './iconeEndroit'
-import { Btn, Sheet, Switch, Volet } from './ui'
+import { Avatar, Btn, Sheet, Switch, Volet } from './ui'
 
 /** Le petit bouton, en haut à droite de la Carte. */
 export function BoutonUrgences({ onClick }: { onClick: () => void }) {
@@ -190,83 +189,300 @@ function ListeNumeros({ liste, sms }: { liste: readonly Urgence[]; sms?: string 
   )
 }
 
-/** Ajouter ou modifier un contact d'urgence : un nom, un numéro (ou un proche de la famille qui a donné le sien). */
-function ContactSheet({ contact, rang, nombre, onFini, onClose }: {
-  contact: ContactUrgence | null
-  rang: number
-  nombre: number
-  onFini: (c: ContactUrgence | null, principal: boolean) => void
-  onClose: () => void
-}) {
+/** Le contact qu'on ajoute (c : null) ou qu'on modifie, et sa place dans la liste. */
+type Fiche = { c: ContactUrgence | null; rang: number }
+
+/** Le répertoire du téléphone, là où le navigateur sait l'ouvrir (Contact Picker : Chrome sur Android). On n'y lit que
+ *  la personne choisie. Ni Safari ni l'appli iPhone ne le proposent encore : le bouton n'y apparaît pas. */
+type Repertoire = { select: (proprietes: string[], options?: { multiple?: boolean }) => Promise<{ name?: string[]; tel?: string[] }[]> }
+function repertoire(): Repertoire | null {
+  if (typeof navigator === 'undefined') return null
+  const r = (navigator as Navigator & { contacts?: Partial<Repertoire> }).contacts
+  return r && typeof r.select === 'function' ? (r as Repertoire) : null
+}
+
+const CHAMP = 'h-[52px] w-full rounded-[14px] border border-[#E3DFEB] bg-carte px-4 text-corps text-encre outline-none placeholder:text-brume focus:border-teinte focus:ring-2 focus:ring-teinte/15'
+const ETIQUETTE = 'mb-1.5 block px-1 text-corps font-semibold text-encre'
+/** Les deux façons de ne rien retaper (la famille, le répertoire) : la ligne lilas de l'interface d'Elisa. */
+const CHOIX = 'presse flex min-h-[56px] w-full items-center gap-3 rounded-[16px] bg-teinte-doux px-4 text-left text-teinte-fonce'
+
+/** Ajouter ou modifier un contact d'urgence (Elisa, 3 déc., d'après l'interface qu'elle a envoyée) : d'abord un membre
+ *  de la famille, sans rien retaper s'il a donné son numéro ; sinon à la main : son nom, son lien avec moi
+ *  (facultatif), son téléphone (+33 devant) et s'il est le contact principal, dit en clair. Le premier contact l'est
+ *  d'office ; il n'y en a jamais qu'un (c'est celui de tête). Un numéro incomplet, ou déjà dans la liste, ne
+ *  s'enregistre pas. Tout en violet : le rouge reste aux urgences et à « Retirer ce contact ». */
+function FormulaireContact({ fiche, contacts, onFini }: { fiche: Fiche; contacts: readonly ContactUrgence[]; onFini: (c: ContactUrgence | null, principal: boolean) => void }) {
   const { state } = useHome()
+  const id = useId()
+  const contact = fiche.c
   const [nom, setNom] = useState(contact?.nom ?? '')
-  const [numero, setNumero] = useState(contact?.numero ?? '')
-  const [principal, setPrincipal] = useState(contact ? rang === 0 : nombre === 0)
-  const proches = state.members.filter((m) => m.id !== state.me.id && m.telephone && numeroValable(m.telephone))
-  const pret = !!nom.trim() && numeroValable(numero)
-  const enregistrer = () => {
-    if (!pret) return
-    success()
-    onFini({ id: contact?.id ?? `c${Date.now().toString(36)}`, nom: nom.trim(), numero }, principal)
+  const [saisie, setSaisie] = useState(() => versSaisieFrance(contact?.numero))
+  const [lien, setLien] = useState(contact?.lien ?? '')
+  const [principal, setPrincipal] = useState(contact ? fiche.rang === 0 : !contacts.length)
+  const [famille, setFamille] = useState(false)
+  // le téléphone a été quitté une fois : on peut dire ce qui ne va pas (pas pendant qu'on tape)
+  const [vu, setVu] = useState(false)
+  const champNom = useRef<HTMLInputElement>(null)
+  const champNumero = useRef<HTMLInputElement>(null)
+
+  // il est (ou sera) mon seul contact : forcément le principal
+  const seul = !contacts.some((x) => x.id !== contact?.id)
+  const enTete = seul || principal
+  const numero = depuisSaisieFrance(saisie)
+  const valable = numeroValable(numero)
+  const doublon = valable ? doublonDe(contacts, numero, contact?.id) : null
+  const faux = vu && !!numero && !valable
+  // « +33 » devant, sauf pour un numéro tapé avec son indicatif (« +44… », « 0044… »)
+  const indicatif = !/^\s*(\+|00)/.test(saisie)
+
+  // les proches de la famille (ceux qui ont NIDOO, ou un numéro) ; on prend leur nom et le numéro qu'ils ont donné
+  const proches = contact ? [] : state.members.filter((m) => m.id !== state.me.id && (!!m.user_id || !!m.telephone))
+  const choisi = proches.find((m) => !!m.telephone && memeNumero(m.telephone, numero) && m.display_name === nom.trim()) ?? null
+  const annuaire = contact ? null : repertoire()
+  const choisir = (nomChoisi: string, tel: string | null | undefined) => {
+    select()
+    setNom(nomChoisi.trim().slice(0, 40))
+    setSaisie(versSaisieFrance(tel))
+    setVu(!!tel)
+    setFamille(false)
+    if (!tel) window.setTimeout(() => champNumero.current?.focus(), 60)
   }
+  const depuisRepertoire = async () => {
+    if (!annuaire) return
+    tap()
+    try {
+      const [p] = await annuaire.select(['name', 'tel'], { multiple: false })
+      if (p) choisir(p.name?.[0] || nom, p.tel?.[0] ?? null)
+    } catch {
+      /* refermé sans choisir */
+    }
+  }
+
+  // ce que dit « Contact principal » : à quoi il sert, et ce que le changer va faire
+  const enPlace = contacts[0] && contacts[0].id !== contact?.id ? contacts[0] : null
+  const suivant = contact && fiche.rang === 0 ? contacts[1] ?? null : null
+  const detail = seul
+    ? 'Ton seul contact pour l’instant : il est affiché en premier.'
+    : enTete && enPlace
+      ? `Affiché en premier, à la place de ${enPlace.nom}.`
+      : !enTete && suivant
+        ? `${suivant.nom} deviendra le contact principal.`
+        : 'Affiché en premier dans tes contacts d’urgence.'
+
+  const manque = !nom.trim() ? 'le nom du contact' : !numero ? 'son téléphone' : !valable ? 'un numéro complet' : doublon ? 'un autre numéro' : null
+  const enregistrer = () => {
+    if (manque) return
+    success()
+    onFini({ id: contact?.id ?? `c${Date.now().toString(36)}`, nom: nom.trim(), numero: numeroAGarder(numero), ...(lien ? { lien } : {}) }, enTete)
+  }
+
   return (
-    <Sheet
-      title={contact ? 'Modifier le contact' : 'Nouveau contact'}
-      onClose={onClose}
-      cacherBasAuClavier
-      footer={<Btn onClick={enregistrer} manque={!nom.trim() ? 'son nom' : !numeroValable(numero) ? 'son numéro' : null}><Check size={18} strokeWidth={2.6} /> Enregistrer</Btn>}
-    >
-      {proches.length > 0 && !contact && (
-        <div className="mb-4">
-          <p className="mb-1.5 px-1 text-note font-semibold text-brume">Dans la famille</p>
-          <div className="flex flex-wrap gap-1.5">
-            {proches.map((m) => (
-              <button key={m.id} type="button" aria-pressed={numero === m.telephone} onClick={() => (select(), setNom(m.display_name), setNumero(m.telephone ?? ''))} className={`presse min-h-10 rounded-full px-3.5 text-sous font-semibold ${numero === m.telephone ? 'bg-teinte text-white' : 'bg-carte text-encre shadow-carte'}`}>
-                {m.display_name}
+    <div className="pt-1">
+      {(proches.length > 0 || annuaire) && (
+        <>
+          {proches.length > 0 && (
+            <div>
+              <button type="button" onClick={() => (tap(), setFamille((o) => !o))} aria-expanded={famille} aria-controls={`${id}-famille`} className={CHOIX}>
+                {choisi ? (
+                  <span className="flex shrink-0"><Avatar m={choisi} size={32} /></span>
+                ) : (
+                  <Users size={21} strokeWidth={2.4} className="shrink-0" aria-hidden="true" />
+                )}
+                <span className="min-w-0 flex-1 truncate text-corps font-semibold">{choisi ? choisi.display_name : 'Choisir un membre de ma famille'}</span>
+                <ChevronRight size={19} strokeWidth={2.5} className={`shrink-0 transition-transform duration-300 ${famille ? 'rotate-90' : ''}`} aria-hidden="true" />
               </button>
-            ))}
+              <Volet ouvert={famille} deborde={8}>
+                <ul id={`${id}-famille`} className="groupe mb-2 mt-2 shadow-carte" aria-label="Ma famille">
+                  {proches.map((m, i) => {
+                    const tel = m.telephone && numeroValable(m.telephone) ? m.telephone : null
+                    const deja = tel ? doublonDe(contacts, tel, contact?.id) : null
+                    const pris = choisi?.id === m.id
+                    return (
+                      <li key={m.id}>
+                        <button type="button" disabled={!tel || !!deja} aria-pressed={pris} onClick={() => choisir(m.display_name, tel)} className="presse-ligne flex w-full items-center gap-3 pl-3.5 text-left disabled:opacity-55">
+                          <span className="flex shrink-0"><Avatar m={m} size={36} /></span>
+                          <span className={`flex min-h-[56px] min-w-0 flex-1 items-center gap-2 py-2 pr-3.5 ${i < proches.length - 1 ? 'border-b border-trait' : ''}`}>
+                            <span className="min-w-0 flex-1">
+                              <span className="block truncate text-corps font-semibold">{m.display_name}</span>
+                              <span className="block truncate text-note text-brume">{deja ? 'Déjà dans tes contacts' : tel ? afficherNumero(tel) : 'N’a pas encore donné son numéro'}</span>
+                            </span>
+                            {pris && <Check size={18} strokeWidth={3} className="shrink-0 text-teinte" aria-hidden="true" />}
+                          </span>
+                        </button>
+                      </li>
+                    )
+                  })}
+                </ul>
+              </Volet>
+            </div>
+          )}
+          {annuaire && (
+            <button type="button" onClick={() => void depuisRepertoire()} className={`${CHOIX} ${proches.length ? 'mt-2' : ''}`}>
+              <BookUser size={21} strokeWidth={2.4} className="shrink-0" aria-hidden="true" />
+              <span className="min-w-0 flex-1 truncate text-corps font-semibold">Choisir dans mes contacts</span>
+              <ChevronRight size={19} strokeWidth={2.5} className="shrink-0" aria-hidden="true" />
+            </button>
+          )}
+          <div className="my-5 flex items-center gap-3 text-note text-brume" aria-hidden="true">
+            <span className="h-px flex-1 bg-trait" />
+            ou ajouter manuellement
+            <span className="h-px flex-1 bg-trait" />
           </div>
-        </div>
+        </>
       )}
-      <label htmlFor="contact-urgence-nom" className="mb-1.5 block px-1 text-corps font-semibold text-encre">Son nom</label>
+
+      <label htmlFor={`${id}-nom`} className={ETIQUETTE}>Nom du contact</label>
       <input
-        id="contact-urgence-nom"
+        ref={champNom}
+        id={`${id}-nom`}
         value={nom}
         onChange={(e) => setNom(e.target.value)}
         maxLength={40}
         autoComplete="name"
         enterKeyHint="next"
-        placeholder="Ex. : Maman, Julie (voisine)"
-        className="h-[52px] w-full rounded-[14px] border border-[#E3DFEB] bg-carte px-4 text-corps text-encre outline-none placeholder:text-brume focus:border-teinte focus:ring-2 focus:ring-teinte/15"
+        placeholder="Ex. : Maman, Julie…"
+        className={CHAMP}
       />
-      <div className="mt-4">
-        <ChampNumero valeur={numero} onChange={setNumero} label="Son numéro" />
+
+      <label htmlFor={`${id}-lien`} className={`${ETIQUETTE} mt-4`}>
+        Lien avec toi <span className="font-normal text-brume">(facultatif)</span>
+      </label>
+      <div className="relative">
+        <select id={`${id}-lien`} value={lien} onChange={(e) => (select(), setLien(e.target.value))} className={`${CHAMP} appearance-none pr-11 ${lien ? '' : 'text-brume'}`}>
+          <option value="">Sélectionner</option>
+          {LIENS.map((l) => (
+            <option key={l} value={l}>{l}</option>
+          ))}
+        </select>
+        <ChevronDown size={19} strokeWidth={2.4} className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-brume" aria-hidden="true" />
       </div>
-      <div className="mt-4 flex min-h-[52px] items-center justify-between gap-3 rounded-[14px] bg-carte px-4">
-        <span className="text-corps">Contact principal</span>
-        <Switch on={principal} onChange={setPrincipal} label="Contact principal" />
+
+      <label htmlFor={`${id}-tel`} className={`${ETIQUETTE} mt-4`}>Téléphone</label>
+      <div className={`flex h-[52px] items-center rounded-[14px] border bg-carte focus-within:ring-2 ${faux || doublon ? 'border-peche focus-within:border-peche focus-within:ring-peche/15' : 'border-[#E3DFEB] focus-within:border-teinte focus-within:ring-teinte/15'}`}>
+        {indicatif && (
+          <span className="flex shrink-0 items-center gap-1.5 pl-4 text-corps text-encre" aria-hidden="true">
+            <span className="text-[19px] leading-none">🇫🇷</span>+33
+          </span>
+        )}
+        <input
+          ref={champNumero}
+          id={`${id}-tel`}
+          type="tel"
+          inputMode="tel"
+          autoComplete="tel"
+          enterKeyHint="done"
+          maxLength={24}
+          value={saisie}
+          onChange={(e) => setSaisie(e.target.value)}
+          onBlur={() => setVu(true)}
+          placeholder="6 12 34 56 78"
+          aria-invalid={faux || !!doublon || undefined}
+          aria-describedby={`${id}-tel-aide`}
+          className={`h-full min-w-0 flex-1 rounded-[14px] bg-transparent text-corps text-encre outline-none placeholder:text-brume ${indicatif ? 'pl-2.5 pr-4' : 'px-4'}`}
+        />
       </div>
+      {doublon ? (
+        <p id={`${id}-tel-aide`} role="alert" className="anim-entre mt-1.5 px-1 text-note font-semibold text-peche-fonce">{doublon.nom} a déjà ce numéro dans tes contacts.</p>
+      ) : faux ? (
+        <p id={`${id}-tel-aide`} role="alert" className="anim-entre mt-1.5 px-1 text-note font-semibold text-peche-fonce">Il manque des chiffres à ce numéro.</p>
+      ) : (
+        <p id={`${id}-tel-aide`} className="sr-only">{indicatif ? 'Indicatif +33, la France. Pour un numéro à l’étranger, commence par +.' : ''}</p>
+      )}
+
+      <div className="mt-5 flex items-center gap-3 rounded-[16px] bg-carte px-4 py-3.5 shadow-carte">
+        <span className="min-w-0 flex-1">
+          <span className="block text-corps font-semibold">Contact principal</span>
+          <span className="mt-0.5 block text-note text-brume" aria-live="polite">{detail}</span>
+        </span>
+        <Switch on={enTete} onChange={setPrincipal} label="Contact principal" disabled={seul} />
+      </div>
+
+      <Btn
+        className="mt-6"
+        onClick={enregistrer}
+        manque={manque}
+        onManque={() => {
+          setVu(true)
+          ;(!nom.trim() ? champNom : champNumero).current?.focus()
+        }}
+      >
+        {contact ? 'Enregistrer' : 'Ajouter le contact'}
+      </Btn>
       {contact && (
-        <button type="button" onClick={() => (tap(), onFini(null, false))} className="presse mx-auto mt-4 flex min-h-11 items-center px-3 text-sous font-semibold text-rouge">
+        <button type="button" onClick={() => (tap(), onFini(null, false))} className="presse mx-auto mt-3 flex min-h-11 items-center px-3 text-sous font-semibold text-rouge">
           Retirer ce contact
         </button>
       )}
+    </div>
+  )
+}
+
+/** Une feuille où l'on gère ses contacts d'urgence (« Urgences », ou Famille › Réglages) : le formulaire d'un contact
+ *  y prend la place du reste, avec la flèche pour revenir (Elisa, 3 déc. : plus deux fenêtres l'une sur l'autre). Ce
+ *  qu'on quitte reste là, caché : en revenant, rien ne se recharge (ma position ne se cherche pas une deuxième fois)
+ *  et on retrouve la feuille où on l'avait laissée. */
+function FeuilleContacts({ titre, onClose, contacts, setContacts, children }: {
+  titre: string
+  onClose: () => void
+  contacts: ContactUrgence[]
+  setContacts: (l: ContactUrgence[]) => void
+  children: (ouvrir: (f: Fiche) => void) => ReactNode
+}) {
+  const [fiche, setFiche] = useState<Fiche | null>(null)
+  const [revenu, setRevenu] = useState(false)
+  const boite = useRef<HTMLDivElement>(null)
+  const page = useRef<HTMLDivElement>(null)
+  const formulaire = useRef<HTMLDivElement>(null)
+  const defile = useRef(0)
+  const zone = () => boite.current?.closest<HTMLElement>('.overflow-y-auto') ?? null
+  const ouvrir = (f: Fiche) => {
+    defile.current = zone()?.scrollTop ?? 0
+    setFiche(f)
+  }
+  const revenir = () => {
+    setRevenu(true)
+    setFiche(null)
+  }
+  const ouvert = !!fiche
+  useLayoutEffect(() => {
+    const z = zone()
+    if (ouvert) {
+      if (z) z.scrollTop = 0
+      formulaire.current?.focus({ preventScroll: true })
+    } else if (revenu) {
+      if (z) z.scrollTop = defile.current
+      page.current?.focus({ preventScroll: true })
+    }
+  }, [ouvert]) // eslint-disable-line react-hooks/exhaustive-deps
+  const fini = (c: ContactUrgence | null, principal: boolean) => {
+    const avant = fiche
+    revenir()
+    if (!avant) return
+    setContacts(c ? enregistrerContact(contacts, c, principal) : avant.c ? retirerContact(contacts, avant.c.id) : contacts)
+  }
+  return (
+    <Sheet title={fiche ? (fiche.c ? 'Modifier le contact' : 'Ajouter un contact d’urgence') : titre} onClose={onClose} retour={fiche ? revenir : undefined}>
+      <div ref={boite}>
+        <div ref={page} tabIndex={-1} hidden={ouvert} className={`outline-none ${revenu ? 'vue-recule' : ''}`}>
+          {children(ouvrir)}
+        </div>
+        {fiche && (
+          <div ref={formulaire} tabIndex={-1} className="vue-avance outline-none">
+            <FormulaireContact fiche={fiche} contacts={contacts} onFini={fini} />
+          </div>
+        )}
+      </div>
     </Sheet>
   )
 }
 
-/** Mes contacts d'urgence, sur ce téléphone ; « Gérer » : toucher un contact le modifie. */
-function MesContacts({ contacts, setContacts, titre = true }: { contacts: ContactUrgence[]; setContacts: (l: ContactUrgence[]) => void; titre?: boolean }) {
+/** Mes contacts d'urgence, sur ce téléphone ; « Gérer » : toucher un contact le modifie (dans la même feuille). */
+function MesContacts({ contacts, ouvrir, titre = true }: { contacts: ContactUrgence[]; ouvrir: (f: Fiche) => void; titre?: boolean }) {
   const [gerer, setGerer] = useState(false)
-  const [fiche, setFiche] = useState<{ c: ContactUrgence | null; rang: number } | null>(null)
-  const fini = (c: ContactUrgence | null, principal: boolean) => {
-    const avant = fiche
-    setFiche(null)
-    if (!avant) return
-    const liste = c ? enregistrerContact(contacts, c, principal) : avant.c ? retirerContact(contacts, avant.c.id) : contacts
-    setContacts(liste)
-    if (!liste.length) setGerer(false)
-  }
+  // le dernier contact retiré : plus rien à gérer
+  useEffect(() => {
+    if (!contacts.length) setGerer(false)
+  }, [contacts.length])
   return (
     <section className={titre ? 'mt-5' : 'mt-3'} aria-labelledby={titre ? 'mes-contacts-urgence' : undefined} aria-label={titre ? undefined : 'Mes contacts d’urgence'}>
       <div className={`flex items-center justify-between gap-2 px-1 ${titre || contacts.length ? 'mb-2' : ''}`}>
@@ -284,10 +500,10 @@ function MesContacts({ contacts, setContacts, titre = true }: { contacts: Contac
               {initiale(c.nom)}
             </span>
             {gerer ? (
-              <button type="button" onClick={() => (tap(), setFiche({ c, rang: i }))} aria-label={`Modifier ${c.nom}`} className="presse-ligne flex min-h-[60px] min-w-0 flex-1 items-center gap-2 pr-3.5 text-left">
+              <button type="button" onClick={() => (tap(), ouvrir({ c, rang: i }))} aria-label={`Modifier ${c.nom}`} className="presse-ligne flex min-h-[60px] min-w-0 flex-1 items-center gap-2 pr-3.5 text-left">
                 <span className="min-w-0 flex-1">
                   <span className="block break-words text-corps font-semibold">{c.nom}</span>
-                  <span className="block text-note text-brume">{roleContact(i)} · {afficherNumero(c.numero)}</span>
+                  <span className="block text-note text-brume">{sousTitreContact(c, i)} · {afficherNumero(c.numero)}</span>
                 </span>
                 <ChevronRight size={17} strokeWidth={2.5} className="shrink-0 text-brume" aria-hidden="true" />
               </button>
@@ -295,7 +511,7 @@ function MesContacts({ contacts, setContacts, titre = true }: { contacts: Contac
               <>
                 <span className="min-w-0 flex-1 py-2.5">
                   <span className="block break-words text-corps font-semibold">{c.nom}</span>
-                  <span className="block text-note text-brume">{roleContact(i)}</span>
+                  <span className="block text-note text-brume">{sousTitreContact(c, i)}</span>
                 </span>
                 <a href={lienMessage(c.numero)} onClick={() => tap()} aria-label={`Écrire un message à ${c.nom}`} className="presse grid h-11 w-10 shrink-0 place-items-center text-teinte">
                   <MessageCircle size={20} strokeWidth={2.4} aria-hidden="true" />
@@ -308,7 +524,7 @@ function MesContacts({ contacts, setContacts, titre = true }: { contacts: Contac
           </div>
         ))}
         {contacts.length < MAX_CONTACTS ? (
-          <button type="button" onClick={() => (tap(), setFiche({ c: null, rang: contacts.length }))} className="presse-ligne flex min-h-[52px] w-full items-center gap-2.5 px-3.5 text-left text-corps font-semibold text-teinte-fonce">
+          <button type="button" onClick={() => (tap(), ouvrir({ c: null, rang: contacts.length }))} className="presse-ligne flex min-h-[52px] w-full items-center gap-2.5 px-3.5 text-left text-corps font-semibold text-teinte-fonce">
             <Plus size={19} strokeWidth={2.6} aria-hidden="true" /> Ajouter un contact
           </button>
         ) : (
@@ -316,7 +532,6 @@ function MesContacts({ contacts, setContacts, titre = true }: { contacts: Contac
         )}
       </div>
       {!contacts.length && titre && <p className="mt-1.5 px-1 text-note text-brume">Les personnes à prévenir d’un toucher. Elles restent sur ce téléphone.</p>}
-      {fiche && <ContactSheet contact={fiche.c} rang={fiche.rang} nombre={contacts.length} onFini={fini} onClose={() => setFiche(null)} />}
     </section>
   )
 }
@@ -365,7 +580,9 @@ export function UrgencesSheet({ onClose }: { onClose: () => void }) {
   const avecDernierePosition = brouillon !== messageActuel
   const prevenir = lienPrevenir(numeros, brouillon)
   return (
-    <Sheet title="Urgences" onClose={onClose}>
+    <FeuilleContacts titre="Urgences" onClose={onClose} contacts={contacts} setContacts={setContacts}>
+      {(ouvrir) => (
+      <>
       <MaPositionActuelle ici={ici} setIci={setIci} etat={etat} setEtat={setEtat} />
 
       <h3 className="mb-2 mt-5 px-1 font-rond text-titre3">Appeler les secours</h3>
@@ -373,7 +590,7 @@ export function UrgencesSheet({ onClose }: { onClose: () => void }) {
         <ListeNumeros liste={SECOURS} sms={phraseSms(ici)} />
       </div>
 
-      <MesContacts contacts={contacts} setContacts={setContacts} />
+      <MesContacts contacts={contacts} ouvrir={ouvrir} />
       {contacts.length > 0 && (
         <a
           href={prevenir}
@@ -391,7 +608,9 @@ export function UrgencesSheet({ onClose }: { onClose: () => void }) {
 
       <AutresNumeros />
       <p className="mt-3 px-1 text-center text-note text-brume">Les secours sont gratuits, 24 h/24. NIDOO ne les remplace pas.</p>
-    </Sheet>
+      </>
+      )}
+    </FeuilleContacts>
   )
 }
 
@@ -400,9 +619,13 @@ export function ContactsUrgenceSheet({ onClose, onChange }: { onClose: () => voi
   const [contacts, setContactsEtat] = useState<ContactUrgence[]>(lireContacts)
   const setContacts = (l: ContactUrgence[]) => (setContactsEtat(l), ecrireContacts(l), onChange?.(l.length))
   return (
-    <Sheet title="Contacts d’urgence" onClose={onClose}>
-      <p className="px-1 text-sous text-brume">Les personnes à prévenir d’un toucher, depuis le bouton « Urgences » de la Carte. Elles restent sur ce téléphone.</p>
-      <MesContacts contacts={contacts} setContacts={setContacts} titre={false} />
-    </Sheet>
+    <FeuilleContacts titre="Contacts d’urgence" onClose={onClose} contacts={contacts} setContacts={setContacts}>
+      {(ouvrir) => (
+        <>
+          <p className="px-1 text-sous text-brume">Les personnes à prévenir d’un toucher, depuis le bouton « Urgences » de la Carte. Elles restent sur ce téléphone.</p>
+          <MesContacts contacts={contacts} ouvrir={ouvrir} titre={false} />
+        </>
+      )}
+    </FeuilleContacts>
   )
 }
