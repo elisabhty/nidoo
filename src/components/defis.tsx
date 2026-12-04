@@ -1,4 +1,4 @@
-import { Camera, Check, Ellipsis, Heart, Share, UsersRound, X } from 'lucide-react'
+import { Camera, Check, ChevronLeft, ChevronRight, Clock, Ellipsis, Heart, Maximize2, Share, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { effacerBrouillon, garderBrouillon, idBrouillonQuestion, lireBrouillonQuestion, surBrouillons } from '../lib/brouillons'
 import { challengeOfDay, DEFI_PHOTO_COURT, questionOfDay } from '../lib/data'
@@ -141,6 +141,15 @@ export function QuestionSheet({ onClose }: { onClose: () => void }) {
   const [edition, setEdition] = useState(false)
   const [garderPhoto, setGarderPhoto] = useState(false)
   const [plein, setPlein] = useState<{ urls: string[]; i: number } | null>(null)
+  // le carrousel : la personne dont on lit la réponse (moi d'abord), et le sens du dernier passage
+  const [vuId, setVuId] = useState(me.id)
+  const [sens, setSens] = useState<'g' | 'd' | null>(null)
+  const depart = useRef<{ x: number; y: number } | null>(null)
+  const rangee = useRef<HTMLDivElement>(null)
+  // l'avatar choisi reste visible quand la famille est grande (la rangée défile)
+  useEffect(() => {
+    rangee.current?.querySelector<HTMLElement>('[aria-pressed="true"]')?.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' })
+  }, [vuId])
   const brouillonPresent = useRef(false)
   const enCours = useRef(false)
   const picker = useRef<HTMLInputElement>(null)
@@ -293,17 +302,31 @@ export function QuestionSheet({ onClose }: { onClose: () => void }) {
     )
   }
 
-  // moi d'abord, puis les proches dans l'ordre où ils ont répondu
-  const participants = mine
-    ? [{ membre: me, reponse: mine }, ...answers
-      .filter((a) => a.member_id !== me.id)
-      .sort((a, b) => (a.created_at ?? '').localeCompare(b.created_at ?? ''))
-      .flatMap((reponse) => {
-        const membre = members.find((m) => m.id === reponse.member_id)
-        return membre ? [{ membre, reponse }] : []
-      })]
+  // le carrousel des réponses (Elisa, 4 déc. : « un carrousel avec les avatars de la famille en haut, comme des
+  // stories ») : moi d'abord, puis les proches dans l'ordre où ils ont répondu, puis ceux qui n'ont pas encore répondu
+  const repondus = answers
+    .filter((a) => a.member_id !== me.id)
+    .sort((a, b) => (a.created_at ?? '').localeCompare(b.created_at ?? ''))
+    .flatMap((reponse) => {
+      const membre = members.find((m) => m.id === reponse.member_id)
+      return membre ? [{ membre, reponse: reponse as Answer | undefined }] : []
+    })
+  const places = mine
+    ? [
+        { membre: me, reponse: mine as Answer | undefined },
+        ...repondus,
+        ...members.filter((m) => m.user_id && m.id !== me.id && !answers.some((a) => a.member_id === m.id)).map((membre) => ({ membre, reponse: undefined as Answer | undefined })),
+      ]
     : []
-  const photos = participants.flatMap((p) => (p.reponse.photo_url ? [p.reponse.photo_url] : []))
+  const ici = Math.max(0, places.findIndex((p) => p.membre.id === vuId))
+  const place = places[ici]
+  const aller = (i: number) => {
+    if (i < 0 || i >= places.length || i === ici) return
+    select()
+    setSens(i > ici ? 'g' : 'd')
+    setVuId(places[i].membre.id)
+  }
+  const photos = places.flatMap((p) => (p.reponse?.photo_url ? [p.reponse.photo_url] : []))
   // la participation de la famille : qui peut répondre (les proches qui ont l'appli), qui a répondu
   const total = Math.max(members.filter((m) => m.user_id).length, answers.length)
   const enAttente = Math.max(0, total - answers.length)
@@ -315,7 +338,7 @@ export function QuestionSheet({ onClose }: { onClose: () => void }) {
     <Sheet title="Question du jour" onClose={() => void fermer()}>
       <p className="text-note font-semibold text-brume first-letter:uppercase">{jour}</p>
       <p className="mt-0.5 font-rond text-titre2">{insecable(q.text)}</p>
-      {mine && !edition ? (
+      {mine && !edition && place ? (
         <section className="mt-3" aria-label="Les réponses de la famille">
           {/* la participation : donne envie de revenir dans la journée découvrir les nouvelles réponses */}
           <div className="flex items-baseline justify-between gap-3 text-sous">
@@ -325,33 +348,106 @@ export function QuestionSheet({ onClose }: { onClose: () => void }) {
           <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-teinte-doux" role="progressbar" aria-valuemin={0} aria-valuemax={total} aria-valuenow={answers.length} aria-label="Réponses de la famille">
             <div className="h-full rounded-full bg-teinte transition-[width] duration-500" style={{ width: `${(answers.length / Math.max(1, total)) * 100}%` }} />
           </div>
-          <ul className="mt-4 space-y-3">
-            {participants.map(({ membre, reponse }) => {
+
+          {/* les avatars, comme des stories : toucher l'un d'eux montre sa réponse */}
+          <div ref={rangee} className={`-mx-1 mt-3 flex overflow-x-auto px-1 pb-1 pt-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${places.length <= 5 ? 'justify-between gap-1' : 'gap-2.5'}`}>
+            {places.map(({ membre, reponse }, i) => {
+              const choisi = i === ici
+              const nom = membre.id === me.id ? 'Toi' : membre.display_name
+              return (
+                <button
+                  key={membre.id}
+                  type="button"
+                  data-place={i}
+                  onClick={() => aller(i)}
+                  aria-pressed={choisi}
+                  aria-label={reponse ? (membre.id === me.id ? 'Voir ta réponse' : `Voir la réponse de ${membre.display_name}`) : `${membre.display_name} n’a pas encore répondu`}
+                  className="presse flex w-[66px] shrink-0 flex-col items-center"
+                >
+                  <span className={`relative block rounded-full border-[2.5px] p-[2px] transition-colors ${choisi ? 'border-teinte' : reponse ? 'border-teinte/25' : 'border-trait'}`}>
+                    <span className={`block ${reponse ? '' : 'opacity-45 grayscale'}`}>
+                      <Avatar m={membre} size={48} />
+                    </span>
+                    {!reponse && (
+                      <span className="absolute -bottom-0.5 -right-0.5 grid h-[22px] w-[22px] place-items-center rounded-full bg-carte text-brume shadow-carte" aria-hidden="true">
+                        <Clock size={13} strokeWidth={2.6} />
+                      </span>
+                    )}
+                  </span>
+                  <span className={`mt-1 w-full truncate text-center text-note ${choisi ? 'font-bold text-teinte-fonce' : 'text-brume'}`}>{nom}</span>
+                </button>
+              )
+            })}
+          </div>
+
+          {/* la réponse de la personne choisie ; glisser à gauche ou à droite passe à la suivante ou à la précédente */}
+          <div
+            className="mt-2"
+            aria-live="polite"
+            data-carrousel=""
+            onTouchStart={(e) => {
+              const t = e.touches[0]
+              depart.current = { x: t.clientX, y: t.clientY }
+            }}
+            onTouchEnd={(e) => {
+              const d = depart.current
+              depart.current = null
+              if (!d) return
+              const t = e.changedTouches[0]
+              const dx = t.clientX - d.x
+              if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(t.clientY - d.y) * 1.3) aller(dx < 0 ? ici + 1 : ici - 1)
+            }}
+          >
+            {(() => {
+              const { membre, reponse } = place
               const moi = membre.id === me.id
               const nom = moi ? 'Toi' : membre.display_name
+              const anim = sens === 'g' ? 'anim-glisse-g' : sens === 'd' ? 'anim-glisse-d' : ''
+              if (!reponse) {
+                return (
+                  <div key={membre.id} className={`flex min-h-[318px] flex-col items-center justify-center rounded-[22px] bg-carte px-5 py-6 text-center shadow-carte ${anim}`}>
+                    <span className="grid h-12 w-12 place-items-center rounded-full bg-remplissage text-brume" aria-hidden="true">
+                      <Clock size={22} strokeWidth={2.2} />
+                    </span>
+                    <p className="mt-2.5 text-corps font-semibold">{membre.display_name} n’a pas encore répondu</p>
+                    <p className="mt-0.5 text-sous text-brume" style={{ textWrap: 'balance' }}>Sa réponse apparaîtra ici. Reviens dans la journée !</p>
+                  </div>
+                )
+              }
               const coeurs = reponse.coeurs ?? []
               const aime = coeurs.includes(me.id)
               const qui = coeurs.map((id) => members.find((m) => m.id === id)?.display_name).filter(Boolean) as string[]
               return (
-                <li key={membre.id} className="rounded-[22px] bg-carte p-3.5 shadow-carte">
-                  <div className="flex items-center gap-2.5">
-                    <Avatar m={membre} size={40} />
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-corps font-bold leading-tight">{nom}</p>
-                      {reponse.created_at && <p className="text-note text-brume">À {heure(reponse.created_at)}</p>}
-                    </div>
+                // toutes les cartes ont la même hauteur (ou presque) : la feuille ne saute pas d'une réponse à l'autre
+                <div key={membre.id} className={`flex min-h-[318px] flex-col rounded-[22px] bg-carte p-3.5 shadow-carte ${anim}`}>
+                  <div className="flex min-h-9 items-center gap-2">
+                    <p className="min-w-0 flex-1 truncate">
+                      <span className="text-corps font-bold">{nom}</span>
+                      {reponse.created_at && <span className="text-note text-brume"> · À {heure(reponse.created_at)}</span>}
+                    </p>
                     {moi && state.reponsesVivantes && (
-                      <button type="button" onClick={() => void options()} className="presse -mr-1.5 grid h-11 w-11 shrink-0 place-items-center rounded-full text-brume" aria-label="Modifier ou retirer ta réponse">
+                      <button type="button" onClick={() => void options()} className="presse -my-1 -mr-1.5 grid h-11 w-11 shrink-0 place-items-center rounded-full text-brume" aria-label="Modifier ou retirer ta réponse">
                         <Ellipsis size={21} aria-hidden="true" />
                       </button>
                     )}
                   </div>
                   {reponse.photo_url && (
-                    <button type="button" onClick={() => (tap(), setPlein({ urls: photos, i: Math.max(0, photos.indexOf(reponse.photo_url!)) }))} className="presse mt-3 block w-full overflow-hidden rounded-[16px] bg-remplissage" aria-label={moi ? 'Voir ta photo en grand' : `Voir la photo de ${membre.display_name} en grand`}>
-                      <img src={reponse.photo_url} alt="" className="block max-h-[440px] w-full object-cover" />
+                    <button type="button" onClick={() => (tap(), setPlein({ urls: photos, i: Math.max(0, photos.indexOf(reponse.photo_url!)) }))} className="presse relative mt-2 block w-full overflow-hidden rounded-[16px] bg-remplissage" aria-label={moi ? 'Voir ta photo en grand' : `Voir la photo de ${membre.display_name} en grand`}>
+                      <img src={reponse.photo_url} alt="" className="block max-h-[172px] w-full object-cover" />
+                      <span className="verre absolute bottom-2 right-2 grid h-8 w-8 place-items-center rounded-full text-encre" aria-hidden="true">
+                        <Maximize2 size={15} strokeWidth={2.4} />
+                      </span>
                     </button>
                   )}
-                  {reponse.answer && <p className="mt-2.5 whitespace-pre-wrap break-words text-corps">{insecable(reponse.answer)}</p>}
+                  {reponse.photo_url ? (
+                    reponse.answer && <p className="mt-2.5 whitespace-pre-wrap break-words text-corps">{insecable(reponse.answer)}</p>
+                  ) : (
+                    // sans photo : sa réponse en grand, au milieu de la carte, comme une story
+                    <div className="flex flex-1 items-center justify-center px-2 py-4">
+                      <p className="whitespace-pre-wrap break-words text-center font-rond text-titre3 leading-snug text-encre">« {insecable(reponse.answer ?? '')} »</p>
+                    </div>
+                  )}
+                  <span className="flex-1" aria-hidden="true" />
                   {state.reponsesVivantes && (moi ? (
                     coeurs.length > 0 && (
                       <p className="mt-2 flex items-center gap-1.5 text-note font-semibold text-brume">
@@ -371,25 +467,30 @@ export function QuestionSheet({ onClose }: { onClose: () => void }) {
                       {coeurs.length > 0 && <span className="tabular-nums">{coeurs.length}</span>}
                     </button>
                   ))}
-                </li>
+                </div>
               )
-            })}
-          </ul>
-          {participants.length === 1 && (
-            <div className="mt-3 rounded-[22px] bg-carte px-4 py-5 text-center shadow-carte">
-              <span className="mx-auto grid h-11 w-11 place-items-center rounded-full bg-teinte-doux text-teinte" aria-hidden="true">
-                <UsersRound size={22} strokeWidth={2.2} />
+            })()}
+          </div>
+
+          {places.length > 1 && (
+            <div className="mt-2 flex items-center justify-between">
+              <button type="button" onClick={() => aller(ici - 1)} disabled={ici === 0} className="presse grid h-10 w-14 place-items-center rounded-full bg-carte text-encre shadow-carte disabled:opacity-35" aria-label="Réponse précédente">
+                <ChevronLeft size={20} strokeWidth={2.4} aria-hidden="true" />
+              </button>
+              <span className="text-sous tabular-nums text-brume">
+                {ici + 1} / {places.length}
               </span>
-              <p className="mt-2.5 text-corps font-semibold">Ta famille n’a pas encore répondu.</p>
-              <p className="mt-0.5 text-sous text-brume" style={{ textWrap: 'balance' }}>Reviens dans la journée pour découvrir leurs réponses !</p>
+              <button type="button" onClick={() => aller(ici + 1)} disabled={ici === places.length - 1} className="presse grid h-10 w-14 place-items-center rounded-full bg-carte text-encre shadow-carte disabled:opacity-35" aria-label="Réponse suivante">
+                <ChevronRight size={20} strokeWidth={2.4} aria-hidden="true" />
+              </button>
             </div>
           )}
           {partagee ? (
-            <p className="mt-4 flex min-h-11 items-center justify-center gap-1.5 text-note font-semibold text-brume" role="status">
+            <p className="mt-3 flex min-h-11 items-center justify-center gap-1.5 text-note font-semibold text-brume" role="status">
               <Check size={15} strokeWidth={3} aria-hidden="true" /> Ta réponse est dans le fil
             </p>
           ) : (
-            <Btn className="mt-4" onClick={() => void partager()} disabled={!!action}>
+            <Btn className="mt-3" onClick={() => void partager()} disabled={!!action}>
               <Share size={18} strokeWidth={2.4} aria-hidden="true" /> {action === 'partager' ? 'Partage…' : 'Partager dans le fil'}
             </Btn>
           )}
