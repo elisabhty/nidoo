@@ -65,7 +65,10 @@ button, a, label, [role='button'] { touch-action: manipulation; }
   /* un champ : blanc, bordé d'un trait lavande ; plus de bloc gris sur le fond lavande (Elisa, 27 novembre : « les gris
      ça fait sombre ») */
   .champ { @apply w-full rounded-[14px] bg-carte px-4 py-[13px] text-corps text-encre outline-none shadow-[inset_0_0_0_1px_#E4DFF2] transition-shadow duration-200 placeholder:text-pale focus:shadow-[inset_0_0_0_1.5px_#6840CC]; }
-  .presse { @apply transition-[transform,opacity] duration-150 active:scale-[0.97] active:opacity-80; }
+  /* un bouton qu'on touche : il s'enfonce vite, et revient avec un léger rebond (Elisa, 4 déc. : les micro-interactions) */
+  .presse { transition: transform 0.26s cubic-bezier(0.3, 1.45, 0.5, 1), opacity 0.18s ease; }
+  .presse:active { transform: scale(0.97); opacity: 0.8; transition-duration: 0.08s; }
+  .presse:disabled:active { transform: none; }
   /* le toucher d'une ligne : un voile violet très léger, plus de gros gris (Elisa, 21 novembre) */
   .presse-ligne { transition: background-color 0.22s ease; }
   .presse-ligne:active { background-color: rgba(112, 80, 213, 0.05); transition-duration: 0s; }
@@ -202,11 +205,19 @@ button, a, label, [role='button'] { touch-action: manipulation; }
 @keyframes essai { 0% { transform: scale(0.94) translateY(3%); } 45% { transform: scale(1.04) translateY(-2%); } 75% { transform: scale(0.99); } 100% { transform: none; } }
 .anim-essai { animation: essai 0.5s var(--ressort) backwards; transform-origin: 50% 90%; }
 /* le cœur qu'on touche : il se gonfle, se pince, et revient (un battement) */
-@keyframes coeurBat { 0% { transform: scale(0.6); } 35% { transform: scale(1.32); } 55% { transform: scale(0.9); } 75% { transform: scale(1.08); } 100% { transform: none; } }
-.coeur-bat { animation: coeurBat 0.55s cubic-bezier(0.3, 0.7, 0.3, 1) backwards; }
+@keyframes coeurTouche { 0% { transform: scale(0.6); } 35% { transform: scale(1.32); } 55% { transform: scale(0.9); } 75% { transform: scale(1.08); } 100% { transform: none; } }
+.coeur-touche { animation: coeurTouche 0.55s cubic-bezier(0.3, 0.7, 0.3, 1) backwards; }
+/* l'arrosoir qu'on touche : il se penche, verse quelques gouttes, se relève */
+@keyframes arrosoirVerse { 0% { transform: none; } 30%, 62% { transform: rotate(-28deg) translate(2px, 1px); } 100% { transform: none; } }
+.arrosoir-verse { animation: arrosoirVerse 1.05s cubic-bezier(0.4, 0, 0.3, 1) both; transform-origin: 40% 70%; }
+@keyframes goutteTombe { 0% { transform: translateY(0) scale(0.6); opacity: 0; } 20% { opacity: 1; } 100% { transform: translateY(16px) scale(1); opacity: 0; } }
+.goutte { animation: goutteTombe 0.5s ease-in both; }
+/* un défi du jour qui vient d'être fait : sa coche arrive */
+@keyframes defiFait { 0% { transform: scale(0.4) rotate(-20deg); } 60% { transform: scale(1.25) rotate(6deg); } 100% { transform: none; } }
+.defi-vient-fait { animation: defiFait 0.5s var(--ressort) backwards; }
 @keyframes faite { 0% { background-color: #FFFFFF; } 25% { background-color: #EDE6F7; } 100% { background-color: #F7F4FC; } }
 .ligne-faite { animation: faite 0.9s ease-out forwards; }
-@media (prefers-reduced-motion: reduce) { .chiffre-monte, .chiffre-descend, .anim-essai, .ligne-faite, .coeur-bat { animation: none; } .eclat { display: none; } }
+@media (prefers-reduced-motion: reduce) { .chiffre-monte, .chiffre-descend, .anim-essai, .ligne-faite, .coeur-touche, .arrosoir-verse, .defi-vient-fait { animation: none; } .eclat, .goutte { display: none; } }
 .anim-hud { animation: hud 0.5s var(--ressort) both; }
 .anim-flotte { animation: flotte 5s ease-in-out infinite; }
 .anim-bat { animation: bat 1.6s ease-in-out infinite; }

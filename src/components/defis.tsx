@@ -64,6 +64,8 @@ export function DefisDuJour({ avent, onOpen, enHaut = false }: { avent: null | {
     ...(avent ? [{ k: 'avent' as const, art: 'avent-sapin-mini', titre: 'Calendrier de l’Avent', texte: avent.aOuvrir ? 'Ouvre ta case' : 'Case du jour ouverte', fait: !avent.aOuvrir, etoiles: avent.etoiles }] : []),
   ]
   const faits = lignes.filter((l) => l.fait).length
+  // ce qui était encore à faire à l'ouverture : quand il se fait sous les yeux, sa coche arrive
+  const aFaireAvant = useRef(new Set(lignes.filter((l) => !l.fait).map((l) => l.k)))
   const aGagner = lignes.filter((l) => !l.fait).reduce((n, l) => n + l.etoiles, 0)
   const tousFaits = faits === lignes.length
   return (
@@ -111,7 +113,7 @@ export function DefisDuJour({ avent, onOpen, enHaut = false }: { avent: null | {
                 <span className="maison-defi-detail mt-0.5 line-clamp-2 text-legende font-semibold leading-snug">{l.aide ?? l.texte}</span>
               </span>
               {l.fait ? (
-                <span className="maison-defi-etat" aria-hidden="true"><Check size={14} strokeWidth={3} /></span>
+                <span className={`maison-defi-etat ${aFaireAvant.current.has(l.k) ? 'defi-vient-fait' : ''}`} aria-hidden="true"><Check size={14} strokeWidth={3} /></span>
               ) : (
                 <span className="maison-defi-etat" aria-hidden="true">
                   +{l.etoiles} <Art name="picto-etoile" size={12} />
@@ -498,7 +500,7 @@ export function QuestionSheet({ onClose }: { onClose: () => void }) {
                       className="presse -mb-1 -ml-1.5 mt-1.5 flex min-h-10 items-center gap-1.5 rounded-full px-1.5 text-sous font-semibold text-brume"
                     >
                       <span className="relative grid place-items-center">
-                        <Heart key={aime ? 'oui' : 'non'} size={21} strokeWidth={2.2} fill={aime ? 'currentColor' : 'none'} className={aime ? 'coeur-bat text-[#E8457A]' : ''} aria-hidden="true" />
+                        <Heart key={aime ? 'oui' : 'non'} size={21} strokeWidth={2.2} fill={aime ? 'currentColor' : 'none'} className={aime ? 'coeur-touche text-[#E8457A]' : ''} aria-hidden="true" />
                         <Eclat tour={eclat?.id === reponse.id ? eclat.k : 0} />
                       </span>
                       {coeurs.length > 0 && <Nombre n={coeurs.length} />}

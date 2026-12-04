@@ -10,7 +10,7 @@ import { useCare } from './care'
 import type { AchatCible } from './centre'
 import { StarsPill } from './compagnon'
 import { StarsSheet } from './stars'
-import { Art, Avatar, Btn, confirmer, Page, Sheet } from './ui'
+import { Art, Avatar, Btn, confirmer, Nombre, Page, Sheet } from './ui'
 
 // Le potager : trois parcelles. On sème des graines achetées à la supérette ; chaque jour
 // où le potager est arrosé (et chaque engrais), tout ce qui est planté pousse d'un cran.
@@ -23,6 +23,8 @@ export function PotagerPage({ onClose, onShop }: { onClose: () => void; onShop: 
   const [aideEtoiles, setAideEtoiles] = useState(false)
   const [cheer, setCheer] = useState<{ plot: number; n: number } | null>(null)
   const [arroserEnCours, setArroserEnCours] = useState(false)
+  // l'arrosoir se penche et quelques gouttes tombent, dès qu'on touche (Elisa, 4 déc. : les micro-interactions)
+  const [verse, setVerse] = useState(0)
   const [engraisEnCours, setEngraisEnCours] = useState(false)
   // il vient d'être débloqué : « Faisons pousser notre potager ! »
   const [debloque, setDebloque] = useState(false)
@@ -142,7 +144,7 @@ export function PotagerPage({ onClose, onShop }: { onClose: () => void; onShop: 
         <h2 id="soins-potager" className="font-rond text-titre3 text-[#36583D]">L’arrosage du jour</h2>
         {chacun && (
           <span className="shrink-0 text-note font-semibold tabular-nums text-[#36583D]">
-            {jour.n}/{jour.total}
+            <Nombre n={jour.n} />/{jour.total}
           </span>
         )}
       </div>
@@ -173,6 +175,7 @@ export function PotagerPage({ onClose, onShop }: { onClose: () => void; onShop: 
           disabled={aiArrose || arroserEnCours}
           onClick={async () => {
             setArroserEnCours(true)
+            setVerse(Date.now())
             try {
               await care('potager')
             } finally {
@@ -181,13 +184,22 @@ export function PotagerPage({ onClose, onShop }: { onClose: () => void; onShop: 
           }}
           className={`presse flex w-full items-center gap-3 rounded-[20px] p-3 text-left shadow-carte ${aiArrose ? 'bg-remplissage' : 'bg-carte'}`}
         >
-          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[14px] bg-[#EEF4E8]">
-            <Arrosoir size={38} />
+          <span className="relative flex h-12 w-12 shrink-0 items-center justify-center rounded-[14px] bg-[#EEF4E8]">
+            <span key={verse} className={verse ? 'arrosoir-verse block' : 'block'}>
+              <Arrosoir size={38} />
+            </span>
+            {verse > 0 && (
+              <span key={`g${verse}`} className="pointer-events-none absolute right-[3px] top-[30px]" aria-hidden="true">
+                {[0, 1, 2].map((i) => (
+                  <span key={i} className="goutte absolute block h-[6px] w-[4px] rounded-full bg-[#4AA3E8]" style={{ left: `${i * 4 - 4}px`, animationDelay: `${260 + i * 110}ms` }} />
+                ))}
+              </span>
+            )}
           </span>
           <span className="min-w-0">
             <span className="flex items-center gap-1 text-corps font-semibold">
               {aiArrose ? (chacun ? 'Tu as arrosé' : 'Arrosé') : arroserEnCours ? 'Arrosage…' : 'Arroser'}
-              {aiArrose && <Check size={15} strokeWidth={3} className="text-vert-fonce" aria-hidden="true" />}
+              {aiArrose && <Check size={15} strokeWidth={3} className="anim-pop text-vert-fonce" aria-hidden="true" />}
             </span>
             <span className="block text-note leading-snug text-brume">
               {chacun

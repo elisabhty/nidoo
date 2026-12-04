@@ -10,7 +10,7 @@ import { useLieux } from './lieux'
 import { PetFigure } from './pet'
 import House from './House'
 import { StarsSheet } from './stars'
-import { Art, Btn, confirmerAchat, Page, Sheet, montrerDans } from './ui'
+import { Art, Btn, confirmerAchat, Page, Sheet, montrerDans, Etoiles } from './ui'
 
 // La boutique de la maison : une page à part, qui glisse par-dessus l'écran.
 // Les animaux et les plantes vivent avec la famille : avant de les installer,
@@ -70,7 +70,7 @@ export function DecorPage({ onClose, food: forFood = false }: { onClose: () => v
             className="presse verre flex h-10 items-center gap-1.5 rounded-full pl-2 pr-3.5 text-appel font-semibold"
             aria-label={`${family.stars} étoiles : comment en gagner`}
           >
-            <Art name="picto-etoile" size={24} /> {family.stars}
+            <Etoiles n={family.stars} taille={24} />
           </button>
         }
       >

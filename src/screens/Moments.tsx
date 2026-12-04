@@ -1,7 +1,7 @@
 import { ChartNoAxesColumn, Check, ChevronDown, ImagePlus, Pause, Play, Plus, Video, X } from 'lucide-react'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
-import { Avatar, Btn, choisir, clavierRange, Sheet, useHauteurQuiTient, montrerDans } from '../components/ui'
+import { Avatar, Btn, choisir, clavierRange, Sheet, useHauteurQuiTient, montrerDans, Nombre } from '../components/ui'
 import { filmerVideo, prendrePhoto } from '../components/appareil'
 import { ApercuVideo, CoupeVideo, useVideoAPreparer } from '../components/videos'
 import { dureeEnMots, VIDEO_FIL_MAX_S } from '../lib/video'
@@ -362,7 +362,7 @@ export function Sondage({ mo, mine, envoi, pleine = false, sansQuestion = false 
                 </span>
               )}
               <span className="relative shrink-0 font-bold tabular-nums transition-opacity duration-300" style={{ opacity: vu ? 1 : 0 }} aria-hidden="true">
-                {pct} %
+                <Nombre n={pct} /> %
               </span>
             </button>
           )

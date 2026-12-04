@@ -146,6 +146,13 @@ function Semaine({ onOpen, onAdd }: { onOpen: (o: Ouvert) => void; onAdd: (day: 
  *  « Rien de prévu », à droite « + » pour en ajouter un ce jour-là. Un jour vide se touche en entier pour ajouter. */
 function JoursAgenda({ jours: tous, onOpen, onAdd, refs, className = '', sansPasseVide = false }: { jours: { day: Date; list: Ouvert[] }[]; onOpen: (o: Ouvert) => void; onAdd: (day: Date) => void; refs?: MutableRefObject<Record<string, HTMLDivElement | null>>; className?: string; /** la Semaine : un jour passé où il n'y a rien eu n'a pas de ligne */ sansPasseVide?: boolean }) {
   const { state } = useHome()
+  // à la première fois : tout ce qui existe déjà est connu ; ensuite, un événement nouveau s'éclaire une fois
+  if (!evtsInit && state.events.length) {
+    for (const e of state.events) evtsConnus.add(e.id)
+    evtsInit = true
+  }
+  const nouveaux = state.events.filter((e) => !evtsConnus.has(e.id)).map((e) => e.id)
+  if (nouveaux.length) window.setTimeout(() => nouveaux.forEach((id) => evtsConnus.add(id)), 1500)
   const today = todayKey()
   const jours = sansPasseVide ? tous.filter(({ day, list }) => list.length > 0 || todayKey(day) >= today) : tous
   // une semaine passée où il ne s'est rien passé
@@ -202,7 +209,7 @@ function JoursAgenda({ jours: tous, onOpen, onAdd, refs, className = '', sansPas
               {ferieLigne}
               {list.length ? (
                 list.map(({ e, at }, i) => (
-                  <button key={e.id} onClick={() => (tap(), onOpen({ e, at }))} className={`presse-ligne flex min-h-[60px] w-full items-center gap-2.5 py-2 pr-2 text-left ${i || fe ? 'border-t border-trait' : ''}`}>
+                  <button key={e.id} onClick={() => (tap(), onOpen({ e, at }))} className={`presse-ligne flex min-h-[60px] w-full items-center gap-2.5 py-2 pr-2 text-left ${i || fe ? 'border-t border-trait' : ''} ${evtsConnus.has(e.id) ? '' : 'ligne-arrive'}`}>
                     <EventIcon event={e} size={30} className="shrink-0" />
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-corps">{titreCalendrier(e)}</span>
@@ -376,6 +383,11 @@ function Mois({ onOpen, onAdd }: { onOpen: (o: Ouvert) => void; onAdd: (day: Dat
     </>
   )
 }
+
+/** Les événements déjà vus dans l'agenda : un nouveau (qu'on vient d'ajouter, ou qu'un proche vient d'ajouter) arrive
+ *  en douceur à sa place, une fois (Elisa, 4 déc. : les micro-interactions). */
+const evtsConnus = new Set<string>()
+let evtsInit = false
 
 /** Découpe une liste de tâches en paquets qui se suivent : celles d'un même événement ensemble, les autres à part. */
 function paquets(taches: ListItem[], evtDe: (id?: string | null) => FamEvent | undefined): { evenement?: FamEvent; taches: ListItem[] }[] {

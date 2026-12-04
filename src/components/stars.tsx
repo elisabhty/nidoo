@@ -4,7 +4,7 @@ import { useHome } from '../lib/store'
 import { CareIcon, HandIcon } from './care'
 import { DoodleIcon } from './drawing'
 import { Ago } from '../lib/util'
-import { Art, Avatar, Btn, Sheet } from './ui'
+import { Art, Avatar, Btn, Sheet, Nombre } from './ui'
 
 const EARN: { icon: ReactNode; label: string; stars: number; limit?: string }[] = [
   { icon: <Art name="picto-photo" size={40} />, label: 'Écrire dans le fil familial (message, photo, sticker, sondage)', stars: 3, limit: 'jusqu’à 5 par jour' },
@@ -35,7 +35,7 @@ export function StarsSheet({ onClose, onDecorate }: { onClose: () => void; onDec
     <Sheet title="Les étoiles" onClose={onClose}>
       <div className="flex flex-col items-center text-center">
         <Art name="picto-etoile" size={64} className="anim-flotte" />
-        <p className="mt-1 font-rond text-titre1">{family.stars} étoile{family.stars > 1 ? 's' : ''}</p>
+        <p className="mt-1 font-rond text-titre1"><Nombre n={family.stars} /> étoile{family.stars > 1 ? 's' : ''}</p>
         <p className="mt-1 max-w-[290px] text-sous text-brume">Elles appartiennent à toute la famille : chaque petit geste en rapporte, et on les dépense ensemble pour décorer la maison.</p>
       </div>
 

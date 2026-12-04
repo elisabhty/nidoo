@@ -9,7 +9,7 @@ import { Character, prechargerHabits } from './Character'
 import { StarsPill } from './compagnon'
 import { PetFigure } from './pet'
 import { StarsSheet } from './stars'
-import { Art, Btn, confirmerAchat, Page, Segments } from './ui'
+import { Art, Btn, confirmerAchat, Page, Segments, Nombre } from './ui'
 
 // Le centre commercial : la supérette (ce qui se mange et ce qui se sème), l'animalerie
 // (le coin, les jeux et les vêtements du compagnon) et la boutique (les accessoires de la famille).
@@ -55,7 +55,9 @@ function useBuy() {
   const { state, run } = useHome()
   return async (it: ShopItem, nom = it.name.toLowerCase()) => {
     if (!(await confirmerAchat(nom, it.cost))) return
-    if (await run((a) => a.buyItem(state.family.id, it.key), it.qty ? `${it.name} : dans le placard` : `${it.name} : à vous !`)) success()
+    // pas de bannière en haut (Elisa) : le placard qui se remplit, l'article qui rebondit et les étoiles qui se comptent
+    // le disent sur place
+    if (await run((a) => a.buyItem(state.family.id, it.key))) success()
   }
 }
 
@@ -63,7 +65,7 @@ function useBuyFood() {
   const { state, run } = useHome()
   return async () => {
     if (!(await confirmerAchat('un sac de croquettes', FOOD.cost))) return
-    if (await run((a) => a.buyFood(state.family.id), `Un sac de croquettes · +${FOOD.meals} repas`)) success()
+    if (await run((a) => a.buyFood(state.family.id))) success()
   }
 }
 
@@ -110,7 +112,7 @@ function ArticleSuperette({ achat, onClose, onBrowse }: { achat: AchatCible; onC
           {reserve > 0 ? (
             <div className="mt-4">
               <p role="status" className="mb-2 flex items-center gap-2 text-sous font-bold text-vert-fonce">
-                <Check size={18} aria-hidden="true" /> {croquettes ? `${reserve} repas dans le placard` : 'Disponible dans le placard'}
+                <Check size={18} aria-hidden="true" /> {croquettes ? <><Nombre n={reserve} /> repas dans le placard</> : 'Disponible dans le placard'}
               </p>
               <Btn onClick={onClose}>{achat.retour}</Btn>
             </div>
@@ -163,7 +165,8 @@ function Superette() {
           art={<BagIcon size={46} empty={family.food === 0} />}
           name="Sac de croquettes"
           text={`${FOOD.meals} repas · pour le compagnon et les oiseaux`}
-          have={family.food ? `Il en reste ${family.food}` : 'Le placard est vide'}
+          have={family.food ? <>Il en reste <Nombre n={family.food} /></> : 'Le placard est vide'}
+          n={family.food}
           price={
             <Price
               cost={FOOD.cost}
@@ -174,7 +177,7 @@ function Superette() {
           }
         />
         {SHOP.filter((i) => i.group === 'Pour le compagnon').map((it) => (
-          <Line key={it.key} art={<Art name={it.art} size={48} />} name={it.name} text={it.text ?? ''} have={stock[it.key] ? `Dans le placard : ${stock[it.key]}` : undefined} price={<Price cost={it.cost} can={family.stars >= it.cost} label={`Acheter ${it.name} : ${it.cost} étoiles`} onClick={() => void buy(it)} />} last />
+          <Line key={it.key} art={<Art name={it.art} size={48} />} name={it.name} text={it.text ?? ''} have={stock[it.key] ? <>Dans le placard : <Nombre n={stock[it.key]} /></> : undefined} n={stock[it.key] ?? 0} price={<Price cost={it.cost} can={family.stars >= it.cost} label={`Acheter ${it.name} : ${it.cost} étoiles`} onClick={() => void buy(it)} />} last />
         ))}
       </div>
       {groups
@@ -189,7 +192,8 @@ function Superette() {
                   art={<Art name={it.art} size={48} />}
                   name={it.name}
                   text={it.text ?? ''}
-                  have={stock[it.key] ? `Dans le placard : ${stock[it.key]}` : undefined}
+                  have={stock[it.key] ? <>Dans le placard : <Nombre n={stock[it.key]} /></> : undefined}
+                  n={stock[it.key] ?? 0}
                   price={<Price cost={it.cost} can={family.stars >= it.cost} label={`Acheter ${it.name} : ${it.cost} étoiles`} onClick={() => void buy(it)} />}
                   last={n === list.length - 1}
                 />
@@ -201,10 +205,11 @@ function Superette() {
   )
 }
 
-function Line({ art, name, text, have, price, last }: { art: React.ReactNode; name: string; text: string; have?: string; price: React.ReactNode; last?: boolean }) {
+function Line({ art, name, text, have, n, price, last }: { art: React.ReactNode; name: string; text: string; have?: React.ReactNode; /** combien on en a : l'article rebondit quand ça change */ n?: number; price: React.ReactNode; last?: boolean }) {
+  const ouverture = useRef(n)
   return (
     <div className="flex items-center gap-3 pl-3">
-      <span className="flex h-[52px] w-[52px] shrink-0 items-center justify-center">{art}</span>
+      <span key={n} className={`flex h-[52px] w-[52px] shrink-0 items-center justify-center ${n !== ouverture.current ? 'anim-essai' : ''}`}>{art}</span>
       <div className={`flex min-w-0 flex-1 items-center gap-2 py-2.5 pr-3 ${last ? '' : 'border-b border-trait'}`}>
         <div className="min-w-0 flex-1">
           <p className="break-words text-corps font-bold leading-tight">{name}</p>

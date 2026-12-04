@@ -1200,7 +1200,7 @@ function BoutonReaction({ ma, n, onOuvrir, onQui }: { ma?: string; n: number; on
     <span className="flex min-h-11 shrink-0 items-center">
       <span className="flex h-9 items-center rounded-full bg-teinte-doux text-note font-bold text-teinte-fonce">
         <button onClick={onOuvrir} aria-haspopup="true" aria-label={`Ta réaction : ${motDe(r)}. Toucher pour en changer ou la retirer`} className={`presse -my-1 flex h-11 select-none items-center gap-1.5 rounded-full pl-2.5 ${onQui ? 'pr-1' : 'pr-3'}`}>
-          <span key={r.cle} className="coeur-bat flex"><ReactionImg r={r} size={19} /></span>
+          <span key={r.cle} className="coeur-touche flex"><ReactionImg r={r} size={19} /></span>
           <span className="max-w-[110px] truncate">{motDe(r)}</span>
           {!onQui && <span aria-hidden="true">· <Nombre n={n} /></span>}
         </button>
@@ -1651,7 +1651,7 @@ function Commentaire({ c, texte, aime, nbAime, nbReponses = 0, petit = false, ci
           {!provisoire && (
             <button type="button" onClick={aimer} aria-pressed={aime} aria-label={`J’aime${nbAime ? ` (${nbAime})` : ''}`} className={`presse cible flex items-center gap-1 font-semibold ${aime ? 'text-[#D23F72]' : ''}`}>
               <span className="relative grid place-items-center">
-                <Heart key={String(aime)} size={15} strokeWidth={2.3} fill={aime ? '#D23F72' : 'none'} className={aime ? 'coeur-bat' : ''} aria-hidden="true" />
+                <Heart key={String(aime)} size={15} strokeWidth={2.3} fill={aime ? '#D23F72' : 'none'} className={aime ? 'coeur-touche' : ''} aria-hidden="true" />
                 <Eclat tour={eclat} couleur="#D23F72" />
               </span>
               {nbAime > 0 && <Nombre n={nbAime} />}
