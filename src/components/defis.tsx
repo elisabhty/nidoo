@@ -1,14 +1,16 @@
-import { Camera, Check, Share, X } from 'lucide-react'
+import { Camera, Check, Ellipsis, Heart, Share, UsersRound, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { effacerBrouillon, garderBrouillon, idBrouillonQuestion, lireBrouillonQuestion, surBrouillons } from '../lib/brouillons'
 import { challengeOfDay, DEFI_PHOTO_COURT, questionOfDay } from '../lib/data'
 import { dejaPartage } from '../lib/defisFil'
-import { success, tap } from '../lib/haptic'
+import { select, success, tap } from '../lib/haptic'
 import { MOT_ESSAIS } from '../lib/parties'
 import { useHome } from '../lib/store'
 import { compressImage, todayKey } from '../lib/util'
 import { Art, Avatar, Btn, choisir, confirmer, Sheet, Switch } from './ui'
 import { prendrePhoto } from './appareil'
+import { PhotoEnGrand } from './photoEnGrand'
+import type { Answer } from '../lib/types'
 
 // Les défis du jour, réunis depuis Maison : la question du jour, le défi photo, le mot mystère,
 // la case du calendrier (en décembre), chacun avec les étoiles à gagner.
@@ -135,6 +137,10 @@ export function QuestionSheet({ onClose }: { onClose: () => void }) {
   const [action, setAction] = useState<'envoyer' | 'garder' | 'partager' | null>(null)
   // aussi dans le fil : la réponse y part avec la question (Elisa, 4 déc.), comme le défi photo
   const [dansFil, setDansFil] = useState(true)
+  // modifier sa réponse : le même formulaire, rempli ; la photo d'avant reste tant qu'on ne la retire pas
+  const [edition, setEdition] = useState(false)
+  const [garderPhoto, setGarderPhoto] = useState(false)
+  const [plein, setPlein] = useState<{ urls: string[]; i: number } | null>(null)
   const brouillonPresent = useRef(false)
   const enCours = useRef(false)
   const picker = useRef<HTMLInputElement>(null)
@@ -142,7 +148,9 @@ export function QuestionSheet({ onClose }: { onClose: () => void }) {
   const partagee = dejaPartage(state.moments, me.id, q.text, todayKey(), (iso) => todayKey(new Date(iso)))
   const id = idBrouillonQuestion(family.id, me.id)
   const question = cleQuestion(q.key)
-  const aConserver = !!(text.trim() || photo)
+  const photoAvant = edition && garderPhoto ? (mine?.photo_url ?? '') : ''
+  const apercu = photoUrl || photoAvant
+  const aConserver = !!(text.trim() || photo || photoAvant)
 
   useEffect(() => {
     let active = true
@@ -230,47 +238,167 @@ export function QuestionSheet({ onClose }: { onClose: () => void }) {
     }
   }
 
+  async function enregistrer() {
+    if (!mine || enCours.current || !aConserver) return
+    enCours.current = true
+    setAction('envoyer')
+    try {
+      const nouvelle = photo ?? (photoAvant ? 'garder' : null)
+      const ok = await run((api) => api.modifierReponse(family.id, mine, text, nouvelle))
+      if (ok) {
+        success()
+        setEdition(false)
+        setPhoto(null)
+      }
+    } finally {
+      enCours.current = false
+      setAction(null)
+    }
+  }
+
+  async function options() {
+    if (!mine) return
+    tap()
+    const i = await choisir({ actions: [{ label: 'Modifier ma réponse' }, { label: 'Retirer ma réponse', destructive: true }] })
+    if (i === 0) {
+      setText(mine.answer ?? '')
+      setPhoto(null)
+      setGarderPhoto(!!mine.photo_url)
+      setEdition(true)
+    } else if (i === 1) {
+      const oui = await confirmer({
+        title: 'Retirer ta réponse ?',
+        message: partagee ? 'Elle disparaît des réponses de la famille. Ta publication dans le fil, elle, reste.' : 'Elle disparaît des réponses de la famille. Tu pourras répondre à nouveau.',
+        confirm: 'Retirer',
+        destructive: true,
+      })
+      if (!oui) return
+      const ok = await run((api) => api.supprimerReponse(mine), undefined, (st) => ({ ...st, answers: st.answers.filter((a) => a.id !== mine.id) }))
+      if (ok) {
+        setText('')
+        setPhoto(null)
+      }
+    }
+  }
+
+  // un cœur sur la réponse d'un proche (Elisa, 4 déc.)
+  const coeur = (r: Answer) => {
+    const on = !(r.coeurs ?? []).includes(me.id)
+    if (on) select()
+    else tap()
+    void run(
+      (api) => api.coeurReponse(family.id, r, me.id, on),
+      undefined,
+      (st) => ({ ...st, answers: st.answers.map((a) => (a.id === r.id ? { ...a, coeurs: [...(a.coeurs ?? []).filter((x) => x !== me.id), ...(on ? [me.id] : [])] } : a)) }),
+    )
+  }
+
+  // moi d'abord, puis les proches dans l'ordre où ils ont répondu
   const participants = mine
-    ? [{ membre: me, reponse: mine }, ...answers.flatMap((reponse) => {
-      if (reponse.member_id === me.id) return []
-      const membre = members.find((m) => m.id === reponse.member_id)
-      return membre ? [{ membre, reponse }] : []
-    })]
+    ? [{ membre: me, reponse: mine }, ...answers
+      .filter((a) => a.member_id !== me.id)
+      .sort((a, b) => (a.created_at ?? '').localeCompare(b.created_at ?? ''))
+      .flatMap((reponse) => {
+        const membre = members.find((m) => m.id === reponse.member_id)
+        return membre ? [{ membre, reponse }] : []
+      })]
     : []
+  const photos = participants.flatMap((p) => (p.reponse.photo_url ? [p.reponse.photo_url] : []))
+  // la participation de la famille : qui peut répondre (les proches qui ont l'appli), qui a répondu
+  const total = Math.max(members.filter((m) => m.user_id).length, answers.length)
+  const enAttente = Math.max(0, total - answers.length)
+  const jour = new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date())
+  const heure = (iso?: string) => (iso ? new Intl.DateTimeFormat('fr-FR', { hour: '2-digit', minute: '2-digit' }).format(new Date(iso)) : '')
+  const insecable = (t: string) => t.replace(/ ([?!:;»])/g, '\u00A0$1')
 
   return (
     <Sheet title="Question du jour" onClose={() => void fermer()}>
-      <p className="font-rond text-titre2">{q.text}</p>
-      {mine ? (
-        <section className="mt-4" aria-labelledby="reponses-question">
-          <h3 id="reponses-question" className="text-sous font-extrabold text-teinte-fonce">Vos réponses</h3>
-          <ul className="mt-3 space-y-3">
-            {participants.map(({ membre, reponse }) => (
-              <li key={membre.id} className="flex items-start gap-2.5">
-                <Avatar m={membre} size={34} />
-                <div className={`min-w-0 flex-1 rounded-[18px] rounded-tl-[6px] px-3.5 py-2.5 ${membre.id === me.id ? 'bg-teinte-doux' : 'bg-remplissage'}`}>
-                  <p className="text-note font-bold text-teinte-fonce">{membre.id === me.id ? 'Ta réponse' : membre.display_name}</p>
-                  {reponse.photo_url && <img src={reponse.photo_url} alt={membre.id === me.id ? 'Ta photo' : `Photo de ${membre.display_name}`} className="my-1.5 block max-h-[220px] w-full rounded-[14px] object-contain" />}
-                  {reponse.answer && <p className="mt-1 whitespace-pre-wrap break-words text-corps">{reponse.answer.replace(/ ([?!:;»])/g, '\u00A0$1')}</p>}
-                </div>
-              </li>
-            ))}
+      <p className="text-note font-semibold text-brume first-letter:uppercase">{jour}</p>
+      <p className="mt-0.5 font-rond text-titre2">{insecable(q.text)}</p>
+      {mine && !edition ? (
+        <section className="mt-3" aria-label="Les réponses de la famille">
+          {/* la participation : donne envie de revenir dans la journée découvrir les nouvelles réponses */}
+          <div className="flex items-baseline justify-between gap-3 text-sous">
+            <span className="text-brume">{answers.length} réponse{answers.length > 1 ? 's' : ''} sur {total}</span>
+            {enAttente > 0 ? <span className="font-semibold text-teinte-fonce">{enAttente} en attente</span> : <span className="font-semibold text-vert-fonce">Toute la famille a répondu !</span>}
+          </div>
+          <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-teinte-doux" role="progressbar" aria-valuemin={0} aria-valuemax={total} aria-valuenow={answers.length} aria-label="Réponses de la famille">
+            <div className="h-full rounded-full bg-teinte transition-[width] duration-500" style={{ width: `${(answers.length / Math.max(1, total)) * 100}%` }} />
+          </div>
+          <ul className="mt-4 space-y-3">
+            {participants.map(({ membre, reponse }) => {
+              const moi = membre.id === me.id
+              const nom = moi ? 'Toi' : membre.display_name
+              const coeurs = reponse.coeurs ?? []
+              const aime = coeurs.includes(me.id)
+              const qui = coeurs.map((id) => members.find((m) => m.id === id)?.display_name).filter(Boolean) as string[]
+              return (
+                <li key={membre.id} className="rounded-[22px] bg-carte p-3.5 shadow-carte">
+                  <div className="flex items-center gap-2.5">
+                    <Avatar m={membre} size={40} />
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-corps font-bold leading-tight">{nom}</p>
+                      {reponse.created_at && <p className="text-note text-brume">À {heure(reponse.created_at)}</p>}
+                    </div>
+                    {moi && state.reponsesVivantes && (
+                      <button type="button" onClick={() => void options()} className="presse -mr-1.5 grid h-11 w-11 shrink-0 place-items-center rounded-full text-brume" aria-label="Modifier ou retirer ta réponse">
+                        <Ellipsis size={21} aria-hidden="true" />
+                      </button>
+                    )}
+                  </div>
+                  {reponse.photo_url && (
+                    <button type="button" onClick={() => (tap(), setPlein({ urls: photos, i: Math.max(0, photos.indexOf(reponse.photo_url!)) }))} className="presse mt-3 block w-full overflow-hidden rounded-[16px] bg-remplissage" aria-label={moi ? 'Voir ta photo en grand' : `Voir la photo de ${membre.display_name} en grand`}>
+                      <img src={reponse.photo_url} alt="" className="block max-h-[440px] w-full object-cover" />
+                    </button>
+                  )}
+                  {reponse.answer && <p className="mt-2.5 whitespace-pre-wrap break-words text-corps">{insecable(reponse.answer)}</p>}
+                  {state.reponsesVivantes && (moi ? (
+                    coeurs.length > 0 && (
+                      <p className="mt-2 flex items-center gap-1.5 text-note font-semibold text-brume">
+                        <Heart size={17} strokeWidth={2.2} fill="currentColor" className="text-[#E8457A]" aria-hidden="true" />
+                        {qui.length === 1 ? `${qui[0]} a aimé` : qui.length === 2 ? `${qui[0]} et ${qui[1]} ont aimé` : `${qui[0]} et ${qui.length - 1} autres ont aimé`}
+                      </p>
+                    )
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => coeur(reponse)}
+                      aria-pressed={aime}
+                      aria-label={`${aime ? 'Retirer ton cœur de' : 'Mettre un cœur à'} la réponse de ${membre.display_name}${coeurs.length ? ` · ${coeurs.length} cœur${coeurs.length > 1 ? 's' : ''}` : ''}`}
+                      className="presse -mb-1 -ml-1.5 mt-1.5 flex min-h-10 items-center gap-1.5 rounded-full px-1.5 text-sous font-semibold text-brume"
+                    >
+                      <Heart key={aime ? 'oui' : 'non'} size={21} strokeWidth={2.2} fill={aime ? 'currentColor' : 'none'} className={aime ? 'anim-pop text-[#E8457A]' : ''} aria-hidden="true" />
+                      {coeurs.length > 0 && <span className="tabular-nums">{coeurs.length}</span>}
+                    </button>
+                  ))}
+                </li>
+              )
+            })}
           </ul>
-          {participants.length === 1 && <p className="mt-3 px-1 text-note text-brume">Les réponses de tes proches apparaîtront ici.</p>}
+          {participants.length === 1 && (
+            <div className="mt-3 rounded-[22px] bg-carte px-4 py-5 text-center shadow-carte">
+              <span className="mx-auto grid h-11 w-11 place-items-center rounded-full bg-teinte-doux text-teinte" aria-hidden="true">
+                <UsersRound size={22} strokeWidth={2.2} />
+              </span>
+              <p className="mt-2.5 text-corps font-semibold">Ta famille n’a pas encore répondu.</p>
+              <p className="mt-0.5 text-sous text-brume" style={{ textWrap: 'balance' }}>Reviens dans la journée pour découvrir leurs réponses !</p>
+            </div>
+          )}
           {partagee ? (
-            <p className="mt-4 flex items-center justify-center gap-1.5 text-note font-semibold text-brume" role="status">
+            <p className="mt-4 flex min-h-11 items-center justify-center gap-1.5 text-note font-semibold text-brume" role="status">
               <Check size={15} strokeWidth={3} aria-hidden="true" /> Ta réponse est dans le fil
             </p>
           ) : (
-            <Btn kind="teinte" className="mt-4" onClick={() => void partager()} disabled={!!action}>
-              <Share size={17} strokeWidth={2.4} aria-hidden="true" /> {action === 'partager' ? 'Partage…' : 'Partager ma réponse dans le fil'}
+            <Btn className="mt-4" onClick={() => void partager()} disabled={!!action}>
+              <Share size={18} strokeWidth={2.4} aria-hidden="true" /> {action === 'partager' ? 'Partage…' : 'Partager dans le fil'}
             </Btn>
           )}
+          {plein && <PhotoEnGrand urls={plein.urls} depart={plein.i} onClose={() => setPlein(null)} />}
         </section>
       ) : (
         <form className="mt-3.5" onSubmit={(e) => {
           e.preventDefault()
-          void envoyer()
+          void (edition ? enregistrer() : envoyer())
         }}>
           <input
             ref={picker}
@@ -284,12 +412,12 @@ export function QuestionSheet({ onClose }: { onClose: () => void }) {
             }}
           />
           <div className="overflow-hidden rounded-[20px] bg-carte shadow-carte transition-shadow focus-within:shadow-[0_0_0_2px_#9B85E8,0_6px_18px_-10px_rgba(102,70,204,0.35)]">
-            {photoUrl && (
+            {apercu && (
               <div className="tirage relative m-3 mb-0">
-                <img src={photoUrl} alt="Ta photo" className="tirage-image block max-h-[220px] w-full rounded-[12px] object-contain" />
+                <img src={apercu} alt="Ta photo" className="tirage-image block max-h-[220px] w-full rounded-[12px] object-contain" />
                 <button
                   type="button"
-                  onClick={() => (tap(), setPhoto(null))}
+                  onClick={() => (tap(), setPhoto(null), setGarderPhoto(false))}
                   className="presse verre absolute right-2 top-2 flex h-11 w-11 items-center justify-center rounded-full text-encre"
                   aria-label="Retirer la photo"
                   disabled={!!action}
@@ -300,9 +428,9 @@ export function QuestionSheet({ onClose }: { onClose: () => void }) {
             )}
             <textarea
               aria-label="Ta réponse à la question du jour"
-              rows={photo ? 2 : 3}
+              rows={apercu ? 2 : 3}
               className="block w-full resize-none bg-transparent px-4 pb-2 pt-3.5 text-corps text-encre outline-none placeholder:text-pale"
-              placeholder={photo ? 'Un mot avec ta photo (facultatif)' : 'Écris ta réponse ici…'}
+              placeholder={apercu ? 'Un mot avec ta photo (facultatif)' : 'Écris ta réponse ici…'}
               maxLength={140}
               value={text}
               disabled={!pret || !!action}
@@ -314,7 +442,7 @@ export function QuestionSheet({ onClose }: { onClose: () => void }) {
                 disabled={!pret || !!action}
                 onClick={async () => {
                   tap()
-                  const i = await choisir({ title: photo ? 'Changer la photo' : 'Répondre avec une photo', actions: [{ label: 'Prendre une photo' }, { label: 'Choisir dans la photothèque' }] })
+                  const i = await choisir({ title: apercu ? 'Changer la photo' : 'Répondre avec une photo', actions: [{ label: 'Prendre une photo' }, { label: 'Choisir dans la photothèque' }] })
                   if (i === 1) return picker.current?.click()
                   if (i !== 0) return
                   const r = await prendrePhoto({ titre: 'Question du jour', consigne: q.text, galerie: true })
@@ -323,11 +451,22 @@ export function QuestionSheet({ onClose }: { onClose: () => void }) {
                 }}
                 className="presse flex min-h-11 items-center gap-2 rounded-full px-3 text-left text-sous font-semibold text-teinte-fonce"
               >
-                <Camera size={19} strokeWidth={2.3} className="shrink-0" /> {photo ? 'Changer la photo' : 'Ajouter une photo'}
+                <Camera size={19} strokeWidth={2.3} className="shrink-0" /> {apercu ? 'Changer la photo' : 'Ajouter une photo'}
               </button>
               <span className="text-note tabular-nums text-brume" aria-hidden="true">{text.length}/140</span>
             </div>
           </div>
+          {edition ? (
+            <>
+              <Btn type="submit" className="mt-4" disabled={!!action || !aConserver}>
+                {action === 'envoyer' ? 'Enregistrement…' : 'Enregistrer'}
+              </Btn>
+              <Btn type="button" kind="gris" className="mt-2" onClick={() => (tap(), setEdition(false), setPhoto(null))} disabled={!!action}>
+                Annuler
+              </Btn>
+            </>
+          ) : (
+          <>
           <p className="px-1 pt-3 text-note text-brume">Envoie ta réponse pour découvrir celles de tes proches.</p>
           {/* où va la réponse : avec les autres réponses, toujours ; dans le fil, si on veut (même carte que le défi photo) */}
           <div className="mt-3 flex items-center gap-3 rounded-[18px] bg-carte py-2 pl-3.5 pr-2.5 shadow-carte">
@@ -347,6 +486,8 @@ export function QuestionSheet({ onClose }: { onClose: () => void }) {
               </Btn>
               <p className="mt-1 text-center text-note text-brume">Le brouillon reste sur cet appareil.</p>
             </>
+          )}
+          </>
           )}
         </form>
       )}

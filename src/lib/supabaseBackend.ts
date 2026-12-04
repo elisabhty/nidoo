@@ -102,6 +102,10 @@ function arrosagesDuJour(r: { data: unknown; error: { code?: string; message: st
   const seul = cares.find((c) => c.item_key === 'potager' && c.day === todayKey())
   return { arroseurs: seul?.member_id ? [seul.member_id] : [], arrosageFamille: false }
 }
+/** La base sait mettre des cœurs sur les réponses et laisser modifier la sienne (migration
+ *  20261204090000_reponses_vivantes) : null tant qu'on ne sait pas ; on redemande toutes les quinze minutes. */
+let coeursEnBase: boolean | null = null
+let coeursVuLe = 0
 const COLONNES_POSITION = 'member_id, family_id, lat, lon, precision_m, lieu, ville, batterie, updated_at'
 // Mon numéro (members.telephone, migration 20261201140000_telephones.sql) : tant que la base ne le connaît pas, il
 // reste sur ce téléphone, et monte tout seul le jour où elle le connaît.
@@ -174,6 +178,15 @@ export function createSupabaseBackend(): Backend {
     ch.on('postgres_changes', { event: '*', schema: 'public', table: 'endroits', filter: `family_id=eq.${fid}` }, onChange)
     ch.subscribe()
     canauxEndroits.set(fid, ch)
+  }
+  const canauxCoeurs = new Map<string, RealtimeChannel>()
+  const ecouterCoeurs = (fid: string) => {
+    const onChange = abonnes.get(fid)
+    if (!onChange || canauxCoeurs.has(fid) || coeursEnBase !== true) return
+    const ch = sb.channel(`famille:${fid}:coeurs`)
+    ch.on('postgres_changes', { event: '*', schema: 'public', table: 'answer_hearts', filter: `family_id=eq.${fid}` }, onChange)
+    ch.subscribe()
+    canauxCoeurs.set(fid, ch)
   }
   /** Les positions de la maison, avec leurs réglages si la base les connaît (20261126220000_geo.sql) ; sinon sans,
    *  et on redemande dans un quart d'heure. */
@@ -370,7 +383,7 @@ export function createSupabaseBackend(): Backend {
         sb.from('drawings').select('id, family_id, from_member, to_member, created_at, photo_path').eq('family_id', fid).order('created_at', { ascending: false }).limit(30),
         sb.from('events').select('*').eq('family_id', fid).order('starts_at'),
         sb.from('list_items').select('*').eq('family_id', fid).order('created_at'),
-        sb.from('daily_answers').select('id, member_id, day, question_key, answer, photo_path').eq('family_id', fid).eq('day', todayKey()),
+        sb.from('daily_answers').select('id, member_id, day, question_key, answer, photo_path, created_at').eq('family_id', fid).eq('day', todayKey()),
         sb.from('house_items').select('item_key, unlocked_at').eq('family_id', fid),
         sb.from('star_log').select('id, member_id, reason, amount, created_at').eq('family_id', fid).order('created_at', { ascending: false }).limit(30),
         sb.from('house_care').select('item_key, day, member_id, created_at').eq('family_id', fid).gte('day', daysAgoKey(6)),
@@ -421,6 +434,18 @@ export function createSupabaseBackend(): Backend {
       }
       const moms = check(moments) as Moment[]
       const reponses = (check(answers) ?? []) as Answer[]
+      // les cœurs sur les réponses du jour (si la base les connaît)
+      if (reponses.length && (coeursEnBase !== false || Date.now() - coeursVuLe > 15 * 60000)) {
+        const r = await sb.from('answer_hearts').select('answer_id, member_id').in('answer_id', reponses.map((a) => a.id))
+        if (!r.error) {
+          coeursEnBase = true
+          for (const a of reponses) a.coeurs = (r.data as { answer_id: string; member_id: string }[]).filter((c) => c.answer_id === a.id).map((c) => c.member_id)
+          ecouterCoeurs(fid)
+        } else if (tableAbsente(r.error)) {
+          coeursEnBase = false
+          coeursVuLe = Date.now()
+        }
+      }
       // Photos du fil et de la question du jour : même espace privé, lisible par la famille.
       const paths = [...moms.flatMap(fichiersDe), ...reponses.map((a) => a.photo_path)].filter((x): x is string => !!x)
       if (paths.length) {
@@ -508,6 +533,7 @@ export function createSupabaseBackend(): Backend {
         events: (check(events) ?? []) as FamEvent[],
         items: (check(items) ?? []) as ListItem[],
         answers: reponses,
+        ...(coeursEnBase ? { reponsesVivantes: true } : {}),
         houseItems: (check(house) as { item_key: string }[]).map((h) => h.item_key),
         houseSince: {
           ...Object.fromEntries((check(house) as { item_key: string; unlocked_at: string }[]).map((h) => [h.item_key, h.unlocked_at])),
@@ -556,6 +582,9 @@ export function createSupabaseBackend(): Backend {
         const e = canauxEndroits.get(fid)
         canauxEndroits.delete(fid)
         if (e) void sb.removeChannel(e)
+        const c = canauxCoeurs.get(fid)
+        canauxCoeurs.delete(fid)
+        if (c) void sb.removeChannel(c)
       }
     },
 
@@ -1050,6 +1079,28 @@ export function createSupabaseBackend(): Backend {
         check(await sb.storage.from('moments').upload(photo_path, await compressImage(photo, 1400, 0.82), { contentType: 'image/jpeg' }))
       }
       check(await sb.from('daily_answers').insert({ family_id: fid, member_id: memberId, question_key: questionKey, answer: answer.trim(), photo_path, day: todayKey() }))
+    },
+    async coeurReponse(fid, answer, memberId, on) {
+      if (on) check(await sb.from('answer_hearts').upsert({ answer_id: answer.id, member_id: memberId, family_id: fid }, { onConflict: 'answer_id,member_id', ignoreDuplicates: true }))
+      else check(await sb.from('answer_hearts').delete().eq('answer_id', answer.id).eq('member_id', memberId))
+    },
+    async modifierReponse(fid, answer, texte, photo) {
+      let chemin: string | null = photo === 'garder' ? (answer.photo_path ?? null) : null
+      if (photo instanceof Blob) {
+        chemin = `${fid}/${uid()}.jpg`
+        check(await sb.storage.from('moments').upload(chemin, await compressImage(photo, 1400, 0.82), { contentType: 'image/jpeg' }))
+      }
+      const r = await sb.rpc('reponse_modifier', { p_id: answer.id, p_answer: texte.trim(), p_photo_path: chemin })
+      if (r.error) {
+        if (photo instanceof Blob && chemin) await sb.storage.from('moments').remove([chemin]).catch(() => undefined)
+        throw new Error(r.error.message)
+      }
+      // l'ancienne photo, remplacée ou retirée
+      if (answer.photo_path && answer.photo_path !== chemin) await sb.storage.from('moments').remove([answer.photo_path]).catch(() => undefined)
+    },
+    async supprimerReponse(answer) {
+      check(await sb.rpc('reponse_supprimer', { p_id: answer.id }))
+      if (answer.photo_path) await sb.storage.from('moments').remove([answer.photo_path]).catch(() => undefined)
     },
     async care(fid, key) {
       // le potager : chacun arrose à son tour (arroser_potager) ; sans la migration, un seul arrosage pour la maison

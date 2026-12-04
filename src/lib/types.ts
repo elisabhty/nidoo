@@ -248,7 +248,13 @@ export type ListItem = {
   event_id?: string | null
 }
 
-export type Answer = { id: string; member_id: string; day: string; question_key: string; answer: string; photo_path?: string | null; photo_url?: string | null }
+export type Answer = {
+  id: string; member_id: string; day: string; question_key: string; answer: string; photo_path?: string | null; photo_url?: string | null
+  /** quand elle a été envoyée (« À 09:03 ») */
+  created_at?: string
+  /** qui a mis un cœur (les proches de l'auteur) */
+  coeurs?: string[]
+}
 /** On a nourri le chat, arrosé les fleurs… (une fois par jour pour toute la famille). */
 export type HouseCare = { item_key: string; day: string; member_id: string | null; created_at: string }
 /** Le compagnon de la famille : il grandit avec l'amour qu'on lui donne. */
@@ -371,6 +377,9 @@ export type FamilyState = {
   photos?: boolean
   /** Un défi photo peut rester hors du fil (colonne moments.hors_fil) ; sinon, il va toujours dans le fil. */
   defiHorsFil?: boolean
+  /** La question du jour vivante : des cœurs sur les réponses, et sa réponse qu'on modifie ou retire (migration
+   *  20261204090000_reponses_vivantes) ; absent tant que la base ne le sait pas. */
+  reponsesVivantes?: boolean
   /** Son auteur peut modifier un commentaire (colonne moments.modifie_le, fonction commentaire_modifier). */
   modifiables?: boolean
   /** Ce que j'ai mis à la corbeille (moins de 30 jours) : seulement moi le vois. */
@@ -462,6 +471,11 @@ export interface Backend {
   renameItem(id: string, title: string): Promise<void>
   deleteItem(id: string): Promise<void>
   answer(familyId: string, memberId: string, questionKey: string, answer: string, photo?: Blob | null): Promise<void>
+  /** un cœur sur la réponse d'un proche (ou on le retire) */
+  coeurReponse(familyId: string, answer: Answer, memberId: string, on: boolean): Promise<void>
+  /** modifier sa réponse : photo = une nouvelle, 'garder' l'actuelle, null aucune */
+  modifierReponse(familyId: string, answer: Answer, texte: string, photo: Blob | 'garder' | null): Promise<void>
+  supprimerReponse(answer: Answer): Promise<void>
   /** Nourrit un animal ou arrose une plante du jardin ; renvoie les étoiles gagnées. */
   care(familyId: string, key: string): Promise<number>
   /** Un sac de croquettes : 10 repas pour 15 étoiles. Renvoie le stock. */

@@ -863,6 +863,7 @@ export function createLocalBackend(): Backend {
         videos: true,
         photos: true,
         defiHorsFil: true,
+        reponsesVivantes: true,
         modifiables: true,
         corbeille: true,
         endroits: f.endroits ?? [],
@@ -1247,14 +1248,40 @@ export function createLocalBackend(): Backend {
       const day = todayKey()
       if (f.answers.some((a) => a.member_id === memberId && a.day === day)) return
       if (!answer.trim() && !image) throw new Error('REPONSE_VIDE')
-      f.answers.push({ id: uid(), member_id: memberId, day, question_key: questionKey, answer: answer.trim(), photo_path: image ? await photo(image) : null })
+      f.answers.push({ id: uid(), member_id: memberId, day, question_key: questionKey, answer: answer.trim(), photo_path: image ? await photo(image) : null, created_at: new Date().toISOString() })
       award(f, memberId, 'question', 2, 1)
       const samples = REPONSES_QUESTIONS[questionKey] ?? ['Bonne question… je réfléchis encore', 'Je te dis ça ce soir !']
       f.members.filter((m) => m.user_id !== db.userId).slice(0, 2).forEach((m, i) => {
         if (!f.answers.some((a) => a.member_id === m.id && a.day === day)) {
-          f.answers.push({ id: uid(), member_id: m.id, day, question_key: questionKey, answer: samples[i % samples.length] })
+          f.answers.push({ id: uid(), member_id: m.id, day, question_key: questionKey, answer: samples[i % samples.length], created_at: new Date(Date.now() - (i + 1) * 47 * 60000).toISOString() })
         }
       })
+      save()
+    },
+    async coeurReponse(_fid, answer, memberId, on) {
+      for (const f of Object.values(db.families)) {
+        const a = f.answers.find((x) => x.id === answer.id)
+        if (!a) continue
+        const autres = (a.coeurs ?? []).filter((m) => m !== memberId)
+        a.coeurs = on ? [...autres, memberId] : autres
+        save()
+        return
+      }
+    },
+    async modifierReponse(_fid, answer, texte, image) {
+      for (const f of Object.values(db.families)) {
+        const a = f.answers.find((x) => x.id === answer.id)
+        if (!a) continue
+        const photoPath = image === 'garder' ? (a.photo_path ?? null) : image ? await photo(image) : null
+        if (!texte.trim() && !photoPath) throw new Error('REPONSE_VIDE')
+        a.answer = texte.trim().slice(0, 140)
+        a.photo_path = photoPath
+        save()
+        return
+      }
+    },
+    async supprimerReponse(answer) {
+      for (const f of Object.values(db.families)) f.answers = f.answers.filter((x) => x.id !== answer.id)
       save()
     },
     async care(fid, key) {
