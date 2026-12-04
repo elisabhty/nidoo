@@ -802,8 +802,9 @@ function Publication({
       : sorte === 'photo'
         ? mo.challenge === challengeOfDay() && !state.moments.some((m) => m.member_id === me.id && !m.reply_to && m.challenge === mo.challenge && todayKey(new Date(m.created_at)) === todayKey())
         : !(monMot && (monMot.trouve || monMot.motifs.length >= MOT_ESSAIS)))
-  // sa réponse reste floue tant que je n'ai pas répondu, comme dans la question du jour
-  const voilee = sorte === 'question' && aFaire
+  // sa réponse (ou sa photo du défi) reste floue tant que je n'ai pas fait le défi moi-même : « réponds à ton tour pour
+  // voir sa réponse » (Elisa, 4 déc.) ; sur mes propres publications, rien n'est flou
+  const voilee = (sorte === 'question' || sorte === 'photo') && aFaire
   const [choix, setChoix] = useState(false)
   const reagirSur = useReagir()
   const reagir = (cle: string | null) => {
@@ -954,18 +955,31 @@ function Publication({
           </span>
         </div>
       )}
-      {/* sa réponse à la question, floue tant que je n'ai pas répondu (on découvre celles des autres en répondant) */}
+      {/* sa réponse ou sa photo, floue tant que je n'ai pas fait le défi à mon tour */}
       {voilee && (
-        <div className="relative mx-3.5 mt-2 min-h-[132px] overflow-hidden rounded-[18px] bg-remplissage">
-          <div aria-hidden="true" className="pointer-events-none select-none px-3.5 py-3 blur-[7px]">
-            {mo.body && <p className="line-clamp-4 break-words text-corps">{mo.body}</p>}
-            {mo.image_url && <img src={mo.image_url} alt="" loading="lazy" className="mt-2 block h-[120px] w-full rounded-[12px] object-cover" />}
+        <div className={`relative mx-3.5 mt-2 overflow-hidden rounded-[18px] bg-remplissage ${mo.image_url ? 'h-[260px]' : 'min-h-[136px]'}`}>
+          <div aria-hidden="true" className="pointer-events-none absolute inset-0 select-none">
+            {mo.image_url ? (
+              <img src={mo.image_url} alt="" loading="lazy" className="block h-full w-full scale-110 object-cover blur-[22px]" />
+            ) : (
+              mo.body && <p className="line-clamp-4 break-words px-3.5 py-3 text-corps blur-[7px]">{mo.body}</p>
+            )}
           </div>
-          <div className="absolute inset-0 flex flex-col items-center justify-center gap-2.5 px-5 text-center">
-            <p className="text-sous font-semibold text-encre" style={{ textWrap: 'balance' }}>Réponds à ton tour pour découvrir sa réponse</p>
-            <button type="button" onClick={() => (tap(), onDefi!('question'))} className="presse flex min-h-10 items-center rounded-full bg-teinte px-4 text-sous font-semibold text-white">
-              Répondre à la question
-            </button>
+          <div className={`relative flex flex-col items-center justify-center px-4 ${mo.image_url ? 'h-full' : 'min-h-[136px]'}`}>
+            <div className="flex max-w-[280px] flex-col items-center gap-2.5 rounded-[20px] bg-carte/90 px-4 py-3.5 text-center shadow-carte">
+              <p className="text-sous font-semibold text-encre" style={{ textWrap: 'balance' }}>
+                {sorte === 'photo' ? 'Relève le défi à ton tour pour voir sa photo' : 'Réponds à ton tour pour voir sa réponse'}
+              </p>
+              <button type="button" onClick={() => (tap(), onDefi!(sorte!))} className="presse flex min-h-10 items-center gap-1.5 rounded-full bg-teinte px-4 text-sous font-semibold text-white">
+                {sorte === 'photo' ? (
+                  <>
+                    <Camera size={16} strokeWidth={2.4} aria-hidden="true" /> Relever le défi
+                  </>
+                ) : (
+                  'Répondre à la question'
+                )}
+              </button>
+            </div>
           </div>
         </div>
       )}
@@ -999,20 +1013,12 @@ function Publication({
         </button>
       )}
       {/* plusieurs photos : la mosaïque, « +N » sur la quatrième ; toucher l'une l'ouvre, on glisse vers les autres */}
-      {toutesPhotos.length > 1 && (
+      {toutesPhotos.length > 1 && !voilee && (
         <Mosaique photos={toutesPhotos.map((url, k) => ({ id: `${mo.id}-${k}`, url }))} onPhoto={(k) => onPhoto(toutesPhotos[k], toutesPhotos)} />
       )}
       {sondage && (mo.image_url || mo.video_path) && (
         <div className="px-3.5 pt-2.5">
           <Sondage mo={mo} mine={false} pleine sansQuestion />
-        </div>
-      )}
-      {/* le défi photo d'un proche, que je n'ai pas encore relevé aujourd'hui */}
-      {sorte === 'photo' && aFaire && (
-        <div className="mx-3.5 mt-2.5">
-          <button type="button" onClick={() => (tap(), onDefi!('photo'))} className="presse flex min-h-10 items-center gap-1.5 rounded-full bg-teinte-doux px-3.5 text-note font-bold text-teinte-fonce">
-            <Camera size={16} strokeWidth={2.4} aria-hidden="true" /> Relever le défi à mon tour
-          </button>
         </div>
       )}
       {mo.audio_path && (
