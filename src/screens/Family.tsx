@@ -215,7 +215,9 @@ export default function Family({ onGuide }: { onGuide: () => void }) {
                   aria-label={m.id === me.id ? 'Ouvrir mon profil' : `Ouvrir la fiche de ${m.display_name}`}
                 >
                   <Avatar m={m} size={42} mood />
-                  <span className={`flex min-w-0 flex-1 items-center gap-2 py-2.5 pr-3.5 ${index < visibles.length - 1 ? 'border-b border-trait' : ''}`}>
+                  {/* toutes les lignes ont la même hauteur, une ligne d'infos ou pas (Elisa, 4 déc. : « l'écart entre les
+                      membres n'est pas le même pour tous ») ; seul un mot d'humeur qui passe à la ligne l'allonge */}
+                  <span className={`flex min-h-[66px] min-w-0 flex-1 items-center gap-2 py-2.5 pr-3.5 ${index < visibles.length - 1 ? 'border-b border-trait' : ''}`}>
                     <span className="min-w-0 flex-1">
                       <span className="block break-words text-corps font-semibold">{m.display_name}{m.id === me.id && <span className="font-normal text-brume"> (toi)</span>}</span>
                       <InfosMembre membre={m} />
