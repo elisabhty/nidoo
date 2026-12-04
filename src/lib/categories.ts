@@ -40,7 +40,7 @@ export const CATEGORIES: Categorie[] = [
   // « Activité » devient « Sport » (Elisa, 3 déc. : des catégories moins proches les unes des autres)
   { key: 'activite', label: 'Sport', court: 'Sport', art: 'picto-activite', couleur: '#4C9A2A', exemple: 'Ex. : Judo de Léa, foot', lieu: 'Ex. : Gymnase Jean-Moulin', notes: 'Ajouter un détail (tenue, matériel, qui l’emmène…)', journee: false, heures: ['17:00', '14:00', '10:00'], raccourcis: 'semaine', repete: 'semaine' },
   { key: 'repas', label: 'Repas en famille', court: 'Repas', art: 'picto-repas', couleur: '#E9A100', exemple: 'Ex. : Déjeuner chez Mamie', lieu: 'Ex. : Chez Mamie, à Lyon', notes: 'Ajouter un détail (menu, qui apporte quoi…)', journee: false, heures: ['12:00', '12:30', '19:30'], raccourcis: 'fetes' },
-  { key: 'sortie', label: 'Sortie', court: 'Sortie', art: 'picto-sortie', couleur: '#12A594', exemple: 'Ex. : Zoo, cinéma, piscine', lieu: 'Ex. : Parc de la Tête d’Or', notes: 'Ajouter un détail (billets, goûter…)', journee: true, heures: ['10:00', '14:00', '16:00'], raccourcis: 'weekend' },
+  { key: 'sortie', label: 'Sortie', court: 'Sortie', art: 'picto-sortie', couleur: '#12A594', exemple: 'Ex. : Zoo, cinéma, parc', lieu: 'Ex. : Parc de la Tête d’Or', notes: 'Ajouter un détail (billets, goûter…)', journee: true, heures: ['10:00', '14:00', '16:00'], raccourcis: 'weekend' },
   { key: 'vacances', label: 'Vacances', court: 'Vacances', art: 'picto-vacances', couleur: '#D6409F', exemple: 'Ex. : Vacances à la mer', lieu: 'Ex. : Biarritz', notes: 'Ajouter un détail (train, location…)', journee: true, plusieurs: true, heures: ['08:00', '10:00', '14:00'], raccourcis: 'weekend' },
   { key: 'ecole', label: 'École', court: 'École', art: 'picto-ecole', couleur: '#E5484D', exemple: 'Ex. : Réunion parents-profs', lieu: 'Ex. : École Jean-Jaurès', notes: 'Ajouter un détail (à apporter, qui y va…)', journee: false, heures: ['08:30', '16:30', '18:00'], raccourcis: 'semaine' },
   { key: 'autre', label: 'Autre', court: 'Autre', art: 'picto-autre', couleur: '#8E8AA6', exemple: 'Ex. : Réunion de parents', lieu: 'Où ?', notes: 'Ajouter un détail', journee: true, heures: ['09:00', '14:00', '18:00'], raccourcis: 'weekend' },
@@ -65,9 +65,10 @@ const MOTS: [EventKind, string[]][] = [
   ['evenement', ['fete', 'noel', 'reveillon', 'nouvel an', 'mariage', 'bapteme', 'anniv', 'halloween', 'paques', 'communion', 'soiree', 'carnaval', 'kermesse']],
   ['rdv', ['dentiste', 'medecin', 'docteur', 'pediatre', 'orthodont', 'kine', 'ophtalmo', 'vaccin', 'rdv', 'rendez-vous', 'rendez vous', 'coiffeur', 'veto', 'veterinaire', 'notaire', 'banque', 'osteo', 'dermato', 'gyneco', 'radio', 'prise de sang', 'analyse']],
   ['vacances', ['vacances', 'voyage', 'sejour', 'camping', 'colo', 'week-end a', 'weekend a']],
-  ['activite', ['foot', 'judo', 'danse', 'tennis', 'basket', 'rugby', 'gym', 'natation', 'equitation', 'karate', 'escalade', 'yoga', 'sport', 'entrainement', 'match', 'piano', 'guitare', 'musique', 'velo', 'course a pied', 'hand', 'volley', 'boxe', 'ski']],
+  // « Piscine de Noé » : la séance de la semaine, avec son heure (les testeurs, 4 déc.) ; plus une sortie à la journée
+  ['activite', ['foot', 'judo', 'danse', 'tennis', 'basket', 'rugby', 'gym', 'natation', 'equitation', 'karate', 'escalade', 'yoga', 'sport', 'entrainement', 'match', 'piano', 'guitare', 'musique', 'velo', 'course a pied', 'hand', 'volley', 'boxe', 'ski', 'piscine']],
   ['repas', ['diner', 'dejeuner', 'repas', 'brunch', 'gouter', 'barbecue', 'apero', 'resto', 'restaurant', 'pique-nique', 'raclette', 'petit-dejeuner']],
-  ['sortie', ['cinema', 'cine', 'zoo', 'parc', 'musee', 'piscine', 'spectacle', 'concert', 'theatre', 'cirque', 'balade', 'promenade', 'plage', 'expo', 'aquarium', 'bowling', 'patinoire']],
+  ['sortie', ['cinema', 'cine', 'zoo', 'parc', 'musee', 'spectacle', 'concert', 'theatre', 'cirque', 'balade', 'promenade', 'plage', 'expo', 'aquarium', 'bowling', 'patinoire']],
   ['ecole', ['ecole', 'college', 'lycee', 'creche', 'maternelle', 'classe']],
 ]
 const sansAccent = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()

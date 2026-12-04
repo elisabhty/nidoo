@@ -186,7 +186,7 @@ export default function Family({ onGuide }: { onGuide: () => void }) {
           <div className="mt-3 grid grid-cols-2 gap-2">
             <button type="button" onClick={() => (select(), setSheet('invitation'))} className="presse flex min-h-12 items-center justify-center gap-1.5 rounded-[14px] bg-neutre px-2 py-2 text-center text-sous font-bold leading-tight text-teinte-fonce">
               <UserRoundPlus size={18} className="shrink-0" aria-hidden="true" />
-              <span className="min-w-0">{admin ? 'Inviter un proche' : 'Comment inviter ?'}</span>
+              <span className="min-w-0">{admin ? 'Inviter un proche' : 'Comment inviter ?'}</span>
             </button>
             <button type="button" onClick={() => (select(), setPetit(nouveauPetit()))} className="presse flex min-h-12 items-center justify-center gap-1.5 rounded-[14px] bg-neutre px-2 py-2 text-center text-sous font-bold leading-tight text-teinte-fonce">
               <Baby size={18} strokeWidth={2.2} className="shrink-0" aria-hidden="true" />
@@ -722,7 +722,7 @@ function InvitationFamille({ places, onClose, onContacter }: { places: number; o
             {/* la question, dans la carte (une seule fenêtre à l'écran) */}
             <Volet ouvert={demande && !expire}>
               <div className="mb-2.5 rounded-[18px] bg-[#F4F2F9] px-3.5 pb-3 pt-2.5">
-                <p ref={question} tabIndex={-1} className="text-sous font-bold outline-none">Renouveler le code ?</p>
+                <p ref={question} tabIndex={-1} className="text-sous font-bold outline-none">Renouveler le code ?</p>
                 <p className="mt-0.5 text-note text-brume">Le code actuel ne sera plus valide. Le nouveau expirera dans 7 jours.</p>
                 <div className="mt-2.5 flex gap-2">
                   <button type="button" onClick={() => (tap(), setDemande(false))} className="presse min-h-11 flex-1 rounded-full bg-carte text-sous font-semibold text-brume">

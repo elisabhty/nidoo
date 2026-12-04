@@ -171,7 +171,7 @@ export function NewPartie({ kind, onClose, onStarted, avec }: { kind: PartieKind
           voitLeCode(state.me) ? <Btn onClick={() => void inviter()}>Inviter mes proches</Btn> : <Btn kind="gris" onClick={onClose}>Fermer</Btn>
         ) : (
         <Btn onClick={() => void start()} disabled={!ready || busy}>
-          {busy ? 'Un instant…' : manque > 0 ? (nbJoueurs <= 1 && manque === 1 ? 'Choisis un proche' : `Choisis encore ${manque} proche${manque > 1 ? 's' : ''}`) : annee && !picks.length ? 'Choisis au moins une photo' : 'Lancer la partie'}
+          {busy ? 'Un instant…' : manque > 0 ? (nbJoueurs <= 1 && manque === 1 ? 'Choisis un proche' : `Choisis encore ${manque} proche${manque > 1 ? 's' : ''}`) : annee && !picks.length ? 'Choisis au moins une photo' : 'Lancer la partie'}
         </Btn>
         )
       }
@@ -260,7 +260,7 @@ export function NewPartie({ kind, onClose, onStarted, avec }: { kind: PartieKind
       )}
       {kind === 'telephone' && <p className="mt-5 text-center text-note text-brume">Chacun écrit une phrase, le suivant la dessine, le suivant devine le dessin… À la fin, on découvre ce que sont devenues les phrases.</p>}
       {kind === 'dessin' && <p className="mt-5 text-center text-note text-brume">Quatre manches : l’un dessine un mot, l’autre a trois essais pour le deviner, puis on échange.</p>}
-      {kind === 'tour' && <p className="mt-5 text-center text-note text-brume">Chacun son tour, on reçoit une forme en feutrine : on la glisse, on la tourne, on la lâche sur la tour. Celui qui fait tomber une pièce a perdu. De 2 joueurs à toute la famille ! Le panda peut jouer aussi : il joue son tour dès qu’un joueur ouvre la partie.</p>}
+      {kind === 'tour' && <p className="mt-5 text-center text-note text-brume">Chacun son tour, on reçoit une forme en feutrine : on la glisse, on la tourne, on la lâche sur la tour. Celui qui fait tomber une pièce a perdu. De 2 joueurs à toute la famille ! Le panda peut jouer aussi : il joue son tour dès qu’un joueur ouvre la partie.</p>}
       {kind === 'bataille' && <p className="mt-5 text-center text-note text-brume">Chacun place ses 4 bateaux (au hasard, on peut mélanger), puis on tire chacun son tour. Le premier qui coule toute la flotte gagne.</p>}
 
       {annee && (
@@ -474,7 +474,7 @@ export function PartieView({ partie: p, onClose, onOpen, onNouvelle }: { partie:
             </Btn>
           )}
         </div>
-        {!playing && <p className="mx-8 mb-4 text-center text-note text-brume">Tu regardes la partie : encourage-les !</p>}
+        {!playing && <p className="mx-8 mb-4 text-center text-note text-brume">Tu regardes la partie : encourage-les !</p>}
       </GamePresentation>
     </Page>
   )
@@ -757,7 +757,7 @@ function QuiDeNous({ p, sec, me, members = [], busy, act, dire }: Props) {
         <p className="mt-1 font-rond text-titre2">{titreQuestion(s.q[s.i])}</p>
       </div>
       {playing && !aVote && <p className="mt-4 text-center text-sous text-brume">Touche la carte de ton choix : personne ne la verra avant que tout le monde ait choisi.</p>}
-      {playing && aVote && <p className="mt-4 text-center text-sous text-brume">C’est noté ! Les cartes se dévoilent quand tout le monde a choisi.</p>}
+      {playing && aVote && <p className="mt-4 text-center text-sous text-brume">C’est noté ! Les cartes se dévoilent quand tout le monde a choisi.</p>}
       <div className={`mt-3 grid gap-2 ${n <= 2 ? 'grid-cols-2 px-8' : n === 3 ? 'grid-cols-3' : 'grid-cols-4'}`}>
         {joueurs.map((m, i) => {
           const choisi = sec.vote === p.players[i]
@@ -1212,7 +1212,7 @@ function Telephone({ p, sec, me, members = [], busy, act }: Props) {
           )}
           {etape.j > 0 && etape.j % 2 === 0 && (
             <>
-              <p className="mb-2 text-center text-sous font-semibold">Qu’est-ce que ce dessin représente ?</p>
+              <p className="mb-2 text-center text-sous font-semibold">Qu’est-ce que ce dessin représente ?</p>
               <DessinVue d={etape.avant as Dessin} className="shadow-carte" />
               <input value={txt} onChange={(e) => setTxt(e.target.value)} maxLength={90} placeholder="Je dirais…" className="mt-3 h-12 w-full rounded-full bg-remplissage px-4 text-corps outline-none" aria-label="Ta devinette" />
             </>

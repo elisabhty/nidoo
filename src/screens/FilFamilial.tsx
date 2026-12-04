@@ -2085,7 +2085,7 @@ function NouvellePublication({ fichier, video: videoChoisie, brouillon, dicter, 
           {/* pas d'idée ? des débuts de phrase, à toucher */}
           {!texte && seul && !tiroir && (
             <div data-pas-envol role="group" aria-label="Besoin d’inspiration ?" className="pb-3.5">
-              <p className="flex items-center gap-1.5 px-4 text-note text-brume"><Lightbulb size={15} strokeWidth={2.2} className="text-teinte" aria-hidden="true" /> Besoin d’inspiration ?</p>
+              <p className="flex items-center gap-1.5 px-4 text-note text-brume"><Lightbulb size={15} strokeWidth={2.2} className="text-teinte" aria-hidden="true" /> Besoin d’inspiration ?</p>
               <div className="no-bar mt-2 flex gap-2 overflow-x-auto px-4 pb-0.5">
                 {IDEES.map((i, k) => (
                   <button

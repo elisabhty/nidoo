@@ -895,7 +895,7 @@ function PanneauVideo({ pour, p, titre, onClose }: { pour: 'tele' | 'partager'; 
               <Tv size={18} /> Choisir la télé
             </Btn>
           ) : (
-            <p className="mt-3 rounded-[16px] bg-teinte-doux p-3 text-sous text-teinte-fonce">Ouvre le Centre de contrôle de l’iPhone, touche « Recopie de l’écran » et choisis ta télé, puis lance le diaporama.</p>
+            <p className="mt-3 rounded-[16px] bg-teinte-doux p-3 text-sous text-teinte-fonce">Ouvre le Centre de contrôle de l’iPhone, touche « Recopie de l’écran » et choisis ta télé, puis lance le diaporama.</p>
           )}
           {peutPartager && (
             <Btn kind="gris" className="mt-2" onClick={() => void navigator.share({ files: [fichier], title: titre }).catch(() => undefined)}>

@@ -323,7 +323,7 @@ export function CommentAjouter() {
           </li>
         ))}
       </ol>
-      <p className="mt-3 text-note font-semibold text-white/75">Astuce : « Bisou express » se pose aussi sur l’écran verrouillé, et dans le centre de contrôle.</p>
+      <p className="mt-3 text-note font-semibold text-white/75">Astuce : « Bisou express » se pose aussi sur l’écran verrouillé, et dans le centre de contrôle.</p>
     </div>
   )
 }

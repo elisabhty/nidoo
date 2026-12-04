@@ -39,6 +39,18 @@ export async function demanderNotifications(): Promise<Reponse> {
   return r
 }
 
+/** Où en est l'autorisation, sans rien demander : « a-demander » tant qu'iOS n'a pas encore posé la question. Sur le web,
+ *  pas de rappels : « indisponible ». */
+export async function etatNotifications(): Promise<Reponse | 'a-demander'> {
+  if (!Capacitor.isNativePlatform()) return 'indisponible'
+  try {
+    const p = await LocalNotifications.checkPermissions()
+    return p.display === 'granted' ? 'oui' : p.display === 'denied' ? 'non' : 'a-demander'
+  } catch {
+    return 'indisponible'
+  }
+}
+
 /** Juste après le « oui » : un premier petit mot de Panda, pour voir à quoi ça ressemble. */
 export async function premiereNotification(prenom: string) {
   if (!Capacitor.isNativePlatform()) return

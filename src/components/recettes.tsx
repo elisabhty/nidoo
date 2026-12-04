@@ -96,7 +96,7 @@ function PastilleMinuteur({ cle, attente, titre, compact = false, grand = false 
         <span className={`flex ${rond} shrink-0 items-center justify-center rounded-full bg-teinte text-white`} aria-hidden="true">
           <BellRing size={grand ? 15 : 13} strokeWidth={2.6} />
         </span>
-        C’est prêt !
+        C’est prêt !
       </button>
     )
   else {
@@ -1006,7 +1006,7 @@ function ModeCuisine({ recette, prep, lignes, personnes, faites, cocher, bascule
               <div className="flex flex-col items-center text-center">
                 <Confettis />
                 <span className="anim-pop flex h-28 w-28 items-center justify-center rounded-full bg-carte text-[60px] shadow-carte" aria-hidden="true">{recette.emoji}</span>
-                <p className="mt-6 font-rond text-[34px] font-bold leading-tight">Bon appétit !</p>
+                <p className="mt-6 font-rond text-[34px] font-bold leading-tight">Bon appétit !</p>
                 <p className="mt-2 text-sous text-brume">Toutes les étapes sont faites. {recette.nom}, c’est prêt.</p>
               </div>
             ) : pauseSeule ? (

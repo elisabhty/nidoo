@@ -1,4 +1,4 @@
-import { AlignLeft, Bell, Cake, CalendarClock, CalendarDays, CalendarPlus, Camera, Check, Plus, ChevronDown, ChevronRight, Clock, Ellipsis, X, Frame, Images, ListChecks, MapPin, Mic, PenLine, Phone, Repeat, Share, SlidersHorizontal, Sticker as StickerIcon, Timer, Trash2, Undo2, Users } from 'lucide-react'
+import { AlignLeft, Bell, TriangleAlert, Cake, CalendarClock, CalendarDays, CalendarPlus, Camera, Check, Plus, ChevronDown, ChevronRight, Clock, Ellipsis, X, Frame, Images, ListChecks, MapPin, Mic, PenLine, Phone, Repeat, Share, SlidersHorizontal, Sticker as StickerIcon, Timer, Trash2, Undo2, Users } from 'lucide-react'
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { attentionsEnAttente } from '../lib/attentions'
 import { rebond } from '../lib/rebond'
@@ -29,7 +29,8 @@ import { etatDirect, retirerRendezVous, suivreRendezVous } from '../lib/direct'
 import { suivable } from '../lib/directRegles'
 import { anniversaireDe } from '../lib/naissance'
 import { CATEGORIES_PROPOSEES, categorieDe, suggererCategorie } from '../lib/categories'
-import { demanderNotifications } from '../lib/notifications'
+import { demanderNotifications, etatNotifications } from '../lib/notifications'
+import { Capacitor } from '@capacitor/core'
 import { ecrireRappels, libelleRappel, planifierRappels, rappelParDefaut, rappelsDe, RAPPELS_HEURE, RAPPELS_JOURNEE, resumeRappels, type RappelEvt } from '../lib/rappelsEvenements'
 import { IncomingDrawing, markDrawingsSeen, useUnseenDrawings } from './drawing'
 import { DrawSheet } from './planche'
@@ -809,7 +810,7 @@ export function WhoList({ ids }: { ids: string[] }) {
 /** `modele` : « Dupliquer » (Elisa, 3 déc.) : la fiche remplie comme lui, enregistrée comme un nouvel événement ;
  *  `prep0` : ses choses à préparer, reprises dans « À préparer ». */
 export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele, prep0 = [], titre0 = '', qui0 = [] }: { onClose: () => void; day?: Date; kind?: EventKind; event?: FamEvent; modele?: FamEvent; prep0?: string[]; titre0?: string; qui0?: string[] }) {
-  const { state, run, api, toast } = useHome()
+  const { state, run, api } = useHome()
   // ce qui remplit la fiche : l'événement qu'on modifie, ou celui qu'on duplique
   const base = event ?? modele
   const [title, setTitle] = useState(base?.title ?? titre0)
@@ -825,12 +826,23 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele,
   const [choixIcone, setChoixIcone] = useState(false)
   const deplier = (k: NonNullable<typeof ouvert>) => (tap(), setOuvert((o) => (o === k ? null : k)))
   // mon rappel (sur ce téléphone) et la liste de préparation (des choses à faire liées à l'événement)
+  // les notifications coupées dans les Réglages de l'iPhone : un rappel ne pourrait pas arriver, on le dit sous « Rappel »
+  const [notifCoupees, setNotifCoupees] = useState(false)
   // mes rappels : plusieurs au choix (la veille, et 1 h avant…), sur ce téléphone
   const [rappels, setRappels] = useState<RappelEvt[]>(() => {
     if (event) return rappelsDe(event.id)
     const d = rappelParDefaut()
     return d ? [d] : []
   })
+  const aDesRappels = rappels.length > 0
+  useEffect(() => {
+    if (!aDesRappels) return
+    let vivant = true
+    void etatNotifications().then((e) => vivant && setNotifCoupees(e === 'non'))
+    return () => {
+      vivant = false
+    }
+  }, [aDesRappels])
   const peutPreparer = useLienTaches(api, state.items)
   const [prep, setPrep] = useState<string[]>(prep0)
   const [prepTexte, setPrepTexte] = useState('')
@@ -974,10 +986,9 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele,
       }
       if (id) {
         ecrireRappels(id, rappels)
-        if (rappels.length) {
-          const r = await demanderNotifications()
-          if (r === 'non') toast('Autorise les notifications de NIDOO dans Réglages pour recevoir le rappel.', 'err')
-        }
+        // l'autorisation se demande ici, au moment où elle sert (iOS pose sa question) ; un refus se dit dans la fiche,
+        // sous « Rappel », plus par un bandeau en haut (les testeurs, 4 déc.)
+        if (rappels.length && Capacitor.isNativePlatform()) await demanderNotifications()
         const fait = { ...(event ?? {}), id, family_id: state.family.id, created_by: state.me.id, ...champs } as FamEvent
         void planifierRappels([...state.events.filter((x) => x.id !== id), fait])
       }
@@ -1224,13 +1235,13 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele,
             <ChampsLieu valeur={lieuS} onChange={setLieuS} endroits={state.endroits} deja={lieuxConnus} onValider={() => setOuvert(null)} placeholderNom={categorieDe(kind).lieu} />
           </OptionEvt>
           {/* plusieurs rappels au choix (Elisa, 3 déc.) : on en coche autant qu'on veut ; « Aucun » les retire */}
-          <OptionEvt icone={Bell} label={rappels.length > 1 ? 'Rappels' : 'Rappel'} valeur={resumeRappels(rappels, birthday || journee)} ouvert={ouvert === 'rappel'} onToggle={() => deplier('rappel')}>
+          <OptionEvt icone={Bell} label={rappels.length > 1 ? 'Rappels' : 'Rappel'} valeur={resumeRappels(rappels, birthday || journee)} ouvert={ouvert === 'rappel'} onToggle={() => deplier('rappel')} alerte={rappels.length && notifCoupees ? 'Les notifications de NIDOO sont coupées : autorise-les dans les Réglages de l’iPhone pour recevoir ce rappel.' : undefined}>
             <div className="flex flex-wrap gap-1.5" role="group" aria-label="Rappels">
               <button type="button" aria-pressed={!rappels.length} onClick={() => (select(), setRappels([]))} className={puce(!rappels.length)}>Aucun</button>
               {(birthday || journee ? RAPPELS_JOURNEE : RAPPELS_HEURE).map((r) => {
                 const on = rappels.includes(r) || (r === 'matin' && (birthday || journee) && rappels.includes('avant'))
                 return (
-                  <button key={r} type="button" aria-pressed={on} onClick={() => { select(); setRappels((rs) => (on ? rs.filter((x) => x !== r && !(r === 'matin' && x === 'avant')) : [...rs, r])) }} className={puce(on)}>
+                  <button key={r} type="button" aria-pressed={on} onClick={() => { select(); setRappels((rs) => (on ? rs.filter((x) => x !== r && !(r === 'matin' && x === 'avant')) : [...rs, r])); if (!on && Capacitor.isNativePlatform()) void demanderNotifications().then((rep) => setNotifCoupees(rep === 'non')) }} className={puce(on)}>
                     {libelleRappel(r, birthday || journee)}
                   </button>
                 )
@@ -1309,7 +1320,7 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele,
 }
 
 /** Une option de la fiche « Nouvel événement », repliée : son nom et un « + » ; remplie, ce qu'on a choisi. */
-function OptionEvt({ icone: I, label, valeur, ouvert, onToggle, children }: { icone: typeof CalendarDays; label: string; valeur: string; ouvert: boolean; onToggle: () => void; children: React.ReactNode }) {
+function OptionEvt({ icone: I, label, valeur, ouvert, onToggle, children, alerte }: { icone: typeof CalendarDays; label: string; valeur: string; ouvert: boolean; onToggle: () => void; children: React.ReactNode; alerte?: string }) {
   return (
     <div data-remonter>
       <button type="button" onClick={onToggle} aria-expanded={ouvert} className="presse-ligne flex min-h-[44px] w-full items-center gap-3 text-left text-corps">
@@ -1321,6 +1332,8 @@ function OptionEvt({ icone: I, label, valeur, ouvert, onToggle, children }: { ic
           <Plus size={18} strokeWidth={2.4} className={`shrink-0 text-brume transition-transform duration-200 ${ouvert ? 'rotate-45' : ''}`} aria-hidden="true" />
         )}
       </button>
+      {/* un avertissement : en orange, sous la ligne, même repliée */}
+      {alerte && <p className="anim-entre -mt-1 flex gap-1.5 pb-2.5 pl-8 text-note text-peche-fonce" role="status"><TriangleAlert size={14} strokeWidth={2.4} className="mt-[3px] shrink-0" aria-hidden="true" />{alerte}</p>}
       <Volet ouvert={ouvert} deborde={16}>
         <div className="pb-3 pt-0.5">{children}</div>
       </Volet>

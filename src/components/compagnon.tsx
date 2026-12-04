@@ -168,10 +168,10 @@ function Adopt({ onAdopte }: { onAdopte: (x: { species: string; name: string }) 
           </div>
           <progress aria-label={`Étoiles de la famille pour adopter ${shown}`} className="etoiles-progression mt-3 block h-2.5 w-full" value={Math.min(state.family.stars, PET_COST)} max={PET_COST} />
           <p className="mt-2.5 text-center text-sous text-encre/75">
-            Plus que {missing} étoile{missing > 1 ? 's' : ''} pour accueillir {shown} !
+            Plus que {missing} étoile{missing > 1 ? 's' : ''} pour accueillir {shown} !
           </p>
           <button type="button" onClick={() => (tap(), setAide('etoiles'))} className="presse mt-3 flex min-h-[50px] w-full items-center justify-center rounded-full bg-teinte-doux px-4 text-corps font-bold text-teinte-fonce">
-            Comment gagner des étoiles ?
+            Comment gagner des étoiles ?
           </button>
         </section>
       ) : (
@@ -183,7 +183,7 @@ function Adopt({ onAdopte }: { onAdopte: (x: { species: string; name: string }) 
       {/* un simple lien plutôt qu'un gros encadré */}
       <button type="button" onClick={() => (tap(), setAide('soins'))} className="presse mx-auto mt-3 block min-h-11 px-3 py-2.5 text-center text-sous font-semibold text-encre/70">
         <CircleHelp size={17} strokeWidth={2.3} aria-hidden="true" className="mr-1.5 inline-block -translate-y-px align-middle" />
-        Comment prendre soin de mon compagnon ?
+        Comment prendre soin de mon compagnon ?
       </button>
 
       {aide === 'etoiles' && <StarsSheet onClose={() => setAide(null)} />}
@@ -254,7 +254,7 @@ function PrenomSheet({ species, onClose, onAdopte }: { species: string; onClose:
           <PetFigure pet={{ species, outfit: null }} yeux="cligne" className="w-full" style={{ animation: 'respire 3.2s ease-in-out infinite', transformOrigin: '50% 100%' }} />
         </span>
         <label htmlFor="prenom-compagnon" className="mt-1 text-sous text-brume">
-          Comment la famille va-t-elle l’appeler ?
+          Comment la famille va-t-elle l’appeler ?
         </label>
       </div>
       <input
@@ -654,7 +654,7 @@ function AnniversaireAdoption({ nom, ans }: { nom: string; ans: number }) {
       <Art name="picto-gateau" size={44} />
       <p className="min-w-0 text-sous leading-snug">
         <span className="block font-rond text-titre3 leading-tight">
-          {ans} an{ans > 1 ? 's' : ''} dans la famille !
+          {ans} an{ans > 1 ? 's' : ''} dans la famille !
         </span>
         Joyeux anniversaire d’adoption, {nom} 🎉
       </p>

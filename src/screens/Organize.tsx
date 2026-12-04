@@ -193,7 +193,7 @@ function JoursAgenda({ jours: tous, onOpen, onAdd, refs, className = '', sansPas
                 {fe ? (
                   <span className="flex min-w-0 flex-1 items-center gap-1.5 text-sous font-bold text-peche-fonce">
                     <span className="h-[7px] w-[7px] shrink-0 rounded-full bg-peche" aria-hidden="true" />
-                    <span className="truncate">{fe} · jour férié</span>
+                    <span className="break-words">{fe} · jour férié</span>
                   </span>
                 ) : (
                   <span className="min-w-0 flex-1 text-sous text-pale">{now ? 'Rien de prévu aujourd’hui' : 'Rien de prévu'}</span>
@@ -212,8 +212,8 @@ function JoursAgenda({ jours: tous, onOpen, onAdd, refs, className = '', sansPas
                   <button key={e.id} onClick={() => (tap(), onOpen({ e, at }))} className={`presse-ligne flex min-h-[60px] w-full items-center gap-2.5 py-2 pr-2 text-left ${i || fe ? 'border-t border-trait' : ''} ${evtsConnus.has(e.id) ? '' : 'ligne-arrive'}`}>
                     <EventIcon event={e} size={30} className="shrink-0" />
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-corps">{titreCalendrier(e)}</span>
-                      <span className="block truncate text-note text-brume">
+                      <span className="block break-words text-corps">{titreCalendrier(e)}</span>
+                      <span className="block break-words text-note text-brume">
                         {e.all_day ? (rythme(e, at) && !repeteDe(e) ? rythme(e, at) : 'Toute la journée') : timeLabel(at)}
                         {repeteDe(e) && repeteDe(e) !== 'annee' ? ` · ${rythme(e, at)?.toLowerCase()}` : repeteDe(e) === 'annee' && e.kind !== 'anniversaire' ? ' · chaque année' : ''}
                         {!e.lieu && e.description ? ` · ${e.description}` : ''}
@@ -1375,7 +1375,7 @@ function Liste({ kind, actif, raccourci, onEvenement }: { kind: ListKind; actif:
         )}
         {tache && (
           <Volet ouvert={!!title.trim()} deborde={14}>
-            <p className="mb-1.5 mt-3 px-1 text-note font-bold text-brume">Pour qui ?</p>
+            <p className="mb-1.5 mt-3 px-1 text-note font-bold text-brume">Pour qui ?</p>
             <div className="no-bar -mx-3 -my-[3px] flex gap-1.5 overflow-x-auto px-3 pb-[5px] pt-[3px]" role="group" aria-label="Pour qui">
               <button type="button" onPointerDown={garderLeClavier} onClick={() => (select(), setTo(null))} aria-pressed={to === null} className={`presse cible flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-full px-3 text-sous font-semibold ${to === null ? 'bg-teinte text-white' : 'bg-fond text-encre'}`}>
                 <Users size={15} strokeWidth={2.4} /> Tout le monde
@@ -1388,7 +1388,7 @@ function Liste({ kind, actif, raccourci, onEvenement }: { kind: ListKind; actif:
             </div>
             {aVenir.length > 0 && (
               <>
-                <p className="mb-1.5 mt-3 px-1 text-note font-bold text-brume">Pour un événement ? <span className="font-medium">(facultatif)</span></p>
+                <p className="mb-1.5 mt-3 px-1 text-note font-bold text-brume">Pour un événement ? <span className="font-medium">(facultatif)</span></p>
                 <div className="no-bar -mx-3 -my-[3px] flex gap-1.5 overflow-x-auto px-3 pb-[5px] pt-[3px]" role="group" aria-label="Lier à un événement">
                   {aVenir.map(({ e, at }) => (
                     <button key={e.id} type="button" onPointerDown={garderLeClavier} onClick={() => (select(), setPourEvt(pourEvt === e.id ? null : e.id))} aria-pressed={pourEvt === e.id} className={`presse cible choix-pop flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-full pl-1.5 pr-3 text-sous font-semibold ${pourEvt === e.id ? 'bg-teinte text-white' : 'bg-fond text-encre'}`}>
@@ -1462,7 +1462,7 @@ function Liste({ kind, actif, raccourci, onEvenement }: { kind: ListKind; actif:
             <div className="flex items-center justify-between gap-3">
               <h2 className="font-rond text-titre3">Liste de courses</h2>
               {todo.length > 0 && (
-                <button onClick={() => (tap(), setEnMagasin(true))} className="presse flex min-h-10 shrink-0 items-center gap-1.5 rounded-full bg-teinte px-3.5 text-note font-bold text-white">
+                <button onClick={() => (tap(), setEnMagasin(true))} className="presse cible flex min-h-10 shrink-0 items-center gap-1.5 rounded-full bg-teinte px-3.5 text-note font-bold text-white">
                   <ShoppingCart size={15} strokeWidth={2.6} aria-hidden="true" /> Mode courses
                 </button>
               )}
@@ -1807,7 +1807,7 @@ export default function Organize() {
                   setVue(k)
                 }}
                 aria-pressed={vue === k}
-                className={`presse min-h-9 rounded-full px-3.5 text-note font-semibold transition-colors ${vue === k ? 'bg-teinte text-white' : 'bg-carte text-encre shadow-carte'}`}
+                className={`presse cible min-h-9 rounded-full px-3.5 text-note font-semibold transition-colors ${vue === k ? 'bg-teinte text-white' : 'bg-carte text-encre shadow-carte'}`}
               >
                 {label}
               </button>
@@ -1818,7 +1818,7 @@ export default function Organize() {
                 type="button"
                 onClick={() => (select(), setFiltreAnniv((f) => !f))}
                 aria-pressed={filtreAnniv}
-                className={`presse ml-auto flex min-h-9 items-center gap-1 rounded-full px-3 text-note font-semibold transition-colors ${filtreAnniv ? 'bg-teinte-doux text-teinte-fonce shadow-[inset_0_0_0_1.5px_#7050D5]' : 'bg-carte text-encre shadow-carte'}`}
+                className={`presse cible ml-auto flex min-h-9 items-center gap-1 rounded-full px-3 text-note font-semibold transition-colors ${filtreAnniv ? 'bg-teinte-doux text-teinte-fonce shadow-[inset_0_0_0_1.5px_#7050D5]' : 'bg-carte text-encre shadow-carte'}`}
               >
                 <Cake size={14} strokeWidth={2.4} className="text-peche-fonce" aria-hidden="true" /> Anniversaires
               </button>

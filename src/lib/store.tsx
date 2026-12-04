@@ -4,7 +4,7 @@ import { ecrireCopie, effacerCopies, lireCopie, sansLiens } from './cacheEtat'
 import { createLocalBackend } from './localBackend'
 import { createSupabaseBackend } from './supabaseBackend'
 import type { Backend, Circle, FamilyState, MyRequest } from './types'
-import { errorText, familyLabel } from './util'
+import { errorText } from './util'
 
 /** Faux en démo : pas de serveur, les proches sont fictifs. */
 export const EN_LIGNE = !!(SUPABASE_URL && SUPABASE_KEY)
@@ -122,7 +122,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       } catch {
         /* sans conséquence */
       }
-      toastRef.current?.(`Bienvenue dans « ${familyLabel(welcomed.family_name)} » !`)
+      // plus de message en haut pour dire bienvenue : la maison qui s'ouvre le dit (les testeurs, 4 déc. ; Elisa : « pas
+      // de notification en haut », « pas de messages verts »)
     }
     setCircles((prev) => (pareil(prev, cs) ? prev : cs))
     const wanted = current.current && cs.some((c) => c.family.id === current.current) ? current.current : (cs[0]?.family.id ?? null)

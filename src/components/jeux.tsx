@@ -363,7 +363,7 @@ function NewGame({ kind, onClose, onStarted, against }: { kind: GameKind; onClos
         </Btn>
       }
     >
-      <p className="text-center text-sous text-brume">Contre qui ?</p>
+      <p className="text-center text-sous text-brume">Contre qui ?</p>
       {players.length ? (
         <div className="no-bar rangee-persos mt-1.5 flex gap-4 overflow-x-auto px-2">
           {players.map((m) => (
@@ -569,7 +569,7 @@ function GameView({ game: g, onClose, onRematch, onOpen }: { game: Game; onClose
             </Btn>
           )}
         </div>
-        {!playing && <p className="mx-8 mt-4 text-center text-note text-brume">Tu regardes la partie : encourage-les !</p>}
+        {!playing && <p className="mx-8 mt-4 text-center text-note text-brume">Tu regardes la partie : encourage-les !</p>}
       </GamePresentation>
     </Page>
   )

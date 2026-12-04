@@ -1072,7 +1072,7 @@ export function LiveInvites() {
             <Avatar m={from} size={84} />
           </span>
           <p className="mt-4 font-rond text-titre2">{from.display_name} a besoin de toi pour porter !</p>
-          <p className="mt-1 text-sous text-brume">« À deux, on porte ! » : vous transportez ensemble quelque chose de fragile, chacun sur son téléphone, en direct.</p>
+          <p className="mt-1 text-sous text-brume">« À deux, on porte ! » : vous transportez ensemble quelque chose de fragile, chacun sur son téléphone, en direct.</p>
           <Btn
             className="mt-5"
             onClick={() => {

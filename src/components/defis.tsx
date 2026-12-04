@@ -85,7 +85,7 @@ export function DefisDuJour({ avent, onOpen, enHaut = false }: { avent: null | {
           <span className="flex min-w-0 flex-1 items-center gap-2.5">
             <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-vert-doux text-vert-fonce" aria-hidden="true"><Check size={19} strokeWidth={3} /></span>
             <span className="min-w-0">
-              <span className="block text-sous font-extrabold leading-tight">Bravo, tout est fait !</span>
+              <span className="block text-sous font-extrabold leading-tight">Bravo, tout est fait !</span>
               <span className="block text-note text-brume">De nouveaux défis demain</span>
             </span>
           </span>
@@ -352,7 +352,7 @@ export function QuestionSheet({ onClose }: { onClose: () => void }) {
           {/* la participation : donne envie de revenir dans la journée découvrir les nouvelles réponses */}
           <div className="flex items-baseline justify-between gap-3 text-sous">
             <span className="text-brume"><Nombre n={answers.length} /> réponse{answers.length > 1 ? 's' : ''} sur {total}</span>
-            {enAttente > 0 ? <span className="font-semibold text-teinte-fonce">{enAttente} en attente</span> : <span className="font-semibold text-vert-fonce">Toute la famille a répondu !</span>}
+            {enAttente > 0 ? <span className="font-semibold text-teinte-fonce">{enAttente} en attente</span> : <span className="font-semibold text-vert-fonce">Toute la famille a répondu !</span>}
           </div>
           <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-teinte-doux" role="progressbar" aria-valuemin={0} aria-valuemax={total} aria-valuenow={answers.length} aria-label="Réponses de la famille">
             <div className="h-full rounded-full bg-teinte transition-[width] duration-500" style={{ width: `${(answers.length / Math.max(1, total)) * 100}%` }} />
@@ -446,7 +446,7 @@ export function QuestionSheet({ onClose }: { onClose: () => void }) {
                       <Clock size={22} strokeWidth={2.2} />
                     </span>
                     <p className="mt-2.5 text-corps font-semibold">{membre.display_name} n’a pas encore répondu</p>
-                    <p className="mt-0.5 text-sous text-brume" style={{ textWrap: 'balance' }}>Sa réponse apparaîtra ici. Reviens dans la journée !</p>
+                    <p className="mt-0.5 text-sous text-brume" style={{ textWrap: 'balance' }}>Sa réponse apparaîtra ici. Reviens dans la journée !</p>
                   </div>
                 )
               }

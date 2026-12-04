@@ -612,11 +612,11 @@ export function PorteJeu({ mode, niveau: depart, onClose, onRecords }: { mode: M
             )}
             {/* derrière : le porteur de gauche ; devant : celui de droite */}
             <div ref={elA} className="absolute bottom-0 left-0 will-change-transform" style={{ width: tA.l, transformOrigin: '50% 100%' }}>
-              <div ref={bulleA} data-on="0" className="porte-alerte absolute -top-7 left-1/2 w-max -translate-x-1/2 rounded-full bg-white px-2.5 py-1 text-legende font-semibold text-[#E5484D] shadow-carte">Doucement !</div>
+              <div ref={bulleA} data-on="0" className="porte-alerte absolute -top-7 left-1/2 w-max -translate-x-1/2 rounded-full bg-white px-2.5 py-1 text-legende font-semibold text-[#E5484D] shadow-carte">Doucement !</div>
               <div className={bilan?.gagne ? 'porte-joie' : ''}>{tA.look && <Character look={tA.look} still className="block w-full" />}</div>
             </div>
             <div ref={elB} className="absolute bottom-0 left-0 will-change-transform" style={{ width: tB.l, transformOrigin: '50% 100%' }}>
-              <div ref={bulleB} data-on="0" className="porte-alerte absolute -top-7 left-1/2 w-max -translate-x-1/2 rounded-full bg-white px-2.5 py-1 text-legende font-semibold text-[#E5484D] shadow-carte">Attends-moi !</div>
+              <div ref={bulleB} data-on="0" className="porte-alerte absolute -top-7 left-1/2 w-max -translate-x-1/2 rounded-full bg-white px-2.5 py-1 text-legende font-semibold text-[#E5484D] shadow-carte">Attends-moi !</div>
               <div ref={reve} data-on="0" className="porte-alerte absolute -top-12 left-1/2 flex w-max -translate-x-1/2 items-center gap-1 rounded-full bg-white px-2.5 py-1 text-legende font-semibold text-teinte-fonce shadow-carte">
                 <img src="./art/stickers/papillon.webp" alt="" className="h-5 w-5" /> Oh, un papillon…
               </div>
@@ -672,7 +672,7 @@ export function PorteJeu({ mode, niveau: depart, onClose, onRecords }: { mode: M
         <div className="absolute inset-0 z-20 flex items-center justify-center bg-black/35 px-6 backdrop-blur-sm">
           <div className="anim-pop w-full max-w-[340px] rounded-[32px] bg-fond px-5 pb-5 pt-6 text-center shadow-[0_30px_80px_-20px_rgba(29,26,43,0.5)]">
             <p className="font-rond text-titre2">{nomAutre} est parti</p>
-            <p className="mt-1 text-sous text-brume">La planche est trop lourde pour une seule personne. On réessaie plus tard ?</p>
+            <p className="mt-1 text-sous text-brume">La planche est trop lourde pour une seule personne. On réessaie plus tard ?</p>
             <Btn className="mt-5" onClick={onClose}>Fermer</Btn>
           </div>
         </div>
@@ -810,7 +810,7 @@ export function PortePage({ onClose }: { onClose: () => void }) {
           </p>
         </div>
 
-        <p className="entete mt-6">Avec qui ?</p>
+        <p className="entete mt-6">Avec qui ?</p>
         <div className="mx-4 flex gap-1 overflow-x-auto pb-1" style={{ scrollbarWidth: 'none' }}>
           {choix('panda', 'Le panda', <img src="./art/stickers/panda-heureux.webp" alt="" className="h-[52px] w-[52px] rounded-full bg-[#FFEDE2]" />)}
           {autres.map((m) => choix(m.id, m.display_name, <Avatar m={m} size={52} />))}
@@ -852,7 +852,7 @@ export function PortePage({ onClose }: { onClose: () => void }) {
         )}
         {erreur && <p role="alert" className="mx-5 mt-2 text-note font-semibold text-[#C2362F]">{erreur}</p>}
 
-        <p className="entete mt-6">Que porte-t-on ?</p>
+        <p className="entete mt-6">Que porte-t-on ?</p>
         <p className="mx-5 -mt-1 mb-2.5 text-note text-brume">Chaque étoile gagnée pour la première fois rapporte une étoile à la maison.</p>
         <div className="mx-4 grid grid-cols-2 gap-2.5 pb-6">
           {NIVEAUX.map((n, i) => {

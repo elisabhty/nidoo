@@ -476,7 +476,7 @@ export function OuEstPage({ onInviter }: { onInviter: () => void }) {
                   {p && <span className={`absolute bottom-0 right-0 h-3 w-3 rounded-full ring-2 ring-carte ${ancienne(p, maintenant) ? 'bg-[#B9B5C8]' : 'bg-[#34C759]'}`} aria-hidden="true" />}
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className={`block truncate text-corps font-semibold ${p ? '' : 'text-brume'}`}>{m.display_name}</span>
+                  <span className={`block break-words text-corps font-semibold ${p ? '' : 'text-brume'}`}>{m.display_name}</span>
                   {p ? (
                     <>
                       {la ? (
@@ -485,7 +485,7 @@ export function OuEstPage({ onInviter }: { onInviter: () => void }) {
                           <span className="truncate">{la.nom}</span>
                         </span>
                       ) : (
-                        <span className={`block truncate text-note ${ancienne(p, maintenant) ? 'text-brume' : 'text-encre'}`}>{libelle(p)}</span>
+                        <span className={`block break-words text-note ${ancienne(p, maintenant) ? 'text-brume' : 'text-encre'}`}>{libelle(p)}</span>
                       )}
                       <span className="flex flex-wrap items-center gap-x-1.5 text-mini text-brume">
                         {ilYA(p.updated_at, maintenant)}
@@ -500,7 +500,7 @@ export function OuEstPage({ onInviter }: { onInviter: () => void }) {
                       </span>
                     </>
                   ) : (
-                    <span className="block truncate text-note text-brume">Position non partagée</span>
+                    <span className="block break-words text-note text-brume">Position non partagée</span>
                   )}
                 </span>
               </button>
@@ -508,7 +508,7 @@ export function OuEstPage({ onInviter }: { onInviter: () => void }) {
                 {/* l'appeler (son numéro, s'il l'a donné : Elisa, 1ᵉʳ déc.) */}
                 {m.telephone && <RondAppel numero={m.telephone} nom={m.display_name} />}
                 {p && (
-                  <a href={versDe(p)} target="_blank" rel="noreferrer" onClick={() => tap()} aria-label={`Itinéraire vers ${m.display_name}`} className="presse flex h-9 w-9 items-center justify-center rounded-full bg-teinte-doux text-teinte-fonce">
+                  <a href={versDe(p)} target="_blank" rel="noreferrer" onClick={() => tap()} aria-label={`Itinéraire vers ${m.display_name}`} className="presse cible flex h-9 w-9 items-center justify-center rounded-full bg-teinte-doux text-teinte-fonce">
                     <Navigation size={16} strokeWidth={2.6} />
                   </a>
                 )}
@@ -539,7 +539,7 @@ export function OuEstPage({ onInviter }: { onInviter: () => void }) {
           </Tuile>
           <span className="min-w-0 flex-1">
             <span className="block text-corps font-semibold">Je suis en route</span>
-            <span className="block truncate text-note text-brume">Prévenir mes proches</span>
+            <span className="block break-words text-note text-brume">Prévenir mes proches</span>
           </span>
           <ChevronRight size={18} className="shrink-0 text-pale" />
         </button>
@@ -576,8 +576,8 @@ export function OuEstPage({ onInviter }: { onInviter: () => void }) {
                 <PastilleEndroit nom={e.nom} size={44} />
                 <span className={`flex min-h-[68px] min-w-0 flex-1 items-center gap-2 self-stretch py-3 pr-3 ${trait}`}>
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-corps font-semibold">{e.nom}</span>
-                    <span className="block truncate text-note text-brume">{villeDe(e.adresse) ?? 'Position enregistrée'}</span>
+                    <span className="block break-words text-corps font-semibold">{e.nom}</span>
+                    <span className="block break-words text-note text-brume">{villeDe(e.adresse) ?? 'Position enregistrée'}</span>
                   </span>
                   {/* qui y est en ce moment */}
                   {la.length > 0 && (
@@ -610,7 +610,7 @@ export function OuEstPage({ onInviter }: { onInviter: () => void }) {
             <span className="flex min-w-0 flex-1 items-center gap-2 py-3 pr-3">
               <span className="min-w-0 flex-1">
                 <span className="block text-corps font-semibold text-teinte-fonce">Ajouter un lieu</span>
-                <span className="block truncate text-note text-brume">Maison, école, travail…</span>
+                <span className="block break-words text-note text-brume">Maison, école, travail…</span>
               </span>
               <ChevronRight size={18} className="shrink-0 text-pale" aria-hidden="true" />
             </span>
@@ -1678,24 +1678,24 @@ export function CarteFamille({ points, moi, focus, hauteur, endroits = AUCUN, on
               disabled={!troisD}
               aria-label={!troisD ? 'Vue 3D : rapproche-toi pour l’activer' : relief ? 'Voir la carte à plat' : 'Voir la carte en 3D'}
               // sur un petit iPhone, la carte est plus basse : fiche ouverte, ce bouton s'efface (les autres tiennent au-dessus d'elle)
-              className={`presse verre flex h-[38px] w-[38px] items-center justify-center rounded-full ${fiche && !plein ? '[@media(max-height:760px)]:hidden' : ''}`}
+              className={`presse cible verre flex h-[38px] w-[38px] items-center justify-center rounded-full ${fiche && !plein ? '[@media(max-height:760px)]:hidden' : ''}`}
             >
               <span key={troisD && relief ? 'plat' : 'relief'} className={`anim-pop text-[13px] font-extrabold tracking-[-0.2px] text-teinte-fonce ${troisD ? '' : 'opacity-35'}`}>
                 {troisD && relief ? '2D' : '3D'}
               </span>
             </button>
             {onMoi && (
-              <button onClick={() => (select(), onMoi())} aria-label="Revenir sur ma position et la mettre à jour" className="presse verre flex h-[38px] w-[38px] items-center justify-center rounded-full text-teinte-fonce">
+              <button onClick={() => (select(), onMoi())} aria-label="Revenir sur ma position et la mettre à jour" className="presse cible verre flex h-[38px] w-[38px] items-center justify-center rounded-full text-teinte-fonce">
                 <LocateFixed size={18} strokeWidth={2.4} className={cherche ? 'animate-pulse' : ''} />
               </button>
             )}
             {points.length > 1 && (
-              <button onClick={() => aller('tous')} aria-label="Voir toute la famille" className="presse verre flex h-[38px] w-[38px] items-center justify-center rounded-full text-teinte-fonce">
+              <button onClick={() => aller('tous')} aria-label="Voir toute la famille" className="presse cible verre flex h-[38px] w-[38px] items-center justify-center rounded-full text-teinte-fonce">
                 <Users size={17} strokeWidth={2.4} />
               </button>
             )}
             {!plein && (
-              <button onClick={() => agrandir(true)} aria-label="Agrandir la carte" className="presse verre flex h-[38px] w-[38px] items-center justify-center rounded-full text-teinte-fonce">
+              <button onClick={() => agrandir(true)} aria-label="Agrandir la carte" className="presse cible verre flex h-[38px] w-[38px] items-center justify-center rounded-full text-teinte-fonce">
                 <Maximize2 size={16} strokeWidth={2.6} />
               </button>
             )}

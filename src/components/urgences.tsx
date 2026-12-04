@@ -31,7 +31,7 @@ export function BoutonUrgences({ onClick }: { onClick: () => void }) {
       aria-label="Urgences : les numéros, et mon adresse"
       // ni ton sur ton (le rose pâle se perdait dans le lavande), ni alarmiste (le rouge plein, Elisa, 3 déc.) : une
       // pastille blanche, posée, le mot et la sirène en rouge, un liseré rose
-      className="presse flex h-9 items-center gap-1.5 rounded-full bg-carte pl-2.5 pr-3.5 text-sous font-bold text-[#C9252C] shadow-[0_2px_8px_-3px_rgba(201,37,44,0.35)] ring-1 ring-[#F4C9CB]"
+      className="presse cible flex h-9 items-center gap-1.5 rounded-full bg-carte pl-2.5 pr-3.5 text-sous font-bold text-[#C9252C] shadow-[0_2px_8px_-3px_rgba(201,37,44,0.35)] ring-1 ring-[#F4C9CB]"
     >
       <Siren size={17} strokeWidth={2.4} aria-hidden="true" />
       Urgences
@@ -688,7 +688,7 @@ export function ContactsUrgenceSheet({ onClose, onChange }: { onClose: () => voi
     <FeuilleContacts titre="Contacts d’urgence" onClose={onClose} contacts={contacts} setContacts={setContacts}>
       {(ouvrir) => (
         <>
-          <p className="px-1 text-sous text-brume">Les personnes à prévenir d’un toucher, depuis le bouton « Urgences » de la Carte. Elles restent sur ce téléphone.</p>
+          <p className="px-1 text-sous text-brume">Les personnes à prévenir d’un toucher, depuis le bouton « Urgences » de la Carte. Elles restent sur ce téléphone.</p>
           <MesContacts contacts={contacts} ouvrir={ouvrir} titre={false} />
         </>
       )}

@@ -226,7 +226,7 @@ export const ChampLieu = memo(function ChampLieu({ value, onChange, placeholder,
       {/* la même adresse dans plusieurs villes : laquelle ? */}
       {!focus && villes.length > 1 && (
         <div className="anim-entre mt-2 rounded-[14px] bg-peche-doux p-2.5" role="group" aria-label="Dans quelle ville ?">
-          <p className="mb-1.5 px-1 text-note font-semibold text-peche-fonce">Cette adresse existe dans plusieurs villes : laquelle ?</p>
+          <p className="mb-1.5 px-1 text-note font-semibold text-peche-fonce">Cette adresse existe dans plusieurs villes : laquelle ?</p>
           <div className="flex flex-col gap-1.5">
             {villes.map((v, i) => (
               <button key={`${v.cp}${v.ville}`} type="button" onClick={() => choisirVille(v)} className="presse ligne-arrive-pop flex min-h-11 items-center gap-2.5 rounded-[12px] bg-carte px-3 text-left" style={{ animationDelay: `${i * 40}ms` }}>

@@ -53,7 +53,7 @@ export function WidgetsSheet({ onClose }: { onClose: () => void }) {
           </li>
         ))}
       </ol>
-      <p className="mt-4 text-center text-note text-brume">Sur l’écran verrouillé aussi : reste appuyé dessus, « Personnaliser », puis ajoute NIDOO sous l’heure.</p>
+      <p className="mt-4 text-center text-note text-brume">Sur l’écran verrouillé aussi : reste appuyé dessus, « Personnaliser », puis ajoute NIDOO sous l’heure.</p>
     </Sheet>
   )
 }

@@ -15,7 +15,7 @@ export function RondAppel({ numero, nom, size = 36 }: { numero: string; nom: str
       href={lienAppel(numero)}
       onClick={() => tap()}
       aria-label={`Appeler ${nom}`}
-      className="presse flex shrink-0 items-center justify-center rounded-full bg-vert-doux text-vert-fonce"
+      className="presse cible flex shrink-0 items-center justify-center rounded-full bg-vert-doux text-vert-fonce"
       style={{ width: size, height: size }}
     >
       <Phone size={Math.round(size * 0.44)} strokeWidth={2.5} aria-hidden="true" />

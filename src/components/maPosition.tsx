@@ -35,7 +35,7 @@ export function ChoixDuree({ valeur, onChoix }: { valeur: Duree; onChoix: (d: Du
           role="radio"
           aria-checked={valeur === d.cle}
           onClick={() => valeur !== d.cle && (select(), onChoix(d.cle))}
-          className={`presse choix-pop rounded-full py-[7px] text-[14.5px] font-semibold transition-colors duration-200 ${valeur === d.cle ? 'bg-teinte text-white' : 'bg-doux text-encre'}`}
+          className={`presse cible choix-pop rounded-full py-[7px] text-[14.5px] font-semibold transition-colors duration-200 ${valeur === d.cle ? 'bg-teinte text-white' : 'bg-doux text-encre'}`}
         >
           {d.libelle}
         </button>

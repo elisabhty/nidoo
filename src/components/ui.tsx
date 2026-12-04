@@ -44,7 +44,7 @@ export function Rond({ children, onClick, label, tint = false }: { children: Rea
     <button
       onClick={onClick}
       aria-label={label}
-      className={`presse flex items-center justify-center gap-1.5 rounded-full text-appel font-semibold ${tint ? 'h-10 min-w-10 bg-teinte px-2.5 text-white shadow-[0_4px_12px_-6px_rgba(87,55,182,0.45)]' : 'h-11 min-w-11 glass-control px-3 text-encre'}`}
+      className={`presse cible flex items-center justify-center gap-1.5 rounded-full text-appel font-semibold ${tint ? 'h-10 min-w-10 bg-teinte px-2.5 text-white shadow-[0_4px_12px_-6px_rgba(87,55,182,0.45)]' : 'h-11 min-w-11 glass-control px-3 text-encre'}`}
     >
       {children}
     </button>
@@ -595,8 +595,10 @@ export function Row({
       )}
       <span className={`flex min-h-[48px] min-w-0 flex-1 items-center gap-2 py-2 pr-4 ${last ? '' : 'border-b border-trait'}`}>
         <span className="min-w-0 flex-1">
-          <span className={`block truncate text-corps ${danger ? 'text-rouge' : ''}`}>{label}</span>
-          {hint && <span className="block truncate text-note text-brume">{hint}</span>}
+          {/* le texte passe à la ligne plutôt que d'être coupé, même en texte agrandi sur un petit iPhone (les testeurs,
+              4 déc. : « Partage de posi… ») */}
+          <span className={`block break-words text-corps ${danger ? 'text-rouge' : ''}`}>{label}</span>
+          {hint && <span className="block break-words text-note text-brume">{hint}</span>}
         </span>
         {value && <span className="shrink-0 text-corps text-brume">{value}</span>}
         {onClick && chevron && <ChevronRight size={17} strokeWidth={2.6} className="shrink-0 text-pale" />}

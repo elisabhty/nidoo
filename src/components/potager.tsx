@@ -71,7 +71,7 @@ export function PotagerPage({ onClose, onShop }: { onClose: () => void; onShop: 
             </div>
             <div className="px-4 pb-4 pt-3 text-center">
               {/* « potager » une seule fois à l'écran, dans le titre de la page (Elisa, 3 déc. : « réduire les répétitions ») */}
-              <h2 id="potager-futur" className="font-rond text-titre2 leading-tight text-[#36583D]">Cultivons ensemble !</h2>
+              <h2 id="potager-futur" className="font-rond text-titre2 leading-tight text-[#36583D]">Cultivons ensemble !</h2>
               <p className="mt-1 text-sous text-brume">Plantez, arrosez et récoltez en famille.</p>
             </div>
           </section>
@@ -117,7 +117,7 @@ export function PotagerPage({ onClose, onShop }: { onClose: () => void; onShop: 
             )}
           </section>
 
-          <h2 className="mb-2 mt-5 px-1 font-rond text-titre3">Comment ça marche ?</h2>
+          <h2 className="mb-2 mt-5 px-1 font-rond text-titre3">Comment ça marche ?</h2>
           <ul className="grid grid-cols-3 gap-2.5">
             {DECOUVRIR.map((x, i) => (
               <li key={x.label} className="ligne-arrive-pop flex flex-col items-center rounded-[18px] bg-carte px-1.5 pb-3 pt-2.5 text-center shadow-carte" style={{ animationDelay: `${i * 70}ms` }}>
@@ -253,7 +253,7 @@ export function PotagerPage({ onClose, onShop }: { onClose: () => void; onShop: 
           <div className="anim-pop mb-4 flex items-center gap-3 rounded-[20px] bg-[#E7EFE0] px-3.5 py-3">
             <Art name="plant-pousse" size={52} />
             <p className="min-w-0 text-sous leading-snug text-[#36583D]">
-              <span className="block font-rond text-titre3 leading-tight">Faisons pousser notre potager !</span>
+              <span className="block font-rond text-titre3 leading-tight">Faisons pousser notre potager !</span>
               Choisis une parcelle et sème tes premières graines.
             </p>
           </div>

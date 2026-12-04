@@ -380,7 +380,7 @@ export function TourJeu({ p, me, members = [], busy, act }: Props) {
         )}
         {tombe && (
           <div className="pointer-events-none text-center">
-            <span className="rounded-full bg-white/95 px-5 py-2 font-rond text-titre2 text-[#E5484D] shadow-carte">Patatras !</span>
+            <span className="rounded-full bg-white/95 px-5 py-2 font-rond text-titre2 text-[#E5484D] shadow-carte">Patatras !</span>
           </div>
         )}
       </div>

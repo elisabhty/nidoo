@@ -307,7 +307,7 @@ export function SemaineSheet({ onClose, onFil }: { onClose: () => void; onFil: (
           ))}
         </div>
       ) : (
-        <p className="mt-4 rounded-[18px] bg-carte p-4 text-center text-sous text-brume shadow-carte">Une semaine calme. Et si tu donnais des nouvelles ?</p>
+        <p className="mt-4 rounded-[18px] bg-carte p-4 text-center text-sous text-brume shadow-carte">Une semaine calme. Et si tu donnais des nouvelles ?</p>
       )}
       {s.images.length > 0 && (
         <div className="mt-3 grid grid-cols-4 gap-1.5">

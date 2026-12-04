@@ -927,7 +927,7 @@ function Jardin({
         ) : p.me ? (
           // près d'un bord du décor, la bulle se cale du côté intérieur pour rester entière
           <span className={`relative mb-[3px] whitespace-nowrap rounded-full bg-teinte px-[7px] py-[2px] text-[11px] font-bold leading-[15px] text-white shadow-[0_3px_8px_rgba(102,70,204,0.35)] ${at.x < 24 ? 'self-start' : at.x > 76 ? 'self-end' : ''}`} style={{ animation: 'flotte 3.6s ease-in-out infinite' }}>
-            Comment vas-tu ?
+            Comment vas-tu ?
             <span className={`absolute -bottom-[3px] h-[7px] w-[7px] rotate-45 bg-teinte ${at.x < 24 ? 'left-[22%]' : at.x > 76 ? 'right-[22%]' : 'left-1/2 -translate-x-1/2'}`} />
           </span>
         ) : null
@@ -970,7 +970,7 @@ function Jardin({
             key={p.m.id}
             data-calme
             onClick={click}
-            className="absolute flex -translate-x-1/2 flex-col items-center"
+            className="cible absolute flex -translate-x-1/2 flex-col items-center"
             style={{
               left: `${pos.x}%`,
               bottom: `${pos.y}%`,

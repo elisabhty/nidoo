@@ -536,7 +536,7 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
             <div className="flex flex-1 flex-col">
               <div className="mt-4"><Titre avant="Ta " mot="maison" apres=" t’attend." /></div>
               <p className="ob-sous mt-2 text-center">Tu peux en créer une, ou rejoindre celle de tes proches.</p>
-              <Panda humeur="fete">On crée votre maison, ou tu as reçu un code d’invitation ?</Panda>
+              <Panda humeur="fete">On crée votre maison, ou tu as reçu un code d’invitation ?</Panda>
               <div className="mt-5 grid gap-3" role="group" aria-label="Créer ou rejoindre">
                 {([
                   { key: 'creer', titre: 'Créer une maison', sous: 'Tu inviteras tes proches juste après.', Icon: HouseIcon, fond: '#EEE8FC', encre: '#6646CC' },

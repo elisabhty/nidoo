@@ -119,7 +119,7 @@ function ArticleSuperette({ achat, onClose, onBrowse }: { achat: AchatCible; onC
           ) : manque ? (
             <div className="mt-4">
               <p className="text-sous font-semibold">{cout} étoiles · Il manque {manque} étoile{manque > 1 ? 's' : ''}.</p>
-              <Btn kind="gris" className="mt-2" onClick={() => setVoirEtoiles(true)}>Comment gagner des étoiles ?</Btn>
+              <Btn kind="gris" className="mt-2" onClick={() => setVoirEtoiles(true)}>Comment gagner des étoiles ?</Btn>
             </div>
           ) : (
             <Btn className="mt-4" onClick={() => void commander()} disabled={enCours}>

@@ -13,6 +13,7 @@ test('l’icône devinée d’après le nom', () => {
   assert.equal(suggererCategorie('Dentiste de Léa'), 'rdv')
   assert.equal(suggererCategorie('Vacances à la mer'), 'vacances')
   assert.equal(suggererCategorie('Judo'), 'activite')
+  assert.equal(suggererCategorie('Piscine de Noé'), 'activite')
   assert.equal(suggererCategorie('Vacances au ski'), 'vacances')
   assert.equal(suggererCategorie('Dîner chez Mamie'), 'repas')
   assert.equal(suggererCategorie('Zoo de Beauval'), 'sortie')
@@ -27,7 +28,7 @@ test('l’icône devinée d’après le nom', () => {
 
 test('une faute de frappe dans le titre : la catégorie se devine quand même (Elisa, 3 déc.)', () => {
   assert.equal(suggererCategorie('Dentite de Léa'), 'rdv')
-  assert.equal(suggererCategorie('Piscinne avec Papa'), 'sortie')
+  assert.equal(suggererCategorie('Piscinne avec Papa'), 'activite')
   assert.equal(suggererCategorie('Entrainemant de foot'), 'activite')
   assert.equal(suggererCategorie('Zorglub'), null)
 })
