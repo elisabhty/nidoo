@@ -40,6 +40,9 @@ type Store = {
   run(fn: (api: Backend) => Promise<unknown>, ok?: string, tout_de_suite?: (s: FamilyState) => FamilyState): Promise<boolean>
   open(familyId: string): Promise<void>
   reload(): Promise<void>
+  /** Une écriture faite à part (sans `run`) : le temps qu'elle se fasse, aucun rechargement lu avant elle ne vient
+   *  remontrer l'ancien état. */
+  ecrire<T>(op: () => Promise<T>): Promise<T>
   retry(): void
 }
 
@@ -100,6 +103,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const reload = useCallback(async () => {
     const depart = changements.current
     const tour = ++tours.current
+    // lancé pendant une écriture : il peut lire la maison d'avant elle ; celui qui suit l'écriture le remplace
+    const pendant = enCours.current > 0
     // lancé sans réseau, sur la copie de démarrage : la session n'a pas encore pu s'ouvrir, on la rouvre d'abord
     if (!uid.current) {
       boot = null
@@ -133,7 +138,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     }
     const next = await backend.load(wanted)
     // (lu peut-être avant une action montrée d'avance : on le laisse au rechargement qui la suit)
-    if (enCours.current > 0 || changements.current !== depart || tour < dernierPose.current) return
+    if (pendant || enCours.current > 0 || changements.current !== depart || tour < dernierPose.current) return
     dernierPose.current = tour
     poser(next)
     if (EN_LIGNE && uid.current) {
@@ -156,6 +161,16 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     },
     [reload],
   )
+
+  const ecrire = useCallback(async <T,>(op: () => Promise<T>): Promise<T> => {
+    changements.current++
+    enCours.current++
+    try {
+      return await op()
+    } finally {
+      enCours.current--
+    }
+  }, [])
 
   const run = useCallback<Store['run']>(
     async (fn, ok, tout_de_suite) => {
@@ -277,11 +292,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, [waiting, reload])
 
   const value = useMemo<Store>(
-    () => ({ api: backend, status, error, circles, requests, state, toasts, toast, fermerToast, run, open, reload, retry: () => {
+    () => ({ api: backend, status, error, circles, requests, state, toasts, toast, fermerToast, run, open, reload, ecrire, retry: () => {
         boot = null
         setAttempt((a) => a + 1)
       } }),
-    [status, error, circles, requests, state, toasts, toast, fermerToast, run, open, reload],
+    [status, error, circles, requests, state, toasts, toast, fermerToast, run, open, reload, ecrire],
   )
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }

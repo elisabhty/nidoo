@@ -1064,7 +1064,7 @@ function Publication({
         <div id={panneau} hidden={!discussionOuverte} className="fil-discussion px-3.5 pb-2.5 pt-1.5" role="group" aria-label={`Commentaires de la publication de ${auteur.display_name}`}>
           {discussionOuverte && <>
             {derniers.map((c) => (
-              <div key={c.id} className="flex items-start gap-2 py-1.5">
+              <div key={cleCommentaire(c)} className="flex items-start gap-2 py-1.5">
                 <Avatar m={members.find((m) => m.id === c.member_id) ?? auteur} size={28} />
                 <div className="min-w-0 flex-1">
                   <p className="break-words text-note font-bold">{nomCourt(members, c.member_id)}</p>
@@ -1542,14 +1542,14 @@ function FeuilleCommentaires({ post, ecrire, repondre, onPhoto, onClose }: { pos
           {liste.map((c) => {
             const rep = reponses(c)
             return (
-              <div key={c.id} id={`com-${c.id}`}>
+              <div key={cleCommentaire(c)} id={`com-${c.id}`}>
                 <Commentaire c={c} aime={reactions.some((r) => r.moment_id === c.id && r.member_id === me.id)} nbAime={reactions.filter((r) => r.moment_id === c.id).length} nbReponses={moments.filter((m) => m.reply_to === c.id).length} cible={reponse?.id === c.id || edition?.id === c.id} repondu={reponse?.id === c.id} onRepondre={() => repondreA(c)} onModifier={() => modifier(c)} />
                 {rep.length > 0 && (
                   // les réponses, en retrait sous le commentaire, reliées à lui par un fin trait : un retrait court
                   // (Elisa, 2 déc.), le trait sous le milieu de son avatar
                   <div className="ml-4 mt-2 space-y-2.5 border-l-2 border-trait pl-3">
                     {rep.map((r) => (
-                      <Commentaire key={r.id} c={r} petit aime={reactions.some((x) => x.moment_id === r.id && x.member_id === me.id)} nbAime={reactions.filter((x) => x.moment_id === r.id).length} texte={fils.sansMention(r, c)} cible={edition?.id === r.id} onRepondre={() => repondreA(r, c)} onModifier={() => modifier(r)} />
+                      <Commentaire key={cleCommentaire(r)} c={r} petit aime={reactions.some((x) => x.moment_id === r.id && x.member_id === me.id)} nbAime={reactions.filter((x) => x.moment_id === r.id).length} texte={fils.sansMention(r, c)} cible={edition?.id === r.id} onRepondre={() => repondreA(r, c)} onModifier={() => modifier(r)} />
                     ))}
                   </div>
                 )}
@@ -1564,6 +1564,27 @@ function FeuilleCommentaires({ post, ecrire, repondre, onPhoto, onClose }: { pos
   )
 }
 
+/** Le commentaire qu'on vient d'envoyer garde sa clé quand le vrai arrive du serveur : il ne disparaît pas pour
+ *  réapparaître en fondu (le même « saut » que les tâches cochées, Elisa, 4 déc.). Un même texte envoyé deux fois
+ *  ne se confond pas : chaque envoi ne sert qu'à un seul commentaire. */
+const clesEnvoi = new Map<string, string>()
+const clesReelles = new Map<string, string>()
+const signatureCom = (m: Moment) => `${m.member_id}|${m.reply_to}|${(m.body ?? '').trim()}`
+function cleCommentaire(c: Moment): string {
+  if (c.id.startsWith('envoi-')) {
+    clesEnvoi.set(signatureCom(c), c.id)
+    return c.id
+  }
+  const deja = clesReelles.get(c.id)
+  if (deja) return deja
+  const sig = signatureCom(c)
+  const envoi = clesEnvoi.get(sig)
+  if (!envoi) return c.id
+  clesEnvoi.delete(sig)
+  clesReelles.set(c.id, envoi)
+  return envoi
+}
+
 /** Un commentaire (Elisa, 2 déc. : « la ligne d'actions sous chaque commentaire reste trop chargée ») : la bulle,
  *  avec « ··· » en haut à droite (Copier, Modifier, Supprimer : une action qui efface ne se montre plus à côté des
  *  autres) ; dessous, en petit, l'heure, un cœur à la place de « J'aime », et « Répondre ». */
@@ -1572,6 +1593,8 @@ function Commentaire({ c, texte, aime, nbAime, nbReponses = 0, petit = false, ci
   const { me, members } = state
   const auteur = members.find((m) => m.id === c.member_id)
   const provisoire = c.id.startsWith('envoi-')
+  // envoyé d'ici : il s'affiche tout de suite, puis s'éclaire quand le serveur l'a ; pas de second fondu
+  const envoyeIci = useRef(provisoire)
   const mien = c.member_id === me.id
   if (!auteur) return null
   const qui = mien ? 'ton commentaire' : `le commentaire de ${auteur.display_name}`
@@ -1604,7 +1627,7 @@ function Commentaire({ c, texte, aime, nbAime, nbReponses = 0, petit = false, ci
     }))
   }
   return (
-    <div className={`flex items-start gap-2.5 transition-opacity ${provisoire ? 'opacity-60' : 'anim-fondu'}`}>
+    <div className={`flex items-start gap-2.5 transition-opacity ${provisoire ? 'opacity-60' : envoyeIci.current ? '' : 'anim-fondu'}`}>
       <Avatar m={auteur} size={petit ? 28 : 34} />
       <div className="min-w-0 flex-1">
         {/* le commentaire auquel on répond (ou qu'on modifie) : un liseré lavande, le temps d'écrire */}

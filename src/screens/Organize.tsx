@@ -608,7 +608,7 @@ const ilYa = (t: number) => {
 const ajoutsFaits = new WeakSet<DemandeOrganiser>()
 
 function Liste({ kind, actif, raccourci, onEvenement }: { kind: ListKind; actif: boolean; raccourci?: DemandeOrganiser; onEvenement: (e: FamEvent) => void }) {
-  const { state, api, reload, toast } = useHome()
+  const { state, api, reload, toast, ecrire } = useHome()
   const { me, members, family } = state
   const [title, setTitle] = useState('')
   const [editing, setEditing] = useState(false)
@@ -619,7 +619,7 @@ function Liste({ kind, actif, raccourci, onEvenement }: { kind: ListKind; actif:
   const [pourEvt, setPourEvt] = useState<string | null>(null)
   const [filtre, setFiltre] = useState('toutes')
   // ce qu'on vient de faire, affiché sans attendre le serveur
-  const [ajouts, setAjouts] = useState<(ListItem & { connus: Set<string> })[]>([])
+  const [ajouts, setAjouts] = useState<(ListItem & { connus: Set<string>; ok?: boolean })[]>([])
   const [secoue, setSecoue] = useState(0)
   const [rien, setRien] = useState(0)
   const rienFin = useRef(0)
@@ -675,6 +675,12 @@ function Liste({ kind, actif, raccourci, onEvenement }: { kind: ListKind; actif:
     if (r && !clesStables.current.has(r.id)) clesStables.current.set(r.id, a.id)
   }
   const cleDe = (i: ListItem) => clesStables.current.get(i.id) ?? i.id
+  const arrivees_ = ajouts.filter((a) => a.ok && !enAttente.includes(a)).map((a) => a.id).join(',')
+  useEffect(() => {
+    if (!arrivees_) return
+    const ids = arrivees_.split(',')
+    setAjouts((a) => a.filter((x) => !ids.includes(x.id)))
+  }, [arrivees_])
   // les lignes ajoutées ici, pendant qu'on regarde : elles ouvrent leur place en arrivant
   const nouvelles = useRef(new Set<string>())
   const items = [
@@ -873,7 +879,7 @@ function Liste({ kind, actif, raccourci, onEvenement }: { kind: ListKind; actif:
   /** Enregistre en arrière-plan ; en cas d'échec on remet comme avant. */
   const fond = async (op: () => Promise<unknown>, annuler: () => void, apres: () => void) => {
     try {
-      await op()
+      await ecrire(op)
     } catch (e) {
       annuler()
       toast(errorText(e), 'err')
@@ -1036,7 +1042,12 @@ function Liste({ kind, actif, raccourci, onEvenement }: { kind: ListKind; actif:
         setAjouts((a) => a.filter((x) => x.id !== tmp.id))
         if (!texte) setTitle(brut)
       },
-      () => setAjouts((a) => a.filter((x) => x.id !== tmp.id)),
+      // enregistrée : la ligne d'attente reste jusqu'à ce que la vraie arrive dans la liste (elle prend sa place et sa
+      // clé, sans clignement), et non plus dès la réponse — sinon elle disparaissait, puis la vraie apparaissait
+      () => {
+        setAjouts((a) => a.map((x) => (x.id === tmp.id ? { ...x, ok: true } : x)))
+        window.setTimeout(() => setAjouts((a) => a.filter((x) => x.id !== tmp.id)), 8000)
+      },
     )
   }
   const changerQuantite = (i: ListItem, q: string) => {
