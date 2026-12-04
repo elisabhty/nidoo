@@ -16,6 +16,8 @@ import { useLieux, type Lieu } from '../components/lieux'
 import { PetFigure } from '../components/pet'
 import { ComposeSheet, EventDetailSheet, MoodSheet, ThoughtSheet } from '../components/sheets'
 import { MonAnniversaireSheet } from '../components/monAnniversaire'
+import { anniversaireAujourdhui } from '../lib/feteMaison'
+import { naissanceProfil } from '../lib/naissance'
 import { CarteDuMoment, SemaineSheet, type ActionMoment } from '../components/carteDuMoment'
 import { PersonnageSheet, WidgetsSheet } from '../components/monPersonnage'
 import { useConfort } from '../lib/confort'
@@ -171,6 +173,8 @@ export default function Home({ go, ouvrirPublication, active = true }: { go: (t:
   const aujourdHui = todayKey()
   const nourri = state.cares.some((c) => c.item_key === 'compagnon' && c.day === aujourdHui)
   // chacun peut arroser (Elisa, 3 déc.) : « À arroser » tant que je ne l'ai pas fait ; sinon, le seul arrosage de la maison
+  // un anniversaire aujourd'hui (de l'agenda, ou le mien) : la maison fait la fête (Elisa, 4 déc.)
+  const fete = anniversaireAujourdhui(state.events, naissanceProfil())
   const arrose = state.arrosageFamille && state.members.filter((m) => m.user_id).length >= 2
     ? (state.arroseurs ?? []).includes(state.me.id)
     : state.cares.some((c) => c.item_key === 'potager' && c.day === aujourdHui)
@@ -320,6 +324,7 @@ export default function Home({ go, ouvrirPublication, active = true }: { go: (t:
                 pet={state.pet}
                 plots={state.plots}
                 gold={state.owned.includes('gamelle:or')}
+                fete={fete}
               />
             </div>
             {/* ce qui ne peut pas attendre, tout en haut (Elisa, 2 déc. : « l'accueil, plus pratique ») : un proche pense à

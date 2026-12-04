@@ -1,4 +1,6 @@
 import { useEffect, useId, useRef, useState, type CSSProperties } from 'react'
+import { confettis } from '../lib/fete'
+import { fanions } from '../lib/feteMaison'
 import { success, tap } from '../lib/haptic'
 import { jouer, sonCompagnon } from '../lib/sons'
 import { ANIMALS, CARE, moodOf, petStage, plantArt } from '../lib/data'
@@ -107,7 +109,7 @@ const LEAVES = ['#E8833A', '#D9572B', '#F2B33D', '#B5532A', '#E9A23B']
 const PETALS = ['#F9C4D5', '#FDE6EE', '#F4A9C2', '#FFFFFF']
 
 export default function House({
-  type, items, className = '', phase = dayPhase(), bare = false, season = seasonOf(), photos = [], onPhoto, onAddPhoto, tombe = null, appel = false, people = [], onPerson, scene = null, onSceneEnd, ratio, cares, onCare, since, petted = true, onPet, pet = null, plots = [], gold = false,
+  type, items, className = '', phase = dayPhase(), bare = false, season = seasonOf(), photos = [], onPhoto, onAddPhoto, tombe = null, appel = false, people = [], onPerson, scene = null, onSceneEnd, ratio, cares, onCare, since, petted = true, onPet, pet = null, plots = [], gold = false, fete = false,
 }: {
   type: HouseType
   items: string[]
@@ -150,6 +152,8 @@ export default function House({
   plots?: Plot[]
   /** La gamelle dorée du centre commercial, posée près de son coin. */
   gold?: boolean
+  /** Un anniversaire aujourd'hui : des fanions sur le fil, des ballons de chaque côté, des confettis (Elisa, 4 déc.). */
+  fete?: boolean
 }) {
   const night = phase === 'nuit'
   // un identifiant par maison : plusieurs maisons sur la page (vignettes, choix du type), et une cachée prenait les
@@ -519,6 +523,34 @@ export default function House({
         </div>
       )}
 
+      {/* un anniversaire : un bouquet de ballons de chaque côté de la maison, attachés derrière ses murs ; les toucher
+          fait pleuvoir les confettis */}
+      {!bare && fete &&
+        [-1, 1].map((cote) => (
+          <button
+            key={`ballons${cote}`}
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation()
+              tap()
+              confettis()
+            }}
+            className="absolute block"
+            style={{
+              width: `${15 * s}%`,
+              left: `${50 + cote * (h.w * 0.5 + 2.5 * s) - 7.5 * s}%`,
+              bottom: `${h.bottom + h.w * R * 0.34}%`,
+              zIndex: 3,
+              animation: `flotte ${3.2 + (cote + 1) * 0.4}s ease-in-out ${cote * 0.7}s infinite`,
+            }}
+            aria-label="Des ballons pour l’anniversaire"
+          >
+            <span className="block" style={{ animation: 'pousse 0.7s var(--ressort) backwards', transformOrigin: '50% 100%' }}>
+              <img src="./art/stickers/ballons.webp" alt="" className="block w-full" style={{ transform: cote > 0 ? 'scaleX(-1)' : undefined, filter: night ? 'brightness(0.82)' : undefined }} />
+            </span>
+          </button>
+        ))}
+
       {/* ombre de contact, halo des fenêtres la nuit, puis la maison */}
       {!bare && <span className="absolute left-1/2 h-[7%] -translate-x-1/2 rounded-[50%] bg-[#1d1a2b]/20 blur-[6px]" style={{ width: `${h.w * 0.92}%`, bottom: `${h.bottom - 2.5}%`, zIndex: 4 }} />}
       {night && !bare && <span className="absolute left-1/2 aspect-square -translate-x-1/2 rounded-full" style={{ width: `${h.w * 1.5}%`, bottom: `${h.bottom - 6}%`, zIndex: 3, background: 'radial-gradient(circle, rgba(255,206,120,0.42) 0%, rgba(255,206,120,0) 62%)', animation: 'scintille 4.5s ease-in-out infinite' }} />}
@@ -598,6 +630,14 @@ export default function House({
           <span key={`n${i}`} className="pointer-events-none absolute -top-[4%] rounded-full bg-white" style={{ left: `${(i * 41 + 9) % 100}%`, width: 3 + (i % 3), height: 3 + (i % 3), opacity: 0.85, zIndex: 9, animation: `neige ${7 + (i % 5) * 1.6}s linear ${-i * 0.9}s infinite`, ['--nx' as string]: `${i % 2 ? 22 : -18}px` }} />
         ))}
 
+      {/* un anniversaire : des confettis de toutes les couleurs tombent doucement */}
+      {!bare && fete &&
+        Array.from({ length: 16 }).map((_, i) => (
+          <span key={`c${i}`} className="pointer-events-none absolute -top-[6%]" style={{ left: `${(i * 23 + 4) % 97}%`, zIndex: 9, animation: `feuille ${7 + (i % 4) * 1.6}s linear ${-i * 0.8}s infinite`, ['--fx' as string]: `${i % 2 ? 34 : -30}px`, ['--fr' as string]: `${i % 2 ? 420 : -380}deg` }}>
+            <span className="block" style={{ width: i % 3 ? 7 : 5, height: i % 3 ? 4 : 5, borderRadius: i % 3 ? 1.5 : 9, background: CONFETTIS[i % CONFETTIS.length] }} />
+          </span>
+        ))}
+
       {/* le fil à photos : un cordon noir sur toute la largeur, les photos tenues par des pinces à linge en bois */}
       {!bare && (photos.length > 0 || onAddPhoto) && (
         <div className="pointer-events-none absolute inset-x-0 top-0 h-[40%]" style={{ zIndex: 8 }}>
@@ -620,7 +660,25 @@ export default function House({
               const trou = base.findIndex((p) => !p)
               slots.push({ src: null, i: trou >= 0 ? trou : base.length })
             }
-            return slots.map(({ src, i: place, tombe: tombante }, i, all) => {
+            // un anniversaire : des fanions de feutrine entre les photos
+            const drapeaux = fete
+              ? fanions(slots.map((_, i, all) => ((i + 1) / (all.length + 1)) * 100)).map((x, k) => {
+                  const t = (x + 2) / 104
+                  const y = 3 + 28 * t * (1 - t)
+                  const pente = (Math.atan((28 * (1 - 2 * t)) / 104 / R) * 180) / Math.PI
+                  return (
+                    <span key={`fanion-${x}`} className="absolute" style={{ left: `${x}%`, top: `${(y / 40) * 100}%`, width: `${4.4 * s}%`, transform: `translateX(-50%) rotate(${pente}deg)`, transformOrigin: '50% 0' }}>
+                      {/* ils poussent sur le fil, l'un après l'autre, puis se balancent */}
+                      <span className="block origin-top" style={{ animation: `pousse 0.6s var(--ressort) ${k * 0.05}s backwards` }}>
+                        <span className="block origin-top" style={{ animation: `balance ${3.4 + (k % 3) * 0.8}s ease-in-out ${-k * 0.6}s infinite` }}>
+                          <Fanion c={FANIONS[k % FANIONS.length]} />
+                        </span>
+                      </span>
+                    </span>
+                  )
+                })
+              : null
+            return [drapeaux, ...slots.map(({ src, i: place, tombe: tombante }, i, all) => {
               const x = ((i + 1) / (all.length + 1)) * 100
               const t = (x + 2) / 104
               const y = 3 + 28 * t * (1 - t) // le creux du cordon à cet endroit (sur 40)
@@ -678,7 +736,7 @@ export default function House({
                   </span>
                 </span>
               )
-            })
+            })]
           })()}
         </div>
       )}
@@ -694,6 +752,33 @@ export default function House({
           <span key={i} className="pointer-events-none absolute -top-[4%] rounded-full bg-white" style={{ left: `${(i * 37 + 5) % 100}%`, width: 3 + (i % 3), height: 3 + (i % 3), opacity: 0.85, zIndex: 9, animation: `neige ${7 + (i % 5) * 1.6}s linear ${-i * 0.9}s infinite`, ['--nx' as string]: `${i % 2 ? 22 : -18}px` }} />
         ))}
     </div>
+  )
+}
+
+/** Les couleurs de la fête : lilas, pêche, menthe, beurre, rose (le haut, puis le bas plus soutenu). */
+const FANIONS: [string, string][] = [
+  ['#D9CCF7', '#B7A1EC'],
+  ['#FCD9C2', '#F3B18A'],
+  ['#D3EEDB', '#A3D6B2'],
+  ['#FCEDBA', '#F0D078'],
+  ['#FAD0DC', '#EEA0BA'],
+]
+const CONFETTIS = ['#B7A1EC', '#F3B18A', '#A3D6B2', '#F0D078', '#EEA0BA', '#FFFFFF']
+
+/** Un fanion de feutrine : un triangle aux coins arrondis, et sa couture. */
+function Fanion({ c }: { c: [string, string] }) {
+  const id = useId().replace(/:/g, '')
+  return (
+    <svg viewBox="0 0 10 12" className="block w-full drop-shadow-[0_1px_1.2px_rgba(29,26,43,0.22)]" aria-hidden>
+      <defs>
+        <linearGradient id={`f${id}`} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor={c[0]} />
+          <stop offset="1" stopColor={c[1]} />
+        </linearGradient>
+      </defs>
+      <path d="M0.8 0.8H9.2L5 11.2Z" fill={`url(#f${id})`} stroke={`url(#f${id})`} strokeWidth="1.2" strokeLinejoin="round" />
+      <path d="M2.2 1.9H7.8L5 8.7Z" fill="none" stroke="#fff" strokeOpacity="0.65" strokeWidth="0.32" strokeDasharray="0.62 0.5" strokeLinejoin="round" />
+    </svg>
   )
 }
 
