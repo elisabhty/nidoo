@@ -7,7 +7,7 @@ import { select, success, tap } from '../lib/haptic'
 import { MOT_ESSAIS } from '../lib/parties'
 import { useHome } from '../lib/store'
 import { compressImage, todayKey } from '../lib/util'
-import { Art, Avatar, Btn, choisir, confirmer, Sheet, Switch } from './ui'
+import { Art, Avatar, Btn, choisir, confirmer, Eclat, Nombre, Sheet, Switch } from './ui'
 import { prendrePhoto } from './appareil'
 import { PhotoEnGrand } from './photoEnGrand'
 import type { Answer } from '../lib/types'
@@ -73,7 +73,7 @@ export function DefisDuJour({ avent, onOpen, enHaut = false }: { avent: null | {
         {/* où on en est : ce qu'il reste à gagner, puis « 2 sur 3 » */}
         {!tousFaits && (
           <span className="flex shrink-0 items-center gap-1 text-note font-bold text-brume">
-            {faits ? `${faits}/${lignes.length} réalisés` : `${aGagner} étoile${aGagner > 1 ? 's' : ''} à gagner`}
+            {faits ? <><Nombre n={faits} />/{lignes.length} réalisé{faits > 1 ? 's' : ''}</> : `${aGagner} étoile${aGagner > 1 ? 's' : ''} à gagner`}
           </span>
         )}
       </div>
@@ -144,6 +144,11 @@ export function QuestionSheet({ onClose }: { onClose: () => void }) {
   // le carrousel : la personne dont on lit la réponse (moi d'abord), et le sens du dernier passage
   const [vuId, setVuId] = useState(me.id)
   const [sens, setSens] = useState<'g' | 'd' | null>(null)
+  // la carte suit le doigt (Elisa, 4 déc. : les micro-interactions) ; au bord, elle résiste comme un élastique
+  const [tire, setTire] = useState<number | null>(null)
+  const geste = useRef<'h' | 'v' | null>(null)
+  // les petits cœurs qui jaillissent du cœur qu'on vient de toucher
+  const [eclat, setEclat] = useState<{ id: string; k: number } | null>(null)
   const depart = useRef<{ x: number; y: number } | null>(null)
   const rangee = useRef<HTMLDivElement>(null)
   // l'avatar choisi reste visible quand la famille est grande (la rangée défile)
@@ -293,8 +298,10 @@ export function QuestionSheet({ onClose }: { onClose: () => void }) {
   // un cœur sur la réponse d'un proche (Elisa, 4 déc.)
   const coeur = (r: Answer) => {
     const on = !(r.coeurs ?? []).includes(me.id)
-    if (on) select()
-    else tap()
+    if (on) {
+      select()
+      setEclat({ id: r.id, k: Date.now() })
+    } else tap()
     void run(
       (api) => api.coeurReponse(family.id, r, me.id, on),
       undefined,
@@ -342,7 +349,7 @@ export function QuestionSheet({ onClose }: { onClose: () => void }) {
         <section className="mt-3" aria-label="Les réponses de la famille">
           {/* la participation : donne envie de revenir dans la journée découvrir les nouvelles réponses */}
           <div className="flex items-baseline justify-between gap-3 text-sous">
-            <span className="text-brume">{answers.length} réponse{answers.length > 1 ? 's' : ''} sur {total}</span>
+            <span className="text-brume"><Nombre n={answers.length} /> réponse{answers.length > 1 ? 's' : ''} sur {total}</span>
             {enAttente > 0 ? <span className="font-semibold text-teinte-fonce">{enAttente} en attente</span> : <span className="font-semibold text-vert-fonce">Toute la famille a répondu !</span>}
           </div>
           <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-teinte-doux" role="progressbar" aria-valuemin={0} aria-valuemax={total} aria-valuenow={answers.length} aria-label="Réponses de la famille">
@@ -364,7 +371,7 @@ export function QuestionSheet({ onClose }: { onClose: () => void }) {
                   aria-label={reponse ? (membre.id === me.id ? 'Voir ta réponse' : `Voir la réponse de ${membre.display_name}`) : `${membre.display_name} n’a pas encore répondu`}
                   className="presse flex w-[66px] shrink-0 flex-col items-center"
                 >
-                  <span className={`relative block rounded-full border-[2.5px] p-[2px] transition-colors ${choisi ? 'border-teinte' : reponse ? 'border-teinte/25' : 'border-trait'}`}>
+                  <span className={`relative block rounded-full border-[2.5px] p-[2px] transition-[border-color,transform] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] ${choisi ? 'scale-[1.07] border-teinte' : reponse ? 'border-teinte/25' : 'border-trait'}`}>
                     <span className={`block ${reponse ? '' : 'opacity-45 grayscale'}`}>
                       <Avatar m={membre} size={48} />
                     </span>
@@ -388,14 +395,41 @@ export function QuestionSheet({ onClose }: { onClose: () => void }) {
             onTouchStart={(e) => {
               const t = e.touches[0]
               depart.current = { x: t.clientX, y: t.clientY }
+              geste.current = null
+            }}
+            onTouchMove={(e) => {
+              const d = depart.current
+              if (!d) return
+              const t = e.touches[0]
+              const dx = t.clientX - d.x
+              const dy = t.clientY - d.y
+              if (!geste.current) {
+                if (Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy) * 1.2) geste.current = 'h'
+                else if (Math.abs(dy) > 8) geste.current = 'v'
+              }
+              if (geste.current !== 'h') return
+              const auBord = (dx > 0 && ici === 0) || (dx < 0 && ici === places.length - 1)
+              setTire(auBord ? dx * 0.28 : dx)
             }}
             onTouchEnd={(e) => {
               const d = depart.current
               depart.current = null
-              if (!d) return
+              const horizontal = geste.current === 'h'
+              geste.current = null
+              setTire(null)
+              if (!d || !horizontal) return
               const t = e.changedTouches[0]
               const dx = t.clientX - d.x
-              if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(t.clientY - d.y) * 1.3) aller(dx < 0 ? ici + 1 : ici - 1)
+              if (Math.abs(dx) > 56) aller(dx < 0 ? ici + 1 : ici - 1)
+            }}
+            onTouchCancel={() => {
+              depart.current = null
+              geste.current = null
+              setTire(null)
+            }}
+            style={{
+              transform: tire ? `translateX(${tire}px) rotate(${tire * 0.012}deg)` : undefined,
+              transition: tire === null ? 'transform 0.38s var(--ressort)' : 'none',
             }}
           >
             {(() => {
@@ -463,8 +497,11 @@ export function QuestionSheet({ onClose }: { onClose: () => void }) {
                       aria-label={`${aime ? 'Retirer ton cœur de' : 'Mettre un cœur à'} la réponse de ${membre.display_name}${coeurs.length ? ` · ${coeurs.length} cœur${coeurs.length > 1 ? 's' : ''}` : ''}`}
                       className="presse -mb-1 -ml-1.5 mt-1.5 flex min-h-10 items-center gap-1.5 rounded-full px-1.5 text-sous font-semibold text-brume"
                     >
-                      <Heart key={aime ? 'oui' : 'non'} size={21} strokeWidth={2.2} fill={aime ? 'currentColor' : 'none'} className={aime ? 'anim-pop text-[#E8457A]' : ''} aria-hidden="true" />
-                      {coeurs.length > 0 && <span className="tabular-nums">{coeurs.length}</span>}
+                      <span className="relative grid place-items-center">
+                        <Heart key={aime ? 'oui' : 'non'} size={21} strokeWidth={2.2} fill={aime ? 'currentColor' : 'none'} className={aime ? 'coeur-bat text-[#E8457A]' : ''} aria-hidden="true" />
+                        <Eclat tour={eclat?.id === reponse.id ? eclat.k : 0} />
+                      </span>
+                      {coeurs.length > 0 && <Nombre n={coeurs.length} />}
                     </button>
                   ))}
                 </div>
@@ -487,7 +524,7 @@ export function QuestionSheet({ onClose }: { onClose: () => void }) {
           )}
           {partagee ? (
             <p className="mt-3 flex min-h-11 items-center justify-center gap-1.5 text-note font-semibold text-brume" role="status">
-              <Check size={15} strokeWidth={3} aria-hidden="true" /> Ta réponse est dans le fil
+              <Check size={15} strokeWidth={3} className="anim-pop" aria-hidden="true" /> Ta réponse est dans le fil
             </p>
           ) : (
             <Btn className="mt-3" onClick={() => void partager()} disabled={!!action}>

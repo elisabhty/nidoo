@@ -641,7 +641,49 @@ export function Toasts() {
   )
 }
 
-export function Segments<T extends string>({ value, onChange, options }: { value: T; onChange: (v: T) => void; options: { key: T; label: string }[] }) {
+/** Un nombre qui change sous les yeux (Elisa, 4 déc. : « améliorer les micro-interactions ») : le nouveau arrive d'en
+ *  bas quand il monte, d'en haut quand il descend, avec un petit rebond. Au premier affichage, rien ne bouge. */
+export function Nombre({ n, className = '' }: { n: number; className?: string }) {
+  const avant = useRef(n)
+  const [tour, setTour] = useState<{ k: number; sens: 'monte' | 'descend' } | null>(null)
+  useEffect(() => {
+    if (n === avant.current) return
+    const sens = n > avant.current ? 'monte' : 'descend'
+    avant.current = n
+    setTour((t) => ({ k: (t?.k ?? 0) + 1, sens }))
+  }, [n])
+  return (
+    <span key={tour?.k ?? 0} className={`inline-block tabular-nums ${tour ? (tour.sens === 'monte' ? 'chiffre-monte' : 'chiffre-descend') : ''} ${className}`}>
+      {n}
+    </span>
+  )
+}
+
+/** De petits cœurs qui jaillissent autour d'un cœur qu'on vient de toucher (à poser dans un parent en `relative`).
+ *  `tour` : un nombre qui change à chaque « j'aime » ; 0, rien. */
+export function Eclat({ tour, couleur = '#E8457A' }: { tour: number; couleur?: string }) {
+  if (!tour) return null
+  return (
+    <span key={tour} className="pointer-events-none absolute left-1/2 top-1/2 h-0 w-0" aria-hidden="true">
+      {[0, 1, 2, 3, 4, 5].map((i) => {
+        const a = ((i * 60 - 90) * Math.PI) / 180
+        const r = i % 2 ? 17 : 22
+        return (
+          <svg
+            key={i}
+            viewBox="0 0 24 24"
+            className="eclat absolute"
+            style={{ '--ex': `${Math.cos(a) * r}px`, '--ey': `${Math.sin(a) * r}px`, color: couleur, width: i % 2 ? 7 : 9, height: i % 2 ? 7 : 9, animationDelay: `${i * 18}ms` } as CSSProperties}
+          >
+            <path fill="currentColor" d="M12 21s-7.5-4.6-9.6-9.1C.9 8.6 3 5 6.6 5c2.1 0 3.6 1.2 4.4 2.6C11.8 6.2 13.3 5 15.4 5 19 5 21.1 8.6 19.6 11.9 17.5 16.4 12 21 12 21z" />
+          </svg>
+        )
+      })}
+    </span>
+  )
+}
+
+export function Segments<T extends string>({ value, onChange, options }: { value: T; onChange: (v: T) => void; options: { key: T; label: ReactNode }[] }) {
   const i = Math.max(0, options.findIndex((o) => o.key === value))
   return (
     <div className="ios-segments relative isolate flex min-h-11 rounded-full p-[3px]" role="tablist">

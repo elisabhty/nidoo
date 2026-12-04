@@ -14,7 +14,7 @@ import { COULEURS_MOT, lireGrilleMot, sorteDeDefi, type SorteDefi } from '../lib
 import { MOT_ESSAIS } from '../lib/parties'
 import { StickerImg, StickerTray } from '../components/stickers'
 import { Dictee, entendu, type Reconnaissance } from '../lib/dictee'
-import { Art, Avatar, Btn, choisir, clavierRange, confirmer, Page, Rond, Screen, SearchField, Sheet, useHauteurQuiTient, montrerDans } from '../components/ui'
+import { Art, Avatar, Btn, choisir, clavierRange, confirmer, Page, Rond, Screen, SearchField, Sheet, useHauteurQuiTient, montrerDans, Eclat, Nombre } from '../components/ui'
 import { QuiAReagi, ReactionImg, ToutesReactions } from '../components/reactions'
 import { ApercuVideo, CoupeVideo, useVideoAPreparer, VideoDuFil } from '../components/videos'
 import { dureeEnMots, VIDEO_FIL_MAX_S } from '../lib/video'
@@ -1200,13 +1200,13 @@ function BoutonReaction({ ma, n, onOuvrir, onQui }: { ma?: string; n: number; on
     <span className="flex min-h-11 shrink-0 items-center">
       <span className="flex h-9 items-center rounded-full bg-teinte-doux text-note font-bold text-teinte-fonce">
         <button onClick={onOuvrir} aria-haspopup="true" aria-label={`Ta réaction : ${motDe(r)}. Toucher pour en changer ou la retirer`} className={`presse -my-1 flex h-11 select-none items-center gap-1.5 rounded-full pl-2.5 ${onQui ? 'pr-1' : 'pr-3'}`}>
-          <span key={r.cle} className="anim-pop flex"><ReactionImg r={r} size={19} /></span>
+          <span key={r.cle} className="coeur-bat flex"><ReactionImg r={r} size={19} /></span>
           <span className="max-w-[110px] truncate">{motDe(r)}</span>
-          {!onQui && <span aria-hidden="true">· {n}</span>}
+          {!onQui && <span aria-hidden="true">· <Nombre n={n} /></span>}
         </button>
         {onQui && (
           <button onClick={onQui} aria-label={`Voir les ${n} réactions`} className="presse -my-1 flex h-11 min-w-9 items-center rounded-full pl-0.5 pr-3">
-            · {n}
+            · <Nombre n={n} />
           </button>
         )}
       </span>
@@ -1595,6 +1595,7 @@ function Commentaire({ c, texte, aime, nbAime, nbReponses = 0, petit = false, ci
   const provisoire = c.id.startsWith('envoi-')
   // envoyé d'ici : il s'affiche tout de suite, puis s'éclaire quand le serveur l'a ; pas de second fondu
   const envoyeIci = useRef(provisoire)
+  const [eclat, setEclat] = useState(0)
   const mien = c.member_id === me.id
   if (!auteur) return null
   const qui = mien ? 'ton commentaire' : `le commentaire de ${auteur.display_name}`
@@ -1621,6 +1622,7 @@ function Commentaire({ c, texte, aime, nbAime, nbReponses = 0, petit = false, ci
   }
   const aimer = () => {
     select()
+    if (!aime) setEclat(Date.now())
     void run((api) => api.react(c, me.id, aime ? null : 'coeur'), undefined, (st: FamilyState) => ({
       ...st,
       reactions: [...st.reactions.filter((r) => !(r.moment_id === c.id && r.member_id === me.id)), ...(aime ? [] : [{ moment_id: c.id, member_id: me.id, emoji: 'coeur' }])],
@@ -1648,8 +1650,11 @@ function Commentaire({ c, texte, aime, nbAime, nbReponses = 0, petit = false, ci
           </span>
           {!provisoire && (
             <button type="button" onClick={aimer} aria-pressed={aime} aria-label={`J’aime${nbAime ? ` (${nbAime})` : ''}`} className={`presse cible flex items-center gap-1 font-semibold ${aime ? 'text-[#D23F72]' : ''}`}>
-              <Heart key={String(aime)} size={15} strokeWidth={2.3} fill={aime ? '#D23F72' : 'none'} className={aime ? 'anim-pop' : ''} aria-hidden="true" />
-              {nbAime > 0 && <span className="tabular-nums">{nbAime}</span>}
+              <span className="relative grid place-items-center">
+                <Heart key={String(aime)} size={15} strokeWidth={2.3} fill={aime ? '#D23F72' : 'none'} className={aime ? 'coeur-bat' : ''} aria-hidden="true" />
+                <Eclat tour={eclat} couleur="#D23F72" />
+              </span>
+              {nbAime > 0 && <Nombre n={nbAime} />}
             </button>
           )}
           {!provisoire && (

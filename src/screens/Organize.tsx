@@ -9,7 +9,7 @@ import { MemberStack } from '../components/folder'
 import { IconeArticle } from '../components/iconeArticle'
 import { LieuEvt } from '../components/iconeEndroit'
 import { EventDetailSheet, EventSheet, EventIcon } from '../components/sheets'
-import { Art, AuDessus, Avatar, choisir, Rond, Screen, Segments, Sheet, Vide, Btn, montrerDans, Volet } from '../components/ui'
+import { Art, AuDessus, Avatar, Btn, choisir, montrerDans, Nombre, Rond, Screen, Segments, Sheet, Vide, Volet } from '../components/ui'
 import { Dictee, entendu, type Reconnaissance } from '../lib/dictee'
 import { choc, select, success, tap, warn } from '../lib/haptic'
 import { bravo, confettis } from '../lib/fete'
@@ -1161,7 +1161,7 @@ function Liste({ kind, actif, raccourci, onEvenement }: { kind: ListKind; actif:
     return (
       <Ligne key={cleDe(i)} entre={nouvelles.current.has(cleDe(i))} partant={partants.includes(i.id)} adieu={adieux.includes(i.id)} range={ranges.includes(i.id)}>
         <Glisser actif={!tache && !editing && !attente} onRetirer={() => retirerAnime([i.id], true)}>
-        <div className={`flex items-center bg-carte ${arrivees.includes(cle(tache ? i.title : art.nom)) ? 'ligne-arrive' : ''} ${dernier || evenement || (!tache && !editing && !attente && estVague(art.nom)) ? '' : 'border-b border-trait'}`}>
+        <div className={`flex items-center bg-carte ${arrivees.includes(cle(tache ? i.title : art.nom)) ? 'ligne-arrive' : ''} ${barres.includes(i.id) ? 'ligne-faite' : ''} ${dernier || evenement || (!tache && !editing && !attente && estVague(art.nom)) ? '' : 'border-b border-trait'}`}>
           {/* le gris du toucher s'arrête avant la quantité, avec un peu d'air (Elisa, 21 novembre) */}
           <button ref={i.id === raccourci?.tache ? ligneVisee : undefined} onClick={(e) => basculer(i, e.currentTarget)} className={`presse-ligne flex min-w-0 flex-1 items-center gap-3 pl-4 pr-3 text-left ${evenement ? 'min-h-[44px] pb-0 pt-2' : 'min-h-[54px] py-2'} ${i.id === raccourci?.tache ? 'focus:bg-teinte-doux' : ''} ${!tache && !editing ? 'rounded-r-[16px]' : ''}`} aria-label={`Cocher ${i.title}${auteur ? `, ajouté par ${auteur.display_name}` : ''}`}>
             {barres.includes(i.id) ? <span className="coche-saut flex h-[26px] w-[26px] shrink-0 items-center justify-center rounded-full bg-teinte text-white"><Check size={16} strokeWidth={3.2} /></span> : <Coche fait={false} />}
@@ -1409,9 +1409,10 @@ function Liste({ kind, actif, raccourci, onEvenement }: { kind: ListKind; actif:
               value={filtre as 'toutes' | 'moi' | 'terminees'}
               onChange={(v) => setFiltre(v)}
               options={[
-                { key: 'toutes', label: todo.length ? `À faire · ${todo.length}` : 'À faire' },
-                { key: 'moi', label: pourMoi ? `Pour moi · ${pourMoi}` : 'Pour moi' },
-                { key: 'terminees', label: done.length ? `Terminées · ${done.length}` : 'Terminées' },
+                // les nombres changent sous les yeux quand on coche (Elisa, 4 déc. : les micro-interactions)
+                { key: 'toutes', label: todo.length ? <>À faire · <Nombre n={todo.length} /></> : 'À faire' },
+                { key: 'moi', label: pourMoi ? <>Pour moi · <Nombre n={pourMoi} /></> : 'Pour moi' },
+                { key: 'terminees', label: done.length ? <>Terminées · <Nombre n={done.length} /></> : 'Terminées' },
               ]}
             />
             <div className="mt-2 flex min-h-11 items-center justify-between pl-1">
@@ -1459,7 +1460,7 @@ function Liste({ kind, actif, raccourci, onEvenement }: { kind: ListKind; actif:
             </div>
             <div className="flex min-h-11 items-center justify-between gap-3">
               <p className={`min-w-0 flex-1 truncate text-note font-semibold text-brume transition-opacity ${rien ? 'opacity-0' : ''}`} role="status">
-                {!todo.length ? 'Tout est dans le panier · 100 %' : done.length ? `${done.length} article${done.length > 1 ? 's' : ''} sur ${total} · ${pct} %` : `${total} article${total > 1 ? 's' : ''} à acheter`}
+                {!todo.length ? 'Tout est dans le panier · 100 %' : done.length ? <><Nombre n={done.length} /> article{done.length > 1 ? 's' : ''} sur {total} · {pct} %</> : `${total} article${total > 1 ? 's' : ''} à acheter`}
               </p>
               <button
                 onClick={() => {
@@ -1588,7 +1589,7 @@ function Liste({ kind, actif, raccourci, onEvenement }: { kind: ListKind; actif:
                   <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-remplissage" role="progressbar" aria-label="Avancement des courses" aria-valuemin={0} aria-valuemax={total} aria-valuenow={done.length}>
                     <div className="h-full rounded-full bg-teinte transition-[width] duration-500 ease-out" style={{ width: `${pct}%` }} />
                   </div>
-                  <span className="shrink-0 text-sous font-extrabold tabular-nums text-teinte-fonce">{done.length}/{total}</span>
+                  <span className="shrink-0 text-sous font-extrabold tabular-nums text-teinte-fonce"><Nombre n={done.length} />/{total}</span>
                 </div>
               </div>
               <div className="nidoo-screen-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-6">

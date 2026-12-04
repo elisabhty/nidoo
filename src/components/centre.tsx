@@ -406,7 +406,9 @@ function CabineAnimal({ pet, essaye, gold, etoiles, onBuy, onStop, onUndress }: 
           )}
           {!dedans && <span className="absolute bottom-3 right-1 block h-3 w-[78px] rounded-[50%] bg-black/10 blur-[3px]" aria-hidden="true" />}
           <span className="absolute right-0 block w-[104px] transition-[bottom] duration-300" style={{ bottom: dedans ? 22 : 14 }}>
-            <PetFigure key={outfit ?? 'sans'} pet={{ species: pet.species, outfit }} yeux="cligne" className="w-full" />
+            <span key={outfit ?? 'sans'} className={`block ${outfit !== pet.outfit || essaye ? 'anim-essai' : ''}`}>
+              <PetFigure pet={{ species: pet.species, outfit }} yeux="cligne" className="w-full" />
+            </span>
           </span>
           {gamelle && <img src="./art/shop-gamelle.webp" alt="" className="anim-pop absolute bottom-2 right-0 block w-[30px]" draggable={false} />}
         </span>
@@ -504,6 +506,9 @@ function Boutique() {
   const [essai, setEssai] = useState<string | null>(null)
   const essaye = essai && !owned.includes(essai) ? articles.find((i) => i.key === essai) ?? null : null
   const vu = essaye ? mettre(look, essaye.key.slice('mode:'.length)) : look
+  // la figurine rebondit un peu quand sa tenue change (pas à l'ouverture)
+  const tenue = JSON.stringify(vu)
+  const tenueOuverture = useRef(tenue)
   const put = (key: string, on: boolean) => {
     tap()
     setEssai(null)
@@ -535,7 +540,9 @@ function Boutique() {
               plus du cadre, et sa taille ne change pas quand on met ou enlève quelque chose */}
           <span className="relative block w-[108px] shrink-0 self-end pb-2.5" aria-label={essaye ? `Tu essaies : ${essaye.name}` : 'Ta tenue'}>
             <span className="absolute inset-x-3 bottom-2 block h-3 rounded-[50%] bg-black/10 blur-[3px]" />
-            <Character look={vu} className="relative mx-auto block w-[97px]" />
+            <span key={tenue} className={`relative mx-auto block w-[97px] ${tenue !== tenueOuverture.current ? 'anim-essai' : ''}`}>
+              <Character look={vu} className="block w-full" />
+            </span>
           </span>
           <div className="flex min-w-0 flex-1 flex-col justify-center py-3">
             <p className="text-legende font-semibold uppercase tracking-wide text-brume">Cabine d’essayage</p>

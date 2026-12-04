@@ -191,6 +191,22 @@ button, a, label, [role='button'] { touch-action: manipulation; }
 .vue-avance { animation: vue-avance 0.32s cubic-bezier(0.32, 0.72, 0, 1) both; }
 .vue-recule { animation: vue-recule 0.32s cubic-bezier(0.32, 0.72, 0, 1) both; }
 .anim-pop { animation: pop 0.4s var(--ressort) both; }
+/* les micro-interactions (Elisa, 4 déc.) : un nombre qui change, des cœurs qui jaillissent, un essayage qui rebondit,
+   une ligne qui s'éclaire en se cochant */
+@keyframes chiffreMonte { 0% { transform: translateY(70%) scale(0.8); opacity: 0; } 60% { transform: translateY(-8%) scale(1.12); opacity: 1; } 100% { transform: none; opacity: 1; } }
+@keyframes chiffreDescend { 0% { transform: translateY(-70%) scale(0.8); opacity: 0; } 60% { transform: translateY(8%) scale(1.06); opacity: 1; } 100% { transform: none; opacity: 1; } }
+.chiffre-monte { animation: chiffreMonte 0.42s var(--ressort) backwards; }
+.chiffre-descend { animation: chiffreDescend 0.42s var(--ressort) backwards; }
+@keyframes eclat { 0% { transform: translate(-50%, -50%) scale(0.3); opacity: 0; } 25% { opacity: 1; } 100% { transform: translate(calc(-50% + var(--ex)), calc(-50% + var(--ey))) scale(1); opacity: 0; } }
+.eclat { left: 0; top: 0; animation: eclat 0.62s cubic-bezier(0.2, 0.7, 0.3, 1) both; }
+@keyframes essai { 0% { transform: scale(0.94) translateY(3%); } 45% { transform: scale(1.04) translateY(-2%); } 75% { transform: scale(0.99); } 100% { transform: none; } }
+.anim-essai { animation: essai 0.5s var(--ressort) backwards; transform-origin: 50% 90%; }
+/* le cœur qu'on touche : il se gonfle, se pince, et revient (un battement) */
+@keyframes coeurBat { 0% { transform: scale(0.6); } 35% { transform: scale(1.32); } 55% { transform: scale(0.9); } 75% { transform: scale(1.08); } 100% { transform: none; } }
+.coeur-bat { animation: coeurBat 0.55s cubic-bezier(0.3, 0.7, 0.3, 1) backwards; }
+@keyframes faite { 0% { background-color: #FFFFFF; } 25% { background-color: #EDE6F7; } 100% { background-color: #F7F4FC; } }
+.ligne-faite { animation: faite 0.9s ease-out forwards; }
+@media (prefers-reduced-motion: reduce) { .chiffre-monte, .chiffre-descend, .anim-essai, .ligne-faite, .coeur-bat { animation: none; } .eclat { display: none; } }
 .anim-hud { animation: hud 0.5s var(--ressort) both; }
 .anim-flotte { animation: flotte 5s ease-in-out infinite; }
 .anim-bat { animation: bat 1.6s ease-in-out infinite; }
