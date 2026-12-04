@@ -1,5 +1,5 @@
 import { Check, ChevronLeft, ChevronRight, CircleAlert, Info, Search, Trash2, X } from 'lucide-react'
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { COLORS } from '../lib/data'
 import { cran, fete, select, success, tap, vientDeConfirmer, warn } from '../lib/haptic'
@@ -328,6 +328,11 @@ export function Page({ title, back = 'Retour', onClose, trailing, children, scro
   )
 }
 
+/** Une feuille ouverte depuis une autre (« Choisir une icône » dans « Nouvel événement ») se pose à côté d'elle, dans
+ *  le même cadre, et non dans sa zone qui défile : sur iPhone, cette zone la coupait et la barre du haut de la
+ *  première restait claire au-dessus du voile (Elisa, 4 déc. : « regarde la barre en haut »). */
+const CadreDesFeuilles = createContext<(() => HTMLElement | null) | null>(null)
+
 /** Feuille modale iOS : poignée, glisser vers le bas pour fermer. */
 export function Sheet({ title, onClose, children, tall = false, footer, cacherBasAuClavier = false, ferme = false, action, retour }: { title: string; onClose: () => void; children: ReactNode; tall?: boolean; footer?: ReactNode
   /** Le bouton principal en haut à droite (« Publier ») : la croix passe alors à gauche, comme dans iOS. */
@@ -366,6 +371,11 @@ export function Sheet({ title, onClose, children, tall = false, footer, cacherBa
   const dragStarted = useRef(0)
   const start = useRef<number | null>(null)
   const root = useRef<HTMLDivElement>(null)
+  // dans une autre feuille : on se pose dans son cadre à elle (choisi une fois pour toutes, sans remonter la feuille)
+  const cadreParent = useContext(CadreDesFeuilles)
+  const cadre = useRef<HTMLElement | null | undefined>(undefined)
+  if (cadre.current === undefined) cadre.current = cadreParent?.() ?? null
+  const [monCadre] = useState(() => cadreParent ?? (() => root.current?.parentElement ?? null))
   const panel = useRef<HTMLDivElement>(null)
   const close = useRef(onClose)
   close.current = onClose
@@ -406,13 +416,15 @@ export function Sheet({ title, onClose, children, tall = false, footer, cacherBa
     start.current = null
     setDy(0)
   }
-  return (
+  const feuille = (
     <div
       ref={root}
       className={`absolute inset-0 z-40 flex flex-col justify-end ${ferme ? 'pointer-events-none' : ''}`}
       role="dialog"
       aria-modal="true"
       aria-label={title}
+      // posée ailleurs dans la page, elle n'envoie pas ses formulaires à ceux de la feuille du dessous
+      onSubmit={cadre.current ? (e) => e.stopPropagation() : undefined}
     >
       <button data-haptique="non" className="feuille-voile anim-fondu absolute inset-0 bg-black/30" style={{ opacity: ferme ? 0 : Math.max(0.3, 1 - dy / 400), transition: ferme ? 'opacity 0.3s ease-out' : undefined }} onClick={onClose} aria-label="Fermer" />
       <div
@@ -463,6 +475,8 @@ export function Sheet({ title, onClose, children, tall = false, footer, cacherBa
       </div>
     </div>
   )
+  const dedans = <CadreDesFeuilles.Provider value={monCadre}>{feuille}</CadreDesFeuilles.Provider>
+  return cadre.current ? createPortal(dedans, cadre.current) : dedans
 }
 
 export function Btn({
