@@ -394,6 +394,9 @@ export type Circle = { family: Family; me: Member }
 
 export type NewEvent = { sticker?: string | null; title: string; kind: EventKind; starts_at: string; all_day: boolean; yearly: boolean; weekly?: boolean; repete?: Repete | null; ends_on?: string | null; lieu?: string | null; description?: string | null; members?: string[] }
 
+/** Les notifications des proches, sur l'iPhone : quand on me confie une tâche, quand on me répond. */
+export type ReglagesNotifications = { taches: boolean; reponses: boolean }
+
 export interface Backend {
   mode: 'supabase' | 'local'
   start(): Promise<string>
@@ -473,6 +476,11 @@ export interface Backend {
   answer(familyId: string, memberId: string, questionKey: string, answer: string, photo?: Blob | null): Promise<void>
   /** un cœur sur la réponse d'un proche (ou on le retire) */
   coeurReponse(familyId: string, answer: Answer, memberId: string, on: boolean): Promise<void>
+  /** L'iPhone où arrivent mes notifications des proches (son jeton Apple) ; sans effet tant que la base ne les connaît pas. */
+  enregistrerAppareil(jeton: string): Promise<void>
+  /** Ce que je veux recevoir des proches (tout, par défaut) ; null : la base ne les connaît pas encore. */
+  reglagesNotifications(): Promise<ReglagesNotifications | null>
+  reglerNotifications(r: ReglagesNotifications): Promise<void>
   /** modifier sa réponse : photo = une nouvelle, 'garder' l'actuelle, null aucune */
   modifierReponse(familyId: string, answer: Answer, texte: string, photo: Blob | 'garder' | null): Promise<void>
   supprimerReponse(answer: Answer): Promise<void>

@@ -13,6 +13,7 @@ import { select } from './lib/haptic'
 import { useStore } from './lib/store'
 import { ecouterWidgets, oublierWidgets, synchroniserWidgets } from './lib/widgets'
 import { ecouterRituels, planifierRituels } from './lib/rituels'
+import { brancherPush, type OuvrirPush } from './lib/push'
 import { planifierRappels } from './lib/rappelsEvenements'
 import { ecouterMinuteurs } from './lib/minuteurs'
 import { demanderInviter, demanderOrganiser, demanderUrgences, demandeDuChemin, useDemandeOuEst } from './lib/demandes'
@@ -165,6 +166,20 @@ export default function App() {
     if (state) void planifierRituels(repondu)
   }, [state?.family.id, repondu]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => ecouterRituels(() => navigate('maison')), []) // eslint-disable-line react-hooks/exhaustive-deps
+  // les notifications des proches (une tâche confiée, une réponse) : cet iPhone s'inscrit une fois connecté, et un
+  // toucher ouvre « À faire », ou la publication commentée (lib/push.ts)
+  const ouvrirPush = useRef<(o: OuvrirPush) => void>(() => undefined)
+  ouvrirPush.current = (o) => {
+    if (o.ecran === 'afaire') {
+      demanderOrganiser({ seg: 'tache' })
+      navigate('organiser')
+    } else if (o.ecran === 'fil') {
+      if (o.publication && state && o.maison === state.family.id) ouvrirPublication(o.publication)
+      else navigate('fil')
+    }
+  }
+  const connecte = !!state
+  useEffect(() => (connecte ? brancherPush({ enregistrer: (jeton) => api.enregistrerAppareil(jeton), ouvrir: (o) => ouvrirPush.current(o) }) : undefined), [connecte, api])
   // mes rappels d'événements (lib/rappelsEvenements.ts) : reposés à l'ouverture, et quand l'agenda change
   const agendaSignature = state ? state.events.map((e) => `${e.id}:${e.starts_at}:${e.all_day ? 1 : 0}:${e.repete ?? ''}`).join('|') : ''
   useEffect(() => {

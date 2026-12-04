@@ -10,7 +10,7 @@ import { etoilesDe, parisToday } from './avent'
 import { ENDROITS_MAX, nomPris, nomPropre, RAYON } from './endroits'
 import { numeroPropre } from './telephone'
 import { enCours } from './positions'
-import type { AdventDoor, AppFlag, Backend, Drawing, Ecrit, Endroit, Game, Family, FamilyState, Folder, FolderItem, JoinRequest, LiveEvent, Member, Moment, MyRequest, Position, Sticker, ThoughtKind } from './types'
+import type { AdventDoor, AppFlag, Backend, Drawing, Ecrit, Endroit, Game, Family, FamilyState, Folder, FolderItem, JoinRequest, LiveEvent, Member, Moment, MyRequest, Position, ReglagesNotifications, Sticker, ThoughtKind } from './types'
 import { blobToDataUrl, compressImage, daysAgoKey, todayKey, uid } from './util'
 import { challenge, nextReward, WEEKLY, weekIndex, weekKey, weekStart, type WeeklyCounts, type WeeklyKey } from './weekly'
 
@@ -1257,6 +1257,23 @@ export function createLocalBackend(): Backend {
         }
       })
       save()
+    },
+    // la démo : pas d'iPhone à inscrire ; les réglages restent sur cet appareil
+    async enregistrerAppareil() {},
+    async reglagesNotifications() {
+      try {
+        const r = JSON.parse(localStorage.getItem('nidoo.demo.notifications') ?? 'null') as ReglagesNotifications | null
+        return r ?? { taches: true, reponses: true }
+      } catch {
+        return { taches: true, reponses: true }
+      }
+    },
+    async reglerNotifications(r) {
+      try {
+        localStorage.setItem('nidoo.demo.notifications', JSON.stringify(r))
+      } catch {
+        /* sans conséquence */
+      }
     },
     async coeurReponse(_fid, answer, memberId, on) {
       for (const f of Object.values(db.families)) {

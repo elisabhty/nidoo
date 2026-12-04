@@ -1080,6 +1080,18 @@ export function createSupabaseBackend(): Backend {
       }
       check(await sb.from('daily_answers').insert({ family_id: fid, member_id: memberId, question_key: questionKey, answer: answer.trim(), photo_path, day: todayKey() }))
     },
+    async enregistrerAppareil(jeton) {
+      // une base sans les notifications des proches (migration pas encore passée) : on ne dit rien
+      await sb.rpc('enregistrer_appareil', { p_jeton: jeton })
+    },
+    async reglagesNotifications() {
+      const r = await sb.from('reglages_notifications').select('taches, reponses').maybeSingle()
+      if (r.error) return null
+      return { taches: r.data?.taches ?? true, reponses: r.data?.reponses ?? true }
+    },
+    async reglerNotifications(reglages) {
+      check(await sb.from('reglages_notifications').upsert({ ...reglages }, { onConflict: 'user_id' }))
+    },
     async coeurReponse(fid, answer, memberId, on) {
       if (on) check(await sb.from('answer_hearts').upsert({ answer_id: answer.id, member_id: memberId, family_id: fid }, { onConflict: 'answer_id,member_id', ignoreDuplicates: true }))
       else check(await sb.from('answer_hearts').delete().eq('answer_id', answer.id).eq('member_id', memberId))

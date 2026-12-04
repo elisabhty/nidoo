@@ -29,7 +29,7 @@ import { etatDirect, retirerRendezVous, suivreRendezVous } from '../lib/direct'
 import { suivable } from '../lib/directRegles'
 import { anniversaireDe } from '../lib/naissance'
 import { CATEGORIES_PROPOSEES, categorieDe, suggererCategorie } from '../lib/categories'
-import { demanderNotifications, etatNotifications } from '../lib/notifications'
+import { autorisationNotifications, demanderNotifications } from '../lib/notifications'
 import { Capacitor } from '@capacitor/core'
 import { ecrireRappels, libelleRappel, planifierRappels, rappelParDefaut, rappelsDe, RAPPELS_HEURE, RAPPELS_JOURNEE, resumeRappels, type RappelEvt } from '../lib/rappelsEvenements'
 import { IncomingDrawing, markDrawingsSeen, useUnseenDrawings } from './drawing'
@@ -838,7 +838,7 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele,
   useEffect(() => {
     if (!aDesRappels) return
     let vivant = true
-    void etatNotifications().then((e) => vivant && setNotifCoupees(e === 'non'))
+    void autorisationNotifications().then((e) => vivant && setNotifCoupees(e === 'non'))
     return () => {
       vivant = false
     }

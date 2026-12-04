@@ -14,7 +14,8 @@ import { shareInvite } from '../lib/share'
 import { codeExpire, codeValable, voitLeCode } from '../lib/invitation'
 import { useHome } from '../lib/store'
 import { WIDGETS } from '../lib/widgets'
-import type { Drawing, HouseType, Member } from '../lib/types'
+import type { Drawing, HouseType, Member, ReglagesNotifications } from '../lib/types'
+import { reglagesPushVisibles } from '../lib/push'
 import { AGES, lookOf } from '../lib/look'
 import { errorText, familyLabel, isToday } from '../lib/util'
 import { HousePicker } from '../components/pickers'
@@ -912,8 +913,23 @@ function NotificationsRow({ onClick }: { onClick: () => void }) {
 }
 
 function NotificationsSheet({ onClose }: { onClose: () => void }) {
-  const { state } = useHome()
+  const { state, api } = useHome()
   const [e, setE] = useState(etatNotifications)
+  // les notifications des proches (Elisa, 4 déc.) : ce que je veux recevoir ; null tant que la base ne les connaît pas
+  const [proches, setProches] = useState<ReglagesNotifications | null>(null)
+  useEffect(() => {
+    if (!reglagesPushVisibles()) return
+    let vivant = true
+    void api.reglagesNotifications().then((r) => vivant && setProches(r)).catch(() => undefined)
+    return () => {
+      vivant = false
+    }
+  }, [api])
+  const regler = (r: ReglagesNotifications) => {
+    select()
+    setProches(r)
+    void api.reglerNotifications(r).catch(() => undefined)
+  }
   const prenom = state.me.display_name
   const ce: { titre: string; detail: string }[] = [
     { titre: 'Question du jour', detail: `Tous les jours à ${HEURE_QUESTION} h, si tu l’as gardée` },
@@ -961,7 +977,28 @@ function NotificationsSheet({ onClose }: { onClose: () => void }) {
           </div>
         ))}
       </div>
-      <p className="mt-2 px-1 text-note text-brume">Les nouvelles de la famille (messages, câlins, tâches) se découvrent en ouvrant l’appli.</p>
+      {proches && (
+        <>
+          <h3 className="mb-2 mt-5 px-1 font-rond text-titre3">Quand un proche…</h3>
+          <div className="groupe shadow-carte">
+            <div className="flex items-center gap-3 border-b border-trait px-4 py-3">
+              <div className="min-w-0 flex-1">
+                <p className="text-corps font-semibold">Te confie une tâche</p>
+                <p className="text-note text-brume">La tâche s’affiche sur ton iPhone, même l’appli fermée</p>
+              </div>
+              <Switch on={proches.taches} label="Quand un proche te confie une tâche" onChange={(v) => regler({ ...proches, taches: v })} />
+            </div>
+            <div className="flex items-center gap-3 px-4 py-3">
+              <div className="min-w-0 flex-1">
+                <p className="text-corps font-semibold">Te répond</p>
+                <p className="text-note text-brume">Un commentaire sur ta publication, une réponse à ton commentaire</p>
+              </div>
+              <Switch on={proches.reponses} label="Quand un proche te répond" onChange={(v) => regler({ ...proches, reponses: v })} />
+            </div>
+          </div>
+        </>
+      )}
+      <p className="mt-2 px-1 text-note text-brume">{proches ? 'Le reste des nouvelles (câlins, humeurs, photos) se découvre en ouvrant l’appli.' : 'Les nouvelles de la famille (messages, câlins, tâches) se découvrent en ouvrant l’appli.'}</p>
     </Sheet>
   )
 }

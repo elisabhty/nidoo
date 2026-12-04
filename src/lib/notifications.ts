@@ -3,6 +3,7 @@
 // du serveur) ; sur le web, par le navigateur quand il sait le faire.
 import { Capacitor } from '@capacitor/core'
 import { LocalNotifications } from '@capacitor/local-notifications'
+import { inscrirePush } from './push'
 
 export type Reponse = 'oui' | 'non' | 'indisponible'
 const CLE = 'nidoo.notifications'
@@ -36,12 +37,14 @@ export async function demanderNotifications(): Promise<Reponse> {
     r = 'indisponible'
   }
   noterNotifications(r)
+  // le « oui » vaut aussi pour les notifications des proches : cet iPhone s'inscrit
+  if (r === 'oui') void inscrirePush()
   return r
 }
 
 /** Où en est l'autorisation, sans rien demander : « a-demander » tant qu'iOS n'a pas encore posé la question. Sur le web,
  *  pas de rappels : « indisponible ». */
-export async function etatNotifications(): Promise<Reponse | 'a-demander'> {
+export async function autorisationNotifications(): Promise<Reponse | 'a-demander'> {
   if (!Capacitor.isNativePlatform()) return 'indisponible'
   try {
     const p = await LocalNotifications.checkPermissions()
