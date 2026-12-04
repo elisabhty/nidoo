@@ -77,6 +77,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   // départ, un rechargement ne pose rien ; celui qui suit l'action posera la bonne version.
   const changements = useRef(0)
   const enCours = useRef(0)
+  // les rechargements, numérotés : une réponse partie avant une autre mais arrivée après ne la remplace pas (une tâche
+  // cochée qui revenait un instant dans la liste puis repartait : « ça saute », Elisa, 4 déc.)
+  const tours = useRef(0)
+  const dernierPose = useRef(0)
   const poser = useCallback((next: FamilyState | null) => {
     if (pareil(etat.current, next)) return
     etat.current = next
@@ -95,6 +99,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const reload = useCallback(async () => {
     const depart = changements.current
+    const tour = ++tours.current
     // lancé sans réseau, sur la copie de démarrage : la session n'a pas encore pu s'ouvrir, on la rouvre d'abord
     if (!uid.current) {
       boot = null
@@ -128,7 +133,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     }
     const next = await backend.load(wanted)
     // (lu peut-être avant une action montrée d'avance : on le laisse au rechargement qui la suit)
-    if (enCours.current > 0 || changements.current !== depart) return
+    if (enCours.current > 0 || changements.current !== depart || tour < dernierPose.current) return
+    dernierPose.current = tour
     poser(next)
     if (EN_LIGNE && uid.current) {
       // la copie pour le prochain lancement, écrite un peu plus tard pour ne pas gêner l'affichage

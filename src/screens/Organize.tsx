@@ -888,6 +888,37 @@ function Liste({ kind, actif, raccourci, onEvenement }: { kind: ListKind; actif:
       delete n[id]
       return n
     })
+  // Une tâche cochée (ou un article retiré, renommé) reste comme on l'a laissée jusqu'à ce que la liste reçue du
+  // serveur le dise aussi : avant, on l'oubliait dès la réponse, et un rechargement encore en route la remontrait un
+  // instant à sa place, avant de la faire repartir (« ça saute à la terminaison des tâches », Elisa, 4 déc.).
+  const confirmes = useRef(new Set<string>())
+  const oublierQuandVu = (id: string) => {
+    confirmes.current.add(id)
+    setChanges((c) => ({ ...c })) // l'effet ci-dessous regarde tout de suite
+    // au cas où la liste ne le dirait jamais (un proche l'a changé entre-temps) : on oublie quand même
+    window.setTimeout(() => {
+      if (!confirmes.current.delete(id)) return
+      oublier(id)
+    }, 8000)
+  }
+  useEffect(() => {
+    if (!confirmes.current.size) return
+    const vus = [...confirmes.current].filter((id) => {
+      const c = changes[id]
+      if (!c) return true
+      const r = state.items.find((i) => i.id === id)
+      if (c.parti) return !r
+      if (!r) return true
+      return (c.done === undefined || r.done === c.done) && (!c.titre || r.title === c.titre)
+    })
+    if (!vus.length) return
+    vus.forEach((id) => confirmes.current.delete(id))
+    setChanges((c) => {
+      const n = { ...c }
+      for (const id of vus) delete n[id]
+      return n
+    })
+  }, [state.items, changes])
 
   /** Une liste dite ou écrite d'une traite (« du lait, six œufs et des pommes ») : un article par morceau, qui
    *  arrivent l'un après l'autre. */
@@ -1015,7 +1046,7 @@ function Liste({ kind, actif, raccourci, onEvenement }: { kind: ListKind; actif:
     void fond(
       () => api.renameItem(i.id, titre),
       () => oublier(i.id),
-      () => oublier(i.id),
+      () => oublierQuandVu(i.id),
     )
   }
   // « Légumes » dans la liste (ajouté ailleurs, ou avant) : on le décompose (Elisa, 21 novembre : « ne mets pas légumes,
@@ -1036,7 +1067,7 @@ function Liste({ kind, actif, raccourci, onEvenement }: { kind: ListKind; actif:
     if (!fait) {
       tap()
       setChanges((c) => ({ ...c, [i.id]: { ...c[i.id], done: false } }))
-      void fond(() => api.toggleItem(i, me.id), () => oublier(i.id), () => oublier(i.id))
+      void fond(() => api.toggleItem(i, me.id), () => oublier(i.id), () => oublierQuandVu(i.id))
       return
     }
     select()
@@ -1052,7 +1083,7 @@ function Liste({ kind, actif, raccourci, onEvenement }: { kind: ListKind; actif:
       setBarres((b) => b.filter((x) => x !== i.id))
       setRanges((r) => r.filter((x) => x !== i.id))
       if (derniere) confettis()
-      void fond(() => api.toggleItem(i, me.id), () => oublier(i.id), () => oublier(i.id))
+      void fond(() => api.toggleItem(i, me.id), () => oublier(i.id), () => oublierQuandVu(i.id))
     }, 1350)
   }
   // ajouter et retirer se sentent et se voient (Elisa, 21 novembre) : la ligne qui arrive s'éclaire un instant,
@@ -1087,7 +1118,7 @@ function Liste({ kind, actif, raccourci, onEvenement }: { kind: ListKind; actif:
         for (const id of vrais) await api.deleteItem(id)
       },
       () => vrais.forEach(oublier),
-      () => vrais.forEach(oublier),
+      () => vrais.forEach(oublierQuandVu),
     )
   }
 
@@ -1440,7 +1471,7 @@ function Liste({ kind, actif, raccourci, onEvenement }: { kind: ListKind; actif:
           </div>
         )
       })()}
-      {tache && items.length > 0 && choisies.length === 0 && <p role="status" className="mx-5 py-6 text-center text-note text-brume">{filtre === 'moi' ? 'Aucune tâche ne t’est attribuée.' : filtre === 'terminees' ? 'Les tâches cochées apparaîtront ici.' : 'Tout est fait !'}</p>}
+      {tache && items.length > 0 && choisies.length === 0 && <p role="status" className="anim-entre mx-5 py-6 text-center text-note text-brume">{filtre === 'moi' ? 'Aucune tâche ne t’est attribuée.' : filtre === 'terminees' ? 'Les tâches cochées apparaîtront ici.' : 'Tout est fait !'}</p>}
       {/* courses : par rayon, dans l'ordre d'un magasin ; un rayon se replie d'un toucher sur son titre */}
       {!tache &&
         rayons.map(({ r, items: dans }) => {
