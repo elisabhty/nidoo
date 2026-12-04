@@ -6,6 +6,12 @@ import { filmerVideo, prendrePhoto } from '../components/appareil'
 import { photoBlob } from '../components/folderSouvenirs'
 import { PhotoEditeur } from '../components/photoEditeur'
 import { PhotoEnGrand } from '../components/photoEnGrand'
+import { QuestionSheet } from '../components/defis'
+import { MotPage } from '../components/motmystere'
+import { ComposeSheet } from '../components/sheets'
+import { challengeOfDay, questionOfDay } from '../lib/data'
+import { COULEURS_MOT, lireGrilleMot, sorteDeDefi, type SorteDefi } from '../lib/defisFil'
+import { MOT_ESSAIS } from '../lib/parties'
 import { StickerImg, StickerTray } from '../components/stickers'
 import { Dictee, entendu, type Reconnaissance } from '../lib/dictee'
 import { Art, Avatar, Btn, choisir, clavierRange, confirmer, Page, Rond, Screen, SearchField, Sheet, useHauteurQuiTient, montrerDans } from '../components/ui'
@@ -19,7 +25,7 @@ import { useHome } from '../lib/store'
 import { chargerLesEmojis, cleSticker, PERSO } from '../lib/stickers'
 import { apercuBrouillon, effacerBrouillon, garderBrouillon, lireBrouillons, surBrouillons, type Brouillon } from '../lib/brouillons'
 import { photosDe, type FamilyState, type Folder, type FolderItem, type Member, type Moment } from '../lib/types'
-import { Ago, ago, compressImage, uid } from '../lib/util'
+import { Ago, ago, compressImage, todayKey, uid } from '../lib/util'
 import { Corbeille } from './Corbeille'
 import { AlbumsListe, FolderView, NewFolderSheet } from './Folders'
 import { peutSupprimer } from '../lib/droits'
@@ -75,7 +81,7 @@ export default function FilFamilial({ raccourci }: { raccourci?: RaccourciFil })
 /** Ce que quelqu'un a mis dans un album, d'un coup (même personne, même album, à moins de 3 heures d'écart). */
 type Ajout = { id: string; folder: Folder; auteur: Member | undefined; items: FolderItem[]; at: string }
 type Entree = { k: 'post'; id: string; at: string; mo: Moment } | { k: 'album'; id: string; at: string; a: Ajout }
-type Filtre = 'tout' | 'photos' | 'videos' | 'sondages' | 'albums'
+type Filtre = 'tout' | 'photos' | 'videos' | 'sondages' | 'defis' | 'albums'
 
 function ajoutsAlbums(items: FolderItem[], folders: Folder[], members: Member[]): Ajout[] {
   const tries = [...items].sort((a, b) => b.created_at.localeCompare(a.created_at))
@@ -145,6 +151,8 @@ function Fil({ onAlbum, onAlbums, raccourci }: { onAlbum: (id: string) => void; 
   // depuis : ouvert depuis une nouvelle publication, qui attend dessous (fermer le sondage y ramène)
   const [sondage, setSondage] = useState<{ question: string; photo?: Blob; depuis?: boolean } | null>(null)
   const [commentaires, setCommentaires] = useState<{ id: string; ecrire: boolean; repondre?: string } | null>(null)
+  // un défi du jour ouvert depuis le fil (« À toi » sur la carte d'un proche)
+  const [defi, setDefi] = useState<SorteDefi | null>(null)
   // la photo en grand, et ses voisines (une publication de plusieurs photos : on glisse de l'une à l'autre)
   const [plein, setPleinEtat] = useState<{ urls: string[]; i: number } | null>(null)
   const setPlein = (url: string, toutes?: string[]) => setPleinEtat({ urls: toutes?.length ? toutes : [url], i: Math.max(0, (toutes ?? [url]).indexOf(url)) })
@@ -175,7 +183,7 @@ function Fil({ onAlbum, onAlbums, raccourci }: { onAlbum: (id: string) => void; 
   const passe = (e: Entree, f: Filtre) =>
     f === 'tout' ||
     (e.k === 'post'
-      ? f === 'photos' ? !!e.mo.image_url : f === 'videos' ? !!e.mo.video_path : f === 'sondages' ? !!e.mo.poll_options?.length : false
+      ? f === 'photos' ? !!e.mo.image_url : f === 'videos' ? !!e.mo.video_path : f === 'sondages' ? !!e.mo.poll_options?.length : f === 'defis' ? !!e.mo.challenge : false
       : f === 'albums' || (f === 'photos' && e.a.items.some((i) => i.kind === 'photo')) || (f === 'videos' && e.a.items.some((i) => i.kind === 'video')))
   const q = sansAccents(recherche.trim())
   const nomDe = (id: string | null | undefined) => members.find((m) => m.id === id)?.display_name ?? ''
@@ -195,6 +203,8 @@ function Fil({ onAlbum, onAlbums, raccourci }: { onAlbum: (id: string) => void; 
     ['photos', 'Photos'],
     ['videos', 'Vidéos'],
     ['sondages', 'Sondages'],
+    // les défis partagés : défi photo, question du jour, mot mystère (Elisa, 4 déc.)
+    ['defis', 'Défis'],
     ['albums', 'Ajouts aux albums'],
   ] as const).filter(([k]) => k === 'tout' || k === filtre || entrees.some((e) => passe(e, k)))
 
@@ -303,6 +313,7 @@ function Fil({ onAlbum, onAlbums, raccourci }: { onAlbum: (id: string) => void; 
         onNouvelAlbum={() => setNouvelAlbum({ garder: mo })}
         onToutes={() => setReactionsDe(mo.id)}
         onQui={() => setQuiDe(mo.id)}
+        onDefi={setDefi}
       />
     )
   }
@@ -511,6 +522,9 @@ function Fil({ onAlbum, onAlbums, raccourci }: { onAlbum: (id: string) => void; 
           }}
         />
       )}
+      {defi === 'question' && <QuestionSheet onClose={() => setDefi(null)} />}
+      {defi === 'photo' && <ComposeSheet challenge={challengeOfDay()} onClose={() => setDefi(null)} />}
+      {defi === 'mot' && <MotPage onClose={() => setDefi(null)} />}
       {commentairesDe && <FeuilleCommentaires post={commentairesDe} ecrire={commentaires!.ecrire} repondre={commentaires!.repondre} onPhoto={setPlein} onClose={() => setCommentaires(null)} />}
       {nouvelAlbum && (
         <NewFolderSheet
@@ -645,7 +659,7 @@ function useReagir() {
 }
 
 function Publication({
-  mo, coms, nbReponses = 0, peutCommenter, discussionOuverte, onDiscussion, onPhoto, onCommentaires, onNouvelAlbum, onToutes, onQui, arrivee = false, entiere = false,
+  mo, coms, nbReponses = 0, peutCommenter, discussionOuverte, onDiscussion, onPhoto, onCommentaires, onNouvelAlbum, onToutes, onQui, onDefi, arrivee = false, entiere = false,
 }: {
   mo: Moment
   coms: Moment[]
@@ -660,6 +674,8 @@ function Publication({
   onNouvelAlbum: () => void
   onToutes: () => void
   onQui: () => void
+  /** ouvrir le défi du jour (depuis la carte d'un proche qui l'a partagé) */
+  onDefi?: (d: SorteDefi) => void
   arrivee?: boolean
   /** son texte en entier, sans « Voir plus » : la publication ouverte seule depuis l'accueil, ou trouvée en cherchant
    *  (le mot cherché peut être dans la suite) */
@@ -773,6 +789,21 @@ function Publication({
   const gardable = !!mo.image_url || !!mo.video_url
   const aDesOptions = gardable || (!!mo.body && !sondage) || peutSupprimer(mo.member_id, me, state.family)
   const toutesPhotos = photosDe(mo)
+  // un défi du jour partagé : la question au-dessus de la réponse, la grille du mot mystère ; et, si c'est le défi
+  // d'aujourd'hui et que je ne l'ai pas encore fait, « À toi » pour le faire à mon tour
+  const sorte = sorteDeDefi(mo.challenge)
+  const grille = sorte === 'mot' ? lireGrilleMot(mo.body) : null
+  const duJour = !!sorte && todayKey(new Date(mo.created_at)) === todayKey()
+  const monMot = state.mot.find((l) => l.member_id === me.id)
+  const aFaire =
+    !mien && duJour && !!onDefi &&
+    (sorte === 'question'
+      ? mo.challenge === questionOfDay().text && !state.answers.some((a) => a.member_id === me.id)
+      : sorte === 'photo'
+        ? mo.challenge === challengeOfDay() && !state.moments.some((m) => m.member_id === me.id && !m.reply_to && m.challenge === mo.challenge && todayKey(new Date(m.created_at)) === todayKey())
+        : !(monMot && (monMot.trouve || monMot.motifs.length >= MOT_ESSAIS)))
+  // sa réponse reste floue tant que je n'ai pas répondu, comme dans la question du jour
+  const voilee = sorte === 'question' && aFaire
   const [choix, setChoix] = useState(false)
   const reagirSur = useReagir()
   const reagir = (cle: string | null) => {
@@ -807,7 +838,7 @@ function Publication({
     tap()
     const actions: { label: string; destructive?: boolean; go: () => void }[] = [
       ...(gardable ? [{ label: gardee ? 'Garder dans un autre album' : 'Garder dans un album', go: () => void garder() }] : []),
-      ...(mo.body && !sondage ? [{ label: 'Copier le texte', go: () => void navigator.clipboard?.writeText(mo.body!).then(() => toast('Texte copié')).catch(() => undefined) }] : []),
+      ...(mo.body && !sondage && !voilee ? [{ label: 'Copier le texte', go: () => void navigator.clipboard?.writeText(mo.body!).then(() => toast('Texte copié')).catch(() => undefined) }] : []),
       ...(peutSupprimer(mo.member_id, me, state.family) ? [{ label: 'Supprimer la publication', destructive: true, go: async () => {
         const corbeille = !!state.corbeille
         const message = `Elle disparaît du fil pour toute la famille${coms.length ? ', avec ses commentaires' : ''}.${corbeille ? ' Tu pourras la restaurer pendant 30 jours : Albums › Suppressions récentes.' : ''}`
@@ -886,12 +917,59 @@ function Publication({
       </header>
 
       {/* ce qu'on publie */}
-      {mo.challenge && (
+      {sorte === 'photo' && (
         <p className="mx-3.5 mt-2 inline-flex max-w-[calc(100%-1.75rem)] items-center gap-1.5 rounded-full bg-teinte-doux px-3 py-1 text-note font-semibold text-teinte-fonce">
           <Sparkles size={13} strokeWidth={2.6} className="shrink-0" /> <span className="truncate">Défi photo · {mo.challenge}</span>
         </p>
       )}
-      {mo.body && !sondage && (
+      {sorte === 'question' && (
+        <div className="mx-3.5 mt-2 rounded-[18px] bg-teinte-doux px-3.5 pb-3 pt-2.5">
+          <p className="flex items-center gap-1.5 text-note font-bold text-teinte-fonce">
+            <Art name="picto-bulle" size={18} /> Question du jour
+          </p>
+          <p className="mt-1 font-rond text-titre3 text-encre">{insecable(mo.challenge)}</p>
+        </div>
+      )}
+      {sorte === 'mot' && grille && (
+        <div className="mx-3.5 mt-2 flex items-center gap-3.5 rounded-[18px] bg-teinte-doux p-3">
+          <span className="grid shrink-0 gap-[3px] rounded-[10px] bg-carte p-2" role="img" aria-label={`Sa grille : ${grille.lignes.length} essai${grille.lignes.length > 1 ? 's' : ''}, sans les lettres`}>
+            {grille.lignes.map((l, k) => (
+              <span key={k} className="flex gap-[3px]">
+                {[...l].map((c, j) => (
+                  <span key={j} className="block h-[13px] w-[13px] rounded-[3.5px]" style={{ background: COULEURS_MOT[c] }} />
+                ))}
+              </span>
+            ))}
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="flex items-center gap-1.5 text-note font-bold text-teinte-fonce">
+              <Art name="jeu-mot-carre" size={18} /> Mot mystère
+            </span>
+            <span className="mt-0.5 block font-rond text-titre3 text-encre">{grille.titre}</span>
+            {aFaire && (
+              <button type="button" onClick={() => (tap(), onDefi!('mot'))} className="presse -ml-1 mt-1 flex min-h-10 items-center gap-0.5 rounded-full px-1 text-sous font-bold text-teinte-fonce">
+                Jouer au mot du jour <ChevronRight size={16} strokeWidth={2.6} aria-hidden="true" />
+              </button>
+            )}
+          </span>
+        </div>
+      )}
+      {/* sa réponse à la question, floue tant que je n'ai pas répondu (on découvre celles des autres en répondant) */}
+      {voilee && (
+        <div className="relative mx-3.5 mt-2 min-h-[132px] overflow-hidden rounded-[18px] bg-remplissage">
+          <div aria-hidden="true" className="pointer-events-none select-none px-3.5 py-3 blur-[7px]">
+            {mo.body && <p className="line-clamp-4 break-words text-corps">{mo.body}</p>}
+            {mo.image_url && <img src={mo.image_url} alt="" loading="lazy" className="mt-2 block h-[120px] w-full rounded-[12px] object-cover" />}
+          </div>
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-2.5 px-5 text-center">
+            <p className="text-sous font-semibold text-encre" style={{ textWrap: 'balance' }}>Réponds à ton tour pour découvrir sa réponse</p>
+            <button type="button" onClick={() => (tap(), onDefi!('question'))} className="presse flex min-h-10 items-center rounded-full bg-teinte px-4 text-sous font-semibold text-white">
+              Répondre à la question
+            </button>
+          </div>
+        </div>
+      )}
+      {mo.body && !sondage && !voilee && !grille && (
         <div className="px-3.5 pt-1">
           <Texte body={mo.body} mine={false} emojis={emojisSeuls} repli={!entiere} />
           <Apercu body={mo.body} mine={false} />
@@ -915,7 +993,7 @@ function Publication({
         </div>
       )}
       {mo.video_path && <div className="fil-media [&>div]:mt-0"><VideoDuFil mo={mo} /></div>}
-      {mo.image_url && toutesPhotos.length < 2 && (
+      {mo.image_url && toutesPhotos.length < 2 && !voilee && (
         <button onClick={() => onPhoto(mo.image_url!)} className="fil-media fil-image-seule block" aria-label="Voir la photo en grand">
           <img src={mo.image_url} alt={mo.body ?? `Photo de ${auteur.display_name}`} loading="lazy" className="block" />
         </button>
@@ -927,6 +1005,14 @@ function Publication({
       {sondage && (mo.image_url || mo.video_path) && (
         <div className="px-3.5 pt-2.5">
           <Sondage mo={mo} mine={false} pleine sansQuestion />
+        </div>
+      )}
+      {/* le défi photo d'un proche, que je n'ai pas encore relevé aujourd'hui */}
+      {sorte === 'photo' && aFaire && (
+        <div className="mx-3.5 mt-2.5">
+          <button type="button" onClick={() => (tap(), onDefi!('photo'))} className="presse flex min-h-10 items-center gap-1.5 rounded-full bg-teinte-doux px-3.5 text-note font-bold text-teinte-fonce">
+            <Camera size={16} strokeWidth={2.4} aria-hidden="true" /> Relever le défi à mon tour
+          </button>
         </div>
       )}
       {mo.audio_path && (

@@ -1,12 +1,13 @@
-import { Camera, Check, X } from 'lucide-react'
+import { Camera, Check, Share, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { effacerBrouillon, garderBrouillon, idBrouillonQuestion, lireBrouillonQuestion, surBrouillons } from '../lib/brouillons'
 import { challengeOfDay, DEFI_PHOTO_COURT, questionOfDay } from '../lib/data'
+import { dejaPartage } from '../lib/defisFil'
 import { success, tap } from '../lib/haptic'
 import { MOT_ESSAIS } from '../lib/parties'
 import { useHome } from '../lib/store'
-import { todayKey } from '../lib/util'
-import { Art, Avatar, Btn, choisir, confirmer, Sheet } from './ui'
+import { compressImage, todayKey } from '../lib/util'
+import { Art, Avatar, Btn, choisir, confirmer, Sheet, Switch } from './ui'
 import { prendrePhoto } from './appareil'
 
 // Les défis du jour, réunis depuis Maison : la question du jour, le défi photo, le mot mystère,
@@ -131,11 +132,14 @@ export function QuestionSheet({ onClose }: { onClose: () => void }) {
   const [photo, setPhoto] = useState<Blob | null>(null)
   const [photoUrl, setPhotoUrl] = useState('')
   const [pret, setPret] = useState(false)
-  const [action, setAction] = useState<'envoyer' | 'garder' | null>(null)
+  const [action, setAction] = useState<'envoyer' | 'garder' | 'partager' | null>(null)
+  // aussi dans le fil : la réponse y part avec la question (Elisa, 4 déc.), comme le défi photo
+  const [dansFil, setDansFil] = useState(true)
   const brouillonPresent = useRef(false)
   const enCours = useRef(false)
   const picker = useRef<HTMLInputElement>(null)
   const mine = answers.find((a) => a.member_id === me.id)
+  const partagee = dejaPartage(state.moments, me.id, q.text, todayKey(), (iso) => todayKey(new Date(iso)))
   const id = idBrouillonQuestion(family.id, me.id)
   const question = cleQuestion(q.key)
   const aConserver = !!(text.trim() || photo)
@@ -191,11 +195,35 @@ export function QuestionSheet({ onClose }: { onClose: () => void }) {
     enCours.current = true
     setAction('envoyer')
     try {
-      const ok = await run((api) => api.answer(family.id, me.id, q.key, text, photo), 'Réponse envoyée · +2 étoiles pour la maison')
+      const ok = await run(
+        async (api) => {
+          await api.answer(family.id, me.id, q.key, text, photo)
+          if (dansFil) await api.postMoment(family.id, me.id, { body: text.trim() || undefined, blob: photo ? await compressImage(photo, 1400, 0.82) : undefined, challenge: q.text })
+        },
+        // pas de bannière en haut : la feuille passe aux réponses de la famille, « Ta réponse est dans le fil » dessous
+        undefined,
+      )
       if (ok) {
         success()
         await effacerBrouillon(id)
       }
+    } finally {
+      enCours.current = false
+      setAction(null)
+    }
+  }
+
+  // déjà répondu sans la partager : on peut encore l'envoyer dans le fil (avec sa photo)
+  async function partager() {
+    if (!mine || enCours.current) return
+    enCours.current = true
+    setAction('partager')
+    try {
+      const ok = await run(async (api) => {
+        const image = mine.photo_url ? await fetch(mine.photo_url).then((r) => (r.ok ? r.blob() : undefined)).catch(() => undefined) : undefined
+        await api.postMoment(family.id, me.id, { body: mine.answer?.trim() || undefined, blob: image, challenge: q.text })
+      })
+      if (ok) success()
     } finally {
       enCours.current = false
       setAction(null)
@@ -223,12 +251,21 @@ export function QuestionSheet({ onClose }: { onClose: () => void }) {
                 <div className={`min-w-0 flex-1 rounded-[18px] rounded-tl-[6px] px-3.5 py-2.5 ${membre.id === me.id ? 'bg-teinte-doux' : 'bg-remplissage'}`}>
                   <p className="text-note font-bold text-teinte-fonce">{membre.id === me.id ? 'Ta réponse' : membre.display_name}</p>
                   {reponse.photo_url && <img src={reponse.photo_url} alt={membre.id === me.id ? 'Ta photo' : `Photo de ${membre.display_name}`} className="my-1.5 block max-h-[220px] w-full rounded-[14px] object-contain" />}
-                  {reponse.answer && <p className="mt-1 whitespace-pre-wrap break-words text-corps">{reponse.answer}</p>}
+                  {reponse.answer && <p className="mt-1 whitespace-pre-wrap break-words text-corps">{reponse.answer.replace(/ ([?!:;»])/g, '\u00A0$1')}</p>}
                 </div>
               </li>
             ))}
           </ul>
           {participants.length === 1 && <p className="mt-3 px-1 text-note text-brume">Les réponses de tes proches apparaîtront ici.</p>}
+          {partagee ? (
+            <p className="mt-4 flex items-center justify-center gap-1.5 text-note font-semibold text-brume" role="status">
+              <Check size={15} strokeWidth={3} aria-hidden="true" /> Ta réponse est dans le fil
+            </p>
+          ) : (
+            <Btn kind="teinte" className="mt-4" onClick={() => void partager()} disabled={!!action}>
+              <Share size={17} strokeWidth={2.4} aria-hidden="true" /> {action === 'partager' ? 'Partage…' : 'Partager ma réponse dans le fil'}
+            </Btn>
+          )}
         </section>
       ) : (
         <form className="mt-3.5" onSubmit={(e) => {
@@ -292,6 +329,14 @@ export function QuestionSheet({ onClose }: { onClose: () => void }) {
             </div>
           </div>
           <p className="px-1 pt-3 text-note text-brume">Envoie ta réponse pour découvrir celles de tes proches.</p>
+          {/* où va la réponse : avec les autres réponses, toujours ; dans le fil, si on veut (même carte que le défi photo) */}
+          <div className="mt-3 flex items-center gap-3 rounded-[18px] bg-carte py-2 pl-3.5 pr-2.5 shadow-carte">
+            <span className="min-w-0 flex-1">
+              <span className="block text-sous font-semibold">Aussi dans le fil</span>
+              <span className="block text-note text-brume">{dansFil ? 'La famille la verra dans le fil, avec la question' : 'Seulement avec les réponses de la famille'}</span>
+            </span>
+            <Switch on={dansFil} label="Partager aussi dans le fil" disabled={!!action} onChange={setDansFil} />
+          </div>
           <Btn type="submit" className="mt-3" disabled={!pret || !!action || !aConserver}>
             {action === 'envoyer' ? 'Envoi…' : 'Envoyer ma réponse · +2 étoiles'}
           </Btn>

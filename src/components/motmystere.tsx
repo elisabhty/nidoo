@@ -1,16 +1,17 @@
-import { Check } from 'lucide-react'
+import { Check, Share } from 'lucide-react'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { COULEURS_MOT, dejaPartage, MOT_DEFI, texteGrilleMot } from '../lib/defisFil'
 import { select, success, tap } from '../lib/haptic'
 import { MOT_ESSAIS, type MotMoi } from '../lib/parties'
 import { jouer } from '../lib/sons'
 import { useHome } from '../lib/store'
-import { errorText } from '../lib/util'
+import { errorText, todayKey } from '../lib/util'
 import { Avatar, Page } from './ui'
 
 // Le mot mystère du jour : le même mot de 5 lettres pour toute la famille, 6 essais.
 // Chacun voit ses lettres ; de la famille, on ne voit que les couleurs (pour ne rien dévoiler).
 
-const COULEUR: Record<string, string> = { '2': '#7A5AE0', '1': '#FF8A7A', '0': '#CFCBDB' }
+const COULEUR = COULEURS_MOT
 const RANGEES = ['AZERTYUIOP', 'QSDFGHJKLM', 'WXCVBN']
 const ECART = 6
 
@@ -61,8 +62,19 @@ export function useMotMoi() {
 }
 
 export function MotPage({ onClose }: { onClose: () => void }) {
-  const { state, api, reload, toast } = useHome()
+  const { state, api, reload, toast, run } = useHome()
   const { moi, ligne } = useMotMoi()
+  // la grille, partagée dans le fil : les couleurs seulement, jamais les lettres (Elisa, 4 déc.)
+  const [partage, setPartage] = useState(false)
+  const partagee = dejaPartage(state.moments, state.me.id, MOT_DEFI, todayKey(), (iso) => todayKey(new Date(iso)))
+  const partager = async () => {
+    if (!ligne?.motifs.length || partage) return
+    tap()
+    setPartage(true)
+    const ok = await run((a) => a.postMoment(state.family.id, state.me.id, { body: texteGrilleMot(ligne.motifs, ligne.trouve), challenge: MOT_DEFI }))
+    setPartage(false)
+    if (ok) success()
+  }
   const [saisie, setSaisie] = useState('')
   const [busy, setBusy] = useState(false)
   const [bulle, setBulle] = useState<string | null>(null)
@@ -156,6 +168,19 @@ export function MotPage({ onClose }: { onClose: () => void }) {
       </div>
       <style>{'@keyframes jeuTuile { from { transform: rotateX(90deg); } to { transform: rotateX(0); } }'}</style>
       {fini && !bulle && <p className="mt-3 text-center text-sous font-semibold text-teinte-fonce">{ligne?.trouve ? `Trouvé en ${motifs.length} essai${motifs.length > 1 ? 's' : ''} !` : moi?.solution ? `Le mot était ${moi.solution}` : 'Grille finie'} Nouveau mot demain.</p>}
+      {fini && !!motifs.length && (
+        <div className="mt-3 flex justify-center">
+          {partagee ? (
+            <p className="flex min-h-11 items-center gap-1.5 text-note font-semibold text-brume" role="status">
+              <Check size={15} strokeWidth={3} aria-hidden="true" /> Ta grille est dans le fil
+            </p>
+          ) : (
+            <button type="button" onClick={() => void partager()} disabled={partage} className="presse flex min-h-11 items-center gap-2 rounded-full bg-teinte-doux px-4 text-sous font-semibold text-teinte-fonce disabled:opacity-60">
+              <Share size={17} strokeWidth={2.4} aria-hidden="true" /> {partage ? 'Partage…' : 'Partager ma grille dans le fil'}
+            </button>
+          )}
+        </div>
+      )}
 
       {!fini && (
         <div className="mx-2 mt-3 flex flex-col gap-1.5">
