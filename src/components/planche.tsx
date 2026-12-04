@@ -115,7 +115,8 @@ export function DrawSheet({ to: initialTo = null, onClose, carte, live: liveInit
   }
 
   // ───────── Dessiner à deux ─────────
-  const [live, setLive] = useState<Live | null>(liveInit ?? null)
+  // ouvert seulement en rejoignant une invitation reçue (on ne lance plus « Dessiner à deux » d'ici, Elisa, 4 déc.)
+  const [live] = useState<Live | null>(liveInit ?? null)
   const [partnerHere, setPartnerHere] = useState(false)
   const room = useRef<LiveRoom | null>(null)
   const ids = useRef(new WeakMap<Stroke, string>())
@@ -234,18 +235,6 @@ export function DrawSheet({ to: initialTo = null, onClose, carte, live: liveInit
       room.current = null
     }
   }, [live?.session]) // eslint-disable-line react-hooks/exhaustive-deps
-
-  const startLive = async () => {
-    if (!to) return
-    try {
-      const session = await api.inviteLive(family.id, me.id, to)
-      setLive({ session, partner: to, hote: true })
-      setPhase('edition')
-      setTool('feutre')
-    } catch (e) {
-      toast(errorText(e), 'err')
-    }
-  }
 
   // les points du trait en cours partent par petits paquets
   const flush = () => {
@@ -523,15 +512,7 @@ export function DrawSheet({ to: initialTo = null, onClose, carte, live: liveInit
       { k: 'photo', label: 'Une photo', hint: 'À décorer', icon: Images, tint: '#3E9BE9', go: () => (vierge(), void photoMenu()) },
       { k: 'carte', label: 'Une carte', hint: 'Anniversaire, merci…', icon: Gift, tint: '#E5484D', go: () => setPhase('cartes') },
       { k: 'coloriage', label: 'Un coloriage', hint: 'Avec le pot de peinture', icon: Palette, tint: '#F76B15', go: () => setPhase('coloriages') },
-      {
-        k: 'deux',
-        label: 'Dessiner à deux',
-        hint: recipient ? `En direct avec ${recipient.display_name}` : 'Choisis un seul proche',
-        icon: UsersRound,
-        tint: '#12A594',
-        go: () => (vierge(), void startLive()),
-        off: recipient ? undefined : 'Pour dessiner à deux, choisis un seul proche.',
-      },
+      // « Dessiner à deux » n'est plus proposé ici (Elisa, 4 déc. : « enlève le dessin à deux »)
     ]
     return (
       <Sheet title={titre} onClose={onClose}>
@@ -604,12 +585,12 @@ export function DrawSheet({ to: initialTo = null, onClose, carte, live: liveInit
                 if (t.off) return toast(t.off, 'err')
                 t.go()
               }}
-              className={`presse flex rounded-groupe bg-carte p-3.5 text-left shadow-carte ${t.k === 'deux' ? 'col-span-2 min-h-[76px] items-center gap-3' : 'min-h-[104px] flex-col items-start justify-between'} ${t.off ? 'opacity-60' : ''}`}
+              className={`presse flex min-h-[104px] flex-col items-start justify-between rounded-groupe bg-carte p-3.5 text-left shadow-carte ${t.off ? 'opacity-60' : ''}`}
             >
               <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[13px] text-white" style={{ background: t.tint }}>
                 <t.icon size={21} strokeWidth={2.3} />
               </span>
-              <span className={t.k === 'deux' ? 'min-w-0 flex-1' : 'mt-2'}>
+              <span className="mt-2">
                 <span className="block text-appel font-semibold">{t.label}</span>
                 <span className="block text-note text-brume">{t.hint}</span>
               </span>
