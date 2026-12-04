@@ -163,7 +163,7 @@ function Adopt({ onAdopte }: { onAdopte: (x: { species: string; name: string }) 
           <div className="flex items-center justify-between gap-2">
             <h2 id="compagnon-adoption" className="font-rond text-titre3">Adopter {shown}</h2>
             <span className="inline-flex shrink-0 items-center gap-1 text-sous font-bold tabular-nums text-encre" aria-label={`${state.family.stars} étoiles sur ${PET_COST}`}>
-              <Art name="picto-etoile" size={20} /> <Nombre n={state.family.stars} />/{PET_COST}
+              <Art name="picto-etoile" size={20} /> <span><Nombre n={state.family.stars} />/{PET_COST}</span>
             </span>
           </div>
           <progress aria-label={`Étoiles de la famille pour adopter ${shown}`} className="etoiles-progression mt-3 block h-2.5 w-full" value={Math.min(state.family.stars, PET_COST)} max={PET_COST} />
@@ -586,7 +586,7 @@ function PetView({ pet, onShop }: { pet: Pet; onShop: (shop: Shop, achat?: Achat
       <div className="mt-2 px-1">
         <div className="flex flex-wrap items-baseline justify-between gap-x-2 text-note text-brume">
           <span className="flex items-center gap-1 font-semibold text-[#D45D88]">
-            <Heart size={13} fill="#E77BA0" strokeWidth={0} /> <Nombre n={pet.love} /> d’amour
+            <Heart size={13} fill="#E77BA0" strokeWidth={0} /> <span><Nombre n={pet.love} /> d’amour</span>
           </span>
           <span>{next ? <><Nombre n={progression} /> % · encore {next.min - pet.love} ♥ pour devenir {next.label.toLowerCase()}</> : 'il a tout l’amour du monde'}</span>
         </div>

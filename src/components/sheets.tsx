@@ -211,6 +211,8 @@ export function ComposeSheet({ onClose, challenge, startWith = 'photo' }: { onCl
     setTray(false)
   }
   const send = async () => {
+    // un défi photo par jour et par personne
+    if (challenge && dejaFait) return
     setBusy(true)
     let blob: Blob | undefined
     try {
@@ -276,7 +278,8 @@ export function ComposeSheet({ onClose, challenge, startWith = 'photo' }: { onCl
           </div>
           <Art name="picto-photo" size={84} className="anim-flotte mx-auto mt-1" />
           <p className="mx-auto mt-2 max-w-[300px] font-rond text-titre2 text-encre">{challenge}</p>
-          <p className="mx-auto mt-1.5 max-w-[280px] text-sous text-encre/70">{dejaFait ? 'Tu l’as relevé aujourd’hui. Une autre idée ? Envoie-la aussi.' : 'Une photo prise maintenant, là où tu es.'}</p>
+          {/* un défi par jour et par personne (Elisa, 4 déc.) : relevé, on attend celui de demain */}
+          <p className="mx-auto mt-1.5 max-w-[280px] text-sous text-encre/70">{dejaFait ? 'Tu l’as relevé aujourd’hui. Rendez-vous demain pour le prochain défi !' : 'Une photo prise maintenant, là où tu es.'}</p>
           {/* les photos déjà prises pour ce défi : on les voit ici, même gardées hors du fil */}
           {photosDuDefi.length > 0 && (
             <ul className="no-bar -mx-5 mt-3 flex gap-2 overflow-x-auto px-5 pb-1 [&>li:first-child]:ml-auto [&>li:last-child]:mr-auto" aria-label="Les photos du défi">
@@ -436,20 +439,22 @@ export function ComposeSheet({ onClose, challenge, startWith = 'photo' }: { onCl
         </>
       ) : challenge ? (
         <>
-            <Btn
-              className="mt-4"
-              onClick={async () => {
-                tap()
-                // l'appareil photo de Nidoo (le défi posé sur l'image), sans photothèque : le défi se relève sur le moment
-                const r = await prendrePhoto({ titre: 'Défi photo', consigne: challenge, galerie: false })
-                if (r instanceof File) void pick(r)
-                else if (r === 'natif') camera.current?.click()
-              }}
-            >
-              <span className="flex items-center justify-center gap-2">
-                <Camera size={21} strokeWidth={2.3} /> {dejaFait ? 'Prendre une autre photo' : 'Prendre la photo'}
-              </span>
-            </Btn>
+            {!dejaFait && (
+              <Btn
+                className="mt-4"
+                onClick={async () => {
+                  tap()
+                  // l'appareil photo de Nidoo (le défi posé sur l'image), sans photothèque : le défi se relève sur le moment
+                  const r = await prendrePhoto({ titre: 'Défi photo', consigne: challenge, galerie: false })
+                  if (r instanceof File) void pick(r)
+                  else if (r === 'natif') camera.current?.click()
+                }}
+              >
+                <span className="flex items-center justify-center gap-2">
+                  <Camera size={21} strokeWidth={2.3} /> Prendre la photo
+                </span>
+              </Btn>
+            )}
         </>
       ) : (
         <>

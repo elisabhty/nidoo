@@ -1206,7 +1206,7 @@ function BoutonReaction({ ma, n, onOuvrir, onQui }: { ma?: string; n: number; on
         </button>
         {onQui && (
           <button onClick={onQui} aria-label={`Voir les ${n} réactions`} className="presse -my-1 flex h-11 min-w-9 items-center rounded-full pl-0.5 pr-3">
-            · <Nombre n={n} />
+            <span>· <Nombre n={n} /></span>
           </button>
         )}
       </span>

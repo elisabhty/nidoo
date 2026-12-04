@@ -75,7 +75,7 @@ export function DefisDuJour({ avent, onOpen, enHaut = false }: { avent: null | {
         {/* où on en est : ce qu'il reste à gagner, puis « 2 sur 3 » */}
         {!tousFaits && (
           <span className="flex shrink-0 items-center gap-1 text-note font-bold text-brume">
-            {faits ? <><Nombre n={faits} />/{lignes.length} réalisé{faits > 1 ? 's' : ''}</> : `${aGagner} étoile${aGagner > 1 ? 's' : ''} à gagner`}
+            {faits ? <span><Nombre n={faits} />/{lignes.length} réalisé{faits > 1 ? 's' : ''}</span> : `${aGagner} étoile${aGagner > 1 ? 's' : ''} à gagner`}
           </span>
         )}
       </div>

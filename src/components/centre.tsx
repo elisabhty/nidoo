@@ -112,7 +112,7 @@ function ArticleSuperette({ achat, onClose, onBrowse }: { achat: AchatCible; onC
           {reserve > 0 ? (
             <div className="mt-4">
               <p role="status" className="mb-2 flex items-center gap-2 text-sous font-bold text-vert-fonce">
-                <Check size={18} aria-hidden="true" /> {croquettes ? <><Nombre n={reserve} /> repas dans le placard</> : 'Disponible dans le placard'}
+                <Check size={18} aria-hidden="true" /> {croquettes ? <span><Nombre n={reserve} /> repas dans le placard</span> : 'Disponible dans le placard'}
               </p>
               <Btn onClick={onClose}>{achat.retour}</Btn>
             </div>
