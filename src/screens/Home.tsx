@@ -201,7 +201,8 @@ export default function Home({ go, ouvrirPublication, active = true }: { go: (t:
       k: 'compagnon',
       label: 'Compagnon',
       icon: state.pet ? <PetFigure pet={state.pet} className="h-12 w-12" /> : <Art name="pet-chat" size={46} />,
-      etat: state.pet && !nourri ? `${state.pet.name} a faim` : undefined,
+      // « À nourrir », comme « À arroser » pour le potager : une chose à faire, pas un reproche (Elisa, 3 déc.)
+      etat: state.pet && !nourri ? 'À nourrir' : undefined,
       statut: 'a-faire',
     },
     {

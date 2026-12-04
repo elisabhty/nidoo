@@ -361,7 +361,7 @@ function Boutique() {
   }
   const acheter = async (it: ShopItem) => {
     if (!(await confirmerAchat(it.name.toLowerCase(), it.cost))) return
-    if (!(await run((a) => a.buyItem(family.id, it.key), `${it.name} : à vous !`))) return
+    if (!(await run((a) => a.buyItem(family.id, it.key), `${it.name} : à toi !`))) return
     success()
     // acheté : on le garde sur soi
     setEssai(null)
@@ -371,12 +371,12 @@ function Boutique() {
     <>
       {/* La cabine d'essayage : sa figurine en pied, bien visible, qui reste en haut pendant qu'on parcourt les rayons.
           Sa hauteur ne change jamais (rien ne saute quand on met ou enlève quelque chose). */}
-      <div className="sticky top-0 z-10 -mx-1 mt-2 px-1 pb-2 pt-2" style={{ background: 'linear-gradient(to bottom, #F2F1F8 86%, rgba(242, 241, 248, 0))' }}>
+      <div className="sticky top-0 z-10 -mx-1 mt-2 px-1 pb-2 pt-2" style={{ background: 'linear-gradient(to bottom, #EFEDF5 86%, rgba(239, 237, 245, 0))' }}>
         <div className="flex h-[176px] items-stretch gap-3 overflow-hidden rounded-[24px] px-3 shadow-carte" style={{ background: 'linear-gradient(160deg, #EFE9FF 0%, #FFF4EC 100%)' }}>
           {/* la figurine fait 142 px de haut dans une carte de 176 : il reste la place d'un chapeau au-dessus (il ne
               dépasse jamais de plus de 0,11 de sa hauteur, voir accPlace) et un peu d'air sous ses pieds — rien ne sort
               plus du cadre, et sa taille ne change pas quand on met ou enlève quelque chose */}
-          <span className="relative block w-[108px] shrink-0 self-end pb-2.5" aria-label={essaye ? `Vous essayez : ${essaye.name}` : 'Votre tenue'}>
+          <span className="relative block w-[108px] shrink-0 self-end pb-2.5" aria-label={essaye ? `Tu essaies : ${essaye.name}` : 'Ta tenue'}>
             <span className="absolute inset-x-3 bottom-2 block h-3 rounded-[50%] bg-black/10 blur-[3px]" />
             <Character look={vu} className="relative mx-auto block w-[97px]" />
           </span>
@@ -385,7 +385,7 @@ function Boutique() {
             {essaye ? (
               <>
                 <p className="mt-1 line-clamp-2 text-appel font-semibold">{essaye.name}</p>
-                <p className="mt-0.5 text-legende text-brume">À l’essai : pas encore à vous.</p>
+                <p className="mt-0.5 text-legende text-brume">À l’essai : pas encore à toi.</p>
                 <div className="mt-2 flex flex-wrap items-center gap-2">
                   <button
                     disabled={family.stars < essaye.cost}
@@ -408,7 +408,7 @@ function Boutique() {
               </>
             ) : (
               <>
-                <p className="mt-1 line-clamp-3 text-sous">{worn.length ? `Vous portez ${worn.length} chose${worn.length > 1 ? 's' : ''}. Tout se porte ensemble.` : 'Touchez un habit pour l’essayer sur vous, même avant de l’acheter.'}</p>
+                <p className="mt-1 line-clamp-3 text-sous">{worn.length ? `Tu portes ${worn.length} chose${worn.length > 1 ? 's' : ''}. Tout se porte ensemble.` : 'Touche un habit pour l’essayer sur toi, même avant de l’acheter.'}</p>
                 <div className="mt-2">
                   <button onClick={toutRetirer} disabled={!worn.length} className="presse h-9 rounded-full bg-white/70 px-3.5 text-sous font-semibold text-brume disabled:opacity-40">
                     Tout enlever

@@ -99,7 +99,7 @@ export function DefisDuJour({ avent, onOpen, enHaut = false }: { avent: null | {
               key={l.k}
               type="button"
               onClick={() => (tap(), onOpen(l.k))}
-              aria-label={[l.titre, l.entier ?? l.texte, l.aide, l.fait ? 'Terminé' : `${l.etoiles} étoiles à gagner`].filter(Boolean).join('. ')}
+              aria-label={[l.titre, l.entier ?? l.texte, l.aide, l.fait ? 'Terminé' : `${l.etoiles} étoile${l.etoiles > 1 ? 's' : ''} à gagner`].filter(Boolean).join('. ')}
               className={`maison-defi maison-defi-${l.k} presse ${l.fait ? 'maison-defi-fait' : ''}`}
             >
               <span className="maison-defi-visuel" aria-hidden="true"><Art name={l.art} size={l.k === 'mot' ? 34 : 30} /></span>

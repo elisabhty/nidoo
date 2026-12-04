@@ -698,13 +698,15 @@ function CalinsDuJour({ membres, ont, n, nom }: { membres: Member[]; ont: Set<st
 
 const PETSTAGE_ORDER = ['bebe', 'jeune', 'adulte']
 
+/** urgent : le soin du jour qui reste à donner, mis en avant d'un liseré violet (pas d'orange : l'orange est pour les
+ *  avertissements, et le compagnon ne fait jamais de reproche — Elisa, 3 et 4 déc.) */
 function Action({ icon, title, sub, onClick, done, muted, urgent, disabled }: { icon: ReactNode; title: string; sub: string; onClick: () => void; done?: boolean; muted?: boolean; urgent?: boolean; disabled?: boolean }) {
   return (
     <button
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className={`presse flex items-center gap-3 rounded-[20px] p-3 text-left shadow-carte ${done ? 'bg-remplissage' : urgent ? 'bg-[#fff5e9] ring-1 ring-[#e2bfa0]' : 'bg-carte'}`}
+      className={`presse flex items-center gap-3 rounded-[20px] p-3 text-left shadow-carte ${done ? 'bg-remplissage' : urgent ? 'bg-carte ring-2 ring-teinte/30' : 'bg-carte'}`}
     >
       <span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-[14px] ${done ? 'bg-white/70' : 'bg-teinte-doux'} ${muted ? 'opacity-60' : ''}`}>{icon}</span>
       <span className="min-w-0">
