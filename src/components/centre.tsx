@@ -219,39 +219,120 @@ function Line({ art, name, text, have, price, last }: { art: React.ReactNode; na
 
 // ───────── L'animalerie ─────────
 
+/** Ce qui se voit sur lui ou à côté de lui, et s'essaie donc dans la cabine : ses habits, son coin, sa gamelle. */
+const sEssaie = (key: string) => key.startsWith('habit:') || key.startsWith('lit:') || key.startsWith('gamelle:')
+
 function Animalerie() {
   const { state, run } = useHome()
   const { family, owned, pet } = state
   const buy = useBuy()
   const groups = [...new Set(SHOP.filter((i) => i.shop === 'animalerie').map((i) => i.group))]
+  // la cabine, comme pour les vêtements (Elisa, 4 déc. : « pareil pour les habits des animaux ») : ce qu'on essaie
+  // sans l'avoir, montré sur lui avant de dépenser les étoiles de la famille
+  const [essai, setEssai] = useState<string | null>(null)
+  const essaye = pet && essai && !owned.includes(essai) ? SHOP.find((i) => i.key === essai) ?? null : null
+  const habiller = (outfit: string | null, bed: string | null) => {
+    if (!pet) return Promise.resolve(false)
+    return run(
+      (a) => a.dressPet(family.id, { outfit, bed, name: pet.name }),
+      undefined,
+      (s) => (s.pet ? { ...s, pet: { ...s.pet, outfit, bed } } : s),
+    )
+  }
   const wear = (it: ShopItem) => {
     if (!pet) return
     tap()
+    setEssai(null)
     const outfit = it.key.startsWith('habit:') ? (pet.outfit === it.key ? null : it.key) : pet.outfit
     const bed = it.key.startsWith('lit:') ? (pet.bed === it.key ? null : it.key) : pet.bed
-    void run((a) => a.dressPet(family.id, { outfit, bed, name: pet.name }))
+    void habiller(outfit, bed)
   }
+  const acheter = async (it: ShopItem) => {
+    if (!pet) return
+    if (!(await confirmerAchat(it.name.toLowerCase(), it.cost))) return
+    // acheté : il le garde (l'habit sur lui, le coin installé) ; la cabine le montre, pas besoin d'une bannière
+    const outfit = it.key.startsWith('habit:') ? it.key : pet.outfit
+    const bed = it.key.startsWith('lit:') ? it.key : pet.bed
+    const fait = await run(
+      async (a) => {
+        await a.buyItem(family.id, it.key)
+        if (outfit !== pet.outfit || bed !== pet.bed) await a.dressPet(family.id, { outfit, bed, name: pet.name })
+      },
+      undefined,
+    )
+    if (!fait) return
+    success()
+    setEssai(null)
+  }
+  // les images des habits et des coins arrivent d'avance, pour que l'essai s'affiche tout de suite
+  useEffect(() => {
+    const t = window.setTimeout(() => {
+      for (const it of SHOP) if (it.shop === 'animalerie' && sEssaie(it.key) && !it.key.startsWith('gamelle:')) new Image().src = `./art/${it.key.replace(':', '-')}.webp`
+    }, 400)
+    return () => window.clearTimeout(t)
+  }, [])
   return (
     <>
       {pet ? (
-        <div className="groupe mt-4 flex items-center gap-3 px-3 py-2.5">
-          <PetFigure pet={pet} className="w-[52px]" />
-          <p className="min-w-0 flex-1 text-sous">Ce que vous achetez ici est pour {pet.name}. Ses vêtements et son coin se changent aussi depuis sa page.</p>
-        </div>
+        <CabineAnimal
+          pet={pet}
+          essaye={essaye}
+          gold={owned.includes('gamelle:or')}
+          etoiles={family.stars}
+          onBuy={(it) => void acheter(it)}
+          onStop={() => {
+            tap()
+            setEssai(null)
+          }}
+          onUndress={() => {
+            tap()
+            void habiller(null, pet.bed)
+          }}
+        />
       ) : (
         <p className="mt-4 px-1 text-sous text-brume">Vous n’avez pas encore de compagnon : tout ce que vous achetez ici l’attendra.</p>
       )}
       {groups.map((g) => (
         <div key={g}>
-          <p className="entete mt-5 !px-1">{g}</p>
+          <p className={`entete !px-1 ${pet ? 'mt-3' : 'mt-5'}`}>{g}</p>
           <div className="grid grid-cols-3 gap-2.5">
             {SHOP.filter((i) => i.group === g).map((it) => {
               const mine = owned.includes(it.key)
               const worn = !!pet && (pet.outfit === it.key || pet.bed === it.key)
               const wearable = it.key.startsWith('habit:') || it.key.startsWith('lit:')
+              const alEssai = essaye?.key === it.key
+              // toucher l'image : le lui mettre (si on l'a) ou l'essayer dans la cabine (sinon)
+              const essayable = !!pet && sEssaie(it.key) && (!mine || wearable)
+              const image = <Art name={it.art} size={58} className={!mine && family.stars < it.cost ? 'opacity-55' : ''} />
               return (
-                <div key={it.key} className={`groupe flex flex-col items-center px-1.5 pb-2.5 pt-3 text-center shadow-carte ${worn ? 'ring-2 ring-teinte' : ''}`}>
-                  <Art name={it.art} size={58} className={!mine && family.stars < it.cost ? 'opacity-55' : ''} />
+                <div key={it.key} className={`groupe flex flex-col items-center px-1.5 pb-2.5 pt-3 text-center shadow-carte ${worn || alEssai ? 'ring-2 ring-teinte' : ''}`}>
+                  {essayable ? (
+                    <button
+                      onClick={() => {
+                        if (mine) return wear(it)
+                        tap()
+                        setEssai(alEssai ? null : it.key)
+                      }}
+                      className="presse block"
+                      aria-label={
+                        mine
+                          ? worn
+                            ? it.key.startsWith('lit:')
+                              ? `Ranger ${it.name}`
+                              : `Enlever ${it.name} à ${pet!.name}`
+                            : it.key.startsWith('lit:')
+                              ? `Installer ${it.name}`
+                              : `Mettre ${it.name} à ${pet!.name}`
+                          : alEssai
+                            ? `Ne plus essayer ${it.name}`
+                            : `Essayer ${it.name} sur ${pet!.name}`
+                      }
+                    >
+                      {image}
+                    </button>
+                  ) : (
+                    image
+                  )}
                   <span className="mt-1.5 line-clamp-2 flex min-h-[32px] items-center text-legende font-medium">{it.name}</span>
                   {mine ? (
                     wearable && pet ? (
@@ -274,7 +355,7 @@ function Animalerie() {
                   ) : (
                     <button
                       disabled={family.stars < it.cost}
-                      onClick={() => void buy(it)}
+                      onClick={() => void (pet && sEssaie(it.key) ? acheter(it) : buy(it))}
                       className={`presse mt-1.5 flex h-[26px] items-center gap-1 rounded-full px-2.5 text-legende font-semibold disabled:opacity-100 ${family.stars >= it.cost ? 'bg-teinte text-white' : 'bg-remplissage text-brume'}`}
                       aria-label={`${it.name} : ${it.cost} étoiles`}
                     >
@@ -288,6 +369,81 @@ function Animalerie() {
         </div>
       ))}
     </>
+  )
+}
+
+/** La cabine de l'animalerie : le compagnon dans son coin, avec ce qu'on essaie sur lui (l'habit, le coin ou la gamelle
+ *  dorée), et qui reste en haut pendant qu'on parcourt les rayons. Même carte que celle des vêtements, même hauteur. */
+function CabineAnimal({ pet, essaye, gold, etoiles, onBuy, onStop, onUndress }: {
+  pet: NonNullable<ReturnType<typeof useHome>['state']['pet']>
+  essaye: ShopItem | null
+  gold: boolean
+  etoiles: number
+  onBuy: (it: ShopItem) => void
+  onStop: () => void
+  onUndress: () => void
+}) {
+  const outfit = essaye?.key.startsWith('habit:') ? essaye.key : pet.outfit
+  const bed = essaye?.key.startsWith('lit:') ? essaye.key : pet.bed
+  const gamelle = gold || !!essaye?.key.startsWith('gamelle:')
+  const habit = pet.outfit ? shopItem(pet.outfit) : null
+  const grand = bed === 'lit:arbre' || bed === 'lit:niche'
+  // dans son coussin ou son panier, il s'y assoit ; la niche et l'arbre à grimper se posent à côté de lui
+  const dedans = bed === 'lit:coussin' || bed === 'lit:panier'
+  return (
+    <div className="sticky top-0 z-10 -mx-1 mt-2 px-1 pb-2 pt-2" style={{ background: 'linear-gradient(to bottom, #EFEDF5 86%, rgba(239, 237, 245, 0))' }}>
+      <div className="flex h-[176px] items-stretch gap-3 overflow-hidden rounded-[24px] px-3 shadow-carte" style={{ background: 'linear-gradient(160deg, #EFE9FF 0%, #FFF4EC 100%)' }}>
+        <span className="relative block w-[148px] shrink-0" aria-label={essaye ? `${pet.name} essaie : ${essaye.name}` : `${pet.name}${habit ? `, avec ${habit.name}` : ''}`} role="img">
+          {bed && (
+            <img
+              key={bed}
+              src={`./art/${bed.replace(':', '-')}.webp`}
+              alt=""
+              className="anim-pop absolute block"
+              style={dedans ? { width: 120, left: 34, bottom: 2 } : { width: grand ? 76 : 68, left: 0, bottom: 12 }}
+              draggable={false}
+            />
+          )}
+          {!dedans && <span className="absolute bottom-3 right-1 block h-3 w-[78px] rounded-[50%] bg-black/10 blur-[3px]" aria-hidden="true" />}
+          <span className="absolute right-0 block w-[104px] transition-[bottom] duration-300" style={{ bottom: dedans ? 22 : 14 }}>
+            <PetFigure key={outfit ?? 'sans'} pet={{ species: pet.species, outfit }} yeux="cligne" className="w-full" />
+          </span>
+          {gamelle && <img src="./art/shop-gamelle.webp" alt="" className="anim-pop absolute bottom-2 right-0 block w-[30px]" draggable={false} />}
+        </span>
+        <div className="flex min-w-0 flex-1 flex-col justify-center py-3">
+          <p className="text-legende font-semibold uppercase tracking-wide text-brume">Cabine d’essayage</p>
+          {essaye ? (
+            <>
+              <p className="mt-1 line-clamp-2 text-appel font-semibold">{essaye.name}</p>
+              <p className="mt-0.5 text-legende text-brume">À l’essai : pas encore à {pet.name}.</p>
+              <div className="mt-2 flex flex-wrap items-center gap-2">
+                <button
+                  disabled={etoiles < essaye.cost}
+                  onClick={() => onBuy(essaye)}
+                  className={`presse flex h-9 items-center gap-1 rounded-full px-3.5 text-sous font-semibold disabled:opacity-100 ${etoiles >= essaye.cost ? 'bg-teinte text-white' : 'bg-remplissage text-brume'}`}
+                  aria-label={`Acheter ${essaye.name} : ${essaye.cost} étoiles`}
+                >
+                  {etoiles >= essaye.cost ? <Art name="picto-etoile" size={16} /> : <Lock size={12} strokeWidth={2.6} />} {essaye.cost}
+                </button>
+                <button onClick={onStop} className="presse h-9 rounded-full bg-white/70 px-3.5 text-sous font-semibold text-brume">
+                  Retirer
+                </button>
+              </div>
+            </>
+          ) : (
+            <>
+              <p className="mt-1 line-clamp-3 text-sous">{/* ses habits sont tous au masculin (nœud papillon, bandana, bonnet, petit pull) */}
+                {habit ? `${pet.name} porte son ${habit.name.toLowerCase()}. Touche un article pour essayer autre chose.` : `Touche un habit ou un coin pour l’essayer sur ${pet.name}, même avant de l’acheter.`}</p>
+              <div className="mt-2">
+                <button onClick={onUndress} disabled={!pet.outfit} className="presse h-9 rounded-full bg-white/70 px-3.5 text-sous font-semibold text-brume disabled:opacity-40">
+                  Enlever l’habit
+                </button>
+              </div>
+            </>
+          )}
+        </div>
+      </div>
+    </div>
   )
 }
 
@@ -361,7 +517,8 @@ function Boutique() {
   }
   const acheter = async (it: ShopItem) => {
     if (!(await confirmerAchat(it.name.toLowerCase(), it.cost))) return
-    if (!(await run((a) => a.buyItem(family.id, it.key), `${it.name} : à toi !`))) return
+    // la cabine le montre (on le garde sur soi) : pas besoin d'une bannière en haut
+    if (!(await run((a) => a.buyItem(family.id, it.key)))) return
     success()
     // acheté : on le garde sur soi
     setEssai(null)
