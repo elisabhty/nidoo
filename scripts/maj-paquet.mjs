@@ -30,6 +30,9 @@ const NOMS = {
   '@capgo/capacitor-updater': 'CapacitorUpdater',
 }
 const PAS_DES_PLUGINS = new Set(['@capacitor/core', '@capacitor/cli', '@capacitor/ios', '@capacitor/android'])
+// les plugins dont l'appli web se passe (Capacitor.isPluginAvailable avant chaque appel) : une appli construite sans
+// eux reçoit quand même la version (les notifications des proches, src/lib/push.ts, 5 déc.)
+const FACULTATIFS = new Set(['@capacitor/push-notifications'])
 
 const chiffres = (d) => Number(d.toISOString().slice(0, 19).replace(/[-T:]/g, ''))
 const git = (cmd) => {
@@ -58,7 +61,7 @@ const pkg = lire(join(racine, 'package.json'))
 const plugins = ['Nidoo']
 let inconnu = false
 for (const dep of Object.keys(pkg.dependencies ?? {})) {
-  if (!/^@capacitor\/|^@capgo\/|capacitor-plugin/.test(dep) || PAS_DES_PLUGINS.has(dep)) continue
+  if (!/^@capacitor\/|^@capgo\/|capacitor-plugin/.test(dep) || PAS_DES_PLUGINS.has(dep) || FACULTATIFS.has(dep)) continue
   if (NOMS[dep]) plugins.push(NOMS[dep])
   else {
     // un plugin que ce script ne connaît pas encore : seule une appli construite depuis ce commit le recevra
