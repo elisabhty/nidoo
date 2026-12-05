@@ -1726,7 +1726,7 @@ html.grand-texte .jeux-grille { grid-template-columns: repeat(2, minmax(0, 1fr))
 /* ───── Revenir chaque jour (Elisa, 5 déc., 20 h 50 : « c'est froid, c'est blanc… mets le panda, fais une animation avec
    la mascotte, comme les niveaux de Requête ») : le fond violet de l'accueil, Panda qui tient la flamme du jour, les
    flammes de la semaine, le bouton jaune. ───── */
-.serie-ecran { position: fixed; inset: 0; z-index: 90; display: flex; flex-direction: column; color: #fff; text-align: center; overflow-y: auto;
+.serie-ecran { position: fixed; inset: 0; z-index: 90; display: flex; flex-direction: column; color: #fff; text-align: center; overflow-x: hidden; overflow-y: auto;
   padding: calc(var(--sat) + 18px) 22px calc(var(--sab) + 20px); animation: fondu 0.3s ease both; }
 .serie-ecran-in { display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: center; width: 100%; max-width: 390px; margin: 0 auto; }
 .serie-scene { position: relative; isolation: isolate; width: min(52vw, 196px); aspect-ratio: 316 / 386; }
