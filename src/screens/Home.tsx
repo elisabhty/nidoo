@@ -30,7 +30,7 @@ import type { AventAction } from '../lib/avent'
 import { challengeOfDay, MOODS } from '../lib/data'
 import { demanderInviter, demanderOrganiser } from '../lib/demandes'
 import { attentionsEnAttente } from '../lib/attentions'
-import { feel, select, success, tap } from '../lib/haptic'
+import { feel, select, tap } from '../lib/haptic'
 import { shareInvite } from '../lib/share'
 import { codeValable, voitLeCode } from '../lib/invitation'
 import { homeStories } from '../lib/homeStories'
@@ -535,7 +535,7 @@ export default function Home({ go, ouvrirPublication, active = true }: { go: (t:
         />
       )}
       {sheet?.k === 'serie' && serie && <SerieSheet serie={serie} onClose={() => setSheet(null)} />}
-      {duJour !== null && !sheet && <SerieDuJour gain={duJour.gain} jours={duJour.jours} serie={serie} onClose={() => (success(), setDuJour(null))} />}
+      {duJour !== null && !sheet && <SerieDuJour gain={duJour.gain} jours={duJour.jours} serie={serie} prenom={me.display_name.split(' ')[0]} onClose={() => (tap(), setDuJour(null))} />}
       {sheet?.k === 'question' && <QuestionSheet onClose={() => setSheet(null)} />}
       {sheet?.k === 'photosMaison' && <HousePhotosSheet mode={sheet.mode} index={sheet.index} onClose={() => setSheet(null)} />}
       {sheet?.k === 'defiPhoto' && <ComposeSheet challenge={challengeOfDay()} onClose={() => setSheet(null)} />}
