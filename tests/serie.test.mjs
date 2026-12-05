@@ -1,0 +1,46 @@
+import { test } from 'node:test'
+import { strict as assert } from 'node:assert'
+import { loadTs } from './loadTs.mjs'
+const { serieDe, gainDuJour, prochainPalier, joursDeSuite } = await loadTs('src/lib/serie.ts')
+
+// un samedi midi (5 déc. 2026)
+const maintenant = new Date(2026, 11, 5, 12)
+const il = (j, h = 10) => new Date(2026, 11, 5 - j, h).toISOString()
+
+test('la série : les jours de suite, jusqu’à aujourd’hui ou jusqu’à hier (Elisa, 5 déc.)', () => {
+  // aujourd'hui et les trois jours d'avant, puis un trou
+  let s = serieDe([il(0), il(1), il(1, 20), il(2), il(3), il(5)], maintenant)
+  assert.equal(s.jours, 4)
+  assert.equal(s.aujourdhui, true)
+  assert.equal(s.record, 4)
+  // pas encore aujourd'hui : la série d'hier tient encore
+  s = serieDe([il(1), il(2)], maintenant)
+  assert.equal(s.jours, 2)
+  assert.equal(s.aujourdhui, false)
+  // un jour manqué : on repart
+  s = serieDe([il(0), il(2), il(3), il(4)], maintenant)
+  assert.equal(s.jours, 1)
+  assert.equal(s.reprise, true)
+  assert.equal(s.record, 3)
+  // rien du tout
+  s = serieDe([], maintenant)
+  assert.equal(s.jours, 0)
+  assert.equal(s.record, 0)
+})
+
+test('la semaine va du lundi au dimanche, aujourd’hui marqué', () => {
+  const s = serieDe([il(0), il(4)], maintenant)
+  assert.deepEqual(s.semaine.map((j) => j.lettre), ['Lu', 'Ma', 'Me', 'Je', 'Ve', 'Sa', 'Di'])
+  assert.deepEqual(s.semaine.map((j) => j.fait), [false, true, false, false, false, true, false])
+  assert.equal(s.semaine.findIndex((j) => j.ajd), 5)
+  assert.equal(s.semaine[6].avenir, true)
+})
+
+test('l’étoile du jour grandit avec la série', () => {
+  assert.deepEqual([1, 2, 3, 6, 7, 30].map(gainDuJour), [1, 1, 2, 2, 3, 3])
+  assert.deepEqual(prochainPalier(1), { jours: 3, gain: 2 })
+  assert.deepEqual(prochainPalier(4), { jours: 7, gain: 3 })
+  assert.equal(prochainPalier(7), null)
+  assert.equal(joursDeSuite(1), '1 jour de suite')
+  assert.equal(joursDeSuite(5), '5 jours de suite')
+})

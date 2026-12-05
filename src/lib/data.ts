@@ -124,6 +124,7 @@ export const STAR_REASONS: Record<string, string> = {
   mot: 'a trouvé le mot mystère',
   album: 'a fini un téléphone dessiné',
   avent: 'a ouvert une case du calendrier de l’Avent',
+  jour: 'a pris son étoile du jour',
   ...Object.fromEntries(['carotte', 'salade', 'tournesol', 'tomate', 'fraise', 'citrouille'].map((k) => [`recolte:${k}`, 'a fait une récolte au potager'])),
   ...Object.fromEntries(Object.entries(CARE).map(([k, c]) => [`soin:${k}`, c.done])),
 }

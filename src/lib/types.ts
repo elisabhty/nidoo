@@ -531,6 +531,10 @@ export interface Backend {
   quitPartie(partieId: string): Promise<void>
   motEssai(familyId: string, mot: string): Promise<{ motif: string; trouve: boolean; solution: string | null }>
   motMesEssais(familyId: string): Promise<MotMoi>
+  /** Revenir chaque jour : les moments où ce membre a gagné des étoiles, ces dix dernières semaines (pour sa série). */
+  joursEtoiles(familyId: string, memberId: string): Promise<string[]>
+  /** L'étoile du jour, une fois par jour, en passant à la maison : +1, +2 dès 3 jours de suite, +3 dès 7 (0 si déjà prise). */
+  etoileDuJour(familyId: string): Promise<{ gain: number; serie?: number }>
   /** « À deux, on porte ! » : mes records sur le compte, par niveau (e : étoiles, t : temps). */
   porteRecords(familyId: string, memberId: string): Promise<Record<number, { e: number; t: number }>>
   /** Une partie gagnée : garde le meilleur résultat, et renvoie les étoiles gagnées pour la maison (les nouvelles seulement). */

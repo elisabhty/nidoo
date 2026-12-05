@@ -25,11 +25,12 @@ import { surRituel } from '../lib/rituels'
 import { StarsSheet } from '../components/stars'
 import { Smiley } from '../components/Smiley'
 import { Art, Avatar, choisir, Etoiles, montrerDans } from '../components/ui'
+import { PastilleSerie, SerieDuJour, SerieSheet, useSerie } from '../components/serie'
 import type { AventAction } from '../lib/avent'
 import { challengeOfDay, MOODS } from '../lib/data'
 import { demanderInviter, demanderOrganiser } from '../lib/demandes'
 import { attentionsEnAttente } from '../lib/attentions'
-import { feel, select, tap } from '../lib/haptic'
+import { feel, select, success, tap } from '../lib/haptic'
 import { shareInvite } from '../lib/share'
 import { codeValable, voitLeCode } from '../lib/invitation'
 import { homeStories } from '../lib/homeStories'
@@ -51,6 +52,7 @@ type Open =
   | { k: 'dessin'; to?: string | null; carte?: string; tous?: boolean; depuisAccueil?: boolean }
   | { k: 'dessins'; start?: Drawing }
   | { k: 'etoiles' }
+  | { k: 'serie' }
   | { k: 'decor' }
   | { k: 'question' }
   | { k: 'defiPhoto' }
@@ -115,6 +117,46 @@ export default function Home({ go, ouvrirPublication, active = true }: { go: (t:
   }
   // un rappel touché (la question du soir, la semaine du dimanche) : on l'ouvre
   useEffect(() => surRituel((r) => setSheet({ k: r })), [])
+  // Revenir chaque jour (Elisa, 5 déc., inspirée de Cozy Couples) : la série, et l'étoile du jour, prise toute seule à
+  // la première visite de la maison dans la journée ; le moment s'affiche dès qu'aucune feuille n'est ouverte
+  const serie = useSerie()
+  const [duJour, setDuJour] = useState<{ gain: number; jours: number } | null>(null)
+  const jour = todayKey()
+  useEffect(() => {
+    const cle = `nidoo.jour.${me.id}`
+    try {
+      if (localStorage.getItem(cle) === jour || sessionStorage.getItem(cle) === jour) return
+    } catch {
+      /* rien */
+    }
+    let vivant = true
+    const t = window.setTimeout(() => {
+      api
+        .etoileDuJour(family.id)
+        .then(({ gain, serie: jours }) => {
+          try {
+            localStorage.setItem(cle, jour)
+          } catch {
+            /* rien */
+          }
+          if (!vivant || !gain) return
+          setDuJour({ gain, jours: jours ?? 1 })
+          void reload().catch(() => undefined)
+        })
+        // pas de réseau, ou pas encore en place dans la base : on réessaiera au prochain lancement
+        .catch(() => {
+          try {
+            sessionStorage.setItem(cle, jour)
+          } catch {
+            /* rien */
+          }
+        })
+    }, 900)
+    return () => {
+      vivant = false
+      window.clearTimeout(t)
+    }
+  }, [api, family.id, me.id, jour, reload])
   const { simple } = useConfort()
   const actifs = others.filter((m) => !!m.user_id).length
   // les places de la corde : une photo, ou une place libre là où on en a décroché une
@@ -286,14 +328,17 @@ export default function Home({ go, ouvrirPublication, active = true }: { go: (t:
             </button>
             <p className="nidoo-home-salutation min-w-0 break-words text-note font-semibold text-brume">{greeting()}, {me.display_name}</p>
             <h1 className="nidoo-home-nom min-w-0 break-words font-rond text-titre1 font-extrabold leading-[1.11] tracking-[-0.035em]">{familyLabel(family.name)}</h1>
-            <button
-              type="button"
-              onClick={() => (tap(), setSheet({ k: 'etoiles' }))}
-              className="nidoo-home-etoiles presse flex min-h-11 items-center gap-1 rounded-full bg-[#FFF6DE] px-2.5 font-bold tabular-nums text-[#5F4417]"
-              aria-label={`${family.stars} étoiles. Comment en gagner`}
-            >
-              <Etoiles n={family.stars} />
-            </button>
+            <div className="nidoo-home-etoiles flex items-center gap-1.5">
+              {serie && <PastilleSerie serie={serie} onClick={() => (tap(), setSheet({ k: 'serie' }))} />}
+              <button
+                type="button"
+                onClick={() => (tap(), setSheet({ k: 'etoiles' }))}
+                className="presse flex min-h-11 items-center gap-1 rounded-full bg-[#FFF6DE] px-2.5 font-bold tabular-nums text-[#5F4417]"
+                aria-label={`${family.stars} étoiles. Comment en gagner`}
+              >
+                <Etoiles n={family.stars} />
+              </button>
+            </div>
           </header>
 
           <section className="maison-carte mx-4 mt-[11px]" aria-label="La maison et les proches">
@@ -489,6 +534,8 @@ export default function Home({ go, ouvrirPublication, active = true }: { go: (t:
           onDecorate={() => setSheet({ k: 'decor' })}
         />
       )}
+      {sheet?.k === 'serie' && serie && <SerieSheet serie={serie} onClose={() => setSheet(null)} />}
+      {duJour !== null && !sheet && <SerieDuJour gain={duJour.gain} jours={duJour.jours} serie={serie} onClose={() => (success(), setDuJour(null))} />}
       {sheet?.k === 'question' && <QuestionSheet onClose={() => setSheet(null)} />}
       {sheet?.k === 'photosMaison' && <HousePhotosSheet mode={sheet.mode} index={sheet.index} onClose={() => setSheet(null)} />}
       {sheet?.k === 'defiPhoto' && <ComposeSheet challenge={challengeOfDay()} onClose={() => setSheet(null)} />}

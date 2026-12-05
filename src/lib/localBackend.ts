@@ -151,6 +151,12 @@ function demoDossiers(f: Raw) {
 
 // Mise à niveau des maisons créées avec l'ancienne version des dossiers.
 function migrate(f: Raw, userId: string) {
+  // Revenir chaque jour (5 déc.) : en démo, j'ai déjà quatre jours de suite derrière moi
+  const moi = f.members.find((m) => m.user_id === userId)
+  if (moi && !(f as { serieDemo?: boolean }).serieDemo) {
+    ;(f as { serieDemo?: boolean }).serieDemo = true
+    for (let j = 1; j <= 4; j++) f.starLog.push({ id: uid(), member_id: moi.id, reason: 'humeur', amount: 1, created_at: new Date(Date.now() - j * 864e5).toISOString() })
+  }
   f.pollVotes ??= []
   f.folderMembers ??= []
   f.folderItems ??= []
@@ -1558,6 +1564,23 @@ export function createLocalBackend(): Backend {
       throw new Error('PARTIE_INCONNUE')
     },
     // ───── « À deux, on porte ! » : comme la base (un niveau ne compte que si le précédent est fini, étoiles nouvelles seulement) ─────
+    // ───── Revenir chaque jour, en démo : la même règle que etoile_du_jour ─────
+    async joursEtoiles(fid, memberId) {
+      return fam(fid).starLog.filter((s) => s.member_id === memberId && s.amount > 0).map((s) => s.created_at)
+    },
+    async etoileDuJour(fid) {
+      const f = fam(fid)
+      const me = myId(f)
+      const mes = f.starLog.filter((s) => s.member_id === me && s.amount > 0)
+      if (mes.some((s) => s.reason === 'jour' && todayKey(new Date(s.created_at)) === todayKey())) return { gain: 0 }
+      const faits = new Set(mes.map((s) => todayKey(new Date(s.created_at))))
+      let serie = 1
+      for (let d = new Date(Date.now() - 864e5); faits.has(todayKey(d)); d = new Date(d.getTime() - 864e5)) serie++
+      const gain = serie >= 7 ? 3 : serie >= 3 ? 2 : 1
+      award(f, me, 'jour', gain)
+      save()
+      return { gain, serie }
+    },
     async porteRecords(fid, memberId) {
       return { ...(fam(fid).porte?.[memberId] ?? {}) }
     },

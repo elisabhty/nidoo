@@ -5,8 +5,10 @@ import { CareIcon, HandIcon } from './care'
 import { DoodleIcon } from './drawing'
 import { Ago } from '../lib/util'
 import { Art, Avatar, Btn, Sheet, Nombre } from './ui'
+import { Flamme } from './serie'
 
 const EARN: { icon: ReactNode; label: string; stars: number; limit?: string }[] = [
+  { icon: <Flamme size={30} />, label: 'Passer à la maison', stars: 1, limit: 'une fois par jour · +2 dès 3 jours de suite, +3 dès 7' },
   { icon: <Art name="picto-photo" size={40} />, label: 'Écrire dans le fil familial (message, photo, sticker, sondage)', stars: 3, limit: 'jusqu’à 5 par jour' },
   { icon: <Art name="picto-bulle" size={40} />, label: 'Répondre à la question du jour', stars: 2 },
   { icon: <Art name="humeur-heureux" size={40} />, label: 'Partager mon humeur', stars: 1, limit: 'une fois par jour' },
