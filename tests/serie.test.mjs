@@ -44,3 +44,15 @@ test('l’étoile du jour grandit avec la série', () => {
   assert.equal(joursDeSuite(1), '1 jour de suite')
   assert.equal(joursDeSuite(5), '5 jours de suite')
 })
+
+test('les vidéos de Panda (la flamme du jour, la série complète) existent et se posent sur son dessin', async () => {
+  const { readFileSync, existsSync } = await import('node:fs')
+  const clips = JSON.parse(readFileSync(new URL('../src/lib/clipsPanda.json', import.meta.url)))
+  for (const [nom, c] of Object.entries(clips)) {
+    assert.ok(['jour', 'semaine'].includes(nom), nom)
+    assert.ok(existsSync(new URL(`../public/${c.src}`, import.meta.url)), c.src)
+    const [l, t, w, h] = c.dessin
+    assert.ok(w > 0.3 && w <= 1 && h > 0.3 && h <= 1 && l >= -0.01 && t >= -0.01 && l + w <= 1.01 && t + h <= 1.01, `${nom} : ${c.dessin}`)
+    assert.ok(c.images > 24 && c.fps > 0, nom)
+  }
+})

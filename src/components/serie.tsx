@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { useHome } from '../lib/store'
 import { joursDeSuite, prochainPalier, serieDe, type Serie } from '../lib/serie'
 import { Sheet } from './ui'
+import { ClipPandaJoue, clipPanda, type ClipPanda } from './clipPanda'
 import { coeurs, confettis } from '../lib/fete'
 import { success, tap } from '../lib/haptic'
 import { jouer } from '../lib/sons'
@@ -63,14 +64,18 @@ export function Semaine({ serie }: { serie: Serie }) {
   )
 }
 
-/** Panda qui tient la flamme du jour (sa pose « porte », la flamme dans ses pattes) ; on peut le caresser. */
-function PandaFlamme({ eteinte = false, onCaresse }: { eteinte?: boolean; onCaresse?: () => void }) {
+/** Panda qui tient la flamme du jour (sa pose « porte », la flamme dans ses pattes) ; on peut le caresser. Avec une
+ *  vidéo (clipPanda.tsx) : son dessin arrive, puis la vidéo prend sa place (la flamme s'allume, ou il jongle) et rend la
+ *  main au dessin, la flamme dans les pattes. */
+function PandaFlamme({ eteinte = false, onCaresse, clip = null }: { eteinte?: boolean; onCaresse?: () => void; clip?: { c: ClipPanda; flammeAuDebut: boolean } | null }) {
+  const calme = typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  const [phase, setPhase] = useState<'sans' | 'avant' | 'joue' | 'fondu' | 'apres'>(clip && !calme ? 'avant' : 'sans')
   return (
     <button
       type="button"
       data-calme
       aria-label="Caresser Panda"
-      className="serie-scene"
+      className={`serie-scene ${phase === 'sans' ? '' : `avec-clip clip-${phase} ${clip?.flammeAuDebut ? 'flamme-avant' : ''}`}`}
       onClick={(e) => {
         tap()
         coeurs(e.currentTarget, 8)
@@ -85,6 +90,9 @@ function PandaFlamme({ eteinte = false, onCaresse }: { eteinte?: boolean; onCare
       <span className="serie-tenue">
         <Flamme size={60} eteinte={eteinte} />
       </span>
+      {clip && (phase === 'avant' || phase === 'joue' || phase === 'fondu') && (
+        <ClipPandaJoue clip={clip.c} attente={720} onDebut={() => setPhase('joue')} onFondu={() => setPhase('fondu')} onFin={() => setPhase('apres')} />
+      )}
     </button>
   )
 }
@@ -204,15 +212,27 @@ export function SerieDuJour({ gain, jours, serie: lue, prenom, onClose }: { gain
   const serie = lue && { ...lue, jours, aujourdhui: true, semaine: lue.semaine.map((j) => (j.ajd ? { ...j, fait: true } : j)) }
   const suite = prochainPalier(jours)
   const reste = serie ? serie.semaine.filter((j) => j.avenir).length : 0
+  // la série complète (Elisa, 5 déc. : « une vidéo pour le jour allumé et la série complète ») : toute la semaine du
+  // lundi au dimanche en flammes, ou 7, 14, 21… jours de suite
+  const semaineEnFeu = !!serie && serie.semaine.every((j) => j.fait)
+  const complete = semaineEnFeu || jours % 7 === 0
+  const [clip] = useState(() => {
+    const c = clipPanda(complete ? 'semaine' : 'jour')
+    return c ? { c, flammeAuDebut: complete } : null
+  })
   return (
     <div ref={cadre} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby={titre} className="ob serie-ecran outline-none" onKeyDown={(e) => e.key === 'Escape' && onClose()}>
       <div className="serie-ecran-in">
-        <PandaFlamme onCaresse={() => setMot((m) => m + 1)} />
+        <PandaFlamme clip={clip} onCaresse={() => setMot((m) => m + 1)} />
         <p key={mot} className={`serie-bravo ${mot >= 0 ? 'bulle-rebond' : ''}`} aria-hidden="true">
           {mot >= 0 ? MOTS_DE_PANDA[mot % MOTS_DE_PANDA.length] : `Bravo ${prenom} !`}
         </p>
         <h2 id={titre} className="serie-titre">
-          {jours === 1 ? (
+          {semaineEnFeu ? (
+            <>
+              Ta semaine est <em>en feu</em> !
+            </>
+          ) : jours === 1 ? (
             lue && lue.record > 0 ? (
               <>
                 C’est <em>reparti</em> !
@@ -231,7 +251,7 @@ export function SerieDuJour({ gain, jours, serie: lue, prenom, onClose }: { gain
             </>
           )}
         </h2>
-        <p className="serie-sous">Ta flamme du jour est allumée</p>
+        <p className="serie-sous">{semaineEnFeu ? '7 jours sur 7, bravo !' : complete ? 'Une semaine entière, bravo !' : 'Ta flamme du jour est allumée'}</p>
         {serie && (
           <div className="mt-5">
             <Semaine serie={serie} />

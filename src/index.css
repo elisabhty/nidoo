@@ -1776,6 +1776,14 @@ html.grand-texte .jeux-grille { grid-template-columns: repeat(2, minmax(0, 1fr))
 .serie-carte .serie-scene::before { inset: 22% -30% -4%; }
 /* la flamme de la pastille, à l'accueil : elle danse un peu quand elle est allumée */
 .serie-pastille-flamme { transform-origin: 50% 92%; animation: serieDanse 1.6s ease-in-out infinite; }
+/* avec la vidéo (clipPanda.tsx) : la flamme du dessin attend la fin de la vidéo (pour le jour) ; pendant la vidéo, le
+   dessin s'efface ; après, il revient la flamme déjà allumée, sans rejouer son arrivée */
+.serie-scene.avec-clip.clip-avant:not(.flamme-avant) .serie-tenue { visibility: hidden; }
+.serie-scene.avec-clip.clip-joue .serie-panda, .serie-scene.avec-clip.clip-joue .serie-tenue { visibility: hidden; }
+.serie-scene.avec-clip.clip-avant .serie-tenue svg, .serie-scene.avec-clip.clip-avant .serie-tenue::after,
+.serie-scene.avec-clip.clip-fondu .serie-tenue::after, .serie-scene.avec-clip.clip-apres .serie-tenue::after { animation: none; }
+.serie-scene.avec-clip.clip-fondu .serie-panda, .serie-scene.avec-clip.clip-apres .serie-panda { animation: none; }
+.serie-scene.avec-clip.clip-fondu .serie-tenue svg, .serie-scene.avec-clip.clip-apres .serie-tenue svg { animation: serieDanse 1.5s ease-in-out infinite; }
 @media (max-width: 360px) { .serie-titre { font-size: 28px; } .serie-semaine { gap: 5px; } .serie-semaine i { width: 33px; height: 33px; } }
 @media (max-height: 700px) { .serie-scene { width: min(40vw, 150px); } .serie-carte .serie-scene { width: 96px; } .serie-ok { margin-top: 18px; } }
 @media (prefers-reduced-motion: reduce) {
