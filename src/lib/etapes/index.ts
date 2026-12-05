@@ -193,3 +193,69 @@ export function chrono(ms: number): string {
   const ss = String(s % 60).padStart(2, '0')
   return h ? `${h}:${String(m).padStart(2, '0')}:${ss}` : `${m}:${ss}`
 }
+
+/** Ce qui cuit, pour nommer un minuteur (une relecture du mode cuisine, 5 déc. : il « ne précise pas ce qui est en
+ *  train de cuire ») : « Cuisson des pommes de terre » (et « Pommes de terre », en court) quand l'étape le dit ;
+ *  sinon selon l'attente : « Cuisson au four », « Ça mijote »… */
+const QUOI: Record<Attente['genre'], [string, string]> = {
+  four: ['Cuisson au four', 'Four'],
+  mijote: ['Ça mijote', 'Mijote'],
+  cuit: ['Cuisson', 'Cuisson'],
+  frais: ['Au frais', 'Au frais'],
+  leve: ['La pâte lève', 'Pâte'],
+  repos: ['Repos', 'Repos'],
+}
+const RE_OBJET = /\bcuire\s+(les|le|la|l['’])\s*([^\d,;:.()]+?)(?=\s+(?:épluchée?s?|environ|dans|à|au|aux|en|pendant|sur|avec|ensemble|jusqu|côté|et)\b|\s*\d|[,;:.(]|$)/i
+const DE_ARTICLE: Record<string, string> = { les: 'des ', le: 'du ', la: 'de la ' }
+export function ceQuiCuit(p: Preparation, i: number): { titre: string; court: string } | null {
+  const a = p.attentes[i]
+  if (!a) return null
+  if (a.genre === 'cuit') {
+    const m = RE_OBJET.exec(p.etapes[i])
+    if (m) {
+      const objet = m[2].trim()
+      const art = m[1].toLowerCase()
+      return { titre: `Cuisson ${DE_ARTICLE[art] ?? 'de l’'}${objet}`, court: objet.charAt(0).toUpperCase() + objet.slice(1) }
+    }
+  }
+  const [titre, court] = QUOI[a.genre]
+  return { titre, court }
+}
+
+/** Les ustensiles à sortir à la mise en place (la même relecture : « liste des ustensiles pendant la mise en place »),
+ *  lus dans les étapes : le four et sa température, la poêle, la cocotte, le cuit-vapeur… */
+const USTENSILES: [RegExp, string][] = [
+  [/cuit-vapeur/i, 'Cuit-vapeur'],
+  [/\bpoêle\b/i, 'Poêle'],
+  [/\bcasserole\b/i, 'Casserole'],
+  [/\bcocotte\b/i, 'Cocotte'],
+  [/\bmarmite\b|\bfaitout\b/i, 'Marmite'],
+  [/\bwok\b/i, 'Wok'],
+  [/\bsaladier\b/i, 'Saladier'],
+  [/\bplat\b/i, 'Plat'],
+  [/\b(?:un|le|du|au|ton) moule\b|\bmoule à\b|\bdémoule/i, 'Moule'],
+  [/\bramequins?\b/i, 'Ramequins'],
+  [/\bplaque\b/i, 'Plaque du four'],
+  [/papier cuisson/i, 'Papier cuisson'],
+  [/\bfouet\b|\bfouette/i, 'Fouet'],
+  [/\bbatteur\b|en neige/i, 'Batteur'],
+  [/\bmixe\b|\bmixeur\b|\bblender\b|\bmixe-/i, 'Mixeur'],
+  [/\brâpe\b|\brâpe-/i, 'Râpe'],
+  [/\bpassoire\b|(?:^|[\s,;'’])égoutte/i, 'Passoire'],
+  [/rouleau à pâtisserie|\babaisse\b/i, 'Rouleau à pâtisserie'],
+  [/\bthermomètre\b/i, 'Thermomètre'],
+  [/\bcaquelon\b/i, 'Caquelon'],
+  [/\bfriteuse\b/i, 'Friteuse'],
+  [/\bbarbecue\b|\bplancha\b/i, 'Barbecue ou plancha'],
+  [/\bcuit-?œufs?\b/i, 'Cuit-œufs'],
+  [/\bpoche à douille\b/i, 'Poche à douille'],
+  [/\bmoulin à légumes\b|presse-purée/i, 'Presse-purée'],
+]
+export function ustensilesDe(p: Preparation): string[] {
+  const tout = p.etapes.join(' ')
+  const liste: string[] = []
+  const four = fourDe(p)
+  if (four || /\bfour\b|enfourne|gratine|fais rôtir/i.test(tout)) liste.push(four ? `Four ${four} °C` : 'Four')
+  for (const [re, nom] of USTENSILES) if (re.test(tout) && !liste.includes(nom)) liste.push(nom)
+  return liste
+}

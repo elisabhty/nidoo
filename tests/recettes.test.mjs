@@ -455,3 +455,41 @@ test('les cuillères se disent en cuillères, pas en centilitres (Elisa, 5 déc.
     if (ing?.unit === 'cas' || ing?.unit === 'cac') assert.match(l.besoin, /cuillères? à (soupe|café)$/, `${x.id} ${l.nom} : ${l.besoin}`)
   }
 })
+
+test('le mode cuisine dit les quantités en clair : « 1,25 kg de pommes de terre », « 2,5 oignons », « 1 oignon » (relecture du 5 déc.)', async () => {
+  const { enClair, qteAcote, auNombre } = await loadTs('src/lib/recettes.ts')
+  const t = lignesDe(r('W07'), 5).lignes
+  const dit = (nom) => { const c = enClair(ligne({ lignes: t }, nom)); return `${c.qte} ${c.reste}` }
+  assert.equal(dit('Pommes de terre'), '1,25 kg de pommes de terre')
+  assert.equal(dit('Reblochon'), '1,5 reblochon')
+  assert.equal(dit('Oignons'), '2,5 oignons')
+  assert.equal(qteAcote(ligne({ lignes: t }, 'Oignons')), '2,5')
+  assert.equal(auNombre('Oignons', 1), 'oignon')
+  assert.equal(auNombre('Poireaux', 1), 'poireau')
+  assert.equal(auNombre('Steak haché', 6), 'steaks hachés')
+  assert.equal(auNombre('Saumon', 3), 'pavés de saumon')
+  assert.equal(auNombre('Saucisses de Toulouse', 1), 'saucisse de Toulouse')
+  assert.equal(auNombre('Céleri', 1), null)
+  // « d'huile », « de haricots »
+  for (const x of LES_RECETTES) for (const l of lignesDe(x, 4).lignes) {
+    const c = enClair(l)
+    if (!c) continue
+    assert.doesNotMatch(c.reste, /^de [aeiouœéèêâîô]/i, `${x.id} : ${c.qte} ${c.reste}`)
+    assert.doesNotMatch(`${c.qte} ${c.reste}`, /pièces? de (?!céleri|pak)/, `${x.id} : ${c.qte} ${c.reste}`)
+  }
+})
+
+test('un minuteur dit ce qui cuit, et la mise en place les ustensiles (relecture du 5 déc.)', async () => {
+  const { preparationDe, ceQuiCuit, ustensilesDe } = await loadTs('src/lib/etapes/index.ts')
+  const p = preparationDe('W07')
+  assert.deepEqual(ceQuiCuit(p, 0), { titre: 'Cuisson des pommes de terre', court: 'Pommes de terre' })
+  assert.equal(ceQuiCuit(p, 4).titre, 'Cuisson au four')
+  assert.deepEqual(ustensilesDe(p), ['Four 200 °C', 'Cuit-vapeur', 'Poêle', 'Plat'])
+  // les moules-frites n'ont pas de moule à gâteau
+  assert.ok(!ustensilesDe(preparationDe('W11')).includes('Moule'))
+  for (const x of LES_RECETTES) {
+    const q = preparationDe(x.id)
+    if (!q) continue
+    q.attentes.forEach((a, i) => a && assert.ok(ceQuiCuit(q, i).titre.length < 40, `${x.id} ${i}`))
+  }
+})

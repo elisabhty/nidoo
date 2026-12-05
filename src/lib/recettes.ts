@@ -301,6 +301,73 @@ export function ligneDe(ing: Ingredient, parts: number, convives: number): Ligne
   return { nom: ing.nom, besoin, qte, achat, coche: !peu, placard: !!peu }
 }
 
+// ───────── Les quantités en clair (le mode cuisine, une relecture UX, 5 déc. : « Oignons · 1 pièce », non : « 1 oignon ») ─────────
+
+// les noms qui ne changent pas au singulier
+const INVARIABLES = new Set(['noix', 'pois', 'radis', 'ananas', 'anchois', 'maïs', 'cassis', 'jus', 'riz', 'brebis', 'os', 'merguez', 'pak'])
+// les h aspirés : « de haricots », pas « d'haricots »
+const H_ASPIRE = /^(haricot|hareng|hachis|homard|houmous|hampe|harissa)/
+// ce que le mot seul dirait mal : un adjectif qui s'accorde, une pièce qui est une portion (le saumon : un pavé) ;
+// null : on garde « 1 pièce de céleri » (branche ou boule, on ne sait pas)
+const FORMES: Record<string, [string, string] | null> = {
+  'Steak haché': ['steak haché', 'steaks hachés'],
+  'Patate douce': ['patate douce', 'patates douces'],
+  'Oignons nouveaux': ['oignon nouveau', 'oignons nouveaux'],
+  'Oignon rouge': ['oignon rouge', 'oignons rouges'],
+  'Poulet entier': ['poulet entier', 'poulets entiers'],
+  'Citron vert': ['citron vert', 'citrons verts'],
+  'Citron confit': ['citron confit', 'citrons confits'],
+  Chou: ['chou', 'choux'],
+  'Chou rouge': ['chou rouge', 'choux rouges'],
+  'Chou vert': ['chou vert', 'choux verts'],
+  'Chou-fleur': ['chou-fleur', 'choux-fleurs'],
+  'Saucisses fumées': ['saucisse fumée', 'saucisses fumées'],
+  'Bananes plantains': ['banane plantain', 'bananes plantains'],
+  'Pain pita': ['pain pita', 'pains pita'],
+  'Pains burger': ['pain burger', 'pains burger'],
+  'Biscuits cuillère': ['biscuit cuillère', 'biscuits cuillère'],
+  Saumon: ['pavé de saumon', 'pavés de saumon'],
+  Cabillaud: ['dos de cabillaud', 'dos de cabillaud'],
+  Vanille: ['gousse de vanille', 'gousses de vanille'],
+  'Levure boulangère': ['sachet de levure boulangère', 'sachets de levure boulangère'],
+  'Confit de canard': ['cuisse de canard confite', 'cuisses de canard confites'],
+  Céleri: null,
+}
+/** « 1 oignon », « 2,5 oignons », « 1,5 reblochon », « 3 saucisses de Toulouse » ; null si le nom seul dirait mal */
+export function auNombre(nom: string, n: number): string | null {
+  if (nom in FORMES) return FORMES[nom] ? FORMES[nom]![n >= 2 ? 1 : 0] : null
+  const bas = nom.charAt(0).toLowerCase() + nom.slice(1)
+  const [mot, ...reste] = bas.split(' ')
+  // un adjectif qu'on ne connaît pas : on n'y touche pas
+  if (reste.length && !/^(de|d’|d'|à|au|aux|en)$/.test(reste[0])) return null
+  const suite = reste.length ? ` ${reste.join(' ')}` : ''
+  if (INVARIABLES.has(mot)) return bas
+  if (n < 2) {
+    if (/eaux$/.test(mot)) return mot.slice(0, -1) + suite
+    if (/oux$/.test(mot)) return mot.slice(0, -1) + suite
+    if (/[^s]s$/.test(mot)) return mot.slice(0, -1) + suite
+    return bas
+  }
+  if (/[sxz]$/.test(mot)) return bas
+  return `${mot}${/(eau|eu)$/.test(mot) ? 'x' : 's'}${suite}`
+}
+/** « de pommes de terre », « d’huile », « de haricots verts » */
+export function deNom(nom: string): string {
+  const bas = nom.charAt(0).toLowerCase() + nom.slice(1)
+  return /^[aeiouyâàéèêîïôœh]/i.test(bas) && !H_ASPIRE.test(bas) ? `d’${bas}` : `de ${bas}`
+}
+/** Une quantité dite comme on la dit : `qte` en gras, puis le reste (« 1,25 kg » « de pommes de terre » ; « 1,5 »
+ *  « reblochon » ; « 3 » « œufs »). Rien si la ligne n'a pas de quantité. */
+export function enClair(l: Ligne): { qte: string; reste: string } | null {
+  if (!l.besoin) return null
+  const piece = /^(\d+(?:,\d+)?) pièces?$/.exec(l.besoin)
+  const dit = piece && auNombre(l.nom, Number(piece[1].replace(',', '.')))
+  if (dit) return { qte: piece![1], reste: dit }
+  return { qte: l.besoin, reste: deNom(l.nom) }
+}
+/** Dans une liste où le nom est déjà écrit à gauche : « 1,5 » plutôt que « 1,5 pièce ». */
+export const qteAcote = (l: Ligne): string => (auNombre(l.nom, 1) ? l.besoin.replace(/^(\d+(?:,\d+)?) pièces?$/, '$1') : l.besoin)
+
 /** Toute la recette pour tant de personnes ; `ratio` : parts d'adulte par personne (les enfants mangent moins). */
 export function lignesDe(r: Recette, personnes: number, ratio = 1): { lignes: Ligne[]; plats: number | null } {
   if (r.parts) {
