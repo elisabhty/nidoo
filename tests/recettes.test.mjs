@@ -442,3 +442,16 @@ test('« Le petit + Nidoo » apporte une vraie info en plus : il ne redit pas so
     }
   }
 })
+
+test('les cuillères se disent en cuillères, pas en centilitres (Elisa, 5 déc. : « Graines de chia — 2 cl »)', async () => {
+  const { cuilleres } = await loadTs('src/lib/recettes.ts')
+  assert.equal(cuilleres(1, 'cas'), '1 cuillère à soupe')
+  assert.equal(cuilleres(1.5, 'cac'), '1,5 cuillère à café')
+  assert.equal(cuilleres(4, 'cas'), '4 cuillères à soupe')
+  const skyr = lignesDe(r('EQ04'), 4).lignes.find((l) => l.nom === 'Graines de chia')
+  assert.equal(skyr.besoin, '4 cuillères à café')
+  for (const x of LES_RECETTES) for (const l of lignesDe(x, 4).lignes) {
+    const ing = x.ingredients.find((i) => i.nom === l.nom)
+    if (ing?.unit === 'cas' || ing?.unit === 'cac') assert.match(l.besoin, /cuillères? à (soupe|café)$/, `${x.id} ${l.nom} : ${l.besoin}`)
+  }
+})

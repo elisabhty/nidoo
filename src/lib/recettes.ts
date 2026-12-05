@@ -190,7 +190,8 @@ const nb = (n: number) => String(Math.round(n * 100) / 100).replace('.', ',')
 export function fraction(n: number): string {
   return nb(n)
 }
-const pluriel = (n: number, mot: string, motPluriel = `${mot}s`) => `${nb(n)} ${n > 1 ? motPluriel : mot}`
+// le pluriel à partir de 2 (« 1,5 pièce », « 2 pièces »)
+const pluriel = (n: number, mot: string, motPluriel = `${mot}s`) => `${nb(n)} ${n >= 2 ? motPluriel : mot}`
 /** En grammes, centilitres ou pièces. */
 function versBase(qty: number, unit: Unite): { n: number; dim: 'g' | 'cl' | 'pce' | 'tranche' | 'gousse' } {
   switch (unit) {
@@ -216,6 +217,11 @@ function versBase(qty: number, unit: Unite): { n: number; dim: 'g' | 'cl' | 'pce
       return { n: qty, dim: 'pce' }
   }
 }
+/** « 1 cuillère à soupe », « 1,5 cuillère à café », « 4 cuillères à soupe » (à la demi-cuillère près) */
+export function cuilleres(n: number, unit: 'cas' | 'cac'): string {
+  const a = Math.max(0.5, Math.round(n * 2) / 2)
+  return `${nb(a)} ${a >= 2 ? 'cuillères' : 'cuillère'} à ${unit === 'cas' ? 'soupe' : 'café'}`
+}
 function texteBesoin(n: number, dim: string, unit: Unite): string {
   if (dim === 'g') return n >= 1000 ? `${nb(n / 1000)} kg` : `${Math.round(n)} g`
   if (dim === 'cl') return n >= 100 ? `${nb(n / 100)} L` : `${nb(Math.round(n * 10) / 10)} cl`
@@ -223,7 +229,7 @@ function texteBesoin(n: number, dim: string, unit: Unite): string {
   if (dim === 'gousse') return pluriel(Math.ceil(n), 'gousse')
   const mot = unit === 'rouleau' ? ['rouleau', 'rouleaux'] : unit === 'boule' ? ['boule', 'boules'] : unit === 'pot' ? ['pot', 'pots'] : unit === 'botte' ? ['botte', 'bottes'] : ['pièce', 'pièces']
   const arrondi = Math.ceil(n * 2) / 2
-  return `${fraction(arrondi)} ${arrondi > 1 ? mot[1] : mot[0]}`
+  return `${fraction(arrondi)} ${arrondi >= 2 ? mot[1] : mot[0]}`
 }
 const plafond = (x: number, pas: number) => Math.max(pas, Math.ceil(x / pas - 1e-9) * pas)
 
@@ -248,7 +254,8 @@ export function ligneDe(ing: Ingredient, parts: number, convives: number): Ligne
   const f = fiche(ing.nom)
   if (ing.qty === undefined || !ing.unit) return { nom: ing.nom, besoin: '', qte: '', achat: '', coche: !ing.placard, placard: !!ing.placard }
   const brut = versBase(ing.qty * (ing.parTete ? convives : parts), ing.unit)
-  const besoin = texteBesoin(brut.n, brut.dim, ing.unit)
+  // en cuillères, ça se dit en cuillères (Elisa, 5 déc. : « Graines de chia — 2 cl », non : « 4 cuillères à café »)
+  const besoin = ing.unit === 'cas' || ing.unit === 'cac' ? cuilleres(ing.qty * (ing.parTete ? convives : parts), ing.unit) : texteBesoin(brut.n, brut.dim, ing.unit)
   // les produits de placard : sans quantité (on vérifie qu'il en reste)
   if (ing.placard) return { nom: ing.nom, besoin, qte: '', achat: '', coche: false, placard: true }
   // un peu de beurre, de lait, un ou deux œufs : on en a sûrement
