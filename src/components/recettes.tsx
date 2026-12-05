@@ -1,5 +1,5 @@
 import { Baby, BellRing, Bookmark, Check, CheckCheck, ChefHat, ChevronDown, ChevronLeft, ChevronRight, CircleAlert, Clock, Flame, Hourglass, ListChecks, ListOrdered, Minus, Pause, Play, Plus, Search, SlidersHorizontal, Split, Timer, UserPlus, Users, Volume2, VolumeX, X } from 'lucide-react'
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { choc, select, success, tap } from '../lib/haptic'
 import { lookOf } from '../lib/look'
 import { memeArticle, moinsUn, plusUn, qteLisible } from '../lib/courses'
@@ -211,6 +211,14 @@ function BarreMinuteur({ cle, fond = false }: { cle: string; fond?: boolean }) {
 const EMOJI_ATTENTE: Record<Attente['genre'], string> = { mijote: '🍲', four: '🔥', cuit: '♨️', frais: '❄️', leve: '🍞', repos: '⏳' }
 const LIBELLE_PASSIF = { mijote: 'Ça mijote', four: 'Au four', cuit: 'Ça cuit' }
 const LIBELLE_PAUSE: Record<Attente['genre'], string> = { mijote: 'ça mijote', four: 'au four', cuit: 'ça cuit', frais: 'au frais', leve: 'la pâte lève', repos: 'ça repose' }
+/** Plusieurs étapes à la fois (une relecture UX, 5 déc. : « Pendant la cuisson » plutôt que « En même temps ») : quand
+ *  la première attend (ça cuit, ça mijote, au four…), les suivantes se font pendant ce temps-là, et on le dit entre
+ *  elles ; sinon, « En même temps », en tête. */
+const LIBELLE_PENDANT: Record<Attente['genre'], string> = { cuit: 'Pendant la cuisson', mijote: 'Pendant que ça mijote', four: 'Pendant que c’est au four', frais: 'Pendant que c’est au frais', leve: 'Pendant que la pâte lève', repos: 'Pendant le repos' }
+const pendantDe = (prep: Preparation, b: number[]): string | null => {
+  const a = b.length > 1 ? prep.attentes[b[0]] : null
+  return a ? LIBELLE_PENDANT[a.genre] : null
+}
 /** une pause (M2) : une attente seule, au texte court — rien à faire, la marmite s'en occupe */
 const estPause = (prep: Preparation, i: number) => {
   const a = prep.attentes[i]
@@ -236,14 +244,22 @@ function Etapes({ recette, prep, faites, basculer, astuces, aide }: { recette: R
   // les astuces d'une étape, sous son texte
   const sous = (i: number) => astuces.some((x) => x.etape === i)
   const lesAstuces = (i: number) => astuces.filter((x) => x.etape === i).map((x, n) => <CarteAstuce key={n} astuce={x} aide={aide} />)
-  const rond = (i: number) => {
+  // le numéro de l'étape, à gauche ; à droite, sa case à cocher (une relecture UX, 5 déc. : « afficher directement une
+  // case à cocher sur chaque étape » plutôt que « Touche une étape quand elle est faite » tout en bas)
+  const rond = (i: number) => (
+    <span className={`relative z-10 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-neutre text-note font-extrabold tabular-nums transition-colors duration-200 ${faites.includes(i) ? 'text-brume' : 'text-encre'}`}>
+      {numeros[i]}
+    </span>
+  )
+  const caseACocher = (i: number) => {
     const faite = faites.includes(i)
     return (
       <span
         key={String(faite)}
-        className={`relative z-10 flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-note font-extrabold tabular-nums transition-colors duration-200 ${faite ? 'coche-saut bg-teinte text-white' : 'bg-neutre text-encre'}`}
+        className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 transition-colors duration-200 ${faite ? 'coche-saut border-teinte bg-teinte text-white' : 'border-[#CFCBDB] bg-carte'}`}
+        aria-hidden="true"
       >
-        {faite ? <Check size={14} strokeWidth={3.2} /> : numeros[i]}
+        {faite && <Check size={13} strokeWidth={3.4} />}
       </span>
     )
   }
@@ -255,6 +271,7 @@ function Etapes({ recette, prep, faites, basculer, astuces, aide }: { recette: R
       <button type="button" aria-pressed={faite} onClick={() => basculer(i)} className={`presse flex w-full items-start gap-3 text-left ${a || feux.length || sous(i) ? '' : extra}`}>
         {rond(i)}
         <span className={`min-w-0 flex-1 pt-0.5 text-corps leading-snug transition-colors duration-300 ${faite ? 'text-brume' : 'text-encre'}`}>{avecTemps(prep.etapes[i])}</span>
+        {caseACocher(i)}
       </button>
     )
     if (!a && !feux.length && !sous(i)) return bouton
@@ -335,7 +352,7 @@ function Etapes({ recette, prep, faites, basculer, astuces, aide }: { recette: R
       )}
       {blocs.map((b) =>
         b.length === 1 ? (
-          <li key={b[0]}>
+          <li key={b[0]} data-etape-fiche={b[0]}>
             {estPause(prep, b[0]) ? (
               <>
                 {pause(b[0])}
@@ -346,21 +363,31 @@ function Etapes({ recette, prep, faites, basculer, astuces, aide }: { recette: R
             )}
           </li>
         ) : (
-          <li key={b[0]} className={`${carte} px-3.5 pb-1 pt-2.5`} aria-label="En même temps">
-            <p className="mb-1 flex items-center gap-1.5 text-mini font-semibold text-brume">
-              <Split size={13} strokeWidth={2.6} aria-hidden="true" />
-              En même temps
-            </p>
-            {b.map((i, n) => (
-              <div key={i} className="relative">
-                {n < b.length - 1 && <span className="absolute -bottom-4 left-[13px] top-9 w-0.5 rounded-full bg-[#E3DFEB]" aria-hidden="true" />}
-                {ligne(i, `py-2.5 ${n ? 'border-t border-trait' : ''}`)}
-              </div>
-            ))}
+          <li key={b[0]} className={`${carte} px-3.5 pb-1 ${pendantDe(prep, b) ? 'pt-1' : 'pt-2.5'}`} aria-label={pendantDe(prep, b) ?? 'En même temps'}>
+            {!pendantDe(prep, b) && (
+              <p className="mb-1 flex items-center gap-1.5 text-mini font-semibold text-brume">
+                <Split size={13} strokeWidth={2.6} aria-hidden="true" />
+                En même temps
+              </p>
+            )}
+            {b.map((i, n) => {
+              const pendant = n === 1 ? pendantDe(prep, b) : null
+              return (
+                <div key={i} className="relative" data-etape-fiche={i}>
+                  {pendant && (
+                    <p className="flex items-center gap-1.5 border-t border-trait pb-0.5 pt-2.5 text-mini font-semibold text-teinte-fonce">
+                      <Split size={13} strokeWidth={2.6} aria-hidden="true" />
+                      {pendant}
+                    </p>
+                  )}
+                  {n < b.length - 1 && !(n === 0 && pendantDe(prep, b)) && <span className="absolute -bottom-4 left-[13px] top-9 w-0.5 rounded-full bg-[#E3DFEB]" aria-hidden="true" />}
+                  {ligne(i, `py-2.5 ${n && !pendant ? 'border-t border-trait' : ''}`)}
+                </div>
+              )
+            })}
           </li>
         ),
       )}
-      <li className="px-1 pt-1 text-mini text-brume">Touche une étape quand elle est faite.</li>
     </ol>
   )
 }
@@ -513,6 +540,80 @@ function MinuteursEnCours({ recette, prep, aller, ici, avant }: { recette: Recet
   )
 }
 
+/** Les minuteurs qui tournent, au-dessus du bouton principal de la fiche (une relecture UX, 5 déc. : « continuer à
+ *  consulter la recette sans perdre de vue la cuisson en cours ») : toujours là pendant qu'on fait défiler ; un toucher
+ *  ramène à l'étape, le bouton rond met en pause ou reprend, et « C'est prêt » s'arrête d'un toucher. */
+function MinuteursFlottants({ recette, prep }: { recette: Recette; prep: Preparation }) {
+  const tous = useMinuteurs()
+  const cles = Object.keys(tous)
+    .filter((k) => k.startsWith(`${recette.id}:`) && prep.attentes[Number(k.split(':')[1])])
+    .sort((a, b) => resteDe(tous[a]) - resteDe(tous[b]))
+  const tourne = cles.some((k) => tous[k].reste === undefined && tous[k].fin > Date.now())
+  const [, setTic] = useState(0)
+  useEffect(() => {
+    if (!tourne) return
+    const t = window.setInterval(() => setTic((n) => n + 1), 1000)
+    return () => window.clearInterval(t)
+  }, [tourne])
+  if (!cles.length) return null
+  const numeros = numerosDe(prep)
+  const titre = `${recette.emoji} ${recette.nom}`
+  const allerA = (i: number) => {
+    const el = [...document.querySelectorAll<HTMLElement>(`[data-etape-fiche="${i}"]`)].pop()
+    el?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' })
+  }
+  return (
+    <div className="mb-2.5 flex flex-col gap-1.5">
+      {cles.map((k) => {
+        const i = Number(k.split(':')[1])
+        const m = tous[k]
+        const a = prep.attentes[i]!
+        const r = resteDe(m)
+        const enPause = m.reste !== undefined
+        const fini = !enPause && r <= 0
+        const nom = LIBELLE_PAUSE[a.genre].charAt(0).toUpperCase() + LIBELLE_PAUSE[a.genre].slice(1)
+        const annonce = `C’est l’heure : ${a.libelle.replace(/\s/g, ' ')} se sont écoulées.`
+        return (
+          <div key={k} className={`minuteur-entre flex items-center gap-2 rounded-[18px] py-1.5 pl-1.5 pr-1.5 shadow-carte ${fini ? 'minuteur-fini bg-teinte-doux' : 'bg-carte'}`}>
+            <button
+              type="button"
+              onClick={() => (select(), allerA(i))}
+              aria-label={`${nom}${numeros[i] ? `, étape ${numeros[i]}` : ''} : ${fini ? 'c’est prêt' : `${chrono(r)} restantes${enPause ? ', en pause' : ''}`}. Voir l’étape`}
+              className="presse flex min-w-0 flex-1 items-center gap-2.5 text-left"
+            >
+              <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-[19px] ${fini ? 'bg-teinte text-white' : 'bg-teinte-doux'}`} aria-hidden="true">
+                {fini ? <BellRing size={17} strokeWidth={2.6} /> : EMOJI_ATTENTE[a.genre]}
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-note font-bold text-encre">
+                  {nom}
+                  {numeros[i] ? ` · étape ${numeros[i]}` : ''}
+                </span>
+                <span className="block text-mini text-brume">{fini ? 'C’est prêt !' : enPause ? 'En pause' : 'En cours'}</span>
+              </span>
+              {!fini && <span className={`font-rond text-titre2 tabular-nums ${enPause ? 'text-brume' : 'text-teinte'}`}>{chrono(r)}</span>}
+            </button>
+            {fini ? (
+              <button type="button" onClick={() => (tap(), arreter(k))} className="presse cible h-10 shrink-0 rounded-full bg-teinte px-4 text-note font-bold text-white">
+                OK
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => (select(), enPause ? reprendre(k, titre, annonce) : mettreEnPause(k))}
+                aria-label={enPause ? 'Reprendre le minuteur' : 'Mettre le minuteur en pause'}
+                className="presse cible flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-teinte-doux text-teinte-fonce"
+              >
+                {enPause ? <Play size={15} strokeWidth={3} className="ml-0.5 fill-current" /> : <Pause size={15} strokeWidth={3} className="fill-current" />}
+              </button>
+            )}
+          </div>
+        )
+      })}
+    </div>
+  )
+}
+
 /** Un minuteur de la recette arrive au bout pendant qu'on cuisine, même si l'on est sur une autre étape : le mode
  *  cuisine le fait sentir (une vibration) et le dit à voix haute si la voix est allumée. Ne dessine rien. */
 function Sonnerie({ id, quand }: { id: string; quand: (etape: number) => void }) {
@@ -623,7 +724,7 @@ function PlanCuisine({ recette, prep, blocs, numeros, page, faites, lignes, pers
                       {b.length > 1 ? (
                         <span className="flex items-center gap-1.5">
                           <Split size={13} strokeWidth={2.6} aria-hidden="true" />
-                          En même temps
+                          {pendantDe(prep, b) ?? 'En même temps'}
                         </span>
                       ) : (
                         <span />
@@ -724,7 +825,7 @@ function ModeCuisine({ recette, prep, lignes, personnes, faites, cocher, bascule
         if (prep.attentes[i] && estPause(prep, i)) return `${prep.attentes[i]!.sans} Pendant ${prep.attentes[i]!.libelle}.`
         return prep.etapes[i] + dosesDites(parEtape.get(i) ?? [])
       })
-      .join(' En même temps : ')
+      .reduce((tout, t, n) => (n ? `${tout} ${n === 1 && pendantDe(prep, blocs[p]) ? `${pendantDe(prep, blocs[p])} :` : 'En même temps :'} ${t}` : t), '')
   }
   const taire = () => {
     tour.current++
@@ -1031,7 +1132,7 @@ function ModeCuisine({ recette, prep, lignes, personnes, faites, cocher, bascule
             ) : (
               // une étape (ou plusieurs en même temps), en grand : chacune avec ses quantités, son feu, son minuteur
               <div className="flex flex-col gap-7">
-                {b!.length > 1 && (
+                {b!.length > 1 && !pendantDe(prep, b!) && (
                   <p className="-mb-2.5 flex items-center gap-1.5 text-sous font-semibold text-brume">
                     <Split size={15} strokeWidth={2.6} aria-hidden="true" />
                     En même temps
@@ -1045,9 +1146,17 @@ function ModeCuisine({ recette, prep, lignes, personnes, faites, cocher, bascule
                   const feux = prep.feux[i]
                   const ings = ingredients.get(i) ?? []
                   const tips = astuces.filter((x) => x.etape === i)
+                  const pendant = n === 1 ? pendantDe(prep, b!) : null
                   return (
-                    <div key={i} data-etape={numeros[i] || undefined} className="relative flex items-start gap-4">
-                      {n < b!.length - 1 && <span className="absolute -bottom-[22px] left-[21px] top-[50px] w-0.5 rounded-full bg-[#E3DFEB]" aria-hidden="true" />}
+                    <Fragment key={i}>
+                    {pendant && (
+                      <p className="-mb-2.5 flex items-center gap-1.5 text-sous font-semibold text-teinte-fonce">
+                        <Split size={15} strokeWidth={2.6} aria-hidden="true" />
+                        {pendant}
+                      </p>
+                    )}
+                    <div data-etape={numeros[i] || undefined} className="relative flex items-start gap-4">
+                      {n < b!.length - 1 && !(n === 0 && pendantDe(prep, b!)) && <span className="absolute -bottom-[22px] left-[21px] top-[50px] w-0.5 rounded-full bg-[#E3DFEB]" aria-hidden="true" />}
                       <button
                         type="button"
                         aria-pressed={faite}
@@ -1087,6 +1196,7 @@ function ModeCuisine({ recette, prep, lignes, personnes, faites, cocher, bascule
                         )}
                       </div>
                     </div>
+                    </Fragment>
                   )
                 })}
                 {/* à plusieurs sur la page : les étapes d'abord (on doit toutes les voir), leurs astuces ensuite */}
@@ -1502,10 +1612,14 @@ export function RecetteSheet({ recette, onClose, onAjouter, onAjouterUn, dejaDan
       onClose={onClose}
       footer={
         onglet === 'preparation' && prep ? (
-          // sur la préparation, le bouton principal lance le mode cuisine (Elisa, 2 déc. : « UI UX au max »)
-          <Btn onClick={() => (select(), setCuisine(true))}>
-            <ChefHat size={19} strokeWidth={2.6} /> {faites.length && faites.length < prep.etapes.length ? 'Reprendre en mode cuisine' : 'Cuisiner pas à pas'}
-          </Btn>
+          // sur la préparation, le bouton principal lance le mode cuisine (Elisa, 2 déc. : « UI UX au max ») ; au-dessus,
+          // les minuteurs qui tournent
+          <>
+            <MinuteursFlottants recette={recette} prep={prep} />
+            <Btn onClick={() => (select(), setCuisine(true))}>
+              <ChefHat size={19} strokeWidth={2.6} /> {faites.length && faites.length < prep.etapes.length ? 'Reprendre en mode cuisine' : 'Cuisiner pas à pas'}
+            </Btn>
+          </>
         ) : (
           <Btn onClick={() => onAjouter(choisies.map((l) => ({ nom: l.nom, qte: qteDe(l) })))} disabled={!choisies.length}>
             <Plus size={18} strokeWidth={2.8} /> {choisies.length ? <span>Ajouter à mes courses (<span key={choisies.length} className="anim-pop inline-block">{choisies.length}</span>)</span> : 'Rien à ajouter'}

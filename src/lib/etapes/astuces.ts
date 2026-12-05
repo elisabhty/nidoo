@@ -3,7 +3,9 @@
 // celui du document « Nidoo — Le petit + Nidoo » qu'Elisa a relu (222 recettes, 302 astuces, 11 de tous les jours),
 // accroché à l'étape qu'il concerne. Les catégories et les ingrédients en plus viennent de son annexe : les
 // catégories ne s'affichent pas. Quelques retouches pour coller aux étapes (durées, températures), et les astuces
-// que l'étape dit déjà mot pour mot sont laissées de côté.
+// que l'étape dit déjà mot pour mot sont laissées de côté. Le 5 déc. (une relecture UX : « le petit + Nidoo répète
+// quasiment l'étape 3, il doit apporter une véritable information »), 13 astuces qui redisaient leur étape sont
+// remplacées par une vraie info en plus (la muscade du parmentier, le reblochon fermier…) ; un test y veille.
 //
 // Une recette : « # id », puis une astuce par ligne : « ancre | catégorie | texte | ingrédients à ajouter ».
 //   ancre : un bout du texte de l'étape (le premier qui le contient) ; « ^ » la première étape, « $ » la dernière
@@ -37,7 +39,7 @@ hors du feu | R | Hors du feu, incorpore les œufs et le parmesan aux pâtes ave
 lardons | G | Commence la cuisson des lardons dans une poêle froide et conserve un peu de leur gras pour donner du goût aux pâtes.
 
 # Q03
-pâtes | T | Fais cuire tes pâtes 2 minutes de moins que le temps indiqué : elles termineront leur cuisson au four !
+couvre de fromage | T | Mélange une poignée de fromage râpé directement aux pâtes et garde le reste pour le dessus : le gratin sera fondant à cœur.
 crème | G | Une cuillère à café de moutarde dans la crème suffit à relever le gratin tout en douceur. | Moutarde
 
 # Q04
@@ -239,7 +241,7 @@ $ | =U10
 $ | =U10
 
 # W07
-reblochon | T | Coupe le reblochon en deux dans l'épaisseur, puis dispose-le croûte vers le haut pour un gratin généreux.
+reblochon | G | Choisis un reblochon fermier, reconnaissable à sa pastille verte : il est plus fondant et plus parfumé.
 pommes de terre | R | Fais précuire des pommes de terre à chair ferme avec leur peau pour qu'elles gardent leur forme.
 
 # W08
@@ -255,7 +257,7 @@ choucroute | G | Si le chou est trop acide, rince-le une fois avant de le cuisin
 
 # W11
 moules | S | Avant cuisson, élimine les moules cassées ou ouvertes qui ne se referment pas lorsqu'on les tapote.
-vin blanc | C | Fais cuire les moules à couvert et à feu vif en secouant la cocotte, jusqu'à ce qu'elles soient ouvertes et cuites.
+Fais fondre le beurre | G | Ajoute une branche de thym et une feuille de laurier avec les échalotes pour parfumer le jus des moules. | Thym, Laurier
 
 # W12
 bouillon chaud | R | Une fois le riz réparti dans le bouillon, évite de remuer pour respecter sa texture.
@@ -320,7 +322,7 @@ $ | =U4
 ^ | R | Enroule le biscuit encore chaud dans un torchon propre légèrement humide pour éviter qu'il ne se fissure.
 
 # F03
-reposer | R | Laisse reposer le gigot environ 15 minutes sous une feuille d'aluminium après cuisson, avant de le découper.
+Pique le gigot | R | Sors le gigot du réfrigérateur 1 heure avant de le cuire : il cuira plus régulièrement jusqu'au cœur.
 flageolets | G | Rince les flageolets et réchauffe-les dans un peu de jus de cuisson du gigot pour les parfumer.
 
 # F04
@@ -367,7 +369,7 @@ marrons | G | Fais dorer les châtaignes dans un peu de beurre avant de verser l
 
 # E11
 Garnis | R | Fais précuire les chapeaux des champignons 10 minutes à l'envers pour évacuer leur eau.
-pieds | AG | Hache les pieds des champignons et ajoute-les à la farce pour éviter le gaspillage.
+pieds | R | Essuie les champignons avec un papier absorbant humide plutôt que de les laver : ils ne se gorgeront pas d'eau.
 
 # W14
 $ | E | En fin de cuisson, ajoute une pincée de piment d'Espelette pour une touche basque et délicatement relevée. | Piment d'Espelette
@@ -380,13 +382,13 @@ ail | E | Écrase l'ail, le gingembre et le sel ensemble avant de les faire reve
 crème | G | Après avoir fait dorer le poulet, verse un peu de vin blanc pour récupérer les sucs, puis ajoute la crème. | Vin blanc
 
 # W17
-échalotes | G | Fais revenir les échalotes dans un peu de graisse du confit de canard pour parfumer la garniture.
+presse-purée | G | Ajoute une pincée de noix de muscade à la purée pour relever son goût. | Noix de muscade
 
 # W18
 oignons | G | Laisse les oignons cuire à feu doux environ 40 minutes pour développer une belle couleur dorée et une saveur douce.
 
 # W19
-reposer | R | Après cuisson, laisse reposer le rôti avant de le trancher pour conserver son jus.
+Fais cuire 30 | R | Avec un thermomètre de cuisson, sors le rôti vers 50 °C à cœur pour un rôti saignant, vers 55 °C pour un rôti à point : il gagne encore quelques degrés en reposant.
 remuant les pommes de terre | G | Fais cuire les pommes de terre grenaille dans le jus du rôti pour leur donner un maximum de goût.
 
 # W20
@@ -508,7 +510,7 @@ steak | =U5
 $ | =U10
 
 # BE2
-Fouette | R | Hors du feu, ajoute le mélange crème-jaune d'œuf à la sauce en remuant pour conserver son onctuosité.
+$ | G | Au moment de servir, parsème de persil frais haché et ajoute quelques gouttes de jus de citron pour alléger la sauce. | Persil, Citron
 
 # BE3
 oignons | G | Laisse les oignons devenir bien fondants avant d'ajouter le sirop de Liège pour une sauce riche en saveurs.
@@ -571,7 +573,7 @@ galette | R | Trempe les feuilles de riz brièvement, environ 2 secondes : elles
 sauce | E | Pour une sauce équilibrée, mélange 1 dose de sucre, 1 de citron vert, 1 de nuoc-mâm et 3 d'eau, puis ajuste selon ton goût.
 
 # IN1
-mariner | T | Laisse le poulet mariner une nuit au réfrigérateur dans le yaourt et les épices pour une viande bien parfumée.
+fais dorer le poulet | G | Fais dorer le poulet mariné à feu vif sans trop le remuer : les petites traces grillées rappellent la cuisson au four tandoor.
 crème | E | Ajoute le garam masala vers la fin de la cuisson pour préserver ses arômes.
 
 # TH1
@@ -582,7 +584,7 @@ huile | T | Fais cuire doucement les pommes de terre dans l'huile sans les laiss
 Bats | C | Mélange les pommes de terre aux œufs battus et laisse reposer 10 minutes avant de cuire la tortilla.
 
 # VG01
-Écrase | T | Écrase la feta et les tomates dès la sortie du four, puis ajoute un peu d'eau de cuisson des pâtes pour une sauce onctueuse.
+Mets la feta | G | Saupoudre la feta d'origan ou d'une pincée de piment d'Espelette avant d'enfourner pour relever le plat. | Piment d'Espelette
 
 # VG02
 Coupe le concombre | T | Écrase légèrement le concombre avec un rouleau à pâtisserie, sale-le et laisse-le dégorger 15 minutes avant de l'assaisonner.
@@ -647,7 +649,7 @@ plaque | T | Laisse la pâte reposer 1 heure, puis verse-la sur une plaque bien 
 ^ | G | Dispose la feta en bloc sur les légumes, puis ajoute un filet d'huile d'olive et une pincée d'origan.
 
 # SG01
-vinaigre de riz | G | Verse un peu de vinaigre de riz sur le riz encore tiède pour bien répartir ses saveurs.
+Fais cuire le riz | R | Rince le riz rond plusieurs fois à l'eau froide avant de le cuire : il sera moins collant et plus agréable dans le bol.
 ^ | S | Pour préparer le saumon cru à la maison, congèle-le au préalable pendant 7 jours dans un congélateur domestique. Cela limite le risque parasitaire, sans éliminer tous les risques. Pour les jeunes enfants et les femmes enceintes, préfère du saumon bien cuit.
 
 # SG02
@@ -732,7 +734,7 @@ presse | S | Presse les courgettes râpées avant de former les galettes et veil
 Mixe | TPS | Prépare plusieurs petites portions de purée, refroidis-les rapidement puis congèle-les dans un bac à glaçons propre et couvert.
 
 # BB06
-beurre | G | Ajoute une petite noisette de beurre après la cuisson pour enrichir la purée.
+presse-purée | T | Garde un peu d'eau du cuit-vapeur pour ajuster la texture de la purée à l'âge de bébé.
 
 # BB07
 banane | G | Choisis une banane bien mûre : elle suffit à apporter une saveur sucrée aux pancakes, sans ajouter de sucre ni de sirop.
@@ -750,7 +752,7 @@ cuire | G | Fais rôtir la patate douce entière au four, puis récupère sa cha
 cuire | E | Fais infuser une demi-gousse de vanille avec les fruits pendant la cuisson, puis retire-la avant de mixer la compote. | Vanille
 
 # DV05
-cuit-vapeur | T | Fais cuire le brocoli et les petits pois à la vapeur jusqu'à ce qu'ils soient fondants, puis adapte la texture à bébé.
+Mixe | T | Garde un peu d'eau du cuit-vapeur pour détendre la purée si elle est trop épaisse : elle contient une partie des vitamines des légumes.
 
 # DV06
 poulet | S | Cuis le poulet à cœur et mixe-le avec un peu d'eau ou de bouillon maison sans sel pour une purée souple.

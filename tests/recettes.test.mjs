@@ -424,3 +424,21 @@ test('une recette mal tapée se trouve quand même (Elisa, 3 déc.)', () => {
   if (tapee) assert.equal(recetteDe('lazagnes')?.id, tapee.id)
 })
 
+
+test('« Le petit + Nidoo » apporte une vraie info en plus : il ne redit pas son étape (une relecture UX, 5 déc.)', async () => {
+  const { preparationDe } = await loadTs('src/lib/etapes/index.ts')
+  const { astucesPour } = await loadTs('src/lib/etapes/astuces.ts')
+  const plat = (t) => t.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
+  const VIDES = new Set('dans avec pour plus sans tout tous toute toutes elle elles leur leurs puis pendant avant apres quand bien tres peu fais faire fait ajoute ajouter mets mettre cette cela comme encore aussi minutes environ quelques petit petite'.split(' '))
+  const mots = (t) => new Set(plat(t).replace(/[^a-z0-9 ]/g, ' ').split(/\s+/).filter((m) => m.length >= 4 && !VIDES.has(m)).map((m) => m.replace(/(es|s|x)$/, '')))
+  for (const r of LES_RECETTES) {
+    const p = preparationDe(r.id)
+    if (!p) continue
+    for (const a of astucesPour(r.id, p.etapes)) {
+      const ma = mots(a.texte)
+      const me = mots(p.etapes[a.etape])
+      const commun = [...ma].filter((m) => me.has(m)).length
+      assert.ok(ma.size < 5 || commun / ma.size < 0.7, `${r.id} : « ${a.texte} » redit « ${p.etapes[a.etape]} »`)
+    }
+  }
+})
