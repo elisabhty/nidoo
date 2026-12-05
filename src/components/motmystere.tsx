@@ -3,10 +3,10 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { COULEURS_MOT, dejaPartage, MOT_DEFI, texteGrilleMot } from '../lib/defisFil'
 import { select, success, tap } from '../lib/haptic'
 import { MOT_ESSAIS, type MotMoi } from '../lib/parties'
-import { jouer } from '../lib/sons'
 import { useHome } from '../lib/store'
 import { errorText, todayKey } from '../lib/util'
 import { Avatar, Page } from './ui'
+import { VictoirePanda } from './victoire'
 
 // Le mot mystère du jour : le même mot de 5 lettres pour toute la famille, 6 essais.
 // Chacun voit ses lettres ; de la famille, on ne voit que les couleurs (pour ne rien dévoiler).
@@ -78,6 +78,7 @@ export function MotPage({ onClose }: { onClose: () => void }) {
   const [saisie, setSaisie] = useState('')
   const [busy, setBusy] = useState(false)
   const [bulle, setBulle] = useState<string | null>(null)
+  const [fete, setFete] = useState(false)
   const motifs = ligne?.motifs ?? []
   const mots = moi?.mots ?? []
   const fini = !!ligne?.trouve || motifs.length >= MOT_ESSAIS || !!moi?.solution
@@ -109,11 +110,9 @@ export function MotPage({ onClose }: { onClose: () => void }) {
       const r = await api.motEssai(state.family.id, saisie)
       setSaisie('')
       await reload()
-      if (r.trouve) {
-        success()
-        jouer('etoiles')
-        setBulle('Bravo ! +2 étoiles pour la maison')
-      } else if (r.solution) setBulle(`Le mot était ${r.solution}`)
+      // trouvé : Panda fait sa danse de victoire (avec le carillon et les confettis)
+      if (r.trouve) setFete(true)
+      else if (r.solution) setBulle(`Le mot était ${r.solution}`)
     } catch (e) {
       toast(errorText(e), 'err')
     } finally {
@@ -139,6 +138,19 @@ export function MotPage({ onClose }: { onClose: () => void }) {
 
   return (
     <Page title="Mot mystère" onClose={onClose}>
+      {fete && (
+        <VictoirePanda
+          prenom={state.me.display_name.split(' ')[0]}
+          titre={
+            <>
+              Mot <em>trouvé</em> !
+            </>
+          }
+          sous={`En ${motifs.length} essai${motifs.length > 1 ? 's' : ''} sur ${MOT_ESSAIS}`}
+          etoiles={2}
+          onClose={() => setFete(false)}
+        />
+      )}
       <p className="-mt-1 px-5 text-sous text-brume">Le même mot de 5 lettres pour toute la famille. Six essais pour le trouver.</p>
       <div ref={grille} className="relative mx-auto mt-4 grid gap-1.5" style={{ width: largeur }}>
         {lignes.map((i) => {

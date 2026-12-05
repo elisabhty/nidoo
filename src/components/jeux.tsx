@@ -14,6 +14,7 @@ import { NewPartie, PartieView, statutPartie } from './parties'
 import { ago, errorText } from '../lib/util'
 import { EMOJIS, stickerImgUrl } from '../lib/stickers'
 import { Avatar, Btn, confirmer, Confettis, LigneSous, Page, Segments, Sheet } from './ui'
+import { VictoirePanda } from './victoire'
 
 // Jouer ensemble : Puissance 4, morpion et memory photos, contre un proche de la famille.
 // On joue chacun son tour, quand on veut (la partie attend) ; si l'autre est là, ses coups arrivent en direct.
@@ -456,6 +457,7 @@ function GameView({ game: g, onClose, onRematch, onOpen }: { game: Game; onClose
   const playing = [g.p1, g.p2].includes(me.id)
   const myTurn = g.status === 'en_cours' && g.turn === me.id
   const finiAuDebut = useRef(g.status === 'fini') // les confettis, seulement pour une victoire qu'on vient de vivre
+  const [fete, setFete] = useState(false)
   const p1 = members.find((m) => m.id === g.p1)
   const p2 = members.find((m) => m.id === g.p2)
   const mem = isMemory(g.state) ? g.state : null
@@ -466,12 +468,14 @@ function GameView({ game: g, onClose, onRematch, onOpen }: { game: Game; onClose
     if (seen.current === g.updated_at) return
     seen.current = g.updated_at
     if (g.status === 'fini') {
-      if (g.winner === me.id) {
+      // gagné pour de vrai (pas l'autre qui abandonne) : Panda fait sa danse de victoire, avec le carillon
+      if (g.winner === me.id && !(g.state as GridState).abandon) setFete(true)
+      else if (g.winner === me.id) {
         success()
         jouer('etoiles')
       }
     } else jouer('geste-mot', 0.5)
-  }, [g.updated_at, g.status, g.winner, me.id])
+  }, [g.updated_at, g.status, g.winner, g.state, me.id])
 
   const move = async (m: number) => {
     if (!myTurn || busy) return
@@ -540,6 +544,18 @@ function GameView({ game: g, onClose, onRematch, onOpen }: { game: Game; onClose
                 : ''}
         </LigneSous>
         {g.status === 'fini' && g.winner === me.id && !(g.state as GridState).abandon && !finiAuDebut.current && <Confettis />}
+        {fete && (
+          <VictoirePanda
+            prenom={me.display_name.split(' ')[0]}
+            titre={
+              <>
+                Tu as <em>gagné</em> !
+              </>
+            }
+            etoiles={2}
+            onClose={() => setFete(false)}
+          />
+        )}
 
         <div className="game-table">
           {myTurn && g.kind !== 'memory' && (

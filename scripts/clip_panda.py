@@ -11,7 +11,12 @@ Comme scripts/clip_compagnon.py (branche anim-compagnon), dont il reprend le dé
 recadrée au plus juste, et chaque image empilée (en haut ses couleurs, en bas sa transparence) dans une simple vidéo
 H.264 que l'appli recompose en WebGL (components/clipPanda.tsx). Le fond est relu à chaque image : la vidéo le fonce un peu.
 
-Usage : python3 scripts/clip_panda.py <video.mp4> <jour|semaine>
+Puis trois autres (Elisa, 5 déc. : « Coucou de Panda, Jeu gagné, Bon appétit ») : coucou part de sa tête
+(anim/panda-tete-coucou.png, public/art/stickers/panda-heureux.webp en 440 px à (292, 330)) et y revient ; victoire
+part de Panda les pattes vides et y revient ; regal part de lui et finit ailleurs (la toque, la cuillère) : sa dernière
+image, détourée, est gardée à part (public/art/panda-regal-fin.webp), posée comme la vidéo.
+
+Usage : python3 scripts/clip_panda.py <video.mp4> <jour|semaine|coucou|victoire|regal>
 Écrit public/anim/panda-<nom>.mp4 et met à jour src/lib/clipsPanda.json.
 """
 
@@ -25,8 +30,11 @@ from scipy import ndimage
 
 RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ENTRE = 4  # lignes noires entre les couleurs et la transparence
-# son dessin dans l'image de départ (1024 px) : gauche, haut, largeur, hauteur
+# son dessin dans l'image de départ (1024 px) : gauche, haut, largeur, hauteur (Panda debout, ou sa tête pour coucou)
+DESSINS = {'coucou': (292, 330, 440, 440)}
 DESSIN = (294, 410, 436, 532)
+# les vidéos qui ne reviennent pas sur son dessin : leur dernière image est gardée
+FIN_A_PART = {'regal'}
 
 
 def sonder(video):
@@ -195,8 +203,10 @@ def empiler(args):
 
 
 def main():
+    global DESSIN
     from concurrent.futures import ProcessPoolExecutor
     video, nom = sys.argv[1], sys.argv[2]
+    DESSIN = DESSINS.get(nom, DESSIN)
     w0, h0, fps = sonder(video)
     # la taille de travail : son dessin à environ 3 fois sa taille à l'écran (200 px), pas plus que la vidéo
     e = min(1.0, float(os.environ.get('LARGEUR', '600')) / (DESSIN[2] * w0 / 1024))
@@ -242,9 +252,11 @@ def main():
     )
     n = 0
     cadre = (x0, x1, y0, y1)
+    derniere = None
     with ProcessPoolExecutor(max_workers=os.cpu_count() or 2) as pool:
         for pile in pool.map(empiler, ((rgb, cadre, fondu) for rgb in images(video, w, h)), chunksize=2):
             enc.stdin.write(pile)
+            derniere = pile
             n += 1
     enc.stdin.close()
     enc.wait()
@@ -259,6 +271,13 @@ def main():
         # son dessin dans l'image de la vidéo : gauche, haut, largeur, hauteur, en proportion du cadre
         'dessin': [round((DESSIN[0] * s - x0) / cw, 4), round((DESSIN[1] * s - y0) / ch, 4), round(DESSIN[2] * s / cw, 4), round(DESSIN[3] * s / ch, 4)],
     }
+    if nom in FIN_A_PART and derniere is not None:
+        from PIL import Image
+        pile = np.frombuffer(derniere, np.uint8).reshape(ch * 2 + ENTRE, cw, 3)
+        rgba = np.dstack([pile[:ch], pile[ch + ENTRE:, :, 0]])
+        fin = os.path.join('art', f'panda-{nom}-fin.webp')
+        Image.fromarray(rgba, 'RGBA').save(os.path.join(RACINE, 'public', fin), quality=90, method=6, exact=False)
+        clip['fin'] = fin
     chemin = os.path.join(RACINE, 'src', 'lib', 'clipsPanda.json')
     tous = json.load(open(chemin)) if os.path.exists(chemin) else {}
     tous[nom] = clip

@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import CLIPS from '../lib/clipsPanda.json'
 
 // Panda et sa flamme, en vrai mouvement (Elisa, 5 déc. : « fais une vidéo… comme avec le chien, mais pour le panda, de
@@ -20,8 +20,14 @@ export type ClipPanda = {
   images: number
   /** son dessin dans l'image : gauche, haut, largeur, hauteur, en proportion de l'image */
   dessin: [number, number, number, number]
+  /** quand la vidéo ne revient pas sur son dessin (bon appétit : la toque et la cuillère), sa dernière image détourée,
+   *  posée comme la vidéo : elle reste après la vidéo, et la remplace quand les animations sont réduites */
+  fin?: string
 }
-export type NomClip = 'jour' | 'semaine'
+// jour, semaine : la flamme (serie.tsx) ; coucou : sa tête qui fait coucou au tout premier écran ; victoire : sa danse
+// quand on gagne une partie ou le mot mystère ; regal : la fin d'une recette, il goûte et se régale (Elisa, 5 déc. :
+// « est-ce qu'on peut animer d'autres choses » → « Coucou de Panda, Jeu gagné, Bon appétit »)
+export type NomClip = 'jour' | 'semaine' | 'coucou' | 'victoire' | 'regal'
 
 const TOUS = CLIPS as unknown as Partial<Record<NomClip, ClipPanda>>
 export const clipPanda = (nom: NomClip): ClipPanda | null => TOUS[nom] ?? null
@@ -184,5 +190,63 @@ export function ClipPandaJoue({ clip, attente = 0, onDebut, onFondu, onFin }: { 
       />
       <video ref={video} className="pointer-events-none absolute left-0 top-0 h-px w-px opacity-0" muted playsInline preload="auto" aria-hidden="true" />
     </>
+  )
+}
+
+const calme = () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+/** Panda en vidéo sur son dessin : le dessin d'abord, la vidéo par-dessus dès sa 1re image, puis de nouveau le dessin
+ *  (ou la dernière image de la vidéo, quand elle a la sienne). Sans la vidéo (pas encore là, refusée par l'iPhone,
+ *  animations réduites), le dessin seul. La boîte prend la taille qu'on lui donne, aux proportions du dessin. Pour la
+ *  rejouer, changer sa `key`. */
+export function PandaAnime({
+  nom,
+  dessin,
+  w,
+  h,
+  attente = 0,
+  className = '',
+  imgClassName = '',
+  style,
+}: {
+  nom: NomClip
+  dessin: string
+  w: number
+  h: number
+  attente?: number
+  className?: string
+  imgClassName?: string
+  style?: CSSProperties
+}) {
+  const [clip] = useState(() => clipPanda(nom))
+  const [phase, setPhase] = useState<'sans' | 'avant' | 'joue' | 'fondu' | 'apres'>(() => (clip && !calme() ? 'avant' : 'sans'))
+  const fin = clip?.fin
+  // la dernière image de la vidéo, quand elle a la sienne : en fin de vidéo, ou tout de suite sans les animations
+  const avecFin = !!fin && (phase === 'fondu' || phase === 'apres' || (phase === 'sans' && !!clip))
+  const pl = clip ? placementClip(clip) : null
+  return (
+    <span className={`relative block ${className}`} style={{ aspectRatio: `${w} / ${h}`, ...style }}>
+      <img
+        src={dessin}
+        alt=""
+        width={w}
+        height={h}
+        draggable={false}
+        className={`block h-full w-full select-none object-contain ${imgClassName}`}
+        style={phase === 'joue' || avecFin ? { visibility: 'hidden' } : undefined}
+      />
+      {avecFin && pl && (
+        <img
+          src={`./${fin}`}
+          alt=""
+          draggable={false}
+          className={`pointer-events-none absolute max-w-none select-none ${imgClassName}`}
+          style={{ left: `${pl.left}%`, top: `${pl.top}%`, width: `${pl.width}%`, height: `${pl.height}%`, animation: 'none' }}
+        />
+      )}
+      {clip && (phase === 'avant' || phase === 'joue' || phase === 'fondu') && (
+        <ClipPandaJoue clip={clip} attente={attente} onDebut={() => setPhase('joue')} onFondu={() => setPhase('fondu')} onFin={() => setPhase('apres')} />
+      )}
+    </span>
   )
 }

@@ -37,6 +37,7 @@ import { errorText } from '../lib/util'
 import { Ardoise, DessinVue } from './ardoise'
 import { TourJeu } from './tourJeu'
 import { Art, Avatar, Btn, confirmer, Confettis, LigneSous, Page, Sheet } from './ui'
+import { VictoirePanda } from './victoire'
 
 // Les jeux à plusieurs : bataille navale, Qui de nous ?, dessine et devine, devine l'année, téléphone dessiné.
 // Chacun joue quand il veut ; ce qui doit rester caché (bateaux, mot à dessiner, votes, années, carnets)
@@ -355,15 +356,20 @@ export function PartieView({ partie: p, onClose, onOpen, onNouvelle }: { partie:
     void refresh()
   }, [refresh, p.updated_at])
 
+  const [fete, setFete] = useState(false)
   const seen = useRef(p.updated_at)
   useEffect(() => {
     if (seen.current === p.updated_at) return
     seen.current = p.updated_at
     if (p.status === 'fini' && p.winner === me.id) {
-      success()
-      jouer('etoiles')
+      // gagné pour de vrai (pas l'autre qui abandonne) : Panda fait sa danse de victoire, avec le carillon
+      if (!(p.state as { abandon?: boolean }).abandon) setFete(true)
+      else {
+        success()
+        jouer('etoiles')
+      }
     } else if (p.status !== 'fini') jouer('geste-mot', 0.5)
-  }, [p.updated_at, p.status, p.winner, me.id])
+  }, [p.updated_at, p.status, p.winner, p.state, me.id])
 
   const act = async (a: Record<string, unknown>) => {
     if (busy) return null
@@ -436,6 +442,18 @@ export function PartieView({ partie: p, onClose, onOpen, onNouvelle }: { partie:
           <LigneSous>{p.winner === me.id ? 'Bravo ! +2 étoiles pour la maison' : 'Bien joué ! La maison gagne quand même 2 étoiles'}</LigneSous>
         )}
         {p.status === 'fini' && p.winner === me.id && !(p.state as { abandon?: boolean }).abandon && !finiAuDebut.current && <Confettis />}
+        {fete && (
+          <VictoirePanda
+            prenom={me.display_name.split(' ')[0]}
+            titre={
+              <>
+                Tu as <em>gagné</em> !
+              </>
+            }
+            etoiles={2}
+            onClose={() => setFete(false)}
+          />
+        )}
         {/* la bulle (« Non… encore 2 essais ») passe par-dessus, sans pousser le jeu vers le bas */}
         <div className="relative h-0">
           {msg && <p role="status" className="anim-pop absolute inset-x-0 top-2 z-20 mx-auto w-max max-w-[92%] rounded-full bg-teinte px-4 py-1.5 text-center text-sous font-semibold text-white shadow-[0_10px_26px_-8px_rgba(102,70,204,0.6)]">{msg}</p>}

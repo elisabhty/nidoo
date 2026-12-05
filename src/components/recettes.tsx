@@ -9,6 +9,7 @@ import { AGES_BEBE, convient, desAge, grossesseDe, OBJECTIFS, PAS_POUR_BEBE, pas
 import { pastillesRepliees } from '../lib/pastilles'
 import { useHome } from '../lib/store'
 import { Avatar, Btn, Confettis, Segments, Sheet, Volet } from './ui'
+import { PandaAnime } from './clipPanda'
 import { attentionDe, ceQuiCuit, chrono, duree, fourDe, net, preparationDe, tempsDe, ustensilesDe, type Attente, type Feu, type Preparation } from '../lib/etapes'
 import { astucesPour, BONS_REFLEXES_BEBE, type Astuce } from '../lib/etapes/astuces'
 import { dosesDites, pourLaVoix } from '../lib/etapes/voix'
@@ -1194,8 +1195,12 @@ function ModeCuisine({ recette, prep, lignes, personnes, faites, cocher, bascule
               // la fin
               <div className="flex flex-col items-center text-center">
                 <Confettis />
-                <span className="anim-pop flex h-28 w-28 items-center justify-center rounded-full bg-carte text-[60px] shadow-carte" aria-hidden="true">{recette.emoji}</span>
-                <p className="mt-6 font-rond text-[34px] font-bold leading-tight">Bon appétit !</p>
+                {/* Panda met sa toque, goûte et se régale (Elisa, 5 déc. : « Bon appétit ») ; le plat reste en pastille */}
+                <span className="relative block w-[min(46vw,176px)]" aria-hidden="true">
+                  <PandaAnime nom="regal" dessin="./art/porte-panda.webp" w={316} h={386} attente={450} imgClassName="anim-pop drop-shadow-[0_10px_14px_rgba(57,38,87,0.22)]" />
+                  <span className="anim-pop absolute -right-3 bottom-1 flex h-14 w-14 items-center justify-center rounded-full bg-carte text-[30px] shadow-carte">{recette.emoji}</span>
+                </span>
+                <p className="mt-5 font-rond text-[34px] font-bold leading-tight">Bon appétit !</p>
                 <p className="mt-2 text-sous text-brume">Toutes les étapes sont faites. {recette.nom}, c’est prêt.</p>
               </div>
             ) : pauseSeule ? (

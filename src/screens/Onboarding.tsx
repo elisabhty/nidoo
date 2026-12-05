@@ -4,6 +4,7 @@ import { LettresCode, useCopie } from '../components/copie'
 import { Orbite, TitreEcrit } from '../components/accueilOrbite'
 import House from '../components/House'
 import { Avatar } from '../components/ui'
+import { clipPanda, PandaAnime } from '../components/clipPanda'
 import { coeurs, confettis, feuxDArtifice, petille } from '../lib/fete'
 import { HousePicker, ProfileStep } from '../components/pickers'
 import { select, success, tap } from '../lib/haptic'
@@ -58,6 +59,28 @@ function sauter(el: Element | null | undefined) {
   void el.offsetWidth
   el.classList.add('panda-saute')
   el.addEventListener('animationend', () => el.classList.remove('panda-saute'), { once: true })
+}
+
+/** Au tout premier écran, Panda fait coucou de la patte (Elisa, 5 déc. : « Coucou de Panda ») ; caressé, il refait
+ *  coucou. Sans la vidéo (animations réduites, pas encore là), son dessin, qui saute quand on le caresse. */
+function PandaCoucou() {
+  const [fois, setFois] = useState(0)
+  const [video] = useState(() => !!clipPanda('coucou') && !window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+  return (
+    <button
+      type="button"
+      data-calme
+      aria-label="Caresser Panda"
+      onClick={(e) => {
+        tap()
+        coeurs(e.currentTarget, 9)
+        if (video) setFois((n) => n + 1)
+        else sauter(e.currentTarget.firstElementChild)
+      }}
+    >
+      <PandaAnime key={fois} nom="coucou" dessin={PANDA('heureux')} w={150} h={150} attente={fois ? 0 : 1000} className="w-full" />
+    </button>
+  )
 }
 
 /** Ce que dit Panda quand on le caresse. */
@@ -356,9 +379,7 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
               <div className="ob-accueil-intro">
                 {/* la famille et ce qu'elle partage tournent autour de Panda ; la promesse s'écrit lettre après lettre */}
                 <Orbite>
-                  <button type="button" data-calme aria-label="Caresser Panda" onClick={(e) => (tap(), coeurs(e.currentTarget, 9), sauter(e.currentTarget.firstElementChild))}>
-                    <img src={PANDA('heureux')} alt="" width={150} height={150} className="relative w-full object-contain" />
-                  </button>
+                  <PandaCoucou />
                 </Orbite>
                 <p className="ob-marque">Nidoo</p>
                 <TitreEcrit />
