@@ -138,6 +138,32 @@ def etaler(c, a):
 
 
 
+# la lueur des flammes sur le fond vert : une lumière orange ajoutée au vert, qui sortait vert olive et opaque (un
+# anneau sale autour des flammes, sur le violet de l'écran). Ces pixels sont sur une droite entre le vert du fond et
+# un orange (le rouge monte, le vert et le bleu bougent à peine) : on y lit la part de lueur, qui devient leur
+# transparence, et leur couleur devient cet orange. Seulement pour ce qui touche le dehors (pas la fourrure éclairée
+# par la flamme), et pas pour les pixels déjà bien orange (rouge ≥ 175)
+def lueurs(brut, fond, c, a):
+    d = np.array([255.0 - fond[0], 6.0, 13.0], np.float32)
+    orange = fond + d
+    t = ((brut - fond) @ d) / float(d @ d)
+    ecart = np.linalg.norm(brut - (fond + t[..., None] * d), axis=-1)
+    r0, g0, b0 = brut[..., 0], brut[..., 1], brut[..., 2]
+    ligne = (ecart < 16) & (t > 0.02) & (t < 0.9) & (r0 < 175)
+    verdatre = (g0 - np.maximum(r0, b0)) > 4
+    zones, n = ndimage.label(ligne | verdatre)
+    if not n:
+        return c, a
+    bord = np.unique(np.concatenate([zones[0], zones[-1], zones[:, 0], zones[:, -1]]))
+    dehors = np.zeros(n + 1, bool)
+    dehors[bord] = True
+    dehors[0] = False
+    lueur = ligne & dehors[zones]
+    a = np.where(lueur, np.clip(t * 1.15, 0, 1), a)
+    c = np.where(lueur[..., None], orange, c)
+    return c, a
+
+
 def mesurer(rgb):
     a = detourer(rgb, *fond_de(rgb))[1]
     ys, xs = np.nonzero(a > 0.06)
@@ -147,7 +173,18 @@ def mesurer(rgb):
 def empiler(args):
     rgb, cadre, fondu = args
     x0, x1, y0, y1 = cadre
-    c, a = detourer(rgb[y0:y1, x0:x1], *fond_de(rgb))
+    brut = rgb[y0:y1, x0:x1].astype(np.float32)
+    fond, fcb, fcr = fond_de(rgb)
+    c, a = detourer(brut, fond, fcb, fcr)
+    c, a = lueurs(brut, fond, c, a)
+    # la lueur des flammes et les étincelles, à moitié transparentes, gardaient un reflet vert olive (laid sur le
+    # violet de l'écran) : là où le pixel est plus vert que rouge et bleu, c'est surtout du fond (il s'efface), et ce
+    # qui reste perd son vert (une lueur orange reste orange)
+    r0, g0, b0 = brut[..., 0], brut[..., 1], brut[..., 2]
+    semi = a < 0.98
+    vert = np.clip((g0 - np.maximum(r0, b0)) / 45, 0, 1)
+    a = np.where(semi, a * (1 - vert), a)
+    c[..., 1] = np.where(semi, np.minimum(c[..., 1], (c[..., 0] + c[..., 2]) / 2 + 12), c[..., 1])
     a = np.clip(flou(a, 1) * 1.02, 0, 1) * fondu
     c = etaler(c, a)
     ch, cw = a.shape
@@ -199,7 +236,7 @@ def main():
     total = ch * 2 + ENTRE
     enc = subprocess.Popen(
         ['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{cw}x{total}', '-r', f'{fps}', '-i', '-',
-         '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '24', '-pix_fmt', 'yuv420p', '-profile:v', 'high',
+         '-c:v', 'libx264', '-preset', 'slow', '-crf', os.environ.get('CRF', '27'), '-pix_fmt', 'yuv420p', '-profile:v', 'high',
          '-movflags', '+faststart', '-an', sortie],
         stdin=subprocess.PIPE,
     )
