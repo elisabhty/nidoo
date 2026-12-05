@@ -1,5 +1,5 @@
 import { Baby, BellRing, Bookmark, Check, CheckCheck, ChefHat, ChevronDown, ChevronLeft, ChevronRight, CircleAlert, Clock, Flame, Hourglass, ListChecks, ListOrdered, Minus, Pause, Play, Plus, Search, SlidersHorizontal, Split, Timer, UserPlus, Users, Volume2, VolumeX, X } from 'lucide-react'
-import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { Fragment, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { choc, select, success, tap } from '../lib/haptic'
 import { lookOf } from '../lib/look'
 import { memeArticle, moinsUn, plusUn, qteLisible } from '../lib/courses'
@@ -8,7 +8,7 @@ import { useSauvegardees } from '../lib/recettesSauvegardees'
 import { AGES_BEBE, convient, desAge, grossesseDe, OBJECTIFS, PAS_POUR_BEBE, pastillesFiche, pourAge, REGIMES, type Objectif, type Regime } from '../lib/regimes'
 import { pastillesRepliees } from '../lib/pastilles'
 import { useHome } from '../lib/store'
-import { Avatar, Btn, Confettis, Segments, Sheet } from './ui'
+import { Avatar, Btn, Confettis, Segments, Sheet, Volet } from './ui'
 import { attentionDe, chrono, duree, fourDe, net, preparationDe, tempsDe, type Attente, type Feu, type Preparation } from '../lib/etapes'
 import { astucesPour, BONS_REFLEXES_BEBE, type Astuce } from '../lib/etapes/astuces'
 import { dosesDites, pourLaVoix } from '../lib/etapes/voix'
@@ -158,6 +158,23 @@ function AjoutAstuce({ nom, aide, grand = false }: { nom: string; aide: AideCour
     </button>
   )
 }
+/** Replié par défaut (Elisa, 5 déc. : « replié par défaut tout ce qui est astuce, sécurité etc ») : on voit le titre,
+ *  un toucher déplie le reste, qui glisse sans faire sauter la page. */
+function Repli({ titre, children, bouton, chevron = 14, enLigne = false }: { titre: ReactNode; children: ReactNode; bouton: string; chevron?: number; /** le chevron juste après le titre (une ligne discrète) plutôt qu'à droite */ enLigne?: boolean }) {
+  const [ouvert, setOuvert] = useState(false)
+  const id = useId()
+  return (
+    <>
+      <button type="button" aria-expanded={ouvert} aria-controls={id} onClick={() => (tap(), setOuvert((o) => !o))} className={`flex w-full items-center gap-1.5 text-left ${bouton}`}>
+        {titre}
+        <ChevronDown size={chevron} strokeWidth={2.8} className={`shrink-0 transition-transform duration-300 ${enLigne ? '' : 'ml-auto'} ${ouvert ? 'rotate-180' : ''}`} aria-hidden="true" />
+      </button>
+      <Volet ouvert={ouvert}>
+        <div id={id}>{children}</div>
+      </Volet>
+    </>
+  )
+}
 /** Une astuce (Elisa, 2 déc. : « la moutarde sur la pâte de la quiche, c'est ce genre d'astuce que je veux ») :
  *  une petite carte couleur miel sous l'étape, sa famille (goût, grand-mère, chef…), et de quoi ajouter
  *  l'ingrédient en plus aux courses. La prudence (moules, manioc, raisin des petits) passe en rose. */
@@ -167,25 +184,35 @@ function CarteAstuce({ astuce, aide, grand = false, delai = 0, etape }: { astuce
     <div
       role="note"
       aria-label={prudence ? 'Prudence' : 'Astuce'}
-      className={`astuce-entre rounded-[16px] ${prudence ? 'bg-[#FDEFEF]' : 'bg-[#FFF5E2]'} ${grand ? 'px-4 py-3.5' : 'px-3 py-2.5'}`}
+      className={`astuce-entre rounded-[16px] ${prudence ? 'bg-[#FDEFEF]' : 'bg-[#FFF5E2]'}`}
       style={delai ? { animationDelay: `${delai}ms` } : undefined}
     >
-      {/* « Le petit + Nidoo » (le document d'Elisa) : la marque, pas la catégorie, qui reste en coulisses */}
-      <p className={`flex items-center gap-1.5 font-bold ${prudence ? 'text-[#A3322B]' : 'text-[#8A5200]'} ${grand ? 'text-note' : 'text-mini'}`}>
-        <span className={`astuce-emoji flex shrink-0 items-center justify-center rounded-full text-white ${prudence ? 'bg-[#D9534F]' : 'bg-[#E9A23B]'} ${grand ? 'h-5 w-5' : 'h-[18px] w-[18px]'}`} aria-hidden="true">
-          {prudence ? <CircleAlert size={grand ? 13 : 12} strokeWidth={2.8} /> : <Plus size={grand ? 13 : 12} strokeWidth={3.6} />}
-        </span>
-        {prudence ? 'Sécurité' : 'Le petit + Nidoo'}
-        {!!etape && <span className="font-semibold opacity-70">· étape {etape}</span>}
-      </p>
-      <p className={`mt-1 leading-snug text-encre ${grand ? 'text-[19px]' : 'text-note'}`}>{avecTemps(astuce.texte)}</p>
-      {astuce.ajouts.length > 0 && (
-        <div className={`flex flex-wrap gap-1.5 ${grand ? 'mt-3' : 'mt-2'}`}>
-          {astuce.ajouts.map((a) => (
-            <AjoutAstuce key={a} nom={a} aide={aide} grand={grand} />
-          ))}
+      {/* « Le petit + Nidoo » (le document d'Elisa) : la marque, pas la catégorie, qui reste en coulisses ; replié, on
+          ne voit que ce titre (5 déc.) */}
+      <Repli
+        bouton={`font-bold ${prudence ? 'text-[#A3322B]' : 'text-[#8A5200]'} ${grand ? 'min-h-[52px] px-4 py-3 text-note' : 'min-h-[44px] px-3 py-2.5 text-mini'}`}
+        chevron={grand ? 18 : 15}
+        titre={
+          <>
+            <span className={`astuce-emoji flex shrink-0 items-center justify-center rounded-full text-white ${prudence ? 'bg-[#D9534F]' : 'bg-[#E9A23B]'} ${grand ? 'h-5 w-5' : 'h-[18px] w-[18px]'}`} aria-hidden="true">
+              {prudence ? <CircleAlert size={grand ? 13 : 12} strokeWidth={2.8} /> : <Plus size={grand ? 13 : 12} strokeWidth={3.6} />}
+            </span>
+            {prudence ? 'Sécurité' : 'Le petit + Nidoo'}
+            {!!etape && <span className="font-semibold opacity-70">· étape {etape}</span>}
+          </>
+        }
+      >
+        <div className={grand ? 'px-4 pb-3.5' : 'px-3 pb-2.5'}>
+          <p className={`leading-snug text-encre ${grand ? 'text-[19px]' : 'text-note'}`}>{avecTemps(astuce.texte)}</p>
+          {astuce.ajouts.length > 0 && (
+            <div className={`flex flex-wrap gap-1.5 ${grand ? 'mt-3' : 'mt-2'}`}>
+              {astuce.ajouts.map((a) => (
+                <AjoutAstuce key={a} nom={a} aide={aide} grand={grand} />
+              ))}
+            </div>
+          )}
         </div>
-      )}
+      </Repli>
     </div>
   )
 }
@@ -340,14 +367,21 @@ function Etapes({ recette, prep, faites, basculer, astuces, aide }: { recette: R
         </div>
       </li>
       {recette.cat === 'bebe' && (
-        <li className="rounded-[18px] bg-[#EAF3FD] p-3.5">
-          <p className="flex items-center gap-2 text-sous font-bold text-[#1F5A99]">
-            <span className="flex h-7 w-7 items-center justify-center rounded-full bg-carte text-[#2F6FB5]" aria-hidden="true">
-              <Baby size={16} strokeWidth={2.4} />
-            </span>
-            Les bons réflexes pour bébé
-          </p>
-          <p className="mt-1.5 text-note leading-snug text-encre">{BONS_REFLEXES_BEBE}</p>
+        <li className="rounded-[18px] bg-[#EAF3FD]">
+          <Repli
+            bouton="min-h-[52px] gap-2 px-3.5 py-3 text-sous font-bold text-[#1F5A99]"
+            chevron={17}
+            titre={
+              <>
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-carte text-[#2F6FB5]" aria-hidden="true">
+                  <Baby size={16} strokeWidth={2.4} />
+                </span>
+                Les bons réflexes pour bébé
+              </>
+            }
+          >
+            <p className="px-3.5 pb-3.5 text-note leading-snug text-encre">{BONS_REFLEXES_BEBE}</p>
+          </Repli>
         </li>
       )}
       {blocs.map((b) =>
@@ -1689,10 +1723,20 @@ export function RecetteSheet({ recette, onClose, onAjouter, onAjouterUn, dejaDan
       {/* pas pour tout le monde (œufs crus, poisson cru…) : une ligne discrète, sans bloc de couleur ; avec le filtre
           « Grossesse » (2 déc.), la précaution à prendre enceinte (« remplace le vin blanc par du bouillon ») */}
       {attention && (
-        <p className="mt-2.5 flex items-start gap-1.5 px-1 text-note text-brume">
-          {enceinte ? <span className="mt-px shrink-0 text-[14px] leading-5" aria-hidden="true">🤰</span> : <CircleAlert size={14} strokeWidth={2.6} className="mt-[3px] shrink-0" aria-hidden="true" />}
-          <span>{attention}</span>
-        </p>
+        <div className="mt-1">
+          <Repli
+            enLigne
+            bouton="min-h-[40px] px-1 text-note font-semibold text-brume"
+            titre={
+              <>
+                {enceinte ? <span className="shrink-0 text-[14px] leading-5" aria-hidden="true">🤰</span> : <CircleAlert size={14} strokeWidth={2.6} className="shrink-0" aria-hidden="true" />}
+                {enceinte ? 'Pendant la grossesse' : 'Précaution'}
+              </>
+            }
+          >
+            <p className="pb-1 pl-[26px] pr-1 text-note leading-snug text-brume">{attention}</p>
+          </Repli>
+        </div>
       )}
 
       {prep && (
@@ -1838,19 +1882,28 @@ export function RecetteSheet({ recette, onClose, onAjouter, onAjouterUn, dejaDan
       )}
       {/* ce que « le petit + » ajoute (moutarde de la quiche, nuoc-mâm de la bolognaise…) : en option, d'un toucher */}
       {extras.length > 0 && (
-        <div className="anim-entre mt-4 rounded-[20px] bg-[#FFF5E2] p-3.5">
-          <p className="flex items-center gap-1.5 text-mini font-bold uppercase tracking-[0.04em] text-[#8A5200]">
-            <span className="flex h-[18px] w-[18px] items-center justify-center rounded-full bg-[#E9A23B] text-white" aria-hidden="true">
-              <Plus size={12} strokeWidth={3.6} />
-            </span>
-            Pour le petit + Nidoo
-          </p>
-          <p className="mt-1 text-note leading-snug text-encre">{extras.length > 1 ? 'Pas obligatoires, mais elles changent tout : elles sont expliquées dans la préparation.' : 'Pas obligatoire, mais ça change tout : c’est expliqué dans la préparation.'}</p>
-          <div className="mt-2.5 flex flex-wrap gap-1.5">
-            {extras.map((x) => (
-              <AjoutAstuce key={x} nom={x} aide={aide} />
-            ))}
-          </div>
+        <div className="anim-entre mt-4 rounded-[20px] bg-[#FFF5E2]">
+          <Repli
+            bouton="min-h-[48px] px-3.5 py-3 text-mini font-bold uppercase tracking-[0.04em] text-[#8A5200]"
+            chevron={15}
+            titre={
+              <>
+                <span className="flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full bg-[#E9A23B] text-white" aria-hidden="true">
+                  <Plus size={12} strokeWidth={3.6} />
+                </span>
+                Pour le petit + Nidoo
+              </>
+            }
+          >
+            <div className="px-3.5 pb-3.5">
+              <p className="text-note leading-snug text-encre">{extras.length > 1 ? 'Pas obligatoires, mais elles changent tout : elles sont expliquées dans la préparation.' : 'Pas obligatoire, mais ça change tout : c’est expliqué dans la préparation.'}</p>
+              <div className="mt-2.5 flex flex-wrap gap-1.5">
+                {extras.map((x) => (
+                  <AjoutAstuce key={x} nom={x} aide={aide} />
+                ))}
+              </div>
+            </div>
+          </Repli>
         </div>
       )}
       <p className="mt-3 px-1 text-mini text-brume">Quantités arrondies aux formats du magasin (paquets, pots, barquettes) ; touche une quantité pour la changer.</p>
