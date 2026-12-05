@@ -10,6 +10,7 @@ import { pastillesRepliees } from '../lib/pastilles'
 import { useHome } from '../lib/store'
 import { Avatar, Btn, Confettis, Segments, Sheet, Volet } from './ui'
 import { PandaAnime } from './clipPanda'
+import { EcranPanda } from './victoire'
 import { attentionDe, ceQuiCuit, chrono, duree, fourDe, net, preparationDe, tempsDe, ustensilesDe, type Attente, type Feu, type Preparation } from '../lib/etapes'
 import { astucesPour, BONS_REFLEXES_BEBE, type Astuce } from '../lib/etapes/astuces'
 import { dosesDites, pourLaVoix } from '../lib/etapes/voix'
@@ -602,6 +603,56 @@ function MinuteursEnCours({ recette, prep, aller, ici, avant }: { recette: Recet
         })}
       </div>
     </div>
+  )
+}
+
+/** Un minuteur de la recette sonne pendant qu'elle est ouverte (la fiche ou le mode cuisine) : Panda tape sur sa
+ *  casserole, en grand, lisible de loin (Elisa, 6 déc. : « le minuteur fini »). « OK » l'arrête, comme sur le cadran.
+ *  Seulement pour un minuteur qu'on a vu tourner : fini pendant qu'on était ailleurs, la notification l'a déjà dit. */
+function MinuteurQuiSonne({ recette, prep }: { recette: Recette; prep: Preparation }) {
+  const tous = useMinuteurs()
+  const cles = Object.keys(tous).filter((k) => k.startsWith(`${recette.id}:`) && prep.attentes[Number(k.split(':')[1])])
+  const tournent = cles.filter((k) => tous[k].reste === undefined && tous[k].fin > Date.now()).length
+  const [, setTic] = useState(0)
+  useEffect(() => {
+    if (!tournent) return
+    const t = window.setInterval(() => setTic((n) => n + 1), 1000)
+    return () => window.clearInterval(t)
+  }, [tournent])
+  const vus = useRef(new Set<string>())
+  const [sonne, setSonne] = useState<string | null>(null)
+  useEffect(() => {
+    for (const k of cles) {
+      const m = tous[k]
+      if (m.reste === undefined && m.fin > Date.now()) vus.current.add(k)
+      else if (vus.current.has(k)) {
+        vus.current.delete(k)
+        if (m.reste === undefined) setSonne((s) => s ?? k)
+      }
+    }
+    for (const k of [...vus.current]) if (!tous[k]) vus.current.delete(k)
+  })
+  // arrêté ailleurs (le cadran, la pastille) : Panda s'en va aussi
+  useEffect(() => {
+    if (sonne && !tous[sonne]) setSonne(null)
+  }, [sonne, tous])
+  if (!sonne || !tous[sonne]) return null
+  const quoi = ceQuiCuit(prep, Number(sonne.split(':')[1]))
+  return (
+    <EcranPanda
+      nom="minuteur"
+      tag="Ding ding !"
+      titre={
+        <>
+          C’est <em>l’heure</em> !
+        </>
+      }
+      sous={`${quoi?.titre ?? 'Minuteur'} · ${recette.nom}`}
+      ok="OK"
+      onOk={() => (tap(), arreter(sonne), setSonne(null))}
+      mots={['Ding ding ding !', 'À table !', 'Ça sent bon !']}
+      fete={false}
+    />
   )
 }
 
@@ -2003,6 +2054,7 @@ export function RecetteSheet({ recette, onClose, onAjouter, onAjouterUn, dejaDan
         onClose={() => setCuisine(false)}
       />
     )}
+    {prep && <MinuteurQuiSonne recette={recette} prep={prep} />}
     </>
   )
 }

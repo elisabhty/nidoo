@@ -2,7 +2,7 @@ import { AlignLeft, Bell, TriangleAlert, Cake, CalendarClock, CalendarDays, Cale
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { attentionsEnAttente } from '../lib/attentions'
 import { rebond } from '../lib/rebond'
-import { moodOf, MOODS, THOUGHTS, thoughtOf } from '../lib/data'
+import { DEFI_PHOTO_COURT, moodOf, MOODS, THOUGHTS, thoughtOf } from '../lib/data'
 import { Smiley } from './Smiley'
 import { confettis, humeurEnVol } from '../lib/fete'
 import { feel, select, success, tap, warn } from '../lib/haptic'
@@ -20,6 +20,7 @@ import { lienAppel, numeroAvecDrapeau } from '../lib/telephone'
 import type { EventKind, FamEvent, ListItem, Member, Repete, Sticker, ThoughtKind } from '../lib/types'
 import { chargerImage, photoFinale, vignettesFiltres, type FiltreKey } from '../lib/filtres'
 import { MAX_STICKERS } from '../lib/stickers'
+import { EcranPanda } from './victoire'
 import { CadreCanvas, CadreRow, FilterRow, nouveauSticker, StickerStage, StickerImg, StickerTray } from './stickers'
 import { vignettesCadres } from '../lib/cadres'
 import { compressImage, dateEvenementAffichee, errorText, finDe, isToday, joursEnPlus, occursOn, repeteDe, REPETITIONS, rythme, timeLabel, todayKey } from '../lib/util'
@@ -117,6 +118,7 @@ export function ComposeSheet({ onClose, challenge, startWith = 'photo' }: { onCl
   const [busy, setBusy] = useState(false)
   // le défi va aussi dans le fil (comme avant) ; on peut le garder dans le défi du jour seulement (Elisa, 29 nov.)
   const [dansFil, setDansFil] = useState(true)
+  const [clic, setClic] = useState(false)
   const [plein, setPlein] = useState<number | null>(null)
   // le défi se relève en photo, et seulement en photo (Elisa, 27 novembre : « ne pas mettre le petit mot »)
   const duJour = challenge ? state.moments.filter((m) => !m.reply_to && m.challenge === challenge && isToday(m.created_at)) : []
@@ -223,13 +225,16 @@ export function ComposeSheet({ onClose, challenge, startWith = 'photo' }: { onCl
       setBusy(false)
       return
     }
+    // le défi relevé : Panda prend sa photo à son tour (Elisa, 6 déc.), à la place du message
+    const releve = !!challenge && !!blob && !dejaFait
     const ok = await run(
       (api) => api.postMoment(state.family.id, state.me.id, { blob, body, challenge, horsFil: !!challenge && !dansFil }),
-      challenge && blob && !dejaFait ? 'Défi relevé, bravo !' : blob ? 'Photo partagée avec la famille' : 'Petit mot partagé',
+      releve ? undefined : blob ? 'Photo partagée avec la famille' : 'Petit mot partagé',
     )
     setBusy(false)
     if (ok) {
-      success()
+      if (releve) setClic(true)
+      else success()
       if (challenge) {
         setOrig(null)
         setShown(null)
@@ -263,6 +268,21 @@ export function ComposeSheet({ onClose, challenge, startWith = 'photo' }: { onCl
         ) : undefined
       }
     >
+      {clic && challenge && (
+        <EcranPanda
+          nom="photo"
+          tag={`Bravo ${state.me.display_name.split(' ')[0]} !`}
+          titre={
+            <>
+              Défi <em>relevé</em> !
+            </>
+          }
+          sous={DEFI_PHOTO_COURT[challenge] ?? 'Ta photo est dans le défi du jour'}
+          etoiles={3}
+          onOk={() => (tap(), setClic(false))}
+          mots={['Clic ! Encore une ?', 'Souriez !', 'Elle est trop belle !']}
+        />
+      )}
       {challenge && !preview && (
         <div className="relative overflow-hidden rounded-[26px] bg-gradient-to-br from-[#F6F2FF] via-[#EFE9FF] to-[#E7DEFF] px-5 pb-5 pt-4 text-center">
           <div className="flex items-center justify-between">

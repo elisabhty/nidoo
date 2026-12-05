@@ -16,7 +16,10 @@ Puis trois autres (Elisa, 5 déc. : « Coucou de Panda, Jeu gagné, Bon appétit
 part de Panda les pattes vides et y revient ; regal part de lui et finit ailleurs (la toque, la cuillère) : sa dernière
 image, détourée, est gardée à part (public/art/panda-regal-fin.webp), posée comme la vidéo.
 
-Usage : python3 scripts/clip_panda.py <video.mp4> <jour|semaine|coucou|victoire|regal>
+Et quatre de plus (Elisa, 6 déc.) : anniv (le chapeau et le gâteau), minuteur (la toque, la casserole et la cuillère),
+photo (l'appareil photo) finissent ailleurs et gardent leur dernière image ; bienvenue (le câlin) revient sur son dessin.
+
+Usage : python3 scripts/clip_panda.py <video.mp4> <jour|semaine|coucou|victoire|regal|anniv|bienvenue|minuteur|photo>
 Écrit public/anim/panda-<nom>.mp4 et met à jour src/lib/clipsPanda.json.
 """
 
@@ -34,7 +37,7 @@ ENTRE = 4  # lignes noires entre les couleurs et la transparence
 DESSINS = {'coucou': (292, 330, 440, 440)}
 DESSIN = (294, 410, 436, 532)
 # les vidéos qui ne reviennent pas sur son dessin : leur dernière image est gardée
-FIN_A_PART = {'regal'}
+FIN_A_PART = {'regal', 'anniv', 'minuteur', 'photo'}
 
 
 def sonder(video):

@@ -49,7 +49,7 @@ test('les vidéos de Panda (la flamme du jour, la série complète) existent et 
   const { readFileSync, existsSync } = await import('node:fs')
   const clips = JSON.parse(readFileSync(new URL('../src/lib/clipsPanda.json', import.meta.url)))
   for (const [nom, c] of Object.entries(clips)) {
-    assert.ok(['jour', 'semaine', 'coucou', 'victoire', 'regal'].includes(nom), nom)
+    assert.ok(['jour', 'semaine', 'coucou', 'victoire', 'regal', 'anniv', 'bienvenue', 'minuteur', 'photo'].includes(nom), nom)
     assert.ok(existsSync(new URL(`../public/${c.src}`, import.meta.url)), c.src)
     // sa dernière image gardée à part (bon appétit : la toque et la cuillère)
     if (c.fin) assert.ok(existsSync(new URL(`../public/${c.fin}`, import.meta.url)), c.fin)

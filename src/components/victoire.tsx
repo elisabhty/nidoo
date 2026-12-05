@@ -3,15 +3,39 @@ import { createPortal } from 'react-dom'
 import { confettis } from '../lib/fete'
 import { success, tap } from '../lib/haptic'
 import { jouer } from '../lib/sons'
-import { PandaAnime } from './clipPanda'
+import { PandaAnime, type NomClip } from './clipPanda'
 
-// Jeu gagné (Elisa, 5 déc. : « Coucou de Panda, Jeu gagné, Bon appétit ») : quand on gagne une partie ou qu'on trouve
-// le mot mystère, Panda fait sa danse de victoire sur le violet de l'accueil, comme la flamme du jour (serie.tsx) :
-// l'étiquette jaune, le titre, ce que gagne la maison, le bouton jaune. Un toucher sur Panda : il redanse.
+// Les grands moments avec Panda en vidéo, sur le violet de l'accueil comme la flamme du jour (serie.tsx) : l'étiquette
+// jaune, le titre, ce que gagne la maison, le bouton jaune. Un toucher sur Panda : il rejoue sa scène, et dit un mot.
+//  - Jeu gagné (Elisa, 5 déc. : « Coucou de Panda, Jeu gagné, Bon appétit ») : une partie gagnée, le mot mystère trouvé ;
+//  - l'anniversaire, l'arrivée d'un proche, le minuteur qui sonne, le défi photo relevé (Elisa, 6 déc.).
 
-const MOTS = ['Hihi, je danse pour toi !', 'Quelle partie !', 'On fait la revanche ?', 'Encore une ?']
-
-export function VictoirePanda({ prenom, titre, sous, etoiles, onClose }: { prenom: string; titre: ReactNode; sous?: string; etoiles?: number; onClose: () => void }) {
+export function EcranPanda({
+  nom,
+  tag,
+  titre,
+  sous,
+  etoiles,
+  ok = 'Continuer',
+  onOk,
+  autre,
+  mots,
+  fete = true,
+}: {
+  nom: NomClip
+  tag: string
+  titre: ReactNode
+  sous?: string
+  etoiles?: number
+  ok?: string
+  onOk: () => void
+  /** un second choix, plus discret (« Plus tard ») ; sans lui, fermer = le bouton jaune */
+  autre?: { label: string; onClick: () => void }
+  /** ce que dit Panda quand on le caresse */
+  mots: string[]
+  /** les confettis (le carillon sonne toujours) */
+  fete?: boolean
+}) {
   const id = useId()
   const cadre = useRef<HTMLDivElement>(null)
   const [fois, setFois] = useState(0)
@@ -19,13 +43,14 @@ export function VictoirePanda({ prenom, titre, sous, etoiles, onClose }: { preno
   useEffect(() => {
     cadre.current?.focus({ preventScroll: true })
     success()
-    const t1 = window.setTimeout(() => confettis(), 380)
+    const t1 = fete ? window.setTimeout(() => confettis(), 380) : 0
     const t2 = window.setTimeout(() => jouer('etoiles', 0.6), 700)
     return () => (window.clearTimeout(t1), window.clearTimeout(t2))
-  }, [])
-  // au-dessus de tout (la page du jeu glisse avec un transform : un « fixed » dedans resterait pris dans la page)
+  }, [fete])
+  const fermer = autre?.onClick ?? onOk
+  // au-dessus de tout (une page qui glisse avec un transform garderait un « fixed » prisonnier)
   return createPortal(
-    <div ref={cadre} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby={id} className="ob serie-ecran outline-none" onKeyDown={(e) => e.key === 'Escape' && onClose()}>
+    <div ref={cadre} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby={id} className="ob serie-ecran outline-none" onKeyDown={(e) => e.key === 'Escape' && fermer()}>
       <div className="serie-ecran-in">
         <button
           type="button"
@@ -38,10 +63,19 @@ export function VictoirePanda({ prenom, titre, sous, etoiles, onClose }: { preno
             setMot((m) => m + 1)
           }}
         >
-          <PandaAnime key={fois} nom="victoire" dessin="./art/porte-panda.webp" w={316} h={386} className="h-full w-full" attente={fois ? 0 : 650} imgClassName={fois ? 'serie-panda !animate-none' : 'serie-panda'} />
+          <PandaAnime
+            key={fois}
+            nom={nom}
+            dessin="./art/porte-panda.webp"
+            w={316}
+            h={386}
+            className="h-full w-full"
+            attente={fois ? 0 : 650}
+            imgClassName={fois ? 'serie-panda !animate-none' : 'serie-panda'}
+          />
         </button>
         <p key={mot} className={`serie-bravo ${mot >= 0 ? 'bulle-rebond' : ''}`} aria-hidden="true">
-          {mot >= 0 ? MOTS[mot % MOTS.length] : `Bravo ${prenom} !`}
+          {mot >= 0 ? mots[mot % mots.length] : tag}
         </p>
         <h2 id={id} className="serie-titre">
           {titre}
@@ -53,10 +87,30 @@ export function VictoirePanda({ prenom, titre, sous, etoiles, onClose }: { preno
           </p>
         )}
       </div>
-      <button type="button" className="serie-ok" onClick={onClose}>
-        Continuer
+      <button type="button" className="serie-ok" onClick={onOk}>
+        {ok}
       </button>
+      {autre && (
+        <button type="button" className="serie-autre" onClick={autre.onClick}>
+          {autre.label}
+        </button>
+      )}
     </div>,
     document.body,
+  )
+}
+
+/** Une partie gagnée, le mot mystère trouvé : Panda fait sa danse de victoire. */
+export function VictoirePanda({ prenom, titre, sous, etoiles, onClose }: { prenom: string; titre: ReactNode; sous?: string; etoiles?: number; onClose: () => void }) {
+  return (
+    <EcranPanda
+      nom="victoire"
+      tag={`Bravo ${prenom} !`}
+      titre={titre}
+      sous={sous}
+      etoiles={etoiles}
+      onOk={onClose}
+      mots={['Hihi, je danse pour toi !', 'Quelle partie !', 'On fait la revanche ?', 'Encore une ?']}
+    />
   )
 }

@@ -26,8 +26,10 @@ export type ClipPanda = {
 }
 // jour, semaine : la flamme (serie.tsx) ; coucou : sa tête qui fait coucou au tout premier écran ; victoire : sa danse
 // quand on gagne une partie ou le mot mystère ; regal : la fin d'une recette, il goûte et se régale (Elisa, 5 déc. :
-// « est-ce qu'on peut animer d'autres choses » → « Coucou de Panda, Jeu gagné, Bon appétit »)
-export type NomClip = 'jour' | 'semaine' | 'coucou' | 'victoire' | 'regal'
+// « est-ce qu'on peut animer d'autres choses » → « Coucou de Panda, Jeu gagné, Bon appétit ») ; anniv : il souffle les
+// bougies ; bienvenue : un câlin à qui arrive dans la maison ; minuteur : il tape sur sa casserole ; photo : clic, le
+// défi photo relevé (Elisa, 6 déc.)
+export type NomClip = 'jour' | 'semaine' | 'coucou' | 'victoire' | 'regal' | 'anniv' | 'bienvenue' | 'minuteur' | 'photo'
 
 const TOUS = CLIPS as unknown as Partial<Record<NomClip, ClipPanda>>
 export const clipPanda = (nom: NomClip): ClipPanda | null => TOUS[nom] ?? null

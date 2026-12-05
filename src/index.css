@@ -1770,6 +1770,10 @@ html.grand-texte .jeux-grille { grid-template-columns: repeat(2, minmax(0, 1fr))
   box-shadow: 0 5px 0 #E0A100; transition: transform 0.12s, box-shadow 0.12s; animation: serieMonte 0.45s cubic-bezier(0.2, 0.8, 0.3, 1) 0.95s both; }
 .serie-ok:active { transform: translateY(4px); box-shadow: 0 1px 0 #E0A100; }
 .serie-ok:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+/* le second choix des moments avec Panda (« Plus tard ») : discret, sous le bouton jaune */
+.serie-autre { width: 100%; max-width: 390px; min-height: 48px; margin: 6px auto 0; border-radius: 14px; color: rgba(255, 255, 255, 0.9); font-weight: 750; font-size: 17px;
+  animation: serieMonte 0.45s cubic-bezier(0.2, 0.8, 0.3, 1) 1s both; }
+.serie-autre:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 /* « Ta série » : la même scène, dans une carte en haut de la fiche */
 .serie-carte { position: relative; overflow: hidden; border-radius: 26px; padding: 18px 16px 18px; color: #fff; }
 .serie-carte .serie-scene { width: 108px; flex: none; }
@@ -1788,5 +1792,5 @@ html.grand-texte .jeux-grille { grid-template-columns: repeat(2, minmax(0, 1fr))
 @media (max-height: 700px) { .serie-scene { width: min(40vw, 150px); } .serie-carte .serie-scene { width: 96px; } .serie-ok { margin-top: 18px; } }
 @media (prefers-reduced-motion: reduce) {
   .serie-ecran, .serie-panda, .serie-tenue svg, .serie-tenue::after, .serie-bravo, .serie-titre, .serie-sous, .serie-semaine li, .serie-semaine .ajd.fait i,
-  .serie-gain, .serie-phrase, .serie-ok, .serie-pastille-flamme { animation: none; }
+  .serie-gain, .serie-phrase, .serie-ok, .serie-autre, .serie-pastille-flamme { animation: none; }
 }

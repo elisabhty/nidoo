@@ -26,6 +26,8 @@ import { StarsSheet } from '../components/stars'
 import { Smiley } from '../components/Smiley'
 import { Art, Avatar, choisir, Etoiles, montrerDans } from '../components/ui'
 import { PastilleSerie, SerieDuJour, SerieSheet, useSerie } from '../components/serie'
+import { SceneAccueilPanda } from '../components/scenesAccueil'
+import { marquerScene, momentDejaMontre, sceneAccueil, sceneVue, type SceneAccueil } from '../lib/scenesAccueil'
 import type { AventAction } from '../lib/avent'
 import { challengeOfDay, MOODS } from '../lib/data'
 import { demanderInviter, demanderOrganiser } from '../lib/demandes'
@@ -121,11 +123,13 @@ export default function Home({ go, ouvrirPublication, active = true }: { go: (t:
   // la première visite de la maison dans la journée ; le moment s'affiche dès qu'aucune feuille n'est ouverte
   const serie = useSerie()
   const [duJour, setDuJour] = useState<{ gain: number; jours: number } | null>(null)
+  // l'étoile du jour est réglée (prise, déjà prise, ou pas de réseau) : les autres moments peuvent passer après
+  const [jourRegle, setJourRegle] = useState(false)
   const jour = todayKey()
   useEffect(() => {
     const cle = `nidoo.jour.${me.id}`
     try {
-      if (localStorage.getItem(cle) === jour || sessionStorage.getItem(cle) === jour) return
+      if (localStorage.getItem(cle) === jour || sessionStorage.getItem(cle) === jour) return setJourRegle(true)
     } catch {
       /* rien */
     }
@@ -139,7 +143,9 @@ export default function Home({ go, ouvrirPublication, active = true }: { go: (t:
           } catch {
             /* rien */
           }
-          if (!vivant || !gain) return
+          if (!vivant) return
+          setJourRegle(true)
+          if (!gain) return
           setDuJour({ gain, jours: jours ?? 1 })
           void reload().catch(() => undefined)
         })
@@ -150,6 +156,7 @@ export default function Home({ go, ouvrirPublication, active = true }: { go: (t:
           } catch {
             /* rien */
           }
+          if (vivant) setJourRegle(true)
         })
     }, 900)
     return () => {
@@ -157,6 +164,16 @@ export default function Home({ go, ouvrirPublication, active = true }: { go: (t:
       window.clearTimeout(t)
     }
   }, [api, family.id, me.id, jour, reload])
+  // les grands moments avec Panda (l'anniversaire du jour, une arrivée dans la maison, Elisa, 6 déc.) : après l'étoile
+  // du jour, quand aucune feuille n'est ouverte ; un seul par lancement, et chacun une seule fois
+  const [moment, setMoment] = useState<SceneAccueil | null>(null)
+  useEffect(() => {
+    if (!jourRegle || duJour || sheet || moment || momentDejaMontre()) return
+    const s = sceneAccueil({ me, members: state.members, events: state.events, monMmjj: naissanceProfil(), vues: sceneVue })
+    if (!s) return
+    marquerScene(s.cle)
+    setMoment(s)
+  }, [jourRegle, duJour, sheet, moment, me, state.members, state.events])
   const { simple } = useConfort()
   const actifs = others.filter((m) => !!m.user_id).length
   // les places de la corde : une photo, ou une place libre là où on en a décroché une
@@ -535,6 +552,15 @@ export default function Home({ go, ouvrirPublication, active = true }: { go: (t:
         />
       )}
       {sheet?.k === 'serie' && serie && <SerieSheet serie={serie} onClose={() => setSheet(null)} />}
+      {moment && !sheet && duJour === null && (
+        <SceneAccueilPanda
+          s={moment}
+          prenom={me.display_name.split(' ')[0]}
+          onCarte={(to) => (tap(), setMoment(null), setSheet({ k: 'dessin', to, carte: 'anniversaire' }))}
+          onBisou={(m) => (tap(), setMoment(null), setSheet({ k: 'pensee', to: m }))}
+          onClose={() => (tap(), setMoment(null))}
+        />
+      )}
       {duJour !== null && !sheet && <SerieDuJour gain={duJour.gain} jours={duJour.jours} serie={serie} prenom={me.display_name.split(' ')[0]} onClose={() => (tap(), setDuJour(null))} />}
       {sheet?.k === 'question' && <QuestionSheet onClose={() => setSheet(null)} />}
       {sheet?.k === 'photosMaison' && <HousePhotosSheet mode={sheet.mode} index={sheet.index} onClose={() => setSheet(null)} />}

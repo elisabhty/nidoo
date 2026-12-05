@@ -1,14 +1,18 @@
 import { useRef, useState } from 'react'
-import { success, tap } from '../lib/haptic'
+import { tap } from '../lib/haptic'
+import { marquerScene } from '../lib/scenesAccueil'
 import { useHome } from '../lib/store'
 import type { JoinRequest } from '../lib/types'
 import { ago } from '../lib/util'
 import { Avatar, confirmer } from './ui'
+import { EcranPanda } from './victoire'
 
 /** Demandes d’entrée, réservées aux responsables de la maison. */
 export function JoinRequests({ places }: { places: number }) {
   const { state, run } = useHome()
   const [enCours, setEnCours] = useState<string | null>(null)
+  // accepté : Panda lui fait un gros câlin de bienvenue (Elisa, 6 déc. : « le proche qui rejoint la maison »)
+  const [accueilli, setAccueilli] = useState<string | null>(null)
   const traitement = useRef(false)
 
   async function repondre(demande: JoinRequest, accepter: boolean) {
@@ -22,14 +26,39 @@ export function JoinRequests({ places }: { places: number }) {
         confirm: 'Refuser la demande',
         destructive: true,
       }))) return
-      if (await run((api) => api.answerRequest(demande.id, accepter))) success()
+      if ((await run((api) => api.answerRequest(demande.id, accepter))) && accepter) {
+        // l'accueil ne refera pas la fête : je viens de la vivre
+        marquerScene(`accueilli:${demande.display_name}`)
+        setAccueilli(demande.display_name)
+      }
     } finally {
       traitement.current = false
       setEnCours(null)
     }
   }
 
-  if (!state.requests.length) return <p className="rounded-[16px] bg-carte px-4 py-3 text-sous text-brume" role="status">Toutes les demandes ont été examinées.</p>
+  const fete = accueilli && (
+    <EcranPanda
+      nom="bienvenue"
+      tag="Bienvenue !"
+      titre={
+        <>
+          <em>{accueilli.split(' ')[0]}</em> fait partie de la maison !
+        </>
+      }
+      sous="Toute la famille peut lui dire bonjour"
+      onOk={() => (tap(), setAccueilli(null))}
+      mots={['Un gros câlin !', 'Plus on est de fous…', 'La maison s’agrandit !']}
+    />
+  )
+
+  if (!state.requests.length)
+    return (
+      <>
+        <p className="rounded-[16px] bg-carte px-4 py-3 text-sous text-brume" role="status">Toutes les demandes ont été examinées.</p>
+        {fete}
+      </>
+    )
 
   return (
     <>
@@ -56,6 +85,7 @@ export function JoinRequests({ places }: { places: number }) {
           </li>
         ))}
       </ul>
+      {fete}
     </>
   )
 }
