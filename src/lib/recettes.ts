@@ -185,15 +185,10 @@ export type Ligne = {
 }
 
 const nb = (n: number) => String(Math.round(n * 100) / 100).replace('.', ',')
-/** En cuisine on écrit « ½ », « 1½ » plutôt que « 0,5 », « 1,5 » (quarts et tiers compris). */
+/** Les quantités s'écrivent en chiffres, avec la virgule : « 4,5 pièces », « 0,5 » (Elisa, 5 déc. : « remettre les ,5
+ *  au lieu de ½ » ; elle avait d'abord voulu « ½ », le 2 déc.). */
 export function fraction(n: number): string {
-  const ent = Math.floor(n + 1e-9)
-  const reste = Math.round((n - ent) * 100) / 100
-  const signe: Record<string, string> = { '0.25': '¼', '0.5': '½', '0.75': '¾', '0.33': '⅓', '0.67': '⅔' }
-  const f = signe[String(reste)]
-  if (!reste) return String(ent)
-  if (!f) return nb(n)
-  return ent ? `${ent}${f}` : f
+  return nb(n)
 }
 const pluriel = (n: number, mot: string, motPluriel = `${mot}s`) => `${nb(n)} ${n > 1 ? motPluriel : mot}`
 /** En grammes, centilitres ou pièces. */

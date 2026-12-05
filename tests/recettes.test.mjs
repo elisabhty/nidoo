@@ -344,15 +344,15 @@ test('les ustensiles : on sait toujours dans quoi fouetter, battre ou faire reve
   assert.ok(preparationDe('Q05').etapes.some((e) => e.startsWith('Dans un saladier, fouette les œufs')))
 })
 
-test('les quantités en cuisine : ½ plutôt que 0,5 (Elisa, 2 déc.)', async () => {
+test('les quantités en cuisine : 4,5 plutôt que 4½ (Elisa, 5 déc.)', async () => {
   const { fraction } = await loadTs('src/lib/recettes.ts')
-  assert.equal(fraction(0.5), '½')
-  assert.equal(fraction(1.5), '1½')
+  assert.equal(fraction(0.5), '0,5')
+  assert.equal(fraction(1.5), '1,5')
+  assert.equal(fraction(4.5), '4,5')
   assert.equal(fraction(2), '2')
-  assert.equal(fraction(0.25), '¼')
-  assert.equal(fraction(2.75), '2¾')
+  assert.equal(fraction(0.25), '0,25')
   const bolo = lignesDe(r('Q01'), 1, 1)
-  assert.ok(bolo.lignes.every((l) => !/\d,5 pi/.test(l.besoin)), bolo.lignes.map((l) => l.besoin).join(' / '))
+  assert.ok(bolo.lignes.every((l) => !/[½¼¾⅓⅔]/.test(l.besoin)), bolo.lignes.map((l) => l.besoin).join(' / '))
 })
 
 test('grossesse : ni lait cru, ni charcuterie crue, ni poisson cru ou fumé, ni œufs peu cuits, ni alcool (Elisa, 2 déc.)', async () => {
