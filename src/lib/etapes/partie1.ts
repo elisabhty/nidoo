@@ -68,7 +68,8 @@ Sers le poulet avec le riz.
 Dans une cocotte, fais revenir l'oignon et le poivron émincés dans un peu d'huile.
 Ajoute la viande hachée, laisse-la dorer, puis le cumin et le piment.
 Verse les tomates concassées, sale, et laisse mijoter 20 min.
-Ajoute les haricots rouges et le maïs égouttés et laisse chauffer 10 min.
+& Fais cuire le riz dans une casserole d'eau salée, le temps indiqué sur le paquet.
+Ajoute les haricots rouges et le maïs égouttés, et laisse chauffer 10 min à feu doux.
 Sers avec le riz.
 
 # Q11 | 90 | moyen
@@ -177,14 +178,14 @@ Roule chaque endive dans une tranche de jambon, range-les dans un plat, nappe de
 Fais gratiner 25 min.
 
 # Q27 | 60 | facile
-Rince les lentilles.
+Rince les lentilles sèches sous l'eau froide.
 Dans une cocotte, fais revenir l'oignon haché et les lardons, ajoute les carottes en rondelles.
 Ajoute les lentilles, le bouquet garni et le bouillon, couvre largement d'eau.
 Pique les saucisses et ajoute-les ; laisse cuire 40 min à feu doux.
 
 # Q28 | 60 | facile
 Préchauffe le four à 180 °C et huile un moule à cake.
-Dans un saladier, mélange la farine et la levure, puis ajoute les œufs, le lait et l'huile.
+Dans un saladier, mélange la farine et la levure, puis ajoute les œufs, le lait et l'huile, et mélange juste assez pour que la pâte soit lisse.
 Ajoute le jambon en dés, les olives et le fromage râpé ; poivre.
 Verse dans le moule et fais cuire 45 min (une lame doit ressortir sèche).
 
@@ -208,6 +209,7 @@ Dans un tajine ou une cocotte, fais dorer les morceaux de poulet dans un peu d'h
 Ajoute le gingembre et le curcuma, un verre d'eau, sale peu et poivre.
 Couvre et laisse mijoter 40 min.
 Ajoute le citron confit en lamelles et les olives, et poursuis 10 min.
+& Prépare la semoule selon le paquet et égraine-la à la fourchette.
 Sers avec la semoule.
 
 # W03 | 180 | moyen
@@ -267,7 +269,7 @@ Ajoute les saucisses de Strasbourg pour les 10 dernières minutes, et sers bien 
 Fais cuire les frites au four ou à la friteuse.
 & Gratte et rince les moules, jette celles qui restent ouvertes.
 Fais fondre le beurre dans une grande casserole avec les échalotes hachées.
-Ajoute les moules et le vin blanc, couvre et fais cuire à feu vif 5 à 7 min en secouant, jusqu'à ce qu'elles s'ouvrent.
+Ajoute les moules et le vin blanc, couvre et fais cuire à feu vif 5 à 7 min en secouant, jusqu'à ce qu'elles s'ouvrent ; jette celles qui restent fermées.
 Parsème de persil et sers avec les frites.
 
 # W12 | 70 | moyen

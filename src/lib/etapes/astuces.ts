@@ -78,11 +78,11 @@ béchamel | R | Pour une béchamel sans grumeaux, verse progressivement le lait 
 $ | R | Laisse reposer les lasagnes 15 minutes à la sortie du four : les parts se découperont plus facilement.
 
 # Q12
-Ajoute le bouillon | R | Ajoute le bouillon chaud petit à petit, une louche à la fois, pour une cuisson régulière du risotto.
+Ajoute le bouillon | G | Réserve quelques champignons bien dorés pour les déposer sur le risotto au dernier moment.
 $ | C | Hors du feu, incorpore le parmesan et le beurre froid en dés, puis mélange énergiquement pour rendre le risotto crémeux.
 
 # Q13
-riz | R | Prépare le riz la veille, refroidis-le rapidement et conserve-le au réfrigérateur. Il sera plus facile à faire sauter sans que les grains collent.
+riz | R | Étale le riz cuit en couche fine dans un récipient peu profond pour le refroidir rapidement.
 sauce soja | G | Verse la sauce soja au dernier moment, à feu vif, pour bien enrober le riz.
 
 # Q14
@@ -178,7 +178,7 @@ $ | TPS | Prépare la ratatouille la veille et conserve-la au frais : ses saveur
 Mélange | G | Verse la vinaigrette sur les pâtes encore tièdes pour qu'elles s'imprègnent mieux des saveurs.
 
 # Q37
-pesto | R | Mélange le pesto aux pâtes hors du feu avec un peu d'eau de cuisson pour préserver ses arômes et obtenir une sauce souple.
+pesto | G | Fais griller une poignée de pignons à sec et parsème-les sur les pâtes au moment de servir. | Pignons de pin
 
 # Q38
 crème | G | Verse un peu de liquide dans la poêle pour récupérer les sucs, puis ajoute une cuillère à café de moutarde à la crème. | Moutarde
@@ -196,15 +196,15 @@ Verse sur la pâte | =U11
 pâte | R | Utilise une pâte feuilletée bien froide et laisse une ouverture entre les bandelettes pour dessiner les yeux avec du ketchup ou de la moutarde après cuisson.
 
 # Q42
-chapeau | R | Sale légèrement l'intérieur des tomates et retourne-les 20 minutes pour les faire dégorger.
-riz cru | GM | Dépose un peu de riz cru au fond du plat pour absorber le jus des tomates. Vérifie qu'il dispose d'assez de liquide pour cuire.
+chapeau | R | Choisis des tomates de taille comparable pour qu'elles cuisent au même rythme.
+riz cru | G | Mélange une cuillère à café de concentré de tomate à l'eau du riz pour une garniture plus parfumée. | Concentré de tomate
 
 # Q43
 poivrons | R | Enfourne les poivrons vidés 10 minutes avant de les garnir pour qu'ils soient bien fondants.
 paprika | E | Remplace une partie du paprika classique par du paprika fumé pour parfumer la farce. | Paprika fumé
 
 # Q44
-chair | AG | Récupère la chair des courgettes, hache-la et incorpore-la à la farce : rien ne se perd !
+chair | R | Laisse environ 5 mm de chair contre la peau des courgettes pour qu'elles gardent leur forme.
 
 # Q45
 ^ | T | Fais cuire les pommes de terre entières au four plutôt qu'à l'eau pour conserver une peau assez solide pour être garnie.
@@ -225,10 +225,10 @@ citron confit | G | Rince l'écorce du citron confit, coupe-la en fines lanière
 gingembre | E | Une pincée de safran dans les oignons fondus parfume délicatement le tajine. | Safran
 
 # W03
-crème | R | Incorpore la crème et le jaune d'œuf à la sauce hors du feu, sans la faire rebouillir, pour garder une texture lisse.
+bouquet garni | G | Pique un ou deux clous de girofle dans l'oignon pour parfumer doucement le bouillon. | Clous de girofle
 
 # W04
-mariner | G | Fais mariner la viande au réfrigérateur une nuit dans le vin et les aromates pour l'imprégner de leurs saveurs.
+viande égouttée | T | Sèche les morceaux de viande égouttés avec du papier absorbant avant de les faire dorer : ils coloreront mieux.
 mijoter | C | Hors du feu, laisse fondre un carré de chocolat noir à 70 % dans la sauce pour lui donner plus de rondeur. | Chocolat noir
 $ | =U10
 
@@ -268,7 +268,7 @@ crevettes | T | En toute fin de cuisson, augmente le feu 1 à 2 minutes en surve
 croûte | GM | En cours de cuisson, enfonce doucement la croûte qui se forme sur le cassoulet pour renouveler le dessus gratiné.
 
 # D01
-farine | T | Laisse la pâte reposer au moins 1 heure avant de cuire les crêpes.
+farine | T | Tamise la farine au-dessus du saladier pour limiter les grumeaux.
 beurre fondu | G | Fais chauffer le beurre jusqu'à ce qu'il prenne une couleur noisette, puis incorpore-le à la pâte une fois tiédi.
 lait | T | Tu peux remplacer un quart du lait par de la bière blonde pour une pâte plus légère. | Bière blonde
 
@@ -316,10 +316,11 @@ cerises | S | La tradition consiste à conserver les noyaux pour leur parfum. Si
 
 # F01
 Fais-le rôtir | T | Fais cuire le chapon doucement en l'arrosant régulièrement, environ toutes les 20 minutes, et vérifie la cuisson à cœur avant de servir.
-$ | =U4
+$ | R | Laisse reposer le chapon 15 à 20 minutes avant de le découper, et récupère le jus pour le service.
 
 # F02
-^ | R | Enroule le biscuit encore chaud dans un torchon propre légèrement humide pour éviter qu'il ne se fissure.
+^ | R | Prépare un torchon propre et une seconde feuille de papier cuisson avant d'enfourner le biscuit : il se roule encore chaud.
+Déroule | T | Laisse la ganache refroidir jusqu'à ce qu'elle soit souple avant de l'étaler.
 
 # F03
 Pique le gigot | R | Sors le gigot du réfrigérateur 1 heure avant de le cuire : il cuira plus régulièrement jusqu'au cœur.
@@ -379,7 +380,7 @@ saucisses | R | Fais blanchir les saucisses fumées pour éliminer une partie de
 ail | E | Écrase l'ail, le gingembre et le sel ensemble avant de les faire revenir pour mieux répartir leurs saveurs.
 
 # W16
-crème | G | Après avoir fait dorer le poulet, verse un peu de vin blanc pour récupérer les sucs, puis ajoute la crème. | Vin blanc
+crème | G | Ajoute quelques feuilles d'estragon à la crème en fin de cuisson. | Estragon
 
 # W17
 presse-purée | G | Ajoute une pincée de noix de muscade à la purée pour relever son goût. | Noix de muscade
@@ -389,7 +390,7 @@ oignons | G | Laisse les oignons cuire à feu doux environ 40 minutes pour déve
 
 # W19
 Fais cuire 30 | R | Avec un thermomètre de cuisson, sors le rôti vers 50 °C à cœur pour un rôti saignant, vers 55 °C pour un rôti à point : il gagne encore quelques degrés en reposant.
-remuant les pommes de terre | G | Fais cuire les pommes de terre grenaille dans le jus du rôti pour leur donner un maximum de goût.
+$ | T | Tranche le rôti perpendiculairement aux fibres pour une viande plus tendre.
 
 # W20
 chair | R | Précuis les légumes évidés et récupère leur chair pour l'incorporer à la farce.
@@ -405,7 +406,7 @@ feuilles | R | Après avoir plongé les feuilles de chou dans l'eau bouillante, 
 
 # F09
 moutarde | R | Fais d'abord dorer le filet mignon, puis refroidis-le rapidement et conserve-le au frais avant de l'envelopper dans la pâte.
-$ | =U4
+$ | R | Tranche avec un couteau à lame dentelée pour ne pas écraser la croûte.
 
 # F10
 côté peau | T | Entaille la peau du magret en croisillons sans couper la chair, puis commence la cuisson côté peau dans une poêle froide.
@@ -500,7 +501,7 @@ poivrons | G | Fais griller les poivrons et retire leur peau pour obtenir une ch
 mariner | G | Laisse le poulet mariner une nuit au réfrigérateur dans le vin. Fais dorer séparément les lardons et les champignons pour préserver leur texture.
 
 # FR2
-petits pois | R | Verse les petits pois dans le navarin environ 10 minutes avant la fin de cuisson pour qu'ils gardent leur belle couleur verte.
+petits pois | G | Une poignée de persil frais ciselé au moment de servir apporte une note herbacée. | Persil
 
 # FR3
 $ | G | En fin de cuisson, arrose le steak de beurre fondu légèrement mousseux, puis laisse-le reposer quelques minutes avant de le servir. | Beurre
@@ -522,7 +523,7 @@ ketchup | E | Fais chauffer doucement le ketchup avec le curry et une pincée de
 Aplatis | T | Aplatis l'escalope à environ 4 mm et évite de trop presser la chapelure. Remue doucement la poêle pendant la cuisson pour obtenir une panure légère.
 
 # CI2
-secouant | C | Laisse le poulet mijoter à couvert dans son propre jus sans ajouter d'eau. Secoue doucement la cocotte de temps en temps plutôt que de remuer.
+secouant | G | Ajoute une branche de thym frais avec les légumes pour parfumer le jus. | Thym
 
 # CI3
 plantains | G | Choisis des bananes plantains bien mûres, à la peau tachetée de noir, puis fais-les dorer dans une huile à 170 °C.
@@ -561,7 +562,7 @@ bière | T | Prépare la pâte à frire avec de la bière bien froide. Éponge l
 refroidir | R | Laisse refroidir la farce avant de garnir les empanadas, puis replie leurs bords sur eux-mêmes pour bien les fermer.
 
 # BR1
-$ | G | Accompagne la feijoada de quartiers d'orange pour apporter une touche fruitée et fraîche au plat.
+$ | G | Parsème de coriandre fraîche au moment de servir pour une note herbacée. | Coriandre
 
 # MX1
 fais sauter | T | Fais revenir le poulet et les poivrons à feu vif en plusieurs petites portions pour les dorer sans qu'ils rendent trop d'eau.
@@ -594,7 +595,7 @@ pois chiches | T | Éponge bien les pois chiches avant de les faire rôtir au pa
 tahini | T | Ajoute progressivement un peu d'eau glacée et de jus de citron au tahini pour obtenir une sauce bien souple.
 
 # VG04
-épinards | R | Incorpore les épinards hors du feu et laisse-les s'attendrir dans la chaleur du curry pendant environ 1 minute.
+épinards | G | Un filet de citron au moment de servir réveille la sauce au lait de coco. | Citron
 
 # VG05
 tremper | R | Pour les falafels, utilise des pois chiches secs trempés une nuit plutôt que des pois chiches en conserve. Mixe-les égouttés et cuis complètement les falafels.
@@ -695,7 +696,7 @@ bœuf | T | Coupe le bœuf en fines lamelles dans le sens opposé aux fibres et 
 thon | G | Arrose l'avocat de citron pour ralentir son brunissement et ajoute une pointe de moutarde à la mayonnaise. | Moutarde
 
 # KT08
-mayonnaise | G | Mélange la mayonnaise avec de la moutarde et des cornichons finement hachés pour retrouver les saveurs d'une sauce à burger.
+mayonnaise | G | Une pincée de paprika fumé donne à la sauce une note légèrement grillée. | Paprika fumé
 
 # EQ01
 quinoa | R | Rince le quinoa à l'eau claire avant de le cuire pour atténuer son amertume naturelle.
@@ -762,6 +763,7 @@ arêtes | S | Passe soigneusement les doigts sur le cabillaud cuit pour vérifie
 
 # DV08
 œuf | S | Fais cuire l'œuf 10 minutes pour que le jaune et le blanc soient bien durs, puis écrase-le avec les courgettes.
+part d'œuf | T | Écrase l'œuf dur à part avec un peu de purée pour éviter les petits morceaux secs.
 
 # DV09
 Mixe | E | Une petite pincée de cumin ou de curcuma doux peut faire découvrir de nouvelles saveurs à bébé, progressivement, sans ajouter de sel. | Cumin
@@ -778,7 +780,7 @@ flocons | E | Une petite pincée de cannelle suffit à parfumer le porridge à l
 
 /** Les bons réflexes pour bébé (le même document, d'après Santé publique France) : en tête de la préparation. */
 export const BONS_REFLEXES_BEBE =
-  "Pas de sel, de sucre ni de cube de bouillon ajouté. Aucun miel avant 1 an, même cuit. Fais bien cuire la viande, le poisson et les œufs. Dès la diversification, ajoute un peu de matière grasse (par exemple une cuillère à café d'huile de colza, de noix ou d'olive dans la préparation qui n'en contient pas). Adapte les textures à l'âge et aux capacités de bébé."
+  "Pas de sel, de sucre ni de cube de bouillon ajouté, et aucun miel avant 1 an, même cuit. Le lait maternel ou infantile reste la base de son alimentation. Fais bien cuire la viande, le poisson et les œufs. Ajoute un peu de matière grasse crue à la portion servie (une cuillère à café d'huile de colza, de noix ou d'olive). Adapte les textures à l'âge et aux capacités de bébé : pas de fruits à coque entiers ni d'aliments petits, durs et ronds."
 
 export type CategorieAstuce = 'gout' | 'texture' | 'grand-mere' | 'chef' | 'temps' | 'epice' | 'anti-gaspi' | 'reussite' | 'securite'
 export type Astuce = { texte: string; etape: number; cat: CategorieAstuce; ajouts: string[] }

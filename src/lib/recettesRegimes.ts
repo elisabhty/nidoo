@@ -313,6 +313,7 @@ Huile d’olive P
 Poivrons 1 pce
 Fromage râpé 60 g
 Ciboulette P
+Huile P
 
 # KT05 | Spaghetti de courgettes à la bolognaise | quotidien | pers | 5-10 | 🥒 | zoodles, courgettes spaghetti, spaghetti de courgette |  |  | lowcarb proteines leger
 Courgettes 1 pce

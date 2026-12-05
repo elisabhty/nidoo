@@ -50,6 +50,7 @@ Fais dorer les cuisses de poulet avec l'oignon dans une cocotte.
 Ajoute l'ail, les tomates et le piment.
 Délaye la pâte de noix de palme dans de l'eau et verse-la sur le poulet.
 Laisse mijoter 40 à 45 min à couvert, en remuant de temps en temps.
+& Fais cuire le riz dans une casserole d'eau salée, le temps indiqué sur le paquet.
 Sers avec le riz.
 
 # CD2 | 120 | moyen
@@ -57,6 +58,7 @@ Pile les feuilles de manioc et fais-les bouillir au moins 10 à 15 min dans un g
 Laisse-les cuire encore 45 min à 1 h, jusqu'à ce qu'elles soient tendres.
 Ajoute l'oignon, l'ail et les aubergines en morceaux.
 Ajoute l'huile de palme et le poisson fumé émietté, et laisse mijoter 30 min.
+& Fais cuire le riz dans une casserole d'eau salée, le temps indiqué sur le paquet.
 Sers avec le riz.
 
 # SN1 | 90 | facile | Marinade 2 h à 1 nuit
@@ -64,6 +66,7 @@ Sers avec le riz.
 Égoutte le poulet et fais-le dorer à la poêle, au gril ou au four.
 Dans une cocotte, fais confire longuement les oignons de la marinade à feu doux.
 Remets le poulet avec un peu d'eau et laisse mijoter 30 min, jusqu'à ce que la sauce soit fondante.
+& Fais cuire le riz dans une casserole d'eau salée, le temps indiqué sur le paquet.
 Sers avec le riz.
 
 # SN2 | 120 | moyen
@@ -78,6 +81,7 @@ Dans une cocotte, fais dorer la viande en morceaux.
 Ajoute les oignons, l'ail, le concentré de tomate et les tomates, et laisse cuire 30 min.
 Dans un bol, délaye la pâte d'arachide dans un peu d'eau chaude, ajoute-la avec le piment et laisse mijoter 40 min en remuant souvent : elle accroche.
 Ajoute les carottes et la patate douce en morceaux pour les 30 dernières minutes.
+& Fais cuire le riz dans une casserole d'eau salée, le temps indiqué sur le paquet.
 C'est prêt quand l'huile de l'arachide remonte en surface ; sers avec le riz.
 
 # US1 | 30 | facile
@@ -118,6 +122,7 @@ Fais tremper les haricots une nuit dans un saladier d'eau (et dessale les viande
 Dans une grande cocotte, fais dorer les lardons et le porc en morceaux, puis l'oignon et l'ail.
 Ajoute les haricots égouttés, le laurier et de l'eau à hauteur.
 Laisse mijoter 2 h 30 à feu doux, et ajoute les saucisses en rondelles en fin de cuisson.
+& Fais cuire le riz dans une casserole d'eau salée, le temps indiqué sur le paquet.
 Sers avec le riz et des quartiers d'orange.
 
 # MX1 | 30 | facile
@@ -215,7 +220,7 @@ Laisse mijoter 20 min ; sale.
 Sers avec le riz.
 
 # VG09 | 25 | facile
-Sur une plaque, fais rôtir les poivrons et les tomates cerises 15 min au four avec l'ail et l'huile d'olive.
+Préchauffe le four à 200 °C et fais rôtir 15 min sur une plaque les poivrons et les tomates cerises, avec l'ail et l'huile d'olive.
 & Fais cuire les pâtes dans une grande casserole d'eau bouillante salée.
 Mixe au blender les légumes rôtis avec le cottage cheese et le parmesan jusqu'à obtenir une sauce lisse.
 Remets les pâtes égouttées dans la casserole et mélange-les avec la sauce et un peu d'eau de cuisson.
@@ -224,6 +229,7 @@ Remets les pâtes égouttées dans la casserole et mélange-les avec la sauce et
 Dans une cocotte, fais revenir l'oignon, ajoute les tomates, le piment et la pâte d'arachide délayée dans un peu d'eau.
 Ajoute la patate douce, les carottes et le chou en morceaux, et couvre d'eau.
 Laisse mijoter 25 min, puis ajoute les pois chiches 5 min.
+& Fais cuire le riz dans une casserole d'eau salée, le temps indiqué sur le paquet.
 Sers avec le riz.
 
 # VG11 | 40 | moyen
@@ -264,7 +270,7 @@ Garde-les au frais ; pour les moins de 5 ans, coupe-les en petits morceaux.
 # VG17 | 45 | facile
 Préchauffe le four à 180 °C et huile un moule.
 Dans un saladier, mélange la farine, le sucre, le cacao, la levure et le sucre vanillé.
-Ajoute l'eau, l'huile et le vinaigre, et mélange juste ce qu'il faut.
+Ajoute l'eau et l'huile, puis le vinaigre en dernier ; mélange juste ce qu'il faut et enfourne aussitôt.
 Verse dans le moule et fais cuire 30 min.
 
 # VG18 | 40 | facile
@@ -282,7 +288,7 @@ Laisse cuire 15 min à couvert ; sers avec les oignons frits par-dessus.
 # VG20 | 20 | facile | Repos de la pâte 1 à 2 h
 Dans un saladier, fouette la farine de pois chiche avec l'eau, un peu d'huile d'olive et une pincée de sel, et laisse reposer 1 à 2 h.
 Préchauffe le four le plus chaud possible, avec une plaque huilée dedans.
-Verse une fine couche de pâte et fais cuire quelques minutes, jusqu'à ce que ce soit doré et grillé par endroits.
+Verse une fine couche de pâte à la louche et fais cuire 5 à 8 min, jusqu'à ce que ce soit doré et grillé par endroits.
 Coupe en morceaux et poivre généreusement.
 
 # VG21 | 15 | facile

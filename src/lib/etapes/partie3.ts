@@ -5,27 +5,30 @@ Fais dorer les cuisses de poulet dans une cocotte avec un filet d'huile ; réser
 Fais revenir les oignons, les poivrons en lanières, l'ail et le chorizo en rondelles.
 Ajoute les tomates en morceaux et le piment, remets le poulet, sale et poivre.
 Couvre et laisse mijoter 45 min.
+& Fais cuire le riz dans une casserole d'eau salée, le temps indiqué sur le paquet.
 Sers avec le riz.
 
 # W15 | 60 | facile
 Pique les saucisses et fais-les blanchir 10 min dans une casserole d'eau bouillante ; coupe-les en rondelles.
 Fais-les dorer dans une cocotte, puis ajoute les oignons émincés, l'ail et le gingembre râpés.
 Ajoute les tomates en dés et le piment, et laisse mijoter 30 min à couvert.
+& Fais cuire le riz dans une casserole d'eau salée, le temps indiqué sur le paquet.
 Sers avec le riz.
 
 # W16 | 60 | facile
 Fais dorer les cuisses de poulet dans une cocotte ; réserve.
 Fais revenir les échalotes et les champignons émincés.
-Déglace au vin blanc, remets le poulet, couvre et laisse cuire 35 min.
+Déglace au vin blanc, remets le poulet, couvre et laisse cuire 35 min à feu doux.
+& Vers la fin, fais cuire les pâtes dans une grande casserole d'eau bouillante salée.
 Ajoute la crème, sale, poivre et laisse épaissir 5 min.
 Sers avec les pâtes.
 
 # W17 | 60 | facile
-Fais cuire les pommes de terre épluchées 20 min dans une casserole d'eau salée.
-& Fais réchauffer le confit dans une poêle, retire la peau et les os, effiloche la viande.
-& Dans la même poêle, fais revenir les échalotes dans un peu de graisse de canard et mélange-les à la viande.
+Épluche les pommes de terre, coupe-les en morceaux et fais-les cuire 20 min dans une casserole d'eau salée.
+& Préchauffe le four à 200 °C ; fais réchauffer le confit dans une poêle, retire la peau et les os, effiloche la viande.
+& Dans la même poêle, fais revenir 3 à 5 min les échalotes hachées dans un peu de graisse de canard, et mélange-les à la viande.
 Égoutte les pommes de terre et écrase-les au presse-purée avec le lait chaud et le beurre.
-Mets le canard dans un plat, couvre de purée, parsème de chapelure et fais gratiner 20 min à 200 °C.
+Mets le canard dans un plat, couvre de purée, parsème de chapelure et fais gratiner 20 min.
 
 # W18 | 75 | facile
 Émince finement les oignons et fais-les fondre 30 min dans une cocotte avec le beurre, à feu doux, jusqu'à ce qu'ils soient bien dorés.
@@ -66,7 +69,7 @@ Ajoute les pommes de terre et le reste des marrons autour pour la dernière heur
 Préchauffe le four à 200 °C.
 Fais tomber les épinards à la poêle, égoutte-les bien et mélange-les avec un peu de crème, l'aneth et le zeste de citron.
 Étale une pâte feuilletée, pose le saumon, couvre d'épinards.
-Recouvre de la seconde pâte, soude les bords, dore au jaune d'œuf et fais une cheminée.
+Recouvre de la seconde pâte, soude les bords, dore au jaune d'œuf et perce une petite cheminée.
 Fais cuire 35 min et sers avec des quartiers de citron.
 
 # F09 | 60 | moyen
@@ -98,7 +101,7 @@ Couvre et fais cuire 4 à 5 h en l'arrosant de temps en temps : la viande doit s
 Coupe le bœuf en cubes et garde-le au frais jusqu'au repas.
 Fais cuire les pommes de terre dans une casserole d'eau salée et prépare la salade.
 Dispose la mayonnaise, les cornichons et des sauces dans des bols.
-Fais chauffer l'huile dans le caquelon sur le feu, puis pose-le sur le réchaud : chacun fait cuire sa viande à sa piqûre.
+Fais chauffer l'huile dans le caquelon sur le feu, puis pose-le sur le réchaud, bien stable : chacun fait cuire sa viande à sa pique, et la mange avec une autre fourchette.
 
 # F14 | 240 | moyen
 Préchauffe le four à 180 °C.
@@ -141,7 +144,7 @@ Verse dans les tasses et ajoute la chantilly.
 
 # D19 | 75 | moyen | Pousses 2 h 15
 Dans un bol, délaye la levure dans le lait tiède.
-Dans un grand saladier, mélange la farine, le sucre, les œufs, la fleur d'oranger et la levure, puis pétris en ajoutant le beurre mou petit à petit.
+Dans un grand saladier, mélange la farine, le sucre, les œufs (garde-en un pour dorer), la fleur d'oranger et la levure, puis pétris en ajoutant le beurre mou petit à petit.
 Laisse lever 1 h 30, jusqu'à ce que la pâte double de volume.
 Forme une couronne sur une plaque couverte de papier cuisson, cache la fève, et laisse encore lever 45 min.
 Dore à l'œuf, parsème de sucre perlé et de fruits confits, et fais cuire 25 min au four à 180 °C.
@@ -169,7 +172,7 @@ Garde au frais jusqu'au service.
 # D22 | 60 | moyen
 Préchauffe le four à 200 °C.
 Dans une casserole, fais bouillir de l'eau avec le beurre, le sucre et une pincée de sel ; ajoute la farine d'un coup et remue jusqu'à ce que la pâte se détache.
-Hors du feu, ajoute les œufs un à un, puis forme des petites boules sur une plaque.
+Hors du feu, ajoute les œufs un à un, jusqu'à ce que la pâte soit souple et garde sa forme, puis forme des petites boules sur une plaque.
 Fais cuire 25 min sans ouvrir le four et laisse refroidir.
 Dans une petite casserole, fais fondre le chocolat dans la crème chaude ; coupe les choux, garnis-les de glace et nappe de sauce.
 
@@ -190,7 +193,7 @@ Démoule et sers tout de suite.
 # D25 | 40 | facile | Au frais 6 h
 Lave et équeute les fraises ; coupe-en la moitié en morceaux.
 Dans un saladier, fouette le mascarpone avec la crème, le sucre et le sucre vanillé jusqu'à ce que ce soit ferme.
-Trempe rapidement les biscuits dans un sirop (eau et sucre) versé dans une assiette creuse, et tapisse-en un moule à charlotte.
+Trempe rapidement les biscuits dans un sirop refroidi (eau et sucre) versé dans une assiette creuse, et tapisse-en un moule à charlotte.
 Alterne crème et fraises, termine par des biscuits.
 Mets au frais au moins 6 h, démoule et décore avec les fraises entières.
 
@@ -257,7 +260,7 @@ Laisse mijoter 40 min à couvert.
 # TN1 | 20 | facile
 Dans un bol, émiette le thon et mélange-le avec les câpres et le persil.
 Pose une feuille de brick, mets un peu de thon au centre et casse un œuf dessus.
-Replie la feuille en deux et fais-la dorer 1 min de chaque côté dans une poêle d'huile chaude : le jaune doit rester coulant.
+Replie la feuille en deux et fais-la dorer 1 min de chaque côté dans une poêle d'huile chaude : le jaune reste coulant (fais-la cuire plus longtemps pour les petits et pendant la grossesse).
 Égoutte et sers avec des quartiers de citron.
 
 # TN2 | 30 | facile

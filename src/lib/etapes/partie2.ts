@@ -52,7 +52,7 @@ Fais cuire de petites louches de pâte dans une poêle chaude beurrée ; retourn
 Sers en pile avec le sirop d'érable.
 
 # D12 | 60 | moyen | ~Au frais 45 min (facultatif)
-Dans un saladier, mélange le beurre mou avec le sucre, les œufs, la poudre d'amande, l'extrait d'amande amère et le rhum.
+Dans un saladier, mélange le beurre mou avec le sucre, les œufs (garde-en un pour dorer), la poudre d'amande, l'extrait d'amande amère et le rhum.
 Étale un disque de pâte feuilletée sur une plaque couverte de papier cuisson, garnis-le de crème en laissant 2 cm de bord, et cache la fève.
 Couvre du second disque et soude bien les bords en appuyant.
 Dore au jaune d'œuf, dessine des motifs à la pointe du couteau et fais une petite cheminée ; si tu peux, laisse 45 min au frais.
@@ -93,16 +93,16 @@ Dans une assiette creuse, écrase l'avocat à la fourchette avec un peu de sel e
 Dresse le tout sur la table avec le beurre.
 
 # F05 | 40 | facile
-Coupe les carottes et le concombre en bâtonnets et dispose-les avec les tomates cerises autour du houmous ; pour les moins de 5 ans, coupe les tomates cerises en deux.
+Coupe les carottes et le concombre en bâtonnets et dispose-les avec les tomates cerises autour du houmous ; pour les moins de 5 ans, coupe les tomates cerises en quatre dans la longueur.
 Coupe le saucisson et le comté en lamelles ou en dés.
 Roule la pâte feuilletée avec un peu de comté, coupe-la en tranches et fais-les cuire 15 min à 200 °C.
 Coupe la baguette et dispose les chips dans des bols.
 
 # F06 | 60 | facile
-Prépare un gâteau au chocolat : chocolat et beurre fondus, œufs, 25 min à 180 °C.
+Prépare un gâteau au chocolat : fais fondre le chocolat et le beurre, laisse tiédir, ajoute les œufs battus et fais cuire 25 min à 180 °C.
 Laisse-le refroidir et plante les bougies.
 Dispose les bonbons, les chips, le raisin et les jus de fruits dans des bols et des verres.
-Pour les moins de 5 ans, coupe les grains de raisin en deux et évite les bonbons durs et ronds.
+Pour les moins de 5 ans, coupe les grains de raisin en quatre dans la longueur et évite les bonbons durs et ronds.
 
 # E01 | 10 | facile
 Sors le foie gras du réfrigérateur 10 min avant.
@@ -137,7 +137,7 @@ Garde au frais jusqu'au service.
 # E06 | 50 | moyen
 Préchauffe le four à 200 °C.
 Dans une casserole, fais chauffer le lait, un peu d'eau, le beurre et une pincée de sel ; ajoute la farine d'un coup et remue jusqu'à ce que la pâte se détache.
-Hors du feu, ajoute les œufs un à un, puis le comté râpé et la muscade.
+Hors du feu, ajoute les œufs un à un, puis le comté râpé (garde-en un peu pour le dessus) et la muscade.
 Forme de petites boules sur une plaque, parsème de comté.
 Fais cuire 25 min sans ouvrir le four.
 
@@ -276,6 +276,7 @@ Remplis les pommes de terre, pose-les dans un plat, couvre de fromage et fais gr
 # Q46 | 70 | facile
 Préchauffe le four à 200 °C.
 Coupe les aubergines en deux, quadrille la chair, pose-les sur une plaque, arrose d'huile et fais-les cuire 25 min au four.
+& Fais cuire le riz dans une casserole d'eau salée, le temps indiqué sur le paquet.
 Dans une poêle, fais revenir l'oignon, l'ail, la viande et le cumin ; ajoute les tomates en dés et le riz cuit.
 Creuse un peu les aubergines, mélange leur chair à la farce et garnis-les.
 Parsème de fromage et fais gratiner 20 min.

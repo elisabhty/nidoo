@@ -139,14 +139,38 @@ export const fourDe = (p: Preparation): number | null => {
 /** Pas pour tout le monde (le rapport du 2 déc. : œufs crus, poisson cru, huîtres, foie gras, mayonnaise maison) :
  *  une ligne discrète dans la fiche. */
 const GROSSESSE = 'pas pour les tout-petits ni pendant la grossesse'
+// les tout-petits (Santé publique France : rien de cru ou peu cuit avant 3 ans ; fruits à coque entiers à partir de
+// 5 ans) et l'alcool, qui ne s'évapore pas tout à fait à la cuisson (le catalogue relu, 5 déc.)
+const OEUFS = `Pour les tout-petits et pendant la grossesse : fais bien cuire les œufs, jaune compris.`
+const COQUE = (n: string) => `${n} : pas entières ni en gros morceaux avant 5 ans, concasse-les finement pour les petits.`
+const VIN = `Le vin ne s’évapore pas tout à fait à la cuisson : pour une version sans alcool, remplace-le par du bouillon.`
 const ATTENTION: Record<string, string> = {
-  D08: `Œufs crus : ${GROSSESSE}.`,
+  D08: `Œufs crus et amaretto : ${GROSSESSE}.`,
   D09: `Œufs crus : ${GROSSESSE}.`,
   SG01: `Poisson cru : ${GROSSESSE}.`,
   SG02: `Poisson cru : ${GROSSESSE}.`,
   E02: `Huîtres crues : ${GROSSESSE}.`,
   E01: `Foie gras : ${GROSSESSE}.`,
   D24: `Cœur coulant (œuf peu cuit) : ${GROSSESSE}.`,
+  Q02: `Œufs à peine cuits : ${GROSSESSE}.`,
+  Q07: OEUFS, Q29: OEUFS, MA3: OEUFS, TN1: OEUFS, TN2: OEUFS, TN3: OEUFS,
+  Q23: `Pour les enfants, fais cuire les steaks hachés à cœur, sans les laisser rosés.`,
+  E03: `Saumon fumé : ${GROSSESSE}.`,
+  E05: `Saumon fumé et tarama : ${GROSSESSE}.`,
+  VN2: COQUE('Cacahuètes'), TH1: COQUE('Cacahuètes'), MA2: COQUE('Amandes'), EQ04: COQUE('Amandes'),
+  E10: COQUE('Noix'), US2: COQUE('Noix'),
+  F05: `Pour les petits, coupe les tomates cerises en quatre.`,
+  F06: `Pour les petits, coupe les grains de raisin en quatre et évite les bonbons durs.`,
+  D13: `Les cerises gardent leur noyau : préviens les enfants, ou dénoyaute-les pour les plus petits. Le kirsch est facultatif.`,
+  CD2: `Feuilles de manioc : jamais crues. Prends-les vendues pour la cuisine et respecte bien la cuisson.`,
+  F13: `Huile très chaude : les enfants restent loin du caquelon. Mayonnaise maison (œufs crus) : ${GROSSESSE}.`,
+  W04: VIN, W06: VIN, W07: VIN, W10: VIN, W11: VIN, W16: VIN, W18: VIN, FR1: VIN, Q12: VIN, F11: VIN, F12: VIN,
+  W09: `Le vin et le kirsch restent alcoolisés : pour les enfants, prépare la fondue avec du bouillon, sans kirsch.`,
+  BE1: `La bière ne s’évapore pas tout à fait à la cuisson : pour une version sans alcool, prends une bière sans alcool.`,
+  UK1: `Pour une pâte sans alcool, remplace la bière par de l’eau pétillante bien froide.`,
+  F14: `Le cidre ne s’évapore pas tout à fait à la cuisson : pour une version sans alcool, prends du jus de pomme.`,
+  D01: `Le rhum est facultatif : laisse-le de côté pour les enfants.`,
+  D12: `Le rhum est facultatif : laisse-le de côté pour les enfants. Pour les tout-petits, retire la fève de leur part.`,
 }
 const MAYO = `Mayonnaise maison (œufs crus) : ${GROSSESSE} ; celle du commerce convient.`
 export const attentionDe = (r: { id: string; ingredients: { nom: string }[] }): string | null =>

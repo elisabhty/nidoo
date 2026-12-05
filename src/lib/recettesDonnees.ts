@@ -109,6 +109,7 @@ Poivrons 0.25 pce
 Riz 70 g
 Cumin P
 Piment P
+Huile P
 
 # Q11 | Lasagnes bolognaise | quotidien | plat:6 | 1-12 | 🍝 | lasagne, lasagnes |  | italie
 Lasagnes 250 g
@@ -210,6 +211,7 @@ Salade 20 g
 Tomates 0.5 pce
 Fromage frais 30 g
 Épices tex-mex P
+Huile P
 
 # Q22 | Tacos au bœuf | quotidien | pers | 1-12 | 🌮 | tacos, taco |  | mexique
 Tortillas 3 pce
@@ -219,6 +221,7 @@ Salade 20 g
 Fromage râpé 30 g
 Crème fraîche 2 cl
 Épices tex-mex P
+Huile P
 
 # Q23 | Burgers maison et frites | quotidien | pers | 1-12 | 🍔 | burger, burgers, hamburger, burger maison | anniversaire | usa
 Pains burger 1 pce H
@@ -304,6 +307,7 @@ Olives 25 g
 Semoule 70 g
 Gingembre P
 Curcuma P
+Huile d’olive P
 
 # W03 | Blanquette de veau | weekend | pers | 1-12 | 🍲 | blanquette |  | france
 Veau blanquette 200 g
@@ -342,6 +346,8 @@ Pommes de terre 200 g
 Oignons 0.25 pce
 Bouquet garni P
 Gros sel P
+Moutarde P
+Cornichons P
 
 # W06 | Bœuf carottes | weekend | pers | 10-4 | 🥕 | boeuf carotte, boeuf aux carottes
 Bœuf bourguignon 180 g
@@ -385,6 +391,7 @@ Lard 80 g
 Pommes de terre 250 g
 Vin blanc 5 cl
 Baies de genièvre P
+Moutarde P
 
 # W11 | Moules-frites | weekend | pers | 7-1 | 🦪 | moules frites, moules marinieres, moules |  | belgique
 Moules 700 g
@@ -571,6 +578,7 @@ Avocat 0.5 pce
 Jus d’orange 20 cl
 Fruits rouges 80 g
 Beurre 10 g B
+Citrons 0.25 pce
 
 # F05 | Apéro dînatoire | fete | pers | 1-12 | 🥂 | apero, apero dinatoire, aperitif | nouvelan,anniversaire
 Chips 30 g
@@ -689,6 +697,7 @@ Lardons 50 g
 Crème fraîche 5 cl
 Fromage râpé 20 g
 Oignons 0.25 pce
+Huile P
 
 # Q32 | Dahl de lentilles corail | quotidien | pers | 1-12 | 🍛 | dahl, dal, lentilles corail
 Lentilles corail 75 g
@@ -699,6 +708,7 @@ Ail 0.5 gousse
 Riz 60 g
 Curry P
 Gingembre P
+Huile P
 
 # Q33 | Nuggets de poulet maison | quotidien | pers | 1-12 | 🍗 | nuggets, croquettes de poulet
 Blanc de poulet 125 g
@@ -747,6 +757,7 @@ Champignons 60 g
 Crème fraîche 5 cl
 Oignons 0.25 pce
 Riz 70 g
+Huile P
 
 # Q39 | Gratin de chou-fleur | quotidien | pers | 10-3 | 🥦 | gratin chou fleur, chou fleur gratine
 Chou-fleur 0.25 pce
@@ -814,6 +825,7 @@ Crème fraîche 2 cl
 Fromage râpé 20 g
 Beurre 5 g B
 Persil P
+Huile P
 
 # Q46 | Aubergines farcies | quotidien | pers | 7-9 | 🍆 | aubergines farcies, aubergine farcie, farcis
 Aubergines 0.5 pce
@@ -847,6 +859,7 @@ Chorizo 20 g
 Ail 1 gousse
 Riz 70 g
 Piment P
+Huile P
 
 # W15 | Rougail saucisses | weekend | pers | 1-12 | 🌶️ | rougail, rougail saucisse
 Saucisses fumées 1 pce H
@@ -864,6 +877,7 @@ Crème fraîche 8 cl
 Échalotes 0.5 pce
 Vin blanc 5 cl
 Pâtes 90 g
+Huile P
 
 # W17 | Parmentier de canard | weekend | pers | 10-3 | 🦆 | parmentier canard, hachis de canard
 Confit de canard 0.75 pce
@@ -1139,6 +1153,8 @@ Gingembre P
 Curcuma P
 Cannelle P
 Farine P
+Huile P
+Citrons 0.25 pce
 
 # MA2 | Pastilla au poulet | weekend | plat:6 | 1-12 | 🥧 | pastilla, bastilla | | maroc
 Feuilles de brick 10 pce
@@ -1163,6 +1179,7 @@ Baguette 0.25 pce
 Coriandre P
 Cumin P
 Paprika P
+Huile P
 
 # DZ1 | Chorba frik | quotidien | pers | 10-4 | 🥣 | chorba, chorba frik, chorba algerienne | | algerie
 Épaule d’agneau 70 g
@@ -1174,6 +1191,7 @@ Coriandre P
 Menthe P
 Cannelle P
 Paprika P
+Huile P
 
 # DZ2 | Loubia | quotidien | pers | 1-12 | 🫘 | loubia, haricots blancs a la tomate | | algerie
 Haricots blancs 80 g
@@ -1233,6 +1251,7 @@ Oignons 0.5 pce
 Ail 1 gousse
 Cumin P
 Harissa P
+Huile d’olive P
 
 # FR1 | Coq au vin | weekend | pers | 10-3 | 🍷 | coq au vin | | france
 Cuisses de poulet 1 pce H
@@ -1281,6 +1300,7 @@ Pommes de terre 150 g
 Crème fraîche 5 cl
 Œufs 0.5 pce B
 Bouillon de volaille P
+Beurre 5 g B
 
 # BE3 | Boulets à la liégeoise | weekend | pers | 1-12 | 🍖 | boulets liegeois, boulets a la liegeoise, boulettes liegeoises | | belgique
 Viande hachée 150 g
@@ -1300,6 +1320,7 @@ Saucisses 1.5 pce
 Ketchup 40 g
 Frites 200 g
 Curry P
+Huile P
 
 # DE2 | Escalope panée façon schnitzel | quotidien | pers | 1-12 | 🥩 | schnitzel, escalope viennoise, escalope panee | | allemagne
 Escalope de dinde 1 pce H
@@ -1313,6 +1334,7 @@ Cornichons P
 Moutarde P
 Vinaigre P
 Bouillon de légumes P
+Huile P
 
 # CI1 | Garba (attiéké et thon) | quotidien | pers | 1-12 | 🐟 | garba, attieke thon, attieke | | cotedivoire
 Attiéké 150 g
@@ -1368,6 +1390,7 @@ Ail 1 gousse
 Riz 70 g
 Moutarde P
 Piment P
+Huile P
 
 # SN2 | Thiéboudienne | weekend | pers | 1-12 | 🐟 | thieboudienne, tieboudienne, tchep, thiep, tieb, ceebu jen, riz au poisson | | senegal
 Bar 0.5 pce H
@@ -1391,6 +1414,7 @@ Patate douce 100 g
 Oignons 0.25 pce
 Riz 70 g
 Piment P
+Ail 0.5 gousse
 
 # US1 | Mac and cheese | quotidien | pers | 1-12 | 🧀 | mac and cheese, macaroni cheese, mac n cheese | | usa
 Pâtes 90 g
@@ -1475,6 +1499,7 @@ Citron vert 0.25 pce
 Menthe P
 Coriandre P
 Nuoc-mâm P
+Sucre P
 
 # IN1 | Poulet tikka masala | quotidien | pers | 1-12 | 🍛 | tikka masala, poulet tikka, butter chicken | | inde
 Blanc de poulet 150 g

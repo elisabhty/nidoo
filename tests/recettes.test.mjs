@@ -210,7 +210,7 @@ test('les étapes : chaque recette a sa préparation, au tutoiement, et « rapid
       // Santé publique France (« Pas à pas ») : sans sel ni sucre, l'huile crue hors du feu, tout bien cuit à cœur
       assert.ok(!p.etapes.some((e) => /\bsale\b|\bsucre\b/i.test(e) && !/sans sel|sans sucre|sans ajouter de sucre/i.test(e)), `${x.nom} : du sel ou du sucre pour bébé`)
       const a = (n) => x.ingredients.some((i) => i.nom === n)
-      if (a('Huile de colza') && !p.etapes.some((e) => /dans un peu d'huile/.test(e))) assert.ok(p.etapes.some((e) => /crue, hors du feu/.test(e)), `${x.nom} : l'huile pas crue`)
+      if (a('Huile de colza') && !p.etapes.some((e) => /dans un peu d'huile/.test(e))) assert.ok(p.etapes.some((e) => /crue( par portion)?, hors du feu/.test(e)), `${x.nom} : l'huile pas crue`)
       if (['Saumon', 'Colin', 'Cabillaud', 'Blanc de poulet', 'Viande hachée'].some(a)) assert.ok(p.etapes.some((e) => /à\scœur/.test(e)), `${x.nom} : pas « à cœur »`)
       if (['Saumon', 'Colin', 'Cabillaud'].some(a)) assert.ok(p.etapes.some((e) => /arêtes/.test(e)), `${x.nom} : les arêtes`)
     }
@@ -330,8 +330,8 @@ test('le petit + Nidoo : le texte relu par Elisa, accroché à une vraie étape,
   // la moutarde sur le fond de la quiche, sous la première étape, et à ajouter aux courses
   const q = astucesPour('Q05', preparationDe('Q05').etapes)
   assert.ok(q.some((a) => a.etape === 0 && /moutarde/.test(a.texte) && a.ajouts.includes('Moutarde')))
-  // le poisson cru : 7 jours au congélateur (ANSES), plus 24 h à −20 °C
-  assert.ok(preparationDe('SG01').etapes[0].includes('7 jours au congélateur'))
+  // le poisson cru : vendu « à consommer cru », ou 7 jours au congélateur à −18 °C (ANSES)
+  assert.ok(/7 jours à −18\s°C/.test(preparationDe('SG01').etapes[0]))
 })
 
 test('les ustensiles : on sait toujours dans quoi fouetter, battre ou faire revenir (Elisa, 2 déc. : « fouetter dans quoi ? »)', async () => {
