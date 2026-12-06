@@ -52,7 +52,6 @@ function MaPositionActuelle({ ici, setIci, etat, setEtat }: {
 }) {
   const { state, api } = useHome()
   const [erreur, setErreur] = useState('')
-  const [tour, setTour] = useState(0)
   const requete = useRef(0)
   const boutonCopie = useRef<HTMLButtonElement>(null)
   const { copie, copier } = useCopie()
@@ -96,12 +95,11 @@ function MaPositionActuelle({ ici, setIci, etat, setEtat }: {
   return (
     <section className="groupe p-4 shadow-carte" aria-labelledby="urgence-ici" aria-busy={etat === 'cherche'}>
       <div className="flex min-h-9 items-center gap-2">
-        {/* on cherche : la cible bat */}
-        <LocateFixed size={19} strokeWidth={2.4} className={`shrink-0 text-[#2F7FD0] ${etat === 'cherche' ? 'cible-cherche' : ''}`} aria-hidden="true" />
+        <LocateFixed size={19} strokeWidth={2.4} className="shrink-0 text-[#2F7FD0]" aria-hidden="true" />
         <h3 id="urgence-ici" className="min-w-0 flex-1 text-corps font-bold">Ma position actuelle</h3>
-        {!demo && (etat === 'ok' || etat === 'erreur') && (
-          <button type="button" onClick={() => (tap(), setTour((n) => n + 1), void chercher())} aria-label="Actualiser ma position" className="presse -mr-2 grid h-10 w-10 shrink-0 place-items-center rounded-full text-brume">
-            <RefreshCw key={tour} size={18} strokeWidth={2.4} className={tour ? 'tourne-une-fois' : ''} aria-hidden="true" />
+        {!demo && etat === 'ok' && ici && (
+          <button type="button" onClick={() => (tap(), void chercher())} aria-label="Actualiser ma position" className="presse -mr-2 grid h-10 w-10 shrink-0 place-items-center rounded-full text-brume">
+            <RefreshCw size={18} strokeWidth={2.4} aria-hidden="true" />
           </button>
         )}
       </div>
@@ -140,16 +138,16 @@ function MaPositionActuelle({ ici, setIci, etat, setEtat }: {
             </div>
           </div>
         ) : etat === 'cherche' ? (
-          <p className="mt-1 flex items-center gap-2 text-corps text-encre">
-            <LoaderCircle size={18} className="animate-spin text-teinte motion-reduce:animate-none" aria-hidden="true" /> Je cherche ton adresse…
-          </p>
+          <button type="button" disabled className="mt-2.5 flex min-h-11 items-center gap-2 rounded-full bg-teinte-doux px-4 text-sous font-bold text-teinte-fonce">
+            <RefreshCw size={17} strokeWidth={2.4} className="animate-spin motion-reduce:animate-none" aria-hidden="true" /> Je cherche ton adresse…
+          </button>
         ) : (
           <>
             <p className={`mt-1 text-note ${etat === 'erreur' ? 'font-semibold text-peche-fonce' : 'text-brume'}`}>
               {etat === 'erreur' ? erreur : 'Ton adresse exacte, à dire aux secours.'}
             </p>
             <button type="button" onClick={() => (tap(), void chercher())} className="presse mt-2.5 flex min-h-11 items-center gap-2 rounded-full bg-teinte-doux px-4 text-sous font-bold text-teinte-fonce">
-              <LocateFixed size={17} strokeWidth={2.4} aria-hidden="true" /> {etat === 'erreur' ? 'Réessayer' : 'Afficher ma position'}
+              {etat === 'erreur' ? <><RefreshCw size={17} strokeWidth={2.4} aria-hidden="true" /> Réessayer</> : 'Afficher ma position'}
             </button>
           </>
         )}
