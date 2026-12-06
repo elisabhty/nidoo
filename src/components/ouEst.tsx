@@ -78,9 +78,13 @@ function garderReglages(r: ReglagesPartage) {
 function usePartager() {
   const { api, run, state, toast } = useHome()
   const [occupe, setOccupe] = useState(false)
+  // « Activer le partage » qui n'aboutit pas (refusé, pas de signal) : dit sous le bouton, là où on a touché (la
+  // relecture du 6 déc. : pas de bannière) ; une remise à jour depuis la carte garde son petit message
+  const [erreur, setErreur] = useState<{ texte: string; n: number } | null>(null)
   const partager = async (premiereFois: boolean, reglages?: ReglagesPartage) => {
     if (occupe) return false
     setOccupe(true)
+    if (premiereFois) setErreur(null)
     try {
       const p = api.mode === 'local' ? POSITION_DEMO : await lirePosition()
       const ok = await run((a) => a.partagerPosition(state.family.id, p, reglages))
@@ -89,7 +93,8 @@ function usePartager() {
       if (ok && premiereFois) await suivre(arrierePlanVoulu())
       return ok
     } catch (e) {
-      toast(messagePosition(e), 'err')
+      if (premiereFois) setErreur((x) => ({ texte: messagePosition(e), n: (x?.n ?? 0) + 1 }))
+      else toast(messagePosition(e), 'err')
       return false
     } finally {
       setOccupe(false)
@@ -108,7 +113,7 @@ function usePartager() {
     if (ok && r.approx === false) void partager(false)
     return ok
   }
-  return { partager, arreter, regler, occupe }
+  return { partager, arreter, regler, occupe, erreur }
 }
 
 /** L'aperçu dans « Mes proches » : qui est où, en un coup d'œil ; touché, la carte s'ouvre. */
@@ -196,6 +201,10 @@ export function SuiviPosition() {
 
 /** La carte, plus grande : près de la moitié de l'écran (Elisa, 26 novembre : « davantage de place à la carte »). */
 const HAUTEUR_CARTE = 'clamp(300px, 46vh, 440px)'
+/** Personne sur la carte (ni nos lieux) : elle n'a que « Retrouve tes proches ici » à montrer. Plus basse, elle laisse
+ *  « Activer le partage » au-dessus de la barre des onglets dès l'arrivée (Elisa, 6 déc. : le bouton était coupé) ;
+ *  dès que quelqu'un y apparaît, elle reprend sa taille en glissant. */
+const HAUTEUR_CARTE_VIDE = 'clamp(220px, 28vh, 270px)'
 
 /** En démo seulement : voir mon partage comme dans l'appli iPhone (« Partage en arrière-plan »), pour le montrer. */
 const AUTO_DEMO: Autorisation | null = (() => {
@@ -232,13 +241,16 @@ function Titre({ children, action }: { children: ReactNode; action?: ReactNode }
 export function OuEstPage({ onInviter }: { onInviter: () => void }) {
   const { state, api, run } = useHome()
   const { gens, points, parId, moi } = useFamillePositions()
-  const { partager, arreter, regler, occupe } = usePartager()
+  const { partager, arreter, regler, occupe, erreur } = usePartager()
   // je commence à partager : pour une heure, jusqu'à ce soir, ou toujours
   const [duree, setDuree] = useState<Duree>('toujours')
   const reglable = !!state.positionsReglables
+  // le partage vient de commencer d'ici : sa carte arrive avec un halo vert (pas de bannière : c'est elle qui le dit)
+  const [vientDePartager, setVientDePartager] = useState(false)
   const commencer = () => {
+    tap()
     const gardes = reglagesGardes()
-    void partager(true, reglable ? { jusqua: finDuree(duree), approx: gardes.approx, prevenir: gardes.prevenir } : undefined)
+    void partager(true, reglable ? { jusqua: finDuree(duree), approx: gardes.approx, prevenir: gardes.prevenir } : undefined).then((ok) => ok && setVientDePartager(true))
   }
   // mon partage : la feuille ouverte (ses réglages, ou ce qu'on garde et pour qui)
   const [feuille, setFeuille] = useState<'partage' | 'confidentialite' | null>(null)
@@ -385,7 +397,7 @@ export function OuEstPage({ onInviter }: { onInviter: () => void }) {
           points={points}
           moi={state.me.id}
           focus={focus}
-          hauteur={HAUTEUR_CARTE}
+          hauteur={!points.length && !state.endroits.length ? HAUTEUR_CARTE_VIDE : HAUTEUR_CARTE}
           endroits={state.endroits}
           cherche={occupe}
           onMoi={moi ? () => { viser(state.me.id); void partager(false) } : undefined}
@@ -400,7 +412,7 @@ export function OuEstPage({ onInviter }: { onInviter: () => void }) {
           ou l'arrêter) et, dans l'appli iPhone, le partage en arrière-plan */}
       <div ref={inviter} className="mt-4">
       {moi ? (
-        <MaPosition moi={moi} natif={natif} auto={autoVue} arriere={arriere} onReglages={() => setFeuille('partage')} onArriere={(v) => void changerArriere(v)} />
+        <MaPosition moi={moi} natif={natif} auto={autoVue} arriere={arriere} arrivee={vientDePartager} onReglages={() => setFeuille('partage')} onArriere={(v) => void changerArriere(v)} />
       ) : (
         <div className="groupe mx-4 p-4 shadow-carte">
           <div className="flex items-start gap-3">
@@ -431,8 +443,12 @@ export function OuEstPage({ onInviter }: { onInviter: () => void }) {
             </div>
           )}
           <Btn className="mt-3" onClick={commencer} disabled={occupe}>
-            <MapPin size={18} strokeWidth={2.4} /> {occupe ? 'Je cherche ta position…' : 'Activer le partage'}
+            {/* l'épingle sautille tant qu'on cherche la position */}
+            <MapPin size={18} strokeWidth={2.4} className={occupe ? 'epingle-cherche' : ''} /> {occupe ? 'Je cherche ta position…' : 'Activer le partage'}
           </Btn>
+          {erreur && auto !== 'refusee' && (
+            <p key={erreur.n} role="alert" className="secoue mt-2.5 px-1 text-center text-note font-semibold text-peche-fonce">{erreur.texte}</p>
+          )}
         </div>
       )}
       </div>
@@ -514,8 +530,9 @@ export function OuEstPage({ onInviter }: { onInviter: () => void }) {
                 )}
                 {/* il a NIDOO mais ne partage pas : lui demander, gentiment (un petit mot) */}
                 {!p && m.user_id && api.mode !== 'local' && (
-                  <button onClick={() => void demander(m)} disabled={demandes.includes(m.id)} aria-label={demandes.includes(m.id) ? `Demande envoyée à ${m.display_name}` : `Demander à ${m.display_name} de partager sa position`} className="presse flex h-9 shrink-0 items-center gap-1 rounded-full bg-teinte-doux px-3.5 text-note font-bold text-teinte-fonce disabled:opacity-70">
-                    {demandes.includes(m.id) ? <><Check size={14} strokeWidth={3} /> Demandé</> : 'Demander'}
+                  <button onClick={() => void demander(m)} disabled={demandes.includes(m.id)} aria-label={demandes.includes(m.id) ? `Demande envoyée à ${m.display_name}` : `Demander à ${m.display_name} de partager sa position`} className={`presse btn-fondu flex h-9 shrink-0 items-center gap-1 rounded-full px-3.5 text-note font-bold ${demandes.includes(m.id) ? 'bg-vert-doux text-vert-fonce' : 'bg-teinte-doux text-teinte-fonce'}`}>
+                    {/* demandé : la coche se pose d'un rebond, la pastille passe au vert (pas de bannière) */}
+                    {demandes.includes(m.id) ? <><Check size={14} strokeWidth={3} className="icone-saute" /> Demandé</> : 'Demander'}
                   </button>
                 )}
               </span>
@@ -533,15 +550,15 @@ export function OuEstPage({ onInviter }: { onInviter: () => void }) {
       {autres.length > 0 && (
         <>
         <Titre>Mes trajets</Titre>
-        <button onClick={() => (tap(), setEnRoute(true))} className="presse groupe mx-4 flex w-[calc(100%-2rem)] items-center gap-3 p-3.5 text-left shadow-carte">
-          <Tuile className="bg-teinte-doux text-teinte-fonce">
+        <button onClick={() => (tap(), setEnRoute(true))} className="presse ligne-glisse groupe mx-4 flex w-[calc(100%-2rem)] items-center gap-3 p-3.5 text-left shadow-carte">
+          <Tuile className="vignette bg-teinte-doux text-teinte-fonce">
             <Car size={21} strokeWidth={2.3} />
           </Tuile>
           <span className="min-w-0 flex-1">
             <span className="block text-corps font-semibold">Je suis en route</span>
             <span className="block break-words text-note text-brume">Prévenir mes proches</span>
           </span>
-          <ChevronRight size={18} className="shrink-0 text-pale" />
+          <ChevronRight size={18} className="fleche shrink-0 text-pale" />
         </button>
         </>
       )}
@@ -554,7 +571,7 @@ export function OuEstPage({ onInviter }: { onInviter: () => void }) {
         action={
           // (pas encore de lieu : la ligne « Ajouter un lieu », dessous, suffit — pas deux boutons pour la même chose)
           state.endroits.length > 0 && (
-            <button type="button" onClick={() => (tap(), setFiche('nouvelle'))} aria-label="Ajouter un lieu" className="presse cible flex h-9 w-9 items-center justify-center rounded-full bg-teinte text-white shadow-[0_4px_12px_-6px_rgba(87,55,182,0.45)]">
+            <button type="button" onClick={() => (tap(), setFiche('nouvelle'))} aria-label="Ajouter un lieu" className="presse ajout-plus cible flex h-9 w-9 items-center justify-center rounded-full bg-teinte text-white shadow-[0_4px_12px_-6px_rgba(87,55,182,0.45)]">
               <Plus size={21} strokeWidth={2.7} />
             </button>
           )
@@ -570,10 +587,10 @@ export function OuEstPage({ onInviter }: { onInviter: () => void }) {
             <div key={e.id} className={`flex items-center ${arrivee === cle(e.nom) ? 'ligne-arrive' : ''}`}>
               <button
                 onClick={() => (tap(), setFiche(e))}
-                className="presse-ligne flex min-w-0 flex-1 items-center gap-3 self-stretch pl-3.5 text-left"
+                className="presse-ligne ligne-glisse flex min-w-0 flex-1 items-center gap-3 self-stretch pl-3.5 text-left"
                 aria-label={`${e.nom}${la.length ? `, ${la.map((m) => m.display_name).join(' et ')} y ${la.length > 1 ? 'sont' : 'est'}` : ''} : modifier`}
               >
-                <PastilleEndroit nom={e.nom} size={44} />
+                <span className="vignette flex shrink-0"><PastilleEndroit nom={e.nom} size={44} /></span>
                 <span className={`flex min-h-[68px] min-w-0 flex-1 items-center gap-2 self-stretch py-3 pr-3 ${trait}`}>
                   <span className="min-w-0 flex-1">
                     <span className="block break-words text-corps font-semibold">{e.nom}</span>
@@ -589,7 +606,7 @@ export function OuEstPage({ onInviter }: { onInviter: () => void }) {
                       ))}
                     </span>
                   )}
-                  {!e.telephone && <ChevronRight size={18} className="shrink-0 text-pale" />}
+                  {!e.telephone && <ChevronRight size={18} className="fleche shrink-0 text-pale" />}
                 </span>
               </button>
               {/* son numéro (la crèche, l'école) : l'appeler d'un toucher (Elisa, 1ᵉʳ déc.) */}
@@ -603,8 +620,8 @@ export function OuEstPage({ onInviter }: { onInviter: () => void }) {
         })}
         {/* pas encore de lieu : la ligne qui invite (ensuite, « + » suffit) */}
         {!state.endroits.length && (
-          <button onClick={() => (tap(), setFiche('nouvelle'))} className="presse-ligne flex w-full items-center gap-3 pl-3.5 text-left">
-            <Tuile className="bg-teinte-doux text-teinte-fonce">
+          <button onClick={() => (tap(), setFiche('nouvelle'))} className="presse-ligne ligne-glisse flex w-full items-center gap-3 pl-3.5 text-left">
+            <Tuile className="vignette bg-teinte-doux text-teinte-fonce">
               <Plus size={21} strokeWidth={2.6} />
             </Tuile>
             <span className="flex min-w-0 flex-1 items-center gap-2 py-3 pr-3">
@@ -612,7 +629,7 @@ export function OuEstPage({ onInviter }: { onInviter: () => void }) {
                 <span className="block text-corps font-semibold text-teinte-fonce">Ajouter un lieu</span>
                 <span className="block break-words text-note text-brume">Maison, école, travail…</span>
               </span>
-              <ChevronRight size={18} className="shrink-0 text-pale" aria-hidden="true" />
+              <ChevronRight size={18} className="fleche shrink-0 text-pale" aria-hidden="true" />
             </span>
           </button>
         )}
@@ -1597,7 +1614,7 @@ export function CarteFamille({ points, moi, focus, hauteur, endroits = AUCUN, on
 
   return (
     // la place de la carte dans la page : elle la garde quand la carte passe en plein écran
-    <div ref={place} className="relative" style={{ height: hauteur }}>
+    <div ref={place} className="carte-place relative" style={{ height: hauteur }}>
       <div
         ref={scene}
         className={`carte-famille bg-[#F8F4F0] ${plein ? `plein fixed inset-0 z-[70] ${bandeau ? 'avec-bandeau' : ''}` : 'absolute inset-0 overflow-hidden rounded-[20px]'}`}

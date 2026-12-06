@@ -28,7 +28,7 @@ type Point = { lat: number; lon: number; texte: string; de: string }
 
 /** La fiche d'un lieu. `endroit` absent : un nouveau. `onFait` : le nom enregistré (null : retiré). */
 export function EndroitSheet({ endroit, onClose, onFait }: { endroit?: Endroit; onClose: () => void; onFait?: (nom: string | null) => void }) {
-  const { state, run, api, toast } = useHome()
+  const { state, run, api } = useHome()
   const fid = state.family.id
   const [nom, setNom] = useState(endroit?.nom ?? '')
   const [adresse, setAdresse] = useState(endroit?.adresse ?? '')
@@ -42,6 +42,10 @@ export function EndroitSheet({ endroit, onClose, onFait }: { endroit?: Endroit; 
   const [busy, setBusy] = useState(false)
   const [cherche, setCherche] = useState<string | null>(null)
   const [introuvable, setIntrouvable] = useState(false)
+  // « Utiliser ma position actuelle » qui n'aboutit pas : dit juste sous le bouton (pas de bannière)
+  const [sansPosition, setSansPosition] = useState<{ texte: string; n: number } | null>(null)
+  // la taille d'avant : le nombre de mètres roule vers le haut ou vers le bas
+  const rayonAvant = useRef(rayon)
   const nomId = useId()
   const champNom = useRef<HTMLInputElement>(null)
 
@@ -82,11 +86,12 @@ export function EndroitSheet({ endroit, onClose, onFait }: { endroit?: Endroit; 
     if (cherche) return
     tap()
     setCherche('moi')
+    setSansPosition(null)
     try {
       const p = api.mode === 'local' ? POSITION_DEMO : await lirePosition()
       prendre({ lat: p.lat, lon: p.lon, de: 'moi' }, libelle({ lieu: p.lieu ?? null, ville: p.ville ?? null }))
     } catch (e) {
-      toast(messagePosition(e), 'err')
+      setSansPosition((x) => ({ texte: messagePosition(e), n: (x?.n ?? 0) + 1 }))
     } finally {
       setCherche(null)
     }
@@ -165,9 +170,10 @@ export function EndroitSheet({ endroit, onClose, onFait }: { endroit?: Endroit; 
   const plein = !cible && state.endroits.length >= ENDROITS_MAX
   // « trop violet » (Elisa, 1ᵉʳ déc.) : choisi = blanc, liseré violet ; le violet plein reste au seul bouton du bas
   const puce = (on: boolean, surFond = false) =>
-    `presse choix-pop flex shrink-0 items-center gap-1.5 rounded-full py-[7px] text-[14.5px] font-semibold transition-[background-color,box-shadow,color] duration-200 ${on ? 'bg-carte text-teinte-fonce shadow-[inset_0_0_0_1.5px_#6840CC]' : surFond ? 'bg-carte text-encre shadow-[0_0_0_1px_rgba(80,50,130,0.07)]' : 'bg-doux text-encre'}`
+    `presse btn-fondu choix-pop flex shrink-0 items-center gap-1.5 rounded-full py-[7px] text-[14.5px] font-semibold transition-[background-color,box-shadow,color] duration-200 ${on ? 'bg-carte text-teinte-fonce shadow-[inset_0_0_0_1.5px_#6840CC]' : surFond ? 'bg-carte text-encre shadow-[0_0_0_1px_rgba(80,50,130,0.07)]' : 'bg-doux text-encre'}`
   const tuile = 'flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] bg-doux text-encre'
   const taille = TAILLES.find((t) => t.rayon === rayon)
+  const indexTaille = TAILLES.findIndex((t) => t.rayon === rayon)
 
   return (
     <Sheet
@@ -239,8 +245,9 @@ export function EndroitSheet({ endroit, onClose, onFait }: { endroit?: Endroit; 
       <section className="carte-evt mt-5 rounded-[20px] bg-carte p-4">
         <div className="mb-3 flex items-center gap-2.5">
           <h3 className="min-w-0 flex-1 text-corps font-bold">Adresse</h3>
-          {de === 'liste' || de === 'garde' ? (
-            <span key="ok" className="anim-pop flex items-center gap-1 text-note font-semibold text-vert-fonce"><Check size={14} strokeWidth={3} /> Trouvée</span>
+          {/* l'adresse est sûre (choisie dans la liste, ma position, celle d'un proche) : on le voit ici, d'un pop */}
+          {de ? (
+            <span key={de === 'moi' ? 'moi' : 'ok'} className="anim-pop flex items-center gap-1 text-note font-semibold text-vert-fonce"><Check size={14} strokeWidth={3} className="icone-saute" /> {de === 'moi' ? 'Ta position' : 'Trouvée'}</span>
           ) : null}
         </div>
         <ChampLieu
@@ -268,11 +275,15 @@ export function EndroitSheet({ endroit, onClose, onFait }: { endroit?: Endroit; 
           onClick={() => void maPosition()}
           disabled={!!cherche}
           aria-pressed={de === 'moi'}
-          className={`presse mt-2.5 flex min-h-11 w-full items-center gap-2.5 rounded-[14px] px-3 text-left text-sous font-semibold transition-colors duration-200 disabled:opacity-60 ${de === 'moi' ? 'text-encre' : 'text-teinte-fonce'}`}
+          className={`presse btn-fondu mt-2.5 flex min-h-11 w-full items-center gap-2.5 rounded-[14px] px-3 text-left text-sous font-semibold disabled:opacity-60 ${de === 'moi' ? 'bg-vert-doux/60 text-encre' : 'text-teinte-fonce'}`}
         >
-          {de === 'moi' ? <Check size={18} strokeWidth={3} className="shrink-0 text-vert-fonce" /> : <LocateFixed size={18} strokeWidth={2.4} className={`shrink-0 ${cherche === 'moi' ? 'animate-pulse' : ''}`} />}
+          {/* on cherche : la cible bat ; trouvée : la coche se pose d'un rebond */}
+          {de === 'moi' ? <Check size={18} strokeWidth={3} className="icone-saute shrink-0 text-vert-fonce" /> : <LocateFixed size={18} strokeWidth={2.4} className={`shrink-0 ${cherche === 'moi' ? 'cible-cherche' : ''}`} />}
           <span className="min-w-0 flex-1">{cherche === 'moi' ? 'Je cherche ta position…' : de === 'moi' ? 'Là où tu es en ce moment' : 'Utiliser ma position actuelle'}</span>
         </button>
+        {sansPosition && de !== 'moi' && (
+          <p key={sansPosition.n} role="alert" className="secoue mt-1.5 px-3 text-note font-semibold text-peche-fonce">{sansPosition.texte}</p>
+        )}
         {/* ou là où est un proche qui partage sa position (Papa à son bureau) */}
         {gens.length > 0 && (
           <>
@@ -295,10 +306,19 @@ export function EndroitSheet({ endroit, onClose, onFait }: { endroit?: Endroit; 
       <section className="carte-evt mt-3 rounded-[20px] bg-carte p-4">
         <div className="flex items-center gap-2.5">
           <h3 className="min-w-0 flex-1 text-corps font-bold">Taille de la zone</h3>
-          <span key={rayon} className="anim-entre text-note font-semibold text-brume">{rayon} m autour</span>
+          {/* le nombre roule vers le haut quand la zone grandit, vers le bas quand elle rapetisse */}
+          <span key={rayon} className={`${rayon >= rayonAvant.current ? 'chiffre-monte' : 'chiffre-descend'} inline-block text-note font-semibold tabular-nums text-brume`}>{rayon} m autour</span>
         </div>
-        {/* un sélecteur à l'iOS : le choix en blanc sur un rail gris clair */}
-        <div className="mt-3 flex gap-1 rounded-full bg-doux p-1" role="group" aria-label="Taille de la zone">
+        {/* un sélecteur à l'iOS : le choix en blanc sur un rail gris clair ; la pastille blanche glisse d'une taille à
+            l'autre (la relecture du 6 déc.) */}
+        <div className="relative mt-3 flex rounded-full bg-doux p-1" role="group" aria-label="Taille de la zone">
+          {indexTaille >= 0 && (
+            <span
+              aria-hidden="true"
+              className="zone-curseur pointer-events-none absolute bottom-1 left-1 top-1 rounded-full bg-carte shadow-[0_1px_4px_rgba(57,38,87,0.16)]"
+              style={{ width: `calc((100% - 8px) / ${TAILLES.length})`, transform: `translateX(${indexTaille * 100}%)` }}
+            />
+          )}
           {TAILLES.map((t) => {
             const on = rayon === t.rayon
             return (
@@ -307,11 +327,13 @@ export function EndroitSheet({ endroit, onClose, onFait }: { endroit?: Endroit; 
                 type="button"
                 aria-pressed={on}
                 onClick={() => {
+                  if (on) return
                   select()
                   rayonTouche.current = true
+                  rayonAvant.current = rayon
                   setRayon(t.rayon)
                 }}
-                className={`presse flex min-h-9 flex-1 items-center justify-center rounded-full px-2 text-[14.5px] font-semibold transition-[background-color,box-shadow,color] duration-200 ${on ? 'bg-carte text-encre shadow-[0_1px_4px_rgba(57,38,87,0.16)]' : 'text-brume'}`}
+                className={`presse btn-fondu relative flex min-h-9 flex-1 items-center justify-center rounded-full px-2 text-[14.5px] font-semibold ${on ? 'text-encre' : 'text-brume'} ${on && indexTaille < 0 ? 'bg-carte' : ''}`}
               >
                 {t.label}
               </button>
@@ -447,8 +469,9 @@ function ApercuLieu({ nom, point, rayon }: { nom: string; point: { lat: number; 
         </div>
       ) : (
         <div className="absolute inset-0 flex flex-col items-center justify-center px-6 text-center">
-          <PastilleEndroit nom={nom || 'autre'} size={60} vivante />
-          <p className="mt-2 max-w-full truncate text-titre3 text-encre">{nom || 'Un lieu à nommer'}</p>
+          {/* sans nom : la pastille respire doucement ; nommé, elle change d'image d'un pop et le nom s'écrit ici */}
+          <span className={`flex ${nom ? '' : 'pastille-attend'}`}><PastilleEndroit nom={nom || 'autre'} size={60} vivante /></span>
+          <p key={nom ? 'nomme' : 'vide'} className={`mt-2 max-w-full truncate text-titre3 text-encre ${nom ? 'anim-pop' : ''}`}>{nom || 'Un lieu à nommer'}</p>
           <p className="text-note text-brume">Choisis son adresse pour le voir sur la carte</p>
         </div>
       )}

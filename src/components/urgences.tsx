@@ -31,7 +31,8 @@ export function BoutonUrgences({ onClick }: { onClick: () => void }) {
       aria-label="Urgences : les numéros, et mon adresse"
       // ni ton sur ton (le rose pâle se perdait dans le lavande), ni alarmiste (le rouge plein, Elisa, 3 déc.) : une
       // pastille blanche, posée, le mot et la sirène en rouge, un liseré rose
-      className="presse cible flex h-9 items-center gap-1.5 rounded-full bg-carte pl-2.5 pr-3.5 text-sous font-bold text-[#C9252C] shadow-[0_2px_8px_-3px_rgba(201,37,44,0.35)] ring-1 ring-[#F4C9CB]"
+      // sous le doigt, la sirène s'agite un peu
+      className="presse urgences-bouton cible flex h-9 items-center gap-1.5 rounded-full bg-carte pl-2.5 pr-3.5 text-sous font-bold text-[#C9252C] shadow-[0_2px_8px_-3px_rgba(201,37,44,0.35)] ring-1 ring-[#F4C9CB]"
     >
       <Siren size={17} strokeWidth={2.4} aria-hidden="true" />
       Urgences
@@ -95,7 +96,8 @@ function MaPositionActuelle({ ici, setIci, etat, setEtat }: {
   return (
     <section className="groupe p-4 shadow-carte" aria-labelledby="urgence-ici" aria-busy={etat === 'cherche'}>
       <div className="flex min-h-9 items-center gap-2">
-        <LocateFixed size={19} strokeWidth={2.4} className="shrink-0 text-[#2F7FD0]" aria-hidden="true" />
+        {/* on cherche : la cible bat */}
+        <LocateFixed size={19} strokeWidth={2.4} className={`shrink-0 text-[#2F7FD0] ${etat === 'cherche' ? 'cible-cherche' : ''}`} aria-hidden="true" />
         <h3 id="urgence-ici" className="min-w-0 flex-1 text-corps font-bold">Ma position actuelle</h3>
         {!demo && (etat === 'ok' || etat === 'erreur') && (
           <button type="button" onClick={() => (tap(), setTour((n) => n + 1), void chercher())} aria-label="Actualiser ma position" className="presse -mr-2 grid h-10 w-10 shrink-0 place-items-center rounded-full text-brume">
@@ -107,7 +109,8 @@ function MaPositionActuelle({ ici, setIci, etat, setEtat }: {
         {demo ? (
           <p className="mt-1 text-note text-brume">La position n’est pas partagée en mode démo.</p>
         ) : etat === 'ok' && ici ? (
-          <>
+          // l'adresse se déplie sous le titre (fondu, glissé), là où on l'attendait
+          <div className="anim-entre">
             {lieu && (
               <p className="mt-1 flex items-center gap-1 text-sous font-semibold text-teinte-fonce">
                 <IconeEndroit nom={lieu.nom} size={14} /> {lieu.nom}
@@ -126,15 +129,16 @@ function MaPositionActuelle({ ici, setIci, etat, setEtat }: {
               {ici.precision != null && ici.precision > 30 && <> · à {Math.round(ici.precision)} m près</>}
             </p>
             <div className="mt-3 flex gap-2">
-              <button ref={boutonCopie} type="button" onClick={() => void copier(texte, boutonCopie.current)} className={bouton}>
-                {copie ? <Check size={17} strokeWidth={3} aria-hidden="true" /> : <Copy size={17} strokeWidth={2.4} aria-hidden="true" />}
+              {/* copiée : le bouton le dit lui-même, la coche se pose d'un rebond, le fond passe au vert */}
+              <button ref={boutonCopie} type="button" onClick={() => void copier(texte, boutonCopie.current)} className={`${bouton} btn-fondu ${copie ? '!bg-vert-doux !text-vert-fonce' : ''}`}>
+                {copie ? <Check size={17} strokeWidth={3} aria-hidden="true" className="icone-saute" /> : <Copy size={17} strokeWidth={2.4} aria-hidden="true" />}
                 <span key={copie ? 'oui' : 'non'} className="anim-entre">{copie ? 'Copiée' : 'Copier'}</span>
               </button>
               <button type="button" onClick={() => (tap(), void partagerTexte(`Je suis ici : ${adresse ? `${adresse} ` : ''}${lienCarte(ici.lat, ici.lon)}`))} className={bouton}>
                 <Share size={17} strokeWidth={2.4} aria-hidden="true" /> Partager
               </button>
             </div>
-          </>
+          </div>
         ) : etat === 'cherche' ? (
           <p className="mt-1 flex items-center gap-2 text-corps text-encre">
             <LoaderCircle size={18} className="animate-spin text-teinte motion-reduce:animate-none" aria-hidden="true" /> Je cherche ton adresse…
@@ -167,21 +171,22 @@ function ListeNumeros({ liste, sms }: { liste: readonly Urgence[]; sms?: string 
             href={lienUrgence(u, sms)}
             onClick={() => tap()}
             aria-label={libelleUrgence(u, affiche)}
-            className="presse-ligne flex w-full items-center gap-3 pl-3.5 text-left"
+            // sous le doigt : la ligne s'éclaire, le numéro se soulève, le combiné (ou la bulle) s'agite
+            className="presse-ligne ligne-glisse flex w-full items-center gap-3 pl-3.5 text-left"
           >
             <span
-              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[13px] font-rond font-extrabold"
+              className="vignette flex h-11 w-11 shrink-0 items-center justify-center rounded-[13px] font-rond font-extrabold"
               style={{ background: u.fond, color: u.encre, fontSize: u.numero.length > 3 ? 14 : u.numero.length > 2 ? 16 : 19 }}
               aria-hidden="true"
             >
               {court ? u.numero : <FlaskConical size={20} strokeWidth={2.3} />}
             </span>
-            <span className={`flex min-w-0 flex-1 items-center gap-2 py-2.5 pr-3.5 ${i < liste.length - 1 ? 'border-b border-trait' : ''}`}>
+            <span className={`flex min-h-[64px] min-w-0 flex-1 items-center gap-2 py-2.5 pr-3.5 ${i < liste.length - 1 ? 'border-b border-trait' : ''}`}>
               <span className="min-w-0 flex-1">
                 <span className="block break-words text-corps font-semibold">{u.nom}</span>
                 <span className="block break-words text-note text-brume">{court ? u.pour : `${affiche} · ${u.pour}`}</span>
               </span>
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-vert-doux text-vert-fonce" aria-hidden="true">
+              <span className="appel-icone flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-vert-doux text-vert-fonce" aria-hidden="true">
                 {u.sms ? <MessageCircle size={16} strokeWidth={2.5} /> : <Phone size={16} strokeWidth={2.5} />}
               </span>
             </span>
@@ -482,7 +487,7 @@ function MesContacts({ contacts, ouvrir, titre = true, enTete = false }: { conta
           </button>
         )}
       </div>
-      <div className="groupe shadow-carte">
+      <div className="cascade groupe shadow-carte">
         {contacts.map((c, i) => (
           <div key={c.id} className="flex items-center gap-3 border-b border-trait pl-3.5">
             <span className={`grid h-11 w-11 shrink-0 place-items-center rounded-full font-rond text-corps font-extrabold ${i === 0 ? 'bg-[#F6E3EE] text-[#8E3B67]' : 'bg-[#E3E8F6] text-[#3B4F8E]'}`} aria-hidden="true">
@@ -673,7 +678,8 @@ export function UrgencesSheet({ onClose, mode = 'tout' }: { onClose: () => void;
             </>
           )}
           <AutresNumeros />
-          <p className="mt-3 px-1 text-center text-note text-brume">Les secours sont gratuits, 24 h/24. NIDOO ne les remplace pas.</p>
+          {/* sur deux lignes équilibrées (plus de « pas. » seul à la ligne) */}
+          <p className="mt-4 px-3 pb-2 text-center text-note text-brume" style={{ textWrap: 'balance' }}>Les secours sont gratuits, 24 h/24. NIDOO ne les remplace pas.</p>
         </>
       )}
     </FeuilleContacts>

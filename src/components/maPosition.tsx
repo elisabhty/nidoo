@@ -35,7 +35,8 @@ export function ChoixDuree({ valeur, onChoix }: { valeur: Duree; onChoix: (d: Du
           role="radio"
           aria-checked={valeur === d.cle}
           onClick={() => valeur !== d.cle && (select(), onChoix(d.cle))}
-          className={`presse cible choix-pop rounded-full py-[7px] text-[14.5px] font-semibold transition-colors duration-200 ${valeur === d.cle ? 'bg-teinte text-white' : 'bg-doux text-encre'}`}
+          // le violet passe d'une durée à l'autre en douceur, la choisie fait un petit rebond
+          className={`presse btn-fondu cible choix-pop rounded-full py-[7px] text-[14.5px] font-semibold ${valeur === d.cle ? 'bg-teinte text-white shadow-[0_4px_12px_-6px_rgba(102,70,204,0.6)]' : 'bg-doux text-encre'}`}
         >
           {d.libelle}
         </button>
@@ -89,8 +90,10 @@ const ACTION = 'presse flex min-h-11 shrink-0 items-center px-2.5 text-corps fon
  *  seconde n'existe que dans l'appli iPhone, la seule à suivre appli fermée : un interrupteur (Elisa, 2 déc. : « on
  *  doit pouvoir modifier le partage en arrière-plan ») — coupé, l'iPhone ne suit plus mes déplacements appli fermée ;
  *  remis, et si l'iPhone ne l'autorise pas encore (« Toujours »), il le demande, ou ouvre ses Réglages. */
-export function MaPosition({ moi, natif, auto, arriere: voulu, onReglages, onArriere }: {
+export function MaPosition({ moi, natif, auto, arriere: voulu, arrivee = false, onReglages, onArriere }: {
   moi: Position
+  /** le partage vient de commencer d'ici : la carte arrive, un halo vert part de son icône */
+  arrivee?: boolean
   /** dans l'appli iPhone */
   natif: boolean
   auto: Autorisation | null
@@ -105,9 +108,9 @@ export function MaPosition({ moi, natif, auto, arriere: voulu, onReglages, onArr
   const refusee = natif && auto === 'refusee'
   const arriere = natif && (auto === 'active' || auto === 'toujours' || auto === 'refusee')
   return (
-    <div className="groupe mx-4 shadow-carte">
-      <button type="button" onClick={() => (tap(), onReglages())} className="presse-ligne flex w-full items-center gap-3 pl-3.5 text-left" aria-label={`Partage de position : ${etat.texte}. Régler ou arrêter`}>
-        <Tuile className={`transition-colors duration-300 ${etat.frais ? TEINTES.vert : TEINTES.eteint}`}>
+    <div className={`groupe mx-4 shadow-carte ${arrivee ? 'anim-entre' : ''}`}>
+      <button type="button" onClick={() => (tap(), onReglages())} className="presse-ligne ligne-glisse flex w-full items-center gap-3 pl-3.5 text-left" aria-label={`Partage de position : ${etat.texte}. Régler ou arrêter`}>
+        <Tuile className={`vignette transition-colors duration-300 ${etat.frais ? TEINTES.vert : TEINTES.eteint} ${arrivee && etat.frais ? 'partage-halo' : ''}`}>
           <LocateFixed size={21} strokeWidth={2.4} />
         </Tuile>
         <span className={`${LIGNE} pr-3 ${arriere ? 'border-b border-trait' : ''}`}>
@@ -115,7 +118,7 @@ export function MaPosition({ moi, natif, auto, arriere: voulu, onReglages, onArr
             <span className="block text-corps font-semibold">Partage de position</span>
             <Etat frais={etat.frais} texte={etat.texte} />
           </span>
-          <ChevronRight size={18} className="shrink-0 text-pale" aria-hidden="true" />
+          <ChevronRight size={18} className="fleche shrink-0 text-pale" aria-hidden="true" />
         </span>
       </button>
       {arriere && (
