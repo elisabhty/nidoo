@@ -1043,6 +1043,8 @@ function Liste({ kind, actif, raccourci, onEvenement }: { kind: ListKind; actif:
     const evt = tache && peutLier ? pourEvt : null
     const tmp = { id: `attente-${Date.now()}-${Math.random()}`, family_id: family.id, kind, title: t, done: false, done_by: null, assigned_to: tache ? to : null, created_by: me.id, created_at: new Date().toISOString(), event_id: evt, connus: new Set(state.items.map((i) => i.id)) }
     nouvelles.current.add(tmp.id)
+    // son arrivée ne se joue qu'une fois : redessinée plus tard, la ligne est déjà là
+    window.setTimeout(() => nouvelles.current.delete(tmp.id), 700)
     // écrit dans le champ : le texte quitte le champ et glisse jusqu'à sa ligne
     if (!texte && champ.current) envolerTexte(champ.current, tache ? t : lireArticle(t).nom, tmp.id)
     setAjouts((a) => [...a, tmp])
@@ -1522,7 +1524,10 @@ function Liste({ kind, actif, raccourci, onEvenement }: { kind: ListKind; actif:
           // toutes ses tâches (avant « Voir plus », la liste peut n'en montrer qu'une partie)
           const nb = p.evenement ? choisies.filter((t) => t.event_id === p.evenement!.id).length : 0
           return (
-          <div key={p.evenement ? `evt:${p.evenement.id}` : `seules:${p.taches[0].id}`} className={`groupe mx-4 overflow-hidden shadow-carte ${n ? 'mt-3' : 'mt-2.5'}`}>
+          // la carte garde son nom quand une tâche arrive en haut, puis quand la vraie remplace celle montrée d'avance
+          // (Elisa, 6 déc. : « elle se crée dans la liste, elle disparaît puis elle réapparaît » : nommée d'après sa
+          // première tâche, la carte se redessinait deux fois, et la nouvelle ligne rejouait son arrivée)
+          <div key={p.evenement ? `evt:${p.evenement.id}` : `seules:${cleDe(p.taches[p.taches.length - 1])}`} className={`groupe mx-4 overflow-hidden shadow-carte ${n ? 'mt-3' : 'mt-2.5'}`}>
             {p.evenement && (
               <button
                 type="button"
