@@ -184,7 +184,7 @@ function Fil({ onAlbum, onAlbums, raccourci }: { onAlbum: (id: string) => void; 
   const passe = (e: Entree, f: Filtre) =>
     f === 'tout' ||
     (e.k === 'post'
-      ? f === 'photos' ? !!e.mo.image_url : f === 'videos' ? !!e.mo.video_path : f === 'sondages' ? !!e.mo.poll_options?.length : f === 'defis' ? !!e.mo.challenge : false
+      ? f === 'photos' ? photosDe(e.mo).length > 0 : f === 'videos' ? !!e.mo.video_path : f === 'sondages' ? !!e.mo.poll_options?.length : f === 'defis' ? !!e.mo.challenge : false
       : f === 'albums' || (f === 'photos' && e.a.items.some((i) => i.kind === 'photo')) || (f === 'videos' && e.a.items.some((i) => i.kind === 'video')))
   const q = sansAccents(recherche.trim())
   const nomDe = (id: string | null | undefined) => members.find((m) => m.id === id)?.display_name ?? ''
@@ -324,10 +324,20 @@ function Fil({ onAlbum, onAlbums, raccourci }: { onAlbum: (id: string) => void; 
     requestAnimationFrame(() => rechercheBouton.current?.querySelector('button')?.focus({ preventScroll: true }))
   }
 
+  const ouvrirRaccourciRecherche = (cible: 'photos' | 'sondages' | 'albums') => {
+    tap()
+    racine.current?.querySelector<HTMLInputElement>('input[type="search"]')?.blur()
+    setChercher(false)
+    setRecherche('')
+    if (cible === 'albums') onAlbums()
+    else setFiltre(cible)
+    boite()?.scrollTo({ top: 0 })
+  }
+
   // les feuilles vont après l'écran, pas dedans : dans la zone qui défile, elles se décaleraient avec le fil
   return (
     <>
-    <div className="h-full" hidden={!!raccourci}>
+    <div className="fil-principal h-full" hidden={!!raccourci}>
     <Screen
       title="Le fil"
       trailing={
@@ -380,6 +390,22 @@ function Fil({ onAlbum, onAlbums, raccourci }: { onAlbum: (id: string) => void; 
           <p role="status" className="-mt-2 px-5 text-note font-semibold text-brume">
             {q ? `${visibles.length} résultat${visibles.length > 1 ? 's' : ''} dans le fil` : 'Recherche dans les publications, les commentaires et les ajouts aux albums.'}
           </p>
+          {!q && (
+            <section className="mx-5 mt-5 space-y-2" aria-label="Raccourcis de recherche">
+              <h2 className="text-note font-semibold text-brume">Raccourcis</h2>
+              <div className="flex flex-wrap gap-2">
+                {([
+                  ['photos', 'Photos', Images],
+                  ['sondages', 'Sondages', ChartNoAxesColumn],
+                  ['albums', 'Albums', BookOpen],
+                ] as const).map(([cible, label, Icone]) => (
+                  <button key={cible} type="button" onClick={() => ouvrirRaccourciRecherche(cible)} className="presse inline-flex min-h-11 items-center gap-1.5 rounded-full bg-carte px-3.5 py-2 text-sous font-semibold text-encre shadow-carte">
+                    <Icone size={17} strokeWidth={2.2} className="shrink-0 text-teinte-fonce" aria-hidden="true" /> {label}
+                  </button>
+                ))}
+              </div>
+            </section>
+          )}
         </>}
 
         {/* publier : « Qu'as-tu envie de partager ? » (Elisa, 30 nov. : court, sur une ligne même sur un petit écran), et
@@ -428,7 +454,7 @@ function Fil({ onAlbum, onAlbums, raccourci }: { onAlbum: (id: string) => void; 
             {/* « En famille » : « Publications » redisait « Le fil » (Elisa, 1er déc.) */}
             <h2 className="pl-1 font-rond text-titre3">{filtre === 'tout' ? 'En famille' : labelFiltre}</h2>
             <div className="flex flex-wrap gap-1" role="group" aria-label="Outils du fil">
-              {entrees.length > 0 && filtres.length > 1 && (
+              {filtres.length > 1 && (
                 <button type="button" onClick={() => void choisirFiltre()} aria-haspopup="dialog" aria-label={filtre !== 'tout' ? `Filtrer les publications : ${labelFiltre}` : 'Filtrer les publications'} className={`fil-outil presse ${filtre !== 'tout' ? 'bg-teinte-doux' : ''}`}>
                   <SlidersHorizontal size={17} aria-hidden="true" /> Filtrer
                 </button>
@@ -451,7 +477,7 @@ function Fil({ onAlbum, onAlbums, raccourci }: { onAlbum: (id: string) => void; 
         {/* le fil */}
         {(!chercher || q) && <section className="cascade mx-4 mt-2 space-y-3" aria-label={chercher ? 'Résultats de recherche' : 'Publications'}>
           {visibles.length === 0 &&
-            (entrees.length === 0 && !q ? (
+            (entrees.length === 0 && !q && filtre === 'tout' ? (
               <div className="flex flex-col items-center px-8 pb-6 pt-8 text-center">
                 <Art name="picto-bulle" size={72} className="anim-flotte" />
                 <p className="mt-3 font-rond text-titre3">À toi de lancer le fil</p>
@@ -924,7 +950,7 @@ function Publication({
         </span>
         <div className="min-w-0 flex-1">
           <p className="truncate text-corps font-bold leading-tight">{auteur.display_name}</p>
-          <p className="truncate text-note text-brume">{Ago(mo.created_at)}{sondage ? ' · a lancé un sondage' : ''}</p>
+          <p className="truncate text-note tracking-normal text-brume">{Ago(mo.created_at)}{sondage ? ' · a lancé un sondage' : ''}</p>
         </div>
         <Pastille p={pastille} />
         {aDesOptions && (
@@ -1283,7 +1309,7 @@ function AjoutAlbum({ a, onAlbum, onPhoto }: { a: Ajout; onAlbum: () => void; on
         {a.auteur ? <Avatar m={a.auteur} size={38} /> : <span className="grid h-[38px] w-[38px] shrink-0 place-items-center rounded-full bg-teinte-doux text-teinte-fonce"><BookOpen size={18} aria-hidden="true" /></span>}
         <div className="min-w-0 flex-1">
           <p className="break-words text-corps font-bold leading-tight">{a.folder.name}</p>
-          <p className="text-note text-brume">{qui} {phrase.replace(/ à$| dans$/, '')} · {ago(a.at)}</p>
+          <p className="text-note tracking-normal text-brume">{qui} {phrase.replace(/ à$| dans$/, '')} · {ago(a.at)}</p>
         </div>
       </header>
 

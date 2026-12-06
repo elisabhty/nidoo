@@ -1117,7 +1117,9 @@ html.kb-visible .editeur-legende.au-clavier { padding-bottom: 10px !important; }
 
 /* L’intérieur de la maison : mêmes marges et contrôles sur les écrans du quotidien. */
 .nidoo-screen-scroll { padding-bottom: calc(var(--sab) + 106px); }
-#nidoo-tab-carte .nidoo-screen-scroll { padding-bottom: calc(var(--sab) + 128px); scroll-padding-bottom: calc(var(--sab) + 96px); }
+#nidoo-tab-carte .nidoo-screen-scroll,
+#nidoo-tab-fil .fil-principal .nidoo-screen-scroll { padding-bottom: calc(var(--sab) + 128px); scroll-padding-bottom: calc(var(--sab) + 96px); }
+[data-keyboard] #nidoo-tab-fil .fil-principal .nidoo-screen-scroll { padding-bottom: 24px; scroll-padding-bottom: 24px; }
 .nidoo-home-scroll { padding-top: calc(var(--sat) + 15px); padding-bottom: calc(var(--sab) + 106px); }
 .nidoo-home-titre {
   display: grid;
@@ -1190,7 +1192,8 @@ html.kb-visible .editeur-legende.au-clavier { padding-bottom: 10px !important; }
   .nidoo-interieur .nidoo-nav-bouton:hover { background: #f0e9fa; }
   .nidoo-interieur .onglet-nom { font-size: var(--t-sous); }
   .nidoo-interieur .nidoo-nav-signal { position: static; margin: 0 0 0 auto; flex-shrink: 0; }
-  .nidoo-interieur #nidoo-tab-carte .nidoo-screen-scroll { padding-bottom: 40px; scroll-padding-bottom: 24px; }
+  .nidoo-interieur #nidoo-tab-carte .nidoo-screen-scroll,
+  .nidoo-interieur #nidoo-tab-fil .fil-principal .nidoo-screen-scroll { padding-bottom: 40px; scroll-padding-bottom: 24px; }
   .nidoo-interieur .nidoo-screen-scroll,
   .nidoo-interieur .nidoo-home-scroll { padding-bottom: 40px; }
 }
@@ -1467,6 +1470,9 @@ html.grand-texte .fil-invite { white-space: normal; text-overflow: clip; }
   aspect-ratio: 16/10;
   background: #f5f2f8;
 }
+/* Deux photos : deux carrés de même taille, chacun cadré sans bandes ajoutées par la grille. */
+.fil-mosaique[data-photos="2"] { aspect-ratio: auto; gap: 8px; border-radius: 16px; background: transparent; }
+.fil-mosaique[data-photos="2"] > button { aspect-ratio: 1; border-radius: 12px; }
 .fil-mosaique[data-photos="3"] { grid-template-columns: 1.6fr 1fr; grid-template-rows: repeat(2, minmax(0, 1fr)); }
 .fil-mosaique[data-photos="3"] > :first-child { grid-row: span 2; }
 .fil-mosaique img { max-height: none; }
