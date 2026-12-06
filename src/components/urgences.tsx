@@ -678,8 +678,8 @@ export function UrgencesSheet({ onClose, mode = 'tout' }: { onClose: () => void;
             </>
           )}
           <AutresNumeros />
-          {/* sur deux lignes équilibrées (plus de « pas. » seul à la ligne) */}
-          <p className="mt-4 px-3 pb-2 text-center text-note text-brume" style={{ textWrap: 'balance' }}>Les secours sont gratuits, 24 h/24. NIDOO ne les remplace pas.</p>
+          {/* sur deux lignes équilibrées (plus de « pas. » seul à la ligne), « 24 h/24 » jamais coupé */}
+          <p className="mt-4 px-3 pb-2 text-center text-note text-brume" style={{ textWrap: 'balance' }}>Les secours sont gratuits, <span className="whitespace-nowrap">24 h/24</span>. NIDOO ne les remplace pas.</p>
         </>
       )}
     </FeuilleContacts>
