@@ -1940,10 +1940,14 @@ html.grand-texte .jeux-grille { grid-template-columns: repeat(2, minmax(0, 1fr))
    que rien ne bouge autour (Elisa, 6 déc. : « la transition entre ces deux états est trop brutale ») ; le retour est
    un peu plus lent que l'arrivée */
 .bascule { display: inline-grid; place-items: center; }
-.bascule > .bascule-off, .bascule > .bascule-on { grid-area: 1 / 1; transition: opacity 0.45s ease, transform 0.55s cubic-bezier(0.22, 1, 0.36, 1); }
-.bascule > .bascule-on { opacity: 0; transform: translateY(0.45em); pointer-events: none; }
-.bascule[data-on='true'] > .bascule-off { opacity: 0; transform: translateY(-0.45em); transition-duration: 0.2s, 0.3s; }
-.bascule[data-on='true'] > .bascule-on { opacity: 1; transform: none; transition: opacity 0.22s ease, transform 0.42s cubic-bezier(0.3, 1.45, 0.5, 1); }
+/* l'un part d'abord, l'autre arrive ensuite : jamais deux textes l'un sur l'autre */
+.bascule > .bascule-off, .bascule > .bascule-on { grid-area: 1 / 1; }
+/* retour à l'état de départ : « Copié » s'en va vite vers le bas, puis l'état de départ redescend doucement à sa place */
+.bascule > .bascule-on { opacity: 0; transform: translateY(0.6em); pointer-events: none; transition: opacity 0.16s ease, transform 0.22s ease-in; }
+.bascule > .bascule-off { transition: opacity 0.38s ease 0.14s, transform 0.5s cubic-bezier(0.22, 1, 0.36, 1) 0.14s; }
+/* copié : l'état de départ s'efface vers le haut, puis « Copié » se pose d'un petit rebond */
+.bascule[data-on='true'] > .bascule-off { opacity: 0; transform: translateY(-0.6em); transition: opacity 0.12s ease, transform 0.18s ease-in; }
+.bascule[data-on='true'] > .bascule-on { opacity: 1; transform: none; transition: opacity 0.2s ease 0.1s, transform 0.42s cubic-bezier(0.3, 1.45, 0.5, 1) 0.1s; }
 /* la ligne de l'échéance : le texte reste calé à gauche */
 .bascule.bascule-ligne { display: grid; place-items: center start; }
 /* l'icône du bouton : la coche arrive en tournant, l'icône de copie revient en se redressant */
@@ -1974,7 +1978,9 @@ html.grand-texte .jeux-grille { grid-template-columns: repeat(2, minmax(0, 1fr))
 
 @media (prefers-reduced-motion: reduce) {
   .segment:active, .ligne-glisse:active .crayon { transform: none; }
-  .bascule > .bascule-off, .bascule > .bascule-on, .bascule[data-on='true'] > .bascule-off, .bascule[data-on='true'] > .bascule-on { transform: none; transition: opacity 0.3s ease; }
+  .bascule > .bascule-off, .bascule > .bascule-on, .bascule[data-on='true'] > .bascule-off, .bascule[data-on='true'] > .bascule-on { transform: none; }
+  .bascule > .bascule-on, .bascule[data-on='true'] > .bascule-off { transition: opacity 0.15s ease; }
+  .bascule > .bascule-off, .bascule[data-on='true'] > .bascule-on { transition: opacity 0.3s ease 0.12s; }
   .ligne-arrive, .cascade > .ligne-arrive, .proche-ajoute { animation: none; }
 }
 @media (prefers-reduced-motion: reduce) {
