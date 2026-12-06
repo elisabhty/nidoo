@@ -879,15 +879,28 @@ function Publication({
       champ.current?.focus()
     }
   }
+  // le commentaire qu'on vient d'envoyer (Elisa, 6 déc. : « il faut qu'on nous passe direct dessus ») : une fois le
+  // clavier rangé, le fil l'amène sous les yeux, et il s'éclaire un instant
+  const [envoye, setEnvoye] = useState<string | null>(null)
+  useEffect(() => {
+    if (!envoye) return
+    const t = window.setTimeout(() => setEnvoye(null), 2400)
+    return () => window.clearTimeout(t)
+  }, [envoye])
   const envoyerCommentaire = async () => {
     const t = mot.trim().slice(0, 1000)
     if (!t) return
     setMot('')
     champ.current?.blur()
     const provisoire: Moment = { id: `envoi-${Date.now().toString(36)}`, family_id: family.id, member_id: me.id, image_path: null, body: t, challenge: null, created_at: new Date().toISOString(), reply_to: mo.id }
+    setEnvoye(provisoire.id)
+    window.setTimeout(() => montrerDans(art.current?.querySelector(`[data-com="${provisoire.id}"]`), 'center'), 380)
     const ok = await run((api) => api.postMoment(family.id, me.id, { body: t, replyTo: mo.id }), undefined, (st: FamilyState) => ({ ...st, moments: [provisoire, ...st.moments] }))
     if (ok) success()
-    else setMot((x) => x || t)
+    else {
+      setEnvoye(null)
+      setMot((x) => x || t)
+    }
   }
   const derniers = enFils(coms, state.moments, members).tetes.slice(-2)
   const total = coms.length + nbReponses
@@ -1068,7 +1081,7 @@ function Publication({
         <div id={panneau} hidden={!discussionOuverte} className="fil-discussion px-3.5 pb-2.5 pt-1.5" role="group" aria-label={`Commentaires de la publication de ${auteur.display_name}`}>
           {discussionOuverte && <>
             {derniers.map((c) => (
-              <div key={cleCommentaire(c)} className="flex items-start gap-2 py-1.5">
+              <div key={cleCommentaire(c)} data-com={cleCommentaire(c)} className={`flex items-start gap-2 py-1.5 ${envoye === cleCommentaire(c) ? 'com-arrive -mx-2 rounded-[14px] px-2' : ''}`}>
                 <Avatar m={members.find((m) => m.id === c.member_id) ?? auteur} size={28} />
                 <div className="min-w-0 flex-1">
                   <p className="break-words text-note font-bold">{nomCourt(members, c.member_id)}</p>
@@ -1398,12 +1411,20 @@ function FeuilleCommentaires({ post, ecrire, repondre, onPhoto, onClose }: { pos
   const zone = useRef<HTMLTextAreaElement>(null)
   const fin = useRef<HTMLDivElement>(null)
   const avant = useRef(liste.length)
+  // le commentaire ou la réponse qu'on vient d'envoyer (Elisa, 6 déc. : « il faut qu'on nous passe direct dessus ») :
+  // la feuille l'amène au milieu, tout de suite (sans attendre le serveur), et il s'éclaire un instant
+  const [envoye, setEnvoye] = useState<string | null>(null)
+  useEffect(() => {
+    if (!envoye) return
+    const t = window.setTimeout(() => setEnvoye(null), 2400)
+    return () => window.clearTimeout(t)
+  }, [envoye])
   const nomDe = (id: string) => members.find((m) => m.id === id)?.display_name ?? 'un proche'
   // un commentaire arrive (le sien, ou celui d'un proche) : on le montre
   useEffect(() => {
-    if (liste.length > avant.current) montrerDans(fin.current, 'end')
+    if (liste.length > avant.current && !envoye) montrerDans(fin.current, 'end')
     avant.current = liste.length
-  }, [liste.length])
+  }, [liste.length]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (ecrire) window.setTimeout(() => zone.current?.focus(), 350)
   }, [ecrire])
@@ -1481,6 +1502,9 @@ function FeuilleCommentaires({ post, ecrire, repondre, onPhoto, onClose }: { pos
     setTexte('')
     setReponse(null)
     const provisoire: Moment = { id: `envoi-${Date.now().toString(36)}`, family_id: family.id, member_id: me.id, image_path: null, body: t, challenge: null, created_at: new Date().toISOString(), reply_to: sous?.id ?? post.id }
+    setEnvoye(provisoire.id)
+    // (dans la feuille : le même commentaire est aussi dans le fil, derrière)
+    window.setTimeout(() => montrerDans(fin.current?.closest('.ios-sheet')?.querySelector(`[data-com="${provisoire.id}"]`), 'center'), 60)
     const ok = await run(
       async (api) => {
         if (!sous) return api.postMoment(family.id, me.id, { body: t, replyTo: post.id })
@@ -1496,10 +1520,9 @@ function FeuilleCommentaires({ post, ecrire, repondre, onPhoto, onClose }: { pos
       undefined,
       (st: FamilyState) => ({ ...st, moments: [provisoire, ...st.moments] }),
     )
-    if (ok) {
-      success()
-      if (sous) window.setTimeout(() => montrerDans(document.getElementById(`com-${sous.id}-fin`), 'center'), 60)
-    } else {
+    if (ok) success()
+    else {
+      setEnvoye(null)
       setTexte((x) => x || t)
       setReponse(sous)
     }
@@ -1598,13 +1621,13 @@ function FeuilleCommentaires({ post, ecrire, repondre, onPhoto, onClose }: { pos
             const rep = reponses(c)
             return (
               <div key={cleCommentaire(c)} id={`com-${c.id}`}>
-                <Commentaire c={c} aime={reactions.some((r) => r.moment_id === c.id && r.member_id === me.id)} nbAime={reactions.filter((r) => r.moment_id === c.id).length} nbReponses={moments.filter((m) => m.reply_to === c.id).length} cible={reponse?.id === c.id || edition?.id === c.id} repondu={reponse?.id === c.id} onRepondre={() => repondreA(c)} onModifier={() => modifier(c)} />
+                <Commentaire c={c} neuf={envoye === cleCommentaire(c)} aime={reactions.some((r) => r.moment_id === c.id && r.member_id === me.id)} nbAime={reactions.filter((r) => r.moment_id === c.id).length} nbReponses={moments.filter((m) => m.reply_to === c.id).length} cible={reponse?.id === c.id || edition?.id === c.id} repondu={reponse?.id === c.id} onRepondre={() => repondreA(c)} onModifier={() => modifier(c)} />
                 {rep.length > 0 && (
                   // les réponses, en retrait sous le commentaire, reliées à lui par un fin trait : un retrait court
                   // (Elisa, 2 déc.), le trait sous le milieu de son avatar
                   <div className="ml-4 mt-2 space-y-2.5 border-l-2 border-trait pl-3">
                     {rep.map((r) => (
-                      <Commentaire key={cleCommentaire(r)} c={r} petit aime={reactions.some((x) => x.moment_id === r.id && x.member_id === me.id)} nbAime={reactions.filter((x) => x.moment_id === r.id).length} texte={fils.sansMention(r, c)} cible={edition?.id === r.id} onRepondre={() => repondreA(r, c)} onModifier={() => modifier(r)} />
+                      <Commentaire key={cleCommentaire(r)} c={r} petit neuf={envoye === cleCommentaire(r)} aime={reactions.some((x) => x.moment_id === r.id && x.member_id === me.id)} nbAime={reactions.filter((x) => x.moment_id === r.id).length} texte={fils.sansMention(r, c)} cible={edition?.id === r.id} onRepondre={() => repondreA(r, c)} onModifier={() => modifier(r)} />
                     ))}
                   </div>
                 )}
@@ -1643,7 +1666,7 @@ function cleCommentaire(c: Moment): string {
 /** Un commentaire (Elisa, 2 déc. : « la ligne d'actions sous chaque commentaire reste trop chargée ») : la bulle,
  *  avec « ··· » en haut à droite (Copier, Modifier, Supprimer : une action qui efface ne se montre plus à côté des
  *  autres) ; dessous, en petit, l'heure, un cœur à la place de « J'aime », et « Répondre ». */
-function Commentaire({ c, texte, aime, nbAime, nbReponses = 0, petit = false, cible = false, repondu = false, onRepondre, onModifier }: { c: Moment; texte?: string | null; aime: boolean; nbAime: number; nbReponses?: number; petit?: boolean; cible?: boolean; /** c'est à lui qu'on répond (« Répondre » en violet) */ repondu?: boolean; onRepondre: () => void; onModifier: () => void }) {
+function Commentaire({ c, texte, aime, nbAime, nbReponses = 0, petit = false, cible = false, repondu = false, neuf = false, onRepondre, onModifier }: { c: Moment; texte?: string | null; aime: boolean; nbAime: number; nbReponses?: number; petit?: boolean; cible?: boolean; /** c'est à lui qu'on répond (« Répondre » en violet) */ repondu?: boolean; /** on vient de l'envoyer : il s'éclaire un instant */ neuf?: boolean; onRepondre: () => void; onModifier: () => void }) {
   const { state, run } = useHome()
   const { me, members } = state
   const auteur = members.find((m) => m.id === c.member_id)
@@ -1685,11 +1708,11 @@ function Commentaire({ c, texte, aime, nbAime, nbReponses = 0, petit = false, ci
     }))
   }
   return (
-    <div className={`flex items-start gap-2.5 transition-opacity ${provisoire ? 'opacity-60' : envoyeIci.current ? '' : 'anim-fondu'}`}>
+    <div data-com={cleCommentaire(c)} className={`flex items-start gap-2.5 transition-opacity ${provisoire ? 'opacity-60' : envoyeIci.current ? '' : 'anim-fondu'}`}>
       <Avatar m={auteur} size={petit ? 28 : 34} />
       <div className="min-w-0 flex-1">
         {/* le commentaire auquel on répond (ou qu'on modifie) : un liseré lavande, le temps d'écrire */}
-        <div className={`relative rounded-[18px] bg-carte py-2 pl-3.5 shadow-carte transition-shadow duration-200 ${actions.length ? 'pr-10' : 'pr-3.5'} ${cible ? 'ring-2 ring-teinte/35' : ''}`}>
+        <div className={`relative rounded-[18px] bg-carte py-2 pl-3.5 shadow-carte transition-shadow duration-200 ${actions.length ? 'pr-10' : 'pr-3.5'} ${cible ? 'ring-2 ring-teinte/35' : ''} ${neuf ? 'com-arrive' : ''}`}>
           <p className="text-note font-bold">{auteur.display_name}</p>
           {(texte ?? c.body) && <p className="whitespace-pre-wrap break-words text-sous"><AvecMention texte={(texte ?? c.body)!} /></p>}
           {c.sticker && <StickerImg cle={c.sticker} className="mt-1 block h-16 w-16 object-contain" />}

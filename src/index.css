@@ -1962,6 +1962,11 @@ html.grand-texte .jeux-grille { grid-template-columns: repeat(2, minmax(0, 1fr))
 .presse.btn-fondu.bascule-icone { transition: transform 0.26s cubic-bezier(0.3, 1.45, 0.5, 1), opacity 0.18s ease, background-color 0.6s ease, color 0.6s ease; }
 .presse.btn-fondu.bascule-icone[data-on='true'] { transition-duration: 0.26s, 0.18s, 0.2s, 0.2s; }
 
+/* le commentaire qu'on vient d'envoyer, amené sous les yeux : il s'éclaire de lavande et d'un liseré, qui s'effacent
+   (Elisa, 6 déc. : « il faut qu'on nous passe direct dessus ») ; un simple fondu de couleur, gardé en mouvement réduit */
+@keyframes comArrive { 0%, 35% { background-color: #EEE8FC; box-shadow: 0 0 0 2px rgba(104, 64, 204, 0.28); } }
+.com-arrive { animation: comArrive 2.2s ease-out; }
+
 /* « Notre famille », ses réglages et ses feuilles, sans bannière (la relecture du 6 déc.) */
 /* un onglet (Mes proches, Mes maisons, Réglages ; Tous, Petit…) : sous le doigt, il s'enfonce un peu */
 .segment { transition: color 0.2s ease, transform 0.26s cubic-bezier(0.3, 1.45, 0.5, 1); }
@@ -1970,8 +1975,8 @@ html.grand-texte .jeux-grille { grid-template-columns: repeat(2, minmax(0, 1fr))
 .ligne-glisse .crayon { transition: transform 0.28s cubic-bezier(0.3, 1.45, 0.5, 1), background-color 0.2s ease; }
 .ligne-glisse:active .crayon { transform: rotate(-16deg) scale(1.1); background-color: #EDE7FB; transition-duration: 0.1s; }
 /* un proche qui vient d'arriver dans la maison : sa ligne s'allume d'un voile lilas, qui s'efface */
-@keyframes ligneArrive { 0%, 35% { background-color: rgba(112, 80, 213, 0.12); } 100% { background-color: transparent; } }
-.ligne-arrive, .cascade > .ligne-arrive { animation: entre 0.42s var(--ressort) backwards, ligneArrive 1.6s ease-out both; }
+@keyframes membreArrive { 0%, 35% { background-color: rgba(112, 80, 213, 0.12); } 100% { background-color: transparent; } }
+.membre-arrive, .cascade > .membre-arrive { animation: entre 0.42s var(--ressort) backwards, membreArrive 1.6s ease-out both; }
 /* le rappel choisi : sa ligne se teinte (un peu plus sous le doigt) */
 .rappel-choix.est-choisi { background-color: rgba(112, 80, 213, 0.06); }
 .rappel-choix.est-choisi:active { background-color: rgba(112, 80, 213, 0.1); }
@@ -1984,7 +1989,7 @@ html.grand-texte .jeux-grille { grid-template-columns: repeat(2, minmax(0, 1fr))
   .bascule > .bascule-off, .bascule > .bascule-on, .bascule[data-on='true'] > .bascule-off, .bascule[data-on='true'] > .bascule-on { transform: none; }
   .bascule > .bascule-on, .bascule[data-on='true'] > .bascule-off { transition: opacity 0.15s ease; }
   .bascule > .bascule-off, .bascule[data-on='true'] > .bascule-on { transition: opacity 0.3s ease 0.12s; }
-  .ligne-arrive, .cascade > .ligne-arrive, .proche-ajoute { animation: none; }
+  .membre-arrive, .cascade > .membre-arrive, .proche-ajoute { animation: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   .annuler-tourne, .annuler-appelle, .corbeille-secoue { animation: none; }

@@ -245,7 +245,7 @@ export default function Family({ onGuide }: { onGuide: () => void }) {
                     if (m.id === me.id) setSheet('profil')
                     else setProcheId(m.id)
                   }}
-                  className={`presse-ligne ligne-glisse flex w-full items-center gap-3 pl-3.5 text-left ${arrives.includes(m.id) ? 'ligne-arrive' : ''}`}
+                  className={`presse-ligne ligne-glisse flex w-full items-center gap-3 pl-3.5 text-left ${arrives.includes(m.id) ? 'membre-arrive' : ''}`}
                   aria-label={m.id === me.id ? 'Ouvrir mon profil' : `Ouvrir la fiche de ${m.display_name}`}
                 >
                   <span className="vignette flex shrink-0"><Avatar m={m} size={42} mood /></span>
