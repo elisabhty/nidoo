@@ -422,6 +422,12 @@ export function DrawSheet({ to: initialTo = null, onClose, carte, live: liveInit
           <span className="flotte-doux inline-flex">
             <img src={`./art/${geste ?? 'geste-coeur'}.webp`} alt="" className="anim-pop h-24 w-24 object-contain" />
           </span>
+          {/* ce qui est parti, en une pastille (la relecture du 6 déc.) */}
+          {geste && !live && (
+            <span className="anim-entre mt-3 rounded-full bg-carte px-3.5 py-1.5 text-note font-bold text-encre shadow-carte">
+              {geste === 'geste-mot' ? 'Un petit mot' : THOUGHTS.find((t) => `geste-${t.key}` === geste)?.label ?? 'Un petit geste'}
+            </span>
+          )}
           <h3 className="mt-5 font-rond text-titre1">{live ? 'Un dessin fait à quatre mains.' : 'Un petit geste qui compte.'}</h3>
           <p className="mt-3 text-corps text-brume">
             {sent === 'partenaire'

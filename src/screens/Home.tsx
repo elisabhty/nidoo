@@ -611,7 +611,7 @@ function LigneMaison({
         <span className="block break-words text-sous font-extrabold leading-snug">{titre}</span>
         {detail && <span className={`mt-0.5 line-clamp-2 break-words text-note leading-snug ${accent ? 'font-semibold text-teinte-fonce' : 'text-brume'}`}>{detail}</span>}
       </span>
-      {!sansFleche && <ChevronRight size={17} className="shrink-0 text-brume" aria-hidden="true" />}
+      {!sansFleche && <ChevronRight size={17} className="maison-ligne-fleche shrink-0 text-brume" aria-hidden="true" />}
     </button>
   )
 }

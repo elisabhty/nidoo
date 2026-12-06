@@ -1851,3 +1851,8 @@ html.grand-texte .jeux-grille { grid-template-columns: repeat(2, minmax(0, 1fr))
   .maison-lieu-attend .maison-lieu-image > *, .serie-semaine .ajd.fait svg { animation: none; }
   .maison-defi:active .maison-defi-visuel, .maison-defi-mini:active > :first-child, .maison-lieu:active .maison-lieu-image, .geste-touche:active > :first-child { transform: none; }
 }
+/* « Ton quotidien » : sous le doigt, l'icône grossit un peu et la flèche glisse vers la droite (la relecture du 6 déc.) */
+.maison-ligne .maison-icone, .maison-ligne-fleche { transition: transform 0.28s cubic-bezier(0.3, 1.45, 0.5, 1); }
+.maison-ligne:active .maison-icone { transform: scale(1.08); transition-duration: 0.1s; }
+.maison-ligne:active .maison-ligne-fleche { transform: translateX(3px); transition-duration: 0.1s; }
+@media (prefers-reduced-motion: reduce) { .maison-ligne:active .maison-icone, .maison-ligne:active .maison-ligne-fleche { transform: none; } }
