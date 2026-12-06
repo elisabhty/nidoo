@@ -204,3 +204,8 @@ export const TAILLES = [
   { rayon: RAYON, label: 'Moyenne', aide: 'Pour une école, une crèche ou un bureau.' },
   { rayon: 300, label: 'Grande', aide: 'Pour un campus ou une grande entreprise.' },
 ] as const
+
+/** Rayon suggéré pour un nouveau lieu, sans écraser un choix manuel. */
+export function rayonSuggere(nom: string): number {
+  return ['maison', 'chez mamie'].includes(cle(nom)) ? 100 : RAYON
+}

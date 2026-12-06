@@ -30,8 +30,12 @@ export function texteHeure(d: Date): string {
 
 /** Le petit mot : « Je suis en route, j'arrive vers 18 h 30 🚗 » (140 signes au plus, comme tous les petits mots ;
  *  la voiture reste collée à l'heure en fin de ligne). */
-export function messageEnRoute(minutes: number | null, maintenant: number): string {
-  return minutes == null ? `Je suis en route${INSECABLE}🚗` : `Je suis en route, j’arrive vers ${texteHeure(arrivee(maintenant, minutes))}${INSECABLE}🚗`
+export const MAX_DETAIL_TRAJET = 80
+
+export function messageEnRoute(minutes: number | null, maintenant: number, detail = ''): string {
+  const base = minutes == null ? `Je suis en route${INSECABLE}🚗` : `Je suis en route, j’arrive vers ${texteHeure(arrivee(maintenant, minutes))}${INSECABLE}🚗`
+  const ajout = detail.trim().slice(0, MAX_DETAIL_TRAJET).trim()
+  return ajout ? `${base} · ${ajout}` : base
 }
 
 /** Le bouton : « Prévenir mes proches » (tous), « Prévenir Papa », « Prévenir Papa et Léa », « Prévenir 3 proches ». */

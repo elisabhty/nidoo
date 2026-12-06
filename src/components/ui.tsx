@@ -494,13 +494,14 @@ export function Sheet({ title, onClose, children, tall = false, footer, cacherBa
 }
 
 export function Btn({
-  children, onClick, kind = 'plein', disabled, className = '', type = 'button', manque, onManque,
+  children, onClick, kind = 'plein', disabled, className = '', type = 'button', manque, onManque, neutreDesactive = false,
 }: {
   children: ReactNode; onClick?: () => void; kind?: 'plein' | 'teinte' | 'gris' | 'blanc'; disabled?: boolean; className?: string; type?: 'button' | 'submit'
   /** Ce qui manque pour pouvoir valider (« le nom de l'événement ») : le bouton a l'air grisé mais se touche, et le dit
    *  (Elisa, 21 novembre : « ne dit pas ce qu'il manque »). onManque : par exemple aller au champ à remplir. */
   manque?: string | null
   onManque?: () => void
+  neutreDesactive?: boolean
 }) {
   const styles = {
     plein: 'ios-primary text-white',
@@ -541,7 +542,7 @@ export function Btn({
         }}
         disabled={disabled}
         aria-disabled={incomplet || undefined}
-        className={`presse btn-fondu flex min-h-[52px] py-3 leading-snug shrink-0 w-full items-center justify-center gap-2 rounded-full px-5 text-corps font-bold ${kind === 'plein' ? 'btn-desactive' : 'disabled:opacity-50'} ${incomplet ? 'btn-incomplet' : ''} ${incomplet && dit ? 'secoue' : ''} ${styles}`}
+        className={`presse btn-fondu flex min-h-[52px] py-3 leading-snug shrink-0 w-full items-center justify-center gap-2 rounded-full px-5 text-corps font-bold ${kind === 'plein' ? (neutreDesactive ? 'btn-desactive-neutre' : 'btn-desactive') : 'disabled:opacity-50'} ${incomplet ? 'btn-incomplet' : ''} ${incomplet && dit ? 'secoue' : ''} ${styles}`}
       >
         {children}
       </button>

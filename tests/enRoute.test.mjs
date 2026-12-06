@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import { strict as assert } from 'node:assert'
 import { loadTs } from './loadTs.mjs'
-const { arrivee, boutonPrevenir, DELAIS, libelleDelai, messageEnRoute, texteHeure } = await loadTs('src/lib/enRoute.ts')
+const { arrivee, boutonPrevenir, DELAIS, libelleDelai, MAX_DETAIL_TRAJET, messageEnRoute, texteHeure } = await loadTs('src/lib/enRoute.ts')
 
 const NB = ' '
 
@@ -39,4 +39,12 @@ test('le bouton dit qui on prévient', () => {
   assert.equal(boutonPrevenir(['Papa', 'Léa'], 3), 'Prévenir Papa et Léa')
   assert.equal(boutonPrevenir(['Papa', 'Léa', 'Mamie Jo'], 4), 'Prévenir 3 proches')
   assert.equal(boutonPrevenir([], 3), 'Prévenir')
+})
+
+test('le détail personnel suit le mot automatique, sans dépasser sa longueur maximale', () => {
+  const t = new Date(2026, 10, 26, 18, 12).getTime()
+  assert.equal(messageEnRoute(15, t, '  J’ai pris le bus.  '), messageEnRoute(15, t) + ' · J’ai pris le bus.')
+  assert.equal(messageEnRoute(null, t, '   '), messageEnRoute(null, t))
+  assert.equal(messageEnRoute(null, t, 'Je marche.'), messageEnRoute(null, t) + ' · Je marche.')
+  for (const d of DELAIS) assert.ok(messageEnRoute(d, t, 'a'.repeat(MAX_DETAIL_TRAJET + 30)).length <= 140)
 })

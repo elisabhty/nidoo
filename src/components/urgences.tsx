@@ -670,6 +670,7 @@ export function UrgencesSheet({ onClose, mode = 'tout' }: { onClose: () => void;
             </>
           ) : (
             <>
+              {mode === 'tout' && <p className="mb-3 px-1 text-note text-brume">Choisis qui appeler ou prévenir. Aucun appel ni message n’est envoyé à l’ouverture.</p>}
               {principal && <PrevenirAuto contact={principal} etat={etat} lien={() => lienPrevenir([principal.numero], message())} />}
               {maPosition}
               {secours}
