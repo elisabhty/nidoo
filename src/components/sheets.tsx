@@ -35,7 +35,7 @@ import { Capacitor } from '@capacitor/core'
 import { ecrireRappels, libelleRappel, planifierRappels, rappelParDefaut, rappelsDe, RAPPELS_HEURE, RAPPELS_JOURNEE, resumeRappels, type RappelEvt } from '../lib/rappelsEvenements'
 import { IncomingDrawing, markDrawingsSeen, useUnseenDrawings } from './drawing'
 import { DrawSheet } from './planche'
-import { Art, Avatar, Btn, choisir, confirmer, Envol, Segments, Sheet, Switch, montrerDans, Volet } from './ui'
+import { Art, Avatar, Btn, choisir, confirmer, Envol, Nombre, Segments, Sheet, Switch, montrerDans, Volet } from './ui'
 import { ChoixDate } from './choixDate'
 import { PhotoEnGrand } from './photoEnGrand'
 import { prendrePhoto } from './appareil'
@@ -1306,7 +1306,9 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele,
                 return (
                   <button key={k.key} type="button" aria-pressed={on} aria-label={k.label} onClick={(e) => { select(); kindChoisi.current = true; changeKind(k.key); setSticker(null); rebond(e.currentTarget.querySelector('img')); window.setTimeout(() => (setChoixIcone(false), setOngletIcone('categories')), 260) }}
                     className={`presse choix-pop flex h-[84px] min-w-0 flex-col items-center justify-center gap-1.5 rounded-[16px] px-1 text-sous font-bold transition-[box-shadow,background-color,color] duration-200 ${on ? 'bg-teinte-doux text-teinte-fonce shadow-[inset_0_0_0_2px_#7050D5]' : 'bg-carte text-encre'}`}>
-                    <Art name={k.art} size={38} />
+                    <span className={`flex transition-transform duration-200 ease-out motion-reduce:transition-none ${on ? '-translate-y-0.5 scale-110' : ''}`}>
+                      <Art name={k.art} size={38} />
+                    </span>
                     <span className="max-w-full truncate">{k.court}</span>
                   </button>
                 )
@@ -1319,7 +1321,7 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele,
           )}
           <div className="mt-3 flex min-h-11 items-center justify-between gap-2 border-t border-trait px-0.5 pt-2">
             <p className="min-w-0 text-sous text-brume">
-              Sélection : <span className="font-semibold text-encre">{sticker ? `un sticker · ${categorieDe(kind).label}` : categorieDe(kind).label}</span>
+              Sélection : <span key={`${kind}-${sticker ?? ''}`} className="anim-fondu inline-block font-semibold text-encre">{sticker ? `un sticker · ${categorieDe(kind).label}` : categorieDe(kind).label}</span>
             </p>
             {sticker && <button type="button" onClick={() => (tap(), setSticker(null))} className="presse min-h-11 shrink-0 px-1 text-sous font-semibold text-teinte-fonce">Enlever le sticker</button>}
           </div>
@@ -1656,6 +1658,17 @@ function PreparationEvenement({ evenement, taches }: { evenement: string; taches
   const ouvertes = taches.filter((t) => !t.done)
   const terminees = taches.filter((t) => t.done)
   const total = taches.length
+  // l'ordre est pris à l'ouverture (à faire, puis faites) et ne bouge plus tant que la carte reste ouverte : une tâche
+  // cochée ne file plus en bas sous le doigt (la relecture du 6 déc. : pas de saut) ; une nouvelle arrive au bout
+  const ordre = useRef<string[]>([])
+  if (!ouvert || !ordre.current.length) ordre.current = [...ouvertes, ...terminees].map((t) => t.id)
+  const rang = (t: ListItem) => {
+    const k = ordre.current.indexOf(t.id)
+    return k < 0 ? Infinity : k
+  }
+  const affichees = [...taches].sort((a, b) => rang(a) - rang(b))
+  // celles qu'on vient de cocher ici : la coche saute et le trait passe sur le texte
+  const [vientDe, setVientDe] = useState<string[]>([])
   const pret = total > 0 && terminees.length === total
   // le champ s'ouvre : il prend le clavier, et la fiche remonte pour le montrer au-dessus
   useEffect(() => {
@@ -1712,6 +1725,7 @@ function PreparationEvenement({ evenement, taches }: { evenement: string; taches
       )
       if (ok) {
         setRetour(fait ? `${tache.title} est terminé` : `${tache.title} est de nouveau à faire`)
+        setVientDe((v) => (fait ? [...v, tache.id] : v.filter((x) => x !== tache.id)))
         if (fait) success()
       }
     } finally {
@@ -1743,7 +1757,9 @@ function PreparationEvenement({ evenement, taches }: { evenement: string; taches
                 Tout est prêt <Check size={16} strokeWidth={3} aria-hidden="true" />
               </span>
             ) : (
-              <span key={terminees.length} className="anim-entre text-sous font-bold tabular-nums text-teinte-fonce">{terminees.length}/{total}</span>
+              <span className="text-sous font-bold tabular-nums text-teinte-fonce">
+                <Nombre n={terminees.length} />/{total}
+              </span>
             )}
             <ChevronDown size={18} strokeWidth={2.4} className={`shrink-0 text-brume transition-transform duration-300 ${ouvert ? 'rotate-180' : ''}`} aria-hidden="true" />
           </>
@@ -1757,7 +1773,8 @@ function PreparationEvenement({ evenement, taches }: { evenement: string; taches
       )}
       <Volet ouvert={ouvert}>
         <div id="fiche-preparatifs">
-          {[...ouvertes, ...terminees].map((tache) => {
+          {affichees.map((tache) => {
+            const juste = vientDe.includes(tache.id)
             const assignation = membre(tache.assigned_to)
             const faitPar = membre(tache.done_by)
             const detail = tache.done
@@ -1771,11 +1788,13 @@ function PreparationEvenement({ evenement, taches }: { evenement: string; taches
                 aria-pressed={tache.done}
                 className="presse-ligne flex min-h-[54px] w-full items-center gap-3 border-t border-trait px-3.5 py-2 text-left"
               >
-                <span className={`grid h-6 w-6 shrink-0 place-items-center rounded-full border-2 ${tache.done ? 'border-vert-fonce bg-vert/10 text-vert-fonce' : 'border-pale'}`} aria-hidden="true">
-                  {tache.done && <Check size={14} strokeWidth={3.2} />}
+                <span key={String(tache.done)} className={`grid h-7 w-7 shrink-0 place-items-center rounded-full border-2 ${tache.done ? `border-vert-fonce bg-vert/10 text-vert-fonce ${juste ? 'coche-saut' : ''}` : 'border-[rgba(60,56,82,0.32)]'}`} aria-hidden="true">
+                  {tache.done && <Check size={15} strokeWidth={3.2} />}
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className={`block break-words text-corps font-semibold ${tache.done ? 'text-brume line-through' : ''}`}>{tache.title}</span>
+                  <span className="block break-words text-corps font-semibold">
+                    {tache.done && juste ? <span className="barre-lente">{tache.title}</span> : <span className={tache.done ? 'text-brume line-through' : ''}>{tache.title}</span>}
+                  </span>
                   <span className="block text-note text-brume">{detail}</span>
                 </span>
                 {assignation && !tache.done && <Avatar m={assignation} size={27} />}

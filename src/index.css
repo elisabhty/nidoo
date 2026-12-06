@@ -486,6 +486,11 @@ html.natif.kb-ouvert, html.natif.kb-ouvert body { background: var(--fond-clavier
 .btn-desactive:disabled { background: #C7BAF0 !important; color: rgba(255, 255, 255, 0.96) !important; box-shadow: none !important; opacity: 1; }
 /* un bouton auquel il manque quelque chose : grisé comme un bouton désactivé, mais il se touche et dit ce qui manque */
 .btn-incomplet { background: #C7BAF0 !important; color: rgba(255, 255, 255, 0.96) !important; box-shadow: none !important; }
+/* le grand bouton passe du lilas au violet en douceur quand ce qu'il faut est rempli (la relecture du 6 déc.) */
+.presse.btn-fondu { transition: transform 0.26s cubic-bezier(0.3, 1.45, 0.5, 1), opacity 0.18s ease, background-color 0.3s ease, box-shadow 0.3s ease, color 0.3s ease; }
+/* une feuille ouverte par-dessus : celle de dessous recule un peu (comme dans iOS) */
+.ios-sheet.feuille-recule { transform: scale(0.94) translateY(-6px); transform-origin: 50% 0; }
+@media (prefers-reduced-motion: reduce) { .ios-sheet.feuille-recule { transform: none; } }
 .ios-sheet .sheet-footer { overflow: visible; }
 .secoue { animation: secoue 0.42s cubic-bezier(0.36, 0.07, 0.19, 0.97); }
 @keyframes secoue { 10%, 90% { transform: translateX(-2px); } 20%, 80% { transform: translateX(4px); } 30%, 50%, 70% { transform: translateX(-7px); } 40%, 60% { transform: translateX(7px); } }

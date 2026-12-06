@@ -382,6 +382,17 @@ export function Sheet({ title, onClose, children, tall = false, footer, cacherBa
   useEffect(() => {
     if (root.current && panel.current) return encadrerFocus(root.current, panel.current, () => close.current())
   }, [])
+  // ouverte par-dessus une autre (« Choisir une icône » sur « Nouvel événement ») : celle de dessous recule un peu,
+  // comme dans iOS, et revient quand on referme (la relecture du 6 déc.)
+  useEffect(() => {
+    const ici = root.current
+    const c = cadre.current
+    if (!ici || !c) return
+    const dessous = [...c.children].filter((el) => el !== ici && el.getAttribute('role') === 'dialog').pop()?.querySelector<HTMLElement>(':scope > .ios-sheet')
+    if (!dessous) return
+    dessous.classList.add('feuille-recule')
+    return () => dessous.classList.remove('feuille-recule')
+  }, [])
   // en partant, la feuille redescend et le voile s'efface (voir laisserFantome) ; pas si elle est déjà redescendue
   const ne = useRef(performance.now())
   const dejaPartie = useRef(ferme)
@@ -511,7 +522,8 @@ export function Btn({
         </div>
       )}
       <button
-        key={incomplet ? `m${dit}` : 'ok'}
+        // une nouvelle clé seulement pour rejouer la secousse : sinon, le même bouton, dont la couleur glisse
+        key={incomplet && dit ? `m${dit}` : 'ok'}
         type={type}
         onClick={() => {
           if (incomplet) {
@@ -526,7 +538,7 @@ export function Btn({
         }}
         disabled={disabled}
         aria-disabled={incomplet || undefined}
-        className={`presse flex min-h-[52px] py-3 leading-snug shrink-0 w-full items-center justify-center gap-2 rounded-full px-5 text-corps font-bold ${kind === 'plein' ? 'btn-desactive' : 'disabled:opacity-50'} ${incomplet ? 'btn-incomplet' : ''} ${incomplet && dit ? 'secoue' : ''} ${styles}`}
+        className={`presse btn-fondu flex min-h-[52px] py-3 leading-snug shrink-0 w-full items-center justify-center gap-2 rounded-full px-5 text-corps font-bold ${kind === 'plein' ? 'btn-desactive' : 'disabled:opacity-50'} ${incomplet ? 'btn-incomplet' : ''} ${incomplet && dit ? 'secoue' : ''} ${styles}`}
       >
         {children}
       </button>
