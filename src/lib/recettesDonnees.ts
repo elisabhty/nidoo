@@ -167,7 +167,7 @@ Oignons 0.25 pce
 Crème fraîche 2 cl
 Bouillon de légumes P
 
-# Q17 | Velouté de potiron | quotidien | pers | 10-12 | 🎃 | veloute, soupe de potiron, veloute potiron | halloween
+# Q17 | Velouté de potiron | quotidien | pers | 10-12 | 🥣 | veloute, soupe de potiron, veloute potiron | halloween
 Potiron 300 g
 Pommes de terre 0.5 pce
 Oignons 0.25 pce

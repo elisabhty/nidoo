@@ -5,10 +5,11 @@ import { lookOf } from '../lib/look'
 import { memeArticle, moinsUn, plusUn, qteLisible } from '../lib/courses'
 import { CATEGORIES, chercherRecettes, enClair, photoDe, qteAcote, OCCASIONS, LES_RECETTES, PAYS, preparons, recettesDuMonde, recettesRapides, REGIONS, lignesDe, occasionsAVenir, portionsFamille, recettesDe, recettesDuMoment, service, type Categorie, type Ligne, type Occasion, type Recette } from '../lib/recettes'
 import { useSauvegardees } from '../lib/recettesSauvegardees'
+import { COLLECTIONS, recettesDeCollection, titreCollection, type CleCollection } from '../lib/collections'
 import { AGES_BEBE, convient, desAge, grossesseDe, OBJECTIFS, PAS_POUR_BEBE, pastillesFiche, pourAge, REGIMES, type Objectif, type Regime } from '../lib/regimes'
 import { pastillesRepliees } from '../lib/pastilles'
 import { useHome } from '../lib/store'
-import { Avatar, Btn, Confettis, Segments, Sheet, Volet } from './ui'
+import { Avatar, Btn, Confettis, Page, Segments, Sheet, Volet } from './ui'
 import { PandaAnime } from './clipPanda'
 import { EcranPanda } from './victoire'
 import { attentionDe, ceQuiCuit, chrono, duree, fourDe, net, preparationDe, tempsDe, ustensilesDe, type Attente, type Feu, type Preparation } from '../lib/etapes'
@@ -2064,7 +2065,7 @@ const dansTexte = (n: number | null) => (n === null ? '' : n === 0 ? 'aujourd’
 /** Toutes les recettes : de saison, rapides, par occasion (Noël, Nouvel An, Épiphanie…), sauvegardées, du monde,
  *  par genre, ou en cherchant (la revue des recettes, 30 nov. : « De saison · Rapide · Occasions », et les recettes
  *  sauvegardées). */
-type Onglet = Categorie | 'saison' | 'rapide' | 'occasion' | 'sauvegardees' | 'monde'
+type Onglet = Categorie | 'saison' | 'rapide' | 'occasion' | 'sauvegardees' | 'monde' | `col:${CleCollection}`
 /** Où l'on en était (Elisa, 21 novembre : « quand on regarde une recette et qu'on la quitte, ça retourne à saison ») :
  *  l'onglet, l'occasion, la région et la recherche sont gardés le temps de la session. */
 const vue: { cat: Onglet; occasion: Occasion | null; region: string; q: string; regimes: Regime[]; objectifs: Objectif[]; age: string | null } = { cat: 'saison', occasion: null, region: 'maghreb', q: '', regimes: [], objectifs: [], age: null }
@@ -2190,7 +2191,10 @@ function useChoisiVisible(cle: unknown) {
   return rangee
 }
 
-export function RecettesSheet({ onClose, onChoisir, occasion: occasionDepart }: { onClose: () => void; onChoisir: (r: Recette) => void; occasion?: Occasion }) {
+/** « À table ! » (Elisa, 6 déc., la revue de l'espace recettes : une vraie page avec son retour, plus une fenêtre ;
+ *  la recherche, les sauvegardées et les filtres sur une ligne ; quatre pastilles ; la fête qui approche ; « À cuisiner
+ *  en ce moment » ; les collections familiales en rangées). `retour` : où ramène la flèche (« Organiser », « Maison »). */
+export function RecettesPage({ onClose, onChoisir, occasion: occasionDepart, retour = 'Organiser' }: { onClose: () => void; onChoisir: (r: Recette) => void; occasion?: Occasion; retour?: string }) {
   const [q, setQ] = useState(occasionDepart ? '' : vue.q)
   const [cat, setCat] = useState<Onglet>(occasionDepart ? 'occasion' : vue.cat)
   const occasions = useMemo(() => occasionsAVenir(), [])
@@ -2234,10 +2238,13 @@ export function RecettesSheet({ onClose, onChoisir, occasion: occasionDepart }: 
     const rang = (r: Recette) => (r.mois.length < 12 && r.mois.includes(m) ? 0 : r.mois.includes(m) ? 1 : 2)
     return LES_RECETTES.filter((r) => r.cat !== 'liste').sort((a, b) => rang(a) - rang(b))
   }, [])
+  const collection = cat.startsWith('col:') ? (cat.slice(4) as CleCollection) : null
   const brute = q.trim()
     ? chercherRecettes(q).filter((r) => r.cat !== 'liste')
-    : cat === 'saison'
-      ? filtre ? toutes : recettesDuMoment(new Date(), 10)
+    : collection
+      ? recettesDeCollection(collection)
+      : cat === 'saison'
+      ? filtre ? toutes : recettesDuMoment(new Date(), 6)
       : cat === 'rapide'
         ? recettesRapides()
         : cat === 'sauvegardees'
@@ -2249,13 +2256,13 @@ export function RecettesSheet({ onClose, onChoisir, occasion: occasionDepart }: 
               : LES_RECETTES.filter((r) => r.cat === cat)
   // l'âge de bébé : les recettes de son âge d'abord (« 9–11 mois » : celles dès 9 mois, puis 8, 6, 4)
   const liste = filtre ? brute.filter(ok).sort((a, b) => (age ? (b.age ?? 0) - (a.age ?? 0) : 0)) : brute
-  const onglets: { key: Onglet; label: string; n?: number }[] = [
+  // quatre pastilles (la revue du 6 déc. : « trop de boutons sur deux lignes ») : les sauvegardées et les filtres
+  // passent sur la ligne de la recherche, les genres (desserts, entrées…) deviennent des collections
+  const onglets: { key: Onglet; label: string }[] = [
     { key: 'saison', label: 'De saison' },
-    { key: 'rapide', label: 'Rapide' },
+    { key: 'rapide', label: 'Rapides' },
     { key: 'occasion', label: 'Occasions' },
-    { key: 'sauvegardees', label: 'Sauvegardées', n: lesSauvees.length },
     { key: 'monde', label: 'Du monde' },
-    ...CATEGORIES,
   ]
   const voirOccasion = (o: Occasion) => {
     select()
@@ -2263,19 +2270,19 @@ export function RecettesSheet({ onClose, onChoisir, occasion: occasionDepart }: 
     setCat('occasion')
   }
 
-  // chaque recette en carte, deux par rangée (Elisa, 30 nov. : la maquette « Recettes en famille ») : son dessin sur
-  // un fond pastel de sa catégorie, son nom, le temps de préparation et pour combien ; le marque-page dans le coin
-  // de l'image, pour la sauvegarder sans l'ouvrir
+  // chaque recette en carte (Elisa, 30 nov. : la maquette « Recettes en famille ») : son image, toutes aux mêmes
+  // proportions (la revue du 6 déc.), son nom, le temps et pour combien ; le marque-page dans le coin de l'image, pour
+  // la sauvegarder sans l'ouvrir
   const personnes = Math.max(1, state.members.length)
-  const carte = (r: Recette) => {
+  const carte = (r: Recette, cls = '') => {
     const sauvee = sauvees.ids.includes(r.id)
     const pays = cat !== 'monde' && r.pays[0] && r.pays[0] !== 'france' ? PAYS[r.pays[0]] : null
-    // sur un tout petit écran, « 6 pers. » : la ligne n'est plus coupée
-    const pour = r.cat === 'bebe' ? `${r.parts ?? 4} portions` : r.parts ? `${r.parts} parts` : <>{personnes} <span className="max-[359px]:hidden">personne{personnes > 1 ? 's' : ''}</span><span className="hidden max-[359px]:inline">pers.</span></>
+    const pour = r.cat === 'bebe' ? `${r.parts ?? 4} portions` : r.parts ? `${r.parts} parts` : `${personnes} pers.`
+    const prep = preparationDe(r.id)
     return (
-      <div key={r.id} className="relative min-w-0">
+      <div key={r.id} className={`relative min-w-0 ${cls}`}>
         <button type="button" onClick={() => (select(), onChoisir(r))} className="presse flex h-full w-full flex-col overflow-hidden rounded-[18px] bg-carte text-left shadow-carte">
-          <span className="relative flex aspect-[16/10] w-full items-center justify-center" style={{ background: FONDS[r.cat] }}>
+          <span className="relative flex aspect-[4/3] w-full items-center justify-center" style={{ background: FONDS[r.cat] }}>
             {photoDe(r) ? (
               <img src={photoDe(r)!} alt="" loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover" />
             ) : (
@@ -2285,8 +2292,13 @@ export function RecettesSheet({ onClose, onChoisir, occasion: occasionDepart }: 
             {r.cat === 'bebe' && r.age && <span className="absolute bottom-2 left-2 rounded-full bg-white/90 px-2 py-0.5 text-mini font-bold text-[#2F6FB5]">{desAge(r.age)}</span>}
           </span>
           <span className="flex flex-1 flex-col px-3 pb-3 pt-2.5">
-            <span className="line-clamp-2 break-words text-sous font-semibold leading-snug">{r.nom}</span>
-            <span className="mt-auto block truncate pt-0.5 text-note text-brume">{preparationDe(r.id) && `${duree(preparationDe(r.id)!.minutes)} · `}{pour}</span>
+            {/* le nom en entier (« Pizza maison jambon-champignons »), jamais coupé : les cartes d'une rangée prennent
+                la hauteur de la plus haute */}
+            <span className="break-words text-sous font-bold leading-snug [hyphens:auto]" lang="fr">{r.nom}</span>
+            <span className="mt-auto flex min-w-0 items-center gap-1 pt-1 text-note text-brume">
+              {prep && <Clock size={13} strokeWidth={2.4} className="shrink-0" aria-hidden="true" />}
+              <span className="truncate">{prep && `${duree(prep.minutes)} · `}{pour}</span>
+            </span>
           </span>
         </button>
         <span className="absolute right-0.5 top-0.5 flex h-11 w-11 items-center justify-center">
@@ -2302,7 +2314,25 @@ export function RecettesSheet({ onClose, onChoisir, occasion: occasionDepart }: 
       </div>
     )
   }
-  const grille = (rs: Recette[], cls = 'mt-3') => <div className={`grid grid-cols-2 gap-3 ${cls}`}>{rs.map(carte)}</div>
+  // une collection en rangée qui défile, avec « Voir tout » (dès 4 recettes de saison)
+  const rangee = (c: (typeof COLLECTIONS)[number]) => {
+    const rs = recettesDeCollection(c.key)
+    if (rs.length < 4) return null
+    return (
+      <section key={c.key} className="mt-6" aria-label={c.titre}>
+        <div className="flex items-center justify-between gap-2 px-1">
+          <h3 className="min-w-0 font-rond text-titre3">{c.titre}</h3>
+          <button type="button" onClick={() => changerOnglet(`col:${c.key}`)} className="presse flex min-h-11 shrink-0 items-center text-note font-bold text-teinte-fonce" aria-label={`Voir toutes les recettes : ${c.titre}`}>
+            Voir tout
+          </button>
+        </div>
+        <div className="no-bar -mx-5 flex snap-x snap-mandatory gap-3 overflow-x-auto scroll-px-5 px-5 pb-2 pt-1">
+          {rs.slice(0, 10).map((r) => carte(r, 'w-[42%] max-w-[190px] shrink-0 snap-start'))}
+        </div>
+      </section>
+    )
+  }
+  const grille = (rs: Recette[], cls = 'mt-3') => <div className={`grid grid-cols-2 gap-3 ${cls}`}>{rs.map((r) => carte(r))}</div>
   // le menu d'une occasion, rangé comme un repas : entrées et apéros, plats, desserts
   const menuVu = filtre ? menu.filter(ok) : menu
   const services = cat === 'occasion' && !q.trim() ? [...new Set(menuVu.map(service))].map((titre) => ({ titre, recettes: menuVu.filter((r) => service(r) === titre) })) : null
@@ -2316,57 +2346,67 @@ export function RecettesSheet({ onClose, onChoisir, occasion: occasionDepart }: 
     `presse choix-pop flex min-h-[34px] shrink-0 items-center gap-1 rounded-full px-3 text-note font-semibold transition-[background-color,box-shadow,color] duration-200 ${on ? 'bg-carte text-teinte-fonce shadow-[inset_0_0_0_1.5px_#6840CC]' : 'bg-carte text-encre shadow-[inset_0_0_0_1px_rgba(60,56,82,0.12)]'}`
 
   return (
-    <Sheet title="Recettes en famille" tall onClose={onClose}>
+    <Page title="À table !" back={retour} onClose={onClose}>
+      <div className="px-5">
       <div ref={haut} />
-      {/* une seule croix sur la fiche, celle qui la ferme (Elisa, 26 novembre : « trop de croix ») : on vide la
-          recherche d'un mot, « Effacer » */}
-      <div className="flex h-11 items-center gap-2 rounded-[14px] bg-carte pl-3.5 pr-1 shadow-carte">
-        <Search size={17} className="shrink-0 text-brume" aria-hidden="true" />
-        <input ref={recherche} type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Une recette, un ingrédient…" aria-label="Rechercher une recette" enterKeyHint="search" autoCorrect="off" spellCheck={false} className="h-full min-w-0 flex-1 bg-transparent text-[16px] outline-none placeholder:text-brume" />
-        {q && (
-          <button type="button" onPointerDown={(e) => e.preventDefault()} onClick={() => (tap(), setQ(''), recherche.current?.focus())} className="presse anim-pop h-9 shrink-0 rounded-full px-2.5 text-note font-bold text-teinte-fonce">
-            Effacer
-          </button>
-        )}
+      {/* une ligne : la recherche, les recettes sauvegardées, les filtres (la revue du 6 déc.) ; une seule croix,
+          celle de la page : on vide la recherche d'un mot, « Effacer » */}
+      <div className="flex items-center gap-2">
+        <div className="flex h-11 min-w-0 flex-1 items-center gap-2 rounded-[14px] bg-carte pl-3.5 pr-1 shadow-carte">
+          <Search size={17} className="shrink-0 text-brume" aria-hidden="true" />
+          <input ref={recherche} type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Une recette, un ingrédient…" aria-label="Rechercher une recette" enterKeyHint="search" autoCorrect="off" spellCheck={false} className="h-full min-w-0 flex-1 bg-transparent text-[16px] outline-none placeholder:text-brume" />
+          {q && (
+            <button type="button" onPointerDown={(e) => e.preventDefault()} onClick={() => (tap(), setQ(''), recherche.current?.focus())} className="presse anim-pop h-9 shrink-0 rounded-full px-2.5 text-note font-bold text-teinte-fonce">
+              Effacer
+            </button>
+          )}
+        </div>
+        <button
+          type="button"
+          aria-pressed={cat === 'sauvegardees'}
+          aria-label={`Recettes sauvegardées${lesSauvees.length ? ` (${lesSauvees.length})` : ''}`}
+          onClick={() => (q && setQ(''), changerOnglet(cat === 'sauvegardees' ? 'saison' : 'sauvegardees'))}
+          className={`presse relative flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px] shadow-carte ${cat === 'sauvegardees' ? 'bg-teinte text-white' : 'bg-carte text-encre'}`}
+        >
+          <Bookmark key={lesSauvees.length} size={18} strokeWidth={2.4} fill={cat === 'sauvegardees' ? 'currentColor' : 'none'} className={lesSauvees.length ? 'sauve-ruban' : ''} aria-hidden="true" />
+          {!!lesSauvees.length && <span key={lesSauvees.length} className="anim-pop absolute -right-1 -top-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-teinte px-1 text-[11px] font-bold text-white ring-2 ring-fond" aria-hidden="true">{lesSauvees.length}</span>}
+        </button>
+        <button type="button" onClick={() => (tap(), setFiltresOuverts(true))} aria-label={`Filtres${filtre ? ` (${regimes.length + objectifs.length + (age ? 1 : 0)})` : ''}`} className="presse relative flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px] bg-carte text-encre shadow-carte">
+          <SlidersHorizontal size={18} strokeWidth={2.4} aria-hidden="true" />
+          {filtre && <span className="anim-pop absolute -right-1 -top-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-teinte px-1 text-[11px] font-bold text-white ring-2 ring-fond" aria-hidden="true">{regimes.length + objectifs.length + (age ? 1 : 0)}</span>}
+        </button>
       </div>
       {!q.trim() && (
         <div ref={rangGenres} className="no-bar -mx-5 mt-3 flex gap-1.5 overflow-x-auto px-5 pb-1" role="group" aria-label="Genres de recettes">
           {onglets.map((o) => (
-            <button key={o.key} type="button" aria-pressed={cat === o.key} onClick={() => changerOnglet(o.key)} className={`presse choix-pop flex min-h-[38px] shrink-0 items-center gap-1 rounded-full px-3.5 text-note font-bold ${cat === o.key ? 'bg-teinte text-white' : 'bg-carte text-encre ring-1 ring-inset ring-trait'}`}>
-              {o.key === 'rapide' && <Timer size={14} strokeWidth={2.6} aria-hidden="true" />}
-              {o.key === 'sauvegardees' && <Bookmark key={o.n} size={14} strokeWidth={2.6} fill={cat === o.key ? 'currentColor' : 'none'} className={o.n ? 'sauve-ruban' : ''} aria-hidden="true" />}
-              {o.key === 'sauvegardees' ? <span className="sr-only">{o.label}</span> : o.label}
-              {!!o.n && <span key={o.n} className={`anim-pop rounded-full px-1.5 text-[11px] ${cat === o.key ? 'bg-white/25' : 'bg-teinte-doux text-teinte-fonce'}`}>{o.n}</span>}
+            <button key={o.key} type="button" aria-pressed={cat === o.key} onClick={() => changerOnglet(o.key)} className={`presse choix-pop flex min-h-[38px] shrink-0 items-center gap-1 rounded-full px-3 text-note font-bold ${cat === o.key ? 'bg-teinte text-white' : 'bg-carte text-encre ring-1 ring-inset ring-trait'}`}>
+              {o.label}
             </button>
           ))}
         </div>
       )}
 
-      {/* une seule rangée : « Filtres » (rangés par groupe dans leur fenêtre), puis ceux qu'on a choisis, à retirer
-          d'un toucher (la revue du 1er déc. : « l'accumulation des filtres ») */}
-      <div className="no-bar -mx-5 mt-2 flex items-center gap-1.5 overflow-x-auto px-5 pb-1" role="group" aria-label="Filtres">
-        <button type="button" onClick={() => (tap(), setFiltresOuverts(true))} className={pastille(false)}>
-          <SlidersHorizontal size={14} strokeWidth={2.4} aria-hidden="true" />
-          Filtres
-          {filtre && <span className="rounded-full bg-neutre px-1.5 text-[11px] font-bold text-encre">{regimes.length + objectifs.length + (age ? 1 : 0)}</span>}
-        </button>
-        {age && (
-          <button type="button" onClick={() => (tap(), setAge(null))} aria-label={`Retirer ${AGES_BEBE.find((a) => a.key === age)?.label}`} className={pastille(true)}>
-            🧸 {AGES_BEBE.find((a) => a.key === age)?.label}
-            <X size={13} strokeWidth={2.8} aria-hidden="true" />
-          </button>
-        )}
-        {[...regimes, ...objectifs].map((k) => {
-          const x = etiquette(k)
-          return (
-            <button key={k} type="button" onClick={() => (estObjectif(k) ? basculer(k, objectifs, setObjectifs) : basculer(k, regimes, setRegimes))} aria-label={`Retirer ${x.label}`} className={pastille(true)}>
-              <span aria-hidden="true">{x.emoji}</span>
-              {x.label}
+      {/* les filtres choisis, à retirer d'un toucher (le bouton « Filtres » est sur la ligne de la recherche) */}
+      {filtre && (
+        <div className="no-bar -mx-5 mt-2 flex items-center gap-1.5 overflow-x-auto px-5 pb-1" role="group" aria-label="Filtres choisis">
+          {age && (
+            <button type="button" onClick={() => (tap(), setAge(null))} aria-label={`Retirer ${AGES_BEBE.find((a) => a.key === age)?.label}`} className={pastille(true)}>
+              🧸 {AGES_BEBE.find((a) => a.key === age)?.label}
               <X size={13} strokeWidth={2.8} aria-hidden="true" />
             </button>
-          )
-        })}
-      </div>
+          )}
+          {[...regimes, ...objectifs].map((k) => {
+            const x = etiquette(k)
+            return (
+              <button key={k} type="button" onClick={() => (estObjectif(k) ? basculer(k, objectifs, setObjectifs) : basculer(k, regimes, setRegimes))} aria-label={`Retirer ${x.label}`} className={pastille(true)}>
+                <span aria-hidden="true">{x.emoji}</span>
+                {x.label}
+                <X size={13} strokeWidth={2.8} aria-hidden="true" />
+              </button>
+            )
+          })}
+        </div>
+      )}
       {filtre && (
         <p className="anim-entre mt-1.5 flex items-center gap-2 px-1 text-note text-brume">
           <span className="min-w-0 flex-1">
@@ -2391,17 +2431,30 @@ export function RecettesSheet({ onClose, onChoisir, occasion: occasionDepart }: 
         />
       )}
 
-      {/* la fête qui approche : « Préparons Noël », son menu en un geste */}
+      {/* la fête qui approche : « Préparons Noël », son menu en un geste ; « Dans 18 jours » en pastille, en haut
+          (Elisa, 6 déc. : « pour pas que ça fasse redondant les deux phrases en rouge ») */}
       {!q.trim() && cat === 'saison' && proche && !filtre && (
-        <button type="button" onClick={() => voirOccasion(proche.key)} className="presse anim-entre mt-3 flex w-full items-center gap-3 rounded-[20px] bg-[#FFF5EF] p-3 pr-3.5 text-left">
-          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[16px] bg-carte text-[28px]" aria-hidden="true">{proche.emoji}</span>
+        <button type="button" onClick={() => voirOccasion(proche.key)} className="presse anim-entre mt-4 flex w-full items-center gap-3 rounded-[20px] bg-[#FFF5EF] p-3 pr-3.5 text-left">
+          <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-[16px] bg-carte text-[34px]" aria-hidden="true">{proche.emoji}</span>
           <span className="min-w-0 flex-1">
-            <span className="block text-corps font-bold text-encre">{preparons(proche)}</span>
-            <span className="block text-note text-peche-fonce">{recettesDe(proche.key).length} recettes pour {proche.key === 'noel' || proche.key === 'nouvelan' ? 'les fêtes' : 'l’occasion'}</span>
-            <span className="block text-note text-peche-fonce/80">{proche.dans === 0 ? 'C’est aujourd’hui' : `${dansTexte(proche.dans).charAt(0).toUpperCase()}${dansTexte(proche.dans).slice(1)}`}</span>
+            <span className="inline-flex rounded-full bg-[#FFE2D1] px-2.5 py-[3px] text-mini font-bold text-peche-fonce">{proche.dans === 0 ? 'C’est aujourd’hui' : `${dansTexte(proche.dans).charAt(0).toUpperCase()}${dansTexte(proche.dans).slice(1)}`}</span>
+            <span className="mt-1 block text-corps font-bold text-encre">{preparons(proche)}</span>
+            <span className="block text-note text-encre/65">{recettesDe(proche.key).length} recettes pour {proche.key === 'noel' || proche.key === 'nouvelan' ? 'les fêtes' : 'l’occasion'}</span>
           </span>
           <ChevronRight size={18} className="shrink-0 text-peche-fonce" />
         </button>
+      )}
+      {/* une collection ouverte (« Voir tout ») : son titre, et le retour à l'accueil des recettes */}
+      {!q.trim() && collection && (
+        <div className="anim-entre mt-3">
+          <div className="-ml-2 flex items-center">
+            <button type="button" onClick={() => changerOnglet('saison')} aria-label="Revenir aux recettes de saison" className="presse flex h-11 w-11 shrink-0 items-center justify-center text-teinte">
+              <ChevronLeft size={26} strokeWidth={2.4} aria-hidden="true" />
+            </button>
+            <h2 className="min-w-0 font-rond text-titre3">{titreCollection(collection)}</h2>
+          </div>
+          <p className="px-1 text-note text-brume">{liste.length} recette{liste.length > 1 ? 's' : ''} de saison</p>
+        </div>
       )}
       {!q.trim() && cat === 'rapide' && <p className="mt-3 px-1 text-note text-brume">Prêtes en 30 minutes environ, pour les soirs pressés.</p>}
 
@@ -2460,7 +2513,7 @@ export function RecettesSheet({ onClose, onChoisir, occasion: occasionDepart }: 
           </div>
         ) : (
           <>
-            {!q.trim() && cat === 'saison' && !filtre && <h3 className="mb-0.5 mt-5 px-1 font-rond text-titre3">À cuisiner en ce moment</h3>}
+            {!q.trim() && cat === 'saison' && !filtre && <h3 className="mb-0.5 mt-6 px-1 font-rond text-titre3">À cuisiner en ce moment</h3>}
             {liste.length ? (
               grille(liste)
             ) : (
@@ -2468,9 +2521,12 @@ export function RecettesSheet({ onClose, onChoisir, occasion: occasionDepart }: 
                 {filtre ? 'Aucune recette ici avec ces filtres.' : `Aucune recette pour « ${q} ».`}
               </p>
             )}
+            {/* les collections familiales (la revue du 6 déc.), en rangées, après les recettes du moment */}
+            {!q.trim() && cat === 'saison' && !filtre && COLLECTIONS.map(rangee)}
           </>
         )
       )}
-    </Sheet>
+      </div>
+    </Page>
   )
 }

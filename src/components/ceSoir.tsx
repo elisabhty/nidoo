@@ -11,7 +11,7 @@ import { demanderOrganiser } from '../lib/demandes'
 import { duree, preparationDe } from '../lib/etapes'
 import { estDeSaison, ideesDuSoir, photoDe, type Recette } from '../lib/recettes'
 import { useHome } from '../lib/store'
-import { RecetteSheet, RecettesSheet } from './recettes'
+import { RecetteSheet, RecettesPage } from './recettes'
 import { AuDessus } from './ui'
 
 export function CeSoir({ go }: { go: (t: Go) => void }) {
@@ -79,8 +79,9 @@ export function CeSoir({ go }: { go: (t: Go) => void }) {
       <AuDessus>
         {/* la liste des recettes reste montée sous la recette ouverte : au retour, rien ne bouge */}
         {toutes && (
-          <div className="contents" style={ouverte ? { visibility: 'hidden' } : undefined} aria-hidden={ouverte ? true : undefined}>
-            <RecettesSheet
+          <div className="contents" aria-hidden={ouverte ? true : undefined}>
+            <RecettesPage
+              retour="Maison"
               onClose={() => setToutes(false)}
               onChoisir={(x) => {
                 if (document.activeElement instanceof HTMLElement) document.activeElement.blur()

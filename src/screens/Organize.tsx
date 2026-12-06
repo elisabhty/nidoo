@@ -4,7 +4,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MutableRefO
 import { additionner, AUTRES, cle, completer, comprendre, corrigerArticle, decouperListe, ecrireArticle, estVague, historique, iconeDe, precisions, lireArticle, memeArticle, lireQte, moinsUn, plusUn, pourAllerAvec, qteCourte, qteLisible, RAYONS, rayonDe, retenir, souvent } from '../lib/courses'
 import { LES_RECETTES, occasionProche, recetteDe, recettesAvec, recettesDe, recettesDuMoment, type Recette } from '../lib/recettes'
 import { evenementsAVenir, jourCourt, progressionParEvenement, textePreparatifs, useLienTaches } from '../lib/lienTaches'
-import { RecetteSheet, RecettesSheet } from '../components/recettes'
+import { RecetteSheet, RecettesPage } from '../components/recettes'
 import { MemberStack } from '../components/folder'
 import { IconeArticle } from '../components/iconeArticle'
 import { LieuEvt } from '../components/iconeEndroit'
@@ -1719,10 +1719,12 @@ function Liste({ kind, actif, raccourci, onEvenement }: { kind: ListKind; actif:
             </Sheet>
           )
         })()}
-        {/* la liste des recettes reste montée sous la recette ouverte : au retour, rien ne bouge */}
+        {/* « À table ! » reste ouverte sous la recette qu'on regarde : au retour, rien ne bouge (c'est une page :
+            elle reste visible derrière la fiche) */}
         {actif && toutesRecettes && (
-          <div className="contents" style={recette ? { visibility: 'hidden' } : undefined} aria-hidden={recette ? true : undefined}>
-            <RecettesSheet
+          <div className="contents" aria-hidden={recette ? true : undefined}>
+            <RecettesPage
+              retour="Organiser"
               onClose={() => setToutesRecettes(false)}
               onChoisir={(r) => {
                 // le clavier se ferme avant d'ouvrir la recette (sinon l'écran se recale au retour)
