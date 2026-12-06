@@ -1095,6 +1095,9 @@ html.kb-visible .ios-sheet.h-\[92\%\] { height: calc(100% - var(--sat) - 8px); }
 @keyframes declicPose { 0% { opacity: 0; transform: scale(0.9); } 35% { opacity: 1; } 100% { opacity: 1; transform: none; } }
 @keyframes declicFlash { 0% { opacity: 0.95; } 100% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .tirage, .tirage-pose, .polaroid, .tirage::after, .tirage-pose::after, .polaroid::after { animation: none; } .tirage::after, .tirage-pose::after, .polaroid::after { opacity: 0; } }
+/* une photo qu'on retire de la publication : elle se replie en penchant un peu et s'efface (la relecture du 6 déc.) */
+@keyframes tiragePart { to { opacity: 0; transform: scale(0.82) rotate(-3deg); } }
+.tirage.tirage-part { animation: tiragePart 0.22s cubic-bezier(0.4, 0, 1, 1) forwards; pointer-events: none; }
 
 /* La légende de l'éditeur photo suit le clavier, au même rythme que lui : la photo ne bouge plus d'un pixel. */
 .editeur-legende { transition: transform 0.26s cubic-bezier(0.38, 0.7, 0.125, 1), padding 0.26s; }

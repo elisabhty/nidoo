@@ -1789,13 +1789,22 @@ function NouvellePublication({ fichier, video: videoChoisie, brouillon, dicter, 
     window.setTimeout(() => cadre.ref.current?.scrollTo({ left: cadre.ref.current.scrollWidth, behavior: 'smooth' }), 120)
   }
   const poserPhoto = (f: File) => poserPhotos([f])
+  // une photo retirée ne disparaît pas d'un coup : elle se replie et s'efface, puis la place se referme
+  const [partantes, setPartantes] = useState<string[]>([])
   const retirerPhoto = (id: string) => {
+    if (partantes.includes(id)) return
     tap()
-    setPhotos((x) => {
-      const p = x.find((y) => y.id === id)
-      if (p) window.setTimeout(() => URL.revokeObjectURL(p.url), 400)
-      return x.filter((y) => y.id !== id)
-    })
+    const enlever = () => {
+      setPartantes((x) => x.filter((y) => y !== id))
+      setPhotos((x) => {
+        const p = x.find((y) => y.id === id)
+        if (p) window.setTimeout(() => URL.revokeObjectURL(p.url), 400)
+        return x.filter((y) => y.id !== id)
+      })
+    }
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return enlever()
+    setPartantes((x) => [...x, id])
+    window.setTimeout(enlever, 230)
   }
   useEffect(() => {
     // les émojis du tiroir : chargés tout de suite, pour qu'ils soient là au premier toucher sur « Sticker »
@@ -2175,8 +2184,9 @@ function NouvellePublication({ fichier, video: videoChoisie, brouillon, dicter, 
           {/* ce qu'on joint */}
           {video && <div className="px-3 pb-3"><ApercuVideo v={video} onRetirer={vid.retirer} onCouper={vid.recouper} onAffiche={vid.changerAffiche} /></div>}
           {videoBloquee && <p className="mx-4 mb-3 rounded-[14px] bg-peche-doux px-3 py-2 text-note text-peche-fonce">Les vidéos arrivent bientôt dans le fil. En attendant, choisis un album pour la partager.</p>}
-          {/* les photos : une seule, au centre (« + » dessus pour en ajouter) ; plusieurs, côte à côte, qu'on fait glisser.
-              Toucher une photo la décore ; la croix la retire ; « + » en ajoute (Elisa, 29 nov.) */}
+          {/* les photos : une seule, au centre ; plusieurs, côte à côte, qu'on fait glisser. Toucher une photo la décore ; la
+              croix la retire. On en ajoute d'un seul endroit, « + Photo » dans la barre du bas (la relecture du 6 déc. :
+              plus de « + Photo » en double sous la photo ni au bout de la rangée) */}
           {photo && (
             <div className="pb-4">
               <div
@@ -2188,7 +2198,7 @@ function NouvellePublication({ fichier, video: videoChoisie, brouillon, dicter, 
                 {photos.map((p, k) => (
                   <div
                     key={p.id}
-                    className="tirage relative shrink-0 snap-center"
+                    className={`tirage relative shrink-0 snap-center ${partantes.includes(p.id) ? 'tirage-part' : ''}`}
                     style={{
                       width: cadre.h ? `min(${largeurMax}, ${Math.round((cadre.h - 16) * p.ratio) + 16}px)` : largeurMax,
                       transition: 'width 0.28s cubic-bezier(0.32, 0.72, 0, 1)',
@@ -2210,34 +2220,20 @@ function NouvellePublication({ fichier, video: videoChoisie, brouillon, dicter, 
                     {photos.length > 1 && (
                       <span className="pointer-events-none absolute left-4 top-4 rounded-full bg-black/45 px-2.5 py-1 text-note font-bold text-white backdrop-blur" aria-hidden="true">{k + 1}/{photos.length}</span>
                     )}
-                    <button onClick={() => retirerPhoto(p.id)} className="presse verre absolute right-4 top-4 flex h-10 w-10 items-center justify-center rounded-full text-encre" aria-label={`Retirer la photo ${k + 1}`}>
-                      <X size={18} />
+                    {/* la croix : 44 points, facile à toucher */}
+                    <button onClick={() => retirerPhoto(p.id)} className="presse verre absolute right-3.5 top-3.5 flex h-11 w-11 items-center justify-center rounded-full text-encre" aria-label={`Retirer la photo ${k + 1}`}>
+                      <X size={19} strokeWidth={2.4} />
                     </button>
                   </div>
                 ))}
-                {photos.length > 1 && photos.length < max && (
-                  <button
-                    onClick={() => void choisirPhoto()}
-                    className="presse my-2 flex min-h-[120px] w-[72px] shrink-0 snap-center flex-col items-center justify-center gap-1.5 self-stretch rounded-[18px] border-2 border-dashed border-teinte/35 bg-teinte-doux/50 text-teinte-fonce"
-                    aria-label="Ajouter une photo"
-                  >
-                    <Plus size={24} strokeWidth={2.6} />
-                    <span className="text-legende font-bold">Photo</span>
-                  </button>
-                )}
               </div>
-              {/* sous la photo, jamais dessus (rien ne cache l'image) : décorer, en ajouter une autre ; à plusieurs, on
-                  touche celle qu'on veut décorer */}
+              {/* sous la photo, jamais dessus (rien ne cache l'image) : la seule action, décorer ; à plusieurs, on touche
+                  celle qu'on veut décorer */}
               {photos.length === 1 ? (
-                <div className="relative flex justify-center gap-2 px-4">
-                  <button onClick={() => { tap(); setDecorer({ i: 0, file: new File([photos[0].blob], 'photo.jpg', { type: 'image/jpeg' }) }) }} className="presse flex h-10 items-center gap-1.5 rounded-full bg-teinte-doux pl-3 pr-3.5 text-sous font-semibold text-teinte-fonce">
-                    <Sparkles size={16} strokeWidth={2.4} /> Décorer
+                <div className="relative flex justify-center px-4">
+                  <button onClick={() => { tap(); setDecorer({ i: 0, file: new File([photos[0].blob], 'photo.jpg', { type: 'image/jpeg' }) }) }} className="presse fil-outil flex h-11 items-center gap-1.5 rounded-full bg-teinte-doux pl-3.5 pr-4 text-sous font-semibold text-teinte-fonce">
+                    <Sparkles size={17} strokeWidth={2.4} /> Décorer la photo
                   </button>
-                  {max > 1 && (
-                    <button onClick={() => void choisirPhoto()} className="presse flex h-10 items-center gap-1 rounded-full bg-teinte-doux pl-2.5 pr-3.5 text-sous font-semibold text-teinte-fonce" aria-label="Ajouter une photo">
-                      <Plus size={18} strokeWidth={2.6} /> Photo
-                    </button>
-                  )}
                 </div>
               ) : (
                 <p className="relative flex items-center justify-center gap-1.5 px-4 text-note text-brume">
