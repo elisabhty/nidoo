@@ -696,8 +696,60 @@ export function ContactsUrgenceSheet({ onClose, onChange }: { onClose: () => voi
         <>
           <p className="px-1 text-sous text-brume">Les personnes à prévenir d’un toucher, depuis le bouton « Urgences » de la Carte. Elles restent sur ce téléphone.</p>
           <MesContacts contacts={contacts} ouvrir={ouvrir} titre={false} />
+          <ProchesAAjouter contacts={contacts} setContacts={setContacts} />
         </>
       )}
     </FeuilleContacts>
+  )
+}
+
+/** Les proches de la maison qui ont donné leur numéro (la relecture du 6 déc. : « l'ajout direct, et une liste claire »,
+ *  plutôt qu'une feuille presque vide) : un toucher sur « Ajouter » et le voilà dans mes contacts, sans formulaire. La
+ *  ligne dit « Ajouté », puis s'en va ; il apparaît au-dessus, dans la liste. */
+function ProchesAAjouter({ contacts, setContacts }: { contacts: ContactUrgence[]; setContacts: (l: ContactUrgence[]) => void }) {
+  const { state } = useHome()
+  const [ajoutes, setAjoutes] = useState<string[]>([])
+  const proches = state.members.filter((m) => {
+    if (m.id === state.me.id || !m.telephone) return false
+    if (ajoutes.includes(m.id)) return true
+    return numeroValable(numeroCanonique(m.telephone) ?? '') && !doublonDe(contacts, m.telephone)
+  })
+  const plein = contacts.length >= MAX_CONTACTS
+  if (!proches.length || (plein && !ajoutes.length)) return null
+  const ajouter = (m: (typeof proches)[number]) => {
+    if (ajoutes.includes(m.id) || plein) return
+    success()
+    setContacts(enregistrerContact(contacts, { id: `c${Date.now().toString(36)}`, nom: m.display_name.trim().slice(0, 40), numero: numeroCanonique(m.telephone) ?? '' }, !contacts.length))
+    setAjoutes((a) => [...a, m.id])
+    window.setTimeout(() => setAjoutes((a) => a.filter((id) => id !== m.id)), 1300)
+  }
+  return (
+    <section className="mt-5" aria-labelledby="proches-a-ajouter">
+      <h3 id="proches-a-ajouter" className="mb-2 px-1 font-rond text-titre3">Tes proches dans NIDOO</h3>
+      <div className="cascade groupe shadow-carte">
+        {proches.map((m, i) => {
+          const fait = ajoutes.includes(m.id)
+          return (
+            <div key={m.id} className={`flex items-center gap-3 pl-3.5 ${fait ? 'proche-ajoute' : ''} ${i < proches.length - 1 ? 'border-b border-trait' : ''}`}>
+              <Avatar m={m} size={40} />
+              <span className="min-w-0 flex-1 py-2.5">
+                <span className="block break-words text-corps font-semibold">{m.display_name}</span>
+                <span className="block text-note text-brume">{numeroAvecDrapeau(m.telephone)}</span>
+              </span>
+              <button
+                type="button"
+                onClick={() => ajouter(m)}
+                disabled={fait || plein}
+                aria-label={fait ? `${m.display_name} ajouté à tes contacts d’urgence` : `Ajouter ${m.display_name} à tes contacts d’urgence`}
+                className={`presse btn-fondu ajout-plus mr-3 flex min-h-10 shrink-0 items-center gap-1 rounded-full px-3.5 text-sous font-bold disabled:opacity-100 ${fait ? 'bg-vert-doux text-vert-fonce' : plein ? 'bg-neutre text-pale' : 'bg-teinte-doux text-teinte-fonce'}`}
+              >
+                {fait ? <><Check key="ok" size={16} strokeWidth={3} className="anim-pop" aria-hidden="true" /> Ajouté</> : <><Plus size={16} strokeWidth={2.8} aria-hidden="true" /> Ajouter</>}
+              </button>
+            </div>
+          )
+        })}
+      </div>
+      <p className="mt-1.5 px-1 text-note text-brume">{plein ? 'Cinq contacts au plus : retires-en un pour en ajouter un autre.' : `Avec le numéro qu’ils ont donné dans NIDOO.${contacts.length ? '' : ' Le premier ajouté devient ton contact principal.'}`}</p>
+    </section>
   )
 }

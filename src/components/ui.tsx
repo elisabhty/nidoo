@@ -598,10 +598,11 @@ export function Row({
 }: { icon?: ReactNode; tint?: string; label: string; hint?: string; value?: ReactNode; onClick?: () => void; danger?: boolean; chevron?: boolean; last?: boolean }) {
   const Tag = onClick ? 'button' : 'div'
   return (
-    <Tag onClick={onClick} className={`flex w-full items-center gap-3 pl-4 text-left ${onClick ? 'presse-ligne' : ''}`}>
+    // sous le doigt (la relecture du 6 déc.) : la pastille de l'icône se soulève, la flèche glisse vers la droite
+    <Tag onClick={onClick} className={`flex w-full items-center gap-3 pl-4 text-left ${onClick ? 'presse-ligne ligne-glisse' : ''}`}>
       {icon && (
         // des fonds pastel et des pictogrammes plus foncés (Elisa, 3 déc. : « les icônes sont un peu trop colorées »)
-        <span className="flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-[8px]" style={{ background: nuance(danger ? '#FF453A' : tint, 0.8), color: nuance(danger ? '#FF453A' : tint, -0.22) }}>
+        <span className="vignette flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-[8px]" style={{ background: nuance(danger ? '#FF453A' : tint, 0.8), color: nuance(danger ? '#FF453A' : tint, -0.22) }}>
           {icon}
         </span>
       )}
@@ -613,7 +614,7 @@ export function Row({
           {hint && <span className="block break-words text-note text-brume">{hint}</span>}
         </span>
         {value && <span className="shrink-0 text-corps text-brume">{value}</span>}
-        {onClick && chevron && <ChevronRight size={17} strokeWidth={2.6} className="shrink-0 text-pale" />}
+        {onClick && chevron && <ChevronRight size={17} strokeWidth={2.6} className="fleche shrink-0 text-pale" />}
       </span>
     </Tag>
   )
@@ -738,8 +739,9 @@ export function Segments<T extends string>({ value, onChange, options }: { value
             select()
             onChange(o.key)
           }}
-          // l'onglet choisi se lit d'un coup d'œil : en gras sur sa pastille blanche, les autres plus effacés (la relecture du 6 déc.)
-          className={`relative z-10 min-h-11 min-w-0 flex-1 rounded-full px-2 py-2 text-note transition-colors duration-200 ${value === o.key ? 'font-bold text-encre' : 'font-medium text-encre/60'}`}
+          // l'onglet choisi se lit d'un coup d'œil : en gras sur sa pastille blanche, les autres plus effacés (la relecture du 6 déc.) ;
+          // sous le doigt, l'onglet s'enfonce un peu
+          className={`segment relative z-10 min-h-11 min-w-0 flex-1 rounded-full px-2 py-2 text-note ${value === o.key ? 'font-bold text-encre' : 'font-medium text-encre/60'}`}
         >
           {o.label}
         </button>

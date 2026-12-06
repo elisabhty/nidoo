@@ -1936,6 +1936,27 @@ html.grand-texte .jeux-grille { grid-template-columns: repeat(2, minmax(0, 1fr))
 /* le mot mystère : une touche se soulève sous le doigt, comme sur le clavier de l'iPhone */
 .presse.touche-mot:active { transform: translateY(-3px) scale(1.1); opacity: 1; }
 
+/* « Notre famille », ses réglages et ses feuilles, sans bannière (la relecture du 6 déc.) */
+/* un onglet (Mes proches, Mes maisons, Réglages ; Tous, Petit…) : sous le doigt, il s'enfonce un peu */
+.segment { transition: color 0.2s ease, transform 0.26s cubic-bezier(0.3, 1.45, 0.5, 1); }
+.segment:active { transform: scale(0.94); opacity: 1; transition-duration: 0.2s, 0.08s; }
+/* le crayon de la maison active se penche, comme pour écrire */
+.ligne-glisse .crayon { transition: transform 0.28s cubic-bezier(0.3, 1.45, 0.5, 1), background-color 0.2s ease; }
+.ligne-glisse:active .crayon { transform: rotate(-16deg) scale(1.1); background-color: #EDE7FB; transition-duration: 0.1s; }
+/* un proche qui vient d'arriver dans la maison : sa ligne s'allume d'un voile lilas, qui s'efface */
+@keyframes ligneArrive { 0%, 35% { background-color: rgba(112, 80, 213, 0.12); } 100% { background-color: transparent; } }
+.ligne-arrive, .cascade > .ligne-arrive { animation: entre 0.42s var(--ressort) backwards, ligneArrive 1.6s ease-out both; }
+/* le rappel choisi : sa ligne se teinte (un peu plus sous le doigt) */
+.rappel-choix.est-choisi { background-color: rgba(112, 80, 213, 0.06); }
+.rappel-choix.est-choisi:active { background-color: rgba(112, 80, 213, 0.1); }
+/* un proche ajouté à mes contacts d'urgence : sa ligne verdit un instant, puis s'en va */
+@keyframes procheAjoute { 0% { background-color: rgba(52, 199, 89, 0); } 25%, 70% { background-color: rgba(52, 199, 89, 0.1); } 100% { background-color: rgba(52, 199, 89, 0); opacity: 0.4; } }
+.proche-ajoute { animation: procheAjoute 1.3s ease-out both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .segment:active, .ligne-glisse:active .crayon { transform: none; }
+  .ligne-arrive, .cascade > .ligne-arrive, .proche-ajoute { animation: none; }
+}
 @media (prefers-reduced-motion: reduce) {
   .annuler-tourne, .annuler-appelle, .corbeille-secoue { animation: none; }
   .appui-grossit:active, .modele[data-pris='true'] .modele-image, .fleche-retour:active svg, .vignette-choix:active .vignette-image, .vignette-choix[aria-pressed='true'] .vignette-image, .presse.touche-mot:active { transform: none; }

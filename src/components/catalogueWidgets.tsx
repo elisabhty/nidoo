@@ -13,7 +13,7 @@ import { DrawingWidget } from './drawing'
 import House from './House'
 import { WidgetsSheet } from './monPersonnage'
 import { EventIcon } from './sheets'
-import { Art, Btn, Segments, Sheet } from './ui'
+import { Art, Btn, Nombre, Segments, Sheet } from './ui'
 
 /** Une tuile à la taille d'un widget de l'iPhone (petit 158, moyen 338 × 158, grand 338 × 354). */
 function Cadre({ taille, children }: { taille: Taille; children: ReactNode }) {
@@ -112,16 +112,18 @@ export function CatalogueWidgets({ onDraw, onOpen, onClose }: { onDraw: () => vo
       <div className="mt-3">
         <Segments value={filtre} onChange={(f) => setFiltre(f)} options={[{ key: 'tous', label: 'Tous' }, { key: 'petit', label: 'Petit' }, { key: 'moyen', label: 'Moyen' }, { key: 'grand', label: 'Grand' }]} />
       </div>
-      <div key={filtre} className="groupe anim-entre mt-3 shadow-carte" role="list" aria-label={`${liste.length} widgets`}>
+      {/* un autre filtre : les lignes arrivent l'une après l'autre (la relecture du 6 déc.) ; le nombre se compte */}
+      <p className="mt-2.5 px-1 text-note text-brume" aria-live="polite"><Nombre n={liste.length} /> widget{liste.length > 1 ? 's' : ''}{filtre === 'tous' ? '' : ` en taille ${NOM_TAILLE[filtre].toLowerCase()}`}</p>
+      <div key={filtre} className="cascade groupe mt-1.5 shadow-carte" role="list" aria-label={`${liste.length} widgets`}>
         {liste.map((w, i) => (
           <button
             key={w.kind}
             type="button"
             role="listitem"
             onClick={() => (tap(), setChoisi(w))}
-            className="presse-ligne flex w-full items-center gap-3 pl-3.5 text-left"
+            className="presse-ligne ligne-glisse flex w-full items-center gap-3 pl-3.5 text-left"
           >
-            <span className="grid h-12 w-12 shrink-0 place-items-center rounded-[14px] bg-[#F4F1FA]" aria-hidden="true">
+            <span className="vignette grid h-12 w-12 shrink-0 place-items-center rounded-[14px] bg-[#F4F1FA]" aria-hidden="true">
               <Art name={w.art} size={36} />
             </span>
             <span className={`flex min-h-[66px] min-w-0 flex-1 items-center gap-2 py-2.5 pr-3.5 ${i < liste.length - 1 ? 'border-b border-trait' : ''}`}>
@@ -130,7 +132,7 @@ export function CatalogueWidgets({ onDraw, onOpen, onClose }: { onDraw: () => vo
                 <span className="block break-words text-note text-brume">{w.court}</span>
                 <span className="mt-0.5 block text-mini font-semibold text-teinte-fonce">{taillesTexte(w)}</span>
               </span>
-              <ChevronRight size={17} strokeWidth={2.5} className="shrink-0 text-pale" aria-hidden="true" />
+              <ChevronRight size={17} strokeWidth={2.5} className="fleche shrink-0 text-pale" aria-hidden="true" />
             </span>
           </button>
         ))}

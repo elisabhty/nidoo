@@ -1,14 +1,14 @@
-import { ALargeSmall, Baby, Bell, Cake, House as HouseIcon, PawPrint, Sparkles, Check, ChevronRight, CircleHelp, Glasses, Clock, Copy, Heart, HeartPulse, Info, LayoutGrid, LocateFixed, LogOut, Mail, MessageCircle, Pencil, Phone, Plus, RefreshCw, Share, ShieldCheck, Smartphone, Timer, Trash2, UserCog, UserRound, UserRoundPlus, Volume2 } from 'lucide-react'
+import { ALargeSmall, Baby, Bell, Cake, House as HouseIcon, PawPrint, Sparkles, Check, ChevronRight, CircleHelp, Glasses, Clock, Copy, Heart, HeartPulse, Info, LayoutGrid, LocateFixed, LogOut, Mail, MessageCircle, Pencil, Phone, Plus, RefreshCw, Share, ShieldCheck, Smartphone, Timer, Trash2, UserCog, UserRound, UserRoundPlus, Volume2, VolumeX } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import House from '../components/House'
 import { DrawingsSheet } from '../components/drawing'
 import { DrawSheet } from '../components/planche'
 import { MoodSheet } from '../components/sheets'
 import { JoinRequests } from '../components/requests'
-import { Art, Avatar, Btn, choisir, confirmer, Row, Screen, SearchField, Segments, Sheet, Switch, ChampRequis, CHAMP_REQUIS, Volet } from '../components/ui'
+import { Art, Avatar, Btn, choisir, confirmer, Nombre, Row, Screen, SearchField, Segments, Sheet, Switch, ChampRequis, CHAMP_REQUIS, Volet } from '../components/ui'
 import { DECOS, HOUSES, moodOf, PLAN_LIMITS } from '../lib/data'
 import { petille } from '../lib/fete'
-import { select, success, tap } from '../lib/haptic'
+import { select, success, tap, warn } from '../lib/haptic'
 import { activerSons, jouer, sonsActives } from '../lib/sons'
 import { shareInvite } from '../lib/share'
 import { codeExpire, codeValable, voitLeCode } from '../lib/invitation'
@@ -51,7 +51,7 @@ const texteRecherche = (v: string) => v.normalize('NFD').replace(/[\u0300-\u036f
 
 /** Taille des widgets iOS : petit 158 × 158, moyen 338 × 158, grand 338 × 354. */
 export default function Family({ onGuide }: { onGuide: () => void }) {
-  const { state, run, api, circles, open, toast, requests } = useHome()
+  const { state, run, api, circles, open, requests } = useHome()
   const { family, me, members } = state
   const [sheet, setSheet] = useState<Open>(null)
   // Réglages : mes contacts d'urgence (sur ce téléphone), et si je partage ma position
@@ -76,6 +76,13 @@ export default function Family({ onGuide }: { onGuide: () => void }) {
   const vignette = useRef<HTMLSpanElement>(null)
   const [email, setEmail] = useState('')
   const [linked, setLinked] = useState<string | null>(null)
+  // Mon compte, sans bannière (la relecture du 6 déc.) : le lien envoyé, le compte supprimé, un souci, tout se dit
+  // dans la feuille elle-même
+  const [lienEnvoye, setLienEnvoye] = useState<'non' | 'envoi' | 'fait'>('non')
+  const [compteSupprime, setCompteSupprime] = useState(false)
+  const [souciCompte, setSouciCompte] = useState<{ texte: string; n: number } | null>(null)
+  const direSouci = (e: unknown) => (warn(), setSouciCompte((x) => ({ texte: errorText(e), n: (x?.n ?? 0) + 1 })))
+  const fermerCompte = () => (setSheet(null), setLienEnvoye('non'), setSouciCompte(null))
   const [period, setPeriod] = useState<'an' | 'mois'>('an')
   const sansTelephone = members.filter((m) => !m.user_id).length
   const places = Math.max(0, PLAN_LIMITS[family.plan] - (members.length - sansTelephone))
@@ -110,7 +117,30 @@ export default function Family({ onGuide }: { onGuide: () => void }) {
     }, 1040)
   }
 
-  const [section, setSection] = useState<'proches' | 'maison' | 'reglages'>('proches')
+  const [section, setSectionEtat] = useState<'proches' | 'maison' | 'reglages'>('proches')
+  // changer d'onglet (la relecture du 6 déc.) : la page arrive du côté de l'onglet touché, en glissant
+  const [sens, setSens] = useState<'avance' | 'recule' | null>(null)
+  const ORDRE_SECTIONS = ['proches', 'maison', 'reglages'] as const
+  const setSection = (s: 'proches' | 'maison' | 'reglages') => {
+    if (s === section) return
+    setSens(ORDRE_SECTIONS.indexOf(s) > ORDRE_SECTIONS.indexOf(section) ? 'avance' : 'recule')
+    setSectionEtat(s)
+  }
+  // un proche qui vient d'arriver (un enfant ajouté, une demande acceptée) : sa ligne s'allume un instant
+  // (une autre maison qu'on ouvre : ses membres ne « viennent » pas d'arriver)
+  const connus = useRef({ maison: family.id, ids: new Set(members.map((m) => m.id)) })
+  const [arrives, setArrives] = useState<string[]>([])
+  useEffect(() => {
+    if (connus.current.maison !== family.id) {
+      connus.current = { maison: family.id, ids: new Set(members.map((m) => m.id)) }
+      return
+    }
+    const nouveaux = members.filter((m) => !connus.current.ids.has(m.id)).map((m) => m.id)
+    for (const m of members) connus.current.ids.add(m.id)
+    if (!nouveaux.length) return
+    setArrives((a) => [...a, ...nouveaux])
+    window.setTimeout(() => setArrives((a) => a.filter((id) => !nouveaux.includes(id))), 1800)
+  }, [members, family.id])
   const [petit, setPetit] = useState<Petit | null>(null)
   const [humeurDe, setHumeurDe] = useState<Member | null>(null)
 
@@ -146,6 +176,8 @@ export default function Family({ onGuide }: { onGuide: () => void }) {
     }
   }
 
+  const vue = sens ? `vue-${sens}` : ''
+
   if (sheet === 'ajouter') {
     return (
       <div className="absolute inset-0 z-40">
@@ -170,7 +202,7 @@ export default function Family({ onGuide }: { onGuide: () => void }) {
             </button>
           </div>
         )}
-        {section === 'proches' && <>
+        {section === 'proches' && <div className={vue}>
         {/* une carte blanche, qui se détache du fond (Elisa, 3 déc.) ; ses deux boutons en gris neutre, texte violet */}
         <section className="mx-4 mb-3 rounded-groupe bg-carte p-3.5 shadow-carte" aria-labelledby="famille-active">
           <div className="flex items-center gap-3">
@@ -179,17 +211,17 @@ export default function Family({ onGuide }: { onGuide: () => void }) {
             </div>
             <div className="min-w-0 flex-1">
               <h2 id="famille-active" className="break-words font-rond text-titre3 leading-tight">{familyLabel(family.name)}</h2>
-              <p className="mt-1 text-note text-brume">{members.length} membre{members.length > 1 ? 's' : ''}{sansTelephone ? ` · ${sansTelephone} sans téléphone` : ''}</p>
+              <p className="mt-1 text-note text-brume"><Nombre n={members.length} /> membre{members.length > 1 ? 's' : ''}{sansTelephone ? <> · <Nombre n={sansTelephone} /> sans téléphone</> : ''}</p>
             </div>
           </div>
           {/* les deux façons d'agrandir la famille, au même endroit (Elisa, 3 déc. : « Mes proches », plus pratique) :
               avant, « Ajouter un enfant ou un bébé » attendait tout en bas de la liste */}
           <div className="mt-3 grid grid-cols-2 gap-2">
-            <button type="button" onClick={() => (select(), setSheet('invitation'))} className="presse flex min-h-12 items-center justify-center gap-1.5 rounded-[14px] bg-neutre px-2 py-2 text-center text-sous font-bold leading-tight text-teinte-fonce">
+            <button type="button" onClick={() => (select(), setSheet('invitation'))} className="presse fil-outil flex min-h-12 items-center justify-center gap-1.5 rounded-[14px] bg-neutre px-2 py-2 text-center text-sous font-bold leading-tight text-teinte-fonce">
               <UserRoundPlus size={18} className="shrink-0" aria-hidden="true" />
               <span className="min-w-0">{admin ? 'Inviter un proche' : 'Comment inviter ?'}</span>
             </button>
-            <button type="button" onClick={() => (select(), setPetit(nouveauPetit()))} className="presse flex min-h-12 items-center justify-center gap-1.5 rounded-[14px] bg-neutre px-2 py-2 text-center text-sous font-bold leading-tight text-teinte-fonce">
+            <button type="button" onClick={() => (select(), setPetit(nouveauPetit()))} className="presse fil-outil flex min-h-12 items-center justify-center gap-1.5 rounded-[14px] bg-neutre px-2 py-2 text-center text-sous font-bold leading-tight text-teinte-fonce">
               <Baby size={18} strokeWidth={2.2} className="shrink-0" aria-hidden="true" />
               <span className="min-w-0">Ajouter un enfant</span>
             </button>
@@ -202,7 +234,8 @@ export default function Family({ onGuide }: { onGuide: () => void }) {
             <div className="mb-2.5"><SearchField value={recherche} onChange={setRecherche} placeholder="Rechercher un proche" /></div>
           )}
           {visibles.length > 0 ? (
-            <div className="groupe shadow-carte">
+            // les membres arrivent l'un après l'autre ; un proche tout juste ajouté s'allume un instant
+            <div className="cascade groupe shadow-carte">
               {visibles.map((m, index) => (
                 <button
                   key={m.id}
@@ -212,10 +245,10 @@ export default function Family({ onGuide }: { onGuide: () => void }) {
                     if (m.id === me.id) setSheet('profil')
                     else setProcheId(m.id)
                   }}
-                  className="presse-ligne flex w-full items-center gap-3 pl-3.5 text-left"
+                  className={`presse-ligne ligne-glisse flex w-full items-center gap-3 pl-3.5 text-left ${arrives.includes(m.id) ? 'ligne-arrive' : ''}`}
                   aria-label={m.id === me.id ? 'Ouvrir mon profil' : `Ouvrir la fiche de ${m.display_name}`}
                 >
-                  <Avatar m={m} size={42} mood />
+                  <span className="vignette flex shrink-0"><Avatar m={m} size={42} mood /></span>
                   {/* toutes les lignes ont la même hauteur, une ligne d'infos ou pas (Elisa, 4 déc. : « l'écart entre les
                       membres n'est pas le même pour tous ») ; seul un mot d'humeur qui passe à la ligne l'allonge */}
                   <span className={`flex min-h-[66px] min-w-0 flex-1 items-center gap-2 py-2.5 pr-3.5 ${index < visibles.length - 1 ? 'border-b border-trait' : ''}`}>
@@ -223,7 +256,7 @@ export default function Family({ onGuide }: { onGuide: () => void }) {
                       <span className="block break-words text-corps font-semibold">{m.display_name}{m.id === me.id && <span className="font-normal text-brume"> (toi)</span>}</span>
                       <InfosMembre membre={m} />
                     </span>
-                    <ChevronRight size={17} strokeWidth={2.5} className="shrink-0 text-brume" aria-hidden="true" />
+                    <ChevronRight size={17} strokeWidth={2.5} className="fleche shrink-0 text-brume" aria-hidden="true" />
                   </span>
                 </button>
               ))}
@@ -231,9 +264,8 @@ export default function Family({ onGuide }: { onGuide: () => void }) {
           ) : <p role="status" className="groupe px-4 py-3 text-sous text-brume">Aucun proche ne correspond à cette recherche.</p>}
         </section>
 
-
-        </>}
-        {section === 'maison' && <>
+        </div>}
+        {section === 'maison' && <div className={vue}>
         {/* « Mes maisons » (Elisa, 3 déc. : « l'onglet mélange la gestion des maisons, l'abonnement et le catalogue des
             widgets ») : les maisons, puis la personnalisation, puis Famille+, en petit ; les widgets ont leur page */}
         <h2 className="mx-5 mb-2 font-rond text-titre3">Mes maisons</h2>
@@ -250,12 +282,12 @@ export default function Family({ onGuide }: { onGuide: () => void }) {
                   else void open(c.family.id)
                 }}
                 aria-label={active ? `${familyLabel(c.family.name)}, maison active, ${members.length} membre${members.length > 1 ? 's' : ''} : la modifier` : `Ouvrir ${familyLabel(c.family.name)}`}
-                className="presse-ligne flex w-full items-center gap-3 pl-3.5 text-left"
+                className="presse-ligne ligne-glisse flex w-full items-center gap-3 pl-3.5 text-left"
               >
                 <span
                   key={active ? `v${hopMaison}` : 'v'}
                   ref={active ? vignette : undefined}
-                  className={`h-[44px] w-[58px] shrink-0 overflow-hidden rounded-[12px] ${active && hopMaison ? 'maison-hop' : ''}`}
+                  className={`vignette h-[44px] w-[58px] shrink-0 overflow-hidden rounded-[12px] ${active && hopMaison ? 'maison-hop' : ''}`}
                   aria-hidden="true"
                 >
                   <House type={c.family.house_type} items={[]} className="h-full !aspect-auto" bare />
@@ -273,11 +305,12 @@ export default function Family({ onGuide }: { onGuide: () => void }) {
                     )}
                   </span>
                   {active ? (
-                    <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-neutre text-encre" aria-hidden="true">
+                    // sous le doigt, le crayon se penche, comme pour écrire
+                    <span className="crayon grid h-9 w-9 shrink-0 place-items-center rounded-full bg-neutre text-encre" aria-hidden="true">
                       <Pencil size={15} strokeWidth={2.4} />
                     </span>
                   ) : (
-                    <ChevronRight size={17} strokeWidth={2.5} className="shrink-0 text-pale" aria-hidden="true" />
+                    <ChevronRight size={17} strokeWidth={2.5} className="fleche shrink-0 text-pale" aria-hidden="true" />
                   )}
                 </span>
               </button>
@@ -312,17 +345,16 @@ export default function Family({ onGuide }: { onGuide: () => void }) {
         </GroupeReglages>
 
         {/* Famille+ : une carte compacte, sous la maison et sa personnalisation (avant : un grand bandeau tout en haut) */}
-        <button type="button" onClick={() => (tap(), setSheet('plus'))} className="presse mx-4 mt-4 flex w-[calc(100%-2rem)] items-center gap-3 rounded-groupe bg-carte p-3 text-left shadow-carte">
-          <Art name="picto-couronne" size={40} />
+        <button type="button" onClick={() => (tap(), setSheet('plus'))} className="presse ligne-glisse mx-4 mt-4 flex w-[calc(100%-2rem)] items-center gap-3 rounded-groupe bg-carte p-3 text-left shadow-carte">
+          <span className="vignette flex shrink-0"><Art name="picto-couronne" size={40} /></span>
           <span className="min-w-0 flex-1">
             <span className="block text-corps font-bold">NIDOO Famille+</span>
             <span className="block text-note text-brume">Jusqu’à 15 membres et plus de possibilités</span>
           </span>
           <span className="flex h-9 shrink-0 items-center rounded-full bg-teinte px-3.5 text-sous font-bold text-white">{family.plan === 'free' ? 'Découvrir' : 'Voir'}</span>
         </button>
-
-        </>}
-        {section === 'reglages' && <>
+        </div>}
+        {section === 'reglages' && <div className={vue}>
         {/* (Elisa, 3 déc. : « certaines catégories mélangent des fonctionnalités qui n'ont pas le même objectif ») :
             mon profil, la sécurité, l'apparence, les notifications, mon compte, l'aide ; chaque groupe, un seul but */}
         <GroupeReglages titre="Mon profil">
@@ -372,7 +404,7 @@ export default function Family({ onGuide }: { onGuide: () => void }) {
         )}
 
         <VersionNidoo />
-        </>}
+        </div>}
       </Screen>
 
       {sheet === 'invitation' && <InvitationFamille places={places} onClose={() => setSheet(null)} onContacter={(id) => {
@@ -487,7 +519,7 @@ export default function Family({ onGuide }: { onGuide: () => void }) {
       {sheet === 'rappels' && <RappelsEvenementsSheet onClose={() => setSheet(null)} />}
       {sheet === 'apropos' && <AProposSheet onClose={() => setSheet(null)} />}
       {sheet === 'gestion' && (
-        <Sheet title="Gestion du compte" onClose={() => setSheet(null)}>
+        <Sheet title="Gestion du compte" onClose={fermerCompte}>
           <div className="groupe carte-evt">
               <Row
                 icon={<LogOut size={16} strokeWidth={2.4} />}
@@ -499,12 +531,15 @@ export default function Family({ onGuide }: { onGuide: () => void }) {
                 }
               />
               <Row
-                icon={<Trash2 size={16} strokeWidth={2.4} />}
-                danger
-                label="Supprimer mon compte"
+                icon={compteSupprime ? <Check size={16} strokeWidth={3} className="anim-pop" /> : <Trash2 size={16} strokeWidth={2.4} />}
+                danger={!compteSupprime}
+                tint="#34C759"
+                label={compteSupprime ? 'Compte supprimé · à bientôt' : 'Supprimer mon compte'}
                 chevron={false}
                 last
                 onClick={async () => {
+                  if (compteSupprime) return
+                  setSouciCompte(null)
                   const ok = await confirmer({
                     title: 'Supprimer ton compte ?',
                     message: 'Ton personnage, tes messages, tes photos et tes vocaux seront effacés de toutes tes maisons. Une maison où personne d’autre n’a l’appli sera supprimée avec. C’est définitif.',
@@ -514,38 +549,55 @@ export default function Family({ onGuide }: { onGuide: () => void }) {
                   if (!ok) return
                   try {
                     await api.deleteAccount()
-                    toast('Ton compte est supprimé')
-                    window.setTimeout(() => window.location.reload(), 1200) // on repart sur l'écran d'accueil
+                    success()
+                    setCompteSupprime(true)
+                    window.setTimeout(() => window.location.reload(), 1400) // on repart sur l'écran d'accueil
                   } catch (e) {
-                    toast(errorText(e), 'err')
+                    direSouci(e)
                   }
                 }}
               />
           </div>
-          <p className="mt-2.5 px-1 text-note text-brume">Chaque fois, NIDOO te demande de confirmer.</p>
+          {souciCompte ? (
+            <p key={souciCompte.n} role="alert" className="secoue mt-2.5 px-1 text-note font-semibold text-peche-fonce">{souciCompte.texte}</p>
+          ) : (
+            <p className="mt-2.5 px-1 text-note text-brume">Chaque fois, NIDOO te demande de confirmer.</p>
+          )}
         </Sheet>
       )}
       {sheet === 'compte' && (
-        <Sheet title="Sauvegarder mon compte" onClose={() => setSheet(null)}>
-          <p className="text-center text-sous text-brume">
-            {linked ? `Ton compte est rattaché à ${linked}.` : 'Ajoute ton e-mail pour retrouver ta maison si tu changes de téléphone. Tu recevras un lien de confirmation.'}
-          </p>
-          <input className="champ mt-4 !bg-carte" type="email" inputMode="email" autoCapitalize="none" placeholder="prenom@exemple.fr" value={email} onChange={(e) => setEmail(e.target.value)} />
+        <Sheet title="Sauvegarder mon compte" onClose={fermerCompte}>
+          {lienEnvoye === 'fait' ? (
+            // le lien est parti : la feuille le dit, et ce qu'il reste à faire
+            <p key="envoye" role="status" className="anim-entre text-center text-sous text-encre">
+              <span className="font-semibold">Lien envoyé à {linked}.</span> Ouvre-le depuis ta boîte mail pour confirmer.
+            </p>
+          ) : (
+            <p className="text-center text-sous text-brume">
+              {linked ? `Ton compte est rattaché à ${linked}.` : 'Ajoute ton e-mail pour retrouver ta maison si tu changes de téléphone. Tu recevras un lien de confirmation.'}
+            </p>
+          )}
+          <input className="champ mt-4 !bg-carte" type="email" inputMode="email" autoCapitalize="none" placeholder="prenom@exemple.fr" value={email} onChange={(e) => (setEmail(e.target.value), setSouciCompte(null), lienEnvoye === 'fait' && setLienEnvoye('non'))} />
+          {souciCompte && <p key={souciCompte.n} role="alert" className="secoue mt-2 px-1 text-note font-semibold text-peche-fonce">{souciCompte.texte}</p>}
           <Btn
             className="mt-4"
-            disabled={!/^\S+@\S+\.\S+$/.test(email)}
+            disabled={lienEnvoye === 'envoi' || (lienEnvoye !== 'fait' && !/^\S+@\S+\.\S+$/.test(email))}
             onClick={async () => {
+              if (lienEnvoye === 'fait') return fermerCompte()
+              setSouciCompte(null)
+              setLienEnvoye('envoi')
               try {
                 await api.linkEmail(email.trim())
+                success()
                 setLinked(email.trim())
-                toast('Vérifie ta boîte mail pour confirmer')
-                setSheet(null)
+                setLienEnvoye('fait')
               } catch (e) {
-                toast(errorText(e), 'err')
+                setLienEnvoye('non')
+                direSouci(e)
               }
             }}
           >
-            Envoyer le lien
+            {lienEnvoye === 'fait' ? <><Check size={19} strokeWidth={3} className="anim-pop" aria-hidden="true" /> C’est noté</> : lienEnvoye === 'envoi' ? 'Envoi du lien…' : 'Envoyer le lien'}
           </Btn>
         </Sheet>
       )}
@@ -583,9 +635,19 @@ function InfosMembre({ membre, fiche = false }: { membre: Member; fiche?: boolea
 }
 
 function InvitationFamille({ places, onClose, onContacter }: { places: number; onClose: () => void; onContacter: (id: string) => void }) {
-  const { state, api, reload, run, toast } = useHome()
+  const { state, api, reload, run } = useHome()
   const { family, me, members } = state
   const admin = voitLeCode(me)
+  // rien ne s'affiche en haut de l'écran (la relecture du 6 déc.) : l'invitation copiée se dit sur son bouton, un souci
+  // juste dessous, en une phrase
+  const [lienCopie, setLienCopie] = useState(0)
+  useEffect(() => {
+    if (!lienCopie) return
+    const t = window.setTimeout(() => setLienCopie(0), 2200)
+    return () => window.clearTimeout(t)
+  }, [lienCopie])
+  const [souci, setSouci] = useState<{ texte: string; n: number } | null>(null)
+  const dire = (texte: string) => (warn(), setSouci((x) => ({ texte, n: (x?.n ?? 0) + 1 })))
   const responsables = members.filter((m) => m.id !== me.id && voitLeCode(m))
   const { copie: codeCopie, vague, copier } = useCopie()
   // le code renouvelé (Elisa, 2 déc.) : ses lettres font la vague, et la ligne dessous le dit quelques secondes
@@ -607,11 +669,12 @@ function InvitationFamille({ places, onClose, onContacter }: { places: number; o
     if (!admin || !places || enCours.current) return
     enCours.current = true
     setAction(mode)
+    setSouci(null)
     try {
       const f = await codeValable(api, family, admin, true)
-      if (!f) return toast('Le code n’a pas pu être chargé. Réessaie dans un instant.', 'err')
+      if (!f) return dire('Le code n’a pas pu être chargé. Réessaie dans un instant.')
       if (f.invite_code !== family.invite_code || f.invite_expires_at !== family.invite_expires_at) void reload().catch(() => undefined)
-      if (mode === 'lien' && (await shareInvite(family.name, f.invite_code)) === 'copie') toast('Invitation copiée')
+      if (mode === 'lien' && (await shareInvite(family.name, f.invite_code)) === 'copie') (success(), setLienCopie((n) => n + 1))
     } finally {
       enCours.current = false
       setAction(null)
@@ -663,8 +726,14 @@ function InvitationFamille({ places, onClose, onContacter }: { places: number; o
       ) : admin ? (
         <>
           <Btn className="mt-4" disabled={action === 'lien'} onClick={() => void utiliserCode('lien')}>
-            <Share size={18} aria-hidden="true" /> {action === 'lien' ? 'Préparation du lien…' : 'Partager l’invitation'}
+            {lienCopie ? (
+              <><Check key={lienCopie} size={19} strokeWidth={3} className="anim-pop" aria-hidden="true" /> Invitation copiée</>
+            ) : (
+              <><Share size={18} aria-hidden="true" /> {action === 'lien' ? 'Préparation du lien…' : 'Partager l’invitation'}</>
+            )}
           </Btn>
+          <div aria-live="polite" className="sr-only">{lienCopie ? 'Invitation copiée' : ''}</div>
+          {souci && <p key={souci.n} role="alert" className="secoue mt-2 px-1 text-center text-note font-semibold text-peche-fonce">{souci.texte}</p>}
           <div className="my-3 flex items-center gap-3 px-1" aria-hidden="true">
             <span className="h-px flex-1 bg-trait" />
             <span className="text-note text-brume">ou</span>
@@ -687,10 +756,12 @@ function InvitationFamille({ places, onClose, onContacter }: { places: number; o
                     type="button"
                     onClick={(e) => {
                       const bouton = e.currentTarget
-                      void copier(family.invite_code, bouton).then((ok) => { if (!ok) toast('Impossible de copier le code.', 'err') })
+                      setSouci(null)
+                      void copier(family.invite_code, bouton).then((ok) => { if (!ok) dire('Impossible de copier le code : recopie-le à la main.') })
                     }}
                     aria-label={codeCopie ? 'Code copié' : 'Copier le code'}
-                    className="presse grid h-12 w-12 place-items-center rounded-[16px] bg-teinte-doux text-teinte-fonce"
+                    // copié : le bouton se remplit de violet, la coche se pose (la relecture du 6 déc. : « Copié ✓ » sur place)
+                    className={`presse btn-fondu grid h-12 w-12 place-items-center rounded-[16px] ${codeCopie ? 'bg-teinte text-white' : 'bg-teinte-doux text-teinte-fonce'}`}
                   >
                     {codeCopie ? <Check key="ok" size={21} strokeWidth={2.8} className="anim-pop" aria-hidden="true" /> : <Copy size={20} strokeWidth={2.3} aria-hidden="true" />}
                   </button>
@@ -702,7 +773,7 @@ function InvitationFamille({ places, onClose, onContacter }: { places: number; o
                 date qui change ; copié : l'icône devient une coche. Pas de bulle verte, Elisa, 3 déc.) */}
             <div className="mt-1 flex min-h-11 items-center gap-2">
               <p aria-live="polite" className={`min-w-0 flex-1 text-note ${expire ? 'font-semibold text-peche-fonce' : 'text-brume'}`}>
-                {expire ? 'Ce code a expiré' : renouvele ? <><span key={renouvele} className="anim-entre font-semibold text-encre">Nouveau code</span> · expire le {echeance}</> : <>Expire le {echeance}</>}
+                {expire ? 'Ce code a expiré' : codeCopie ? <><span className="anim-entre inline-flex items-center gap-1 font-semibold text-teinte-fonce"><Check size={14} strokeWidth={3} aria-hidden="true" /> Copié</span> · expire le {echeance}</> : renouvele ? <><span key={renouvele} className="anim-entre font-semibold text-encre">Nouveau code</span> · expire le <span key={`d${renouvele}`} className="anim-entre inline-block">{echeance}</span></> : <>Expire le {echeance}</>}
               </p>
               {expire ? (
                 <button type="button" className="presse -mr-1.5 flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg px-1.5 text-sous font-bold text-teinte-fonce" disabled={action === 'code'} onClick={() => void utiliserCode('code')}>
@@ -768,23 +839,34 @@ function GroupeReglages({ titre, children }: { titre: string; children: ReactNod
   )
 }
 
+/** Une icône de réglage qui fait un petit bond quand on bascule son interrupteur (rien au premier affichage). */
+function useSaut() {
+  const [n, setN] = useState(0)
+  return [n, () => setN((x) => x + 1)] as const
+}
+function Saute({ n, children }: { n: number; children: ReactNode }) {
+  return <span key={n} className={`inline-flex ${n ? 'icone-saute' : ''}`}>{children}</span>
+}
+
 function ConfortRows() {
   const { grand, simple } = useConfort()
+  const [sautGrand, sauterGrand] = useSaut()
+  const [sautSimple, sauterSimple] = useSaut()
   return (
     <>
       <Row
-        icon={<ALargeSmall size={18} strokeWidth={2.4} />}
+        icon={<Saute n={sautGrand}><ALargeSmall size={18} strokeWidth={2.4} /></Saute>}
         tint="#5AA3E0"
         label="Texte agrandi"
         hint={simple ? 'Déjà compris dans le mode simplifié' : 'Agrandir les textes'}
-        value={<Switch on={grand || simple} disabled={simple} label="Texte agrandi" onChange={(v) => (select(), reglerGrandTexte(v))} />}
+        value={<Switch on={grand || simple} disabled={simple} label="Texte agrandi" onChange={(v) => (sauterGrand(), reglerGrandTexte(v))} />}
       />
       <Row
-        icon={<Glasses size={18} strokeWidth={2.4} />}
+        icon={<Saute n={sautSimple}><Glasses size={18} strokeWidth={2.4} /></Saute>}
         tint="#34A37A"
         label="Mode simplifié"
         hint="Une interface plus accessible"
-        value={<Switch on={simple} label="Mode simplifié" onChange={(v) => (select(), reglerModeSimple(v))} />}
+        value={<Switch on={simple} label="Mode simplifié" onChange={(v) => (sauterSimple(), reglerModeSimple(v))} />}
       />
     </>
   )
@@ -811,10 +893,11 @@ function MonAnniversaireRow({ onClick, last }: { onClick: () => void; last?: boo
 function RappelRow() {
   const { state } = useHome()
   const [on, setOn] = useState(rituelActif)
+  const [saut, sauter] = useSaut()
   if (!Capacitor.isNativePlatform() || reponseNotifications() !== 'oui') return null
   return (
     <Row
-      icon={<MessageCircle size={17} strokeWidth={2.4} />}
+      icon={<Saute n={saut}><MessageCircle size={17} strokeWidth={2.4} /></Saute>}
       tint="#7A5AE0"
       label="Question du jour"
       hint={`Tous les jours à ${HEURE_QUESTION} h`}
@@ -823,7 +906,7 @@ function RappelRow() {
           on={on}
           label="Rappel de la question du jour"
           onChange={(v) => {
-            select()
+            sauter()
             setOn(v)
             reglerRituel(v, state.answers.some((a) => a.member_id === state.me.id))
           }}
@@ -836,9 +919,10 @@ function RappelRow() {
 /** Les sons de la maison (gestes, compagnon, jardin) : on peut les couper. */
 function SonsRow() {
   const [on, setOn] = useState(sonsActives)
+  const [saut, sauter] = useSaut()
   return (
     <Row
-      icon={<Volume2 size={17} strokeWidth={2.4} />}
+      icon={<Saute n={saut}>{on ? <Volume2 size={17} strokeWidth={2.4} /> : <VolumeX size={17} strokeWidth={2.4} />}</Saute>}
       tint="#E77BA0"
       label="Sons"
       hint="Câlins, compagnon, jardin"
@@ -847,6 +931,7 @@ function SonsRow() {
           on={on}
           label="Sons de la maison"
           onChange={(v) => {
+            sauter()
             activerSons(v)
             setOn(v)
             if (v) jouer('geste-coeur')
@@ -863,6 +948,7 @@ function SonsRow() {
 function DirectRow() {
   const [possible, setPossible] = useState(false)
   const [on, setOn] = useState(autoActif)
+  const [saut, sauter] = useSaut()
   useEffect(() => {
     let fini = false
     void etatDirect().then((d) => !fini && setPossible(d.possible))
@@ -873,7 +959,7 @@ function DirectRow() {
   if (!possible) return null
   return (
     <Row
-      icon={<Smartphone size={17} strokeWidth={2.4} />}
+      icon={<Saute n={saut}><Smartphone size={17} strokeWidth={2.4} /></Saute>}
       tint="#5AA3E0"
       label="Écran verrouillé"
       hint="Le prochain événement, 2 h avant"
@@ -882,6 +968,7 @@ function DirectRow() {
           on={on}
           label="Afficher le prochain rendez-vous sur l’écran verrouillé"
           onChange={(v) => {
+            sauter()
             reglerAuto(v)
             setOn(v)
             if (!v) void retirerRendezVous()
@@ -1040,13 +1127,17 @@ function RappelsEvenementsSheet({ onClose }: { onClose: () => void }) {
               reglerRappelParDefaut(c.v)
               window.dispatchEvent(new Event('nidoo-rappel-defaut'))
             }}
-            className={`presse-ligne flex min-h-[60px] w-full items-center gap-3 px-4 py-2.5 text-left ${i < choix.length - 1 ? 'border-b border-trait' : ''}`}
+            // le choix se voit tout de suite (la relecture du 6 déc.) : la ligne se teinte, son titre passe au violet,
+            // la coche se pose d'un rebond dans sa pastille
+            className={`presse-ligne rappel-choix flex min-h-[64px] w-full items-center gap-3 px-4 py-2.5 text-left ${r === c.v ? 'est-choisi' : ''} ${i < choix.length - 1 ? 'border-b border-trait' : ''}`}
           >
             <span className="min-w-0 flex-1">
-              <span className="block text-corps font-semibold">{c.titre}</span>
+              <span className={`block text-corps font-semibold transition-colors duration-200 ${r === c.v ? 'text-teinte-fonce' : ''}`}>{c.titre}</span>
               <span className="block text-note text-brume">{c.detail}</span>
             </span>
-            {r === c.v && <Check key="ok" size={20} strokeWidth={3} className="anim-pop shrink-0 text-teinte" aria-hidden="true" />}
+            <span className={`grid h-6 w-6 shrink-0 place-items-center rounded-full transition-colors duration-200 ${r === c.v ? 'bg-teinte text-white' : 'border-2 border-trait'}`} aria-hidden="true">
+              {r === c.v && <Check key="ok" size={14} strokeWidth={3.4} className="anim-pop" />}
+            </span>
           </button>
         ))}
       </div>

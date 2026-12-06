@@ -1,6 +1,8 @@
 // Un enfant ou un bébé sans téléphone : on l'ajoute depuis Famille, ou dès l'accueil quand on est encore seul
 // (Elisa, 26 novembre, les cinq familles : les Martin et leurs deux petits, Inès et la petite Lou).
+import { Check } from 'lucide-react'
 import { useState } from 'react'
+import { success } from '../lib/haptic'
 import { encodeLook, randomLook } from '../lib/look'
 import { useHome } from '../lib/store'
 import type { Member } from '../lib/types'
@@ -18,22 +20,32 @@ export const petitDe = (m: Member): Petit => ({ m, name: m.display_name, avatar:
 export function PetitSheet({ depart, onClose }: { depart: Petit; onClose: () => void }) {
   const { state, run } = useHome()
   const [petit, setPetit] = useState(depart)
+  // (la relecture du 6 déc. : sans bannière) le bouton dit « Ajouté », la feuille redescend, et sa ligne s'allume dans
+  // « Les membres »
+  const [etape, setEtape] = useState<'non' | 'envoi' | 'fait' | 'ferme'>('non')
   return (
     <Sheet
       title={petit.m ? petit.m.display_name : 'Ajouter un enfant'}
       onClose={onClose}
+      ferme={etape === 'ferme'}
       tall
       footer={
         <Btn
-          disabled={!petit.name.trim()}
+          disabled={!petit.name.trim() || etape === 'envoi'}
           onClick={async () => {
+            if (etape !== 'non') return
+            setEtape('envoi')
             const ok = petit.m
               ? await run((a) => a.updateMember(petit.m!.id, { display_name: petit.name.trim(), avatar: petit.avatar, color: petit.color }))
               : await run((a) => a.addChild(state.family.id, { displayName: petit.name, avatar: petit.avatar, color: petit.color }))
-            if (ok) onClose()
+            if (!ok) return setEtape('non')
+            success()
+            setEtape('fait')
+            window.setTimeout(() => setEtape('ferme'), 650)
+            window.setTimeout(onClose, 1000)
           }}
         >
-          {petit.m ? 'Enregistrer' : 'Ajouter à la famille'}
+          {etape === 'fait' || etape === 'ferme' ? <><Check size={19} strokeWidth={3} className="anim-pop" aria-hidden="true" /> {petit.m ? 'Enregistré' : 'Ajouté'}</> : petit.m ? 'Enregistrer' : 'Ajouter à la famille'}
         </Btn>
       }
     >
