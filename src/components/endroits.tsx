@@ -206,22 +206,33 @@ export function EndroitSheet({ endroit, onClose, onFait }: { endroit?: Endroit; 
         />
       </ChampRequis>
       {libres.length > 0 && (
-        <div className="-mx-5 mt-2.5 flex gap-1.5 overflow-x-auto px-5 pb-1 no-bar" role="group" aria-label="Noms courants">
-          {NOMS_COURANTS.filter((n) => libres.includes(n)).map((n) => {
-            const on = cle(n) === cle(nom)
-            return (
-              <button key={n} type="button" aria-pressed={on} onClick={() => {
-                select()
-                setNom(n)
-                if (!endroit && !rayonTouche.current) {
-                  rayonAvant.current = rayon
-                  setRayon(rayonSuggere(n))
-                }
-              }} className={`${puce(on, true)} px-3.5`}>
-                {n}
-              </button>
-            )
-          })}
+        <div
+          className="no-bar -mx-5 mt-2.5 overflow-x-auto [scroll-padding-inline:20px]"
+          style={{
+            maskImage: 'linear-gradient(to right, transparent, black 12px, black calc(100% - 12px), transparent)',
+            WebkitMaskImage: 'linear-gradient(to right, transparent, black 12px, black calc(100% - 12px), transparent)',
+          }}
+          role="group"
+          aria-label="Noms courants"
+        >
+          {/* Le padding sur la rangée elle-même garde une vraie marge après la dernière puce, même sur Safari. */}
+          <div className="flex w-max min-w-full items-center gap-2 px-5 py-1.5">
+            {NOMS_COURANTS.filter((n) => libres.includes(n)).map((n) => {
+              const on = cle(n) === cle(nom)
+              return (
+                <button key={n} type="button" aria-pressed={on} onClick={() => {
+                  select()
+                  setNom(n)
+                  if (!endroit && !rayonTouche.current) {
+                    rayonAvant.current = rayon
+                    setRayon(rayonSuggere(n))
+                  }
+                }} className={`${puce(on, true)} px-3.5`}>
+                  {n}
+                </button>
+              )
+            })}
+          </div>
         </div>
       )}
 
