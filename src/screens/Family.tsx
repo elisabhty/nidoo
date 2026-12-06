@@ -726,11 +726,12 @@ function InvitationFamille({ places, onClose, onContacter }: { places: number; o
       ) : admin ? (
         <>
           <Btn className="mt-4" disabled={action === 'lien'} onClick={() => void utiliserCode('lien')}>
-            {lienCopie ? (
-              <><Check key={lienCopie} size={19} strokeWidth={3} className="anim-pop" aria-hidden="true" /> Invitation copiée</>
-            ) : (
-              <><Share size={18} aria-hidden="true" /> {action === 'lien' ? 'Préparation du lien…' : 'Partager l’invitation'}</>
-            )}
+            {/* les deux états, l'un sur l'autre : ils se fondent l'un dans l'autre, à l'aller comme au retour (Elisa, 6 déc. :
+                « la transition est trop brutale ») */}
+            <span className="bascule" data-on={lienCopie > 0}>
+              <span className="bascule-off inline-flex items-center gap-2" aria-hidden={lienCopie > 0}><Share size={18} aria-hidden="true" /> {action === 'lien' ? 'Préparation du lien…' : 'Partager l’invitation'}</span>
+              <span className="bascule-on inline-flex items-center gap-2" aria-hidden="true"><Check size={19} strokeWidth={3} /> Invitation copiée</span>
+            </span>
           </Btn>
           <div aria-live="polite" className="sr-only">{lienCopie ? 'Invitation copiée' : ''}</div>
           {souci && <p key={souci.n} role="alert" className="secoue mt-2 px-1 text-center text-note font-semibold text-peche-fonce">{souci.texte}</p>}
@@ -761,9 +762,13 @@ function InvitationFamille({ places, onClose, onContacter }: { places: number; o
                     }}
                     aria-label={codeCopie ? 'Code copié' : 'Copier le code'}
                     // copié : le bouton se remplit de violet, la coche se pose (la relecture du 6 déc. : « Copié ✓ » sur place)
-                    className={`presse btn-fondu grid h-12 w-12 place-items-center rounded-[16px] ${codeCopie ? 'bg-teinte text-white' : 'bg-teinte-doux text-teinte-fonce'}`}
+                    // les deux icônes l'une sur l'autre : la coche tourne et se pose, puis rend doucement la place à l'icône de copie
+                    // pendant que le violet s'éclaircit (Elisa, 6 déc. : « la transition est trop brutale »)
+                    className={`presse btn-fondu bascule bascule-icone h-12 w-12 rounded-[16px] ${codeCopie ? 'bg-teinte text-white' : 'bg-teinte-doux text-teinte-fonce'}`}
+                    data-on={codeCopie > 0}
                   >
-                    {codeCopie ? <Check key="ok" size={21} strokeWidth={2.8} className="anim-pop" aria-hidden="true" /> : <Copy size={20} strokeWidth={2.3} aria-hidden="true" />}
+                    <Copy size={20} strokeWidth={2.3} className="bascule-off" aria-hidden="true" />
+                    <Check size={21} strokeWidth={2.8} className="bascule-on" aria-hidden="true" />
                   </button>
                 </span>
               )}
@@ -772,8 +777,15 @@ function InvitationFamille({ places, onClose, onContacter }: { places: number; o
             {/* l'échéance, et « Renouveler » (le code renouvelé : ses lettres font la vague, « Nouveau code » devant la
                 date qui change ; copié : l'icône devient une coche. Pas de bulle verte, Elisa, 3 déc.) */}
             <div className="mt-1 flex min-h-11 items-center gap-2">
-              <p aria-live="polite" className={`min-w-0 flex-1 text-note ${expire ? 'font-semibold text-peche-fonce' : 'text-brume'}`}>
-                {expire ? 'Ce code a expiré' : codeCopie ? <><span className="anim-entre inline-flex items-center gap-1 font-semibold text-teinte-fonce"><Check size={14} strokeWidth={3} aria-hidden="true" /> Copié</span> · expire le {echeance}</> : renouvele ? <><span key={renouvele} className="anim-entre font-semibold text-encre">Nouveau code</span> · expire le <span key={`d${renouvele}`} className="anim-entre inline-block">{echeance}</span></> : <>Expire le {echeance}</>}
+              {/* « Copié » vient se poser à la place de l'échéance, puis lui rend la place en glissant : les deux sont l'une
+                  sur l'autre, la ligne ne bouge pas (Elisa, 6 déc.) */}
+              <p className={`bascule bascule-ligne min-w-0 flex-1 text-note ${expire ? 'font-semibold text-peche-fonce' : 'text-brume'}`} data-on={!expire && codeCopie > 0}>
+                <span className="bascule-off" aria-live="polite">
+                  {expire ? 'Ce code a expiré' : renouvele ? <><span key={renouvele} className="anim-entre font-semibold text-encre">Nouveau code</span> · expire le <span key={`d${renouvele}`} className="anim-entre inline-block">{echeance}</span></> : <>Expire le {echeance}</>}
+                </span>
+                <span className="bascule-on inline-flex items-center gap-1 font-semibold text-teinte-fonce" aria-hidden="true">
+                  <Check size={14} strokeWidth={3} /> Code copié
+                </span>
               </p>
               {expire ? (
                 <button type="button" className="presse -mr-1.5 flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg px-1.5 text-sous font-bold text-teinte-fonce" disabled={action === 'code'} onClick={() => void utiliserCode('code')}>
