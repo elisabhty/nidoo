@@ -1387,6 +1387,7 @@ function FeuilleCommentaires({ post, ecrire, repondre, onPhoto, onClose }: { pos
   const fils = enFils(moments.filter((m) => m.reply_to === post.id), moments, members)
   const liste = fils.tetes.slice().sort(parDate)
   const reponses = fils.reponsesDe
+  const total = liste.reduce((n, c) => n + 1 + reponses(c).length, 0)
   const auteur = members.find((m) => m.id === post.member_id)
   const [texte, setTexte] = useState('')
   // Répondre (Elisa, 29 nov. : « pouvoir répondre aux commentaires également ») : le commentaire auquel on répond
@@ -1543,15 +1544,18 @@ function FeuilleCommentaires({ post, ecrire, repondre, onPhoto, onClose }: { pos
               </button>
             )}
           </div>
-          <button onPointerDown={(e) => e.preventDefault()} onClick={() => void envoyer()} disabled={!texte.trim()} className="presse ios-primary btn-desactive flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-white" aria-label={edition ? 'Enregistrer la modification' : reponse ? 'Publier la réponse' : 'Publier le commentaire'}>
-            {edition ? <Check key="ok" size={21} strokeWidth={2.8} className="anim-pop" /> : <ArrowUp size={21} strokeWidth={2.6} />}
+          {/* lavande pâle tant que le champ est vide ; au premier mot, il fonce en douceur et la flèche fait un petit
+              saut, comme « Publier » (la relecture du 6 déc.) */}
+          <button onPointerDown={(e) => e.preventDefault()} onClick={() => void envoyer()} disabled={!texte.trim()} className="presse btn-fondu ios-primary btn-desactive flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-white" aria-label={edition ? 'Enregistrer la modification' : reponse ? 'Publier la réponse' : 'Publier le commentaire'}>
+            {edition ? <Check key="ok" size={21} strokeWidth={2.8} className="anim-pop" /> : <ArrowUp key={String(!!texte.trim())} size={21} strokeWidth={2.6} className={texte.trim() ? 'icone-saute' : ''} />}
           </button>
         </div>
       }
     >
-      {/* la publication, en petit */}
+      {/* la publication, en petit : posée sur un fond gris doux, sans ombre, elle ne se confond plus avec les bulles
+          blanches des commentaires (la relecture du 6 déc.) ; un trait et le nombre de commentaires les séparent */}
       {auteur && (
-        <div className="mb-4 flex items-start gap-3 rounded-[20px] bg-carte p-3 shadow-carte">
+        <div className="flex items-start gap-3 rounded-[20px] bg-remplissage p-3">
           <Avatar m={auteur} size={36} />
           <div className="min-w-0 flex-1">
             <p className="text-sous font-bold">
@@ -1576,8 +1580,14 @@ function FeuilleCommentaires({ post, ecrire, repondre, onPhoto, onClose }: { pos
         </div>
       )}
 
+      {liste.length > 0 && (
+        <div className="mb-3 mt-4 flex items-center gap-3 px-1 text-note font-semibold text-brume">
+          <span><Nombre n={total} /> commentaire{total > 1 ? 's' : ''}</span>
+          <span className="h-px flex-1 bg-trait" aria-hidden="true" />
+        </div>
+      )}
       {liste.length === 0 ? (
-        <div className="px-6 py-8 text-center">
+        <div className="mt-4 px-6 py-8 text-center">
           <Art name="picto-bulle" size={56} className="mx-auto" />
           <p className="mt-2 font-rond text-titre3">Pas encore de commentaire</p>
           <p className="mt-1 text-sous text-brume">Écris le premier : toute la famille le verra.</p>
