@@ -1889,9 +1889,6 @@ html.grand-texte .jeux-grille { grid-template-columns: repeat(2, minmax(0, 1fr))
 /* la couverture d'un album : le bas flouté et assombri, le nom se lit même sur une photo chargée ou très claire */
 .album-flou { -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); -webkit-mask-image: linear-gradient(to top, #000 40%, transparent); mask-image: linear-gradient(to top, #000 40%, transparent); }
 @media (prefers-reduced-transparency: reduce) { .album-flou { display: none; } }
-/* « Nouvelle publication » : la carte où l'on écrit va jusqu'à la barre du bas (plus de grand vide gris dessous) */
-.no-bar > div:has(> .compose-remplit) { display: flex; flex-direction: column; min-height: 100%; }
-.compose-remplit { flex: 1 0 auto; }
 
 /* La Carte, « Nouveau lieu » et « Urgences », sans bannière (la relecture du 6 déc.) */
 /* la carte vide, plus basse, reprend sa taille en glissant quand quelqu'un y apparaît */

@@ -2082,7 +2082,10 @@ function NouvellePublication({ fichier, video: videoChoisie, brouillon, dicter, 
     <>
       <Sheet
         title="Nouvelle publication"
-        tall
+        // une fenêtre à la taille de ce qu'on écrit (Elisa, 6 déc. : « je veux réduire la fenêtre ») ; elle ne prend
+        // toute la hauteur que pour une photo (qui s'y adapte) ou le tiroir des stickers
+        tall={!!photo || tiroir}
+        sansFilet
         ferme={partie}
         onClose={() => void fermer()}
         // « Publier » en haut à droite : la place va à ce qu'on écrit (Elisa, 30 nov.)
@@ -2110,7 +2113,7 @@ function NouvellePublication({ fichier, video: videoChoisie, brouillon, dicter, 
             {/* la vidéo se prépare : on le dit ici (le bouton du haut attend) */}
             {vid.enPreparation && <p className="mb-2 text-center text-note font-semibold text-teinte-fonce" role="status">Préparation de la vidéo… {Math.round((video?.progres ?? 0) * 100)} %</p>}
             {/* de quoi enrichir la publication : une barre d'icônes discrète, toujours à portée de pouce */}
-            <div className="-mx-2 -mt-2 flex border-t border-trait pt-1">
+            <div className="-mx-2 -mt-3 flex">
               {outils.map((o) => (
                 <button
                   key={o.cle}
@@ -2159,7 +2162,7 @@ function NouvellePublication({ fichier, video: videoChoisie, brouillon, dicter, 
         ))}
 
         {/* la publication, telle que la famille la verra dans le fil : on écrit directement dedans */}
-        <div ref={carte} className={`compose-carte flex flex-col overflow-hidden rounded-[24px] bg-carte shadow-carte ${seul && !tiroir ? 'compose-remplit' : ''}`}>
+        <div ref={carte} className="compose-carte flex flex-col overflow-hidden rounded-[24px] bg-carte shadow-carte">
           <div className="flex items-center gap-3 px-4 pt-4">
             <Avatar m={me} size={44} />
             <div className="min-w-0 flex-1">
@@ -2177,7 +2180,7 @@ function NouvellePublication({ fichier, video: videoChoisie, brouillon, dicter, 
             aria-label="Texte de la publication"
             rows={1}
             onFocus={remonter}
-            className={`block w-full resize-none bg-transparent px-4 pb-3 pt-2.5 text-encre outline-none placeholder:text-brume ${tailleTexte} ${seul ? 'min-h-[92px]' : ''}`}
+            className={`block w-full resize-none bg-transparent px-4 pb-3 pt-2.5 text-encre outline-none placeholder:text-brume ${tailleTexte} ${seul ? 'min-h-[76px]' : ''}`}
           />
 
           {/* la dictée : on écoute (sur le site), ou on montre le micro du clavier (dans l'appli) */}
@@ -2229,9 +2232,6 @@ function NouvellePublication({ fichier, video: videoChoisie, brouillon, dicter, 
               </div>
             </div>
           </Volet>
-          {/* le reste de la feuille est le papier où l'on écrit : le toucher, c'est écrire (plus de grand vide gris
-              entre la carte et la barre du bas) */}
-          {seul && !tiroir && <div aria-hidden="true" className="min-h-0 flex-1 cursor-text" onClick={() => zone.current?.focus()} />}
 
           {/* ce qu'on joint */}
           {video && <div className="px-3 pb-3"><ApercuVideo v={video} onRetirer={vid.retirer} onCouper={vid.recouper} onAffiche={vid.changerAffiche} /></div>}

@@ -334,7 +334,7 @@ export function Page({ title, back = 'Retour', onClose, trailing, children, scro
 const CadreDesFeuilles = createContext<(() => HTMLElement | null) | null>(null)
 
 /** Feuille modale iOS : poignée, glisser vers le bas pour fermer. */
-export function Sheet({ title, onClose, children, tall = false, footer, cacherBasAuClavier = false, ferme = false, action, retour }: { title: string; onClose: () => void; children: ReactNode; tall?: boolean; footer?: ReactNode
+export function Sheet({ title, onClose, children, tall = false, footer, cacherBasAuClavier = false, ferme = false, action, retour, sansFilet = false }: { title: string; onClose: () => void; children: ReactNode; tall?: boolean; footer?: ReactNode
   /** Le bouton principal en haut à droite (« Publier ») : la croix passe alors à gauche, comme dans iOS. */
   action?: ReactNode
   /** Une étape dans la même feuille (Elisa, 3 déc. : « éviter les deux fenêtres superposées ») : la flèche, à gauche du
@@ -343,7 +343,10 @@ export function Sheet({ title, onClose, children, tall = false, footer, cacherBa
   /** Le bouton du bas se cache quand le clavier est ouvert (une fiche à remplir : il ne masque plus le champ). */
   cacherBasAuClavier?: boolean
   /** La feuille redescend en douceur (après un envoi réussi), avant d'être retirée par son parent. */
-  ferme?: boolean }) {
+  ferme?: boolean
+  /** Pas de trait au-dessus du bas de la feuille, même quand il reste de quoi lire dessous (« Nouvelle publication » :
+   *  Elisa, 6 déc. : « j'aime pas les deux traits »). */
+  sansFilet?: boolean }) {
   const [dy, setDy] = useState(0)
   const [contentScrolled, setContentScrolled] = useState(false)
   // une feuille à étapes : son titre change en fondu, à l'aller comme au retour (les autres ne bougent pas)
@@ -482,7 +485,7 @@ export function Sheet({ title, onClose, children, tall = false, footer, cacherBa
         </div>
         {/* de l'air sous le dernier champ : il ne colle plus au bouton du bas, même clavier ouvert (Elisa, 21 novembre) */}
         <div ref={defile} className={`no-bar min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 ${footer ? 'pb-8' : 'pb-4'}`} onScroll={e => { const b = e.currentTarget; setContentScrolled(b.scrollTop > 8); if (footer) setDessous(b.scrollHeight - b.scrollTop - b.clientHeight > 6) }}>{footer ? <div ref={contenu}>{children}</div> : children}</div>
-        {footer && <div className={`sheet-footer shrink-0 px-5 pt-4 ${dessous ? 'sheet-footer-dessous' : ''} ${cacherBasAuClavier ? 'sheet-footer-clavier' : ''}`}>{cacherBasAuClavier ? <div className="sheet-footer-dedans">{footer}</div> : footer}</div>}
+        {footer && <div className={`sheet-footer shrink-0 px-5 pt-4 ${dessous && !sansFilet ? 'sheet-footer-dessous' : ''} ${cacherBasAuClavier ? 'sheet-footer-clavier' : ''}`}>{cacherBasAuClavier ? <div className="sheet-footer-dedans">{footer}</div> : footer}</div>}
       </div>
     </div>
   )
