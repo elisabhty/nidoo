@@ -404,11 +404,11 @@ function paquets(taches: ListItem[], evtDe: (id?: string | null) => FamEvent | u
 /** Le rond à cocher (il saute un peu quand on coche). */
 function Coche({ fait }: { fait: boolean }) {
   return fait ? (
-    <span className="anim-pop flex h-[26px] w-[26px] shrink-0 items-center justify-center rounded-full bg-teinte text-white">
-      <Check size={16} strokeWidth={3.2} />
+    <span className="anim-pop flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-teinte text-white">
+      <Check size={17} strokeWidth={3.2} />
     </span>
   ) : (
-    <span className="block h-[26px] w-[26px] shrink-0 rounded-full border-[1.5px] border-[rgba(60,56,82,0.38)]" />
+    <span className="block h-7 w-7 shrink-0 rounded-full border-2 border-[rgba(60,56,82,0.32)]" />
   )
 }
 
@@ -762,11 +762,18 @@ function Liste({ kind, actif, raccourci, onEvenement }: { kind: ListKind; actif:
       await reload().catch(() => undefined)
     })()
   }, [signatureCourses, editing]) // eslint-disable-line react-hooks/exhaustive-deps
-  const choisies = filtre === 'terminees' ? done : todo.filter((i) => filtre === 'toutes' || i.assigned_to === me.id)
+  // les tâches libres d'abord, puis celles des événements, du plus proche au plus lointain, chacun avec les siennes
+  // (la relecture du 6 déc. : les tâches libres étaient éparpillées entre les cartes des événements)
+  const quandEvt = (t: ListItem) => {
+    const e = evtDe(t.event_id)
+    return e ? nextOccurrence(e).getTime() : 0
+  }
+  const enCours = tache ? [...todo].sort((a, b) => quandEvt(a) - quandEvt(b) || (quandEvt(a) ? String(a.event_id).localeCompare(String(b.event_id)) : 0)) : todo
+  const choisies = filtre === 'terminees' ? done : enCours.filter((i) => filtre === 'toutes' || i.assigned_to === me.id)
   // une longue liste de tâches : les six premières, puis « Voir plus » (Elisa, 2 déc. : « mettre voir plus quand il
   // y en a trop ») — avant, des pages de cinq (« Page 1 sur 4 ») qu'il fallait tourner une à une
   // (la tâche ouverte depuis l'accueil se montre, même plus bas que les premières)
-  const rangVise = raccourci?.tache && filtre === 'toutes' ? todo.findIndex((i) => i.id === raccourci.tache) : -1
+  const rangVise = raccourci?.tache && filtre === 'toutes' ? choisies.findIndex((i) => i.id === raccourci.tache) : -1
   const suite = useListSuite(choisies, 6, 15, kind + filtre, rangVise + 1)
   const todoVisible = tache ? (filtre === 'terminees' ? [] : suite.visible) : todo
   const doneVisible = tache ? (filtre === 'terminees' ? suite.visible : []) : done
@@ -1178,7 +1185,7 @@ function Liste({ kind, actif, raccourci, onEvenement }: { kind: ListKind; actif:
         <div className={`flex items-center bg-carte ${arrivees.includes(cle(tache ? i.title : art.nom)) ? 'ligne-arrive' : ''} ${barres.includes(i.id) ? 'ligne-faite' : ''} ${dernier || evenement || (!tache && !editing && !attente && estVague(art.nom)) ? '' : 'border-b border-trait'}`}>
           {/* le gris du toucher s'arrête avant la quantité, avec un peu d'air (Elisa, 21 novembre) */}
           <button ref={i.id === raccourci?.tache ? ligneVisee : undefined} onClick={(e) => basculer(i, e.currentTarget)} className={`presse-ligne flex min-w-0 flex-1 items-center gap-3 pl-4 pr-3 text-left ${evenement ? 'min-h-[44px] pb-0 pt-2' : 'min-h-[54px] py-2'} ${i.id === raccourci?.tache ? 'focus:bg-teinte-doux' : ''} ${!tache && !editing ? 'rounded-r-[16px]' : ''}`} aria-label={`Cocher ${i.title}${auteur ? `, ajouté par ${auteur.display_name}` : ''}`}>
-            {barres.includes(i.id) ? <span className="coche-saut flex h-[26px] w-[26px] shrink-0 items-center justify-center rounded-full bg-teinte text-white"><Check size={16} strokeWidth={3.2} /></span> : <Coche fait={false} />}
+            {barres.includes(i.id) ? <span className="coche-saut flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-teinte text-white"><Check size={17} strokeWidth={3.2} /></span> : <Coche fait={false} />}
             <span className="min-w-0 flex-1">
               <span className="block text-corps"><span data-titre-ligne={cleDe(i)} className={barres.includes(i.id) ? 'barre-lente' : ''}>{tache ? i.title : art.nom}</span></span>
               {!tache && !editing && estVague(art.nom) && <span className="mt-0.5 block text-note font-semibold text-peche-fonce">{decomposes.includes(i.id) ? 'D’autres ?' : 'Lesquels ?'}</span>}
@@ -1395,7 +1402,7 @@ function Liste({ kind, actif, raccourci, onEvenement }: { kind: ListKind; actif:
                   {aVenir.map(({ e, at }) => (
                     <button key={e.id} type="button" onPointerDown={garderLeClavier} onClick={() => (select(), setPourEvt(pourEvt === e.id ? null : e.id))} aria-pressed={pourEvt === e.id} className={`presse cible choix-pop flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-full pl-1.5 pr-3 text-sous font-semibold ${pourEvt === e.id ? 'bg-teinte text-white' : 'bg-fond text-encre'}`}>
                       <EventIcon event={e} size={24} />
-                      <span className="max-w-[150px] truncate">{e.kind === 'anniversaire' ? `Anniv. ${e.title}` : e.title}</span>
+                      <span className="whitespace-nowrap">{e.kind === 'anniversaire' ? `Anniv. ${e.title}` : e.title}</span>
                       <span className={`font-medium ${pourEvt === e.id ? 'text-white/80' : 'text-brume'}`}>{jourCourt(at)}</span>
                     </button>
                   ))}
@@ -1518,35 +1525,52 @@ function Liste({ kind, actif, raccourci, onEvenement }: { kind: ListKind; actif:
             </div>
           )
         })}
-      {/* les tâches, par paquets : celles d'un même événement ensemble, sous son nom (un toucher l'ouvre) */}
+      {/* les tâches : d'abord les libres, dans une carte ; puis celles des événements, une carte par événement sous son
+          nom (un toucher l'ouvre), du plus proche au plus lointain (la relecture du 6 déc.) */}
       {tache &&
-        paquets(todoVisible, evtDe).map((p, n) => {
-          // toutes ses tâches (avant « Voir plus », la liste peut n'en montrer qu'une partie)
-          const nb = p.evenement ? choisies.filter((t) => t.event_id === p.evenement!.id).length : 0
-          return (
-          // la carte garde son nom quand une tâche arrive en haut, puis quand la vraie remplace celle montrée d'avance
-          // (Elisa, 6 déc. : « elle se crée dans la liste, elle disparaît puis elle réapparaît » : nommée d'après sa
-          // première tâche, la carte se redessinait deux fois, et la nouvelle ligne rejouait son arrivée)
-          <div key={p.evenement ? `evt:${p.evenement.id}` : `seules:${cleDe(p.taches[p.taches.length - 1])}`} className={`groupe mx-4 overflow-hidden shadow-carte ${n ? 'mt-3' : 'mt-2.5'}`}>
-            {p.evenement && (
-              <button
-                type="button"
-                onClick={() => (tap(), onEvenement(p.evenement!))}
-                aria-label={`Ouvrir ${titreCalendrier(p.evenement)}, ${nb} tâche${nb > 1 ? 's' : ''}`}
-                className="presse-ligne flex min-h-[48px] w-full items-center gap-2.5 border-b border-trait bg-teinte-doux/40 pl-4 pr-3 text-left"
-              >
-                <EventIcon event={p.evenement} size={20} />
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sous font-bold text-encre">{titreCalendrier(p.evenement)}</span>
-                  <span className="block text-mini font-semibold text-teinte-fonce">{jourCourt(nextOccurrence(p.evenement))} · {nb} tâche{nb > 1 ? 's' : ''}</span>
-                </span>
-                <ChevronRight size={17} className="shrink-0 text-teinte-fonce" aria-hidden="true" />
-              </button>
-            )}
-            {p.taches.map((i, k) => ligne(i, k === p.taches.length - 1, !!p.evenement))}
-          </div>
+        (() => {
+          const libres = todoVisible.filter((t) => !evtDe(t.event_id))
+          const groupes = paquets(
+            todoVisible.filter((t) => evtDe(t.event_id)),
+            evtDe,
           )
-        })}
+          return (
+            <>
+              {libres.length > 0 && (
+                // la carte garde son nom quand une tâche arrive en haut, puis quand la vraie remplace celle montrée d'avance
+                // (Elisa, 6 déc. : « elle se crée dans la liste, elle disparaît puis elle réapparaît »)
+                <div key="libres" className="groupe mx-4 mt-2.5 overflow-hidden shadow-carte">
+                  {libres.map((i, k) => ligne(i, k === libres.length - 1))}
+                </div>
+              )}
+              {groupes.length > 0 && libres.length > 0 && <h3 className="mx-5 mb-0.5 mt-6 text-note font-semibold text-brume">Pour les événements</h3>}
+              {groupes.map((p, n) => {
+                // toutes ses tâches (avant « Voir plus », la liste peut n'en montrer qu'une partie)
+                const nb = choisies.filter((t) => t.event_id === p.evenement!.id).length
+                return (
+                  <div key={`evt:${p.evenement!.id}`} className={`groupe mx-4 overflow-hidden shadow-carte ${n ? 'mt-3' : 'mt-2.5'}`}>
+                    <button
+                      type="button"
+                      onClick={() => (tap(), onEvenement(p.evenement!))}
+                      aria-label={`Ouvrir ${titreCalendrier(p.evenement!)}, ${nb} tâche${nb > 1 ? 's' : ''}`}
+                      className="presse-ligne flex min-h-[52px] w-full items-center gap-2.5 border-b border-trait bg-teinte-doux/40 py-2 pl-4 pr-3 text-left"
+                    >
+                      <EventIcon event={p.evenement!} size={22} />
+                      <span className="min-w-0 flex-1">
+                        <span className="block break-words text-sous font-bold leading-snug text-encre">{titreCalendrier(p.evenement!)}</span>
+                        <span className="block text-mini font-semibold text-teinte-fonce">
+                          {jourCourt(nextOccurrence(p.evenement!))} · {nb} tâche{nb > 1 ? 's' : ''}
+                        </span>
+                      </span>
+                      <ChevronRight size={17} className="shrink-0 text-teinte-fonce" aria-hidden="true" />
+                    </button>
+                    {p.taches.map((i, k) => ligne(i, k === p.taches.length - 1, true))}
+                  </div>
+                )
+              })}
+            </>
+          )
+        })()}
 
       {doneVisible.length > 0 && (
         <>

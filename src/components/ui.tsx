@@ -726,7 +726,8 @@ export function Segments<T extends string>({ value, onChange, options }: { value
             select()
             onChange(o.key)
           }}
-          className={`relative z-10 min-h-11 min-w-0 flex-1 rounded-full px-2 py-2 text-note ${value === o.key ? 'font-semibold text-encre' : 'font-medium text-encre/80'}`}
+          // l'onglet choisi se lit d'un coup d'œil : en gras sur sa pastille blanche, les autres plus effacés (la relecture du 6 déc.)
+          className={`relative z-10 min-h-11 min-w-0 flex-1 rounded-full px-2 py-2 text-note transition-colors duration-200 ${value === o.key ? 'font-bold text-encre' : 'font-medium text-encre/60'}`}
         >
           {o.label}
         </button>
