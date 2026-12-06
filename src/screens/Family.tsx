@@ -765,7 +765,7 @@ function InvitationFamille({ places, onClose, onContacter }: { places: number; o
                     // les deux icônes l'une sur l'autre : la coche tourne et se pose, puis rend doucement la place à l'icône de copie
                     // pendant que le violet s'éclaircit (Elisa, 6 déc. : « la transition est trop brutale »)
                     className={`presse btn-fondu bascule bascule-icone h-12 w-12 rounded-[16px] ${codeCopie ? 'bg-teinte text-white' : 'bg-teinte-doux text-teinte-fonce'}`}
-                    data-on={codeCopie > 0}
+                    data-on={codeCopie}
                   >
                     <Copy size={20} strokeWidth={2.3} className="bascule-off" aria-hidden="true" />
                     <Check size={21} strokeWidth={2.8} className="bascule-on" aria-hidden="true" />
@@ -779,7 +779,7 @@ function InvitationFamille({ places, onClose, onContacter }: { places: number; o
             <div className="mt-1 flex min-h-11 items-center gap-2">
               {/* « Copié » vient se poser à la place de l'échéance, puis lui rend la place en glissant : les deux sont l'une
                   sur l'autre, la ligne ne bouge pas (Elisa, 6 déc.) */}
-              <p className={`bascule bascule-ligne min-w-0 flex-1 text-note ${expire ? 'font-semibold text-peche-fonce' : 'text-brume'}`} data-on={!expire && codeCopie > 0}>
+              <p className={`bascule bascule-ligne min-w-0 flex-1 text-note ${expire ? 'font-semibold text-peche-fonce' : 'text-brume'}`} data-on={!expire && codeCopie}>
                 <span className="bascule-off" aria-live="polite">
                   {expire ? 'Ce code a expiré' : renouvele ? <><span key={renouvele} className="anim-entre font-semibold text-encre">Nouveau code</span> · expire le <span key={`d${renouvele}`} className="anim-entre inline-block">{echeance}</span></> : <>Expire le {echeance}</>}
                 </span>
