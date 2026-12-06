@@ -418,7 +418,10 @@ export function DrawSheet({ to: initialTo = null, onClose, carte, live: liveInit
       {geste && <Envol art={geste} />}
       <Sheet title={live ? 'Dessin à deux' : 'Attention envoyée'} onClose={onClose}>
         <div className="flex flex-col items-center py-8 text-center">
-          <img src={`./art/${geste ?? 'geste-coeur'}.webp`} alt="" className="anim-pop h-24 w-24 object-contain" />
+          {/* arrivée d'un pop, puis l'illustration flotte doucement (pas de bannière : c'est elle qui dit que c'est parti) */}
+          <span className="flotte-doux inline-flex">
+            <img src={`./art/${geste ?? 'geste-coeur'}.webp`} alt="" className="anim-pop h-24 w-24 object-contain" />
+          </span>
           <h3 className="mt-5 font-rond text-titre1">{live ? 'Un dessin fait à quatre mains.' : 'Un petit geste qui compte.'}</h3>
           <p className="mt-3 text-corps text-brume">
             {sent === 'partenaire'
@@ -537,7 +540,7 @@ export function DrawSheet({ to: initialTo = null, onClose, carte, live: liveInit
               disabled={envoiGeste}
               onClick={() => (tap(), void envoyerGeste(t.key))}
               aria-label={`${t.label} : l’envoyer ${recipient ? `à ${recipient.display_name}` : 'à toute la famille'}`}
-              className="presse flex flex-col items-center gap-1 rounded-[18px] bg-carte px-0.5 pb-2 pt-2.5 shadow-carte disabled:opacity-60"
+              className="presse geste-touche flex flex-col items-center gap-1 rounded-[18px] bg-carte px-0.5 pb-2 pt-2.5 shadow-carte disabled:opacity-60"
             >
               <Art name={`geste-${t.key}`} size={38} />
               <span className="text-center text-mini font-semibold leading-tight">{t.label}</span>
@@ -585,7 +588,7 @@ export function DrawSheet({ to: initialTo = null, onClose, carte, live: liveInit
                 if (t.off) return toast(t.off, 'err')
                 t.go()
               }}
-              className={`presse flex min-h-[104px] flex-col items-start justify-between rounded-groupe bg-carte p-3.5 text-left shadow-carte ${t.off ? 'opacity-60' : ''}`}
+              className={`presse geste-touche flex min-h-[104px] flex-col items-start justify-between rounded-groupe bg-carte p-3.5 text-left shadow-carte ${t.off ? 'opacity-60' : ''}`}
             >
               <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[13px] text-white" style={{ background: t.tint }}>
                 <t.icon size={21} strokeWidth={2.3} />

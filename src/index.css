@@ -1837,3 +1837,17 @@ html.grand-texte .jeux-grille { grid-template-columns: repeat(2, minmax(0, 1fr))
 @media (prefers-reduced-motion: reduce) {
   .ob-photos-defile { animation: none; }
 }
+
+/* La Maison sans bannière (la relecture du 6 déc.) : sous le doigt, l'image d'un défi, d'une activité, d'un geste ou
+   d'une création saute un peu ; une activité qui attend quelqu'un (« À nourrir », « À arroser », « À toi ! ») bouge
+   doucement toutes les six secondes ; la flamme du jour, allumée, vacille. */
+.maison-defi-visuel, .maison-defi-mini > :first-child, .maison-lieu-image, .geste-touche > :first-child { transition: transform 0.28s cubic-bezier(0.3, 1.45, 0.5, 1); }
+.maison-defi:active .maison-defi-visuel, .maison-defi-mini:active > :first-child, .maison-lieu:active .maison-lieu-image, .geste-touche:active > :first-child { transform: scale(1.12) rotate(-5deg); transition-duration: 0.1s; }
+@keyframes lieuAttend { 0%, 82%, 100% { transform: none; } 86% { transform: rotate(-7deg) scale(1.04); } 90% { transform: rotate(6deg) scale(1.04); } 94% { transform: rotate(-3deg); } }
+.maison-lieu-attend .maison-lieu-image > * { transform-origin: 50% 85%; animation: lieuAttend 6s ease-in-out 2s infinite; }
+@keyframes flammeVive { 0%, 100% { transform: scale(1) rotate(0); } 50% { transform: scale(1.1) rotate(-3deg); } }
+.serie-semaine .ajd.fait svg { transform-origin: 50% 85%; animation: flammeVive 2.4s ease-in-out 1.4s infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .maison-lieu-attend .maison-lieu-image > *, .serie-semaine .ajd.fait svg { animation: none; }
+  .maison-defi:active .maison-defi-visuel, .maison-defi-mini:active > :first-child, .maison-lieu:active .maison-lieu-image, .geste-touche:active > :first-child { transform: none; }
+}

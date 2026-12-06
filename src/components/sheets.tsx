@@ -81,7 +81,10 @@ export function MoodSheet({ onClose, member }: { onClose: () => void; member?: M
               className={`presse flex flex-col items-center gap-1 rounded-[20px] pb-2.5 pt-2 ${on ? 'bg-teinte-doux ring-2 ring-teinte' : 'bg-carte'}`}
             >
               <span className="flex h-14 w-14 items-center justify-center">
-                <span data-smiley className="inline-flex"><Smiley mood={m.key} size={44} /></span>
+                {/* choisie, elle se soulève un peu (la relecture du 6 déc.) */}
+                <span className={`inline-flex transition-transform duration-200 ease-out motion-reduce:transition-none ${on ? '-translate-y-0.5 scale-110' : ''}`}>
+                  <span data-smiley className="inline-flex"><Smiley mood={m.key} size={44} /></span>
+                </span>
               </span>
               <span className={`flex min-h-[30px] items-center px-1 text-center text-legende leading-[15px] ${on ? 'font-semibold text-teinte-fonce' : 'font-medium text-encre'}`}>{m.label}</span>
             </button>
