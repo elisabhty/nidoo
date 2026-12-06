@@ -1,4 +1,4 @@
-import { Camera, Check, ChevronLeft, ChevronRight, Clock, Ellipsis, Heart, Maximize2, Share, X } from 'lucide-react'
+import { Camera, Check, ChevronLeft, ChevronRight, Clock, Ellipsis, Heart, Maximize2, Share, Star, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { effacerBrouillon, garderBrouillon, idBrouillonQuestion, lireBrouillonQuestion, surBrouillons } from '../lib/brouillons'
 import { challengeOfDay, DEFI_PHOTO_COURT, questionOfDay } from '../lib/data'
@@ -136,7 +136,7 @@ export function QuestionSheet({ onClose }: { onClose: () => void }) {
   const [photo, setPhoto] = useState<Blob | null>(null)
   const [photoUrl, setPhotoUrl] = useState('')
   const [pret, setPret] = useState(false)
-  const [action, setAction] = useState<'envoyer' | 'garder' | 'partager' | null>(null)
+  const [action, setAction] = useState<'envoyer' | 'garder' | 'garde' | 'partager' | null>(null)
   // aussi dans le fil : la réponse y part avec la question (Elisa, 4 déc.), comme le défi photo
   const [dansFil, setDansFil] = useState(true)
   // modifier sa réponse : le même formulaire, rempli ; la photo d'avant reste tant qu'on ne la retire pas
@@ -203,7 +203,12 @@ export function QuestionSheet({ onClose }: { onClose: () => void }) {
           })) onClose()
           return
         }
-        toast('Réponse gardée sur cet appareil')
+        // gardée : le bouton le dit (« ✓ Gardée ») le temps d'un regard, puis la feuille se range (pas de bannière)
+        if (garder) {
+          tap()
+          setAction('garde')
+          await new Promise((ok) => window.setTimeout(ok, 520))
+        }
       } else if (brouillonPresent.current) {
         await effacerBrouillon(id)
       }
@@ -593,7 +598,8 @@ export function QuestionSheet({ onClose }: { onClose: () => void }) {
               >
                 <Camera size={19} strokeWidth={2.3} className="shrink-0" /> {apercu ? 'Changer la photo' : 'Ajouter une photo'}
               </button>
-              <span className="text-note tabular-nums text-brume" aria-hidden="true">{text.length}/140</span>
+              {/* le compteur se teinte en approchant de la fin */}
+              <span className={`text-note tabular-nums transition-colors duration-300 ${text.length >= 140 ? 'font-bold text-peche-fonce' : text.length >= 120 ? 'font-semibold text-peche-fonce' : 'text-brume'}`} aria-hidden="true">{text.length}/140</span>
             </div>
           </div>
           {edition ? (
@@ -617,12 +623,12 @@ export function QuestionSheet({ onClose }: { onClose: () => void }) {
             <Switch on={dansFil} label="Partager aussi dans le fil" disabled={!!action} onChange={setDansFil} />
           </div>
           <Btn type="submit" className="mt-3" disabled={!pret || !!action || !aConserver}>
-            {action === 'envoyer' ? 'Envoi…' : 'Envoyer ma réponse · +2 étoiles'}
+            {action === 'envoyer' ? 'Envoi…' : <>Envoyer ma réponse · +2 <Star key={String(aConserver)} size={16} strokeWidth={2.4} fill="currentColor" aria-label="étoiles" className={`-ml-0.5 ${aConserver ? 'icone-saute' : ''}`} /></>}
           </Btn>
           {aConserver && (
             <>
-              <Btn type="button" kind="gris" className="mt-2" onClick={() => void fermer(true)} disabled={!!action}>
-                {action === 'garder' ? 'Enregistrement…' : 'Garder pour plus tard'}
+              <Btn type="button" kind="gris" className="mt-2" onClick={() => void fermer(true)} disabled={!!action && action !== 'garde'}>
+                {action === 'garde' ? <><Check size={17} strokeWidth={3} className="icone-saute text-vert-fonce" aria-hidden="true" /> Gardée sur cet appareil</> : action === 'garder' ? 'Enregistrement…' : 'Garder pour plus tard'}
               </Btn>
               <p className="mt-1 text-center text-note text-brume">Le brouillon reste sur cet appareil.</p>
             </>

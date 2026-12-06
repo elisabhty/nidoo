@@ -405,9 +405,10 @@ export function FilterRow({ f, setF, vignettes, busy }: { f: FiltreKey; setF: (f
               setF(x.key)
             }}
             aria-pressed={on}
-            className="flex shrink-0 flex-col items-center gap-1"
+            className="vignette-choix flex shrink-0 flex-col items-center gap-1"
           >
-            <span className={`block h-12 w-12 overflow-hidden rounded-[14px] bg-remplissage ${on ? 'ring-[2.5px] ring-teinte ring-offset-2 ring-offset-fond' : 'ring-1 ring-black/5'}`}>
+            {/* le filtre choisi : son liseré violet arrive en douceur et la vignette se soulève un peu */}
+            <span className={`vignette-image block h-12 w-12 overflow-hidden rounded-[14px] bg-remplissage transition-[box-shadow] duration-200 ${on ? 'ring-[2.5px] ring-teinte ring-offset-2 ring-offset-fond' : 'ring-1 ring-black/5'}`}>
               {vignettes ? <img src={vignettes[x.key]} alt="" className="h-full w-full object-cover" /> : null}
             </span>
             <span className={`text-legende ${on ? 'font-semibold text-teinte-fonce' : 'text-brume'}`}>{x.label}</span>
@@ -458,9 +459,9 @@ export function CadreRow({ fr, setFr, vignettes }: { fr?: string; setFr: (k?: st
               setFr(x.key === 'aucun' ? undefined : x.key)
             }}
             aria-pressed={on}
-            className="flex w-14 shrink-0 flex-col items-center gap-1"
+            className="vignette-choix flex w-14 shrink-0 flex-col items-center gap-1"
           >
-            <span className={`block h-14 w-12 overflow-hidden rounded-[10px] bg-remplissage ${on ? 'ring-[2.5px] ring-teinte ring-offset-2 ring-offset-fond' : 'ring-1 ring-black/5'}`}>
+            <span className={`vignette-image block h-14 w-12 overflow-hidden rounded-[10px] bg-remplissage transition-[box-shadow] duration-200 ${on ? 'ring-[2.5px] ring-teinte ring-offset-2 ring-offset-fond' : 'ring-1 ring-black/5'}`}>
               {vignettes ? <img src={vignettes[x.key]} alt="" className="h-full w-full object-cover" /> : null}
             </span>
             <span className={`w-full truncate text-center text-legende ${on ? 'font-semibold text-teinte-fonce' : 'text-brume'}`}>{x.label}</span>

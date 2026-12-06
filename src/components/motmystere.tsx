@@ -1,7 +1,7 @@
 import { Check, Share } from 'lucide-react'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { COULEURS_MOT, dejaPartage, MOT_DEFI, texteGrilleMot } from '../lib/defisFil'
-import { select, success, tap } from '../lib/haptic'
+import { select, success, tap, warn } from '../lib/haptic'
 import { MOT_ESSAIS, type MotMoi } from '../lib/parties'
 import { useHome } from '../lib/store'
 import { errorText, todayKey } from '../lib/util'
@@ -62,7 +62,7 @@ export function useMotMoi() {
 }
 
 export function MotPage({ onClose }: { onClose: () => void }) {
-  const { state, api, reload, toast, run } = useHome()
+  const { state, api, reload, run } = useHome()
   const { moi, ligne } = useMotMoi()
   // la grille, partagée dans le fil : les couleurs seulement, jamais les lettres (Elisa, 4 déc.)
   const [partage, setPartage] = useState(false)
@@ -79,6 +79,13 @@ export function MotPage({ onClose }: { onClose: () => void }) {
   const [busy, setBusy] = useState(false)
   const [bulle, setBulle] = useState<string | null>(null)
   const [fete, setFete] = useState(false)
+  // « Valider » trop tôt, ou un essai qui ne part pas : la rangée tremble, et l'explication s'écrit sous la grille
+  // (la relecture du 6 déc. : pas de bannière)
+  const [refus, setRefus] = useState<{ texte: string | null; n: number } | null>(null)
+  const refuser = (texte: string | null) => {
+    warn()
+    setRefus((r) => ({ texte, n: (r?.n ?? 0) + 1 }))
+  }
   const motifs = ligne?.motifs ?? []
   const mots = moi?.mots ?? []
   const fini = !!ligne?.trouve || motifs.length >= MOT_ESSAIS || !!moi?.solution
@@ -97,6 +104,7 @@ export function MotPage({ onClose }: { onClose: () => void }) {
   const tape = (ch: string) => {
     if (fini || busy) return
     select()
+    setRefus(null)
     setSaisie((s) => (s.length < 5 ? s + ch : s))
   }
   const efface = () => {
@@ -104,7 +112,8 @@ export function MotPage({ onClose }: { onClose: () => void }) {
     setSaisie((s) => s.slice(0, -1))
   }
   const valide = async () => {
-    if (saisie.length !== 5 || busy || fini) return
+    if (busy || fini) return
+    if (saisie.length !== 5) return refuser(saisie.length ? `Encore ${5 - saisie.length} lettre${5 - saisie.length > 1 ? 's' : ''}` : null)
     setBusy(true)
     try {
       const r = await api.motEssai(state.family.id, saisie)
@@ -114,7 +123,7 @@ export function MotPage({ onClose }: { onClose: () => void }) {
       if (r.trouve) setFete(true)
       else if (r.solution) setBulle(`Le mot était ${r.solution}`)
     } catch (e) {
-      toast(errorText(e), 'err')
+      refuser(errorText(e))
     } finally {
       setBusy(false)
     }
@@ -156,18 +165,21 @@ export function MotPage({ onClose }: { onClose: () => void }) {
         {lignes.map((i) => {
           const w = i < mots.length ? mots[i] : i === mots.length && !fini ? saisie.padEnd(5, ' ') : '     '
           const m = motifs[i]
+          const enCours = i === mots.length && !fini
           return (
-            <div key={i} className="grid grid-cols-5 gap-1.5">
+            // la rangée qu'on écrit tremble si on valide trop tôt
+            <div key={enCours && refus ? `essai-${refus.n}` : i} className={`grid grid-cols-5 gap-1.5 ${enCours && refus ? 'secoue' : ''}`}>
               {[...w].map((ch, k) => (
                 <span
-                  key={k}
+                  // une lettre tapée se pose d'un petit pop dans sa case
+                  key={enCours ? `${k}-${ch}` : k}
                   className="flex aspect-square items-center justify-center rounded-[10px] font-rond font-bold"
                   style={{
                     fontSize: Math.round(Math.min(24, tuile * 0.46)),
                     background: m ? COULEUR[m[k]] : '#FFFFFF',
                     color: m ? (m[k] === '0' ? '#5E5A70' : '#fff') : '#2B2540',
                     boxShadow: m ? 'inset 0 -3px 0 rgba(0,0,0,0.1)' : ch.trim() ? 'inset 0 0 0 2px #B9A6F5' : 'inset 0 0 0 1.5px #E4E0EE',
-                    animation: m && i === mots.length - 1 ? `jeuTuile 0.4s ease-out ${k * 0.08}s both` : undefined,
+                    animation: m && i === mots.length - 1 ? `jeuTuile 0.4s ease-out ${k * 0.08}s both` : enCours && ch.trim() ? 'lettrePose 0.16s ease-out' : undefined,
                   }}
                 >
                   {ch.trim()}
@@ -178,7 +190,8 @@ export function MotPage({ onClose }: { onClose: () => void }) {
         })}
         {bulle && <p className="anim-pop pointer-events-none absolute left-1/2 top-1/2 z-10 w-max max-w-[92%] -translate-x-1/2 -translate-y-1/2 rounded-full bg-teinte px-4 py-2 text-center text-sous font-semibold text-white shadow-[0_10px_26px_-8px_rgba(102,70,204,0.6)]">{bulle}</p>}
       </div>
-      <style>{'@keyframes jeuTuile { from { transform: rotateX(90deg); } to { transform: rotateX(0); } }'}</style>
+      <style>{'@keyframes jeuTuile { from { transform: rotateX(90deg); } to { transform: rotateX(0); } } @keyframes lettrePose { 0% { transform: scale(0.82); } 60% { transform: scale(1.08); } 100% { transform: none; } } @media (prefers-reduced-motion: reduce) { [style*="lettrePose"] { animation: none !important; } }'}</style>
+      {refus?.texte && !fini && <p key={refus.n} role="status" className="anim-entre mt-2 text-center text-note font-semibold text-peche-fonce">{refus.texte}</p>}
       {fini && !bulle && <p className="mt-3 text-center text-sous font-semibold text-teinte-fonce">{ligne?.trouve ? `Trouvé en ${motifs.length} essai${motifs.length > 1 ? 's' : ''} !` : moi?.solution ? `Le mot était ${moi.solution}` : 'Grille finie'} Nouveau mot demain.</p>}
       {fini && !!motifs.length && (
         <div className="mt-3 flex justify-center">
@@ -200,7 +213,8 @@ export function MotPage({ onClose }: { onClose: () => void }) {
             <div key={r} className="flex justify-center gap-1">
               {ri === 2 && (
                 // « Valider » plutôt qu'« Entrée » (Elisa, 29 nov. : « je préfère un bouton confirmer ou valider »)
-                <button onClick={() => void valide()} disabled={saisie.length !== 5 || busy} aria-label="Valider le mot" style={{ height: touche }} className="presse flex items-center gap-1 rounded-[10px] bg-teinte px-2.5 text-mini font-bold text-white disabled:opacity-40">
+                // toujours touchable : trop tôt, la rangée tremble (au lieu d'un bouton grisé qui ne dit rien)
+                <button onClick={() => void valide()} disabled={busy} aria-label={saisie.length === 5 ? 'Valider le mot' : `Valider le mot (encore ${5 - saisie.length} lettre${5 - saisie.length > 1 ? 's' : ''})`} style={{ height: touche }} className={`presse btn-fondu flex items-center gap-1 rounded-[10px] px-2.5 text-mini font-bold text-white disabled:opacity-40 ${saisie.length === 5 ? 'bg-teinte' : 'bg-[#B9A6F5]'}`}>
                   <Check size={14} strokeWidth={3.2} aria-hidden="true" /> VALIDER
                 </button>
               )}
@@ -208,7 +222,7 @@ export function MotPage({ onClose }: { onClose: () => void }) {
                 <button
                   key={ch}
                   onClick={() => tape(ch)}
-                  className="presse w-[8.6vw] max-w-[38px] rounded-[10px] text-sous font-bold"
+                  className="presse touche-mot w-[8.6vw] max-w-[38px] rounded-[10px] text-sous font-bold"
                   style={{ height: touche, background: touches[ch] ? COULEUR[touches[ch]] : '#FFFFFF', color: touches[ch] && touches[ch] !== '0' ? '#fff' : touches[ch] === '0' ? '#8A869A' : '#2B2540', boxShadow: '0 2px 0 rgba(0,0,0,0.08)' }}
                 >
                   {ch}

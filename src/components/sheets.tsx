@@ -417,9 +417,10 @@ export function ComposeSheet({ onClose, challenge, startWith = 'photo' }: { onCl
                     }
                   }}
                   aria-pressed={on}
-                  className={`presse flex h-11 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-full text-sous font-semibold transition-colors ${on ? 'bg-teinte text-white' : 'bg-carte text-encre shadow-carte'}`}
+                  className={`presse btn-fondu flex h-11 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-full text-sous font-semibold ${on ? 'bg-teinte text-white' : 'bg-carte text-encre shadow-carte'}`}
                 >
-                  {icone}
+                  {/* l'onglet choisi : son icône saute, le violet arrive en douceur */}
+                  <span key={String(on)} className={`flex ${on ? 'icone-saute' : ''}`}>{icone}</span>
                   <span className="truncate">{label}</span>
                 </button>
               )

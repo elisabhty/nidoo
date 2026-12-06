@@ -1,11 +1,11 @@
-import { Brush, Eraser, Frame, Gift, Heart, Images, LoaderCircle, Move, PaintBucket, Palette, Pencil, Rainbow, Send, Sparkles, Sticker as StickerIcon, Trash2, Undo2, UsersRound } from 'lucide-react'
+import { Brush, ChevronLeft, Eraser, Frame, Gift, Heart, Images, LoaderCircle, Move, PaintBucket, Palette, Pencil, Rainbow, Send, Sparkles, Sticker as StickerIcon, Trash2, Undo2, UsersRound } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { CADRES, vignettesCadres } from '../lib/cadres'
 import { carteDe, CARTES, prenom } from '../lib/cartes'
 import { coloriageUrl, COLORIAGES } from '../lib/coloriages'
 import { DRAW_H, DRAW_W, fit, INKS, MAX_POINTS, paint, PAPERS, photoBox, pointCount, setPageCourante, strokePath, WIDTHS } from '../lib/drawing'
 import { photoFinale, vignettesFiltres, type FiltreKey } from '../lib/filtres'
-import { select, success, tap } from '../lib/haptic'
+import { select, success, tap, warn } from '../lib/haptic'
 import { MAX_STICKERS } from '../lib/stickers'
 import { useHome } from '../lib/store'
 import type { DrawingData, DrawTool, LiveEvent, LiveInvite, LiveRoom, Member, Sticker, Stroke, ThoughtKind } from '../lib/types'
@@ -301,9 +301,42 @@ export function DrawSheet({ to: initialTo = null, onClose, carte, live: liveInit
     setFiltering(false)
   }
 
+  // la feuille pleine (traits ou stickers) : elle tremble un peu et le dit sur elle-même, le temps de le lire (la
+  // relecture du 6 déc. : pas de bannière)
+  const [pleine, setPleine] = useState<{ texte: string; n: number } | null>(null)
+  const feuille = useRef<HTMLDivElement>(null)
+  const direPleine = (texte: string) => {
+    warn()
+    setPleine((x) => ({ texte, n: (x?.n ?? 0) + 1 }))
+    if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      feuille.current?.animate([{ transform: 'none' }, { transform: 'translateX(-6px)' }, { transform: 'translateX(6px)' }, { transform: 'translateX(-4px)' }, { transform: 'translateX(3px)' }, { transform: 'none' }], { duration: 420, easing: 'ease-out' })
+    }
+  }
+  useEffect(() => {
+    if (!pleine) return
+    const t = window.setTimeout(() => setPleine(null), 2400)
+    return () => window.clearTimeout(t)
+  }, [pleine])
+  // Annuler : la flèche tourne à chaque toucher ; juste après « Tout effacer », elle fait signe (on peut revenir)
+  const [tourAnnuler, setTourAnnuler] = useState(0)
+  const [rappelAnnuler, setRappelAnnuler] = useState(0)
+  const [tourEffacer, setTourEffacer] = useState(0)
+  // une carte ou un coloriage choisi : il se soulève, liseré violet, un instant avant que la feuille s'ouvre
+  const [choisi, setChoisi] = useState<string | null>(null)
+  const ouvrirApres = (cle: string, ouvrir: () => void) => {
+    if (choisi) return
+    tap()
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return ouvrir()
+    setChoisi(cle)
+    window.setTimeout(() => {
+      setChoisi(null)
+      ouvrir()
+    }, 240)
+  }
+
   const addSticker = (key: string, t?: string, c?: number) => {
     if (stickers.length >= MAX_STICKERS) {
-      toast('Ta feuille est couverte de stickers, envoie-la !', 'err')
+      direPleine('Ta feuille est couverte de stickers : envoie-la !')
       return
     }
     snap()
@@ -615,18 +648,18 @@ export function DrawSheet({ to: initialTo = null, onClose, carte, live: liveInit
   if (phase === 'cartes')
     return (
       <Sheet title="Une carte" onClose={onClose} tall>
-        <button onClick={() => setPhase('format')} className="mb-3 min-h-11 text-sous font-semibold text-teinte-fonce">
-          Retour
+        <button onClick={() => (tap(), setPhase('format'))} className="presse fleche-retour -ml-1 mb-3 flex min-h-11 items-center gap-0.5 pr-2 text-sous font-semibold text-teinte-fonce">
+          <ChevronLeft size={20} strokeWidth={2.5} aria-hidden="true" /> Retour
         </button>
         <p className="mb-4 text-corps text-brume">{prenomCarte ? `Le prénom de ${prenomCarte} s’écrit tout seul quand il le faut. ` : ''}Tu pourras tout bouger, ajouter une photo ou dessiner dessus.</p>
-        <div className="grid grid-cols-2 gap-3">
+        <div className="cascade grid grid-cols-2 gap-3">
           {CARTES.map((c) => {
             const d = c.data(prenomCarte)
             return (
               <button
                 key={c.key}
-                onClick={() => {
-                  tap()
+                data-pris={choisi === c.key}
+                onClick={() => ouvrirApres(c.key, () => {
                   setBg(d.bg)
                   setFr(d.fr)
                   setStickers(d.k ?? [])
@@ -635,13 +668,13 @@ export function DrawSheet({ to: initialTo = null, onClose, carte, live: liveInit
                   setPic(null)
                   setTool('feutre')
                   setPhase('edition')
-                }}
-                className="presse text-left"
+                })}
+                className="presse modele text-left"
               >
-                <span className="block overflow-hidden rounded-[16px] shadow-carte ring-1 ring-black/5" style={{ aspectRatio: RATIO, background: d.bg }}>
+                <span className="modele-image block overflow-hidden rounded-[16px] shadow-carte ring-1 ring-black/5" style={{ aspectRatio: RATIO, background: d.bg }}>
                   <DrawingCanvas data={d} label={`Carte ${c.label}`} />
                 </span>
-                <span className="mt-1 block px-1 text-note font-semibold">{c.label}</span>
+                <span className={`mt-1 block px-1 text-note font-semibold transition-colors duration-200 ${choisi === c.key ? 'text-teinte-fonce' : ''}`}>{c.label}</span>
               </button>
             )
           })}
@@ -652,16 +685,16 @@ export function DrawSheet({ to: initialTo = null, onClose, carte, live: liveInit
   if (phase === 'coloriages')
     return (
       <Sheet title="Un coloriage" onClose={onClose} tall>
-        <button onClick={() => setPhase('format')} className="mb-3 min-h-11 text-sous font-semibold text-teinte-fonce">
-          Retour
+        <button onClick={() => (tap(), setPhase('format'))} className="presse fleche-retour -ml-1 mb-3 flex min-h-11 items-center gap-0.5 pr-2 text-sous font-semibold text-teinte-fonce">
+          <ChevronLeft size={20} strokeWidth={2.5} aria-hidden="true" /> Retour
         </button>
         <p className="mb-4 text-corps text-brume">Touche une zone avec le pot de peinture pour la remplir, ou colorie au feutre.</p>
-        <div className="grid grid-cols-2 gap-3">
+        <div className="cascade grid grid-cols-2 gap-3">
           {COLORIAGES.map((c) => (
             <button
               key={c.key}
-              onClick={() => {
-                tap()
+              data-pris={choisi === c.key}
+              onClick={() => ouvrirApres(c.key, () => {
                 setCol(c.key)
                 setBg('#FFFFFF')
                 setFr(undefined)
@@ -671,13 +704,13 @@ export function DrawSheet({ to: initialTo = null, onClose, carte, live: liveInit
                 setTool('remplir')
                 setColor('#FFB3C7')
                 setPhase('edition')
-              }}
-              className="presse text-left"
+              })}
+              className="presse modele text-left"
             >
-              <span className="block overflow-hidden rounded-[16px] bg-white shadow-carte ring-1 ring-black/5" style={{ aspectRatio: RATIO }}>
+              <span className="modele-image block overflow-hidden rounded-[16px] bg-white shadow-carte ring-1 ring-black/5" style={{ aspectRatio: RATIO }}>
                 <img src={coloriageUrl(c.key)} alt="" loading="lazy" className="h-full w-full object-cover" />
               </span>
-              <span className="mt-1 block px-1 text-note font-semibold">{c.label}</span>
+              <span className={`mt-1 block px-1 text-note font-semibold transition-colors duration-200 ${choisi === c.key ? 'text-teinte-fonce' : ''}`}>{c.label}</span>
             </button>
           ))}
         </div>
@@ -771,7 +804,7 @@ export function DrawSheet({ to: initialTo = null, onClose, carte, live: liveInit
       </div>
 
       {/* la feuille, à la forme exacte du widget */}
-      <div className="relative -mx-1.5 mt-3 overflow-hidden rounded-[26px] shadow-carte ring-1 ring-black/5" style={{ aspectRatio: RATIO, background: pic ? '#1D1A2B' : bg }}>
+      <div ref={feuille} className="relative -mx-1.5 mt-3 overflow-hidden rounded-[26px] shadow-carte ring-1 ring-black/5" style={{ aspectRatio: RATIO, background: pic ? '#1D1A2B' : bg }}>
         <canvas ref={base} className="absolute inset-0 h-full w-full" />
         {live && <canvas ref={remote} className="pointer-events-none absolute inset-0 h-full w-full" />}
         <canvas
@@ -788,7 +821,7 @@ export function DrawSheet({ to: initialTo = null, onClose, carte, live: liveInit
             }
             if (current.current) return
             if (total >= MAX_POINTS) {
-              toast('Ta feuille est pleine, envoie-la !', 'err')
+              direPleine('Ta feuille est pleine : envoie-la !')
               return
             }
             const [x, y] = pos(e.currentTarget, e)
@@ -836,7 +869,7 @@ export function DrawSheet({ to: initialTo = null, onClose, carte, live: liveInit
               const p = cur.s.p
               if (Math.hypot(x - p[p.length - 2], y - p[p.length - 1]) < 2.5) continue
               if (total + p.length / 2 >= MAX_POINTS) {
-                if (!full.current) toast('Ta feuille est pleine, envoie-la !', 'err')
+                if (!full.current) direPleine('Ta feuille est pleine : envoie-la !')
                 full.current = true
                 break
               }
@@ -889,9 +922,15 @@ export function DrawSheet({ to: initialTo = null, onClose, carte, live: liveInit
             } else if (live) envoyerStickers()
           }}
         />
-        {empty && !col && (
-          <p className={`pointer-events-none absolute inset-0 flex items-center justify-center px-6 text-center text-sous font-medium ${bg === '#1E1B33' ? 'text-white/75' : 'text-brume'}`}>
+        {/* l'aide s'efface en fondu dès le premier trait (ou sticker, ou photo), et revient si la feuille redevient vide */}
+        {!col && (
+          <p aria-hidden={!empty} className={`pointer-events-none absolute inset-0 flex items-center justify-center px-6 text-center text-sous font-medium transition-opacity duration-300 ${empty ? 'opacity-100' : 'opacity-0'} ${bg === '#1E1B33' ? 'text-white/75' : 'text-brume'}`}>
             {live ? 'Dessinez ici, chacun avec son doigt' : 'Dessine ici avec ton doigt, ajoute une photo ou des stickers'}
+          </p>
+        )}
+        {pleine && (
+          <p role="status" className="verre anim-pop pointer-events-none absolute left-1/2 top-2.5 z-[3] w-max max-w-[90%] -translate-x-1/2 rounded-full px-3.5 py-1.5 text-center text-legende font-semibold text-encre">
+            {pleine.texte}
           </p>
         )}
         {tool === 'cadrer' && (
@@ -943,9 +982,9 @@ export function DrawSheet({ to: initialTo = null, onClose, carte, live: liveInit
                     aria-pressed={on}
                     aria-label={t.label}
                     title={t.label}
-                    className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-colors ${on ? 'bg-white text-encre shadow-[0_2px_6px_rgba(0,0,0,0.1)]' : 'text-brume'}`}
+                    className={`appui-grossit flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-[background-color,color,box-shadow] duration-200 ${on ? 'bg-white text-teinte-fonce shadow-[0_2px_6px_rgba(0,0,0,0.1)]' : 'text-brume'}`}
                   >
-                    <t.icon size={17} strokeWidth={2.3} />
+                    <span key={String(on)} className={`flex ${on ? 'icone-saute' : ''}`}><t.icon size={17} strokeWidth={2.3} /></span>
                   </button>
                 )
               })}
@@ -960,10 +999,11 @@ export function DrawSheet({ to: initialTo = null, onClose, carte, live: liveInit
                   }}
                   aria-label={['Fin', 'Moyen', 'Épais'][i]}
                   aria-pressed={size === i}
-                  className={`flex h-9 w-8 items-center justify-center rounded-full ${size === i ? 'bg-teinte-doux' : ''}`}
+                  className={`appui-grossit flex h-9 w-8 items-center justify-center rounded-full transition-[background-color,box-shadow] duration-200 ${size === i ? 'bg-teinte-doux shadow-[inset_0_0_0_2px_rgba(104,64,204,0.35)]' : ''}`}
                 >
                   <span
-                    className="rounded-full"
+                    key={size === i ? 'on' : 'off'}
+                    className={`rounded-full ${size === i ? 'icone-saute' : ''}`}
                     style={{ width: [6, 11, 17][i], height: [6, 11, 17][i], background: tool === 'gomme' ? '#B9B4C8' : tool === 'arcenciel' ? ARC : color, boxShadow: color === '#FFFFFF' && tool !== 'gomme' && tool !== 'arcenciel' ? 'inset 0 0 0 1px #CFCADB' : undefined }}
                   />
                 </button>
@@ -988,10 +1028,10 @@ export function DrawSheet({ to: initialTo = null, onClose, carte, live: liveInit
                   }}
                   aria-label={`Couleur ${c}`}
                   aria-pressed={on}
-                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full"
-                  style={{ boxShadow: on ? `0 0 0 2.5px #F4F1F9, 0 0 0 4.5px ${c === '#FFFFFF' ? '#CFCADB' : c}` : undefined }}
+                  className="appui-grossit flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-[box-shadow] duration-200"
+                  style={{ boxShadow: on ? `0 0 0 2.5px #F4F1F9, 0 0 0 4.5px ${c === '#FFFFFF' ? '#CFCADB' : c}` : '0 0 0 0 transparent' }}
                 >
-                  <span className="h-[30px] w-[30px] rounded-full" style={{ background: c, boxShadow: c === '#FFFFFF' ? 'inset 0 0 0 1px #CFCADB' : 'inset 0 -3px 6px rgba(0,0,0,0.12)' }} />
+                  <span key={on ? 'on' : 'off'} className={`h-[30px] w-[30px] rounded-full ${on ? 'icone-saute' : ''}`} style={{ background: c, boxShadow: c === '#FFFFFF' ? 'inset 0 0 0 1px #CFCADB' : 'inset 0 -3px 6px rgba(0,0,0,0.12)' }} />
                 </button>
               )
             })}
@@ -1013,7 +1053,7 @@ export function DrawSheet({ to: initialTo = null, onClose, carte, live: liveInit
                   onClick={() => choisirFond(p.bg)}
                   aria-label={`Fond ${p.label}`}
                   aria-pressed={bg === p.bg}
-                  className={`h-7 w-7 rounded-full ring-1 ring-black/10 ${bg === p.bg ? 'outline outline-2 outline-offset-2 outline-teinte' : ''}`}
+                  className={`appui-grossit h-7 w-7 rounded-full ring-1 ring-black/10 transition-[outline-color] duration-200 ${bg === p.bg ? 'outline outline-2 outline-offset-2 outline-teinte' : 'outline outline-2 outline-offset-2 outline-transparent'}`}
                   style={{ background: p.bg }}
                 />
               ))}
@@ -1021,29 +1061,35 @@ export function DrawSheet({ to: initialTo = null, onClose, carte, live: liveInit
             <button
               onClick={() => {
                 tap()
+                setTourAnnuler((n) => n + 1)
+                setRappelAnnuler(0)
                 undo()
               }}
               disabled={live ? !miens.current.length : !hist.current.length}
-              className="presse flex h-9 w-9 items-center justify-center rounded-full bg-carte text-encre shadow-carte disabled:opacity-35"
+              className={`presse flex h-9 w-9 items-center justify-center rounded-full bg-carte text-encre shadow-carte transition-opacity disabled:opacity-35 ${rappelAnnuler ? 'annuler-appelle' : ''}`}
               aria-label={live ? 'Retirer mon dernier trait' : 'Annuler'}
             >
-              <Undo2 size={17} strokeWidth={2.4} />
+              <Undo2 key={tourAnnuler} size={17} strokeWidth={2.4} className={tourAnnuler ? 'annuler-tourne' : ''} />
             </button>
             <button
               onClick={async () => {
-                if ((strokes.length > 3 || stickers.length > 1) && !(await confirmer({ title: 'Tout effacer ?', message: live ? 'La feuille sera vide chez vous deux.' : 'Les traits et les stickers. Tu pourras revenir en arrière.', confirm: 'Tout effacer', destructive: true }))) return
+                // seul, plus de fenêtre « Tout effacer ? » : « Annuler » rend tout d'un toucher (et le montre) ; à deux, on
+                // demande encore, la feuille se vide aussi chez l'autre
+                if (live && (strokes.length > 3 || stickers.length > 1) && !(await confirmer({ title: 'Tout effacer ?', message: 'La feuille sera vide chez vous deux.', confirm: 'Tout effacer', destructive: true }))) return
+                setTourEffacer((n) => n + 1)
                 snap()
                 setStrokes([])
                 setStickers([])
                 setSel(null)
                 miens.current = []
+                if (!live) setRappelAnnuler(Date.now())
                 if (live) send({ t: 'state', who: me.id, s: [], k: [], bg, ...(fr ? { fr } : {}), ...(col ? { col } : {}) })
               }}
               disabled={!strokes.length && !stickers.length}
-              className="presse flex h-9 w-9 items-center justify-center rounded-full bg-carte text-rouge shadow-carte disabled:opacity-35"
+              className="presse flex h-9 w-9 items-center justify-center rounded-full bg-carte text-rouge shadow-carte transition-opacity disabled:opacity-35"
               aria-label="Tout effacer"
             >
-              <Trash2 size={16} strokeWidth={2.4} />
+              <Trash2 key={tourEffacer} size={16} strokeWidth={2.4} className={tourEffacer ? 'corbeille-secoue' : ''} />
             </button>
           </div>
         </>
