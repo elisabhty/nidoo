@@ -1789,12 +1789,25 @@ function NouvellePublication({ fichier, video: videoChoisie, brouillon, dicter, 
     window.setTimeout(() => cadre.ref.current?.scrollTo({ left: cadre.ref.current.scrollWidth, behavior: 'smooth' }), 120)
   }
   const poserPhoto = (f: File) => poserPhotos([f])
-  // une photo retirée ne disparaît pas d'un coup : elle se replie et s'efface, puis la place se referme
+  // une photo retirée ne disparaît pas d'un coup : elle se replie et s'efface, puis les autres glissent à leur place
   const [partantes, setPartantes] = useState<string[]>([])
+  const avantRetrait = useRef<Map<string, number> | null>(null)
+  useLayoutEffect(() => {
+    const avant = avantRetrait.current
+    avantRetrait.current = null
+    if (!avant) return
+    for (const el of cadre.ref.current?.querySelectorAll<HTMLElement>('[data-photo]') ?? []) {
+      const x = avant.get(el.dataset.photo!)
+      const dx = x === undefined ? 0 : x - el.getBoundingClientRect().left
+      if (Math.abs(dx) > 1) el.animate([{ transform: `translateX(${dx}px)` }, { transform: 'none' }], { duration: 340, easing: 'cubic-bezier(0.32, 0.72, 0, 1)' })
+    }
+  }, [photos])
   const retirerPhoto = (id: string) => {
     if (partantes.includes(id)) return
     tap()
     const enlever = () => {
+      // où sont les autres photos juste avant : elles glisseront de là jusqu'à leur nouvelle place
+      avantRetrait.current = new Map([...(cadre.ref.current?.querySelectorAll<HTMLElement>('[data-photo]') ?? [])].map((el) => [el.dataset.photo!, el.getBoundingClientRect().left]))
       setPartantes((x) => x.filter((y) => y !== id))
       setPhotos((x) => {
         const p = x.find((y) => y.id === id)
@@ -2198,6 +2211,7 @@ function NouvellePublication({ fichier, video: videoChoisie, brouillon, dicter, 
                 {photos.map((p, k) => (
                   <div
                     key={p.id}
+                    data-photo={p.id}
                     className={`tirage relative shrink-0 snap-center ${partantes.includes(p.id) ? 'tirage-part' : ''}`}
                     style={{
                       width: cadre.h ? `min(${largeurMax}, ${Math.round((cadre.h - 16) * p.ratio) + 16}px)` : largeurMax,
