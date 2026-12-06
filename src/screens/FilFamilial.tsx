@@ -2056,13 +2056,19 @@ function NouvellePublication({ fichier, video: videoChoisie, brouillon, dicter, 
         action={
           // une pastille grise tant qu'il n'y a rien à publier ; dès qu'il y a un mot, une photo, un sticker ou une
           // vidéo prête, elle passe au violet en douceur et fait un petit saut (la relecture du 6 déc.)
+          // pendant l'envoi (une photo ou une vidéo sur un réseau lent), une petite roue tourne à côté d'« Envoi… »
           <button
             onClick={() => void publier()}
             disabled={!pret || envoi}
+            aria-busy={envoi && !partie}
             className={`presse btn-fondu flex h-9 items-center gap-1 rounded-full px-3.5 text-sous font-bold max-[359px]:px-2.5 ${pret || partie ? 'bg-teinte text-white shadow-[0_6px_16px_-8px_rgba(102,70,204,0.75)]' : 'bg-encre/[0.06] text-encre/35'}`}
           >
-            <span key={partie ? 'publie' : pret ? 'pret' : 'vide'} className={`inline-flex items-center gap-1 ${partie || pret ? 'icone-saute' : ''}`}>
-              {partie ? <><Check size={16} strokeWidth={3.2} /> Publié</> : envoi ? 'Envoi…' : album ? 'Ajouter' : 'Publier'}
+            <span key={partie ? 'publie' : envoi ? 'envoi' : pret ? 'pret' : 'vide'} className={`inline-flex items-center gap-1.5 ${partie || pret ? 'icone-saute' : ''}`}>
+              {partie ? (
+                <><Check size={16} strokeWidth={3.2} /> Publié</>
+              ) : envoi ? (
+                <><span className="h-3.5 w-3.5 rounded-full border-2 border-white/35 border-t-white motion-safe:animate-spin" aria-hidden="true" /> Envoi…</>
+              ) : album ? 'Ajouter' : 'Publier'}
             </span>
           </button>
         }
@@ -2300,7 +2306,9 @@ function NouvellePublication({ fichier, video: videoChoisie, brouillon, dicter, 
                 return { ...p, id: uid(), blob, url: URL.createObjectURL(blob) }
               }),
             )
-            setTexte(legende)
+            // la légende ne remplace le texte que si on l'a vraiment changée dans l'éditeur : sinon, le texte reste tel
+            // qu'on l'a écrit (ses retours à la ligne, l'espace au bout d'une idée « Aujourd'hui, j'ai ▯ »)
+            if (legende !== texte.trim()) setTexte(legende)
             setDecorer(null)
           }}
         />
