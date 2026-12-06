@@ -39,7 +39,7 @@ function avecTemps(texte: string) {
 /** Le bouton du minuteur (Elisa, 2 déc. : « on voit pas que c'est un bouton ») : une vraie pastille blanche cerclée,
  *  avec son rond violet ▶ à gauche. Au toucher : le bouton s'enfonce, une onde part du rond, l'anneau se dessine
  *  puis se vide au fil des secondes. */
-const BOUTON_MINUTEUR_FORME = 'inline-flex shrink-0 items-center rounded-full font-bold text-encre transition-transform duration-150 active:scale-[0.93]'
+const BOUTON_MINUTEUR_FORME = 'inline-flex shrink-0 items-center rounded-full font-bold text-encre transition-[transform,background-color,box-shadow] duration-200 active:scale-[0.93]'
 const BOUTON_MINUTEUR_FOND = `${BOUTON_MINUTEUR_FORME} bg-carte shadow-[0_0_0_1.5px_rgba(104,66,206,0.22),0_2px_8px_rgba(80,50,130,0.10)]`
 /** en pause : la pastille passe en gris, elle attend qu'on la relance */
 const BOUTON_MINUTEUR_GRIS = `${BOUTON_MINUTEUR_FORME} bg-neutre shadow-[0_0_0_1.5px_rgba(60,56,82,0.10)]`
@@ -50,9 +50,10 @@ function AnneauMinuteur({ part, enPause, grand = false }: { part: number; enPaus
   const R = 11.5
   const C = 2 * Math.PI * R
   return (
-    <span className={`relative flex shrink-0 items-center justify-center ${grand ? 'h-8 w-8' : 'h-7 w-7'}`} aria-hidden="true">
+    // en cours, l'anneau respire doucement (pas de bannière : c'est lui qui dit que ça tourne) ; en pause, il se tait
+    <span className={`relative flex shrink-0 items-center justify-center rounded-full ${grand ? 'h-8 w-8' : 'h-7 w-7'} ${enPause ? '' : 'anneau-respire'}`} aria-hidden="true">
       <svg viewBox="0 0 28 28" className="absolute inset-0 h-full w-full -rotate-90">
-        <circle cx="14" cy="14" r={R} fill={enPause ? '#EEEDF2' : '#F4F1FC'} stroke={enPause ? '#DDDAE4' : '#E6E0F7'} strokeWidth="3" />
+        <circle cx="14" cy="14" r={R} fill={enPause ? '#EEEDF2' : '#F4F1FC'} stroke={enPause ? '#DDDAE4' : '#E6E0F7'} strokeWidth="3" style={{ transition: 'fill 0.3s ease, stroke 0.3s ease' }} />
         <circle
           cx="14"
           cy="14"
@@ -64,10 +65,12 @@ function AnneauMinuteur({ part, enPause, grand = false }: { part: number; enPaus
           strokeDasharray={C}
           strokeDashoffset={C * (1 - part)}
           className="anneau-entre"
-          style={{ ['--c' as string]: String(C), transition: enPause ? 'stroke-dashoffset 0.3s ease-out' : 'stroke-dashoffset 1s linear' }}
+          style={{ ['--c' as string]: String(C), transition: `${enPause ? 'stroke-dashoffset 0.3s ease-out' : 'stroke-dashoffset 1s linear'}, stroke 0.3s ease` }}
         />
       </svg>
-      {enPause ? <Play size={grand ? 13 : 11} strokeWidth={3} className="relative ml-px fill-encre/70 text-encre/70" /> : <Pause size={grand ? 13 : 11} strokeWidth={3} className="relative fill-teinte text-teinte" />}
+      <span key={String(enPause)} className="icone-bascule relative flex">
+        {enPause ? <Play size={grand ? 13 : 11} strokeWidth={3} className="ml-px fill-encre/70 text-encre/70" /> : <Pause size={grand ? 13 : 11} strokeWidth={3} className="fill-teinte text-teinte" />}
+      </span>
     </span>
   )
 }
@@ -82,6 +85,11 @@ function PastilleMinuteur({ cle, attente, titre, compact = false, grand = false 
   const annonce = `C’est l’heure : ${attente.libelle.replace(/\s/g, ' ')} se sont écoulées.`
   const vu = useRef(false)
   const [onde, setOnde] = useState(0)
+  const [impulsion, setImpulsion] = useState(false)
+  const pousser = () => {
+    setImpulsion(true)
+    window.setTimeout(() => setImpulsion(false), 360)
+  }
   useEffect(() => {
     if (fini && !vu.current) success()
     vu.current = fini
@@ -111,7 +119,7 @@ function PastilleMinuteur({ cle, attente, titre, compact = false, grand = false 
       <>
         <button
           type="button"
-          onClick={() => (select(), enPause ? reprendre(cle, titre, annonce) : mettreEnPause(cle))}
+          onClick={() => (select(), pousser(), enPause ? reprendre(cle, titre, annonce) : mettreEnPause(cle))}
           aria-label={`${chrono(reste)} restantes. ${enPause ? 'Reprendre le minuteur' : 'Mettre le minuteur en pause'}`}
           className={`minuteur-entre ${enPause ? `${BOUTON_MINUTEUR_GRIS} ${taille.replace('gap-2.5', 'gap-2')}` : bouton} tabular-nums ${compact || enPause ? 'pr-3.5' : fin}`}
         >
@@ -140,7 +148,7 @@ function PastilleMinuteur({ cle, attente, titre, compact = false, grand = false 
     )
   }
   return (
-    <span className="relative inline-flex shrink-0 items-center gap-1.5">
+    <span className={`relative inline-flex shrink-0 items-center gap-1.5 ${impulsion ? 'minuteur-impulsion' : ''}`}>
       {onde > 0 && <span key={onde} className={`minuteur-onde pointer-events-none absolute rounded-full ${grand ? 'left-2 top-2 h-8 w-8' : 'left-1.5 top-1.5 h-7 w-7'}`} aria-hidden="true" />}
       {contenu}
     </span>
@@ -256,7 +264,7 @@ function BadgeAstuce({ astuce, aide, delai = 0 }: { astuce: Astuce; aide: AideCo
       </button>
       <Volet ouvert={ouvert}>
         <div id={id} className="pt-2">
-          <div className={`rounded-[16px] px-4 py-3.5 ${fond}`}>
+          <div className={`rounded-[16px] px-4 py-3.5 transition-transform duration-300 ease-out motion-reduce:transition-none ${ouvert ? '' : '-translate-y-1.5'} ${fond}`}>
             <p className="text-[19px] leading-snug text-encre">{avecTemps(astuce.texte)}</p>
             {astuce.ajouts.length > 0 && (
               <div className="mt-3 flex flex-wrap gap-1.5">
@@ -1074,11 +1082,6 @@ function ModeCuisine({ recette, prep, lignes, personnes, faites, cocher, bascule
     setPage(p)
     if (voix) lire(p)
   }
-  const suivante = () => {
-    if (page >= 0 && page < blocs.length) cocher(blocs[page])
-    if (page === blocs.length - 1) success()
-    aller(page + 1)
-  }
   // glisser : la page suit le doigt, puis passe (ou revient) d'un ressort
   const depart = useRef<{ x: number; y: number } | null>(null)
   const [dx, setDx] = useState(0)
@@ -1101,6 +1104,24 @@ function ModeCuisine({ recette, prep, lignes, personnes, faites, cocher, bascule
             })()
   const derniere = page === blocs.length - 1
   const bouton = page === -1 ? 'C’est parti' : toutFait ? (derniere ? 'C’est prêt !' : 'Suivante') : derniere ? 'Terminer la recette' : pauseSeule ? 'Suivante' : reste > 1 ? 'Étapes faites' : 'Étape faite'
+  // « Étapes faites » (la relecture du 6 déc. : confirmer au point d'action, pas par une bannière) : les numéros de la
+  // page se changent en ✓, on les voit un instant, puis la page suivante arrive
+  const [valide, setValide] = useState<{ etapes: number[]; libelle: string } | null>(null)
+  const suivante = () => {
+    if (valide) return
+    const aCocher = b && !toutFait && !pauseSeule ? b.filter((i) => !faites.includes(i)) : []
+    if (page >= 0 && page < blocs.length) cocher(blocs[page])
+    if (page === blocs.length - 1) success()
+    if (aCocher.length && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      tap()
+      setValide({ etapes: aCocher, libelle: bouton })
+      const p = page
+      window.setTimeout(() => {
+        setValide(null)
+        aller(p + 1)
+      }, 420)
+    } else aller(page + 1)
+  }
 
   // le texte de l'étape prend la place libre : la plus grande taille qui tient dans la hauteur, choisie en arrivant
   // sur la page ; ensuite on ne fait que réduire (si la zone rétrécit), jamais de saut vers le haut sous les yeux
@@ -1268,7 +1289,7 @@ function ModeCuisine({ recette, prep, lignes, personnes, faites, cocher, bascule
             depart.current = null
             setDx(0)
             if (x < -70) suivante()
-            else if (x > 70) aller(page - 1)
+            else if (x > 70 && !valide) aller(page - 1)
           }}
           onPointerCancel={() => ((depart.current = null), setDx(0))}
         >
@@ -1352,7 +1373,7 @@ function ModeCuisine({ recette, prep, lignes, personnes, faites, cocher, bascule
                   const feux = prep.feux[i]
                   const ings = ingredients.get(i) ?? []
                   const tips = astuces.filter((x) => x.etape === i)
-                  const rond = faite ? `bg-teinte text-white ${touche === i ? 'coche-saut' : ''}` : principale ? 'bg-teinte text-white shadow-[0_3px_8px_-2px_rgba(104,66,206,0.5)]' : 'bg-carte text-teinte-fonce shadow-[inset_0_0_0_2px_rgba(104,66,206,0.32)]'
+                  const rond = faite ? `bg-teinte text-white ${touche === i || valide?.etapes.includes(i) ? 'coche-saut' : ''}` : principale ? 'bg-teinte text-white shadow-[0_3px_8px_-2px_rgba(104,66,206,0.5)]' : 'bg-carte text-teinte-fonce shadow-[inset_0_0_0_2px_rgba(104,66,206,0.32)]'
                   return (
                     <div key={i} data-etape={numeros[i] || undefined} className={principale ? 'rounded-[24px] bg-carte px-4 pb-2.5 pt-3.5 shadow-carte' : ''}>
                       <div className="flex items-start gap-3">
@@ -1481,7 +1502,7 @@ function ModeCuisine({ recette, prep, lignes, personnes, faites, cocher, bascule
               <ChevronLeft size={18} strokeWidth={2.8} aria-hidden="true" /> Retour
             </button>
             <div className="min-w-0 flex-1">
-              <Btn onClick={suivante}>{bouton}</Btn>
+              <Btn onClick={suivante}>{valide ? valide.libelle : bouton}</Btn>
             </div>
           </>
         )}

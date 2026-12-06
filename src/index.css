@@ -1633,6 +1633,19 @@ html.grand-texte .jeux-grille { grid-template-columns: repeat(2, minmax(0, 1fr))
 @keyframes cadranPart { 0% { box-shadow: 0 0 0 0 rgba(122, 90, 224, 0.35); } 100% { box-shadow: 0 0 0 26px rgba(122, 90, 224, 0); } }
 .cadran-part { animation: cadranPart 0.8s ease-out both; }
 @media (prefers-reduced-motion: reduce) { .minuteur-onde, .minuteur-entre, .anneau-entre, .cadran-part { animation: none; } .minuteur-onde { display: none; } }
+/* Le minuteur sans bannière (la relecture du 6 déc.) : quand il tourne, son anneau respire, lentement ; en pause ou à la
+   reprise, l'icône ⏸/▶ pivote et la pastille donne une petite impulsion. */
+@keyframes anneauRespire { 0%, 100% { box-shadow: 0 0 0 0 rgba(104, 64, 204, 0); } 50% { box-shadow: 0 0 0 4px rgba(104, 64, 204, 0.13); } }
+.anneau-respire { animation: anneauRespire 2.8s ease-in-out infinite; }
+@keyframes iconeBascule { from { transform: scale(0.4) rotate(-90deg); opacity: 0; } to { transform: none; opacity: 1; } }
+.icone-bascule { animation: iconeBascule 0.32s cubic-bezier(0.3, 1.4, 0.5, 1) both; }
+@keyframes minuteurImpulsion { 0% { transform: scale(1); } 40% { transform: scale(1.06); } 100% { transform: scale(1); } }
+.minuteur-impulsion { animation: minuteurImpulsion 0.34s cubic-bezier(0.3, 0.8, 0.3, 1); }
+/* L'agenda : quand on change de vue ou de filtre, les cartes des jours arrivent l'une après l'autre (40 ms d'écart,
+   au plus 280 ms), d'un petit glissé vers le haut. */
+@keyframes agendaEntre { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.agenda-entre { animation: agendaEntre 0.28s cubic-bezier(0.22, 1, 0.36, 1) both; }
+@media (prefers-reduced-motion: reduce) { .anneau-respire, .icone-bascule, .minuteur-impulsion, .agenda-entre { animation: none; } }
 
 /* Les astuces (Elisa, 2 déc.) : la carte miel glisse doucement sous l'étape, l'ampoule s'allume. */
 @keyframes astuceEntre { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }

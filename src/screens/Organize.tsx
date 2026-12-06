@@ -1811,6 +1811,10 @@ export default function Organize() {
     const k = x.at.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })
     groups.set(k, [...(groups.get(k) ?? []), x])
   }
+  // le rang de chaque jour dans la liste : les cartes arrivent l'une après l'autre quand on change de vue ou de filtre
+  const rangDuJour = new Map<number, number>()
+  for (const x of coming) if (!rangDuJour.has(jourDe(x.at))) rangDuJour.set(jourDe(x.at), rangDuJour.size)
+  const entree = (rang: number) => ({ animationDelay: `${Math.min(rang * 40, 280)}ms` })
 
   return (
     <>
@@ -1884,7 +1888,8 @@ export default function Organize() {
               </div>
             </div>
           ) : (
-            <>
+            // une nouvelle clé quand le filtre change : les cartes rejouent leur arrivée
+            <div key={filtreAnniv ? 'anniversaires' : 'tout'}>
             {[...groups.entries()].map(([month, list]) => {
               // une carte par jour (la relecture du 6 déc.) : le jour une seule fois, à gauche ; les événements du même
               // jour dessous, séparés d'un trait léger ; les titres en entier, jamais coupés
@@ -1899,7 +1904,7 @@ export default function Organize() {
                   <h2 className="entete">{month}</h2>
                   <div className="mx-4 flex flex-col gap-2.5">
                     {jours.map((jour) => (
-                      <div key={jourDe(jour[0].at)} className="groupe shadow-carte">
+                      <div key={jourDe(jour[0].at)} className="groupe agenda-entre shadow-carte" style={entree(rangDuJour.get(jourDe(jour[0].at)) ?? 0)}>
                         {jour.map(({ e, at }, k) => {
                           const today = dayLabel(at) === 'Aujourd’hui'
                           const prep = preparations.get(e.id)
@@ -1945,7 +1950,14 @@ export default function Organize() {
                                         // en vert quand tout est prêt
                                         <span className={`mt-0.5 flex items-center gap-1 whitespace-nowrap text-note ${prep.faites >= prep.total ? 'font-semibold text-vert-fonce' : at.getTime() - Date.now() < 2 * 86400000 ? 'font-semibold text-peche-fonce' : 'text-brume'}`}>
                                           <ListChecks size={13} strokeWidth={2.4} className="shrink-0" aria-hidden="true" />
-                                          {textePreparatifs(prep)}
+                                          {/* le nombre saute quand un proche coche un préparatif (pas de notification) */}
+                                          {prep.faites >= prep.total ? (
+                                            textePreparatifs(prep)
+                                          ) : (
+                                            <span>
+                                              <Nombre n={prep.faites} />/{prep.total} préparatif{prep.total > 1 ? 's' : ''}
+                                            </span>
+                                          )}
                                         </span>
                                       )}
                                     </span>
@@ -1967,14 +1979,14 @@ export default function Organize() {
                 </section>
               )
             })}
-            </>
+            </div>
           )}
           {/* « Anniversaires » : ceux des proches qui manquent, à ajouter d'un toucher */}
           {filtreAnniv && (
             <div className="mb-6">
               {coming.length === 0 && <p className="mx-5 mb-3 text-sous text-brume">Aucun anniversaire dans l’agenda pour l’instant.</p>}
               {sansAnniv.length > 0 && (
-                <div className="groupe mx-4 shadow-carte">
+                <div className="groupe agenda-entre mx-4 shadow-carte" style={entree(rangDuJour.size)}>
                   {sansAnniv.map((m, i) => (
                     <button key={m.id} type="button" onClick={() => (tap(), setAdding({ pour: m }))} className={`presse-ligne flex min-h-[56px] w-full items-center gap-3 px-3.5 text-left ${i < sansAnniv.length - 1 ? 'border-b border-trait' : ''}`}>
                       <Avatar m={m} size={36} />
