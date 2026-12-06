@@ -1794,3 +1794,15 @@ html.grand-texte .jeux-grille { grid-template-columns: repeat(2, minmax(0, 1fr))
   .serie-ecran, .serie-panda, .serie-tenue svg, .serie-tenue::after, .serie-bravo, .serie-titre, .serie-sous, .serie-semaine li, .serie-semaine .ajd.fait i,
   .serie-gain, .serie-phrase, .serie-ok, .serie-autre, .serie-pastille-flamme { animation: none; }
 }
+
+/* Le mur des moments (onboarding, après « Bonjour ») : des cases pastel, un peu de travers comme des photos posées,
+   Panda dans chacune ; elles arrivent l'une après l'autre et Panda flotte doucement */
+.ob-moment { list-style: none; border-radius: 22px; padding: 10px 11px 12px; color: theme('colors.encre'); box-shadow: 0 10px 22px -12px rgba(27, 10, 70, 0.55);
+  transform: rotate(var(--r, 0deg)); animation: obMomentEntre 0.5s var(--ressort) var(--d, 0ms) both; }
+.ob-moment-art { display: flex; height: 86px; align-items: flex-end; justify-content: center; margin-bottom: 6px; }
+.ob-moment-art img { max-height: 100%; max-width: 100%; object-fit: contain; filter: drop-shadow(0 6px 8px rgba(57, 38, 87, 0.18)); animation: flotteDoux 3.4s ease-in-out infinite; }
+.ob-moment-tete img { max-height: 74px; }
+@keyframes obMomentEntre { from { opacity: 0; transform: translateY(18px) scale(0.94) rotate(var(--r, 0deg)); } to { opacity: 1; transform: rotate(var(--r, 0deg)); } }
+@media (prefers-reduced-motion: reduce) {
+  .ob-moment, .ob-moment-art img { animation: none; }
+}

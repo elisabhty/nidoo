@@ -1,10 +1,12 @@
-import { Check, ChevronLeft, ChevronRight, Copy, House as HouseIcon, KeyRound, LockKeyhole, Mail, Share, UsersRound } from 'lucide-react'
+import { Check, ChevronLeft, ChevronRight, Copy, Heart, House as HouseIcon, KeyRound, LockKeyhole, Mail, Share, Timer, UsersRound } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { LettresCode, useCopie } from '../components/copie'
 import { Orbite, TitreEcrit } from '../components/accueilOrbite'
 import House from '../components/House'
 import { Avatar } from '../components/ui'
 import { clipPanda, PandaAnime } from '../components/clipPanda'
+import { Flamme } from '../components/serie'
+import { COULEURS_MOT } from '../lib/defisFil'
 import { coeurs, confettis, feuxDArtifice, petille } from '../lib/fete'
 import { HousePicker, ProfileStep } from '../components/pickers'
 import { select, success, tap } from '../lib/haptic'
@@ -22,7 +24,7 @@ import { naissanceProfil, retenirNaissance, retenirProfil } from '../lib/naissan
 
 /* L’accueil vérifie l’invitation avant de demander un profil.
    Depuis Famille, le choix de maison ouvre un parcours plus court. */
-type Step = 'bonjour' | 'prenom' | 'qui' | 'anniv' | 'choix' | 'code' | 'perso' | 'maison' | 'connexion' | 'invite'
+type Step = 'bonjour' | 'moments' | 'prenom' | 'qui' | 'anniv' | 'choix' | 'code' | 'perso' | 'maison' | 'connexion' | 'invite'
 
 const CODE_LEN = 6
 const NAME_MAX = 40
@@ -80,6 +82,93 @@ function PandaCoucou() {
     >
       <PandaAnime key={fois} nom="coucou" dessin={PANDA('heureux')} w={150} h={150} attente={fois ? 0 : 1000} className="w-full" />
     </button>
+  )
+}
+
+/** Le mur des moments (Elisa, 6 déc. : « T'as une idée pour une social proof ? » → « Oui ») : ce qu'on vit dans la
+ *  maison, en vraies scènes de l'appli, avec Panda dans chaque case. Pas de photos d'inconnus ni d'avis inventés : les
+ *  vrais avis et les vrais chiffres viendront ici quand ils existeront. */
+function MurDesMoments() {
+  const puce = 'mt-1.5 inline-flex max-w-full items-center gap-1 rounded-full bg-white/75 px-2 py-[3px] text-[12.5px] font-extrabold leading-4 text-[#4A3B6B]'
+  const cases: { titre: string; art: string; tete?: boolean; fond: string; puce: ReactNode }[] = [
+    {
+      titre: 'Le défi photo',
+      art: './art/moments/panda-photo.webp',
+      fond: '#FFE4D4',
+      puce: (
+        <span className={puce}>
+          Clic ! +3 <img src="./art/picto-etoile.webp" alt="" className="h-3.5 w-3.5" />
+        </span>
+      ),
+    },
+    { titre: 'Les anniversaires', art: './art/moments/panda-anniv.webp', fond: '#FFDCE8', puce: <span className={puce}>Mamie, dans 2 jours</span> },
+    {
+      titre: 'Le repas du soir',
+      art: './art/moments/panda-regal.webp',
+      fond: '#FFF0C2',
+      puce: (
+        <span className={puce}>
+          <Timer size={13} strokeWidth={2.6} aria-hidden="true" /> 12 min
+        </span>
+      ),
+    },
+    {
+      titre: 'Les petits mots',
+      art: './art/stickers/panda-amour.webp',
+      tete: true,
+      fond: '#ECE2FF',
+      puce: (
+        <span className={puce}>
+          <Heart size={13} strokeWidth={2.6} fill="#FF6F91" color="#FF6F91" aria-hidden="true" /> Papa pense à toi
+        </span>
+      ),
+    },
+    {
+      titre: 'Le mot mystère',
+      art: './art/stickers/panda-rire.webp',
+      tete: true,
+      fond: '#DDF3E8',
+      puce: (
+        <span className="mt-1.5 flex gap-[3px]" aria-hidden="true">
+          {'PANDA'.split('').map((l, i) => (
+            <span key={i} className="flex h-[22px] w-[22px] items-center justify-center rounded-[6px] text-[12px] font-extrabold text-white" style={{ background: COULEURS_MOT['21202'[i]], color: '21202'[i] === '0' ? '#5B5470' : '#fff' }}>
+              {l}
+            </span>
+          ))}
+        </span>
+      ),
+    },
+    {
+      titre: 'La flamme du jour',
+      art: './art/stickers/panda-fete.webp',
+      tete: true,
+      fond: '#DCEBFF',
+      puce: (
+        <span className={puce}>
+          <Flamme size={14} /> 7 jours de suite
+        </span>
+      ),
+    },
+  ]
+  const colonne = (c: typeof cases, depart: number) =>
+    c.map((m, i) => (
+      <li key={m.titre} className="ob-moment" style={{ background: m.fond, ['--d' as string]: `${(depart + i * 2) * 90 + 150}ms`, ['--r' as string]: `${(depart + i) % 2 ? 1.2 : -1.2}deg` }}>
+        <span className={`ob-moment-art ${m.tete ? 'ob-moment-tete' : ''}`} aria-hidden="true">
+          <img src={m.art} alt="" draggable={false} style={{ animationDelay: `${(depart + i) * -0.7}s` }} />
+        </span>
+        <span className="block text-[15px] font-extrabold leading-[19px] text-encre">{m.titre}</span>
+        {m.puce}
+      </li>
+    ))
+  return (
+    <main className="flex flex-1 flex-col pb-2 pt-1">
+      <Titre avant="Chaque jour, des " mot="moments" apres=" à partager" />
+      <p className="ob-sous mx-auto mt-2 max-w-[330px] text-center">Toute la famille se retrouve dans la maison, même de loin</p>
+      <div className="mt-5 grid grid-cols-2 gap-3">
+        <ul className="flex flex-col gap-3">{colonne(cases.filter((_, i) => i % 2 === 0), 0)}</ul>
+        <ul className="mt-6 flex flex-col gap-3">{colonne(cases.filter((_, i) => i % 2 === 1), 1)}</ul>
+      </div>
+    </main>
   )
 }
 
@@ -204,9 +293,10 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
 
   const flow = useMemo<Step[]>(() => {
     if (onCancel) return rejoint ? ['choix', 'code', 'perso'] : ['choix', 'perso', 'maison']
-    return rejoint ? ['bonjour', 'code', 'prenom', 'qui', 'anniv', 'connexion'] : ['bonjour', 'prenom', 'qui', 'anniv', 'maison', 'connexion']
+    // créer sa maison : d'abord ce qu'on y vit (le mur des moments), avant de se présenter
+    return rejoint ? ['bonjour', 'code', 'prenom', 'qui', 'anniv', 'connexion'] : ['bonjour', 'moments', 'prenom', 'qui', 'anniv', 'maison', 'connexion']
   }, [onCancel, rejoint])
-  const etapes: Step[] = flow.filter((s) => s !== 'bonjour')
+  const etapes: Step[] = flow.filter((s) => s !== 'bonjour' && s !== 'moments')
   const rang = etapes.indexOf(step) + 1
   const aller = (s: Step) => {
     if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
@@ -330,6 +420,8 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
   const pastel = step === 'bonjour' || step === 'connexion'
   const pied = ((): { label: string; ok: boolean; go: () => void; passer?: boolean } | null => {
     switch (step) {
+      case 'moments':
+        return { label: 'Continuer', ok: true, go: suivant }
       case 'prenom':
         return { label: 'Continuer', ok: !!prenom, go: suivant }
       case 'qui':
@@ -362,13 +454,15 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
             <button type="button" onClick={back} disabled={busy || checking} className="presse -ml-2 flex h-11 w-fit items-center gap-0.5 rounded-lg pr-2 text-sous font-bold disabled:opacity-60">
               <ChevronLeft size={21} strokeWidth={2.6} aria-hidden="true" /> {rang === 1 && onCancel ? 'Annuler' : 'Retour'}
             </button>
-            <p className="ob-etape-compte text-center text-note font-bold">Étape {rang} sur {etapes.length}</p>
+            {rang > 0 && <p className="ob-etape-compte text-center text-note font-bold">Étape {rang} sur {etapes.length}</p>}
           </div>
-          <div className="ob-traits" style={{ gridTemplateColumns: `repeat(${etapes.length}, 1fr)` }} aria-hidden="true">
-            {etapes.map((s, i) => (
-              <i key={s} className={i + 1 < rang ? 'fait' : i + 1 === rang ? 'ici' : ''} />
-            ))}
-          </div>
+          {rang > 0 && (
+            <div className="ob-traits" style={{ gridTemplateColumns: `repeat(${etapes.length}, 1fr)` }} aria-hidden="true">
+              {etapes.map((s, i) => (
+                <i key={s} className={i + 1 < rang ? 'fait' : i + 1 === rang ? 'ici' : ''} />
+              ))}
+            </div>
+          )}
         </div>
       )}
 
@@ -388,7 +482,7 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
                 <button
                   type="button"
                   className="ob-action ob-action-primaire"
-                  onClick={() => (tap(), setPath('creer'), aller('prenom'))}
+                  onClick={() => (tap(), setPath('creer'), aller('moments'))}
                 >
                   <span className="ob-action-icone"><HouseIcon size={21} aria-hidden="true" /></span>
                   <span className="min-w-0 flex-1">
@@ -416,6 +510,8 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
               </div>
             </main>
           )}
+
+          {step === 'moments' && <MurDesMoments />}
 
           {step === 'prenom' && (
             <form className="flex flex-1 flex-col" noValidate onSubmit={(e) => (e.preventDefault(), prenom && suivant())}>
