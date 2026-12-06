@@ -85,7 +85,9 @@ function PandaCoucou() {
   )
 }
 
-const PHOTOS_PROCHES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+// dans l'ordre d'Elisa (6 déc.) : le cœur avec les mains, la petite fille qui tire la langue, celle qui révise, le café,
+// l'ado entre ses parents, Noël, puis les autres au hasard
+const PHOTOS_PROCHES = [1, 2, 3, 4, 5, 6, 7, 8, 9]
 const photoProche = (n: number) => `./art/moments/proches/famille-${n}.webp`
 
 /** Le mur des moments (Elisa, 6 déc. : « T'as une idée pour une social proof ? » → « Oui ») : ce qu'on vit dans la
@@ -165,8 +167,8 @@ function MurDesMoments() {
     ))
   return (
     <main className="flex flex-1 flex-col pb-2">
-      {/* des proches d'Elisa, avec leur accord (6 déc. : « je veux aussi les photos », « Proches, d'accord ») : en ambiance,
-          sans prénom ni phrase qui laisserait croire qu'ils utilisent l'appli ; elles défilent doucement */}
+      {/* des photos de familles choisies par Elisa (6 déc.) : en ambiance, sans prénom ni phrase qui laisserait croire
+          qu'elles utilisent l'appli ; elles défilent doucement */}
       <div className="ob-photos" aria-hidden="true">
         <div className="ob-photos-defile">
           {[...PHOTOS_PROCHES, ...PHOTOS_PROCHES].map((n, i) => (
