@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import { strict as assert } from 'node:assert'
 import { loadTs } from './loadTs.mjs'
-const { SECOURS, UTILES, URGENCES, lienUrgence, libelleUrgence, lienPrevenir, messagePrevenir, messageDernierePosition, lienCarte, urgenceDuChemin } = await loadTs('src/lib/urgences.ts')
+const { SECOURS, UTILES, URGENCES, lienUrgence, libelleUrgence, lienPrevenir, messagePrevenir, messageDernierePosition, messageSms114, lienCarte, urgenceDuChemin } = await loadTs('src/lib/urgences.ts')
 const { numeroValable, afficherNational } = await loadTs('src/lib/telephone.ts')
 const { texteBan, textePhoton, coordonnees, phraseSms } = await loadTs('src/lib/adresseExacte.ts')
 const { enregistrerContact, retirerContact, roleContact, initiale, doublonDe, sousTitreContact, LIENS } = await loadTs('src/lib/contactsUrgence.ts')
@@ -16,9 +16,25 @@ test('les secours d’abord, le 112 en tête ; tous les numéros composables', (
 test('un appel, sauf le 114 qui ouvre Messages, l’adresse déjà écrite', () => {
   assert.equal(lienUrgence(SECOURS[1]), 'tel:15')
   const sms = SECOURS.find((u) => u.numero === '114')
-  assert.equal(lienUrgence(sms), 'sms:114')
+  assert.equal(lienUrgence(sms), `sms:114&body=${encodeURIComponent(messageSms114(null))}`)
   assert.equal(lienUrgence(sms, 'Mon adresse : 3 Rue des Lilas, 74000 Annecy. '), 'sms:114&body=Mon%20adresse%20%3A%203%20Rue%20des%20Lilas%2C%2074000%20Annecy.%20')
   assert.equal(lienUrgence(UTILES[0]), 'tel:0140054848')
+})
+
+test('le brouillon 114 existe sans position et contient les informations à compléter', () => {
+  const sans = messageSms114(null)
+  assert.match(sans, /Situation : /)
+  assert.match(sans, /Lieu .* : /)
+  assert.match(sans, /Étage \/ accès : /)
+  assert.match(sans, /Nom et âge de la victime : /)
+  assert.doesNotMatch(sans, /GPS/)
+  const avec = messageSms114({ adresse: '3 Rue des Lilas, 74000 Annecy', lat: 45.9029, lon: 6.1269 })
+  assert.match(avec, /3 Rue des Lilas, 74000 Annecy/)
+  assert.match(avec, /45\.90290, 6\.12690/)
+  assert.match(messageSms114({ adresse: null, lat: 0, lon: 0 }), /0\.00000, 0\.00000/)
+  const sms = SECOURS.find((u) => u.numero === '114')
+  assert.equal(decodeURIComponent(lienUrgence(sms, avec).split('&body=')[1]), avec)
+  assert.equal(lienUrgence(SECOURS[0], avec), 'tel:112')
 })
 
 test('ce que lit VoiceOver', () => {

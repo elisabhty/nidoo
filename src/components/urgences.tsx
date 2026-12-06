@@ -5,15 +5,15 @@
 // de confirmer avant de composer). Ma position et mes contacts restent sur ce téléphone.
 import { BellRing, BookOpen, BookUser, Check, ChevronDown, ChevronRight, Copy, FlaskConical, LoaderCircle, LocateFixed, MessageCircle, Phone, Plus, RefreshCw, Share, Siren, Users } from 'lucide-react'
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
-import { adresseExacte, coordonnees, phraseSms, type AdresseExacte } from '../lib/adresseExacte'
+import { adresseExacte, coordonnees, type AdresseExacte } from '../lib/adresseExacte'
 import { doublonDe, enregistrerContact, ecrireContacts, initiale, LIENS, lireContacts, MAX_CONTACTS, retirerContact, sousTitreContact, type ContactUrgence } from '../lib/contactsUrgence'
 import { endroitDe } from '../lib/endroits'
 import { select, success, tap } from '../lib/haptic'
 import { autorisation, ilYA, lirePosition, messagePosition } from '../lib/localisation'
-import { partagerTexte } from '../lib/share'
+import { copy, partagerTexte } from '../lib/share'
 import { useHome } from '../lib/store'
 import { afficherNational, lienAppel, lienMessage, memeNumero, numeroAvecDrapeau, numeroCanonique, numeroValable } from '../lib/telephone'
-import { DUREE_DERNIERE_POSITION_URGENCE, lienCarte, lienPrevenir, lienUrgence, libelleUrgence, messageDernierePosition, messagePrevenir, SECOURS, UTILES, type ModeUrgences, type Urgence } from '../lib/urgences'
+import { DUREE_DERNIERE_POSITION_URGENCE, lienCarte, lienPrevenir, lienUrgence, libelleUrgence, messageDernierePosition, messagePrevenir, messageSms114, SECOURS, UTILES, type ModeUrgences, type Urgence } from '../lib/urgences'
 import { partagerAuWidgetUrgences } from '../lib/urgencesWidget'
 import { pont } from '../lib/pont'
 import { ChampNumero } from './appeler'
@@ -192,6 +192,35 @@ function ListeNumeros({ liste, sms }: { liste: readonly Urgence[]; sms?: string 
         )
       })}
     </>
+  )
+}
+
+/** Le lien SMS peut laisser le corps vide sur Safari. La copie est indépendante de l'ouverture de Messages. */
+function CopierSms114({ texte }: { texte: string }) {
+  const [copie, setCopie] = useState<{ texte: string; ok: boolean } | null>(null)
+  const ok = copie?.texte === texte && copie.ok
+  const echec = copie?.texte === texte && !copie.ok
+  return (
+    <div className="border-t border-trait px-3.5 pb-3 pt-2">
+      <button
+        type="button"
+        onClick={async () => {
+          tap()
+          const fait = await copy(texte)
+          setCopie({ texte, ok: fait })
+        }}
+        className="presse flex min-h-11 items-center gap-2 rounded-full bg-teinte-doux px-3.5 text-sous font-bold text-teinte-fonce"
+      >
+        {ok ? <Check size={16} strokeWidth={2.4} aria-hidden="true" /> : <Copy size={16} strokeWidth={2.4} aria-hidden="true" />}
+        {ok ? 'Message copié' : 'Copier le message type'}
+      </button>
+      <p className="mt-1 text-note text-brume" role="status">
+        {ok ? 'Colle-le dans Messages si le SMS est vide, puis complète-le.' : echec ? 'Copie indisponible. Sélectionne le texte ci-dessous.' : 'Si le SMS est vide, copie ce modèle et complète-le dans Messages.'}
+      </p>
+      {echec && (
+        <textarea readOnly value={texte} rows={6} aria-label="Message type à copier" className="mt-2 w-full rounded-xl bg-doux p-3 text-note text-encre" onFocus={(event) => event.currentTarget.select()} />
+      )}
+    </div>
   )
 }
 
@@ -623,6 +652,7 @@ export function UrgencesSheet({ onClose, mode = 'tout' }: { onClose: () => void;
   const [depart] = useState<Fiche | null>(() => (mode === 'contact' || (mode === 'prevenir' && !contacts.length)) && contacts.length < MAX_CONTACTS ? { c: null, rang: contacts.length } : null)
   const principal = mode === 'prevenir' ? contacts[0] ?? null : null
   const adresse = adresseDe(ici)
+  const sms114 = messageSms114(ici ? { adresse, lat: ici.lat, lon: ici.lon } : null)
   const numeros = contacts.map((c) => c.numero)
   const messageActuel = messagePrevenir(ici ? { adresse, lat: ici.lat, lon: ici.lon } : null)
   const message = () => ancienne ? messageDernierePosition(ancienne) : messageActuel
@@ -636,7 +666,8 @@ export function UrgencesSheet({ onClose, mode = 'tout' }: { onClose: () => void;
     <>
       <h3 className="mb-2 mt-5 px-1 font-rond text-titre3">{appeler ? 'Les secours' : 'Appeler les secours'}</h3>
       <div className="groupe shadow-carte">
-        <ListeNumeros liste={SECOURS} sms={phraseSms(ici)} />
+        <ListeNumeros liste={SECOURS} sms={sms114} />
+        <CopierSms114 texte={sms114} />
       </div>
     </>
   )

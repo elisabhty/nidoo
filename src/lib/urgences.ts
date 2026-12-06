@@ -41,10 +41,27 @@ export const UTILES: readonly Urgence[] = [
 /** Tous les numéros (pour les vérifier). */
 export const URGENCES: readonly Urgence[] = [...SECOURS, ...UTILES]
 
-/** Le lien : un appel, ou Messages pour le 114 (avec, si on la connaît, l'adresse déjà écrite : « sms:114&body= »,
- *  la forme que comprend l'iPhone). */
+/** Un brouillon à vérifier et compléter, même sans accès à la géolocalisation.
+ *  Ne présume ni de la situation ni de l’identité de la victime. */
+export function messageSms114(ici: { adresse: string | null; lat: number; lon: number } | null): string {
+  const adresse = ici?.adresse?.trim()
+  const lignes = [
+    'J’ai besoin de secours.',
+    'Situation : ',
+    `Lieu (adresse à vérifier et compléter) : ${adresse ?? ''}`,
+    'Étage / accès : ',
+    'Nom et âge de la victime : ',
+  ]
+  if (ici && Number.isFinite(ici.lat) && Number.isFinite(ici.lon)) {
+    lignes.push(`Position GPS approximative : ${ici.lat.toFixed(5)}, ${ici.lon.toFixed(5)}`)
+  }
+  return lignes.join('\n')
+}
+
+/** Le lien ouvre Messages. Le corps est une tentative de préremplissage : Safari peut l’ignorer.
+ *  Le brouillon peut aussi être copié manuellement depuis la feuille Urgences. */
 export const lienUrgence = (u: Urgence, texte?: string | null) =>
-  u.sms ? `${lienMessage(u.numero)}${texte ? `&body=${encodeURIComponent(texte)}` : ''}` : lienAppel(u.numero)
+  u.sms ? `${lienMessage(u.numero)}&body=${encodeURIComponent(texte || messageSms114(null))}` : lienAppel(u.numero)
 
 /** Ce que VoiceOver lit : « Appeler le 15, SAMU : urgence médicale ». */
 export function libelleUrgence(u: Urgence, affiche: string): string {
