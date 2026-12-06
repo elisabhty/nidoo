@@ -1,6 +1,6 @@
 // « Urgences » (Elisa, 3 déc.) : un petit bouton en haut de la Carte, toujours là sans défiler, qui ouvre une feuille.
 // Dans l'ordre : ma position (l'adresse entière, à dire aux secours, à copier ou à partager) ; les secours, le 112 en
-// tête ; mes contacts d'urgence et « Prévenir mes proches » (Messages s'ouvre, le message et ma position déjà écrits,
+// tête ; mes contacts d'urgence et « Prévenir mes contacts » (Messages s'ouvre, le message et ma position déjà écrits,
 // rien ne part tout seul) ; les autres numéros utiles, repliés. Chaque numéro appelle d'un toucher (l'iPhone demande
 // de confirmer avant de composer). Ma position et mes contacts restent sur ce téléphone.
 import { BellRing, BookOpen, BookUser, Check, ChevronDown, ChevronRight, Copy, FlaskConical, LoaderCircle, LocateFixed, MessageCircle, Phone, Plus, RefreshCw, Share, Siren, Users } from 'lucide-react'
@@ -505,22 +505,26 @@ function MesContacts({ contacts, ouvrir, titre = true, enTete = false }: { conta
                   <span className="block break-words text-corps font-semibold">{c.nom}</span>
                   <span className="block text-note text-brume">{sousTitreContact(c, i)}</span>
                 </span>
-                <a href={lienMessage(c.numero)} onClick={() => tap()} aria-label={`Écrire un message à ${c.nom}`} className="presse grid h-11 w-10 shrink-0 place-items-center text-teinte">
-                  <MessageCircle size={20} strokeWidth={2.4} aria-hidden="true" />
-                </a>
-                <a href={lienAppel(c.numero)} onClick={() => tap()} aria-label={`Appeler ${c.nom}`} className="presse mr-2 grid h-11 w-10 shrink-0 place-items-center text-vert-fonce">
-                  <Phone size={20} strokeWidth={2.4} aria-hidden="true" />
-                </a>
+                <div className="mr-3.5 flex shrink-0 items-center gap-2">
+                  <a href={lienMessage(c.numero)} onClick={() => tap()} aria-label={`Écrire un message à ${c.nom}`} className="presse grid h-11 w-11 shrink-0 place-items-center rounded-full bg-teinte-doux text-teinte-fonce">
+                    <MessageCircle size={19} strokeWidth={2.4} aria-hidden="true" />
+                  </a>
+                  <a href={lienAppel(c.numero)} onClick={() => tap()} aria-label={`Appeler ${c.nom}`} className="presse grid h-11 w-11 shrink-0 place-items-center rounded-full bg-vert-doux text-vert-fonce">
+                    <Phone size={19} strokeWidth={2.4} aria-hidden="true" />
+                  </a>
+                </div>
               </>
             )}
           </div>
         ))}
         {contacts.length < MAX_CONTACTS ? (
           <button type="button" onClick={() => (tap(), ouvrir({ c: null, rang: contacts.length }))} className="presse-ligne flex min-h-[52px] w-full items-center gap-2.5 px-3.5 text-left text-corps font-semibold text-teinte-fonce">
-            <Plus size={19} strokeWidth={2.6} aria-hidden="true" /> Ajouter un contact
+            <Plus size={19} strokeWidth={2.6} className="shrink-0" aria-hidden="true" />
+            <span className="min-w-0 flex-1">Ajouter un contact</span>
+            <span className="shrink-0 text-note font-medium tabular-nums text-brume" aria-label={`${contacts.length} sur ${MAX_CONTACTS} contacts enregistrés`}>{contacts.length}/{MAX_CONTACTS}</span>
           </button>
         ) : (
-          <p className="px-3.5 py-3 text-note text-brume">Cinq contacts au plus.</p>
+          <p className="flex items-center justify-between gap-2 px-3.5 py-3 text-note text-brume">Nombre maximal de contacts atteint. <span className="shrink-0 tabular-nums">{contacts.length}/{MAX_CONTACTS}</span></p>
         )}
       </div>
       {!contacts.length && titre && <p className="mt-1.5 px-1 text-note text-brume">Les personnes à prévenir d’un toucher. Elles restent sur ce téléphone.</p>}
@@ -599,6 +603,50 @@ function PrevenirAuto({ contact, etat, lien }: { contact: ContactUrgence; etat: 
   )
 }
 
+/** Un récapitulatif dans la même feuille, avant d'ouvrir Messages ; rien ne part automatiquement. */
+function PrevenirContacts({ contacts, brouillon, lien }: { contacts: ContactUrgence[]; brouillon: string; lien: () => string }) {
+  const [ouvert, setOuvert] = useState(false)
+  const bouton = useRef<HTMLButtonElement>(null)
+  const titre = useRef<HTMLHeadingElement>(null)
+  const aOuvert = useRef(false)
+  const id = useId()
+  useLayoutEffect(() => {
+    if (ouvert) {
+      aOuvert.current = true
+      titre.current?.focus({ preventScroll: true })
+      titre.current?.scrollIntoView({ block: 'nearest' })
+    } else if (aOuvert.current) {
+      bouton.current?.focus({ preventScroll: true })
+    }
+  }, [ouvert])
+  return (
+    <div className="mt-3">
+      {!ouvert ? (
+        <button ref={bouton} type="button" onClick={() => (tap(), setOuvert(true))} className="presse ios-primary flex min-h-[52px] w-full items-center justify-center gap-2 rounded-full px-3 text-corps font-bold text-white">
+          <BellRing size={19} strokeWidth={2.4} aria-hidden="true" className="shrink-0" /> Prévenir mes contacts
+        </button>
+      ) : (
+        <section aria-labelledby={id} className="groupe p-4 shadow-carte anim-entre">
+          <h3 id={id} ref={titre} tabIndex={-1} className="text-corps font-bold outline-none">Prévenir mes contacts</h3>
+          <p className="mt-2 text-note text-brume">Destinataires ({contacts.length})</p>
+          <p className="break-words text-sous font-semibold text-encre">{contacts.map((c) => c.nom).join(', ')}</p>
+          <p className="mt-3 text-note text-brume">Message prévu</p>
+          <p className="mt-1 rounded-2xl bg-doux p-3 text-sous text-encre [overflow-wrap:anywhere]">{brouillon}</p>
+          <p className="mt-2 text-note text-brume">Tu pourras vérifier le SMS avant de l’envoyer.</p>
+          <a href={lien()} onClick={(event) => {
+            // Vérifier de nouveau l'expiration de la dernière position, même après une suspension.
+            event.currentTarget.setAttribute('href', lien())
+            tap()
+          }} className="presse ios-primary mt-3 flex min-h-[48px] w-full items-center justify-center gap-2 rounded-full px-3 text-sous font-bold text-white">
+            <MessageCircle size={18} strokeWidth={2.4} aria-hidden="true" /> Ouvrir Messages
+          </a>
+          <button type="button" onClick={() => (tap(), setOuvert(false))} className="presse mt-1 flex min-h-11 w-full items-center justify-center text-sous font-semibold text-brume">Annuler</button>
+        </section>
+      )}
+    </div>
+  )
+}
+
 /** La feuille « Urgences » (le bouton de la Carte : tout), ou ce que le widget demande (Elisa, 3 déc.) : « Qui appeler ? »
  *  (mes contacts d'abord, puis les secours, et ma position à leur dire), le message prêt pour mon contact principal,
  *  ou le formulaire d'un contact quand je n'en ai pas encore. */
@@ -628,8 +676,6 @@ export function UrgencesSheet({ onClose, mode = 'tout' }: { onClose: () => void;
   const messageActuel = messagePrevenir(ici ? { adresse, lat: ici.lat, lon: ici.lon } : null)
   const message = () => ancienne ? messageDernierePosition(ancienne) : messageActuel
   const brouillon = message()
-  const avecDernierePosition = brouillon !== messageActuel
-  const prevenir = lienPrevenir(numeros, brouillon)
   const appeler = mode === 'appeler'
 
   const maPosition = <MaPositionActuelle ici={ici} setIci={setIci} etat={etat} setEtat={setEtat} />
@@ -642,18 +688,7 @@ export function UrgencesSheet({ onClose, mode = 'tout' }: { onClose: () => void;
     </>
   )
   const prevenirTous = contacts.length > 0 && (
-    <a
-      href={prevenir}
-      onClick={(event) => {
-        // Le délai peut être dépassé si iOS a suspendu les minuteurs en arrière-plan.
-        event.currentTarget.setAttribute('href', lienPrevenir(numeros, message()))
-        tap()
-      }}
-      aria-label={`Prévenir mes proches : un message à ${contacts.map((c) => c.nom).join(', ')}${ici ? ', avec ma position' : avecDernierePosition ? ', avec ma dernière position connue' : ''}`}
-      className="presse ios-primary mt-3 flex min-h-[52px] w-full items-center justify-center gap-2 rounded-full text-corps font-bold text-white"
-    >
-      <BellRing size={19} strokeWidth={2.4} aria-hidden="true" /> Prévenir mes proches
-    </a>
+    <PrevenirContacts contacts={contacts} brouillon={brouillon} lien={() => lienPrevenir(numeros, message())} />
   )
   return (
     <FeuilleContacts titre={appeler ? 'Qui appeler ?' : 'Urgences'} onClose={onClose} contacts={contacts} setContacts={setContacts} depart={depart}>
@@ -679,7 +714,7 @@ export function UrgencesSheet({ onClose, mode = 'tout' }: { onClose: () => void;
           )}
           <AutresNumeros />
           {/* sur deux lignes équilibrées (plus de « pas. » seul à la ligne), « 24 h/24 » jamais coupé */}
-          <p className="mt-4 px-3 pb-2 text-center text-note text-brume" style={{ textWrap: 'balance' }}>Les secours sont gratuits, <span className="whitespace-nowrap">24 h/24</span>. NIDOO ne les remplace pas.</p>
+          <p className="mt-4 px-3 pb-2 text-center text-note leading-relaxed text-brume" style={{ textWrap: 'balance' }}>Les secours sont gratuits, <span className="whitespace-nowrap">24 h/24</span>. NIDOO ne les remplace pas.</p>
         </>
       )}
     </FeuilleContacts>
