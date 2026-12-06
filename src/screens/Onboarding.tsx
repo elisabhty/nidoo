@@ -85,6 +85,9 @@ function PandaCoucou() {
   )
 }
 
+const PHOTOS_PROCHES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+const photoProche = (n: number) => `./art/moments/proches/famille-${n}.webp`
+
 /** Le mur des moments (Elisa, 6 déc. : « T'as une idée pour une social proof ? » → « Oui ») : ce qu'on vit dans la
  *  maison, en vraies scènes de l'appli, avec Panda dans chaque case. Pas de photos d'inconnus ni d'avis inventés : les
  *  vrais avis et les vrais chiffres viendront ici quand ils existeront. */
@@ -161,10 +164,21 @@ function MurDesMoments() {
       </li>
     ))
   return (
-    <main className="flex flex-1 flex-col pb-2 pt-1">
+    <main className="flex flex-1 flex-col pb-2">
+      {/* des proches d'Elisa, avec leur accord (6 déc. : « je veux aussi les photos », « Proches, d'accord ») : en ambiance,
+          sans prénom ni phrase qui laisserait croire qu'ils utilisent l'appli ; elles défilent doucement */}
+      <div className="ob-photos" aria-hidden="true">
+        <div className="ob-photos-defile">
+          {[...PHOTOS_PROCHES, ...PHOTOS_PROCHES].map((n, i) => (
+            <span key={i} className="ob-photo" style={{ ['--r' as string]: `${[-4, 3, -2, 4, -3, 2][i % 6]}deg` }}>
+              <img src={photoProche(n)} alt="" draggable={false} />
+            </span>
+          ))}
+        </div>
+      </div>
       <Titre avant="Chaque jour, des " mot="moments" apres=" à partager" />
-      <p className="ob-sous mx-auto mt-2 max-w-[330px] text-center">Toute la famille se retrouve dans la maison, même de loin</p>
-      <div className="mt-5 grid grid-cols-2 gap-3">
+      <p className="ob-sous mx-auto mt-2 max-w-[330px] text-center">Toute la famille réunie, même de loin</p>
+      <div className="mt-4 grid grid-cols-2 gap-3">
         <ul className="flex flex-col gap-3">{colonne(cases.filter((_, i) => i % 2 === 0), 0)}</ul>
         <ul className="mt-6 flex flex-col gap-3">{colonne(cases.filter((_, i) => i % 2 === 1), 1)}</ul>
       </div>
@@ -265,7 +279,10 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
 
   // Les images de l'accueil, chargées d'avance : chaque écran arrive entier (pas de panda ni de figurine qui apparaît après).
   useEffect(() => {
-    for (const h of ['heureux', 'motive', 'amour', 'fete']) new Image().src = PANDA(h)
+    for (const h of ['heureux', 'motive', 'amour', 'fete', 'rire']) new Image().src = PANDA(h)
+    // le mur des moments, juste après : ses photos et ses Panda
+    for (const n of PHOTOS_PROCHES) new Image().src = photoProche(n)
+    for (const a of ['photo', 'anniv', 'regal']) new Image().src = `./art/moments/panda-${a}.webp`
     for (const id of new Set(Object.values(TETES).flat())) new Image().src = `./art/persos/${id}.webp`
   }, [])
   // …et les figurines qui ressemblent le plus à ce qu'on vient de dire
