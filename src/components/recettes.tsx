@@ -1,4 +1,4 @@
-import { Baby, BellRing, Bookmark, Check, CheckCheck, ChefHat, ChevronDown, ChevronLeft, ChevronRight, CircleAlert, Clock, Flame, Hourglass, ListChecks, ListOrdered, Minus, Pause, Play, Plus, Search, SlidersHorizontal, Split, Timer, UserPlus, Users, Volume2, VolumeX, X } from 'lucide-react'
+import { Baby, BellRing, Bookmark, Check, CheckCheck, ChefHat, ChevronDown, ChevronLeft, ChevronRight, CircleAlert, Clock, Flame, Hourglass, ListChecks, ListOrdered, Minus, Pause, Play, Plus, Search, SlidersHorizontal, Sparkles, Split, Timer, UserPlus, Users, Volume2, VolumeX, X } from 'lucide-react'
 import { Fragment, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { choc, select, success, tap } from '../lib/haptic'
 import { lookOf } from '../lib/look'
@@ -39,24 +39,26 @@ function avecTemps(texte: string) {
 /** Le bouton du minuteur (Elisa, 2 déc. : « on voit pas que c'est un bouton ») : une vraie pastille blanche cerclée,
  *  avec son rond violet ▶ à gauche. Au toucher : le bouton s'enfonce, une onde part du rond, l'anneau se dessine
  *  puis se vide au fil des secondes. */
-const BOUTON_MINUTEUR_FOND =
-  'inline-flex shrink-0 items-center rounded-full bg-carte font-bold text-encre shadow-[0_0_0_1.5px_rgba(104,66,206,0.22),0_2px_8px_rgba(80,50,130,0.10)] transition-transform duration-150 active:scale-[0.93]'
-const BOUTON_MINUTEUR = `${BOUTON_MINUTEUR_FOND} h-10 gap-2 pl-1.5 text-note`
+const BOUTON_MINUTEUR_FORME = 'inline-flex shrink-0 items-center rounded-full font-bold text-encre transition-transform duration-150 active:scale-[0.93]'
+const BOUTON_MINUTEUR_FOND = `${BOUTON_MINUTEUR_FORME} bg-carte shadow-[0_0_0_1.5px_rgba(104,66,206,0.22),0_2px_8px_rgba(80,50,130,0.10)]`
+/** en pause : la pastille passe en gris, elle attend qu'on la relance */
+const BOUTON_MINUTEUR_GRIS = `${BOUTON_MINUTEUR_FORME} bg-neutre shadow-[0_0_0_1.5px_rgba(60,56,82,0.10)]`
+const TAILLE_MINUTEUR = 'h-10 gap-2 pl-1.5 text-note'
 /** en mode cuisine, les doigts sont mouillés et le téléphone est loin : le même bouton, en plus gros */
-const BOUTON_MINUTEUR_GRAND = `${BOUTON_MINUTEUR_FOND} h-12 gap-2.5 pl-2 text-sous`
+const TAILLE_MINUTEUR_GRAND = 'h-12 gap-2.5 pl-2 text-sous'
 function AnneauMinuteur({ part, enPause, grand = false }: { part: number; enPause: boolean; grand?: boolean }) {
   const R = 11.5
   const C = 2 * Math.PI * R
   return (
     <span className={`relative flex shrink-0 items-center justify-center ${grand ? 'h-8 w-8' : 'h-7 w-7'}`} aria-hidden="true">
       <svg viewBox="0 0 28 28" className="absolute inset-0 h-full w-full -rotate-90">
-        <circle cx="14" cy="14" r={R} fill="#F4F1FC" stroke="#E6E0F7" strokeWidth="3" />
+        <circle cx="14" cy="14" r={R} fill={enPause ? '#EEEDF2' : '#F4F1FC'} stroke={enPause ? '#DDDAE4' : '#E6E0F7'} strokeWidth="3" />
         <circle
           cx="14"
           cy="14"
           r={R}
           fill="none"
-          stroke="#6840CC"
+          stroke={enPause ? '#9D98AE' : '#6840CC'}
           strokeWidth="3"
           strokeLinecap="round"
           strokeDasharray={C}
@@ -65,12 +67,13 @@ function AnneauMinuteur({ part, enPause, grand = false }: { part: number; enPaus
           style={{ ['--c' as string]: String(C), transition: enPause ? 'stroke-dashoffset 0.3s ease-out' : 'stroke-dashoffset 1s linear' }}
         />
       </svg>
-      {enPause ? <Play size={grand ? 13 : 11} strokeWidth={3} className="relative ml-px fill-teinte text-teinte" /> : <Pause size={grand ? 13 : 11} strokeWidth={3} className="relative fill-teinte text-teinte" />}
+      {enPause ? <Play size={grand ? 13 : 11} strokeWidth={3} className="relative ml-px fill-encre/70 text-encre/70" /> : <Pause size={grand ? 13 : 11} strokeWidth={3} className="relative fill-teinte text-teinte" />}
     </span>
   )
 }
 function PastilleMinuteur({ cle, attente, titre, compact = false, grand = false }: { cle: string; attente: Attente; titre: string; compact?: boolean; grand?: boolean }) {
-  const bouton = grand ? BOUTON_MINUTEUR_GRAND : BOUTON_MINUTEUR
+  const taille = grand ? TAILLE_MINUTEUR_GRAND : TAILLE_MINUTEUR
+  const bouton = `${BOUTON_MINUTEUR_FOND} ${taille}`
   const rond = grand ? 'h-8 w-8' : 'h-7 w-7'
   const fin = grand ? 'pr-5' : 'pr-4'
   const m = useMinuteur(cle)
@@ -110,14 +113,26 @@ function PastilleMinuteur({ cle, attente, titre, compact = false, grand = false 
           type="button"
           onClick={() => (select(), enPause ? reprendre(cle, titre, annonce) : mettreEnPause(cle))}
           aria-label={`${chrono(reste)} restantes. ${enPause ? 'Reprendre le minuteur' : 'Mettre le minuteur en pause'}`}
-          className={`minuteur-entre ${bouton} tabular-nums ${compact ? 'pr-3.5' : fin}`}
+          className={`minuteur-entre ${enPause ? `${BOUTON_MINUTEUR_GRIS} ${taille.replace('gap-2.5', 'gap-2')}` : bouton} tabular-nums ${compact || enPause ? 'pr-3.5' : fin}`}
         >
           <AnneauMinuteur part={Math.max(0, reste / m.total)} enPause={enPause} grand={grand} />
-          <span aria-live="off">{chrono(reste)}</span>
-          {!compact && <span className="font-semibold text-brume">· {enPause ? 'Reprendre' : 'Pause'}</span>}
+          {/* en cours : le temps seul, l'anneau ⏸ dit ce que fait le toucher ; en pause : la pastille grise ▶ « Reprendre »,
+              le temps en petit dessous (une relecture UX, 6 déc. : « · Pause » se lisait comme un état, pas comme un bouton) */}
+          {enPause && !compact ? (
+            <span className="flex flex-col items-start text-left leading-none">
+              <span>Reprendre</span>
+              <span aria-live="off" className={`mt-1 font-semibold text-brume ${grand ? 'text-note' : 'text-mini'}`}>
+                {chrono(reste)}
+              </span>
+            </span>
+          ) : (
+            <span aria-live="off" className={enPause ? 'text-brume' : undefined}>
+              {chrono(reste)}
+            </span>
+          )}
         </button>
         {enPause && (
-          <button type="button" onClick={() => (tap(), arreter(cle))} aria-label="Arrêter le minuteur" className={`flex items-center justify-center rounded-full bg-carte text-brume shadow-[0_0_0_1.5px_rgba(60,56,82,0.12)] transition-transform duration-150 active:scale-[0.9] ${grand ? 'h-12 w-12' : 'h-10 w-10'}`}>
+          <button type="button" onClick={() => (tap(), arreter(cle))} aria-label="Arrêter le minuteur" className={`flex items-center justify-center rounded-full bg-carte text-brume shadow-[0_0_0_1.5px_rgba(60,56,82,0.12)] transition-transform duration-150 active:scale-[0.9] ${grand ? 'h-11 w-11' : 'h-10 w-10'}`}>
             <X size={grand ? 17 : 15} strokeWidth={2.8} />
           </button>
         )}
@@ -183,6 +198,7 @@ function Repli({ titre, children, bouton, chevron = 14, enLigne = false }: { tit
  *  l'ingrédient en plus aux courses. La prudence (moules, manioc, raisin des petits) passe en rose. */
 function CarteAstuce({ astuce, aide, grand = false, delai = 0 }: { astuce: Astuce; aide: AideCourses; grand?: boolean; delai?: number }) {
   const prudence = astuce.cat === 'securite'
+  if (grand) return <BadgeAstuce astuce={astuce} aide={aide} delai={delai} />
   return (
     <div
       role="note"
@@ -215,6 +231,43 @@ function CarteAstuce({ astuce, aide, grand = false, delai = 0 }: { astuce: Astuc
           )}
         </div>
       </Repli>
+    </div>
+  )
+}
+/** En mode cuisine (une relecture UX, 6 déc. : « transformer “Le petit + Nidoo” en un badge plus compact ») : une
+ *  pastille ✨ à la taille de son texte ; un toucher ouvre l'astuce dessous, dans sa carte miel (rose pour la prudence). */
+function BadgeAstuce({ astuce, aide, delai = 0 }: { astuce: Astuce; aide: AideCourses; delai?: number }) {
+  const prudence = astuce.cat === 'securite'
+  const [ouvert, setOuvert] = useState(false)
+  const id = useId()
+  const fond = prudence ? 'bg-[#FDEFEF]' : 'bg-[#FFF5E2]'
+  return (
+    <div role="note" aria-label={prudence ? 'Prudence' : 'Astuce'} className="astuce-entre" style={delai ? { animationDelay: `${delai}ms` } : undefined}>
+      <button
+        type="button"
+        aria-expanded={ouvert}
+        aria-controls={id}
+        onClick={() => (tap(), setOuvert((o) => !o))}
+        className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-full pl-3 pr-3 text-note font-bold transition-transform duration-150 active:scale-[0.95] ${fond} ${prudence ? 'text-[#A3322B]' : 'text-[#8A5200]'}`}
+      >
+        {prudence ? <CircleAlert size={16} strokeWidth={2.6} className="astuce-emoji shrink-0 text-[#D9534F]" aria-hidden="true" /> : <Sparkles size={16} strokeWidth={2.4} className="astuce-emoji shrink-0 fill-[#F6C766] text-[#E9A23B]" aria-hidden="true" />}
+        {prudence ? 'Sécurité' : 'Le petit + Nidoo'}
+        <ChevronDown size={16} strokeWidth={2.8} className={`shrink-0 transition-transform duration-300 ${ouvert ? 'rotate-180' : ''}`} aria-hidden="true" />
+      </button>
+      <Volet ouvert={ouvert}>
+        <div id={id} className="pt-2">
+          <div className={`rounded-[16px] px-4 py-3.5 ${fond}`}>
+            <p className="text-[19px] leading-snug text-encre">{avecTemps(astuce.texte)}</p>
+            {astuce.ajouts.length > 0 && (
+              <div className="mt-3 flex flex-wrap gap-1.5">
+                {astuce.ajouts.map((a) => (
+                  <AjoutAstuce key={a} nom={a} aide={aide} grand />
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      </Volet>
     </div>
   )
 }
@@ -477,14 +530,16 @@ const FEU: Record<Feu, { n: number; label: string; court: string }> = {
   moyen: { n: 2, label: 'Feu moyen', court: 'moyen' },
   vif: { n: 3, label: 'Feu vif', court: 'vif' },
 }
-function JaugeFeu({ feux, grand = false, eteint = false }: { feux: Feu[]; grand?: boolean; eteint?: boolean }) {
-  const taille = grand ? 18 : 12
+/** `nu` : dans la barre de cuisson du mode cuisine, sans sa pastille pêche (la barre fait déjà le cadre), pour que
+ *  le feu et le minuteur tiennent sur une ligne, même en pause */
+function JaugeFeu({ feux, grand = false, eteint = false, nu = false }: { feux: Feu[]; grand?: boolean; eteint?: boolean; nu?: boolean }) {
+  const taille = nu ? 15 : grand ? 18 : 12
   return (
     <span className={`inline-flex items-center gap-1.5 transition-opacity duration-300 ${eteint ? 'opacity-45' : ''}`} role="img" aria-label={feux.map((f, k) => (k ? `puis ${FEU[f].court}` : FEU[f].label)).join(', ')}>
       {feux.map((f, k) => (
         <span key={k} className="inline-flex items-center gap-1.5">
           {k > 0 && <ChevronRight size={grand ? 16 : 12} strokeWidth={2.8} className="text-[#D9B9A6]" aria-hidden="true" />}
-          <span className={`inline-flex items-center rounded-full bg-[#FFF1E8] ${grand ? 'gap-2 px-3.5 py-2' : 'gap-1.5 px-2.5 py-1'}`}>
+          <span className={`inline-flex items-center rounded-full ${nu ? 'gap-1.5 py-1' : `bg-[#FFF1E8] ${grand ? 'gap-2 px-3.5 py-2' : 'gap-1.5 px-2.5 py-1'}`}`}>
             <span className="flex items-end gap-px" aria-hidden="true">
               {[1, 2, 3].map((n) => {
                 const on = n <= FEU[f].n && !eteint
@@ -500,7 +555,7 @@ function JaugeFeu({ feux, grand = false, eteint = false }: { feux: Feu[]; grand?
                 )
               })}
             </span>
-            <span className={`${grand ? 'text-sous' : 'text-mini'} font-bold text-[#B4471A]`}>{k ? FEU[f].court : FEU[f].label}</span>
+            <span className={`${nu ? 'text-note' : grand ? 'text-sous' : 'text-mini'} font-bold text-[#B4471A]`}>{k ? FEU[f].court : FEU[f].label}</span>
           </span>
         </span>
       ))}
@@ -885,7 +940,7 @@ function PlanCuisine({ recette, prep, blocs, numeros, page, faites, lignes, pers
 
 /** les tailles du texte d'une étape en mode cuisine, de la plus grande à la plus petite : on garde la plus grande qui
  *  tient à l'écran (le téléphone est posé plus loin, les mains sont prises : plus c'est gros, mieux c'est) */
-const TAILLES_CUISINE = [32, 30, 28, 26, 24]
+const TAILLES_CUISINE = [32, 30, 28, 26, 24, 22]
 /** la plus grande permise selon la largeur : sur un petit iPhone, 32 px ne laisserait que trois mots par ligne */
 const tailleMaxCuisine = (largeur: number) => (largeur >= 420 ? 32 : largeur >= 385 ? 30 : 28)
 
@@ -1054,6 +1109,8 @@ function ModeCuisine({ recette, prep, lignes, personnes, faites, cocher, bascule
   // il reste à lire sous le bas de l'écran : un fondu et une petite flèche le disent
   // (et quand c'est toute une étape qui attend plus bas, son numéro)
   const [encore, setEncore] = useState<boolean | number>(false)
+  // et en haut, une fois la page défilée : le texte s'efface sous l'en-tête au lieu d'y être coupé net (la relecture du 6 déc.)
+  const [dessous, setDessous] = useState(false)
   const etapeCachee = () => {
     const z = zone.current
     if (!z) return undefined
@@ -1063,6 +1120,7 @@ function ModeCuisine({ recette, prep, lignes, personnes, faites, cocher, bascule
   const voir = () => {
     const z = zone.current
     if (!z) return
+    setDessous(z.scrollTop > 6)
     if (z.scrollHeight - z.scrollTop - z.clientHeight <= 12) return setEncore(false)
     setEncore(Number(etapeCachee()?.dataset.etape) || true)
   }
@@ -1114,7 +1172,8 @@ function ModeCuisine({ recette, prep, lignes, personnes, faites, cocher, bascule
           <span className="block truncate text-note font-semibold text-brume">{titre}</span>
           <span key={page} className="anim-pop inline-flex items-center gap-1 text-sous font-bold">
             {libelle}
-            <ChevronDown size={15} strokeWidth={3} className="text-pale" aria-hidden="true" />
+            {/* une liste (la relecture du 6 déc.) : la flèche faisait croire à un menu déroulant */}
+            <ListOrdered size={16} strokeWidth={2.6} className="ml-0.5 text-teinte" aria-hidden="true" />
           </span>
         </button>
         {peutParler ? (
@@ -1216,7 +1275,7 @@ function ModeCuisine({ recette, prep, lignes, personnes, faites, cocher, bascule
           <div
             ref={feuille}
             key={page}
-            className={`flex min-h-full flex-col px-6 ${pauseSeule || page >= blocs.length ? 'justify-center py-6' : 'justify-start pb-6 pt-5'} ${dx ? '' : sens > 0 ? 'cuisine-suivante' : 'cuisine-precedente'}`}
+            className={`flex min-h-full flex-col px-5 ${pauseSeule || page >= blocs.length ? 'justify-center py-6' : 'justify-start pb-6 pt-5'} ${dx ? '' : sens > 0 ? 'cuisine-suivante' : 'cuisine-precedente'}`}
             style={{ transform: dx ? `translateX(${dx}px)` : undefined, transition: dx ? 'none' : 'transform 0.3s var(--ressort)' }}
             aria-live="polite"
           >
@@ -1281,7 +1340,10 @@ function ModeCuisine({ recette, prep, lignes, personnes, faites, cocher, bascule
               // en petit (un toucher la rouvre).
               (() => {
                 const pendant = pendantDe(prep, b!)
-                const etape = (i: number, n: number, liste: number[], carte: boolean) => {
+                // l'étape à faire : une grande carte blanche, son numéro plein ; ce qui se fait pendant ce temps-là : plus
+                // discret, dans un cadre en pointillés (la relecture du 6 déc.). Les quantités côte à côte, puis l'astuce,
+                // et en bas de la carte la barre du feu et du minuteur.
+                const etape = (i: number, principale: boolean) => {
                   const faite = faites.includes(i)
                   const passee = faite && !toutFait
                   const a = prep.attentes[i]
@@ -1290,36 +1352,41 @@ function ModeCuisine({ recette, prep, lignes, personnes, faites, cocher, bascule
                   const feux = prep.feux[i]
                   const ings = ingredients.get(i) ?? []
                   const tips = astuces.filter((x) => x.etape === i)
+                  const rond = faite ? `bg-teinte text-white ${touche === i ? 'coche-saut' : ''}` : principale ? 'bg-teinte text-white shadow-[0_3px_8px_-2px_rgba(104,66,206,0.5)]' : 'bg-carte text-teinte-fonce shadow-[inset_0_0_0_2px_rgba(104,66,206,0.32)]'
                   return (
-                    <div key={i} data-etape={numeros[i] || undefined} className="relative flex items-start gap-3.5">
-                      {n < liste.length - 1 && <span className="absolute -bottom-[22px] left-[18px] top-[44px] w-0.5 rounded-full bg-[#E3DFEB]" aria-hidden="true" />}
-                      <button
-                        type="button"
-                        aria-pressed={faite}
-                        aria-label={numeros[i] ? `Étape ${numeros[i]} faite` : 'Étape faite'}
-                        onClick={() => (setTouche(i), setDeplies((d) => d.filter((x) => x !== i)), basculer(i))}
-                        className="relative z-10 shrink-0 rounded-full transition-transform duration-150 active:scale-[0.88]"
-                        data-calme
-                      >
-                        <span key={String(faite)} className={`flex h-[38px] w-[38px] items-center justify-center rounded-full text-sous font-extrabold tabular-nums transition-colors duration-200 ${faite ? `bg-teinte text-white ${touche === i ? 'coche-saut' : ''}` : carte ? 'bg-neutre text-encre' : 'bg-carte text-encre shadow-carte'}`}>
-                          {faite ? <Check size={16} strokeWidth={3.2} /> : numeros[i] || EMOJI_ATTENTE[a?.genre ?? 'cuit']}
-                        </span>
-                      </button>
-                      <div className="min-w-0 flex-1">
-                        {replie ? (
-                          <button type="button" onClick={() => (tap(), setDeplies((d) => [...d, i]))} aria-label={`${prep.etapes[i]} Afficher l’étape en entier`} className="presse block w-full pt-[7px] text-left text-sous leading-snug text-pale">
-                            {avecTemps(prep.etapes[i])}
-                          </button>
-                        ) : (
-                          <p className={`cuisine-texte pt-px transition-colors duration-300 ${passee ? 'text-pale' : 'text-encre'}`}>{avecTemps(prep.etapes[i])}</p>
-                        )}
-                        <Volet ouvert={!replie} deborde={6}>
+                    <div key={i} data-etape={numeros[i] || undefined} className={principale ? 'rounded-[24px] bg-carte px-4 pb-2.5 pt-3.5 shadow-carte' : ''}>
+                      <div className="flex items-start gap-3">
+                        <button
+                          type="button"
+                          aria-pressed={faite}
+                          aria-label={numeros[i] ? `Étape ${numeros[i]} faite` : 'Étape faite'}
+                          onClick={() => (setTouche(i), setDeplies((d) => d.filter((x) => x !== i)), basculer(i))}
+                          className="relative z-10 -ml-0.5 mt-0.5 shrink-0 rounded-full transition-transform duration-150 active:scale-[0.88]"
+                          data-calme
+                        >
+                          <span key={String(faite)} className={`flex h-9 w-9 items-center justify-center rounded-full text-sous font-extrabold tabular-nums transition-colors duration-200 ${rond}`}>
+                            {faite ? <Check size={16} strokeWidth={3.2} /> : numeros[i] || EMOJI_ATTENTE[a?.genre ?? 'cuit']}
+                          </span>
+                        </button>
+                        <div className="min-w-0 flex-1">
+                          {replie ? (
+                            <button type="button" onClick={() => (tap(), setDeplies((d) => [...d, i]))} aria-label={`${prep.etapes[i]} Afficher l’étape en entier`} className="presse block w-full pt-[7px] text-left text-sous leading-snug text-pale">
+                              {avecTemps(prep.etapes[i])}
+                            </button>
+                          ) : (
+                            <p className={`cuisine-texte ${principale ? '' : 'cuisine-texte-second'} transition-colors duration-300 ${passee ? 'text-pale' : 'text-encre'}`}>{avecTemps(prep.etapes[i])}</p>
+                          )}
+                        </div>
+                      </div>
+                      <Volet ouvert={!replie} deborde={6}>
+                        {/* un peu de marge en bas : l'ombre du minuteur n'est pas coupée par le volet */}
+                        <div className="pb-1.5">
                           {ings.length > 0 && (
                             <div className="mt-3 flex flex-wrap gap-1.5" aria-label="Quantités de l’étape">
                               {ings.map((l) => {
                                 const c = enClair(l)!
                                 return (
-                                  <span key={l.nom} className={`inline-flex flex-wrap items-baseline gap-x-1.5 rounded-full px-3.5 py-[7px] text-sous shadow-[0_0_0_1px_rgba(80,50,130,0.08)] transition-opacity duration-300 ${carte ? 'bg-neutre' : 'bg-carte'} ${passee ? 'opacity-55' : ''}`}>
+                                  <span key={l.nom} className={`inline-flex flex-wrap items-baseline gap-x-1 rounded-full px-3 py-1.5 text-note transition-opacity duration-300 ${principale ? 'bg-neutre' : 'bg-carte shadow-[0_0_0_1px_rgba(80,50,130,0.08)]'} ${passee ? 'opacity-55' : ''}`}>
                                     <b className="font-extrabold tabular-nums text-encre">{c.qte}</b>
                                     <span className="font-medium text-brume">{c.reste}</span>
                                   </span>
@@ -1327,46 +1394,46 @@ function ModeCuisine({ recette, prep, lignes, personnes, faites, cocher, bascule
                               })}
                             </div>
                           )}
-                          {(feux.length > 0 || a) && (
-                            <div className="mt-3.5 flex flex-wrap items-center gap-2.5">
-                              {feux.length > 0 && <JaugeFeu feux={feux} grand eteint={passee} />}
-                              {a && <PastilleMinuteur cle={cle} attente={a} titre={titre} grand />}
-                            </div>
-                          )}
                           {tips.length > 0 && (
-                            <div className="mt-4 flex flex-col gap-2.5">
+                            <div className="mt-3 flex flex-col items-start gap-2">
                               {tips.map((x, k) => (
                                 <CarteAstuce key={`${page}-${k}`} astuce={x} aide={aide} grand delai={180 + k * 90} />
                               ))}
                             </div>
                           )}
-                        </Volet>
-                      </div>
+                          {(feux.length > 0 || a) && (
+                            <div className={`mt-3.5 flex flex-wrap items-center gap-1.5 border-t pt-3 ${feux.length > 0 && a ? 'justify-between' : ''} ${principale ? 'border-trait' : 'border-[rgba(60,56,82,0.10)]'}`}>
+                              {feux.length > 0 && <JaugeFeu feux={feux} grand nu eteint={passee} />}
+                              {a && <PastilleMinuteur cle={cle} attente={a} titre={titre} grand />}
+                            </div>
+                          )}
+                        </div>
+                      </Volet>
                     </div>
                   )
                 }
                 if (!pendant)
                   return (
-                    <div className="flex flex-col gap-7">
+                    <div className="flex flex-col gap-4">
                       {b!.length > 1 && (
-                        <p className="-mb-2.5 flex items-center gap-1.5 text-sous font-semibold text-brume">
+                        <p className="-mb-1 flex items-center gap-1.5 text-sous font-semibold text-brume">
                           <Split size={15} strokeWidth={2.6} aria-hidden="true" />
                           En même temps
                         </p>
                       )}
-                      {b!.map((i, n) => etape(i, n, b!, false))}
+                      {b!.map((i) => etape(i, true))}
                     </div>
                   )
                 const suite = b!.slice(1)
                 return (
-                  <div className="flex flex-col gap-6">
-                    {etape(b![0], 0, [b![0]], false)}
-                    <div className="flex flex-col gap-6 rounded-[24px] bg-carte px-4 pb-5 pt-4 shadow-carte">
-                      <p className="-mb-1.5 flex items-center gap-1.5 text-sous font-semibold text-teinte-fonce">
+                  <div className="flex flex-col gap-4">
+                    {etape(b![0], true)}
+                    <div className="flex flex-col gap-5 rounded-[24px] border-[1.5px] border-dashed border-[rgba(60,56,82,0.20)] bg-[rgba(255,255,255,0.45)] px-4 pb-2.5 pt-3">
+                      <p className="-mb-2 flex items-center gap-1.5 text-note font-bold text-brume">
                         <Split size={15} strokeWidth={2.6} aria-hidden="true" />
                         {pendant}
                       </p>
-                      {suite.map((i, n) => etape(i, n, suite, true))}
+                      {suite.map((i) => etape(i, false))}
                     </div>
                   </div>
                 )
@@ -1374,9 +1441,10 @@ function ModeCuisine({ recette, prep, lignes, personnes, faites, cocher, bascule
             )}
           </div>
         </div>
-        {/* il reste à lire plus bas : le bas de la page s'estompe, une flèche fait défiler. Sur une page d'étapes, elle se
-            tient dans la marge des numéros (elle ne couvre ni le minuteur ni les quantités) et dit quelle étape attend. */}
-        <div className={`pointer-events-none absolute inset-x-0 bottom-0 flex items-end pb-1.5 transition-opacity duration-200 ${b && !pauseSeule ? 'pl-[19px]' : 'justify-center'} ${encore ? 'opacity-100' : 'opacity-0'}`}>
+        <div className={`pointer-events-none absolute inset-x-0 top-0 h-7 bg-gradient-to-b from-fond to-transparent transition-opacity duration-200 ${dessous ? 'opacity-100' : 'opacity-0'}`} aria-hidden="true" />
+        {/* il reste à lire plus bas : le bas de la page s'estompe, une flèche au milieu fait défiler, et dit quelle étape
+            attend (les étapes sont maintenant dans des cartes : plus de marge de numéros où la ranger) */}
+        <div className={`pointer-events-none absolute inset-x-0 bottom-0 flex h-14 items-end justify-center bg-gradient-to-t from-fond via-[rgba(239,237,245,0.7)] to-transparent pb-1.5 transition-opacity duration-200 ${encore ? 'opacity-100' : 'opacity-0'}`}>
           <button
             type="button"
             tabIndex={encore ? 0 : -1}
@@ -1396,20 +1464,20 @@ function ModeCuisine({ recette, prep, lignes, personnes, faites, cocher, bascule
         <div className="px-5 pt-1">
           {/* plus compact (la relecture du 5 déc.) : une ligne de texte, sans carte */}
           <button type="button" onClick={() => setPlan('etapes')} aria-haspopup="dialog" className="presse flex min-h-[44px] w-full items-center gap-2.5 px-1 text-left">
-            <ListOrdered size={16} strokeWidth={2.4} className="shrink-0 text-brume" aria-label="Voir toute la recette" />
-            <span className="line-clamp-2 min-w-0 flex-1 text-note text-brume">
+            <ListOrdered size={16} strokeWidth={2.4} className="shrink-0 text-encre/55" aria-label="Voir toute la recette" />
+            <span className="line-clamp-2 min-w-0 flex-1 text-note text-encre/70">
               <b className="font-bold text-encre">Ensuite :</b> {page === -1 ? blocs[0].map((i) => prep.etapes[i]).join(' ') : ensuite ? ensuite.map((i) => prep.etapes[i]).join(' ') : 'c’est prêt, bon appétit !'}
             </span>
           </button>
         </div>
       )}
-      <div className="flex gap-3 px-5 pt-3" style={{ paddingBottom: 'calc(var(--sab) + 14px)' }}>
+      <div className="flex gap-3 px-5 pt-1.5" style={{ paddingBottom: 'calc(var(--sab) + 14px)' }}>
         {page >= blocs.length ? (
           <Btn onClick={() => (success(), garderAvancee(recette.id, null), onClose())}>Terminer</Btn>
         ) : (
           <>
             {/* toujours là (à la mise en place, il est seulement estompé) : le grand bouton ne change pas de place d'une page à l'autre */}
-            <button type="button" onClick={() => aller(page - 1)} disabled={page <= -1} aria-label="Étape précédente" className="presse flex min-h-[52px] w-[30%] shrink-0 items-center justify-center gap-1 rounded-full bg-carte px-3 text-corps font-bold text-encre shadow-carte transition-opacity disabled:opacity-45">
+            <button type="button" onClick={() => aller(page - 1)} disabled={page <= -1} aria-label="Étape précédente" className="presse flex min-h-[52px] w-[35%] shrink-0 items-center justify-center gap-1 rounded-full bg-carte px-3 text-corps font-bold text-encre shadow-carte transition-opacity disabled:opacity-45">
               <ChevronLeft size={18} strokeWidth={2.8} aria-hidden="true" /> Retour
             </button>
             <div className="min-w-0 flex-1">
