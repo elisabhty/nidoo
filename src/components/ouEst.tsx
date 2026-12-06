@@ -5,7 +5,7 @@
 // recouvrent plus (src/lib/dispositionCarte.ts) ; la tête choisie a sa fiche (l'adresse entière, appeler, l'itinéraire),
 // sa ligne s'éclaire dans la liste, et en la fermant la carte remontre tout le monde.
 // La carte : MapLibre (libre) avec les fonds d'OpenFreeMap (gratuits, sans clé, données OpenStreetMap), chargée à la demande.
-import { BatteryLow, Car, Check, ChevronRight, LocateFixed, MapPin, Maximize2, Navigation, Phone, Plus, RefreshCw, Users, X } from 'lucide-react'
+import { BatteryLow, Car, Check, ChevronDown, ChevronRight, LocateFixed, MapPin, Maximize2, Navigation, Phone, Plus, RefreshCw, Users, X } from 'lucide-react'
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createPortal, flushSync } from 'react-dom'
 import type { GeoJSONSource, LngLatLike, Map as CarteML } from 'maplibre-gl'
@@ -244,6 +244,13 @@ export function OuEstPage({ onInviter }: { onInviter: () => void }) {
   const { partager, arreter, regler, occupe, erreur } = usePartager()
   // je commence à partager : pour une heure, jusqu'à ce soir, ou toujours
   const [duree, setDuree] = useState<Duree>('toujours')
+  const [partageOuvert, setPartageOuvert] = useState(false)
+  const partageId = useId()
+  // Après un partage, l'invitation sera de nouveau repliée si on l'arrête ou s'il expire.
+  const jePartage = !!moi
+  useEffect(() => {
+    if (jePartage) setPartageOuvert(false)
+  }, [jePartage])
   const reglable = !!state.positionsReglables
   // le partage vient de commencer d'ici : sa carte arrive avec un halo vert (pas de bannière : c'est elle qui le dit)
   const [vientDePartager, setVientDePartager] = useState(false)
@@ -257,8 +264,10 @@ export function OuEstPage({ onInviter }: { onInviter: () => void }) {
   // la carte de mon partage, sous le plan : l'invitation « Partager ma position », ou où il en est
   const inviter = useRef<HTMLDivElement>(null)
   const hautInviter = useRef(0)
+  const dernierPartageOuvert = useRef(partageOuvert)
   // venu de Famille › Réglages › Partage de position : les réglages de mon partage ; sinon, « Partager ma position »
   useDemandePartage(() => {
+    if (!moi) setPartageOuvert(true)
     window.setTimeout(() => (moi ? setFeuille('partage') : inviter.current?.scrollIntoView({ block: 'center', behavior: 'smooth' })), 380)
   })
   const defile = useRef(0)
@@ -316,7 +325,10 @@ export function OuEstPage({ onInviter }: { onInviter: () => void }) {
     const avant = hautInviter.current
     const haut = inviter.current ? inviter.current.offsetHeight + 16 : 0 // (avec sa marge du haut)
     hautInviter.current = haut
-    if (PAGE_RETENUE || haut === avant) return
+    const voletChange = dernierPartageOuvert.current !== partageOuvert
+    dernierPartageOuvert.current = partageOuvert
+    // Un toucher sur l'en-tête ne doit pas faire défiler la page avec le volet.
+    if (PAGE_RETENUE || haut === avant || voletChange) return
     // (52 : la barre du haut, qui couvre le début de la page)
     if (defile.current + 52 >= plan.offsetTop + plan.offsetHeight) page.scrollTop = defile.current + haut - avant
     defile.current = page.scrollTop
@@ -414,41 +426,46 @@ export function OuEstPage({ onInviter }: { onInviter: () => void }) {
       {moi ? (
         <MaPosition moi={moi} natif={natif} auto={autoVue} arriere={arriere} arrivee={vientDePartager} onReglages={() => setFeuille('partage')} onArriere={(v) => void changerArriere(v)} />
       ) : (
-        <div className="groupe mx-4 p-4 shadow-carte">
-          <div className="flex items-start gap-3">
-            {/* le lilas des icônes (Elisa, 3 déc. : moins de couleurs pour les gestes de tous les jours) */}
+        <div className="groupe mx-4 shadow-carte">
+          <button type="button" aria-expanded={partageOuvert} aria-controls={partageId}
+            onClick={() => (tap(), setPartageOuvert((o) => !o))}
+            className="presse-ligne flex w-full items-center gap-3 p-3.5 text-left">
             <Tuile className="bg-teinte-doux text-teinte-fonce">
               <LocateFixed size={21} strokeWidth={2.4} />
             </Tuile>
-            <div className="min-w-0 flex-1">
-              <p className="text-corps font-semibold">Partager ma position</p>
-              <p className="mt-0.5 text-sous text-brume">
-                Tes proches te voient sur la carte{NATIF_IOS ? ', et ta position suit quand tu bouges, même appli fermée' : ''}. Tu peux arrêter quand tu veux.
-              </p>
-            </div>
-          </div>
-          {auto === 'refusee' && (
-            <p className="mt-2 text-note font-semibold text-peche-fonce">
-              {NATIF_IOS ? (
-                <a href="app-settings:" className="underline">NIDOO n’a pas accès à ta position : ouvre les Réglages</a>
-              ) : (
-                'Ton navigateur refuse de donner ta position.'
-              )}
+            <span className="min-w-0 flex-1">
+              <span className="block text-corps font-semibold">Partager ma position</span>
+              <span className="block text-note text-brume">Position non partagée</span>
+            </span>
+            <ChevronDown size={18} strokeWidth={2.4} className={`shrink-0 text-brume transition-transform duration-300 ${partageOuvert ? 'rotate-180' : ''}`} aria-hidden="true" />
+          </button>
+          <div id={partageId} hidden={!partageOuvert} className="px-4 pb-4">
+            <p className="text-sous text-brume">
+              Tes proches te voient sur la carte{NATIF_IOS ? ', et ta position suit quand tu bouges, même appli fermée' : ''}. Tu peux arrêter quand tu veux.
             </p>
-          )}
-          {reglable && (
-            <div className="mt-3">
-              <p className="mb-1.5 text-note font-semibold text-brume">Pendant</p>
-              <ChoixDuree valeur={duree} onChoix={setDuree} />
-            </div>
-          )}
-          <Btn className="mt-3" onClick={commencer} disabled={occupe}>
-            {/* l'épingle sautille tant qu'on cherche la position */}
-            <MapPin size={18} strokeWidth={2.4} className={occupe ? 'epingle-cherche' : ''} /> {occupe ? 'Je cherche ta position…' : 'Activer le partage'}
-          </Btn>
-          {erreur && auto !== 'refusee' && (
-            <p key={erreur.n} role="alert" className="secoue mt-2.5 px-1 text-center text-note font-semibold text-peche-fonce">{erreur.texte}</p>
-          )}
+            {auto === 'refusee' && (
+              <p className="mt-2 text-note font-semibold text-peche-fonce">
+                {NATIF_IOS ? (
+                  <a href="app-settings:" className="underline">NIDOO n’a pas accès à ta position : ouvre les Réglages</a>
+                ) : (
+                  'Ton navigateur refuse de donner ta position.'
+                )}
+              </p>
+            )}
+            {reglable && (
+              <div className="mt-3">
+                <p className="mb-1.5 text-note font-semibold text-brume">Pendant</p>
+                <ChoixDuree valeur={duree} onChoix={setDuree} />
+              </div>
+            )}
+            <Btn className="mt-3" onClick={commencer} disabled={occupe}>
+              {/* l'épingle sautille tant qu'on cherche la position */}
+              <MapPin size={18} strokeWidth={2.4} className={occupe ? 'epingle-cherche' : ''} /> {occupe ? 'Je cherche ta position…' : 'Activer le partage'}
+            </Btn>
+            {erreur && auto !== 'refusee' && (
+              <p key={erreur.n} role="alert" className="secoue mt-2.5 px-1 text-center text-note font-semibold text-peche-fonce">{erreur.texte}</p>
+            )}
+          </div>
         </div>
       )}
       </div>
