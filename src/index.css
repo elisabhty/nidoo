@@ -1856,3 +1856,39 @@ html.grand-texte .jeux-grille { grid-template-columns: repeat(2, minmax(0, 1fr))
 .maison-ligne:active .maison-icone { transform: scale(1.08); transition-duration: 0.1s; }
 .maison-ligne:active .maison-ligne-fleche { transform: translateX(3px); transition-duration: 0.1s; }
 @media (prefers-reduced-motion: reduce) { .maison-ligne:active .maison-icone, .maison-ligne:active .maison-ligne-fleche { transform: none; } }
+
+/* Le fil, ses albums et « Nouvelle publication », sans bannière (la relecture du 6 déc.) : chaque geste répond là où
+   on l'a fait. Tout s'arrête avec « Réduire les animations ». */
+/* une icône qui se pose d'un rebond : un ajout choisi, « Publier » qui devient possible, une idée choisie, une coche */
+.icone-saute { animation: ongletSaut 0.5s cubic-bezier(0.3, 1.6, 0.5, 1) backwards; }
+/* sous le doigt : l'icône de Photo, Vidéo, Sticker, Sondage saute en penchant ; le micro, Filtrer et Albums grossissent
+   un peu ; le + d'« Ajouter » tourne ; dans une liste, la vignette se soulève et la flèche glisse vers la droite */
+.fil-micro svg, .fil-outil svg, .ajout-plus svg, .ligne-glisse .fleche, .ligne-glisse .vignette { transition: transform 0.28s cubic-bezier(0.3, 1.45, 0.5, 1); }
+.fil-geste > :first-child { transition: transform 0.28s cubic-bezier(0.3, 1.45, 0.5, 1), background-color 0.2s ease, color 0.2s ease; }
+.fil-geste:active > :first-child { transform: scale(1.14) rotate(-6deg); transition-duration: 0.1s; }
+.fil-micro:active svg, .fil-outil:active svg { transform: scale(1.15); transition-duration: 0.1s; }
+.ajout-plus:active svg { transform: rotate(90deg) scale(1.1); transition-duration: 0.12s; }
+.ligne-glisse:active .fleche { transform: translateX(3px); transition-duration: 0.1s; }
+.ligne-glisse:active .vignette { transform: scale(1.08) rotate(-3deg); transition-duration: 0.1s; }
+/* les publications, les albums, les notes d'un album arrivent l'une après l'autre (fondu, glissé vers le haut ; 40 ms
+   d'écart, 280 ms au plus) ; ce qui reste à l'écran pendant une recherche ne rejoue rien, seul ce qui apparaît arrive */
+.cascade > * { animation: entre 0.42s var(--ressort) backwards; }
+.cascade > :nth-child(8n+2) { animation-delay: 40ms; }
+.cascade > :nth-child(8n+3) { animation-delay: 80ms; }
+.cascade > :nth-child(8n+4) { animation-delay: 120ms; }
+.cascade > :nth-child(8n+5) { animation-delay: 160ms; }
+.cascade > :nth-child(8n+6) { animation-delay: 200ms; }
+.cascade > :nth-child(8n+7) { animation-delay: 240ms; }
+.cascade > :nth-child(8n+8) { animation-delay: 280ms; }
+/* une note dessinée, rognée sur son dessin, se pose sur son papier */
+.dessin-arrive { animation: entre 0.42s var(--ressort) both; }
+/* la couverture d'un album : le bas flouté et assombri, le nom se lit même sur une photo chargée ou très claire */
+.album-flou { -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); -webkit-mask-image: linear-gradient(to top, #000 40%, transparent); mask-image: linear-gradient(to top, #000 40%, transparent); }
+@media (prefers-reduced-transparency: reduce) { .album-flou { display: none; } }
+/* « Nouvelle publication » : la carte où l'on écrit va jusqu'à la barre du bas (plus de grand vide gris dessous) */
+.no-bar > div:has(> .compose-remplit) { display: flex; flex-direction: column; min-height: 100%; }
+.compose-remplit { flex: 1 0 auto; }
+@media (prefers-reduced-motion: reduce) {
+  .icone-saute, .cascade > *, .dessin-arrive { animation: none; }
+  .fil-geste:active > :first-child, .fil-micro:active svg, .fil-outil:active svg, .ajout-plus:active svg, .ligne-glisse:active .fleche, .ligne-glisse:active .vignette { transform: none; }
+}

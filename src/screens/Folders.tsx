@@ -9,6 +9,7 @@ import { BoutonDiaporama } from '../components/diaporama'
 import { Cadrage, imageCadree, type Cadre } from '../components/cadrage'
 import { PhotosDuFil, SouvenirMedia } from '../components/folderSouvenirs'
 import { FolderCover, MemberStack } from '../components/folder'
+import { DessinSurPapier } from '../components/dessinPapier'
 import { Art, Avatar, Btn, choisir, confirmer, Rond, Screen, SearchField, Sheet, Vide, ChampRequis, CHAMP_REQUIS, apresClavier, useFocusPose } from '../components/ui'
 import { contentLine, folderStats, membersOf, subtreeIds, whoText } from '../lib/folders'
 import { select, success, tap } from '../lib/haptic'
@@ -59,11 +60,12 @@ export function AlbumsListe({ onOpen, onBack, onCorbeille }: { onOpen: (id: stri
         ) : (
           <>
             <SearchField value={query} onChange={setQuery} placeholder="Rechercher un album" label="Rechercher un album" />
-            <div className="mx-5 mb-4 flex items-center justify-between"><h2 className="font-rond text-titre2">{query ? 'Résultats' : 'Tous les albums'}</h2><span className="text-note text-brume">{roots.length} album{roots.length > 1 ? 's' : ''}</span></div>
+            <div className="mx-5 mb-4 flex items-center justify-between"><h2 className="font-rond text-titre2">{query ? 'Résultats' : 'Tous les albums'}</h2><span key={roots.length} className="chiffre-monte inline-block text-note text-brume">{roots.length} album{roots.length > 1 ? 's' : ''}</span></div>
             {roots.length === 0 ? (
-              <p className="px-8 py-10 text-center text-sous text-brume">Aucun album ne correspond à « {query.trim()} ».</p>
+              <p className="anim-fondu px-8 py-10 text-center text-sous text-brume">Aucun album ne correspond à « {query.trim()} ».</p>
             ) : (
-              <ProgressiveList key={query} items={roots} size={6}>{(pageRoots) => <div className="space-y-3 px-4">
+              // en cherchant, les albums qui restent ne bougent pas ; ceux qui reviennent arrivent en glissant
+              <ProgressiveList items={roots} size={6}>{(pageRoots) => <div className="cascade space-y-3 px-4">
                 {pageRoots.map(({ f, s }) => (
                   <FolderCard key={f.id} folder={f} cover={s.cover} line={contentLine(s)} last={s.last} onOpen={() => onOpen(f.id)} />
                 ))}
@@ -75,16 +77,17 @@ export function AlbumsListe({ onOpen, onBack, onCorbeille }: { onOpen: (id: stri
 
         {/* comme dans Photos sur l'iPhone : ce qu'on a supprimé, gardé 30 jours */}
         {state.corbeille && onCorbeille && (
-          <button onClick={() => { tap(); onCorbeille() }} className="presse mx-4 mt-6 flex min-h-[60px] w-[calc(100%-2rem)] items-center gap-3 rounded-[20px] bg-carte px-4 text-left shadow-carte">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-teinte-doux text-teinte-fonce">
+          <button onClick={() => { tap(); onCorbeille() }} className="presse ligne-glisse mx-4 mt-6 flex min-h-[60px] w-[calc(100%-2rem)] items-center gap-3 rounded-[20px] bg-carte px-4 py-2.5 text-left shadow-carte">
+            <span className="vignette flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-teinte-doux text-teinte-fonce">
               <Trash2 size={19} strokeWidth={2.3} />
             </span>
             <span className="min-w-0 flex-1">
               <span className="block text-corps font-semibold">Suppressions récentes</span>
-              <span className="block text-note text-brume">Conservés 30 jours, puis définitivement effacés</span>
+              {/* sur une ligne (« Conservés 30 jours, puis définitivement effacés » passait sur deux) */}
+              <span className="block text-note text-brume">Gardés 30 jours, puis effacés</span>
             </span>
             {nbJetes > 0 && <span className="text-sous font-semibold tabular-nums text-brume">{nbJetes}</span>}
-            <ChevronRight size={18} strokeWidth={2.4} className="shrink-0 text-pale" />
+            <ChevronRight size={18} strokeWidth={2.4} className="fleche shrink-0 text-pale" />
           </button>
         )}
       </Screen>
@@ -103,9 +106,12 @@ function FolderCard({ folder, cover, line, last, onOpen }: { folder: Folder; cov
       className="presse relative block h-[180px] w-full overflow-hidden rounded-[24px] text-left shadow-carte"
     >
       <FolderCover folder={folder} url={cover} size="wide" />
-      {cover && <span className="absolute inset-x-0 bottom-0 h-[62%] bg-gradient-to-t from-black/60 via-black/20 to-transparent" />}
-      <span className={`absolute left-4 right-[40%] bottom-4 ${cover ? 'text-white' : 'text-encre'}`}>
-        <span className="line-clamp-2 font-rond text-titre2" style={cover ? { textShadow: '0 1px 8px rgba(0,0,0,0.25)' } : undefined}>{folder.name}</span>
+      {/* une photo chargée (une capture d'écran) ou très claire : le bas se floute et s'assombrit, le nom ne se mêle
+          plus à ce qu'il y a dessous (Elisa, 6 déc. : « Vacance » sur une capture, « Okk » blanc sur blanc) */}
+      {cover && <span className="album-flou absolute inset-x-0 bottom-0 h-[58%]" />}
+      {cover && <span className="absolute inset-x-0 bottom-0 h-[72%] bg-gradient-to-t from-black/75 via-black/30 to-transparent" />}
+      <span className={`absolute left-4 bottom-4 ${cover ? 'right-4 text-white' : 'right-[40%] text-encre'}`}>
+        <span className="line-clamp-2 font-rond text-titre2" style={cover ? { textShadow: '0 1px 10px rgba(0,0,0,0.35)' } : undefined}>{folder.name}</span>
         <span className={`block truncate text-legende ${cover ? 'text-white/85' : 'text-encre/65'}`}>{line}</span>
         <span className={`block truncate text-mini ${cover ? 'text-white/80' : 'text-encre/65'}`}>{Ago(new Date(last).toISOString())}</span>
       </span>
@@ -133,18 +139,19 @@ const IL_RESTE = ' Tu pourras le restaurer pendant 30 jours : Albums › Suppres
 function useRetirer() {
   const { state, run } = useHome()
   const corbeille = !!state.corbeille
-  const retirer = (item: FolderItem, message: string) =>
+  // pas de bannière (la relecture du 6 déc.) : le souvenir quitte la liste sous les yeux, ça suffit à le dire
+  const retirer = (item: FolderItem) =>
     corbeille
       ? run(
           (api) => api.jeter('folder_items', item.id),
-          message,
+          undefined,
           (st: FamilyState) => ({
             ...st,
             folderItems: st.folderItems.filter((x) => x.id !== item.id),
             jetes: { moments: st.jetes?.moments ?? [], folders: st.jetes?.folders ?? [], folderItems: [{ ...item, deleted_at: new Date().toISOString(), deleted_by: st.me.id }, ...(st.jetes?.folderItems ?? [])] },
           }),
         )
-      : run((api) => api.deleteFolderItem(item), message)
+      : run((api) => api.deleteFolderItem(item))
   return { retirer, apres: corbeille ? IL_RESTE : '' }
 }
 
@@ -188,7 +195,7 @@ export function FolderView({ id, onBack, retour = 'Le fil' }: { id: string; onBa
   const removeItem = async (item: FolderItem) => {
     const image = item.kind === 'photo'
     if (!(await confirmer({ title: image ? 'Retirer cette photo de l’album ?' : 'Retirer ce souvenir de l’album ?', message: (image ? 'La photo et son message restent dans le fil familial. Seule la copie de cet album est retirée.' : 'Il sera retiré pour toute la famille.') + apres, confirm:'Retirer de l’album',destructive:true }))) return
-    await retirer(item, 'Souvenir retiré de l’album')
+    await retirer(item)
   }
   const add = async () => {
     const i = await choisir({ title:`Ajouter dans « ${folder.name} »`, actions:[{label:'Ajouter des photos'},{label:'Note écrite'},{label:'Note dessinée'},{label:'Vidéo souvenir'}] })
@@ -315,7 +322,7 @@ export function FolderView({ id, onBack, retour = 'Le fil' }: { id: string; onBa
             <p className={`pointer-events-none absolute inset-x-[34%] truncate text-center text-corps font-semibold transition-opacity duration-200 ${scrolled ? 'opacity-100' : 'opacity-0'}`}>{folder.name}</p>
             <div className="flex items-center gap-2">
               <Rond label="Options de l’album" onClick={menu}><Ellipsis size={20} /></Rond>
-              <button onClick={add} className="presse glass-tinted flex min-h-11 items-center gap-1 rounded-full pl-2.5 pr-3.5 text-sous font-semibold text-white"><Plus size={19} />Ajouter</button>
+              <button onClick={add} className="presse ajout-plus glass-tinted flex min-h-11 items-center gap-1 rounded-full pl-2.5 pr-3.5 text-sous font-semibold text-white"><Plus size={19} />Ajouter</button>
             </div>
           </div>
         </div>
@@ -328,7 +335,8 @@ export function FolderView({ id, onBack, retour = 'Le fil' }: { id: string; onBa
           {/* couverture */}
           <div className="relative w-full overflow-hidden" style={{ height: 'calc(var(--sat) + 210px)' }}>
             <FolderCover folder={folder} url={stats.cover} size="lg" />
-            {stats.cover && <span className="absolute inset-0 bg-gradient-to-t from-black/65 via-black/5 to-black/25" />}
+            {stats.cover && <span className="album-flou absolute inset-x-0 bottom-0 h-[52%]" />}
+            {stats.cover && <span className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-black/30" />}
             <div ref={heroText} className={`absolute bottom-7 left-5 ${stats.cover ? 'right-5 text-white' : 'right-[40%] text-encre'}`}>
               <h1 className="break-words font-rond text-titre1" style={stats.cover ? { textShadow: '0 2px 16px rgba(0,0,0,0.25)' } : undefined}>{folder.name}</h1>
               <p className={`mt-0.5 text-sous ${stats.cover ? 'text-white/85' : 'text-encre/65'}`}>{contentLine({ ...stats, photos: photos.length, notes: notes.length, subfolders: 0, audios: media.filter(m => m.kind === 'audio').length, videos: media.filter(m => m.kind === 'video').length })}</p>
@@ -360,7 +368,7 @@ export function FolderView({ id, onBack, retour = 'Le fil' }: { id: string; onBa
             {/* les photos : dans « Tout », seulement s'il y en a (« Ajouter », en haut, sert à en mettre) */}
             {showPhotos && (visiblePhotos.length > 0 || (filter === 'photos' && !q)) && <Bloc title="Photos" action={<BoutonDiaporama folder={folder} photos={photos} />}>
               {!visiblePhotos.length && <p className="-mt-1 mb-3 px-5 text-note text-brume">Ajoute des photos depuis ton téléphone ou le fil familial.</p>}
-              <ProgressiveList key={query + filter + id + 'photos'} items={visiblePhotos} size={12}>{(pagePhotos) => <div className="mx-4 grid grid-cols-3 gap-2">
+              <ProgressiveList key={filter + id + 'photos'} items={visiblePhotos} size={12}>{(pagePhotos) => <div className="cascade mx-4 grid grid-cols-3 gap-2">
                 {pagePhotos.map(p => <div key={p.id} className={`relative aspect-square overflow-hidden rounded-[16px] bg-remplissage transition-opacity ${p.id.startsWith('envoi-') ? 'opacity-70' : ''}`}>
                   <button onClick={() => setViewer(photos.indexOf(p))} className="absolute inset-0 h-full w-full" aria-label={p.body ?? 'Ouvrir la photo'}>{p.image_url && <img src={p.image_url} alt="" loading="lazy" className="h-full w-full object-cover" />}</button>
                   {peutSupprimer(p.author_id, me, state.family) && !p.id.startsWith('envoi-') && <button onClick={() => void removeItem(p)} className="presse absolute right-0 top-0 flex h-11 w-11 items-center justify-center" aria-label="Retirer cette photo de l’album"><span className="flex h-6 w-6 items-center justify-center rounded-full bg-white/95 text-rouge shadow-carte"><Minus size={17} /></span></button>}
@@ -370,17 +378,18 @@ export function FolderView({ id, onBack, retour = 'Le fil' }: { id: string; onBa
             </Bloc>}
 
             {showNotes && visibleNotes.length > 0 && <Bloc title="Notes">
-              <ProgressiveList key={query + filter + id + 'notes'} items={visibleNotes} size={5}>{(pageNotes) => <div className="space-y-2 px-4">{pageNotes.map(n => {
+              <ProgressiveList key={filter + id + 'notes'} items={visibleNotes} size={5}>{(pageNotes) => <div className="cascade space-y-2 px-4">{pageNotes.map(n => {
                 const by = members.find(m => m.id === n.author_id)
-                return <button key={n.id} onClick={() => { tap(); n.kind === 'dessin' ? setDrawingViewer(n) : setSheet({ k:'note', note:n }) }} className="presse flex w-full items-start gap-3 rounded-[20px] bg-carte p-4 text-left shadow-carte">
-                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] bg-[#FFF5D7] text-[#AD7A13]">{n.kind === 'dessin' && n.image_url ? <img src={n.image_url} alt="" className="h-full w-full rounded-[12px] object-cover" /> : <NotebookPen size={20} />}</span>
+                return <button key={n.id} onClick={() => { tap(); n.kind === 'dessin' ? setDrawingViewer(n) : setSheet({ k:'note', note:n }) }} className="presse ligne-glisse flex w-full items-start gap-3 rounded-[20px] bg-carte p-4 text-left shadow-carte">
+                  {/* une note dessinée : son dessin seul, posé sur le même papier crème qu'une note écrite */}
+                  <span className="vignette flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-[13px] bg-[#FFF5D7] text-[#AD7A13]">{n.kind === 'dessin' && n.image_url ? <DessinSurPapier src={n.image_url} className="h-full w-full" fond="bg-[#FFF5D7]" marge="p-1" /> : <NotebookPen size={20} />}</span>
                   <span className="min-w-0 flex-1"><span className="line-clamp-2 block text-corps font-semibold">{n.title || (n.kind === 'dessin' ? 'Note dessinée' : 'Note sans titre')}</span><span className="mt-1 line-clamp-2 block whitespace-pre-line text-sous text-brume">{n.body}</span><span className="mt-2 flex items-center gap-1.5 text-note text-brume">{by && <Avatar m={by} size={18} />}<span className="truncate">{by?.display_name ?? 'Un proche'} · {ago(n.updated_at)}</span></span></span>
-                  <ChevronRight size={16} className="mt-2 shrink-0 text-brume" />
+                  <ChevronRight size={16} className="fleche mt-2 shrink-0 text-brume" />
                 </button>
               })}</div>}</ProgressiveList>
             </Bloc>}
             {(['audio','video'] as const).map(kind => { const entries = visibleMedia.filter(m => m.kind === kind); return entries.length > 0 && <Bloc key={kind} title={kind === 'audio' ? 'À écouter' : 'Vidéos'}>
-              <ProgressiveList key={query + filter + id + kind} items={entries} size={5}>{(pageMedia) => <div className="space-y-3 px-4">{pageMedia.map(m => <div key={m.id} className="rounded-groupe bg-carte p-4 shadow-carte">
+              <ProgressiveList key={filter + id + kind} items={entries} size={5}>{(pageMedia) => <div className="cascade space-y-3 px-4">{pageMedia.map(m => <div key={m.id} className="rounded-groupe bg-carte p-4 shadow-carte">
                 <div className="mb-3 flex items-center gap-2.5">{m.kind === 'audio' ? <Mic size={21} className="shrink-0 text-teinte" /> : <Video size={21} className="shrink-0 text-teinte" />}<span className="min-w-0 flex-1 truncate text-corps font-semibold">{m.title || (m.kind === 'audio' ? 'Un souvenir vocal' : 'Un souvenir vidéo')}</span>{peutSupprimer(m.author_id, me, state.family) && !m.id.startsWith('envoi-') && <button onClick={() => void removeItem(m)} aria-label={`Retirer ${m.title || 'ce souvenir'}`} className="presse flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-remplissage text-rouge"><Minus size={19} /></button>}</div>
                 {m.media_url ? m.kind === 'audio' ? <audio src={m.media_url} controls preload="metadata" className="w-full" /> : <div className="overflow-hidden rounded-[14px]"><LecteurVideo id={m.id} url={m.media_url} poster={null} /></div> : <p className="text-sous text-brume">Ce souvenir ne peut pas être chargé. Réessaie dans un instant.</p>}
                 <p className="mt-2 text-note text-brume">Ajouté par {members.find(member => member.id === m.author_id)?.display_name ?? 'un proche'} · {ago(m.created_at)}</p>
@@ -475,7 +484,7 @@ function PhotoViewer({ photos, start, onClose }: { photos: FolderItem[]; start: 
     const label = list[k]?.label
     if (label === 'Retirer de l’album' && (await confirmer({ title: 'Retirer ce souvenir de l’album ?', message: 'Le fil familial reste inchangé.' + apres, confirm: 'Retirer de l’album', destructive: true }))) {
       if (photos.length === 1) onClose()
-      await retirer(p, 'Souvenir retiré de l’album')
+      await retirer(p)
     }
   }
 
@@ -633,7 +642,7 @@ function NoteSheet({ folder, note, onClose, onSaved }: { folder: Folder; note?: 
           onClick={async () => {
             const sienne = note!.author_id === state.me.id
             if (!(await confirmer({ title: 'Supprimer cette note ?', message: (sienne ? 'Elle disparaîtra pour tous les membres.' : `C’est la note de ${by?.display_name ?? 'un proche'} : elle disparaîtra pour tous les membres.`) + apres.replace('le restaurer', 'la restaurer'), confirm: 'Supprimer', destructive: true }))) return
-            if (await retirer(note!, 'Note supprimée')) onClose()
+            if (await retirer(note!)) onClose()
           }}
         >
           <Trash2 size={17} /> Supprimer la note

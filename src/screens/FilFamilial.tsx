@@ -6,6 +6,7 @@ import { filmerVideo, prendrePhoto } from '../components/appareil'
 import { photoBlob } from '../components/folderSouvenirs'
 import { PhotoEditeur } from '../components/photoEditeur'
 import { PhotoEnGrand } from '../components/photoEnGrand'
+import { DessinSurPapier } from '../components/dessinPapier'
 import { QuestionSheet } from '../components/defis'
 import { MotPage } from '../components/motmystere'
 import { ComposeSheet } from '../components/sheets'
@@ -14,7 +15,7 @@ import { COULEURS_MOT, lireGrilleMot, sorteDeDefi, type SorteDefi } from '../lib
 import { MOT_ESSAIS } from '../lib/parties'
 import { StickerImg, StickerTray } from '../components/stickers'
 import { Dictee, entendu, type Reconnaissance } from '../lib/dictee'
-import { Art, Avatar, Btn, choisir, clavierRange, confirmer, Page, Rond, Screen, SearchField, Sheet, useHauteurQuiTient, montrerDans, Eclat, Nombre } from '../components/ui'
+import { Art, Avatar, Btn, choisir, clavierRange, confirmer, Page, Rond, Screen, SearchField, Sheet, useHauteurQuiTient, montrerDans, Eclat, Nombre, Volet } from '../components/ui'
 import { QuiAReagi, ReactionImg, ToutesReactions } from '../components/reactions'
 import { ApercuVideo, CoupeVideo, useVideoAPreparer, VideoDuFil } from '../components/videos'
 import { dureeEnMots, VIDEO_FIL_MAX_S } from '../lib/video'
@@ -396,7 +397,7 @@ function Fil({ onAlbum, onAlbums, raccourci }: { onAlbum: (id: string) => void; 
                 <span className="fil-invite min-w-0 truncate">Qu’as-tu envie de partager{'\u00A0'}?</span>
               </button>
               {/* dicter sa publication (Elisa, 30 nov. : le micro des courses, « à ce niveau » aussi) */}
-              <button type="button" onClick={() => (tap(), setCompose({ dicter: true }))} aria-label="Dicter une publication" className="presse flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-teinte-doux text-teinte-fonce">
+              <button type="button" onClick={() => (tap(), setCompose({ dicter: true }))} aria-label="Dicter une publication" className="presse fil-micro flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-teinte-doux text-teinte-fonce">
                 <Mic size={20} strokeWidth={2.4} />
               </button>
             </div>
@@ -448,7 +449,7 @@ function Fil({ onAlbum, onAlbums, raccourci }: { onAlbum: (id: string) => void; 
         )}
 
         {/* le fil */}
-        {(!chercher || q) && <section className="mx-4 mt-2 space-y-3" aria-label={chercher ? 'Résultats de recherche' : 'Publications'}>
+        {(!chercher || q) && <section className="cascade mx-4 mt-2 space-y-3" aria-label={chercher ? 'Résultats de recherche' : 'Publications'}>
           {visibles.length === 0 &&
             (entrees.length === 0 && !q ? (
               <div className="flex flex-col items-center px-8 pb-6 pt-8 text-center">
@@ -592,7 +593,7 @@ const PICTO = {
 } as const
 function Raccourci({ icone, label, onClick, teinte }: { icone: ReactNode; label: string; onClick: () => void; teinte: keyof typeof PICTO }) {
   return (
-    <button onClick={onClick} className="presse flex h-11 items-center justify-center gap-2 rounded-[14px] text-sous font-semibold text-encre">
+    <button onClick={onClick} className="presse fil-geste flex h-11 items-center justify-center gap-2 rounded-[14px] text-sous font-semibold text-encre">
       <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full ${PICTO[teinte]}`}>{icone}</span>
       {label}
     </button>
@@ -771,7 +772,7 @@ function Publication({
       el.style.overflow = ''
     }
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
-  const { state, run, toast } = useHome()
+  const { state, run } = useHome()
   const { me, members, reactions, folders, folderItems, family } = state
   const auteur = members.find((m) => m.id === mo.member_id)
   const mien = mo.member_id === me.id
@@ -806,6 +807,8 @@ function Publication({
   // voir sa réponse » (Elisa, 4 déc.) ; sur mes propres publications, rien n'est flou
   const voilee = (sorte === 'question' || sorte === 'photo') && aFaire
   const [choix, setChoix] = useState(false)
+  // « Gardée dans un album », « Texte copié » : dit sur la carte, là où on l'a fait (plus de bannière)
+  const [pastille, montrer] = usePastille()
   const reagirSur = useReagir()
   const reagir = (cle: string | null) => {
     setChoix(false)
@@ -831,7 +834,7 @@ function Publication({
       )
     ) {
       success()
-      toast(`Ajouté à « ${album.name} »`)
+      montrer(`Dans « ${album.name} »`)
     }
   }
 
@@ -839,7 +842,7 @@ function Publication({
     tap()
     const actions: { label: string; destructive?: boolean; go: () => void }[] = [
       ...(gardable ? [{ label: gardee ? 'Garder dans un autre album' : 'Garder dans un album', go: () => void garder() }] : []),
-      ...(mo.body && !sondage && !voilee ? [{ label: 'Copier le texte', go: () => void navigator.clipboard?.writeText(mo.body!).then(() => toast('Texte copié')).catch(() => undefined) }] : []),
+      ...(mo.body && !sondage && !voilee ? [{ label: 'Copier le texte', go: () => void navigator.clipboard?.writeText(mo.body!).then(() => (tap(), montrer('Texte copié'))).catch(() => undefined) }] : []),
       ...(peutSupprimer(mo.member_id, me, state.family) ? [{ label: 'Supprimer la publication', destructive: true, go: async () => {
         const corbeille = !!state.corbeille
         const message = `Elle disparaît du fil pour toute la famille${coms.length ? ', avec ses commentaires' : ''}.${corbeille ? ' Tu pourras la restaurer pendant 30 jours : Albums › Suppressions récentes.' : ''}`
@@ -910,6 +913,7 @@ function Publication({
           <p className="truncate text-corps font-bold leading-tight">{auteur.display_name}</p>
           <p className="truncate text-note text-brume">{Ago(mo.created_at)}{sondage ? ' · a lancé un sondage' : ''}</p>
         </div>
+        <Pastille p={pastille} />
         {aDesOptions && (
           <button type="button" onClick={() => void options()} className="presse -mr-2 grid h-11 w-11 shrink-0 place-items-center rounded-full text-brume" aria-label="Plus d’options">
             <Ellipsis size={21} aria-hidden="true" />
@@ -1272,7 +1276,7 @@ function AjoutAlbum({ a, onAlbum, onPhoto }: { a: Ajout; onAlbum: () => void; on
 
       {photos.length > 0 && (
         <Mosaique
-          photos={photos.map((p) => ({ id: p.id, url: p.image_url!, alt: p.body ?? undefined }))}
+          photos={photos.map((p) => ({ id: p.id, url: p.image_url!, alt: p.body ?? (p.kind === 'dessin' ? p.title ?? 'Note dessinée' : undefined), dessin: p.kind === 'dessin' }))}
           onPhoto={(k) => onPhoto(photos[k].image_url!, photos.map((p) => p.image_url!))}
         />
       )}
@@ -1299,9 +1303,50 @@ function AjoutAlbum({ a, onAlbum, onPhoto }: { a: Ajout; onAlbum: () => void; on
   )
 }
 
+type EtatPastille = { texte: string; cle: number; sort: boolean } | null
+
+/** Ce qu'on vient de faire, dit là où on l'a fait (la relecture du 6 déc. : pas de bannière) : une pastille qui
+ *  arrive d'un pop, reste un instant, puis s'efface. */
+function usePastille(ms = 1700): [EtatPastille, (texte: string) => void] {
+  const [p, setP] = useState<EtatPastille>(null)
+  const cle = p?.cle
+  useEffect(() => {
+    if (cle === undefined) return
+    const sort = window.setTimeout(() => setP((x) => (x?.cle === cle ? { ...x, sort: true } : x)), ms)
+    const fin = window.setTimeout(() => setP((x) => (x?.cle === cle ? null : x)), ms + 300)
+    return () => {
+      window.clearTimeout(sort)
+      window.clearTimeout(fin)
+    }
+  }, [cle, ms])
+  return [p, (texte: string) => setP({ texte, cle: Date.now(), sort: false })]
+}
+
+function Pastille({ p, petite = false }: { p: EtatPastille; petite?: boolean }) {
+  return (
+    <span role="status" aria-live="polite" className="contents">
+      {p && (
+        <span key={p.cle} className={`flex shrink-0 items-center gap-1 rounded-full bg-teinte-doux font-bold text-teinte-fonce ${petite ? 'h-6 pl-1.5 pr-2 text-mini' : 'h-7 pl-2 pr-2.5 text-legende'} ${p.sort ? 'anim-efface' : 'anim-pop'}`}>
+          <Check size={petite ? 12 : 13} strokeWidth={3.2} aria-hidden="true" className="icone-saute" />
+          <span className="max-w-[10rem] truncate">{p.texte}</span>
+        </span>
+      )}
+    </span>
+  )
+}
+
 /** Trois aperçus au maximum. La dernière tuile signale le reste et la galerie garde toutes les photos. */
-function Mosaique({ photos, onPhoto }: { photos: { id: string; url: string; alt?: string }[]; onPhoto: (i: number) => void }) {
+function Mosaique({ photos, onPhoto }: { photos: { id: string; url: string; alt?: string; dessin?: boolean }[]; onPhoto: (i: number) => void }) {
   if (photos.length === 0) return null
+  // une note dessinée seule : seulement le dessin, au centre d'un papier de la taille d'une mosaïque (Elisa, 6 déc. :
+  // la feuille entière faisait un grand rectangle blanc, le trait tout en bas)
+  if (photos.length === 1 && photos[0].dessin) {
+    return (
+      <button type="button" onClick={() => onPhoto(0)} className="fil-media block" aria-label={photos[0].alt ? `${photos[0].alt} : voir le dessin en grand` : 'Voir le dessin en grand'}>
+        <DessinSurPapier src={photos[0].url} className="aspect-[16/10] w-full rounded-[13px] border border-[#efe5cc]" marge="p-3" />
+      </button>
+    )
+  }
   if (photos.length === 1) {
     return (
       <button type="button" onClick={() => onPhoto(0)} className="fil-media fil-image-seule block" aria-label={photos[0].alt || 'Voir la photo en grand'}>
@@ -1323,7 +1368,7 @@ function Mosaique({ photos, onPhoto }: { photos: { id: string; url: string; alt?
             className="relative min-h-0 min-w-0 overflow-hidden bg-remplissage"
             aria-label={reste ? `Ouvrir la galerie de ${photos.length} photos` : p.alt || `Photo ${i + 1} sur ${photos.length}`}
           >
-            <img src={p.url} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
+            {p.dessin ? <DessinSurPapier src={p.url} className="absolute inset-0" marge="p-2" /> : <img src={p.url} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" />}
             {reste > 0 && <span aria-hidden="true" className="absolute inset-0 grid place-items-center bg-black/55 font-rond text-titre1 font-bold text-white">+{reste}</span>}
           </button>
         )
@@ -1589,20 +1634,21 @@ function cleCommentaire(c: Moment): string {
  *  avec « ··· » en haut à droite (Copier, Modifier, Supprimer : une action qui efface ne se montre plus à côté des
  *  autres) ; dessous, en petit, l'heure, un cœur à la place de « J'aime », et « Répondre ». */
 function Commentaire({ c, texte, aime, nbAime, nbReponses = 0, petit = false, cible = false, repondu = false, onRepondre, onModifier }: { c: Moment; texte?: string | null; aime: boolean; nbAime: number; nbReponses?: number; petit?: boolean; cible?: boolean; /** c'est à lui qu'on répond (« Répondre » en violet) */ repondu?: boolean; onRepondre: () => void; onModifier: () => void }) {
-  const { state, run, toast } = useHome()
+  const { state, run } = useHome()
   const { me, members } = state
   const auteur = members.find((m) => m.id === c.member_id)
   const provisoire = c.id.startsWith('envoi-')
   // envoyé d'ici : il s'affiche tout de suite, puis s'éclaire quand le serveur l'a ; pas de second fondu
   const envoyeIci = useRef(provisoire)
   const [eclat, setEclat] = useState(0)
+  const [pastille, montrer] = usePastille()
   const mien = c.member_id === me.id
   if (!auteur) return null
   const qui = mien ? 'ton commentaire' : `le commentaire de ${auteur.display_name}`
   const actions: { label: string; destructive?: boolean; go: () => void }[] = provisoire
     ? []
     : [
-        ...(c.body ? [{ label: 'Copier le texte', go: () => void navigator.clipboard?.writeText(c.body!).then(() => toast('Texte copié')).catch(() => undefined) }] : []),
+        ...(c.body ? [{ label: 'Copier le texte', go: () => void navigator.clipboard?.writeText(c.body!).then(() => (tap(), montrer('Copié'))).catch(() => undefined) }] : []),
         ...(mien && c.body && state.modifiables ? [{ label: 'Modifier', go: onModifier }] : []),
         ...(peutSupprimer(c.member_id, me, state.family)
           ? [{
@@ -1662,6 +1708,7 @@ function Commentaire({ c, texte, aime, nbAime, nbReponses = 0, petit = false, ci
               Répondre
             </button>
           )}
+          <Pastille p={pastille} petite />
         </div>
       </div>
     </div>
@@ -1960,12 +2007,20 @@ function NouvellePublication({ fichier, video: videoChoisie, brouillon, dicter, 
     } }] : []),
     ...(!album && !video ? [{ cle: 'sondage', teinte: 'bleu' as const, label: 'Sondage', icone: <ChartNoAxesColumn size={20} strokeWidth={2.4} />, actif: false, go: () => { tap(); void clavierRange().then(() => onSondage({ question: texte.trim(), photo: photo?.blob })) } }] : []),
   ]
+  // une idée choisie reste allumée tant qu'on n'a rien écrit après : on peut en changer, ou la retoucher pour l'enlever
+  const amorce = IDEES.find((i) => i.debut === texte)
+  const inspirer = seul && !tiroir && (!texte || !!amorce)
   const idee = (debut: string) => {
     select()
-    setTexte(debut)
+    const t = amorce?.debut === debut ? '' : debut
+    setTexte(t)
     const champ = zone.current
     champ?.focus()
-    requestAnimationFrame(() => champ?.setSelectionRange(debut.length, debut.length))
+    requestAnimationFrame(() => champ?.setSelectionRange(t.length, t.length))
+    // le début de phrase arrive en glissant dans le champ
+    if (t && champ && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      champ.animate([{ opacity: 0.25, transform: 'translateX(-6px)' }, { opacity: 1, transform: 'none' }], { duration: 300, easing: 'cubic-bezier(0.2, 0.9, 0.3, 1)' })
+    }
   }
 
   return (
@@ -1977,12 +2032,16 @@ function NouvellePublication({ fichier, video: videoChoisie, brouillon, dicter, 
         onClose={() => void fermer()}
         // « Publier » en haut à droite : la place va à ce qu'on écrit (Elisa, 30 nov.)
         action={
+          // une pastille grise tant qu'il n'y a rien à publier ; dès qu'il y a un mot, une photo, un sticker ou une
+          // vidéo prête, elle passe au violet en douceur et fait un petit saut (la relecture du 6 déc.)
           <button
             onClick={() => void publier()}
             disabled={!pret || envoi}
-            className="presse flex h-11 items-center gap-1 rounded-full px-2.5 text-corps font-bold text-teinte transition-colors duration-200 disabled:text-encre/30 max-[359px]:px-1.5 max-[359px]:text-sous"
+            className={`presse btn-fondu flex h-9 items-center gap-1 rounded-full px-3.5 text-sous font-bold max-[359px]:px-2.5 ${pret || partie ? 'bg-teinte text-white shadow-[0_6px_16px_-8px_rgba(102,70,204,0.75)]' : 'bg-encre/[0.06] text-encre/35'}`}
           >
-            {partie ? <><Check size={18} strokeWidth={3} className="anim-pop" /> Publié</> : envoi ? 'Envoi…' : album ? 'Ajouter' : 'Publier'}
+            <span key={partie ? 'publie' : pret ? 'pret' : 'vide'} className={`inline-flex items-center gap-1 ${partie || pret ? 'icone-saute' : ''}`}>
+              {partie ? <><Check size={16} strokeWidth={3.2} /> Publié</> : envoi ? 'Envoi…' : album ? 'Ajouter' : 'Publier'}
+            </span>
           </button>
         }
         footer={
@@ -1997,9 +2056,12 @@ function NouvellePublication({ fichier, video: videoChoisie, brouillon, dicter, 
                   onPointerDown={(e) => e.preventDefault()}
                   onClick={o.go}
                   aria-pressed={o.actif}
-                  className={`presse flex h-[52px] min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-[14px] text-legende font-medium transition-colors duration-200 ${o.actif ? 'text-teinte-fonce' : 'text-encre/80'}`}
+                  className={`presse btn-fondu fil-geste flex h-[52px] min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-[14px] text-legende font-medium ${o.actif ? 'text-teinte-fonce' : 'text-encre/80'}`}
                 >
-                  <span className={`flex h-7 w-10 items-center justify-center rounded-full ${o.actif ? 'bg-teinte-doux text-teinte-fonce' : PICTO[o.teinte]}`}>{o.icone}</span>
+                  {/* sous le doigt l'icône saute ; ajoutée (une photo, le tiroir des stickers), elle se pose d'un rebond */}
+                  <span className={`flex h-7 w-10 items-center justify-center rounded-full ${o.actif ? 'bg-teinte-doux text-teinte-fonce' : PICTO[o.teinte]}`}>
+                    <span key={String(o.actif)} className={`flex ${o.actif ? 'icone-saute' : ''}`}>{o.icone}</span>
+                  </span>
                   {o.label}
                 </button>
               ))}
@@ -2036,7 +2098,7 @@ function NouvellePublication({ fichier, video: videoChoisie, brouillon, dicter, 
         ))}
 
         {/* la publication, telle que la famille la verra dans le fil : on écrit directement dedans */}
-        <div ref={carte} className="overflow-hidden rounded-[24px] bg-carte shadow-carte">
+        <div ref={carte} className={`compose-carte flex flex-col overflow-hidden rounded-[24px] bg-carte shadow-carte ${seul && !tiroir ? 'compose-remplit' : ''}`}>
           <div className="flex items-center gap-3 px-4 pt-4">
             <Avatar m={me} size={44} />
             <div className="min-w-0 flex-1">
@@ -2082,25 +2144,33 @@ function NouvellePublication({ fichier, video: videoChoisie, brouillon, dicter, 
             </div>
           )}
 
-          {/* pas d'idée ? des débuts de phrase, à toucher */}
-          {!texte && seul && !tiroir && (
+          {/* pas d'idée ? des débuts de phrase, à toucher ; elles se replient en douceur dès qu'on écrit la suite */}
+          <Volet ouvert={inspirer}>
             <div data-pas-envol role="group" aria-label="Besoin d’inspiration ?" className="pb-3.5">
               <p className="flex items-center gap-1.5 px-4 text-note text-brume"><Lightbulb size={15} strokeWidth={2.2} className="text-teinte" aria-hidden="true" /> Besoin d’inspiration ?</p>
-              <div className="no-bar mt-2 flex gap-2 overflow-x-auto px-4 pb-0.5">
-                {IDEES.map((i, k) => (
-                  <button
-                    key={i.label}
-                    type="button"
-                    onClick={() => idee(i.debut)}
-                    className="presse anim-pop flex min-h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-[#F2F0F7] px-3 text-note font-semibold text-encre"
-                    style={{ animationDelay: `${0.12 + k * 0.05}s` }}
-                  >
-                    <span className="text-teinte" aria-hidden="true">{i.icone}</span> {i.label}
-                  </button>
-                ))}
+              <div className="no-bar mt-2 flex gap-2 overflow-x-auto px-4 py-0.5">
+                {IDEES.map((i, k) => {
+                  const choisie = amorce === i
+                  return (
+                    <button
+                      key={i.label}
+                      type="button"
+                      onPointerDown={(e) => e.preventDefault()}
+                      onClick={() => idee(i.debut)}
+                      aria-pressed={choisie}
+                      className={`presse btn-fondu anim-pop flex min-h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-note font-semibold ${choisie ? 'bg-teinte-doux text-teinte-fonce shadow-[inset_0_0_0_1.5px_rgba(102,70,204,0.45)]' : 'bg-[#F2F0F7] text-encre'}`}
+                      style={{ animationDelay: `${0.12 + k * 0.05}s` }}
+                    >
+                      <span key={String(choisie)} className={`flex text-teinte ${choisie ? 'icone-saute' : ''}`} aria-hidden="true">{i.icone}</span> {i.label}
+                    </button>
+                  )
+                })}
               </div>
             </div>
-          )}
+          </Volet>
+          {/* le reste de la feuille est le papier où l'on écrit : le toucher, c'est écrire (plus de grand vide gris
+              entre la carte et la barre du bas) */}
+          {seul && !tiroir && <div aria-hidden="true" className="min-h-0 flex-1 cursor-text" onClick={() => zone.current?.focus()} />}
 
           {/* ce qu'on joint */}
           {video && <div className="px-3 pb-3"><ApercuVideo v={video} onRetirer={vid.retirer} onCouper={vid.recouper} onAffiche={vid.changerAffiche} /></div>}
