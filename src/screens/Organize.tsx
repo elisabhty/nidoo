@@ -1805,7 +1805,9 @@ export default function Organize() {
         </div>
 
         {seg === 'agenda' && (
-          <div role="group" aria-label="Vues de l’agenda" className="-mt-1 mb-3 flex flex-wrap gap-2 px-4">
+          // une seule ligne, jamais coupée : sur un petit iPhone, elle glisse plutôt que de passer « Anniversaires » à la
+          // ligne (la relecture du 6 déc.)
+          <div role="group" aria-label="Vues de l’agenda" className="no-bar -mt-2 mb-2 flex gap-1.5 overflow-x-auto px-4 py-1">
             {(
               [
                 ['liste', 'À venir'],
@@ -1820,7 +1822,7 @@ export default function Organize() {
                   setVue(k)
                 }}
                 aria-pressed={vue === k}
-                className={`presse cible min-h-9 rounded-full px-3.5 text-note font-semibold transition-colors ${vue === k ? 'bg-teinte text-white' : 'bg-carte text-encre shadow-carte'}`}
+                className={`presse cible min-h-9 shrink-0 whitespace-nowrap rounded-full px-3 text-note font-semibold transition-colors ${vue === k ? 'bg-teinte text-white' : 'bg-carte text-encre shadow-carte'}`}
               >
                 {label}
               </button>
@@ -1831,7 +1833,7 @@ export default function Organize() {
                 type="button"
                 onClick={() => (select(), setFiltreAnniv((f) => !f))}
                 aria-pressed={filtreAnniv}
-                className={`presse cible ml-auto flex min-h-9 items-center gap-1 rounded-full px-3 text-note font-semibold transition-colors ${filtreAnniv ? 'bg-teinte-doux text-teinte-fonce shadow-[inset_0_0_0_1.5px_#7050D5]' : 'bg-carte text-encre shadow-carte'}`}
+                className={`presse cible ml-auto flex min-h-9 shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-3 text-note font-semibold transition-colors ${filtreAnniv ? 'bg-teinte-doux text-teinte-fonce shadow-[inset_0_0_0_1.5px_#7050D5]' : 'bg-carte text-encre shadow-carte'}`}
               >
                 <Cake size={14} strokeWidth={2.4} className="text-peche-fonce" aria-hidden="true" /> Anniversaires
               </button>
@@ -1859,65 +1861,88 @@ export default function Organize() {
             </div>
           ) : (
             <>
-            {[...groups.entries()].map(([month, list]) => (
-              <div key={month} className="mb-6">
-                <p className="entete">{month}</p>
-                <div className="groupe mx-4 shadow-carte">
-                  {list.map(({ e, at }, k) => {
-                    const today = dayLabel(at) === 'Aujourd’hui'
-                    const suite = k > 0 && jourDe(list[k - 1].at) === jourDe(at)
-                    const finDuJour = k === list.length - 1 || jourDe(list[k + 1].at) !== jourDe(at)
-                    const prep = preparations.get(e.id)
-                    return (
-                      <button
-                        key={e.id}
-                        onClick={() => {
-                          tap()
-                          setOpen({ e, at })
-                        }}
-                        className={`presse-ligne flex w-full items-center gap-3 pl-3.5 text-left ${k < list.length - 1 && finDuJour ? 'border-b border-trait' : ''}`}
-                      >
-                        {/* le jour une seule fois : les suivants du même jour se rangent dessous */}
-                        {suite ? <span className="w-[44px] shrink-0" aria-hidden="true" /> : (
-                        <span className="flex h-[44px] w-[44px] shrink-0 flex-col items-center justify-center overflow-hidden rounded-[12px] bg-fond leading-none">
-                          <span className={`text-[11px] font-semibold uppercase ${today ? 'text-peche-fonce' : 'text-teinte'}`}>{at.toLocaleDateString('fr-FR', { weekday: 'short' }).replace('.', '')}</span>
-                          <span className="mt-0.5 font-rond text-[19px] font-semibold">{at.getDate()}</span>
-                        </span>
-                        )}
-                        <span className={`flex min-w-0 flex-1 items-center gap-2 py-2.5 pr-3.5 ${k < list.length - 1 && !finDuJour ? 'border-b border-trait/60' : ''}`}>
-                          <span className="min-w-0 flex-1">
-                            <span className="block truncate text-corps">{titreCalendrier(e)}</span>
-                            <span className={`block text-note ${today ? 'font-semibold text-peche-fonce' : 'text-brume'}`}>
-                              {(() => {
-                                // « Demain · 10h00 · Tous les jeudis », « Du 28 au 29 novembre », « Samedi · chaque année » ;
-                                // sous le premier du jour, le jour n'est plus répété : « 12h00 », « Toute la journée »
-                                const r = rythme(e, at)
-                                const rep = repeteDe(e)
-                                const heure = e.all_day ? '' : timeLabel(at)
-                                const quand = suite ? heure || (e.kind === 'anniversaire' ? '' : 'Toute la journée') : [at < start ? 'En ce moment' : dayLabel(at), heure].filter(Boolean).join(' · ')
-                                const t = rep && rep !== 'annee' ? [quand, r].filter(Boolean).join(' · ') : r ? (at < start ? `En ce moment · ${r}` : r) : [quand, e.yearly ? 'chaque année' : ''].filter(Boolean).join(' · ')
-                                return t.charAt(0).toUpperCase() + t.slice(1)
-                              })()}
-                            </span>
-                            {e.lieu && <LieuEvt lieu={e.lieu} endroits={state.endroits} />}
-                            {prep && (
-                              // « 2/5 préparatifs » (Elisa, 3 déc.) : gris ; en pêche quand ça presse et qu'il en reste ;
-                              // en vert quand tout est prêt
-                              <span className={`mt-0.5 flex items-center gap-1 text-note ${prep.faites >= prep.total ? 'font-semibold text-vert-fonce' : at.getTime() - Date.now() < 2 * 86400000 ? 'font-semibold text-peche-fonce' : 'text-brume'}`}>
-                                <ListChecks size={13} strokeWidth={2.4} className="shrink-0" aria-hidden="true" />
-                                {textePreparatifs(prep)}
+            {[...groups.entries()].map(([month, list]) => {
+              // une carte par jour (la relecture du 6 déc.) : le jour une seule fois, à gauche ; les événements du même
+              // jour dessous, séparés d'un trait léger ; les titres en entier, jamais coupés
+              const jours: (typeof list)[] = []
+              for (const x of list) {
+                const der = jours[jours.length - 1]
+                if (der && jourDe(der[0].at) === jourDe(x.at)) der.push(x)
+                else jours.push([x])
+              }
+              return (
+                <section key={month} aria-label={month} className="mb-6">
+                  <h2 className="entete">{month}</h2>
+                  <div className="mx-4 flex flex-col gap-2.5">
+                    {jours.map((jour) => (
+                      <div key={jourDe(jour[0].at)} className="groupe shadow-carte">
+                        {jour.map(({ e, at }, k) => {
+                          const today = dayLabel(at) === 'Aujourd’hui'
+                          const prep = preparations.get(e.id)
+                          return (
+                            <button
+                              key={e.id}
+                              onClick={() => {
+                                tap()
+                                setOpen({ e, at })
+                              }}
+                              className="presse-ligne flex w-full items-start gap-3 pl-3.5 text-left"
+                            >
+                              {/* le jour une seule fois : les suivants du même jour se rangent dessous */}
+                              {k > 0 ? (
+                                <span className="w-[44px] shrink-0" aria-hidden="true" />
+                              ) : (
+                                <span className="mt-3 flex h-[46px] w-[44px] shrink-0 flex-col items-center justify-center rounded-[12px] bg-fond leading-none">
+                                  <span className={`text-[11px] font-semibold uppercase ${today ? 'text-peche-fonce' : 'text-teinte'}`}>{at.toLocaleDateString('fr-FR', { weekday: 'short' }).replace('.', '')}</span>
+                                  <span className="mt-0.5 font-rond text-[19px] font-semibold">{at.getDate()}</span>
+                                </span>
+                              )}
+                              <span className={`flex min-w-0 flex-1 items-start gap-2 py-3 pr-3.5 ${k > 0 ? 'border-t border-trait' : ''}`}>
+                                <span className="min-w-0 flex-1">
+                                  <span className="block break-words text-corps leading-snug [text-wrap:pretty]">{titreCalendrier(e)}</span>
+                                  <span className={`mt-0.5 block text-note ${today ? 'font-semibold text-peche-fonce' : 'text-brume'}`}>
+                                    {(() => {
+                                      // « Demain · 10h00 · Tous les jeudis », « Du 28 au 29 novembre », « Samedi · chaque année » ;
+                                      // sous le premier du jour, le jour n'est plus répété : « 12h00 », « Toute la journée »
+                                      const r = rythme(e, at)
+                                      const rep = repeteDe(e)
+                                      const heure = e.all_day ? '' : timeLabel(at)
+                                      const quand = k > 0 ? heure || (e.kind === 'anniversaire' ? '' : 'Toute la journée') : [at < start ? 'En ce moment' : dayLabel(at), heure].filter(Boolean).join(' · ')
+                                      const t = rep && rep !== 'annee' ? [quand, r].filter(Boolean).join(' · ') : r ? (at < start ? `En ce moment · ${r}` : r) : [quand, e.yearly ? 'chaque année' : ''].filter(Boolean).join(' · ')
+                                      return t.charAt(0).toUpperCase() + t.slice(1)
+                                    })()}
+                                  </span>
+                                  {/* le lieu et les préparatifs sur une même ligne quand ils tiennent, sinon l'un sous l'autre */}
+                                  {(e.lieu || prep) && (
+                                    <span className="flex flex-wrap items-start gap-x-3">
+                                      {e.lieu && <LieuEvt lieu={e.lieu} endroits={state.endroits} />}
+                                      {prep && (
+                                        // « 2/5 préparatifs » (Elisa, 3 déc.) : gris ; en pêche quand ça presse et qu'il en reste ;
+                                        // en vert quand tout est prêt
+                                        <span className={`mt-0.5 flex items-center gap-1 whitespace-nowrap text-note ${prep.faites >= prep.total ? 'font-semibold text-vert-fonce' : at.getTime() - Date.now() < 2 * 86400000 ? 'font-semibold text-peche-fonce' : 'text-brume'}`}>
+                                          <ListChecks size={13} strokeWidth={2.4} className="shrink-0" aria-hidden="true" />
+                                          {textePreparatifs(prep)}
+                                        </span>
+                                      )}
+                                    </span>
+                                  )}
+                                  {/* la note, en entier quand elle est courte ; plus longue, elle reste dans la fiche */}
+                                  {e.description && e.description.length <= 140 && <span className="mt-0.5 block break-words text-note text-brume [text-wrap:pretty]">{e.description}</span>}
+                                </span>
+                                <span className="flex shrink-0 items-center gap-2">
+                                  {e.members?.length ? <MemberStack ids={e.members} size={24} max={2} /> : null}
+                                  <EventIcon event={e} size={32} className="shrink-0" />
+                                </span>
                               </span>
-                            )}
-                            {e.description && <span className="block truncate text-note text-brume">{e.description}</span>}
-                          </span>
-                          {e.members?.length ? <MemberStack ids={e.members} size={24} max={2} /> : null}<EventIcon event={e} size={32} className="shrink-0" />
-                        </span>
-                      </button>
-                    )
-                  })}
-                </div>
-              </div>
-            ))}
+                            </button>
+                          )
+                        })}
+                      </div>
+                    ))}
+                  </div>
+                </section>
+              )
+            })}
             </>
           )}
           {/* « Anniversaires » : ceux des proches qui manquent, à ajouter d'un toucher */}
