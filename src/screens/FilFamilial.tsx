@@ -892,7 +892,7 @@ function Publication({
     if (!t) return
     setMot('')
     champ.current?.blur()
-    const provisoire: Moment = { id: `envoi-${Date.now().toString(36)}`, family_id: family.id, member_id: me.id, image_path: null, body: t, challenge: null, created_at: new Date().toISOString(), reply_to: mo.id }
+    const provisoire: Moment = { id: `envoi-${uid()}`, family_id: family.id, member_id: me.id, image_path: null, body: t, challenge: null, created_at: new Date().toISOString(), reply_to: mo.id }
     setEnvoye(provisoire.id)
     window.setTimeout(() => montrerDans(art.current?.querySelector(`[data-com="${provisoire.id}"]`), 'center'), 380)
     const ok = await run((api) => api.postMoment(family.id, me.id, { body: t, replyTo: mo.id }), undefined, (st: FamilyState) => ({ ...st, moments: [provisoire, ...st.moments] }))
@@ -1501,7 +1501,7 @@ function FeuilleCommentaires({ post, ecrire, repondre, onPhoto, onClose }: { pos
     const sous = reponse
     setTexte('')
     setReponse(null)
-    const provisoire: Moment = { id: `envoi-${Date.now().toString(36)}`, family_id: family.id, member_id: me.id, image_path: null, body: t, challenge: null, created_at: new Date().toISOString(), reply_to: sous?.id ?? post.id }
+    const provisoire: Moment = { id: `envoi-${uid()}`, family_id: family.id, member_id: me.id, image_path: null, body: t, challenge: null, created_at: new Date().toISOString(), reply_to: sous?.id ?? post.id }
     setEnvoye(provisoire.id)
     // (dans la feuille : le même commentaire est aussi dans le fil, derrière)
     window.setTimeout(() => montrerDans(fin.current?.closest('.ios-sheet')?.querySelector(`[data-com="${provisoire.id}"]`), 'center'), 60)
