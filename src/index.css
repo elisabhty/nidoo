@@ -983,6 +983,8 @@ html.natif.kb-ouvert, html.natif.kb-ouvert body { background: var(--fond-clavier
    (il ne cache plus le champ qu'on remplit). Le clavier recouvre la barre d'accueil : pas de marge pour elle. */
 .sheet-footer { transition: box-shadow 200ms ease; }
 .sheet-footer-dessous { box-shadow: 0 -1px 0 rgba(103, 83, 139, 0.1), 0 -10px 18px -14px rgba(29, 26, 43, 0.18); }
+/* sans filet (« Nouvelle publication ») : le bas se fond dans la feuille, aucune limite ne se devine */
+.sheet-footer.sheet-footer-fondu { background: transparent; }
 /* il se replie en suivant le clavier (même durée, même courbe), puis revient de même : plus de saut */
 .sheet-footer-clavier { display: grid; grid-template-rows: 1fr; transition: grid-template-rows 0.26s cubic-bezier(0.38, 0.7, 0.125, 1), padding-top 0.26s cubic-bezier(0.38, 0.7, 0.125, 1), opacity 0.2s ease, box-shadow 200ms ease; }
 .sheet-footer-dedans { min-height: 0; }
