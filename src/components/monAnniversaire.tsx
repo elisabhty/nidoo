@@ -83,7 +83,7 @@ export function MonAnniversaireSheet({ onClose }: { onClose: () => void }) {
           </span>
           <Switch on={partage} label="Dans l’agenda de la famille" onChange={(v) => (select(), setPartage(v))} />
         </div>
-        {auteur && partage && <p className="mt-2.5 border-t border-trait/60 pt-2.5 text-note text-brume">{auteur.display_name} l’avait ajouté pour toi : tu peux le corriger ici.</p>}
+        {auteur && partage && <p className="mt-2.5 border-t border-trait pt-2.5 text-note text-brume">{auteur.display_name} l’avait ajouté pour toi : tu peux le corriger ici.</p>}
       </div>
 
       {calendrier && (

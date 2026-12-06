@@ -1336,6 +1336,7 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele,
           titre={calendrier === 'fin' ? 'Jusqu’au' : birthday ? 'Le jour de l’anniversaire' : 'Choisir une date'}
           value={calendrier === 'fin' ? fin || date : date}
           min={calendrier === 'fin' ? date : undefined}
+          debut={calendrier === 'fin' ? date : undefined}
           sansAnnee={birthday && calendrier === 'date'}
           onChoisir={(v) => (calendrier === 'fin' ? setFin(v) : setDate(v))}
           onClose={() => setCalendrier(null)}

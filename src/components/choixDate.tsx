@@ -11,8 +11,10 @@ import { AuDessus } from './ui'
 
 const JOURS = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim']
 
-export function ChoixDate({ titre, value, min, sansAnnee = false, onChoisir, onClose }: {
+export function ChoixDate({ titre, value, min, debut, sansAnnee = false, onChoisir, onClose }: {
   titre: string
+  /** Une date de fin (« Jusqu'au ») : le début de l'événement, rappelé en haut et marqué d'un point dans la grille. */
+  debut?: string
   /** La date choisie, « 2026-11-22 ». */
   value: string
   /** Pas avant cette date (une fin ne précède pas le début). */
@@ -84,7 +86,11 @@ export function ChoixDate({ titre, value, min, sansAnnee = false, onChoisir, onC
       <div className="absolute inset-0 z-[70] flex items-center justify-center px-5 transition-opacity duration-200" style={{ opacity: sortie ? 0 : 1 }} role="dialog" aria-modal="true" aria-label={titre}>
         <button className="anim-fondu absolute inset-0 bg-black/40" onClick={() => (confirme ? partir() : onClose())} tabIndex={-1} aria-label="Fermer le calendrier" />
         <div ref={carte} tabIndex={-1} style={{ transform: sortie ? 'scale(0.94)' : undefined, transition: 'transform 0.22s ease-in' }} className="anim-pop relative w-full max-w-[352px] rounded-[28px] bg-carte px-3.5 pb-3 pt-4 text-encre shadow-[0_24px_60px_-18px_rgba(29,26,43,0.5)] outline-none">
-          <p className="px-2 text-note font-semibold text-brume">{titre}</p>
+          {/* une date de fin : on voit d'où l'on part (la relecture du 6 déc.) */}
+          <p className="px-2 text-note font-semibold text-brume">
+            {titre}
+            {debut && <span className="font-normal"> · début le {new Date(`${debut}T12:00`).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' })}</span>}
+          </p>
           <div className="mt-0.5 flex items-center justify-between pl-2">
             <p key={`${vue.a}-${vue.m}`} className="anim-entre font-rond text-titre3 first-letter:uppercase" aria-live="polite">{nomDuMois}</p>
             <div data-haptique="choix" className="flex gap-1.5">
@@ -115,18 +121,21 @@ export function ChoixDate({ titre, value, min, sansAnnee = false, onChoisir, onC
               const jour = iso === aujourdhui
               const interdit = !!min && iso < min
               const fe = ferieDe(iso)
+              const depart = !!debut && iso === debut
               return (
                 <button
                   key={iso}
                   type="button"
                   disabled={interdit}
                   aria-pressed={on}
-                  aria-label={`${new Date(`${iso}T12:00`).toLocaleDateString('fr-FR', sansAnnee ? { weekday: 'long', day: 'numeric', month: 'long' } : { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}${fe ? `, férié : ${fe}` : ''}`}
+                  aria-label={`${new Date(`${iso}T12:00`).toLocaleDateString('fr-FR', sansAnnee ? { weekday: 'long', day: 'numeric', month: 'long' } : { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}${fe ? `, férié : ${fe}` : ''}${depart ? ', début de l’événement' : ''}`}
                   onClick={() => choisir(iso)}
                   className="group flex h-11 items-center justify-center disabled:opacity-30"
                 >
-                  <span key={on && confirme ? `c${choisi}` : 'j'} className={`flex h-10 w-10 items-center justify-center rounded-full text-corps tabular-nums transition-transform duration-150 group-active:scale-90 ${on ? 'bg-teinte font-bold text-white shadow-[0_4px_10px_-3px_rgba(112,80,213,0.6)]' : jour ? 'bg-teinte-doux font-bold text-teinte-fonce' : fe ? 'bg-peche-doux font-bold text-peche-fonce' : 'font-medium'} ${on && confirme ? 'jour-choisi' : ''}`}>
+                  <span key={on && confirme ? `c${choisi}` : 'j'} className={`relative flex h-10 w-10 items-center justify-center rounded-full text-corps tabular-nums transition-transform duration-150 group-active:scale-90 ${on ? 'bg-teinte font-bold text-white shadow-[0_4px_10px_-3px_rgba(112,80,213,0.6)]' : jour ? 'bg-teinte-doux font-bold text-teinte-fonce' : fe ? 'bg-peche-doux font-bold text-peche-fonce' : 'font-medium'} ${on && confirme ? 'jour-choisi' : ''}`}>
                     {Number(iso.slice(8))}
+                    {/* le jour où l'événement commence : un point violet dessous */}
+                    {depart && !on && <span className="absolute bottom-1 h-1 w-1 rounded-full bg-teinte" aria-hidden="true" />}
                   </span>
                 </button>
               )
@@ -144,7 +153,7 @@ export function ChoixDate({ titre, value, min, sansAnnee = false, onChoisir, onC
             </p>
           )}
           {confirme ? (
-            <div key={choisi} className="anim-entre mt-2 flex items-center justify-between gap-2 border-t border-trait/70 pt-2">
+            <div key={choisi} className="anim-entre mt-2 flex items-center justify-between gap-2 pt-1">
               <p className="flex min-w-0 items-center gap-2 pl-2 text-sous font-bold text-teinte-fonce" role="status">
                 <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-teinte text-white"><Check size={14} strokeWidth={3.2} /></span>
                 <span className="truncate first-letter:uppercase">{new Date(`${choisi}T12:00`).toLocaleDateString('fr-FR', sansAnnee ? { weekday: 'long', day: 'numeric', month: 'long' } : { weekday: 'long', day: 'numeric', month: 'long' })}{ferieDe(choisi) ? ` · ${ferieDe(choisi)}` : ''}</span>
@@ -152,8 +161,14 @@ export function ChoixDate({ titre, value, min, sansAnnee = false, onChoisir, onC
               <button type="button" onClick={partir} className="presse min-h-11 shrink-0 rounded-full bg-teinte px-4 text-sous font-bold text-white">OK</button>
             </div>
           ) : (
-            <div className="mt-2 flex items-center justify-between border-t border-trait/70 pt-2">
-              <button type="button" disabled={!!min && aujourdhui < min} onClick={() => choisir(aujourdhui)} className="presse min-h-11 rounded-full px-3 text-sous font-bold text-teinte-fonce disabled:opacity-40">Aujourd’hui</button>
+            <div className="mt-2 flex items-center justify-between pt-1">
+              {/* une fin : « Le même jour » (un événement d'une journée) ; sinon « Aujourd'hui », s'il peut être choisi
+                  (plus de bouton grisé qui ne mène à rien) */}
+              {debut ? (
+                <button type="button" onClick={() => choisir(debut)} className="presse min-h-11 rounded-full px-3 text-sous font-bold text-teinte-fonce">Le même jour</button>
+              ) : !min || aujourdhui >= min ? (
+                <button type="button" onClick={() => choisir(aujourdhui)} className="presse min-h-11 rounded-full px-3 text-sous font-bold text-teinte-fonce">Aujourd’hui</button>
+              ) : <span />}
               <button type="button" onClick={onClose} className="presse min-h-11 rounded-full px-3 text-sous font-semibold text-brume">Annuler</button>
             </div>
           )}
