@@ -59,7 +59,7 @@ export function messageSms114(ici: { adresse: string | null; lat: number; lon: n
 }
 
 /** Le lien ouvre Messages. Le corps est une tentative de préremplissage : Safari peut l’ignorer.
- *  Le brouillon peut aussi être copié manuellement depuis la feuille Urgences. */
+ *  L’utilisateur garde la main sur le contenu et l’envoi. */
 export const lienUrgence = (u: Urgence, texte?: string | null) =>
   u.sms ? `${lienMessage(u.numero)}&body=${encodeURIComponent(texte || messageSms114(null))}` : lienAppel(u.numero)
 
