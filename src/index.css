@@ -485,6 +485,7 @@ html.natif.kb-ouvert, html.natif.kb-ouvert body { background: var(--fond-clavier
    gris sombre qui fait douter (Elisa, 27 novembre) */
 .btn-desactive:disabled { background: #C7BAF0 !important; color: rgba(255, 255, 255, 0.96) !important; box-shadow: none !important; opacity: 1; }
 /* un bouton auquel il manque quelque chose : grisé comme un bouton désactivé, mais il se touche et dit ce qui manque */
+.btn-desactive-neutre:disabled { background: rgba(29,26,43,0.07) !important; color: rgba(29,26,43,0.55) !important; box-shadow: none !important; cursor: not-allowed; opacity: 1; }
 .btn-incomplet { background: #C7BAF0 !important; color: rgba(255, 255, 255, 0.96) !important; box-shadow: none !important; }
 /* le grand bouton passe du lilas au violet en douceur quand ce qu'il faut est rempli (la relecture du 6 déc.) */
 .presse.btn-fondu { transition: transform 0.26s cubic-bezier(0.3, 1.45, 0.5, 1), opacity 0.18s ease, background-color 0.3s ease, box-shadow 0.3s ease, color 0.3s ease; }
@@ -1116,6 +1117,7 @@ html.kb-visible .editeur-legende.au-clavier { padding-bottom: 10px !important; }
 
 /* L’intérieur de la maison : mêmes marges et contrôles sur les écrans du quotidien. */
 .nidoo-screen-scroll { padding-bottom: calc(var(--sab) + 106px); }
+#nidoo-tab-carte .nidoo-screen-scroll { padding-bottom: calc(var(--sab) + 128px); scroll-padding-bottom: calc(var(--sab) + 96px); }
 .nidoo-home-scroll { padding-top: calc(var(--sat) + 15px); padding-bottom: calc(var(--sab) + 106px); }
 .nidoo-home-titre {
   display: grid;
@@ -1188,6 +1190,7 @@ html.kb-visible .editeur-legende.au-clavier { padding-bottom: 10px !important; }
   .nidoo-interieur .nidoo-nav-bouton:hover { background: #f0e9fa; }
   .nidoo-interieur .onglet-nom { font-size: var(--t-sous); }
   .nidoo-interieur .nidoo-nav-signal { position: static; margin: 0 0 0 auto; flex-shrink: 0; }
+  .nidoo-interieur #nidoo-tab-carte .nidoo-screen-scroll { padding-bottom: 40px; scroll-padding-bottom: 24px; }
   .nidoo-interieur .nidoo-screen-scroll,
   .nidoo-interieur .nidoo-home-scroll { padding-bottom: 40px; }
 }

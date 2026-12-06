@@ -25,7 +25,7 @@ export function Tuile({ className, children, taille = 44 }: { className: string;
 }
 
 /** Les trois durées, comme des boutons radio. */
-export function ChoixDuree({ valeur, onChoix }: { valeur: Duree; onChoix: (d: Duree) => void }) {
+export function ChoixDuree({ valeur, onChoix }: { valeur: Duree | null; onChoix: (d: Duree) => void }) {
   return (
     <div className="grid grid-cols-3 gap-1.5" role="radiogroup" aria-label="Partager pendant">
       {DUREES.map((d) => (

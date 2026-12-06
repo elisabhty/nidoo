@@ -243,21 +243,25 @@ export function OuEstPage({ onInviter }: { onInviter: () => void }) {
   const { gens, points, parId, moi } = useFamillePositions()
   const { partager, arreter, regler, occupe, erreur } = usePartager()
   // je commence à partager : pour une heure, jusqu'à ce soir, ou toujours
-  const [duree, setDuree] = useState<Duree>('toujours')
+  const [duree, setDuree] = useState<Duree | null>(null)
   const [partageOuvert, setPartageOuvert] = useState(false)
   const partageId = useId()
   // Après un partage, l'invitation sera de nouveau repliée si on l'arrête ou s'il expire.
   const jePartage = !!moi
   useEffect(() => {
-    if (jePartage) setPartageOuvert(false)
+    if (jePartage) {
+      setPartageOuvert(false)
+      setDuree(null)
+    }
   }, [jePartage])
   const reglable = !!state.positionsReglables
   // le partage vient de commencer d'ici : sa carte arrive avec un halo vert (pas de bannière : c'est elle qui le dit)
   const [vientDePartager, setVientDePartager] = useState(false)
   const commencer = () => {
+    if (reglable && duree == null) return
     tap()
     const gardes = reglagesGardes()
-    void partager(true, reglable ? { jusqua: finDuree(duree), approx: gardes.approx, prevenir: gardes.prevenir } : undefined).then((ok) => ok && setVientDePartager(true))
+    void partager(true, reglable && duree != null ? { jusqua: finDuree(duree), approx: gardes.approx, prevenir: gardes.prevenir } : undefined).then((ok) => ok && setVientDePartager(true))
   }
   // mon partage : la feuille ouverte (ses réglages, ou ce qu'on garde et pour qui)
   const [feuille, setFeuille] = useState<'partage' | 'confidentialite' | null>(null)
@@ -454,11 +458,12 @@ export function OuEstPage({ onInviter }: { onInviter: () => void }) {
             )}
             {reglable && (
               <div className="mt-3">
-                <p className="mb-1.5 text-note font-semibold text-brume">Pendant</p>
+                <p className="mb-1.5 text-note font-semibold text-brume">Choisis une durée</p>
                 <ChoixDuree valeur={duree} onChoix={setDuree} />
               </div>
             )}
-            <Btn className="mt-3" onClick={commencer} disabled={occupe}>
+            {!reglable && <p className="mt-2 text-note text-brume">Le partage reste actif jusqu’à ce que tu l’arrêtes.</p>}
+            <Btn className="mt-3" onClick={commencer} disabled={occupe || (reglable && duree == null)} neutreDesactive>
               {/* l'épingle sautille tant qu'on cherche la position */}
               <MapPin size={18} strokeWidth={2.4} className={occupe ? 'epingle-cherche' : ''} /> {occupe ? 'Je cherche ta position…' : 'Activer le partage'}
             </Btn>
@@ -659,7 +664,7 @@ export function OuEstPage({ onInviter }: { onInviter: () => void }) {
           carte (© OpenStreetMap…) restent sur la carte elle-même : plus de ligne en double ici (Elisa, 3 déc.). */}
       <LienConfidentialite onClick={() => setFeuille('confidentialite')} className="mt-6" />
       {/* un peu d'air sous le dernier lien, pour que la barre des onglets ne le frôle pas (Elisa, 3 déc.) */}
-      <div className="h-8" aria-hidden="true" />
+      <div className="h-3" aria-hidden="true" />
     </Screen>
     {/* à côté de la page (pas dedans : elle défile), pour couvrir tout l'écran */}
     {fiche && (
@@ -1680,7 +1685,7 @@ export function CarteFamille({ points, moi, focus, hauteur, endroits = AUCUN, on
             <div className="verre flex max-w-[260px] flex-col items-center rounded-[24px] px-5 pb-3.5 pt-4 text-center">
               <TetesAVenir />
               <p className="mt-2.5 text-corps font-bold text-encre">Retrouve tes proches ici</p>
-              <p className="mt-1 text-note text-brume">{plein ? 'Quand vous partagerez votre position.' : 'Partage ta position pour commencer.'}</p>
+              <p className="mt-1 text-note text-brume">Les positions partagées apparaîtront ici.</p>
             </div>
           </div>
         )}

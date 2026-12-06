@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import { strict as assert } from 'node:assert'
 import { loadTs } from './loadTs.mjs'
-const { endroitDe, ouEst, endroitNomme, lieuAffiche, lieuComplet, endroitsQuiCollent, genreEndroit, nomPropre, nomPris, nomsLibres, cle, memeAdresse, cercle, TAILLES, RAYON, FLOU_MAX, NOM_MAX } = await loadTs('src/lib/endroits.ts')
+const { endroitDe, ouEst, endroitNomme, lieuAffiche, lieuComplet, endroitsQuiCollent, genreEndroit, nomPropre, nomPris, nomsLibres, cle, memeAdresse, cercle, TAILLES, rayonSuggere, RAYON, FLOU_MAX, NOM_MAX } = await loadTs('src/lib/endroits.ts')
 const { distance } = await loadTs('src/lib/positions.ts')
 
 // Annecy : l'école, le bureau à 1,2 km, la maison à 120 m de l'école
@@ -138,4 +138,10 @@ test('les tuiles à préparer : toute la famille au bon zoom, au plus 16', async
   const deux = tuilesPour([{ lat: 48.85, lon: 2.35 }, { lat: 45.76, lon: 4.83 }])
   assert.ok(deux[0].z <= 7 && deux.length <= 16)
   assert.deepEqual(tuilesPour([]), [])
+})
+
+test('la suggestion de zone suit le nom du lieu', () => {
+  assert.equal(rayonSuggere('Maison'), 100)
+  assert.equal(rayonSuggere('Chez Mamie'), 100)
+  for (const n of ['École', 'ecole', 'Crèche', 'Travail', 'Sport', 'Autre']) assert.equal(rayonSuggere(n), 150)
 })

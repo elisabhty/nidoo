@@ -2,11 +2,11 @@
 // une adresse (cherchée dans la liste, déjà utilisée dans l'agenda, ma position ou celle d'un proche), la taille de la zone.
 // En haut, le lieu lui-même (Elisa, 26 novembre : « améliore l'UI UX de cette page ») : son image et son nom, puis, dès que
 // l'adresse est trouvée, la carte avec sa zone, qui suit la taille choisie.
-import { Check, Info, LocateFixed, RefreshCw, Trash2 } from 'lucide-react'
+import { Check, ChevronDown, Info, LocateFixed, RefreshCw, Trash2 } from 'lucide-react'
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import type { GeoJSONSource, Map as CarteML } from 'maplibre-gl'
 import { trouverPoint, type Suggestion } from '../lib/adresses'
-import { cercle, cle, ENDROITS_MAX, lieuComplet, memeAdresse, nomDuLieu, nomPris, nomPropre, nomsLibres, NOMS_COURANTS, RAYON, renommerLieu, TAILLES, voisinDe } from '../lib/endroits'
+import { cercle, cle, ENDROITS_MAX, lieuComplet, memeAdresse, nomDuLieu, nomPris, nomPropre, nomsLibres, NOMS_COURANTS, RAYON, rayonSuggere, renommerLieu, TAILLES, voisinDe } from '../lib/endroits'
 import { composerLieu, lireLieu } from '../lib/lieuEvenement'
 import { chargerMapLibre, urlStyleCarte, zoomPourRayon } from '../lib/fondCarte'
 import { select, success, tap } from '../lib/haptic'
@@ -39,6 +39,8 @@ export function EndroitSheet({ endroit, onClose, onFait }: { endroit?: Endroit; 
   const [tel, setTel] = useState(numeroCanonique(endroit?.telephone) ?? '')
   const telFaux = !!tel.trim() && !numeroValable(tel)
   const rayonTouche = useRef(false)
+  const [optionsOuvertes, setOptionsOuvertes] = useState(!!endroit)
+  const optionsId = useId()
   const [busy, setBusy] = useState(false)
   const [cherche, setCherche] = useState<string | null>(null)
   const [introuvable, setIntrouvable] = useState(false)
@@ -182,21 +184,18 @@ export function EndroitSheet({ endroit, onClose, onFait }: { endroit?: Endroit; 
       cacherBasAuClavier
       onClose={() => !busy && onClose()}
       footer={
-        <Btn onClick={() => void enregistrer()} disabled={busy || plein} manque={manque} onManque={() => (!propre || (pris && !maj) ? champNom.current?.focus() : manque === 'un numéro complet' ? document.querySelector<HTMLInputElement>('input[type="tel"]')?.focus() : document.querySelector<HTMLInputElement>('[aria-label="Adresse"]')?.focus())}>
+        <Btn onClick={() => void enregistrer()} disabled={busy || plein || !!manque || !!cherche} neutreDesactive>
           {cherche === 'adresse' ? 'Je cherche l’adresse…' : busy ? 'Enregistrement…' : endroit ? 'Enregistrer' : maj ? (maj.nom.length <= 14 ? `Mettre à jour « ${maj.nom} »` : 'Mettre à jour le lieu') : 'Ajouter le lieu'}
         </Btn>
       }
     >
-      {/* le lieu lui-même : son image (elle suit le nom : un cartable pour l'école), et sur la carte dès que l'adresse
-          est trouvée, avec sa zone */}
-      <ApercuLieu nom={maj ? maj.nom : propre} point={pointValable ? point : null} rayon={rayon} />
-
-      <ChampRequis id={nomId} className="mt-5" label="Nom" aide="Il remplacera l’adresse dans « Où sont mes proches ? » et dans l’agenda." erreur={doublon && !maj ? `Un de vos lieux s’appelle déjà « ${doublon.nom} ».` : null}>
+      <ChampRequis id={nomId} className="mt-1" label="Nom" aide="Ce nom apparaîtra sur la carte et dans l’agenda." erreur={doublon && !maj ? `Un de vos lieux s’appelle déjà « ${doublon.nom} ».` : null}>
         <input
           ref={champNom}
           id={nomId}
           aria-describedby={`${nomId}-aide`}
           aria-invalid={(pris && !maj) || undefined}
+          aria-required="true"
           className={CHAMP_REQUIS}
           placeholder="Ex. : École, Travail, Chez Mamie"
           maxLength={40}
@@ -211,7 +210,14 @@ export function EndroitSheet({ endroit, onClose, onFait }: { endroit?: Endroit; 
           {NOMS_COURANTS.filter((n) => libres.includes(n)).map((n) => {
             const on = cle(n) === cle(nom)
             return (
-              <button key={n} type="button" aria-pressed={on} onClick={() => (select(), setNom(n))} className={`${puce(on, true)} px-3.5`}>
+              <button key={n} type="button" aria-pressed={on} onClick={() => {
+                select()
+                setNom(n)
+                if (!endroit && !rayonTouche.current) {
+                  rayonAvant.current = rayon
+                  setRayon(rayonSuggere(n))
+                }
+              }} className={`${puce(on, true)} px-3.5`}>
                 {n}
               </button>
             )
@@ -248,7 +254,7 @@ export function EndroitSheet({ endroit, onClose, onFait }: { endroit?: Endroit; 
           {/* l'adresse est sûre (choisie dans la liste, ma position, celle d'un proche) : on le voit ici, d'un pop */}
           {de ? (
             <span key={de === 'moi' ? 'moi' : 'ok'} className="anim-pop flex items-center gap-1 text-note font-semibold text-vert-fonce"><Check size={14} strokeWidth={3} className="icone-saute" /> {de === 'moi' ? 'Ta position' : 'Trouvée'}</span>
-          ) : null}
+          ) : <span className="text-note text-brume">Obligatoire</span>}
         </div>
         <ChampLieu
           value={adresse}
@@ -297,61 +303,77 @@ export function EndroitSheet({ endroit, onClose, onFait }: { endroit?: Endroit; 
         )}
       </section>
 
-      {/* son numéro : on l'appelle d'un toucher depuis « Nos lieux » et l'événement qui s'y passe */}
-      <section className="carte-evt mt-3 rounded-[20px] bg-carte p-4">
-        <ChampNumero valeur={tel} onChange={setTel} label="Téléphone" facultatif surCarte placeholder="1 23 45 67 89" aide="Pour l’appeler d’un toucher, depuis « Nos lieux » et l’agenda." />
-      </section>
+      {/* Aperçu uniquement lorsque la position est connue. */}
+      {pointValable && <div className="mt-3"><ApercuLieu nom={maj ? maj.nom : propre} point={point} rayon={rayon} /></div>}
 
-      {/* la taille de la zone : elle se voit sur la carte, en haut */}
-      <section className="carte-evt mt-3 rounded-[20px] bg-carte p-4">
-        <div className="flex items-center gap-2.5">
-          <h3 className="min-w-0 flex-1 text-corps font-bold">Taille de la zone</h3>
-          {/* le nombre roule vers le haut quand la zone grandit, vers le bas quand elle rapetisse */}
-          <span key={rayon} className={`${rayon >= rayonAvant.current ? 'chiffre-monte' : 'chiffre-descend'} inline-block text-note font-semibold tabular-nums text-brume`}>{rayon} m autour</span>
+      <div className="groupe mt-3 shadow-carte">
+        <button type="button" aria-expanded={optionsOuvertes} aria-controls={optionsId}
+          onClick={() => (tap(), setOptionsOuvertes((o) => !o))}
+          className="presse-ligne flex min-h-[64px] w-full items-center gap-3 px-4 py-3 text-left">
+          <span className="min-w-0 flex-1">
+            <span className="block text-corps font-semibold">Options du lieu</span>
+            <span className="block text-note text-brume">Zone : {rayon} m · Téléphone {telFaux ? 'à corriger' : tel.trim() ? 'renseigné' : 'facultatif'}</span>
+          </span>
+          <ChevronDown size={18} strokeWidth={2.4} className={`shrink-0 text-brume transition-transform duration-300 ${optionsOuvertes ? 'rotate-180' : ''}`} aria-hidden="true" />
+        </button>
+        <div id={optionsId} hidden={!optionsOuvertes}>
+          {/* son numéro : on l'appelle d'un toucher depuis « Nos lieux » et l'événement qui s'y passe */}
+          <section className="border-t border-trait p-4">
+            <ChampNumero valeur={tel} onChange={setTel} label="Téléphone" facultatif surCarte placeholder="1 23 45 67 89" aide="Pour l’appeler d’un toucher, depuis « Nos lieux » et l’agenda." />
+          </section>
+
+          {/* la taille de la zone : elle se voit sur la carte, en haut */}
+          <section className="border-t border-trait p-4">
+            <div className="flex items-center gap-2.5">
+              <h3 className="min-w-0 flex-1 text-corps font-bold">Taille de la zone</h3>
+              {/* le nombre roule vers le haut quand la zone grandit, vers le bas quand elle rapetisse */}
+              <span key={rayon} className={`${rayon >= rayonAvant.current ? 'chiffre-monte' : 'chiffre-descend'} inline-block text-note font-semibold tabular-nums text-brume`}>{rayon} m autour</span>
+            </div>
+            {/* un sélecteur à l'iOS : le choix en blanc sur un rail gris clair ; la pastille blanche glisse d'une taille à
+                l'autre (la relecture du 6 déc.) */}
+            <div className="relative mt-3 flex rounded-full bg-doux p-1" role="group" aria-label="Taille de la zone">
+              {indexTaille >= 0 && (
+                <span
+                  aria-hidden="true"
+                  className="zone-curseur pointer-events-none absolute bottom-1 left-1 top-1 rounded-full bg-carte shadow-[0_1px_4px_rgba(57,38,87,0.16)]"
+                  style={{ width: `calc((100% - 8px) / ${TAILLES.length})`, transform: `translateX(${indexTaille * 100}%)` }}
+                />
+              )}
+              {TAILLES.map((t) => {
+                const on = rayon === t.rayon
+                return (
+                  <button
+                    key={t.rayon}
+                    type="button"
+                    aria-pressed={on}
+                    onClick={() => {
+                      if (on) return
+                      select()
+                      rayonTouche.current = true
+                      rayonAvant.current = rayon
+                      setRayon(t.rayon)
+                    }}
+                    className={`presse btn-fondu relative flex min-h-9 flex-1 items-center justify-center rounded-full px-2 text-[14.5px] font-semibold ${on ? 'text-encre' : 'text-brume'} ${on && indexTaille < 0 ? 'bg-carte' : ''}`}
+                  >
+                    {t.label}
+                  </button>
+                )
+              })}
+            </div>
+            <p key={rayon} className="anim-entre mt-2.5 text-note text-brume">{taille?.aide ?? 'Plus grande pour un campus ou une grande entreprise.'}</p>
+          </section>
         </div>
-        {/* un sélecteur à l'iOS : le choix en blanc sur un rail gris clair ; la pastille blanche glisse d'une taille à
-            l'autre (la relecture du 6 déc.) */}
-        <div className="relative mt-3 flex rounded-full bg-doux p-1" role="group" aria-label="Taille de la zone">
-          {indexTaille >= 0 && (
-            <span
-              aria-hidden="true"
-              className="zone-curseur pointer-events-none absolute bottom-1 left-1 top-1 rounded-full bg-carte shadow-[0_1px_4px_rgba(57,38,87,0.16)]"
-              style={{ width: `calc((100% - 8px) / ${TAILLES.length})`, transform: `translateX(${indexTaille * 100}%)` }}
-            />
-          )}
-          {TAILLES.map((t) => {
-            const on = rayon === t.rayon
-            return (
-              <button
-                key={t.rayon}
-                type="button"
-                aria-pressed={on}
-                onClick={() => {
-                  if (on) return
-                  select()
-                  rayonTouche.current = true
-                  rayonAvant.current = rayon
-                  setRayon(t.rayon)
-                }}
-                className={`presse btn-fondu relative flex min-h-9 flex-1 items-center justify-center rounded-full px-2 text-[14.5px] font-semibold ${on ? 'text-encre' : 'text-brume'} ${on && indexTaille < 0 ? 'bg-carte' : ''}`}
-              >
-                {t.label}
-              </button>
-            )
-          })}
-        </div>
-        <p key={rayon} className="anim-entre mt-2.5 text-note text-brume">{taille?.aide ?? 'Plus grande pour un campus ou une grande entreprise.'}</p>
-        {voisin && (
-          <p className="anim-entre mt-2.5 flex gap-2 rounded-[12px] bg-doux px-3 py-2 text-note text-encre">
-            <Info size={15} strokeWidth={2.4} className="mt-[2px] shrink-0 text-brume" aria-hidden="true" />
-            <span>
-              {voisin.d < 40
-                ? `Même adresse que « ${voisin.e.nom} » : quand quelqu’un y sera, on ne lira qu’un des deux noms.`
-                : `Sa zone touche celle de « ${voisin.e.nom} » : entre les deux, on lira le lieu le plus proche.`}
-            </span>
-          </p>
-        )}
-      </section>
+      </div>
+      {voisin && (
+        <p className="anim-entre mt-2.5 flex gap-2 rounded-[12px] bg-carte px-3 py-2 text-note text-encre">
+          <Info size={15} strokeWidth={2.4} className="mt-[2px] shrink-0 text-brume" aria-hidden="true" />
+          <span>
+            {voisin.d < 40
+              ? `Même adresse que « ${voisin.e.nom} » : quand quelqu’un y sera, on ne lira qu’un des deux noms.`
+              : `Sa zone touche celle de « ${voisin.e.nom} » : entre les deux, on lira le lieu le plus proche.`}
+          </span>
+        </p>
+      )}
 
       {!state.endroitsPartages && (
         <p className="mt-3 px-1 text-note text-brume">Pour l’instant, vos lieux restent sur ce téléphone : les autres ne les voient pas encore.</p>
