@@ -10,7 +10,7 @@ import { doublonDe, enregistrerContact, ecrireContacts, initiale, LIENS, lireCon
 import { endroitDe } from '../lib/endroits'
 import { select, success, tap } from '../lib/haptic'
 import { autorisation, ilYA, lirePosition, messagePosition } from '../lib/localisation'
-import { copy, partagerTexte } from '../lib/share'
+import { partagerTexte } from '../lib/share'
 import { useHome } from '../lib/store'
 import { afficherNational, lienAppel, lienMessage, memeNumero, numeroAvecDrapeau, numeroCanonique, numeroValable } from '../lib/telephone'
 import { DUREE_DERNIERE_POSITION_URGENCE, lienCarte, lienPrevenir, lienUrgence, libelleUrgence, messageDernierePosition, messagePrevenir, messageSms114, SECOURS, UTILES, type ModeUrgences, type Urgence } from '../lib/urgences'
@@ -192,35 +192,6 @@ function ListeNumeros({ liste, sms }: { liste: readonly Urgence[]; sms?: string 
         )
       })}
     </>
-  )
-}
-
-/** Le lien SMS peut laisser le corps vide sur Safari. La copie est indépendante de l'ouverture de Messages. */
-function CopierSms114({ texte }: { texte: string }) {
-  const [copie, setCopie] = useState<{ texte: string; ok: boolean } | null>(null)
-  const ok = copie?.texte === texte && copie.ok
-  const echec = copie?.texte === texte && !copie.ok
-  return (
-    <div className="border-t border-trait px-3.5 pb-3 pt-2">
-      <button
-        type="button"
-        onClick={async () => {
-          tap()
-          const fait = await copy(texte)
-          setCopie({ texte, ok: fait })
-        }}
-        className="presse flex min-h-11 items-center gap-2 rounded-full bg-teinte-doux px-3.5 text-sous font-bold text-teinte-fonce"
-      >
-        {ok ? <Check size={16} strokeWidth={2.4} aria-hidden="true" /> : <Copy size={16} strokeWidth={2.4} aria-hidden="true" />}
-        {ok ? 'Message copié' : 'Copier le message type'}
-      </button>
-      <p className="mt-1 text-note text-brume" role="status">
-        {ok ? 'Colle-le dans Messages si le SMS est vide, puis complète-le.' : echec ? 'Copie indisponible. Sélectionne le texte ci-dessous.' : 'Si le SMS est vide, copie ce modèle et complète-le dans Messages.'}
-      </p>
-      {echec && (
-        <textarea readOnly value={texte} rows={6} aria-label="Message type à copier" className="mt-2 w-full rounded-xl bg-doux p-3 text-note text-encre" onFocus={(event) => event.currentTarget.select()} />
-      )}
-    </div>
   )
 }
 
@@ -667,7 +638,6 @@ export function UrgencesSheet({ onClose, mode = 'tout' }: { onClose: () => void;
       <h3 className="mb-2 mt-5 px-1 font-rond text-titre3">{appeler ? 'Les secours' : 'Appeler les secours'}</h3>
       <div className="groupe shadow-carte">
         <ListeNumeros liste={SECOURS} sms={sms114} />
-        <CopierSms114 texte={sms114} />
       </div>
     </>
   )
