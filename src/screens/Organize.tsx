@@ -1550,14 +1550,20 @@ function Liste({ kind, actif, raccourci, onEvenement }: { kind: ListKind; actif:
 
       {doneVisible.length > 0 && (
         <>
-          {/* le filtre « Terminées » choisi : pas de titre qui le redit, ni de grand vide au-dessus */}
-          <div className={`flex items-baseline px-5 ${tache && filtre === 'terminees' ? 'mt-1.5 justify-end' : 'mt-6 justify-between'}`}>
-            {!(tache && filtre === 'terminees') && <p className="entete !px-0">{tache ? 'Terminées' : `Dans le panier · ${done.length}`}</p>}
-            <button onClick={() => retirerAnime(done.map((d) => d.id))} className="presse min-h-11 text-sous font-semibold text-teinte">
-              {tache ? 'Effacer les tâches terminées' : 'Vider le panier'}
-            </button>
-          </div>
-          <div className="groupe mx-4 overflow-hidden shadow-carte">
+          {/* le filtre « Terminées » choisi : pas de titre qui le redit, ni de grand vide au-dessus. Les tâches : plus de
+              « Effacer les tâches terminées » ici, il est déjà dans les trois petits points (Elisa, 6 déc. : « ça fait
+              une redondance ») */}
+          {!(tache && filtre === 'terminees') && (
+            <div className="mt-6 flex items-baseline justify-between px-5">
+              <p className={`entete !px-0 ${tache ? 'min-h-11 flex items-center' : ''}`}>{tache ? 'Terminées' : `Dans le panier · ${done.length}`}</p>
+              {!tache && (
+                <button onClick={() => retirerAnime(done.map((d) => d.id))} className="presse min-h-11 text-sous font-semibold text-teinte">
+                  Vider le panier
+                </button>
+              )}
+            </div>
+          )}
+          <div className={`groupe mx-4 overflow-hidden shadow-carte ${tache && filtre === 'terminees' ? 'mt-2.5' : ''}`}>
             {doneVisible.map((i, k) => {
               // courses : qui l'a mis dans le panier
               const who = members.find((m) => m.id === (tache ? i.assigned_to : i.done_by))
