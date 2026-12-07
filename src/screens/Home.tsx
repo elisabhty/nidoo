@@ -178,6 +178,7 @@ export default function Home({ go, ouvrirPublication, active = true }: { go: (t:
   const { simple } = useConfort()
   const actifs = others.filter((m) => !!m.user_id).length
   // les places de la corde : une photo, ou une place libre là où on en a décroché une
+  const [souvenirAccroche, setSouvenirAccroche] = useState<string | null>(null)
   const places = housePhotoSlots(housePhotoSources(state), family.house_photo_ids)
   const photos = places.map((p) => p?.url ?? null)
   // toucher une photo de la corde : la remplacer, ou la décrocher (sa place reste libre, elle reste dans le fil)
@@ -186,7 +187,7 @@ export default function Home({ go, ouvrirPublication, active = true }: { go: (t:
     const libres = places.filter((p) => !p).length
     const actions = [{ label: 'Remplacer par une autre photo' }, { label: 'Décrocher (la place reste libre)', destructive: true }]
     if (places.length < 5 && !libres) actions.splice(1, 0, { label: 'Accrocher une photo en plus' })
-    const c = await choisir({ title: 'Cette photo de la maison', message: 'Elle reste dans le fil même si tu la décroches.', actions })
+    const c = await choisir({ title: 'Cette photo de la maison', message: places[i]?.maisonSeulement ? 'Elle reste disponible dans les souvenirs de la maison.' : 'Elle reste dans le fil même si tu la décroches.', actions })
     const choix = c < 0 ? '' : actions[c].label
     if (choix.startsWith('Remplacer')) setSheet({ k: 'photosMaison', mode: 'replace', index: i })
     if (choix.startsWith('Accrocher')) setSheet({ k: 'photosMaison', mode: 'add' })
@@ -367,6 +368,7 @@ export default function Home({ go, ouvrirPublication, active = true }: { go: (t:
                 type={family.house_type}
                 items={houseItems}
                 photos={photos}
+                photoAccrochee={places.find(p => p?.id === souvenirAccroche)?.url}
                 tombe={tombe}
                 appel={appel}
                 onPhoto={(i) => void surPhoto(i)}
@@ -565,7 +567,7 @@ export default function Home({ go, ouvrirPublication, active = true }: { go: (t:
       )}
       {duJour !== null && !sheet && <SerieDuJour gain={duJour.gain} jours={duJour.jours} serie={serie} prenom={me.display_name.split(' ')[0]} onClose={() => (tap(), setDuJour(null))} />}
       {sheet?.k === 'question' && <QuestionSheet onClose={() => setSheet(null)} />}
-      {sheet?.k === 'photosMaison' && <HousePhotosSheet mode={sheet.mode} index={sheet.index} onClose={() => setSheet(null)} />}
+      {sheet?.k === 'photosMaison' && <HousePhotosSheet mode={sheet.mode} index={sheet.index} onAttached={setSouvenirAccroche} onClose={() => setSheet(null)} />}
       {sheet?.k === 'defiPhoto' && <ComposeSheet challenge={challengeOfDay()} onClose={() => setSheet(null)} />}
       {sheet?.k === 'evenement' && <EventDetailSheet event={sheet.e} at={sheet.at} onClose={() => setSheet(null)} />}
       {sheet?.k === 'mot' && <MotPage onClose={() => setSheet(null)} />}

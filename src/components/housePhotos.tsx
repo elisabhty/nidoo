@@ -1,20 +1,22 @@
-import { Check, ImagePlus, RefreshCw, Users, ZoomIn, ZoomOut } from 'lucide-react'
+import { Check, ImagePlus, RefreshCw, ZoomIn, ZoomOut } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { petille } from '../lib/fete'
 import { select, success, tap } from '../lib/haptic'
-import { housePhotoSlots, housePhotoSources } from '../lib/housePhotos'
+import { accrocherPhoto, housePhotoSlots, housePhotoSources } from '../lib/housePhotos'
 import { useHome } from '../lib/store'
-import { errorText } from '../lib/util'
+import { errorText, uid } from '../lib/util'
 import { Btn, Sheet, apresClavier } from './ui'
+import { ComposeSheet } from './sheets'
 
 /** Un souvenir dans la maison (Elisa, 21 novembre : une petite fenêtre qui s'adapte au contenu, une seule action
  *  claire, puis un aperçu à recadrer avant d'accrocher). À une place précise de la corde (index : remplacer une
  *  photo, ou remplir une place libre), ou en plus au bout de la corde. */
-export function HousePhotosSheet({ mode, index, onClose }: { mode: 'add' | 'replace'; index?: number; onClose: () => void }) {
-  const { state, api, reload } = useHome()
+export function HousePhotosSheet({ mode, index, onClose, onAttached }: { onAttached?: (id: string) => void; mode: 'add' | 'replace'; index?: number; onClose: () => void }) {
+  const { state, api, reload, ecrire } = useHome()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [fichier, setFichier] = useState<File | null>(null)
+  const [photo, setPhoto] = useState<Blob | null>(null)
   const input = useRef<HTMLInputElement>(null)
   const sources = housePhotoSources(state)
   const places = housePhotoSlots(sources, state.family.house_photo_ids)
@@ -23,13 +25,6 @@ export function HousePhotosSheet({ mode, index, onClose }: { mode: 'add' | 'repl
   const full = !remplace && !ids.includes('') && ids.length >= 5
   const accrochees = ids.filter(Boolean).length
   /** les places une fois `id` posé : à la place touchée, sinon dans la première place libre, sinon au bout */
-  const avec = (liste: string[], id: string) => {
-    const out = liste.map((x) => (x === id ? '' : x))
-    const i = remplace ? index! : out.indexOf('')
-    if (i >= 0 && i < out.length) out[i] = id
-    else out.push(id)
-    return out.slice(0, 5)
-  }
   // pas de message (Elisa, 1ᵉʳ déc. : « je préfère des micro-interactions ») : la photo se balance sur le fil, ça pétille
   const fini = () => {
     success()
@@ -42,8 +37,9 @@ export function HousePhotosSheet({ mode, index, onClose }: { mode: 'add' | 'repl
     setBusy(true)
     setError('')
     try {
-      await api.updateFamily(state.family.id, { house_photo_ids: avec(ids, id) })
+      await api.updateFamily(state.family.id, { house_photo_ids: accrocherPhoto(ids, id, remplace ? index : undefined) })
       await reload()
+      onAttached?.(id)
       fini()
     } catch (e) {
       setError(errorText(e))
@@ -51,31 +47,21 @@ export function HousePhotosSheet({ mode, index, onClose }: { mode: 'add' | 'repl
       setBusy(false)
     }
   }
-  const upload = async (blob: Blob) => {
-    if (busy || full) return
-    setBusy(true)
-    setError('')
-    let shared = false
-    try {
-      const before = new Set(state.moments.map((m) => m.id))
-      await api.postMoment(state.family.id, state.me.id, { blob })
-      shared = true
-      const fresh = await api.load(state.family.id)
-      const added = fresh.moments.filter((m) => !before.has(m.id) && m.member_id === state.me.id && m.image_url).sort((a, b) => b.created_at.localeCompare(a.created_at))[0]
-      if (!added) throw new Error('Retrouve-la dans le fil pour l’accrocher dans la maison.')
-      const latest = housePhotoSlots(housePhotoSources(fresh), fresh.family.house_photo_ids).map((p) => p?.id ?? '')
-      await api.updateFamily(state.family.id, { house_photo_ids: avec(latest, `m:${added.id}`) })
-      await reload()
-      fini()
-    } catch (e) {
-      if (shared) await reload().catch(() => undefined)
-      setError(`${shared ? 'La photo est dans le fil. ' : ''}${errorText(e)}`)
-    } finally {
-      setBusy(false)
-    }
+  const upload = async (blob: Blob, partager: boolean) => {
+    const fresh = await api.load(state.family.id)
+    const latest = housePhotoSlots(housePhotoSources(fresh), fresh.family.house_photo_ids).map((p) => p?.id ?? '')
+    if (remplace && latest[index!] !== ids[index!]) throw new Error('La corde a changé. Rouvre la feuille pour choisir sa place.')
+    const id = uid()
+    const suivant = accrocherPhoto(latest, `m:${id}`, remplace ? index : undefined)
+    await ecrire(() => api.attachHouseMemory(state.family.id, state.me.id, { id, blob, partager, attendu: fresh.family.house_photo_ids ?? null, places: suivant }))
+    // L'écriture est atomique ; le rafraîchissement ne doit pas provoquer un nouvel envoi.
+    await reload().catch(() => undefined)
+    onAttached?.(`m:${id}`)
   }
   const actuelle = remplace ? places[index!] : null
   const libres = sources.filter((p) => !ids.includes(p.id))
+  if (photo) return <ComposeSheet onClose={onClose} souvenir={{ photo, compteur: accrochees, changer: () => { setPhoto(null); setFichier(null) }, accrocher: upload }} />
+
 
   return (
     <Sheet title={fichier ? 'Recadrer la photo' : actuelle ? 'Remplacer la photo 📸' : 'Un souvenir dans la maison 📸'} onClose={() => { if (!busy) onClose() }}>
@@ -87,15 +73,15 @@ export function HousePhotosSheet({ mode, index, onClose }: { mode: 'add' | 'repl
           fichier={fichier}
           busy={busy}
           onAutre={() => (tap(), apresClavier(() => input.current?.click()))}
-          onValider={(blob) => void upload(blob)}
-          libelle={actuelle ? 'Remplacer' : 'Accrocher'}
+          onValider={(blob) => (select(), setPhoto(blob))}
+          libelle="Décorer la photo"
         />
       ) : (
         <>
           {actuelle ? (
             <div className="mb-4 flex items-center gap-3">
               <img src={actuelle.url} alt="" className="h-14 w-14 shrink-0 rounded-[14px] object-cover" />
-              <p className="text-sous text-brume">Choisis la photo qui prend sa place sur la corde. Celle-ci reste dans le fil.</p>
+              <p className="text-sous text-brume">Choisis la photo qui prend sa place sur la corde. {actuelle.maisonSeulement ? 'Celle-ci restera disponible dans les souvenirs de la maison.' : 'Celle-ci reste dans le fil.'}</p>
             </div>
           ) : (
             <p className="text-sous text-brume">Choisis une photo à accrocher dans votre maison. Toute la famille pourra la voir.</p>
@@ -125,17 +111,13 @@ export function HousePhotosSheet({ mode, index, onClose }: { mode: 'add' | 'repl
               <span className="text-note text-brume">Depuis ta galerie</span>
             </button>
           )}
-          <p className="mt-3 flex items-center gap-2 px-0.5 text-note text-brume">
-            <Users size={16} strokeWidth={2.2} className="shrink-0" /> Également partagée dans le fil familial
-          </p>
-
           {/* ou une photo déjà dans le fil : une rangée de vignettes, sans agrandir la fenêtre */}
           {!full && libres.length > 0 && (
             <>
-              <p className="mb-2 mt-5 px-0.5 text-note font-semibold text-brume">Ou une photo déjà dans le fil</p>
+              <p className="mb-2 mt-5 px-0.5 text-note font-semibold text-brume">Ou une photo déjà partagée</p>
               <div className="no-bar -mx-5 flex gap-2 overflow-x-auto px-5 pb-1">
                 {libres.map((p, i) => (
-                  <button key={p.id} disabled={busy} onClick={() => void save(p.id)} aria-label={`${actuelle ? 'Mettre' : 'Accrocher'} la photo ${i + 1} du fil`} className="presse ligne-arrive-pop relative h-[76px] w-[76px] shrink-0 overflow-hidden rounded-[16px] bg-doux disabled:opacity-50" style={{ animationDelay: `${i * 35}ms` }}>
+                  <button key={p.id} disabled={busy} onClick={() => void save(p.id)} aria-label={`${actuelle ? 'Mettre' : 'Accrocher'} la photo ${i + 1} ${p.maisonSeulement ? "de la maison" : "du fil"}`} className="presse ligne-arrive-pop relative h-[76px] w-[76px] shrink-0 overflow-hidden rounded-[16px] bg-doux disabled:opacity-50" style={{ animationDelay: `${i * 35}ms` }}>
                     <img src={p.url} alt="" className="h-full w-full object-cover" />
                   </button>
                 ))}

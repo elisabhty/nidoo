@@ -32,3 +32,23 @@ test('une photo décrochée laisse sa place libre sur la corde', async () => {
   // une photo qui n'existe plus laisse aussi une place libre
   assert.deepEqual(housePhotoSlots(sources, ['m:9', 'm:1']).map((p) => p?.id ?? null), [null, 'm:1'])
 })
+
+test('les souvenirs hors fil ne sont visibles que sur sélection explicite et les défis privés restent exclus', async () => {
+ const {housePhotoSlots} = await loadTs('src/lib/housePhotos.ts')
+ const fresh=structuredClone(state)
+ fresh.moments.push({id:'maison',image_url:'maison-photo',hors_fil:true,challenge:null,created_at:'2026-11-20T12:00:00Z'},
+   {id:'defi',image_url:'defi-photo',hors_fil:true,challenge:'Un sourire',created_at:'2026-11-20T13:00:00Z'})
+ const sources=housePhotoSources(fresh)
+ assert.equal(sources.find(p=>p.id==='m:maison').maisonSeulement,true)
+ assert.ok(!sources.some(p=>p.id==='m:defi'))
+ assert.ok(!housePhotoSlots(sources,null).some(p=>p?.id==='m:maison'))
+ assert.equal(housePhotoSlots(sources,['m:maison'])[0].url,'maison-photo')
+})
+test('accrocher une photo ne remplace jamais automatiquement une photo déjà en place', async () => {
+ const {accrocherPhoto} = await loadTs('src/lib/housePhotos.ts')
+ const pleine=['a','b','c','d','e']
+ assert.throws(()=>accrocherPhoto(pleine,'x'))
+ assert.deepEqual(accrocherPhoto(pleine,'x',2),['a','b','x','d','e'])
+ assert.deepEqual(accrocherPhoto(['a','','b'],'x'),['a','x','b'])
+ assert.deepEqual(pleine,['a','b','c','d','e'])
+})

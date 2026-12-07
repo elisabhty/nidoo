@@ -918,6 +918,22 @@ export function createLocalBackend(): Backend {
       delete db.families[famOfMember(memberId).family.id]
       save()
     },
+    async attachHouseMemory(fid, memberId, m) {
+      const f = fam(fid)
+      const image = await blobToDataUrl(m.blob)
+      const before = f.family.house_photo_ids
+      if (JSON.stringify(before ?? null) !== JSON.stringify(m.attendu)) throw new Error('La corde a changé. Réessaie.')
+      if (m.places.length > 5 || !m.places.includes(`m:${m.id}`)) throw new Error('La corde est pleine.')
+      const moment: Moment = { id: m.id, family_id: fid, member_id: memberId, image_path: image, body: null, challenge: null, hors_fil: !m.partager, created_at: new Date().toISOString() }
+      f.moments.unshift(moment)
+      f.family.house_photo_ids = m.places
+      if (!save(false)) {
+        f.moments = f.moments.filter(x => x.id !== m.id)
+        if (before === undefined) delete f.family.house_photo_ids
+        else f.family.house_photo_ids = before
+        throw new Error('STOCKAGE_PLEIN')
+      }
+    },
     async postMoment(fid, memberId, m) {
       const f = fam(fid)
       const moment: Moment = {

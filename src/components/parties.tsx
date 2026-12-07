@@ -103,7 +103,7 @@ export function NewPartie({ kind, onClose, onStarted, avec }: { kind: PartieKind
     setSaisie('')
   }
   const family = useMemo(() => {
-    const urls = [...state.moments.map((m) => m.image_url), ...state.folderItems.map((i) => i.image_url), ...state.answers.map((a) => a.photo_url)].filter((u): u is string => !!u)
+    const urls = [...state.moments.filter(m => !m.hors_fil || !!m.challenge).map((m) => m.image_url), ...state.folderItems.map((i) => i.image_url), ...state.answers.map((a) => a.photo_url)].filter((u): u is string => !!u)
     return [...new Set(urls)].slice(0, 24)
   }, [state])
   useEffect(() => () => picks.forEach((p) => p.blob && URL.revokeObjectURL(p.url)), []) // eslint-disable-line react-hooks/exhaustive-deps
