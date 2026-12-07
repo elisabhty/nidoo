@@ -1,10 +1,39 @@
-import { useState } from 'react'
-import { ExternalLink, Link2, Play, X } from 'lucide-react'
-import type { InfoLienMedia } from '../lib/lienMedia'
+import { useLayoutEffect, useRef, useState } from 'react'
+import { ExternalLink, Globe, Play, X } from 'lucide-react'
+import type { InfoLienMedia, PlateformeMedia } from '../lib/lienMedia'
+import { tap } from '../lib/haptic'
+import { Volet } from './ui'
 
-const style = {
-  tiktok: 'bg-encre text-white', facebook: 'bg-[#E3EEFB] text-[#2F6FB5]',
-  youtube: 'bg-[#FCE7E7] text-[#B91C1C]', instagram: 'bg-[#F6E3EE] text-[#8E3B67]', web: 'bg-teinte-doux text-teinte-fonce',
+const themes: Record<PlateformeMedia, { icone: string; badge: string }> = {
+  tiktok: { icone: 'bg-[#161616] text-white shadow-[2px_0_0_#25F4EE,-2px_0_0_#FE2C55]', badge: 'bg-[#161616] text-white' },
+  facebook: { icone: 'bg-[#1762C5] text-white', badge: 'bg-[#E3EEFB] text-[#174F93]' },
+  youtube: { icone: 'bg-[#C90015] text-white', badge: 'bg-[#C90015] text-white' },
+  instagram: { icone: 'bg-gradient-to-tr from-[#BA4A12] via-[#C22770] to-[#7838A8] text-white', badge: 'bg-[#F6E3EE] text-[#8E3B67]' },
+  x: { icone: 'bg-[#171717] text-white', badge: 'bg-[#171717] text-white' },
+  spotify: { icone: 'bg-[#167648] text-white', badge: 'bg-[#167648] text-white' },
+  web: { icone: 'bg-teinte-doux text-teinte-fonce', badge: 'bg-teinte-doux text-teinte-fonce' },
+}
+
+function PictoPlateforme({ plateforme }: { plateforme: PlateformeMedia }) {
+  switch (plateforme) {
+    case 'tiktok': return <span className="text-[29px] font-black leading-none [text-shadow:1px_1px_#FE2C55,-1px_-1px_#25F4EE]">♪</span>
+    case 'youtube': return <Play size={21} fill="currentColor" strokeWidth={1.8} />
+    case 'instagram': return (
+      <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
+        <rect x="3" y="3" width="18" height="18" rx="5" />
+        <circle cx="12" cy="12" r="4" />
+        <circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none" />
+      </svg>
+    )
+    case 'x': return <span className="text-[24px] font-bold leading-none">𝕏</span>
+    case 'facebook': return <span className="font-sans text-[28px] font-extrabold leading-none">f</span>
+    case 'spotify': return (
+      <svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeLinecap="round" strokeWidth="2.2">
+        <path d="M3 8c6-2 12-1.5 18 2M5 12c4.8-1.4 9.6-.9 14 1.6M7 16c3.8-.9 7-.5 10 1.2" />
+      </svg>
+    )
+    default: return <Globe size={22} strokeWidth={2.2} />
+  }
 }
 
 // Aucun contenu tiers ne se charge avant un geste explicite ; le lien externe reste toujours disponible.
@@ -12,31 +41,49 @@ export function CarteLienFil({ lien, onRetirer }: { lien: InfoLienMedia; onRetir
   const [lecture, setLecture] = useState(false)
   const src = lien.youtubeId ? `https://www.youtube-nocookie.com/embed/${lien.youtubeId}` :
     lien.tiktokVideoId ? `https://www.tiktok.com/player/v1/${lien.tiktokVideoId}` : null
+  const theme = themes[lien.plateforme]
   return (
     <div className="mt-2 min-w-0 overflow-hidden rounded-[16px] bg-doux ring-1 ring-trait" onClick={(e) => e.stopPropagation()}>
       {lecture && src && !onRetirer && (
         <iframe src={src} title={lien.sousTitre} className={`block w-full border-0 ${lien.youtubeId ? 'aspect-video' : 'h-[440px]'}`} loading="lazy" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" />
       )}
-      <div className="flex items-center gap-2.5 p-3">
-        <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl ${style[lien.plateforme]}`} aria-hidden="true">
-          {src ? <Play size={20} strokeWidth={2.4} /> : <Link2 size={20} strokeWidth={2.4} />}
-        </span>
-        <a href={lien.url} target="_blank" rel="noopener noreferrer" className="presse min-w-0 flex-1 text-left">
-          <span className="block truncate text-sous font-bold text-encre">{lien.titrePlateforme}</span>
-          <span className="block truncate text-note text-brume">{lien.sousTitre}</span>
-          <span className="block truncate text-legende text-brume">{lien.brut}</span>
+      <div className={`flex min-w-0 items-center gap-1.5 p-2.5 ${onRetirer ? 'pr-2' : ''}`}>
+        <a href={lien.url} target="_blank" rel="noopener noreferrer" onClick={() => tap()} aria-label={`Ouvrir sur ${lien.titrePlateforme} : ${lien.sousTitre}`} className="group flex min-w-0 flex-1 items-center gap-2.5 rounded-xl text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-teinte">
+          <span className={`grid h-11 w-11 shrink-0 place-items-center rounded-[13px] motion-safe:transition-transform motion-safe:duration-150 motion-safe:group-active:scale-110 ${theme.icone}`} aria-hidden="true">
+            <PictoPlateforme plateforme={lien.plateforme} />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className={`inline-block max-w-full truncate rounded-full px-2 py-0.5 align-top text-legende font-extrabold ${theme.badge}`}>{lien.plateforme === 'web' ? 'Lien web' : lien.titrePlateforme}</span>
+            <span className="mt-0.5 block min-w-0 text-sous font-bold leading-snug text-encre [overflow-wrap:anywhere]">{lien.sousTitre}</span>
+            <span className="block truncate text-legende text-brume">{lien.brut}</span>
+          </span>
+          {!onRetirer && <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-carte text-teinte-fonce" aria-hidden="true">
+            <ExternalLink size={18} strokeWidth={2.3} className="motion-safe:transition-transform motion-safe:duration-150 motion-safe:group-active:-translate-y-0.5 motion-safe:group-active:translate-x-0.5" />
+          </span>}
         </a>
-        {onRetirer ? (
-          <button type="button" onClick={onRetirer} aria-label="Masquer l’aperçu du lien" className="presse grid h-10 w-10 shrink-0 place-items-center rounded-full bg-carte text-brume"><X size={18} /></button>
-        ) : (
-          <a href={lien.url} target="_blank" rel="noopener noreferrer" aria-label={`Ouvrir dans ${lien.titrePlateforme}`} className="presse grid h-10 w-10 shrink-0 place-items-center rounded-full bg-carte text-teinte-fonce"><ExternalLink size={18} /></a>
+        {onRetirer && (
+          <button type="button" onClick={() => (tap(), onRetirer())} aria-label="Masquer l’aperçu du lien" className="presse grid h-11 w-11 shrink-0 place-items-center rounded-full text-brume">
+            <span className="grid h-8 w-8 place-items-center rounded-full bg-carte" aria-hidden="true"><X size={17} strokeWidth={2.4} /></span>
+          </button>
         )}
       </div>
       {src && !onRetirer && (
-        <button type="button" onClick={() => setLecture((v) => !v)} aria-expanded={lecture} className="presse mx-3 mb-3 flex min-h-10 w-[calc(100%-1.5rem)] items-center justify-center gap-1.5 rounded-full bg-carte px-3 text-sous font-bold text-teinte-fonce">
+        <button type="button" onClick={() => (tap(), setLecture((v) => !v))} aria-expanded={lecture} className="presse mx-3 mb-3 flex min-h-10 w-[calc(100%-1.5rem)] items-center justify-center gap-1.5 rounded-full bg-carte px-3 text-sous font-bold text-teinte-fonce">
           {!lecture && <Play size={16} />} {lecture ? 'Réduire le lecteur' : 'Lire la vidéo'}
         </button>
       )}
     </div>
+  )
+}
+
+/** Le dernier aperçu reste en place pendant le repli du volet, sans pouvoir être touché. */
+export function ApercuLienCompose({ lien, onRetirer, className = '' }: { lien: InfoLienMedia | null; onRetirer: () => void; className?: string }) {
+  const precedent = useRef<InfoLienMedia | null>(null)
+  useLayoutEffect(() => { if (lien) precedent.current = lien }, [lien])
+  const contenu = lien ?? precedent.current
+  return (
+    <Volet ouvert={!!lien} className={className}>
+      {contenu && <div className="px-px pb-3 pt-px"><CarteLienFil key={contenu.url} lien={contenu} onRetirer={onRetirer} /></div>}
+    </Volet>
   )
 }

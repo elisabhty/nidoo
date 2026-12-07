@@ -1,5 +1,5 @@
 // Détection locale, sans requête réseau ni résolution des liens courts.
-export type PlateformeMedia = 'tiktok' | 'facebook' | 'youtube' | 'instagram' | 'web'
+export type PlateformeMedia = 'tiktok' | 'facebook' | 'youtube' | 'instagram' | 'x' | 'spotify' | 'web'
 export type InfoLienMedia = {
   url: string; brut: string; debut: number; fin: number; plateforme: PlateformeMedia
   titrePlateforme: string; sousTitre: string; youtubeId?: string; tiktokVideoId?: string
@@ -10,7 +10,7 @@ const identifiantYoutube = /^[a-zA-Z0-9_-]{11}$/
 
 export function liensMedia(texte: string): InfoLienMedia[] {
   // Les domaines nus usuels sont aussi reconnus ; une adresse e-mail n'est pas un lien web.
-  const pattern = /https?:\/\/[^\s<>"«»]+|(?:www\.[a-z0-9-]+(?:\.[a-z0-9-]+)+|(?:[a-z0-9-]+\.)+(?:com|fr|net|org|be|ch|ca|eu|io|co|uk|me|tv|watch|ly|am|app|dev|info|edu|gov|de|es|it|ai|be))(?:[/?#][^\s<>"«»]*)?/gi
+  const pattern = /https?:\/\/[^\s<>"«»]+|(?:www\.[a-z0-9-]+(?:\.[a-z0-9-]+)+|(?:[a-z0-9-]+\.)+(?:com|fr|net|org|be|ch|ca|eu|io|co|uk|me|tv|watch|ly|am|app|dev|info|edu|gov|de|es|it|ai|fi|link))(?:[/?#][^\s<>"«»]*)?/gi
   const resultat: InfoLienMedia[] = []
   for (const m of texte.matchAll(pattern)) {
     const debut = m.index!
@@ -31,11 +31,17 @@ export function liensMedia(texte: string): InfoLienMedia[] {
     } else if (domaine(host, 'tiktok.com')) {
       const videoId = path.match(/\/video\/(\d{1,30})(?:\/|$)/)?.[1]
       const handle = path.match(/\/(@[^/]+)/)?.[1]
-      resultat.push({ ...base, plateforme: 'tiktok', titrePlateforme: 'TikTok', sousTitre: handle ? `Vidéo TikTok · ${handle}` : 'Vidéo ou lien TikTok', tiktokVideoId: videoId })
+      resultat.push({ ...base, plateforme: 'tiktok', titrePlateforme: 'TikTok', sousTitre: videoId ? `Vidéo TikTok${handle ? ' · ' + handle : ''}` : /^(vm|vt)\.tiktok\.com$/.test(host) ? 'Vidéo ou lien TikTok' : 'Lien TikTok', tiktokVideoId: videoId })
     } else if (domaine(host, 'facebook.com') || host === 'fb.watch') {
       resultat.push({ ...base, plateforme: 'facebook', titrePlateforme: 'Facebook', sousTitre: host === 'fb.watch' || /\/(?:reels?|watch|share\/[rv])(?:\/|$)/i.test(path) ? 'Vidéo ou Reel Facebook' : 'Publication Facebook' })
     } else if (domaine(host, 'instagram.com') || host === 'instagr.am') {
       resultat.push({ ...base, plateforme: 'instagram', titrePlateforme: 'Instagram', sousTitre: /\/(?:reels?|tv)\//i.test(path) ? 'Reel ou vidéo Instagram' : 'Publication Instagram' })
+    } else if (domaine(host, 'x.com') || domaine(host, 'twitter.com') || host === 't.co') {
+      resultat.push({ ...base, plateforme: 'x', titrePlateforme: 'X', sousTitre: /\/status\/\d+(?:\/|$)/i.test(path) ? 'Publication sur X' : 'Lien X / Twitter' })
+    } else if (domaine(host, 'spotify.com') || host === 'spotify.link' || host === 'spoti.fi') {
+      const type = path.match(/\/(track|album|playlist|episode|show|artist)(?:\/|$)/i)?.[1]?.toLowerCase()
+      const titres: Record<string, string> = { track: 'Titre à écouter', album: 'Album à écouter', playlist: 'Playlist à écouter', episode: 'Épisode à écouter', show: 'Podcast à écouter', artist: 'Artiste sur Spotify' }
+      resultat.push({ ...base, plateforme: 'spotify', titrePlateforme: 'Spotify', sousTitre: (type && titres[type]) || 'Écouter sur Spotify' })
     } else resultat.push({ ...base, plateforme: 'web', titrePlateforme: host, sousTitre: 'Lien partagé' })
   }
   return resultat
@@ -54,4 +60,9 @@ export function texteSansLien(texte: string, lien: InfoLienMedia | null): string
 export function apercuMedia(texte: string, masque?: string | null) {
   const lien = extraireLienMedia(texte)
   return lien && lien.url !== masque ? lien : null
+}
+
+/** Masquer un aperçu concerne seulement la première URL de la saisie actuelle. */
+export function masqueLienActuel(lien: InfoLienMedia | null, masque: string | null): string | null {
+  return lien?.url === masque ? masque : null
 }

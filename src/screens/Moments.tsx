@@ -8,8 +8,8 @@ import { dureeEnMots, VIDEO_FIL_MAX_S } from '../lib/video'
 import { compressImage } from '../lib/util'
 import { select, tap } from '../lib/haptic'
 import { useConfort } from '../lib/confort'
-import { apercuMedia, extraireLienMedia, liensMedia, texteSansLien } from '../lib/lienMedia'
-import { CarteLienFil } from '../components/CarteLienFil'
+import { apercuMedia, extraireLienMedia, liensMedia, masqueLienActuel, texteSansLien } from '../lib/lienMedia'
+import { ApercuLienCompose, CarteLienFil } from '../components/CarteLienFil'
 import { texteLong } from '../lib/suite'
 import { useHome } from '../lib/store'
 import type { Moment } from '../lib/types'
@@ -376,6 +376,7 @@ export function SondageCompose({ question0 = '', photo0, masque0, onClose, envoy
   const [masque, setMasque] = useState(masque0 ?? null)
   const lien = apercuMedia(question, masque)
   const prochainLien = extraireLienMedia(question)
+  useEffect(() => { setMasque(m => masqueLienActuel(prochainLien, m)) }, [prochainLien?.url])
   const [options, setOptions] = useState(['', ''])
   const [photo, setPhoto] = useState<{ blob: Blob; url: string } | null>(() => (photo0 ? { blob: photo0, url: URL.createObjectURL(photo0) } : null))
   const [ratio, setRatio] = useState(4 / 3)
@@ -524,8 +525,8 @@ export function SondageCompose({ question0 = '', photo0, masque0, onClose, envoy
           placeholder={insecable('Ex. : On se retrouve où dimanche ?')}
           className="mt-1.5 block w-full resize-none bg-transparent text-titre3 font-semibold text-encre outline-none placeholder:font-medium placeholder:text-brume/80"
         />
-        {lien && <CarteLienFil key={lien.url} lien={lien} onRetirer={() => setMasque(lien.url)} />}
-        {prochainLien && !lien && <button type="button" className="presse mt-2 min-h-10 text-note font-bold text-teinte-fonce" onClick={() => setMasque(null)}>Afficher l’aperçu du lien</button>}
+        <ApercuLienCompose lien={lien} onRetirer={() => lien && setMasque(lien.url)} />
+        {prochainLien && !lien && <button type="button" className="presse mt-2 min-h-10 text-note font-bold text-teinte-fonce" onClick={() => (tap(), setMasque(null))}>Afficher l’aperçu du lien</button>}
         {photo ? (
           // la place qui reste décide : grande photo, ou (petit écran) une vignette, pour que tout tienne
           <div ref={cadre.ref} className="mt-3">
