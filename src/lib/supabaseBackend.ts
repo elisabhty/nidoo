@@ -1061,8 +1061,18 @@ export function createSupabaseBackend(): Backend {
     async addItem(fid, memberId, kind, title, assignedTo, eventId) {
       check(await sb.from('list_items').insert({ family_id: fid, created_by: memberId, kind, title: title.trim(), assigned_to: assignedTo ?? null, ...(eventId ? { event_id: eventId } : {}) }))
     },
+    async updateTask(id, patch) {
+      const r = await sb.from('list_items').update({ ...patch, title: patch.title.trim().slice(0, 80) }).eq('id', id).eq('kind', 'tache').select('id')
+      check(r)
+      if (!r.data?.length) throw new Error('Cette tâche n’est plus disponible.')
+    },
     async toggleItem(item, memberId) {
-      check(await sb.from('list_items').update({ done: !item.done, done_by: item.done ? null : memberId }).eq('id', item.id))
+      const operation = sb.from('list_items').update({ done: !item.done, done_by: item.done ? null : memberId }).eq('id', item.id)
+      if (item.kind === 'tache') {
+        const r = await operation.select('id')
+        check(r)
+        if (!r.data?.length) throw new Error('Cette tâche n’est plus disponible.')
+      } else check(await operation)
     },
     async linkItem(id, eventId) {
       check(await sb.from('list_items').update({ event_id: eventId }).eq('id', id))

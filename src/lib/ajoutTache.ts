@@ -13,3 +13,12 @@ export function correspondAjout(i: ListItem, a: ListItem & { connus: Set<string>
   return !a.connus.has(i.id) && i.title === a.title && (a.kind !== 'tache' ||
     ((i.assigned_to ?? null) === (a.assigned_to ?? null) && (i.event_id ?? null) === (a.event_id ?? null)))
 }
+
+/** Les tâches communes sont aussi à faire pour moi, comme les tâches attribuées personnellement. */
+export const tachePourMoi = (i: Pick<ListItem, 'assigned_to'>, membre: string) =>
+  i.assigned_to == null || i.assigned_to === membre
+
+/** Une annulation ne peut partir qu'après la réussite de la validation correspondante. */
+export async function annulerApresValidation(validation: Promise<boolean>, rouvrir: () => void): Promise<void> {
+  if (await validation) rouvrir()
+}
