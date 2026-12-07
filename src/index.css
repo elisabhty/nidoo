@@ -2105,3 +2105,28 @@ html.grand-texte .jeux-grille { grid-template-columns: repeat(2, minmax(0, 1fr))
   .coche-tactile, .coche-tactile > :first-child { transition: none; }
   .coche-tactile:active:not(:disabled), .coche-tactile:active:not(:disabled) > :first-child { transform: none; }
 }
+
+/* Défi photo : les gestes répondent dans la feuille, sans message flottant ni écran de victoire. */
+.defi-photo-retirer, .defi-photo-envoyer { transition: transform 180ms var(--ressort), background-color 200ms ease, opacity 150ms ease; }
+.defi-photo-retirer:active:not(:disabled) { transform: scale(.9); }
+.defi-photo-envoyer:active:not(:disabled) { transform: scale(.98); }
+.defi-photo-undo { animation: defiPhotoUndo 250ms ease-out both; }
+@keyframes defiPhotoUndo { 0%, 100% { transform: rotate(0); } 45% { transform: rotate(-45deg); } }
+.defi-photo-coche { animation: defiPhotoCoche 280ms var(--ressort) both; }
+@keyframes defiPhotoCoche { from { transform: scale(.75); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+.defi-photo-vignettes { scroll-padding-inline: 20px 24px; }
+.defi-photo-vignettes .vignette-choix[aria-pressed='true'] .vignette-image { transform: scale(1.05); }
+.defi-photo-vignettes .vignette-choix:active:not(:disabled) .vignette-image { transform: scale(.95); }
+.defi-photo-partage .interrupteur::before { content: ''; position: absolute; inset: -7px 0; }
+@media (prefers-reduced-motion: reduce) {
+  .defi-photo-retirer, .defi-photo-envoyer { transition: none; }
+  .defi-photo-retirer:active:not(:disabled), .defi-photo-envoyer:active:not(:disabled),
+  .defi-photo-vignettes .vignette-choix[aria-pressed='true'] .vignette-image,
+  .defi-photo-vignettes .vignette-choix:active:not(:disabled) .vignette-image { transform: none; }
+  .defi-photo-vignettes .vignette-image { transition: none; }
+  .defi-photo-undo, .defi-photo-coche { animation: none; }
+}
+@media (max-width: 380px) {
+  .defi-photo-outils > button[aria-pressed] { gap: 4px; font-size: 12px; }
+  .defi-photo-outils > button[aria-pressed] svg { width: 14px; height: 14px; }
+}

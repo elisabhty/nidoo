@@ -3,7 +3,7 @@ import { AlignLeft, Bell, TriangleAlert, Cake, CalendarClock, CalendarDays, Cale
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { attentionsEnAttente } from '../lib/attentions'
 import { rebond } from '../lib/rebond'
-import { DEFI_PHOTO_COURT, moodOf, MOODS, THOUGHTS, thoughtOf } from '../lib/data'
+import { moodOf, MOODS, THOUGHTS, thoughtOf } from '../lib/data'
 import { Smiley } from './Smiley'
 import { confettis, humeurEnVol } from '../lib/fete'
 import { feel, select, success, tap, warn } from '../lib/haptic'
@@ -21,9 +21,9 @@ import { lienAppel, numeroAvecDrapeau } from '../lib/telephone'
 import type { EventKind, FamEvent, ListItem, Member, Repete, Sticker, ThoughtKind } from '../lib/types'
 import { chargerImage, photoFinale, vignettesFiltres, type FiltreKey } from '../lib/filtres'
 import { MAX_STICKERS } from '../lib/stickers'
-import { EcranPanda } from './victoire'
 import { CadreCanvas, CadreRow, FilterRow, nouveauSticker, StickerStage, StickerImg, StickerTray } from './stickers'
 import { vignettesCadres } from '../lib/cadres'
+import { memoriserEdition, type EditionPhoto } from '../lib/editionPhoto'
 import { compressImage, dateEvenementAffichee, errorText, finDe, isToday, joursAvantDate, joursEnPlus, libelleCompteAReboursAnniversaire, occursOn, repeteDe, REPETITIONS, rythme, timeLabel, todayKey } from '../lib/util'
 import { useRepetitions } from '../lib/repeter'
 import { ajouterAuCalendrier, titreCalendrier } from '../lib/calendrier'
@@ -103,7 +103,7 @@ export function MoodSheet({ onClose, member }: { onClose: () => void; member?: M
 // ───────── Photo surprise / petit mot au mur ─────────
 
 export function ComposeSheet({ onClose, challenge, startWith = 'photo' }: { onClose: () => void; challenge?: string; startWith?: 'photo' | 'mot' }) {
-  const { state, run, toast } = useHome()
+  const { state, run, toast, api, ecrire, reload } = useHome()
   // la photo d'origine ; celle qu'on montre est filtrée, les stickers sont collés au moment d'envoyer
   const [orig, setOrig] = useState<Blob | null>(null)
   const [shown, setShown] = useState<Blob | null>(null)
@@ -116,17 +116,48 @@ export function ComposeSheet({ onClose, challenge, startWith = 'photo' }: { onCl
   const [fr, setFr] = useState<string | undefined>()
   const [onglet, setOnglet] = useState<'filtres' | 'cadres'>('filtres')
   const [vCadres, setVCadres] = useState<Record<string, string> | null>(null)
-  const hist = useRef<Sticker[][]>([])
-  const [, setHistN] = useState(0)
+  const hist = useRef<EditionPhoto[]>([])
+  const [histN, setHistN] = useState(0)
+  const [undoN, setUndoN] = useState(0)
+  const verrou = useRef(false)
+  const gesteAvant = useRef<EditionPhoto | null>(null)
+  const [gesteEnCours, setGesteEnCours] = useState(false)
+  const [traitement, setTraitement] = useState(false)
+  const [message, setMessage] = useState('')
+  const vivant = useRef(true)
+  const photoVersion = useRef(0)
+  useEffect(() => {
+    vivant.current = true
+    return () => { vivant.current = false; photoVersion.current++ }
+  }, [])
+  const erreurPhoto = (texte: string) => {
+    if (challenge) setMessage(texte)
+    else toast(texte, 'err')
+  }
   const [body, setBody] = useState('')
   const [busy, setBusy] = useState(false)
   // le défi va aussi dans le fil (comme avant) ; on peut le garder dans le défi du jour seulement (Elisa, 29 nov.)
   const [dansFil, setDansFil] = useState(true)
-  const [clic, setClic] = useState(false)
+  const [releve, setReleve] = useState(false)
+  const [confirmation, setConfirmation] = useState(false)
+  const editionBloquee = busy || traitement || confirmation
+  const outilsBloques = editionBloquee || gesteEnCours
+  useEffect(() => {
+    if (!confirmation) return
+    const t = window.setTimeout(() => {
+      setOrig(null)
+      setShown(null)
+      setTray(false)
+      setConfirmation(false)
+      hist.current = []
+      setHistN(0)
+    }, 1100)
+    return () => window.clearTimeout(t)
+  }, [confirmation])
   const [plein, setPlein] = useState<number | null>(null)
   // le défi se relève en photo, et seulement en photo (Elisa, 27 novembre : « ne pas mettre le petit mot »)
   const duJour = challenge ? state.moments.filter((m) => !m.reply_to && m.challenge === challenge && isToday(m.created_at)) : []
-  const dejaFait = duJour.some((m) => m.member_id === state.me.id)
+  const dejaFait = releve || duJour.some((m) => m.member_id === state.me.id)
   // les photos du défi, de toute la famille (aussi celles gardées hors du fil) : on les regarde ici
   const photosDuDefi = duJour.filter((m) => !!m.image_url)
   const ontReleve = [...new Set(duJour.map((m) => m.member_id).filter((id) => id !== state.me.id))]
@@ -158,92 +189,163 @@ export function ComposeSheet({ onClose, challenge, startWith = 'photo' }: { onCl
       const dispo = boite.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom)
       const reste = contenu.offsetHeight - el.offsetHeight
       const largeur = boite.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)
-      const h = Math.floor(Math.max(tray ? 130 : 170, Math.min(dispo - reste, largeur / ratio)))
+      const h = Math.floor(Math.max(tray ? 130 : 170, Math.min(dispo - reste, Math.max(1, largeur - 54) / ratio)))
       setHPhoto((x) => (x !== null && Math.abs(x - h) < 3 ? x : h))
     }
     ajuster()
     const ro = new ResizeObserver(ajuster)
     ro.observe(boite)
     ro.observe(contenu)
-    const quitte = () => window.setTimeout(ajuster, 340)
+    let timer: number | undefined
+    const quitte = () => {
+      window.clearTimeout(timer)
+      timer = window.setTimeout(ajuster, 340)
+    }
     boite.addEventListener('focusout', quitte)
     return () => {
       ro.disconnect()
+      window.clearTimeout(timer)
       boite.removeEventListener('focusout', quitte)
     }
   }, [preview, ratio, tray])
 
   const pick = async (file: File | undefined) => {
-    if (!file) return
+    if (!file || !vivant.current || verrou.current || gesteAvant.current) return
+    verrou.current = true
+    setTraitement(true)
+    setMessage('')
+    const version = ++photoVersion.current
+    const courant = () => vivant.current && version === photoVersion.current
     try {
       const blob = await compressImage(file)
       const img = await chargerImage(blob)
-      setRatio(img.naturalWidth / img.naturalHeight)
+      const nouveauRatio = img.naturalWidth / img.naturalHeight
       URL.revokeObjectURL(img.src)
+      if (!courant()) return
+      setRatio(nouveauRatio)
       setOrig(blob)
       setShown(blob)
       setF('aucun')
       setFr(undefined)
+      setVCadres(null)
+      setVignettes(null)
       chargerImage(blob)
-        .then((im) => vignettesCadres(1000, Math.round(1000 / (im.naturalWidth / im.naturalHeight)), im, 90).finally(() => URL.revokeObjectURL(im.src)))
-        .then(setVCadres)
-        .catch(() => setVCadres(null))
+        .then((im) => vignettesCadres(1000, Math.round(1000 / nouveauRatio), im, 90).finally(() => URL.revokeObjectURL(im.src)))
+        .then((v) => courant() && setVCadres(v))
+        .catch(() => courant() && setVCadres(null))
       setStickers([])
       hist.current = []
       setHistN(0)
       setSel(null)
-      vignettesFiltres(blob).then(setVignettes).catch(() => setVignettes(null))
+      vignettesFiltres(blob).then((v) => courant() && setVignettes(v)).catch(() => courant() && setVignettes(null))
     } catch (e) {
-      toast(errorText(e), 'err')
+      if (courant()) erreurPhoto(errorText(e))
+    } finally {
+      verrou.current = false
+      if (courant()) setTraitement(false)
     }
   }
-  const filtrer = async (k: FiltreKey) => {
-    if (!orig || k === f) return
-    try {
-      setShown(await photoFinale(orig, k))
-      setF(k)
-    } catch (e) {
-      toast(errorText(e), 'err')
-    }
-  }
-  const snap = () => {
-    hist.current.push(stickers)
+  const edition = (): EditionPhoto | null => shown ? { f, fr, stickers, shown } : null
+  const snap = (avant = edition()) => {
+    if (!avant) return
+    memoriserEdition(hist.current, avant)
     setHistN(hist.current.length)
   }
+  const filtrer = async (k: FiltreKey) => {
+    if (!orig || k === f || verrou.current || gesteAvant.current) return
+    verrou.current = true
+    setTraitement(true)
+    setMessage('')
+    const avant = edition()
+    const version = photoVersion.current
+    try {
+      const resultat = await photoFinale(orig, k)
+      if (!vivant.current || version !== photoVersion.current) return
+      snap(avant)
+      setShown(resultat)
+      setF(k)
+      setSel(null)
+    } catch (e) {
+      if (vivant.current) erreurPhoto(errorText(e))
+    } finally {
+      verrou.current = false
+      if (vivant.current) setTraitement(false)
+    }
+  }
+  const cadrer = (k?: string) => {
+    if (k === fr || verrou.current || gesteAvant.current) return
+    snap()
+    setFr(k)
+    setSel(null)
+    setMessage('')
+  }
+  const annuler = () => {
+    if (verrou.current || gesteAvant.current) return
+    const h = hist.current.pop()
+    if (!h) return
+    select()
+    setF(h.f)
+    setFr(h.fr)
+    setStickers(h.stickers)
+    setShown(h.shown)
+    setSel(null)
+    setHistN(hist.current.length)
+    setUndoN((n) => n + 1)
+    setMessage('')
+  }
   const addSticker = (key: string, t?: string, c?: number) => {
-    if (stickers.length >= MAX_STICKERS) return toast('Ta photo est couverte de stickers !', 'err')
+    if (verrou.current || gesteAvant.current) return
+    if (stickers.length >= MAX_STICKERS) return erreurPhoto('Ta photo est couverte de stickers !')
     snap()
     setStickers([...stickers, nouveauSticker(key, SW, SH, stickers.length, t, c)])
     setSel(stickers.length)
     setTray(false)
+    setMessage('')
+  }
+  const retirerPhoto = () => {
+    if (verrou.current || gesteAvant.current || confirmation) return
+    tap()
+    photoVersion.current++
+    setOrig(null)
+    setShown(null)
+    setStickers([])
+    setTray(false)
+    setSel(null)
+    setVignettes(null)
+    setVCadres(null)
+    hist.current = []
+    setHistN(0)
+    setMessage('')
   }
   const send = async () => {
-    // un défi photo par jour et par personne
-    if (challenge && dejaFait) return
+    if (verrou.current || gesteAvant.current || (challenge && (dejaFait || !orig))) return
+    verrou.current = true
     setBusy(true)
-    let blob: Blob | undefined
+    setMessage('')
     try {
-      blob = orig ? await photoFinale(orig, f, stickers, fr) : undefined
-    } catch (e) {
-      toast(errorText(e), 'err')
-      setBusy(false)
-      return
-    }
-    // le défi relevé : Panda prend sa photo à son tour (Elisa, 6 déc.), à la place du message
-    const releve = !!challenge && !!blob && !dejaFait
-    const ok = await run(
-      (api) => api.postMoment(state.family.id, state.me.id, { blob, body, challenge, horsFil: !!challenge && !dansFil }),
-      releve ? undefined : blob ? 'Photo partagée avec la famille' : 'Petit mot partagé',
-    )
-    setBusy(false)
-    if (ok) {
-      if (releve) setClic(true)
-      else success()
+      const blob = orig ? await photoFinale(orig, f, stickers, fr) : undefined
+      const payload = { blob, body, challenge, horsFil: !!challenge && !dansFil }
       if (challenge) {
-        setOrig(null)
-        setShown(null)
-        setTray(false)
-      } else onClose()
+        // On confirme seulement après l'écriture réelle. Un rafraîchissement réseau raté
+        // ne doit pas inviter à publier une seconde fois une photo déjà enregistrée.
+        await ecrire(() => api.postMoment(state.family.id, state.me.id, payload))
+        void reload().catch(() => undefined)
+        if (vivant.current) {
+          success()
+          setReleve(true)
+          setConfirmation(true)
+          setSel(null)
+          return
+        }
+      } else {
+        const ok = await run((a) => a.postMoment(state.family.id, state.me.id, payload), blob ? 'Photo partagée avec la famille' : 'Petit mot partagé')
+        if (ok && vivant.current) { success(); onClose() }
+      }
+    } catch (e) {
+      if (vivant.current) erreurPhoto(errorText(e))
+    } finally {
+      verrou.current = false
+      if (vivant.current) setBusy(false)
     }
   }
 
@@ -257,36 +359,25 @@ export function ComposeSheet({ onClose, challenge, startWith = 'photo' }: { onCl
           <>
             {/* où va la photo du défi : on le dit, et on choisit (dans le défi du jour, toujours ; dans le fil, si on veut) */}
             {challenge && state.defiHorsFil && (
-              <div className="mb-2.5 flex items-center gap-3 rounded-[18px] bg-carte py-2 pl-3.5 pr-2.5 shadow-carte">
+              <div className="defi-photo-partage mb-2.5 flex items-center gap-3 rounded-[18px] bg-carte py-2 pl-3.5 pr-2.5 shadow-carte">
                 <span className="min-w-0 flex-1">
                   <span className="block text-sous font-semibold">Aussi dans le fil</span>
                   <span className="block text-note text-brume">{dansFil ? 'La famille la verra dans le fil et dans le défi' : 'Seulement dans le défi du jour'}</span>
                 </span>
-                <Switch on={dansFil} label="Publier aussi dans le fil" onChange={(v) => (select(), setDansFil(v))} />
+                <Switch on={dansFil} label="Publier aussi dans le fil" disabled={outilsBloques} onChange={setDansFil} />
               </div>
             )}
-            <Btn onClick={send} disabled={busy || !orig}>
-              {busy ? 'Envoi…' : challenge && !dejaFait ? 'Relever le défi' : 'Envoyer à la famille'}
-            </Btn>
+            {message && <p role="status" className="mb-2 text-center text-note font-semibold text-peche-fonce">{message}</p>}
+            {challenge ? (
+              <button type="button" onClick={send} disabled={outilsBloques || dejaFait || !orig}
+                className={`defi-photo-envoyer flex min-h-[52px] w-full items-center justify-center gap-2 rounded-full px-5 py-3 text-corps font-bold text-white transition-colors duration-200 motion-reduce:transition-none ${confirmation ? 'bg-vert-fonce' : 'ios-primary disabled:opacity-60'}`}>
+                {confirmation ? <span role="status" className="flex items-center gap-2"><Check className="defi-photo-coche" size={21} strokeWidth={3} /> Défi relevé</span> : busy ? 'Envoi…' : dejaFait ? 'Défi déjà relevé' : 'Relever le défi'}
+              </button>
+            ) : <Btn onClick={send} disabled={outilsBloques || !orig}>{busy ? 'Envoi…' : 'Envoyer à la famille'}</Btn>}
           </>
         ) : undefined
       }
     >
-      {clic && challenge && (
-        <EcranPanda
-          nom="photo"
-          tag={`Bravo ${state.me.display_name.split(' ')[0]} !`}
-          titre={
-            <>
-              Défi <em>relevé</em> !
-            </>
-          }
-          sous={DEFI_PHOTO_COURT[challenge] ?? 'Ta photo est dans le défi du jour'}
-          etoiles={3}
-          onOk={() => (tap(), setClic(false))}
-          mots={['Clic ! Encore une ?', 'Souriez !', 'Elle est trop belle !']}
-        />
-      )}
       {challenge && !preview && (
         <div className="relative overflow-hidden rounded-[26px] bg-gradient-to-br from-[#F6F2FF] via-[#EFE9FF] to-[#E7DEFF] px-5 pb-5 pt-4 text-center">
           <div className="flex items-center justify-between">
@@ -349,17 +440,20 @@ export function ComposeSheet({ onClose, challenge, startWith = 'photo' }: { onCl
           <p className="min-w-0 flex-1 truncate text-sous font-semibold">{challenge}</p>
         </div>
       )}
+      {!preview && message && <p role="status" className="mt-2 text-center text-note font-semibold text-peche-fonce">{message}</p>}
       <input ref={camera} type="file" accept="image/*" capture="environment" hidden onChange={(e) => void pick(e.target.files?.[0]).then(() => (e.target.value = ''))} />
       <input ref={gallery} type="file" accept="image/*" hidden onChange={(e) => void pick(e.target.files?.[0]).then(() => (e.target.value = ''))} />
 
       {preview ? (
         <>
+          <div className="relative mx-auto -translate-x-6" style={hPhoto ? { width: Math.round(hPhoto * ratio), maxWidth: 'calc(100% - 54px)' } : { width: `min(calc(100% - 54px), calc(40vh * ${ratio}))` }}>
           <div
             ref={cadrePhoto}
             key={cleOrig}
             className="tirage-pose relative mx-auto overflow-hidden rounded-groupe bg-remplissage shadow-[0_0_0_6px_#fff,0_16px_34px_-16px_rgba(36,16,110,0.42)]"
-            style={hPhoto ? { height: hPhoto, width: Math.round(hPhoto * ratio) } : { aspectRatio: `${ratio}`, width: `min(100%, calc(40vh * ${ratio}))` }}
+            style={{ aspectRatio: `${ratio}`, width: '100%' }}
             onPointerDown={() => {
+              if (editionBloquee) return
               setSel(null)
               setTray(false)
             }}
@@ -373,30 +467,24 @@ export function ComposeSheet({ onClose, challenge, startWith = 'photo' }: { onCl
               setK={setStickers}
               sel={sel}
               setSel={setSel}
-              begin={snap}
+              disabled={editionBloquee}
+              begin={() => { gesteAvant.current = edition(); setGesteEnCours(true) }}
               end={(changed) => {
-                if (!changed) {
-                  hist.current.pop()
-                  setHistN(hist.current.length)
-                }
+                if (changed && gesteAvant.current) snap(gesteAvant.current)
+                gesteAvant.current = null
+                setGesteEnCours(false)
               }}
             />
-            <button
-              onPointerDown={(e) => e.stopPropagation()}
-              onClick={() => {
-                setOrig(null)
-                setShown(null)
-                setStickers([])
-                setTray(false)
-              }}
-              className="presse verre absolute right-3 top-3 flex h-11 w-11 items-center justify-center rounded-full text-encre"
-              aria-label="Retirer la photo"
-            >
-              <Trash2 size={17} />
-            </button>
+          </div>
+          {/* La poubelle est à côté de la photo, pas sur le cadre décoratif. */}
+          <button type="button" onClick={retirerPhoto} disabled={outilsBloques}
+            className="defi-photo-retirer absolute -right-[51px] top-0 z-10 flex h-11 w-11 items-center justify-center rounded-full bg-carte text-encre shadow-carte ring-1 ring-trait disabled:opacity-35"
+            aria-label="Retirer la photo">
+            <Trash2 size={18} strokeWidth={2.2} />
+          </button>
           </div>
           {/* les outils, sur une seule rangée : filtres, cadres, stickers ; puis leurs choix */}
-          <div className="mt-2.5 flex items-center gap-1.5" role="group" aria-label="Décorer la photo">
+          <div className="defi-photo-outils mt-2.5 flex items-center gap-1.5" role="group" aria-label="Décorer la photo">
             {(
               [
                 ['filtres', 'Filtres', <SlidersHorizontal key="f" size={16} strokeWidth={2.4} />],
@@ -417,6 +505,7 @@ export function ComposeSheet({ onClose, challenge, startWith = 'photo' }: { onCl
                       setOnglet(k)
                     }
                   }}
+                  disabled={outilsBloques}
                   aria-pressed={on}
                   className={`presse btn-fondu flex h-11 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-full text-sous font-semibold ${on ? 'bg-teinte text-white' : 'bg-carte text-encre shadow-carte'}`}
                 >
@@ -426,26 +515,19 @@ export function ComposeSheet({ onClose, challenge, startWith = 'photo' }: { onCl
                 </button>
               )
             })}
-            <button
-              onClick={() => {
-                const h = hist.current.pop()
-                if (h) setStickers(h)
-                setSel(null)
-                setHistN(hist.current.length)
-              }}
-              disabled={!hist.current.length}
-              className="presse flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-carte text-encre shadow-carte disabled:opacity-35"
-              aria-label="Annuler le dernier sticker"
-            >
-              <Undo2 size={17} strokeWidth={2.4} />
+            <button type="button" onClick={annuler}
+              disabled={!histN || outilsBloques}
+              className="presse flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-carte text-teinte-fonce shadow-carte disabled:bg-remplissage disabled:text-brume disabled:opacity-45"
+              aria-label="Annuler la dernière modification">
+              <Undo2 key={undoN} size={18} strokeWidth={2.4} className={undoN ? 'defi-photo-undo' : ''} />
             </button>
           </div>
           {tray ? (
-            <StickerTray onPick={addSticker} onClose={() => setTray(false)} hauteurGrille={124} />
+            <fieldset disabled={outilsBloques} className="min-w-0 border-0 p-0"><StickerTray onPick={addSticker} onClose={() => setTray(false)} hauteurGrille={124} /></fieldset>
           ) : onglet === 'filtres' ? (
-            <FilterRow f={f} setF={(k) => void filtrer(k)} vignettes={vignettes} />
+            <FilterRow f={f} setF={(k) => void filtrer(k)} vignettes={vignettes} busy={outilsBloques} editeur={!!challenge} />
           ) : (
-            <CadreRow fr={fr} setFr={setFr} vignettes={vCadres} />
+            <CadreRow fr={fr} setFr={cadrer} vignettes={vCadres} busy={outilsBloques} editeur={!!challenge} />
           )}
           {/* la légende s'efface le temps de choisir des stickers : la photo garde sa place */}
           {!tray && <input
@@ -453,6 +535,7 @@ export function ComposeSheet({ onClose, challenge, startWith = 'photo' }: { onCl
             maxLength={280}
             placeholder={challenge ? 'Ajoute une légende (facultatif)' : 'Ajoute une légende'}
             value={body}
+            disabled={editionBloquee}
             onChange={(e) => setBody(e.target.value)}
             enterKeyHint="done"
             onKeyDown={(e) => {
@@ -468,6 +551,7 @@ export function ComposeSheet({ onClose, challenge, startWith = 'photo' }: { onCl
             {!dejaFait && (
               <Btn
                 className="mt-4"
+                disabled={traitement}
                 onClick={async () => {
                   tap()
                   // l'appareil photo de Nidoo (le défi posé sur l'image), sans photothèque : le défi se relève sur le moment
@@ -515,6 +599,7 @@ export function ComposeSheet({ onClose, challenge, startWith = 'photo' }: { onCl
             maxLength={280}
             placeholder="Ou écris juste un petit mot à toute la famille"
             value={body}
+            disabled={editionBloquee}
             onChange={(e) => setBody(e.target.value)}
             ref={(el) => {
               // le clavier dès l'ouverture, sans faire sauter la page de dessous

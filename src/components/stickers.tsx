@@ -32,6 +32,7 @@ export function StickerStage({
   setSel,
   begin,
   end,
+  disabled = false,
 }: {
   W: number
   H: number
@@ -41,6 +42,7 @@ export function StickerStage({
   setSel: (i: number | null) => void
   begin: () => void
   end: (changed: boolean) => void
+  disabled?: boolean
 }) {
   const box = useRef<HTMLDivElement>(null)
   const geste = useRef<Geste | null>(null)
@@ -153,7 +155,7 @@ export function StickerStage({
   const start = (i: number, e: React.PointerEvent, poignee = false) => {
     e.stopPropagation()
     e.preventDefault()
-    if (geste.current) return
+    if (disabled || geste.current) return
     begin()
     // le sticker touché passe devant
     let all = kRef.current
@@ -200,6 +202,7 @@ export function StickerStage({
                 <span className="pointer-events-none absolute -inset-1.5 rounded-[12px] border-2 border-dashed border-white shadow-[0_0_0_1px_rgba(29,26,43,0.25)]" />
                 <button
                   onPointerDown={(e) => e.stopPropagation()}
+                  disabled={disabled}
                   onClick={(e) => {
                     e.stopPropagation()
                     tap()
@@ -390,11 +393,11 @@ export function nouveauSticker(key: string, W: number, H: number, deja: number, 
 
 // ═════════════════════════ Les filtres photo ═════════════════════════
 
-export function FilterRow({ f, setF, vignettes, busy }: { f: FiltreKey; setF: (f: FiltreKey) => void; vignettes: Record<FiltreKey, string> | null; busy?: boolean }) {
+export function FilterRow({ f, setF, vignettes, busy, editeur = false }: { f: FiltreKey; setF: (f: FiltreKey) => void; vignettes: Record<FiltreKey, string> | null; busy?: boolean; editeur?: boolean }) {
   return (
-    // la même hauteur que la rangée des cadres (84 px) : passer de Filtres à Cadres ne fait plus bouger la feuille
+    // la même hauteur que la rangée des cadres (84 px, 92 dans le défi photo) : passer de Filtres à Cadres ne fait plus bouger la feuille
     // (Elisa, 27 novembre : « ça bouge quand on passe de filtres à cadres »)
-    <div className="no-bar -mx-5 flex h-[84px] items-center gap-2.5 overflow-x-auto px-5 py-1" aria-busy={busy}>
+    <div className={`no-bar -mx-5 flex items-center gap-2.5 overflow-x-auto px-5 ${editeur ? "defi-photo-vignettes h-[92px] snap-x snap-proximity py-2 pr-6" : "h-[84px] py-1"}`} aria-busy={busy}>
       {FILTRES.map((x) => {
         const on = f === x.key
         return (
@@ -404,8 +407,9 @@ export function FilterRow({ f, setF, vignettes, busy }: { f: FiltreKey; setF: (f
               select()
               setF(x.key)
             }}
+            disabled={busy}
             aria-pressed={on}
-            className="vignette-choix flex shrink-0 flex-col items-center gap-1"
+            className="vignette-choix flex shrink-0 snap-start flex-col items-center gap-1"
           >
             {/* le filtre choisi : son liseré violet arrive en douceur et la vignette se soulève un peu */}
             <span className={`vignette-image block h-12 w-12 overflow-hidden rounded-[14px] bg-remplissage transition-[box-shadow] duration-200 ${on ? 'ring-[2.5px] ring-teinte ring-offset-2 ring-offset-fond' : 'ring-1 ring-black/5'}`}>
@@ -446,9 +450,9 @@ export function CadreCanvas({ fr, W, H }: { fr?: string; W: number; H: number })
   return <canvas ref={ref} className="pointer-events-none absolute inset-0 h-full w-full" />
 }
 
-export function CadreRow({ fr, setFr, vignettes }: { fr?: string; setFr: (k?: string) => void; vignettes: Record<string, string> | null }) {
+export function CadreRow({ fr, setFr, vignettes, busy, editeur = false }: { fr?: string; setFr: (k?: string) => void; vignettes: Record<string, string> | null; busy?: boolean; editeur?: boolean }) {
   return (
-    <div className="no-bar -mx-5 flex h-[84px] items-center gap-2.5 overflow-x-auto px-5 py-1">
+    <div className={`no-bar -mx-5 flex items-center gap-2.5 overflow-x-auto px-5 ${editeur ? "defi-photo-vignettes h-[92px] snap-x snap-proximity py-2 pr-6" : "h-[84px] py-1"}`}>
       {CADRES.map((x) => {
         const on = (fr ?? 'aucun') === x.key
         return (
@@ -458,13 +462,14 @@ export function CadreRow({ fr, setFr, vignettes }: { fr?: string; setFr: (k?: st
               select()
               setFr(x.key === 'aucun' ? undefined : x.key)
             }}
+            disabled={busy}
             aria-pressed={on}
-            className="vignette-choix flex w-14 shrink-0 flex-col items-center gap-1"
+            className={`vignette-choix flex shrink-0 snap-start flex-col items-center gap-1 ${editeur ? "min-w-14 px-1" : "w-14"}`}
           >
             <span className={`vignette-image block h-14 w-12 overflow-hidden rounded-[10px] bg-remplissage transition-[box-shadow] duration-200 ${on ? 'ring-[2.5px] ring-teinte ring-offset-2 ring-offset-fond' : 'ring-1 ring-black/5'}`}>
               {vignettes ? <img src={vignettes[x.key]} alt="" className="h-full w-full object-cover" /> : null}
             </span>
-            <span className={`w-full truncate text-center text-legende ${on ? 'font-semibold text-teinte-fonce' : 'text-brume'}`}>{x.label}</span>
+            <span className={`w-full text-center text-legende ${editeur ? "whitespace-nowrap" : "truncate"} ${on ? 'font-semibold text-teinte-fonce' : 'text-brume'}`}>{x.label}</span>
           </button>
         )
       })}
