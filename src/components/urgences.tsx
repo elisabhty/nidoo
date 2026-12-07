@@ -311,7 +311,7 @@ function FormulaireContact({ fiche, contacts, onFini }: { fiche: Fiche; contacts
                 <span className="min-w-0 flex-1 truncate text-corps font-semibold">{choisi ? choisi.display_name : 'Choisir un membre de ma famille'}</span>
                 <ChevronRight size={19} strokeWidth={2.5} className={`shrink-0 transition-transform duration-300 ${famille ? 'rotate-90' : ''}`} aria-hidden="true" />
               </button>
-              <Volet ouvert={famille} deborde={8}>
+              <Volet ouvert={famille} deborde={8} guider="contenu">
                 <ul id={`${id}-famille`} className="groupe mb-2 mt-2 shadow-carte" aria-label="Ma famille">
                   {proches.map((m, i) => {
                     const tel = m.telephone && numeroContactValable(m.telephone) ? m.telephone : null
@@ -566,7 +566,7 @@ function AutresNumeros() {
         <span className="min-w-0 flex-1 text-corps">Autres numéros utiles</span>
         <ChevronDown size={18} strokeWidth={2.4} className={`shrink-0 text-brume transition-transform duration-300 ${ouvert ? 'rotate-180' : ''}`} aria-hidden="true" />
       </button>
-      <Volet ouvert={ouvert}>
+      <Volet ouvert={ouvert} guider="cadre">
         <div id="autres-numeros" className="border-t border-trait">
           <ListeNumeros liste={UTILES} />
         </div>

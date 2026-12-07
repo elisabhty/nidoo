@@ -7,6 +7,7 @@ import { useStore } from '../lib/store'
 import type { Member } from '../lib/types'
 import { lookOf } from '../lib/look'
 import { isToday } from '../lib/util'
+import { deltaVolet } from '../lib/defilementVolet'
 import { Character } from './Character'
 import { Smiley } from './Smiley'
 
@@ -1143,6 +1144,37 @@ export function montrerDans(el: Element | null | undefined, ou: 'start' | 'cente
   boite.scrollTo({ top: Math.min(max, Math.max(0, boite.scrollTop + delta)), behavior: doux && !window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'smooth' : 'auto' })
 }
 
+/** Le volet est déjà déplié : montre son cadre sans déplacer la page entière, ni passer sous les barres flottantes. */
+function montrerVolet(el: HTMLElement, mode: 'contenu' | 'cadre' | 'fin') {
+  const cible = mode === 'contenu' ? el : el.parentElement
+  if (!cible || !cible.getClientRects().length) return
+  let boite = cible.parentElement
+  while (boite && !/(auto|scroll)/.test(getComputedStyle(boite).overflowY)) boite = boite.parentElement
+  if (!boite || !boite.clientHeight) return
+  const b = boite.getBoundingClientRect()
+  let haut = b.top + 12
+  let bas = b.bottom - 12
+  const dessus = boite.parentElement?.querySelector<HTMLElement>(':scope > .ios-topbar')
+  if (dessus && getComputedStyle(dessus).visibility !== 'hidden') haut = Math.max(haut, dessus.getBoundingClientRect().bottom + 12)
+  if (boite.classList.contains('nidoo-screen-scroll')) {
+    for (const barre of document.querySelectorAll<HTMLElement>('.ios-tabbar')) {
+      const style = getComputedStyle(barre)
+      const r = barre.getBoundingClientRect()
+      if (style.visibility === 'hidden' || style.display === 'none' || Number(style.opacity) === 0) continue
+      if (r.width && r.height && r.top > b.top && r.top < b.bottom && r.left < b.right && r.right > b.left)
+        bas = Math.min(bas, r.top - 12)
+    }
+  }
+  const r = cible.getBoundingClientRect()
+  // Si le volet seul est visé, inclure son en-tête quand il tient avec lui.
+  const precedent = mode === 'contenu' ? el.previousElementSibling?.getBoundingClientRect() : undefined
+  const debut = precedent && precedent.height && r.bottom - precedent.top <= bas - haut ? precedent.top : r.top
+  const delta = deltaVolet(debut, r.bottom, haut, bas, mode === 'fin' ? 'fin' : 'debut')
+  const top = Math.min(Math.max(0, boite.scrollHeight - boite.clientHeight), Math.max(0, boite.scrollTop + delta))
+  if (Math.abs(top - boite.scrollTop) > 1)
+    boite.scrollTo({ top, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
+}
+
 /** Ouvre la photothèque (un champ fichier) : si on était en train d'écrire, le clavier se range d'abord, puis la
  *  photothèque s'ouvre (sinon les deux bougent en même temps et l'écran clignote). */
 export function apresClavier(fn: () => void) {
@@ -1158,10 +1190,38 @@ export function apresClavier(fn: () => void) {
 /** `deborde` : la largeur (px) que le contenu peut prendre de chaque côté sans être coupé, en général le retrait de la
  *  carte : l'anneau d'un champ touché, une ombre, une rangée qui défile jusqu'au bord (Elisa, 3 déc. : « on ne voit pas
  *  tout le cadre »). */
-export function Volet({ ouvert, children, className = '', deborde = 0 }: { ouvert: boolean; children: ReactNode; className?: string; deborde?: number }) {
+export function Volet({ ouvert, children, className = '', deborde = 0, guider, signal = 0, id }: {
+  ouvert: boolean; children: ReactNode; className?: string; deborde?: number;
+  guider?: 'contenu' | 'cadre' | 'fin'; signal?: number; id?: string
+}) {
+  const ref = useRef<HTMLDivElement>(null)
+  const avant = useRef({ ouvert, signal: 0 })
+  useEffect(() => {
+    const nouveau = !avant.current.ouvert || avant.current.signal !== signal
+    avant.current = { ouvert, signal }
+    if (!ouvert || !nouveau || !guider) return
+    // Mesurer à la fin de la transition (pas à mi-hauteur). Une fermeture, un démontage ou une interaction
+    // manuelle annulent le déplacement encore en attente. Aucun scroll à l'affichage initial.
+    const t = window.setTimeout(() => {
+      annuler()
+      if (ref.current && !document.querySelector('[data-keyboard]')) montrerVolet(ref.current, guider)
+    }, window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 320)
+    const annuler = () => {
+      window.clearTimeout(t)
+      window.removeEventListener('pointerdown', annuler)
+      window.removeEventListener('touchstart', annuler)
+      window.removeEventListener('wheel', annuler)
+    }
+    window.addEventListener('pointerdown', annuler, { passive: true })
+    window.addEventListener('touchstart', annuler, { passive: true })
+    window.addEventListener('wheel', annuler, { passive: true })
+    return annuler
+  }, [ouvert, guider, signal])
   return (
     <div
-      className={`grid transition-[grid-template-rows,opacity] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] ${className}`}
+      ref={ref}
+      id={id}
+      className={`grid transition-[grid-template-rows,opacity] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none ${className}`}
       style={{ gridTemplateRows: ouvert ? '1fr' : '0fr', opacity: ouvert ? 1 : 0 }}
       aria-hidden={!ouvert || undefined}
       // @ts-expect-error l'attribut inert est connu des navigateurs, pas encore des types de React 18

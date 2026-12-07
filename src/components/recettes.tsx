@@ -195,7 +195,7 @@ function Repli({ titre, children, bouton, chevron = 14, enLigne = false }: { tit
         {titre}
         <ChevronDown size={chevron} strokeWidth={2.8} className={`shrink-0 transition-transform duration-300 ${enLigne ? '' : 'ml-auto'} ${ouvert ? 'rotate-180' : ''}`} aria-hidden="true" />
       </button>
-      <Volet ouvert={ouvert}>
+      <Volet ouvert={ouvert} guider="contenu">
         <div id={id}>{children}</div>
       </Volet>
     </>
@@ -262,7 +262,7 @@ function BadgeAstuce({ astuce, aide, delai = 0 }: { astuce: Astuce; aide: AideCo
         {prudence ? 'Sécurité' : 'Le petit + Nidoo'}
         <ChevronDown size={16} strokeWidth={2.8} className={`shrink-0 transition-transform duration-300 ${ouvert ? 'rotate-180' : ''}`} aria-hidden="true" />
       </button>
-      <Volet ouvert={ouvert}>
+      <Volet ouvert={ouvert} guider="contenu">
         <div id={id} className="pt-2">
           <div className={`rounded-[16px] px-4 py-3.5 transition-transform duration-300 ease-out motion-reduce:transition-none ${ouvert ? '' : '-translate-y-1.5'} ${fond}`}>
             <p className="text-[19px] leading-snug text-encre">{avecTemps(astuce.texte)}</p>

@@ -1476,7 +1476,7 @@ function OptionEvt({ icone: I, label, valeur, ouvert, onToggle, children, alerte
       </button>
       {/* un avertissement : en orange, sous la ligne, même repliée */}
       {alerte && <p className="anim-entre -mt-1 flex gap-1.5 pb-2.5 pl-8 text-note text-peche-fonce" role="status"><TriangleAlert size={14} strokeWidth={2.4} className="mt-[3px] shrink-0" aria-hidden="true" />{alerte}</p>}
-      <Volet ouvert={ouvert} deborde={16}>
+      <Volet ouvert={ouvert} deborde={16} guider="cadre">
         <div className="pb-3 pt-0.5">{children}</div>
       </Volet>
     </div>
@@ -1897,7 +1897,7 @@ function PreparationEvenement({ evenement, taches }: { evenement: string; taches
           <div className={`h-full rounded-full transition-[width,background-color] duration-500 ${pret ? 'bg-vert' : 'bg-teinte'}`} style={{ width: `${(terminees.length / total) * 100}%` }} />
         </div>
       )}
-      <Volet ouvert={ouvert}>
+      <Volet ouvert={ouvert} guider={saisie ? undefined : "cadre"}>
         <div id="fiche-preparatifs">
           {affichees.map((tache) => {
             const juste = vientDe.includes(tache.id)
