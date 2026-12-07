@@ -23,6 +23,8 @@ export type Family = {
   invite_expires_at: string
   /** Repas de croquettes en stock, pour le chat et les oiseaux. */
   food: number
+  /** Le cadeau de bienvenue est utilisé une seule fois par maison. */
+  pet_adopted_once?: boolean
 }
 
 export type Member = {
@@ -259,7 +261,8 @@ export type Answer = {
 /** On a nourri le chat, arrosé les fleurs… (une fois par jour pour toute la famille). */
 export type HouseCare = { item_key: string; day: string; member_id: string | null; created_at: string }
 /** Le compagnon de la famille : il grandit avec l'amour qu'on lui donne. */
-export type Pet = { species: string; name: string; love: number; outfit: string | null; bed: string | null; adopted_at: string }
+export type PetSnapshot = { species: string; name: string; love: number; outfit: string | null; bed: string | null; adopted_at: string }
+export type Pet = PetSnapshot & { collection?: Record<string, PetSnapshot> }
 /** Une parcelle du potager : ce qui y pousse, et combien de fois elle a été arrosée. */
 export type Plot = { plot: number; plant: string; growth: number; planted_at: string }
 /** Une partie entre deux proches (p1 a invité et joue le premier). */
@@ -402,7 +405,7 @@ export interface Backend {
   mode: 'supabase' | 'local'
   start(): Promise<string>
   circles(): Promise<Circle[]>
-  createFamily(i: { name: string; houseType: HouseType; displayName: string; avatar: string; color: string }): Promise<string>
+  createFamily(i: { name: string; houseType: HouseType; displayName: string; avatar: string; color: string; compagnon?: { species: string; name: string } }): Promise<string>
   previewFamily(code: string): Promise<{ name: string; house_type: HouseType; member_count: number } | null>
   /** Envoie une demande d'entrée (ou renvoie la famille si on en fait déjà partie). */
   joinFamily(i: { code: string; displayName: string; avatar: string; color: string }): Promise<string>
@@ -495,7 +498,7 @@ export interface Backend {
   pet(familyId: string, key: string): Promise<number>
   /** Le centre commercial : un objet qu'on garde, ou un lot pour le placard. */
   buyItem(familyId: string, key: string): Promise<void>
-  adoptPet(familyId: string, species: string, name: string): Promise<void>
+  adoptPet(familyId: string, species: string, name: string, prixAttendu?: number): Promise<void>
   dressPet(familyId: string, patch: { outfit: string | null; bed: string | null; name: string }): Promise<void>
   /** Une friandise : renvoie son amour. */
   giveTreat(familyId: string): Promise<number>

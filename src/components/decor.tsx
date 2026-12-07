@@ -151,14 +151,14 @@ export function DecorPage({ onClose, food: forFood = false }: { onClose: () => v
                       key={key}
                       onClick={() => {
                         tap()
-                        lieux.open({ k: 'compagnon' })
+                        lieux.open({ k: 'compagnon', choisir: true })
                       }}
                       className="presse groupe relative flex flex-col items-center px-1.5 pb-2.5 pt-3 text-center shadow-carte"
                     >
                       {pet ? <PetFigure pet={pet} className="w-[58px]" /> : <Art name="pet-chat" size={58} />}
                       <span className="mt-1.5 line-clamp-2 flex min-h-[32px] items-center text-legende font-medium">{pet ? pet.name : 'Un compagnon'}</span>
                       <span className={`mt-1.5 flex h-[26px] items-center gap-1 rounded-full px-2.5 text-legende font-semibold ${pet ? 'bg-teinte-doux text-teinte-fonce' : 'bg-teinte text-white'}`}>
-                        {pet ? 'Le voir' : 'Choisir'}
+                        {pet ? 'Changer' : 'Choisir'}
                       </span>
                     </button>
                   )

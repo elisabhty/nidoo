@@ -315,7 +315,8 @@ export function createSupabaseBackend(): Backend {
 
     async createFamily(i) {
       return check(
-        await sb.rpc('create_family', {
+        await sb.rpc(i.compagnon ? 'create_family_with_pet' : 'create_family', {
+          ...(i.compagnon ? { p_species: i.compagnon.species, p_pet_name: i.compagnon.name } : {}),
           p_name: i.name, p_house_type: i.houseType, p_display_name: i.displayName, p_avatar: i.avatar, p_color: i.color,
         }),
       ) as string
@@ -387,7 +388,7 @@ export function createSupabaseBackend(): Backend {
         sb.from('house_items').select('item_key, unlocked_at').eq('family_id', fid),
         sb.from('star_log').select('id, member_id, reason, amount, created_at').eq('family_id', fid).order('created_at', { ascending: false }).limit(30),
         sb.from('house_care').select('item_key, day, member_id, created_at').eq('family_id', fid).gte('day', daysAgoKey(6)),
-        sb.from('pets').select('species, name, love, outfit, bed, adopted_at').eq('family_id', fid),
+        sb.from('pets').select('species, name, love, outfit, bed, adopted_at, collection').eq('family_id', fid),
         sb.from('garden_plots').select('plot, plant, growth, planted_at').eq('family_id', fid).order('plot'),
         sb.from('family_stock').select('item_key, qty').eq('family_id', fid),
         sb.from('shop_items').select('item_key').eq('family_id', fid),
@@ -1170,8 +1171,8 @@ export function createSupabaseBackend(): Backend {
     async buyItem(fid, key) {
       check(await sb.rpc('buy_item', { p_family: fid, p_key: key }))
     },
-    async adoptPet(fid, species, name) {
-      check(await sb.rpc('adopt_pet', { p_family: fid, p_species: species, p_name: name.trim() }))
+    async adoptPet(fid, species, name, prixAttendu) {
+      check(await sb.rpc('adopt_pet_confirmed', { p_family: fid, p_species: species, p_name: name.trim(), p_prix: prixAttendu ?? null }))
     },
     async dressPet(fid, patch) {
       check(await sb.rpc('dress_pet', { p_family: fid, p_outfit: patch.outfit ?? '', p_bed: patch.bed ?? '', p_name: patch.name }))

@@ -3,6 +3,9 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { LettresCode, useCopie } from '../components/copie'
 import { Orbite, TitreEcrit } from '../components/accueilOrbite'
 import House from '../components/House'
+import { PetFigure } from '../components/pet'
+import { CARACTERES, SPECIES } from '../lib/data'
+import { jouer, sonCompagnon } from '../lib/sons'
 import { Avatar } from '../components/ui'
 import { clipPanda, PandaAnime } from '../components/clipPanda'
 import { Flamme } from '../components/serie'
@@ -24,7 +27,7 @@ import { naissanceProfil, retenirNaissance, retenirProfil } from '../lib/naissan
 
 /* L’accueil vérifie l’invitation avant de demander un profil.
    Depuis Famille, le choix de maison ouvre un parcours plus court. */
-type Step = 'bonjour' | 'moments' | 'prenom' | 'qui' | 'anniv' | 'choix' | 'code' | 'perso' | 'maison' | 'connexion' | 'invite'
+type Step = 'bonjour' | 'moments' | 'prenom' | 'qui' | 'anniv' | 'choix' | 'code' | 'perso' | 'compagnon' | 'maison' | 'connexion' | 'invite'
 
 const CODE_LEN = 6
 const NAME_MAX = 40
@@ -241,6 +244,11 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
   const [path, setPath] = useState<'creer' | 'rejoindre' | null>(urlCode ? 'rejoindre' : null)
   const rejoint = path === 'rejoindre'
   const [family, setFamily] = useState<string>('')
+  const [compagnon, setCompagnon] = useState('chat')
+  const [nomsCompagnons, setNomsCompagnons] = useState<Record<string,string>>({})
+  const animal = SPECIES.find(s => s.key === compagnon)!
+  const caractere = CARACTERES[compagnon]
+  const nomCompagnon = nomsCompagnons[compagnon]?.trim() || animal.prenom
   const [houseType, setHouseType] = useState<HouseType>('maison')
   const [code, setCode] = useState(urlCode)
   const [preview, setPreview] = useState<{ name: string; house_type: HouseType; member_count: number } | null>(null)
@@ -319,9 +327,9 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
   }, [step])
 
   const flow = useMemo<Step[]>(() => {
-    if (onCancel) return rejoint ? ['choix', 'code', 'perso'] : ['choix', 'perso', 'maison']
+    if (onCancel) return rejoint ? ['choix', 'code', 'perso'] : ['choix', 'perso', 'compagnon', 'maison']
     // créer sa maison : d'abord ce qu'on y vit (le mur des moments), avant de se présenter
-    return rejoint ? ['bonjour', 'code', 'prenom', 'qui', 'anniv', 'connexion'] : ['bonjour', 'moments', 'prenom', 'qui', 'anniv', 'maison', 'connexion']
+    return rejoint ? ['bonjour', 'code', 'prenom', 'qui', 'anniv', 'connexion'] : ['bonjour', 'moments', 'prenom', 'qui', 'anniv', 'compagnon', 'maison', 'connexion']
   }, [onCancel, rejoint])
   const etapes: Step[] = flow.filter((s) => s !== 'bonjour' && s !== 'moments')
   const rang = etapes.indexOf(step) + 1
@@ -389,7 +397,7 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
     try {
       garderReponses()
       if (onCancel && naissanceProfil()) retenirNaissance(naissanceProfil())
-      const id = await api.createFamily({ name: family.trim(), houseType, displayName: name.trim(), avatar, color })
+      const id = await api.createFamily({ name: family.trim(), houseType, displayName: name.trim(), avatar, color, compagnon: { species: compagnon, name: nomCompagnon } })
       const cs = await api.circles().catch(() => [])
       success()
       setCreated({ id, code: cs.find((c) => c.family.id === id)?.family.invite_code ?? '' })
@@ -468,6 +476,8 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
           ok: !!prenom && !busy,
           go: () => (onCancel && path === 'rejoindre' ? void join() : suivant()),
         }
+      case 'compagnon':
+        return { label: `Accueillir ${nomCompagnon} gratuitement`, ok: true, go: suivant }
       case 'maison':
         return { label: busy ? T.create.loading : onCancel ? T.create.submit : 'Continuer', ok: !busy && !!family.trim() && !nameTooLong, go: validerMaison }
       default:
@@ -766,6 +776,35 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
             </div>
           )}
 
+          {step === 'compagnon' && (
+            <div className="flex flex-1 flex-col">
+              <div className="mt-4"><Titre avant="Choisis votre " mot="compagnon" apres="." /></div>
+              <p className="ob-sous mt-2 text-center">Votre premier compagnon est offert à toute la famille.</p>
+              <section className="mt-4 rounded-[22px] p-3.5 text-encre" style={{ background: caractere.fond }}>
+                <div className="flex items-center gap-3">
+                  <div key={compagnon} className="anim-pop w-[92px] shrink-0"><PetFigure pet={{ species: compagnon, outfit: null }} yeux="cligne" className="w-full" /></div>
+                  <div className="min-w-0 flex-1">
+                    <h2 className="font-rond text-titre2">{nomCompagnon}</h2>
+                    <p className="mt-1 text-sous">{caractere.devise}</p>
+                    <p className="mt-1 text-note font-bold" style={{ color: caractere.encre }}>{caractere.traits.join(' · ')}</p>
+                  </div>
+                </div>
+                <label htmlFor="ob-compagnon" className="mt-3 block text-note font-semibold text-encre/75">Son prénom (facultatif)</label>
+                <input id="ob-compagnon" className="mt-1 w-full rounded-[14px] bg-white px-3 py-2.5 text-corps font-bold text-encre outline-none focus:ring-2 focus:ring-teinte" maxLength={20} autoComplete="off" placeholder={animal.prenom} value={nomsCompagnons[compagnon] ?? animal.prenom} onChange={e => setNomsCompagnons(n => ({...n,[compagnon]:e.target.value}))} />
+              </section>
+              <div className="compagnon-choix mt-4" role="group" aria-label="Choisir le compagnon">
+                {SPECIES.map(x => (
+                  <button key={x.key} type="button" aria-pressed={compagnon === x.key} onClick={() => { select(); jouer(sonCompagnon(x.key)); setCompagnon(x.key) }} className={`presse relative flex flex-col items-center rounded-[20px] bg-white p-2 text-encre ${compagnon === x.key ? 'ring-[3px] ring-[#FFC94D]' : ''}`}>
+                    {compagnon === x.key && <span className="absolute right-1 top-1 grid h-5 w-5 place-items-center rounded-full bg-teinte text-white"><Check size={14} strokeWidth={3} /></span>}
+                    <PetFigure pet={{species:x.key,outfit:null}} className="w-full max-w-[66px]" />
+                    <span className="mt-1 text-legende font-semibold">{nomsCompagnons[x.key]?.trim() || x.prenom}</span>
+                  </button>
+                ))}
+              </div>
+              <div className="mt-4 flex items-center justify-center gap-2 rounded-full bg-white/15 p-2 text-sous font-bold text-white"><Check size={17} /> Offert · 0 étoile</div>
+            </div>
+          )}
+
           {step === 'maison' && (
             <form className="flex flex-1 flex-col" noValidate onSubmit={(e) => (e.preventDefault(), validerMaison())}>
               <div className="mt-4"><h1 className="ob-titre text-center outline-none">{T.create.title}</h1></div>
@@ -773,7 +812,7 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
               {/* la maison telle qu'elle sera : le décor choisi, et son nom sur l'écriteau, à mesure qu'on l'écrit */}
               <div className="relative mt-4 overflow-hidden rounded-[24px] bg-white p-1 shadow-[0_5px_0_rgba(36,16,110,0.3)]">
                 <div key={houseType} className="maison-hop overflow-hidden rounded-[20px]">
-                  <House type={houseType} items={[]} phase="jour" ratio={16 / 7.5} />
+                  <House type={houseType} items={[]} phase="jour" ratio={16 / 7.5} pet={{species: compagnon, name: nomCompagnon, love: 0, outfit: null, bed: null, adopted_at: new Date().toISOString()}} />
                 </div>
                 <span key={family.trim() ? 'nom' : 'vide'} className="anim-pop pointer-events-none absolute bottom-3 left-1/2 max-w-[86%] -translate-x-1/2 truncate rounded-full bg-white/95 px-4 py-1.5 font-rond text-[17px] font-extrabold text-teinte-fonce shadow-[0_4px_14px_rgba(36,16,110,0.28)]">
                   {family.trim() || 'Ta maison'}
@@ -825,6 +864,7 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
                   <div className="min-w-0">
                     <p className="break-words font-bold">{rejoint && preview ? familyLabel(preview.name) : family.trim()}</p>
                     <p className="mt-0.5 break-words text-note text-brume">Ton prénom · {prenom}</p>
+                    {!rejoint && <p className="mt-0.5 text-note text-brume">Compagnon · {nomCompagnon} (offert)</p>}
                   </div>
                 </div>
                 {submitError && <p role="alert" className="mt-3 rounded-xl bg-[#FCE8E8] p-3 text-sous font-semibold text-[#8D2132]">{submitError}</p>}
