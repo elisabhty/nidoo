@@ -1,6 +1,6 @@
 import { ListSuite, useListSuite } from '../components/listNavigation'
 import { Cake, BookOpen, Check, ListChecks, ChevronDown, ChevronLeft, ChevronRight, Ellipsis, History, MapPin, Mic, Minus, Plus, ShoppingCart, Sparkles, Users, X } from 'lucide-react'
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MutableRefObject, type ReactNode } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type MutableRefObject, type ReactNode } from 'react'
 import { additionner, AUTRES, cle, completer, comprendre, corrigerArticle, decouperListe, ecrireArticle, estVague, historique, iconeDe, precisions, lireArticle, memeArticle, lireQte, moinsUn, plusUn, pourAllerAvec, qteCourte, qteLisible, RAYONS, rayonDe, retenir, souvent } from '../lib/courses'
 import { LES_RECETTES, occasionProche, recetteDe, recettesAvec, recettesDe, recettesDuMoment, type Recette } from '../lib/recettes'
 import { evenementsAVenir, jourCourt, progressionParEvenement, textePreparatifs, useLienTaches } from '../lib/lienTaches'
@@ -14,7 +14,7 @@ import { Dictee, entendu, type Reconnaissance } from '../lib/dictee'
 import { choc, select, success, tap, warn } from '../lib/haptic'
 import { bravo, confettis } from '../lib/fete'
 import { useHome } from '../lib/store'
-import { presqueMeme } from '../lib/orthographe'
+import { correspondAjout, doublonTache } from '../lib/ajoutTache'
 import { useDemandeOrganiser, type DemandeOrganiser } from '../lib/demandes'
 import { titreCalendrier } from '../lib/calendrier'
 import type { EventKind, FamEvent, ListItem, ListKind, Member } from '../lib/types'
@@ -632,7 +632,15 @@ function Liste({ kind, actif, raccourci, onEvenement }: { kind: ListKind; actif:
   const [pourEvt, setPourEvt] = useState<string | null>(null)
   const [filtre, setFiltre] = useState('toutes')
   // ce qu'on vient de faire, affiché sans attendre le serveur
-  const [ajouts, setAjouts] = useState<(ListItem & { connus: Set<string>; ok?: boolean })[]>([])
+  type Ajout = ListItem & { connus: Set<string>; ok?: boolean }
+  const [ajouts, setAjouts] = useState<Ajout[]>([])
+  // Miroir synchrone : deux validations dans le même rendu voient déjà le premier ajout.
+  const ajoutsRef = useRef<Ajout[]>([])
+  const modifierAjouts = useCallback((modifier: (a: Ajout[]) => Ajout[]) => {
+    const prochain = modifier(ajoutsRef.current)
+    ajoutsRef.current = prochain
+    setAjouts(prochain)
+  }, [])
   const [secoue, setSecoue] = useState(0)
   const [rien, setRien] = useState(0)
   const rienFin = useRef(0)
@@ -678,13 +686,20 @@ function Liste({ kind, actif, raccourci, onEvenement }: { kind: ListKind; actif:
   const reels = state.items.filter((i) => i.kind === kind)
   const peutLier = useLienTaches(api, state.items)
   const aVenir = tache && peutLier ? evenementsAVenir(state.events) : []
+  // Un choix conservé ne doit jamais devenir invisible si le proche ou l'événement disparaît.
+  const destinataire = members.some(m => m.id === to) ? to : null
+  const evenementChoisi = aVenir.some(({ e }) => e.id === pourEvt) ? pourEvt : null
+  useEffect(() => {
+    if (to !== destinataire) setTo(destinataire)
+    if (pourEvt !== evenementChoisi) setPourEvt(evenementChoisi)
+  }, [to, destinataire, pourEvt, evenementChoisi])
   const evtDe = (id?: string | null) => (id ? state.events.find((e) => e.id === id) : undefined)
-  const enAttente = ajouts.filter((a) => !reels.some((i) => !a.connus.has(i.id) && i.title === a.title))
+  const enAttente = ajouts.filter((a) => !reels.some((i) => correspondAjout(i, a)))
   // la ligne enregistrée garde la place (et la clé) de celle qu'on venait d'ajouter : elle ne se redessine pas,
   // plus de clignement quand le serveur répond
   const clesStables = useRef(new Map<string, string>())
   for (const a of ajouts) {
-    const r = reels.find((i) => !a.connus.has(i.id) && i.title === a.title)
+    const r = reels.find((i) => correspondAjout(i, a))
     if (r && !clesStables.current.has(r.id)) clesStables.current.set(r.id, a.id)
   }
   const cleDe = (i: ListItem) => clesStables.current.get(i.id) ?? i.id
@@ -692,8 +707,8 @@ function Liste({ kind, actif, raccourci, onEvenement }: { kind: ListKind; actif:
   useEffect(() => {
     if (!arrivees_) return
     const ids = arrivees_.split(',')
-    setAjouts((a) => a.filter((x) => !ids.includes(x.id)))
-  }, [arrivees_])
+    modifierAjouts((a) => a.filter((x) => !ids.includes(x.id)))
+  }, [arrivees_, modifierAjouts])
   // les lignes ajoutées ici, pendant qu'on regarde : elles ouvrent leur place en arrivant
   const nouvelles = useRef(new Set<string>())
   const items = [
@@ -977,17 +992,20 @@ function Liste({ kind, actif, raccourci, onEvenement }: { kind: ListKind; actif:
       r.continuous = false
       let dit = ''
       r.onresult = (e) => {
+        if (ecoute.current !== r) return
         dit = entendu(e)
         // dans le champ, sans le point final de la dictée
         setTitle(dit.replace(/\.$/, ''))
       }
       r.onerror = (e) => {
+        if (ecoute.current !== r) return
         if (e.error !== 'aborted' && e.error !== 'no-speech') {
           setDicte('clavier')
           champ.current?.focus({ preventScroll: true })
         }
       }
       r.onend = () => {
+        if (ecoute.current !== r) return
         ecoute.current = null
         setDicte((d) => (d === 'ecoute' ? null : d))
         if (dit.trim() && !ajouterPlusieurs(dit)) champ.current?.focus({ preventScroll: true })
@@ -996,6 +1014,7 @@ function Liste({ kind, actif, raccourci, onEvenement }: { kind: ListKind; actif:
       setDicte('ecoute')
       r.start()
     } catch {
+      ecoute.current = null
       setDicte('clavier')
       champ.current?.focus({ preventScroll: true })
     }
@@ -1005,11 +1024,20 @@ function Liste({ kind, actif, raccourci, onEvenement }: { kind: ListKind; actif:
   const ajouter = (texte?: string, o: { exact?: boolean; discret?: boolean } = {}) => {
     const brut = (texte ?? title).trim()
     if (!brut) return
+    // Valider le texte présent termine la dictée, sans laisser un résultat tardif remplir le champ à nouveau.
+    if (!texte && ecoute.current) {
+      const r = ecoute.current
+      ecoute.current = null
+      r.onresult = r.onerror = r.onend = null
+      try { r.stop() } catch { /* déjà arrêtée */ }
+      setDicte(null)
+    }
     // plusieurs articles d'un coup (une virgule, ou une liste dictée) : chacun sa ligne
     if (!texte && !tache && (dicte === 'clavier' || /;|,(?!\d)/.test(brut)) && ajouterPlusieurs(brut)) return
     // une tâche déjà là, pour la même personne, à une faute près (« Apeler le pediatre ») : pas deux fois
     if (tache && !texte) {
-      const pareille = todo.find((i) => !i.id.startsWith('attente-') && (i.assigned_to ?? null) === (to ?? null) && presqueMeme(i.title, brut))
+      const pareille = doublonTache(todo, brut.slice(0, 80), destinataire)
+        ?? doublonTache(ajoutsRef.current, brut.slice(0, 80), destinataire)
       if (pareille) {
         setTitle('')
         marquerArrivee(pareille.title)
@@ -1048,27 +1076,27 @@ function Liste({ kind, actif, raccourci, onEvenement }: { kind: ListKind; actif:
     if (!o.discret) tap()
     if (!texte) setTitle('')
     marquerArrivee(tache ? t : lireArticle(t).nom)
-    const evt = tache && peutLier ? pourEvt : null
-    const tmp = { id: `attente-${Date.now()}-${Math.random()}`, family_id: family.id, kind, title: t, done: false, done_by: null, assigned_to: tache ? to : null, created_by: me.id, created_at: new Date().toISOString(), event_id: evt, connus: new Set(state.items.map((i) => i.id)) }
+    const evt = tache ? evenementChoisi : null
+    const tmp = { id: `attente-${Date.now()}-${Math.random()}`, family_id: family.id, kind, title: t, done: false, done_by: null, assigned_to: tache ? destinataire : null, created_by: me.id, created_at: new Date().toISOString(), event_id: evt, connus: new Set(state.items.map((i) => i.id)) }
     nouvelles.current.add(tmp.id)
     // son arrivée ne se joue qu'une fois : redessinée plus tard, la ligne est déjà là
     window.setTimeout(() => nouvelles.current.delete(tmp.id), 700)
     // écrit dans le champ : le texte quitte le champ et glisse jusqu'à sa ligne
     if (!texte && champ.current) envolerTexte(champ.current, tache ? t : lireArticle(t).nom, tmp.id)
-    setAjouts((a) => [...a, tmp])
+    modifierAjouts((a) => [...a, tmp])
     if (tache) setFiltre('toutes')
-    const pour = tache ? to : null
+    const pour = tache ? destinataire : null
     void fond(
       () => api.addItem(family.id, me.id, kind, t, pour, evt),
       () => {
-        setAjouts((a) => a.filter((x) => x.id !== tmp.id))
+        modifierAjouts((a) => a.filter((x) => x.id !== tmp.id))
         if (!texte) setTitle(brut)
       },
       // enregistrée : la ligne d'attente reste jusqu'à ce que la vraie arrive dans la liste (elle prend sa place et sa
       // clé, sans clignement), et non plus dès la réponse — sinon elle disparaissait, puis la vraie apparaissait
       () => {
-        setAjouts((a) => a.map((x) => (x.id === tmp.id ? { ...x, ok: true } : x)))
-        window.setTimeout(() => setAjouts((a) => a.filter((x) => x.id !== tmp.id)), 8000)
+        modifierAjouts((a) => a.map((x) => (x.id === tmp.id ? { ...x, ok: true } : x)))
+        window.setTimeout(() => modifierAjouts((a) => a.filter((x) => x.id !== tmp.id)), 8000)
       },
     )
   }
@@ -1269,7 +1297,7 @@ function Liste({ kind, actif, raccourci, onEvenement }: { kind: ListKind; actif:
               }
             }}
           />
-          {title.trim() && dicte !== 'ecoute' && (
+          {title.trim() && (tache || dicte !== 'ecoute') && (
             <button type="submit" onPointerDown={garderLeClavier} className="presse anim-pop min-h-10 shrink-0 rounded-full bg-teinte px-3 text-sous font-semibold text-white">
               Ajouter
             </button>
@@ -1384,15 +1412,15 @@ function Liste({ kind, actif, raccourci, onEvenement }: { kind: ListKind; actif:
           </Volet>
         )}
         {tache && (
-          <Volet ouvert={!!title.trim()} deborde={14}>
+          <Volet ouvert={!!title.trim() || !!destinataire || !!evenementChoisi} deborde={14}>
             <p className="mb-1.5 mt-3 px-1 text-note font-bold text-brume">Pour qui ?</p>
             <div className="no-bar -mx-3 -my-[3px] flex gap-1.5 overflow-x-auto px-3 pb-[5px] pt-[3px]" role="group" aria-label="Pour qui">
-              <button type="button" onPointerDown={garderLeClavier} onClick={() => (select(), setTo(null))} aria-pressed={to === null} className={`presse cible flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-full px-3 text-sous font-semibold ${to === null ? 'bg-teinte text-white' : 'bg-fond text-encre'}`}>
+              <button type="button" onPointerDown={garderLeClavier} onClick={() => (select(), setTo(null))} aria-pressed={destinataire === null} className={`presse cible flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-full px-3 text-sous font-semibold ${destinataire === null ? 'bg-teinte text-white' : 'bg-fond text-encre'}`}>
                 <Users size={15} strokeWidth={2.4} /> Tout le monde
               </button>
               {members.map((m) => (
-                <button key={m.id} type="button" onPointerDown={garderLeClavier} onClick={() => (select(), setTo(m.id))} aria-pressed={to === m.id} className={`presse cible flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-full pl-1 pr-3 text-sous font-semibold ${to === m.id ? 'bg-teinte text-white' : 'bg-fond text-encre'}`}>
-                  <Avatar m={m} size={28} /> {m.id === me.id ? 'Moi' : m.display_name}
+                <button key={m.id} type="button" onPointerDown={garderLeClavier} onClick={() => (select(), setTo(m.id))} aria-pressed={destinataire === m.id} className={`presse cible flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-full pl-1 pr-3 text-sous font-semibold ${destinataire === m.id ? 'bg-teinte text-white' : 'bg-fond text-encre'}`}>
+                  <Avatar m={m} size={28} /> <span className="whitespace-nowrap">{m.id === me.id ? 'Moi' : m.display_name}</span>
                 </button>
               ))}
             </div>
@@ -1401,10 +1429,10 @@ function Liste({ kind, actif, raccourci, onEvenement }: { kind: ListKind; actif:
                 <p className="mb-1.5 mt-3 px-1 text-note font-bold text-brume">Pour un événement ? <span className="font-medium">(facultatif)</span></p>
                 <div className="no-bar -mx-3 -my-[3px] flex gap-1.5 overflow-x-auto px-3 pb-[5px] pt-[3px]" role="group" aria-label="Lier à un événement">
                   {aVenir.map(({ e, at }) => (
-                    <button key={e.id} type="button" onPointerDown={garderLeClavier} onClick={() => (select(), setPourEvt(pourEvt === e.id ? null : e.id))} aria-pressed={pourEvt === e.id} className={`presse cible choix-pop flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-full pl-1.5 pr-3 text-sous font-semibold ${pourEvt === e.id ? 'bg-teinte text-white' : 'bg-fond text-encre'}`}>
+                    <button key={e.id} type="button" onPointerDown={garderLeClavier} onClick={() => (select(), setPourEvt(evenementChoisi === e.id ? null : e.id))} aria-pressed={evenementChoisi === e.id} className={`presse cible choix-pop flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-full pl-1.5 pr-3 text-sous font-semibold ${evenementChoisi === e.id ? 'bg-teinte text-white' : 'bg-fond text-encre'}`}>
                       <EventIcon event={e} size={24} />
                       <span className="whitespace-nowrap">{e.kind === 'anniversaire' ? `Anniv. ${e.title}` : e.title}</span>
-                      <span className={`font-medium ${pourEvt === e.id ? 'text-white/80' : 'text-brume'}`}>{jourCourt(at)}</span>
+                      <span className={`font-medium ${evenementChoisi === e.id ? 'text-white/80' : 'text-brume'}`}>{jourCourt(at)}</span>
                     </button>
                   ))}
                 </div>
