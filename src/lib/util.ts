@@ -252,6 +252,7 @@ const ERRORS: Record<string, string> = {
   PLUS_DE_CROQUETTES: 'Plus de croquettes ! Rachetez un sac dans « Décorer la maison ».',
   STOCK_PLEIN: 'Le placard est plein : utilisez d’abord ce qu’il y a dedans.',
   DEJA_ACHETE: 'La famille l’a déjà.',
+  PRIX_COMPAGNON_CHANGE: 'Le prix a changé. Ferme puis rouvre cette fiche pour vérifier les étoiles.',
   DEJA_UN_COMPAGNON: 'La famille a déjà un compagnon.',
   PRENOM_VIDE: 'Donne-lui un prénom.',
   PAS_DE_COMPAGNON: 'La famille n’a pas encore de compagnon.',

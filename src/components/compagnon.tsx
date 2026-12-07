@@ -1,13 +1,14 @@
 import { Check, ChevronRight, CircleHelp, Heart, Volume2 } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { CARACTERES, LOVE, nextStage, PET_COST, petStage, SHOP, shopItem, SPECIES, type Shop } from '../lib/data'
-import { success, tap } from '../lib/haptic'
+import { select, success, tap } from '../lib/haptic'
 import { confettis } from '../lib/fete'
 import { rebond } from '../lib/rebond'
 import { jouer, precharger, sonCompagnon } from '../lib/sons'
 import { useHome } from '../lib/store'
 import type { Member, Pet } from '../lib/types'
-import { isToday, todayKey } from '../lib/util'
+import { errorText, isToday, todayKey } from '../lib/util'
+import { prixCompagnon } from '../lib/collectionCompagnons'
 import { anniversaireAdoption, arriveLe, estNuit } from '../lib/compagnonDates'
 import { CareIcon, HandIcon, pettedToday, useCare, usePet } from './care'
 import type { AchatCible } from './centre'
@@ -20,14 +21,15 @@ import { Art, Avatar, Btn, Etoiles, Page, Sheet, Nombre } from './ui'
 
 type Effect = { id: number; kind: 'repas' | 'caresse' | 'friandise' | 'jeu'; love: number; stars: number; toy?: string }
 
-export function CompagnonPage({ onClose, onShop }: { onClose: () => void; onShop: (shop: Shop, achat?: AchatCible) => void }) {
+export function CompagnonPage({ onClose, onShop, choisir = false }: { choisir?: boolean; onClose: () => void; onShop: (shop: Shop, achat?: AchatCible) => void }) {
   const { state } = useHome()
   // le moment de l'adoption : « Bienvenue dans la famille ! » (Elisa, 21 novembre)
+  const [selection, setSelection] = useState(choisir)
   const [bienvenue, setBienvenue] = useState<{ species: string; name: string } | null>(null)
   return (
     <>
-      <Page title={state.pet ? state.pet.name : 'Choisir un compagnon'} onClose={onClose} trailing={<StarsPill />} scrollKey={state.pet ? 'compagnon' : 'adoption'}>
-        {state.pet ? <PetView pet={state.pet} onShop={onShop} /> : <Adopt onAdopte={setBienvenue} />}
+      <Page title={state.pet && !selection ? state.pet.name : 'Choisir un compagnon'} onClose={onClose} trailing={<StarsPill />} scrollKey={state.pet && !selection ? 'compagnon' : 'adoption'}>
+        {state.pet && !selection ? <PetView pet={state.pet} onShop={onShop} /> : <Adopt onAdopte={(x) => { setSelection(false); setBienvenue(x) }} onActive={() => { if (choisir) onClose(); else setSelection(false) }} />}
       </Page>
       {bienvenue && <Bienvenue {...bienvenue} onMaison={onClose} onRester={() => setBienvenue(null)} />}
     </>
@@ -61,15 +63,35 @@ function sautille(el: Element | null | undefined) {
   )
 }
 
-function Adopt({ onAdopte }: { onAdopte: (x: { species: string; name: string }) => void }) {
-  const { state } = useHome()
-  const [species, setSpecies] = useState('chat')
+function Adopt({ onAdopte, onActive }: { onAdopte: (x: { species: string; name: string }) => void; onActive: () => void }) {
+  const { state, api, ecrire, reload } = useHome()
+  const [species, setSpecies] = useState(state.pet?.species ?? 'chat')
+  const [envoi, setEnvoi] = useState(false)
+  const [erreur, setErreur] = useState('')
+  const verrou = useRef(false)
+  const actif = state.pet?.species === species
+  const acquis = state.pet?.collection?.[species]
+  const gratuit = !state.pet && !state.family.pet_adopted_once
+  const prix = prixCompagnon(species, state.pet, !!state.family.pet_adopted_once, PET_COST)
+  const activer = async () => {
+    if (verrou.current || !acquis) return
+    verrou.current = true
+    setEnvoi(true)
+    setErreur('')
+    try {
+      await ecrire(() => api.adoptPet(state.family.id, species, acquis.name, 0))
+      await reload().catch(() => undefined)
+      success()
+      onActive()
+    } catch (e) { setErreur(errorText(e)) }
+    finally { verrou.current = false; setEnvoi(false) }
+  }
   const sp = SPECIES.find((x) => x.key === species)!
   const c = CARACTERES[species]
-  const missing = PET_COST - state.family.stars
+  const missing = Math.max(0, prix - state.family.stars)
   // son prénom vient avec lui (Elisa, 26 novembre : « le nom est déjà donné ») ; la famille peut le changer en
   // l'adoptant (Elisa, 3 déc.)
-  const shown = sp.prenom
+  const shown = actif ? state.pet!.name : acquis?.name ?? sp.prenom
   const figure = useRef<HTMLSpanElement>(null)
   // il vit (Elisa, 3 déc.) : il respire, cligne des yeux, fait ses petits gestes
   const gestes = useGestes(true, 2600)
@@ -80,7 +102,8 @@ function Adopt({ onAdopte }: { onAdopte: (x: { species: string; name: string }) 
   useEffect(() => precharger(...SPECIES.map((x) => sonCompagnon(x.key))), [])
 
   const choisir = (key: string, el: Element) => {
-    tap()
+    select()
+    setErreur('')
     jouer(sonCompagnon(key))
     rebond(el.querySelector('[data-figure]'), 1)
     setSpecies(key)
@@ -138,19 +161,24 @@ function Adopt({ onAdopte }: { onAdopte: (x: { species: string; name: string }) 
       <div className="compagnon-choix mt-4" role="group" aria-label="Les compagnons">
         {SPECIES.map((x) => {
           const on = x.key === species
+          const estActif = state.pet?.species === x.key
+          const possede = estActif || !!state.pet?.collection?.[x.key]
+          const nom = estActif ? state.pet!.name : state.pet?.collection?.[x.key]?.name ?? x.prenom
           return (
             <button
               key={x.key}
               onClick={(e) => choisir(x.key, e.currentTarget)}
               aria-pressed={on}
-              aria-label={`${x.prenom}, le ${x.name.toLowerCase()}`}
-              className={`presse flex flex-col items-center rounded-[20px] px-1 pb-2 pt-2 transition-shadow ${on ? 'bg-teinte-doux ring-[2.5px] ring-teinte' : 'bg-carte shadow-carte'}`}
+              aria-label={`${nom}, le ${x.name.toLowerCase()}, ${estActif ? "actif" : possede ? "adopté" : gratuit ? "offert" : PET_COST + " étoiles"}`}
+              disabled={envoi}
+              className={`presse relative flex flex-col items-center rounded-[20px] px-1 pb-2 pt-2 transition-shadow ${on ? 'bg-teinte-doux ring-[2.5px] ring-teinte' : 'bg-carte shadow-carte'}`}
             >
+              {possede ? <span className="absolute right-1 top-1 grid h-5 w-5 place-items-center rounded-full bg-vert-fonce text-white" aria-hidden="true"><Check size={13} strokeWidth={3} /></span> : !gratuit && <span className="absolute right-1 top-1 flex items-center gap-0.5 rounded-full bg-carte/95 px-1 py-0.5 text-[10px] font-bold text-teinte-fonce" aria-hidden="true">{PET_COST}<Art name="picto-etoile" size={12} /></span>}
               <span data-figure className="block w-full max-w-[66px]">
                 <PetFigure pet={{ species: x.key, outfit: null }} className="w-full" />
               </span>
               {/* son prénom, pas son espèce : on voit bien que c'est un pingouin */}
-              <span className={`mt-1 text-legende ${on ? 'font-bold text-teinte-fonce' : 'font-semibold text-encre/80'}`}>{x.prenom}</span>
+              <span className={`mt-1 max-w-full truncate text-legende ${on ? 'font-bold text-teinte-fonce' : 'font-semibold text-encre/80'}`}>{nom}</span>
             </button>
           )
         })}
@@ -158,7 +186,11 @@ function Adopt({ onAdopte }: { onAdopte: (x: { species: string; name: string }) 
 
       {/* pas encore assez d'étoiles : où l'on en est, ce qu'il manque, et comment en gagner (Elisa, 3 déc. : « le compteur
           16/30 n'explique pas assez ce qu'il manque ») */}
-      {missing > 0 ? (
+      {actif ? (
+        <p className="mt-4 flex min-h-[50px] items-center justify-center gap-2 rounded-full bg-vert-doux px-4 text-sous font-bold text-vert-fonce"><Check size={18} /> {shown} est déjà avec vous</p>
+      ) : acquis ? (
+        <Btn className="mt-4" disabled={envoi} onClick={() => void activer()}>{envoi ? 'Changement…' : `Choisir ${shown} comme compagnon actif`}</Btn>
+      ) : !gratuit ? (
         <section className="mt-4 rounded-[20px] bg-carte p-4 shadow-carte" aria-labelledby="compagnon-adoption">
           <div className="flex items-center justify-between gap-2">
             <h2 id="compagnon-adoption" className="font-rond text-titre3">Adopter {shown}</h2>
@@ -168,18 +200,19 @@ function Adopt({ onAdopte }: { onAdopte: (x: { species: string; name: string }) 
           </div>
           <progress aria-label={`Étoiles de la famille pour adopter ${shown}`} className="etoiles-progression mt-3 block h-2.5 w-full" value={Math.min(state.family.stars, PET_COST)} max={PET_COST} />
           <p className="mt-2.5 text-center text-sous text-encre/75">
-            Plus que {missing} étoile{missing > 1 ? 's' : ''} pour accueillir {shown} !
+            {missing > 0 ? `Plus que ${missing} étoile${missing > 1 ? 's' : ''} pour accueillir ${shown} !` : 'Vous avez assez d’étoiles !'}
           </p>
-          <button type="button" onClick={() => (tap(), setAide('etoiles'))} className="presse mt-3 flex min-h-[50px] w-full items-center justify-center rounded-full bg-teinte-doux px-4 text-corps font-bold text-teinte-fonce">
+          {missing > 0 ? <button type="button" onClick={() => (tap(), setAide('etoiles'))} className="presse mt-3 flex min-h-[50px] w-full items-center justify-center rounded-full bg-teinte-doux px-4 text-corps font-bold text-teinte-fonce">
             Comment gagner des étoiles ?
-          </button>
+          </button> : <Btn className="mt-3" onClick={() => setAide('prenom')}>Adopter {shown} · {PET_COST} <Art name="picto-etoile" size={20} /></Btn>}
         </section>
       ) : (
         <Btn className="mt-4" onClick={() => setAide('prenom')}>
-          Adopter {shown} · {PET_COST} <Art name="picto-etoile" size={20} />
+          {gratuit ? `Accueillir ${shown} gratuitement` : <>Adopter {shown} · {PET_COST} <Art name="picto-etoile" size={20} /></>}
         </Btn>
       )}
 
+      {erreur && <p role="alert" className="mt-2 text-center text-note font-semibold text-rouge">{erreur}</p>}
       {/* un simple lien plutôt qu'un gros encadré */}
       <button type="button" onClick={() => (tap(), setAide('soins'))} className="presse mx-auto mt-3 block min-h-11 px-3 py-2.5 text-center text-sous font-semibold text-encre/70">
         <CircleHelp size={17} strokeWidth={2.3} aria-hidden="true" className="mr-1.5 inline-block -translate-y-px align-middle" />
@@ -188,7 +221,7 @@ function Adopt({ onAdopte }: { onAdopte: (x: { species: string; name: string }) 
 
       {aide === 'etoiles' && <StarsSheet onClose={() => setAide(null)} />}
       {aide === 'soins' && <VieSheet onClose={() => setAide(null)} />}
-      {aide === 'prenom' && <PrenomSheet species={species} onClose={() => setAide(null)} onAdopte={onAdopte} />}
+      {aide === 'prenom' && <PrenomSheet species={species} prix={prix} onClose={() => setAide(null)} onAdopte={onAdopte} />}
     </div>
   )
 }
@@ -222,33 +255,39 @@ function VieSheet({ onClose }: { onClose: () => void }) {
 }
 
 /** Son prénom, au moment de l'adoption (Elisa, 3 déc.) : le sien d'abord, deux autres idées, ou celui de la famille. */
-function PrenomSheet({ species, onClose, onAdopte }: { species: string; onClose: () => void; onAdopte: (x: { species: string; name: string }) => void }) {
-  const { state, run } = useHome()
+function PrenomSheet({ species, prix, onClose, onAdopte }: { species: string; prix: number; onClose: () => void; onAdopte: (x: { species: string; name: string }) => void }) {
+  const { state, api, ecrire, reload } = useHome()
   const sp = SPECIES.find((x) => x.key === species)!
   const [nom, setNom] = useState(sp.prenom)
   const [envoi, setEnvoi] = useState(false)
   const champ = useRef<HTMLInputElement>(null)
-  const propre = nom.trim().replace(/\s+/g, ' ')
+  const propre = nom.trim().replace(/\s+/g, ' ') || sp.prenom
+  const verrou = useRef(false)
+  const [erreur, setErreur] = useState('')
   const adopter = async () => {
-    if (!propre || envoi) return
+    if (verrou.current) return
+    verrou.current = true
     setEnvoi(true)
-    if (await run((api) => api.adoptPet(state.family.id, species, propre))) {
+    setErreur('')
+    try {
+      await ecrire(() => api.adoptPet(state.family.id, species, propre, prix))
+      await reload().catch(() => undefined)
       success()
       onAdopte({ species, name: propre })
-      return
-    }
-    setEnvoi(false)
+    } catch (e) { setErreur(errorText(e)) }
+    finally { verrou.current = false; setEnvoi(false) }
   }
   return (
     <Sheet
       title="Son prénom"
-      onClose={onClose}
+      onClose={() => { if (!verrou.current) onClose() }}
       footer={
-        <Btn onClick={() => void adopter()} disabled={envoi} manque={!propre ? 'son prénom' : null} onManque={() => champ.current?.focus()}>
-          Adopter {propre || sp.prenom} · {PET_COST} <Art name="picto-etoile" size={20} />
+        <Btn onClick={() => void adopter()} disabled={envoi}>
+          {envoi ? "Adoption…" : prix === 0 ? `Accueillir ${propre} gratuitement` : <>Adopter {propre} · {prix} <Art name="picto-etoile" size={20} /></>}
         </Btn>
       }
     >
+      {erreur && <p role="alert" className="mb-3 text-center text-sous font-semibold text-rouge">{erreur}</p>}
       <div className="flex flex-col items-center text-center">
         <span className="block w-[112px]">
           <PetFigure pet={{ species, outfit: null }} yeux="cligne" className="w-full" style={{ animation: 'respire 3.2s ease-in-out infinite', transformOrigin: '50% 100%' }} />
@@ -266,6 +305,7 @@ function PrenomSheet({ species, onClose, onAdopte }: { species: string; onClose:
         autoCapitalize="words"
         enterKeyHint="done"
         value={nom}
+        placeholder={sp.prenom}
         onChange={(e) => setNom(e.target.value)}
         onKeyDown={(e) => {
           if (e.key === 'Enter') e.currentTarget.blur()

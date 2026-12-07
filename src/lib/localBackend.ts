@@ -1,3 +1,5 @@
+import { activerCompagnon, prixCompagnon } from './collectionCompagnons'
+import { SPECIES } from './data'
 import { folderAsset } from './folderMedia'
 import { arrosageDuJour, compterRecoltes } from './potager'
 import { ANIMALS, CARE, DECOS, FOOD, GONE_AFTER, PET_COST, PLAN_LIMITS, plantOf, shopItem, THOUGHTS } from './data'
@@ -241,6 +243,7 @@ function migrate(f: Raw, userId: string) {
     f.pet ??= { species: 'chat', name: 'Moka', love: 0, outfit: null, bed: null, adopted_at: f.houseSince.chat ?? new Date().toISOString() }
     f.houseItems = f.houseItems.filter((k) => k !== 'chat')
   }
+  if (f.pet || f.starLog.some(s => s.reason === 'adoption')) f.family.pet_adopted_once = true
   for (const c of f.cares) if (c.item_key === 'chat') c.item_key = 'compagnon'
   const diner = f.events.find((e) => e.title === 'Dîner tous ensemble' && e.description === undefined)
   if (diner) diner.description = DINER
@@ -705,7 +708,13 @@ export function createLocalBackend(): Backend {
     },
     async createFamily(i) {
       if (Object.values(db.families).some((f) => f.family.created_by === db.userId && f.family.plan === 'free')) throw new Error('LIMITE_MAISONS')
+      if (i.compagnon && (!SPECIES.some(s => s.key === i.compagnon!.species) || !i.compagnon.name.trim())) throw new Error('PRENOM_VIDE')
       const id = seed(i.name, i.houseType, i)
+      if (i.compagnon) {
+        const f = fam(id)
+        f.pet = activerCompagnon(null, i.compagnon.species, i.compagnon.name, new Date().toISOString())
+        f.family.pet_adopted_once = true
+      }
       save()
       return id
     },
@@ -1393,15 +1402,21 @@ export function createLocalBackend(): Backend {
       f.starLog.unshift({ id: uid(), member_id: myId(f), reason: `achat:${key}`, amount: -it.cost, created_at: new Date().toISOString() })
       save()
     },
-    async adoptPet(fid, species, name) {
+    async adoptPet(fid, species, name, prixAttendu) {
       const f = fam(fid)
-      if (f.pet) throw new Error('DEJA_UN_COMPAGNON')
-      if (!name.trim()) throw new Error('PRENOM_VIDE')
-      if (f.family.stars < PET_COST) throw new Error('PAS_ASSEZ_ETOILES')
-      f.family.stars -= PET_COST
-      f.pet = { species, name: name.trim().slice(0, 24), love: 0, outfit: null, bed: null, adopted_at: new Date().toISOString() }
-      f.starLog.unshift({ id: uid(), member_id: myId(f), reason: 'adoption', amount: -PET_COST, created_at: new Date().toISOString() })
-      save()
+      if (!SPECIES.some(s => s.key === species)) throw new Error('COMPAGNON_INCONNU')
+      if (f.pet?.species === species) return
+      const deja = !!f.family.pet_adopted_once || f.starLog.some(s => s.reason === 'adoption')
+      const prix = prixCompagnon(species, f.pet, deja, PET_COST)
+      if (prixAttendu !== undefined && prixAttendu !== prix) throw new Error("PRIX_COMPAGNON_CHANGE")
+      if (!f.pet?.collection?.[species] && !name.trim()) throw new Error('PRENOM_VIDE')
+      if (f.family.stars < prix) throw new Error('PAS_ASSEZ_ETOILES')
+      const avant = { pet: f.pet, family: { ...f.family }, log: [...f.starLog] }
+      f.family.stars -= prix
+      f.family.pet_adopted_once = true
+      f.pet = activerCompagnon(f.pet, species, name, new Date().toISOString())
+      if (prix) f.starLog.unshift({ id: uid(), member_id: myId(f), reason: 'adoption', amount: -prix, created_at: new Date().toISOString() })
+      if (!save(false)) { f.pet = avant.pet; f.family = avant.family; f.starLog = avant.log; throw new Error('STOCKAGE_PLEIN') }
     },
     async dressPet(fid, patch) {
       const f = fam(fid)
