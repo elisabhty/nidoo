@@ -429,6 +429,7 @@ export interface Backend {
   /** Efface mon compte : mes profils dans toutes mes maisons (messages, photos, vocaux…), puis le compte lui-même. */
   deleteAccount(): Promise<void>
   /** replyTo : un commentaire sous cette publication (seulement si la base les connaît : state.commentaires). */
+  attachHouseMemory(familyId: string, memberId: string, m: { id: string; blob: Blob; partager: boolean; attendu: string[] | null; places: string[] }): Promise<void>
   postMoment(familyId: string, memberId: string, m: { blob?: Blob; photos?: Blob[]; horsFil?: boolean; body?: string; apercuLienMasque?: string | null; challenge?: string; audio?: { blob: Blob; duree: number; ondes: number[] }; video?: { blob: Blob; affiche: Blob | null; duree: number }; sticker?: string; pollOptions?: string[]; replyTo?: string }): Promise<void>
   /** Dire à la famille qu'on écrit (ou qu'on a arrêté : null), en direct, sans rien enregistrer. */
   ecrit(familyId: string, memberId: string, quoi: Ecrit | null): void

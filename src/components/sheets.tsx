@@ -102,19 +102,21 @@ export function MoodSheet({ onClose, member }: { onClose: () => void; member?: M
 
 // ───────── Photo surprise / petit mot au mur ─────────
 
-export function ComposeSheet({ onClose, challenge, startWith = 'photo' }: { onClose: () => void; challenge?: string; startWith?: 'photo' | 'mot' }) {
+type SouvenirMaison = { photo: Blob; compteur: number; changer: () => void; accrocher: (blob: Blob, partager: boolean) => Promise<void> }
+
+export function ComposeSheet({ onClose, challenge, startWith = 'photo', souvenir }: { onClose: () => void; challenge?: string; startWith?: 'photo' | 'mot'; souvenir?: SouvenirMaison }) {
   const { state, run, toast, api, ecrire, reload } = useHome()
   // la photo d'origine ; celle qu'on montre est filtrée, les stickers sont collés au moment d'envoyer
-  const [orig, setOrig] = useState<Blob | null>(null)
-  const [shown, setShown] = useState<Blob | null>(null)
-  const [ratio, setRatio] = useState(4 / 3)
+  const [orig, setOrig] = useState<Blob | null>(souvenir?.photo ?? null)
+  const [shown, setShown] = useState<Blob | null>(souvenir?.photo ?? null)
+  const [ratio, setRatio] = useState(souvenir ? 1 : 4 / 3)
   const [f, setF] = useState<FiltreKey>('aucun')
   const [vignettes, setVignettes] = useState<Record<FiltreKey, string> | null>(null)
   const [stickers, setStickers] = useState<Sticker[]>([])
   const [sel, setSel] = useState<number | null>(null)
   const [tray, setTray] = useState(false)
   const [fr, setFr] = useState<string | undefined>()
-  const [onglet, setOnglet] = useState<'filtres' | 'cadres'>('filtres')
+  const [onglet, setOnglet] = useState<'filtres' | 'cadres'>(souvenir ? 'cadres' : 'filtres')
   const [vCadres, setVCadres] = useState<Record<string, string> | null>(null)
   const hist = useRef<EditionPhoto[]>([])
   const [histN, setHistN] = useState(0)
@@ -131,13 +133,13 @@ export function ComposeSheet({ onClose, challenge, startWith = 'photo' }: { onCl
     return () => { vivant.current = false; photoVersion.current++ }
   }, [])
   const erreurPhoto = (texte: string) => {
-    if (challenge) setMessage(texte)
+    if (challenge || souvenir) setMessage(texte)
     else toast(texte, 'err')
   }
   const [body, setBody] = useState('')
   const [busy, setBusy] = useState(false)
   // le défi va aussi dans le fil (comme avant) ; on peut le garder dans le défi du jour seulement (Elisa, 29 nov.)
-  const [dansFil, setDansFil] = useState(true)
+  const [dansFil, setDansFil] = useState(!souvenir)
   const [releve, setReleve] = useState(false)
   const [confirmation, setConfirmation] = useState(false)
   const editionBloquee = busy || traitement || confirmation
@@ -183,12 +185,18 @@ export function ComposeSheet({ onClose, challenge, startWith = 'photo' }: { onCl
       .catch(() => { if (actif) setVCadres(null) })
     return () => { actif = false }
   }, [shown, SH])
+  useEffect(() => {
+    if (!souvenir?.photo) return
+    let actif = true
+    vignettesFiltres(souvenir.photo).then((v) => { if (actif) setVignettes(v) }).catch(() => {})
+    return () => { actif = false }
+  }, [souvenir?.photo])
   const calquePhoto = useRef<HTMLDivElement>(null)
   const derniereEdition = useRef({ orig, shown, fr })
   useEffect(() => {
     const avant = derniereEdition.current
     derniereEdition.current = { orig, shown, fr }
-    if (!challenge || !orig || avant.orig !== orig || (avant.shown === shown && avant.fr === fr)) return
+    if ((!challenge && !souvenir) || !orig || avant.orig !== orig || (avant.shown === shown && avant.fr === fr)) return
     const el = calquePhoto.current
     if (!el || !el.animate || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
     let actif = true
@@ -202,7 +210,7 @@ export function ComposeSheet({ onClose, challenge, startWith = 'photo' }: { onCl
     if (avant.shown !== shown && image?.decode) void image.decode().then(jouer, () => {})
     else jouer()
     return () => { actif = false; anim?.cancel() }
-  }, [challenge, orig, shown, fr])
+  }, [challenge, souvenir?.photo, orig, shown, fr])
   // Tout tient dans la feuille, sans défiler (Elisa, 28 novembre : « tout doit tenir dans une page ») : la photo prend la
   // hauteur qui reste une fois placés le défi, les outils et la légende ; le bouton d'envoi reste en bas de la feuille.
   const cadrePhoto = useRef<HTMLDivElement>(null)
@@ -351,6 +359,11 @@ export function ComposeSheet({ onClose, challenge, startWith = 'photo' }: { onCl
     setMessage('')
     try {
       const blob = orig ? await photoFinale(orig, f, stickers, fr) : undefined
+      if (souvenir && blob) {
+        await souvenir.accrocher(blob, dansFil)
+        if (vivant.current) { success(); onClose() }
+        return
+      }
       const payload = { blob, body, challenge, horsFil: !!challenge && !dansFil }
       if (challenge) {
         // On confirme seulement après l'écriture réelle. Un rafraîchissement réseau raté
@@ -378,24 +391,24 @@ export function ComposeSheet({ onClose, challenge, startWith = 'photo' }: { onCl
 
   return (
     <Sheet
-      title={challenge ? 'Défi photo' : startWith === 'mot' ? 'Petit mot' : 'Photo surprise'}
-      onClose={onClose}
+      title={souvenir ? 'Un souvenir dans la maison 📸' : challenge ? 'Défi photo' : startWith === 'mot' ? 'Petit mot' : 'Photo surprise'}
+      onClose={souvenir ? () => { if (!verrou.current) onClose() } : onClose}
       tall={!!preview}
       footer={
         preview ? (
           <>
             {/* où va la photo du défi : on le dit, et on choisit (dans le défi du jour, toujours ; dans le fil, si on veut) */}
-            {challenge && state.defiHorsFil && (
+            {(souvenir || (challenge && state.defiHorsFil)) && (
               <div className="defi-photo-partage mb-2.5 flex items-center gap-3 rounded-[18px] bg-carte py-2 pl-3.5 pr-2.5 shadow-carte">
                 <span className="min-w-0 flex-1">
-                  <span className="block text-sous font-semibold">Aussi dans le fil</span>
-                  <span className="block text-note text-brume">{dansFil ? 'La famille la verra dans le fil et dans le défi' : 'Seulement dans le défi du jour'}</span>
+                  <span className="block text-sous font-semibold">{souvenir ? 'Publier dans le fil familial' : 'Aussi dans le fil'}</span>
+                  <span className="block text-note text-brume">{souvenir ? (dansFil ? 'Dans la maison et dans le fil' : 'Uniquement dans la maison') : dansFil ? 'La famille la verra dans le fil et dans le défi' : 'Seulement dans le défi du jour'}</span>
                 </span>
                 <Switch on={dansFil} label="Publier aussi dans le fil" disabled={outilsBloques} onChange={setDansFil} />
               </div>
             )}
             {message && <p role="status" className="mb-2 text-center text-note font-semibold text-peche-fonce">{message}</p>}
-            {challenge ? (
+            {souvenir ? <Btn onClick={send} disabled={outilsBloques || !orig}>{busy ? 'Accrochage…' : 'Accrocher dans la maison'}</Btn> : challenge ? (
               <button type="button" onClick={send} disabled={outilsBloques || dejaFait || !orig}
                 className={`defi-photo-envoyer flex min-h-[52px] w-full items-center justify-center gap-2 rounded-full px-5 py-3 text-corps font-bold text-white transition-colors duration-200 motion-reduce:transition-none ${confirmation ? 'bg-vert-fonce' : 'ios-primary disabled:opacity-60'}`}>
                 {confirmation ? <span role="status" className="flex items-center gap-2"><Check className="defi-photo-coche" size={21} strokeWidth={3} /> Défi relevé</span> : busy ? 'Envoi…' : dejaFait ? 'Défi déjà relevé' : 'Relever le défi'}
@@ -461,6 +474,7 @@ export function ComposeSheet({ onClose, challenge, startWith = 'photo' }: { onCl
           )}
         </div>
       )}
+      {souvenir && <div className="mb-2 flex items-center justify-between gap-2 text-note font-semibold text-brume"><span>Photos accrochées</span><span className="tabular-nums">{souvenir.compteur} / 5</span></div>}
       {challenge && preview && !tray && (
         <div className="mb-2.5 flex items-center gap-2 rounded-full bg-teinte-doux py-1 pl-1 pr-4">
           <Art name="picto-photo" size={28} />
@@ -473,7 +487,7 @@ export function ComposeSheet({ onClose, challenge, startWith = 'photo' }: { onCl
 
       {preview ? (
         <>
-          <div className="relative mx-auto -translate-x-6" style={hPhoto ? { width: Math.round(hPhoto * ratio), maxWidth: 'calc(100% - 54px)' } : { width: `min(calc(100% - 54px), calc(40vh * ${ratio}))` }}>
+          <div className={souvenir ? "relative mx-auto" : "relative mx-auto -translate-x-6"} style={hPhoto ? { width: Math.round(hPhoto * ratio), maxWidth: 'calc(100% - 54px)' } : { width: `min(calc(100% - 54px), calc(40vh * ${ratio}))` }}>
           <div
             ref={cadrePhoto}
             key={cleOrig}
@@ -506,12 +520,13 @@ export function ComposeSheet({ onClose, challenge, startWith = 'photo' }: { onCl
             />
           </div>
           {/* La poubelle est à côté de la photo, pas sur le cadre décoratif. */}
-          <button type="button" onClick={retirerPhoto} disabled={outilsBloques}
+          {!souvenir && <button type="button" onClick={retirerPhoto} disabled={outilsBloques}
             className="defi-photo-retirer absolute -right-[51px] top-0 z-10 flex h-11 w-11 items-center justify-center rounded-full bg-carte text-encre shadow-carte ring-1 ring-trait disabled:opacity-35"
             aria-label="Retirer la photo">
             <Trash2 size={18} strokeWidth={2.2} />
-          </button>
+          </button>}
           </div>
+          {souvenir && <button type="button" disabled={outilsBloques} onClick={() => (tap(), souvenir.changer())} className="presse mx-auto mt-2 block min-h-11 px-3 text-note font-bold text-teinte-fonce">Changer la photo</button>}
           {/* les outils, sur une seule rangée : filtres, cadres, stickers ; puis leurs choix */}
           <div className="defi-photo-outils mt-2.5 grid items-center" role="group" aria-label="Décorer la photo">
             {(
@@ -554,12 +569,12 @@ export function ComposeSheet({ onClose, challenge, startWith = 'photo' }: { onCl
           {tray ? (
             <fieldset disabled={outilsBloques} className="min-w-0 border-0 p-0"><StickerTray onPick={addSticker} onClose={() => setTray(false)} hauteurGrille={124} /></fieldset>
           ) : onglet === 'filtres' ? (
-            <FilterRow f={f} setF={(k) => void filtrer(k)} vignettes={vignettes} busy={outilsBloques} editeur={!!challenge} />
+            <FilterRow f={f} setF={(k) => void filtrer(k)} vignettes={vignettes} busy={outilsBloques} editeur={!!challenge || !!souvenir} />
           ) : (
-            <CadreRow fr={fr} setFr={cadrer} vignettes={vCadres} busy={outilsBloques} editeur={!!challenge} />
+            <CadreRow fr={fr} setFr={cadrer} vignettes={vCadres} busy={outilsBloques} editeur={!!challenge || !!souvenir} />
           )}
           {/* la légende s'efface le temps de choisir des stickers : la photo garde sa place */}
-          {!tray && <input
+          {!souvenir && !tray && <input
             className="champ mt-1.5 !py-[11px]"
             maxLength={280}
             placeholder={challenge ? 'Ajoute une légende (facultatif)' : 'Ajoute une légende'}

@@ -109,7 +109,7 @@ const LEAVES = ['#E8833A', '#D9572B', '#F2B33D', '#B5532A', '#E9A23B']
 const PETALS = ['#F9C4D5', '#FDE6EE', '#F4A9C2', '#FFFFFF']
 
 export default function House({
-  type, items, className = '', phase = dayPhase(), bare = false, season = seasonOf(), photos = [], onPhoto, onAddPhoto, tombe = null, appel = false, people = [], onPerson, scene = null, onSceneEnd, ratio, cares, onCare, since, petted = true, onPet, pet = null, plots = [], gold = false, fete = false,
+  type, items, className = '', phase = dayPhase(), bare = false, season = seasonOf(), photos = [], photoAccrochee, onPhoto, onAddPhoto, tombe = null, appel = false, people = [], onPerson, scene = null, onSceneEnd, ratio, cares, onCare, since, petted = true, onPet, pet = null, plots = [], gold = false, fete = false,
 }: {
   type: HouseType
   items: string[]
@@ -120,6 +120,7 @@ export default function House({
   season?: Season
   /** Les dernières photos partagées, accrochées au fil avec des pinces à linge. */
   photos?: (string | null)[]
+  photoAccrochee?: string
   /** toucher une photo accrochée (pour la remplacer ou la décrocher) */
   onPhoto?: (i: number) => void
   /** toucher une place libre (un cadre vide « + », là où une photo a été décrochée) */
@@ -685,7 +686,7 @@ export default function House({
               // des inclinaisons légères (Elisa, 30 nov.)
               const r = [-3, 2.5, -2, 3, -2.5, 2, -1.5][i]
               const cadre = src ? (
-                <span className={`relative block rounded-[2px] bg-white p-[7%] pb-[22%] shadow-[0_1px_1.5px_rgba(29,26,43,0.16),0_7px_10px_-5px_rgba(29,26,43,0.32)] ${tombante ? 'photo-tombe' : ''}`} style={{ transform: `translateY(14%) rotate(${r}deg)`, transformOrigin: '50% 0', ['--r' as string]: `${r}deg` }}>
+                <span className={`relative block rounded-[2px] bg-white p-[7%] pb-[22%] shadow-[0_1px_1.5px_rgba(29,26,43,0.16),0_7px_10px_-5px_rgba(29,26,43,0.32)] ${tombante ? 'photo-tombe' : src === photoAccrochee ? 'photo-accrochee' : ''}`} style={{ transform: `translateY(14%) rotate(${r}deg)`, transformOrigin: '50% 0', ['--r' as string]: `${r}deg` }}>
                   <img src={src} alt="" className="block aspect-square w-full object-cover" />
                   {/* le petit crayon n'apparaît qu'au toucher (Elisa, 30 nov.) : au repos, juste la photo */}
                   {onPhoto && (

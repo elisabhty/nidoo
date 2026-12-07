@@ -811,6 +811,18 @@ export function createSupabaseBackend(): Backend {
       await effacerCopies()
     },
 
+    async attachHouseMemory(fid, memberId, m) {
+      const path = `${fid}/${m.id}.jpg`
+      const up = await sb.storage.from('moments').upload(path, m.blob, { contentType: 'image/jpeg' })
+      if (up.error) throw new Error(up.error.message)
+      const r = await sb.rpc('accrocher_souvenir_maison', { p_family: fid, p_member: memberId, p_id: m.id, p_image: path, p_partager: m.partager, p_attendu: m.attendu, p_places: m.places })
+      if (r.error) {
+        // Sur une réponse SQL explicite, la transaction a échoué. Si le réseau a
+        // coupé, on ne détruit pas un fichier qui a peut-être été accroché.
+        if (/^(P0001|22|23|42)/.test(r.error.code ?? '')) await sb.storage.from('moments').remove([path]).catch(() => undefined)
+        throw new Error(r.error.message)
+      }
+    },
     async postMoment(fid, memberId, m) {
       let image_path: string | null = null
       if (m.blob) {

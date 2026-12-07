@@ -17,7 +17,7 @@ export async function photoBlob(url: string) {
 
 export function PhotosDuFil({ folder, onClose, onSaved }: { folder: Folder; onClose: () => void; onSaved: () => void }) {
   const { state, api, reload, toast } = useHome()
-  const photos = state.moments.filter(m => m.image_url).sort((a,b) => b.created_at.localeCompare(a.created_at))
+  const photos = state.moments.filter(m => m.image_url && (!m.hors_fil || !!m.challenge)).sort((a,b) => b.created_at.localeCompare(a.created_at))
   const already = new Set(state.folderItems.filter(i => i.folder_id === folder.id).map(i => i.source_moment_id).filter(Boolean))
   const [source, setSource] = useState<'phone'|'thread'>('phone')
   const [selected, setSelected] = useState<string[]>([])

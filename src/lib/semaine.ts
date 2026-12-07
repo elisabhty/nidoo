@@ -2,7 +2,7 @@
 // les photos, les petits mots, les câlins, qui a donné des nouvelles — et ce qui arrive la semaine d'après.
 // Rien d'inventé : seulement ce qui est vraiment arrivé (ce module reste sans dépendance, pour ses tests).
 
-type M = { id: string; member_id: string; created_at: string; image_path?: string | null; image_url?: string | null; photos?: string[] | null; photo_urls?: (string | null)[]; video_path?: string | null; body?: string | null; reply_to?: string | null; audio_path?: string | null; poll_options?: string[] | null }
+type M = { hors_fil?: boolean | null; challenge?: string | null; id: string; member_id: string; created_at: string; image_path?: string | null; image_url?: string | null; photos?: string[] | null; photo_urls?: (string | null)[]; video_path?: string | null; body?: string | null; reply_to?: string | null; audio_path?: string | null; poll_options?: string[] | null }
 type I = { author_id: string | null; created_at: string; kind: string; source_moment_id?: string | null; image_url?: string | null }
 type T = { from_member: string; created_at: string }
 type D = { from_member: string; created_at: string }
@@ -41,7 +41,7 @@ export function laSemaine(s: { moments: M[]; folderItems: I[]; thoughts: T[]; dr
   }
   const qui = new Map<string, number>()
   const compte = (id: string | null | undefined) => id && qui.set(id, (qui.get(id) ?? 0) + 1)
-  const publications = s.moments.filter((m) => !m.reply_to && dedans(m.created_at))
+  const publications = s.moments.filter((m) => !m.reply_to && (!m.hors_fil || !!m.challenge) && dedans(m.created_at))
   const avecImage = publications.filter((m) => m.image_path || m.image_url || m.video_path)
   const albums = s.folderItems.filter((i) => !i.source_moment_id && (i.kind === 'photo' || i.kind === 'video') && dedans(i.created_at))
   const calins = s.thoughts.filter((t) => dedans(t.created_at))

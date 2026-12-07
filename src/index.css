@@ -2163,3 +2163,14 @@ html.grand-texte .jeux-grille { grid-template-columns: repeat(2, minmax(0, 1fr))
 @media (prefers-reduced-motion: reduce) {
   .ob-stage-suite, .ob-stage-retour, .ob-panda-respire, .ob-selection-coche { animation: none; }
 }
+
+
+/* Le souvenir se pose sous la pince, puis retrouve le balancement naturel de la corde. */
+.photo-accrochee { animation: souvenir-accroche 650ms cubic-bezier(.22,1,.36,1) both; }
+@keyframes souvenir-accroche {
+  0% { opacity: 0; transform: translateY(-18%) rotate(calc(var(--r) - 8deg)) scale(.86); }
+  55% { opacity: 1; transform: translateY(18%) rotate(calc(var(--r) + 6deg)) scale(1.03); }
+  80% { transform: translateY(12%) rotate(calc(var(--r) - 3deg)); }
+  100% { opacity: 1; transform: translateY(14%) rotate(var(--r)); }
+}
+@media (prefers-reduced-motion: reduce) { .photo-accrochee { animation: none; } }

@@ -266,7 +266,7 @@ export default function App() {
   }, [tab, raccourciFil, state?.moments.length, state?.folderItems.length]) // eslint-disable-line react-hooks/exhaustive-deps
   // les publications, les commentaires et ce qui arrive dans les albums, des autres, depuis la dernière visite
   const filNonLus = state
-    ? state.moments.filter((m) => m.member_id !== state.me.id && m.created_at > filVu).length +
+    ? state.moments.filter((m) => !m.hors_fil && m.member_id !== state.me.id && m.created_at > filVu).length +
       state.folderItems.filter((i) => i.author_id !== state.me.id && !i.source_moment_id && i.created_at > filVu).length
     : 0
   const unseen = (state ? state.thoughts.filter((t) => t.to_member === state.me.id && !t.seen_at).length : 0) + drawingsUnseen
