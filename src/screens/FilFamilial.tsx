@@ -25,8 +25,8 @@ import { coeurs } from '../lib/fete'
 import { useHome } from '../lib/store'
 import { chargerLesEmojis, cleSticker, PERSO } from '../lib/stickers'
 import { apercuBrouillon, effacerBrouillon, garderBrouillon, lireBrouillons, surBrouillons, type Brouillon } from '../lib/brouillons'
-import { apercuMedia, extraireLienMedia, liensMedia, texteSansLien } from '../lib/lienMedia'
-import { CarteLienFil } from '../components/CarteLienFil'
+import { apercuMedia, extraireLienMedia, liensMedia, masqueLienActuel, texteSansLien } from '../lib/lienMedia'
+import { ApercuLienCompose, CarteLienFil } from '../components/CarteLienFil'
 import { photosDe, type FamilyState, type Folder, type FolderItem, type Member, type Moment } from '../lib/types'
 import { Ago, ago, compressImage, todayKey, uid } from '../lib/util'
 import { Corbeille } from './Corbeille'
@@ -1796,25 +1796,31 @@ function NouvellePublication({ fichier, video: videoChoisie, brouillon, dicter, 
   const [masqueLien, setMasqueLien] = useState<string | null>(brouillon?.apercuLienMasque ?? null)
   const [champLien, setChampLien] = useState(false)
   const [saisieLien, setSaisieLien] = useState('')
+  const [masqueSaisie, setMasqueSaisie] = useState<string | null>(null)
   const [lecturePressePapier, setLecturePressePapier] = useState(false)
   const lienDetecte = extraireLienMedia(texte)
   const lien = apercuMedia(texte, masqueLien)
   const lienSaisi = extraireLienMedia(saisieLien)
+  const lienAvantAjout = apercuMedia(saisieLien, masqueSaisie)
+  useEffect(() => { setMasqueLien(m => masqueLienActuel(lienDetecte, m)) }, [lienDetecte?.url])
+  useEffect(() => { setMasqueSaisie(m => masqueLienActuel(lienSaisi, m)) }, [lienSaisi?.url])
+  const texteAvecLien = (courant: string, url: string) => liensMedia(courant).some((l) => l.url === url) ? courant : [courant, url].filter(Boolean).join('\n')
+  const lienTropLong = !!lienSaisi && texteAvecLien(texte.trim(), lienSaisi.url).length > 1000
   const texteRef = useRef(texte)
   texteRef.current = texte
   const ajouterLien = (url: string) => {
     const courant = texteRef.current.trim()
-    const suivant = liensMedia(courant).some((l) => l.url === url) ? courant : [courant, url].filter(Boolean).join('\n')
+    const suivant = texteAvecLien(courant, url)
     if (suivant.length > 1000) {
-      toast('Le texte et le lien dépassent 1 000 caractères.', 'err')
       setChampLien(true)
       setSaisieLien(url)
       return
     }
     setTexte(suivant)
-    setMasqueLien(null)
+    setMasqueLien(masqueSaisie === url && extraireLienMedia(suivant)?.url === url ? url : null)
     setChampLien(false)
     setSaisieLien('')
+    setMasqueSaisie(null)
   }
   const ouvrirLien = async () => {
     tap()
@@ -2251,7 +2257,6 @@ function NouvellePublication({ fichier, video: videoChoisie, brouillon, dicter, 
             maxLength={1000}
             onChange={(e) => {
               const t = e.target.value
-              if (masqueLien && liensMedia(t).some((l) => !liensMedia(texte).some((a) => a.url === l.url))) setMasqueLien(null)
               setTexte(t)
             }}
             placeholder={photos.length > 1 ? 'Dis quelques mots sur ces photos…' : photo ? 'Dis quelques mots sur cette photo…' : video ? 'Dis quelques mots sur cette vidéo…' : 'Un petit moment à partager\u00A0?'}
@@ -2267,13 +2272,16 @@ function NouvellePublication({ fichier, video: videoChoisie, brouillon, dicter, 
               <div className="flex items-center gap-2">
                 <input id="publication-lien" autoFocus type="text" inputMode="url" autoCapitalize="none" autoCorrect="off" value={saisieLien} onChange={(e) => setSaisieLien(e.target.value)}
                   placeholder="https://…" className="min-h-11 min-w-0 flex-1 rounded-xl bg-carte px-3 text-sous outline-none focus:ring-2 focus:ring-teinte/40"
-                  onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); if (lienSaisi) ajouterLien(lienSaisi.url) } }} />
-                <button type="button" disabled={!lienSaisi} onClick={() => lienSaisi && ajouterLien(lienSaisi.url)} className="presse min-h-11 shrink-0 rounded-xl bg-teinte px-3 text-note font-bold text-white disabled:bg-encre/[0.06] disabled:text-encre/35">Ajouter</button>
+                  onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); if (lienSaisi && !lienTropLong) ajouterLien(lienSaisi.url) } }} />
+                <button type="button" disabled={!lienSaisi || lienTropLong} onClick={() => lienSaisi && ajouterLien(lienSaisi.url)} className="presse min-h-11 shrink-0 rounded-xl bg-teinte px-3 text-note font-bold text-white disabled:bg-encre/[0.06] disabled:text-encre/35">Ajouter</button>
               </div>
+              {lienTropLong && <p role="status" className="px-1 pt-2 text-note text-peche-fonce">Le texte et le lien dépassent 1 000 caractères.</p>}
+              <ApercuLienCompose lien={lienAvantAjout} onRetirer={() => lienSaisi && setMasqueSaisie(lienSaisi.url)} />
+              {lienSaisi && !lienAvantAjout && <button type="button" onClick={() => (tap(), setMasqueSaisie(null))} className="presse min-h-11 px-1 text-left text-note font-bold text-teinte-fonce">Afficher l’aperçu du lien</button>}
             </div>
           )}
-          {lien && <div className="mx-4 mb-3"><CarteLienFil key={lien.url} lien={lien} onRetirer={() => setMasqueLien(lien.url)} /></div>}
-          {lienDetecte && !lien && <button type="button" onClick={() => setMasqueLien(null)} className="presse mx-4 mb-2 min-h-10 text-left text-note font-bold text-teinte-fonce">Afficher l’aperçu du lien</button>}
+          <ApercuLienCompose className="mx-4" lien={champLien && lienSaisi ? null : lien} onRetirer={() => lien && setMasqueLien(lien.url)} />
+          {lienDetecte && !lien && !(champLien && lienSaisi) && <button type="button" onClick={() => (tap(), setMasqueLien(null))} className="presse mx-4 mb-2 min-h-11 text-left text-note font-bold text-teinte-fonce">Afficher l’aperçu du lien</button>}
 
           {/* la dictée : on écoute (sur le site), ou on montre le micro du clavier (dans l'appli) */}
           {dictee && (
