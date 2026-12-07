@@ -57,16 +57,16 @@ test('le verrou est synchrone par tâche et atomique en cas de suppression group
 
 test('chaque bandeau est indépendant et un ancien jeton ne ferme pas le nouveau', () => {
   const ancien = Symbol('a'), recent = Symbol('a'), autre = Symbol('b')
-  const registre = new Map([['a', { jeton: ancien, idToast: 1 }], ['b', { jeton: autre, idToast: 2 }]])
+  const registre = new Map([['a', { jeton: ancien, titre: "a", annuler: () => {} }], ['b', { jeton: autre, titre: "b", annuler: () => {} }]])
   const fermes = []
-  const fermer = id => fermes.push(id)
+  const fermer = () => fermes.push(registre.size)
   assert.equal(effacerAnnulationTache(registre, 'a', fermer, ancien), true)
-  registre.set('a', { jeton: recent, idToast: 3 })
+  registre.set('a', { jeton: recent, titre: "a", annuler: () => {} })
   assert.equal(effacerAnnulationTache(registre, 'a', fermer, ancien), false)
   assert.equal(effacerAnnulationTache(registre, 'b', fermer, autre), true)
   assert.equal(effacerAnnulationTache(registre, 'b', fermer, autre), false)
   assert.equal(effacerAnnulationTache(registre, 'a', fermer, recent), true)
-  assert.deepEqual(fermes, [1, 2, 3])
+  assert.deepEqual(fermes, [1, 1, 0])
   assert.equal(registre.size, 0)
 })
 

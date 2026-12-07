@@ -1,3 +1,4 @@
+import { ActionModifier } from '../components/ActionModifier'
 import { ProgressiveList } from '../components/listNavigation'
 import {
   Check, Crop, ChevronLeft, ChevronRight, Ellipsis, FolderPlus, ImagePlus, Lock, Mic, Minus, NotebookPen, Plus, Video, Trash2, UsersRound, X,
@@ -14,7 +15,7 @@ import { Art, Avatar, Btn, choisir, confirmer, Rond, Screen, SearchField, Sheet,
 import { contentLine, folderStats, membersOf, subtreeIds, whoText } from '../lib/folders'
 import { select, success, tap } from '../lib/haptic'
 import { useHome } from '../lib/store'
-import { peutModifier, peutSupprimer } from '../lib/droits'
+import { peutModifier, peutSupprimer, peutGererAlbum } from '../lib/droits'
 import type { FamilyState, Folder, FolderItem } from '../lib/types'
 import { Ago, ago, compressImage, errorText } from '../lib/util'
 
@@ -29,6 +30,8 @@ export function AlbumsListe({ onOpen, onBack, onCorbeille }: { onOpen: (id: stri
   const nbJetes = (state.jetes?.moments.length ?? 0) + (state.jetes?.folderItems.length ?? 0) + (state.jetes?.folders.length ?? 0)
   const [query, setQuery] = useState('')
   const [creating, setCreating] = useState(false)
+  const [idAlbumARenommer, setIdAlbumARenommer] = useState<string | null>(null)
+  const albumARenommer = state.folders.find(f => f.id === idAlbumARenommer)
 
   const roots = useMemo(() => {
     const q = query.trim().toLowerCase()
@@ -67,7 +70,7 @@ export function AlbumsListe({ onOpen, onBack, onCorbeille }: { onOpen: (id: stri
               // en cherchant, les albums qui restent ne bougent pas ; ceux qui reviennent arrivent en glissant
               <ProgressiveList items={roots} size={6}>{(pageRoots) => <div className="cascade space-y-3 px-4">
                 {pageRoots.map(({ f, s }) => (
-                  <FolderCard key={f.id} folder={f} cover={s.cover} line={contentLine(s)} last={s.last} onOpen={() => onOpen(f.id)} />
+                  <FolderCard key={f.id} folder={f} cover={s.cover} line={contentLine(s)} last={s.last} onOpen={() => onOpen(f.id)} onEdit={peutGererAlbum(f, state.folders, state.me) ? () => setIdAlbumARenommer(f.id) : undefined} />
                 ))}
 
               </div>}</ProgressiveList>
@@ -91,13 +94,15 @@ export function AlbumsListe({ onOpen, onBack, onCorbeille }: { onOpen: (id: stri
           </button>
         )}
       </Screen>
+      {albumARenommer && peutGererAlbum(albumARenommer, state.folders, state.me) && <RenameSheet folder={albumARenommer} onClose={() => setIdAlbumARenommer(null)} />}
       {creating && <NewFolderSheet onClose={() => setCreating(false)} onCreated={onOpen} />}
     </>
   )
 }
 
-function FolderCard({ folder, cover, line, last, onOpen }: { folder: Folder; cover: string | null; line: string; last: number; onOpen: () => void }) {
+function FolderCard({ folder, cover, line, last, onOpen, onEdit }: { folder: Folder; cover: string | null; line: string; last: number; onOpen: () => void; onEdit?: () => void }) {
   return (
+    <div className="relative">
     <button
       onClick={() => {
         tap()
@@ -116,6 +121,8 @@ function FolderCard({ folder, cover, line, last, onOpen }: { folder: Folder; cov
         <span className={`block truncate text-mini ${cover ? 'text-white/80' : 'text-encre/65'}`}>{Ago(new Date(last).toISOString())}</span>
       </span>
     </button>
+    {onEdit && <div className="absolute right-3 top-2"><ActionModifier label="Renommer" nom={folder.name} onClick={onEdit} /></div>}
+    </div>
   )
 }
 
@@ -161,8 +168,7 @@ export function FolderView({ id, onBack, retour = 'Le fil' }: { id: string; onBa
   const { me, members, folders, folderItems, folderMembers } = state
   const folder = folders.find((f) => f.id === id)!
   const root = folders.find((f) => f.id === folder.root_id) ?? folder
-  const rootAdmin = !root.owner_id || root.owner_id === me.id
-  const admin = rootAdmin || folder.owner_id === me.id
+  const admin = peutGererAlbum(folder, folders, me)
   const stats = folderStats(folders, folderItems, folder)
 
   const own = folderItems.filter((i) => i.folder_id === id)

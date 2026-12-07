@@ -31,18 +31,18 @@ export function verrouillerTaches(occupees: Set<string>, ids: readonly string[])
   return true
 }
 
-export type AnnulationTache = { jeton: symbol; idToast: number }
+export type AnnulationTache = { jeton: symbol; titre: string; annuler: () => void }
 
 /** Fermer uniquement le bandeau correspondant, jamais celui d'une autre tâche ou d'une validation plus récente. */
 export function effacerAnnulationTache(
   registre: Map<string, AnnulationTache>,
   id: string,
-  fermerToast: (idToast: number) => void,
+  actualiser: () => void,
   jeton?: symbol,
 ): boolean {
   const a = registre.get(id)
   if (!a || (jeton !== undefined && a.jeton !== jeton)) return false
   registre.delete(id)
-  fermerToast(a.idToast)
+  actualiser()
   return true
 }
