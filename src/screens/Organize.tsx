@@ -15,6 +15,7 @@ import { Dictee, entendu, type Reconnaissance } from '../lib/dictee'
 import { choc, select, success, tap, warn } from '../lib/haptic'
 import { bravo, confettis } from '../lib/fete'
 import { useHome } from '../lib/store'
+import { creerTimersListe } from '../lib/timersListe'
 import { annulerApresValidation, correspondAjout, doublonTache, effacerAnnulationTache, tachePourMoi, verrouillerTaches, type AnnulationTache } from '../lib/ajoutTache'
 import { useDemandeOrganiser, type DemandeOrganiser } from '../lib/demandes'
 import { titreCalendrier } from '../lib/calendrier'
@@ -624,6 +625,16 @@ const ajoutsFaits = new WeakSet<DemandeOrganiser>()
 function Liste({ kind, actif, raccourci, onEvenement }: { kind: ListKind; actif: boolean; raccourci?: DemandeOrganiser; onEvenement: (e: FamEvent) => void }) {
   const { state, api, reload, toast, fermerToast, ecrire } = useHome()
   const { me, members, family } = state
+  const [timers] = useState(creerTimersListe)
+  const annulations = useRef(new Map<string, AnnulationTache>())
+  useEffect(() => {
+    timers.reprendre()
+    return () => {
+      timers.arreter()
+      for (const a of annulations.current.values()) fermerToast(a.idToast)
+      annulations.current.clear()
+    }
+  }, [timers, fermerToast])
   const [title, setTitle] = useState('')
   const [editing, setEditing] = useState(false)
   const [to, setTo] = useState<string | null>(null)
@@ -651,8 +662,8 @@ function Liste({ kind, actif, raccourci, onEvenement }: { kind: ListKind; actif:
   const modifierAjouts = useCallback((modifier: (a: Ajout[]) => Ajout[]) => {
     const prochain = modifier(ajoutsRef.current)
     ajoutsRef.current = prochain
-    setAjouts(prochain)
-  }, [])
+    if (timers.vivant) setAjouts(prochain)
+  }, [timers])
   const [secoue, setSecoue] = useState(0)
   const [rien, setRien] = useState(0)
   const rienFin = useRef(0)
@@ -691,7 +702,13 @@ function Liste({ kind, actif, raccourci, onEvenement }: { kind: ListKind; actif:
       void verrou?.release().catch(() => undefined)
     }
   }, [enMagasin])
-  useEffect(() => () => ecoute.current?.stop(), [])
+  useEffect(() => () => {
+    const r = ecoute.current
+    ecoute.current = null
+    if (!r) return
+    r.onresult = r.onerror = r.onend = null
+    try { r.stop() } catch { /* déjà arrêtée */ }
+  }, [])
 
   const titreSaisie = tache ? 'Ajouter une tâche' : 'Ajouter un article'
 
@@ -931,12 +948,12 @@ function Liste({ kind, actif, raccourci, onEvenement }: { kind: ListKind; actif:
     try {
       await ecrire(op)
     } catch (e) {
-      annuler()
+      if (timers.vivant) annuler()
       toast(errorText(e), 'err')
       return false
     }
     await reload().catch(() => undefined)
-    apres()
+    if (timers.vivant) apres()
     return true
   }
   const oublier = (id: string) =>
@@ -954,7 +971,7 @@ function Liste({ kind, actif, raccourci, onEvenement }: { kind: ListKind; actif:
     confirmes.current.set(id, jeton)
     setChanges((c) => ({ ...c })) // l'effet ci-dessous regarde tout de suite
     // au cas où la liste ne le dirait jamais (un proche l'a changé entre-temps) : on oublie quand même
-    window.setTimeout(() => {
+    timers.planifier(() => {
       if (confirmes.current.get(id) !== jeton) return
       confirmes.current.delete(id)
       oublier(id)
@@ -989,7 +1006,7 @@ function Liste({ kind, actif, raccourci, onEvenement }: { kind: ListKind; actif:
     setTitle('')
     setDicte(null)
     tap()
-    morceaux.slice(0, 15).forEach((m, n) => window.setTimeout(() => ajouter(m, { discret: true }), n * 140))
+    morceaux.slice(0, 15).forEach((m, n) => timers.planifier(() => ajouter(m, { discret: true }), n * 140, true))
     return true
   }
   /** Le micro : sur le site, la dictée du navigateur ; dans l'appli, le micro du clavier (on ouvre le clavier et on le
@@ -1082,7 +1099,7 @@ function Liste({ kind, actif, raccourci, onEvenement }: { kind: ListKind; actif:
         const somme = tape.qte ? additionner(avant.qte, tape.qte) : o.exact ? additionner(avant.qte, '1') : plusUn(avant.nom, avant.qte)
         if (somme) {
           if (!texte) setTitle('')
-          if (!o.discret) tap()
+          if (timers.vivant && !o.discret) tap()
           marquerArrivee(avant.nom)
           changerQuantite(deja, somme)
           retenir(family.id, tape.nom)
@@ -1091,18 +1108,18 @@ function Liste({ kind, actif, raccourci, onEvenement }: { kind: ListKind; actif:
       }
       retenir(family.id, tape.nom)
     }
-    if (!o.discret) tap()
+    if (timers.vivant && !o.discret) tap()
     if (!texte) setTitle('')
     marquerArrivee(tache ? t : lireArticle(t).nom)
     const evt = tache ? evenementChoisi : null
     const tmp = { id: `attente-${Date.now()}-${Math.random()}`, family_id: family.id, kind, title: t, done: false, done_by: null, assigned_to: tache ? destinataire : null, created_by: me.id, created_at: new Date().toISOString(), event_id: evt, connus: new Set(state.items.map((i) => i.id)) }
-    nouvelles.current.add(tmp.id)
+    if (timers.vivant) nouvelles.current.add(tmp.id)
     // son arrivée ne se joue qu'une fois : redessinée plus tard, la ligne est déjà là
-    window.setTimeout(() => nouvelles.current.delete(tmp.id), 700)
+    timers.planifier(() => nouvelles.current.delete(tmp.id), 700)
     // écrit dans le champ : le texte quitte le champ et glisse jusqu'à sa ligne
     if (!texte && champ.current) envolerTexte(champ.current, tache ? t : lireArticle(t).nom, tmp.id)
     modifierAjouts((a) => [...a, tmp])
-    if (tache) {
+    if (tache && timers.vivant) {
       setFiltre('toutes')
       ouvrirGroupe(evt)
       setTacheRevelee(tmp.id)
@@ -1118,14 +1135,14 @@ function Liste({ kind, actif, raccourci, onEvenement }: { kind: ListKind; actif:
       // clé, sans clignement), et non plus dès la réponse — sinon elle disparaissait, puis la vraie apparaissait
       () => {
         modifierAjouts((a) => a.map((x) => (x.id === tmp.id ? { ...x, ok: true } : x)))
-        window.setTimeout(() => modifierAjouts((a) => a.filter((x) => x.id !== tmp.id)), 8000)
+        timers.planifier(() => modifierAjouts((a) => a.filter((x) => x.id !== tmp.id)), 8000)
       },
     )
   }
   const changerQuantite = (i: ListItem, q: string) => {
     if (i.id.startsWith('attente-')) return
     const titre = ecrireArticle({ nom: lireArticle(i.title).nom, qte: q })
-    setChanges((c) => ({ ...c, [i.id]: { ...c[i.id], titre } }))
+    if (timers.vivant) setChanges((c) => ({ ...c, [i.id]: { ...c[i.id], titre } }))
     void fond(
       () => api.renameItem(i.id, titre),
       () => oublier(i.id),
@@ -1146,12 +1163,11 @@ function Liste({ kind, actif, raccourci, onEvenement }: { kind: ListKind; actif:
   const [ranges, setRanges] = useState<string[]>([])
   const tachesOccupees = useRef(new Set<string>())
   const validationsEnCours = useRef(new Set<string>())
-  const annulations = useRef(new Map<string, AnnulationTache>())
   const effacerAnnulation = (id: string, jeton?: symbol) =>
     effacerAnnulationTache(annulations.current, id, fermerToast, jeton)
   const libererTaches = (ids: readonly string[]) => {
     ids.forEach(id => tachesOccupees.current.delete(id))
-    setChanges(c => ({ ...c }))
+    if (timers.vivant) setChanges(c => ({ ...c }))
   }
   const enregistrerEtat = async (i: ListItem) => {
     confirmes.current.delete(i.id)
@@ -1164,9 +1180,11 @@ function Liste({ kind, actif, raccourci, onEvenement }: { kind: ListKind; actif:
   const rouvrirTache = (i: ListItem) => {
     if (!verrouillerTaches(tachesOccupees.current, [i.id])) return
     effacerAnnulation(i.id)
-    ouvrirGroupe(i.event_id)
-    setTacheRevelee(i.id)
-    setChanges(c => ({ ...c, [i.id]: { ...c[i.id], done: false } }))
+    if (timers.vivant) {
+      ouvrirGroupe(i.event_id)
+      setTacheRevelee(i.id)
+      setChanges(c => ({ ...c, [i.id]: { ...c[i.id], done: false } }))
+    }
     void enregistrerEtat({ ...i, done: true })
   }
   const ouvrirEditionTache = (i: ListItem) => {
@@ -1197,9 +1215,10 @@ function Liste({ kind, actif, raccourci, onEvenement }: { kind: ListKind; actif:
     } finally {
       editionVerrou.current = false
       libererTaches([i.id])
-      setEditionEnCours(false)
+      if (timers.vivant) setEditionEnCours(false)
     }
-    if (ok) {
+    // En cas d’échec le brouillon reste ouvert, et le changement optimiste a été retiré.
+    if (ok && timers.vivant) {
       success()
       setTacheEnEdition(null)
       ouvrirGroupe(peutLier ? editEvt : i.event_id)
@@ -1227,12 +1246,14 @@ function Liste({ kind, actif, raccourci, onEvenement }: { kind: ListKind; actif:
     const derniere = todo.filter((x) => !x.id.startsWith('attente-') && !barres.includes(x.id) && (x.id === i.id || !tache || !validationsEnCours.current.has(x.id))).length === 1
     const terminer = () => {
       if (tache) validationsEnCours.current.delete(i.id)
-      setChanges((c) => ({ ...c, [i.id]: { ...c[i.id], done: true } }))
-      setBarres((b) => b.filter((x) => x !== i.id))
-      setRanges((r) => r.filter((x) => x !== i.id))
-      if (derniere && !calme) confettis()
+      if (timers.vivant) {
+        setChanges((c) => ({ ...c, [i.id]: { ...c[i.id], done: true } }))
+        setBarres((b) => b.filter((x) => x !== i.id))
+        setRanges((r) => r.filter((x) => x !== i.id))
+        if (derniere && !calme) confettis()
+      }
       const ecriture = enregistrerEtat(i)
-      if (tache) {
+      if (tache && timers.vivant) {
         effacerAnnulation(i.id)
         const jeton = Symbol(i.id)
         const idToast = toast(`Tâche terminée : ${i.title}`, 'info', {
@@ -1243,7 +1264,7 @@ function Liste({ kind, actif, raccourci, onEvenement }: { kind: ListKind; actif:
           },
         })
         annulations.current.set(i.id, { jeton, idToast })
-        window.setTimeout(() => effacerAnnulation(i.id, jeton), 5000)
+        timers.planifier(() => effacerAnnulation(i.id, jeton), 5000)
         void ecriture.then(ok => {
           if (!ok) effacerAnnulation(i.id, jeton)
         })
@@ -1251,21 +1272,22 @@ function Liste({ kind, actif, raccourci, onEvenement }: { kind: ListKind; actif:
     }
     if (calme) { success(); terminer(); return }
     setBarres((b) => [...b, i.id])
-    window.setTimeout(() => {
+    timers.planifier(() => {
       success()
       bravo(el?.firstElementChild ?? el)
     }, 650)
-    window.setTimeout(() => setRanges((r) => [...r, i.id]), 1050)
-    window.setTimeout(terminer, 1350)
+    timers.planifier(() => setRanges((r) => [...r, i.id]), 1050)
+    timers.planifier(terminer, 1350, true)
   }
   // ajouter et retirer se sentent et se voient (Elisa, 21 novembre) : la ligne qui arrive s'éclaire un instant,
   // celle qui part vibre, file vers la gauche et la place se referme
   const [partants, setPartants] = useState<string[]>([])
   const [arrivees, setArrivees] = useState<string[]>([])
   const marquerArrivee = (nom: string) => {
+    if (!timers.vivant) return
     const k = cle(nom)
     setArrivees((a) => [...a.filter((x) => x !== k), k])
-    window.setTimeout(() => setArrivees((a) => a.filter((x) => x !== k)), 1500)
+    timers.planifier(() => setArrivees((a) => a.filter((x) => x !== k)), 1500)
   }
   const [adieux, setAdieux] = useState<string[]>([])
   const retirerAnime = (ids: string[], glisse = false) => {
@@ -1281,19 +1303,21 @@ function Liste({ kind, actif, raccourci, onEvenement }: { kind: ListKind; actif:
     choc()
     // glissée hors de l'écran, la ligne est déjà partie : sa place se referme tout de suite
     if (!glisse) setAdieux((a) => [...a, ...ids])
-    window.setTimeout(() => setPartants((p) => [...p, ...ids]), glisse ? 120 : 420)
-    window.setTimeout(() => {
+    timers.planifier(() => setPartants((p) => [...p, ...ids]), glisse ? 120 : 420)
+    timers.planifier(() => {
       void retirer(ids)
-      setPartants((p) => p.filter((x) => !ids.includes(x)))
-      setAdieux((a) => a.filter((x) => !ids.includes(x)))
+      if (timers.vivant) {
+        setPartants((p) => p.filter((x) => !ids.includes(x)))
+        setAdieux((a) => a.filter((x) => !ids.includes(x)))
+      }
       // plus de notification « retiré · Annuler » : la ligne qui frémit et part le dit déjà (Elisa, 21 novembre :
       // « pas de notifications quand il y a une micro-interaction »)
-    }, 1100)
+    }, 1100, true)
   }
   const retirer = async (ids: string[]) => {
     const vrais = ids.filter((id) => !id.startsWith('attente-'))
     if (tache) vrais.forEach(id => confirmes.current.delete(id))
-    setChanges((c) => ({ ...c, ...Object.fromEntries(vrais.map((id) => [id, { ...c[id], parti: true }])) }))
+    if (timers.vivant) setChanges((c) => ({ ...c, ...Object.fromEntries(vrais.map((id) => [id, { ...c[id], parti: true }])) }))
     try {
       await fond(
         async () => {
@@ -1312,10 +1336,10 @@ function Liste({ kind, actif, raccourci, onEvenement }: { kind: ListKind; actif:
     if (sortants.includes(x)) return
     select()
     setSortants((o) => [...o, x])
-    window.setTimeout(() => {
+    timers.planifier(() => {
       ajouter(x, { discret: true })
-      setSortants((o) => o.filter((y) => y !== x))
-    }, 220)
+      if (timers.vivant) setSortants((o) => o.filter((y) => y !== x))
+    }, 220, true)
   }
   const idee = (x: string, k: string, n = 0) => (
     <button key={k} type="button" onPointerDown={garderLeClavier} onClick={() => prendre(x)} className={`presse ligne-arrive-pop flex min-h-[36px] items-center gap-1 rounded-full bg-doux px-3 text-sous font-semibold text-encre ${sortants.includes(x) ? 'idee-part' : ''}`} style={{ animationDelay: `${n * 30}ms` }}>
@@ -1669,8 +1693,8 @@ function Liste({ kind, actif, raccourci, onEvenement }: { kind: ListKind; actif:
                   if (!editing && rienAModifier) {
                     warn()
                     setRien((n) => n + 1)
-                    window.clearTimeout(rienFin.current)
-                    rienFin.current = window.setTimeout(() => setRien(0), 1800)
+                    timers.annuler(rienFin.current)
+                    rienFin.current = timers.planifier(() => setRien(0), 1800)
                     return
                   }
                   tap()
