@@ -22,6 +22,7 @@ import { dureeEnMots, VIDEO_FIL_MAX_S } from '../lib/video'
 import { estEmoji, lesPlusDonnees, motDe, RAPIDES, reaction, retenir } from '../lib/reactions'
 import { select, success, tap } from '../lib/haptic'
 import { coeurs } from '../lib/fete'
+import { ajusterChampCommentaire } from '../lib/champCommentaire'
 import { useHome } from '../lib/store'
 import { chargerLesEmojis, cleSticker, PERSO } from '../lib/stickers'
 import { apercuBrouillon, effacerBrouillon, garderBrouillon, lireBrouillons, surBrouillons, type Brouillon } from '../lib/brouillons'
@@ -900,8 +901,7 @@ function Publication({
   useLayoutEffect(() => {
     const z = champ.current
     if (!z) return
-    z.style.height = 'auto'
-    z.style.height = `${Math.min(z.scrollHeight, 22 * 5 + 18)}px`
+    ajusterChampCommentaire(z, 40)
   }, [mot, discussionOuverte])
   const commenter = () => {
     tap()
@@ -1115,21 +1115,20 @@ function Publication({
         <div id={panneau} hidden={!discussionOuverte} className="fil-discussion px-3.5 pb-2.5 pt-1.5" role="group" aria-label={`Commentaires de la publication de ${auteur.display_name}`}>
           {discussionOuverte && <>
             {derniers.map((c) => (
-              <div key={cleCommentaire(c)} data-com={cleCommentaire(c)} className={`flex items-start gap-2 py-1.5 ${envoye === cleCommentaire(c) ? 'com-arrive -mx-2 rounded-[14px] px-2' : ''}`}>
+              <div key={cleCommentaire(c)} data-com={cleCommentaire(c)} className={`flex items-start gap-2 py-1 ${envoye === cleCommentaire(c) ? 'com-arrive -mx-2 rounded-[14px] px-2' : ''}`}>
                 <Avatar m={members.find((m) => m.id === c.member_id) ?? auteur} size={28} />
                 <div className="min-w-0 flex-1">
                   <p className="break-words text-note font-bold">{nomCourt(members, c.member_id)}</p>
                   <p className="line-clamp-3 whitespace-pre-wrap break-words text-sous">{c.body}</p>
-                  {!c.id.startsWith('envoi-') && (
-                    <button type="button" onClick={() => (tap(), onCommentaires(c.id))} className="presse -ml-1 mt-0.5 min-h-8 rounded-md px-1 text-note font-semibold text-brume">
-                      Répondre
-                    </button>
-                  )}
+                  {/* Même place avant et après l'ID serveur : aucun saut pendant l'envoi. */}
+                  <button type="button" onClick={() => (tap(), onCommentaires(c.id))} disabled={c.id.startsWith('envoi-')} className="presse -ml-1 flex min-h-7 items-center rounded-md px-1 text-note font-semibold text-brume disabled:invisible">
+                    Répondre
+                  </button>
                 </div>
               </div>
             ))}
             {coms.length > 0 && (
-              <button type="button" onClick={() => (tap(), onCommentaires())} className="presse mb-1 flex min-h-11 items-center gap-1 rounded-lg text-note font-bold text-teinte-fonce">
+              <button type="button" onClick={() => (tap(), onCommentaires())} className="presse mb-0.5 flex min-h-10 items-center gap-1 rounded-lg text-note font-bold text-teinte-fonce">
                 Voir toute la discussion <ChevronRight size={15} aria-hidden="true" />
               </button>
             )}
@@ -1148,8 +1147,12 @@ function Publication({
                     // sans clavier à l'écran (ordinateur), la barre d'onglets reste : le champ ne doit pas rester dessous
                     const el = e.currentTarget
                     window.setTimeout(() => {
-                      const zone = el.closest('.nidoo-screen-scroll')?.getBoundingClientRect()
-                      if (document.activeElement === el && zone && el.getBoundingClientRect().bottom > hautDeLaBarreDuBas(zone, el) - 8) montrerDans(el, 'center')
+                      const boite = el.closest<HTMLElement>('.nidoo-screen-scroll')
+                      if (!boite || document.activeElement !== el) return
+                      const zone = boite.getBoundingClientRect()
+                      const delta = el.getBoundingClientRect().bottom - (hautDeLaBarreDuBas(zone, el) - 8)
+                      // Seulement la distance nécessaire, pas un second recentrage après le clavier.
+                      if (delta > 0) boite.scrollTo({ top: boite.scrollTop + delta, behavior: 'auto' })
                     }, 420)
                   }}
                   onKeyDown={(e) => {
@@ -1160,7 +1163,7 @@ function Publication({
                   }}
                   placeholder="Écrire un commentaire…"
                   aria-label={`Commenter la publication de ${auteur.display_name}`}
-                  className="block min-h-[40px] w-full resize-none rounded-[20px] bg-remplissage py-[9px] pl-3.5 pr-11 text-corps leading-[22px] text-encre outline-none placeholder:text-brume focus:ring-2 focus:ring-teinte/25"
+                  className="block min-h-[40px] w-full resize-none overflow-y-auto rounded-[20px] bg-remplissage py-[9px] pl-3.5 pr-11 text-corps leading-[var(--l-corps)] text-encre outline-none placeholder:text-brume focus:ring-2 focus:ring-teinte/25"
                 />
                 {/* la flèche paraît dès qu'il y a un mot ; sa place est gardée : le texte ne bouge pas */}
                 <button
@@ -1469,12 +1472,11 @@ function FeuilleCommentaires({ post, ecrire, repondre, onPhoto, onClose }: { pos
     if (repondre) window.setTimeout(() => montrerDans(document.getElementById(`com-${repondre}`), 'center'), 380)
   }, [repondre])
   // la zone grandit avec le commentaire (jusqu'à 5 lignes)
-  useEffect(() => {
+  useLayoutEffect(() => {
     const z = zone.current
     if (!z) return
-    z.style.height = 'auto'
-    z.style.height = `${Math.min(z.scrollHeight, 22 * 5 + 20)}px`
-  }, [texte])
+    ajusterChampCommentaire(z, 44)
+  }, [texte, reponse, edition])
 
   /** Répondre à c : à un commentaire, ou (pour une réponse) au commentaire qui la porte, en nommant la personne. Un
    *  seul étage de réponses : on ne répond jamais « sous » une réponse (pas de décalage en escalier). */
@@ -1589,7 +1591,7 @@ function FeuilleCommentaires({ post, ecrire, repondre, onPhoto, onClose }: { pos
               }}
               placeholder={edition ? 'Modifier ton commentaire…' : reponse ? `Répondre à ${reponse.member_id === me.id ? 'ton commentaire' : nomDe(reponse.member_id)}…` : 'Écrire un commentaire…'}
               aria-label={edition ? 'Ton commentaire, à modifier' : reponse ? `Ta réponse à ${reponse.member_id === me.id ? 'ton commentaire' : nomDe(reponse.member_id)}` : 'Ton commentaire'}
-              className={`block min-h-11 w-full resize-none rounded-groupe bg-carte py-[10px] pl-4 text-corps leading-[22px] shadow-carte outline-none placeholder:text-brume focus:ring-2 focus:ring-teinte/40 ${reponse || edition ? 'pr-11' : 'pr-4'}`}
+              className={`block min-h-11 w-full resize-none overflow-y-auto rounded-groupe bg-carte py-[10px] pl-4 text-corps leading-[var(--l-corps)] shadow-carte outline-none placeholder:text-brume focus:ring-2 focus:ring-teinte/40 ${reponse || edition ? 'pr-11' : 'pr-4'}`}
             />
             {(reponse || edition) && (
               <button
