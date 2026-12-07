@@ -2114,7 +2114,26 @@ html.grand-texte .jeux-grille { grid-template-columns: repeat(2, minmax(0, 1fr))
 @keyframes defiPhotoUndo { 0%, 100% { transform: rotate(0); } 45% { transform: rotate(-45deg); } }
 .defi-photo-coche { animation: defiPhotoCoche 280ms var(--ressort) both; }
 @keyframes defiPhotoCoche { from { transform: scale(.75); opacity: 0; } to { transform: scale(1); opacity: 1; } }
-.defi-photo-vignettes { scroll-padding-inline: 20px 24px; }
+.defi-photo-outils {
+  container-type: inline-size;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) 44px;
+  gap: 4px;
+  width: 100%;
+}
+.defi-photo-outils > button[aria-pressed] { gap: 4px; font-size: 12px; }
+.defi-photo-outils .defi-photo-icone svg { width: 14px; height: 14px; }
+@container (min-width: 350px) {
+  .defi-photo-outils > button[aria-pressed] { gap: 6px; font-size: 14px; }
+  .defi-photo-outils .defi-photo-icone svg { width: 16px; height: 16px; }
+}
+@container (max-width: 285px) {
+  .defi-photo-outils > button[aria-pressed] { flex-direction: column; gap: 2px; line-height: 1.1; }
+}
+.defi-photo-vignettes { scroll-padding-inline: 20px 24px; overscroll-behavior-x: contain; }
+/* Réserve réelle en fin de défilement, y compris dans Safari. */
+.defi-photo-vignettes::after { content: ''; flex: 0 0 4px; }
+.defi-photo-vignettes .vignette-choix { scroll-margin-inline: 2px; }
+.defi-photo-vignettes .vignette-choix .vignette-image { transition: transform 200ms var(--ressort), box-shadow 200ms ease; }
 .defi-photo-vignettes .vignette-choix[aria-pressed='true'] .vignette-image { transform: scale(1.05); }
 .defi-photo-vignettes .vignette-choix:active:not(:disabled) .vignette-image { transform: scale(.95); }
 .defi-photo-partage .interrupteur::before { content: ''; position: absolute; inset: -7px 0; }
@@ -2123,10 +2142,6 @@ html.grand-texte .jeux-grille { grid-template-columns: repeat(2, minmax(0, 1fr))
   .defi-photo-retirer:active:not(:disabled), .defi-photo-envoyer:active:not(:disabled),
   .defi-photo-vignettes .vignette-choix[aria-pressed='true'] .vignette-image,
   .defi-photo-vignettes .vignette-choix:active:not(:disabled) .vignette-image { transform: none; }
-  .defi-photo-vignettes .vignette-image { transition: none; }
+  .defi-photo-vignettes .vignette-choix .vignette-image { transition: none; }
   .defi-photo-undo, .defi-photo-coche { animation: none; }
-}
-@media (max-width: 380px) {
-  .defi-photo-outils > button[aria-pressed] { gap: 4px; font-size: 12px; }
-  .defi-photo-outils > button[aria-pressed] svg { width: 14px; height: 14px; }
 }

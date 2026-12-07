@@ -393,11 +393,29 @@ export function nouveauSticker(key: string, W: number, H: number, deja: number, 
 
 // ═════════════════════════ Les filtres photo ═════════════════════════
 
+// Révéler le choix actif en restant dans le carrousel (sans déplacer la feuille).
+function useVignetteVisible(choix: string, editeur: boolean) {
+  const rang = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const el = rang.current
+    const bouton = el?.querySelector<HTMLElement>('[aria-pressed="true"]')
+    if (!editeur || !el || !bouton) return
+    const a = el.getBoundingClientRect()
+    const b = bouton.getBoundingClientRect()
+    const marge = 12
+    const delta = b.left < a.left + marge ? b.left - a.left - marge
+      : b.right > a.right - marge ? b.right - a.right + marge : 0
+    if (delta) el.scrollBy({ left: delta, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' })
+  }, [choix, editeur])
+  return rang
+}
+
 export function FilterRow({ f, setF, vignettes, busy, editeur = false }: { f: FiltreKey; setF: (f: FiltreKey) => void; vignettes: Record<FiltreKey, string> | null; busy?: boolean; editeur?: boolean }) {
+  const rang = useVignetteVisible(f, editeur)
   return (
     // la même hauteur que la rangée des cadres (84 px, 92 dans le défi photo) : passer de Filtres à Cadres ne fait plus bouger la feuille
     // (Elisa, 27 novembre : « ça bouge quand on passe de filtres à cadres »)
-    <div className={`no-bar -mx-5 flex items-center gap-2.5 overflow-x-auto px-5 ${editeur ? "defi-photo-vignettes h-[92px] snap-x snap-proximity py-2 pr-6" : "h-[84px] py-1"}`} aria-busy={busy}>
+    <div ref={rang} className={`no-bar -mx-5 flex items-center gap-2.5 overflow-x-auto px-5 ${editeur ? "defi-photo-vignettes h-[92px] snap-x snap-proximity py-2" : "h-[84px] py-1"}`} aria-busy={busy}>
       {FILTRES.map((x) => {
         const on = f === x.key
         return (
@@ -451,8 +469,9 @@ export function CadreCanvas({ fr, W, H }: { fr?: string; W: number; H: number })
 }
 
 export function CadreRow({ fr, setFr, vignettes, busy, editeur = false }: { fr?: string; setFr: (k?: string) => void; vignettes: Record<string, string> | null; busy?: boolean; editeur?: boolean }) {
+  const rang = useVignetteVisible(fr ?? 'aucun', editeur)
   return (
-    <div className={`no-bar -mx-5 flex items-center gap-2.5 overflow-x-auto px-5 ${editeur ? "defi-photo-vignettes h-[92px] snap-x snap-proximity py-2 pr-6" : "h-[84px] py-1"}`}>
+    <div ref={rang} className={`no-bar -mx-5 flex items-center gap-2.5 overflow-x-auto px-5 ${editeur ? "defi-photo-vignettes h-[92px] snap-x snap-proximity py-2" : "h-[84px] py-1"}`}>
       {CADRES.map((x) => {
         const on = (fr ?? 'aucun') === x.key
         return (
@@ -464,12 +483,12 @@ export function CadreRow({ fr, setFr, vignettes, busy, editeur = false }: { fr?:
             }}
             disabled={busy}
             aria-pressed={on}
-            className={`vignette-choix flex shrink-0 snap-start flex-col items-center gap-1 ${editeur ? "min-w-14 px-1" : "w-14"}`}
+            className={`vignette-choix flex shrink-0 snap-start flex-col items-center gap-1 ${editeur ? "w-max min-w-14 px-1" : "w-14"}`}
           >
             <span className={`vignette-image block h-14 w-12 overflow-hidden rounded-[10px] bg-remplissage transition-[box-shadow] duration-200 ${on ? 'ring-[2.5px] ring-teinte ring-offset-2 ring-offset-fond' : 'ring-1 ring-black/5'}`}>
               {vignettes ? <img src={vignettes[x.key]} alt="" className="h-full w-full object-cover" /> : null}
             </span>
-            <span className={`w-full text-center text-legende ${editeur ? "whitespace-nowrap" : "truncate"} ${on ? 'font-semibold text-teinte-fonce' : 'text-brume'}`}>{x.label}</span>
+            <span className={`text-center text-legende ${editeur ? "whitespace-nowrap" : "w-full truncate"} ${on ? 'font-semibold text-teinte-fonce' : 'text-brume'}`}>{x.label}</span>
           </button>
         )
       })}
