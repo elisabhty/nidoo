@@ -1,5 +1,5 @@
 import { ListSuite, useListSuite } from '../components/listNavigation'
-import { Cake, BookOpen, Check, ListChecks, ChevronDown, ChevronLeft, ChevronRight, Ellipsis, History, MapPin, Mic, Minus, Plus, ShoppingCart, Sparkles, Users, X } from 'lucide-react'
+import { Cake, BookOpen, Check, ListChecks, ChevronDown, ChevronLeft, ChevronRight, Ellipsis, History, MapPin, Mic, Minus, Pencil, Plus, ShoppingCart, Sparkles, Users, X } from 'lucide-react'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type MutableRefObject, type ReactNode } from 'react'
 import { additionner, AUTRES, cle, completer, comprendre, corrigerArticle, decouperListe, ecrireArticle, estVague, historique, iconeDe, precisions, lireArticle, memeArticle, lireQte, moinsUn, plusUn, pourAllerAvec, qteCourte, qteLisible, RAYONS, rayonDe, retenir, souvent } from '../lib/courses'
 import { LES_RECETTES, occasionProche, recetteDe, recettesAvec, recettesDe, recettesDuMoment, type Recette } from '../lib/recettes'
@@ -14,7 +14,7 @@ import { Dictee, entendu, type Reconnaissance } from '../lib/dictee'
 import { choc, select, success, tap, warn } from '../lib/haptic'
 import { bravo, confettis } from '../lib/fete'
 import { useHome } from '../lib/store'
-import { correspondAjout, doublonTache } from '../lib/ajoutTache'
+import { annulerApresValidation, correspondAjout, doublonTache, tachePourMoi } from '../lib/ajoutTache'
 import { useDemandeOrganiser, type DemandeOrganiser } from '../lib/demandes'
 import { titreCalendrier } from '../lib/calendrier'
 import type { EventKind, FamEvent, ListItem, ListKind, Member } from '../lib/types'
@@ -631,6 +631,17 @@ function Liste({ kind, actif, raccourci, onEvenement }: { kind: ListKind; actif:
   // à faire : liée à un événement de l'agenda (facultatif)
   const [pourEvt, setPourEvt] = useState<string | null>(null)
   const [filtre, setFiltre] = useState('toutes')
+  const [groupesReplies, setGroupesReplies] = useState<string[]>([])
+  const [tacheRevelee, setTacheRevelee] = useState<string | null>(null)
+  const ouvrirGroupe = (id?: string | null) => {
+    if (id) setGroupesReplies(g => g.filter(x => x !== id))
+  }
+  const [tacheEnEdition, setTacheEnEdition] = useState<ListItem | null>(null)
+  const [editTitre, setEditTitre] = useState('')
+  const [editTo, setEditTo] = useState<string | null>(null)
+  const [editEvt, setEditEvt] = useState<string | null>(null)
+  const [editionEnCours, setEditionEnCours] = useState(false)
+  const editionVerrou = useRef(false)
   // ce qu'on vient de faire, affiché sans attendre le serveur
   type Ajout = ListItem & { connus: Set<string>; ok?: boolean }
   const [ajouts, setAjouts] = useState<Ajout[]>([])
@@ -645,7 +656,7 @@ function Liste({ kind, actif, raccourci, onEvenement }: { kind: ListKind; actif:
   const [rien, setRien] = useState(0)
   const rienFin = useRef(0)
   const tuilesAvant = useRef<string[]>([])
-  const [changes, setChanges] = useState<Record<string, { done?: boolean; parti?: boolean; titre?: string }>>({})
+  const [changes, setChanges] = useState<Record<string, { done?: boolean; parti?: boolean; titre?: string; assigned_to?: string | null; event_id?: string | null }>>({})
   const champ = useRef<HTMLInputElement>(null)
   const ligneVisee = useRef<HTMLButtonElement>(null)
   const dernierRaccourci = useRef<DemandeOrganiser>()
@@ -717,7 +728,7 @@ function Liste({ kind, actif, raccourci, onEvenement }: { kind: ListKind; actif:
       .map((i) => {
         const c = changes[i.id]
         if (!c) return i
-        return { ...i, ...(c.done !== undefined ? { done: c.done, done_by: c.done ? me.id : null } : {}), ...(c.titre ? { title: c.titre } : {}) }
+        return { ...i, ...(c.done !== undefined ? { done: c.done, done_by: c.done ? me.id : null } : {}), ...(c.titre ? { title: c.titre } : {}), ...(c.assigned_to !== undefined ? { assigned_to: c.assigned_to } : {}), ...(c.event_id !== undefined ? { event_id: c.event_id } : {}) }
       }),
     ...enAttente,
   ]
@@ -785,18 +796,21 @@ function Liste({ kind, actif, raccourci, onEvenement }: { kind: ListKind; actif:
     return e ? nextOccurrence(e).getTime() : 0
   }
   const enCours = tache ? [...todo].sort((a, b) => quandEvt(a) - quandEvt(b) || (quandEvt(a) ? String(a.event_id).localeCompare(String(b.event_id)) : 0)) : todo
-  const choisies = filtre === 'terminees' ? done : enCours.filter((i) => filtre === 'toutes' || i.assigned_to === me.id)
+  const choisies = filtre === 'terminees' ? done : enCours.filter((i) => filtre === 'toutes' || tachePourMoi(i, me.id))
   // une longue liste de tâches : les six premières, puis « Voir plus » (Elisa, 2 déc. : « mettre voir plus quand il
   // y en a trop ») — avant, des pages de cinq (« Page 1 sur 4 ») qu'il fallait tourner une à une
   // (la tâche ouverte depuis l'accueil se montre, même plus bas que les premières)
   const rangVise = raccourci?.tache && filtre === 'toutes' ? choisies.findIndex((i) => i.id === raccourci.tache) : -1
-  const suite = useListSuite(choisies, 6, 15, kind + filtre, rangVise + 1)
+  const rangRevele = tacheRevelee && filtre !== 'terminees' ? choisies.findIndex(i => cleDe(i) === tacheRevelee || i.id === tacheRevelee) : -1
+  const suite = useListSuite(choisies, 6, 15, kind + filtre, Math.max(rangVise, rangRevele) + 1)
   const todoVisible = tache ? (filtre === 'terminees' ? [] : suite.visible) : todo
   const doneVisible = tache ? (filtre === 'terminees' ? suite.visible : []) : done
   useLayoutEffect(() => {
     if (!raccourci) return
     setFiltre('toutes')
+    setTacheRevelee(null)
     setEditing(false)
+    if (raccourci.tache) ouvrirGroupe(state.items.find(i => i.id === raccourci.tache)?.event_id)
   }, [raccourci])
   const cibleVisible = !!raccourci?.tache && filtre === 'toutes' && todoVisible.some((i) => i.id === raccourci.tache)
   useEffect(() => {
@@ -836,7 +850,7 @@ function Liste({ kind, actif, raccourci, onEvenement }: { kind: ListKind; actif:
   const saisons = tache ? [] : recettesDuMoment()
   const presque = tache ? [] : recettesAvec(nomsListe)
   // tout a été retiré pendant « Modifier » : on en sort
-  const rienAModifier = !(tache ? todoVisible : todo).some((i) => !i.id.startsWith('attente-'))
+  const rienAModifier = !(tache ? [...todoVisible, ...doneVisible] : todo).some((i) => !i.id.startsWith('attente-'))
   useEffect(() => {
     if (editing && rienAModifier) setEditing(false)
   }, [editing, rienAModifier])
@@ -918,10 +932,11 @@ function Liste({ kind, actif, raccourci, onEvenement }: { kind: ListKind; actif:
     } catch (e) {
       annuler()
       toast(errorText(e), 'err')
-      return
+      return false
     }
     await reload().catch(() => undefined)
     apres()
+    return true
   }
   const oublier = (id: string) =>
     setChanges((c) => {
@@ -932,25 +947,27 @@ function Liste({ kind, actif, raccourci, onEvenement }: { kind: ListKind; actif:
   // Une tâche cochée (ou un article retiré, renommé) reste comme on l'a laissée jusqu'à ce que la liste reçue du
   // serveur le dise aussi : avant, on l'oubliait dès la réponse, et un rechargement encore en route la remontrait un
   // instant à sa place, avant de la faire repartir (« ça saute à la terminaison des tâches », Elisa, 4 déc.).
-  const confirmes = useRef(new Set<string>())
+  const confirmes = useRef(new Map<string, symbol>())
   const oublierQuandVu = (id: string) => {
-    confirmes.current.add(id)
+    const jeton = Symbol(id)
+    confirmes.current.set(id, jeton)
     setChanges((c) => ({ ...c })) // l'effet ci-dessous regarde tout de suite
     // au cas où la liste ne le dirait jamais (un proche l'a changé entre-temps) : on oublie quand même
     window.setTimeout(() => {
-      if (!confirmes.current.delete(id)) return
+      if (confirmes.current.get(id) !== jeton) return
+      confirmes.current.delete(id)
       oublier(id)
     }, 8000)
   }
   useEffect(() => {
     if (!confirmes.current.size) return
-    const vus = [...confirmes.current].filter((id) => {
+    const vus = [...confirmes.current.keys()].filter((id) => {
       const c = changes[id]
       if (!c) return true
       const r = state.items.find((i) => i.id === id)
       if (c.parti) return !r
       if (!r) return true
-      return (c.done === undefined || r.done === c.done) && (!c.titre || r.title === c.titre)
+      return (c.done === undefined || r.done === c.done) && (!c.titre || r.title === c.titre) && (c.assigned_to === undefined || (r.assigned_to ?? null) === c.assigned_to) && (c.event_id === undefined || (r.event_id ?? null) === c.event_id)
     })
     if (!vus.length) return
     vus.forEach((id) => confirmes.current.delete(id))
@@ -1084,7 +1101,11 @@ function Liste({ kind, actif, raccourci, onEvenement }: { kind: ListKind; actif:
     // écrit dans le champ : le texte quitte le champ et glisse jusqu'à sa ligne
     if (!texte && champ.current) envolerTexte(champ.current, tache ? t : lireArticle(t).nom, tmp.id)
     modifierAjouts((a) => [...a, tmp])
-    if (tache) setFiltre('toutes')
+    if (tache) {
+      setFiltre('toutes')
+      ouvrirGroupe(evt)
+      setTacheRevelee(tmp.id)
+    }
     const pour = tache ? destinataire : null
     void fond(
       () => api.addItem(family.id, me.id, kind, t, pour, evt),
@@ -1122,30 +1143,107 @@ function Liste({ kind, actif, raccourci, onEvenement }: { kind: ListKind; actif:
   // puis la ligne se range et part dans « terminées » / le panier. Décocher reste immédiat.
   const [barres, setBarres] = useState<string[]>([])
   const [ranges, setRanges] = useState<string[]>([])
+  const tachesOccupees = useRef(new Set<string>())
+  const annulations = useRef(new Map<string, symbol>())
+  const enregistrerEtat = async (i: ListItem) => {
+    confirmes.current.delete(i.id)
+    const ok = await fond(() => api.toggleItem(i, me.id), () => oublier(i.id), () => oublierQuandVu(i.id))
+    if (tache) tachesOccupees.current.delete(i.id)
+    return ok
+  }
+  const rouvrirTache = (i: ListItem) => {
+    if (tachesOccupees.current.has(i.id)) return
+    tachesOccupees.current.add(i.id)
+    annulations.current.delete(i.id)
+    ouvrirGroupe(i.event_id)
+    setTacheRevelee(i.id)
+    setChanges(c => ({ ...c, [i.id]: { ...c[i.id], done: false } }))
+    void enregistrerEtat({ ...i, done: true })
+  }
+  const ouvrirEditionTache = (i: ListItem) => {
+    if (i.id.startsWith('attente-') || tachesOccupees.current.has(i.id)) return
+    tap()
+    annulations.current.delete(i.id)
+    setTacheEnEdition(i)
+    setEditTitre(i.title)
+    setEditTo(i.assigned_to ?? null)
+    setEditEvt(i.event_id ?? null)
+  }
+  const enregistrerEditionTache = async () => {
+    if (!tacheEnEdition || editionVerrou.current || !editTitre.trim()) return
+    const i = tacheEnEdition
+    if (tachesOccupees.current.has(i.id)) return
+    const titre = editTitre.trim().slice(0, 80)
+    if (editTo && !members.some(m => m.id === editTo)) return toast('Ce proche n’est plus disponible.', 'err')
+    if (peutLier && editEvt && !evtDe(editEvt)) return toast('Cet événement n’est plus disponible.', 'err')
+    const patch = { title: titre, assigned_to: editTo, ...(peutLier ? { event_id: editEvt } : {}) }
+    editionVerrou.current = true
+    tachesOccupees.current.add(i.id)
+    setEditionEnCours(true)
+    confirmes.current.delete(i.id)
+    setChanges(c => ({ ...c, [i.id]: { ...c[i.id], titre, assigned_to: editTo, ...(peutLier ? { event_id: editEvt } : {}) } }))
+    const ok = await fond(() => api.updateTask(i.id, patch), () => oublier(i.id), () => oublierQuandVu(i.id))
+    editionVerrou.current = false
+    tachesOccupees.current.delete(i.id)
+    setEditionEnCours(false)
+    if (ok) {
+      success()
+      setTacheEnEdition(null)
+      ouvrirGroupe(peutLier ? editEvt : i.event_id)
+      setTacheRevelee(i.id)
+      if (!i.done && filtre === 'moi' && !tachePourMoi(patch, me.id)) setFiltre('toutes')
+    }
+  }
   const basculer = (i: ListItem, el?: Element | null) => {
-    if (i.id.startsWith('attente-') || barres.includes(i.id)) return
+    if (i.id.startsWith('attente-') || barres.includes(i.id) || (tache && tachesOccupees.current.has(i.id))) return
     const fait = !i.done
     if (!fait) {
       tap()
+      if (tache) { rouvrirTache(i); return }
       setChanges((c) => ({ ...c, [i.id]: { ...c[i.id], done: false } }))
-      void fond(() => api.toggleItem(i, me.id), () => oublier(i.id), () => oublierQuandVu(i.id))
+      void enregistrerEtat(i)
       return
     }
     select()
-    setBarres((b) => [...b, i.id])
-    const derniere = todo.filter((x) => !x.id.startsWith('attente-') && !barres.includes(x.id)).length === 1
-    window.setTimeout(() => {
-      success()
-      bravo(el?.firstElementChild ?? el) // le rond coché (la ligne est toujours là)
-    }, 650)
-    window.setTimeout(() => setRanges((r) => [...r, i.id]), 1050)
-    window.setTimeout(() => {
+    if (tache) {
+      tachesOccupees.current.add(i.id)
+      ouvrirGroupe(i.event_id)
+    }
+    const calme = tache && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    const derniere = todo.filter((x) => !x.id.startsWith('attente-') && !barres.includes(x.id) && (x.id === i.id || !tache || !tachesOccupees.current.has(x.id))).length === 1
+    const terminer = () => {
       setChanges((c) => ({ ...c, [i.id]: { ...c[i.id], done: true } }))
       setBarres((b) => b.filter((x) => x !== i.id))
       setRanges((r) => r.filter((x) => x !== i.id))
-      if (derniere) confettis()
-      void fond(() => api.toggleItem(i, me.id), () => oublier(i.id), () => oublierQuandVu(i.id))
-    }, 1350)
+      if (derniere && !calme) confettis()
+      const ecriture = enregistrerEtat(i)
+      if (tache) {
+        const jeton = Symbol(i.id)
+        annulations.current.set(i.id, jeton)
+        toast(`Tâche terminée : ${i.title}`, 'info', {
+          label: 'Annuler',
+          run: () => {
+            if (annulations.current.get(i.id) !== jeton) return
+            annulations.current.delete(i.id)
+            void annulerApresValidation(ecriture, () => rouvrirTache(i))
+          },
+        })
+        window.setTimeout(() => {
+          if (annulations.current.get(i.id) === jeton) annulations.current.delete(i.id)
+        }, 5000)
+        void ecriture.then(ok => {
+          if (!ok && annulations.current.get(i.id) === jeton) annulations.current.delete(i.id)
+        })
+      }
+    }
+    if (calme) { success(); terminer(); return }
+    setBarres((b) => [...b, i.id])
+    window.setTimeout(() => {
+      success()
+      bravo(el?.firstElementChild ?? el)
+    }, 650)
+    window.setTimeout(() => setRanges((r) => [...r, i.id]), 1050)
+    window.setTimeout(terminer, 1350)
   }
   // ajouter et retirer se sentent et se voient (Elisa, 21 novembre) : la ligne qui arrive s'éclaire un instant,
   // celle qui part vibre, file vers la gauche et la place se referme
@@ -1158,7 +1256,8 @@ function Liste({ kind, actif, raccourci, onEvenement }: { kind: ListKind; actif:
   }
   const [adieux, setAdieux] = useState<string[]>([])
   const retirerAnime = (ids: string[], glisse = false) => {
-    if (ids.some((id) => adieux.includes(id))) return
+    if (ids.some((id) => adieux.includes(id) || (tache && tachesOccupees.current.has(id)))) return
+    if (tache) ids.forEach(id => annulations.current.delete(id))
     choc()
     // glissée hors de l'écran, la ligne est déjà partie : sa place se referme tout de suite
     if (!glisse) setAdieux((a) => [...a, ...ids])
@@ -1225,7 +1324,12 @@ function Liste({ kind, actif, raccourci, onEvenement }: { kind: ListKind; actif:
           {/* « Légumes » n'a pas de quantité : on le décompose */}
           {!tache && !editing && !attente && !estVague(art.nom) && <Quantite qte={art.qte} nom={art.nom} onChange={(q) => changerQuantite(i, q)} />}
           {!tache && attente && art.qte && <span className="ml-2.5 mr-3 shrink-0 text-note font-bold text-brume">{qteLisible(art.qte)}</span>}
-          {editing && (
+          {editing && tache && !attente && (
+            <button type="button" onClick={() => ouvrirEditionTache(i)} className="presse flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-teinte-fonce" aria-label={`Modifier ${i.title}`}>
+              <Pencil size={18} strokeWidth={2.2} />
+            </button>
+          )}
+          {editing && !attente && (
             <button onClick={() => retirerAnime([i.id])} className="presse mr-2 flex min-h-11 items-center rounded-full bg-rouge/10 px-3 text-note font-semibold text-rouge" aria-label={`Retirer ${i.title}`}>
               Retirer
             </button>
@@ -1445,7 +1549,7 @@ function Liste({ kind, actif, raccourci, onEvenement }: { kind: ListKind; actif:
       {/* à faire : les filtres dans un contrôle segmenté façon iOS, puis le nom de la liste et « ⋯ » (Modifier, effacer
           les terminées) (Elisa, 30 nov.) */}
       {tache && items.length > 0 && (() => {
-        const pourMoi = todo.filter((i) => i.assigned_to === me.id).length
+        const pourMoi = todo.filter((i) => tachePourMoi(i, me.id)).length
         const options = async () => {
           tap()
           const actions = [{ label: 'Modifier les tâches' }, ...(done.length ? [{ label: 'Effacer les tâches terminées', destructive: true }] : [])]
@@ -1455,9 +1559,10 @@ function Liste({ kind, actif, raccourci, onEvenement }: { kind: ListKind; actif:
         }
         return (
           <div className="mx-4 mt-3">
+            <div onPointerDown={e => { if (document.activeElement === champ.current) garderLeClavier(e) }}>
             <Segments
               value={filtre as 'toutes' | 'moi' | 'terminees'}
-              onChange={(v) => setFiltre(v)}
+              onChange={(v) => { setTacheRevelee(null); setFiltre(v) }}
               options={[
                 // les nombres changent sous les yeux quand on coche (Elisa, 4 déc. : les micro-interactions)
                 { key: 'toutes', label: todo.length ? <>À faire · <Nombre n={todo.length} /></> : 'À faire' },
@@ -1465,6 +1570,7 @@ function Liste({ kind, actif, raccourci, onEvenement }: { kind: ListKind; actif:
                 { key: 'terminees', label: done.length ? <>Terminées · <Nombre n={done.length} /></> : 'Terminées' },
               ]}
             />
+            </div>
             <div className="mt-2 flex min-h-11 items-center justify-between pl-1">
               <h2 className="text-note font-semibold text-brume">{filtre === 'terminees' ? 'Tâches terminées' : filtre === 'moi' ? 'Mes tâches' : 'Tâches en cours'}</h2>
               {editing ? (
@@ -1533,7 +1639,7 @@ function Liste({ kind, actif, raccourci, onEvenement }: { kind: ListKind; actif:
           </div>
         )
       })()}
-      {tache && items.length > 0 && choisies.length === 0 && <p role="status" className="anim-entre mx-5 py-6 text-center text-note text-brume">{filtre === 'moi' ? 'Aucune tâche ne t’est attribuée.' : filtre === 'terminees' ? 'Les tâches cochées apparaîtront ici.' : 'Tout est fait !'}</p>}
+      {tache && items.length > 0 && choisies.length === 0 && <p role="status" className="anim-entre mx-5 py-6 text-center text-note text-brume">{filtre === 'moi' ? 'Aucune tâche pour toi ou toute la famille.' : filtre === 'terminees' ? 'Les tâches cochées apparaîtront ici.' : 'Tout est fait !'}</p>}
       {/* courses : par rayon, dans l'ordre d'un magasin ; un rayon se replie d'un toucher sur son titre */}
       {!tache &&
         rayons.map(({ r, items: dans }) => {
@@ -1559,6 +1665,7 @@ function Liste({ kind, actif, raccourci, onEvenement }: { kind: ListKind; actif:
       {tache &&
         (() => {
           const libres = todoVisible.filter((t) => !evtDe(t.event_id))
+          const progressions = progressionParEvenement(items)
           const groupes = paquets(
             todoVisible.filter((t) => evtDe(t.event_id)),
             evtDe,
@@ -1574,26 +1681,35 @@ function Liste({ kind, actif, raccourci, onEvenement }: { kind: ListKind; actif:
               )}
               {groupes.length > 0 && libres.length > 0 && <h3 className="mx-5 mb-0.5 mt-6 text-note font-semibold text-brume">Pour les événements</h3>}
               {groupes.map((p, n) => {
-                // toutes ses tâches (avant « Voir plus », la liste peut n'en montrer qu'une partie)
-                const nb = choisies.filter((t) => t.event_id === p.evenement!.id).length
+                const e = p.evenement!
+                const nb = choisies.filter(t => t.event_id === e.id).length
+                const progression = progressions.get(e.id)
+                const anime = p.taches.some(t => barres.includes(t.id) || ranges.includes(t.id))
+                const replie = groupesReplies.includes(e.id) && !anime
                 return (
-                  <div key={`evt:${p.evenement!.id}`} className={`groupe mx-4 overflow-hidden shadow-carte ${n ? 'mt-3' : 'mt-2.5'}`}>
-                    <button
-                      type="button"
-                      onClick={() => (tap(), onEvenement(p.evenement!))}
-                      aria-label={`Ouvrir ${titreCalendrier(p.evenement!)}, ${nb} tâche${nb > 1 ? 's' : ''}`}
-                      className="presse-ligne flex min-h-[52px] w-full items-center gap-2.5 border-b border-trait bg-teinte-doux/40 py-2 pl-4 pr-3 text-left"
-                    >
-                      <EventIcon event={p.evenement!} size={22} />
-                      <span className="min-w-0 flex-1">
-                        <span className="block break-words text-sous font-bold leading-snug text-encre">{titreCalendrier(p.evenement!)}</span>
-                        <span className="block text-mini font-semibold text-teinte-fonce">
-                          {jourCourt(nextOccurrence(p.evenement!))} · {nb} tâche{nb > 1 ? 's' : ''}
+                  <div key={`evt:${e.id}`} className={`groupe mx-4 overflow-hidden shadow-carte ${n ? 'mt-3' : 'mt-2.5'}`}>
+                    <div className={`flex min-h-[52px] items-center gap-1 bg-teinte-doux/40 pr-2 ${replie ? '' : 'border-b border-trait'}`}>
+                      <button type="button" onClick={() => (tap(), onEvenement(e))} aria-label={`Ouvrir ${titreCalendrier(e)}`} className="presse-ligne flex min-h-[52px] min-w-0 flex-1 items-center gap-2.5 py-2 pl-4 pr-1 text-left">
+                        <EventIcon event={e} size={22} />
+                        <span className="min-w-0 flex-1">
+                          <span className="block break-words text-sous font-bold leading-snug text-encre">{titreCalendrier(e)}</span>
+                          <span className="block text-mini font-semibold text-teinte-fonce">
+                            {jourCourt(nextOccurrence(e))} · {nb} restante{nb > 1 ? 's' : ''}
+                            {progression && ` · ${progression.faites}/${progression.total} faites`}
+                          </span>
                         </span>
-                      </span>
-                      <ChevronRight size={17} className="shrink-0 text-teinte-fonce" aria-hidden="true" />
-                    </button>
-                    {p.taches.map((i, k) => ligne(i, k === p.taches.length - 1, true))}
+                        <ChevronRight size={15} className="shrink-0 text-teinte-fonce" aria-hidden="true" />
+                      </button>
+                      <button type="button" onPointerDown={garderLeClavier} disabled={anime} onClick={() => {
+                        select()
+                        setGroupesReplies(g => g.includes(e.id) ? g.filter(x => x !== e.id) : [...g, e.id])
+                      }} aria-expanded={!replie} aria-label={`${replie ? 'Déplier' : 'Replier'} les tâches de ${titreCalendrier(e)}`} className="presse flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-teinte-doux text-teinte-fonce disabled:opacity-50">
+                        <ChevronDown size={18} className={`transition-transform duration-300 motion-reduce:transition-none ${replie ? '-rotate-90' : ''}`} aria-hidden="true" />
+                      </button>
+                    </div>
+                    <Volet ouvert={!replie} className="motion-reduce:transition-none">
+                      {p.taches.map((i, k) => ligne(i, k === p.taches.length - 1, true))}
+                    </Volet>
                   </div>
                 )
               })}
@@ -1622,7 +1738,8 @@ function Liste({ kind, actif, raccourci, onEvenement }: { kind: ListKind; actif:
               const who = members.find((m) => m.id === (tache ? i.assigned_to : i.done_by))
               return (
                 <Ligne key={i.id} partant={partants.includes(i.id)} adieu={adieux.includes(i.id)}>
-                  <button onClick={() => basculer(i)} className="presse-ligne flex w-full items-center gap-3 pl-4 text-left" aria-label={`Décocher ${i.title}`}>
+                  <div className="flex items-center">
+                  <button onClick={() => basculer(i)} className="presse-ligne flex min-w-0 flex-1 items-center gap-3 pl-4 text-left" aria-label={`Décocher ${i.title}`}>
                     <Coche fait />
                     <span className={`flex min-h-[50px] min-w-0 flex-1 items-center gap-2 py-2 pr-3 ${k < doneVisible.length - 1 ? 'border-b border-trait' : ''}`}>
                       <span className="min-w-0 flex-1 text-corps text-pale line-through">{tache ? i.title : lireArticle(i.title).nom}</span>
@@ -1634,6 +1751,10 @@ function Liste({ kind, actif, raccourci, onEvenement }: { kind: ListKind; actif:
                       )}
                     </span>
                   </button>
+                  {tache && editing && (
+                    <button type="button" onClick={() => ouvrirEditionTache(i)} className="presse flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-teinte-fonce" aria-label={`Modifier ${i.title}`}><Pencil size={18} /></button>
+                  )}
+                  </div>
                 </Ligne>
               )
             })}
@@ -1644,6 +1765,34 @@ function Liste({ kind, actif, raccourci, onEvenement }: { kind: ListKind; actif:
       {/* un peu d'air sous le dernier article : la barre des onglets n'en cache aucun (Elisa, 30 nov.) */}
       <div aria-hidden="true" className="h-8" />
       <AuDessus>
+        {actif && tacheEnEdition && (
+          <Sheet title="Modifier la tâche" onClose={() => { if (!editionVerrou.current) setTacheEnEdition(null) }}
+            footer={<Btn neutreDesactive disabled={!editTitre.trim() || editionEnCours} onClick={() => void enregistrerEditionTache()}>{editionEnCours ? 'Enregistrement…' : 'Enregistrer'}</Btn>}>
+            <div className="space-y-4 px-4 pb-4">
+              <label className="block text-sous font-bold">Titre de la tâche
+                <input maxLength={80} value={editTitre} onChange={e => setEditTitre(e.target.value)} disabled={editionEnCours} className="mt-2 h-12 w-full rounded-2xl bg-carte px-3.5 text-corps font-medium outline-none ring-1 ring-trait focus:ring-2 focus:ring-teinte/40" />
+              </label>
+              <div>
+                <p className="mb-2 text-note font-bold text-brume">Pour qui ?</p>
+                <div className="no-bar -mx-4 flex gap-1.5 overflow-x-auto px-4 py-1.5" role="group" aria-label="Pour qui">
+                  <button type="button" disabled={editionEnCours} onPointerDown={garderLeClavier} onClick={() => (select(), setEditTo(null))} aria-pressed={editTo === null} className={`presse flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-sous font-semibold ${editTo === null ? 'bg-teinte text-white' : 'bg-carte text-encre'}`}><Users size={16} /> Tout le monde</button>
+                  {members.map(m => <button key={m.id} type="button" disabled={editionEnCours} onPointerDown={garderLeClavier} onClick={() => (select(), setEditTo(m.id))} aria-pressed={editTo === m.id} className={`presse flex min-h-11 shrink-0 items-center gap-1.5 rounded-full pl-1 pr-3 text-sous font-semibold ${editTo === m.id ? 'bg-teinte text-white' : 'bg-carte text-encre'}`}><Avatar m={m} size={28} /><span className="whitespace-nowrap">{m.id === me.id ? 'Moi' : m.display_name}</span></button>)}
+                </div>
+              </div>
+              {peutLier && (
+                <div>
+                  <p className="mb-2 text-note font-bold text-brume">Pour un événement ? <span className="font-medium">(facultatif)</span></p>
+                  <div className="no-bar -mx-4 flex gap-1.5 overflow-x-auto px-4 py-1.5" role="group" aria-label="Pour un événement">
+                    <button type="button" disabled={editionEnCours} onPointerDown={garderLeClavier} onClick={() => (select(), setEditEvt(null))} aria-pressed={!editEvt} className={`presse min-h-11 shrink-0 whitespace-nowrap rounded-full px-3 text-sous font-semibold ${!editEvt ? 'bg-teinte text-white' : 'bg-carte text-encre'}`}>Aucun</button>
+                    {[...state.events.filter(e => e.id === editEvt && !aVenir.some(x => x.e.id === e.id)).map(e => ({ e, at: nextOccurrence(e) })), ...aVenir].map(({e, at}) => (
+                      <button key={e.id} type="button" disabled={editionEnCours} onPointerDown={garderLeClavier} onClick={() => (select(), setEditEvt(v => v === e.id ? null : e.id))} aria-pressed={editEvt === e.id} className={`presse flex min-h-11 shrink-0 items-center gap-1.5 rounded-full pl-1.5 pr-3 text-sous font-semibold ${editEvt === e.id ? 'bg-teinte text-white' : 'bg-carte text-encre'}`}><EventIcon event={e} size={24}/><span className="whitespace-nowrap">{titreCalendrier(e)}</span><span className={editEvt === e.id ? 'text-white/80' : 'text-brume'}>{jourCourt(at)}</span></button>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          </Sheet>
+        )}
         {/* le mode courses (la revue du 30 nov.) : au magasin, la liste en grand, rayon par rayon, l'écran qui reste
             allumé ; on coche d'un toucher, la barre avance ; à la fin, on vide le panier */}
         {actif && enMagasin && !tache && (() => {

@@ -1229,13 +1229,29 @@ export function createLocalBackend(): Backend {
     async lienTaches() {
       return true
     },
+    async updateTask(id, patch) {
+      for (const f of Object.values(db.families)) {
+        const it = f.items.find((x) => x.id === id && x.kind === 'tache')
+        if (!it) continue
+        if (patch.assigned_to && !f.members.some(m => m.id === patch.assigned_to)) throw new Error('Ce proche n’est plus disponible.')
+        if (patch.event_id && !f.events.some(e => e.id === patch.event_id)) throw new Error('Cet événement n’est plus disponible.')
+        Object.assign(it, patch, { title: patch.title.trim().slice(0, 80) })
+        save()
+        return
+      }
+      throw new Error('Cette tâche n’est plus disponible.')
+    },
     async toggleItem(item, memberId) {
       const f = fam(item.family_id)
       const it = f.items.find((x) => x.id === item.id)
-      if (!it) return
-      it.done = !it.done
+      if (!it) {
+        if (item.kind === 'tache') throw new Error('Cette tâche n’est plus disponible.')
+        return
+      }
+      const avant = it.done
+      it.done = item.kind === 'tache' ? !item.done : !it.done
       it.done_by = it.done ? memberId : null
-      if (it.done && it.kind === 'tache') award(f, memberId, 'mission', 1, 8)
+      if (!avant && it.done && it.kind === 'tache') award(f, memberId, 'mission', 1, 8)
       save()
     },
     async renameItem(id, title) {

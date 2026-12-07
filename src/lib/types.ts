@@ -470,6 +470,7 @@ export interface Backend {
   lienTaches(): Promise<boolean>
   /** La base connaît-elle les rythmes « tous les jours », « un sur deux », « tous les mois » (la colonne repete) ? */
   repetitions(): Promise<boolean>
+  updateTask(id: string, patch: { title: string; assigned_to: string | null; event_id?: string | null }): Promise<void>
   toggleItem(item: ListItem, memberId: string): Promise<void>
   /** Changer le nom d'un article (sa quantité vit dedans : « Lait · 2 »). */
   renameItem(id: string, title: string): Promise<void>
