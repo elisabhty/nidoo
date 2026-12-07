@@ -7,9 +7,11 @@
 // Filmer aussi (Elisa, 29 novembre : « le filmer une vidéo n'est pas dans l'UX de Nidoo ») : le même appareil, le
 // déclencheur devient un bouton d'enregistrement, un anneau montre le temps qui reste, puis la vidéo se rejoue avant
 // de la garder ou de la refaire (MediaRecorder ; le micro est déjà autorisé par la coque, pour les vocaux).
-import { Check, Images, RotateCcw, SwitchCamera, Timer, Volume2, VolumeX, X } from 'lucide-react'
+import { Check, ChevronDown, ChevronUp, Images, RotateCcw, SwitchCamera, Timer, Volume2, VolumeX, X } from 'lucide-react'
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { choc, select, success, tap, warn } from '../lib/haptic'
+import { rectangleCadre } from '../lib/cadre'
+import { prochainRetardateur, secondesRestantes, type Retardateur } from '../lib/appareilPhoto'
 
 /** La photo prise ; « galerie » : la personne préfère sa photothèque ; « natif » : pas de caméra possible ici,
  *  on passe par l'appareil du téléphone ; null : fermé sans photo. */
@@ -67,7 +69,6 @@ export function AppareilHote() {
 
 type Etat = 'allume' | 'pret' | 'refuse' | 'absent' | 'erreur'
 type Face = 'environment' | 'user'
-const RETARDATEURS = [0, 3, 10] as const
 // le cadre et la photo : 3 × 4, en hauteur, comme une photo de téléphone
 const LARGEUR_SUR_HAUTEUR = 3 / 4
 
@@ -81,14 +82,21 @@ function Appareil({ demande, fin }: { demande: Demande; fin: (r: ReponseAppareil
   const occupe = useRef(false)
   const declencheur = useRef<HTMLButtonElement>(null)
   const [etat, setEtat] = useState<Etat>('allume')
+  const [imagePrete, setImagePrete] = useState(false)
   const [face, setFace] = useState<Face>('environment')
+  const [rotationCamera, setRotationCamera] = useState(0)
   const [deuxFaces, setDeuxFaces] = useState(true)
   const [zooms, setZooms] = useState<number[]>([])
   const [zoom, setZoom] = useState(1)
   const [zoomNatif, setZoomNatif] = useState(false)
-  const [retardateur, setRetardateur] = useState<(typeof RETARDATEURS)[number]>(0)
+  const [zoomEnCours, setZoomEnCours] = useState(false)
+  const zoomVerrou = useRef(false)
+  const zoomMinuteur = useRef<number | null>(null)
+  const [consigneRepliee, setConsigneRepliee] = useState(false)
+  const [retardateur, setRetardateur] = useState<Retardateur>(0)
   const [compte, setCompte] = useState<number | null>(null)
   const [eclair, setEclair] = useState(0)
+  const [captureEnCours, setCaptureEnCours] = useState(false)
   const [photo, setPhoto] = useState<{ blob: Blob; url: string } | null>(null)
   // filmer : l'enregistrement en cours (les secondes écoulées), puis la vidéo prise
   const enregistreur = useRef<MediaRecorder | null>(null)
@@ -107,14 +115,9 @@ function Appareil({ demande, fin }: { demande: Demande; fin: (r: ReponseAppareil
   // est ce qui est enregistré, et la vidéo se rejoue sans bords noirs (Elisa, 29 nov.)
   const [forme, setForme] = useState(9 / 16)
   const pris = photo ?? clip
-  // ce qu'on vient de régler, dit sur l'image un court instant (« Retardateur : 3 secondes »)
-  const [annonce, setAnnonce] = useState<{ n: number; texte: string } | null>(null)
-  useEffect(() => {
-    if (!annonce) return
-    const t = window.setTimeout(() => setAnnonce(null), 1500)
-    return () => window.clearTimeout(t)
-  }, [annonce])
   const minuteur = useRef<number | null>(null)
+  const demandeFlux = useRef(0)
+  const focusMinuteur = useRef<number | null>(null)
   // la caméra en cours, pour la rallumer au retour dans l'appli
   const faceRef = useRef<Face>(face)
   faceRef.current = face
@@ -125,8 +128,15 @@ function Appareil({ demande, fin }: { demande: Demande; fin: (r: ReponseAppareil
   }
 
   const demarrer = async (f: Face) => {
+    const generation = ++demandeFlux.current
+    annulerCompte()
+    if (focusMinuteur.current !== null) window.clearTimeout(focusMinuteur.current)
+    if (zoomMinuteur.current !== null) window.clearTimeout(zoomMinuteur.current)
+    zoomVerrou.current = false
+    setZoomEnCours(false)
     arreter()
     setEtat('allume')
+    setImagePrete(false)
     setZooms([])
     setZoom(1)
     try {
@@ -135,10 +145,10 @@ function Appareil({ demande, fin }: { demande: Demande; fin: (r: ReponseAppareil
         audio: filmer,
         video: filmer ? { facingMode: { ideal: f }, width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 } } : { facingMode: { ideal: f }, width: { ideal: 1920 }, height: { ideal: 1440 } },
       })
-      if (!vivant.current) return s.getTracks().forEach((t) => t.stop())
+      if (!vivant.current || generation !== demandeFlux.current) return s.getTracks().forEach((t) => t.stop())
       flux.current = s
       const piste = s.getVideoTracks()[0]
-      piste?.addEventListener('ended', () => vivant.current && document.visibilityState === 'visible' && void demarrer(f))
+      piste?.addEventListener('ended', () => vivant.current && flux.current === s && document.visibilityState === 'visible' && void demarrer(f))
       const v = video.current
       if (v) {
         if (filmer) {
@@ -148,22 +158,24 @@ function Appareil({ demande, fin }: { demande: Demande; fin: (r: ReponseAppareil
         }
         v.srcObject = s
         await v.play().catch(() => undefined)
+        if (vivant.current && generation === demandeFlux.current && v.readyState >= 2) setImagePrete(true)
       }
+      if (!vivant.current || generation !== demandeFlux.current) return
       // le zoom : celui de la caméra quand elle le permet, sinon un recadrage (le cadre et la photo restent fidèles)
       const cap = (piste?.getCapabilities?.() ?? {}) as { zoom?: { min: number; max: number } }
-      const natif = !!cap.zoom && cap.zoom.max >= 2
+      const natif = !!cap.zoom && cap.zoom.min <= 1 && cap.zoom.max >= 2
       setZoomNatif(natif)
       // en vidéo, seul le zoom de la caméra compte (un recadrage ne se verrait pas dans le film)
       setZooms(f === 'environment' && (natif || !filmer) ? [1, 2] : [])
       // y a-t-il une autre caméra ? (un ordinateur n'en a souvent qu'une)
       navigator.mediaDevices
         .enumerateDevices()
-        .then((d) => vivant.current && setDeuxFaces(d.filter((x) => x.kind === 'videoinput').length > 1))
+        .then((d) => vivant.current && generation === demandeFlux.current && setDeuxFaces(d.filter((x) => x.kind === 'videoinput').length > 1))
         .catch(() => undefined)
       setEtat('pret')
-      window.setTimeout(() => declencheur.current?.focus({ preventScroll: true }), 50)
+      focusMinuteur.current = window.setTimeout(() => declencheur.current?.focus({ preventScroll: true }), 50)
     } catch (e) {
-      if (!vivant.current) return
+      if (!vivant.current || generation !== demandeFlux.current) return
       const nom = (e as { name?: string })?.name
       warn()
       setEtat(nom === 'NotAllowedError' || nom === 'SecurityError' ? 'refuse' : nom === 'NotFoundError' || nom === 'OverconstrainedError' || nom === 'NotReadableError' ? 'absent' : 'erreur')
@@ -176,15 +188,22 @@ function Appareil({ demande, fin }: { demande: Demande; fin: (r: ReponseAppareil
     // de retour dans l'appli : la caméra a pu être coupée par iOS, on la rallume
     const retour = () => {
       // l'appli passe derrière pendant qu'on filme : la vidéo s'arrête là, elle est gardée
-      if (document.visibilityState !== 'visible') return void (enregistreur.current?.state === 'recording' && enregistreur.current.stop())
+      if (document.visibilityState !== 'visible') {
+        annulerCompte()
+        if (enregistreur.current?.state === 'recording') enregistreur.current.stop()
+        return
+      }
       const piste = flux.current?.getVideoTracks()[0]
       if (!piste || piste.readyState === 'ended') void demarrer(faceRef.current)
     }
     document.addEventListener('visibilitychange', retour)
     return () => {
       vivant.current = false
+      demandeFlux.current++
+      if (focusMinuteur.current !== null) window.clearTimeout(focusMinuteur.current)
+      if (zoomMinuteur.current !== null) window.clearTimeout(zoomMinuteur.current)
       document.removeEventListener('visibilitychange', retour)
-      if (minuteur.current) window.clearInterval(minuteur.current)
+      if (minuteur.current !== null) window.clearInterval(minuteur.current)
       if (enregistreur.current?.state === 'recording') {
         enregistreur.current.ondataavailable = null
         enregistreur.current.onstop = null
@@ -229,44 +248,81 @@ function Appareil({ demande, fin }: { demande: Demande; fin: (r: ReponseAppareil
   }
 
   const retourner = () => {
-    if (etat === 'allume') return
+    if (etat !== 'pret' || minuteur.current !== null || occupe.current || zoomVerrou.current) return
     select()
     const f: Face = face === 'environment' ? 'user' : 'environment'
     setFace(f)
+    setRotationCamera((n) => n + 1)
     void demarrer(f)
   }
 
   const choisirZoom = async (z: number) => {
+    if (z === zoom || zoomVerrou.current || occupe.current || minuteur.current !== null) return
     select()
-    setZoom(z)
+    zoomVerrou.current = true
+    setZoomEnCours(true)
     const piste = flux.current?.getVideoTracks()[0]
-    if (zoomNatif && piste) await piste.applyConstraints({ advanced: [{ zoom: z } as MediaTrackConstraintSet] }).catch(() => setZoomNatif(false))
+    const generation = demandeFlux.current
+    const courant = () => vivant.current && generation === demandeFlux.current
+    let numerique = !zoomNatif
+    if (zoomNatif && piste) {
+      try {
+        await piste.applyConstraints({ advanced: [{ zoom: z } as MediaTrackConstraintSet] })
+        // Certains navigateurs ignorent les contraintes avancées sans les refuser.
+        const effectif = (piste.getSettings() as MediaTrackSettings & { zoom?: number }).zoom
+        if (effectif !== undefined && Math.abs(effectif - z) > 0.05) throw new Error('zoom')
+      } catch {
+        if (!courant()) return
+        if (filmer) {
+          zoomVerrou.current = false
+          setZoomEnCours(false)
+          return
+        }
+        // Ne pas superposer un recadrage numérique à un zoom optique déjà appliqué.
+        try {
+          await piste.applyConstraints({ advanced: [{ zoom: 1 } as MediaTrackConstraintSet] })
+          const effectif = (piste.getSettings() as MediaTrackSettings & { zoom?: number }).zoom
+          if (effectif !== undefined && Math.abs(effectif - 1) > 0.05) throw new Error('zoom')
+        } catch {
+          if (courant()) {
+            zoomVerrou.current = false
+            setZoomEnCours(false)
+          }
+          return
+        }
+        numerique = true
+      }
+    }
+    if (!courant()) return
+    setZoomNatif(!numerique)
+    setZoom(z)
+    // Le cadrage enregistré doit être le cadrage visible, pas un état intermédiaire de l'animation.
+    zoomMinuteur.current = window.setTimeout(() => {
+      zoomMinuteur.current = null
+      zoomVerrou.current = false
+      setZoomEnCours(false)
+    }, numerique && !window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 260 : 0)
   }
 
   // ce qu'on voit dans le cadre, rien de plus : le milieu de l'image en 3 × 4 (et recadré si zoom sans la caméra)
   const capturer = async () => {
     const v = video.current
-    if (!v || !v.videoWidth || occupe.current) return
+    if (!v || !v.videoWidth || v.readyState < 2 || occupe.current || zoomVerrou.current || document.visibilityState !== 'visible') return
     occupe.current = true
-    choc()
-    setEclair((x) => x + 1)
+    setCaptureEnCours(true)
+    const generation = demandeFlux.current
     const vw = v.videoWidth
     const vh = v.videoHeight
-    let sw = vw
-    let sh = vh
-    if (vw / vh > LARGEUR_SUR_HAUTEUR) sw = Math.round(vh * LARGEUR_SUR_HAUTEUR)
-    else sh = Math.round(vw / LARGEUR_SUR_HAUTEUR)
-    const z = zoomNatif ? 1 : zoom
-    const cw = Math.round(sw / z)
-    const ch = Math.round(sh / z)
-    const sx = Math.round((vw - cw) / 2)
-    const sy = Math.round((vh - ch) / 2)
+    const { sx, sy, sw, sh } = rectangleCadre(vw, vh, LARGEUR_SUR_HAUTEUR, { z: zoomNatif ? 1 : zoom, x: 0, y: 0 })
+    const cw = Math.max(1, Math.round(sw))
+    const ch = Math.max(1, Math.round(sh))
     const c = document.createElement('canvas')
     c.width = cw
     c.height = ch
     const ctx = c.getContext('2d')
     if (!ctx) {
       occupe.current = false
+      setCaptureEnCours(false)
       return
     }
     // la caméra de face : la photo comme dans le miroir, telle qu'on s'est vu
@@ -274,11 +330,19 @@ function Appareil({ demande, fin }: { demande: Demande; fin: (r: ReponseAppareil
       ctx.translate(cw, 0)
       ctx.scale(-1, 1)
     }
-    ctx.drawImage(v, sx, sy, cw, ch, 0, 0, cw, ch)
-    const blob = await new Promise<Blob | null>((r) => c.toBlob(r, 'image/jpeg', 0.92))
-    occupe.current = false
-    if (!blob || !vivant.current) return
-    setPhoto({ blob, url: URL.createObjectURL(blob) })
+    try {
+      ctx.drawImage(v, sx, sy, sw, sh, 0, 0, cw, ch)
+      choc()
+      setEclair((x) => x + 1)
+      const blob = await new Promise<Blob | null>((r) => c.toBlob(r, 'image/jpeg', 0.92))
+      if (!blob || !vivant.current || generation !== demandeFlux.current) return
+      setPhoto({ blob, url: URL.createObjectURL(blob) })
+    } catch {
+      // Une image peut devenir indisponible pendant le passage en arrière-plan.
+    } finally {
+      occupe.current = false
+      if (vivant.current) setCaptureEnCours(false)
+    }
   }
 
   const lancerFilm = () => {
@@ -328,37 +392,43 @@ function Appareil({ demande, fin }: { demande: Demande; fin: (r: ReponseAppareil
   }
 
   const annulerCompte = () => {
-    if (minuteur.current) window.clearInterval(minuteur.current)
+    if (minuteur.current !== null) window.clearInterval(minuteur.current)
     minuteur.current = null
     setCompte(null)
   }
 
   const declencher = () => {
-    if (etat !== 'pret' || pris) return
+    if (etat !== 'pret' || pris || occupe.current || zoomVerrou.current) return
     if (enregistre) return arreterFilm()
-    if (compte !== null) {
+    if (minuteur.current !== null) {
       select()
       return annulerCompte()
     }
+    if (!imagePrete) return
     const partir = () => (filmer ? lancerFilm() : void capturer())
     if (!retardateur) return partir()
     tap()
-    let reste: number = retardateur
-    setCompte(reste)
+    const echeance = Date.now() + retardateur * 1000
+    let precedent: number = retardateur
+    setCompte(precedent)
     minuteur.current = window.setInterval(() => {
-      reste -= 1
-      if (reste <= 0) {
+      if (document.visibilityState !== 'visible') return annulerCompte()
+      const reste = secondesRestantes(echeance, Date.now())
+      if (reste === precedent) return
+      precedent = reste
+      if (reste === 0) {
         annulerCompte()
         partir()
       } else {
         tap()
         setCompte(reste)
       }
-    }, 1000)
+    }, 100)
   }
 
   const reprendre = () => {
     tap()
+    setEclair(0)
     setPhoto(null)
     setClip(null)
     setGele(false)
@@ -410,14 +480,13 @@ function Appareil({ demande, fin }: { demande: Demande; fin: (r: ReponseAppareil
                 return annulerCompte()
               }
               select()
-              const suivant = RETARDATEURS[(RETARDATEURS.indexOf(retardateur) + 1) % RETARDATEURS.length]
-              setRetardateur(suivant)
-              setAnnonce({ n: Date.now(), texte: suivant ? `Retardateur : ${suivant} secondes` : 'Retardateur coupé' })
+              setRetardateur(prochainRetardateur(retardateur))
             }}
-            className={`presse flex h-11 w-11 shrink-0 items-center justify-center rounded-full shadow-carte transition-colors ${retardateur ? 'bg-teinte text-white' : 'bg-carte text-encre'}`}
+            className={`presse flex h-11 w-11 shrink-0 flex-col items-center justify-center gap-0.5 rounded-full shadow-carte transition-colors motion-reduce:transition-none ${retardateur ? 'bg-teinte text-white' : 'bg-carte text-encre'}`}
             aria-label={compte !== null ? 'Arrêter le compte à rebours' : retardateur ? `Retardateur : ${retardateur} secondes. Toucher pour changer` : 'Retardateur : coupé. Toucher pour le régler'}
           >
-            {tempsRetardateur ? <span className="text-note font-extrabold leading-none">{tempsRetardateur}</span> : <Timer size={20} strokeWidth={2.4} />}
+            <Timer size={17} strokeWidth={2.4} aria-hidden="true" />
+            <span className="text-[10px] font-extrabold leading-none tabular-nums">{tempsRetardateur ?? 'Off'}</span>
           </button>
         ) : (
           <span className="w-11 shrink-0" aria-hidden="true" />
@@ -433,8 +502,10 @@ function Appareil({ demande, fin }: { demande: Demande; fin: (r: ReponseAppareil
             playsInline
             muted
             autoPlay
+            onLoadedData={() => setImagePrete(true)}
+            onPlaying={() => setImagePrete(true)}
             aria-hidden="true"
-            className={`absolute inset-0 h-full w-full object-cover transition-[opacity,filter] duration-300 ${ilFautDeLaLumiere ? 'opacity-0' : 'opacity-100'}`}
+            className={`absolute inset-0 h-full w-full object-cover transition-[opacity,filter,transform] duration-[220ms] ease-out motion-reduce:transition-none ${ilFautDeLaLumiere ? 'opacity-0' : 'opacity-100'}`}
             style={{ transform: `${face === 'user' ? 'scaleX(-1) ' : ''}scale(${zoomNatif ? 1 : zoom})` }}
           />
           <canvas
@@ -452,19 +523,24 @@ function Appareil({ demande, fin }: { demande: Demande; fin: (r: ReponseAppareil
             </p>
           )}
 
-          {/* ce qu'on photographie, posé sur l'image */}
-          {consigne && etat === 'pret' && !enregistre && !clip && (
-            <p className="absolute left-1/2 top-3 flex max-w-[88%] -translate-x-1/2 items-center gap-1.5 rounded-full bg-black/40 px-3.5 py-1.5 text-note font-semibold text-white backdrop-blur-md">
-              <span aria-hidden="true">📸</span>
-              <span className="truncate">{consigne}</span>
-            </p>
+          {/* La consigne reste accessible, mais on peut la réduire à un petit bouton pour cadrer. */}
+          {consigne && etat === 'pret' && !enregistre && !clip && compte === null && (
+            <div className="pointer-events-none absolute inset-x-3 top-3 flex justify-center">
+            <button
+              type="button"
+              onClick={() => (select(), setConsigneRepliee((r) => !r))}
+              aria-expanded={!consigneRepliee}
+              aria-label={consigneRepliee ? `Afficher la consigne : ${consigne}` : `Replier la consigne : ${consigne}`}
+              className="presse pointer-events-auto flex min-h-11 max-w-full items-center gap-1.5 rounded-[22px] bg-black/55 px-3.5 py-2 text-left text-note font-semibold text-white backdrop-blur-md"
+            >
+              <span aria-hidden="true" className="shrink-0">📸</span>
+              <span className="min-w-0 leading-snug">{consigneRepliee ? 'Consigne' : consigne}</span>
+              {consigneRepliee ? <ChevronDown size={15} className="shrink-0" /> : <ChevronUp size={15} className="shrink-0" />}
+            </button>
+            </div>
           )}
 
-          {annonce && etat === 'pret' && compte === null && (
-            <p key={annonce.n} role="status" className="appareil-annonce absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded-full bg-black/45 px-4 py-2 text-sous font-bold text-white backdrop-blur-md">
-              {annonce.texte}
-            </p>
-          )}
+          <span role="status" className="sr-only">{retardateur ? `Retardateur : ${retardateur} secondes` : 'Retardateur coupé'}</span>
 
           {ilFautDeLaLumiere && (
             <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 text-white">
@@ -514,13 +590,15 @@ function Appareil({ demande, fin }: { demande: Demande; fin: (r: ReponseAppareil
 
           {/* 1× · 2× */}
           {etat === 'pret' && zooms.length > 1 && compte === null && !enregistre && !clip && (
-            <div className="absolute bottom-3 left-1/2 flex -translate-x-1/2 gap-1 rounded-full bg-black/35 p-1 backdrop-blur-md" role="group" aria-label="Zoom">
+            <div className="appareil-zoom absolute bottom-3 left-1/2 flex -translate-x-1/2 gap-1 rounded-full bg-black/55 p-1 backdrop-blur-md" role="group" aria-label="Zoom">
+              <span aria-hidden="true" className="pointer-events-none absolute left-1 top-1 h-11 w-11 rounded-full bg-white shadow-sm transition-transform duration-[220ms] ease-out motion-reduce:transition-none" style={{ transform: `translateX(${zooms.indexOf(zoom) * 48}px)` }} />
               {zooms.map((z) => (
                 <button
                   key={z}
                   onClick={() => void choisirZoom(z)}
+                  disabled={zoomEnCours || captureEnCours}
                   aria-pressed={zoom === z}
-                  className={`presse cible flex h-9 min-w-9 items-center justify-center rounded-full px-2 text-note font-bold transition-colors ${zoom === z ? 'bg-white text-encre' : 'text-white'}`}
+                  className={`relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-note font-bold transition-colors motion-reduce:transition-none ${zoom === z ? 'text-encre' : 'text-white'}`}
                 >
                   {z}×
                 </button>
@@ -530,16 +608,14 @@ function Appareil({ demande, fin }: { demande: Demande; fin: (r: ReponseAppareil
 
           {/* le retardateur : le compte à rebours, en grand */}
           {compte !== null && (
-            <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/15" aria-live="assertive">
-              <span key={compte} className="anim-pop font-rond text-[120px] font-extrabold leading-none text-white [text-shadow:0_4px_24px_rgba(0,0,0,0.35)]">
+            <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center bg-black/20" role="timer" aria-live="polite">
+              <span key={compte} className="appareil-compte flex h-24 w-24 items-center justify-center rounded-full bg-black/50 font-rond text-[64px] font-extrabold leading-none tabular-nums text-white backdrop-blur-md">
                 {compte}
               </span>
               <span className="mt-2 rounded-full bg-black/35 px-3.5 py-1.5 text-sous font-semibold text-white backdrop-blur-md">{compte === 1 ? 'Souriez !' : 'Tout le monde dans le cadre'}</span>
             </div>
           )}
 
-          {/* le petit éclair blanc du déclic */}
-          {eclair > 0 && <span key={eclair} className="appareil-eclair pointer-events-none absolute inset-0 bg-white" aria-hidden="true" />}
         </div>
 
         {/* la vidéo prise : elle se rejoue en boucle dans le cadre ; un toucher sur le haut-parleur met le son */}
@@ -554,6 +630,8 @@ function Appareil({ demande, fin }: { demande: Demande; fin: (r: ReponseAppareil
           </figure>
           </div>
         )}
+        {/* Au-dessus du viseur ET du tirage, afin que l'éclair ne soit pas coupé par le changement d'état. */}
+        {eclair > 0 && <span key={eclair} className="appareil-eclair pointer-events-none absolute inset-0 z-10 rounded-[30px] bg-white" aria-hidden="true" />}
       </div>
 
       {/* en bas : la photothèque, le déclencheur, la caméra de face ; ou, la photo prise, la garder ou la reprendre */}
@@ -570,7 +648,7 @@ function Appareil({ demande, fin }: { demande: Demande; fin: (r: ReponseAppareil
         <div className={`grid min-h-0 flex-1 grid-cols-3 items-center px-6 py-3 ${fautVoirAilleurs ? 'invisible' : ''}`}>
           <div className="flex justify-start">
             {galerie && (
-              <button onClick={() => (tap(), fin('galerie'))} disabled={compte !== null || enregistre} className="presse flex w-[76px] flex-col items-center gap-1.5 disabled:opacity-40">
+              <button onClick={() => (tap(), fin('galerie'))} disabled={compte !== null || enregistre || captureEnCours} className="presse flex w-[76px] flex-col items-center gap-1.5 disabled:opacity-40">
                 <span className="flex h-[52px] w-[52px] items-center justify-center rounded-[17px] bg-carte text-teinte shadow-carte">
                   <Images size={22} strokeWidth={2.3} />
                 </span>
@@ -583,7 +661,7 @@ function Appareil({ demande, fin }: { demande: Demande; fin: (r: ReponseAppareil
               ref={declencheur}
               data-calme
               onClick={declencher}
-              disabled={etat !== 'pret'}
+              disabled={etat !== 'pret' || (!imagePrete && compte === null && !enregistre) || zoomEnCours || captureEnCours}
               aria-label={
                 compte !== null
                   ? 'Annuler le retardateur'
@@ -605,7 +683,7 @@ function Appareil({ demande, fin }: { demande: Demande; fin: (r: ReponseAppareil
                 style={
                   enregistre
                     ? { width: 30, height: 30, borderRadius: 9, background: '#FF5C8A' }
-                    : { width: 66, height: 66, borderRadius: 999, background: filmer ? 'linear-gradient(140deg, #FF86A8 0%, #F0507F 100%)' : 'linear-gradient(140deg, #8E6CF0 0%, #6646CC 100%)' }
+                    : { width: 66, height: 66, borderRadius: 999, background: compte !== null ? '#B63855' : filmer ? 'linear-gradient(140deg, #FF86A8 0%, #F0507F 100%)' : 'linear-gradient(140deg, #8E6CF0 0%, #6646CC 100%)' }
                 }
               >
                 {compte !== null && <X size={28} strokeWidth={2.8} />}
@@ -614,9 +692,9 @@ function Appareil({ demande, fin }: { demande: Demande; fin: (r: ReponseAppareil
           </div>
           <div className="flex justify-end">
             {deuxFaces && (
-              <button onClick={retourner} disabled={etat !== 'pret' || compte !== null || enregistre} className="presse flex w-[76px] flex-col items-center gap-1.5 disabled:opacity-40" aria-label={face === 'environment' ? 'Passer à la caméra de face' : 'Passer à la caméra de dos'}>
+              <button onClick={retourner} disabled={etat !== 'pret' || compte !== null || enregistre || zoomEnCours || captureEnCours} className="presse flex w-[76px] flex-col items-center gap-1.5 disabled:opacity-40" aria-label={face === 'environment' ? 'Passer à la caméra de face' : 'Passer à la caméra de dos'}>
                 <span className="flex h-[52px] w-[52px] items-center justify-center rounded-full bg-carte text-teinte shadow-carte">
-                  <SwitchCamera key={face} size={22} strokeWidth={2.3} className="appareil-tourne" />
+                  <SwitchCamera key={rotationCamera} size={22} strokeWidth={2.3} className={rotationCamera ? "appareil-tourne" : undefined} />
                 </span>
                 <span className="text-legende font-semibold text-brume" aria-hidden="true">Retourner</span>
               </button>
