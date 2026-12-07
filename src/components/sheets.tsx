@@ -23,7 +23,7 @@ import { MAX_STICKERS } from '../lib/stickers'
 import { EcranPanda } from './victoire'
 import { CadreCanvas, CadreRow, FilterRow, nouveauSticker, StickerStage, StickerImg, StickerTray } from './stickers'
 import { vignettesCadres } from '../lib/cadres'
-import { compressImage, dateEvenementAffichee, errorText, finDe, isToday, joursEnPlus, occursOn, repeteDe, REPETITIONS, rythme, timeLabel, todayKey } from '../lib/util'
+import { compressImage, dateEvenementAffichee, errorText, finDe, isToday, joursAvantDate, joursEnPlus, libelleCompteAReboursAnniversaire, occursOn, repeteDe, REPETITIONS, rythme, timeLabel, todayKey } from '../lib/util'
 import { useRepetitions } from '../lib/repeter'
 import { ajouterAuCalendrier, titreCalendrier } from '../lib/calendrier'
 import { etatDirect, retirerRendezVous, suivreRendezVous } from '../lib/direct'
@@ -1381,6 +1381,12 @@ function ActionEvt({ icone: I, label, onClick }: { icone: typeof CalendarPlus; l
   )
 }
 
+export function BadgeCompteARebours({ at, reference }: { at: Date; reference?: Date }) {
+  const label = libelleCompteAReboursAnniversaire(at, reference)
+  if (!label) return null
+  return <span className={`inline-flex w-fit items-center rounded-full px-2.5 py-0.5 text-note font-semibold ${label.startsWith('Aujourd’hui') ? 'bg-teinte text-white' : 'bg-teinte-doux text-teinte-fonce'}`}>{label}</span>
+}
+
 export function EventDetailSheet({ event, at: choisie, onClose }: { event: FamEvent; at?: Date; onClose: () => void }) {
   const { state, run, toast, api } = useHome()
   const ev = state.events.find((x) => x.id === event.id) ?? event // la version à jour, après une modification
@@ -1443,9 +1449,9 @@ export function EventDetailSheet({ event, at: choisie, onClose }: { event: FamEv
   d0.setHours(0, 0, 0, 0)
   // la date en court (Elisa, 3 déc. : « Du 31 déc. 2026 au 22 janv. 2027 ») ; un seul jour garde son nom
   const quand = quandCourt(at, fin, { plusieurs: joursEnPlus(ev) > 0, journee: ev.all_day })
-  const diff = Math.round((new Date(at.getFullYear(), at.getMonth(), at.getDate()).getTime() - d0.getTime()) / 86400000)
+  const diff = joursAvantDate(at, d0)
   const birthday = ev.kind === 'anniversaire'
-  const soon = diff < 0 ? fin < d0 ? 'Passé' : 'En ce moment' : diff === 0 ? (birthday ? 'C’est aujourd’hui !' : 'Aujourd’hui') : diff === 1 ? 'Demain' : diff <= 60 ? `Dans ${diff} jours` : null
+  const soon = diff < 0 ? fin < d0 ? 'Passé' : 'En ce moment' : birthday ? libelleCompteAReboursAnniversaire(at, d0) : diff === 0 ? 'Aujourd’hui' : diff === 1 ? 'Demain' : diff <= 60 ? `Dans ${diff} jours` : null
   if (modif && peutModifier) return <EventSheet event={ev} onClose={() => setModif(false)} />
   // « Dupliquer » : la même fiche, à enregistrer comme un nouvel événement (avec ses choses à préparer)
   if (copie) return <EventSheet modele={ev} prep0={taches.map((t) => t.title)} onClose={() => setCopie(false)} />
@@ -1525,7 +1531,7 @@ export function EventDetailSheet({ event, at: choisie, onClose }: { event: FamEv
         <div className="min-w-0 flex-1">
           {(soon || repeteDe(ev)) && (
             <div className="mb-1.5 flex flex-wrap gap-1.5 text-legende font-bold">
-              {soon && <span className="rounded-full bg-white/80 px-2.5 py-1 text-teinte-fonce">{soon}</span>}
+              {soon && (birthday && diff >= 0 ? <BadgeCompteARebours at={at} reference={d0} /> : <span className="rounded-full bg-white/80 px-2.5 py-1 text-teinte-fonce">{soon}</span>)}
               {repeteDe(ev) && (
                 <span className="flex items-center gap-1 rounded-full bg-white/60 px-2.5 py-1 text-brume">
                   <Repeat size={12} strokeWidth={2.6} aria-hidden="true" /> {repeteDe(ev) === 'annee' ? 'Chaque année' : rythme(ev, at)}

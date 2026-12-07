@@ -64,3 +64,9 @@ test('hors ligne : rien ne bouge', async () => {
   assert.equal(await synchroniserNaissance(compte(null, { panne: true })), false)
   assert.equal(naissanceProfil(), '03-12')
 })
+
+test('un 29 février enregistré hors année bissextile garde sa date originale', async () => {
+  const { dateAnniv, mmjjDe } = await loadTs('src/lib/naissance.ts')
+  assert.equal(mmjjDe(dateAnniv('02-29', 2026)), '02-29')
+  assert.equal(mmjjDe(dateAnniv('12-25', 2026)), '12-25')
+})

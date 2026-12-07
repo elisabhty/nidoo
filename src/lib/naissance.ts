@@ -41,8 +41,7 @@ export async function ajouterNaissance(api: Backend, familyId: string, me: Membe
   }
   enCours = true
   try {
-    const [mm, jj] = mmjj.split('-').map(Number)
-    const d = new Date(new Date().getFullYear(), mm - 1, jj, 9)
+    const d = dateAnniv(mmjj)
     await api.addEvent(familyId, me.id, { title: me.display_name, kind: 'anniversaire', starts_at: d.toISOString(), all_day: true, yearly: true, members: [me.id] })
     retenirNaissance(null)
     retenirProfil(mmjj)
@@ -110,9 +109,11 @@ export function retenirProfil(mmjj: string | null) {
 const pad = (n: number) => String(n).padStart(2, '0')
 /** « 03-12 » d'une date (l'heure locale). */
 export const mmjjDe = (d: Date) => `${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
-/** Le jour de l'anniversaire cette année, à 9 h (comme les anniversaires de l'agenda). */
+/** Date d’ancrage de l’anniversaire annuel, à 9 h ; le 29 février reste dans une année bissextile. */
 export const dateAnniv = (mmjj: string, annee = new Date().getFullYear()) => {
   const [mm, jj] = mmjj.split('-').map(Number)
+  // Garder le 29 février dans l’événement annuel même si l’année de saisie n’est pas bissextile.
+  if (mm === 2 && jj === 29 && new Date(annee, 2, 0).getDate() !== 29) annee = 2024
   return new Date(annee, mm - 1, jj, 9)
 }
 /** « 12 mars » */

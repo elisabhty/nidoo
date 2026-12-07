@@ -8,7 +8,7 @@ import { RecetteSheet, RecettesPage } from '../components/recettes'
 import { MemberStack } from '../components/folder'
 import { IconeArticle } from '../components/iconeArticle'
 import { LieuEvt } from '../components/iconeEndroit'
-import { EventDetailSheet, EventSheet, EventIcon } from '../components/sheets'
+import { BadgeCompteARebours, EventDetailSheet, EventSheet, EventIcon } from '../components/sheets'
 import { Art, AuDessus, Avatar, Btn, choisir, montrerDans, Nombre, Rond, Screen, Segments, Sheet, Vide, Volet } from '../components/ui'
 import { Dictee, entendu, type Reconnaissance } from '../lib/dictee'
 import { choc, select, success, tap, warn } from '../lib/haptic'
@@ -218,6 +218,7 @@ function JoursAgenda({ jours: tous, onOpen, onAdd, refs, className = '', sansPas
                         {repeteDe(e) && repeteDe(e) !== 'annee' ? ` · ${rythme(e, at)?.toLowerCase()}` : repeteDe(e) === 'annee' && e.kind !== 'anniversaire' ? ' · chaque année' : ''}
                         {!e.lieu && e.description ? ` · ${e.description}` : ''}
                       </span>
+                      {e.kind === 'anniversaire' && <BadgeCompteARebours at={at} />}
                       {e.lieu && <LieuEvt lieu={e.lieu} endroits={state.endroits} />}
                     </span>
                     {!!e.members?.length && <MemberStack ids={e.members} size={24} max={3} />}
@@ -1939,11 +1940,13 @@ export default function Organize() {
                                       const r = rythme(e, at)
                                       const rep = repeteDe(e)
                                       const heure = e.all_day ? '' : timeLabel(at)
-                                      const quand = k > 0 ? heure || (e.kind === 'anniversaire' ? '' : 'Toute la journée') : [at < start ? 'En ce moment' : dayLabel(at), heure].filter(Boolean).join(' · ')
+                                      if (e.kind === 'anniversaire') return [at.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }), rep === 'annee' ? 'chaque année' : ''].filter(Boolean).join(' · ')
+                                      const quand = k > 0 ? heure || 'Toute la journée' : [at < start ? 'En ce moment' : dayLabel(at), heure].filter(Boolean).join(' · ')
                                       const t = rep && rep !== 'annee' ? [quand, r].filter(Boolean).join(' · ') : r ? (at < start ? `En ce moment · ${r}` : r) : [quand, e.yearly ? 'chaque année' : ''].filter(Boolean).join(' · ')
                                       return t.charAt(0).toUpperCase() + t.slice(1)
                                     })()}
                                   </span>
+                                  {e.kind === 'anniversaire' && <BadgeCompteARebours at={at} reference={start} />}
                                   {/* le lieu et les préparatifs sur une même ligne quand ils tiennent, sinon l'un sous l'autre */}
                                   {(e.lieu || prep) && (
                                     <span className="flex flex-wrap items-start gap-x-3">
