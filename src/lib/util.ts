@@ -62,8 +62,10 @@ export function nextOccurrence(e: Quand | string, yearly = false, from = new Dat
   const r = repeteDe(q)
   const encore = (n: Date) => plusJours(minuit(n), duree) >= jour // cette fois-là touche encore aujourd'hui
   if (r === 'annee') {
-    let n = new Date(jour.getFullYear(), d.getMonth(), d.getDate(), d.getHours(), d.getMinutes())
-    if (!encore(n)) n = new Date(jour.getFullYear() + 1, d.getMonth(), d.getDate(), d.getHours(), d.getMinutes())
+    // Le 29 février revient le 28 les années non bissextiles, sans perdre le 29 d’origine.
+    const le = (a: number) => new Date(a, d.getMonth(), Math.min(d.getDate(), new Date(a, d.getMonth() + 1, 0).getDate()), d.getHours(), d.getMinutes())
+    let n = le(jour.getFullYear())
+    if (!encore(n)) n = le(jour.getFullYear() + 1)
     return n
   }
   if (minuit(d) >= jour || !r) return d
@@ -120,6 +122,19 @@ export function rythme(e: Quand, at: Date): string | null {
   const fin = finDe(e, at)
   const memeMois = fin.getMonth() === at.getMonth()
   return `Du ${at.toLocaleDateString('fr-FR', memeMois ? { day: 'numeric' } : { day: 'numeric', month: 'long' })} au ${fin.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}`
+}
+
+/** Jours civils locaux : ni l’heure ni le passage à l’heure d’été ne changent le compte. */
+export function joursAvantDate(date: Date, reference = new Date()): number {
+  const jour = (d: Date) => Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())
+  return (jour(date) - jour(reference)) / 86400000
+}
+
+/** Pour l’occurrence réellement montrée (pas le prochain anniversaire si l’on consulte une date passée). */
+export function libelleCompteAReboursAnniversaire(date: Date, reference = new Date()): string | null {
+  const jours = joursAvantDate(date, reference)
+  if (!Number.isFinite(jours) || jours < 0 || jours > 30) return null
+  return jours === 0 ? 'Aujourd’hui 🎉' : jours === 1 ? 'Demain' : `Dans ${jours} jours`
 }
 
 export function dayLabel(d: Date): string {

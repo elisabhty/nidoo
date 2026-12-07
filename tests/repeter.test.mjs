@@ -66,3 +66,30 @@ test('une occurrence quotidienne garde son jour local au changement d’heure', 
     else process.env.TZ = fuseau
   }
 })
+
+test('anniversaire du 29 février : fêté le 28 hors année bissextile, puis revient le 29', () => {
+  const e = ev('2024-02-29', 'annee')
+  assert.equal(jj(nextOccurrence(e, false, le('2027-02-27'))), '2027-02-28')
+  assert.ok(occursOn(e, le('2027-02-28')))
+  assert.equal(occursOn(e, le('2027-03-01')), null)
+  assert.equal(jj(nextOccurrence(e, false, le('2027-03-01'))), '2028-02-29')
+})
+
+test('compte à rebours anniversaire : 30 jours inclus, jours civils, pas de badge passé', async () => {
+  const { libelleCompteAReboursAnniversaire: label } = await loadTs('src/lib/util.ts')
+  const ref = le('2026-12-07')
+  assert.equal(label(le('2026-12-25'), ref), 'Dans 18 jours')
+  assert.equal(label(le('2027-01-06'), ref), 'Dans 30 jours')
+  assert.equal(label(le('2027-01-07'), ref), null)
+  assert.equal(label(le('2026-12-08'), ref), 'Demain')
+  assert.equal(label(le('2026-12-07'), ref), 'Aujourd’hui 🎉')
+  assert.equal(label(le('2026-12-06'), ref), null)
+  const fuseau = process.env.TZ
+  process.env.TZ = 'Europe/Paris'
+  try {
+    assert.equal(label(le('2027-03-29'), le('2027-03-27')), 'Dans 2 jours')
+  } finally {
+    if (fuseau === undefined) delete process.env.TZ
+    else process.env.TZ = fuseau
+  }
+})

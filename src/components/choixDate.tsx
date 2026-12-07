@@ -24,9 +24,12 @@ export function ChoixDate({ titre, value, min, debut, sansAnnee = false, onChois
   onChoisir: (iso: string) => void
   onClose: () => void
 }) {
-  const aujourdhui = isoDe(new Date())
-  const [vue, setVue] = useState(() => moisDe(value || aujourdhui))
-  const [choisi, setChoisi] = useState(value)
+  // Une date sans année doit toujours permettre de choisir le 29 février.
+  // L’année de référence n’est pas affichée : seul le mois/jour compte.
+  const ancrer = (iso: string) => sansAnnee && iso ? `2024-${iso.slice(5)}` : iso
+  const aujourdhui = ancrer(isoDe(new Date()))
+  const [vue, setVue] = useState(() => moisDe(ancrer(value) || aujourdhui))
+  const [choisi, setChoisi] = useState(() => ancrer(value))
   const [sens, setSens] = useState(0)
   const cases = useMemo(() => grilleDuMois(vue.a, vue.m), [vue])
   // les jours fériés du mois, en pêche (Elisa, 3 déc.) ; pas pour un anniversaire (sans année, Pâques bouge)
@@ -73,7 +76,7 @@ export function ChoixDate({ titre, value, min, debut, sansAnnee = false, onChois
   const choisir = (iso: string) => {
     select()
     setChoisi(iso)
-    onChoisir(iso)
+    onChoisir(sansAnnee && iso.slice(5) !== '02-29' ? `${new Date().getFullYear()}-${iso.slice(5)}` : iso)
     setConfirme(true)
     window.clearTimeout(minuteur.current)
     minuteur.current = window.setTimeout(partir, 2000)
@@ -128,7 +131,7 @@ export function ChoixDate({ titre, value, min, debut, sansAnnee = false, onChois
                   type="button"
                   disabled={interdit}
                   aria-pressed={on}
-                  aria-label={`${new Date(`${iso}T12:00`).toLocaleDateString('fr-FR', sansAnnee ? { weekday: 'long', day: 'numeric', month: 'long' } : { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}${fe ? `, férié : ${fe}` : ''}${depart ? ', début de l’événement' : ''}`}
+                  aria-label={`${new Date(`${iso}T12:00`).toLocaleDateString('fr-FR', sansAnnee ? { day: 'numeric', month: 'long' } : { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}${fe ? `, férié : ${fe}` : ''}${depart ? ', début de l’événement' : ''}`}
                   onClick={() => choisir(iso)}
                   className="group flex h-11 items-center justify-center disabled:opacity-30"
                 >
@@ -156,7 +159,7 @@ export function ChoixDate({ titre, value, min, debut, sansAnnee = false, onChois
             <div key={choisi} className="anim-entre mt-2 flex items-center justify-between gap-2 pt-1">
               <p className="flex min-w-0 items-center gap-2 pl-2 text-sous font-bold text-teinte-fonce" role="status">
                 <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-teinte text-white"><Check size={14} strokeWidth={3.2} /></span>
-                <span className="truncate first-letter:uppercase">{new Date(`${choisi}T12:00`).toLocaleDateString('fr-FR', sansAnnee ? { weekday: 'long', day: 'numeric', month: 'long' } : { weekday: 'long', day: 'numeric', month: 'long' })}{ferieDe(choisi) ? ` · ${ferieDe(choisi)}` : ''}</span>
+                <span className="truncate first-letter:uppercase">{new Date(`${choisi}T12:00`).toLocaleDateString('fr-FR', sansAnnee ? { day: 'numeric', month: 'long' } : { weekday: 'long', day: 'numeric', month: 'long' })}{ferieDe(choisi) ? ` · ${ferieDe(choisi)}` : ''}</span>
               </p>
               <button type="button" onClick={partir} className="presse min-h-11 shrink-0 rounded-full bg-teinte px-4 text-sous font-bold text-white">OK</button>
             </div>
