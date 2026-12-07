@@ -33,7 +33,7 @@ type Store = {
   requests: MyRequest[]
   state: FamilyState | null
   toasts: Toast[]
-  toast(text: string, tone?: 'ok' | 'err' | 'info', action?: ActionToast): void
+  toast(text: string, tone?: 'ok' | 'err' | 'info', action?: ActionToast): number
   fermerToast(id: number): void
   /** Exécute une action, rafraîchit la maison, affiche l'erreur s'il y en a une.
    *  `tout_de_suite` : ce que l'action change, montré sans attendre le serveur (annulé si elle échoue). */
@@ -95,6 +95,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setToasts((t) => [...t, { id, text, tone, action }])
     // avec un bouton (« Annuler »), on laisse le temps de le toucher
     window.setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), action ? 5000 : 2800)
+    return id
   }, [])
   const fermerToast = useCallback((id: number) => setToasts((t) => t.filter((x) => x.id !== id)), [])
   const toastRef = useRef(toast)

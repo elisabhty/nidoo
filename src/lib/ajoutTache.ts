@@ -22,3 +22,27 @@ export const tachePourMoi = (i: Pick<ListItem, 'assigned_to'>, membre: string) =
 export async function annulerApresValidation(validation: Promise<boolean>, rouvrir: () => void): Promise<void> {
   if (await validation) rouvrir()
 }
+
+/** Verrou par identifiant, partagé par validation, modification et suppression.
+ * L'acquisition d'un groupe est atomique : aucune tâche n'est verrouillée si l'une l'est déjà. */
+export function verrouillerTaches(occupees: Set<string>, ids: readonly string[]): boolean {
+  if (ids.some(id => occupees.has(id))) return false
+  ids.forEach(id => occupees.add(id))
+  return true
+}
+
+export type AnnulationTache = { jeton: symbol; idToast: number }
+
+/** Fermer uniquement le bandeau correspondant, jamais celui d'une autre tâche ou d'une validation plus récente. */
+export function effacerAnnulationTache(
+  registre: Map<string, AnnulationTache>,
+  id: string,
+  fermerToast: (idToast: number) => void,
+  jeton?: symbol,
+): boolean {
+  const a = registre.get(id)
+  if (!a || (jeton !== undefined && a.jeton !== jeton)) return false
+  registre.delete(id)
+  fermerToast(a.idToast)
+  return true
+}
