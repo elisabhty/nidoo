@@ -1043,19 +1043,28 @@ html.kb-visible .ios-sheet.h-\[92\%\] { height: calc(100% - var(--sat) - 8px); }
 
 /* L'appareil photo de Nidoo (27 novembre) : l'éclair du déclic, le déclencheur qui s'enfonce, la caméra qui se
    retourne, et la photo qui se pose comme un Polaroid, nette, avec l’éclair du déclic. */
-.appareil-eclair { animation: appareilEclair 0.42s ease-out both; }
+.appareil-eclair { animation: appareilEclair 0.16s ease-out both; }
 /* la vidéo qu'on vient de filmer : jamais le gros bouton lecture d'iOS par-dessus */
 .appareil-clip::-webkit-media-controls, .appareil-clip::-webkit-media-controls-start-playback-button, .appareil-clip::-webkit-media-controls-overlay-play-button { display: none !important; -webkit-appearance: none; }
-@keyframes appareilEclair { from { opacity: 0.92; } to { opacity: 0; } }
+@keyframes appareilEclair { from { opacity: 0.8; } to { opacity: 0; } }
 .appareil-declencheur > span { transition: transform 0.15s cubic-bezier(0.3, 0.7, 0.4, 1); }
-.appareil-declencheur:active:not(:disabled) > span { transform: scale(0.86); }
+.appareil-declencheur:active:not(:disabled) > span { transform: scale(0.9); }
 .appareil-tourne { animation: appareilTourne 0.45s cubic-bezier(0.3, 0.7, 0.4, 1); }
 @keyframes appareilTourne { from { transform: rotate(-180deg); } to { transform: rotate(0); } }
 .polaroid { position: relative; border-radius: 6px; animation: declicPose 0.46s cubic-bezier(0.2, 1.25, 0.35, 1) both; }
 .polaroid::after { content: ''; position: absolute; inset: 0; border-radius: inherit; background: #fff; pointer-events: none; animation: declicFlash 0.5s ease-out both; }
 .polaroid-image { border-radius: 2px; }
-.appareil-annonce { animation: appareilAnnonce 1.5s ease both; }
-@keyframes appareilAnnonce { 0% { opacity: 0; } 12% { opacity: 1; } 72% { opacity: 1; } 100% { opacity: 0; } }
+.appareil-zoom [data-choisi] { animation: none; }
+.appareil-compte { animation: appareilCompte 0.22s var(--ressort, ease-out) both; }
+@keyframes appareilCompte { from { transform: scale(0.9); } to { transform: scale(1); } }
+.appareil .polaroid::after { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .appareil-eclair { display: none; }
+  .appareil-tourne, .appareil-zoom [data-choisi] { animation: none; }
+.appareil-compte { animation: none; }
+  .appareil-declencheur > span { transition: none; }
+  .appareil-declencheur:active:not(:disabled) > span { transform: none; }
+}
 
 /* La publication qu'on vient de publier, une fois dépliée en haut du fil : un halo violet s'étend autour d'elle et des
    étincelles s'échappent (Elisa, 28 novembre). */
