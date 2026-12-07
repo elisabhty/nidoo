@@ -922,7 +922,7 @@ export function createLocalBackend(): Backend {
       const f = fam(fid)
       const moment: Moment = {
         id: uid(), family_id: fid, member_id: memberId, image_path: m.blob ? await blobToDataUrl(m.blob) : null,
-        body: m.body?.trim() || null, challenge: m.challenge ?? null, created_at: new Date().toISOString(),
+        body: m.body?.trim() || null, apercu_lien_masque: m.apercuLienMasque ?? null, challenge: m.challenge ?? null, created_at: new Date().toISOString(),
         audio_path: m.audio ? await blobToDataUrl(m.audio.blob) : null, duree: m.audio ? Math.round(m.audio.duree) : null, ondes: m.audio?.ondes ?? null,
         sticker: m.sticker ?? null, poll_options: m.pollOptions ?? null, reply_to: m.replyTo ?? null,
         // la démo garde la vidéo le temps de la session (trop lourde pour le stockage du navigateur), et son affiche
