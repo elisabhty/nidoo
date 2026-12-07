@@ -938,7 +938,7 @@ html.natif.kb-ouvert, html.natif.kb-ouvert body { background: var(--fond-clavier
 @keyframes ctaPret { 0% { transform: scale(0.96); } 60% { transform: scale(1.02); } 100% { transform: none; } }
 @keyframes ctaReflet { to { transform: translateX(120%); } }
 /* l'étape en cours, dans la barre du haut, brille doucement */
-.ob-traits i.ici { background: linear-gradient(90deg, #FFC94D, #FFE9A8, #FFC94D); background-size: 200% 100%; animation: traitIci 1.8s linear infinite; }
+.ob-traits i.ici { background: linear-gradient(90deg, #FFC94D, #FFE9A8, #FFC94D); background-size: 200% 100%; animation: traitIci 1.8s linear 2; }
 @keyframes traitIci { to { background-position: -200% 0; } }
 /* l'écran verrouillé des notifications */
 .notif-ecran { background: radial-gradient(120% 80% at 50% 0%, rgba(255, 255, 255, 0.26), rgba(255, 255, 255, 0.06)); box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.28); }
@@ -2144,4 +2144,22 @@ html.grand-texte .jeux-grille { grid-template-columns: repeat(2, minmax(0, 1fr))
   .defi-photo-vignettes .vignette-choix:active:not(:disabled) .vignette-image { transform: none; }
   .defi-photo-vignettes .vignette-choix .vignette-image { transition: none; }
   .defi-photo-undo, .defi-photo-coche { animation: none; }
+}
+
+/* Onboarding : même progression, mouvement dans le sens de navigation. Le panneau
+   se pose sans transformer la zone de défilement ni le pied de page. */
+.ob-stage-suite { animation: obSuite 0.3s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+.ob-stage-retour { animation: obRetour 0.3s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+@keyframes obSuite { from { opacity: 0; transform: translateX(20px); } to { opacity: 1; transform: none; } }
+@keyframes obRetour { from { opacity: 0; transform: translateX(-20px); } to { opacity: 1; transform: none; } }
+.ob-selection-coche {
+  position: absolute; top: 4px; right: 4px; width: 18px; height: 18px; z-index: 1;
+  display: grid; place-items: center; border-radius: 50%; background: #FFC94D; color: #201B2E;
+  pointer-events: none;
+}
+/* Une respiration courte, après le salut, sans mouvement perpétuel. */
+.ob-panda-respire { animation: obRespire 2.4s ease-in-out 2.1s 1; }
+@keyframes obRespire { 0%, 100% { transform: none; } 50% { transform: translateY(-3px); } }
+@media (prefers-reduced-motion: reduce) {
+  .ob-stage-suite, .ob-stage-retour, .ob-panda-respire, .ob-selection-coche { animation: none; }
 }

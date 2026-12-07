@@ -208,10 +208,10 @@ function Panda({ humeur = 'heureux', children, visuel }: { humeur?: string; chil
             tap()
             coeurs(e.currentTarget, 7)
             setCaresse((c) => c + 1)
-            sauter(e.currentTarget.firstElementChild)
+            sauter(e.currentTarget.querySelector('img'))
           }}
         >
-          <img key={humeur} src={PANDA(humeur)} alt="" width={74} height={74} className="ob-salut h-[74px] w-[74px] drop-shadow-[0_6px_10px_rgba(30,10,90,0.35)]" />
+          <span key={humeur} className="ob-panda-respire block"><img src={PANDA(humeur)} alt="" width={74} height={74} className="ob-salut h-[74px] w-[74px] drop-shadow-[0_6px_10px_rgba(30,10,90,0.35)]" /></span>
         </button>
       )}
       <p key={cle} className="ob-bulle queue-gauche bulle-rebond min-w-0 flex-1" aria-live="polite">{texte}</p>
@@ -237,6 +237,7 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
   const { api, open, toast, reload } = useStore()
   const [urlCode] = useState(() => onCancel ? '' : normaliserCode(new URLSearchParams(location.search).get('code') ?? ''))
   const [step, setStep] = useState<Step>(onCancel ? 'choix' : urlCode ? 'code' : 'bonjour')
+  const [retour, setRetour] = useState(false)
   const [path, setPath] = useState<'creer' | 'rejoindre' | null>(urlCode ? 'rejoindre' : null)
   const rejoint = path === 'rejoindre'
   const [family, setFamily] = useState<string>('')
@@ -267,6 +268,13 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
     return f ? encodeLook({ ...lookOf(avatar), k: f.k, a: f.a, q: f.q, x: f.x, p: 0 }) : null
   }, [pres]) // eslint-disable-line react-hooks/exhaustive-deps
   const { copie, vague, copier } = useCopie(2200)
+  const [partage, setPartage] = useState<'repos' | 'attente' | 'copie'>('repos')
+  const partageEnCours = useRef(false)
+  useEffect(() => {
+    if (partage !== 'copie') return
+    const t = window.setTimeout(() => setPartage('repos'), 2200)
+    return () => window.clearTimeout(t)
+  }, [partage])
   const [busy, setBusy] = useState(false)
   const [submitError, setSubmitError] = useState('')
   const [created, setCreated] = useState<{ id: string; code: string } | null>(null)
@@ -317,7 +325,8 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
   }, [onCancel, rejoint])
   const etapes: Step[] = flow.filter((s) => s !== 'bonjour' && s !== 'moments')
   const rang = etapes.indexOf(step) + 1
-  const aller = (s: Step) => {
+  const aller = (s: Step, enArriere = false) => {
+    setRetour(enArriere)
     if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
     // en arrivant au personnage : la figurine qui ressemble à ce qu'on a dit (une fois par réponses données),
     // choisie avant d'afficher l'écran — pas une figurine au hasard remplacée sous les yeux
@@ -337,7 +346,7 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
   }
   const back = () => {
     const i = flow.indexOf(step)
-    if (i > 0) aller(flow[i - 1])
+    if (i > 0) { tap(); aller(flow[i - 1], true) }
     else onCancel?.()
   }
 
@@ -384,6 +393,7 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
       const cs = await api.circles().catch(() => [])
       success()
       setCreated({ id, code: cs.find((c) => c.family.id === id)?.family.invite_code ?? '' })
+      setRetour(false)
       setStep('invite')
     } catch {
       setSubmitError(T.create.create_error)
@@ -485,8 +495,8 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
         </div>
       )}
 
-      <div ref={container} className="no-bar flex min-h-0 flex-1 flex-col overflow-y-auto" style={{ paddingBottom: pied ? 12 : 'calc(var(--sab) + 18px)' }}>
-        <div key={step} className={`anim-entre flex flex-1 flex-col ${step === 'connexion' ? '' : 'px-5'}`}>
+      <div ref={container} className="no-bar flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto" style={{ paddingBottom: pied ? 12 : 'calc(var(--sab) + 18px)' }}>
+        <div key={step} className={`ob-stage ${retour ? 'ob-stage-retour' : 'ob-stage-suite'} flex flex-1 flex-col ${step === 'connexion' ? '' : 'px-5'}`}>
           {step === 'bonjour' && (
             <main className="ob-accueil">
               <div className="ob-accueil-intro">
@@ -591,6 +601,7 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
                         <span key={id} style={{ marginLeft: k ? -12 : 0 }}><Tete id={id} size={TETES[g.key].length > 1 ? 42 : 52} /></span>
                       ))}
                     </span>
+                    {pres.genre === g.key && <span className="ob-selection-coche anim-pop" aria-hidden="true"><Check size={12} strokeWidth={3} /></span>}
                     <span className="text-[14px] leading-[17px]">{g.key === 'neutre' ? 'Je préfère ne pas dire' : g.label}</span>
                   </button>
                 ))}
@@ -611,6 +622,7 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
                       <span className="ob-age-image flex h-[74px] w-full items-end justify-center">
                         <img key={id} src={`./art/persos/${id}.webp`} alt="" draggable={false} className="ob-age-perso block w-auto select-none" style={{ height: `${TAILLE_AGE[g.key] * 74}px` }} />
                       </span>
+                      {pres.age === g.key && <span className="ob-selection-coche anim-pop" aria-hidden="true"><Check size={12} strokeWidth={3} /></span>}
                       <span className="text-[12px] leading-4">{AGE_COURT[g.key]}</span>
                     </button>
                   )
@@ -880,14 +892,33 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
               </button>
               {submitError && <p role="alert" className="mt-3 text-sous font-bold text-[#FFD0CC]">{submitError}</p>}
               {created.code && <button
+                type="button"
                 className="ob-cta leger mt-3"
-                onClick={async () => {
+                disabled={partage === 'attente'}
+                aria-busy={partage === 'attente'}
+                onClick={async (e) => {
+                  if (partageEnCours.current) return
+                  const bouton = e.currentTarget
+                  partageEnCours.current = true
                   tap()
-                  const r = await shareInvite(family.trim(), created.code)
-                  if (r === 'copie') toast('Invitation copiée')
+                  setPartage('attente')
+                  try {
+                    const r = await shareInvite(family.trim(), created.code)
+                    if (!bouton.isConnected) return
+                    if (r === 'copie') {
+                      success()
+                      petille(bouton)
+                      setPartage('copie')
+                    } else setPartage('repos')
+                  } catch {
+                    if (bouton.isConnected) setPartage('repos')
+                  } finally {
+                    partageEnCours.current = false
+                  }
                 }}
               >
-                <Share size={19} strokeWidth={2.5} /> {T.invite.share}
+                {partage === 'copie' ? <Check size={19} strokeWidth={3} className="anim-pop" aria-hidden="true" /> : <Share size={19} strokeWidth={2.5} aria-hidden="true" />}
+                <span role="status">{partage === 'copie' ? 'Invitation copiée' : T.invite.share}</span>
               </button>}
               <p className="mt-3 text-note font-semibold text-white/75">{T.invite.later}</p>
             </div>

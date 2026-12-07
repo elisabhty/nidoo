@@ -252,7 +252,17 @@ function PersoOptions({ ed, color, setColor, owned = [], pres, enfant = false }:
 
       <p className="mb-2 mt-4 px-1 text-sous font-semibold">Teint</p>
       <div className="flex flex-wrap gap-1" role="group" aria-label="Couleur de peau">
-        {peaux.map(skin => <button key={skin.t} onClick={() => chooseSkin(skin.t)} aria-pressed={peau === skin.t} aria-label={`${nomPeau(skin.lab[0])}${skin.t === 0 ? ' · teint d’origine' : ''}`} className="presse flex h-11 w-11 items-center justify-center rounded-full"><span className="block h-8 w-8 rounded-full" style={{background:labHex(skin.lab),boxShadow:anneau(peau === skin.t)}} /></button>)}
+        {peaux.map(skin => {
+          const on = peau === skin.t
+          return (
+            <button key={skin.t} type="button" onClick={() => chooseSkin(skin.t)} aria-pressed={on}
+              aria-label={`${nomPeau(skin.lab[0])}${skin.t === 0 ? ' · teint d’origine' : ''}`}
+              className={`presse relative flex h-11 w-11 items-center justify-center rounded-full ${pres ? 'choix-pop' : ''}`}>
+              <span className="block h-8 w-8 rounded-full" style={{ background: labHex(skin.lab), boxShadow: anneau(on) }} />
+              {pres && on && <span className="anim-pop pointer-events-none absolute bottom-0 right-0 flex h-4 w-4 items-center justify-center rounded-full bg-teinte text-white ring-1 ring-white" aria-hidden="true"><Check size={10} strokeWidth={3} /></span>}
+            </button>
+          )
+        })}
       </div>
       <div ref={enTete} className="mb-1 mt-4 flex min-h-11 items-center justify-between gap-3 px-1">
         <p className="text-sous font-semibold">Personnage</p>
@@ -275,7 +285,7 @@ function PersoOptions({ ed, color, setColor, owned = [], pres, enfant = false }:
               aria-pressed={on}
               aria-label={p.label}
               style={tout ? undefined : { flexBasis: 'calc((100% - 16px) / 5)', minWidth: 44 }}
-              className={`presse relative shrink-0 snap-start overflow-hidden rounded-[12px] px-0.5 pb-1 pt-2 transition-shadow ${on ? 'bg-teinte-doux ring-[2.5px] ring-inset ring-teinte' : 'bg-carte'}`}
+              className={`presse relative shrink-0 snap-start overflow-hidden rounded-[12px] px-0.5 pb-1 pt-2 transition-shadow ${pres ? 'choix-pop' : ''} ${on ? 'bg-teinte-doux ring-[2.5px] ring-inset ring-teinte' : 'bg-carte'}`}
             >
               <img src={img} alt="" loading="lazy" draggable={false} className="block aspect-[300/440] w-full select-none" />
               {on && (
