@@ -1,5 +1,5 @@
 // Le fil réunit les publications de la maison et les ajouts aux albums, du plus récent au plus ancien.
-import { ArrowUp, BookOpen, Camera, HandHelping, PenLine, Laugh, Lightbulb, Video, ChartNoAxesColumn, Check, ChevronRight, Ellipsis, Heart, Images, MessageCircle, Mic, Plus, PartyPopper, Search, SlidersHorizontal, Smile, SmilePlus, Sparkles, Sun, UsersRound, UtensilsCrossed, X } from 'lucide-react'
+import { ArrowUp, BookOpen, Camera, HandHelping, PenLine, Laugh, Lightbulb, Video, ChartNoAxesColumn, Check, ChevronRight, Ellipsis, EyeOff, Heart, Images, MessageCircle, Mic, Plus, PartyPopper, Search, SlidersHorizontal, Smile, SmilePlus, Sparkles, Sun, UsersRound, UtensilsCrossed, X } from 'lucide-react'
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { flushSync } from 'react-dom'
 import { filmerVideo, prendrePhoto } from '../components/appareil'
@@ -1096,7 +1096,9 @@ function Publication({
             aria-label={discussionOuverte ? 'Masquer les commentaires' : total > 0 ? `${nbCommentaires}. Commenter` : 'Commenter'}
             className="presse ml-auto flex min-h-11 items-center gap-1.5 rounded-lg px-1 text-note font-bold text-brume"
           >
-            <MessageCircle size={18} strokeWidth={2.2} aria-hidden="true" />
+            {discussionOuverte
+              ? <EyeOff size={18} strokeWidth={2.2} aria-hidden="true" />
+              : <MessageCircle size={18} strokeWidth={2.2} aria-hidden="true" />}
             {discussionOuverte ? 'Masquer' : total > 0 ? nbCommentaires : 'Commenter'}
           </button>
         )}
@@ -1404,10 +1406,10 @@ function Mosaique({ photos, onPhoto }: { photos: { id: string; url: string; alt?
             key={p.id}
             type="button"
             onClick={() => onPhoto(i)}
-            className="relative min-h-0 min-w-0 overflow-hidden bg-remplissage"
+            className="relative block min-h-0 min-w-0 overflow-hidden border-0 bg-remplissage p-0"
             aria-label={reste ? `Ouvrir la galerie de ${photos.length} photos` : p.alt || `Photo ${i + 1} sur ${photos.length}`}
           >
-            {p.dessin ? <DessinSurPapier src={p.url} className="absolute inset-0" marge="p-2" /> : <img src={p.url} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" />}
+            {p.dessin ? <DessinSurPapier src={p.url} className="absolute inset-0" marge="p-2" /> : <img src={p.url} alt="" loading="lazy" className="absolute inset-0 block h-full w-full object-cover" />}
             {reste > 0 && <span aria-hidden="true" className="absolute inset-0 grid place-items-center bg-black/55 font-rond text-titre1 font-bold text-white">+{reste}</span>}
           </button>
         )
@@ -1417,6 +1419,8 @@ function Mosaique({ photos, onPhoto }: { photos: { id: string; url: string; alt?
 }
 
 // ═════════════════════════ Les commentaires ═════════════════════════
+
+const AVATAR_COMMENTAIRE = 34
 
 function FeuilleCommentaires({ post, ecrire, repondre, onPhoto, onClose }: { post: Moment; ecrire: boolean; repondre?: string; onPhoto: (url: string, toutes?: string[]) => void; onClose: () => void }) {
   const { state, run } = useHome()
@@ -1593,9 +1597,8 @@ function FeuilleCommentaires({ post, ecrire, repondre, onPhoto, onClose }: { pos
               </button>
             )}
           </div>
-          {/* lavande pâle tant que le champ est vide ; au premier mot, il fonce en douceur et la flèche fait un petit
-              saut, comme « Publier » (la relecture du 6 déc.) */}
-          <button onPointerDown={(e) => e.preventDefault()} onClick={() => void envoyer()} disabled={!texte.trim()} className="presse btn-fondu ios-primary btn-desactive flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-white" aria-label={edition ? 'Enregistrer la modification' : reponse ? 'Publier la réponse' : 'Publier le commentaire'}>
+          {/* Comme « Publier » : gris neutre quand il n’y a rien à envoyer, violet dès le premier mot. */}
+          <button type="button" onPointerDown={(e) => e.preventDefault()} onClick={() => void envoyer()} disabled={!texte.trim()} className={`presse btn-fondu flex h-11 w-11 shrink-0 items-center justify-center rounded-full ${texte.trim() ? 'bg-teinte text-white shadow-[0_6px_16px_-8px_rgba(104,64,204,0.75)]' : 'cursor-not-allowed bg-encre/[0.06] text-encre/35'}`} aria-label={edition ? 'Enregistrer la modification' : reponse ? 'Publier la réponse' : 'Publier le commentaire'}>
             {edition ? <Check key="ok" size={21} strokeWidth={2.8} className="anim-pop" /> : <ArrowUp key={String(!!texte.trim())} size={21} strokeWidth={2.6} className={texte.trim() ? 'icone-saute' : ''} />}
           </button>
         </div>
@@ -1651,7 +1654,7 @@ function FeuilleCommentaires({ post, ecrire, repondre, onPhoto, onClose }: { pos
                 {rep.length > 0 && (
                   // les réponses, en retrait sous le commentaire, reliées à lui par un fin trait : un retrait court
                   // (Elisa, 2 déc.), le trait sous le milieu de son avatar
-                  <div className="ml-4 mt-2 space-y-2.5 border-l-2 border-trait pl-3">
+                  <div className="mt-2 space-y-2.5 border-l-2 border-trait pl-3" style={{ marginLeft: (AVATAR_COMMENTAIRE - 2) / 2 }}>
                     {rep.map((r) => (
                       <Commentaire key={cleCommentaire(r)} c={r} petit neuf={envoye === cleCommentaire(r)} aime={reactions.some((x) => x.moment_id === r.id && x.member_id === me.id)} nbAime={reactions.filter((x) => x.moment_id === r.id).length} texte={fils.sansMention(r, c)} cible={edition?.id === r.id} onRepondre={() => repondreA(r, c)} onModifier={() => modifier(r)} />
                     ))}
@@ -1735,7 +1738,7 @@ function Commentaire({ c, texte, aime, nbAime, nbReponses = 0, petit = false, ci
   }
   return (
     <div data-com={cleCommentaire(c)} className={`flex items-start gap-2.5 transition-opacity ${provisoire ? 'opacity-60' : envoyeIci.current ? '' : 'anim-fondu'}`}>
-      <Avatar m={auteur} size={petit ? 28 : 34} />
+      <Avatar m={auteur} size={petit ? 28 : AVATAR_COMMENTAIRE} />
       <div className="min-w-0 flex-1">
         {/* le commentaire auquel on répond (ou qu'on modifie) : un liseré lavande, le temps d'écrire */}
         <div className={`relative rounded-[18px] bg-carte py-2 pl-3.5 shadow-carte transition-shadow duration-200 ${actions.length ? 'pr-10' : 'pr-3.5'} ${cible ? 'ring-2 ring-teinte/35' : ''} ${neuf ? 'com-arrive' : ''}`}>

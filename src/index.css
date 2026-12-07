@@ -1470,9 +1470,17 @@ html.grand-texte .fil-invite { white-space: normal; text-overflow: clip; }
   aspect-ratio: 16/10;
   background: #f5f2f8;
 }
-/* Deux photos : deux carrés de même taille, chacun cadré sans bandes ajoutées par la grille. */
-.fil-mosaique[data-photos="2"] { aspect-ratio: auto; gap: 8px; border-radius: 16px; background: transparent; }
-.fil-mosaique[data-photos="2"] > button { aspect-ratio: 1; border-radius: 12px; }
+/* Deux photos : même hauteur, aucune marge entre l’image et sa tuile ; le fichier original reste intact. */
+.fil-mosaique[data-photos="2"] {
+  aspect-ratio: auto;
+  height: 12rem;
+  grid-template-rows: minmax(0, 1fr);
+  gap: 8px;
+  border-radius: 16px;
+  background: transparent;
+}
+.fil-mosaique[data-photos="2"] > button { width: 100%; height: 100%; border-radius: 12px; }
+.fil-mosaique[data-photos="2"] > button > img { margin: 0; padding: 0; object-fit: cover; }
 .fil-mosaique[data-photos="3"] { grid-template-columns: 1.6fr 1fr; grid-template-rows: repeat(2, minmax(0, 1fr)); }
 .fil-mosaique[data-photos="3"] > :first-child { grid-row: span 2; }
 .fil-mosaique img { max-height: none; }
