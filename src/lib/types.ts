@@ -66,6 +66,7 @@ export type Moment = {
   image_url?: string | null
   body: string | null
   challenge: string | null
+  apercu_lien_masque?: string | null
   created_at: string
   /** un vocal : le fichier, sa durée (s) et son onde (0 à 100) */
   audio_path?: string | null
@@ -428,7 +429,7 @@ export interface Backend {
   /** Efface mon compte : mes profils dans toutes mes maisons (messages, photos, vocaux…), puis le compte lui-même. */
   deleteAccount(): Promise<void>
   /** replyTo : un commentaire sous cette publication (seulement si la base les connaît : state.commentaires). */
-  postMoment(familyId: string, memberId: string, m: { blob?: Blob; photos?: Blob[]; horsFil?: boolean; body?: string; challenge?: string; audio?: { blob: Blob; duree: number; ondes: number[] }; video?: { blob: Blob; affiche: Blob | null; duree: number }; sticker?: string; pollOptions?: string[]; replyTo?: string }): Promise<void>
+  postMoment(familyId: string, memberId: string, m: { blob?: Blob; photos?: Blob[]; horsFil?: boolean; body?: string; apercuLienMasque?: string | null; challenge?: string; audio?: { blob: Blob; duree: number; ondes: number[] }; video?: { blob: Blob; affiche: Blob | null; duree: number }; sticker?: string; pollOptions?: string[]; replyTo?: string }): Promise<void>
   /** Dire à la famille qu'on écrit (ou qu'on a arrêté : null), en direct, sans rien enregistrer. */
   ecrit(familyId: string, memberId: string, quoi: Ecrit | null): void
   onEcrit(familyId: string, me: string, cb: (e: { m: string; quoi: Ecrit | null }) => void): () => void

@@ -861,6 +861,7 @@ export function createSupabaseBackend(): Backend {
           audio_path, duree: m.audio ? Math.max(1, Math.min(300, Math.round(m.audio.duree))) : m.video ? Math.max(1, Math.min(300, Math.round(m.video.duree))) : null, ondes: m.audio ? m.audio.ondes.slice(0, 64) : null, sticker: m.sticker?.slice(0, 60) || null, poll_options: m.pollOptions ?? null,
           // un commentaire, une vidéo : seulement quand il y en a (les colonnes peuvent ne pas exister encore)
           ...(m.replyTo ? { reply_to: m.replyTo } : {}),
+          ...(m.apercuLienMasque ? { apercu_lien_masque: m.apercuLienMasque } : {}),
           ...(video_path ? { video_path, poster_path } : {}),
           ...(photos.length ? { photos } : {}),
           ...(m.horsFil && m.challenge ? { hors_fil: true } : {}),

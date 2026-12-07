@@ -8,6 +8,8 @@ import { dureeEnMots, VIDEO_FIL_MAX_S } from '../lib/video'
 import { compressImage } from '../lib/util'
 import { select, tap } from '../lib/haptic'
 import { useConfort } from '../lib/confort'
+import { apercuMedia, extraireLienMedia, liensMedia, texteSansLien } from '../lib/lienMedia'
+import { CarteLienFil } from '../components/CarteLienFil'
 import { texteLong } from '../lib/suite'
 import { useHome } from '../lib/store'
 import type { Moment } from '../lib/types'
@@ -30,14 +32,6 @@ export const mmss = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s 
 
 // ───────── Les liens ─────────
 
-const LIEN = /(https?:\/\/[^\s<]+[^\s<.,;:!?)\]'"»])|(www\.[^\s<]+[^\s<.,;:!?)\]'"»])/gi
-const urlDe = (s: string) => (s.startsWith('http') ? s : `https://${s}`)
-function youtube(u: URL) {
-  if (u.hostname.endsWith('youtu.be')) return u.pathname.slice(1) || null
-  if (u.hostname.includes('youtube.com')) return u.searchParams.get('v') ?? (u.pathname.startsWith('/shorts/') ? u.pathname.split('/')[2] : null)
-  return null
-}
-
 /** Un texte long, dans le fil : huit lignes (line-clamp-[8], plus bas), puis « Voir plus » ; il lui en faut plus de
  *  douze pour se replier (on ne cache pas trois lignes derrière un bouton qui en prend deux). */
 const LIGNES_SANS_REPLI = 12
@@ -47,7 +41,7 @@ const LIGNES_SANS_REPLI = 12
  *  emojis : rien que des émojis, publiés seuls (« ❤️ », « 😂😂 ») — eux gardent leur taille, un peu plus grande.
  *  repli : dans le fil, un texte long se replie à huit lignes et « Voir plus » le déplie (Elisa, 2 déc. : « mettre
  *  voir plus quand il y en a trop ») — un long récit prenait tout l'écran et repoussait le reste du fil. */
-export function Texte({ body, mine, emojis = false, repli = false }: { body: string; mine: boolean; emojis?: boolean; repli?: boolean }) {
+export function Texte({ body, mine, emojis = false, repli = false, taille = 'text-appel' }: { body: string; mine: boolean; emojis?: boolean; repli?: boolean; taille?: string }) {
   const p = useRef<HTMLParagraphElement>(null)
   const boite = useRef<HTMLDivElement>(null)
   const regle = useRef<HTMLSpanElement>(null)
@@ -112,19 +106,19 @@ export function Texte({ body, mine, emojis = false, repli = false }: { body: str
   const replie = repli && long && !ouvert
   const morceaux: (string | { url: string; txt: string })[] = []
   let i = 0
-  for (const m of body.matchAll(LIEN)) {
-    if (m.index! > i) morceaux.push(body.slice(i, m.index))
-    morceaux.push({ url: urlDe(m[0]), txt: m[0] })
-    i = m.index! + m[0].length
+  for (const m of liensMedia(body)) {
+    if (m.debut > i) morceaux.push(body.slice(i, m.debut))
+    morceaux.push({ url: m.url, txt: m.brut })
+    i = m.fin
   }
   if (i < body.length) morceaux.push(body.slice(i))
   const texte = (
-    <p ref={p} tabIndex={repli && long ? -1 : undefined} className={`whitespace-pre-wrap break-words ${emojis ? 'text-[22px] leading-[29px]' : 'text-appel'} ${replie ? 'line-clamp-[8]' : ''} ${repli && long ? 'outline-none' : ''}`}>
+    <p ref={p} tabIndex={repli && long ? -1 : undefined} className={`whitespace-pre-wrap break-words ${emojis ? 'text-[22px] leading-[29px]' : taille} ${replie ? 'line-clamp-[8]' : ''} ${repli && long ? 'outline-none' : ''}`}>
       {morceaux.map((x, k) =>
         typeof x === 'string' ? (
           x.replace(/ ([?!:;»])/g, '\u00a0$1').replace(/« /g, '«\u00a0') // pas de « ? » tout seul en début de ligne
         ) : (
-          <a key={k} href={x.url} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()} className={`underline decoration-2 underline-offset-2 ${mine ? 'text-white' : 'text-teinte-fonce'}`}>
+          <a key={k} href={x.url} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()} className={`[overflow-wrap:anywhere] underline decoration-2 underline-offset-2 ${mine ? 'text-white' : 'text-teinte-fonce'}`}>
             {x.txt}
           </a>
         ),
@@ -155,45 +149,6 @@ export function Texte({ body, mine, emojis = false, repli = false }: { body: str
         </button>
       )}
     </div>
-  )
-}
-
-/** L'aperçu du premier lien : la miniature d'une vidéo YouTube, sinon l'icône et le nom du site. */
-export function Apercu({ body, mine }: { body: string; mine: boolean }) {
-  const m = body.match(LIEN)
-  const [icone, setIcone] = useState(true)
-  if (!m) return null
-  let u: URL
-  try {
-    u = new URL(urlDe(m[0]))
-  } catch {
-    return null
-  }
-  const yt = youtube(u)
-  const site = u.hostname.replace(/^www\./, '')
-  return (
-    <a
-      href={u.href}
-      target="_blank"
-      rel="noopener noreferrer"
-      onClick={(e) => e.stopPropagation()}
-      className={`mt-2 block overflow-hidden rounded-[14px] ${mine ? 'bg-white/15' : 'bg-remplissage'}`}
-    >
-      {yt && <img src={`https://img.youtube.com/vi/${yt}/hqdefault.jpg`} alt="" className="block aspect-video w-full object-cover" />}
-      <span className="flex items-center gap-2 px-3 py-2">
-        {yt ? (
-          <span className="flex h-5 w-5 items-center justify-center rounded-[5px] bg-[#FF0033] text-[9px] text-white">▶</span>
-        ) : icone ? (
-          <img src={`https://${u.hostname}/favicon.ico`} alt="" className="h-5 w-5 rounded-[5px]" onError={() => setIcone(false)} />
-        ) : (
-          <span className="h-5 w-5 rounded-[5px] bg-white/40" />
-        )}
-        <span className="min-w-0 flex-1">
-          <span className="block truncate text-sous font-semibold">{yt ? 'Vidéo YouTube' : site}</span>
-          <span className={`block truncate text-note ${mine ? 'text-white/75' : 'text-brume'}`}>{yt ? site : u.pathname === '/' ? 'Ouvrir le lien' : decodeURIComponent(u.pathname)}</span>
-        </span>
-      </span>
-    </a>
   )
 }
 
@@ -265,6 +220,7 @@ export function Vocal({ mo, mine }: { mo: Moment; mine: boolean }) {
 export function Sondage({ mo, mine, envoi, pleine = false, sansQuestion = false }: { mo: Moment; mine: boolean; envoi?: boolean; /** dans une publication : toute la largeur */ pleine?: boolean; /** la question est déjà écrite au-dessus de la photo */ sansQuestion?: boolean }) {
   const { state, run } = useHome()
   const options = mo.poll_options ?? []
+  const lien = apercuMedia(mo.body ?? '', mo.apercu_lien_masque)
   const moi = state.me.id
   const duServeur = state.pollVotes.filter((v) => v.moment_id === mo.id)
   const serveur = duServeur.find((v) => v.member_id === moi)?.option_index
@@ -317,7 +273,7 @@ export function Sondage({ mo, mine, envoi, pleine = false, sansQuestion = false 
       {!sansQuestion && (
         <>
           <p className={`mb-1 text-note font-bold ${mine ? 'text-white/80' : 'text-teinte-fonce'}`}>Sondage</p>
-          <p className="mb-3 whitespace-pre-wrap break-words text-corps font-semibold">{insecable(mo.body)}</p>
+          <div className="mb-3 font-semibold"><Texte body={texteSansLien(mo.body ?? '', lien)} mine={mine} taille="text-corps" />{lien && <CarteLienFil key={lien.url} lien={lien} />}</div>
         </>
       )}
       <div className="space-y-2">
@@ -409,7 +365,7 @@ export const insecable = (t?: string | null) => (t ?? '').replace(/ ([?!:;»])/g
 
 /** Nouveau sondage (refait le 28 nov.) : la question et les réponses comme elles apparaîtront dans le fil, une photo
  *  si on veut (« pouvoir mettre un sondage au sein d'une photo »), et tout tient dans la feuille. */
-export function SondageCompose({ question0 = '', photo0, onClose, envoyer }: { question0?: string; photo0?: Blob; onClose: (publie?: boolean) => void; envoyer: (m: NouvelEnvoi) => Promise<boolean> }) {
+export function SondageCompose({ question0 = '', photo0, masque0, onClose, envoyer }: { question0?: string; photo0?: Blob; masque0?: string | null; onClose: (publie?: boolean) => void; envoyer: (m: NouvelEnvoi) => Promise<boolean> }) {
   const { toast, state } = useHome()
   // une vidéo dans le sondage (Elisa, 30 nov.), préparée pendant qu'on écrit la question (30 s au plus, comme le fil)
   const vid = useVideoAPreparer(VIDEO_FIL_MAX_S, (m) => toast(m, 'err'))
@@ -417,6 +373,9 @@ export function SondageCompose({ question0 = '', photo0, onClose, envoyer }: { q
   const videoInput = useRef<HTMLInputElement>(null)
   const filmerInput = useRef<HTMLInputElement>(null)
   const [question, setQuestion] = useState(question0.slice(0, 200))
+  const [masque, setMasque] = useState(masque0 ?? null)
+  const lien = apercuMedia(question, masque)
+  const prochainLien = extraireLienMedia(question)
   const [options, setOptions] = useState(['', ''])
   const [photo, setPhoto] = useState<{ blob: Blob; url: string } | null>(() => (photo0 ? { blob: photo0, url: URL.createObjectURL(photo0) } : null))
   const [ratio, setRatio] = useState(4 / 3)
@@ -514,7 +473,7 @@ export function SondageCompose({ question0 = '', photo0, onClose, envoyer }: { q
     setLoading(true)
     try {
       const p = videoPrete ? video!.prep! : null
-      if (await envoyer({ body: question.trim().slice(0, 200), pollOptions: cleaned, blob: p ? undefined : photo?.blob, video: p ? { blob: p.blob, affiche: p.affiche, duree: p.duree } : undefined })) {
+      if (await envoyer({ body: question.trim().slice(0, 200), apercuLienMasque: prochainLien?.url === masque ? masque : null, pollOptions: cleaned, blob: p ? undefined : photo?.blob, video: p ? { blob: p.blob, affiche: p.affiche, duree: p.duree } : undefined })) {
         await clavierRange()
         setParti(true)
         window.setTimeout(() => onClose(true), 340)
@@ -565,6 +524,8 @@ export function SondageCompose({ question0 = '', photo0, onClose, envoyer }: { q
           placeholder={insecable('Ex. : On se retrouve où dimanche ?')}
           className="mt-1.5 block w-full resize-none bg-transparent text-titre3 font-semibold text-encre outline-none placeholder:font-medium placeholder:text-brume/80"
         />
+        {lien && <CarteLienFil key={lien.url} lien={lien} onRetirer={() => setMasque(lien.url)} />}
+        {prochainLien && !lien && <button type="button" className="presse mt-2 min-h-10 text-note font-bold text-teinte-fonce" onClick={() => setMasque(null)}>Afficher l’aperçu du lien</button>}
         {photo ? (
           // la place qui reste décide : grande photo, ou (petit écran) une vignette, pour que tout tienne
           <div ref={cadre.ref} className="mt-3">
@@ -649,4 +610,4 @@ export function SondageCompose({ question0 = '', photo0, onClose, envoyer }: { q
 
 /** Ce qu'on publie : du texte, un sticker, une photo (avec sa légende) ou un sondage. (Les vocaux ne s'enregistrent
  *  plus depuis le 27 novembre ; ceux déjà publiés s'écoutent toujours.) */
-export type NouvelEnvoi = { body?: string; sticker?: string; blob?: Blob; photos?: Blob[]; pollOptions?: string[]; audio?: { blob: Blob; duree: number; ondes: number[] }; video?: { blob: Blob; affiche: Blob | null; duree: number } }
+export type NouvelEnvoi = { body?: string; apercuLienMasque?: string | null; sticker?: string; blob?: Blob; photos?: Blob[]; pollOptions?: string[]; audio?: { blob: Blob; duree: number; ondes: number[] }; video?: { blob: Blob; affiche: Blob | null; duree: number } }

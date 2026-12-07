@@ -9,6 +9,7 @@ export type Brouillon = {
   membre: string
   at: number
   texte: string
+  apercuLienMasque?: string | null
   sticker?: string | null
   photos: Blob[]
   video?: Blob | null
