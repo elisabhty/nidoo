@@ -1861,9 +1861,12 @@ export default function Organize() {
                 type="button"
                 onClick={() => (select(), setFiltreAnniv((f) => !f))}
                 aria-pressed={filtreAnniv}
-                className={`presse cible ml-auto flex min-h-9 shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-3 text-note font-semibold transition-colors ${filtreAnniv ? 'bg-teinte-doux text-teinte-fonce shadow-[inset_0_0_0_1.5px_#7050D5]' : 'bg-carte text-encre shadow-carte'}`}
+                aria-label="Filtrer les anniversaires"
+                title={filtreAnniv ? 'Retirer le filtre Anniversaires' : 'Afficher seulement les anniversaires'}
+                className={`presse cible ml-auto flex min-h-9 shrink-0 items-center gap-1 whitespace-nowrap rounded-full text-note font-semibold transition-colors ${filtreAnniv ? 'bg-teinte-doux pl-2.5 pr-2 text-teinte-fonce shadow-[inset_0_0_0_1.5px_#7050D5]' : 'bg-carte px-3 text-encre shadow-carte'}`}
               >
-                <Cake size={14} strokeWidth={2.4} className="text-peche-fonce" aria-hidden="true" /> Anniversaires
+                <Cake size={14} strokeWidth={2.4} className="shrink-0 text-peche-fonce" aria-hidden="true" /> Anniversaires
+                {filtreAnniv && <X size={15} strokeWidth={2.6} className="ml-0.5 shrink-0" aria-hidden="true" />}
               </button>
             )}
           </div>
