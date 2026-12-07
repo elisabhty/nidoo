@@ -1,4 +1,5 @@
-import { ALargeSmall, Baby, Bell, Cake, House as HouseIcon, PawPrint, Sparkles, Check, ChevronRight, CircleHelp, Glasses, Clock, Copy, Heart, HeartPulse, Info, LayoutGrid, LocateFixed, LogOut, Mail, MessageCircle, Pencil, Phone, Plus, RefreshCw, Share, ShieldCheck, Smartphone, Timer, Trash2, UserCog, UserRound, UserRoundPlus, Volume2, VolumeX } from 'lucide-react'
+import { ActionModifier, IndiceModifier } from '../components/ActionModifier'
+import { ALargeSmall, Baby, Bell, Cake, House as HouseIcon, PawPrint, Sparkles, Check, ChevronRight, CircleHelp, Glasses, Clock, Copy, Heart, HeartPulse, Info, LayoutGrid, LocateFixed, LogOut, Mail, MessageCircle, Phone, Plus, RefreshCw, Share, ShieldCheck, Smartphone, Timer, Trash2, UserCog, UserRound, UserRoundPlus, Volume2, VolumeX } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import House from '../components/House'
 import { DrawingsSheet } from '../components/drawing'
@@ -237,28 +238,31 @@ export default function Family({ onGuide }: { onGuide: () => void }) {
             // les membres arrivent l'un après l'autre ; un proche tout juste ajouté s'allume un instant
             <div className="cascade groupe shadow-carte">
               {visibles.map((m, index) => (
+                <div key={m.id} className={`flex items-center ${index < visibles.length - 1 ? 'border-b border-trait' : ''}`}>
                 <button
-                  key={m.id}
                   type="button"
                   onClick={() => {
                     select()
                     if (m.id === me.id) setSheet('profil')
                     else setProcheId(m.id)
                   }}
-                  className={`presse-ligne ligne-glisse flex w-full items-center gap-3 pl-3.5 text-left ${arrives.includes(m.id) ? 'membre-arrive' : ''}`}
-                  aria-label={m.id === me.id ? 'Ouvrir mon profil' : `Ouvrir la fiche de ${m.display_name}`}
+                  className={`presse-ligne ligne-glisse flex min-w-0 flex-1 items-center gap-3 pl-3.5 text-left ${arrives.includes(m.id) ? 'membre-arrive' : ''}`}
+                  aria-label={m.id === me.id ? 'Modifier mon profil' : `Ouvrir la fiche de ${m.display_name}`}
                 >
                   <span className="vignette flex shrink-0"><Avatar m={m} size={42} mood /></span>
                   {/* toutes les lignes ont la même hauteur, une ligne d'infos ou pas (Elisa, 4 déc. : « l'écart entre les
                       membres n'est pas le même pour tous ») ; seul un mot d'humeur qui passe à la ligne l'allonge */}
-                  <span className={`flex min-h-[66px] min-w-0 flex-1 items-center gap-2 py-2.5 pr-3.5 ${index < visibles.length - 1 ? 'border-b border-trait' : ''}`}>
+                  <span className={`flex min-h-[66px] min-w-0 flex-1 items-center gap-2 py-2.5 pr-2`}>
                     <span className="min-w-0 flex-1">
                       <span className="block break-words text-corps font-semibold">{m.display_name}{m.id === me.id && <span className="font-normal text-brume"> (toi)</span>}</span>
                       <InfosMembre membre={m} />
                     </span>
-                    <ChevronRight size={17} strokeWidth={2.5} className="fleche shrink-0 text-brume" aria-hidden="true" />
+                    {m.id === me.id && <IndiceModifier />}
+                    {m.id !== me.id && m.user_id && <ChevronRight size={17} strokeWidth={2.5} className="fleche shrink-0 text-brume" aria-hidden="true" />}
                   </span>
                 </button>
+                {m.id !== me.id && !m.user_id && <div className="pr-3"><ActionModifier nom={m.display_name} onClick={() => setPetit(petitDe(m))} /></div>}
+                </div>
               ))}
             </div>
           ) : <p role="status" className="groupe px-4 py-3 text-sous text-brume">Aucun proche ne correspond à cette recherche.</p>}
@@ -306,9 +310,7 @@ export default function Family({ onGuide }: { onGuide: () => void }) {
                   </span>
                   {active ? (
                     // sous le doigt, le crayon se penche, comme pour écrire
-                    <span className="crayon grid h-9 w-9 shrink-0 place-items-center rounded-full bg-neutre text-encre" aria-hidden="true">
-                      <Pencil size={15} strokeWidth={2.4} />
-                    </span>
+                    <IndiceModifier />
                   ) : (
                     <ChevronRight size={17} strokeWidth={2.5} className="fleche shrink-0 text-pale" aria-hidden="true" />
                   )}

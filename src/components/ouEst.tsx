@@ -1,3 +1,4 @@
+import { IndiceModifier } from './ActionModifier'
 // « Où sont mes proches ? » (Elisa, 21 novembre ; « Où est la famille » jusqu'au 26) : la carte avec chacun là où il est, s'il a choisi de partager sa position,
 // la liste (où, depuis quand, à quelle distance, la batterie presque vide), « Je suis en route », mon interrupteur pour
 // partager ou arrêter, et nos lieux. La carte passe d'abord, en grand, et s'ouvre en plein écran.
@@ -628,7 +629,7 @@ export function OuEstPage({ onInviter }: { onInviter: () => void }) {
                       ))}
                     </span>
                   )}
-                  {!e.telephone && <ChevronRight size={18} className="fleche shrink-0 text-pale" />}
+                  <IndiceModifier />
                 </span>
               </button>
               {/* son numéro (la crèche, l'école) : l'appeler d'un toucher (Elisa, 1ᵉʳ déc.) */}

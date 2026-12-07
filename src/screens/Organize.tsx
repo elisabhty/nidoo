@@ -1,3 +1,5 @@
+import { ActionModifier } from '../components/ActionModifier'
+import { peutModifierEvenement } from '../lib/droits'
 import { ListSuite, useListSuite } from '../components/listNavigation'
 import { ZonesTache, rondDepuisTitre } from '../components/zonesTache'
 import { Cake, BookOpen, Check, ListChecks, ChevronDown, ChevronLeft, ChevronRight, Ellipsis, History, MapPin, Mic, Minus, Pencil, Plus, ShoppingCart, Sparkles, Users, X } from 'lucide-react'
@@ -622,19 +624,19 @@ const ilYa = (t: number) => {
 /** Les demandes d'ajout (une recette choisie sur la Maison) déjà servies. */
 const ajoutsFaits = new WeakSet<DemandeOrganiser>()
 
-function Liste({ kind, actif, raccourci, onEvenement }: { kind: ListKind; actif: boolean; raccourci?: DemandeOrganiser; onEvenement: (e: FamEvent) => void }) {
-  const { state, api, reload, toast, fermerToast, ecrire } = useHome()
+function Liste({ kind, actif, raccourci, onEvenement, onModifierEvenement }: { kind: ListKind; actif: boolean; raccourci?: DemandeOrganiser; onEvenement: (e: FamEvent) => void; onModifierEvenement: (e: FamEvent) => void }) {
+  const { state, api, reload, toast, ecrire } = useHome()
   const { me, members, family } = state
   const [timers] = useState(creerTimersListe)
   const annulations = useRef(new Map<string, AnnulationTache>())
+  const [, actualiserAnnulations] = useState(0)
   useEffect(() => {
     timers.reprendre()
     return () => {
       timers.arreter()
-      for (const a of annulations.current.values()) fermerToast(a.idToast)
       annulations.current.clear()
     }
-  }, [timers, fermerToast])
+  }, [timers])
   const [title, setTitle] = useState('')
   const [editing, setEditing] = useState(false)
   const [to, setTo] = useState<string | null>(null)
@@ -1164,7 +1166,7 @@ function Liste({ kind, actif, raccourci, onEvenement }: { kind: ListKind; actif:
   const tachesOccupees = useRef(new Set<string>())
   const validationsEnCours = useRef(new Set<string>())
   const effacerAnnulation = (id: string, jeton?: symbol) =>
-    effacerAnnulationTache(annulations.current, id, fermerToast, jeton)
+    effacerAnnulationTache(annulations.current, id, () => { if (timers.vivant) actualiserAnnulations(n => n + 1) }, jeton)
   const libererTaches = (ids: readonly string[]) => {
     ids.forEach(id => tachesOccupees.current.delete(id))
     if (timers.vivant) setChanges(c => ({ ...c }))
@@ -1256,14 +1258,15 @@ function Liste({ kind, actif, raccourci, onEvenement }: { kind: ListKind; actif:
       if (tache && timers.vivant) {
         effacerAnnulation(i.id)
         const jeton = Symbol(i.id)
-        const idToast = toast(`Tâche terminée : ${i.title}`, 'info', {
-          label: 'Annuler',
-          run: () => {
+        annulations.current.set(i.id, {
+          jeton, titre: i.title,
+          annuler: () => {
             if (!effacerAnnulation(i.id, jeton)) return
+            tap()
             void annulerApresValidation(ecriture, () => rouvrirTache(i))
           },
         })
-        annulations.current.set(i.id, { jeton, idToast })
+        actualiserAnnulations(n => n + 1)
         timers.planifier(() => effacerAnnulation(i.id, jeton), 5000)
         void ecriture.then(ok => {
           if (!ok) effacerAnnulation(i.id, jeton)
@@ -1658,6 +1661,17 @@ function Liste({ kind, actif, raccourci, onEvenement }: { kind: ListKind; actif:
         )
       })()}
 
+      {tache && annulations.current.size > 0 && (
+        <div className="groupe mx-4 mt-1.5 divide-y divide-trait shadow-carte">
+          {[...annulations.current.entries()].map(([id, a]) => (
+            <div key={id} className="flex min-h-11 items-center gap-2 px-3.5">
+              <Check size={15} strokeWidth={2.5} className="shrink-0 text-vert-fonce" aria-hidden="true" />
+              <span role="status" className="min-w-0 flex-1 truncate text-note text-brume">{a.titre} · terminée</span>
+              <button type="button" onPointerDown={garderLeClavier} onClick={a.annuler} aria-label={`Annuler la validation de ${a.titre}`} className="presse min-h-11 shrink-0 text-note font-semibold text-teinte-fonce">Annuler</button>
+            </div>
+          ))}
+        </div>
+      )}
       {items.length === 0 && (
         <Vide
           art={tache ? 'picto-missions' : 'picto-courses'}
@@ -1748,7 +1762,7 @@ function Liste({ kind, actif, raccourci, onEvenement }: { kind: ListKind; actif:
                   {libres.map((i, k) => ligne(i, k === libres.length - 1))}
                 </div>
               )}
-              {groupes.length > 0 && libres.length > 0 && <h3 className="mx-5 mb-0.5 mt-6 text-note font-semibold text-brume">Pour les événements</h3>}
+              {groupes.length > 0 && <h3 className={`mx-5 mb-0.5 ${libres.length ? 'mt-6' : 'mt-2'} text-note font-semibold text-brume`}>Pour les événements</h3>}
               {groupes.map((p, n) => {
                 const e = p.evenement!
                 const nb = choisies.filter(t => t.event_id === e.id).length
@@ -1767,13 +1781,13 @@ function Liste({ kind, actif, raccourci, onEvenement }: { kind: ListKind; actif:
                             {progression && ` · ${progression.faites}/${progression.total} faites`}
                           </span>
                         </span>
-                        <ChevronRight size={15} className="shrink-0 text-teinte-fonce" aria-hidden="true" />
                       </button>
+                      {peutModifierEvenement(e, members, me) && <ActionModifier nom={titreCalendrier(e)} onClick={() => onModifierEvenement(e)} />}
                       <button type="button" onPointerDown={garderLeClavier} disabled={anime} onClick={() => {
                         select()
                         setGroupesReplies(g => g.includes(e.id) ? g.filter(x => x !== e.id) : [...g, e.id])
                       }} aria-expanded={!replie} aria-label={`${replie ? 'Déplier' : 'Replier'} les tâches de ${titreCalendrier(e)}`} className="presse flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-teinte-doux text-teinte-fonce disabled:opacity-50">
-                        <ChevronDown size={18} className={`transition-transform duration-300 motion-reduce:transition-none ${replie ? '-rotate-90' : ''}`} aria-hidden="true" />
+                        <ChevronDown size={18} className={`transition-transform duration-200 motion-reduce:transition-none ${replie ? '' : 'rotate-180'}`} aria-hidden="true" />
                       </button>
                     </div>
                     <Volet ouvert={!replie} className="motion-reduce:transition-none">
@@ -2033,6 +2047,8 @@ function Liste({ kind, actif, raccourci, onEvenement }: { kind: ListKind; actif:
 
 export default function Organize() {
   const { state, run } = useHome()
+  const [idEvenementEnEdition, setIdEvenementEnEdition] = useState<string | null>(null)
+  const evenementEnEdition = state.events.find(e => e.id === idEvenementEnEdition)
   const [seg, setSeg] = useState<Seg>('agenda')
   const [listesVisitees, setListesVisitees] = useState<ListKind[]>([])
   const choisirSegment = (suivant: Seg) => {
@@ -2291,11 +2307,12 @@ export default function Organize() {
         ) : null}
         {listesVisitees.map((kind) => (
           <div key={kind} hidden={seg !== kind || undefined}>
-            <Liste kind={kind} actif={seg === kind} raccourci={kind === 'tache' ? raccourciTaches : raccourciCourses} onEvenement={(e) => setOpen({ e, at: nextOccurrence(e) })} />
+            <Liste kind={kind} actif={seg === kind} raccourci={kind === 'tache' ? raccourciTaches : raccourciCourses} onEvenement={(e) => setOpen({ e, at: nextOccurrence(e) })} onModifierEvenement={e => setIdEvenementEnEdition(e.id)} />
           </div>
         ))}
       </Screen>
       {adding && <EventSheet day={adding.day} kind={adding.pour ? 'anniversaire' : adding.kind} titre0={adding.pour?.display_name} qui0={adding.pour ? [adding.pour.id] : undefined} onClose={() => setAdding(null)} />}
+      {evenementEnEdition && peutModifierEvenement(evenementEnEdition, state.members, state.me) && <EventSheet event={evenementEnEdition} onClose={() => setIdEvenementEnEdition(null)} />}
       {open && <EventDetailSheet key={open.e.id} event={state.events.find((x) => x.id === open.e.id) ?? open.e} at={open.at} onClose={() => setOpen(null)} />}
     </>
   )

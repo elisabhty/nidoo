@@ -2087,3 +2087,12 @@ html.grand-texte .jeux-grille { grid-template-columns: repeat(2, minmax(0, 1fr))
   .carte-place, .zone-curseur { transition: none; }
   .fil-geste:active > :first-child, .fil-micro:active svg, .fil-outil:active svg, .ajout-plus:active svg, .ligne-glisse:active .fleche, .ligne-glisse:active .vignette, .ligne-glisse:active .appel-icone, .urgences-bouton:active svg { transform: none; }
 }
+
+
+/* La cible reste à sa place, seul le rond répond au doigt. */
+.coche-tactile > :first-child { transition: transform 200ms var(--ressort, ease), background-color 200ms ease, border-color 200ms ease; }
+.coche-tactile:active:not(:disabled) > :first-child { transform: scale(.90); }
+@media (prefers-reduced-motion: reduce) {
+  .coche-tactile, .coche-tactile > :first-child { transition: none; }
+  .coche-tactile:active:not(:disabled), .coche-tactile:active:not(:disabled) > :first-child { transform: none; }
+}

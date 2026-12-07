@@ -1,3 +1,4 @@
+import { peutModifierEvenement } from '../lib/droits'
 import { AlignLeft, Bell, TriangleAlert, Cake, CalendarClock, CalendarDays, CalendarPlus, Camera, Check, Plus, ChevronDown, ChevronRight, Clock, Ellipsis, X, Frame, Images, ListChecks, MapPin, Mic, PenLine, Phone, Repeat, Share, SlidersHorizontal, Sticker as StickerIcon, Timer, Trash2, Undo2, Users } from 'lucide-react'
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { attentionsEnAttente } from '../lib/attentions'
@@ -1443,7 +1444,7 @@ export function EventDetailSheet({ event, at: choisie, onClose }: { event: FamEv
   // seule la personne qui l'a ajouté peut le modifier ou le supprimer (Elisa, 21 novembre) ;
   // un événement dont l'auteur n'est plus dans la maison reste modifiable par tous
   // et son propre anniversaire, même ajouté par un proche : c'est le sien (Elisa, 29 nov. : « avec l'accord du membre »)
-  const peutModifier = !author || author.id === state.me.id || (ev.kind === 'anniversaire' && ev.members?.length === 1 && ev.members[0] === state.me.id)
+  const peutModifier = peutModifierEvenement(ev, state.members, state.me)
   const fin = finDe(ev, at)
   const d0 = new Date()
   d0.setHours(0, 0, 0, 0)
