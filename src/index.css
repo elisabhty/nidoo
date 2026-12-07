@@ -1860,18 +1860,89 @@ html.grand-texte .jeux-grille { grid-template-columns: repeat(2, minmax(0, 1fr))
   .ob-photos-defile { animation: none; }
 }
 
-/* La Maison sans bannière (la relecture du 6 déc.) : sous le doigt, l'image d'un défi, d'une activité, d'un geste ou
-   d'une création saute un peu ; une activité qui attend quelqu'un (« À nourrir », « À arroser », « À toi ! ») bouge
-   doucement toutes les six secondes ; la flamme du jour, allumée, vacille. */
-.maison-defi-visuel, .maison-defi-mini > :first-child, .maison-lieu-image, .geste-touche > :first-child { transition: transform 0.28s cubic-bezier(0.3, 1.45, 0.5, 1); }
-.maison-defi:active .maison-defi-visuel, .maison-defi-mini:active > :first-child, .maison-lieu:active .maison-lieu-image, .geste-touche:active > :first-child { transform: scale(1.12) rotate(-5deg); transition-duration: 0.1s; }
-@keyframes lieuAttend { 0%, 82%, 100% { transform: none; } 86% { transform: rotate(-7deg) scale(1.04); } 90% { transform: rotate(6deg) scale(1.04); } 94% { transform: rotate(-3deg); } }
-.maison-lieu-attend .maison-lieu-image > * { transform-origin: 50% 85%; animation: lieuAttend 6s ease-in-out 2s infinite; }
+/* Défis : la hauteur de ce cadre est animée par DefisDuJour, sans remonter le DOM. */
+.defis-stage { min-width: 0; }
+.defis-enter { animation: defiStageIn .32s var(--ressort) both; }
+@keyframes defiStageIn {
+  from { opacity: 0; transform: translateY(5px) scale(.985); }
+  to { opacity: 1; transform: none; }
+}
+/* Un bref éclat doré au-dessus de la coche ; aucune récompense affichée deux fois. */
+.etoile-gagnee {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  right: 0;
+  pointer-events: none;
+  animation: etoileGagnee .65s ease-out both;
+}
+@keyframes etoileGagnee {
+  0% { transform: translate(-7px, 6px) scale(.5); opacity: 0; }
+  30% { transform: translate(2px, -4px) scale(1.12); opacity: 1; }
+  65% { transform: translate(6px, -8px) scale(1); opacity: 1; }
+  100% { transform: translate(9px, -12px) scale(.7); opacity: 0; }
+}
+/* Une personnalité différente pour chaque illustration, même dans les petites cartes terminées.
+   Les illustrations Art sont des WebP : on anime l'image entière, pas des lettres ou feuilles inexistantes. */
+.maison-defi-visuel, .maison-defi-mini > :first-child, .maison-lieu-image, .geste-touche > :first-child {
+  transition: transform .28s var(--ressort), filter .2s ease;
+}
+.maison-defi:active .maison-defi-visuel, .maison-defi-mini:active > :first-child,
+.maison-lieu:active .maison-lieu-image, .geste-touche:active > :first-child {
+  transform: scale(1.12) rotate(-5deg);
+  transition-duration: .1s;
+}
+.maison-defi-question:active .maison-defi-visuel, .maison-defi-mini.maison-defi-question:active > :first-child {
+  transform: translateY(-4px) scale(1.1);
+}
+.maison-defi-photo:active .maison-defi-visuel, .maison-defi-mini.maison-defi-photo:active > :first-child {
+  transform: scale(1.14); filter: brightness(1.23);
+}
+.maison-defi-mot:active .maison-defi-visuel, .maison-defi-mini.maison-defi-mot:active > :first-child {
+  transform: translateY(-2px) rotate(-9deg) scale(1.1);
+}
+.maison-defi-avent:active .maison-defi-visuel, .maison-defi-mini.maison-defi-avent:active > :first-child {
+  transform: scale(1.13) rotate(4deg);
+  filter: brightness(1.15) drop-shadow(0 0 5px #edc35b99);
+}
+.maison-lieu-jeux:active .maison-lieu-image { transform: translateY(-4px) scale(1.12); }
+.maison-lieu-compagnon:active .maison-lieu-image { transform: rotate(8deg) scale(1.1); }
+.maison-lieu-potager:active .maison-lieu-image { transform: rotate(-6deg) scale(1.1); }
+.maison-lieu-centre:active .maison-lieu-image { transform: scale(1.14); }
+/* Les activités qui attendent vraiment : trois gestes espacés, sans mouvement en continu. */
+.maison-lieu-attend .maison-lieu-image > * { transform-origin: 50% 85%; }
+.maison-lieu-jeux.maison-lieu-attend .maison-lieu-image > * { animation: lieuJeux 7s ease-in-out 1s infinite; }
+.maison-lieu-compagnon.maison-lieu-attend .maison-lieu-image > * { animation: lieuCompagnon 8s ease-in-out 3s infinite; }
+.maison-lieu-potager.maison-lieu-attend .maison-lieu-image > * { animation: lieuPotager 9s ease-in-out 5s infinite; }
+.maison-lieu-attend:active .maison-lieu-image > * { animation: none; }
+@keyframes lieuJeux {
+  0%, 82%, 100% { transform: none; }
+  86% { transform: translateY(-4px) scale(1.06); }
+  91% { transform: scale(1.05, .95); }
+  95% { transform: translateY(-2px); }
+}
+@keyframes lieuCompagnon {
+  0%, 84%, 100% { transform: none; }
+  90% { transform: rotate(8deg) scale(1.04); }
+  95% { transform: rotate(-3deg); }
+}
+@keyframes lieuPotager {
+  0%, 80%, 100% { transform: none; }
+  86% { transform: rotate(-5deg); }
+  92% { transform: rotate(5deg); }
+  96% { transform: rotate(-2deg); }
+}
 @keyframes flammeVive { 0%, 100% { transform: scale(1) rotate(0); } 50% { transform: scale(1.1) rotate(-3deg); } }
 .serie-semaine .ajd.fait svg { transform-origin: 50% 85%; animation: flammeVive 2.4s ease-in-out 1.4s infinite; }
 @media (prefers-reduced-motion: reduce) {
-  .maison-lieu-attend .maison-lieu-image > *, .serie-semaine .ajd.fait svg { animation: none; }
-  .maison-defi:active .maison-defi-visuel, .maison-defi-mini:active > :first-child, .maison-lieu:active .maison-lieu-image, .geste-touche:active > :first-child { transform: none; }
+  .defis-enter, .etoile-gagnee, .defi-vient-fait,
+  .maison-lieu.maison-lieu-attend .maison-lieu-image > *, .serie-semaine .ajd.fait svg { animation: none; }
+  .etoile-gagnee { display: none; }
+  .maison-defi:active, .maison-defi-mini:active, .maison-lieu:active,
+  .maison-defi:active .maison-defi-visuel, .maison-defi-mini:active > :first-child,
+  .maison-lieu:active .maison-lieu-image, .geste-touche:active > :first-child {
+    transform: none !important; filter: none !important; transition: none;
+  }
 }
 /* « Ton quotidien » : sous le doigt, l'icône grossit un peu et la flèche glisse vers la droite (la relecture du 6 déc.) */
 .maison-ligne .maison-icone, .maison-ligne-fleche { transition: transform 0.28s cubic-bezier(0.3, 1.45, 0.5, 1); }

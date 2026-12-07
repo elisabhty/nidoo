@@ -1,8 +1,9 @@
 import { Camera, Check, ChevronLeft, ChevronRight, Clock, Ellipsis, Heart, Maximize2, Share, Star, X } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { effacerBrouillon, garderBrouillon, idBrouillonQuestion, lireBrouillonQuestion, surBrouillons } from '../lib/brouillons'
 import { challengeOfDay, DEFI_PHOTO_COURT, questionOfDay } from '../lib/data'
 import { dejaPartage } from '../lib/defisFil'
+import { suivreDefisAccueil } from '../lib/defisAccueil'
 import { select, success, tap } from '../lib/haptic'
 import { MOT_ESSAIS } from '../lib/parties'
 import { useHome } from '../lib/store'
@@ -20,7 +21,7 @@ export type Defi = 'question' | 'photo' | 'mot' | 'avent'
 const cleQuestion = (key: string) => `${todayKey()}:${key}`
 
 /** enHaut : posés tout en haut de l'accueil, juste sous le titre (moins d'espace au-dessus). */
-export function DefisDuJour({ avent, onOpen, enHaut = false }: { avent: null | { aOuvrir: boolean; etoiles: number }; onOpen: (d: Defi) => void; enHaut?: boolean }) {
+export function DefisDuJour({ avent, onOpen, enHaut = false, visible = true }: { visible?: boolean; avent: null | { aOuvrir: boolean; etoiles: number }; onOpen: (d: Defi) => void; enHaut?: boolean }) {
   const { state } = useHome()
   const { family, me, answers, moments, mot } = state
   const q = questionOfDay()
@@ -49,7 +50,7 @@ export function DefisDuJour({ avent, onOpen, enHaut = false }: { avent: null | {
   }, [idBrouillon, question])
 
   // texte : en quelques mots sur la carte (Elisa, 3 déc.) ; entier : la question ou le défi complet, pour VoiceOver
-  const lignes: { k: Defi; art: string; titre: string; texte: string; entier?: string; fait: boolean; etoiles: number; aide?: string }[] = [
+  const lignesActuelles: { k: Defi; art: string; titre: string; texte: string; entier?: string; fait: boolean; etoiles: number; aide?: string }[] = [
     { k: 'question', art: 'picto-bulle', titre: 'Question du jour', texte: q.court, entier: q.text, fait: repondu, etoiles: 2, aide: repondu ? (autres ? `${autres} réponse${autres > 1 ? 's' : ''} à lire` : 'Réponse envoyée') : questionEnBrouillon ? 'Reprendre ta réponse' : undefined },
     { k: 'photo', art: 'picto-photo', titre: 'Défi photo', texte: DEFI_PHOTO_COURT[photo] ?? photo, entier: photo, fait: photoFaite, etoiles: 3, aide: photosAutres ? `${photosAutres} photo${photosAutres > 1 ? 's' : ''} à voir` : undefined },
     {
@@ -63,66 +64,118 @@ export function DefisDuJour({ avent, onOpen, enHaut = false }: { avent: null | {
     },
     ...(avent ? [{ k: 'avent' as const, art: 'avent-sapin-mini', titre: 'Calendrier de l’Avent', texte: avent.aOuvrir ? 'Ouvre ta case' : 'Case du jour ouverte', fait: !avent.aOuvrir, etoiles: avent.etoiles }] : []),
   ]
+  const session = `${family.id}:${me.id}:${todayKey()}`
+  const [suivi, setSuivi] = useState(() => suivreDefisAccueil(null, session, lignesActuelles))
+  const suivant = suivreDefisAccueil(suivi, session, lignesActuelles, visible)
+  if (suivant !== suivi) setSuivi(suivant)
+  const lignes = lignesActuelles.map(l => ({ ...l, fait: suivant.etats.get(l.k) ?? l.fait }))
   const faits = lignes.filter((l) => l.fait).length
-  // ce qui était encore à faire à l'ouverture : quand il se fait sous les yeux, sa coche arrive
-  const aFaireAvant = useRef(new Set(lignes.filter((l) => !l.fait).map((l) => l.k)))
+  const vientDeFinir = (k: Defi) => suivant.nouveaux.includes(k)
+  // Un mot épuisé sans victoire est terminé, mais ne rapporte pas d'étoiles.
+  const etoileGagnee = (l: typeof lignes[number]) => vientDeFinir(l.k) && l.etoiles > 0 && (l.k !== 'mot' || monMot?.trouve)
+  const stage = useRef<HTMLDivElement>(null)
+  const contenu = useRef<HTMLDivElement>(null)
+  const hauteur = useRef<{ h: number; tousFaits: boolean; session: string } | null>(null)
+  const animation = useRef<Animation | null>(null)
   const aGagner = lignes.filter((l) => !l.fait).reduce((n, l) => n + l.etoiles, 0)
   const tousFaits = faits === lignes.length
+
+  // Le cadre reste monté : la grille se réduit réellement en hauteur (ou s'agrandit si un défi est rouvert).
+  useLayoutEffect(() => {
+    const cadre = stage.current, interieur = contenu.current
+    if (!cadre || !interieur) return
+    const h = interieur.getBoundingClientRect().height
+    const precedent = hauteur.current
+    hauteur.current = { h: h || (precedent?.session === session ? precedent.h : 0), tousFaits, session }
+    if (!precedent || precedent.tousFaits === tousFaits || precedent.session !== session) return
+    const depart = animation.current ? cadre.getBoundingClientRect().height : precedent.h
+    animation.current?.cancel()
+    animation.current = null
+    if (!visible || !depart || !h || window.matchMedia('(prefers-reduced-motion: reduce)').matches || !cadre.animate) return
+    const anim = cadre.animate(
+      [{ height: `${depart}px`, overflow: 'clip' }, { height: `${h}px`, overflow: 'clip' }],
+      { duration: 320, easing: 'cubic-bezier(0.32, 0.72, 0, 1)' },
+    )
+    animation.current = anim
+    anim.onfinish = () => { if (animation.current === anim) animation.current = null }
+  })
+  // Les variations de taille (rotation, texte agrandi) ne doivent pas laisser une ancienne hauteur en mémoire.
+  useLayoutEffect(() => {
+    const interieur = contenu.current
+    if (!interieur || typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(() => {
+      const h = interieur.getBoundingClientRect().height
+      if (hauteur.current && h) hauteur.current.h = h
+    })
+    observer.observe(interieur)
+    return () => observer.disconnect()
+  }, [])
+  useEffect(() => () => animation.current?.cancel(), [])
   return (
     <section className={enHaut ? 'mt-[11px]' : 'mt-[21px]'} aria-labelledby="home-defis">
       <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2 px-1">
         <h2 id="home-defis" className="font-rond text-titre3">Défis du jour</h2>
         {/* où on en est : ce qu'il reste à gagner, puis « 2 sur 3 » */}
         {!tousFaits && (
-          <span className="flex shrink-0 items-center gap-1 text-note font-bold text-brume">
+          <span className="flex shrink-0 items-center gap-1 text-note font-bold text-brume" aria-live="polite">
             {faits ? <span><Nombre n={faits} />/{lignes.length} réalisé{faits > 1 ? 's' : ''}</span> : `${aGagner} étoile${aGagner > 1 ? 's' : ''} à gagner`}
           </span>
         )}
       </div>
-      {tousFaits ? (
-        // tout est fait : une seule ligne qui félicite, les défis en petit (on peut encore lire les réponses)
-        <div className="maison-defis-faits">
-          <span className="flex min-w-0 flex-1 items-center gap-2.5">
-            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-vert-doux text-vert-fonce" aria-hidden="true"><Check size={19} strokeWidth={3} /></span>
-            <span className="min-w-0">
-              <span className="block text-sous font-extrabold leading-tight">Bravo, tout est fait !</span>
-              <span className="block text-note text-brume">De nouveaux défis demain</span>
-            </span>
-          </span>
-          <span className="flex shrink-0 gap-1.5">
-            {lignes.map((l) => (
-              <button key={l.k} type="button" onClick={() => (tap(), onOpen(l.k))} aria-label={[l.titre, l.aide].filter(Boolean).join('. ')} className={`maison-defi-mini maison-defi-${l.k} presse`}>
-                <Art name={l.art} size={26} />
-              </button>
-            ))}
-          </span>
-        </div>
-      ) : (
-        <div className="maison-defis">
-          {lignes.map((l) => (
-            <button
-              key={l.k}
-              type="button"
-              onClick={() => (tap(), onOpen(l.k))}
-              aria-label={[l.titre, l.entier ?? l.texte, l.aide, l.fait ? 'Terminé' : `${l.etoiles} étoile${l.etoiles > 1 ? 's' : ''} à gagner`].filter(Boolean).join('. ')}
-              className={`maison-defi maison-defi-${l.k} presse ${l.fait ? 'maison-defi-fait' : ''}`}
-            >
-              <span className="maison-defi-visuel" aria-hidden="true"><Art name={l.art} size={l.k === 'mot' ? 34 : 30} /></span>
-              <span className="min-w-0">
-                <span className="maison-defi-titre">{l.titre}</span>
-                <span className="maison-defi-detail mt-0.5 line-clamp-2 text-legende font-semibold leading-snug">{l.aide ?? l.texte}</span>
-              </span>
-              {l.fait ? (
-                <span className={`maison-defi-etat ${aFaireAvant.current.has(l.k) ? 'defi-vient-fait' : ''}`} aria-hidden="true"><Check size={14} strokeWidth={3} /></span>
-              ) : (
-                <span className="maison-defi-etat" aria-hidden="true">
-                  +{l.etoiles} <Art name="picto-etoile" size={12} />
+      <div ref={stage} className="defis-stage">
+        <div ref={contenu}>
+          {tousFaits ? (
+            // tout est fait : une seule ligne qui félicite, les défis en petit (on peut encore lire les réponses)
+            <div className={`maison-defis-faits ${suivant.nouveaux.length ? 'defis-enter' : ''}`}>
+              <span className="flex min-w-0 flex-1 items-center gap-2.5">
+                <span className="relative grid h-9 w-9 shrink-0 place-items-center rounded-full bg-vert-doux text-vert-fonce" aria-hidden="true">
+                  <Check size={19} strokeWidth={3} className={suivant.nouveaux.length ? 'defi-vient-fait' : ''} />
+                  {lignes.some(etoileGagnee) && <span className="etoile-gagnee"><Art name="picto-etoile" size={19} /></span>}
                 </span>
-              )}
-            </button>
-          ))}
+                <span className="min-w-0">
+                  <span className="block text-sous font-extrabold leading-tight">Bravo, tout est fait !</span>
+                  <span className="block text-note text-brume">De nouveaux défis demain</span>
+                </span>
+              </span>
+              <span className="flex max-w-full flex-wrap gap-1.5">
+                {lignes.map((l) => (
+                  <button key={l.k} type="button" onClick={() => (tap(), onOpen(l.k))} aria-label={[l.titre, l.aide].filter(Boolean).join('. ')} className={`maison-defi-mini maison-defi-${l.k} presse`}>
+                    <Art name={l.art} size={26} />
+                  </button>
+                ))}
+              </span>
+            </div>
+          ) : (
+            <div className="maison-defis">
+              {lignes.map((l) => (
+                <button
+                  key={l.k}
+                  type="button"
+                  onClick={() => (tap(), onOpen(l.k))}
+                  aria-label={[l.titre, l.entier ?? l.texte, l.aide, l.fait ? 'Terminé' : `${l.etoiles} étoile${l.etoiles > 1 ? 's' : ''} à gagner`].filter(Boolean).join('. ')}
+                  className={`maison-defi maison-defi-${l.k} presse ${l.fait ? 'maison-defi-fait' : ''}`}
+                >
+                  <span className="maison-defi-visuel" aria-hidden="true"><Art name={l.art} size={l.k === 'mot' ? 34 : 30} /></span>
+                  <span className="min-w-0">
+                    <span className="maison-defi-titre">{l.titre}</span>
+                    <span className="maison-defi-detail mt-0.5 line-clamp-2 text-legende font-semibold leading-snug">{l.aide ?? l.texte}</span>
+                  </span>
+                  {l.fait ? (
+                    <span className="maison-defi-etat" aria-hidden="true">
+                      <Check size={14} strokeWidth={3} className={vientDeFinir(l.k) ? 'defi-vient-fait' : ''} />
+                      {etoileGagnee(l) && <span className="etoile-gagnee"><Art name="picto-etoile" size={15} /></span>}
+                    </span>
+                  ) : (
+                    <span className="maison-defi-etat" aria-hidden="true">
+                      +{l.etoiles} <Art name="picto-etoile" size={12} />
+                    </span>
+                  )}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
-      )}
+      </div>
     </section>
   )
 }
