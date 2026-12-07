@@ -172,6 +172,37 @@ export function ComposeSheet({ onClose, challenge, startWith = 'photo' }: { onCl
   // la feuille des stickers : 1000 de large, la hauteur suit la photo
   const SW = 1000
   const SH = Math.round(SW / ratio)
+  // Les miniatures montrent le vrai rendu du filtre, même après une annulation.
+  // Une génération ancienne ne doit jamais remplacer celle de la photo courante.
+  useEffect(() => {
+    if (!shown) return
+    let actif = true
+    chargerImage(shown)
+      .then((im) => vignettesCadres(SW, SH, im, 90).finally(() => URL.revokeObjectURL(im.src)))
+      .then((v) => { if (actif) setVCadres(v) })
+      .catch(() => { if (actif) setVCadres(null) })
+    return () => { actif = false }
+  }, [shown, SH])
+  const calquePhoto = useRef<HTMLDivElement>(null)
+  const derniereEdition = useRef({ orig, shown, fr })
+  useEffect(() => {
+    const avant = derniereEdition.current
+    derniereEdition.current = { orig, shown, fr }
+    if (!challenge || !orig || avant.orig !== orig || (avant.shown === shown && avant.fr === fr)) return
+    const el = calquePhoto.current
+    if (!el || !el.animate || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    let actif = true
+    let anim: Animation | undefined
+    // Attendre que la nouvelle image soit décodée : pas de clignotement au changement de filtre.
+    const image = el.querySelector('img')
+    const jouer = () => {
+      if (!actif) return
+      anim = el.animate([{ opacity: .83 }, { opacity: 1 }], { duration: 200, easing: 'ease-out' })
+    }
+    if (avant.shown !== shown && image?.decode) void image.decode().then(jouer, () => {})
+    else jouer()
+    return () => { actif = false; anim?.cancel() }
+  }, [challenge, orig, shown, fr])
   // Tout tient dans la feuille, sans défiler (Elisa, 28 novembre : « tout doit tenir dans une page ») : la photo prend la
   // hauteur qui reste une fois placés le défi, les outils et la légende ; le bouton d'envoi reste en bas de la feuille.
   const cadrePhoto = useRef<HTMLDivElement>(null)
@@ -229,10 +260,6 @@ export function ComposeSheet({ onClose, challenge, startWith = 'photo' }: { onCl
       setFr(undefined)
       setVCadres(null)
       setVignettes(null)
-      chargerImage(blob)
-        .then((im) => vignettesCadres(1000, Math.round(1000 / nouveauRatio), im, 90).finally(() => URL.revokeObjectURL(im.src)))
-        .then((v) => courant() && setVCadres(v))
-        .catch(() => courant() && setVCadres(null))
       setStickers([])
       hist.current = []
       setHistN(0)
@@ -458,8 +485,10 @@ export function ComposeSheet({ onClose, challenge, startWith = 'photo' }: { onCl
               setTray(false)
             }}
           >
-            <img src={preview} alt="Aperçu de la photo" className="tirage-image absolute inset-0 h-full w-full object-cover" />
-            <CadreCanvas fr={fr} W={SW} H={SH} />
+            <div ref={calquePhoto} className="pointer-events-none absolute inset-0">
+              <img src={preview} alt="Aperçu de la photo" className="tirage-image absolute inset-0 h-full w-full object-cover" />
+              <CadreCanvas fr={fr} W={SW} H={SH} />
+            </div>
             <StickerStage
               W={SW}
               H={SH}
@@ -484,7 +513,7 @@ export function ComposeSheet({ onClose, challenge, startWith = 'photo' }: { onCl
           </button>
           </div>
           {/* les outils, sur une seule rangée : filtres, cadres, stickers ; puis leurs choix */}
-          <div className="defi-photo-outils mt-2.5 flex items-center gap-1.5" role="group" aria-label="Décorer la photo">
+          <div className="defi-photo-outils mt-2.5 grid items-center" role="group" aria-label="Décorer la photo">
             {(
               [
                 ['filtres', 'Filtres', <SlidersHorizontal key="f" size={16} strokeWidth={2.4} />],
@@ -507,17 +536,17 @@ export function ComposeSheet({ onClose, challenge, startWith = 'photo' }: { onCl
                   }}
                   disabled={outilsBloques}
                   aria-pressed={on}
-                  className={`presse btn-fondu flex h-11 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-full text-sous font-semibold ${on ? 'bg-teinte text-white' : 'bg-carte text-encre shadow-carte'}`}
+                  className={`presse btn-fondu flex h-11 min-w-0 items-center justify-center rounded-full font-semibold ${on ? 'bg-teinte text-white' : 'bg-carte text-encre shadow-carte'}`}
                 >
                   {/* l'onglet choisi : son icône saute, le violet arrive en douceur */}
-                  <span key={String(on)} className={`flex ${on ? 'icone-saute' : ''}`}>{icone}</span>
-                  <span className="truncate">{label}</span>
+                  <span key={String(on)} className={`defi-photo-icone flex shrink-0 ${on ? 'icone-saute' : ''}`} aria-hidden="true">{icone}</span>
+                  <span className="whitespace-nowrap">{label}</span>
                 </button>
               )
             })}
             <button type="button" onClick={annuler}
               disabled={!histN || outilsBloques}
-              className="presse flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-carte text-teinte-fonce shadow-carte disabled:bg-remplissage disabled:text-brume disabled:opacity-45"
+              className="presse flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-carte text-teinte-fonce shadow-carte disabled:bg-remplissage disabled:text-brume"
               aria-label="Annuler la dernière modification">
               <Undo2 key={undoN} size={18} strokeWidth={2.4} className={undoN ? 'defi-photo-undo' : ''} />
             </button>
