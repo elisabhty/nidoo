@@ -646,9 +646,13 @@ function Liste({ kind, actif, raccourci, onEvenement, onModifierEvenement }: { k
   const [pourEvt, setPourEvt] = useState<string | null>(null)
   const [filtre, setFiltre] = useState('toutes')
   const [groupesReplies, setGroupesReplies] = useState<string[]>([])
+  const [groupeGuide, setGroupeGuide] = useState<string | null>(null)
   const [tacheRevelee, setTacheRevelee] = useState<string | null>(null)
   const ouvrirGroupe = (id?: string | null) => {
-    if (id) setGroupesReplies(g => g.filter(x => x !== id))
+    if (id) {
+      setGroupeGuide(g => g === id ? null : g)
+      setGroupesReplies(g => g.filter(x => x !== id))
+    }
   }
   const [tacheEnEdition, setTacheEnEdition] = useState<ListItem | null>(null)
   const [editTitre, setEditTitre] = useState('')
@@ -1735,7 +1739,7 @@ function Liste({ kind, actif, raccourci, onEvenement, onModifierEvenement }: { k
                 <span className="text-note font-semibold text-brume">{dans.length}</span>
                 <ChevronDown size={17} strokeWidth={2.4} className={`text-brume transition-transform duration-300 ${ferme ? '-rotate-90' : ''}`} aria-hidden="true" />
               </button>
-              <Volet ouvert={!ferme} className="-mb-2">
+              <Volet ouvert={!ferme} guider="cadre" className="-mb-2">
                 <div className="pb-2">
                   <div className="groupe mx-4 overflow-hidden shadow-carte">{dans.map((i, k) => ligne(i, k === dans.length - 1))}</div>
                 </div>
@@ -1785,12 +1789,13 @@ function Liste({ kind, actif, raccourci, onEvenement, onModifierEvenement }: { k
                       {peutModifierEvenement(e, members, me) && <ActionModifier nom={titreCalendrier(e)} onClick={() => onModifierEvenement(e)} />}
                       <button type="button" onPointerDown={garderLeClavier} disabled={anime} onClick={() => {
                         select()
+                        setGroupeGuide(replie ? e.id : null)
                         setGroupesReplies(g => g.includes(e.id) ? g.filter(x => x !== e.id) : [...g, e.id])
                       }} aria-expanded={!replie} aria-label={`${replie ? 'Déplier' : 'Replier'} les tâches de ${titreCalendrier(e)}`} className="presse flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-teinte-doux text-teinte-fonce disabled:opacity-50">
                         <ChevronDown size={18} className={`transition-transform duration-200 motion-reduce:transition-none ${replie ? '' : 'rotate-180'}`} aria-hidden="true" />
                       </button>
                     </div>
-                    <Volet ouvert={!replie} className="motion-reduce:transition-none">
+                    <Volet ouvert={!replie} guider={!anime && groupeGuide === e.id ? "cadre" : undefined} className="motion-reduce:transition-none">
                       {p.taches.map((i, k) => ligne(i, k === p.taches.length - 1, true))}
                     </Volet>
                   </div>

@@ -30,7 +30,7 @@ import { useDemandePartage, useDemandeUrgences } from '../lib/demandes'
 import type { ModeUrgences } from '../lib/urgences'
 import { IconeEndroit, PastilleEndroit } from './iconeEndroit'
 import { ChoixDuree, ConfidentialiteSheet, LienConfidentialite, MaPosition, PartageSheet, Tuile } from './maPosition'
-import { Avatar, Btn, Screen } from './ui'
+import { Avatar, Btn, Screen, Volet } from './ui'
 
 /** De la place en haut pour les têtes (le repère est accroché par sa pointe, en bas). */
 const MARGES = { top: 84, bottom: 28, left: 44, right: 44 }
@@ -247,6 +247,7 @@ export function OuEstPage({ onInviter }: { onInviter: () => void }) {
   const [duree, setDuree] = useState<Duree | null>(null)
   const [partageOuvert, setPartageOuvert] = useState(false)
   const partageId = useId()
+  const [demandeGuide, setDemandeGuide] = useState(0)
   // Après un partage, l'invitation sera de nouveau repliée si on l'arrête ou s'il expire.
   const jePartage = !!moi
   useEffect(() => {
@@ -270,10 +271,11 @@ export function OuEstPage({ onInviter }: { onInviter: () => void }) {
   const inviter = useRef<HTMLDivElement>(null)
   const hautInviter = useRef(0)
   const dernierPartageOuvert = useRef(partageOuvert)
+  const finTransitionPartage = useRef(0)
   // venu de Famille › Réglages › Partage de position : les réglages de mon partage ; sinon, « Partager ma position »
   useDemandePartage(() => {
-    if (!moi) setPartageOuvert(true)
-    window.setTimeout(() => (moi ? setFeuille('partage') : inviter.current?.scrollIntoView({ block: 'center', behavior: 'smooth' })), 380)
+    if (moi) setFeuille('partage')
+    else { setPartageOuvert(true); setDemandeGuide(n => n + 1) }
   })
   const defile = useRef(0)
   const [focus, setFocus] = useState<{ id: string; n: number } | null>(null)
@@ -332,12 +334,20 @@ export function OuEstPage({ onInviter }: { onInviter: () => void }) {
     hautInviter.current = haut
     const voletChange = dernierPartageOuvert.current !== partageOuvert
     dernierPartageOuvert.current = partageOuvert
-    // Un toucher sur l'en-tête ne doit pas faire défiler la page avec le volet.
-    if (PAGE_RETENUE || haut === avant || voletChange) return
+    // Le volet gère son propre défilement guidé ; ne pas compenser sa hauteur pendant la transition.
+    if (voletChange) finTransitionPartage.current = performance.now() + 340
+    if (PAGE_RETENUE || haut === avant || performance.now() < finTransitionPartage.current) return
     // (52 : la barre du haut, qui couvre le début de la page)
     if (defile.current + 52 >= plan.offsetTop + plan.offsetHeight) page.scrollTop = defile.current + haut - avant
     defile.current = page.scrollTop
   })
+  useEffect(() => {
+    // Sur iOS sans overflow-anchor : mémoriser aussi la hauteur finale, même sans nouveau rendu React.
+    const t = window.setTimeout(() => {
+      hautInviter.current = inviter.current ? inviter.current.offsetHeight + 16 : 0
+    }, 340)
+    return () => window.clearTimeout(t)
+  }, [partageOuvert])
   // un lieu enregistré : sa ligne s'éclaire et la carte va le montrer (pas de bandeau : ça se voit)
   useEffect(() => {
     if (!arrivee) return
@@ -442,9 +452,10 @@ export function OuEstPage({ onInviter }: { onInviter: () => void }) {
               <span className="block text-corps font-semibold">Partager ma position</span>
               <span className="block text-note text-brume">Position non partagée</span>
             </span>
-            <ChevronDown size={18} strokeWidth={2.4} className={`shrink-0 text-brume transition-transform duration-300 ${partageOuvert ? 'rotate-180' : ''}`} aria-hidden="true" />
+            <ChevronDown size={18} strokeWidth={2.4} className={`shrink-0 text-brume transition-transform duration-300 motion-reduce:transition-none ${partageOuvert ? 'rotate-180' : ''}`} aria-hidden="true" />
           </button>
-          <div id={partageId} hidden={!partageOuvert} className="px-4 pb-4">
+          <Volet id={partageId} ouvert={partageOuvert} guider="fin" signal={demandeGuide}>
+          <div className="px-4 pb-4">
             <p className="text-sous text-brume">
               Tes proches te voient sur la carte{NATIF_IOS ? ', et ta position suit quand tu bouges, même appli fermée' : ''}. Tu peux arrêter quand tu veux.
             </p>
@@ -472,6 +483,7 @@ export function OuEstPage({ onInviter }: { onInviter: () => void }) {
               <p key={erreur.n} role="alert" className="secoue mt-2.5 px-1 text-center text-note font-semibold text-peche-fonce">{erreur.texte}</p>
             )}
           </div>
+          </Volet>
         </div>
       )}
       </div>
