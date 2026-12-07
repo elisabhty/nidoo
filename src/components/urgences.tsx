@@ -6,13 +6,13 @@
 import { BookOpen, BookUser, Check, ChevronDown, ChevronRight, Copy, FlaskConical, LoaderCircle, LocateFixed, MessageCircle, Phone, Plus, RefreshCw, Share, Siren, Users } from 'lucide-react'
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { adresseExacte, coordonnees, type AdresseExacte } from '../lib/adresseExacte'
-import { doublonDe, enregistrerContact, ecrireContacts, initiale, LIENS, lireContacts, MAX_CONTACTS, retirerContact, sousTitreContact, type ContactUrgence } from '../lib/contactsUrgence'
+import { doublonDe, enregistrerContact, ecrireContacts, initiale, LIENS, lireContacts, manqueContact, MAX_CONTACTS, numeroContactValable, retirerContact, sousTitreContact, type ContactUrgence } from '../lib/contactsUrgence'
 import { endroitDe } from '../lib/endroits'
 import { select, success, tap } from '../lib/haptic'
 import { autorisation, ilYA, lirePosition, messagePosition } from '../lib/localisation'
 import { partagerTexte } from '../lib/share'
 import { useHome } from '../lib/store'
-import { afficherNational, lienAppel, lienMessage, memeNumero, numeroAvecDrapeau, numeroCanonique, numeroValable } from '../lib/telephone'
+import { afficherNational, lienAppel, lienMessage, numeroAvecDrapeau, numeroCanonique, numeroValable } from '../lib/telephone'
 import { DUREE_DERNIERE_POSITION_URGENCE, lienCarte, lienPrevenir, lienUrgence, libelleUrgence, messageDernierePosition, messagePrevenir, messageSms114, SECOURS, UTILES, type ModeUrgences, type Urgence } from '../lib/urgences'
 import { partagerAuWidgetUrgences } from '../lib/urgencesWidget'
 import { pont } from '../lib/pont'
@@ -241,23 +241,28 @@ function FormulaireContact({ fiche, contacts, onFini }: { fiche: Fiche; contacts
   const [lien, setLien] = useState(contact?.lien ?? '')
   const [principal, setPrincipal] = useState(contact ? fiche.rang === 0 : !contacts.length)
   const [famille, setFamille] = useState(false)
-  const champNom = useRef<HTMLInputElement>(null)
+  const [liensOuverts, setLiensOuverts] = useState(false)
+  const [membreChoisi, setMembreChoisi] = useState<string | null>(null)
   const champNumero = useRef<HTMLInputElement>(null)
+  const boutonLien = useRef<HTMLButtonElement>(null)
 
   // il est (ou sera) mon seul contact : forcément le principal
   const seul = !contacts.some((x) => x.id !== contact?.id)
   const enTete = seul || principal
-  const valable = numeroValable(numero)
+  const valable = numeroContactValable(numero)
   const doublon = valable ? doublonDe(contacts, numero, contact?.id) : null
 
   // les proches de la famille (ceux qui ont NIDOO, ou un numéro) ; on prend leur nom et le numéro qu'ils ont donné
   const proches = contact ? [] : state.members.filter((m) => m.id !== state.me.id && (!!m.user_id || !!m.telephone))
-  const choisi = proches.find((m) => !!m.telephone && memeNumero(m.telephone, numero) && m.display_name === nom.trim()) ?? null
+  const choisi = proches.find((m) => m.id === membreChoisi) ?? null
   const annuaire = contact ? null : repertoire()
-  const choisir = (nomChoisi: string, tel: string | null | undefined) => {
+  const choisir = (nomChoisi: string, tel: string | null | undefined, membreId: string | null = null) => {
     select()
     setNom(nomChoisi.trim().slice(0, 40))
     setNumero(numeroCanonique(tel) ?? '')
+    // Le profil ne contient pas de lien de parenté : ne jamais le deviner à partir du prénom ou du rôle.
+    if (!membreId || membreId !== membreChoisi) setLien('')
+    setMembreChoisi(membreId)
     setFamille(false)
     if (!tel) window.setTimeout(() => champNumero.current?.focus(), 60)
   }
@@ -284,7 +289,7 @@ function FormulaireContact({ fiche, contacts, onFini }: { fiche: Fiche; contacts
         ? `${suivant.nom} deviendra le contact principal.`
         : 'Affiché en premier dans tes contacts d’urgence.'
 
-  const manque = !nom.trim() ? 'le nom du contact' : !numero ? 'son téléphone' : !valable ? 'un numéro complet' : doublon ? 'un autre numéro' : null
+  const manque = manqueContact(nom, numero, contacts, contact?.id)
   const enregistrer = () => {
     if (manque) return
     success()
@@ -309,17 +314,17 @@ function FormulaireContact({ fiche, contacts, onFini }: { fiche: Fiche; contacts
               <Volet ouvert={famille} deborde={8}>
                 <ul id={`${id}-famille`} className="groupe mb-2 mt-2 shadow-carte" aria-label="Ma famille">
                   {proches.map((m, i) => {
-                    const tel = m.telephone && numeroValable(m.telephone) ? m.telephone : null
+                    const tel = m.telephone && numeroContactValable(m.telephone) ? m.telephone : null
                     const deja = tel ? doublonDe(contacts, tel, contact?.id) : null
                     const pris = choisi?.id === m.id
                     return (
                       <li key={m.id}>
-                        <button type="button" disabled={!tel || !!deja} aria-pressed={pris} onClick={() => choisir(m.display_name, tel)} className="presse-ligne flex w-full items-center gap-3 pl-3.5 text-left disabled:opacity-55">
+                        <button type="button" disabled={!!deja} aria-pressed={pris} onClick={() => choisir(m.display_name, tel, m.id)} className="presse-ligne flex w-full items-center gap-3 pl-3.5 text-left disabled:opacity-55">
                           <span className="flex shrink-0"><Avatar m={m} size={36} /></span>
                           <span className={`flex min-h-[56px] min-w-0 flex-1 items-center gap-2 py-2 pr-3.5 ${i < proches.length - 1 ? 'border-b border-trait' : ''}`}>
                             <span className="min-w-0 flex-1">
                               <span className="block truncate text-corps font-semibold">{m.display_name}</span>
-                              <span className="block truncate text-note text-brume">{deja ? 'Déjà dans tes contacts' : tel ? numeroAvecDrapeau(tel) : 'N’a pas encore donné son numéro'}</span>
+                              <span className="block truncate text-note text-brume">{deja ? 'Déjà dans tes contacts' : tel ? numeroAvecDrapeau(tel) : 'Numéro à compléter'}</span>
                             </span>
                             {pris && <Check size={18} strokeWidth={3} className="shrink-0 text-teinte" aria-hidden="true" />}
                           </span>
@@ -348,10 +353,9 @@ function FormulaireContact({ fiche, contacts, onFini }: { fiche: Fiche; contacts
 
       <label htmlFor={`${id}-nom`} className={ETIQUETTE}>Nom du contact</label>
       <input
-        ref={champNom}
         id={`${id}-nom`}
         value={nom}
-        onChange={(e) => setNom(e.target.value)}
+        onChange={(e) => { setNom(e.target.value); setMembreChoisi(null) }}
         maxLength={40}
         autoComplete="name"
         enterKeyHint="next"
@@ -359,17 +363,36 @@ function FormulaireContact({ fiche, contacts, onFini }: { fiche: Fiche; contacts
         className={CHAMP}
       />
 
-      <label htmlFor={`${id}-lien`} className={`${ETIQUETTE} mt-4`}>
+      <p id={`${id}-lien-label`} className={`${ETIQUETTE} mt-4`}>
         Lien avec toi <span className="font-normal text-brume">(facultatif)</span>
-      </label>
-      <div className="relative">
-        <select id={`${id}-lien`} value={lien} onChange={(e) => (select(), setLien(e.target.value))} className={`${CHAMP} appearance-none pr-11 ${lien ? '' : 'text-brume'}`}>
-          <option value="">Sélectionner</option>
-          {LIENS.map((l) => (
-            <option key={l} value={l}>{l}</option>
+      </p>
+      <button
+        type="button"
+        ref={boutonLien}
+        aria-labelledby={`${id}-lien-label ${id}-lien-valeur`}
+        aria-expanded={liensOuverts}
+        aria-controls={`${id}-liens`}
+        onClick={() => (tap(), setLiensOuverts((o) => !o))}
+        className={`presse flex items-center justify-between gap-2 text-left ${CHAMP}`}
+      >
+        <span id={`${id}-lien-valeur`} className={lien ? 'font-semibold' : 'text-brume'}>{lien || 'Non renseigné'}</span>
+        <ChevronDown size={19} strokeWidth={2.4} className={`shrink-0 text-brume transition-transform ${liensOuverts ? 'rotate-180' : ''}`} aria-hidden="true" />
+      </button>
+      <div id={`${id}-liens`} hidden={!liensOuverts} role="group" aria-labelledby={`${id}-lien-label`}>
+        <div className="flex flex-wrap gap-2 px-1 pb-1 pt-3">
+          {['', ...LIENS].map((l) => (
+            <button
+              key={l}
+              type="button"
+              aria-pressed={lien === l}
+              onClick={() => (select(), setLien(l), setLiensOuverts(false), boutonLien.current?.focus())}
+              className={`presse inline-flex min-h-10 items-center gap-1.5 rounded-full px-3.5 py-2 text-sous font-semibold ring-1 ${lien === l ? 'bg-teinte-doux text-teinte-fonce ring-teinte/30' : 'bg-carte text-encre ring-trait'}`}
+            >
+              {lien === l && <Check size={14} strokeWidth={2.6} aria-hidden="true" />}
+              {l || 'Aucun'}
+            </button>
           ))}
-        </select>
-        <ChevronDown size={19} strokeWidth={2.4} className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-brume" aria-hidden="true" />
+        </div>
       </div>
 
       <div className="mt-4">
@@ -384,7 +407,7 @@ function FormulaireContact({ fiche, contacts, onFini }: { fiche: Fiche; contacts
 
       <div className="mt-5 flex items-center gap-3 rounded-[16px] bg-carte px-4 py-3.5 shadow-carte">
         <span className="min-w-0 flex-1">
-          <span className="block text-corps font-semibold">Contact principal</span>
+          <span className="flex items-center gap-1.5 text-corps font-semibold">Contact principal{enTete && <Check size={16} strokeWidth={2.6} className="shrink-0 text-teinte-fonce" aria-hidden="true" />}</span>
           <span className="mt-0.5 block text-note text-brume" aria-live="polite">{detail}</span>
         </span>
         <Switch on={enTete} onChange={setPrincipal} label="Contact principal" disabled={seul} />
@@ -393,8 +416,8 @@ function FormulaireContact({ fiche, contacts, onFini }: { fiche: Fiche; contacts
       <Btn
         className="mt-6"
         onClick={enregistrer}
-        manque={manque}
-        onManque={() => (!nom.trim() ? champNom : champNumero).current?.focus()}
+        disabled={!!manque}
+        neutreDesactive
       >
         {contact ? 'Enregistrer' : 'Ajouter le contact'}
       </Btn>

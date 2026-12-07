@@ -4,7 +4,7 @@ import { loadTs } from './loadTs.mjs'
 const { SECOURS, UTILES, URGENCES, lienUrgence, libelleUrgence, lienPrevenir, messagePrevenir, messageDernierePosition, messageSms114, lienCarte, urgenceDuChemin } = await loadTs('src/lib/urgences.ts')
 const { numeroValable, afficherNational } = await loadTs('src/lib/telephone.ts')
 const { texteBan, textePhoton, coordonnees, phraseSms } = await loadTs('src/lib/adresseExacte.ts')
-const { enregistrerContact, retirerContact, roleContact, initiale, doublonDe, sousTitreContact, LIENS } = await loadTs('src/lib/contactsUrgence.ts')
+const { enregistrerContact, retirerContact, roleContact, initiale, doublonDe, sousTitreContact, LIENS, manqueContact, numeroContactValable } = await loadTs('src/lib/contactsUrgence.ts')
 
 test('les secours d’abord, le 112 en tête ; tous les numéros composables', () => {
   assert.deepEqual(SECOURS.map((u) => u.numero), ['112', '15', '17', '18', '114'])
@@ -125,3 +125,15 @@ test('le widget « Urgences » : chaque bouton ouvre ce qu’il faut', () => {
   assert.equal(urgenceDuChemin('agenda/123'), null)
 })
 
+
+test('le formulaire exige un nom et un numéro personnel complet, sans doublon', () => {
+  const liste = [{ id: 'a', nom: 'Julie', numero: '+33612345678' }]
+  assert.equal(manqueContact(' ', '+33612345678', []), 'le nom du contact')
+  assert.equal(manqueContact('Julie', '', []), 'son téléphone')
+  assert.equal(manqueContact('Julie', '+33612', []), 'un numéro complet')
+  assert.equal(manqueContact('Julie', '112', []), 'un numéro complet')
+  assert.equal(manqueContact('Julie', '06 12 34 56 78', liste), 'un autre numéro')
+  assert.equal(manqueContact('Julie', '+33 6 12 34 56 78', liste, 'a'), null)
+  assert.equal(manqueContact('Julie', '+44 7911123456', []), null)
+  assert.equal(numeroContactValable('+33 06 12 34 56 78'), true)
+})

@@ -1,7 +1,7 @@
 // Mes contacts d'urgence (Elisa, 3 déc. : la feuille « Urgences ») : les personnes à prévenir, gardées sur ce téléphone
 // seulement (rien ne part à la famille ni ailleurs). Le premier est le contact principal, le deuxième le secondaire :
 // il n'y a donc jamais qu'un seul contact principal. Chacun peut dire son lien avec moi (« Parent », « Voisin(e) »…).
-import { memeNumero, numeroPropre } from './telephone'
+import { memeNumero, numeroCanonique, numeroPropre, numeroValable } from './telephone'
 
 export type ContactUrgence = { id: string; nom: string; numero: string; /** son lien avec moi, s'il est dit */ lien?: string }
 
@@ -49,6 +49,19 @@ export const retirerContact = (liste: readonly ContactUrgence[], id: string) => 
 /** Un autre de mes contacts a déjà ce numéro (« 06… » et « +33 6… », c'est le même) : on ne l'ajoute pas deux fois. */
 export const doublonDe = (liste: readonly ContactUrgence[], numero: string | null | undefined, id?: string | null): ContactUrgence | null =>
   liste.find((x) => x.id !== id && memeNumero(x.numero, numero)) ?? null
+
+// Un contact personnel doit avoir un numéro complet, pas un numéro court de service.
+export const numeroContactValable = (numero: string | null | undefined): boolean => {
+  const n = numeroCanonique(numero)
+  return !!n?.startsWith('+') && numeroValable(n)
+}
+
+export function manqueContact(nom: string, numero: string, liste: readonly ContactUrgence[], id?: string): string | null {
+  if (!nom.trim()) return 'le nom du contact'
+  if (!numero.trim()) return 'son téléphone'
+  if (!numeroContactValable(numero)) return 'un numéro complet'
+  return doublonDe(liste, numero, id) ? 'un autre numéro' : null
+}
 
 export const roleContact = (i: number) => (i === 0 ? 'Contact principal' : i === 1 ? 'Contact secondaire' : 'Contact')
 
