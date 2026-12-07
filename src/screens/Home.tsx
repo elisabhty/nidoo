@@ -2,6 +2,7 @@ import { CalendarDays, ChevronRight, CircleCheck, MessageCircleHeart, Smile, Use
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useAvent } from '../components/avent'
 import { DefisDuJour, QuestionSheet } from '../components/defis'
+import { activiteAttend } from '../lib/defisAccueil'
 import { MotPage } from '../components/motmystere'
 import { pettedToday, useCare, usePet } from '../components/care'
 import { DecorPage, GoneSheet, useGone } from '../components/decor'
@@ -477,6 +478,7 @@ export default function Home({ go, ouvrirPublication, active = true }: { go: (t:
           {!simple && (
             <div className="mx-4">
               <DefisDuJour
+                visible={active && !sheet && !lieux.isOpen}
                 avent={av.visible ? { aOuvrir: caseDuJour, etoiles: av.today === 24 ? 3 : 1 } : null}
                 onOpen={(d) => {
                   if (d === 'avent') lieux.open({ k: 'avent' })
@@ -500,7 +502,7 @@ export default function Home({ go, ouvrirPublication, active = true }: { go: (t:
               </div>
               <div className="maison-lieux maison-lieux-4">
                 {lieuxMaison.map(({ k, label, icon, etat, etatLong, statut, action, game }) => (
-                  <button key={k} type="button" onClick={() => (tap(), lieux.open({ k, game }))} className={`maison-lieu presse ${statut === 'a-faire' || statut === 'a-toi' ? 'maison-lieu-attend' : ''}`} aria-label={action ? `${action} · ${etatLong ?? etat}` : etatLong ? `${label} · ${etatLong}` : undefined}>
+                  <button key={k} type="button" onClick={() => (tap(), lieux.open({ k, game }))} className={`maison-lieu maison-lieu-${k} presse ${active && !sheet && !lieux.isOpen && activiteAttend(etat, statut) ? 'maison-lieu-attend' : ''}`} aria-label={[action ?? label, etatLong ?? etat].filter(Boolean).join(' · ')}>
                     <span className="maison-lieu-image" aria-hidden="true">{icon}</span>
                     <span className="maison-lieu-nom text-note font-extrabold text-encre">{label}</span>
                     {etat && <span className={`maison-lieu-etat maison-lieu-${statut} whitespace-nowrap`}>{etat}</span>}
