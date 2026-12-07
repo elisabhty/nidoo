@@ -18,7 +18,7 @@ import { presqueMeme } from '../lib/orthographe'
 import { useDemandeOrganiser, type DemandeOrganiser } from '../lib/demandes'
 import { titreCalendrier } from '../lib/calendrier'
 import type { EventKind, FamEvent, ListItem, ListKind, Member } from '../lib/types'
-import { anniversaireDe } from '../lib/naissance'
+import { anniversaireDe, groupesAnniversaires } from '../lib/naissance'
 import { categorieDe } from '../lib/categories'
 import { decalerMois, grilleDuMois, isoDe, isoJour, moisDe } from '../lib/moisGrille'
 import { ferie, feriesDuMois } from '../lib/joursSpeciaux'
@@ -1793,6 +1793,18 @@ export default function Organize() {
     }
   })
 
+  // Si l’écran reste ouvert pendant la nuit, les badges et le tri changent ensemble.
+  const [, setJourCourant] = useState(() => todayKey())
+  useEffect(() => {
+    if (seg !== 'agenda' || vue !== 'liste' || !filtreAnniv) return
+    const actualiser = () => setJourCourant(todayKey())
+    const timer = window.setInterval(actualiser, 30_000)
+    document.addEventListener('visibilitychange', actualiser)
+    return () => {
+      window.clearInterval(timer)
+      document.removeEventListener('visibilitychange', actualiser)
+    }
+  }, [seg, vue, filtreAnniv])
   const start = new Date()
   start.setHours(0, 0, 0, 0)
   // les proches dont l'anniversaire manque (le mien, s'il attend déjà d'être ajouté ou si je le garde pour moi dans
@@ -1800,18 +1812,24 @@ export default function Organize() {
   // (le mien n'y est pas : il est demandé à l'arrivée et part tout seul dans l'agenda)
   const sansAnniv = state.members.filter((m) => m.id !== state.me.id && !anniversaireDe(m, state.events))
   const tout = state.events
-    .map((e) => ({ e, at: nextOccurrence(e) }))
+    .map((e) => ({ e, at: nextOccurrence(e, false, start) }))
     .filter((x) => finDe(x.e, x.at) >= start) // un week-end commencé hier compte encore
     .sort(ordreAgenda)
   const preparations = progressionParEvenement(state.items)
-  // les anniversaires à leur date, dans la liste (Elisa, 3 déc. : plus de carte au-dessus, « le prochain est dans
-  // presque un an ») ; « Anniversaires » ne garde qu'eux
-  const coming = filtreAnniv ? tout.filter((x) => x.e.kind === 'anniversaire') : tout
-  const groups = new Map<string, typeof coming>()
-  for (const x of coming) {
-    const k = x.at.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })
-    groups.set(k, [...(groups.get(k) ?? []), x])
+  // Le filtre Anniversaires garde les mêmes occurrences que l’agenda, triées comme les badges.
+  // Sans filtre, on conserve le regroupement habituel par mois.
+  const groups = new Map<string, typeof tout>()
+  if (filtreAnniv) {
+    const { proches, plusTard } = groupesAnniversaires(tout, start)
+    if (proches.length) groups.set('Prochainement', proches)
+    if (plusTard.length) groups.set('Plus tard', plusTard)
+  } else {
+    for (const x of tout) {
+      const k = x.at.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })
+      groups.set(k, [...(groups.get(k) ?? []), x])
+    }
   }
+  const coming = [...groups.values()].flat()
   // le rang de chaque jour dans la liste : les cartes arrivent l'une après l'autre quand on change de vue ou de filtre
   const rangDuJour = new Map<number, number>()
   for (const x of coming) if (!rangDuJour.has(jourDe(x.at))) rangDuJour.set(jourDe(x.at), rangDuJour.size)
@@ -1905,7 +1923,7 @@ export default function Organize() {
               }
               return (
                 <section key={month} aria-label={month} className="mb-6">
-                  <h2 className="entete">{month}</h2>
+                  <h2 className={`entete ${filtreAnniv && month === 'Prochainement' ? '!text-teinte-fonce' : ''}`}>{month}</h2>
                   <div className="mx-4 flex flex-col gap-2.5">
                     {jours.map((jour) => (
                       <div key={jourDe(jour[0].at)} className="groupe agenda-entre shadow-carte" style={entree(rangDuJour.get(jourDe(jour[0].at)) ?? 0)}>
@@ -1940,7 +1958,7 @@ export default function Organize() {
                                       const r = rythme(e, at)
                                       const rep = repeteDe(e)
                                       const heure = e.all_day ? '' : timeLabel(at)
-                                      if (e.kind === 'anniversaire') return [at.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }), rep === 'annee' ? 'chaque année' : ''].filter(Boolean).join(' · ')
+                                      if (e.kind === 'anniversaire') return [at.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', ...(filtreAnniv && at.getFullYear() !== start.getFullYear() ? { year: 'numeric' } : {}) }), rep === 'annee' ? 'chaque année' : ''].filter(Boolean).join(' · ')
                                       const quand = k > 0 ? heure || 'Toute la journée' : [at < start ? 'En ce moment' : dayLabel(at), heure].filter(Boolean).join(' · ')
                                       const t = rep && rep !== 'annee' ? [quand, r].filter(Boolean).join(' · ') : r ? (at < start ? `En ce moment · ${r}` : r) : [quand, e.yearly ? 'chaque année' : ''].filter(Boolean).join(' · ')
                                       return t.charAt(0).toUpperCase() + t.slice(1)

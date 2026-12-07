@@ -93,3 +93,40 @@ test('compte à rebours anniversaire : 30 jours inclus, jours civils, pas de bad
     else process.env.TZ = fuseau
   }
 })
+
+test('filtre anniversaires : prochainement jusqu’à 30 jours, plus tard ensuite, et prénoms à égalité', async () => {
+  const { groupesAnniversaires } = await loadTs('src/lib/naissance.ts')
+  const ref = le('2026-12-07')
+  const anniversaire = (title, date) => ({ ...ev(date, 'annee'), title, kind: 'anniversaire' })
+  const events = [
+    anniversaire('Loin', '2026-10-07'),
+    anniversaire('Zoe', '2026-12-07'),
+    anniversaire('Anniversaire d’Alice', '2026-12-07'),
+    anniversaire('Elisa', '2026-12-25'),
+    anniversaire('Demain', '2026-12-08'),
+    anniversaire('Limite', '2026-01-06'),
+    anniversaire('Après la limite', '2026-01-07'),
+    { ...ev('2026-12-07', null), title: 'Rendez-vous', kind: 'autre' },
+    { ...ev('2026-12-06', null), title: 'Passé', kind: 'anniversaire' },
+  ]
+  const occurrences = events.map(e => ({ e, at: nextOccurrence(e, false, ref) }))
+  const { proches, plusTard } = groupesAnniversaires(occurrences, ref)
+  assert.deepEqual(proches.map(x => x.e.title), ['Anniversaire d’Alice', 'Zoe', 'Demain', 'Elisa', 'Limite'])
+  assert.deepEqual(plusTard.map(x => x.e.title), ['Après la limite', 'Loin'])
+  assert.equal(jj(proches.at(-1).at), '2027-01-06')
+  assert.equal(occurrences[0].e.title, 'Loin') // ne modifie pas l’agenda
+  assert.deepEqual(groupesAnniversaires([], ref), { proches: [], plusTard: [] })
+})
+
+test('filtre anniversaire : le jour bissextile rejoint le même groupe que son badge', async () => {
+  const { groupesAnniversaires } = await loadTs('src/lib/naissance.ts')
+  const e = { ...ev('2024-02-29', 'annee'), title: 'Léa', kind: 'anniversaire' }
+  const ref = le('2027-02-28')
+  const at = nextOccurrence(e, false, ref)
+  assert.equal(jj(at), '2027-02-28')
+  assert.deepEqual(groupesAnniversaires([{ e, at }], ref).proches, [{ e, at }])
+  const lendemain = le('2027-03-01')
+  const prochain = nextOccurrence(e, false, lendemain)
+  assert.equal(jj(prochain), '2028-02-29')
+  assert.deepEqual(groupesAnniversaires([{ e, at: prochain }], lendemain).plusTard, [{ e, at: prochain }])
+})

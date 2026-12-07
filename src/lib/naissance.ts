@@ -1,4 +1,5 @@
 import type { Backend, FamEvent, Member } from './types'
+import { joursAvantDate, libelleCompteAReboursAnniversaire } from './util'
 
 // L'anniversaire qu'on donne à l'accueil (Elisa, 21 novembre) : il attend sur le téléphone (« MM-JJ »),
 // puis s'ajoute tout seul à l'agenda de la maison, comme un anniversaire « chaque année », dès qu'on y entre.
@@ -29,6 +30,17 @@ const plat = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').t
 /** L'anniversaire d'un membre déjà dans l'agenda (lié à lui, ou à son prénom). */
 export const anniversaireDe = (m: Pick<Member, 'id' | 'display_name'>, events: FamEvent[]) =>
   events.find((e) => e.kind === 'anniversaire' && (((e.members ?? []).length === 1 && e.members![0] === m.id) || plat(e.title) === plat(m.display_name)))
+
+/** Les anniversaires à venir, rangés par jour civil (le même calcul que le badge), puis par prénom.
+ *  On conserve l’occurrence affichée par l’agenda, y compris celle du 29 février. */
+export function groupesAnniversaires(occurrences: { e: FamEvent; at: Date }[], reference: Date) {
+  const tries = occurrences
+    .filter(({ e, at }) => e.kind === 'anniversaire' && joursAvantDate(at, reference) >= 0)
+    .sort((a, b) => joursAvantDate(a.at, reference) - joursAvantDate(b.at, reference) || plat(a.e.title).localeCompare(plat(b.e.title), 'fr'))
+  const proches = tries.filter(({ at }) => libelleCompteAReboursAnniversaire(at, reference) !== null)
+  const plusTard = tries.filter(({ at }) => libelleCompteAReboursAnniversaire(at, reference) === null)
+  return { proches, plusTard }
+}
 
 let enCours = false
 /** Ajoute l'anniversaire en attente à la maison ouverte (une seule fois). Renvoie vrai s'il a été ajouté. */
