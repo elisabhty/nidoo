@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import { strict as assert } from 'node:assert'
 import { loadTs } from './loadTs.mjs'
-const { doublonTache, correspondAjout, tachePourMoi, annulerApresValidation } = await loadTs('src/lib/ajoutTache.ts')
+const { doublonTache, correspondAjout, tachePourMoi, annulerApresValidation, verrouillerTaches, effacerAnnulationTache } = await loadTs('src/lib/ajoutTache.ts')
 const tache = (id, title, assigned_to = null, event_id = null, done = false) => ({ id, title, assigned_to, event_id, done, kind: 'tache' })
 
 test('une tâche identique en attente ou confirmée bloque une nouvelle validation', () => {
@@ -40,4 +40,47 @@ test('Annuler attend la validation et ne renverse pas une écriture en échec', 
   assert.deepEqual(actions, ['réouverte'])
   await annulerApresValidation(Promise.resolve(false), () => actions.push('erreur'))
   assert.deepEqual(actions, ['réouverte'])
+})
+
+
+test('le verrou est synchrone par tâche et atomique en cas de suppression groupée', () => {
+  const occupees = new Set()
+  assert.equal(verrouillerTaches(occupees, ['a']), true)
+  assert.equal(verrouillerTaches(occupees, ['a']), false)
+  assert.equal(verrouillerTaches(occupees, ['b']), true)
+  assert.equal(verrouillerTaches(occupees, ['c', 'a']), false)
+  assert.equal(occupees.has('c'), false)
+  occupees.delete('a')
+  assert.equal(verrouillerTaches(occupees, ['a', 'c']), true)
+  assert.deepEqual([...occupees].sort(), ['a', 'b', 'c'])
+})
+
+test('chaque bandeau est indépendant et un ancien jeton ne ferme pas le nouveau', () => {
+  const ancien = Symbol('a'), recent = Symbol('a'), autre = Symbol('b')
+  const registre = new Map([['a', { jeton: ancien, idToast: 1 }], ['b', { jeton: autre, idToast: 2 }]])
+  const fermes = []
+  const fermer = id => fermes.push(id)
+  assert.equal(effacerAnnulationTache(registre, 'a', fermer, ancien), true)
+  registre.set('a', { jeton: recent, idToast: 3 })
+  assert.equal(effacerAnnulationTache(registre, 'a', fermer, ancien), false)
+  assert.equal(effacerAnnulationTache(registre, 'b', fermer, autre), true)
+  assert.equal(effacerAnnulationTache(registre, 'b', fermer, autre), false)
+  assert.equal(effacerAnnulationTache(registre, 'a', fermer, recent), true)
+  assert.deepEqual(fermes, [1, 2, 3])
+  assert.equal(registre.size, 0)
+})
+
+test('deux annulations attendent leur propre écriture, indépendamment de leur ordre', async () => {
+  let resoudreA, resoudreB
+  const validationA = new Promise(resolve => { resoudreA = resolve })
+  const validationB = new Promise(resolve => { resoudreB = resolve })
+  const actions = []
+  const a = annulerApresValidation(validationA, () => actions.push('a'))
+  const b = annulerApresValidation(validationB, () => actions.push('b'))
+  resoudreB(true)
+  await b
+  assert.deepEqual(actions, ['b'])
+  resoudreA(false)
+  await a
+  assert.deepEqual(actions, ['b'])
 })

@@ -15,7 +15,7 @@ import { Dictee, entendu, type Reconnaissance } from '../lib/dictee'
 import { choc, select, success, tap, warn } from '../lib/haptic'
 import { bravo, confettis } from '../lib/fete'
 import { useHome } from '../lib/store'
-import { annulerApresValidation, correspondAjout, doublonTache, tachePourMoi } from '../lib/ajoutTache'
+import { annulerApresValidation, correspondAjout, doublonTache, effacerAnnulationTache, tachePourMoi, verrouillerTaches, type AnnulationTache } from '../lib/ajoutTache'
 import { useDemandeOrganiser, type DemandeOrganiser } from '../lib/demandes'
 import { titreCalendrier } from '../lib/calendrier'
 import type { EventKind, FamEvent, ListItem, ListKind, Member } from '../lib/types'
@@ -622,7 +622,7 @@ const ilYa = (t: number) => {
 const ajoutsFaits = new WeakSet<DemandeOrganiser>()
 
 function Liste({ kind, actif, raccourci, onEvenement }: { kind: ListKind; actif: boolean; raccourci?: DemandeOrganiser; onEvenement: (e: FamEvent) => void }) {
-  const { state, api, reload, toast, ecrire } = useHome()
+  const { state, api, reload, toast, fermerToast, ecrire } = useHome()
   const { me, members, family } = state
   const [title, setTitle] = useState('')
   const [editing, setEditing] = useState(false)
@@ -1145,20 +1145,25 @@ function Liste({ kind, actif, raccourci, onEvenement }: { kind: ListKind; actif:
   const [barres, setBarres] = useState<string[]>([])
   const [ranges, setRanges] = useState<string[]>([])
   const tachesOccupees = useRef(new Set<string>())
-  const annulations = useRef(new Map<string, symbol>())
+  const validationsEnCours = useRef(new Set<string>())
+  const annulations = useRef(new Map<string, AnnulationTache>())
+  const effacerAnnulation = (id: string, jeton?: symbol) =>
+    effacerAnnulationTache(annulations.current, id, fermerToast, jeton)
+  const libererTaches = (ids: readonly string[]) => {
+    ids.forEach(id => tachesOccupees.current.delete(id))
+    setChanges(c => ({ ...c }))
+  }
   const enregistrerEtat = async (i: ListItem) => {
     confirmes.current.delete(i.id)
-    const ok = await fond(() => api.toggleItem(i, me.id), () => oublier(i.id), () => oublierQuandVu(i.id))
-    if (tache) {
-      tachesOccupees.current.delete(i.id)
-      setChanges(c => ({ ...c }))
+    try {
+      return await fond(() => api.toggleItem(i, me.id), () => oublier(i.id), () => oublierQuandVu(i.id))
+    } finally {
+      if (tache) libererTaches([i.id])
     }
-    return ok
   }
   const rouvrirTache = (i: ListItem) => {
-    if (tachesOccupees.current.has(i.id)) return
-    tachesOccupees.current.add(i.id)
-    annulations.current.delete(i.id)
+    if (!verrouillerTaches(tachesOccupees.current, [i.id])) return
+    effacerAnnulation(i.id)
     ouvrirGroupe(i.event_id)
     setTacheRevelee(i.id)
     setChanges(c => ({ ...c, [i.id]: { ...c[i.id], done: false } }))
@@ -1167,7 +1172,6 @@ function Liste({ kind, actif, raccourci, onEvenement }: { kind: ListKind; actif:
   const ouvrirEditionTache = (i: ListItem) => {
     if (i.id.startsWith('attente-') || tachesOccupees.current.has(i.id) || barres.includes(i.id) || adieux.includes(i.id) || partants.includes(i.id)) return
     tap()
-    annulations.current.delete(i.id)
     setTacheEnEdition(i)
     setEditTitre(i.title)
     setEditTo(i.assigned_to ?? null)
@@ -1181,15 +1185,20 @@ function Liste({ kind, actif, raccourci, onEvenement }: { kind: ListKind; actif:
     if (editTo && !members.some(m => m.id === editTo)) return toast('Ce proche n’est plus disponible.', 'err')
     if (peutLier && editEvt && !evtDe(editEvt)) return toast('Cet événement n’est plus disponible.', 'err')
     const patch = { title: titre, assigned_to: editTo, ...(peutLier ? { event_id: editEvt } : {}) }
+    if (!verrouillerTaches(tachesOccupees.current, [i.id])) return
     editionVerrou.current = true
-    tachesOccupees.current.add(i.id)
+    effacerAnnulation(i.id)
     setEditionEnCours(true)
     confirmes.current.delete(i.id)
     setChanges(c => ({ ...c, [i.id]: { ...c[i.id], titre, assigned_to: editTo, ...(peutLier ? { event_id: editEvt } : {}) } }))
-    const ok = await fond(() => api.updateTask(i.id, patch), () => oublier(i.id), () => oublierQuandVu(i.id))
-    editionVerrou.current = false
-    tachesOccupees.current.delete(i.id)
-    setEditionEnCours(false)
+    let ok = false
+    try {
+      ok = await fond(() => api.updateTask(i.id, patch), () => oublier(i.id), () => oublierQuandVu(i.id))
+    } finally {
+      editionVerrou.current = false
+      libererTaches([i.id])
+      setEditionEnCours(false)
+    }
     if (ok) {
       success()
       setTacheEnEdition(null)
@@ -1208,35 +1217,35 @@ function Liste({ kind, actif, raccourci, onEvenement }: { kind: ListKind; actif:
       void enregistrerEtat(i)
       return
     }
+    if (tache && !verrouillerTaches(tachesOccupees.current, [i.id])) return
     select()
     if (tache) {
-      tachesOccupees.current.add(i.id)
+      validationsEnCours.current.add(i.id)
       ouvrirGroupe(i.event_id)
     }
     const calme = tache && window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    const derniere = todo.filter((x) => !x.id.startsWith('attente-') && !barres.includes(x.id) && (x.id === i.id || !tache || !tachesOccupees.current.has(x.id))).length === 1
+    const derniere = todo.filter((x) => !x.id.startsWith('attente-') && !barres.includes(x.id) && (x.id === i.id || !tache || !validationsEnCours.current.has(x.id))).length === 1
     const terminer = () => {
+      if (tache) validationsEnCours.current.delete(i.id)
       setChanges((c) => ({ ...c, [i.id]: { ...c[i.id], done: true } }))
       setBarres((b) => b.filter((x) => x !== i.id))
       setRanges((r) => r.filter((x) => x !== i.id))
       if (derniere && !calme) confettis()
       const ecriture = enregistrerEtat(i)
       if (tache) {
+        effacerAnnulation(i.id)
         const jeton = Symbol(i.id)
-        annulations.current.set(i.id, jeton)
-        toast(`Tâche terminée : ${i.title}`, 'info', {
+        const idToast = toast(`Tâche terminée : ${i.title}`, 'info', {
           label: 'Annuler',
           run: () => {
-            if (annulations.current.get(i.id) !== jeton) return
-            annulations.current.delete(i.id)
+            if (!effacerAnnulation(i.id, jeton)) return
             void annulerApresValidation(ecriture, () => rouvrirTache(i))
           },
         })
-        window.setTimeout(() => {
-          if (annulations.current.get(i.id) === jeton) annulations.current.delete(i.id)
-        }, 5000)
+        annulations.current.set(i.id, { jeton, idToast })
+        window.setTimeout(() => effacerAnnulation(i.id, jeton), 5000)
         void ecriture.then(ok => {
-          if (!ok && annulations.current.get(i.id) === jeton) annulations.current.delete(i.id)
+          if (!ok) effacerAnnulation(i.id, jeton)
         })
       }
     }
@@ -1260,30 +1269,42 @@ function Liste({ kind, actif, raccourci, onEvenement }: { kind: ListKind; actif:
   }
   const [adieux, setAdieux] = useState<string[]>([])
   const retirerAnime = (ids: string[], glisse = false) => {
-    if (ids.some((id) => adieux.includes(id) || (tache && tachesOccupees.current.has(id)))) return
-    if (tache) ids.forEach(id => annulations.current.delete(id))
+    if (ids.some(id => adieux.includes(id) || (tache && partants.includes(id)))) return
+    if (tache) {
+      if (!ids.length || ids.some(id => id.startsWith('attente-'))) return
+      if (!verrouillerTaches(tachesOccupees.current, ids)) {
+        toast('Une tâche est encore en cours de synchronisation.', 'info')
+        return
+      }
+      ids.forEach(id => effacerAnnulation(id))
+    }
     choc()
     // glissée hors de l'écran, la ligne est déjà partie : sa place se referme tout de suite
     if (!glisse) setAdieux((a) => [...a, ...ids])
     window.setTimeout(() => setPartants((p) => [...p, ...ids]), glisse ? 120 : 420)
     window.setTimeout(() => {
-      retirer(ids)
+      void retirer(ids)
       setPartants((p) => p.filter((x) => !ids.includes(x)))
       setAdieux((a) => a.filter((x) => !ids.includes(x)))
       // plus de notification « retiré · Annuler » : la ligne qui frémit et part le dit déjà (Elisa, 21 novembre :
       // « pas de notifications quand il y a une micro-interaction »)
     }, 1100)
   }
-  const retirer = (ids: string[]) => {
+  const retirer = async (ids: string[]) => {
     const vrais = ids.filter((id) => !id.startsWith('attente-'))
+    if (tache) vrais.forEach(id => confirmes.current.delete(id))
     setChanges((c) => ({ ...c, ...Object.fromEntries(vrais.map((id) => [id, { ...c[id], parti: true }])) }))
-    void fond(
-      async () => {
-        for (const id of vrais) await api.deleteItem(id)
-      },
-      () => vrais.forEach(oublier),
-      () => vrais.forEach(oublierQuandVu),
-    )
+    try {
+      await fond(
+        async () => {
+          for (const id of vrais) await api.deleteItem(id)
+        },
+        () => vrais.forEach(oublier),
+        () => vrais.forEach(oublierQuandVu),
+      )
+    } finally {
+      if (tache) libererTaches(vrais)
+    }
   }
 
   const [sortants, setSortants] = useState<string[]>([])
@@ -1354,7 +1375,7 @@ function Liste({ kind, actif, raccourci, onEvenement }: { kind: ListKind; actif:
             </button>
           )}
           {editing && !attente && (
-            <button onClick={() => retirerAnime([i.id])} className="presse mr-2 flex min-h-11 items-center rounded-full bg-rouge/10 px-3 text-note font-semibold text-rouge" aria-label={`Retirer ${i.title}`}>
+            <button disabled={tache && occupee} onClick={() => retirerAnime([i.id])} className="presse mr-2 flex min-h-11 items-center rounded-full bg-rouge/10 px-3 text-note font-semibold text-rouge" aria-label={`Retirer ${i.title}`}>
               Retirer
             </button>
           )}
