@@ -1,4 +1,5 @@
 import { ListSuite, useListSuite } from '../components/listNavigation'
+import { ZonesTache, rondDepuisTitre } from '../components/zonesTache'
 import { Cake, BookOpen, Check, ListChecks, ChevronDown, ChevronLeft, ChevronRight, Ellipsis, History, MapPin, Mic, Minus, Pencil, Plus, ShoppingCart, Sparkles, Users, X } from 'lucide-react'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type MutableRefObject, type ReactNode } from 'react'
 import { additionner, AUTRES, cle, completer, comprendre, corrigerArticle, decouperListe, ecrireArticle, estVague, historique, iconeDe, precisions, lireArticle, memeArticle, lireQte, moinsUn, plusUn, pourAllerAvec, qteCourte, qteLisible, RAYONS, rayonDe, retenir, souvent } from '../lib/courses'
@@ -520,7 +521,7 @@ function envolerTexte(champ: HTMLInputElement, texte: string, id: string) {
       window.setTimeout(() => (cible.style.transition = ''), 200)
       select()
       // le rond à cocher accueille la ligne d'un petit rebond
-      const rond = cible.closest('button')?.firstElementChild
+      const rond = rondDepuisTitre(cible)
       rond?.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.2)' }, { transform: 'scale(1)' }], { duration: 380, easing: 'cubic-bezier(0.3, 1.5, 0.5, 1)' })
     }
   }
@@ -1148,7 +1149,10 @@ function Liste({ kind, actif, raccourci, onEvenement }: { kind: ListKind; actif:
   const enregistrerEtat = async (i: ListItem) => {
     confirmes.current.delete(i.id)
     const ok = await fond(() => api.toggleItem(i, me.id), () => oublier(i.id), () => oublierQuandVu(i.id))
-    if (tache) tachesOccupees.current.delete(i.id)
+    if (tache) {
+      tachesOccupees.current.delete(i.id)
+      setChanges(c => ({ ...c }))
+    }
     return ok
   }
   const rouvrirTache = (i: ListItem) => {
@@ -1161,7 +1165,7 @@ function Liste({ kind, actif, raccourci, onEvenement }: { kind: ListKind; actif:
     void enregistrerEtat({ ...i, done: true })
   }
   const ouvrirEditionTache = (i: ListItem) => {
-    if (i.id.startsWith('attente-') || tachesOccupees.current.has(i.id)) return
+    if (i.id.startsWith('attente-') || tachesOccupees.current.has(i.id) || barres.includes(i.id) || adieux.includes(i.id) || partants.includes(i.id)) return
     tap()
     annulations.current.delete(i.id)
     setTacheEnEdition(i)
@@ -1195,7 +1199,7 @@ function Liste({ kind, actif, raccourci, onEvenement }: { kind: ListKind; actif:
     }
   }
   const basculer = (i: ListItem, el?: Element | null) => {
-    if (i.id.startsWith('attente-') || barres.includes(i.id) || (tache && tachesOccupees.current.has(i.id))) return
+    if (i.id.startsWith('attente-') || barres.includes(i.id) || (tache && (tachesOccupees.current.has(i.id) || adieux.includes(i.id) || partants.includes(i.id)))) return
     const fait = !i.done
     if (!fait) {
       tap()
@@ -1303,6 +1307,7 @@ function Liste({ kind, actif, raccourci, onEvenement }: { kind: ListKind; actif:
   const ligne = (i: ListItem, dernier: boolean, dansEvt = false) => {
     const who = members.find((m) => m.id === i.assigned_to)
     const attente = i.id.startsWith('attente-')
+    const occupee = attente || barres.includes(i.id) || tachesOccupees.current.has(i.id) || adieux.includes(i.id) || partants.includes(i.id)
     const art = lireArticle(i.title)
     const evenement = tache && !dansEvt ? evtDe(i.event_id) : undefined
     // courses : qui l'a ajouté (quand ce n'est pas moi), d'un petit visage
@@ -1310,22 +1315,41 @@ function Liste({ kind, actif, raccourci, onEvenement }: { kind: ListKind; actif:
     return (
       <Ligne key={cleDe(i)} entre={nouvelles.current.has(cleDe(i))} partant={partants.includes(i.id)} adieu={adieux.includes(i.id)} range={ranges.includes(i.id)}>
         <Glisser actif={!tache && !editing && !attente} onRetirer={() => retirerAnime([i.id], true)}>
-        <div className={`flex items-center bg-carte ${arrivees.includes(cle(tache ? i.title : art.nom)) ? 'ligne-arrive' : ''} ${barres.includes(i.id) ? 'ligne-faite' : ''} ${dernier || evenement || (!tache && !editing && !attente && estVague(art.nom)) ? '' : 'border-b border-trait'}`}>
+        <div data-ligne-tache={tache ? '' : undefined} className={`flex items-center bg-carte ${arrivees.includes(cle(tache ? i.title : art.nom)) ? 'ligne-arrive' : ''} ${barres.includes(i.id) ? 'ligne-faite' : ''} ${dernier || evenement || (!tache && !editing && !attente && estVague(art.nom)) ? '' : 'border-b border-trait'}`}>
           {/* le gris du toucher s'arrête avant la quantité, avec un peu d'air (Elisa, 21 novembre) */}
-          <button ref={i.id === raccourci?.tache ? ligneVisee : undefined} onClick={(e) => basculer(i, e.currentTarget)} className={`presse-ligne flex min-w-0 flex-1 items-center gap-3 pl-4 pr-3 text-left ${evenement ? 'min-h-[44px] pb-0 pt-2' : 'min-h-[54px] py-2'} ${i.id === raccourci?.tache ? 'focus:bg-teinte-doux' : ''} ${!tache && !editing ? 'rounded-r-[16px]' : ''}`} aria-label={`Cocher ${i.title}${auteur ? `, ajouté par ${auteur.display_name}` : ''}`}>
-            {barres.includes(i.id) ? <span className="coche-saut flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-teinte text-white"><Check size={17} strokeWidth={3.2} /></span> : <Coche fait={false} />}
-            <span className="min-w-0 flex-1">
-              <span className="block text-corps"><span data-titre-ligne={cleDe(i)} className={barres.includes(i.id) ? 'barre-lente' : ''}>{tache ? i.title : art.nom}</span></span>
-              {!tache && !editing && estVague(art.nom) && <span className="mt-0.5 block text-note font-semibold text-peche-fonce">{decomposes.includes(i.id) ? 'D’autres ?' : 'Lesquels ?'}</span>}
-            </span>
-            {who && <Avatar m={who} size={28} />}
-            {auteur && <span className="shrink-0 opacity-90" aria-hidden="true"><Avatar m={auteur} size={24} /></span>}
-          </button>
+          {tache ? (
+            <ZonesTache
+              titre={i.title}
+              occupee={occupee}
+              editing={editing}
+              cible={i.id === raccourci?.tache ? ligneVisee : undefined}
+              visee={i.id === raccourci?.tache}
+              hauteur={evenement ? 'min-h-[44px] pt-2' : 'min-h-[54px] py-2'}
+              onCocher={(e) => basculer(i, e.currentTarget)}
+              onModifier={() => ouvrirEditionTache(i)}
+              coche={barres.includes(i.id) ? <span className="coche-saut flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-teinte text-white"><Check size={17} strokeWidth={3.2} /></span> : <Coche fait={false} />}
+            >
+              <span className="min-w-0 flex-1">
+                <span className="block text-corps"><span data-titre-ligne={cleDe(i)} className={barres.includes(i.id) ? 'barre-lente' : ''}>{i.title}</span></span>
+              </span>
+              {who && <Avatar m={who} size={28} />}
+            </ZonesTache>
+          ) : (
+            <button ref={i.id === raccourci?.tache ? ligneVisee : undefined} onClick={(e) => basculer(i, e.currentTarget)} className={`presse-ligne flex min-w-0 flex-1 items-center gap-3 pl-4 pr-3 text-left ${evenement ? 'min-h-[44px] pb-0 pt-2' : 'min-h-[54px] py-2'} ${i.id === raccourci?.tache ? 'focus:bg-teinte-doux' : ''} ${!tache && !editing ? 'rounded-r-[16px]' : ''}`} aria-label={`Cocher ${i.title}${auteur ? `, ajouté par ${auteur.display_name}` : ''}`}>
+              {barres.includes(i.id) ? <span className="coche-saut flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-teinte text-white"><Check size={17} strokeWidth={3.2} /></span> : <Coche fait={false} />}
+              <span className="min-w-0 flex-1">
+                <span className="block text-corps"><span data-titre-ligne={cleDe(i)} className={barres.includes(i.id) ? 'barre-lente' : ''}>{tache ? i.title : art.nom}</span></span>
+                {!tache && !editing && estVague(art.nom) && <span className="mt-0.5 block text-note font-semibold text-peche-fonce">{decomposes.includes(i.id) ? 'D’autres ?' : 'Lesquels ?'}</span>}
+              </span>
+              {who && <Avatar m={who} size={28} />}
+              {auteur && <span className="shrink-0 opacity-90" aria-hidden="true"><Avatar m={auteur} size={24} /></span>}
+            </button>
+          )}
           {/* « Légumes » n'a pas de quantité : on le décompose */}
           {!tache && !editing && !attente && !estVague(art.nom) && <Quantite qte={art.qte} nom={art.nom} onChange={(q) => changerQuantite(i, q)} />}
           {!tache && attente && art.qte && <span className="ml-2.5 mr-3 shrink-0 text-note font-bold text-brume">{qteLisible(art.qte)}</span>}
           {editing && tache && !attente && (
-            <button type="button" onClick={() => ouvrirEditionTache(i)} className="presse flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-teinte-fonce" aria-label={`Modifier ${i.title}`}>
+            <button type="button" disabled={occupee} onClick={() => ouvrirEditionTache(i)} className="presse flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-teinte-fonce" aria-label={`Modifier ${i.title}`}>
               <Pencil size={18} strokeWidth={2.2} />
             </button>
           )}
@@ -1738,7 +1762,28 @@ function Liste({ kind, actif, raccourci, onEvenement }: { kind: ListKind; actif:
               const who = members.find((m) => m.id === (tache ? i.assigned_to : i.done_by))
               return (
                 <Ligne key={i.id} partant={partants.includes(i.id)} adieu={adieux.includes(i.id)}>
-                  <div className="flex items-center">
+                  <div data-ligne-tache={tache ? '' : undefined} className="flex items-center">
+                  {tache ? (
+                    <>
+                      <ZonesTache
+                        titre={i.title}
+                        fait
+                        occupee={tachesOccupees.current.has(i.id) || adieux.includes(i.id) || partants.includes(i.id)}
+                        editing={editing}
+                        hauteur="min-h-[50px] py-2"
+                        classeContenu={k < doneVisible.length - 1 ? 'border-b border-trait' : ''}
+                        coche={<Coche fait />}
+                        onCocher={(e) => basculer(i, e.currentTarget)}
+                        onModifier={() => ouvrirEditionTache(i)}
+                      >
+                        <span className="min-w-0 flex-1 text-corps text-pale line-through">{i.title}</span>
+                        {who && <span className="opacity-70"><Avatar m={who} size={26} /></span>}
+                      </ZonesTache>
+                      {editing && (
+                        <button type="button" disabled={tachesOccupees.current.has(i.id) || adieux.includes(i.id) || partants.includes(i.id)} onClick={() => ouvrirEditionTache(i)} className="presse flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-teinte-fonce" aria-label={`Modifier ${i.title}`}><Pencil size={18} /></button>
+                      )}
+                    </>
+                  ) : (
                   <button onClick={() => basculer(i)} className="presse-ligne flex min-w-0 flex-1 items-center gap-3 pl-4 text-left" aria-label={`Décocher ${i.title}`}>
                     <Coche fait />
                     <span className={`flex min-h-[50px] min-w-0 flex-1 items-center gap-2 py-2 pr-3 ${k < doneVisible.length - 1 ? 'border-b border-trait' : ''}`}>
@@ -1751,8 +1796,6 @@ function Liste({ kind, actif, raccourci, onEvenement }: { kind: ListKind; actif:
                       )}
                     </span>
                   </button>
-                  {tache && editing && (
-                    <button type="button" onClick={() => ouvrirEditionTache(i)} className="presse flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-teinte-fonce" aria-label={`Modifier ${i.title}`}><Pencil size={18} /></button>
                   )}
                   </div>
                 </Ligne>
