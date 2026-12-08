@@ -17,14 +17,10 @@
 .ob-editorial-headline { font-family: 'Inter Variable', sans-serif; font-weight: 900; font-size: clamp(32px, 9.3vw, 43px); line-height: 1.01; letter-spacing: -.068em; text-transform: uppercase; }
 .ob-editorial-headline span { color: var(--ob-violet); }
 .ob-editorial-collage { position: relative; isolation: isolate; margin: 20px 0 3px; height: clamp(190px, 33dvh, 298px); background: #d9caff; border-radius: 24px; overflow: hidden; }
-.ob-collage-photo { position: absolute; background: #fff; padding: 6px 6px 7px; border-radius: 12px; box-shadow: 2px 4px 0 #19171c; border: 1px solid #19171c; display: flex; flex-direction: column; }
-.ob-collage-photo img { width: 100%; height: 0; flex: 1; object-fit: cover; border-radius: 6px; min-height: 0; }
-.ob-collage-photo span { font-size: 10px; line-height: 1.1; padding-top: 6px; font-weight: 850; white-space: nowrap; }
-.ob-collage-photo-a { left: 5%; top: 9%; width: 51%; height: 76%; transform: rotate(-8deg); }
-.ob-collage-photo-b { right: 5%; top: 19%; width: 48%; height: 71%; transform: rotate(7deg); }
+.ob-collage-fond { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 12% 58%; transform-origin: 30% 70%; pointer-events: none; user-select: none; animation: ob-scene-entree .9s cubic-bezier(.2, .8, .2, 1) both, ob-scene-respire 16s ease-in-out .9s infinite alternate; }
+@keyframes ob-scene-entree { from { opacity: 0; transform: scale(1.06); } to { opacity: 1; transform: scale(1); } }
+@keyframes ob-scene-respire { from { transform: scale(1); } to { transform: scale(1.035); } }
 .ob-collage-tag { position: absolute; top: 7%; right: 4%; background: #d8f46c; border: 1px solid #19171c; box-shadow: 2px 2px 0 #19171c; border-radius: 8px; padding: 7px 9px; transform: rotate(8deg); font-family: 'Inter Variable',sans-serif; font-size: clamp(11px, 3.5vw, 15px); line-height: .98; font-weight: 900; letter-spacing: -.055em; }
-.ob-collage-camera { position: absolute; width: 20%; left: 1%; bottom: 2%; transform: rotate(-14deg); filter: drop-shadow(0 4px 3px #19171c35); pointer-events: none; }
-.ob-collage-star { position: absolute; width: 16%; left: 42%; top: 1%; transform: rotate(9deg); filter: drop-shadow(0 3px 2px #19171c35); pointer-events: none; }
 .ob-collage-panda { position: absolute; bottom: 2%; right: 4%; width: clamp(72px, 26%, 110px); transform: rotate(7deg); }
 .ob-collage-panda button { width: 100%; border-radius: 50%; filter: drop-shadow(0 4px 3px #19171c35); }
 .ob-editorial .ob-actions { margin-top: 19px; border: 0; box-shadow: none; background: transparent; padding: 0; gap: 10px; }
@@ -85,9 +81,15 @@
 .ob-name-tag small { display: block; margin-top: 7px; font-size: 11px; font-weight: 850; letter-spacing: .05em; }
 .ob-name-art .ob-name-star { position: absolute; width: 44px; right: 8px; top: 4px; transform: rotate(12deg); }
 .ob-code-art { min-height: 132px; margin-top: 24px; display: flex; align-items: center; gap: 10px; padding: 20px 14px; background: #a8d1ff; border-radius: 20px; }
-.ob-code-art img { width: 24%; max-width: 84px; transform: rotate(-8deg); }
+.ob-code-art img { width: 38%; max-width: 138px; margin: -10px 0 -14px -6px; transform: rotate(-6deg); filter: drop-shadow(0 6px 6px #19171c2e); }
 .ob-code-art span { font-family: 'Inter Variable', sans-serif; font-size: clamp(20px, 5.4vw, 25px); line-height: .99; font-weight: 900; letter-spacing: -.05em; flex: 1; }
-.ob-code-art svg { flex: none; transform: rotate(15deg); }
+.ob-cle-art { min-height: 124px; margin-top: 30px; display: flex; align-items: center; gap: 10px; padding: 10px 16px 10px 8px; background: #d9caff; border-radius: 20px; }
+.ob-cle-art img { width: 31%; max-width: 112px; margin: -34px 0 -8px; transform: rotate(-4deg); filter: drop-shadow(0 6px 6px #19171c2e); animation: ob-cle-flotte 2.8s ease-in-out infinite alternate; }
+.ob-cle-art span { font-family: 'Inter Variable', sans-serif; font-size: clamp(20px, 5.4vw, 25px); line-height: .99; font-weight: 900; letter-spacing: -.05em; flex: 1; }
+@keyframes ob-cle-flotte { from { transform: rotate(-4deg) translateY(0); } to { transform: rotate(-2deg) translateY(-4px); } }
+@media (prefers-reduced-motion: reduce) {
+  .ob-collage-fond, .ob-cle-art img { animation: none; }
+}
 
 /* Le titre reçoit le focus programmatique à chaque étape, sans cadre visuel. */
 .ob-editorial-headline:focus { outline: none; }

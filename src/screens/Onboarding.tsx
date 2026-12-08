@@ -34,6 +34,14 @@ const normaliserCode = (valeur: string) => valeur.toUpperCase().replace(/[^A-Z0-
 
 const PANDA = (humeur: string) => `./art/stickers/panda-${humeur}.webp`
 
+/** Les images de l'accueil, générées avec ElevenLabs (Seedream 5.5, 8 déc. : « Belle image ») dans le style de la
+ *  maison : la famille en feutrine devant son nid, l'invitation et sa clé, Panda qui tend la clé. */
+const ART = {
+  famille: './art/accueil/famille.webp',
+  invitation: './art/accueil/invitation.webp',
+  cle: './art/accueil/panda-cle.webp',
+}
+
 /** Des idées de nom pour la maison (un toucher remplit le champ). */
 const IDEES_NOMS = (prenom: string) => ['Notre petit cocon', 'Le nid douillet', prenom ? `La tribu de ${prenom}` : 'La tribu', 'La maison du bonheur']
 
@@ -297,6 +305,9 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
   // Les images de l'accueil, chargées d'avance : chaque écran arrive entier (pas de panda ni de figurine qui apparaît après).
   useEffect(() => {
     for (const h of ['heureux', 'motive', 'amour', 'fete', 'rire']) new Image().src = PANDA(h)
+    // l'invitation (rejoindre) et Panda qui tend la clé (dernière étape)
+    new Image().src = ART.invitation
+    new Image().src = ART.cle
     // le mur des moments, juste après : ses photos et ses Panda
     for (const n of PHOTOS_PROCHES) new Image().src = photoProche(n)
     for (const a of ['photo', 'anniv', 'regal']) new Image().src = `./art/moments/panda-${a}.webp`
@@ -510,12 +521,11 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
               <div className="ob-accueil-intro">
                 <p className="ob-editorial-brand">nidoo<span>.</span></p>
                 <h1 className="ob-editorial-headline">On joue ensemble,<br /><span>même de loin.</span></h1>
-                <div className="ob-editorial-collage">
-                  <div className="ob-collage-photo ob-collage-photo-a"><img src={photoProche(1)} alt="" /><span>Les petits moments</span></div>
-                  <div className="ob-collage-photo ob-collage-photo-b"><img src={photoProche(5)} alt="" /><span>Toute la famille</span></div>
+                {/* une seule belle image : toute la famille en feutrine devant sa maison ; Panda fait toujours coucou
+                    dans le coin, et l'étiquette reste posée dessus */}
+                <div className="ob-editorial-collage ob-collage-scene">
+                  <img className="ob-collage-fond" src={ART.famille} alt="" draggable={false} decoding="async" />
                   <span className="ob-collage-tag">PLUS DE<br />SOUVENIRS !</span>
-                  <img className="ob-collage-camera" src="./art/picto-photo.webp" alt="" />
-                  <img className="ob-collage-star" src="./art/picto-etoile.webp" alt="" />
                   <div className="ob-collage-panda"><PandaCoucou /></div>
                 </div>
               </div>
@@ -727,9 +737,8 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
               <div className="mt-4"><h1 className="ob-titre text-center outline-none">{T.join.title}</h1></div>
               <p className="ob-sous mt-2 text-center">{T.join.description}</p>
               <div className="ob-code-art" aria-hidden="true">
-                <img src="./art/picto-agenda.webp" alt="" />
+                <img src={ART.invitation} alt="" draggable={false} />
                 <span>INVITATION<br />EN FAMILLE</span>
-                <KeyRound size={38} strokeWidth={2.5} />
               </div>
               <label htmlFor="code-invitation" className="mb-1.5 mt-6 px-1 text-sous font-bold text-encre">{T.join.field_label}</label>
               <input
@@ -870,7 +879,12 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
               <p className="ob-sous mt-2 text-center">
                 {rejoint ? 'Un responsable de la maison devra accepter ta demande.' : 'Tu pourras inviter tes proches dès que ta maison sera créée.'}
               </p>
-              <div className="ob-confirmation mt-5 p-3">
+              {/* Panda tend la clé : un dernier geste avant d'entrer */}
+              <div className="ob-cle-art" aria-hidden="true">
+                <img src={ART.cle} alt="" draggable={false} />
+                <span>{rejoint ? <>PRESQUE<br />CHEZ TOI !</> : <>LA CLÉ DE<br />TA MAISON</>}</span>
+              </div>
+              <div className="ob-confirmation mt-4 p-3">
                 <div className="flex items-center gap-3 rounded-[17px] bg-teinte-doux p-3">
                   <Avatar m={{ avatar, color }} size={48} ring />
                   <div className="min-w-0">
