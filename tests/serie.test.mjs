@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import { strict as assert } from 'node:assert'
 import { loadTs } from './loadTs.mjs'
-const { serieDe, gainDuJour, prochainPalier, joursDeSuite } = await loadTs('src/lib/serie.ts')
+const { serieDe, gainDuJour, prochainPalier, joursDeSuite, etoilesAVenir } = await loadTs('src/lib/serie.ts')
 
 // un samedi midi (5 déc. 2026)
 const maintenant = new Date(2026, 11, 5, 12)
@@ -57,4 +57,25 @@ test('les vidéos de Panda (la flamme du jour, la série complète) existent et 
     assert.ok(w > 0.3 && w <= 1 && h > 0.3 && h <= 1 && l >= -0.01 && t >= -0.01 && l + w <= 1.01 && t + h <= 1.01, `${nom} : ${c.dessin}`)
     assert.ok(c.images > 24 && c.fps > 0, nom)
   }
+})
+
+test('l’étoile du prochain palier, posée sur son jour dans la semaine (Elisa, 8 déc.)', () => {
+  // un mardi midi (8 déc. 2026) ; la semaine va du lundi 7 au dimanche 13
+  const mardi = new Date(2026, 11, 8, 12)
+  const avant = (j) => new Date(2026, 11, 8 - j, 10).toISOString()
+  // aujourd'hui fait, 1 jour de suite : jeudi = 3 jours (+2) ; dimanche n'en serait qu'à 6
+  let m = etoilesAVenir(serieDe([avant(0)], mardi))
+  assert.deepEqual([...m], [['2026-12-10', 2]])
+  // pas encore aujourd'hui, hier fait : aujourd'hui = 2, mercredi = 3 (+2), dimanche = 7 (+3)
+  m = etoilesAVenir(serieDe([avant(1)], mardi))
+  assert.deepEqual([...m], [['2026-12-09', 2], ['2026-12-13', 3]])
+  // 5 jours de suite aujourd'hui compris : jeudi = 7 (+3)
+  m = etoilesAVenir(serieDe([0, 1, 2, 3, 4].map(avant), mardi))
+  assert.deepEqual([...m], [['2026-12-10', 3]])
+  // pas encore aujourd'hui, 2 jours jusqu'à hier : aujourd'hui serait le 3e (+2), samedi le 7e (+3)
+  m = etoilesAVenir(serieDe([1, 2].map(avant), mardi))
+  assert.deepEqual([...m], [['2026-12-08', 2], ['2026-12-12', 3]])
+  // déjà au plus haut : plus d'étoile à venir
+  m = etoilesAVenir(serieDe([0, 1, 2, 3, 4, 5, 6, 7].map(avant), mardi))
+  assert.equal(m.size, 0)
 })

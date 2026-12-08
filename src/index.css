@@ -1821,6 +1821,11 @@ html.grand-texte .jeux-grille { grid-template-columns: repeat(2, minmax(0, 1fr))
 .serie-semaine .avenir i { background: transparent; box-shadow: none; border: 2px dashed rgba(255, 255, 255, 0.42); }
 .serie-semaine .ajd i { box-shadow: 0 0 0 3px #FFC94D, 0 3px 0 rgba(27, 22, 64, 0.28); }
 .serie-semaine .ajd small { color: #fff; }
+/* le jour où l'étoile du jour grandit (Elisa, 8 déc.) : l'étoile dorée dans un rond pointillé jaune, qui scintille */
+.serie-semaine .palier i { border-color: rgba(255, 201, 77, 0.85); background: rgba(255, 201, 77, 0.14); }
+.serie-palier-etoile { width: 22px; height: 22px; animation: paliereBrille 2.8s ease-in-out 1.4s infinite; }
+@keyframes paliereBrille { 0%, 100% { transform: scale(1) rotate(0deg); } 50% { transform: scale(1.12) rotate(-8deg); } }
+@media (prefers-reduced-motion: reduce) { .serie-palier-etoile { animation: none; } }
 .serie-semaine .ajd.fait i { animation: serieJourAjd 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) 1.15s both; }
 @keyframes serieJour { from { opacity: 0; transform: translateY(8px) scale(0.6); } to { opacity: 1; transform: none; } }
 @keyframes serieJourAjd { 0% { transform: scale(0.4); } 60% { transform: scale(1.28); } 100% { transform: none; } }

@@ -54,3 +54,18 @@ export function prochainPalier(serie: number): { jours: number; gain: number } |
 }
 
 export const joursDeSuite = (n: number) => `${n} jour${n > 1 ? 's' : ''} de suite`
+
+/** Dans la semaine affichée, les jours où l'étoile du jour grandit si l'on revient chaque jour jusque-là (Elisa, 8 déc.,
+ *  inspirée de Knowunity : l'étoile posée sur le jour qui attend) : le jour des 3 jours de suite (+2), celui des 7 (+3).
+ *  Seulement les jours pas encore faits : aujourd'hui (tant qu'il n'a pas compté) et les jours à venir. */
+export function etoilesAVenir(serie: Serie): Map<string, number> {
+  const marques = new Map<string, number>()
+  const i = serie.semaine.findIndex((j) => j.ajd)
+  if (i < 0) return marques
+  // aujourd'hui compte déjà : la série en est là ; sinon, il faudra d'abord passer aujourd'hui
+  for (let k = serie.aujourdhui ? i + 1 : i; k < serie.semaine.length; k++) {
+    const suite = serie.jours + (k - i) + (serie.aujourdhui ? 0 : 1)
+    if (suite === 3 || suite === 7) marques.set(serie.semaine[k].cle, gainDuJour(suite))
+  }
+  return marques
+}

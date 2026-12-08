@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { useHome } from '../lib/store'
-import { joursDeSuite, prochainPalier, serieDe, type Serie } from '../lib/serie'
+import { etoilesAVenir, joursDeSuite, prochainPalier, serieDe, type Serie } from '../lib/serie'
 import { Sheet } from './ui'
 import { ClipPandaJoue, clipPanda, type ClipPanda } from './clipPanda'
 import { coeurs, confettis } from '../lib/fete'
@@ -43,23 +43,28 @@ export function Flamme({ size = 20, eteinte = false, voile = false, className = 
 const NOMS_JOURS = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche']
 
 /** La semaine, du lundi au dimanche, en flammes sur le fond violet (comme les niveaux de Requête) : allumée quand le jour
- *  a compté, entourée de jaune aujourd'hui, en pointillés pour les jours à venir. */
+ *  a compté, entourée de jaune aujourd'hui, en pointillés pour les jours à venir. Le jour où l'étoile du jour grandit
+ *  (+2 aux 3 jours de suite, +3 aux 7), si l'on revient d'ici là, porte une étoile dorée (Elisa, 8 déc.). */
 export function Semaine({ serie }: { serie: Serie }) {
+  const etoiles = etoilesAVenir(serie)
   return (
     <ol className="serie-semaine" aria-label="Cette semaine">
-      {serie.semaine.map((j, i) => (
+      {serie.semaine.map((j, i) => {
+        const palier = etoiles.get(j.cle)
+        return (
         <li
           key={j.cle}
-          className={`${j.fait ? 'fait' : j.avenir ? 'avenir' : ''} ${j.ajd ? 'ajd' : ''}`}
+          className={`${j.fait ? 'fait' : j.avenir ? 'avenir' : ''} ${j.ajd ? 'ajd' : ''} ${palier ? 'palier' : ''}`}
           style={{ ['--d' as string]: i }}
-          aria-label={`${NOMS_JOURS[i]}${j.ajd ? ', aujourd’hui' : ''} : ${j.fait ? 'flamme allumée' : j.avenir ? 'à venir' : 'pas de flamme'}`}
+          aria-label={`${NOMS_JOURS[i]}${j.ajd ? ', aujourd’hui' : ''} : ${j.fait ? 'flamme allumée' : j.avenir ? 'à venir' : 'pas de flamme'}${palier ? `, l’étoile du jour passe à +${palier} si tu reviens chaque jour d’ici là` : ''}`}
         >
           <i aria-hidden="true">
-            <Flamme size={21} voile={!j.fait} />
+            {palier ? <img src="./art/picto-etoile.webp" alt="" className="serie-palier-etoile" /> : <Flamme size={21} voile={!j.fait} />}
           </i>
           <small aria-hidden="true">{j.lettre.charAt(0)}</small>
         </li>
-      ))}
+        )
+      })}
     </ol>
   )
 }
@@ -212,6 +217,8 @@ export function SerieDuJour({ gain, jours, serie: lue, prenom, onClose }: { gain
   const serie = lue && { ...lue, jours, aujourdhui: true, semaine: lue.semaine.map((j) => (j.ajd ? { ...j, fait: true } : j)) }
   const suite = prochainPalier(jours)
   const reste = serie ? serie.semaine.filter((j) => j.avenir).length : 0
+  // le jour de l'étoile, s'il tombe cette semaine : on le nomme
+  const jourPalier = serie && suite ? serie.semaine.findIndex((j) => etoilesAVenir(serie).get(j.cle) === suite.gain) : -1
   // la série complète (Elisa, 5 déc. : « une vidéo pour le jour allumé et la série complète ») : toute la semaine du
   // lundi au dimanche en flammes, ou 7, 14, 21… jours de suite
   const semaineEnFeu = !!serie && serie.semaine.every((j) => j.fait)
@@ -261,7 +268,11 @@ export function SerieDuJour({ gain, jours, serie: lue, prenom, onClose }: { gain
           +{gain} <img src="./art/picto-etoile.webp" alt="" className="h-6 w-6" /> pour la maison
         </p>
         <p className="serie-phrase">
-          {suite ? (
+          {suite && jourPalier >= 0 ? (
+            <>
+              Dès <b className="serie-jaune">{NOMS_JOURS[jourPalier]}</b> ({suite.jours} jours de suite), c’est <b className="serie-jaune">+{suite.gain}</b> chaque jour.
+            </>
+          ) : suite ? (
             <>
               Dès <b className="serie-jaune">{suite.jours} jours</b> de suite, c’est <b className="serie-jaune">+{suite.gain}</b> chaque jour.
             </>
