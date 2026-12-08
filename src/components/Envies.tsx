@@ -266,7 +266,7 @@ function EnvieSheet({ initial, ownerId, occasion, autresOccasions, wishes, busy,
         </div>
         {url && <a href={url} target="_blank" rel="noopener noreferrer" className="mt-1 flex min-h-9 items-center justify-between gap-2 px-1 text-note font-semibold text-teinte-fonce"><span className="truncate">{new URL(url).hostname.replace(/^www\./,'')}</span><span className="flex shrink-0 items-center gap-1">Ouvrir <ExternalLink size={14}/></span></a>}
         {lecture === 'lecture' && <p role="status" className="anim-fondu mt-1 flex min-h-8 items-center gap-2 px-1 text-note font-semibold text-brume"><span className="h-3.5 w-3.5 rounded-full border-2 border-current border-t-transparent motion-safe:animate-spin" aria-hidden="true"/>Je regarde le lien…</p>}
-        {Array.isArray(lecture) && <p role="status" className="anim-fondu mt-1 flex min-h-8 items-center gap-1.5 px-1 text-note font-semibold text-vert-fonce"><Check size={15} strokeWidth={3} aria-hidden="true"/>Rempli depuis le lien : {dire(lecture)}</p>}
+        {Array.isArray(lecture) && <p role="status" className="anim-fondu mt-1 flex min-h-8 items-center gap-1.5 px-1 text-note font-semibold text-vert-fonce"><Check size={15} strokeWidth={3} aria-hidden="true"/>Rempli depuis le lien : {dire(lecture.map((x) => x.replace(/^(le|la) /, '')))}</p>}
         {lienTouche && link.trim() && !url && <p role="alert" className="mt-1 text-note text-[#B04B73]">Ce lien ne semble pas valide.</p>}
         {duplicate && <p role="status" className="rounded-xl bg-peche-doux px-3 py-2 text-note text-peche-fonce">Ce lien figure déjà dans cette liste.</p>}
       </div>

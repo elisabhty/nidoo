@@ -861,7 +861,9 @@ function Liste({ kind, actif, raccourci, onEvenement, onModifierEvenement }: { k
     : [...RAYONS, AUTRES]
         .map((r) => ({ r, items: todo.filter((i) => rayonDe(lireArticle(i.title).nom).key === r.key) }))
         .filter((x) => x.items.length)
-  const saisie = !tache && title.trim() ? completer(comprendre(title)) : null
+  // un lien collé n'est pas un article : la rangée « Lire ce lien » le prend en charge
+  const lienTape = !tache && !!title.trim() && !!lienDans(title)
+  const saisie = !tache && title.trim() && !lienTape ? completer(comprendre(title)) : null
   // les recettes : tapées (« bolognaise »), de saison, ou celles qu'on a presque avec ce qu'il y a dans la liste
   const [recette, setRecette] = useState<Recette | null>(null)
   const [toutesRecettes, setToutesRecettes] = useState(false)
@@ -913,7 +915,7 @@ function Liste({ kind, actif, raccourci, onEvenement, onModifierEvenement }: { k
   })()
   // un nom vague tapé (« légumes ») : lesquels ?
   const lesquels = (() => {
-    const p = !tache && title.trim() ? precisions(comprendre(title).nom) : null
+    const p = !tache && title.trim() && !lienDans(title) ? precisions(comprendre(title).nom) : null
     if (!p) return null
     const vues = new Set<string>()
     return p.filter((x) => {
@@ -1497,7 +1499,7 @@ function Liste({ kind, actif, raccourci, onEvenement, onModifierEvenement }: { k
           />
           {title.trim() && (tache || dicte !== 'ecoute') && (
             <button type="submit" onPointerDown={garderLeClavier} className="presse anim-pop min-h-10 shrink-0 rounded-full bg-teinte px-3 text-sous font-semibold text-white">
-              Ajouter
+              {lienTape ? 'Lire' : 'Ajouter'}
             </button>
           )}
           {/* dicter sa liste (la revue des courses, 30 nov.) */}
@@ -1573,7 +1575,7 @@ function Liste({ kind, actif, raccourci, onEvenement, onModifierEvenement }: { k
           <Volet ouvert={!title.trim()} deborde={14}>
             <div className="pt-3">
               {/* trois tuiles égales : les suggestions (s'ouvrent dessous), l'historique, les recettes (Elisa, 30 nov.) */}
-              <div className="grid grid-cols-4 gap-2">
+              <div className="grid grid-cols-4 gap-1.5">
                 {[
                   { k: 'sugg', couleur: 'text-[#B9770E]', label: 'Suggestions', icone: <Sparkles size={19} strokeWidth={2.3} />, actif: suggestionsOuvertes, go: () => setSuggestionsOuvertes((on) => !on) },
                   { k: 'histo', couleur: 'text-[#2F6FB5]', label: 'Historique', icone: <History size={19} strokeWidth={2.3} />, actif: false, go: () => setHisto('recents') },
@@ -1586,7 +1588,7 @@ function Liste({ kind, actif, raccourci, onEvenement, onModifierEvenement }: { k
                     type="button"
                     onClick={() => (select(), t.go())}
                     {...(t.k === 'sugg' ? { 'aria-expanded': suggestionsOuvertes, 'aria-controls': 'course-suggestions' } : {})}
-                    className={`presse flex min-h-[60px] min-w-0 flex-col items-center justify-center gap-1 rounded-[14px] px-0.5 text-center text-note font-semibold leading-tight transition-colors duration-200 ${t.actif ? 'bg-teinte text-white' : 'bg-neutre text-encre'}`}
+                    className={`presse flex min-h-[60px] min-w-0 flex-col items-center justify-center gap-1 rounded-[14px] px-0.5 text-center text-[13px] font-semibold leading-tight tracking-[-0.01em] transition-colors duration-200 ${t.actif ? 'bg-teinte text-white' : 'bg-neutre text-encre'}`}
                   >
                     <span className={t.actif ? '' : t.couleur}>{t.icone}</span>
                     {t.label}
