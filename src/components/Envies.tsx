@@ -7,6 +7,7 @@ import { anniversaireDe } from '../lib/naissance'
 import { blobToDataUrl, compressImage, errorText, joursAvantDate, nextOccurrence } from '../lib/util'
 import { petille } from '../lib/fete'
 import { tap, success } from '../lib/haptic'
+import { photoDuLien } from './importerLien'
 
 export function ListesEnvies({ ouvrirAjout, fermerAjout }: { ouvrirAjout: boolean; fermerAjout: () => void }) {
   const { state, api, toast } = useHome()
@@ -188,6 +189,14 @@ function EnvieSheet({ initial, ownerId, occasion, autresOccasions, wishes, busy,
   const [loadingPhoto, setLoadingPhoto] = useState(false)
   const [error, setError] = useState('')
   const [lienTouche, setLienTouche] = useState(false)
+  // un lien collé (Elisa, 9 déc. : « Depuis un lien ») : la page est lue, et ce qui est vide se remplit tout seul —
+  // le nom, le prix, la photo ; ce qu'on a déjà écrit n'est jamais remplacé
+  const { api } = useHome()
+  const [lecture, setLecture] = useState<'non' | 'lecture' | string[]>('non')
+  const [rempli, setRempli] = useState(0)
+  const luPour = useRef(initial ? lienEnvie(initial.link) : '')
+  const actuel = useRef({ title, price, photo })
+  actuel.current = { title, price, photo }
   const input = useRef<HTMLInputElement>(null)
   const urlInput = useRef<HTMLInputElement>(null)
   const titleInput = useRef<HTMLInputElement>(null)
@@ -199,7 +208,40 @@ function EnvieSheet({ initial, ownerId, occasion, autresOccasions, wishes, busy,
     finally { setLoadingPhoto(false) }
   }
   const url = lienEnvie(link)
-  const suggestion = titreDepuisLienEnvie(link)
+  const suggestion = lecture === 'non' ? titreDepuisLienEnvie(link) : ''
+  useEffect(() => {
+    if (!url || url === luPour.current) return
+    let encore = true
+    const t = window.setTimeout(async () => {
+      luPour.current = url
+      setLecture('lecture')
+      try {
+        const l = await api.lireLien(url, 'wishlist')
+        if (!encore) return
+        const c = l.cadeaux[0]
+        const remplis: string[] = []
+        if (c) {
+          if (!actuel.current.title.trim() || actuel.current.title === titreDepuisLienEnvie(url)) (setTitle(c.nom.slice(0, 100)), remplis.push('le nom'))
+          const p = c.prix ? formaterPrixEnvie(c.prix) : null
+          if (!actuel.current.price.trim() && p) (setPrice(p), remplis.push('le prix'))
+          if (!actuel.current.photo && l.image) {
+            const ph = await photoDuLien(l.image)
+            if (!encore) return
+            if (ph && !actuel.current.photo) (setPhoto(ph), remplis.push('la photo'))
+          }
+        }
+        setLecture(remplis.length ? remplis : 'non')
+        if (remplis.length) setRempli((n) => n + 1)
+      } catch {
+        if (encore) setLecture('non')
+      }
+    }, 450)
+    return () => {
+      encore = false
+      window.clearTimeout(t)
+    }
+  }, [url]) // eslint-disable-line react-hooks/exhaustive-deps
+  const dire = (x: string[]) => (x.length > 1 ? `${x.slice(0, -1).join(', ')} et ${x[x.length - 1]}` : x[0])
   const duplicate = !!url && wishes.some(w => w.id !== initial?.id && w.owner_id === ownerId && w.occasion === destination && cleLienEnvie(w.link) === cleLienEnvie(url))
   const field = 'mt-1 min-h-12 w-full rounded-2xl border border-trait bg-carte px-3 py-2.5 text-corps outline-none focus:border-teinte focus:ring-2 focus:ring-teinte/20'
   const formId = 'nouvelle-envie-form'
@@ -223,12 +265,14 @@ function EnvieSheet({ initial, ownerId, occasion, autresOccasions, wishes, busy,
           {link ? <button type="button" aria-label="Effacer le lien" className="presse grid h-10 w-10 shrink-0 place-items-center text-brume" onClick={() => {setLink(''); setLienTouche(false); urlInput.current?.focus()}}><X size={19}/></button> : <button type="button" className="presse min-h-9 rounded-xl bg-teinte-doux px-2.5 text-note font-bold text-teinte-fonce" onClick={async () => {try {const t=await navigator.clipboard?.readText(); if(t) setLink(t.trim().slice(0,2000)); else urlInput.current?.focus()} catch {urlInput.current?.focus()}}}>Coller</button>}
         </div>
         {url && <a href={url} target="_blank" rel="noopener noreferrer" className="mt-1 flex min-h-9 items-center justify-between gap-2 px-1 text-note font-semibold text-teinte-fonce"><span className="truncate">{new URL(url).hostname.replace(/^www\./,'')}</span><span className="flex shrink-0 items-center gap-1">Ouvrir <ExternalLink size={14}/></span></a>}
+        {lecture === 'lecture' && <p role="status" className="anim-fondu mt-1 flex min-h-8 items-center gap-2 px-1 text-note font-semibold text-brume"><span className="h-3.5 w-3.5 rounded-full border-2 border-current border-t-transparent motion-safe:animate-spin" aria-hidden="true"/>Je regarde le lien…</p>}
+        {Array.isArray(lecture) && <p role="status" className="anim-fondu mt-1 flex min-h-8 items-center gap-1.5 px-1 text-note font-semibold text-vert-fonce"><Check size={15} strokeWidth={3} aria-hidden="true"/>Rempli depuis le lien : {dire(lecture)}</p>}
         {lienTouche && link.trim() && !url && <p role="alert" className="mt-1 text-note text-[#B04B73]">Ce lien ne semble pas valide.</p>}
         {duplicate && <p role="status" className="rounded-xl bg-peche-doux px-3 py-2 text-note text-peche-fonce">Ce lien figure déjà dans cette liste.</p>}
       </div>
-      <label className="block text-sous font-semibold">Nom du cadeau<input ref={titleInput} required value={title} onChange={e=>{setTitle(e.target.value);setError('')}} maxLength={100} placeholder="Ex. Un atelier de céramique" className={field}/></label>
+      <label className="block text-sous font-semibold">Nom du cadeau<input key={Array.isArray(lecture) && lecture.includes('le nom') ? `n${rempli}` : 'n'} ref={titleInput} required value={title} onChange={e=>{setTitle(e.target.value);setError('')}} maxLength={100} placeholder="Ex. Un atelier de céramique" className={`${field} ${Array.isArray(lecture) && lecture.includes('le nom') ? 'champ-rempli' : ''}`}/></label>
       {suggestion && suggestion.toLowerCase() !== title.trim().toLowerCase() && <div className="flex items-center justify-between gap-2 rounded-xl bg-teinte-doux px-3 py-2 text-note text-teinte-fonce"><span className="min-w-0 break-words">Suggestion : {suggestion}</span><button type="button" className="presse shrink-0 rounded-lg bg-carte px-2 py-1.5 font-bold" onClick={()=>setTitle(suggestion)}>Utiliser</button></div>}
-      <label className="block text-sous font-semibold">Prix indicatif <span className="font-normal text-brume">(facultatif)</span><input inputMode="decimal" value={price} onChange={e=>{setPrice(e.target.value);setError('')}} onBlur={()=>{const val=formaterPrixEnvie(price);if(val!==null)setPrice(val)}} maxLength={40} placeholder="Ex. 35,00 €" className={field}/></label>
+      <label className="block text-sous font-semibold">Prix indicatif <span className="font-normal text-brume">(facultatif)</span><input key={Array.isArray(lecture) && lecture.includes('le prix') ? `p${rempli}` : 'p'} inputMode="decimal" value={price} onChange={e=>{setPrice(e.target.value);setError('')}} onBlur={()=>{const val=formaterPrixEnvie(price);if(val!==null)setPrice(val)}} maxLength={40} placeholder="Ex. 35,00 €" className={`${field} ${Array.isArray(lecture) && lecture.includes('le prix') ? 'champ-rempli' : ''}`}/></label>
       <div className="flex items-center gap-3 rounded-2xl border border-trait p-2.5">
         <button type="button" aria-label={photo?'Changer la photo':'Ajouter une photo'} disabled={loadingPhoto} onClick={() => input.current?.click()} className="presse relative flex h-[60px] w-[60px] shrink-0 items-center justify-center overflow-hidden rounded-xl bg-remplissage text-teinte">{photo ? <img src={photo} alt="Photo du cadeau" className="h-full w-full object-cover"/> : <Camera size={23}/>}</button>
         <input ref={input} type="file" accept="image/*" className="hidden" onChange={e => {void photoFile(e.target.files?.[0]);e.target.value=''}}/>

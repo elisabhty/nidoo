@@ -749,6 +749,41 @@ export function createLocalBackend(): Backend {
       save()
     },
 
+    // Depuis un lien, en démo : une recette ou un cadeau d'exemple, selon le lien (le vrai travail est fait par la
+    // fonction lire-lien, avec le serveur)
+    async lireLien(url, pour) {
+      let u: URL
+      try {
+        u = new URL(url)
+      } catch {
+        throw new Error('lien')
+      }
+      await new Promise((ok) => setTimeout(ok, 1600))
+      const site = u.hostname.replace(/^www\./, '')
+      const boutique = /ikea|amazon|fnac|lego|decathlon|darty|boulanger|cultura|zara|etsy|shop|boutique|produit|product/i.test(url)
+      if (pour === 'wishlist' || boutique)
+        return { pour: 'wishlist', titre: 'Veilleuse lapin en bois', site, lien: u.href, image: './art/picto-cadeau.webp', articles: [], cadeaux: [{ nom: 'Veilleuse lapin en bois', prix: '34,90 €' }], via: 'ia' }
+      return {
+        pour: 'courses',
+        titre: 'Pâtes crémeuses au citron',
+        site,
+        lien: u.href,
+        image: './art/picto-repas.webp',
+        articles: [
+          { nom: 'Spaghetti', qte: '400 g' },
+          { nom: 'Citron', qte: '2' },
+          { nom: 'Parmesan', qte: '80 g' },
+          { nom: 'Crème fraîche', qte: '20 cl' },
+          { nom: 'Ail', qte: '2 gousses' },
+          { nom: 'Basilic', qte: '1 botte' },
+          { nom: 'Huile d’olive', qte: '2 c. à soupe' },
+          { nom: 'Lait', qte: '' },
+        ],
+        cadeaux: [],
+        via: 'ia',
+      }
+    },
+
     // Les nuits du bébé : sur l'appareil. À la première nuit réglée, la démo raconte la nuit dernière (et le début de
     // celle-ci), comme si les deux parents l'avaient notée.
     async nuits(fid) {

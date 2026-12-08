@@ -12,6 +12,7 @@ import { compressImage, daysAgoKey, todayKey, uid } from './util'
 import { createSignedUrlCache } from './signedUrls'
 import { ancienGenre } from './categories'
 import type { ReglageNuits, Reveil } from './nuits'
+import type { LectureLien } from './lienImport'
 
 /** La base refuse une catégorie qu'elle ne connaît pas encore (avant 20261129160000_agenda_categories.sql). */
 const refusCategorie = (e: { code?: string; message?: string } | null) => !!e && e.code === '23514' && /events_kind_check/.test(e.message ?? '')
@@ -304,6 +305,19 @@ export function createSupabaseBackend(): Backend {
         ? await sb.from('gift_reservations').insert({ family_id: fid, wish_id: id, member_id: memberId })
         : await sb.from('gift_reservations').delete().eq('family_id', fid).eq('wish_id', id).eq('member_id', memberId)
       if (error) throw new Error(error.code === '23505' ? 'Ce cadeau vient d’être réservé.' : error.message)
+    },
+
+    // ───── Depuis un lien (supabase/functions/lire-lien) ─────
+    async lireLien(url, pour) {
+      const { data, error } = await sb.functions.invoke('lire-lien', { body: { url, pour } })
+      if (error) {
+        // la fonction dit pourquoi (« page », « limite »…) dans sa réponse
+        const raison = await (error as { context?: Response }).context?.json?.().then((j: { erreur?: string }) => j?.erreur, () => undefined)
+        throw new Error(raison ?? 'reseau')
+      }
+      const l = data as LectureLien | { erreur?: string } | null
+      if (!l || 'erreur' in l) throw new Error((l as { erreur?: string } | null)?.erreur ?? 'reseau')
+      return l
     },
 
     // ───── Les nuits du bébé (supabase/migrations/20261209010000_nuits_bebe.sql) ─────

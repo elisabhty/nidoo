@@ -2338,3 +2338,11 @@ html.kb-ouvert .nidoo-toasts .anim-hud, html.sans-onglets .nidoo-toasts .anim-hu
   .nuit-arrive { animation: nuitArrive 2s ease-out; }
   .nuit-part-retire { transform: none; }
 }
+
+/* « Depuis un lien » (Elisa, 9 déc.) : pendant la lecture, la carte attend en scintillant doucement */
+.lien-scintille { background: linear-gradient(100deg, #EEECF4 30%, #F8F7FC 50%, #EEECF4 70%); background-size: 220% 100%; animation: lienScintille 1.4s ease-in-out infinite; }
+@keyframes lienScintille { from { background-position: 120% 0; } to { background-position: -120% 0; } }
+@media (prefers-reduced-motion: reduce) { .lien-scintille { animation: none; background: #EEECF4; } }
+/* un champ rempli depuis le lien : un reflet lavande qui s'efface */
+@keyframes champRempli { 0%, 30% { background-color: #EEE8FC; } 100% { background-color: #fff; } }
+.champ-rempli { animation: champRempli 1.6s ease-out; }
