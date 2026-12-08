@@ -2290,7 +2290,7 @@ html.kb-ouvert .nidoo-toasts .anim-hud, html.sans-onglets .nidoo-toasts .anim-hu
 .nuit-carte { background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.06); border-radius: 22px; }
 .nuit-ligne { background: rgba(255, 255, 255, 0.06); transition: background-color 0.2s ease, transform 0.26s cubic-bezier(0.3, 1.45, 0.5, 1); }
 .nuit-ligne:active { background: rgba(255, 255, 255, 0.11); }
-.nuit-pastille { display: grid; place-items: center; width: 34px; height: 34px; flex-shrink: 0; border-radius: 999px; background: rgba(245, 194, 107, 0.14); color: #F5C26B; }
+.nuit-pastille { display: grid; place-items: center; width: 34px; height: 34px; flex-shrink: 0; border-radius: 999px; background: rgba(255, 255, 255, 0.08); color: #F5C26B; }
 .nuit-pilule { background: rgba(255, 255, 255, 0.1); color: #ECEAF7; }
 .nuit-rond { background: rgba(255, 255, 255, 0.1); color: #ECEAF7; }
 .nuit-bouton { background: #F2BE63; color: #2A2140; box-shadow: 0 8px 22px -10px rgba(242, 190, 99, 0.6); }
@@ -2299,12 +2299,12 @@ html.kb-ouvert .nidoo-toasts .anim-hud, html.sans-onglets .nidoo-toasts .anim-hu
 
 /* les choix (avec qui, au sein ou au biberon, qui commence) : celui qui est pris s'allume en ambre */
 .nuit-choix { background: rgba(255, 255, 255, 0.07); color: #ECEAF7; box-shadow: inset 0 0 0 1.5px transparent; }
-.nuit-choix[aria-pressed='true'] { background: rgba(245, 194, 107, 0.16); box-shadow: inset 0 0 0 1.5px rgba(245, 194, 107, 0.85); color: #FFF4DC; }
+.nuit-choix[aria-pressed='true'] { background: rgba(255, 255, 255, 0.13); box-shadow: inset 0 0 0 1.5px rgba(245, 194, 107, 0.9); color: #fff; }
 
 /* noter un réveil : des tuiles assez grandes pour un pouce à moitié endormi ; elles s'allument le temps de dire « noté » */
 .nuit-tuile { background: rgba(255, 255, 255, 0.07); border-radius: 22px; color: #ECEAF7; }
 .nuit-tuile:active, .nuit-cote:active { background: rgba(255, 255, 255, 0.13); }
-.nuit-tuile[data-fait='true'], .nuit-cote[data-fait='true'] { background: rgba(245, 194, 107, 0.2); }
+.nuit-tuile[data-fait='true'], .nuit-cote[data-fait='true'] { background: rgba(255, 255, 255, 0.16); box-shadow: inset 0 0 0 1.5px rgba(245, 194, 107, 0.9); }
 .nuit-cote { background: rgba(255, 255, 255, 0.04); color: #ECEAF7; }
 .nuit-cote-conseille { box-shadow: inset 0 0 0 1.5px rgba(245, 194, 107, 0.55); }
 .presse.btn-fondu.nuit-tuile, .presse.btn-fondu.nuit-cote { transition: transform 0.26s cubic-bezier(0.3, 1.45, 0.5, 1), opacity 0.18s ease, background-color 0.5s ease, box-shadow 0.3s ease; }
@@ -2315,14 +2315,15 @@ html.kb-ouvert .nidoo-toasts .anim-hud, html.sans-onglets .nidoo-toasts .anim-hu
 .nuit-part { display: flex; flex-basis: 0; align-items: center; gap: 7px; min-width: 0; padding: 0 10px 0 8px; overflow: hidden; transition: flex-grow 0.55s cubic-bezier(0.3, 1.2, 0.5, 1); }
 .nuit-part:first-child { border-radius: 999px 6px 6px 999px; }
 .nuit-part:nth-child(2) { border-radius: 6px 999px 999px 6px; }
-.nuit-part-a { background: linear-gradient(90deg, rgba(245, 194, 107, 0.4), rgba(245, 194, 107, 0.24)); }
-.nuit-part-b { background: linear-gradient(90deg, rgba(160, 150, 240, 0.42), rgba(160, 150, 240, 0.24)); }
-.nuit-passe { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 999px 0 0 999px; background: rgba(14, 15, 34, 0.42); pointer-events: none; transition: width 1s linear; }
-.nuit-maintenant { position: absolute; top: -5px; bottom: -5px; width: 2px; border-radius: 2px; background: #fff; box-shadow: 0 0 10px 2px rgba(255, 255, 255, 0.45); pointer-events: none; transition: left 1s linear; }
-.nuit-maintenant::before { content: ''; position: absolute; top: -3px; left: -3px; width: 8px; height: 8px; border-radius: 999px; background: #fff; }
+.nuit-part-a { background: linear-gradient(90deg, #F4CB7E, #ECBD6B); color: #3A2A10; }
+.nuit-part-b { background: linear-gradient(90deg, #B1A9F3, #A097EB); color: #221A4C; }
+/* les visages restent au-dessus du trait de maintenant ; ce qui est passé s'assombrit */
+.nuit-part > * { position: relative; z-index: 2; }
+.nuit-passe { position: absolute; left: 0; top: 0; bottom: 0; z-index: 3; border-radius: 999px 0 0 999px; background: rgba(16, 17, 38, 0.5); pointer-events: none; transition: width 1s linear; }
+.nuit-maintenant { position: absolute; top: -7px; bottom: 0; z-index: 1; width: 2px; border-radius: 2px; background: #fff; box-shadow: 0 0 8px 1px rgba(255, 255, 255, 0.5); pointer-events: none; transition: left 1s linear; }
+.nuit-maintenant::before { content: ''; position: absolute; top: -4px; left: -3px; width: 8px; height: 8px; border-radius: 999px; background: #fff; box-shadow: 0 0 8px 2px rgba(255, 255, 255, 0.55); }
 
 /* le journal : la ligne qu'on vient de noter arrive avec un reflet ambre ; celle qu'on retire s'efface en glissant */
-.nuit-entree + .nuit-entree { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05); }
 .nuit-arrive { animation: entre 0.42s var(--ressort) both, nuitArrive 2s ease-out; }
 @keyframes nuitArrive { 0%, 30% { background-color: rgba(245, 194, 107, 0.2); } 100% { background-color: transparent; } }
 .nuit-part-retire { opacity: 0; transform: translateX(-14px); transition: opacity 0.2s ease, transform 0.22s ease-in; }

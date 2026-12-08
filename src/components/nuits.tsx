@@ -283,7 +283,9 @@ function CetteNuit({ r, nom, now, peutRegler, onEchanger }: { r: ReglageNuits; n
     const autre = e.garde === e.premier ? e.second : e.premier
     if (e.garde === me.id) {
       titre = 'C’est ta garde'
-      sous = e.avantReleve ? `Jusqu’à ${heureDe(e.releve)}, puis ${prenom(qui(autre))} prend le relais.` : `Jusqu’à ${heureDe(e.fin)}. Le jour arrive bientôt.`
+      sous = e.avantReleve
+        ? `Jusqu’à ${heureDe(e.releve)}, puis ${prenom(qui(autre))} prend le relais.`
+        : `Jusqu’à ${heureDe(e.fin)}.${e.fin.getTime() - now.getTime() <= 90 * 60000 ? ' Le jour arrive bientôt.' : ''}`
     } else {
       titre = `${prenom(qui(e.garde))} est de garde`
       sous = !parent ? `Jusqu’à ${heureDe(e.jusqua!)}.` : e.avantReleve ? `Rendors-toi : tu prends le relais à ${heureDe(e.releve)}.` : `Dors bien, jusqu’à ${heureDe(e.fin)}.`
@@ -301,8 +303,8 @@ function CetteNuit({ r, nom, now, peutRegler, onEchanger }: { r: ReglageNuits; n
   const peutEchanger = peutRegler && (!e.enCours || e.avantReleve)
   return (
     <section className="nuit-carte mt-1 px-4 pb-4 pt-4" aria-label="Cette nuit">
-      <p className="text-legende font-bold uppercase tracking-[0.06em] nuit-doux">
-        {e.enCours ? 'Cette nuit' : 'Ce soir'} · {heureDe(e.debut)} – {heureDe(e.fin)}
+      <p className="text-note font-bold nuit-doux">
+        {e.enCours ? 'Cette nuit' : 'Les gardes'} · {heureDe(e.debut)} – {heureDe(e.fin)}
       </p>
       <h3 key={titre} className="anim-fondu mt-1 font-rond text-titre2">{titre}</h3>
       <p key={sous} className="anim-fondu mt-0.5 text-sous nuit-doux">{sous}</p>
@@ -463,25 +465,27 @@ function Releve({ r, now, reveils }: { r: ReglageNuits; now: Date; reveils: Reve
   return (
     <section className="nuit-carte mt-5 px-4 py-3.5" aria-labelledby="nuit-releve">
       <h3 id="nuit-releve" className="text-note font-bold nuit-doux">Pour la relève</h3>
-      <ul className="mt-2 space-y-2.5">
+      <ul className="mt-2.5 space-y-3">
         {rel.repas && (
-          <li className="flex items-center gap-3">
-            <span className="nuit-pastille" aria-hidden="true">{rel.repas.kind === 'tetee' ? <Droplet size={17} /> : <Milk size={17} />}</span>
+          <li className="flex items-start gap-3">
+            <span className="nuit-pastille mt-0.5" aria-hidden="true">{rel.repas.kind === 'tetee' ? <Droplet size={17} /> : <Milk size={17} />}</span>
             <span className="min-w-0 flex-1">
-              <span className="block text-sous font-bold">
-                {rel.repas.kind === 'tetee' ? 'Dernière tétée' : 'Dernier biberon'} à {heureDe(new Date(rel.repas.at))}
-                {rel.repas.cote ? ` · ${nomCote(rel.repas.cote)}` : ''}
+              <span className="block text-sous font-bold">{rel.repas.kind === 'tetee' ? 'Dernière tétée' : 'Dernier biberon'} à {heureDe(new Date(rel.repas.at))}</span>
+              <span className="block text-note nuit-doux">
+                {rel.repas.cote ? `Côté ${nomCote(rel.repas.cote)} · ` : ''}
+                {ilYA(rel.repas.at, now)}
               </span>
-              {rel.coteSuivant && <span className="block text-note font-semibold nuit-ambre">La prochaine : côté {nomCote(rel.coteSuivant)}</span>}
+              {rel.coteSuivant && <span className="mt-0.5 block text-note font-bold nuit-ambre">La prochaine : côté {nomCote(rel.coteSuivant)}</span>}
             </span>
-            <span className="shrink-0 text-note tabular-nums nuit-doux">{ilYA(rel.repas.at, now)}</span>
           </li>
         )}
         {rel.couche && (
-          <li className="flex items-center gap-3">
-            <span className="nuit-pastille" aria-hidden="true"><Sparkles size={17} /></span>
-            <span className="min-w-0 flex-1 text-sous font-bold">Couche changée à {heureDe(new Date(rel.couche.at))}</span>
-            <span className="shrink-0 text-note tabular-nums nuit-doux">{ilYA(rel.couche.at, now)}</span>
+          <li className="flex items-start gap-3">
+            <span className="nuit-pastille mt-0.5" aria-hidden="true"><Sparkles size={17} /></span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-sous font-bold">Couche changée à {heureDe(new Date(rel.couche.at))}</span>
+              <span className="block text-note nuit-doux">{ilYA(rel.couche.at, now)}</span>
+            </span>
           </li>
         )}
       </ul>
@@ -517,14 +521,14 @@ function Journal({ r, now, reveils, ecrire }: { r: ReglageNuits; now: Date; reve
       {liste.length === 0 ? (
         <p className="nuit-carte px-4 py-4 text-center text-note nuit-doux">{e.enCours ? 'Rien de noté pour l’instant. Belle nuit !' : 'Rien de noté la nuit dernière.'}</p>
       ) : (
-        <ul className="nuit-carte overflow-hidden py-1">
+        <ul className="nuit-carte overflow-hidden py-1.5">
           {liste.map((x) => {
             const m = members.find((y) => y.id === x.member_id)
             const I = ICONES[x.kind]
             const neuf = neufs.has(x.id)
             return (
               <li key={x.id} className={`nuit-entree flex min-h-[52px] items-center gap-3 pl-4 pr-1 ${neuf ? 'nuit-arrive' : ''} ${partants.includes(x.id) ? 'nuit-part-retire' : ''}`}>
-                <span className="w-[52px] shrink-0 text-sous font-bold tabular-nums">{heureDe(new Date(x.at))}</span>
+                <span className="w-[64px] shrink-0 whitespace-nowrap text-sous font-bold tabular-nums">{heureDe(new Date(x.at))}</span>
                 <I size={17} className="nuit-ambre shrink-0" aria-hidden="true" />
                 <span className="min-w-0 flex-1 truncate text-sous">
                   {NOMS[x.kind]}
@@ -582,7 +586,7 @@ function Reglages({ depart, b, nom, me, members, adultes, now, onChange }: { dep
             {adultes.map((m) => (
               <Choix key={m.id} actif={partenaire === m.id} onClick={() => changer({ parents: [me.id, m.id], premier: b.premier === partenaire ? m.id : b.premier, allaite: b.allaite === partenaire ? m.id : b.allaite })}>
                 <Avatar m={m} size={26} />
-                {prenom(m)}
+                {m.display_name}
               </Choix>
             ))}
           </div>
@@ -599,7 +603,7 @@ function Reglages({ depart, b, nom, me, members, adultes, now, onChange }: { dep
         </div>
         {b.repas !== 'biberon' && (
           <div className="anim-fondu mt-3">
-            <p className="mb-2 text-note nuit-doux">Qui allaite ?</p>
+            <p className="mb-2 px-1 text-note nuit-doux">Qui allaite ?</p>
             <div className="grid grid-cols-2 gap-2">
               {b.parents.map((id) => (
                 <Choix key={id} actif={b.allaite === id} onClick={() => changer({ allaite: id })} centre>
