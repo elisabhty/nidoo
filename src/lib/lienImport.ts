@@ -46,7 +46,7 @@ export function nomDuSite(site: string): string {
 
 const majuscule = (s: string) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s)
 // ce qui ne s'achète pas à la cuillère : « 2 c. à soupe d'huile » → de l'huile, sans quantité
-const PAS_UNE_COURSE = /c\.?\s?à|cuill|pinc|filet|trait|noisette|pointe|zeste|poign|soupçon|\bqs\b|au goût|selon/i
+const PAS_UNE_COURSE = /c\.?\s?à|cuill|pinc|filet|trait|noisette|pointe|zeste|poign|soupçon|\bqs\b|au goût|selon|\b(?:tbsp|tsp|cups?|oz)\b/i
 const MESURE_CUISINE = /^\s*(?:[\d½¼¾/.,]+\s*|une?\s+)?(?:c\.?\s?à\s?(?:s|c|soupe|café)\.?|cuill[eè]res?(?:\s+à\s+(?:soupe|café))?|pinc[ée]es?|filets?|traits?|noisettes?|pointes?|zestes?|poign[ée]es?|soupçons?)\s*(?:de\s+|d['’]\s*)?/i
 
 /** Les ingrédients lus, comme on les écrirait dans la liste : « Farine · 300 g », sans doublon, sans « 2 c. à soupe ». */

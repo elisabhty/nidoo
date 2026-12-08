@@ -240,7 +240,7 @@ const CONSIGNE = `Tu aides une famille française à remplir sa liste de courses
 Décide ce que la page permet :
 - "courses" si on peut y lire une recette ou des ingrédients à acheter. Dans "articles", liste les ingrédients à acheter, un par élément :
   • "nom" : court, comme sur une liste de courses, en français, une majuscule, sans article ni détail de préparation (« Farine », « Œufs », « Crème fraîche épaisse », « Parmesan », « Citron vert », « Huile d'olive »).
-  • "qte" : la quantité de la recette, simple (« 500 g », « 20 cl », « 3 », « 1 botte », « 2 c. à soupe ») ou "" si la page n'en dit rien.
+  • "qte" : la quantité de la recette, simple (« 500 g », « 20 cl », « 3 », « 1 botte », « 2 c. à soupe ») ou "" si la page n'en dit rien. Les mesures américaines (cups, tbsp, tsp, oz, lb) deviennent des mesures françaises (g, cl, c. à soupe, c. à café).
   • N'invente rien qui ne soit pas dans la page. Pas d'ustensiles, pas d'eau du robinet. Regroupe les doublons (en additionnant les quantités quand c'est possible). Garde l'ordre de la recette.
   • Seule exception : une vidéo (ou un article) qui nomme clairement un plat sans en donner les ingrédients. Donne alors les ingrédients habituels de ce plat, sans quantités, et mets "devine" à true. Sinon "devine" vaut false.
 - "wishlist" si la page présente un objet à acheter ou à offrir (un produit, une idée cadeau). Dans "cadeaux", le ou les produits : "nom" clair et court (marque et modèle si on les connaît), "prix" en euros comme « 29,99 € », ou "".
