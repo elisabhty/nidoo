@@ -2126,7 +2126,7 @@ export default function Organize() {
   return (
     <>
       <Screen principal title="Organiser" trailing={
-        <Rond label={seg === 'agenda' ? 'Nouvel événement' : seg === 'tache' ? 'Saisir une tâche' : seg === 'envies' ? 'Ajouter une envie' : 'Saisir un article'} tint onClick={() => {
+        <Rond label={seg === 'agenda' ? 'Nouvel événement' : seg === 'tache' ? 'Saisir une tâche' : seg === 'envies' ? 'Ajouter à ma wishlist' : 'Saisir un article'} tint onClick={() => {
           if (seg === 'agenda') setAdding({})
           else if (seg === 'envies') setAjoutEnvie(true)
           else {
@@ -2137,7 +2137,7 @@ export default function Organize() {
         }}><Plus size={21} strokeWidth={2.4} /></Rond>
       }>
         <div className="mx-4 mb-4">
-          <Segments value={seg} onChange={choisirSegment} options={[{ key: 'agenda', label: 'Agenda' }, { key: 'tache', label: 'À faire' }, { key: 'course', label: 'Courses' }, { key: 'envies', label: 'Envies' }]} />
+          <Segments value={seg} onChange={choisirSegment} options={[{ key: 'agenda', label: 'Agenda' }, { key: 'tache', label: 'À faire' }, { key: 'course', label: 'Courses' }, { key: 'envies', label: 'Wishlist' }]} />
         </div>
 
         {seg === 'agenda' && (

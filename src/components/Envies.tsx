@@ -73,7 +73,7 @@ export function ListesEnvies({ ouvrirAjout, fermerAjout }: { ouvrirAjout: boolea
   const wishes = (data?.wishes ?? []).filter(w => w.owner_id === owner.id && w.occasion === occasion).sort((a,b) => Number(a.received)-Number(b.received) || Number(b.favorite)-Number(a.favorite) || b.created_at.localeCompare(a.created_at))
   const selectOwner = (id: string) => { tap(); setOwnerId(id) }
   const selectOccasion = (id: string) => { tap(); setOccasion(id) }
-  const title = owner.id === me ? 'Mes envies' : 'Les envies de ' + owner.display_name
+  const title = owner.id === me ? 'Ma wishlist' : 'La wishlist de ' + owner.display_name
   return <div className="mx-4 pb-5">
     <div className="nidoo-pills no-bar -mx-1 flex gap-2 overflow-x-auto px-1 pb-2 pt-1" aria-label="Occasions">
       {[...OCCASIONS.map(o => o.key), ...customs].map(o => <button key={o} aria-pressed={occasion === o} onClick={() => selectOccasion(o)} className={`presse min-h-11 shrink-0 whitespace-nowrap rounded-full px-3 text-note font-semibold ${occasion === o ? 'bg-teinte text-white' : 'bg-carte text-encre shadow-carte'}`}>{labelOccasion(o)}</button>)}
@@ -83,7 +83,7 @@ export function ListesEnvies({ ouvrirAjout, fermerAjout }: { ouvrirAjout: boolea
       <div className="min-w-0 flex-1">
         <h2 className="font-rond text-titre2 font-extrabold">{occasion === 'noel' ? 'Sous le sapin' : occasion === 'anniversaire' ? 'Jour de fête' : theme.label}</h2>
         {date && <p className="mt-1 text-sous font-semibold tabular-nums">{date.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}{days !== null && days >= 0 ? (days === 0 ? ' · C’est aujourd’hui !' : ' · J-' + days) : ''}</p>}
-        {!date && <p className="mt-1 text-sous">{occasion === 'anniversaire' ? 'La date vient de l’agenda familial' : 'De petites envies à partager'}</p>}
+        {!date && <p className="mt-1 text-sous">{occasion === 'anniversaire' ? 'La date vient de l’agenda familial' : 'Des idées cadeaux à partager'}</p>}
       </div>
       <Art name={theme.art} size={84} className="anim-pop shrink-0"/>
     </div>
@@ -97,13 +97,13 @@ export function ListesEnvies({ ouvrirAjout, fermerAjout }: { ouvrirAjout: boolea
       <h3 className="font-rond text-titre2">{title}</h3>
       <span className="shrink-0 text-legende font-medium tabular-nums text-brume">{data ? wishes.length + (wishes.length > 1 ? ' idées' : ' idée') : ''}</span>
     </div>
-    {error && <div className="groupe p-4 text-sous text-brume" role="alert">Impossible de charger les envies.<button className="ml-2 font-bold text-teinte" onClick={() => void reload()}>Réessayer</button></div>}
-    {!data && !error && <div role="status" aria-label="Chargement des envies" className="space-y-2">{[0,1].map(n=><div key={n} className="groupe flex items-center gap-3 p-4 shadow-carte" aria-hidden="true"><div className="h-[66px] w-[66px] shrink-0 animate-pulse rounded-2xl bg-teinte-doux motion-reduce:animate-none"/><div className="flex-1 space-y-3"><div className="h-4 w-3/4 animate-pulse rounded-full bg-teinte-doux motion-reduce:animate-none"/><div className="h-3 w-1/3 animate-pulse rounded-full bg-doux motion-reduce:animate-none"/></div></div>)}</div>}
+    {error && <div className="groupe p-4 text-sous text-brume" role="alert">Impossible de charger la wishlist.<button className="ml-2 font-bold text-teinte" onClick={() => void reload()}>Réessayer</button></div>}
+    {!data && !error && <div role="status" aria-label="Chargement de la wishlist" className="space-y-2">{[0,1].map(n=><div key={n} className="groupe flex items-center gap-3 p-4 shadow-carte" aria-hidden="true"><div className="h-[66px] w-[66px] shrink-0 animate-pulse rounded-2xl bg-teinte-doux motion-reduce:animate-none"/><div className="flex-1 space-y-3"><div className="h-4 w-3/4 animate-pulse rounded-full bg-teinte-doux motion-reduce:animate-none"/><div className="h-3 w-1/3 animate-pulse rounded-full bg-doux motion-reduce:animate-none"/></div></div>)}</div>}
     {data && wishes.length === 0 && <div className="groupe flex flex-col items-center px-6 py-6 text-center shadow-carte">
       <Art name="picto-cadeau" size={70} className="anim-pop"/>
-      <h4 className="mt-2 font-rond text-titre2">Pas encore d’envie</h4>
+      <h4 className="mt-2 font-rond text-titre2">Rien dans la wishlist pour l’instant</h4>
       <p className="mt-1 text-sous text-brume">{editable ? 'Une petite idée suffit pour commencer.' : 'Les prochaines idées apparaîtront ici.'}</p>
-      {editable && <Btn className="mt-4" onClick={() => setAdding(true)}><Plus size={18}/> Ajouter ma première envie</Btn>}
+      {editable && <Btn className="mt-4" onClick={() => setAdding(true)}><Plus size={18}/> Commencer ma wishlist</Btn>}
     </div>}
     <div key={owner.id + occasion} className="space-y-2">
       {wishes.map((w, index) => {
@@ -130,7 +130,7 @@ export function ListesEnvies({ ouvrirAjout, fermerAjout }: { ouvrirAjout: boolea
         </article>
       })}
     </div>
-    {editable && wishes.length > 0 && <Btn kind="teinte" className="mt-3" onClick={() => setAdding(true)}><Plus size={18}/> Ajouter une envie</Btn>}
+    {editable && wishes.length > 0 && <Btn kind="teinte" className="mt-3" onClick={() => setAdding(true)}><Plus size={18}/> Ajouter à ma wishlist</Btn>}
     <p className="mt-4 flex items-center justify-center gap-1.5 text-center text-note text-brume"><Gift size={15} className="shrink-0"/> Les réservations restent secrètes pour le destinataire.</p>
     {custom && <Sheet title="Nouvelle occasion" onClose={() => setCustom(false)}>
       <form className="space-y-4 px-4 pb-5" onSubmit={e => { e.preventDefault(); const id = occasionPersonnalisee(customTitle); if (!customTitle.trim()) return; setExtra(v => [...new Set([...v,id])]); setOccasion(id); setCustom(false); if (editable) setAdding(true) }}>
@@ -143,14 +143,14 @@ export function ListesEnvies({ ouvrirAjout, fermerAjout }: { ouvrirAjout: boolea
       const ok = await change(async () => {
         if (editing) await api.modifierEnvie(fid, editing.id, {title:wish.title,price:wish.price,link:wish.link,photo:wish.photo,favorite:wish.favorite})
         else addedId = await api.ajouterEnvie(fid, wish)
-      }, editing ? 'Envie modifiée' : undefined)
+      }, editing ? 'Modifié' : undefined)
       if (ok) {
         setOccasion(wish.occasion); setAdding(false); setEditing(null)
-        if (addedId) toast('Envie ajoutée à ' + labelOccasion(wish.occasion), 'ok', {label:'Annuler',run:()=>{void change(()=>api.retirerEnvie(fid,addedId),'Ajout annulé')}})
+        if (addedId) toast('Ajouté à ta wishlist ' + labelOccasion(wish.occasion), 'ok', {label:'Annuler',run:()=>{void change(()=>api.retirerEnvie(fid,addedId),'Ajout annulé')}})
       }
     }}/>}
-    {deleting && <Sheet title="Retirer cette envie ?" onClose={() => setDeleting(null)}>
-      <div className="space-y-3 px-4 pb-5"><p className="text-sous text-brume">{deleting.title}</p><Btn disabled={busy} onClick={() => void change(() => api.retirerEnvie(fid,deleting.id),'Envie retirée').then(ok => {if(ok)setDeleting(null)})}>Retirer</Btn><Btn kind="gris" onClick={() => setDeleting(null)}>Annuler</Btn></div>
+    {deleting && <Sheet title="Retirer de la wishlist ?" onClose={() => setDeleting(null)}>
+      <div className="space-y-3 px-4 pb-5"><p className="text-sous text-brume">{deleting.title}</p><Btn disabled={busy} onClick={() => void change(() => api.retirerEnvie(fid,deleting.id),'Retiré de la wishlist').then(ok => {if(ok)setDeleting(null)})}>Retirer</Btn><Btn kind="gris" onClick={() => setDeleting(null)}>Annuler</Btn></div>
     </Sheet>}
   </div>
 }
@@ -203,10 +203,10 @@ function EnvieSheet({ initial, ownerId, occasion, autresOccasions, wishes, busy,
   const duplicate = !!url && wishes.some(w => w.id !== initial?.id && w.owner_id === ownerId && w.occasion === destination && cleLienEnvie(w.link) === cleLienEnvie(url))
   const field = 'mt-1 min-h-12 w-full rounded-2xl border border-trait bg-carte px-3 py-2.5 text-corps outline-none focus:border-teinte focus:ring-2 focus:ring-teinte/20'
   const formId = 'nouvelle-envie-form'
-  return <Sheet title={initial ? 'Modifier l’envie' : 'Nouvelle envie'} onClose={onClose} footer={<Btn disabled={busy || loadingPhoto} type="submit" form={formId}>{busy ? 'Enregistrement…' : initial ? 'Enregistrer' : 'Ajouter à la liste'}</Btn>}>
+  return <Sheet title={initial ? 'Modifier' : 'Ajouter à ma wishlist'} onClose={onClose} footer={<Btn disabled={busy || loadingPhoto} type="submit" form={formId}>{busy ? 'Enregistrement…' : initial ? 'Enregistrer' : 'Ajouter à la liste'}</Btn>}>
     <form id={formId} noValidate className="space-y-3 px-4 pb-4" onSubmit={e => {
       e.preventDefault(); if (busy || loadingPhoto) return
-      if (!title.trim()) { setError('Ajoute un nom pour cette envie.'); titleInput.current?.focus(); return }
+      if (!title.trim()) { setError('Ajoute un nom pour ce cadeau.'); titleInput.current?.focus(); return }
       if (link.trim() && !url) { setLienTouche(true); urlInput.current?.focus(); return }
       const montant = price === initial?.price ? price : formaterPrixEnvie(price)
       if (montant === null) { setError('Indique un prix positif ou laisse le champ vide.'); return }
@@ -237,7 +237,7 @@ function EnvieSheet({ initial, ownerId, occasion, autresOccasions, wishes, busy,
       </div>
       <button type="button" aria-pressed={favorite} onClick={() => {tap();setFavorite(!favorite)}} className={`presse flex min-h-12 w-full items-center gap-2 rounded-2xl border px-3 text-corps font-semibold ${favorite?'border-[#EBC7D5] bg-[#FCEEF4] text-[#A53F65]':'border-trait bg-carte text-encre'}`}><CoeurEnvie size={22} active={favorite}/> Coup de cœur <span className={`ml-auto flex h-6 w-10 items-center rounded-full p-0.5 ${favorite?'justify-end bg-[#B04B73]':'justify-start bg-remplissage'}`} aria-hidden="true"><span className="h-5 w-5 rounded-full bg-white shadow-sm"/></span></button>
       {error && <p role="alert" className="text-sous text-[#B04B73]">{error}</p>}
-      {onRemove && <button type="button" onClick={onRemove} className="flex min-h-10 w-full items-center justify-center gap-2 text-sous font-bold text-[#B04B73]"><Trash2 size={16}/> Retirer cette envie</button>}
+      {onRemove && <button type="button" onClick={onRemove} className="flex min-h-10 w-full items-center justify-center gap-2 text-sous font-bold text-[#B04B73]"><Trash2 size={16}/> Retirer de la wishlist</button>}
     </form>
   </Sheet>
 }
