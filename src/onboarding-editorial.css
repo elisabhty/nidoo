@@ -88,3 +88,6 @@
 .ob-code-art img { width: 24%; max-width: 84px; transform: rotate(-8deg); }
 .ob-code-art span { font-family: 'Inter Variable', sans-serif; font-size: clamp(20px, 5.4vw, 25px); line-height: .99; font-weight: 900; letter-spacing: -.05em; flex: 1; }
 .ob-code-art svg { flex: none; transform: rotate(15deg); }
+
+/* Le titre reçoit le focus programmatique à chaque étape, sans cadre visuel. */
+.ob-editorial-headline:focus { outline: none; }
