@@ -2125,7 +2125,7 @@ export default function Organize() {
 
   return (
     <>
-      <Screen title="Organiser" trailing={
+      <Screen principal title="Organiser" trailing={
         <Rond label={seg === 'agenda' ? 'Nouvel événement' : seg === 'tache' ? 'Saisir une tâche' : seg === 'envies' ? 'Ajouter une envie' : 'Saisir un article'} tint onClick={() => {
           if (seg === 'agenda') setAdding({})
           else if (seg === 'envies') setAjoutEnvie(true)
@@ -2143,7 +2143,7 @@ export default function Organize() {
         {seg === 'agenda' && (
           // une seule ligne, jamais coupée : sur un petit iPhone, elle glisse plutôt que de passer « Anniversaires » à la
           // ligne (la relecture du 6 déc.)
-          <div role="group" aria-label="Vues de l’agenda" className="no-bar -mt-2 mb-2 flex gap-1.5 overflow-x-auto px-4 py-1">
+          <div role="group" aria-label="Vues de l’agenda" className="nidoo-pills no-bar -mt-2 mb-2 flex gap-1.5 overflow-x-auto px-4 py-1">
             {(
               [
                 ['liste', 'À venir'],

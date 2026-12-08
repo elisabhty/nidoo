@@ -69,7 +69,7 @@ export function AuDessus({ children }: { children: ReactNode }) {
 
 /** `titreBarre` et `barreClasse` : le petit titre de la barre quand on descend, plus court et plus serré quand un
  *  grand bouton est à droite (« Urgences » sur la Carte : il ne passe plus dessous). */
-export function Screen({ title, trailing, leading, children, compact = false, titreClasse = '', titreBarre, barreClasse = 'inset-x-24' }: { title: string; trailing?: ReactNode; leading?: ReactNode; children: ReactNode; compact?: boolean; titreClasse?: string; titreBarre?: string; barreClasse?: string }) {
+export function Screen({ title, trailing, leading, children, compact = false, titreClasse = '', titreBarre, barreClasse = 'inset-x-24', principal = false }: { principal?: boolean; title: string; trailing?: ReactNode; leading?: ReactNode; children: ReactNode; compact?: boolean; titreClasse?: string; titreBarre?: string; barreClasse?: string }) {
   const [scrolled, setScrolled] = useState(false)
   const titreHaut = !compact && !leading
   return (
@@ -92,7 +92,7 @@ export function Screen({ title, trailing, leading, children, compact = false, ti
         style={compact ? { top: 'calc(var(--sat) + 52px)' } : { top: 'var(--sat)', paddingTop: titreHaut ? '9px' : '52px' }}
         onScroll={(e) => setScrolled(e.currentTarget.scrollTop > 34)}
       >
-        {!compact && <h1 className={`break-words px-5 pb-3 pt-2 font-rond text-grand font-extrabold tracking-[-0.8px] ${titreHaut && trailing ? 'pr-[74px]' : ''} ${titreClasse}`}>{title}</h1>}
+        {!compact && <h1 className={`break-words px-5 font-rond ${principal ? 'nidoo-titre-ecran pb-2 pt-1' : 'pb-3 pt-2 text-grand font-extrabold tracking-[-0.8px]'} ${titreHaut && trailing ? 'pr-[74px]' : ''} ${titreClasse}`}>{title}</h1>}
         {children}
       </div>
     </div>
@@ -140,6 +140,26 @@ function laisserFantome(el: HTMLElement | null, ne: number, jouer: (copie: HTMLE
   window.setTimeout(() => copie.remove(), duree + 60)
 }
 const SORTIE = 'cubic-bezier(0.32, 0.72, 0, 1)'
+
+/** Le document est déjà fixe. On verrouille aussi les zones internes derrière chaque feuille,
+ * sans perdre leur position de lecture ; plusieurs feuilles peuvent se superposer. */
+const verrousDefilement = new WeakMap<HTMLElement, number>()
+function verrouillerDerriere(dialogue: HTMLElement) {
+  const cadre = dialogue.closest('[data-tab]') ?? dialogue.closest('.app-frame')
+  const zones = [...(cadre?.querySelectorAll<HTMLElement>('.nidoo-screen-scroll, .nidoo-home-scroll, .nidoo-sheet-scroll') ?? [])]
+    .filter(zone => !dialogue.contains(zone) && !zone.contains(dialogue))
+  for (const zone of zones) {
+    verrousDefilement.set(zone, (verrousDefilement.get(zone) ?? 0) + 1)
+    zone.classList.add('nidoo-scroll-verrouille')
+  }
+  return () => {
+    for (const zone of zones) {
+      const n = (verrousDefilement.get(zone) ?? 1) - 1
+      if (n > 0) verrousDefilement.set(zone, n)
+      else { verrousDefilement.delete(zone); zone.classList.remove('nidoo-scroll-verrouille') }
+    }
+  }
+}
 
 function encadrerFocus(dialogue: HTMLElement, contenu: HTMLElement, fermer: () => void) {
   const avant = document.activeElement instanceof HTMLElement ? document.activeElement : null
@@ -384,7 +404,11 @@ export function Sheet({ title, onClose, children, tall = false, footer, cacherBa
   const close = useRef(onClose)
   close.current = onClose
   useEffect(() => {
-    if (root.current && panel.current) return encadrerFocus(root.current, panel.current, () => close.current())
+    if (root.current && panel.current) {
+      const liberer = verrouillerDerriere(root.current)
+      const focus = encadrerFocus(root.current, panel.current, () => close.current())
+      return () => { liberer(); focus() }
+    }
   }, [])
   // ouverte par-dessus une autre (« Choisir une icône » sur « Nouvel événement ») : celle de dessous recule un peu,
   // comme dans iOS, et revient quand on referme (la relecture du 6 déc.)
@@ -434,6 +458,7 @@ export function Sheet({ title, onClose, children, tall = false, footer, cacherBa
   const feuille = (
     <div
       ref={root}
+      data-nidoo-sheet=""
       className={`absolute inset-0 z-40 flex flex-col justify-end ${ferme ? 'pointer-events-none' : ''}`}
       role="dialog"
       aria-modal="true"
@@ -485,7 +510,7 @@ export function Sheet({ title, onClose, children, tall = false, footer, cacherBa
           </div>
         </div>
         {/* de l'air sous le dernier champ : il ne colle plus au bouton du bas, même clavier ouvert (Elisa, 21 novembre) */}
-        <div ref={defile} className={`no-bar min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 ${footer ? 'pb-8' : 'pb-4'}`} onScroll={e => { const b = e.currentTarget; setContentScrolled(b.scrollTop > 8); if (footer) setDessous(b.scrollHeight - b.scrollTop - b.clientHeight > 6) }}>{footer ? <div ref={contenu}>{children}</div> : children}</div>
+        <div ref={defile} className={`nidoo-sheet-scroll no-bar min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 ${footer ? 'pb-8' : 'pb-4'}`} onScroll={e => { const b = e.currentTarget; setContentScrolled(b.scrollTop > 8); if (footer) setDessous(b.scrollHeight - b.scrollTop - b.clientHeight > 6) }}>{footer ? <div ref={contenu}>{children}</div> : children}</div>
         {footer && <div className={`sheet-footer shrink-0 px-5 pt-4 ${dessous && !sansFilet ? 'sheet-footer-dessous' : ''} ${sansFilet ? 'sheet-footer-fondu' : ''} ${cacherBasAuClavier ? 'sheet-footer-clavier' : ''}`}>{cacherBasAuClavier ? <div className="sheet-footer-dedans">{footer}</div> : footer}</div>}
       </div>
     </div>
@@ -650,7 +675,7 @@ export function Toasts() {
     }
   }, [toasts])
   return (
-    <div className="pointer-events-none absolute inset-x-0 z-[70] flex flex-col items-center gap-2 px-6" style={{ top: 'calc(var(--sat) + 8px)' }} aria-live="polite">
+    <div className="nidoo-toasts pointer-events-none absolute inset-x-0 z-[70] flex flex-col items-center gap-2 px-5" aria-live="polite">
       {toasts.map((t) => (
         <div key={t.id} className="anim-hud verre flex min-h-[44px] max-w-full items-center gap-2.5 rounded-full py-2 pl-2.5 pr-4 text-sous font-semibold text-encre">
           <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-white ${t.tone === 'err' ? 'bg-rouge' : t.tone === 'info' ? 'bg-teinte' : 'bg-vert'}`}>
@@ -664,7 +689,7 @@ export function Toasts() {
                 t.action!.run()
                 fermerToast(t.id)
               }}
-              className="presse pointer-events-auto -my-1 -mr-2 ml-1 min-h-9 shrink-0 rounded-full bg-teinte-doux px-3.5 text-sous font-bold text-teinte-fonce"
+              className="presse pointer-events-auto -my-1 -mr-2 ml-1 min-h-11 shrink-0 rounded-full bg-teinte-doux px-3.5 text-sous font-bold text-teinte-fonce"
             >
               {t.action.label}
             </button>

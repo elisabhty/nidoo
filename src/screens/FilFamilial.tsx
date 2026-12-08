@@ -343,6 +343,7 @@ function Fil({ onAlbum, onAlbums, raccourci }: { onAlbum: (id: string) => void; 
     <>
     <div className="fil-principal h-full" hidden={!!raccourci}>
     <Screen
+      principal
       title="Le fil"
       trailing={
         <div ref={rechercheBouton}>
@@ -415,14 +416,14 @@ function Fil({ onAlbum, onAlbums, raccourci }: { onAlbum: (id: string) => void; 
         {/* publier : « Qu'as-tu envie de partager ? » (Elisa, 30 nov. : court, sur une ligne même sur un petit écran), et
             les raccourcis */}
         {!chercher && (
-          <section className="fil-carte mx-4 p-3" aria-label="Publier">
+          <section className="fil-carte mx-4 p-4" aria-label="Publier">
             {/* tout sur une ligne, même sur un petit écran : le champ (sans chevron, le micro est à côté) prend la place */}
             <div className="flex items-center gap-2">
               <span className="shrink-0 max-[360px]:hidden"><Avatar m={me} size={36} /></span>
               <button
                 type="button"
                 onClick={() => (tap(), setCompose({}))}
-                className="presse flex min-h-12 min-w-0 flex-1 items-center rounded-[14px] bg-[#F2F0F7] px-3.5 py-2 text-left text-sous text-brume max-[360px]:text-note"
+                className="presse flex min-h-12 min-w-0 flex-1 items-center rounded-[14px] border border-trait bg-carte px-3.5 py-2 text-left text-sous text-brume max-[360px]:text-note"
               >
                 <span className="fil-invite min-w-0 truncate">Qu’as-tu envie de partager{'\u00A0'}?</span>
               </button>

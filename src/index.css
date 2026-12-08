@@ -4,6 +4,14 @@
 @tailwind utilities;
 
 :root {
+  --nidoo-bg: theme('colors.fond');
+  --nidoo-surface: theme('colors.carte');
+  --nidoo-primary: theme('colors.teinte.DEFAULT');
+  --nidoo-primary-soft: theme('colors.teinte.doux');
+  --nidoo-border: rgba(60, 56, 82, 0.14);
+  --nidoo-nav-bottom: calc(var(--sab) + 8px);
+  --nidoo-nav-height: 66px;
+  --t-ecran: 18px; --l-ecran: 24px;
   --sat: env(safe-area-inset-top, 0px);
   --sab: env(safe-area-inset-bottom, 0px);
   --ressort: cubic-bezier(0.32, 0.72, 0, 1); /* courbe des feuilles iOS */
@@ -23,6 +31,7 @@
 html.grand-texte .onglet-nom { font-size: 13px; }
 html.grand-texte .bande-proche { width: 86px; }
 html.grand-texte {
+  --t-ecran: 22px; --l-ecran: 28px;
   --t-grand: 37px; --l-grand: 44px;
   --t-titre1: 31px; --l-titre1: 37px;
   --t-titre2: 25px; --l-titre2: 31px;
@@ -44,6 +53,7 @@ body {
   font-size: var(--t-corps);
   line-height: var(--l-corps);
   letter-spacing: -0.2px;
+  font-variant-numeric: tabular-nums;
   -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: transparent;
   -webkit-text-size-adjust: 100%;
@@ -294,7 +304,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid #6646CC; outline-offs
 /* iOS surface and control language, shared across the app. */
 /* le violet signature, à plat, comme les autres boutons violets de l'appli (Elisa, 30 nov. : « supprimer le dégradé ») */
 .ios-primary {
-  background: #6840CC;
+  background: var(--nidoo-primary);
   box-shadow: inset 0 1px 0 rgba(255,255,255,.18), 0 4px 12px -6px rgba(87,55,182,.38);
 }
 .ios-segments {
@@ -335,7 +345,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid #6646CC; outline-offs
 }
 .ios-toolbar-active {
   /* presque opaque : une photo ou une vidéo sombre qui passe dessous ne la grise plus (Elisa, 29 novembre) */
-  background: linear-gradient(180deg, rgba(239,237,245,.97), rgba(239,237,245,.94));
+  background: linear-gradient(180deg, rgba(248,247,252,.97), rgba(248,247,252,.94));
   border-bottom: 1px solid rgba(103,83,139,.10);
   box-shadow: 0 4px 16px -12px rgba(43,30,70,.16);
   backdrop-filter: blur(22px) saturate(150%);
@@ -2174,3 +2184,61 @@ html.grand-texte .jeux-grille { grid-template-columns: repeat(2, minmax(0, 1fr))
   100% { opacity: 1; transform: translateY(14%) rotate(var(--r)); }
 }
 @media (prefers-reduced-motion: reduce) { .photo-accrochee { animation: none; } }
+
+/* Finitions des cinq onglets : le titre compact ne réduit pas les titres éditoriaux ni le mode Grand texte. */
+.nidoo-titre-ecran {
+  font-size: var(--t-ecran);
+  line-height: var(--l-ecran);
+  font-weight: 650;
+  letter-spacing: -0.35px;
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+}
+.nidoo-interieur :where(input, textarea, select):is(.bg-remplissage, .bg-doux):not(:disabled):not([readonly]) {
+  background-color: var(--nidoo-surface);
+  box-shadow: inset 0 0 0 1px var(--nidoo-border);
+  transition: box-shadow 180ms ease;
+}
+.nidoo-interieur :where(input, textarea, select):is(.bg-remplissage, .bg-doux):not(:disabled):not([readonly]):focus {
+  outline: none;
+  box-shadow: inset 0 0 0 1.5px var(--nidoo-primary), 0 0 0 3px var(--nidoo-primary-soft);
+}
+.nidoo-pills { scroll-padding-inline: 8px; overscroll-behavior-x: contain; }
+.nidoo-pills > button { transition: color 200ms ease, background-color 200ms ease, box-shadow 200ms ease, transform 150ms ease; }
+.nidoo-nav-bouton { min-height: 44px; min-width: 44px; }
+.nidoo-scroll-verrouille { overflow-y: hidden !important; overscroll-behavior: none; }
+.feuille-voile { touch-action: none; }
+.nidoo-toasts { bottom: var(--nidoo-toast-bottom, calc(var(--nidoo-nav-bottom) + var(--nidoo-nav-height) + 9px)); top: auto; }
+.nidoo-toasts .anim-hud { animation: nidooToastUp 220ms var(--ressort) both; }
+@keyframes nidooToastUp {
+  from { opacity: 0; transform: translateY(9px) scale(.98); }
+  to { opacity: 1; transform: none; }
+}
+/* Avec une feuille ou le clavier, un message ne doit jamais couvrir l'action principale au bas. */
+html.kb-ouvert .nidoo-toasts, html.sans-onglets .nidoo-toasts,
+.app-frame:not(.nidoo-interieur) .nidoo-toasts,
+.app-frame:has(.nidoo-panes > :not([hidden]) [data-nidoo-sheet]:not(.fantome)) .nidoo-toasts,
+.app-frame:has(> [role="alertdialog"]) .nidoo-toasts,
+.app-frame:has(> [data-nidoo-sheet]:not(.fantome)) .nidoo-toasts {
+  top: calc(var(--sat) + 8px); bottom: auto;
+}
+html.kb-ouvert .nidoo-toasts .anim-hud, html.sans-onglets .nidoo-toasts .anim-hud,
+.app-frame:not(.nidoo-interieur) .nidoo-toasts .anim-hud,
+.app-frame:has(.nidoo-panes > :not([hidden]) [data-nidoo-sheet]:not(.fantome)) .nidoo-toasts .anim-hud,
+.app-frame:has(> [role="alertdialog"]) .nidoo-toasts .anim-hud,
+.app-frame:has(> [data-nidoo-sheet]:not(.fantome)) .nidoo-toasts .anim-hud { animation-name: hud; }
+@media (min-width: 960px) and (min-height: 570px) and (pointer: fine) {
+  .nidoo-interieur { --nidoo-toast-bottom: 20px; }
+  .nidoo-interieur .nidoo-toasts { left: var(--rail); }
+}
+@media (max-width: 359px) {
+  .ios-tabbar { left: 10px; right: 10px; }
+  .nidoo-nav-bouton .onglet-nom { font-size: 10.5px; }
+  html.grand-texte .nidoo-nav-bouton .onglet-nom { font-size: 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nidoo-pills > button, .nidoo-nav-bouton, .nidoo-nav-bouton > span:first-child { transition: none; }
+  .nidoo-nav-bouton:active > span:first-child, .nidoo-pills > button:active, .presse:active { scale: 1; transform: none; }
+  .nidoo-toasts .anim-hud { animation: none !important; }
+}

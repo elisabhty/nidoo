@@ -94,7 +94,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     const id = Date.now() + Math.random()
     setToasts((t) => [...t, { id, text, tone, action }])
     // avec un bouton (« Annuler »), on laisse le temps de le toucher
-    window.setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), action ? 5000 : 2800)
+    window.setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), action ? 4000 : 2800)
     return id
   }, [])
   const fermerToast = useCallback((id: number) => setToasts((t) => t.filter((x) => x.id !== id)), [])

@@ -38,29 +38,32 @@ function PictoPlateforme({ plateforme }: { plateforme: PlateformeMedia }) {
 
 // Aucun contenu tiers ne se charge avant un geste explicite ; le lien externe reste toujours disponible.
 export function CarteLienFil({ lien, onRetirer, titre, image }: { lien: InfoLienMedia; onRetirer?: () => void; titre?: string; image?: string | null }) {
-  const [imageRatee, setImageRatee] = useState(false)
-  useLayoutEffect(() => setImageRatee(false), [image])
+  const [imageEtat, setImageEtat] = useState<'charge'|'pret'|'echec'>('charge')
+  useLayoutEffect(() => setImageEtat('charge'), [image])
   const [lecture, setLecture] = useState(false)
   const src = lien.youtubeId ? `https://www.youtube-nocookie.com/embed/${lien.youtubeId}` :
     lien.tiktokVideoId ? `https://www.tiktok.com/player/v1/${lien.tiktokVideoId}` : null
   const theme = themes[lien.plateforme]
   return (
-    <div className="mt-2 min-w-0 overflow-hidden rounded-[16px] bg-doux ring-1 ring-trait" onClick={(e) => e.stopPropagation()}>
+    <div className="mt-2 min-w-0 overflow-hidden rounded-2xl bg-carte ring-1 ring-trait" onClick={(e) => e.stopPropagation()}>
       {lecture && src && !onRetirer && (
         <iframe src={src} title={lien.sousTitre} className={`block w-full border-0 ${lien.youtubeId ? 'aspect-video' : 'h-[440px]'}`} loading="lazy" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" />
       )}
-      <div className={`flex min-w-0 items-center gap-1.5 p-2.5 ${onRetirer ? 'pr-2' : ''}`}>
+      <div className={`flex min-w-0 items-center gap-2 p-3 ${onRetirer ? 'pr-2' : ''}`}>
         <a href={lien.url} target="_blank" rel="noopener noreferrer" onClick={() => tap()} aria-label={`Ouvrir sur ${lien.titrePlateforme} : ${lien.sousTitre}`} className="group flex min-w-0 flex-1 items-center gap-2.5 rounded-xl text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-teinte">
           <span className={`relative grid h-[68px] w-[68px] shrink-0 place-items-center overflow-hidden rounded-[13px] motion-safe:transition-transform motion-safe:duration-150 motion-safe:group-active:scale-110 ${theme.icone}`} aria-hidden="true">
             <PictoPlateforme plateforme={lien.plateforme} />
-            {image && !imageRatee && <img src={image} alt="" className="absolute inset-0 h-full w-full object-cover" onError={() => setImageRatee(true)} loading="lazy"/>}
+            {image && imageEtat !== 'echec' && <>
+              {imageEtat === 'charge' && <span className="absolute inset-0 animate-pulse bg-teinte-doux motion-reduce:animate-none" />}
+              <img src={image} alt="" className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-200 motion-reduce:transition-none ${imageEtat === 'pret' ? 'opacity-100' : 'opacity-0'}`} onLoad={() => setImageEtat('pret')} onError={() => setImageEtat('echec')} loading="lazy"/>
+            </>}
           </span>
           <span className="min-w-0 flex-1">
             <span className={`inline-block max-w-full truncate rounded-full px-2 py-0.5 align-top text-legende font-extrabold ${theme.badge}`}>{lien.plateforme === 'web' ? 'Lien web' : lien.titrePlateforme}</span>{lien.typeContenu && <span className="ml-1.5 text-legende text-brume">{lien.typeContenu}</span>}
-            <span className="mt-0.5 block min-w-0 text-sous font-bold leading-snug text-encre [overflow-wrap:anywhere]">{titre || lien.sousTitre}</span>
-            <span className="block truncate text-legende text-brume">{[lien.auteur, new URL(lien.url).hostname.replace(/^www\./,'')].filter(Boolean).join(' · ')}</span>
+            <span title={titre || lien.sousTitre} className="mt-0.5 line-clamp-2 min-w-0 text-sous font-semibold leading-snug text-encre [overflow-wrap:anywhere]">{titre || lien.sousTitre}</span>
+            <span className="block truncate text-legende font-medium text-brume">{[lien.auteur, new URL(lien.url).hostname.replace(/^www\./,'')].filter(Boolean).join(' · ')}</span>
           </span>
-          {!onRetirer && <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-carte text-teinte-fonce" aria-hidden="true">
+          {!onRetirer && <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-teinte-doux text-teinte-fonce" aria-hidden="true">
             <ExternalLink size={18} strokeWidth={2.3} className="motion-safe:transition-transform motion-safe:duration-150 motion-safe:group-active:-translate-y-0.5 motion-safe:group-active:translate-x-0.5" />
           </span>}
         </a>

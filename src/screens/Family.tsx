@@ -189,7 +189,7 @@ export default function Family({ onGuide }: { onGuide: () => void }) {
 
   return (
     <>
-      <Screen title="Notre famille">
+      <Screen principal title="Notre famille">
         <div className="mx-4 mb-4"><Segments value={section} onChange={setSection} options={[{key:'proches',label:'Mes proches'},{key:'maison',label:'Mes maisons'},{key:'reglages',label:'Réglages'}]} /></div>
         {admin && state.requests.length > 0 && (
           <div className="mx-4 mb-3">
@@ -205,7 +205,7 @@ export default function Family({ onGuide }: { onGuide: () => void }) {
         )}
         {section === 'proches' && <div className={vue}>
         {/* une carte blanche, qui se détache du fond (Elisa, 3 déc.) ; ses deux boutons en gris neutre, texte violet */}
-        <section className="mx-4 mb-3 rounded-groupe bg-carte p-3.5 shadow-carte" aria-labelledby="famille-active">
+        <section className="mx-4 mb-3 rounded-groupe bg-carte p-4 shadow-carte" aria-labelledby="famille-active">
           <div className="flex items-center gap-3">
             <div className="h-[54px] w-[70px] shrink-0 overflow-hidden rounded-[12px]">
               <House type={family.house_type} items={[]} className="h-full !aspect-auto" bare />

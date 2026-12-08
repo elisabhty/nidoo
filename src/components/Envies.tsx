@@ -5,7 +5,7 @@ import { useHome } from '../lib/store'
 import { OCCASIONS, labelOccasion, lienEnvie, cleLienEnvie, titreDepuisLienEnvie, formaterPrixEnvie, occasionPersonnalisee, prochainNoel, type Envie, type Envies, type NouvelleEnvie } from '../lib/envies'
 import { anniversaireDe } from '../lib/naissance'
 import { blobToDataUrl, compressImage, errorText, joursAvantDate, nextOccurrence } from '../lib/util'
-import { coeurs, petille } from '../lib/fete'
+import { petille } from '../lib/fete'
 import { tap, success } from '../lib/haptic'
 
 export function ListesEnvies({ ouvrirAjout, fermerAjout }: { ouvrirAjout: boolean; fermerAjout: () => void }) {
@@ -49,14 +49,14 @@ export function ListesEnvies({ ouvrirAjout, fermerAjout }: { ouvrirAjout: boolea
     if (!editable) setOwnerId(me)
     setAdding(true)
   }, [ouvrirAjout, fermerAjout, editable, me])
-  const change = async (operation: () => Promise<void>, message?: string, element?: Element | null, heart = false) => {
+  const change = async (operation: () => Promise<void>, message?: string, element?: Element | null) => {
     if (busy) return false
     setBusy(true)
     try {
       await operation()
       await reload()
       success()
-      if (element) (heart ? coeurs : petille)(element)
+      if (element) petille(element)
       if (message) toast(message)
       return true
     } catch (e) {
@@ -75,14 +75,14 @@ export function ListesEnvies({ ouvrirAjout, fermerAjout }: { ouvrirAjout: boolea
   const selectOccasion = (id: string) => { tap(); setOccasion(id) }
   const title = owner.id === me ? 'Mes envies' : 'Les envies de ' + owner.display_name
   return <div className="mx-4 pb-5">
-    <div className="no-bar flex gap-2 overflow-x-auto pb-2" aria-label="Occasions">
-      {[...OCCASIONS.map(o => o.key), ...customs].map(o => <button key={o} aria-pressed={occasion === o} onClick={() => selectOccasion(o)} className={`presse min-h-9 shrink-0 rounded-full px-3 text-note font-semibold ${occasion === o ? 'bg-teinte text-white' : 'bg-carte text-encre shadow-carte'}`}>{labelOccasion(o)}</button>)}
-      <button aria-label="Créer une occasion" onClick={() => { setCustomTitle(''); setCustom(true) }} className="presse flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-carte text-teinte shadow-carte"><Plus size={18}/></button>
+    <div className="nidoo-pills no-bar -mx-1 flex gap-2 overflow-x-auto px-1 pb-2 pt-1" aria-label="Occasions">
+      {[...OCCASIONS.map(o => o.key), ...customs].map(o => <button key={o} aria-pressed={occasion === o} onClick={() => selectOccasion(o)} className={`presse min-h-11 shrink-0 whitespace-nowrap rounded-full px-3 text-note font-semibold ${occasion === o ? 'bg-teinte text-white' : 'bg-carte text-encre shadow-carte'}`}>{labelOccasion(o)}</button>)}
+      <button aria-label="Créer une occasion" onClick={() => { setCustomTitle(''); setCustom(true) }} className="presse flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-carte text-teinte shadow-carte"><Plus size={18}/></button>
     </div>
     <div key={occasion} className="agenda-entre relative mt-1 flex min-h-[112px] items-center overflow-hidden rounded-groupe px-4 py-4" style={{ background: theme.color, color: theme.ink }}>
       <div className="min-w-0 flex-1">
         <h2 className="font-rond text-titre2 font-extrabold">{occasion === 'noel' ? 'Sous le sapin' : occasion === 'anniversaire' ? 'Jour de fête' : theme.label}</h2>
-        {date && <p className="mt-1 text-sous font-semibold">{date.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}{days !== null && days >= 0 ? (days === 0 ? ' · C’est aujourd’hui !' : ' · J-' + days) : ''}</p>}
+        {date && <p className="mt-1 text-sous font-semibold tabular-nums">{date.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}{days !== null && days >= 0 ? (days === 0 ? ' · C’est aujourd’hui !' : ' · J-' + days) : ''}</p>}
         {!date && <p className="mt-1 text-sous">{occasion === 'anniversaire' ? 'La date vient de l’agenda familial' : 'De petites envies à partager'}</p>}
       </div>
       <Art name={theme.art} size={84} className="anim-pop shrink-0"/>
@@ -95,32 +95,30 @@ export function ListesEnvies({ ouvrirAjout, fermerAjout }: { ouvrirAjout: boolea
     </div>
     <div className="mb-2 mt-5 flex items-center justify-between gap-2">
       <h3 className="font-rond text-titre2">{title}</h3>
-      <span className="shrink-0 text-note text-brume">{data ? wishes.length + (wishes.length > 1 ? ' idées' : ' idée') : ''}</span>
+      <span className="shrink-0 text-legende font-medium tabular-nums text-brume">{data ? wishes.length + (wishes.length > 1 ? ' idées' : ' idée') : ''}</span>
     </div>
     {error && <div className="groupe p-4 text-sous text-brume" role="alert">Impossible de charger les envies.<button className="ml-2 font-bold text-teinte" onClick={() => void reload()}>Réessayer</button></div>}
-    {!data && !error && <p className="py-6 text-center text-sous text-brume">Chargement…</p>}
+    {!data && !error && <div role="status" aria-label="Chargement des envies" className="space-y-2">{[0,1].map(n=><div key={n} className="groupe flex items-center gap-3 p-4 shadow-carte" aria-hidden="true"><div className="h-[66px] w-[66px] shrink-0 animate-pulse rounded-2xl bg-teinte-doux motion-reduce:animate-none"/><div className="flex-1 space-y-3"><div className="h-4 w-3/4 animate-pulse rounded-full bg-teinte-doux motion-reduce:animate-none"/><div className="h-3 w-1/3 animate-pulse rounded-full bg-doux motion-reduce:animate-none"/></div></div>)}</div>}
     {data && wishes.length === 0 && <div className="groupe flex flex-col items-center px-6 py-6 text-center shadow-carte">
       <Art name="picto-cadeau" size={70} className="anim-pop"/>
       <h4 className="mt-2 font-rond text-titre2">Pas encore d’envie</h4>
       <p className="mt-1 text-sous text-brume">{editable ? 'Une petite idée suffit pour commencer.' : 'Les prochaines idées apparaîtront ici.'}</p>
-      {editable && <Btn className="mt-4" onClick={() => setAdding(true)}><Plus size={18}/> Ajouter une envie</Btn>}
+      {editable && <Btn className="mt-4" onClick={() => setAdding(true)}><Plus size={18}/> Ajouter ma première envie</Btn>}
     </div>}
     <div key={owner.id + occasion} className="space-y-2">
       {wishes.map((w, index) => {
         const reservation = owner.id !== me ? data?.reservations.find(r => r.wish_id === w.id) : undefined
         const mine = reservation?.member_id === me
-        return <article key={w.id} className="groupe agenda-entre p-3 shadow-carte" style={{ animationDelay: Math.min(index * 40, 220) + 'ms' }}>
+        return <article key={w.id} className="groupe agenda-entre p-4 shadow-carte" style={{ animationDelay: Math.min(index * 40, 220) + 'ms' }}>
           <div className="flex items-start gap-3">
-            <div className="flex h-[62px] w-[62px] shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-remplissage">
-              {w.photo && /^data:image\/jpeg;base64,/.test(w.photo) ? <img src={w.photo} alt="" className="h-full w-full object-cover"/> : <Art name="picto-cadeau" size={44}/>}
-            </div>
+            <VignetteEnvie key={w.photo ?? "vide"} photo={w.photo}/>
             <div className="min-w-0 flex-1">
-              <p className={`break-words text-corps font-bold ${w.received ? 'text-brume line-through' : ''}`}>{w.title}</p>
-              {w.price && <p className="text-sous text-brume">{w.price}</p>}
+              <p title={w.title} className={`line-clamp-2 break-words text-sous font-semibold leading-snug ${w.received ? 'text-brume line-through' : ''}`}>{w.title}</p>
+              {w.price && <p className="text-legende font-medium tabular-nums text-brume">{w.price}</p>}
               {w.favorite && <p className="mt-0.5 text-note font-semibold text-[#B04B73]">♥ Coup de cœur</p>}
               {w.link && lienEnvie(w.link) && <a href={lienEnvie(w.link)} target="_blank" rel="noopener noreferrer" className="mt-1 inline-flex items-center gap-1 text-note font-semibold text-teinte"><Link size={13}/> Voir le cadeau <ChevronRight size={13}/></a>}
             </div>
-            {editable && <button onClick={e => void change(() => api.modifierEnvie(fid, w.id, { favorite: !w.favorite }), undefined, !w.favorite ? e.currentTarget : null, true)} disabled={busy} aria-label={w.favorite ? 'Retirer le coup de cœur' : 'Ajouter un coup de cœur'} aria-pressed={w.favorite} className="presse flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-remplissage text-[#B04B73]"><Heart size={21} fill={w.favorite ? 'currentColor' : 'none'}/></button>}
+            {editable && <button onClick={() => void change(() => api.modifierEnvie(fid, w.id, { favorite: !w.favorite }))} disabled={busy} aria-label={w.favorite ? 'Retirer le coup de cœur' : 'Ajouter un coup de cœur'} aria-pressed={w.favorite} className="presse flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-doux text-[#B04B73]"><CoeurEnvie size={21} active={w.favorite}/></button>}
           </div>
           <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
             {w.received ? <span className="rounded-full bg-vert-doux px-3 py-1 text-note font-bold text-vert-fonce">✓ Reçu</span> : owner.id !== me && <button disabled={busy || (!!reservation && !mine)} onClick={e => void change(() => api.reserverEnvie(fid, w.id, me, !mine), mine ? 'Réservation annulée' : 'Cadeau réservé en secret', !mine ? e.currentTarget : null)} className={`presse min-h-9 rounded-full px-3 text-note font-bold ${reservation ? 'bg-vert-doux text-vert-fonce' : 'bg-teinte-doux text-teinte-fonce'}`}>{mine ? '✓ Je m’en occupe · Annuler' : reservation ? '✓ Déjà réservé' : 'Réserver en secret'}</button>}
@@ -136,7 +134,7 @@ export function ListesEnvies({ ouvrirAjout, fermerAjout }: { ouvrirAjout: boolea
     <p className="mt-4 flex items-center justify-center gap-1.5 text-center text-note text-brume"><Gift size={15} className="shrink-0"/> Les réservations restent secrètes pour le destinataire.</p>
     {custom && <Sheet title="Nouvelle occasion" onClose={() => setCustom(false)}>
       <form className="space-y-4 px-4 pb-5" onSubmit={e => { e.preventDefault(); const id = occasionPersonnalisee(customTitle); if (!customTitle.trim()) return; setExtra(v => [...new Set([...v,id])]); setOccasion(id); setCustom(false); if (editable) setAdding(true) }}>
-        <label className="block text-sous font-semibold">Nom de l’occasion<input className="mt-1 w-full rounded-2xl bg-remplissage p-3 text-corps" placeholder="Ex. Fête des Mères" value={customTitle} maxLength={40} onChange={e => setCustomTitle(e.target.value)} required/></label>
+        <label className="block text-sous font-semibold">Nom de l’occasion<input className="champ mt-1" placeholder="Ex. Fête des Mères" value={customTitle} maxLength={40} onChange={e => setCustomTitle(e.target.value)} required/></label>
         <Btn type="submit" disabled={!customTitle.trim()}>Créer l’occasion</Btn>
       </form>
     </Sheet>}
@@ -154,6 +152,29 @@ export function ListesEnvies({ ouvrirAjout, fermerAjout }: { ouvrirAjout: boolea
     {deleting && <Sheet title="Retirer cette envie ?" onClose={() => setDeleting(null)}>
       <div className="space-y-3 px-4 pb-5"><p className="text-sous text-brume">{deleting.title}</p><Btn disabled={busy} onClick={() => void change(() => api.retirerEnvie(fid,deleting.id),'Envie retirée').then(ok => {if(ok)setDeleting(null)})}>Retirer</Btn><Btn kind="gris" onClick={() => setDeleting(null)}>Annuler</Btn></div>
     </Sheet>}
+  </div>
+}
+
+function CoeurEnvie({ active, size }: { active: boolean; size: number }) {
+  const avant = useRef(active)
+  const coeur = useRef<SVGSVGElement>(null)
+  useEffect(() => {
+    if (active && !avant.current && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      coeur.current?.animate?.([{transform:'scale(1)'},{transform:'scale(1.13)', offset:.42},{transform:'scale(1)'}], {duration:250,easing:'ease-in-out'})
+    }
+    avant.current = active
+  }, [active])
+  return <Heart ref={coeur} size={size} fill={active?'currentColor':'none'}/>
+}
+
+function VignetteEnvie({ photo }: { photo: string | null }) {
+  const source = photo && /^data:image\/jpeg;base64,/.test(photo) ? photo : null
+  const [etat, setEtat] = useState<'charge'|'pret'|'echec'>('charge')
+  return <div className="relative flex h-[66px] w-[66px] shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-doux">
+    {!source || etat === 'echec' ? <Art name="picto-cadeau" size={44}/> : <>
+      {etat === 'charge' && <span className="absolute inset-0 animate-pulse bg-teinte-doux motion-reduce:animate-none" aria-hidden="true"/>}
+      <img src={source} alt="" className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-200 motion-reduce:transition-none ${etat==='pret'?'opacity-100':'opacity-0'}`} loading="lazy" onLoad={()=>setEtat('pret')} onError={()=>setEtat('echec')}/>
+    </>}
   </div>
 }
 
@@ -214,7 +235,7 @@ function EnvieSheet({ initial, ownerId, occasion, autresOccasions, wishes, busy,
         <div className="min-w-0 flex-1"><p className="text-sous font-semibold">Photo <span className="font-normal text-brume">(facultatif)</span></p><button type="button" disabled={loadingPhoto} onClick={()=>input.current?.click()} className="presse min-h-9 text-note font-bold text-teinte-fonce">{loadingPhoto?'Préparation…':photo?'Changer la photo':'Choisir une image'}</button></div>
         {photo && <button type="button" aria-label="Retirer la photo" className="presse grid h-10 w-10 place-items-center text-brume" onClick={() => setPhoto(null)}><X size={20}/></button>}
       </div>
-      <button type="button" aria-pressed={favorite} onClick={e => {if(!favorite)coeurs(e.currentTarget);setFavorite(!favorite)}} className={`presse flex min-h-12 w-full items-center gap-2 rounded-2xl border px-3 text-corps font-semibold ${favorite?'border-[#EBC7D5] bg-[#FCEEF4] text-[#A53F65]':'border-trait bg-carte text-encre'}`}><Heart fill={favorite?'currentColor':'none'} size={22}/> Coup de cœur <span className={`ml-auto flex h-6 w-10 items-center rounded-full p-0.5 ${favorite?'justify-end bg-[#B04B73]':'justify-start bg-remplissage'}`} aria-hidden="true"><span className="h-5 w-5 rounded-full bg-white shadow-sm"/></span></button>
+      <button type="button" aria-pressed={favorite} onClick={() => {tap();setFavorite(!favorite)}} className={`presse flex min-h-12 w-full items-center gap-2 rounded-2xl border px-3 text-corps font-semibold ${favorite?'border-[#EBC7D5] bg-[#FCEEF4] text-[#A53F65]':'border-trait bg-carte text-encre'}`}><CoeurEnvie size={22} active={favorite}/> Coup de cœur <span className={`ml-auto flex h-6 w-10 items-center rounded-full p-0.5 ${favorite?'justify-end bg-[#B04B73]':'justify-start bg-remplissage'}`} aria-hidden="true"><span className="h-5 w-5 rounded-full bg-white shadow-sm"/></span></button>
       {error && <p role="alert" className="text-sous text-[#B04B73]">{error}</p>}
       {onRemove && <button type="button" onClick={onRemove} className="flex min-h-10 w-full items-center justify-center gap-2 text-sous font-bold text-[#B04B73]"><Trash2 size={16}/> Retirer cette envie</button>}
     </form>
