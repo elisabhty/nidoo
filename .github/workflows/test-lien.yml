@@ -1,0 +1,34 @@
+name: Essai de lire-lien (temporaire)
+on:
+  push:
+    branches: [tmp-test-lien]
+permissions:
+  contents: read
+jobs:
+  essai:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Appeler la fonction avec de vrais liens
+        run: |
+          URL=$(grep '^VITE_SUPABASE_URL=' .env.production | cut -d= -f2-)
+          KEY=$(grep '^VITE_SUPABASE_KEY=' .env.production | cut -d= -f2-)
+          R=$(curl -s -X POST "$URL/auth/v1/signup" -H "apikey: $KEY" -H "content-type: application/json" -d '{}')
+          TOKEN=$(echo "$R" | jq -r .access_token)
+          echo "utilisateur d'essai : $(echo "$R" | jq -r .user.id)"
+          while read -r pour u; do
+            echo "== $pour $u"
+            T0=$(date +%s)
+            curl -s -m 60 -X POST "$URL/functions/v1/lire-lien" -H "authorization: Bearer $TOKEN" -H "apikey: $KEY" -H "content-type: application/json" \
+              -d "{\"url\":\"$u\",\"pour\":\"$pour\"}" | jq -c '.image |= (if . then (.[0:30] + "… " + (length|tostring)) else . end)'
+            echo "   ($(( $(date +%s) - T0 )) s)"
+          done <<'LIENS'
+          courses https://www.marmiton.org/recettes/recette_pate-a-crepes_12372.aspx
+          courses https://www.recipetineats.com/crepes/
+          courses https://www.e-sante.fr/pate-crepes/recette/1685
+          courses https://www.tiktok.com/@thatcheeseplate/video/7125062617013570859
+          courses https://www.youtube.com/watch?v=PUP7U5vTMM0
+          wishlist https://www.ikea.com/fr/fr/p/kallax-etagere-blanc-80275887/
+          wishlist https://www.lego.com/fr-fr/product/millennium-falcon-75192
+          courses https://www.instagram.com/p/C1nF0y0uG2X/
+          LIENS
