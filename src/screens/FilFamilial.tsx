@@ -820,14 +820,15 @@ function Publication({
   const vignetteLien = !!metaLien?.vignette && !!mo.image_url && photosDe(mo).length <= 1
   const enregistrerLien = async () => {
     if (!lien) return
-    const choix = await choisir({ title: 'Enregistrer dans Organiser', actions: OCCASIONS.map(o => ({label:o.label})) })
+    // la liste d'envies de chacun (Elisa, 8 déc. : « Enregistrer dans wishlist plutôt »)
+    const choix = await choisir({ title: 'Enregistrer dans ma wishlist', actions: OCCASIONS.map(o => ({label:o.label})) })
     const occasion = OCCASIONS[choix]?.key
     if (!occasion) return
     try {
       const data = await api.envies(family.id)
       if (data.wishes.some(w => w.owner_id === me.id && w.occasion === occasion && cleLienEnvie(w.link) === cleLienEnvie(lien.url))) { toast('Ce lien figure déjà dans cette liste.', 'info'); return }
       await api.ajouterEnvie(family.id, {owner_id:me.id, occasion, title:(metaLien?.titre || lien.sousTitre).slice(0,100), price:'',link:lien.url,photo:null,favorite:false})
-      toast('Lien enregistré dans ' + OCCASIONS[choix].label)
+      toast(`Lien enregistré dans ta wishlist « ${OCCASIONS[choix].label} »`)
     } catch { toast('Impossible d’enregistrer ce lien.', 'err') }
   }
   const copierLien = async () => { if (!lien) return; try { await navigator.clipboard.writeText(lien.url); toast('Lien copié') } catch { toast('Ouvre le lien pour copier son adresse.', 'info') } }
@@ -1052,7 +1053,7 @@ function Publication({
       {mo.body && !sondage && !voilee && !grille && (
         <div className="px-3.5 pt-1">
           {texteAffiche && <Texte body={texteAffiche} mine={false} emojis={emojisSeuls} repli={!entiere} />}
-          {lien && <><CarteLienFil key={lien.url} lien={lien} titre={metaLien?.titre} image={vignetteLien ? mo.image_url : undefined} />{!sondage && <div className="mt-1 flex flex-wrap gap-3"><button type="button" onClick={() => void copierLien()} className="presse min-h-9 text-note font-semibold text-brume">Copier le lien</button><button type="button" onClick={() => void enregistrerLien()} className="presse min-h-9 text-note font-bold text-teinte-fonce">Enregistrer dans Organiser</button></div>}</>}
+          {lien && <><CarteLienFil key={lien.url} lien={lien} titre={metaLien?.titre} image={vignetteLien ? mo.image_url : undefined} />{!sondage && <div className="mt-1 flex flex-wrap gap-3"><button type="button" onClick={() => void copierLien()} className="presse min-h-9 text-note font-semibold text-brume">Copier le lien</button><button type="button" onClick={() => void enregistrerLien()} className="presse min-h-9 text-note font-bold text-teinte-fonce">Enregistrer dans ma wishlist</button></div>}</>}
         </div>
       )}
       {sondage && !mo.image_url && !mo.video_path && (
@@ -1670,7 +1671,7 @@ function FeuilleCommentaires({ post, ecrire, repondre, onPhoto, onClose }: { pos
           <p className="mt-1 text-sous text-brume">Écris le premier : toute la famille le verra.</p>
         </div>
       ) : (
-        <div className="space-y-3">
+        <div className="space-y-4">
           {liste.map((c) => {
             const rep = reponses(c)
             return (
@@ -1679,7 +1680,7 @@ function FeuilleCommentaires({ post, ecrire, repondre, onPhoto, onClose }: { pos
                 {rep.length > 0 && (
                   // les réponses, en retrait sous le commentaire, reliées à lui par un fin trait : un retrait court
                   // (Elisa, 2 déc.), le trait sous le milieu de son avatar
-                  <div className="mt-2 space-y-2.5 border-l-2 border-trait pl-3" style={{ marginLeft: (AVATAR_COMMENTAIRE - 2) / 2 }}>
+                  <div className="mt-3 space-y-3.5 border-l-2 border-trait pl-3" style={{ marginLeft: (AVATAR_COMMENTAIRE - 2) / 2 }}>
                     {rep.map((r) => (
                       <Commentaire key={cleCommentaire(r)} c={r} petit neuf={envoye === cleCommentaire(r)} aime={reactions.some((x) => x.moment_id === r.id && x.member_id === me.id)} nbAime={reactions.filter((x) => x.moment_id === r.id).length} texte={fils.sansMention(r, c)} cible={edition?.id === r.id} onRepondre={() => repondreA(r, c)} onModifier={() => modifier(r)} />
                     ))}
@@ -1776,7 +1777,8 @@ function Commentaire({ c, texte, aime, nbAime, nbReponses = 0, petit = false, ci
             </button>
           )}
         </div>
-        <div className="mt-1 flex flex-wrap items-center gap-x-4 pl-2 text-mini text-brume">
+        {/* de l'air au-dessus et au-dessous de « Répondre » (Elisa, 8 déc.) : la ligne ne colle plus au commentaire suivant */}
+        <div className="mb-1 mt-1.5 flex flex-wrap items-center gap-x-4 pl-2 text-mini text-brume">
           <span>
             {provisoire ? 'Envoi…' : Ago(c.created_at)}
             {c.modifie_le && !provisoire && <> · modifié</>}
