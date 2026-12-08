@@ -1,0 +1,41 @@
+-- Test transactionnel, aucune famille de test ne subsiste.
+begin;
+do $test$
+declare u uuid:=gen_random_uuid(); v uuid:=gen_random_uuid(); z uuid:=gen_random_uuid();
+  f uuid; m uuid; n uuid; w uuid; k int; refused boolean;
+begin
+  insert into auth.users(id,email) values(u,'envie-test-'||u||'@example.invalid'),(v,'envie-test-'||v||'@example.invalid'),(z,'envie-test-'||z||'@example.invalid');
+  insert into public.families(name,invite_code,created_by) values('Envies test',left(replace(floor(random()*1e12)::text,'-',''),6),u) returning id into f;
+  insert into public.members(family_id,user_id,display_name) values(f,u,'Destinataire') returning id into m;
+  insert into public.members(family_id,user_id,display_name) values(f,v,'Proche') returning id into n;
+  perform set_config('request.jwt.claims',json_build_object('sub',u,'role','authenticated')::text,true);
+  perform set_config('request.jwt.claim.sub',u::text,true); perform set_config('role','authenticated',true);
+  insert into public.gift_wishes(family_id,owner_id,occasion,title) values(f,m,'noel','Livre') returning id into w;
+  refused:=false;
+  begin insert into public.gift_reservations(wish_id,family_id,member_id) values(w,f,m);
+  exception when insufficient_privilege then refused:=true; end;
+  if not refused then raise exception 'Destinataire autorisé à réserver'; end if;
+  perform set_config('request.jwt.claims',json_build_object('sub',v,'role','authenticated')::text,true);
+  perform set_config('request.jwt.claim.sub',v::text,true);
+  insert into public.gift_reservations(wish_id,family_id,member_id) values(w,f,n);
+  if not exists(select 1 from public.gift_reservations where wish_id=w) then raise exception 'Proche ne voit pas sa réservation';end if;
+  refused:=false;
+  begin insert into public.gift_reservations(wish_id,family_id,member_id) values(w,f,n);
+  exception when unique_violation then refused:=true; end;
+  if not refused then raise exception 'Double réservation';end if;
+  update public.gift_wishes set title='Intrusion' where id=w;get diagnostics k=row_count;
+  if k<>0 then raise exception 'Proche modifie le cadeau';end if;
+  perform set_config('request.jwt.claims',json_build_object('sub',u,'role','authenticated')::text,true);
+  perform set_config('request.jwt.claim.sub',u::text,true);
+  if exists(select 1 from public.gift_reservations where wish_id=w) then raise exception 'Surprise dévoilée';end if;
+  delete from public.gift_reservations where wish_id=w;get diagnostics k=row_count;
+  if k<>0 then raise exception 'Destinataire annule la réservation';end if;
+  perform set_config('request.jwt.claims',json_build_object('sub',z,'role','authenticated')::text,true);
+  perform set_config('request.jwt.claim.sub',z::text,true);
+  if exists(select 1 from public.gift_wishes where id=w) or exists(select 1 from public.gift_reservations where wish_id=w) then raise exception 'Intrus lit la famille';end if;
+  perform set_config('request.jwt.claims',json_build_object('sub',v,'role','authenticated')::text,true);
+  perform set_config('request.jwt.claim.sub',v::text,true);
+  delete from public.gift_reservations where wish_id=w;get diagnostics k=row_count;
+  if k<>1 then raise exception 'Réservation impossible à annuler';end if;
+end $test$;
+rollback;
