@@ -2247,3 +2247,93 @@ html.kb-ouvert .nidoo-toasts .anim-hud, html.sans-onglets .nidoo-toasts .anim-hu
   .nidoo-nav-bouton:active > span:first-child, .nidoo-pills > button:active, .presse:active { scale: 1; transform: none; }
   .nidoo-toasts .anim-hud { animation: none !important; }
 }
+
+/* ───── Les nuits du bébé (Elisa, 9 déc.) : une feuille de nuit, tamisée — rien de blanc qui éblouisse à 3 h ───── */
+.ios-sheet.feuille-sombre {
+  isolation: isolate;
+  background: linear-gradient(180deg, #272B52 0%, #1E2041 34%, #191A34 100%);
+  color: #ECEAF7;
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  box-shadow: 0 -16px 64px -20px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+/* quelques étoiles tout en haut, qui scintillent à peine */
+.ios-sheet.feuille-sombre::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 170px;
+  z-index: -1;
+  pointer-events: none;
+  border-radius: inherit;
+  background-image:
+    radial-gradient(1.5px 1.5px at 11% 34%, rgba(255, 255, 255, 0.75), transparent 70%),
+    radial-gradient(1px 1px at 24% 70%, rgba(255, 255, 255, 0.45), transparent 70%),
+    radial-gradient(1.7px 1.7px at 72% 24%, rgba(255, 236, 196, 0.8), transparent 70%),
+    radial-gradient(1px 1px at 88% 58%, rgba(255, 255, 255, 0.5), transparent 70%),
+    radial-gradient(1.2px 1.2px at 56% 14%, rgba(255, 255, 255, 0.55), transparent 70%),
+    radial-gradient(1px 1px at 38% 46%, rgba(255, 255, 255, 0.35), transparent 70%),
+    radial-gradient(1.1px 1.1px at 93% 18%, rgba(255, 255, 255, 0.45), transparent 70%);
+  animation: nuitScintille 4.5s ease-in-out infinite alternate;
+}
+@keyframes nuitScintille { from { opacity: 0.5; } to { opacity: 1; } }
+.feuille-sombre .sheet-header-scrolled { background: rgba(39, 43, 82, 0.94); border-bottom-color: rgba(255, 255, 255, 0.07); }
+.feuille-sombre .glass-control { background: rgba(255, 255, 255, 0.1); border-color: rgba(255, 255, 255, 0.08); box-shadow: none; color: #E4E2F3; backdrop-filter: none; -webkit-backdrop-filter: none; }
+.feuille-sombre .poignee { background: rgba(255, 255, 255, 0.28); }
+.feuille-sombre .sheet-header .text-teinte { color: #F5C26B; }
+.feuille-sombre .sheet-footer { background: #191A34; }
+.feuille-sombre .sheet-footer-dessous { box-shadow: 0 -1px 0 rgba(255, 255, 255, 0.06), 0 -10px 18px -14px rgba(0, 0, 0, 0.5); }
+.feuille-sombre ::selection { background: rgba(245, 194, 107, 0.35); color: #fff; }
+
+.nuit-doux { color: #B9B5DA; }
+.nuit-clair { color: #ECEAF7; }
+.nuit-ambre { color: #F5C26B; }
+.nuit-carte { background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.06); border-radius: 22px; }
+.nuit-ligne { background: rgba(255, 255, 255, 0.06); transition: background-color 0.2s ease, transform 0.26s cubic-bezier(0.3, 1.45, 0.5, 1); }
+.nuit-ligne:active { background: rgba(255, 255, 255, 0.11); }
+.nuit-pastille { display: grid; place-items: center; width: 34px; height: 34px; flex-shrink: 0; border-radius: 999px; background: rgba(245, 194, 107, 0.14); color: #F5C26B; }
+.nuit-pilule { background: rgba(255, 255, 255, 0.1); color: #ECEAF7; }
+.nuit-rond { background: rgba(255, 255, 255, 0.1); color: #ECEAF7; }
+.nuit-bouton { background: #F2BE63; color: #2A2140; box-shadow: 0 8px 22px -10px rgba(242, 190, 99, 0.6); }
+.nuit-bouton:disabled { background: rgba(255, 255, 255, 0.12); color: #B9B5DA; box-shadow: none; }
+.nuit-lune { display: grid; place-items: center; width: 64px; height: 64px; border-radius: 999px; color: #F5C26B; background: radial-gradient(circle at 35% 30%, rgba(245, 194, 107, 0.28), rgba(245, 194, 107, 0.08) 70%); box-shadow: 0 0 40px -6px rgba(245, 194, 107, 0.45); }
+
+/* les choix (avec qui, au sein ou au biberon, qui commence) : celui qui est pris s'allume en ambre */
+.nuit-choix { background: rgba(255, 255, 255, 0.07); color: #ECEAF7; box-shadow: inset 0 0 0 1.5px transparent; }
+.nuit-choix[aria-pressed='true'] { background: rgba(245, 194, 107, 0.16); box-shadow: inset 0 0 0 1.5px rgba(245, 194, 107, 0.85); color: #FFF4DC; }
+
+/* noter un réveil : des tuiles assez grandes pour un pouce à moitié endormi ; elles s'allument le temps de dire « noté » */
+.nuit-tuile { background: rgba(255, 255, 255, 0.07); border-radius: 22px; color: #ECEAF7; }
+.nuit-tuile:active, .nuit-cote:active { background: rgba(255, 255, 255, 0.13); }
+.nuit-tuile[data-fait='true'], .nuit-cote[data-fait='true'] { background: rgba(245, 194, 107, 0.2); }
+.nuit-cote { background: rgba(255, 255, 255, 0.04); color: #ECEAF7; }
+.nuit-cote-conseille { box-shadow: inset 0 0 0 1.5px rgba(245, 194, 107, 0.55); }
+.presse.btn-fondu.nuit-tuile, .presse.btn-fondu.nuit-cote { transition: transform 0.26s cubic-bezier(0.3, 1.45, 0.5, 1), opacity 0.18s ease, background-color 0.5s ease, box-shadow 0.3s ease; }
+.nuit-tuile[data-fait='true'], .nuit-cote[data-fait='true'] { transition-duration: 0.26s, 0.18s, 0.12s, 0.3s; }
+
+/* la nuit en frise : la garde de chacun (ambre pour moi, lavande pour l'autre), la relève, et maintenant */
+.nuit-frise { position: relative; display: flex; gap: 3px; height: 44px; }
+.nuit-part { display: flex; flex-basis: 0; align-items: center; gap: 7px; min-width: 0; padding: 0 10px 0 8px; overflow: hidden; transition: flex-grow 0.55s cubic-bezier(0.3, 1.2, 0.5, 1); }
+.nuit-part:first-child { border-radius: 999px 6px 6px 999px; }
+.nuit-part:nth-child(2) { border-radius: 6px 999px 999px 6px; }
+.nuit-part-a { background: linear-gradient(90deg, rgba(245, 194, 107, 0.4), rgba(245, 194, 107, 0.24)); }
+.nuit-part-b { background: linear-gradient(90deg, rgba(160, 150, 240, 0.42), rgba(160, 150, 240, 0.24)); }
+.nuit-passe { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 999px 0 0 999px; background: rgba(14, 15, 34, 0.42); pointer-events: none; transition: width 1s linear; }
+.nuit-maintenant { position: absolute; top: -5px; bottom: -5px; width: 2px; border-radius: 2px; background: #fff; box-shadow: 0 0 10px 2px rgba(255, 255, 255, 0.45); pointer-events: none; transition: left 1s linear; }
+.nuit-maintenant::before { content: ''; position: absolute; top: -3px; left: -3px; width: 8px; height: 8px; border-radius: 999px; background: #fff; }
+
+/* le journal : la ligne qu'on vient de noter arrive avec un reflet ambre ; celle qu'on retire s'efface en glissant */
+.nuit-entree + .nuit-entree { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05); }
+.nuit-arrive { animation: entre 0.42s var(--ressort) both, nuitArrive 2s ease-out; }
+@keyframes nuitArrive { 0%, 30% { background-color: rgba(245, 194, 107, 0.2); } 100% { background-color: transparent; } }
+.nuit-part-retire { opacity: 0; transform: translateX(-14px); transition: opacity 0.2s ease, transform 0.22s ease-in; }
+
+/* la ligne de l'accueil : une petite lune ; la nuit, sa pastille passe au bleu nuit */
+.maison-icone-nuit { background: #E7E8F6; color: #3C4482; }
+.maison-icone-nuit.maison-icone-nuit-noire { background: linear-gradient(160deg, #2E3360, #1E2041); color: #F5C26B; }
+
+@media (prefers-reduced-motion: reduce) {
+  .ios-sheet.feuille-sombre::before { animation: none; opacity: 0.8; }
+  .nuit-part, .nuit-passe, .nuit-maintenant { transition: none; }
+  .nuit-arrive { animation: nuitArrive 2s ease-out; }
+  .nuit-part-retire { transform: none; }
+}

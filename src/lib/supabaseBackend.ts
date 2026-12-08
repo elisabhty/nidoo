@@ -11,6 +11,7 @@ import type { AdventDoor, AppFlag, Answer, Backend, Game, Partie, HouseCare, Pet
 import { compressImage, daysAgoKey, todayKey, uid } from './util'
 import { createSignedUrlCache } from './signedUrls'
 import { ancienGenre } from './categories'
+import type { ReglageNuits, Reveil } from './nuits'
 
 /** La base refuse une catégorie qu'elle ne connaît pas encore (avant 20261129160000_agenda_categories.sql). */
 const refusCategorie = (e: { code?: string; message?: string } | null) => !!e && e.code === '23514' && /events_kind_check/.test(e.message ?? '')
@@ -303,6 +304,36 @@ export function createSupabaseBackend(): Backend {
         ? await sb.from('gift_reservations').insert({ family_id: fid, wish_id: id, member_id: memberId })
         : await sb.from('gift_reservations').delete().eq('family_id', fid).eq('wish_id', id).eq('member_id', memberId)
       if (error) throw new Error(error.code === '23505' ? 'Ce cadeau vient d’être réservé.' : error.message)
+    },
+
+    // ───── Les nuits du bébé (supabase/migrations/20261209010000_nuits_bebe.sql) ─────
+    async nuits(fid) {
+      const depuis = new Date(Date.now() - 8 * 86400000).toISOString()
+      const [r, v] = await Promise.all([
+        sb.from('nuits').select('bebe_id, family_id, parents, debut, releve, fin, premier, ref, repas, allaite').eq('family_id', fid),
+        sb.from('nuit_reveils').select('id, family_id, bebe_id, member_id, kind, cote, at').eq('family_id', fid).gte('at', depuis).order('at', { ascending: false }).limit(400),
+      ])
+      if (r.error && tableAbsente(r.error)) return null
+      if (r.error || v.error) throw new Error(r.error?.message ?? v.error?.message)
+      return { reglages: (r.data ?? []) as ReglageNuits[], reveils: (v.data ?? []) as Reveil[] }
+    },
+    async reglerNuits(fid, r) {
+      const { error } = await sb.from('nuits').upsert({ ...r, family_id: fid, updated_at: new Date().toISOString() }, { onConflict: 'bebe_id' })
+      if (error) throw new Error(error.message)
+    },
+    async noterReveil(fid, r) {
+      const { error } = await sb.from('nuit_reveils').insert({ ...r, family_id: fid })
+      if (error) throw new Error(error.message)
+    },
+    async retirerReveil(fid, id) {
+      const { error } = await sb.from('nuit_reveils').delete().eq('family_id', fid).eq('id', id)
+      if (error) throw new Error(error.message)
+    },
+    ecouterNuits(fid, cb) {
+      const ch = sb.channel(`nuits:${fid}`)
+      for (const table of ['nuits', 'nuit_reveils']) ch.on('postgres_changes', { event: '*', schema: 'public', table, filter: `family_id=eq.${fid}` }, () => cb())
+      ch.subscribe()
+      return () => void sb.removeChannel(ch)
     },
 
 

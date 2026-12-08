@@ -1,5 +1,6 @@
 import type { ApercuLienPersonnalise } from './lienMedia'
 import type { Envies, Envie, NouvelleEnvie } from './envies'
+import type { Nuits, ReglageNuits, Reveil } from './nuits'
 import type { GameKind, GameState } from './jeux'
 import type { MotLigne, MotMoi, PartieKind, PartieState, Secret } from './parties'
 import type { MsgPorte } from './porte'
@@ -411,6 +412,14 @@ export interface Backend {
   modifierEnvie(familyId: string, id: string, patch: Partial<Pick<Envie, 'favorite' | 'received' | 'title' | 'price' | 'link' | 'photo'>>): Promise<void>
   retirerEnvie(familyId: string, id: string): Promise<void>
   reserverEnvie(familyId: string, id: string, memberId: string, reserve: boolean): Promise<void>
+  /** Les nuits des bébés de la maison : les gardes et les réveils des 8 derniers jours (null : la base ne les connaît pas encore). */
+  nuits(familyId: string): Promise<Nuits | null>
+  reglerNuits(familyId: string, r: ReglageNuits): Promise<void>
+  /** Un réveil noté par moi (son identifiant est donné par l'appli : il s'affiche avant la réponse du serveur). */
+  noterReveil(familyId: string, r: Reveil): Promise<void>
+  retirerReveil(familyId: string, id: string): Promise<void>
+  /** Appelé quand l'autre parent note un réveil ou change les gardes. */
+  ecouterNuits(familyId: string, cb: () => void): () => void
   start(): Promise<string>
   circles(): Promise<Circle[]>
   createFamily(i: { name: string; houseType: HouseType; displayName: string; avatar: string; color: string; compagnon?: { species: string; name: string } }): Promise<string>

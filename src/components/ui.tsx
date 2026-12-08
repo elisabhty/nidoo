@@ -355,7 +355,7 @@ export function Page({ title, back = 'Retour', onClose, trailing, children, scro
 const CadreDesFeuilles = createContext<(() => HTMLElement | null) | null>(null)
 
 /** Feuille modale iOS : poignée, glisser vers le bas pour fermer. */
-export function Sheet({ title, onClose, children, tall = false, footer, cacherBasAuClavier = false, ferme = false, action, retour, sansFilet = false }: { title: string; onClose: () => void; children: ReactNode; tall?: boolean; footer?: ReactNode
+export function Sheet({ title, onClose, children, tall = false, footer, cacherBasAuClavier = false, ferme = false, action, retour, sansFilet = false, sombre = false }: { title: string; onClose: () => void; children: ReactNode; tall?: boolean; footer?: ReactNode
   /** Le bouton principal en haut à droite (« Publier ») : la croix passe alors à gauche, comme dans iOS. */
   action?: ReactNode
   /** Une étape dans la même feuille (Elisa, 3 déc. : « éviter les deux fenêtres superposées ») : la flèche, à gauche du
@@ -367,7 +367,9 @@ export function Sheet({ title, onClose, children, tall = false, footer, cacherBa
   ferme?: boolean
   /** Pas de trait au-dessus du bas de la feuille, même quand il reste de quoi lire dessous (« Nouvelle publication » :
    *  Elisa, 6 déc. : « j'aime pas les deux traits »). */
-  sansFilet?: boolean }) {
+  sansFilet?: boolean
+  /** Une feuille de nuit, sombre et tamisée (« Les nuits de Lou » : rien qui éblouisse à 3 h du matin). */
+  sombre?: boolean }) {
   const [dy, setDy] = useState(0)
   const [contentScrolled, setContentScrolled] = useState(false)
   // une feuille à étapes : son titre change en fondu, à l'aller comme au retour (les autres ne bougent pas)
@@ -466,11 +468,11 @@ export function Sheet({ title, onClose, children, tall = false, footer, cacherBa
       // posée ailleurs dans la page, elle n'envoie pas ses formulaires à ceux de la feuille du dessous
       onSubmit={cadre.current ? (e) => e.stopPropagation() : undefined}
     >
-      <button data-haptique="non" className="feuille-voile anim-fondu absolute inset-0 bg-black/30" style={{ opacity: ferme ? 0 : Math.max(0.3, 1 - dy / 400), transition: ferme ? 'opacity 0.3s ease-out' : undefined }} onClick={onClose} aria-label="Fermer" />
+      <button data-haptique="non" className={`feuille-voile anim-fondu absolute inset-0 ${sombre ? 'bg-[#0B0C1C]/55' : 'bg-black/30'}`} style={{ opacity: ferme ? 0 : Math.max(0.3, 1 - dy / 400), transition: ferme ? 'opacity 0.3s ease-out' : undefined }} onClick={onClose} aria-label="Fermer" />
       <div
         ref={panel}
         tabIndex={-1}
-        className={`ios-sheet anim-monte relative outline-none flex flex-col rounded-t-feuille bg-fond text-encre ${tall ? 'h-[92%]' : 'max-h-[92%]'}`}
+        className={`ios-sheet anim-monte relative outline-none flex flex-col rounded-t-feuille ${sombre ? 'feuille-sombre' : 'bg-fond text-encre'} ${tall ? 'h-[92%]' : 'max-h-[92%]'}`}
         style={{ paddingBottom: 'calc(var(--sab) + 14px)', transform: ferme ? 'translateY(105%)' : dy ? `translateY(${dy}px)` : undefined, transition: ferme ? 'transform 0.32s cubic-bezier(0.32, 0.72, 0, 1)' : start.current === null ? 'transform 0.35s var(--ressort), padding-bottom 0.26s cubic-bezier(0.38, 0.7, 0.125, 1), height 0.26s cubic-bezier(0.38, 0.7, 0.125, 1), max-height 0.26s cubic-bezier(0.38, 0.7, 0.125, 1)' : 'none' }}
       >
         <div
