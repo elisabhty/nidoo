@@ -1,0 +1,30 @@
+name: Relais images (temporaire)
+
+# Branche temporaire (demandée par Elisa le 8 déc.) : télécharge les images ElevenLabs listées dans
+# relais/urls.txt (« nom URL » par ligne) et les dépose sur cette même branche. Supprimée ensuite.
+on:
+  push:
+    branches: ['tmp-images-onboarding']
+    paths: ['relais/urls.txt']
+
+permissions:
+  contents: write
+
+jobs:
+  relais:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          mkdir -p relais/images
+          while read -r nom url; do
+            [ -z "$nom" ] && continue
+            curl -fsSL --retry 3 -o "relais/images/$nom" "$url"
+            ls -la "relais/images/$nom"
+          done < relais/urls.txt
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add relais/images
+          git commit -m "Relais : images téléchargées"
+          git push
