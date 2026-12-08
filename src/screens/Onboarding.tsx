@@ -1,6 +1,7 @@
 import { Check, ChevronLeft, ChevronRight, Copy, Heart, House as HouseIcon, KeyRound, LockKeyhole, Mail, Share, Timer, UsersRound } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { LettresCode, useCopie } from '../components/copie'
+import { TitreEcrit } from '../components/accueilOrbite'
 import House from '../components/House'
 import { PetFigure } from '../components/pet'
 import { CARACTERES, SPECIES } from '../lib/data'
@@ -109,18 +110,18 @@ function MurDesMoments() {
     {
       titre: 'Le défi photo',
       art: './art/moments/panda-photo.webp',
-      fond: '#FFB682',
+      fond: '#FFE4D4',
       puce: (
         <span className={puce}>
           Clic ! +3 <img src="./art/picto-etoile.webp" alt="" className="h-3.5 w-3.5" />
         </span>
       ),
     },
-    { titre: 'Les anniversaires', art: './art/moments/panda-anniv.webp', fond: '#FFB4DD', puce: <span className={puce}>Mamie, dans 2 jours</span> },
+    { titre: 'Les anniversaires', art: './art/moments/panda-anniv.webp', fond: '#FFDCE8', puce: <span className={puce}>Mamie, dans 2 jours</span> },
     {
       titre: 'Le repas du soir',
       art: './art/moments/panda-regal.webp',
-      fond: '#FFE275',
+      fond: '#FFF0C2',
       puce: (
         <span className={puce}>
           <Timer size={13} strokeWidth={2.6} aria-hidden="true" /> 12 min
@@ -131,7 +132,7 @@ function MurDesMoments() {
       titre: 'Les petits mots',
       art: './art/stickers/panda-amour.webp',
       tete: true,
-      fond: '#D7C6FF',
+      fond: '#ECE2FF',
       puce: (
         <span className={puce}>
           <Heart size={13} strokeWidth={2.6} fill="#FF6F91" color="#FF6F91" aria-hidden="true" /> Papa pense à toi
@@ -142,7 +143,7 @@ function MurDesMoments() {
       titre: 'Le mot mystère',
       art: './art/stickers/panda-rire.webp',
       tete: true,
-      fond: '#D8F46C',
+      fond: '#DDF3E8',
       puce: (
         <span className="mt-1.5 flex gap-[3px]" aria-hidden="true">
           {'PANDA'.split('').map((l, i) => (
@@ -157,7 +158,7 @@ function MurDesMoments() {
       titre: 'La flamme du jour',
       art: './art/stickers/panda-fete.webp',
       tete: true,
-      fond: '#A8D1FF',
+      fond: '#DCEBFF',
       puce: (
         <span className={puce}>
           <Flamme size={14} /> 7 jours de suite
@@ -171,25 +172,25 @@ function MurDesMoments() {
         <span className={`ob-moment-art ${m.tete ? 'ob-moment-tete' : ''}`} aria-hidden="true">
           <img src={m.art} alt="" draggable={false} style={{ animationDelay: `${(depart + i) * -0.7}s` }} />
         </span>
-        <span className="ob-moment-titre block text-[15px] font-extrabold leading-[19px] text-encre">{m.titre}</span>
+        <span className="block text-[15px] font-extrabold leading-[19px] text-encre">{m.titre}</span>
         {m.puce}
       </li>
     ))
   return (
-    <main className="flex flex-1 flex-col pb-2 pt-5">
+    <main className="flex flex-1 flex-col pb-2">
       {/* des photos de familles choisies par Elisa (6 déc.) : en ambiance, sans prénom ni phrase qui laisserait croire
-          qu'elles utilisent l'appli ; le bandeau se parcourt au doigt */}
-      <Titre avant="Chaque jour, des " mot="moments" apres=" à partager" />
-      <p className="ob-sous mt-2">Toute la famille réunie, même de loin.</p>
+          qu'elles utilisent l'appli ; elles défilent doucement */}
       <div className="ob-photos" aria-hidden="true">
         <div className="ob-photos-defile">
-          {PHOTOS_PROCHES.map((n, i) => (
+          {[...PHOTOS_PROCHES, ...PHOTOS_PROCHES].map((n, i) => (
             <span key={i} className="ob-photo" style={{ ['--r' as string]: `${[-4, 3, -2, 4, -3, 2][i % 6]}deg` }}>
               <img src={photoProche(n)} alt="" draggable={false} />
             </span>
           ))}
         </div>
       </div>
+      <Titre avant="Chaque jour, des " mot="moments" apres=" à partager" />
+      <p className="ob-sous mx-auto mt-2 max-w-[330px] text-center">Toute la famille réunie, même de loin</p>
       <div className="mt-4 grid grid-cols-2 gap-3">
         <ul className="flex flex-col gap-3">{colonne(cases.filter((_, i) => i % 2 === 0), 0)}</ul>
         <ul className="mt-6 flex flex-col gap-3">{colonne(cases.filter((_, i) => i % 2 === 1), 1)}</ul>
@@ -495,7 +496,7 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
   })()
 
   return (
-    <div data-feuilles data-fond-clavier="#FFFDF8" data-ob-step={step} className="ob ob-editorial relative flex h-full flex-col" style={{ paddingTop: 'var(--sat)' }}>
+    <div data-feuilles data-fond-clavier="#F8F7FC" data-ob-step={step} className="ob ob-maison relative flex h-full flex-col" style={{ paddingTop: 'var(--sat)' }}>
       {header && (
         <div className="shrink-0 px-5">
           <div className="grid h-[52px] grid-cols-[1fr_auto_1fr] items-center">
@@ -519,15 +520,14 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
           {step === 'bonjour' && (
             <main className="ob-accueil">
               <div className="ob-accueil-intro">
-                <p className="ob-editorial-brand">nidoo<span>.</span></p>
-                <h1 className="ob-editorial-headline">On joue ensemble,<br /><span>même de loin.</span></h1>
-                {/* une seule belle image : toute la famille en feutrine devant sa maison ; Panda fait toujours coucou
-                    dans le coin, et l'étiquette reste posée dessus */}
-                <div className="ob-editorial-collage ob-collage-scene">
-                  <img className="ob-collage-fond" src={ART.famille} alt="" draggable={false} decoding="async" />
-                  <span className="ob-collage-tag">PLUS DE<br />SOUVENIRS !</span>
-                  <div className="ob-collage-panda"><PandaCoucou /></div>
+                {/* la belle image (Elisa, 8 déc.) : toute la famille en feutrine devant son nid ; Panda fait coucou dans
+                    sa pastille blanche, et la promesse s'écrit lettre après lettre dessous */}
+                <div className="ob-scene">
+                  <img className="ob-scene-image" src={ART.famille} alt="" draggable={false} decoding="async" />
+                  <div className="ob-scene-panda"><PandaCoucou /></div>
                 </div>
+                <p className="ob-marque">Nidoo</p>
+                <TitreEcrit />
               </div>
               <div className="ob-actions">
                 <button
@@ -581,7 +581,7 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
               <p className="ob-sous mt-2 text-center">Choisis le nom que tes proches verront dans Nidoo.</p>
               <div className="ob-name-art" aria-hidden="true">
                 <img src="./art/stickers/panda-heureux.webp" alt="" />
-                <span className="ob-name-tag">{prenom || 'Coucou !'}<small>MON PETIT NOM</small></span>
+                <span className="ob-name-tag">{prenom || 'Coucou !'}<small>Mon petit nom</small></span>
                 <img className="ob-name-star" src="./art/picto-etoile.webp" alt="" />
               </div>
               <label htmlFor="ob-prenom" className="mb-1.5 mt-6 px-1 text-sous font-bold text-encre">Ton prénom ou ton surnom</label>
@@ -738,7 +738,7 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
               <p className="ob-sous mt-2 text-center">{T.join.description}</p>
               <div className="ob-code-art" aria-hidden="true">
                 <img src={ART.invitation} alt="" draggable={false} />
-                <span>INVITATION<br />EN FAMILLE</span>
+                <span>Invitation<br /><b>en famille</b></span>
               </div>
               <label htmlFor="code-invitation" className="mb-1.5 mt-6 px-1 text-sous font-bold text-encre">{T.join.field_label}</label>
               <input
@@ -815,14 +815,14 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
               </section>
               <div className="compagnon-choix mt-4" role="group" aria-label="Choisir le compagnon">
                 {SPECIES.map(x => (
-                  <button key={x.key} type="button" aria-pressed={compagnon === x.key} onClick={() => { select(); jouer(sonCompagnon(x.key)); setCompagnon(x.key) }} className={`presse relative flex flex-col items-center rounded-[20px] bg-white p-2 text-encre ${compagnon === x.key ? 'ring-2 ring-[#19171C] !bg-[#D8F46C]' : ''}`}>
+                  <button key={x.key} type="button" aria-pressed={compagnon === x.key} onClick={() => { select(); jouer(sonCompagnon(x.key)); setCompagnon(x.key) }} className={`presse relative flex flex-col items-center rounded-[20px] bg-white p-2 text-encre ${compagnon === x.key ? 'ring-2 ring-teinte !bg-teinte-doux' : ''}`}>
                     {compagnon === x.key && <span className="absolute right-1 top-1 grid h-5 w-5 place-items-center rounded-full bg-teinte text-white"><Check size={14} strokeWidth={3} /></span>}
                     <PetFigure pet={{species:x.key,outfit:null}} className="w-full max-w-[66px]" />
                     <span className="mt-1 text-legende font-semibold">{nomsCompagnons[x.key]?.trim() || x.prenom}</span>
                   </button>
                 ))}
               </div>
-              <div className="mt-4 flex items-center justify-center gap-2 rounded-full bg-[#D8F46C] p-2 text-sous font-bold text-encre"><Check size={17} /> Offert · 0 étoile</div>
+              <div className="mt-4 flex items-center justify-center gap-2 rounded-full bg-teinte-doux p-2 text-sous font-bold text-teinte"><Check size={17} /> Offert · 0 étoile</div>
             </div>
           )}
 
@@ -831,7 +831,7 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
               <div className="mt-4"><h1 className="ob-titre text-center outline-none">{T.create.title}</h1></div>
               <p className="ob-sous mt-2 text-center">{T.create.description}</p>
               {/* la maison telle qu'elle sera : le décor choisi, et son nom sur l'écriteau, à mesure qu'on l'écrit */}
-              <div className="relative mt-4 overflow-hidden rounded-[24px] bg-white p-1 shadow-[0_3px_0_#19171C] ring-1 ring-[#19171C]">
+              <div className="relative mt-4 overflow-hidden rounded-[24px] bg-white p-1 shadow-carte">
                 <div key={houseType} className="maison-hop overflow-hidden rounded-[20px]">
                   <House type={houseType} items={[]} phase="jour" ratio={16 / 7.5} pet={{species: compagnon, name: nomCompagnon, love: 0, outfit: null, bed: null, adopted_at: new Date().toISOString()}} />
                 </div>
@@ -882,7 +882,7 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
               {/* Panda tend la clé : un dernier geste avant d'entrer */}
               <div className="ob-cle-art" aria-hidden="true">
                 <img src={ART.cle} alt="" draggable={false} />
-                <span>{rejoint ? <>PRESQUE<br />CHEZ TOI !</> : <>LA CLÉ DE<br />TA MAISON</>}</span>
+                <span>{rejoint ? <>Presque<br /><b>chez toi !</b></> : <>La clé de<br /><b>ta maison</b></>}</span>
               </div>
               <div className="ob-confirmation mt-4 p-3">
                 <div className="flex items-center gap-3 rounded-[17px] bg-teinte-doux p-3">
@@ -909,7 +909,7 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
           {step === 'invite' && created && (
             <div className="flex flex-1 flex-col pt-4 text-center">
               {/* la maison un peu plus petite : le titre et le code remontent */}
-              <div className="mx-auto w-[82%] overflow-hidden rounded-[24px] bg-white p-1.5 shadow-[0_3px_0_#19171C] ring-1 ring-[#19171C]">
+              <div className="mx-auto w-[82%] overflow-hidden rounded-[24px] bg-white p-1.5 shadow-[0_14px_30px_-18px_rgba(87,55,182,0.55)] ring-1 ring-black/5">
                 <div className="maison-hop overflow-hidden rounded-[19px]"><House type={houseType} items={[]} /></div>
               </div>
               <h1 className="ob-titre mx-auto mt-5 max-w-[340px] outline-none">
