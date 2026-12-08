@@ -315,9 +315,9 @@ export function createSupabaseBackend(): Backend {
         const raison = await (error as { context?: Response }).context?.json?.().then((j: { erreur?: string }) => j?.erreur, () => undefined)
         throw new Error(raison ?? 'reseau')
       }
-      const l = data as LectureLien | { erreur?: string } | null
-      if (!l || 'erreur' in l) throw new Error((l as { erreur?: string } | null)?.erreur ?? 'reseau')
-      return l
+      const l = data as (LectureLien & { erreur?: undefined }) | { erreur: string } | null
+      if (!l || l.erreur !== undefined) throw new Error(l?.erreur ?? 'reseau')
+      return l as LectureLien
     },
 
     // ───── Les nuits du bébé (supabase/migrations/20261209010000_nuits_bebe.sql) ─────
