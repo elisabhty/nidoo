@@ -178,3 +178,9 @@ Cinq profils ont parcouru la démo (une maman qui découvre, une grand-mère de 
 - Le compagnon qui s'en va au 4e jour sans manger : à adoucir si on le juge trop culpabilisant (sieste chez un voisin, retour au premier repas).
 - Achats intégrés Famille+ et notifications push pour les attentions.
 - Mini-jeux avancés, albums, décorations premium.
+
+### Listes d'envies
+
+Dans **Organiser → Envies**, chaque membre peut tenir ses idées pour Noël, son anniversaire, le quotidien ou une occasion personnalisée. On peut aussi remplir la liste d'un enfant sans compte que l'on a ajouté. Une occasion personnalisée est conservée dès qu'elle contient une envie. Les anniversaires sont repris de l'agenda partagé, sans demander une nouvelle date. Les prix et liens sont facultatifs, ainsi que la photo (miniature JPEG compressée). Une envie peut être modifiée, marquée reçue ou retirée.
+
+Les réservations sont exclusives, et seul le proche qui a réservé peut annuler. Elles résident dans une table distincte dont la RLS interdit toute lecture par le destinataire ; elles ne passent ni par la copie de démarrage ni par le temps réel. Les listes se resynchronisent à l'ouverture, au retour au premier plan et pendant leur consultation. Migration : `20261208133752_listes_envies.sql`. Tests : `tests/envies.test.mjs` et `supabase/tests/envies_smoke.sql` (transaction annulée).

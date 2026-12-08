@@ -277,6 +277,33 @@ export function createSupabaseBackend(): Backend {
 
   return {
     mode: 'supabase',
+    async envies(fid) {
+      const [w, r] = await Promise.all([
+        sb.from('gift_wishes').select('*').eq('family_id', fid).order('created_at', { ascending: false }),
+        sb.from('gift_reservations').select('wish_id,family_id,member_id').eq('family_id', fid),
+      ])
+      if (w.error || r.error) throw new Error(w.error?.message ?? r.error?.message)
+      return { wishes: w.data ?? [], reservations: r.data ?? [] }
+    },
+    async ajouterEnvie(fid, wish) {
+      const { error } = await sb.from('gift_wishes').insert({ family_id: fid, ...wish })
+      if (error) throw new Error(error.message)
+    },
+    async modifierEnvie(fid, id, patch) {
+      const { error } = await sb.from('gift_wishes').update(patch).eq('family_id', fid).eq('id', id)
+      if (error) throw new Error(error.message)
+    },
+    async retirerEnvie(fid, id) {
+      const { error } = await sb.from('gift_wishes').delete().eq('family_id', fid).eq('id', id)
+      if (error) throw new Error(error.message)
+    },
+    async reserverEnvie(fid, id, memberId, reserve) {
+      const { error } = reserve
+        ? await sb.from('gift_reservations').insert({ family_id: fid, wish_id: id, member_id: memberId })
+        : await sb.from('gift_reservations').delete().eq('family_id', fid).eq('wish_id', id).eq('member_id', memberId)
+      if (error) throw new Error(error.code === '23505' ? 'Ce cadeau vient d’être réservé.' : error.message)
+    },
+
 
     async start() {
       const { data } = await sb.auth.getSession()

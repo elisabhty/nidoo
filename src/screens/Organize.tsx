@@ -1,3 +1,4 @@
+import { ListesEnvies } from '../components/Envies'
 import { ActionModifier } from '../components/ActionModifier'
 import { peutModifierEvenement } from '../lib/droits'
 import { ListSuite, useListSuite } from '../components/listNavigation'
@@ -28,7 +29,7 @@ import { decalerMois, grilleDuMois, isoDe, isoJour, moisDe } from '../lib/moisGr
 import { ferie, feriesDuMois } from '../lib/joursSpeciaux'
 import { dayLabel, errorText, finDe, nextOccurrence, occursOn, repeteDe, rythme, timeLabel, todayKey } from '../lib/util'
 
-type Seg = 'agenda' | 'course' | 'tache'
+type Seg = 'agenda' | 'course' | 'tache' | 'envies'
 type Vue = 'liste' | 'semaine' | 'mois'
 type Ouvert = { e: FamEvent; at: Date }
 
@@ -2055,10 +2056,11 @@ export default function Organize() {
   const [idEvenementEnEdition, setIdEvenementEnEdition] = useState<string | null>(null)
   const evenementEnEdition = state.events.find(e => e.id === idEvenementEnEdition)
   const [seg, setSeg] = useState<Seg>('agenda')
+  const [ajoutEnvie, setAjoutEnvie] = useState(false)
   const [listesVisitees, setListesVisitees] = useState<ListKind[]>([])
   const choisirSegment = (suivant: Seg) => {
     setSeg(suivant)
-    if (suivant !== 'agenda') setListesVisitees((v) => v.includes(suivant) ? v : [...v, suivant])
+    if (suivant === 'course' || suivant === 'tache') setListesVisitees((v) => v.includes(suivant) ? v : [...v, suivant])
   }
   const [vue, setVue] = useState<Vue>('liste')
   const [filtreAnniv, setFiltreAnniv] = useState(false)
@@ -2124,8 +2126,9 @@ export default function Organize() {
   return (
     <>
       <Screen title="Organiser" trailing={
-        <Rond label={seg === 'agenda' ? 'Nouvel événement' : seg === 'tache' ? 'Saisir une tâche' : 'Saisir un article'} tint onClick={() => {
+        <Rond label={seg === 'agenda' ? 'Nouvel événement' : seg === 'tache' ? 'Saisir une tâche' : seg === 'envies' ? 'Ajouter une envie' : 'Saisir un article'} tint onClick={() => {
           if (seg === 'agenda') setAdding({})
+          else if (seg === 'envies') setAjoutEnvie(true)
           else {
             const champ = document.getElementById(`organiser-saisie-${seg}`)
             champ?.closest('.nidoo-screen-scroll')?.scrollTo({ top: 0 })
@@ -2134,7 +2137,7 @@ export default function Organize() {
         }}><Plus size={21} strokeWidth={2.4} /></Rond>
       }>
         <div className="mx-4 mb-4">
-          <Segments value={seg} onChange={choisirSegment} options={[{ key: 'agenda', label: 'Agenda' }, { key: 'tache', label: 'À faire' }, { key: 'course', label: 'Courses' }]} />
+          <Segments value={seg} onChange={choisirSegment} options={[{ key: 'agenda', label: 'Agenda' }, { key: 'tache', label: 'À faire' }, { key: 'course', label: 'Courses' }, { key: 'envies', label: 'Envies' }]} />
         </div>
 
         {seg === 'agenda' && (
@@ -2310,6 +2313,7 @@ export default function Organize() {
           )}
           </>
         ) : null}
+        {seg === 'envies' && <ListesEnvies key={state.family.id + state.me.id} ouvrirAjout={ajoutEnvie} fermerAjout={() => setAjoutEnvie(false)} />}
         {listesVisitees.map((kind) => (
           <div key={kind} hidden={seg !== kind || undefined}>
             <Liste kind={kind} actif={seg === kind} raccourci={kind === 'tache' ? raccourciTaches : raccourciCourses} onEvenement={(e) => setOpen({ e, at: nextOccurrence(e) })} onModifierEvenement={e => setIdEvenementEnEdition(e.id)} />

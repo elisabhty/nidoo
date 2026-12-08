@@ -1,3 +1,4 @@
+import { enviesVisibles, type Envies } from './envies'
 import { activerCompagnon, prixCompagnon } from './collectionCompagnons'
 import { SPECIES } from './data'
 import { folderAsset } from './folderMedia'
@@ -19,7 +20,7 @@ import { challenge, nextReward, WEEKLY, weekIndex, weekKey, weekStart, type Week
 // Mode démo : toute la maison vit sur l'appareil, avec des proches fictifs
 // qui répondent aux attentions. Même contrat que le backend Supabase.
 
-type Raw = Omit<FamilyState, 'me' | 'weekly' | 'houseSince' | 'mot' | 'flags' | 'advent' | 'positions' | 'endroits' | 'endroitsPartages'> & { houseSince?: Record<string, string>; advent?: AdventDoor[] }
+type Raw = { envies?: Envies } & Omit<FamilyState, 'me' | 'weekly' | 'houseSince' | 'mot' | 'flags' | 'advent' | 'positions' | 'endroits' | 'endroitsPartages'> & { houseSince?: Record<string, string>; advent?: AdventDoor[] }
   & { positions?: (Position & { il?: number })[]; endroits?: Endroit[]; numerosDemo?: boolean }
   & { caches?: Record<string, Cache>; motDemo?: MotDemo } & { dossiersDemo?: boolean; enfantsDemo?: boolean; commentairesDemo?: boolean; weeklyClaims?: Record<string, string>; aventDemo?: number }
   & { jeuxDemo?: boolean; decks?: Record<string, { deck: number[]; pending: number | null }> }
@@ -700,6 +701,51 @@ export function createLocalBackend(): Backend {
 
   return {
     mode: 'local',
+    async envies(fid) {
+      const f = fam(fid)
+      if (!f.envies) {
+        const proche = f.members.find(m => m.id !== myId(f) && m.user_id)
+        f.envies = { wishes: proche ? [
+          { id: uid(), family_id: fid, owner_id: proche.id, occasion: 'noel', title: 'Un jeu de société', price: '30 €', link: '', photo: null, favorite: true, received: false, created_at: new Date().toISOString() },
+          { id: uid(), family_id: fid, owner_id: proche.id, occasion: 'quotidien', title: 'Un joli carnet', price: '15 €', link: '', photo: null, favorite: false, received: false, created_at: new Date().toISOString() },
+        ] : [], reservations: [] }
+        save()
+      }
+      return enviesVisibles(f.envies, myId(f))
+    },
+    async ajouterEnvie(fid, wish) {
+      const f = fam(fid)
+      const owner = f.members.find(m => m.id === wish.owner_id)
+      if (!owner || (owner.id !== myId(f) && !(owner.user_id === null && owner.managed_by === myId(f)))) throw new Error('Non autorisé')
+      f.envies ??= { wishes: [], reservations: [] }
+      f.envies.wishes.unshift({ ...wish, id: uid(), family_id: fid, received: false, created_at: new Date().toISOString() })
+      save()
+    },
+    async modifierEnvie(fid, id, patch) {
+      const f = fam(fid), w = f.envies?.wishes.find(w => w.id === id)
+      const owner = f.members.find(m => m.id === w?.owner_id)
+      if (!w || !owner || (owner.id !== myId(f) && !(owner.user_id === null && owner.managed_by === myId(f)))) throw new Error('Non autorisé')
+      Object.assign(w, patch)
+      save()
+    },
+    async retirerEnvie(fid, id) {
+      const f = fam(fid), w = f.envies?.wishes.find(w => w.id === id)
+      const owner = f.members.find(m => m.id === w?.owner_id)
+      if (!w || !owner || (owner.id !== myId(f) && !(owner.user_id === null && owner.managed_by === myId(f)))) throw new Error('Non autorisé')
+      f.envies!.wishes = f.envies!.wishes.filter(w => w.id !== id)
+      f.envies!.reservations = f.envies!.reservations.filter(r => r.wish_id !== id)
+      save()
+    },
+    async reserverEnvie(fid, id, memberId, reserve) {
+      const f = fam(fid), w = f.envies?.wishes.find(w => w.id === id)
+      if (!w || w.owner_id === myId(f) || memberId !== myId(f) || w.received) throw new Error('Non autorisé')
+      if (reserve) {
+        if (f.envies!.reservations.some(r => r.wish_id === id)) throw new Error('Ce cadeau est déjà réservé.')
+        f.envies!.reservations.push({ wish_id: id, family_id: fid, member_id: memberId })
+      } else f.envies!.reservations = f.envies!.reservations.filter(r => r.wish_id !== id || r.member_id !== memberId)
+      save()
+    },
+
     async start() {
       return db.userId
     },

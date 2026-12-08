@@ -1,3 +1,4 @@
+import type { Envies, Envie, NouvelleEnvie } from './envies'
 import type { GameKind, GameState } from './jeux'
 import type { MotLigne, MotMoi, PartieKind, PartieState, Secret } from './parties'
 import type { MsgPorte } from './porte'
@@ -403,6 +404,11 @@ export type ReglagesNotifications = { taches: boolean; reponses: boolean }
 
 export interface Backend {
   mode: 'supabase' | 'local'
+  envies(familyId: string): Promise<Envies>
+  ajouterEnvie(familyId: string, wish: NouvelleEnvie): Promise<void>
+  modifierEnvie(familyId: string, id: string, patch: Partial<Pick<Envie, 'favorite' | 'received' | 'title' | 'price' | 'link' | 'photo'>>): Promise<void>
+  retirerEnvie(familyId: string, id: string): Promise<void>
+  reserverEnvie(familyId: string, id: string, memberId: string, reserve: boolean): Promise<void>
   start(): Promise<string>
   circles(): Promise<Circle[]>
   createFamily(i: { name: string; houseType: HouseType; displayName: string; avatar: string; color: string; compagnon?: { species: string; name: string } }): Promise<string>
