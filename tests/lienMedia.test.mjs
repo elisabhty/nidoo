@@ -98,3 +98,18 @@ test('la première URL valide est choisie même après une URL rejetée', () => 
   assert.equal(lien.plateforme, 'tiktok')
   assert.equal(lien.url, 'https://vm.tiktok.com/ABC/')
 })
+
+test('aperçu social : type, créateur, note et métadonnées liées à la bonne URL', async () => {
+  const {amorceLien,apercuPersonnalise}=await loadTs('src/lib/lienMedia.ts')
+  const l=extraireLienMedia('https://www.instagram.com/stories/nidoo/123')
+  assert.equal(l.typeContenu,'Story')
+  assert.equal(l.auteur,'@nidoo')
+  assert.equal(extraireLienMedia('https://tiktok.com/@nidoo/video/123').auteur,'@nidoo')
+  assert.equal(extraireLienMedia('https://instagram.com/nidoo/').typeContenu,'Profil')
+  const t=amorceLien('Super idée\n'+l.brut,l,'À tester')
+  assert.equal(texteSansLien(t,extraireLienMedia(t)),'À tester : Super idée')
+  const t2=amorceLien(t,extraireLienMedia(t),'Idée')
+  assert.equal(texteSansLien(t2,extraireLienMedia(t2)),'Idée : Super idée')
+  assert.equal(apercuPersonnalise(l,{url:'https://example.com',titre:'Non'}),null)
+  assert.equal(apercuPersonnalise(l,{url:l.url,titre:'Mon titre'}).titre,'Mon titre')
+})

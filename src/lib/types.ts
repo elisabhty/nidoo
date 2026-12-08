@@ -1,3 +1,4 @@
+import type { ApercuLienPersonnalise } from './lienMedia'
 import type { Envies, Envie, NouvelleEnvie } from './envies'
 import type { GameKind, GameState } from './jeux'
 import type { MotLigne, MotMoi, PartieKind, PartieState, Secret } from './parties'
@@ -70,6 +71,7 @@ export type Moment = {
   body: string | null
   challenge: string | null
   apercu_lien_masque?: string | null
+  apercu_lien?: ApercuLienPersonnalise | null
   created_at: string
   /** un vocal : le fichier, sa durée (s) et son onde (0 à 100) */
   audio_path?: string | null
@@ -405,7 +407,7 @@ export type ReglagesNotifications = { taches: boolean; reponses: boolean }
 export interface Backend {
   mode: 'supabase' | 'local'
   envies(familyId: string): Promise<Envies>
-  ajouterEnvie(familyId: string, wish: NouvelleEnvie): Promise<void>
+  ajouterEnvie(familyId: string, wish: NouvelleEnvie): Promise<string>
   modifierEnvie(familyId: string, id: string, patch: Partial<Pick<Envie, 'favorite' | 'received' | 'title' | 'price' | 'link' | 'photo'>>): Promise<void>
   retirerEnvie(familyId: string, id: string): Promise<void>
   reserverEnvie(familyId: string, id: string, memberId: string, reserve: boolean): Promise<void>
@@ -439,7 +441,7 @@ export interface Backend {
   deleteAccount(): Promise<void>
   /** replyTo : un commentaire sous cette publication (seulement si la base les connaît : state.commentaires). */
   attachHouseMemory(familyId: string, memberId: string, m: { id: string; blob: Blob; partager: boolean; attendu: string[] | null; places: string[] }): Promise<void>
-  postMoment(familyId: string, memberId: string, m: { blob?: Blob; photos?: Blob[]; horsFil?: boolean; body?: string; apercuLienMasque?: string | null; challenge?: string; audio?: { blob: Blob; duree: number; ondes: number[] }; video?: { blob: Blob; affiche: Blob | null; duree: number }; sticker?: string; pollOptions?: string[]; replyTo?: string }): Promise<void>
+  postMoment(familyId: string, memberId: string, m: { blob?: Blob; photos?: Blob[]; horsFil?: boolean; body?: string; apercuLienMasque?: string | null; apercuLien?: ApercuLienPersonnalise | null; challenge?: string; audio?: { blob: Blob; duree: number; ondes: number[] }; video?: { blob: Blob; affiche: Blob | null; duree: number }; sticker?: string; pollOptions?: string[]; replyTo?: string }): Promise<void>
   /** Dire à la famille qu'on écrit (ou qu'on a arrêté : null), en direct, sans rien enregistrer. */
   ecrit(familyId: string, memberId: string, quoi: Ecrit | null): void
   onEcrit(familyId: string, me: string, cb: (e: { m: string; quoi: Ecrit | null }) => void): () => void

@@ -37,7 +37,9 @@ function PictoPlateforme({ plateforme }: { plateforme: PlateformeMedia }) {
 }
 
 // Aucun contenu tiers ne se charge avant un geste explicite ; le lien externe reste toujours disponible.
-export function CarteLienFil({ lien, onRetirer }: { lien: InfoLienMedia; onRetirer?: () => void }) {
+export function CarteLienFil({ lien, onRetirer, titre, image }: { lien: InfoLienMedia; onRetirer?: () => void; titre?: string; image?: string | null }) {
+  const [imageRatee, setImageRatee] = useState(false)
+  useLayoutEffect(() => setImageRatee(false), [image])
   const [lecture, setLecture] = useState(false)
   const src = lien.youtubeId ? `https://www.youtube-nocookie.com/embed/${lien.youtubeId}` :
     lien.tiktokVideoId ? `https://www.tiktok.com/player/v1/${lien.tiktokVideoId}` : null
@@ -49,13 +51,14 @@ export function CarteLienFil({ lien, onRetirer }: { lien: InfoLienMedia; onRetir
       )}
       <div className={`flex min-w-0 items-center gap-1.5 p-2.5 ${onRetirer ? 'pr-2' : ''}`}>
         <a href={lien.url} target="_blank" rel="noopener noreferrer" onClick={() => tap()} aria-label={`Ouvrir sur ${lien.titrePlateforme} : ${lien.sousTitre}`} className="group flex min-w-0 flex-1 items-center gap-2.5 rounded-xl text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-teinte">
-          <span className={`grid h-11 w-11 shrink-0 place-items-center rounded-[13px] motion-safe:transition-transform motion-safe:duration-150 motion-safe:group-active:scale-110 ${theme.icone}`} aria-hidden="true">
+          <span className={`relative grid h-[68px] w-[68px] shrink-0 place-items-center overflow-hidden rounded-[13px] motion-safe:transition-transform motion-safe:duration-150 motion-safe:group-active:scale-110 ${theme.icone}`} aria-hidden="true">
             <PictoPlateforme plateforme={lien.plateforme} />
+            {image && !imageRatee && <img src={image} alt="" className="absolute inset-0 h-full w-full object-cover" onError={() => setImageRatee(true)} loading="lazy"/>}
           </span>
           <span className="min-w-0 flex-1">
-            <span className={`inline-block max-w-full truncate rounded-full px-2 py-0.5 align-top text-legende font-extrabold ${theme.badge}`}>{lien.plateforme === 'web' ? 'Lien web' : lien.titrePlateforme}</span>
-            <span className="mt-0.5 block min-w-0 text-sous font-bold leading-snug text-encre [overflow-wrap:anywhere]">{lien.sousTitre}</span>
-            <span className="block truncate text-legende text-brume">{lien.brut}</span>
+            <span className={`inline-block max-w-full truncate rounded-full px-2 py-0.5 align-top text-legende font-extrabold ${theme.badge}`}>{lien.plateforme === 'web' ? 'Lien web' : lien.titrePlateforme}</span>{lien.typeContenu && <span className="ml-1.5 text-legende text-brume">{lien.typeContenu}</span>}
+            <span className="mt-0.5 block min-w-0 text-sous font-bold leading-snug text-encre [overflow-wrap:anywhere]">{titre || lien.sousTitre}</span>
+            <span className="block truncate text-legende text-brume">{[lien.auteur, new URL(lien.url).hostname.replace(/^www\./,'')].filter(Boolean).join(' · ')}</span>
           </span>
           {!onRetirer && <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-carte text-teinte-fonce" aria-hidden="true">
             <ExternalLink size={18} strokeWidth={2.3} className="motion-safe:transition-transform motion-safe:duration-150 motion-safe:group-active:-translate-y-0.5 motion-safe:group-active:translate-x-0.5" />
@@ -77,13 +80,13 @@ export function CarteLienFil({ lien, onRetirer }: { lien: InfoLienMedia; onRetir
 }
 
 /** Le dernier aperçu reste en place pendant le repli du volet, sans pouvoir être touché. */
-export function ApercuLienCompose({ lien, onRetirer, className = '' }: { lien: InfoLienMedia | null; onRetirer: () => void; className?: string }) {
+export function ApercuLienCompose({ lien, onRetirer, className = '', titre, image }: { lien: InfoLienMedia | null; onRetirer: () => void; className?: string; titre?: string; image?: string | null }) {
   const precedent = useRef<InfoLienMedia | null>(null)
   useLayoutEffect(() => { if (lien) precedent.current = lien }, [lien])
   const contenu = lien ?? precedent.current
   return (
     <Volet ouvert={!!lien} className={className}>
-      {contenu && <div className="px-px pb-3 pt-px"><CarteLienFil key={contenu.url} lien={contenu} onRetirer={onRetirer} /></div>}
+      {contenu && <div className="px-px pb-3 pt-px"><CarteLienFil key={contenu.url} lien={contenu} onRetirer={onRetirer} titre={titre} image={image} /></div>}
     </Volet>
   )
 }

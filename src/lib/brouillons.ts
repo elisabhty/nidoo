@@ -1,3 +1,4 @@
+import type { ApercuLienPersonnalise } from './lienMedia'
 // Les brouillons du fil (Elisa, 29 novembre : « une partie brouillon aussi dans le fil, quand on n'a pas fini
 // d'écrire et qu'on peut écrire plus tard »). Une publication pas finie reste sur ce téléphone (IndexedDB : le texte,
 // les photos et la vidéo, tels quels) ; on la retrouve en haut du fil, on la reprend, on la publie ou on la supprime.
@@ -10,6 +11,7 @@ export type Brouillon = {
   at: number
   texte: string
   apercuLienMasque?: string | null
+  apercuLien?: ApercuLienPersonnalise | null
   sticker?: string | null
   photos: Blob[]
   video?: Blob | null

@@ -8,7 +8,7 @@ import { dureeEnMots, VIDEO_FIL_MAX_S } from '../lib/video'
 import { compressImage } from '../lib/util'
 import { select, tap } from '../lib/haptic'
 import { useConfort } from '../lib/confort'
-import { apercuMedia, extraireLienMedia, liensMedia, masqueLienActuel, texteSansLien } from '../lib/lienMedia'
+import { apercuMedia, apercuPersonnalise, extraireLienMedia, liensMedia, masqueLienActuel, texteSansLien } from '../lib/lienMedia'
 import { ApercuLienCompose, CarteLienFil } from '../components/CarteLienFil'
 import { texteLong } from '../lib/suite'
 import { useHome } from '../lib/store'
@@ -221,6 +221,7 @@ export function Sondage({ mo, mine, envoi, pleine = false, sansQuestion = false 
   const { state, run } = useHome()
   const options = mo.poll_options ?? []
   const lien = apercuMedia(mo.body ?? '', mo.apercu_lien_masque)
+  const metaLien = apercuPersonnalise(lien, mo.apercu_lien)
   const moi = state.me.id
   const duServeur = state.pollVotes.filter((v) => v.moment_id === mo.id)
   const serveur = duServeur.find((v) => v.member_id === moi)?.option_index
@@ -273,7 +274,7 @@ export function Sondage({ mo, mine, envoi, pleine = false, sansQuestion = false 
       {!sansQuestion && (
         <>
           <p className={`mb-1 text-note font-bold ${mine ? 'text-white/80' : 'text-teinte-fonce'}`}>Sondage</p>
-          <div className="mb-3 font-semibold"><Texte body={texteSansLien(mo.body ?? '', lien)} mine={mine} taille="text-corps" />{lien && <CarteLienFil key={lien.url} lien={lien} />}</div>
+          <div className="mb-3 font-semibold"><Texte body={texteSansLien(mo.body ?? '', lien)} mine={mine} taille="text-corps" />{lien && <CarteLienFil key={lien.url} lien={lien} titre={metaLien?.titre} image={metaLien?.vignette ? mo.image_url : undefined} />}</div>
         </>
       )}
       <div className="space-y-2">
@@ -611,4 +612,4 @@ export function SondageCompose({ question0 = '', photo0, masque0, onClose, envoy
 
 /** Ce qu'on publie : du texte, un sticker, une photo (avec sa légende) ou un sondage. (Les vocaux ne s'enregistrent
  *  plus depuis le 27 novembre ; ceux déjà publiés s'écoutent toujours.) */
-export type NouvelEnvoi = { body?: string; apercuLienMasque?: string | null; sticker?: string; blob?: Blob; photos?: Blob[]; pollOptions?: string[]; audio?: { blob: Blob; duree: number; ondes: number[] }; video?: { blob: Blob; affiche: Blob | null; duree: number } }
+export type NouvelEnvoi = { body?: string; apercuLienMasque?: string | null; apercuLien?: import('../lib/lienMedia').ApercuLienPersonnalise | null; sticker?: string; blob?: Blob; photos?: Blob[]; pollOptions?: string[]; audio?: { blob: Blob; duree: number; ondes: number[] }; video?: { blob: Blob; affiche: Blob | null; duree: number } }

@@ -495,9 +495,9 @@ export function Sheet({ title, onClose, children, tall = false, footer, cacherBa
 }
 
 export function Btn({
-  children, onClick, kind = 'plein', disabled, className = '', type = 'button', manque, onManque, neutreDesactive = false,
+  children, onClick, kind = 'plein', disabled, className = '', type = 'button', form, manque, onManque, neutreDesactive = false,
 }: {
-  children: ReactNode; onClick?: () => void; kind?: 'plein' | 'teinte' | 'gris' | 'blanc'; disabled?: boolean; className?: string; type?: 'button' | 'submit'
+  children: ReactNode; onClick?: () => void; kind?: 'plein' | 'teinte' | 'gris' | 'blanc'; disabled?: boolean; className?: string; type?: 'button' | 'submit'; form?: string
   /** Ce qui manque pour pouvoir valider (« le nom de l'événement ») : le bouton a l'air grisé mais se touche, et le dit
    *  (Elisa, 21 novembre : « ne dit pas ce qu'il manque »). onManque : par exemple aller au champ à remplir. */
   manque?: string | null
@@ -529,7 +529,7 @@ export function Btn({
       <button
         // une nouvelle clé seulement pour rejouer la secousse : sinon, le même bouton, dont la couleur glisse
         key={incomplet && dit ? `m${dit}` : 'ok'}
-        type={type}
+        type={type} form={form}
         onClick={() => {
           if (incomplet) {
             warn()

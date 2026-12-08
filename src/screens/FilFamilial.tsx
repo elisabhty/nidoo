@@ -26,13 +26,14 @@ import { ajusterChampCommentaire } from '../lib/champCommentaire'
 import { useHome } from '../lib/store'
 import { chargerLesEmojis, cleSticker, PERSO } from '../lib/stickers'
 import { apercuBrouillon, effacerBrouillon, garderBrouillon, lireBrouillons, surBrouillons, type Brouillon } from '../lib/brouillons'
-import { apercuMedia, extraireLienMedia, liensMedia, masqueLienActuel, texteSansLien } from '../lib/lienMedia'
+import { apercuMedia, apercuPersonnalise, amorceLien, NOTES_LIEN, extraireLienMedia, liensMedia, masqueLienActuel, texteSansLien } from '../lib/lienMedia'
 import { ApercuLienCompose, CarteLienFil } from '../components/CarteLienFil'
 import { photosDe, type FamilyState, type Folder, type FolderItem, type Member, type Moment } from '../lib/types'
 import { Ago, ago, compressImage, todayKey, uid } from '../lib/util'
 import { Corbeille } from './Corbeille'
 import { AlbumsListe, FolderView, NewFolderSheet } from './Folders'
 import { peutSupprimer } from '../lib/droits'
+import { OCCASIONS, cleLienEnvie } from '../lib/envies'
 import { insecable, Sondage, SondageCompose, Texte, Vocal, type NouvelEnvoi } from './Moments'
 
 // ═════════════════════════ L'onglet : le fil, la liste des albums, un album ═════════════════════════
@@ -803,7 +804,7 @@ function Publication({
       el.style.overflow = ''
     }
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
-  const { state, run } = useHome()
+  const { state, run, api, toast } = useHome()
   const { me, members, reactions, folders, folderItems, family } = state
   const auteur = members.find((m) => m.id === mo.member_id)
   const mien = mo.member_id === me.id
@@ -814,6 +815,21 @@ function Publication({
   const gardee = folderItems.some((i) => i.source_moment_id === mo.id)
   const sondage = !!mo.poll_options?.length
   const lien = apercuMedia(mo.body ?? '', mo.apercu_lien_masque)
+  const metaLien = apercuPersonnalise(lien, mo.apercu_lien)
+  const vignetteLien = !!metaLien?.vignette && !!mo.image_url && photosDe(mo).length <= 1
+  const enregistrerLien = async () => {
+    if (!lien) return
+    const choix = await choisir({ title: 'Enregistrer dans Organiser', actions: OCCASIONS.map(o => ({label:o.label})) })
+    const occasion = OCCASIONS[choix]?.key
+    if (!occasion) return
+    try {
+      const data = await api.envies(family.id)
+      if (data.wishes.some(w => w.owner_id === me.id && w.occasion === occasion && cleLienEnvie(w.link) === cleLienEnvie(lien.url))) { toast('Ce lien figure déjà dans cette liste.', 'info'); return }
+      await api.ajouterEnvie(family.id, {owner_id:me.id, occasion, title:(metaLien?.titre || lien.sousTitre).slice(0,100), price:'',link:lien.url,photo:null,favorite:false})
+      toast('Lien enregistré dans ' + OCCASIONS[choix].label)
+    } catch { toast('Impossible d’enregistrer ce lien.', 'err') }
+  }
+  const copierLien = async () => { if (!lien) return; try { await navigator.clipboard.writeText(lien.url); toast('Lien copié') } catch { toast('Ouvre le lien pour copier son adresse.', 'info') } }
   const texteAffiche = texteSansLien(mo.body ?? '', lien)
   const stickerSeul = !!mo.sticker && !mo.image_url && !mo.video_path && !mo.audio_path && !mo.body
   // rien que des émojis, publiés seuls (« ❤️ », « 😂😂 ») : un peu plus grands ; les mots, eux, sont tous à la même
@@ -1035,7 +1051,7 @@ function Publication({
       {mo.body && !sondage && !voilee && !grille && (
         <div className="px-3.5 pt-1">
           {texteAffiche && <Texte body={texteAffiche} mine={false} emojis={emojisSeuls} repli={!entiere} />}
-          {lien && <CarteLienFil key={lien.url} lien={lien} />}
+          {lien && <><CarteLienFil key={lien.url} lien={lien} titre={metaLien?.titre} image={vignetteLien ? mo.image_url : undefined} />{!sondage && <div className="mt-1 flex flex-wrap gap-3"><button type="button" onClick={() => void copierLien()} className="presse min-h-9 text-note font-semibold text-brume">Copier le lien</button><button type="button" onClick={() => void enregistrerLien()} className="presse min-h-9 text-note font-bold text-teinte-fonce">Enregistrer dans Organiser</button></div>}</>}
         </div>
       )}
       {sondage && !mo.image_url && !mo.video_path && (
@@ -1056,7 +1072,7 @@ function Publication({
         </div>
       )}
       {mo.video_path && <div className="fil-media [&>div]:mt-0"><VideoDuFil mo={mo} /></div>}
-      {mo.image_url && toutesPhotos.length < 2 && !voilee && (
+      {mo.image_url && toutesPhotos.length < 2 && !voilee && !vignetteLien && (
         <button onClick={() => onPhoto(mo.image_url!)} className="fil-media fil-image-seule block" aria-label="Voir la photo en grand">
           <img src={mo.image_url} alt={mo.body ?? `Photo de ${auteur.display_name}`} loading="lazy" className="block" />
         </button>
@@ -1804,6 +1820,10 @@ function NouvellePublication({ fichier, video: videoChoisie, brouillon, dicter, 
   const lien = apercuMedia(texte, masqueLien)
   const lienSaisi = extraireLienMedia(saisieLien)
   const lienAvantAjout = apercuMedia(saisieLien, masqueSaisie)
+  const [titreLien, setTitreLien] = useState(brouillon?.apercuLien?.titre ?? '')
+  const [urlTitreLien, setUrlTitreLien] = useState(brouillon?.apercuLien?.url ?? '')
+  const [vignetteUrl, setVignetteUrl] = useState(brouillon?.apercuLien?.vignette ? brouillon.apercuLien.url : '')
+  const titreActuel = lien?.url === urlTitreLien ? titreLien : ''
   useEffect(() => { setMasqueLien(m => masqueLienActuel(lienDetecte, m)) }, [lienDetecte?.url])
   useEffect(() => { setMasqueSaisie(m => masqueLienActuel(lienSaisi, m)) }, [lienSaisi?.url])
   const texteAvecLien = (courant: string, url: string) => liensMedia(courant).some((l) => l.url === url) ? courant : [courant, url].filter(Boolean).join('\n')
@@ -1846,6 +1866,7 @@ function NouvellePublication({ fichier, video: videoChoisie, brouillon, dicter, 
   // les photos de la publication (jusqu'à 10 quand la base sait les garder) ; la première fait la couverture
   const [photos, setPhotos] = useState<Photo_[]>([])
   const photo = photos[0] ?? null
+  const vignetteActive = !!lien && lien.url === vignetteUrl && photos.length === 1
   const [sticker, setSticker] = useState<string | null>(brouillon?.sticker ?? null)
   const [tiroir, setTiroir] = useState(false)
   // la photo qu'on décore (sa place dans la publication)
@@ -2065,7 +2086,7 @@ function NouvellePublication({ fichier, video: videoChoisie, brouillon, dicter, 
       })
     } else {
       const p = videoPrete ? video!.prep! : null
-      const m: NouvelEnvoi = { body: t || undefined, apercuLienMasque: lienDetecte?.url === masqueLien ? masqueLien : null, blob: photo?.blob, photos: photos.length > 1 ? photos.slice(1).map((x) => x.blob) : undefined, sticker: sticker ?? undefined, video: p ? { blob: p.blob, affiche: p.affiche, duree: p.duree } : undefined }
+      const m: NouvelEnvoi = { body: t || undefined, apercuLien: lien && (titreActuel.trim() || vignetteActive) ? {url:lien.url, titre:titreActuel.trim() || undefined, vignette:vignetteActive} : null, apercuLienMasque: lienDetecte?.url === masqueLien ? masqueLien : null, blob: photo?.blob, photos: photos.length > 1 ? photos.slice(1).map((x) => x.blob) : undefined, sticker: sticker ?? undefined, video: p ? { blob: p.blob, affiche: p.affiche, duree: p.duree } : undefined }
       onDepart?.()
       ok = await run((api) => api.postMoment(family.id, me.id, m))
     }
@@ -2081,7 +2102,7 @@ function NouvellePublication({ fichier, video: videoChoisie, brouillon, dicter, 
     } else setEnvoi(false)
   }
   // ce qu'un brouillon garde : le texte, les photos (décorées comprises), le sticker, la vidéo choisie
-  const contenu = () => ({ texte, apercuLienMasque: masqueLien, sticker, photos: photos.map((p) => p.blob), video: video ? videoSource.current : null })
+  const contenu = () => ({ texte, apercuLienMasque: masqueLien, apercuLien: lien && (titreActuel.trim() || vignetteActive) ? {url:lien.url, titre:titreActuel.trim() || undefined, vignette:vignetteActive} : null, sticker, photos: photos.map((p) => p.blob), video: video ? videoSource.current : null })
   const aGarder = () => !!(texte.trim() || photos.length || video || sticker)
   const enBrouillon = async () => {
     const id = brouillonId.current ?? uid()
@@ -2261,7 +2282,7 @@ function NouvellePublication({ fichier, video: videoChoisie, brouillon, dicter, 
               const t = e.target.value
               setTexte(t)
             }}
-            placeholder={photos.length > 1 ? 'Dis quelques mots sur ces photos…' : photo ? 'Dis quelques mots sur cette photo…' : video ? 'Dis quelques mots sur cette vidéo…' : 'Un petit moment à partager\u00A0?'}
+            placeholder={lien ? 'Ton petit mot sur ce lien…' : photos.length > 1 ? 'Dis quelques mots sur ces photos…' : photo ? 'Dis quelques mots sur cette photo…' : video ? 'Dis quelques mots sur cette vidéo…' : 'Un petit moment à partager\u00A0?'}
             aria-label="Texte de la publication"
             rows={1}
             onFocus={remonter}
@@ -2270,7 +2291,7 @@ function NouvellePublication({ fichier, video: videoChoisie, brouillon, dicter, 
 
           {champLien && (
             <div className="mx-4 mb-3 rounded-[14px] bg-doux p-2">
-              <label htmlFor="publication-lien" className="block px-1 pb-1 text-note font-semibold text-brume">Coller un lien TikTok, Facebook, YouTube…</label>
+              <label htmlFor="publication-lien" className="block px-1 pb-1 text-note font-semibold text-brume">Coller un lien TikTok, Instagram, YouTube…</label>
               <div className="flex items-center gap-2">
                 <input id="publication-lien" autoFocus type="text" inputMode="url" autoCapitalize="none" autoCorrect="off" value={saisieLien} onChange={(e) => setSaisieLien(e.target.value)}
                   placeholder="https://…" className="min-h-11 min-w-0 flex-1 rounded-xl bg-carte px-3 text-sous outline-none focus:ring-2 focus:ring-teinte/40"
@@ -2282,7 +2303,16 @@ function NouvellePublication({ fichier, video: videoChoisie, brouillon, dicter, 
               {lienSaisi && !lienAvantAjout && <button type="button" onClick={() => (tap(), setMasqueSaisie(null))} className="presse min-h-11 px-1 text-left text-note font-bold text-teinte-fonce">Afficher l’aperçu du lien</button>}
             </div>
           )}
-          <ApercuLienCompose className="mx-4" lien={champLien && lienSaisi ? null : lien} onRetirer={() => lien && setMasqueLien(lien.url)} />
+          <ApercuLienCompose className="mx-4" lien={champLien && lienSaisi ? null : lien} onRetirer={() => lien && setMasqueLien(lien.url)} titre={titreActuel} image={vignetteActive ? photo?.url : null}/>
+          {lien && !champLien && <div className="mx-4 mb-3 space-y-2">
+            <label className="block text-note font-semibold text-brume">Titre du lien (facultatif)<input value={titreActuel} onChange={e => {setUrlTitreLien(lien.url);setTitreLien(e.target.value)}} maxLength={100} placeholder="Ex. Idée rangement cuisine" className="mt-1 min-h-11 w-full rounded-xl border border-trait bg-carte px-3 text-sous text-encre outline-none focus:ring-2 focus:ring-teinte/40"/></label>
+            <div className="flex flex-wrap items-center gap-2">
+              {!photo && !video && <button type="button" onClick={() => {setVignetteUrl(lien.url);void choisirPhoto()}} className="presse flex min-h-10 items-center gap-1.5 text-note font-bold text-teinte-fonce"><Images size={17}/> Ajouter une photo / capture</button>}
+              {photo && photos.length === 1 && <button type="button" aria-pressed={vignetteActive} onClick={() => setVignetteUrl(vignetteActive ? '' : lien.url)} className="presse min-h-10 text-note font-bold text-teinte-fonce">{vignetteActive ? 'Afficher la photo en grand' : 'Utiliser la photo comme aperçu'}</button>}
+              {vignetteActive && photo && <button type="button" onClick={() => {retirerPhoto(photo.id);setVignetteUrl('')}} className="presse min-h-10 text-note text-brume">Retirer la photo</button>}
+            </div>
+            <div className="no-bar -mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1" aria-label="Idées de petit mot">{NOTES_LIEN.map(tag => <button key={tag} type="button" aria-pressed={texteSansLien(texte,lien).startsWith(tag+' :')} onClick={() => {select();setTexte(t => amorceLien(t,lien,tag));zone.current?.focus()}} className="presse min-h-9 shrink-0 rounded-full bg-teinte-doux px-3 text-note font-semibold text-teinte-fonce">{tag}</button>)}</div>
+          </div>}
           {lienDetecte && !lien && !(champLien && lienSaisi) && <button type="button" onClick={() => (tap(), setMasqueLien(null))} className="presse mx-4 mb-2 min-h-11 text-left text-note font-bold text-teinte-fonce">Afficher l’aperçu du lien</button>}
 
           {/* la dictée : on écoute (sur le site), ou on montre le micro du clavier (dans l'appli) */}
@@ -2341,7 +2371,7 @@ function NouvellePublication({ fichier, video: videoChoisie, brouillon, dicter, 
           {/* les photos : une seule, au centre ; plusieurs, côte à côte, qu'on fait glisser. Toucher une photo la décore ; la
               croix la retire. On en ajoute d'un seul endroit, « + Photo » dans la barre du bas (la relecture du 6 déc. :
               plus de « + Photo » en double sous la photo ni au bout de la rangée) */}
-          {photo && (
+          {photo && !vignetteActive && (
             <div className="pb-4">
               <div
                 ref={cadre.ref}

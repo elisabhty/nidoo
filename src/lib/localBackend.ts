@@ -718,8 +718,10 @@ export function createLocalBackend(): Backend {
       const owner = f.members.find(m => m.id === wish.owner_id)
       if (!owner || (owner.id !== myId(f) && !(owner.user_id === null && owner.managed_by === myId(f)))) throw new Error('Non autorisé')
       f.envies ??= { wishes: [], reservations: [] }
-      f.envies.wishes.unshift({ ...wish, id: uid(), family_id: fid, received: false, created_at: new Date().toISOString() })
+      const id = uid()
+      f.envies.wishes.unshift({ ...wish, id, family_id: fid, received: false, created_at: new Date().toISOString() })
       save()
+      return id
     },
     async modifierEnvie(fid, id, patch) {
       const f = fam(fid), w = f.envies?.wishes.find(w => w.id === id)
@@ -993,7 +995,7 @@ export function createLocalBackend(): Backend {
       const f = fam(fid)
       const moment: Moment = {
         id: uid(), family_id: fid, member_id: memberId, image_path: m.blob ? await blobToDataUrl(m.blob) : null,
-        body: m.body?.trim() || null, apercu_lien_masque: m.apercuLienMasque ?? null, challenge: m.challenge ?? null, created_at: new Date().toISOString(),
+        body: m.body?.trim() || null, apercu_lien_masque: m.apercuLienMasque ?? null, apercu_lien: m.apercuLien ?? null, challenge: m.challenge ?? null, created_at: new Date().toISOString(),
         audio_path: m.audio ? await blobToDataUrl(m.audio.blob) : null, duree: m.audio ? Math.round(m.audio.duree) : null, ondes: m.audio?.ondes ?? null,
         sticker: m.sticker ?? null, poll_options: m.pollOptions ?? null, reply_to: m.replyTo ?? null,
         // la démo garde la vidéo le temps de la session (trop lourde pour le stockage du navigateur), et son affiche

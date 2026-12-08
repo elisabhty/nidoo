@@ -18,3 +18,13 @@ test('Noël est calculé en date civile, y compris le jour J et après',()=>{
   }
 })
 test('une occasion personnalisée conserve son nom',()=>assert.equal(labelOccasion(occasionPersonnalisee('  Fête des Mères  ')),'Fête des Mères'))
+
+test('prix, URL et suggestions de cadeau', async () => {
+  const { formaterPrixEnvie, cleLienEnvie,titreDepuisLienEnvie }=await loadTs('src/lib/envies.ts')
+  assert.equal(formaterPrixEnvie('35,50').replace(/\s/g,''),'35,50€')
+  assert.equal(formaterPrixEnvie('35.50').replace(/\s/g,''),'35,50€')
+  assert.equal(formaterPrixEnvie(''), '')
+  assert.equal(formaterPrixEnvie('-1'),null)
+  assert.equal(cleLienEnvie('https://www.example.com/a?utm_source=x'),cleLienEnvie('https://example.com/a'))
+  assert.equal(titreDepuisLienEnvie('https://www.newbalance.fr/fr/pd/530/MR530SG'),'New Balance 530')
+})

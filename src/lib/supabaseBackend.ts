@@ -286,8 +286,9 @@ export function createSupabaseBackend(): Backend {
       return { wishes: w.data ?? [], reservations: r.data ?? [] }
     },
     async ajouterEnvie(fid, wish) {
-      const { error } = await sb.from('gift_wishes').insert({ family_id: fid, ...wish })
+      const { data, error } = await sb.from('gift_wishes').insert({ family_id: fid, ...wish }).select('id').single()
       if (error) throw new Error(error.message)
+      return data.id
     },
     async modifierEnvie(fid, id, patch) {
       const { error } = await sb.from('gift_wishes').update(patch).eq('family_id', fid).eq('id', id)
@@ -902,6 +903,7 @@ export function createSupabaseBackend(): Backend {
           // un commentaire, une vidéo : seulement quand il y en a (les colonnes peuvent ne pas exister encore)
           ...(m.replyTo ? { reply_to: m.replyTo } : {}),
           ...(m.apercuLienMasque ? { apercu_lien_masque: m.apercuLienMasque } : {}),
+          ...(m.apercuLien ? { apercu_lien: m.apercuLien } : {}),
           ...(video_path ? { video_path, poster_path } : {}),
           ...(photos.length ? { photos } : {}),
           ...(m.horsFil && m.challenge ? { hors_fil: true } : {}),

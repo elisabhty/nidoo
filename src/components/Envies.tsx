@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Camera, Check, ChevronRight, Gift, Heart, Link, Plus, Trash2, X } from 'lucide-react'
+import { Camera, Check, ChevronRight, ExternalLink, Gift, Heart, Link, Plus, Trash2, X } from 'lucide-react'
 import { Art, Avatar, Btn, Sheet } from './ui'
 import { useHome } from '../lib/store'
-import { OCCASIONS, labelOccasion, lienEnvie, occasionPersonnalisee, prochainNoel, type Envie, type Envies, type NouvelleEnvie } from '../lib/envies'
+import { OCCASIONS, labelOccasion, lienEnvie, cleLienEnvie, titreDepuisLienEnvie, formaterPrixEnvie, occasionPersonnalisee, prochainNoel, type Envie, type Envies, type NouvelleEnvie } from '../lib/envies'
 import { anniversaireDe } from '../lib/naissance'
 import { blobToDataUrl, compressImage, errorText, joursAvantDate, nextOccurrence } from '../lib/util'
 import { coeurs, petille } from '../lib/fete'
@@ -70,7 +70,7 @@ export function ListesEnvies({ ouvrirAjout, fermerAjout }: { ouvrirAjout: boolea
   const birthday = anniversaireDe(owner, state.events)
   const date = occasion === 'noel' ? prochainNoel() : occasion === 'anniversaire' && birthday ? nextOccurrence(birthday) : null
   const days = date ? joursAvantDate(date) : null
-  const wishes = (data?.wishes ?? []).filter(w => w.owner_id === owner.id && w.occasion === occasion).sort((a,b) => Number(a.received)-Number(b.received) || Number(b.favorite)-Number(a.favorite))
+  const wishes = (data?.wishes ?? []).filter(w => w.owner_id === owner.id && w.occasion === occasion).sort((a,b) => Number(a.received)-Number(b.received) || Number(b.favorite)-Number(a.favorite) || b.created_at.localeCompare(a.created_at))
   const selectOwner = (id: string) => { tap(); setOwnerId(id) }
   const selectOccasion = (id: string) => { tap(); setOccasion(id) }
   const title = owner.id === me ? 'Mes envies' : 'Les envies de ' + owner.display_name
@@ -140,9 +140,16 @@ export function ListesEnvies({ ouvrirAjout, fermerAjout }: { ouvrirAjout: boolea
         <Btn type="submit" disabled={!customTitle.trim()}>Créer l’occasion</Btn>
       </form>
     </Sheet>}
-    {(editing || adding) && <EnvieSheet initial={editing} ownerId={owner.id} occasion={occasion} busy={busy} onClose={() => { setEditing(null); setAdding(false) }} onRemove={editing ? () => { setDeleting(editing); setEditing(null) } : undefined} onSave={async wish => {
-      const ok = await change(() => editing ? api.modifierEnvie(fid, editing.id, {title:wish.title,price:wish.price,link:wish.link,photo:wish.photo,favorite:wish.favorite}) : api.ajouterEnvie(fid, wish), editing ? 'Envie modifiée' : 'Envie ajoutée')
-      if (ok) { setAdding(false); setEditing(null) }
+    {(editing || adding) && <EnvieSheet initial={editing} ownerId={owner.id} occasion={occasion} autresOccasions={customs} wishes={data?.wishes ?? []} busy={busy} onClose={() => { setEditing(null); setAdding(false) }} onRemove={editing ? () => { setDeleting(editing); setEditing(null) } : undefined} onSave={async wish => {
+      let addedId = ''
+      const ok = await change(async () => {
+        if (editing) await api.modifierEnvie(fid, editing.id, {title:wish.title,price:wish.price,link:wish.link,photo:wish.photo,favorite:wish.favorite})
+        else addedId = await api.ajouterEnvie(fid, wish)
+      }, editing ? 'Envie modifiée' : undefined)
+      if (ok) {
+        setOccasion(wish.occasion); setAdding(false); setEditing(null)
+        if (addedId) toast('Envie ajoutée à ' + labelOccasion(wish.occasion), 'ok', {label:'Annuler',run:()=>{void change(()=>api.retirerEnvie(fid,addedId),'Ajout annulé')}})
+      }
     }}/>}
     {deleting && <Sheet title="Retirer cette envie ?" onClose={() => setDeleting(null)}>
       <div className="space-y-3 px-4 pb-5"><p className="text-sous text-brume">{deleting.title}</p><Btn disabled={busy} onClick={() => void change(() => api.retirerEnvie(fid,deleting.id),'Envie retirée').then(ok => {if(ok)setDeleting(null)})}>Retirer</Btn><Btn kind="gris" onClick={() => setDeleting(null)}>Annuler</Btn></div>
@@ -150,15 +157,19 @@ export function ListesEnvies({ ouvrirAjout, fermerAjout }: { ouvrirAjout: boolea
   </div>
 }
 
-function EnvieSheet({ initial, ownerId, occasion, busy, onClose, onRemove, onSave }: { initial: Envie | null; ownerId: string; occasion: string; busy: boolean; onClose: () => void; onRemove?: () => void; onSave: (wish: NouvelleEnvie) => void }) {
+function EnvieSheet({ initial, ownerId, occasion, autresOccasions, wishes, busy, onClose, onRemove, onSave }: { initial: Envie | null; ownerId: string; occasion: string; autresOccasions: string[]; wishes: Envie[]; busy: boolean; onClose: () => void; onRemove?: () => void; onSave: (wish: NouvelleEnvie) => void }) {
   const [title, setTitle] = useState(initial?.title ?? '')
   const [price, setPrice] = useState(initial?.price ?? '')
   const [link, setLink] = useState(initial?.link ?? '')
+  const [destination, setDestination] = useState(initial?.occasion ?? occasion)
   const [photo, setPhoto] = useState(initial?.photo ?? null)
   const [favorite, setFavorite] = useState(initial?.favorite ?? false)
   const [loadingPhoto, setLoadingPhoto] = useState(false)
   const [error, setError] = useState('')
+  const [lienTouche, setLienTouche] = useState(false)
   const input = useRef<HTMLInputElement>(null)
+  const urlInput = useRef<HTMLInputElement>(null)
+  const titleInput = useRef<HTMLInputElement>(null)
   const photoFile = async (file?: File) => {
     if (!file) return
     setLoadingPhoto(true); setError('')
@@ -166,20 +177,45 @@ function EnvieSheet({ initial, ownerId, occasion, busy, onClose, onRemove, onSav
     catch { setError('Impossible d’ajouter cette photo. Essaie une autre image.') }
     finally { setLoadingPhoto(false) }
   }
-  return <Sheet title={initial ? 'Modifier l’envie' : 'Nouvelle envie'} onClose={onClose}>
-    <form className="space-y-4 px-4 pb-6" onSubmit={e => { e.preventDefault(); if (!title.trim()) return; if (link.trim() && !lienEnvie(link)) { setError('Ce lien n’est pas valide.'); return }; onSave({owner_id:ownerId,occasion,title:title.trim(),price:price.trim(),link:lienEnvie(link),photo,favorite}) }}>
-      <div className="flex items-center gap-3">
-        <button type="button" disabled={loadingPhoto} onClick={() => input.current?.click()} className="presse relative flex h-[76px] w-[76px] shrink-0 flex-col items-center justify-center overflow-hidden rounded-2xl bg-remplissage text-teinte">{photo ? <img src={photo} alt="Photo du cadeau" className="h-full w-full object-cover"/> : <><Camera size={23}/><span className="text-note">Photo</span></>}</button>
-        <input ref={input} type="file" accept="image/*" className="hidden" onChange={e => void photoFile(e.target.files?.[0])}/>
-        <span className="flex-1 text-sous text-brume">{loadingPhoto ? 'Préparation…' : 'Une photo (facultatif)'}</span>
-        {photo && <button type="button" aria-label="Retirer la photo" onClick={() => setPhoto(null)}><X size={20}/></button>}
+  const url = lienEnvie(link)
+  const suggestion = titreDepuisLienEnvie(link)
+  const duplicate = !!url && wishes.some(w => w.id !== initial?.id && w.owner_id === ownerId && w.occasion === destination && cleLienEnvie(w.link) === cleLienEnvie(url))
+  const field = 'mt-1 min-h-12 w-full rounded-2xl border border-trait bg-carte px-3 py-2.5 text-corps outline-none focus:border-teinte focus:ring-2 focus:ring-teinte/20'
+  const formId = 'nouvelle-envie-form'
+  return <Sheet title={initial ? 'Modifier l’envie' : 'Nouvelle envie'} onClose={onClose} footer={<Btn disabled={busy || loadingPhoto} type="submit" form={formId}>{busy ? 'Enregistrement…' : initial ? 'Enregistrer' : 'Ajouter à la liste'}</Btn>}>
+    <form id={formId} noValidate className="space-y-3 px-4 pb-4" onSubmit={e => {
+      e.preventDefault(); if (busy || loadingPhoto) return
+      if (!title.trim()) { setError('Ajoute un nom pour cette envie.'); titleInput.current?.focus(); return }
+      if (link.trim() && !url) { setLienTouche(true); urlInput.current?.focus(); return }
+      const montant = price === initial?.price ? price : formaterPrixEnvie(price)
+      if (montant === null) { setError('Indique un prix positif ou laisse le champ vide.'); return }
+      setError(''); onSave({owner_id:ownerId,occasion:destination,title:title.trim(),price:montant,link:url,photo,favorite})
+    }}>
+      <label className="flex items-center justify-between gap-2 rounded-2xl bg-teinte-doux px-3 py-2 text-sous font-semibold text-teinte-fonce">Ajouter à
+        {initial ? <span>{labelOccasion(destination)}</span> : <select value={destination} onChange={e => setDestination(e.target.value)} className="max-w-[65%] rounded-lg bg-carte px-2 py-1 text-sous font-bold">{[...OCCASIONS.map(o => o.key), ...autresOccasions].map(o => <option key={o} value={o}>{labelOccasion(o)}</option>)}</select>}
+      </label>
+      <div>
+        <label htmlFor="envie-lien" className="block text-sous font-semibold">Lien du cadeau <span className="font-normal text-brume">(facultatif)</span></label>
+        <div className="mt-1 flex min-h-12 items-center gap-2 rounded-2xl border border-trait bg-carte px-3 focus-within:border-teinte focus-within:ring-2 focus-within:ring-teinte/20">
+          <Link size={18} className="shrink-0 text-brume"/>
+          <input id="envie-lien" ref={urlInput} inputMode="url" autoCapitalize="none" autoCorrect="off" value={link} onChange={e => {setLink(e.target.value); setLienTouche(false); setError('')}} onBlur={() => {setLienTouche(true); if (url) setLink(url)}} maxLength={2000} placeholder="https://…" className="min-w-0 flex-1 bg-transparent py-3 text-corps outline-none"/>
+          {link ? <button type="button" aria-label="Effacer le lien" className="presse grid h-10 w-10 shrink-0 place-items-center text-brume" onClick={() => {setLink(''); setLienTouche(false); urlInput.current?.focus()}}><X size={19}/></button> : <button type="button" className="presse min-h-9 rounded-xl bg-teinte-doux px-2.5 text-note font-bold text-teinte-fonce" onClick={async () => {try {const t=await navigator.clipboard?.readText(); if(t) setLink(t.trim().slice(0,2000)); else urlInput.current?.focus()} catch {urlInput.current?.focus()}}}>Coller</button>}
+        </div>
+        {url && <a href={url} target="_blank" rel="noopener noreferrer" className="mt-1 flex min-h-9 items-center justify-between gap-2 px-1 text-note font-semibold text-teinte-fonce"><span className="truncate">{new URL(url).hostname.replace(/^www\./,'')}</span><span className="flex shrink-0 items-center gap-1">Ouvrir <ExternalLink size={14}/></span></a>}
+        {lienTouche && link.trim() && !url && <p role="alert" className="mt-1 text-note text-[#B04B73]">Ce lien ne semble pas valide.</p>}
+        {duplicate && <p role="status" className="rounded-xl bg-peche-doux px-3 py-2 text-note text-peche-fonce">Ce lien figure déjà dans cette liste.</p>}
       </div>
-      <label className="block text-sous font-semibold">Nom du cadeau<input autoFocus required value={title} onChange={e=>setTitle(e.target.value)} maxLength={100} placeholder="Ex. Un atelier de céramique" className="mt-1 w-full rounded-2xl bg-remplissage p-3 text-corps"/></label>
-      <label className="block text-sous font-semibold">Prix indicatif <span className="font-normal text-brume">(facultatif)</span><input value={price} onChange={e=>setPrice(e.target.value)} maxLength={40} placeholder="Ex. 35 €" className="mt-1 w-full rounded-2xl bg-remplissage p-3 text-corps"/></label>
-      <label className="block text-sous font-semibold">Lien <span className="font-normal text-brume">(facultatif)</span><input inputMode="url" value={link} onChange={e=>setLink(e.target.value)} maxLength={2000} placeholder="https://…" className="mt-1 w-full rounded-2xl bg-remplissage p-3 text-corps"/></label>
-      <button type="button" aria-pressed={favorite} onClick={e => {if(!favorite)coeurs(e.currentTarget);setFavorite(!favorite)}} className="presse flex min-h-11 items-center gap-2 text-corps font-semibold text-[#B04B73]"><Heart fill={favorite?'currentColor':'none'} size={22}/> Coup de cœur</button>
+      <label className="block text-sous font-semibold">Nom du cadeau<input ref={titleInput} required value={title} onChange={e=>{setTitle(e.target.value);setError('')}} maxLength={100} placeholder="Ex. Un atelier de céramique" className={field}/></label>
+      {suggestion && suggestion.toLowerCase() !== title.trim().toLowerCase() && <div className="flex items-center justify-between gap-2 rounded-xl bg-teinte-doux px-3 py-2 text-note text-teinte-fonce"><span className="min-w-0 break-words">Suggestion : {suggestion}</span><button type="button" className="presse shrink-0 rounded-lg bg-carte px-2 py-1.5 font-bold" onClick={()=>setTitle(suggestion)}>Utiliser</button></div>}
+      <label className="block text-sous font-semibold">Prix indicatif <span className="font-normal text-brume">(facultatif)</span><input inputMode="decimal" value={price} onChange={e=>{setPrice(e.target.value);setError('')}} onBlur={()=>{const val=formaterPrixEnvie(price);if(val!==null)setPrice(val)}} maxLength={40} placeholder="Ex. 35,00 €" className={field}/></label>
+      <div className="flex items-center gap-3 rounded-2xl border border-trait p-2.5">
+        <button type="button" aria-label={photo?'Changer la photo':'Ajouter une photo'} disabled={loadingPhoto} onClick={() => input.current?.click()} className="presse relative flex h-[60px] w-[60px] shrink-0 items-center justify-center overflow-hidden rounded-xl bg-remplissage text-teinte">{photo ? <img src={photo} alt="Photo du cadeau" className="h-full w-full object-cover"/> : <Camera size={23}/>}</button>
+        <input ref={input} type="file" accept="image/*" className="hidden" onChange={e => {void photoFile(e.target.files?.[0]);e.target.value=''}}/>
+        <div className="min-w-0 flex-1"><p className="text-sous font-semibold">Photo <span className="font-normal text-brume">(facultatif)</span></p><button type="button" disabled={loadingPhoto} onClick={()=>input.current?.click()} className="presse min-h-9 text-note font-bold text-teinte-fonce">{loadingPhoto?'Préparation…':photo?'Changer la photo':'Choisir une image'}</button></div>
+        {photo && <button type="button" aria-label="Retirer la photo" className="presse grid h-10 w-10 place-items-center text-brume" onClick={() => setPhoto(null)}><X size={20}/></button>}
+      </div>
+      <button type="button" aria-pressed={favorite} onClick={e => {if(!favorite)coeurs(e.currentTarget);setFavorite(!favorite)}} className={`presse flex min-h-12 w-full items-center gap-2 rounded-2xl border px-3 text-corps font-semibold ${favorite?'border-[#EBC7D5] bg-[#FCEEF4] text-[#A53F65]':'border-trait bg-carte text-encre'}`}><Heart fill={favorite?'currentColor':'none'} size={22}/> Coup de cœur <span className={`ml-auto flex h-6 w-10 items-center rounded-full p-0.5 ${favorite?'justify-end bg-[#B04B73]':'justify-start bg-remplissage'}`} aria-hidden="true"><span className="h-5 w-5 rounded-full bg-white shadow-sm"/></span></button>
       {error && <p role="alert" className="text-sous text-[#B04B73]">{error}</p>}
-      <Btn type="submit" disabled={!title.trim() || busy || loadingPhoto}>{initial ? 'Enregistrer' : 'Ajouter à la liste'}</Btn>
       {onRemove && <button type="button" onClick={onRemove} className="flex min-h-10 w-full items-center justify-center gap-2 text-sous font-bold text-[#B04B73]"><Trash2 size={16}/> Retirer cette envie</button>}
     </form>
   </Sheet>
