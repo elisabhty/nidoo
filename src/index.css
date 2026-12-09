@@ -1,7 +1,12 @@
-@import '@fontsource-variable/nunito';
+@import '@fontsource-variable/bricolage-grotesque/standard.css';
+@import '@fontsource-variable/plus-jakarta-sans';
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+@layer components {
+  .font-rond { letter-spacing: -0.03em; }
+}
 
 :root {
   --nidoo-bg: theme('colors.fond');
@@ -48,7 +53,7 @@ body {
   margin: 0;
   background: #e9e4f2;
   color: theme('colors.encre');
-  font-family: 'Nunito Variable', Nunito, ui-rounded, -apple-system, system-ui, sans-serif;
+  font-family: theme('fontFamily.sans');
   font-weight: 400;
   font-size: var(--t-corps);
   line-height: var(--l-corps);
@@ -617,10 +622,10 @@ html.natif.kb-ouvert, html.natif.kb-ouvert body { background: var(--fond-clavier
 .ob-orbite-centre button { position: relative; width: 92%; border-radius: 42%; }
 .ob-orbite-centre img { display: block; width: 100%; height: auto; }
 /* la promesse qui s'écrit : deux lignes réservées (rien ne saute), un curseur violet */
-.ob-titre-ecrit { min-height: 2.2em; margin-top: 6px; }
-.ob-accueil-titre .ob-ligne { display: block; min-height: 1.1em; color: theme('colors.encre'); }
-.ob-accueil-titre .ob-ligne-accent { color: theme('colors.teinte.DEFAULT'); }
-.ob-curseur { display: inline-block; width: 3px; height: 0.9em; margin-left: 3px; vertical-align: -0.08em; border-radius: 2px; background: theme('colors.teinte.DEFAULT'); }
+.ob-titre-ecrit { min-height: 2.16em; margin-top: 6px; }
+.ob-accueil-titre .ob-ligne { display: block; min-height: 1.08em; color: #1D1A2B; }
+.ob-accueil-titre .ob-ligne-accent { color: #5B3CC4; }
+.ob-curseur { display: inline-block; width: 3px; height: 28px; margin-left: 2px; vertical-align: -3px; border-radius: 999px; background: #5B3CC4; }
 .ob-curseur.clignote { animation: ob-clignote 1s steps(1) infinite; }
 @keyframes ob-clignote { 50% { opacity: 0; } }
 /* le monde connecté (Elisa, 9 déc.) : un halo sous Panda, des fils vers les proches où passent des points de lumière,
@@ -648,7 +653,7 @@ html.natif.kb-ouvert, html.natif.kb-ouvert body { background: var(--fond-clavier
 .ob-mascotte::before { content: ''; position: absolute; inset: 8%; border-radius: 50%; background: theme('colors.peche.doux'); pointer-events: none; }
 .ob-mascotte button { position: relative; width: 94%; border-radius: 42%; }
 .ob-mascotte img { height: auto; }
-.ob-accueil .ob-accueil-titre { font-size: clamp(28px, 8.5vw, 38px); line-height: 1.1; letter-spacing: -0.035em; }
+.ob-accueil .ob-accueil-titre { font-size: 32px; line-height: 1.08; letter-spacing: -0.03em; text-align: center; }
 .ob-accueil-titre span { display: block; color: theme('colors.teinte.DEFAULT'); }
 .ob-accueil .ob-promesse { max-width: 320px; margin-top: 13px; line-height: 1.43; }
 .ob-actions, .ob-confirmation { border: 1px solid #e7e1ee; border-radius: 25px; background: #fff; box-shadow: 0 14px 32px -22px rgba(61, 43, 87, .36); }
@@ -676,7 +681,7 @@ html.natif.kb-ouvert, html.natif.kb-ouvert body { background: var(--fond-clavier
   .ob-mascotte { width: 98px; margin: 7px 0; }
   .ob-actions { margin-top: 16px; }
 }
-.ob-titre { font-family: inherit; font-weight: 800; font-size: 29px; line-height: 34px; letter-spacing: -0.5px; text-wrap: balance; }
+.ob-titre { font-family: theme('fontFamily.rond'); font-weight: 800; font-size: 29px; line-height: 34px; letter-spacing: -0.5px; text-wrap: balance; }
 .ob-sous { color: rgba(255, 255, 255, 0.84); font-size: 15.5px; line-height: 21px; text-wrap: pretty; }
 /* le mot mis en avant, souligné d'un trait de pinceau pêche */
 .ob-mot {
@@ -761,7 +766,7 @@ html.natif.kb-ouvert, html.natif.kb-ouvert body { background: var(--fond-clavier
 /* l'anniversaire : une page de calendrier qui se remplit */
 .ob-calendrier { width: 138px; overflow: hidden; border-radius: 26px; background: #fff; text-align: center; box-shadow: 0 5px 0 rgba(36, 16, 110, 0.28), 0 18px 34px -14px rgba(20, 8, 70, 0.6); }
 .ob-calendrier-mois { padding: 7px 0 6px; background: #FF8A5C; color: #fff; font-size: 13px; font-weight: 900; letter-spacing: 0.08em; text-transform: uppercase; }
-.ob-calendrier-jour { padding-top: 4px; color: #5132B4; font-family: 'Nunito Variable', ui-rounded, sans-serif; font-size: 58px; font-weight: 900; line-height: 1; }
+.ob-calendrier-jour { padding-top: 4px; color: #5132B4; font-family: theme('fontFamily.rond'); font-size: 58px; font-weight: 900; line-height: 1; }
 .ob-calendrier-pied { padding: 6px 8px 11px; color: rgba(60, 56, 82, 0.7); font-size: 12px; font-weight: 700; }
 .ob-choix-liste { -webkit-appearance: none; appearance: none; text-align: center; text-align-last: center; }
 .ob-bientot { flex: none; padding: 3px 7px; border-radius: 7px; background: #FFF4D6; color: #9A6B00; font-size: 10.5px; font-weight: 800; letter-spacing: 0.04em; }
@@ -788,6 +793,7 @@ html.natif.kb-ouvert, html.natif.kb-ouvert body { background: var(--fond-clavier
 .choix-maison-on::after { box-shadow: inset 0 0 0 3px #6840CC; }
 /* sur le fond violet de la création de maison : l'anneau clair et son halo */
 .choix-maison-fonce { box-shadow: 0 3px 0 rgba(36, 16, 110, 0.18); }
+.choix-maison-fonce:not(.choix-maison-on) { outline: 2px solid rgba(255,255,255,.55); }
 .choix-maison-fonce.choix-maison-on { box-shadow: 0 0 0 4px rgba(169, 139, 255, 0.4), 0 12px 26px -8px rgba(30, 12, 90, 0.7); }
 .choix-maison-fonce.choix-maison-on::after { box-shadow: inset 0 0 0 3px #A98BFF; }
 .maison-hop { transform-origin: 50% 85%; animation: maisonHop 0.6s cubic-bezier(0.3, 1.5, 0.5, 1) both; }
@@ -2508,7 +2514,7 @@ html.kb-ouvert .nidoo-toasts .anim-hud, html.sans-onglets .nidoo-toasts .anim-hu
 /* le personnage en grand (Elisa, 9 déc.) : debout au milieu d'un halo, une ombre douce à ses pieds */
 .ob-figurine { position: relative; display: flex; width: min(250px, 66vw); aspect-ratio: 1; align-items: flex-end; justify-content: center; border-radius: 50%;
   background: radial-gradient(circle at 50% 42%, rgba(255, 255, 255, 0.3), rgba(255, 255, 255, 0.08) 62%, rgba(255, 255, 255, 0) 72%); }
-.ob-figurine-sol { position: absolute; bottom: 7%; left: 50%; width: 46%; height: 7%; transform: translateX(-50%); border-radius: 50%; background: rgba(20, 6, 70, 0.3); filter: blur(4px); }
+.ob-figurine-sol { position: absolute; bottom: 7%; left: 50%; width: 46%; height: 7%; transform: translateX(-50%); border-radius: 50%; background: rgba(36, 18, 94, 0.48); filter: blur(3px); }
 .ob-figurine-perso { position: relative; display: block; width: 58%; margin-bottom: 9%; }
 .ob-figurine-photo { position: relative; display: block; width: 62%; aspect-ratio: 1; margin: auto; overflow: hidden; border-radius: 50%; border: 5px solid #fff; box-shadow: 0 12px 26px -10px rgba(10, 0, 50, 0.7); }
 .ob-figurine-photo img { width: 100%; height: 100%; max-width: none; object-fit: cover; }
@@ -2543,4 +2549,67 @@ html.kb-ouvert .nidoo-toasts .anim-hud, html.sans-onglets .nidoo-toasts .anim-hu
   height: 26px;
   transform: rotate(45deg);
   pointer-events: none;
+}
+
+/* Les jeux de soirée (Elisa, 9 déc. : la maquette « Party Games Trio ») : le style bande dessinée, gros traits noirs
+   et ombres franches, fond rayonnant, écran coupé en deux avec une trame de points */
+.soiree-soleil {
+  background-color: #213ce2;
+  background-image: repeating-conic-gradient(from 0deg at 50% 22%, #2644ec 0deg 9deg, #1b33cc 9deg 18deg);
+}
+.soiree-contour {
+  text-shadow: -2.5px -2.5px 0 #111, 2.5px -2.5px 0 #111, -2.5px 2.5px 0 #111, 2.5px 2.5px 0 #111, 0 4.5px 0 #111;
+}
+.soiree-cadre { border: 3px solid #111; box-shadow: 3px 4px 0 #111; }
+.soiree-grande { border: 3.5px solid #111; box-shadow: 4px 6px 0 #111; }
+.soiree-carte, .soiree-bouton {
+  border: 3.5px solid #111;
+  box-shadow: 0 5px 0 #111;
+  transition: transform 0.14s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.14s ease;
+}
+.soiree-carte:active, .soiree-bouton:active { transform: translateY(3px); box-shadow: 0 2px 0 #111; }
+.soiree-petit { border: 2px solid #111; box-shadow: 2px 2px 0 #111; }
+.soiree-petit:active { transform: translateY(2px); box-shadow: 0 0 0 #111; }
+.soiree-bulle { border: 3px solid #111; box-shadow: 3px 4px 0 #111; }
+.soiree-bulle::before {
+  content: '';
+  position: absolute;
+  left: -9px;
+  top: 50%;
+  width: 14px;
+  height: 14px;
+  margin-top: -7px;
+  background: #fef9ee;
+  border-left: 3px solid #111;
+  border-bottom: 3px solid #111;
+  transform: rotate(45deg);
+}
+.soiree-corail, .soiree-bleu { position: relative; }
+.soiree-corail { background: linear-gradient(180deg, #f35e3c 0%, #df4522 100%); }
+.soiree-bleu { background: linear-gradient(180deg, #52aeff 0%, #2868f0 100%); }
+.soiree-corail::after, .soiree-bleu::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(rgba(130, 20, 5, 0.18) 1.25px, transparent 1.25px);
+  background-size: 7px 7px;
+  pointer-events: none;
+}
+.soiree-bleu::after { background-image: radial-gradient(rgba(15, 45, 140, 0.14) 1.25px, transparent 1.25px); }
+@keyframes soiree-colle {
+  0% { transform: scale(0.25) rotate(-14deg); opacity: 0; }
+  65% { transform: scale(1.14) rotate(3deg); opacity: 1; }
+  100% { transform: scale(1) rotate(var(--rot, 0deg)); opacity: 1; }
+}
+.soiree-sticker { animation: soiree-colle 0.34s cubic-bezier(0.22, 1, 0.36, 1) both; filter: drop-shadow(0 4px 4px rgba(0, 0, 0, 0.3)); }
+@keyframes soiree-arrive {
+  0% { transform: translateY(14px) scale(0.97); opacity: 0.4; }
+  100% { transform: none; opacity: 1; }
+}
+.soiree-entre { animation: soiree-arrive 0.25s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.soiree-barre { transition: width 0.5s cubic-bezier(0.22, 1, 0.36, 1); }
+@media (prefers-reduced-motion: reduce) {
+  .soiree-sticker { animation: none; transform: rotate(var(--rot, 0deg)); }
+  .soiree-entre { animation: none; }
+  .soiree-barre, .soiree-carte, .soiree-bouton { transition: none; }
 }

@@ -3,7 +3,7 @@ import { Fragment, useEffect, useId, useLayoutEffect, useMemo, useRef, useState,
 import { choc, select, success, tap } from '../lib/haptic'
 import { lookOf } from '../lib/look'
 import { memeArticle, moinsUn, plusUn, qteLisible } from '../lib/courses'
-import { CATEGORIES, chercherRecettes, enClair, estAjoutee, photoDe, trouverRecette, qteAcote, OCCASIONS, LES_RECETTES, PAYS, preparons, recettesDuMonde, recettesRapides, REGIONS, lignesDe, occasionsAVenir, portionsFamille, recettesDe, recettesDuMoment, service, type Categorie, type Ligne, type Occasion, type Recette } from '../lib/recettes'
+import { CATEGORIES, chercherRecettes, estAjoutee, photoDe, trouverRecette, qteAcote, OCCASIONS, LES_RECETTES, PAYS, preparons, recettesDuMonde, recettesRapides, REGIONS, lignesDe, occasionsAVenir, portionsFamille, recettesDe, recettesDuMoment, service, type Categorie, type Ligne, type Occasion, type Recette } from '../lib/recettes'
 import { useSauvegardees } from '../lib/recettesSauvegardees'
 import { ajouteeDe, useRecettesAjoutees } from '../lib/recettesAjoutees'
 import { nomDuSite } from '../lib/lienImport'
@@ -1094,7 +1094,6 @@ function ModeCuisine({ recette, prep, lignes, personnes, faites, cocher, bascule
   const ensuite = page + 1 < blocs.length ? blocs[page + 1] : null
   const toutFait = !!b && b.every((i) => faites.includes(i))
   const reste = b ? b.filter((i) => !faites.includes(i)).length : 0
-  const ingredients = ingredientsPage(page)
   const libelle =
     page < 0
       ? 'Mise en place'
@@ -1225,19 +1224,11 @@ function ModeCuisine({ recette, prep, lignes, personnes, faites, cocher, bascule
           <span className="h-11 w-11 shrink-0" />
         )}
       </div>
-      {/* un trait par étape, toutes de la même épaisseur (Elisa, 2 déc. : plus épaisse ; la relecture du 5 déc. : cinq
-          traits pour cinq étapes, même quand plusieurs se font ensemble) : plein quand c'est fait, à moitié sur la page
-          où l'on est, vide sinon */}
+      {/* Un segment pour la mise en place, puis un par écran de cuisson. */}
       <div className="flex gap-1 px-5" aria-hidden="true">
-        {prep.etapes.map((_, i) => {
-          if (!numeros[i]) return null
-          const part = faites.includes(i) ? 1 : b?.includes(i) ? 0.5 : 0
-          return (
-            <span key={i} className="h-1.5 flex-1 overflow-hidden rounded-full bg-[#E3DFEB]">
-              <span className="block h-full rounded-full bg-teinte transition-[width] duration-500" style={{ width: `${part * 100}%` }} />
-            </span>
-          )
-        })}
+        {Array.from({ length: blocs.length + 1 }, (_, i) => (
+          <span key={i} className={`h-1.5 flex-1 rounded-full transition-colors duration-200 ${i <= page + 1 ? 'bg-teinte' : 'bg-[#E3DFEB]'}`} />
+        ))}
       </div>
       <MinuteursEnCours
         recette={recette}
@@ -1375,7 +1366,6 @@ function ModeCuisine({ recette, prep, lignes, personnes, faites, cocher, bascule
                   const cle = `${recette.id}:${i}`
                   const replie = passee && !deplies.includes(i) && !minuteurs[cle]
                   const feux = prep.feux[i]
-                  const ings = ingredients.get(i) ?? []
                   const tips = astuces.filter((x) => x.etape === i)
                   const rond = faite ? `bg-teinte text-white ${touche === i || valide?.etapes.includes(i) ? 'coche-saut' : ''}` : principale ? 'bg-teinte text-white shadow-[0_3px_8px_-2px_rgba(104,66,206,0.5)]' : 'bg-carte text-teinte-fonce shadow-[inset_0_0_0_2px_rgba(104,66,206,0.32)]'
                   return (
@@ -1406,19 +1396,6 @@ function ModeCuisine({ recette, prep, lignes, personnes, faites, cocher, bascule
                       <Volet ouvert={!replie} deborde={6}>
                         {/* un peu de marge en bas : l'ombre du minuteur n'est pas coupée par le volet */}
                         <div className="pb-1.5">
-                          {ings.length > 0 && (
-                            <div className="mt-3 flex flex-wrap gap-1.5" aria-label="Quantités de l’étape">
-                              {ings.map((l) => {
-                                const c = enClair(l)!
-                                return (
-                                  <span key={l.nom} className={`inline-flex flex-wrap items-baseline gap-x-1 rounded-full px-3 py-1.5 text-note transition-opacity duration-300 ${principale ? 'bg-neutre' : 'bg-carte shadow-[0_0_0_1px_rgba(80,50,130,0.08)]'} ${passee ? 'opacity-55' : ''}`}>
-                                    <b className="font-extrabold tabular-nums text-encre">{c.qte}</b>
-                                    <span className="font-medium text-brume">{c.reste}</span>
-                                  </span>
-                                )
-                              })}
-                            </div>
-                          )}
                           {tips.length > 0 && (
                             <div className="mt-3 flex flex-col items-start gap-2">
                               {tips.map((x, k) => (

@@ -1,0 +1,191 @@
+// Les jeux de soirée (Elisa, 9 déc. : « Party Games Trio »), en version famille : les enfants jouent aussi. Pas
+// d'ambiance « Spicy » ; « Kiss, Marry, Avoid » devient « Garde, échange ou zappe ? », avec des choses (des plats, des
+// animaux, des super-pouvoirs), jamais des personnes ; et « Tu préfères » compte les votes de ceux qui jouent, au lieu
+// de pourcentages inventés.
+
+export type Ambiance = 'classique' | 'famille' | 'couples'
+
+export const AMBIANCES_SOIREE: { cle: Ambiance; label: string; fond: string; pastille: string; icone: string }[] = [
+  { cle: 'classique', label: 'Classique', fond: '#FDE047', pastille: '#FFFFFF', icone: './art/stickers/etoile.webp' },
+  { cle: 'famille', label: 'En famille', fond: '#BBF7D0', pastille: '#FFFFFF', icone: './art/stickers/maison.webp' },
+  { cle: 'couples', label: 'En couple', fond: '#FBCFE8', pastille: '#FFFFFF', icone: './art/stickers/coeur.webp' },
+]
+
+export const QUESTIONS: Record<Ambiance, string[]> = {
+  classique: [
+    'dire qu’il ou elle n’a pas faim, puis manger la moitié de tes frites ?',
+    'répéter « j’arrive dans 5 minutes » en étant encore sous la douche ?',
+    'pleurer devant une pub avec des chiots ?',
+    'devenir célèbre par accident sur internet ?',
+    'survivre jusqu’à la fin d’un film d’horreur ?',
+    'réserver un voyage sur un coup de tête ?',
+    'oublier l’anniversaire de son meilleur ami ?',
+    'parler aux chats dans la rue comme à des humains ?',
+    's’endormir en pleine soirée avant minuit ?',
+    'envoyer un message vocal de 6 minutes pour raconter un détail ?',
+    'rire à un moment pas du tout approprié ?',
+    'se perdre avec le GPS allumé ?',
+    'adopter sept chats ?',
+    'dépenser tout son argent de poche le premier jour ?',
+    'devenir maire de sa ville ?',
+    'commander toujours le même plat au restaurant ?',
+    'casser l’écran de son téléphone une semaine après l’avoir acheté ?',
+    'chanter à tue-tête sous la douche comme à un concert ?',
+    'gagner au loto et perdre le ticket gagnant ?',
+    'se faire tomber le téléphone sur le visage au lit ?',
+    'se battre avec une porte automatique qui ne s’ouvre pas ?',
+    'tout plaquer pour ouvrir un café au bord de la mer ?',
+    'mettre 45 minutes à choisir un film, puis s’endormir devant ?',
+    'avoir 48 onglets ouverts sur son téléphone ?',
+    'devenir ami avec le serveur en moins de 3 minutes ?',
+    'dire « plus jamais je ne mange autant » après chaque repas de fête ?',
+    'faire un discours émouvant à chaque repas de famille ?',
+    'prendre 200 photos pour n’en montrer aucune ?',
+    'se faire mal en dormant ?',
+    'connaître toutes les chansons des dessins animés ?',
+    'arriver avec 40 minutes d’avance ?',
+    'faire demi-tour pour éviter de croiser quelqu’un qu’il connaît ?',
+    'survivre seulement grâce au chocolat chaud ?',
+    'gagner un concours de grimaces ?',
+    'perdre ses clés trois fois dans la même journée ?',
+  ],
+  famille: [
+    'finir les céréales sans le dire à personne ?',
+    'disparaître pile au moment de débarrasser la table ?',
+    'chanter faux dans la voiture, et le plus fort possible ?',
+    'demander « on arrive quand ? » toutes les cinq minutes ?',
+    'garder la télécommande pour lui tout seul ?',
+    'avoir la chambre la plus en bazar ?',
+    'raconter la même blague à chaque repas ?',
+    'se réveiller le premier le matin de Noël ?',
+    'ouvrir ses cadeaux avant tout le monde ?',
+    'faire semblant de dormir pour ne pas mettre la table ?',
+    'manger le dernier morceau de gâteau en cachette ?',
+    'trouver une excuse incroyable pour ne pas ranger ?',
+    'perdre une chaussette dans chaque machine à laver ?',
+    'prendre la meilleure place sur le canapé ?',
+    'rire tellement fort qu’il en pleure ?',
+    'tricher aux jeux de société ?',
+    'être le plus mauvais perdant au Uno ?',
+    'parler à la plante verte du salon ?',
+    'emprunter le pull de quelqu’un sans demander ?',
+    'oublier où il a garé la voiture ?',
+    'faire une sieste de trois heures le dimanche ?',
+    'prendre des photos de tout ce qu’il mange ?',
+    'construire la meilleure cabane avec des coussins ?',
+    'être le premier à plonger dans la piscine, même froide ?',
+    'connaître par cœur les anniversaires de toute la famille ?',
+    'danser dans la cuisine en faisant à manger ?',
+    'faire des câlins à tout le monde sans prévenir ?',
+    'dire « encore cinq minutes » et rester une heure de plus ?',
+    'inventer une nouvelle recette… immangeable ?',
+    'devenir champion du monde de cache-cache ?',
+    'adopter tous les animaux du refuge ?',
+    'avoir le fou rire au pire moment ?',
+  ],
+  couples: [
+    'voler toute la couette pendant la nuit ?',
+    'préparer un dîner aux chandelles surprise ?',
+    'bouder deux heures sans dire pourquoi ?',
+    'dire « je t’aime » en premier ?',
+    'faire la demande en mariage la plus spectaculaire ?',
+    'regarder l’épisode suivant de votre série en cachette ?',
+    'garder tous les tickets de cinéma dans une boîte à souvenirs ?',
+    'mettre 30 minutes de plus que l’autre pour se préparer ?',
+    's’endormir pendant un film romantique ?',
+    'offrir le cadeau le plus réfléchi ?',
+    'avoir toujours les pieds glacés ?',
+    'craquer en premier après une petite dispute ?',
+    'voler les pulls de l’autre ?',
+    'organiser les vacances minute par minute dans un tableau ?',
+    'pleurer au mariage de ses amis ?',
+    'envoyer des mèmes toute la journée ?',
+    'dire « peu importe ce qu’on mange » puis refuser cinq idées ?',
+    'chanter des chansons d’amour en voiture ?',
+    'se souvenir de la date exacte du premier rendez-vous ?',
+    'masser l’autre sans qu’on lui demande ?',
+    'prendre l’autre en photo quand il dort la bouche ouverte ?',
+    'vouloir adopter un chien tout de suite ?',
+    'écrire une longue lettre d’amour à la main ?',
+    'ronfler comme un tracteur ?',
+    'organiser un pique-nique au coucher du soleil ?',
+    'être le plus mauvais perdant aux jeux de société ?',
+    'apporter le petit-déjeuner au lit un dimanche ?',
+    'trouver les surnoms les plus ridicules ?',
+    'paniquer avant de rencontrer les beaux-parents ?',
+    'partir en week-end sur un coup de tête ?',
+  ],
+}
+
+/** Garde, échange ou zappe ? Trois choses (jamais des personnes) : un sticker en feutrine, ou un émoji. */
+export type Chose = { nom: string; art?: string; emoji?: string; fond: string }
+export const TRIOS: Chose[][] = [
+  [{ nom: 'La pizza', art: 'pizza', fond: '#FDE68A' }, { nom: 'La glace', art: 'glace', fond: '#FBCFE8' }, { nom: 'Le cookie', art: 'cookie', fond: '#FED7AA' }],
+  [{ nom: 'Un chat', art: 'chat', fond: '#E9D5FF' }, { nom: 'Un chien', art: 'chien', fond: '#BFDBFE' }, { nom: 'Un papillon', art: 'papillon', fond: '#BBF7D0' }],
+  [{ nom: 'Le gâteau', art: 'gateau', fond: '#FBCFE8' }, { nom: 'Le cupcake', art: 'cupcake', fond: '#FDE68A' }, { nom: 'Le pain d’épice', art: 'pain-epice', fond: '#FED7AA' }],
+  [{ nom: 'Voler', emoji: '🕊️', fond: '#BFDBFE' }, { nom: 'Devenir invisible', emoji: '🫥', fond: '#E9D5FF' }, { nom: 'Lire dans les pensées', emoji: '🧠', fond: '#FBCFE8' }],
+  [{ nom: 'La plage', emoji: '🏖️', fond: '#FDE68A' }, { nom: 'La montagne', emoji: '🏔️', fond: '#BFDBFE' }, { nom: 'Le parc d’attractions', emoji: '🎢', fond: '#FBCFE8' }],
+  [{ nom: 'Le soleil', art: 'soleil', fond: '#FDE68A' }, { nom: 'La lune', art: 'lune', fond: '#C7D2FE' }, { nom: 'Les nuages', art: 'nuage', fond: '#BFDBFE' }],
+  [{ nom: 'Vider le lave-vaisselle', emoji: '🍽️', fond: '#BFDBFE' }, { nom: 'Ranger sa chambre', emoji: '🧸', fond: '#FED7AA' }, { nom: 'Sortir les poubelles', emoji: '🗑️', fond: '#BBF7D0' }],
+  [{ nom: 'Un dinosaure', emoji: '🦖', fond: '#BBF7D0' }, { nom: 'Une licorne', emoji: '🦄', fond: '#FBCFE8' }, { nom: 'Un dragon', emoji: '🐉', fond: '#FECACA' }],
+  [{ nom: 'Noël', art: 'sapin', fond: '#BBF7D0' }, { nom: 'Halloween', emoji: '🎃', fond: '#FED7AA' }, { nom: 'Ton anniversaire', art: 'ballons', fond: '#FBCFE8' }],
+  [{ nom: 'Les crêpes', emoji: '🥞', fond: '#FDE68A' }, { nom: 'Les gaufres', emoji: '🧇', fond: '#FED7AA' }, { nom: 'Les beignets', emoji: '🍩', fond: '#FECACA' }],
+  [{ nom: 'Le vélo', emoji: '🚲', fond: '#BFDBFE' }, { nom: 'La trottinette', emoji: '🛴', fond: '#BBF7D0' }, { nom: 'Les rollers', emoji: '🛼', fond: '#FBCFE8' }],
+  [{ nom: 'Le chocolat chaud', emoji: '☕', fond: '#FED7AA' }, { nom: 'La limonade', emoji: '🍋', fond: '#FDE68A' }, { nom: 'Le jus d’orange', emoji: '🍊', fond: '#FECACA' }],
+]
+
+export type Geste = 'garde' | 'echange' | 'zappe'
+export const GESTES: { cle: Geste; label: string; couleur: string }[] = [
+  { cle: 'garde', label: 'Garde', couleur: '#FF3B9A' },
+  { cle: 'echange', label: 'Échange', couleur: '#FACC15' },
+  { cle: 'zappe', label: 'Zappe', couleur: '#111111' },
+]
+
+export const DILEMMES: { a: string; b: string }[] = [
+  { a: 'Parler toutes les langues du monde', b: 'Parler avec tous les animaux' },
+  { a: 'Ne plus jamais manger de fromage', b: 'Ne plus jamais manger de chocolat' },
+  { a: 'Un bouton « Rembobiner » de 10 secondes', b: 'Un bouton « Pause » dans la vraie vie' },
+  { a: 'Voyager partout gratuitement, mais en bus', b: 'Un voyage en avion privé par an, et c’est tout' },
+  { a: 'Voler, mais seulement à un mètre du sol', b: 'Courir aussi vite qu’une voiture' },
+  { a: 'Chanter tout ce que tu dis pendant un an', b: 'Danser à chaque fois que tu marches pendant un an' },
+  { a: 'Une batterie de téléphone toujours à 100 %', b: 'Du Wi-Fi ultra rapide partout sur Terre' },
+  { a: 'Être célèbre mais sans argent', b: 'Être riche mais inconnu' },
+  { a: 'Lire dans les pensées', b: 'Devenir invisible quand tu veux' },
+  { a: 'Vivre sans musique', b: 'Vivre sans films ni dessins animés' },
+  { a: 'Toujours dire la vérité', b: 'Toujours devoir mentir' },
+  { a: 'Recevoir 1 million d’euros maintenant', b: '1 centime qui double chaque jour pendant 30 jours' },
+  { a: 'Ne plus jamais avoir besoin de dormir', b: 'Ne plus jamais avoir besoin de manger' },
+  { a: 'Avoir des mains à la place des pieds', b: 'Avoir des pieds à la place des mains' },
+  { a: 'Explorer le fond des océans', b: 'Explorer l’espace' },
+  { a: 'Un chef cuisinier à la maison pour toujours', b: 'Un chauffeur pour toujours' },
+  { a: 'Revivre le plus beau jour de ta vie', b: 'Voir ta vie dans dix ans' },
+  { a: 'Raconter ta plus grosse honte au repas de famille', b: 'Chanter seul devant toute l’école' },
+  { a: 'Vivre là où il fait toujours 35 °C', b: 'Vivre là où il fait toujours -5 °C' },
+  { a: 'Avoir le rire d’un dauphin', b: 'Avoir la voix d’un robot' },
+  { a: 'Toujours un caillou dans la chaussure', b: 'Toujours un cil dans l’œil' },
+  { a: 'Te téléporter n’importe où', b: 'Voler comme un oiseau' },
+  { a: 'Être coincé sur une île avec toute la famille', b: 'Être coincé sur une île avec ton meilleur ami' },
+  { a: 'Trois vrais meilleurs amis pour la vie', b: 'Trois cents copains, mais pas très proches' },
+  { a: 'Plus jamais de réseaux sociaux', b: 'Plus jamais de vidéos ni de séries' },
+  { a: 'Jouer de tous les instruments', b: 'Savoir coder n’importe quel jeu vidéo' },
+  { a: 'Changer le passé', b: 'Choisir l’avenir' },
+  { a: 'Des cheveux qui changent de couleur avec ton humeur', b: 'Des yeux qui brillent dans le noir' },
+  { a: 'Manger gratuitement dans tous les restaurants', b: 'Dormir gratuitement dans tous les hôtels du monde' },
+  { a: 'Une cabane géante dans un arbre', b: 'Une piscine avec des toboggans' },
+  { a: 'Être le plus intelligent de la pièce', b: 'Être le plus drôle de la pièce' },
+  { a: 'Faire un saut en parachute', b: 'Nager avec des dauphins' },
+  { a: 'Enregistrer tes rêves en vidéo', b: 'Choisir de quoi tu rêves chaque nuit' },
+  { a: 'Un dragon de compagnie de la taille d’un chat', b: 'Un mini-éléphant de la taille d’un chien' },
+  { a: 'Des vacances d’été pour toujours', b: 'Noël tous les mois' },
+  { a: 'Arrêter de jouer maintenant', b: 'Jouer encore dix tours !' },
+]
+
+/** Un ordre au hasard, pour ne pas toujours commencer par les mêmes questions. */
+export function melanger<T>(liste: readonly T[]): T[] {
+  const l = [...liste]
+  for (let i = l.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1))
+    ;[l[i], l[j]] = [l[j], l[i]]
+  }
+  return l
+}

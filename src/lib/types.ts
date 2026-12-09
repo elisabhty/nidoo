@@ -581,6 +581,8 @@ export interface Backend {
   /** Rejoindre la feuille partagée : on y envoie et on y reçoit les traits en direct. */
   joinLive(familyId: string, session: string, me: string, on: (e: LiveEvent) => void): LiveRoom
   /** Jouer ensemble : lancer une partie contre un proche (au memory, de 4 à 8 photos) ; renvoie la partie. */
+  chifoumi?(famille: string, proche: string, action: import('./chifoumi').ActionChifoumi, manche?: number, valeur?: string): Promise<import('./chifoumi').Manche>
+  suivreChifoumi?(id: string, actualiser: () => void): () => void
   startGame(familyId: string, opponent: string, kind: GameKind, photos?: Blob[]): Promise<string>
   /** Un coup : la colonne (Puissance 4), la case (morpion) ou la carte à retourner (memory). */
   playGame(game: Game, move: number): Promise<void>
