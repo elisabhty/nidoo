@@ -1,0 +1,109 @@
+// L'aperçu d'un lien partagé dans le Fil (Elisa, 9 déc. : « sur les vidéos TikTok, il n'y a pas d'aperçu ») : son
+// titre, son auteur et sa vignette. C'est le serveur qui va les chercher (fonction lire-lien, mode « apercu ») : le
+// téléphone ne contacte ni TikTok ni le site avant qu'on touche la carte. Chaque appareil garde ensuite l'aperçu,
+// vignette réduite comprise, pour ne pas le redemander à chaque ouverture du Fil.
+import { blobToDataUrl, compressImage } from './util'
+
+/** Ce que rend le serveur. */
+export type ApercuDistant = { titre: string; auteur: string; image: string | null; lien: string }
+/** Ce que la carte affiche (la vignette déjà réduite). */
+export type ApercuLien = { titre: string; auteur: string; image: string | null }
+
+type Garde = { t: string; a: string; i: string | null; at: number } | { x: 1; at: number }
+const CLE = 'nidoo-apercus-liens'
+const MAX = 60
+const GARDE_MS = 30 * 86400000
+const ECHEC_MS = 6 * 3600000 // une page illisible : on réessaie dans 6 h
+const PASSAGER_MS = 10 * 60000 // le réseau, la limite : dans 10 min
+
+/** Les plus récents d'abord, au plus `max`, sans ceux qui ont expiré. Pure : testée à part. */
+export function elaguer(g: Record<string, Garde>, maintenant: number, max = MAX): Record<string, Garde> {
+  const vivants = Object.entries(g).filter(([, v]) => v && typeof v.at === 'number' && maintenant - v.at < ('x' in v ? ECHEC_MS : GARDE_MS))
+  vivants.sort((a, b) => b[1].at - a[1].at)
+  return Object.fromEntries(vivants.slice(0, max))
+}
+
+let memoire: Record<string, Garde> | null = null
+function tout(): Record<string, Garde> {
+  if (!memoire) {
+    try {
+      memoire = elaguer(JSON.parse(localStorage.getItem(CLE) || '{}') as Record<string, Garde>, Date.now())
+    } catch {
+      memoire = {}
+    }
+  }
+  return memoire
+}
+function garder(url: string, v: Garde) {
+  const m = elaguer({ ...tout(), [url]: v }, Date.now())
+  memoire = m
+  try {
+    localStorage.setItem(CLE, JSON.stringify(m))
+  } catch {
+    // stockage plein ou refusé : l'aperçu reste en mémoire le temps de la visite
+  }
+}
+
+/** undefined : jamais demandé (ou expiré) ; null : la page ne donne rien, pour l'instant. */
+export function apercuGarde(url: string): ApercuLien | null | undefined {
+  const v = tout()[url]
+  if (!v || Date.now() - v.at >= ('x' in v ? ECHEC_MS : GARDE_MS)) return undefined
+  return 'x' in v ? null : { titre: v.t, auteur: v.a, image: v.i }
+}
+
+/** La vignette du serveur, réduite pour une carte de 68 px (x3) : ~15 Ko au lieu de ~150. */
+async function vignette(src: string): Promise<string | null> {
+  try {
+    const blob = await (await fetch(src)).blob()
+    const petite = await compressImage(blob, 360, 0.72)
+    const url = await blobToDataUrl(petite)
+    return url.startsWith('data:image/') && url.length < 120000 ? url : null
+  } catch {
+    return null
+  }
+}
+
+// deux demandes à la fois au plus : un Fil plein de liens ne sature ni le téléphone ni le serveur
+let actives = 0
+const attente: (() => void)[] = []
+function aTonTour<T>(f: () => Promise<T>): Promise<T> {
+  return new Promise<T>((ok, ko) => {
+    const go = () => {
+      actives++
+      f()
+        .then(ok, ko)
+        .finally(() => {
+          actives--
+          attente.shift()?.()
+        })
+    }
+    if (actives < 2) go()
+    else attente.push(go)
+  })
+}
+
+const enCours = new Map<string, Promise<ApercuLien | null>>()
+/** L'aperçu d'un lien : gardé sur l'appareil, sinon demandé au serveur (une seule fois, même si plusieurs cartes le montrent). */
+export function chargerApercu(url: string, demander: (url: string) => Promise<ApercuDistant>): Promise<ApercuLien | null> {
+  const g = apercuGarde(url)
+  if (g !== undefined) return Promise.resolve(g)
+  let p = enCours.get(url)
+  if (!p) {
+    p = aTonTour(async () => {
+      try {
+        const d = await demander(url)
+        const image = d.image ? await vignette(d.image) : null
+        if (!d.titre && !image) throw new Error('page')
+        garder(url, { t: d.titre, a: d.auteur, i: image, at: Date.now() })
+        return { titre: d.titre, auteur: d.auteur, image }
+      } catch (e) {
+        const raison = e instanceof Error ? e.message : ''
+        // une panne passagère compte moins longtemps qu'une page qui ne dit rien
+        garder(url, { x: 1, at: Date.now() - (raison === 'page' || raison === 'lien' ? 0 : ECHEC_MS - PASSAGER_MS) })
+        return null
+      }
+    }).finally(() => enCours.delete(url))
+    enCours.set(url, p)
+  }
+  return p
+}

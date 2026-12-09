@@ -749,6 +749,13 @@ export function createLocalBackend(): Backend {
       save()
     },
 
+    // L'aperçu d'un lien du Fil, en démo : une vidéo TikTok d'exemple (le vrai travail est fait par lire-lien)
+    async apercuLien(url) {
+      await new Promise((ok) => setTimeout(ok, 900))
+      if (!/(^|\.)tiktok\.com$/.test(new URL(url).hostname)) throw new Error('page')
+      return { titre: 'Pâtes crémeuses au citron, prêtes en 10 minutes 🍋', auteur: '@cuisine.maison', image: './art/picto-repas.webp', lien: url }
+    },
+
     // Depuis un lien, en démo : une recette ou un cadeau d'exemple, selon le lien (le vrai travail est fait par la
     // fonction lire-lien, avec le serveur)
     async lireLien(url, pour) {
