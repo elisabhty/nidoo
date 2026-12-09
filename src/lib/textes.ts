@@ -33,7 +33,7 @@ export const ONBOARDING = {
     decor: 'Décor de la maison',
     submit: 'Créer la maison',
     empty_name: 'Ajoute un nom pour continuer.',
-    name_too_long: 'Le nom ne peut pas dépasser 40 caractères.',
+    name_too_long: 'Le nom ne peut pas dépasser 32 caractères.',
     create_error: 'La maison n’a pas pu être créée. Réessaie.',
     loading: 'Création…',
   },
