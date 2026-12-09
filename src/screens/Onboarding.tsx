@@ -22,7 +22,7 @@ import { PEAUX } from '../lib/peaux'
 import { PERSOS, persoOf } from '../lib/persos'
 import { persoImg } from '../lib/personnalise'
 import { photoEnJpeg, presentationDePhoto, raisonPhoto } from '../lib/photoPersonnage'
-import { AGES, cheveuxPossibles, figurinePour, GENRES, noterFigurine, type Age, type Genre, type Presentation } from '../lib/presentation'
+import { figurinePour, noterFigurine, type Presentation } from '../lib/presentation'
 import { errorText, familyLabel } from '../lib/util'
 import { ONBOARDING as T } from '../lib/textes'
 import { naissanceProfil, retenirNaissance, retenirProfil } from '../lib/naissance'
@@ -46,16 +46,6 @@ const ART = {
 
 /** Des idées de nom pour la maison (un toucher remplit le champ). */
 const IDEES_NOMS = (prenom: string) => ['Notre petit cocon', 'Le nid douillet', prenom.trim() ? `La tribu de ${prenom.trim()}`.slice(0, NAME_MAX) : 'Notre refuge']
-
-// « Qui es-tu ? » : une tête par réponse, et pour chaque âge une figurine du bon genre (elles changent avec lui)
-const TETES: Record<Genre, string[]> = { femme: ['f03'], homme: ['h02'], neutre: ['f06', 'h03'] }
-const PAR_AGE: Record<Genre, Record<Age, string>> = {
-  femme: { enfant: 'fi1', ado: 'fa1', jeune: 'f01', adulte: 'f03', senior: 'gf1' },
-  homme: { enfant: 'gi1', ado: 'ga1', jeune: 'h01', adulte: 'h02', senior: 'gm1' },
-  neutre: { enfant: 'fi3', ado: 'ga2', jeune: 'f06', adulte: 'h03', senior: 'gf2' },
-}
-const TAILLE_AGE: Record<Age, number> = { enfant: 0.74, ado: 0.88, jeune: 1, adulte: 1, senior: 0.97 }
-const AGE_COURT: Record<Age, string> = { enfant: 'Moins de 12 ans', ado: '12 à 17 ans', jeune: '18 à 34 ans', adulte: '35 à 59 ans', senior: '60 ans et plus' }
 
 /** Une tête de personnage, recadrée dans la figurine entière. */
 function Tete({ id, size = 34 }: { id: string; size?: number }) {
@@ -510,7 +500,6 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
     // le mur des moments, juste après : les souvenirs, leurs réactions et ses Panda
     for (const m of SOUVENIRS) new Image().src = m.photo
     for (const v of VISAGES) new Image().src = visage(v)
-    for (const id of new Set(Object.values(TETES).flat())) new Image().src = `./art/persos/${id}.webp`
   }, [])
   // …et les figurines qui ressemblent le plus à ce qu'on vient de dire
   useEffect(() => {
@@ -556,7 +545,7 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
     const apresQui = flow.includes('qui') ? flow.indexOf(s) > flow.indexOf('qui') : s === 'perso'
     if (apresQui && cle !== '{}' && propose.current !== cle) {
       propose.current = cle
-      const f = proposition(pres)
+      const f = proposition({ age: 'adulte', ...pres })
       if (f) setAvatar((v) => encodeLook({ ...lookOf(v), k: f.k, a: f.a, q: f.q, x: f.x, p: 0 }))
     }
     setSubmitError('')
@@ -678,7 +667,7 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
   const prenom = name.trim()
   const header = step !== 'bonjour' && step !== 'invite'
   const pastel = step === 'bonjour' || step === 'connexion'
-  const pied = ((): { label: string; ok: boolean; go: () => void; passer?: boolean } | null => {
+  const pied = ((): { label: string; ok: boolean; go: () => void } | null => {
     switch (step) {
       case 'moments':
       case 'widget':
@@ -686,7 +675,7 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
       case 'prenom':
         return { label: 'Continuer', ok: !!prenom, go: suivant }
       case 'qui':
-        return { label: 'Continuer', ok: !!pres.genre && !!pres.age, go: suivant, passer: true }
+        return { label: 'Continuer', ok: pres.genre === 'femme' || pres.genre === 'homme', go: suivant }
       case 'figurine':
         return { label: 'Continuer', ok: lecture?.etat !== 'lit', go: suivant }
       case 'anniv':
@@ -810,51 +799,25 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
 
           {step === 'qui' && (
             <div className="flex flex-1 flex-col">
-              <div className="mt-4"><Titre avant="Qui " mot="es-tu" apres=" ?" /></div>
-              <p className="ob-sous mt-2 text-center">Ton style et ton âge, pour te préparer un personnage qui te ressemble.</p>
-              {/* Panda parle ; le personnage, lui, se montre en grand après l'anniversaire (Elisa, 9 déc.) */}
-              <Panda humeur={pres.genre && pres.age ? 'fete' : 'heureux'}>
-                {pres.genre && pres.age ? 'Parfait ! Avec ça, je te prépare un personnage qui te ressemble.' : 'Cette étape est facultative. Tu peux la passer.'}
-              </Panda>
-              <p id="ob-genre" className="mb-2.5 mt-6 px-1 text-sous font-bold">Style du personnage</p>
-              <div className="grid grid-cols-3 gap-2.5" role="group" aria-labelledby="ob-genre">
-                {GENRES.map((g) => (
-                  <button
-                    key={g.key}
-                    type="button"
-                    className="ob-carte flex-col !gap-2 !px-1.5 !pb-2.5 !pt-3"
-                    aria-pressed={pres.genre === g.key}
-                    aria-label={g.key === 'neutre' ? 'Je préfère ne pas dire' : g.label}
-                    onClick={(e) => (select(), setLecture(null), pres.genre !== g.key && petille(e.currentTarget), setPres((p) => ({ ...p, genre: g.key })))}
-                  >
-                    <span className="flex h-[52px] items-center justify-center">
-                      {TETES[g.key].map((id, k) => (
-                        <span key={id} style={{ marginLeft: k ? -12 : 0 }}><Tete id={id} size={TETES[g.key].length > 1 ? 42 : 52} /></span>
-                      ))}
-                    </span>
-                    {pres.genre === g.key && <span className="ob-selection-coche anim-pop" aria-hidden="true"><Check size={12} strokeWidth={3} /></span>}
-                    <span className="text-[14px] leading-[17px]">{g.key === 'neutre' ? 'Je préfère ne pas dire' : g.label}</span>
-                  </button>
-                ))}
-              </div>
-              <p id="ob-age" className="mb-2.5 mt-6 px-1 text-sous font-bold">Ton âge</p>
-              <div className="ob-ages grid grid-cols-5 gap-1.5" role="group" aria-labelledby="ob-age">
-                {AGES.map((g) => {
-                  const id = PAR_AGE[pres.genre ?? 'neutre'][g.key]
+              <div className="mt-4"><Titre avant="Tu " mot="es" /></div>
+              <p className="ob-sous mt-2 text-center">Choisis simplement ton profil pour continuer.</p>
+              <div role="group" aria-label="Ton profil" className="mx-auto my-auto flex w-full max-w-[340px] flex-col gap-3.5 py-5">
+                {(['femme', 'homme'] as const).map((genre) => {
+                  const actif = pres.genre === genre
                   return (
-                    <button
-                      key={g.key}
-                      type="button"
-                      className="ob-carte flex-col !justify-end !gap-1.5 !px-0.5 !pb-2 !pt-2"
-                      aria-pressed={pres.age === g.key}
-                      aria-label={g.label}
-                      onClick={(e) => (select(), setLecture(null), pres.age !== g.key && petille(e.currentTarget), setPres((p) => ({ ...p, age: g.key, cheveux: p.cheveux && cheveuxPossibles({ ...p, age: g.key }).some((c) => c.key === p.cheveux) ? p.cheveux : undefined })))}
-                    >
-                      <span className="ob-age-image flex h-[74px] w-full items-end justify-center">
-                        <img key={id} src={`./art/persos/${id}.webp`} alt="" draggable={false} className="ob-age-perso block w-auto select-none" style={{ height: `${TAILLE_AGE[g.key] * 74}px` }} />
+                    <button key={genre} type="button" aria-pressed={actif}
+                      className="ob-puce presse flex h-[68px] w-full items-center !justify-between !rounded-[24px] !px-6 !text-[20px]"
+                      onClick={() => {
+                        select()
+                        if (!actif) {
+                          setPres({ genre })
+                          setLecture(null)
+                        }
+                      }}>
+                      {genre === 'femme' ? 'Femme' : 'Homme'}
+                      <span aria-hidden="true" className={`grid h-7 w-7 place-items-center rounded-full ${actif ? 'bg-[#5B3CC4] text-white' : 'border border-white/40'}`}>
+                        {actif && <Check size={15} strokeWidth={3} />}
                       </span>
-                      {pres.age === g.key && <span className="ob-selection-coche anim-pop" aria-hidden="true"><Check size={12} strokeWidth={3} /></span>}
-                      <span className="text-[12px] leading-4">{AGE_COURT[g.key]}</span>
                     </button>
                   )
                 })}
@@ -1268,11 +1231,6 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
           <button className={`ob-cta ${pied.ok ? 'ob-cta-pret' : ''}`} disabled={!pied.ok} onClick={() => (tap(), pied.go())}>
             {pied.label} {pied.ok && !busy && !checking && <ChevronRight size={20} strokeWidth={2.8} />}
           </button>
-          {pied.passer && (
-            <button className="presse mx-auto mt-1.5 flex min-h-11 items-center px-4 text-sous font-bold text-white/80" onClick={() => (tap(), suivant())}>
-              Passer cette étape
-            </button>
-          )}
         </div>
       )}
     </div>
