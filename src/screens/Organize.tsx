@@ -868,7 +868,14 @@ function Liste({ kind, actif, raccourci, onEvenement, onModifierEvenement }: { k
   const [recette, setRecette] = useState<Recette | null>(null)
   const [toutesRecettes, setToutesRecettes] = useState(false)
   // « Depuis un lien » (Elisa, 9 déc.) : une recette, une vidéo TikTok ou Instagram → ses ingrédients
-  const [lienImport, setLienImport] = useState<{ url?: string } | null>(null)
+  const [lienImport, setLienImport] = useState<{ url?: string; fermer?: () => void } | null>(null)
+  useEffect(() => {
+    if (!tache && raccourci?.partage) setLienImport(raccourci.partage)
+  }, [raccourci, tache])
+  const fermerLienImport = () => {
+    lienImport?.fermer?.()
+    setLienImport(null)
+  }
   // la notification d'un minuteur touchée : sa recette s'ouvre, sur la préparation
   const [ongletRecette, setOngletRecette] = useState<'ingredients' | 'preparation'>('ingredients')
   useEffect(() => {
@@ -948,7 +955,7 @@ function Liste({ kind, actif, raccourci, onEvenement, onModifierEvenement }: { k
   }
   // les ingrédients d'un lien : ils arrivent l'un après l'autre, quand la feuille est redescendue
   const ajouterDepuisLien = (articles: { nom: string; qte: string }[]) => {
-    setLienImport(null)
+    fermerLienImport()
     articles.slice(0, 30).forEach((a, n) => timers.planifier(() => ajouter(ecrireArticle(a), { exact: true, discret: true }), 320 + n * 140, true))
   }
   // une recette choisie depuis la Maison (« Ce soir, on mange quoi ? ») : ses ingrédients arrivent ici, une seule fois
@@ -2075,7 +2082,7 @@ function Liste({ kind, actif, raccourci, onEvenement, onModifierEvenement }: { k
             />
           </div>
         )}
-        {actif && lienImport && <ImporterLienSheet lienDeDepart={lienImport.url} pour="courses" dejaDansLaListe={dansLaListe} onCourses={ajouterDepuisLien} onClose={() => setLienImport(null)} />}
+        {actif && lienImport && <ImporterLienSheet key={lienImport.url ?? "saisie"} lienDeDepart={lienImport.url} pour="courses" dejaDansLaListe={dansLaListe} onCourses={ajouterDepuisLien} onClose={fermerLienImport} />}
         {actif && recette && <RecetteSheet key={recette.id} recette={recette} ongletInitial={ongletRecette} onClose={() => (setRecette(null), setOngletRecette('ingredients'))} onAjouter={(a) => ajouterRecette(recette, a)} onAjouterUn={(nom) => ajouter(ecrireArticle({ nom, qte: '' }), { exact: true, discret: true })} dejaDansLaListe={dansLaListe} />}
       </AuDessus>
     </>
@@ -2104,7 +2111,7 @@ export default function Organize() {
   useDemandeOrganiser((d) => {
     choisirSegment(d.seg)
     setRaccourciTaches(d.seg === 'tache' ? d : undefined)
-    setRaccourciCourses(d.seg === 'course' && (d.recette || d.ajouter) ? d : undefined)
+    setRaccourciCourses(d.seg === 'course' && (d.recette || d.ajouter || d.partage) ? d : undefined)
     if (d.seg === 'agenda') setVue('liste')
     const e = d.evt ? state.events.find((x) => x.id === d.evt) : undefined
     if (e) {

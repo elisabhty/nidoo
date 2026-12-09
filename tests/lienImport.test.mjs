@@ -33,3 +33,29 @@ test('les ingrédients, comme dans la liste : quantités, doublons, cuillères',
   assert.equal(souciDe(new Error('page')), 'page')
   assert.equal(souciDe(new Error('Failed to fetch')), 'reseau')
 })
+
+test('partage Android et raccourci iOS : URL, texte ou titre encodés', async () => {
+  const { lienPartage, extrairePartage } = await loadTs('src/lib/lienImport.ts')
+  const url = 'https://vm.tiktok.com/ZNabc123/?a=1&b=2'
+  assert.equal(lienPartage(new URLSearchParams({ shared_url: url, shared_text: 'https://example.com' })), url)
+  assert.equal(lienPartage(new URLSearchParams({ shared_text: 'Regarde cette recette ' + url + ' !' })), url)
+  assert.equal(lienPartage(new URLSearchParams({ shared_title: 'https://www.example.com/produit' })), 'https://www.example.com/produit')
+  assert.equal(lienPartage(new URLSearchParams({ shared_url: 'javascript:alert(1)' })), null)
+  assert.equal(lienPartage(new URLSearchParams({ shared_url: 'https://user:password@example.com/' })), null)
+  assert.equal(lienPartage(new URLSearchParams({ shared_text: 'Aucun lien' })), null)
+  const p = new URLSearchParams({ invite: 'ABC', maj: '123', shared_url: url, shared_text: 'x' })
+  assert.deepEqual(extrairePartage(new URL('https://elisabhty.github.io/nidoo/?' + p + '#auth')), {url, chemin: '/nidoo/?invite=ABC&maj=123#auth'})
+  assert.equal(extrairePartage(new URL('https://elisabhty.github.io/nidoo/?invite=ABC')), null)
+})
+
+test('le manifeste partage vers la racine de Nidoo sur GitHub Pages', async () => {
+  const { readFile } = await import('node:fs/promises')
+  const manifest = JSON.parse(await readFile(new URL('../public/manifest.webmanifest', import.meta.url), 'utf8'))
+  const adresse = 'https://elisabhty.github.io/nidoo/manifest.webmanifest'
+  assert.equal(new URL(manifest.share_target.action, adresse).href, 'https://elisabhty.github.io/nidoo/')
+  assert.equal(new URL(manifest.scope, adresse).href, 'https://elisabhty.github.io/nidoo/')
+  assert.equal(manifest.share_target.method, 'GET')
+  assert.deepEqual(manifest.share_target.params, {title:'shared_title', text:'shared_text', url:'shared_url'})
+  assert.ok(manifest.icons.some(i => i.sizes === '192x192'))
+  assert.ok(manifest.icons.some(i => i.sizes === '512x512'))
+})

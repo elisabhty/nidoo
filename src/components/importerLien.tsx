@@ -55,7 +55,10 @@ export function ImporterLienSheet({
   const vivant = useRef(true)
   const demande = useRef(0)
   const champ = useRef<HTMLInputElement>(null)
-  useEffect(() => () => void (vivant.current = false), [])
+  useEffect(() => {
+    vivant.current = true
+    return () => { vivant.current = false; demande.current++ }
+  }, [])
   const lien = lienDans(texte)
 
   const lire = async (brut?: string) => {
@@ -94,7 +97,9 @@ export function ImporterLienSheet({
 
   // un lien donné en ouvrant (collé dans le champ des courses) : on le lit tout de suite
   useEffect(() => {
-    if (lienDeDepart) void lire(lienDeDepart)
+    if (!lienDeDepart) return
+    const t = window.setTimeout(() => void lire(lienDeDepart), 0)
+    return () => window.clearTimeout(t)
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
   // pendant la lecture : ce qu'on fait, en trois temps
   useEffect(() => {

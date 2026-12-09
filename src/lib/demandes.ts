@@ -7,6 +7,8 @@ import type { ModeUrgences } from './urgences'
 
 export type DemandeOrganiser = {
   seg: 'agenda' | 'tache' | 'course'; evt?: string; tache?: string; recette?: string
+  /** Un lien partagé par le système, gardé jusqu'à la fermeture de sa feuille. */
+  partage?: { url: string; fermer: () => void }
   /** les ingrédients d'une recette choisie ailleurs (la carte « Ce soir, on mange quoi ? » de la Maison) : la liste
    *  de courses les ajoute elle-même, avec ses règles (un article déjà là prend sa quantité en plus) */
   ajouter?: { recette: string; articles: { nom: string; qte: string }[] }

@@ -44,7 +44,7 @@ import { HEURE_QUESTION, reglerRituel, rituelActif } from '../lib/rituels'
 import { demanderNotifications, premiereNotification, reponseNotifications } from '../lib/notifications'
 import { Capacitor } from '@capacitor/core'
 
-type Open = null | 'profil' | 'maison' | 'plus' | 'compte' | 'ajouter' | 'widgets' | 'catalogue' | 'anniversaire' | 'invitation' | 'demandes' | 'numero' | 'gestion' | 'contacts' | 'confidentialite' | 'notifications' | 'rappels' | 'apropos'
+type Open = null | 'profil' | 'maison' | 'plus' | 'compte' | 'ajouter' | 'widgets' | 'catalogue' | 'anniversaire' | 'invitation' | 'demandes' | 'numero' | 'gestion' | 'contacts' | 'confidentialite' | 'notifications' | 'rappels' | 'apropos' | 'partagerLien'
 /** Le style de la maison, tel qu'on le choisit (Mes maisons › Personnalisation). */
 // le même nom que sur les cartes du choix (« Le Refuge », pas « Chalet »)
 const STYLE_MAISON = Object.fromEntries(HOUSES.map((h) => [h.key, h.label])) as Record<HouseType, string>
@@ -387,6 +387,7 @@ export default function Family({ onGuide }: { onGuide: () => void }) {
         </GroupeReglages>
         <GroupeReglages titre="Aide et informations">
           <Row icon={<CircleHelp size={17} strokeWidth={2.4} />} tint="#F58B5C" label="Comment ça marche" onClick={onGuide} />
+          <Row icon={<Share size={17} strokeWidth={2.4} />} tint="#7A5AE0" label="Partager un lien vers Nidoo" onClick={() => setSheet('partagerLien')} />
           <Row icon={<Info size={17} strokeWidth={2.4} />} tint="#8E8AA3" label="À propos de NIDOO" onClick={() => setSheet('apropos')} last />
         </GroupeReglages>
         {api.mode === 'local' && (
@@ -520,6 +521,31 @@ export default function Family({ onGuide }: { onGuide: () => void }) {
       {sheet === 'notifications' && <NotificationsSheet onClose={() => setSheet(null)} />}
       {sheet === 'rappels' && <RappelsEvenementsSheet onClose={() => setSheet(null)} />}
       {sheet === 'apropos' && <AProposSheet onClose={() => setSheet(null)} />}
+      {sheet === 'partagerLien' && (
+        <Sheet title="Partager vers Nidoo" onClose={() => setSheet(null)}>
+          <div className="space-y-4 pb-5">
+            <div className="groupe p-4">
+              <h3 className="font-bold text-encre">Sur Android</h3>
+              <p className="mt-1 text-sous text-brume">Installe Nidoo depuis un navigateur compatible (Chrome, par exemple). Dans TikTok, Instagram ou ton navigateur, touche Partager puis Nidoo.</p>
+              <p className="mt-2 text-note text-brume">Si Nidoo n’apparaît pas, vérifie que l’application web est bien installée et à jour.</p>
+            </div>
+            <div className="groupe p-4">
+              <h3 className="font-bold text-encre">Sur iPhone ou iPad</h3>
+              <p className="mt-1 text-sous text-brume">Crée un raccourci « Nidoo » dans l’app Raccourcis, et active Afficher dans la feuille de partage (URL et Texte).</p>
+              <ol className="mt-3 list-decimal space-y-2 pl-5 text-sous text-encre">
+                <li>Ajoute l’action « Encoder l’URL » avec l’entrée du raccourci.</li>
+                <li>Ajoute une action « URL » contenant cette adresse, suivie du résultat encodé :
+                  <span className="mt-1 block break-all rounded-xl bg-doux p-2 text-note select-all">https://elisabhty.github.io/nidoo/?shared_text=</span>
+                </li>
+                <li>Ajoute « Ouvrir les URL ».</li>
+              </ol>
+              <p className="mt-3 text-note text-brume">Le raccourci ouvre Nidoo dans le navigateur. Tu peux aussi copier le lien, puis toucher Organiser › Courses › Un lien › Coller.</p>
+            </div>
+            <p className="px-1 text-note text-brume">Vérifie les ingrédients ou les cadeaux proposés avant de les ajouter.</p>
+          </div>
+        </Sheet>
+      )}
+
       {sheet === 'gestion' && (
         <Sheet title="Gestion du compte" onClose={fermerCompte}>
           <div className="groupe carte-evt">
