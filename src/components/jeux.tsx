@@ -1,3 +1,4 @@
+import { ChifoumiGame } from './ChifoumiGame'
 import { AMBIANCES, GamePresentation, GameStatus, GameTile } from './gamePresentation'
 import { ListSuite, useListSuite } from './listNavigation'
 import { Check, Crown, Heart, ImagePlus, Star, X } from 'lucide-react'
@@ -114,6 +115,7 @@ export function JeuxPage({ onClose, start }: { onClose: () => void; start?: stri
   const [nouveau, setNouveau] = useState<{ k: GameKind; against?: string } | null>(null)
   const [nouvelle, setNouvelle] = useState<{ k: PartieKind; avec?: string[] } | null>(null)
   const [mot, setMot] = useState(start === 'mot')
+  const [chifoumi, setChifoumi] = useState(start === 'chifoumi')
   const [porte, setPorte] = useState(start === 'porte')
   const items: Item[] = [...state.games.map((g) => ({ t: 'g' as const, g })), ...state.parties.filter((p) => p.kind !== 'annee').map((p) => ({ t: 'p' as const, p }))].sort((a, b) =>
     (b.t === 'g' ? b.g.updated_at : b.p.updated_at).localeCompare(a.t === 'g' ? a.g.updated_at : a.p.updated_at),
@@ -245,6 +247,7 @@ export function JeuxPage({ onClose, start }: { onClose: () => void; start?: stri
     />
   )
 
+  if (chifoumi) return <ChifoumiGame onClose={() => setChifoumi(false)} />
   return (
     <>
       {!partieOuverteDepuisMaison && (
@@ -272,6 +275,7 @@ export function JeuxPage({ onClose, start }: { onClose: () => void; start?: stri
             <h2 id="titre-choisir-jeu" className="px-5 font-rond text-titre2">Choisir un jeu</h2>
             <h3 className="mx-5 mb-2 mt-3 text-sous font-extrabold text-brume">À deux</h3>
             <div className="jeux-grille mx-4">
+              <GameTile kind="chifoumi" art="stickers/panda-fete" name="Chifoumi" hint="Pierre, feuille ou ciseaux ?" badge="Solo ou duo" onClick={() => setChifoumi(true)} />
               {A_DEUX.map(tuile)}
               <PorteTuile onOpen={() => setPorte(true)} />
             </div>
