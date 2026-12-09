@@ -47,7 +47,9 @@ await essai('accueil', async () => {
   await page.locator('.ob-action-primaire').click()
   // « Le mur des moments » (et ce qui viendra) avant le prénom : on continue jusqu'au champ
   const prenom = page.getByPlaceholder('Ex. Léa, Mamie Jo…').first()
-  for (let i = 0; i < 6 && !(await prenom.isVisible().catch(() => false)); i++) {
+  for (let i = 0; i < 10 && !(await prenom.isVisible().catch(() => false)); i++) {
+    const femme = page.getByText('Femme', { exact: true }).first()
+    if (await femme.isVisible().catch(() => false)) await femme.click().catch(() => {})
     await bouton(/^Continuer/).first().click({ timeout: 4000 }).catch(() => {})
     await pause(700)
   }
@@ -61,6 +63,7 @@ await essai('accueil', async () => {
       await bouton(/Découvrir ma maison/).first().click()
       break
     }
+    if (await visible(page.getByText('Femme', { exact: true }))) await page.getByText('Femme', { exact: true }).first().click().catch(() => {})
     if (await visible(page.getByText('Passer cette étape'))) {
       await page.getByText('Passer cette étape').first().click()
       continue
