@@ -116,7 +116,7 @@ export function JeuxPage({ onClose, start }: { onClose: () => void; start?: stri
   const [nouveau, setNouveau] = useState<{ k: GameKind; against?: string } | null>(null)
   const [nouvelle, setNouvelle] = useState<{ k: PartieKind; avec?: string[] } | null>(null)
   const [mot, setMot] = useState(start === 'mot')
-  const [soiree, ouvrirSoiree] = useState<typeof jeuxSoiree[number] | undefined>(() => (start === 'soiree' ? jeuxSoiree[0] : jeuxSoiree.find(j => j.id === start)))
+  const [soiree, ouvrirSoiree] = useState<typeof jeuxSoiree[number] | undefined>(() => jeuxSoiree.find(j => j.id === start))
   const [chifoumi, setChifoumi] = useState(start === 'chifoumi')
   const [porte, setPorte] = useState(start === 'porte')
   const items: Item[] = [...state.games.map((g) => ({ t: 'g' as const, g })), ...state.parties.filter((p) => p.kind !== 'annee').map((p) => ({ t: 'p' as const, p }))].sort((a, b) =>
@@ -283,8 +283,9 @@ export function JeuxPage({ onClose, start }: { onClose: () => void; start?: stri
               <PorteTuile onOpen={() => setPorte(true)} />
             </div>
             <h3 className="mx-5 mb-2 mt-4 text-sous font-extrabold text-brume">En famille</h3>
-            {/* un seul jeu, « Jeux de soirée », avec les trois dedans, comme la maquette (Elisa, 9 déc. : « tu as coupé en 3 jeux ») */}
-            <div className="jeux-grille mx-4">{EN_FAMILLE.map(tuile)}<GameTile kind="soiree" art="stickers/panda-rire" name="Jeux de soirée" hint="Susceptible, Garde ou zappe, Tu préfères" badge="En groupe" onClick={() => { tap(); ouvrirSoiree(jeuxSoiree[0]) }} /></div>
+            <div className="jeux-grille mx-4">{EN_FAMILLE.map(tuile)}</div>
+            <h3 className="mx-5 mb-2 mt-4 text-sous font-extrabold text-brume">Jeux de soirée</h3>
+            <div className="jeux-grille mx-4">{jeuxSoiree.map(j => <GameTile key={j.id} kind={j.id} name={j.name} hint={j.hint} art={j.art} onClick={() => { tap(); ouvrirSoiree(j) }} />)}</div>
           </section>
           {group('Dans la famille', famille)}
         </Page>

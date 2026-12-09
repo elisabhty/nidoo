@@ -107,7 +107,7 @@ await essai('soiree', async () => {
   if (await tout.isVisible().catch(() => false)) await tout.click()
   else await page.getByRole('button', { name: /^Jeux/ }).first().click()
   await pause(1800)
-  const ouvrir = page.getByRole('button', { name: /Jeux de soirée/ }).first()
+  const ouvrir = page.getByRole('button', { name: /Qui est le plus susceptible/ }).first()
   await ouvrir.scrollIntoViewIfNeeded()
   await pause(600)
   await photo('s0-jeux')
