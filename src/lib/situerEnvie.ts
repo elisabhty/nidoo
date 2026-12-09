@@ -1,0 +1,49 @@
+// Retrouver un resto ou un lieu sur la carte (Elisa, 9 déc. : « le TikTok dit seulement MAMAZINI RESTAURANT PARIS,
+// sans la rue ») : on le cherche par son nom sur OpenStreetMap, avec Photon (le même service que les lieux de l'agenda),
+// et on ne garde la réponse que si elle porte bien ce nom, et que c'est un endroit où manger pour un resto (pas une
+// rue, une station ou un magasin du même nom). Sans réponse sûre : rien, l'adresse écrite reste telle quelle.
+import type { GenreLieu } from './envies'
+
+export type Situe = { adresse: string; lat: number; lon: number }
+
+const MANGER = /^(restaurant|cafe|bar|pub|fast_food|ice_cream|biergarten|food_court|bakery|pastry|confectionery|deli|chocolate|tea|coffee|wine|cheese)$/
+const PAS_UN_LIEU = ['highway', 'railway', 'place', 'boundary', 'landuse', 'building']
+const motsDe = (s: string) =>
+  s
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .replace(/\b(le|la|les|l|chez|restaurant|resto|cafe|bar|the|paris)\b/g, ' ')
+    .replace(/[^a-z0-9]+/g, '')
+
+type Photon = { features?: { properties: Record<string, string | undefined>; geometry?: { coordinates?: [number, number] } }[] }
+
+export async function situerEnvie(titre: string, adresse: string, genre: GenreLieu, attente = 6000): Promise<Situe | null> {
+  const nom = motsDe(titre)
+  if (nom.length < 3) return null
+  const ctrl = new AbortController()
+  const minuterie = window.setTimeout(() => ctrl.abort(), attente)
+  try {
+    const q = encodeURIComponent([titre, adresse].filter(Boolean).join(', '))
+    const r = await fetch(`https://photon.komoot.io/api/?q=${q}&lang=fr&limit=6&lat=46.6&lon=2.4`, { signal: ctrl.signal, credentials: 'omit', referrerPolicy: 'no-referrer' })
+    if (!r.ok) return null
+    const d = (await r.json()) as Photon
+    for (const f of d.features ?? []) {
+      const p = f.properties
+      const n = motsDe(p.name ?? '')
+      if (!n || !(n.includes(nom) || nom.includes(n))) continue
+      const cle = p.osm_key ?? ''
+      if (genre === 'resto' ? !((cle === 'amenity' || cle === 'shop') && MANGER.test(p.osm_value ?? '')) : PAS_UN_LIEU.includes(cle)) continue
+      const [lon, lat] = f.geometry?.coordinates ?? []
+      if (typeof lat !== 'number' || typeof lon !== 'number' || !Number.isFinite(lat) || !Number.isFinite(lon)) continue
+      const rue = [p.housenumber, p.street].filter(Boolean).join(' ')
+      const ville = [p.postcode, p.city ?? p.town ?? p.village].filter(Boolean).join(' ')
+      return { adresse: [rue, ville].filter(Boolean).join(', ').slice(0, 160), lat, lon }
+    }
+    return null
+  } catch {
+    return null
+  } finally {
+    window.clearTimeout(minuterie)
+  }
+}

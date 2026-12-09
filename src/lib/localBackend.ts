@@ -819,9 +819,9 @@ export function createLocalBackend(): Backend {
         const il = (j: number) => new Date(Date.now() - j * 86400000).toISOString()
         const base = { family_id: fid, note: '', photo: null, added_by: proche?.id ?? null, moment_id: null, fait_at: null }
         f.lieux = [
-          { ...base, id: uid(), genre: 'resto', titre: 'Chez Lulu, brunch du dimanche', adresse: 'Le Marais, Paris', lien: 'https://www.tiktok.com/@exemple/video/1', photo: './art/picto-repas.webp', created_at: il(2) },
-          { ...base, id: uid(), genre: 'lieu', titre: 'Le jardin des papillons', adresse: 'Parc floral, Vincennes', lien: '', note: 'Pour les petits, au printemps', photo: './art/picto-sortie.webp', created_at: il(5) },
-          { ...base, id: uid(), genre: 'resto', titre: 'La crêperie du port', adresse: 'Saint-Malo', lien: '', photo: './art/picto-repas.webp', created_at: il(30), fait_at: il(9) },
+          { ...base, id: uid(), genre: 'resto', titre: 'Chez Lulu, brunch du dimanche', adresse: 'Le Marais, Paris', lien: 'https://www.tiktok.com/@exemple/video/1', photo: './art/picto-repas.webp', created_at: il(2), aussi: [myId(f)], lat: 48.8589, lon: 2.3621 },
+          { ...base, id: uid(), genre: 'lieu', titre: 'Le jardin des papillons', adresse: 'Parc floral, Vincennes', lien: '', note: 'Pour les petits, au printemps', photo: './art/picto-sortie.webp', created_at: il(5), lat: 48.8378, lon: 2.4408 },
+          { ...base, id: uid(), genre: 'resto', titre: 'La crêperie du port', adresse: 'Saint-Malo', lien: '', photo: './art/picto-repas.webp', created_at: il(30), fait_at: il(9), verdict: 'pepite', avis: 'La galette complète, et réserver le samedi' },
         ]
         save()
       }
@@ -829,7 +829,7 @@ export function createLocalBackend(): Backend {
     },
     async ajouterEnvieLieu(fid, e) {
       const f = fam(fid)
-      const l: EnvieLieu = { ...e, id: uid(), family_id: fid, fait_at: null, created_at: new Date().toISOString() }
+      const l: EnvieLieu = { ...e, id: uid(), family_id: fid, fait_at: null, verdict: null, avis: '', aussi: [], created_at: new Date().toISOString() }
       f.lieux = [l, ...(f.lieux ?? [])]
       save()
       return l
@@ -837,6 +837,12 @@ export function createLocalBackend(): Backend {
     async modifierEnvieLieu(fid, id, patch) {
       const f = fam(fid)
       f.lieux = (f.lieux ?? []).map((x) => (x.id === id ? { ...x, ...patch } : x))
+      save()
+    },
+    async envieLieuAussi(fid, id, oui) {
+      const f = fam(fid)
+      const moi = myId(f)
+      f.lieux = (f.lieux ?? []).map((x) => (x.id === id ? { ...x, aussi: oui ? [...new Set([...(x.aussi ?? []), moi])] : (x.aussi ?? []).filter((m) => m !== moi) } : x))
       save()
     },
     async retirerEnvieLieu(fid, id) {
@@ -853,6 +859,9 @@ export function createLocalBackend(): Backend {
       const site = u.hostname.replace(/^www\./, '')
       if (/ikea|amazon|fnac|lego|decathlon|darty|boulanger|cultura|zara|etsy|shop|boutique|produit|product/i.test(url))
         return { genre: 'cadeau', titre: 'Veilleuse lapin en bois', adresse: '', prix: '29 €', image: new URL('./art/picto-cadeau.webp', location.href).href, lien: url, site }
+      if (/top|meilleur|best|selection/i.test(url))
+        return { genre: 'resto', titre: 'Kozy Bosquet', adresse: 'Paris 7e', prix: '', image: new URL('./art/picto-repas.webp', location.href).href, lien: url, site, liste: [
+          { genre: 'resto', titre: 'Kozy Bosquet', adresse: 'Paris 7e' }, { genre: 'resto', titre: 'Holybelly', adresse: 'Rue Lucien Sampaix, Paris 10e' }, { genre: 'resto', titre: 'Café Mirabelle', adresse: 'Paris 11e' } ] }
       if (/musee|parc|plage|visite|balade|expo|zoo|lieu|sortie/i.test(url))
         return { genre: 'lieu', titre: 'Expo des dinosaures', adresse: 'Grande Galerie, Paris 5e', prix: '', image: new URL('./art/picto-sortie.webp', location.href).href, lien: url, site }
       if (!/(^|\.)(tiktok|instagram)\.com$/.test(u.hostname) && !/resto|restaurant|brunch|cafe|food|pizza/i.test(url)) return { genre: 'rien', titre: '', adresse: '', prix: '', image: null, lien: url, site }
