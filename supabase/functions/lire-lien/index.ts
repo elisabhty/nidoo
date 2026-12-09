@@ -15,6 +15,7 @@
 // (120 et 6000 pour les aperçus) ; seulement http(s) vers des adresses publiques, 5 redirections, 8 s et 1,5 Mo par page ;
 // une lecture gardée 7 jours, un aperçu 30 jours.
 import { createClient } from 'jsr:@supabase/supabase-js@2'
+import { choisirProduit, imageParasite, imagesProduit, indicesVariante, photoProduitValide, preuveProduit, titreProduit } from './imagesProduit.ts'
 
 const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } })
 
@@ -156,6 +157,7 @@ function donnees(html: string): Objet[] {
       out.push(o)
       if (o['@graph']) aplatir(o['@graph'])
       if (o.mainEntity) aplatir(o.mainEntity)
+      if (o.hasVariant) aplatir(o.hasVariant)
     }
   }
   for (const m of html.matchAll(/<script[^>]+type\s*=\s*["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)) {
@@ -248,17 +250,18 @@ async function oembed(point: string, lien: URL): Promise<Objet | null> {
   }
 }
 
-async function imageEnDonnees(src: string, base: URL, max = 1_200_000): Promise<string | null> {
+async function imageEnDonnees(src: string, base: URL, max = 1_200_000, estProduit = false): Promise<string | null> {
   let u: URL | null = null
   try {
     u = lienSur(new URL(src, base).href)
   } catch {
     return null
   }
-  if (!u) return null
-  // une vignette trop lourde (1,2 Mo, 900 Ko pour un aperçu) : on s'en passe (l'appli la réduit de toute façon)
-  const r = await chercher(u, { accept: 'image/jpeg,image/png;q=0.9,image/webp;q=0.8,image/*;q=0.5', max })
+  if (!u || (estProduit && imageParasite(u))) return null
+  // une vignette : au-delà de 1,2 Mo, on s'en passe (l'appli la réduit de toute façon)
+  const r = await chercher(u, { accept: 'image/webp,image/jpeg,image/png,image/*;q=0.8', max })
   if (!r || !/^image\/(jpeg|jpg|png|webp|gif)/i.test(r.type) || r.corps.length < 200 || r.corps.length >= max) return null
+  if (estProduit && (imageParasite(r.url) || !photoProduitValide(r.corps))) return null
   let s = ''
   for (let i = 0; i < r.corps.length; i += 0x8000) s += String.fromCharCode(...r.corps.subarray(i, i + 0x8000))
   return `data:${r.type.split(';')[0].trim()};base64,${btoa(s)}`
@@ -273,7 +276,7 @@ Décide ce que la page permet :
   • "qte" : la quantité de la recette, simple (« 500 g », « 20 cl », « 3 », « 1 botte », « 2 c. à soupe ») ou "" si la page n'en dit rien. Les mesures américaines (cups, tbsp, tsp, oz, lb) deviennent des mesures françaises (g, cl, c. à soupe, c. à café).
   • N'invente rien qui ne soit pas dans la page. Pas d'ustensiles, pas d'eau du robinet. Regroupe les doublons (en additionnant les quantités quand c'est possible). Garde l'ordre de la recette.
   • Seule exception : une vidéo (ou un article) qui nomme clairement un plat sans en donner les ingrédients. Donne alors les ingrédients habituels de ce plat, sans quantités, et mets "devine" à true. Sinon "devine" vaut false.
-- "wishlist" si la page présente un objet à acheter ou à offrir (un produit, une idée cadeau). Dans "cadeaux", le ou les produits : "nom" clair et court (marque et modèle si on les connaît), "prix" en euros comme « 29,99 € », ou "".
+- "wishlist" si la page présente un objet à acheter ou à offrir (un produit, une idée cadeau). Dans "cadeaux", le ou les produits : "nom" clair et court (marque et modèle si on les connaît, coloris seulement si confirmé ; retire les suffixes de boutique et répétitions comme « chaussures unisexe »), "prix" en euros comme « 29,99 € », ou "" si absent ou incertain.
 - "rien" sinon (ou si la page est vide, bloquée, ou demande de se connecter).
 
 "titre" : le nom de la recette ou du produit, court (60 caractères au plus), en français si possible, sans hashtag ni émoji.`
@@ -381,48 +384,67 @@ async function lire(lien: URL, prefere: Pour): Promise<Resultat | { erreur: stri
   const m = metas(html)
   const ld = donnees(html)
   const recette = ld.find((o) => estDeType(o, 'Recipe'))
-  const produit = ld.find((o) => estDeType(o, 'Product'))
+  const variantes = indicesVariante(lien, ici)
+  const produits = ld.filter((o) => estDeType(o, 'Product'))
+  const produit = choisirProduit(produits, variantes)
+  const produitConfirme = !!produit && (!variantes.length || preuveProduit(produit, variantes) > 0)
   // TikTok : ses données dans la page ; YouTube : son oEmbed ; sinon celui de noembed.com, qui les relaie
   const tt = tiktok ? videoTiktok(html, idTiktok(ici)) : null
   let vid = youtube ? await oembed('https://www.youtube.com/oembed', lien) : null
   if (!vid && ((tiktok && !tt?.desc) || youtube || instagram || !html)) vid = await oembed('https://noembed.com/embed', lien)
 
-  const titrePage = propre(recette?.name, 120) || propre(produit?.name, 120) || m.get('og:title') || m.get('twitter:title') || propre(html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1], 120) || propre(vid?.title, 120)
+  const titrePage = propre(recette?.name, 120) || propre(produitConfirme ? produit?.name : undefined, 120) || m.get('og:title') || m.get('twitter:title') || propre(html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1], 120) || propre(vid?.title, 120)
   const description = m.get('og:description') || m.get('description') || m.get('twitter:description') || ''
   const legende = tiktok ? propre(tt?.desc, 3000) || propre(vid?.title, 3000) : youtube ? descriptionYoutube(html) : ''
   const ingredients = Array.isArray(recette?.recipeIngredient) ? (recette!.recipeIngredient as unknown[]).map((x) => propre(x, 160)).filter(Boolean).slice(0, 60) : []
   const offre = produit ? [produit.offers].flat()[0] as Objet | undefined : undefined
-  const prixProduit = prixLisible(offre?.price ?? offre?.lowPrice ?? m.get('product:price:amount') ?? m.get('og:price:amount'), offre?.priceCurrency ?? m.get('product:price:currency') ?? m.get('og:price:currency'))
+  const prixProduit = variantes.length && !produitConfirme ? '' : prixLisible(offre?.price ?? offre?.lowPrice ?? m.get('product:price:amount') ?? m.get('og:price:amount'), offre?.priceCurrency ?? m.get('product:price:currency') ?? m.get('og:price:currency'))
   const imageSrc = imageDe(recette?.image) || imageDe(produit?.image) || tt?.image || m.get('og:image') || m.get('og:image:url') || m.get('twitter:image') || propre(vid?.thumbnail_url, 2000)
+  // Les vidéos et les recettes conservent leurs vignettes ; pour les produits, une variante non confirmée
+  // reste sans photo plutôt que d'afficher le logo ou le mauvais coloris.
+  const ficheProduit = !recette && !tiktok && !youtube && !instagram
+  const candidates = ficheProduit ? imagesProduit(html, ici, produits, [m.get('og:image'), m.get('og:image:url'), m.get('twitter:image')].filter((x): x is string => !!x), variantes) : []
+  const imageProduit = async () => {
+    // Les trois meilleures photos, en parallèle : vitesse bornée, priorité conservée, aucun choix inventé par l'IA.
+    const photos = await Promise.all(candidates.slice(0, 3).map(c => imageEnDonnees(c.url, ici, 1_200_000, true)))
+    return photos.find(p => !!p) ?? null
+  }
+  const contexteVariante = variantes.map(v => {
+    const pos = html.toLowerCase().indexOf(v.valeur.toLowerCase())
+    return pos < 0 ? '' : texteVisible(html.slice(Math.max(0, pos - 400), pos + 700), 700)
+  }).filter(Boolean).join('\n').slice(0, 1500)
 
   if (!titrePage && !description && !legende && !ingredients.length && !html) return { erreur: 'page' }
 
   const contexte = [
     `Site : ${hote}`,
     titrePage && `Titre : ${titrePage}`,
+    variantes.length && `Variante demandée : ${variantes.map(v => v.valeur).join(', ')}. Ne pas inventer le coloris ni le prix ; privilégie les données du style demandé.`,
+    contexteVariante && `Contexte de la variante : ${contexteVariante}`,
     (tt?.nom || vid?.author_name) && `Auteur : ${propre(tt?.nom || vid?.author_name, 80)}`,
     description && `Description : ${propre(description, 1500)}`,
     legende && `Légende de la vidéo :\n${legende}`,
     ingredients.length && `Ingrédients (donnés par le site) :\n${ingredients.map((i) => `- ${i}`).join('\n')}`,
     recette?.recipeYield && `Portions : ${propre([recette.recipeYield].flat()[0], 60)}`,
-    produit && `Produit (donné par le site) : ${propre(produit.name, 160)}${prixProduit ? ` — ${prixProduit}` : ''}`,
+    produitConfirme && produit && `Produit (donné par le site) : ${propre(produit.name, 160)}${prixProduit ? ` — ${prixProduit}` : ''}`,
     !ingredients.length && html && `Texte de la page (extrait) :\n${texteVisible(html)}`,
   ]
     .filter(Boolean)
     .join('\n\n')
     .slice(0, 14000)
 
-  const [ia, image] = await Promise.all([demanderGemini(contexte, prefere), imageSrc ? imageEnDonnees(imageSrc, ici) : Promise.resolve(null)])
-  const base = { site: hote, lien: ici.href, image }
+  const [ia, image] = await Promise.all([demanderGemini(contexte, prefere), ficheProduit ? imageProduit() : imageSrc ? imageEnDonnees(imageSrc, ici) : Promise.resolve(null)])
+  // Une redirection marchande peut retirer le paramètre de coloris : conserver le lien partagé qui le contient.
+  const base = { site: hote, lien: indicesVariante(lien).length ? lien.href : ici.href, image }
   if (ia && (ia.pour !== 'rien' || (!ingredients.length && !produit))) {
     // le prix donné par le site passe avant celui que l'IA a lu dans le texte
-    const cadeaux = ia.cadeaux.map((c, i) => (i === 0 && prixProduit ? { ...c, prix: prixProduit } : c))
-    return { ...base, pour: ia.pour, titre: ia.titre || titrePage, articles: ia.articles, cadeaux, via: 'ia', devine: ia.pour === 'courses' && ia.devine }
+    const cadeaux = ia.cadeaux.map((c, i) => ({ ...c, nom: titreProduit(c.nom) || c.nom, prix: i === 0 && prixProduit ? prixProduit : c.prix }))
+    return { ...base, pour: ia.pour, titre: ia.pour === 'wishlist' ? titreProduit(ia.titre || titrePage) || titrePage : ia.titre || titrePage, articles: ia.articles, cadeaux, via: 'ia', devine: ia.pour === 'courses' && ia.devine }
   }
   // sans IA : ce que la page dit d'elle-même (l'appli comprend « 200 g de farine » toute seule)
   if (ingredients.length) return { ...base, pour: 'courses', titre: propre(titrePage, 80), articles: ingredients.map((i) => ({ nom: i, qte: '' })), cadeaux: [], via: 'page' }
   if (produit || prefere === 'wishlist') {
-    const nom = propre(produit?.name, 100) || propre(titrePage, 100)
+    const nom = titreProduit(propre(produitConfirme ? produit?.name : undefined, 100) || propre(titrePage, 100))
     if (nom) return { ...base, pour: 'wishlist', titre: propre(nom, 80), articles: [], cadeaux: [{ nom, prix: prixProduit }], via: 'page' }
   }
   return { ...base, pour: 'rien', titre: propre(titrePage, 80), articles: [], cadeaux: [], via: 'page' }
@@ -556,7 +578,7 @@ Deno.serve(async (req) => {
 
   const prefere: Pour = corps.pour === 'wishlist' ? 'wishlist' : 'courses'
   // déjà lu (par un proche, ou tout à l'heure) : tout de suite, sans compter
-  const cleCache = `${prefere}|${lien.href}`
+  const cleCache = `v2|${prefere}|${lien.href}`
   const { data: garde } = await admin.from('liens_cache').select('resultat, at').eq('cle', cleCache).maybeSingle()
   if (garde && Date.now() - Date.parse(garde.at) < 7 * 86400000 && (garde.resultat as Resultat).via === 'ia') return rendre(garde.resultat)
 
