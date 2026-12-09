@@ -13,17 +13,36 @@ const ANNEAUX: { r: number; duree: number; sens: 1 | -1; decale: number; items: 
   { r: 0.61, duree: 128, sens: 1, decale: 8, items: [{ tete: 'h02', fond: '#DDF2E4' }, { picto: 'bulle' }, { tete: 'gm1', fond: '#ECE7F2' }, { picto: 'lieu' }, { picto: 'repas' }] },
 ]
 
+/** Le monde connecté (Elisa, 9 déc.) : quelques étoiles qui scintillent autour (x %, y %, délai, couleur). */
+const ETOILES: [number, number, number, string][] = [[9, 16, 0, '#B9A6F0'], [86, 11, 0.8, '#F3B98B'], [93, 47, 1.5, '#B9A6F0'], [6, 58, 2.2, '#F3B98B'], [82, 86, 0.4, '#C8B8F5'], [17, 88, 1.8, '#B9A6F0'], [57, 5, 1.1, '#F3B98B']]
+
 export function Orbite({ children }: { children: ReactNode }) {
   let rang = 0
+  let fil = 0
   return (
     <div className="ob-orbite">
       <div className="ob-orbite-scene" aria-hidden="true">
+        {ETOILES.map(([x, y, d, c], i) => (
+          <span key={i} className="ob-etoile" style={{ left: `${x}%`, top: `${y}%`, color: c, animationDelay: `${d}s`, fontSize: i % 2 ? 11 : 15 }}>✦</span>
+        ))}
         {ANNEAUX.map((a, k) => (
           <div
             key={k}
             className="ob-anneau"
             style={{ ['--r' as string]: a.r, animationDuration: `${a.duree}s`, animationDirection: a.sens > 0 ? 'normal' : 'reverse' }}
           >
+            {/* les fils : chaque proche est relié à Panda, et de petits points de lumière y circulent (un message, une
+                photo qui arrive) ; ils tournent avec l'anneau */}
+            {a.items.map((it, j) => {
+              if (!('tete' in it)) return null
+              const angle = (360 / a.items.length) * j + a.decale
+              const n = fil++
+              return (
+                <i key={`fil${j}`} className="ob-fil" style={{ transform: `rotate(${angle - 90}deg)` }}>
+                  <b className="ob-fil-point" style={{ animationDelay: `${1.2 + n * 0.85}s`, background: n % 2 ? '#F3A36B' : '#7B5BE0' }} />
+                </i>
+              )
+            })}
             {a.items.map((it, j) => {
               const angle = (360 / a.items.length) * j + a.decale
               const delai = 0.25 + rang++ * 0.07

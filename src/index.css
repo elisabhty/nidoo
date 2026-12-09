@@ -623,8 +623,22 @@ html.natif.kb-ouvert, html.natif.kb-ouvert body { background: var(--fond-clavier
 .ob-curseur { display: inline-block; width: 3px; height: 0.9em; margin-left: 3px; vertical-align: -0.08em; border-radius: 2px; background: theme('colors.teinte.DEFAULT'); }
 .ob-curseur.clignote { animation: ob-clignote 1s steps(1) infinite; }
 @keyframes ob-clignote { 50% { opacity: 0; } }
+/* le monde connecté (Elisa, 9 déc.) : un halo sous Panda, des fils vers les proches où passent des points de lumière,
+   des étoiles qui scintillent */
+.ob-orbite-scene::before { content: ''; position: absolute; left: 50%; top: 50%; width: calc(var(--S) * 0.8); height: calc(var(--S) * 0.8); transform: translate(-50%, -50%); border-radius: 50%; background: radial-gradient(circle, rgba(255, 255, 255, 0.75), rgba(255, 255, 255, 0) 66%); }
+.ob-fil { position: absolute; left: 50%; top: 50%; width: calc(var(--S) * var(--r)); height: 0; border-top: 1.5px dashed rgba(104, 64, 204, 0.22); transform-origin: 0 0; }
+.ob-fil-point { position: absolute; left: 0; top: -3px; width: 5px; height: 5px; border-radius: 50%; opacity: 0; box-shadow: 0 0 6px 1px rgba(255, 255, 255, 0.9); animation: ob-fil-passe 5.6s ease-in-out infinite; }
+@keyframes ob-fil-passe {
+  0% { opacity: 0; transform: translateX(calc(var(--S) * var(--r) - 12px)) scale(0.6); }
+  10% { opacity: 1; }
+  38% { opacity: 1; transform: translateX(calc(var(--S) * 0.17)) scale(1); }
+  44%, 100% { opacity: 0; transform: translateX(calc(var(--S) * 0.16)) scale(0.4); }
+}
+.ob-etoile { position: absolute; line-height: 1; animation: ob-scintille 2.6s ease-in-out infinite both; }
+@keyframes ob-scintille { 0%, 100% { opacity: 0.25; transform: scale(0.7) rotate(0deg); } 50% { opacity: 1; transform: scale(1.15) rotate(20deg); } }
 @media (prefers-reduced-motion: reduce) {
-  .ob-anneau, .ob-satellite-droit, .ob-satellite-pop, .ob-orbite-scene { animation: none; }
+  .ob-anneau, .ob-satellite-droit, .ob-satellite-pop, .ob-orbite-scene, .ob-etoile { animation: none; }
+  .ob-fil-point { display: none; }
   .ob-curseur { display: none; }
 }
 .ob-accueil { width: 100%; max-width: 390px; margin: auto; padding-block: 0 4px; }
