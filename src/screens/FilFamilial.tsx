@@ -845,7 +845,7 @@ function Publication({
       direLien(`Dans ta wishlist ${OCCASIONS[choix].label}`)
     } catch { direLien('Pas pu l’ajouter, réessaie', false) }
   }
-  const copierLien = async () => { if (!lien) return; try { await navigator.clipboard.writeText(lien.url); tap(); direLien('Lien copié') } catch { direLien('Ouvre le lien pour copier son adresse', false) } }
+  // « Copier le lien » est retiré (Elisa, 9 déc. : « dans le fil, mais pas copier le lien ») : le lien s'ouvre d'un toucher
   const texteAffiche = texteSansLien(mo.body ?? '', lien)
   const stickerSeul = !!mo.sticker && !mo.image_url && !mo.video_path && !mo.audio_path && !mo.body
   // rien que des émojis, publiés seuls (« ❤️ », « 😂😂 ») : un peu plus grands ; les mots, eux, sont tous à la même
@@ -1067,7 +1067,7 @@ function Publication({
       {mo.body && !sondage && !voilee && !grille && (
         <div className="px-3.5 pt-1">
           {texteAffiche && <Texte body={texteAffiche} mine={false} emojis={emojisSeuls} repli={!entiere} />}
-          {lien && <><CarteLienFil key={lien.url} lien={lien} titre={metaLien?.titre} image={vignetteLien ? mo.image_url : undefined} />{!sondage && <div className="mt-1 flex min-h-9 flex-wrap items-center gap-3">{etatLien ? <span key={etatLien.n} role="status" className={`anim-entre inline-flex min-h-9 items-center gap-1.5 text-note font-bold ${etatLien.ok ? 'text-vert-fonce' : 'text-peche-fonce'}`}>{etatLien.ok && <Check size={15} strokeWidth={3} className="anim-pop" aria-hidden="true" />}{etatLien.texte}</span> : <><button type="button" onClick={() => void copierLien()} className="presse min-h-9 text-note font-semibold text-brume">Copier le lien</button><button type="button" onClick={() => void enregistrerLien()} className="presse min-h-9 text-note font-bold text-teinte-fonce">Enregistrer dans ma wishlist</button></>}</div>}</>}
+          {lien && <><CarteLienFil key={lien.url} lien={lien} titre={metaLien?.titre} image={vignetteLien ? mo.image_url : undefined} />{!sondage && <div className="mt-1 flex min-h-9 flex-wrap items-center gap-3">{etatLien ? <span key={etatLien.n} role="status" className={`anim-entre inline-flex min-h-9 items-center gap-1.5 text-note font-bold ${etatLien.ok ? 'text-vert-fonce' : 'text-peche-fonce'}`}>{etatLien.ok && <Check size={15} strokeWidth={3} className="anim-pop" aria-hidden="true" />}{etatLien.texte}</span> : <button type="button" onClick={() => void enregistrerLien()} className="presse min-h-9 text-note font-bold text-teinte-fonce">Enregistrer dans ma wishlist</button>}</div>}</>}
         </div>
       )}
       {sondage && !mo.image_url && !mo.video_path && (
