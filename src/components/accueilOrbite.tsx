@@ -81,8 +81,8 @@ export function Orbite({ children }: { children: ReactNode }) {
 
 /** La promesse, en deux temps (la fin en violet). Courtes : deux lignes, même sur un petit iPhone. */
 const PHRASES: [string, string][] = [
-  ['Plus proches,', 'même à distance.'],
   ['Vos souvenirs,', 'au même endroit.'],
+  ['Plus proches,', 'même à distance.'],
   ['Les anniversaires,', 'jamais oubliés.'],
   ['On joue ensemble,', 'même de loin.'],
   ['Bien arrivé ?', 'Tu le sais déjà.'],

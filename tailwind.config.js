@@ -27,9 +27,8 @@ export default {
         or: '#F5B63B',
       },
       fontFamily: {
-        // Nunito partout : des lettres arrondies, comme la maison et le panda (titres 800, textes 400, boutons 700).
-        sans: ['"Nunito Variable"', 'Nunito', 'ui-rounded', '-apple-system', 'system-ui', 'sans-serif'],
-        rond: ['"Nunito Variable"', 'Nunito', 'ui-rounded', '-apple-system', 'system-ui', 'sans-serif'],
+        sans: ['"Plus Jakarta Sans Variable"', '-apple-system', 'system-ui', 'sans-serif'],
+        rond: ['"Bricolage Grotesque Variable"', '"Plus Jakarta Sans Variable"', 'system-ui', 'sans-serif'],
       },
       fontSize: {
         // Échelle typographique iOS (Dynamic Type, taille par défaut), en variables : « Grand texte » (Famille ›

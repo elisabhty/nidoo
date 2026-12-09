@@ -1,5 +1,5 @@
 import { Capacitor } from '@capacitor/core'
-import { Camera, Check, ChevronDown, ChevronLeft, ChevronRight, Copy, Heart, House as HouseIcon, Info, KeyRound, LockKeyhole, Mail, MapPin, Share, UsersRound, X } from 'lucide-react'
+import { Camera, Check, ChevronDown, ChevronLeft, ChevronRight, Copy, Heart, House as HouseIcon, Info, KeyRound, LockKeyhole, Mail, MapPin, Share, Sparkles, UsersRound, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { LettresCode, useCopie } from '../components/copie'
 import { Orbite, TitreEcrit, VISAGES } from '../components/accueilOrbite'
@@ -7,7 +7,7 @@ import House from '../components/House'
 import { PetFigure } from '../components/pet'
 import { CARACTERES, SPECIES } from '../lib/data'
 import { jouer, sonCompagnon } from '../lib/sons'
-import { Avatar } from '../components/ui'
+import { Avatar, Sheet } from '../components/ui'
 import { Character } from '../components/Character'
 import { clipPanda, PandaAnime } from '../components/clipPanda'
 import { coeurs, confettis, feuxDArtifice, petille } from '../lib/fete'
@@ -19,10 +19,10 @@ import { useStore } from '../lib/store'
 import type { HouseType } from '../lib/types'
 import { encodeLook, lookOf, randomLook } from '../lib/look'
 import { PEAUX } from '../lib/peaux'
-import { PERSOS } from '../lib/persos'
+import { PERSOS, persoOf } from '../lib/persos'
 import { persoImg } from '../lib/personnalise'
 import { photoEnJpeg, presentationDePhoto, raisonPhoto } from '../lib/photoPersonnage'
-import { AGES, cheveuxPossibles, figurinePour, GENRES, noterFigurine, type Age, type Genre, type Presentation } from '../lib/presentation'
+import { figurinePour, noterFigurine, type Presentation } from '../lib/presentation'
 import { errorText, familyLabel } from '../lib/util'
 import { ONBOARDING as T } from '../lib/textes'
 import { naissanceProfil, retenirNaissance, retenirProfil } from '../lib/naissance'
@@ -32,7 +32,7 @@ import { naissanceProfil, retenirNaissance, retenirProfil } from '../lib/naissan
 type Step = 'bonjour' | 'moments' | 'prenom' | 'qui' | 'anniv' | 'figurine' | 'choix' | 'code' | 'perso' | 'compagnon' | 'maison' | 'widget' | 'connexion' | 'invite'
 
 const CODE_LEN = 6
-const NAME_MAX = 40
+const NAME_MAX = 32
 const normaliserCode = (valeur: string) => valeur.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, CODE_LEN)
 
 const PANDA = (humeur: string) => `./art/stickers/panda-${humeur}.webp`
@@ -45,17 +45,7 @@ const ART = {
 }
 
 /** Des idées de nom pour la maison (un toucher remplit le champ). */
-const IDEES_NOMS = (prenom: string) => ['Notre petit cocon', 'Le nid douillet', prenom ? `La tribu de ${prenom}` : 'La tribu', 'La maison du bonheur']
-
-// « Qui es-tu ? » : une tête par réponse, et pour chaque âge une figurine du bon genre (elles changent avec lui)
-const TETES: Record<Genre, string[]> = { femme: ['f03'], homme: ['h02'], neutre: ['f06', 'h03'] }
-const PAR_AGE: Record<Genre, Record<Age, string>> = {
-  femme: { enfant: 'fi1', ado: 'fa1', jeune: 'f01', adulte: 'f03', senior: 'gf1' },
-  homme: { enfant: 'gi1', ado: 'ga1', jeune: 'h01', adulte: 'h02', senior: 'gm1' },
-  neutre: { enfant: 'fi3', ado: 'ga2', jeune: 'f06', adulte: 'h03', senior: 'gf2' },
-}
-const TAILLE_AGE: Record<Age, number> = { enfant: 0.74, ado: 0.88, jeune: 1, adulte: 1, senior: 0.97 }
-const AGE_COURT: Record<Age, string> = { enfant: 'Moins de 12 ans', ado: '12 à 17 ans', jeune: '18 à 34 ans', adulte: '35 à 59 ans', senior: '60 ans et plus' }
+const IDEES_NOMS = (prenom: string) => ['Notre petit cocon', 'Le nid douillet', prenom.trim() ? `La tribu de ${prenom.trim()}`.slice(0, NAME_MAX) : 'Notre refuge']
 
 /** Une tête de personnage, recadrée dans la figurine entière. */
 function Tete({ id, size = 34 }: { id: string; size?: number }) {
@@ -84,7 +74,7 @@ function PandaCoucou() {
     <button
       type="button"
       data-calme
-      aria-label="Caresser Panda"
+      aria-label="Caresser Mochi"
       onClick={(e) => {
         tap()
         coeurs(e.currentTarget, 9)
@@ -365,7 +355,7 @@ function Panda({ humeur = 'heureux', children, visuel }: { humeur?: string; chil
       {visuel ?? (
         <button
           type="button"
-          data-calme aria-label="Caresser Panda"
+          data-calme aria-label="Caresser Mochi"
           className="shrink-0"
           onClick={(e) => {
             tap()
@@ -451,11 +441,13 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
   const [pres, setPres] = useState<Presentation>({})
   // ton personnage à partir d'une photo : la photo (réduite) le temps de la lecture, puis ce que Panda en dit
   const [lecture, setLecture] = useState<{ etat: 'lit' | 'ok' | 'erreur'; photo?: string; msg?: string } | null>(null)
+  const [galerieOuverte, setGalerieOuverte] = useState(false)
   const champPhoto = useRef<HTMLInputElement>(null)
   const lirePhoto = async (f: File | undefined) => {
     if (!f || lecture?.etat === 'lit') return
     let photo = ''
     try {
+      setLecture({ etat: 'lit' })
       photo = await photoEnJpeg(f)
       setLecture({ etat: 'lit', photo })
       const l = await api.lirePhoto(photo)
@@ -508,7 +500,6 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
     // le mur des moments, juste après : les souvenirs, leurs réactions et ses Panda
     for (const m of SOUVENIRS) new Image().src = m.photo
     for (const v of VISAGES) new Image().src = visage(v)
-    for (const id of new Set(Object.values(TETES).flat())) new Image().src = `./art/persos/${id}.webp`
   }, [])
   // …et les figurines qui ressemblent le plus à ce qu'on vient de dire
   useEffect(() => {
@@ -554,7 +545,7 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
     const apresQui = flow.includes('qui') ? flow.indexOf(s) > flow.indexOf('qui') : s === 'perso'
     if (apresQui && cle !== '{}' && propose.current !== cle) {
       propose.current = cle
-      const f = proposition(pres)
+      const f = proposition({ age: 'adulte', ...pres })
       if (f) setAvatar((v) => encodeLook({ ...lookOf(v), k: f.k, a: f.a, q: f.q, x: f.x, p: 0 }))
     }
     setSubmitError('')
@@ -663,7 +654,7 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
   const validerMaison = () => {
     if (busy) return
     setNameError('')
-    if (!family.trim()) return setNameError(T.create.empty_name)
+    if (family.trim().length < 2) return setNameError('Choisis un nom d’au moins deux caractères.')
     if (nameTooLong) return setNameError(T.create.name_too_long)
     if (onCancel) void create()
     else suivant()
@@ -676,7 +667,7 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
   const prenom = name.trim()
   const header = step !== 'bonjour' && step !== 'invite'
   const pastel = step === 'bonjour' || step === 'connexion'
-  const pied = ((): { label: string; ok: boolean; go: () => void; passer?: boolean } | null => {
+  const pied = ((): { label: string; ok: boolean; go: () => void } | null => {
     switch (step) {
       case 'moments':
       case 'widget':
@@ -684,7 +675,7 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
       case 'prenom':
         return { label: 'Continuer', ok: !!prenom, go: suivant }
       case 'qui':
-        return { label: 'Continuer', ok: !!pres.genre && !!pres.age, go: suivant, passer: true }
+        return { label: 'Continuer', ok: pres.genre === 'femme' || pres.genre === 'homme', go: suivant }
       case 'figurine':
         return { label: 'Continuer', ok: lecture?.etat !== 'lit', go: suivant }
       case 'anniv':
@@ -703,7 +694,7 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
       case 'compagnon':
         return { label: `Accueillir ${nomCompagnon} gratuitement`, ok: true, go: suivant }
       case 'maison':
-        return { label: busy ? T.create.loading : onCancel ? T.create.submit : 'Continuer', ok: !busy && !!family.trim() && !nameTooLong, go: validerMaison }
+        return { label: busy ? T.create.loading : onCancel ? T.create.submit : 'Continuer', ok: !busy && family.trim().length >= 2 && !nameTooLong, go: validerMaison }
       default:
         return null
     }
@@ -808,51 +799,25 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
 
           {step === 'qui' && (
             <div className="flex flex-1 flex-col">
-              <div className="mt-4"><Titre avant="Qui " mot="es-tu" apres=" ?" /></div>
-              <p className="ob-sous mt-2 text-center">Ton style et ton âge, pour te préparer un personnage qui te ressemble.</p>
-              {/* Panda parle ; le personnage, lui, se montre en grand après l'anniversaire (Elisa, 9 déc.) */}
-              <Panda humeur={pres.genre && pres.age ? 'fete' : 'heureux'}>
-                {pres.genre && pres.age ? 'Parfait ! Avec ça, je te prépare un personnage qui te ressemble.' : 'Cette étape est facultative. Tu peux la passer.'}
-              </Panda>
-              <p id="ob-genre" className="mb-2.5 mt-6 px-1 text-sous font-bold">Style du personnage</p>
-              <div className="grid grid-cols-3 gap-2.5" role="group" aria-labelledby="ob-genre">
-                {GENRES.map((g) => (
-                  <button
-                    key={g.key}
-                    type="button"
-                    className="ob-carte flex-col !gap-2 !px-1.5 !pb-2.5 !pt-3"
-                    aria-pressed={pres.genre === g.key}
-                    aria-label={g.key === 'neutre' ? 'Je préfère ne pas dire' : g.label}
-                    onClick={(e) => (select(), setLecture(null), pres.genre !== g.key && petille(e.currentTarget), setPres((p) => ({ ...p, genre: g.key })))}
-                  >
-                    <span className="flex h-[52px] items-center justify-center">
-                      {TETES[g.key].map((id, k) => (
-                        <span key={id} style={{ marginLeft: k ? -12 : 0 }}><Tete id={id} size={TETES[g.key].length > 1 ? 42 : 52} /></span>
-                      ))}
-                    </span>
-                    {pres.genre === g.key && <span className="ob-selection-coche anim-pop" aria-hidden="true"><Check size={12} strokeWidth={3} /></span>}
-                    <span className="text-[14px] leading-[17px]">{g.key === 'neutre' ? 'Je préfère ne pas dire' : g.label}</span>
-                  </button>
-                ))}
-              </div>
-              <p id="ob-age" className="mb-2.5 mt-6 px-1 text-sous font-bold">Ton âge</p>
-              <div className="ob-ages grid grid-cols-5 gap-1.5" role="group" aria-labelledby="ob-age">
-                {AGES.map((g) => {
-                  const id = PAR_AGE[pres.genre ?? 'neutre'][g.key]
+              <div className="mt-4"><Titre avant="Tu " mot="es" /></div>
+              <p className="ob-sous mt-2 text-center">Choisis simplement ton profil pour continuer.</p>
+              <div role="group" aria-label="Ton profil" className="mx-auto my-auto flex w-full max-w-[340px] flex-col gap-3.5 py-5">
+                {(['femme', 'homme'] as const).map((genre) => {
+                  const actif = pres.genre === genre
                   return (
-                    <button
-                      key={g.key}
-                      type="button"
-                      className="ob-carte flex-col !justify-end !gap-1.5 !px-0.5 !pb-2 !pt-2"
-                      aria-pressed={pres.age === g.key}
-                      aria-label={g.label}
-                      onClick={(e) => (select(), setLecture(null), pres.age !== g.key && petille(e.currentTarget), setPres((p) => ({ ...p, age: g.key, cheveux: p.cheveux && cheveuxPossibles({ ...p, age: g.key }).some((c) => c.key === p.cheveux) ? p.cheveux : undefined })))}
-                    >
-                      <span className="ob-age-image flex h-[74px] w-full items-end justify-center">
-                        <img key={id} src={`./art/persos/${id}.webp`} alt="" draggable={false} className="ob-age-perso block w-auto select-none" style={{ height: `${TAILLE_AGE[g.key] * 74}px` }} />
+                    <button key={genre} type="button" aria-pressed={actif}
+                      className="ob-puce presse flex h-[68px] w-full items-center !justify-between !rounded-[24px] !px-6 !text-[20px]"
+                      onClick={() => {
+                        select()
+                        if (!actif) {
+                          setPres({ genre })
+                          setLecture(null)
+                        }
+                      }}>
+                      {genre === 'femme' ? 'Femme' : 'Homme'}
+                      <span aria-hidden="true" className={`grid h-7 w-7 place-items-center rounded-full ${actif ? 'bg-[#5B3CC4] text-white' : 'border border-white/40'}`}>
+                        {actif && <Check size={15} strokeWidth={3} />}
                       </span>
-                      {pres.age === g.key && <span className="ob-selection-coche anim-pop" aria-hidden="true"><Check size={12} strokeWidth={3} /></span>}
-                      <span className="text-[12px] leading-4">{AGE_COURT[g.key]}</span>
                     </button>
                   )
                 })}
@@ -934,10 +899,34 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
               <button type="button" className="ob-photo-perso presse mt-5" disabled={lecture?.etat === 'lit'} aria-busy={lecture?.etat === 'lit'} onClick={() => (tap(), champPhoto.current?.click())}>
                 <span className="ob-photo-perso-rond" aria-hidden="true"><Camera size={22} strokeWidth={2.3} /></span>
                 <span className="min-w-0 flex-1 text-left">
-                  <span className="block text-[15.5px] font-extrabold leading-5">{lecture?.etat === 'lit' ? 'Panda regarde ta photo…' : lecture?.etat === 'ok' ? 'Essayer une autre photo' : 'À partir d’une photo de toi'}</span>
-                  <span className="mt-0.5 block text-[12.5px] font-semibold leading-4 text-white/75">Panda choisit le personnage qui te ressemble. Ta photo n’est pas gardée.</span>
+                  <span className="block text-[15.5px] font-extrabold leading-5">{lecture?.etat === 'lit' ? 'Mochi regarde ta photo…' : lecture?.etat === 'ok' ? 'Essayer une autre photo' : 'À partir d’une photo de toi'}</span>
+                  <span className="mt-0.5 block text-[12.5px] font-semibold leading-4 text-white/75">Mochi choisit le personnage qui te ressemble. Ta photo n’est pas gardée.</span>
                 </span>
               </button>
+              <button type="button" disabled={lecture?.etat === 'lit'} className="presse mx-auto mt-2 inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 text-[13px] font-bold" onClick={() => (select(), setGalerieOuverte(true))}>
+                <Sparkles size={14} className="text-[#F6B93B]" />Choisir parmi les personnages
+              </button>
+              {galerieOuverte && (
+                <Sheet title="Choisis ton personnage" onClose={() => setGalerieOuverte(false)}>
+                  <div className="grid grid-cols-3 gap-2 p-1">
+                    {PERSOS.map((perso, index) => {
+                      const actif = persoOf(lookOf(avatar)).id === perso.id
+                      return (
+                        <button key={perso.id} type="button" aria-pressed={actif} className={`presse relative min-w-0 rounded-2xl p-2 text-encre ${actif ? 'bg-[#EFE9FD] ring-2 ring-teinte' : 'bg-white shadow-sm'}`} onClick={() => {
+                          select()
+                          setAvatar(encodeLook({ ...lookOf(avatar), k: index + 1, a: perso.a, p: 0, q: 0, x: 0 }))
+                          setLecture(null)
+                          setGalerieOuverte(false)
+                        }}>
+                          {actif && <Check size={16} className="absolute right-2 top-2 text-teinte" />}
+                          <img src={persoImg(perso, 0)} alt="" loading="lazy" className="mx-auto h-24 object-contain" />
+                          <span className="block text-xs font-bold">{perso.label}</span>
+                        </button>
+                      )
+                    })}
+                  </div>
+                </Sheet>
+              )}
               <input ref={champPhoto} type="file" accept="image/*" hidden onChange={(e) => (void lirePhoto(e.target.files?.[0]), (e.target.value = ''))} />
             </div>
           )}
@@ -1066,7 +1055,7 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
               {/* la maison telle qu'elle sera : le décor choisi, et son nom sur l'écriteau, à mesure qu'on l'écrit */}
               <div className="relative mt-4 overflow-hidden rounded-[24px] bg-white p-1 shadow-[0_5px_0_rgba(36,16,110,0.3)]">
                 <div key={houseType} className="maison-hop overflow-hidden rounded-[20px]">
-                  <House type={houseType} items={[]} phase="jour" ratio={16 / 7.5} pet={{species: compagnon, name: nomCompagnon, love: 0, outfit: null, bed: null, adopted_at: new Date().toISOString()}} />
+                  <House type={houseType} items={[]} phase="jour" className="h-[154px] w-full sm:h-[184px]" ratio={16 / 7.5} pet={{species: compagnon, name: nomCompagnon, love: 0, outfit: null, bed: null, adopted_at: new Date().toISOString()}} />
                 </div>
               </div>
               {/* la plaque de la porte (maquette « Nommer le nid », 9 déc.) : le nom s'y grave à mesure qu'on l'écrit ;
@@ -1087,7 +1076,7 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
                 enterKeyHint="done"
                 className={`ob-champ ${nameError || nameTooLong ? '!shadow-[0_0_0_3px_#FF8A80,0_4px_0_3px_rgba(36,16,110,0.28)]' : ''}`}
                 placeholder={T.create.placeholder}
-                maxLength={NAME_MAX + 20}
+                maxLength={NAME_MAX}
                 value={family}
                 aria-invalid={!!nameError || nameTooLong}
                 aria-describedby={nameError || nameTooLong || family.length > NAME_MAX - 10 ? 'nom-maison-aide' : undefined}
@@ -1107,9 +1096,9 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
                   {nameError || (nameTooLong ? T.create.name_too_long : `${family.trim().length}/${NAME_MAX}`)}
                 </p>
               ) : (
-                <div className="no-bar -mx-5 mt-2.5 flex gap-2 overflow-x-auto px-5" role="group" aria-label="Des idées de nom">
+                <div className="mt-2 flex flex-wrap gap-1.5" role="group" aria-label="Des idées de nom">
                   {IDEES_NOMS(prenom).map((idee) => (
-                    <button key={idee} type="button" className="ob-puce !min-h-[38px] shrink-0 !px-3.5 !text-[14px]" aria-pressed={family === idee} onClick={(e) => (select(), family !== idee && petille(e.currentTarget), setFamily(idee))}>
+                    <button key={idee} type="button" className="ob-puce !min-h-[34px] max-w-full !whitespace-normal break-words !px-3 !text-[12px]" aria-pressed={family === idee} onClick={(e) => (select(), family !== idee && petille(e.currentTarget), setFamily(idee))}>
                       {idee}
                     </button>
                   ))}
@@ -1237,16 +1226,11 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
       </div>
 
       {pied && (
-        <div className="shrink-0 px-5 pt-2" style={{ paddingBottom: 'calc(var(--sab) + 16px)' }}>
+        <div className="shrink-0 px-5 pt-2" style={{ paddingBottom: step === 'maison' ? 'max(1.25rem, env(safe-area-inset-bottom))' : 'calc(var(--sab) + 16px)' }}>
           {submitError && <p role="alert" className="mb-2 text-sous font-bold text-[#FFD0CC]">{submitError}</p>}
           <button className={`ob-cta ${pied.ok ? 'ob-cta-pret' : ''}`} disabled={!pied.ok} onClick={() => (tap(), pied.go())}>
             {pied.label} {pied.ok && !busy && !checking && <ChevronRight size={20} strokeWidth={2.8} />}
           </button>
-          {pied.passer && (
-            <button className="presse mx-auto mt-1.5 flex min-h-11 items-center px-4 text-sous font-bold text-white/80" onClick={() => (tap(), suivant())}>
-              Passer cette étape
-            </button>
-          )}
         </div>
       )}
     </div>
