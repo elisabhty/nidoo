@@ -102,7 +102,7 @@ function PandaCoucou() {
  *  haut, qui partage et les proches qui réagissent en bas (les têtes de l'appli, des rôles et pas des prénoms). On
  *  feuillette d'un toucher ou d'un glissé ; l'album avance aussi tout seul. */
 const SOUVENIRS: { photo: string; lieu: string; quand: string; qui: [string, string]; statut: string; reactions: [string, string][] }[] = [
-  { photo: './art/moments/souvenirs/souvenir-1.webp', lieu: 'Sortie en bateau', quand: 'Il y a 10 min', qui: ['f03', 'Maman'], statut: 'Le vent dans les cheveux ⛵', reactions: [['gf1', 'emo-amoureux'], ['gi1', 'coeur']] },
+  { photo: './art/moments/souvenirs/souvenir-1.webp', lieu: 'Sortie en bateau', quand: 'Il y a 10 min', qui: ['f03', 'Maman'], statut: 'Cap sur l’île ⛵', reactions: [['gf1', 'emo-amoureux'], ['gi1', 'coeur']] },
   { photo: './art/moments/souvenirs/souvenir-2.webp', lieu: 'À la maison', quand: 'Hier', qui: ['h02', 'Papa'], statut: 'Concours de grimaces 😜', reactions: [['f03', 'emo-mdr'], ['gm1', 'coeur']] },
   { photo: './art/moments/souvenirs/souvenir-3.webp', lieu: 'Chez Mamie', quand: 'Dimanche', qui: ['gf1', 'Mamie'], statut: 'Soirée pyjamas 🎄', reactions: [['h02', 'coeur'], ['fi1', 'emo-amoureux'], ['gi1', 'emo-mdr']] },
 ]
