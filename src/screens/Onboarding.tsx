@@ -241,13 +241,13 @@ function CompagnonAElever() {
           onClick={(e) => {
             tap()
             coeurs(e.currentTarget, 7)
-            sauter(e.currentTarget.querySelector('img'))
+            sauter(e.currentTarget.firstElementChild)
           }}
         >
-          <img src="./art/pet-lapin-corps.webp" alt="" draggable={false} />
+          <span className="block"><PetFigure pet={{ species: 'lapin', outfit: 'habit:noeud' }} yeux="cligne" className="w-full" /></span>
         </button>
         <img className="ob-salon-etoile" src="./art/picto-etoile.webp" alt="" aria-hidden="true" draggable={false} />
-        <img className="ob-salon-coeur" src="./art/reaction-amour.webp" alt="" aria-hidden="true" draggable={false} />
+        <Heart className="ob-salon-coeur" size={52} strokeWidth={0} fill="#FF5C86" aria-hidden="true" />
       </div>
       <ul className="mx-auto mt-4 flex gap-2" aria-label="Ce qu'on fait pour lui">
         {SOINS.map(([art, nom], i) => (
