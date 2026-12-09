@@ -27,7 +27,7 @@ import { naissanceProfil, retenirNaissance, retenirProfil } from '../lib/naissan
 
 /* L’accueil vérifie l’invitation avant de demander un profil.
    Depuis Famille, le choix de maison ouvre un parcours plus court. */
-type Step = 'bonjour' | 'moments' | 'prenom' | 'qui' | 'anniv' | 'choix' | 'code' | 'perso' | 'compagnon' | 'maison' | 'connexion' | 'invite'
+type Step = 'bonjour' | 'moments' | 'animal' | 'prenom' | 'qui' | 'anniv' | 'choix' | 'code' | 'perso' | 'compagnon' | 'maison' | 'connexion' | 'invite'
 
 const CODE_LEN = 6
 const NAME_MAX = 40
@@ -198,6 +198,69 @@ function MurDesMoments() {
   )
 }
 
+/** « Élevez votre compagnon » (Elisa, 9 déc. : « mettre aussi la partie où on va s'occuper d'un animal ») : un petit
+ *  salon, le compagnon sur son tapis, sa gamelle et sa balle ; les proches se relaient dans la bulle (« Tu as nourri
+ *  Mochi ? »). On le caresse : des cœurs et un petit saut. */
+const MOTS_COMPAGNON: { tete: string; texte: string }[] = [
+  { tete: 'gf1', texte: 'Tu as nourri Mochi ? ❤️' },
+  { tete: 'gi1', texte: 'Je l’ai fait jouer à la balle !' },
+  { tete: 'h02', texte: 'Il dort sur son coussin 😴' },
+]
+const SOINS: [string, string][] = [['shop-gamelle', 'Nourrir'], ['jeu-balle', 'Jouer'], ['lit-coussin', 'Dormir']]
+function CompagnonAElever() {
+  const [mot, setMot] = useState(0)
+  useEffect(() => {
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
+    const t = window.setInterval(() => setMot((m) => (m + 1) % MOTS_COMPAGNON.length), 2800)
+    return () => window.clearInterval(t)
+  }, [])
+  const m = MOTS_COMPAGNON[mot]
+  return (
+    <main className="flex flex-1 flex-col pb-2">
+      <Titre avant="Un " mot="compagnon" apres=" à élever ensemble" />
+      <p className="ob-sous mx-auto mt-2 max-w-[330px] text-center">Chacun son tour, il grandit avec votre famille</p>
+      <div className="ob-salon mx-auto mt-5">
+        <div className="ob-salon-piece" aria-hidden="true">
+          <img className="ob-salon-plante" src="./art/deco-fleurs.webp" alt="" draggable={false} />
+          <span className="ob-salon-fenetre" />
+          <span className="ob-salon-tapis" />
+          <img className="ob-salon-coussin" src="./art/lit-coussin.webp" alt="" draggable={false} />
+          <img className="ob-salon-gamelle" src="./art/shop-gamelle.webp" alt="" draggable={false} />
+          <img className="ob-salon-balle" src="./art/jeu-balle.webp" alt="" draggable={false} />
+        </div>
+        {/* les proches se relaient */}
+        <p key={mot} className="ob-salon-bulle" aria-live="polite">
+          <Tete id={m.tete} size={26} />
+          <span>{m.texte}</span>
+        </p>
+        <button
+          type="button"
+          data-calme
+          aria-label="Caresser Mochi"
+          className="ob-salon-compagnon"
+          onClick={(e) => {
+            tap()
+            coeurs(e.currentTarget, 7)
+            sauter(e.currentTarget.querySelector('img'))
+          }}
+        >
+          <img src="./art/pet-lapin-corps.webp" alt="" draggable={false} />
+        </button>
+        <img className="ob-salon-etoile" src="./art/picto-etoile.webp" alt="" aria-hidden="true" draggable={false} />
+        <img className="ob-salon-coeur" src="./art/reaction-amour.webp" alt="" aria-hidden="true" draggable={false} />
+      </div>
+      <ul className="mx-auto mt-4 flex gap-2" aria-label="Ce qu'on fait pour lui">
+        {SOINS.map(([art, nom], i) => (
+          <li key={nom} className="ob-soin" style={{ animationDelay: `${0.35 + i * 0.08}s` }}>
+            <img src={`./art/${art}.webp`} alt="" aria-hidden="true" draggable={false} />
+            {nom}
+          </li>
+        ))}
+      </ul>
+    </main>
+  )
+}
+
 /** Ce que dit Panda quand on le caresse. */
 const CHATOUILLES = ['Hihi, ça chatouille !', 'Encore une caresse ? 🥰', 'Je suis tout doux, hein ?', 'On fait une super équipe !']
 
@@ -338,10 +401,10 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
 
   const flow = useMemo<Step[]>(() => {
     if (onCancel) return rejoint ? ['choix', 'code', 'perso'] : ['choix', 'perso', 'compagnon', 'maison']
-    // créer sa maison : d'abord ce qu'on y vit (le mur des moments), avant de se présenter
-    return rejoint ? ['bonjour', 'code', 'prenom', 'qui', 'anniv', 'connexion'] : ['bonjour', 'moments', 'prenom', 'qui', 'anniv', 'compagnon', 'maison', 'connexion']
+    // créer sa maison : d'abord ce qu'on y vit (le mur des moments, puis le compagnon à élever), avant de se présenter
+    return rejoint ? ['bonjour', 'code', 'prenom', 'qui', 'anniv', 'connexion'] : ['bonjour', 'moments', 'animal', 'prenom', 'qui', 'anniv', 'compagnon', 'maison', 'connexion']
   }, [onCancel, rejoint])
-  const etapes: Step[] = flow.filter((s) => s !== 'bonjour' && s !== 'moments')
+  const etapes: Step[] = flow.filter((s) => s !== 'bonjour' && s !== 'moments' && s !== 'animal')
   const rang = etapes.indexOf(step) + 1
   const aller = (s: Step, enArriere = false) => {
     setRetour(enArriere)
@@ -468,6 +531,7 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
   const pied = ((): { label: string; ok: boolean; go: () => void; passer?: boolean } | null => {
     switch (step) {
       case 'moments':
+      case 'animal':
         return { label: 'Continuer', ok: true, go: suivant }
       case 'prenom':
         return { label: 'Continuer', ok: !!prenom, go: suivant }
@@ -561,6 +625,7 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
           )}
 
           {step === 'moments' && <MurDesMoments />}
+          {step === 'animal' && <CompagnonAElever />}
 
           {step === 'prenom' && (
             <form className="flex flex-1 flex-col" noValidate onSubmit={(e) => (e.preventDefault(), prenom && suivant())}>
