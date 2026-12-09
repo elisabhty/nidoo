@@ -27,7 +27,7 @@ import { naissanceProfil, retenirNaissance, retenirProfil } from '../lib/naissan
 
 /* L’accueil vérifie l’invitation avant de demander un profil.
    Depuis Famille, le choix de maison ouvre un parcours plus court. */
-type Step = 'bonjour' | 'moments' | 'animal' | 'prenom' | 'qui' | 'anniv' | 'choix' | 'code' | 'perso' | 'compagnon' | 'maison' | 'connexion' | 'invite'
+type Step = 'bonjour' | 'moments' | 'prenom' | 'qui' | 'anniv' | 'choix' | 'code' | 'perso' | 'compagnon' | 'maison' | 'connexion' | 'invite'
 
 const CODE_LEN = 6
 const NAME_MAX = 40
@@ -97,8 +97,42 @@ function PandaCoucou() {
 
 // dans l'ordre d'Elisa (6 déc.) : le cœur avec les mains, la petite fille qui tire la langue, celle qui révise, le café,
 // l'ado entre ses parents, Noël, puis les autres au hasard
-const PHOTOS_PROCHES = [1, 2, 3, 4, 5, 6, 7, 8, 9]
-const photoProche = (n: number) => `./art/moments/proches/famille-${n}.webp`
+/** Nos souvenirs (Elisa, 9 déc., sur la maquette « Partagez sans pression » : « mettre quand même des photos ») : ses
+ *  photos en polaroïds empilés, l'étiquette « nos souvenirs » et des réactions en feutrine autour. La pile se rebat
+ *  toute seule (ou d'un toucher, avec des cœurs). Pas de prénom ni de phrase qui laisserait croire que ces familles
+ *  utilisent l'appli. */
+const SOUVENIRS = [1, 2, 3].map((n) => `./art/moments/souvenirs/souvenir-${n}.webp`)
+const DECO_SOUVENIRS = ['soleil', 'emo-amoureux', 'coeur', 'pouce', 'etoile']
+function Souvenirs() {
+  const [premier, setPremier] = useState(0)
+  const suivant = () => setPremier((p) => (p + 1) % SOUVENIRS.length)
+  useEffect(() => {
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
+    const t = window.setTimeout(suivant, 3600)
+    return () => window.clearTimeout(t)
+  }, [premier])
+  return (
+    <div className="ob-souvenirs">
+      <button
+        type="button"
+        data-calme
+        aria-label="Voir un autre souvenir"
+        className="ob-souvenirs-pile"
+        onClick={(e) => (tap(), coeurs(e.currentTarget, 5), suivant())}
+      >
+        {SOUVENIRS.map((src, i) => (
+          <span key={src} className="ob-polaroid" data-rang={(i - premier + SOUVENIRS.length) % SOUVENIRS.length}>
+            <img src={src} alt="" draggable={false} />
+          </span>
+        ))}
+      </button>
+      <span className="ob-souvenirs-etiquette" aria-hidden="true">nos souvenirs</span>
+      {DECO_SOUVENIRS.map((d, i) => (
+        <img key={d} src={`./art/stickers/${d}.webp`} alt="" aria-hidden="true" draggable={false} className={`ob-souvenirs-deco ob-souvenirs-${d}`} style={{ animationDelay: `${0.3 + i * 0.09}s, ${i * -0.8}s` }} />
+      ))}
+    </div>
+  )
+}
 
 /** Le mur des moments (Elisa, 6 déc. : « T'as une idée pour une social proof ? » → « Oui ») : ce qu'on vit dans la
  *  maison, en vraies scènes de l'appli, avec Panda dans chaque case. Pas de photos d'inconnus ni d'avis inventés : les
@@ -177,17 +211,7 @@ function MurDesMoments() {
     ))
   return (
     <main className="flex flex-1 flex-col pb-2">
-      {/* des photos de familles choisies par Elisa (6 déc.) : en ambiance, sans prénom ni phrase qui laisserait croire
-          qu'elles utilisent l'appli ; elles défilent doucement */}
-      <div className="ob-photos" aria-hidden="true">
-        <div className="ob-photos-defile">
-          {[...PHOTOS_PROCHES, ...PHOTOS_PROCHES].map((n, i) => (
-            <span key={i} className="ob-photo" style={{ ['--r' as string]: `${[-4, 3, -2, 4, -3, 2][i % 6]}deg` }}>
-              <img src={photoProche(n)} alt="" draggable={false} />
-            </span>
-          ))}
-        </div>
-      </div>
+      <Souvenirs />
       <Titre avant="Chaque jour, des " mot="moments" apres=" à partager" />
       <p className="ob-sous mx-auto mt-2 max-w-[330px] text-center">Toute la famille réunie, même de loin</p>
       <div className="mt-4 grid grid-cols-2 gap-3">
@@ -198,66 +222,55 @@ function MurDesMoments() {
   )
 }
 
-/** « Élevez votre compagnon » (Elisa, 9 déc. : « mettre aussi la partie où on va s'occuper d'un animal ») : un petit
- *  salon, le compagnon sur son tapis, sa gamelle et sa balle ; les proches se relaient dans la bulle (« Tu as nourri
- *  Mochi ? »). On le caresse : des cœurs et un petit saut. */
-const MOTS_COMPAGNON: { tete: string; texte: string }[] = [
-  { tete: 'gf1', texte: 'Tu as nourri Mochi ? ❤️' },
+/** Le salon du compagnon (Elisa, 9 déc. : « mettre aussi la partie où on va s'occuper d'un animal », puis « il faudrait
+ *  les fusionner ») : dans l'écran du choix, le compagnon choisi sur son tapis, sa gamelle et sa balle ; les proches se
+ *  relaient dans la bulle. On le caresse : des cœurs et un petit saut. */
+const motsCompagnon = (nom: string): { tete: string; texte: string }[] => [
+  { tete: 'gf1', texte: `Tu as nourri ${nom} ? ❤️` },
   { tete: 'gi1', texte: 'Je l’ai fait jouer à la balle !' },
-  { tete: 'h02', texte: 'Il dort sur son coussin 😴' },
+  { tete: 'h02', texte: `Chut, ${nom} fait la sieste 😴` },
 ]
-const SOINS: [string, string][] = [['shop-gamelle', 'Nourrir'], ['jeu-balle', 'Jouer'], ['lit-coussin', 'Dormir']]
-function CompagnonAElever() {
+function SalonCompagnon({ espece, nom }: { espece: string; nom: string }) {
   const [mot, setMot] = useState(0)
   useEffect(() => {
     if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
-    const t = window.setInterval(() => setMot((m) => (m + 1) % MOTS_COMPAGNON.length), 2800)
+    const t = window.setInterval(() => setMot((m) => (m + 1) % 3), 2800)
     return () => window.clearInterval(t)
   }, [])
-  const m = MOTS_COMPAGNON[mot]
+  const m = motsCompagnon(nom)[mot]
   return (
-    <main className="flex flex-1 flex-col pb-2">
-      <Titre avant="Un " mot="compagnon" apres=" à élever ensemble" />
-      <p className="ob-sous mx-auto mt-2 max-w-[330px] text-center">Chacun son tour, il grandit avec votre famille</p>
-      <div className="ob-salon mx-auto mt-5">
-        <div className="ob-salon-piece" aria-hidden="true">
-          <img className="ob-salon-plante" src="./art/deco-fleurs.webp" alt="" draggable={false} />
-          <span className="ob-salon-fenetre" />
-          <span className="ob-salon-tapis" />
-          <img className="ob-salon-coussin" src="./art/lit-coussin.webp" alt="" draggable={false} />
-          <img className="ob-salon-gamelle" src="./art/shop-gamelle.webp" alt="" draggable={false} />
-          <img className="ob-salon-balle" src="./art/jeu-balle.webp" alt="" draggable={false} />
-        </div>
-        {/* les proches se relaient */}
-        <p key={mot} className="ob-salon-bulle" aria-live="polite">
-          <Tete id={m.tete} size={26} />
-          <span>{m.texte}</span>
-        </p>
-        <button
-          type="button"
-          data-calme
-          aria-label="Caresser Mochi"
-          className="ob-salon-compagnon"
-          onClick={(e) => {
-            tap()
-            coeurs(e.currentTarget, 7)
-            sauter(e.currentTarget.firstElementChild)
-          }}
-        >
-          <span className="block"><PetFigure pet={{ species: 'lapin', outfit: 'habit:noeud' }} yeux="cligne" className="w-full" /></span>
-        </button>
-        <img className="ob-salon-etoile" src="./art/picto-etoile.webp" alt="" aria-hidden="true" draggable={false} />
-        <Heart className="ob-salon-coeur" size={52} strokeWidth={0} fill="#FF5C86" aria-hidden="true" />
+    <div className="ob-salon mx-auto mt-4">
+      <div className="ob-salon-piece" aria-hidden="true">
+        <img className="ob-salon-plante" src="./art/deco-fleurs.webp" alt="" draggable={false} />
+        <span className="ob-salon-fenetre" />
+        <span className="ob-salon-tapis" />
+        <img className="ob-salon-coussin" src="./art/lit-coussin.webp" alt="" draggable={false} />
+        <img className="ob-salon-gamelle" src="./art/shop-gamelle.webp" alt="" draggable={false} />
+        <img className="ob-salon-balle" src="./art/jeu-balle.webp" alt="" draggable={false} />
       </div>
-      <ul className="mx-auto mt-4 flex gap-2" aria-label="Ce qu'on fait pour lui">
-        {SOINS.map(([art, nom], i) => (
-          <li key={nom} className="ob-soin" style={{ animationDelay: `${0.35 + i * 0.08}s` }}>
-            <img src={`./art/${art}.webp`} alt="" aria-hidden="true" draggable={false} />
-            {nom}
-          </li>
-        ))}
-      </ul>
-    </main>
+      {/* les proches se relaient (décor : la bulle change toutes les 3 s, on ne la fait pas lire) */}
+      <p key={mot} className="ob-salon-bulle" aria-hidden="true">
+        <Tete id={m.tete} size={24} />
+        <span>{m.texte}</span>
+      </p>
+      <button
+        type="button"
+        data-calme
+        aria-label={`Caresser ${nom}`}
+        className="ob-salon-compagnon"
+        onClick={(e) => {
+          tap()
+          coeurs(e.currentTarget, 7)
+          sauter(e.currentTarget.firstElementChild)
+        }}
+      >
+        <span className="block">
+          <span key={espece} className="anim-pop block"><PetFigure pet={{ species: espece, outfit: null }} yeux="cligne" className="w-full" /></span>
+        </span>
+      </button>
+      <img className="ob-salon-etoile" src="./art/stickers/etoile.webp" alt="" aria-hidden="true" draggable={false} />
+      <img className="ob-salon-coeur" src="./art/stickers/coeur.webp" alt="" aria-hidden="true" draggable={false} />
+    </div>
   )
 }
 
@@ -371,8 +384,9 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
     // l'invitation (rejoindre) et Panda qui tend la clé (dernière étape)
     new Image().src = ART.invitation
     new Image().src = ART.cle
-    // le mur des moments, juste après : ses photos et ses Panda
-    for (const n of PHOTOS_PROCHES) new Image().src = photoProche(n)
+    // le mur des moments, juste après : les souvenirs, leurs réactions et ses Panda
+    for (const src of SOUVENIRS) new Image().src = src
+    for (const d of DECO_SOUVENIRS) new Image().src = `./art/stickers/${d}.webp`
     for (const a of ['photo', 'anniv', 'regal']) new Image().src = `./art/moments/panda-${a}.webp`
     for (const id of new Set(Object.values(TETES).flat())) new Image().src = `./art/persos/${id}.webp`
   }, [])
@@ -401,10 +415,11 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
 
   const flow = useMemo<Step[]>(() => {
     if (onCancel) return rejoint ? ['choix', 'code', 'perso'] : ['choix', 'perso', 'compagnon', 'maison']
-    // créer sa maison : d'abord ce qu'on y vit (le mur des moments, puis le compagnon à élever), avant de se présenter
-    return rejoint ? ['bonjour', 'code', 'prenom', 'qui', 'anniv', 'connexion'] : ['bonjour', 'moments', 'animal', 'prenom', 'qui', 'anniv', 'compagnon', 'maison', 'connexion']
+    // créer sa maison : d'abord ce qu'on y vit (le mur des moments), avant de se présenter ; le compagnon à élever
+    // se choisit plus loin, dans un seul écran (Elisa, 9 déc. : « on a 2 écrans sur le compagnon, il faudrait les fusionner »)
+    return rejoint ? ['bonjour', 'code', 'prenom', 'qui', 'anniv', 'connexion'] : ['bonjour', 'moments', 'prenom', 'qui', 'anniv', 'compagnon', 'maison', 'connexion']
   }, [onCancel, rejoint])
-  const etapes: Step[] = flow.filter((s) => s !== 'bonjour' && s !== 'moments' && s !== 'animal')
+  const etapes: Step[] = flow.filter((s) => s !== 'bonjour' && s !== 'moments')
   const rang = etapes.indexOf(step) + 1
   const aller = (s: Step, enArriere = false) => {
     setRetour(enArriere)
@@ -531,7 +546,6 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
   const pied = ((): { label: string; ok: boolean; go: () => void; passer?: boolean } | null => {
     switch (step) {
       case 'moments':
-      case 'animal':
         return { label: 'Continuer', ok: true, go: suivant }
       case 'prenom':
         return { label: 'Continuer', ok: !!prenom, go: suivant }
@@ -625,7 +639,6 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
           )}
 
           {step === 'moments' && <MurDesMoments />}
-          {step === 'animal' && <CompagnonAElever />}
 
           {step === 'prenom' && (
             <form className="flex flex-1 flex-col" noValidate onSubmit={(e) => (e.preventDefault(), prenom && suivant())}>
@@ -855,21 +868,19 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
 
           {step === 'compagnon' && (
             <div className="flex flex-1 flex-col">
-              <div className="mt-4"><Titre avant="Choisis votre " mot="compagnon" apres="." /></div>
-              <p className="ob-sous mt-2 text-center">Votre premier compagnon est offert à toute la famille.</p>
-              <section className="mt-4 rounded-[22px] p-3.5 text-encre" style={{ background: caractere.fond }}>
-                <div className="flex items-center gap-3">
-                  <div key={compagnon} className="anim-pop w-[92px] shrink-0"><PetFigure pet={{ species: compagnon, outfit: null }} yeux="cligne" className="w-full" /></div>
-                  <div className="min-w-0 flex-1">
-                    <h2 className="font-rond text-titre2">{nomCompagnon}</h2>
-                    <p className="mt-1 text-sous">{caractere.devise}</p>
-                    <p className="mt-1 text-note font-bold" style={{ color: caractere.encre }}>{caractere.traits.join(' · ')}</p>
-                  </div>
+              <div className="mt-2"><Titre avant="Un " mot="compagnon" apres=" à élever ensemble" /></div>
+              <p className="ob-sous mt-2 text-center">Chacun son tour, il grandit avec votre famille. Le premier est offert.</p>
+              <SalonCompagnon espece={compagnon} nom={nomCompagnon} />
+              <section className="mt-3 rounded-[22px] p-3.5 text-encre" style={{ background: caractere.fond }}>
+                <div className="flex flex-wrap items-baseline gap-x-2">
+                  <h2 className="font-rond text-titre2">{nomCompagnon}</h2>
+                  <p className="text-note font-bold" style={{ color: caractere.encre }}>{caractere.traits.join(' · ')}</p>
                 </div>
-                <label htmlFor="ob-compagnon" className="mt-3 block text-note font-semibold text-encre/75">Son prénom (facultatif)</label>
+                <p className="mt-0.5 text-sous">{caractere.devise}</p>
+                <label htmlFor="ob-compagnon" className="mt-2.5 block text-note font-semibold text-encre/75">Son prénom (facultatif)</label>
                 <input id="ob-compagnon" className="mt-1 w-full rounded-[14px] bg-white px-3 py-2.5 text-corps font-bold text-encre outline-none focus:ring-2 focus:ring-teinte" maxLength={20} autoComplete="off" placeholder={animal.prenom} value={nomsCompagnons[compagnon] ?? animal.prenom} onChange={e => setNomsCompagnons(n => ({...n,[compagnon]:e.target.value}))} />
               </section>
-              <div className="compagnon-choix mt-4" role="group" aria-label="Choisir le compagnon">
+              <div className="compagnon-choix mt-3" role="group" aria-label="Choisir le compagnon">
                 {SPECIES.map(x => (
                   <button key={x.key} type="button" aria-pressed={compagnon === x.key} onClick={() => { select(); jouer(sonCompagnon(x.key)); setCompagnon(x.key) }} className={`presse relative flex flex-col items-center rounded-[20px] bg-white p-2 text-encre ${compagnon === x.key ? 'ring-[3px] ring-[#FFC94D]' : ''}`}>
                     {compagnon === x.key && <span className="absolute right-1 top-1 grid h-5 w-5 place-items-center rounded-full bg-teinte text-white"><Check size={14} strokeWidth={3} /></span>}
@@ -878,7 +889,6 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
                   </button>
                 ))}
               </div>
-              <div className="mt-4 flex items-center justify-center gap-2 rounded-full bg-white/15 p-2 text-sous font-bold text-white"><Check size={17} /> Offert · 0 étoile</div>
             </div>
           )}
 
