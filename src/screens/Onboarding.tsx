@@ -104,9 +104,9 @@ function PandaCoucou() {
 // Carrés de portrait (x, y, côté) sur la photo ramenée à 200 × 250.
 type PortraitSouvenir = [number, number, number]
 const SOUVENIRS: { photo: string; lieu: string; quand: string; qui: string; portrait: PortraitSouvenir; statut: string; reactions: PortraitSouvenir[] }[] = [
-  { photo: './art/moments/souvenirs/souvenir-1.webp', lieu: 'Sortie en bateau', quand: 'Il y a 10 min', qui: 'Maman', portrait: [43, 102, 48], statut: 'Cap sur l’île ⛵', reactions: [[110, 42, 87]] },
-  { photo: './art/moments/souvenirs/souvenir-2.webp', lieu: 'À la maison', quand: 'Hier', qui: 'Les cousins', portrait: [105, 13, 95], statut: 'Séance grimaces 😜', reactions: [[7, 48, 67], [45, 98, 78]] },
-  { photo: './art/moments/souvenirs/souvenir-3.webp', lieu: 'Chez Mamie', quand: 'Dimanche', qui: 'Tata', portrait: [132, 111, 34], statut: 'Soirée de Noël 🎄', reactions: [[72, 112, 30], [94, 103, 27], [113, 114, 24]] },
+  { photo: './art/moments/souvenirs/souvenir-1.webp', lieu: 'Sortie en bateau', quand: 'Il y a 10 min', qui: 'Maman', portrait: [36, 100, 58], statut: 'Cap sur l’île ⛵', reactions: [[100, 44, 96]] },
+  { photo: './art/moments/souvenirs/souvenir-2.webp', lieu: 'À la maison', quand: 'Hier', qui: 'Les cousins', portrait: [98, 18, 102], statut: 'Séance grimaces 😜', reactions: [[0, 66, 74], [45, 95, 105]] },
+  { photo: './art/moments/souvenirs/souvenir-3.webp', lieu: 'Chez Mamie', quand: 'Dimanche', qui: 'Tata', portrait: [132, 112, 35], statut: 'Soirée de Noël 🎄', reactions: [[69, 116, 32], [94, 100, 31], [112, 114, 30]] },
 ]
 function cadragePortrait(photo: string, [x, y, cote]: PortraitSouvenir) {
   return {
