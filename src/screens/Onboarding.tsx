@@ -1,5 +1,5 @@
 import { Capacitor } from '@capacitor/core'
-import { Check, ChevronDown, ChevronLeft, ChevronRight, Copy, Heart, House as HouseIcon, Info, KeyRound, LockKeyhole, Mail, Share, Timer, UsersRound, X } from 'lucide-react'
+import { Check, ChevronDown, ChevronLeft, ChevronRight, Copy, Heart, House as HouseIcon, Info, KeyRound, LockKeyhole, Mail, MapPin, Share, UsersRound, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { LettresCode, useCopie } from '../components/copie'
 import { Orbite, TitreEcrit } from '../components/accueilOrbite'
@@ -9,8 +9,6 @@ import { CARACTERES, SPECIES } from '../lib/data'
 import { jouer, sonCompagnon } from '../lib/sons'
 import { Avatar } from '../components/ui'
 import { clipPanda, PandaAnime } from '../components/clipPanda'
-import { Flamme } from '../components/serie'
-import { COULEURS_MOT } from '../lib/defisFil'
 import { coeurs, confettis, feuxDArtifice, petille } from '../lib/fete'
 import { HousePicker, ProfileStep } from '../components/pickers'
 import { WidgetsSheet } from '../components/monPersonnage'
@@ -99,127 +97,78 @@ function PandaCoucou() {
 
 // dans l'ordre d'Elisa (6 déc.) : le cœur avec les mains, la petite fille qui tire la langue, celle qui révise, le café,
 // l'ado entre ses parents, Noël, puis les autres au hasard
-/** Nos souvenirs (Elisa, 9 déc., sur la maquette « Partagez sans pression » : « mettre quand même des photos ») : ses
- *  photos en polaroïds empilés, l'étiquette « nos souvenirs » et des réactions en feutrine autour. La pile se rebat
- *  toute seule (ou d'un toucher, avec des cœurs). Pas de prénom ni de phrase qui laisserait croire que ces familles
- *  utilisent l'appli. */
-const SOUVENIRS = [1, 2, 3].map((n) => `./art/moments/souvenirs/souvenir-${n}.webp`)
-const DECO_SOUVENIRS = ['soleil', 'emo-amoureux', 'coeur', 'pouce', 'etoile']
-function Souvenirs() {
-  const [premier, setPremier] = useState(0)
-  const suivant = () => setPremier((p) => (p + 1) % SOUVENIRS.length)
+/** Les moments en grand (Elisa, 9 déc. : la grille du bas et les autocollants écrasaient les photos) : ses photos en
+ *  plein format, la suivante qui dépasse sur le côté ; sur l'image, deux pastilles seulement : le lieu et l'heure en
+ *  haut, qui partage et les proches qui réagissent en bas (les têtes de l'appli, des rôles et pas des prénoms). On
+ *  feuillette d'un toucher ou d'un glissé ; l'album avance aussi tout seul. */
+const SOUVENIRS: { photo: string; lieu: string; quand: string; qui: [string, string]; statut: string; reactions: [string, string][] }[] = [
+  { photo: './art/moments/souvenirs/souvenir-1.webp', lieu: 'Sortie en bateau', quand: 'Il y a 10 min', qui: ['f03', 'Maman'], statut: 'Le vent dans les cheveux ⛵', reactions: [['gf1', 'emo-amoureux'], ['gi1', 'coeur']] },
+  { photo: './art/moments/souvenirs/souvenir-2.webp', lieu: 'À la maison', quand: 'Hier', qui: ['h02', 'Papa'], statut: 'Concours de grimaces 😜', reactions: [['f03', 'emo-mdr'], ['gm1', 'coeur']] },
+  { photo: './art/moments/souvenirs/souvenir-3.webp', lieu: 'Chez Mamie', quand: 'Dimanche', qui: ['gf1', 'Mamie'], statut: 'Soirée pyjamas 🎄', reactions: [['h02', 'coeur'], ['fi1', 'emo-amoureux'], ['gi1', 'emo-mdr']] },
+]
+const DECO_SOUVENIRS = ['emo-amoureux', 'coeur', 'emo-mdr']
+function MurDesMoments() {
+  const [ici, setIci] = useState(0)
+  const n = SOUVENIRS.length
+  const depart = useRef<number | null>(null)
+  const aller = (pas: number) => (tap(), setIci((i) => (i + pas + n) % n))
   useEffect(() => {
     if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
-    const t = window.setTimeout(suivant, 3600)
+    const t = window.setTimeout(() => setIci((i) => (i + 1) % n), 4800)
     return () => window.clearTimeout(t)
-  }, [premier])
+  }, [ici, n])
+  const m = SOUVENIRS[ici]
   return (
-    <div className="ob-souvenirs">
+    <main className="flex flex-1 flex-col pb-2">
       <button
         type="button"
         data-calme
-        aria-label="Voir un autre souvenir"
-        className="ob-souvenirs-pile"
-        onClick={(e) => (tap(), coeurs(e.currentTarget, 5), suivant())}
+        className="ob-album"
+        aria-label={`Souvenir ${ici + 1} sur ${n} : ${m.lieu}, ${m.statut}. Toucher pour voir le suivant`}
+        onPointerDown={(e) => (depart.current = e.clientX)}
+        onClick={(e) => {
+          const dx = depart.current === null ? 0 : e.clientX - depart.current
+          depart.current = null
+          aller(dx > 40 ? -1 : 1)
+        }}
       >
-        {SOUVENIRS.map((src, i) => (
-          <span key={src} className="ob-polaroid" data-rang={(i - premier + SOUVENIRS.length) % SOUVENIRS.length}>
-            <img src={src} alt="" draggable={false} />
-          </span>
-        ))}
-      </button>
-      <span className="ob-souvenirs-etiquette" aria-hidden="true">nos souvenirs</span>
-      {DECO_SOUVENIRS.map((d, i) => (
-        <img key={d} src={`./art/stickers/${d}.webp`} alt="" aria-hidden="true" draggable={false} className={`ob-souvenirs-deco ob-souvenirs-${d}`} style={{ animationDelay: `${0.3 + i * 0.09}s, ${i * -0.8}s` }} />
-      ))}
-    </div>
-  )
-}
-
-/** Le mur des moments (Elisa, 6 déc. : « T'as une idée pour une social proof ? » → « Oui ») : ce qu'on vit dans la
- *  maison, en vraies scènes de l'appli, avec Panda dans chaque case. Pas de photos d'inconnus ni d'avis inventés : les
- *  vrais avis et les vrais chiffres viendront ici quand ils existeront. */
-function MurDesMoments() {
-  const puce = 'mt-1.5 inline-flex max-w-full items-center gap-1 rounded-full bg-white/75 px-2 py-[3px] text-[12.5px] font-extrabold leading-4 text-[#4A3B6B]'
-  const cases: { titre: string; art: string; tete?: boolean; fond: string; puce: ReactNode }[] = [
-    {
-      titre: 'Le défi photo',
-      art: './art/moments/panda-photo.webp',
-      fond: '#FFE4D4',
-      puce: (
-        <span className={puce}>
-          Clic ! +3 <img src="./art/picto-etoile.webp" alt="" className="h-3.5 w-3.5" />
-        </span>
-      ),
-    },
-    { titre: 'Les anniversaires', art: './art/moments/panda-anniv.webp', fond: '#FFDCE8', puce: <span className={puce}>Mamie, dans 2 jours</span> },
-    {
-      titre: 'Le repas du soir',
-      art: './art/moments/panda-regal.webp',
-      fond: '#FFF0C2',
-      puce: (
-        <span className={puce}>
-          <Timer size={13} strokeWidth={2.6} aria-hidden="true" /> 12 min
-        </span>
-      ),
-    },
-    {
-      titre: 'Les petits mots',
-      art: './art/stickers/panda-amour.webp',
-      tete: true,
-      fond: '#ECE2FF',
-      puce: (
-        <span className={puce}>
-          <Heart size={13} strokeWidth={2.6} fill="#FF6F91" color="#FF6F91" aria-hidden="true" /> Papa pense à toi
-        </span>
-      ),
-    },
-    {
-      titre: 'Le mot mystère',
-      art: './art/stickers/panda-rire.webp',
-      tete: true,
-      fond: '#DDF3E8',
-      puce: (
-        <span className="mt-1.5 flex gap-[3px]" aria-hidden="true">
-          {'PANDA'.split('').map((l, i) => (
-            <span key={i} className="flex h-[22px] w-[22px] items-center justify-center rounded-[6px] text-[12px] font-extrabold text-white" style={{ background: COULEURS_MOT['21202'[i]], color: '21202'[i] === '0' ? '#5B5470' : '#fff' }}>
-              {l}
+        {SOUVENIRS.map((s, i) => {
+          const rang = (i - ici + n) % n
+          return (
+            <span key={s.photo} className="ob-album-photo" data-rang={rang}>
+              <img src={s.photo} alt="" draggable={false} />
+              {rang === 0 && (
+                <>
+                  <span className="ob-album-voile" />
+                  <span className="ob-album-haut">
+                    <span className="ob-verre"><MapPin size={13} strokeWidth={0} fill="#FFD166" aria-hidden="true" />{s.lieu}</span>
+                    <span className="ob-verre ob-verre-clair">{s.quand}</span>
+                  </span>
+                  <span className="ob-album-bas">
+                    <span className="flex min-w-0 items-center gap-2">
+                      <span className="relative shrink-0"><Tete id={s.qui[0]} size={40} /><i className="ob-album-present" /></span>
+                      <span className="ob-album-statut"><b>{s.qui[1]}</b>{s.statut}</span>
+                    </span>
+                    <span className="flex shrink-0 -space-x-2">
+                      {s.reactions.map(([tete, deco], k) => (
+                        <span key={k} className="ob-album-reaction" style={{ animationDelay: `${0.25 + k * 0.12}s` }}>
+                          <Tete id={tete} size={32} />
+                          <img src={`./art/stickers/${deco}.webp`} alt="" draggable={false} />
+                        </span>
+                      ))}
+                    </span>
+                  </span>
+                </>
+              )}
             </span>
-          ))}
-        </span>
-      ),
-    },
-    {
-      titre: 'La flamme du jour',
-      art: './art/stickers/panda-fete.webp',
-      tete: true,
-      fond: '#DCEBFF',
-      puce: (
-        <span className={puce}>
-          <Flamme size={14} /> 7 jours de suite
-        </span>
-      ),
-    },
-  ]
-  const colonne = (c: typeof cases, depart: number) =>
-    c.map((m, i) => (
-      <li key={m.titre} className="ob-moment" style={{ background: m.fond, ['--d' as string]: `${(depart + i * 2) * 90 + 150}ms`, ['--r' as string]: `${(depart + i) % 2 ? 1.2 : -1.2}deg` }}>
-        <span className={`ob-moment-art ${m.tete ? 'ob-moment-tete' : ''}`} aria-hidden="true">
-          <img src={m.art} alt="" draggable={false} style={{ animationDelay: `${(depart + i) * -0.7}s` }} />
-        </span>
-        <span className="block text-[15px] font-extrabold leading-[19px] text-encre">{m.titre}</span>
-        {m.puce}
-      </li>
-    ))
-  return (
-    <main className="flex flex-1 flex-col pb-2">
-      <Souvenirs />
-      <Titre avant="Chaque jour, des " mot="moments" apres=" à partager" />
-      <p className="ob-sous mx-auto mt-2 max-w-[330px] text-center">Toute la famille réunie, même de loin</p>
-      <div className="mt-4 grid grid-cols-2 gap-3">
-        <ul className="flex flex-col gap-3">{colonne(cases.filter((_, i) => i % 2 === 0), 0)}</ul>
-        <ul className="mt-6 flex flex-col gap-3">{colonne(cases.filter((_, i) => i % 2 === 1), 1)}</ul>
+          )
+        })}
+      </button>
+      <div className="mt-3 flex justify-center gap-1.5" aria-hidden="true">
+        {SOUVENIRS.map((s, i) => <i key={s.photo} className={`ob-album-point ${i === ici ? 'ici' : ''}`} />)}
       </div>
+      <div className="mt-3"><Titre avant="Chaque jour, des " mot="moments" apres=" à partager" /></div>
+      <p className="ob-sous mx-auto mt-2 max-w-[330px] text-center">Toute la famille réunie, même de loin</p>
     </main>
   )
 }
@@ -494,9 +443,8 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
     new Image().src = ART.invitation
     new Image().src = ART.cle
     // le mur des moments, juste après : les souvenirs, leurs réactions et ses Panda
-    for (const src of SOUVENIRS) new Image().src = src
+    for (const m of SOUVENIRS) new Image().src = m.photo
     for (const d of DECO_SOUVENIRS) new Image().src = `./art/stickers/${d}.webp`
-    for (const a of ['photo', 'anniv', 'regal']) new Image().src = `./art/moments/panda-${a}.webp`
     for (const id of new Set(Object.values(TETES).flat())) new Image().src = `./art/persos/${id}.webp`
   }, [])
   // …et les figurines qui ressemblent le plus à ce qu'on vient de dire

@@ -1878,45 +1878,32 @@ html.grand-texte .jeux-grille { grid-template-columns: repeat(2, minmax(0, 1fr))
   .serie-gain, .serie-phrase, .serie-ok, .serie-autre, .serie-pastille-flamme { animation: none; }
 }
 
-/* Le mur des moments (onboarding, après « Bonjour ») : des cases pastel, un peu de travers comme des photos posées,
-   Panda dans chacune ; elles arrivent l'une après l'autre et Panda flotte doucement */
-.ob-moment { list-style: none; border-radius: 22px; padding: 10px 11px 12px; color: theme('colors.encre'); box-shadow: 0 10px 22px -12px rgba(27, 10, 70, 0.55);
-  transform: rotate(var(--r, 0deg)); animation: obMomentEntre 0.5s var(--ressort) var(--d, 0ms) both; }
-.ob-moment-art { display: flex; height: 66px; align-items: flex-end; justify-content: center; margin-bottom: 6px; }
-.ob-moment-art img { max-height: 100%; max-width: 100%; object-fit: contain; filter: drop-shadow(0 6px 8px rgba(57, 38, 87, 0.18)); animation: flotteDoux 3.4s ease-in-out infinite; }
-.ob-moment-tete img { max-height: 58px; }
-@keyframes obMomentEntre { from { opacity: 0; transform: translateY(18px) scale(0.94) rotate(var(--r, 0deg)); } to { opacity: 1; transform: rotate(var(--r, 0deg)); } }
+/* les moments en grand : la photo plein format, les suivantes qui dépassent à droite ; deux pastilles sur l'image */
+.ob-album { position: relative; display: block; width: min(86%, calc(54dvh * 0.8)); aspect-ratio: 4 / 5; margin-top: 6px; text-align: left; -webkit-tap-highlight-color: transparent; touch-action: pan-y; }
+.ob-album-photo { position: absolute; inset: 0; overflow: hidden; border-radius: 30px; background: #EDE7F8; box-shadow: 0 24px 50px -20px rgba(24, 13, 66, 0.75), 0 0 0 1px rgba(255, 255, 255, 0.2);
+  transition: transform 0.6s cubic-bezier(0.34, 1.2, 0.64, 1), opacity 0.5s ease; }
+.ob-album-photo[data-rang='0'] { z-index: 3; }
+.ob-album-photo[data-rang='1'] { z-index: 2; opacity: 0.75; transform: translateX(15%) scale(0.9); }
+.ob-album-photo[data-rang='2'] { z-index: 1; opacity: 0.4; transform: translateX(26%) scale(0.8); }
+.ob-album-photo > img { display: block; width: 100%; max-width: none; height: 100%; object-fit: cover; }
+.ob-album-voile { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0, 0, 0, 0.38) 0%, transparent 22%, transparent 60%, rgba(0, 0, 0, 0.62) 100%); }
+.ob-album-haut { position: absolute; top: 12px; left: 12px; right: 12px; display: flex; align-items: center; justify-content: space-between; gap: 8px; animation: obVerre 0.45s ease-out both; }
+.ob-album-bas { position: absolute; bottom: 12px; left: 12px; right: 12px; display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; animation: obVerre 0.45s ease-out 0.1s both; }
+@keyframes obVerre { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.ob-verre { display: inline-flex; min-width: 0; align-items: center; gap: 5px; padding: 5px 11px; border-radius: 999px; background: rgba(0, 0, 0, 0.32); border: 1px solid rgba(255, 255, 255, 0.18);
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); color: #fff; font-size: 12.5px; font-weight: 800; white-space: nowrap; }
+.ob-verre-clair { flex: none; background: rgba(255, 255, 255, 0.22); font-weight: 700; }
+.ob-album-present { position: absolute; right: -1px; bottom: -1px; width: 11px; height: 11px; border-radius: 50%; background: #34D399; box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.35); }
+.ob-album-statut { min-width: 0; overflow: hidden; padding: 5px 11px 6px; border-radius: 16px 16px 16px 5px; background: rgba(255, 255, 255, 0.94); color: theme('colors.encre');
+  font-size: 13px; font-weight: 800; line-height: 1.25; white-space: nowrap; text-overflow: ellipsis; box-shadow: 0 6px 14px -6px rgba(0, 0, 0, 0.45); }
+.ob-album-statut b { display: block; color: #6E648A; font-size: 10.5px; font-weight: 800; line-height: 1.2; }
+.ob-album-reaction { position: relative; animation: ob-pop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+.ob-album-reaction img { position: absolute; right: -5px; bottom: -5px; width: 19px; height: 19px; object-fit: contain; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.35)); }
+.ob-album-point { display: block; width: 6px; height: 6px; border-radius: 99px; background: rgba(255, 255, 255, 0.35); transition: width 0.3s ease, background-color 0.3s ease; }
+.ob-album-point.ici { width: 22px; background: #fff; }
 @media (prefers-reduced-motion: reduce) {
-  .ob-moment, .ob-moment-art img { animation: none; }
-}
-/* nos souvenirs : trois polaroïds empilés qui se rebattent (data-rang 0 = devant), l'étiquette rose et des réactions
-   en feutrine autour, sur une trame de petits points */
-.ob-souvenirs { position: relative; width: min(100%, 340px); height: 238px; margin: 2px auto 10px; }
-.ob-souvenirs::before { content: ''; position: absolute; inset: 30px -6px 0; background-image: radial-gradient(rgba(255, 255, 255, 0.22) 1.4px, transparent 1.6px); background-size: 11px 11px;
-  -webkit-mask-image: radial-gradient(closest-side, #000 30%, transparent); mask-image: radial-gradient(closest-side, #000 30%, transparent); pointer-events: none; }
-.ob-souvenirs-pile { position: absolute; inset: 0; -webkit-tap-highlight-color: transparent; }
-.ob-polaroid { position: absolute; left: 50%; top: 8px; width: 150px; padding: 7px 7px 28px; border-radius: 9px; background: #fff;
-  box-shadow: 0 18px 30px -16px rgba(20, 6, 64, 0.7); transition: transform 0.7s cubic-bezier(0.34, 1.32, 0.64, 1); animation: obPolaroidEntre 0.6s cubic-bezier(0.34, 1.4, 0.64, 1) both; }
-.ob-polaroid img { display: block; width: 100%; max-width: none; aspect-ratio: 4 / 5; object-fit: cover; border-radius: 5px; background: #EDE7F8; }
-.ob-polaroid[data-rang='0'] { z-index: 3; transform: translate(-84%, 18px) rotate(-6deg); }
-.ob-polaroid[data-rang='1'] { z-index: 2; transform: translate(-12%, 0) rotate(6deg); }
-.ob-polaroid[data-rang='2'] { z-index: 1; transform: translate(-50%, -2px) rotate(-1deg) scale(0.9); }
-.ob-polaroid:nth-child(2) { animation-delay: 0.08s; }
-.ob-polaroid:nth-child(3) { animation-delay: 0.16s; }
-@keyframes obPolaroidEntre { from { opacity: 0; translate: 0 26px; } to { opacity: 1; translate: 0 0; } }
-.ob-souvenirs-etiquette { position: absolute; z-index: 4; left: 10px; top: 34px; padding: 5px 13px 6px; border-radius: 10px; background: #FF78AC; color: #fff;
-  font-size: 17px; font-weight: 800; letter-spacing: 0.01em; rotate: -8deg; box-shadow: 0 0 0 3px #fff, 0 10px 18px -10px rgba(20, 6, 64, 0.7); pointer-events: none;
-  animation: ob-pop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) 0.35s both; }
-.ob-souvenirs-deco { position: absolute; z-index: 4; pointer-events: none; filter: drop-shadow(0 6px 10px rgba(20, 6, 64, 0.35));
-  animation: ob-pop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) both, flotteDoux 3.8s ease-in-out infinite; }
-.ob-souvenirs-soleil { left: -2px; top: -8px; width: 56px; }
-.ob-souvenirs-emo-amoureux { right: 14px; top: -4px; width: 46px; }
-.ob-souvenirs-coeur { right: 60px; top: 2px; width: 30px; }
-.ob-souvenirs-pouce { right: -2px; top: 132px; width: 42px; }
-.ob-souvenirs-etoile { left: 8px; bottom: 4px; width: 36px; }
-@media (prefers-reduced-motion: reduce) {
-  .ob-polaroid, .ob-souvenirs-etiquette, .ob-souvenirs-deco { animation: none; }
-  .ob-polaroid { transition: none; }
+  .ob-album-photo, .ob-album-point { transition: none; }
+  .ob-album-haut, .ob-album-bas, .ob-album-reaction { animation: none; }
 }
 
 /* Défis : la hauteur de ce cadre est animée par DefisDuJour, sans remonter le DOM. */
