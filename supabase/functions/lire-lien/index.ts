@@ -365,7 +365,7 @@ async function demanderGemini(contexte: string, prefere: Pour): Promise<{ pour: 
 }
 
 // ───── Une recette complète (le mode « recette ») ─────
-const UNITES = ['g', 'kg', 'cl', 'ml', 'l', 'pce', 'tranche', 'gousse', 'botte', 'rouleau', 'boule', 'pot', 'cas', 'cac', '']
+const UNITES = ['g', 'kg', 'cl', 'ml', 'l', 'pce', 'tranche', 'gousse', 'botte', 'rouleau', 'boule', 'pot', 'cas', 'cac', 'aucune']
 const CONSIGNE_RECETTE = `Tu aides une famille française à garder une recette dans son application de cuisine, à partir d'une page web
 (un site de recettes, la légende d'une vidéo TikTok, Instagram ou YouTube) ou d'un texte collé à la main.
 
@@ -387,7 +387,7 @@ plat) ; false pour ce qui se sert à l'assiette (pâtes, curry, salade, soupe…
     épaisse », « Citron vert », « Huile d'olive ») ;
   • "qty" et "unit" : la quantité du texte pour "parts" personnes ; unit parmi g, kg, cl, ml, l, pce (à la pièce),
     tranche, gousse, botte, rouleau, boule, pot, cas (cuillère à soupe), cac (cuillère à café) ; les mesures
-    américaines (cups, tbsp, tsp, oz, lb) deviennent g, cl, cas ou cac ; qty 0 et unit "" si le texte n'en dit rien ;
+    américaines (cups, tbsp, tsp, oz, lb) deviennent g, cl, cas ou cac ; qty 0 et unit "aucune" si le texte n'en dit rien ;
   • "placard" : true pour ce qu'on a d'habitude chez soi (sel, poivre, huile, sucre, farine, épices, levure).
 "etapes" : 3 à 12 étapes, chacune une seule action claire, au tutoiement et à l'impératif, comme « Fais revenir
 l'oignon 5 min dans l'huile d'olive. » ou « Préchauffe le four à 180 °C. ». Chaque cuisson ou attente se dit avec
@@ -510,7 +510,7 @@ async function lireRecette(lien: URL | null, colle: string): Promise<RecetteLue 
   if (v.assez !== true) return { erreur: 'pas-assez', image: image ?? null, titre: propre(v.titre, 60) } as { erreur: string }
   const ingredients = (Array.isArray(v.ingredients) ? v.ingredients : [])
     .map((x) => x as Partial<IngredientLu>)
-    .map((i) => ({ nom: propre(i.nom, 60), qty: Math.max(0, Math.min(100000, Number(i.qty) || 0)), unit: UNITES.includes(String(i.unit)) ? String(i.unit) : '', placard: i.placard === true }))
+    .map((i) => ({ nom: propre(i.nom, 60), qty: Math.max(0, Math.min(100000, Number(i.qty) || 0)), unit: UNITES.includes(String(i.unit)) && i.unit !== 'aucune' ? String(i.unit) : '', placard: i.placard === true }))
     .filter((i) => i.nom)
     .slice(0, 40)
   const etapes = (Array.isArray(v.etapes) ? v.etapes : []).map((e) => propre(e, 400)).filter(Boolean).slice(0, 14)
