@@ -31,6 +31,8 @@ import type { ModeUrgences } from '../lib/urgences'
 import { IconeEndroit, PastilleEndroit } from './iconeEndroit'
 import { ChoixDuree, ConfidentialiteSheet, LienConfidentialite, MaPosition, PartageSheet, Tuile } from './maPosition'
 import { Avatar, Btn, Screen, Volet } from './ui'
+import { FicheEnvieSheet, useEnviesLieux } from './boiteEnvies'
+import type { EnvieLieu } from '../lib/envies'
 
 /** De la place en haut pour les têtes (le repère est accroché par sa pointe, en bas). */
 const MARGES = { top: 84, bottom: 28, left: 44, right: 44 }
@@ -291,6 +293,12 @@ export function OuEstPage({ onInviter }: { onInviter: () => void }) {
   const cadreCarte = useRef<HTMLDivElement>(null)
   // la tête choisie : sa fiche est ouverte sur la carte, et sa ligne s'éclaire dans la liste (Elisa, 2 déc. : « pratique »)
   const [choisi, setChoisi] = useState<string | null>(null)
+  // nos envies sur la carte (Elisa, 9 déc.) : les restos et sorties à faire qu'on a retrouvés sur la carte, à la demande
+  const { liste: enviesLieux } = useEnviesLieux()
+  const enviesSurCarte = (enviesLieux ?? []).filter((e) => !e.fait_at && e.lat != null && e.lon != null)
+  const [voirEnvies, setVoirEnvies] = useState(false)
+  const [ficheEnvie, setFicheEnvie] = useState<string | null>(null)
+  const envieOuverte = enviesSurCarte.find((e) => e.id === ficheEnvie)
   const viser = (id: string) => setFocus((f) => ({ id, n: (f?.n ?? 0) + 1 }))
   /** Touché dans la liste : la carte va vers lui et sa fiche s'ouvre ; si la carte est sortie de l'écran, la page
    *  remonte d'abord jusqu'à elle. Retouché : sa fiche se ferme (la carte remontre tout le monde). */
@@ -427,6 +435,8 @@ export function OuEstPage({ onInviter }: { onInviter: () => void }) {
           focus={focus}
           hauteur={!points.length && !state.endroits.length ? HAUTEUR_CARTE_VIDE : HAUTEUR_CARTE}
           endroits={state.endroits}
+          envies={voirEnvies ? enviesSurCarte : undefined}
+          onEnvie={setFicheEnvie}
           cherche={occupe}
           onMoi={moi ? () => { viser(state.me.id); void partager(false) } : undefined}
           choisi={choisi}
@@ -434,6 +444,17 @@ export function OuEstPage({ onInviter }: { onInviter: () => void }) {
           onEnRoute={autres.length > 0 ? () => setEnRoute(true) : undefined}
         />
       </div>
+
+      {/* nos envies sur la carte : un interrupteur sous la carte, seulement s'il y en a de retrouvées */}
+      {enviesSurCarte.length > 0 && (
+        <div className="mx-4 mt-3 flex">
+          <button type="button" aria-pressed={voirEnvies} onClick={() => { tap(); setVoirEnvies((v) => !v) }} className={`presse flex min-h-10 items-center gap-2 rounded-full pl-1.5 pr-3.5 text-note font-bold shadow-carte ${voirEnvies ? 'bg-teinte text-white' : 'bg-carte text-encre'}`}>
+            <span className="flex h-7 w-7 items-center justify-center rounded-full bg-white/90"><img src="./art/picto-repas.webp" alt="" className="h-5 w-5" /></span>
+            {voirEnvies ? 'Nos envies sur la carte' : 'Voir nos envies sur la carte'} <span className="tabular-nums opacity-80">{enviesSurCarte.length}</span>
+          </button>
+        </div>
+      )}
+      {envieOuverte && <FicheEnvieSheet lieu={envieOuverte} onClose={() => setFicheEnvie(null)} />}
 
       {/* mon partage, juste sous la carte, et seulement là (Elisa, 3 déc. : plus de « Ma position » en bas, qui
           faisait doublon) : je ne partage pas, l'invitation à le faire ; je partage, où il en est (touché : le régler
@@ -866,6 +887,8 @@ function EtiquetteEndroit({ nom }: { nom: string }) {
 }
 
 const AUCUN: readonly Endroit[] = []
+const AUCUNE_ENVIE: readonly EnvieLieu[] = []
+const mouvementReduitCarte = () => !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 type Marques = Record<string, InstanceType<typeof import('maplibre-gl').Marker>>
 /** Le zoom le plus serré pour cadrer la famille : à plat, ~800 m de large ; en 3D, ~450 m (les bâtiments se voient). */
 const ZOOM_MAX = 15
@@ -981,12 +1004,15 @@ function Aiguille() {
  *  Nos adresses y sont aussi : leur zone, et leur nom. `focus` : un membre (son id) ou une adresse (« endroit:id »).
  *  En 3D (Elisa, 26 novembre) : la carte inclinée, les bâtiments en relief, un bouton pour revenir à plat ; on peut
  *  aussi l'incliner ou la tourner à deux doigts (la boussole remet le nord en haut). */
-export function CarteFamille({ points, moi, focus, hauteur, endroits = AUCUN, onMoi, cherche = false, choisi, onChoisir, onEnRoute }: {
+export function CarteFamille({ points, moi, focus, hauteur, endroits = AUCUN, envies = AUCUNE_ENVIE, onEnvie, onMoi, cherche = false, choisi, onChoisir, onEnRoute }: {
   points: Point[]
   moi: string
   focus: { id: string; n: number } | null
   hauteur: number | string
   endroits?: readonly Endroit[]
+  /** nos envies (restos, sorties) retrouvées sur la carte : des épingles ; touchées, leur fiche */
+  envies?: readonly EnvieLieu[]
+  onEnvie?: (id: string) => void
   onMoi?: () => void
   cherche?: boolean
   /** la tête choisie (sa fiche est ouverte en bas de la carte) : elle vit dans la page, la liste s'éclaire avec elle */
@@ -1353,6 +1379,61 @@ export function CarteFamille({ points, moi, focus, hauteur, endroits = AUCUN, on
       annule = true
     }
   }, [cleLieux, prete]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // nos envies (Elisa, 9 déc. : « en balade, on ouvre la carte et on voit les TikToks gardés autour de nous ») : une
+  // épingle par resto ou sortie à faire ; touchée, sa fiche. Quand on les montre, la carte les cadre toutes.
+  const onEnvieVu = useRef(onEnvie)
+  onEnvieVu.current = onEnvie
+  const enviesCadrees = useRef(false)
+  const cleEnvies = envies.map((e) => `${e.id}:${e.lat},${e.lon}`).join('|')
+  useEffect(() => {
+    let annule = false
+    void (async () => {
+      const c = carte.current
+      if (!c || !prete) return
+      const maplibre = await import('maplibre-gl')
+      if (annule) return
+      const vieux = (c as CarteML & { _envies?: Marques })._envies ?? {}
+      const avecPoint = envies.filter((e): e is EnvieLieu & { lat: number; lon: number } => e.lat != null && e.lon != null)
+      for (const [id, mk] of Object.entries(vieux)) if (!avecPoint.some((e) => e.id === id)) mk.remove()
+      const neufs: Marques = {}
+      for (const e of avecPoint) {
+        let mk = vieux[e.id]
+        if (!mk) {
+          const el = document.createElement('button')
+          el.type = 'button'
+          el.className = 'repere-envie'
+          el.setAttribute('aria-label', e.titre)
+          // la carte place l'épingle avec son propre « transform » : la goutte tournée est à l'intérieur
+          const goutte = document.createElement('span')
+          const img = document.createElement('img')
+          img.src = `./art/${e.genre === 'resto' ? 'picto-repas' : 'picto-sortie'}.webp`
+          img.alt = ''
+          goutte.appendChild(img)
+          el.appendChild(goutte)
+          el.addEventListener('click', (ev) => {
+            ev.stopPropagation()
+            onEnvieVu.current?.(e.id)
+          })
+          mk = new maplibre.Marker({ element: el, anchor: 'bottom' }).setLngLat([e.lon, e.lat]).addTo(c)
+        } else mk.setLngLat([e.lon, e.lat])
+        neufs[e.id] = mk
+      }
+      ;(c as CarteML & { _envies?: Marques })._envies = neufs
+      if (!avecPoint.length) {
+        enviesCadrees.current = false
+        return
+      }
+      if (enviesCadrees.current) return
+      enviesCadrees.current = true
+      const lons = avecPoint.map((e) => e.lon)
+      const lats = avecPoint.map((e) => e.lat)
+      c.fitBounds([[Math.min(...lons), Math.min(...lats)], [Math.max(...lons), Math.max(...lats)]], { padding: 64, maxZoom: 14.5, duration: mouvementReduitCarte() ? 0 : 750 })
+    })()
+    return () => {
+      annule = true
+    }
+  }, [cleEnvies, prete]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // et leur zone : un disque léger, au bon rayon, sur le sol (sous les bâtiments), une fois le fond chargé
   useEffect(() => {

@@ -831,9 +831,13 @@ function Publication({
   // « + Restos », « + Sorties », « + Cadeaux » sous un lien du Fil (Elisa, 9 déc. : « la pastille intelligente ») : une
   // première idée d'après le titre et le message, sans rien demander ; la vraie lecture se fait au toucher
   const [garderLien, setGarderLien] = useState(false)
-  const universLien = lien ? devinerUnivers(metaLien?.titre, mo.body, lien.url) : null
   // « Copier le lien » est retiré (Elisa, 9 déc. : « dans le fil, mais pas copier le lien ») : le lien s'ouvre d'un toucher
-  const texteAffiche = texteSansLien(mo.body ?? '', lien)
+  const texteBrut = texteSansLien(mo.body ?? '', lien)
+  // « À tester : », « Coup de cœur : »… choisis sous le lien en publiant : une pastille de couleur au-dessus de la carte
+  // plutôt que du texte (Elisa, 9 déc.), et un indice pour ranger le lien (« À faire » : une sortie)
+  const tagLien = lien ? NOTES_LIEN.find((t) => texteBrut === t || texteBrut.startsWith(t + ' :')) : undefined
+  const texteAffiche = tagLien ? texteBrut.slice(tagLien.length).replace(/^\s*:\s*/, '') : texteBrut
+  const universLien = lien ? devinerUnivers(metaLien?.titre, texteAffiche, lien.url) ?? (tagLien === 'À faire' ? 'lieu' : tagLien === 'À tester' ? 'resto' : null) : null
   const stickerSeul = !!mo.sticker && !mo.image_url && !mo.video_path && !mo.audio_path && !mo.body
   // rien que des émojis, publiés seuls (« ❤️ », « 😂😂 ») : un peu plus grands ; les mots, eux, sont tous à la même
   // taille (Elisa, 2 déc. : « trop grands, les caractères » — un texte court s'écrivait en 22 px demi-gras)
@@ -1053,6 +1057,7 @@ function Publication({
       )}
       {mo.body && !sondage && !voilee && !grille && (
         <div className="px-3.5 pt-1">
+          {tagLien && <span className="mb-1.5 inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-note font-bold" style={{ background: COULEURS_NOTE[tagLien].fond, color: COULEURS_NOTE[tagLien].encre }}><span aria-hidden="true">{COULEURS_NOTE[tagLien].emoji}</span>{tagLien}</span>}
           {texteAffiche && <Texte body={texteAffiche} mine={false} emojis={emojisSeuls} repli={!entiere} />}
           {lien && <><CarteLienFil key={lien.url} lien={lien} titre={metaLien?.titre} image={vignetteLien ? mo.image_url : undefined} />{!sondage && <div className="mt-1 flex min-h-9 flex-wrap items-center gap-3">{etatLien ? <span key={etatLien.n} role="status" className={`anim-entre inline-flex min-h-9 items-center gap-1.5 text-note font-bold ${etatLien.ok ? 'text-vert-fonce' : 'text-peche-fonce'}`}>{etatLien.ok && <Check size={15} strokeWidth={3} className="anim-pop" aria-hidden="true" />}{etatLien.texte}</span> : <button type="button" onClick={() => { tap(); setGarderLien(true) }} className="presse inline-flex min-h-9 items-center gap-1.5 rounded-full px-3 text-note font-bold" style={{ background: UNIVERS[universLien ?? 'cadeau'].fond, color: UNIVERS[universLien ?? 'cadeau'].encre }}><Plus size={14} strokeWidth={3} aria-hidden="true" />{universLien ? UNIVERS[universLien].label : 'Nos envies'}</button>}{garderLien && <GarderEnvieSheet lien={lien.url} genre={universLien ?? undefined} momentId={mo.id} onClose={() => setGarderLien(false)} onGarde={(u) => { setGarderLien(false); direLien(u === 'cadeau' ? 'Dans ta wishlist' : u === 'resto' ? 'Dans vos restos à tester' : 'Dans vos sorties à faire') }} />}</div>}</>}
         </div>
@@ -2510,4 +2515,13 @@ function AvecMention({ texte }: { texte: string }) {
   const m = /^@(\S+(?: \S+)?)/.exec(texte)
   if (!m) return <>{texte}</>
   return <><b className="font-bold text-teinte-fonce">@{m[1].split(' ')[0]}</b>{texte.slice(1 + m[1].split(' ')[0].length)}</>
+}
+
+/** Les petits mots sous un lien (« À tester », « Coup de cœur »…), en pastille de couleur dans le Fil */
+const COULEURS_NOTE: Record<(typeof NOTES_LIEN)[number], { emoji: string; fond: string; encre: string }> = {
+  'À tester': { emoji: '✨', fond: '#EEE9FB', encre: '#5B3FB8' },
+  'Coup de cœur': { emoji: '💜', fond: '#FCEAF1', encre: '#A53F65' },
+  'Idée': { emoji: '💡', fond: '#FFF2DD', encre: '#8A5A12' },
+  'À faire': { emoji: '📍', fond: '#E2F1E4', encre: '#2F6B3F' },
+  'Inspiration': { emoji: '🪄', fond: '#E8EDFC', encre: '#3B4FA8' },
 }

@@ -426,7 +426,9 @@ export interface Backend {
   /** Les restos à tester et les lieux à faire de la famille, le plus récent d'abord. */
   enviesLieux(familyId: string): Promise<EnvieLieu[]>
   ajouterEnvieLieu(familyId: string, e: NouvelleEnvieLieu): Promise<EnvieLieu>
-  modifierEnvieLieu(familyId: string, id: string, patch: Partial<Pick<EnvieLieu, 'genre' | 'titre' | 'adresse' | 'note' | 'fait_at'>>): Promise<void>
+  modifierEnvieLieu(familyId: string, id: string, patch: Partial<Pick<EnvieLieu, 'genre' | 'titre' | 'adresse' | 'note' | 'fait_at' | 'verdict' | 'avis' | 'lat' | 'lon'>>): Promise<void>
+  /** « Moi aussi j'en ai envie » (ou plus) */
+  envieLieuAussi(familyId: string, id: string, oui: boolean): Promise<void>
   retirerEnvieLieu(familyId: string, id: string): Promise<void>
   /** Ce que dit un lien (lire-lien, mode « envie ») : un resto, un lieu, un cadeau ; son nom, son adresse, sa photo. */
   lireEnvie(url: string): Promise<EnvieLue>

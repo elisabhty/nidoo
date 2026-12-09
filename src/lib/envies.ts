@@ -16,10 +16,15 @@ export type GenreLieu = 'resto' | 'lieu'
 export type EnvieLieu = {
   id: string; family_id: string; genre: GenreLieu; titre: string; adresse: string; note: string; lien: string
   photo: string | null; added_by: string | null; moment_id: string | null; fait_at: string | null; created_at: string
+  /** Le point sur la carte (retrouvé sur OpenStreetMap), le verdict après y être allé, et les proches qui en ont envie aussi */
+  lat?: number | null; lon?: number | null; verdict?: Verdict | null; avis?: string; aussi?: string[]
 }
-export type NouvelleEnvieLieu = Pick<EnvieLieu, 'genre' | 'titre' | 'adresse' | 'note' | 'lien' | 'photo' | 'added_by' | 'moment_id'>
+export type Verdict = 'pepite' | 'sympa' | 'bof'
+export type NouvelleEnvieLieu = Pick<EnvieLieu, 'genre' | 'titre' | 'adresse' | 'note' | 'lien' | 'photo' | 'added_by' | 'moment_id'> & { lat?: number | null; lon?: number | null }
 /** Ce que dit un lien partagé : un resto, un lieu à faire, un cadeau (ou rien de précis). */
-export type EnvieLue = { genre: GenreLieu | 'cadeau' | 'rien'; titre: string; adresse: string; prix: string; image: string | null; lien: string; site: string }
+export type EnvieLue = { genre: GenreLieu | 'cadeau' | 'rien'; titre: string; adresse: string; prix: string; image: string | null; lien: string; site: string
+  /** une vidéo « top 3 » : chacune des adresses (la première comprise), sinon [] */
+  liste?: { genre: GenreLieu; titre: string; adresse: string }[] }
 export type NouvelleEnvie = Pick<Envie, 'owner_id' | 'occasion' | 'title' | 'price' | 'link' | 'photo' | 'favorite'>
 export type ReservationEnvie = { wish_id: string; family_id: string; member_id: string }
 export type Envies = { wishes: Envie[]; reservations: ReservationEnvie[] }
@@ -86,8 +91,8 @@ export const UNIVERS = {
 } as const
 export type Univers = keyof typeof UNIVERS
 
-const MOTS_RESTO = /\b(resto|restau|restaurant|brunch|café|cafe|coffee|boulangerie|pâtisserie|patisserie|pizz|burger|ramen|sushi|bistro|brasserie|bar à|cocktail|glacier|crêperie|creperie|food|street ?food|cantine|déjeuner|dîner|diner|gastro|tapas|bouchon|où manger|ou manger|miam|foodie|healthy|bao|kebab|tacos)/i
-const MOTS_LIEU = /\b(musée|musee|expo|exposition|parc|jardin|plage|balade|randonnée|rando|visite|château|chateau|week-?end|road ?trip|voyage|hôtel|hotel|spa|piscine|zoo|aquarium|cinéma|spectacle|concert|escape game|atelier|activité|activite|sortie|à faire|a faire|lieux? secrets?|pépite|pepite|vue|rooftop|marché|marche|village|île|ile|cascade|lac)/i
+const MOTS_RESTO = /\b(resto|restau|restaurant|brunch|café|cafe|coffee|boulangerie|pâtisserie|patisserie|pizz|burger|ramen|sushi|bistro|brasserie|bar à|cocktail|glacier|crêperie|creperie|food|street ?food|cantine|déjeuner|dîner|diner|gastro|tapas|bouchon|où manger|ou manger|miam|foodie|healthy|bao|kebab|tacos|trattoria|terrasse|matcha|bubble tea|italien|japonais|coréen|coreen|libanais|goûter|gouter|dim sum|pho)/i
+const MOTS_LIEU = /\b(musée|musee|expo|exposition|parc|jardin|plage|balade|randonnée|rando|visite|château|chateau|week-?end|road ?trip|voyage|hôtel|hotel|spa|piscine|zoo|aquarium|cinéma|spectacle|concert|escape game|atelier|activité|activite|sortie|à faire|a faire|lieux? secrets?|pépite|pepite|vue|rooftop|marché|marche|village|île|ile|cascade|lac|visiter|promenade|galerie|thermes|escapade|monument|céramique|ceramique|spot|parc d'attractions)/i
 const MOTS_CADEAU = /\b(cadeau|offrir|idée cadeau|wishlist|ikea|amazon|fnac|lego|decathlon|zara|etsy|sephora|nike|adidas|promo|achat|haul|unboxing|produit|€)/i
 
 /**
@@ -102,4 +107,18 @@ export function devinerUnivers(...textes: (string | null | undefined)[]): Univer
   if (MOTS_RESTO.test(t)) return 'resto'
   if (MOTS_LIEU.test(t)) return 'lieu'
   return null
+}
+
+export const VERDICTS: { cle: Verdict; emoji: string; label: string; fond: string; encre: string }[] = [
+  { cle: 'pepite', emoji: '😍', label: 'Pépite', fond: '#E2F1E4', encre: '#2F6B3F' },
+  { cle: 'sympa', emoji: '👍', label: 'Sympa', fond: '#EEE9FB', encre: '#5B3FB8' },
+  { cle: 'bof', emoji: '😐', label: 'Bof', fond: '#F1EFF4', encre: '#5F5A6E' },
+]
+/** Qui en a envie : celui qui l'a ajouté, et ceux qui ont dit « Moi aussi » */
+export const enviesDe = (x: Pick<EnvieLieu, 'added_by' | 'aussi'>): string[] => [...new Set([x.added_by, ...(x.aussi ?? [])].filter((v): v is string => !!v))]
+/** Le même endroit (pour ne pas l'ajouter deux fois) : le nom sans « le », « chez », « restaurant »… */
+export const memeNom = (a: string, b: string) => {
+  const n = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\b(le|la|les|l|chez|restaurant|resto|cafe|bar|paris)\b/g, ' ').replace(/[^a-z0-9]+/g, '')
+  const x = n(a), y = n(b)
+  return x.length >= 4 && x === y
 }

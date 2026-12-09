@@ -295,6 +295,10 @@ export function createSupabaseBackend(): Backend {
       const { error } = await sb.from('envies_lieux').update(patch).eq('family_id', fid).eq('id', id)
       if (error) throw new Error(error.message)
     },
+    async envieLieuAussi(_fid, id, oui) {
+      const { error } = await sb.rpc('envie_lieu_aussi', { p_id: id, p_oui: oui })
+      if (error) throw new Error(error.message)
+    },
     async retirerEnvieLieu(fid, id) {
       const { error } = await sb.from('envies_lieux').delete().eq('family_id', fid).eq('id', id)
       if (error) throw new Error(error.message)

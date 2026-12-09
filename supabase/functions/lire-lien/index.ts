@@ -553,7 +553,11 @@ les connaît). 60 caractères au plus, sans hashtag ni émoji.
 "adresse" : l'adresse, la rue ou le quartier écrits (« 20 rue Alibert », « Le Marais »), sinon "".
 "ville" : la ville ou la région (« Paris 10e », « Lyon », « Bretagne »), sinon "". N'invente jamais une adresse ni une
 ville qui ne sont pas écrites ou taguées.
-"prix" : pour un cadeau, son prix en euros s'il est écrit (« 29,99 € »), sinon "".`
+"prix" : pour un cadeau, son prix en euros s'il est écrit (« 29,99 € »), sinon "".
+"autres" : si la vidéo présente plusieurs restos ou lieux (un top, une sélection : « mes 3 brunchs préférés »), le
+premier va dans les champs ci-dessus et les suivants ici, dans l'ordre, chacun avec son "genre" ("resto" ou "lieu"), son
+"titre", son "adresse" et sa "ville" (mêmes règles) ; 7 au plus. Sinon []. Une page qui parle surtout d'un seul
+endroit n'a pas d'"autres" : les adresses citées en passant, ou dans des liens vers d'autres articles, ne comptent pas.`
 const SCHEMA_ENVIE = {
   type: 'OBJECT',
   properties: {
@@ -562,10 +566,18 @@ const SCHEMA_ENVIE = {
     adresse: { type: 'STRING' },
     ville: { type: 'STRING' },
     prix: { type: 'STRING' },
+    autres: {
+      type: 'ARRAY',
+      items: { type: 'OBJECT', properties: { genre: { type: 'STRING', enum: ['resto', 'lieu'] }, titre: { type: 'STRING' }, adresse: { type: 'STRING' }, ville: { type: 'STRING' } }, required: ['genre', 'titre', 'adresse', 'ville'] },
+    },
   },
-  required: ['genre', 'titre', 'adresse', 'ville', 'prix'],
+  required: ['genre', 'titre', 'adresse', 'ville', 'prix', 'autres'],
 }
-type EnvieLue = { genre: 'resto' | 'lieu' | 'cadeau' | 'rien'; titre: string; adresse: string; prix: string; image: string | null; lien: string; site: string }
+type Endroit = { genre: 'resto' | 'lieu'; titre: string; adresse: string; lat: number | null; lon: number | null }
+type EnvieLue = { genre: 'resto' | 'lieu' | 'cadeau' | 'rien'; titre: string; adresse: string; prix: string; image: string | null; lien: string; site: string; lat: number | null; lon: number | null; liste: Endroit[] }
+
+// (l'adresse exacte et le point sur la carte : retrouvés par l'appli, avec Photon, comme les lieux de l'agenda)
+const unique = (ou: string[]) => ou.filter((x, i) => ou.findIndex((y) => y.toLowerCase().includes(x.toLowerCase())) === i).join(', ')
 
 async function lireEnvie(lien: URL): Promise<EnvieLue | { erreur: string }> {
   const hote = lien.hostname.replace(/^www\./, '').toLowerCase()
@@ -607,19 +619,32 @@ async function lireEnvie(lien: URL): Promise<EnvieLue | { erreur: string }> {
   ].filter(Boolean).join('\n\n')
   const imageSrc = imageDe(etablissement?.image) || imageDe(produit?.image) || tt?.image || m.get('og:image') || m.get('og:image:url') || m.get('twitter:image') || propre(vid?.thumbnail_url, 2000)
   const [v, image] = await Promise.all([
-    geminiJson(`${CONSIGNE_ENVIE}\n\n--- LE LIEN ---\n${contexte.slice(0, 9000)}`, SCHEMA_ENVIE, 800),
+    geminiJson(`${CONSIGNE_ENVIE}\n\n--- LE LIEN ---\n${contexte.slice(0, 9000)}`, SCHEMA_ENVIE, 1600),
     imageSrc ? imageEnDonnees(imageSrc, ici) : Promise.resolve(null),
   ])
   const genre = v && ['resto', 'lieu', 'cadeau'].includes(String(v.genre)) ? (v.genre as EnvieLue['genre']) : 'rien'
-  const ou = v ? [propre(v.adresse, 100), propre(v.ville, 60)].filter(Boolean) : []
+  const premierTitre = (v && propre(v.titre, 60)) || titreProduit(propre(titre, 60)) || ''
+  const lieu = genre === 'resto' || genre === 'lieu'
+  const brut: { genre: 'resto' | 'lieu'; titre: string; adresse: string }[] = []
+  if (lieu && v) {
+    brut.push({ genre, titre: premierTitre, adresse: (unique([propre(v.adresse, 100), propre(v.ville, 60)].filter(Boolean)) || adresseSite).slice(0, 160) })
+    for (const a of (Array.isArray(v.autres) ? v.autres : []).slice(0, 7) as Objet[]) {
+      const t = propre(a.titre, 60)
+      if (t && !brut.some((b) => simple(b.titre) === simple(t))) brut.push({ genre: a.genre === 'lieu' ? 'lieu' : 'resto', titre: t, adresse: unique([propre(a.adresse, 100), propre(a.ville, 60)].filter(Boolean)).slice(0, 160) })
+    }
+  }
+  const liste: Endroit[] = brut.map((b) => ({ ...b, lat: null, lon: null }))
   return {
     genre,
-    titre: (v && propre(v.titre, 60)) || titreProduit(propre(titre, 60)) || '',
-    adresse: (genre === 'resto' || genre === 'lieu') ? (ou.filter((x, i) => ou.findIndex((y) => y.toLowerCase().includes(x.toLowerCase())) === i).join(', ') || adresseSite).slice(0, 160) : '',
+    titre: premierTitre,
+    adresse: liste[0]?.adresse ?? '',
     prix: genre === 'cadeau' ? prixSite || (v ? propre(v.prix, 30) : '') : '',
     image,
     lien: ici.href,
     site: hote,
+    lat: liste[0]?.lat ?? null,
+    lon: liste[0]?.lon ?? null,
+    liste: liste.length > 1 ? liste : [],
   }
 }
 
@@ -850,7 +875,7 @@ Deno.serve(async (req) => {
   lien.hash = ''
 
   if (corps.mode === 'envie') {
-    const cleE = `envie1|${lien.href}`
+    const cleE = `envie3|${lien.href}`
     const { data: vu } = await admin.from('liens_cache').select('resultat, at').eq('cle', cleE).maybeSingle()
     if (vu && Date.now() - Date.parse(vu.at) < 7 * 86400000) return rendre(vu.resultat)
     const [moi, tous] = await compter('lire')

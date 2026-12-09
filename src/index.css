@@ -2519,3 +2519,34 @@ html.kb-ouvert .nidoo-toasts .anim-hud, html.sans-onglets .nidoo-toasts .anim-hu
 .ob-figurine-photo { position: relative; display: block; width: 62%; aspect-ratio: 1; margin: auto; overflow: hidden; border-radius: 50%; border: 5px solid #fff; box-shadow: 0 12px 26px -10px rgba(10, 0, 50, 0.7); }
 .ob-figurine-photo img { width: 100%; height: 100%; max-width: none; object-fit: cover; }
 @media (prefers-reduced-motion: reduce) { .ob-photo-perso-lit::after { animation: none; background: rgba(255, 255, 255, 0.25); } }
+
+/* nos envies sur la carte (Elisa, 9 déc.) : une épingle blanche avec le picto du resto ou de la sortie (la carte
+   place l'épingle avec son propre transform : la goutte tournée est à l'intérieur) */
+.repere-envie {
+  display: block;
+  width: 44px;
+  height: 48px;
+  padding: 0;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  z-index: 2;
+}
+.repere-envie > span {
+  display: flex;
+  width: 38px;
+  height: 38px;
+  margin: 1px auto 0;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px 999px 999px 4px;
+  transform: rotate(-45deg);
+  background: #fff;
+  box-shadow: 0 4px 12px -2px rgba(29, 26, 43, 0.28), 0 0 0 2px rgba(112, 80, 213, 0.9);
+}
+.repere-envie img {
+  width: 26px;
+  height: 26px;
+  transform: rotate(45deg);
+  pointer-events: none;
+}
