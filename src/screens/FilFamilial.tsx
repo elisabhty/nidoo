@@ -131,7 +131,7 @@ function Fil({ onAlbum, onAlbums, raccourci }: { onAlbum: (id: string) => void; 
   const [discussion, setDiscussion] = useState<string | null>(null)
   const [chercher, setChercher] = useState(false)
   const [recherche, setRecherche] = useState('')
-  const [compose, setCompose] = useState<null | { fichier?: File; video?: File; brouillon?: Brouillon; dicter?: boolean }>(null)
+  const [compose, setCompose] = useState<null | { fichier?: File; video?: File; brouillon?: Brouillon; outil?: 'lien' | 'sticker'; dicter?: boolean }>(null)
   // les brouillons de cette personne (gardés sur ce téléphone), en haut du fil
   const [brouillons, setBrouillons] = useState<Brouillon[]>([])
   useEffect(() => {
@@ -433,9 +433,11 @@ function Fil({ onAlbum, onAlbums, raccourci }: { onAlbum: (id: string) => void; 
                 <Mic size={20} strokeWidth={2.4} />
               </button>
             </div>
-            <div className={`mt-1 grid gap-1 pt-1 ${state.videos ? 'grid-cols-3' : 'grid-cols-2'}`}>
+            <div className={`mt-1 grid gap-1 pt-1 ${state.videos ? 'grid-cols-5' : 'grid-cols-4'}`}>
               <Raccourci teinte="vert" icone={<Images size={18} strokeWidth={2.3} />} label="Photo" onClick={() => void ajouterPhoto()} />
               {state.videos && <Raccourci teinte="corail" icone={<Video size={19} strokeWidth={2.3} />} label="Vidéo" onClick={() => void ajouterVideo()} />}
+              <Raccourci teinte="miel" icone={<Smile size={19} />} label="Sticker" onClick={() => (tap(), setCompose({ outil: 'sticker' }))} />
+              <Raccourci teinte="violet" icone={<Link2 size={19} />} label="Lien" onClick={() => (tap(), setCompose({ outil: 'lien' }))} />
               <Raccourci teinte="bleu" icone={<ChartNoAxesColumn size={17} strokeWidth={2.6} />} label="Sondage" onClick={() => { tap(); setSondage({ question: '' }) }} />
             </div>
             {/* une publication pas finie : on la retrouve ici, on la reprend */}
@@ -528,6 +530,7 @@ function Fil({ onAlbum, onAlbums, raccourci }: { onAlbum: (id: string) => void; 
             fichier={compose.fichier}
             video={compose.video}
             brouillon={compose.brouillon}
+            outil={compose.outil}
             dicter={compose.dicter}
             onSondage={(q) => setSondage({ ...q, depuis: true })}
             onDepart={() => (attendue.current = Date.now())}
@@ -627,7 +630,7 @@ const PICTO = {
 } as const
 function Raccourci({ icone, label, onClick, teinte }: { icone: ReactNode; label: string; onClick: () => void; teinte: keyof typeof PICTO }) {
   return (
-    <button onClick={onClick} className="presse fil-geste flex h-11 items-center justify-center gap-2 rounded-[14px] text-sous font-semibold text-encre">
+    <button onClick={onClick} className="presse fil-geste flex min-h-14 min-w-0 flex-col items-center justify-center gap-1 rounded-[14px] text-xs font-semibold text-encre">
       <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full ${PICTO[teinte]}`}>{icone}</span>
       {label}
     </button>
@@ -1814,7 +1817,7 @@ function Commentaire({ c, texte, aime, nbAime, nbReponses = 0, petit = false, ci
 
 // ═════════════════════════ Publier ═════════════════════════
 
-function NouvellePublication({ fichier, video: videoChoisie, brouillon, dicter, onSondage, onDepart, onClose }: { fichier?: File; video?: File; brouillon?: Brouillon; dicter?: boolean; onSondage: (q: { question: string; photo?: Blob; masque?: string | null }) => void; onDepart?: () => void; onClose: (publie: boolean) => void }) {
+function NouvellePublication({ fichier, video: videoChoisie, brouillon, outil, dicter, onSondage, onDepart, onClose }: { fichier?: File; video?: File; brouillon?: Brouillon; outil?: 'lien' | 'sticker'; dicter?: boolean; onSondage: (q: { question: string; photo?: Blob; masque?: string | null }) => void; onDepart?: () => void; onClose: (publie: boolean) => void }) {
   const { state, run, toast } = useHome()
   // la dictée : sur le site, le texte s'écrit pendant qu'on parle ; dans l'appli, le micro du clavier d'iOS
   const [dictee, setDictee] = useState<'ecoute' | 'clavier' | null>(null)
@@ -1823,7 +1826,7 @@ function NouvellePublication({ fichier, video: videoChoisie, brouillon, dicter, 
   const { me, family, folders, folderMembers, members } = state
   const [texte, setTexte] = useState(brouillon?.texte ?? '')
   const [masqueLien, setMasqueLien] = useState<string | null>(brouillon?.apercuLienMasque ?? null)
-  const [champLien, setChampLien] = useState(false)
+  const [champLien, setChampLien] = useState(outil === 'lien')
   const [saisieLien, setSaisieLien] = useState('')
   const [masqueSaisie, setMasqueSaisie] = useState<string | null>(null)
   const [lecturePressePapier, setLecturePressePapier] = useState(false)
@@ -1879,7 +1882,7 @@ function NouvellePublication({ fichier, video: videoChoisie, brouillon, dicter, 
   const photo = photos[0] ?? null
   const vignetteActive = !!lien && lien.url === vignetteUrl && photos.length === 1
   const [sticker, setSticker] = useState<string | null>(brouillon?.sticker ?? null)
-  const [tiroir, setTiroir] = useState(false)
+  const [tiroir, setTiroir] = useState(outil === 'sticker')
   // la photo qu'on décore (sa place dans la publication)
   const [decorer, setDecorer] = useState<{ i: number; file: File } | null>(null)
   const [envoi, setEnvoi] = useState(false)
@@ -1981,7 +1984,7 @@ function NouvellePublication({ fichier, video: videoChoisie, brouillon, dicter, 
     } else if (fichier) void poserPhoto(fichier)
     else if (videoChoisie) void poserVideo(videoChoisie)
     else if (dicter) window.setTimeout(demarrerDictee, 350)
-    else window.setTimeout(() => zone.current?.focus(), 350)
+    else if (!outil) window.setTimeout(() => zone.current?.focus(), 350)
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
   function demarrerDictee() {
     zone.current?.focus({ preventScroll: true })
