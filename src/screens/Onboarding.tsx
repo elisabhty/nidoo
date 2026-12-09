@@ -1004,14 +1004,14 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
                 <div key={houseType} className="maison-hop overflow-hidden rounded-[20px]">
                   <House type={houseType} items={[]} phase="jour" ratio={16 / 7.5} pet={{species: compagnon, name: nomCompagnon, love: 0, outfit: null, bed: null, adopted_at: new Date().toISOString()}} />
                 </div>
-                {/* la plaque de la porte (maquette « Nommer le nid », 9 déc.) : le nom s'y grave à mesure qu'on l'écrit ;
+              </div>
+              {/* la plaque de la porte (maquette « Nommer le nid », 9 déc.) : le nom s'y grave à mesure qu'on l'écrit ;
                     la toucher ouvre le clavier */}
                 <button type="button" tabIndex={-1} aria-hidden="true" className={`ob-plaque ${plaqueActive ? 'ob-plaque-active' : ''}`} onClick={() => champMaison.current?.focus()}>
                   <span className="ob-plaque-clou" /><span className="ob-plaque-clou" />
                   <span className="ob-plaque-chez">Bienvenue chez</span>
                   <span key={family.trim().length} className={`ob-plaque-nom ${family.trim() ? '' : 'ob-plaque-vide'}`}>{family.trim() || 'Ta maison'}</span>
                 </button>
-              </div>
               <label htmlFor="nom-maison" className="mb-1.5 mt-5 px-1 text-sous font-bold text-white">{T.create.field_label}</label>
               <div className="relative">
               <input
