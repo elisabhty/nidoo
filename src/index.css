@@ -2404,6 +2404,61 @@ html.kb-ouvert .nidoo-toasts .anim-hud, html.sans-onglets .nidoo-toasts .anim-hu
 @keyframes obBulleSalon { from { opacity: 0; transform: translate(-50%, 8px) scale(0.85); } to { opacity: 1; transform: translateX(-50%); } }
 .ob-salon-etoile { position: absolute; left: -12px; top: -14px; width: 46px; filter: drop-shadow(0 6px 14px rgba(255, 196, 60, 0.6)); animation: flotteDoux 3.6s ease-in-out infinite; }
 .ob-salon-coeur { position: absolute; right: -10px; bottom: 34%; width: 40px; filter: drop-shadow(0 8px 14px rgba(240, 70, 110, 0.45)); animation: flotteDoux 4.2s ease-in-out 0.6s infinite; }
+/* le compagnon répond (maquette « Le rituel du compagnon ») : un coucou le fait se dandiner, une friandise sauter */
+.ob-salon-bulle-lui { padding: 7px 14px; }
+.ob-salon-coucou { transform-origin: 50% 90%; animation: obCoucou 0.85s ease-in-out; }
+.ob-salon-miam { transform-origin: 50% 100%; animation: obMiam 0.85s cubic-bezier(0.22, 1, 0.36, 1); }
+@keyframes obCoucou { 0%, 100% { transform: rotate(0) scale(1); } 20% { transform: rotate(-8deg) scale(1.04); } 45% { transform: rotate(8deg) scale(1.05); } 70% { transform: rotate(-4deg) scale(1.02); } }
+@keyframes obMiam { 0%, 100% { transform: translateY(0) scale(1); } 30% { transform: translateY(-16%) scale(1.06); } 55% { transform: translateY(2%) scale(1.03, 0.95); } 75% { transform: translateY(-5%) scale(1.01); } }
+.ob-geste { display: flex; flex: none; align-items: center; gap: 6px; min-height: 42px; padding: 6px 14px 6px 7px; border-radius: 999px; background: rgba(255, 255, 255, 0.16); color: #fff; font-size: 14.5px; font-weight: 800; transition: transform 0.15s ease, background-color 0.15s ease; }
+.ob-geste:active { transform: scale(0.94); background: rgba(255, 255, 255, 0.26); }
+.ob-geste img { width: 26px; height: 26px; object-fit: contain; }
+.ob-lien { display: block; flex: 1; min-width: 0; height: 8px; border-radius: 99px; background: rgba(255, 255, 255, 0.18); overflow: hidden; }
+.ob-lien i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #FFB27A, #FF7AA2); transition: width 0.55s cubic-bezier(0.34, 1.3, 0.64, 1); }
 @media (prefers-reduced-motion: reduce) {
-  .ob-salon-piece, .ob-salon-balle, .ob-salon-compagnon > span, .ob-salon-bulle, .ob-salon-etoile, .ob-salon-coeur { animation: none; }
+  .ob-salon-piece, .ob-salon-balle, .ob-salon-compagnon > span, .ob-salon-bulle, .ob-salon-etoile, .ob-salon-coeur { animation: none; } .ob-salon-coucou, .ob-salon-miam { animation: none; } .ob-lien i { transition: none; }
+}
+
+/* la plaque de la porte (maquette « Nommer le nid », 9 déc.) : du bois clair, deux clous, le nom gravé à mesure */
+.ob-plaque { position: absolute; left: 50%; bottom: 10px; display: flex; max-width: 82%; flex-direction: column; align-items: center; padding: 6px 20px 8px; border-radius: 14px;
+  background: linear-gradient(145deg, #F7ECDB 0%, #EFE0C9 45%, #E2CBA9 100%); transform: translateX(-50%);
+  box-shadow: 0 10px 20px -10px rgba(90, 60, 30, 0.6), inset 0 1px 1px rgba(255, 255, 255, 0.9), inset 0 -2px 0 rgba(150, 110, 70, 0.22);
+  transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1); }
+.ob-plaque-active { transform: translateX(-50%) scale(1.06); }
+.ob-plaque-clou { position: absolute; top: 50%; left: 8px; width: 6px; height: 6px; margin-top: -3px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #EADBC2, #A3825A); }
+.ob-plaque-clou + .ob-plaque-clou { left: auto; right: 8px; }
+.ob-plaque-chez { font-size: 9.5px; font-weight: 800; letter-spacing: 0.18em; text-transform: uppercase; color: #9A7B56; }
+.ob-plaque-nom { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: theme('fontFamily.rond'); font-size: 19px; font-weight: 800; line-height: 1.2; color: #5A3E22;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.8), 0 -1px 0 rgba(90, 60, 30, 0.28); animation: obGrave 0.28s ease-out; }
+.ob-plaque-vide { color: rgba(154, 123, 86, 0.65); text-shadow: 0 1px 0 rgba(255, 255, 255, 0.6); }
+@keyframes obGrave { from { opacity: 0.5; filter: blur(0.7px); transform: translateY(1px); } to { opacity: 1; filter: none; transform: none; } }
+.ob-champ:has(+ .ob-champ-effacer) { padding-right: 48px; }
+.ob-champ-effacer { position: absolute; right: 10px; top: 50%; display: grid; width: 30px; height: 30px; place-items: center; border-radius: 50%; background: #EFEAFB; color: #6E648A; transform: translateY(-50%); }
+.ob-champ-effacer:active { background: #E2D9FA; }
+
+/* le widget de l'écran d'accueil (maquette du 9 déc.) : un iPhone en dégradé, un vrai widget Nidoo, et sa taille */
+.ob-iphone { width: min(100%, 300px); padding: 12px 16px 18px; border-radius: 36px; background: linear-gradient(165deg, #CDBDFF 0%, #A68CF5 52%, #FFB9A2 100%);
+  box-shadow: 0 24px 44px -22px rgba(10, 0, 50, 0.75), inset 0 1px 1px rgba(255, 255, 255, 0.55); animation: ob-pop 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+.ob-iphone-statut { display: flex; align-items: center; justify-content: space-between; padding: 0 8px; color: #fff; font-size: 12.5px; font-weight: 800; }
+.ob-iphone-ile { width: 74px; height: 21px; border-radius: 999px; background: #120A26; }
+.ob-iphone-pile { width: 23px; height: 11px; border: 2px solid #fff; border-radius: 4px; background: linear-gradient(90deg, #fff 70%, transparent 70%) content-box; padding: 1px; }
+.ob-iphone-zone { display: grid; min-height: 150px; place-items: center; margin: 14px 0 16px; }
+.ob-widget { position: relative; overflow: hidden; background: #fff; box-shadow: 0 14px 26px -14px rgba(20, 6, 64, 0.65); animation: ob-pop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+.ob-widget-moyen { width: 100%; aspect-ratio: 338 / 158; border-radius: 22px; }
+.ob-widget-nom { position: absolute; left: 50%; bottom: 7px; max-width: 86%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 3px 11px; border-radius: 999px; background: rgba(255, 255, 255, 0.95);
+  color: theme('colors.teinte.fonce'); font-family: theme('fontFamily.rond'); font-size: 12.5px; font-weight: 800; transform: translateX(-50%); box-shadow: 0 3px 10px rgba(36, 16, 110, 0.25); }
+.ob-widget-petit { display: flex; width: 142px; height: 142px; flex-direction: column; align-items: center; justify-content: center; gap: 4px; border-radius: 26px; background: linear-gradient(180deg, #FFF6EA, #FDE6D4); }
+.ob-widget-friandise { padding: 3px 11px; border-radius: 999px; background: #FF8A5B; color: #fff; font-size: 11.5px; font-weight: 800; }
+.ob-iphone-apps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; padding: 0 6px; }
+.ob-iphone-apps span { aspect-ratio: 1; border-radius: 14px; background: rgba(255, 255, 255, 0.42); }
+.ob-tailles { display: inline-flex; gap: 2px; padding: 4px; border-radius: 999px; background: rgba(255, 255, 255, 0.16); }
+.ob-tailles button { min-height: 40px; padding: 0 15px; border-radius: 999px; color: #fff; font-size: 14px; font-weight: 800; transition: background-color 0.2s ease, color 0.2s ease; }
+.ob-tailles button[aria-pressed='true'] { background: #fff; color: theme('colors.teinte.fonce'); box-shadow: 0 4px 12px -4px rgba(20, 6, 64, 0.5); }
+
+/* arrivé par le lien : qui invite */
+.ob-invite-par { width: fit-content; padding: 6px 14px; border-radius: 999px; background: rgba(255, 255, 255, 0.16); color: #fff; font-size: 14px; font-weight: 800; }
+
+@media (prefers-reduced-motion: reduce) {
+  .ob-plaque { transition: none; }
+  .ob-plaque-nom, .ob-iphone, .ob-widget { animation: none; }
 }

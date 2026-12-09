@@ -114,7 +114,7 @@ export default function Home({ go, ouvrirPublication, active = true }: { go: (t:
     const f = await codeValable(api, family, voitLeCode(me), true)
     if (!f) return go('famille')
     if (f.invite_code !== family.invite_code) void reload().catch(() => undefined)
-    if ((await shareInvite(family.name, f.invite_code)) === 'copie') toast('Invitation copiée')
+    if ((await shareInvite(family.name, f.invite_code, me.display_name)) === 'copie') toast('Invitation copiée')
   }
   // la carte du moment : ce qu'elle demande d'ouvrir
   const surMoment = (a: ActionMoment) => {

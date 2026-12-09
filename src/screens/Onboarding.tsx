@@ -1,4 +1,5 @@
-import { Check, ChevronLeft, ChevronRight, Copy, Heart, House as HouseIcon, KeyRound, LockKeyhole, Mail, Share, Timer, UsersRound } from 'lucide-react'
+import { Capacitor } from '@capacitor/core'
+import { Check, ChevronLeft, ChevronRight, Copy, Heart, House as HouseIcon, Info, KeyRound, LockKeyhole, Mail, Share, Timer, UsersRound, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { LettresCode, useCopie } from '../components/copie'
 import { Orbite, TitreEcrit } from '../components/accueilOrbite'
@@ -12,6 +13,7 @@ import { Flamme } from '../components/serie'
 import { COULEURS_MOT } from '../lib/defisFil'
 import { coeurs, confettis, feuxDArtifice, petille } from '../lib/fete'
 import { HousePicker, ProfileStep } from '../components/pickers'
+import { WidgetsSheet } from '../components/monPersonnage'
 import { select, success, tap } from '../lib/haptic'
 import { shareInvite } from '../lib/share'
 import { useStore } from '../lib/store'
@@ -27,7 +29,7 @@ import { naissanceProfil, retenirNaissance, retenirProfil } from '../lib/naissan
 
 /* L’accueil vérifie l’invitation avant de demander un profil.
    Depuis Famille, le choix de maison ouvre un parcours plus court. */
-type Step = 'bonjour' | 'moments' | 'prenom' | 'qui' | 'anniv' | 'choix' | 'code' | 'perso' | 'compagnon' | 'maison' | 'connexion' | 'invite'
+type Step = 'bonjour' | 'moments' | 'prenom' | 'qui' | 'anniv' | 'choix' | 'code' | 'perso' | 'compagnon' | 'maison' | 'widget' | 'connexion' | 'invite'
 
 const CODE_LEN = 6
 const NAME_MAX = 40
@@ -230,47 +232,129 @@ const motsCompagnon = (nom: string): { tete: string; texte: string }[] => [
   { tete: 'gi1', texte: 'Je l’ai fait jouer à la balle !' },
   { tete: 'h02', texte: `Chut, ${nom} fait la sieste 😴` },
 ]
+/** Ce que répond le compagnon (maquette « Le rituel du compagnon », 9 déc.) : un coucou, une friandise. */
+const REPONSES_COMPAGNON = {
+  coucou: ['Coucou ! Trop content de vous voir 👋', 'Encore un coucou ? 🥰', 'Vous êtes les meilleurs !'],
+  nourrir: ['Miam ! Merci pour la douceur 🍓', 'Trop bon ! Encore ? 😋', 'Je me régale !'],
+}
 function SalonCompagnon({ espece, nom }: { espece: string; nom: string }) {
   const [mot, setMot] = useState(0)
+  // ce qu'on vient de faire pour lui : sa réponse remplace un moment les mots des proches
+  const [geste, setGeste] = useState<{ k: 'coucou' | 'nourrir' | 'caresse'; n: number } | null>(null)
+  const [lien, setLien] = useState(35)
+  const figure = useRef<HTMLSpanElement>(null)
   useEffect(() => {
-    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
+    if (geste || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
     const t = window.setInterval(() => setMot((m) => (m + 1) % 3), 2800)
     return () => window.clearInterval(t)
-  }, [])
+  }, [geste])
+  useEffect(() => {
+    if (!geste) return
+    const t = window.setTimeout(() => setGeste(null), 2600)
+    return () => window.clearTimeout(t)
+  }, [geste])
+  const faire = (k: 'coucou' | 'nourrir' | 'caresse', el: HTMLElement) => {
+    tap()
+    coeurs(el, k === 'nourrir' ? 5 : 7)
+    setGeste((g) => ({ k, n: g?.k === k ? g.n + 1 : 0 }))
+    setLien((l) => {
+      const v = Math.min(100, l + (k === 'nourrir' ? 22 : 16))
+      if (v === 100 && l < 100) window.setTimeout(() => (success(), petille(el)), 250)
+      return v
+    })
+  }
   const m = motsCompagnon(nom)[mot]
   return (
-    <div className="ob-salon mx-auto mt-4">
-      <div className="ob-salon-piece" aria-hidden="true">
-        <img className="ob-salon-plante" src="./art/deco-fleurs.webp" alt="" draggable={false} />
-        <span className="ob-salon-fenetre" />
-        <span className="ob-salon-tapis" />
-        <img className="ob-salon-coussin" src="./art/lit-coussin.webp" alt="" draggable={false} />
-        <img className="ob-salon-gamelle" src="./art/shop-gamelle.webp" alt="" draggable={false} />
-        <img className="ob-salon-balle" src="./art/jeu-balle.webp" alt="" draggable={false} />
+    <>
+      <div className="ob-salon mx-auto mt-4">
+        <div className="ob-salon-piece" aria-hidden="true">
+          <img className="ob-salon-plante" src="./art/deco-fleurs.webp" alt="" draggable={false} />
+          <span className="ob-salon-fenetre" />
+          <span className="ob-salon-tapis" />
+          <img className="ob-salon-coussin" src="./art/lit-coussin.webp" alt="" draggable={false} />
+          <img className="ob-salon-gamelle" src="./art/shop-gamelle.webp" alt="" draggable={false} />
+          <img className="ob-salon-balle" src="./art/jeu-balle.webp" alt="" draggable={false} />
+        </div>
+        {/* les proches se relaient ; après un geste, c'est lui qui répond */}
+        {geste && geste.k !== 'caresse' ? (
+          <p key={`${geste.k}${geste.n}`} className="ob-salon-bulle ob-salon-bulle-lui" role="status">
+            <span>{REPONSES_COMPAGNON[geste.k][geste.n % 3]}</span>
+          </p>
+        ) : (
+          <p key={mot} className="ob-salon-bulle" aria-hidden="true">
+            <Tete id={m.tete} size={24} />
+            <span>{m.texte}</span>
+          </p>
+        )}
+        <button type="button" data-calme aria-label={`Caresser ${nom}`} className="ob-salon-compagnon" onClick={(e) => (faire('caresse', e.currentTarget), sauter(figure.current))}>
+          <span className="block">
+            <span ref={figure} key={`${espece}${geste?.k ?? ''}${geste?.n ?? ''}`} className={`block ${geste?.k === 'coucou' ? 'ob-salon-coucou' : geste?.k === 'nourrir' ? 'ob-salon-miam' : 'anim-pop'}`}>
+              <PetFigure pet={{ species: espece, outfit: null }} yeux="cligne" className="w-full" />
+            </span>
+          </span>
+        </button>
+        <img className="ob-salon-etoile" src="./art/stickers/etoile.webp" alt="" aria-hidden="true" draggable={false} />
+        <img className="ob-salon-coeur" src="./art/stickers/coeur.webp" alt="" aria-hidden="true" draggable={false} />
       </div>
-      {/* les proches se relaient (décor : la bulle change toutes les 3 s, on ne la fait pas lire) */}
-      <p key={mot} className="ob-salon-bulle" aria-hidden="true">
-        <Tete id={m.tete} size={24} />
-        <span>{m.texte}</span>
-      </p>
-      <button
-        type="button"
-        data-calme
-        aria-label={`Caresser ${nom}`}
-        className="ob-salon-compagnon"
-        onClick={(e) => {
-          tap()
-          coeurs(e.currentTarget, 7)
-          sauter(e.currentTarget.firstElementChild)
-        }}
-      >
-        <span className="block">
-          <span key={espece} className="anim-pop block"><PetFigure pet={{ species: espece, outfit: null }} yeux="cligne" className="w-full" /></span>
-        </span>
+      {/* deux gestes pour faire connaissance, et le lien qui grandit */}
+      <div className="mt-3 flex items-center gap-2">
+        <button type="button" className="ob-geste" onClick={(e) => faire('coucou', e.currentTarget)}>
+          <img src="./art/stickers/emo-coucou.webp" alt="" aria-hidden="true" draggable={false} /> Coucou
+        </button>
+        <button type="button" className="ob-geste" onClick={(e) => faire('nourrir', e.currentTarget)}>
+          <img src="./art/shop-gamelle.webp" alt="" aria-hidden="true" draggable={false} /> Nourrir
+        </button>
+        <div className="ml-auto flex min-w-0 flex-1 items-center gap-1.5" role="meter" aria-label={`Lien avec ${nom}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={lien}>
+          <Heart size={17} strokeWidth={0} fill="#FF7AA2" className={lien === 100 ? 'anim-pop' : ''} key={lien === 100 ? 'plein' : 'jauge'} aria-hidden="true" />
+          <span className="ob-lien"><i style={{ width: `${lien}%` }} /></span>
+        </div>
+      </div>
+    </>
+  )
+}
+
+/** « Votre famille, dès le premier regard » (maquette du widget, 9 déc.) : un écran d'accueil d'iPhone avec un vrai
+ *  widget de Nidoo, en petit (« Notre compagnon ») ou en moyen (« Notre maison ») ; « Comment l'ajouter » ouvre la
+ *  feuille des widgets de l'appli. */
+const AVEC_WIDGETS = Capacitor.getPlatform() !== 'android'
+function WidgetAccueil({ maison, houseType, espece, nom }: { maison: string; houseType: HouseType; espece: string; nom: string }) {
+  const [taille, setTaille] = useState<'petit' | 'moyen'>('moyen')
+  const [comment, setComment] = useState(false)
+  return (
+    <main className="flex flex-1 flex-col pb-2">
+      <Titre avant="Votre famille, dès le premier " mot="regard" />
+      <p className="ob-sous mx-auto mt-2 max-w-[320px] text-center">Ajoute un widget Nidoo sur ton écran d’accueil</p>
+      <div className="ob-iphone mx-auto mt-5" aria-hidden="true">
+        <div className="ob-iphone-statut"><span>09:41</span><span className="ob-iphone-ile" /><span className="ob-iphone-pile" /></div>
+        <div className="ob-iphone-zone">
+          {taille === 'moyen' ? (
+            <div key="moyen" className="ob-widget ob-widget-moyen">
+              <House type={houseType} items={[]} phase="jour" ratio={338 / 158} pet={{ species: espece, name: nom, love: 0, outfit: null, bed: null, adopted_at: new Date().toISOString() }} className="h-full" />
+              <span className="ob-widget-nom">{maison}</span>
+            </div>
+          ) : (
+            <div key="petit" className="ob-widget ob-widget-petit">
+              <PetFigure pet={{ species: espece, outfit: null }} yeux="cligne" className="w-[62%]" />
+              <span className="ob-widget-friandise">Une friandise ?</span>
+            </div>
+          )}
+        </div>
+        <div className="ob-iphone-apps">
+          {[0, 1, 2, 3].map((i) => <span key={i} />)}
+        </div>
+      </div>
+      <div className="ob-tailles mx-auto mt-4" role="group" aria-label="Taille du widget">
+        {(['petit', 'moyen'] as const).map((t) => (
+          <button key={t} type="button" aria-pressed={taille === t} onClick={() => (select(), setTaille(t))}>
+            {t === 'petit' ? 'Petit · Compagnon' : 'Moyen · Maison'}
+          </button>
+        ))}
+      </div>
+      <button type="button" className="presse mx-auto mt-3 flex min-h-11 items-center gap-1.5 px-3 text-sous font-bold text-white" onClick={() => (tap(), setComment(true))}>
+        <Info size={17} strokeWidth={2.4} aria-hidden="true" /> Voir comment l’ajouter
       </button>
-      <img className="ob-salon-etoile" src="./art/stickers/etoile.webp" alt="" aria-hidden="true" draggable={false} />
-      <img className="ob-salon-coeur" src="./art/stickers/coeur.webp" alt="" aria-hidden="true" draggable={false} />
-    </div>
+      {comment && <WidgetsSheet onClose={() => setComment(false)} />}
+    </main>
   )
 }
 
@@ -322,11 +406,15 @@ function Titre({ avant = '', mot, apres = '' }: { avant?: string; mot: string; a
 export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
   const { api, open, toast, reload } = useStore()
   const [urlCode] = useState(() => onCancel ? '' : normaliserCode(new URLSearchParams(location.search).get('code') ?? ''))
+  // qui a envoyé le lien (« ?de=Marie », maquette de l'invitation, 9 déc.) : juste un prénom, pour l'accueil
+  const [invitePar] = useState(() => (onCancel ? '' : (new URLSearchParams(location.search).get('de') ?? '').replace(/[<>]/g, '').trim().slice(0, 24)))
   const [step, setStep] = useState<Step>(onCancel ? 'choix' : urlCode ? 'code' : 'bonjour')
   const [retour, setRetour] = useState(false)
   const [path, setPath] = useState<'creer' | 'rejoindre' | null>(urlCode ? 'rejoindre' : null)
   const rejoint = path === 'rejoindre'
   const [family, setFamily] = useState<string>('')
+  const champMaison = useRef<HTMLInputElement>(null)
+  const [plaqueActive, setPlaqueActive] = useState(false)
   const [compagnon, setCompagnon] = useState('chat')
   const [nomsCompagnons, setNomsCompagnons] = useState<Record<string,string>>({})
   const animal = SPECIES.find(s => s.key === compagnon)!
@@ -417,9 +505,11 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
     if (onCancel) return rejoint ? ['choix', 'code', 'perso'] : ['choix', 'perso', 'compagnon', 'maison']
     // créer sa maison : d'abord ce qu'on y vit (le mur des moments), avant de se présenter ; le compagnon à élever
     // se choisit plus loin, dans un seul écran (Elisa, 9 déc. : « on a 2 écrans sur le compagnon, il faudrait les fusionner »)
-    return rejoint ? ['bonjour', 'code', 'prenom', 'qui', 'anniv', 'connexion'] : ['bonjour', 'moments', 'prenom', 'qui', 'anniv', 'compagnon', 'maison', 'connexion']
+    // le widget de l'écran d'accueil, juste avant d'entrer (Elisa, 9 déc.) : pas sur Android, qui n'a pas nos widgets
+    const widget: Step[] = AVEC_WIDGETS ? ['widget'] : []
+    return rejoint ? ['bonjour', 'code', 'prenom', 'qui', 'anniv', 'connexion'] : ['bonjour', 'moments', 'prenom', 'qui', 'anniv', 'compagnon', 'maison', ...widget, 'connexion']
   }, [onCancel, rejoint])
-  const etapes: Step[] = flow.filter((s) => s !== 'bonjour' && s !== 'moments')
+  const etapes: Step[] = flow.filter((s) => s !== 'bonjour' && s !== 'moments' && s !== 'widget')
   const rang = etapes.indexOf(step) + 1
   const aller = (s: Step, enArriere = false) => {
     setRetour(enArriere)
@@ -446,7 +536,7 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
     else onCancel?.()
   }
 
-  const verify = async () => {
+  const verify = async (auto = false) => {
     if (checking) return
     setCodeError('')
     if (!code) return setCodeError(T.join.empty_code)
@@ -463,10 +553,19 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
     } catch (e) {
       const msg = e instanceof Error ? e.message : String((e as { message?: unknown })?.message ?? e)
       // un code expiré ou trop d'essais : on garde le message précis ; le reste, c'est la connexion
-      setCodeError(/CODE_EXPIRE|TROP_D_ESSAIS|NON_CONNECTE/.test(msg) ? errorText(e) : /CODE_INCONNU/.test(msg) ? T.join.invalid_code : T.join.network_error)
+      // vérifié tout seul (le lien) : un souci de connexion ne s'affiche pas, le bouton reste là pour réessayer
+      if (!auto || /CODE_EXPIRE|CODE_INCONNU/.test(msg))
+        setCodeError(/CODE_EXPIRE|TROP_D_ESSAIS|NON_CONNECTE/.test(msg) ? errorText(e) : /CODE_INCONNU/.test(msg) ? T.join.invalid_code : T.join.network_error)
     }
     setChecking(false)
   }
+  // arrivé par le lien d'invitation : rien à recopier, le code se vérifie tout seul (maquette du lien magique, 9 déc.)
+  useEffect(() => {
+    if (urlCode.length !== CODE_LEN) return
+    const t = window.setTimeout(() => void verify(true), 450)
+    return () => window.clearTimeout(t)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
   const nameTooLong = family.trim().length > NAME_MAX
 
   // on garde les réponses pour plus tard (elles ne quittent pas l'appareil)
@@ -546,6 +645,7 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
   const pied = ((): { label: string; ok: boolean; go: () => void; passer?: boolean } | null => {
     switch (step) {
       case 'moments':
+      case 'widget':
         return { label: 'Continuer', ok: true, go: suivant }
       case 'prenom':
         return { label: 'Continuer', ok: !!prenom, go: suivant }
@@ -649,7 +749,7 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
                     <House type={preview.house_type} items={[]} phase="jour" className="h-full !aspect-auto" bare />
                   </span>
                   <span className="min-w-0 truncate text-note font-bold">
-                    {familyLabel(preview.name)} · {preview.member_count > 1 ? `${preview.member_count} proches t’attendent` : 'un proche t’attend'}
+                    {familyLabel(preview.name)} · {invitePar ? `${invitePar} t’attend` : preview.member_count > 1 ? `${preview.member_count} proches t’attendent` : 'un proche t’attend'}
                   </span>
                 </div>
               )}
@@ -805,6 +905,7 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
 
           {step === 'code' && (
             <form className="flex flex-1 flex-col" noValidate onSubmit={(e) => (e.preventDefault(), void verify())}>
+              {invitePar && <p className="ob-invite-par mx-auto mt-3">Invitation de {invitePar}</p>}
               <div className="mt-4"><h1 className="ob-titre text-center outline-none">{T.join.title}</h1></div>
               <p className="ob-sous mt-2 text-center">{T.join.description}</p>
               {/* l'invitation en feutrine : l'enveloppe et sa clé dorée flottent doucement sur le violet */}
@@ -892,6 +993,8 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
             </div>
           )}
 
+          {step === 'widget' && <WidgetAccueil maison={family.trim() || 'Ta maison'} houseType={houseType} espece={compagnon} nom={nomCompagnon} />}
+
           {step === 'maison' && (
             <form className="flex flex-1 flex-col" noValidate onSubmit={(e) => (e.preventDefault(), validerMaison())}>
               <div className="mt-4"><h1 className="ob-titre text-center outline-none">{T.create.title}</h1></div>
@@ -901,13 +1004,21 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
                 <div key={houseType} className="maison-hop overflow-hidden rounded-[20px]">
                   <House type={houseType} items={[]} phase="jour" ratio={16 / 7.5} pet={{species: compagnon, name: nomCompagnon, love: 0, outfit: null, bed: null, adopted_at: new Date().toISOString()}} />
                 </div>
-                <span key={family.trim() ? 'nom' : 'vide'} className="anim-pop pointer-events-none absolute bottom-3 left-1/2 max-w-[86%] -translate-x-1/2 truncate rounded-full bg-white/95 px-4 py-1.5 font-rond text-[17px] font-extrabold text-teinte-fonce shadow-[0_4px_14px_rgba(36,16,110,0.28)]">
-                  {family.trim() || 'Ta maison'}
-                </span>
+                {/* la plaque de la porte (maquette « Nommer le nid », 9 déc.) : le nom s'y grave à mesure qu'on l'écrit ;
+                    la toucher ouvre le clavier */}
+                <button type="button" tabIndex={-1} aria-hidden="true" className={`ob-plaque ${plaqueActive ? 'ob-plaque-active' : ''}`} onClick={() => champMaison.current?.focus()}>
+                  <span className="ob-plaque-clou" /><span className="ob-plaque-clou" />
+                  <span className="ob-plaque-chez">Bienvenue chez</span>
+                  <span key={family.trim().length} className={`ob-plaque-nom ${family.trim() ? '' : 'ob-plaque-vide'}`}>{family.trim() || 'Ta maison'}</span>
+                </button>
               </div>
               <label htmlFor="nom-maison" className="mb-1.5 mt-5 px-1 text-sous font-bold text-white">{T.create.field_label}</label>
+              <div className="relative">
               <input
                 id="nom-maison"
+                ref={champMaison}
+                onFocus={() => setPlaqueActive(true)}
+                onBlur={() => setPlaqueActive(false)}
                 autoComplete="off"
                 enterKeyHint="done"
                 className={`ob-champ ${nameError || nameTooLong ? '!shadow-[0_0_0_3px_#FF8A80,0_4px_0_3px_rgba(36,16,110,0.28)]' : ''}`}
@@ -921,6 +1032,12 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
                   setNameError('')
                 }}
               />
+              {family && (
+                <button type="button" aria-label="Effacer le nom" className="ob-champ-effacer" onClick={() => (tap(), setFamily(''), setNameError(''), champMaison.current?.focus())}>
+                  <X size={15} strokeWidth={3} aria-hidden="true" />
+                </button>
+              )}
+              </div>
               {nameError || nameTooLong || family.length > NAME_MAX - 10 ? (
                 <p id="nom-maison-aide" role={nameError || nameTooLong ? 'alert' : undefined} className={`mt-1.5 min-h-[20px] px-1 text-note font-semibold ${nameError || nameTooLong ? 'text-[#FFD0CC]' : 'text-white/75'}`}>
                   {nameError || (nameTooLong ? T.create.name_too_long : `${family.trim().length}/${NAME_MAX}`)}
@@ -1032,7 +1149,7 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
                   tap()
                   setPartage('attente')
                   try {
-                    const r = await shareInvite(family.trim(), created.code)
+                    const r = await shareInvite(family.trim(), created.code, prenom)
                     if (!bouton.isConnected) return
                     if (r === 'copie') {
                       success()

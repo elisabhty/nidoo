@@ -702,7 +702,7 @@ function InvitationFamille({ places, onClose, onContacter }: { places: number; o
       const f = await codeValable(api, family, admin, true)
       if (!f) return dire('Le code n’a pas pu être chargé. Réessaie dans un instant.')
       if (f.invite_code !== family.invite_code || f.invite_expires_at !== family.invite_expires_at) void reload().catch(() => undefined)
-      if (mode === 'lien' && (await shareInvite(family.name, f.invite_code)) === 'copie') (success(), setLienCopie((n) => n + 1))
+      if (mode === 'lien' && (await shareInvite(family.name, f.invite_code, me.display_name)) === 'copie') (success(), setLienCopie((n) => n + 1))
     } finally {
       enCours.current = false
       setAction(null)

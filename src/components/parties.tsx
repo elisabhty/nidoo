@@ -159,7 +159,7 @@ export function NewPartie({ kind, onClose, onStarted, avec }: { kind: PartieKind
     const f = await codeValable(api, state.family, voitLeCode(state.me), true)
     if (!f) return toast('Pas de connexion : réessaie dans un instant.', 'err')
     if (f.invite_code !== state.family.invite_code) void reload().catch(() => undefined)
-    if ((await shareInvite(state.family.name, f.invite_code)) === 'copie') toast('Invitation copiée')
+    if ((await shareInvite(state.family.name, f.invite_code, state.me.display_name)) === 'copie') toast('Invitation copiée')
   }
   return (
     <Sheet
