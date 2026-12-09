@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Camera, Check, ChevronRight, ExternalLink, Gift, Heart, Link, Plus, Trash2, X } from 'lucide-react'
+import { Check, ChevronRight, ExternalLink, Gift, Heart, Link, Plus, Trash2, X } from 'lucide-react'
 import { Art, Avatar, Btn, Sheet } from './ui'
 import { useHome } from '../lib/store'
 import { OCCASIONS, labelOccasion, lienEnvie, cleLienEnvie, titreDepuisLienEnvie, formaterPrixEnvie, occasionPersonnalisee, prochainNoel, type Envie, type Envies, type NouvelleEnvie } from '../lib/envies'
@@ -171,10 +171,11 @@ function CoeurEnvie({ active, size }: { active: boolean; size: number }) {
 function VignetteEnvie({ photo }: { photo: string | null }) {
   const source = photo && /^data:image\/jpeg;base64,/.test(photo) ? photo : null
   const [etat, setEtat] = useState<'charge'|'pret'|'echec'>('charge')
+  useEffect(() => setEtat('charge'), [source])
   return <div className="relative flex h-[66px] w-[66px] shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-doux">
     {!source || etat === 'echec' ? <Art name="picto-cadeau" size={44}/> : <>
       {etat === 'charge' && <span className="absolute inset-0 animate-pulse bg-teinte-doux motion-reduce:animate-none" aria-hidden="true"/>}
-      <img src={source} alt="" className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-200 motion-reduce:transition-none ${etat==='pret'?'opacity-100':'opacity-0'}`} loading="lazy" onLoad={()=>setEtat('pret')} onError={()=>setEtat('echec')}/>
+      <img src={source} alt="" className={`absolute inset-0 h-full w-full object-contain p-1 transition-opacity duration-200 motion-reduce:transition-none ${etat==='pret'?'opacity-100':'opacity-0'}`} loading="lazy" onLoad={()=>setEtat('pret')} onError={()=>setEtat('echec')}/>
     </>}
   </div>
 }
@@ -192,8 +193,14 @@ function EnvieSheet({ initial, ownerId, occasion, autresOccasions, wishes, busy,
   // un lien collé (Elisa, 9 déc. : « Depuis un lien ») : la page est lue, et ce qui est vide se remplit tout seul —
   // le nom, le prix, la photo ; ce qu'on a déjà écrit n'est jamais remplacé
   const { api } = useHome()
-  const [lecture, setLecture] = useState<'non' | 'lecture' | string[]>('non')
+  const [lecture, setLecture] = useState<'non' | 'lecture' | 'echec' | string[]>('non')
   const [rempli, setRempli] = useState(0)
+  const [photoBroken, setPhotoBroken] = useState(false)
+  const [urlPhotoOuverte, setUrlPhotoOuverte] = useState(false)
+  const [urlPhoto, setUrlPhoto] = useState('')
+  const auto = useRef<{ title?: string; price?: string; photo?: string }>({})
+  const choixPhoto = useRef(0)
+  useEffect(() => setPhotoBroken(false), [photo])
   const luPour = useRef(initial ? lienEnvie(initial.link) : '')
   const actuel = useRef({ title, price, photo })
   actuel.current = { title, price, photo }
@@ -202,18 +209,40 @@ function EnvieSheet({ initial, ownerId, occasion, autresOccasions, wishes, busy,
   const titleInput = useRef<HTMLInputElement>(null)
   const photoFile = async (file?: File) => {
     if (!file) return
+    choixPhoto.current++
     setLoadingPhoto(true); setError('')
     try { const data = await blobToDataUrl(await compressImage(file, 480, 0.65)); if (data.length > 220000) throw new Error('Photo trop volumineuse'); setPhoto(data) }
     catch { setError('Impossible d’ajouter cette photo. Essaie une autre image.') }
     finally { setLoadingPhoto(false) }
   }
+  const chargerPhotoUrl = async () => {
+    const source = lienEnvie(urlPhoto)
+    if (!source) { setError('Indique une adresse d’image valide.'); return }
+    choixPhoto.current++
+    setLoadingPhoto(true); setError('')
+    try {
+      const ph = await photoDuLien(source)
+      if (!ph) { setError('Cette image ne se laisse pas charger. Essaie une photo enregistrée sur ton téléphone.'); return }
+      setPhoto(ph); setPhotoBroken(false); setUrlPhoto(''); setUrlPhotoOuverte(false)
+    } finally { setLoadingPhoto(false) }
+  }
   const url = lienEnvie(link)
   const suggestion = lecture === 'non' ? titreDepuisLienEnvie(link) : ''
   useEffect(() => {
-    if (!url || url === luPour.current) return
+    if (url === luPour.current) return
+    // Quand le lien change (notamment de coloris), ne pas conserver les anciennes valeurs automatiques,
+    // mais ne jamais effacer les corrections manuelles.
+    const precedents = auto.current
+    if (precedents.title && actuel.current.title === precedents.title) setTitle('')
+    if (precedents.price && actuel.current.price === precedents.price) setPrice('')
+    if (precedents.photo && actuel.current.photo === precedents.photo) setPhoto(null)
+    auto.current = {}
+    setLecture('non')
+    if (!url) { luPour.current = ''; return }
     let encore = true
     const t = window.setTimeout(async () => {
       luPour.current = url
+      const photoAuDepart = choixPhoto.current
       setLecture('lecture')
       try {
         const l = await api.lireLien(url, 'wishlist')
@@ -221,19 +250,19 @@ function EnvieSheet({ initial, ownerId, occasion, autresOccasions, wishes, busy,
         const c = l.cadeaux[0]
         const remplis: string[] = []
         if (c) {
-          if (!actuel.current.title.trim() || actuel.current.title === titreDepuisLienEnvie(url)) (setTitle(c.nom.slice(0, 100)), remplis.push('le nom'))
+          if (!actuel.current.title.trim() || actuel.current.title === titreDepuisLienEnvie(url)) { const nom = c.nom.slice(0,100); auto.current.title = nom; setTitle(nom); remplis.push('le nom') }
           const p = c.prix ? formaterPrixEnvie(c.prix) : null
-          if (!actuel.current.price.trim() && p) (setPrice(p), remplis.push('le prix'))
-          if (!actuel.current.photo && l.image) {
+          if (!actuel.current.price.trim() && p) { auto.current.price = p; setPrice(p); remplis.push('le prix') }
+          if (!actuel.current.photo && l.image && choixPhoto.current === photoAuDepart) {
             const ph = await photoDuLien(l.image)
             if (!encore) return
-            if (ph && !actuel.current.photo) (setPhoto(ph), remplis.push('la photo'))
+            if (ph && !actuel.current.photo && choixPhoto.current === photoAuDepart) { auto.current.photo = ph; setPhoto(ph); remplis.push('la photo') }
           }
         }
-        setLecture(remplis.length ? remplis : 'non')
+        setLecture(remplis.length ? remplis : c ? 'non' : 'echec')
         if (remplis.length) setRempli((n) => n + 1)
       } catch {
-        if (encore) setLecture('non')
+        if (encore) setLecture('echec')
       }
     }, 450)
     return () => {
@@ -245,14 +274,14 @@ function EnvieSheet({ initial, ownerId, occasion, autresOccasions, wishes, busy,
   const duplicate = !!url && wishes.some(w => w.id !== initial?.id && w.owner_id === ownerId && w.occasion === destination && cleLienEnvie(w.link) === cleLienEnvie(url))
   const field = 'mt-1 min-h-12 w-full rounded-2xl border border-trait bg-carte px-3 py-2.5 text-corps outline-none focus:border-teinte focus:ring-2 focus:ring-teinte/20'
   const formId = 'nouvelle-envie-form'
-  return <Sheet title={initial ? 'Modifier' : 'Ajouter à ma wishlist'} onClose={onClose} footer={<Btn disabled={busy || loadingPhoto} type="submit" form={formId}>{busy ? 'Enregistrement…' : initial ? 'Enregistrer' : 'Ajouter à la liste'}</Btn>}>
+  return <Sheet title={initial ? 'Modifier' : 'Ajouter à ma wishlist'} onClose={onClose} cacherBasAuClavier footer={<Btn disabled={busy || loadingPhoto || lecture === 'lecture' || !title.trim()} type="submit" form={formId}>{busy ? 'Enregistrement…' : initial ? 'Enregistrer' : `Ajouter à ${labelOccasion(destination)}`}</Btn>}>
     <form id={formId} noValidate className="space-y-3 px-4 pb-4" onSubmit={e => {
-      e.preventDefault(); if (busy || loadingPhoto) return
+      e.preventDefault(); if (busy || loadingPhoto || lecture === 'lecture') return
       if (!title.trim()) { setError('Ajoute un nom pour ce cadeau.'); titleInput.current?.focus(); return }
       if (link.trim() && !url) { setLienTouche(true); urlInput.current?.focus(); return }
       const montant = price === initial?.price ? price : formaterPrixEnvie(price)
       if (montant === null) { setError('Indique un prix positif ou laisse le champ vide.'); return }
-      setError(''); onSave({owner_id:ownerId,occasion:destination,title:title.trim(),price:montant,link:url,photo,favorite})
+      setError(''); onSave({owner_id:ownerId,occasion:destination,title:title.trim(),price:montant,link:url,photo:photoBroken?null:photo,favorite})
     }}>
       <label className="flex items-center justify-between gap-2 rounded-2xl bg-teinte-doux px-3 py-2 text-sous font-semibold text-teinte-fonce">Ajouter à
         {initial ? <span>{labelOccasion(destination)}</span> : <select value={destination} onChange={e => setDestination(e.target.value)} className="max-w-[65%] rounded-lg bg-carte px-2 py-1 text-sous font-bold">{[...OCCASIONS.map(o => o.key), ...autresOccasions].map(o => <option key={o} value={o}>{labelOccasion(o)}</option>)}</select>}
@@ -267,19 +296,33 @@ function EnvieSheet({ initial, ownerId, occasion, autresOccasions, wishes, busy,
         {url && <a href={url} target="_blank" rel="noopener noreferrer" className="mt-1 flex min-h-9 items-center justify-between gap-2 px-1 text-note font-semibold text-teinte-fonce"><span className="truncate">{new URL(url).hostname.replace(/^www\./,'')}</span><span className="flex shrink-0 items-center gap-1">Ouvrir <ExternalLink size={14}/></span></a>}
         {lecture === 'lecture' && <p role="status" className="anim-fondu mt-1 flex min-h-8 items-center gap-2 px-1 text-note font-semibold text-brume"><span className="h-3.5 w-3.5 rounded-full border-2 border-current border-t-transparent motion-safe:animate-spin" aria-hidden="true"/>Je regarde le lien…</p>}
         {Array.isArray(lecture) && <p role="status" className="anim-fondu mt-1 flex min-h-8 items-center gap-1.5 px-1 text-note font-semibold text-vert-fonce"><Check size={15} strokeWidth={3} aria-hidden="true"/>Rempli depuis le lien : {dire(lecture.map((x) => x.replace(/^(le|la) /, '')))}</p>}
+        {lecture === 'echec' && <p role="status" className="mt-1 px-1 text-note text-brume">Impossible de remplir ce lien. Tu peux renseigner le cadeau à la main.</p>}
         {lienTouche && link.trim() && !url && <p role="alert" className="mt-1 text-note text-[#B04B73]">Ce lien ne semble pas valide.</p>}
         {duplicate && <p role="status" className="rounded-xl bg-peche-doux px-3 py-2 text-note text-peche-fonce">Ce lien figure déjà dans cette liste.</p>}
       </div>
       <label className="block text-sous font-semibold">Nom du cadeau<input key={Array.isArray(lecture) && lecture.includes('le nom') ? `n${rempli}` : 'n'} ref={titleInput} required value={title} onChange={e=>{setTitle(e.target.value);setError('')}} maxLength={100} placeholder="Ex. Un atelier de céramique" className={`${field} ${Array.isArray(lecture) && lecture.includes('le nom') ? 'champ-rempli' : ''}`}/></label>
       {suggestion && suggestion.toLowerCase() !== title.trim().toLowerCase() && <div className="flex items-center justify-between gap-2 rounded-xl bg-teinte-doux px-3 py-2 text-note text-teinte-fonce"><span className="min-w-0 break-words">Suggestion : {suggestion}</span><button type="button" className="presse shrink-0 rounded-lg bg-carte px-2 py-1.5 font-bold" onClick={()=>setTitle(suggestion)}>Utiliser</button></div>}
       <label className="block text-sous font-semibold">Prix indicatif <span className="font-normal text-brume">(facultatif)</span><input key={Array.isArray(lecture) && lecture.includes('le prix') ? `p${rempli}` : 'p'} inputMode="decimal" value={price} onChange={e=>{setPrice(e.target.value);setError('')}} onBlur={()=>{const val=formaterPrixEnvie(price);if(val!==null)setPrice(val)}} maxLength={40} placeholder="Ex. 35,00 €" className={`${field} ${Array.isArray(lecture) && lecture.includes('le prix') ? 'champ-rempli' : ''}`}/></label>
-      <div className="flex items-center gap-3 rounded-2xl border border-trait p-2.5">
-        <button type="button" aria-label={photo?'Changer la photo':'Ajouter une photo'} disabled={loadingPhoto} onClick={() => input.current?.click()} className="presse relative flex h-[60px] w-[60px] shrink-0 items-center justify-center overflow-hidden rounded-xl bg-remplissage text-teinte">{photo ? <img src={photo} alt="Photo du cadeau" className="h-full w-full object-cover"/> : <Camera size={23}/>}</button>
-        <input ref={input} type="file" accept="image/*" className="hidden" onChange={e => {void photoFile(e.target.files?.[0]);e.target.value=''}}/>
-        <div className="min-w-0 flex-1"><p className="text-sous font-semibold">Photo <span className="font-normal text-brume">(facultatif)</span></p><button type="button" disabled={loadingPhoto} onClick={()=>input.current?.click()} className="presse min-h-9 text-note font-bold text-teinte-fonce">{loadingPhoto?'Préparation…':photo?'Changer la photo':'Choisir une image'}</button></div>
-        {photo && <button type="button" aria-label="Retirer la photo" className="presse grid h-10 w-10 place-items-center text-brume" onClick={() => setPhoto(null)}><X size={20}/></button>}
+      <div className="rounded-2xl border border-trait bg-carte p-3">
+        <div className="flex items-center gap-3">
+          <button type="button" aria-label={photo && !photoBroken?'Changer la photo':'Ajouter une photo'} disabled={loadingPhoto} onClick={() => input.current?.click()} className="presse relative flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-trait bg-doux text-brume">
+            {photo && !photoBroken ? <img key={photo} src={photo} alt="Aperçu du cadeau" className="h-full w-full object-contain p-1" onError={() => setPhotoBroken(true)}/> : <Gift size={26} strokeWidth={1.7}/>}
+          </button>
+          <input ref={input} type="file" accept="image/*" className="hidden" onChange={e => {void photoFile(e.target.files?.[0]);e.target.value=''}}/>
+          <div className="min-w-0 flex-1">
+            <p className="text-sous font-semibold">Photo <span className="font-normal text-brume">(facultatif)</span></p>
+            <button type="button" disabled={loadingPhoto} onClick={()=>input.current?.click()} className="presse min-h-9 text-note font-bold text-teinte-fonce">{loadingPhoto?'Préparation…':photo && !photoBroken?'Changer la photo':'Ajouter une photo'}</button>
+            <button type="button" disabled={loadingPhoto} aria-expanded={urlPhotoOuverte} onClick={() => setUrlPhotoOuverte(v=>!v)} className="block min-h-8 text-note text-brume underline underline-offset-2">Depuis une URL</button>
+          </div>
+          {photo && <button type="button" aria-label="Retirer la photo" disabled={loadingPhoto} className="presse grid h-10 w-10 shrink-0 place-items-center text-brume" onClick={() => {choixPhoto.current++;setPhoto(null);setPhotoBroken(false)}}><X size={20}/></button>}
+        </div>
+        {urlPhotoOuverte && <div className="mt-2 flex items-center gap-2">
+          <label htmlFor="envie-photo-url" className="sr-only">URL de l’image</label>
+          <input id="envie-photo-url" value={urlPhoto} onChange={e=>setUrlPhoto(e.target.value)} inputMode="url" autoCapitalize="none" autoCorrect="off" maxLength={2000} placeholder="URL de l’image" className="champ min-w-0 flex-1"/>
+          <button type="button" disabled={loadingPhoto || !lienEnvie(urlPhoto)} onClick={()=>void chargerPhotoUrl()} className="presse min-h-11 shrink-0 rounded-xl bg-teinte-doux px-3 text-note font-bold text-teinte-fonce">Valider</button>
+        </div>}
       </div>
-      <button type="button" aria-pressed={favorite} onClick={() => {tap();setFavorite(!favorite)}} className={`presse flex min-h-12 w-full items-center gap-2 rounded-2xl border px-3 text-corps font-semibold ${favorite?'border-[#EBC7D5] bg-[#FCEEF4] text-[#A53F65]':'border-trait bg-carte text-encre'}`}><CoeurEnvie size={22} active={favorite}/> Coup de cœur <span className={`ml-auto flex h-6 w-10 items-center rounded-full p-0.5 ${favorite?'justify-end bg-[#B04B73]':'justify-start bg-remplissage'}`} aria-hidden="true"><span className="h-5 w-5 rounded-full bg-white shadow-sm"/></span></button>
+      <button type="button" role="switch" aria-checked={favorite} onClick={() => {tap();setFavorite(!favorite)}} className={`presse flex min-h-12 w-full items-center gap-2 rounded-2xl border px-3 text-corps font-semibold ${favorite?'border-[#EBC7D5] bg-[#FCEEF4] text-[#A53F65]':'border-trait bg-carte text-encre'}`}><CoeurEnvie size={22} active={favorite}/> Coup de cœur <span className={`ml-auto flex h-6 w-10 items-center rounded-full p-0.5 ${favorite?'justify-end bg-[#B04B73]':'justify-start bg-remplissage'}`} aria-hidden="true"><span className="h-5 w-5 rounded-full bg-white shadow-sm"/></span></button>
       {error && <p role="alert" className="text-sous text-[#B04B73]">{error}</p>}
       {onRemove && <button type="button" onClick={onRemove} className="flex min-h-10 w-full items-center justify-center gap-2 text-sous font-bold text-[#B04B73]"><Trash2 size={16}/> Retirer de la wishlist</button>}
     </form>

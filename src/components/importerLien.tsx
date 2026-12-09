@@ -2,7 +2,7 @@
 // produit. La page est lue (fonction lire-lien), et la feuille propose ce qu'on peut en faire : les ingrédients,
 // pré-cochés, pour la liste de courses ; ou le cadeau, pour la wishlist. Un toucher pour tout ajouter.
 // Zéro bandeau : ce qui ne marche pas se dit dans la feuille, l'ajout se voit sur le bouton, puis dans la liste.
-import { Check, ExternalLink, Link2, Sparkles, X } from 'lucide-react'
+import { Check, ExternalLink, Gift, Link2, Sparkles, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { type Article } from '../lib/courses'
 import { OCCASIONS, formaterPrixEnvie, lienEnvie, prochainNoel } from '../lib/envies'
@@ -18,12 +18,21 @@ type Etape = { k: 'saisie' } | { k: 'lecture' } | { k: 'lu'; l: LectureLien } | 
 /** La vignette d'un lien en photo de cadeau (une image JPEG compressée, comme celles qu'on choisit soi-même). */
 export async function photoDuLien(image: string | null): Promise<string | null> {
   if (!image) return null
+  const controleur = new AbortController()
+  const minuterie = window.setTimeout(() => controleur.abort(), 10000)
   try {
-    const blob = await (await fetch(image)).blob()
+    if (!/^(?:https?:\/\/|data:image\/(?:jpeg|jpg|png|webp|gif);base64,)/i.test(image)) return null
+    const response = await fetch(image, { credentials: 'omit', referrerPolicy: 'no-referrer', signal: controleur.signal })
+    if (!response.ok || !/^image\/(?:jpeg|jpg|png|webp|gif|avif)(?:;|$)/i.test(response.headers.get('content-type') ?? '')) return null
+    if (Number(response.headers.get('content-length')) > 5_000_000) return null
+    const blob = await response.blob()
+    if (blob.size > 5_000_000) return null
     const data = await blobToDataUrl(await compressImage(blob, 480, 0.65))
     return data.length <= 220000 && data.startsWith('data:image/jpeg;base64,') ? data : null
   } catch {
     return null
+  } finally {
+    window.clearTimeout(minuterie)
   }
 }
 
@@ -122,6 +131,7 @@ export function ImporterLienSheet({
   const lu = etape.k === 'lu' ? etape.l : null
   const articles = useMemo(() => (lu ? articlesPourCourses(lu) : []), [lu])
   const courses = lu?.pour === 'courses'
+  const [imageEnErreur, setImageEnErreur] = useState<string | null>(null)
   const n = choisis.size
   const basculer = (i: number) => {
     select()
@@ -143,7 +153,7 @@ export function ImporterLienSheet({
     }
     // la wishlist : le cadeau, son prix, la photo de la page et le lien
     setEnvoi('envoi')
-    const photo = await photoDuLien(lu.image)
+    const photo = await photoDuLien(imageEnErreur === lu.image ? null : lu.image)
     try {
       for (const [i, c] of lu.cadeaux.entries()) {
         if (!choisis.has(i)) continue
@@ -283,11 +293,11 @@ export function ImporterLienSheet({
           <div className="anim-entre mt-4">
             {/* d'où ça vient : la vignette, le nom, le site */}
             <div className="flex items-center gap-3 rounded-[20px] bg-carte p-3 shadow-carte">
-              {lu.image ? (
-                <img src={lu.image} alt="" className="h-16 w-16 shrink-0 rounded-[14px] bg-doux object-cover" />
+              {lu.image && imageEnErreur !== lu.image ? (
+                <img src={lu.image} alt="" onError={() => setImageEnErreur(lu.image)} className={`h-16 w-16 shrink-0 rounded-[14px] bg-doux ${courses ? 'object-cover' : 'object-contain p-1'}`} />
               ) : (
                 <span className="grid h-16 w-16 shrink-0 place-items-center rounded-[14px] bg-doux text-brume" aria-hidden="true">
-                  <Link2 size={24} />
+                  {courses ? <Link2 size={24} /> : <Gift size={26} strokeWidth={1.7} />}
                 </span>
               )}
               <span className="min-w-0 flex-1">
