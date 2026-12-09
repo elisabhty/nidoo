@@ -8,14 +8,12 @@
     <meta name="color-scheme" content="light" />
     <title>Ajouter au calendrier · NIDOO</title>
     <style>
-      /* La page « Ajouter au calendrier » (Elisa, 21 novembre : « améliorer cette page ») : l'événement comme une
-         fiche (le jour en pastille, l'heure, le lieu, le rythme, le rappel), un bouton qui dit ce qu'il fait,
-         puis « Revenir dans Nidoo » mis en avant une fois l'ajout proposé. */
+      /* Une seule action principale, avec navigation et alternative en liens discrets. */
       * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
       html, body { margin: 0; background: #F8F7FC; color: #1D1A2B; font: 17px/1.4 -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; -webkit-font-smoothing: antialiased; }
       body { background: radial-gradient(120% 60% at 50% -10%, #EDE7FD 0%, #F8F7FC 62%) no-repeat, #F8F7FC; min-height: 100vh; }
       .rond { font-family: ui-rounded, 'SF Pro Rounded', -apple-system, BlinkMacSystemFont, sans-serif; }
-      main { max-width: 420px; margin: 0 auto; padding: calc(env(safe-area-inset-top) + 26px) 20px calc(env(safe-area-inset-bottom) + 28px); }
+      main { max-width: 420px; margin: 0 auto; padding: calc(env(safe-area-inset-top) + 8px) 20px calc(env(safe-area-inset-bottom) + 28px); }
       svg { width: 20px; height: 20px; flex-shrink: 0; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 
       /* le haut : le panda tient le calendrier */
@@ -58,28 +56,16 @@
       .btn { display: flex; align-items: center; justify-content: center; gap: 9px; width: 100%; min-height: 54px; margin-top: 10px; padding: 0 18px; border: 0; border-radius: 999px; font: inherit; font-weight: 700; text-decoration: none; cursor: pointer; transition: transform 0.15s, opacity 0.15s, background-color 0.2s, box-shadow 0.2s; animation: monte 0.5s both; }
       .btn:active { transform: scale(0.97); opacity: 0.85; }
       .violet { background: #7050D5; color: #fff; box-shadow: 0 12px 24px -12px rgba(112, 80, 213, 0.8); animation-delay: 0.2s; }
-      .blanc { background: #fff; color: #1D1A2B; box-shadow: 0 1px 1px rgba(29, 26, 43, 0.03), 0 6px 16px -10px rgba(29, 26, 43, 0.2); animation-delay: 0.26s; }
-      .blanc svg { color: #7050D5; }
-      .retour { min-height: 48px; background: transparent; color: #6646CC; animation-delay: 0.32s; }
-      .retour.avant { background: #EEE8FC; }
+      .retour, .google { display: flex; align-items: center; gap: 7px; min-height: 44px; color: #6646CC; font-size: 14px; font-weight: 600; text-decoration: none; }
+      .retour { width: fit-content; margin-bottom: 12px; }
+      .google { justify-content: center; margin-top: 6px; }
+      .retour svg, .google svg { width: 16px; height: 16px; }
+      .retour:active, .google:active { opacity: 0.7; }
+      .btn:focus-visible, .retour:focus-visible, .google:focus-visible { outline: 2px solid #6646CC; outline-offset: 3px; }
       .points { display: inline-flex; gap: 4px; }
       .points i { width: 6px; height: 6px; border-radius: 50%; background: currentColor; animation: point 1s infinite ease-in-out; }
       .points i:nth-child(2) { animation-delay: 0.15s; }
       .points i:nth-child(3) { animation-delay: 0.3s; }
-
-      /* « Ajouté ? » : arrive après qu'on a proposé l'ajout */
-      .fait { display: flex; gap: 10px; align-items: center; margin: 16px 0 0; padding: 12px 14px; border-radius: 18px; background: #E6F7EE; color: #11744A; font-size: 14.5px; font-weight: 600; animation: pop 0.45s cubic-bezier(0.3, 1.5, 0.5, 1) both; }
-      .fait .ic { display: flex; width: 26px; height: 26px; align-items: center; justify-content: center; border-radius: 50%; background: #34C759; color: #fff; }
-      .fait svg { width: 15px; height: 15px; stroke-width: 3; }
-
-      /* comment ça marche */
-      .etapes { margin-top: 22px; padding: 4px 16px; border-radius: 20px; background: rgba(255, 255, 255, 0.6); animation: monte 0.5s 0.38s both; }
-      .etapes p { margin: 12px 0 2px; color: rgba(60, 56, 82, 0.6); font-size: 12px; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; }
-      .etapes ol { margin: 0; padding: 0; list-style: none; }
-      .etapes li { display: flex; gap: 12px; align-items: flex-start; padding: 9px 0 11px; color: rgba(29, 26, 43, 0.85); font-size: 14.5px; }
-      .etapes li + li { border-top: 1px solid rgba(60, 56, 82, 0.08); }
-      .etapes .n { display: flex; width: 24px; height: 24px; flex-shrink: 0; align-items: center; justify-content: center; border-radius: 50%; background: #EEE8FC; color: #6646CC; font-size: 13px; font-weight: 800; }
-      .etapes b { font-weight: 700; color: #1D1A2B; }
 
       @keyframes hop { 0% { transform: scale(0.6) translateY(10px); opacity: 0; } 100% { transform: none; opacity: 1; } }
       @keyframes pop { 0% { transform: scale(0.7); opacity: 0; } 100% { transform: none; opacity: 1; } }
@@ -91,13 +77,17 @@
   </head>
   <body>
     <main>
+      <a class="retour" id="retour" href="nidoo://ouvrir/organiser">
+        <svg viewBox="0 0 24 24"><path d="m12 19-7-7 7-7M19 12H5" /></svg>
+        Retour à Nidoo
+      </a>
       <header class="tete">
         <span class="logo">
           <img class="panda" src="./panda.webp" alt="" />
           <span class="badge" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 2v4M16 2v4" /><rect x="3" y="4" width="18" height="18" rx="2" /><path d="M3 10h18M12 13v6M9 16h6" /></svg></span>
         </span>
         <h1 class="rond">Ajouter au calendrier</h1>
-        <p class="sous" id="sous">Il sera dans le calendrier de ton iPhone, avec tous ses détails.</p>
+        <p class="sous" id="sous">Retrouve cet événement dans ton agenda.</p>
       </header>
 
       <section class="carte" id="carte" hidden aria-label="L’événement">
@@ -135,25 +125,11 @@
         <svg viewBox="0 0 24 24"><path d="M8 2v4M16 2v4" /><rect x="3" y="4" width="18" height="18" rx="2" /><path d="M3 10h18M12 13v6M9 16h6" /></svg>
         <span id="ajouter-txt">Ajouter à mon calendrier</span>
       </button>
-      <a class="btn blanc" id="google" target="_blank" rel="noopener" hidden>
+      <a class="google" id="google" target="_blank" rel="noopener" hidden>
         <svg viewBox="0 0 24 24"><path d="M15 3h6v6M10 14 21 3" /><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" /></svg>
-        Plutôt dans Google Agenda
+        Utiliser Google Agenda
       </a>
 
-      <p class="fait" id="fait" hidden role="status"><span class="ic"><svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></svg></span>C’est ajouté ? Tu peux revenir dans Nidoo.</p>
-      <a class="btn retour" id="retour" href="nidoo://ouvrir/organiser">
-        <svg viewBox="0 0 24 24"><path d="m12 19-7-7 7-7M19 12H5" /></svg>
-        Revenir dans Nidoo
-      </a>
-
-      <section class="etapes" id="etapes">
-        <p>Comment ça marche</p>
-        <ol>
-          <li><span class="n">1</span><span>Touche <b>Ajouter à mon calendrier</b>.</span></li>
-          <li><span class="n">2</span><span>Ton iPhone montre l’événement : touche <b>Ajouter</b> (ou <b>Tout ajouter</b>) en haut.</span></li>
-          <li><span class="n">3</span><span id="etape3">Reviens dans Nidoo : c’est fait.</span></li>
-        </ol>
-      </section>
     </main>
     <script>
       // L'événement voyage après le # de l'adresse : il reste sur le téléphone (rien n'est envoyé à un serveur).
@@ -171,8 +147,6 @@
           $('sous').textContent = 'Cet événement est introuvable. Reviens dans Nidoo et touche « Calendrier » à nouveau.'
           $('sous').className = 'sous erreur'
           $('ajouter').hidden = true
-          $('etapes').hidden = true
-          $('retour').classList.add('avant')
           return
         }
 
@@ -231,8 +205,8 @@
               : ''
             if (rep) { $('rep').textContent = rep; $('l-rep').hidden = false }
           }
-          if (/BEGIN:VALARM/.test(ics)) { $('l-rappel').hidden = false; $('etape3').textContent = 'Reviens dans Nidoo : c’est fait, et ton iPhone te le rappellera 1 h avant.' }
-          if (details && details.valeur.trim()) { $('notes').textContent = details.valeur; $('l-notes').hidden = false }
+          if (/BEGIN:VALARM/.test(ics)) $('l-rappel').hidden = false
+          if (details && details.valeur.trim() && details.valeur.trim() !== titre.valeur.trim()) { $('notes').textContent = details.valeur; $('l-notes').hidden = false }
           $('carte').hidden = false
         }
 
@@ -266,7 +240,7 @@
             })
           }).then(function () { ouvrir('./ics/evenement.ics?d=' + brut) })
         }
-        // le bouton dit qu'il travaille, puis « C'est ajouté ? » arrive et « Revenir dans Nidoo » passe devant
+        // Ouverture du calendrier, sans présumer que l’utilisateur a confirmé l’ajout.
         var txt = $('ajouter-txt'), enCours = false
         var ajouter = function () {
           if (enCours) return
@@ -276,8 +250,6 @@
           setTimeout(function () {
             enCours = false
             txt.textContent = 'Ajouter à mon calendrier'
-            $('fait').hidden = false
-            $('retour').classList.add('avant')
           }, 1600)
         }
         $('ajouter').addEventListener('click', ajouter)
