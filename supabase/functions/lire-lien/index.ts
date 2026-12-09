@@ -11,6 +11,11 @@
 // lien court vm.tiktok.com, YouTube, Instagram, un site), sans IA. C'est le serveur qui va les chercher : le téléphone
 // ne contacte jamais TikTok ou le site avant qu'on touche la carte.
 //
+// Le mode « recette » (Elisa, 9 déc. : « les recettes qu'on ajoutera seront dans un filtre à part ») : une recette
+// TikTok, Instagram, YouTube ou d'un site devient une vraie recette de l'appli — ses ingrédients (par personne ou pour
+// un plat entier), ses étapes au tutoiement avec leurs durées (les minuteurs du mode cuisine les lisent), son temps.
+// Une vidéo sans recette écrite : on peut coller le texte à la main (« texte »), lu de la même façon.
+//
 // Garde-fous : il faut être connecté (comme dans l'appli) ; 30 liens lus par heure et par personne, 1500 par jour en tout
 // (120 et 6000 pour les aperçus) ; seulement http(s) vers des adresses publiques, 5 redirections, 8 s et 1,5 Mo par page ;
 // une lecture gardée 7 jours, un aperçu 30 jours.
@@ -359,6 +364,173 @@ async function demanderGemini(contexte: string, prefere: Pour): Promise<{ pour: 
   return null
 }
 
+// ───── Une recette complète (le mode « recette ») ─────
+const UNITES = ['g', 'kg', 'cl', 'ml', 'l', 'pce', 'tranche', 'gousse', 'botte', 'rouleau', 'boule', 'pot', 'cas', 'cac', '']
+const CONSIGNE_RECETTE = `Tu aides une famille française à garder une recette dans son application de cuisine, à partir d'une page web
+(un site de recettes, la légende d'une vidéo TikTok, Instagram ou YouTube) ou d'un texte collé à la main.
+
+"assez" : true seulement si on peut vraiment cuisiner le plat avec ce qui est écrit (des ingrédients ET une façon de
+faire, même courte). Une légende du genre « recette en vidéo 👇 » ou un simple titre : false (le reste n'a alors pas
+d'importance). N'invente jamais d'ingrédient ni d'étape absents du texte ; tu peux seulement compléter une évidence
+(« sel, poivre »).
+
+"titre" : le nom du plat, court (50 caractères au plus), en français, une majuscule, sans hashtag ni émoji.
+"emoji" : un seul émoji qui représente le plat.
+"cat" : "quotidien" (plat de tous les jours), "weekend" (plat qui prend du temps), "entree" (entrée, apéro, salade,
+soupe), "dessert" (dessert, gâteau, goûter, boisson sucrée) ou "fete" (plat de fête).
+"plat" : true pour ce qui se fait en un plat entier qu'on partage (gâteau, tarte, quiche, cake, pizza, lasagnes au
+plat) ; false pour ce qui se sert à l'assiette (pâtes, curry, salade, soupe…).
+"parts" : pour combien de personnes (ou de parts) sont les quantités du texte ; 4 si le texte ne le dit pas.
+"minutes" : le temps total, cuisson comprise. "difficulte" : "facile" ou "moyen".
+"ingredients" : dans l'ordre de la recette, un par élément :
+  • "nom" : comme sur une liste de courses, une majuscule, sans article (« Farine », « Œufs », « Crème fraîche
+    épaisse », « Citron vert », « Huile d'olive ») ;
+  • "qty" et "unit" : la quantité du texte pour "parts" personnes ; unit parmi g, kg, cl, ml, l, pce (à la pièce),
+    tranche, gousse, botte, rouleau, boule, pot, cas (cuillère à soupe), cac (cuillère à café) ; les mesures
+    américaines (cups, tbsp, tsp, oz, lb) deviennent g, cl, cas ou cac ; qty 0 et unit "" si le texte n'en dit rien ;
+  • "placard" : true pour ce qu'on a d'habitude chez soi (sel, poivre, huile, sucre, farine, épices, levure).
+"etapes" : 3 à 12 étapes, chacune une seule action claire, au tutoiement et à l'impératif, comme « Fais revenir
+l'oignon 5 min dans l'huile d'olive. » ou « Préchauffe le four à 180 °C. ». Chaque cuisson ou attente se dit avec
+l'un de ces verbes, suivi de sa durée en chiffres, en « min » ou en « h » : « fais cuire 25 min au four », « fais
+gratiner 10 min », « laisse mijoter 20 min », « laisse cuire 8 min », « laisse reposer 1h », « laisse lever 1h30 »,
+« mets au frais 2h » (jamais « enfourne pour… » ni « 1 heure »). Pas de quantités (elles sont dans les ingrédients),
+sauf une proportion utile ; ni hashtag, ni émoji, ni « abonne-toi ».`
+const SCHEMA_RECETTE = {
+  type: 'OBJECT',
+  properties: {
+    assez: { type: 'BOOLEAN' },
+    titre: { type: 'STRING' },
+    emoji: { type: 'STRING' },
+    cat: { type: 'STRING', enum: ['quotidien', 'weekend', 'entree', 'dessert', 'fete'] },
+    plat: { type: 'BOOLEAN' },
+    parts: { type: 'INTEGER' },
+    minutes: { type: 'INTEGER' },
+    difficulte: { type: 'STRING', enum: ['facile', 'moyen'] },
+    ingredients: { type: 'ARRAY', items: { type: 'OBJECT', properties: { nom: { type: 'STRING' }, qty: { type: 'NUMBER' }, unit: { type: 'STRING', enum: UNITES }, placard: { type: 'BOOLEAN' } }, required: ['nom', 'qty', 'unit', 'placard'] } },
+    etapes: { type: 'ARRAY', items: { type: 'STRING' } },
+  },
+  required: ['assez', 'titre', 'emoji', 'cat', 'plat', 'parts', 'minutes', 'difficulte', 'ingredients', 'etapes'],
+}
+type IngredientLu = { nom: string; qty: number; unit: string; placard: boolean }
+type RecetteLue = { titre: string; emoji: string; cat: string; plat: boolean; parts: number; minutes: number; difficulte: 'facile' | 'moyen'; ingredients: IngredientLu[]; etapes: string[]; image: string | null; lien: string; site: string }
+
+/** Gemini en JSON, avec un schéma : les modèles dans l'ordre, sans réflexion d'abord (une extraction, pas un problème). */
+async function geminiJson(texte: string, schema: unknown, maxTokens: number): Promise<Record<string, unknown> | null> {
+  const k = await cleGemini()
+  if (!k) return null
+  let reflechir = false
+  for (let n = 0; n < MODELES.length; n++) {
+    const modele = MODELES[n]
+    const ctrl = new AbortController()
+    const minuterie = setTimeout(() => ctrl.abort(), 20000)
+    try {
+      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${modele}:generateContent`, {
+        method: 'POST',
+        signal: ctrl.signal,
+        headers: { 'content-type': 'application/json', 'x-goog-api-key': k },
+        body: JSON.stringify({
+          contents: [{ role: 'user', parts: [{ text: texte }] }],
+          generationConfig: { temperature: 0.2, maxOutputTokens: maxTokens, responseMimeType: 'application/json', responseSchema: schema, ...(reflechir ? {} : { thinkingConfig: { thinkingLevel: 'minimal' } }) },
+        }),
+      })
+      if (!r.ok) {
+        const pourquoi = (await r.text().catch(() => '')).slice(0, 300)
+        console.error('Gemini', modele, r.status, pourquoi)
+        if (r.status === 400 && !reflechir && /thinking/i.test(pourquoi)) {
+          reflechir = true
+          n--
+          continue
+        }
+        if (r.status === 400 || r.status === 401 || r.status === 403) return null
+        continue
+      }
+      const d = (await r.json()) as { candidates?: { content?: { parts?: { text?: string }[] } }[] }
+      return JSON.parse(d.candidates?.[0]?.content?.parts?.map((p) => p.text ?? '').join('') ?? '') as Record<string, unknown>
+    } catch (e) {
+      console.error('Gemini', modele, String(e))
+    } finally {
+      clearTimeout(minuterie)
+    }
+  }
+  return null
+}
+
+async function lireRecette(lien: URL | null, colle: string): Promise<RecetteLue | { erreur: string }> {
+  let contexte = ''
+  let imageSrc = ''
+  let ici = lien
+  const hote = lien ? lien.hostname.replace(/^www\./, '').toLowerCase() : ''
+  if (lien) {
+    const tiktok = /(^|\.)tiktok\.com$/.test(hote)
+    const youtube = /(^|\.)(youtube\.com|youtu\.be)$/.test(hote)
+    const instagram = /(^|\.)instagram\.com$/.test(hote)
+    const page = await chercher(lien, { ua: instagram ? APERCU : youtube ? BUREAU : NAVIGATEUR })
+    ici = page?.url ?? lien
+    const html = page && /html|xml|text\/plain/i.test(page.type || 'text/html') ? enTexte(page.corps, page.type) : ''
+    const m = metas(html)
+    const recette = donnees(html).find((o) => estDeType(o, 'Recipe'))
+    const tt = tiktok ? videoTiktok(html, idTiktok(ici)) : null
+    let vid = youtube ? await oembed('https://www.youtube.com/oembed', lien) : null
+    if (!vid && ((tiktok && !tt?.desc) || youtube || instagram || !html)) vid = await oembed('https://noembed.com/embed', lien)
+    const titre = propre(recette?.name, 120) || m.get('og:title') || propre(vid?.title, 120) || propre(html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1], 120)
+    const description = m.get('og:description') || m.get('description') || ''
+    const legende = tiktok ? propre(tt?.desc, 4000) || propre(vid?.title, 4000) : youtube ? descriptionYoutube(html) : ''
+    const ingredients = Array.isArray(recette?.recipeIngredient) ? (recette!.recipeIngredient as unknown[]).map((x) => propre(x, 160)).filter(Boolean).slice(0, 60) : []
+    // les étapes données par le site (texte, liste de HowToStep, ou de sections)
+    const pas: string[] = []
+    const lireEtapes = (x: unknown) => {
+      if (typeof x === 'string') pas.push(propre(x, 600))
+      else if (Array.isArray(x)) x.forEach(lireEtapes)
+      else if (x && typeof x === 'object') {
+        const o = x as Objet
+        if (o.itemListElement) lireEtapes(o.itemListElement)
+        else if (o.text) pas.push(propre(o.text, 600))
+      }
+    }
+    lireEtapes(recette?.recipeInstructions)
+    imageSrc = imageDe(recette?.image) || tt?.image || m.get('og:image') || m.get('og:image:url') || m.get('twitter:image') || propre(vid?.thumbnail_url, 2000)
+    contexte = [
+      `Site : ${hote}`,
+      titre && `Titre : ${titre}`,
+      description && `Description : ${propre(description, 1500)}`,
+      legende && `Légende de la vidéo :\n${legende}`,
+      ingredients.length && `Ingrédients (donnés par le site) :\n${ingredients.map((i) => `- ${i}`).join('\n')}`,
+      recette?.recipeYield && `Portions : ${propre([recette.recipeYield].flat()[0], 60)}`,
+      pas.length && `Étapes (données par le site) :\n${pas.filter(Boolean).slice(0, 30).map((e, i) => `${i + 1}. ${e}`).join('\n')}`,
+      !ingredients.length && !legende && html && `Texte de la page (extrait) :\n${texteVisible(html)}`,
+    ].filter(Boolean).join('\n\n')
+    if (!titre && !description && !legende && !ingredients.length && !html && !colle) return { erreur: 'page' }
+  }
+  if (colle) contexte = `${contexte}\n\nTexte de la recette, collé par la famille :\n${colle}`.trim()
+  const [v, image] = await Promise.all([
+    geminiJson(`${CONSIGNE_RECETTE}\n\n--- LA RECETTE ---\n${contexte.slice(0, 16000)}`, SCHEMA_RECETTE, 6000),
+    imageSrc && ici ? imageEnDonnees(imageSrc, ici) : Promise.resolve(null),
+  ])
+  if (!v) return { erreur: 'indisponible' }
+  if (v.assez !== true) return { erreur: 'pas-assez', image: image ?? null, titre: propre(v.titre, 60) } as { erreur: string }
+  const ingredients = (Array.isArray(v.ingredients) ? v.ingredients : [])
+    .map((x) => x as Partial<IngredientLu>)
+    .map((i) => ({ nom: propre(i.nom, 60), qty: Math.max(0, Math.min(100000, Number(i.qty) || 0)), unit: UNITES.includes(String(i.unit)) ? String(i.unit) : '', placard: i.placard === true }))
+    .filter((i) => i.nom)
+    .slice(0, 40)
+  const etapes = (Array.isArray(v.etapes) ? v.etapes : []).map((e) => propre(e, 400)).filter(Boolean).slice(0, 14)
+  if (!ingredients.length || !etapes.length) return { erreur: 'pas-assez' }
+  return {
+    titre: propre(v.titre, 60) || 'Ma recette',
+    emoji: propre(v.emoji, 8) || '🍽️',
+    cat: ['quotidien', 'weekend', 'entree', 'dessert', 'fete'].includes(String(v.cat)) ? String(v.cat) : 'quotidien',
+    plat: v.plat === true,
+    parts: Math.max(1, Math.min(24, Math.round(Number(v.parts) || 4))),
+    minutes: Math.max(5, Math.min(24 * 60, Math.round(Number(v.minutes) || 30))),
+    difficulte: v.difficulte === 'moyen' ? 'moyen' : 'facile',
+    ingredients,
+    etapes,
+    image,
+    lien: ici?.href ?? '',
+    site: hote,
+  }
+}
+
 const prixLisible = (p: unknown, devise: unknown): string => {
   const n = Number(String(p ?? '').replace(',', '.'))
   if (!Number.isFinite(n) || n <= 0) return ''
@@ -545,15 +717,12 @@ Deno.serve(async (req) => {
   const { data: qui } = await admin.auth.getUser(jeton)
   if (!qui?.user) return rendre({ erreur: 'connexion' }, 401)
 
-  let corps: { url?: string; pour?: string; mode?: string }
+  let corps: { url?: string; pour?: string; mode?: string; texte?: string }
   try {
     corps = await req.json()
   } catch {
     return rendre({ erreur: 'lien' }, 400)
   }
-  const lien = lienSur(String(corps.url ?? '').slice(0, 2000))
-  if (!lien) return rendre({ erreur: 'lien' }, 400)
-  lien.hash = ''
   const heure = new Date(Date.now() - 3600000).toISOString()
   const jour = new Date(Date.now() - 86400000).toISOString()
   const compter = (genre: string) =>
@@ -561,6 +730,32 @@ Deno.serve(async (req) => {
       admin.from('liens_lus').select('*', { count: 'exact', head: true }).eq('user_id', qui.user!.id).eq('genre', genre).gte('at', heure),
       admin.from('liens_lus').select('*', { count: 'exact', head: true }).eq('genre', genre).gte('at', jour),
     ]).then(([moi, tous]) => [moi.count ?? 0, tous.count ?? 0])
+
+  if (corps.mode === 'recette') {
+    // un lien, un texte collé, ou les deux (le texte complète une vidéo qui n'en dit pas assez)
+    const colle = String(corps.texte ?? '').replace(/\s+\n/g, '\n').trim().slice(0, 8000)
+    const brut = String(corps.url ?? '').trim()
+    const lienR = brut ? lienSur(brut.slice(0, 2000)) : null
+    if (brut && !lienR) return rendre({ erreur: 'lien' }, 400)
+    if (!lienR && colle.length < 20) return rendre({ erreur: 'lien' }, 400)
+    if (lienR) lienR.hash = ''
+    const cleR = lienR && !colle ? `recette1|${lienR.href}` : null
+    if (cleR) {
+      const { data: vu } = await admin.from('liens_cache').select('resultat, at').eq('cle', cleR).maybeSingle()
+      if (vu && Date.now() - Date.parse(vu.at) < 7 * 86400000) return rendre(vu.resultat)
+    }
+    const [moi, tous] = await compter('lire')
+    if (moi >= 30 || tous >= 1500) return rendre({ erreur: 'limite' }, 429)
+    await admin.from('liens_lus').insert({ user_id: qui.user.id, genre: 'lire' })
+    const r = await lireRecette(lienR, colle)
+    if ('erreur' in r) return rendre(r, 422)
+    if (cleR) await admin.from('liens_cache').upsert({ cle: cleR, resultat: r, at: new Date().toISOString() })
+    return rendre(r)
+  }
+
+  const lien = lienSur(String(corps.url ?? '').slice(0, 2000))
+  if (!lien) return rendre({ erreur: 'lien' }, 400)
+  lien.hash = ''
 
   if (corps.mode === 'apercu') {
     // déjà vu (par un proche, ou tout à l'heure) : tout de suite, sans compter

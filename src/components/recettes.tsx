@@ -1,10 +1,14 @@
-import { Baby, BellRing, Bookmark, Check, CheckCheck, ChefHat, ChevronDown, ChevronLeft, ChevronRight, CircleAlert, Clock, Flame, Hourglass, ListChecks, ListOrdered, Minus, Pause, Play, Plus, Search, SlidersHorizontal, Sparkles, Split, Timer, UserPlus, Users, Volume2, VolumeX, X } from 'lucide-react'
+import { Baby, BellRing, Bookmark, ExternalLink, Pencil, Check, CheckCheck, ChefHat, ChevronDown, ChevronLeft, ChevronRight, CircleAlert, Clock, Flame, Hourglass, ListChecks, ListOrdered, Minus, Pause, Play, Plus, Search, SlidersHorizontal, Sparkles, Split, Timer, UserPlus, Users, Volume2, VolumeX, X } from 'lucide-react'
 import { Fragment, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { choc, select, success, tap } from '../lib/haptic'
 import { lookOf } from '../lib/look'
 import { memeArticle, moinsUn, plusUn, qteLisible } from '../lib/courses'
-import { CATEGORIES, chercherRecettes, enClair, photoDe, qteAcote, OCCASIONS, LES_RECETTES, PAYS, preparons, recettesDuMonde, recettesRapides, REGIONS, lignesDe, occasionsAVenir, portionsFamille, recettesDe, recettesDuMoment, service, type Categorie, type Ligne, type Occasion, type Recette } from '../lib/recettes'
+import { CATEGORIES, chercherRecettes, enClair, estAjoutee, photoDe, trouverRecette, qteAcote, OCCASIONS, LES_RECETTES, PAYS, preparons, recettesDuMonde, recettesRapides, REGIONS, lignesDe, occasionsAVenir, portionsFamille, recettesDe, recettesDuMoment, service, type Categorie, type Ligne, type Occasion, type Recette } from '../lib/recettes'
 import { useSauvegardees } from '../lib/recettesSauvegardees'
+import { ajouteeDe, useRecettesAjoutees } from '../lib/recettesAjoutees'
+import { nomDuSite } from '../lib/lienImport'
+import { cle } from '../lib/courses'
+import { ImporterRecetteSheet } from './importerRecette'
 import { COLLECTIONS, recettesDeCollection, titreCollection, type CleCollection } from '../lib/collections'
 import { AGES_BEBE, convient, desAge, grossesseDe, OBJECTIFS, PAS_POUR_BEBE, pastillesFiche, pourAge, REGIMES, type Objectif, type Regime } from '../lib/regimes'
 import { pastillesRepliees } from '../lib/pastilles'
@@ -1689,10 +1693,19 @@ function PastillesFiche({ devant, pastilles }: { devant: ReactNode[]; pastilles:
   )
 }
 
-export function RecetteSheet({ recette, onClose, onAjouter, onAjouterUn, dejaDansLaListe, ongletInitial = 'ingredients' }: { recette: Recette; onClose: () => void; onAjouter: (articles: { nom: string; qte: string }[]) => void; onAjouterUn?: (nom: string) => void; dejaDansLaListe: (nom: string) => boolean; ongletInitial?: 'ingredients' | 'preparation' }) {
+export function RecetteSheet({ recette: donnee, onClose, onAjouter, onAjouterUn, dejaDansLaListe, ongletInitial = 'ingredients' }: { recette: Recette; onClose: () => void; onAjouter: (articles: { nom: string; qte: string }[]) => void; onAjouterUn?: (nom: string) => void; dejaDansLaListe: (nom: string) => boolean; ongletInitial?: 'ingredients' | 'preparation' }) {
   // pour qui : toute la famille d'office ; on retire ou on remet quelqu'un, et on ajoute des invités (pour cette recette)
   const convives = useConvives()
-  const { state } = useHome()
+  const { state, api } = useHome()
+  // une recette ajoutée par la famille : toujours sa dernière version (corrigée par quelqu'un, ou retirée)
+  const ajoutees = useRecettesAjoutees(api, state.family.id)
+  const ajoutee = estAjoutee(donnee)
+  const recette = (ajoutee && ajoutees.recettes.find((r) => r.id === donnee.id)) || donnee
+  const ligneAjoutee = ajoutee ? ajouteeDe(state.family.id, donnee.id) : null
+  const [modifier, setModifier] = useState(false)
+  useEffect(() => {
+    if (ajoutee && ajoutees.charge && !ajoutees.recettes.some((r) => r.id === donnee.id)) onClose()
+  }, [ajoutee, ajoutees.charge, ajoutees.recettes, donnee.id]) // eslint-disable-line react-hooks/exhaustive-deps
   const sauvees = useSauvegardees(state.family.id)
   const sauvee = sauvees.ids.includes(recette.id)
   const [absents, setAbsents] = useState<string[]>([])
@@ -1902,6 +1915,22 @@ export function RecetteSheet({ recette, onClose, onAjouter, onAjouterUn, dejaDan
           taille={20}
         />
       </div>
+      {/* une recette de la famille : d'où elle vient, et de quoi la corriger (ou la retirer) */}
+      {ligneAjoutee && (
+        <div className="mt-2 flex flex-wrap items-center gap-1.5">
+          <span className="inline-flex min-h-8 items-center gap-1 rounded-full bg-teinte-doux px-2.5 text-note font-bold text-teinte-fonce">
+            <Users size={13} strokeWidth={2.6} aria-hidden="true" /> Ajoutée par {state.members.find((m) => m.id === ligneAjoutee.added_by)?.display_name ?? 'nous'}
+          </span>
+          {ligneAjoutee.lien && (
+            <a href={ligneAjoutee.lien} target="_blank" rel="noopener noreferrer" className="presse inline-flex min-h-8 items-center gap-1 rounded-full bg-carte px-2.5 text-note font-bold text-encre shadow-[inset_0_0_0_1px_rgba(60,56,82,0.12)]">
+              {nomDuSite(ligneAjoutee.recette.site || new URL(ligneAjoutee.lien).hostname)} <ExternalLink size={12} strokeWidth={2.6} aria-hidden="true" />
+            </a>
+          )}
+          <button type="button" onClick={() => (tap(), setModifier(true))} className="presse inline-flex min-h-8 items-center gap-1 rounded-full bg-carte px-2.5 text-note font-bold text-encre shadow-[inset_0_0_0_1px_rgba(60,56,82,0.12)]">
+            <Pencil size={12} strokeWidth={2.6} aria-hidden="true" /> Modifier
+          </button>
+        </div>
+      )}
 
       {/* le temps, la difficulté, puis ses régimes et ses objectifs, en petites pastilles (Elisa, 1ᵉʳ déc.) : les
           filtres qu'on a choisis d'abord, deux lignes au plus, « Voir plus » pour le reste (Elisa, 2 déc.) */}
@@ -2145,6 +2174,7 @@ export function RecetteSheet({ recette, onClose, onAjouter, onAjouterUn, dejaDan
       />
     )}
     {prep && <MinuteurQuiSonne recette={recette} prep={prep} />}
+    {modifier && ligneAjoutee && <ImporterRecetteSheet depart={ligneAjoutee} onClose={() => setModifier(false)} onGardee={() => setModifier(false)} />}
     </>
   )
 }
@@ -2154,7 +2184,7 @@ const dansTexte = (n: number | null) => (n === null ? '' : n === 0 ? 'aujourd’
 /** Toutes les recettes : de saison, rapides, par occasion (Noël, Nouvel An, Épiphanie…), sauvegardées, du monde,
  *  par genre, ou en cherchant (la revue des recettes, 30 nov. : « De saison · Rapide · Occasions », et les recettes
  *  sauvegardées). */
-type Onglet = Categorie | 'saison' | 'rapide' | 'occasion' | 'sauvegardees' | 'monde' | `col:${CleCollection}`
+type Onglet = Categorie | 'saison' | 'rapide' | 'occasion' | 'sauvegardees' | 'ajoutees' | 'monde' | `col:${CleCollection}`
 /** Où l'on en était (Elisa, 21 novembre : « quand on regarde une recette et qu'on la quitte, ça retourne à saison ») :
  *  l'onglet, l'occasion, la région et la recherche sont gardés le temps de la session. */
 const vue: { cat: Onglet; occasion: Occasion | null; region: string; q: string; regimes: Regime[]; objectifs: Objectif[]; age: string | null } = { cat: 'saison', occasion: null, region: 'maghreb', q: '', regimes: [], objectifs: [], age: null }
@@ -2297,9 +2327,12 @@ export function RecettesPage({ onClose, onChoisir, occasion: occasionDepart, ret
   const filtre = regimes.length + objectifs.length > 0 || !!age
   const okAvec = (f: Filtres) => (r: Recette) => convient(r, f.regimes, f.objectifs) && pourAge(r, f.age)
   const ok = okAvec({ regimes, objectifs, age })
-  const { state } = useHome()
+  const { state, api } = useHome()
   const sauvees = useSauvegardees(state.family.id)
-  const lesSauvees = sauvees.ids.map((id) => LES_RECETTES.find((r) => r.id === id)).filter((r): r is Recette => !!r)
+  // les recettes de la famille (Elisa, 9 déc. : « dans un filtre à part, mais visibles directement »)
+  const ajoutees = useRecettesAjoutees(api, state.family.id)
+  const [ajout, setAjout] = useState(false)
+  const lesSauvees = sauvees.ids.map((id) => trouverRecette(id)).filter((r): r is Recette => !!r)
   useEffect(() => {
     Object.assign(vue, { cat, occasion, region, q, regimes, objectifs, age })
   }, [cat, occasion, region, q, regimes, objectifs, age])
@@ -2328,8 +2361,11 @@ export function RecettesPage({ onClose, onChoisir, occasion: occasionDepart, ret
     return LES_RECETTES.filter((r) => r.cat !== 'liste').sort((a, b) => rang(a) - rang(b))
   }, [])
   const collection = cat.startsWith('col:') ? (cat.slice(4) as CleCollection) : null
+  // la recherche trouve aussi les nôtres, en premier
+  const kq = cle(q)
+  const notresTrouvees = kq ? ajoutees.recettes.filter((r) => cle(r.nom).includes(kq) || r.ingredients.some((i) => !i.placard && cle(i.nom).startsWith(kq))) : []
   const brute = q.trim()
-    ? chercherRecettes(q).filter((r) => r.cat !== 'liste')
+    ? [...notresTrouvees, ...chercherRecettes(q).filter((r) => r.cat !== 'liste')]
     : collection
       ? recettesDeCollection(collection)
       : cat === 'saison'
@@ -2338,6 +2374,8 @@ export function RecettesPage({ onClose, onChoisir, occasion: occasionDepart, ret
         ? recettesRapides()
         : cat === 'sauvegardees'
           ? lesSauvees
+          : cat === 'ajoutees'
+            ? ajoutees.recettes
           : cat === 'occasion'
             ? menu
             : cat === 'monde'
@@ -2349,6 +2387,7 @@ export function RecettesPage({ onClose, onChoisir, occasion: occasionDepart, ret
   // passent sur la ligne de la recherche, les genres (desserts, entrées…) deviennent des collections
   const onglets: { key: Onglet; label: string }[] = [
     { key: 'saison', label: 'De saison' },
+    { key: 'ajoutees', label: 'Ajoutées par nous' },
     { key: 'rapide', label: 'Rapides' },
     { key: 'occasion', label: 'Occasions' },
     { key: 'monde', label: 'Du monde' },
@@ -2422,6 +2461,16 @@ export function RecettesPage({ onClose, onChoisir, occasion: occasionDepart, ret
     )
   }
   const grille = (rs: Recette[], cls = 'mt-3') => <div className={`grid grid-cols-2 gap-3 ${cls}`}>{rs.map((r) => carte(r))}</div>
+  // ajouter une recette de la famille : une carte comme les autres, au début des nôtres
+  const tuileAjout = (cls = '') => (
+    <button key="ajout" type="button" onClick={() => (tap(), setAjout(true))} className={`presse flex min-h-[176px] flex-col items-center justify-center gap-2 rounded-[18px] bg-teinte-doux px-3 py-4 text-center ${cls}`}>
+      <span className="grid h-12 w-12 place-items-center rounded-full bg-teinte text-white shadow-[0_6px_14px_rgba(104,64,204,0.28)]" aria-hidden="true">
+        <Plus size={24} strokeWidth={2.8} />
+      </span>
+      <span className="text-sous font-bold leading-snug text-teinte-fonce">Ajouter une recette</span>
+      <span className="text-note leading-snug text-teinte-fonce/70">TikTok, Instagram, un site…</span>
+    </button>
+  )
   // le menu d'une occasion, rangé comme un repas : entrées et apéros, plats, desserts
   const menuVu = filtre ? menu.filter(ok) : menu
   const services = cat === 'occasion' && !q.trim() ? [...new Set(menuVu.map(service))].map((titre) => ({ titre, recettes: menuVu.filter((r) => service(r) === titre) })) : null
@@ -2470,6 +2519,7 @@ export function RecettesPage({ onClose, onChoisir, occasion: occasionDepart, ret
           {onglets.map((o) => (
             <button key={o.key} type="button" aria-pressed={cat === o.key} onClick={() => changerOnglet(o.key)} className={`presse choix-pop flex min-h-[38px] shrink-0 items-center gap-1 rounded-full px-3 text-note font-bold ${cat === o.key ? 'bg-teinte text-white' : 'bg-carte text-encre ring-1 ring-inset ring-trait'}`}>
               {o.label}
+              {o.key === 'ajoutees' && ajoutees.recettes.length > 0 && <span className={`ml-0.5 rounded-full px-1.5 text-[11px] leading-[18px] ${cat === o.key ? 'bg-white/25 text-white' : 'bg-teinte-doux text-teinte-fonce'}`}>{ajoutees.recettes.length}</span>}
             </button>
           ))}
         </div>
@@ -2602,8 +2652,46 @@ export function RecettesPage({ onClose, onChoisir, occasion: occasionDepart, ret
           </div>
         ) : (
           <>
+            {/* les nôtres, visibles dès l'arrivée (Elisa, 9 déc.) : en rangée, ou l'invitation à en ajouter une */}
+            {!q.trim() && cat === 'saison' && !filtre && ajoutees.charge && (
+              ajoutees.recettes.length ? (
+                <section className="anim-entre mt-5" aria-label="Ajoutées par nous">
+                  <div className="flex items-center justify-between gap-2 px-1">
+                    <h3 className="min-w-0 font-rond text-titre3">Ajoutées par nous</h3>
+                    <button type="button" onClick={() => changerOnglet('ajoutees')} className="presse flex min-h-11 shrink-0 items-center text-note font-bold text-teinte-fonce" aria-label="Voir toutes nos recettes">
+                      Voir tout
+                    </button>
+                  </div>
+                  <div className="no-bar -mx-5 flex snap-x snap-mandatory gap-3 overflow-x-auto scroll-px-5 px-5 pb-2 pt-1">
+                    {tuileAjout('w-[42%] max-w-[190px] shrink-0 snap-start')}
+                    {ajoutees.recettes.slice(0, 10).map((r) => carte(r, 'w-[42%] max-w-[190px] shrink-0 snap-start'))}
+                  </div>
+                </section>
+              ) : (
+                <button type="button" onClick={() => (tap(), setAjout(true))} className="presse anim-entre mt-4 flex w-full items-center gap-3 rounded-[20px] bg-teinte-doux p-3 pr-3.5 text-left">
+                  <span className="grid h-14 w-14 shrink-0 place-items-center rounded-[16px] bg-carte text-teinte" aria-hidden="true">
+                    <Plus size={26} strokeWidth={2.6} />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-corps font-bold text-encre">Ajoutez vos recettes</span>
+                    <span className="block text-note text-encre/65">Un lien TikTok, Instagram ou d’un site : elle se range dans « Ajoutées par nous ».</span>
+                  </span>
+                  <ChevronRight size={18} className="shrink-0 text-teinte" />
+                </button>
+              )
+            )}
+            {!q.trim() && cat === 'ajoutees' && (
+              <p className="mt-3 px-1 text-note text-brume">
+                {ajoutees.recettes.length ? `${ajoutees.recettes.length} recette${ajoutees.recettes.length > 1 ? 's' : ''} de la famille, pour tout le monde.` : 'Les recettes de la famille, gardées pour tout le monde.'}
+              </p>
+            )}
             {!q.trim() && cat === 'saison' && !filtre && <h3 className="mb-0.5 mt-6 px-1 font-rond text-titre3">À cuisiner en ce moment</h3>}
-            {liste.length ? (
+            {!q.trim() && cat === 'ajoutees' && !filtre ? (
+              <div className="anim-entre mt-3 grid grid-cols-2 gap-3">
+                {tuileAjout()}
+                {liste.map((r) => carte(r))}
+              </div>
+            ) : liste.length ? (
               grille(liste)
             ) : (
               <p className="mt-3 rounded-[18px] bg-carte px-4 py-6 text-center text-sous text-brume shadow-carte">
@@ -2616,6 +2704,17 @@ export function RecettesPage({ onClose, onChoisir, occasion: occasionDepart, ret
         )
       )}
       </div>
+      {ajout && (
+        <ImporterRecetteSheet
+          onClose={() => setAjout(false)}
+          onGardee={(r) => {
+            setAjout(false)
+            setQ('')
+            changerOnglet('ajoutees')
+            onChoisir(r)
+          }}
+        />
+      )}
     </Page>
   )
 }

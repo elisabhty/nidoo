@@ -399,6 +399,16 @@ export type FamilyState = {
   jetes?: { moments: Moment[]; folderItems: FolderItem[]; folders: Folder[] }
 }
 
+/** Une recette ajoutée par la famille (un lien TikTok, Instagram, un site, ou un texte collé), relue avant d'être
+ *  gardée. Les quantités sont pour « parts » personnes (ou pour un plat entier, si « plat »). */
+export type IngredientEcrit = { nom: string; qty: number; unit: string; placard: boolean }
+export type RecetteEcrite = {
+  nom: string; emoji: string; cat: 'quotidien' | 'weekend' | 'entree' | 'dessert' | 'fete'; plat: boolean; parts: number
+  minutes: number; difficulte: 'facile' | 'moyen'; ingredients: IngredientEcrit[]; etapes: string[]; site: string
+}
+export type RecetteLue = { recette: RecetteEcrite; image: string | null; lien: string }
+export type RecetteAjoutee = { id: string; family_id: string; added_by: string | null; recette: RecetteEcrite; image: string | null; lien: string; created_at: string }
+
 /** Un interrupteur à distance : allumé, et éventuellement borné dans le temps. */
 export type AppFlag = { enabled: boolean; starts_at: string | null; ends_at: string | null }
 export type AdventDoor = { year: number; day: number; opened_by: string | null; opened_at: string }
@@ -423,6 +433,14 @@ export interface Backend {
   /** L'aperçu d'un lien partagé dans le Fil (titre, auteur, vignette), cherché par le serveur. Échoue avec « page »,
    *  « limite », « lien » ou une erreur de réseau. */
   apercuLien(url: string): Promise<ApercuDistant>
+  /** Une recette à garder, lue depuis un lien ou un texte collé (lire-lien, mode « recette »). Erreurs : « lien »,
+   *  « page », « pas-assez » (la vidéo ne donne pas la recette par écrit), « limite », « indisponible », « reseau ». */
+  lireRecette(url: string, texte?: string): Promise<RecetteLue>
+  /** Les recettes ajoutées par la famille (« Ajoutées par nous »), la plus récente d'abord. */
+  recettesAjoutees(familyId: string): Promise<RecetteAjoutee[]>
+  garderRecette(familyId: string, r: { recette: RecetteEcrite; image: string | null; lien: string; added_by: string }): Promise<RecetteAjoutee>
+  corrigerRecette(familyId: string, id: string, recette: RecetteEcrite): Promise<void>
+  retirerRecette(familyId: string, id: string): Promise<void>
   /** Une photo de soi (data:image/jpeg) : ce qu'il faut pour choisir la figurine qui ressemble (supabase/functions/lire-photo).
    *  La photo n'est pas gardée. Erreurs : « visage » (pas un seul visage), « limite », « indisponible », « reseau ». */
   lirePhoto(image: string): Promise<PhotoLue>

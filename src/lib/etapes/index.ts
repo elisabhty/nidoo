@@ -111,6 +111,24 @@ for (const bloc of [ETAPES_1, ETAPES_2, ETAPES_3, ETAPES_4, ETAPES_5].join('\n')
 
 export const preparationDe = (id: string): Preparation | null => PREPARATIONS.get(id) ?? null
 
+/** La préparation d'une recette ajoutée par la famille : ses étapes, lues comme les nôtres (les durées dites deviennent
+ *  des minuteurs, « à feu doux » sa jauge). */
+export function inscrirePreparation(id: string, p: { minutes: number; difficulte: 'facile' | 'moyen'; etapes: string[] }) {
+  const etapes = p.etapes.map((e) => net(e.trim())).filter(Boolean)
+  const attentes = etapes.map((e, i) => attenteDe(e, etapes.slice(0, i + 1).some((x) => /four|°C/.test(x))))
+  PREPARATIONS.set(id, {
+    minutes: p.minutes,
+    difficulte: p.difficulte,
+    repos: null,
+    reposFacultatif: false,
+    etapes,
+    ensemble: etapes.map(() => false),
+    attentes,
+    feux: etapes.map((e, i) => (attentes[i]?.genre === 'four' || attentes[i]?.genre === 'frais' ? [] : feuxDe(e))),
+  })
+}
+export const oublierPreparation = (id: string) => PREPARATIONS.delete(id)
+
 /** Le temps d'une recette, en deux : « aux fourneaux » et ce qui cuit tout seul (mijoter, four, cuisson à l'eau). Le
  *  repos (au frais, pousse) est à part, dans sa pastille ; deux attentes en même temps ne comptent qu'une fois. */
 export function tempsDe(p: Preparation): { actif: number; passif: number; genre: 'mijote' | 'four' | 'cuit' | null } {

@@ -1,0 +1,483 @@
+// Ajouter une recette (Elisa, 9 déc. : « une recette TikTok ou Instagram, gardée dans un filtre à part ») : on colle
+// le lien — ou le texte de la recette —, on relit ce qui a été compris (le nom, pour combien, les ingrédients, les
+// étapes), on corrige d'un toucher, et elle rejoint « Ajoutées par nous », pour toute la famille.
+import { ArrowDown, ArrowUp, ClipboardPaste, ExternalLink, Link2, Minus, Plus, Sparkles, Trash2, X } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { choc, select, success, tap, warn } from '../lib/haptic'
+import { lienDans, nomDuSite } from '../lib/lienImport'
+import { type Recette } from '../lib/recettes'
+import { ecrireQuantite, enRecette, lireQuantite, useRecettesAjoutees } from '../lib/recettesAjoutees'
+import { useHome } from '../lib/store'
+import type { RecetteAjoutee, RecetteEcrite } from '../lib/types'
+import { photoDuLien } from './importerLien'
+import { Btn, Sheet } from './ui'
+
+type Brouillon = {
+  nom: string; emoji: string; cat: RecetteEcrite['cat']; plat: boolean; parts: number; minutes: number; difficulte: RecetteEcrite['difficulte']
+  ingredients: { cle: number; nom: string; qte: string; placard: boolean }[]
+  etapes: { cle: number; texte: string }[]
+  site: string; image: string | null; lien: string
+}
+type Souci = 'lien' | 'page' | 'pas-assez' | 'limite' | 'indisponible' | 'reseau'
+type Etape = { k: 'saisie' } | { k: 'lecture' } | { k: 'souci'; s: Souci } | { k: 'revue' }
+
+const MOTS: Record<Souci, string> = {
+  lien: 'Ce lien ne semble pas valide.',
+  page: 'Ce lien ne se laisse pas lire. Colle plutôt le texte de la recette.',
+  'pas-assez': 'La vidéo ne donne pas la recette par écrit. Colle-la ici : sa description, ou ce que tu as noté en la regardant.',
+  limite: 'Beaucoup de recettes d’un coup : réessaie dans un moment.',
+  indisponible: 'La lecture des recettes fait une pause : réessaie dans un moment.',
+  reseau: 'Pas de réseau : réessaie dans un instant.',
+}
+const souciDe = (e: unknown): Souci => {
+  const m = e instanceof Error ? e.message : String(e)
+  return (['lien', 'page', 'pas-assez', 'limite', 'indisponible'] as const).find((k) => k === m) ?? (m === 'connexion' ? 'reseau' : 'reseau')
+}
+const ATTENTE = ['J’ouvre la recette…', 'Je lis les ingrédients…', 'J’écris les étapes, avec leurs minuteurs…', 'Presque prête…']
+const GENRES: { key: RecetteEcrite['cat']; label: string }[] = [
+  { key: 'quotidien', label: 'Du quotidien' },
+  { key: 'weekend', label: 'Du week-end' },
+  { key: 'entree', label: 'Entrée, apéro' },
+  { key: 'dessert', label: 'Dessert, goûter' },
+  { key: 'fete', label: 'De fête' },
+]
+
+let cles = 0
+const brouillonDe = (r: RecetteEcrite, image: string | null, lien: string): Brouillon => ({
+  nom: r.nom, emoji: r.emoji, cat: r.cat, plat: r.plat, parts: r.parts, minutes: r.minutes, difficulte: r.difficulte, site: r.site, image, lien,
+  ingredients: r.ingredients.map((i) => ({ cle: ++cles, nom: i.nom, qte: ecrireQuantite(i.qty, i.unit), placard: i.placard })),
+  etapes: r.etapes.map((texte) => ({ cle: ++cles, texte })),
+})
+const recetteDe = (b: Brouillon): RecetteEcrite => ({
+  nom: b.nom.trim().slice(0, 60),
+  emoji: b.emoji,
+  cat: b.cat,
+  plat: b.plat,
+  parts: b.parts,
+  minutes: b.minutes,
+  difficulte: b.difficulte,
+  site: b.site,
+  ingredients: b.ingredients.filter((i) => i.nom.trim()).map((i) => ({ nom: i.nom.trim().slice(0, 60), ...lireQuantite(i.qte), placard: i.placard })),
+  etapes: b.etapes.map((e) => e.texte.replace(/\s+/g, ' ').trim()).filter(Boolean).map((e) => e.slice(0, 400)),
+})
+
+/** Un champ de texte qui grandit avec ce qu'on écrit (une étape sur deux ou trois lignes). */
+function Zone({ value, onChange, label, placeholder, autoFocus }: { value: string; onChange: (v: string) => void; label: string; placeholder?: string; autoFocus?: boolean }) {
+  const ref = useRef<HTMLTextAreaElement>(null)
+  useEffect(() => {
+    const t = ref.current
+    if (!t) return
+    t.style.height = 'auto'
+    t.style.height = `${t.scrollHeight}px`
+  }, [value])
+  return <textarea ref={ref} rows={1} value={value} onChange={(e) => onChange(e.target.value)} aria-label={label} placeholder={placeholder} autoFocus={autoFocus} maxLength={400} className="block w-full resize-none overflow-hidden bg-transparent text-corps leading-snug outline-none placeholder:text-brume" />
+}
+
+function Pas({ valeur, moins, plus, label, unite }: { valeur: string; moins: () => void; plus: () => void; label: string; unite: string }) {
+  return (
+    <div className="flex items-center justify-between gap-2 rounded-[16px] bg-carte py-1.5 pl-3.5 pr-1.5 shadow-carte">
+      <span className="min-w-0 text-note font-semibold text-brume">{label}</span>
+      <span className="flex shrink-0 items-center" role="group" aria-label={label}>
+        <button type="button" onClick={moins} aria-label={`${label} : moins`} className="presse grid h-9 w-9 place-items-center rounded-full bg-remplissage text-encre">
+          <Minus size={15} strokeWidth={3} />
+        </button>
+        <span key={valeur} className="anim-pop min-w-[64px] text-center text-sous font-bold tabular-nums">
+          {valeur} <span className="text-note font-semibold text-brume">{unite}</span>
+        </span>
+        <button type="button" onClick={plus} aria-label={`${label} : plus`} className="presse grid h-9 w-9 place-items-center rounded-full bg-remplissage text-encre">
+          <Plus size={15} strokeWidth={3} />
+        </button>
+      </span>
+    </div>
+  )
+}
+
+export function ImporterRecetteSheet({ depart, onClose, onGardee }: { depart?: RecetteAjoutee; onClose: () => void; onGardee: (r: Recette) => void }) {
+  const { api, state } = useHome()
+  const ajoutees = useRecettesAjoutees(api, state.family.id)
+  const [texte, setTexte] = useState('')
+  const [colle, setColle] = useState('')
+  const [avecTexte, setAvecTexte] = useState(false)
+  const [etape, setEtape] = useState<Etape>(depart ? { k: 'revue' } : { k: 'saisie' })
+  const [b, setB] = useState<Brouillon | null>(depart ? brouillonDe(depart.recette, depart.image, depart.lien) : null)
+  const [mot, setMot] = useState(0)
+  const [secousse, setSecousse] = useState(0)
+  const [envoi, setEnvoi] = useState<'non' | 'envoi' | 'ferme'>('non')
+  const [retrait, setRetrait] = useState(false)
+  const [nouvelle, setNouvelle] = useState<number | null>(null)
+  const vivant = useRef(true)
+  const demande = useRef(0)
+  const champ = useRef<HTMLInputElement>(null)
+  const zoneColle = useRef<HTMLTextAreaElement>(null)
+  useEffect(() => {
+    vivant.current = true
+    return () => {
+      vivant.current = false
+      demande.current++
+    }
+  }, [])
+  const lien = lienDans(texte)
+  const peutLire = !!lien || colle.trim().length >= 20
+
+  const lire = async (brut?: string) => {
+    const u = lienDans(brut ?? texte)
+    const t = colle.trim()
+    if (!u && t.length < 20) {
+      warn()
+      setEtape({ k: 'souci', s: 'lien' })
+      setSecousse((n) => n + 1)
+      return
+    }
+    tap()
+    const n = ++demande.current
+    setEtape({ k: 'lecture' })
+    setMot(0)
+    try {
+      const l = await api.lireRecette(u ?? '', t || undefined)
+      if (!vivant.current || n !== demande.current) return
+      success()
+      setB(brouillonDe(l.recette, l.image, l.lien))
+      setEtape({ k: 'revue' })
+    } catch (e) {
+      if (!vivant.current || n !== demande.current) return
+      warn()
+      const s = souciDe(e)
+      setEtape({ k: 'souci', s })
+      setSecousse((x) => x + 1)
+      if (s === 'pas-assez' || s === 'page') {
+        setAvecTexte(true)
+        window.setTimeout(() => zoneColle.current?.focus(), 350)
+      }
+    }
+  }
+  useEffect(() => {
+    if (etape.k !== 'lecture') return
+    const ts = [2400, 6000, 11000].map((ms, i) => window.setTimeout(() => setMot(i + 1), ms))
+    return () => ts.forEach((t) => window.clearTimeout(t))
+  }, [etape.k])
+
+  const coller = async () => {
+    tap()
+    try {
+      const t = (await navigator.clipboard?.readText())?.trim()
+      if (t && lienDans(t)) {
+        setTexte(t.slice(0, 2000))
+        void lire(t)
+        return
+      }
+    } catch {
+      /* pas d'accès au presse-papiers : on colle à la main */
+    }
+    champ.current?.focus()
+  }
+
+  const maj = (f: (x: Brouillon) => Brouillon) => setB((x) => (x ? f(x) : x))
+  const final = b ? recetteDe(b) : null
+  const pret = !!final && !!final.nom && final.ingredients.length > 0 && final.etapes.length > 0
+
+  const garder = async () => {
+    if (!b || !final || !pret || envoi !== 'non') return
+    setEnvoi('envoi')
+    try {
+      let r: Recette
+      if (depart) {
+        await ajoutees.corriger(depart.id, final)
+        r = enRecette({ ...depart, recette: final })
+      } else {
+        const image = b.image ? await photoDuLien(b.image) : null
+        r = await ajoutees.garder({ recette: final, image, lien: b.lien, added_by: state.me.id })
+      }
+      if (!vivant.current) return
+      success()
+      setEnvoi('ferme')
+      window.setTimeout(() => vivant.current && onGardee(r), 320)
+    } catch {
+      if (!vivant.current) return
+      warn()
+      setEnvoi('non')
+      setEtape({ k: 'souci', s: 'reseau' })
+      setSecousse((x) => x + 1)
+    }
+  }
+  const retirer = async () => {
+    if (!depart) return
+    if (!retrait) {
+      choc()
+      setRetrait(true)
+      return
+    }
+    try {
+      await ajoutees.retirer(depart.id)
+      if (!vivant.current) return
+      success()
+      onClose()
+    } catch {
+      warn()
+      setRetrait(false)
+    }
+  }
+
+  const bouton =
+    etape.k === 'lecture' ? (
+      <Btn disabled>
+        <span className="h-4 w-4 rounded-full border-2 border-current border-t-transparent motion-safe:animate-spin" aria-hidden="true" />
+        Lecture de la recette…
+      </Btn>
+    ) : b && (etape.k === 'revue' || (etape.k === 'souci' && etape.s === 'reseau' && envoi === 'non' && b)) ? (
+      <Btn disabled={!pret || envoi !== 'non'} onClick={() => void garder()}>
+        {envoi === 'envoi' ? 'Enregistrement…' : depart ? 'Enregistrer les changements' : 'Enregistrer la recette'}
+      </Btn>
+    ) : (
+      <Btn disabled={!peutLire} onClick={() => void lire()}>
+        <Sparkles size={18} strokeWidth={2.6} aria-hidden="true" /> Lire la recette
+      </Btn>
+    )
+
+  const enRevue = !!b && etape.k !== 'lecture' && etape.k !== 'saisie' && !(etape.k === 'souci' && etape.s !== 'reseau')
+
+  return (
+    <Sheet title={depart ? 'Modifier la recette' : 'Ajouter une recette'} onClose={onClose} tall ferme={envoi === 'ferme'} footer={bouton} sansFilet cacherBasAuClavier={enRevue}>
+      {!enRevue && (
+        <div className="pb-2">
+          <label htmlFor="recette-lien" className="sr-only">
+            Le lien de la recette
+          </label>
+          <div className="flex min-h-12 items-center gap-2 rounded-2xl border border-trait bg-carte px-3 focus-within:border-teinte focus-within:ring-2 focus-within:ring-teinte/20">
+            <Link2 size={18} className="shrink-0 text-brume" aria-hidden="true" />
+            <input
+              id="recette-lien"
+              ref={champ}
+              inputMode="url"
+              autoCapitalize="none"
+              autoCorrect="off"
+              enterKeyHint="go"
+              value={texte}
+              onChange={(e) => {
+                setTexte(e.target.value)
+                if (etape.k === 'souci' && etape.s === 'lien') setEtape({ k: 'saisie' })
+              }}
+              onPaste={(e) => {
+                const t = e.clipboardData.getData('text')
+                if (lienDans(t) && !colle.trim()) window.setTimeout(() => void lire(t), 30)
+              }}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault()
+                  void lire()
+                }
+              }}
+              maxLength={2000}
+              placeholder="Le lien TikTok, Instagram, d’un site…"
+              disabled={etape.k === 'lecture'}
+              className="min-w-0 flex-1 bg-transparent py-3 text-corps outline-none"
+            />
+            {texte ? (
+              <button type="button" aria-label="Effacer le lien" className="presse grid h-10 w-10 shrink-0 place-items-center text-brume" onClick={() => (setTexte(''), setEtape({ k: 'saisie' }), demande.current++, champ.current?.focus())}>
+                <X size={19} />
+              </button>
+            ) : (
+              <button type="button" className="presse min-h-9 shrink-0 rounded-xl bg-teinte-doux px-2.5 text-note font-bold text-teinte-fonce" onClick={() => void coller()}>
+                Coller
+              </button>
+            )}
+          </div>
+
+          {etape.k === 'saisie' && !avecTexte && (
+            <div className="anim-fondu mt-4 px-1">
+              <p className="text-sous text-brume">Je lis la recette, ses ingrédients et ses étapes, avec les minuteurs. Tu relis, et elle rejoint « Ajoutées par nous » pour toute la famille.</p>
+              <div className="mt-3 flex flex-wrap gap-1.5" aria-label="Ça marche avec">
+                {['TikTok', 'Instagram', 'YouTube', 'Sites de recettes'].map((s) => (
+                  <span key={s} className="rounded-full bg-neutre px-2.5 py-1 text-note font-semibold text-encre/80">
+                    {s}
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {etape.k === 'souci' && (
+            <div key={secousse} className="secoue mt-4 rounded-[18px] bg-peche-doux px-4 py-3" role="alert">
+              <p className="text-sous font-semibold text-peche-fonce">{MOTS[etape.s]}</p>
+              {(etape.s === 'limite' || etape.s === 'indisponible' || etape.s === 'reseau') && peutLire && (
+                <button type="button" onClick={() => void lire()} className="presse mt-1 min-h-9 text-note font-bold text-peche-fonce underline underline-offset-2">
+                  Réessayer
+                </button>
+              )}
+            </div>
+          )}
+
+          {/* sans lien, ou une vidéo muette : le texte de la recette, collé ou tapé */}
+          {etape.k !== 'lecture' &&
+            (avecTexte ? (
+              <div className="anim-entre mt-4">
+                <label htmlFor="recette-texte" className="mb-1.5 block px-1 text-note font-bold text-brume">
+                  Le texte de la recette
+                </label>
+                <textarea
+                  id="recette-texte"
+                  ref={zoneColle}
+                  value={colle}
+                  onChange={(e) => setColle(e.target.value)}
+                  rows={7}
+                  maxLength={8000}
+                  placeholder={'Les ingrédients, puis les étapes.\nEx. : 400 g de pâtes, 1 Boursin, 20 cl de crème… Fais cuire les pâtes 8 min…'}
+                  className="block w-full resize-none rounded-2xl border border-trait bg-carte px-3.5 py-3 text-corps leading-snug outline-none placeholder:text-brume focus:border-teinte focus:ring-2 focus:ring-teinte/20"
+                />
+              </div>
+            ) : (
+              <button type="button" onClick={() => (tap(), setAvecTexte(true), window.setTimeout(() => zoneColle.current?.focus(), 60))} className="presse mt-5 flex min-h-11 items-center gap-2 px-1 text-note font-bold text-teinte-fonce">
+                <ClipboardPaste size={16} strokeWidth={2.4} aria-hidden="true" /> Pas de lien ? Colle le texte de la recette
+              </button>
+            ))}
+
+          {etape.k === 'lecture' && (
+            <div className="anim-fondu mt-4" role="status" aria-live="polite">
+              <div className="overflow-hidden rounded-[20px] bg-carte shadow-carte">
+                <span className="lien-scintille block aspect-[16/9] w-full" aria-hidden="true" />
+                <span className="flex flex-col gap-2 p-3.5" aria-hidden="true">
+                  <span className="lien-scintille h-4 w-3/5 rounded-full" />
+                  <span className="lien-scintille h-3 w-2/5 rounded-full" />
+                  <span className="lien-scintille mt-2 h-3 w-4/5 rounded-full" />
+                  <span className="lien-scintille h-3 w-3/5 rounded-full" />
+                </span>
+              </div>
+              <p key={mot} className="anim-fondu mt-3 flex items-center justify-center gap-2 text-sous font-semibold text-brume">
+                <Sparkles size={16} className="text-teinte" aria-hidden="true" />
+                {ATTENTE[mot]}
+              </p>
+            </div>
+          )}
+        </div>
+      )}
+
+      {enRevue && b && (
+        <div className="anim-entre pb-4">
+          {etape.k === 'souci' && (
+            <p key={secousse} className="secoue mb-3 rounded-[18px] bg-peche-doux px-4 py-3 text-sous font-semibold text-peche-fonce" role="alert">
+              {MOTS[etape.s]}
+            </p>
+          )}
+          {/* la photo de la vidéo, le nom (à corriger d'un toucher), d'où elle vient */}
+          <div className="overflow-hidden rounded-[22px] bg-carte shadow-carte">
+            {b.image ? (
+              <img src={b.image} alt="" onError={() => maj((x) => ({ ...x, image: null }))} className="block aspect-[16/9] w-full object-cover" />
+            ) : (
+              <span className="flex aspect-[16/7] w-full items-center justify-center bg-peche-doux text-[52px]" aria-hidden="true">{b.emoji}</span>
+            )}
+            <div className="px-4 pb-3.5 pt-3">
+              <input value={b.nom} onChange={(e) => maj((x) => ({ ...x, nom: e.target.value }))} maxLength={60} aria-label="Le nom de la recette" placeholder="Le nom de la recette" className="block w-full bg-transparent font-rond text-titre2 leading-tight outline-none placeholder:text-brume" />
+              {b.lien && (
+                <a href={b.lien} target="_blank" rel="noopener noreferrer" className="mt-0.5 inline-flex min-h-8 items-center gap-1 text-note font-semibold text-teinte-fonce">
+                  {nomDuSite(b.site)} <ExternalLink size={13} aria-hidden="true" />
+                </a>
+              )}
+            </div>
+          </div>
+
+          <div className="mt-3 grid gap-2">
+            <Pas
+              label={b.plat ? 'Un plat pour' : 'Les quantités pour'}
+              valeur={String(b.parts)}
+              unite={b.plat ? 'parts' : b.parts > 1 ? 'pers.' : 'pers.'}
+              moins={() => (b.parts > 1 ? (select(), maj((x) => ({ ...x, parts: x.parts - 1 }))) : choc())}
+              plus={() => (b.parts < 24 ? (select(), maj((x) => ({ ...x, parts: x.parts + 1 }))) : choc())}
+            />
+            <Pas
+              label="Temps total"
+              valeur={b.minutes >= 60 ? `${Math.floor(b.minutes / 60)}h${b.minutes % 60 ? String(b.minutes % 60).padStart(2, '0') : ''}` : String(b.minutes)}
+              unite={b.minutes >= 60 ? '' : 'min'}
+              moins={() => (b.minutes > 5 ? (select(), maj((x) => ({ ...x, minutes: x.minutes - 5 }))) : choc())}
+              plus={() => (select(), maj((x) => ({ ...x, minutes: Math.min(1440, x.minutes + 5) })))}
+            />
+          </div>
+          <div className="no-bar -mx-5 mt-3 flex gap-1.5 overflow-x-auto px-5 pb-1" role="group" aria-label="Le genre de recette">
+            {GENRES.map((g) => (
+              <button key={g.key} type="button" aria-pressed={b.cat === g.key} onClick={() => (select(), maj((x) => ({ ...x, cat: g.key })))} className={`presse choix-pop flex min-h-[36px] shrink-0 items-center rounded-full px-3 text-note font-bold ${b.cat === g.key ? 'bg-teinte text-white' : 'bg-carte text-encre ring-1 ring-inset ring-trait'}`}>
+                {g.label}
+              </button>
+            ))}
+          </div>
+
+          {/* les ingrédients : le nom, la quantité (« 200 g », « 2 c. à soupe »), à retirer d'un toucher */}
+          <h3 className="mb-2 mt-6 px-1 text-sous font-bold">
+            Ingrédients <span className="font-semibold text-brume">· {b.ingredients.filter((i) => i.nom.trim()).length}</span>
+          </h3>
+          <div className="grid gap-1.5">
+            {b.ingredients.map((i) => (
+              <div key={i.cle} className="flex min-h-[50px] items-center gap-2 rounded-[16px] bg-carte pl-3.5 pr-1 shadow-carte">
+                <input value={i.nom} onChange={(e) => maj((x) => ({ ...x, ingredients: x.ingredients.map((y) => (y.cle === i.cle ? { ...y, nom: e.target.value } : y)) }))} maxLength={60} aria-label="Ingrédient" placeholder="Ingrédient" autoFocus={nouvelle === i.cle} className="min-w-0 flex-1 bg-transparent py-2 text-corps outline-none placeholder:text-brume" />
+                <input value={i.qte} onChange={(e) => maj((x) => ({ ...x, ingredients: x.ingredients.map((y) => (y.cle === i.cle ? { ...y, qte: e.target.value } : y)) }))} maxLength={24} aria-label={`Quantité de ${i.nom || 'l’ingrédient'}`} placeholder="Qté" className="w-[92px] shrink-0 rounded-[10px] bg-remplissage px-2 py-1.5 text-right text-note font-bold tabular-nums outline-none placeholder:font-semibold placeholder:text-brume" />
+                <button type="button" onClick={() => (choc(), maj((x) => ({ ...x, ingredients: x.ingredients.filter((y) => y.cle !== i.cle) })))} aria-label={`Retirer ${i.nom || 'cet ingrédient'}`} className="presse grid h-10 w-10 shrink-0 place-items-center text-brume">
+                  <X size={17} strokeWidth={2.4} />
+                </button>
+              </div>
+            ))}
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              tap()
+              const cle = ++cles
+              setNouvelle(cle)
+              maj((x) => ({ ...x, ingredients: [...x.ingredients, { cle, nom: '', qte: '', placard: false }] }))
+            }}
+            className="presse mt-1.5 flex min-h-11 items-center gap-1.5 px-1 text-note font-bold text-teinte-fonce"
+          >
+            <Plus size={16} strokeWidth={2.8} aria-hidden="true" /> Ajouter un ingrédient
+          </button>
+
+          {/* les étapes : une action chacune ; les durées écrites deviennent des minuteurs dans le mode cuisine */}
+          <h3 className="mb-2 mt-5 px-1 text-sous font-bold">
+            Étapes <span className="font-semibold text-brume">· {b.etapes.filter((e) => e.texte.trim()).length}</span>
+          </h3>
+          <ol className="grid gap-1.5">
+            {b.etapes.map((e, n) => (
+              <li key={e.cle} className="flex items-start gap-2.5 rounded-[16px] bg-carte py-2.5 pl-3 pr-1 shadow-carte">
+                <span className="mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full bg-teinte-doux text-mini font-bold text-teinte-fonce" aria-hidden="true">
+                  {n + 1}
+                </span>
+                <span className="min-w-0 flex-1 pt-px">
+                  <Zone value={e.texte} onChange={(v) => maj((x) => ({ ...x, etapes: x.etapes.map((y) => (y.cle === e.cle ? { ...y, texte: v } : y)) }))} label={`Étape ${n + 1}`} placeholder="Ce qu’on fait" autoFocus={nouvelle === e.cle} />
+                </span>
+                <span className="flex shrink-0 flex-col">
+                  {n > 0 && (
+                    <button type="button" onClick={() => (select(), maj((x) => { const l = [...x.etapes]; [l[n - 1], l[n]] = [l[n], l[n - 1]]; return { ...x, etapes: l } }))} aria-label={`Monter l’étape ${n + 1}`} className="presse grid h-9 w-9 place-items-center text-brume">
+                      <ArrowUp size={16} strokeWidth={2.4} />
+                    </button>
+                  )}
+                  {n < b.etapes.length - 1 && (
+                    <button type="button" onClick={() => (select(), maj((x) => { const l = [...x.etapes]; [l[n], l[n + 1]] = [l[n + 1], l[n]]; return { ...x, etapes: l } }))} aria-label={`Descendre l’étape ${n + 1}`} className="presse grid h-9 w-9 place-items-center text-brume">
+                      <ArrowDown size={16} strokeWidth={2.4} />
+                    </button>
+                  )}
+                  <button type="button" onClick={() => (choc(), maj((x) => ({ ...x, etapes: x.etapes.filter((y) => y.cle !== e.cle) })))} aria-label={`Retirer l’étape ${n + 1}`} className="presse grid h-9 w-9 place-items-center text-brume">
+                    <X size={16} strokeWidth={2.4} />
+                  </button>
+                </span>
+              </li>
+            ))}
+          </ol>
+          <button
+            type="button"
+            onClick={() => {
+              tap()
+              const cle = ++cles
+              setNouvelle(cle)
+              maj((x) => ({ ...x, etapes: [...x.etapes, { cle, texte: '' }] }))
+            }}
+            className="presse mt-1.5 flex min-h-11 items-center gap-1.5 px-1 text-note font-bold text-teinte-fonce"
+          >
+            <Plus size={16} strokeWidth={2.8} aria-hidden="true" /> Ajouter une étape
+          </button>
+          <p className="mt-1 px-1 text-note text-brume">Une durée écrite dans une étape (« laisse mijoter 20 min ») devient un minuteur en cuisinant.</p>
+
+          {depart && (
+            <button type="button" onClick={() => void retirer()} className={`presse mt-6 flex min-h-11 w-full items-center justify-center gap-2 rounded-[16px] text-sous font-bold transition-colors ${retrait ? 'bg-peche-doux text-peche-fonce' : 'text-peche-fonce'}`}>
+              <Trash2 size={17} strokeWidth={2.4} aria-hidden="true" /> {retrait ? 'Touche encore pour la retirer' : 'Retirer de nos recettes'}
+            </button>
+          )}
+        </div>
+      )}
+    </Sheet>
+  )
+}

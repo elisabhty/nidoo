@@ -474,7 +474,16 @@ export function preparons(o: { key: Occasion; label: string }): string {
 /** Les recettes qui ont leur photo (public/art/recettes/<id>.webp) ; les autres gardent leur dessin sur fond pastel.
  *  La première, en essai (Elisa, 30 nov. : « pour une recette en exemple, génère le plat de couverture ») : la tartiflette. */
 const PHOTOS = new Set(['W07', 'Q09', 'Q29'])
-export const photoDe = (r: Recette) => (PHOTOS.has(r.id) ? `./art/recettes/${r.id}.webp` : null)
+// les recettes ajoutées par la famille (recettesAjoutees.ts les inscrit ici) : leur photo, et de quoi les retrouver
+// par leur id (un minuteur qui sonne, une recette choisie depuis la Maison)
+const AJOUTEES = new Map<string, { recette: Recette; image: string | null }>()
+export const inscrireAjoutees = (rs: { recette: Recette; image: string | null }[]) => {
+  AJOUTEES.clear()
+  for (const x of rs) AJOUTEES.set(x.recette.id, x)
+}
+export const estAjoutee = (r: Recette) => r.id.startsWith('ajout-')
+export const trouverRecette = (id: string): Recette | undefined => AJOUTEES.get(id)?.recette ?? LES_RECETTES.find((r) => r.id === id)
+export const photoDe = (r: Recette) => (estAjoutee(r) ? AJOUTEES.get(r.id)?.image ?? null : PHOTOS.has(r.id) ? `./art/recettes/${r.id}.webp` : null)
 
 /** Les recettes prêtes en 30 minutes environ (la revue des recettes, 30 nov. : un filtre « Rapide »). */
 // rapide : prête en 30 min au plus, sans repos obligé (au frais, marinade, trempage), d'après sa préparation

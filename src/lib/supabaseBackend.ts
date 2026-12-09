@@ -7,7 +7,7 @@ import { compterRecoltes } from './potager'
 import { jourParis, type AnneeState, type MotLigne, type MotMoi, type Secret } from './parties'
 import { ENDROITS_MAX, nomPris, nomPropre, RAYON } from './endroits'
 import { numeroPropre } from './telephone'
-import type { AdventDoor, AppFlag, Answer, Backend, Game, Partie, HouseCare, Pet, Plot, Circle, Drawing, DrawingData, Endroit, FamEvent, Family, FamilyState, Folder, JoinRequest, LiveEvent, LiveInvite, MyRequest, FolderItem, FolderMember, ListItem, Member, Moment, PhotoLue, PollVote, Position, Reaction, StarEntry, Thought, Ecrit } from './types'
+import type { AdventDoor, AppFlag, Answer, Backend, Game, Partie, HouseCare, Pet, Plot, Circle, Drawing, DrawingData, Endroit, FamEvent, Family, FamilyState, Folder, JoinRequest, LiveEvent, LiveInvite, MyRequest, FolderItem, FolderMember, ListItem, Member, Moment, PhotoLue, PollVote, RecetteAjoutee, RecetteEcrite, Position, Reaction, StarEntry, Thought, Ecrit } from './types'
 import { compressImage, daysAgoKey, todayKey, uid } from './util'
 import { createSignedUrlCache } from './signedUrls'
 import { ancienGenre } from './categories'
@@ -319,6 +319,35 @@ export function createSupabaseBackend(): Backend {
       const l = data as (LectureLien & { erreur?: undefined }) | { erreur: string } | null
       if (!l || l.erreur !== undefined) throw new Error(l?.erreur ?? 'reseau')
       return l as LectureLien
+    },
+    async lireRecette(url, texte) {
+      const { data, error } = await sb.functions.invoke('lire-lien', { body: { url, texte: texte ?? '', mode: 'recette' } })
+      if (error) {
+        const raison = await (error as { context?: Response }).context?.json?.().then((j: { erreur?: string }) => j?.erreur, () => undefined)
+        throw new Error(raison ?? 'reseau')
+      }
+      const l = data as { erreur?: string; titre?: string; image?: string | null; lien?: string } & Omit<RecetteEcrite, 'nom'> | null
+      if (!l || l.erreur !== undefined) throw new Error(l?.erreur ?? 'reseau')
+      const { titre, image, lien, ...reste } = l
+      return { recette: { ...reste, nom: titre ?? '' }, image: image ?? null, lien: lien ?? '' }
+    },
+    async recettesAjoutees(fid) {
+      const { data, error } = await sb.from('recettes_ajoutees').select('*').eq('family_id', fid).order('created_at', { ascending: false })
+      if (error) throw new Error(error.message)
+      return (data ?? []) as RecetteAjoutee[]
+    },
+    async garderRecette(fid, r) {
+      const { data, error } = await sb.from('recettes_ajoutees').insert({ family_id: fid, ...r }).select('*').single()
+      if (error) throw new Error(error.message)
+      return data as RecetteAjoutee
+    },
+    async corrigerRecette(fid, id, recette) {
+      const { error } = await sb.from('recettes_ajoutees').update({ recette }).eq('family_id', fid).eq('id', id)
+      if (error) throw new Error(error.message)
+    },
+    async retirerRecette(fid, id) {
+      const { error } = await sb.from('recettes_ajoutees').delete().eq('family_id', fid).eq('id', id)
+      if (error) throw new Error(error.message)
     },
     async lirePhoto(image) {
       const { data, error } = await sb.functions.invoke('lire-photo', { body: { image } })

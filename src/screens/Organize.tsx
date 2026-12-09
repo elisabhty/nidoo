@@ -6,7 +6,7 @@ import { ZonesTache, rondDepuisTitre } from '../components/zonesTache'
 import { Cake, BookOpen, Check, ListChecks, ChevronDown, ChevronLeft, ChevronRight, Ellipsis, History, Link2, MapPin, Mic, Minus, Pencil, Plus, ShoppingCart, Sparkles, Users, X } from 'lucide-react'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type MutableRefObject, type ReactNode } from 'react'
 import { additionner, AUTRES, cle, completer, comprendre, corrigerArticle, decouperListe, ecrireArticle, estVague, historique, iconeDe, precisions, lireArticle, memeArticle, lireQte, moinsUn, plusUn, pourAllerAvec, qteCourte, qteLisible, RAYONS, rayonDe, retenir, souvent } from '../lib/courses'
-import { LES_RECETTES, occasionProche, recetteDe, recettesAvec, recettesDe, recettesDuMoment, type Recette } from '../lib/recettes'
+import { occasionProche, trouverRecette, recetteDe, recettesAvec, recettesDe, recettesDuMoment, type Recette } from '../lib/recettes'
 import { evenementsAVenir, jourCourt, progressionParEvenement, textePreparatifs, useLienTaches } from '../lib/lienTaches'
 import { RecetteSheet, RecettesPage } from '../components/recettes'
 import { MemberStack } from '../components/folder'
@@ -879,7 +879,7 @@ function Liste({ kind, actif, raccourci, onEvenement, onModifierEvenement }: { k
   // la notification d'un minuteur touchée : sa recette s'ouvre, sur la préparation
   const [ongletRecette, setOngletRecette] = useState<'ingredients' | 'preparation'>('ingredients')
   useEffect(() => {
-    const r = raccourci?.recette ? LES_RECETTES.find((x) => x.id === raccourci.recette) : undefined
+    const r = raccourci?.recette ? trouverRecette(raccourci.recette) : undefined
     if (!r) return
     setOngletRecette('preparation')
     setRecette(r)
@@ -964,7 +964,7 @@ function Liste({ kind, actif, raccourci, onEvenement, onModifierEvenement }: { k
     const a = raccourci?.ajouter
     if (!raccourci || !a || ajoutsFaits.has(raccourci)) return
     ajoutsFaits.add(raccourci)
-    const r = LES_RECETTES.find((x) => x.id === a.recette)
+    const r = trouverRecette(a.recette)
     if (r) ajouterRecette(r, a.articles)
   }, [raccourci]) // eslint-disable-line react-hooks/exhaustive-deps
 

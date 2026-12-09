@@ -14,14 +14,14 @@ import { etoilesDe, parisToday } from './avent'
 import { ENDROITS_MAX, nomPris, nomPropre, RAYON } from './endroits'
 import { numeroPropre } from './telephone'
 import { enCours } from './positions'
-import type { AdventDoor, AppFlag, Backend, Drawing, Ecrit, Endroit, Game, Family, FamilyState, Folder, FolderItem, JoinRequest, LiveEvent, Member, Moment, MyRequest, Position, ReglagesNotifications, Sticker, ThoughtKind } from './types'
+import type { AdventDoor, AppFlag, Backend, Drawing, Ecrit, Endroit, Game, Family, FamilyState, Folder, FolderItem, JoinRequest, LiveEvent, Member, Moment, MyRequest, Position, RecetteAjoutee, ReglagesNotifications, Sticker, ThoughtKind } from './types'
 import { blobToDataUrl, compressImage, daysAgoKey, todayKey, uid } from './util'
 import { challenge, nextReward, WEEKLY, weekIndex, weekKey, weekStart, type WeeklyCounts, type WeeklyKey } from './weekly'
 
 // Mode démo : toute la maison vit sur l'appareil, avec des proches fictifs
 // qui répondent aux attentions. Même contrat que le backend Supabase.
 
-type Raw = { envies?: Envies; nuits?: Nuits } & Omit<FamilyState, 'me' | 'weekly' | 'houseSince' | 'mot' | 'flags' | 'advent' | 'positions' | 'endroits' | 'endroitsPartages'> & { houseSince?: Record<string, string>; advent?: AdventDoor[] }
+type Raw = { envies?: Envies; nuits?: Nuits; recettes?: RecetteAjoutee[] } & Omit<FamilyState, 'me' | 'weekly' | 'houseSince' | 'mot' | 'flags' | 'advent' | 'positions' | 'endroits' | 'endroitsPartages'> & { houseSince?: Record<string, string>; advent?: AdventDoor[] }
   & { positions?: (Position & { il?: number })[]; endroits?: Endroit[]; numerosDemo?: boolean }
   & { caches?: Record<string, Cache>; motDemo?: MotDemo } & { dossiersDemo?: boolean; enfantsDemo?: boolean; commentairesDemo?: boolean; weeklyClaims?: Record<string, string>; aventDemo?: number }
   & { jeuxDemo?: boolean; decks?: Record<string, { deck: number[]; pending: number | null }> }
@@ -754,6 +754,61 @@ export function createLocalBackend(): Backend {
       await new Promise((ok) => setTimeout(ok, 1400))
       if (!/^data:image\//.test(image)) throw new Error('photo')
       return { style: 'femme', age: 'jeune', cheveux: 'brun', teint: 2, lunettes: false }
+    },
+
+    // Une recette lue, en démo : le gratin de pâtes au Boursin d'une vidéo TikTok (le vrai travail : lire-lien)
+    async lireRecette(url, texte) {
+      if (url) {
+        try {
+          new URL(url)
+        } catch {
+          throw new Error('lien')
+        }
+      }
+      await new Promise((ok) => setTimeout(ok, 2200))
+      return {
+        recette: {
+          nom: 'Gratin de pâtes au Boursin', emoji: '🧀', cat: 'quotidien', plat: false, parts: 4, minutes: 35, difficulte: 'facile', site: url ? new URL(url).hostname.replace(/^www\./, '') : '',
+          ingredients: [
+            { nom: 'Pâtes (coquillettes)', qty: 400, unit: 'g', placard: false },
+            { nom: 'Boursin ail et fines herbes', qty: 1, unit: 'pce', placard: false },
+            { nom: 'Lardons', qty: 200, unit: 'g', placard: false },
+            { nom: 'Crème fraîche', qty: 20, unit: 'cl', placard: false },
+            { nom: 'Emmental râpé', qty: 100, unit: 'g', placard: false },
+            { nom: 'Sel, poivre', qty: 0, unit: '', placard: true },
+          ],
+          etapes: [
+            'Préchauffe le four à 200 °C.',
+            'Fais cuire les pâtes 8 min dans l’eau bouillante salée, puis égoutte-les.',
+            'Fais revenir les lardons 5 min dans une poêle.',
+            'Mélange les pâtes, les lardons, la crème et le Boursin émietté dans un plat.',
+            'Parsème d’emmental et fais gratiner 15 min au four.',
+          ],
+        },
+        image: texte && !url ? null : './art/recettes/Q09.webp',
+        lien: url,
+      }
+    },
+    async recettesAjoutees(fid) {
+      return [...(fam(fid).recettes ?? [])]
+    },
+    async garderRecette(fid, r) {
+      const f = fam(fid)
+      const a: RecetteAjoutee = { id: uid(), family_id: fid, added_by: r.added_by, recette: r.recette, image: r.image, lien: r.lien, created_at: new Date().toISOString() }
+      f.recettes = [a, ...(f.recettes ?? [])]
+      save()
+      return a
+    },
+    async corrigerRecette(fid, id, recette) {
+      const a = fam(fid).recettes?.find((x) => x.id === id)
+      if (!a) throw new Error('Introuvable')
+      a.recette = recette
+      save()
+    },
+    async retirerRecette(fid, id) {
+      const f = fam(fid)
+      f.recettes = (f.recettes ?? []).filter((x) => x.id !== id)
+      save()
     },
 
     // L'aperçu d'un lien du Fil, en démo : une vidéo TikTok d'exemple (le vrai travail est fait par lire-lien)
