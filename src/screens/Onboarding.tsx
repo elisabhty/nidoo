@@ -103,9 +103,9 @@ function PandaCoucou() {
  *  feuillette d'un toucher ou d'un glissé ; l'album avance aussi tout seul. */
 // les proches : les visages de l'accueil (réf. du 9 déc.), chacun avec son point vert et sa réaction
 const SOUVENIRS: { photo: string; lieu: string; quand: string; qui: [string, string]; statut: string; reactions: string[] }[] = [
-  { photo: './art/moments/souvenirs/souvenir-1.webp', lieu: 'Sortie en bateau', quand: 'Il y a 10 min', qui: ['jeune-femme', 'Maman'], statut: 'Cap sur l’île ⛵', reactions: ['mamie-2', 'garcon'] },
-  { photo: './art/moments/souvenirs/souvenir-2.webp', lieu: 'À la maison', quand: 'Hier', qui: ['jeune-homme', 'Papa'], statut: 'Séance grimaces 😜', reactions: ['jeune-femme', 'mamie-2'] },
-  { photo: './art/moments/souvenirs/souvenir-3.webp', lieu: 'Chez Mamie', quand: 'Dimanche', qui: ['mamie-2', 'Mamie'], statut: 'Soirée pyjamas 🎄', reactions: ['jeune-homme', 'jeune-femme', 'garcon'] },
+  { photo: './art/moments/souvenirs/souvenir-1.webp', lieu: 'Sortie en bateau', quand: 'Il y a 10 min', qui: ['maman-bebe', 'Maman'], statut: 'Cap sur l’île ⛵', reactions: ['famille', 'garcon'] },
+  { photo: './art/moments/souvenirs/souvenir-2.webp', lieu: 'À la maison', quand: 'Hier', qui: ['famille', 'Les cousins'], statut: 'Séance grimaces 😜', reactions: ['blonde', 'maman-bebe'] },
+  { photo: './art/moments/souvenirs/souvenir-3.webp', lieu: 'Chez Mamie', quand: 'Dimanche', qui: ['blonde', 'Tata'], statut: 'Soirée pyjamas 🎄', reactions: ['famille', 'maman-bebe', 'garcon'] },
 ]
 const visage = (id: string) => `./art/visages/${id}.webp`
 function MurDesMoments() {
