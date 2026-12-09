@@ -1,13 +1,11 @@
-import { Check, ChevronLeft, ChevronRight, Copy, Heart, House as HouseIcon, KeyRound, LockKeyhole, Mail, Share, Timer, UsersRound } from 'lucide-react'
+import { Check, ChevronLeft, ChevronRight, Copy, Heart, House as HouseIcon, KeyRound, LockKeyhole, Mail, Share, Timer } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { LettresCode, useCopie } from '../components/copie'
-import { Orbite, TitreEcrit } from '../components/accueilOrbite'
 import House from '../components/House'
 import { PetFigure } from '../components/pet'
 import { CARACTERES, SPECIES } from '../lib/data'
 import { jouer, sonCompagnon } from '../lib/sons'
 import { Avatar } from '../components/ui'
-import { clipPanda, PandaAnime } from '../components/clipPanda'
 import { Flamme } from '../components/serie'
 import { COULEURS_MOT } from '../lib/defisFil'
 import { coeurs, confettis, feuxDArtifice, petille } from '../lib/fete'
@@ -71,28 +69,6 @@ function sauter(el: Element | null | undefined) {
   void el.offsetWidth
   el.classList.add('panda-saute')
   el.addEventListener('animationend', () => el.classList.remove('panda-saute'), { once: true })
-}
-
-/** Au tout premier écran, Panda fait coucou de la patte (Elisa, 5 déc. : « Coucou de Panda ») ; caressé, il refait
- *  coucou. Sans la vidéo (animations réduites, pas encore là), son dessin, qui saute quand on le caresse. */
-function PandaCoucou() {
-  const [fois, setFois] = useState(0)
-  const [video] = useState(() => !!clipPanda('coucou') && !window.matchMedia('(prefers-reduced-motion: reduce)').matches)
-  return (
-    <button
-      type="button"
-      data-calme
-      aria-label="Caresser Panda"
-      onClick={(e) => {
-        tap()
-        coeurs(e.currentTarget, 9)
-        if (video) setFois((n) => n + 1)
-        else sauter(e.currentTarget.firstElementChild)
-      }}
-    >
-      <PandaAnime key={fois} nom="coucou" dessin={PANDA('heureux')} w={150} h={150} attente={fois ? 0 : 1000} className="w-full" />
-    </button>
-  )
 }
 
 // dans l'ordre d'Elisa (6 déc.) : le cœur avec les mains, la petite fille qui tire la langue, celle qui révise, le café,
@@ -518,42 +494,42 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
       <div ref={container} className="no-bar flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto" style={{ paddingBottom: pied ? 12 : 'calc(var(--sab) + 18px)' }}>
         <div key={step} className={`ob-stage ${retour ? 'ob-stage-retour' : 'ob-stage-suite'} flex flex-1 flex-col ${step === 'connexion' ? '' : 'px-5'}`}>
           {step === 'bonjour' && (
-            <main className="ob-accueil">
-              <div className="ob-accueil-intro">
-                {/* la famille et ce qu'elle partage tournent autour de Panda ; la promesse s'écrit lettre après lettre */}
-                <Orbite>
-                  <PandaCoucou />
-                </Orbite>
-                <p className="ob-marque">Nidoo</p>
-                <TitreEcrit />
+            <main className="ob-accueil ob-accueil-epure">
+              <div className="ob-marque-epure">
+                <img src="./icon-192.png" width={38} height={38} alt="" draggable={false} />
+                <span>Nidoo</span>
               </div>
-              <div className="ob-actions">
+
+              {/* Trois vrais moments de vie, choisis dans les visuels de l'onboarding : pas d'avis fictifs. */}
+              <div className="ob-photos-hero" aria-hidden="true">
+                <img className="ob-photo-hero-principale" src={photoProche(7)} alt="" draggable={false} fetchPriority="high" />
+                <img src={photoProche(1)} alt="" draggable={false} />
+                <img src={photoProche(9)} alt="" draggable={false} />
+              </div>
+
+              <div className="ob-accueil-texte">
+                <h1 className="ob-accueil-titre-epure">{T.home.headline}<br/><span>{T.home.headline_accent}</span></h1>
+                <p>Les petits moments, les grands souvenirs. Toute ta famille au même endroit.</p>
+              </div>
+
+              <div className="ob-actions-epure">
                 <button
                   type="button"
-                  className="ob-action ob-action-primaire"
+                  className="ob-action-epure ob-action-epure-primaire"
                   onClick={() => (tap(), setPath('creer'), aller('moments'))}
                 >
-                  <span className="ob-action-icone"><HouseIcon size={21} aria-hidden="true" /></span>
-                  <span className="min-w-0 flex-1">
-                    <span className="ob-action-titre">{T.home.create_cta}</span>
-                    <span className="ob-action-aide">{T.home.create_hint}</span>
-                  </span>
-                  <ChevronRight size={19} className="shrink-0" aria-hidden="true" />
+                  {T.home.create_cta}
+                  <ChevronRight size={19} strokeWidth={2} aria-hidden="true" />
                 </button>
                 <button
                   type="button"
-                  className="ob-action ob-action-secondaire"
+                  className="ob-action-epure ob-action-epure-secondaire"
                   onClick={() => (tap(), setPath('rejoindre'), aller('code'))}
                 >
-                  <span className="ob-action-icone"><UsersRound size={21} aria-hidden="true" /></span>
-                  <span className="min-w-0 flex-1">
-                    <span className="ob-action-titre">{T.home.join_cta}</span>
-                    <span className="ob-action-aide">{T.home.join_hint}</span>
-                  </span>
-                  <ChevronRight size={19} className="shrink-0" aria-hidden="true" />
+                  {T.home.join_cta}
                 </button>
                 <p className="ob-acces">
-                  <LockKeyhole size={15} strokeWidth={2} className="shrink-0" aria-hidden="true" />
+                  <LockKeyhole size={13} strokeWidth={1.8} className="shrink-0" aria-hidden="true" />
                   <span>{T.home.access_hint}</span>
                 </p>
               </div>
