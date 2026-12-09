@@ -39,17 +39,15 @@ function PictoPlateforme({ plateforme }: { plateforme: PlateformeMedia }) {
 }
 
 /** Le titre, l'auteur et la vignette du lien (Elisa, 9 déc.), demandés quand la carte approche de l'écran, une fois
- *  par appareil. */
-function useApercu(url: string, actif: boolean, carte: RefObject<HTMLElement | null>): ApercuLien | null {
+ *  par appareil. undefined : en chemin ; null : rien à montrer. Sert aussi à la wishlist. */
+export function useApercu(url: string, actif: boolean, carte: RefObject<HTMLElement | null>): ApercuLien | null | undefined {
   const { api } = useHome()
-  const [apercu, setApercu] = useState<ApercuLien | null>(() => (actif ? apercuGarde(url) ?? null : null))
+  const [apercu, setApercu] = useState<ApercuLien | null | undefined>(() => (actif ? apercuGarde(url) : null))
   useEffect(() => {
     if (!actif) return
     const garde = apercuGarde(url)
-    if (garde !== undefined) {
-      setApercu(garde)
-      return
-    }
+    setApercu(garde)
+    if (garde !== undefined) return
     let vivant = true
     let minuterie: ReturnType<typeof setTimeout> | undefined
     // un court délai : un lien en train d'être tapé, ou une carte vite dépassée, ne coûte rien

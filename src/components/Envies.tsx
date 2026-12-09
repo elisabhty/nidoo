@@ -8,6 +8,7 @@ import { blobToDataUrl, compressImage, errorText, joursAvantDate, nextOccurrence
 import { petille } from '../lib/fete'
 import { tap, success } from '../lib/haptic'
 import { photoDuLien } from './importerLien'
+import { useApercu } from './CarteLienFil'
 
 export function ListesEnvies({ ouvrirAjout, fermerAjout }: { ouvrirAjout: boolean; fermerAjout: () => void }) {
   const { state, api, toast } = useHome()
@@ -112,7 +113,7 @@ export function ListesEnvies({ ouvrirAjout, fermerAjout }: { ouvrirAjout: boolea
         const mine = reservation?.member_id === me
         return <article key={w.id} className="groupe agenda-entre p-4 shadow-carte" style={{ animationDelay: Math.min(index * 40, 220) + 'ms' }}>
           <div className="flex items-start gap-3">
-            <VignetteEnvie key={w.photo ?? "vide"} photo={w.photo}/>
+            {w.photo || !lienEnvie(w.link) ? <VignetteEnvie key={w.photo ?? "vide"} photo={w.photo}/> : <VignetteDuLien url={lienEnvie(w.link)!}/>}
             <div className="min-w-0 flex-1">
               <p title={w.title} className={`line-clamp-2 break-words text-sous font-semibold leading-snug ${w.received ? 'text-brume line-through' : ''}`}>{w.title}</p>
               {w.price && <p className="text-legende font-medium tabular-nums text-brume">{w.price}</p>}
@@ -179,6 +180,18 @@ function VignetteEnvie({ photo }: { photo: string | null }) {
   </div>
 }
 
+/** Un cadeau sans photo mais avec un lien : l'image de la page (Elisa, 9 déc. : « pareil, on n'a pas d'aperçu »). */
+function VignetteDuLien({ url }: { url: string }) {
+  const ici = useRef<HTMLDivElement>(null)
+  const apercu = useApercu(url, true, ici)
+  return <div ref={ici} className="shrink-0"><VignetteEnvie key={apercu?.image ?? 'vide'} photo={apercu?.image ?? null}/></div>
+}
+
+/** Le site d'un lien, lisible : « ikea.com ». */
+const hoteDe = (url: string) => { try { return new URL(url).hostname.replace(/^www\./, '') } catch { return '' } }
+/** Un titre de page sans le nom du site au bout (« KALLAX Étagère, blanc - IKEA » → « KALLAX Étagère, blanc »). */
+const sansSite = (t: string) => t.replace(/\s+[-–—|·:]\s+[^-–—|·:]{2,30}$/, '').trim() || t
+
 function EnvieSheet({ initial, ownerId, occasion, autresOccasions, wishes, busy, onClose, onRemove, onSave }: { initial: Envie | null; ownerId: string; occasion: string; autresOccasions: string[]; wishes: Envie[]; busy: boolean; onClose: () => void; onRemove?: () => void; onSave: (wish: NouvelleEnvie) => void }) {
   const [title, setTitle] = useState(initial?.title ?? '')
   const [price, setPrice] = useState(initial?.price ?? '')
@@ -192,7 +205,12 @@ function EnvieSheet({ initial, ownerId, occasion, autresOccasions, wishes, busy,
   // un lien collé (Elisa, 9 déc. : « Depuis un lien ») : la page est lue, et ce qui est vide se remplit tout seul —
   // le nom, le prix, la photo ; ce qu'on a déjà écrit n'est jamais remplacé
   const { api } = useHome()
-  const [lecture, setLecture] = useState<'non' | 'lecture' | string[]>('non')
+  const [lecture, setLecture] = useState(false)
+  const [remplis, setRemplis] = useState<string[]>([])
+  const ajouterRemplis = (x: string[]) => { if (x.length) (setRemplis((r) => [...new Set([...r, ...x])]), setRempli((n) => n + 1)) }
+  // ce que l'aperçu a mis : la lecture complète (plus lente) peut le remplacer par mieux
+  const auto = useRef({ titre: '' })
+  const carteLien = useRef<HTMLAnchorElement>(null)
   const [rempli, setRempli] = useState(0)
   const luPour = useRef(initial ? lienEnvie(initial.link) : '')
   const actuel = useRef({ title, price, photo })
@@ -208,20 +226,33 @@ function EnvieSheet({ initial, ownerId, occasion, autresOccasions, wishes, busy,
     finally { setLoadingPhoto(false) }
   }
   const url = lienEnvie(link)
-  const suggestion = lecture === 'non' ? titreDepuisLienEnvie(link) : ''
+  const nouveau = !!url && url !== (initial ? lienEnvie(initial.link) : '')
+  // l'aperçu du lien (1 à 3 s) : la carte, puis le nom et la photo s'ils sont vides
+  const apercu = useApercu(url ?? '', !!url, carteLien)
+  const suggestion = !lecture && !remplis.length && apercu === null ? titreDepuisLienEnvie(link) : ''
+  useEffect(() => {
+    if (!apercu || !url || !nouveau) return
+    const fait: string[] = []
+    const t = sansSite(apercu.titre).slice(0, 100)
+    if (t && (!actuel.current.title.trim() || actuel.current.title === titreDepuisLienEnvie(url))) (setTitle(t), (auto.current.titre = t), fait.push('le nom'))
+    if (apercu.image && !actuel.current.photo && /^data:image\/jpeg;base64,/.test(apercu.image) && apercu.image.length <= 220000) (setPhoto(apercu.image), fait.push('la photo'))
+    ajouterRemplis(fait)
+  }, [apercu]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!url || url === luPour.current) return
     let encore = true
     const t = window.setTimeout(async () => {
       luPour.current = url
-      setLecture('lecture')
+      setRemplis([])
+      setLecture(true)
       try {
         const l = await api.lireLien(url, 'wishlist')
         if (!encore) return
         const c = l.cadeaux[0]
         const remplis: string[] = []
         if (c) {
-          if (!actuel.current.title.trim() || actuel.current.title === titreDepuisLienEnvie(url)) (setTitle(c.nom.slice(0, 100)), remplis.push('le nom'))
+          const nom = actuel.current.title
+          if (!nom.trim() || nom === titreDepuisLienEnvie(url) || (nom === auto.current.titre && nom !== c.nom.slice(0, 100))) (setTitle(c.nom.slice(0, 100)), remplis.push('le nom'))
           const p = c.prix ? formaterPrixEnvie(c.prix) : null
           if (!actuel.current.price.trim() && p) (setPrice(p), remplis.push('le prix'))
           if (!actuel.current.photo && l.image) {
@@ -230,10 +261,10 @@ function EnvieSheet({ initial, ownerId, occasion, autresOccasions, wishes, busy,
             if (ph && !actuel.current.photo) (setPhoto(ph), remplis.push('la photo'))
           }
         }
-        setLecture(remplis.length ? remplis : 'non')
-        if (remplis.length) setRempli((n) => n + 1)
+        setLecture(false)
+        ajouterRemplis(remplis)
       } catch {
-        if (encore) setLecture('non')
+        if (encore) setLecture(false)
       }
     }, 450)
     return () => {
@@ -264,15 +295,31 @@ function EnvieSheet({ initial, ownerId, occasion, autresOccasions, wishes, busy,
           <input id="envie-lien" ref={urlInput} inputMode="url" autoCapitalize="none" autoCorrect="off" value={link} onChange={e => {setLink(e.target.value); setLienTouche(false); setError('')}} onBlur={() => {setLienTouche(true); if (url) setLink(url)}} maxLength={2000} placeholder="https://…" className="min-w-0 flex-1 bg-transparent py-3 text-corps outline-none"/>
           {link ? <button type="button" aria-label="Effacer le lien" className="presse grid h-10 w-10 shrink-0 place-items-center text-brume" onClick={() => {setLink(''); setLienTouche(false); urlInput.current?.focus()}}><X size={19}/></button> : <button type="button" className="presse min-h-9 rounded-xl bg-teinte-doux px-2.5 text-note font-bold text-teinte-fonce" onClick={async () => {try {const t=await navigator.clipboard?.readText(); if(t) setLink(t.trim().slice(0,2000)); else urlInput.current?.focus()} catch {urlInput.current?.focus()}}}>Coller</button>}
         </div>
-        {url && <a href={url} target="_blank" rel="noopener noreferrer" className="mt-1 flex min-h-9 items-center justify-between gap-2 px-1 text-note font-semibold text-teinte-fonce"><span className="truncate">{new URL(url).hostname.replace(/^www\./,'')}</span><span className="flex shrink-0 items-center gap-1">Ouvrir <ExternalLink size={14}/></span></a>}
-        {lecture === 'lecture' && <p role="status" className="anim-fondu mt-1 flex min-h-8 items-center gap-2 px-1 text-note font-semibold text-brume"><span className="h-3.5 w-3.5 rounded-full border-2 border-current border-t-transparent motion-safe:animate-spin" aria-hidden="true"/>Je regarde le lien…</p>}
-        {Array.isArray(lecture) && <p role="status" className="anim-fondu mt-1 flex min-h-8 items-center gap-1.5 px-1 text-note font-semibold text-vert-fonce"><Check size={15} strokeWidth={3} aria-hidden="true"/>Rempli depuis le lien : {dire(lecture.map((x) => x.replace(/^(le|la) /, '')))}</p>}
+        {/* l'aperçu du lien (Elisa, 9 déc.) : l'image et le titre de la page ; on touche pour l'ouvrir */}
+        {url && apercu !== null && <a ref={carteLien} key={url} href={url} target="_blank" rel="noopener noreferrer" aria-label={`Ouvrir ${apercu?.titre || hoteDe(url)}`} className="presse anim-fondu mt-2 flex min-h-[72px] items-center gap-3 rounded-2xl bg-carte p-2 pr-3 ring-1 ring-trait">
+          <span className="relative grid h-14 w-14 shrink-0 place-items-center overflow-hidden rounded-xl bg-doux">
+            {apercu === undefined ? <span className="absolute inset-0 animate-pulse bg-teinte-doux motion-reduce:animate-none" aria-hidden="true"/>
+              : apercu.image ? <img src={apercu.image} alt="" className="anim-fondu absolute inset-0 h-full w-full object-cover"/>
+              : <Art name="picto-cadeau" size={38}/>}
+          </span>
+          <span className="min-w-0 flex-1">
+            {apercu === undefined ? <span className="block space-y-2" aria-hidden="true"><span className="block h-3.5 w-4/5 animate-pulse rounded-full bg-teinte-doux motion-reduce:animate-none"/><span className="block h-3 w-1/3 animate-pulse rounded-full bg-teinte-doux motion-reduce:animate-none"/></span>
+              : <><span className="anim-fondu line-clamp-2 text-sous font-semibold leading-snug text-encre [overflow-wrap:anywhere]">{apercu.titre || hoteDe(url)}</span>
+                <span className="block truncate text-legende font-medium text-brume">{hoteDe(url)}</span></>}
+          </span>
+          <ExternalLink size={16} className="shrink-0 text-teinte" aria-hidden="true"/>
+        </a>}
+        {url && apercu === null && <a href={url} target="_blank" rel="noopener noreferrer" className="mt-1 flex min-h-9 items-center justify-between gap-2 px-1 text-note font-semibold text-teinte-fonce"><span className="truncate">{hoteDe(url)}</span><span className="flex shrink-0 items-center gap-1">Ouvrir <ExternalLink size={14}/></span></a>}
+        {(lecture || remplis.length > 0) && <p role="status" className={`anim-fondu mt-1 flex min-h-8 items-center gap-1.5 px-1 text-note font-semibold ${remplis.length ? 'text-vert-fonce' : 'text-brume'}`}>
+          {remplis.length ? <><Check size={15} strokeWidth={3} aria-hidden="true"/>Rempli depuis le lien : {dire(['le nom', 'le prix', 'la photo'].filter((x) => remplis.includes(x)).map((x) => x.replace(/^(le|la) /, '')))}</> : 'Je regarde le lien…'}
+          {lecture && <span className="ml-1 h-3.5 w-3.5 shrink-0 rounded-full border-2 border-current border-t-transparent opacity-70 motion-safe:animate-spin" aria-hidden="true"/>}
+        </p>}
         {lienTouche && link.trim() && !url && <p role="alert" className="mt-1 text-note text-[#B04B73]">Ce lien ne semble pas valide.</p>}
         {duplicate && <p role="status" className="rounded-xl bg-peche-doux px-3 py-2 text-note text-peche-fonce">Ce lien figure déjà dans cette liste.</p>}
       </div>
-      <label className="block text-sous font-semibold">Nom du cadeau<input key={Array.isArray(lecture) && lecture.includes('le nom') ? `n${rempli}` : 'n'} ref={titleInput} required value={title} onChange={e=>{setTitle(e.target.value);setError('')}} maxLength={100} placeholder="Ex. Un atelier de céramique" className={`${field} ${Array.isArray(lecture) && lecture.includes('le nom') ? 'champ-rempli' : ''}`}/></label>
+      <label className="block text-sous font-semibold">Nom du cadeau<input key={remplis.includes('le nom') ? `n${rempli}` : 'n'} ref={titleInput} required value={title} onChange={e=>{setTitle(e.target.value);setError('')}} maxLength={100} placeholder="Ex. Un atelier de céramique" className={`${field} ${remplis.includes('le nom') ? 'champ-rempli' : ''}`}/></label>
       {suggestion && suggestion.toLowerCase() !== title.trim().toLowerCase() && <div className="flex items-center justify-between gap-2 rounded-xl bg-teinte-doux px-3 py-2 text-note text-teinte-fonce"><span className="min-w-0 break-words">Suggestion : {suggestion}</span><button type="button" className="presse shrink-0 rounded-lg bg-carte px-2 py-1.5 font-bold" onClick={()=>setTitle(suggestion)}>Utiliser</button></div>}
-      <label className="block text-sous font-semibold">Prix indicatif <span className="font-normal text-brume">(facultatif)</span><input key={Array.isArray(lecture) && lecture.includes('le prix') ? `p${rempli}` : 'p'} inputMode="decimal" value={price} onChange={e=>{setPrice(e.target.value);setError('')}} onBlur={()=>{const val=formaterPrixEnvie(price);if(val!==null)setPrice(val)}} maxLength={40} placeholder="Ex. 35,00 €" className={`${field} ${Array.isArray(lecture) && lecture.includes('le prix') ? 'champ-rempli' : ''}`}/></label>
+      <label className="block text-sous font-semibold">Prix indicatif <span className="font-normal text-brume">(facultatif)</span><input key={remplis.includes('le prix') ? `p${rempli}` : 'p'} inputMode="decimal" value={price} onChange={e=>{setPrice(e.target.value);setError('')}} onBlur={()=>{const val=formaterPrixEnvie(price);if(val!==null)setPrice(val)}} maxLength={40} placeholder="Ex. 35,00 €" className={`${field} ${remplis.includes('le prix') ? 'champ-rempli' : ''}`}/></label>
       <div className="flex items-center gap-3 rounded-2xl border border-trait p-2.5">
         <button type="button" aria-label={photo?'Changer la photo':'Ajouter une photo'} disabled={loadingPhoto} onClick={() => input.current?.click()} className="presse relative flex h-[60px] w-[60px] shrink-0 items-center justify-center overflow-hidden rounded-xl bg-remplissage text-teinte">{photo ? <img src={photo} alt="Photo du cadeau" className="h-full w-full object-cover"/> : <Camera size={23}/>}</button>
         <input ref={input} type="file" accept="image/*" className="hidden" onChange={e => {void photoFile(e.target.files?.[0]);e.target.value=''}}/>
