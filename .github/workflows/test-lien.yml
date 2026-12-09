@@ -32,7 +32,15 @@ jobs:
                       print('item à', p, '| desc', repr(str(o.get('desc'))[:60]), '| author', type(o.get('author')).__name__, (o.get('author') or {}).get('uniqueId') if isinstance(o.get('author'), dict) else o.get('author'))
                       v = o.get('video') or {}
                       print('   cover', str(v.get('cover'))[:150]); print('   originCover', str(v.get('originCover'))[:150])
-                      if v.get('cover'): open('/tmp/cover.txt', 'w').write(v['cover'])
+                      print('   clés video :', [k for k in v.keys()])
+                      for k in ('zoomCover', 'shareCover', 'dynamicCover', 'reflowCover'):
+                          if v.get(k): print('  ', k, json.dumps(v[k])[:400])
+                      cands = []
+                      if isinstance(v.get('zoomCover'), dict): cands += [v['zoomCover'][k] for k in sorted(v['zoomCover'], key=lambda x: int(x) if str(x).isdigit() else 0)]
+                      if isinstance(v.get('shareCover'), list): cands += [x for x in v['shareCover'] if x]
+                      if v.get('reflowCover'): cands.append(v['reflowCover'])
+                      if v.get('cover'): cands.append(v['cover'])
+                      open('/tmp/cover.txt', 'w').write('\n'.join(cands))
                       ip = o.get('imagePost')
                       if ip: print('   imagePost', json.dumps(ip)[:300])
                   for k, x in o.items(): chemins(x, p + '.' + k, prof + 1)
@@ -40,7 +48,7 @@ jobs:
                   for i, x in enumerate(o[:5]): chemins(x, p + f'[{i}]', prof + 1)
           chemins(sc)
           PY
-            [ -s /tmp/cover.txt ] && curl -s -m 20 -o /dev/null -A "$UA" -H 'accept: image/jpeg,image/png;q=0.9,image/webp;q=0.8,image/*;q=0.5' -w 'image %{http_code} %{content_type} %{size_download}\n' "$(cat /tmp/cover.txt)"
+            [ -s /tmp/cover.txt ] && while read -r c; do curl -s -m 20 -o /dev/null -A "$UA" -H 'accept: image/jpeg,image/png;q=0.9,image/webp;q=0.8,image/*;q=0.5' -w "image %{http_code} %{content_type} %{size_download} ${c:0:140}\n" "$c"; done < /tmp/cover.txt
             rm -f /tmp/cover.txt
           done
       - name: Appeler la fonction avec de vrais liens
