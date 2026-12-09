@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { Check, ChevronDown, ClipboardPaste, Link, MapPin, MoreHorizontal, Navigation, Pencil, Plus, Sparkles, Trash2 } from 'lucide-react'
 import { Art, Avatar, Btn, Segments, Sheet } from './ui'
 import { ListesEnvies } from './Envies'
@@ -346,8 +347,9 @@ export function GarderEnvieSheet({ lien: lienInitial = '', genre: genreInitial, 
 
   const lit = lecture.e === 'lecture'
   const formulaire = !avecLien || lecture.e === 'lu' || lecture.e === 'souci' || (!!genreInitial && !url)
-  return (
-    <Sheet title={genreInitial === 'resto' ? 'Un resto à tester' : genreInitial === 'lieu' ? 'Une sortie à faire' : 'Garder dans nos envies'} onClose={onClose} tall>
+  // dans un portail : ouverte depuis une carte du Fil, la feuille ne doit pas rester prise dans la carte
+  return createPortal(
+    <Sheet title={!lienInitial && genreInitial === 'resto' ? 'Un resto à tester' : !lienInitial && genreInitial === 'lieu' ? 'Une sortie à faire' : 'Garder dans nos envies'} onClose={onClose} tall>
       <form className="space-y-4 px-4 pb-5" onSubmit={(e) => { e.preventDefault(); void garder() }}>
         <div>
           <label htmlFor="envie-lien" className="block text-sous font-semibold">Lien {!avecLien && <span className="font-normal text-brume">(facultatif)</span>}</label>
@@ -410,6 +412,7 @@ export function GarderEnvieSheet({ lien: lienInitial = '', genre: genreInitial, 
         )}
         {!formulaire && !lit && <p className="text-center text-note text-brume">Colle un lien de TikTok, Instagram ou d’un site : je trouve le nom, l’adresse et la photo.</p>}
       </form>
-    </Sheet>
+    </Sheet>,
+    document.body,
   )
 }
