@@ -9,13 +9,14 @@ type Satellite = { visage: string } | { picto: string }
 /** Trois anneaux : les visages de la famille (enfants, parents, grands-parents ; Elisa, 9 déc. : « remplacer les
  *  personnages par ceux en réf. 1 » : en photo, un point vert et une réaction chacun) et ce qu'on fait ensemble. */
 const ANNEAUX: { r: number; duree: number; sens: 1 | -1; decale: number; items: Satellite[] }[] = [
-  { r: 0.28, duree: 70, sens: 1, decale: 20, items: [{ visage: 'blonde' }, { picto: 'gateau' }, { visage: 'garcon' }, { visage: 'couple' }] },
+  { r: 0.28, duree: 70, sens: 1, decale: 20, items: [{ visage: 'blonde' }, { picto: 'gateau' }, { visage: 'garcon' }, { visage: 'couple' }, { visage: 'grands-parents' }] },
   // les applaudissements, le petit mot et l'autocollant : en feutrine, générés avec ElevenLabs (Seedream 5.5, 9 déc.)
-  { r: 0.44, duree: 96, sens: -1, decale: -35, items: [{ picto: 'photo' }, { picto: 'bravo' }, { visage: 'noel' }, { picto: 'agenda' }, { picto: 'sticker' }] },
-  { r: 0.61, duree: 128, sens: 1, decale: 8, items: [{ visage: 'famille' }, { picto: 'message' }, { visage: 'maman-bebe' }, { picto: 'lieu' }, { visage: 'grimaces' }, { picto: 'repas' }] },
+  { r: 0.44, duree: 96, sens: -1, decale: -35, items: [{ picto: 'photo' }, { visage: 'cafe' }, { picto: 'bravo' }, { visage: 'noel' }, { picto: 'agenda' }, { visage: 'trois-generations' }, { picto: 'sticker' }] },
+  { r: 0.61, duree: 128, sens: 1, decale: 8, items: [{ visage: 'famille' }, { picto: 'message' }, { visage: 'selfie' }, { visage: 'maman-bebe' }, { picto: 'lieu' }, { visage: 'etudiante' }, { visage: 'grimaces' }, { picto: 'repas' }, { visage: 'teletravail' }] },
 ]
 // « Mettre plus de photos » (Elisa, 9 déc.) : ses trois souvenirs aussi, en ronds, avec un autocollant en feutrine
-export const VISAGES = ['blonde', 'garcon', 'famille', 'maman-bebe', 'couple', 'noel', 'grimaces']
+// « Encore plus » : les photos de familles choisies le 6 déc. reviennent aussi, en ronds
+export const VISAGES = ['blonde', 'garcon', 'famille', 'maman-bebe', 'couple', 'noel', 'grimaces', 'grands-parents', 'cafe', 'trois-generations', 'selfie', 'etudiante', 'teletravail']
 
 /** Le monde connecté (Elisa, 9 déc.) : quelques étoiles qui scintillent autour (x %, y %, délai, couleur). */
 const ETOILES: [number, number, number, string][] = [[9, 16, 0, '#B9A6F0'], [86, 11, 0.8, '#F3B98B'], [93, 47, 1.5, '#B9A6F0'], [6, 58, 2.2, '#F3B98B'], [82, 86, 0.4, '#C8B8F5'], [17, 88, 1.8, '#B9A6F0'], [57, 5, 1.1, '#F3B98B']]
