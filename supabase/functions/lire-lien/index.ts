@@ -16,6 +16,10 @@
 // un plat entier), ses étapes au tutoiement avec leurs durées (les minuteurs du mode cuisine les lisent), son temps.
 // Une vidéo sans recette écrite : on peut coller le texte à la main (« texte »), lu de la même façon.
 //
+// Le mode « envie » (Elisa, 9 déc. : « la wishlist devient votre boîte à envies, avec les cadeaux, les restaurants et
+// les lieux à faire ») : un lien du Fil, une vidéo TikTok ou Instagram, devient un resto à tester, un lieu à visiter ou
+// un cadeau, avec son nom et son adresse quand la vidéo les dit (dans sa légende, ou le lieu tagué sur TikTok).
+//
 // Garde-fous : il faut être connecté (comme dans l'appli) ; 30 liens lus par heure et par personne, 1500 par jour en tout
 // (120 et 6000 pour les aperçus) ; seulement http(s) vers des adresses publiques, 5 redirections, 8 s et 1,5 Mo par page ;
 // une lecture gardée 7 jours, un aperçu 30 jours.
@@ -207,7 +211,7 @@ const descriptionYoutube = (html: string) => {
 }
 /** Une vidéo (ou des photos) TikTok, dans la page : sa légende, son auteur, sa couverture. L'oEmbed de TikTok ne donne
  *  plus rien de tout ça (déc. 2026) ; la page d'un téléphone, si, dans ses données (« webapp.reflow.video.detail »). */
-type Tiktok = { desc: string; pseudo: string; nom: string; image: string; photos: boolean }
+type Tiktok = { desc: string; pseudo: string; nom: string; image: string; photos: boolean; lieu: string }
 function videoTiktok(html: string, id = ''): Tiktok {
   const bloc = html.match(/<script[^>]+id="__UNIVERSAL_DATA_FOR_REHYDRATION__"[^>]*>([\s\S]*?)<\/script>/)?.[1]
   try {
@@ -222,7 +226,10 @@ function videoTiktok(html: string, id = ''): Tiktok {
       const photo = item.imagePost?.cover?.imageURL?.urlList?.[0] ?? item.imagePost?.images?.[0]?.imageURL?.urlList?.[0]
       // la couverture carrée de 480 px (~30 Ko) plutôt que l'originale (un PNG de 1,5 Mo)
       const image = s(zoom['480']) || s(zoom['720']) || s(zoom['240']) || s(photo) || s(v.cover) || s(v.originCover)
-      return { desc: s(item.desc), pseudo: s(item.author?.uniqueId), nom: s(item.author?.nickname), image, photos: !!item.imagePost }
+      // le lieu tagué sur la vidéo (un restaurant, un musée…), quand il y en a un
+      const poi = item.poi ?? item.poiInfo ?? {}
+      const lieu = [s(poi.name), s(poi.address), s(poi.city) || s(poi.cityName)].filter(Boolean).join(', ')
+      return { desc: s(item.desc), pseudo: s(item.author?.uniqueId), nom: s(item.author?.nickname), image, photos: !!item.imagePost, lieu }
     }
   } catch {
     /* pas de bloc, ou mal formé : les valeurs qui suivent l'identifiant de la vidéo dans la page */
@@ -238,7 +245,7 @@ function videoTiktok(html: string, id = ''): Tiktok {
       return ''
     }
   }
-  return { desc: champ('desc'), pseudo: i >= 0 ? champ('uniqueId') : '', nom: i >= 0 ? champ('nickname') : '', image: champ('cover') || champ('originCover'), photos: false }
+  return { desc: champ('desc'), pseudo: i >= 0 ? champ('uniqueId') : '', nom: i >= 0 ? champ('nickname') : '', image: champ('cover') || champ('originCover'), photos: false, lieu: '' }
 }
 
 async function oembed(point: string, lien: URL): Promise<Objet | null> {
@@ -531,6 +538,91 @@ async function lireRecette(lien: URL | null, colle: string): Promise<RecetteLue 
   }
 }
 
+// ───── Une envie : un resto, un lieu à faire, ou un cadeau (le mode « envie ») ─────
+const CONSIGNE_ENVIE = `Une famille française garde dans son application ses envies communes : des restaurants à tester, des lieux à
+faire (sorties, visites, balades, activités, hôtels, voyages) et des cadeaux. On te donne ce qu'on sait d'un lien qu'un
+proche a partagé (souvent une vidéo TikTok ou Instagram, parfois un site). Dis de quoi il s'agit.
+
+"genre" : "resto" pour un endroit où manger ou boire (restaurant, café, brunch, boulangerie, pâtisserie, bar, glacier,
+food truck) ; "lieu" pour un endroit à visiter ou une activité (musée, expo, parc, plage, hôtel, spa, balade, ville,
+spectacle, atelier) ; "cadeau" pour un objet à acheter ou à offrir ; "rien" si on ne sait pas (une simple recette, une
+vidéo drôle, rien de précis).
+"titre" : pour un resto ou un lieu, son nom propre tel quel (« Le Petit Cambodge », « Musée d'Orsay ») ; s'il n'est pas
+nommé, une description courte (« Rooftop avec vue sur la tour Eiffel »). Pour un cadeau, l'objet (marque et modèle si on
+les connaît). 60 caractères au plus, sans hashtag ni émoji.
+"adresse" : l'adresse, la rue ou le quartier écrits (« 20 rue Alibert », « Le Marais »), sinon "".
+"ville" : la ville ou la région (« Paris 10e », « Lyon », « Bretagne »), sinon "". N'invente jamais une adresse ni une
+ville qui ne sont pas écrites ou taguées.
+"prix" : pour un cadeau, son prix en euros s'il est écrit (« 29,99 € »), sinon "".`
+const SCHEMA_ENVIE = {
+  type: 'OBJECT',
+  properties: {
+    genre: { type: 'STRING', enum: ['resto', 'lieu', 'cadeau', 'rien'] },
+    titre: { type: 'STRING' },
+    adresse: { type: 'STRING' },
+    ville: { type: 'STRING' },
+    prix: { type: 'STRING' },
+  },
+  required: ['genre', 'titre', 'adresse', 'ville', 'prix'],
+}
+type EnvieLue = { genre: 'resto' | 'lieu' | 'cadeau' | 'rien'; titre: string; adresse: string; prix: string; image: string | null; lien: string; site: string }
+
+async function lireEnvie(lien: URL): Promise<EnvieLue | { erreur: string }> {
+  const hote = lien.hostname.replace(/^www\./, '').toLowerCase()
+  const tiktok = /(^|\.)tiktok\.com$/.test(hote)
+  const youtube = /(^|\.)(youtube\.com|youtu\.be)$/.test(hote)
+  const instagram = /(^|\.)instagram\.com$/.test(hote)
+  const page = await chercher(lien, { ua: instagram ? APERCU : youtube ? BUREAU : NAVIGATEUR })
+  const ici = page?.url ?? lien
+  const html = page && /html|xml|text\/plain/i.test(page.type || 'text/html') ? enTexte(page.corps, page.type) : ''
+  const m = metas(html)
+  const ld = donnees(html)
+  const produit = ld.find((o) => estDeType(o, 'Product'))
+  const etablissement = ld.find((o) => ['Restaurant', 'FoodEstablishment', 'CafeOrCoffeeShop', 'LocalBusiness', 'TouristAttraction', 'Museum', 'Hotel', 'Place'].some((t) => estDeType(o, t)))
+  const tt = tiktok ? videoTiktok(html, idTiktok(ici)) : null
+  let vid = youtube ? await oembed('https://www.youtube.com/oembed', lien) : null
+  if (!vid && ((tiktok && !tt?.desc) || youtube || instagram || !html)) vid = await oembed('https://noembed.com/embed', lien)
+  const titre = propre(etablissement?.name, 120) || propre(produit?.name, 120) || m.get('og:title') || propre(vid?.title, 120) || propre(html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1], 120)
+  const description = m.get('og:description') || m.get('description') || ''
+  const legende = tiktok ? propre(tt?.desc, 3000) || propre(vid?.title, 3000) : youtube ? descriptionYoutube(html) : ''
+  const adresseSite = (() => {
+    const a = etablissement?.address as Objet | string | undefined
+    if (!a) return ''
+    if (typeof a === 'string') return propre(a, 160)
+    return [a.streetAddress, a.postalCode, a.addressLocality].map((x) => propre(x, 80)).filter(Boolean).join(' ')
+  })()
+  const offre = produit ? ([produit.offers].flat()[0] as Objet | undefined) : undefined
+  const prixSite = prixLisible(offre?.price ?? offre?.lowPrice ?? m.get('product:price:amount'), offre?.priceCurrency ?? m.get('product:price:currency'))
+  if (!titre && !description && !legende && !html) return { erreur: 'page' }
+  const contexte = [
+    `Site : ${hote}`,
+    titre && `Titre : ${titre}`,
+    (tt?.nom || vid?.author_name) && `Compte : ${propre(tt?.nom || vid?.author_name, 80)}${tt?.pseudo ? ` (@${tt.pseudo})` : ''}`,
+    tt?.lieu && `Lieu tagué sur la vidéo : ${tt.lieu}`,
+    adresseSite && `Adresse donnée par le site : ${adresseSite}`,
+    description && `Description : ${propre(description, 1500)}`,
+    legende && `Légende de la vidéo :\n${legende}`,
+    prixSite && `Prix donné par le site : ${prixSite}`,
+    !legende && html && `Texte de la page (extrait) :\n${texteVisible(html, 4000)}`,
+  ].filter(Boolean).join('\n\n')
+  const imageSrc = imageDe(etablissement?.image) || imageDe(produit?.image) || tt?.image || m.get('og:image') || m.get('og:image:url') || m.get('twitter:image') || propre(vid?.thumbnail_url, 2000)
+  const [v, image] = await Promise.all([
+    geminiJson(`${CONSIGNE_ENVIE}\n\n--- LE LIEN ---\n${contexte.slice(0, 9000)}`, SCHEMA_ENVIE, 800),
+    imageSrc ? imageEnDonnees(imageSrc, ici) : Promise.resolve(null),
+  ])
+  const genre = v && ['resto', 'lieu', 'cadeau'].includes(String(v.genre)) ? (v.genre as EnvieLue['genre']) : 'rien'
+  const ou = v ? [propre(v.adresse, 100), propre(v.ville, 60)].filter(Boolean) : []
+  return {
+    genre,
+    titre: (v && propre(v.titre, 60)) || titreProduit(propre(titre, 60)) || '',
+    adresse: (genre === 'resto' || genre === 'lieu') ? (ou.filter((x, i) => ou.findIndex((y) => y.toLowerCase().includes(x.toLowerCase())) === i).join(', ') || adresseSite).slice(0, 160) : '',
+    prix: genre === 'cadeau' ? prixSite || (v ? propre(v.prix, 30) : '') : '',
+    image,
+    lien: ici.href,
+    site: hote,
+  }
+}
+
 const prixLisible = (p: unknown, devise: unknown): string => {
   const n = Number(String(p ?? '').replace(',', '.'))
   if (!Number.isFinite(n) || n <= 0) return ''
@@ -756,6 +848,19 @@ Deno.serve(async (req) => {
   const lien = lienSur(String(corps.url ?? '').slice(0, 2000))
   if (!lien) return rendre({ erreur: 'lien' }, 400)
   lien.hash = ''
+
+  if (corps.mode === 'envie') {
+    const cleE = `envie1|${lien.href}`
+    const { data: vu } = await admin.from('liens_cache').select('resultat, at').eq('cle', cleE).maybeSingle()
+    if (vu && Date.now() - Date.parse(vu.at) < 7 * 86400000) return rendre(vu.resultat)
+    const [moi, tous] = await compter('lire')
+    if (moi >= 30 || tous >= 1500) return rendre({ erreur: 'limite' }, 429)
+    await admin.from('liens_lus').insert({ user_id: qui.user.id, genre: 'lire' })
+    const r = await lireEnvie(lien)
+    if ('erreur' in r) return rendre(r, 422)
+    if (r.genre !== 'rien') await admin.from('liens_cache').upsert({ cle: cleE, resultat: r, at: new Date().toISOString() })
+    return rendre(r)
+  }
 
   if (corps.mode === 'apercu') {
     // déjà vu (par un proche, ou tout à l'heure) : tout de suite, sans compter

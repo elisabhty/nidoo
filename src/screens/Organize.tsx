@@ -1,4 +1,4 @@
-import { ListesEnvies } from '../components/Envies'
+import { BoiteEnvies } from '../components/boiteEnvies'
 import { ActionModifier } from '../components/ActionModifier'
 import { peutModifierEvenement } from '../lib/droits'
 import { ListSuite, useListSuite } from '../components/listNavigation'
@@ -2165,7 +2165,7 @@ export default function Organize() {
   return (
     <>
       <Screen principal title="Organiser" trailing={
-        <Rond label={seg === 'agenda' ? 'Nouvel événement' : seg === 'tache' ? 'Saisir une tâche' : seg === 'envies' ? 'Ajouter à ma wishlist' : 'Saisir un article'} tint onClick={() => {
+        <Rond label={seg === 'agenda' ? 'Nouvel événement' : seg === 'tache' ? 'Saisir une tâche' : seg === 'envies' ? 'Ajouter une envie' : 'Saisir un article'} tint onClick={() => {
           if (seg === 'agenda') setAdding({})
           else if (seg === 'envies') setAjoutEnvie(true)
           else {
@@ -2176,7 +2176,7 @@ export default function Organize() {
         }}><Plus size={21} strokeWidth={2.4} /></Rond>
       }>
         <div className="mx-4 mb-4">
-          <Segments value={seg} onChange={choisirSegment} options={[{ key: 'agenda', label: 'Agenda' }, { key: 'tache', label: 'À faire' }, { key: 'course', label: 'Courses' }, { key: 'envies', label: 'Wishlist' }]} />
+          <Segments value={seg} onChange={choisirSegment} options={[{ key: 'agenda', label: 'Agenda' }, { key: 'tache', label: 'À faire' }, { key: 'course', label: 'Courses' }, { key: 'envies', label: 'Envies' }]} />
         </div>
 
         {seg === 'agenda' && (
@@ -2352,7 +2352,7 @@ export default function Organize() {
           )}
           </>
         ) : null}
-        {seg === 'envies' && <ListesEnvies key={state.family.id + state.me.id} ouvrirAjout={ajoutEnvie} fermerAjout={() => setAjoutEnvie(false)} />}
+        {seg === 'envies' && <BoiteEnvies key={state.family.id + state.me.id} ouvrirAjout={ajoutEnvie} fermerAjout={() => setAjoutEnvie(false)} />}
         {listesVisitees.map((kind) => (
           <div key={kind} hidden={seg !== kind || undefined}>
             <Liste kind={kind} actif={seg === kind} raccourci={kind === 'tache' ? raccourciTaches : raccourciCourses} onEvenement={(e) => setOpen({ e, at: nextOccurrence(e) })} onModifierEvenement={e => setIdEvenementEnEdition(e.id)} />

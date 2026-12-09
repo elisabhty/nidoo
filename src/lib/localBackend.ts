@@ -1,4 +1,4 @@
-import { enviesVisibles, type Envies } from './envies'
+import { enviesVisibles, type EnvieLieu, type Envies } from './envies'
 import { etatNuit, gardesDe, nuitDerniere, type Nuits, type Reveil } from './nuits'
 import { activerCompagnon, prixCompagnon } from './collectionCompagnons'
 import { SPECIES } from './data'
@@ -21,7 +21,7 @@ import { challenge, nextReward, WEEKLY, weekIndex, weekKey, weekStart, type Week
 // Mode démo : toute la maison vit sur l'appareil, avec des proches fictifs
 // qui répondent aux attentions. Même contrat que le backend Supabase.
 
-type Raw = { envies?: Envies; nuits?: Nuits; recettes?: RecetteAjoutee[] } & Omit<FamilyState, 'me' | 'weekly' | 'houseSince' | 'mot' | 'flags' | 'advent' | 'positions' | 'endroits' | 'endroitsPartages'> & { houseSince?: Record<string, string>; advent?: AdventDoor[] }
+type Raw = { envies?: Envies; lieux?: EnvieLieu[]; nuits?: Nuits; recettes?: RecetteAjoutee[] } & Omit<FamilyState, 'me' | 'weekly' | 'houseSince' | 'mot' | 'flags' | 'advent' | 'positions' | 'endroits' | 'endroitsPartages'> & { houseSince?: Record<string, string>; advent?: AdventDoor[] }
   & { positions?: (Position & { il?: number })[]; endroits?: Endroit[]; numerosDemo?: boolean }
   & { caches?: Record<string, Cache>; motDemo?: MotDemo } & { dossiersDemo?: boolean; enfantsDemo?: boolean; commentairesDemo?: boolean; weeklyClaims?: Record<string, string>; aventDemo?: number }
   & { jeuxDemo?: boolean; decks?: Record<string, { deck: number[]; pending: number | null }> }
@@ -809,6 +809,54 @@ export function createLocalBackend(): Backend {
       const f = fam(fid)
       f.recettes = (f.recettes ?? []).filter((x) => x.id !== id)
       save()
+    },
+
+    // Les restos à tester et les lieux à faire, en démo : deux d'exemple, ajoutés par un proche
+    async enviesLieux(fid) {
+      const f = fam(fid)
+      if (!f.lieux) {
+        const proche = f.members.find(m => m.id !== myId(f) && m.user_id) ?? f.members[0]
+        const il = (j: number) => new Date(Date.now() - j * 86400000).toISOString()
+        const base = { family_id: fid, note: '', photo: null, added_by: proche?.id ?? null, moment_id: null, fait_at: null }
+        f.lieux = [
+          { ...base, id: uid(), genre: 'resto', titre: 'Chez Lulu, brunch du dimanche', adresse: 'Le Marais, Paris', lien: 'https://www.tiktok.com/@exemple/video/1', photo: './art/picto-repas.webp', created_at: il(2) },
+          { ...base, id: uid(), genre: 'lieu', titre: 'Le jardin des papillons', adresse: 'Parc floral, Vincennes', lien: '', note: 'Pour les petits, au printemps', photo: './art/picto-sortie.webp', created_at: il(5) },
+          { ...base, id: uid(), genre: 'resto', titre: 'La crêperie du port', adresse: 'Saint-Malo', lien: '', photo: './art/picto-repas.webp', created_at: il(30), fait_at: il(9) },
+        ]
+        save()
+      }
+      return [...f.lieux].sort((a, b) => b.created_at.localeCompare(a.created_at))
+    },
+    async ajouterEnvieLieu(fid, e) {
+      const f = fam(fid)
+      const l: EnvieLieu = { ...e, id: uid(), family_id: fid, fait_at: null, created_at: new Date().toISOString() }
+      f.lieux = [l, ...(f.lieux ?? [])]
+      save()
+      return l
+    },
+    async modifierEnvieLieu(fid, id, patch) {
+      const f = fam(fid)
+      f.lieux = (f.lieux ?? []).map((x) => (x.id === id ? { ...x, ...patch } : x))
+      save()
+    },
+    async retirerEnvieLieu(fid, id) {
+      const f = fam(fid)
+      f.lieux = (f.lieux ?? []).filter((x) => x.id !== id)
+      save()
+    },
+    // Ce que dit un lien, en démo : un resto, un lieu ou un cadeau d'exemple selon ses mots (le vrai travail est fait
+    // par lire-lien, mode « envie »)
+    async lireEnvie(url) {
+      await new Promise((ok) => setTimeout(ok, 900))
+      let u: URL
+      try { u = new URL(url) } catch { throw new Error('lien') }
+      const site = u.hostname.replace(/^www\./, '')
+      if (/ikea|amazon|fnac|lego|decathlon|darty|boulanger|cultura|zara|etsy|shop|boutique|produit|product/i.test(url))
+        return { genre: 'cadeau', titre: 'Veilleuse lapin en bois', adresse: '', prix: '29 €', image: new URL('./art/picto-cadeau.webp', location.href).href, lien: url, site }
+      if (/musee|parc|plage|visite|balade|expo|zoo|lieu|sortie/i.test(url))
+        return { genre: 'lieu', titre: 'Expo des dinosaures', adresse: 'Grande Galerie, Paris 5e', prix: '', image: new URL('./art/picto-sortie.webp', location.href).href, lien: url, site }
+      if (!/(^|\.)(tiktok|instagram)\.com$/.test(u.hostname) && !/resto|restaurant|brunch|cafe|food|pizza/i.test(url)) return { genre: 'rien', titre: '', adresse: '', prix: '', image: null, lien: url, site }
+      return { genre: 'resto', titre: 'Pizzeria Mamma Rosa', adresse: 'Rue de la Roquette, Paris 11e', prix: '', image: new URL('./art/picto-repas.webp', location.href).href, lien: url, site }
     },
 
     // L'aperçu d'un lien du Fil, en démo : une vidéo TikTok d'exemple (le vrai travail est fait par lire-lien)

@@ -14,6 +14,7 @@ import { ancienGenre } from './categories'
 import type { ReglageNuits, Reveil } from './nuits'
 import type { LectureLien } from './lienImport'
 import type { ApercuDistant } from './apercuLien'
+import type { EnvieLieu, EnvieLue } from './envies'
 
 /** La base refuse une catégorie qu'elle ne connaît pas encore (avant 20261129160000_agenda_categories.sql). */
 const refusCategorie = (e: { code?: string; message?: string } | null) => !!e && e.code === '23514' && /events_kind_check/.test(e.message ?? '')
@@ -280,6 +281,34 @@ export function createSupabaseBackend(): Backend {
 
   return {
     mode: 'supabase',
+    async enviesLieux(fid) {
+      const { data, error } = await sb.from('envies_lieux').select('*').eq('family_id', fid).order('created_at', { ascending: false })
+      if (error) throw new Error(error.message)
+      return (data ?? []) as EnvieLieu[]
+    },
+    async ajouterEnvieLieu(fid, e) {
+      const { data, error } = await sb.from('envies_lieux').insert({ family_id: fid, ...e }).select('*').single()
+      if (error) throw new Error(error.message)
+      return data as EnvieLieu
+    },
+    async modifierEnvieLieu(fid, id, patch) {
+      const { error } = await sb.from('envies_lieux').update(patch).eq('family_id', fid).eq('id', id)
+      if (error) throw new Error(error.message)
+    },
+    async retirerEnvieLieu(fid, id) {
+      const { error } = await sb.from('envies_lieux').delete().eq('family_id', fid).eq('id', id)
+      if (error) throw new Error(error.message)
+    },
+    async lireEnvie(url) {
+      const { data, error } = await sb.functions.invoke('lire-lien', { body: { url, mode: 'envie' } })
+      if (error) {
+        const raison = await (error as { context?: Response }).context?.json?.().then((j: { erreur?: string }) => j?.erreur, () => undefined)
+        throw new Error(raison ?? 'reseau')
+      }
+      const l = data as (EnvieLue & { erreur?: string }) | null
+      if (!l || l.erreur !== undefined) throw new Error(l?.erreur ?? 'reseau')
+      return l
+    },
     async envies(fid) {
       const [w, r] = await Promise.all([
         sb.from('gift_wishes').select('*').eq('family_id', fid).order('created_at', { ascending: false }),

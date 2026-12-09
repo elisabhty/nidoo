@@ -11,6 +11,15 @@ export type Envie = {
   received: boolean
   created_at: string
 }
+/** Un resto à tester, un lieu à faire : pour toute la famille (Elisa, 9 déc. : « la boîte à envies commune »). */
+export type GenreLieu = 'resto' | 'lieu'
+export type EnvieLieu = {
+  id: string; family_id: string; genre: GenreLieu; titre: string; adresse: string; note: string; lien: string
+  photo: string | null; added_by: string | null; moment_id: string | null; fait_at: string | null; created_at: string
+}
+export type NouvelleEnvieLieu = Pick<EnvieLieu, 'genre' | 'titre' | 'adresse' | 'note' | 'lien' | 'photo' | 'added_by' | 'moment_id'>
+/** Ce que dit un lien partagé : un resto, un lieu à faire, un cadeau (ou rien de précis). */
+export type EnvieLue = { genre: GenreLieu | 'cadeau' | 'rien'; titre: string; adresse: string; prix: string; image: string | null; lien: string; site: string }
 export type NouvelleEnvie = Pick<Envie, 'owner_id' | 'occasion' | 'title' | 'price' | 'link' | 'photo' | 'favorite'>
 export type ReservationEnvie = { wish_id: string; family_id: string; member_id: string }
 export type Envies = { wishes: Envie[]; reservations: ReservationEnvie[] }
@@ -67,4 +76,30 @@ export function formaterPrixEnvie(raw: string): string | null {
   if (!t) return ''
   if (!/^\d+(?:\.\d{1,2})?$/.test(t) || !Number.isFinite(Number(t))) return null
   return new Intl.NumberFormat('fr-FR', {style:'currency',currency:'EUR'}).format(Number(t))
+}
+
+/** Les trois univers de la boîte à envies (Elisa, 9 déc.). */
+export const UNIVERS = {
+  cadeau: { label: 'Cadeaux', court: 'Cadeau', art: 'picto-cadeau', fond: '#FCEFD9', encre: '#855B29' },
+  resto: { label: 'Restos', court: 'Resto', art: 'picto-repas', fond: '#FDE6DC', encre: '#8A3F22' },
+  lieu: { label: 'Sorties', court: 'Sortie', art: 'picto-sortie', fond: '#E2F1E4', encre: '#2F6B3F' },
+} as const
+export type Univers = keyof typeof UNIVERS
+
+const MOTS_RESTO = /\b(resto|restau|restaurant|brunch|café|cafe|coffee|boulangerie|pâtisserie|patisserie|pizz|burger|ramen|sushi|bistro|brasserie|bar à|cocktail|glacier|crêperie|creperie|food|street ?food|cantine|déjeuner|dîner|diner|gastro|tapas|bouchon|où manger|ou manger|miam|foodie|healthy|bao|kebab|tacos)/i
+const MOTS_LIEU = /\b(musée|musee|expo|exposition|parc|jardin|plage|balade|randonnée|rando|visite|château|chateau|week-?end|road ?trip|voyage|hôtel|hotel|spa|piscine|zoo|aquarium|cinéma|spectacle|concert|escape game|atelier|activité|activite|sortie|à faire|a faire|lieux? secrets?|pépite|pepite|vue|rooftop|marché|marche|village|île|ile|cascade|lac)/i
+const MOTS_CADEAU = /\b(cadeau|offrir|idée cadeau|wishlist|ikea|amazon|fnac|lego|decathlon|zara|etsy|sephora|nike|adidas|promo|achat|haul|unboxing|produit|€)/i
+
+/**
+ * Une première idée, sans rien demander au serveur, de ce qu'est un lien du Fil (son titre, le message autour) : sert à
+ * dire « + Restos », « + Sorties » ou « + Cadeaux » sous la carte (Elisa, 9 déc. : « la pastille intelligente »). La
+ * vraie lecture (lire-lien, mode « envie ») se fait au toucher.
+ */
+export function devinerUnivers(...textes: (string | null | undefined)[]): Univers | null {
+  const t = textes.filter(Boolean).join(' ')
+  if (!t) return null
+  if (/(^|\.)(amazon|ikea|fnac|etsy|zara|decathlon|darty|boulanger|cultura|sephora)\./i.test(t) || MOTS_CADEAU.test(t) && !MOTS_RESTO.test(t)) return 'cadeau'
+  if (MOTS_RESTO.test(t)) return 'resto'
+  if (MOTS_LIEU.test(t)) return 'lieu'
+  return null
 }

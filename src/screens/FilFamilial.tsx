@@ -26,7 +26,6 @@ import { ajusterChampCommentaire } from '../lib/champCommentaire'
 import { useHome } from '../lib/store'
 import { chargerLesEmojis, cleSticker, PERSO } from '../lib/stickers'
 import { apercuBrouillon, effacerBrouillon, garderBrouillon, lireBrouillons, surBrouillons, type Brouillon } from '../lib/brouillons'
-import { chargerApercu, photoDApercu, titreCourt } from '../lib/apercuLien'
 import { apercuMedia, apercuPersonnalise, amorceLien, NOTES_LIEN, extraireLienMedia, liensMedia, masqueLienActuel, texteSansLien } from '../lib/lienMedia'
 import { ApercuLienCompose, CarteLienFil } from '../components/CarteLienFil'
 import { photosDe, type FamilyState, type Folder, type FolderItem, type Member, type Moment } from '../lib/types'
@@ -34,7 +33,8 @@ import { Ago, ago, compressImage, todayKey, uid } from '../lib/util'
 import { Corbeille } from './Corbeille'
 import { AlbumsListe, FolderView, NewFolderSheet } from './Folders'
 import { peutSupprimer } from '../lib/droits'
-import { OCCASIONS, cleLienEnvie } from '../lib/envies'
+import { devinerUnivers, UNIVERS } from '../lib/envies'
+import { GarderEnvieSheet } from '../components/boiteEnvies'
 import { insecable, Sondage, SondageCompose, Texte, Vocal, type NouvelEnvoi } from './Moments'
 
 // ═════════════════════════ L'onglet : le fil, la liste des albums, un album ═════════════════════════
@@ -828,23 +828,10 @@ function Publication({
     return () => window.clearTimeout(t)
   }, [etatLien])
   const direLien = (texte: string, ok = true) => setEtatLien((x) => ({ texte, ok, n: (x?.n ?? 0) + 1 }))
-  const enregistrerLien = async () => {
-    if (!lien) return
-    const choix = await choisir({ title: 'Enregistrer dans ma wishlist', actions: OCCASIONS.map(o => ({label:o.label})) })
-    const occasion = OCCASIONS[choix]?.key
-    if (!occasion) return
-    try {
-      const data = await api.envies(family.id)
-      if (data.wishes.some(w => w.owner_id === me.id && w.occasion === occasion && cleLienEnvie(w.link) === cleLienEnvie(lien.url))) return direLien(`Déjà dans ta wishlist ${OCCASIONS[choix].label}`)
-      // le titre et la vignette de l'aperçu (Elisa, 9 déc. : « de Fil à wishlist ça détecte rien ») : déjà sur l'appareil
-      // si la carte s'est affichée, sinon demandés au serveur
-      const ap = await chargerApercu(lien.url, (u) => api.apercuLien(u))
-      const titre = metaLien?.titre || (ap?.titre ? titreCourt(ap.titre) : '') || lien.sousTitre
-      await api.ajouterEnvie(family.id, {owner_id:me.id, occasion, title:titre.slice(0,100), price:'',link:lien.url,photo:photoDApercu(ap?.image),favorite:false})
-      success()
-      direLien(`Dans ta wishlist ${OCCASIONS[choix].label}`)
-    } catch { direLien('Pas pu l’ajouter, réessaie', false) }
-  }
+  // « + Restos », « + Sorties », « + Cadeaux » sous un lien du Fil (Elisa, 9 déc. : « la pastille intelligente ») : une
+  // première idée d'après le titre et le message, sans rien demander ; la vraie lecture se fait au toucher
+  const [garderLien, setGarderLien] = useState(false)
+  const universLien = lien ? devinerUnivers(metaLien?.titre, mo.body, lien.url) : null
   // « Copier le lien » est retiré (Elisa, 9 déc. : « dans le fil, mais pas copier le lien ») : le lien s'ouvre d'un toucher
   const texteAffiche = texteSansLien(mo.body ?? '', lien)
   const stickerSeul = !!mo.sticker && !mo.image_url && !mo.video_path && !mo.audio_path && !mo.body
@@ -1067,7 +1054,7 @@ function Publication({
       {mo.body && !sondage && !voilee && !grille && (
         <div className="px-3.5 pt-1">
           {texteAffiche && <Texte body={texteAffiche} mine={false} emojis={emojisSeuls} repli={!entiere} />}
-          {lien && <><CarteLienFil key={lien.url} lien={lien} titre={metaLien?.titre} image={vignetteLien ? mo.image_url : undefined} />{!sondage && <div className="mt-1 flex min-h-9 flex-wrap items-center gap-3">{etatLien ? <span key={etatLien.n} role="status" className={`anim-entre inline-flex min-h-9 items-center gap-1.5 text-note font-bold ${etatLien.ok ? 'text-vert-fonce' : 'text-peche-fonce'}`}>{etatLien.ok && <Check size={15} strokeWidth={3} className="anim-pop" aria-hidden="true" />}{etatLien.texte}</span> : <button type="button" onClick={() => void enregistrerLien()} className="presse min-h-9 text-note font-bold text-teinte-fonce">Enregistrer dans ma wishlist</button>}</div>}</>}
+          {lien && <><CarteLienFil key={lien.url} lien={lien} titre={metaLien?.titre} image={vignetteLien ? mo.image_url : undefined} />{!sondage && <div className="mt-1 flex min-h-9 flex-wrap items-center gap-3">{etatLien ? <span key={etatLien.n} role="status" className={`anim-entre inline-flex min-h-9 items-center gap-1.5 text-note font-bold ${etatLien.ok ? 'text-vert-fonce' : 'text-peche-fonce'}`}>{etatLien.ok && <Check size={15} strokeWidth={3} className="anim-pop" aria-hidden="true" />}{etatLien.texte}</span> : <button type="button" onClick={() => { tap(); setGarderLien(true) }} className="presse inline-flex min-h-9 items-center gap-1.5 rounded-full px-3 text-note font-bold" style={{ background: UNIVERS[universLien ?? 'cadeau'].fond, color: UNIVERS[universLien ?? 'cadeau'].encre }}><Plus size={14} strokeWidth={3} aria-hidden="true" />{universLien ? UNIVERS[universLien].label : 'Nos envies'}</button>}{garderLien && <GarderEnvieSheet lien={lien.url} genre={universLien ?? undefined} momentId={mo.id} onClose={() => setGarderLien(false)} onGarde={(u) => { setGarderLien(false); direLien(u === 'cadeau' ? 'Dans ta wishlist' : u === 'resto' ? 'Dans vos restos à tester' : 'Dans vos sorties à faire') }} />}</div>}</>}
         </div>
       )}
       {sondage && !mo.image_url && !mo.video_path && (

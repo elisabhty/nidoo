@@ -1,5 +1,5 @@
 import type { ApercuLienPersonnalise } from './lienMedia'
-import type { Envies, Envie, NouvelleEnvie } from './envies'
+import type { Envies, Envie, EnvieLieu, EnvieLue, NouvelleEnvie, NouvelleEnvieLieu } from './envies'
 import type { Nuits, ReglageNuits, Reveil } from './nuits'
 import type { LectureLien, PourLien } from './lienImport'
 import type { ApercuDistant } from './apercuLien'
@@ -423,6 +423,13 @@ export type ReglagesNotifications = { taches: boolean; reponses: boolean }
 export interface Backend {
   mode: 'supabase' | 'local'
   envies(familyId: string): Promise<Envies>
+  /** Les restos à tester et les lieux à faire de la famille, le plus récent d'abord. */
+  enviesLieux(familyId: string): Promise<EnvieLieu[]>
+  ajouterEnvieLieu(familyId: string, e: NouvelleEnvieLieu): Promise<EnvieLieu>
+  modifierEnvieLieu(familyId: string, id: string, patch: Partial<Pick<EnvieLieu, 'genre' | 'titre' | 'adresse' | 'note' | 'fait_at'>>): Promise<void>
+  retirerEnvieLieu(familyId: string, id: string): Promise<void>
+  /** Ce que dit un lien (lire-lien, mode « envie ») : un resto, un lieu, un cadeau ; son nom, son adresse, sa photo. */
+  lireEnvie(url: string): Promise<EnvieLue>
   ajouterEnvie(familyId: string, wish: NouvelleEnvie): Promise<string>
   modifierEnvie(familyId: string, id: string, patch: Partial<Pick<Envie, 'favorite' | 'received' | 'title' | 'price' | 'link' | 'photo'>>): Promise<void>
   retirerEnvie(familyId: string, id: string): Promise<void>
