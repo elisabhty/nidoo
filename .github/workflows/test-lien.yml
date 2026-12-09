@@ -1,4 +1,4 @@
-name: Essai de lire-photo (temporaire)
+name: Essai de lire-lien envie (temporaire)
 on:
   push:
     branches: [tmp-test-lien]
@@ -11,17 +11,16 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: main
-      - name: Appeler la fonction avec de vraies photos
+      - name: Appeler la fonction avec de vrais liens
         run: |
           URL=$(grep '^VITE_SUPABASE_URL=' .env.production | cut -d= -f2-)
           KEY=$(grep '^VITE_SUPABASE_KEY=' .env.production | cut -d= -f2-)
           R=$(curl -s -X POST "$URL/auth/v1/signup" -H "apikey: $KEY" -H "content-type: application/json" -d '{}')
           TOKEN=$(echo "$R" | jq -r .access_token)
           echo "utilisateur d'essai : $(echo "$R" | jq -r .user.id)"
-          for f in public/art/visages/blonde.webp public/art/visages/garcon.webp public/art/visages/maman-bebe.webp public/art/visages/etudiante.webp public/art/moments/souvenirs/souvenir-3.webp public/art/picto-repas.webp; do
-            echo "== $f"
+          for u in https://vm.tiktok.com/ZNRb2pRHa/ https://vm.tiktok.com/ZNd5nFkm4/ https://www.tiktok.com/@thatcheeseplate/video/7125062617013570859 https://www.sortiraparis.com/hotel-restaurant/restaurant/articles/273378-bouillon-pigalle-les-grands-classiques-francais-a-petit-prix https://www.museedelorangerie.fr/fr https://www.instagram.com/reel/Dar98RQorDa/; do
+            echo "== $u"
             T0=$(date +%s)
-            printf '{"image":"data:image/webp;base64,%s"}' "$(base64 -w0 "$f")" > corps.json
-            curl -s -m 60 -X POST "$URL/functions/v1/lire-photo" -H "authorization: Bearer $TOKEN" -H "apikey: $KEY" -H "content-type: application/json" --data @corps.json
+            curl -s -m 60 -X POST "$URL/functions/v1/lire-lien" -H "authorization: Bearer $TOKEN" -H "apikey: $KEY" -H "content-type: application/json" -d "{\"url\":\"$u\",\"mode\":\"envie\"}" | jq -c '.image |= (if . then (.[0:30] + "… " + (length|tostring)) else . end)'
             echo "   ($(( $(date +%s) - T0 )) s)"
           done
