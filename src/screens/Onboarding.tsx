@@ -7,7 +7,7 @@ import House from '../components/House'
 import { PetFigure } from '../components/pet'
 import { CARACTERES, SPECIES } from '../lib/data'
 import { jouer, sonCompagnon } from '../lib/sons'
-import { Avatar } from '../components/ui'
+import { Character } from '../components/Character'
 import { clipPanda, PandaAnime } from '../components/clipPanda'
 import { coeurs, confettis, feuxDArtifice, petille } from '../lib/fete'
 import { HousePicker, ProfileStep } from '../components/pickers'
@@ -28,7 +28,7 @@ import { naissanceProfil, retenirNaissance, retenirProfil } from '../lib/naissan
 
 /* L’accueil vérifie l’invitation avant de demander un profil.
    Depuis Famille, le choix de maison ouvre un parcours plus court. */
-type Step = 'bonjour' | 'moments' | 'prenom' | 'qui' | 'anniv' | 'choix' | 'code' | 'perso' | 'compagnon' | 'maison' | 'widget' | 'connexion' | 'invite'
+type Step = 'bonjour' | 'moments' | 'prenom' | 'qui' | 'anniv' | 'figurine' | 'choix' | 'code' | 'perso' | 'compagnon' | 'maison' | 'widget' | 'connexion' | 'invite'
 
 const CODE_LEN = 6
 const NAME_MAX = 40
@@ -458,7 +458,12 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
       photo = await photoEnJpeg(f)
       setLecture({ etat: 'lit', photo })
       const l = await api.lirePhoto(photo)
-      setPres((p) => presentationDePhoto(l, p))
+      // la figurine qui ressemble à la photo prend la place, au milieu
+      const nouvelle = presentationDePhoto(l, pres)
+      setPres(nouvelle)
+      propose.current = JSON.stringify(nouvelle)
+      const f = proposition(nouvelle)
+      if (f) setAvatar((v) => encodeLook({ ...lookOf(v), k: f.k, a: f.a, q: f.q, x: f.x, p: 0 }))
       setLecture({ etat: 'ok' })
       success()
     } catch (e) {
@@ -473,10 +478,6 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
     return () => ((g = (g * 48271) % 2147483647), g / 2147483647)
   }
   const proposition = (p: Presentation) => figurinePour(p, PERSOS, PEAUX, hasard())
-  const apercu = useMemo(() => {
-    const f = pres.genre || pres.age ? proposition(pres) : null
-    return f ? encodeLook({ ...lookOf(avatar), k: f.k, a: f.a, q: f.q, x: f.x, p: 0 }) : null
-  }, [pres]) // eslint-disable-line react-hooks/exhaustive-deps
   const { copie, vague, copier } = useCopie(2200)
   const [partage, setPartage] = useState<'repos' | 'attente' | 'copie'>('repos')
   const partageEnCours = useRef(false)
@@ -537,7 +538,9 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
     // se choisit plus loin, dans un seul écran (Elisa, 9 déc. : « on a 2 écrans sur le compagnon, il faudrait les fusionner »)
     // le widget de l'écran d'accueil, juste avant d'entrer (Elisa, 9 déc.) : pas sur Android, qui n'a pas nos widgets
     const widget: Step[] = AVEC_WIDGETS ? ['widget'] : []
-    return rejoint ? ['bonjour', 'code', 'prenom', 'qui', 'anniv', 'connexion'] : ['bonjour', 'moments', 'prenom', 'qui', 'anniv', 'compagnon', 'maison', ...widget, 'connexion']
+    // se présenter en deux temps (Elisa, 9 déc.) : le style et l'âge, l'anniversaire, puis le personnage en grand, qu'une
+    // photo peut choisir
+    return rejoint ? ['bonjour', 'code', 'prenom', 'qui', 'anniv', 'figurine', 'connexion'] : ['bonjour', 'moments', 'prenom', 'qui', 'anniv', 'figurine', 'compagnon', 'maison', ...widget, 'connexion']
   }, [onCancel, rejoint])
   const etapes: Step[] = flow.filter((s) => s !== 'bonjour' && s !== 'moments' && s !== 'widget')
   const rang = etapes.indexOf(step) + 1
@@ -681,6 +684,8 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
         return { label: 'Continuer', ok: !!prenom, go: suivant }
       case 'qui':
         return { label: 'Continuer', ok: !!pres.genre && !!pres.age, go: suivant, passer: true }
+      case 'figurine':
+        return { label: 'Continuer', ok: lecture?.etat !== 'lit', go: suivant }
       case 'anniv':
         // obligatoire : pas de « Passer »
         return { label: 'Continuer', ok: !!mmjj, go: () => (mmjj && (retenirNaissance(mmjj), retenirProfil(mmjj)), suivant()) }
@@ -802,28 +807,12 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
 
           {step === 'qui' && (
             <div className="flex flex-1 flex-col">
-              <div className="mt-4"><Titre avant="Ton " mot="personnage" /></div>
-              <p className="ob-sous mt-2 text-center">Choisis une tranche d’âge et un style pour personnaliser ton personnage.</p>
-              {/* le personnage se dessine à mesure qu'on répond : on le peaufinera plus tard, dans la maison */}
-              <Panda
-                humeur={pres.genre && pres.age ? 'fete' : 'heureux'}
-                visuel={pres.genre && pres.age && apercu ? (
-                  <span key={apercu} className="apercu-pop shrink-0"><Avatar m={{ avatar: apercu, color }} size={74} ring /></span>
-                ) : undefined}
-              >
-                {lecture?.etat === 'lit' ? 'Je regarde ta photo…' : lecture?.etat === 'erreur' ? lecture.msg : lecture?.etat === 'ok' && pres.genre && pres.age ? 'Voilà ! Il te ressemble ? Tu peux tout changer ci-dessous.' : pres.genre && pres.age ? 'Tu pourras modifier ton personnage plus tard.' : 'Cette étape est facultative. Tu peux la passer.'}
+              <div className="mt-4"><Titre avant="Qui " mot="es-tu" apres=" ?" /></div>
+              <p className="ob-sous mt-2 text-center">Ton style et ton âge, pour te préparer un personnage qui te ressemble.</p>
+              {/* Panda parle ; le personnage, lui, se montre en grand après l'anniversaire (Elisa, 9 déc.) */}
+              <Panda humeur={pres.genre && pres.age ? 'fete' : 'heureux'}>
+                {pres.genre && pres.age ? 'Parfait ! Avec ça, je te prépare un personnage qui te ressemble.' : 'Cette étape est facultative. Tu peux la passer.'}
               </Panda>
-              {/* à partir d'une photo (Elisa, 9 déc.) : Panda choisit la figurine qui te ressemble ; la photo n'est pas gardée */}
-              <button type="button" className="ob-photo-perso presse mt-4" disabled={lecture?.etat === 'lit'} aria-busy={lecture?.etat === 'lit'} onClick={() => (tap(), champPhoto.current?.click())}>
-                <span className={`ob-photo-perso-rond ${lecture?.etat === 'lit' ? 'ob-photo-perso-lit' : ''}`} aria-hidden="true">
-                  {lecture?.etat === 'lit' && lecture.photo ? <img src={lecture.photo} alt="" draggable={false} /> : <Camera size={22} strokeWidth={2.3} />}
-                </span>
-                <span className="min-w-0 flex-1 text-left">
-                  <span className="block text-[15.5px] font-extrabold leading-5">{lecture?.etat === 'lit' ? 'Panda regarde ta photo…' : lecture?.etat === 'ok' ? 'Essayer une autre photo' : 'À partir d’une photo'}</span>
-                  <span className="mt-0.5 block text-[12.5px] font-semibold leading-4 text-white/75">Il choisit le personnage qui te ressemble. Ta photo n’est pas gardée.</span>
-                </span>
-              </button>
-              <input ref={champPhoto} type="file" accept="image/*" hidden onChange={(e) => (void lirePhoto(e.target.files?.[0]), (e.target.value = ''))} />
               <p id="ob-genre" className="mb-2.5 mt-6 px-1 text-sous font-bold">Style du personnage</p>
               <div className="grid grid-cols-3 gap-2.5" role="group" aria-labelledby="ob-genre">
                 {GENRES.map((g) => (
@@ -919,6 +908,38 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
               </div>
             )
           })()}
+
+          {step === 'figurine' && (
+            <div className="flex flex-1 flex-col">
+              <div className="mt-4"><Titre avant="Ton " mot="personnage" /></div>
+              <Panda humeur={lecture?.etat === 'erreur' ? 'heureux' : lecture?.etat === 'ok' ? 'fete' : 'amour'}>
+                {lecture?.etat === 'lit'
+                  ? 'Je regarde ta photo…'
+                  : lecture?.etat === 'erreur'
+                    ? lecture.msg
+                    : lecture?.etat === 'ok'
+                      ? 'Il te ressemble ? Tu pourras le changer en détail quand tu veux, dans ton compte.'
+                      : `Voilà ton personnage${prenom ? `, ${prenom}` : ''} ! Tu pourras le changer en détail plus tard, dans ton compte.`}
+              </Panda>
+              {/* le personnage en grand, au milieu ; une photo, et celui qui te ressemble prend sa place */}
+              <div className="ob-figurine mx-auto mt-5" aria-live="polite">
+                <span className="ob-figurine-sol" aria-hidden="true" />
+                {lecture?.etat === 'lit' && lecture.photo ? (
+                  <span className="ob-figurine-photo ob-photo-perso-lit anim-pop"><img src={lecture.photo} alt="Ta photo" draggable={false} /></span>
+                ) : (
+                  <span key={avatar} className="ob-figurine-perso apercu-pop"><Character look={lookOf(avatar)} className="block h-auto w-full" /></span>
+                )}
+              </div>
+              <button type="button" className="ob-photo-perso presse mt-5" disabled={lecture?.etat === 'lit'} aria-busy={lecture?.etat === 'lit'} onClick={() => (tap(), champPhoto.current?.click())}>
+                <span className="ob-photo-perso-rond" aria-hidden="true"><Camera size={22} strokeWidth={2.3} /></span>
+                <span className="min-w-0 flex-1 text-left">
+                  <span className="block text-[15.5px] font-extrabold leading-5">{lecture?.etat === 'lit' ? 'Panda regarde ta photo…' : lecture?.etat === 'ok' ? 'Essayer une autre photo' : 'À partir d’une photo de toi'}</span>
+                  <span className="mt-0.5 block text-[12.5px] font-semibold leading-4 text-white/75">Panda choisit le personnage qui te ressemble. Ta photo n’est pas gardée.</span>
+                </span>
+              </button>
+              <input ref={champPhoto} type="file" accept="image/*" hidden onChange={(e) => (void lirePhoto(e.target.files?.[0]), (e.target.value = ''))} />
+            </div>
+          )}
 
           {step === 'choix' && (
             <div className="flex flex-1 flex-col">
