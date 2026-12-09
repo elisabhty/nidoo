@@ -26,6 +26,7 @@ import { ajusterChampCommentaire } from '../lib/champCommentaire'
 import { useHome } from '../lib/store'
 import { chargerLesEmojis, cleSticker, PERSO } from '../lib/stickers'
 import { apercuBrouillon, effacerBrouillon, garderBrouillon, lireBrouillons, surBrouillons, type Brouillon } from '../lib/brouillons'
+import { chargerApercu, photoDApercu, titreCourt } from '../lib/apercuLien'
 import { apercuMedia, apercuPersonnalise, amorceLien, NOTES_LIEN, extraireLienMedia, liensMedia, masqueLienActuel, texteSansLien } from '../lib/lienMedia'
 import { ApercuLienCompose, CarteLienFil } from '../components/CarteLienFil'
 import { photosDe, type FamilyState, type Folder, type FolderItem, type Member, type Moment } from '../lib/types'
@@ -835,7 +836,11 @@ function Publication({
     try {
       const data = await api.envies(family.id)
       if (data.wishes.some(w => w.owner_id === me.id && w.occasion === occasion && cleLienEnvie(w.link) === cleLienEnvie(lien.url))) return direLien(`Déjà dans ta wishlist ${OCCASIONS[choix].label}`)
-      await api.ajouterEnvie(family.id, {owner_id:me.id, occasion, title:(metaLien?.titre || lien.sousTitre).slice(0,100), price:'',link:lien.url,photo:null,favorite:false})
+      // le titre et la vignette de l'aperçu (Elisa, 9 déc. : « de Fil à wishlist ça détecte rien ») : déjà sur l'appareil
+      // si la carte s'est affichée, sinon demandés au serveur
+      const ap = await chargerApercu(lien.url, (u) => api.apercuLien(u))
+      const titre = metaLien?.titre || (ap?.titre ? titreCourt(ap.titre) : '') || lien.sousTitre
+      await api.ajouterEnvie(family.id, {owner_id:me.id, occasion, title:titre.slice(0,100), price:'',link:lien.url,photo:photoDApercu(ap?.image),favorite:false})
       success()
       direLien(`Dans ta wishlist ${OCCASIONS[choix].label}`)
     } catch { direLien('Pas pu l’ajouter, réessaie', false) }

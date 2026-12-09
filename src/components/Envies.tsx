@@ -9,6 +9,8 @@ import { petille } from '../lib/fete'
 import { tap, success } from '../lib/haptic'
 import { photoDuLien } from './importerLien'
 import { useApercu } from './CarteLienFil'
+import { photoDApercu, titreCourt } from '../lib/apercuLien'
+import { liensMedia } from '../lib/lienMedia'
 
 export function ListesEnvies({ ouvrirAjout, fermerAjout }: { ouvrirAjout: boolean; fermerAjout: () => void }) {
   const { state, api, toast } = useHome()
@@ -113,7 +115,7 @@ export function ListesEnvies({ ouvrirAjout, fermerAjout }: { ouvrirAjout: boolea
         const mine = reservation?.member_id === me
         return <article key={w.id} className="groupe agenda-entre p-4 shadow-carte" style={{ animationDelay: Math.min(index * 40, 220) + 'ms' }}>
           <div className="flex items-start gap-3">
-            {w.photo || !lienEnvie(w.link) ? <VignetteEnvie key={w.photo ?? "vide"} photo={w.photo}/> : <VignetteDuLien url={lienEnvie(w.link)!}/>}
+            {w.photo || !lienEnvie(w.link) ? <VignetteEnvie key={w.photo ?? "vide"} photo={w.photo}/> : <VignetteDuLien url={lienEnvie(w.link)!} envie={w} reparer={editable ? (patch) => void api.modifierEnvie(fid, w.id, patch).then(reload, () => undefined) : undefined}/>}
             <div className="min-w-0 flex-1">
               <p title={w.title} className={`line-clamp-2 break-words text-sous font-semibold leading-snug ${w.received ? 'text-brume line-through' : ''}`}>{w.title}</p>
               {w.price && <p className="text-legende font-medium tabular-nums text-brume">{w.price}</p>}
@@ -176,15 +178,26 @@ function VignetteEnvie({ photo }: { photo: string | null }) {
   return <div className="relative flex h-[66px] w-[66px] shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-doux">
     {!source || etat === 'echec' ? <Art name="picto-cadeau" size={44}/> : <>
       {etat === 'charge' && <span className="absolute inset-0 animate-pulse bg-teinte-doux motion-reduce:animate-none" aria-hidden="true"/>}
-      <img src={source} alt="" className={`absolute inset-0 h-full w-full object-contain p-1 transition-opacity duration-200 motion-reduce:transition-none ${etat==='pret'?'opacity-100':'opacity-0'}`} loading="lazy" onLoad={()=>setEtat('pret')} onError={()=>setEtat('echec')}/>
+      <img src={source} alt="" className={`absolute inset-0 h-full w-full object-contain p-1 transition-opacity duration-200 motion-reduce:transition-none ${etat==='pret'?'opacity-100':'opacity-0'}`} ref={(el)=>{if(el?.complete&&el.naturalWidth)setEtat('pret')}} onLoad={()=>setEtat('pret')} onError={()=>setEtat('echec')}/>
     </>}
   </div>
 }
 
 /** Un cadeau sans photo mais avec un lien : l'image de la page (Elisa, 9 déc. : « pareil, on n'a pas d'aperçu »). */
-function VignetteDuLien({ url }: { url: string }) {
+function VignetteDuLien({ url, envie, reparer }: { url: string; envie: Envie; reparer?: (patch: Partial<Pick<Envie, 'title' | 'photo'>>) => void }) {
   const ici = useRef<HTMLDivElement>(null)
   const apercu = useApercu(url, true, ici)
+  // un cadeau ajouté sans aperçu (« Vidéo ou lien TikTok », pas de photo) : sa propriétaire le complète une fois, pour
+  // toute la famille
+  const repare = useRef(false)
+  useEffect(() => {
+    if (!apercu || !reparer || repare.current) return
+    const patch: Partial<Pick<Envie, 'title' | 'photo'>> = {}
+    if (apercu.titre && envie.title === liensMedia(url)[0]?.sousTitre) patch.title = titreCourt(apercu.titre).slice(0, 100)
+    const photo = photoDApercu(apercu.image)
+    if (!envie.photo && photo) patch.photo = photo
+    if (Object.keys(patch).length) (repare.current = true, reparer(patch))
+  }, [apercu]) // eslint-disable-line react-hooks/exhaustive-deps
   return <div ref={ici} className="shrink-0"><VignetteEnvie key={apercu?.image ?? 'vide'} photo={apercu?.image ?? null}/></div>
 }
 

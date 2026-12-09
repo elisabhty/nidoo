@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import { strict as assert } from 'node:assert'
 import { loadTs } from './loadTs.mjs'
-const { elaguer } = await loadTs('src/lib/apercuLien.ts')
+const { elaguer, titreCourt } = await loadTs('src/lib/apercuLien.ts')
 
 const JOUR = 86400000
 test('les aperçus gardés sur l’appareil : les plus récents, sans ceux qui ont expiré (Elisa, 9 déc.)', () => {
@@ -15,4 +15,11 @@ test('les aperçus gardés sur l’appareil : les plus récents, sans ceux qui o
   }
   assert.deepEqual(Object.keys(elaguer(g, maintenant)), ['a', 'e', 'd'])
   assert.deepEqual(Object.keys(elaguer(g, maintenant, 2)), ['a', 'e'])
+})
+
+test('un titre de lien court pour la wishlist : avant l’émoji, la première phrase, sinon coupé sur un mot', () => {
+  assert.equal(titreCourt('GRATIN CRÉMEUX BOURSIN AU POULET & POMME DE TERRE ✨️ Aujourd’hui je vous propose un gratin ultra réconfortant à base de pommes de terre fondantes.'), 'GRATIN CRÉMEUX BOURSIN AU POULET & POMME DE TERRE')
+  assert.equal(titreCourt('whipped ricotta toast - four ways'), 'whipped ricotta toast - four ways')
+  assert.equal(titreCourt('Le meilleur gâteau au chocolat du monde, fondant et rapide. Il vous faut seulement cinq ingrédients pour le réussir.'), 'Le meilleur gâteau au chocolat du monde, fondant et rapide.')
+  assert.equal(titreCourt('Une très longue légende sans aucune ponctuation qui continue encore et encore pour voir comment elle se coupe'), 'Une très longue légende sans aucune ponctuation qui continue encore et encore…')
 })

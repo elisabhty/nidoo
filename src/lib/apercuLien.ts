@@ -107,3 +107,19 @@ export function chargerApercu(url: string, demander: (url: string) => Promise<Ap
   }
   return p
 }
+
+/** Un titre de lien assez court pour une liste (une légende TikTok fait souvent trois phrases) : la première phrase, ou
+ *  ce qui précède le premier émoji, sinon coupé sur un mot. Pure : testée à part. */
+export function titreCourt(t: string, max = 80): string {
+  const s = t.replace(/\s+/g, ' ').trim()
+  if (s.length <= max) return s
+  const avantEmoji = s.match(/^(.{15,}?)\s*\p{Extended_Pictographic}/u)?.[1]
+  if (avantEmoji && avantEmoji.length <= max) return avantEmoji.trim()
+  const phrase = s.slice(0, max + 1).match(/^(.{15,}?[.!?…])(\s|$)/)?.[1]
+  if (phrase) return phrase
+  const coupe = s.slice(0, max).replace(/\s+\S*$/, '').replace(/[\s,;:–-]+$/, '')
+  return (coupe || s.slice(0, max)) + '…'
+}
+
+/** Une vignette d'aperçu qu'on peut garder comme photo d'un cadeau (JPEG, 220 000 caractères au plus). */
+export const photoDApercu = (image: string | null | undefined) => (image && /^data:image\/jpeg;base64,/.test(image) && image.length <= 220000 ? image : null)
