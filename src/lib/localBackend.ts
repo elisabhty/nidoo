@@ -749,6 +749,13 @@ export function createLocalBackend(): Backend {
       save()
     },
 
+    // Une photo de soi, en démo : une lecture d'exemple (le vrai travail est fait par lire-photo, avec Gemini)
+    async lirePhoto(image) {
+      await new Promise((ok) => setTimeout(ok, 1400))
+      if (!/^data:image\//.test(image)) throw new Error('photo')
+      return { style: 'femme', age: 'jeune', cheveux: 'brun', teint: 2, lunettes: false }
+    },
+
     // L'aperçu d'un lien du Fil, en démo : une vidéo TikTok d'exemple (le vrai travail est fait par lire-lien)
     async apercuLien(url) {
       await new Promise((ok) => setTimeout(ok, 900))

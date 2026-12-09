@@ -1,5 +1,5 @@
 import { Capacitor } from '@capacitor/core'
-import { Check, ChevronDown, ChevronLeft, ChevronRight, Copy, Heart, House as HouseIcon, Info, KeyRound, LockKeyhole, Mail, MapPin, Share, UsersRound, X } from 'lucide-react'
+import { Camera, Check, ChevronDown, ChevronLeft, ChevronRight, Copy, Heart, House as HouseIcon, Info, KeyRound, LockKeyhole, Mail, MapPin, Share, UsersRound, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { LettresCode, useCopie } from '../components/copie'
 import { Orbite, TitreEcrit, VISAGES } from '../components/accueilOrbite'
@@ -12,7 +12,7 @@ import { clipPanda, PandaAnime } from '../components/clipPanda'
 import { coeurs, confettis, feuxDArtifice, petille } from '../lib/fete'
 import { HousePicker, ProfileStep } from '../components/pickers'
 import { WidgetsSheet } from '../components/monPersonnage'
-import { select, success, tap } from '../lib/haptic'
+import { select, success, tap, warn } from '../lib/haptic'
 import { shareInvite } from '../lib/share'
 import { useStore } from '../lib/store'
 import type { HouseType } from '../lib/types'
@@ -20,6 +20,7 @@ import { encodeLook, lookOf, randomLook } from '../lib/look'
 import { PEAUX } from '../lib/peaux'
 import { PERSOS } from '../lib/persos'
 import { persoImg } from '../lib/personnalise'
+import { photoEnJpeg, presentationDePhoto, raisonPhoto } from '../lib/photoPersonnage'
 import { AGES, cheveuxPossibles, figurinePour, GENRES, noterFigurine, type Age, type Genre, type Presentation } from '../lib/presentation'
 import { errorText, familyLabel } from '../lib/util'
 import { ONBOARDING as T } from '../lib/textes'
@@ -447,6 +448,24 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
   const mmjj = ne.j && ne.m ? `${String(ne.m).padStart(2, '0')}-${String(ne.j).padStart(2, '0')}` : null
   // se présenter, pour qu'on propose la figurine qui ressemble
   const [pres, setPres] = useState<Presentation>({})
+  // ton personnage à partir d'une photo : la photo (réduite) le temps de la lecture, puis ce que Panda en dit
+  const [lecture, setLecture] = useState<{ etat: 'lit' | 'ok' | 'erreur'; photo?: string; msg?: string } | null>(null)
+  const champPhoto = useRef<HTMLInputElement>(null)
+  const lirePhoto = async (f: File | undefined) => {
+    if (!f || lecture?.etat === 'lit') return
+    let photo = ''
+    try {
+      photo = await photoEnJpeg(f)
+      setLecture({ etat: 'lit', photo })
+      const l = await api.lirePhoto(photo)
+      setPres((p) => presentationDePhoto(l, p))
+      setLecture({ etat: 'ok' })
+      success()
+    } catch (e) {
+      warn()
+      setLecture({ etat: 'erreur', msg: raisonPhoto(photo ? e : new Error('photo')) })
+    }
+  }
   const propose = useRef('')
   const graine = useRef(Math.floor(Math.random() * 2147483646) + 1)
   const hasard = () => {
@@ -792,8 +811,19 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
                   <span key={apercu} className="apercu-pop shrink-0"><Avatar m={{ avatar: apercu, color }} size={74} ring /></span>
                 ) : undefined}
               >
-                {pres.genre && pres.age ? 'Tu pourras modifier ton personnage plus tard.' : 'Cette étape est facultative. Tu peux la passer.'}
+                {lecture?.etat === 'lit' ? 'Je regarde ta photo…' : lecture?.etat === 'erreur' ? lecture.msg : lecture?.etat === 'ok' && pres.genre && pres.age ? 'Voilà ! Il te ressemble ? Tu peux tout changer ci-dessous.' : pres.genre && pres.age ? 'Tu pourras modifier ton personnage plus tard.' : 'Cette étape est facultative. Tu peux la passer.'}
               </Panda>
+              {/* à partir d'une photo (Elisa, 9 déc.) : Panda choisit la figurine qui te ressemble ; la photo n'est pas gardée */}
+              <button type="button" className="ob-photo-perso presse mt-4" disabled={lecture?.etat === 'lit'} aria-busy={lecture?.etat === 'lit'} onClick={() => (tap(), champPhoto.current?.click())}>
+                <span className={`ob-photo-perso-rond ${lecture?.etat === 'lit' ? 'ob-photo-perso-lit' : ''}`} aria-hidden="true">
+                  {lecture?.etat === 'lit' && lecture.photo ? <img src={lecture.photo} alt="" draggable={false} /> : <Camera size={22} strokeWidth={2.3} />}
+                </span>
+                <span className="min-w-0 flex-1 text-left">
+                  <span className="block text-[15.5px] font-extrabold leading-5">{lecture?.etat === 'lit' ? 'Panda regarde ta photo…' : lecture?.etat === 'ok' ? 'Essayer une autre photo' : 'À partir d’une photo'}</span>
+                  <span className="mt-0.5 block text-[12.5px] font-semibold leading-4 text-white/75">Il choisit le personnage qui te ressemble. Ta photo n’est pas gardée.</span>
+                </span>
+              </button>
+              <input ref={champPhoto} type="file" accept="image/*" hidden onChange={(e) => (void lirePhoto(e.target.files?.[0]), (e.target.value = ''))} />
               <p id="ob-genre" className="mb-2.5 mt-6 px-1 text-sous font-bold">Style du personnage</p>
               <div className="grid grid-cols-3 gap-2.5" role="group" aria-labelledby="ob-genre">
                 {GENRES.map((g) => (
@@ -803,7 +833,7 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
                     className="ob-carte flex-col !gap-2 !px-1.5 !pb-2.5 !pt-3"
                     aria-pressed={pres.genre === g.key}
                     aria-label={g.key === 'neutre' ? 'Je préfère ne pas dire' : g.label}
-                    onClick={(e) => (select(), pres.genre !== g.key && petille(e.currentTarget), setPres((p) => ({ ...p, genre: g.key })))}
+                    onClick={(e) => (select(), setLecture(null), pres.genre !== g.key && petille(e.currentTarget), setPres((p) => ({ ...p, genre: g.key })))}
                   >
                     <span className="flex h-[52px] items-center justify-center">
                       {TETES[g.key].map((id, k) => (
@@ -826,7 +856,7 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
                       className="ob-carte flex-col !justify-end !gap-1.5 !px-0.5 !pb-2 !pt-2"
                       aria-pressed={pres.age === g.key}
                       aria-label={g.label}
-                      onClick={(e) => (select(), pres.age !== g.key && petille(e.currentTarget), setPres((p) => ({ ...p, age: g.key, cheveux: p.cheveux && cheveuxPossibles({ ...p, age: g.key }).some((c) => c.key === p.cheveux) ? p.cheveux : undefined })))}
+                      onClick={(e) => (select(), setLecture(null), pres.age !== g.key && petille(e.currentTarget), setPres((p) => ({ ...p, age: g.key, cheveux: p.cheveux && cheveuxPossibles({ ...p, age: g.key }).some((c) => c.key === p.cheveux) ? p.cheveux : undefined })))}
                     >
                       <span className="ob-age-image flex h-[74px] w-full items-end justify-center">
                         <img key={id} src={`./art/persos/${id}.webp`} alt="" draggable={false} className="ob-age-perso block w-auto select-none" style={{ height: `${TAILLE_AGE[g.key] * 74}px` }} />

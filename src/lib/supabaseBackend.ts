@@ -7,7 +7,7 @@ import { compterRecoltes } from './potager'
 import { jourParis, type AnneeState, type MotLigne, type MotMoi, type Secret } from './parties'
 import { ENDROITS_MAX, nomPris, nomPropre, RAYON } from './endroits'
 import { numeroPropre } from './telephone'
-import type { AdventDoor, AppFlag, Answer, Backend, Game, Partie, HouseCare, Pet, Plot, Circle, Drawing, DrawingData, Endroit, FamEvent, Family, FamilyState, Folder, JoinRequest, LiveEvent, LiveInvite, MyRequest, FolderItem, FolderMember, ListItem, Member, Moment, PollVote, Position, Reaction, StarEntry, Thought, Ecrit } from './types'
+import type { AdventDoor, AppFlag, Answer, Backend, Game, Partie, HouseCare, Pet, Plot, Circle, Drawing, DrawingData, Endroit, FamEvent, Family, FamilyState, Folder, JoinRequest, LiveEvent, LiveInvite, MyRequest, FolderItem, FolderMember, ListItem, Member, Moment, PhotoLue, PollVote, Position, Reaction, StarEntry, Thought, Ecrit } from './types'
 import { compressImage, daysAgoKey, todayKey, uid } from './util'
 import { createSignedUrlCache } from './signedUrls'
 import { ancienGenre } from './categories'
@@ -319,6 +319,16 @@ export function createSupabaseBackend(): Backend {
       const l = data as (LectureLien & { erreur?: undefined }) | { erreur: string } | null
       if (!l || l.erreur !== undefined) throw new Error(l?.erreur ?? 'reseau')
       return l as LectureLien
+    },
+    async lirePhoto(image) {
+      const { data, error } = await sb.functions.invoke('lire-photo', { body: { image } })
+      if (error) {
+        const raison = await (error as { context?: Response }).context?.json?.().then((j: { erreur?: string }) => j?.erreur, () => undefined)
+        throw new Error(raison ?? 'reseau')
+      }
+      const l = data as (PhotoLue & { erreur?: undefined }) | { erreur: string } | null
+      if (!l || l.erreur !== undefined) throw new Error(l?.erreur ?? 'reseau')
+      return l as PhotoLue
     },
     async apercuLien(url) {
       const { data, error } = await sb.functions.invoke('lire-lien', { body: { url, mode: 'apercu' } })

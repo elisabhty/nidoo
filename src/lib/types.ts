@@ -3,6 +3,9 @@ import type { Envies, Envie, NouvelleEnvie } from './envies'
 import type { Nuits, ReglageNuits, Reveil } from './nuits'
 import type { LectureLien, PourLien } from './lienImport'
 import type { ApercuDistant } from './apercuLien'
+import type { Age, Cheveux, Genre } from './presentation'
+
+export type PhotoLue = { style: Genre; age: Age; cheveux: Cheveux; teint: number; lunettes: boolean }
 import type { GameKind, GameState } from './jeux'
 import type { MotLigne, MotMoi, PartieKind, PartieState, Secret } from './parties'
 import type { MsgPorte } from './porte'
@@ -420,6 +423,9 @@ export interface Backend {
   /** L'aperçu d'un lien partagé dans le Fil (titre, auteur, vignette), cherché par le serveur. Échoue avec « page »,
    *  « limite », « lien » ou une erreur de réseau. */
   apercuLien(url: string): Promise<ApercuDistant>
+  /** Une photo de soi (data:image/jpeg) : ce qu'il faut pour choisir la figurine qui ressemble (supabase/functions/lire-photo).
+   *  La photo n'est pas gardée. Erreurs : « visage » (pas un seul visage), « limite », « indisponible », « reseau ». */
+  lirePhoto(image: string): Promise<PhotoLue>
   /** Les nuits des bébés de la maison : les gardes et les réveils des 8 derniers jours (null : la base ne les connaît pas encore). */
   nuits(familyId: string): Promise<Nuits | null>
   reglerNuits(familyId: string, r: ReglageNuits): Promise<void>

@@ -2470,3 +2470,16 @@ html.kb-ouvert .nidoo-toasts .anim-hud, html.sans-onglets .nidoo-toasts .anim-hu
   .ob-plaque { transition: none; }
   .ob-plaque-nom, .ob-iphone, .ob-widget { animation: none; }
 }
+
+/* ton personnage à partir d'une photo (9 déc.) : une carte en verre ; pendant la lecture, la photo et un reflet qui passe */
+.ob-photo-perso { display: flex; width: 100%; align-items: center; gap: 12px; padding: 11px 14px 11px 11px; border-radius: 20px; background: rgba(255, 255, 255, 0.14); color: #fff;
+  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.22); transition: background-color 0.2s ease; }
+.ob-photo-perso:active { background: rgba(255, 255, 255, 0.22); }
+.ob-photo-perso:disabled { opacity: 1; }
+.ob-photo-perso-rond { position: relative; display: grid; width: 48px; height: 48px; flex: none; place-items: center; overflow: hidden; border-radius: 50%; background: #fff; color: #5132B4;
+  box-shadow: 0 6px 14px -6px rgba(10, 0, 50, 0.6); }
+.ob-photo-perso-rond img { width: 100%; height: 100%; max-width: none; object-fit: cover; }
+.ob-photo-perso-lit::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 0%, rgba(255, 255, 255, 0.75) 50%, transparent 100%); background-size: 100% 60%;
+  background-repeat: no-repeat; animation: obScan 1.1s ease-in-out infinite; }
+@keyframes obScan { from { background-position: 0 -120%; } to { background-position: 0 220%; } }
+@media (prefers-reduced-motion: reduce) { .ob-photo-perso-lit::after { animation: none; background: rgba(255, 255, 255, 0.25); } }
