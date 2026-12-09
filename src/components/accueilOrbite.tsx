@@ -10,10 +10,11 @@ type Satellite = { visage: string } | { picto: string }
  *  personnages par ceux en réf. 1 » : en photo, un point vert et une réaction chacun) et ce qu'on fait ensemble. */
 const ANNEAUX: { r: number; duree: number; sens: 1 | -1; decale: number; items: Satellite[] }[] = [
   { r: 0.28, duree: 70, sens: 1, decale: 20, items: [{ visage: 'jeune-femme' }, { picto: 'gateau' }, { visage: 'garcon' }] },
-  { r: 0.44, duree: 96, sens: -1, decale: -35, items: [{ picto: 'photo' }, { visage: 'mamie-1' }, { picto: 'agenda' }, { visage: 'fille' }] },
-  { r: 0.61, duree: 128, sens: 1, decale: 8, items: [{ visage: 'jeune-homme' }, { picto: 'bulle' }, { visage: 'mamie-2' }, { picto: 'lieu' }, { picto: 'repas' }] },
+  // les applaudissements, le petit mot et l'autocollant : en feutrine, générés avec ElevenLabs (Seedream 5.5, 9 déc.)
+  { r: 0.44, duree: 96, sens: -1, decale: -35, items: [{ picto: 'photo' }, { picto: 'bravo' }, { picto: 'agenda' }, { picto: 'sticker' }] },
+  { r: 0.61, duree: 128, sens: 1, decale: 8, items: [{ visage: 'jeune-homme' }, { picto: 'message' }, { visage: 'mamie-2' }, { picto: 'lieu' }, { picto: 'repas' }] },
 ]
-export const VISAGES = ['jeune-femme', 'garcon', 'mamie-1', 'fille', 'jeune-homme', 'mamie-2']
+export const VISAGES = ['jeune-femme', 'garcon', 'jeune-homme', 'mamie-2']
 
 /** Le monde connecté (Elisa, 9 déc.) : quelques étoiles qui scintillent autour (x %, y %, délai, couleur). */
 const ETOILES: [number, number, number, string][] = [[9, 16, 0, '#B9A6F0'], [86, 11, 0.8, '#F3B98B'], [93, 47, 1.5, '#B9A6F0'], [6, 58, 2.2, '#F3B98B'], [82, 86, 0.4, '#C8B8F5'], [17, 88, 1.8, '#B9A6F0'], [57, 5, 1.1, '#F3B98B']]
