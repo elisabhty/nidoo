@@ -1,4 +1,4 @@
-name: Essai de lire-lien (temporaire)
+name: Essai de lire-photo (temporaire)
 on:
   push:
     branches: [tmp-test-lien]
@@ -9,27 +9,19 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Appeler la fonction avec de vrais liens
+        with:
+          ref: main
+      - name: Appeler la fonction avec de vraies photos
         run: |
           URL=$(grep '^VITE_SUPABASE_URL=' .env.production | cut -d= -f2-)
           KEY=$(grep '^VITE_SUPABASE_KEY=' .env.production | cut -d= -f2-)
           R=$(curl -s -X POST "$URL/auth/v1/signup" -H "apikey: $KEY" -H "content-type: application/json" -d '{}')
           TOKEN=$(echo "$R" | jq -r .access_token)
           echo "utilisateur d'essai : $(echo "$R" | jq -r .user.id)"
-          while read -r pour u; do
-            echo "== $pour $u"
+          for f in public/art/visages/blonde.webp public/art/visages/garcon.webp public/art/visages/maman-bebe.webp public/art/visages/etudiante.webp public/art/moments/souvenirs/souvenir-3.webp public/art/picto-repas.webp; do
+            echo "== $f"
             T0=$(date +%s)
-            if [ "$pour" = apercu ]; then B=$(jq -nc --arg u "$u" '{url:$u,mode:"apercu"}'); else B=$(jq -nc --arg u "$u" --arg p "$pour" '{url:$u,pour:$p}'); fi
-            curl -s -m 60 -X POST "$URL/functions/v1/lire-lien" -H "authorization: Bearer $TOKEN" -H "apikey: $KEY" -H "content-type: application/json" \
-              -d "$B" | jq -c '.image |= (if . then (.[0:30] + "… " + (length|tostring)) else . end)'
+            printf '{"image":"data:image/webp;base64,%s"}' "$(base64 -w0 "$f")" > corps.json
+            curl -s -m 60 -X POST "$URL/functions/v1/lire-photo" -H "authorization: Bearer $TOKEN" -H "apikey: $KEY" -H "content-type: application/json" --data @corps.json
             echo "   ($(( $(date +%s) - T0 )) s)"
-          done <<'LIENS'
-          apercu https://vm.tiktok.com/ZGd4P2F2X/
-          apercu https://vm.tiktok.com/ZGd4u6c7u/
-          apercu https://www.tiktok.com/@thatcheeseplate/video/7125062617013570859
-          apercu https://youtu.be/dQw4w9WgXcQ
-          apercu https://www.marmiton.org/recettes/recette_pate-a-crepes_12372.aspx
-          apercu https://open.spotify.com/track/4cOdK2wGLETKBW3PvgPWqT
-          apercu https://vm.tiktok.com/ZGd4P2F2X/
-          courses https://vm.tiktok.com/ZGd4P2F2X/
-          LIENS
+          done
