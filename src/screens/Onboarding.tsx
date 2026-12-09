@@ -241,7 +241,7 @@ function MondeConnecte() {
           <span key={i} className="ob-monde-etoile" style={{ left: `${x}%`, top: `${y}%`, color: couleur, animationDelay: `${delai}s`, fontSize: i % 2 ? 11 : 15 }}>✦</span>
         ))}
         {orbite(PROCHES, 0.31, 46, 1, -90, (id) => <Tete id={id} size={42} />, true)}
-        {orbite(CHOSES, 0.465, 70, -1, -60, (nom) => <img src={`./art/${nom}.webp`} alt="" width={44} height={44} draggable={false} className="h-11 w-11 object-contain drop-shadow-[0_6px_8px_rgba(60,40,110,0.18)]" />)}
+        {orbite(CHOSES, 0.465, 70, -1, -60, (nom) => <img src={`./art/${nom}.webp`} alt="" width={44} height={44} draggable={false} className="h-11 w-11 max-w-none object-contain drop-shadow-[0_6px_8px_rgba(60,40,110,0.18)]" />)}
       </div>
       <button
         ref={panda}

@@ -2444,7 +2444,7 @@ html.kb-ouvert .nidoo-toasts .anim-hud, html.sans-onglets .nidoo-toasts .anim-hu
 .ob-monde-fil { position: absolute; left: 0; top: 0; height: 0; border-top: 1.5px dashed rgba(104, 64, 204, 0.2); transform-origin: 0 0; }
 .ob-monde-place { position: absolute; left: 0; top: 0; }
 .ob-monde-droit { position: absolute; left: 0; top: 0; transform: translate(-50%, -50%); animation: mondeDroit var(--duree) linear infinite var(--sens); }
-.ob-monde-droit .ob-monde-arrive { display: block; animation: mondeArrive 0.5s var(--ressort) both; }
+.ob-monde-droit .ob-monde-arrive { display: block; width: max-content; animation: mondeArrive 0.5s var(--ressort) both; }
 .ob-monde-droit .ob-monde-arrive > span { box-shadow: 0 6px 14px -4px rgba(60, 40, 110, 0.28); }
 .ob-monde-coeur { position: absolute; left: 50%; top: 50%; display: grid; place-items: center; width: calc(var(--h) * 0.34); height: calc(var(--h) * 0.34); transform: translate(-50%, -50%); border-radius: 50%; background: #fff; box-shadow: 0 14px 30px -12px rgba(60, 40, 110, 0.35), 0 0 0 6px rgba(255, 255, 255, 0.55); }
 .ob-monde-coeur img { animation: obRespire 3.2s ease-in-out 1.2s infinite; }
