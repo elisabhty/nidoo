@@ -1,3 +1,4 @@
+import { JeuSoiree, jeuxSoiree } from './jeuxSoiree'
 import { ChifoumiGame } from './ChifoumiGame'
 import { AMBIANCES, GamePresentation, GameStatus, GameTile } from './gamePresentation'
 import { ListSuite, useListSuite } from './listNavigation'
@@ -115,6 +116,7 @@ export function JeuxPage({ onClose, start }: { onClose: () => void; start?: stri
   const [nouveau, setNouveau] = useState<{ k: GameKind; against?: string } | null>(null)
   const [nouvelle, setNouvelle] = useState<{ k: PartieKind; avec?: string[] } | null>(null)
   const [mot, setMot] = useState(start === 'mot')
+  const [soiree, ouvrirSoiree] = useState<typeof jeuxSoiree[number] | undefined>(() => jeuxSoiree.find(j => j.id === start))
   const [chifoumi, setChifoumi] = useState(start === 'chifoumi')
   const [porte, setPorte] = useState(start === 'porte')
   const items: Item[] = [...state.games.map((g) => ({ t: 'g' as const, g })), ...state.parties.filter((p) => p.kind !== 'annee').map((p) => ({ t: 'p' as const, p }))].sort((a, b) =>
@@ -247,6 +249,7 @@ export function JeuxPage({ onClose, start }: { onClose: () => void; start?: stri
     />
   )
 
+  if (soiree) return <JeuSoiree jeu={soiree} fermer={() => ouvrirSoiree(undefined)} />
   if (chifoumi) return <ChifoumiGame onClose={() => setChifoumi(false)} />
   return (
     <>
@@ -281,6 +284,8 @@ export function JeuxPage({ onClose, start }: { onClose: () => void; start?: stri
             </div>
             <h3 className="mx-5 mb-2 mt-4 text-sous font-extrabold text-brume">En famille</h3>
             <div className="jeux-grille mx-4">{EN_FAMILLE.map(tuile)}</div>
+            <h3 className="mx-5 mb-2 mt-4 text-sous font-extrabold text-brume">Jeux de soirée</h3>
+            <div className="jeux-grille mx-4">{jeuxSoiree.map(j => <GameTile key={j.id} kind={j.id} name={j.name} hint={j.hint} art={j.art} onClick={() => { tap(); ouvrirSoiree(j) }} />)}</div>
           </section>
           {group('Dans la famille', famille)}
         </Page>
