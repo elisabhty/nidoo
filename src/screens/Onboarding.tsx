@@ -101,12 +101,20 @@ function PandaCoucou() {
  *  plein format, la suivante qui dépasse sur le côté ; sur l'image, deux pastilles seulement : le lieu et l'heure en
  *  haut, qui partage et les proches qui réagissent en bas (les têtes de l'appli, des rôles et pas des prénoms). On
  *  feuillette d'un toucher ou d'un glissé ; l'album avance aussi tout seul. */
-// les proches : les visages de l'accueil (réf. du 9 déc.), chacun avec son point vert et sa réaction
-const SOUVENIRS: { photo: string; lieu: string; quand: string; qui: [string, string]; statut: string; reactions: string[] }[] = [
-  { photo: './art/moments/souvenirs/souvenir-1.webp', lieu: 'Sortie en bateau', quand: 'Il y a 10 min', qui: ['maman-bebe', 'Maman'], statut: 'Cap sur l’île ⛵', reactions: ['famille', 'garcon'] },
-  { photo: './art/moments/souvenirs/souvenir-2.webp', lieu: 'À la maison', quand: 'Hier', qui: ['famille', 'Les cousins'], statut: 'Séance grimaces 😜', reactions: ['blonde', 'maman-bebe'] },
-  { photo: './art/moments/souvenirs/souvenir-3.webp', lieu: 'Chez Mamie', quand: 'Dimanche', qui: ['blonde', 'Tata'], statut: 'Soirée pyjamas 🎄', reactions: ['famille', 'maman-bebe', 'garcon'] },
+// Carrés de portrait (x, y, côté) sur la photo ramenée à 200 × 250.
+type PortraitSouvenir = [number, number, number]
+const SOUVENIRS: { photo: string; lieu: string; quand: string; qui: string; portrait: PortraitSouvenir; statut: string; reactions: PortraitSouvenir[] }[] = [
+  { photo: './art/moments/souvenirs/souvenir-1.webp', lieu: 'Sortie en bateau', quand: 'Il y a 10 min', qui: 'Maman', portrait: [43, 102, 48], statut: 'Cap sur l’île ⛵', reactions: [[110, 42, 87]] },
+  { photo: './art/moments/souvenirs/souvenir-2.webp', lieu: 'À la maison', quand: 'Hier', qui: 'Les cousins', portrait: [105, 13, 95], statut: 'Séance grimaces 😜', reactions: [[7, 48, 67], [45, 98, 78]] },
+  { photo: './art/moments/souvenirs/souvenir-3.webp', lieu: 'Chez Mamie', quand: 'Dimanche', qui: 'Tata', portrait: [132, 111, 34], statut: 'Soirée de Noël 🎄', reactions: [[72, 112, 30], [94, 103, 27], [113, 114, 24]] },
 ]
+function cadragePortrait(photo: string, [x, y, cote]: PortraitSouvenir) {
+  return {
+    backgroundImage: `url("${photo}")`,
+    backgroundSize: `${200 / cote * 100}% auto`,
+    backgroundPosition: `${x / (200 - cote) * 100}% ${y / (250 - cote) * 100}%`,
+  }
+}
 const visage = (id: string) => `./art/visages/${id}.webp`
 function MurDesMoments() {
   const [ici, setIci] = useState(0)
@@ -147,12 +155,12 @@ function MurDesMoments() {
                   </span>
                   <span className="ob-album-bas">
                     <span className="flex min-w-0 items-center gap-2">
-                      <img className="ob-album-visage" src={visage(s.qui[0])} alt="" width={48} height={48} draggable={false} />
-                      <span className="ob-album-statut"><b>{s.qui[1]}</b>{s.statut}</span>
+                      <span aria-hidden="true" className="ob-album-visage h-12 w-12 rounded-full ring-1 ring-white/80" style={cadragePortrait(s.photo, s.portrait)} />
+                      <span className="ob-album-statut"><b>{s.qui}</b>{s.statut}</span>
                     </span>
                     <span className="flex shrink-0 -space-x-2">
-                      {s.reactions.map((id, k) => (
-                        <img key={k} className="ob-album-reaction ob-album-visage" src={visage(id)} alt="" width={38} height={38} draggable={false} style={{ animationDelay: `${0.25 + k * 0.12}s` }} />
+                      {s.reactions.map((portrait, k) => (
+                        <span key={k} aria-hidden="true" className="ob-album-reaction ob-album-visage h-[38px] w-[38px] rounded-full ring-1 ring-white/80" style={{ ...cadragePortrait(s.photo, portrait), animationDelay: `${0.25 + k * 0.12}s` }} />
                       ))}
                     </span>
                   </span>
