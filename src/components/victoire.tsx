@@ -100,8 +100,9 @@ export function EcranPanda({
   )
 }
 
-/** Une partie gagnée, le mot mystère trouvé : Panda fait sa danse de victoire. */
-export function VictoirePanda({ prenom, titre, sous, etoiles, onClose }: { prenom: string; titre: ReactNode; sous?: string; etoiles?: number; onClose: () => void }) {
+/** Une partie gagnée, le mot mystère trouvé : Panda fait sa danse de victoire. Quand on peut, la revanche se lance
+ *  d'ici, d'un toucher (Panda la propose déjà quand on le caresse). */
+export function VictoirePanda({ prenom, titre, sous, etoiles, onClose, onRevanche, revanche = 'Revanche' }: { prenom: string; titre: ReactNode; sous?: string; etoiles?: number; onClose: () => void; onRevanche?: () => void; revanche?: string }) {
   return (
     <EcranPanda
       nom="victoire"
@@ -109,7 +110,9 @@ export function VictoirePanda({ prenom, titre, sous, etoiles, onClose }: { preno
       titre={titre}
       sous={sous}
       etoiles={etoiles}
-      onOk={onClose}
+      ok={onRevanche ? revanche : 'Continuer'}
+      onOk={onRevanche ?? onClose}
+      autre={onRevanche ? { label: 'Continuer', onClick: onClose } : undefined}
       mots={['Hihi, je danse pour toi !', 'Quelle partie !', 'On fait la revanche ?', 'Encore une ?']}
     />
   )

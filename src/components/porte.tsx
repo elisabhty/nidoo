@@ -891,5 +891,5 @@ export function PortePage({ onClose }: { onClose: () => void }) {
 
 /** La tuile du jeu, dans « Jouer ensemble ». */
 export function PorteTuile({ onOpen }: { onOpen: () => void }) {
-  return <GameTile kind="porte" art="jeu-porte" name="On porte !" hint="Marcher ensemble" onClick={() => (tap(), onOpen())} />
+  return <GameTile kind="porte" art="jeu-porte" name="On porte !" hint="Marcher ensemble" badge="1 ou 2" onClick={() => (tap(), onOpen())} />
 }

@@ -391,14 +391,22 @@ export function PartieView({ partie: p, onClose, onOpen, onNouvelle }: { partie:
     window.setTimeout(() => setMsg((m) => (m === t ? null : m)), 2600)
   }
   const autres = p.players.filter((x) => x !== me.id)
+  // une seule revanche, même touchée deux fois très vite
+  const relance = useRef(false)
   const revanche = async () => {
     if (p.kind === 'annee') return onNouvelle('annee', autres)
+    if (relance.current) return
+    relance.current = true
+    setBusy(true)
     try {
       const id = await api.startPartie(state.family.id, p.kind, autres, p.kind === 'quidenous' ? { q: questionsAuHasard() } : {})
       await reload()
       onOpen(id)
     } catch (e) {
       toast(errorText(e), 'err')
+    } finally {
+      relance.current = false
+      setBusy(false)
     }
   }
   const att = attendus(p)
@@ -452,6 +460,8 @@ export function PartieView({ partie: p, onClose, onOpen, onNouvelle }: { partie:
             }
             etoiles={2}
             onClose={() => setFete(false)}
+            onRevanche={playing ? () => (setFete(false), void revanche()) : undefined}
+            revanche={deux ? 'Revanche' : 'Rejouer'}
           />
         )}
         {/* la bulle (« Non… encore 2 essais ») passe par-dessus, sans pousser le jeu vers le bas */}
@@ -469,7 +479,7 @@ export function PartieView({ partie: p, onClose, onOpen, onNouvelle }: { partie:
         </div>
 
         <div className="game-actions">
-          {p.status === 'fini' && playing && <Btn onClick={() => void revanche()}>{deux ? 'Revanche' : 'Rejouer'}</Btn>}
+          {p.status === 'fini' && playing && <Btn disabled={busy} onClick={() => void revanche()}>{deux ? 'Revanche' : 'Rejouer'}</Btn>}
           {p.status === 'fini' && (
             <Btn kind="gris" onClick={onClose}>
               Autres jeux
@@ -808,18 +818,35 @@ function DessineDevine({ p, sec, me, members = [], busy, act, dire }: Props) {
   const [direct, setDirect] = useState<boolean | null>(null)
   const touche = useRef(false)
   const minuteur = useRef(0)
+  // un envoi à la fois : sur un réseau lent, une ancienne feuille ne doit jamais arriver après la nouvelle (elle
+  // effacerait les derniers traits chez l'autre) ; ce qu'on dessine pendant un envoi part juste après
+  const envoi = useRef<{ enCours: boolean; suivant: Dessin | null }>({ enCours: false, suivant: null })
+  const envoyer = (feuille: Dessin) => {
+    if (envoi.current.enCours) {
+      envoi.current.suivant = feuille
+      return
+    }
+    envoi.current.enCours = true
+    api.actPartie(p, { t: 'trace', d: feuille }).then(
+      () => setDirect(true),
+      (e: unknown) => {
+        // une base sans le direct refuse le coup : on n'insiste pas ; le reste (manche finie entre-temps) se tait
+        if (/COUP_INTERDIT/.test(e instanceof Error ? e.message : String(e))) {
+          setDirect(false)
+          envoi.current.suivant = null
+        }
+      },
+    ).finally(() => {
+      envoi.current.enCours = false
+      const ensuite = envoi.current.suivant
+      envoi.current.suivant = null
+      if (ensuite) envoyer(ensuite)
+    })
+  }
   useEffect(() => {
     if (!jeDessine || !touche.current || direct === false) return
     window.clearTimeout(minuteur.current)
-    minuteur.current = window.setTimeout(() => {
-      api.actPartie(p, { t: 'trace', d }).then(
-        () => setDirect(true),
-        (e: unknown) => {
-          // une base sans le direct refuse le coup : on n'insiste pas ; le reste (manche finie entre-temps) se tait
-          if (/COUP_INTERDIT/.test(e instanceof Error ? e.message : String(e))) setDirect(false)
-        },
-      )
-    }, 250)
+    minuteur.current = window.setTimeout(() => envoyer(d), 250)
     return () => window.clearTimeout(minuteur.current)
   }, [d]) // eslint-disable-line react-hooks/exhaustive-deps
   // une nouvelle manche (ou un autre mot) : feuille blanche

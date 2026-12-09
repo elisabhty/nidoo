@@ -12,12 +12,23 @@ export const AMBIANCES: Record<string, [string, string]> = {
   porte: ['#B5546E', '#FDEBEF'],
 }
 
-/** Une tuile de jeu dans « Jouer ensemble » : son illustration sur un fond à sa couleur, son nom, ce qu'on y fait. */
-export function GameTile({ kind, art, name, hint, onClick }: { kind: string; art: string; name: string; hint: string; onClick: () => void }) {
+/** Une tuile de jeu dans « Jouer ensemble » : son illustration sur un fond à sa couleur, son nom, ce qu'on y fait ;
+ *  à combien on y joue, et les parties en cours (la revue du 9 déc.). */
+export function GameTile({ kind, art, name, hint, badge, enCours = 0, onClick }: { kind: string; art: string; name: string; hint: string; badge?: string; enCours?: number; onClick: () => void }) {
   const [accent, fond] = AMBIANCES[kind] ?? AMBIANCES.puissance4
   return (
-    <button type="button" onClick={onClick} className="game-tile presse" style={{ '--game-accent': accent, '--game-tint': fond } as CSSProperties}>
-      <span className="game-tile-art"><img src={`./art/${art}.webp`} alt="" /></span>
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label={`${name}, ${hint}${badge ? `, ${badge}` : ''}${enCours ? `, ${enCours} partie${enCours > 1 ? 's' : ''} en cours` : ''}`}
+      className="game-tile presse"
+      style={{ '--game-accent': accent, '--game-tint': fond } as CSSProperties}
+    >
+      <span className="game-tile-art">
+        <img src={`./art/${art}.webp`} alt="" />
+        {badge && <span className="game-tile-badge" aria-hidden="true">{badge}</span>}
+        {enCours > 0 && <span className="game-tile-encours" aria-hidden="true"><i />{enCours}</span>}
+      </span>
       <span className={`mt-2 block w-full truncate px-0.5 font-bold text-encre ${name.length > 15 ? 'text-[11.5px] leading-4 tracking-[-0.02em]' : 'text-legende'}`}>{name}</span>
       <span className={`block w-full truncate px-0.5 pb-2.5 text-brume ${hint.length > 15 ? 'text-[11.5px] leading-[15px] tracking-[-0.02em]' : 'text-mini'}`}>{hint}</span>
     </button>

@@ -1,4 +1,4 @@
-import { GamePresentation, GameStatus, GameTile } from './gamePresentation'
+import { AMBIANCES, GamePresentation, GameStatus, GameTile } from './gamePresentation'
 import { ListSuite, useListSuite } from './listNavigation'
 import { Check, Crown, Heart, ImagePlus, Star, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
@@ -54,6 +54,14 @@ const A_DEUX: (GameKind | PartieKind)[] = ['puissance4', 'morpion', 'memory', 'b
 // (« Devine l'année » a été retiré : ses anciennes parties ne s'affichent plus.)
 const EN_FAMILLE: PartieKind[] = ['tour', 'quidenous', 'telephone']
 const meta = (k: GameKind | PartieKind) => (k in GAMES ? GAMES[k as GameKind] : PARTIES[k as PartieKind])
+// à combien on y joue, sur la tuile (la revue du 9 déc.)
+const BADGES: Record<string, string> = { puissance4: 'À 2', morpion: 'À 2', memory: 'À 2', bataille: 'À 2', dessin: 'À 2', tour: 'À 2', quidenous: '2 à 8', telephone: '3 à 8' }
+// la règle en une phrase, en lançant une partie
+const REGLES: Record<GameKind, string> = {
+  puissance4: 'Chacun son tour, un jeton dans une colonne. Le premier qui en aligne 4 gagne.',
+  morpion: 'Pose ton cœur ou ton étoile. Trois à la suite, et c’est gagné.',
+  memory: 'Retourne deux cartes à chaque tour pour retrouver les paires de photos de la famille.',
+}
 
 type FiltreParties = 'jouer' | 'attente' | 'terminees'
 const FILTRES_PARTIES: { id: FiltreParties; label: string; vide: string }[] = [
@@ -98,7 +106,8 @@ function MesParties({ listes, ligne }: {
 }
 
 export function JeuxPage({ onClose, start }: { onClose: () => void; start?: string }) {
-  const { state, run } = useHome()
+  const { state, run, api, reload, toast } = useHome()
+  const [lancePanda, setLancePanda] = useState(false)
   const [fermeture, setFermeture] = useState<string | null>(null)
   const { members, me } = state
   const [open, setOpen] = useState<string | null>(start ?? null)
@@ -117,6 +126,25 @@ export function JeuxPage({ onClose, start }: { onClose: () => void; start?: stri
   const attente = mine.filter((x) => enCours(x) && !aMoiItem(x))
   const famille = items.filter((x) => enCours(x) && !joue(x))
   const finies = mine.filter((x) => !enCours(x))
+  // les parties en cours de chaque jeu, en pastille sur sa tuile
+  const enCoursPar: Record<string, number> = {}
+  for (const x of mine) if (enCours(x)) enCoursPar[x.t === 'g' ? x.g.kind : x.p.kind] = (enCoursPar[x.t === 'g' ? x.g.kind : x.p.kind] ?? 0) + 1
+  // une tour avec Panda, d'un toucher, depuis sa bulle en haut de la page
+  const jouerAvecPanda = async () => {
+    if (lancePanda) return
+    tap()
+    setLancePanda(true)
+    try {
+      const id = await api.startPartie(state.family.id, 'tour', [PANDA], {})
+      await reload()
+      success()
+      setOpen(id)
+    } catch (e) {
+      toast(errorText(e), 'err')
+    } finally {
+      setLancePanda(false)
+    }
+  }
   const game = open ? state.games.find((g) => g.id === open) : null
   const partie = open ? state.parties.find((p) => p.id === open) : null
   const partieOuverteDepuisMaison = open === start && !!(game || partie)
@@ -207,6 +235,8 @@ export function JeuxPage({ onClose, start }: { onClose: () => void; start?: stri
       art={meta(k).art}
       name={meta(k).name}
       hint={meta(k).hint}
+      badge={BADGES[k]}
+      enCours={enCoursPar[k] ?? 0}
       onClick={() => {
         tap()
         if (k in GAMES) setNouveau({ k: k as GameKind })
@@ -219,8 +249,26 @@ export function JeuxPage({ onClose, start }: { onClose: () => void; start?: stri
     <>
       {!partieOuverteDepuisMaison && (
         <Page title="Jouer ensemble" onClose={onClose}>
+          {/* Panda accueille : les tours qui t'attendent (on y va d'un toucher), ou une tour avec lui */}
+          <div className="mx-4 mb-4 flex items-center gap-3 rounded-[22px] bg-[linear-gradient(135deg,#FFF5EC,#F4EEFF)] py-2.5 pl-2.5 pr-3 shadow-carte">
+            <img src={aJouer.length ? './art/stickers/panda-motive.webp' : './art/stickers/panda-heureux.webp'} alt="" className="h-12 w-12 shrink-0 object-contain" />
+            <span className="min-w-0 flex-1">
+              <span className="block font-rond text-sous font-extrabold text-encre">{aJouer.length ? `${aJouer.length} tour${aJouer.length > 1 ? 's' : ''} t’attend${aJouer.length > 1 ? 'ent' : ''} !` : 'Une partie avec moi ?'}</span>
+              <span className="block text-note text-brume">{aJouer.length ? 'Tes proches attendent ton coup.' : 'Une tour, sans rien faire tomber.'}</span>
+            </span>
+            <button
+              type="button"
+              disabled={lancePanda}
+              onClick={() => (aJouer.length ? (tap(), setOpen(aJouer[0].t === 'g' ? aJouer[0].g.id : aJouer[0].p.id)) : void jouerAvecPanda())}
+              className="presse shrink-0 rounded-full bg-teinte px-3.5 py-2 text-note font-extrabold text-white shadow-[0_3px_0_#5938B8] disabled:opacity-60"
+            >
+              {aJouer.length ? 'Jouer' : lancePanda ? 'Un instant…' : 'La tour'}
+            </button>
+          </div>
           {mine.length > 0 && <MesParties listes={{ jouer: aJouer, attente, terminees: finies }} ligne={row} />}
-          <section className={mine.length ? 'mt-5' : ''} aria-labelledby="titre-choisir-jeu">
+          {/* le mot mystère du jour, juste après ses parties : le rendez-vous de chaque jour */}
+          <div className={mine.length ? 'mt-4' : ''}><MotCarte onOpen={() => setMot(true)} /></div>
+          <section className="mt-5" aria-labelledby="titre-choisir-jeu">
             <h2 id="titre-choisir-jeu" className="px-5 font-rond text-titre2">Choisir un jeu</h2>
             <h3 className="mx-5 mb-2 mt-3 text-sous font-extrabold text-brume">À deux</h3>
             <div className="jeux-grille mx-4">
@@ -230,7 +278,6 @@ export function JeuxPage({ onClose, start }: { onClose: () => void; start?: stri
             <h3 className="mx-5 mb-2 mt-4 text-sous font-extrabold text-brume">En famille</h3>
             <div className="jeux-grille mx-4">{EN_FAMILLE.map(tuile)}</div>
           </section>
-          <div className="mt-5"><MotCarte onOpen={() => setMot(true)} /></div>
           {group('Dans la famille', famille)}
         </Page>
       )}
@@ -290,9 +337,18 @@ function NewGame({ kind, onClose, onStarted, against }: { kind: GameKind; onClos
   const players = members.filter((m) => m.user_id && m.id !== me.id)
   const [who, setWho] = useState<string | null>(against ?? (players.length === 1 ? players[0].id : null))
   const [picks, setPicks] = useState<Pick[]>([])
+  // les photos venues du téléphone (et les cartes émojis) restent dans la grille, même décochées
+  const [importees, setImportees] = useState<Pick[]>([])
+  const urls = useRef<string[]>([])
+  const nouvelleUrl = (b: Blob) => {
+    const u = URL.createObjectURL(b)
+    urls.current.push(u)
+    return u
+  }
   const [busy, setBusy] = useState(false)
   const input = useRef<HTMLInputElement>(null)
   const memory = kind === 'memory'
+  const [accent, fond] = AMBIANCES[kind] ?? AMBIANCES.puissance4
   // Les photos du fil et des albums (Elisa, 29 nov. : « ça doit être les photos du fil, album, ou + mon téléphone »),
   // les plus récentes d'abord
   const family = useMemo(() => {
@@ -306,7 +362,8 @@ function NewGame({ kind, onClose, onStarted, against }: { kind: GameKind; onClos
       .map((i) => i.image_url)
     return [...new Set([...fil, ...albums].filter((u): u is string => !!u))].slice(0, 24)
   }, [state.moments, state.folderItems])
-  useEffect(() => () => picks.forEach((p) => p.blob && URL.revokeObjectURL(p.url)), []) // eslint-disable-line react-hooks/exhaustive-deps
+  // en fermant : toutes les images créées ici sont libérées (pas seulement celles du premier affichage)
+  useEffect(() => () => urls.current.forEach((u) => URL.revokeObjectURL(u)), [])
   // Au memory, les six dernières photos de la famille sont déjà choisies : on peut lancer tout de suite, ou en changer.
   // Pas encore assez de photos dans le fil : des cartes émojis complètent.
   useEffect(() => {
@@ -321,7 +378,11 @@ function NewGame({ kind, onClose, onStarted, against }: { kind: GameKind; onClos
       try {
         const choix = [...EMOJIS].sort(() => Math.random() - 0.5).slice(0, 6 - dernieres.length)
         const cartes = await Promise.all(choix.map((k, i) => carteEmoji(k, FONDS_CARTES[i % FONDS_CARTES.length])))
-        if (!fini) setPicks((p) => (p.length ? p : [...dernieres, ...cartes.map((c, i) => ({ key: `emo-${choix[i]}`, url: URL.createObjectURL(c), blob: c }))]))
+        if (!fini) {
+          const emojis = cartes.map((c, i) => ({ key: `emo-${choix[i]}`, url: nouvelleUrl(c), blob: c }))
+          setImportees((x) => [...x, ...emojis])
+          setPicks((p) => (p.length ? p : [...dernieres, ...emojis]))
+        }
       } catch {
         /* sans cartes prêtes, on choisit ses photos comme avant */
       }
@@ -364,6 +425,11 @@ function NewGame({ kind, onClose, onStarted, against }: { kind: GameKind; onClos
         </Btn>
       }
     >
+      {/* le jeu et sa règle, sur sa couleur */}
+      <div className="mb-4 flex items-center gap-3 rounded-[20px] p-3" style={{ background: fond, boxShadow: `inset 0 0 0 1px ${accent}22` }}>
+        <img src={`./art/${GAMES[kind].art}.webp`} alt="" className="h-14 w-14 shrink-0 object-contain" />
+        <p className="text-sous leading-snug text-encre">{REGLES[kind]}</p>
+      </div>
       <p className="text-center text-sous text-brume">Contre qui ?</p>
       {players.length ? (
         <div className="no-bar rangee-persos mt-1.5 flex gap-4 overflow-x-auto px-2">
@@ -408,7 +474,7 @@ function NewGame({ kind, onClose, onStarted, against }: { kind: GameKind; onClos
               <ImagePlus size={24} />
               <span className="text-mini font-semibold">Mon téléphone</span>
             </button>
-            {[...picks.filter((p) => p.blob), ...family.map((url) => ({ key: url, url }))].map((p) => {
+            {[...importees, ...family.map((url) => ({ key: url, url }))].map((p) => {
               const on = picks.some((x) => x.key === p.key)
               return (
                 <button key={p.key} onClick={() => toggle(p)} aria-pressed={on} className="presse relative aspect-square overflow-hidden rounded-[14px] bg-remplissage">
@@ -432,7 +498,9 @@ function NewGame({ kind, onClose, onStarted, against }: { kind: GameKind; onClos
             onChange={(e) => {
               const files = [...(e.target.files ?? [])]
               e.target.value = ''
-              setPicks((all) => [...all, ...files.slice(0, Math.max(0, MEMORY_MAX - all.length)).map((f) => ({ key: `${f.name}-${f.size}-${Math.random()}`, url: URL.createObjectURL(f), blob: f }))])
+              const ajout = files.map((f) => ({ key: `${f.name}-${f.size}-${Math.random()}`, url: nouvelleUrl(f), blob: f }))
+              setImportees((x) => [...ajout, ...x])
+              setPicks((all) => [...all, ...ajout.slice(0, Math.max(0, MEMORY_MAX - all.length))])
             }}
           />
         </>
@@ -454,6 +522,9 @@ function GameView({ game: g, onClose, onRematch, onOpen }: { game: Game; onClose
   const { state, api, run, reload, toast } = useHome()
   const { members, me } = state
   const [busy, setBusy] = useState(false)
+  // au memory, la carte touchée commence à se retourner tout de suite (la photo arrive avec la réponse)
+  const [attente, setAttente] = useState<number | null>(null)
+  const relance = useRef(false)
   const playing = [g.p1, g.p2].includes(me.id)
   const myTurn = g.status === 'en_cours' && g.turn === me.id
   const finiAuDebut = useRef(g.status === 'fini') // les confettis, seulement pour une victoire qu'on vient de vivre
@@ -481,6 +552,7 @@ function GameView({ game: g, onClose, onRematch, onOpen }: { game: Game; onClose
     if (!myTurn || busy) return
     tap()
     setBusy(true)
+    if (mem) setAttente(m)
     try {
       await api.playGame(g, m)
       await reload()
@@ -488,18 +560,26 @@ function GameView({ game: g, onClose, onRematch, onOpen }: { game: Game; onClose
       toast(errorText(e), 'err')
     } finally {
       setBusy(false)
+      setAttente(null)
     }
   }
+  // une seule revanche, même touchée deux fois très vite
   const rematch = async () => {
+    if (relance.current) return
     const other = g.p1 === me.id ? g.p2 : g.p1
     // au memory, on choisit de nouvelles photos
     if (g.kind === 'memory') return onRematch('memory', other)
+    relance.current = true
+    setBusy(true)
     try {
       const id = await api.startGame(state.family.id, other, g.kind)
       await reload()
       onOpen(id)
     } catch (e) {
       toast(errorText(e), 'err')
+    } finally {
+      relance.current = false
+      setBusy(false)
     }
   }
 
@@ -554,20 +634,21 @@ function GameView({ game: g, onClose, onRematch, onOpen }: { game: Game; onClose
             }
             etoiles={2}
             onClose={() => setFete(false)}
+            onRevanche={playing ? () => (setFete(false), void rematch()) : undefined}
           />
         )}
 
         <div className="game-table">
           {myTurn && g.kind !== 'memory' && (
-            <p className="mb-3 text-center text-note text-brume">{g.kind === 'puissance4' ? 'Choisis une colonne pour déposer ton jeton.' : 'Choisis une case pour poser ton symbole.'}</p>
+            <p className="mb-3 text-center text-note text-brume">{g.kind === 'puissance4' ? 'Glisse le doigt sur une colonne, lâche pour déposer ton jeton.' : 'Choisis une case pour poser ton symbole.'}</p>
           )}
-          {g.kind === 'puissance4' && <Puissance4 st={g.state as GridState} canPlay={myTurn && !busy} onPlay={(c) => void move(c)} />}
-          {g.kind === 'morpion' && <Morpion st={g.state as GridState} canPlay={myTurn && !busy} onPlay={(i) => void move(i)} />}
-          {mem && <Memory st={mem} photos={g.photos ?? []} canPlay={myTurn && !busy} onPlay={(i) => void move(i)} members={[p1, p2]} />}
+          {g.kind === 'puissance4' && <Puissance4 st={g.state as GridState} side={g.p1 === me.id ? 1 : 2} canPlay={myTurn && !busy} onPlay={(c) => void move(c)} />}
+          {g.kind === 'morpion' && <Morpion st={g.state as GridState} side={g.p1 === me.id ? 1 : 2} canPlay={myTurn && !busy} onPlay={(i) => void move(i)} />}
+          {mem && <Memory st={mem} photos={g.photos ?? []} attente={attente} canPlay={myTurn && !busy} onPlay={(i) => void move(i)} members={[p1, p2]} />}
         </div>
 
         <div className="game-actions">
-          {g.status === 'fini' && playing && <Btn onClick={() => void rematch()}>Revanche</Btn>}
+          {g.status === 'fini' && playing && <Btn disabled={busy} onClick={() => void rematch()}>Revanche</Btn>}
           {g.status === 'fini' && (
             <Btn kind="gris" onClick={onClose}>
               Autres jeux
@@ -591,49 +672,91 @@ function GameView({ game: g, onClose, onRematch, onOpen }: { game: Game; onClose
   )
 }
 
-function Puissance4({ st, canPlay, onPlay }: { st: GridState; canPlay: boolean; onPlay: (col: number) => void }) {
-  const [hover, setHover] = useState<number | null>(null)
+function Puissance4({ st, side, canPlay, onPlay }: { st: GridState; side: 1 | 2; canPlay: boolean; onPlay: (col: number) => void }) {
+  // le doigt glisse sur le plateau : le jeton suit au-dessus de la colonne (un petit toc à chaque colonne), et tombe
+  // quand on lâche (la revue du 9 déc.) ; au clavier, chaque colonne reste un bouton
+  const [vise, setVise] = useState<number | null>(null)
+  const plateau = useRef<HTMLDivElement>(null)
+  const colonneSous = (x: number) => {
+    const r = plateau.current?.getBoundingClientRect()
+    if (!r) return null
+    const c = Math.floor(((x - r.left) / r.width) * COLS)
+    return c >= 0 && c < COLS && dropCell(st.g, c) >= 0 ? c : null
+  }
+  const viser = (c: number | null) => {
+    if (c !== vise && c !== null) select()
+    setVise(c)
+  }
+  const cible = vise !== null ? dropCell(st.g, vise) : -1
   return (
-    <div className="relative mx-auto max-w-[420px] rounded-[26px] p-2.5" style={{ background: 'linear-gradient(160deg, #A08BF0, #7A5AE0)', boxShadow: '0 10px 24px rgba(90,60,190,0.28), inset 0 2px 0 rgba(255,255,255,0.35)' }}>
-      <div className="grid gap-1.5" style={{ gridTemplateColumns: `repeat(${COLS}, 1fr)` }}>
-        {st.g.map((v, i) => {
-          const row = Math.floor(i / COLS)
-          const col = i % COLS
-          const win = st.line?.includes(i)
-          const last = st.last === i
-          const style: CSSProperties = v
-            ? {
-                background: `radial-gradient(circle at 35% 30%, #fff8 0, transparent 38%), ${color(v)}`,
-                boxShadow: win ? undefined : 'inset 0 -3px 0 rgba(0,0,0,0.12)',
-                opacity: st.line && !win ? 0.42 : 1,
-                transition: 'opacity 0.4s',
-                animation: [last ? 'p4tombe 0.45s cubic-bezier(.3,.6,.4,1)' : '', win ? 'jeubrille 1.4s ease-in-out infinite' : ''].filter(Boolean).join(', ') || undefined,
-                ['--de' as string]: `-${(row + 1) * 115}%`,
-              }
-            : { background: hover === col && canPlay ? 'rgba(255,255,255,0.55)' : 'rgba(40,20,110,0.35)', boxShadow: 'inset 0 3px 6px rgba(0,0,0,0.25)' }
-          return <span key={i} className="block aspect-square rounded-full" style={style} />
-        })}
-      </div>
-      {/* une colonne entière se touche */}
-      <div className="absolute inset-2.5 grid" style={{ gridTemplateColumns: `repeat(${COLS}, 1fr)` }}>
+    <div className="mx-auto max-w-[420px]">
+      {/* le jeton tenu, au-dessus de la colonne visée */}
+      <div className="mb-1.5 grid h-9 px-2.5" style={{ gridTemplateColumns: `repeat(${COLS}, 1fr)` }} aria-hidden="true">
         {Array.from({ length: COLS }, (_, c) => (
-          <button
-            key={c}
-            aria-label={`Colonne ${c + 1}`}
-            disabled={!canPlay || dropCell(st.g, c) < 0}
-            onPointerEnter={() => setHover(c)}
-            onPointerLeave={() => setHover(null)}
-            onClick={() => onPlay(c)}
-            className="h-full w-full disabled:cursor-default"
-          />
+          <span key={c} className="flex items-center justify-center">
+            {canPlay && vise === c && <span className="p4-tenu block h-7 w-7 rounded-full" style={{ background: `radial-gradient(circle at 35% 30%, #fff9 0, transparent 38%), ${color(side)}` }} />}
+          </span>
         ))}
       </div>
-      <span className="sr-only">{ROWS} rangées</span>
+      <div ref={plateau} className="relative rounded-[26px] p-2.5" style={{ background: 'linear-gradient(160deg, #A08BF0, #7A5AE0)', boxShadow: '0 10px 24px rgba(90,60,190,0.28), inset 0 2px 0 rgba(255,255,255,0.35), 0 4px 0 #5D3FC4' }}>
+        <div className="grid gap-1.5" style={{ gridTemplateColumns: `repeat(${COLS}, 1fr)` }}>
+          {st.g.map((v, i) => {
+            const row = Math.floor(i / COLS)
+            const col = i % COLS
+            const win = st.line?.includes(i)
+            const last = st.last === i
+            const style: CSSProperties = v
+              ? {
+                  background: `radial-gradient(circle at 35% 30%, #fff8 0, transparent 38%), ${color(v)}`,
+                  boxShadow: win ? undefined : 'inset 0 -3px 0 rgba(0,0,0,0.12)',
+                  opacity: st.line && !win ? 0.42 : 1,
+                  transition: 'opacity 0.4s',
+                  animation: [last ? 'p4tombe 0.45s cubic-bezier(.3,.6,.4,1)' : '', win ? 'jeubrille 1.4s ease-in-out infinite' : ''].filter(Boolean).join(', ') || undefined,
+                  ['--de' as string]: `-${(row + 1) * 115}%`,
+                }
+              : {
+                  // la case où le jeton va tomber s'éclaire à sa couleur ; la colonne visée, un peu
+                  background: i === cible ? 'rgba(255,255,255,0.5)' : vise === col && canPlay ? 'rgba(255,255,255,0.2)' : 'rgba(40,20,110,0.35)',
+                  boxShadow: i === cible ? `inset 0 0 0 2.5px ${color(side)}` : 'inset 0 3px 6px rgba(0,0,0,0.25)',
+                  transition: 'background 0.12s ease',
+                }
+            return <span key={i} className="block aspect-square rounded-full" style={style} />
+          })}
+        </div>
+        <div
+          className="absolute inset-2.5 grid touch-none"
+          style={{ gridTemplateColumns: `repeat(${COLS}, 1fr)` }}
+          onPointerDown={(e) => {
+            if (!canPlay) return
+            e.currentTarget.setPointerCapture(e.pointerId)
+            viser(colonneSous(e.clientX))
+          }}
+          onPointerMove={(e) => {
+            if (!canPlay || (e.pointerType !== 'mouse' && !e.currentTarget.hasPointerCapture(e.pointerId))) return
+            viser(colonneSous(e.clientX))
+          }}
+          onPointerUp={(e) => {
+            if (!canPlay || !e.currentTarget.hasPointerCapture(e.pointerId)) return
+            const c = colonneSous(e.clientX)
+            setVise(null)
+            if (c !== null) onPlay(c)
+          }}
+          onPointerCancel={() => setVise(null)}
+          onPointerLeave={(e) => e.pointerType === 'mouse' && setVise(null)}
+        >
+          {Array.from({ length: COLS }, (_, c) => (
+            <button key={c} aria-label={`Colonne ${c + 1}`} disabled={!canPlay || dropCell(st.g, c) < 0} onClick={(e) => e.detail === 0 && onPlay(c)} className="h-full w-full disabled:cursor-default" />
+          ))}
+        </div>
+        <span className="sr-only">{ROWS} rangées</span>
+      </div>
     </div>
   )
 }
 
-function Morpion({ st, canPlay, onPlay }: { st: GridState; canPlay: boolean; onPlay: (cell: number) => void }) {
+function Morpion({ st, side, canPlay, onPlay }: { st: GridState; side: 1 | 2; canPlay: boolean; onPlay: (cell: number) => void }) {
+  // le doigt posé sur une case libre : son symbole s'y dessine en transparence, avant de lâcher
+  const [appui, setAppui] = useState<number | null>(null)
   return (
     <div className="mx-auto grid max-w-[340px] grid-cols-3 gap-2 rounded-[26px] p-2.5" style={{ background: '#BFE6D2', boxShadow: '0 10px 24px rgba(40,120,90,0.18)' }}>
       {st.g.map((v, i) => {
@@ -642,6 +765,10 @@ function Morpion({ st, canPlay, onPlay }: { st: GridState; canPlay: boolean; onP
           <button
             key={i}
             disabled={!canPlay || v !== 0}
+            onPointerDown={() => canPlay && v === 0 && setAppui(i)}
+            onPointerUp={() => setAppui(null)}
+            onPointerLeave={() => setAppui(null)}
+            onPointerCancel={() => setAppui(null)}
             onClick={() => onPlay(i)}
             aria-label={v ? (v === 1 ? 'Cœur' : 'Étoile') : `Case ${i + 1}`}
             className="presse flex aspect-square items-center justify-center rounded-[18px] disabled:cursor-default"
@@ -652,6 +779,7 @@ function Morpion({ st, canPlay, onPlay }: { st: GridState; canPlay: boolean; onP
                 {v === 1 ? <Heart size={54} fill={P1} color="#E8695A" strokeWidth={1.5} /> : <Star size={56} fill={P2} color="#E6A800" strokeWidth={1.5} />}
               </span>
             )}
+            {v === 0 && appui === i && canPlay && <span className="opacity-35" aria-hidden="true">{side === 1 ? <Heart size={50} fill={P1} color="#E8695A" strokeWidth={1.5} /> : <Star size={52} fill={P2} color="#E6A800" strokeWidth={1.5} />}</span>}
           </button>
         )
       })}
@@ -659,7 +787,7 @@ function Morpion({ st, canPlay, onPlay }: { st: GridState; canPlay: boolean; onP
   )
 }
 
-function Memory({ st, photos, canPlay, onPlay, members }: { st: MemoryState; photos: (string | null)[]; canPlay: boolean; onPlay: (i: number) => void; members: (Member | undefined)[] }) {
+function Memory({ st, photos, attente, canPlay, onPlay, members }: { st: MemoryState; photos: (string | null)[]; attente: number | null; canPlay: boolean; onPlay: (i: number) => void; members: (Member | undefined)[] }) {
   const cols = 4
   return (
     <div className="mx-auto grid max-w-[420px] gap-2" style={{ gridTemplateColumns: `repeat(${cols}, 1fr)` }}>
@@ -670,25 +798,26 @@ function Memory({ st, photos, canPlay, onPlay, members }: { st: MemoryState; pho
         return (
           <button
             key={i}
-            disabled={!canPlay || !!card || !!(open && st.open.length === 1)}
+            disabled={!canPlay || !!card || !!(open && st.open.length === 1) || attente === i}
             onClick={() => onPlay(i)}
             aria-label={face != null ? `Carte retournée ${i + 1}` : `Carte ${i + 1}`}
-            className="presse relative aspect-[3/4] overflow-hidden rounded-[14px] disabled:cursor-default"
+            data-face={face != null}
+            data-attente={attente === i && face == null}
+            className="memo-carte presse relative aspect-[3/4] rounded-[14px] disabled:cursor-default"
             style={{
-              background: face != null ? '#fff' : 'linear-gradient(150deg, #B9A6F5, #7A5AE0)',
               boxShadow: open && !card ? `0 0 0 3px ${color(st.open.length === 2 && st.open[0].f !== st.open[1].f ? 1 : 2)}` : '0 4px 10px rgba(60,40,140,0.18)',
               opacity: card ? 0.92 : 1,
             }}
           >
-            {face != null ? (
-              <img src={photos[face] ?? ''} alt="" className="h-full w-full object-cover" style={{ animation: open ? 'jeupop 0.3s ease-out' : undefined }} />
-            ) : (
-              <span className="flex h-full w-full items-center justify-center">
+            {/* une vraie carte : le dos au panda, la photo de l'autre côté, qui se retourne */}
+            <span className="memo-in">
+              <span className="memo-dos" style={{ background: 'linear-gradient(150deg, #B9A6F5, #7A5AE0)', boxShadow: 'inset 0 -3px 0 rgba(60,30,150,0.35), inset 0 1px 0 rgba(255,255,255,0.35)' }}>
                 <img src="./panda.webp" alt="" className="h-[46%] w-[46%] rounded-[10px] opacity-90 shadow" />
               </span>
-            )}
+              <span className="memo-face">{face != null && <img src={photos[face] ?? ''} alt="" className="h-full w-full object-cover" />}</span>
+            </span>
             {who && (
-              <span className="absolute bottom-1 right-1">
+              <span className="absolute bottom-1 right-1 rounded-full ring-2 ring-white">
                 <Avatar m={who} size={22} />
               </span>
             )}

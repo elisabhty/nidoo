@@ -886,6 +886,29 @@ html.natif.kb-ouvert, html.natif.kb-ouvert body { background: var(--fond-clavier
 }
 .game-tile-art img { width: 66%; height: 78%; object-fit: contain; filter: drop-shadow(0 5px 6px rgba(53,35,90,.14)); transition: transform .25s var(--ressort); }
 .game-tile:active .game-tile-art img { transform: scale(1.1) rotate(-3deg); }
+/* à combien on y joue (en haut à droite) et les parties en cours (en haut à gauche), sur l'illustration */
+.game-tile-art { position: relative; }
+.game-tile-badge { position: absolute; top: 5px; right: 5px; padding: 1px 6px; border-radius: 999px; background: rgba(255,255,255,.88); color: var(--game-accent);
+  font-size: 10px; font-weight: 800; line-height: 15px; letter-spacing: -.01em; }
+.game-tile-encours { position: absolute; top: 5px; left: 5px; display: inline-flex; align-items: center; gap: 3px; padding: 1px 6px 1px 5px; border-radius: 999px;
+  background: var(--game-accent); color: #fff; font-size: 10px; font-weight: 800; line-height: 15px; box-shadow: 0 2px 6px -2px var(--game-accent); }
+.game-tile-encours i { width: 5px; height: 5px; border-radius: 50%; background: #fff; animation: tuileEnCours 1.6s ease-in-out infinite; }
+@keyframes tuileEnCours { 50% { opacity: .35; } }
+/* Puissance 4 : le jeton qu'on tient flotte au-dessus de la colonne visée */
+.p4-tenu { animation: p4flotte 1s ease-in-out infinite; box-shadow: 0 6px 10px -4px rgba(40,20,110,.45); }
+@keyframes p4flotte { 50% { transform: translateY(-4px); } }
+/* Memory : la carte se retourne (le dos, puis la photo) */
+.memo-carte { perspective: 700px; }
+.memo-in { position: relative; display: block; width: 100%; height: 100%; transform-style: preserve-3d; transition: transform .42s cubic-bezier(.3,.7,.3,1.15); }
+.memo-carte[data-face="true"] .memo-in { transform: rotateY(180deg); }
+.memo-carte[data-attente="true"] .memo-in { transform: rotateY(28deg) scale(1.04); transition-duration: .2s; }
+.memo-dos, .memo-face { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; border-radius: 14px; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.memo-face { transform: rotateY(180deg); background: #fff; }
+@media (prefers-reduced-motion: reduce) {
+  .game-tile-encours i, .p4-tenu { animation: none; }
+  .memo-in { transition: none; }
+  .memo-carte[data-attente="true"] .memo-in { transform: none; }
+}
 /* la fin d'une partie : le gagnant se voit, la ligne gagnante aussi */
 .game-player[data-winner="true"] { border-color: #F2B93B; background: linear-gradient(140deg, #FFF8E1, #fff); box-shadow: 0 5px 16px rgba(242,185,59,.22); }
 .game-players:has([data-winner="true"]) .game-player[data-fini="true"]:not([data-winner="true"]) { opacity: .72; }
