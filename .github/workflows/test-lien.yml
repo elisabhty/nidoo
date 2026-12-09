@@ -18,14 +18,8 @@ jobs:
           R=$(curl -s -X POST "$URL/auth/v1/signup" -H "apikey: $KEY" -H "content-type: application/json" -d '{}')
           TOKEN=$(echo "$R" | jq -r .access_token)
           echo "utilisateur d'essai : $(echo "$R" | jq -r .user.id)"
-          for u in https://www.sortiraparis.com/hotel-restaurant/restaurant/articles/273378-bouillon-pigalle-les-grands-classiques-francais-a-petit-prix https://bonjourparis.com/restaurant-reviews/8-trendy-eateries-in-paris-according-to-tiktok https://mapstr.com/place/VuxYh66lsy/trantranzai-paris-restaurant-asiatique-chinois-asiat-nouilles; do
-            echo "== $u"
-            T0=$(date +%s)
-            curl -s -m 60 -X POST "$URL/functions/v1/lire-lien" -H "authorization: Bearer $TOKEN" -H "apikey: $KEY" -H "content-type: application/json" -d "{\"url\":\"$u\",\"mode\":\"envie\"}" | jq -c '.image |= (if . then (.[0:30] + "… " + (length|tostring)) else . end)'
-            echo "   ($(( $(date +%s) - T0 )) s)"
-          done
           for q in "Pink Mamma, 20bis Rue de Douai, Paris 9e" "Mamazini, Paris" "Bonhomie, Paris" "TranTranZai, 94 Rue St Denis, Paris 1er" "Bouillon Pigalle, Pigalle, Paris" "Musée de l'Orangerie, Paris"; do
             echo "== photon $q"
-            curl -s -G "https://photon.komoot.io/api/" --data-urlencode "q=$q" -d lang=fr -d limit=4 -d lat=48.86 -d lon=2.35 | jq -c '[.features[] | {n:.properties.name, k:.properties.osm_key, v:.properties.osm_value, s:.properties.street, h:.properties.housenumber, c:.properties.city, pc:.properties.postcode, xy:.geometry.coordinates}]'
+            curl -s -G "https://photon.komoot.io/api/" --data-urlencode "q=$q" -d lang=fr -d limit=4 -d lat=48.86 -d lon=2.35 -w ' HTTP%{http_code}' | head -c 1500; echo
           done
 
