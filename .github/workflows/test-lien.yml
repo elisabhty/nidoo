@@ -9,6 +9,40 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Diagnostic TikTok
+        run: |
+          UA='Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1'
+          for V in https://vm.tiktok.com/ZGd4u6c7u/ https://vm.tiktok.com/ZGd4P2F2X/; do
+            echo "== $V"
+            curl -s -m 20 -L -A "$UA" -H 'accept-language: fr-FR,fr;q=0.9' -o /tmp/p.html -w '%{http_code} %{size_download} %{url_effective}\n' "$V"
+            grep -oE '<script[^>]+id="[^"]+"' /tmp/p.html | head
+            python3 - <<'PY'
+          import re, json
+          h = open('/tmp/p.html', encoding='utf-8', errors='replace').read()
+          m = re.search(r'<script[^>]+id="__UNIVERSAL_DATA_FOR_REHYDRATION__"[^>]*>(.*?)</script>', h, re.S)
+          if not m:
+              print('pas de bloc universel'); raise SystemExit
+          d = json.loads(m.group(1))
+          sc = d.get('__DEFAULT_SCOPE__', {})
+          print('clés :', list(sc.keys()))
+          def chemins(o, p='', prof=0):
+              if prof > 8: return
+              if isinstance(o, dict):
+                  if 'desc' in o and ('author' in o or 'video' in o):
+                      print('item à', p, '| desc', repr(str(o.get('desc'))[:60]), '| author', type(o.get('author')).__name__, (o.get('author') or {}).get('uniqueId') if isinstance(o.get('author'), dict) else o.get('author'))
+                      v = o.get('video') or {}
+                      print('   cover', str(v.get('cover'))[:150]); print('   originCover', str(v.get('originCover'))[:150])
+                      if v.get('cover'): open('/tmp/cover.txt', 'w').write(v['cover'])
+                      ip = o.get('imagePost')
+                      if ip: print('   imagePost', json.dumps(ip)[:300])
+                  for k, x in o.items(): chemins(x, p + '.' + k, prof + 1)
+              elif isinstance(o, list):
+                  for i, x in enumerate(o[:5]): chemins(x, p + f'[{i}]', prof + 1)
+          chemins(sc)
+          PY
+            [ -s /tmp/cover.txt ] && curl -s -m 20 -o /dev/null -A "$UA" -H 'accept: image/jpeg,image/png;q=0.9,image/webp;q=0.8,image/*;q=0.5' -w 'image %{http_code} %{content_type} %{size_download}\n' "$(cat /tmp/cover.txt)"
+            rm -f /tmp/cover.txt
+          done
       - name: Appeler la fonction avec de vrais liens
         run: |
           URL=$(grep '^VITE_SUPABASE_URL=' .env.production | cut -d= -f2-)
