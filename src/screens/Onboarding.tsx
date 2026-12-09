@@ -119,7 +119,7 @@ function MurDesMoments() {
   }, [ici, n])
   const m = SOUVENIRS[ici]
   return (
-    <main className="flex flex-1 flex-col pb-2">
+    <main className="flex flex-1 flex-col justify-center pb-2">
       <button
         type="button"
         data-calme
