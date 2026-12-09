@@ -869,7 +869,7 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
           {step === 'compagnon' && (
             <div className="flex flex-1 flex-col">
               <div className="mt-2"><Titre avant="Un " mot="compagnon" apres=" à élever ensemble" /></div>
-              <p className="ob-sous mt-2 text-center">Chacun son tour, il grandit avec votre famille. Le premier est offert.</p>
+              <p className="ob-sous mt-2 text-center">Chacun son tour, il grandit avec votre famille</p>
               <SalonCompagnon espece={compagnon} nom={nomCompagnon} />
               <section className="mt-3 rounded-[22px] p-3.5 text-encre" style={{ background: caractere.fond }}>
                 <div className="flex flex-wrap items-baseline gap-x-2">
