@@ -829,7 +829,7 @@ function Publication({
   const direLien = (texte: string, ok = true) => setEtatLien((x) => ({ texte, ok, n: (x?.n ?? 0) + 1 }))
   const enregistrerLien = async () => {
     if (!lien) return
-    const choix = await choisir({ title: 'Ajouter à ma wishlist', actions: OCCASIONS.map(o => ({label:o.label})) })
+    const choix = await choisir({ title: 'Enregistrer dans ma wishlist', actions: OCCASIONS.map(o => ({label:o.label})) })
     const occasion = OCCASIONS[choix]?.key
     if (!occasion) return
     try {
@@ -1062,7 +1062,7 @@ function Publication({
       {mo.body && !sondage && !voilee && !grille && (
         <div className="px-3.5 pt-1">
           {texteAffiche && <Texte body={texteAffiche} mine={false} emojis={emojisSeuls} repli={!entiere} />}
-          {lien && <><CarteLienFil key={lien.url} lien={lien} titre={metaLien?.titre} image={vignetteLien ? mo.image_url : undefined} />{!sondage && <div className="mt-1 flex min-h-9 flex-wrap items-center gap-3">{etatLien ? <span key={etatLien.n} role="status" className={`anim-entre inline-flex min-h-9 items-center gap-1.5 text-note font-bold ${etatLien.ok ? 'text-vert-fonce' : 'text-peche-fonce'}`}>{etatLien.ok && <Check size={15} strokeWidth={3} className="anim-pop" aria-hidden="true" />}{etatLien.texte}</span> : <><button type="button" onClick={() => void copierLien()} className="presse min-h-9 text-note font-semibold text-brume">Copier le lien</button><button type="button" onClick={() => void enregistrerLien()} className="presse min-h-9 text-note font-bold text-teinte-fonce">Ajouter à ma wishlist</button></>}</div>}</>}
+          {lien && <><CarteLienFil key={lien.url} lien={lien} titre={metaLien?.titre} image={vignetteLien ? mo.image_url : undefined} />{!sondage && <div className="mt-1 flex min-h-9 flex-wrap items-center gap-3">{etatLien ? <span key={etatLien.n} role="status" className={`anim-entre inline-flex min-h-9 items-center gap-1.5 text-note font-bold ${etatLien.ok ? 'text-vert-fonce' : 'text-peche-fonce'}`}>{etatLien.ok && <Check size={15} strokeWidth={3} className="anim-pop" aria-hidden="true" />}{etatLien.texte}</span> : <><button type="button" onClick={() => void copierLien()} className="presse min-h-9 text-note font-semibold text-brume">Copier le lien</button><button type="button" onClick={() => void enregistrerLien()} className="presse min-h-9 text-note font-bold text-teinte-fonce">Enregistrer dans ma wishlist</button></>}</div>}</>}
         </div>
       )}
       {sondage && !mo.image_url && !mo.video_path && (
@@ -1680,7 +1680,7 @@ function FeuilleCommentaires({ post, ecrire, repondre, onPhoto, onClose }: { pos
           <p className="mt-1 text-sous text-brume">Écris le premier : toute la famille le verra.</p>
         </div>
       ) : (
-        <div className="space-y-3">
+        <div className="space-y-4">
           {liste.map((c) => {
             const rep = reponses(c)
             return (
@@ -1691,7 +1691,7 @@ function FeuilleCommentaires({ post, ecrire, repondre, onPhoto, onClose }: { pos
                   // (Elisa, 2 déc.), le trait sous le milieu de son avatar
                   // le même espace partout (Elisa, 8 déc.) : sous un « Répondre », 12 points jusqu'au commentaire suivant,
                   // réponse ou pas
-                  <div className="mt-3 space-y-3 border-l-2 border-trait pl-3" style={{ marginLeft: (AVATAR_COMMENTAIRE - 2) / 2 }}>
+                  <div className="mt-3 space-y-3.5 border-l-2 border-trait pl-3" style={{ marginLeft: (AVATAR_COMMENTAIRE - 2) / 2 }}>
                     {rep.map((r) => (
                       <Commentaire key={cleCommentaire(r)} c={r} petit neuf={envoye === cleCommentaire(r)} aime={reactions.some((x) => x.moment_id === r.id && x.member_id === me.id)} nbAime={reactions.filter((x) => x.moment_id === r.id).length} texte={fils.sansMention(r, c)} cible={edition?.id === r.id} onRepondre={() => repondreA(r, c)} onModifier={() => modifier(r)} />
                     ))}
@@ -1788,7 +1788,8 @@ function Commentaire({ c, texte, aime, nbAime, nbReponses = 0, petit = false, ci
             </button>
           )}
         </div>
-        <div className="mt-1 flex flex-wrap items-center gap-x-4 pl-2 text-mini text-brume">
+        {/* de l'air au-dessus et au-dessous de « Répondre » (Elisa, 8 déc.) : la ligne ne colle plus au commentaire suivant */}
+        <div className="mb-1 mt-1.5 flex flex-wrap items-center gap-x-4 pl-2 text-mini text-brume">
           <span>
             {provisoire ? 'Envoi…' : Ago(c.created_at)}
             {c.modifie_le && !provisoire && <> · modifié</>}
