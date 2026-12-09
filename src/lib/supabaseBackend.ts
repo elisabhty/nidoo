@@ -13,6 +13,7 @@ import { createSignedUrlCache } from './signedUrls'
 import { ancienGenre } from './categories'
 import type { ReglageNuits, Reveil } from './nuits'
 import type { LectureLien } from './lienImport'
+import type { ApercuDistant } from './apercuLien'
 
 /** La base refuse une catégorie qu'elle ne connaît pas encore (avant 20261129160000_agenda_categories.sql). */
 const refusCategorie = (e: { code?: string; message?: string } | null) => !!e && e.code === '23514' && /events_kind_check/.test(e.message ?? '')
@@ -318,6 +319,16 @@ export function createSupabaseBackend(): Backend {
       const l = data as (LectureLien & { erreur?: undefined }) | { erreur: string } | null
       if (!l || l.erreur !== undefined) throw new Error(l?.erreur ?? 'reseau')
       return l as LectureLien
+    },
+    async apercuLien(url) {
+      const { data, error } = await sb.functions.invoke('lire-lien', { body: { url, mode: 'apercu' } })
+      if (error) {
+        const raison = await (error as { context?: Response }).context?.json?.().then((j: { erreur?: string }) => j?.erreur, () => undefined)
+        throw new Error(raison ?? 'reseau')
+      }
+      const a = data as (ApercuDistant & { erreur?: undefined }) | { erreur: string } | null
+      if (!a || a.erreur !== undefined) throw new Error(a?.erreur ?? 'reseau')
+      return a as ApercuDistant
     },
 
     // ───── Les nuits du bébé (supabase/migrations/20261209010000_nuits_bebe.sql) ─────

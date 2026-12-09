@@ -2,6 +2,7 @@ import type { ApercuLienPersonnalise } from './lienMedia'
 import type { Envies, Envie, NouvelleEnvie } from './envies'
 import type { Nuits, ReglageNuits, Reveil } from './nuits'
 import type { LectureLien, PourLien } from './lienImport'
+import type { ApercuDistant } from './apercuLien'
 import type { GameKind, GameState } from './jeux'
 import type { MotLigne, MotMoi, PartieKind, PartieState, Secret } from './parties'
 import type { MsgPorte } from './porte'
@@ -416,6 +417,9 @@ export interface Backend {
   /** « Depuis un lien » : les ingrédients d'une recette ou d'une vidéo, ou le cadeau d'une fiche produit (fonction
    *  lire-lien). Échoue avec le message « lien », « page », « limite », « connexion » ou une erreur de réseau. */
   lireLien(url: string, pour: PourLien): Promise<LectureLien>
+  /** L'aperçu d'un lien partagé dans le Fil (titre, auteur, vignette), cherché par le serveur. Échoue avec « page »,
+   *  « limite », « lien » ou une erreur de réseau. */
+  apercuLien(url: string): Promise<ApercuDistant>
   /** Les nuits des bébés de la maison : les gardes et les réveils des 8 derniers jours (null : la base ne les connaît pas encore). */
   nuits(familyId: string): Promise<Nuits | null>
   reglerNuits(familyId: string, r: ReglageNuits): Promise<void>

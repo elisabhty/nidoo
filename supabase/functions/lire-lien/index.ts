@@ -7,8 +7,13 @@
 // Supabase (Vault, « gemini_cle »), lu par public.cle_gemini() (clé de service seulement). Sans clé, la fonction rend
 // quand même ce que la page dit d'elle-même.
 //
-// Garde-fous : il faut être connecté (comme dans l'appli) ; 30 liens par heure et par personne, 1500 par jour en tout ;
-// seulement http(s) vers des adresses publiques, 5 redirections, 8 s et 1,5 Mo par page ; une réponse gardée 7 jours.
+// Le mode « apercu » (le Fil, 9 déc.) : le titre, l'auteur et la vignette d'un lien partagé (une vidéo TikTok, un
+// lien court vm.tiktok.com, YouTube, Instagram, un site), sans IA. C'est le serveur qui va les chercher : le téléphone
+// ne contacte jamais TikTok ou le site avant qu'on touche la carte.
+//
+// Garde-fous : il faut être connecté (comme dans l'appli) ; 30 liens lus par heure et par personne, 1500 par jour en tout
+// (120 et 6000 pour les aperçus) ; seulement http(s) vers des adresses publiques, 5 redirections, 8 s et 1,5 Mo par page ;
+// une lecture gardée 7 jours, un aperçu 30 jours.
 import { createClient } from 'jsr:@supabase/supabase-js@2'
 
 const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } })
@@ -193,15 +198,40 @@ const descriptionYoutube = (html: string) => {
     return ''
   }
 }
-/** La légende d'une vidéo TikTok, dans la page. */
-const legendeTiktok = (html: string) => {
-  const m = html.match(/"desc":"((?:[^"\\]|\\.)*)"/)
-  if (!m) return ''
+/** Une vidéo (ou des photos) TikTok, dans la page : sa légende, son auteur, sa couverture. L'oEmbed de TikTok ne donne
+ *  plus rien de tout ça (déc. 2026) ; la page d'un téléphone, si, dans ses données (« webapp.reflow.video.detail »). */
+type Tiktok = { desc: string; pseudo: string; nom: string; image: string; photos: boolean }
+function videoTiktok(html: string, id = ''): Tiktok {
+  const bloc = html.match(/<script[^>]+id="__UNIVERSAL_DATA_FOR_REHYDRATION__"[^>]*>([\s\S]*?)<\/script>/)?.[1]
   try {
-    return (JSON.parse(`"${m[1]}"`) as string).slice(0, 3000)
+    // deno-lint-ignore no-explicit-any
+    const portee = ((JSON.parse(bloc ?? '') as any)?.__DEFAULT_SCOPE__ ?? {}) as Record<string, any>
+    // deno-lint-ignore no-explicit-any
+    const item = Object.values(portee).map((x: any) => x?.itemInfo?.itemStruct).find((x) => x && (!id || String(x.id) === id))
+    if (item) {
+      const s = (x: unknown) => (typeof x === 'string' ? x : '')
+      const v = item.video ?? {}
+      const zoom = v.zoomCover ?? {}
+      const photo = item.imagePost?.cover?.imageURL?.urlList?.[0] ?? item.imagePost?.images?.[0]?.imageURL?.urlList?.[0]
+      // la couverture carrée de 480 px (~30 Ko) plutôt que l'originale (un PNG de 1,5 Mo)
+      const image = s(zoom['480']) || s(zoom['720']) || s(zoom['240']) || s(photo) || s(v.cover) || s(v.originCover)
+      return { desc: s(item.desc), pseudo: s(item.author?.uniqueId), nom: s(item.author?.nickname), image, photos: !!item.imagePost }
+    }
   } catch {
-    return ''
+    /* pas de bloc, ou mal formé : les valeurs qui suivent l'identifiant de la vidéo dans la page */
   }
+  const i = id ? html.indexOf(`"id":"${id}"`) : -1
+  const apres = i >= 0 ? html.slice(i) : html
+  const champ = (k: string) => {
+    const m = apres.match(new RegExp(`"${k}":"((?:[^"\\\\]|\\\\.)*)"`))
+    if (!m) return ''
+    try {
+      return JSON.parse(`"${m[1]}"`) as string
+    } catch {
+      return ''
+    }
+  }
+  return { desc: champ('desc'), pseudo: i >= 0 ? champ('uniqueId') : '', nom: i >= 0 ? champ('nickname') : '', image: champ('cover') || champ('originCover'), photos: false }
 }
 
 async function oembed(point: string, lien: URL): Promise<Objet | null> {
@@ -218,7 +248,7 @@ async function oembed(point: string, lien: URL): Promise<Objet | null> {
   }
 }
 
-async function imageEnDonnees(src: string, base: URL): Promise<string | null> {
+async function imageEnDonnees(src: string, base: URL, max = 1_200_000): Promise<string | null> {
   let u: URL | null = null
   try {
     u = lienSur(new URL(src, base).href)
@@ -226,9 +256,9 @@ async function imageEnDonnees(src: string, base: URL): Promise<string | null> {
     return null
   }
   if (!u) return null
-  // une vignette : au-delà de 1,2 Mo, on s'en passe (l'appli la réduit de toute façon)
-  const r = await chercher(u, { accept: 'image/webp,image/jpeg,image/png,image/*;q=0.8', max: 1_200_000 })
-  if (!r || !/^image\/(jpeg|jpg|png|webp|gif)/i.test(r.type) || r.corps.length < 200 || r.corps.length >= 1_200_000) return null
+  // une vignette trop lourde (1,2 Mo, 900 Ko pour un aperçu) : on s'en passe (l'appli la réduit de toute façon)
+  const r = await chercher(u, { accept: 'image/jpeg,image/png;q=0.9,image/webp;q=0.8,image/*;q=0.5', max })
+  if (!r || !/^image\/(jpeg|jpg|png|webp|gif)/i.test(r.type) || r.corps.length < 200 || r.corps.length >= max) return null
   let s = ''
   for (let i = 0; i < r.corps.length; i += 0x8000) s += String.fromCharCode(...r.corps.subarray(i, i + 0x8000))
   return `data:${r.type.split(';')[0].trim()};base64,${btoa(s)}`
@@ -344,32 +374,33 @@ async function lire(lien: URL, prefere: Pour): Promise<Resultat | { erreur: stri
   const youtube = /(^|\.)(youtube\.com|youtu\.be)$/.test(hote)
   const instagram = /(^|\.)instagram\.com$/.test(hote)
 
-  // Instagram ne montre sa légende qu'aux aperçus de liens ; YouTube et TikTok en disent plus à un ordinateur
-  const page = await chercher(lien, { ua: instagram ? APERCU : tiktok || youtube ? BUREAU : NAVIGATEUR })
+  // Instagram ne montre sa légende qu'aux aperçus de liens ; YouTube en dit plus à un ordinateur
+  const page = await chercher(lien, { ua: instagram ? APERCU : youtube ? BUREAU : NAVIGATEUR })
   const ici = page?.url ?? lien
   const html = page && /html|xml|text\/plain/i.test(page.type || 'text/html') ? enTexte(page.corps, page.type) : ''
   const m = metas(html)
   const ld = donnees(html)
   const recette = ld.find((o) => estDeType(o, 'Recipe'))
   const produit = ld.find((o) => estDeType(o, 'Product'))
-  // les vidéos : leur oEmbed (titre, légende, vignette), sinon celui de noembed.com, qui les relaie
-  let vid = tiktok ? await oembed('https://www.tiktok.com/oembed', lien) : youtube ? await oembed('https://www.youtube.com/oembed', lien) : null
-  if (!vid && (tiktok || youtube || instagram || !html)) vid = await oembed('https://noembed.com/embed', lien)
+  // TikTok : ses données dans la page ; YouTube : son oEmbed ; sinon celui de noembed.com, qui les relaie
+  const tt = tiktok ? videoTiktok(html, idTiktok(ici)) : null
+  let vid = youtube ? await oembed('https://www.youtube.com/oembed', lien) : null
+  if (!vid && ((tiktok && !tt?.desc) || youtube || instagram || !html)) vid = await oembed('https://noembed.com/embed', lien)
 
   const titrePage = propre(recette?.name, 120) || propre(produit?.name, 120) || m.get('og:title') || m.get('twitter:title') || propre(html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1], 120) || propre(vid?.title, 120)
   const description = m.get('og:description') || m.get('description') || m.get('twitter:description') || ''
-  const legende = tiktok ? propre(vid?.title, 3000) || legendeTiktok(html) : youtube ? descriptionYoutube(html) : ''
+  const legende = tiktok ? propre(tt?.desc, 3000) || propre(vid?.title, 3000) : youtube ? descriptionYoutube(html) : ''
   const ingredients = Array.isArray(recette?.recipeIngredient) ? (recette!.recipeIngredient as unknown[]).map((x) => propre(x, 160)).filter(Boolean).slice(0, 60) : []
   const offre = produit ? [produit.offers].flat()[0] as Objet | undefined : undefined
   const prixProduit = prixLisible(offre?.price ?? offre?.lowPrice ?? m.get('product:price:amount') ?? m.get('og:price:amount'), offre?.priceCurrency ?? m.get('product:price:currency') ?? m.get('og:price:currency'))
-  const imageSrc = imageDe(recette?.image) || imageDe(produit?.image) || m.get('og:image') || m.get('og:image:url') || m.get('twitter:image') || propre(vid?.thumbnail_url, 2000)
+  const imageSrc = imageDe(recette?.image) || imageDe(produit?.image) || tt?.image || m.get('og:image') || m.get('og:image:url') || m.get('twitter:image') || propre(vid?.thumbnail_url, 2000)
 
   if (!titrePage && !description && !legende && !ingredients.length && !html) return { erreur: 'page' }
 
   const contexte = [
     `Site : ${hote}`,
     titrePage && `Titre : ${titrePage}`,
-    vid?.author_name && `Auteur : ${propre(vid.author_name, 80)}`,
+    (tt?.nom || vid?.author_name) && `Auteur : ${propre(tt?.nom || vid?.author_name, 80)}`,
     description && `Description : ${propre(description, 1500)}`,
     legende && `Légende de la vidéo :\n${legende}`,
     ingredients.length && `Ingrédients (donnés par le site) :\n${ingredients.map((i) => `- ${i}`).join('\n')}`,
@@ -397,6 +428,94 @@ async function lire(lien: URL, prefere: Pour): Promise<Resultat | { erreur: stri
   return { ...base, pour: 'rien', titre: propre(titrePage, 80), articles: [], cadeaux: [], via: 'page' }
 }
 
+// ───── Un aperçu pour le Fil : titre, auteur, vignette — sans IA ─────
+type Apercu = { titre: string; auteur: string; image: string | null; lien: string }
+const sansRequete = (u: URL) => {
+  const v = new URL(u.href)
+  v.search = ''
+  v.hash = ''
+  return v
+}
+const sansHashtags = (s: string) => s.replace(/(^|\s)#[\p{L}\p{N}_.]+/gu, ' ').replace(/\s+/g, ' ').trim()
+const SOCIAUX = /(^|\.)(instagram\.com|instagr\.am|facebook\.com|fb\.watch|x\.com|twitter\.com|threads\.net)$/
+// le titre d'une page d'accueil (« TikTok - Make Your Day ») ne dit rien du lien
+const GENERIQUE = /^(tiktok|instagram|youtube|facebook|x|twitter|threads|spotify)(\s*[-–|:].*)?$/i
+const idTiktok = (u: URL) => u.pathname.match(/\/(?:video|photo)\/(\d+)/)?.[1] ?? ''
+const sansEmojisAuBord = (s: string) => s.replace(/^[\p{Extended_Pictographic}\uFE0F\u200D\s]+|[\p{Extended_Pictographic}\uFE0F\u200D\s]+$/gu, '')
+const simple = (s: string) => s.toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g, '')
+
+function idYoutube(u: URL): string | null {
+  const h = u.hostname.replace(/^(www|m)\./, '').toLowerCase()
+  const id = h === 'youtu.be' ? u.pathname.split('/')[1] : u.searchParams.get('v') || u.pathname.match(/^\/(?:shorts|embed|live|v)\/([^/?#]+)/)?.[1]
+  return id && /^[\w-]{11}$/.test(id) ? id : null
+}
+
+async function apercu(lien: URL): Promise<Apercu | { erreur: string }> {
+  const hote = lien.hostname.replace(/^www\./, '').toLowerCase()
+  const tiktok = /(^|\.)tiktok\.com$/.test(hote)
+  const yt = /(^|\.)(youtube\.com|youtu\.be)$/.test(hote) ? idYoutube(lien) : null
+  let titre = ''
+  let auteur = ''
+  let imageSrc = ''
+  let ici = lien
+
+  if (tiktok) {
+    // la page d'un téléphone (un lien court vm.tiktok.com y mène tout seul) : la légende, l'auteur, la couverture
+    const page = await chercher(lien, { ua: NAVIGATEUR })
+    if (page) {
+      ici = page.url
+      const v = videoTiktok(enTexte(page.corps, page.type), idTiktok(ici))
+      // le pseudo de l'adresse d'abord : la page en cite d'autres (suggestions, commentaires)
+      const pseudo = propre(ici.pathname.match(/^\/@([^/]+)/)?.[1], 60) || propre(v.pseudo, 60)
+      auteur = pseudo ? `@${pseudo}` : propre(v.nom, 60)
+      titre = sansEmojisAuBord(sansHashtags(propre(v.desc, 400))) || (auteur && v.image ? `${v.photos || /\/photo\//.test(ici.pathname) ? 'Photos' : 'Vidéo'} de ${auteur}` : '')
+      imageSrc = propre(v.image, 3000)
+    }
+  } else if (yt) {
+    const o = (await oembed('https://www.youtube.com/oembed', lien)) ?? (await oembed('https://noembed.com/embed', lien))
+    titre = propre(o?.title, 300)
+    auteur = propre(o?.author_name, 60)
+    imageSrc = `https://i.ytimg.com/vi/${yt}/mqdefault.jpg`
+  }
+
+  if (!titre && !imageSrc) {
+    // les réseaux ne montrent leurs balises qu'aux aperçus de liens ; un site, à un téléphone
+    const page = await chercher(lien, { ua: SOCIAUX.test(hote) || tiktok ? APERCU : NAVIGATEUR, max: 500_000 })
+    if (page) {
+      ici = page.url
+      const html = /html|xml/i.test(page.type || 'text/html') ? enTexte(page.corps, page.type) : ''
+      const m = metas(html)
+      titre = m.get('og:title') || m.get('twitter:title') || propre(html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1], 300)
+      imageSrc = m.get('og:image:secure_url') || m.get('og:image') || m.get('og:image:url') || m.get('twitter:image') || m.get('twitter:image:src') || ''
+      const tiktokNom = titre.match(/TikTok\s*·\s*(.+)$/)
+      if (tiktok && tiktokNom) {
+        auteur = auteur || propre(tiktokNom[1], 60)
+        titre = ''
+      }
+      // « Prénom on Instagram: "la légende" », « Prénom sur X : « … » »
+      const reseau = titre.match(/^(.+?) (?:on|sur) (?:Instagram|X|Twitter|Threads|Facebook)\s*:\s*["“«]?\s*([\s\S]*?)\s*["”»]?\s*$/i)
+      if (reseau) {
+        auteur = propre(reseau[1], 60)
+        titre = reseau[2] || `Publication de ${auteur}`
+      } else {
+        const site = propre(m.get('og:site_name'), 60)
+        if (site && !simple(hote).includes(simple(site)) && !simple(site).includes(simple(hote.split('.')[0]))) auteur = site
+      }
+      titre = sansHashtags(propre(titre, 400))
+    }
+    if (!titre && !imageSrc) {
+      const o = await oembed('https://noembed.com/embed', lien)
+      titre = sansHashtags(propre(o?.title, 300))
+      auteur = auteur || propre(o?.author_name, 60)
+      imageSrc = propre(o?.thumbnail_url, 3000)
+    }
+  }
+  if (GENERIQUE.test(titre)) titre = ''
+  const image = imageSrc ? await imageEnDonnees(imageSrc, ici, 900_000) : null
+  if (!titre && !image) return { erreur: 'page' }
+  return { titre: propre(titre, 200), auteur, image, lien: ici.href }
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS })
   if (req.method !== 'POST') return rendre({ erreur: 'methode' }, 405)
@@ -404,7 +523,7 @@ Deno.serve(async (req) => {
   const { data: qui } = await admin.auth.getUser(jeton)
   if (!qui?.user) return rendre({ erreur: 'connexion' }, 401)
 
-  let corps: { url?: string; pour?: string }
+  let corps: { url?: string; pour?: string; mode?: string }
   try {
     corps = await req.json()
   } catch {
@@ -412,22 +531,38 @@ Deno.serve(async (req) => {
   }
   const lien = lienSur(String(corps.url ?? '').slice(0, 2000))
   if (!lien) return rendre({ erreur: 'lien' }, 400)
-  const prefere: Pour = corps.pour === 'wishlist' ? 'wishlist' : 'courses'
-
-  // déjà lu (par un proche, ou tout à l'heure) : tout de suite, sans compter
   lien.hash = ''
+  const heure = new Date(Date.now() - 3600000).toISOString()
+  const jour = new Date(Date.now() - 86400000).toISOString()
+  const compter = (genre: string) =>
+    Promise.all([
+      admin.from('liens_lus').select('*', { count: 'exact', head: true }).eq('user_id', qui.user!.id).eq('genre', genre).gte('at', heure),
+      admin.from('liens_lus').select('*', { count: 'exact', head: true }).eq('genre', genre).gte('at', jour),
+    ]).then(([moi, tous]) => [moi.count ?? 0, tous.count ?? 0])
+
+  if (corps.mode === 'apercu') {
+    // déjà vu (par un proche, ou tout à l'heure) : tout de suite, sans compter
+    const cle = `apercu|${lien.href}`
+    const { data: vu } = await admin.from('liens_cache').select('resultat, at').eq('cle', cle).maybeSingle()
+    if (vu && Date.now() - Date.parse(vu.at) < 30 * 86400000) return rendre(vu.resultat)
+    const [moi, tous] = await compter('apercu')
+    if (moi >= 120 || tous >= 6000) return rendre({ erreur: 'limite' }, 429)
+    await admin.from('liens_lus').insert({ user_id: qui.user.id, genre: 'apercu' })
+    const a = await apercu(lien)
+    if ('erreur' in a) return rendre(a, 422)
+    await admin.from('liens_cache').upsert({ cle, resultat: a, at: new Date().toISOString() })
+    return rendre(a)
+  }
+
+  const prefere: Pour = corps.pour === 'wishlist' ? 'wishlist' : 'courses'
+  // déjà lu (par un proche, ou tout à l'heure) : tout de suite, sans compter
   const cleCache = `${prefere}|${lien.href}`
   const { data: garde } = await admin.from('liens_cache').select('resultat, at').eq('cle', cleCache).maybeSingle()
   if (garde && Date.now() - Date.parse(garde.at) < 7 * 86400000 && (garde.resultat as Resultat).via === 'ia') return rendre(garde.resultat)
 
-  const heure = new Date(Date.now() - 3600000).toISOString()
-  const jour = new Date(Date.now() - 86400000).toISOString()
-  const [moi, tous] = await Promise.all([
-    admin.from('liens_lus').select('*', { count: 'exact', head: true }).eq('user_id', qui.user.id).gte('at', heure),
-    admin.from('liens_lus').select('*', { count: 'exact', head: true }).gte('at', jour),
-  ])
-  if ((moi.count ?? 0) >= 30 || (tous.count ?? 0) >= 1500) return rendre({ erreur: 'limite' }, 429)
-  await admin.from('liens_lus').insert({ user_id: qui.user.id })
+  const [moi, tous] = await compter('lire')
+  if (moi >= 30 || tous >= 1500) return rendre({ erreur: 'limite' }, 429)
+  await admin.from('liens_lus').insert({ user_id: qui.user.id, genre: 'lire' })
 
   const r = await lire(lien, prefere)
   if ('erreur' in r) return rendre(r, 422)
