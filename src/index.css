@@ -2434,3 +2434,26 @@ html.kb-ouvert .nidoo-toasts .anim-hud, html.sans-onglets .nidoo-toasts .anim-hu
 @keyframes pretArrive { 0% { opacity: 0; transform: translateX(8px) scale(0.96); } 60% { opacity: 1; transform: translateX(-1px) scale(1.02); } 100% { opacity: 1; transform: none; } }
 .pret-arrive { animation: pretArrive 0.38s var(--ressort) both; }
 @media (prefers-reduced-motion: reduce) { .pret-arrive { animation: none; } }
+
+/* L'accueil, « monde connecté » (Elisa, 9 déc.) : Panda au centre, les proches et ce qu'on partage en orbite */
+.ob-monde { --h: clamp(236px, 40dvh, 330px); position: relative; height: var(--h); margin: -4px -6px 0; }
+.ob-monde-decor { position: absolute; inset: 0; }
+.ob-monde-decor::before { content: ''; position: absolute; left: 50%; top: 50%; width: calc(var(--h) * 0.7); height: calc(var(--h) * 0.7); transform: translate(-50%, -50%); border-radius: 50%; background: radial-gradient(circle, rgba(185, 166, 240, 0.32), rgba(185, 166, 240, 0) 68%); }
+.ob-monde-anneau { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); border-radius: 50%; border: 1.5px solid rgba(104, 64, 204, 0.11); background: rgba(255, 255, 255, 0.18); }
+.ob-monde-orbite { position: absolute; left: 50%; top: 50%; width: 0; height: 0; animation: mondeTourne var(--duree) linear infinite var(--sens); }
+.ob-monde-fil { position: absolute; left: 0; top: 0; height: 0; border-top: 1.5px dashed rgba(104, 64, 204, 0.2); transform-origin: 0 0; }
+.ob-monde-place { position: absolute; left: 0; top: 0; }
+.ob-monde-droit { position: absolute; left: 0; top: 0; transform: translate(-50%, -50%); animation: mondeDroit var(--duree) linear infinite var(--sens); }
+.ob-monde-droit .ob-monde-arrive { display: block; animation: mondeArrive 0.5s var(--ressort) both; }
+.ob-monde-droit .ob-monde-arrive > span { box-shadow: 0 6px 14px -4px rgba(60, 40, 110, 0.28); }
+.ob-monde-coeur { position: absolute; left: 50%; top: 50%; display: grid; place-items: center; width: calc(var(--h) * 0.34); height: calc(var(--h) * 0.34); transform: translate(-50%, -50%); border-radius: 50%; background: #fff; box-shadow: 0 14px 30px -12px rgba(60, 40, 110, 0.35), 0 0 0 6px rgba(255, 255, 255, 0.55); }
+.ob-monde-coeur img { animation: obRespire 3.2s ease-in-out 1.2s infinite; }
+.ob-monde-etoile { position: absolute; line-height: 1; animation: mondeEtoile 2.6s ease-in-out infinite both; }
+@keyframes mondeTourne { to { transform: rotate(360deg); } }
+@keyframes mondeDroit { from { transform: translate(-50%, -50%) rotate(0deg); } to { transform: translate(-50%, -50%) rotate(-360deg); } }
+@keyframes mondeArrive { 0% { opacity: 0; transform: scale(0.4); } 100% { opacity: 1; transform: none; } }
+@keyframes mondeEtoile { 0%, 100% { opacity: 0.25; transform: scale(0.7) rotate(0deg); } 50% { opacity: 1; transform: scale(1.15) rotate(20deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .ob-monde-orbite, .ob-monde-coeur img, .ob-monde-etoile, .ob-monde-droit .ob-monde-arrive { animation: none; }
+  .ob-monde-droit { animation: none; }
+}

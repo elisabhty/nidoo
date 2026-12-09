@@ -1,5 +1,5 @@
 import { Check, ChevronLeft, ChevronRight, Copy, Heart, House as HouseIcon, KeyRound, LockKeyhole, Mail, Share, Timer } from 'lucide-react'
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { LettresCode, useCopie } from '../components/copie'
 import House from '../components/House'
 import { PetFigure } from '../components/pet'
@@ -206,6 +206,60 @@ function Panda({ humeur = 'heureux', children, visuel }: { humeur?: string; chil
 }
 
 const MOIS_LONGS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre']
+
+/** Le monde connecté de l'accueil (Elisa, 9 déc., d'après un GIF) : Panda au cœur, les proches sur l'orbite du milieu,
+ *  reliés à lui par de petits fils, et ce qu'on partage (la maison, les photos, les messages, les anniversaires,
+ *  l'agenda, la carte) sur l'orbite extérieure, qui tourne dans l'autre sens. Les satellites restent droits ; quelques
+ *  étoiles scintillent. Animations réduites : tout est là, immobile. */
+const PROCHES = ['gf1', 'fi1', 'f03', 'gi1', 'h02']
+const CHOSES = ['maison-maison', 'picto-photo', 'picto-bulle', 'picto-gateau', 'picto-agenda', 'picto-lieu']
+const ETOILES: [number, number, number, string][] = [[8, 14, 0, '#B9A6F0'], [88, 10, 0.7, '#F3B98B'], [94, 52, 1.4, '#B9A6F0'], [5, 62, 2.1, '#F3B98B'], [80, 90, 0.35, '#B9A6F0'], [20, 92, 1.75, '#C8B8F5'], [50, 2, 1.1, '#F3B98B']]
+function MondeConnecte() {
+  const panda = useRef<HTMLButtonElement>(null)
+  const orbite = (items: string[], rayon: number, duree: number, sens: 1 | -1, decale: number, rendu: (x: string) => ReactNode, fils = false) => (
+    <div className="ob-monde-orbite" style={{ '--duree': `${duree}s`, '--sens': sens === 1 ? 'normal' : 'reverse' } as CSSProperties}>
+      {items.map((x, i) => {
+        const a = decale + (360 / items.length) * i
+        return (
+          <span key={x}>
+            {fils && <i className="ob-monde-fil" style={{ width: `calc(var(--h) * ${rayon})`, transform: `rotate(${a}deg)` }} />}
+            <span className="ob-monde-place" style={{ transform: `rotate(${a}deg) translateX(calc(var(--h) * ${rayon})) rotate(${-a}deg)` }}>
+              <span className="ob-monde-droit">
+                <span className="ob-monde-arrive" style={{ animationDelay: `${0.25 + i * 0.09 + (fils ? 0 : 0.35)}s` }}>{rendu(x)}</span>
+              </span>
+            </span>
+          </span>
+        )
+      })}
+    </div>
+  )
+  return (
+    <div className="ob-monde">
+      <div className="ob-monde-decor" aria-hidden="true">
+        {[0.34, 0.62, 0.93].map((d) => <i key={d} className="ob-monde-anneau" style={{ width: `calc(var(--h) * ${d})`, height: `calc(var(--h) * ${d})` }} />)}
+        {ETOILES.map(([x, y, delai, couleur], i) => (
+          <span key={i} className="ob-monde-etoile" style={{ left: `${x}%`, top: `${y}%`, color: couleur, animationDelay: `${delai}s`, fontSize: i % 2 ? 11 : 15 }}>✦</span>
+        ))}
+        {orbite(PROCHES, 0.31, 46, 1, -90, (id) => <Tete id={id} size={42} />, true)}
+        {orbite(CHOSES, 0.465, 70, -1, -60, (nom) => <img src={`./art/${nom}.webp`} alt="" width={44} height={44} draggable={false} className="h-11 w-11 object-contain drop-shadow-[0_6px_8px_rgba(60,40,110,0.18)]" />)}
+      </div>
+      <button
+        ref={panda}
+        type="button"
+        data-calme
+        aria-label="Caresser Panda"
+        className="ob-monde-coeur"
+        onClick={(e) => {
+          tap()
+          coeurs(e.currentTarget, 7)
+          sauter(e.currentTarget.querySelector('img'))
+        }}
+      >
+        <img src={PANDA('heureux')} alt="" width={84} height={84} draggable={false} className="h-[84px] w-[84px]" />
+      </button>
+    </div>
+  )
+}
 
 /** Un titre avec un mot mis en avant : « Faisons [connaissance]. » */
 function Titre({ avant = '', mot, apres = '' }: { avant?: string; mot: string; apres?: string }) {
@@ -500,12 +554,8 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
                 <span>Nidoo</span>
               </div>
 
-              {/* Trois vrais moments de vie, choisis dans les visuels de l'onboarding : pas d'avis fictifs. */}
-              <div className="ob-photos-hero" aria-hidden="true">
-                <img className="ob-photo-hero-principale" src={photoProche(7)} alt="" draggable={false} fetchPriority="high" />
-                <img src={photoProche(1)} alt="" draggable={false} />
-                <img src={photoProche(9)} alt="" draggable={false} />
-              </div>
+              {/* le monde connecté (Elisa, 9 déc.) : Panda, les proches et ce qu'on partage, en orbite */}
+              <MondeConnecte />
 
               <div className="ob-accueil-texte">
                 <h1 className="ob-accueil-titre-epure">{T.home.headline}<br/><span>{T.home.headline_accent}</span></h1>
