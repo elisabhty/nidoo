@@ -5,7 +5,7 @@ import { attentionsEnAttente } from '../lib/attentions'
 import { rebond } from '../lib/rebond'
 import { moodOf, MOODS, THOUGHTS, thoughtOf } from '../lib/data'
 import { Smiley } from './Smiley'
-import { confettis, humeurEnVol } from '../lib/fete'
+import { bravo, confettis, humeurEnVol } from '../lib/fete'
 import { feel, select, success, tap, warn } from '../lib/haptic'
 import { useHome } from '../lib/store'
 import { partagerTexte } from '../lib/share'
@@ -1779,7 +1779,9 @@ export function EventDetailSheet({ event, at: choisie, onClose }: { event: FamEv
 
 /** « À préparer » (Elisa, 3 déc.) : une carte qui se replie, repliée à l'ouverture de la fiche. Toute la ligne du titre
  *  l'ouvre ; « 1/3 » et sa petite barre restent visibles repliée ; tout fait : « Tout est prêt », en vert. Le champ
- *  pour ajouter n'est plus là en permanence : « + Ajouter une tâche » l'ouvre. */
+ *  pour ajouter n'est plus là en permanence : « + Ajouter une tâche » l'ouvre.
+ *  Elisa, 9 déc. : la dernière tâche cochée, des confettis jaillissent de « Tout est prêt ✓ » et la carte se range
+ *  toute seule ; repliée, une seconde carte dépasse dessous, comme une pile. */
 function PreparationEvenement({ evenement, taches }: { evenement: string; taches: ListItem[] }) {
   const { state, run } = useHome()
   const { family, me, members } = state
@@ -1811,6 +1813,11 @@ function PreparationEvenement({ evenement, taches }: { evenement: string; taches
   // celles qu'on vient de cocher ici : la coche saute et le trait passe sur le texte
   const [vientDe, setVientDe] = useState<string[]>([])
   const pret = total > 0 && terminees.length === total
+  const coche = useRef<HTMLSpanElement>(null)
+  const rangement = useRef(0)
+  const saisieOuverte = useRef(saisie)
+  saisieOuverte.current = saisie
+  useEffect(() => () => window.clearTimeout(rangement.current), [])
   // le champ s'ouvre : il prend le clavier, et la fiche remonte pour le montrer au-dessus
   useEffect(() => {
     if (!saisie) return
@@ -1821,6 +1828,7 @@ function PreparationEvenement({ evenement, taches }: { evenement: string; taches
 
   const basculer = () => {
     tap()
+    window.clearTimeout(rangement.current)
     // rien à préparer encore : la ligne ouvre directement le champ
     if (!total) return (setOuvert(true), setSaisie(true))
     setOuvert((o) => !o)
@@ -1868,9 +1876,16 @@ function PreparationEvenement({ evenement, taches }: { evenement: string; taches
         undefined,
         (st) => ({ ...st, items: st.items.map((i) => i.id === tache.id ? { ...i, done: fait, done_by: fait ? st.me.id : null } : i) }),
       )
+      window.clearTimeout(rangement.current)
       if (ok) {
-        setRetour(fait ? `${tache.title} est terminé` : `${tache.title} est de nouveau à faire`)
+        const toutFini = fait && taches.every((t) => t.id === tache.id || t.done)
+        setRetour(toutFini ? 'Tout est prêt' : fait ? `${tache.title} est terminé` : `${tache.title} est de nouveau à faire`)
         if (fait) success()
+        if (toutFini) {
+          // la coche de « Tout est prêt » vient d'apparaître : les confettis en partent, puis la carte se range
+          window.setTimeout(() => bravo(coche.current), 120)
+          rangement.current = window.setTimeout(() => !saisieOuverte.current && setOuvert(false), 850)
+        }
       } else if (fait) setVientDe((v) => v.filter((x) => x !== tache.id))
     } finally {
       coches.current.delete(tache.id)
@@ -1878,7 +1893,13 @@ function PreparationEvenement({ evenement, taches }: { evenement: string; taches
   }
 
   return (
-    <section className="groupe mt-3" aria-label="À préparer">
+    <div className="relative mt-3">
+    {/* repliée, une seconde carte dépasse dessous : il y a quelque chose dedans */}
+    <div
+      aria-hidden="true"
+      className={`pointer-events-none absolute inset-x-3.5 -bottom-[7px] h-6 rounded-[16px] bg-carte shadow-[0_4px_12px_rgba(40,30,80,0.07)] transition-[opacity,transform] duration-[400ms] ease-[cubic-bezier(0.34,1.56,0.64,1)] motion-reduce:transition-none ${total > 0 && !ouvert ? 'translate-y-0 opacity-100' : '-translate-y-1.5 opacity-0'}`}
+    />
+    <section className="groupe relative" aria-label="À préparer">
       <button
         type="button"
         onClick={basculer}
@@ -1897,8 +1918,8 @@ function PreparationEvenement({ evenement, taches }: { evenement: string; taches
         ) : (
           <>
             {pret ? (
-              <span key="pret" className="anim-pop flex items-center gap-1 text-sous font-bold text-vert-fonce">
-                Tout est prêt <Check size={16} strokeWidth={3} aria-hidden="true" />
+              <span key="pret" className="pret-arrive flex items-center gap-1 text-sous font-bold text-vert-fonce">
+                Tout est prêt <span ref={coche} className="grid place-items-center"><Check size={16} strokeWidth={3} aria-hidden="true" /></span>
               </span>
             ) : (
               <span className="text-sous font-bold tabular-nums text-teinte-fonce">
@@ -1982,5 +2003,6 @@ function PreparationEvenement({ evenement, taches }: { evenement: string; taches
       </Volet>
       <span className="sr-only" role="status">{retour}</span>
     </section>
+    </div>
   )
 }
