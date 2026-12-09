@@ -35,7 +35,7 @@ export async function situerEnvie(titre: string, adresse: string, genre: GenreLi
       const cle = p.osm_key ?? ''
       if (genre === 'resto' ? !((cle === 'amenity' || cle === 'shop') && MANGER.test(p.osm_value ?? '')) : PAS_UN_LIEU.includes(cle)) continue
       const [lon, lat] = f.geometry?.coordinates ?? []
-      if (!Number.isFinite(lat) || !Number.isFinite(lon)) continue
+      if (typeof lat !== 'number' || typeof lon !== 'number' || !Number.isFinite(lat) || !Number.isFinite(lon)) continue
       const rue = [p.housenumber, p.street].filter(Boolean).join(' ')
       const ville = [p.postcode, p.city ?? p.town ?? p.village].filter(Boolean).join(' ')
       return { adresse: [rue, ville].filter(Boolean).join(', ').slice(0, 160), lat, lon }
