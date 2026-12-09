@@ -17,8 +17,12 @@ jobs:
             curl -s -m 20 -o /tmp/o.json -w '%{http_code}\n' -A 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36' "https://www.tiktok.com/oembed?$q"
             head -c 600 /tmp/o.json; echo
           done
-          echo "== page (aperçu)"
-          curl -s -m 20 -L -A 'facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)' -H 'accept-language: fr-FR,fr;q=0.9' "$V" | grep -oiE '<meta[^>]+(og:|twitter:|name="description")[^>]*>' | cut -c1-400 | head -20
-          echo "== page (photo)"
-          curl -s -m 20 -L -A 'facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)' -H 'accept-language: fr-FR,fr;q=0.9' "https://www.tiktok.com/@advm.26/photo/7715456899868675331" | grep -oiE '<meta[^>]+(og:|twitter:|name="description")[^>]*>' | cut -c1-400 | head -20
+          for ua in 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36' 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1' 'Twitterbot/1.0' 'WhatsApp/2.23.20.0'; do
+            echo "== page UA $ua"
+            curl -s -m 20 -L -A "$ua" -H 'accept-language: fr-FR,fr;q=0.9' -o /tmp/p.html -w '%{http_code} %{size_download}\n' "$V"
+            grep -oE '"desc":"[^"]{0,200}' /tmp/p.html | head -2
+            grep -oE '"(nickname|uniqueId)":"[^"]{0,60}' /tmp/p.html | head -2
+            grep -oE '"(cover|originCover|dynamicCover)":"[^"]{0,120}' /tmp/p.html | head -2
+            grep -oiE '<meta[^>]+(og:title|og:description|og:image"|name="description")[^>]*>' /tmp/p.html | cut -c1-250 | head -4
+          done
           echo "== fin diagnostic"
