@@ -1224,19 +1224,11 @@ function ModeCuisine({ recette, prep, lignes, personnes, faites, cocher, bascule
           <span className="h-11 w-11 shrink-0" />
         )}
       </div>
-      {/* un trait par étape, toutes de la même épaisseur (Elisa, 2 déc. : plus épaisse ; la relecture du 5 déc. : cinq
-          traits pour cinq étapes, même quand plusieurs se font ensemble) : plein quand c'est fait, à moitié sur la page
-          où l'on est, vide sinon */}
+      {/* Un segment pour la mise en place, puis un par écran de cuisson. */}
       <div className="flex gap-1 px-5" aria-hidden="true">
-        {prep.etapes.map((_, i) => {
-          if (!numeros[i]) return null
-          const part = faites.includes(i) ? 1 : b?.includes(i) ? 0.5 : 0
-          return (
-            <span key={i} className="h-1.5 flex-1 overflow-hidden rounded-full bg-[#E3DFEB]">
-              <span className="block h-full rounded-full bg-teinte transition-[width] duration-500" style={{ width: `${part * 100}%` }} />
-            </span>
-          )
-        })}
+        {Array.from({ length: blocs.length + 1 }, (_, i) => (
+          <span key={i} className={`h-1.5 flex-1 rounded-full transition-colors duration-200 ${i <= page + 1 ? 'bg-teinte' : 'bg-[#E3DFEB]'}`} />
+        ))}
       </div>
       <MinuteursEnCours
         recette={recette}
