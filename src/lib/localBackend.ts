@@ -785,7 +785,7 @@ export function createLocalBackend(): Backend {
             'Parsème d’emmental et fais gratiner 15 min au four.',
           ],
         },
-        image: texte && !url ? null : './art/recettes/Q09.webp',
+        image: texte && !url ? null : new URL('./art/recettes/Q09.webp', location.href).href,
         lien: url,
       }
     },

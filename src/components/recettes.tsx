@@ -2674,7 +2674,7 @@ export function RecettesPage({ onClose, onChoisir, occasion: occasionDepart, ret
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="block text-corps font-bold text-encre">Ajoutez vos recettes</span>
-                    <span className="block text-note text-encre/65">Un lien TikTok, Instagram ou d’un site : elle se range dans « Ajoutées par nous ».</span>
+                    <span className="block text-note text-encre/65">Un lien TikTok, Instagram, d’un site : gardées pour toute la famille.</span>
                   </span>
                   <ChevronRight size={18} className="shrink-0 text-teinte" />
                 </button>

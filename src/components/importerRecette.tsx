@@ -62,7 +62,7 @@ const recetteDe = (b: Brouillon): RecetteEcrite => ({
 })
 
 /** Un champ de texte qui grandit avec ce qu'on écrit (une étape sur deux ou trois lignes). */
-function Zone({ value, onChange, label, placeholder, autoFocus }: { value: string; onChange: (v: string) => void; label: string; placeholder?: string; autoFocus?: boolean }) {
+function Zone({ value, onChange, onFocus, onBlur, label, placeholder, autoFocus }: { value: string; onChange: (v: string) => void; onFocus?: () => void; onBlur?: () => void; label: string; placeholder?: string; autoFocus?: boolean }) {
   const ref = useRef<HTMLTextAreaElement>(null)
   useEffect(() => {
     const t = ref.current
@@ -70,7 +70,7 @@ function Zone({ value, onChange, label, placeholder, autoFocus }: { value: strin
     t.style.height = 'auto'
     t.style.height = `${t.scrollHeight}px`
   }, [value])
-  return <textarea ref={ref} rows={1} value={value} onChange={(e) => onChange(e.target.value)} aria-label={label} placeholder={placeholder} autoFocus={autoFocus} maxLength={400} className="block w-full resize-none overflow-hidden bg-transparent text-corps leading-snug outline-none placeholder:text-brume" />
+  return <textarea ref={ref} rows={1} value={value} onChange={(e) => onChange(e.target.value)} onFocus={onFocus} onBlur={onBlur} aria-label={label} placeholder={placeholder} autoFocus={autoFocus} maxLength={400} className="block w-full resize-none overflow-hidden bg-transparent text-corps leading-snug outline-none placeholder:text-brume" />
 }
 
 function Pas({ valeur, moins, plus, label, unite }: { valeur: string; moins: () => void; plus: () => void; label: string; unite: string }) {
@@ -105,6 +105,7 @@ export function ImporterRecetteSheet({ depart, onClose, onGardee }: { depart?: R
   const [envoi, setEnvoi] = useState<'non' | 'envoi' | 'ferme'>('non')
   const [retrait, setRetrait] = useState(false)
   const [nouvelle, setNouvelle] = useState<number | null>(null)
+  const [enCours, setEnCours] = useState<number | null>(null)
   const vivant = useRef(true)
   const demande = useRef(0)
   const champ = useRef<HTMLInputElement>(null)
@@ -432,28 +433,33 @@ export function ImporterRecetteSheet({ depart, onClose, onGardee }: { depart?: R
           </h3>
           <ol className="grid gap-1.5">
             {b.etapes.map((e, n) => (
-              <li key={e.cle} className="flex items-start gap-2.5 rounded-[16px] bg-carte py-2.5 pl-3 pr-1 shadow-carte">
-                <span className="mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full bg-teinte-doux text-mini font-bold text-teinte-fonce" aria-hidden="true">
-                  {n + 1}
-                </span>
-                <span className="min-w-0 flex-1 pt-px">
-                  <Zone value={e.texte} onChange={(v) => maj((x) => ({ ...x, etapes: x.etapes.map((y) => (y.cle === e.cle ? { ...y, texte: v } : y)) }))} label={`Étape ${n + 1}`} placeholder="Ce qu’on fait" autoFocus={nouvelle === e.cle} />
-                </span>
-                <span className="flex shrink-0 flex-col">
-                  {n > 0 && (
-                    <button type="button" onClick={() => (select(), maj((x) => { const l = [...x.etapes]; [l[n - 1], l[n]] = [l[n], l[n - 1]]; return { ...x, etapes: l } }))} aria-label={`Monter l’étape ${n + 1}`} className="presse grid h-9 w-9 place-items-center text-brume">
-                      <ArrowUp size={16} strokeWidth={2.4} />
-                    </button>
-                  )}
-                  {n < b.etapes.length - 1 && (
-                    <button type="button" onClick={() => (select(), maj((x) => { const l = [...x.etapes]; [l[n], l[n + 1]] = [l[n + 1], l[n]]; return { ...x, etapes: l } }))} aria-label={`Descendre l’étape ${n + 1}`} className="presse grid h-9 w-9 place-items-center text-brume">
-                      <ArrowDown size={16} strokeWidth={2.4} />
-                    </button>
-                  )}
-                  <button type="button" onClick={() => (choc(), maj((x) => ({ ...x, etapes: x.etapes.filter((y) => y.cle !== e.cle) })))} aria-label={`Retirer l’étape ${n + 1}`} className="presse grid h-9 w-9 place-items-center text-brume">
+              <li key={e.cle} className="rounded-[16px] bg-carte py-2.5 pl-3 pr-1 shadow-carte">
+                <div className="flex items-start gap-2.5">
+                  <span className="mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full bg-teinte-doux text-mini font-bold text-teinte-fonce" aria-hidden="true">
+                    {n + 1}
+                  </span>
+                  <span className="min-w-0 flex-1 pt-px">
+                    <Zone value={e.texte} onChange={(v) => maj((x) => ({ ...x, etapes: x.etapes.map((y) => (y.cle === e.cle ? { ...y, texte: v } : y)) }))} onFocus={() => setEnCours(e.cle)} onBlur={() => setEnCours((c) => (c === e.cle ? null : c))} label={`Étape ${n + 1}`} placeholder="Ce qu’on fait" autoFocus={nouvelle === e.cle} />
+                  </span>
+                  <button type="button" onClick={() => (choc(), maj((x) => ({ ...x, etapes: x.etapes.filter((y) => y.cle !== e.cle) })))} aria-label={`Retirer l’étape ${n + 1}`} className="presse -mt-1.5 grid h-9 w-9 shrink-0 place-items-center text-brume">
                     <X size={16} strokeWidth={2.4} />
                   </button>
-                </span>
+                </div>
+                {/* changer l'ordre : seulement quand on écrit dans l'étape (le reste du temps, rien ne charge la liste) */}
+                {enCours === e.cle && b.etapes.length > 1 && (
+                  <div className="anim-fondu mt-1 flex gap-1 pl-[34px]">
+                    {n > 0 && (
+                      <button type="button" onPointerDown={(ev) => ev.preventDefault()} onClick={() => (select(), maj((x) => { const l = [...x.etapes]; [l[n - 1], l[n]] = [l[n], l[n - 1]]; return { ...x, etapes: l } }))} className="presse flex min-h-8 items-center gap-1 rounded-full bg-remplissage px-2.5 text-note font-bold text-encre">
+                        <ArrowUp size={14} strokeWidth={2.6} aria-hidden="true" /> Monter
+                      </button>
+                    )}
+                    {n < b.etapes.length - 1 && (
+                      <button type="button" onPointerDown={(ev) => ev.preventDefault()} onClick={() => (select(), maj((x) => { const l = [...x.etapes]; [l[n], l[n + 1]] = [l[n + 1], l[n]]; return { ...x, etapes: l } }))} className="presse flex min-h-8 items-center gap-1 rounded-full bg-remplissage px-2.5 text-note font-bold text-encre">
+                        <ArrowDown size={14} strokeWidth={2.6} aria-hidden="true" /> Descendre
+                      </button>
+                    )}
+                  </div>
+                )}
               </li>
             ))}
           </ol>
