@@ -2,7 +2,7 @@ import { Capacitor } from '@capacitor/core'
 import { Check, ChevronDown, ChevronLeft, ChevronRight, Copy, Heart, House as HouseIcon, Info, KeyRound, LockKeyhole, Mail, MapPin, Share, UsersRound, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { LettresCode, useCopie } from '../components/copie'
-import { Orbite, TitreEcrit } from '../components/accueilOrbite'
+import { Orbite, TitreEcrit, VISAGES } from '../components/accueilOrbite'
 import House from '../components/House'
 import { PetFigure } from '../components/pet'
 import { CARACTERES, SPECIES } from '../lib/data'
@@ -101,12 +101,13 @@ function PandaCoucou() {
  *  plein format, la suivante qui dépasse sur le côté ; sur l'image, deux pastilles seulement : le lieu et l'heure en
  *  haut, qui partage et les proches qui réagissent en bas (les têtes de l'appli, des rôles et pas des prénoms). On
  *  feuillette d'un toucher ou d'un glissé ; l'album avance aussi tout seul. */
-const SOUVENIRS: { photo: string; lieu: string; quand: string; qui: [string, string]; statut: string; reactions: [string, string][] }[] = [
-  { photo: './art/moments/souvenirs/souvenir-1.webp', lieu: 'Sortie en bateau', quand: 'Il y a 10 min', qui: ['f03', 'Maman'], statut: 'Cap sur l’île ⛵', reactions: [['gf1', 'emo-amoureux'], ['gi1', 'coeur']] },
-  { photo: './art/moments/souvenirs/souvenir-2.webp', lieu: 'À la maison', quand: 'Hier', qui: ['h02', 'Papa'], statut: 'Concours de grimaces 😜', reactions: [['f03', 'emo-mdr'], ['gm1', 'coeur']] },
-  { photo: './art/moments/souvenirs/souvenir-3.webp', lieu: 'Chez Mamie', quand: 'Dimanche', qui: ['gf1', 'Mamie'], statut: 'Soirée pyjamas 🎄', reactions: [['h02', 'coeur'], ['fi1', 'emo-amoureux'], ['gi1', 'emo-mdr']] },
+// les proches : les visages de l'accueil (réf. du 9 déc.), chacun avec son point vert et sa réaction
+const SOUVENIRS: { photo: string; lieu: string; quand: string; qui: [string, string]; statut: string; reactions: string[] }[] = [
+  { photo: './art/moments/souvenirs/souvenir-1.webp', lieu: 'Sortie en bateau', quand: 'Il y a 10 min', qui: ['jeune-femme', 'Maman'], statut: 'Cap sur l’île ⛵', reactions: ['mamie-1', 'garcon'] },
+  { photo: './art/moments/souvenirs/souvenir-2.webp', lieu: 'À la maison', quand: 'Hier', qui: ['jeune-homme', 'Papa'], statut: 'Concours de grimaces 😜', reactions: ['jeune-femme', 'mamie-2'] },
+  { photo: './art/moments/souvenirs/souvenir-3.webp', lieu: 'Chez Mamie', quand: 'Dimanche', qui: ['mamie-1', 'Mamie'], statut: 'Soirée pyjamas 🎄', reactions: ['jeune-homme', 'fille', 'garcon'] },
 ]
-const DECO_SOUVENIRS = ['emo-amoureux', 'coeur', 'emo-mdr']
+const visage = (id: string) => `./art/visages/${id}.webp`
 function MurDesMoments() {
   const [ici, setIci] = useState(0)
   const n = SOUVENIRS.length
@@ -146,15 +147,12 @@ function MurDesMoments() {
                   </span>
                   <span className="ob-album-bas">
                     <span className="flex min-w-0 items-center gap-2">
-                      <span className="relative shrink-0"><Tete id={s.qui[0]} size={40} /><i className="ob-album-present" /></span>
+                      <img className="ob-album-visage" src={visage(s.qui[0])} alt="" width={48} height={48} draggable={false} />
                       <span className="ob-album-statut"><b>{s.qui[1]}</b>{s.statut}</span>
                     </span>
                     <span className="flex shrink-0 -space-x-2">
-                      {s.reactions.map(([tete, deco], k) => (
-                        <span key={k} className="ob-album-reaction" style={{ animationDelay: `${0.25 + k * 0.12}s` }}>
-                          <Tete id={tete} size={32} />
-                          <img src={`./art/stickers/${deco}.webp`} alt="" draggable={false} />
-                        </span>
+                      {s.reactions.map((id, k) => (
+                        <img key={k} className="ob-album-reaction ob-album-visage" src={visage(id)} alt="" width={38} height={38} draggable={false} style={{ animationDelay: `${0.25 + k * 0.12}s` }} />
                       ))}
                     </span>
                   </span>
@@ -444,7 +442,7 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
     new Image().src = ART.cle
     // le mur des moments, juste après : les souvenirs, leurs réactions et ses Panda
     for (const m of SOUVENIRS) new Image().src = m.photo
-    for (const d of DECO_SOUVENIRS) new Image().src = `./art/stickers/${d}.webp`
+    for (const v of VISAGES) new Image().src = visage(v)
     for (const id of new Set(Object.values(TETES).flat())) new Image().src = `./art/persos/${id}.webp`
   }, [])
   // …et les figurines qui ressemblent le plus à ce qu'on vient de dire

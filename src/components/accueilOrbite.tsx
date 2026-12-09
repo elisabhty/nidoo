@@ -4,14 +4,16 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { select } from '../lib/haptic'
 
-type Satellite = { tete: string; fond: string } | { picto: string }
+type Satellite = { visage: string } | { picto: string }
 
-/** Trois anneaux : des têtes de la famille (enfants, parents, grands-parents) et ce qu'on fait ensemble. */
+/** Trois anneaux : les visages de la famille (enfants, parents, grands-parents ; Elisa, 9 déc. : « remplacer les
+ *  personnages par ceux en réf. 1 » : en photo, un point vert et une réaction chacun) et ce qu'on fait ensemble. */
 const ANNEAUX: { r: number; duree: number; sens: 1 | -1; decale: number; items: Satellite[] }[] = [
-  { r: 0.28, duree: 70, sens: 1, decale: 20, items: [{ tete: 'f03', fond: '#FFE1D2' }, { picto: 'gateau' }, { tete: 'gi1', fond: '#DCEBFF' }] },
-  { r: 0.44, duree: 96, sens: -1, decale: -35, items: [{ picto: 'photo' }, { tete: 'gf1', fond: '#E9DEFB' }, { picto: 'agenda' }, { tete: 'fi1', fond: '#FFF0C2' }] },
-  { r: 0.61, duree: 128, sens: 1, decale: 8, items: [{ tete: 'h02', fond: '#DDF2E4' }, { picto: 'bulle' }, { tete: 'gm1', fond: '#ECE7F2' }, { picto: 'lieu' }, { picto: 'repas' }] },
+  { r: 0.28, duree: 70, sens: 1, decale: 20, items: [{ visage: 'jeune-femme' }, { picto: 'gateau' }, { visage: 'garcon' }] },
+  { r: 0.44, duree: 96, sens: -1, decale: -35, items: [{ picto: 'photo' }, { visage: 'mamie-1' }, { picto: 'agenda' }, { visage: 'fille' }] },
+  { r: 0.61, duree: 128, sens: 1, decale: 8, items: [{ visage: 'jeune-homme' }, { picto: 'bulle' }, { visage: 'mamie-2' }, { picto: 'lieu' }, { picto: 'repas' }] },
 ]
+export const VISAGES = ['jeune-femme', 'garcon', 'mamie-1', 'fille', 'jeune-homme', 'mamie-2']
 
 /** Le monde connecté (Elisa, 9 déc.) : quelques étoiles qui scintillent autour (x %, y %, délai, couleur). */
 const ETOILES: [number, number, number, string][] = [[9, 16, 0, '#B9A6F0'], [86, 11, 0.8, '#F3B98B'], [93, 47, 1.5, '#B9A6F0'], [6, 58, 2.2, '#F3B98B'], [82, 86, 0.4, '#C8B8F5'], [17, 88, 1.8, '#B9A6F0'], [57, 5, 1.1, '#F3B98B']]
@@ -34,7 +36,7 @@ export function Orbite({ children }: { children: ReactNode }) {
             {/* les fils : chaque proche est relié à Panda, et de petits points de lumière y circulent (un message, une
                 photo qui arrive) ; ils tournent avec l'anneau */}
             {a.items.map((it, j) => {
-              if (!('tete' in it)) return null
+              if (!('visage' in it)) return null
               const angle = (360 / a.items.length) * j + a.decale
               const n = fil++
               return (
@@ -49,16 +51,14 @@ export function Orbite({ children }: { children: ReactNode }) {
               return (
                 <span
                   key={j}
-                  className={`ob-satellite ${'tete' in it ? 'ob-satellite-tete' : ''}`}
+                  className={`ob-satellite ${'visage' in it ? 'ob-satellite-tete' : ''}`}
                   style={{ transform: `rotate(${angle}deg) translateY(calc(var(--S) * ${-a.r})) rotate(${-angle}deg)` }}
                 >
                   {/* tourne à l'envers de l'anneau : la tête reste droite */}
                   <span className="ob-satellite-droit" style={{ animationDuration: `${a.duree}s`, animationDirection: a.sens > 0 ? 'reverse' : 'normal' }}>
                     <span className="ob-satellite-pop" style={{ animationDelay: `${delai}s` }}>
-                      {'tete' in it ? (
-                        <span className="ob-tete" style={{ background: it.fond }}>
-                          <img src={`./art/persos/${it.tete}.webp`} alt="" draggable={false} />
-                        </span>
+                      {'visage' in it ? (
+                        <img className="ob-visage" src={`./art/visages/${it.visage}.webp`} alt="" draggable={false} />
                       ) : (
                         <img className="ob-picto" src={`./art/picto-${it.picto}.webp`} alt="" draggable={false} />
                       )}
