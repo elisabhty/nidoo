@@ -13,6 +13,7 @@ export const AMBIANCES: Record<string, [string, string]> = {
   probable: ['#6B21A8', '#EFE4FB'],
   trio: ['#1E3AE8', '#E6EAFE'],
   dilemme: ['#C8411F', '#FDEAE4'],
+  soiree: ['#1E3AE8', '#E6EAFE'],
 }
 
 /** Une tuile de jeu dans « Jouer ensemble » : son illustration sur un fond à sa couleur, son nom, ce qu'on y fait ;

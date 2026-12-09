@@ -21,20 +21,19 @@ type IdJeu = Jeu['id']
 
 const COURTS: Record<IdJeu, { emoji: string; label: string }> = {
   probable: { emoji: '👀', label: 'Susceptible' },
-  trio: { emoji: '💛', label: 'Garde/Zappe' },
+  trio: { emoji: '💛', label: 'Garde' },
   dilemme: { emoji: '🔥', label: 'Tu préfères' },
 }
 
 export function JeuSoiree({ jeu, fermer }: { jeu: Jeu; fermer: () => void }) {
   const [id, setId] = useState<IdJeu>(jeu.id)
-  const actuel = jeuxSoiree.find((j) => j.id === id) ?? jeu
   return (
-    <Page title={actuel.name} back="Jeux" onClose={fermer}>
+    <Page title="Jeux de soirée" back="Jeux" onClose={fermer}>
       <div className="mx-3 pb-6">
         {/* passer d'un jeu à l'autre, comme dans la maquette */}
-        <nav aria-label="Jeux de soirée" className="mx-auto mb-3 flex w-fit items-center gap-0.5 rounded-full bg-encre/85 p-1 shadow-carte">
+        <nav aria-label="Jeux de soirée" className="mb-3 grid grid-cols-3 gap-0.5 rounded-full bg-encre/85 p-1 shadow-carte">
           {jeuxSoiree.map((j) => (
-            <button key={j.id} type="button" aria-pressed={id === j.id} onClick={() => { tap(); setId(j.id) }} className={`presse flex min-h-9 items-center gap-1 whitespace-nowrap rounded-full px-3 text-note font-extrabold ${id === j.id ? 'bg-white text-encre shadow' : 'text-white/85'}`}>
+            <button key={j.id} type="button" aria-pressed={id === j.id} onClick={() => { tap(); setId(j.id) }} className={`presse flex min-h-9 min-w-0 items-center justify-center gap-1 whitespace-nowrap rounded-full px-1.5 text-[12.5px] font-extrabold ${id === j.id ? 'bg-white text-encre shadow' : 'text-white/85'}`}>
               <span aria-hidden="true">{COURTS[j.id].emoji}</span>
               {COURTS[j.id].label}
             </button>
