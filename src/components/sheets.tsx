@@ -1859,6 +1859,10 @@ function PreparationEvenement({ evenement, taches }: { evenement: string; taches
     try {
       const fait = !tache.done
       tap()
+      // le trait qui barre se pose dès le toucher, en même temps que la coche (Elisa, 8 déc. : « quand on coche ça barre
+      // et ça revient normal ») : avant, la tâche se barrait d'un coup, se débarrait quand le serveur répondait, puis
+      // se rebarrait lentement
+      setVientDe((v) => (fait ? [...v, tache.id] : v.filter((x) => x !== tache.id)))
       const ok = await run(
         (a) => a.toggleItem(tache, me.id),
         undefined,
@@ -1866,9 +1870,8 @@ function PreparationEvenement({ evenement, taches }: { evenement: string; taches
       )
       if (ok) {
         setRetour(fait ? `${tache.title} est terminé` : `${tache.title} est de nouveau à faire`)
-        setVientDe((v) => (fait ? [...v, tache.id] : v.filter((x) => x !== tache.id)))
         if (fait) success()
-      }
+      } else if (fait) setVientDe((v) => v.filter((x) => x !== tache.id))
     } finally {
       coches.current.delete(tache.id)
     }

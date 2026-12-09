@@ -7,6 +7,7 @@ import { Incoming } from './components/sheets'
 import { ActionSheetHost, Btn, Toasts } from './components/ui'
 import { AppareilHote } from './components/appareil'
 import { useKeyboardViewport } from './lib/useKeyboardViewport'
+import { useIncomingShare } from './lib/useIncomingShare'
 import { appliPrete } from './lib/majDistance'
 import { ajouterNaissance, synchroniserNaissance } from './lib/naissance'
 import { select } from './lib/haptic'
@@ -64,6 +65,7 @@ export default function App() {
   // l'appli s'affiche : cette version marche (mise à jour à distance), puis on regarde s'il y a plus récent
   useEffect(() => appliPrete(), [])
   const { status, error, state, retry, requests, api, reload } = useStore()
+  const { partage, fermerPartage } = useIncomingShare()
   const [tab, setTab] = useState<Tab>('maison')
   const [visited, setVisited] = useState<Tab[]>(['maison'])
   const [publication, setPublication] = useState<{ maison: string; id: string } | null>(null)
@@ -245,6 +247,14 @@ export default function App() {
       /* le guide reviendra au prochain lancement, sans gravité */
     }
   }
+  // L'import attend la maison et la fin du guide ; aucun article n'est écrit sans confirmation.
+  const partageOuvert = useRef<typeof partage>(null)
+  useEffect(() => {
+    if (!partage || !state || status !== 'ready' || guide || partageOuvert.current === partage) return
+    partageOuvert.current = partage
+    demanderOrganiser({ seg: 'course', partage: { url: partage.url, fermer: () => fermerPartage(partage) } })
+    navigate('organiser')
+  }, [partage, state, status, guide]) // eslint-disable-line react-hooks/exhaustive-deps
   const drawingsUnseen = useUnseenDrawings(state).length
   // du nouveau dans le fil depuis la dernière fois qu'on l'a ouvert
   const [filVu, setFilVu] = useState(() => {

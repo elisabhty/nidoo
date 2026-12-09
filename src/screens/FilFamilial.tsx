@@ -805,7 +805,7 @@ function Publication({
       el.style.overflow = ''
     }
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
-  const { state, run, api, toast } = useHome()
+  const { state, run, api } = useHome()
   const { me, members, reactions, folders, folderItems, family } = state
   const auteur = members.find((m) => m.id === mo.member_id)
   const mien = mo.member_id === me.id
@@ -818,20 +818,29 @@ function Publication({
   const lien = apercuMedia(mo.body ?? '', mo.apercu_lien_masque)
   const metaLien = apercuPersonnalise(lien, mo.apercu_lien)
   const vignetteLien = !!metaLien?.vignette && !!mo.image_url && photosDe(mo).length <= 1
+  // la wishlist (Elisa, 8 déc. : « wishlist au lieu de envie ») ; rien en haut de l'écran : le bouton dit ce qui s'est
+  // passé, sur place, deux secondes et demie
+  const [etatLien, setEtatLien] = useState<{ texte: string; ok: boolean; n: number } | null>(null)
+  useEffect(() => {
+    if (!etatLien) return
+    const t = window.setTimeout(() => setEtatLien(null), 2600)
+    return () => window.clearTimeout(t)
+  }, [etatLien])
+  const direLien = (texte: string, ok = true) => setEtatLien((x) => ({ texte, ok, n: (x?.n ?? 0) + 1 }))
   const enregistrerLien = async () => {
     if (!lien) return
-    // la liste d'envies de chacun (Elisa, 8 déc. : « Enregistrer dans wishlist plutôt »)
     const choix = await choisir({ title: 'Enregistrer dans ma wishlist', actions: OCCASIONS.map(o => ({label:o.label})) })
     const occasion = OCCASIONS[choix]?.key
     if (!occasion) return
     try {
       const data = await api.envies(family.id)
-      if (data.wishes.some(w => w.owner_id === me.id && w.occasion === occasion && cleLienEnvie(w.link) === cleLienEnvie(lien.url))) { toast('Ce lien figure déjà dans cette liste.', 'info'); return }
+      if (data.wishes.some(w => w.owner_id === me.id && w.occasion === occasion && cleLienEnvie(w.link) === cleLienEnvie(lien.url))) return direLien(`Déjà dans ta wishlist ${OCCASIONS[choix].label}`)
       await api.ajouterEnvie(family.id, {owner_id:me.id, occasion, title:(metaLien?.titre || lien.sousTitre).slice(0,100), price:'',link:lien.url,photo:null,favorite:false})
-      toast(`Lien enregistré dans ta wishlist « ${OCCASIONS[choix].label} »`)
-    } catch { toast('Impossible d’enregistrer ce lien.', 'err') }
+      success()
+      direLien(`Dans ta wishlist ${OCCASIONS[choix].label}`)
+    } catch { direLien('Pas pu l’ajouter, réessaie', false) }
   }
-  const copierLien = async () => { if (!lien) return; try { await navigator.clipboard.writeText(lien.url); toast('Lien copié') } catch { toast('Ouvre le lien pour copier son adresse.', 'info') } }
+  const copierLien = async () => { if (!lien) return; try { await navigator.clipboard.writeText(lien.url); tap(); direLien('Lien copié') } catch { direLien('Ouvre le lien pour copier son adresse', false) } }
   const texteAffiche = texteSansLien(mo.body ?? '', lien)
   const stickerSeul = !!mo.sticker && !mo.image_url && !mo.video_path && !mo.audio_path && !mo.body
   // rien que des émojis, publiés seuls (« ❤️ », « 😂😂 ») : un peu plus grands ; les mots, eux, sont tous à la même
@@ -1053,7 +1062,7 @@ function Publication({
       {mo.body && !sondage && !voilee && !grille && (
         <div className="px-3.5 pt-1">
           {texteAffiche && <Texte body={texteAffiche} mine={false} emojis={emojisSeuls} repli={!entiere} />}
-          {lien && <><CarteLienFil key={lien.url} lien={lien} titre={metaLien?.titre} image={vignetteLien ? mo.image_url : undefined} />{!sondage && <div className="mt-1 flex flex-wrap gap-3"><button type="button" onClick={() => void copierLien()} className="presse min-h-9 text-note font-semibold text-brume">Copier le lien</button><button type="button" onClick={() => void enregistrerLien()} className="presse min-h-9 text-note font-bold text-teinte-fonce">Enregistrer dans ma wishlist</button></div>}</>}
+          {lien && <><CarteLienFil key={lien.url} lien={lien} titre={metaLien?.titre} image={vignetteLien ? mo.image_url : undefined} />{!sondage && <div className="mt-1 flex min-h-9 flex-wrap items-center gap-3">{etatLien ? <span key={etatLien.n} role="status" className={`anim-entre inline-flex min-h-9 items-center gap-1.5 text-note font-bold ${etatLien.ok ? 'text-vert-fonce' : 'text-peche-fonce'}`}>{etatLien.ok && <Check size={15} strokeWidth={3} className="anim-pop" aria-hidden="true" />}{etatLien.texte}</span> : <><button type="button" onClick={() => void copierLien()} className="presse min-h-9 text-note font-semibold text-brume">Copier le lien</button><button type="button" onClick={() => void enregistrerLien()} className="presse min-h-9 text-note font-bold text-teinte-fonce">Enregistrer dans ma wishlist</button></>}</div>}</>}
         </div>
       )}
       {sondage && !mo.image_url && !mo.video_path && (
@@ -1680,6 +1689,8 @@ function FeuilleCommentaires({ post, ecrire, repondre, onPhoto, onClose }: { pos
                 {rep.length > 0 && (
                   // les réponses, en retrait sous le commentaire, reliées à lui par un fin trait : un retrait court
                   // (Elisa, 2 déc.), le trait sous le milieu de son avatar
+                  // le même espace partout (Elisa, 8 déc.) : sous un « Répondre », 12 points jusqu'au commentaire suivant,
+                  // réponse ou pas
                   <div className="mt-3 space-y-3.5 border-l-2 border-trait pl-3" style={{ marginLeft: (AVATAR_COMMENTAIRE - 2) / 2 }}>
                     {rep.map((r) => (
                       <Commentaire key={cleCommentaire(r)} c={r} petit neuf={envoye === cleCommentaire(r)} aime={reactions.some((x) => x.moment_id === r.id && x.member_id === me.id)} nbAime={reactions.filter((x) => x.moment_id === r.id).length} texte={fils.sansMention(r, c)} cible={edition?.id === r.id} onRepondre={() => repondreA(r, c)} onModifier={() => modifier(r)} />

@@ -1,0 +1,392 @@
+// « Depuis un lien » (Elisa, 9 déc.) : on colle une recette, une vidéo TikTok, Instagram ou YouTube, ou une fiche
+// produit. La page est lue (fonction lire-lien), et la feuille propose ce qu'on peut en faire : les ingrédients,
+// pré-cochés, pour la liste de courses ; ou le cadeau, pour la wishlist. Un toucher pour tout ajouter.
+// Zéro bandeau : ce qui ne marche pas se dit dans la feuille, l'ajout se voit sur le bouton, puis dans la liste.
+import { Check, ExternalLink, Link2, Sparkles, X } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { type Article } from '../lib/courses'
+import { OCCASIONS, formaterPrixEnvie, lienEnvie, prochainNoel } from '../lib/envies'
+import { select, success, tap, warn } from '../lib/haptic'
+import { MOTS_SOUCI, articlesPourCourses, lienDans, nomDuSite, souciDe, type LectureLien, type PourLien, type SouciLien } from '../lib/lienImport'
+import { useHome } from '../lib/store'
+import { blobToDataUrl, compressImage } from '../lib/util'
+import { IconeArticle } from './iconeArticle'
+import { Btn, Sheet } from './ui'
+
+type Etape = { k: 'saisie' } | { k: 'lecture' } | { k: 'lu'; l: LectureLien } | { k: 'souci'; s: SouciLien }
+
+/** La vignette d'un lien en photo de cadeau (une image JPEG compressée, comme celles qu'on choisit soi-même). */
+export async function photoDuLien(image: string | null): Promise<string | null> {
+  if (!image) return null
+  try {
+    const blob = await (await fetch(image)).blob()
+    const data = await blobToDataUrl(await compressImage(blob, 480, 0.65))
+    return data.length <= 220000 && data.startsWith('data:image/jpeg;base64,') ? data : null
+  } catch {
+    return null
+  }
+}
+
+/** La lecture d'un lien en cours, avec ce qu'elle dit pendant qu'on attend. */
+const ATTENTE = ['Je lis la page…', 'Je cherche les ingrédients…', 'Presque fini…']
+
+export function ImporterLienSheet({
+  lienDeDepart,
+  pour,
+  dejaDansLaListe,
+  onCourses,
+  onClose,
+}: {
+  lienDeDepart?: string
+  pour: PourLien
+  dejaDansLaListe: (nom: string) => boolean
+  /** les articles cochés, à ajouter à la liste (la feuille se referme) */
+  onCourses: (articles: Article[]) => void
+  onClose: () => void
+}) {
+  const { api, state } = useHome()
+  const [texte, setTexte] = useState(lienDeDepart ?? '')
+  const [etape, setEtape] = useState<Etape>({ k: 'saisie' })
+  const [mot, setMot] = useState(0)
+  const [choisis, setChoisis] = useState<Set<number>>(new Set())
+  const [occasion, setOccasion] = useState(() => (Date.now() > prochainNoel().getTime() - 45 * 86400000 ? 'noel' : 'quotidien'))
+  const [envoi, setEnvoi] = useState<'non' | 'envoi' | 'fait' | 'ferme'>('non')
+  const [secousse, setSecousse] = useState(0)
+  const vivant = useRef(true)
+  const demande = useRef(0)
+  const champ = useRef<HTMLInputElement>(null)
+  useEffect(() => {
+    vivant.current = true
+    return () => { vivant.current = false; demande.current++ }
+  }, [])
+  const lien = lienDans(texte)
+
+  const lire = async (brut?: string) => {
+    const u = lienDans(brut ?? texte)
+    if (!u) {
+      warn()
+      setEtape({ k: 'souci', s: 'lien' })
+      setSecousse((n) => n + 1)
+      return
+    }
+    tap()
+    const n = ++demande.current
+    setEtape({ k: 'lecture' })
+    setMot(0)
+    try {
+      const l = await api.lireLien(u, pour)
+      if (!vivant.current || n !== demande.current) return
+      const articles = articlesPourCourses(l)
+      if (l.pour === 'rien' || (l.pour === 'courses' && !articles.length) || (l.pour === 'wishlist' && !l.cadeaux.length)) {
+        warn()
+        setEtape({ k: 'souci', s: 'rien' })
+        setSecousse((x) => x + 1)
+        return
+      }
+      select()
+      // tout est coché, sauf ce qui est déjà dans la liste
+      setChoisis(new Set(l.pour === 'courses' ? articles.flatMap((a, i) => (dejaDansLaListe(a.nom) ? [] : [i])) : l.cadeaux.map((_, i) => i)))
+      setEtape({ k: 'lu', l })
+    } catch (e) {
+      if (!vivant.current || n !== demande.current) return
+      warn()
+      setEtape({ k: 'souci', s: souciDe(e) })
+      setSecousse((x) => x + 1)
+    }
+  }
+
+  // un lien donné en ouvrant (collé dans le champ des courses) : on le lit tout de suite
+  useEffect(() => {
+    if (!lienDeDepart) return
+    const t = window.setTimeout(() => void lire(lienDeDepart), 0)
+    return () => window.clearTimeout(t)
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  // pendant la lecture : ce qu'on fait, en trois temps
+  useEffect(() => {
+    if (etape.k !== 'lecture') return
+    const a = window.setTimeout(() => setMot(1), 2600)
+    const b = window.setTimeout(() => setMot(2), 7000)
+    return () => (window.clearTimeout(a), window.clearTimeout(b))
+  }, [etape.k])
+
+  const coller = async () => {
+    tap()
+    try {
+      const t = (await navigator.clipboard?.readText())?.trim()
+      if (t) {
+        setTexte(t.slice(0, 2000))
+        void lire(t)
+        return
+      }
+    } catch {
+      /* pas d'accès au presse-papiers : on colle à la main */
+    }
+    champ.current?.focus()
+  }
+
+  const lu = etape.k === 'lu' ? etape.l : null
+  const articles = useMemo(() => (lu ? articlesPourCourses(lu) : []), [lu])
+  const courses = lu?.pour === 'courses'
+  const n = choisis.size
+  const basculer = (i: number) => {
+    select()
+    setChoisis((s) => {
+      const x = new Set(s)
+      if (x.has(i)) x.delete(i)
+      else x.add(i)
+      return x
+    })
+  }
+  const total = courses ? articles.length : lu?.cadeaux.length ?? 0
+
+  const ajouter = async () => {
+    if (!lu || !n || envoi !== 'non') return
+    if (courses) {
+      success()
+      onCourses(articles.filter((_, i) => choisis.has(i)))
+      return
+    }
+    // la wishlist : le cadeau, son prix, la photo de la page et le lien
+    setEnvoi('envoi')
+    const photo = await photoDuLien(lu.image)
+    try {
+      for (const [i, c] of lu.cadeaux.entries()) {
+        if (!choisis.has(i)) continue
+        await api.ajouterEnvie(state.family.id, { owner_id: state.me.id, occasion, title: c.nom.slice(0, 100), price: formaterPrixEnvie(c.prix) ?? '', link: lienEnvie(lu.lien), photo: i === 0 ? photo : null, favorite: false })
+      }
+    } catch {
+      if (!vivant.current) return
+      warn()
+      setEnvoi('non')
+      setEtape({ k: 'souci', s: 'reseau' })
+      setSecousse((x) => x + 1)
+      return
+    }
+    if (!vivant.current) return
+    success()
+    setEnvoi('fait')
+    window.setTimeout(() => vivant.current && setEnvoi('ferme'), 700)
+    window.setTimeout(() => vivant.current && onClose(), 1050)
+  }
+
+  const bouton =
+    etape.k === 'lecture' ? (
+      <Btn disabled>
+        <span className="h-4 w-4 rounded-full border-2 border-current border-t-transparent motion-safe:animate-spin" aria-hidden="true" />
+        Lecture du lien…
+      </Btn>
+    ) : lu ? (
+      <Btn disabled={!n || envoi === 'envoi'} onClick={() => void ajouter()}>
+        {envoi === 'fait' || envoi === 'ferme' ? (
+          <>
+            <Check size={19} strokeWidth={3} className="anim-pop" aria-hidden="true" /> Dans ta wishlist
+          </>
+        ) : envoi === 'envoi' ? (
+          'Ajout…'
+        ) : courses ? (
+          n ? `Ajouter ${n} article${n > 1 ? 's' : ''} aux courses` : 'Coche au moins un article'
+        ) : n > 1 ? (
+          `Ajouter ${n} cadeaux à ma wishlist`
+        ) : (
+          'Ajouter à ma wishlist'
+        )}
+      </Btn>
+    ) : (
+      <Btn disabled={!lien} onClick={() => void lire()}>
+        Lire le lien
+      </Btn>
+    )
+
+  return (
+    <Sheet title="Depuis un lien" onClose={onClose} tall ferme={envoi === 'ferme'} footer={bouton} sansFilet>
+      <div className="pb-2">
+        <label htmlFor="lien-a-lire" className="sr-only">
+          Le lien
+        </label>
+        <div className="flex min-h-12 items-center gap-2 rounded-2xl border border-trait bg-carte px-3 focus-within:border-teinte focus-within:ring-2 focus-within:ring-teinte/20">
+          <Link2 size={18} className="shrink-0 text-brume" aria-hidden="true" />
+          <input
+            id="lien-a-lire"
+            ref={champ}
+            inputMode="url"
+            autoCapitalize="none"
+            autoCorrect="off"
+            enterKeyHint="go"
+            value={texte}
+            onChange={(e) => {
+              setTexte(e.target.value)
+              if (etape.k !== 'lecture' && etape.k !== 'saisie') setEtape({ k: 'saisie' })
+            }}
+            onPaste={(e) => {
+              const t = e.clipboardData.getData('text')
+              if (lienDans(t)) window.setTimeout(() => void lire(t), 30)
+            }}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault()
+                void lire()
+              }
+            }}
+            maxLength={2000}
+            placeholder="Colle le lien ici"
+            className="min-w-0 flex-1 bg-transparent py-3 text-corps outline-none"
+          />
+          {texte ? (
+            <button type="button" aria-label="Effacer le lien" className="presse grid h-10 w-10 shrink-0 place-items-center text-brume" onClick={() => (setTexte(''), setEtape({ k: 'saisie' }), demande.current++, champ.current?.focus())}>
+              <X size={19} />
+            </button>
+          ) : (
+            <button type="button" className="presse min-h-9 shrink-0 rounded-xl bg-teinte-doux px-2.5 text-note font-bold text-teinte-fonce" onClick={() => void coller()}>
+              Coller
+            </button>
+          )}
+        </div>
+
+        {etape.k === 'saisie' && (
+          <div className="anim-fondu mt-4 px-1">
+            <p className="text-sous text-brume">
+              {pour === 'courses' ? 'Une recette ou une vidéo de cuisine : je trouve les ingrédients. Un produit : il part dans ta wishlist.' : 'Un produit : son nom, son prix et sa photo. Une recette : ses ingrédients pour les courses.'}
+            </p>
+            <div className="mt-3 flex flex-wrap gap-1.5" aria-label="Ça marche avec">
+              {['TikTok', 'Instagram', 'YouTube', 'Sites de recettes', 'Boutiques'].map((s) => (
+                <span key={s} className="rounded-full bg-neutre px-2.5 py-1 text-note font-semibold text-encre/80">
+                  {s}
+                </span>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {etape.k === 'lecture' && (
+          <div className="anim-fondu mt-4" role="status" aria-live="polite">
+            <div className="flex gap-3 rounded-[20px] bg-carte p-3 shadow-carte">
+              <span className="lien-scintille h-16 w-16 shrink-0 rounded-[14px]" aria-hidden="true" />
+              <span className="flex min-w-0 flex-1 flex-col justify-center gap-2" aria-hidden="true">
+                <span className="lien-scintille h-3.5 w-4/5 rounded-full" />
+                <span className="lien-scintille h-3 w-2/5 rounded-full" />
+              </span>
+            </div>
+            <p key={mot} className="anim-fondu mt-3 flex items-center justify-center gap-2 text-sous font-semibold text-brume">
+              <Sparkles size={16} className="text-teinte" aria-hidden="true" />
+              {ATTENTE[mot]}
+            </p>
+          </div>
+        )}
+
+        {etape.k === 'souci' && (
+          <div key={secousse} className="secoue mt-4 rounded-[18px] bg-peche-doux px-4 py-3" role="alert">
+            <p className="text-sous font-semibold text-peche-fonce">{MOTS_SOUCI[etape.s]}</p>
+            {etape.s !== 'lien' && lien && (
+              <button type="button" onClick={() => void lire()} className="presse mt-1 min-h-9 text-note font-bold text-peche-fonce underline underline-offset-2">
+                Réessayer
+              </button>
+            )}
+          </div>
+        )}
+
+        {lu && (
+          <div className="anim-entre mt-4">
+            {/* d'où ça vient : la vignette, le nom, le site */}
+            <div className="flex items-center gap-3 rounded-[20px] bg-carte p-3 shadow-carte">
+              {lu.image ? (
+                <img src={lu.image} alt="" className="h-16 w-16 shrink-0 rounded-[14px] bg-doux object-cover" />
+              ) : (
+                <span className="grid h-16 w-16 shrink-0 place-items-center rounded-[14px] bg-doux text-brume" aria-hidden="true">
+                  <Link2 size={24} />
+                </span>
+              )}
+              <span className="min-w-0 flex-1">
+                <span className="line-clamp-2 block text-sous font-extrabold leading-snug">{lu.titre || nomDuSite(lu.site)}</span>
+                <a href={lu.lien} target="_blank" rel="noopener noreferrer" className="mt-0.5 inline-flex min-h-8 items-center gap-1 text-note font-semibold text-teinte-fonce">
+                  {nomDuSite(lu.site)} <ExternalLink size={13} aria-hidden="true" />
+                </a>
+              </span>
+            </div>
+
+            {lu.devine && (
+              <p className="mt-3 rounded-[16px] bg-creme px-3.5 py-2.5 text-note text-[#7A5A1E]">
+                La vidéo ne donne pas la liste : voici les ingrédients habituels de ce plat. Vérifie avant d’ajouter.
+              </p>
+            )}
+
+            <div className="mb-2 mt-5 flex items-baseline justify-between px-1">
+              <h3 className="text-note font-bold text-brume">
+                {courses ? `${total} ingrédient${total > 1 ? 's' : ''}` : total > 1 ? `${total} cadeaux` : 'Le cadeau'}
+              </h3>
+              {total > 1 && (
+                <button type="button" onClick={() => (select(), setChoisis(n === total ? new Set() : new Set(Array.from({ length: total }, (_, i) => i))))} className="presse min-h-9 px-1 text-note font-bold text-teinte-fonce">
+                  {n === total ? 'Tout décocher' : 'Tout cocher'}
+                </button>
+              )}
+            </div>
+            <ul className="cascade rounded-[20px] bg-carte py-1.5 shadow-carte">
+              {courses
+                ? articles.map((a, i) => {
+                    const pris = choisis.has(i)
+                    const deja = dejaDansLaListe(a.nom)
+                    return (
+                      <li key={`${a.nom}-${i}`}>
+                        <button type="button" role="checkbox" aria-checked={pris} onClick={() => basculer(i)} className="presse-ligne flex min-h-[54px] w-full items-center gap-3 px-3 text-left">
+                          <IconeArticle nom={a.nom} taille={30} className={`shrink-0 transition-opacity duration-200 ${pris ? '' : 'opacity-45'}`} />
+                          <span className="min-w-0 flex-1">
+                            <span className={`block truncate text-corps font-semibold transition-colors duration-200 ${pris ? 'text-encre' : 'text-brume'}`}>{a.nom}</span>
+                            {deja && <span className="block text-legende text-brume">Déjà dans ta liste</span>}
+                          </span>
+                          {a.qte && <span className={`shrink-0 rounded-full bg-doux px-2.5 py-1 text-note font-bold tabular-nums transition-opacity duration-200 ${pris ? 'text-encre' : 'text-brume opacity-70'}`}>{a.qte}</span>}
+                          <Coche pris={pris} />
+                        </button>
+                      </li>
+                    )
+                  })
+                : lu.cadeaux.map((c, i) => {
+                    const pris = choisis.has(i)
+                    return (
+                      <li key={`${c.nom}-${i}`}>
+                        <button type="button" role="checkbox" aria-checked={pris} onClick={() => basculer(i)} className="presse-ligne flex min-h-[54px] w-full items-center gap-3 px-3 text-left">
+                          <span className="min-w-0 flex-1">
+                            <span className={`line-clamp-2 block text-corps font-semibold transition-colors duration-200 ${pris ? 'text-encre' : 'text-brume'}`}>{c.nom}</span>
+                          </span>
+                          {c.prix && <span className="shrink-0 rounded-full bg-doux px-2.5 py-1 text-note font-bold tabular-nums">{c.prix}</span>}
+                          <Coche pris={pris} />
+                        </button>
+                      </li>
+                    )
+                  })}
+            </ul>
+
+            {!courses && (
+              <div className="mt-5">
+                <h3 className="mb-2 px-1 text-note font-bold text-brume">Dans ma wishlist</h3>
+                <div className="flex flex-wrap gap-2" role="group" aria-label="Pour quelle occasion">
+                  {OCCASIONS.map((o) => (
+                    <button
+                      key={o.key}
+                      type="button"
+                      aria-pressed={occasion === o.key}
+                      onClick={() => (select(), setOccasion(o.key))}
+                      className={`presse btn-fondu min-h-11 rounded-full px-4 text-sous font-bold ${occasion === o.key ? 'bg-teinte text-white' : 'bg-neutre text-encre'}`}
+                    >
+                      {o.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+    </Sheet>
+  )
+}
+
+/** La coche d'une ligne : un rond qui se remplit d'un petit bond. */
+function Coche({ pris }: { pris: boolean }) {
+  return (
+    <span
+      className={`grid h-[26px] w-[26px] shrink-0 place-items-center rounded-full transition-[background-color,box-shadow] duration-200 ${pris ? 'bg-teinte text-white' : 'bg-transparent text-transparent shadow-[inset_0_0_0_2px_#CFCBDA]'}`}
+      aria-hidden="true"
+    >
+      <Check key={String(pris)} size={15} strokeWidth={3.2} className={pris ? 'coche-saut' : ''} />
+    </span>
+  )
+}

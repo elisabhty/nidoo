@@ -1,4 +1,5 @@
 import { enviesVisibles, type Envies } from './envies'
+import { etatNuit, gardesDe, nuitDerniere, type Nuits, type Reveil } from './nuits'
 import { activerCompagnon, prixCompagnon } from './collectionCompagnons'
 import { SPECIES } from './data'
 import { folderAsset } from './folderMedia'
@@ -20,7 +21,7 @@ import { challenge, nextReward, WEEKLY, weekIndex, weekKey, weekStart, type Week
 // Mode démo : toute la maison vit sur l'appareil, avec des proches fictifs
 // qui répondent aux attentions. Même contrat que le backend Supabase.
 
-type Raw = { envies?: Envies } & Omit<FamilyState, 'me' | 'weekly' | 'houseSince' | 'mot' | 'flags' | 'advent' | 'positions' | 'endroits' | 'endroitsPartages'> & { houseSince?: Record<string, string>; advent?: AdventDoor[] }
+type Raw = { envies?: Envies; nuits?: Nuits } & Omit<FamilyState, 'me' | 'weekly' | 'houseSince' | 'mot' | 'flags' | 'advent' | 'positions' | 'endroits' | 'endroitsPartages'> & { houseSince?: Record<string, string>; advent?: AdventDoor[] }
   & { positions?: (Position & { il?: number })[]; endroits?: Endroit[]; numerosDemo?: boolean }
   & { caches?: Record<string, Cache>; motDemo?: MotDemo } & { dossiersDemo?: boolean; enfantsDemo?: boolean; commentairesDemo?: boolean; weeklyClaims?: Record<string, string>; aventDemo?: number }
   & { jeuxDemo?: boolean; decks?: Record<string, { deck: number[]; pending: number | null }> }
@@ -746,6 +747,103 @@ export function createLocalBackend(): Backend {
         f.envies!.reservations.push({ wish_id: id, family_id: fid, member_id: memberId })
       } else f.envies!.reservations = f.envies!.reservations.filter(r => r.wish_id !== id || r.member_id !== memberId)
       save()
+    },
+
+    // L'aperçu d'un lien du Fil, en démo : une vidéo TikTok d'exemple (le vrai travail est fait par lire-lien)
+    async apercuLien(url) {
+      await new Promise((ok) => setTimeout(ok, 900))
+      if (/ikea|amazon|fnac|lego|decathlon|darty|boulanger|cultura|zara|etsy|shop|boutique|produit|product/i.test(url))
+        return { titre: 'Veilleuse lapin en bois - Boutique', auteur: '', image: './art/picto-cadeau.webp', lien: url }
+      if (!/(^|\.)tiktok\.com$/.test(new URL(url).hostname)) throw new Error('page')
+      return { titre: 'Pâtes crémeuses au citron, prêtes en 10 minutes 🍋', auteur: '@cuisine.maison', image: './art/picto-repas.webp', lien: url }
+    },
+
+    // Depuis un lien, en démo : une recette ou un cadeau d'exemple, selon le lien (le vrai travail est fait par la
+    // fonction lire-lien, avec le serveur)
+    async lireLien(url, pour) {
+      let u: URL
+      try {
+        u = new URL(url)
+      } catch {
+        throw new Error('lien')
+      }
+      await new Promise((ok) => setTimeout(ok, 1600))
+      const site = u.hostname.replace(/^www\./, '')
+      const boutique = /ikea|amazon|fnac|lego|decathlon|darty|boulanger|cultura|zara|etsy|shop|boutique|produit|product/i.test(url)
+      if (pour === 'wishlist' || boutique)
+        return { pour: 'wishlist', titre: 'Veilleuse lapin en bois', site, lien: u.href, image: './art/picto-cadeau.webp', articles: [], cadeaux: [{ nom: 'Veilleuse lapin en bois', prix: '34,90 €' }], via: 'ia' }
+      return {
+        pour: 'courses',
+        titre: 'Pâtes crémeuses au citron',
+        site,
+        lien: u.href,
+        image: './art/picto-repas.webp',
+        articles: [
+          { nom: 'Spaghetti', qte: '400 g' },
+          { nom: 'Citron', qte: '2' },
+          { nom: 'Parmesan', qte: '80 g' },
+          { nom: 'Crème fraîche', qte: '20 cl' },
+          { nom: 'Ail', qte: '2 gousses' },
+          { nom: 'Basilic', qte: '1 botte' },
+          { nom: 'Huile d’olive', qte: '2 c. à soupe' },
+          { nom: 'Lait', qte: '' },
+        ],
+        cadeaux: [],
+        via: 'ia',
+      }
+    },
+
+    // Les nuits du bébé : sur l'appareil. À la première nuit réglée, la démo raconte la nuit dernière (et le début de
+    // celle-ci), comme si les deux parents l'avaient notée.
+    async nuits(fid) {
+      const f = fam(fid)
+      const n = f.nuits ?? { reglages: [], reveils: [] }
+      return { reglages: n.reglages.map((r) => ({ ...r, parents: [...r.parents] })), reveils: n.reveils.map((r) => ({ ...r })) }
+    },
+    async reglerNuits(fid, r) {
+      const f = fam(fid)
+      const bebe = f.members.find((m) => m.id === r.bebe_id && m.user_id === null)
+      const parents = r.parents.filter((p) => f.members.some((m) => m.id === p && m.user_id))
+      if (!bebe || parents.length !== 2 || parents[0] === parents[1] || !parents.includes(r.premier)) throw new Error('Non autorisé')
+      f.nuits ??= { reglages: [], reveils: [] }
+      const premiere = !f.nuits.reglages.some((x) => x.bebe_id === r.bebe_id)
+      f.nuits.reglages = [...f.nuits.reglages.filter((x) => x.bebe_id !== r.bebe_id), { ...r, family_id: fid }]
+      if (premiere) {
+        const now = new Date()
+        const repas = r.repas === 'biberon' ? 'biberon' : 'tetee'
+        const note = (at: Date, member_id: string, kind: Reveil['kind'], cote: Reveil['cote'] = null) => {
+          if (at < now) f.nuits!.reveils.push({ id: uid(), family_id: fid, bebe_id: r.bebe_id, member_id, kind, cote: kind === 'tetee' ? cote : null, at: at.toISOString() })
+        }
+        const apres = (d: Date, min: number) => new Date(d.getTime() + min * 60000)
+        const hier = gardesDe(r, nuitDerniere(r, now))
+        note(apres(hier.debut, 100), hier.premier, repas, 'g')
+        note(apres(hier.debut, 108), hier.premier, 'couche')
+        note(apres(hier.releve, 70), hier.second, repas, 'd')
+        note(apres(hier.releve, 84), hier.second, 'calin')
+        const ce = etatNuit(r, now)
+        if (ce.enCours) {
+          note(apres(ce.debut, 80), ce.premier, repas, 'g')
+          note(apres(ce.debut, 88), ce.premier, 'couche')
+        }
+      }
+      save()
+    },
+    async noterReveil(fid, r) {
+      const f = fam(fid)
+      if (r.member_id !== myId(f) || !f.members.some((m) => m.id === r.bebe_id && m.user_id === null)) throw new Error('Non autorisé')
+      f.nuits ??= { reglages: [], reveils: [] }
+      if (!f.nuits.reveils.some((x) => x.id === r.id)) f.nuits.reveils.push({ ...r, family_id: fid })
+      save()
+    },
+    async retirerReveil(fid, id) {
+      const f = fam(fid)
+      const r = f.nuits?.reveils.find((x) => x.id === id)
+      if (!r || r.member_id !== myId(f)) throw new Error('Non autorisé')
+      f.nuits!.reveils = f.nuits!.reveils.filter((x) => x.id !== id)
+      save()
+    },
+    ecouterNuits() {
+      return () => undefined
     },
 
     async start() {

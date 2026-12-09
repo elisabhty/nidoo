@@ -7,6 +7,8 @@ import { anniversaireDe } from '../lib/naissance'
 import { blobToDataUrl, compressImage, errorText, joursAvantDate, nextOccurrence } from '../lib/util'
 import { petille } from '../lib/fete'
 import { tap, success } from '../lib/haptic'
+import { photoDuLien } from './importerLien'
+import { useApercu } from './CarteLienFil'
 
 export function ListesEnvies({ ouvrirAjout, fermerAjout }: { ouvrirAjout: boolean; fermerAjout: () => void }) {
   const { state, api, toast } = useHome()
@@ -73,7 +75,7 @@ export function ListesEnvies({ ouvrirAjout, fermerAjout }: { ouvrirAjout: boolea
   const wishes = (data?.wishes ?? []).filter(w => w.owner_id === owner.id && w.occasion === occasion).sort((a,b) => Number(a.received)-Number(b.received) || Number(b.favorite)-Number(a.favorite) || b.created_at.localeCompare(a.created_at))
   const selectOwner = (id: string) => { tap(); setOwnerId(id) }
   const selectOccasion = (id: string) => { tap(); setOccasion(id) }
-  const title = owner.id === me ? 'Mes envies' : 'Les envies de ' + owner.display_name
+  const title = owner.id === me ? 'Ma wishlist' : 'La wishlist de ' + owner.display_name
   return <div className="mx-4 pb-5">
     <div className="nidoo-pills no-bar -mx-1 flex gap-2 overflow-x-auto px-1 pb-2 pt-1" aria-label="Occasions">
       {[...OCCASIONS.map(o => o.key), ...customs].map(o => <button key={o} aria-pressed={occasion === o} onClick={() => selectOccasion(o)} className={`presse min-h-11 shrink-0 whitespace-nowrap rounded-full px-3 text-note font-semibold ${occasion === o ? 'bg-teinte text-white' : 'bg-carte text-encre shadow-carte'}`}>{labelOccasion(o)}</button>)}
@@ -83,7 +85,7 @@ export function ListesEnvies({ ouvrirAjout, fermerAjout }: { ouvrirAjout: boolea
       <div className="min-w-0 flex-1">
         <h2 className="font-rond text-titre2 font-extrabold">{occasion === 'noel' ? 'Sous le sapin' : occasion === 'anniversaire' ? 'Jour de fête' : theme.label}</h2>
         {date && <p className="mt-1 text-sous font-semibold tabular-nums">{date.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}{days !== null && days >= 0 ? (days === 0 ? ' · C’est aujourd’hui !' : ' · J-' + days) : ''}</p>}
-        {!date && <p className="mt-1 text-sous">{occasion === 'anniversaire' ? 'La date vient de l’agenda familial' : 'De petites envies à partager'}</p>}
+        {!date && <p className="mt-1 text-sous">{occasion === 'anniversaire' ? 'La date vient de l’agenda familial' : 'Des idées cadeaux à partager'}</p>}
       </div>
       <Art name={theme.art} size={84} className="anim-pop shrink-0"/>
     </div>
@@ -97,13 +99,13 @@ export function ListesEnvies({ ouvrirAjout, fermerAjout }: { ouvrirAjout: boolea
       <h3 className="font-rond text-titre2">{title}</h3>
       <span className="shrink-0 text-legende font-medium tabular-nums text-brume">{data ? wishes.length + (wishes.length > 1 ? ' idées' : ' idée') : ''}</span>
     </div>
-    {error && <div className="groupe p-4 text-sous text-brume" role="alert">Impossible de charger les envies.<button className="ml-2 font-bold text-teinte" onClick={() => void reload()}>Réessayer</button></div>}
-    {!data && !error && <div role="status" aria-label="Chargement des envies" className="space-y-2">{[0,1].map(n=><div key={n} className="groupe flex items-center gap-3 p-4 shadow-carte" aria-hidden="true"><div className="h-[66px] w-[66px] shrink-0 animate-pulse rounded-2xl bg-teinte-doux motion-reduce:animate-none"/><div className="flex-1 space-y-3"><div className="h-4 w-3/4 animate-pulse rounded-full bg-teinte-doux motion-reduce:animate-none"/><div className="h-3 w-1/3 animate-pulse rounded-full bg-doux motion-reduce:animate-none"/></div></div>)}</div>}
+    {error && <div className="groupe p-4 text-sous text-brume" role="alert">Impossible de charger la wishlist.<button className="ml-2 font-bold text-teinte" onClick={() => void reload()}>Réessayer</button></div>}
+    {!data && !error && <div role="status" aria-label="Chargement de la wishlist" className="space-y-2">{[0,1].map(n=><div key={n} className="groupe flex items-center gap-3 p-4 shadow-carte" aria-hidden="true"><div className="h-[66px] w-[66px] shrink-0 animate-pulse rounded-2xl bg-teinte-doux motion-reduce:animate-none"/><div className="flex-1 space-y-3"><div className="h-4 w-3/4 animate-pulse rounded-full bg-teinte-doux motion-reduce:animate-none"/><div className="h-3 w-1/3 animate-pulse rounded-full bg-doux motion-reduce:animate-none"/></div></div>)}</div>}
     {data && wishes.length === 0 && <div className="groupe flex flex-col items-center px-6 py-6 text-center shadow-carte">
       <Art name="picto-cadeau" size={70} className="anim-pop"/>
-      <h4 className="mt-2 font-rond text-titre2">Pas encore d’envie</h4>
+      <h4 className="mt-2 font-rond text-titre2">Rien dans la wishlist pour l’instant</h4>
       <p className="mt-1 text-sous text-brume">{editable ? 'Une petite idée suffit pour commencer.' : 'Les prochaines idées apparaîtront ici.'}</p>
-      {editable && <Btn className="mt-4" onClick={() => setAdding(true)}><Plus size={18}/> Ajouter ma première envie</Btn>}
+      {editable && <Btn className="mt-4" onClick={() => setAdding(true)}><Plus size={18}/> Commencer ma wishlist</Btn>}
     </div>}
     <div key={owner.id + occasion} className="space-y-2">
       {wishes.map((w, index) => {
@@ -111,7 +113,7 @@ export function ListesEnvies({ ouvrirAjout, fermerAjout }: { ouvrirAjout: boolea
         const mine = reservation?.member_id === me
         return <article key={w.id} className="groupe agenda-entre p-4 shadow-carte" style={{ animationDelay: Math.min(index * 40, 220) + 'ms' }}>
           <div className="flex items-start gap-3">
-            <VignetteEnvie key={w.photo ?? "vide"} photo={w.photo}/>
+            {w.photo || !lienEnvie(w.link) ? <VignetteEnvie key={w.photo ?? "vide"} photo={w.photo}/> : <VignetteDuLien url={lienEnvie(w.link)!}/>}
             <div className="min-w-0 flex-1">
               <p title={w.title} className={`line-clamp-2 break-words text-sous font-semibold leading-snug ${w.received ? 'text-brume line-through' : ''}`}>{w.title}</p>
               {w.price && <p className="text-legende font-medium tabular-nums text-brume">{w.price}</p>}
@@ -130,7 +132,7 @@ export function ListesEnvies({ ouvrirAjout, fermerAjout }: { ouvrirAjout: boolea
         </article>
       })}
     </div>
-    {editable && wishes.length > 0 && <Btn kind="teinte" className="mt-3" onClick={() => setAdding(true)}><Plus size={18}/> Ajouter une envie</Btn>}
+    {editable && wishes.length > 0 && <Btn kind="teinte" className="mt-3" onClick={() => setAdding(true)}><Plus size={18}/> Ajouter à ma wishlist</Btn>}
     <p className="mt-4 flex items-center justify-center gap-1.5 text-center text-note text-brume"><Gift size={15} className="shrink-0"/> Les réservations restent secrètes pour le destinataire.</p>
     {custom && <Sheet title="Nouvelle occasion" onClose={() => setCustom(false)}>
       <form className="space-y-4 px-4 pb-5" onSubmit={e => { e.preventDefault(); const id = occasionPersonnalisee(customTitle); if (!customTitle.trim()) return; setExtra(v => [...new Set([...v,id])]); setOccasion(id); setCustom(false); if (editable) setAdding(true) }}>
@@ -143,14 +145,14 @@ export function ListesEnvies({ ouvrirAjout, fermerAjout }: { ouvrirAjout: boolea
       const ok = await change(async () => {
         if (editing) await api.modifierEnvie(fid, editing.id, {title:wish.title,price:wish.price,link:wish.link,photo:wish.photo,favorite:wish.favorite})
         else addedId = await api.ajouterEnvie(fid, wish)
-      }, editing ? 'Envie modifiée' : undefined)
+      }, editing ? 'Modifié' : undefined)
       if (ok) {
         setOccasion(wish.occasion); setAdding(false); setEditing(null)
-        if (addedId) toast('Envie ajoutée à ' + labelOccasion(wish.occasion), 'ok', {label:'Annuler',run:()=>{void change(()=>api.retirerEnvie(fid,addedId),'Ajout annulé')}})
+        if (addedId) toast('Ajouté à ta wishlist ' + labelOccasion(wish.occasion), 'ok', {label:'Annuler',run:()=>{void change(()=>api.retirerEnvie(fid,addedId),'Ajout annulé')}})
       }
     }}/>}
-    {deleting && <Sheet title="Retirer cette envie ?" onClose={() => setDeleting(null)}>
-      <div className="space-y-3 px-4 pb-5"><p className="text-sous text-brume">{deleting.title}</p><Btn disabled={busy} onClick={() => void change(() => api.retirerEnvie(fid,deleting.id),'Envie retirée').then(ok => {if(ok)setDeleting(null)})}>Retirer</Btn><Btn kind="gris" onClick={() => setDeleting(null)}>Annuler</Btn></div>
+    {deleting && <Sheet title="Retirer de la wishlist ?" onClose={() => setDeleting(null)}>
+      <div className="space-y-3 px-4 pb-5"><p className="text-sous text-brume">{deleting.title}</p><Btn disabled={busy} onClick={() => void change(() => api.retirerEnvie(fid,deleting.id),'Retiré de la wishlist').then(ok => {if(ok)setDeleting(null)})}>Retirer</Btn><Btn kind="gris" onClick={() => setDeleting(null)}>Annuler</Btn></div>
     </Sheet>}
   </div>
 }
@@ -178,6 +180,18 @@ function VignetteEnvie({ photo }: { photo: string | null }) {
   </div>
 }
 
+/** Un cadeau sans photo mais avec un lien : l'image de la page (Elisa, 9 déc. : « pareil, on n'a pas d'aperçu »). */
+function VignetteDuLien({ url }: { url: string }) {
+  const ici = useRef<HTMLDivElement>(null)
+  const apercu = useApercu(url, true, ici)
+  return <div ref={ici} className="shrink-0"><VignetteEnvie key={apercu?.image ?? 'vide'} photo={apercu?.image ?? null}/></div>
+}
+
+/** Le site d'un lien, lisible : « ikea.com ». */
+const hoteDe = (url: string) => { try { return new URL(url).hostname.replace(/^www\./, '') } catch { return '' } }
+/** Un titre de page sans le nom du site au bout (« KALLAX Étagère, blanc - IKEA » → « KALLAX Étagère, blanc »). */
+const sansSite = (t: string) => t.replace(/\s+[-–—|·:]\s+[^-–—|·:]{2,30}$/, '').trim() || t
+
 function EnvieSheet({ initial, ownerId, occasion, autresOccasions, wishes, busy, onClose, onRemove, onSave }: { initial: Envie | null; ownerId: string; occasion: string; autresOccasions: string[]; wishes: Envie[]; busy: boolean; onClose: () => void; onRemove?: () => void; onSave: (wish: NouvelleEnvie) => void }) {
   const [title, setTitle] = useState(initial?.title ?? '')
   const [price, setPrice] = useState(initial?.price ?? '')
@@ -188,6 +202,19 @@ function EnvieSheet({ initial, ownerId, occasion, autresOccasions, wishes, busy,
   const [loadingPhoto, setLoadingPhoto] = useState(false)
   const [error, setError] = useState('')
   const [lienTouche, setLienTouche] = useState(false)
+  // un lien collé (Elisa, 9 déc. : « Depuis un lien ») : la page est lue, et ce qui est vide se remplit tout seul —
+  // le nom, le prix, la photo ; ce qu'on a déjà écrit n'est jamais remplacé
+  const { api } = useHome()
+  const [lecture, setLecture] = useState(false)
+  const [remplis, setRemplis] = useState<string[]>([])
+  const ajouterRemplis = (x: string[]) => { if (x.length) (setRemplis((r) => [...new Set([...r, ...x])]), setRempli((n) => n + 1)) }
+  // ce que l'aperçu a mis : la lecture complète (plus lente) peut le remplacer par mieux
+  const auto = useRef({ titre: '' })
+  const carteLien = useRef<HTMLAnchorElement>(null)
+  const [rempli, setRempli] = useState(0)
+  const luPour = useRef(initial ? lienEnvie(initial.link) : '')
+  const actuel = useRef({ title, price, photo })
+  actuel.current = { title, price, photo }
   const input = useRef<HTMLInputElement>(null)
   const urlInput = useRef<HTMLInputElement>(null)
   const titleInput = useRef<HTMLInputElement>(null)
@@ -199,14 +226,60 @@ function EnvieSheet({ initial, ownerId, occasion, autresOccasions, wishes, busy,
     finally { setLoadingPhoto(false) }
   }
   const url = lienEnvie(link)
-  const suggestion = titreDepuisLienEnvie(link)
+  const nouveau = !!url && url !== (initial ? lienEnvie(initial.link) : '')
+  // l'aperçu du lien (1 à 3 s) : la carte, puis le nom et la photo s'ils sont vides
+  const apercu = useApercu(url ?? '', !!url, carteLien)
+  const suggestion = !lecture && !remplis.length && apercu === null ? titreDepuisLienEnvie(link) : ''
+  useEffect(() => {
+    if (!apercu || !url || !nouveau) return
+    const fait: string[] = []
+    const t = sansSite(apercu.titre).slice(0, 100)
+    if (t && (!actuel.current.title.trim() || actuel.current.title === titreDepuisLienEnvie(url))) (setTitle(t), (auto.current.titre = t), fait.push('le nom'))
+    if (apercu.image && !actuel.current.photo && /^data:image\/jpeg;base64,/.test(apercu.image) && apercu.image.length <= 220000) (setPhoto(apercu.image), fait.push('la photo'))
+    ajouterRemplis(fait)
+  }, [apercu]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!url || url === luPour.current) return
+    let encore = true
+    const t = window.setTimeout(async () => {
+      luPour.current = url
+      setRemplis([])
+      setLecture(true)
+      try {
+        const l = await api.lireLien(url, 'wishlist')
+        if (!encore) return
+        const c = l.cadeaux[0]
+        const remplis: string[] = []
+        if (c) {
+          const nom = actuel.current.title
+          if (!nom.trim() || nom === titreDepuisLienEnvie(url) || (nom === auto.current.titre && nom !== c.nom.slice(0, 100))) (setTitle(c.nom.slice(0, 100)), remplis.push('le nom'))
+          const p = c.prix ? formaterPrixEnvie(c.prix) : null
+          if (!actuel.current.price.trim() && p) (setPrice(p), remplis.push('le prix'))
+          if (!actuel.current.photo && l.image) {
+            const ph = await photoDuLien(l.image)
+            if (!encore) return
+            if (ph && !actuel.current.photo) (setPhoto(ph), remplis.push('la photo'))
+          }
+        }
+        setLecture(false)
+        ajouterRemplis(remplis)
+      } catch {
+        if (encore) setLecture(false)
+      }
+    }, 450)
+    return () => {
+      encore = false
+      window.clearTimeout(t)
+    }
+  }, [url]) // eslint-disable-line react-hooks/exhaustive-deps
+  const dire = (x: string[]) => (x.length > 1 ? `${x.slice(0, -1).join(', ')} et ${x[x.length - 1]}` : x[0])
   const duplicate = !!url && wishes.some(w => w.id !== initial?.id && w.owner_id === ownerId && w.occasion === destination && cleLienEnvie(w.link) === cleLienEnvie(url))
   const field = 'mt-1 min-h-12 w-full rounded-2xl border border-trait bg-carte px-3 py-2.5 text-corps outline-none focus:border-teinte focus:ring-2 focus:ring-teinte/20'
   const formId = 'nouvelle-envie-form'
-  return <Sheet title={initial ? 'Modifier l’envie' : 'Nouvelle envie'} onClose={onClose} footer={<Btn disabled={busy || loadingPhoto} type="submit" form={formId}>{busy ? 'Enregistrement…' : initial ? 'Enregistrer' : 'Ajouter à la liste'}</Btn>}>
+  return <Sheet title={initial ? 'Modifier' : 'Ajouter à ma wishlist'} onClose={onClose} footer={<Btn disabled={busy || loadingPhoto} type="submit" form={formId}>{busy ? 'Enregistrement…' : initial ? 'Enregistrer' : 'Ajouter à la liste'}</Btn>}>
     <form id={formId} noValidate className="space-y-3 px-4 pb-4" onSubmit={e => {
       e.preventDefault(); if (busy || loadingPhoto) return
-      if (!title.trim()) { setError('Ajoute un nom pour cette envie.'); titleInput.current?.focus(); return }
+      if (!title.trim()) { setError('Ajoute un nom pour ce cadeau.'); titleInput.current?.focus(); return }
       if (link.trim() && !url) { setLienTouche(true); urlInput.current?.focus(); return }
       const montant = price === initial?.price ? price : formaterPrixEnvie(price)
       if (montant === null) { setError('Indique un prix positif ou laisse le champ vide.'); return }
@@ -222,13 +295,31 @@ function EnvieSheet({ initial, ownerId, occasion, autresOccasions, wishes, busy,
           <input id="envie-lien" ref={urlInput} inputMode="url" autoCapitalize="none" autoCorrect="off" value={link} onChange={e => {setLink(e.target.value); setLienTouche(false); setError('')}} onBlur={() => {setLienTouche(true); if (url) setLink(url)}} maxLength={2000} placeholder="https://…" className="min-w-0 flex-1 bg-transparent py-3 text-corps outline-none"/>
           {link ? <button type="button" aria-label="Effacer le lien" className="presse grid h-10 w-10 shrink-0 place-items-center text-brume" onClick={() => {setLink(''); setLienTouche(false); urlInput.current?.focus()}}><X size={19}/></button> : <button type="button" className="presse min-h-9 rounded-xl bg-teinte-doux px-2.5 text-note font-bold text-teinte-fonce" onClick={async () => {try {const t=await navigator.clipboard?.readText(); if(t) setLink(t.trim().slice(0,2000)); else urlInput.current?.focus()} catch {urlInput.current?.focus()}}}>Coller</button>}
         </div>
-        {url && <a href={url} target="_blank" rel="noopener noreferrer" className="mt-1 flex min-h-9 items-center justify-between gap-2 px-1 text-note font-semibold text-teinte-fonce"><span className="truncate">{new URL(url).hostname.replace(/^www\./,'')}</span><span className="flex shrink-0 items-center gap-1">Ouvrir <ExternalLink size={14}/></span></a>}
+        {/* l'aperçu du lien (Elisa, 9 déc.) : l'image et le titre de la page ; on touche pour l'ouvrir */}
+        {url && apercu !== null && <a ref={carteLien} key={url} href={url} target="_blank" rel="noopener noreferrer" aria-label={`Ouvrir ${apercu?.titre || hoteDe(url)}`} className="presse anim-fondu mt-2 flex min-h-[72px] items-center gap-3 rounded-2xl bg-carte p-2 pr-3 ring-1 ring-trait">
+          <span className="relative grid h-14 w-14 shrink-0 place-items-center overflow-hidden rounded-xl bg-doux">
+            {apercu === undefined ? <span className="absolute inset-0 animate-pulse bg-teinte-doux motion-reduce:animate-none" aria-hidden="true"/>
+              : apercu.image ? <img src={apercu.image} alt="" className="anim-fondu absolute inset-0 h-full w-full object-cover"/>
+              : <Art name="picto-cadeau" size={38}/>}
+          </span>
+          <span className="min-w-0 flex-1">
+            {apercu === undefined ? <span className="block space-y-2" aria-hidden="true"><span className="block h-3.5 w-4/5 animate-pulse rounded-full bg-teinte-doux motion-reduce:animate-none"/><span className="block h-3 w-1/3 animate-pulse rounded-full bg-teinte-doux motion-reduce:animate-none"/></span>
+              : <><span className="anim-fondu line-clamp-2 text-sous font-semibold leading-snug text-encre [overflow-wrap:anywhere]">{sansSite(apercu.titre) || hoteDe(url)}</span>
+                <span className="block truncate text-legende font-medium text-brume">{hoteDe(url)}</span></>}
+          </span>
+          <ExternalLink size={16} className="shrink-0 text-teinte" aria-hidden="true"/>
+        </a>}
+        {url && apercu === null && <a href={url} target="_blank" rel="noopener noreferrer" className="mt-1 flex min-h-9 items-center justify-between gap-2 px-1 text-note font-semibold text-teinte-fonce"><span className="truncate">{hoteDe(url)}</span><span className="flex shrink-0 items-center gap-1">Ouvrir <ExternalLink size={14}/></span></a>}
+        {(lecture || remplis.length > 0) && <p role="status" className={`anim-fondu mt-1 flex min-h-8 items-center gap-1.5 px-1 text-note font-semibold ${remplis.length ? 'text-vert-fonce' : 'text-brume'}`}>
+          {remplis.length ? <><Check size={15} strokeWidth={3} aria-hidden="true"/>Rempli depuis le lien : {dire(['le nom', 'le prix', 'la photo'].filter((x) => remplis.includes(x)).map((x) => x.replace(/^(le|la) /, '')))}</> : 'Je regarde le lien…'}
+          {lecture && <span className="ml-1 h-3.5 w-3.5 shrink-0 rounded-full border-2 border-current border-t-transparent opacity-70 motion-safe:animate-spin" aria-hidden="true"/>}
+        </p>}
         {lienTouche && link.trim() && !url && <p role="alert" className="mt-1 text-note text-[#B04B73]">Ce lien ne semble pas valide.</p>}
         {duplicate && <p role="status" className="rounded-xl bg-peche-doux px-3 py-2 text-note text-peche-fonce">Ce lien figure déjà dans cette liste.</p>}
       </div>
-      <label className="block text-sous font-semibold">Nom du cadeau<input ref={titleInput} required value={title} onChange={e=>{setTitle(e.target.value);setError('')}} maxLength={100} placeholder="Ex. Un atelier de céramique" className={field}/></label>
+      <label className="block text-sous font-semibold">Nom du cadeau<input key={remplis.includes('le nom') ? `n${rempli}` : 'n'} ref={titleInput} required value={title} onChange={e=>{setTitle(e.target.value);setError('')}} maxLength={100} placeholder="Ex. Un atelier de céramique" className={`${field} ${remplis.includes('le nom') ? 'champ-rempli' : ''}`}/></label>
       {suggestion && suggestion.toLowerCase() !== title.trim().toLowerCase() && <div className="flex items-center justify-between gap-2 rounded-xl bg-teinte-doux px-3 py-2 text-note text-teinte-fonce"><span className="min-w-0 break-words">Suggestion : {suggestion}</span><button type="button" className="presse shrink-0 rounded-lg bg-carte px-2 py-1.5 font-bold" onClick={()=>setTitle(suggestion)}>Utiliser</button></div>}
-      <label className="block text-sous font-semibold">Prix indicatif <span className="font-normal text-brume">(facultatif)</span><input inputMode="decimal" value={price} onChange={e=>{setPrice(e.target.value);setError('')}} onBlur={()=>{const val=formaterPrixEnvie(price);if(val!==null)setPrice(val)}} maxLength={40} placeholder="Ex. 35,00 €" className={field}/></label>
+      <label className="block text-sous font-semibold">Prix indicatif <span className="font-normal text-brume">(facultatif)</span><input key={remplis.includes('le prix') ? `p${rempli}` : 'p'} inputMode="decimal" value={price} onChange={e=>{setPrice(e.target.value);setError('')}} onBlur={()=>{const val=formaterPrixEnvie(price);if(val!==null)setPrice(val)}} maxLength={40} placeholder="Ex. 35,00 €" className={`${field} ${remplis.includes('le prix') ? 'champ-rempli' : ''}`}/></label>
       <div className="flex items-center gap-3 rounded-2xl border border-trait p-2.5">
         <button type="button" aria-label={photo?'Changer la photo':'Ajouter une photo'} disabled={loadingPhoto} onClick={() => input.current?.click()} className="presse relative flex h-[60px] w-[60px] shrink-0 items-center justify-center overflow-hidden rounded-xl bg-remplissage text-teinte">{photo ? <img src={photo} alt="Photo du cadeau" className="h-full w-full object-cover"/> : <Camera size={23}/>}</button>
         <input ref={input} type="file" accept="image/*" className="hidden" onChange={e => {void photoFile(e.target.files?.[0]);e.target.value=''}}/>
@@ -237,7 +328,7 @@ function EnvieSheet({ initial, ownerId, occasion, autresOccasions, wishes, busy,
       </div>
       <button type="button" aria-pressed={favorite} onClick={() => {tap();setFavorite(!favorite)}} className={`presse flex min-h-12 w-full items-center gap-2 rounded-2xl border px-3 text-corps font-semibold ${favorite?'border-[#EBC7D5] bg-[#FCEEF4] text-[#A53F65]':'border-trait bg-carte text-encre'}`}><CoeurEnvie size={22} active={favorite}/> Coup de cœur <span className={`ml-auto flex h-6 w-10 items-center rounded-full p-0.5 ${favorite?'justify-end bg-[#B04B73]':'justify-start bg-remplissage'}`} aria-hidden="true"><span className="h-5 w-5 rounded-full bg-white shadow-sm"/></span></button>
       {error && <p role="alert" className="text-sous text-[#B04B73]">{error}</p>}
-      {onRemove && <button type="button" onClick={onRemove} className="flex min-h-10 w-full items-center justify-center gap-2 text-sous font-bold text-[#B04B73]"><Trash2 size={16}/> Retirer cette envie</button>}
+      {onRemove && <button type="button" onClick={onRemove} className="flex min-h-10 w-full items-center justify-center gap-2 text-sous font-bold text-[#B04B73]"><Trash2 size={16}/> Retirer de la wishlist</button>}
     </form>
   </Sheet>
 }

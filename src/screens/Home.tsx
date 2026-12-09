@@ -1,4 +1,4 @@
-import { CalendarDays, ChevronRight, CircleCheck, MessageCircleHeart, Smile, UserRoundPlus } from 'lucide-react'
+import { CalendarDays, ChevronRight, CircleCheck, MessageCircleHeart, Moon, Smile, UserRoundPlus } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useAvent } from '../components/avent'
 import { DefisDuJour, QuestionSheet } from '../components/defis'
@@ -42,6 +42,7 @@ import { GAMES } from '../lib/jeux'
 import { PARTIES } from '../lib/parties'
 import { useHome } from '../lib/store'
 import { CeSoir } from '../components/ceSoir'
+import { de, estAdulte, estBebe, NuitsSheet, prenomBebe, resumeNuits, useMaintenant, useNuits } from '../components/nuits'
 import type { Drawing, FamEvent, Member } from '../lib/types'
 import { familyLabel, finDe, greeting, isToday, nextOccurrence, season, todayKey } from '../lib/util'
 import { plantOf } from '../lib/data'
@@ -67,6 +68,7 @@ type Open =
   | { k: 'naissance' }
   | { k: 'perso' }
   | { k: 'widgets' }
+  | { k: 'nuits'; bebe: string }
 
 type TuileLieu = {
   k: Exclude<Lieu['k'], 'avent'>
@@ -104,6 +106,8 @@ export default function Home({ go, ouvrirPublication, active = true }: { go: (t:
   const [scrolled, setScrolled] = useState(false)
   const { family, me, members, houseItems } = state
   const others = members.filter((m) => m.id !== me.id)
+  // un bébé dans la maison : ses nuits, à deux (Elisa, 9 déc.)
+  const bebes = members.filter(estBebe)
   const inviter = async () => {
     tap()
     // un code expiré se remplace tout seul avant le partage ; sinon (pas responsable, pas de réseau) : la page Famille
@@ -434,6 +438,7 @@ export default function Home({ go, ouvrirPublication, active = true }: { go: (t:
             <h2 id="home-quotidien" className="mb-2 px-1 font-rond text-titre3">Ton quotidien</h2>
             <div className="maison-pour-toi">
               <CarteDuMoment place="bas" onAction={surMoment} />
+              {!simple && bebes.length > 0 && <LignesNuits bebes={bebes} onOpen={(bebe) => setSheet({ k: 'nuits', bebe })} />}
               <LigneMaison
                 titre="Ton humeur du jour"
                 detail={humeurDuJour ? humeurDuJour.label : 'Partager mon humeur'}
@@ -577,6 +582,7 @@ export default function Home({ go, ouvrirPublication, active = true }: { go: (t:
       {sheet?.k === 'naissance' && <MonAnniversaireSheet onClose={() => setSheet(null)} />}
       {sheet?.k === 'perso' && <PersonnageSheet onClose={() => setSheet(null)} />}
       {sheet?.k === 'widgets' && <WidgetsSheet onClose={() => setSheet(null)} />}
+      {sheet?.k === 'nuits' && <NuitsSheet bebeId={sheet.bebe} onClose={() => setSheet(null)} onInviter={() => (setSheet(null), void inviter())} />}
       {sheet?.k === 'decor' && <DecorPage onClose={() => setSheet(null)} />}
       {!sheet && gone && (
         <GoneSheet
@@ -594,13 +600,46 @@ export default function Home({ go, ouvrirPublication, active = true }: { go: (t:
   )
 }
 
+/** Les nuits de chaque bébé : qui est de garde, ou qui commence ce soir. */
+function LignesNuits({ bebes, onOpen }: { bebes: Member[]; onOpen: (bebe: string) => void }) {
+  const { state } = useHome()
+  const { nuits } = useNuits()
+  const now = useMaintenant()
+  const { me, members } = state
+  if (nuits === null) return null
+  return (
+    <>
+      {bebes.map((b) => {
+        const r = nuits?.reglages.find((x) => x.bebe_id === b.id)
+        // pas encore réglées : on le propose aux adultes, pas aux enfants
+        if (!r && !estAdulte(me)) return null
+        const s = resumeNuits(r, nuits?.reveils ?? [], me, members, now)
+        return (
+          <LigneMaison
+            key={b.id}
+            titre={`Les nuits ${de(prenomBebe(b))}`}
+            detail={s.detail}
+            accent={s.accent}
+            icone={<Moon size={20} strokeWidth={2.2} />}
+            teinte="nuit"
+            noire={s.nuit}
+            onClick={() => onOpen(b.id)}
+          />
+        )
+      })}
+    </>
+  )
+}
+
 function LigneMaison({
-  titre, detail, icone, teinte, onClick, accueil = false, accent = false, sansFleche = false,
+  titre, detail, icone, teinte, onClick, accueil = false, accent = false, sansFleche = false, noire = false,
 }: {
   titre: string
   detail?: string
   icone: ReactNode
-  teinte: 'lavande' | 'peche' | 'menthe' | 'creme'
+  teinte: 'lavande' | 'peche' | 'menthe' | 'creme' | 'nuit'
+  /** la nuit, la pastille passe au bleu nuit (les nuits du bébé) */
+  noire?: boolean
   onClick: () => void
   accueil?: boolean
   /** le sous-texte est ce qu'on peut faire (« Partager mon humeur ») : en violet */
@@ -610,7 +649,7 @@ function LigneMaison({
 }) {
   return (
     <button type="button" onClick={() => (tap(), onClick())} className={`maison-ligne w-full presse ${accueil ? 'maison-ligne-accueil' : ''}`}>
-      <span className={`maison-icone maison-icone-${teinte}`} aria-hidden="true">{icone}</span>
+      <span className={`maison-icone maison-icone-${teinte} ${noire ? 'maison-icone-nuit-noire' : ''}`} aria-hidden="true">{icone}</span>
       <span className="min-w-0 flex-1">
         <span className="block break-words text-sous font-extrabold leading-snug">{titre}</span>
         {detail && <span className={`mt-0.5 line-clamp-2 break-words text-note leading-snug ${accent ? 'font-semibold text-teinte-fonce' : 'text-brume'}`}>{detail}</span>}

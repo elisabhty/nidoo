@@ -3,7 +3,7 @@ import { ActionModifier } from '../components/ActionModifier'
 import { peutModifierEvenement } from '../lib/droits'
 import { ListSuite, useListSuite } from '../components/listNavigation'
 import { ZonesTache, rondDepuisTitre } from '../components/zonesTache'
-import { Cake, BookOpen, Check, ListChecks, ChevronDown, ChevronLeft, ChevronRight, Ellipsis, History, MapPin, Mic, Minus, Pencil, Plus, ShoppingCart, Sparkles, Users, X } from 'lucide-react'
+import { Cake, BookOpen, Check, ListChecks, ChevronDown, ChevronLeft, ChevronRight, Ellipsis, History, Link2, MapPin, Mic, Minus, Pencil, Plus, ShoppingCart, Sparkles, Users, X } from 'lucide-react'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type MutableRefObject, type ReactNode } from 'react'
 import { additionner, AUTRES, cle, completer, comprendre, corrigerArticle, decouperListe, ecrireArticle, estVague, historique, iconeDe, precisions, lireArticle, memeArticle, lireQte, moinsUn, plusUn, pourAllerAvec, qteCourte, qteLisible, RAYONS, rayonDe, retenir, souvent } from '../lib/courses'
 import { LES_RECETTES, occasionProche, recetteDe, recettesAvec, recettesDe, recettesDuMoment, type Recette } from '../lib/recettes'
@@ -11,6 +11,8 @@ import { evenementsAVenir, jourCourt, progressionParEvenement, textePreparatifs,
 import { RecetteSheet, RecettesPage } from '../components/recettes'
 import { MemberStack } from '../components/folder'
 import { IconeArticle } from '../components/iconeArticle'
+import { ImporterLienSheet } from '../components/importerLien'
+import { lienDans } from '../lib/lienImport'
 import { LieuEvt } from '../components/iconeEndroit'
 import { BadgeCompteARebours, EventDetailSheet, EventSheet, EventIcon } from '../components/sheets'
 import { Art, AuDessus, Avatar, Btn, choisir, montrerDans, Nombre, Rond, Screen, Segments, Sheet, Vide, Volet } from '../components/ui'
@@ -859,10 +861,21 @@ function Liste({ kind, actif, raccourci, onEvenement, onModifierEvenement }: { k
     : [...RAYONS, AUTRES]
         .map((r) => ({ r, items: todo.filter((i) => rayonDe(lireArticle(i.title).nom).key === r.key) }))
         .filter((x) => x.items.length)
-  const saisie = !tache && title.trim() ? completer(comprendre(title)) : null
+  // un lien collé n'est pas un article : la rangée « Lire ce lien » le prend en charge
+  const lienTape = !tache && !!title.trim() && !!lienDans(title)
+  const saisie = !tache && title.trim() && !lienTape ? completer(comprendre(title)) : null
   // les recettes : tapées (« bolognaise »), de saison, ou celles qu'on a presque avec ce qu'il y a dans la liste
   const [recette, setRecette] = useState<Recette | null>(null)
   const [toutesRecettes, setToutesRecettes] = useState(false)
+  // « Depuis un lien » (Elisa, 9 déc.) : une recette, une vidéo TikTok ou Instagram → ses ingrédients
+  const [lienImport, setLienImport] = useState<{ url?: string; fermer?: () => void } | null>(null)
+  useEffect(() => {
+    if (!tache && raccourci?.partage) setLienImport(raccourci.partage)
+  }, [raccourci, tache])
+  const fermerLienImport = () => {
+    lienImport?.fermer?.()
+    setLienImport(null)
+  }
   // la notification d'un minuteur touchée : sa recette s'ouvre, sur la préparation
   const [ongletRecette, setOngletRecette] = useState<'ingredients' | 'preparation'>('ingredients')
   useEffect(() => {
@@ -909,7 +922,7 @@ function Liste({ kind, actif, raccourci, onEvenement, onModifierEvenement }: { k
   })()
   // un nom vague tapé (« légumes ») : lesquels ?
   const lesquels = (() => {
-    const p = !tache && title.trim() ? precisions(comprendre(title).nom) : null
+    const p = !tache && title.trim() && !lienDans(title) ? precisions(comprendre(title).nom) : null
     if (!p) return null
     const vues = new Set<string>()
     return p.filter((x) => {
@@ -939,6 +952,11 @@ function Liste({ kind, actif, raccourci, onEvenement, onModifierEvenement }: { k
     setRecette(null)
     setToutesRecettes(false)
     setTitle('')
+  }
+  // les ingrédients d'un lien : ils arrivent l'un après l'autre, quand la feuille est redescendue
+  const ajouterDepuisLien = (articles: { nom: string; qte: string }[]) => {
+    fermerLienImport()
+    articles.slice(0, 30).forEach((a, n) => timers.planifier(() => ajouter(ecrireArticle(a), { exact: true, discret: true }), 320 + n * 140, true))
   }
   // une recette choisie depuis la Maison (« Ce soir, on mange quoi ? ») : ses ingrédients arrivent ici, une seule fois
   // (même si la liste se redessine ou se remonte : la demande est notée comme faite)
@@ -1073,6 +1091,14 @@ function Liste({ kind, actif, raccourci, onEvenement, onModifierEvenement }: { k
       r.onresult = r.onerror = r.onend = null
       try { r.stop() } catch { /* déjà arrêtée */ }
       setDicte(null)
+    }
+    // un lien collé dans le champ (une recette, une vidéo) : on le lit plutôt que d'en faire un article
+    const lienTape = !texte && !tache ? lienDans(brut) : null
+    if (lienTape) {
+      setTitle('')
+      if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
+      setLienImport({ url: lienTape })
+      return
     }
     // plusieurs articles d'un coup (une virgule, ou une liste dictée) : chacun sa ligne
     if (!texte && !tache && (dicte === 'clavier' || /;|,(?!\d)/.test(brut)) && ajouterPlusieurs(brut)) return
@@ -1480,7 +1506,7 @@ function Liste({ kind, actif, raccourci, onEvenement, onModifierEvenement }: { k
           />
           {title.trim() && (tache || dicte !== 'ecoute') && (
             <button type="submit" onPointerDown={garderLeClavier} className="presse anim-pop min-h-10 shrink-0 rounded-full bg-teinte px-3 text-sous font-semibold text-white">
-              Ajouter
+              {lienTape ? 'Lire' : 'Ajouter'}
             </button>
           )}
           {/* dicter sa liste (la revue des courses, 30 nov.) */}
@@ -1528,6 +1554,16 @@ function Liste({ kind, actif, raccourci, onEvenement, onModifierEvenement }: { k
             </div>
           </div>
         )}
+        {!tache && lienDans(title) && (
+          <button type="button" onPointerDown={garderLeClavier} onClick={() => { select(); const u = lienDans(title); setTitle(''); if (document.activeElement instanceof HTMLElement) document.activeElement.blur(); setLienImport({ url: u ?? undefined }) }} className="presse anim-entre mt-3 flex w-full items-center gap-3 rounded-[18px] bg-[#E6F3F1] p-2.5 pr-3 text-left">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px] bg-carte text-[#2E7D73] shadow-carte" aria-hidden="true"><Link2 size={21} strokeWidth={2.3} /></span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-sous font-bold text-encre">Lire ce lien</span>
+              <span className="block text-note text-[#2B6B63]">Je trouve les ingrédients de la recette ou de la vidéo</span>
+            </span>
+            <ChevronRight size={18} className="shrink-0 text-[#2B6B63]" />
+          </button>
+        )}
         {recetteTapee && (
           <button type="button" onPointerDown={garderLeClavier} onClick={() => (select(), setRecette(recetteTapee))} className="presse anim-entre mt-3 flex w-full items-center gap-3 rounded-[18px] bg-peche-doux p-2.5 pr-3 text-left">
             <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px] bg-carte text-[24px] shadow-carte" aria-hidden="true">{recetteTapee.emoji}</span>
@@ -1546,18 +1582,20 @@ function Liste({ kind, actif, raccourci, onEvenement, onModifierEvenement }: { k
           <Volet ouvert={!title.trim()} deborde={14}>
             <div className="pt-3">
               {/* trois tuiles égales : les suggestions (s'ouvrent dessous), l'historique, les recettes (Elisa, 30 nov.) */}
-              <div className="grid grid-cols-3 gap-2">
+              <div className="grid grid-cols-4 gap-1.5">
                 {[
                   { k: 'sugg', couleur: 'text-[#B9770E]', label: 'Suggestions', icone: <Sparkles size={19} strokeWidth={2.3} />, actif: suggestionsOuvertes, go: () => setSuggestionsOuvertes((on) => !on) },
                   { k: 'histo', couleur: 'text-[#2F6FB5]', label: 'Historique', icone: <History size={19} strokeWidth={2.3} />, actif: false, go: () => setHisto('recents') },
                   { k: 'rec', couleur: 'text-[#D9603A]', label: 'Recettes', icone: <BookOpen size={19} strokeWidth={2.3} />, actif: false, go: () => setToutesRecettes(true) },
+                  // une recette, une vidéo TikTok ou Instagram : ses ingrédients (Elisa, 9 déc.)
+                  { k: 'lien', couleur: 'text-[#2E7D73]', label: 'Un lien', icone: <Link2 size={19} strokeWidth={2.3} />, actif: false, go: () => setLienImport({}) },
                 ].map((t) => (
                   <button
                     key={t.k}
                     type="button"
                     onClick={() => (select(), t.go())}
                     {...(t.k === 'sugg' ? { 'aria-expanded': suggestionsOuvertes, 'aria-controls': 'course-suggestions' } : {})}
-                    className={`presse flex min-h-[60px] flex-col items-center justify-center gap-1 rounded-[14px] text-note font-semibold transition-colors duration-200 ${t.actif ? 'bg-teinte text-white' : 'bg-neutre text-encre'}`}
+                    className={`presse flex min-h-[60px] min-w-0 flex-col items-center justify-center gap-1 rounded-[14px] px-0.5 text-center text-[13px] font-semibold leading-tight tracking-[-0.01em] transition-colors duration-200 ${t.actif ? 'bg-teinte text-white' : 'bg-neutre text-encre'}`}
                   >
                     <span className={t.actif ? '' : t.couleur}>{t.icone}</span>
                     {t.label}
@@ -2044,6 +2082,7 @@ function Liste({ kind, actif, raccourci, onEvenement, onModifierEvenement }: { k
             />
           </div>
         )}
+        {actif && lienImport && <ImporterLienSheet key={lienImport.url ?? "saisie"} lienDeDepart={lienImport.url} pour="courses" dejaDansLaListe={dansLaListe} onCourses={ajouterDepuisLien} onClose={fermerLienImport} />}
         {actif && recette && <RecetteSheet key={recette.id} recette={recette} ongletInitial={ongletRecette} onClose={() => (setRecette(null), setOngletRecette('ingredients'))} onAjouter={(a) => ajouterRecette(recette, a)} onAjouterUn={(nom) => ajouter(ecrireArticle({ nom, qte: '' }), { exact: true, discret: true })} dejaDansLaListe={dansLaListe} />}
       </AuDessus>
     </>
@@ -2072,7 +2111,7 @@ export default function Organize() {
   useDemandeOrganiser((d) => {
     choisirSegment(d.seg)
     setRaccourciTaches(d.seg === 'tache' ? d : undefined)
-    setRaccourciCourses(d.seg === 'course' && (d.recette || d.ajouter) ? d : undefined)
+    setRaccourciCourses(d.seg === 'course' && (d.recette || d.ajouter || d.partage) ? d : undefined)
     if (d.seg === 'agenda') setVue('liste')
     const e = d.evt ? state.events.find((x) => x.id === d.evt) : undefined
     if (e) {
@@ -2126,7 +2165,7 @@ export default function Organize() {
   return (
     <>
       <Screen principal title="Organiser" trailing={
-        <Rond label={seg === 'agenda' ? 'Nouvel événement' : seg === 'tache' ? 'Saisir une tâche' : seg === 'envies' ? 'Ajouter une envie' : 'Saisir un article'} tint onClick={() => {
+        <Rond label={seg === 'agenda' ? 'Nouvel événement' : seg === 'tache' ? 'Saisir une tâche' : seg === 'envies' ? 'Ajouter à ma wishlist' : 'Saisir un article'} tint onClick={() => {
           if (seg === 'agenda') setAdding({})
           else if (seg === 'envies') setAjoutEnvie(true)
           else {
@@ -2137,7 +2176,7 @@ export default function Organize() {
         }}><Plus size={21} strokeWidth={2.4} /></Rond>
       }>
         <div className="mx-4 mb-4">
-          <Segments value={seg} onChange={choisirSegment} options={[{ key: 'agenda', label: 'Agenda' }, { key: 'tache', label: 'À faire' }, { key: 'course', label: 'Courses' }, { key: 'envies', label: 'Envies' }]} />
+          <Segments value={seg} onChange={choisirSegment} options={[{ key: 'agenda', label: 'Agenda' }, { key: 'tache', label: 'À faire' }, { key: 'course', label: 'Courses' }, { key: 'envies', label: 'Wishlist' }]} />
         </div>
 
         {seg === 'agenda' && (
