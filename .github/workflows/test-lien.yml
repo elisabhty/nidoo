@@ -18,7 +18,7 @@ jobs:
           R=$(curl -s -X POST "$URL/auth/v1/signup" -H "apikey: $KEY" -H "content-type: application/json" -d '{}')
           TOKEN=$(echo "$R" | jq -r .access_token)
           echo "utilisateur d'essai : $(echo "$R" | jq -r .user.id)"
-          for u in https://vm.tiktok.com/ZNRb2pRHa/ https://vm.tiktok.com/ZNd5nFkm4/ https://www.tiktok.com/@thatcheeseplate/video/7125062617013570859 https://www.sortiraparis.com/hotel-restaurant/restaurant/articles/273378-bouillon-pigalle-les-grands-classiques-francais-a-petit-prix https://www.museedelorangerie.fr/fr https://www.instagram.com/reel/Dar98RQorDa/; do
+          for u in https://www.instagram.com/reel/Dar98RQorDa/ https://www.sortiraparis.com/hotel-restaurant/restaurant/articles/273378-bouillon-pigalle-les-grands-classiques-francais-a-petit-prix https://bonjourparis.com/restaurant-reviews/8-trendy-eateries-in-paris-according-to-tiktok https://mapstr.com/place/VuxYh66lsy/trantranzai-paris-restaurant-asiatique-chinois-asiat-nouilles; do
             echo "== $u"
             T0=$(date +%s)
             curl -s -m 60 -X POST "$URL/functions/v1/lire-lien" -H "authorization: Bearer $TOKEN" -H "apikey: $KEY" -H "content-type: application/json" -d "{\"url\":\"$u\",\"mode\":\"envie\"}" | jq -c '.image |= (if . then (.[0:30] + "… " + (length|tostring)) else . end)'
