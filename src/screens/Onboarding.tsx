@@ -462,8 +462,8 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
       const nouvelle = presentationDePhoto(l, pres)
       setPres(nouvelle)
       propose.current = JSON.stringify(nouvelle)
-      const f = proposition(nouvelle)
-      if (f) setAvatar((v) => encodeLook({ ...lookOf(v), k: f.k, a: f.a, q: f.q, x: f.x, p: 0 }))
+      const fig = proposition(nouvelle)
+      if (fig) setAvatar((v) => encodeLook({ ...lookOf(v), k: fig.k, a: fig.a, q: fig.q, x: fig.x, p: 0 }))
       setLecture({ etat: 'ok' })
       success()
     } catch (e) {
