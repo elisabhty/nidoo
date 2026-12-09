@@ -1,5 +1,5 @@
 import { Capacitor } from '@capacitor/core'
-import { Check, ChevronLeft, ChevronRight, Copy, Heart, House as HouseIcon, Info, KeyRound, LockKeyhole, Mail, Share, Timer, UsersRound, X } from 'lucide-react'
+import { Check, ChevronDown, ChevronLeft, ChevronRight, Copy, Heart, House as HouseIcon, Info, KeyRound, LockKeyhole, Mail, Share, Timer, UsersRound, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { LettresCode, useCopie } from '../components/copie'
 import { Orbite, TitreEcrit } from '../components/accueilOrbite'
@@ -390,6 +390,27 @@ function Panda({ humeur = 'heureux', children, visuel }: { humeur?: string; chil
 }
 
 const MOIS_LONGS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre']
+
+// Signe solaire conventionnel, déduit du jour et du mois (sans année ni ascendant).
+const SIGNES = [
+  { debut: 20, nom: 'Verseau', symbole: '♒' },
+  { debut: 19, nom: 'Poissons', symbole: '♓' },
+  { debut: 21, nom: 'Bélier', symbole: '♈' },
+  { debut: 20, nom: 'Taureau', symbole: '♉' },
+  { debut: 21, nom: 'Gémeaux', symbole: '♊' },
+  { debut: 21, nom: 'Cancer', symbole: '♋' },
+  { debut: 23, nom: 'Lion', symbole: '♌' },
+  { debut: 23, nom: 'Vierge', symbole: '♍' },
+  { debut: 23, nom: 'Balance', symbole: '♎' },
+  { debut: 23, nom: 'Scorpion', symbole: '♏' },
+  { debut: 22, nom: 'Sagittaire', symbole: '♐' },
+  { debut: 22, nom: 'Capricorne', symbole: '♑' },
+] as const
+
+function signeAstrologique(jour: number, mois: number) {
+  const courant = SIGNES[mois - 1]
+  return jour >= courant.debut ? courant : SIGNES[(mois + 10) % 12]
+}
 
 /** Un titre avec un mot mis en avant : « Faisons [connaissance]. » */
 function Titre({ avant = '', mot, apres = '' }: { avant?: string; mot: string; apres?: string }) {
@@ -831,12 +852,7 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
 
           {step === 'anniv' && (() => {
             const max = ne.m ? new Date(2024, ne.m, 0).getDate() : 31
-            const prochain = ne.j && ne.m ? (() => {
-              const auj = new Date()
-              const d = new Date(auj.getFullYear(), ne.m - 1, ne.j)
-              if (d < new Date(auj.getFullYear(), auj.getMonth(), auj.getDate())) d.setFullYear(d.getFullYear() + 1)
-              return d
-            })() : null
+            const signe = ne.j && ne.m ? signeAstrologique(ne.j, ne.m) : null
             const choisirNe = (v: { j?: number | null; m?: number | null }) => {
               const n = { ...ne, ...v }
               const lim = n.m ? new Date(2024, n.m, 0).getDate() : 31
@@ -849,28 +865,34 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
               <div className="flex flex-1 flex-col">
                 <div className="mt-4"><Titre avant="Ton " mot="anniversaire" apres=" ?" /></div>
                 <p className="ob-sous mt-2 text-center">Il rejoint l’agenda de la maison, avec ceux de toute la famille : plus personne ne l’oublie.</p>
-                <Panda humeur={prochain ? 'fete' : 'heureux'}>
-                  {prochain ? `Le ${ne.j === 1 ? '1er' : ne.j} ${MOIS_LONGS[ne.m! - 1]} ! Je préparerai les bougies 🎂` : `${prenom ? `${prenom}, tu` : 'Tu'} souffles tes bougies quel jour ?`}
+                <Panda humeur={signe ? 'fete' : 'heureux'}>
+                  {signe ? `Le ${ne.j === 1 ? '1er' : ne.j} ${MOIS_LONGS[ne.m! - 1]} ! Je préparerai les bougies 🎂` : `${prenom ? `${prenom}, tu` : 'Tu'} souffles tes bougies quel jour ?`}
                 </Panda>
-                <div key={`${ne.j}-${ne.m}`} className="ob-calendrier apercu-pop mx-auto mt-6" aria-hidden="true">
+                <div key={`${ne.j}-${ne.m}`} className="ob-calendrier apercu-pop mx-auto mt-6">
                   <p className="ob-calendrier-mois">{ne.m ? MOIS_LONGS[ne.m - 1] : 'mois'}</p>
                   <p className="ob-calendrier-jour">{ne.j ?? '?'}</p>
-                  <p className="ob-calendrier-pied">{prochain ? `cette fois, un ${prochain.toLocaleDateString('fr-FR', { weekday: 'long' })}` : 'jour et mois'}</p>
+                  <p className="ob-calendrier-pied">{signe ? <span className="inline-flex items-center gap-1.5 font-extrabold text-[#5132B4]"><span aria-hidden="true" className="text-[17px] leading-none">{signe.symbole + '\uFE0E'}</span><span>{signe.nom}</span></span> : 'jour et mois'}</p>
                 </div>
                 <div className="mt-6 grid grid-cols-[1fr_1.7fr] gap-2.5">
                   <label className="block">
                     <span className="mb-1.5 block px-1 text-sous font-bold">Jour</span>
-                    <select className="ob-champ ob-choix-liste" value={ne.j ?? ''} onChange={(e) => choisirNe({ j: Number(e.target.value) || null })} aria-label="Jour de ton anniversaire" required>
-                      <option value="" disabled>Jour</option>
-                      {Array.from({ length: max }, (_, i) => i + 1).map((j) => <option key={j} value={j}>{j}</option>)}
-                    </select>
+                    <div className="relative">
+                      <select className="ob-champ ob-choix-liste" style={{ paddingRight: 36, textAlign: 'left', textAlignLast: 'left' }} value={ne.j ?? ''} onChange={(e) => choisirNe({ j: Number(e.target.value) || null })} aria-label="Jour de ton anniversaire" required>
+                        <option value="" disabled>Jour</option>
+                        {Array.from({ length: max }, (_, i) => i + 1).map((j) => <option key={j} value={j}>{j}</option>)}
+                      </select>
+                      <ChevronDown aria-hidden="true" size={19} className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[#777181]" />
+                    </div>
                   </label>
                   <label className="block">
                     <span className="mb-1.5 block px-1 text-sous font-bold">Mois</span>
-                    <select className="ob-champ ob-choix-liste" value={ne.m ?? ''} onChange={(e) => choisirNe({ m: Number(e.target.value) || null })} aria-label="Mois de ton anniversaire" required>
-                      <option value="" disabled>Mois</option>
-                      {MOIS_LONGS.map((m, i) => <option key={m} value={i + 1}>{m.charAt(0).toUpperCase() + m.slice(1)}</option>)}
-                    </select>
+                    <div className="relative">
+                      <select className="ob-champ ob-choix-liste" style={{ paddingRight: 36, textAlign: 'left', textAlignLast: 'left' }} value={ne.m ?? ''} onChange={(e) => choisirNe({ m: Number(e.target.value) || null })} aria-label="Mois de ton anniversaire" required>
+                        <option value="" disabled>Mois</option>
+                        {MOIS_LONGS.map((m, i) => <option key={m} value={i + 1}>{m.charAt(0).toUpperCase() + m.slice(1)}</option>)}
+                      </select>
+                      <ChevronDown aria-hidden="true" size={19} className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[#777181]" />
+                    </div>
                   </label>
                 </div>
                 <p className="mt-2 px-1 text-note text-white/75">Pas besoin de l’année : seulement le jour qu’on fête. Tu pourras le changer dans Réglages.</p>
