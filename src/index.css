@@ -560,7 +560,7 @@ html.natif.kb-ouvert, html.natif.kb-ouvert body { background: var(--fond-clavier
 .ob-pastel .ob-traits i.fait, .ob-pastel .ob-traits i.ici { background: theme('colors.teinte.DEFAULT'); }
 .ob.ob-pastel button:focus-visible { outline-color: theme('colors.teinte.DEFAULT'); }
 .ob-bienvenue {
-  background: #FBFAF9;
+  background: linear-gradient(180deg, #E6DEFA 0%, #EFE9FB 34%, theme('colors.fond') 58%);
 }
 /* l'accueil (Elisa, 1er déc.) : la famille et ce qu'elle partage tournent doucement autour de Panda */
 .ob-orbite {
@@ -662,86 +662,6 @@ html.natif.kb-ouvert, html.natif.kb-ouvert body { background: var(--fond-clavier
   .ob-mascotte { width: 98px; margin: 7px 0; }
   .ob-actions { margin-top: 16px; }
 }
-/* Accueil : une seule composition photographique, les deux actions sans carte imbriquée. */
-.ob-accueil.ob-accueil-epure {
-  display: flex;
-  flex-direction: column;
-  max-width: 430px;
-  min-height: min-content;
-  margin: auto;
-  padding: clamp(16px, 3dvh, 30px) 2px 6px;
-  gap: clamp(18px, 3dvh, 30px);
-}
-.ob-marque-epure {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  color: #201B2E;
-  font-size: 25px;
-  font-weight: 850;
-  letter-spacing: -0.045em;
-}
-.ob-marque-epure img { border-radius: 12px; }
-.ob-photos-hero {
-  display: grid;
-  grid-template-columns: 1.55fr 1fr;
-  grid-template-rows: repeat(2, minmax(0, 1fr));
-  height: clamp(175px, 35dvh, 300px);
-  gap: 7px;
-  border-radius: 24px;
-  overflow: hidden;
-  background: #F0EAE5;
-}
-.ob-photos-hero img { display: block; width: 100%; height: 100%; min-height: 0; object-fit: cover; }
-.ob-photos-hero .ob-photo-hero-principale { grid-row: span 2; object-position: 54% 50%; }
-.ob-accueil-texte { display: grid; gap: 12px; }
-.ob-accueil-titre-epure {
-  color: #201B2E;
-  font-size: clamp(30px, 8.5vw, 42px);
-  font-weight: 800;
-  line-height: 1.1;
-  letter-spacing: -0.045em;
-  text-wrap: initial;
-}
-.ob-accueil-titre-epure span { color: #6840CC; }
-.ob-accueil-texte p {
-  max-width: 340px;
-  color: #625E70;
-  font-size: clamp(14px, 4vw, 16px);
-  line-height: 1.45;
-  letter-spacing: -0.015em;
-  text-wrap: pretty;
-}
-.ob-actions-epure { display: grid; gap: 8px; }
-.ob-action-epure {
-  position: relative;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  min-height: 54px;
-  border-radius: 16px;
-  padding: 12px 20px;
-  font-size: 16px;
-  font-weight: 750;
-  line-height: 1.3;
-  text-align: center;
-  transition: background-color .15s, transform .15s;
-}
-.ob-action-epure:active { transform: scale(.99); }
-.ob-action-epure-primaire { color: white; background: #6840CC; padding-inline: 38px; }
-.ob-action-epure-primaire svg { position: absolute; right: 15px; }
-.ob-action-epure-secondaire { color: #6840CC; min-height: 48px; background: transparent; }
-.ob-actions-epure .ob-acces { font-size: 12px; margin-top: 1px; }
-@media (hover: hover) {
-  .ob-action-epure-primaire:hover { background: #5935B9; }
-  .ob-action-epure-secondaire:hover { background: #F0EBF8; }
-}
-@media (max-height: 650px) {
-  .ob-accueil.ob-accueil-epure { gap: 14px; padding-top: 10px; }
-  .ob-photos-hero { height: clamp(135px, 30dvh, 195px); }
-  .ob-accueil-texte { gap: 8px; }
-}
-@media (prefers-reduced-motion: reduce) { .ob-action-epure { transition: none; } }
 .ob-titre { font-family: inherit; font-weight: 800; font-size: 29px; line-height: 34px; letter-spacing: -0.5px; text-wrap: balance; }
 .ob-sous { color: rgba(255, 255, 255, 0.84); font-size: 15.5px; line-height: 21px; text-wrap: pretty; }
 /* le mot mis en avant, souligné d'un trait de pinceau pêche */
