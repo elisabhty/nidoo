@@ -9,30 +9,16 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Appeler la fonction avec de vrais liens
+      - name: Diagnostic TikTok
         run: |
-          URL=$(grep '^VITE_SUPABASE_URL=' .env.production | cut -d= -f2-)
-          KEY=$(grep '^VITE_SUPABASE_KEY=' .env.production | cut -d= -f2-)
-          R=$(curl -s -X POST "$URL/auth/v1/signup" -H "apikey: $KEY" -H "content-type: application/json" -d '{}')
-          TOKEN=$(echo "$R" | jq -r .access_token)
-          echo "utilisateur d'essai : $(echo "$R" | jq -r .user.id)"
-          while read -r pour u; do
-            echo "== $pour $u"
-            T0=$(date +%s)
-            if [ "$pour" = apercu ]; then B=$(jq -nc --arg u "$u" '{url:$u,mode:"apercu"}'); else B=$(jq -nc --arg u "$u" --arg p "$pour" '{url:$u,pour:$p}'); fi
-            curl -s -m 60 -X POST "$URL/functions/v1/lire-lien" -H "authorization: Bearer $TOKEN" -H "apikey: $KEY" -H "content-type: application/json" \
-              -d "$B" | jq -c '.image |= (if . then (.[0:30] + "… " + (length|tostring)) else . end)'
-            echo "   ($(( $(date +%s) - T0 )) s)"
-          done <<'LIENS'
-          apercu https://vm.tiktok.com/ZGd4P2F2X/
-          apercu https://vm.tiktok.com/ZGd4u6c7u/
-          apercu https://www.tiktok.com/@thatcheeseplate/video/7125062617013570859
-          apercu https://www.youtube.com/watch?v=PUP7U5vTMM0
-          apercu https://youtu.be/dQw4w9WgXcQ
-          apercu https://www.instagram.com/p/C1nF0y0uG2X/
-          apercu https://www.marmiton.org/recettes/recette_pate-a-crepes_12372.aspx
-          apercu https://open.spotify.com/track/4cOdK2wGLETKBW3PvgPWqT
-          apercu https://www.lemonde.fr/
-          apercu https://vm.tiktok.com/ZGd4P2F2X/
-          courses https://vm.tiktok.com/ZGd4P2F2X/
-          LIENS
+          V='https://www.tiktok.com/@cookyamna/video/7552573803646176515'
+          for q in "url=$V&format=json" "url=$V"; do
+            echo "== oembed $q"
+            curl -s -m 20 -o /tmp/o.json -w '%{http_code}\n' -A 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36' "https://www.tiktok.com/oembed?$q"
+            head -c 600 /tmp/o.json; echo
+          done
+          echo "== page (aperçu)"
+          curl -s -m 20 -L -A 'facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)' -H 'accept-language: fr-FR,fr;q=0.9' "$V" | grep -oiE '<meta[^>]+(og:|twitter:|name="description")[^>]*>' | cut -c1-400 | head -20
+          echo "== page (photo)"
+          curl -s -m 20 -L -A 'facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)' -H 'accept-language: fr-FR,fr;q=0.9' "https://www.tiktok.com/@advm.26/photo/7715456899868675331" | grep -oiE '<meta[^>]+(og:|twitter:|name="description")[^>]*>' | cut -c1-400 | head -20
+          echo "== fin diagnostic"
