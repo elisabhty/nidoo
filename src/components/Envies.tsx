@@ -304,7 +304,7 @@ function EnvieSheet({ initial, ownerId, occasion, autresOccasions, wishes, busy,
           </span>
           <span className="min-w-0 flex-1">
             {apercu === undefined ? <span className="block space-y-2" aria-hidden="true"><span className="block h-3.5 w-4/5 animate-pulse rounded-full bg-teinte-doux motion-reduce:animate-none"/><span className="block h-3 w-1/3 animate-pulse rounded-full bg-teinte-doux motion-reduce:animate-none"/></span>
-              : <><span className="anim-fondu line-clamp-2 text-sous font-semibold leading-snug text-encre [overflow-wrap:anywhere]">{apercu.titre || hoteDe(url)}</span>
+              : <><span className="anim-fondu line-clamp-2 text-sous font-semibold leading-snug text-encre [overflow-wrap:anywhere]">{sansSite(apercu.titre) || hoteDe(url)}</span>
                 <span className="block truncate text-legende font-medium text-brume">{hoteDe(url)}</span></>}
           </span>
           <ExternalLink size={16} className="shrink-0 text-teinte" aria-hidden="true"/>
