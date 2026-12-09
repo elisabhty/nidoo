@@ -2349,3 +2349,8 @@ html.kb-ouvert .nidoo-toasts .anim-hud, html.sans-onglets .nidoo-toasts .anim-hu
 /* un champ rempli depuis le lien : un reflet lavande qui s'efface */
 @keyframes champRempli { 0%, 30% { background-color: #EEE8FC; } 100% { background-color: #fff; } }
 .champ-rempli { animation: champRempli 1.6s ease-out; }
+
+/* « Tout est prêt ✓ » (Elisa, 9 déc.) : arrive en glissant de la droite, avec un léger rebond */
+@keyframes pretArrive { 0% { opacity: 0; transform: translateX(8px) scale(0.96); } 60% { opacity: 1; transform: translateX(-1px) scale(1.02); } 100% { opacity: 1; transform: none; } }
+.pret-arrive { animation: pretArrive 0.38s var(--ressort) both; }
+@media (prefers-reduced-motion: reduce) { .pret-arrive { animation: none; } }
