@@ -2550,3 +2550,66 @@ html.kb-ouvert .nidoo-toasts .anim-hud, html.sans-onglets .nidoo-toasts .anim-hu
   transform: rotate(45deg);
   pointer-events: none;
 }
+
+/* Les jeux de soirée (Elisa, 9 déc. : la maquette « Party Games Trio ») : le style bande dessinée, gros traits noirs
+   et ombres franches, fond rayonnant, écran coupé en deux avec une trame de points */
+.soiree-soleil {
+  background-color: #213ce2;
+  background-image: repeating-conic-gradient(from 0deg at 50% 22%, #2644ec 0deg 9deg, #1b33cc 9deg 18deg);
+}
+.soiree-contour {
+  text-shadow: -2.5px -2.5px 0 #111, 2.5px -2.5px 0 #111, -2.5px 2.5px 0 #111, 2.5px 2.5px 0 #111, 0 4.5px 0 #111;
+}
+.soiree-cadre { border: 3px solid #111; box-shadow: 3px 4px 0 #111; }
+.soiree-grande { border: 3.5px solid #111; box-shadow: 4px 6px 0 #111; }
+.soiree-carte, .soiree-bouton {
+  border: 3.5px solid #111;
+  box-shadow: 0 5px 0 #111;
+  transition: transform 0.14s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.14s ease;
+}
+.soiree-carte:active, .soiree-bouton:active { transform: translateY(3px); box-shadow: 0 2px 0 #111; }
+.soiree-petit { border: 2px solid #111; box-shadow: 2px 2px 0 #111; }
+.soiree-petit:active { transform: translateY(2px); box-shadow: 0 0 0 #111; }
+.soiree-bulle { border: 3px solid #111; box-shadow: 3px 4px 0 #111; }
+.soiree-bulle::before {
+  content: '';
+  position: absolute;
+  left: -9px;
+  top: 50%;
+  width: 14px;
+  height: 14px;
+  margin-top: -7px;
+  background: #fef9ee;
+  border-left: 3px solid #111;
+  border-bottom: 3px solid #111;
+  transform: rotate(45deg);
+}
+.soiree-corail, .soiree-bleu { position: relative; }
+.soiree-corail { background: linear-gradient(180deg, #f35e3c 0%, #df4522 100%); }
+.soiree-bleu { background: linear-gradient(180deg, #52aeff 0%, #2868f0 100%); }
+.soiree-corail::after, .soiree-bleu::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(rgba(130, 20, 5, 0.18) 1.25px, transparent 1.25px);
+  background-size: 7px 7px;
+  pointer-events: none;
+}
+.soiree-bleu::after { background-image: radial-gradient(rgba(15, 45, 140, 0.14) 1.25px, transparent 1.25px); }
+@keyframes soiree-colle {
+  0% { transform: scale(0.25) rotate(-14deg); opacity: 0; }
+  65% { transform: scale(1.14) rotate(3deg); opacity: 1; }
+  100% { transform: scale(1) rotate(var(--rot, 0deg)); opacity: 1; }
+}
+.soiree-sticker { animation: soiree-colle 0.34s cubic-bezier(0.22, 1, 0.36, 1) both; filter: drop-shadow(0 4px 4px rgba(0, 0, 0, 0.3)); }
+@keyframes soiree-arrive {
+  0% { transform: translateY(14px) scale(0.97); opacity: 0.4; }
+  100% { transform: none; opacity: 1; }
+}
+.soiree-entre { animation: soiree-arrive 0.25s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.soiree-barre { transition: width 0.5s cubic-bezier(0.22, 1, 0.36, 1); }
+@media (prefers-reduced-motion: reduce) {
+  .soiree-sticker { animation: none; transform: rotate(var(--rot, 0deg)); }
+  .soiree-entre { animation: none; }
+  .soiree-barre, .soiree-carte, .soiree-bouton { transition: none; }
+}
