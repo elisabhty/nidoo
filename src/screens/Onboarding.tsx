@@ -1,6 +1,6 @@
 import { Capacitor } from '@capacitor/core'
 import { Check, ChevronDown, ChevronLeft, ChevronRight, Copy, Heart, House as HouseIcon, Info, KeyRound, LockKeyhole, Mail, MapPin, Share, UsersRound, X } from 'lucide-react'
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { LettresCode, useCopie } from '../components/copie'
 import { Orbite, TitreEcrit, VISAGES } from '../components/accueilOrbite'
 import House from '../components/House'
@@ -103,10 +103,12 @@ function PandaCoucou() {
  *  feuillette d'un toucher ou d'un glissé ; l'album avance aussi tout seul. */
 // Carrés de portrait (x, y, côté) sur la photo ramenée à 200 × 250.
 type PortraitSouvenir = [number, number, number]
-const SOUVENIRS: { photo: string; lieu: string; quand: string; qui: string; portrait: PortraitSouvenir; statut: string; reactions: PortraitSouvenir[] }[] = [
-  { photo: './art/moments/souvenirs/souvenir-1.webp', lieu: 'Sortie en bateau', quand: 'Il y a 10 min', qui: 'Maman', portrait: [36, 100, 58], statut: 'Cap sur l’île ⛵', reactions: [[100, 44, 96]] },
-  { photo: './art/moments/souvenirs/souvenir-2.webp', lieu: 'À la maison', quand: 'Hier', qui: 'Les cousins', portrait: [98, 18, 102], statut: 'Séance grimaces 😜', reactions: [[0, 66, 74], [45, 95, 105]] },
-  { photo: './art/moments/souvenirs/souvenir-3.webp', lieu: 'Chez Mamie', quand: 'Dimanche', qui: 'Tata', portrait: [132, 112, 35], statut: 'Soirée de Noël 🎄', reactions: [[69, 116, 32], [94, 100, 31], [112, 114, 30]] },
+// Pour que ça bouge (Elisa, 9 déc. : « mettre des stickers, feu, des emojis… pour faire dynamique ») : une réaction sur
+// chaque miniature, deux autocollants en feutrine collés sur la photo, et des emojis qui s'envolent sans arrêt.
+const SOUVENIRS: { photo: string; lieu: string; quand: string; qui: string; portrait: PortraitSouvenir; emoji: string; statut: string; reactions: [PortraitSouvenir, string][]; stickers: [string, string]; envols: string[] }[] = [
+  { photo: './art/moments/souvenirs/souvenir-1.webp', lieu: 'Sortie en bateau', quand: 'Il y a 10 min', qui: 'Maman', portrait: [36, 100, 58], emoji: '❤️', statut: 'Cap sur l’île ⛵', reactions: [[[100, 44, 96], '🔥']], stickers: ['soleil', 'coeurs'], envols: ['🔥', '😍', '❤️', '⛵', '🥰'] },
+  { photo: './art/moments/souvenirs/souvenir-2.webp', lieu: 'À la maison', quand: 'Hier', qui: 'Les cousins', portrait: [98, 18, 102], emoji: '🤪', statut: 'Séance grimaces 😜', reactions: [[[0, 66, 74], '😂'], [[45, 95, 105], '🔥']], stickers: ['emo-mdr', 'etoile'], envols: ['😂', '🔥', '🤪', '😜', '👏'] },
+  { photo: './art/moments/souvenirs/souvenir-3.webp', lieu: 'Chez Mamie', quand: 'Dimanche', qui: 'Tata', portrait: [132, 112, 35], emoji: '🎄', statut: 'Soirée de Noël 🎄', reactions: [[[69, 116, 32], '🥰'], [[94, 100, 31], '✨'], [[112, 114, 30], '🔥']], stickers: ['cadeau-noel', 'etoile-noel'], envols: ['🎄', '✨', '❤️', '🔥', '🎁'] },
 ]
 function cadragePortrait(photo: string, [x, y, cote]: PortraitSouvenir) {
   return {
@@ -126,6 +128,24 @@ function MurDesMoments() {
     const t = window.setTimeout(() => setIci((i) => (i + 1) % n), 4800)
     return () => window.clearTimeout(t)
   }, [ici, n])
+  // les emojis qui s'envolent depuis les proches qui réagissent ; un toucher en lâche une poignée
+  const [envols, setEnvols] = useState<{ id: number; e: string; x: number; d: number }[]>([])
+  const numero = useRef(0)
+  const lancer = (combien: number) =>
+    setEnvols((v) => [
+      ...v.slice(-12),
+      ...Array.from({ length: combien }, () => {
+        const liste = SOUVENIRS[ici].envols
+        return { id: ++numero.current, e: liste[Math.floor(Math.random() * liste.length)], x: Math.round(Math.random() * 44), d: Math.round((Math.random() - 0.5) * 50) }
+      }),
+    ])
+  useEffect(() => {
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
+    lancer(2)
+    const t = window.setInterval(() => lancer(1), 850)
+    return () => window.clearInterval(t)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ici])
   const m = SOUVENIRS[ici]
   return (
     <main className="flex flex-1 flex-col justify-center pb-2">
@@ -138,6 +158,7 @@ function MurDesMoments() {
         onClick={(e) => {
           const dx = depart.current === null ? 0 : e.clientX - depart.current
           depart.current = null
+          if (!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) lancer(4)
           aller(dx > 40 ? -1 : 1)
         }}
       >
@@ -155,12 +176,19 @@ function MurDesMoments() {
                   </span>
                   <span className="ob-album-bas">
                     <span className="flex min-w-0 items-center gap-2">
-                      <span aria-hidden="true" className="ob-album-visage h-12 w-12 rounded-full ring-1 ring-white/80" style={cadragePortrait(s.photo, s.portrait)} />
+                      <span aria-hidden="true" className="relative shrink-0">
+                        <span className="ob-album-visage block h-12 w-12 rounded-full ring-1 ring-white/80" style={cadragePortrait(s.photo, s.portrait)} />
+                        <i className="ob-album-present" />
+                        <i className="ob-album-emoji">{s.emoji}</i>
+                      </span>
                       <span className="ob-album-statut"><b>{s.qui}</b>{s.statut}</span>
                     </span>
                     <span className="flex shrink-0 -space-x-2">
-                      {s.reactions.map((portrait, k) => (
-                        <span key={k} aria-hidden="true" className="ob-album-reaction ob-album-visage h-[38px] w-[38px] rounded-full ring-1 ring-white/80" style={{ ...cadragePortrait(s.photo, portrait), animationDelay: `${0.25 + k * 0.12}s` }} />
+                      {s.reactions.map(([portrait, emoji], k) => (
+                        <span key={k} aria-hidden="true" className="ob-album-reaction relative" style={{ animationDelay: `${0.25 + k * 0.12}s` }}>
+                          <span className="ob-album-visage block h-[38px] w-[38px] rounded-full ring-1 ring-white/80" style={cadragePortrait(s.photo, portrait)} />
+                          <i className="ob-album-emoji ob-album-emoji-petit">{emoji}</i>
+                        </span>
                       ))}
                     </span>
                   </span>
@@ -169,6 +197,14 @@ function MurDesMoments() {
             </span>
           )
         })}
+        {/* deux autocollants collés sur la photo (ils changent avec elle) et les emojis qui s'envolent */}
+        <img key={`a${ici}`} className="ob-album-sticker ob-album-sticker-a" src={`./art/stickers/${m.stickers[0]}.webp`} alt="" aria-hidden="true" draggable={false} />
+        <img key={`b${ici}`} className="ob-album-sticker ob-album-sticker-b" src={`./art/stickers/${m.stickers[1]}.webp`} alt="" aria-hidden="true" draggable={false} />
+        <span className="ob-album-envols" aria-hidden="true">
+          {envols.map((v) => (
+            <i key={v.id} style={{ right: v.x, '--d': `${v.d}px` } as CSSProperties} onAnimationEnd={() => setEnvols((l) => l.filter((x) => x.id !== v.id))}>{v.e}</i>
+          ))}
+        </span>
       </button>
       <div className="mt-3 flex justify-center gap-1.5" aria-hidden="true">
         {SOUVENIRS.map((s, i) => <i key={s.photo} className={`ob-album-point ${i === ici ? 'ici' : ''}`} />)}

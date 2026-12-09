@@ -1898,6 +1898,28 @@ html.grand-texte .jeux-grille { grid-template-columns: repeat(2, minmax(0, 1fr))
   font-size: 13px; font-weight: 800; line-height: 1.25; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; box-shadow: 0 6px 14px -6px rgba(0, 0, 0, 0.45); }
 .ob-album-statut b { display: block; color: #6E648A; font-size: 10.5px; font-weight: 800; line-height: 1.2; }
 .ob-album-reaction { position: relative; animation: ob-pop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+.ob-album-present { position: absolute; right: 1px; top: 1px; width: 11px; height: 11px; border-radius: 50%; background: #34C759; box-shadow: 0 0 0 2px #fff; }
+.ob-album-emoji { position: absolute; right: -7px; bottom: -6px; display: grid; width: 24px; height: 24px; place-items: center; border-radius: 50%; background: #fff; font-size: 14px; font-style: normal; line-height: 1;
+  box-shadow: 0 3px 8px -2px rgba(0, 0, 0, 0.4); }
+.ob-album-emoji-petit { right: -6px; bottom: -5px; width: 20px; height: 20px; font-size: 12px; }
+/* les autocollants collés sur la photo : posés d'un coup, un peu de travers, qui débordent du bord */
+.ob-album-sticker { position: absolute; z-index: 4; pointer-events: none; filter: drop-shadow(0 6px 10px rgba(20, 6, 64, 0.45)); animation: obColle 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+.ob-album-sticker-a { right: -16px; top: 22%; width: 66px; rotate: 12deg; animation-delay: 0.15s; }
+.ob-album-sticker-b { left: -14px; top: 50%; width: 54px; rotate: -12deg; animation-delay: 0.3s; }
+@keyframes obColle { from { opacity: 0; transform: scale(1.7); } 60% { opacity: 1; transform: scale(0.92); } to { opacity: 1; transform: scale(1); } }
+/* les emojis qui s'envolent depuis les proches, en bas à droite */
+.ob-album-envols { position: absolute; z-index: 5; right: 10px; bottom: 58px; width: 80px; height: 1px; pointer-events: none; }
+.ob-album-envols i { position: absolute; bottom: 0; font-size: 26px; font-style: normal; line-height: 1; filter: drop-shadow(0 3px 5px rgba(0, 0, 0, 0.3)); animation: obEnvol 2.6s cubic-bezier(0.2, 0.7, 0.3, 1) forwards; }
+@keyframes obEnvol {
+  0% { opacity: 0; transform: translate(0, 0) scale(0.4); }
+  14% { opacity: 1; transform: translate(calc(var(--d) * 0.2), -24px) scale(1.15); }
+  60% { opacity: 1; }
+  100% { opacity: 0; transform: translate(var(--d), -230px) scale(0.9); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ob-album-sticker { animation: none; }
+  .ob-album-envols { display: none; }
+}
 .ob-album-point { display: block; width: 6px; height: 6px; border-radius: 99px; background: rgba(255, 255, 255, 0.35); transition: width 0.3s ease, background-color 0.3s ease; }
 .ob-album-point.ici { width: 22px; background: #fff; }
 @media (prefers-reduced-motion: reduce) {
