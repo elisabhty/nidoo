@@ -34,6 +34,31 @@ export function lienDans(texte: string): string | null {
   }
 }
 
+/** Les liens du menu Partager (Android), ou d'un raccourci iOS. Priorité à l'URL explicite. */
+export const PARAMS_PARTAGE = ['shared_url', 'shared_text', 'shared_title'] as const
+export function lienPartage(params: URLSearchParams): string | null {
+  for (const cle of PARAMS_PARTAGE) {
+    for (const texte of params.getAll(cle)) {
+      if (texte.length > 20000) continue
+      const u = lienDans(texte)
+      if (!u || u.length > 2000) continue
+      const adresse = new URL(u)
+      if (adresse.username || adresse.password) continue
+      return u
+    }
+  }
+  return null
+}
+
+/** Ne retire que les paramètres du partage, pas ceux de connexion ou d'invitation. */
+export function extrairePartage(adresse: URL): { url: string | null; chemin: string } | null {
+  const params = adresse.searchParams
+  if (!PARAMS_PARTAGE.some((cle) => params.has(cle))) return null
+  const url = lienPartage(params)
+  PARAMS_PARTAGE.forEach((cle) => params.delete(cle))
+  return { url, chemin: adresse.pathname + adresse.search + adresse.hash }
+}
+
 /** « TikTok », « Instagram », « YouTube », sinon le site (« marmiton.org »). */
 export function nomDuSite(site: string): string {
   const s = site.replace(/^(www|m|vm|fr)\./, '').toLowerCase()

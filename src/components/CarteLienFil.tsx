@@ -1,6 +1,8 @@
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import { ExternalLink, Globe, Play, X } from 'lucide-react'
 import type { InfoLienMedia, PlateformeMedia } from '../lib/lienMedia'
+import { apercuGarde, chargerApercu, type ApercuLien } from '../lib/apercuLien'
+import { useHome } from '../lib/store'
 import { tap } from '../lib/haptic'
 import { Volet } from './ui'
 
@@ -36,32 +38,73 @@ function PictoPlateforme({ plateforme }: { plateforme: PlateformeMedia }) {
   }
 }
 
-// Aucun contenu tiers ne se charge avant un geste explicite ; le lien externe reste toujours disponible.
+/** Le titre, l'auteur et la vignette du lien (Elisa, 9 déc.), demandés quand la carte approche de l'écran, une fois
+ *  par appareil. undefined : en chemin ; null : rien à montrer. Sert aussi à la wishlist. */
+export function useApercu(url: string, actif: boolean, carte: RefObject<HTMLElement | null>): ApercuLien | null | undefined {
+  const { api } = useHome()
+  const [apercu, setApercu] = useState<ApercuLien | null | undefined>(() => (actif ? apercuGarde(url) : null))
+  useEffect(() => {
+    if (!actif) return
+    const garde = apercuGarde(url)
+    setApercu(garde)
+    if (garde !== undefined) return
+    let vivant = true
+    let minuterie: ReturnType<typeof setTimeout> | undefined
+    // un court délai : un lien en train d'être tapé, ou une carte vite dépassée, ne coûte rien
+    const lancer = () => {
+      minuterie = setTimeout(() => void chargerApercu(url, (u) => api.apercuLien(u)).then((a) => vivant && setApercu(a)), 450)
+    }
+    const el = carte.current
+    const obs = el && typeof IntersectionObserver !== 'undefined'
+      ? new IntersectionObserver((vus) => vus.some((v) => v.isIntersecting) && (obs?.disconnect(), lancer()), { rootMargin: '600px 0px' })
+      : null
+    if (obs && el) obs.observe(el)
+    else lancer()
+    return () => {
+      vivant = false
+      obs?.disconnect()
+      clearTimeout(minuterie)
+    }
+  }, [url, actif, api, carte])
+  return apercu
+}
+
+// Aucun contenu tiers ne se charge avant un geste explicite : l'aperçu (titre, vignette) vient de notre serveur, qui
+// va le chercher lui-même ; le lien externe reste toujours disponible.
 export function CarteLienFil({ lien, onRetirer, titre, image }: { lien: InfoLienMedia; onRetirer?: () => void; titre?: string; image?: string | null }) {
+  const carte = useRef<HTMLDivElement>(null)
+  // un titre et une photo choisis par l'auteur du message passent avant ceux du lien
+  const distant = useApercu(lien.url, !(titre && image), carte)
+  const imageVue = image || distant?.image || null
+  const titreVu = titre || distant?.titre || lien.sousTitre
+  const auteur = lien.auteur || distant?.auteur
+  const video = lien.plateforme === 'tiktok' || lien.plateforme === 'youtube' || lien.typeContenu === 'Reel' || lien.typeContenu === 'Vidéo'
   const [imageEtat, setImageEtat] = useState<'charge'|'pret'|'echec'>('charge')
-  useLayoutEffect(() => setImageEtat('charge'), [image])
+  useLayoutEffect(() => setImageEtat('charge'), [imageVue])
   const [lecture, setLecture] = useState(false)
   const src = lien.youtubeId ? `https://www.youtube-nocookie.com/embed/${lien.youtubeId}` :
     lien.tiktokVideoId ? `https://www.tiktok.com/player/v1/${lien.tiktokVideoId}` : null
   const theme = themes[lien.plateforme]
   return (
-    <div className="mt-2 min-w-0 overflow-hidden rounded-2xl bg-carte ring-1 ring-trait" onClick={(e) => e.stopPropagation()}>
+    <div ref={carte} className="mt-2 min-w-0 overflow-hidden rounded-2xl bg-carte ring-1 ring-trait" onClick={(e) => e.stopPropagation()}>
       {lecture && src && !onRetirer && (
         <iframe src={src} title={lien.sousTitre} className={`block w-full border-0 ${lien.youtubeId ? 'aspect-video' : 'h-[440px]'}`} loading="lazy" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" />
       )}
       <div className={`flex min-w-0 items-center gap-2 p-3 ${onRetirer ? 'pr-2' : ''}`}>
-        <a href={lien.url} target="_blank" rel="noopener noreferrer" onClick={() => tap()} aria-label={`Ouvrir sur ${lien.titrePlateforme} : ${lien.sousTitre}`} className="group flex min-w-0 flex-1 items-center gap-2.5 rounded-xl text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-teinte">
+        <a href={lien.url} target="_blank" rel="noopener noreferrer" onClick={() => tap()} aria-label={`Ouvrir sur ${lien.titrePlateforme} : ${titreVu}`} className="group flex min-w-0 flex-1 items-center gap-2.5 rounded-xl text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-teinte">
           <span className={`relative grid h-[68px] w-[68px] shrink-0 place-items-center overflow-hidden rounded-[13px] motion-safe:transition-transform motion-safe:duration-150 motion-safe:group-active:scale-110 ${theme.icone}`} aria-hidden="true">
             <PictoPlateforme plateforme={lien.plateforme} />
-            {image && imageEtat !== 'echec' && <>
+            {imageVue && imageEtat !== 'echec' && <>
               {imageEtat === 'charge' && <span className="absolute inset-0 animate-pulse bg-teinte-doux motion-reduce:animate-none" />}
-              <img src={image} alt="" className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-200 motion-reduce:transition-none ${imageEtat === 'pret' ? 'opacity-100' : 'opacity-0'}`} onLoad={() => setImageEtat('pret')} onError={() => setImageEtat('echec')} loading="lazy"/>
+              <img src={imageVue} alt="" className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-200 motion-reduce:transition-none ${imageEtat === 'pret' ? 'opacity-100' : 'opacity-0'}`} onLoad={() => setImageEtat('pret')} onError={() => setImageEtat('echec')} loading="lazy"/>
+              {/* une vidéo : un petit triangle sur la vignette */}
+              {video && imageEtat === 'pret' && <span className="anim-pop absolute bottom-1 right-1 grid h-[22px] w-[22px] place-items-center rounded-full bg-[rgba(0,0,0,0.5)] text-white"><Play size={11} fill="currentColor" strokeWidth={0} className="ml-px" /></span>}
             </>}
           </span>
           <span className="min-w-0 flex-1">
             <span className={`inline-block max-w-full truncate rounded-full px-2 py-0.5 align-top text-legende font-extrabold ${theme.badge}`}>{lien.plateforme === 'web' ? 'Lien web' : lien.titrePlateforme}</span>{lien.typeContenu && <span className="ml-1.5 text-legende text-brume">{lien.typeContenu}</span>}
-            <span title={titre || lien.sousTitre} className="mt-0.5 line-clamp-2 min-w-0 text-sous font-semibold leading-snug text-encre [overflow-wrap:anywhere]">{titre || lien.sousTitre}</span>
-            <span className="block truncate text-legende font-medium text-brume">{[lien.auteur, new URL(lien.url).hostname.replace(/^www\./,'')].filter(Boolean).join(' · ')}</span>
+            <span key={titreVu} title={titreVu} className={`mt-0.5 line-clamp-2 min-w-0 text-sous font-semibold leading-snug text-encre [overflow-wrap:anywhere] ${!titre && distant?.titre ? 'anim-fondu' : ''}`}>{titreVu}</span>
+            <span className="block truncate text-legende font-medium text-brume">{[auteur, new URL(lien.url).hostname.replace(/^www\./,'')].filter(Boolean).join(' · ')}</span>
           </span>
           {!onRetirer && <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-teinte-doux text-teinte-fonce" aria-hidden="true">
             <ExternalLink size={18} strokeWidth={2.3} className="motion-safe:transition-transform motion-safe:duration-150 motion-safe:group-active:-translate-y-0.5 motion-safe:group-active:translate-x-0.5" />
