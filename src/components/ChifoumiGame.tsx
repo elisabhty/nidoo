@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react'
 import { Crown, Info } from 'lucide-react'
 import { coups, reactions, signes, verdict, type ActionChifoumi, type Coup, type Manche, type Reaction } from '../lib/chifoumi'
 import { useHome } from '../lib/store'
 import { select } from '../lib/haptic'
 import type { Member } from '../lib/types'
 import { Avatar, Page, Sheet } from './ui'
+import { SOLEILS } from './gamePresentation'
 
 const mochi = './art/stickers/panda-fete.webp'
 export function ChifoumiGame({ onClose }: { onClose: () => void }) {
@@ -14,9 +15,10 @@ export function ChifoumiGame({ onClose }: { onClose: () => void }) {
   const proche = proches.find(m => m.id === id)
   const [regles, montrer] = useState(false)
   return <Page title="Chifoumi" back="Jeux" onClose={onClose} trailing={<button aria-label="Règles du Chifoumi" className="p-3" onClick={() => montrer(true)}><Info size={20} /></button>}>
-    <div className="mx-auto max-w-lg space-y-4 rounded-3xl bg-[#FAF7F2] p-4" style={{ backgroundImage: 'linear-gradient(#725bb210 1px, transparent 1px),linear-gradient(90deg,#725bb210 1px,transparent 1px)', backgroundSize: '26px 26px' }}>
-      {proches.length > 0 && <label className="flex items-center gap-2 font-bold">Jouer avec
-        <select className="min-w-0 flex-1 rounded-full bg-white px-4 py-3" value={proche?.id ?? ''} onChange={e => choisir(e.target.value)}>
+    {/* le style BD des jeux de soirée (Elisa, 10 déc. : « fais le reste des jeux dans la même DA ») */}
+    <div className="soiree-soleil mx-3 max-w-lg space-y-4 rounded-[28px] p-4 sm:mx-auto" style={{ '--s0': SOLEILS.chifoumi[0], '--s1': SOLEILS.chifoumi[1], '--s2': SOLEILS.chifoumi[2] } as CSSProperties}>
+      {proches.length > 0 && <label className="flex items-center gap-2 font-rond font-extrabold text-white drop-shadow-[0_2px_0_#111]">Jouer avec
+        <select className="soiree-petit min-w-0 flex-1 rounded-full bg-[#FEF9EE] px-4 py-3 text-[#111] drop-shadow-none" value={proche?.id ?? ''} onChange={e => choisir(e.target.value)}>
           <option value="">Mochi · Solo</option>
           {proches.map(m => <option key={m.id} value={m.id}>{m.display_name} · Duo</option>)}
         </select>
@@ -82,8 +84,8 @@ function Plateau({ proche, onClose }: { proche?: Member; onClose: () => void }) 
     } catch { await lire(); setErreur('Action non confirmée. Vérifie la manche avant de réessayer.') }
     finally { verrou.current = false; setOccupe(false) }
   }
-  const alerte = erreur && <div role="alert">{erreur} <button className="font-bold text-teinte" onClick={lire}>Actualiser</button></div>
-  if (!jeu) return <>{alerte || <p role="status">Préparation de la partie…</p>}</>
+  const alerte = erreur && <div role="alert" className="soiree-petit rounded-2xl bg-[#FB7185] px-3 py-2 font-bold text-[#111]">{erreur} <button className="font-extrabold underline" onClick={lire}>Actualiser</button></div>
+  if (!jeu) return <>{alerte || <p role="status" className="font-bold text-white drop-shadow-[0_2px_0_#111]">Préparation de la partie…</p>}</>
   const premier = jeu.a === moi.id
   const adverse = premier ? jeu.coup_b : jeu.coup_a
   const issue = jeu.mon_coup && adverse ? verdict(jeu.mon_coup, adverse) : null
@@ -91,11 +93,11 @@ function Plateau({ proche, onClose }: { proche?: Member; onClose: () => void }) 
     jeu.mon_coup ? `Coup verrouillé. En attente de ${nom}…` : jeu.proche_pret ? `${nom} a joué. À toi !` : 'Choisis ton signe !'
   return <>
     {alerte}
-    <div role="status" className="flex items-center justify-between rounded-3xl bg-[#fff4df] px-4 py-2 font-rond font-extrabold">
-      <div><small>Manche {jeu.manche}</small><p>{statut}</p></div><img src={mochi} alt="Mochi" className="h-16 w-16 object-contain" />
+    <div role="status" className={`soiree-cadre flex items-center justify-between rounded-3xl px-4 py-2 font-rond font-extrabold text-[#111] ${issue || !jeu.mon_coup ? 'bg-[#FDE047]' : 'bg-[#FEF9EE]'}`}>
+      <div><small>Manche {jeu.manche}</small><p>{statut}</p></div><img src={mochi} alt="Mochi" className="h-16 w-16 object-contain drop-shadow-[0_3px_0_#111]" />
     </div>
     <div className="grid grid-cols-2 gap-3">
-      {[moi, proche].map((m, i) => <div key={i} className="flex items-center gap-2 rounded-2xl bg-white p-3 shadow-carte">
+      {[moi, proche].map((m, i) => <div key={i} className="soiree-petit flex items-center gap-2 rounded-2xl bg-[#FEF9EE] p-3 text-[#111]">
         {m ? <Avatar m={m} /> : <img src={mochi} alt="" className="h-11 w-11" />}
         <div className="min-w-0"><p className="truncate font-bold">{i ? nom : 'Toi'}</p><strong>{(i === 0) === premier ? jeu.score_a : jeu.score_b} ⭐</strong></div>
       </div>)}
@@ -103,15 +105,15 @@ function Plateau({ proche, onClose }: { proche?: Member; onClose: () => void }) 
     <div className="grid grid-cols-3 gap-2">{coups.map(c => {
       const elu = issue && issue.score !== 0 && (issue.score > 0 ? jeu.mon_coup : adverse) === c
       const badge = jeu.mon_coup === c ? adverse === c ? 'Les deux' : issue ? 'Toi' : '🔒 Choisi' : adverse === c ? nom : ''
-      return <button key={c} disabled={occupe || !!jeu.mon_coup} onClick={() => agir('jouer', c)} className={`relative min-w-0 rounded-3xl px-1 py-4 shadow-carte ${elu ? 'bg-teinte text-white ring-2 ring-amber-400' : 'bg-white'}`}>
-        {elu && <Crown size={18} className="absolute right-2 top-1 text-amber-400" />}
+      return <button key={c} disabled={occupe || !!jeu.mon_coup} onClick={() => agir('jouer', c)} className={`soiree-carte relative min-w-0 rounded-3xl px-1 py-4 text-[#111] ${elu ? 'bg-[#FDE047]' : jeu.mon_coup === c ? 'bg-white' : 'bg-[#FEF9EE]'}`}>
+        {elu && <Crown size={18} className="absolute right-2 top-1 text-[#111]" fill="#FB7185" />}
         <span className="block text-4xl">{signes[c]}</span><strong className="capitalize">{c}</strong><small className="block min-h-5 truncate">{badge}</small>
       </button>
     })}</div>
-    <p className="text-center text-sm">{issue?.explication ?? 'Les coups restent secrets jusqu’à ce que chacun ait joué.'}</p>
-    <div className="flex flex-wrap justify-center gap-2" aria-label="Réactions">{reactions.map(r => <button key={r} disabled={occupe} aria-label={`Réagir ${r}`} onClick={() => agir('reaction', r)} className="h-11 w-14 rounded-full bg-white text-xl shadow-carte">{r}</button>)}</div>
-    <div aria-live="polite" className="flex flex-wrap justify-center gap-2">{jeu.reactions.slice(-3).map((r,i) => <span key={i} className="rounded-full bg-white px-3 py-1 text-sm">{r.auteur === moi.id ? 'Toi' : nom} {r.emoji}</span>)}</div>
-    <div className="flex gap-2"><button disabled={occupe || !issue} onClick={() => agir('rejouer')} className="h-12 flex-1 rounded-full bg-teinte font-bold text-white disabled:opacity-45">Rejouer 🎲</button>
-      <button onClick={onClose} className="flex-1 rounded-full bg-white font-bold text-teinte">Autres jeux</button></div>
+    <p className="text-center text-sm font-extrabold text-white drop-shadow-[0_2px_0_#111]">{issue?.explication ?? 'Les coups restent secrets jusqu’à ce que chacun ait joué.'}</p>
+    <div className="flex flex-wrap justify-center gap-2" aria-label="Réactions">{reactions.map(r => <button key={r} disabled={occupe} aria-label={`Réagir ${r}`} onClick={() => agir('reaction', r)} className="soiree-petit h-11 w-14 rounded-full bg-[#FEF9EE] text-xl">{r}</button>)}</div>
+    <div aria-live="polite" className="flex flex-wrap justify-center gap-2">{jeu.reactions.slice(-3).map((r,i) => <span key={i} className="soiree-petit rounded-full bg-[#FEF9EE] px-3 py-1 text-sm font-bold text-[#111]">{r.auteur === moi.id ? 'Toi' : nom} {r.emoji}</span>)}</div>
+    <div className="flex gap-2"><button disabled={occupe || !issue} onClick={() => agir('rejouer')} className="soiree-bouton h-12 flex-1 rounded-2xl bg-[#FDE047] font-rond font-extrabold uppercase text-[#111] disabled:opacity-55">Rejouer 🎲</button>
+      <button onClick={onClose} className="soiree-bouton flex-1 rounded-2xl bg-[#FEF9EE] font-rond font-extrabold uppercase text-[#111]">Autres jeux</button></div>
   </>
 }
