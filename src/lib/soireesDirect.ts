@@ -4,11 +4,15 @@
 // (supabase/migrations/20261210020000_soirees_direct.sql). Version famille : pas d'ambiance « Spicy » ni de
 // « Red flags » amoureux, et les pourcentages sont ceux de la famille, pas des chiffres inventés.
 
-export type JeuDirect = 'avoues' | 'classe' | 'roles' | 'grave'
+export type JeuDirect = 'avoues' | 'classe' | 'roles' | 'grave' | 'ecrit' | 'verites' | 'connait'
+/** Les jeux en deux temps : on écrit en secret, puis on vote (ou la vedette valide). */
+export const DEUX_TEMPS: JeuDirect[] = ['ecrit', 'verites', 'connait']
 export type ActionDirect = 'entrer' | 'repondre' | 'reveler' | 'suivante' | 'quitter' | 'lire'
 /** Ce qu'on joue à cette manche : le texte voyage avec le salon, pour que tous voient la même chose. */
-export type ContenuDirect = { q?: string; titre?: string; items?: string[]; roles?: string[]; amb?: string; n?: number }
-export type ReponseDirect = boolean | number | number[] | string[]
+export type ContenuDirect = { q?: string; titre?: string; items?: string[]; roles?: string[]; amb?: string; n?: number; vedette?: string }
+export type ReponseDirect = boolean | number | string | number[] | string[] | (string | null)[] | { phrases: string[]; mensonge: number } | Record<string, number>
+/** Ce que la base publie à l'étape 2, sans rien trahir. */
+export type VueDirect = { cartes?: string[]; profils?: Record<string, string[]>; reponses?: Record<string, string> }
 export interface SalonDirect {
   id: string
   family_id: string
@@ -17,8 +21,10 @@ export interface SalonDirect {
   manche: number
   contenu: ContenuDirect
   ont_repondu: string[]
-  /** null tant que ce n'est pas révélé */
+  /** null tant que ce n'est pas révélé. Jeux en deux temps : le secret (auteurs, mensonges) + votes */
   reponses: Record<string, ReponseDirect> | null
+  etape?: number
+  vue?: VueDirect | null
   revision: number
   maj: string
   ma_reponse: ReponseDirect | null
@@ -243,7 +249,101 @@ const GRAVE: Record<string, string[]> = {
   ],
 }
 
+// ───────────── Qui l’a écrit ? ─────────────
+const ECRIT: Record<string, string[]> = {
+  dossiers: [
+    'Ton pire souvenir de vacances en 5 mots max ?',
+    'Ton excuse la plus bidon pour éviter une sortie ?',
+    'Ce que tu fais dès que tu es seul à la maison ?',
+    'Ton achat le plus inutile ?',
+    'Ta recherche internet la plus gênante ?',
+    'Le truc le plus bizarre dans le frigo en ce moment ?',
+    'Ton talent totalement inutile ?',
+    'Ce qui t’énerve en une demi-seconde ?',
+    'Ton mensonge d’enfant le plus culotté ?',
+    'Le titre de ta biographie en 4 mots ?',
+  ],
+  voyages: [
+    'L’objet que tu mets toujours en premier dans ta valise ?',
+    'Ta plus grosse galère dans les transports ?',
+    'Ta règle d’or en vacances ?',
+    'Le plat le plus étrange que tu aies goûté ?',
+    'Ce que tu oublies à chaque départ ?',
+    'Ton voisin idéal dans le train ou l’avion ?',
+    'La ville où tu pourrais vivre demain ?',
+    'Ton pire réflexe de touriste ?',
+    'Le souvenir le plus kitsch que tu aies rapporté ?',
+    'Ce que tu fais 10 minutes avant de fermer la valise ?',
+  ],
+  pepites: [
+    'Ton avis impopulaire assumé ?',
+    'La chanson qui te fait lever d’un coup ?',
+    'Ton super-pouvoir rêvé au quotidien ?',
+    'La première chose que tu ferais en gagnant au loto ?',
+    'Ce qui t’agace le plus chez les autres ?',
+    'Le film ou dessin animé que tu connais par cœur ?',
+    'Ton grignotage préféré du soir ?',
+    'La chose la plus « adulte » que tu aies faite récemment ?',
+    'Ton mot ou ton tic de langage préféré ?',
+    'Ce qu’on dirait de toi dans un documentaire animalier ?',
+  ],
+}
+
+// ───────────── Deux vérités, un mensonge ─────────────
+const VERITES: Record<string, string[]> = {
+  insolite: [
+    'Anecdotes et expériences improbables', 'Talents cachés et petites manies', 'Souvenirs d’enfance et d’école',
+    'Voyages et galères mémorables', 'Nourriture et cuisine', 'Sport et aventures', 'Téléphone et écrans',
+    'Peurs et phobies improbables', 'Films, séries et musique', 'Habitudes du quotidien',
+  ],
+  famille: [
+    'Secrets et souvenirs de famille', 'À la maison', 'À table', 'Les vacances en famille', 'Nos fêtes et anniversaires',
+    'Les animaux de la maison', 'Les trajets en voiture', 'Les cadeaux', 'Nos week-ends', 'Les bêtises en famille',
+  ],
+  enfance: [
+    'À l’école', 'Mes jouets préférés', 'Mes plus grosses bêtises', 'Les copains d’avant', 'Mes peurs d’enfant',
+    'Les vacances d’été', 'Ce que je voulais faire plus tard', 'Les dessins animés', 'Les sorties scolaires',
+    'Mes anniversaires d’enfance',
+  ],
+}
+
+// ───────────── Qui me connaît ? ─────────────
+const CONNAIT: Record<string, string[]> = {
+  gouts: [
+    'Mon plat préféré absolu ?', 'Ma boisson préférée au café ?', 'Mon dessert préféré ?', 'Ma saison préférée ?',
+    'La musique que je mets en voiture ?', 'Mon film ou dessin animé culte ?', 'Mon parfum de glace préféré ?',
+    'Mon fast-food préféré ?', 'Ma couleur préférée pour m’habiller ?', 'La ville de mes rêves ?',
+  ],
+  habitudes: [
+    'La première chose que je fais au réveil ?', 'Mon activité préférée un dimanche de pluie ?',
+    'Ma plus grande qualité, selon mes proches ?', 'Mon petit défaut assumé ?', 'Ce qui me fait rire à coup sûr ?',
+    'Mon appli préférée sur le téléphone ?', 'Mon réflexe quand je suis stressé ?', 'Mon heure idéale pour aller dormir ?',
+    'Mon moyen de transport préféré ?', 'Ce que je commande toujours au restaurant ?',
+  ],
+  secrets: [
+    'Ma plus grande peur ?', 'Le métier dont je rêvais petit ?', 'Mon talent caché ?',
+    'Ce que j’emporterais sur une île déserte ?', 'La personne de la famille que j’appelle en premier en cas de galère ?',
+    'Mon grand rêve pour les 5 prochaines années ?', 'Le cadeau qui me ferait plaisir à coup sûr ?',
+    'Ma chanson « honteuse » préférée ?', 'Mon super-pouvoir rêvé ?', 'Ma devise dans la vie ?',
+  ],
+}
+
 export const AMBIANCES_DIRECT: Record<JeuDirect, AmbianceDirect[]> = {
+  ecrit: [
+    { cle: 'dossiers', label: 'Dossiers', emoji: '😂', fond: '#FFFFFF' },
+    { cle: 'voyages', label: 'Voyages', emoji: '✈️', fond: '#DDD6FE' },
+    { cle: 'pepites', label: 'Pépites', emoji: '🔥', fond: '#FDA4AF' },
+  ],
+  verites: [
+    { cle: 'insolite', label: 'Insolite', emoji: '🎭', fond: '#FFFFFF' },
+    { cle: 'famille', label: 'Famille', emoji: '🏠', fond: '#DDD6FE' },
+    { cle: 'enfance', label: 'Enfance', emoji: '🧸', fond: '#FDA4AF' },
+  ],
+  connait: [
+    { cle: 'gouts', label: 'Goûts', emoji: '🍔', fond: '#FFFFFF' },
+    { cle: 'habitudes', label: 'Habitudes', emoji: '🧠', fond: '#DDD6FE' },
+    { cle: 'secrets', label: 'Secrets', emoji: '🔮', fond: '#FDA4AF' },
+  ],
   avoues: [
     { cle: 'quotidien', label: 'Quotidien', emoji: '📱', fond: '#FFFFFF' },
     { cle: 'famille', label: 'Famille', emoji: '🏠', fond: '#DDD6FE' },
@@ -270,13 +370,16 @@ export const AMBIANCES_DIRECT: Record<JeuDirect, AmbianceDirect[]> = {
 export function manches(jeu: JeuDirect, amb: string): Manche[] {
   if (jeu === 'avoues') return titreQ(amb, AVOUES[amb] ?? [])
   if (jeu === 'grave') return titreQ(amb, GRAVE[amb] ?? [])
+  if (jeu === 'ecrit') return titreQ(amb, ECRIT[amb] ?? [])
+  if (jeu === 'verites') return titreQ(amb, VERITES[amb] ?? [])
+  if (jeu === 'connait') return titreQ(amb, CONNAIT[amb] ?? [])
   if (jeu === 'classe') {
     const c = CLASSE[amb]
     return c ? c.rondes.map((items, n) => ({ titre: c.titre, items: [...items], amb, n })) : []
   }
   return (ROLES[amb] ?? []).map((r, n) => ({ q: r.q, roles: [...r.roles], amb, n }))
 }
-export const unite: Record<JeuDirect, string> = { avoues: 'questions', classe: 'manches', roles: 'scénarios', grave: 'situations' }
+export const unite: Record<JeuDirect, string> = { avoues: 'questions', classe: 'manches', roles: 'scénarios', grave: 'situations', ecrit: 'questions', verites: 'thèmes', connait: 'questions' }
 
 /** La manche suivante de la même ambiance (au hasard pour commencer, ou après une manche écrite par la famille). */
 export function prochaine(jeu: JeuDirect, c: ContenuDirect | null, amb?: string): ContenuDirect {
@@ -318,6 +421,21 @@ export function chaos(classements: [string, number[]][]): string | null {
     }
   }
   return max > 0 ? qui : null
+}
+
+const DEMO_ECRIT = ['Valise perdue à la gare', 'Je plaide coupable !', 'Demandez à ma mère', 'Une chaussette orpheline', 'Toujours en retard mais stylé', 'Trop de goûters, zéro plan']
+const DEMO_VERITES = [
+  { phrases: ['J’ai déjà dormi dans un aéroport', 'Je n’ai jamais cassé un os', 'J’ai gagné un concours de chant'], mensonge: 2 },
+  { phrases: ['Je sais jongler avec 3 mandarines', 'J’ai peur des pigeons', 'J’ai déjà sauté en parachute'], mensonge: 2 },
+  { phrases: ['Je trie mes livres par couleur', 'J’ai vécu un an au Canada', 'Je déteste les olives'], mensonge: 1 },
+]
+const DEMO_CONNAIT = ['Des pâtes', 'La raclette', 'Aucune idée !', 'Un bon gâteau', 'Le chocolat chaud']
+/** Ce que dit un proche fictif du mode démo, à l'étape 1 des jeux en deux temps. */
+export function ecritAuHasard(jeu: JeuDirect): ReponseDirect {
+  const au = <T,>(l: T[]) => l[Math.floor(Math.random() * l.length)]
+  if (jeu === 'ecrit') return au(DEMO_ECRIT)
+  if (jeu === 'verites') return au(DEMO_VERITES)
+  return au(DEMO_CONNAIT)
 }
 
 /** Une réponse au hasard, pour les proches fictifs du mode démo. */

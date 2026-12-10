@@ -9,7 +9,7 @@ import { demoDrawing, type DemoArt } from './drawing'
 import { DEMO_LOOKS } from './look'
 import { applyMove, botMemory, botMorpion, botPuissance4, isMemory, MEMORY_MAX, MEMORY_MIN, newState, shuffledDeck, type Side } from './jeux'
 import { partiesDemo, type Cache, type MotDemo } from './partiesDemo'
-import { reponseAuHasard, type ContenuDirect, type ReponseDirect, type SalonDirect } from './soireesDirect'
+import { DEUX_TEMPS, ecritAuHasard, reponseAuHasard, type ContenuDirect, type ReponseDirect, type SalonDirect } from './soireesDirect'
 import type { AnneeState } from './parties'
 import { etoilesDe, parisToday } from './avent'
 import { ENDROITS_MAX, nomPris, nomPropre, RAYON } from './endroits'
@@ -319,29 +319,82 @@ export function createLocalBackend(): Backend {
   const listeners = new Set<() => void>()
   // les salons des jeux de soirée en direct (en mémoire : un salon dure le temps de la soirée)
   const salons = new Map<string, SalonDirect>()
+  // les réponses cachées, par salon et par étape (« id:1 », « id:2 »), et le secret des jeux en deux temps
   const cachees = new Map<string, Record<string, ReponseDirect>>()
+  const secrets = new Map<string, Record<string, unknown>>()
   const ecouteursSalon = new Map<string, Set<() => void>>()
-  const vueSalon = (s: SalonDirect, moi: string): SalonDirect => ({ ...s, ma_reponse: cachees.get(s.id)?.[moi] ?? null })
+  const cleEtape = (s: SalonDirect) => `${s.id}:${s.etape ?? 1}`
+  const vueSalon = (s: SalonDirect, moi: string): SalonDirect => ({ ...s, ma_reponse: cachees.get(cleEtape(s))?.[moi] ?? null })
   const bougeSalon = (s: SalonDirect) => {
     s.revision += 1
     s.maj = new Date().toISOString()
     ecouteursSalon.get(s.id)?.forEach((f) => f())
   }
-  const revelerSalon = (s: SalonDirect) => {
-    s.reponses = { ...(cachees.get(s.id) ?? {}) }
+  const melange = <T,>(l: T[]) => [...l].sort(() => Math.random() - 0.5)
+  const etape2Salon = (s: SalonDirect) => {
+    const r = cachees.get(`${s.id}:1`) ?? {}
+    if (s.jeu === 'ecrit') {
+      const ordre = melange(Object.keys(r))
+      s.vue = { cartes: ordre.map((k) => String(r[k])) }
+      secrets.set(s.id, { auteurs: ordre })
+    } else if (s.jeu === 'verites') {
+      const profils: Record<string, string[]> = {}
+      const mensonges: Record<string, number> = {}
+      for (const [k, v] of Object.entries(r)) {
+        const x = v as { phrases: string[]; mensonge: number }
+        const perm = melange([0, 1, 2])
+        profils[k] = perm.map((p) => x.phrases[p])
+        mensonges[k] = perm.indexOf(x.mensonge)
+      }
+      s.vue = { profils }
+      secrets.set(s.id, { mensonges })
+    } else {
+      s.vue = { reponses: Object.fromEntries(Object.entries(r).map(([k, v]) => [k, String(v)])) }
+      secrets.set(s.id, {})
+    }
+    s.etape = 2
+    s.ont_repondu = []
+    bougeSalon(s)
+    for (const j of s.joueurs) planifierSalon(s, j)
+  }
+  const finirSalon = (s: SalonDirect) => {
+    s.reponses = { ...(secrets.get(s.id) ?? {}), votes: { ...(cachees.get(`${s.id}:2`) ?? {}) } } as Record<string, ReponseDirect>
     bougeSalon(s)
   }
+  const suiteSalon = (s: SalonDirect) => {
+    if (!DEUX_TEMPS.includes(s.jeu)) {
+      s.reponses = { ...(cachees.get(`${s.id}:1`) ?? {}) }
+      bougeSalon(s)
+    } else if ((s.etape ?? 1) === 1) etape2Salon(s)
+    else finirSalon(s)
+  }
   const repondreSalon = (s: SalonDirect, qui: string, v: ReponseDirect) => {
-    cachees.set(s.id, { ...(cachees.get(s.id) ?? {}), [qui]: v })
+    cachees.set(cleEtape(s), { ...(cachees.get(cleEtape(s)) ?? {}), [qui]: v })
     if (!s.ont_repondu.includes(qui)) s.ont_repondu = [...s.ont_repondu, qui]
-    if (s.joueurs.length >= 2 && s.joueurs.every((j) => s.ont_repondu.includes(j))) revelerSalon(s)
+    if (s.jeu === 'connait' && s.etape === 2) finirSalon(s)
+    else if (s.joueurs.length >= 2 && s.joueurs.every((j) => s.ont_repondu.includes(j))) suiteSalon(s)
     else bougeSalon(s)
+  }
+  // le vote d'un proche fictif, à l'étape 2
+  const voteAuHasard = (s: SalonDirect, qui: string): ReponseDirect => {
+    const autres = s.joueurs.filter((j) => j !== qui)
+    const au = <T,>(l: T[]) => l[Math.floor(Math.random() * l.length)]
+    if (s.jeu === 'ecrit') {
+      const auteurs = (secrets.get(s.id)?.auteurs as string[]) ?? []
+      return (s.vue?.cartes ?? []).map((_, i) => (auteurs[i] === qui ? null : au(autres)))
+    }
+    if (s.jeu === 'verites') return Object.fromEntries(Object.keys(s.vue?.profils ?? {}).filter((k) => k !== qui).map((k) => [k, Math.floor(Math.random() * 3)]))
+    return Object.keys(s.vue?.reponses ?? {}).filter((k) => k !== qui && Math.random() < 0.55)
   }
   const planifierSalon = (s: SalonDirect, qui: string) => {
     const manche = s.manche
+    const etape = s.etape ?? 1
+    if (qui === s.joueurs[0] && etape === 2) return // moi : je vote moi-même (le premier joueur du salon démo, c'est toi)
+    if (s.jeu === 'connait' && etape === 2 && s.contenu.vedette !== qui) return
     window.setTimeout(() => {
-      if (s.manche !== manche || s.reponses || s.ont_repondu.includes(qui) || !s.joueurs.includes(qui)) return
-      repondreSalon(s, qui, reponseAuHasard(s.jeu, s.joueurs))
+      if (s.manche !== manche || (s.etape ?? 1) !== etape || s.reponses || s.ont_repondu.includes(qui) || !s.joueurs.includes(qui)) return
+      const v = etape === 2 ? voteAuHasard(s, qui) : DEUX_TEMPS.includes(s.jeu) ? ecritAuHasard(s.jeu) : reponseAuHasard(s.jeu, s.joueurs)
+      repondreSalon(s, qui, v)
     }, 1800 + Math.random() * 4200)
   }
   // « X écrit… » en démo : les proches fictifs écrivent pour de vrai sous tes yeux, puis répondent.
@@ -887,9 +940,8 @@ export function createLocalBackend(): Backend {
       let s = salons.get(cle)
       if (action === 'entrer') {
         if (!s) {
-          s = { id: uid(), family_id: fid, jeu, joueurs: [moi.id], manche: 1, contenu: valeur as ContenuDirect, ont_repondu: [], reponses: null, revision: 0, maj: new Date().toISOString(), ma_reponse: null }
+          s = { id: uid(), family_id: fid, jeu, joueurs: [moi.id], manche: 1, contenu: valeur as ContenuDirect, ont_repondu: [], reponses: null, etape: 1, vue: null, revision: 0, maj: new Date().toISOString(), ma_reponse: null }
           salons.set(cle, s)
-          cachees.set(s.id, {})
           const proches = f.members.filter((m) => m.user_id && m.user_id !== db.userId).slice(0, 3)
           proches.forEach((m, i) => window.setTimeout(() => {
             const x = salons.get(cle)
@@ -906,18 +958,27 @@ export function createLocalBackend(): Backend {
       if (action === 'repondre' && !s.reponses) {
         if (!s.joueurs.includes(moi.id)) s.joueurs = [...s.joueurs, moi.id]
         repondreSalon(s, moi.id, valeur as ReponseDirect)
-      } else if (action === 'reveler' && !s.reponses) revelerSalon(s)
+      } else if (action === 'reveler' && !s.reponses) {
+        // jeux en deux temps : il faut au moins deux réponses pour passer aux votes
+        if (!(DEUX_TEMPS.includes(jeu) && (s.etape ?? 1) === 1 && Object.keys(cachees.get(`${s.id}:1`) ?? {}).length < 2)) suiteSalon(s)
+      }
       else if (action === 'suivante') {
         s.manche += 1
         s.contenu = valeur as ContenuDirect
         s.ont_repondu = []
         s.reponses = null
-        cachees.set(s.id, {})
+        s.etape = 1
+        s.vue = null
+        cachees.delete(`${s.id}:1`)
+        cachees.delete(`${s.id}:2`)
+        secrets.delete(s.id)
         bougeSalon(s)
         for (const j of s.joueurs) if (j !== moi.id) planifierSalon(s, j)
       } else if (action === 'quitter') {
         salons.delete(cle)
-        cachees.delete(s.id)
+        cachees.delete(`${s.id}:1`)
+        cachees.delete(`${s.id}:2`)
+        secrets.delete(s.id)
         ecouteursSalon.delete(s.id)
       }
       return vueSalon(s, moi.id)

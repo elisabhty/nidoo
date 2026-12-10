@@ -123,45 +123,66 @@ await essai('soiree', async () => {
   await photo('s2-garde')
 })
 
-// les autres jeux, dans le style BD
-const ouvrirJeu = async (nom, cle) => {
+// les jeux en direct en deux temps : écrire, voter, verdict (les proches fictifs jouent en démo)
+const allerAuxJeux = async () => {
+  const retour = page.getByRole('button', { name: /^(Jeux|Retour)$/ }).first()
+  if (await retour.isVisible().catch(() => false)) { await retour.click().catch(() => {}); await pause(900) }
+}
+const deuxTemps = async (nom, cle, ecrire, voter) => {
   await essai(cle, async () => {
-    await page.keyboard.press('Escape')
-    const retour = page.getByRole('button', { name: /^(Jeux|Retour)$/ }).first()
-    for (let k = 0; k < 2; k++) if (await retour.isVisible().catch(() => false)) { await retour.click().catch(() => {}); await pause(700) }
-    if (!(await page.getByRole('button', { name: nom }).first().isVisible().catch(() => false))) {
-      await nav('Maison'); await pause(1200)
-      const tout = page.getByRole('button', { name: 'Tout voir', exact: true }).first()
-      if (await tout.isVisible().catch(() => false)) await tout.click()
-      else await page.getByRole('button', { name: /^Jeux/ }).first().click()
-      await pause(1500)
-    }
+    await allerAuxJeux()
     const tuile = page.getByRole('button', { name: nom }).first()
     await tuile.scrollIntoViewIfNeeded()
     await tuile.click()
-    await pause(1500)
-    for (const qui of [/Papa/, /Léa/, /Mamie/]) {
-      const b = page.locator('.ios-sheet').last().getByRole('button', { name: qui }).first()
-      if (await b.isVisible().catch(() => false)) { await b.click(); await pause(800); break }
-    }
-    const go = page.locator('.ios-sheet').last().getByRole('button', { name: /^(Jouer|Lancer|C’est parti|Commencer|Inviter)/ }).first()
-    if (await go.isVisible().catch(() => false)) { await go.click(); await pause(800) }
-    await pause(2200)
-    await photo(`${cle}-a`)
-    await page.locator('.game-table').first().scrollIntoViewIfNeeded().catch(() => {})
-    await photo(`${cle}-b`)
+    await pause(4000)
+    await page.locator('.soiree-grande').first().scrollIntoViewIfNeeded()
+    await ecrire()
+    await photo(`${cle}-1-ecrit`)
+    await page.locator('.soiree-grande button[type=submit]').first().click()
+    await pause(9000)
+    await page.locator('.soiree-grande').first().scrollIntoViewIfNeeded()
+    await photo(`${cle}-2-vote`)
+    await voter()
+    await pause(500)
+    await photo(`${cle}-3-vote-fait`)
+    await page.locator('.soiree-grande button.soiree-bouton').last().click()
+    await pause(9000)
+    await page.locator('.soiree-grande').first().scrollIntoViewIfNeeded()
+    await photo(`${cle}-4-verdict`)
+    await page.getByRole('button', { name: /suivant/i }).last().scrollIntoViewIfNeeded().catch(() => {})
+    await photo(`${cle}-5-verdict-bas`)
   })
 }
-await ouvrirJeu(/^Puissance 4/, 'g1')
-await ouvrirJeu(/^Morpion/, 'g2')
-await ouvrirJeu(/^Qui de nous/, 'g3')
-await ouvrirJeu(/^Bataille/, 'g4')
-await ouvrirJeu(/^Chifoumi/, 'g5')
-await essai('g0', async () => {
-  const retour = page.getByRole('button', { name: /^(Jeux|Retour)$/ }).first()
-  if (await retour.isVisible().catch(() => false)) await retour.click()
-  await pause(1500)
-  await photo('g0-tuiles')
+await deuxTemps(/Qui l’a écrit/, 'e1',
+  () => page.locator('.soiree-grande input').first().fill('Une chaussette dans le frigo'),
+  async () => {
+    const cartes = page.locator('.soiree-grande .soiree-cadre')
+    const n = await cartes.count()
+    for (let i = 0; i < n; i++) { const b = cartes.nth(i).locator('button').first(); if (await b.count()) await b.click() }
+  })
+await deuxTemps(/Deux vérités/, 'e2',
+  async () => {
+    const champs = page.locator('.soiree-grande input')
+    await champs.nth(0).fill('J’ai déjà dormi dans une cabane')
+    await champs.nth(1).fill('Je déteste les olives')
+    await champs.nth(2).fill('J’ai nagé avec des dauphins')
+  },
+  async () => {
+    const profils = page.locator('.soiree-grande .soiree-cadre')
+    const n = await profils.count()
+    for (let i = 0; i < n; i++) await profils.nth(i).locator('button.soiree-carte').nth(i % 3).click()
+  })
+await deuxTemps(/Qui me connaît/, 'e3',
+  () => page.locator('.soiree-grande input').first().fill('Les pâtes carbonara'),
+  async () => {
+    const b = page.locator('.soiree-grande button.soiree-carte')
+    await b.nth(0).click()
+    await b.nth(1).click().catch(() => {})
+  })
+await essai('e0-tuiles', async () => {
+  await allerAuxJeux()
+  await page.getByRole('button', { name: /Qui me connaît/ }).first().scrollIntoViewIfNeeded()
+  await photo('e0-tuiles')
 })
 
 await browser.close()
