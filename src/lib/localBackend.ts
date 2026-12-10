@@ -9,6 +9,7 @@ import { demoDrawing, type DemoArt } from './drawing'
 import { DEMO_LOOKS } from './look'
 import { applyMove, botMemory, botMorpion, botPuissance4, isMemory, MEMORY_MAX, MEMORY_MIN, newState, shuffledDeck, type Side } from './jeux'
 import { partiesDemo, type Cache, type MotDemo } from './partiesDemo'
+import { reponseAuHasard, type ContenuDirect, type ReponseDirect, type SalonDirect } from './soireesDirect'
 import type { AnneeState } from './parties'
 import { etoilesDe, parisToday } from './avent'
 import { ENDROITS_MAX, nomPris, nomPropre, RAYON } from './endroits'
@@ -316,6 +317,33 @@ function read(): Db {
 export function createLocalBackend(): Backend {
   let db = read()
   const listeners = new Set<() => void>()
+  // les salons des jeux de soirée en direct (en mémoire : un salon dure le temps de la soirée)
+  const salons = new Map<string, SalonDirect>()
+  const cachees = new Map<string, Record<string, ReponseDirect>>()
+  const ecouteursSalon = new Map<string, Set<() => void>>()
+  const vueSalon = (s: SalonDirect, moi: string): SalonDirect => ({ ...s, ma_reponse: cachees.get(s.id)?.[moi] ?? null })
+  const bougeSalon = (s: SalonDirect) => {
+    s.revision += 1
+    s.maj = new Date().toISOString()
+    ecouteursSalon.get(s.id)?.forEach((f) => f())
+  }
+  const revelerSalon = (s: SalonDirect) => {
+    s.reponses = { ...(cachees.get(s.id) ?? {}) }
+    bougeSalon(s)
+  }
+  const repondreSalon = (s: SalonDirect, qui: string, v: ReponseDirect) => {
+    cachees.set(s.id, { ...(cachees.get(s.id) ?? {}), [qui]: v })
+    if (!s.ont_repondu.includes(qui)) s.ont_repondu = [...s.ont_repondu, qui]
+    if (s.joueurs.every((j) => s.ont_repondu.includes(j))) revelerSalon(s)
+    else bougeSalon(s)
+  }
+  const planifierSalon = (s: SalonDirect, qui: string) => {
+    const manche = s.manche
+    window.setTimeout(() => {
+      if (s.manche !== manche || s.reponses || s.ont_repondu.includes(qui) || !s.joueurs.includes(qui)) return
+      repondreSalon(s, qui, reponseAuHasard(s.jeu, s.joueurs))
+    }, 1800 + Math.random() * 4200)
+  }
   // « X écrit… » en démo : les proches fictifs écrivent pour de vrai sous tes yeux, puis répondent.
   const ecrivains = new Set<(e: { m: string; quoi: Ecrit | null }) => void>()
   const signale = (m: string, quoi: Ecrit | null) => ecrivains.forEach((f) => f({ m, quoi }))
@@ -849,6 +877,59 @@ export function createLocalBackend(): Backend {
       const f = fam(fid)
       f.lieux = (f.lieux ?? []).filter((x) => x.id !== id)
       save()
+    },
+    // Les jeux de soirée en direct, en démo : trois proches fictifs rejoignent le salon et répondent sous tes yeux.
+    async soiree(fid, jeu, action, id, manche, valeur) {
+      const f = db.families[fid]
+      const moi = f?.members.find((m) => m.user_id === db.userId)
+      if (!f || !moi) throw new Error('PAS_MEMBRE')
+      const cle = `${fid}:${jeu}`
+      let s = salons.get(cle)
+      if (action === 'entrer') {
+        if (!s) {
+          s = { id: uid(), family_id: fid, jeu, joueurs: [moi.id], manche: 1, contenu: valeur as ContenuDirect, ont_repondu: [], reponses: null, revision: 0, maj: new Date().toISOString(), ma_reponse: null }
+          salons.set(cle, s)
+          cachees.set(s.id, {})
+          const proches = f.members.filter((m) => m.user_id && m.user_id !== db.userId).slice(0, 3)
+          proches.forEach((m, i) => window.setTimeout(() => {
+            const x = salons.get(cle)
+            if (!x || x.joueurs.includes(m.id)) return
+            x.joueurs = [...x.joueurs, m.id]
+            bougeSalon(x)
+            planifierSalon(x, m.id)
+          }, 700 + i * 800))
+        } else if (!s.joueurs.includes(moi.id)) s.joueurs = [...s.joueurs, moi.id]
+        return vueSalon(s, moi.id)
+      }
+      if (!s || s.id !== id) throw new Error('SALON_INCONNU')
+      if (['repondre', 'reveler', 'suivante'].includes(action) && manche !== s.manche) return vueSalon(s, moi.id)
+      if (action === 'repondre' && !s.reponses) {
+        if (!s.joueurs.includes(moi.id)) s.joueurs = [...s.joueurs, moi.id]
+        repondreSalon(s, moi.id, valeur as ReponseDirect)
+      } else if (action === 'reveler' && !s.reponses) revelerSalon(s)
+      else if (action === 'suivante') {
+        s.manche += 1
+        s.contenu = valeur as ContenuDirect
+        s.ont_repondu = []
+        s.reponses = null
+        cachees.set(s.id, {})
+        bougeSalon(s)
+        for (const j of s.joueurs) if (j !== moi.id) planifierSalon(s, j)
+      } else if (action === 'quitter') {
+        salons.delete(cle)
+        cachees.delete(s.id)
+        ecouteursSalon.delete(s.id)
+      }
+      return vueSalon(s, moi.id)
+    },
+    suivreSoiree(id, actualiser) {
+      const set = ecouteursSalon.get(id) ?? new Set<() => void>()
+      set.add(actualiser)
+      ecouteursSalon.set(id, set)
+      return () => void set.delete(actualiser)
+    },
+    async soireesActives(fid) {
+      return [...salons.values()].filter((s) => s.family_id === fid).map((s) => ({ jeu: s.jeu, joueurs: s.joueurs }))
     },
     // Ce que dit un lien, en démo : un resto, un lieu ou un cadeau d'exemple selon ses mots (le vrai travail est fait
     // par lire-lien, mode « envie »)

@@ -1,4 +1,5 @@
 import { JeuSoiree, jeuxSoiree } from './jeuxSoiree'
+import { JeuDirectPage, jeuxDirect } from './jeuxDirect'
 import { ChifoumiGame } from './ChifoumiGame'
 import { AMBIANCES, GamePresentation, GameStatus, GameTile } from './gamePresentation'
 import { ListSuite, useListSuite } from './listNavigation'
@@ -117,6 +118,16 @@ export function JeuxPage({ onClose, start }: { onClose: () => void; start?: stri
   const [nouvelle, setNouvelle] = useState<{ k: PartieKind; avec?: string[] } | null>(null)
   const [mot, setMot] = useState(start === 'mot')
   const [soiree, ouvrirSoiree] = useState<typeof jeuxSoiree[number] | undefined>(() => jeuxSoiree.find(j => j.id === start))
+  // les jeux de soirée en direct : chacun sur son téléphone (Elisa, 10 déc. : « Temps réel »)
+  const [direct, ouvrirDirect] = useState<typeof jeuxDirect[number] | undefined>(() => jeuxDirect.find(j => j.id === start))
+  const [enDirect, setEnDirect] = useState<string[]>([])
+  useEffect(() => {
+    let fini = false
+    const voir = () => api.soireesActives?.(state.me.family_id).then((l) => { if (!fini) setEnDirect(l.filter((x) => x.joueurs.some((j) => j !== state.me.id)).map((x) => x.jeu)) }).catch(() => undefined)
+    void voir()
+    const t = window.setInterval(voir, 30000)
+    return () => { fini = true; window.clearInterval(t) }
+  }, [api, state.me.family_id, state.me.id, direct])
   const [chifoumi, setChifoumi] = useState(start === 'chifoumi')
   const [porte, setPorte] = useState(start === 'porte')
   const items: Item[] = [...state.games.map((g) => ({ t: 'g' as const, g })), ...state.parties.filter((p) => p.kind !== 'annee').map((p) => ({ t: 'p' as const, p }))].sort((a, b) =>
@@ -250,6 +261,7 @@ export function JeuxPage({ onClose, start }: { onClose: () => void; start?: stri
   )
 
   if (soiree) return <JeuSoiree jeu={soiree} fermer={() => ouvrirSoiree(undefined)} />
+  if (direct) return <JeuDirectPage jeu={direct} fermer={() => ouvrirDirect(undefined)} />
   if (chifoumi) return <ChifoumiGame onClose={() => setChifoumi(false)} />
   return (
     <>
@@ -285,7 +297,10 @@ export function JeuxPage({ onClose, start }: { onClose: () => void; start?: stri
             <h3 className="mx-5 mb-2 mt-4 text-sous font-extrabold text-brume">En famille</h3>
             <div className="jeux-grille mx-4">{EN_FAMILLE.map(tuile)}</div>
             <h3 className="mx-5 mb-2 mt-4 text-sous font-extrabold text-brume">Jeux de soirée</h3>
-            <div className="jeux-grille mx-4">{jeuxSoiree.map(j => <GameTile key={j.id} kind={j.id} name={j.name} hint={j.hint} art={j.art} onClick={() => { tap(); ouvrirSoiree(j) }} />)}</div>
+            <div className="jeux-grille mx-4">
+              {jeuxSoiree.map(j => <GameTile key={j.id} kind={j.id} name={j.name} hint={j.hint} art={j.art} onClick={() => { tap(); ouvrirSoiree(j) }} />)}
+              {jeuxDirect.map(j => <GameTile key={j.id} kind={j.id} name={j.name} hint={j.hint} art={j.art} badge={enDirect.includes(j.id) ? '🟢 En direct' : 'Chacun son tél.'} onClick={() => { tap(); ouvrirDirect(j) }} />)}
+            </div>
           </section>
           {group('Dans la famille', famille)}
         </Page>
