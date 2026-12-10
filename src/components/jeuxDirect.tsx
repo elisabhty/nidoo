@@ -117,7 +117,7 @@ function Salon({ jeu }: { jeu: Def }) {
         <p className="mt-2 text-center font-rond text-sous font-bold text-white drop-shadow-[0_2px_0_#111]">{jeu.sous}</p>
 
         {/* qui est dans le salon, et qui a déjà répondu */}
-        <div className="mt-3 grid w-full grid-cols-3 gap-1.5" aria-label="Le salon" aria-live="polite">
+        <div className="mt-3 grid w-full grid-cols-[repeat(auto-fill,minmax(104px,1fr))] gap-1.5" aria-label="Le salon" aria-live="polite">
           {joueurs.map((j) => {
             const m = gens.get(j)
             const fait = s?.reponses ? j in s.reponses : s?.ont_repondu.includes(j)
@@ -131,7 +131,7 @@ function Salon({ jeu }: { jeu: Def }) {
               </div>
             )
           })}
-          {s && <span className="col-span-3 mt-0.5 flex items-center justify-center gap-1.5 text-[11.5px] font-extrabold text-white drop-shadow-[0_1px_0_#111]"><span className="h-2.5 w-2.5 rounded-full border border-[#111] bg-[#10B981] motion-safe:animate-pulse" aria-hidden="true" />{joueurs.length} en ligne</span>}
+          {s && <span className="col-span-full mt-0.5 flex items-center justify-center gap-1.5 text-[11.5px] font-extrabold text-white drop-shadow-[0_1px_0_#111]"><span className="h-2.5 w-2.5 rounded-full border border-[#111] bg-[#10B981] motion-safe:animate-pulse" aria-hidden="true" />{joueurs.length} en ligne</span>}
         </div>
 
         <div className="mt-3 grid w-full grid-cols-3 gap-2" role="radiogroup" aria-label="Ambiance">
