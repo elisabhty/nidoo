@@ -424,7 +424,7 @@ function Fil({ onAlbum, onAlbums, raccourci }: { onAlbum: (id: string) => void; 
               <button
                 type="button"
                 onClick={() => (tap(), setCompose({}))}
-                className="presse flex min-h-12 min-w-0 flex-1 items-center rounded-[14px] border border-trait bg-carte px-3.5 py-2 text-left text-sous text-brume max-[360px]:text-note"
+                className="presse flex min-h-12 min-w-0 flex-1 items-center rounded-[14px] border border-trait bg-carte px-3 py-2 text-left text-[clamp(13px,3.7vw,15.5px)] text-brume"
               >
                 <span className="fil-invite min-w-0 truncate">Qu’as-tu envie de partager{'\u00A0'}?</span>
               </button>
@@ -1199,7 +1199,7 @@ function Publication({
                   disabled={!mot.trim()}
                   tabIndex={mot.trim() ? 0 : -1}
                   aria-label="Publier le commentaire"
-                  className={`presse ios-primary absolute bottom-[4px] right-[4px] flex h-8 w-8 items-center justify-center rounded-full text-white transition-[opacity,transform] duration-200 ${mot.trim() ? 'scale-100 opacity-100' : 'pointer-events-none scale-75 opacity-0'}`}
+                  className={`presse ios-primary absolute bottom-[2px] right-[2px] flex h-9 w-9 items-center justify-center rounded-full text-white transition-[opacity,transform] duration-200 ${mot.trim() ? 'scale-100 opacity-100' : 'pointer-events-none scale-75 opacity-0'}`}
                 >
                   <ArrowUp size={18} strokeWidth={2.6} />
                 </button>

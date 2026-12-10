@@ -226,7 +226,8 @@ const FAMILLES = [
 ]
 
 // trois familles à la fois
-const file = [...FAMILLES]
+const SEULES = { 'f01-diallo': [['Famille', 14]], 'f08-haddad': [['Organiser', 25]], 'f10-tanaka-moreau': [['Fil', 6]], 'f02-nguyen': [['Organiser', 8]] }
+const file = FAMILLES.filter((f) => SEULES[f.id]).map((f) => ({ ...f, explore: SEULES[f.id] }))
 await Promise.all([0, 1, 2].map(async () => {
   while (file.length) {
     const f = file.shift()

@@ -81,7 +81,7 @@ export function BoiteEnvies({ ouvrirAjout, fermerAjout }: { ouvrirAjout: boolean
           <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-teinte-doux text-teinte-fonce"><Link size={17} strokeWidth={2.4} /></span>
           <span className="min-w-0 flex-1">
             <span className="block text-sous font-bold">Coller un lien</span>
-            <span className="block truncate text-note text-brume">Une vidéo TikTok, Instagram, un site : je range tout seul</span>
+            <span className="line-clamp-2 block text-note text-brume">Une vidéo TikTok, Instagram, un site : je range tout seul</span>
           </span>
           <Sparkles size={17} className="shrink-0 text-teinte" aria-hidden="true" />
         </button>

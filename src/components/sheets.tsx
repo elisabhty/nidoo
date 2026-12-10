@@ -1027,7 +1027,14 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele,
   const birthday = kind === 'anniversaire'
   // le calendrier de l'appli (plus celui de l'iPhone) : pour le jour, ou pour la fin
   const [calendrier, setCalendrier] = useState<null | 'date' | 'fin'>(null)
-  const nom = useRef<HTMLInputElement>(null)
+  const nom = useRef<HTMLTextAreaElement>(null)
+  // le champ du nom grandit avec son texte (sur deux lignes au besoin)
+  useLayoutEffect(() => {
+    const el = nom.current
+    if (!el) return
+    el.style.height = 'auto'
+    el.style.height = `${el.scrollHeight}px`
+  }, [title])
   /** Le nom tapé (ou dicté) : tant qu'on n'a pas choisi la catégorie, elle se devine (« Dentiste » : un rendez-vous). */
   const devinerDuNom = (t: string) => {
     setTitle(t)
@@ -1244,7 +1251,9 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele,
             <span className="text-[12px] font-semibold leading-none text-teinte-fonce" aria-hidden="true">Icône</span>
           </button>
           <div className="champ-evt mt-0.5 flex min-w-0 flex-1 items-center rounded-[14px] bg-doux pl-3.5 pr-1 transition-shadow focus-within:shadow-[0_0_0_2px_rgba(112,80,213,0.35)]">
-            <input ref={nom} id="event-name" required aria-label={birthday ? 'Anniversaire de…' : 'Nom de l’événement'} className="h-12 min-w-0 flex-1 bg-transparent font-rond text-[18px] font-extrabold text-encre outline-none placeholder:font-sans placeholder:text-[16px] placeholder:font-medium placeholder:text-pale" placeholder={dictee.etat === 'ecoute' ? 'J’écoute…' : birthday ? 'Son prénom' : 'Nom de l’événement'} maxLength={60} value={title} onChange={e => devinerDuNom(e.target.value)} enterKeyHint="done" onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); e.currentTarget.blur() } }} />
+            {/* un long nom (« Déjeuner du dimanche chez Teta Nawal ») passe à la ligne : on le lit en entier, même sur un
+                petit iPhone zoomé (les familles test, 10 déc.) */}
+            <textarea ref={nom} id="event-name" required rows={1} aria-label={birthday ? 'Anniversaire de…' : 'Nom de l’événement'} className="block min-h-12 min-w-0 flex-1 resize-none overflow-hidden bg-transparent py-[11px] font-rond text-[18px] font-extrabold leading-[26px] text-encre outline-none [field-sizing:content] placeholder:font-sans placeholder:text-[16px] placeholder:font-medium placeholder:text-pale max-[380px]:text-[17px]" placeholder={dictee.etat === 'ecoute' ? 'J’écoute…' : birthday ? 'Son prénom' : 'Nom de l’événement'} maxLength={60} value={title} onChange={e => devinerDuNom(e.target.value.replace(/\n/g, ' '))} enterKeyHint="done" onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); e.currentTarget.blur() } }} />
             {title && dictee.etat !== 'ecoute' ? (
               <button type="button" onPointerDown={(e) => e.preventDefault()} onClick={() => (tap(), setTitle(''), nom.current?.focus())} aria-label="Effacer le nom" className="presse anim-pop flex h-9 w-9 shrink-0 items-center justify-center">
                 <span className="flex h-[19px] w-[19px] items-center justify-center rounded-full bg-[rgba(60,56,82,0.32)] text-white"><X size={11} strokeWidth={3.4} /></span>
