@@ -342,7 +342,7 @@ export function Page({ title, back = 'Retour', onClose, trailing, children, scro
         style={{ top: 'var(--sat)', paddingTop: '52px', paddingBottom: 'calc(var(--sab) + 28px)' }}
         onScroll={(e) => setScrolled(e.currentTarget.scrollTop > 34)}
       >
-        <h1 ref={grandTitre} className="px-5 pb-3 pt-2 tracking-[-0.8px] font-sans text-grand">{title}</h1>
+        <h1 ref={grandTitre} className="px-5 pb-3 pt-2 tracking-[-0.8px] font-sans text-grand">{title.replace(/ ([?!:;»])/g, '\u00a0$1')}</h1>
         {children}
       </div>
     </div>

@@ -142,7 +142,7 @@ function Salon({ jeu }: { jeu: Def }) {
         <p className="mt-2 text-center font-rond text-sous font-bold text-white drop-shadow-[0_2px_0_#111]">{jeu.sous}</p>
 
         {/* qui est dans le salon, et qui a déjà répondu */}
-        <div className="mt-3 grid w-full grid-cols-3 gap-1.5" aria-label="Le salon" aria-live="polite">
+        <div className="mt-3 grid w-full grid-cols-[repeat(auto-fill,minmax(104px,1fr))] gap-1.5" aria-label="Le salon" aria-live="polite">
           {joueurs.map((j) => {
             const m = gens.get(j)
             const fait = s?.reponses ? j in s.reponses : s?.ont_repondu.includes(j)
@@ -156,7 +156,7 @@ function Salon({ jeu }: { jeu: Def }) {
               </div>
             )
           })}
-          {s && <span className="col-span-3 mt-0.5 flex items-center justify-center gap-1.5 text-[11.5px] font-extrabold text-white drop-shadow-[0_1px_0_#111]"><span className="h-2.5 w-2.5 rounded-full border border-[#111] bg-[#10B981] motion-safe:animate-pulse" aria-hidden="true" />{joueurs.length} en ligne</span>}
+          {s && <span className="col-span-full mt-0.5 flex items-center justify-center gap-1.5 text-[11.5px] font-extrabold text-white drop-shadow-[0_1px_0_#111]"><span className="h-2.5 w-2.5 rounded-full border border-[#111] bg-[#10B981] motion-safe:animate-pulse" aria-hidden="true" />{joueurs.length} en ligne</span>}
         </div>
 
         <div className="mt-3 grid w-full grid-cols-3 gap-2" role="radiogroup" aria-label="Ambiance">
@@ -169,11 +169,11 @@ function Salon({ jeu }: { jeu: Def }) {
             </button>
           ))}
         </div>
-        <div className="mt-2 flex w-full items-center justify-between">
-          <span className="text-[12px] font-extrabold text-white/90 drop-shadow-[0_1px_0_#111]">{s ? `Manche ${s.manche}` : ' '}</span>
-          <span className="flex items-center gap-1.5">
-            {jeu.id === 'connait' && <button type="button" disabled={!s || joueurs.length < 2} onClick={() => { tap(); if (s) void agir('suivante', avecVedette(s.contenu, true)) }} className="soiree-petit flex min-h-8 items-center gap-1 rounded-full bg-[#FEF9EE] px-3 text-[12.5px] font-extrabold text-[#111] disabled:opacity-60">⭐ Changer de vedette</button>}
-            <button type="button" disabled={!s} onClick={() => { tap(); setCreer(true) }} className="soiree-petit flex min-h-8 items-center gap-1 rounded-full bg-white px-3 text-[12.5px] font-extrabold text-[#111]"><Plus size={14} strokeWidth={3} aria-hidden="true" /> Créer</button>
+        <div className="mt-2 flex w-full flex-wrap items-center justify-between gap-y-1.5">
+          <span className="whitespace-nowrap text-[12px] font-extrabold text-white/90 drop-shadow-[0_1px_0_#111]">{s ? `Manche ${s.manche}` : ' '}</span>
+          <span className="ml-auto flex items-center gap-1.5">
+            {jeu.id === 'connait' && <button type="button" disabled={!s || joueurs.length < 2} onClick={() => { tap(); if (s) void agir('suivante', avecVedette(s.contenu, true)) }} className="soiree-petit flex min-h-8 items-center gap-1 rounded-full bg-[#FEF9EE] whitespace-nowrap px-3 text-[12.5px] font-extrabold text-[#111] disabled:opacity-60">⭐ Changer de vedette</button>}
+            <button type="button" disabled={!s} onClick={() => { tap(); setCreer(true) }} className="soiree-petit flex min-h-8 items-center gap-1 whitespace-nowrap rounded-full bg-white px-3 text-[12.5px] font-extrabold text-[#111]"><Plus size={14} strokeWidth={3} aria-hidden="true" /> Créer</button>
           </span>
         </div>
 

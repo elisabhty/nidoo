@@ -431,11 +431,12 @@ const DEMO_VERITES = [
 ]
 const DEMO_CONNAIT = ['Des pâtes', 'La raclette', 'Aucune idée !', 'Un bon gâteau', 'Le chocolat chaud']
 /** Ce que dit un proche fictif du mode démo, à l'étape 1 des jeux en deux temps. */
-export function ecritAuHasard(jeu: JeuDirect): ReponseDirect {
-  const au = <T,>(l: T[]) => l[Math.floor(Math.random() * l.length)]
-  if (jeu === 'ecrit') return au(DEMO_ECRIT)
-  if (jeu === 'verites') return au(DEMO_VERITES)
-  return au(DEMO_CONNAIT)
+export function ecritAuHasard(jeu: JeuDirect, rang = 0, graine = 0): ReponseDirect {
+  // rang : la place du proche dans le salon, pour que deux proches n'écrivent jamais la même chose
+  const pris = <T,>(l: T[]) => l[(graine + rang) % l.length]
+  if (jeu === 'ecrit') return pris(DEMO_ECRIT)
+  if (jeu === 'verites') return pris(DEMO_VERITES)
+  return pris(DEMO_CONNAIT)
 }
 
 /** Une réponse au hasard, pour les proches fictifs du mode démo. */

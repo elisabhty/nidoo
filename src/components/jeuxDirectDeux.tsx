@@ -177,7 +177,7 @@ export function ValiderConnait({ s, gens, moi, repondre }: { s: SalonDirect; gen
                 {gens.get(k) && <Avatar m={gens.get(k)!} size={30} />}
                 <span className="min-w-0">
                   <span className="block text-[11px] font-extrabold text-neutral-600">{k === moi ? 'Ta proposition' : nomDe(gens.get(k), moi)}</span>
-                  <span className="block truncate font-rond text-sous font-extrabold text-[#111]">« {t} »</span>
+                  <span className="block break-words font-rond text-sous font-extrabold text-[#111]">« {t} »</span>
                 </span>
               </span>
               {on ? <span className="soiree-sticker flex shrink-0 items-center gap-1 rounded-full bg-[#111] px-2.5 py-1 text-[10.5px] font-extrabold text-[#6EE7B7]"><Check size={12} strokeWidth={3.5} /> Juste</span>
@@ -286,7 +286,7 @@ export function VerdictConnait({ s, moi, gens }: PropsVerdict) {
             <div key={k} className={`flex items-center justify-between gap-2 rounded-2xl border-[2.5px] border-[#111] p-2.5 shadow-[2px_3px_0_#111] ${ok ? 'bg-[#6EE7B7]' : 'bg-white'}`}>
               <span className="flex min-w-0 items-center gap-2">
                 {gens.get(k) && <Avatar m={gens.get(k)!} size={26} />}
-                <span className="min-w-0"><span className="block text-[11px] font-extrabold text-neutral-600">{nomDe(gens.get(k), moi)}</span><span className="block truncate font-rond text-note font-extrabold text-[#111]">« {t} »</span></span>
+                <span className="min-w-0"><span className="block text-[11px] font-extrabold text-neutral-600">{nomDe(gens.get(k), moi)}</span><span className="block break-words font-rond text-note font-extrabold text-[#111]">« {t} »</span></span>
               </span>
               <span className={`shrink-0 rounded-full border border-[#111] px-2.5 py-0.5 text-[10.5px] font-extrabold ${ok ? 'bg-white' : 'bg-neutral-200 text-neutral-600'}`}>{ok ? '✓ Juste' : 'Raté'}</span>
             </div>

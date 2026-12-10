@@ -119,7 +119,7 @@ const onglet = (nom, bas = true) => async ({ nav, photo, defiler, essai }) => es
   if (bas) { await defiler(800); await photo(`onglet-${nom}-suite`) }
 })
 const jeu = (nom, cle, lance = false) => async (c) => c.tuile(nom, cle, lance ? () => c.lancer(cle) : undefined)
-const soireeEcrire = (nom, cle, remplir) => async (c) => c.tuile(nom, cle, async () => {
+const soireeEcrire = (nom, cle, remplir, voter) => async (c) => c.tuile(nom, cle, async () => {
   const { page, photo, pause } = c
   await page.locator('.soiree-grande').first().scrollIntoViewIfNeeded()
   await photo(`${cle}-jeu`)
@@ -129,6 +129,7 @@ const soireeEcrire = (nom, cle, remplir) => async (c) => c.tuile(nom, cle, async
     await pause(9000)
     await page.locator('.soiree-grande').first().scrollIntoViewIfNeeded().catch(() => {})
     await photo(`${cle}-apres`)
+    if (voter) { await voter(page); await pause(400); await photo(`${cle}-vote`); await page.locator('.soiree-grande button.soiree-bouton').last().click().catch(() => {}); await pause(9000); await page.locator('.soiree-grande').first().scrollIntoViewIfNeeded().catch(() => {}); await photo(`${cle}-verdict`) }
   }
 })
 const choisirPremier = async (page) => { await page.locator('.soiree-grande button.soiree-carte, .soiree-grande button.soiree-bouton').first().click() }
@@ -140,7 +141,7 @@ const FAMILLES = [
   { id: 'f02-nguyen', prenom: 'Thi Lan', genre: 'Femme', maison: 'Nhà Nguyễn', anniv: ['2', '9'], tel: 'se',
     parcours: [onglet('Organiser'), onglet('Fil'), jeu('Devine l’année', 'annee', true), jeu('Memory photos', 'memory', true)] },
   { id: 'f03-benali', prenom: 'Karim', genre: 'Homme', maison: 'Les Benali-Rousseau', anniv: ['21', '6'], tel: 'normal',
-    parcours: [soireeEcrire('Qui l’a écrit', 'ecrit', (p) => p.locator('.soiree-grande input').first().fill('Le couscous de tata')),
+    parcours: [soireeEcrire('Qui l’a écrit', 'ecrit', (p) => p.locator('.soiree-grande input').first().fill('Le couscous de tata'), async (p) => { const c = p.locator('.soiree-grande .soiree-cadre'); const n = await c.count(); for (let i = 0; i < n; i++) { const b = c.nth(i).locator('button').first(); if (await b.count()) await b.click() } }),
       soireeEcrire('Deux vérités', 'verites', async (p) => { const c = p.locator('.soiree-grande input'); await c.nth(0).fill('J’ai vu la neige à Tamanrasset'); await c.nth(1).fill('Je parle trois langues'); await c.nth(2).fill('J’ai peur des chats') }),
       jeu('Qui de nous', 'quidenous', true)] },
   { id: 'f04-kowalski', prenom: 'Piotr', genre: 'Homme', maison: 'Kowalscy', anniv: ['5', '11'], tel: 'normal', sombre: true,
@@ -157,7 +158,7 @@ const FAMILLES = [
     parcours: [jeu('Chifoumi', 'chifoumi'), onglet('Fil', false), jeu('T’avoues ou pas', 'avoues')] },
   { id: 'f08-haddad', prenom: 'Georges', genre: 'Homme', maison: 'Beit Haddad', anniv: ['12', '2'], tel: 'zoom',
     // grand-père de 76 ans, vue fatiguée : zoom d'affichage
-    parcours: [soireeEcrire('Qui me connaît', 'connait', (p) => p.locator('.soiree-grande input').first().fill('Le taboulé de ma mère')), jeu('Grave à combien', 'grave'), onglet('Fil')] },
+    parcours: [soireeEcrire('Qui me connaît', 'connait', (p) => p.locator('.soiree-grande input').first().fill('Le taboulé de ma mère'), async (p) => { await p.locator('.soiree-grande button.soiree-carte').first().click() }), jeu('Grave à combien', 'grave'), onglet('Fil')] },
   { id: 'f09-dupont', prenom: 'Bernard', genre: 'Homme', maison: 'La ferme Dupont', anniv: ['3', '5'], tel: 'se',
     // agriculteurs dans le Cantal, peu à l'aise avec les applis
     parcours: [onglet('Organiser'), onglet('Carte', false), jeu('Classe-moi ça', 'classe'), jeu('Mot mystère', 'mot')] },
@@ -166,7 +167,8 @@ const FAMILLES = [
     parcours: [jeu('T’avoues ou pas', 'avoues', false), soireeEcrire('Classe-moi ça', 'classe'), jeu('Chifoumi', 'chifoumi'), jeu('Morpion', 'morpion', true)] },
 ]
 
-for (const f of FAMILLES) {
+const SEULES = ['f01-diallo', 'f03-benali', 'f08-haddad']
+for (const f of FAMILLES.filter((x) => SEULES.includes(x.id))) {
   try { await famille(f) } catch (e) { rapport(`${f.id} PLANTAGE : ${e.message.split('\n')[0]}`) }
 }
 await browser.close()

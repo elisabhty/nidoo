@@ -91,7 +91,7 @@ function Susceptible() {
             <button key={a.cle} type="button" role="radio" aria-checked={ambiance === a.cle} onClick={() => { select(); setAmbiance(a.cle); setRang(0); setCle((c) => c + 1); setVotes([]) }} className="soiree-carte relative flex flex-col items-center rounded-2xl px-1 py-2.5" style={{ background: ambiance === a.cle ? a.fond : '#FEF9EE' }}>
               {ambiance === a.cle && <span className="absolute -right-2 -top-2.5 flex h-7 w-7 items-center justify-center rounded-full border-2 border-[#111] bg-[#1C1917] text-white" aria-hidden="true"><Check size={15} strokeWidth={3.5} /></span>}
               <span className="mb-1 flex h-11 w-11 items-center justify-center rounded-full border-[3px] border-[#111] bg-white"><img src={a.icone} alt="" className="h-8 w-8 object-contain" /></span>
-              <span className="font-rond text-note font-extrabold uppercase tracking-wide text-[#111]">{a.label}</span>
+              <span className="max-w-full break-words text-center font-rond text-[clamp(10.5px,3.4vw,13px)] font-extrabold uppercase tracking-wide text-[#111]">{a.label}</span>
               <span className="text-[11px] font-bold text-neutral-600">{QUESTIONS[a.cle].length} questions</span>
             </button>
           ))}
@@ -316,11 +316,11 @@ function TuPreferes() {
     return (
       <section className="soiree-scene flex h-[min(640px,calc(100dvh-210px))] flex-col overflow-hidden rounded-[28px]">
         <div className="soiree-corail flex flex-1 items-end justify-center pb-4">
-          <h2 className="relative z-10 text-center font-rond text-[64px] font-extrabold uppercase leading-[0.86] tracking-tight text-[#FDF6E7]">Tu<br />préfères</h2>
+          <h2 className="relative z-10 text-center font-rond text-[clamp(44px,16.5vw,64px)] font-extrabold uppercase leading-[0.86] tracking-tight text-[#FDF6E7]">Tu<br />préfères</h2>
         </div>
         <div className="h-[6px] shrink-0 bg-[#FDF6E7]" />
         <div className="soiree-bleu flex flex-1 flex-col items-center justify-between px-5 pb-6 pt-4">
-          <p className="relative z-10 text-center font-rond text-[64px] font-extrabold uppercase leading-[0.86] tracking-tight text-[#FDF6E7]">…ou ?</p>
+          <p className="relative z-10 text-center font-rond text-[clamp(44px,16.5vw,64px)] font-extrabold uppercase leading-[0.86] tracking-tight text-[#FDF6E7]">…ou ?</p>
           <button type="button" onClick={() => { tap(); setParti(true) }} className="presse relative z-10 w-full rounded-full bg-[#FDF6E7] py-4 text-titre3 font-extrabold text-[#111] shadow-xl">Jouer maintenant</button>
         </div>
       </section>
