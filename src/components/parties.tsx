@@ -622,8 +622,10 @@ function Carte({ m, me, face = true, on = false, dim = false, small = false, onC
       disabled={disabled || !onClick}
       className={`presse relative flex aspect-[3/4] w-full flex-col items-center justify-center gap-1 rounded-[18px] p-2 transition-opacity disabled:cursor-default ${dim ? 'opacity-40' : ''}`}
       style={{
-        background: face ? '#FFFDF8' : 'linear-gradient(150deg, #B9A6F5, #7A5AE0)',
-        boxShadow: on ? `0 0 0 3px #fff, 0 0 0 6px ${VIOLET}` : '0 6px 14px rgba(60,40,140,0.16), inset 0 -3px 0 rgba(0,0,0,0.05)',
+        // le style BD des jeux (10 déc.) : contour noir, ombre décalée, la carte choisie en jaune
+        background: on ? '#FDE047' : face ? '#FFFDF8' : 'linear-gradient(150deg, #B9A6F5, #7A5AE0)',
+        border: '2.5px solid #111',
+        boxShadow: on ? '3px 4px 0 #111, 0 0 0 3px #fff' : '2px 3px 0 #111',
         animation: 'carteRetourne 0.35s ease-out',
       }}
     >
