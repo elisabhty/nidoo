@@ -1,0 +1,4 @@
+f02-nguyen [cours semaine] locator.click: Timeout 6000ms exceeded.
+f08-haddad [cours semaine] locator.click: Timeout 6000ms exceeded.
+f02-nguyen terminé : 20 captures en 1 min
+f08-haddad terminé : 20 captures en 1 min
