@@ -1,0 +1,14 @@
+name: Essai réel du lien iCal
+on:
+  push:
+    branches: [tmp-test-ical]
+jobs:
+  essai:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node ci/test-ical.mjs
