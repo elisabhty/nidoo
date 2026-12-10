@@ -42,9 +42,25 @@ export function GameTile({ kind, art, name, hint, badge, enCours = 0, onClick }:
   )
 }
 
+/** Le fond rayonnant de chaque jeu, dans le style BD des jeux de soirée (Elisa, 10 déc. : « fais le reste des jeux
+ *  dans la même DA ») : la couleur du fond, des rayons clairs et des rayons foncés. */
+export const SOLEILS: Record<string, [string, string, string]> = {
+  puissance4: ['#4f46e5', '#5d55ec', '#4238d0'],
+  morpion: ['#16a34a', '#1db457', '#12903f'],
+  memory: ['#c026d3', '#cc3bdd', '#a91dbb'],
+  bataille: ['#0284c7', '#0a94da', '#0274b0'],
+  quidenous: ['#f59e0b', '#faae1f', '#de8c06'],
+  dessin: ['#f2643a', '#f7754d', '#db5229'],
+  annee: ['#e11d48', '#e8335b', '#c8163d'],
+  telephone: ['#7c3aed', '#8a4ff0', '#6d2ad8'],
+  tour: ['#2563eb', '#3571f0', '#1d53d2'],
+  chifoumi: ['#0d9488', '#14a89b', '#0b7f75'],
+}
+
 export function GamePresentation({ kind, children }: { kind: string; children: ReactNode }) {
   const [accent, fond] = AMBIANCES[kind] ?? AMBIANCES.tour
-  return <div className="game-room" data-kind={kind} style={{ '--game-accent': accent, '--game-tint': fond } as CSSProperties}>{children}</div>
+  const [s0, s1, s2] = SOLEILS[kind] ?? SOLEILS.tour
+  return <div className="game-room" data-kind={kind} style={{ '--game-accent': accent, '--game-tint': fond, '--s0': s0, '--s1': s1, '--s2': s2 } as CSSProperties}>{children}</div>
 }
 
 export function GameStatus({ art, status, active, finished }: { art: string; status: string; active: boolean; finished: boolean }) {
