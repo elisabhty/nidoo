@@ -38,6 +38,15 @@ export function messageEnRoute(minutes: number | null, maintenant: number, detai
   return ajout ? `${base} · ${ajout}` : base
 }
 
+/** Vers un de nos lieux : la durée proposée, d'après la distance à vol d'oiseau (en ville, ~30 km/h, plus 3 min pour
+ *  partir) ; le délai le plus proche de la liste. Trop loin pour deviner (plus d'une heure et quart) : null. */
+export function dureeEstimee(metres: number): number | null {
+  const minutes = metres / 500 + 3
+  if (minutes > 75) return null
+  const delais = DELAIS.filter((d): d is number => d != null)
+  return delais.reduce((meilleur, d) => (Math.abs(d - minutes) < Math.abs(meilleur - minutes) ? d : meilleur), delais[0])
+}
+
 /** « Je suis bien arrivé » (Elisa, 10 déc. : sous « Je suis en route », un bouton) : un geste, et la famille est
  *  rassurée ; rien n'est suivi sur la carte. Accordé avec le personnage de celui ou celle qui l'envoie. */
 export function messageArrive(feminin: boolean): string {

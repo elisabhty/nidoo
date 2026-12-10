@@ -84,12 +84,16 @@ function usePartager() {
   // « Activer le partage » qui n'aboutit pas (refusé, pas de signal) : dit sous le bouton, là où on a touché (la
   // relecture du 6 déc. : pas de bannière) ; une remise à jour depuis la carte garde son petit message
   const [erreur, setErreur] = useState<{ texte: string; n: number } | null>(null)
+  // chaque demande a son numéro : si on coupe le partage pendant que le GPS cherche, la position trouvée ne part pas
+  const ticket = useRef(0)
   const partager = async (premiereFois: boolean, reglages?: ReglagesPartage) => {
     if (occupe) return false
+    const n = ++ticket.current
     setOccupe(true)
     if (premiereFois) setErreur(null)
     try {
       const p = api.mode === 'local' ? POSITION_DEMO : await lirePosition()
+      if (n !== ticket.current) return false
       const ok = await run((a) => a.partagerPosition(state.family.id, p, reglages))
       // l'iPhone suit ensuite les déplacements, même appli fermée (il demande « Toujours » la première fois), sauf si
       // on a coupé le partage en arrière-plan
@@ -104,6 +108,7 @@ function usePartager() {
     }
   }
   const arreter = async () => {
+    ticket.current++
     select()
     const ok = await run((a) => a.arreterPosition(state.family.id))
     if (ok) await suivre(false)
@@ -736,7 +741,9 @@ export function OuEstPage({ onInviter }: { onInviter: () => void }) {
 
 /** La goutte des repères (50 × 58), la pointe en bas au milieu. */
 /** L'itinéraire vers une position, dans Plans. */
-const versDe = (p: Position) => (NATIF_IOS ? `maps://?daddr=${p.lat},${p.lon}` : `https://maps.apple.com/?daddr=${p.lat},${p.lon}`)
+const APPLE = typeof navigator !== 'undefined' && /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent)
+const versDe = (p: Position) =>
+  NATIF_IOS ? `maps://?daddr=${p.lat},${p.lon}` : APPLE ? `https://maps.apple.com/?daddr=${p.lat},${p.lon}` : `https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lon}`
 
 const GOUTTE = 'M25 57.2 Q22.2 50.6 16.45 48.49 A25 25 0 1 1 33.55 48.49 Q27.8 50.6 25 57.2 Z'
 
@@ -836,7 +843,7 @@ function RepereGroupe({ membres, moi, relief, etiquette, choisi, texte, lieu, pa
       </svg>
       {vus.map((m, k) => (
         // la mienne cerclée de violet, comme mon repère
-        <span key={m.id} className={`absolute top-1.5 flex rounded-full ring-2 ${m.id === moi ? 'ring-teinte' : 'ring-white'}`} style={{ left: 6 + k * PAS_GROUPE, height: TETE_GROUPE, width: TETE_GROUPE }}>
+        <span key={m.id} className={`anim-pop absolute top-1.5 flex rounded-full ring-2 ${m.id === moi ? 'ring-teinte' : 'ring-white'}`} style={{ left: 6 + k * PAS_GROUPE, height: TETE_GROUPE, width: TETE_GROUPE, animationDelay: `${k * 45}ms` }}>
           <Avatar m={m} size={TETE_GROUPE} />
         </span>
       ))}
@@ -894,6 +901,71 @@ function EtiquetteEndroit({ nom }: { nom: string }) {
 const AUCUN: readonly Endroit[] = []
 const AUCUNE_ENVIE: readonly EnvieLieu[] = []
 const mouvementReduitCarte = () => !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+
+/** Une nouvelle position : la tête glisse jusque-là (650 ms) au lieu de sauter ; tout de suite si on a demandé moins
+ *  d'animations, ou si elle n'a pas bougé. Une glissade en cours est remplacée par la nouvelle. */
+const glissades = new WeakMap<object, number>()
+function glisserVers(mk: { getLngLat: () => { lng: number; lat: number }; setLngLat: (l: [number, number]) => unknown }, cible: [number, number]) {
+  const avant = glissades.get(mk)
+  if (avant) window.cancelAnimationFrame(avant)
+  glissades.delete(mk)
+  const depart = mk.getLngLat()
+  const ecart = Math.max(Math.abs(depart.lng - cible[0]), Math.abs(depart.lat - cible[1]))
+  // pas bougé, ou un saut de plus de ~50 km (un voyage) : sans glissade
+  if (mouvementReduitCarte() || ecart < 1e-6 || ecart > 0.5) {
+    mk.setLngLat(cible)
+    return
+  }
+  const t0 = performance.now()
+  const pas = (t: number) => {
+    const k = Math.min(1, (t - t0) / 650)
+    const doux = 1 - Math.pow(1 - k, 3)
+    mk.setLngLat([depart.lng + (cible[0] - depart.lng) * doux, depart.lat + (cible[1] - depart.lat) * doux])
+    if (k < 1) glissades.set(mk, window.requestAnimationFrame(pas))
+    else glissades.delete(mk)
+  }
+  glissades.set(mk, window.requestAnimationFrame(pas))
+}
+
+/** La fiche d'un proche sur la carte : on la balaie vers le bas pour la fermer (comme dans Plans), avec un peu de
+ *  résistance vers le haut. Les boutons et les liens restent des boutons. */
+function FicheGlissable({ onFermer, children }: { onFermer: () => void; children: ReactNode }) {
+  const [dy, setDy] = useState(0)
+  const depart = useRef<{ y: number; id: number } | null>(null)
+  const fin = () => {
+    if (!depart.current) return
+    depart.current = null
+    if (dy > 56) {
+      tap()
+      onFermer()
+    }
+    setDy(0)
+  }
+  return (
+    <div
+      onPointerDown={(e) => {
+        if ((e.target as HTMLElement).closest('button, a')) return
+        depart.current = { y: e.clientY, id: e.pointerId }
+        e.currentTarget.setPointerCapture?.(e.pointerId)
+      }}
+      onPointerMove={(e) => {
+        if (!depart.current || depart.current.id !== e.pointerId) return
+        const d = e.clientY - depart.current.y
+        setDy(d < 0 ? d * 0.18 : d)
+      }}
+      onPointerUp={fin}
+      onPointerCancel={() => ((depart.current = null), setDy(0))}
+      style={{
+        transform: dy ? `translateY(${dy}px)` : undefined,
+        opacity: dy > 0 ? Math.max(0.5, 1 - dy / 180) : undefined,
+        transition: depart.current ? 'none' : 'transform 260ms cubic-bezier(0.32, 0.72, 0, 1), opacity 200ms ease',
+        touchAction: 'none',
+      }}
+    >
+      {children}
+    </div>
+  )
+}
 type Marques = Record<string, InstanceType<typeof import('maplibre-gl').Marker>>
 /** Le zoom le plus serré pour cadrer la famille : à plat, ~800 m de large ; en 3D, ~450 m (les bâtiments se voient). */
 const ZOOM_MAX = 15
@@ -1337,7 +1409,7 @@ export function CarteFamille({ points, moi, focus, hauteur, endroits = AUCUN, en
             toucher.current(id)
           })
           mk = new maplibre.Marker({ element: el, anchor: 'bottom' }).setLngLat([x.p.lon, x.p.lat]).addTo(c)
-        } else mk.setLngLat([x.p.lon, x.p.lat])
+        } else glisserVers(mk, [x.p.lon, x.p.lat])
         neufs[x.m.id] = mk
         els[x.m.id] = mk.getElement()
       }
@@ -1496,8 +1568,18 @@ export function CarteFamille({ points, moi, focus, hauteur, endroits = AUCUN, en
     ajuste.current = false
     vise.current = !e
     setPuce(e ? null : focus.id)
-    carte.current.flyTo({ center: [x.lon, x.lat], zoom: reliefVu.current ? 16 : 15, pitch: voulue.current, duration: 900, offset: e ? [0, 0] : AU_DESSUS_DE_LA_FICHE })
+    const c = carte.current
+    c.flyTo({ center: [x.lon, x.lat], zoom: reliefVu.current ? 16 : 15, pitch: voulue.current, duration: mouvementReduitCarte() ? 0 : 900, offset: e ? [0, 0] : AU_DESSUS_DE_LA_FICHE })
     programme.current = true
+    // un de nos lieux : sa zone s'allume à l'arrivée, le temps de voir jusqu'où elle va
+    if (!e || !c.getLayer('endroits-zone')) return
+    const allumer = window.setTimeout(() => c.getLayer('endroits-zone') && c.setPaintProperty('endroits-zone', 'fill-opacity', 0.24), mouvementReduitCarte() ? 0 : 700)
+    const eteindre = window.setTimeout(() => c.getLayer('endroits-zone') && c.setPaintProperty('endroits-zone', 'fill-opacity', 0.08), mouvementReduitCarte() ? 1200 : 1700)
+    return () => {
+      window.clearTimeout(allumer)
+      window.clearTimeout(eteindre)
+      if (c.getLayer('endroits-zone')) c.setPaintProperty('endroits-zone', 'fill-opacity', 0.08)
+    }
   }, [focus]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // fermer une fiche (la croix, un toucher sur la carte, la ligne retouchée) : si la carte était allée vers lui et
@@ -1852,7 +1934,10 @@ export function CarteFamille({ points, moi, focus, hauteur, endroits = AUCUN, en
             moi, « Actualiser » et « Je suis en route » (Elisa, 2 déc. : « pratique ») */}
         {fiche && (
           <div data-obstacle className="absolute inset-x-2 z-[8]" style={plein ? { bottom: `calc(var(--sab) + ${bandeau ? 84 : 12}px)` } : { bottom: 8 }}>
-            <div className="verre anim-entre rounded-[22px] p-2.5 shadow-[0_10px_28px_-12px_rgba(29,26,43,0.45)]">
+            <FicheGlissable key={fiche.m.id} onFermer={() => onChoisir(null)}>
+            <div className="verre anim-entre rounded-[22px] p-2.5 pt-1.5 shadow-[0_10px_28px_-12px_rgba(29,26,43,0.45)]">
+              {/* la poignée : on la balaie vers le bas pour fermer */}
+              <div className="mx-auto mb-1.5 h-1 w-9 rounded-full bg-encre/15" aria-hidden="true" />
               {/* plusieurs au même endroit : on passe de l'un à l'autre */}
               {ensemble.length > 1 && (
                 <div className="mb-2 flex items-center gap-1.5" role="tablist" aria-label="Au même endroit">
@@ -1928,6 +2013,7 @@ export function CarteFamille({ points, moi, focus, hauteur, endroits = AUCUN, en
                 )}
               </div>
             </div>
+            </FicheGlissable>
           </div>
         )}
         {/* en plein écran, en bas : chacun d'un toucher (comme la liste de la page), et « Tout le monde » */}

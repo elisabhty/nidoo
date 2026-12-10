@@ -135,14 +135,61 @@ async function famille(f) {
     await photo(`${onglet}`)
     await verifier(onglet)
     if (onglet === 'Carte') {
-      const l = page.getByRole('button', { name: /Je suis bien arrivé/ }).first()
-      await l.scrollIntoViewIfNeeded().catch(() => {})
-      await photo('trajets')
-      await l.click().catch((e) => rapport(`${f.id} bien arrivé : ${e.message.split('\n')[0]}`))
-      await pause(1500)
-      await photo('bien-arrive-envoye')
-      await verifier('bien arrivé')
-      await nav('Maison'); await pause(1500); await photo('maison-apres')
+      const essai = async (nom, fn) => { try { await fn() } catch (e) { rapport(`${f.id} [${nom}] ${e.message.split('\n')[0].slice(0, 150)}`) } }
+      // partager ma position pour une heure, puis + 1 h
+      await essai('partage', async () => {
+        await page.getByRole('button', { name: /Partager ma position|Activer le partage/ }).first().click()
+        await pause(1200); await photo('partage-choix')
+        const h = page.getByRole('button', { name: /1 heure|Pendant 1 h/ }).first()
+        if (await visible(h)) { await h.click(); await pause(600) }
+        await page.getByRole('button', { name: /^(Partager|Activer|Commencer)/ }).last().click().catch(() => {})
+        await pause(2500); await photo('partage-actif')
+        await page.getByRole('button', { name: /Partage de position/ }).first().click()
+        await pause(1200); await photo('partage-reglages')
+        const plus = page.getByRole('button', { name: 'Partager une heure de plus' })
+        if (await visible(plus)) { await plus.click(); await pause(1500); await photo('partage-plus-1h') } else rapport(`${f.id} pas de « + 1 h »`)
+        await page.keyboard.press('Escape'); await pause(800)
+      })
+      // la fiche d'un proche : la poignée, puis la balayer vers le bas
+      await essai('fiche', async () => {
+        await reset(); await nav('Carte')
+        await page.locator('.repere-famille').nth(1).click({ force: true })
+        await pause(1800); await photo('fiche-proche')
+        const fiche = page.locator('.verre.anim-entre').last()
+        const b = await fiche.boundingBox()
+        if (b) {
+          await page.mouse.move(b.x + b.width / 2, b.y + 12); await page.mouse.down()
+          for (let k = 1; k <= 6; k++) { await page.mouse.move(b.x + b.width / 2, b.y + 12 + k * 18); await pause(30) }
+          await photo('fiche-balayee-en-cours')
+          await page.mouse.up(); await pause(800); await photo('fiche-fermee')
+        }
+      })
+      // un de nos lieux touché dans la liste
+      await essai('lieu', async () => {
+        await page.getByRole('button', { name: /Chez Mamie|Bureau de Papa/ }).first().click()
+        await pause(1100); await photo('lieu-allume')
+      })
+      // je suis en route : nos lieux d'un toucher
+      await essai('en route', async () => {
+        await reset(); await nav('Carte')
+        const r = page.getByRole('button', { name: /Je suis en route/ }).last()
+        await r.scrollIntoViewIfNeeded(); await r.click(); await pause(1200)
+        const sheet = page.locator('[role="dialog"]').last()
+        await sheet.getByRole('button', { name: /Chez Mamie|École|Bureau/ }).first().scrollIntoViewIfNeeded()
+        await photo('en-route')
+        await sheet.getByRole('button', { name: /Chez Mamie|École|Bureau/ }).first().click(); await pause(700)
+        await photo('en-route-direction')
+        await page.keyboard.press('Escape'); await pause(800)
+      })
+      // bien arrivé : le bouton Annuler, puis annulé, puis envoyé
+      await essai('bien arrivé', async () => {
+        await reset(); await nav('Carte')
+        const l = page.getByRole('button', { name: /Je suis bien arrivé/ }).first()
+        await l.scrollIntoViewIfNeeded(); await l.click(); await pause(1200)
+        await photo('bien-arrive-attente')
+        await page.getByRole('button', { name: 'Annuler' }).click(); await pause(700); await photo('bien-arrive-annule')
+        await l.click(); await pause(4600); await photo('bien-arrive-envoye')
+      })
     }
     const tous = await lister()
     const vus = new Set()
@@ -236,7 +283,7 @@ const FAMILLES = [
 ]
 
 // trois familles à la fois
-const SEULES = { 'f01-diallo': [['Carte', 0]], 'f08-haddad': [['Carte', 0]] }
+const SEULES = { 'f08-haddad': [['Carte', 0]], 'f05-silva': [['Carte', 0]] }
 const file = FAMILLES.filter((f) => SEULES[f.id]).map((f) => ({ ...f, explore: SEULES[f.id] }))
 await Promise.all([0, 1, 2].map(async () => {
   while (file.length) {

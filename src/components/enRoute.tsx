@@ -2,8 +2,10 @@
 // retour ») : dans combien de temps j'arrive, qui prévenir, et le petit mot tel qu'ils le liront. Il part comme tous
 // les petits mots : dans l'appli, et sur leur widget des attentions.
 import { Car, Check, CircleCheckBig, Pencil } from 'lucide-react'
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
-import { arrivee, boutonPrevenir, DELAIS, libelleDelai, MAX_DETAIL_TRAJET, messageArrive, messageEnRoute, texteHeure } from '../lib/enRoute'
+import { IconeEndroit } from './iconeEndroit'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { arrivee, boutonPrevenir, DELAIS, dureeEstimee, libelleDelai, MAX_DETAIL_TRAJET, messageArrive, messageEnRoute, texteHeure } from '../lib/enRoute'
+import { distance, enCours } from '../lib/positions'
 import { lookOf } from '../lib/look'
 import { persoOf } from '../lib/persos'
 import { select, success, tap } from '../lib/haptic'
@@ -17,8 +19,32 @@ export function EnRouteSheet({ onClose }: { onClose: () => void }) {
   // ceux qui ont NIDOO sur leur téléphone (un petit mot ne va pas à un bébé)
   const proches = useMemo(() => state.members.filter((m) => m.user_id && m.id !== state.me.id), [state.members, state.me.id])
   const [dans, setDans] = useState<number | null>(15)
-  const [pour, setPour] = useState<string[]>(() => proches.map((m) => m.id))
+  // ceux qu'on a prévenus la dernière fois (souvent les mêmes, chaque jour) ; au début, tout le monde
+  const cle = `nidoo.enroute.pour.${state.family.id}`
+  const [pour, setPourVrai] = useState<string[]>(() => {
+    try {
+      const avant = (JSON.parse(localStorage.getItem(cle) ?? 'null') as string[] | null)?.filter((id) => proches.some((m) => m.id === id))
+      return avant?.length ? avant : proches.map((m) => m.id)
+    } catch {
+      return proches.map((m) => m.id)
+    }
+  })
+  const setPour = (f: string[] | ((p: string[]) => string[])) =>
+    setPourVrai((p) => {
+      const n = typeof f === 'function' ? f(p) : f
+      try { localStorage.setItem(cle, JSON.stringify(n)) } catch { /* pas de mémoire : tant pis */ }
+      return n
+    })
   const [detail, setDetail] = useState('')
+  // vers un de nos lieux : « Direction École », et la durée devinée si je partage ma position
+  const ici = useMemo(() => state.positions.find((p) => p.member_id === state.me.id && enCours(p)) ?? null, [state.positions, state.me.id])
+  const vers = (nom: string) => `Direction ${nom}`
+  const choisirLieu = (e: { nom: string; lat: number; lon: number }) => {
+    select()
+    if (detail.trim() === vers(e.nom)) return setDetail('')
+    setDetail(vers(e.nom))
+    if (ici) setDans(dureeEstimee(distance(ici, e)))
+  }
   const [editer, setEditer] = useState(false)
   const [etat, setEtat] = useState<'pret' | 'envoi' | 'envoye'>('pret')
   // l'heure d'arrivée reste juste si la fiche reste ouverte un moment
@@ -137,6 +163,20 @@ export function EnRouteSheet({ onClose }: { onClose: () => void }) {
           <Pencil size={14} aria-hidden="true" /> {editer ? 'Terminer' : 'Ajouter un détail'}
         </button>
       </div>
+      {/* où je vais : nos lieux, d'un toucher */}
+      {state.endroits.length > 0 && (
+        <div className="mb-2.5 flex flex-wrap gap-1.5" role="group" aria-label="Où je vais">
+          {state.endroits.slice(0, 6).map((e) => {
+            const on = detail.trim() === vers(e.nom)
+            return (
+              <button key={e.id} type="button" aria-pressed={on} onClick={() => choisirLieu(e)} className={`${puce(on)} px-3`}>
+                <IconeEndroit nom={e.nom} size={15} />
+                {e.nom}
+              </button>
+            )
+          })}
+        </div>
+      )}
       <div className="flex items-end gap-2">
         <Avatar m={state.me} size={34} />
         <p key={messageEnRoute(dans, maintenant)} className="anim-entre min-w-0 flex-1 rounded-[20px] rounded-bl-[6px] break-words bg-teinte-doux px-4 py-3 text-corps text-encre">
@@ -174,17 +214,19 @@ function PuceProche({ m, on, classe, onClick }: { m: Member; on: boolean; classe
 export function BienArriveLigne({ icone }: { icone: (enfant: ReactNode) => ReactNode }) {
   const { state, run } = useHome()
   const proches = useMemo(() => state.members.filter((m) => m.user_id && m.id !== state.me.id), [state.members, state.me.id])
-  const [etat, setEtat] = useState<'pret' | 'envoi' | 'envoye'>('pret')
+  // touché en faisant défiler la page ? 3 secondes et demie pour annuler, avant que rien ne parte
+  const [etat, setEtat] = useState<'pret' | 'attente' | 'envoi' | 'envoye'>('pret')
   const [heure, setHeure] = useState('')
+  const minuteur = useRef<number | null>(null)
   const feminin = ['femme', 'fille'].includes(persoOf(lookOf(state.me.avatar, state.me.user_id ?? state.me.id)).g)
+  useEffect(() => () => { if (minuteur.current) window.clearTimeout(minuteur.current) }, [])
   useEffect(() => {
     if (etat !== 'envoye') return
     const t = window.setTimeout(() => setEtat('pret'), 6000)
     return () => window.clearTimeout(t)
   }, [etat])
   const envoyer = async () => {
-    if (etat !== 'pret' || !proches.length) return
-    tap()
+    minuteur.current = null
     setEtat('envoi')
     let ids: string[] = []
     const ok = await run(async (a) => {
@@ -196,16 +238,37 @@ export function BienArriveLigne({ icone }: { icone: (enfant: ReactNode) => React
     setHeure(texteHeure(new Date()))
     setEtat('envoye')
   }
+  const toucher = () => {
+    if (etat !== 'pret' || !proches.length) return
+    tap()
+    setEtat('attente')
+    minuteur.current = window.setTimeout(() => void envoyer(), 3500)
+  }
+  const annuler = () => {
+    if (minuteur.current) window.clearTimeout(minuteur.current)
+    minuteur.current = null
+    select()
+    setEtat('pret')
+  }
   const a = proches.length === 1 ? proches[0].display_name : 'tes proches'
   return (
-    <button type="button" onClick={() => void envoyer()} disabled={etat === 'envoi'} aria-live="polite" className="presse ligne-glisse relative flex w-full items-center gap-3 p-3.5 text-left">
-      {icone(etat === 'envoye' ? <Check key="ok" size={22} strokeWidth={3} className="anim-pop" /> : <CircleCheckBig size={21} strokeWidth={2.3} />)}
-      <span className="min-w-0 flex-1">
-        <span className="block text-corps font-semibold">Je suis bien arrivé{feminin ? 'e' : ''}</span>
-        <span className={`block break-words text-note ${etat === 'envoye' ? 'font-semibold text-vert-fonce' : 'text-brume'}`}>
-          {etat === 'envoye' ? `C’est envoyé à ${a} · ${heure}` : etat === 'envoi' ? 'J’envoie…' : 'Rassurer mes proches d’un geste'}
+    <div className="relative flex items-center">
+      <button type="button" onClick={toucher} disabled={etat === 'envoi'} aria-live="polite" className="presse ligne-glisse flex min-w-0 flex-1 items-center gap-3 p-3.5 text-left">
+        {icone(etat === 'envoye' ? <Check key="ok" size={22} strokeWidth={3} className="anim-pop" /> : <CircleCheckBig size={21} strokeWidth={2.3} />)}
+        <span className="min-w-0 flex-1">
+          <span className="block text-corps font-semibold">Je suis bien arrivé{feminin ? 'e' : ''}</span>
+          <span className={`block break-words text-note ${etat === 'envoye' ? 'font-semibold text-vert-fonce' : etat === 'attente' ? 'font-semibold text-teinte-fonce' : 'text-brume'}`}>
+            {etat === 'envoye' ? `C’est envoyé à ${a} · ${heure}` : etat === 'attente' ? `Envoi à ${a}…` : etat === 'envoi' ? 'J’envoie…' : 'Rassurer mes proches d’un geste'}
+          </span>
         </span>
-      </span>
-    </button>
+      </button>
+      {etat === 'attente' && (
+        <button type="button" onClick={annuler} className="presse anim-pop relative mr-3 flex h-10 shrink-0 items-center overflow-hidden rounded-full bg-teinte-doux px-3.5 text-note font-bold text-teinte-fonce">
+          {/* le temps qui reste, en fond du bouton */}
+          <span className="bien-arrive-reste absolute inset-y-0 left-0 bg-teinte/15" aria-hidden="true" />
+          <span className="relative">Annuler</span>
+        </button>
+      )}
+    </div>
   )
 }

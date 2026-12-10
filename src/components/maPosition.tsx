@@ -5,7 +5,7 @@
 // « Confidentialité et partage », tout en bas.
 // 3 déc. (Elisa) : plus de rubrique « Ma position » en bas de la page, qui doublait la carte sous le plan. Le partage
 // se règle à un seul endroit, sous le plan : l'invitation tant que je ne partage pas, ces deux lignes ensuite.
-import { BellRing, ChevronRight, Eye, EyeOff, History, House, LocateFixed, LocateOff, Power, RefreshCw, ShieldCheck, Users } from 'lucide-react'
+import { BellRing, ChevronRight, Eye, EyeOff, History, House, LocateFixed, LocateOff, Plus, Power, RefreshCw, ShieldCheck, Users } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { select, tap } from '../lib/haptic'
 import type { Autorisation } from '../lib/localisation'
@@ -226,9 +226,24 @@ export function PartageSheet({ moi: maPosition, ici, reglable, nbEndroits, endro
         {reglable && (
           <div className={`transition-opacity duration-300 ${arret ? 'pointer-events-none opacity-40' : ''}`} aria-hidden={arret || undefined}>
             <div className="border-t border-trait px-3.5 pb-3 pt-2.5">
-              <div className="mb-2 flex items-baseline justify-between gap-2">
+              <div className="mb-2 flex items-center justify-between gap-2">
                 <p className="text-sous font-semibold text-encre">Pendant</p>
-                {moi.jusqua && <p className="text-note font-semibold text-teinte-fonce">{texteJusqua(moi)}</p>}
+                {moi.jusqua && (
+                  <span className="flex items-center gap-1.5">
+                    <span className="text-note font-semibold text-teinte-fonce">{texteJusqua(moi)}</span>
+                    {/* un partage pour une heure : une heure de plus, d'un geste */}
+                    {dureeDe(moi) === 'heure' && (
+                      <button
+                        type="button"
+                        onClick={() => (select(), onRegler({ jusqua: new Date(Math.max(Date.now(), new Date(moi.jusqua!).getTime()) + 3600_000).toISOString() }))}
+                        aria-label="Partager une heure de plus"
+                        className="presse -my-1.5 flex min-h-9 items-center gap-0.5 rounded-full bg-teinte-doux px-2.5 text-note font-bold text-teinte-fonce"
+                      >
+                        <Plus size={13} strokeWidth={3} aria-hidden="true" />1 h
+                      </button>
+                    )}
+                  </span>
+                )}
               </div>
               <ChoixDuree valeur={dureeDe(moi)} onChoix={(d) => onRegler({ jusqua: finDuree(d) })} />
             </div>
