@@ -15,11 +15,11 @@ import { Avatar, Page, Sheet } from './ui'
 // pour passer de l'un à l'autre). Le style BD des autres jeux de soirée, avec le Panda à la place de la mascotte.
 
 export const jeuxDirect = [
-  { id: 'avoues', name: 'T’avoues ou pas ?', hint: 'Avoue ou nie, en direct.', art: 'stickers/emo-timide', haut: 'T’AVOUES', bas: 'OU PAS ?', sous: 'avoue ou nie. découvre ce que la famille avoue.' },
-  { id: 'classe', name: 'Classe-moi ça !', hint: 'Du moins pire au pire.', art: 'stickers/emo-reflechit', haut: 'CLASSE-MOI', bas: 'ÇA !', sous: 'du moins pire au pire. qui pense comme toi ?' },
-  { id: 'roles', name: 'Donne les rôles', hint: 'Trois rôles, à qui ?', art: 'stickers/couronne', haut: 'DONNE', bas: 'LES RÔLES 👑', sous: 'répartis les 3 rôles. révélation en direct.' },
-  { id: 'grave', name: 'Grave à combien ?', hint: 'Note de 0 à 10.', art: 'stickers/panda-stresse', haut: 'GRAVE À', bas: 'COMBIEN ? 🌡️', sous: 'note de 0 à 10. découvre la moyenne.' },
-] as const satisfies readonly { id: JeuDirect; name: string; hint: string; art: string; haut: string; bas: string; sous: string }[]
+  { id: 'avoues', couleurs: { '--s0': '#e03a85', '--s1': '#ea4b93', '--s2': '#cc2c75', '--accent': '#6b21a8' }, name: 'T’avoues ou pas ?', hint: 'Avoue ou nie, en direct.', art: 'stickers/emo-timide', haut: 'T’AVOUES', bas: 'OU PAS ?', sous: 'avoue ou nie. découvre ce que la famille avoue.' },
+  { id: 'classe', couleurs: { '--s0': '#7c3aed', '--s1': '#8a4ff0', '--s2': '#6d2ad8', '--accent': '#0f766e' }, name: 'Classe-moi ça !', hint: 'Du moins pire au pire.', art: 'stickers/emo-reflechit', haut: 'CLASSE-MOI', bas: 'ÇA !', sous: 'du moins pire au pire. qui pense comme toi ?' },
+  { id: 'roles', couleurs: { '--s0': '#f0a20c', '--s1': '#f6b021', '--s2': '#de920a', '--accent': '#b91c1c' }, name: 'Donne les rôles', hint: 'Trois rôles, à qui ?', art: 'stickers/couronne', haut: 'DONNE', bas: 'LES RÔLES 👑', sous: 'répartis les 3 rôles. révélation en direct.' },
+  { id: 'grave', couleurs: { '--s0': '#0e9bb5', '--s1': '#13acc7', '--s2': '#0b879f', '--accent': '#c2410c' }, name: 'Grave à combien ?', hint: 'Note de 0 à 10.', art: 'stickers/panda-stresse', haut: 'GRAVE À', bas: 'COMBIEN ? 🌡️', sous: 'note de 0 à 10. découvre la moyenne.' },
+] as const satisfies readonly { id: JeuDirect; couleurs: Record<string, string>; name: string; hint: string; art: string; haut: string; bas: string; sous: string }[]
 type Def = (typeof jeuxDirect)[number]
 
 export function JeuDirectPage({ jeu, fermer }: { jeu: Def; fermer: () => void }) {
@@ -107,11 +107,11 @@ function Salon({ jeu }: { jeu: Def }) {
   else if (s && phase === 'revele') bulle = verdictBulle(jeu.id, s, moi.id, gens)
 
   return (
-    <section className="soiree-soleil soiree-scene relative overflow-hidden rounded-[28px] px-4 pb-5 pt-5">
+    <section className="soiree-soleil soiree-scene relative overflow-hidden rounded-[28px] px-4 pb-5 pt-5" style={jeu.couleurs as CSSProperties}>
       <div className="relative z-10 flex flex-col items-center">
         <div className="flex select-none flex-col items-center" aria-hidden="true">
           <span className="soiree-contour z-10 -mb-0.5 font-rond text-[28px] font-extrabold leading-none text-white">{jeu.haut}</span>
-          <span className="soiree-cadre -rotate-2 rounded-lg bg-[#6B21A8] px-4 py-1"><span className="soiree-contour block font-rond text-[30px] font-extrabold leading-none text-white">{jeu.bas}</span></span>
+          <span className="soiree-cadre -rotate-2 rounded-lg bg-[var(--accent)] px-4 py-1"><span className="soiree-contour block font-rond text-[30px] font-extrabold leading-none text-white">{jeu.bas}</span></span>
         </div>
         <p className="mt-2 text-center font-rond text-sous font-bold text-white drop-shadow-[0_2px_0_#111]">{jeu.sous}</p>
 
@@ -125,7 +125,7 @@ function Salon({ jeu }: { jeu: Def }) {
                 {m ? <Avatar m={m} size={26} /> : <span className="h-[26px] w-[26px] rounded-full bg-neutral-300" />}
                 <span className="min-w-0 leading-tight">
                   <span className="block truncate font-rond text-[12px] font-extrabold text-[#111]">{nomDe(m, moi.id)}</span>
-                  <span className={`block truncate text-[10.5px] font-extrabold ${fait ? 'text-emerald-700' : 'text-[#6B21A8]'}`}>{fait ? '✓ Répondu' : j === moi.id ? 'À toi' : 'Réfléchit…'}</span>
+                  <span className={`block truncate text-[10.5px] font-extrabold ${fait ? 'text-emerald-700' : 'text-[var(--accent)]'}`}>{fait ? '✓ Répondu' : j === moi.id ? 'À toi' : 'Réfléchit…'}</span>
                 </span>
               </div>
             )
@@ -149,7 +149,7 @@ function Salon({ jeu }: { jeu: Def }) {
         </div>
 
         <div className="relative mt-4 w-full pt-3">
-          <span className="soiree-cadre absolute left-4 top-0 z-20 max-w-[85%] -rotate-2 truncate rounded-md bg-[#6B21A8] px-3 py-1 font-rond text-[11px] font-extrabold uppercase tracking-wider text-white">
+          <span className="soiree-cadre absolute left-4 top-0 z-20 max-w-[85%] -rotate-2 truncate rounded-md bg-[var(--accent)] px-3 py-1 font-rond text-[11px] font-extrabold uppercase tracking-wider text-white">
             {phase === 'attente' ? '📡 En direct' : phase === 'revele' ? RUBAN_VERDICT[jeu.id] : jeu.id === 'classe' ? s?.contenu.titre : RUBAN[jeu.id]}
           </span>
           {!s ? (
@@ -247,11 +247,11 @@ function JouerGrave({ c, repondre }: { c: ContenuDirect; repondre: (v: number) =
         <input type="range" min={0} max={10} step={1} value={n} onChange={(e) => choisir(Number(e.target.value))} aria-label="Ta note, de 0 à 10" className="soiree-curseur mb-3" />
         <div className="grid grid-cols-11 gap-1">
           {Array.from({ length: 11 }, (_, k) => (
-            <button key={k} type="button" aria-pressed={k === n} onClick={() => choisir(k)} className={`rounded-lg border-2 border-[#111] py-1.5 font-rond text-[12px] font-extrabold ${k === n ? 'bg-[#6B21A8] text-white' : 'bg-white text-[#111]'}`}>{k}</button>
+            <button key={k} type="button" aria-pressed={k === n} onClick={() => choisir(k)} className={`rounded-lg border-2 border-[#111] py-1.5 font-rond text-[12px] font-extrabold ${k === n ? 'bg-[var(--accent)] text-white' : 'bg-white text-[#111]'}`}>{k}</button>
           ))}
         </div>
       </div>
-      <button type="button" onClick={() => repondre(n)} className={`${gros} mt-3.5 bg-[#6B21A8] text-white`}>Envoyer ma note ({n}/10)</button>
+      <button type="button" onClick={() => repondre(n)} className={`${gros} mt-3.5 bg-[var(--accent)] text-white`}>Envoyer ma note ({n}/10)</button>
     </>
   )
 }
@@ -289,7 +289,7 @@ function JouerClasse({ c, repondre }: { c: ContenuDirect; repondre: (v: number[]
           )
         })}
       </div>
-      <button type="button" disabled={fait < 3} onClick={() => repondre(rangs as number[])} className={`${gros} mt-3.5 ${fait < 3 ? 'bg-[#FEF9EE] text-[#111]' : 'bg-[#6B21A8] text-white'}`}>{fait < 3 ? `Classe les 3 cartes (${fait}/3)` : 'Valider mon classement'}</button>
+      <button type="button" disabled={fait < 3} onClick={() => repondre(rangs as number[])} className={`${gros} mt-3.5 ${fait < 3 ? 'bg-[#FEF9EE] text-[#111]' : 'bg-[var(--accent)] text-white'}`}>{fait < 3 ? `Classe les 3 cartes (${fait}/3)` : 'Valider mon classement'}</button>
     </>
   )
 }
@@ -316,7 +316,7 @@ function JouerRoles({ c, joueurs, gens, moi, repondre }: { c: ContenuDirect; jou
                 const ici = valides[r] === j
                 const ailleurs = !ici && distincts && valides.includes(j)
                 return (
-                  <button key={j} type="button" aria-pressed={ici} onClick={() => donner(r, j)} className={`flex min-h-9 items-center gap-1 rounded-xl border-2 py-0.5 pl-0.5 pr-2.5 text-[12.5px] font-extrabold ${ici ? 'border-[#111] bg-[#6B21A8] text-white shadow-[2px_2px_0_#111]' : ailleurs ? 'border-neutral-400 bg-neutral-200/80 text-neutral-500' : 'border-[#111] bg-white text-[#111] shadow-[2px_2px_0_#111]'}`}>
+                  <button key={j} type="button" aria-pressed={ici} onClick={() => donner(r, j)} className={`flex min-h-9 items-center gap-1 rounded-xl border-2 py-0.5 pl-0.5 pr-2.5 text-[12.5px] font-extrabold ${ici ? 'border-[#111] bg-[var(--accent)] text-white shadow-[2px_2px_0_#111]' : ailleurs ? 'border-neutral-400 bg-neutral-200/80 text-neutral-500' : 'border-[#111] bg-white text-[#111] shadow-[2px_2px_0_#111]'}`}>
                     {gens.get(j) ? <Avatar m={gens.get(j)!} size={24} /> : null}
                     {nomDe(gens.get(j), moi)}
                   </button>
@@ -326,7 +326,7 @@ function JouerRoles({ c, joueurs, gens, moi, repondre }: { c: ContenuDirect; jou
           </div>
         ))}
       </div>
-      <button type="button" disabled={fait < 3} onClick={() => repondre(valides as string[])} className={`${gros} mt-3.5 ${fait < 3 ? 'bg-[#FEF9EE] text-[#111]' : 'bg-[#6B21A8] text-white'}`}>{fait < 3 ? `Attribue les 3 rôles (${fait}/3)` : 'Envoyer mon vote'}</button>
+      <button type="button" disabled={fait < 3} onClick={() => repondre(valides as string[])} className={`${gros} mt-3.5 ${fait < 3 ? 'bg-[#FEF9EE] text-[#111]' : 'bg-[var(--accent)] text-white'}`}>{fait < 3 ? `Attribue les 3 rôles (${fait}/3)` : 'Envoyer mon vote'}</button>
     </>
   )
 }
@@ -438,7 +438,7 @@ function VerdictClasse({ s, moi, gens }: PropsVerdict) {
               <p className="mt-1 font-rond text-note font-extrabold leading-snug text-[#111]">{items[i]}</p>
               <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] font-bold text-neutral-700">
                 <span>moyenne {moyennes[i].toFixed(1).replace('.', ',')}</span>
-                {mien && <span className={mien[i] === place + 1 ? 'text-emerald-700' : 'text-[#6B21A8]'}>toi : {mien[i]}{mien[i] === place + 1 ? ' ✓' : ''}</span>}
+                {mien && <span className={mien[i] === place + 1 ? 'text-emerald-700' : 'text-[var(--accent)]'}>toi : {mien[i]}{mien[i] === place + 1 ? ' ✓' : ''}</span>}
                 {pires.length > 0 && <span className="flex items-center gap-1">le pire pour <Visages ids={pires} gens={gens} /></span>}
               </p>
             </div>
@@ -463,7 +463,7 @@ function VerdictRoles({ s, moi, gens }: PropsVerdict) {
         const elus = tri.filter(([, v]) => v.length === max).map(([k]) => k)
         return (
           <div key={i} className="soiree-cadre rounded-2xl bg-white p-2.5">
-            <p className="mb-1 text-[12px] font-extrabold uppercase tracking-wide text-[#6B21A8]">{role}</p>
+            <p className="mb-1 text-[12px] font-extrabold uppercase tracking-wide text-[var(--accent)]">{role}</p>
             {max > 0 && (
               <div className="mb-1.5 flex items-center justify-between gap-2 rounded-xl border-2 border-[#111] bg-[#FDE047] px-2.5 py-1.5">
                 <span className="flex min-w-0 items-center gap-1.5"><span aria-hidden="true">👑</span><Visages ids={elus} gens={gens} /><span className="truncate font-rond text-sous font-extrabold text-[#111]">{elus.map((e) => nomDe(gens.get(e), moi)).join(' et ')}</span></span>

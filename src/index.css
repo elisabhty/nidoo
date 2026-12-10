@@ -2554,8 +2554,10 @@ html.kb-ouvert .nidoo-toasts .anim-hud, html.sans-onglets .nidoo-toasts .anim-hu
 /* Les jeux de soirée (Elisa, 9 déc. : la maquette « Party Games Trio ») : le style bande dessinée, gros traits noirs
    et ombres franches, fond rayonnant, écran coupé en deux avec une trame de points */
 .soiree-soleil {
-  background-color: #213ce2;
-  background-image: repeating-conic-gradient(from 0deg at 50% 22%, #2644ec 0deg 9deg, #1b33cc 9deg 18deg);
+  /* chaque jeu de soirée a sa couleur (Elisa, 10 déc.) : fond, rayons clairs, rayons foncés, et l'accent du logo */
+  --accent: #6b21a8;
+  background-color: var(--s0, #213ce2);
+  background-image: repeating-conic-gradient(from 0deg at 50% 22%, var(--s1, #2644ec) 0deg 9deg, var(--s2, #1b33cc) 9deg 18deg);
 }
 .soiree-contour {
   text-shadow: -2.5px -2.5px 0 #111, 2.5px -2.5px 0 #111, -2.5px 2.5px 0 #111, 2.5px 2.5px 0 #111, 0 4.5px 0 #111;
