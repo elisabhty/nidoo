@@ -393,7 +393,7 @@ export function createLocalBackend(): Backend {
     if (s.jeu === 'connait' && etape === 2 && s.contenu.vedette !== qui) return
     window.setTimeout(() => {
       if (s.manche !== manche || (s.etape ?? 1) !== etape || s.reponses || s.ont_repondu.includes(qui) || !s.joueurs.includes(qui)) return
-      const v = etape === 2 ? voteAuHasard(s, qui) : DEUX_TEMPS.includes(s.jeu) ? ecritAuHasard(s.jeu) : reponseAuHasard(s.jeu, s.joueurs)
+      const v = etape === 2 ? voteAuHasard(s, qui) : DEUX_TEMPS.includes(s.jeu) ? ecritAuHasard(s.jeu, s.joueurs.indexOf(qui), s.manche * 2 + s.id.charCodeAt(0)) : reponseAuHasard(s.jeu, s.joueurs)
       repondreSalon(s, qui, v)
     }, 1800 + Math.random() * 4200)
   }
