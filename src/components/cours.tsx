@@ -3,12 +3,12 @@
 //   et B, vacances de la zone, cours annulés lus dans Pronote ;
 // - dans « À venir », une carte par enfant : son prochain jour de classe, et ce qu'il faut glisser dans le sac (coché
 //   par n'importe qui de la maison, vu par tous) ;
-// - le + : une photo de l'emploi du temps (lue par Gemini, vérifiée avant de garder), le lien Pronote ou ÉcoleDirecte,
-//   une journée type d'école primaire, ou un cours.
+// - le + : une photo de l'emploi du temps (lue par Gemini, vérifiée avant de garder), le lien Pronote ou ÉcoleDirecte
+//   (ou, si le site de l'école refuse le serveur, le fichier .ics téléchargé), une journée type d'école primaire, ou un cours.
 // Sans notification (Elisa, 10 déc. : « enlève la partie notification pour cours annulé et tout ») : un cours annulé se
 // voit ici, rien n'est envoyé.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Camera, Check, ChevronLeft, ChevronRight, ClipboardPaste, Link, PenLine, RefreshCw, Trash2 } from 'lucide-react'
+import { Camera, Check, ChevronLeft, ChevronRight, ClipboardPaste, FileUp, Link, PenLine, RefreshCw, Trash2 } from 'lucide-react'
 import { Art, Avatar, Btn, choisir, confirmer, Segments, Sheet, Switch } from './ui'
 import { useHome } from '../lib/store'
 import { lookOf } from '../lib/look'
@@ -47,9 +47,10 @@ export function useCours() {
       if (v !== req.current) return
       setDonnees(d)
       setErreur(false)
-      // Pronote : relu une fois par visite s'il date de plus de deux heures (rien ne part tout seul ailleurs)
+      // Pronote : relu une fois par visite s'il date de plus de deux heures (rien ne part tout seul ailleurs) ; un
+      // fichier .ics importé ne se relit pas
       for (const e of d.enfants) {
-        if (!e.ical_nom || relus.current.has(e.member_id)) continue
+        if (!e.ical_nom || e.ical_fichier || relus.current.has(e.member_id)) continue
         if (e.ical_sync && Date.now() - new Date(e.ical_sync).getTime() < 2 * 3600000) continue
         relus.current.add(e.member_id)
         void api.synchroniserCours(fid, e.member_id).then(() => recharger(), () => recharger())
@@ -231,7 +232,7 @@ export function CartesCoursAVenir({ onVoir }: { onVoir: (memberId: string) => vo
 
 const cleEnfant = (fid: string) => `nidoo.cours.enfant.${fid}`
 
-export function VueCours({ enfant0, onAjouter, onEnfant }: { enfant0?: string | null; onAjouter: (memberId: string | null) => void; onEnfant?: (memberId: string) => void }) {
+export function VueCours({ enfant0, onAjouter, onEnfant }: { enfant0?: string | null; onAjouter: (memberId: string | null, mode?: Mode) => void; onEnfant?: (memberId: string) => void }) {
   const { state, api, toast } = useHome()
   const fid = state.family.id
   const { donnees, setDonnees, erreur, recharger, vacances } = useCours()
@@ -307,7 +308,7 @@ export function VueCours({ enfant0, onAjouter, onEnfant }: { enfant0?: string | 
   const inverser = async () => {
     select()
     const l = inverserSemaines(semaine, etat?.semaine_a)
-    setDonnees({ ...donnees, enfants: [...donnees.enfants.filter((x) => x.member_id !== e.id), { member_id: e.id, semaine_a: l, ical_nom: etat?.ical_nom ?? null, ical_sync: etat?.ical_sync ?? null, ical_erreur: etat?.ical_erreur ?? null }] })
+    setDonnees({ ...donnees, enfants: [...donnees.enfants.filter((x) => x.member_id !== e.id), { member_id: e.id, semaine_a: l, ical_nom: etat?.ical_nom ?? null, ical_sync: etat?.ical_sync ?? null, ical_erreur: etat?.ical_erreur ?? null, ical_fichier: etat?.ical_fichier }] })
     try {
       await api.reglerSemaineA(fid, e.id, l)
       toast(`Cette semaine est une semaine ${lettre === 'A' ? 'B' : 'A'}`)
@@ -386,12 +387,18 @@ export function VueCours({ enfant0, onAjouter, onEnfant }: { enfant0?: string | 
             <button type="button" onClick={() => void changerZone()} className="presse flex min-h-8 items-center gap-1 rounded-full bg-carte px-3 text-note font-semibold text-encre shadow-carte">
               <span aria-hidden="true">🏖️</span> {donnees.zone ? `Vacances zone ${donnees.zone}` : 'Zone des vacances'}
             </button>
-            {etat?.ical_nom && (
+            {etat?.ical_nom && etat.ical_fichier ? (
+              // un fichier importé ne se relit pas : toucher mène à l'import d'un plus récent
+              <button type="button" onClick={() => (tap(), onAjouter(e.id, 'lien'))} className="presse flex min-h-8 items-center gap-1 rounded-full bg-carte px-3 text-note font-semibold text-encre shadow-carte">
+                <FileUp size={13} strokeWidth={2.6} aria-hidden="true" />
+                {`${etat.ical_nom} · fichier du ${etat.ical_sync ? new Date(etat.ical_sync).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }) : '…'}`}
+              </button>
+            ) : etat?.ical_nom ? (
               <button type="button" onClick={() => void relire()} disabled={relit} className={`presse flex min-h-8 items-center gap-1 rounded-full px-3 text-note font-semibold ${etat.ical_erreur ? 'bg-peche-doux text-peche-fonce' : 'bg-vert-doux text-vert-fonce'}`}>
                 <RefreshCw size={13} strokeWidth={2.6} className={relit ? 'animate-spin' : ''} aria-hidden="true" />
                 {etat.ical_erreur ? `${etat.ical_nom} ne répond plus` : `${etat.ical_nom} · ${depuisQuand(etat.ical_sync)}`}
               </button>
-            )}
+            ) : null}
           </div>
           <div className="mx-4 mb-3">
             <Segments value={vue} onChange={(v) => (select(), setVue(v))} options={[{ key: 'jour', label: 'Jour par jour' }, { key: 'semaine', label: 'Toute la semaine' }]} />
@@ -442,7 +449,7 @@ export function VueCours({ enfant0, onAjouter, onEnfant }: { enfant0?: string | 
           </div>
         </>
       )}
-      {fiche && <CoursFiche creneau={fiche.c} date={fiche.date} enfant={e} onClose={() => setFiche(null)} estPret={(l) => estPret(e.id, isoJour(fiche.date), l)} cocher={(l, v) => cocher(e.id, isoJour(fiche.date), l, v)} />}
+      {fiche && <CoursFiche creneau={fiche.c} date={fiche.date} enfant={e} source={etat?.ical_nom ?? 'Pronote'} fichier={!!etat?.ical_fichier} onClose={() => setFiche(null)} estPret={(l) => estPret(e.id, isoJour(fiche.date), l)} cocher={(l, v) => cocher(e.id, isoJour(fiche.date), l, v)} />}
     </div>
   )
 }
@@ -536,7 +543,7 @@ function GrilleSemaine({ dates, creneauxDe, ouvrir }: { dates: Date[]; creneauxD
 
 // ───────── La fiche d'un cours ─────────
 
-function CoursFiche({ creneau, date, enfant, onClose, estPret, cocher }: { creneau: Creneau; date: Date; enfant: Member; onClose: () => void; estPret: (l: string) => boolean; cocher: (l: string, v: boolean) => void }) {
+function CoursFiche({ creneau, date, enfant, source, fichier, onClose, estPret, cocher }: { creneau: Creneau; date: Date; enfant: Member; source: string; fichier: boolean; onClose: () => void; estPret: (l: string) => boolean; cocher: (l: string, v: boolean) => void }) {
   const { state, api, toast } = useHome()
   const [edition, setEdition] = useState(false)
   const c = creneau
@@ -562,7 +569,7 @@ function CoursFiche({ creneau, date, enfant, onClose, estPret, cocher }: { crene
         <Pastille titre={c.titre} taille={56} annule={c.annule} />
         <div className="min-w-0 flex-1">
           <p className="text-corps font-semibold" style={{ color: c.annule ? undefined : COULEURS[a.couleur].texte }}>{quandJour(date)} · {heureDite(c.debut)} – {heureDite(c.fin)}</p>
-          <p className="text-sous text-brume">{[c.salle, c.cours && c.cours.semaine !== 'toutes' ? `Semaine ${c.cours.semaine} seulement` : '', c.pronote ? 'Lu dans Pronote' : ''].filter(Boolean).join(' · ') || enfant.display_name}</p>
+          <p className="text-sous text-brume">{[c.salle, c.cours && c.cours.semaine !== 'toutes' ? `Semaine ${c.cours.semaine} seulement` : '', c.pronote ? (fichier ? 'Fichier importé' : `Lu dans ${source}`) : ''].filter(Boolean).join(' · ') || enfant.display_name}</p>
         </div>
       </div>
       {c.annule && (
@@ -586,7 +593,11 @@ function CoursFiche({ creneau, date, enfant, onClose, estPret, cocher }: { crene
           </button>
         </div>
       ) : (
-        <p className="mt-5 text-note text-brume">Ce cours vient de Pronote : il se met à jour tout seul quand l’école le change.</p>
+        <p className="mt-5 text-note text-brume">
+          {fichier
+            ? `Ce cours vient du fichier ${source} importé : il ne bouge plus. Importe un nouveau fichier quand l’école change l’emploi du temps.`
+            : `Ce cours vient de ${source} : il se met à jour tout seul quand l’école le change.`}
+        </p>
       )}
     </Sheet>
   )
@@ -594,14 +605,14 @@ function CoursFiche({ creneau, date, enfant, onClose, estPret, cocher }: { crene
 
 // ───────── Ajouter : photo, Pronote, journée type, un cours ─────────
 
-type Mode = 'menu' | 'photo' | 'lien' | 'type' | 'cours'
+export type Mode = 'menu' | 'photo' | 'lien' | 'type' | 'cours'
 
-export function AjoutCoursSheet({ enfant0, onClose }: { enfant0?: string | null; onClose: () => void }) {
+export function AjoutCoursSheet({ enfant0, mode0 = 'menu', onClose }: { enfant0?: string | null; mode0?: Mode; onClose: () => void }) {
   const { state } = useHome()
   const enfants = enfantsDe(state.members)
   const [enfantId, setEnfantId] = useState(enfant0 ?? enfants[0]?.id ?? null)
   const enfant = enfants.find((m) => m.id === enfantId) ?? enfants[0]
-  const [mode, setMode] = useState<Mode>('menu')
+  const [mode, setMode] = useState<Mode>(mode0)
   if (!enfant) {
     return (
       <Sheet title="Emploi du temps" onClose={onClose}>
@@ -764,17 +775,30 @@ function AjoutPhoto({ enfant, onClose, onRetour }: { enfant: Member; onClose: ()
   )
 }
 
-function texteErreurLien(e: unknown): string {
+/** Le message d'une erreur de sync-ical ; « ici » : dans la feuille « Relier Pronote », où le fichier .ics est juste dessous. */
+function texteErreurLien(e: unknown, ici = false): string {
   const k = e instanceof Error ? e.message : ''
+  const fichier = ici ? ' Sinon, importe le fichier .ics juste en dessous.' : ''
   return (
     {
       lien: 'Ce lien ne ressemble pas à un lien de calendrier. Copie le lien entier (il commence par https:// ou webcal://).',
-      injoignable: 'Le site de l’école ne répond pas. Réessaie dans un instant.',
+      injoignable: `Le site de l’école ne répond pas. Réessaie dans un instant.${fichier}`,
       perime: 'Ce lien ne marche plus : l’école l’a sans doute changé. Copie le nouveau lien dans Pronote.',
-      refuse: 'Le site de l’école refuse ce lien. Recopie-le en entier depuis Pronote (le lien change quand le mot de passe change).',
+      refuse: `Le site de l’école refuse ce lien. Recopie-le en entier depuis Pronote (le lien change quand le mot de passe change).${fichier}`,
       'pas-calendrier': 'Ce lien ne mène pas à un calendrier. Dans Pronote, copie le lien « iCal ».',
       'trop-gros': 'Ce calendrier est trop gros pour être lu.',
       'pas-de-lien': 'Aucun lien n’est relié pour l’instant.',
+    }[k] ?? 'Pas de réseau : réessaie dans un instant.'
+  )
+}
+
+function texteErreurFichier(e: unknown): string {
+  const k = e instanceof Error ? e.message : ''
+  return (
+    {
+      'pas-calendrier': 'Ce fichier n’est pas un calendrier. Choisis le fichier .ics téléchargé dans Pronote ou ÉcoleDirecte.',
+      'trop-gros': 'Ce fichier est trop gros pour être lu.',
+      vide: 'Ce fichier n’a aucun cours à venir : télécharge-le à nouveau depuis Pronote ou ÉcoleDirecte.',
     }[k] ?? 'Pas de réseau : réessaie dans un instant.'
   )
 }
@@ -784,9 +808,13 @@ function AjoutLien({ enfant, onClose, onRetour }: { enfant: Member; onClose: () 
   const [url, setUrl] = useState('')
   const [enCours, setEnCours] = useState(false)
   const [erreur, setErreur] = useState<string | null>(null)
-  const [relie, setRelie] = useState<string | null>(null)
+  const [relie, setRelie] = useState<{ nom: string; fichier: boolean } | null>(null)
+  const champFichier = useRef<HTMLInputElement>(null)
   useEffect(() => {
-    void api.cours(state.family.id).then((d) => setRelie(d.enfants.find((e) => e.member_id === enfant.id)?.ical_nom ?? null), () => undefined)
+    void api.cours(state.family.id).then((d) => {
+      const e = d.enfants.find((x) => x.member_id === enfant.id)
+      setRelie(e?.ical_nom ? { nom: e.ical_nom, fichier: !!e.ical_fichier } : null)
+    }, () => undefined)
   }, [api, state.family.id, enfant.id])
   const relier = async (lien = url) => {
     if (!lien.trim()) return
@@ -799,7 +827,27 @@ function AjoutLien({ enfant, onClose, onRetour }: { enfant: Member; onClose: () 
       toast(`L’emploi du temps de ${enfant.display_name} est relié`)
       onClose()
     } catch (e) {
-      setErreur(texteErreurLien(e))
+      setErreur(texteErreurLien(e, true))
+    } finally {
+      setEnCours(false)
+    }
+  }
+  // le secours : le fichier .ics téléchargé dans Pronote ou ÉcoleDirecte, lu par le serveur comme le lien
+  const importer = async (f: File | undefined) => {
+    if (!f) return
+    setErreur(null)
+    if (f.size > 3_000_000) return setErreur(texteErreurFichier(new Error('trop-gros')))
+    setEnCours(true)
+    try {
+      const ics = await f.text()
+      if (!ics.includes('BEGIN:VCALENDAR')) throw new Error('pas-calendrier')
+      await api.synchroniserCours(state.family.id, enfant.id, { ics })
+      success()
+      signalerCours()
+      toast(`L’emploi du temps de ${enfant.display_name} est importé`)
+      onClose()
+    } catch (e) {
+      setErreur(texteErreurFichier(e))
     } finally {
       setEnCours(false)
     }
@@ -816,7 +864,9 @@ function AjoutLien({ enfant, onClose, onRetour }: { enfant: Member; onClose: () 
     }
   }
   const oublier = async () => {
-    if (!(await confirmer({ title: `Délier ${relie} ?`, message: `Les cours lus dans ${relie} disparaissent de l’emploi du temps de ${enfant.display_name}. Les cours ajoutés à la main restent.`, confirm: 'Délier', destructive: true }))) return
+    if (!relie) return
+    const titre = relie.fichier ? `Retirer le fichier ${relie.nom} ?` : `Délier ${relie.nom} ?`
+    if (!(await confirmer({ title: titre, message: `Les cours lus dans ${relie.nom} disparaissent de l’emploi du temps de ${enfant.display_name}. Les cours ajoutés à la main restent.`, confirm: relie.fichier ? 'Retirer' : 'Délier', destructive: true }))) return
     try {
       await api.synchroniserCours(state.family.id, enfant.id, { oublier: true })
       signalerCours()
@@ -844,12 +894,21 @@ function AjoutLien({ enfant, onClose, onRetour }: { enfant: Member; onClose: () 
         <button type="button" aria-label="Coller le lien" onClick={() => void coller()} className="presse cible flex h-[48px] w-[48px] shrink-0 items-center justify-center rounded-[14px] bg-teinte-doux text-teinte-fonce"><ClipboardPaste size={19} strokeWidth={2.4} /></button>
       </div>
       {erreur && <p role="alert" className="mt-3 rounded-2xl bg-peche-doux px-3.5 py-2.5 text-sous text-peche-fonce">{erreur}</p>}
+      {/* si le site de l'école refuse les serveurs : le fichier .ics, au même endroit dans Pronote ou ÉcoleDirecte */}
+      <button type="button" onClick={() => (tap(), champFichier.current?.click())} disabled={enCours} className="presse mt-2 flex min-h-[52px] w-full items-center gap-3 rounded-[14px] bg-fond px-3.5 py-2 text-left disabled:opacity-50">
+        <FileUp size={18} strokeWidth={2.4} className="shrink-0 text-teinte-fonce" aria-hidden="true" />
+        <span className="min-w-0 flex-1">
+          <span className="block text-sous font-semibold">Ou importer le fichier .ics</span>
+          <span className="block text-note text-brume">Si le site de l’école refuse le lien. Il ne se relit pas tout seul.</span>
+        </span>
+      </button>
+      <input ref={champFichier} type="file" accept=".ics,text/calendar" hidden onChange={(e) => (void importer(e.target.files?.[0]), (e.target.value = ''))} />
       <p className="mt-3 text-note text-pale">Le lien reste sur le serveur de NIDOO : il n’est montré à personne, même dans la famille.</p>
       <div className="mt-4">
         <Btn onClick={() => void relier()} disabled={!url.trim() || enCours}><Link size={17} strokeWidth={2.4} /> {enCours ? 'Lecture du calendrier…' : 'Relier'}</Btn>
       </div>
       {relie && (
-        <button type="button" onClick={() => void oublier()} className="presse mt-2 flex min-h-11 w-full items-center justify-center text-sous font-semibold text-rouge">Délier {relie}</button>
+        <button type="button" onClick={() => void oublier()} className="presse mt-2 flex min-h-11 w-full items-center justify-center text-sous font-semibold text-rouge">{relie.fichier ? `Retirer le fichier ${relie.nom}` : `Délier ${relie.nom}`}</button>
       )}
     </Sheet>
   )

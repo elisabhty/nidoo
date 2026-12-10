@@ -1,12 +1,14 @@
 // NIDOO — « sync-ical » (Elisa, 10 déc. : les plannings scolaires) : lit le lien iCal de l'emploi du temps d'un enfant
 // (Pronote, ÉcoleDirecte, Skolengo…) et range ses séances des 7 derniers jours et des 8 semaines à venir, cours annulés
 // compris. Les sites des écoles refusent qu'une page web lise leur calendrier : c'est le serveur qui le lit.
+// Certains (pare-feux académiques, hébergeurs Pronote) refusent aussi les serveurs du cloud : le parent peut alors
+// envoyer le fichier .ics téléchargé dans Pronote ou ÉcoleDirecte, lu par la même fonction, une fois (il ne se relit pas).
 //
 // Le lien contient un jeton du compte de l'élève : il est gardé dans cours_liens, que l'appli ne peut pas relire.
 // Il faut être de la maison de l'enfant. Une lecture par minute et par enfant au plus (sinon, celle d'avant).
 // Sans notification : on lit quand quelqu'un ouvre les cours, rien ne part tout seul (Elisa, 10 déc.).
 import { createClient } from 'jsr:@supabase/supabase-js@2'
-import { lienValide, lireCalendrier } from './ical.ts'
+import { lienValide, lireCalendrier, sourceDuCalendrier, type SeanceLue } from './ical.ts'
 
 const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } })
 
@@ -24,7 +26,12 @@ async function telecharger(url: string): Promise<string> {
     const ctrl = new AbortController()
     const minuterie = setTimeout(() => ctrl.abort(), 12000)
     try {
-      const r = await fetch(ici, { redirect: 'manual', signal: ctrl.signal, headers: { 'user-agent': 'NIDOO-agenda-familial/1.0', accept: 'text/calendar, text/plain, */*' } })
+      // text/calendar annoncé clairement : certains serveurs d'emplois du temps (ADE, Celcat) refusent sinon
+      const r = await fetch(ici, {
+        redirect: 'manual',
+        signal: ctrl.signal,
+        headers: { 'user-agent': 'NIDOO-agenda-familial/1.0', accept: 'text/calendar, text/plain;q=0.9, */*;q=0.5', 'accept-language': 'fr-FR, fr;q=0.9' },
+      })
       if (r.status >= 300 && r.status < 400) {
         const suite = lienValide(new URL(r.headers.get('location') ?? '', ici).toString())
         if (!suite) throw new Error('lien')
@@ -62,6 +69,20 @@ async function telecharger(url: string): Promise<string> {
   throw new Error('lien')
 }
 
+/** Les séances de l'enfant remplacées par celles lues ; une même séance (même uid, même heure) une seule fois. */
+async function ranger(famille: string, membre: string, seances: SeanceLue[]): Promise<number> {
+  await admin.from('cours_seances').delete().eq('member_id', membre)
+  const vus = new Set<string>()
+  const lignes = seances
+    .filter((s) => (vus.has(s.uid + s.debut) ? false : (vus.add(s.uid + s.debut), true)))
+    .map((s) => ({ ...s, family_id: famille, member_id: membre }))
+  for (let i = 0; i < lignes.length; i += 500) {
+    const { error } = await admin.from('cours_seances').insert(lignes.slice(i, i + 500))
+    if (error) console.error('cours_seances', error.message)
+  }
+  return lignes.length
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS })
   if (req.method !== 'POST') return rendre({ erreur: 'methode' }, 405)
@@ -69,7 +90,7 @@ Deno.serve(async (req) => {
   const { data: qui } = await admin.auth.getUser(jeton)
   if (!qui?.user) return rendre({ erreur: 'connexion' }, 401)
 
-  let corps: { famille?: string; membre?: string; url?: string; nom?: string; oublier?: boolean }
+  let corps: { famille?: string; membre?: string; url?: string; ics?: unknown; nom?: string; oublier?: boolean }
   try {
     corps = await req.json()
   } catch {
@@ -87,8 +108,27 @@ Deno.serve(async (req) => {
   if (corps.oublier) {
     await admin.from('cours_liens').delete().eq('member_id', membre)
     await admin.from('cours_seances').delete().eq('member_id', membre)
-    await admin.from('cours_enfants').upsert({ member_id: membre, family_id: famille, ical_nom: null, ical_sync: null, ical_erreur: null }, { onConflict: 'member_id' })
+    await admin.from('cours_enfants').upsert({ member_id: membre, family_id: famille, ical_nom: null, ical_sync: null, ical_erreur: null, ical_fichier: false }, { onConflict: 'member_id' })
     return rendre({ ok: true })
+  }
+
+  // Un fichier .ics importé : il remplace le lien (s'il y en avait un) et ne se relit pas ; gardé jusqu'à la fin de
+  // l'année scolaire, puisqu'il ne sera pas relu
+  if (corps.ics !== undefined) {
+    const ics = corps.ics
+    if (typeof ics !== 'string') return rendre({ erreur: 'requete' }, 400)
+    if (ics.length > 3_000_000) return rendre({ erreur: 'trop-gros' }, 422)
+    if (!ics.includes('BEGIN:VCALENDAR')) return rendre({ erreur: 'pas-calendrier' }, 422)
+    const seances = lireCalendrier(ics, new Date(Date.now() - 7 * 86400000), new Date(Date.now() + 320 * 86400000), 5000)
+    // un vieux fichier (l'an dernier) : rien n'est remplacé
+    if (!seances.some((x) => new Date(x.fin).getTime() > Date.now())) return rendre({ erreur: 'vide' }, 422)
+    await admin.from('cours_liens').delete().eq('member_id', membre)
+    const nb = await ranger(famille, membre, seances)
+    await admin.from('cours_enfants').upsert(
+      { member_id: membre, family_id: famille, ical_nom: sourceDuCalendrier(ics) ?? 'Fichier de l’école', ical_sync: new Date().toISOString(), ical_erreur: null, ical_fichier: true },
+      { onConflict: 'member_id' },
+    )
+    return rendre({ ok: true, nb })
   }
 
   let url: string | null
@@ -119,20 +159,11 @@ Deno.serve(async (req) => {
   }
 
   if (corps.url) await admin.from('cours_liens').upsert({ member_id: membre, family_id: famille, url }, { onConflict: 'member_id' })
-  await admin.from('cours_seances').delete().eq('member_id', membre)
-  // une même séance (même uid, même heure) une seule fois
-  const vus = new Set<string>()
-  const lignes = seances
-    .filter((s) => (vus.has(s.uid + s.debut) ? false : (vus.add(s.uid + s.debut), true)))
-    .map((s) => ({ ...s, family_id: famille, member_id: membre }))
-  for (let i = 0; i < lignes.length; i += 500) {
-    const { error } = await admin.from('cours_seances').insert(lignes.slice(i, i + 500))
-    if (error) console.error('cours_seances', error.message)
-  }
+  const nb = await ranger(famille, membre, seances)
   const nom = corps.url ? String(corps.nom ?? '').trim().slice(0, 40) || (/index-education/i.test(url) ? 'Pronote' : /ecoledirecte/i.test(url) ? 'ÉcoleDirecte' : /skolengo|kdecole/i.test(url) ? 'Skolengo' : 'Calendrier de l’école') : undefined
   await admin.from('cours_enfants').upsert(
-    { member_id: membre, family_id: famille, ical_sync: new Date().toISOString(), ical_erreur: null, ...(nom ? { ical_nom: nom } : {}) },
+    { member_id: membre, family_id: famille, ical_sync: new Date().toISOString(), ical_erreur: null, ...(nom ? { ical_nom: nom, ical_fichier: false } : {}) },
     { onConflict: 'member_id' },
   )
-  return rendre({ ok: true, nb: lignes.length })
+  return rendre({ ok: true, nb })
 })

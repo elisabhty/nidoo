@@ -1018,21 +1018,28 @@ export function createLocalBackend(): Backend {
       if (!/^data:image\//.test(image)) throw new Error('photo')
       return COURS_LEA.filter(([, , , titre]) => titre !== 'Cantine').map(([jour, debut, fin, titre, salle, semaine]) => ({ jour, debut, fin, titre, salle: salle ?? '', semaine: semaine ?? 'toutes' }))
     },
-    // Le lien Pronote, en démo : un lien valable « branche » les cours déjà saisis de l'enfant
+    // Le lien Pronote, en démo : un lien valable (ou un fichier .ics) « branche » les cours déjà saisis de l'enfant
     async synchroniserCours(fid, memberId, o = {}) {
       const c = coursDemo(fid)
       await new Promise((ok) => setTimeout(ok, o.url ? 1500 : 300))
       const e = c.enfants.find((x) => x.member_id === memberId) ?? (c.enfants.push({ member_id: memberId, semaine_a: null, ical_nom: null, ical_sync: null, ical_erreur: null }), c.enfants[c.enfants.length - 1])
       if (o.oublier) {
         delete c.pronote[memberId]
-        Object.assign(e, { ical_nom: null, ical_sync: null, ical_erreur: null })
+        Object.assign(e, { ical_nom: null, ical_sync: null, ical_erreur: null, ical_fichier: false })
+      } else if (o.ics !== undefined) {
+        if (!o.ics.includes('BEGIN:VCALENDAR')) throw new Error('pas-calendrier')
+        const siens = c.pronote[memberId] ?? c.cours.filter((x) => x.member_id === memberId)
+        if (!siens.length) throw new Error('vide')
+        c.pronote[memberId] = siens
+        c.cours = c.cours.filter((x) => x.member_id !== memberId)
+        Object.assign(e, { ical_nom: /ecole.?directe/i.test(o.ics.slice(0, 4000)) ? 'ÉcoleDirecte' : 'Pronote', ical_sync: new Date().toISOString(), ical_erreur: null, ical_fichier: true })
       } else if (o.url) {
         if (!/^(webcals?|https?):\/\/[^\s/]+\.[^\s/]+\/\S+/i.test(o.url.trim())) throw new Error('lien')
         const siens = c.cours.filter((x) => x.member_id === memberId)
         if (!siens.length) throw new Error('pas-calendrier')
         c.pronote[memberId] = siens
         c.cours = c.cours.filter((x) => x.member_id !== memberId)
-        Object.assign(e, { ical_nom: /ecoledirecte/i.test(o.url) ? 'ÉcoleDirecte' : 'Pronote', ical_sync: new Date().toISOString(), ical_erreur: null })
+        Object.assign(e, { ical_nom: /ecoledirecte/i.test(o.url) ? 'ÉcoleDirecte' : 'Pronote', ical_sync: new Date().toISOString(), ical_erreur: null, ical_fichier: false })
       }
       save()
     },

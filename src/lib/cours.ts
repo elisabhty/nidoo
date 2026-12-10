@@ -26,7 +26,11 @@ export type CoursNouveau = Omit<Cours, 'id' | 'family_id'>
 export type Seance = { id: string; member_id: string; uid: string; debut: string; fin: string; titre: string; salle: string | null; annule: boolean; motif: string | null }
 
 /** Pour un enfant : le lundi d'une semaine A, et l'état de son lien. */
-export type CoursEnfant = { member_id: string; semaine_a: string | null; ical_nom: string | null; ical_sync: string | null; ical_erreur: string | null }
+export type CoursEnfant = {
+  member_id: string; semaine_a: string | null; ical_nom: string | null; ical_sync: string | null; ical_erreur: string | null
+  /** importé d'un fichier .ics : il ne se relit pas tout seul (absent avant la migration 20261211000000) */
+  ical_fichier?: boolean
+}
 
 /** « À glisser dans le sac » : coché pour un jour. */
 export type Pret = { member_id: string; jour: string; libelle: string; par: string | null }

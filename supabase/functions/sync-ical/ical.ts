@@ -60,8 +60,17 @@ function propre(t: string): string {
 export function lireCalendrier(brut: string, depuis: Date, jusqua: Date, max = 1500): SeanceLue[] {
   const res: SeanceLue[] = []
   let ev: { props: Record<string, { v: string; p: Record<string, string> }> } | null = null
-  for (const ligne of deplier(brut)) {
+  // un rappel (VALARM) dans un cours a aussi sa DESCRIPTION, parfois son UID (Google, iCloud) : on le saute
+  let imbrique = 0
+  for (const brute of deplier(brut)) {
+    const ligne = brute.trimEnd()
+    if (ev && imbrique) {
+      if (/^BEGIN:/i.test(ligne)) imbrique++
+      else if (/^END:/i.test(ligne)) imbrique--
+      continue
+    }
     if (ligne === 'BEGIN:VEVENT') ev = { props: {} }
+    else if (ev && /^BEGIN:/i.test(ligne)) imbrique = 1
     else if (ligne === 'END:VEVENT') {
       if (ev) {
         const g = ev.props
@@ -106,6 +115,15 @@ export function lireCalendrier(brut: string, depuis: Date, jusqua: Date, max = 1
     }
   }
   return res
+}
+
+/** D'où vient un fichier .ics importé à la main (son PRODID, ou le nom du calendrier) ; null si on ne sait pas. */
+export function sourceDuCalendrier(brut: string): string | null {
+  const tete = deplier(brut.slice(0, 4000)).filter((l) => /^(PRODID|X-WR-CALNAME)[:;]/i.test(l)).join(' ')
+  if (/index.?education|pronote/i.test(tete)) return 'Pronote'
+  if (/ecole.?directe|aplim/i.test(tete)) return 'ÉcoleDirecte'
+  if (/skolengo|kdecole/i.test(tete)) return 'Skolengo'
+  return null
 }
 
 /** Un lien collé : webcal:// devient https:// ; seulement un vrai nom de site (pas une adresse IP ni le réseau local). */

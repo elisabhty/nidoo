@@ -412,7 +412,8 @@ export function createSupabaseBackend(): Backend {
       const [c, s, e, p, z] = await Promise.all([
         sb.from('cours').select('id, family_id, member_id, jour, debut, fin, titre, salle, semaine, preparatifs').eq('family_id', fid),
         sb.from('cours_seances').select('id, member_id, uid, debut, fin, titre, salle, annule, motif').eq('family_id', fid).gte('debut', depuis).lt('debut', jusqua).order('debut').limit(2000),
-        sb.from('cours_enfants').select('member_id, semaine_a, ical_nom, ical_sync, ical_erreur').eq('family_id', fid),
+        // « * » : ical_fichier arrive avec la migration 20261211000000 ; sans elle, la vue des cours marche quand même
+        sb.from('cours_enfants').select('*').eq('family_id', fid),
         sb.from('cours_prets').select('member_id, jour, libelle, par').eq('family_id', fid).gte('jour', depuis.slice(0, 10)),
         sb.from('cours_reglages').select('zone').eq('family_id', fid).maybeSingle(),
       ])
@@ -466,13 +467,15 @@ export function createSupabaseBackend(): Backend {
       return l.cours
     },
     async synchroniserCours(fid, memberId, o = {}) {
-      const { data, error } = await sb.functions.invoke('sync-ical', { body: { famille: fid, membre: memberId, url: o.url, oublier: o.oublier } })
+      const { data, error } = await sb.functions.invoke('sync-ical', { body: { famille: fid, membre: memberId, url: o.url, ics: o.ics, oublier: o.oublier } })
       if (error) {
         const raison = await (error as { context?: Response }).context?.json?.().then((j: { erreur?: string }) => j?.erreur, () => undefined)
         throw new Error(raison ?? 'reseau')
       }
-      const r = data as { ok?: boolean; erreur?: string } | null
+      const r = data as { ok?: boolean; nb?: number; erreur?: string } | null
       if (!r?.ok) throw new Error(r?.erreur ?? 'reseau')
+      // une ancienne sync-ical ne connaît pas les fichiers : elle répond « ok » sans rien lire
+      if (o.ics !== undefined && typeof r.nb !== 'number') throw new Error('reseau')
     },
 
     // ───── Les nuits du bébé (supabase/migrations/20261209010000_nuits_bebe.sql) ─────

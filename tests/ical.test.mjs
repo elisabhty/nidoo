@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import { strict as assert } from 'node:assert'
 import { loadTs } from './loadTs.mjs'
-const { lireCalendrier, lireDate, lienValide, versInstant } = await loadTs('supabase/functions/sync-ical/ical.ts')
+const { lireCalendrier, lireDate, lienValide, sourceDuCalendrier, versInstant } = await loadTs('supabase/functions/sync-ical/ical.ts')
 
 const ICS = [
   'BEGIN:VCALENDAR',
@@ -84,4 +84,36 @@ test('un lien collé : webcal devient https, pas d’adresse locale', () => {
   assert.equal(lienValide('https://monserveur.local/a.ics'), null)
   assert.equal(lienValide('ftp://exemple.fr/a.ics'), null)
   assert.equal(lienValide('pas un lien'), null)
+})
+
+test('un rappel (VALARM) dans un cours ne remplace ni son UID ni sa description (Google, iCloud)', () => {
+  const ics = [
+    'BEGIN:VCALENDAR',
+    'PRODID:-//Apple Inc.//macOS 15.0//EN',
+    'BEGIN:VEVENT',
+    'UID:essai-1@icloud',
+    'DTSTART;TZID=Europe/Paris:20261214T083000',
+    'DTEND;TZID=Europe/Paris:20261214T093000',
+    'SUMMARY:Physique-chimie',
+    'DESCRIPTION:Prof absent',
+    'BEGIN:VALARM',
+    'UID:alarme-1',
+    'ACTION:DISPLAY',
+    'DESCRIPTION:Rappel',
+    'TRIGGER:-PT15M',
+    'END:VALARM',
+    'END:VEVENT ',
+    'END:VCALENDAR',
+  ].join('\r\n')
+  const [s] = lireCalendrier(ics, new Date('2026-12-01T00:00:00Z'), new Date('2026-12-31T00:00:00Z'))
+  assert.equal(s.uid, 'essai-1@icloud')
+  assert.equal(s.annule, true)
+  assert.equal(s.motif, 'Prof absent')
+})
+
+test('d’où vient un fichier .ics importé', () => {
+  assert.equal(sourceDuCalendrier('BEGIN:VCALENDAR\r\nPRODID:-//INDEX EDUCATION//PRONOTE//FR\r\n'), 'Pronote')
+  assert.equal(sourceDuCalendrier('BEGIN:VCALENDAR\r\nPRODID:-//Aplim//EcoleDirecte//FR\r\n'), 'ÉcoleDirecte')
+  assert.equal(sourceDuCalendrier('BEGIN:VCALENDAR\r\nX-WR-CALNAME:Skolengo - Agenda\r\n'), 'Skolengo')
+  assert.equal(sourceDuCalendrier('BEGIN:VCALENDAR\r\nPRODID:-//Google Inc//Google Calendar 70.9054//EN\r\n'), null)
 })

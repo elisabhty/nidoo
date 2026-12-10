@@ -15,7 +15,7 @@ import { ImporterLienSheet } from '../components/importerLien'
 import { lienDans } from '../lib/lienImport'
 import { LieuEvt } from '../components/iconeEndroit'
 import { BadgeCompteARebours, EventDetailSheet, EventSheet, EventIcon } from '../components/sheets'
-import { AjoutCoursSheet, CartesCoursAVenir, enfantsDe, VueCours } from '../components/cours'
+import { AjoutCoursSheet, CartesCoursAVenir, enfantsDe, VueCours, type Mode as ModeAjoutCours } from '../components/cours'
 import { Art, AuDessus, Avatar, Btn, choisir, montrerDans, Nombre, Rond, Screen, Segments, Sheet, Vide, Volet } from '../components/ui'
 import { Dictee, entendu, type Reconnaissance } from '../lib/dictee'
 import { choc, select, success, tap, warn } from '../lib/haptic'
@@ -2106,7 +2106,7 @@ export default function Organize() {
   const [filtreAnniv, setFiltreAnniv] = useState(false)
   // les plannings scolaires (Elisa, 10 déc.) : la vue « 🎒 Cours », l'enfant à montrer, la feuille d'ajout
   const [enfantCours, setEnfantCours] = useState<string | null>(null)
-  const [ajoutCours, setAjoutCours] = useState<{ enfant: string | null } | null>(null)
+  const [ajoutCours, setAjoutCours] = useState<{ enfant: string | null; mode?: ModeAjoutCours } | null>(null)
   const avecEnfants = enfantsDe(state.members).length > 0
   const [adding, setAdding] = useState<{ day?: Date; kind?: EventKind; pour?: Member } | null>(null)
   const [open, setOpen] = useState<Ouvert | null>(null)
@@ -2227,7 +2227,7 @@ export default function Organize() {
         )}
 
         {seg === 'agenda' && vue === 'cours' ? (
-          <VueCours enfant0={enfantCours} onEnfant={setEnfantCours} onAjouter={(id) => setAjoutCours({ enfant: id })} />
+          <VueCours enfant0={enfantCours} onEnfant={setEnfantCours} onAjouter={(id, mode) => setAjoutCours({ enfant: id, mode })} />
         ) : seg === 'agenda' && vue === 'semaine' ? (
           <Semaine onOpen={setOpen} onAdd={(day) => setAdding({ day })} />
         ) : seg === 'agenda' && vue === 'mois' ? (
@@ -2376,7 +2376,7 @@ export default function Organize() {
           </div>
         ))}
       </Screen>
-      {ajoutCours && <AjoutCoursSheet enfant0={ajoutCours.enfant} onClose={() => setAjoutCours(null)} />}
+      {ajoutCours && <AjoutCoursSheet enfant0={ajoutCours.enfant} mode0={ajoutCours.mode} onClose={() => setAjoutCours(null)} />}
       {adding && <EventSheet day={adding.day} kind={adding.pour ? 'anniversaire' : adding.kind} titre0={adding.pour?.display_name} qui0={adding.pour ? [adding.pour.id] : undefined} onClose={() => setAdding(null)} />}
       {evenementEnEdition && peutModifierEvenement(evenementEnEdition, state.members, state.me) && <EventSheet event={evenementEnEdition} onClose={() => setIdEvenementEnEdition(null)} />}
       {open && <EventDetailSheet key={open.e.id} event={state.events.find((x) => x.id === open.e.id) ?? open.e} at={open.at} onClose={() => setOpen(null)} />}
