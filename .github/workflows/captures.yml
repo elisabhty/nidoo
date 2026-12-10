@@ -18,7 +18,7 @@ concurrency:
 jobs:
   captures:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -33,7 +33,7 @@ jobs:
         run: |
           npx vite preview --port 4173 --strictPort &
           for i in $(seq 1 30); do curl -sf http://localhost:4173/ >/dev/null && break; sleep 1; done
-          node ci/captures/web.mjs
+          node ci/captures/familles.mjs
       - name: Déposer les captures sur la branche tmp-captures-images
         if: always()
         run: |
