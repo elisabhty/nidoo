@@ -256,17 +256,17 @@ function GardeZappe() {
     setChoix([null, null, null])
   }
   return (
-    <section className="soiree-scene relative overflow-hidden rounded-[28px] bg-[#1E3AE8] px-4 pb-5 pt-5 text-white">
+    <section className="soiree-soleil soiree-scene relative overflow-hidden rounded-[28px] px-4 pb-5 pt-5 text-white" style={{ '--s0': '#13a36f', '--s1': '#17b27a', '--s2': '#0f8f61' } as CSSProperties}>
       <p className="text-center text-sous font-extrabold text-white/90">garde · échange · zappe</p>
       <h2 className="mt-1 text-center font-rond text-[30px] font-extrabold uppercase leading-[0.98] tracking-tight">Choisis ce que tu<br />gardes, échanges<br />ou zappes</h2>
       <div className="mt-4 flex flex-wrap items-center justify-center gap-2" role="radiogroup" aria-label="Sticker à poser">
         {GESTES.map((g) => (
-          <button key={g.cle} type="button" role="radio" aria-checked={pinceau === g.cle} onClick={() => { select(); setPinceau((p) => (p === g.cle ? null : g.cle)) }} className={`presse flex min-h-9 items-center gap-1.5 rounded-full border-2 px-3 text-note font-extrabold ${pinceau === g.cle ? 'border-white bg-white text-[#1E3AE8]' : 'border-white/40 bg-white/15 text-white'}`}>
+          <button key={g.cle} type="button" role="radio" aria-checked={pinceau === g.cle} onClick={() => { select(); setPinceau((p) => (p === g.cle ? null : g.cle)) }} className={`presse flex min-h-9 items-center gap-1.5 rounded-full border-2 px-3 text-note font-extrabold ${pinceau === g.cle ? 'border-white bg-white text-[#0B7A55]' : 'border-white/40 bg-white/15 text-white'}`}>
             <span className="inline-block h-3 w-3 rounded-full border border-white" style={{ background: g.couleur }} aria-hidden="true" />
             {g.label}
           </button>
         ))}
-        <button type="button" onClick={() => { tap(); setSaisie(['', '', '']) }} className="presse min-h-9 rounded-full bg-white px-3 text-note font-black text-[#1E3AE8] shadow">+ Trio</button>
+        <button type="button" onClick={() => { tap(); setSaisie(['', '', '']) }} className="presse min-h-9 rounded-full bg-white px-3 text-note font-black text-[#0B7A55] shadow">+ Trio</button>
       </div>
 
       <div className="mx-auto mt-5 max-w-sm">

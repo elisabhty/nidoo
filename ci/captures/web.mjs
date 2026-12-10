@@ -114,6 +114,13 @@ await essai('soiree', async () => {
   await ouvrir.click()
   await pause(1500)
   await photo('s1-susceptible')
+  await page.getByRole('button', { name: /Jeux/ }).first().click()
+  await pause(1200)
+  const garde = page.getByRole('button', { name: /Garde, échange/ }).first()
+  await garde.scrollIntoViewIfNeeded()
+  await garde.click()
+  await pause(1500)
+  await photo('s2-garde')
 })
 
 // les jeux de soirée en direct : les proches fictifs rejoignent le salon et répondent
