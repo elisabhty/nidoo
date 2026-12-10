@@ -276,7 +276,7 @@ export function VerdictConnait({ s, moi, gens }: PropsVerdict) {
   return (
     <>
       <div className="soiree-cadre mb-2.5 rounded-2xl bg-[#FDE047] p-3 text-center">
-        <span className="block text-[10.5px] font-extrabold uppercase tracking-wider text-neutral-800">⭐ La réponse de {nomDe(gens.get(ved), moi)}</span>
+        <span className="block text-[10.5px] font-extrabold uppercase tracking-wider text-neutral-800">⭐ {ved === moi ? 'Ta réponse' : `La réponse de ${nomDe(gens.get(ved), moi)}`}</span>
         <p className="font-rond text-[22px] font-extrabold text-[#111]">{reponses[ved] ? `« ${reponses[ved]} »` : '(pas de réponse)'}</p>
       </div>
       <div className="space-y-1.5">

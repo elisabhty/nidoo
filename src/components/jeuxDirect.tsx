@@ -151,7 +151,7 @@ function Salon({ jeu }: { jeu: Def }) {
                 {m ? <Avatar m={m} size={26} /> : <span className="h-[26px] w-[26px] rounded-full bg-neutral-300" />}
                 <span className="min-w-0 leading-tight">
                   <span className="block truncate font-rond text-[12px] font-extrabold text-[#111]">{nomDe(m, moi.id)}</span>
-                  <span className={`block truncate text-[10.5px] font-extrabold ${fait ? 'text-emerald-700' : 'text-[var(--accent)]'}`}>{fait ? (etape === 2 ? '✓ A voté' : '✓ Répondu') : jeu.id === 'connait' && j === vedette ? '⭐ Vedette' : j === moi.id ? 'À toi' : etape === 2 ? 'Vote…' : 'Réfléchit…'}</span>
+                  <span className={`block truncate text-[10.5px] font-extrabold ${fait ? 'text-emerald-700' : 'text-[var(--accent)]'}`}>{fait ? (etape === 2 ? '✓ A voté' : '✓ Répondu') : jeu.id === 'connait' && j === vedette ? '⭐ Vedette' : jeu.id === 'connait' && etape === 2 ? '👀 Regarde' : j === moi.id ? 'À toi' : etape === 2 ? 'Vote…' : 'Réfléchit…'}</span>
                 </span>
               </div>
             )
