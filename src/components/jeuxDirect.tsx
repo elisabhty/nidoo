@@ -507,8 +507,15 @@ function verdictBulle(jeu: JeuDirect, s: SalonDirect, moi: string, gens: Map<str
     const fou = chaos(r.filter(([, v]) => Array.isArray(v)) as [string, number[]][])
     return fou ? `Verdict tombé ! ${nomDe(gens.get(fou), moi)} a le classement le plus chaotique.` : 'Tout le monde a classé pareil : quelle famille !'
   }
-  const pourMoi = r.reduce((t, [, v]) => t + (Array.isArray(v) ? (v as string[]).filter((x) => x === moi).length : 0), 0)
-  return pourMoi ? `La famille t’a donné ${pourMoi} rôle${pourMoi > 1 ? 's' : ''}. Tu assumes ?` : 'Les votes sont révélés ! Regarde qui a hérité de chaque rôle.'
+  // les rôles où je suis en tête (égalité comprise)
+  const votes = r.filter(([, v]) => Array.isArray(v)).map(([, v]) => v as string[])
+  const gagnes = (s.contenu.roles ?? []).filter((_, i) => {
+    const n = new Map<string, number>()
+    for (const v of votes) if (v[i]) n.set(v[i], (n.get(v[i]) ?? 0) + 1)
+    const max = Math.max(0, ...n.values())
+    return max > 0 && n.get(moi) === max
+  }).length
+  return gagnes ? `La famille t’a donné ${gagnes} rôle${gagnes > 1 ? 's' : ''} sur 3. Tu assumes ?` : 'Les votes sont révélés ! Regarde qui a hérité de chaque rôle.'
 }
 
 // ───────────── Créer sa propre manche ─────────────
