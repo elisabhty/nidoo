@@ -1,5 +1,6 @@
 import type { ApercuLienPersonnalise } from './lienMedia'
 import type { Envies, Envie, EnvieLieu, EnvieLue, NouvelleEnvie, NouvelleEnvieLieu } from './envies'
+import type { CoursLu, CoursNouveau, DonneesCours, Zone } from './cours'
 import type { Nuits, ReglageNuits, Reveil } from './nuits'
 import type { LectureLien, PourLien } from './lienImport'
 import type { ApercuDistant } from './apercuLien'
@@ -453,6 +454,23 @@ export interface Backend {
   /** Une photo de soi (data:image/jpeg) : ce qu'il faut pour choisir la figurine qui ressemble (supabase/functions/lire-photo).
    *  La photo n'est pas gardée. Erreurs : « visage » (pas un seul visage), « limite », « indisponible », « reseau ». */
   lirePhoto(image: string): Promise<PhotoLue>
+  // ───── Les plannings scolaires (supabase/migrations/20261210050000_cours.sql) ─────
+  /** Les cours de la semaine des enfants, les séances lues dans Pronote, ce qui est prêt, la zone des vacances. */
+  cours(familyId: string): Promise<DonneesCours>
+  ajouterCours(familyId: string, c: CoursNouveau[]): Promise<void>
+  modifierCours(familyId: string, id: string, patch: Partial<Omit<CoursNouveau, 'member_id'>>): Promise<void>
+  retirerCours(familyId: string, ids: string[]): Promise<void>
+  /** Le lundi d'une semaine A pour cet enfant (« Inverser A et B »). */
+  reglerSemaineA(familyId: string, memberId: string, lundi: string): Promise<void>
+  /** « À glisser dans le sac » : coché ou décoché pour ce jour. */
+  cocherPret(familyId: string, memberId: string, jour: string, libelle: string, oui: boolean): Promise<void>
+  reglerZone(familyId: string, zone: Zone): Promise<void>
+  /** Une photo d'emploi du temps (data:image/jpeg) lue par Gemini (lire-emploi-du-temps) : rien n'est gardé.
+   *  Erreurs : « pas-emploi », « limite », « photo », « indisponible », « reseau ». */
+  lireEmploiDuTemps(image: string): Promise<CoursLu[]>
+  /** Le lien iCal de Pronote ou d'ÉcoleDirecte (sync-ical) : url pour le brancher, rien pour relire, oublier pour
+   *  le retirer. Erreurs : « lien », « injoignable », « perime », « pas-calendrier », « trop-gros », « reseau ». */
+  synchroniserCours(familyId: string, memberId: string, o?: { url?: string; oublier?: boolean }): Promise<void>
   /** Les nuits des bébés de la maison : les gardes et les réveils des 8 derniers jours (null : la base ne les connaît pas encore). */
   nuits(familyId: string): Promise<Nuits | null>
   reglerNuits(familyId: string, r: ReglageNuits): Promise<void>

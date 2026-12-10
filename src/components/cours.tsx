@@ -1,0 +1,1004 @@
+// Les plannings scolaires dans Organiser (Elisa, 10 déc. : sa maquette « Organiser · Plannings scolaires ») :
+// - la vue « 🎒 Cours » de l'agenda : l'emploi du temps de chaque enfant, jour par jour ou toute la semaine, semaines A
+//   et B, vacances de la zone, cours annulés lus dans Pronote ;
+// - dans « À venir », une carte par enfant : son prochain jour de classe, et ce qu'il faut glisser dans le sac (coché
+//   par n'importe qui de la maison, vu par tous) ;
+// - le + : une photo de l'emploi du temps (lue par Gemini, vérifiée avant de garder), le lien Pronote ou ÉcoleDirecte,
+//   une journée type d'école primaire, ou un cours.
+// Sans notification (Elisa, 10 déc. : « enlève la partie notification pour cours annulé et tout ») : un cours annulé se
+// voit ici, rien n'est envoyé.
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Camera, Check, ChevronLeft, ChevronRight, ClipboardPaste, Link, PenLine, RefreshCw, Trash2 } from 'lucide-react'
+import { Art, Avatar, Btn, choisir, confirmer, Segments, Sheet, Switch } from './ui'
+import { useHome } from '../lib/store'
+import { lookOf } from '../lib/look'
+import { persoOf } from '../lib/persos'
+import { select, success, tap } from '../lib/haptic'
+import { photoEnJpeg } from '../lib/photoPersonnage'
+import { vacancesDeLaZone } from '../lib/vacances'
+import {
+  apparence, chevauche, COULEURS, creneauxDuJour, depuisLecture, heureDite, inverserSemaines, isoJour, JOURS, JOURS_COURTS, journeeType, lundi, plusJours,
+  preparatifsSuggeres, prochainJourDecole, resume, semaineDe, vacancesDu,
+  type Cours, type CoursLu, type CoursNouveau, type Creneau, type DonneesCours, type SemaineCours, type Vacances, type Zone,
+} from '../lib/cours'
+import type { Member } from '../lib/types'
+
+const EVT = 'nidoo-cours'
+export const signalerCours = () => window.dispatchEvent(new Event(EVT))
+
+/** Les enfants de la maison (les figurines « fille » et « garçon »), dans l'ordre de la famille. */
+export function enfantsDe(members: Member[]): Member[] {
+  return members.filter((m) => ['fille', 'garcon'].includes(persoOf(lookOf(m.avatar, m.user_id ?? m.id)).g))
+}
+
+/** Les plannings de la maison : relus toutes les 20 s et au retour dans l'appli ; Pronote relu s'il date de plus de 2 h. */
+export function useCours() {
+  const { state, api } = useHome()
+  const fid = state.family.id
+  const [donnees, setDonnees] = useState<DonneesCours | null>(null)
+  const [erreur, setErreur] = useState(false)
+  const [vacances, setVacances] = useState<Vacances[]>([])
+  const req = useRef(0)
+  const relus = useRef(new Set<string>())
+  const recharger = useCallback(async () => {
+    const v = ++req.current
+    try {
+      const d = await api.cours(fid)
+      if (v !== req.current) return
+      setDonnees(d)
+      setErreur(false)
+      // Pronote : relu une fois par visite s'il date de plus de deux heures (rien ne part tout seul ailleurs)
+      for (const e of d.enfants) {
+        if (!e.ical_nom || relus.current.has(e.member_id)) continue
+        if (e.ical_sync && Date.now() - new Date(e.ical_sync).getTime() < 2 * 3600000) continue
+        relus.current.add(e.member_id)
+        void api.synchroniserCours(fid, e.member_id).then(() => recharger(), () => recharger())
+      }
+    } catch {
+      if (v === req.current) setErreur(true)
+    }
+  }, [api, fid])
+  useEffect(() => {
+    void recharger()
+    const t = window.setInterval(() => { if (!document.hidden) void recharger() }, 20000)
+    const ici = () => void recharger()
+    window.addEventListener(EVT, ici)
+    document.addEventListener('visibilitychange', ici)
+    return () => { window.clearInterval(t); window.removeEventListener(EVT, ici); document.removeEventListener('visibilitychange', ici); req.current++ }
+  }, [recharger])
+  const zone = donnees?.zone ?? null
+  useEffect(() => {
+    if (!zone) return setVacances([])
+    let vivant = true
+    void vacancesDeLaZone(zone).then((l) => vivant && setVacances(l))
+    return () => { vivant = false }
+  }, [zone])
+  return { donnees, setDonnees, erreur, recharger, vacances }
+}
+
+const aDesCours = (d: DonneesCours, id: string) => d.cours.some((c) => c.member_id === id) || d.seances.some((s) => s.member_id === id)
+
+// ───────── Une matière : son emoji, sa couleur ─────────
+
+function Pastille({ titre, taille = 40, annule = false }: { titre: string; taille?: number; annule?: boolean }) {
+  const a = apparence(titre)
+  return (
+    <span aria-hidden="true" className={`flex shrink-0 items-center justify-center rounded-[13px] ${annule ? 'grayscale' : ''}`} style={{ width: taille, height: taille, background: annule ? '#F0EFF3' : COULEURS[a.couleur].fond, fontSize: Math.round(taille * 0.48) }}>
+      {a.emoji}
+    </span>
+  )
+}
+
+/** « À glisser dans le sac » : une puce à cocher, pour ce jour. */
+function PucePret({ libelle, pret, onChange }: { libelle: string; pret: boolean; onChange: (v: boolean) => void }) {
+  return (
+    <button
+      type="button"
+      aria-pressed={pret}
+      onClick={(e) => (e.stopPropagation(), select(), onChange(!pret))}
+      className={`presse flex min-h-9 min-w-0 items-center gap-2 rounded-xl px-2.5 py-1.5 text-left text-note font-semibold transition-colors ${pret ? 'bg-vert-doux text-vert-fonce' : 'bg-carte text-encre shadow-carte'}`}
+    >
+      <span className={`flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full ${pret ? 'bg-vert-fonce text-white' : 'shadow-[inset_0_0_0_1.5px_#B9B4C8]'}`}>
+        {pret && <Check size={12} strokeWidth={3.2} />}
+      </span>
+      <span className="min-w-0 break-words">{libelle}</span>
+    </button>
+  )
+}
+
+function usePrets(donnees: DonneesCours | null, setDonnees: (d: DonneesCours) => void) {
+  const { state, api, toast } = useHome()
+  const estPret = (memberId: string, jour: string, libelle: string) => !!donnees?.prets.some((p) => p.member_id === memberId && p.jour === jour && p.libelle === libelle)
+  const cocher = (memberId: string, jour: string, libelle: string, oui: boolean) => {
+    if (!donnees) return
+    const prets = donnees.prets.filter((p) => !(p.member_id === memberId && p.jour === jour && p.libelle === libelle))
+    if (oui) prets.push({ member_id: memberId, jour, libelle, par: state.me.id })
+    setDonnees({ ...donnees, prets })
+    api.cocherPret(state.family.id, memberId, jour, libelle, oui).then(signalerCours, () => (toast('Pas de réseau : réessaie dans un instant.', 'err'), signalerCours()))
+  }
+  return { estPret, cocher }
+}
+
+const nomJour = (d: Date) => d.toLocaleDateString('fr-FR', { weekday: 'long' })
+const quandJour = (d: Date) => {
+  const auj = new Date()
+  if (isoJour(d) === isoJour(auj)) return 'Aujourd’hui'
+  if (isoJour(d) === isoJour(plusJours(auj, 1))) return 'Demain'
+  const t = nomJour(d)
+  return t.charAt(0).toUpperCase() + t.slice(1)
+}
+
+// ───────── « À venir » : la journée de classe de chaque enfant ─────────
+
+type Prochain = NonNullable<ReturnType<typeof prochainJourDecole>>
+
+export function CartesCoursAVenir({ onVoir }: { onVoir: (memberId: string) => void }) {
+  const { state } = useHome()
+  const { donnees, setDonnees, vacances } = useCours()
+  const { estPret, cocher } = usePrets(donnees, setDonnees)
+  const [ouvert, setOuvert] = useState<string | null>(null)
+  if (!donnees) return null
+  const maintenant = new Date()
+  const cartes = enfantsDe(state.members)
+    .filter((m) => aDesCours(donnees, m.id))
+    .map((m) => ({ m, j: prochainJourDecole(donnees, m.id, maintenant, vacances) }))
+    // seulement les jours de classe tout proches (pas pendant les vacances)
+    .filter((x): x is { m: Member; j: Prochain } => !!x.j && x.j.jour.getTime() - maintenant.getTime() < 3.5 * 86400000)
+  if (!cartes.length) return null
+  return (
+    <section aria-label="L’école" className="mb-6">
+      <h2 className="entete">L’école</h2>
+      <div className="mx-4 flex flex-col gap-2.5">
+        {cartes.map(({ m, j }) => {
+          const r = resume(j.creneaux)
+          const iso = isoJour(j.jour)
+          const faits = r.preparatifs.filter((p) => estPret(m.id, iso, p)).length
+          const toutPret = r.preparatifs.length > 0 && faits === r.preparatifs.length
+          const deplie = ouvert === m.id
+          const auj = iso === isoJour(maintenant)
+          return (
+            <div key={m.id} className={`groupe agenda-entre shadow-carte transition-shadow ${deplie ? 'ring-1 ring-teinte/30' : ''}`}>
+              <button type="button" onClick={() => (tap(), setOuvert(deplie ? null : m.id))} aria-expanded={deplie} className="presse-ligne flex w-full items-start gap-3 p-3.5 text-left">
+                <span className="flex h-[46px] w-[44px] shrink-0 flex-col items-center justify-center rounded-[12px] bg-fond leading-none">
+                  <span className={`text-[11px] font-semibold uppercase ${auj ? 'text-peche-fonce' : 'text-teinte'}`}>{j.jour.toLocaleDateString('fr-FR', { weekday: 'short' }).replace('.', '')}</span>
+                  <span className="mt-0.5 font-rond text-[19px] font-semibold">{j.jour.getDate()}</span>
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block break-words text-corps font-semibold leading-snug">{m.display_name} · École</span>
+                  <span className={`mt-0.5 block text-note ${auj ? 'font-semibold text-peche-fonce' : 'text-brume'}`}>
+                    {[quandJour(j.jour), r.debut && r.fin ? `${heureDite(r.debut)} – ${heureDite(r.fin)}` : '', r.cantine ? 'Cantine' : ''].filter(Boolean).join(' · ')}
+                  </span>
+                  <span className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                    {r.phares.map((c) => {
+                      const a = apparence(c.titre)
+                      return (
+                        <span key={c.cle} className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-note font-semibold" style={{ background: COULEURS[a.couleur].fond, color: COULEURS[a.couleur].texte }}>
+                          <span aria-hidden="true">{a.emoji}</span> {c.titre}
+                        </span>
+                      )
+                    })}
+                    {r.annules.length > 0 && (
+                      <span className="inline-flex items-center rounded-full bg-peche-doux px-2.5 py-0.5 text-note font-semibold text-peche-fonce">
+                        {r.annules.length === 1 ? `${r.annules[0].titre} annulé` : `${r.annules.length} cours annulés`}
+                      </span>
+                    )}
+                    {r.preparatifs.length > 0 && (
+                      <span className={`text-note font-semibold ${toutPret ? 'text-vert-fonce' : 'text-brume'}`}>
+                        {toutPret ? '✓ Tout est prêt' : `🎒 ${faits}/${r.preparatifs.length} à préparer`}
+                      </span>
+                    )}
+                  </span>
+                </span>
+                <span className="flex shrink-0 flex-col items-end gap-2">
+                  <Avatar m={m} size={32} />
+                  <ChevronRight size={17} strokeWidth={2.4} className={`text-pale transition-transform duration-200 ${deplie ? 'rotate-90' : ''}`} aria-hidden="true" />
+                </span>
+              </button>
+              {deplie && (
+                <div className="anim-pop border-t border-trait px-3.5 pb-3.5 pt-3">
+                  {r.preparatifs.length > 0 && (
+                    <div className="mb-3 rounded-2xl bg-fond p-2.5">
+                      <p className="mb-1.5 px-1 text-mini font-semibold uppercase tracking-[0.02em] text-brume">À glisser dans le sac</p>
+                      <div className="grid grid-cols-2 gap-1.5">
+                        {r.preparatifs.map((p) => <PucePret key={p} libelle={p} pret={estPret(m.id, iso, p)} onChange={(v) => (cocher(m.id, iso, p, v), v && r.preparatifs.every((x) => x === p || estPret(m.id, iso, x)) && success())} />)}
+                      </div>
+                    </div>
+                  )}
+                  <ul className="flex flex-col gap-1.5">
+                    {j.creneaux.map((c) => (
+                      <li key={c.cle} className={`flex items-center gap-2.5 text-sous ${c.annule ? 'text-pale' : ''}`}>
+                        <span className="w-[44px] shrink-0 text-right text-note tabular-nums text-brume">{heureDite(c.debut)}</span>
+                        <Pastille titre={c.titre} taille={26} annule={c.annule} />
+                        <span className={`min-w-0 flex-1 break-words ${c.annule ? 'line-through' : ''}`}>{c.titre}</span>
+                        {c.annule && <span className="shrink-0 rounded-full bg-peche-doux px-2 py-0.5 text-mini font-semibold text-peche-fonce">{c.motif ?? 'Annulé'}</span>}
+                      </li>
+                    ))}
+                  </ul>
+                  <button type="button" onClick={() => (tap(), onVoir(m.id))} className="presse mt-3 flex min-h-9 items-center gap-1 text-sous font-semibold text-teinte-fonce">
+                    Voir toute la semaine de {m.display_name} <ChevronRight size={16} strokeWidth={2.6} aria-hidden="true" />
+                  </button>
+                </div>
+              )}
+            </div>
+          )
+        })}
+      </div>
+    </section>
+  )
+}
+
+// ───────── La vue « 🎒 Cours » ─────────
+
+const cleEnfant = (fid: string) => `nidoo.cours.enfant.${fid}`
+
+export function VueCours({ enfant0, onAjouter, onEnfant }: { enfant0?: string | null; onAjouter: (memberId: string | null) => void; onEnfant?: (memberId: string) => void }) {
+  const { state, api, toast } = useHome()
+  const fid = state.family.id
+  const { donnees, setDonnees, erreur, recharger, vacances } = useCours()
+  const { estPret, cocher } = usePrets(donnees, setDonnees)
+  const enfants = enfantsDe(state.members)
+  const [choisi, setChoisi] = useState<string | null>(() => {
+    try {
+      return enfant0 ?? localStorage.getItem(cleEnfant(fid))
+    } catch {
+      return enfant0 ?? null
+    }
+  })
+  useEffect(() => { if (enfant0) setChoisi(enfant0) }, [enfant0])
+  const enfant = enfants.find((m) => m.id === choisi) ?? enfants[0]
+  // le + d'Organiser ajoute pour l'enfant affiché
+  const idEnfant = enfant?.id
+  useEffect(() => { if (idEnfant) onEnfant?.(idEnfant) }, [idEnfant, onEnfant])
+  const [vue, setVue] = useState<'jour' | 'semaine'>('jour')
+  const [semaine, setSemaine] = useState(() => lundi(new Date()))
+  const [jour, setJour] = useState(() => {
+    const d = new Date()
+    return Math.min(Math.max(1, ((d.getDay() + 6) % 7) + 1), 5)
+  })
+  const [fiche, setFiche] = useState<{ c: Creneau; date: Date } | null>(null)
+  const [relit, setRelit] = useState(false)
+
+  // le premier jour qui a cours, si aujourd'hui n'en a pas (le week-end : lundi)
+  const premierAffichage = useRef(true)
+  useEffect(() => {
+    if (!donnees || !enfant || !premierAffichage.current) return
+    premierAffichage.current = false
+    const j = prochainJourDecole(donnees, enfant.id, new Date(), vacances)
+    if (j && lundi(j.jour).getTime() === lundi(new Date()).getTime()) setJour(((j.jour.getDay() + 6) % 7) + 1)
+    else if (new Date().getDay() === 0 || new Date().getDay() === 6) {
+      setSemaine(plusJours(lundi(new Date()), 7))
+      setJour(1)
+    }
+  }, [donnees, enfant, vacances])
+
+  const choisirEnfant = (id: string) => {
+    select()
+    setChoisi(id)
+    try {
+      localStorage.setItem(cleEnfant(fid), id)
+    } catch {
+      /* rien */
+    }
+  }
+
+  if (!enfants.length) {
+    return (
+      <div className="flex flex-col items-center px-8 pb-6 pt-7 text-center">
+        <Art name="picto-ecole" size={84} className="anim-pop" />
+        <h2 className="mt-4 font-rond text-titre2">Les emplois du temps</h2>
+        <p className="mt-1.5 max-w-[320px] text-sous text-brume [text-wrap:pretty]">Quand un enfant sera dans la maison (Famille › Ajouter un enfant), son emploi du temps se rangera ici.</p>
+      </div>
+    )
+  }
+  if (!donnees) {
+    return <p className="mx-5 py-8 text-center text-sous text-brume">{erreur ? 'Pas de réseau pour l’instant.' : 'Un instant…'}</p>
+  }
+
+  const e = enfant!
+  const etat = donnees.enfants.find((x) => x.member_id === e.id)
+  const lettre = semaineDe(semaine, etat?.semaine_a)
+  const alterne = donnees.cours.some((c) => c.member_id === e.id && c.semaine !== 'toutes')
+  const jours = donnees.cours.some((c) => c.member_id === e.id && c.jour === 6) || donnees.seances.some((s) => s.member_id === e.id && new Date(s.debut).getDay() === 6) ? 6 : 5
+  const dates = Array.from({ length: jours }, (_, i) => plusJours(semaine, i))
+  const date = dates[Math.min(jour, jours) - 1]
+  const vac = vacancesDu(date, vacances) ?? vacancesDu(plusJours(semaine, 2), vacances)
+  const vide = !aDesCours(donnees, e.id)
+
+  const inverser = async () => {
+    select()
+    const l = inverserSemaines(semaine, etat?.semaine_a)
+    setDonnees({ ...donnees, enfants: [...donnees.enfants.filter((x) => x.member_id !== e.id), { member_id: e.id, semaine_a: l, ical_nom: etat?.ical_nom ?? null, ical_sync: etat?.ical_sync ?? null, ical_erreur: etat?.ical_erreur ?? null }] })
+    try {
+      await api.reglerSemaineA(fid, e.id, l)
+      toast(`Cette semaine est une semaine ${lettre === 'A' ? 'B' : 'A'}`)
+    } catch {
+      toast('Pas de réseau : réessaie dans un instant.', 'err')
+    }
+    signalerCours()
+  }
+  const changerZone = async () => {
+    const zones: Zone[] = ['A', 'B', 'C']
+    const i = await choisir({ title: 'La zone des vacances scolaires', message: 'Zone A : Lyon, Bordeaux, Grenoble… · Zone B : Lille, Marseille, Nantes, Strasbourg… · Zone C : Paris, Créteil, Versailles, Montpellier, Toulouse', actions: zones.map((z) => ({ label: `Zone ${z}` })) })
+    if (i < 0) return
+    setDonnees({ ...donnees, zone: zones[i] })
+    try {
+      await api.reglerZone(fid, zones[i])
+    } catch {
+      toast('Pas de réseau : réessaie dans un instant.', 'err')
+    }
+    signalerCours()
+  }
+  const relire = async () => {
+    tap()
+    setRelit(true)
+    try {
+      await api.synchroniserCours(fid, e.id)
+      await recharger()
+      toast(`${etat?.ical_nom ?? 'Pronote'} est à jour`)
+    } catch (err) {
+      toast(texteErreurLien(err), 'err')
+      void recharger()
+    } finally {
+      setRelit(false)
+    }
+  }
+
+  const creneauxDe = (d: Date) => (vacancesDu(d, vacances) ? [] : creneauxDuJour(donnees, e.id, d))
+
+  return (
+    <div className="pb-4">
+      {/* les enfants */}
+      {enfants.length > 1 && (
+        <div role="group" aria-label="Choisir l’enfant" className="no-bar mb-3 flex gap-2 overflow-x-auto px-4 py-1">
+          {enfants.map((m) => (
+            <button key={m.id} type="button" onClick={() => choisirEnfant(m.id)} aria-pressed={m.id === e.id} className={`presse flex min-h-11 shrink-0 items-center gap-2 rounded-full py-1 pl-1 pr-3.5 text-sous font-semibold transition-colors ${m.id === e.id ? 'bg-teinte-doux text-teinte-fonce shadow-[inset_0_0_0_1.5px_#7050D5]' : 'bg-carte text-encre shadow-carte'}`}>
+              <Avatar m={m} size={32} /> {m.display_name}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {vide ? (
+        <div className="flex flex-col items-center px-8 pb-6 pt-4 text-center">
+          <Art name="picto-ecole" size={84} className="anim-pop" />
+          <h2 className="mt-4 font-rond text-titre2">L’emploi du temps de {e.display_name}</h2>
+          <p className="mt-1.5 max-w-[320px] text-sous text-brume [text-wrap:pretty]">Une photo de la feuille de la rentrée, le lien Pronote, ou une journée type : toute la maison saura quoi mettre dans le sac.</p>
+          <div className="mt-5 w-full max-w-[340px]">
+            <Btn onClick={() => onAjouter(e.id)}><Camera size={18} strokeWidth={2.4} /> Ajouter son emploi du temps</Btn>
+          </div>
+        </div>
+      ) : (
+        <>
+          {/* la semaine : ‹ Semaine du 7 déc. › · A/B · zone */}
+          <div className="mx-4 mb-3 flex items-center gap-1.5">
+            <button type="button" aria-label="Semaine précédente" onClick={() => (select(), setSemaine((s) => plusJours(s, -7)))} className="presse cible flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-carte text-encre shadow-carte"><ChevronLeft size={18} strokeWidth={2.6} /></button>
+            <button type="button" onClick={() => (select(), setSemaine(lundi(new Date())))} className="presse min-w-0 flex-1 truncate text-center text-sous font-semibold">
+              {lundi(new Date()).getTime() === semaine.getTime() ? 'Cette semaine' : `Semaine du ${semaine.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}`}
+            </button>
+            <button type="button" aria-label="Semaine suivante" onClick={() => (select(), setSemaine((s) => plusJours(s, 7)))} className="presse cible flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-carte text-encre shadow-carte"><ChevronRight size={18} strokeWidth={2.6} /></button>
+          </div>
+          <div className="mx-4 mb-3 flex flex-wrap items-center gap-1.5">
+            {alterne && (
+              <button type="button" onClick={() => void inverser()} title="Inverser les semaines A et B" className="presse flex min-h-8 items-center gap-1.5 rounded-full bg-teinte-doux px-3 text-note font-semibold text-teinte-fonce">
+                Semaine {lettre} <span className="font-normal opacity-80">· inverser</span>
+              </button>
+            )}
+            <button type="button" onClick={() => void changerZone()} className="presse flex min-h-8 items-center gap-1 rounded-full bg-carte px-3 text-note font-semibold text-encre shadow-carte">
+              <span aria-hidden="true">🏖️</span> {donnees.zone ? `Vacances zone ${donnees.zone}` : 'Zone des vacances'}
+            </button>
+            {etat?.ical_nom && (
+              <button type="button" onClick={() => void relire()} disabled={relit} className={`presse flex min-h-8 items-center gap-1 rounded-full px-3 text-note font-semibold ${etat.ical_erreur ? 'bg-peche-doux text-peche-fonce' : 'bg-vert-doux text-vert-fonce'}`}>
+                <RefreshCw size={13} strokeWidth={2.6} className={relit ? 'animate-spin' : ''} aria-hidden="true" />
+                {etat.ical_erreur ? `${etat.ical_nom} ne répond plus` : `${etat.ical_nom} · ${depuisQuand(etat.ical_sync)}`}
+              </button>
+            )}
+          </div>
+          <div className="mx-4 mb-3">
+            <Segments value={vue} onChange={(v) => (select(), setVue(v))} options={[{ key: 'jour', label: 'Jour par jour' }, { key: 'semaine', label: 'Toute la semaine' }]} />
+          </div>
+
+          {vac && (
+            <div className="mx-4 mb-3 flex items-center gap-3 rounded-groupe bg-creme px-3.5 py-3">
+              <Art name="picto-vacances" size={40} />
+              <p className="min-w-0 flex-1 text-sous">
+                <span className="block font-semibold">{vac.nom}</span>
+                <span className="text-brume">Reprise le {new Date(vac.fin + 'T12:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}</span>
+              </p>
+            </div>
+          )}
+
+          {vue === 'jour' ? (
+            <>
+              <div role="tablist" aria-label="Jours de la semaine" className="mx-4 mb-3 grid gap-1.5" style={{ gridTemplateColumns: `repeat(${jours}, minmax(0, 1fr))` }}>
+                {dates.map((d, i) => {
+                  const actif = i + 1 === Math.min(jour, jours)
+                  const auj = isoJour(d) === isoJour(new Date())
+                  const annule = creneauxDe(d).some((c) => c.annule)
+                  return (
+                    <button key={i} type="button" role="tab" aria-selected={actif} aria-label={`${JOURS[i]} ${d.getDate()}`} onClick={() => (select(), setJour(i + 1))} className={`presse relative flex min-h-[52px] flex-col items-center justify-center rounded-[14px] leading-none transition-colors ${actif ? 'bg-teinte text-white' : 'bg-carte text-encre shadow-carte'}`}>
+                      <span className={`text-mini font-semibold uppercase ${actif ? 'text-white/85' : auj ? 'text-peche-fonce' : 'text-brume'}`}>{JOURS_COURTS[i]}</span>
+                      <span className="mt-1 font-rond text-[17px] font-semibold">{d.getDate()}</span>
+                      {annule && <span aria-hidden="true" className="absolute right-1.5 top-1.5 h-1.5 w-1.5 rounded-full bg-peche" />}
+                    </button>
+                  )
+                })}
+              </div>
+              <ListeDuJour
+                creneaux={creneauxDe(date)}
+                date={date}
+                vacances={!!vacancesDu(date, vacances)}
+                prenom={e.display_name}
+                estPret={(l) => estPret(e.id, isoJour(date), l)}
+                cocher={(l, v) => cocher(e.id, isoJour(date), l, v)}
+                ouvrir={(c) => (tap(), setFiche({ c, date }))}
+              />
+            </>
+          ) : (
+            <GrilleSemaine dates={dates} creneauxDe={creneauxDe} ouvrir={(i) => (select(), setJour(i + 1), setVue('jour'))} />
+          )}
+
+          <div className="mx-4 mt-4">
+            <Btn kind="teinte" onClick={() => onAjouter(e.id)}><PenLine size={17} strokeWidth={2.4} /> Compléter l’emploi du temps</Btn>
+          </div>
+        </>
+      )}
+      {fiche && <CoursFiche creneau={fiche.c} date={fiche.date} enfant={e} onClose={() => setFiche(null)} estPret={(l) => estPret(e.id, isoJour(fiche.date), l)} cocher={(l, v) => cocher(e.id, isoJour(fiche.date), l, v)} />}
+    </div>
+  )
+}
+
+function depuisQuand(iso: string | null): string {
+  if (!iso) return 'jamais lu'
+  const min = Math.round((Date.now() - new Date(iso).getTime()) / 60000)
+  if (min < 2) return 'à jour'
+  if (min < 60) return `lu il y a ${min} min`
+  const h = Math.round(min / 60)
+  return h < 24 ? `lu il y a ${h} h` : `lu le ${new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}`
+}
+
+function ListeDuJour({ creneaux, date, vacances, prenom, estPret, cocher, ouvrir }: { creneaux: Creneau[]; date: Date; vacances: boolean; prenom: string; estPret: (l: string) => boolean; cocher: (l: string, v: boolean) => void; ouvrir: (c: Creneau) => void }) {
+  if (vacances) return <p className="mx-5 py-6 text-center text-sous text-brume">Pas d’école : c’est les vacances.</p>
+  if (!creneaux.length) return <p className="mx-5 py-6 text-center text-sous text-brume">Pas de cours {nomJour(date)} pour {prenom}.</p>
+  return (
+    <ol className="mx-4 flex flex-col gap-2" aria-label={`Les cours de ${prenom}, ${nomJour(date)}`}>
+      {creneaux.map((c, i) => {
+        const a = apparence(c.titre)
+        const coul = COULEURS[a.couleur]
+        return (
+          <li key={c.cle} className="flex gap-2.5 agenda-entre" style={{ animationDelay: `${Math.min(i * 35, 245)}ms` }}>
+            <span className="w-[42px] shrink-0 pt-3 text-right leading-tight">
+              <span className="block text-note font-semibold tabular-nums">{heureDite(c.debut)}</span>
+              <span className="block text-mini tabular-nums text-brume">{heureDite(c.fin)}</span>
+            </span>
+            <div
+              role="button"
+              tabIndex={0}
+              onClick={() => ouvrir(c)}
+              onKeyDown={(ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); ouvrir(c) } }}
+              className="presse min-w-0 flex-1 cursor-pointer rounded-groupe p-3"
+              style={c.annule ? { background: '#F7F6FA', boxShadow: 'inset 0 0 0 1px rgba(60,56,82,0.10)' } : { background: coul.fond, boxShadow: `inset 0 0 0 1px ${coul.trait}` }}
+            >
+              <div className="flex items-start gap-2.5">
+                <Pastille titre={c.titre} taille={36} annule={c.annule} />
+                <div className="min-w-0 flex-1">
+                  <p className={`break-words text-corps font-semibold leading-snug ${c.annule ? 'text-pale line-through' : ''}`} style={c.annule ? undefined : { color: coul.texte }}>{c.titre}</p>
+                  <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-note text-brume">
+                    {c.salle && <span>{c.salle}</span>}
+                    {c.cours && c.cours.semaine !== 'toutes' && <span className="rounded-full bg-white/70 px-1.5 font-semibold text-encre">Sem. {c.cours.semaine}</span>}
+                    {c.annule && <span className="rounded-full bg-peche-doux px-2 py-0.5 font-semibold text-peche-fonce">{c.motif ?? 'Annulé'}</span>}
+                  </p>
+                </div>
+              </div>
+              {c.preparatifs.length > 0 && !c.annule && (
+                <div className="mt-2.5 flex flex-wrap gap-1.5">
+                  {c.preparatifs.map((p) => <PucePret key={p} libelle={p} pret={estPret(p)} onChange={(v) => cocher(p, v)} />)}
+                </div>
+              )}
+            </div>
+          </li>
+        )
+      })}
+    </ol>
+  )
+}
+
+function GrilleSemaine({ dates, creneauxDe, ouvrir }: { dates: Date[]; creneauxDe: (d: Date) => Creneau[]; ouvrir: (i: number) => void }) {
+  return (
+    <div className="mx-4 grid gap-1.5" style={{ gridTemplateColumns: `repeat(${dates.length}, minmax(0, 1fr))` }}>
+      {dates.map((d, i) => {
+        const l = creneauxDe(d)
+        const auj = isoJour(d) === isoJour(new Date())
+        return (
+          <button key={i} type="button" onClick={() => ouvrir(i)} aria-label={`${JOURS[i]} ${d.getDate()} : ${l.length} cours`} className={`presse flex min-w-0 flex-col gap-1 rounded-[14px] bg-carte p-1 pb-1.5 text-left shadow-carte ${auj ? 'ring-1 ring-peche' : ''}`}>
+            <span className="py-1 text-center leading-none">
+              <span className={`block text-mini font-semibold uppercase ${auj ? 'text-peche-fonce' : 'text-brume'}`}>{JOURS_COURTS[i]}</span>
+              <span className="mt-0.5 block font-rond text-[15px] font-semibold">{d.getDate()}</span>
+            </span>
+            {l.length === 0 && <span className="py-2 text-center text-mini text-pale">—</span>}
+            {l.map((c) => {
+              const a = apparence(c.titre)
+              return (
+                <span key={c.cle} className={`block min-w-0 rounded-[9px] px-1 py-1 ${c.annule ? 'opacity-60' : ''}`} style={{ background: c.annule ? '#F0EFF3' : COULEURS[a.couleur].fond }}>
+                  <span className="block text-[10px] font-semibold tabular-nums leading-tight text-brume">{heureDite(c.debut)}</span>
+                  <span className={`block truncate text-[11px] font-semibold leading-tight ${c.annule ? 'line-through' : ''}`} style={{ color: c.annule ? undefined : COULEURS[a.couleur].texte }}>
+                    <span aria-hidden="true">{a.emoji}</span> {c.titre}
+                  </span>
+                </span>
+              )
+            })}
+          </button>
+        )
+      })}
+    </div>
+  )
+}
+
+// ───────── La fiche d'un cours ─────────
+
+function CoursFiche({ creneau, date, enfant, onClose, estPret, cocher }: { creneau: Creneau; date: Date; enfant: Member; onClose: () => void; estPret: (l: string) => boolean; cocher: (l: string, v: boolean) => void }) {
+  const { state, api, toast } = useHome()
+  const [edition, setEdition] = useState(false)
+  const c = creneau
+  const a = apparence(c.titre)
+  if (edition && c.cours) {
+    return <FormulaireCours titreFeuille="Modifier le cours" enfant={enfant} depart={c.cours} onClose={onClose} onRetour={() => setEdition(false)} />
+  }
+  const retirer = async () => {
+    if (!c.cours) return
+    const ok = await confirmer({ title: `Retirer « ${c.titre} » ?`, message: `Le cours du ${JOURS[c.cours.jour - 1].toLowerCase()} ${heureDite(c.debut)} disparaît de l’emploi du temps de ${enfant.display_name}.`, confirm: 'Retirer', destructive: true })
+    if (!ok) return
+    try {
+      await api.retirerCours(state.family.id, [c.cours.id])
+      signalerCours()
+      onClose()
+    } catch {
+      toast('Pas de réseau : réessaie dans un instant.', 'err')
+    }
+  }
+  return (
+    <Sheet title={c.titre} onClose={onClose}>
+      <div className="flex items-center gap-3.5">
+        <Pastille titre={c.titre} taille={56} annule={c.annule} />
+        <div className="min-w-0 flex-1">
+          <p className="text-corps font-semibold" style={{ color: c.annule ? undefined : COULEURS[a.couleur].texte }}>{quandJour(date)} · {heureDite(c.debut)} – {heureDite(c.fin)}</p>
+          <p className="text-sous text-brume">{[c.salle, c.cours && c.cours.semaine !== 'toutes' ? `Semaine ${c.cours.semaine} seulement` : '', c.pronote ? 'Lu dans Pronote' : ''].filter(Boolean).join(' · ') || enfant.display_name}</p>
+        </div>
+      </div>
+      {c.annule && (
+        <p className="mt-4 rounded-2xl bg-peche-doux px-3.5 py-3 text-sous text-peche-fonce">
+          <span className="font-semibold">{c.motif ?? 'Cours annulé'}</span> : ce cours n’a pas lieu {quandJour(date).toLowerCase() === 'aujourd’hui' ? 'aujourd’hui' : `ce ${nomJour(date)}`}.
+        </p>
+      )}
+      {c.preparatifs.length > 0 && !c.annule && (
+        <div className="mt-4">
+          <p className="mb-1.5 text-note font-semibold uppercase tracking-[0.02em] text-brume">À glisser dans le sac</p>
+          <div className="flex flex-wrap gap-1.5">
+            {c.preparatifs.map((p) => <PucePret key={p} libelle={p} pret={estPret(p)} onChange={(v) => cocher(p, v)} />)}
+          </div>
+        </div>
+      )}
+      {c.cours ? (
+        <div className="mt-5 flex flex-col gap-2">
+          <Btn kind="teinte" onClick={() => (tap(), setEdition(true))}><PenLine size={17} strokeWidth={2.4} /> Modifier le cours</Btn>
+          <button type="button" onClick={() => void retirer()} className="presse flex min-h-11 items-center justify-center gap-1.5 text-sous font-semibold text-rouge">
+            <Trash2 size={16} strokeWidth={2.4} aria-hidden="true" /> Retirer ce cours
+          </button>
+        </div>
+      ) : (
+        <p className="mt-5 text-note text-brume">Ce cours vient de Pronote : il se met à jour tout seul quand l’école le change.</p>
+      )}
+    </Sheet>
+  )
+}
+
+// ───────── Ajouter : photo, Pronote, journée type, un cours ─────────
+
+type Mode = 'menu' | 'photo' | 'lien' | 'type' | 'cours'
+
+export function AjoutCoursSheet({ enfant0, onClose }: { enfant0?: string | null; onClose: () => void }) {
+  const { state } = useHome()
+  const enfants = enfantsDe(state.members)
+  const [enfantId, setEnfantId] = useState(enfant0 ?? enfants[0]?.id ?? null)
+  const enfant = enfants.find((m) => m.id === enfantId) ?? enfants[0]
+  const [mode, setMode] = useState<Mode>('menu')
+  if (!enfant) {
+    return (
+      <Sheet title="Emploi du temps" onClose={onClose}>
+        <p className="text-sous text-brume">Ajoute d’abord un enfant à la maison (Famille › Ajouter un enfant) : son emploi du temps se rangera ensuite ici.</p>
+      </Sheet>
+    )
+  }
+  if (mode === 'photo') return <AjoutPhoto enfant={enfant} onClose={onClose} onRetour={() => setMode('menu')} />
+  if (mode === 'lien') return <AjoutLien enfant={enfant} onClose={onClose} onRetour={() => setMode('menu')} />
+  if (mode === 'type') return <AjoutJourneeType enfant={enfant} onClose={onClose} onRetour={() => setMode('menu')} />
+  if (mode === 'cours') return <FormulaireCours titreFeuille="Un cours" enfant={enfant} onClose={onClose} onRetour={() => setMode('menu')} />
+  const options: { k: Mode; icone: string; titre: string; texte: string }[] = [
+    { k: 'photo', icone: '📸', titre: 'Prendre en photo', texte: 'La feuille de la rentrée, ou une capture d’écran de Pronote' },
+    { k: 'lien', icone: '🔗', titre: 'Relier Pronote ou ÉcoleDirecte', texte: 'Les cours déplacés ou annulés suivent tout seuls' },
+    { k: 'type', icone: '🏫', titre: 'Une journée type', texte: 'Pour l’école primaire : classe, cantine, garderie' },
+    { k: 'cours', icone: '✏️', titre: 'Un cours ou une activité', texte: 'Un créneau à la fois' },
+  ]
+  return (
+    <Sheet title="Emploi du temps" onClose={onClose}>
+      {enfants.length > 1 && (
+        <>
+          <p className="mb-1.5 text-sous font-semibold">Pour qui ?</p>
+          <div className="no-bar -mx-1 mb-4 flex gap-2 overflow-x-auto px-1 py-1">
+            {enfants.map((m) => (
+              <button key={m.id} type="button" onClick={() => (select(), setEnfantId(m.id))} aria-pressed={m.id === enfant.id} className={`presse flex min-h-11 shrink-0 items-center gap-2 rounded-full py-1 pl-1 pr-3.5 text-sous font-semibold ${m.id === enfant.id ? 'bg-teinte-doux text-teinte-fonce shadow-[inset_0_0_0_1.5px_#7050D5]' : 'bg-fond text-encre'}`}>
+                <Avatar m={m} size={32} /> {m.display_name}
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+      <div className="groupe bg-fond">
+        {options.map((o, i) => (
+          <button key={o.k} type="button" onClick={() => (tap(), setMode(o.k))} className={`presse-ligne flex min-h-[64px] w-full items-center gap-3 px-3.5 py-2.5 text-left ${i < options.length - 1 ? 'border-b border-trait' : ''}`}>
+            <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] bg-carte text-[20px] shadow-carte">{o.icone}</span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-corps font-semibold">{o.titre}</span>
+              <span className="block text-note text-brume">{o.texte}</span>
+            </span>
+            <ChevronRight size={18} strokeWidth={2.4} className="shrink-0 text-pale" aria-hidden="true" />
+          </button>
+        ))}
+      </div>
+    </Sheet>
+  )
+}
+
+/** Ajoute des cours ; « remplacer » retire d'abord ceux de l'enfant qui se chevauchent avec les nouveaux. */
+async function garder(api: ReturnType<typeof useHome>['api'], fid: string, enfantId: string, nouveaux: CoursNouveau[], remplacer: boolean) {
+  if (remplacer) {
+    const d = await api.cours(fid)
+    const vieux = d.cours.filter((c) => c.member_id === enfantId && nouveaux.some((n) => chevauche(c, n))).map((c) => c.id)
+    await api.retirerCours(fid, vieux)
+  }
+  await api.ajouterCours(fid, nouveaux)
+  signalerCours()
+}
+
+const ERREURS_PHOTO: Record<string, string> = {
+  'pas-emploi': 'On n’arrive pas à lire d’emploi du temps sur cette photo. Essaie de plus près, bien à plat et sans reflet.',
+  limite: 'Beaucoup de photos lues en peu de temps : réessaie dans une heure.',
+  photo: 'Cette image ne s’ouvre pas. Essaie une autre photo.',
+  indisponible: 'La lecture des photos est indisponible pour l’instant. Réessaie plus tard, ou ajoute les cours à la main.',
+}
+
+function AjoutPhoto({ enfant, onClose, onRetour }: { enfant: Member; onClose: () => void; onRetour: () => void }) {
+  const { state, api, toast } = useHome()
+  const champ = useRef<HTMLInputElement>(null)
+  const [lit, setLit] = useState(false)
+  const [erreur, setErreur] = useState<string | null>(null)
+  const [lus, setLus] = useState<(CoursLu & { garde: boolean })[] | null>(null)
+  const [remplacer, setRemplacer] = useState(true)
+  const [enCours, setEnCours] = useState(false)
+  const lire = async (f: File | undefined) => {
+    if (!f) return
+    setErreur(null)
+    setLit(true)
+    try {
+      const image = await photoEnJpeg(f, 1600)
+      const l = await api.lireEmploiDuTemps(image)
+      success()
+      setLus(l.map((x) => ({ ...x, garde: true })))
+    } catch (e) {
+      const k = e instanceof Error ? e.message : ''
+      setErreur(ERREURS_PHOTO[k] ?? 'Pas de réseau : réessaie dans un instant.')
+    } finally {
+      setLit(false)
+    }
+  }
+  const gardes = (lus ?? []).filter((x) => x.garde)
+  const valider = async () => {
+    setEnCours(true)
+    try {
+      await garder(api, state.family.id, enfant.id, depuisLecture(gardes, enfant.id), remplacer)
+      success()
+      toast(`${gardes.length} cours rangés pour ${enfant.display_name}`)
+      onClose()
+    } catch {
+      toast('Pas de réseau : réessaie dans un instant.', 'err')
+    } finally {
+      setEnCours(false)
+    }
+  }
+  const dejaDesCours = useRef<boolean | null>(null)
+  useEffect(() => {
+    void api.cours(state.family.id).then((d) => {
+      dejaDesCours.current = d.cours.some((c) => c.member_id === enfant.id)
+      setRemplacer(dejaDesCours.current)
+    }, () => undefined)
+  }, [api, state.family.id, enfant.id])
+
+  if (lus) {
+    const parJour = JOURS.map((nom, i) => ({ nom, l: lus.map((x, k) => ({ x, k })).filter(({ x }) => x.jour === i + 1) })).filter((j) => j.l.length)
+    return (
+      <Sheet title="Vérifie avant de garder" onClose={onClose} retour={() => setLus(null)} tall footer={
+        <Btn onClick={() => void valider()} disabled={!gardes.length || enCours}>{enCours ? 'Un instant…' : `Garder ${gardes.length} cours`}</Btn>
+      }>
+        <p className="mb-3 text-sous text-brume">Voici ce qu’on a lu pour {enfant.display_name}. Décoche ce qui ne va pas : tu pourras tout modifier ensuite.</p>
+        {parJour.map((j) => (
+          <div key={j.nom} className="mb-3">
+            <p className="mb-1 text-note font-semibold uppercase tracking-[0.02em] text-brume">{j.nom}</p>
+            <div className="groupe bg-fond">
+              {j.l.map(({ x, k }, i) => (
+                <button key={k} type="button" aria-pressed={x.garde} onClick={() => (select(), setLus(lus.map((y, n) => (n === k ? { ...y, garde: !y.garde } : y))))} className={`presse-ligne flex min-h-[52px] w-full items-center gap-3 px-3 py-2 text-left ${i < j.l.length - 1 ? 'border-b border-trait' : ''} ${x.garde ? '' : 'opacity-50'}`}>
+                  <span className={`flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-full ${x.garde ? 'bg-teinte text-white' : 'shadow-[inset_0_0_0_1.5px_#B9B4C8]'}`}>{x.garde && <Check size={14} strokeWidth={3} />}</span>
+                  <Pastille titre={x.titre} taille={30} />
+                  <span className="min-w-0 flex-1">
+                    <span className={`block break-words text-sous font-semibold ${x.garde ? '' : 'line-through'}`}>{x.titre}</span>
+                    <span className="block text-note text-brume">{[`${heureDite(x.debut)} – ${heureDite(x.fin)}`, x.salle, x.semaine !== 'toutes' ? `Semaine ${x.semaine}` : ''].filter(Boolean).join(' · ')}</span>
+                  </span>
+                </button>
+              ))}
+            </div>
+          </div>
+        ))}
+        {dejaDesCours.current && (
+          <div className="mt-2 flex items-center gap-3 rounded-2xl bg-fond px-3.5 py-3">
+            <span className="min-w-0 flex-1 text-sous">Remplacer les cours déjà saisis aux mêmes heures</span>
+            <Switch on={remplacer} onChange={setRemplacer} label="Remplacer les cours déjà saisis aux mêmes heures" />
+          </div>
+        )}
+      </Sheet>
+    )
+  }
+  return (
+    <Sheet title="Prendre en photo" onClose={onClose} retour={onRetour}>
+      <div className="flex flex-col items-center text-center">
+        <Art name="picto-photo" size={84} className={lit ? 'animate-pulse' : 'anim-pop'} />
+        <p className="mt-3 max-w-[320px] text-sous text-brume [text-wrap:pretty]">
+          {lit ? `On lit l’emploi du temps de ${enfant.display_name}…` : 'La feuille de la rentrée, le carnet, ou une capture d’écran de Pronote : bien à plat, toute la semaine dans la photo.'}
+        </p>
+        {erreur && <p role="alert" className="mt-3 rounded-2xl bg-peche-doux px-3.5 py-2.5 text-sous text-peche-fonce">{erreur}</p>}
+        <div className="mt-5 w-full">
+          <Btn onClick={() => (tap(), champ.current?.click())} disabled={lit}><Camera size={18} strokeWidth={2.4} /> {lit ? 'Lecture…' : erreur ? 'Une autre photo' : 'Choisir la photo'}</Btn>
+        </div>
+        <p className="mt-3 text-note text-pale">La photo n’est pas gardée : elle sert seulement à lire les cours.</p>
+        <input ref={champ} type="file" accept="image/*" hidden onChange={(e) => (void lire(e.target.files?.[0]), (e.target.value = ''))} />
+      </div>
+    </Sheet>
+  )
+}
+
+function texteErreurLien(e: unknown): string {
+  const k = e instanceof Error ? e.message : ''
+  return (
+    {
+      lien: 'Ce lien ne ressemble pas à un lien de calendrier. Copie le lien entier (il commence par https:// ou webcal://).',
+      injoignable: 'Le site de l’école ne répond pas. Réessaie dans un instant.',
+      perime: 'Ce lien ne marche plus : l’école l’a sans doute changé. Copie le nouveau lien dans Pronote.',
+      'pas-calendrier': 'Ce lien ne mène pas à un calendrier. Dans Pronote, copie le lien « iCal ».',
+      'trop-gros': 'Ce calendrier est trop gros pour être lu.',
+      'pas-de-lien': 'Aucun lien n’est relié pour l’instant.',
+    }[k] ?? 'Pas de réseau : réessaie dans un instant.'
+  )
+}
+
+function AjoutLien({ enfant, onClose, onRetour }: { enfant: Member; onClose: () => void; onRetour: () => void }) {
+  const { state, api, toast } = useHome()
+  const [url, setUrl] = useState('')
+  const [enCours, setEnCours] = useState(false)
+  const [erreur, setErreur] = useState<string | null>(null)
+  const [relie, setRelie] = useState<string | null>(null)
+  useEffect(() => {
+    void api.cours(state.family.id).then((d) => setRelie(d.enfants.find((e) => e.member_id === enfant.id)?.ical_nom ?? null), () => undefined)
+  }, [api, state.family.id, enfant.id])
+  const relier = async (lien = url) => {
+    if (!lien.trim()) return
+    setErreur(null)
+    setEnCours(true)
+    try {
+      await api.synchroniserCours(state.family.id, enfant.id, { url: lien.trim() })
+      success()
+      signalerCours()
+      toast(`L’emploi du temps de ${enfant.display_name} est relié`)
+      onClose()
+    } catch (e) {
+      setErreur(texteErreurLien(e))
+    } finally {
+      setEnCours(false)
+    }
+  }
+  const coller = async () => {
+    try {
+      const t = (await navigator.clipboard.readText()).trim()
+      if (t) {
+        setUrl(t)
+        void relier(t)
+      }
+    } catch {
+      document.getElementById('cours-lien')?.focus()
+    }
+  }
+  const oublier = async () => {
+    if (!(await confirmer({ title: `Délier ${relie} ?`, message: `Les cours lus dans ${relie} disparaissent de l’emploi du temps de ${enfant.display_name}. Les cours ajoutés à la main restent.`, confirm: 'Délier', destructive: true }))) return
+    try {
+      await api.synchroniserCours(state.family.id, enfant.id, { oublier: true })
+      signalerCours()
+      onClose()
+    } catch (e) {
+      setErreur(texteErreurLien(e))
+    }
+  }
+  return (
+    <Sheet title="Relier Pronote" onClose={onClose} retour={onRetour}>
+      <ol className="mb-4 flex flex-col gap-2.5 text-sous">
+        {[
+          ['Pronote', 'Ouvre Pronote sur un ordinateur, puis Emploi du temps › l’icône de calendrier « Exporter » › « Copier le lien iCal ».'],
+          ['ÉcoleDirecte', 'Agenda › « Synchroniser mon agenda », puis copie le lien.'],
+          ['Ici', 'Colle le lien : les cours, et ceux qui sont déplacés ou annulés, suivent tout seuls.'],
+        ].map(([t, x], i) => (
+          <li key={t} className="flex gap-3">
+            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-teinte-doux text-note font-semibold text-teinte-fonce">{i + 1}</span>
+            <span className="min-w-0 flex-1"><span className="font-semibold">{t}</span> : {x}</span>
+          </li>
+        ))}
+      </ol>
+      <div className="flex items-center gap-2">
+        <input id="cours-lien" className="champ min-w-0 flex-1" inputMode="url" autoComplete="off" autoCapitalize="off" spellCheck={false} placeholder="webcal://…" value={url} onChange={(e) => setUrl(e.target.value)} onPaste={(e) => { const t = e.clipboardData.getData('text').trim(); if (/^(webcals?|https?):\/\//i.test(t)) { e.preventDefault(); setUrl(t); void relier(t) } }} />
+        <button type="button" aria-label="Coller le lien" onClick={() => void coller()} className="presse cible flex h-[48px] w-[48px] shrink-0 items-center justify-center rounded-[14px] bg-teinte-doux text-teinte-fonce"><ClipboardPaste size={19} strokeWidth={2.4} /></button>
+      </div>
+      {erreur && <p role="alert" className="mt-3 rounded-2xl bg-peche-doux px-3.5 py-2.5 text-sous text-peche-fonce">{erreur}</p>}
+      <p className="mt-3 text-note text-pale">Le lien reste sur le serveur de NIDOO : il n’est montré à personne, même dans la famille.</p>
+      <div className="mt-4">
+        <Btn onClick={() => void relier()} disabled={!url.trim() || enCours}><Link size={17} strokeWidth={2.4} /> {enCours ? 'Lecture du calendrier…' : 'Relier'}</Btn>
+      </div>
+      {relie && (
+        <button type="button" onClick={() => void oublier()} className="presse mt-2 flex min-h-11 w-full items-center justify-center text-sous font-semibold text-rouge">Délier {relie}</button>
+      )}
+    </Sheet>
+  )
+}
+
+function AjoutJourneeType({ enfant, onClose, onRetour }: { enfant: Member; onClose: () => void; onRetour: () => void }) {
+  const { state, api, toast } = useHome()
+  const [mercredi, setMercredi] = useState(true)
+  const [cantine, setCantine] = useState(true)
+  const [garderie, setGarderie] = useState(false)
+  const [sport, setSport] = useState<number | null>(2)
+  const [entree, setEntree] = useState('08:30')
+  const [sortie, setSortie] = useState('16:30')
+  const [enCours, setEnCours] = useState(false)
+  const nouveaux = useMemo(() => journeeType({ jours: [1, 2, ...(mercredi ? [3] : []), 4, 5], matin: true, cantine, apresMidi: true, garderie, sportJour: sport, entree, sortie }, enfant.id), [mercredi, cantine, garderie, sport, entree, sortie, enfant.id])
+  const creer = async () => {
+    setEnCours(true)
+    try {
+      await garder(api, state.family.id, enfant.id, nouveaux, true)
+      success()
+      toast(`La semaine de ${enfant.display_name} est prête`)
+      onClose()
+    } catch {
+      toast('Pas de réseau : réessaie dans un instant.', 'err')
+    } finally {
+      setEnCours(false)
+    }
+  }
+  const ligne = 'flex min-h-[52px] items-center gap-3 px-3.5 py-2'
+  return (
+    <Sheet title="Une journée type" onClose={onClose} retour={onRetour} footer={<Btn onClick={() => void creer()} disabled={enCours}>{enCours ? 'Un instant…' : 'Créer la semaine'}</Btn>}>
+      <p className="mb-3 text-sous text-brume">La même journée du lundi au vendredi ; tu pourras changer un jour ensuite.</p>
+      <div className="groupe mb-3 bg-fond">
+        <label className={`${ligne} border-b border-trait`}>
+          <span className="min-w-0 flex-1 text-corps">Entrée en classe</span>
+          <input type="time" className="rounded-[10px] bg-carte px-2.5 py-1.5 text-corps shadow-carte" value={entree} onChange={(e) => e.target.value && setEntree(e.target.value)} />
+        </label>
+        <label className={ligne}>
+          <span className="min-w-0 flex-1 text-corps">Sortie</span>
+          <input type="time" className="rounded-[10px] bg-carte px-2.5 py-1.5 text-corps shadow-carte" value={sortie} onChange={(e) => e.target.value && setSortie(e.target.value)} />
+        </label>
+      </div>
+      <div className="groupe mb-3 bg-fond">
+        {(
+          [
+            ['Classe le mercredi matin', mercredi, setMercredi],
+            ['Cantine le midi', cantine, setCantine],
+            ['Garderie après la classe', garderie, setGarderie],
+          ] as const
+        ).map(([t, on, set], i) => (
+          <div key={t} className={`${ligne} ${i < 2 ? 'border-b border-trait' : ''}`}>
+            <span className="min-w-0 flex-1 text-corps">{t}</span>
+            <Switch on={on} onChange={set} label={t} />
+          </div>
+        ))}
+      </div>
+      <p className="mb-1.5 text-sous font-semibold">Le sport (baskets et gourde à préparer)</p>
+      <div className="flex flex-wrap gap-1.5">
+        {[null, 1, 2, 4, 5].map((j) => (
+          <button key={String(j)} type="button" aria-pressed={sport === j} onClick={() => (select(), setSport(j))} className={`presse min-h-9 rounded-full px-3 text-note font-semibold ${sport === j ? 'bg-teinte text-white' : 'bg-fond text-encre'}`}>
+            {j === null ? 'Aucun' : JOURS[j - 1]}
+          </button>
+        ))}
+      </div>
+    </Sheet>
+  )
+}
+
+function FormulaireCours({ titreFeuille, enfant, depart, onClose, onRetour }: { titreFeuille: string; enfant: Member; depart?: Cours; onClose: () => void; onRetour: () => void }) {
+  const { state, api, toast } = useHome()
+  const [titre, setTitre] = useState(depart?.titre ?? '')
+  const [jour, setJour] = useState(depart?.jour ?? 1)
+  const [debut, setDebut] = useState(depart?.debut ?? '14:00')
+  const [fin, setFin] = useState(depart?.fin ?? '15:00')
+  const [salle, setSalle] = useState(depart?.salle ?? '')
+  const [semaine, setSemaine] = useState<SemaineCours>(depart?.semaine ?? 'toutes')
+  const [preparatifs, setPreparatifs] = useState<string[]>(depart?.preparatifs ?? [])
+  const [ajoutPrep, setAjoutPrep] = useState('')
+  const [enCours, setEnCours] = useState(false)
+  const propositions = preparatifsSuggeres(titre).filter((p) => !preparatifs.includes(p))
+  const ajouterPrep = (p: string) => {
+    const t = p.trim().slice(0, 40)
+    if (!t || preparatifs.includes(t) || preparatifs.length >= 6) return
+    select()
+    setPreparatifs([...preparatifs, t])
+    setAjoutPrep('')
+  }
+  const manque = !titre.trim() ? 'le nom du cours' : fin <= debut ? 'une heure de fin après le début' : null
+  const valider = async () => {
+    if (manque) return
+    setEnCours(true)
+    const c = { jour, debut, fin, titre: titre.trim().slice(0, 60), salle: salle.trim().slice(0, 40) || null, semaine, preparatifs }
+    try {
+      if (depart) await api.modifierCours(state.family.id, depart.id, c)
+      else await api.ajouterCours(state.family.id, [{ ...c, member_id: enfant.id }])
+      success()
+      signalerCours()
+      toast(depart ? 'Cours modifié' : `${c.titre} ajouté pour ${enfant.display_name}`)
+      onClose()
+    } catch {
+      toast('Pas de réseau : réessaie dans un instant.', 'err')
+    } finally {
+      setEnCours(false)
+    }
+  }
+  return (
+    <Sheet title={titreFeuille} onClose={onClose} retour={onRetour} cacherBasAuClavier footer={<Btn onClick={() => void valider()} manque={manque} disabled={enCours}>{depart ? 'Enregistrer' : 'Ajouter'}</Btn>}>
+      <div className="flex flex-col gap-3.5">
+        <label className="block text-sous font-semibold">Cours ou activité
+          <input className="champ mt-1" value={titre} maxLength={60} placeholder="Ex. Piscine, Anglais, Danse" onChange={(e) => setTitre(e.target.value)} />
+        </label>
+        <div>
+          <p className="mb-1.5 text-sous font-semibold">Le jour</p>
+          <div className="grid grid-cols-6 gap-1.5">
+            {JOURS_COURTS.map((j, i) => (
+              <button key={j} type="button" aria-pressed={jour === i + 1} aria-label={JOURS[i]} onClick={() => (select(), setJour(i + 1))} className={`presse min-h-10 rounded-[12px] text-note font-semibold ${jour === i + 1 ? 'bg-teinte text-white' : 'bg-fond text-encre'}`}>{j}</button>
+            ))}
+          </div>
+        </div>
+        <div className="grid grid-cols-2 gap-2.5">
+          <label className="block text-sous font-semibold">Début<input type="time" className="champ mt-1" value={debut} onChange={(e) => e.target.value && setDebut(e.target.value)} /></label>
+          <label className="block text-sous font-semibold">Fin<input type="time" className="champ mt-1" value={fin} onChange={(e) => e.target.value && setFin(e.target.value)} /></label>
+        </div>
+        <label className="block text-sous font-semibold">Salle ou lieu
+          <input className="champ mt-1" value={salle} maxLength={40} placeholder="Facultatif" onChange={(e) => setSalle(e.target.value)} />
+        </label>
+        <div>
+          <p className="mb-1.5 text-sous font-semibold">Quelles semaines ?</p>
+          <Segments value={semaine} onChange={(v) => (select(), setSemaine(v))} options={[{ key: 'toutes', label: 'Toutes' }, { key: 'A', label: 'Semaine A' }, { key: 'B', label: 'Semaine B' }]} />
+        </div>
+        <div>
+          <p className="mb-1.5 text-sous font-semibold">À glisser dans le sac</p>
+          <div className="flex flex-wrap gap-1.5">
+            {preparatifs.map((p) => (
+              <button key={p} type="button" onClick={() => (select(), setPreparatifs(preparatifs.filter((x) => x !== p)))} aria-label={`Retirer ${p}`} className="presse flex min-h-9 items-center gap-1 rounded-full bg-teinte-doux px-3 text-note font-semibold text-teinte-fonce">
+                {p} <span aria-hidden="true">×</span>
+              </button>
+            ))}
+            {propositions.map((p) => (
+              <button key={p} type="button" onClick={() => ajouterPrep(p)} className="presse flex min-h-9 items-center rounded-full bg-fond px-3 text-note font-semibold text-encre">+ {p}</button>
+            ))}
+          </div>
+          {preparatifs.length < 6 && (
+            <form className="mt-2 flex gap-2" onSubmit={(e) => (e.preventDefault(), ajouterPrep(ajoutPrep))}>
+              <input className="champ min-w-0 flex-1" value={ajoutPrep} maxLength={40} placeholder="Ex. Flûte, cahier de chant" onChange={(e) => setAjoutPrep(e.target.value)} />
+              <button type="submit" disabled={!ajoutPrep.trim()} className="presse min-h-[48px] shrink-0 rounded-[14px] bg-teinte-doux px-3.5 text-sous font-semibold text-teinte-fonce disabled:opacity-50">Ajouter</button>
+            </form>
+          )}
+        </div>
+      </div>
+    </Sheet>
+  )
+}
+

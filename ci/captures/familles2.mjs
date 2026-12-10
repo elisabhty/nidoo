@@ -33,7 +33,7 @@ async function famille(f) {
   await ctx.addInitScript(() => localStorage.setItem('nidoo.guide.vu', '1'))
   const page = await ctx.newPage()
   page.setDefaultTimeout(6000)
-  await page.clock.setFixedTime(new Date('2026-12-10T19:30:00+01:00'))
+  await page.clock.setFixedTime(new Date(f.heure ?? '2026-12-10T19:30:00+01:00'))
   let n = 0
   let ou = 'début'
   page.on('pageerror', (e) => rapport(`${f.id} [${ou}] ERREUR PAGE : ${e.message.split('\n')[0]}`))
@@ -134,22 +134,56 @@ async function famille(f) {
     if (aussi) await aussi()
     await photo(`${onglet}`)
     await verifier(onglet)
-    if (onglet === 'Carte') {
-      const essai = async (nom, fn) => { try { await fn() } catch (e) { rapport(`${f.id} [${nom}] ${e.message.split('\n')[0].slice(0, 150)}`) } }
-      // partager ma position pour une heure, puis + 1 h
-      await essai('partage', async () => {
-        await page.getByText('Partager ma position', { exact: true }).first().click()
-        await pause(1200)
-        await page.getByText('1 heure', { exact: true }).first().click()
-        await pause(500)
-        await page.getByRole('button', { name: /Activer le partage/ }).first().click()
-        await pause(2500); await photo('partage-actif')
-        await page.getByRole('button', { name: /Partage de position/ }).first().click()
-        await pause(1200); await photo('partage-reglages')
-        await page.getByRole('button', { name: 'Partager une heure de plus' }).click()
-        await pause(1500); await photo('partage-plus-1h')
-        await page.keyboard.press('Escape'); await pause(800)
+    if (onglet === 'Organiser') {
+      const essai = async (nom, fn) => { ou = `cours ${nom}`; try { await fn() } catch (e) { rapport(`${f.id} [cours ${nom}] ${e.message.split('\n')[0].slice(0, 150)}`) } }
+      const plus = async () => { await page.getByRole('button', { name: 'Ajouter un cours' }).first().click(); await pause(900) }
+      await essai('avenir', async () => {
+        await page.getByText('Noé · École').first().click(); await pause(900); await photo('avenir-noe-deplie'); await verifier('avenir noé')
+        await page.getByRole('button', { name: 'Maillot de bain' }).first().click(); await pause(700); await photo('avenir-maillot-coche')
+        await page.getByText('Léa · École').first().click(); await pause(900); await photo('avenir-lea-deplie')
+        await page.getByText('Voir toute la semaine de Léa').first().click(); await pause(1500); await photo('cours-lea-jour'); await verifier('cours léa jour')
       })
+      await essai('semaine', async () => {
+        await page.getByRole('tab', { name: 'Toute la semaine' }).click(); await pause(900); await photo('cours-lea-semaine'); await verifier('cours léa semaine')
+        await page.getByRole('button', { name: /Semaine A|Semaine B/ }).first().click(); await pause(1200); await photo('cours-lea-inverse')
+        await page.getByRole('tab', { name: 'Jour par jour' }).click(); await pause(700)
+      })
+      await essai('fiche', async () => {
+        await page.getByText('Technologie').first().click(); await pause(900); await photo('cours-fiche-annule'); await page.keyboard.press('Escape'); await pause(700)
+      })
+      await essai('noe', async () => {
+        await page.getByRole('button', { name: /^Noé$|Noé/ }).filter({ hasText: 'Noé' }).first().click(); await pause(1000); await photo('cours-noe-jour'); await verifier('cours noé')
+        await page.getByText('Piscine').first().click(); await pause(900); await photo('cours-noe-fiche-piscine')
+        await page.getByRole('button', { name: /Modifier le cours/ }).click(); await pause(900); await photo('cours-noe-modifier'); await verifier('modifier cours')
+        await page.keyboard.press('Escape'); await pause(700)
+      })
+      await essai('zone', async () => {
+        await page.getByRole('button', { name: /Vacances zone|Zone des vacances/ }).first().click(); await pause(900); await photo('cours-zone'); await page.keyboard.press('Escape'); await pause(600)
+      })
+      await essai('ajout-menu', async () => { await plus(); await photo('ajout-menu'); await verifier('ajout menu') })
+      await essai('ajout-photo', async () => {
+        await page.getByText('Prendre en photo').first().click(); await pause(800); await photo('ajout-photo')
+        await page.locator('input[type=file]').last().setInputFiles('public/art/picto-ecole.webp'); await pause(4000); await photo('ajout-photo-lu'); await verifier('photo lue')
+        await page.getByRole('button', { name: /^Garder \d+ cours/ }).click(); await pause(2000); await photo('ajout-photo-garde')
+      })
+      await essai('ajout-lien', async () => {
+        await plus(); await page.getByText('Relier Pronote ou ÉcoleDirecte').first().click(); await pause(800); await photo('ajout-lien'); await verifier('ajout lien')
+        await page.locator('#cours-lien').fill('webcal://0750001a.index-education.net/pronote/ical/mesinformations.ics?icalsecurise=ABC'); await photo('ajout-lien-rempli')
+        await page.keyboard.press('Escape'); await pause(700)
+      })
+      await essai('ajout-type', async () => {
+        await plus(); await page.getByText('Une journée type').first().click(); await pause(800); await photo('ajout-type'); await verifier('journée type')
+        await page.keyboard.press('Escape'); await pause(700)
+      })
+      await essai('ajout-cours', async () => {
+        await plus(); await page.getByText('Un cours ou une activité').first().click(); await pause(800)
+        await page.getByPlaceholder('Ex. Piscine, Anglais, Danse').fill('Danse'); await pause(300)
+        await page.getByRole('button', { name: 'Mercredi' }).click()
+        await page.getByRole('button', { name: '+ Tenue de danse' }).click()
+        await photo('ajout-cours-rempli'); await verifier('ajout cours')
+        await page.getByRole('button', { name: /^Ajouter$/ }).last().click(); await pause(1800); await photo('ajout-cours-garde')
+      })
+      return
     }
     const tous = await lister()
     const vus = new Set()
@@ -243,8 +277,8 @@ const FAMILLES = [
 ]
 
 // trois familles à la fois
-const SEULES = { 'f08-haddad': [['Carte', 0]] }
-const file = FAMILLES.filter((f) => SEULES[f.id]).map((f) => ({ ...f, explore: SEULES[f.id] }))
+const SEULES = { 'f08-haddad': [['Organiser', 0]], 'f02-nguyen': [['Organiser', 0]] }
+const file = FAMILLES.filter((f) => SEULES[f.id]).map((f) => ({ ...f, heure: '2026-12-09T19:30:00+01:00', explore: SEULES[f.id] }))
 await Promise.all([0, 1, 2].map(async () => {
   while (file.length) {
     const f = file.shift()
