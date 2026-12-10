@@ -53,3 +53,12 @@ test('« Je suis bien arrivé », accordé avec celle ou celui qui l’envoie', 
   assert.equal(messageArrive(false), `Je suis bien arrivé${NB}✅`)
   assert.equal(messageArrive(true), `Je suis bien arrivée${NB}✅`)
 })
+
+test('vers un de nos lieux : la durée devinée d’après la distance', async () => {
+  const { dureeEstimee } = await loadTs('src/lib/enRoute.ts')
+  assert.equal(dureeEstimee(0), 5)
+  assert.equal(dureeEstimee(5000), 15)
+  assert.equal(dureeEstimee(20000), 45)
+  assert.equal(dureeEstimee(30000), 60)
+  assert.equal(dureeEstimee(100000), null)
+})

@@ -2706,3 +2706,8 @@ html.kb-ouvert .nidoo-toasts .anim-hud, html.sans-onglets .nidoo-toasts .anim-hu
   .soiree-entre { animation: none; }
   .soiree-barre, .soiree-carte, .soiree-bouton { transition: none; }
 }
+
+/* « Je suis bien arrivé » : le temps qui reste pour annuler (3,5 s), en fond du bouton */
+@keyframes bienArriveReste { from { width: 100%; } to { width: 0%; } }
+.bien-arrive-reste { width: 0; animation: bienArriveReste 3.5s linear both; }
+@media (prefers-reduced-motion: reduce) { .bien-arrive-reste { animation: none; width: 0; } }
