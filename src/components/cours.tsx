@@ -179,7 +179,7 @@ export function CartesCoursAVenir({ onVoir }: { onVoir: (memberId: string) => vo
                     })}
                     {r.annules.length > 0 && (
                       <span className="inline-flex items-center rounded-full bg-peche-doux px-2.5 py-0.5 text-note font-semibold text-peche-fonce">
-                        {r.annules.length === 1 ? `${r.annules[0].titre} annulé` : `${r.annules.length} cours annulés`}
+                        {r.annules.length === 1 ? `${r.annules[0].titre} : ${(r.annules[0].motif ?? 'annulé').toLowerCase()}` : `${r.annules.length} cours annulés`}
                       </span>
                     )}
                     {r.preparatifs.length > 0 && (
@@ -372,7 +372,7 @@ export function VueCours({ enfant0, onAjouter, onEnfant }: { enfant0?: string | 
           {/* la semaine : ‹ Semaine du 7 déc. › · A/B · zone */}
           <div className="mx-4 mb-3 flex items-center gap-1.5">
             <button type="button" aria-label="Semaine précédente" onClick={() => (select(), setSemaine((s) => plusJours(s, -7)))} className="presse cible flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-carte text-encre shadow-carte"><ChevronLeft size={18} strokeWidth={2.6} /></button>
-            <button type="button" onClick={() => (select(), setSemaine(lundi(new Date())))} className="presse min-w-0 flex-1 truncate text-center text-sous font-semibold">
+            <button type="button" onClick={() => (select(), setSemaine(lundi(new Date())))} className="presse min-h-9 min-w-0 flex-1 truncate text-center text-sous font-semibold">
               {lundi(new Date()).getTime() === semaine.getTime() ? 'Cette semaine' : `Semaine du ${semaine.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}`}
             </button>
             <button type="button" aria-label="Semaine suivante" onClick={() => (select(), setSemaine((s) => plusJours(s, 7)))} className="presse cible flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-carte text-encre shadow-carte"><ChevronRight size={18} strokeWidth={2.6} /></button>
@@ -518,10 +518,11 @@ function GrilleSemaine({ dates, creneauxDe, ouvrir }: { dates: Date[]; creneauxD
             {l.map((c) => {
               const a = apparence(c.titre)
               return (
-                <span key={c.cle} className={`block min-w-0 rounded-[9px] px-1 py-1 ${c.annule ? 'opacity-60' : ''}`} style={{ background: c.annule ? '#F0EFF3' : COULEURS[a.couleur].fond }}>
-                  <span className="block text-[10px] font-semibold tabular-nums leading-tight text-brume">{heureDite(c.debut)}</span>
-                  <span className={`block truncate text-[11px] font-semibold leading-tight ${c.annule ? 'line-through' : ''}`} style={{ color: c.annule ? undefined : COULEURS[a.couleur].texte }}>
-                    <span aria-hidden="true">{a.emoji}</span> {c.titre}
+                // l'emoji à côté de l'heure, la matière dessous sur deux lignes (plus de « Mat… » sur un petit iPhone)
+                <span key={c.cle} lang="fr" className={`block min-w-0 rounded-[9px] px-1 py-1 ${c.annule ? 'opacity-60' : ''}`} style={{ background: c.annule ? '#F0EFF3' : COULEURS[a.couleur].fond }}>
+                  <span className="flex items-center justify-between gap-0.5 text-[10px] font-semibold tabular-nums leading-tight text-brume">{heureDite(c.debut)}<span aria-hidden="true" className="text-[11px]">{a.emoji}</span></span>
+                  <span className={`mt-0.5 line-clamp-2 break-words text-[11px] font-semibold leading-tight [hyphens:auto] ${c.annule ? 'line-through' : ''}`} style={{ color: c.annule ? undefined : COULEURS[a.couleur].texte }}>
+                    {c.titre}
                   </span>
                 </span>
               )
@@ -905,10 +906,10 @@ function AjoutJourneeType({ enfant, onClose, onRetour }: { enfant: Member; onClo
         ))}
       </div>
       <p className="mb-1.5 text-sous font-semibold">Le sport (baskets et gourde à préparer)</p>
-      <div className="flex flex-wrap gap-1.5">
+      <div className="grid grid-cols-5 gap-1.5">
         {[null, 1, 2, 4, 5].map((j) => (
-          <button key={String(j)} type="button" aria-pressed={sport === j} onClick={() => (select(), setSport(j))} className={`presse min-h-9 rounded-full px-3 text-note font-semibold ${sport === j ? 'bg-teinte text-white' : 'bg-fond text-encre'}`}>
-            {j === null ? 'Aucun' : JOURS[j - 1]}
+          <button key={String(j)} type="button" aria-pressed={sport === j} aria-label={j === null ? 'Pas de sport' : JOURS[j - 1]} onClick={() => (select(), setSport(j))} className={`presse min-h-10 rounded-[12px] text-note font-semibold ${sport === j ? 'bg-teinte text-white' : 'bg-fond text-encre'}`}>
+            {j === null ? 'Aucun' : JOURS_COURTS[j - 1]}
           </button>
         ))}
       </div>
@@ -968,8 +969,8 @@ function FormulaireCours({ titreFeuille, enfant, depart, onClose, onRetour }: { 
           </div>
         </div>
         <div className="grid grid-cols-2 gap-2.5">
-          <label className="block text-sous font-semibold">Début<input type="time" className="champ mt-1" value={debut} onChange={(e) => e.target.value && setDebut(e.target.value)} /></label>
-          <label className="block text-sous font-semibold">Fin<input type="time" className="champ mt-1" value={fin} onChange={(e) => e.target.value && setFin(e.target.value)} /></label>
+          <label className="block min-w-0 text-sous font-semibold">Début<input type="time" className="champ mt-1 min-w-0 px-3" value={debut} onChange={(e) => e.target.value && setDebut(e.target.value)} /></label>
+          <label className="block min-w-0 text-sous font-semibold">Fin<input type="time" className="champ mt-1 min-w-0 px-3" value={fin} onChange={(e) => e.target.value && setFin(e.target.value)} /></label>
         </div>
         <label className="block text-sous font-semibold">Salle ou lieu
           <input className="champ mt-1" value={salle} maxLength={40} placeholder="Facultatif" onChange={(e) => setSalle(e.target.value)} />
