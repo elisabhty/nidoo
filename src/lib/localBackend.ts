@@ -334,7 +334,7 @@ export function createLocalBackend(): Backend {
   const repondreSalon = (s: SalonDirect, qui: string, v: ReponseDirect) => {
     cachees.set(s.id, { ...(cachees.get(s.id) ?? {}), [qui]: v })
     if (!s.ont_repondu.includes(qui)) s.ont_repondu = [...s.ont_repondu, qui]
-    if (s.joueurs.every((j) => s.ont_repondu.includes(j))) revelerSalon(s)
+    if (s.joueurs.length >= 2 && s.joueurs.every((j) => s.ont_repondu.includes(j))) revelerSalon(s)
     else bougeSalon(s)
   }
   const planifierSalon = (s: SalonDirect, qui: string) => {

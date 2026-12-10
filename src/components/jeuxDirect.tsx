@@ -103,6 +103,7 @@ function Salon({ jeu }: { jeu: Def }) {
   if (erreur) bulle = erreur
   else if (!rpc) bulle = 'Ce jeu se joue en direct : il faut être connecté à la famille.'
   else if (s && phase === 'jeu') bulle = seul ? 'Tu es seul dans le salon : dis à la famille d’ouvrir ce jeu sur leur téléphone !' : CONSIGNE[jeu.id]
+  else if (s && phase === 'attente' && seul) bulle = 'Réponse envoyée ! Tu es seul pour l’instant : attends la famille, ou révèle quand tu veux.'
   else if (s && phase === 'attente') bulle = `Réponse envoyée ! On attend ${joueurs.filter((j) => !s.ont_repondu.includes(j)).map((j) => nomDe(gens.get(j), moi.id)).join(', ') || 'les autres'}…`
   else if (s && phase === 'revele') bulle = verdictBulle(jeu.id, s, moi.id, gens)
 
