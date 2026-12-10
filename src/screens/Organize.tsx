@@ -1595,7 +1595,7 @@ function Liste({ kind, actif, raccourci, onEvenement, onModifierEvenement }: { k
                     type="button"
                     onClick={() => (select(), t.go())}
                     {...(t.k === 'sugg' ? { 'aria-expanded': suggestionsOuvertes, 'aria-controls': 'course-suggestions' } : {})}
-                    className={`presse flex min-h-[60px] min-w-0 flex-col items-center justify-center gap-1 rounded-[14px] px-0.5 text-center text-[13px] font-semibold leading-tight tracking-[-0.01em] transition-colors duration-200 ${t.actif ? 'bg-teinte text-white' : 'bg-neutre text-encre'}`}
+                    className={`presse flex min-h-[60px] min-w-0 flex-col items-center justify-center gap-1 rounded-[14px] px-0.5 text-center text-[13px] font-semibold leading-tight tracking-[-0.01em] transition-colors max-[360px]:text-[11.5px] duration-200 ${t.actif ? 'bg-teinte text-white' : 'bg-neutre text-encre'}`}
                   >
                     <span className={t.actif ? '' : t.couleur}>{t.icone}</span>
                     {t.label}

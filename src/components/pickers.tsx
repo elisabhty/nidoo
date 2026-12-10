@@ -491,7 +491,8 @@ export function ProfilePicker({ name, setName, avatar, setAvatar, color, setColo
   return (
     <>
       <div className="sticky top-0 z-10 -mx-5 mb-4 flex items-center gap-3 border-b border-trait bg-fond px-5 pb-4">
-        <Portrait ed={ed} color={color} size={148} enfant={enfant} />
+        {/* sur un petit iPhone, le portrait rapetisse : le prénom se lit en entier (les familles test, 10 déc.) */}
+        <Portrait ed={ed} color={color} size={typeof window !== 'undefined' && window.innerWidth < 380 ? 112 : 148} enfant={enfant} />
         <div className="min-w-0 flex-1">
           <ChampRequis id={nameId} compact etoile label={enfant || placeholder.startsWith('Son') ? 'Prénom' : 'Ton prénom ou surnom'}>
             <input id={nameId} required autoComplete="given-name" enterKeyHint="done" className={`${CHAMP_REQUIS} font-rond text-titre3 placeholder:font-sans placeholder:text-corps placeholder:font-normal placeholder:text-pale`} placeholder={exemplePrenom(placeholder)} maxLength={24} value={name} onChange={e => setName(e.target.value)} />
