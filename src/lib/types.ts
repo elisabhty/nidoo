@@ -583,6 +583,11 @@ export interface Backend {
   /** Jouer ensemble : lancer une partie contre un proche (au memory, de 4 à 8 photos) ; renvoie la partie. */
   chifoumi?(famille: string, proche: string, action: import('./chifoumi').ActionChifoumi, manche?: number, valeur?: string): Promise<import('./chifoumi').Manche>
   suivreChifoumi?(id: string, actualiser: () => void): () => void
+  /** Les jeux de soirée en direct : le salon de la famille pour un jeu (soireesDirect.ts). */
+  soiree?(famille: string, jeu: import('./soireesDirect').JeuDirect, action: import('./soireesDirect').ActionDirect, id?: string | null, manche?: number | null, valeur?: unknown): Promise<import('./soireesDirect').SalonDirect>
+  suivreSoiree?(id: string, actualiser: () => void): () => void
+  /** Les salons où quelqu'un joue en ce moment (pour « en direct » sur les tuiles). */
+  soireesActives?(famille: string): Promise<{ jeu: import('./soireesDirect').JeuDirect; joueurs: string[] }[]>
   startGame(familyId: string, opponent: string, kind: GameKind, photos?: Blob[]): Promise<string>
   /** Un coup : la colonne (Puissance 4), la case (morpion) ou la carte à retourner (memory). */
   playGame(game: Game, move: number): Promise<void>

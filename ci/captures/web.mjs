@@ -116,4 +116,58 @@ await essai('soiree', async () => {
   await photo('s1-susceptible')
 })
 
+// les jeux de soirée en direct : les proches fictifs rejoignent le salon et répondent
+const jouerDirect = async (nom, cle, jouer) => {
+  await essai(cle, async () => {
+    const retour = page.getByRole('button', { name: /Jeux/ }).first()
+    if (await retour.isVisible().catch(() => false)) await retour.click().catch(() => {})
+    await pause(1200)
+    const tuile = page.getByRole('button', { name: nom }).first()
+    await tuile.scrollIntoViewIfNeeded()
+    await tuile.click()
+    await pause(4500)
+    await photo(`${cle}-1-salon`)
+    const carte = page.locator('.soiree-grande').first()
+    await carte.scrollIntoViewIfNeeded()
+    await pause(400)
+    await photo(`${cle}-2-jeu`)
+    await jouer()
+    await pause(600)
+    await photo(`${cle}-3-attente`)
+    await pause(8000)
+    await page.locator('.soiree-grande').first().scrollIntoViewIfNeeded()
+    await photo(`${cle}-4-verdict`)
+    await page.getByRole('button', { name: /suivant/i }).last().scrollIntoViewIfNeeded().catch(() => {})
+    await photo(`${cle}-5-verdict-bas`)
+  })
+}
+await jouerDirect(/T’avoues ou pas/, 'd1', () => page.getByRole('button', { name: /J’AVOUE/ }).click())
+await jouerDirect(/Grave à combien/, 'd2', async () => {
+  await page.getByRole('button', { name: '8', exact: true }).click()
+  await photo('d2-2b-note')
+  await page.getByRole('button', { name: /Envoyer ma note/ }).click()
+})
+await jouerDirect(/Classe-moi ça/, 'd3', async () => {
+  const cartes = page.locator('.soiree-grande button.soiree-carte')
+  await cartes.nth(1).click()
+  await cartes.nth(0).click()
+  await photo('d3-2b-classement')
+  await cartes.nth(2).click()
+  await page.getByRole('button', { name: /Valider mon classement/ }).click()
+})
+await jouerDirect(/Donne les rôles/, 'd4', async () => {
+  const lignes = page.locator('.soiree-grande .soiree-cadre')
+  for (let i = 0; i < 3; i++) await lignes.nth(i).locator('button').nth(i).click()
+  await lignes.nth(2).scrollIntoViewIfNeeded()
+  await photo('d4-2b-roles')
+  await page.getByRole('button', { name: /Envoyer mon vote/ }).click()
+})
+await essai('d0-tuiles', async () => {
+  const retour = page.getByRole('button', { name: /Jeux/ }).first()
+  await retour.click().catch(() => {})
+  await pause(1500)
+  await page.getByRole('button', { name: /Grave à combien/ }).first().scrollIntoViewIfNeeded()
+  await photo('d0-tuiles')
+})
+
 await browser.close()

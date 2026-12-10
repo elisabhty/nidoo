@@ -755,6 +755,19 @@ export function createSupabaseBackend(): Backend {
       }, actualiser).subscribe((statut) => { if (statut === 'SUBSCRIBED') actualiser() })
       return () => { void sb.removeChannel(canal) }
     },
+    async soiree(famille, jeu, action, id, manche, valeur) {
+      return check(await sb.rpc('soiree', { p_famille: famille, p_jeu: jeu, p_action: action, p_id: id ?? null, p_manche: manche ?? null, p_valeur: valeur ?? null }))
+    },
+    suivreSoiree(id, actualiser) {
+      const canal = sb.channel(`soiree-${id}`).on('postgres_changes', {
+        event: 'UPDATE', schema: 'public', table: 'soirees', filter: `id=eq.${id}`,
+      }, actualiser).subscribe((statut) => { if (statut === 'SUBSCRIBED') actualiser() })
+      return () => { void sb.removeChannel(canal) }
+    },
+    async soireesActives(famille) {
+      const { data } = await sb.from('soirees').select('jeu, joueurs').eq('family_id', famille).gt('maj', new Date(Date.now() - 15 * 60000).toISOString())
+      return (data ?? []).filter((s) => s.joueurs?.length)
+    },
     async startGame(fid, opponent, kind, photos) {
       const paths: string[] = []
       try {
