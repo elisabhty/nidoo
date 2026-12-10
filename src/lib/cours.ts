@@ -273,3 +273,23 @@ export function chevauche(a: Pick<Cours, 'jour' | 'debut' | 'fin' | 'semaine'>, 
   if (a.semaine !== 'toutes' && b.semaine !== 'toutes' && a.semaine !== b.semaine) return false
   return minutes(a.debut) < minutes(b.fin) && minutes(b.debut) < minutes(a.fin)
 }
+
+/** Ce que contient un QR code scanné dans « Relier Pronote » : le lien du calendrier (Pronote : « Export au format
+ *  iCal »), ou pourquoi ce n'en est pas un. Le QR « de l'application » de Pronote (un jeton de connexion, en JSON) ou
+ *  l'adresse du site lui-même ne partent jamais au serveur. */
+export function lienDuQr(texte: string): { lien: string } | { erreur: 'appli' | 'pas-lien' } {
+  const t = texte.trim()
+  if (t.startsWith('{')) {
+    try {
+      const j = JSON.parse(t) as Record<string, unknown> | null
+      if (j && typeof j === 'object' && ('jeton' in j || 'login' in j || 'url' in j)) return { erreur: 'appli' }
+    } catch {
+      /* pas du JSON */
+    }
+    return { erreur: 'pas-lien' }
+  }
+  if (!/^(webcals?|https?):\/\/\S+$/i.test(t) || t.length > 1000) return { erreur: 'pas-lien' }
+  // le site de Pronote (« eleve.html », « mobile.parent.html ») : de quoi se connecter, pas le calendrier
+  if (/\/pronote\/(mobile\.)?[a-z.]*\.html(?:[?#]|$)/i.test(t)) return { erreur: 'appli' }
+  return { lien: t }
+}

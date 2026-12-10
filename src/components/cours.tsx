@@ -8,17 +8,18 @@
 // Sans notification (Elisa, 10 déc. : « enlève la partie notification pour cours annulé et tout ») : un cours annulé se
 // voit ici, rien n'est envoyé.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Camera, Check, ChevronLeft, ChevronRight, ClipboardPaste, FileUp, Link, PenLine, RefreshCw, Trash2 } from 'lucide-react'
+import { Camera, Check, ChevronLeft, ChevronRight, ClipboardPaste, FileUp, Link, PenLine, RefreshCw, ScanQrCode, Trash2 } from 'lucide-react'
 import { Art, Avatar, Btn, choisir, confirmer, Segments, Sheet, Switch } from './ui'
+import { ScanQr } from './scanQr'
 import { useHome } from '../lib/store'
 import { lookOf } from '../lib/look'
 import { persoOf } from '../lib/persos'
-import { select, success, tap } from '../lib/haptic'
+import { select, success, tap, warn } from '../lib/haptic'
 import { photoEnJpeg } from '../lib/photoPersonnage'
 import { vacancesDeLaZone } from '../lib/vacances'
 import {
   apparence, chevauche, COULEURS, creneauxDuJour, depuisLecture, heureDite, inverserSemaines, isoJour, JOURS, JOURS_COURTS, journeeType, lundi, plusJours,
-  preparatifsSuggeres, prochainJourDecole, resume, semaineDe, vacancesDu,
+  lienDuQr, preparatifsSuggeres, prochainJourDecole, resume, semaineDe, vacancesDu,
   type Cours, type CoursLu, type CoursNouveau, type Creneau, type DonneesCours, type SemaineCours, type Vacances, type Zone,
 } from '../lib/cours'
 import type { Member } from '../lib/types'
@@ -809,6 +810,7 @@ function AjoutLien({ enfant, onClose, onRetour }: { enfant: Member; onClose: () 
   const [enCours, setEnCours] = useState(false)
   const [erreur, setErreur] = useState<string | null>(null)
   const [relie, setRelie] = useState<{ nom: string; fichier: boolean } | null>(null)
+  const [scan, setScan] = useState(false)
   const champFichier = useRef<HTMLInputElement>(null)
   useEffect(() => {
     void api.cours(state.family.id).then((d) => {
@@ -852,6 +854,21 @@ function AjoutLien({ enfant, onClose, onRetour }: { enfant: Member; onClose: () 
       setEnCours(false)
     }
   }
+  // le QR code de « Export au format iCal », lu sur l'écran de l'ordinateur ; celui « de l'application » (un jeton de
+  // connexion à Pronote) n'est jamais envoyé
+  const qrLu = (texte: string) => {
+    setScan(false)
+    const r = lienDuQr(texte)
+    if ('lien' in r) {
+      setUrl(r.lien)
+      void relier(r.lien)
+    } else {
+      warn()
+      setErreur(r.erreur === 'appli'
+        ? 'Ce QR code sert à se connecter à Pronote. Scanne celui de « Export au format iCal », juste sous « Copier l’adresse ».'
+        : 'Ce QR code ne contient pas de lien de calendrier. Scanne celui de « Export au format iCal », dans Pronote.')
+    }
+  }
   const coller = async () => {
     try {
       const t = (await navigator.clipboard.readText()).trim()
@@ -875,14 +892,22 @@ function AjoutLien({ enfant, onClose, onRetour }: { enfant: Member; onClose: () 
       setErreur(texteErreurLien(e))
     }
   }
+  if (scan) {
+    return (
+      <Sheet title="Scanner le QR code" onClose={onClose} retour={() => setScan(false)}>
+        <ScanQr consigne="Sur l’ordinateur, dans Pronote : Mes données › Compte › « Export au format iCal ». Vise le QR code dans le cadre." onLu={qrLu} />
+      </Sheet>
+    )
+  }
   return (
     <Sheet title="Relier Pronote" onClose={onClose} retour={onRetour}>
       <ol className="mb-4 flex flex-col gap-2.5 text-sous">
         {[
-          // le chemin de PRONOTE 2026 (vu sur la démo d'Index Éducation) : l'export n'est plus dans l'emploi du temps
-          ['Pronote', 'Ouvre le site de Pronote, puis Mes données › Compte › « Export au format iCal » › « Copier l’adresse ».'],
-          ['ÉcoleDirecte', 'Agenda › « Synchroniser mon agenda », puis copie le lien.'],
-          ['Ici', 'Colle le lien : les cours, et ceux qui sont déplacés ou annulés, suivent tout seuls.'],
+          // le chemin de PRONOTE 2026 (vu sur la démo d'Index Éducation) : l'export n'est plus dans l'emploi du temps ;
+          // la page montre l'adresse et son QR code
+          ['Pronote', 'Sur un ordinateur, Mes données › Compte › « Export au format iCal ».'],
+          ['ÉcoleDirecte', 'Agenda › « Synchroniser mon agenda ».'],
+          ['Ici', 'Scanne le QR code affiché, ou colle l’adresse : les cours, et ceux qui sont déplacés ou annulés, suivent tout seuls.'],
         ].map(([t, x], i) => (
           <li key={t} className="flex gap-3">
             <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-teinte-doux text-note font-semibold text-teinte-fonce">{i + 1}</span>
@@ -890,6 +915,8 @@ function AjoutLien({ enfant, onClose, onRetour }: { enfant: Member; onClose: () 
           </li>
         ))}
       </ol>
+      <Btn onClick={() => (tap(), setErreur(null), setScan(true))} disabled={enCours}><ScanQrCode size={18} strokeWidth={2.4} /> {enCours ? 'Lecture du calendrier…' : 'Scanner le QR code'}</Btn>
+      <p className="mb-1.5 mt-4 text-note font-semibold text-brume">Ou colle l’adresse</p>
       <div className="flex items-center gap-2">
         <input id="cours-lien" className="champ min-w-0 flex-1" inputMode="url" autoComplete="off" autoCapitalize="off" spellCheck={false} placeholder="webcal://…" value={url} onChange={(e) => setUrl(e.target.value)} onPaste={(e) => { const t = e.clipboardData.getData('text').trim(); if (/^(webcals?|https?):\/\//i.test(t)) { e.preventDefault(); setUrl(t); void relier(t) } }} />
         <button type="button" aria-label="Coller le lien" onClick={() => void coller()} className="presse cible flex h-[48px] w-[48px] shrink-0 items-center justify-center rounded-[14px] bg-teinte-doux text-teinte-fonce"><ClipboardPaste size={19} strokeWidth={2.4} /></button>
@@ -906,7 +933,7 @@ function AjoutLien({ enfant, onClose, onRetour }: { enfant: Member; onClose: () 
       <input ref={champFichier} type="file" accept=".ics,text/calendar" hidden onChange={(e) => (void importer(e.target.files?.[0]), (e.target.value = ''))} />
       <p className="mt-3 text-note text-pale">Le lien reste sur le serveur de NIDOO : il n’est montré à personne, même dans la famille.</p>
       <div className="mt-4">
-        <Btn onClick={() => void relier()} disabled={!url.trim() || enCours}><Link size={17} strokeWidth={2.4} /> {enCours ? 'Lecture du calendrier…' : 'Relier'}</Btn>
+        <Btn kind="teinte" onClick={() => void relier()} disabled={!url.trim() || enCours}><Link size={17} strokeWidth={2.4} /> {enCours ? 'Lecture du calendrier…' : 'Relier'}</Btn>
       </div>
       {relie && (
         <button type="button" onClick={() => void oublier()} className="presse mt-2 flex min-h-11 w-full items-center justify-center text-sous font-semibold text-rouge">{relie.fichier ? `Retirer le fichier ${relie.nom}` : `Délier ${relie.nom}`}</button>

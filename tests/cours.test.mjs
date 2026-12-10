@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import { strict as assert } from 'node:assert'
 import { loadTs } from './loadTs.mjs'
-const { semaineDe, inverserSemaines, lundi, isoJour, creneauxDuJour, resume, prochainJourDecole, apparence, preparatifsSuggeres, journeeType, heureDite, chevauche, depuisLecture } = await loadTs('src/lib/cours.ts')
+const { semaineDe, inverserSemaines, lundi, isoJour, creneauxDuJour, resume, prochainJourDecole, apparence, preparatifsSuggeres, journeeType, heureDite, chevauche, depuisLecture, lienDuQr } = await loadTs('src/lib/cours.ts')
 
 const jeu10 = new Date(2026, 11, 10, 7, 30)
 
@@ -112,4 +112,18 @@ test('le calendrier officiel : les dates de Paris, sans les lignes des enseignan
 test('les vacances commencent le samedi et finissent à la reprise (heure de Paris)', () => {
   const [v] = lireVacances([{ description: 'Vacances de Noël', start_date: '2026-12-18T23:00:00+00:00', end_date: '2027-01-03T23:00:00+00:00', population: '-' }])
   assert.deepEqual(v, { nom: 'Vacances de Noël', debut: '2026-12-19', fin: '2027-01-04' })
+})
+
+test('le QR code scanné dans « Relier Pronote » : le lien du calendrier, jamais le jeton de l’appli', () => {
+  // ce que montre Pronote sous « Copier l’adresse » (démo d'Index Éducation, PRONOTE 2026.2.9)
+  const ical = 'https://demo.index-education.net/pronote/ical/mesinformations.ics?icalsecurise=ABC&version=2026.2.9&param=66'
+  assert.deepEqual(lienDuQr(`  ${ical}\n`), { lien: ical })
+  assert.deepEqual(lienDuQr('webcal://api.ecoledirecte.com/v3/ical/E/123/abc.ics'), { lien: 'webcal://api.ecoledirecte.com/v3/ical/E/123/abc.ics' })
+  // « QR code de l’application » : un jeton de connexion à l’appli Pronote, en JSON
+  assert.deepEqual(lienDuQr('{"jeton":"ABCDEF","login":"XYZ","url":"https://0750001a.index-education.net/pronote/mobile.eleve.html"}'), { erreur: 'appli' })
+  // l’adresse du site lui-même
+  assert.deepEqual(lienDuQr('https://0750001a.index-education.net/pronote/mobile.parent.html?login=true'), { erreur: 'appli' })
+  assert.deepEqual(lienDuQr('https://0750001a.index-education.net/pronote/eleve.html'), { erreur: 'appli' })
+  assert.deepEqual(lienDuQr('WIFI:S:maison;T:WPA;P:secret;;'), { erreur: 'pas-lien' })
+  assert.deepEqual(lienDuQr('{"autre":1}'), { erreur: 'pas-lien' })
 })
