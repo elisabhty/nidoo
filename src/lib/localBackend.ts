@@ -1,4 +1,5 @@
 import { enviesVisibles, type EnvieLieu, type Envies } from './envies'
+import { creneauxDuJour, isoJour, lundi, plusJours, type Cours, type CoursEnfant, type CoursNouveau, type Pret, type Seance, type Zone } from './cours'
 import { etatNuit, gardesDe, nuitDerniere, type Nuits, type Reveil } from './nuits'
 import { activerCompagnon, prixCompagnon } from './collectionCompagnons'
 import { SPECIES } from './data'
@@ -29,6 +30,8 @@ type Raw = { envies?: Envies; lieux?: EnvieLieu[]; nuits?: Nuits; recettes?: Rec
   & { porte?: Record<string, Record<number, { e: number; t: number }>> }
   /** le potager : qui a arrosé, et quel jour (chacun peut arroser une fois par jour) */
   & { arrosages?: { day: string; member_id: string }[] }
+  /** les plannings scolaires : les cours de la semaine, et ceux « lus dans Pronote » (les séances en sont tirées) */
+  & { coursDemo?: { cours: Cours[]; enfants: CoursEnfant[]; prets: Pret[]; zone: Zone | null; pronote: Record<string, Cours[]> } }
 type Pending = MyRequest & { profile: { displayName: string; avatar: string; color: string } }
 type Db = { userId: string; families: Record<string, Raw>; pending?: Pending[] }
 const KEY = 'nidoo.demo.v2'
@@ -72,6 +75,65 @@ const REPONSES_QUESTIONS: Record<string, string[]> = {
   q30: ['Pour le dîner de dimanche', 'Pour les petits messages du matin'],
 }
 
+
+// ───── Les plannings scolaires, en démo : Léa au collège (semaines A et B, « Pronote » branché), Noé en CE2 ─────
+type CoursModele = [jour: number, debut: string, fin: string, titre: string, salle: string | null, semaine?: 'A' | 'B', preparatifs?: string[]]
+const COURS_LEA: CoursModele[] = [
+  [1, '08:00', '10:00', 'Mathématiques', 'Salle B12'],
+  [1, '10:15', '12:15', 'Histoire-Géographie', 'Salle A04'],
+  [1, '12:15', '13:15', 'Cantine', null],
+  [1, '14:00', '16:00', 'SVT (TP)', 'Labo 2', 'A', ['Blouse']],
+  [1, '14:00', '15:00', 'Vie de classe', 'Salle A04', 'B'],
+  [2, '09:00', '11:00', 'Français', 'Salle A08'],
+  [2, '11:00', '12:00', 'Espagnol', 'Salle C03'],
+  [2, '13:30', '15:30', 'EPS · Badminton', 'Halle des sports', undefined, ['Raquette', 'Baskets']],
+  [3, '08:00', '10:00', 'Physique-Chimie', 'Labo 1'],
+  [3, '10:15', '12:15', 'Anglais', 'Salle C01'],
+  [4, '08:00', '09:00', 'Technologie', 'Atelier T1'],
+  [4, '09:00', '11:00', 'Mathématiques', 'Salle B12'],
+  [4, '12:00', '13:00', 'Cantine', null],
+  [4, '13:30', '15:30', 'Arts plastiques', 'Salle Art', 'A', ['Pochette à dessin']],
+  [4, '13:30', '14:30', 'Éducation musicale', 'Salle Musique', 'B'],
+  [5, '09:00', '11:00', 'Français', 'Salle A08'],
+  [5, '11:00', '12:00', 'Anglais', 'Salle C01'],
+  [5, '13:30', '15:30', 'Histoire-Géographie', 'Salle A04'],
+]
+const COURS_NOE: CoursModele[] = [
+  ...[1, 2, 4, 5].flatMap((j): CoursModele[] => [
+    ...(j === 4
+      ? ([[4, '08:30', '10:00', 'Classe du matin', 'Classe 4'], [4, '10:15', '11:30', 'Piscine', 'Piscine municipale', undefined, ['Maillot de bain', 'Bonnet', 'Serviette']]] as CoursModele[])
+      : ([[j, '08:30', '11:30', 'Classe du matin', 'Classe 4']] as CoursModele[])),
+    [j, '11:30', '13:30', 'Cantine', 'Réfectoire'],
+    j === 2 ? [2, '13:30', '16:30', 'Classe et sport', 'Gymnase', undefined, ['Baskets', 'Gourde']] : [j, '13:30', '16:30', 'Classe de l’après-midi', 'Classe 4'],
+  ]),
+  [3, '08:30', '11:30', 'Classe du matin', 'Classe 4'],
+  [3, '11:30', '12:30', 'Atelier lecture', 'BCD', undefined, ['Livre de bibliothèque']],
+]
+const depuisModele = (fid: string, memberId: string, l: CoursModele[]): Cours[] =>
+  l.map(([jour, debut, fin, titre, salle, semaine, preparatifs]) => ({ id: uid(), family_id: fid, member_id: memberId, jour, debut, fin, titre, salle, semaine: semaine ?? 'toutes', preparatifs: preparatifs ?? [] }))
+
+/** Les séances « lues dans Pronote » : trois semaines tirées des cours, et le premier cours du prochain jour de classe annulé. */
+function seancesDemo(cours: Cours[], memberId: string, semaineA: string | null): Seance[] {
+  const res: Seance[] = []
+  const debutSemaine = plusJours(lundi(new Date()), -7)
+  const d = { cours, seances: [], enfants: [{ member_id: memberId, semaine_a: semaineA, ical_nom: null, ical_sync: null, ical_erreur: null }], prets: [], zone: null }
+  let annule = false
+  const maintenant = new Date()
+  for (let n = 0; n < 28; n++) {
+    const jour = plusJours(debutSemaine, n)
+    for (const c of creneauxDuJour(d, memberId, jour)) {
+      const [h1, m1] = c.debut.split(':').map(Number)
+      const [h2, m2] = c.fin.split(':').map(Number)
+      const debut = new Date(jour.getFullYear(), jour.getMonth(), jour.getDate(), h1, m1)
+      const fin = new Date(jour.getFullYear(), jour.getMonth(), jour.getDate(), h2, m2)
+      // le premier cours (hors cantine) du prochain jour de classe : « Prof absent »
+      const coupe = !annule && fin > maintenant && !/cantine/i.test(c.titre) && isoJour(jour) !== isoJour(maintenant)
+      if (coupe) annule = true
+      res.push({ id: `${memberId}-${isoJour(jour)}-${c.debut}`, member_id: memberId, uid: `${c.cle}@demo`, debut: debut.toISOString(), fin: fin.toISOString(), titre: c.titre, salle: c.salle, annule: coupe, motif: coupe ? 'Prof absent' : null })
+    }
+  }
+  return res
+}
 
 const iso = (minsAgo: number) => new Date(Date.now() - minsAgo * 60000).toISOString()
 /** En démo, le calendrier de l'Avent suit la même période qu'en vrai : du 1er décembre au 1er janvier (heure de Paris). */
@@ -490,6 +552,23 @@ export function createLocalBackend(): Backend {
     if (!f) throw new Error('PAS_MEMBRE')
     return f
   }
+  /** Les plannings de la démo, préparés à la première visite. */
+  const coursDemo = (fid: string) => {
+    const f = fam(fid)
+    if (!f.coursDemo) {
+      const lea = f.members.find((m) => m.display_name === 'Léa')
+      const noe = f.members.find((m) => m.display_name === 'Noé')
+      f.coursDemo = {
+        cours: noe ? depuisModele(fid, noe.id, COURS_NOE) : [],
+        enfants: lea ? [{ member_id: lea.id, semaine_a: null, ical_nom: 'Pronote', ical_sync: new Date().toISOString(), ical_erreur: null }] : [],
+        prets: [],
+        zone: 'C',
+        pronote: lea ? { [lea.id]: depuisModele(fid, lea.id, COURS_LEA) } : {},
+      }
+      save()
+    }
+    return f.coursDemo
+  }
   const famOfMember = (memberId: string) => {
     const f = Object.values(db.families).find((x) => x.members.some((m) => m.id === memberId))
     if (!f) throw new Error('PAS_MEMBRE')
@@ -892,6 +971,71 @@ export function createLocalBackend(): Backend {
       save()
     },
 
+    // Les plannings scolaires, en démo (le vrai travail : les tables cours*, et les fonctions sync-ical et lire-emploi-du-temps)
+    async cours(fid) {
+      const c = coursDemo(fid)
+      const enfants = c.enfants.map((e) => (e.ical_nom ? { ...e, ical_sync: new Date(Date.now() - 20 * 60000).toISOString() } : e))
+      const seances = Object.entries(c.pronote).flatMap(([id, l]) => seancesDemo(l, id, c.enfants.find((e) => e.member_id === id)?.semaine_a ?? null))
+      return { cours: [...c.cours], seances, enfants, prets: [...c.prets], zone: c.zone }
+    },
+    async ajouterCours(fid, liste) {
+      coursDemo(fid).cours.push(...liste.map((x: CoursNouveau) => ({ ...x, id: uid(), family_id: fid })))
+      save()
+    },
+    async modifierCours(fid, id, patch) {
+      const f = fam(fid)
+      if (!f.coursDemo) return
+      f.coursDemo.cours = f.coursDemo.cours.map((x) => (x.id === id ? { ...x, ...patch } : x))
+      save()
+    },
+    async retirerCours(fid, ids) {
+      const f = fam(fid)
+      if (!f.coursDemo) return
+      f.coursDemo.cours = f.coursDemo.cours.filter((x) => !ids.includes(x.id))
+      save()
+    },
+    async reglerSemaineA(fid, memberId, l) {
+      const c = coursDemo(fid)
+      const e = c.enfants.find((x) => x.member_id === memberId)
+      if (e) e.semaine_a = l
+      else c.enfants.push({ member_id: memberId, semaine_a: l, ical_nom: null, ical_sync: null, ical_erreur: null })
+      save()
+    },
+    async cocherPret(fid, memberId, jour, libelle, oui) {
+      const f = fam(fid)
+      const c = coursDemo(fid)
+      c.prets = c.prets.filter((p) => !(p.member_id === memberId && p.jour === jour && p.libelle === libelle))
+      if (oui) c.prets.push({ member_id: memberId, jour, libelle, par: myId(f) })
+      save()
+    },
+    async reglerZone(fid, zone) {
+      coursDemo(fid).zone = zone
+      save()
+    },
+    // Une photo d'emploi du temps, en démo : une lecture d'exemple (un collège, avec une semaine A et une semaine B)
+    async lireEmploiDuTemps(image) {
+      await new Promise((ok) => setTimeout(ok, 1800))
+      if (!/^data:image\//.test(image)) throw new Error('photo')
+      return COURS_LEA.filter(([, , , titre]) => titre !== 'Cantine').map(([jour, debut, fin, titre, salle, semaine]) => ({ jour, debut, fin, titre, salle: salle ?? '', semaine: semaine ?? 'toutes' }))
+    },
+    // Le lien Pronote, en démo : un lien valable « branche » les cours déjà saisis de l'enfant
+    async synchroniserCours(fid, memberId, o = {}) {
+      const c = coursDemo(fid)
+      await new Promise((ok) => setTimeout(ok, o.url ? 1500 : 300))
+      const e = c.enfants.find((x) => x.member_id === memberId) ?? (c.enfants.push({ member_id: memberId, semaine_a: null, ical_nom: null, ical_sync: null, ical_erreur: null }), c.enfants[c.enfants.length - 1])
+      if (o.oublier) {
+        delete c.pronote[memberId]
+        Object.assign(e, { ical_nom: null, ical_sync: null, ical_erreur: null })
+      } else if (o.url) {
+        if (!/^(webcals?|https?):\/\/[^\s/]+\.[^\s/]+\/\S+/i.test(o.url.trim())) throw new Error('lien')
+        const siens = c.cours.filter((x) => x.member_id === memberId)
+        if (!siens.length) throw new Error('pas-calendrier')
+        c.pronote[memberId] = siens
+        c.cours = c.cours.filter((x) => x.member_id !== memberId)
+        Object.assign(e, { ical_nom: /ecoledirecte/i.test(o.url) ? 'ÉcoleDirecte' : 'Pronote', ical_sync: new Date().toISOString(), ical_erreur: null })
+      }
+      save()
+    },
     // Les restos à tester et les lieux à faire, en démo : deux d'exemple, ajoutés par un proche
     async enviesLieux(fid) {
       const f = fam(fid)

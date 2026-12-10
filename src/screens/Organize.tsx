@@ -15,6 +15,7 @@ import { ImporterLienSheet } from '../components/importerLien'
 import { lienDans } from '../lib/lienImport'
 import { LieuEvt } from '../components/iconeEndroit'
 import { BadgeCompteARebours, EventDetailSheet, EventSheet, EventIcon } from '../components/sheets'
+import { AjoutCoursSheet, CartesCoursAVenir, enfantsDe, VueCours } from '../components/cours'
 import { Art, AuDessus, Avatar, Btn, choisir, montrerDans, Nombre, Rond, Screen, Segments, Sheet, Vide, Volet } from '../components/ui'
 import { Dictee, entendu, type Reconnaissance } from '../lib/dictee'
 import { choc, select, success, tap, warn } from '../lib/haptic'
@@ -32,7 +33,7 @@ import { ferie, feriesDuMois } from '../lib/joursSpeciaux'
 import { dayLabel, errorText, finDe, nextOccurrence, occursOn, repeteDe, rythme, timeLabel, todayKey } from '../lib/util'
 
 type Seg = 'agenda' | 'course' | 'tache' | 'envies'
-type Vue = 'liste' | 'semaine' | 'mois'
+type Vue = 'liste' | 'semaine' | 'mois' | 'cours'
 type Ouvert = { e: FamEvent; at: Date }
 
 /** L'ordre de l'agenda (Elisa, 21 novembre : « bien ranger dans l'ordre ») : jour par jour ; dans une journée,
@@ -2103,6 +2104,10 @@ export default function Organize() {
   }
   const [vue, setVue] = useState<Vue>('liste')
   const [filtreAnniv, setFiltreAnniv] = useState(false)
+  // les plannings scolaires (Elisa, 10 déc.) : la vue « 🎒 Cours », l'enfant à montrer, la feuille d'ajout
+  const [enfantCours, setEnfantCours] = useState<string | null>(null)
+  const [ajoutCours, setAjoutCours] = useState<{ enfant: string | null } | null>(null)
+  const avecEnfants = enfantsDe(state.members).length > 0
   const [adding, setAdding] = useState<{ day?: Date; kind?: EventKind; pour?: Member } | null>(null)
   const [open, setOpen] = useState<Ouvert | null>(null)
   const [raccourciTaches, setRaccourciTaches] = useState<DemandeOrganiser>()
@@ -2165,8 +2170,9 @@ export default function Organize() {
   return (
     <>
       <Screen principal title="Organiser" trailing={
-        <Rond label={seg === 'agenda' ? 'Nouvel événement' : seg === 'tache' ? 'Saisir une tâche' : seg === 'envies' ? 'Ajouter une envie' : 'Saisir un article'} tint onClick={() => {
-          if (seg === 'agenda') setAdding({})
+        <Rond label={seg === 'agenda' && vue === 'cours' ? 'Ajouter un cours' : seg === 'agenda' ? 'Nouvel événement' : seg === 'tache' ? 'Saisir une tâche' : seg === 'envies' ? 'Ajouter une envie' : 'Saisir un article'} tint onClick={() => {
+          if (seg === 'agenda' && vue === 'cours') setAjoutCours({ enfant: enfantCours })
+          else if (seg === 'agenda') setAdding({})
           else if (seg === 'envies') setAjoutEnvie(true)
           else {
             const champ = document.getElementById(`organiser-saisie-${seg}`)
@@ -2188,6 +2194,7 @@ export default function Organize() {
                 ['liste', 'À venir'],
                 ['semaine', 'Semaine'],
                 ['mois', 'Mois'],
+                ...(avecEnfants ? [['cours', '🎒 Cours'] as const] : []),
               ] as const
             ).map(([k, label]) => (
               <button
@@ -2219,12 +2226,22 @@ export default function Organize() {
           </div>
         )}
 
-        {seg === 'agenda' && vue === 'semaine' ? (
+        {seg === 'agenda' && vue === 'cours' ? (
+          <VueCours enfant0={enfantCours} onEnfant={setEnfantCours} onAjouter={(id) => setAjoutCours({ enfant: id })} />
+        ) : seg === 'agenda' && vue === 'semaine' ? (
           <Semaine onOpen={setOpen} onAdd={(day) => setAdding({ day })} />
         ) : seg === 'agenda' && vue === 'mois' ? (
           <Mois onOpen={setOpen} onAdd={(day) => setAdding({ day })} />
         ) : seg === 'agenda' ? (
           <>
+          {/* la journée de classe des enfants, et ce qu'il faut glisser dans le sac (maquette d'Elisa, 10 déc.) */}
+          {!filtreAnniv && avecEnfants && (
+            <CartesCoursAVenir onVoir={(id) => {
+              setEnfantCours(id)
+              setVue('cours')
+              document.querySelector('.nidoo-screen-scroll')?.scrollTo({ top: 0 })
+            }} />
+          )}
           {coming.length === 0 && !filtreAnniv ? (
             // un agenda vide qui dit à quoi il sert, et par où commencer (maquette d'Elisa, 29 novembre)
             <div className="flex flex-col items-center px-8 pb-4 pt-7 text-center">
@@ -2359,6 +2376,7 @@ export default function Organize() {
           </div>
         ))}
       </Screen>
+      {ajoutCours && <AjoutCoursSheet enfant0={ajoutCours.enfant} onClose={() => setAjoutCours(null)} />}
       {adding && <EventSheet day={adding.day} kind={adding.pour ? 'anniversaire' : adding.kind} titre0={adding.pour?.display_name} qui0={adding.pour ? [adding.pour.id] : undefined} onClose={() => setAdding(null)} />}
       {evenementEnEdition && peutModifierEvenement(evenementEnEdition, state.members, state.me) && <EventSheet event={evenementEnEdition} onClose={() => setIdEvenementEnEdition(null)} />}
       {open && <EventDetailSheet key={open.e.id} event={state.events.find((x) => x.id === open.e.id) ?? open.e} at={open.at} onClose={() => setOpen(null)} />}

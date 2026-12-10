@@ -1,0 +1,115 @@
+import { test } from 'node:test'
+import { strict as assert } from 'node:assert'
+import { loadTs } from './loadTs.mjs'
+const { semaineDe, inverserSemaines, lundi, isoJour, creneauxDuJour, resume, prochainJourDecole, apparence, preparatifsSuggeres, journeeType, heureDite, chevauche, depuisLecture } = await loadTs('src/lib/cours.ts')
+
+const jeu10 = new Date(2026, 11, 10, 7, 30)
+
+test('les semaines A et B : depuis la rentrée, et inversées d’un toucher', () => {
+  // rentrée le mardi 1er septembre 2026 : la semaine du 31 août est une semaine A
+  assert.equal(semaineDe(new Date(2026, 8, 2)), 'A')
+  assert.equal(semaineDe(new Date(2026, 8, 9)), 'B')
+  // du 31 août au 7 décembre : 14 semaines
+  assert.equal(semaineDe(jeu10), 'A')
+  const a = inverserSemaines(jeu10, null)
+  assert.equal(a, '2026-12-14')
+  assert.equal(semaineDe(jeu10, a), 'B')
+  assert.equal(semaineDe(jeu10, inverserSemaines(jeu10, a)), 'A')
+  assert.equal(isoJour(lundi(jeu10)), '2026-12-07')
+  // janvier : toujours l'année scolaire commencée en septembre
+  assert.equal(semaineDe(new Date(2027, 0, 4)), 'A')
+  assert.equal(semaineDe(new Date(2027, 0, 11)), 'B')
+})
+
+const cours = (o) => ({ id: o.titre, family_id: 'f', member_id: 'lea', salle: null, semaine: 'toutes', preparatifs: [], ...o })
+const donnees = {
+  cours: [
+    cours({ jour: 4, debut: '08:00:00', fin: '09:00:00', titre: 'Technologie' }),
+    cours({ jour: 4, debut: '13:30:00', fin: '15:30:00', titre: 'Arts plastiques', semaine: 'A', preparatifs: ['Pochette à dessin'] }),
+    cours({ jour: 4, debut: '13:30:00', fin: '14:30:00', titre: 'Éducation musicale', semaine: 'B' }),
+    cours({ jour: 4, debut: '11:30:00', fin: '12:30:00', titre: 'Cantine' }),
+    cours({ jour: 5, debut: '09:00:00', fin: '11:00:00', titre: 'EPS', preparatifs: ['Baskets', 'Gourde'] }),
+  ],
+  seances: [],
+  enfants: [],
+  prets: [],
+  zone: null,
+}
+
+test('la journée d’un enfant : la bonne semaine, dans l’ordre', () => {
+  const c = creneauxDuJour(donnees, 'lea', jeu10)
+  assert.deepEqual(c.map((x) => x.titre), ['Technologie', 'Cantine', 'Arts plastiques'])
+  const r = resume(c)
+  assert.equal(r.debut, '08:00')
+  assert.equal(r.fin, '15:30')
+  assert.equal(r.cantine, true)
+  assert.deepEqual(r.preparatifs, ['Pochette à dessin'])
+  assert.equal(heureDite('08:00'), '8h')
+  assert.equal(heureDite('16:30:00'), '16h30')
+})
+
+test('Pronote : les séances datées d’abord, les cours annulés, sans doublon', () => {
+  const d = {
+    ...donnees,
+    enfants: [{ member_id: 'lea', semaine_a: null, ical_nom: 'Pronote', ical_sync: '2026-12-10T06:00:00Z', ical_erreur: null }],
+    seances: [
+      { id: '1', member_id: 'lea', uid: 'a', debut: new Date(2026, 11, 10, 8, 0).toISOString(), fin: new Date(2026, 11, 10, 9, 0).toISOString(), titre: 'Technologie', salle: 'T1', annule: true, motif: 'Prof absent' },
+      { id: '2', member_id: 'lea', uid: 'b', debut: new Date(2026, 11, 10, 13, 30).toISOString(), fin: new Date(2026, 11, 10, 15, 30).toISOString(), titre: 'Arts plastiques', salle: null, annule: false, motif: null },
+    ],
+  }
+  const c = creneauxDuJour(d, 'lea', jeu10)
+  assert.deepEqual(c.map((x) => [x.titre, x.annule]), [['Technologie', true], ['Cantine', false], ['Arts plastiques', false]])
+  // le cours fait à la main au même créneau donne ses préparatifs à la séance
+  assert.deepEqual(c[2].preparatifs, ['Pochette à dessin'])
+  const r = resume(c)
+  assert.equal(r.debut, '11:30')
+  assert.equal(r.annules.length, 1)
+})
+
+test('le prochain jour de classe : aujourd’hui avant la fin, sinon le suivant ; pas pendant les vacances', () => {
+  assert.equal(isoJour(prochainJourDecole(donnees, 'lea', jeu10).jour), '2026-12-10')
+  assert.equal(isoJour(prochainJourDecole(donnees, 'lea', new Date(2026, 11, 10, 17, 0)).jour), '2026-12-11')
+  const vac = [{ nom: 'Vacances de Noël', debut: '2026-12-19', fin: '2027-01-04' }]
+  assert.equal(isoJour(prochainJourDecole(donnees, 'lea', new Date(2026, 11, 18, 18, 0), vac).jour), '2027-01-07')
+  assert.equal(prochainJourDecole(donnees, 'noe', jeu10), null)
+})
+
+test('l’emoji, la couleur et les préparatifs d’une matière', () => {
+  assert.deepEqual(apparence('Mathématiques'), { emoji: '📐', couleur: 'violet' })
+  assert.equal(apparence('EPS · Badminton').emoji, '🏸')
+  assert.equal(apparence('Piscine').emoji, '🏊')
+  assert.equal(apparence('Classe du matin').emoji, '📖')
+  assert.equal(apparence('Départ en sortie').emoji, '📘')
+  assert.deepEqual(preparatifsSuggeres('Piscine'), ['Maillot de bain', 'Bonnet', 'Serviette'])
+  assert.deepEqual(preparatifsSuggeres('SVT (TP Labo)'), ['Blouse'])
+  assert.deepEqual(preparatifsSuggeres('Français'), [])
+})
+
+test('une journée type de primaire : le mercredi matin seulement', () => {
+  const j = journeeType({ jours: [1, 3], matin: true, cantine: true, apresMidi: true, garderie: false, sportJour: 1, entree: '8:30', sortie: '16:30' }, 'noe')
+  assert.deepEqual(j.map((c) => `${c.jour} ${c.debut} ${c.titre}`), ['1 08:30 Classe du matin', '1 11:30 Cantine', '1 13:30 Classe et sport', '3 08:30 Classe du matin'])
+  assert.deepEqual(j[2].preparatifs, ['Baskets', 'Gourde'])
+})
+
+test('une lecture de photo rangée ; les chevauchements', () => {
+  const l = depuisLecture([{ jour: 2, debut: '9:00', fin: '10:00', titre: 'Natation', salle: '', semaine: 'A' }], 'lea')
+  assert.deepEqual(l[0], { member_id: 'lea', jour: 2, debut: '09:00', fin: '10:00', titre: 'Natation', salle: null, semaine: 'A', preparatifs: ['Maillot de bain', 'Bonnet', 'Serviette'] })
+  assert.ok(chevauche({ jour: 1, debut: '08:00', fin: '10:00', semaine: 'toutes' }, { jour: 1, debut: '09:00', fin: '11:00', semaine: 'A' }))
+  assert.ok(!chevauche({ jour: 1, debut: '08:00', fin: '10:00', semaine: 'A' }, { jour: 1, debut: '09:00', fin: '11:00', semaine: 'B' }))
+  assert.ok(!chevauche({ jour: 1, debut: '08:00', fin: '09:00', semaine: 'toutes' }, { jour: 1, debut: '09:00', fin: '11:00', semaine: 'toutes' }))
+})
+
+const { lireVacances } = await loadTs('src/lib/vacances.ts')
+test('le calendrier officiel : les dates de Paris, sans les lignes des enseignants', () => {
+  const v = lireVacances([
+    { description: 'Vacances de Noël', start_date: '2026-12-18T23:00:00+00:00', end_date: '2027-01-03T23:00:00+00:00', population: '-' },
+    { description: 'Vacances de Noël', start_date: '2026-12-18T23:00:00+00:00', end_date: '2027-01-03T23:00:00+00:00', population: 'Élèves' },
+    { description: 'Pont', start_date: '2027-05-05T22:00:00+00:00', end_date: '2027-05-09T22:00:00+00:00', population: 'Enseignants' },
+  ])
+  assert.equal(v.length, 1)
+  assert.equal(v[0].nom, 'Vacances de Noël')
+})
+test('les vacances commencent le samedi et finissent à la reprise (heure de Paris)', () => {
+  const [v] = lireVacances([{ description: 'Vacances de Noël', start_date: '2026-12-18T23:00:00+00:00', end_date: '2027-01-03T23:00:00+00:00', population: '-' }])
+  assert.deepEqual(v, { nom: 'Vacances de Noël', debut: '2026-12-19', fin: '2027-01-04' })
+})

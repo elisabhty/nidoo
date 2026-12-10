@@ -15,6 +15,7 @@ import type { ReglageNuits, Reveil } from './nuits'
 import type { LectureLien } from './lienImport'
 import type { ApercuDistant } from './apercuLien'
 import type { EnvieLieu, EnvieLue } from './envies'
+import { hm, type Cours, type CoursEnfant, type CoursLu, type Pret, type Seance, type Zone } from './cours'
 
 /** La base refuse une catégorie qu'elle ne connaît pas encore (avant 20261129160000_agenda_categories.sql). */
 const refusCategorie = (e: { code?: string; message?: string } | null) => !!e && e.code === '23514' && /events_kind_check/.test(e.message ?? '')
@@ -401,6 +402,77 @@ export function createSupabaseBackend(): Backend {
       const a = data as (ApercuDistant & { erreur?: undefined }) | { erreur: string } | null
       if (!a || a.erreur !== undefined) throw new Error(a?.erreur ?? 'reseau')
       return a as ApercuDistant
+    },
+
+    // ───── Les plannings scolaires (supabase/migrations/20261210050000_cours.sql) ─────
+    async cours(fid) {
+      // les séances de Pronote : de lundi dernier à dans trois semaines
+      const depuis = new Date(Date.now() - 8 * 86400000).toISOString()
+      const jusqua = new Date(Date.now() + 22 * 86400000).toISOString()
+      const [c, s, e, p, z] = await Promise.all([
+        sb.from('cours').select('id, family_id, member_id, jour, debut, fin, titre, salle, semaine, preparatifs').eq('family_id', fid),
+        sb.from('cours_seances').select('id, member_id, uid, debut, fin, titre, salle, annule, motif').eq('family_id', fid).gte('debut', depuis).lt('debut', jusqua).order('debut').limit(2000),
+        sb.from('cours_enfants').select('member_id, semaine_a, ical_nom, ical_sync, ical_erreur').eq('family_id', fid),
+        sb.from('cours_prets').select('member_id, jour, libelle, par').eq('family_id', fid).gte('jour', depuis.slice(0, 10)),
+        sb.from('cours_reglages').select('zone').eq('family_id', fid).maybeSingle(),
+      ])
+      const err = c.error ?? s.error ?? e.error ?? p.error ?? z.error
+      if (err) throw new Error(err.message)
+      return {
+        cours: ((c.data ?? []) as Cours[]).map((x) => ({ ...x, debut: hm(x.debut), fin: hm(x.fin) })),
+        seances: (s.data ?? []) as Seance[],
+        enfants: (e.data ?? []) as CoursEnfant[],
+        prets: (p.data ?? []) as Pret[],
+        zone: ((z.data as { zone: Zone | null } | null)?.zone ?? null),
+      }
+    },
+    async ajouterCours(fid, liste) {
+      if (!liste.length) return
+      const { error } = await sb.from('cours').insert(liste.map((c) => ({ ...c, family_id: fid })))
+      if (error) throw new Error(error.message)
+    },
+    async modifierCours(fid, id, patch) {
+      const { error } = await sb.from('cours').update(patch).eq('family_id', fid).eq('id', id)
+      if (error) throw new Error(error.message)
+    },
+    async retirerCours(fid, ids) {
+      if (!ids.length) return
+      const { error } = await sb.from('cours').delete().eq('family_id', fid).in('id', ids)
+      if (error) throw new Error(error.message)
+    },
+    async reglerSemaineA(fid, memberId, lundi) {
+      const { error } = await sb.from('cours_enfants').upsert({ member_id: memberId, family_id: fid, semaine_a: lundi }, { onConflict: 'member_id' })
+      if (error) throw new Error(error.message)
+    },
+    async cocherPret(fid, memberId, jour, libelle, oui) {
+      const par = oui ? ((await sb.from('members').select('id').eq('family_id', fid).eq('user_id', userId).maybeSingle()).data as { id: string } | null)?.id ?? null : null
+      const { error } = oui
+        ? await sb.from('cours_prets').upsert({ family_id: fid, member_id: memberId, jour, libelle, par }, { onConflict: 'member_id,jour,libelle', ignoreDuplicates: true })
+        : await sb.from('cours_prets').delete().eq('family_id', fid).eq('member_id', memberId).eq('jour', jour).eq('libelle', libelle)
+      if (error) throw new Error(error.message)
+    },
+    async reglerZone(fid, zone) {
+      const { error } = await sb.from('cours_reglages').upsert({ family_id: fid, zone }, { onConflict: 'family_id' })
+      if (error) throw new Error(error.message)
+    },
+    async lireEmploiDuTemps(image) {
+      const { data, error } = await sb.functions.invoke('lire-emploi-du-temps', { body: { image } })
+      if (error) {
+        const raison = await (error as { context?: Response }).context?.json?.().then((j: { erreur?: string }) => j?.erreur, () => undefined)
+        throw new Error(raison ?? 'reseau')
+      }
+      const l = data as { cours?: CoursLu[]; erreur?: string } | null
+      if (!l?.cours) throw new Error(l?.erreur ?? 'reseau')
+      return l.cours
+    },
+    async synchroniserCours(fid, memberId, o = {}) {
+      const { data, error } = await sb.functions.invoke('sync-ical', { body: { famille: fid, membre: memberId, url: o.url, oublier: o.oublier } })
+      if (error) {
+        const raison = await (error as { context?: Response }).context?.json?.().then((j: { erreur?: string }) => j?.erreur, () => undefined)
+        throw new Error(raison ?? 'reseau')
+      }
+      const r = data as { ok?: boolean; erreur?: string } | null
+      if (!r?.ok) throw new Error(r?.erreur ?? 'reseau')
     },
 
     // ───── Les nuits du bébé (supabase/migrations/20261209010000_nuits_bebe.sql) ─────

@@ -1,0 +1,271 @@
+// Les plannings scolaires (Elisa, 10 déc. : sa maquette « Organiser · Plannings scolaires ») : l'emploi du temps de
+// chaque enfant, qu'on retrouve dans l'agenda (« 🎒 Cours ») et dans « À venir » (sa journée, ce qu'il faut glisser
+// dans le sac). Ici, rien que le calcul : les semaines A et B, la journée d'un enfant (les cours de la semaine et les
+// séances lues dans Pronote, cours annulés compris), son résumé, l'emoji et la couleur d'une matière.
+// Sans notification (Elisa, 10 déc.) : un cours annulé se voit dans l'appli, rien n'est envoyé.
+
+export type SemaineCours = 'toutes' | 'A' | 'B'
+export type Zone = 'A' | 'B' | 'C'
+
+/** Un cours qui revient chaque semaine (ou une semaine sur deux). Les heures : « 08:30 ». jour : 1 lundi … 6 samedi. */
+export type Cours = {
+  id: string
+  family_id: string
+  member_id: string
+  jour: number
+  debut: string
+  fin: string
+  titre: string
+  salle: string | null
+  semaine: SemaineCours
+  preparatifs: string[]
+}
+export type CoursNouveau = Omit<Cours, 'id' | 'family_id'>
+
+/** Une séance datée, lue dans le lien Pronote / ÉcoleDirecte (annulée ou non). */
+export type Seance = { id: string; member_id: string; uid: string; debut: string; fin: string; titre: string; salle: string | null; annule: boolean; motif: string | null }
+
+/** Pour un enfant : le lundi d'une semaine A, et l'état de son lien. */
+export type CoursEnfant = { member_id: string; semaine_a: string | null; ical_nom: string | null; ical_sync: string | null; ical_erreur: string | null }
+
+/** « À glisser dans le sac » : coché pour un jour. */
+export type Pret = { member_id: string; jour: string; libelle: string; par: string | null }
+
+export type DonneesCours = { cours: Cours[]; seances: Seance[]; enfants: CoursEnfant[]; prets: Pret[]; zone: Zone | null }
+
+/** Ce qu'on lit d'une photo d'emploi du temps (fonction lire-emploi-du-temps), à vérifier avant de garder. */
+export type CoursLu = { jour: number; debut: string; fin: string; titre: string; salle: string; semaine: SemaineCours }
+
+/** Une ligne de la journée d'un enfant. */
+export type Creneau = {
+  cle: string
+  member_id: string
+  debut: string
+  fin: string
+  titre: string
+  salle: string | null
+  annule: boolean
+  motif: string | null
+  preparatifs: string[]
+  /** le cours de la semaine (modifiable) ; absent pour une séance lue dans Pronote */
+  cours?: Cours
+  pronote: boolean
+}
+
+export const JOURS = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi'] as const
+export const JOURS_COURTS = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam'] as const
+
+const deux = (n: number) => String(n).padStart(2, '0')
+/** « 2026-12-10 », à l'heure de l'appareil. */
+export const isoJour = (d: Date) => `${d.getFullYear()}-${deux(d.getMonth() + 1)}-${deux(d.getDate())}`
+export const depuisIso = (s: string) => {
+  const [y, m, j] = s.split('-').map(Number)
+  return new Date(y, m - 1, j)
+}
+/** « 08:30:00 » (la base) ou « 8:30 » : « 08:30 ». */
+export const hm = (s: string) => {
+  const [h, m] = s.split(':')
+  return `${deux(Number(h) || 0)}:${deux(Number(m) || 0)}`
+}
+/** « 8h30 », « 16h » */
+export const heureDite = (s: string) => {
+  const [h, m] = hm(s).split(':')
+  return `${Number(h)}h${m === '00' ? '' : m}`
+}
+const minutes = (s: string) => {
+  const [h, m] = hm(s).split(':').map(Number)
+  return h * 60 + m
+}
+/** 1 lundi … 7 dimanche */
+export const jourSemaine = (d: Date) => ((d.getDay() + 6) % 7) + 1
+
+export function lundi(d: Date): Date {
+  const x = new Date(d.getFullYear(), d.getMonth(), d.getDate())
+  x.setDate(x.getDate() - (jourSemaine(x) - 1))
+  return x
+}
+export function plusJours(d: Date, n: number): Date {
+  const x = new Date(d.getFullYear(), d.getMonth(), d.getDate())
+  x.setDate(x.getDate() + n)
+  return x
+}
+
+/** Le lundi de la semaine de la rentrée (1er septembre) de l'année scolaire de ce jour : par défaut, une semaine A. */
+export function lundiRentree(d: Date): Date {
+  const an = d.getMonth() >= 7 ? d.getFullYear() : d.getFullYear() - 1
+  return lundi(new Date(an, 8, 1))
+}
+
+/** Semaine A ou B : on compte les semaines depuis un lundi de semaine A (la rentrée, sauf si la famille a inversé). */
+export function semaineDe(d: Date, semaineA?: string | null): 'A' | 'B' {
+  const ref = semaineA ? lundi(depuisIso(semaineA)) : lundiRentree(d)
+  const n = Math.round((lundi(d).getTime() - ref.getTime()) / (7 * 86400000))
+  return ((n % 2) + 2) % 2 === 0 ? 'A' : 'B'
+}
+
+/** Pour « Inverser A et B » : un lundi de semaine A qui fait de cette semaine l'autre. */
+export function inverserSemaines(d: Date, semaineA?: string | null): string {
+  const cette = lundi(d)
+  return isoJour(semaineDe(d, semaineA) === 'A' ? plusJours(cette, 7) : cette)
+}
+
+const plat = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
+
+/** L'emoji et la couleur d'une matière (la palette de la maquette d'Elisa : violet, bleu, vert, miel, corail). */
+export type Couleur = 'violet' | 'bleu' | 'vert' | 'miel' | 'corail'
+export const COULEURS: Record<Couleur, { fond: string; texte: string; trait: string; plein: string }> = {
+  violet: { fond: '#EAE3FA', texte: '#4C28A8', trait: 'rgba(108, 66, 214, 0.25)', plein: '#6C42D6' },
+  bleu: { fond: '#E3F1FD', texte: '#1E5C9E', trait: 'rgba(47, 127, 208, 0.25)', plein: '#2F7FD0' },
+  vert: { fond: '#E3F6EC', texte: '#146941', trait: 'rgba(30, 142, 90, 0.25)', plein: '#1E8E5A' },
+  miel: { fond: '#FDF0D5', texte: '#8A4B0E', trait: 'rgba(217, 130, 43, 0.25)', plein: '#D9822B' },
+  corail: { fond: '#FDE9E1', texte: '#A63D1C', trait: 'rgba(217, 96, 58, 0.25)', plein: '#D9603A' },
+}
+
+const MATIERES: [RegExp, string, Couleur][] = [
+  [/piscine|natation/, '🏊', 'bleu'],
+  [/badminton/, '🏸', 'vert'],
+  [/\beps\b|sport|gym|education physique|athletisme|\bhand|basket|foot|judo|escalade/, '👟', 'vert'],
+  [/danse/, '🩰', 'corail'],
+  [/cantine|dejeuner|repas|refectoire/, '🍽️', 'miel'],
+  [/garderie|periscolaire|etude|accueil/, '🧩', 'bleu'],
+  [/math|calcul|geometrie/, '📐', 'violet'],
+  [/anglais|english/, '🇬🇧', 'violet'],
+  [/espagnol/, '🇪🇸', 'miel'],
+  [/allemand/, '🇩🇪', 'miel'],
+  [/italien/, '🇮🇹', 'miel'],
+  [/chinois/, '🇨🇳', 'miel'],
+  [/arabe/, '🌙', 'miel'],
+  [/latin|grec/, '🏺', 'miel'],
+  [/svt|biologie|sciences de la vie/, '🧬', 'vert'],
+  [/physique|chimie/, '⚗️', 'bleu'],
+  [/techno|informatique|snt|nsi|numerique/, '💻', 'bleu'],
+  [/sciences/, '🔬', 'bleu'],
+  [/histoire|geo|emc|civique/, '🌍', 'corail'],
+  [/musique|chorale|\bchant/, '🎵', 'miel'],
+  [/arts? plastiques?|dessin|\barts?\b/, '🎨', 'corail'],
+  [/philo/, '💭', 'violet'],
+  [/\bses\b|economi/, '📊', 'bleu'],
+  [/vie de classe|heure de vie/, '💬', 'miel'],
+  [/francais|lecture|dictee|litterature|ecriture|grammaire/, '📚', 'corail'],
+  [/classe|ecole|matin|apres-midi/, '📖', 'violet'],
+]
+export function apparence(titre: string): { emoji: string; couleur: Couleur } {
+  const t = plat(titre)
+  for (const [re, emoji, couleur] of MATIERES) if (re.test(t)) return { emoji, couleur }
+  return { emoji: '📘', couleur: 'violet' }
+}
+
+/** Ce qu'on met d'habitude dans le sac pour ce cours (proposé à l'ajout, modifiable). */
+export function preparatifsSuggeres(titre: string): string[] {
+  const t = plat(titre)
+  if (/piscine|natation/.test(t)) return ['Maillot de bain', 'Bonnet', 'Serviette']
+  if (/badminton/.test(t)) return ['Raquette', 'Baskets']
+  if (/\beps\b|sport|education physique|gym|athletisme/.test(t)) return ['Baskets', 'Gourde']
+  if (/danse/.test(t)) return ['Tenue de danse']
+  if (/\btp\b|labo/.test(t)) return ['Blouse']
+  if (/arts? plastiques?|dessin/.test(t)) return ['Pochette à dessin']
+  if (/bibliotheque|bcd/.test(t)) return ['Livre de bibliothèque']
+  return []
+}
+
+const estRepas = (titre: string) => /cantine|dejeuner|repas|refectoire/.test(plat(titre))
+const estAutour = (titre: string) => /garderie|periscolaire|accueil|etude/.test(plat(titre))
+
+/** La journée d'un enfant : les séances lues dans Pronote, et les cours de la semaine (A ou B) qu'elles ne couvrent pas. */
+export function creneauxDuJour(d: DonneesCours, memberId: string, jour: Date): Creneau[] {
+  const iso = isoJour(jour)
+  const enfant = d.enfants.find((e) => e.member_id === memberId)
+  const seances = d.seances.filter((s) => s.member_id === memberId && isoJour(new Date(s.debut)) === iso)
+  const res: Creneau[] = seances.map((s) => {
+    const debut = new Date(s.debut)
+    const fin = new Date(s.fin)
+    const h = (x: Date) => `${deux(x.getHours())}:${deux(x.getMinutes())}`
+    return { cle: `s-${s.id}`, member_id: memberId, debut: h(debut), fin: h(fin), titre: s.titre, salle: s.salle, annule: s.annule, motif: s.motif, preparatifs: s.annule ? [] : preparatifsSuggeres(s.titre), pronote: true }
+  })
+  const sem = semaineDe(jour, enfant?.semaine_a)
+  const j = jourSemaine(jour)
+  // avec Pronote, un cours ajouté à la main qui tombe à la même heure qu'une séance n'est pas répété
+  const pris = new Set(res.map((c) => c.debut))
+  const aPronote = !!enfant?.ical_sync && d.seances.some((s) => s.member_id === memberId)
+  for (const c of d.cours) {
+    if (c.member_id !== memberId || c.jour !== j || (c.semaine !== 'toutes' && c.semaine !== sem)) continue
+    const debut = hm(c.debut)
+    if (aPronote && pris.has(debut)) {
+      // ses préparatifs vont à la séance du même créneau
+      const s = res.find((x) => x.debut === debut)
+      if (s && !s.annule && c.preparatifs.length) s.preparatifs = [...new Set([...s.preparatifs, ...c.preparatifs])]
+      continue
+    }
+    res.push({ cle: `c-${c.id}`, member_id: memberId, debut, fin: hm(c.fin), titre: c.titre, salle: c.salle, annule: false, motif: null, preparatifs: c.preparatifs, cours: c, pronote: false })
+  }
+  return res.sort((a, b) => minutes(a.debut) - minutes(b.debut) || a.titre.localeCompare(b.titre))
+}
+
+/** « 8h30 – 16h30 · Cantine », et ce qui sort de l'ordinaire (piscine, sport, cours annulés). */
+export function resume(creneaux: Creneau[]) {
+  const vrais = creneaux.filter((c) => !c.annule && !estAutour(c.titre))
+  const tous = vrais.length ? vrais : creneaux.filter((c) => !c.annule)
+  const debut = tous.length ? tous.reduce((a, c) => (minutes(c.debut) < minutes(a) ? c.debut : a), tous[0].debut) : null
+  const fin = tous.length ? tous.reduce((a, c) => (minutes(c.fin) > minutes(a) ? c.fin : a), tous[0].fin) : null
+  const phares = creneaux.filter((c) => !c.annule && /piscine|natation|\beps\b|sport|badminton|danse|sortie|\btp\b|evaluation|controle|devoir/.test(plat(c.titre)))
+  const preparatifs = [...new Set(creneaux.filter((c) => !c.annule).flatMap((c) => c.preparatifs))]
+  return {
+    debut,
+    fin,
+    cantine: creneaux.some((c) => !c.annule && estRepas(c.titre)),
+    phares: phares.filter((c, i) => phares.findIndex((x) => x.titre === c.titre) === i).slice(0, 2),
+    annules: creneaux.filter((c) => c.annule),
+    preparatifs,
+  }
+}
+
+/** Les vacances scolaires : du premier jour (samedi) au jour de la reprise (exclu). */
+export type Vacances = { nom: string; debut: string; fin: string }
+export const vacancesDu = (jour: Date, liste: Vacances[]) => {
+  const iso = isoJour(jour)
+  return liste.find((v) => v.debut <= iso && iso < v.fin) ?? null
+}
+
+/** Le prochain jour de classe d'un enfant : aujourd'hui tant que sa journée n'est pas finie, sinon le suivant (trois semaines au plus : les vacances de Noël passées). */
+export function prochainJourDecole(d: DonneesCours, memberId: string, maintenant: Date, vacances: Vacances[] = []): { jour: Date; creneaux: Creneau[] } | null {
+  for (let n = 0; n < 22; n++) {
+    const jour = plusJours(maintenant, n)
+    if (vacancesDu(jour, vacances)) continue
+    const creneaux = creneauxDuJour(d, memberId, jour)
+    if (!creneaux.length) continue
+    if (n === 0) {
+      const fin = Math.max(...creneaux.map((c) => minutes(c.fin)))
+      if (maintenant.getHours() * 60 + maintenant.getMinutes() >= fin) continue
+    }
+    return { jour, creneaux }
+  }
+  return null
+}
+
+/** Une journée type d'école primaire (le mercredi, souvent le matin seulement). */
+export function journeeType(o: { jours: number[]; matin: boolean; cantine: boolean; apresMidi: boolean; garderie: boolean; sportJour: number | null; entree: string; sortie: string }, memberId: string): CoursNouveau[] {
+  const res: CoursNouveau[] = []
+  const entree = hm(o.entree)
+  const sortie = hm(o.sortie)
+  for (const jour of o.jours) {
+    const base = { member_id: memberId, jour, salle: null, semaine: 'toutes' as const }
+    const sport = o.sportJour === jour
+    if (o.matin) res.push({ ...base, debut: entree, fin: '11:30', titre: 'Classe du matin', preparatifs: [] })
+    if (jour === 3) continue
+    if (o.cantine) res.push({ ...base, debut: '11:30', fin: '13:30', titre: 'Cantine', preparatifs: [] })
+    if (o.apresMidi) res.push({ ...base, debut: '13:30', fin: sortie, titre: sport ? 'Classe et sport' : 'Classe de l’après-midi', preparatifs: sport ? ['Baskets', 'Gourde'] : [] })
+    if (o.garderie) res.push({ ...base, debut: sortie, fin: '18:00', titre: 'Garderie', preparatifs: [] })
+  }
+  return res.filter((c) => minutes(c.fin) > minutes(c.debut))
+}
+
+/** Ce que Gemini a lu, rangé pour un enfant (les préparatifs habituels proposés). */
+export const depuisLecture = (lus: CoursLu[], memberId: string): CoursNouveau[] =>
+  lus.map((c) => ({ member_id: memberId, jour: c.jour, debut: hm(c.debut), fin: hm(c.fin), titre: c.titre, salle: c.salle || null, semaine: c.semaine, preparatifs: preparatifsSuggeres(c.titre) }))
+
+/** Deux cours qui se chevauchent le même jour, la même semaine (un doublon à l'import). */
+export function chevauche(a: Pick<Cours, 'jour' | 'debut' | 'fin' | 'semaine'>, b: Pick<Cours, 'jour' | 'debut' | 'fin' | 'semaine'>): boolean {
+  if (a.jour !== b.jour) return false
+  if (a.semaine !== 'toutes' && b.semaine !== 'toutes' && a.semaine !== b.semaine) return false
+  return minutes(a.debut) < minutes(b.fin) && minutes(b.debut) < minutes(a.fin)
+}
