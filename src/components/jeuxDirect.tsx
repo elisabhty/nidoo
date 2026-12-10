@@ -19,7 +19,7 @@ export const jeuxDirect = [
   { id: 'classe', name: 'Classe-moi ça !', hint: 'Du moins pire au pire.', art: 'stickers/emo-reflechit', haut: 'CLASSE-MOI', bas: 'ÇA !', sous: 'du moins pire au pire. qui pense comme toi ?' },
   { id: 'roles', name: 'Donne les rôles', hint: 'Trois rôles, à qui ?', art: 'stickers/couronne', haut: 'DONNE', bas: 'LES RÔLES 👑', sous: 'répartis les 3 rôles. révélation en direct.' },
   { id: 'grave', name: 'Grave à combien ?', hint: 'Note de 0 à 10.', art: 'stickers/panda-stresse', haut: 'GRAVE À', bas: 'COMBIEN ? 🌡️', sous: 'note de 0 à 10. découvre la moyenne.' },
-] as const satisfies readonly { id: JeuDirect }[]
+] as const satisfies readonly { id: JeuDirect; name: string; hint: string; art: string; haut: string; bas: string; sous: string }[]
 type Def = (typeof jeuxDirect)[number]
 
 export function JeuDirectPage({ jeu, fermer }: { jeu: Def; fermer: () => void }) {
