@@ -24,7 +24,7 @@ import { useHome } from '../lib/store'
 import type { Endroit, Member, Position, ReglagesPartage } from '../lib/types'
 import { EndroitSheet } from './endroits'
 import { RondAppel } from './appeler'
-import { EnRouteSheet } from './enRoute'
+import { BienArriveLigne, EnRouteSheet } from './enRoute'
 import { BoutonUrgences, UrgencesSheet } from './urgences'
 import { useDemandePartage, useDemandeUrgences } from '../lib/demandes'
 import type { ModeUrgences } from '../lib/urgences'
@@ -607,16 +607,21 @@ export function OuEstPage({ onInviter }: { onInviter: () => void }) {
       {autres.length > 0 && (
         <>
         <Titre>Mes trajets</Titre>
-        <button onClick={() => (tap(), setEnRoute(true))} className="presse ligne-glisse groupe mx-4 flex w-[calc(100%-2rem)] items-center gap-3 p-3.5 text-left shadow-carte">
-          <Tuile className="vignette bg-teinte-doux text-teinte-fonce">
-            <Car size={21} strokeWidth={2.3} />
-          </Tuile>
-          <span className="min-w-0 flex-1">
-            <span className="block text-corps font-semibold">Je suis en route</span>
-            <span className="block break-words text-note text-brume">Prévenir mes proches</span>
-          </span>
-          <ChevronRight size={18} className="fleche shrink-0 text-pale" />
-        </button>
+        <div className="groupe mx-4 shadow-carte">
+          <button onClick={() => (tap(), setEnRoute(true))} className="presse ligne-glisse relative flex w-full items-center gap-3 p-3.5 text-left">
+            <Tuile className="vignette bg-teinte-doux text-teinte-fonce">
+              <Car size={21} strokeWidth={2.3} />
+            </Tuile>
+            <span className="min-w-0 flex-1">
+              <span className="block text-corps font-semibold">Je suis en route</span>
+              <span className="block break-words text-note text-brume">Prévenir mes proches</span>
+            </span>
+            <ChevronRight size={18} className="fleche shrink-0 text-pale" />
+            <span className="pointer-events-none absolute bottom-0 left-[70px] right-0 h-px bg-trait" aria-hidden="true" />
+          </button>
+          {/* « Je suis bien arrivé » (Elisa, 10 déc.) : juste dessous, un seul geste */}
+          <BienArriveLigne icone={(i) => <Tuile className="vignette bg-vert-doux text-vert-fonce">{i}</Tuile>} />
+        </div>
         </>
       )}
 

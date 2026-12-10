@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import { strict as assert } from 'node:assert'
 import { loadTs } from './loadTs.mjs'
-const { arrivee, boutonPrevenir, DELAIS, libelleDelai, MAX_DETAIL_TRAJET, messageEnRoute, texteHeure } = await loadTs('src/lib/enRoute.ts')
+const { arrivee, boutonPrevenir, DELAIS, libelleDelai, MAX_DETAIL_TRAJET, messageArrive, messageEnRoute, texteHeure } = await loadTs('src/lib/enRoute.ts')
 
 const NB = ' '
 
@@ -47,4 +47,9 @@ test('le détail personnel suit le mot automatique, sans dépasser sa longueur m
   assert.equal(messageEnRoute(null, t, '   '), messageEnRoute(null, t))
   assert.equal(messageEnRoute(null, t, 'Je marche.'), messageEnRoute(null, t) + ' · Je marche.')
   for (const d of DELAIS) assert.ok(messageEnRoute(d, t, 'a'.repeat(MAX_DETAIL_TRAJET + 30)).length <= 140)
+})
+
+test('« Je suis bien arrivé », accordé avec celle ou celui qui l’envoie', () => {
+  assert.equal(messageArrive(false), `Je suis bien arrivé${NB}✅`)
+  assert.equal(messageArrive(true), `Je suis bien arrivée${NB}✅`)
 })
