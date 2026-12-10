@@ -771,6 +771,7 @@ function texteErreurLien(e: unknown): string {
       lien: 'Ce lien ne ressemble pas à un lien de calendrier. Copie le lien entier (il commence par https:// ou webcal://).',
       injoignable: 'Le site de l’école ne répond pas. Réessaie dans un instant.',
       perime: 'Ce lien ne marche plus : l’école l’a sans doute changé. Copie le nouveau lien dans Pronote.',
+      refuse: 'Le site de l’école refuse ce lien. Recopie-le en entier depuis Pronote (le lien change quand le mot de passe change).',
       'pas-calendrier': 'Ce lien ne mène pas à un calendrier. Dans Pronote, copie le lien « iCal ».',
       'trop-gros': 'Ce calendrier est trop gros pour être lu.',
       'pas-de-lien': 'Aucun lien n’est relié pour l’instant.',

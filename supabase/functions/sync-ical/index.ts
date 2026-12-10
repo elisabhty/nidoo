@@ -31,7 +31,11 @@ async function telecharger(url: string): Promise<string> {
         ici = suite
         continue
       }
-      if (r.status === 401 || r.status === 403 || r.status === 404 || r.status === 410) throw new Error('perime')
+      // seulement le site et le code (jamais le lien : il contient le jeton de l'élève)
+      if (!r.ok) console.error('sync-ical', new URL(ici).hostname, r.status, (r.headers.get('server') ?? '').slice(0, 40))
+      // 404, 410 : le lien n'existe plus ; 401, 403 : le site refuse (jeton changé, ou lecture par un serveur interdite)
+      if (r.status === 404 || r.status === 410) throw new Error('perime')
+      if (r.status === 401 || r.status === 403) throw new Error('refuse')
       if (!r.ok || !r.body) throw new Error('injoignable')
       const lecteur = r.body.getReader()
       const morceaux: Uint8Array[] = []
@@ -48,7 +52,8 @@ async function telecharger(url: string): Promise<string> {
       for (const m of morceaux) (tout.set(m, k), (k += m.length))
       return new TextDecoder().decode(tout)
     } catch (e) {
-      if (e instanceof Error && ['lien', 'perime', 'trop-gros'].includes(e.message)) throw e
+      if (e instanceof Error && ['lien', 'perime', 'refuse', 'trop-gros'].includes(e.message)) throw e
+      console.error('sync-ical', new URL(ici).hostname, String(e).slice(0, 120))
       throw new Error('injoignable')
     } finally {
       clearTimeout(minuterie)
