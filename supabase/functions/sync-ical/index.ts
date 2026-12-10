@@ -69,6 +69,12 @@ async function telecharger(url: string): Promise<string> {
   throw new Error('lien')
 }
 
+/** Où en est le lien (ou le fichier) de l'enfant ; un échec se voit dans les journaux de la fonction, sans le lien. */
+async function noter(famille: string, membre: string, etat: Record<string, unknown>): Promise<void> {
+  const { error } = await admin.from('cours_enfants').upsert({ member_id: membre, family_id: famille, ...etat }, { onConflict: 'member_id' })
+  if (error) console.error('cours_enfants', error.message)
+}
+
 /** Les séances de l'enfant remplacées par celles lues ; une même séance (même uid, même heure) une seule fois. */
 async function ranger(famille: string, membre: string, seances: SeanceLue[]): Promise<number> {
   await admin.from('cours_seances').delete().eq('member_id', membre)
@@ -108,7 +114,7 @@ Deno.serve(async (req) => {
   if (corps.oublier) {
     await admin.from('cours_liens').delete().eq('member_id', membre)
     await admin.from('cours_seances').delete().eq('member_id', membre)
-    await admin.from('cours_enfants').upsert({ member_id: membre, family_id: famille, ical_nom: null, ical_sync: null, ical_erreur: null, ical_fichier: false }, { onConflict: 'member_id' })
+    await noter(famille, membre, { ical_nom: null, ical_sync: null, ical_erreur: null, ical_fichier: false })
     return rendre({ ok: true })
   }
 
@@ -124,10 +130,7 @@ Deno.serve(async (req) => {
     if (!seances.some((x) => new Date(x.fin).getTime() > Date.now())) return rendre({ erreur: 'vide' }, 422)
     await admin.from('cours_liens').delete().eq('member_id', membre)
     const nb = await ranger(famille, membre, seances)
-    await admin.from('cours_enfants').upsert(
-      { member_id: membre, family_id: famille, ical_nom: sourceDuCalendrier(ics) ?? 'Fichier de l’école', ical_sync: new Date().toISOString(), ical_erreur: null, ical_fichier: true },
-      { onConflict: 'member_id' },
-    )
+    await noter(famille, membre, { ical_nom: sourceDuCalendrier(ics) ?? 'Fichier de l’école', ical_sync: new Date().toISOString(), ical_erreur: null, ical_fichier: true })
     return rendre({ ok: true, nb })
   }
 
@@ -154,16 +157,13 @@ Deno.serve(async (req) => {
   } catch (e) {
     const erreur = e instanceof Error ? e.message : 'injoignable'
     // un nouveau lien qui ne marche pas n'est pas gardé ; un lien gardé qui ne marche plus est signalé
-    if (!corps.url) await admin.from('cours_enfants').upsert({ member_id: membre, family_id: famille, ical_erreur: erreur }, { onConflict: 'member_id' })
+    if (!corps.url) await noter(famille, membre, { ical_erreur: erreur })
     return rendre({ erreur }, 422)
   }
 
   if (corps.url) await admin.from('cours_liens').upsert({ member_id: membre, family_id: famille, url }, { onConflict: 'member_id' })
   const nb = await ranger(famille, membre, seances)
   const nom = corps.url ? String(corps.nom ?? '').trim().slice(0, 40) || (/index-education/i.test(url) ? 'Pronote' : /ecoledirecte/i.test(url) ? 'ÉcoleDirecte' : /skolengo|kdecole/i.test(url) ? 'Skolengo' : 'Calendrier de l’école') : undefined
-  await admin.from('cours_enfants').upsert(
-    { member_id: membre, family_id: famille, ical_sync: new Date().toISOString(), ical_erreur: null, ...(nom ? { ical_nom: nom, ical_fichier: false } : {}) },
-    { onConflict: 'member_id' },
-  )
+  await noter(famille, membre, { ical_sync: new Date().toISOString(), ical_erreur: null, ...(nom ? { ical_nom: nom, ical_fichier: false } : {}) })
   return rendre({ ok: true, nb })
 })

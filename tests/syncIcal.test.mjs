@@ -1,0 +1,146 @@
+// sync-ical de bout en bout (Elisa, 11 déc. : « T'as pas testé un lien ») : la vraie fonction, avec une base en mémoire
+// et un faux serveur d'école à la place du réseau. Le lien webcal://, les en-têtes, les redirections, les refus, la
+// relecture du lien gardé, le fichier .ics qui remplace le lien.
+import { after, test } from 'node:test'
+import { strict as assert } from 'node:assert'
+import { resolve } from 'node:path'
+import { build } from 'esbuild'
+
+// ───── une base en mémoire : juste ce que sync-ical utilise ─────
+const db = { members: [], cours_liens: [], cours_seances: [], cours_enfants: [] }
+function requete(table) {
+  const q = { op: 'select', filtres: [], donnees: null }
+  const garde = (r) => q.filtres.every(([k, v]) => r[k] === v)
+  const executer = () => {
+    if (q.op === 'select') return { data: db[table].filter(garde), error: null }
+    if (q.op === 'delete') return ((db[table] = db[table].filter((r) => !garde(r))), { data: null, error: null })
+    for (const l of [q.donnees].flat()) {
+      const i = q.op === 'upsert' ? db[table].findIndex((r) => r.member_id === l.member_id) : -1
+      if (i >= 0) db[table][i] = { ...db[table][i], ...l }
+      else db[table].push({ ...l })
+    }
+    return { data: null, error: null }
+  }
+  const b = {
+    select: () => b, eq: (k, v) => (q.filtres.push([k, v]), b),
+    delete: () => ((q.op = 'delete'), b), insert: (d) => ((q.op = 'insert'), (q.donnees = d), b), upsert: (d) => ((q.op = 'upsert'), (q.donnees = d), b),
+    maybeSingle: async () => ({ data: executer().data?.[0] ?? null, error: null }),
+    then: (ok, ko) => Promise.resolve(executer()).then(ok, ko),
+  }
+  return b
+}
+globalThis.__fauxSupabase = () => ({ auth: { getUser: async (j) => ({ data: { user: j === 'jeton' ? { id: 'u1' } : null } }) }, from: requete })
+
+// ───── un faux serveur d'école ─────
+const p2 = (n) => String(n).padStart(2, '0')
+const demain = new Date(Date.now() + 86400000)
+const quand = (h) => `${demain.getFullYear()}${p2(demain.getMonth() + 1)}${p2(demain.getDate())}T${p2(h)}0000`
+const ICS = ['BEGIN:VCALENDAR', 'PRODID:-//INDEX EDUCATION//PRONOTE//FR',
+  'BEGIN:VEVENT', 'UID:maths@pronote', `DTSTART;TZID=Europe/Paris:${quand(8)}`, `DTEND;TZID=Europe/Paris:${quand(9)}`, 'SUMMARY:MATHEMATIQUES', 'END:VEVENT',
+  'BEGIN:VEVENT', 'UID:anglais@pronote', `DTSTART;TZID=Europe/Paris:${quand(10)}`, `DTEND;TZID=Europe/Paris:${quand(11)}`, 'SUMMARY:Anglais', 'DESCRIPTION:Prof absent',
+  'BEGIN:VALARM', 'UID:rappel', 'DESCRIPTION:Rappel', 'TRIGGER:-PT10M', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n')
+const pages = {
+  '/ical/eleve.ics': () => new Response(ICS, { headers: { 'content-type': 'text/calendar' } }),
+  '/ical/demenage.ics': () => new Response(null, { status: 302, headers: { location: 'https://edt.lycee-exemple.fr/ical/eleve.ics' } }),
+  '/ical/piege.ics': () => new Response(null, { status: 302, headers: { location: 'https://169.254.169.254/latest/meta-data' } }),
+  '/ical/interdit.ics': () => new Response('Forbidden', { status: 403 }),
+  '/ical/disparu.ics': () => new Response('Not found', { status: 404 }),
+  '/ical/page.ics': () => new Response('<html>Connexion</html>', { headers: { 'content-type': 'text/html' } }),
+}
+const requetes = []
+globalThis.fetch = async (url, init) => {
+  const u = new URL(url)
+  requetes.push({ url: u, init })
+  if (!['0750001a.index-education.net', 'edt.lycee-exemple.fr'].includes(u.hostname)) throw new Error('pas de réseau dans les tests')
+  return (pages[u.pathname] ?? (() => new Response('?', { status: 500 })))()
+}
+
+// ───── la vraie fonction ─────
+let servir
+globalThis.Deno = { env: { get: () => 'x' }, serve: (h) => { servir = h } }
+// la fonction note le site et le code des refus : pas dans la sortie des tests
+const console0 = console.error
+console.error = () => undefined
+after(() => { console.error = console0 })
+const r = await build({
+  entryPoints: [resolve(process.cwd(), 'supabase/functions/sync-ical/index.ts')], bundle: true, write: false, format: 'esm', target: 'es2022', platform: 'neutral', logLevel: 'silent',
+  plugins: [{ name: 'jsr', setup(b) {
+    b.onResolve({ filter: /^jsr:/ }, () => ({ path: 'supabase', namespace: 'faux' }))
+    b.onLoad({ filter: /.*/, namespace: 'faux' }, () => ({ contents: 'export const createClient = (...a) => globalThis.__fauxSupabase(...a)', loader: 'js' }))
+  } }],
+})
+await import('data:text/javascript;base64,' + Buffer.from(r.outputFiles[0].text).toString('base64'))
+
+async function appeler(corps, jeton = 'jeton') {
+  requetes.length = 0
+  const rep = await servir(new Request('http://local/sync-ical', { method: 'POST', headers: { authorization: `Bearer ${jeton}` }, body: JSON.stringify({ famille: 'fam', membre: 'enfant', ...corps }) }))
+  return { statut: rep.status, ...(await rep.json()) }
+}
+const etat = () => db.cours_enfants.find((e) => e.member_id === 'enfant') ?? {}
+const lien = () => db.cours_liens[0]?.url ?? null
+const EDT = 'webcal://0750001a.index-education.net/ical/'
+
+test('sync-ical : un lien webcal:// de Pronote, lu, gardé, relu', async () => {
+  db.members = [{ id: 'moi', family_id: 'fam', user_id: 'u1' }, { id: 'enfant', family_id: 'fam', user_id: null }]
+  assert.equal((await appeler({ url: EDT + 'eleve.ics' }, 'inconnu')).erreur, 'connexion')
+  assert.equal((await appeler({ membre: 'ailleurs', url: EDT + 'eleve.ics' })).erreur, 'maison')
+
+  const r1 = await appeler({ url: EDT + 'eleve.ics?icalsecurise=JETON' })
+  assert.deepEqual(r1, { statut: 200, ok: true, nb: 2 })
+  // webcal:// lu en https://, text/calendar et le français annoncés, les redirections suivies à la main
+  const { url, init } = requetes[0]
+  assert.equal(url.protocol, 'https:')
+  assert.equal(init.redirect, 'manual')
+  assert.equal(init.headers.accept, 'text/calendar, text/plain;q=0.9, */*;q=0.5')
+  assert.equal(init.headers['accept-language'], 'fr-FR, fr;q=0.9')
+  assert.equal(lien(), 'https://0750001a.index-education.net/ical/eleve.ics?icalsecurise=JETON')
+  assert.equal(etat().ical_nom, 'Pronote')
+  assert.equal(etat().ical_fichier, false)
+  const anglais = db.cours_seances.find((s) => s.uid === 'anglais@pronote')
+  assert.equal(anglais.motif, 'Prof absent')
+  assert.equal(new Date(db.cours_seances.find((s) => s.uid === 'maths@pronote').debut).toLocaleTimeString('fr-FR', { timeZone: 'Europe/Paris' }), '08:00:00')
+
+  // relu il y a moins d'une minute : le serveur de l'école n'est pas rappelé
+  assert.equal((await appeler({})).deja, true)
+  assert.equal(requetes.length, 0)
+  // plus tard : relu depuis le lien gardé sur le serveur
+  etat().ical_sync = new Date(Date.now() - 3 * 3600000).toISOString()
+  assert.equal((await appeler({})).nb, 2)
+  assert.equal(requetes[0].url.search, '?icalsecurise=JETON')
+})
+
+test('sync-ical : redirections, refus, lien périmé', async () => {
+  assert.equal((await appeler({ url: EDT + 'demenage.ics' })).nb, 2)
+  assert.deepEqual(requetes.map((x) => x.url.hostname), ['0750001a.index-education.net', 'edt.lycee-exemple.fr'])
+  // une redirection vers une adresse interne n'est pas suivie
+  assert.equal((await appeler({ url: EDT + 'piege.ics' })).erreur, 'lien')
+  assert.equal(requetes.length, 1)
+  // un nouveau lien qui ne marche pas n'est pas gardé : l'ancien reste
+  assert.equal((await appeler({ url: EDT + 'interdit.ics' })).erreur, 'refuse')
+  assert.equal((await appeler({ url: EDT + 'page.ics' })).erreur, 'pas-calendrier')
+  assert.equal(lien(), 'https://0750001a.index-education.net/ical/demenage.ics')
+  // le lien gardé n'existe plus : c'est noté, les séances restent
+  db.cours_liens[0].url = 'https://0750001a.index-education.net/ical/disparu.ics'
+  etat().ical_sync = new Date(Date.now() - 3 * 3600000).toISOString()
+  assert.equal((await appeler({})).erreur, 'perime')
+  assert.equal(etat().ical_erreur, 'perime')
+  assert.equal(db.cours_seances.length, 2)
+})
+
+test('sync-ical : le fichier .ics remplace le lien, puis on délie', async () => {
+  assert.equal((await appeler({ ics: 'pas un calendrier' })).erreur, 'pas-calendrier')
+  assert.equal((await appeler({ ics: ICS.replace(/\d{8}T/g, '20200101T') })).erreur, 'vide')
+  assert.ok(lien(), 'un fichier refusé ne touche pas au lien')
+  assert.deepEqual(await appeler({ ics: ICS }), { statut: 200, ok: true, nb: 2 })
+  assert.equal(requetes.length, 0)
+  assert.equal(lien(), null)
+  assert.equal(etat().ical_fichier, true)
+  assert.equal(etat().ical_erreur, null)
+  // relier un lien ensuite : ce n'est plus un fichier
+  await appeler({ url: EDT + 'eleve.ics' })
+  assert.equal(etat().ical_fichier, false)
+  assert.deepEqual(await appeler({ oublier: true }), { statut: 200, ok: true })
+  assert.equal(lien(), null)
+  assert.equal(db.cours_seances.length, 0)
+  assert.equal(etat().ical_nom, null)
+})
