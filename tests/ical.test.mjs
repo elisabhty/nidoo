@@ -117,3 +117,36 @@ test('d’où vient un fichier .ics importé', () => {
   assert.equal(sourceDuCalendrier('BEGIN:VCALENDAR\r\nX-WR-CALNAME:Skolengo - Agenda\r\n'), 'Skolengo')
   assert.equal(sourceDuCalendrier('BEGIN:VCALENDAR\r\nPRODID:-//Google Inc//Google Calendar 70.9054//EN\r\n'), null)
 })
+
+// le format réel de Pronote (relevé sur la démo publique d'Index Éducation, PRONOTE 2026.2.9) : heures en UTC, statut
+// dans CATEGORIES et devant la matière, « Matière : » dans la description, lignes repliées
+test('le format réel de Pronote : la matière, pas le statut ; annulé seulement quand le cours n’a pas lieu', () => {
+  const ev = (uid, h, categorie, resume, desc, salle = '101') => [
+    'BEGIN:VEVENT', `CATEGORIES:${categorie}`, 'DTSTAMP:20261210T230148Z', `UID:Cours-${uid}-1-20261211T000148Z-Index-Education`,
+    `DTSTART:20261214T${h}0000Z`, `DTEND:20261214T${h}5500Z`, `SUMMARY;LANGUAGE=fr:${resume}`, `LOCATION;LANGUAGE=fr:${salle}`,
+    `DESCRIPTION;LANGUAGE=fr:${desc}`.replace(/(.{70})/, '$1\r\n '), `X-ALT-DESC;FMTTYPE=text/html:${desc.replace(/\\n/g, '<br/>')}`, 'COLOR:#E0E5A4', 'END:VEVENT',
+  ]
+  const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID;LANGUAGE=fr:Copyright Index-Education - Index-Education - ProNote2026', 'METHOD:PUBLISH',
+    ...ev(1, '07', 'Cours', 'ANGLAIS LV1 - BROWN J.', 'Matière : ANGLAIS LV1\\nProfesseur : BROWN J.\\nSalle : 103\\n', '103'),
+    ...ev(2, '08', 'Cours - Absente', 'Absente : LATIN - DUPAS M. - [3LATINGR.1] - <3C> 3A LAT\\, <3B> 3B LAT', 'Absente\\nMatière : LATIN\\nProfesseur : DUPAS M.\\nGroupe : [3LATINGR.1]\\nSalle : 101\\n'),
+    ...ev(3, '09', 'Cours - Prof. absent', 'Prof. absent : MATHÉMATIQUES - PROFESSEUR M.', 'Prof. absent\\nMatière : MATHÉMATIQUES\\nProfesseur : PROFESSEUR M.\\nSalle : 207\\n', '207'),
+    ...ev(4, '10', 'Cours - Cours annulé', 'Cours annulé : HISTOIRE-GÉOGRAPHIE - MOREAU C.', 'Cours annulé\\nMatière : HISTOIRE-GÉOGRAPHIE\\nProfesseur : MOREAU C.\\nSalle : 206\\n', '206'),
+    ...ev(5, '12', 'Cours', 'DISPENSE - Présence Facultative : ÉDUCATION PHYSIQUE ET SPORTIVE - ROUX N.', 'DISPENSE - Présence Facultative\\nMatière : ÉDUCATION PHYSIQUE ET SPORTIVE\\nProfesseur : ROUX N.\\n', 'Piscine municipale'),
+    ...ev(6, '13', 'Cours - Sortie pédagogique', 'Sortie pédagogique : FRANCAIS - GALLET B.', 'Sortie pédagogique\\nMatière : FRANCAIS\\nProfesseur : GALLET B.\\n'),
+    ...ev(7, '14', 'Punitions', 'Retenue', 'Surveillant : BEN SOUSSAN J.', 'Permanence'),
+    'END:VCALENDAR'].join('\r\n')
+  assert.equal(sourceDuCalendrier(ics), 'Pronote')
+  const s = lireCalendrier(ics, new Date('2026-12-14T00:00:00Z'), new Date('2026-12-15T00:00:00Z'))
+  const vu = Object.fromEntries(s.map((x) => [x.uid.split('-')[1], [x.titre, x.annule ? x.motif : 'a lieu', x.salle]]))
+  assert.deepEqual(vu, {
+    1: ['Anglais LV1', 'a lieu', '103'],
+    2: ['Latin', 'a lieu', '101'],
+    3: ['Mathématiques', 'Prof absent', '207'],
+    4: ['Histoire-géographie', 'Annulé', '206'],
+    5: ['Éducation physique et sportive', 'a lieu', 'Piscine municipale'],
+    6: ['Francais', 'a lieu', '101'],
+    7: ['Retenue', 'a lieu', 'Permanence'],
+  })
+  // en UTC dans le fichier : 7 h Z = 8 h à Paris en hiver
+  assert.equal(new Date(s[0].debut).toLocaleTimeString('fr-FR', { timeZone: 'Europe/Paris' }), '08:00:00')
+})

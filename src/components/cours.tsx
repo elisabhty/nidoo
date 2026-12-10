@@ -785,7 +785,7 @@ function texteErreurLien(e: unknown, ici = false): string {
       injoignable: `Le site de l’école ne répond pas. Réessaie dans un instant.${fichier}`,
       perime: 'Ce lien ne marche plus : l’école l’a sans doute changé. Copie le nouveau lien dans Pronote.',
       refuse: `Le site de l’école refuse ce lien. Recopie-le en entier depuis Pronote (le lien change quand le mot de passe change).${fichier}`,
-      'pas-calendrier': 'Ce lien ne mène pas à un calendrier. Dans Pronote, copie le lien « iCal ».',
+      'pas-calendrier': 'Ce lien ne mène pas à un calendrier. Dans Pronote, copie l’adresse de « Export au format iCal ».',
       'trop-gros': 'Ce calendrier est trop gros pour être lu.',
       'pas-de-lien': 'Aucun lien n’est relié pour l’instant.',
     }[k] ?? 'Pas de réseau : réessaie dans un instant.'
@@ -879,7 +879,8 @@ function AjoutLien({ enfant, onClose, onRetour }: { enfant: Member; onClose: () 
     <Sheet title="Relier Pronote" onClose={onClose} retour={onRetour}>
       <ol className="mb-4 flex flex-col gap-2.5 text-sous">
         {[
-          ['Pronote', 'Ouvre Pronote sur un ordinateur, puis Emploi du temps › l’icône de calendrier « Exporter » › « Copier le lien iCal ».'],
+          // le chemin de PRONOTE 2026 (vu sur la démo d'Index Éducation) : l'export n'est plus dans l'emploi du temps
+          ['Pronote', 'Ouvre le site de Pronote, puis Mes données › Compte › « Export au format iCal » › « Copier l’adresse ».'],
           ['ÉcoleDirecte', 'Agenda › « Synchroniser mon agenda », puis copie le lien.'],
           ['Ici', 'Colle le lien : les cours, et ceux qui sont déplacés ou annulés, suivent tout seuls.'],
         ].map(([t, x], i) => (
@@ -899,7 +900,7 @@ function AjoutLien({ enfant, onClose, onRetour }: { enfant: Member; onClose: () 
         <FileUp size={18} strokeWidth={2.4} className="shrink-0 text-teinte-fonce" aria-hidden="true" />
         <span className="min-w-0 flex-1">
           <span className="block text-sous font-semibold">Ou importer le fichier .ics</span>
-          <span className="block text-note text-brume">Si le site de l’école refuse le lien. Il ne se relit pas tout seul.</span>
+          <span className="block text-note text-brume">Si le site de l’école refuse le lien : « Exporter », au même endroit dans Pronote. Il ne se relit pas tout seul.</span>
         </span>
       </button>
       <input ref={champFichier} type="file" accept=".ics,text/calendar" hidden onChange={(e) => (void importer(e.target.files?.[0]), (e.target.value = ''))} />

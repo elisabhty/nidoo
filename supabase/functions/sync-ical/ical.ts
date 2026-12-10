@@ -48,11 +48,14 @@ export function lireDate(valeur: string, params: Record<string, string>): Date |
 }
 
 const ANNULE = /\b(annul[ée]e?s?|prof\.?\s*absent|absence\s+(du\s+)?prof(esseur)?|cours\s+supprim[ée]|exceptionnellement\s+supprim)/i
+// Ce que Pronote met devant la matière (« Absente : LATIN - DUPAS M. », « DISPENSE - Présence Facultative : ÉPS ») et qui
+// n'est pas un cours annulé : l'élève absente, dispensée, une sortie… (lu sur la démo d'Index Éducation, PRONOTE 2026.2)
+const STATUT = /^(cours\s+)?(absente?|dispensée?|dispense|pr[ée]sence\s+facultative|sortie\s+p[ée]dagogique|exceptionnel|modifi[ée]e?|maintenu|changement\s+de\s+salle|d[ée]plac[ée]e?|remplacement)$/i
 
-/** « MATHEMATIQUES » devient « Mathematiques » ; « Histoire-Géo » reste tel quel. */
+/** « MATHEMATIQUES » devient « Mathematiques », « ANGLAIS LV1 » « Anglais LV1 » ; « Histoire-Géo » reste tel quel. */
 function propre(t: string): string {
   const s = t.replace(/\s+/g, ' ').trim()
-  if (s.length > 3 && s === s.toUpperCase() && /[A-Z]/.test(s)) return s.charAt(0) + s.slice(1).toLowerCase()
+  if (s.length > 3 && s === s.toUpperCase() && /[A-Z]/.test(s)) return (s.charAt(0) + s.slice(1).toLowerCase()).split(' ').map((m) => (/\d/.test(m) ? m.toUpperCase() : m)).join(' ')
   return s
 }
 
@@ -83,12 +86,16 @@ export function lireCalendrier(brut: string, depuis: Date, jusqua: Date, max = 1
         if (debut && fin && fin > debut && fin.getTime() - debut.getTime() <= 12 * 3600000 && debut < jusqua && fin > depuis && g.UID) {
           const resume = decoder(g.SUMMARY?.v ?? 'Cours')
           const desc = decoder(g.DESCRIPTION?.v ?? '')
+          // Pronote range le statut dans CATEGORIES : « Cours - Cours annulé », « Cours - Prof. absent »
+          const categories = decoder(g.CATEGORIES?.v ?? '')
           const statut = (g.STATUS?.v ?? '').trim().toUpperCase()
-          const annule = statut === 'CANCELLED' || ANNULE.test(resume) || ANNULE.test(desc)
-          const motifTexte = ANNULE.exec(resume) ?? ANNULE.exec(desc)
-          // « Cours annulé - MATHEMATIQUES - M. DUPONT » : la matière, sans le motif ni le professeur
+          const motifTexte = ANNULE.exec(resume) ?? ANNULE.exec(categories) ?? ANNULE.exec(desc)
+          const annule = statut === 'CANCELLED' || !!motifTexte
+          // la matière : « Matière : ANGLAIS LV1 » dans la description de Pronote ; sinon le résumé (« Cours annulé -
+          // MATHEMATIQUES - M. DUPONT », « Absente : LATIN - DUPAS M. »), sans le statut ni le professeur
+          const ligneMatiere = (g.DESCRIPTION?.v ?? '').split(/\\n/i).map(decoder).map((l) => /^mati[èe]re\s*:\s*(.+)$/i.exec(l)?.[1]).find(Boolean)
           const morceaux = resume.split(/\s+[-–]\s+|\s*:\s+/).map((x) => x.trim()).filter(Boolean)
-          const matiere = morceaux.find((x) => !ANNULE.test(x)) ?? morceaux[0] ?? 'Cours'
+          const matiere = ligneMatiere ?? morceaux.find((x) => !ANNULE.test(x) && !STATUT.test(x)) ?? morceaux[0] ?? 'Cours'
           res.push({
             uid: g.UID.v.trim().slice(0, 200),
             debut: debut.toISOString(),
