@@ -38,6 +38,12 @@ export function messageEnRoute(minutes: number | null, maintenant: number, detai
   return ajout ? `${base} · ${ajout}` : base
 }
 
+/** « Je suis bien arrivé » (Elisa, 10 déc. : sous « Je suis en route », un bouton) : un geste, et la famille est
+ *  rassurée ; rien n'est suivi sur la carte. Accordé avec le personnage de celui ou celle qui l'envoie. */
+export function messageArrive(feminin: boolean): string {
+  return `Je suis bien arrivé${feminin ? 'e' : ''}${INSECABLE}✅`
+}
+
 /** Le bouton : « Prévenir mes proches » (tous), « Prévenir Papa », « Prévenir Papa et Léa », « Prévenir 3 proches ». */
 export function boutonPrevenir(noms: readonly string[], total: number): string {
   if (!noms.length) return 'Prévenir'

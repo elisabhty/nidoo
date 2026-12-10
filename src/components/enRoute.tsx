@@ -1,10 +1,12 @@
 // « Je suis en route » (Elisa, 26 novembre, d'après la liste « Prévenir sa famille que l'on est sur le chemin du
 // retour ») : dans combien de temps j'arrive, qui prévenir, et le petit mot tel qu'ils le liront. Il part comme tous
 // les petits mots : dans l'appli, et sur leur widget des attentions.
-import { Car, Check, Pencil } from 'lucide-react'
-import { useEffect, useMemo, useState } from 'react'
-import { arrivee, boutonPrevenir, DELAIS, libelleDelai, MAX_DETAIL_TRAJET, messageEnRoute, texteHeure } from '../lib/enRoute'
-import { select, success } from '../lib/haptic'
+import { Car, Check, CircleCheckBig, Pencil } from 'lucide-react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { arrivee, boutonPrevenir, DELAIS, libelleDelai, MAX_DETAIL_TRAJET, messageArrive, messageEnRoute, texteHeure } from '../lib/enRoute'
+import { lookOf } from '../lib/look'
+import { persoOf } from '../lib/persos'
+import { select, success, tap } from '../lib/haptic'
 import { scenesDejaVues } from '../lib/scenes'
 import { useHome } from '../lib/store'
 import type { Member } from '../lib/types'
@@ -162,6 +164,48 @@ function PuceProche({ m, on, classe, onClick }: { m: Member; on: boolean; classe
       </span>
       {m.display_name}
       {on && <Check size={14} strokeWidth={3} aria-hidden="true" />}
+    </button>
+  )
+}
+
+/** « Je suis bien arrivé » (Elisa, 10 déc.), sous « Je suis en route » : un seul geste, et un petit mot part à tous
+ *  ceux qui ont NIDOO. Pas de position, pas de suivi : la famille est rassurée, l'ado garde la main (les familles
+ *  test : un partage discret plutôt qu'un suivi en continu). La ligne dit à qui c'est parti, puis redevient prête. */
+export function BienArriveLigne({ icone }: { icone: (enfant: ReactNode) => ReactNode }) {
+  const { state, run } = useHome()
+  const proches = useMemo(() => state.members.filter((m) => m.user_id && m.id !== state.me.id), [state.members, state.me.id])
+  const [etat, setEtat] = useState<'pret' | 'envoi' | 'envoye'>('pret')
+  const [heure, setHeure] = useState('')
+  const feminin = ['femme', 'fille'].includes(persoOf(lookOf(state.me.avatar, state.me.user_id ?? state.me.id)).g)
+  useEffect(() => {
+    if (etat !== 'envoye') return
+    const t = window.setTimeout(() => setEtat('pret'), 6000)
+    return () => window.clearTimeout(t)
+  }, [etat])
+  const envoyer = async () => {
+    if (etat !== 'pret' || !proches.length) return
+    tap()
+    setEtat('envoi')
+    let ids: string[] = []
+    const ok = await run(async (a) => {
+      ids = await a.sendThoughts(state.family.id, state.me.id, proches.map((m) => m.id), 'mot', messageArrive(feminin))
+    })
+    if (!ok) return setEtat('pret')
+    scenesDejaVues(ids)
+    success()
+    setHeure(texteHeure(new Date()))
+    setEtat('envoye')
+  }
+  const a = proches.length === 1 ? proches[0].display_name : 'tes proches'
+  return (
+    <button type="button" onClick={() => void envoyer()} disabled={etat === 'envoi'} aria-live="polite" className="presse ligne-glisse relative flex w-full items-center gap-3 p-3.5 text-left">
+      {icone(etat === 'envoye' ? <Check key="ok" size={22} strokeWidth={3} className="anim-pop" /> : <CircleCheckBig size={21} strokeWidth={2.3} />)}
+      <span className="min-w-0 flex-1">
+        <span className="block text-corps font-semibold">Je suis bien arrivé{feminin ? 'e' : ''}</span>
+        <span className={`block break-words text-note ${etat === 'envoye' ? 'font-semibold text-vert-fonce' : 'text-brume'}`}>
+          {etat === 'envoye' ? `C’est envoyé à ${a} · ${heure}` : etat === 'envoi' ? 'J’envoie…' : 'Rassurer mes proches d’un geste'}
+        </span>
+      </span>
     </button>
   )
 }

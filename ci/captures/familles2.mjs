@@ -134,6 +134,16 @@ async function famille(f) {
     if (aussi) await aussi()
     await photo(`${onglet}`)
     await verifier(onglet)
+    if (onglet === 'Carte') {
+      const l = page.getByRole('button', { name: /Je suis bien arrivé/ }).first()
+      await l.scrollIntoViewIfNeeded().catch(() => {})
+      await photo('trajets')
+      await l.click().catch((e) => rapport(`${f.id} bien arrivé : ${e.message.split('\n')[0]}`))
+      await pause(1500)
+      await photo('bien-arrive-envoye')
+      await verifier('bien arrivé')
+      await nav('Maison'); await pause(1500); await photo('maison-apres')
+    }
     const tous = await lister()
     const vus = new Set()
     const choix = tous.filter((x) => { if (DANGER.test(x.nom) || vus.has(x.nom)) return false; vus.add(x.nom); return true }).slice(0, max)
@@ -226,7 +236,7 @@ const FAMILLES = [
 ]
 
 // trois familles à la fois
-const SEULES = { 'f01-diallo': [['Famille', 14]], 'f08-haddad': [['Organiser', 25]], 'f10-tanaka-moreau': [['Fil', 6]], 'f02-nguyen': [['Organiser', 8]] }
+const SEULES = { 'f01-diallo': [['Carte', 0]], 'f08-haddad': [['Carte', 0]] }
 const file = FAMILLES.filter((f) => SEULES[f.id]).map((f) => ({ ...f, explore: SEULES[f.id] }))
 await Promise.all([0, 1, 2].map(async () => {
   while (file.length) {
