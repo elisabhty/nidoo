@@ -1,5 +1,5 @@
 import { peutModifierEvenement } from '../lib/droits'
-import { AlignLeft, Bell, TriangleAlert, Cake, CalendarClock, CalendarDays, CalendarPlus, Camera, Check, Plus, ChevronDown, ChevronRight, Clock, Ellipsis, X, Frame, Images, ListChecks, MapPin, Mic, PenLine, Phone, Repeat, Share, SlidersHorizontal, Sticker as StickerIcon, Timer, Trash2, Undo2, Users } from 'lucide-react'
+import { AlignLeft, Bell, TriangleAlert, Cake, CalendarClock, CalendarDays, CalendarPlus, Camera, Check, Plus, ChevronDown, ChevronRight, Clock, Ellipsis, X, Frame, Images, ListChecks, MapPin, Mic, PenLine, Pencil, Phone, Repeat, Share, SlidersHorizontal, Sticker as StickerIcon, Timer, Trash2, Undo2, Users } from 'lucide-react'
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { attentionsEnAttente } from '../lib/attentions'
 import { rebond } from '../lib/rebond'
@@ -1245,14 +1245,17 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele,
       <section className="fiche-evt rounded-groupe bg-carte px-4">
         {/* l'image de la catégorie, puis le nom ; toucher l'image déplie les huit catégories */}
         <div className="flex items-start gap-3 pb-2.5 pt-3">
-          {/* l'image se voit touchable (Elisa, 3 déc. : « rien n'indique qu'elle est cliquable ») : un petit chevron, et
-              « Icône » dessous ; elle ouvre « Choisir une icône » */}
+          {/* l'image se voit touchable (Elisa, 3 déc. : « rien n'indique qu'elle est cliquable ») : un crayon au coin, et
+              « Changer » dessous ; elle ouvre « Choisir une icône » */}
           <button type="button" onClick={() => (tap(), setOuvert(null), setChoixIcone(true))} aria-label={`Icône : ${sticker ? 'un dessin' : categorieDe(kind).label}. Choisir une icône`} aria-haspopup="dialog" className="presse flex w-14 shrink-0 flex-col items-center gap-1">
             <span className="relative flex h-[52px] w-14 items-center justify-center rounded-[16px] bg-teinte-doux">
               <span ref={imageEvt} className="inline-flex"><EventIcon event={{ kind, sticker }} size={32} /></span>
-              <ChevronDown size={13} strokeWidth={3} className="absolute bottom-1 right-1 text-teinte-fonce" aria-hidden="true" />
+              {/* un crayon dans un rond, au coin (Elisa, 11 déc. : la petite flèche ne disait pas qu'on peut la changer) */}
+              <span className="absolute -bottom-1.5 -right-1.5 grid h-6 w-6 place-items-center rounded-full bg-teinte text-white shadow-[0_2px_6px_rgba(104,64,204,0.35)] ring-2 ring-carte">
+                <Pencil size={12} strokeWidth={2.8} aria-hidden="true" />
+              </span>
             </span>
-            <span className="text-[12px] font-semibold leading-none text-teinte-fonce" aria-hidden="true">Icône</span>
+            <span className="mt-1.5 text-[12px] font-semibold leading-none text-teinte-fonce" aria-hidden="true">Changer</span>
           </button>
           <div className="champ-evt mt-0.5 flex min-w-0 flex-1 items-center rounded-[14px] bg-doux pl-3.5 pr-1 transition-shadow focus-within:shadow-[0_0_0_2px_rgba(112,80,213,0.35)]">
             {/* un long nom (« Déjeuner du dimanche chez Teta Nawal ») passe à la ligne : on le lit en entier, même sur un
@@ -1909,11 +1912,8 @@ function PreparationEvenement({ evenement, taches }: { evenement: string; taches
 
   return (
     <div className="relative mt-3">
-    {/* repliée, une seconde carte dépasse dessous : il y a quelque chose dedans */}
-    <div
-      aria-hidden="true"
-      className={`pointer-events-none absolute inset-x-3.5 bottom-[-7px] h-6 rounded-[16px] bg-carte shadow-[0_4px_12px_rgba(40,30,80,0.07)] transition-[opacity,transform,translate] duration-400 ease-rebond motion-reduce:transition-none ${total > 0 && !ouvert ? 'translate-y-0 opacity-100' : '-translate-y-1.5 opacity-0'}`}
-    />
+    {/* la seconde carte qui dépassait dessous, repliée, se lisait comme un bout qui sort du cadre (Elisa, 11 déc.) :
+        retirée ; le chevron dit déjà que la carte s'ouvre */}
     <section className="groupe relative" aria-label="À préparer">
       <button
         type="button"
