@@ -1,4 +1,5 @@
 import { enviesVisibles, type EnvieLieu, type Envies } from './envies'
+import { accesDe, peutModifierTache, peutReglerAcces, tacheVisible, type Acces } from './accesTaches'
 import { creneauxDuJour, isoJour, lundi, peutModifierCours, peutVoirCours, plusJours, type Cours, type CoursEnfant, type CoursNouveau, type PartageCours, type Pret, type Seance, type Zone } from './cours'
 import { etatNuit, gardesDe, nuitDerniere, type Nuits, type Reveil } from './nuits'
 import { activerCompagnon, prixCompagnon } from './collectionCompagnons'
@@ -26,7 +27,7 @@ import { challenge, nextReward, WEEKLY, weekIndex, weekKey, weekStart, type Week
 type Raw = { envies?: Envies; lieux?: EnvieLieu[]; nuits?: Nuits; recettes?: RecetteAjoutee[] } & Omit<FamilyState, 'me' | 'weekly' | 'houseSince' | 'mot' | 'flags' | 'advent' | 'positions' | 'endroits' | 'endroitsPartages'> & { houseSince?: Record<string, string>; advent?: AdventDoor[] }
   & { positions?: (Position & { il?: number })[]; endroits?: Endroit[]; numerosDemo?: boolean }
   & { caches?: Record<string, Cache>; motDemo?: MotDemo } & { dossiersDemo?: boolean; enfantsDemo?: boolean; commentairesDemo?: boolean; weeklyClaims?: Record<string, string>; aventDemo?: number }
-  & { jeuxDemo?: boolean; decks?: Record<string, { deck: number[]; pending: number | null }> }
+  & { jeuxDemo?: boolean; decks?: Record<string, { deck: number[]; pending: number | null }> } & { accesDemo?: boolean }
   & { porte?: Record<string, Record<number, { e: number; t: number }>> }
   /** le potager : qui a arrosé, et quel jour (chacun peut arroser une fois par jour) */
   & { arrosages?: { day: string; member_id: string }[] }
@@ -276,6 +277,22 @@ function migrate(f: Raw, userId: string) {
   if (f.houseItems.includes('guirlande')) {
     f.houseItems = f.houseItems.filter((k) => k !== 'guirlande')
     f.family.stars += 25
+  }
+  // Les tâches privées ou partagées avec certains (11 déc.) : une à moi, rien qu'à moi ; une de Papa, partagée avec moi
+  // et Léa (Mamie Jo ne la voit pas : c'est pour son anniversaire).
+  if (!f.accesDemo) {
+    f.accesDemo = true
+    const moi = f.members.find((m) => m.user_id === userId)
+    const papa = f.members.find((m) => m.display_name === 'Papa' && m.user_id !== userId)
+    const lea = f.members.find((m) => m.display_name === 'Léa' && m.user_id !== userId)
+    const il = (h: number) => new Date(Date.now() - h * 3600000).toISOString()
+    const base = { family_id: f.family.id, kind: 'tache' as const, done: false, done_by: null, assigned_to: null, event_id: null }
+    if (moi && papa) {
+      f.items.push(
+        { ...base, id: uid(), title: 'Trouver le cadeau de Papa', created_by: moi.id, created_at: il(2), visibilite: 'prive', visible_par: [] },
+        { ...base, id: uid(), title: 'Commander le gâteau de Mamie Jo', created_by: papa.id, assigned_to: papa.id, created_at: il(3), visibilite: 'selection', visible_par: [moi.id, ...(lea ? [lea.id] : [])] },
+      )
+    }
   }
   // Les petits arrivent dans les maisons de démo déjà créées.
   if (!f.enfantsDemo) {
@@ -586,6 +603,12 @@ export function createLocalBackend(): Backend {
   }
   const droitCours = (fid: string, memberId: string, droit: 'voir' | 'modifier') => {
     if (!peutCours(fid, memberId, droit)) throw new Error('proprietaire')
+  }
+  /** L'accès d'une tâche, rangé comme le fait la base : la liste ne sert qu'en « selection », sans son auteur, et
+   *  seulement des gens de la maison. */
+  const rangerAcces = (f: Raw, a: Acces, auteur: string | null): Acces => {
+    if (a.visibilite === 'selection' && a.visible_par.some((id) => !f.members.some((m) => m.id === id))) throw new Error('Ce proche n’est plus dans la maison.')
+    return { visibilite: a.visibilite, visible_par: a.visibilite === 'selection' ? [...new Set(a.visible_par)].filter((id) => id !== auteur) : [] }
   }
   const famOfMember = (memberId: string) => {
     const f = Object.values(db.families).find((x) => x.members.some((m) => m.id === memberId))
@@ -1434,6 +1457,8 @@ export function createLocalBackend(): Backend {
         weekly: { counts: weeklyCounts(f), claimed: f.weeklyClaims?.[weekKey()] ?? null },
         weeklyClaims: undefined,
         answers: f.answers.filter((a) => a.day === day).map((a) => ({ ...a, photo_url: a.photo_path ?? null })),
+        // les tâches privées des autres, ou partagées sans moi, n'arrivent pas
+        items: f.items.filter((i) => tacheVisible(i, me.id)),
         cares: f.cares.filter((c) => c.day >= daysAgoKey(6)),
         arroseurs: arroseursDe(f, day),
         arrosageFamille: true,
@@ -1834,10 +1859,12 @@ export function createLocalBackend(): Backend {
       for (const f of Object.values(db.families)) f.events = f.events.filter((e) => e.id !== id)
       save()
     },
-    async addItem(fid, memberId, kind, title, assignedTo, eventId) {
-      fam(fid).items.push({
+    async addItem(fid, memberId, kind, title, assignedTo, eventId, acces) {
+      const f = fam(fid)
+      const a = kind === 'tache' && acces ? rangerAcces(f, acces, memberId) : { visibilite: 'famille' as const, visible_par: [] }
+      f.items.push({
         id: uid(), family_id: fid, kind, title: title.trim(), done: false, done_by: null,
-        assigned_to: assignedTo ?? null, created_by: memberId, created_at: new Date().toISOString(), event_id: eventId ?? null,
+        assigned_to: assignedTo ?? null, created_by: memberId, created_at: new Date().toISOString(), event_id: eventId ?? null, ...a,
       })
       save()
     },
@@ -1854,13 +1881,26 @@ export function createLocalBackend(): Backend {
     async lienTaches() {
       return true
     },
+    async accesTaches() {
+      return true
+    },
     async updateTask(id, patch) {
       for (const f of Object.values(db.families)) {
         const it = f.items.find((x) => x.id === id && x.kind === 'tache')
         if (!it) continue
+        // les mêmes règles que la base (20261211130000_taches_acces.sql)
+        const moi = myId(f)
+        if (!tacheVisible(it, moi)) break
+        const regle = patch.visibilite !== undefined && (patch.visibilite !== accesDe(it) || String(patch.visible_par ?? []) !== String(it.visible_par ?? []))
+        if (regle && !peutReglerAcces(it, moi)) throw new Error('Seule la personne qui a écrit cette tâche choisit qui la voit.')
+        if (!peutModifierTache(it, moi) && (patch.title.trim().slice(0, 80) !== it.title || (patch.event_id !== undefined && patch.event_id !== (it.event_id ?? null)))) throw new Error('Seule la personne qui a écrit cette tâche peut la modifier.')
         if (patch.assigned_to && !f.members.some(m => m.id === patch.assigned_to)) throw new Error('Ce proche n’est plus disponible.')
+        // la confier à quelqu'un qui ne la voit pas : c'est la partager, donc à son auteur
+        const pour = patch.assigned_to
+        if (!peutModifierTache(it, moi) && pour && pour !== it.assigned_to && pour !== moi && pour !== it.created_by && !(it.visible_par ?? []).includes(pour)) throw new Error('Seule la personne qui a écrit cette tâche choisit qui la voit.')
         if (patch.event_id && !f.events.some(e => e.id === patch.event_id)) throw new Error('Cet événement n’est plus disponible.')
-        Object.assign(it, patch, { title: patch.title.trim().slice(0, 80) })
+        const { visibilite, visible_par, ...reste } = patch
+        Object.assign(it, reste, { title: patch.title.trim().slice(0, 80) }, visibilite !== undefined && peutReglerAcces(it, moi) ? rangerAcces(f, { visibilite, visible_par: visible_par ?? [] }, it.created_by) : {})
         save()
         return
       }
@@ -1868,7 +1908,7 @@ export function createLocalBackend(): Backend {
     },
     async toggleItem(item, memberId) {
       const f = fam(item.family_id)
-      const it = f.items.find((x) => x.id === item.id)
+      const it = f.items.find((x) => x.id === item.id && tacheVisible(x, myId(f)))
       if (!it) {
         if (item.kind === 'tache') throw new Error('Cette tâche n’est plus disponible.')
         return
@@ -1887,7 +1927,8 @@ export function createLocalBackend(): Backend {
       save()
     },
     async deleteItem(id) {
-      for (const f of Object.values(db.families)) f.items = f.items.filter((e) => e.id !== id)
+      // comme la base : une tâche privée ou partagée avec certains, son auteur seulement (sinon rien n'est retiré)
+      for (const f of Object.values(db.families)) f.items = f.items.filter((e) => e.id !== id || !peutModifierTache(e, myId(f)))
       save()
     },
     async answer(fid, memberId, questionKey, answer, image) {

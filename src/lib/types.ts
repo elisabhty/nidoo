@@ -1,6 +1,7 @@
 import type { ApercuLienPersonnalise } from './lienMedia'
 import type { Envies, Envie, EnvieLieu, EnvieLue, NouvelleEnvie, NouvelleEnvieLieu } from './envies'
 import type { CoursLu, CoursNouveau, DonneesCours, ModePartage, Zone } from './cours'
+import type { Acces, AccesTache } from './accesTaches'
 import type { Nuits, ReglageNuits, Reveil } from './nuits'
 import type { LectureLien, PourLien } from './lienImport'
 import type { ApercuDistant } from './apercuLien'
@@ -259,6 +260,10 @@ export type ListItem = {
   created_at: string
   /** Une chose à faire liée à un événement de l'agenda (« Acheter le gâteau » → l'anniversaire de Léa). */
   event_id?: string | null
+  /** Qui voit une tâche (20261211130000_taches_acces.sql ; absent avant) : toute la maison, son auteur seulement, ou
+   *  les personnes choisies (visible_par). La personne à qui elle est confiée la voit toujours. */
+  visibilite?: AccesTache
+  visible_par?: string[]
 }
 
 export type Answer = {
@@ -548,14 +553,18 @@ export interface Backend {
   addEvent(familyId: string, memberId: string, e: NewEvent): Promise<string | void>
   updateEvent(id: string, patch: Partial<NewEvent>): Promise<void>
   deleteEvent(id: string): Promise<void>
-  addItem(familyId: string, memberId: string, kind: ListKind, title: string, assignedTo?: string | null, eventId?: string | null): Promise<void>
+  /** acces : qui voit la tâche (rien : toute la maison). */
+  addItem(familyId: string, memberId: string, kind: ListKind, title: string, assignedTo?: string | null, eventId?: string | null, acces?: Acces): Promise<void>
   /** Lier (ou délier) une chose à faire à un événement. */
   linkItem(id: string, eventId: string | null): Promise<void>
   /** Le lien tâche ↔ événement est-il possible (la base le connaît) ? */
   lienTaches(): Promise<boolean>
   /** La base connaît-elle les rythmes « tous les jours », « un sur deux », « tous les mois » (la colonne repete) ? */
   repetitions(): Promise<boolean>
-  updateTask(id: string, patch: { title: string; assigned_to: string | null; event_id?: string | null }): Promise<void>
+  /** La base connaît-elle l'accès des tâches (privée, partagée avec certains) ? */
+  accesTaches(): Promise<boolean>
+  /** visibilite, visible_par : par son auteur seulement. */
+  updateTask(id: string, patch: { title: string; assigned_to: string | null; event_id?: string | null } & Partial<Acces>): Promise<void>
   toggleItem(item: ListItem, memberId: string): Promise<void>
   /** Changer le nom d'un article (sa quantité vit dedans : « Lait · 2 »). */
   renameItem(id: string, title: string): Promise<void>

@@ -1337,8 +1337,12 @@ export function createSupabaseBackend(): Backend {
       check(r)
     },
 
-    async addItem(fid, memberId, kind, title, assignedTo, eventId) {
-      check(await sb.from('list_items').insert({ family_id: fid, created_by: memberId, kind, title: title.trim(), assigned_to: assignedTo ?? null, ...(eventId ? { event_id: eventId } : {}) }))
+    async addItem(fid, memberId, kind, title, assignedTo, eventId, acces) {
+      check(await sb.from('list_items').insert({
+        family_id: fid, created_by: memberId, kind, title: title.trim(), assigned_to: assignedTo ?? null, ...(eventId ? { event_id: eventId } : {}),
+        // une tâche de toute la maison s'écrit comme avant (la base sans la migration 20261211130000 l'accepte)
+        ...(acces && acces.visibilite !== 'famille' ? { visibilite: acces.visibilite, visible_par: acces.visible_par } : {}),
+      }))
     },
     async updateTask(id, patch) {
       const r = await sb.from('list_items').update({ ...patch, title: patch.title.trim().slice(0, 80) }).eq('id', id).eq('kind', 'tache').select('id')
@@ -1359,6 +1363,11 @@ export function createSupabaseBackend(): Backend {
     async repetitions() {
       // la colonne repete existe-t-elle ? (ajoutée par 20261121170000_repeter.sql)
       const { error } = await sb.from('events').select('repete').limit(1)
+      return !error
+    },
+    async accesTaches() {
+      // la colonne visibilite existe-t-elle ? (ajoutée par 20261211130000_taches_acces.sql)
+      const { error } = await sb.from('list_items').select('visibilite').limit(1)
       return !error
     },
     async lienTaches() {

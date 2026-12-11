@@ -1,0 +1,41 @@
+// Qui voit une tâche (Elisa, 11 déc. : « pareil pour les tâches, définir un niveau d'accès privé, choisir ou tout le
+// monde ») : toute la maison (par défaut, comme avant), son auteur seulement, ou les personnes qu'il choisit. La personne
+// à qui elle est confiée la voit toujours. Les règles sont dans la base (20261211130000_taches_acces.sql) : ici, les
+// mêmes, pour la démo et pour cacher ce qu'elle refuserait.
+import { listeDeNoms } from './cours'
+
+export type AccesTache = 'famille' | 'prive' | 'selection'
+export type Acces = { visibilite: AccesTache; visible_par: string[] }
+
+type T = { created_by: string | null; assigned_to: string | null; visibilite?: AccesTache | null; visible_par?: string[] | null }
+
+export const accesDe = (t: T): AccesTache => t.visibilite ?? 'famille'
+
+/** Toute la maison ; sinon son auteur, la personne à qui elle est confiée, et celles qu'il a choisies. */
+export function tacheVisible(t: T, moi: string): boolean {
+  const a = accesDe(t)
+  return a === 'famille' || t.created_by === moi || t.assigned_to === moi || (a === 'selection' && (t.visible_par ?? []).includes(moi))
+}
+
+/** Seul son auteur règle qui la voit. */
+export const peutReglerAcces = (t: T, moi: string) => t.created_by === moi
+
+/** Renommer, relier à un événement, retirer : toute la maison pour une tâche de toute la maison ; sinon son auteur (ou,
+ *  s'il a quitté la maison, ceux qui la voient). Cocher et la prendre pour soi : tous ceux qui la voient. */
+export const peutModifierTache = (t: T, moi: string) => accesDe(t) === 'famille' || t.created_by === moi || (t.created_by === null && tacheVisible(t, moi))
+
+/** « Toute la maison », « Privée », « Avec Papa », « Avec Papa et Léa », « Avec 3 personnes » (ceux qui ont quitté la
+ *  maison ne comptent pas). */
+export function accesDit(a: Acces | T, nom: (id: string) => string | undefined): string {
+  const v = 'visibilite' in a && a.visibilite ? a.visibilite : 'famille'
+  if (v === 'famille') return 'Toute la maison'
+  const noms = v === 'selection' ? (a.visible_par ?? []).map(nom).filter((x): x is string => !!x) : []
+  if (!noms.length) return 'Privée'
+  return noms.length <= 2 ? `Avec ${listeDeNoms(noms)}` : `Avec ${noms.length} personnes`
+}
+
+/** Celle à qui on confie une tâche privée (ou partagée sans elle) la voit quand même : on le dit sous le choix. */
+export function aussiPour(a: Acces, pour: string | null, moi: string): string | null {
+  if (a.visibilite === 'famille' || !pour || pour === moi) return null
+  return a.visibilite === 'selection' && a.visible_par.includes(pour) ? null : pour
+}
