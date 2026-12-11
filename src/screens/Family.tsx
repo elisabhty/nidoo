@@ -193,9 +193,10 @@ export default function Family({ onGuide, onRetour }: { onGuide: () => void; onR
         principal
         title="Notre famille"
         leading={
-          <button onClick={() => { tap(); onRetour() }} className="presse verre flex h-11 items-center gap-0.5 rounded-full pl-1.5 pr-3.5 text-appel font-semibold" aria-label="Retour : Maison">
+          <button onClick={() => { tap(); onRetour() }} className="presse verre flex h-11 items-center gap-0.5 rounded-full pl-1.5 pr-3.5 text-appel font-semibold" aria-label="Retour à l’accueil">
             <ChevronLeft size={22} strokeWidth={2.4} className="shrink-0" />
-            Maison
+            <HouseIcon size={18} strokeWidth={2.3} className="mr-1.5 shrink-0 text-teinte-fonce" aria-hidden="true" />
+            Accueil
           </button>
         }
       >
