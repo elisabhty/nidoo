@@ -788,6 +788,9 @@ function LecteurDiaporama({ d, res, folder, onClose }: { d: Diaporama; res: Ress
   const versLaTele = async () => {
     const p = await preparer(d.duree, 'la télé')
     if (!p) return
+    // le son de l'aperçu, même en pause, garde le téléphone « en train de jouer » : iOS enverrait alors ce son-là à la
+    // télé (la note de musique à l'écran) au lieu de la vidéo
+    void son.current?.ac.suspend().catch(() => undefined)
     if (!tele || tele.cle !== p.cle) {
       setPrepa({ p: 0.99, pour: 'la télé' })
       const l = await api.lienTele(folder, p.v.blob).catch(() => null)
@@ -892,7 +895,7 @@ function Rapide({ icone, nom, onClick, disabled = false }: { icone: ReactNode; n
  *  rappelle qu'il faut le même Wi-Fi (sans parler de recopie de l'écran : Elisa, 11 déc.).
  *  Puis (« il n'y a que le son qui s'y joue, sans photo ») : la télé reçoit `lien`, la vidéo mise en ligne. */
 function PanneauVideo({ pour, p, lien, titre, onClose }: { pour: 'tele' | 'partager'; p: Pret; lien: string | null; titre: string; onClose: () => void }) {
-  type VideoAirPlay = HTMLVideoElement & { webkitShowPlaybackTargetPicker?: () => void; webkitCurrentPlaybackTargetIsWireless?: boolean }
+  type VideoAirPlay = HTMLVideoElement & { webkitShowPlaybackTargetPicker?: () => void; webkitEnterFullscreen?: () => void; webkitCurrentPlaybackTargetIsWireless?: boolean }
   const video = useRef<VideoAirPlay>(null)
   const airplay = typeof (HTMLVideoElement.prototype as unknown as { webkitShowPlaybackTargetPicker?: () => void }).webkitShowPlaybackTargetPicker === 'function'
   const fichier = useMemo(() => new File([p.v.blob], `diaporama-${titre.replace(/[^\p{L}\p{N}]+/gu, '-').toLowerCase() || 'nidoo'}.${p.v.blob.type.includes('webm') ? 'webm' : 'mp4'}`, { type: p.v.blob.type }), [p, titre])
@@ -928,15 +931,20 @@ function PanneauVideo({ pour, p, lien, titre, onClose }: { pour: 'tele' | 'parta
           {surTele ? (
             <p className="mt-3 px-1 text-sous font-semibold text-[#1F8A5B]" role="status">C’est sur la télé ! Tu peux mettre en pause ou avancer d’ici.</p>
           ) : (
-            <p className="mt-3 px-1 text-sous text-brume">Choisis ta télé (Apple TV ou télé compatible AirPlay) : le diaporama s’y joue en grand.</p>
+            <p className="mt-3 px-1 text-sous text-brume">Touche « Choisir la télé », puis l’icône AirPlay en haut de la vidéo, et choisis ta télé (Apple TV ou télé compatible AirPlay).</p>
           )}
           {airplay && (
             <Btn
               className="mt-3"
               onClick={() => {
+                // la vidéo dans le lecteur d'iOS, en plein écran : son bouton AirPlay envoie la vidéo elle-même (l'image
+                // et le son), là où le choix depuis la page n'envoyait que le son
                 const v = video.current
-                void v?.play().catch(() => undefined)
-                v?.webkitShowPlaybackTargetPicker?.()
+                if (!v) return
+                v.disableRemotePlayback = false
+                void v.play().catch(() => undefined)
+                if (v.webkitEnterFullscreen) v.webkitEnterFullscreen()
+                else v.webkitShowPlaybackTargetPicker?.()
               }}
             >
               <Tv size={18} /> Choisir la télé
