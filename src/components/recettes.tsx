@@ -1670,7 +1670,31 @@ function PastillesFiche({ devant, pastilles }: { devant: ReactNode[]; pastilles:
   )
 }
 
+/** Une bande qui défile de côté : un fondu sur le bord où il reste quelqu'un à voir, pour qu'on devine qu'elle glisse
+ *  (sur la capture d'Elisa, le dernier avatar était coupé net). Rien quand tout tient. */
+function useBordsQuiDefilent() {
+  // une ref à rappel : la bande n'existe que sous l'onglet Ingrédients, elle va et vient
+  const [el, ref] = useState<HTMLDivElement | null>(null)
+  const [bords, setBords] = useState({ g: false, d: false })
+  const suivre = () => {
+    if (!el) return
+    const g = el.scrollLeft > 2
+    const d = el.scrollLeft + el.clientWidth < el.scrollWidth - 2
+    setBords((x) => (x.g === g && x.d === d ? x : { g, d }))
+  }
+  useEffect(() => {
+    if (!el) return
+    suivre()
+    const o = new ResizeObserver(suivre)
+    o.observe(el)
+    return () => o.disconnect()
+  }, [el]) // eslint-disable-line react-hooks/exhaustive-deps
+  const fondu = [bords.d ? 'mask-r-from-[calc(100%-36px)]' : '', bords.g ? 'mask-l-from-[calc(100%-36px)]' : ''].join(' ')
+  return { ref, suivre, fondu }
+}
+
 export function RecetteSheet({ recette: donnee, onClose, onAjouter, onAjouterUn, dejaDansLaListe, ongletInitial = 'ingredients' }: { recette: Recette; onClose: () => void; onAjouter: (articles: { nom: string; qte: string }[]) => void; onAjouterUn?: (nom: string) => void; dejaDansLaListe: (nom: string) => boolean; ongletInitial?: 'ingredients' | 'preparation' }) {
+  const bande = useBordsQuiDefilent()
   // pour qui : toute la famille d'office ; on retire ou on remet quelqu'un, et on ajoute des invités (pour cette recette)
   const convives = useConvives()
   const { state, api } = useHome()
@@ -2040,7 +2064,7 @@ export function RecetteSheet({ recette: donnee, onClose, onAjouter, onAjouterUn,
           </div>
         </div>
         {/* de la place au-dessus et au-dessous : le cercle autour de l’avatar n’est plus coupé par la bande qui défile */}
-        <div className="no-bar -mx-3.5 mt-2 flex gap-2 overflow-x-auto px-3.5 py-1.5" role="group" aria-label="Qui mange">
+        <div ref={bande.ref} onScroll={bande.suivre} className={`no-bar -mx-3.5 mt-2 flex gap-2 overflow-x-auto px-3.5 py-1.5 ${bande.fondu}`} role="group" aria-label="Qui mange">
           {convives.map(({ m }) => {
             const la = !absents.includes(m.id)
             return (
@@ -2065,20 +2089,24 @@ export function RecetteSheet({ recette: donnee, onClose, onAjouter, onAjouterUn,
               </button>
             )
           })}
-          {/* des invités en plus */}
-          <div className="flex shrink-0 flex-col items-center gap-1">
-            <span className="flex h-[44px] items-center gap-1 rounded-full bg-remplissage p-0.5" role="group" aria-label="Invités">
-              <button type="button" onClick={() => (select(), setInvites((n) => Math.max(0, n - 1)))} disabled={!invites} aria-label="Un invité de moins" className="presse flex h-10 w-9 items-center justify-center rounded-full text-teinte-fonce disabled:opacity-30">
-                <Minus size={15} strokeWidth={3} />
-              </button>
-              {/* la place de deux chiffres (« 11 ») : le nombre ne touche plus le bouton (Elisa, 1er déc.) */}
-              <span key={invites} className="anim-pop min-w-[26px] text-center text-sous font-extrabold tabular-nums">{invites}</span>
-              <button type="button" onClick={() => (select(), setInvites((n) => Math.min(30, n + 1)))} aria-label="Un invité de plus" className="presse flex h-10 w-9 items-center justify-center rounded-full bg-carte text-teinte-fonce shadow-[0_1px_2px_rgba(29,26,43,0.08)]">
-                <UserPlus size={15} strokeWidth={2.6} />
-              </button>
-            </span>
-            <span className="text-mini font-semibold text-brume">Invités</span>
+        </div>
+        {/* des invités en plus : sur leur propre ligne, plus au bout de la bande qui défile (le + y sortait de la carte
+            dès quatre personnes, et rien ne disait qu'il fallait faire glisser) */}
+        <div className="mt-2 flex items-center justify-between gap-3 border-t border-trait pt-3">
+          <div className="min-w-0">
+            <p className="text-sous font-semibold">Invités en plus</p>
+            <p className="text-note text-brume">{invites ? `${invites} à table en plus de la famille` : 'Des amis à table ?'}</p>
           </div>
+          <span className="flex h-[44px] shrink-0 items-center gap-1 rounded-full bg-remplissage p-0.5" role="group" aria-label="Invités">
+            <button type="button" onClick={() => (select(), setInvites((n) => Math.max(0, n - 1)))} disabled={!invites} aria-label="Un invité de moins" className="presse flex h-10 w-9 items-center justify-center rounded-full text-teinte-fonce disabled:opacity-30">
+              <Minus size={15} strokeWidth={3} />
+            </button>
+            {/* la place de deux chiffres (« 11 ») : le nombre ne touche plus le bouton (Elisa, 1er déc.) */}
+            <span key={invites} className="anim-pop min-w-[26px] text-center text-sous font-extrabold tabular-nums">{invites}</span>
+            <button type="button" onClick={() => (select(), setInvites((n) => Math.min(30, n + 1)))} aria-label="Un invité de plus" className="presse flex h-10 w-9 items-center justify-center rounded-full bg-carte text-teinte-fonce shadow-[0_1px_2px_rgba(29,26,43,0.08)]">
+              <UserPlus size={15} strokeWidth={2.6} />
+            </button>
+          </span>
         </div>
       </div>
       )}
