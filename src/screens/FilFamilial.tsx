@@ -1,5 +1,5 @@
 // Le fil réunit les publications de la maison et les ajouts aux albums, du plus récent au plus ancien.
-import { ArrowUp, BookOpen, Camera, Link2, HandHelping, PenLine, Laugh, Lightbulb, Video, ChartNoAxesColumn, Check, ChevronRight, Ellipsis, EyeOff, Heart, Images, MessageCircle, Mic, Plus, PartyPopper, Search, SlidersHorizontal, Smile, SmilePlus, Sparkles, Sun, UsersRound, UtensilsCrossed, X } from 'lucide-react'
+import { ArrowUp, BookmarkPlus, BookOpen, Camera, Link2, HandHelping, PenLine, Laugh, Lightbulb, Video, ChartNoAxesColumn, Check, ChevronRight, Ellipsis, EyeOff, Heart, Images, MessageCircle, Mic, Plus, PartyPopper, Search, SlidersHorizontal, Smile, SmilePlus, Sparkles, Sun, UsersRound, UtensilsCrossed, X } from 'lucide-react'
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { flushSync } from 'react-dom'
 import { filmerVideo, prendrePhoto } from '../components/appareil'
@@ -982,7 +982,11 @@ function Publication({
         </span>
         <div className="min-w-0 flex-1">
           <p className="truncate text-corps font-bold leading-tight">{auteur.display_name}</p>
-          <p className="truncate text-note tracking-normal text-brume">{Ago(mo.created_at)}{sondage ? ' · a lancé un sondage' : ''}</p>
+          <p className="truncate text-note tracking-normal text-brume">
+            {Ago(mo.created_at)}{sondage ? ' · a lancé un sondage' : ''}
+            {/* « À tester », « Coup de cœur »… : un mot à côté de l'heure, plus une pastille au-dessus du lien */}
+            {tagLien && <> · <span className="font-semibold" style={{ color: COULEURS_NOTE[tagLien].encre }}><span aria-hidden="true">{COULEURS_NOTE[tagLien].emoji} </span>{tagLien}</span></>}
+          </p>
         </div>
         <Pastille p={pastille} />
         {aDesOptions && (
@@ -1060,9 +1064,27 @@ function Publication({
       )}
       {mo.body && !sondage && !voilee && !grille && (
         <div className="px-3.5 pt-1">
-          {tagLien && <span className="mb-1.5 inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-note font-bold" style={{ background: COULEURS_NOTE[tagLien].fond, color: COULEURS_NOTE[tagLien].encre }}><span aria-hidden="true">{COULEURS_NOTE[tagLien].emoji}</span>{tagLien}</span>}
           {texteAffiche && <Texte body={texteAffiche} mine={false} emojis={emojisSeuls} repli={!entiere} />}
-          {lien && <><CarteLienFil key={lien.url} lien={lien} titre={metaLien?.titre} image={vignetteLien ? mo.image_url : undefined} />{!sondage && <div className="mt-1 flex min-h-9 flex-wrap items-center gap-3">{etatLien ? <span key={etatLien.n} role="status" className={`anim-entre inline-flex min-h-9 items-center gap-1.5 text-note font-bold ${etatLien.ok ? 'text-vert-fonce' : 'text-peche-fonce'}`}>{etatLien.ok && <Check size={15} strokeWidth={3} className="anim-pop" aria-hidden="true" />}{etatLien.texte}</span> : <button type="button" onClick={() => { tap(); setGarderLien(true) }} className="presse inline-flex min-h-9 items-center gap-1.5 rounded-full px-3 text-note font-bold" style={{ background: UNIVERS[universLien ?? 'cadeau'].fond, color: UNIVERS[universLien ?? 'cadeau'].encre }}><Plus size={14} strokeWidth={3} aria-hidden="true" />{universLien ? UNIVERS[universLien].label : 'Nos envies'}</button>}{garderLien && <GarderEnvieSheet lien={lien.url} genre={universLien ?? undefined} momentId={mo.id} onClose={() => setGarderLien(false)} onGarde={(u) => { setGarderLien(false); direLien(u === 'cadeau' ? 'Dans ta wishlist' : u === 'resto' ? 'Dans vos restos à tester' : 'Dans vos sorties à faire') }} />}</div>}</>}
+          {lien && <>
+            <CarteLienFil
+              key={lien.url} lien={lien} titre={metaLien?.titre} image={vignetteLien ? mo.image_url : undefined}
+              // « + Restos » n'est plus une pastille sous la carte : un rond dans la carte, aux couleurs de l'univers deviné
+              action={sondage ? undefined : (
+                <button
+                  type="button"
+                  onClick={() => { tap(); setGarderLien(true) }}
+                  aria-label={`Garder dans ${universLien === 'resto' ? 'vos restos à tester' : universLien === 'lieu' ? 'vos sorties à faire' : 'vos envies'}`}
+                  className="presse grid h-11 w-11 shrink-0 place-items-center rounded-full transition-colors duration-300"
+                  style={etatLien?.ok ? { background: 'var(--color-vert-doux)', color: 'var(--color-vert-fonce)' } : { background: UNIVERS[universLien ?? 'cadeau'].fond, color: UNIVERS[universLien ?? 'cadeau'].encre }}
+                >
+                  {etatLien?.ok ? <Check key="ok" size={19} strokeWidth={3} className="anim-pop" aria-hidden="true" /> : <BookmarkPlus key="garder" size={19} strokeWidth={2.4} aria-hidden="true" />}
+                </button>
+              )}
+            />
+            {/* ce qui s'est passé, sur place, le temps de le lire ; sinon rien sous la carte */}
+            {etatLien && <p key={etatLien.n} role="status" className={`anim-entre mt-1.5 px-1 text-note font-bold ${etatLien.ok ? 'text-vert-fonce' : 'text-peche-fonce'}`}>{etatLien.texte}</p>}
+            {garderLien && <GarderEnvieSheet lien={lien.url} genre={universLien ?? undefined} momentId={mo.id} onClose={() => setGarderLien(false)} onGarde={(u) => { setGarderLien(false); direLien(u === 'cadeau' ? 'Dans ta wishlist' : u === 'resto' ? 'Dans vos restos à tester' : 'Dans vos sorties à faire') }} />}
+          </>}
         </div>
       )}
       {sondage && !mo.image_url && !mo.video_path && (

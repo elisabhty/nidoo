@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { ExternalLink, Globe, Play, X } from 'lucide-react'
 import type { InfoLienMedia, PlateformeMedia } from '../lib/lienMedia'
 import { apercuGarde, chargerApercu, type ApercuLien } from '../lib/apercuLien'
@@ -6,14 +6,14 @@ import { useHome } from '../lib/store'
 import { tap } from '../lib/haptic'
 import { Volet } from './ui'
 
-const themes: Record<PlateformeMedia, { icone: string; badge: string }> = {
-  tiktok: { icone: 'bg-[#161616] text-white shadow-[2px_0_0_#25F4EE,-2px_0_0_#FE2C55]', badge: 'bg-[#161616] text-white' },
-  facebook: { icone: 'bg-[#1762C5] text-white', badge: 'bg-[#E3EEFB] text-[#174F93]' },
-  youtube: { icone: 'bg-[#C90015] text-white', badge: 'bg-[#C90015] text-white' },
-  instagram: { icone: 'bg-linear-to-tr from-[#BA4A12] via-[#C22770] to-[#7838A8] text-white', badge: 'bg-[#F6E3EE] text-[#8E3B67]' },
-  x: { icone: 'bg-[#171717] text-white', badge: 'bg-[#171717] text-white' },
-  spotify: { icone: 'bg-[#167648] text-white', badge: 'bg-[#167648] text-white' },
-  web: { icone: 'bg-teinte-doux text-teinte-fonce', badge: 'bg-teinte-doux text-teinte-fonce' },
+const themes: Record<PlateformeMedia, { icone: string }> = {
+  tiktok: { icone: 'bg-[#161616] text-white shadow-[2px_0_0_#25F4EE,-2px_0_0_#FE2C55]' },
+  facebook: { icone: 'bg-[#1762C5] text-white' },
+  youtube: { icone: 'bg-[#C90015] text-white' },
+  instagram: { icone: 'bg-linear-to-tr from-[#BA4A12] via-[#C22770] to-[#7838A8] text-white' },
+  x: { icone: 'bg-[#171717] text-white' },
+  spotify: { icone: 'bg-[#167648] text-white' },
+  web: { icone: 'bg-teinte-doux text-teinte-fonce' },
 }
 
 function PictoPlateforme({ plateforme }: { plateforme: PlateformeMedia }) {
@@ -71,7 +71,9 @@ export function useApercu(url: string, actif: boolean, carte: RefObject<HTMLElem
 
 // Aucun contenu tiers ne se charge avant un geste explicite : l'aperçu (titre, vignette) vient de notre serveur, qui
 // va le chercher lui-même ; le lien externe reste toujours disponible.
-export function CarteLienFil({ lien, onRetirer, titre, image }: { lien: InfoLienMedia; onRetirer?: () => void; titre?: string; image?: string | null }) {
+/** action : un bouton rond à droite (garder le lien dans nos envies) ; il prend la place de la flèche « ouvrir », la
+ *  carte entière ouvrant déjà le lien (Elisa, 11 déc. : « deux badges pour un post, ça fait trop »). */
+export function CarteLienFil({ lien, onRetirer, titre, image, action }: { lien: InfoLienMedia; onRetirer?: () => void; titre?: string; image?: string | null; action?: ReactNode }) {
   const carte = useRef<HTMLDivElement>(null)
   // un titre et une photo choisis par l'auteur du message passent avant ceux du lien
   const distant = useApercu(lien.url, !(titre && image), carte)
@@ -102,14 +104,16 @@ export function CarteLienFil({ lien, onRetirer, titre, image }: { lien: InfoLien
             </>}
           </span>
           <span className="min-w-0 flex-1">
-            <span className={`inline-block max-w-full truncate rounded-full px-2 py-0.5 align-top text-legende font-extrabold ${theme.badge}`}>{lien.plateforme === 'web' ? 'Lien web' : lien.titrePlateforme}</span>{lien.typeContenu && <span className="ml-1.5 text-legende text-brume">{lien.typeContenu}</span>}
+            {/* la plateforme en simple texte (la vignette et son picto la montrent déjà) : plus de pastille noire */}
+            <span className="block truncate text-legende font-bold text-brume">{[lien.plateforme === 'web' ? 'Lien web' : lien.titrePlateforme, lien.typeContenu].filter(Boolean).join(' · ')}</span>
             <span key={titreVu} title={titreVu} className={`mt-0.5 line-clamp-2 min-w-0 text-sous font-semibold leading-snug text-encre wrap-anywhere ${!titre && distant?.titre ? 'anim-fondu' : ''}`}>{titreVu}</span>
             <span className="block truncate text-legende font-medium text-brume">{[auteur, new URL(lien.url).hostname.replace(/^www\./,'')].filter(Boolean).join(' · ')}</span>
           </span>
-          {!onRetirer && <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-teinte-doux text-teinte-fonce" aria-hidden="true">
+          {!onRetirer && !action && <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-teinte-doux text-teinte-fonce" aria-hidden="true">
             <ExternalLink size={18} strokeWidth={2.3} className="motion-safe:transition-transform motion-safe:duration-150 motion-safe:group-active:-translate-y-0.5 motion-safe:group-active:translate-x-0.5" />
           </span>}
         </a>
+        {!onRetirer && action}
         {onRetirer && (
           <button type="button" onClick={() => (tap(), onRetirer())} aria-label="Masquer l’aperçu du lien" className="presse grid h-11 w-11 shrink-0 place-items-center rounded-full text-brume">
             <span className="grid h-8 w-8 place-items-center rounded-full bg-carte" aria-hidden="true"><X size={17} strokeWidth={2.4} /></span>
