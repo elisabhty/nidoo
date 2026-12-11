@@ -1,4 +1,4 @@
-import { CalendarDays, House as HouseIcon, MapPin, MessageCircleHeart, UsersRound } from 'lucide-react'
+import { CalendarDays, Gift, House as HouseIcon, MapPin, MessageCircleHeart, UsersRound } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { DrawingBanner, useUnseenDrawings } from './components/drawing'
 import { LiveInvites } from './components/planche'
@@ -31,11 +31,12 @@ import FilFamilial from './screens/FilFamilial'
 import Onboarding from './screens/Onboarding'
 import Organize from './screens/Organize'
 import Waiting from './screens/Waiting'
+import Wishlist from './screens/Wishlist'
 
 const GUIDE = 'nidoo.guide.vu'
 const FIL_VU = 'nidoo.fil.vu'
 
-export type Tab = 'maison' | 'fil' | 'organiser' | 'carte' | 'famille'
+export type Tab = 'maison' | 'fil' | 'organiser' | 'envies' | 'carte' | 'famille'
 export type Go = Tab | 'recus'
 
 // Le fil réunit, comme un fil Facebook, ce qu'on publie à la famille et les albums (les anciens Souvenirs : Elisa,
@@ -44,6 +45,8 @@ const TABS: { key: Tab; label: string; icon: typeof HouseIcon }[] = [
   { key: 'maison', label: 'Maison', icon: HouseIcon },
   { key: 'fil', label: 'Fil', icon: MessageCircleHeart },
   { key: 'organiser', label: 'Organiser', icon: CalendarDays },
+  // les cadeaux, les restos, les sorties : leur onglet à eux (Elisa, 11 déc.)
+  { key: 'envies', label: 'Wishlist', icon: Gift },
   // la carte de la famille, son onglet à elle (Elisa, 30 nov. : « une icône dans la barre de nav pour la localisation »)
   { key: 'carte', label: 'Carte', icon: MapPin },
   { key: 'famille', label: 'Famille', icon: UsersRound },
@@ -307,6 +310,7 @@ export default function App() {
                 } : undefined} />
               </div>}
               {visited.includes('organiser') && <div id="nidoo-tab-organiser" data-tab="organiser" hidden={tab !== 'organiser'} className="h-full"><Organize /></div>}
+              {visited.includes('envies') && <div id="nidoo-tab-envies" data-tab="envies" hidden={tab !== 'envies'} className="h-full"><Wishlist /></div>}
               {visited.includes('carte') && <div id="nidoo-tab-carte" data-tab="carte" hidden={tab !== 'carte'} className="h-full"><OuEstPage onInviter={() => { demanderInviter(); navigate('famille') }} /></div>}
               {visited.includes('famille') && <div id="nidoo-tab-famille" data-tab="famille" hidden={tab !== 'famille'} className="h-full"><Family onGuide={() => setGuide(true)} /></div>}
             </div>
