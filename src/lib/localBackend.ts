@@ -1734,6 +1734,10 @@ export function createLocalBackend(): Backend {
       f.folderMembers = f.folderMembers.filter((x) => !ids.has(x.folder_id))
       save()
     },
+    // sans serveur, pas d'adresse à donner à la télé : la vidéo reste dans le téléphone
+    async lienTele() {
+      return null
+    },
     async addFolderItem(folder, memberId, x) {
       if (x.blob) folderAsset(x.kind, x.blob)
       const { f, d } = folderById(folder.id)

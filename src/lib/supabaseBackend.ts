@@ -1227,6 +1227,22 @@ export function createSupabaseBackend(): Backend {
       const paths = [...rows.flatMap((r) => [r.image_path, r.media_path]), ...covers].filter((p): p is string => !!p)
       if (paths.length) await sb.storage.from('dossiers').remove(paths)
     },
+    async lienTele(folder, blob) {
+      const asset = folderAsset('video', blob)
+      // dans le dossier de l'album (seuls ses membres y ont accès), sans ligne dans l'album : il n'y apparaît pas
+      const path = `${folder.root_id}/tele-${uid()}.${asset.extension}`
+      // celles d'avant qu'on n'a pas pu retirer (l'appli fermée d'un coup) : au-delà de 3 h, leur lien ne marche plus
+      const { data: vieilles } = await sb.storage.from('dossiers').list(folder.root_id, { search: 'tele-', limit: 100 })
+      const perimees = (vieilles ?? []).filter((f) => f.name.startsWith('tele-') && Date.now() - Date.parse(f.created_at ?? '') > 3 * 3600000).map((f) => `${folder.root_id}/${f.name}`)
+      if (perimees.length) await sb.storage.from('dossiers').remove(perimees).catch(() => undefined)
+      check(await sb.storage.from('dossiers').upload(path, blob, { contentType: asset.mime }))
+      const { data, error } = await sb.storage.from('dossiers').createSignedUrl(path, 3 * 3600)
+      if (error || !data?.signedUrl) {
+        await sb.storage.from('dossiers').remove([path]).catch(() => undefined)
+        throw new Error(error?.message ?? 'LIEN_TELE')
+      }
+      return { url: data.signedUrl, retirer: async () => void (await sb.storage.from('dossiers').remove([path]).catch(() => undefined)) }
+    },
     async addFolderItem(folder, memberId, i) {
       let path: string | null = null
       if (i.blob) {

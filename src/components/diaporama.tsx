@@ -780,8 +780,23 @@ function LecteurDiaporama({ d, res, folder, onClose }: { d: Diaporama; res: Ress
       setErreur(errorText(e))
     }
   }
+  // pour la télé, la vidéo a besoin d'une vraie adresse (AirPlay n'envoie que le son d'une vidéo restée dans le
+  // téléphone) : on la met en ligne, le temps du diaporama ouvert, puis on la retire
+  const [tele, setTele] = useState<{ cle: number; url: string | null; retirer?: () => Promise<void> } | null>(null)
+  const retirerTele = useRef<(() => Promise<void>) | undefined>(undefined)
+  useEffect(() => () => void retirerTele.current?.(), [])
   const versLaTele = async () => {
-    if (await preparer(d.duree, 'la télé')) setPanneau('tele')
+    const p = await preparer(d.duree, 'la télé')
+    if (!p) return
+    if (!tele || tele.cle !== p.cle) {
+      setPrepa({ p: 0.99, pour: 'la télé' })
+      const l = await api.lienTele(folder, p.v.blob).catch(() => null)
+      setPrepa(null)
+      void retirerTele.current?.()
+      retirerTele.current = l?.retirer
+      setTele({ cle: p.cle, url: l?.url ?? null, retirer: l?.retirer })
+    }
+    setPanneau('tele')
   }
   const partager = async () => {
     if (await preparer(d.duree, 'le partage')) setPanneau('partager')
@@ -855,7 +870,7 @@ function LecteurDiaporama({ d, res, folder, onClose }: { d: Diaporama; res: Ress
           <button onClick={() => setErreur(null)} className="presse mt-1 min-h-11 text-sous font-semibold text-teinte-fonce">OK</button>
         </div>
       )}
-      {panneau && prete && <PanneauVideo pour={panneau} p={prete} titre={d.titre.trim() || folder.name} onClose={() => setPanneau(null)} />}
+      {panneau && prete && <PanneauVideo pour={panneau} p={prete} lien={tele?.cle === prete.cle ? tele.url : null} titre={d.titre.trim() || folder.name} onClose={() => setPanneau(null)} />}
     </div>,
     document.body,
   )
@@ -874,8 +889,9 @@ function Rapide({ icone, nom, onClick, disabled = false }: { icone: ReactNode; n
  *  La télé (Elisa, 11 déc. : « ça marche pas vraiment pour partager sur la télé ») : le choix d'AirPlay ne proposait
  *  que l'iPhone et le haut-parleur. La vidéo était cachée (iOS n'envoie pas à la télé une vidéo qu'on ne voit pas), et
  *  rien ne disait qu'aucune télé n'était trouvée (en 4G/5G, il n'y en a jamais). La vidéo est maintenant visible ; on
- *  dit quand aucune télé n'est là, et la recopie de l'écran, qui marche toujours, a son bouton plein écran. */
-function PanneauVideo({ pour, p, titre, onClose }: { pour: 'tele' | 'partager'; p: Pret; titre: string; onClose: () => void }) {
+ *  dit quand aucune télé n'est là, et la recopie de l'écran, qui marche toujours, a son bouton plein écran.
+ *  Puis (« il n'y a que le son qui s'y joue, sans photo ») : la télé reçoit `lien`, la vidéo mise en ligne. */
+function PanneauVideo({ pour, p, lien, titre, onClose }: { pour: 'tele' | 'partager'; p: Pret; lien: string | null; titre: string; onClose: () => void }) {
   type VideoAirPlay = HTMLVideoElement & { webkitShowPlaybackTargetPicker?: () => void; webkitEnterFullscreen?: () => void; webkitCurrentPlaybackTargetIsWireless?: boolean }
   const video = useRef<VideoAirPlay>(null)
   const airplay = typeof (HTMLVideoElement.prototype as unknown as { webkitShowPlaybackTargetPicker?: () => void }).webkitShowPlaybackTargetPicker === 'function'
@@ -908,7 +924,7 @@ function PanneauVideo({ pour, p, titre, onClose }: { pour: 'tele' | 'partager'; 
     <Sheet title={pour === 'tele' ? 'Sur la télé' : 'Partager le diaporama'} onClose={onClose}>
       <video
         ref={video}
-        src={p.url}
+        src={pour === 'tele' && lien ? lien : p.url}
         playsInline
         controls={pour === 'tele'}
         x-webkit-airplay="allow"
