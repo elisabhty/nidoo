@@ -12,7 +12,7 @@ import { compressImage, daysAgoKey, todayKey, uid } from './util'
 import { createSignedUrlCache } from './signedUrls'
 import { ancienGenre } from './categories'
 import type { ReglageNuits, Reveil } from './nuits'
-import type { EvenementLu, LectureLien } from './lienImport'
+import type { DocumentALire, EvenementLu, LectureLien } from './lienImport'
 import type { ApercuDistant } from './apercuLien'
 import type { EnvieLieu, EnvieLue } from './envies'
 import { hm, type Cours, type CoursEnfant, type CoursLu, type PartageCours, type Pret, type Seance, type Zone } from './cours'
@@ -285,6 +285,18 @@ export function createSupabaseBackend(): Backend {
     return p
   }
 
+  /** lire-document : la fonction dit pourquoi (« document », « gros », « limite »…) dans sa réponse */
+  async function lireDocument<T>(pour: 'evenement' | 'envie', doc: DocumentALire): Promise<T> {
+    const { data, error } = await sb.functions.invoke('lire-document', { body: { pour, ...doc } })
+    if (error) {
+      const raison = await (error as { context?: Response }).context?.json?.().then((j: { erreur?: string }) => j?.erreur, () => undefined)
+      throw new Error(raison ?? 'reseau')
+    }
+    const l = data as (T & { erreur?: string }) | null
+    if (!l || l.erreur !== undefined) throw new Error(l?.erreur ?? 'reseau')
+    return l
+  }
+
   return {
     mode: 'supabase',
     async enviesLieux(fid) {
@@ -319,6 +331,7 @@ export function createSupabaseBackend(): Backend {
       if (!l || l.erreur !== undefined) throw new Error(l?.erreur ?? 'reseau')
       return l
     },
+    // ───── Une photo, un PDF, un texte (supabase/functions/lire-document) ─────
     async lireEvenement(url) {
       const { data, error } = await sb.functions.invoke('lire-evenement', { body: { url } })
       if (error) {
@@ -328,6 +341,12 @@ export function createSupabaseBackend(): Backend {
       const l = data as (EvenementLu & { erreur?: string }) | null
       if (!l || l.erreur !== undefined) throw new Error(l?.erreur ?? 'reseau')
       return l
+    },
+    async lireEvenementDocument(doc) {
+      return lireDocument<EvenementLu>('evenement', doc)
+    },
+    async lireEnvieDocument(doc) {
+      return lireDocument<EnvieLue>('envie', doc)
     },
     async envies(fid) {
       const [w, r] = await Promise.all([

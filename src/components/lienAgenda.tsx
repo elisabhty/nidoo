@@ -6,19 +6,21 @@
 // son lieu), qu'on vérifie dans la fiche « Nouvel événement » avant de l'ajouter.
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { CalendarCheck, ClipboardPaste, Link, Sparkles } from 'lucide-react'
+import { CalendarCheck, ClipboardPaste, Link, Sparkles, type LucideIcon } from 'lucide-react'
 import { Art, Btn, Sheet } from './ui'
 import { useHome } from '../lib/store'
 import { lienEnvie } from '../lib/envies'
-import type { EvenementLu } from '../lib/lienImport'
+import { lienDans, type DocumentALire, type EvenementLu } from '../lib/lienImport'
+import { preparerDocument, SOUCIS_DOCUMENT } from '../lib/documentALire'
+import { SourcesDocument } from './sourcesDocument'
 import type { EventKind, FamEvent } from '../lib/types'
 import { tap } from '../lib/haptic'
 
 /** La barre « Colle un lien… » : un champ à toucher, et ce qu'elle fera (« Ranger », « Planifier », « Importer »). */
-export function BarreLien({ texte, action, onClick, className = '' }: { texte: string; action: string; onClick: () => void; className?: string }) {
+export function BarreLien({ texte, action, onClick, className = '', icone: Icone = Link }: { texte: string; action: string; onClick: () => void; className?: string; icone?: LucideIcon }) {
   return (
     <button type="button" onClick={() => (tap(), onClick())} className={`presse flex min-h-12 w-full items-center gap-2.5 rounded-full bg-carte pl-4 pr-1.5 text-left shadow-carte ${className}`}>
-      <Link size={18} strokeWidth={2.2} className="shrink-0 text-brume" aria-hidden="true" />
+      <Icone size={18} strokeWidth={2.2} className="shrink-0 text-brume" aria-hidden="true" />
       <span className="min-w-0 flex-1 truncate text-sous text-brume">{texte}</span>
       <span className="flex min-h-9 shrink-0 items-center gap-1 rounded-full bg-teinte-doux px-3 text-note font-bold text-teinte-fonce">
         <Sparkles size={14} strokeWidth={2.4} aria-hidden="true" /> {action}
@@ -70,89 +72,147 @@ export function evenementDepuisLien(l: EvenementLu, familyId: string): FamEvent 
   }
 }
 
-type Lecture = { e: 'rien' } | { e: 'lecture' } | { e: 'souci'; texte: string } | { e: 'vide' }
+type Lecture = { e: 'rien' } | { e: 'lecture'; quoi: Quoi } | { e: 'souci'; texte: string } | { e: 'vide' }
+type Quoi = 'lien' | 'photo' | 'pdf' | 'texte'
+const LIT: Record<Quoi, string> = {
+  lien: 'Je regarde le lien… je cherche la date, l’heure et le lieu.',
+  photo: 'Je regarde la photo… je cherche la date, l’heure et le lieu.',
+  pdf: 'Je lis le document… je cherche la date, l’heure et le lieu.',
+  texte: 'Je lis le texte… je cherche la date, l’heure et le lieu.',
+}
 
 /**
- * « Depuis un lien » dans l'agenda : on colle (ou on touche « Coller »), Nidoo lit le lien, puis la fiche « Nouvel
- * événement » s'ouvre déjà remplie. Rien d'un événement dans le lien : on le dit, et on peut le créer quand même.
+ * « Importer un événement » dans l'agenda (Elisa, 11 déc. : « le billet, ça peut être une photo, un document, un QR
+ * code ») : on colle un lien ou le texte d'un e-mail de confirmation, ou on donne une photo, une capture, un PDF, un QR
+ * code. Nidoo le lit, puis la fiche « Nouvel événement » s'ouvre déjà remplie. Rien d'un événement : on le dit, et on
+ * peut le créer quand même.
  */
 export function EvenementDepuisLienSheet({ onClose, onLu }: { onClose: () => void; onLu: (modele: FamEvent) => void }) {
   const { state, api, toast } = useHome()
   const [url, setUrl] = useState('')
   const [lecture, setLecture] = useState<Lecture>({ e: 'rien' })
   const [lu, setLu] = useState<EvenementLu | null>(null)
+  const [apercu, setApercu] = useState<{ image: string | null; nom: string } | null>(null)
   const vivant = useRef(true)
   const tour = useRef(0)
   useEffect(() => { vivant.current = true; return () => { vivant.current = false } }, [])
 
-  const lire = async (brut: string) => {
-    const l = lienEnvie(brut.trim())
-    if (!l) return setLecture({ e: 'souci', texte: SOUCIS.lien })
+  const fini = (n: number, r: EvenementLu) => {
+    if (n !== tour.current || !vivant.current) return
+    setLu(r)
+    if (r.genre === 'rien' && !r.date) return setLecture({ e: 'vide' })
+    onLu(evenementDepuisLien(r, state.family.id))
+  }
+  const rate = (n: number, e: unknown, quoi: Quoi) => {
+    if (n !== tour.current || !vivant.current) return
+    const m = e instanceof Error ? e.message : ''
+    setLecture({ e: 'souci', texte: (quoi === 'lien' ? SOUCIS[m] : SOUCIS_DOCUMENT[m]) ?? 'Je n’ai pas pu le lire : crée l’événement à la main, c’est rapide.' })
+  }
+  const lireLien = async (l: string) => {
     const n = ++tour.current
     setUrl(l)
-    setLecture({ e: 'lecture' })
+    setApercu(null)
+    setLecture({ e: 'lecture', quoi: 'lien' })
     try {
-      const r = await api.lireEvenement(l)
-      if (n !== tour.current || !vivant.current) return
-      setLu(r)
-      if (r.genre === 'rien' && !r.date) return setLecture({ e: 'vide' })
-      onLu(evenementDepuisLien(r, state.family.id))
+      fini(n, await api.lireEvenement(l))
     } catch (e) {
-      if (n !== tour.current || !vivant.current) return
-      const m = e instanceof Error ? e.message : ''
-      setLecture({ e: 'souci', texte: SOUCIS[m] ?? 'Je n’ai pas pu lire ce lien : crée l’événement à la main, c’est rapide.' })
+      rate(n, e, 'lien')
     }
+  }
+  const lireDocument = async (doc: DocumentALire, quoi: Quoi) => {
+    const n = ++tour.current
+    setLecture({ e: 'lecture', quoi })
+    try {
+      fini(n, await api.lireEvenementDocument(doc))
+    } catch (e) {
+      rate(n, e, quoi)
+    }
+  }
+  /** Ce qui est collé ou tapé : un lien s'il y en a un, sinon le texte (un e-mail de confirmation). */
+  const lire = (brut: string) => {
+    const t = brut.trim()
+    const l = lienDans(t) ?? lienEnvie(t)
+    if (l && (t.length < 300 || !/\s/.test(t))) return void lireLien(l)
+    if (t.length >= 8) {
+      setApercu(null)
+      return void lireDocument({ texte: t }, 'texte')
+    }
+    setLecture({ e: 'souci', texte: SOUCIS.lien })
+  }
+  const fichier = async (f: File) => {
+    const n = ++tour.current
+    setLecture({ e: 'lecture', quoi: /pdf/i.test(f.type) ? 'pdf' : 'photo' })
+    try {
+      const d = await preparerDocument(f)
+      if (n !== tour.current || !vivant.current) return
+      setApercu({ image: d.apercu, nom: d.nom })
+      // un QR code qui mène à une page (l'affiche d'un concert) : la page en dit plus que la photo
+      const l = d.qr ? lienEnvie(d.qr) : ''
+      if (l && /^https?:\/\//i.test(d.qr ?? '')) return void lireLien(l)
+      void lireDocument(d.doc, d.pdf ? 'pdf' : 'photo')
+    } catch (e) {
+      rate(n, e, 'photo')
+    }
+  }
+  const qr = (t: string) => {
+    const l = /^https?:\/\//i.test(t.trim()) ? lienEnvie(t.trim()) : ''
+    if (l) return void lireLien(l)
+    setApercu(null)
+    void lireDocument({ texte: t }, 'texte')
   }
   const coller = async () => {
     try {
       const t = (await navigator.clipboard.readText()).trim()
-      const l = t.match(/https?:\/\/\S+/)?.[0]
-      if (l) void lire(l)
-      else toast('Aucun lien dans le presse-papiers', 'info')
+      if (t) (setUrl(t.length > 200 ? `${t.slice(0, 200)}…` : t), lire(t))
+      else toast('Rien à coller pour l’instant', 'info')
     } catch {
-      toast('Colle le lien dans le champ', 'info')
+      toast('Colle dans le champ', 'info')
     }
   }
   const aLaMain = () => onLu(lu ? evenementDepuisLien(lu, state.family.id) : evenementDepuisLien({ genre: 'sortie', titre: '', date: '', heure: '', date_fin: '', heure_fin: '', lieu: '', note: '', image: null, lien: lienEnvie(url.trim()) ?? '', site: '' }, state.family.id))
   const lit = lecture.e === 'lecture'
 
   return createPortal(
-    <Sheet title="Depuis un lien" onClose={onClose}>
-      <form className="space-y-4 px-4 pb-5" onSubmit={(e) => (e.preventDefault(), void lire(url))}>
-        <p className="text-sous text-brume">Un billet, un concert, une expo, une réservation : je lis le lien et je remplis l’événement.</p>
+    <Sheet title="Importer un événement" onClose={onClose}>
+      <form className="space-y-4 px-4 pb-5" onSubmit={(e) => (e.preventDefault(), lire(url))}>
+        <p className="text-sous text-brume">Un billet, un concert, une réservation : donne-moi le lien, une photo, le PDF ou le QR code, je remplis l’événement.</p>
         <div className="flex gap-2">
-          <label htmlFor="evt-lien" className="sr-only">Lien</label>
+          <label htmlFor="evt-lien" className="sr-only">Lien ou texte</label>
           <input
             id="evt-lien"
             className="champ min-w-0 flex-1"
-            inputMode="url"
             autoComplete="off"
             autoCapitalize="none"
-            placeholder="https://…"
+            placeholder="Un lien ou un e-mail"
             value={url}
             disabled={lit}
             onChange={(e) => setUrl(e.target.value)}
             onPaste={(e) => {
               const t = e.clipboardData.getData('text').trim()
-              if (/^https?:\/\//.test(t)) (e.preventDefault(), setUrl(t), void lire(t))
+              if (/^https?:\/\//.test(t) || t.length > 60) (e.preventDefault(), setUrl(t.length > 200 ? `${t.slice(0, 200)}…` : t), lire(t))
             }}
           />
           {url.trim() ? (
             <button type="submit" disabled={lit} className="presse min-h-12 shrink-0 rounded-2xl bg-teinte px-4 text-sous font-bold text-white disabled:opacity-60">Lire</button>
           ) : (
-            <button type="button" onClick={() => void coller()} aria-label="Coller le lien" className="presse flex min-h-12 shrink-0 items-center gap-1.5 rounded-2xl bg-teinte-doux px-3 text-sous font-bold text-teinte-fonce">
+            <button type="button" onClick={() => void coller()} aria-label="Coller" className="presse flex min-h-12 shrink-0 items-center gap-1.5 rounded-2xl bg-teinte-doux px-3 text-sous font-bold text-teinte-fonce">
               <ClipboardPaste size={17} aria-hidden="true" /> Coller
             </button>
           )}
         </div>
+        {!lit && <SourcesDocument onFichier={(f) => void fichier(f)} onQr={qr} consigneQr="Vise le QR code du billet ou de l’affiche." />}
         {lit && (
           <div role="status" className="anim-fondu flex items-center gap-3 rounded-groupe bg-teinte-doux p-3">
-            <Art name="avatar-panda" size={46} className="shrink-0 animate-pulse motion-reduce:animate-none" />
-            <p className="text-sous font-semibold text-teinte-fonce">Je regarde le lien… je cherche la date, l’heure et le lieu.</p>
+            {apercu?.image ? (
+              <img src={apercu.image} alt="" className="h-[52px] w-[52px] shrink-0 animate-pulse rounded-xl object-cover motion-reduce:animate-none" />
+            ) : (
+              <Art name="avatar-panda" size={46} className="shrink-0 animate-pulse motion-reduce:animate-none" />
+            )}
+            <p className="text-sous font-semibold text-teinte-fonce">{LIT[lecture.quoi]}</p>
           </div>
         )}
         {lecture.e === 'souci' && <p role="status" className="rounded-2xl bg-doux px-3 py-2 text-note text-brume">{lecture.texte}</p>}
-        {lecture.e === 'vide' && <p role="status" className="rounded-2xl bg-doux px-3 py-2 text-note text-brume">Je n’ai pas trouvé d’événement dans ce lien (pas de date, pas de lieu).</p>}
+        {lecture.e === 'vide' && <p role="status" className="rounded-2xl bg-doux px-3 py-2 text-note text-brume">Je n’ai pas trouvé d’événement là-dedans (pas de date, pas de lieu).</p>}
         {(lecture.e === 'souci' || lecture.e === 'vide') && (
           <Btn type="button" kind="teinte" onClick={aLaMain}>
             <CalendarCheck size={18} aria-hidden="true" /> Créer l’événement à la main

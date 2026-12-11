@@ -3,7 +3,7 @@ import type { Envies, Envie, EnvieLieu, EnvieLue, NouvelleEnvie, NouvelleEnvieLi
 import type { CoursLu, CoursNouveau, DonneesCours, ModePartage, Zone } from './cours'
 import type { Acces, AccesTache } from './accesTaches'
 import type { Nuits, ReglageNuits, Reveil } from './nuits'
-import type { EvenementLu, LectureLien, PourLien } from './lienImport'
+import type { DocumentALire, EvenementLu, LectureLien, PourLien } from './lienImport'
 import type { ApercuDistant } from './apercuLien'
 import type { Age, Cheveux, Genre } from './presentation'
 
@@ -443,6 +443,11 @@ export interface Backend {
   lireEnvie(url: string): Promise<EnvieLue>
   /** Un billet, un concert, une réservation : l'événement à mettre dans l'agenda (fonction lire-evenement). */
   lireEvenement(url: string): Promise<EvenementLu>
+  /** Une photo, une capture, un PDF ou un texte (fonction lire-document) : l'événement qu'il annonce. Erreurs :
+   *  « document », « gros », « limite », « indisponible », « connexion » ou le réseau. */
+  lireEvenementDocument(doc: DocumentALire): Promise<EvenementLu>
+  /** La même chose pour la Wishlist : un resto, une sortie, un cadeau (sans lien ni image : l'appli garde la photo). */
+  lireEnvieDocument(doc: DocumentALire): Promise<EnvieLue>
   ajouterEnvie(familyId: string, wish: NouvelleEnvie): Promise<string>
   modifierEnvie(familyId: string, id: string, patch: Partial<Pick<Envie, 'favorite' | 'received' | 'title' | 'price' | 'link' | 'photo'>>): Promise<void>
   retirerEnvie(familyId: string, id: string): Promise<void>

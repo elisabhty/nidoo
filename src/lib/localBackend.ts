@@ -1228,6 +1228,20 @@ export function createLocalBackend(): Backend {
 
     // Un événement lu dans un lien, en démo : un concert samedi prochain (le vrai travail est fait par la
     // fonction lire-evenement)
+    // la démo : un billet de concert, un produit en photo
+    async lireEvenementDocument(doc) {
+      await new Promise((ok) => setTimeout(ok, 1100))
+      const d = new Date()
+      d.setDate(d.getDate() + 21)
+      const date = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+      if (doc.texte && /train|sncf|tgv|ouigo/i.test(doc.texte)) return { genre: 'vacances', titre: 'Train pour Lyon', date, heure: '08:12', date_fin: '', heure_fin: '10:08', lieu: 'Gare de Lyon, Paris', note: 'Voiture 14, places 61 et 62', image: null, lien: '', site: '' }
+      return { genre: 'sortie', titre: 'Le Roi Lion, la comédie musicale', date, heure: '15:00', date_fin: '', heure_fin: '', lieu: 'Théâtre Mogador, Paris', note: 'Orchestre, rang F, places 12 à 15', image: null, lien: '', site: '' }
+    },
+    async lireEnvieDocument(doc) {
+      await new Promise((ok) => setTimeout(ok, 1100))
+      if (doc.texte && /resto|restaurant|brunch|café/i.test(doc.texte)) return { genre: 'resto', titre: 'Holybelly', adresse: 'Rue Lucien Sampaix, Paris 10e', prix: '', image: null, lien: '', site: '' }
+      return { genre: 'cadeau', titre: 'Lego Fleurs sauvages', adresse: '', prix: '59,99 €', image: null, lien: '', site: '' }
+    },
     async lireEvenement(url) {
       await new Promise((ok) => setTimeout(ok, 900))
       let u: URL

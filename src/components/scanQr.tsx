@@ -26,6 +26,15 @@ async function lireImage(source: CanvasImageSource, largeur: number, hauteur: nu
   return r?.data || null
 }
 
+/** Le QR code d'une photo, lue de plus en plus grande (le QR code n'est souvent qu'un coin d'une capture d'écran). */
+export async function qrDansImage(image: ImageBitmap, toile: HTMLCanvasElement = document.createElement('canvas')): Promise<string | null> {
+  for (const cote of [1200, 2200, 3200]) {
+    const texte = await lireImage(image, image.width, image.height, toile, cote, cote === 3200)
+    if (texte || Math.max(image.width, image.height) <= cote) return texte
+  }
+  return null
+}
+
 export function ScanQr({ consigne, onLu }: { consigne: string; onLu: (texte: string) => void }) {
   const video = useRef<HTMLVideoElement>(null)
   const toile = useRef<HTMLCanvasElement | null>(null)
@@ -84,11 +93,7 @@ export function ScanQr({ consigne, onLu }: { consigne: string; onLu: (texte: str
     try {
       const image = await createImageBitmap(f)
       // une photo, lue une fois : de plus en plus grande (le QR code n'est qu'un coin d'une capture d'écran)
-      let texte: string | null = null
-      for (const cote of [1200, 2200, 3200]) {
-        texte = await lireImage(image, image.width, image.height, toile.current ?? document.createElement('canvas'), cote, cote === 3200)
-        if (texte || Math.max(image.width, image.height) <= cote) break
-      }
+      const texte = await qrDansImage(image, toile.current ?? undefined)
       image.close()
       if (texte) {
         success()

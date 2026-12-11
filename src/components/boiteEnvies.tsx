@@ -1,9 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { CalendarPlus, Check, ChevronDown, ClipboardPaste, Dices, Gift, Heart, Link, MapPin, MoreHorizontal, Navigation, Pencil, Play, Plus, Sparkles, Ticket, Trash2, UtensilsCrossed, type LucideIcon } from 'lucide-react'
+import { CalendarPlus, Check, ChevronDown, ClipboardPaste, Dices, Gift, Heart, Link, MapPin, MoreHorizontal, Navigation, Paperclip, Pencil, Play, Plus, Sparkles, Ticket, Trash2, UtensilsCrossed, type LucideIcon } from 'lucide-react'
 import { Art, Avatar, Btn, Segments, Sheet } from './ui'
 import { ListesEnvies } from './Envies'
 import { BarreLien } from './lienAgenda'
+import { lienDans, type DocumentALire } from '../lib/lienImport'
+import { preparerDocument, SOUCIS_DOCUMENT } from '../lib/documentALire'
+import { SourcesDocument } from './sourcesDocument'
 import { EventSheet } from './sheets'
 import { useHome } from '../lib/store'
 import { cleLienEnvie, enviesDe, lienEnvie, memeNom, OCCASIONS, UNIVERS, VERDICTS, type EnvieLieu, type EnvieLue, type GenreLieu, type Univers, type Verdict } from '../lib/envies'
@@ -81,7 +84,7 @@ export function BoiteEnvies({ ouvrirAjout, fermerAjout }: { ouvrirAjout: boolean
           champ où coller un lien, qui se lit comme un champ */}
       <div className="mx-4 mb-1 mt-1">
         <OngletsUnivers value={univers} onChange={choisirUnivers} />
-        <BarreLien className="mt-3.5" texte="Colle un lien TikTok, Insta…" action="Ranger" onClick={() => setColler(true)} />
+        <BarreLien className="mt-3.5" icone={Paperclip} texte="Un lien, une photo, une capture…" action="Ranger" onClick={() => setColler(true)} />
       </div>
       {univers === 'cadeau' ? (
         <ListesEnvies ouvrirAjout={ouvrirAjout} fermerAjout={fermerAjout} />
@@ -486,7 +489,14 @@ export function FicheEnvieSheet({ lieu, onClose }: { lieu: EnvieLieu; onClose: (
   )
 }
 
-type Lecture = { e: 'rien' } | { e: 'lecture' } | { e: 'lu'; inconnu: boolean } | { e: 'souci'; texte: string }
+type QuoiLu = 'lien' | 'photo' | 'pdf' | 'texte'
+type Lecture = { e: 'rien' } | { e: 'lecture'; quoi: QuoiLu } | { e: 'lu'; inconnu: boolean } | { e: 'souci'; texte: string }
+const LIT_ENVIE: Record<QuoiLu, string> = {
+  lien: 'Je regarde le lien… je cherche le nom et l’adresse.',
+  photo: 'Je regarde la photo… je cherche le nom, l’adresse ou le prix.',
+  pdf: 'Je lis le document… je cherche le nom, l’adresse ou le prix.',
+  texte: 'Je lis le texte… je cherche le nom, l’adresse ou le prix.',
+}
 const SOUCIS: Record<string, string> = {
   lien: 'Ce lien ne s’ouvre pas. Vérifie-le, ou écris à la main.',
   limite: 'Beaucoup de liens lus aujourd’hui : remplis à la main, ça marche aussi.',
@@ -511,6 +521,7 @@ export function GarderEnvieSheet({ lien: lienInitial = '', genre: genreInitial, 
   const [prix, setPrix] = useState('')
   const [note, setNote] = useState('')
   const [image, setImage] = useState<string | null>(null)
+  const [apercu, setApercu] = useState<string | null>(null)
   const [occasion, setOccasion] = useState(new Date().getMonth() === 11 ? 'noel' : 'quotidien')
   const [deja, setDeja] = useState<{ u: Univers; lieu?: EnvieLieu } | null>(null)
   const [point, setPoint] = useState<(Situe & { pour: string }) | null>(null)
@@ -537,7 +548,8 @@ export function GarderEnvieSheet({ lien: lienInitial = '', genre: genreInitial, 
     }
     const n = ++tour.current
     setUrl(l)
-    setLecture({ e: 'lecture' })
+    setApercu(null)
+    setLecture({ e: 'lecture', quoi: 'lien' })
     setDeja(null)
     setReperes([])
     setPoint(null)
@@ -550,24 +562,74 @@ export function GarderEnvieSheet({ lien: lienInitial = '', genre: genreInitial, 
       else if (envies?.wishes.some((w) => w.owner_id === moi && cleLienEnvie(w.link) === cle)) setDeja({ u: 'cadeau' })
     })
     try {
-      const r: EnvieLue = await api.lireEnvie(l)
-      if (n !== tour.current || !vivant.current) return
-      const g = r.genre === 'rien' ? null : r.genre
-      // le titre d'une page d'accueil (une vidéo TikTok retirée mène à « TikTok - Make Your Day ») ne dit rien
-      const t = /^(tiktok|instagram|youtube|facebook)\b/i.test(r.titre) ? '' : r.titre
-      setUnivers((u) => g ?? u)
-      setTitre((x) => x || t)
-      setAdresse((x) => x || r.adresse)
-      setPrix((x) => x || r.prix)
-      setImage(r.image)
-      setLecture({ e: 'lu', inconnu: !g })
-      if (r.liste && r.liste.length > 1) setReperes(r.liste.map((x) => ({ ...x, coche: true })))
-      else if ((g === 'resto' || g === 'lieu') && t) void situer(t, r.adresse, g, n)
+      appliquer(await api.lireEnvie(l), n, null)
     } catch (e) {
       if (n !== tour.current || !vivant.current) return
       const m = e instanceof Error ? e.message : ''
       setLecture({ e: 'souci', texte: SOUCIS[m] ?? 'Je n’ai pas pu lire ce lien : remplis à la main, c’est rapide.' })
     }
+  }
+  /** Ce qui a été lu (un lien, une photo, un PDF, un texte) remplit le formulaire ; une photo devient celle de l'envie. */
+  const appliquer = (r: EnvieLue, n: number, photo: string | null) => {
+    if (n !== tour.current || !vivant.current) return
+    const g = r.genre === 'rien' ? null : r.genre
+    // le titre d'une page d'accueil (une vidéo TikTok retirée mène à « TikTok - Make Your Day ») ne dit rien
+    const t = /^(tiktok|instagram|youtube|facebook)\b/i.test(r.titre) ? '' : r.titre
+    setUnivers((u) => g ?? u)
+    setTitre((x) => x || t)
+    setAdresse((x) => x || r.adresse)
+    setPrix((x) => x || r.prix)
+    setImage(r.image ?? photo)
+    setLecture({ e: 'lu', inconnu: !g })
+    if (r.liste && r.liste.length > 1) setReperes(r.liste.map((x) => ({ ...x, coche: true })))
+    else if ((g === 'resto' || g === 'lieu') && t) void situer(t, r.adresse, g, n)
+  }
+  // Une photo, une capture, un PDF, un QR code ou un texte collé (Elisa, 11 déc. : « c'est pas forcément un lien »)
+  const lireDocument = async (doc: DocumentALire, quoi: QuoiLu, photo: string | null, n = ++tour.current) => {
+    setLecture({ e: 'lecture', quoi })
+    setDeja(null)
+    setReperes([])
+    setPoint(null)
+    try {
+      appliquer(await api.lireEnvieDocument(doc), n, photo)
+    } catch (e) {
+      if (n !== tour.current || !vivant.current) return
+      const m = e instanceof Error ? e.message : ''
+      setLecture({ e: 'souci', texte: SOUCIS_DOCUMENT[m] ?? 'Je n’ai pas pu le lire : remplis à la main, c’est rapide.' })
+    }
+  }
+  const fichier = async (f: File) => {
+    const n = ++tour.current
+    setLecture({ e: 'lecture', quoi: /pdf/i.test(f.type) ? 'pdf' : 'photo' })
+    try {
+      const d = await preparerDocument(f)
+      if (n !== tour.current || !vivant.current) return
+      setApercu(d.apercu)
+      const l = d.qr && /^https?:\/\//i.test(d.qr) ? lienEnvie(d.qr) : ''
+      if (l) return void lire(l)
+      void lireDocument(d.doc, d.pdf ? 'pdf' : 'photo', d.apercu, n)
+    } catch (e) {
+      if (n !== tour.current || !vivant.current) return
+      const m = e instanceof Error ? e.message : ''
+      setLecture({ e: 'souci', texte: SOUCIS_DOCUMENT[m] ?? 'Je n’ai pas pu lire ce fichier : remplis à la main, c’est rapide.' })
+    }
+  }
+  const qr = (t: string) => {
+    const l = /^https?:\/\//i.test(t.trim()) ? lienEnvie(t.trim()) : ''
+    if (l) return void lire(l)
+    setApercu(null)
+    void lireDocument({ texte: t }, 'texte', null)
+  }
+  /** Ce qui est collé ou tapé : un lien s'il y en a un, sinon le texte. */
+  const lireSaisie = (brut: string) => {
+    const t = brut.trim()
+    const l = lienDans(t) ?? lienEnvie(t)
+    if (l) return void lire(l)
+    if (t.length >= 8) {
+      setApercu(null)
+      return void lireDocument({ texte: t }, 'texte', null)
+    }
+    void lire(t)
   }
   useEffect(() => {
     if (lienInitial) void lire(lienInitial)
@@ -578,7 +640,7 @@ export function GarderEnvieSheet({ lien: lienInitial = '', genre: genreInitial, 
     try {
       const t = (await navigator.clipboard.readText()).trim()
       const l = t.match(/https?:\/\/\S+/)?.[0]
-      if (l) { setUrl(l); void lire(l) } else toast('Aucun lien dans le presse-papiers', 'info')
+      if (l) { setUrl(l); void lire(l) } else if (t.length >= 8) { setUrl(t.slice(0, 200)); lireSaisie(t) } else toast('Rien à coller pour l’instant', 'info')
     } catch {
       toast('Colle le lien dans le champ', 'info')
     }
@@ -655,21 +717,26 @@ export function GarderEnvieSheet({ lien: lienInitial = '', genre: genreInitial, 
     <Sheet title={!lienInitial && genreInitial === 'resto' ? 'Un resto à tester' : !lienInitial && genreInitial === 'lieu' ? 'Une sortie à faire' : 'Garder dans nos envies'} onClose={onClose} tall>
       <form className="space-y-4 px-4 pb-5" onSubmit={(e) => { e.preventDefault(); void garder() }}>
         <div>
-          <label htmlFor="envie-lien" className="block text-sous font-semibold">Lien {!avecLien && <span className="font-normal text-brume">(facultatif)</span>}</label>
+          <label htmlFor="envie-lien" className="block text-sous font-semibold">{avecLien ? 'Un lien ou un texte' : 'Lien'} {!avecLien && <span className="font-normal text-brume">(facultatif)</span>}</label>
           <div className="mt-1 flex gap-2">
-            <input id="envie-lien" className="champ min-w-0 flex-1" inputMode="url" autoComplete="off" placeholder="https://www.tiktok.com/…" value={url} onChange={(e) => setUrl(e.target.value)} onBlur={() => { if (url.trim() && url.trim() !== lienInitial && lecture.e === 'rien' && lienEnvie(url.trim())) void lire(url) }} onPaste={(e) => { const t = e.clipboardData.getData('text').trim(); if (/^https?:\/\//.test(t)) { e.preventDefault(); setUrl(t); void lire(t) } }} />
+            <input id="envie-lien" className="champ min-w-0 flex-1" inputMode="url" autoComplete="off" placeholder={avecLien ? 'Un lien, un texte…' : 'https://…'} value={url} onChange={(e) => setUrl(e.target.value)} onBlur={() => { if (url.trim() && url.trim() !== lienInitial && lecture.e === 'rien' && lienEnvie(url.trim())) void lire(url) }} onPaste={(e) => { const t = e.clipboardData.getData('text').trim(); if (/^https?:\/\//.test(t)) { e.preventDefault(); setUrl(t); void lire(t) } else if (avecLien && t.length > 60) { e.preventDefault(); setUrl(t.slice(0, 200)); lireSaisie(t) } }} />
             {url.trim() && lecture.e !== 'lecture' && lecture.e !== 'lu' ? (
-              <button type="button" onClick={() => void lire(url)} className="presse min-h-12 shrink-0 rounded-2xl bg-teinte px-4 text-sous font-bold text-white">Lire</button>
+              <button type="button" onClick={() => (avecLien ? lireSaisie(url) : void lire(url))} className="presse min-h-12 shrink-0 rounded-2xl bg-teinte px-4 text-sous font-bold text-white">Lire</button>
             ) : (
               !url.trim() && <button type="button" onClick={() => void collerPressePapiers()} aria-label="Coller le lien" className="presse flex min-h-12 shrink-0 items-center gap-1.5 rounded-2xl bg-teinte-doux px-3 text-sous font-bold text-teinte-fonce"><ClipboardPaste size={17} /> Coller</button>
             )}
           </div>
         </div>
 
+        {avecLien && !lit && lecture.e !== 'lu' && !url.trim() && <SourcesDocument onFichier={(f) => void fichier(f)} onQr={qr} consigneQr="Vise le QR code (une affiche, un menu, une étiquette)." />}
         {lit && (
           <div role="status" className="flex items-center gap-3 rounded-groupe bg-teinte-doux p-3">
-            <Art name="avatar-panda" size={46} className="shrink-0 animate-pulse motion-reduce:animate-none" />
-            <p className="text-sous font-semibold text-teinte-fonce">Je regarde le lien… je cherche le nom et l’adresse.</p>
+            {apercu ? (
+              <img src={apercu} alt="" className="h-[52px] w-[52px] shrink-0 animate-pulse rounded-xl object-cover motion-reduce:animate-none" />
+            ) : (
+              <Art name="avatar-panda" size={46} className="shrink-0 animate-pulse motion-reduce:animate-none" />
+            )}
+            <p className="text-sous font-semibold text-teinte-fonce">{LIT_ENVIE[lecture.quoi]}</p>
           </div>
         )}
         {deja && (
@@ -746,7 +813,7 @@ export function GarderEnvieSheet({ lien: lienInitial = '', genre: genreInitial, 
             </>
           )
         )}
-        {!formulaire && !lit && !reperes.length && <p className="text-center text-note text-brume">Colle un lien de TikTok, Instagram ou d’un site : je trouve le nom, l’adresse et la photo.</p>}
+        {!formulaire && !lit && !reperes.length && <p className="text-center text-note text-brume">Un lien TikTok ou Insta, la photo d’une vitrine, la capture d’un produit, un menu en QR code : je trouve le nom, l’adresse ou le prix.</p>}
       </form>
     </Sheet>,
     document.body,

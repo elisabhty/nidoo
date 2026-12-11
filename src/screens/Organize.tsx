@@ -4,7 +4,7 @@ import { ActionModifier } from '../components/ActionModifier'
 import { peutModifierEvenement } from '../lib/droits'
 import { ListSuite, useListSuite } from '../components/listNavigation'
 import { ZonesTache, rondDepuisTitre } from '../components/zonesTache'
-import { Cake, BookOpen, Check, ListChecks, ChevronDown, ChevronLeft, ChevronRight, Ellipsis, History, Link2, Lock, MapPin, Mic, Minus, Pencil, Plus, ShoppingCart, Sparkles, Users, X } from 'lucide-react'
+import { Cake, BookOpen, Paperclip, Check, ListChecks, ChevronDown, ChevronLeft, ChevronRight, Ellipsis, History, Link2, Lock, MapPin, Mic, Minus, Pencil, Plus, ShoppingCart, Sparkles, Users, X } from 'lucide-react'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type MutableRefObject, type ReactNode } from 'react'
 import { additionner, AUTRES, cle, completer, comprendre, corrigerArticle, decouperListe, ecrireArticle, estVague, historique, iconeDe, precisions, lireArticle, memeArticle, lireQte, moinsUn, plusUn, pourAllerAvec, qteCourte, qteLisible, RAYONS, rayonDe, retenir, souvent } from '../lib/courses'
 import { occasionProche, trouverRecette, recetteDe, recettesAvec, recettesDe, recettesDuMoment, type Recette } from '../lib/recettes'
@@ -2299,7 +2299,7 @@ export default function Organize() {
             mécanisme que dans Envies ») */}
         {seg === 'agenda' && vue !== 'cours' && (
           <div className="mx-4 mb-3 mt-1">
-            <BarreLien texte="Colle un billet, un concert, une résa…" action="Planifier" onClick={() => setLienAgenda(true)} />
+            <BarreLien icone={Paperclip} texte="Un billet : lien, photo, PDF, QR code" action="Planifier" onClick={() => setLienAgenda(true)} />
           </div>
         )}
         {lienAgenda && <EvenementDepuisLienSheet onClose={() => setLienAgenda(false)} onLu={(m) => (setLienAgenda(false), setModeleLien(m))} />}
