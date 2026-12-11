@@ -1,5 +1,8 @@
 import { peutModifierEvenement } from '../lib/droits'
 import { AlignLeft, Bell, TriangleAlert, Cake, CalendarClock, CalendarDays, CalendarPlus, Camera, Check, Plus, ChevronDown, ChevronRight, Clock, Ellipsis, X, Frame, Images, ListChecks, MapPin, Mic, PenLine, Pencil, Phone, Repeat, Share, SlidersHorizontal, Sticker as StickerIcon, Timer, Trash2, Undo2, Users } from 'lucide-react'
+import { ChoixQui, Tetes } from './choixQui'
+import { assignes } from '../lib/ajoutTache'
+import { listeDeNoms } from '../lib/cours'
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { attentionsEnAttente } from '../lib/attentions'
 import { rebond } from '../lib/rebond'
@@ -885,21 +888,21 @@ export function EventIcon({event,size=34,className=''}:{event:Pick<FamEvent,'kin
 }
 
 /** Qui est concerné (Elisa, 21 novembre : « les personnes concernées, de manière UI UX ») : une rangée de têtes,
- *  comme pour partager à quelqu'un sur iPhone. « Toute la famille » d'abord ; toucher une tête la coche. */
+ *  comme pour partager à quelqu'un sur iPhone. « Toute la maison » d'abord ; toucher une tête la coche. */
 export const WhoPicker = memo(function WhoPicker({ value, onChange, famille, onFamille }: {
   value: string[]
   onChange: (ids: string[]) => void
-  /** « Toute la famille » cochée ou non. Sans rien dire : cochée tant que personne n'est choisi (un événement concerne
+  /** « Toute la maison » cochée ou non. Sans rien dire : cochée tant que personne n'est choisi (un événement concerne
    *  tout le monde par défaut). Un anniversaire la donne lui-même : elle est là, mais pas cochée d'avance. */
   famille?: boolean
-  /** Toucher « Toute la famille » (sinon : on décoche tout le monde, ce qui revient au même). */
+  /** Toucher « Toute la maison » (sinon : on décoche tout le monde, ce qui revient au même). */
   onFamille?: () => void
 }) {
   const { state } = useHome()
   const all = famille ?? value.length === 0
   return (
     <div className="no-bar -mx-4 flex gap-1 overflow-x-auto px-3 pb-0.5 pt-1" role="group" aria-label="Les personnes concernées">
-      <Bulle on={all} nom="Toute la famille" onClick={() => (select(), onFamille ? onFamille() : onChange([]))}>
+      <Bulle on={all} nom="Toute la maison" onClick={() => (select(), onFamille ? onFamille() : onChange([]))}>
         <span className="flex h-full w-full items-center justify-center rounded-full bg-teinte-doux text-teinte-fonce">
           <Users size={22} strokeWidth={2.3} />
         </span>
@@ -943,7 +946,7 @@ export function WhoList({ ids }: { ids: string[] }) {
         <span className="flex h-[34px] w-[34px] items-center justify-center rounded-full bg-teinte-doux text-teinte-fonce">
           <Users size={18} strokeWidth={2.4} />
         </span>
-        <p className="min-w-0 flex-1 text-corps">Toute la famille</p>
+        <p className="min-w-0 flex-1 text-corps">Toute la maison</p>
       </div>
     )
   return (
@@ -1222,7 +1225,7 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele,
   const ligne = 'flex min-h-[44px] items-center justify-between gap-3 text-corps'
   // qui est concerné, en un mot (la rangée de têtes se déplie)
   const nomDe = (id: string) => (id === state.me.id ? 'Moi' : state.members.find((m) => m.id === id)?.display_name ?? '')
-  const quiResume = !who.length ? 'Toute la famille' : who.length <= 2 ? who.map(nomDe).join(' et ') : `${who.length} personnes`
+  const quiResume = !who.length ? 'Toute la maison' : who.length <= 2 ? who.map(nomDe).join(' et ') : `${who.length} personnes`
   const ajouterPrep = () => {
     const t = prepTexte.trim().slice(0, 80)
     if (!t) return
@@ -1604,7 +1607,7 @@ export function EventDetailSheet({ event, at: choisie, onClose }: { event: FamEv
   if (copie) return <EventSheet modele={ev} prep0={taches.map((t) => t.title)} onClose={() => setCopie(false)} />
   const concernes = (ev.members ?? []).length ? state.members.filter((m) => ev.members!.includes(m.id)) : []
   const noms = concernes.map((m) => (m.id === state.me.id ? 'toi' : m.display_name))
-  const qui = !concernes.length ? 'Toute la famille' : noms.length === 1 ? noms[0].replace(/^toi$/, 'Toi') : `${noms.slice(0, -1).join(', ')} et ${noms[noms.length - 1]}`.replace(/^toi/, 'Toi')
+  const qui = !concernes.length ? 'Toute la maison' : noms.length === 1 ? noms[0].replace(/^toi$/, 'Toi') : `${noms.slice(0, -1).join(', ')} et ${noms[noms.length - 1]}`.replace(/^toi/, 'Toi')
   // l'anniversaire d'un membre : sa tête à la place de l'image
   const fete = birthday ? state.members.find((m) => anniversaireDe(m, [ev])) : undefined
   const supprimer = async () => {
@@ -1806,7 +1809,8 @@ function PreparationEvenement({ evenement, taches }: { evenement: string; taches
   const [ouvert, setOuvert] = useState(false)
   const [saisie, setSaisie] = useState(false)
   const [titre, setTitre] = useState('')
-  const [responsable, setResponsable] = useState<string | null>(null)
+  // pour qui : une ou plusieurs personnes (Elisa, 11 déc.) ; personne : toute la maison
+  const [qui, setQui] = useState<string[]>([])
   const [ajout, setAjout] = useState(false)
   const [retour, setRetour] = useState('')
   const enAjout = useRef(false)
@@ -1815,7 +1819,6 @@ function PreparationEvenement({ evenement, taches }: { evenement: string; taches
   const formulaire = useRef<HTMLFormElement>(null)
   const membre = (id: string | null) => members.find((m) => m.id === id)
   const nom = (m: Member) => m.id === me.id ? 'toi' : m.display_name
-  const personne = membre(responsable)
   const ouvertes = taches.filter((t) => !t.done)
   const terminees = taches.filter((t) => t.done)
   const total = taches.length
@@ -1852,22 +1855,13 @@ function PreparationEvenement({ evenement, taches }: { evenement: string; taches
     setOuvert((o) => !o)
   }
 
-  async function choisirResponsable() {
-    const choix = await choisir({
-      title: 'Qui s’en occupe ?',
-      actions: [{ label: 'Toute la famille' }, ...members.map((m) => ({ label: m.id === me.id ? 'Moi' : m.display_name }))],
-    })
-    if (choix >= 0) setResponsable(choix ? members[choix - 1].id : null)
-    champ.current?.focus({ preventScroll: true })
-  }
-
   async function ajouter() {
     const texte = titre.trim()
     if (!texte || enAjout.current) return
     enAjout.current = true
     setAjout(true)
     try {
-      if (await run((a) => a.addItem(family.id, me.id, 'tache', texte, personne?.id ?? null, evenement))) {
+      if (await run((a) => a.addItem(family.id, me.id, 'tache', texte, qui.filter((id) => members.some((m) => m.id === id)), evenement))) {
         setTitre('')
         setRetour(`${texte} a été ajoutée aux préparatifs`)
         success()
@@ -1955,11 +1949,11 @@ function PreparationEvenement({ evenement, taches }: { evenement: string; taches
         <div id="fiche-preparatifs">
           {affichees.map((tache) => {
             const juste = vientDe.includes(tache.id)
-            const assignation = membre(tache.assigned_to)
+            const confiee = assignes(tache).map(membre).filter((m): m is Member => !!m)
             const faitPar = membre(tache.done_by)
             const detail = tache.done
               ? faitPar?.id === me.id ? 'Terminée par toi' : faitPar ? `Terminée par ${faitPar.display_name}` : 'Terminée'
-              : assignation ? `Pour ${nom(assignation)}` : 'Pour la famille'
+              : confiee.length ? `Pour ${listeDeNoms(confiee.map(nom))}` : 'Pour toute la maison'
             return (
               <button
                 key={tache.id}
@@ -1977,7 +1971,7 @@ function PreparationEvenement({ evenement, taches }: { evenement: string; taches
                   </span>
                   <span className="block text-note text-brume">{detail}</span>
                 </span>
-                {assignation && !tache.done && <Avatar m={assignation} size={27} />}
+                {!tache.done && <Tetes membres={confiee} taille={27} />}
               </button>
             )
           })}
@@ -1999,12 +1993,10 @@ function PreparationEvenement({ evenement, taches }: { evenement: string; taches
                   <Plus size={20} strokeWidth={2.8} aria-hidden="true" />
                 </button>
               </div>
-              <div className="mt-2 flex items-center justify-between gap-2">
-                <button type="button" className="presse flex min-h-11 min-w-0 items-center gap-1.5 rounded-full bg-teinte-doux px-3 text-left text-note font-bold text-teinte-fonce" onClick={() => void choisirResponsable()} disabled={ajout}>
-                  <Users size={16} className="shrink-0" aria-hidden="true" /> <span className="truncate">{personne ? `Pour ${nom(personne)}` : 'Pour la famille'}</span>
-                  <ChevronDown size={14} className="shrink-0" aria-hidden="true" />
-                </button>
-                <button type="button" onClick={() => (tap(), setSaisie(false), setTitre(''), setResponsable(null))} className="presse min-h-11 shrink-0 px-2 text-sous font-semibold text-brume">
+              <p className="mb-1 mt-2.5 px-0.5 text-note font-bold text-brume">Qui s’en occupe ? <span className="font-medium">· une ou plusieurs personnes</span></p>
+              <ChoixQui qui={qui} onChange={(ids) => (setQui(ids), champ.current?.focus({ preventScroll: true }))} members={members} moi={me.id} disabled={ajout} onPointerDown={(e) => e.preventDefault()} />
+              <div className="mt-1.5 flex justify-end">
+                <button type="button" onClick={() => (tap(), setSaisie(false), setTitre(''), setQui([]))} className="presse min-h-11 shrink-0 px-2 text-sous font-semibold text-brume">
                   Terminé
                 </button>
               </div>

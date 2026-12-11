@@ -1,22 +1,36 @@
 import type { ListItem } from './types'
 import { presqueMeme } from './orthographe'
 
-type Tache = Pick<ListItem, 'title' | 'assigned_to' | 'done' | 'kind'>
+type Tache = Pick<ListItem, 'title' | 'assigned_to' | 'aussi_a' | 'done' | 'kind'>
+type Confiee = Pick<ListItem, 'assigned_to' | 'aussi_a'>
 
-/** Une même tâche ouverte pour la même personne (ou pour tous), même avant sa confirmation. */
-export function doublonTache<T extends Tache>(items: readonly T[], titre: string, pour: string | null): T | undefined {
-  return items.find(i => i.kind === 'tache' && !i.done && (i.assigned_to ?? null) === pour && presqueMeme(i.title, titre))
+/** Toutes celles à qui une tâche est confiée (Elisa, 11 déc. : « plusieurs personnes sur une tâche ») ; vide : toute la
+ *  maison. */
+export const assignes = (i: Confiee): string[] =>
+  [i.assigned_to, ...(i.aussi_a ?? [])].filter((x, k, a): x is string => !!x && a.indexOf(x) === k)
+/** Pour la base : la première dans assigned_to, les autres dans aussi_a. */
+export const versAssignes = (ids: readonly string[]) => ({ assigned_to: ids[0] ?? null, aussi_a: ids.slice(1) })
+/** Toucher une tête : on l'ajoute, ou on la retire. */
+export const basculerDans = (ids: readonly string[], id: string) => (ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id])
+const memes = (a: readonly string[], b: readonly string[]) => a.length === b.length && a.every((x) => b.includes(x))
+
+/** Une même tâche ouverte pour les mêmes personnes (ou pour tous), même avant sa confirmation. */
+export function doublonTache<T extends Tache>(items: readonly T[], titre: string, pour: string | readonly string[] | null): T | undefined {
+  const ids = pour == null ? [] : typeof pour === 'string' ? [pour] : pour
+  return items.find(i => i.kind === 'tache' && !i.done && memes(assignes(i), ids) && presqueMeme(i.title, titre))
 }
 
 /** La ligne reçue doit correspondre à l'ajout, pas seulement à son texte. */
 export function correspondAjout(i: ListItem, a: ListItem & { connus: Set<string> }): boolean {
   return !a.connus.has(i.id) && i.title === a.title && (a.kind !== 'tache' ||
-    ((i.assigned_to ?? null) === (a.assigned_to ?? null) && (i.event_id ?? null) === (a.event_id ?? null)))
+    (memes(assignes(i), assignes(a)) && (i.event_id ?? null) === (a.event_id ?? null)))
 }
 
 /** Les tâches communes sont aussi à faire pour moi, comme les tâches attribuées personnellement. */
-export const tachePourMoi = (i: Pick<ListItem, 'assigned_to'>, membre: string) =>
-  i.assigned_to == null || i.assigned_to === membre
+export const tachePourMoi = (i: Confiee, membre: string) => {
+  const ids = assignes(i)
+  return !ids.length || ids.includes(membre)
+}
 
 /** Une annulation ne peut partir qu'après la réussite de la validation correspondante. */
 export async function annulerApresValidation(validation: Promise<boolean>, rouvrir: () => void): Promise<void> {

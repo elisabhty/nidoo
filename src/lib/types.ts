@@ -256,6 +256,9 @@ export type ListItem = {
   done: boolean
   done_by: string | null
   assigned_to: string | null
+  /** Les autres personnes à qui elle est confiée (20261211150000_taches_plusieurs.sql ; absent avant) : assigned_to
+   *  reste la première. */
+  aussi_a?: string[]
   created_by: string | null
   created_at: string
   /** Une chose à faire liée à un événement de l'agenda (« Acheter le gâteau » → l'anniversaire de Léa). */
@@ -557,7 +560,7 @@ export interface Backend {
   updateEvent(id: string, patch: Partial<NewEvent>): Promise<void>
   deleteEvent(id: string): Promise<void>
   /** acces : qui voit la tâche (rien : toute la maison). */
-  addItem(familyId: string, memberId: string, kind: ListKind, title: string, assignedTo?: string | null, eventId?: string | null, acces?: Acces): Promise<void>
+  addItem(familyId: string, memberId: string, kind: ListKind, title: string, assignedTo?: string | readonly string[] | null, eventId?: string | null, acces?: Acces): Promise<void>
   /** Lier (ou délier) une chose à faire à un événement. */
   linkItem(id: string, eventId: string | null): Promise<void>
   /** Le lien tâche ↔ événement est-il possible (la base le connaît) ? */
@@ -567,7 +570,7 @@ export interface Backend {
   /** La base connaît-elle l'accès des tâches (privée, partagée avec certains) ? */
   accesTaches(): Promise<boolean>
   /** visibilite, visible_par : par son auteur seulement. */
-  updateTask(id: string, patch: { title: string; assigned_to: string | null; event_id?: string | null } & Partial<Acces>): Promise<void>
+  updateTask(id: string, patch: { title: string; assigned_to: string | null; aussi_a?: string[]; event_id?: string | null } & Partial<Acces>): Promise<void>
   toggleItem(item: ListItem, memberId: string): Promise<void>
   /** Changer le nom d'un article (sa quantité vit dedans : « Lait · 2 »). */
   renameItem(id: string, title: string): Promise<void>

@@ -504,7 +504,7 @@ export function DrawSheet({ to: initialTo = null, onClose, carte, live: liveInit
           >
             <UsersRound size={34} className="text-teinte-fonce" />
             <span>
-              <span className="block text-corps font-semibold">Toute la famille</span>
+              <span className="block text-corps font-semibold">Toute la maison</span>
               <span className="text-note text-brume">Visible par les membres de cette maison</span>
             </span>
           </button>

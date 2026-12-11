@@ -1868,7 +1868,7 @@ export function createLocalBackend(): Backend {
       const a = kind === 'tache' && acces ? rangerAcces(f, acces, memberId) : { visibilite: 'famille' as const, visible_par: [] }
       f.items.push({
         id: uid(), family_id: fid, kind, title: title.trim(), done: false, done_by: null,
-        assigned_to: assignedTo ?? null, created_by: memberId, created_at: new Date().toISOString(), event_id: eventId ?? null, ...a,
+        ...(() => { const ids = assignedTo == null ? [] : typeof assignedTo === 'string' ? [assignedTo] : [...new Set(assignedTo)]; return { assigned_to: ids[0] ?? null, aussi_a: ids.slice(1) } })(), created_by: memberId, created_at: new Date().toISOString(), event_id: eventId ?? null, ...a,
       })
       save()
     },
@@ -1898,10 +1898,10 @@ export function createLocalBackend(): Backend {
         const regle = patch.visibilite !== undefined && (patch.visibilite !== accesDe(it) || String(patch.visible_par ?? []) !== String(it.visible_par ?? []))
         if (regle && !peutReglerAcces(it, moi)) throw new Error('Seule la personne qui a écrit cette tâche choisit qui la voit.')
         if (!peutModifierTache(it, moi) && (patch.title.trim().slice(0, 80) !== it.title || (patch.event_id !== undefined && patch.event_id !== (it.event_id ?? null)))) throw new Error('Seule la personne qui a écrit cette tâche peut la modifier.')
-        if (patch.assigned_to && !f.members.some(m => m.id === patch.assigned_to)) throw new Error('Ce proche n’est plus disponible.')
+        if ([patch.assigned_to, ...(patch.aussi_a ?? [])].some(p => p && !f.members.some(m => m.id === p))) throw new Error('Ce proche n’est plus disponible.')
         // la confier à quelqu'un qui ne la voit pas : c'est la partager, donc à son auteur
-        const pour = patch.assigned_to
-        if (!peutModifierTache(it, moi) && pour && pour !== it.assigned_to && pour !== moi && pour !== it.created_by && !(it.visible_par ?? []).includes(pour)) throw new Error('Seule la personne qui a écrit cette tâche choisit qui la voit.')
+        const permis = [moi, it.created_by, it.assigned_to, ...(it.aussi_a ?? []), ...(it.visible_par ?? [])]
+        if (!peutModifierTache(it, moi) && [patch.assigned_to, ...(patch.aussi_a ?? [])].some(p => p && !permis.includes(p))) throw new Error('Seule la personne qui a écrit cette tâche choisit qui la voit.')
         if (patch.event_id && !f.events.some(e => e.id === patch.event_id)) throw new Error('Cet événement n’est plus disponible.')
         const { visibilite, visible_par, ...reste } = patch
         Object.assign(it, reste, { title: patch.title.trim().slice(0, 80) }, visibilite !== undefined && peutReglerAcces(it, moi) ? rangerAcces(f, { visibilite, visible_par: visible_par ?? [] }, it.created_by) : {})

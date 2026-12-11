@@ -49,11 +49,11 @@ export function contentLine(s: FolderStats): string {
 
 export const membersOf = (fm: FolderMember[], rootId: string) => fm.filter((x) => x.folder_id === rootId).map((x) => x.member_id)
 
-/** « Juste toi », « Toi et Léa », « Toute la famille »… */
+/** « Juste toi », « Toi et Léa », « Toute la maison »… */
 export function whoText(ids: string[], me: string, members: Member[]): string {
   const others = ids.filter((x) => x !== me).map((id) => members.find((m) => m.id === id)?.display_name).filter((x): x is string => !!x)
   if (!others.length) return 'Juste toi'
-  if (members.length > 2 && others.length === members.length - 1) return 'Toute la famille'
+  if (members.length > 2 && others.length === members.length - 1) return 'Toute la maison'
   if (others.length === 1) return `Toi et ${others[0]}`
   if (others.length === 2) return `Toi, ${others[0]} et ${others[1]}`
   return `Toi, ${others[0]} et ${others.length - 1} autres`

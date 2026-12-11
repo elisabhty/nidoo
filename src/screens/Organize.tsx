@@ -1,4 +1,5 @@
 import { BoiteEnvies } from '../components/boiteEnvies'
+import { ChoixQui, Tetes } from '../components/choixQui'
 import { ActionModifier } from '../components/ActionModifier'
 import { peutModifierEvenement } from '../lib/droits'
 import { ListSuite, useListSuite } from '../components/listNavigation'
@@ -24,7 +25,7 @@ import { choc, select, success, tap, warn } from '../lib/haptic'
 import { bravo, confettis } from '../lib/fete'
 import { useHome } from '../lib/store'
 import { creerTimersListe } from '../lib/timersListe'
-import { annulerApresValidation, correspondAjout, doublonTache, effacerAnnulationTache, tachePourMoi, verrouillerTaches, type AnnulationTache } from '../lib/ajoutTache'
+import { annulerApresValidation, assignes, correspondAjout, doublonTache, versAssignes, effacerAnnulationTache, tachePourMoi, verrouillerTaches, type AnnulationTache } from '../lib/ajoutTache'
 import { useDemandeOrganiser, type DemandeOrganiser } from '../lib/demandes'
 import { titreCalendrier } from '../lib/calendrier'
 import type { Backend, EventKind, FamEvent, ListItem, ListKind, Member } from '../lib/types'
@@ -668,7 +669,8 @@ function Liste({ kind, actif, raccourci, onEvenement, onModifierEvenement }: { k
   }, [timers])
   const [title, setTitle] = useState('')
   const [editing, setEditing] = useState(false)
-  const [to, setTo] = useState<string | null>(null)
+  // pour qui : une ou plusieurs personnes (Elisa, 11 déc.) ; personne : toute la maison
+  const [qui, setQui] = useState<string[]>([])
   const [suggestionsOuvertes, setSuggestionsOuvertes] = useState(false)
   const tache = kind === 'tache'
   // à faire : liée à un événement de l'agenda (facultatif)
@@ -688,7 +690,7 @@ function Liste({ kind, actif, raccourci, onEvenement, onModifierEvenement }: { k
   }
   const [tacheEnEdition, setTacheEnEdition] = useState<ListItem | null>(null)
   const [editTitre, setEditTitre] = useState('')
-  const [editTo, setEditTo] = useState<string | null>(null)
+  const [editQui, setEditQui] = useState<string[]>([])
   const [editEvt, setEditEvt] = useState<string | null>(null)
   const [editAcces, setEditAcces] = useState<Acces>({ visibilite: 'famille', visible_par: [] })
   const [editionEnCours, setEditionEnCours] = useState(false)
@@ -707,7 +709,7 @@ function Liste({ kind, actif, raccourci, onEvenement, onModifierEvenement }: { k
   const [rien, setRien] = useState(0)
   const rienFin = useRef(0)
   const tuilesAvant = useRef<string[]>([])
-  const [changes, setChanges] = useState<Record<string, { done?: boolean; parti?: boolean; titre?: string; assigned_to?: string | null; event_id?: string | null; visibilite?: AccesTache; visible_par?: string[] }>>({})
+  const [changes, setChanges] = useState<Record<string, { done?: boolean; parti?: boolean; titre?: string; assigned_to?: string | null; aussi_a?: string[]; event_id?: string | null; visibilite?: AccesTache; visible_par?: string[] }>>({})
   const champ = useRef<HTMLInputElement>(null)
   const ligneVisee = useRef<HTMLButtonElement>(null)
   const dernierRaccourci = useRef<DemandeOrganiser>()
@@ -757,12 +759,13 @@ function Liste({ kind, actif, raccourci, onEvenement, onModifierEvenement }: { k
   const accesEnvoye: Acces = { visibilite: acces.visibilite, visible_par: acces.visibilite === 'selection' ? acces.visible_par.filter((id) => members.some((m) => m.id === id)) : [] }
   const aVenir = tache && peutLier ? evenementsAVenir(state.events) : []
   // Un choix conservé ne doit jamais devenir invisible si le proche ou l'événement disparaît.
-  const destinataire = members.some(m => m.id === to) ? to : null
+  const destinataires = qui.filter((id) => members.some((m) => m.id === id))
+  const destinataire = destinataires[0] ?? null
   const evenementChoisi = aVenir.some(({ e }) => e.id === pourEvt) ? pourEvt : null
   useEffect(() => {
-    if (to !== destinataire) setTo(destinataire)
+    if (destinataires.length !== qui.length) setQui(destinataires)
     if (pourEvt !== evenementChoisi) setPourEvt(evenementChoisi)
-  }, [to, destinataire, pourEvt, evenementChoisi])
+  }, [qui, destinataires, pourEvt, evenementChoisi])
   const evtDe = (id?: string | null) => (id ? state.events.find((e) => e.id === id) : undefined)
   const nomDe = (id: string) => (id === me.id ? 'toi' : members.find((m) => m.id === id)?.display_name)
   const enAttente = ajouts.filter((a) => !reels.some((i) => correspondAjout(i, a)))
@@ -788,7 +791,7 @@ function Liste({ kind, actif, raccourci, onEvenement, onModifierEvenement }: { k
       .map((i) => {
         const c = changes[i.id]
         if (!c) return i
-        return { ...i, ...(c.done !== undefined ? { done: c.done, done_by: c.done ? me.id : null } : {}), ...(c.titre ? { title: c.titre } : {}), ...(c.assigned_to !== undefined ? { assigned_to: c.assigned_to } : {}), ...(c.event_id !== undefined ? { event_id: c.event_id } : {}), ...(c.visibilite !== undefined ? { visibilite: c.visibilite, visible_par: c.visible_par ?? [] } : {}) }
+        return { ...i, ...(c.done !== undefined ? { done: c.done, done_by: c.done ? me.id : null } : {}), ...(c.titre ? { title: c.titre } : {}), ...(c.assigned_to !== undefined ? { assigned_to: c.assigned_to, aussi_a: c.aussi_a ?? [] } : {}), ...(c.event_id !== undefined ? { event_id: c.event_id } : {}), ...(c.visibilite !== undefined ? { visibilite: c.visibilite, visible_par: c.visible_par ?? [] } : {}) }
       }),
     ...enAttente,
   ]
@@ -1043,7 +1046,7 @@ function Liste({ kind, actif, raccourci, onEvenement, onModifierEvenement }: { k
       const r = state.items.find((i) => i.id === id)
       if (c.parti) return !r
       if (!r) return true
-      return (c.done === undefined || r.done === c.done) && (!c.titre || r.title === c.titre) && (c.assigned_to === undefined || (r.assigned_to ?? null) === c.assigned_to) && (c.event_id === undefined || (r.event_id ?? null) === c.event_id) && (c.visibilite === undefined || accesDe(r) === c.visibilite)
+      return (c.done === undefined || r.done === c.done) && (!c.titre || r.title === c.titre) && (c.assigned_to === undefined || ((r.assigned_to ?? null) === c.assigned_to && String(r.aussi_a ?? []) === String(c.aussi_a ?? []))) && (c.event_id === undefined || (r.event_id ?? null) === c.event_id) && (c.visibilite === undefined || accesDe(r) === c.visibilite)
     })
     if (!vus.length) return
     vus.forEach((id) => confirmes.current.delete(id))
@@ -1137,8 +1140,8 @@ function Liste({ kind, actif, raccourci, onEvenement, onModifierEvenement }: { k
     if (!texte && !tache && (dicte === 'clavier' || /;|,(?!\d)/.test(brut)) && ajouterPlusieurs(brut)) return
     // une tâche déjà là, pour la même personne, à une faute près (« Apeler le pediatre ») : pas deux fois
     if (tache && !texte) {
-      const pareille = doublonTache(todo, brut.slice(0, 80), destinataire)
-        ?? doublonTache(ajoutsRef.current, brut.slice(0, 80), destinataire)
+      const pareille = doublonTache(todo, brut.slice(0, 80), destinataires)
+        ?? doublonTache(ajoutsRef.current, brut.slice(0, 80), destinataires)
       if (pareille) {
         setTitle('')
         marquerArrivee(pareille.title)
@@ -1179,7 +1182,7 @@ function Liste({ kind, actif, raccourci, onEvenement, onModifierEvenement }: { k
     marquerArrivee(tache ? t : lireArticle(t).nom)
     const evt = tache ? evenementChoisi : null
     const accesAjout = tache && accesOk && acces.visibilite !== 'famille' ? accesEnvoye : undefined
-    const tmp = { id: `attente-${Date.now()}-${Math.random()}`, family_id: family.id, kind, title: t, done: false, done_by: null, assigned_to: tache ? destinataire : null, created_by: me.id, created_at: new Date().toISOString(), event_id: evt, ...(accesAjout ?? {}), connus: new Set(state.items.map((i) => i.id)) }
+    const tmp = { id: `attente-${Date.now()}-${Math.random()}`, family_id: family.id, kind, title: t, done: false, done_by: null, ...(tache ? versAssignes(destinataires) : { assigned_to: null }), created_by: me.id, created_at: new Date().toISOString(), event_id: evt, ...(accesAjout ?? {}), connus: new Set(state.items.map((i) => i.id)) }
     if (timers.vivant) nouvelles.current.add(tmp.id)
     // son arrivée ne se joue qu'une fois : redessinée plus tard, la ligne est déjà là
     timers.planifier(() => nouvelles.current.delete(tmp.id), 700)
@@ -1191,7 +1194,7 @@ function Liste({ kind, actif, raccourci, onEvenement, onModifierEvenement }: { k
       ouvrirGroupe(evt)
       setTacheRevelee(tmp.id)
     }
-    const pour = tache ? destinataire : null
+    const pour = tache ? destinataires : null
     void fond(
       () => api.addItem(family.id, me.id, kind, t, pour, evt, accesAjout),
       () => {
@@ -1259,7 +1262,7 @@ function Liste({ kind, actif, raccourci, onEvenement, onModifierEvenement }: { k
     tap()
     setTacheEnEdition(i)
     setEditTitre(i.title)
-    setEditTo(i.assigned_to ?? null)
+    setEditQui(assignes(i))
     setEditEvt(i.event_id ?? null)
     setEditAcces({ visibilite: accesDe(i), visible_par: i.visible_par ?? [] })
   }
@@ -1268,18 +1271,18 @@ function Liste({ kind, actif, raccourci, onEvenement, onModifierEvenement }: { k
     const i = tacheEnEdition
     if (tachesOccupees.current.has(i.id)) return
     const titre = editTitre.trim().slice(0, 80)
-    if (editTo && !members.some(m => m.id === editTo)) return toast('Ce proche n’est plus disponible.', 'err')
+    if (editQui.some((id) => !members.some((m) => m.id === id))) return toast('Ce proche n’est plus disponible.', 'err')
     if (peutLier && editEvt && !evtDe(editEvt)) return toast('Cet événement n’est plus disponible.', 'err')
     // une tâche privée ou partagée écrite par un autre : on la prend pour soi, sans la renommer ni la relier
     const auteurSeul = !peutModifierTache(i, me.id)
     const reglage = accesOk && peutReglerAcces(i, me.id) ? { visibilite: editAcces.visibilite, visible_par: editAcces.visibilite === 'selection' ? editAcces.visible_par.filter((id) => members.some((m) => m.id === id)) : [] } : null
-    const patch = { title: auteurSeul ? i.title : titre, assigned_to: editTo, ...(peutLier && !auteurSeul ? { event_id: editEvt } : {}), ...(reglage ?? {}) }
+    const patch = { title: auteurSeul ? i.title : titre, ...versAssignes(editQui), ...(peutLier && !auteurSeul ? { event_id: editEvt } : {}), ...(reglage ?? {}) }
     if (!verrouillerTaches(tachesOccupees.current, [i.id])) return
     editionVerrou.current = true
     effacerAnnulation(i.id)
     setEditionEnCours(true)
     confirmes.current.delete(i.id)
-    setChanges(c => ({ ...c, [i.id]: { ...c[i.id], titre: patch.title, assigned_to: editTo, ...(peutLier && !auteurSeul ? { event_id: editEvt } : {}), ...(reglage ?? {}) } }))
+    setChanges(c => ({ ...c, [i.id]: { ...c[i.id], titre: patch.title, assigned_to: patch.assigned_to, aussi_a: patch.aussi_a, ...(peutLier && !auteurSeul ? { event_id: editEvt } : {}), ...(reglage ?? {}) } }))
     let ok = false
     try {
       ok = await fond(() => api.updateTask(i.id, patch), () => oublier(i.id), () => oublierQuandVu(i.id))
@@ -1422,7 +1425,8 @@ function Liste({ kind, actif, raccourci, onEvenement, onModifierEvenement }: { k
   /** Une ligne de la liste : le rond à cocher, le nom, et (courses) la quantité. */
   // dansEvt : la tâche est sous l'en-tête de son événement, on ne le redit pas sur sa ligne
   const ligne = (i: ListItem, dernier: boolean, dansEvt = false) => {
-    const who = members.find((m) => m.id === i.assigned_to)
+    const who = tache ? null : members.find((m) => m.id === i.assigned_to)
+    const pourQui = tache ? assignes(i).map((id) => members.find((m) => m.id === id)).filter((m): m is Member => !!m) : []
     const attente = i.id.startsWith('attente-')
     const occupee = attente || barres.includes(i.id) || tachesOccupees.current.has(i.id) || adieux.includes(i.id) || partants.includes(i.id)
     const art = lireArticle(i.title)
@@ -1458,7 +1462,7 @@ function Liste({ kind, actif, raccourci, onEvenement, onModifierEvenement }: { k
                   )}
                 </span>
               </span>
-              {who && <Avatar m={who} size={28} />}
+              <Tetes membres={pourQui} taille={28} />
             </ZonesTache>
           ) : (
             <button ref={i.id === raccourci?.tache ? ligneVisee : undefined} onClick={(e) => basculer(i, e.currentTarget)} className={`presse-ligne flex min-w-0 flex-1 items-center gap-3 pl-4 pr-3 text-left ${evenement ? 'min-h-[44px] pb-0 pt-2' : 'min-h-[54px] py-2'} ${i.id === raccourci?.tache ? 'focus:bg-teinte-doux' : ''} ${!tache && !editing ? 'rounded-r-[16px]' : ''}`} aria-label={`Cocher ${i.title}${auteur ? `, ajouté par ${auteur.display_name}` : ''}`}>
@@ -1678,18 +1682,9 @@ function Liste({ kind, actif, raccourci, onEvenement, onModifierEvenement }: { k
           </Volet>
         )}
         {tache && (
-          <Volet ouvert={!!title.trim() || !!destinataire || !!evenementChoisi || acces.visibilite !== 'famille'} deborde={14}>
-            <p className="mb-1.5 mt-3 px-1 text-note font-bold text-brume">Pour qui ?</p>
-            <div className="no-bar -mx-3 my-[-3px] flex gap-1.5 overflow-x-auto px-3 pb-[5px] pt-[3px]" role="group" aria-label="Pour qui">
-              <button type="button" onPointerDown={garderLeClavier} onClick={() => (select(), setTo(null))} aria-pressed={destinataire === null} className={`presse cible flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-full px-3 text-sous font-semibold ${destinataire === null ? 'bg-teinte text-white' : 'bg-fond text-encre'}`}>
-                <Users size={15} strokeWidth={2.4} /> Tout le monde
-              </button>
-              {members.map((m) => (
-                <button key={m.id} type="button" onPointerDown={garderLeClavier} onClick={() => (select(), setTo(m.id))} aria-pressed={destinataire === m.id} className={`presse cible flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-full pl-1 pr-3 text-sous font-semibold ${destinataire === m.id ? 'bg-teinte text-white' : 'bg-fond text-encre'}`}>
-                  <Avatar m={m} size={28} /> <span className="whitespace-nowrap">{m.id === me.id ? 'Moi' : m.display_name}</span>
-                </button>
-              ))}
-            </div>
+          <Volet ouvert={!!title.trim() || destinataires.length > 0 || !!evenementChoisi || acces.visibilite !== 'famille'} deborde={14}>
+            <p className="mb-1.5 mt-3 px-1 text-note font-bold text-brume">Pour qui ? <span className="font-medium">· une ou plusieurs personnes</span></p>
+            <ChoixQui qui={destinataires} onChange={setQui} members={members} moi={me.id} onPointerDown={garderLeClavier} />
             {accesOk && (
               <>
                 <p className="mb-1.5 mt-3 px-1 text-note font-bold text-brume">Qui la voit ?</p>
@@ -1915,7 +1910,8 @@ function Liste({ kind, actif, raccourci, onEvenement, onModifierEvenement }: { k
           <div className={`groupe mx-4 overflow-hidden shadow-carte ${tache && filtre === 'terminees' ? 'mt-2.5' : ''}`}>
             {doneVisible.map((i, k) => {
               // courses : qui l'a mis dans le panier
-              const who = members.find((m) => m.id === (tache ? i.assigned_to : i.done_by))
+              const who = tache ? null : members.find((m) => m.id === i.done_by)
+              const pourQui = tache ? assignes(i).map((id) => members.find((m) => m.id === id)).filter((m): m is Member => !!m) : []
               return (
                 <Ligne key={i.id} partant={partants.includes(i.id)} adieu={adieux.includes(i.id)}>
                   <div data-ligne-tache={tache ? '' : undefined} className="flex items-center">
@@ -1933,7 +1929,7 @@ function Liste({ kind, actif, raccourci, onEvenement, onModifierEvenement }: { k
                         onModifier={() => ouvrirEditionTache(i)}
                       >
                         <span className="min-w-0 flex-1 text-corps text-pale line-through">{i.title}</span>
-                        {who && <span className="opacity-70"><Avatar m={who} size={26} /></span>}
+                        <span className="opacity-70"><Tetes membres={pourQui} taille={26} /></span>
                       </ZonesTache>
                       {editing && (
                         <button type="button" disabled={tachesOccupees.current.has(i.id) || adieux.includes(i.id) || partants.includes(i.id)} onClick={() => ouvrirEditionTache(i)} className="presse flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-teinte-fonce" aria-label={`Modifier ${i.title}`}><Pencil size={18} /></button>
@@ -1973,7 +1969,7 @@ function Liste({ kind, actif, raccourci, onEvenement, onModifierEvenement }: { k
             const auteurSeul = !peutModifierTache(tacheEnEdition, me.id)
             const auteurTache = members.find((m) => m.id === tacheEnEdition.created_by)
             const pourQui = auteurSeul
-              ? members.filter((m) => m.id === me.id || m.id === tacheEnEdition.created_by || m.id === tacheEnEdition.assigned_to || (tacheEnEdition.visible_par ?? []).includes(m.id))
+              ? members.filter((m) => m.id === me.id || m.id === tacheEnEdition.created_by || assignes(tacheEnEdition).includes(m.id) || (tacheEnEdition.visible_par ?? []).includes(m.id))
               : members
             return (
             <div className="space-y-4 px-4 pb-4">
@@ -1987,16 +1983,13 @@ function Liste({ kind, actif, raccourci, onEvenement, onModifierEvenement }: { k
                 <input maxLength={80} value={editTitre} onChange={e => setEditTitre(e.target.value)} disabled={editionEnCours || auteurSeul} className="mt-2 h-12 w-full rounded-2xl bg-carte px-3.5 text-corps font-medium outline-hidden ring-1 ring-trait focus:ring-2 focus:ring-teinte/40 disabled:text-brume" />
               </label>
               <div>
-                <p className="mb-2 text-note font-bold text-brume">Pour qui ?</p>
-                <div className="no-bar -mx-4 flex gap-1.5 overflow-x-auto px-4 py-1.5" role="group" aria-label="Pour qui">
-                  <button type="button" disabled={editionEnCours} onPointerDown={garderLeClavier} onClick={() => (select(), setEditTo(null))} aria-pressed={editTo === null} className={`presse flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-sous font-semibold ${editTo === null ? 'bg-teinte text-white' : 'bg-carte text-encre'}`}><Users size={16} /> Tout le monde</button>
-                  {pourQui.map(m => <button key={m.id} type="button" disabled={editionEnCours} onPointerDown={garderLeClavier} onClick={() => (select(), setEditTo(m.id))} aria-pressed={editTo === m.id} className={`presse flex min-h-11 shrink-0 items-center gap-1.5 rounded-full pl-1 pr-3 text-sous font-semibold ${editTo === m.id ? 'bg-teinte text-white' : 'bg-carte text-encre'}`}><Avatar m={m} size={28} /><span className="whitespace-nowrap">{m.id === me.id ? 'Moi' : m.display_name}</span></button>)}
-                </div>
+                <p className="mb-2 text-note font-bold text-brume">Pour qui ? <span className="font-medium">· une ou plusieurs personnes</span></p>
+                <ChoixQui qui={editQui} onChange={setEditQui} members={pourQui} moi={me.id} grand disabled={editionEnCours} onPointerDown={garderLeClavier} />
               </div>
               {accesOk && peutReglerAcces(tacheEnEdition, me.id) && (
                 <div>
                   <p className="mb-2 text-note font-bold text-brume">Qui la voit ?</p>
-                  <ChoixAcces acces={editAcces} onChange={setEditAcces} members={members} moi={me.id} pour={editTo} grand disabled={editionEnCours} onPointerDown={garderLeClavier} />
+                  <ChoixAcces acces={editAcces} onChange={setEditAcces} members={members} moi={me.id} pour={editQui[0] ?? null} grand disabled={editionEnCours} onPointerDown={garderLeClavier} />
                 </div>
               )}
               {peutLier && !auteurSeul && (
@@ -2458,3 +2451,4 @@ export default function Organize() {
     </>
   )
 }
+

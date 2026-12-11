@@ -17,10 +17,10 @@ export function suivable(e: Pick<FamEvent, 'starts_at' | 'all_day' | 'yearly' | 
   return dans > 60_000 && dans <= HEURES_MAX * 3_600_000 ? at : null
 }
 
-/** « Toute la famille », « Avec Léa », « Avec Léa et Papa », « Avec Léa, Papa et Noé » (sans moi). */
+/** « Toute la maison », « Avec Léa », « Avec Léa et Papa », « Avec Léa, Papa et Noé » (sans moi). */
 export function avecQui(e: Pick<FamEvent, 'members'>, members: Pick<Member, 'id' | 'display_name'>[], moi: string): string | null {
   const ids = e.members ?? []
-  if (!ids.length) return 'Toute la famille'
+  if (!ids.length) return 'Toute la maison'
   const noms = members.filter((m) => ids.includes(m.id) && m.id !== moi).map((m) => m.display_name)
   if (!noms.length) return null
   return `Avec ${noms.length === 1 ? noms[0] : `${noms.slice(0, -1).join(', ')} et ${noms[noms.length - 1]}`}`

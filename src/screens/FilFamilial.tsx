@@ -2304,7 +2304,7 @@ function NouvellePublication({ fichier, video: videoChoisie, brouillon, outil, d
             <Avatar m={me} size={44} />
             <div className="min-w-0 flex-1">
               <p className="truncate text-corps font-bold">{me.display_name}</p>
-              <p className="flex items-center gap-1 text-note text-brume"><UsersRound size={14} strokeWidth={2.2} aria-hidden="true" /> Toute la famille</p>
+              <p className="flex items-center gap-1 text-note text-brume"><UsersRound size={14} strokeWidth={2.2} aria-hidden="true" /> Toute la maison</p>
             </div>
           </div>
 

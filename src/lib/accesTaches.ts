@@ -7,14 +7,14 @@ import { listeDeNoms } from './cours'
 export type AccesTache = 'famille' | 'prive' | 'selection'
 export type Acces = { visibilite: AccesTache; visible_par: string[] }
 
-type T = { created_by: string | null; assigned_to: string | null; visibilite?: AccesTache | null; visible_par?: string[] | null }
+type T = { created_by: string | null; assigned_to: string | null; aussi_a?: string[] | null; visibilite?: AccesTache | null; visible_par?: string[] | null }
 
 export const accesDe = (t: T): AccesTache => t.visibilite ?? 'famille'
 
 /** Toute la maison ; sinon son auteur, la personne à qui elle est confiée, et celles qu'il a choisies. */
 export function tacheVisible(t: T, moi: string): boolean {
   const a = accesDe(t)
-  return a === 'famille' || t.created_by === moi || t.assigned_to === moi || (a === 'selection' && (t.visible_par ?? []).includes(moi))
+  return a === 'famille' || t.created_by === moi || t.assigned_to === moi || (t.aussi_a ?? []).includes(moi) || (a === 'selection' && (t.visible_par ?? []).includes(moi))
 }
 
 /** Seul son auteur règle qui la voit. */

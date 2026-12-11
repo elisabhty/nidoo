@@ -1,0 +1,65 @@
+// « Pour qui ? » d'une tâche : toute la maison, ou une ou plusieurs personnes (Elisa, 11 déc. : « pouvoir choisir
+// plusieurs personnes à assigner sur une tâche »), et leurs têtes sur la ligne. Dans Organiser et dans « À préparer ».
+import type { PointerEvent } from 'react'
+import { Check, House } from 'lucide-react'
+import { Avatar } from './ui'
+import { select } from '../lib/haptic'
+import { basculerDans } from '../lib/ajoutTache'
+import type { Member } from '../lib/types'
+
+/** Les têtes de celles à qui une tâche est confiée, l'une sur l'autre (trois au plus, sinon deux et « +n »). */
+export function Tetes({ membres, taille }: { membres: Member[]; taille: number }) {
+  if (!membres.length) return null
+  const vus = membres.slice(0, membres.length > 3 ? 2 : 3)
+  const reste = membres.length - vus.length
+  return (
+    <span className="flex shrink-0 items-center" role="img" aria-label={`Pour ${membres.map((m) => m.display_name).join(', ')}`}>
+      {vus.map((m, k) => (
+        <span key={m.id} className="relative rounded-full ring-2 ring-carte" style={{ marginLeft: k ? -taille * 0.32 : 0, zIndex: vus.length - k }}>
+          <Avatar m={m} size={taille} />
+        </span>
+      ))}
+      {reste > 0 && (
+        <span className="grid place-items-center rounded-full bg-teinte-doux text-[11px] font-bold text-teinte-fonce ring-2 ring-carte" style={{ width: taille, height: taille, marginLeft: -taille * 0.32 }}>+{reste}</span>
+      )}
+    </span>
+  )
+}
+
+/** « Pour qui ? » : toute la maison, ou une ou plusieurs personnes (Elisa, 11 déc.) ; toucher une tête la coche ou la
+ *  décoche, une petite coche le dit sur l'avatar. */
+export function ChoixQui({ qui, onChange, members, moi, grand = false, disabled = false, onPointerDown }: {
+  qui: string[]
+  onChange: (ids: string[]) => void
+  members: Member[]
+  moi: string
+  grand?: boolean
+  disabled?: boolean
+  onPointerDown?: (e: PointerEvent) => void
+}) {
+  const puce = (on: boolean) =>
+    `presse cible flex ${grand ? 'min-h-11' : 'min-h-[38px]'} shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full text-sous font-semibold transition-colors duration-150 motion-reduce:transition-none ${on ? 'bg-teinte text-white' : grand ? 'bg-carte text-encre' : 'bg-fond text-encre'}`
+  return (
+    <div className={`no-bar flex gap-1.5 overflow-x-auto ${grand ? '-mx-4 px-4 py-1.5' : '-mx-3 my-[-3px] px-3 pb-[5px] pt-[3px]'}`} role="group" aria-label="Pour qui">
+      <button type="button" disabled={disabled} onPointerDown={onPointerDown} onClick={() => (select(), onChange([]))} aria-pressed={!qui.length} className={`${puce(!qui.length)} px-3`}>
+        <House size={15} strokeWidth={2.4} aria-hidden="true" /> Toute la maison
+      </button>
+      {members.map((m) => {
+        const on = qui.includes(m.id)
+        return (
+          <button key={m.id} type="button" disabled={disabled} onPointerDown={onPointerDown} onClick={() => (select(), onChange(basculerDans(qui, m.id)))} aria-pressed={on} className={`${puce(on)} pl-1 pr-3`}>
+            <span className="relative shrink-0">
+              <Avatar m={m} size={28} />
+              {on && (
+                <span className="anim-pop absolute -bottom-0.5 -right-0.5 grid h-3.5 w-3.5 place-items-center rounded-full bg-white text-teinte" aria-hidden="true">
+                  <Check size={10} strokeWidth={3.6} />
+                </span>
+              )}
+            </span>
+            {m.id === moi ? 'Moi' : m.display_name}
+          </button>
+        )
+      })}
+    </div>
+  )
+}

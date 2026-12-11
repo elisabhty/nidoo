@@ -21,15 +21,16 @@ export function momentALaPlace<T extends { k: string }>(cartes: readonly (T | nu
  *  qu'aucune n'est pour moi : l'accueil dit seulement combien il en reste. */
 export function tacheALAccueil(items: readonly ListItem[], moi: string): { tache: ListItem; autres: number } | null {
   const aFaire = items.filter((i) => i.kind === 'tache' && !i.done)
-  const miennes = aFaire.filter((t) => t.assigned_to === moi).sort((x, y) => y.created_at.localeCompare(x.created_at))
+  const miennes = aFaire.filter((t) => t.assigned_to === moi || (t.aussi_a ?? []).includes(moi)).sort((x, y) => y.created_at.localeCompare(x.created_at))
   const tache = aFaire.length === 1 ? aFaire[0] : miennes[0]
   return tache ? { tache, autres: aFaire.length - 1 } : null
 }
 
 /** La petite ligne sous son titre : pour qui, et combien d'autres attendent. */
 export function detailTache(tache: ListItem, autres: number, moi: string, membres: readonly Pick<Member, 'id' | 'display_name'>[]): string {
-  const qui = membres.find((m) => m.id === tache.assigned_to)
-  const pour = qui ? (qui.id === moi ? 'Pour toi' : `Pour ${qui.display_name}`) : ''
+  const ids = [tache.assigned_to, ...(tache.aussi_a ?? [])].filter((x): x is string => !!x)
+  const qui = membres.find((m) => m.id === (ids.includes(moi) ? moi : ids[0]))
+  const pour = qui ? (qui.id === moi ? (ids.length > 1 ? `Pour toi et ${ids.length - 1 === 1 ? 'un autre' : ids.length - 1 + ' autres'}` : 'Pour toi') : ids.length > 1 ? `Pour ${ids.length} personnes` : `Pour ${qui.display_name}`) : ''
   if (autres <= 0) return `À faire · ${pour || 'La liste de la maison'}`
   return [pour, `${autres} autre${autres > 1 ? 's' : ''} à faire`].filter(Boolean).join(' · ')
 }

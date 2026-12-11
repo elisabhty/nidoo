@@ -87,6 +87,11 @@ function ecrireEndroits(fid: string, liste: Endroit[]) {
 }
 /** La table est absente depuis peu : on ne l'a pas redemandée. */
 const PAS_DEMANDE = 'PAS_DEMANDE'
+/** Une tâche pour une ou plusieurs personnes : la première dans assigned_to, les autres dans aussi_a. */
+const versAssignesBase = (pour: string | readonly string[] | null | undefined) => {
+  const ids = pour == null ? [] : typeof pour === 'string' ? [pour] : [...new Set(pour)]
+  return { assigned_to: ids[0] ?? null, ...(ids.length > 1 ? { aussi_a: ids.slice(1) } : {}) }
+}
 /** La base répond qu'elle ne connaît pas la table (elle n'a pas encore reçu la migration). */
 const tableAbsente = (e: { code?: string; message: string }) => /PGRST205|42P01/.test(e.code ?? '') || /schema cache|does not exist/i.test(e.message)
 const colonneAbsente = (e: { code?: string; message: string }) => /42703|PGRST204/.test(e.code ?? '') || /column .* does not exist/i.test(e.message)
@@ -1355,7 +1360,7 @@ export function createSupabaseBackend(): Backend {
 
     async addItem(fid, memberId, kind, title, assignedTo, eventId, acces) {
       check(await sb.from('list_items').insert({
-        family_id: fid, created_by: memberId, kind, title: title.trim(), assigned_to: assignedTo ?? null, ...(eventId ? { event_id: eventId } : {}),
+        family_id: fid, created_by: memberId, kind, title: title.trim(), ...versAssignesBase(assignedTo), ...(eventId ? { event_id: eventId } : {}),
         // une tâche de toute la maison s'écrit comme avant (la base sans la migration 20261211130000 l'accepte)
         ...(acces && acces.visibilite !== 'famille' ? { visibilite: acces.visibilite, visible_par: acces.visible_par } : {}),
       }))

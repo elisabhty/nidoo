@@ -18,7 +18,7 @@ test('activité en direct : seulement un rendez-vous avec une heure, dans les 8 
 
 test('avec qui, et qui est concerné', () => {
   const membres = [{ id: 'moi', display_name: 'Ely' }, { id: 'lea', display_name: 'Léa' }, { id: 'papa', display_name: 'Papa' }, { id: 'noe', display_name: 'Noé' }]
-  assert.equal(avecQui({ members: [] }, membres, 'moi'), 'Toute la famille')
+  assert.equal(avecQui({ members: [] }, membres, 'moi'), 'Toute la maison')
   assert.equal(avecQui({ members: ['moi', 'lea'] }, membres, 'moi'), 'Avec Léa')
   assert.equal(avecQui({ members: ['lea', 'papa', 'noe'] }, membres, 'moi'), 'Avec Léa, Papa et Noé')
   assert.equal(avecQui({ members: ['moi'] }, membres, 'moi'), null)

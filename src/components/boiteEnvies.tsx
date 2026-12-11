@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { CalendarPlus, Check, ChevronDown, ClipboardPaste, Dices, Heart, Link, MapPin, MoreHorizontal, Navigation, Pencil, Play, Plus, Sparkles, Trash2 } from 'lucide-react'
+import { CalendarPlus, Check, ChevronDown, ClipboardPaste, Dices, Gift, Heart, Link, MapPin, MoreHorizontal, Navigation, Pencil, Play, Plus, Sparkles, Ticket, Trash2, UtensilsCrossed, type LucideIcon } from 'lucide-react'
 import { Art, Avatar, Btn, Segments, Sheet } from './ui'
 import { ListesEnvies } from './Envies'
 import { EventSheet } from './sheets'
@@ -75,15 +75,17 @@ export function BoiteEnvies({ ouvrirAjout, fermerAjout }: { ouvrirAjout: boolean
   }
   return (
     <div>
-      <div className="mx-4 mb-2 mt-1">
-        <Segments value={univers} onChange={choisirUnivers} options={(['cadeau', 'resto', 'lieu'] as const).map((k) => ({ key: k, label: UNIVERS[k].label }))} />
-        <button type="button" onClick={() => { tap(); setColler(true) }} className="presse mt-3 flex min-h-12 w-full items-center gap-3 rounded-groupe bg-carte px-3 text-left shadow-carte">
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-teinte-doux text-teinte-fonce"><Link size={17} strokeWidth={2.4} /></span>
-          <span className="min-w-0 flex-1">
-            <span className="block text-sous font-bold">Coller un lien</span>
-            <span className="line-clamp-2 block text-note text-brume">Une vidéo TikTok, Instagram, un site : je range tout seul</span>
+      {/* les trois univers (Elisa, 11 déc. : « les onglets les plus horribles, c'est fouillis ») : plus une deuxième
+          rangée de pastilles sous celle d'Organiser, mais des onglets en texte, soulignés, d'un autre niveau ; puis un
+          champ où coller un lien, qui se lit comme un champ */}
+      <div className="mx-4 mb-1 mt-1">
+        <OngletsUnivers value={univers} onChange={choisirUnivers} />
+        <button type="button" onClick={() => { tap(); setColler(true) }} className="presse mt-3.5 flex min-h-12 w-full items-center gap-2.5 rounded-full bg-carte pl-4 pr-1.5 text-left shadow-carte">
+          <Link size={18} strokeWidth={2.2} className="shrink-0 text-brume" aria-hidden="true" />
+          <span className="min-w-0 flex-1 truncate text-sous text-brume">Colle un lien TikTok, Insta…</span>
+          <span className="flex min-h-9 shrink-0 items-center gap-1 rounded-full bg-teinte-doux px-3 text-note font-bold text-teinte-fonce">
+            <Sparkles size={14} strokeWidth={2.4} aria-hidden="true" /> Ranger
           </span>
-          <Sparkles size={17} className="shrink-0 text-teinte" aria-hidden="true" />
         </button>
       </div>
       {univers === 'cadeau' ? (
@@ -133,7 +135,6 @@ export function useEnviesLieux() {
 }
 
 function ListeLieux({ genre, ouvrirAjout, fermerAjout }: { genre: GenreLieu; ouvrirAjout: boolean; fermerAjout: () => void }) {
-  const u = UNIVERS[genre]
   const { liste, setListe, erreur, recharger } = useEnviesLieux()
   const [ajout, setAjout] = useState<'main' | 'lien' | null>(null)
   const [faitsOuverts, setFaitsOuverts] = useState(false)
@@ -151,20 +152,17 @@ function ListeLieux({ genre, ouvrirAjout, fermerAjout }: { genre: GenreLieu; ouv
 
   return (
     <div className="mx-4 pb-5">
-      <div className="agenda-entre relative mt-2 flex min-h-[104px] items-center overflow-hidden rounded-groupe px-4 py-4" style={{ background: u.fond, color: u.encre }}>
-        <div className="min-w-0 flex-1">
-          <h2 className="font-rond text-titre2 font-extrabold">{genre === 'resto' ? 'Restos à tester' : 'Sorties à faire'}</h2>
-          <p className="mt-1 text-sous font-semibold">{liste ? (aFaire.length === 0 ? 'Pour toute la famille' : `${aFaire.length} ${genre === 'resto' ? (aFaire.length > 1 ? 'adresses à essayer' : 'adresse à essayer') : aFaire.length > 1 ? 'idées de sortie' : 'idée de sortie'}`) : ' '}</p>
-        </div>
-        <Art name={u.art} size={80} className="anim-pop shrink-0" />
+      <div className="mb-1 mt-5 px-1">
+        <h3 className="font-rond text-titre2">{genre === 'resto' ? 'Restos à tester' : 'Sorties à faire'}</h3>
+        <p className="mt-0.5 text-note text-brume">{liste ? (aFaire.length === 0 ? 'Pour toute la maison' : `${aFaire.length} ${genre === 'resto' ? (aFaire.length > 1 ? 'adresses à essayer' : 'adresse à essayer') : aFaire.length > 1 ? 'idées de sortie' : 'idée de sortie'}`) : '\u00a0'}</p>
       </div>
       {aFaire.length >= 2 && <Roulette genre={genre} lieux={aFaire} />}
       {erreur && <div className="groupe mt-3 p-4 text-sous text-brume" role="alert">Impossible de charger la liste.<button className="ml-2 font-bold text-teinte" onClick={() => void recharger()}>Réessayer</button></div>}
       {!liste && !erreur && <div role="status" aria-label="Chargement" className="mt-3 space-y-2">{[0, 1].map((n) => <div key={n} className="groupe flex items-center gap-3 p-3 shadow-carte" aria-hidden="true"><div className="h-[76px] w-[76px] shrink-0 animate-pulse rounded-2xl bg-teinte-doux motion-reduce:animate-none" /><div className="flex-1 space-y-3"><div className="h-4 w-3/4 animate-pulse rounded-full bg-teinte-doux motion-reduce:animate-none" /><div className="h-3 w-1/3 animate-pulse rounded-full bg-doux motion-reduce:animate-none" /></div></div>)}</div>}
       {liste && aFaire.length === 0 && (
         <div className="groupe mt-3 flex flex-col items-center px-6 py-6 text-center shadow-carte">
-          <Art name={u.art} size={66} className="anim-pop" />
-          <h4 className="mt-2 font-rond text-titre2">{genre === 'resto' ? 'Aucun resto à tester' : 'Aucune sortie prévue'}</h4>
+          <IconeUnivers genre={genre} taille={56} />
+          <h4 className="mt-3 font-rond text-titre3">{genre === 'resto' ? 'Aucun resto à tester' : 'Aucune sortie prévue'}</h4>
           <p className="mt-1 text-sous text-brume">{genre === 'resto' ? 'Un resto vu sur TikTok ? Colle le lien : je trouve son nom et son adresse.' : 'Un musée, une balade, une expo vus passer ? Colle le lien, je range.'}</p>
           <div className="mt-4 flex w-full flex-col gap-2">
             <Btn onClick={() => setAjout('lien')}><ClipboardPaste size={18} /> Coller un lien</Btn>
@@ -183,7 +181,7 @@ function ListeLieux({ genre, ouvrirAjout, fermerAjout }: { genre: GenreLieu; ouv
           {faitsOuverts && <div className="mt-1 space-y-2">{faits.map((x, i) => <CarteLieu key={x.id} lieu={x} index={i} setListe={setListe} recharger={recharger} />)}</div>}
         </div>
       )}
-      <p className="mt-4 text-center text-note text-brume">Toute la famille voit et complète cette liste.</p>
+      <p className="mt-4 text-center text-note text-brume">Toute la maison voit et complète cette liste.</p>
       {ajout && <GarderEnvieSheet genre={genre} avecLien={ajout === 'lien'} onClose={() => setAjout(null)} onGarde={() => { setAjout(null); void recharger() }} />}
     </div>
   )
@@ -193,7 +191,6 @@ function CarteLieu({ lieu: x, index: i, setListe, recharger }: { lieu: EnvieLieu
   const { state, api, toast } = useHome()
   const fid = state.family.id
   const moi = state.me.id
-  const u = UNIVERS[x.genre]
   const [edition, setEdition] = useState(false)
   const [planifier, setPlanifier] = useState(false)
   const [verdict, setVerdict] = useState(false)
@@ -230,8 +227,8 @@ function CarteLieu({ lieu: x, index: i, setListe, recharger }: { lieu: EnvieLieu
   return (
     <article className={`groupe agenda-entre p-3 shadow-carte ${x.fait_at ? 'opacity-90' : ''}`} style={{ animationDelay: Math.min(i * 40, 220) + 'ms' }}>
       <div className="flex items-start gap-3">
-        <div className="flex h-[76px] w-[76px] shrink-0 items-center justify-center overflow-hidden rounded-2xl" style={{ background: u.fond }}>
-          {x.photo ? <img src={x.photo} alt="" className="h-full w-full object-cover" loading="lazy" /> : <Art name={u.art} size={52} />}
+        <div className="flex h-[76px] w-[76px] shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-doux">
+          {x.photo ? <img src={x.photo} alt="" className="h-full w-full object-cover" loading="lazy" /> : <IconeUnivers genre={x.genre} taille={44} nu />}
         </div>
         <div className="min-w-0 flex-1">
           <p className={`line-clamp-2 wrap-break-word text-sous font-semibold leading-snug ${x.fait_at ? 'text-brume' : ''}`}>{x.titre}</p>
@@ -324,7 +321,6 @@ function Roulette({ genre, lieux }: { genre: GenreLieu; lieux: EnvieLieu[] }) {
       setTirage(lieux[n % lieux.length])
     }, 70 + n * 6)
   }
-  const u = UNIVERS[genre]
   return (
     <section className="groupe mt-3 p-3 shadow-carte" aria-label={genre === 'resto' ? 'On mange où ?' : 'Une sortie au hasard'}>
       <div className="flex items-center gap-3">
@@ -337,12 +333,12 @@ function Roulette({ genre, lieux }: { genre: GenreLieu; lieux: EnvieLieu[] }) {
         </button>
       </div>
       {tirage && (
-        <div className="mt-3 rounded-2xl p-2.5" style={{ background: u.fond }} aria-live="polite">
+        <div className="mt-3 rounded-2xl bg-teinte-doux p-2.5" aria-live="polite">
           <div className="flex items-center gap-3">
             <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-white/60">
-              {tirage.photo ? <img src={tirage.photo} alt="" className="h-full w-full object-cover" /> : <Art name={u.art} size={40} />}
+              {tirage.photo ? <img src={tirage.photo} alt="" className="h-full w-full object-cover" /> : <IconeUnivers genre={genre} taille={40} nu />}
             </div>
-            <div className="min-w-0 flex-1" style={{ color: u.encre }}>
+            <div className="min-w-0 flex-1 text-teinte-fonce">
               {!tourne && <p className="text-note font-bold uppercase tracking-wide opacity-80">Le hasard a choisi</p>}
               <p className="truncate text-sous font-extrabold">{tirage.titre}</p>
               {tirage.adresse && <p className="truncate text-note opacity-80">{tirage.adresse}</p>}
@@ -468,7 +464,6 @@ function ModifierLieuSheet({ lieu, onClose, onFini }: { lieu: EnvieLieu; onClose
 /** La fiche d'une envie touchée sur la Carte : où c'est, y aller, la vidéo. */
 export function FicheEnvieSheet({ lieu, onClose }: { lieu: EnvieLieu; onClose: () => void }) {
   const { state } = useHome()
-  const u = UNIVERS[lieu.genre]
   const lien = lienEnvie(lieu.lien)
   const qui = state.members.find((m) => m.id === lieu.added_by) ?? (state.me.id === lieu.added_by ? state.me : null)
   const v = VERDICTS.find((y) => y.cle === lieu.verdict)
@@ -476,8 +471,8 @@ export function FicheEnvieSheet({ lieu, onClose }: { lieu: EnvieLieu; onClose: (
     <Sheet title={lieu.genre === 'resto' ? 'Resto à tester' : 'Sortie à faire'} onClose={onClose}>
       <div className="space-y-4 px-4 pb-5">
         <div className="flex items-start gap-3">
-          <div className="flex h-[72px] w-[72px] shrink-0 items-center justify-center overflow-hidden rounded-2xl" style={{ background: u.fond }}>
-            {lieu.photo ? <img src={lieu.photo} alt="" className="h-full w-full object-cover" /> : <Art name={u.art} size={50} />}
+          <div className="flex h-[72px] w-[72px] shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-doux">
+            {lieu.photo ? <img src={lieu.photo} alt="" className="h-full w-full object-cover" /> : <IconeUnivers genre={lieu.genre} taille={44} nu />}
           </div>
           <div className="min-w-0 flex-1">
             <p className="text-corps font-bold">{lieu.titre}</p>
@@ -704,7 +699,7 @@ export function GarderEnvieSheet({ lien: lienInitial = '', genre: genreInitial, 
                   <li key={i}>
                     <button type="button" role="checkbox" aria-checked={r.coche} onClick={() => { select(); setReperes((l) => l.map((y, j) => (j === i ? { ...y, coche: !y.coche } : y))) }} className={`presse flex min-h-12 w-full items-center gap-2.5 rounded-xl px-2.5 text-left ${r.coche ? 'bg-carte shadow-xs' : 'bg-carte/50 opacity-60'}`}>
                       <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full ${r.coche ? 'bg-teinte text-white' : 'border border-trait bg-carte'}`} aria-hidden="true">{r.coche && <Check size={14} strokeWidth={3} />}</span>
-                      <Art name={UNIVERS[r.genre].art} size={26} className="shrink-0" />
+                      <IconeUnivers genre={r.genre} taille={28} />
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-sous font-semibold">{r.titre}</span>
                         {r.adresse && <span className="block truncate text-note text-brume">{r.adresse}</span>}
@@ -723,8 +718,8 @@ export function GarderEnvieSheet({ lien: lienInitial = '', genre: genreInitial, 
                 <p className="text-sous font-semibold">On le range dans…</p>
                 <div className="mt-2 grid grid-cols-3 gap-2" role="radiogroup" aria-label="Univers">
                   {(['resto', 'lieu', 'cadeau'] as const).map((k) => (
-                    <button key={k} type="button" role="radio" aria-checked={univers === k} onClick={() => { tap(); setUnivers(k) }} className={`presse flex flex-col items-center gap-1 rounded-2xl px-1 py-2.5 text-note font-bold transition-shadow motion-reduce:transition-none ${univers === k ? 'ring-2 ring-teinte' : 'ring-1 ring-black/5'}`} style={{ background: UNIVERS[k].fond, color: UNIVERS[k].encre }}>
-                      <Art name={UNIVERS[k].art} size={38} />
+                    <button key={k} type="button" role="radio" aria-checked={univers === k} onClick={() => { tap(); setUnivers(k) }} className={`presse flex flex-col items-center gap-1.5 rounded-2xl px-1 py-3 text-note font-bold transition-[box-shadow,background-color] motion-reduce:transition-none ${univers === k ? 'bg-teinte-doux text-teinte-fonce ring-2 ring-teinte' : 'bg-carte text-encre ring-1 ring-trait'}`}>
+                      <IconeUnivers genre={k} taille={36} />
                       {UNIVERS[k].court}
                     </button>
                   ))}
@@ -760,5 +755,52 @@ export function GarderEnvieSheet({ lien: lienInitial = '', genre: genreInitial, 
       </form>
     </Sheet>,
     document.body,
+  )
+}
+
+const ICONES: Record<Univers, LucideIcon> = { cadeau: Gift, resto: UtensilsCrossed, lieu: Ticket }
+
+/** L'icône d'un univers, au trait (Elisa, 11 déc. : les objets en pâte « font cheap ») : dans un rond violet pâle, ou
+ *  nue (sur une vignette). */
+export function IconeUnivers({ genre, taille, nu }: { genre: Univers; taille: number; nu?: boolean }) {
+  const I = ICONES[genre]
+  if (nu) return <I size={Math.round(taille * 0.5)} strokeWidth={1.8} className="text-brume" aria-hidden="true" />
+  return (
+    <span className="grid shrink-0 place-items-center rounded-full bg-teinte-doux text-teinte-fonce" style={{ width: taille, height: taille }} aria-hidden="true">
+      <I size={Math.round(taille * 0.46)} strokeWidth={2} />
+    </span>
+  )
+}
+
+/** Cadeaux, Restos, Sorties : des onglets en texte, soulignés par un trait violet qui glisse. */
+function OngletsUnivers({ value, onChange }: { value: Univers; onChange: (u: Univers) => void }) {
+  const cles = ['cadeau', 'resto', 'lieu'] as const
+  const i = cles.indexOf(value)
+  return (
+    <div className="relative flex border-b border-trait" role="tablist" aria-label="Envies">
+      {cles.map((k) => {
+        const I = ICONES[k]
+        const on = k === value
+        return (
+          <button
+            key={k}
+            type="button"
+            role="tab"
+            aria-selected={on}
+            onClick={() => !on && onChange(k)}
+            className={`presse flex min-h-12 flex-1 items-center justify-center gap-1.5 text-sous transition-colors duration-200 motion-reduce:transition-none ${on ? 'font-bold text-encre' : 'font-medium text-brume'}`}
+          >
+            <I size={17} strokeWidth={on ? 2.4 : 2} className={on ? 'text-teinte' : ''} aria-hidden="true" /> {UNIVERS[k].label}
+          </button>
+        )
+      })}
+      <span
+        aria-hidden="true"
+        className="absolute -bottom-px left-0 h-[3px] w-1/3 rounded-full transition-transform duration-300 motion-reduce:transition-none"
+        style={{ translate: `${i * 100}% 0`, transitionTimingFunction: 'var(--ressort)', transitionProperty: 'translate' }}
+      >
+        <span className="mx-auto block h-full w-14 rounded-full bg-teinte" />
+      </span>
+    </div>
   )
 }

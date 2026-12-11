@@ -69,7 +69,7 @@ export function homeStories(state: Sources, meId: string, next: NextEvent, now =
         detail:
           (next.e.lieu ? (endroitNomme(nomDuLieu(next.e.lieu), state.endroits ?? [])?.nom ?? lieuUneLigne(next.e.lieu)) : '') ||
           (avec.length ? (avec.length > 2 ? `Avec ${avec.slice(0, 2).join(', ')} et ${avec.length - 2} autre${avec.length > 3 ? 's' : ''}` : `Avec ${avec.join(' et ')}`) : '') ||
-          (next.e.kind === 'anniversaire' ? 'Pense à lui faire une surprise' : next.e.all_day ? 'Toute la journée, toute la famille' : 'Toute la famille'),
+          (next.e.kind === 'anniversaire' ? 'Pense à lui faire une surprise' : next.e.all_day ? 'Toute la journée, toute la maison' : 'Toute la maison'),
         target: 'organiser',
         event: next.e,
         at: next.at,

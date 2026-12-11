@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Check, ChevronRight, ExternalLink, Gift, Heart, Link, Plus, Trash2, X } from 'lucide-react'
-import { Art, Avatar, Btn, Sheet } from './ui'
+import { Check, ChevronDown, ChevronRight, ExternalLink, Gift, Heart, Link, Plus, Trash2, X } from 'lucide-react'
+import { Avatar, Btn, choisir, Sheet } from './ui'
 import { useHome } from '../lib/store'
 import { OCCASIONS, labelOccasion, lienEnvie, cleLienEnvie, titreDepuisLienEnvie, formaterPrixEnvie, occasionPersonnalisee, prochainNoel, type Envie, type Envies, type NouvelleEnvie } from '../lib/envies'
 import { anniversaireDe } from '../lib/naissance'
@@ -70,42 +70,42 @@ export function ListesEnvies({ ouvrirAjout, fermerAjout }: { ouvrirAjout: boolea
     } finally { if (current.current) setBusy(false) }
   }
   const customs = [...new Set([...(data?.wishes.map(w => w.occasion).filter(o => o.startsWith('autre:')) ?? []), ...extra])]
-  const theme = OCCASIONS.find(o => o.key === occasion) ?? { key: occasion, label: labelOccasion(occasion), art: 'picto-cadeau', color: '#FCEFD9', ink: '#855B29' }
   const birthday = anniversaireDe(owner, state.events)
   const date = occasion === 'noel' ? prochainNoel() : occasion === 'anniversaire' && birthday ? nextOccurrence(birthday) : null
   const days = date ? joursAvantDate(date) : null
   const wishes = (data?.wishes ?? []).filter(w => w.owner_id === owner.id && w.occasion === occasion).sort((a,b) => Number(a.received)-Number(b.received) || Number(b.favorite)-Number(a.favorite) || b.created_at.localeCompare(a.created_at))
   const selectOwner = (id: string) => { tap(); setOwnerId(id) }
-  const selectOccasion = (id: string) => { tap(); setOccasion(id) }
+  const occasions = [...OCCASIONS.map(o => o.key as string), ...customs]
+  const choisirOccasion = async () => {
+    tap()
+    const i = await choisir({ title: 'Quelle occasion ?', actions: [...occasions.map(o => ({ label: (o === occasion ? '✓ ' : '') + labelOccasion(o) })), { label: 'Nouvelle occasion…' }] })
+    if (i < 0) return
+    if (i === occasions.length) { setCustomTitle(''); setCustom(true) } else setOccasion(occasions[i])
+  }
   const title = owner.id === me ? 'Ma wishlist' : 'La wishlist de ' + owner.display_name
   return <div className="mx-4 pb-5">
-    <div className="nidoo-pills no-bar -mx-1 flex gap-2 overflow-x-auto px-1 pb-2 pt-1" aria-label="Occasions">
-      {[...OCCASIONS.map(o => o.key), ...customs].map(o => <button key={o} aria-pressed={occasion === o} onClick={() => selectOccasion(o)} className={`presse min-h-11 shrink-0 whitespace-nowrap rounded-full px-3 text-note font-semibold ${occasion === o ? 'bg-teinte text-white' : 'bg-carte text-encre shadow-carte'}`}>{labelOccasion(o)}</button>)}
-      <button aria-label="Créer une occasion" onClick={() => { setCustomTitle(''); setCustom(true) }} className="presse flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-carte text-teinte shadow-carte"><Plus size={18}/></button>
-    </div>
-    <div key={occasion} className="agenda-entre relative mt-1 flex min-h-[112px] items-center overflow-hidden rounded-groupe px-4 py-4" style={{ background: theme.color, color: theme.ink }}>
-      <div className="min-w-0 flex-1">
-        <h2 className="font-rond text-titre2 font-extrabold">{occasion === 'noel' ? 'Sous le sapin' : occasion === 'anniversaire' ? 'Jour de fête' : theme.label}</h2>
-        {date && <p className="mt-1 text-sous font-semibold tabular-nums">{date.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}{days !== null && days >= 0 ? (days === 0 ? ' · C’est aujourd’hui !' : ' · J-' + days) : ''}</p>}
-        {!date && <p className="mt-1 text-sous">{occasion === 'anniversaire' ? 'La date vient de l’agenda familial' : 'Des idées cadeaux à partager'}</p>}
-      </div>
-      <Art name={theme.art} size={84} className="anim-pop shrink-0"/>
-    </div>
-    <div className="no-bar -mx-1 mt-4 flex gap-3 overflow-x-auto px-1 py-1" aria-label="Membres de la famille">
+    {/* (Elisa, 11 déc. : « fouillis », « les couleurs, j'aime pas ») : plus de rangée de pastilles ni de bandeau coloré.
+        D'abord pour qui, puis le titre de la liste, et l'occasion dans un petit menu à côté */}
+    <div className="no-bar -mx-1 mt-4 flex gap-3 overflow-x-auto px-1 py-1" aria-label="La wishlist de">
       {[state.me, ...state.members.filter(m => m.id !== me)].map(m => <button key={m.id} onClick={() => selectOwner(m.id)} aria-pressed={owner.id === m.id} className="presse flex w-[62px] shrink-0 flex-col items-center gap-1">
-        <span className={`rounded-full p-0.5 ${owner.id === m.id ? 'ring-2 ring-teinte' : 'ring-1 ring-transparent'}`}><Avatar m={m} size={44}/></span>
+        <span className={`rounded-full p-0.5 transition-shadow duration-200 ${owner.id === m.id ? 'ring-2 ring-teinte' : 'ring-1 ring-transparent'}`}><Avatar m={m} size={44}/></span>
         <span className={`max-w-full truncate text-note ${owner.id === m.id ? 'font-bold text-teinte-fonce' : 'text-brume'}`}>{m.id === me ? 'Moi' : m.display_name}</span>
       </button>)}
     </div>
-    <div className="mb-2 mt-5 flex items-center justify-between gap-2">
-      <h3 className="font-rond text-titre2">{title}</h3>
-      <span className="shrink-0 text-legende font-medium tabular-nums text-brume">{data ? wishes.length + (wishes.length > 1 ? ' idées' : ' idée') : ''}</span>
+    <div className="mb-2.5 mt-4 flex items-end justify-between gap-3 px-1">
+      <div className="min-w-0">
+        <h3 className="truncate font-rond text-titre2">{title}</h3>
+        <p className="mt-0.5 text-note tabular-nums text-brume">{data ? (wishes.length ? wishes.length + (wishes.length > 1 ? ' idées' : ' idée') : 'Aucune idée') : '\u00a0'}{date && days !== null && days >= 0 ? ` · ${days === 0 ? 'c’est aujourd’hui !' : days === 1 ? 'demain' : 'dans ' + days + ' jours'}` : ''}</p>
+      </div>
+      <button type="button" onClick={() => void choisirOccasion()} aria-label={`Occasion : ${labelOccasion(occasion)}. Changer`} className="presse flex min-h-10 max-w-[48%] shrink-0 items-center gap-1 rounded-full bg-teinte-doux pl-3.5 pr-2.5 text-note font-bold text-teinte-fonce">
+        <span className="truncate">{labelOccasion(occasion)}</span><ChevronDown size={16} strokeWidth={2.6} className="shrink-0" aria-hidden="true"/>
+      </button>
     </div>
     {error && <div className="groupe p-4 text-sous text-brume" role="alert">Impossible de charger la wishlist.<button className="ml-2 font-bold text-teinte" onClick={() => void reload()}>Réessayer</button></div>}
     {!data && !error && <div role="status" aria-label="Chargement de la wishlist" className="space-y-2">{[0,1].map(n=><div key={n} className="groupe flex items-center gap-3 p-4 shadow-carte" aria-hidden="true"><div className="h-[66px] w-[66px] shrink-0 animate-pulse rounded-2xl bg-teinte-doux motion-reduce:animate-none"/><div className="flex-1 space-y-3"><div className="h-4 w-3/4 animate-pulse rounded-full bg-teinte-doux motion-reduce:animate-none"/><div className="h-3 w-1/3 animate-pulse rounded-full bg-doux motion-reduce:animate-none"/></div></div>)}</div>}
     {data && wishes.length === 0 && <div className="groupe flex flex-col items-center px-6 py-6 text-center shadow-carte">
-      <Art name="picto-cadeau" size={70} className="anim-pop"/>
-      <h4 className="mt-2 font-rond text-titre2">Rien dans la wishlist pour l’instant</h4>
+      <span className="grid h-14 w-14 place-items-center rounded-full bg-teinte-doux text-teinte-fonce" aria-hidden="true"><Gift size={26} strokeWidth={2}/></span>
+      <h4 className="mt-3 font-rond text-titre3">Rien dans la wishlist pour l’instant</h4>
       <p className="mt-1 text-sous text-brume">{editable ? 'Une petite idée suffit pour commencer.' : 'Les prochaines idées apparaîtront ici.'}</p>
       {editable && <Btn className="mt-4" onClick={() => setAdding(true)}><Plus size={18}/> Commencer ma wishlist</Btn>}
     </div>}
@@ -176,7 +176,7 @@ function VignetteEnvie({ photo }: { photo: string | null }) {
   const [etat, setEtat] = useState<'charge'|'pret'|'echec'>('charge')
   useEffect(() => setEtat('charge'), [source])
   return <div className="relative flex h-[66px] w-[66px] shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-doux">
-    {!source || etat === 'echec' ? <Art name="picto-cadeau" size={44}/> : <>
+    {!source || etat === 'echec' ? <Gift size={24} strokeWidth={1.8} className="text-brume" aria-hidden="true"/> : <>
       {etat === 'charge' && <span className="absolute inset-0 animate-pulse bg-teinte-doux motion-reduce:animate-none" aria-hidden="true"/>}
       <img src={source} alt="" className={`absolute inset-0 h-full w-full object-contain p-1 transition-opacity duration-200 motion-reduce:transition-none ${etat==='pret'?'opacity-100':'opacity-0'}`} ref={(el)=>{if(el?.complete&&el.naturalWidth)setEtat('pret')}} onLoad={()=>setEtat('pret')} onError={()=>setEtat('echec')}/>
     </>}
@@ -340,7 +340,7 @@ function EnvieSheet({ initial, ownerId, occasion, autresOccasions, wishes, busy,
         {url && apercu !== null && <a ref={carteLien} key={url} href={url} target="_blank" rel="noopener noreferrer" aria-label={`Ouvrir ${apercu?.titre || hoteDe(url)}`} className="presse anim-fondu mt-2 flex min-h-[72px] items-center gap-3 rounded-2xl bg-carte p-2 pr-3 ring-1 ring-trait">
           <span className="relative grid h-14 w-14 shrink-0 place-items-center overflow-hidden rounded-xl bg-doux">
             {apercu === undefined ? <span className="absolute inset-0 animate-pulse bg-teinte-doux motion-reduce:animate-none" aria-hidden="true"/>
-              : <Art name="picto-cadeau" size={38}/>}
+              : <Gift size={22} strokeWidth={1.8} className="text-brume" aria-hidden="true"/>}
           </span>
           <span className="min-w-0 flex-1">
             {apercu === undefined ? <span className="block space-y-2" aria-hidden="true"><span className="block h-3.5 w-4/5 animate-pulse rounded-full bg-teinte-doux motion-reduce:animate-none"/><span className="block h-3 w-1/3 animate-pulse rounded-full bg-teinte-doux motion-reduce:animate-none"/></span>
