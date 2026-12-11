@@ -327,7 +327,7 @@ function EnvieSheet({ initial, ownerId, occasion, autresOccasions, wishes, busy,
       setError(''); onSave({owner_id:ownerId,occasion:destination,title:title.trim(),price:montant,link:url,photo:photoBroken?null:photo,favorite})
     }}>
       <label className="flex items-center justify-between gap-2 rounded-2xl bg-teinte-doux px-3 py-2 text-sous font-semibold text-teinte-fonce">Ajouter à
-        {initial ? <span>{labelOccasion(destination)}</span> : <select value={destination} onChange={e => setDestination(e.target.value)} className="max-w-[65%] rounded-lg bg-carte px-2 py-1 text-sous font-bold">{[...OCCASIONS.map(o => o.key), ...autresOccasions].map(o => <option key={o} value={o}>{labelOccasion(o)}</option>)}</select>}
+        {initial ? <span>{labelOccasion(destination)}</span> : <select value={destination} onChange={e => setDestination(e.target.value)} className="max-w-[65%] rounded-lg bg-carte px-2 py-1 text-appel font-bold">{[...OCCASIONS.map(o => o.key), ...autresOccasions].map(o => <option key={o} value={o}>{labelOccasion(o)}</option>)}</select>}
       </label>
       <div>
         <label htmlFor="envie-lien" className="block text-sous font-semibold">Lien du cadeau <span className="font-normal text-brume">(facultatif)</span></label>

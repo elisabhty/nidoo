@@ -27,7 +27,8 @@ export function garderClavierSurLesChoix(): () => void {
     const champ = document.activeElement
     if (!(champ instanceof HTMLElement) || !champ.matches('input, textarea')) return
     const t = e.target as Element | null
-    if (t?.closest?.('button[aria-pressed], [role="switch"], [role="tab"], [data-garde-clavier]')) e.preventDefault()
+    // les choix en « radio » aussi (« Qui la voit ? », la zone des vacances…) : ce sont des puces comme les autres
+    if (t?.closest?.('button[aria-pressed], [role="radio"], [role="switch"], [role="tab"], [data-garde-clavier]')) e.preventDefault()
   }
   document.addEventListener('pointerdown', garder, true)
   document.addEventListener('mousedown', garder, true)

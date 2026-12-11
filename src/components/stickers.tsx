@@ -314,7 +314,7 @@ export function StickerTray({ onPick, onClose, start, hauteurGrille = 200 }: { o
         <div className="mt-2 rounded-[16px] bg-fond p-2">
           <div className="flex items-center gap-2">
             <input
-              className="champ !h-10 min-w-0 flex-1 !rounded-full !bg-carte !px-3.5 !text-sous"
+              className="champ !h-10 min-w-0 flex-1 !rounded-full !bg-carte !px-3.5 !text-appel"
               placeholder="Écris ton mot…"
               maxLength={MAX_MOT}
               value={mot}

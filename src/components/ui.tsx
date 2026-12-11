@@ -354,8 +354,39 @@ export function Page({ title, back = 'Retour', onClose, trailing, children, scro
  *  première restait claire au-dessus du voile (Elisa, 4 déc. : « regarde la barre en haut »). */
 const CadreDesFeuilles = createContext<(() => HTMLElement | null) | null>(null)
 
+/** Où poser une feuille qui serait sinon dans une zone qui défile (la liste d'un écran) : posée dedans, elle défile
+ *  avec elle et s'ouvre en partie hors de l'écran dès qu'on est descendu (« Commencer ma wishlist », 11 déc.), et la
+ *  liste reste libre de défiler dessous. On la pose alors sur le premier cadre au-dessus de la zone qui ne défile pas
+ *  (l'écran). Ailleurs (une page ouverte par-dessus l'écran, une fenêtre), elle reste où elle est. */
+function cadreHorsDefilement(ancre: HTMLElement | null): HTMLElement | null {
+  const defile = (el: HTMLElement) => /(auto|scroll)/.test(getComputedStyle(el).overflowY) || el.classList.contains('nidoo-scroll-verrouille')
+  let bloc = ancre?.parentElement ?? null
+  while (bloc && bloc !== document.body && getComputedStyle(bloc).position === 'static') bloc = bloc.parentElement
+  if (!bloc || bloc === document.body || !defile(bloc)) return null
+  let cadre = bloc.parentElement
+  while (cadre && cadre !== document.body && (getComputedStyle(cadre).position === 'static' || defile(cadre))) cadre = cadre.parentElement
+  return cadre && cadre !== document.body ? cadre : null
+}
+
+type ProprietesFeuille = Omit<Parameters<typeof FeuilleIci>[0], 'hors'>
+
 /** Feuille modale iOS : poignée, glisser vers le bas pour fermer. */
-export function Sheet({ title, onClose, children, tall = false, footer, cacherBasAuClavier = false, ferme = false, action, retour, sansFilet = false, sombre = false }: { title: string; onClose: () => void; children: ReactNode; tall?: boolean; footer?: ReactNode
+export function Sheet(props: ProprietesFeuille) {
+  // dans une autre feuille, on se pose dans son cadre ; sinon on regarde d'abord où on serait posée (avant d'afficher
+  // quoi que ce soit : rien ne bouge à l'écran)
+  const dansUneFeuille = !!useContext(CadreDesFeuilles)
+  const ancre = useRef<HTMLSpanElement>(null)
+  const [hors, setHors] = useState<HTMLElement | null | undefined>(dansUneFeuille ? null : undefined)
+  useLayoutEffect(() => {
+    if (hors === undefined) setHors(cadreHorsDefilement(ancre.current))
+  }, [hors])
+  if (hors === undefined) return <span ref={ancre} hidden />
+  return <FeuilleIci {...props} hors={hors} />
+}
+
+function FeuilleIci({ title, onClose, children, tall = false, footer, cacherBasAuClavier = false, ferme = false, action, retour, sansFilet = false, sombre = false, hors }: {
+  /** le cadre hors de la zone qui défile (voir cadreHorsDefilement), ou null pour rester où elle est */
+  hors: HTMLElement | null; title: string; onClose: () => void; children: ReactNode; tall?: boolean; footer?: ReactNode
   /** Le bouton principal en haut à droite (« Publier ») : la croix passe alors à gauche, comme dans iOS. */
   action?: ReactNode
   /** Une étape dans la même feuille (Elisa, 3 déc. : « éviter les deux fenêtres superposées ») : la flèche, à gauche du
@@ -400,7 +431,7 @@ export function Sheet({ title, onClose, children, tall = false, footer, cacherBa
   // dans une autre feuille : on se pose dans son cadre à elle (choisi une fois pour toutes, sans remonter la feuille)
   const cadreParent = useContext(CadreDesFeuilles)
   const cadre = useRef<HTMLElement | null | undefined>(undefined)
-  if (cadre.current === undefined) cadre.current = cadreParent?.() ?? null
+  if (cadre.current === undefined) cadre.current = cadreParent?.() ?? hors ?? null
   const [monCadre] = useState(() => cadreParent ?? (() => root.current?.parentElement ?? null))
   const panel = useRef<HTMLDivElement>(null)
   const close = useRef(onClose)

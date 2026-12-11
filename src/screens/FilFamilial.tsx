@@ -2308,7 +2308,7 @@ function NouvellePublication({ fichier, video: videoChoisie, brouillon, outil, d
               <label htmlFor="publication-lien" className="block px-1 pb-1 text-note font-semibold text-brume">Coller un lien TikTok, Instagram, YouTube…</label>
               <div className="flex items-center gap-2">
                 <input id="publication-lien" autoFocus type="text" inputMode="url" autoCapitalize="none" autoCorrect="off" value={saisieLien} onChange={(e) => setSaisieLien(e.target.value)}
-                  placeholder="https://…" className="min-h-11 min-w-0 flex-1 rounded-xl bg-carte px-3 text-sous outline-none focus:ring-2 focus:ring-teinte/40"
+                  placeholder="https://…" className="min-h-11 min-w-0 flex-1 rounded-xl bg-carte px-3 text-appel outline-none focus:ring-2 focus:ring-teinte/40"
                   onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); if (lienSaisi && !lienTropLong) ajouterLien(lienSaisi.url) } }} />
                 <button type="button" disabled={!lienSaisi || lienTropLong} onClick={() => lienSaisi && ajouterLien(lienSaisi.url)} className="presse min-h-11 shrink-0 rounded-xl bg-teinte px-3 text-note font-bold text-white disabled:bg-encre/[0.06] disabled:text-encre/35">Ajouter</button>
               </div>
@@ -2319,7 +2319,7 @@ function NouvellePublication({ fichier, video: videoChoisie, brouillon, outil, d
           )}
           <ApercuLienCompose className="mx-4" lien={champLien && lienSaisi ? null : lien} onRetirer={() => lien && setMasqueLien(lien.url)} titre={titreActuel} image={vignetteActive ? photo?.url : null}/>
           {lien && !champLien && <div className="mx-4 mb-3 space-y-2">
-            <label className="block text-note font-semibold text-brume">Titre du lien (facultatif)<input value={titreActuel} onChange={e => {setUrlTitreLien(lien.url);setTitreLien(e.target.value)}} maxLength={100} placeholder="Ex. Idée rangement cuisine" className="mt-1 min-h-11 w-full rounded-xl border border-trait bg-carte px-3 text-sous text-encre outline-none focus:ring-2 focus:ring-teinte/40"/></label>
+            <label className="block text-note font-semibold text-brume">Titre du lien (facultatif)<input value={titreActuel} onChange={e => {setUrlTitreLien(lien.url);setTitreLien(e.target.value)}} maxLength={100} placeholder="Ex. Idée rangement cuisine" className="mt-1 min-h-11 w-full rounded-xl border border-trait bg-carte px-3 text-appel text-encre outline-none focus:ring-2 focus:ring-teinte/40"/></label>
             <div className="flex flex-wrap items-center gap-2">
               {!photo && !video && <button type="button" onClick={() => {setVignetteUrl(lien.url);void choisirPhoto()}} className="presse flex min-h-10 items-center gap-1.5 text-note font-bold text-teinte-fonce"><Images size={17}/> Ajouter une photo / capture</button>}
               {photo && photos.length === 1 && <button type="button" aria-pressed={vignetteActive} onClick={() => setVignetteUrl(vignetteActive ? '' : lien.url)} className="presse min-h-10 text-note font-bold text-teinte-fonce">{vignetteActive ? 'Afficher la photo en grand' : 'Utiliser la photo comme aperçu'}</button>}

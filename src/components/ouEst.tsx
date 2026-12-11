@@ -1053,7 +1053,7 @@ function garderApercu(c: CarteML, boite: HTMLElement) {
   const t = document.createElement('canvas')
   t.width = Math.round(w * k)
   t.height = Math.round(h * k)
-  const ctx = t.getContext('2d')
+  const ctx = t.getContext('2d', { willReadFrequently: true })
   if (!ctx) return
   try {
     ctx.drawImage(c.getCanvas(), 0, 0, t.width, t.height)

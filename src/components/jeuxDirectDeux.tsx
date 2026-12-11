@@ -65,7 +65,7 @@ export function JouerVerites({ c, repondre }: { c: ContenuDirect; repondre: (v: 
         {lignes.map((l, i) => (
           <label key={i} className="soiree-petit flex items-center gap-2 rounded-2xl bg-[#FEF9EE] p-2">
             <span className="shrink-0 rounded-lg border border-[#111] px-2 py-0.5 text-[10.5px] font-extrabold uppercase" style={{ background: l.fond }}>{l.label}</span>
-            <input className="min-w-0 flex-1 bg-transparent text-note font-bold text-[#111] outline-none" maxLength={80} value={p[i]} placeholder={l.place}
+            <input className="min-w-0 flex-1 bg-transparent text-appel font-bold text-[#111] outline-none" maxLength={80} value={p[i]} placeholder={l.place}
               onChange={(e) => setP(p.map((x, k) => (k === i ? e.target.value : x)))} />
           </label>
         ))}

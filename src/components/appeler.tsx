@@ -2,7 +2,7 @@
 // des proches (chacun donne le sien) et ceux de nos lieux (la crèche, l'école). tel: et sms: ouvrent Téléphone et
 // Messages ; l'appli ne compose rien toute seule.
 import { ChevronDown, MessageCircle, Phone } from 'lucide-react'
-import { useEffect, useId, useRef, useState, type Ref } from 'react'
+import { useCallback, useEffect, useId, useRef, useState, type MutableRefObject, type Ref } from 'react'
 import { select, success, tap } from '../lib/haptic'
 import { useHome } from '../lib/store'
 import { composerNumero, FRANCE, lienAppel, lienMessage, numeroAvecDrapeau, numeroCanonique, numeroPropre, numeroValable, PAYS, partieNationale, paysDe, type Pays } from '../lib/telephone'
@@ -60,6 +60,17 @@ export function ChampNumero({ valeur, onChange, label, aide, placeholder = '6 12
   const [pays, setPays] = useState<Pays>(() => paysDe(valeur) ?? FRANCE)
   const [saisie, setSaisie] = useState(() => partieNationale(valeur, paysDe(valeur) ?? FRANCE))
   const [vu, setVu] = useState(false)
+  // le clavier dès que la fenêtre s'ouvre, sans faire défiler ce qu'il y a derrière (autoFocus le faisait : la page
+  // sautait pendant que « Mon numéro » montait ; comme useFocusPose)
+  const champ = useRef<HTMLInputElement | null>(null)
+  const poserChamp = useCallback((el: HTMLInputElement | null) => {
+    champ.current = el
+    if (typeof inputRef === 'function') inputRef(el)
+    else if (inputRef) (inputRef as MutableRefObject<HTMLInputElement | null>).current = el
+  }, [inputRef])
+  useEffect(() => {
+    if (autoFocus) champ.current?.focus({ preventScroll: true })
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
   // le dernier numéro envoyé : si la valeur change d'ailleurs (un proche choisi, le répertoire), le champ la reprend
   const envoye = useRef(valeur)
   useEffect(() => {
@@ -129,12 +140,11 @@ export function ChampNumero({ valeur, onChange, label, aide, placeholder = '6 12
           </span>
         )}
         <input
-          ref={inputRef}
+          ref={poserChamp}
           id={id}
           type="tel"
           inputMode="tel"
           autoComplete="tel"
-          autoFocus={autoFocus}
           enterKeyHint="done"
           placeholder={pays.code === 'FR' ? placeholder : 'Numéro'}
           maxLength={24}
