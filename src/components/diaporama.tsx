@@ -2,7 +2,7 @@
 // regarde en plein écran, et d'un geste on l'envoie sur la télé, on le partage, on le garde dans l'album ou on le
 // publie dans le fil. Le dessin et la vidéo sont dans src/lib/diaporama.ts.
 import {
-  ArrowLeft, ArrowRight, Ban, Check, ChevronLeft, ChevronRight, Circle, Crop, Heart, Monitor, Music, Pause, PartyPopper, Play,
+  Airplay, ArrowLeft, ArrowRight, Ban, Check, ChevronLeft, ChevronRight, Circle, Crop, Heart, Monitor, Music, Pause, PartyPopper, Play,
   Plus, Send, Settings2, Share2, Smartphone, Smile, Snowflake, Sparkles, Star, Trash2, Tv, Type, X, FolderDown, RotateCcw,
 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
@@ -897,7 +897,6 @@ function Rapide({ icone, nom, onClick, disabled = false }: { icone: ReactNode; n
 function PanneauVideo({ pour, p, lien, titre, onClose }: { pour: 'tele' | 'partager'; p: Pret; lien: string | null; titre: string; onClose: () => void }) {
   type VideoAirPlay = HTMLVideoElement & { webkitShowPlaybackTargetPicker?: () => void; webkitEnterFullscreen?: () => void; webkitCurrentPlaybackTargetIsWireless?: boolean }
   const video = useRef<VideoAirPlay>(null)
-  const airplay = typeof (HTMLVideoElement.prototype as unknown as { webkitShowPlaybackTargetPicker?: () => void }).webkitShowPlaybackTargetPicker === 'function'
   const fichier = useMemo(() => new File([p.v.blob], `diaporama-${titre.replace(/[^\p{L}\p{N}]+/gu, '-').toLowerCase() || 'nidoo'}.${p.v.blob.type.includes('webm') ? 'webm' : 'mp4'}`, { type: p.v.blob.type }), [p, titre])
   const peutPartager = typeof navigator.canShare === 'function' && navigator.canShare({ files: [fichier] })
   const [info, setInfo] = useState<string | null>(null)
@@ -928,32 +927,35 @@ function PanneauVideo({ pour, p, lien, titre, onClose }: { pour: 'tele' | 'parta
       />
       {pour === 'tele' ? (
         <>
-          {surTele ? (
-            <p className="mt-3 px-1 text-sous font-semibold text-[#1F8A5B]" role="status">C’est sur la télé ! Tu peux mettre en pause ou avancer d’ici.</p>
-          ) : (
-            <p className="mt-3 px-1 text-sous text-brume">Touche « Choisir la télé », puis l’icône AirPlay en haut de la vidéo, et choisis ta télé (Apple TV ou télé compatible AirPlay).</p>
-          )}
-          {airplay && (
-            <Btn
-              className="mt-3"
-              onClick={() => {
-                // la vidéo dans le lecteur d'iOS, en plein écran : son bouton AirPlay envoie la vidéo elle-même (l'image
-                // et le son), là où le choix depuis la page n'envoyait que le son
-                const v = video.current
-                if (!v) return
-                v.disableRemotePlayback = false
-                void v.play().catch(() => undefined)
-                if (v.webkitEnterFullscreen) v.webkitEnterFullscreen()
-                else v.webkitShowPlaybackTargetPicker?.()
-              }}
-            >
-              <Tv size={18} /> Choisir la télé
-            </Btn>
-          )}
-          {/* la seule chose à savoir : le même Wi-Fi (en 4G ou 5G, aucune télé n'apparaît) */}
-          <p className={`mt-2 px-1 text-note ${teles === 'non' ? 'font-semibold text-teinte-fonce' : 'text-brume'}`} role={teles === 'non' ? 'status' : undefined}>
-            {teles === 'non' ? 'Aucune télé trouvée. ' : ''}L’iPhone et la télé doivent être sur le même Wi-Fi : en 4G ou 5G, la télé n’apparaît pas.
-          </p>
+          {surTele && <p className="mt-3 px-1 text-sous font-semibold text-[#1F8A5B]" role="status">C’est sur la télé ! Tu peux mettre en pause ou avancer d’ici.</p>}
+          {/* tout dans un seul bloc, étape par étape (Elisa, 11 déc.) */}
+          <ol className="mt-3 space-y-3 rounded-groupe bg-carte p-3.5 shadow-carte">
+            <Etape n={1} titre="Le même Wi-Fi">
+              <span className={teles === 'non' ? 'font-semibold text-teinte-fonce' : ''} role={teles === 'non' ? 'status' : undefined}>
+                {teles === 'non' ? 'Aucune télé trouvée. ' : ''}L’iPhone et la télé doivent être sur le même Wi-Fi (en 4G ou 5G, la télé n’apparaît pas).
+              </span>
+            </Etape>
+            <Etape n={2} titre="Lance la vidéo">
+              <Btn
+                className="mt-2"
+                onClick={() => {
+                  // la vidéo dans le lecteur d'iOS, en plein écran : son bouton AirPlay envoie la vidéo elle-même (l'image
+                  // et le son), là où le choix depuis la page n'envoyait que le son
+                  const v = video.current
+                  if (!v) return
+                  v.disableRemotePlayback = false
+                  void v.play().catch(() => undefined)
+                  if (v.webkitEnterFullscreen) v.webkitEnterFullscreen()
+                  else v.webkitShowPlaybackTargetPicker?.()
+                }}
+              >
+                <Tv size={18} /> Choisir la télé
+              </Btn>
+            </Etape>
+            <Etape n={3} titre="Choisis ta télé">
+              Touche l’icône AirPlay <Airplay size={16} strokeWidth={2.4} className="inline-block align-[-3px] text-encre" aria-label="AirPlay" /> sur la vidéo, puis ta télé (Apple TV ou télé compatible AirPlay).
+            </Etape>
+          </ol>
           {peutPartager && (
             <Btn kind="gris" className="mt-3" onClick={() => void navigator.share({ files: [fichier], title: titre }).catch(() => undefined)}>
               <Share2 size={18} /> Envoyer la vidéo autrement
@@ -984,5 +986,18 @@ function PanneauVideo({ pour, p, lien, titre, onClose }: { pour: 'tele' | 'parta
         </>
       )}
     </Sheet>
+  )
+}
+
+/** Une étape numérotée du bloc « Sur la télé ». */
+function Etape({ n, titre, children }: { n: number; titre: string; children: ReactNode }) {
+  return (
+    <li className="flex gap-3">
+      <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-teinte text-note font-bold text-white" aria-hidden="true">{n}</span>
+      <div className="min-w-0 flex-1 pt-0.5">
+        <p className="text-sous font-bold">Étape {n} · {titre}</p>
+        <div className="mt-0.5 text-sous text-brume">{children}</div>
+      </div>
+    </li>
   )
 }
