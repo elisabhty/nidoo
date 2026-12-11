@@ -4,6 +4,22 @@
 import { additionner, comprendre, corrigerArticle, memeArticle, type Article } from './courses'
 
 export type PourLien = 'courses' | 'wishlist'
+/** Un événement lu dans un lien (fonction lire-evenement) : ce qui n'est pas écrit reste vide. */
+export type EvenementLu = {
+  genre: 'sortie' | 'repas' | 'activite' | 'vacances' | 'evenement' | 'rdv' | 'rien'
+  titre: string
+  /** AAAA-MM-JJ */
+  date: string
+  /** HH:MM */
+  heure: string
+  date_fin: string
+  heure_fin: string
+  lieu: string
+  note: string
+  image: string | null
+  lien: string
+  site: string
+}
 export type LectureLien = {
   pour: PourLien | 'rien'
   titre: string

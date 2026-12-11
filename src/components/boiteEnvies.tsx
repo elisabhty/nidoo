@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import { CalendarPlus, Check, ChevronDown, ClipboardPaste, Dices, Gift, Heart, Link, MapPin, MoreHorizontal, Navigation, Pencil, Play, Plus, Sparkles, Ticket, Trash2, UtensilsCrossed, type LucideIcon } from 'lucide-react'
 import { Art, Avatar, Btn, Segments, Sheet } from './ui'
 import { ListesEnvies } from './Envies'
+import { BarreLien } from './lienAgenda'
 import { EventSheet } from './sheets'
 import { useHome } from '../lib/store'
 import { cleLienEnvie, enviesDe, lienEnvie, memeNom, OCCASIONS, UNIVERS, VERDICTS, type EnvieLieu, type EnvieLue, type GenreLieu, type Univers, type Verdict } from '../lib/envies'
@@ -80,13 +81,7 @@ export function BoiteEnvies({ ouvrirAjout, fermerAjout }: { ouvrirAjout: boolean
           champ où coller un lien, qui se lit comme un champ */}
       <div className="mx-4 mb-1 mt-1">
         <OngletsUnivers value={univers} onChange={choisirUnivers} />
-        <button type="button" onClick={() => { tap(); setColler(true) }} className="presse mt-3.5 flex min-h-12 w-full items-center gap-2.5 rounded-full bg-carte pl-4 pr-1.5 text-left shadow-carte">
-          <Link size={18} strokeWidth={2.2} className="shrink-0 text-brume" aria-hidden="true" />
-          <span className="min-w-0 flex-1 truncate text-sous text-brume">Colle un lien TikTok, Insta…</span>
-          <span className="flex min-h-9 shrink-0 items-center gap-1 rounded-full bg-teinte-doux px-3 text-note font-bold text-teinte-fonce">
-            <Sparkles size={14} strokeWidth={2.4} aria-hidden="true" /> Ranger
-          </span>
-        </button>
+        <BarreLien className="mt-3.5" texte="Colle un lien TikTok, Insta…" action="Ranger" onClick={() => setColler(true)} />
       </div>
       {univers === 'cadeau' ? (
         <ListesEnvies ouvrirAjout={ouvrirAjout} fermerAjout={fermerAjout} />
@@ -523,7 +518,7 @@ export function GarderEnvieSheet({ lien: lienInitial = '', genre: genreInitial, 
   const [busy, setBusy] = useState(false)
   const vivant = useRef(true)
   const tour = useRef(0)
-  useEffect(() => () => { vivant.current = false }, [])
+  useEffect(() => { vivant.current = true; return () => { vivant.current = false } }, [])
 
   const cherche = (t: string, a: string, g: GenreLieu) => `${g}|${t.trim()}|${a.trim()}`
   const situer = async (t: string, a: string, g: GenreLieu, n: number) => {

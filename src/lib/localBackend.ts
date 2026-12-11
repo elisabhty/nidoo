@@ -1226,6 +1226,21 @@ export function createLocalBackend(): Backend {
       return { genre: 'resto', titre: 'Pizzeria Mamma Rosa', adresse: 'Rue de la Roquette, Paris 11e', prix: '', image: new URL('./art/picto-repas.webp', location.href).href, lien: url, site }
     },
 
+    // Un événement lu dans un lien, en démo : un concert samedi prochain (le vrai travail est fait par la
+    // fonction lire-evenement)
+    async lireEvenement(url) {
+      await new Promise((ok) => setTimeout(ok, 900))
+      let u: URL
+      try { u = new URL(url) } catch { throw new Error('lien') }
+      const site = u.hostname.replace(/^www\./, '')
+      const d = new Date()
+      d.setDate(d.getDate() + ((6 - d.getDay() + 7) % 7 || 7))
+      const date = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+      if (/resto|restaurant|table|brunch|thefork|lafourchette/i.test(url)) return { genre: 'repas', titre: 'Dîner chez Mamma Rosa', date, heure: '20:00', date_fin: '', heure_fin: '', lieu: 'Pizzeria Mamma Rosa, Paris 11e', note: 'Réservation pour 4', image: null, lien: url, site }
+      if (/recette|marmiton|produit|product/i.test(url)) return { genre: 'rien', titre: '', date: '', heure: '', date_fin: '', heure_fin: '', lieu: '', note: '', image: null, lien: url, site }
+      return { genre: 'sortie', titre: 'Concert de Louane', date, heure: '20:30', date_fin: '', heure_fin: '', lieu: 'Zénith, Paris', note: 'Ouverture des portes à 19 h', image: null, lien: url, site }
+    },
+
     // L'aperçu d'un lien du Fil, en démo : une vidéo TikTok d'exemple (le vrai travail est fait par lire-lien)
     async apercuLien(url) {
       await new Promise((ok) => setTimeout(ok, 900))

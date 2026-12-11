@@ -12,7 +12,7 @@ import { compressImage, daysAgoKey, todayKey, uid } from './util'
 import { createSignedUrlCache } from './signedUrls'
 import { ancienGenre } from './categories'
 import type { ReglageNuits, Reveil } from './nuits'
-import type { LectureLien } from './lienImport'
+import type { EvenementLu, LectureLien } from './lienImport'
 import type { ApercuDistant } from './apercuLien'
 import type { EnvieLieu, EnvieLue } from './envies'
 import { hm, type Cours, type CoursEnfant, type CoursLu, type PartageCours, type Pret, type Seance, type Zone } from './cours'
@@ -316,6 +316,16 @@ export function createSupabaseBackend(): Backend {
         throw new Error(raison ?? 'reseau')
       }
       const l = data as (EnvieLue & { erreur?: string }) | null
+      if (!l || l.erreur !== undefined) throw new Error(l?.erreur ?? 'reseau')
+      return l
+    },
+    async lireEvenement(url) {
+      const { data, error } = await sb.functions.invoke('lire-evenement', { body: { url } })
+      if (error) {
+        const raison = await (error as { context?: Response }).context?.json?.().then((j: { erreur?: string }) => j?.erreur, () => undefined)
+        throw new Error(raison ?? 'reseau')
+      }
+      const l = data as (EvenementLu & { erreur?: string }) | null
       if (!l || l.erreur !== undefined) throw new Error(l?.erreur ?? 'reseau')
       return l
     },

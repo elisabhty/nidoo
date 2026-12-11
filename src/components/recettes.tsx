@@ -9,6 +9,7 @@ import { ajouteeDe, useRecettesAjoutees } from '../lib/recettesAjoutees'
 import { nomDuSite } from '../lib/lienImport'
 import { cle } from '../lib/courses'
 import { ImporterRecetteSheet } from './importerRecette'
+import { BarreLien } from './lienAgenda'
 import { COLLECTIONS, recettesDeCollection, titreCollection, type CleCollection } from '../lib/collections'
 import { AGES_BEBE, convient, desAge, grossesseDe, OBJECTIFS, PAS_POUR_BEBE, pastillesFiche, pourAge, REGIMES, type Objectif, type Regime } from '../lib/regimes'
 import { pastillesRepliees } from '../lib/pastilles'
@@ -2524,6 +2525,8 @@ export function RecettesPage({ onClose, onChoisir, occasion: occasionDepart, ret
           {filtre && <span className="anim-pop absolute -right-1 -top-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-teinte px-1 text-[11px] font-bold text-white ring-2 ring-fond" aria-hidden="true">{regimes.length + objectifs.length + (age ? 1 : 0)}</span>}
         </button>
       </div>
+      {/* la même barre que dans Envies, l'Agenda et les Courses (Elisa, 11 déc.) : une recette vue sur TikTok, collée */}
+      {!q.trim() && <BarreLien className="mt-3" texte="Colle une recette TikTok, Insta…" action="Importer" onClick={() => setAjout(true)} />}
       {!q.trim() && (
         <div ref={rangGenres} className="no-bar -mx-5 mt-3 flex gap-1.5 overflow-x-auto px-5 pb-1" role="group" aria-label="Genres de recettes">
           {onglets.map((o) => (

@@ -1,5 +1,6 @@
 import { BoiteEnvies } from '../components/boiteEnvies'
 import { ChoixQui, Tetes } from '../components/choixQui'
+import { BarreLien, EvenementDepuisLienSheet } from '../components/lienAgenda'
 import { ActionModifier } from '../components/ActionModifier'
 import { peutModifierEvenement } from '../lib/droits'
 import { ListSuite, useListSuite } from '../components/listNavigation'
@@ -1523,6 +1524,9 @@ function Liste({ kind, actif, raccourci, onEvenement, onModifierEvenement }: { k
     <>
       {/* la carte où l'on écrit : ce qu'on ajoute, et juste dessous les idées (courses) ou pour qui (à faire) */}
       {/* (Elisa, 30 nov. : le titre, puis le champ sur un fond lilas clair, comme dans la création d'événement) */}
+      {/* une recette, une vidéo TikTok ou Instagram : ses ingrédients ; la même barre que dans Envies et l'Agenda (Elisa,
+          11 déc.), plutôt qu'une tuile « Un lien » que personne ne voyait */}
+      {!tache && <BarreLien className="mx-4 mb-3 w-auto" texte="Colle une recette, une vidéo…" action="Ingrédients" onClick={() => setLienImport({})} />}
       <div className="mx-4 rounded-groupe bg-carte p-3.5 shadow-carte">
         <label htmlFor={`organiser-saisie-${kind}`} className="mb-2 block px-0.5 text-corps font-extrabold">{titreSaisie}</label>
         <form
@@ -1633,13 +1637,11 @@ function Liste({ kind, actif, raccourci, onEvenement, onModifierEvenement }: { k
           <Volet ouvert={!title.trim()} deborde={14}>
             <div className="pt-3">
               {/* trois tuiles égales : les suggestions (s'ouvrent dessous), l'historique, les recettes (Elisa, 30 nov.) */}
-              <div className="grid grid-cols-4 gap-1.5">
+              <div className="grid grid-cols-3 gap-1.5">
                 {[
                   { k: 'sugg', couleur: 'text-[#B9770E]', label: 'Suggestions', icone: <Sparkles size={19} strokeWidth={2.3} />, actif: suggestionsOuvertes, go: () => setSuggestionsOuvertes((on) => !on) },
                   { k: 'histo', couleur: 'text-[#2F6FB5]', label: 'Historique', icone: <History size={19} strokeWidth={2.3} />, actif: false, go: () => setHisto('recents') },
                   { k: 'rec', couleur: 'text-[#D9603A]', label: 'Recettes', icone: <BookOpen size={19} strokeWidth={2.3} />, actif: false, go: () => setToutesRecettes(true) },
-                  // une recette, une vidéo TikTok ou Instagram : ses ingrédients (Elisa, 9 déc.)
-                  { k: 'lien', couleur: 'text-[#2E7D73]', label: 'Un lien', icone: <Link2 size={19} strokeWidth={2.3} />, actif: false, go: () => setLienImport({}) },
                 ].map((t) => (
                   <button
                     key={t.k}
@@ -2177,6 +2179,8 @@ export default function Organize() {
   const [ajoutCours, setAjoutCours] = useState<{ enfant: string | null; mode?: ModeAjoutCours } | null>(null)
   const avecEnfants = enfantsDe(state.members).length > 0
   const [adding, setAdding] = useState<{ day?: Date; kind?: EventKind; pour?: Member } | null>(null)
+  const [lienAgenda, setLienAgenda] = useState(false)
+  const [modeleLien, setModeleLien] = useState<FamEvent | null>(null)
   const [open, setOpen] = useState<Ouvert | null>(null)
   const [raccourciTaches, setRaccourciTaches] = useState<DemandeOrganiser>()
   const [raccourciCourses, setRaccourciCourses] = useState<DemandeOrganiser>()
@@ -2293,6 +2297,16 @@ export default function Organize() {
             )}
           </div>
         )}
+
+        {/* un billet, un concert, une réservation : collé, il devient un événement (Elisa, 11 déc. : « le même
+            mécanisme que dans Envies ») */}
+        {seg === 'agenda' && vue !== 'cours' && (
+          <div className="mx-4 mb-3 mt-1">
+            <BarreLien texte="Colle un billet, un concert, une résa…" action="Planifier" onClick={() => setLienAgenda(true)} />
+          </div>
+        )}
+        {lienAgenda && <EvenementDepuisLienSheet onClose={() => setLienAgenda(false)} onLu={(m) => (setLienAgenda(false), setModeleLien(m))} />}
+        {modeleLien && <EventSheet modele={modeleLien} kind={modeleLien.kind} onClose={() => setModeleLien(null)} />}
 
         {seg === 'agenda' && vue === 'cours' ? (
           <VueCours enfant0={enfantCours} onEnfant={setEnfantCours} onAjouter={(id, mode) => setAjoutCours({ enfant: id, mode })} />

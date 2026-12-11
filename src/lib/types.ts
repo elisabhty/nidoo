@@ -3,7 +3,7 @@ import type { Envies, Envie, EnvieLieu, EnvieLue, NouvelleEnvie, NouvelleEnvieLi
 import type { CoursLu, CoursNouveau, DonneesCours, ModePartage, Zone } from './cours'
 import type { Acces, AccesTache } from './accesTaches'
 import type { Nuits, ReglageNuits, Reveil } from './nuits'
-import type { LectureLien, PourLien } from './lienImport'
+import type { EvenementLu, LectureLien, PourLien } from './lienImport'
 import type { ApercuDistant } from './apercuLien'
 import type { Age, Cheveux, Genre } from './presentation'
 
@@ -441,6 +441,8 @@ export interface Backend {
   retirerEnvieLieu(familyId: string, id: string): Promise<void>
   /** Ce que dit un lien (lire-lien, mode « envie ») : un resto, un lieu, un cadeau ; son nom, son adresse, sa photo. */
   lireEnvie(url: string): Promise<EnvieLue>
+  /** Un billet, un concert, une réservation : l'événement à mettre dans l'agenda (fonction lire-evenement). */
+  lireEvenement(url: string): Promise<EvenementLu>
   ajouterEnvie(familyId: string, wish: NouvelleEnvie): Promise<string>
   modifierEnvie(familyId: string, id: string, patch: Partial<Pick<Envie, 'favorite' | 'received' | 'title' | 'price' | 'link' | 'photo'>>): Promise<void>
   retirerEnvie(familyId: string, id: string): Promise<void>

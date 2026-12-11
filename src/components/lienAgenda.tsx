@@ -1,0 +1,165 @@
+// « Colle un lien » (Elisa, 11 déc. : « le mécanisme de coller le lien, c'est incroyable, mets-le autre part ») : la même
+// barre partout où un lien peut devenir quelque chose — une envie, un événement de l'agenda, une recette, des courses.
+// Elle se lit comme un champ ; la toucher ouvre la feuille qui lit le lien.
+//
+// Dans l'agenda : un billet, un concert, une expo, une réservation → l'événement pré-rempli (son nom, sa date, son heure,
+// son lieu), qu'on vérifie dans la fiche « Nouvel événement » avant de l'ajouter.
+import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
+import { CalendarCheck, ClipboardPaste, Link, Sparkles } from 'lucide-react'
+import { Art, Btn, Sheet } from './ui'
+import { useHome } from '../lib/store'
+import { lienEnvie } from '../lib/envies'
+import type { EvenementLu } from '../lib/lienImport'
+import type { EventKind, FamEvent } from '../lib/types'
+import { tap } from '../lib/haptic'
+
+/** La barre « Colle un lien… » : un champ à toucher, et ce qu'elle fera (« Ranger », « Planifier », « Importer »). */
+export function BarreLien({ texte, action, onClick, className = '' }: { texte: string; action: string; onClick: () => void; className?: string }) {
+  return (
+    <button type="button" onClick={() => (tap(), onClick())} className={`presse flex min-h-12 w-full items-center gap-2.5 rounded-full bg-carte pl-4 pr-1.5 text-left shadow-carte ${className}`}>
+      <Link size={18} strokeWidth={2.2} className="shrink-0 text-brume" aria-hidden="true" />
+      <span className="min-w-0 flex-1 truncate text-sous text-brume">{texte}</span>
+      <span className="flex min-h-9 shrink-0 items-center gap-1 rounded-full bg-teinte-doux px-3 text-note font-bold text-teinte-fonce">
+        <Sparkles size={14} strokeWidth={2.4} aria-hidden="true" /> {action}
+      </span>
+    </button>
+  )
+}
+
+const SOUCIS: Record<string, string> = {
+  lien: 'Ce lien ne s’ouvre pas. Vérifie-le, ou crée l’événement à la main.',
+  page: 'Cette page ne se laisse pas lire. Crée l’événement à la main, c’est rapide.',
+  limite: 'Beaucoup de liens lus aujourd’hui : crée l’événement à la main, ça marche aussi.',
+}
+
+/** Le samedi qui vient, à une heure donnée : quand le lien ne dit pas la date. */
+function samediProchain(heure: number) {
+  const d = new Date()
+  d.setDate(d.getDate() + ((6 - d.getDay() + 7) % 7 || 7))
+  d.setHours(heure, 0, 0, 0)
+  return d
+}
+
+/** L'événement à vérifier dans « Nouvel événement », d'après ce que le lien dit (ce qu'il ne dit pas reste à choisir). */
+export function evenementDepuisLien(l: EvenementLu, familyId: string): FamEvent {
+  const kind: EventKind = l.genre === 'rien' ? 'sortie' : l.genre
+  // une expo « jusqu'au 4 mai » : pas de début écrit, on la met samedi (et elle dure jusqu'à sa fin si c'est plus tard)
+  const jour = l.date || ''
+  let debut: Date
+  if (jour) {
+    const [a, m, j] = jour.split('-').map(Number)
+    const [h, mi] = (l.heure || '00:00').split(':').map(Number)
+    debut = new Date(a, m - 1, j, h, mi)
+  } else debut = samediProchain(l.heure ? Number(l.heure.slice(0, 2)) : 15)
+  const journee = !l.heure && !!jour
+  const fin = l.date_fin && l.date_fin > (jour || '') ? l.date_fin : null
+  return {
+    id: '',
+    family_id: familyId,
+    title: l.titre.slice(0, 80),
+    kind,
+    starts_at: debut.toISOString(),
+    all_day: journee || (!!fin && !l.heure),
+    yearly: false,
+    created_by: null,
+    lieu: l.lieu || null,
+    description: [l.note, l.lien].filter(Boolean).join('\n') || null,
+    members: [],
+    ends_on: fin,
+  }
+}
+
+type Lecture = { e: 'rien' } | { e: 'lecture' } | { e: 'souci'; texte: string } | { e: 'vide' }
+
+/**
+ * « Depuis un lien » dans l'agenda : on colle (ou on touche « Coller »), Nidoo lit le lien, puis la fiche « Nouvel
+ * événement » s'ouvre déjà remplie. Rien d'un événement dans le lien : on le dit, et on peut le créer quand même.
+ */
+export function EvenementDepuisLienSheet({ onClose, onLu }: { onClose: () => void; onLu: (modele: FamEvent) => void }) {
+  const { state, api, toast } = useHome()
+  const [url, setUrl] = useState('')
+  const [lecture, setLecture] = useState<Lecture>({ e: 'rien' })
+  const [lu, setLu] = useState<EvenementLu | null>(null)
+  const vivant = useRef(true)
+  const tour = useRef(0)
+  useEffect(() => { vivant.current = true; return () => { vivant.current = false } }, [])
+
+  const lire = async (brut: string) => {
+    const l = lienEnvie(brut.trim())
+    if (!l) return setLecture({ e: 'souci', texte: SOUCIS.lien })
+    const n = ++tour.current
+    setUrl(l)
+    setLecture({ e: 'lecture' })
+    try {
+      const r = await api.lireEvenement(l)
+      if (n !== tour.current || !vivant.current) return
+      setLu(r)
+      if (r.genre === 'rien' && !r.date) return setLecture({ e: 'vide' })
+      onLu(evenementDepuisLien(r, state.family.id))
+    } catch (e) {
+      if (n !== tour.current || !vivant.current) return
+      const m = e instanceof Error ? e.message : ''
+      setLecture({ e: 'souci', texte: SOUCIS[m] ?? 'Je n’ai pas pu lire ce lien : crée l’événement à la main, c’est rapide.' })
+    }
+  }
+  const coller = async () => {
+    try {
+      const t = (await navigator.clipboard.readText()).trim()
+      const l = t.match(/https?:\/\/\S+/)?.[0]
+      if (l) void lire(l)
+      else toast('Aucun lien dans le presse-papiers', 'info')
+    } catch {
+      toast('Colle le lien dans le champ', 'info')
+    }
+  }
+  const aLaMain = () => onLu(lu ? evenementDepuisLien(lu, state.family.id) : evenementDepuisLien({ genre: 'sortie', titre: '', date: '', heure: '', date_fin: '', heure_fin: '', lieu: '', note: '', image: null, lien: lienEnvie(url.trim()) ?? '', site: '' }, state.family.id))
+  const lit = lecture.e === 'lecture'
+
+  return createPortal(
+    <Sheet title="Depuis un lien" onClose={onClose}>
+      <form className="space-y-4 px-4 pb-5" onSubmit={(e) => (e.preventDefault(), void lire(url))}>
+        <p className="text-sous text-brume">Un billet, un concert, une expo, une réservation : je lis le lien et je remplis l’événement.</p>
+        <div className="flex gap-2">
+          <label htmlFor="evt-lien" className="sr-only">Lien</label>
+          <input
+            id="evt-lien"
+            className="champ min-w-0 flex-1"
+            inputMode="url"
+            autoComplete="off"
+            autoCapitalize="none"
+            placeholder="https://…"
+            value={url}
+            disabled={lit}
+            onChange={(e) => setUrl(e.target.value)}
+            onPaste={(e) => {
+              const t = e.clipboardData.getData('text').trim()
+              if (/^https?:\/\//.test(t)) (e.preventDefault(), setUrl(t), void lire(t))
+            }}
+          />
+          {url.trim() ? (
+            <button type="submit" disabled={lit} className="presse min-h-12 shrink-0 rounded-2xl bg-teinte px-4 text-sous font-bold text-white disabled:opacity-60">Lire</button>
+          ) : (
+            <button type="button" onClick={() => void coller()} aria-label="Coller le lien" className="presse flex min-h-12 shrink-0 items-center gap-1.5 rounded-2xl bg-teinte-doux px-3 text-sous font-bold text-teinte-fonce">
+              <ClipboardPaste size={17} aria-hidden="true" /> Coller
+            </button>
+          )}
+        </div>
+        {lit && (
+          <div role="status" className="anim-fondu flex items-center gap-3 rounded-groupe bg-teinte-doux p-3">
+            <Art name="avatar-panda" size={46} className="shrink-0 animate-pulse motion-reduce:animate-none" />
+            <p className="text-sous font-semibold text-teinte-fonce">Je regarde le lien… je cherche la date, l’heure et le lieu.</p>
+          </div>
+        )}
+        {lecture.e === 'souci' && <p role="status" className="rounded-2xl bg-doux px-3 py-2 text-note text-brume">{lecture.texte}</p>}
+        {lecture.e === 'vide' && <p role="status" className="rounded-2xl bg-doux px-3 py-2 text-note text-brume">Je n’ai pas trouvé d’événement dans ce lien (pas de date, pas de lieu).</p>}
+        {(lecture.e === 'souci' || lecture.e === 'vide') && (
+          <Btn type="button" kind="teinte" onClick={aLaMain}>
+            <CalendarCheck size={18} aria-hidden="true" /> Créer l’événement à la main
+          </Btn>
+        )}
+      </form>
+    </Sheet>,
+    document.body,
+  )
+}
