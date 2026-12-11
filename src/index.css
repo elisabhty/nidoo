@@ -1496,22 +1496,15 @@ html.kb-visible .editeur-legende.au-clavier { padding-bottom: 10px !important; }
 .nidoo-home-scroll { padding-top: calc(var(--sat) + 15px); padding-bottom: calc(var(--sab) + 106px); }
 .nidoo-home-titre {
   display: grid;
-  grid-template-areas: "humeur salutation etoiles" "humeur nom etoiles";
+  grid-template-areas: "humeur . etoiles" "nom nom nom";
   grid-template-columns: 44px minmax(0, 1fr) auto;
   column-gap: 12px;
+  row-gap: 10px;
   align-items: center;
 }
 .nidoo-home-humeur { grid-area: humeur; }
-.nidoo-home-salutation { grid-area: salutation; align-self: end; }
-.nidoo-home-nom { grid-area: nom; align-self: start; }
+.nidoo-home-nom { grid-area: nom; }
 .nidoo-home-etoiles { grid-area: etoiles; justify-self: end; }
-@media (max-width: 430px) {
-  .nidoo-home-titre {
-    grid-template-areas: "humeur salutation etoiles" "nom nom nom";
-    row-gap: 5px;
-  }
-  .nidoo-home-salutation { align-self: center; }
-}
 .nidoo-nav-marque { display: none; }
 .nidoo-nav-bouton:focus-visible { outline-offset: -2px; }
 @media (min-width: 960px) and (min-height: 570px) and (pointer: fine) {

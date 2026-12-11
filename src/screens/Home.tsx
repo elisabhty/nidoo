@@ -367,11 +367,13 @@ export default function Home({ go, ouvrirPublication, active = true }: { go: (t:
                 </span>
               )}
             </button>
-            <p className="nidoo-home-salutation flex min-w-0 items-center gap-1.5 wrap-break-word text-note font-semibold text-brume">
-              <MomentDuJour />
+            {/* un seul titre : « Bonsoir, Elisa » et la lune, au lieu de la salutation, de la lune et du nom de la
+                maison empilés (Elisa, 11 déc. : « ça fait trop, il faut tout fusionner »). Le nom de la maison reste
+                dans la barre qui apparaît en défilant, et dans « Notre famille ». */}
+            <h1 className="nidoo-home-nom flex min-w-0 items-center gap-2 wrap-break-word font-rond text-titre1 font-extrabold leading-[1.11] tracking-[-0.035em]" aria-label={`${greeting()}, ${me.display_name}. ${familyLabel(family.name)}`}>
               <span className="min-w-0">{greeting()}, {me.display_name}</span>
-            </p>
-            <h1 className="nidoo-home-nom min-w-0 wrap-break-word font-rond text-titre1 font-extrabold leading-[1.11] tracking-[-0.035em]">{familyLabel(family.name)}</h1>
+              <MomentDuJour grand />
+            </h1>
             <div className="nidoo-home-etoiles flex items-center gap-1.5">
               {serie && <PastilleSerie serie={serie} onClick={() => (tap(), setSheet({ k: 'serie' }))} />}
               <button
@@ -685,7 +687,7 @@ function LigneMaison({
 
 /** Le moment de la journée, à côté du bonjour : le soleil qui se lève, le soleil qui tourne doucement, la lune qui se
  *  berce. Il change de lui-même quand l'heure tourne. */
-function MomentDuJour() {
+function MomentDuJour({ grand = false }: { grand?: boolean }) {
   const [h, setH] = useState(() => new Date().getHours())
   useEffect(() => {
     const t = window.setInterval(() => setH(new Date().getHours()), 60000)
@@ -693,8 +695,8 @@ function MomentDuJour() {
   }, [])
   const [Icone, k] = h >= 5 && h < 11 ? [Sunrise, 'matin'] : h >= 11 && h < 18 ? [Sun, 'jour'] : [Moon, 'soir']
   return (
-    <span className={`moment-du-jour moment-${k} grid h-5 w-5 shrink-0 place-items-center rounded-full`} aria-hidden="true">
-      <Icone size={13} strokeWidth={2.5} />
+    <span className={`moment-du-jour moment-${k} grid shrink-0 place-items-center rounded-full ${grand ? 'h-8 w-7' : 'h-5 w-5'}`} style={grand ? { background: 'transparent' } : undefined} aria-hidden="true">
+      <Icone size={grand ? 26 : 13} strokeWidth={2.4} />
     </span>
   )
 }
