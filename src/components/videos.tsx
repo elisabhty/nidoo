@@ -238,7 +238,7 @@ export function CoupeVideo({ fichier, duree, maxS, extrait, valider, annuler }: 
   const longueur = fin - debut
   const auMax = longueur >= max - 0.05 && max < duree
   return createPortal(
-    <div className="anim-fondu fixed inset-0 z-[96] flex flex-col bg-fond text-encre" role="dialog" aria-modal="true" aria-label="Choisir le passage de la vidéo">
+    <div className="anim-fondu fixed inset-0 z-96 flex flex-col bg-fond text-encre" role="dialog" aria-modal="true" aria-label="Choisir le passage de la vidéo">
       {/* en haut : fermer, le titre, lecture / pause (comme l'appareil photo de Nidoo) */}
       <div className="relative flex h-[56px] shrink-0 items-center justify-between px-4" style={{ marginTop: 'var(--sat)' }}>
         <button onClick={() => { tap(); annuler() }} className="presse flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-carte text-encre shadow-carte" aria-label="Annuler">
@@ -321,7 +321,7 @@ export function CoupeVideo({ fichier, duree, maxS, extrait, valider, annuler }: 
             <span className="pointer-events-none absolute inset-y-0 right-0 rounded-r-[12px] bg-carte/75" style={{ width: `${((duree - fin) / duree) * 100}%` }} />
             {/* le cadre : glisser pour déplacer le passage */}
             <div
-              className="absolute -inset-y-[3px] cursor-grab rounded-[14px] border-[3px] border-teinte shadow-[0_4px_14px_-4px_rgba(102,70,204,0.55)]"
+              className="absolute inset-y-[-3px] cursor-grab rounded-[14px] border-[3px] border-teinte shadow-[0_4px_14px_-4px_rgba(102,70,204,0.55)]"
               style={{ left: pct(debut), width: pct(longueur) }}
               onPointerDown={commencer('tout')}
               aria-hidden="true"
@@ -342,7 +342,7 @@ export function CoupeVideo({ fichier, duree, maxS, extrait, valider, annuler }: 
                 aria-valuetext={mmss(mode === 'debut' ? debut : fin)}
                 onPointerDown={commencer(mode)}
                 onKeyDown={clavier(mode)}
-                className="absolute -inset-y-[3px] z-10 flex w-11 cursor-ew-resize items-center justify-center rounded-[10px] outline-none focus-visible:ring-2 focus-visible:ring-teinte/50"
+                className="absolute inset-y-[-3px] z-10 flex w-11 cursor-ew-resize items-center justify-center rounded-[10px] outline-hidden focus-visible:ring-2 focus-visible:ring-teinte/50"
                 style={{ left: `calc(${pct(mode === 'debut' ? debut : fin)} - 22px)` }}
               >
                 <span className="flex h-full w-[20px] items-center justify-center rounded-[9px] bg-teinte shadow-[0_2px_8px_rgba(36,16,110,0.35)]">
@@ -396,7 +396,7 @@ export function ApercuVideo({ v, onRetirer, onCouper, onAffiche }: { v: VideoEnC
   return (
     <>
     <div
-      className="relative mx-auto mt-2 overflow-hidden rounded-[20px] bg-black transition-opacity duration-200"
+      className="relative mx-auto mt-2 overflow-hidden rounded-groupe bg-black transition-opacity duration-200"
       style={{ aspectRatio: String(r), width: `min(100%, ${Math.round(360 * r)}px)`, opacity: ratio ? 1 : 0 }}
     >
       {v.etat === 'pret' && v.urlPrete ? (
@@ -573,7 +573,7 @@ export function LecteurVideo({ id, url, poster, duree = 0, fond = 'transparent' 
         {poster ? (
           <img src={poster} alt="" loading="lazy" className="block h-auto max-h-[min(58dvh,440px)] w-auto max-w-full" />
         ) : (
-          <span className="absolute inset-0 block bg-gradient-to-br from-[#3A3358] to-[#17141F]" />
+          <span className="absolute inset-0 block bg-linear-to-br from-[#3A3358] to-[#17141F]" />
         )}
         <video
           ref={el}
@@ -674,7 +674,7 @@ function VideoEnGrand({ url, poster, depart, muet: muet0, onClose }: { url: stri
     else v.pause()
   }
   return createPortal(
-    <div className="anim-fondu fixed inset-0 z-[90]" role="dialog" aria-label="La vidéo sur tout l'écran" {...g.gestes}>
+    <div className="anim-fondu fixed inset-0 z-90" role="dialog" aria-label="La vidéo sur tout l'écran" {...g.gestes}>
       <div className="absolute inset-0 bg-[#0B0A10]" style={g.fond} aria-hidden="true" />
       <div className="absolute inset-x-0 flex items-center justify-center px-3" style={{ top: 'calc(var(--sat) + 68px)', bottom: 'calc(var(--sab) + 92px)', touchAction: 'none', ...g.contenu }} onClick={() => !g.vientDeGlisser() && basculer()}>
         <video
@@ -780,7 +780,7 @@ function ChoixAffiche({ url, fichier, duree, onClose, onAffiche }: { url: string
     if (b) setImage(b)
   }
   return createPortal(
-    <div className="anim-fondu fixed inset-0 z-[92] flex flex-col bg-[#0B0A10] text-white" role="dialog" aria-modal="true" aria-label="Choisir la couverture de la vidéo">
+    <div className="anim-fondu fixed inset-0 z-92 flex flex-col bg-[#0B0A10] text-white" role="dialog" aria-modal="true" aria-label="Choisir la couverture de la vidéo">
       <div className="flex items-center justify-between gap-3 px-4" style={{ paddingTop: 'calc(var(--sat) + 10px)' }}>
         <button onClick={() => { tap(); onClose() }} className="flex h-11 w-11 items-center justify-center rounded-full bg-white/15" aria-label="Annuler">
           <X size={21} />

@@ -46,7 +46,7 @@ export function LieuEvt({ lieu, endroits }: { lieu: string; endroits: readonly E
     // le texte en gris, l'icône à la couleur du lieu (École en bleu) : le violet reste aux boutons (Elisa, 1er déc.)
     <span className="mt-0.5 flex items-start gap-1 text-note text-brume">
       {e ? <IconeEndroit nom={e.nom} size={12} className="mt-[3px]" /> : <MapPin size={12} strokeWidth={2.4} className="mt-[3px] shrink-0" />}
-      <span className={`min-w-0 break-words ${e ? 'font-medium' : ''}`}>{e ? e.nom : lieuCourt(lieu)}</span>
+      <span className={`min-w-0 wrap-break-word ${e ? 'font-medium' : ''}`}>{e ? e.nom : lieuCourt(lieu)}</span>
     </span>
   )
 }

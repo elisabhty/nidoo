@@ -1,100 +1,321 @@
-@import '@fontsource-variable/bricolage-grotesque/standard.css';
-@import '@fontsource-variable/plus-jakarta-sans';
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import '@fontsource-variable/bricolage-grotesque/standard.css' layer(base);
+@import '@fontsource-variable/plus-jakarta-sans' layer(base);
+@import 'tailwindcss';
 
+@theme {
+  --color-fond: #f8f7fc;
+  --color-carte: #ffffff;
+  --color-encre: #201b2e;
+  --color-brume: #625e70;
+  --color-pale: #6a657a;
+  --color-trait: rgba(60, 56, 82, 0.14);
+  --color-remplissage: rgba(118, 112, 148, 0.12);
+  --color-doux: #f4f2f9;
+  --color-neutre: #f0eff3;
+
+  --color-teinte: #6840cc;
+  --color-teinte-doux: #ede6f7;
+  --color-teinte-fonce: #6840cc;
+
+  --color-peche: #f58b5c;
+  --color-peche-doux: #fbeae1;
+  --color-peche-fonce: #934019;
+
+  --color-creme: #fff3db;
+  --color-rouge: #d70015;
+
+  --color-vert: #34c759;
+  --color-vert-doux: #e2f0e7;
+  --color-vert-fonce: #236345;
+
+  --color-or: #f5b63b;
+
+  --font-sans:
+    'Plus Jakarta Sans Variable', -apple-system, system-ui, sans-serif;
+  --font-rond:
+    'Bricolage Grotesque Variable', 'Plus Jakarta Sans Variable', system-ui,
+    sans-serif;
+
+  --text-grand: var(--t-grand);
+  --text-grand--line-height: var(--l-grand);
+  --text-grand--letter-spacing: -0.6px;
+  --text-grand--font-weight: 800;
+  --text-titre1: var(--t-titre1);
+  --text-titre1--line-height: var(--l-titre1);
+  --text-titre1--letter-spacing: -0.3px;
+  --text-titre1--font-weight: 800;
+  --text-titre2: var(--t-titre2);
+  --text-titre2--line-height: var(--l-titre2);
+  --text-titre2--letter-spacing: -0.2px;
+  --text-titre2--font-weight: 800;
+  --text-titre3: var(--t-titre3);
+  --text-titre3--line-height: var(--l-titre3);
+  --text-titre3--letter-spacing: -0.1px;
+  --text-titre3--font-weight: 700;
+  --text-corps: var(--t-corps);
+  --text-corps--line-height: var(--l-corps);
+  --text-corps--letter-spacing: -0.2px;
+  --text-appel: var(--t-appel);
+  --text-appel--line-height: var(--l-appel);
+  --text-appel--letter-spacing: -0.15px;
+  --text-sous: var(--t-sous);
+  --text-sous--line-height: var(--l-sous);
+  --text-sous--letter-spacing: -0.1px;
+  --text-note: var(--t-note);
+  --text-note--line-height: var(--l-note);
+  --text-legende: var(--t-legende);
+  --text-legende--line-height: var(--l-legende);
+  --text-mini: var(--t-mini);
+  --text-mini--line-height: var(--l-mini);
+  --text-mini--letter-spacing: 0.02px;
+
+  --radius-groupe: 20px;
+  --radius-feuille: 34px;
+
+  --shadow-carte:
+    0 0 0 1px rgba(60, 56, 82, 0.08), 0 3px 10px -8px rgba(57, 38, 87, 0.16);
+  --shadow-verre:
+    0 8px 32px -6px rgba(29, 26, 43, 0.18),
+    inset 0 0 0 0.5px rgba(255, 255, 255, 0.7);
+  --shadow-flottant: 0 10px 30px -8px rgba(102, 70, 204, 0.45);
+
+  /* les courbes de mouvement : ease-ressort (les feuilles iOS), ease-rebond (un petit dépassement) */
+  --ease-ressort: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-rebond: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/*
+  The default border color has changed to `currentcolor` in Tailwind CSS v4,
+  so we've added these compatibility styles to make sure everything still
+  looks the same as it did with Tailwind CSS v3.
+
+  If we ever want to remove these styles, we need to add an explicit border
+  color utility to any element that depends on these defaults.
+*/
+@layer base {
+  *,
+  ::after,
+  ::before,
+  ::backdrop,
+  ::file-selector-button {
+    border-color: var(--color-gray-200, currentcolor);
+  }
+
+  /* Des lignes mieux coupées : les titres s'équilibrent sur leurs lignes, et un texte ne finit plus sur un mot tout
+     seul (« Un petit mot, un dessin ou une / carte »). Hérité partout ; une classe text-wrap / text-nowrap l'emporte. */
+  body {
+    text-wrap: pretty;
+  }
+  h1,
+  h2,
+  h3,
+  [role='heading'] {
+    text-wrap: balance;
+  }
+  /* un champ garde le retour à la ligne ordinaire : la mise en forme ne doit pas bouger pendant qu'on tape */
+  input,
+  textarea,
+  [contenteditable] {
+    text-wrap: wrap;
+  }
+}
+
+/* l'approche de la police ronde : dans « components », pour qu'un tracking-… écrit sur l'élément garde le dessus */
 @layer components {
-  .font-rond { letter-spacing: -0.03em; }
+  .font-rond {
+    letter-spacing: -0.03em;
+  }
 }
 
-:root {
-  --nidoo-bg: theme('colors.fond');
-  --nidoo-surface: theme('colors.carte');
-  --nidoo-primary: theme('colors.teinte.DEFAULT');
-  --nidoo-primary-soft: theme('colors.teinte.doux');
-  --nidoo-border: rgba(60, 56, 82, 0.14);
-  --nidoo-nav-bottom: calc(var(--sab) + 8px);
-  --nidoo-nav-height: 66px;
-  --t-ecran: 18px; --l-ecran: 24px;
-  --sat: env(safe-area-inset-top, 0px);
-  --sab: env(safe-area-inset-bottom, 0px);
-  --ressort: cubic-bezier(0.32, 0.72, 0, 1); /* courbe des feuilles iOS */
-  /* les tailles de texte (tailwind.config) : les petites remontent d'un cran pour se lire sans lunettes */
-  --t-grand: 34px; --l-grand: 41px;
-  --t-titre1: 28px; --l-titre1: 34px;
-  --t-titre2: 22px; --l-titre2: 28px;
-  --t-titre3: 20px; --l-titre3: 25px;
-  --t-corps: 17px; --l-corps: 22px;
-  --t-appel: 16px; --l-appel: 21px;
-  --t-sous: 15px; --l-sous: 20px;
-  --t-note: 14px; --l-note: 19px;
-  --t-legende: 12.5px; --l-legende: 16px;
-  --t-mini: 12.5px; --l-mini: 15.5px;
+@utility verre {
+  @apply border border-white/60 bg-white/70 shadow-verre backdrop-blur-2xl backdrop-saturate-150;
 }
-/* « Grand texte » (et le mode simple) : tout un cran plus gros, rien sous 15 px */
-html.grand-texte .onglet-nom { font-size: 13px; }
-html.grand-texte .bande-proche { width: 86px; }
-html.grand-texte {
-  --t-ecran: 22px; --l-ecran: 28px;
-  --t-grand: 37px; --l-grand: 44px;
-  --t-titre1: 31px; --l-titre1: 37px;
-  --t-titre2: 25px; --l-titre2: 31px;
-  --t-titre3: 22px; --l-titre3: 28px;
-  --t-corps: 19.5px; --l-corps: 25px;
-  --t-appel: 18.5px; --l-appel: 24px;
-  --t-sous: 17.5px; --l-sous: 23px;
-  --t-note: 16px; --l-note: 21px;
-  --t-legende: 15px; --l-legende: 19px;
-  --t-mini: 15px; --l-mini: 19px;
-}
-html, body, #root { height: 100%; }
-body {
-  margin: 0;
-  background: #e9e4f2;
-  color: theme('colors.encre');
-  font-family: theme('fontFamily.sans');
-  font-weight: 400;
-  font-size: var(--t-corps);
-  line-height: var(--l-corps);
-  letter-spacing: -0.2px;
-  font-variant-numeric: tabular-nums;
-  -webkit-font-smoothing: antialiased;
-  -webkit-tap-highlight-color: transparent;
-  -webkit-text-size-adjust: 100%;
-  overscroll-behavior: none;
-}
-button { -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; font: inherit; letter-spacing: inherit; color: inherit; }
-img { -webkit-user-drag: none; user-select: none; -webkit-touch-callout: none; }
-input, textarea { font-size: max(17px, var(--t-corps)); letter-spacing: -0.2px; }
-input[type='date'], input[type='time'] { -webkit-appearance: none; appearance: none; min-height: 44px; }
-.no-bar { scrollbar-width: none; -webkit-overflow-scrolling: touch; }
-/* deux touchers rapprochés sur deux boutons (deux réponses d'un sondage, deux touches) : iOS ne les prend plus pour un
-   double toucher de zoom et n'avale plus le second */
-button, a, label, [role='button'] { touch-action: manipulation; }
-.no-bar::-webkit-scrollbar { display: none; }
 
-@layer components {
-  .verre { @apply border border-white/60 bg-white/70 shadow-verre backdrop-blur-2xl backdrop-saturate-150; }
-  .groupe { @apply overflow-hidden rounded-groupe bg-carte; }
+@utility groupe {
+  @apply overflow-hidden rounded-groupe bg-carte;
+}
+
+@utility champ {
   /* un champ : blanc, bordé d'un trait lavande ; plus de bloc gris sur le fond lavande (Elisa, 27 novembre : « les gris
      ça fait sombre ») */
-  .champ { @apply w-full rounded-[14px] bg-carte px-4 py-[13px] text-corps text-encre outline-none shadow-[inset_0_0_0_1px_#E4DFF2] transition-shadow duration-200 placeholder:text-pale focus:shadow-[inset_0_0_0_1.5px_#6840CC]; }
+  @apply w-full rounded-[14px] bg-carte px-4 py-[13px] text-corps text-encre outline-hidden shadow-[inset_0_0_0_1px_#E4DFF2] transition-shadow duration-200 placeholder:text-pale focus:shadow-[inset_0_0_0_1.5px_#6840CC];
+}
+
+@utility presse {
   /* un bouton qu'on touche : il s'enfonce vite, et revient avec un léger rebond (Elisa, 4 déc. : les micro-interactions) */
-  .presse { transition: transform 0.26s cubic-bezier(0.3, 1.45, 0.5, 1), opacity 0.18s ease; }
-  .presse:active { transform: scale(0.97); opacity: 0.8; transition-duration: 0.08s; }
-  .presse:disabled:active { transform: none; }
+  transition:
+    transform 0.26s cubic-bezier(0.3, 1.45, 0.5, 1),
+    opacity 0.18s ease;
+  &:active {
+    transform: scale(0.97);
+    opacity: 0.8;
+    transition-duration: 0.08s;
+  }
+  &:disabled:active {
+    transform: none;
+  }
+}
+
+@utility presse-ligne {
   /* le toucher d'une ligne : un voile violet très léger, plus de gros gris (Elisa, 21 novembre) */
-  .presse-ligne { transition: background-color 0.22s ease; }
-  .presse-ligne:active { background-color: rgba(112, 80, 213, 0.05); transition-duration: 0s; }
-  .entete { @apply px-5 pb-1.5 text-note font-semibold uppercase tracking-[0.02em] text-brume; }
+  transition: background-color 0.22s ease;
+  &:active {
+    background-color: rgba(112, 80, 213, 0.05);
+    transition-duration: 0s;
+  }
+}
+
+@utility entete {
+  @apply px-5 pb-1.5 text-note font-semibold uppercase tracking-[0.02em] text-brume;
+}
+
+@utility cible {
   /* La zone qu'on touche fait au moins 44 × 44 pt (Apple, Human Interface Guidelines ; revue du 27 novembre), même quand
      le dessin est plus petit : une pastille, le + d'une quantité, la goutte d'eau du jardin. Le dessin ne bouge pas ;
      un élément déjà placé (absolute) le reste. */
-  .cible { position: relative; }
-  .cible::before { content: ''; position: absolute; left: 50%; top: 50%; width: max(100%, 44px); height: max(100%, 44px); transform: translate(-50%, -50%); }
+  position: relative;
+  &::before {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: max(100%, 44px);
+    height: max(100%, 44px);
+    transform: translate(-50%, -50%);
+  }
 }
 
+@layer utilities {
+  :root {
+    --nidoo-bg: var(--color-fond);
+    --nidoo-surface: var(--color-carte);
+    --nidoo-primary: var(--color-teinte);
+    --nidoo-primary-soft: var(--color-teinte-doux);
+    --nidoo-border: rgba(60, 56, 82, 0.14);
+    --nidoo-nav-bottom: calc(var(--sab) + 8px);
+    --nidoo-nav-height: 66px;
+    --t-ecran: 18px;
+    --l-ecran: 24px;
+    --sat: env(safe-area-inset-top, 0px);
+    --sab: env(safe-area-inset-bottom, 0px);
+    --ressort: var(--ease-ressort); /* courbe des feuilles iOS */
+    /* les tailles de texte (tailwind.config) : les petites remontent d'un cran pour se lire sans lunettes */
+    --t-grand: 34px;
+    --l-grand: 41px;
+    --t-titre1: 28px;
+    --l-titre1: 34px;
+    --t-titre2: 22px;
+    --l-titre2: 28px;
+    --t-titre3: 20px;
+    --l-titre3: 25px;
+    --t-corps: 17px;
+    --l-corps: 22px;
+    --t-appel: 16px;
+    --l-appel: 21px;
+    --t-sous: 15px;
+    --l-sous: 20px;
+    --t-note: 14px;
+    --l-note: 19px;
+    --t-legende: 12.5px;
+    --l-legende: 16px;
+    --t-mini: 12.5px;
+    --l-mini: 15.5px;
+  }
+  /* « Grand texte » (et le mode simple) : tout un cran plus gros, rien sous 15 px */
+  html.grand-texte .onglet-nom {
+    font-size: 13px;
+  }
+  html.grand-texte .bande-proche {
+    width: 86px;
+  }
+  html.grand-texte {
+    --t-ecran: 22px;
+    --l-ecran: 28px;
+    --t-grand: 37px;
+    --l-grand: 44px;
+    --t-titre1: 31px;
+    --l-titre1: 37px;
+    --t-titre2: 25px;
+    --l-titre2: 31px;
+    --t-titre3: 22px;
+    --l-titre3: 28px;
+    --t-corps: 19.5px;
+    --l-corps: 25px;
+    --t-appel: 18.5px;
+    --l-appel: 24px;
+    --t-sous: 17.5px;
+    --l-sous: 23px;
+    --t-note: 16px;
+    --l-note: 21px;
+    --t-legende: 15px;
+    --l-legende: 19px;
+    --t-mini: 15px;
+    --l-mini: 19px;
+  }
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+  body {
+    margin: 0;
+    background: #e9e4f2;
+    color: var(--color-encre);
+    font-family: var(--font-sans);
+    font-weight: 400;
+    font-size: var(--t-corps);
+    line-height: var(--l-corps);
+    letter-spacing: -0.2px;
+    font-variant-numeric: tabular-nums;
+    -webkit-font-smoothing: antialiased;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-text-size-adjust: 100%;
+    overscroll-behavior: none;
+  }
+  button {
+    -webkit-touch-callout: none;
+    user-select: none;
+    -webkit-user-select: none;
+    font: inherit;
+    letter-spacing: inherit;
+    color: inherit;
+  }
+  img {
+    -webkit-user-drag: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+  input,
+  textarea {
+    font-size: max(17px, var(--t-corps));
+    letter-spacing: -0.2px;
+  }
+  input[type='date'],
+  input[type='time'] {
+    -webkit-appearance: none;
+    appearance: none;
+    min-height: 44px;
+  }
+  .no-bar {
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  /* deux touchers rapprochés sur deux boutons (deux réponses d'un sondage, deux touches) : iOS ne les prend plus pour un
+   double toucher de zoom et n'avale plus le second */
+  button,
+  a,
+  label,
+  [role='button'] {
+    touch-action: manipulation;
+  }
+  .no-bar::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* La suite reste dans la couche « utilities », après les classes générées : comme sous Tailwind 3, une règle
+   écrite ici l'emporte à spécificité égale, et une variante (hover:, sm:…) garde le dessus quand elle est plus précise. */
+@layer utilities {
 @keyframes monte { from { transform: translateY(100%); } to { transform: translateY(0); } }
 @keyframes fondu { from { opacity: 0; } to { opacity: 1; } }
 @keyframes entre { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
@@ -332,7 +553,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid #6646CC; outline-offs
 .ios-tab-selection {
   position: absolute; left: 6px; top: 6px; bottom: 6px;
   width: calc((100% - 12px) / 5); border-radius: 999px;
-  background: theme('colors.teinte.doux');
+  background: var(--color-teinte-doux);
   box-shadow: inset 0 1px 1px rgba(255,255,255,.9), inset 0 -1px 1px rgba(121,94,175,.08), 0 2px 5px rgba(64,42,104,.035);
   transition: transform 320ms var(--ressort);
 }
@@ -359,7 +580,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid #6646CC; outline-offs
 .ios-sheet {
   /* opaque, sans flou derrière : le flou recalculé à chaque image rendait les micro-animations saccadées
      (Elisa, 21 novembre : « les micro animations ne sont pas fluides ») ; à 95 % d'opacité, on ne le voyait pas */
-  background: linear-gradient(165deg, #F6F5FB, theme('colors.fond'));
+  background: linear-gradient(165deg, #F6F5FB, var(--color-fond));
   border: 1px solid rgba(255,255,255,.82);
   box-shadow: 0 -16px 64px -20px rgba(29,26,43,.22), inset 0 1px 1px #fff;
 }
@@ -369,7 +590,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid #6646CC; outline-offs
 input, textarea { caret-color: #7050D5; }
 ::selection { background: #DDD2FA; color: #28174C; }
 @media (prefers-reduced-transparency: reduce) {
-  .ios-tabbar, .verre, .glass-control, .ios-sheet, .ios-toolbar-active { background: theme('colors.fond'); backdrop-filter: none; -webkit-backdrop-filter: none; }
+  .ios-tabbar, .verre, .glass-control, .ios-sheet, .ios-toolbar-active { background: var(--color-fond); backdrop-filter: none; -webkit-backdrop-filter: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   .ios-tab-selection { transition: none; }
@@ -396,13 +617,13 @@ html.sans-onglets .ios-tabbar:not(.barre-cachee) { opacity: 0; transform: transl
 .sheet-header { border-bottom: 1px solid transparent; transition: border-color 180ms ease, background-color 180ms ease; }
 .sheet-header-scrolled { border-bottom-color: rgba(103,83,139,.12); background: rgba(255,255,255,.3); }
 /* le bas des fenêtres : ni trait ni brume au-dessus du bouton (Elisa, 21 novembre) */
-.sheet-footer { position: relative; background: theme('colors.fond'); }
+.sheet-footer { position: relative; background: var(--color-fond); }
 @media (hover: hover) and (pointer: fine) {
   .glass-control:hover, .verre:hover { background-color: rgba(255,255,255,.95); }
 }
 .glass-control:active, .glass-tinted:active, .ios-primary:active { filter: brightness(.96); }
 @media (prefers-reduced-transparency: reduce) {
-  .sheet-header-scrolled, .sheet-footer { background: theme('colors.fond'); }
+  .sheet-header-scrolled, .sheet-footer { background: var(--color-fond); }
 }
 
 /* la petite croix du navigateur dans les champs de recherche : jamais (Elisa, 26 novembre : « trop de croix ») ;
@@ -414,7 +635,7 @@ html, body { overflow: hidden; width: 100%; }
 /* Sur téléphone, derrière les barres de Safari au-dessus du clavier, on voit le fond de la page :
    il doit être celui de l'appli (pas le mauve du cadre pour ordinateur), sinon une bande grise apparaît. */
 @media (max-width: 639px) {
-  html, body { background: theme('colors.fond'); }
+  html, body { background: var(--color-fond); }
 }
 #root { position: fixed; inset: 0; overflow: hidden; }
 
@@ -426,7 +647,7 @@ html, body { overflow: hidden; width: 100%; }
 @media (prefers-reduced-motion: no-preference) {
   html.natif .app-clavier { transition: height 0.26s cubic-bezier(0.38, 0.7, 0.125, 1); }
 }
-html.natif.kb-ouvert, html.natif.kb-ouvert body { background: var(--fond-clavier, theme('colors.fond')) !important; }
+html.natif.kb-ouvert, html.natif.kb-ouvert body { background: var(--fond-clavier, var(--color-fond)) !important; }
 
 /* la flèche d'« Explorer » fait signe tant qu'on n'y est jamais allé */
 @keyframes faitSigne {
@@ -443,10 +664,10 @@ html.natif.kb-ouvert, html.natif.kb-ouvert body { background: var(--fond-clavier
 
 /* Fil familial : un fond sous la barre d'envoi pour que les messages ne dépassent pas entre elle et les onglets,
    et la barre colle au clavier quand il est ouvert (les onglets sont cachés). */
-.fil-saisie { background: linear-gradient(to bottom, transparent, theme('colors.fond') 12px); }
+.fil-saisie { background: linear-gradient(to bottom, transparent, var(--color-fond) 12px); }
 /* Le fond descend exactement jusqu'au bas de la zone qui défile : plus long, il allongerait le défilement
    et la barre remonterait au-dessus d'un grand vide (surtout clavier ouvert). */
-.fil-saisie::after { content: ''; position: absolute; left: 0; right: 0; top: 100%; height: calc(80px + var(--sab)); background: theme('colors.fond'); pointer-events: none; }
+.fil-saisie::after { content: ''; position: absolute; left: 0; right: 0; top: 100%; height: calc(80px + var(--sab)); background: var(--color-fond); pointer-events: none; }
 [data-keyboard] .fil-saisie { bottom: -112px !important; margin-bottom: -112px !important; }
 /* La colonne du fil remplit exactement l'écran : même avec deux messages, la barre d'envoi est posée juste au-dessus
    des onglets (elle flottait 110 px plus haut), et juste au-dessus du clavier quand il est ouvert. */
@@ -559,13 +780,13 @@ html.natif.kb-ouvert, html.natif.kb-ouvert body { background: var(--fond-clavier
     linear-gradient(170deg, #7A5BE6 0%, #6646CC 48%, #5132B4 100%);
 }
 .ob-etape-compte { color: rgba(255, 255, 255, .9); }
-.ob-pastel { color: theme('colors.encre'); background: theme('colors.fond'); }
-.ob-pastel .ob-etape-compte, .ob-pastel .ob-sous { color: theme('colors.brume'); }
+.ob-pastel { color: var(--color-encre); background: var(--color-fond); }
+.ob-pastel .ob-etape-compte, .ob-pastel .ob-sous { color: var(--color-brume); }
 .ob-pastel .ob-traits i { background: #d7cbea; }
-.ob-pastel .ob-traits i.fait, .ob-pastel .ob-traits i.ici { background: theme('colors.teinte.DEFAULT'); }
-.ob.ob-pastel button:focus-visible { outline-color: theme('colors.teinte.DEFAULT'); }
+.ob-pastel .ob-traits i.fait, .ob-pastel .ob-traits i.ici { background: var(--color-teinte); }
+.ob.ob-pastel button:focus-visible { outline-color: var(--color-teinte); }
 .ob-bienvenue {
-  background: linear-gradient(180deg, #E6DEFA 0%, #EFE9FB 34%, theme('colors.fond') 58%);
+  background: linear-gradient(180deg, #E6DEFA 0%, #EFE9FB 34%, var(--color-fond) 58%);
 }
 /* l'accueil (Elisa, 1er déc.) : la famille et ce qu'elle partage tournent doucement autour de Panda */
 .ob-orbite {
@@ -648,21 +869,21 @@ html.natif.kb-ouvert, html.natif.kb-ouvert body { background: var(--fond-clavier
 }
 .ob-accueil { width: 100%; max-width: 390px; margin: auto; padding-block: 0 4px; }
 .ob-accueil-intro { display: flex; flex-direction: column; align-items: center; text-align: center; }
-.ob-marque { color: theme('colors.teinte.DEFAULT'); font-weight: 900; font-size: 21px; letter-spacing: 0.24em; text-indent: 0.24em; text-transform: uppercase; }
+.ob-marque { color: var(--color-teinte); font-weight: 900; font-size: 21px; letter-spacing: 0.24em; text-indent: 0.24em; text-transform: uppercase; }
 .ob-mascotte { position: relative; width: clamp(104px, 19dvh, 142px); aspect-ratio: 1; display: grid; place-items: center; margin: 15px 0 14px; }
-.ob-mascotte::before { content: ''; position: absolute; inset: 8%; border-radius: 50%; background: theme('colors.peche.doux'); pointer-events: none; }
+.ob-mascotte::before { content: ''; position: absolute; inset: 8%; border-radius: 50%; background: var(--color-peche-doux); pointer-events: none; }
 .ob-mascotte button { position: relative; width: 94%; border-radius: 42%; }
 .ob-mascotte img { height: auto; }
 .ob-accueil .ob-accueil-titre { font-size: 32px; line-height: 1.08; letter-spacing: -0.03em; text-align: center; }
-.ob-accueil-titre span { display: block; color: theme('colors.teinte.DEFAULT'); }
+.ob-accueil-titre span { display: block; color: var(--color-teinte); }
 .ob-accueil .ob-promesse { max-width: 320px; margin-top: 13px; line-height: 1.43; }
 .ob-actions, .ob-confirmation { border: 1px solid #e7e1ee; border-radius: 25px; background: #fff; box-shadow: 0 14px 32px -22px rgba(61, 43, 87, .36); }
 .ob-actions { display: grid; gap: 10px; margin-top: clamp(20px, 4dvh, 29px); padding: 12px; }
 .ob-action { display: flex; align-items: center; gap: 10px; min-height: 70px; padding: 11px 12px; text-align: left; border-radius: 17px; transition: background-color 0.15s; }
-.ob-action-primaire, .ob-cta.ob-cta-acces { background: theme('colors.teinte.DEFAULT'); color: #fff; }
-.ob-action-secondaire { background: theme('colors.teinte.doux'); color: theme('colors.encre'); }
-.ob-action-secondaire .ob-action-icone { color: theme('colors.teinte.fonce'); }
-.ob-action-secondaire .ob-action-aide { color: theme('colors.brume'); }
+.ob-action-primaire, .ob-cta.ob-cta-acces { background: var(--color-teinte); color: #fff; }
+.ob-action-secondaire { background: var(--color-teinte-doux); color: var(--color-encre); }
+.ob-action-secondaire .ob-action-icone { color: var(--color-teinte-fonce); }
+.ob-action-secondaire .ob-action-aide { color: var(--color-brume); }
 @media (hover: hover) {
   .ob-action-primaire:hover, .ob-cta.ob-cta-acces:hover:not(:disabled) { background: #5935b9; }
   .ob-action-secondaire:hover { background: #e6dcf3; }
@@ -670,7 +891,7 @@ html.natif.kb-ouvert, html.natif.kb-ouvert body { background: var(--fond-clavier
 .ob-action-icone { display: grid; place-items: center; width: 30px; height: 34px; flex: none; }
 .ob-action-titre { display: block; font-size: clamp(16px, 4.5vw, 18px); font-weight: 850; line-height: 1.25; }
 .ob-action-aide { display: block; margin-top: 3px; font-size: 13px; line-height: 1.3; }
-.ob-acces { display: flex; justify-content: center; align-items: center; gap: 7px; padding: 4px 2px 0; color: theme('colors.brume'); font-size: var(--t-legende); line-height: 1.35; text-align: center; }
+.ob-acces { display: flex; justify-content: center; align-items: center; gap: 7px; padding: 4px 2px 0; color: var(--color-brume); font-size: var(--t-legende); line-height: 1.35; text-align: center; }
 @media (max-width: 360px) {
   .ob-ages { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .ob-age-image { height: 56px; }
@@ -681,7 +902,7 @@ html.natif.kb-ouvert, html.natif.kb-ouvert body { background: var(--fond-clavier
   .ob-mascotte { width: 98px; margin: 7px 0; }
   .ob-actions { margin-top: 16px; }
 }
-.ob-titre { font-family: theme('fontFamily.rond'); font-weight: 800; font-size: 29px; line-height: 34px; letter-spacing: -0.5px; text-wrap: balance; }
+.ob-titre { font-family: var(--font-rond); font-weight: 800; font-size: 29px; line-height: 34px; letter-spacing: -0.5px; text-wrap: balance; }
 .ob-sous { color: rgba(255, 255, 255, 0.84); font-size: 15.5px; line-height: 21px; text-wrap: pretty; }
 /* le mot mis en avant, souligné d'un trait de pinceau pêche */
 .ob-mot {
@@ -722,7 +943,7 @@ html.natif.kb-ouvert, html.natif.kb-ouvert body { background: var(--fond-clavier
 .ob-cta:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 2px 0 rgba(36, 16, 110, 0.42); }
 .ob-cta:disabled { background: rgba(255, 255, 255, 0.14); color: rgba(255, 255, 255, 0.6); box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.22); }
 .ob-cta.ob-cta-acces { box-shadow: 0 3px 0 #5132a6; }
-.ob-cta.ob-cta-acces:disabled { background: theme('colors.teinte.doux'); color: theme('colors.brume'); box-shadow: none; }
+.ob-cta.ob-cta-acces:disabled { background: var(--color-teinte-doux); color: var(--color-brume); box-shadow: none; }
 .ob-cta.ob-cta-acces:active:not(:disabled) { box-shadow: 0 1px 0 #5132a6; }
 .ob-cta.leger { background: rgba(255, 255, 255, 0.14); color: #fff; box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.3); }
 /* le second choix, sur la carte blanche de l'accueil (« J'ai un code d'invitation ») */
@@ -766,7 +987,7 @@ html.natif.kb-ouvert, html.natif.kb-ouvert body { background: var(--fond-clavier
 /* l'anniversaire : une page de calendrier qui se remplit */
 .ob-calendrier { width: 138px; overflow: hidden; border-radius: 26px; background: #fff; text-align: center; box-shadow: 0 5px 0 rgba(36, 16, 110, 0.28), 0 18px 34px -14px rgba(20, 8, 70, 0.6); }
 .ob-calendrier-mois { padding: 7px 0 6px; background: #FF8A5C; color: #fff; font-size: 13px; font-weight: 900; letter-spacing: 0.08em; text-transform: uppercase; }
-.ob-calendrier-jour { padding-top: 4px; color: #5132B4; font-family: theme('fontFamily.rond'); font-size: 58px; font-weight: 900; line-height: 1; }
+.ob-calendrier-jour { padding-top: 4px; color: #5132B4; font-family: var(--font-rond); font-size: 58px; font-weight: 900; line-height: 1; }
 .ob-calendrier-pied { padding: 6px 8px 11px; color: rgba(60, 56, 82, 0.7); font-size: 12px; font-weight: 700; }
 .ob-choix-liste { -webkit-appearance: none; appearance: none; text-align: center; text-align-last: center; }
 .ob-bientot { flex: none; padding: 3px 7px; border-radius: 7px; background: #FFF4D6; color: #9A6B00; font-size: 10.5px; font-weight: 800; letter-spacing: 0.04em; }
@@ -1163,7 +1384,8 @@ html.kb-visible .ios-sheet.h-\[92\%\] { height: calc(100% - var(--sat) - 8px); }
   90% { transform: translateX(0) translateY(0) scale(1.08, 0.92); }
   100% { transform: translateX(0) translateY(0) rotate(0) scale(1); opacity: 1; }
 }
-@keyframes arriveOmbre { 0%, 60% { opacity: 0; transform: translateX(-50%) scale(0.5); } 100% { opacity: 1; transform: translateX(-50%) scale(1); } }
+/* le centrage vient de -translate-x-1/2 (propriété « translate » sous Tailwind 4, qui s'ajoute à « transform ») */
+@keyframes arriveOmbre { 0%, 60% { opacity: 0; transform: scale(0.5); } 100% { opacity: 1; transform: scale(1); } }
 @media (prefers-reduced-motion: reduce) { [style*='arriveCompagnon'] { animation: none !important; } }
 
 /* « Où est la famille » : le « i » des crédits de la carte, discret et à l'écart du coin arrondi (les crédits
@@ -1372,7 +1594,7 @@ html.kb-visible .editeur-legende.au-clavier { padding-bottom: 10px !important; }
 /* Ce qui ne peut pas attendre, dans la carte de la maison, juste sous la scène (Elisa, 2 déc. : « l'accueil, plus
    pratique ») : un proche pense à toi (sur fond lavande : pas encore découvert), un anniversaire aujourd'hui */
 .maison-carte .maison-moment { border-bottom: 0; border-top: 1px solid #eee8f1; }
-.maison-carte .maison-moment-non-lu { background: theme('colors.teinte.doux'); border-top-color: transparent; }
+.maison-carte .maison-moment-non-lu { background: var(--color-teinte-doux); border-top-color: transparent; }
 /* …et dans la scène : un cœur bat au-dessus de la tête de celui qui pense à toi */
 @keyframes coeurBat { 0%, 100% { transform: scale(1); } 14% { transform: scale(1.16); } 28% { transform: scale(1); } 42% { transform: scale(1.12); } 60% { transform: scale(1); } }
 .coeur-bat { animation: coeurBat 1.6s ease-in-out infinite; transform-origin: 50% 100%; }
@@ -1387,10 +1609,10 @@ html.kb-visible .editeur-legende.au-clavier { padding-bottom: 10px !important; }
   overflow: hidden;
   border-radius: 12px;
 }
-.maison-icone-lavande { background: theme('colors.teinte.doux'); color: theme('colors.teinte.fonce'); }
-.maison-icone-peche { background: theme('colors.peche.doux'); color: theme('colors.peche.fonce'); }
-.maison-icone-menthe { background: theme('colors.vert.doux'); color: theme('colors.vert.fonce'); }
-.maison-icone-creme { background: theme('colors.creme'); }
+.maison-icone-lavande { background: var(--color-teinte-doux); color: var(--color-teinte-fonce); }
+.maison-icone-peche { background: var(--color-peche-doux); color: var(--color-peche-fonce); }
+.maison-icone-menthe { background: var(--color-vert-doux); color: var(--color-vert-fonce); }
+.maison-icone-creme { background: var(--color-creme); }
 .maison-jeu {
   display: flex;
   align-items: center;
@@ -1437,10 +1659,10 @@ html.kb-visible .editeur-legende.au-clavier { padding-bottom: 10px !important; }
   text-align: left;
   overflow-wrap: anywhere;
 }
-.maison-defi-question { --defi-trait: #e0d6ec; --defi-fond: theme('colors.teinte.doux'); --defi-encre: #412d60; }
-.maison-defi-photo { --defi-trait: #eadbbc; --defi-fond: theme('colors.creme'); --defi-encre: #644820; }
-.maison-defi-mot { --defi-trait: #ead7cd; --defi-fond: theme('colors.peche.doux'); --defi-encre: #653c32; }
-.maison-defi-avent { --defi-trait: #cedfd1; --defi-fond: theme('colors.vert.doux'); --defi-encre: #2d503c; }
+.maison-defi-question { --defi-trait: #e0d6ec; --defi-fond: var(--color-teinte-doux); --defi-encre: #412d60; }
+.maison-defi-photo { --defi-trait: #eadbbc; --defi-fond: var(--color-creme); --defi-encre: #644820; }
+.maison-defi-mot { --defi-trait: #ead7cd; --defi-fond: var(--color-peche-doux); --defi-encre: #653c32; }
+.maison-defi-avent { --defi-trait: #cedfd1; --defi-fond: var(--color-vert-doux); --defi-encre: #2d503c; }
 .maison-defi-visuel { display: flex; flex: none; align-items: center; justify-content: center; height: 30px; }
 .maison-defi-titre { display: block; font-size: calc(var(--t-sous) - 1px); font-weight: 800; line-height: 1.16; }
 .maison-defi-etat {
@@ -1460,7 +1682,7 @@ html.kb-visible .editeur-legende.au-clavier { padding-bottom: 10px !important; }
 .maison-en-bref { display: grid; gap: 19px; }
 /* un défi fait : il s'efface un peu, la coche verte dit « c'est fait » */
 .maison-defi-fait { opacity: .72; }
-.maison-defi-fait .maison-defi-etat { color: theme('colors.vert.fonce'); background: theme('colors.vert.doux'); }
+.maison-defi-fait .maison-defi-etat { color: var(--color-vert-fonce); background: var(--color-vert-doux); }
 /* les défis tous faits : une ligne, et les trois en petit */
 .maison-defis-faits {
   display: flex;
@@ -1491,7 +1713,7 @@ html.kb-visible .editeur-legende.au-clavier { padding-bottom: 10px !important; }
   box-shadow: 0 3px 10px -8px #39265738;
 }
 .maison-pour-toi .maison-moment { border-bottom: 0; }
-.maison-pour-toi .maison-moment-non-lu { background: theme('colors.teinte.doux'); }
+.maison-pour-toi .maison-moment-non-lu { background: var(--color-teinte-doux); }
 .maison-pour-toi > .maison-ligne { border-top: 1px solid #eee8f1; }
 .maison-pour-toi > [aria-hidden="true"]:first-child + .maison-ligne { border-top: 0; }
 /* une tâche qu'on coche d'ici (Elisa, 2 déc.) : sa ligne est dans un volet, qui se referme une fois la tâche cochée.
@@ -1501,10 +1723,10 @@ html.kb-visible .editeur-legende.au-clavier { padding-bottom: 10px !important; }
 .maison-pour-toi > [aria-hidden="true"]:first-child + .maison-volet-ligne[aria-hidden="true"] + .maison-ligne { border-top: 0; }
 .maison-lieux-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
 .maison-lieux-4 .maison-lieu-image { width: 54px; height: 54px; }
-.maison-lieux-4 .maison-lieu:nth-child(1) .maison-lieu-image { background: theme('colors.vert.doux'); }
-.maison-lieux-4 .maison-lieu:nth-child(2) .maison-lieu-image { background: theme('colors.teinte.doux'); }
+.maison-lieux-4 .maison-lieu:nth-child(1) .maison-lieu-image { background: var(--color-vert-doux); }
+.maison-lieux-4 .maison-lieu:nth-child(2) .maison-lieu-image { background: var(--color-teinte-doux); }
 .maison-lieux-4 .maison-lieu:nth-child(3) .maison-lieu-image { background: #e8f1dc; }
-.maison-lieux-4 .maison-lieu:nth-child(4) .maison-lieu-image { background: theme('colors.peche.doux'); }
+.maison-lieux-4 .maison-lieu:nth-child(4) .maison-lieu-image { background: var(--color-peche-doux); }
 html.grand-texte .maison-lieux-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 /* les noms des lieux ne se coupent jamais au milieu d'un mot ; sur un petit écran, un peu plus petits */
 .maison-lieux-4 .maison-lieu { overflow-wrap: normal; text-align: center; }
@@ -1521,9 +1743,9 @@ html.grand-texte .maison-lieux-4 { grid-template-columns: repeat(2, minmax(0, 1f
 }
 /* ce qui est seulement possible reste neutre ; le violet est pour ce qui t'attend (2 déc. : moins de violet) */
 .maison-lieu-disponible { background: #fff; color: rgba(29, 26, 43, 0.78); box-shadow: 0 0 0 1px rgba(80, 50, 130, 0.07); }
-.maison-lieu-a-toi { background: theme('colors.teinte.doux'); color: theme('colors.teinte.fonce'); }
-.maison-lieu-a-faire { background: theme('colors.peche.doux'); color: theme('colors.peche.fonce'); }
-.maison-lieu-termine { background: theme('colors.vert.doux'); color: theme('colors.vert.fonce'); }
+.maison-lieu-a-toi { background: var(--color-teinte-doux); color: var(--color-teinte-fonce); }
+.maison-lieu-a-faire { background: var(--color-peche-doux); color: var(--color-peche-fonce); }
+.maison-lieu-termine { background: var(--color-vert-doux); color: var(--color-vert-fonce); }
 @media (max-width: 360px) {
   .maison-lieux-4 .maison-lieu { padding-inline: 1px; }
   .maison-lieu-etat { padding-inline: 4px; }
@@ -1582,7 +1804,7 @@ html.grand-texte .maison-defi-etat { position: static; flex: none; margin-left: 
   /* des bordures plus discrètes (Elisa, 30 nov.) ; la même carte que sur les autres pages (shadow-carte) */
   border-radius: 20px;
   background: #fff;
-  box-shadow: theme('boxShadow.carte');
+  box-shadow: var(--shadow-carte);
 }
 .fil-trait { border-color: rgba(60, 56, 82, 0.08); }
 /* « Qu'as-tu envie de partager ? » : sur une ligne ; en très grand texte, elle peut passer à la ligne plutôt que d'être coupée */
@@ -1594,7 +1816,7 @@ html.grand-texte .fil-invite { white-space: normal; text-overflow: clip; }
   min-height: 44px;
   padding-inline: 7px;
   border-radius: 11px;
-  color: theme('colors.teinte.fonce');
+  color: var(--color-teinte-fonce);
   font-size: var(--t-note);
   font-weight: 750;
 }
@@ -1782,7 +2004,7 @@ html.grand-texte .jeux-grille { grid-template-columns: repeat(2, minmax(0, 1fr))
 @keyframes cuisineEncore { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(4px); } }
 .cuisine-encore { animation: cuisineEncore 1.4s ease-in-out 3; }
 /* la voix lit l'étape : trois barres qui dansent dans la pastille « Lecture… » */
-.voix-barres { display: inline-flex; align-items: center; gap: 2px; height: 14px; color: theme('colors.teinte.DEFAULT'); }
+.voix-barres { display: inline-flex; align-items: center; gap: 2px; height: 14px; color: var(--color-teinte); }
 .voix-barres span { width: 3px; height: 100%; border-radius: 2px; background: currentColor; animation: voixBarre 0.9s ease-in-out infinite; }
 .voix-barres span:nth-child(2) { animation-delay: -0.3s; }
 .voix-barres span:nth-child(3) { animation-delay: -0.6s; }
@@ -1913,7 +2135,7 @@ html.grand-texte .jeux-grille { grid-template-columns: repeat(2, minmax(0, 1fr))
   height: var(--sat);
   z-index: 2147483000;
   pointer-events: none;
-  background: theme('colors.fond');
+  background: var(--color-fond);
 }
 
 /* ───── Revenir chaque jour (Elisa, 5 déc., 20 h 50 : « c'est froid, c'est blanc… mets le panda, fais une animation avec
@@ -2009,7 +2231,7 @@ html.grand-texte .jeux-grille { grid-template-columns: repeat(2, minmax(0, 1fr))
   -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); color: #fff; font-size: 12.5px; font-weight: 800; white-space: nowrap; }
 .ob-verre-clair { flex: none; background: rgba(255, 255, 255, 0.22); font-weight: 700; }
 .ob-album-visage { display: block; flex: none; max-width: none; filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.35)); }
-.ob-album-statut { min-width: 0; overflow: hidden; padding: 5px 11px 6px; border-radius: 16px 16px 16px 5px; background: rgba(255, 255, 255, 0.94); color: theme('colors.encre');
+.ob-album-statut { min-width: 0; overflow: hidden; padding: 5px 11px 6px; border-radius: 16px 16px 16px 5px; background: rgba(255, 255, 255, 0.94); color: var(--color-encre);
   font-size: 13px; font-weight: 800; line-height: 1.25; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; box-shadow: 0 6px 14px -6px rgba(0, 0, 0, 0.45); }
 .ob-album-statut b { display: block; color: #6E648A; font-size: 10.5px; font-weight: 800; line-height: 1.2; }
 .ob-album-reaction { position: relative; animation: ob-pop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
@@ -2521,7 +2743,7 @@ html.kb-ouvert .nidoo-toasts .anim-hud, html.sans-onglets .nidoo-toasts .anim-hu
 .ob-salon-balle { position: absolute; left: 21%; bottom: 7%; width: 7.5%; animation: flotteDoux 3s ease-in-out infinite; }
 .ob-salon-compagnon { position: absolute; left: 50%; bottom: 9%; width: 31%; transform: translateX(-50%); }
 .ob-salon-compagnon > span { filter: drop-shadow(0 10px 10px rgba(120, 80, 40, 0.22)); animation: obRespire 2.8s ease-in-out infinite; }
-.ob-salon-bulle { position: absolute; left: 50%; top: 7%; display: flex; align-items: center; gap: 7px; max-width: 86%; padding: 6px 13px 6px 6px; transform: translateX(-50%); border-radius: 999px; background: #fff; color: theme('colors.encre'); font-size: 14.5px; font-weight: 800; white-space: nowrap; box-shadow: 0 10px 22px -12px rgba(60, 30, 20, 0.45); animation: obBulleSalon 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+.ob-salon-bulle { position: absolute; left: 50%; top: 7%; display: flex; align-items: center; gap: 7px; max-width: 86%; padding: 6px 13px 6px 6px; transform: translateX(-50%); border-radius: 999px; background: #fff; color: var(--color-encre); font-size: 14.5px; font-weight: 800; white-space: nowrap; box-shadow: 0 10px 22px -12px rgba(60, 30, 20, 0.45); animation: obBulleSalon 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
 .ob-salon-bulle::after { content: ''; position: absolute; left: 50%; bottom: -6px; width: 12px; height: 12px; transform: translateX(-50%) rotate(45deg); border-radius: 2px; background: #fff; }
 .ob-salon-bulle span:last-child { overflow: hidden; text-overflow: ellipsis; }
 @keyframes obBulleSalon { from { opacity: 0; transform: translate(-50%, 8px) scale(0.85); } to { opacity: 1; transform: translateX(-50%); } }
@@ -2551,7 +2773,7 @@ html.kb-ouvert .nidoo-toasts .anim-hud, html.sans-onglets .nidoo-toasts .anim-hu
 .ob-plaque-clou { position: absolute; top: 50%; left: 8px; width: 6px; height: 6px; margin-top: -3px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #EADBC2, #A3825A); }
 .ob-plaque-clou + .ob-plaque-clou { left: auto; right: 8px; }
 .ob-plaque-chez { font-size: 9.5px; font-weight: 800; letter-spacing: 0.18em; text-transform: uppercase; color: #9A7B56; }
-.ob-plaque-nom { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: theme('fontFamily.rond'); font-size: 19px; font-weight: 800; line-height: 1.2; color: #5A3E22;
+.ob-plaque-nom { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--font-rond); font-size: 19px; font-weight: 800; line-height: 1.2; color: #5A3E22;
   text-shadow: 0 1px 0 rgba(255, 255, 255, 0.8), 0 -1px 0 rgba(90, 60, 30, 0.28); animation: obGrave 0.28s ease-out; }
 .ob-plaque-vide { color: rgba(154, 123, 86, 0.65); text-shadow: 0 1px 0 rgba(255, 255, 255, 0.6); }
 @keyframes obGrave { from { opacity: 0.5; filter: blur(0.7px); transform: translateY(1px); } to { opacity: 1; filter: none; transform: none; } }
@@ -2569,14 +2791,14 @@ html.kb-ouvert .nidoo-toasts .anim-hud, html.sans-onglets .nidoo-toasts .anim-hu
 .ob-widget { position: relative; overflow: hidden; background: #fff; box-shadow: 0 14px 26px -14px rgba(20, 6, 64, 0.65); animation: ob-pop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
 .ob-widget-moyen { width: 100%; aspect-ratio: 338 / 158; border-radius: 22px; }
 .ob-widget-nom { position: absolute; left: 8px; top: 7px; max-width: 86%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 3px 11px; border-radius: 999px; background: rgba(255, 255, 255, 0.95);
-  color: theme('colors.teinte.fonce'); font-family: theme('fontFamily.rond'); font-size: 12.5px; font-weight: 800; box-shadow: 0 3px 10px rgba(36, 16, 110, 0.25); }
+  color: var(--color-teinte-fonce); font-family: var(--font-rond); font-size: 12.5px; font-weight: 800; box-shadow: 0 3px 10px rgba(36, 16, 110, 0.25); }
 .ob-widget-petit { display: flex; width: 142px; height: 142px; flex-direction: column; align-items: center; justify-content: center; gap: 4px; border-radius: 26px; background: linear-gradient(180deg, #FFF6EA, #FDE6D4); }
 .ob-widget-friandise { padding: 3px 11px; border-radius: 999px; background: #FF8A5B; color: #fff; font-size: 11.5px; font-weight: 800; }
 .ob-iphone-apps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; padding: 0 6px; }
 .ob-iphone-apps span { aspect-ratio: 1; border-radius: 14px; background: rgba(255, 255, 255, 0.42); }
 .ob-tailles { display: inline-flex; gap: 2px; padding: 4px; border-radius: 999px; background: rgba(255, 255, 255, 0.16); }
 .ob-tailles button { min-height: 40px; padding: 0 15px; border-radius: 999px; color: #fff; font-size: 14px; font-weight: 800; transition: background-color 0.2s ease, color 0.2s ease; }
-.ob-tailles button[aria-pressed='true'] { background: #fff; color: theme('colors.teinte.fonce'); box-shadow: 0 4px 12px -4px rgba(20, 6, 64, 0.5); }
+.ob-tailles button[aria-pressed='true'] { background: #fff; color: var(--color-teinte-fonce); box-shadow: 0 4px 12px -4px rgba(20, 6, 64, 0.5); }
 
 /* arrivé par le lien : qui invite */
 .ob-invite-par { width: fit-content; padding: 6px 14px; border-radius: 999px; background: rgba(255, 255, 255, 0.16); color: #fff; font-size: 14px; font-weight: 800; }
@@ -2711,3 +2933,4 @@ html.kb-ouvert .nidoo-toasts .anim-hud, html.sans-onglets .nidoo-toasts .anim-hu
 @keyframes bienArriveReste { from { width: 100%; } to { width: 0%; } }
 .bien-arrive-reste { width: 0; animation: bienArriveReste 3.5s linear both; }
 @media (prefers-reduced-motion: reduce) { .bien-arrive-reste { animation: none; width: 0; } }
+}

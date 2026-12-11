@@ -148,7 +148,7 @@ export const ChampLieu = memo(function ChampLieu({ value, onChange, placeholder,
         {ecrite ? <PastilleEndroit nom={ecrite.nom} size={26} vivante /> : !sansIcone && <MapPin size={18} className="shrink-0 text-teinte" />}
         <input
           ref={champ}
-          className="h-12 min-w-0 flex-1 text-ellipsis bg-transparent text-corps outline-none placeholder:text-pale"
+          className="h-12 min-w-0 flex-1 text-ellipsis bg-transparent text-corps outline-hidden placeholder:text-pale"
           placeholder={placeholder}
           maxLength={200}
           value={value}
@@ -294,7 +294,7 @@ export function ChampsLieu({ valeur, onChange, endroits, deja, onValider, placeh
   const nomme = endroitNomme(valeur.nom, endroits)
   const prises = new Set(endroits.map((e) => cle(e.nom)))
   const anciens = deja.filter((t) => !prises.has(cle(lieuCourt(t)))).slice(0, 6)
-  const champ = 'h-11 w-full rounded-[12px] bg-doux px-3.5 text-corps text-encre outline-none transition-shadow placeholder:text-pale focus:shadow-[0_0_0_2px_rgba(112,80,213,0.35)]'
+  const champ = 'h-11 w-full rounded-[12px] bg-doux px-3.5 text-corps text-encre outline-hidden transition-shadow placeholder:text-pale focus:shadow-[0_0_0_2px_rgba(112,80,213,0.35)]'
   const etiquette = 'mb-1 block px-0.5 text-note font-semibold text-brume'
   return (
     <div>

@@ -145,7 +145,7 @@ function Adopt({ onAdopte, onActive }: { onAdopte: (x: { species: string; name: 
           </div>
         </div>
         {/* à qui il sera : à toute la maison */}
-        <p className="mt-3 flex items-center gap-2 border-t border-black/[0.06] pt-2.5 text-note font-semibold text-encre/75">
+        <p className="mt-3 flex items-center gap-2 border-t border-black/6 pt-2.5 text-note font-semibold text-encre/75">
           <span className="flex shrink-0 -space-x-1.5" aria-hidden="true">
             {famille.map((m) => (
               <span key={m.id} className="rounded-full ring-2 ring-white">
@@ -171,7 +171,7 @@ function Adopt({ onAdopte, onActive }: { onAdopte: (x: { species: string; name: 
               aria-pressed={on}
               aria-label={`${nom}, le ${x.name.toLowerCase()}, ${estActif ? "actif" : possede ? "adopté" : gratuit ? "offert" : PET_COST + " étoiles"}`}
               disabled={envoi}
-              className={`presse relative flex flex-col items-center rounded-[20px] px-1 pb-2 pt-2 transition-shadow ${on ? 'bg-teinte-doux ring-[2.5px] ring-teinte' : 'bg-carte shadow-carte'}`}
+              className={`presse relative flex flex-col items-center rounded-groupe px-1 pb-2 pt-2 transition-shadow ${on ? 'bg-teinte-doux ring-[2.5px] ring-teinte' : 'bg-carte shadow-carte'}`}
             >
               {possede ? <span className="absolute right-1 top-1 grid h-5 w-5 place-items-center rounded-full bg-vert-fonce text-white" aria-hidden="true"><Check size={13} strokeWidth={3} /></span> : !gratuit && <span className="absolute right-1 top-1 flex items-center gap-0.5 rounded-full bg-carte/95 px-1 py-0.5 text-[10px] font-bold text-teinte-fonce" aria-hidden="true">{PET_COST}<Art name="picto-etoile" size={12} /></span>}
               <span data-figure className="block w-full max-w-[66px]">
@@ -191,7 +191,7 @@ function Adopt({ onAdopte, onActive }: { onAdopte: (x: { species: string; name: 
       ) : acquis ? (
         <Btn className="mt-4" disabled={envoi} onClick={() => void activer()}>{envoi ? 'Changement…' : `Choisir ${shown} comme compagnon actif`}</Btn>
       ) : !gratuit ? (
-        <section className="mt-4 rounded-[20px] bg-carte p-4 shadow-carte" aria-labelledby="compagnon-adoption">
+        <section className="mt-4 rounded-groupe bg-carte p-4 shadow-carte" aria-labelledby="compagnon-adoption">
           <div className="flex items-center justify-between gap-2">
             <h2 id="compagnon-adoption" className="font-rond text-titre3">Adopter {shown}</h2>
             <span className="inline-flex shrink-0 items-center gap-1 text-sous font-bold tabular-nums text-encre" aria-label={`${state.family.stars} étoiles sur ${PET_COST}`}>
@@ -238,7 +238,7 @@ function VieSheet({ onClose }: { onClose: () => void }) {
     <Sheet title="La vie avec ton compagnon" onClose={onClose}>
       <ul className="flex flex-col gap-2.5">
         {cartes.map((x, i) => (
-          <li key={x.titre} className="ligne-arrive-pop flex items-center gap-3.5 rounded-[20px] bg-carte p-3.5 shadow-carte" style={{ animationDelay: `${i * 70}ms` }}>
+          <li key={x.titre} className="ligne-arrive-pop flex items-center gap-3.5 rounded-groupe bg-carte p-3.5 shadow-carte" style={{ animationDelay: `${i * 70}ms` }}>
             <span className="grid h-14 w-14 shrink-0 place-items-center rounded-[16px]" style={{ background: x.fond }} aria-hidden="true">
               {x.icone}
             </span>
@@ -299,7 +299,7 @@ function PrenomSheet({ species, prix, onClose, onAdopte }: { species: string; pr
       <input
         ref={champ}
         id="prenom-compagnon"
-        className="champ mt-3 text-center !text-titre3 font-semibold"
+        className="champ mt-3 text-center text-titre3! font-semibold"
         maxLength={20}
         autoComplete="off"
         autoCapitalize="words"
@@ -353,7 +353,7 @@ function Bienvenue({ species, name, onMaison, onRester }: { species: string; nam
     }
   }, [species])
   return (
-    <div className="anim-fondu absolute inset-0 z-[45] flex flex-col" role="dialog" aria-modal="true" aria-label={`Bienvenue dans la famille, ${name} !`} style={{ background: 'linear-gradient(180deg, #D9ECFF 0%, #F1F7FF 52%, #CFEAC0 52.4%, #B5DCA0 100%)' }}>
+    <div className="anim-fondu absolute inset-0 z-45 flex flex-col" role="dialog" aria-modal="true" aria-label={`Bienvenue dans la famille, ${name} !`} style={{ background: 'linear-gradient(180deg, #D9ECFF 0%, #F1F7FF 52%, #CFEAC0 52.4%, #B5DCA0 100%)' }}>
       <span className="absolute left-[8%] top-[14%] h-[44px] w-[110px] rounded-full bg-white/70 blur-[7px]" />
       <span className="absolute right-[10%] top-[24%] h-[32px] w-[80px] rounded-full bg-white/60 blur-[7px]" />
       <div className="relative flex flex-1 flex-col items-center justify-end pb-[6%]">
@@ -535,7 +535,7 @@ function PetView({ pet, onShop }: { pet: Pet; onShop: (shop: Shop, achat?: Achat
         )}
         {gold && (
           <span className="absolute bottom-[8%] right-[8%] block w-[16%]" style={nuit ? { filter: 'brightness(0.72) saturate(0.85)' } : undefined}>
-            <span aria-hidden className="absolute inset-x-[4%] bottom-[1%] block h-[10%] rounded-[50%] bg-[#35612B]/30 blur-[4px]" />
+            <span aria-hidden className="absolute inset-x-[4%] bottom-[1%] block h-[10%] rounded-[50%] bg-[#35612B]/30 blur-xs" />
             <img src="./art/shop-gamelle.webp" alt="" className="relative block w-full" />
           </span>
         )}
@@ -690,7 +690,7 @@ function AnniversaireAdoption({ nom, ans }: { nom: string; ans: number }) {
     return () => window.clearTimeout(t)
   }, [])
   return (
-    <div className="anim-pop mb-3 flex items-center gap-3 rounded-[20px] bg-[#FFF4DD] px-3.5 py-3" role="status">
+    <div className="anim-pop mb-3 flex items-center gap-3 rounded-groupe bg-[#FFF4DD] px-3.5 py-3" role="status">
       <Art name="picto-gateau" size={44} />
       <p className="min-w-0 text-sous leading-snug">
         <span className="block font-rond text-titre3 leading-tight">
@@ -707,7 +707,7 @@ function AnniversaireAdoption({ nom, ans }: { nom: string; ans: number }) {
 function CalinsDuJour({ membres, ont, n, nom }: { membres: Member[]; ont: Set<string | null>; n: number; nom: string }) {
   const tous = n >= membres.length
   return (
-    <section className="mt-3 rounded-[20px] bg-carte p-3.5 shadow-carte" aria-labelledby="calins-du-jour">
+    <section className="mt-3 rounded-groupe bg-carte p-3.5 shadow-carte" aria-labelledby="calins-du-jour">
       <div className="flex items-baseline justify-between gap-2">
         <h2 id="calins-du-jour" className="text-corps font-semibold">Les câlins de la famille</h2>
         <span className="shrink-0 text-note font-semibold tabular-nums text-brume">
@@ -746,14 +746,14 @@ function Action({ icon, title, sub, onClick, done, muted, urgent, disabled }: { 
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className={`presse flex items-center gap-3 rounded-[20px] p-3 text-left shadow-carte ${done ? 'bg-remplissage' : urgent ? 'bg-carte ring-2 ring-teinte/30' : 'bg-carte'}`}
+      className={`presse flex items-center gap-3 rounded-groupe p-3 text-left shadow-carte ${done ? 'bg-remplissage' : urgent ? 'bg-carte ring-2 ring-teinte/30' : 'bg-carte'}`}
     >
       <span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-[14px] ${done ? 'bg-white/70' : 'bg-teinte-doux'} ${muted ? 'opacity-60' : ''}`}>{icon}</span>
       <span className="min-w-0">
         <span className="flex items-center gap-1 text-corps font-semibold">
           {title} {done && <Check size={15} strokeWidth={3} className="text-vert-fonce" />}
         </span>
-        <span className="block break-words text-note leading-snug text-brume">{sub}</span>
+        <span className="block wrap-break-word text-note leading-snug text-brume">{sub}</span>
       </span>
     </button>
   )
@@ -762,7 +762,7 @@ function Action({ icon, title, sub, onClick, done, muted, urgent, disabled }: { 
 function Things({ title, empty, items, value, onPick, onShop }: { title: string; empty: string; items: typeof SHOP; value: string | null; onPick: (k: string | null) => void; onShop: () => void }) {
   return (
     <>
-      <p className="entete mt-5 !px-1">{title}</p>
+      <p className="entete mt-5 px-1!">{title}</p>
       {items.length ? (
         <div className="no-bar -mx-4 flex gap-2.5 overflow-x-auto px-4 pb-1">
           <Chip on={!value} label="Rien" onClick={() => onPick(null)} />

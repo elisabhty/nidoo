@@ -128,7 +128,7 @@ export function Cadrage({
   const zoomer = (z: number) => setC((v) => borner({ ...v, z }))
 
   return createPortal(
-    <div className="anim-fondu fixed inset-0 z-[95] flex flex-col bg-[#0B0A10] text-white" role="dialog" aria-modal="true" aria-label={titre}>
+    <div className="anim-fondu fixed inset-0 z-95 flex flex-col bg-[#0B0A10] text-white" role="dialog" aria-modal="true" aria-label={titre}>
       <div className="flex items-center justify-between gap-3 px-4" style={{ paddingTop: 'calc(var(--sat) + 10px)' }}>
         <button onClick={() => { tap(); onClose() }} className="flex h-11 w-11 items-center justify-center rounded-full bg-white/15" aria-label="Annuler">
           <X size={21} />

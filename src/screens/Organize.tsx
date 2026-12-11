@@ -203,7 +203,7 @@ function JoursAgenda({ jours: tous, onOpen, onAdd, refs, className = '', sansPas
                 {fe ? (
                   <span className="flex min-w-0 flex-1 items-center gap-1.5 text-sous font-bold text-peche-fonce">
                     <span className="h-[7px] w-[7px] shrink-0 rounded-full bg-peche" aria-hidden="true" />
-                    <span className="break-words">{fe} · jour férié</span>
+                    <span className="wrap-break-word">{fe} · jour férié</span>
                   </span>
                 ) : (
                   <span className="min-w-0 flex-1 text-sous text-pale">{now ? 'Rien de prévu aujourd’hui' : 'Rien de prévu'}</span>
@@ -222,8 +222,8 @@ function JoursAgenda({ jours: tous, onOpen, onAdd, refs, className = '', sansPas
                   <button key={e.id} onClick={() => (tap(), onOpen({ e, at }))} className={`presse-ligne flex min-h-[60px] w-full items-center gap-2.5 py-2 pr-2 text-left ${i || fe ? 'border-t border-trait' : ''} ${evtsConnus.has(e.id) ? '' : 'ligne-arrive'}`}>
                     <EventIcon event={e} size={30} className="shrink-0" />
                     <span className="min-w-0 flex-1">
-                      <span className="block break-words text-corps">{titreCalendrier(e)}</span>
-                      <span className="block break-words text-note text-brume">
+                      <span className="block wrap-break-word text-corps">{titreCalendrier(e)}</span>
+                      <span className="block wrap-break-word text-note text-brume">
                         {e.all_day ? (rythme(e, at) && !repeteDe(e) ? rythme(e, at) : 'Toute la journée') : timeLabel(at)}
                         {repeteDe(e) && repeteDe(e) !== 'annee' ? ` · ${rythme(e, at)?.toLowerCase()}` : repeteDe(e) === 'annee' && e.kind !== 'anniversaire' ? ' · chaque année' : ''}
                         {!e.lieu && e.description ? ` · ${e.description}` : ''}
@@ -435,7 +435,7 @@ function Ligne({ children, partant = false, range = false, adieu = false, entre 
     return () => cancelAnimationFrame(i)
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
   return (
-    <div className={`grid transition-[grid-template-rows,opacity] duration-[320ms] ease-[cubic-bezier(0.32,0.72,0,1)] ${partant ? 'delay-[140ms]' : ''} ${partant || range || !ouverte ? 'grid-rows-[0fr] opacity-0' : 'grid-rows-[1fr]'}`}>
+    <div className={`grid transition-[grid-template-rows,opacity] duration-320 ease-ressort ${partant ? 'delay-140' : ''} ${partant || range || !ouverte ? 'grid-rows-[0fr] opacity-0' : 'grid-rows-[1fr]'}`}>
       <div className="min-h-0 overflow-hidden">
         <div
           className={`bg-carte ${adieu && !partant ? 'adieu' : ''}`}
@@ -1491,7 +1491,7 @@ function Liste({ kind, actif, raccourci, onEvenement, onModifierEvenement }: { k
           <div className={`pl-[49px] pr-3 pb-1.5 ${dernier ? '' : 'border-b border-trait'}`}>
             <button type="button" className="presse flex min-h-8 max-w-full items-center gap-1.5 rounded-lg px-1 text-left text-note font-semibold text-teinte-fonce" onClick={() => (tap(), onEvenement(evenement))} aria-label={`Ouvrir ${titreCalendrier(evenement)} depuis cette tâche`}>
               <EventIcon event={evenement} size={17} />
-              <span className="min-w-0 break-words">{titreCalendrier(evenement)} · {jourCourt(nextOccurrence(evenement))}</span>
+              <span className="min-w-0 wrap-break-word">{titreCalendrier(evenement)} · {jourCourt(nextOccurrence(evenement))}</span>
               <ChevronRight size={15} className="shrink-0" aria-hidden="true" />
             </button>
           </div>
@@ -1532,7 +1532,7 @@ function Liste({ kind, actif, raccourci, onEvenement, onModifierEvenement }: { k
           <input
             ref={champ}
             id={`organiser-saisie-${kind}`}
-            className="h-12 min-w-0 flex-1 bg-transparent px-0.5 text-corps font-semibold outline-none placeholder:font-normal placeholder:text-brume"
+            className="h-12 min-w-0 flex-1 bg-transparent px-0.5 text-corps font-semibold outline-hidden placeholder:font-normal placeholder:text-brume"
             placeholder={dicte === 'ecoute' ? 'J’écoute…' : tache ? 'Ex. : Acheter le gâteau' : 'Ex. : 1 kg de pommes'}
             maxLength={80}
             // Entrée ajoute et garde le clavier pour la suite ; champ vide : le clavier se ferme
@@ -1656,7 +1656,7 @@ function Liste({ kind, actif, raccourci, onEvenement, onModifierEvenement }: { k
                       <button key={t} type="button" onPointerDown={garderLeClavier} onClick={() => prendre(t)} aria-label={`Ajouter ${t}`}
                         className={`presse ligne-arrive-pop relative flex min-h-[78px] min-w-0 flex-col items-center justify-center rounded-[16px] bg-doux px-1 pb-1.5 pt-1.5 text-center ${sortants.includes(t) ? 'idee-part' : ''}`} style={{ animationDelay: `${n * 30}ms` }}>
                         <IconeArticle nom={t} taille={42} className="-my-0.5" />
-                        <span className="mt-1 line-clamp-2 w-full break-words text-[12px] font-semibold leading-[1.15] text-encre">{t}</span>
+                        <span className="mt-1 line-clamp-2 w-full wrap-break-word text-[12px] font-semibold leading-[1.15] text-encre">{t}</span>
                         <span className="absolute right-1 top-1 flex h-[18px] w-[18px] items-center justify-center rounded-full bg-carte text-teinte" aria-hidden="true"><Plus size={11} strokeWidth={3.2} /></span>
                       </button>
                     ))}
@@ -1680,7 +1680,7 @@ function Liste({ kind, actif, raccourci, onEvenement, onModifierEvenement }: { k
         {tache && (
           <Volet ouvert={!!title.trim() || !!destinataire || !!evenementChoisi || acces.visibilite !== 'famille'} deborde={14}>
             <p className="mb-1.5 mt-3 px-1 text-note font-bold text-brume">Pour qui ?</p>
-            <div className="no-bar -mx-3 -my-[3px] flex gap-1.5 overflow-x-auto px-3 pb-[5px] pt-[3px]" role="group" aria-label="Pour qui">
+            <div className="no-bar -mx-3 my-[-3px] flex gap-1.5 overflow-x-auto px-3 pb-[5px] pt-[3px]" role="group" aria-label="Pour qui">
               <button type="button" onPointerDown={garderLeClavier} onClick={() => (select(), setTo(null))} aria-pressed={destinataire === null} className={`presse cible flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-full px-3 text-sous font-semibold ${destinataire === null ? 'bg-teinte text-white' : 'bg-fond text-encre'}`}>
                 <Users size={15} strokeWidth={2.4} /> Tout le monde
               </button>
@@ -1699,7 +1699,7 @@ function Liste({ kind, actif, raccourci, onEvenement, onModifierEvenement }: { k
             {aVenir.length > 0 && (
               <>
                 <p className="mb-1.5 mt-3 px-1 text-note font-bold text-brume">Pour un événement ? <span className="font-medium">(facultatif)</span></p>
-                <div className="no-bar -mx-3 -my-[3px] flex gap-1.5 overflow-x-auto px-3 pb-[5px] pt-[3px]" role="group" aria-label="Lier à un événement">
+                <div className="no-bar -mx-3 my-[-3px] flex gap-1.5 overflow-x-auto px-3 pb-[5px] pt-[3px]" role="group" aria-label="Lier à un événement">
                   {aVenir.map(({ e, at }) => (
                     <button key={e.id} type="button" onPointerDown={garderLeClavier} onClick={() => (select(), setPourEvt(evenementChoisi === e.id ? null : e.id))} aria-pressed={evenementChoisi === e.id} className={`presse cible choix-pop flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-full pl-1.5 pr-3 text-sous font-semibold ${evenementChoisi === e.id ? 'bg-teinte text-white' : 'bg-fond text-encre'}`}>
                       <EventIcon event={e} size={24} />
@@ -1781,7 +1781,7 @@ function Liste({ kind, actif, raccourci, onEvenement, onModifierEvenement }: { k
         const total = todo.length + done.length
         const pct = total ? Math.round((done.length / total) * 100) : 0
         return (
-          <div className="mx-4 mt-3 rounded-[20px] bg-carte px-3.5 pb-1.5 pt-3 shadow-carte">
+          <div className="mx-4 mt-3 rounded-groupe bg-carte px-3.5 pb-1.5 pt-3 shadow-carte">
             <div className="flex items-center justify-between gap-3">
               <h2 className="font-rond text-titre3">Liste de courses</h2>
               {todo.length > 0 && (
@@ -1871,7 +1871,7 @@ function Liste({ kind, actif, raccourci, onEvenement, onModifierEvenement }: { k
                       <button type="button" onClick={() => (tap(), onEvenement(e))} aria-label={`Ouvrir ${titreCalendrier(e)}`} className="presse-ligne flex min-h-[52px] min-w-0 flex-1 items-center gap-2.5 py-2 pl-4 pr-1 text-left">
                         <EventIcon event={e} size={22} />
                         <span className="min-w-0 flex-1">
-                          <span className="block break-words text-sous font-bold leading-snug text-encre">{titreCalendrier(e)}</span>
+                          <span className="block wrap-break-word text-sous font-bold leading-snug text-encre">{titreCalendrier(e)}</span>
                           <span className="block text-mini font-semibold text-teinte-fonce">
                             {jourCourt(nextOccurrence(e))} · {nb} restante{nb > 1 ? 's' : ''}
                             {progression && ` · ${progression.faites}/${progression.total} faites`}
@@ -1904,7 +1904,7 @@ function Liste({ kind, actif, raccourci, onEvenement, onModifierEvenement }: { k
               une redondance ») */}
           {!(tache && filtre === 'terminees') && (
             <div className="mt-6 flex items-baseline justify-between px-5">
-              <p className={`entete !px-0 ${tache ? 'min-h-11 flex items-center' : ''}`}>{tache ? 'Terminées' : `Dans le panier · ${done.length}`}</p>
+              <p className={`entete px-0! ${tache ? 'min-h-11 flex items-center' : ''}`}>{tache ? 'Terminées' : `Dans le panier · ${done.length}`}</p>
               {!tache && (
                 <button onClick={() => retirerAnime(done.filter((d) => !tache || peutModifierTache(d, me.id)).map((d) => d.id))} className="presse min-h-11 text-sous font-semibold text-teinte">
                   Vider le panier
@@ -1984,7 +1984,7 @@ function Liste({ kind, actif, raccourci, onEvenement, onModifierEvenement }: { k
                 </p>
               )}
               <label className="block text-sous font-bold">Titre de la tâche
-                <input maxLength={80} value={editTitre} onChange={e => setEditTitre(e.target.value)} disabled={editionEnCours || auteurSeul} className="mt-2 h-12 w-full rounded-2xl bg-carte px-3.5 text-corps font-medium outline-none ring-1 ring-trait focus:ring-2 focus:ring-teinte/40 disabled:text-brume" />
+                <input maxLength={80} value={editTitre} onChange={e => setEditTitre(e.target.value)} disabled={editionEnCours || auteurSeul} className="mt-2 h-12 w-full rounded-2xl bg-carte px-3.5 text-corps font-medium outline-hidden ring-1 ring-trait focus:ring-2 focus:ring-teinte/40 disabled:text-brume" />
               </label>
               <div>
                 <p className="mb-2 text-note font-bold text-brume">Pour qui ?</p>
@@ -2021,7 +2021,7 @@ function Liste({ kind, actif, raccourci, onEvenement, onModifierEvenement }: { k
           const total = todo.length + done.length
           const pct = total ? Math.round((done.length / total) * 100) : 0
           return (
-            <div className="anim-entre absolute inset-0 z-[45] flex flex-col bg-fond" role="dialog" aria-modal="true" aria-label="Mode courses">
+            <div className="anim-entre absolute inset-0 z-45 flex flex-col bg-fond" role="dialog" aria-modal="true" aria-label="Mode courses">
               <div className="px-5 pb-3" style={{ paddingTop: 'calc(var(--sat) + 14px)' }}>
                 <div className="flex items-center justify-between gap-3">
                   <div className="min-w-0">
@@ -2322,7 +2322,7 @@ export default function Organize() {
             <div className="flex flex-col items-center px-8 pb-4 pt-7 text-center">
               <Art name="picto-agenda" size={84} className="anim-pop" />
               <h2 className="mt-4 font-rond text-titre2">De beaux moments à venir</h2>
-              <p className="mt-1.5 max-w-[320px] text-sous text-brume [text-wrap:pretty]">Anniversaires, sorties, rendez-vous… Toutes les dates importantes de la famille, au même endroit.</p>
+              <p className="mt-1.5 max-w-[320px] text-sous text-brume text-pretty">Anniversaires, sorties, rendez-vous… Toutes les dates importantes de la famille, au même endroit.</p>
               <div className="mt-5 w-full max-w-[340px]">
                 <Btn onClick={() => setAdding({})}>
                   <Plus size={18} strokeWidth={2.6} /> Ajouter un événement
@@ -2343,7 +2343,7 @@ export default function Organize() {
               }
               return (
                 <section key={month} aria-label={month} className="mb-6">
-                  <h2 className={`entete ${filtreAnniv && month === 'Prochainement' ? '!text-teinte-fonce' : ''}`}>{month}</h2>
+                  <h2 className={`entete ${filtreAnniv && month === 'Prochainement' ? 'text-teinte-fonce!' : ''}`}>{month}</h2>
                   <div className="mx-4 flex flex-col gap-2.5">
                     {jours.map((jour) => (
                       <div key={jourDe(jour[0].at)} className="groupe agenda-entre shadow-carte" style={entree(rangDuJour.get(jourDe(jour[0].at)) ?? 0)}>
@@ -2370,7 +2370,7 @@ export default function Organize() {
                               )}
                               <span className={`flex min-w-0 flex-1 items-start gap-2 py-3 pr-3.5 ${k > 0 ? 'border-t border-trait' : ''}`}>
                                 <span className="min-w-0 flex-1">
-                                  <span className="block break-words text-corps leading-snug [text-wrap:pretty]">{titreCalendrier(e)}</span>
+                                  <span className="block wrap-break-word text-corps leading-snug text-pretty">{titreCalendrier(e)}</span>
                                   <span className={`mt-0.5 block text-note ${today ? 'font-semibold text-peche-fonce' : 'text-brume'}`}>
                                     {(() => {
                                       // « Demain · 10h00 · Tous les jeudis », « Du 28 au 29 novembre », « Samedi · chaque année » ;
@@ -2407,7 +2407,7 @@ export default function Organize() {
                                     </span>
                                   )}
                                   {/* la note, en entier quand elle est courte ; plus longue, elle reste dans la fiche */}
-                                  {e.description && e.description.length <= 140 && <span className="mt-0.5 block break-words text-note text-brume [text-wrap:pretty]">{e.description}</span>}
+                                  {e.description && e.description.length <= 140 && <span className="mt-0.5 block wrap-break-word text-note text-brume text-pretty">{e.description}</span>}
                                 </span>
                                 <span className="flex shrink-0 items-center gap-2">
                                   {e.members?.length ? <MemberStack ids={e.members} size={24} max={2} /> : null}

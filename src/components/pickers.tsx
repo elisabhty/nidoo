@@ -287,7 +287,7 @@ function PersoOptions({ ed, color, setColor, owned = [], pres, enfant = false }:
               style={tout ? undefined : { flexBasis: 'calc((100% - 16px) / 5)', minWidth: 44 }}
               className={`presse relative shrink-0 snap-start overflow-hidden rounded-[12px] px-0.5 pb-1 pt-2 transition-shadow ${pres ? 'choix-pop' : ''} ${on ? 'bg-teinte-doux ring-[2.5px] ring-inset ring-teinte' : 'bg-carte'}`}
             >
-              <img src={img} alt="" loading="lazy" draggable={false} className="block aspect-[300/440] w-full select-none" />
+              <img src={img} alt="" loading="lazy" draggable={false} className="block aspect-300/440 w-full select-none" />
               {on && (
                 <span className="absolute right-0.5 top-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-teinte text-white shadow-carte" aria-hidden="true">
                   <Check size={10} strokeWidth={3.2} />
@@ -472,7 +472,7 @@ function NameField({ name, setName, placeholder }: { name: string; setName: (v: 
   return (
     <>
       <ChampRequis id={id} className="mt-5" label={placeholder} aide={aidePrenom(placeholder)}>
-        <input id={id} required aria-describedby={`${id}-aide`} autoComplete="given-name" enterKeyHint="done" className={`${CHAMP_REQUIS} !h-[56px] text-center font-rond text-titre3 placeholder:font-sans placeholder:text-corps placeholder:font-normal placeholder:text-pale`} placeholder={exemplePrenom(placeholder)} maxLength={24} value={name} onChange={(e) => setName(e.target.value)} />
+        <input id={id} required aria-describedby={`${id}-aide`} autoComplete="given-name" enterKeyHint="done" className={`${CHAMP_REQUIS} h-[56px]! text-center font-rond text-titre3 placeholder:font-sans placeholder:text-corps placeholder:font-normal placeholder:text-pale`} placeholder={exemplePrenom(placeholder)} maxLength={24} value={name} onChange={(e) => setName(e.target.value)} />
       </ChampRequis>
     </>
   )
@@ -562,7 +562,7 @@ export function HousePicker({ value, onChange, fonce = false }: { value: HouseTy
           >
             <div className="w-full shrink-0 overflow-hidden">
               <div key={on ? 'on' : 'off'} className={on ? 'maison-hop' : ''}>
-                <House type={h.key} items={[]} phase="jour" className="!aspect-[1/0.8] !w-full" bare />
+                <House type={h.key} items={[]} phase="jour" className="aspect-[1/0.8]! w-full!" bare />
               </div>
             </div>
             {on && (

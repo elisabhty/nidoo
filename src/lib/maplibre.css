@@ -1,0 +1,3 @@
+/* La feuille de MapLibre, rangée dans la couche « components » de Tailwind 4 : chargée à la demande, elle arriverait
+   sinon hors couche et passerait devant toutes nos règles (index.css), comme l'habillage de l'attribution. */
+@import 'maplibre-gl/dist/maplibre-gl.css' layer(components);

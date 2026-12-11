@@ -10,7 +10,7 @@ const themes: Record<PlateformeMedia, { icone: string; badge: string }> = {
   tiktok: { icone: 'bg-[#161616] text-white shadow-[2px_0_0_#25F4EE,-2px_0_0_#FE2C55]', badge: 'bg-[#161616] text-white' },
   facebook: { icone: 'bg-[#1762C5] text-white', badge: 'bg-[#E3EEFB] text-[#174F93]' },
   youtube: { icone: 'bg-[#C90015] text-white', badge: 'bg-[#C90015] text-white' },
-  instagram: { icone: 'bg-gradient-to-tr from-[#BA4A12] via-[#C22770] to-[#7838A8] text-white', badge: 'bg-[#F6E3EE] text-[#8E3B67]' },
+  instagram: { icone: 'bg-linear-to-tr from-[#BA4A12] via-[#C22770] to-[#7838A8] text-white', badge: 'bg-[#F6E3EE] text-[#8E3B67]' },
   x: { icone: 'bg-[#171717] text-white', badge: 'bg-[#171717] text-white' },
   spotify: { icone: 'bg-[#167648] text-white', badge: 'bg-[#167648] text-white' },
   web: { icone: 'bg-teinte-doux text-teinte-fonce', badge: 'bg-teinte-doux text-teinte-fonce' },
@@ -91,7 +91,7 @@ export function CarteLienFil({ lien, onRetirer, titre, image }: { lien: InfoLien
         <iframe src={src} title={lien.sousTitre} className={`block w-full border-0 ${lien.youtubeId ? 'aspect-video' : 'h-[440px]'}`} loading="lazy" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" />
       )}
       <div className={`flex min-w-0 items-center gap-2 p-3 ${onRetirer ? 'pr-2' : ''}`}>
-        <a href={lien.url} target="_blank" rel="noopener noreferrer" onClick={() => tap()} aria-label={`Ouvrir sur ${lien.titrePlateforme} : ${titreVu}`} className="group flex min-w-0 flex-1 items-center gap-2.5 rounded-xl text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-teinte">
+        <a href={lien.url} target="_blank" rel="noopener noreferrer" onClick={() => tap()} aria-label={`Ouvrir sur ${lien.titrePlateforme} : ${titreVu}`} className="group flex min-w-0 flex-1 items-center gap-2.5 rounded-xl text-left focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-teinte">
           <span className={`relative grid h-[68px] w-[68px] shrink-0 place-items-center overflow-hidden rounded-[13px] motion-safe:transition-transform motion-safe:duration-150 motion-safe:group-active:scale-110 ${theme.icone}`} aria-hidden="true">
             <PictoPlateforme plateforme={lien.plateforme} />
             {imageVue && imageEtat !== 'echec' && <>
@@ -103,7 +103,7 @@ export function CarteLienFil({ lien, onRetirer, titre, image }: { lien: InfoLien
           </span>
           <span className="min-w-0 flex-1">
             <span className={`inline-block max-w-full truncate rounded-full px-2 py-0.5 align-top text-legende font-extrabold ${theme.badge}`}>{lien.plateforme === 'web' ? 'Lien web' : lien.titrePlateforme}</span>{lien.typeContenu && <span className="ml-1.5 text-legende text-brume">{lien.typeContenu}</span>}
-            <span key={titreVu} title={titreVu} className={`mt-0.5 line-clamp-2 min-w-0 text-sous font-semibold leading-snug text-encre [overflow-wrap:anywhere] ${!titre && distant?.titre ? 'anim-fondu' : ''}`}>{titreVu}</span>
+            <span key={titreVu} title={titreVu} className={`mt-0.5 line-clamp-2 min-w-0 text-sous font-semibold leading-snug text-encre wrap-anywhere ${!titre && distant?.titre ? 'anim-fondu' : ''}`}>{titreVu}</span>
             <span className="block truncate text-legende font-medium text-brume">{[auteur, new URL(lien.url).hostname.replace(/^www\./,'')].filter(Boolean).join(' · ')}</span>
           </span>
           {!onRetirer && <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-teinte-doux text-teinte-fonce" aria-hidden="true">

@@ -506,7 +506,7 @@ export function PorteJeu({ mode, niveau: depart, onClose, onRecords }: { mode: M
     return () => {
       window.removeEventListener('keydown', bas)
       window.removeEventListener('keyup', haut)
-      window.removeEventListener('blur', lache)
+      window.removeEventListener('blur-sm', lache)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mode.k, monCote])
@@ -535,7 +535,7 @@ export function PorteJeu({ mode, niveau: depart, onClose, onRecords }: { mode: M
     >
       {qui && <Avatar m={qui} size={seul ? 56 : 48} ring />}
       <span className="min-w-0">
-        <span className="block truncate font-rond text-titre3 text-white drop-shadow-sm">{seul ? 'Appuie pour avancer' : (qui?.display_name ?? 'Avancer')}</span>
+        <span className="block truncate font-rond text-titre3 text-white drop-shadow-xs">{seul ? 'Appuie pour avancer' : (qui?.display_name ?? 'Avancer')}</span>
         <span className="block text-legende font-semibold text-white/85">{seul ? 'Lâche pour t’arrêter' : c === 'a' ? 'porte derrière' : 'porte devant'}</span>
       </span>
     </button>
@@ -574,7 +574,7 @@ export function PorteJeu({ mode, niveau: depart, onClose, onRecords }: { mode: M
           <img src="./art/maison-maison.webp" alt="" className="absolute -right-0.5 -top-1 h-7 w-7 object-contain" />
           <div className="absolute inset-x-3 top-0 h-6">
             <div ref={repere} className="absolute top-0 -ml-3 h-6 w-6" style={{ left: '0%' }}>
-              <img src={`./art/${n.objet}.webp`} alt="" className="h-6 w-6 object-contain drop-shadow" />
+              <img src={`./art/${n.objet}.webp`} alt="" className="h-6 w-6 object-contain drop-shadow-sm" />
             </div>
           </div>
         </div>
@@ -659,7 +659,7 @@ export function PorteJeu({ mode, niveau: depart, onClose, onRecords }: { mode: M
 
       {/* on attend l'autre */}
       {phase === 'attente' && autre && (
-        <div className="absolute inset-0 z-20 flex items-center justify-center bg-black/35 px-6 backdrop-blur-sm">
+        <div className="absolute inset-0 z-20 flex items-center justify-center bg-black/35 px-6 backdrop-blur-xs">
           <div className="anim-pop w-full max-w-[340px] rounded-[32px] bg-fond px-5 pb-5 pt-6 text-center shadow-[0_30px_80px_-20px_rgba(29,26,43,0.5)]">
             <span className="anim-bat mx-auto flex w-fit"><Avatar m={autre} size={76} /></span>
             <p className="mt-4 font-rond text-titre2">{sansReponse ? `${autre.display_name} ne répond pas` : hote ? `On attend ${autre.display_name}…` : `${autre.display_name} prépare la partie…`}</p>
@@ -669,7 +669,7 @@ export function PorteJeu({ mode, niveau: depart, onClose, onRecords }: { mode: M
         </div>
       )}
       {phase === 'parti' && (
-        <div className="absolute inset-0 z-20 flex items-center justify-center bg-black/35 px-6 backdrop-blur-sm">
+        <div className="absolute inset-0 z-20 flex items-center justify-center bg-black/35 px-6 backdrop-blur-xs">
           <div className="anim-pop w-full max-w-[340px] rounded-[32px] bg-fond px-5 pb-5 pt-6 text-center shadow-[0_30px_80px_-20px_rgba(29,26,43,0.5)]">
             <p className="font-rond text-titre2">{nomAutre} est parti</p>
             <p className="mt-1 text-sous text-brume">La planche est trop lourde pour une seule personne. On réessaie plus tard ?</p>
@@ -793,7 +793,7 @@ export function PortePage({ onClose }: { onClose: () => void }) {
         tap()
         setAvec(id)
       }}
-      className={`presse flex w-[76px] shrink-0 flex-col items-center gap-1.5 rounded-[20px] px-1 pb-2 pt-2.5 ${avec === id ? 'bg-white shadow-carte ring-2 ring-teinte' : ''}`}
+      className={`presse flex w-[76px] shrink-0 flex-col items-center gap-1.5 rounded-groupe px-1 pb-2 pt-2.5 ${avec === id ? 'bg-white shadow-carte ring-2 ring-teinte' : ''}`}
     >
       {image}
       <span className="w-full truncate text-center text-legende font-semibold">{label}</span>

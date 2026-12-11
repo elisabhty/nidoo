@@ -89,7 +89,7 @@ export function ToutesReactions({ ma, onChoix, onClose }: { ma?: string; onChoix
             aria-label="Un autre émoji"
             enterKeyHint="done"
             autoComplete="off"
-            className="min-h-11 min-w-0 flex-1 rounded-full bg-carte px-4 text-corps shadow-carte outline-none placeholder:text-brume focus:ring-2 focus:ring-teinte/40"
+            className="min-h-11 min-w-0 flex-1 rounded-full bg-carte px-4 text-corps shadow-carte outline-hidden placeholder:text-brume focus:ring-2 focus:ring-teinte/40"
           />
           <button type="submit" disabled={!tape} className="presse ios-primary btn-desactive flex h-11 shrink-0 items-center gap-1.5 rounded-full pl-3 pr-4 text-sous font-bold text-white">
             {tape && <span className="text-[20px] leading-none">{tape}</span>}
@@ -130,7 +130,7 @@ export function QuiAReagi({ momentId, onClose }: { momentId: string; onClose: ()
           ))}
         </div>
       )}
-      <div className="overflow-hidden rounded-[20px] bg-carte shadow-carte">
+      <div className="overflow-hidden rounded-groupe bg-carte shadow-carte">
         {vues.map(({ r, m }, i) => (
           <div key={m!.id} className={`flex min-h-[58px] items-center gap-3 px-4 ${i ? 'border-t border-trait' : ''}`}>
             <Avatar m={m!} size={38} />

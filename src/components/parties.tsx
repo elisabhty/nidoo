@@ -249,7 +249,7 @@ export function NewPartie({ kind, onClose, onStarted, avec }: { kind: PartieKind
             >
               <label className="flex min-h-12 min-w-0 flex-1 items-center rounded-full bg-carte pl-4 pr-3 shadow-carte focus-within:ring-2 focus-within:ring-teinte/30">
                 <span className="shrink-0 text-sous text-brume">{quiDeNous(nbJoueurs)}</span>
-                <input value={saisie} onChange={(e) => setSaisie(e.target.value)} placeholder="chante le plus faux" maxLength={90} enterKeyHint="done" aria-label="Ta question" className="h-12 min-w-0 flex-1 bg-transparent px-1.5 text-corps outline-none placeholder:text-pale" />
+                <input value={saisie} onChange={(e) => setSaisie(e.target.value)} placeholder="chante le plus faux" maxLength={90} enterKeyHint="done" aria-label="Ta question" className="h-12 min-w-0 flex-1 bg-transparent px-1.5 text-corps outline-hidden placeholder:text-pale" />
                 <span className="shrink-0 text-sous text-brume">?</span>
               </label>
               <button type="submit" onPointerDown={(e) => e.preventDefault()} disabled={nettoyerQuestion(saisie).length < 3} className="presse ios-primary h-12 shrink-0 rounded-full px-4 text-sous font-semibold text-white disabled:opacity-40">
@@ -285,7 +285,7 @@ export function NewPartie({ kind, onClose, onStarted, avec }: { kind: PartieKind
                 <button key={p.key} onClick={() => togglePick(p)} aria-pressed={on} className="presse relative aspect-square overflow-hidden rounded-[14px] bg-remplissage">
                   <img src={p.url} alt="" className="h-full w-full object-cover" />
                   {on && (
-                    <span className="absolute right-1 top-1 flex h-6 w-6 items-center justify-center rounded-full bg-teinte text-white shadow">
+                    <span className="absolute right-1 top-1 flex h-6 w-6 items-center justify-center rounded-full bg-teinte text-white shadow-sm">
                       <Check size={15} strokeWidth={3} />
                     </span>
                   )}
@@ -620,7 +620,7 @@ function Carte({ m, me, face = true, on = false, dim = false, small = false, onC
     <button
       onClick={onClick}
       disabled={disabled || !onClick}
-      className={`presse relative flex aspect-[3/4] w-full flex-col items-center justify-center gap-1 rounded-[18px] p-2 transition-opacity disabled:cursor-default ${dim ? 'opacity-40' : ''}`}
+      className={`presse relative flex aspect-3/4 w-full flex-col items-center justify-center gap-1 rounded-[18px] p-2 transition-opacity disabled:cursor-default ${dim ? 'opacity-40' : ''}`}
       style={{
         // le style BD des jeux (10 déc.) : contour noir, ombre décalée, la carte choisie en jaune
         background: on ? '#FDE047' : face ? '#FFFDF8' : 'linear-gradient(150deg, #B9A6F5, #7A5AE0)',
@@ -632,7 +632,7 @@ function Carte({ m, me, face = true, on = false, dim = false, small = false, onC
       {face && m ? (
         <>
           <Avatar m={m} size={small ? 42 : 64} />
-          <span className={`w-full text-center font-semibold ${small ? 'line-clamp-2 break-words text-[13px] leading-[1.15]' : 'truncate text-sous'}`}>{m.id === me ? 'Moi' : m.display_name}</span>
+          <span className={`w-full text-center font-semibold ${small ? 'line-clamp-2 wrap-break-word text-[13px] leading-[1.15]' : 'truncate text-sous'}`}>{m.id === me ? 'Moi' : m.display_name}</span>
         </>
       ) : (
         <span className="font-rond text-[40px] font-bold text-white/90">?</span>
@@ -906,7 +906,7 @@ function DessineDevine({ p, sec, me, members = [], busy, act, dire }: Props) {
         void devine()
       }}
     >
-      <input value={essai} onChange={(e) => setEssai(e.target.value)} placeholder="C’est…" maxLength={40} enterKeyHint="send" className="h-12 min-w-0 flex-1 rounded-full bg-remplissage px-4 text-corps outline-none" aria-label="Ta réponse" />
+      <input value={essai} onChange={(e) => setEssai(e.target.value)} placeholder="C’est…" maxLength={40} enterKeyHint="send" className="h-12 min-w-0 flex-1 rounded-full bg-remplissage px-4 text-corps outline-hidden" aria-label="Ta réponse" />
       <button type="submit" onPointerDown={(e) => e.preventDefault()} disabled={!essai.trim() || busy} className="presse ios-primary h-12 shrink-0 rounded-full px-5 text-sous font-semibold text-white disabled:opacity-40">
         Proposer
       </button>
@@ -1236,7 +1236,7 @@ function Telephone({ p, sec, me, members = [], busy, act }: Props) {
             <>
               <p className="text-center text-sous font-semibold">Commence ton carnet : une phrase à faire dessiner</p>
               <div className="mt-2 flex gap-2">
-                <input value={txt} onChange={(e) => setTxt(e.target.value)} maxLength={90} placeholder="Un chat qui fait du ski…" className="h-12 min-w-0 flex-1 rounded-full bg-remplissage px-4 text-corps outline-none" aria-label="Ta phrase" />
+                <input value={txt} onChange={(e) => setTxt(e.target.value)} maxLength={90} placeholder="Un chat qui fait du ski…" className="h-12 min-w-0 flex-1 rounded-full bg-remplissage px-4 text-corps outline-hidden" aria-label="Ta phrase" />
                 <button
                   aria-label="Une idée"
                   onClick={() => {
@@ -1261,7 +1261,7 @@ function Telephone({ p, sec, me, members = [], busy, act }: Props) {
             <>
               <p className="mb-2 text-center text-sous font-semibold">Qu’est-ce que ce dessin représente ?</p>
               <DessinVue d={etape.avant as Dessin} className="shadow-carte" />
-              <input value={txt} onChange={(e) => setTxt(e.target.value)} maxLength={90} placeholder="Je dirais…" className="mt-3 h-12 w-full rounded-full bg-remplissage px-4 text-corps outline-none" aria-label="Ta devinette" />
+              <input value={txt} onChange={(e) => setTxt(e.target.value)} maxLength={90} placeholder="Je dirais…" className="mt-3 h-12 w-full rounded-full bg-remplissage px-4 text-corps outline-hidden" aria-label="Ta devinette" />
             </>
           )}
           <Btn className="mt-3" disabled={busy || (etape.j % 2 === 1 ? !d.length : txt.trim().length < 2)} onClick={() => void envoyer(etape.j % 2 === 1 ? d : txt)}>

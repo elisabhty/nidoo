@@ -489,7 +489,7 @@ export function DrawSheet({ to: initialTo = null, onClose, carte, live: liveInit
                 setTo(m.id)
                 setPhase('format')
               }}
-              className="presse flex min-h-[72px] w-full items-center gap-4 rounded-[20px] bg-white p-3 text-left"
+              className="presse flex min-h-[72px] w-full items-center gap-4 rounded-groupe bg-white p-3 text-left"
             >
               <Avatar m={m} size={46} />
               <span className="text-corps font-semibold">{m.display_name}</span>
@@ -500,7 +500,7 @@ export function DrawSheet({ to: initialTo = null, onClose, carte, live: liveInit
               setTo(null)
               setPhase('format')
             }}
-            className="presse flex min-h-[72px] w-full items-center gap-4 rounded-[20px] bg-teinte-doux p-3 text-left"
+            className="presse flex min-h-[72px] w-full items-center gap-4 rounded-groupe bg-teinte-doux p-3 text-left"
           >
             <UsersRound size={34} className="text-teinte-fonce" />
             <span>
@@ -604,7 +604,7 @@ export function DrawSheet({ to: initialTo = null, onClose, carte, live: liveInit
               value={mot}
               onChange={(e) => setMot(e.target.value)}
               placeholder={recipient ? `Un petit mot pour ${recipient.display_name}` : 'Un petit mot pour toute la famille'}
-              className="min-h-[46px] min-w-0 flex-1 resize-none rounded-[18px] bg-carte px-3.5 py-2.5 text-corps shadow-carte outline-none placeholder:text-brume focus:ring-2 focus:ring-teinte/30"
+              className="min-h-[46px] min-w-0 flex-1 resize-none rounded-[18px] bg-carte px-3.5 py-2.5 text-corps shadow-carte outline-hidden placeholder:text-brume focus:ring-2 focus:ring-teinte/30"
             />
             <button
               onPointerDown={(e) => e.preventDefault()}
@@ -929,7 +929,7 @@ export function DrawSheet({ to: initialTo = null, onClose, carte, live: liveInit
           </p>
         )}
         {pleine && (
-          <p role="status" className="verre anim-pop pointer-events-none absolute left-1/2 top-2.5 z-[3] w-max max-w-[90%] -translate-x-1/2 rounded-full px-3.5 py-1.5 text-center text-legende font-semibold text-encre">
+          <p role="status" className="verre anim-pop pointer-events-none absolute left-1/2 top-2.5 z-3 w-max max-w-[90%] -translate-x-1/2 rounded-full px-3.5 py-1.5 text-center text-legende font-semibold text-encre">
             {pleine.texte}
           </p>
         )}
@@ -1028,7 +1028,7 @@ export function DrawSheet({ to: initialTo = null, onClose, carte, live: liveInit
                   }}
                   aria-label={`Couleur ${c}`}
                   aria-pressed={on}
-                  className="appui-grossit flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-[box-shadow] duration-200"
+                  className="appui-grossit flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-shadow duration-200"
                   style={{ boxShadow: on ? `0 0 0 2.5px #F4F1F9, 0 0 0 4.5px ${c === '#FFFFFF' ? '#CFCADB' : c}` : '0 0 0 0 transparent' }}
                 >
                   <span key={on ? 'on' : 'off'} className={`h-[30px] w-[30px] rounded-full ${on ? 'icone-saute' : ''}`} style={{ background: c, boxShadow: c === '#FFFFFF' ? 'inset 0 0 0 1px #CFCADB' : 'inset 0 -3px 6px rgba(0,0,0,0.12)' }} />
@@ -1053,7 +1053,7 @@ export function DrawSheet({ to: initialTo = null, onClose, carte, live: liveInit
                   onClick={() => choisirFond(p.bg)}
                   aria-label={`Fond ${p.label}`}
                   aria-pressed={bg === p.bg}
-                  className={`appui-grossit h-7 w-7 rounded-full ring-1 ring-black/10 transition-[outline-color] duration-200 ${bg === p.bg ? 'outline outline-2 outline-offset-2 outline-teinte' : 'outline outline-2 outline-offset-2 outline-transparent'}`}
+                  className={`appui-grossit h-7 w-7 rounded-full ring-1 ring-black/10 transition-[outline-color] duration-200 ${bg === p.bg ? 'outline-solid outline-2 outline-offset-2 outline-teinte' : 'outline-solid outline-2 outline-offset-2 outline-transparent'}`}
                   style={{ background: p.bg }}
                 />
               ))}
@@ -1122,7 +1122,7 @@ export function LiveInvites() {
     return (
       <div className="absolute inset-0 z-50 flex items-center justify-center px-5" role="dialog" aria-modal="true" aria-label="Invitation à jouer à deux">
         <div className="anim-fondu absolute inset-0 bg-black/40 backdrop-blur-md" />
-        <div className="anim-pop relative w-full max-w-[360px] rounded-[34px] bg-fond px-5 pb-5 pt-6 text-center shadow-[0_30px_80px_-20px_rgba(29,26,43,0.5)]">
+        <div className="anim-pop relative w-full max-w-[360px] rounded-feuille bg-fond px-5 pb-5 pt-6 text-center shadow-[0_30px_80px_-20px_rgba(29,26,43,0.5)]">
           <span className="anim-bat mx-auto flex w-fit">
             <Avatar m={from} size={84} />
           </span>
@@ -1146,7 +1146,7 @@ export function LiveInvites() {
   return (
     <div className="absolute inset-0 z-50 flex items-center justify-center px-5" role="dialog" aria-modal="true" aria-label="Invitation à dessiner à deux">
       <div className="anim-fondu absolute inset-0 bg-black/40 backdrop-blur-md" />
-      <div className="anim-pop relative w-full max-w-[360px] rounded-[34px] bg-fond px-5 pb-5 pt-6 text-center shadow-[0_30px_80px_-20px_rgba(29,26,43,0.5)]">
+      <div className="anim-pop relative w-full max-w-[360px] rounded-feuille bg-fond px-5 pb-5 pt-6 text-center shadow-[0_30px_80px_-20px_rgba(29,26,43,0.5)]">
         <span className="anim-bat mx-auto flex w-fit">
           <Avatar m={from} size={84} />
         </span>

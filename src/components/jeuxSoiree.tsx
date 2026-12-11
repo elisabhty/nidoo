@@ -91,7 +91,7 @@ function Susceptible() {
             <button key={a.cle} type="button" role="radio" aria-checked={ambiance === a.cle} onClick={() => { select(); setAmbiance(a.cle); setRang(0); setCle((c) => c + 1); setVotes([]) }} className="soiree-carte relative flex flex-col items-center rounded-2xl px-1 py-2.5" style={{ background: ambiance === a.cle ? a.fond : '#FEF9EE' }}>
               {ambiance === a.cle && <span className="absolute -right-2 -top-2.5 flex h-7 w-7 items-center justify-center rounded-full border-2 border-[#111] bg-[#1C1917] text-white" aria-hidden="true"><Check size={15} strokeWidth={3.5} /></span>}
               <span className="mb-1 flex h-11 w-11 items-center justify-center rounded-full border-[3px] border-[#111] bg-white"><img src={a.icone} alt="" className="h-8 w-8 object-contain" /></span>
-              <span className="max-w-full break-words text-center font-rond text-[clamp(10.5px,3.4vw,13px)] font-extrabold uppercase tracking-wide text-[#111]">{a.label}</span>
+              <span className="max-w-full wrap-break-word text-center font-rond text-[clamp(10.5px,3.4vw,13px)] font-extrabold uppercase tracking-wide text-[#111]">{a.label}</span>
               <span className="text-[11px] font-bold text-neutral-600">{QUESTIONS[a.cle].length} questions</span>
             </button>
           ))}
@@ -266,7 +266,7 @@ function GardeZappe() {
             {g.label}
           </button>
         ))}
-        <button type="button" onClick={() => { tap(); setSaisie(['', '', '']) }} className="presse min-h-9 rounded-full bg-white px-3 text-note font-black text-[#0B7A55] shadow">+ Trio</button>
+        <button type="button" onClick={() => { tap(); setSaisie(['', '', '']) }} className="presse min-h-9 rounded-full bg-white px-3 text-note font-black text-[#0B7A55] shadow-sm">+ Trio</button>
       </div>
 
       <div className="mx-auto mt-5 max-w-sm">

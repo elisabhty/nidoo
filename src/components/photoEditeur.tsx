@@ -212,7 +212,7 @@ export function PhotoEditeur({ file, onClose, onSend, confirmLabel = 'Envoyer la
 
   return createPortal(
     <div
-      className="anim-fondu fixed inset-x-0 top-0 z-[80] flex flex-col bg-[#0E0C16] text-white"
+      className="anim-fondu fixed inset-x-0 top-0 z-80 flex flex-col bg-[#0E0C16] text-white"
       style={{ height: '100%', bottom: 0, paddingTop: 'var(--sat)', pointerEvents: envoi ? 'none' : undefined }}
       role="dialog"
       aria-busy={envoi}
@@ -363,7 +363,7 @@ export function PhotoEditeur({ file, onClose, onSend, confirmLabel = 'Envoyer la
           « le pinceau, ça saute »). Les outils s'y relaient en fondu. */}
       <div className="relative h-[60px] shrink-0">
         <div
-          className={`no-bar absolute inset-0 flex items-center gap-2 overflow-x-auto px-3 transition-[opacity,transform] duration-200 ${cadresOuverts ? 'opacity-100' : 'pointer-events-none translate-y-1.5 opacity-0'}`}
+          className={`no-bar absolute inset-0 flex items-center gap-2 overflow-x-auto px-3 transition-[opacity,transform,translate] duration-200 ${cadresOuverts ? 'opacity-100' : 'pointer-events-none translate-y-1.5 opacity-0'}`}
           role="group"
           aria-label="Cadres photo"
           aria-hidden={!cadresOuverts || undefined}
@@ -373,7 +373,7 @@ export function PhotoEditeur({ file, onClose, onSend, confirmLabel = 'Envoyer la
           ))}
         </div>
         <div
-          className={`absolute inset-0 flex items-center justify-center gap-2 px-3 transition-[opacity,transform] duration-200 ${mode === 'dessin' ? 'opacity-100' : 'pointer-events-none translate-y-1.5 opacity-0'}`}
+          className={`absolute inset-0 flex items-center justify-center gap-2 px-3 transition-[opacity,transform,translate] duration-200 ${mode === 'dessin' ? 'opacity-100' : 'pointer-events-none translate-y-1.5 opacity-0'}`}
           role="group"
           aria-label="Couleur du pinceau"
           aria-hidden={mode !== 'dessin' || undefined}
@@ -398,7 +398,7 @@ export function PhotoEditeur({ file, onClose, onSend, confirmLabel = 'Envoyer la
       </div>
 
       {/* légende + envoi */}
-      <div className={`editeur-legende relative z-[5] flex items-end gap-2 bg-[#0E0C16]/85 px-3 pt-3 backdrop-blur-md ${ecritLegende ? 'au-clavier' : ''}`} style={{ paddingBottom: 'calc(var(--sab) + 10px)' }}>
+      <div className={`editeur-legende relative z-5 flex items-end gap-2 bg-[#0E0C16]/85 px-3 pt-3 backdrop-blur-md ${ecritLegende ? 'au-clavier' : ''}`} style={{ paddingBottom: 'calc(var(--sab) + 10px)' }}>
         <input
           value={legende}
           onChange={(e) => setLegende(e.target.value)}
@@ -407,7 +407,7 @@ export function PhotoEditeur({ file, onClose, onSend, confirmLabel = 'Envoyer la
           maxLength={initialDrawing ? 80 : 500}
           placeholder={initialDrawing ? 'Nom du dessin (facultatif)…' : 'Ajoute une légende…'}
           aria-label={initialDrawing ? 'Nom du dessin' : 'Légende'}
-          className="h-12 min-w-0 flex-1 rounded-full bg-white/15 px-4 text-appel text-white outline-none placeholder:text-white/50"
+          className="h-12 min-w-0 flex-1 rounded-full bg-white/15 px-4 text-appel text-white outline-hidden placeholder:text-white/50"
         />
         <button onClick={() => void envoyer()} disabled={!img || envoi} className="presse ios-primary flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-white" aria-label={confirmLabel}>
           <ArrowUp size={24} strokeWidth={2.6} />
@@ -417,7 +417,7 @@ export function PhotoEditeur({ file, onClose, onSend, confirmLabel = 'Envoyer la
       {/* les stickers à coller : un tiroir qui monte par-dessus le bas de l'écran (la photo ne bouge pas) ; toucher
           ailleurs le referme */}
       {tiroir && (
-        <div className="absolute inset-x-0 bottom-0 z-[8] flex flex-col justify-end" style={{ top: 'calc(var(--sat) + 60px)' }} onPointerDown={(e) => e.target === e.currentTarget && setTiroir(false)}>
+        <div className="absolute inset-x-0 bottom-0 z-8 flex flex-col justify-end" style={{ top: 'calc(var(--sat) + 60px)' }} onPointerDown={(e) => e.target === e.currentTarget && setTiroir(false)}>
           <div className="anim-monte px-3" style={{ paddingBottom: 'calc(var(--sab) + 10px)' }}>
             <StickerTray
               start="emojis"
@@ -465,7 +465,7 @@ export function PhotoEditeur({ file, onClose, onSend, confirmLabel = 'Envoyer la
               onKeyDown={(e) => e.key === 'Enter' && validerMot()}
               placeholder="Écris ici"
               aria-label="Texte sur la photo"
-              className="w-full rounded-[14px] px-4 py-2 text-center text-[26px] font-extrabold outline-none placeholder:text-current placeholder:opacity-50"
+              className="w-full rounded-[14px] px-4 py-2 text-center text-[26px] font-extrabold outline-hidden placeholder:text-current placeholder:opacity-50"
               style={{ background: fond(couleur), color: encre(couleur) }}
             />
           </div>

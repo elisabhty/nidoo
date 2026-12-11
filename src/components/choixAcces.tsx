@@ -31,7 +31,7 @@ export function ChoixAcces({ acces, onChange, members, moi, pour, grand = false,
     `presse cible flex ${grand ? 'min-h-11' : 'min-h-[38px]'} shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full text-sous font-semibold ${on ? 'bg-teinte text-white' : grand ? 'bg-carte text-encre' : 'bg-fond text-encre'}`
   const aussi = aussiPour(acces, pour, moi)
   const nomAussi = members.find((m) => m.id === aussi)?.display_name
-  const bord = grand ? '-mx-4 px-4 py-1.5' : '-mx-3 -my-[3px] px-3 pb-[5px] pt-[3px]'
+  const bord = grand ? '-mx-4 px-4 py-1.5' : '-mx-3 my-[-3px] px-3 pb-[5px] pt-[3px]'
   return (
     <>
       <div role="radiogroup" aria-label="Qui la voit" className={`no-bar flex gap-1.5 overflow-x-auto ${bord}`}>

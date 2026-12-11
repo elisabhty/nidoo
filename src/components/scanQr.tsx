@@ -113,7 +113,7 @@ export function ScanQr({ consigne, onLu }: { consigne: string; onLu: (texte: str
       ) : (
         <p role="alert" className="w-full rounded-2xl bg-creme px-3.5 py-3 text-sous">Pas d’accès à l’appareil photo ici. Prends le QR code en photo, puis choisis-la ci-dessous.</p>
       )}
-      <p className="mt-3 max-w-[320px] text-center text-sous text-brume [text-wrap:pretty]">{consigne}</p>
+      <p className="mt-3 max-w-[320px] text-center text-sous text-brume text-pretty">{consigne}</p>
       {rate && <p role="alert" className="mt-3 w-full rounded-2xl bg-peche-doux px-3.5 py-2.5 text-sous text-peche-fonce">Pas de QR code lisible sur cette photo. Essaie de plus près, l’écran bien en face.</p>}
       <div className="mt-4 w-full">
         <Btn kind={etat === 'sans-camera' ? 'plein' : 'gris'} onClick={() => champ.current?.click()}><Images size={17} strokeWidth={2.4} /> Choisir une photo du QR code</Btn>

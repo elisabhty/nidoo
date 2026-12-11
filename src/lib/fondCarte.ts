@@ -12,7 +12,7 @@ export async function chargerMapLibre() {
   const [maplibre, travailleur] = await Promise.all([
     import('maplibre-gl'),
     import('maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'),
-    import('maplibre-gl/dist/maplibre-gl.css'),
+    import('./maplibre.css'),
   ])
   maplibre.setWorkerUrl(new URL(travailleur.default, window.location.href).href)
   return maplibre

@@ -1443,10 +1443,10 @@ function ModeCuisine({ recette, prep, lignes, personnes, faites, cocher, bascule
             )}
           </div>
         </div>
-        <div className={`pointer-events-none absolute inset-x-0 top-0 h-7 bg-gradient-to-b from-fond to-transparent transition-opacity duration-200 ${dessous ? 'opacity-100' : 'opacity-0'}`} aria-hidden="true" />
+        <div className={`pointer-events-none absolute inset-x-0 top-0 h-7 bg-linear-to-b from-fond to-transparent transition-opacity duration-200 ${dessous ? 'opacity-100' : 'opacity-0'}`} aria-hidden="true" />
         {/* il reste à lire plus bas : le bas de la page s'estompe, une flèche au milieu fait défiler, et dit quelle étape
             attend (les étapes sont maintenant dans des cartes : plus de marge de numéros où la ranger) */}
-        <div className={`pointer-events-none absolute inset-x-0 bottom-0 flex h-14 items-end justify-center bg-gradient-to-t from-fond via-[rgba(239,237,245,0.7)] to-transparent pb-1.5 transition-opacity duration-200 ${encore ? 'opacity-100' : 'opacity-0'}`}>
+        <div className={`pointer-events-none absolute inset-x-0 bottom-0 flex h-14 items-end justify-center bg-linear-to-t from-fond via-[rgba(239,237,245,0.7)] to-transparent pb-1.5 transition-opacity duration-200 ${encore ? 'opacity-100' : 'opacity-0'}`}>
           <button
             type="button"
             tabIndex={encore ? 0 : -1}
@@ -1872,7 +1872,7 @@ export function RecetteSheet({ recette: donnee, onClose, onAjouter, onAjouterUn,
       }
     >
       {/* sa photo, quand elle en a une : en grand, en haut de la fiche */}
-      {photoDe(recette) && <img src={photoDe(recette)!} alt="" className="anim-entre mb-3.5 block aspect-[16/9] w-full rounded-[20px] object-cover shadow-carte" />}
+      {photoDe(recette) && <img src={photoDe(recette)!} alt="" className="anim-entre mb-3.5 block aspect-video w-full rounded-groupe object-cover shadow-carte" />}
       <div className="flex items-center gap-3.5 pt-1">
         {!photoDe(recette) && <span className="anim-pop flex h-[68px] w-[68px] shrink-0 items-center justify-center rounded-[22px] bg-peche-doux text-[38px]" aria-hidden="true">{recette.emoji}</span>}
         <div className="min-w-0 flex-1">
@@ -1991,7 +1991,7 @@ export function RecetteSheet({ recette: donnee, onClose, onAjouter, onAjouterUn,
       <>
       {pourBebe ? (
         // pour bébé : combien de préparations, et les repères de Santé publique France en deux lignes
-        <div className="mt-4 rounded-[20px] bg-carte p-3.5 shadow-carte">
+        <div className="mt-4 rounded-groupe bg-carte p-3.5 shadow-carte">
           <div className="flex items-center gap-3">
             <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#E4F0FD] text-[#2F6FB5]">
               <Baby size={18} strokeWidth={2.4} />
@@ -2026,7 +2026,7 @@ export function RecetteSheet({ recette: donnee, onClose, onAjouter, onAjouterUn,
         </div>
       ) : (
       /* pour qui : la famille (tout le monde compte), qu'on peut retirer ou remettre, et des invités */
-      <div className="mt-4 rounded-[20px] bg-carte p-3.5 shadow-carte">
+      <div className="mt-4 rounded-groupe bg-carte p-3.5 shadow-carte">
         <div className="flex items-center gap-3">
           <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-doux text-encre">
             <Users size={18} strokeWidth={2.4} />
@@ -2108,7 +2108,7 @@ export function RecetteSheet({ recette: donnee, onClose, onAjouter, onAjouterUn,
       )}
       {/* ce que « le petit + » ajoute (moutarde de la quiche, nuoc-mâm de la bolognaise…) : en option, d'un toucher */}
       {extras.length > 0 && (
-        <div className="anim-entre mt-4 rounded-[20px] bg-[#FFF5E2]">
+        <div className="anim-entre mt-4 rounded-groupe bg-[#FFF5E2]">
           <Repli
             bouton="min-h-[48px] px-3.5 py-3 text-mini font-bold uppercase tracking-[0.04em] text-[#8A5200]"
             chevron={15}
@@ -2387,7 +2387,7 @@ export function RecettesPage({ onClose, onChoisir, occasion: occasionDepart, ret
     return (
       <div key={r.id} className={`relative min-w-0 ${cls}`}>
         <button type="button" onClick={() => (select(), onChoisir(r))} className="presse flex h-full w-full flex-col overflow-hidden rounded-[18px] bg-carte text-left shadow-carte">
-          <span className="relative flex aspect-[4/3] w-full items-center justify-center" style={{ background: FONDS[r.cat] }}>
+          <span className="relative flex aspect-4/3 w-full items-center justify-center" style={{ background: FONDS[r.cat] }}>
             {photoDe(r) ? (
               <img src={photoDe(r)!} alt="" loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover" />
             ) : (
@@ -2399,7 +2399,7 @@ export function RecettesPage({ onClose, onChoisir, occasion: occasionDepart, ret
           <span className="flex flex-1 flex-col px-3 pb-3 pt-2.5">
             {/* le nom en entier (« Pizza maison jambon-champignons »), jamais coupé : les cartes d'une rangée prennent
                 la hauteur de la plus haute */}
-            <span className="break-words text-sous font-bold leading-snug [hyphens:auto]" lang="fr">{r.nom}</span>
+            <span className="wrap-break-word text-sous font-bold leading-snug [hyphens:auto]" lang="fr">{r.nom}</span>
             <span className="mt-auto flex min-w-0 items-center gap-1 pt-1 text-note text-brume">
               {prep && <Clock size={13} strokeWidth={2.4} className="shrink-0" aria-hidden="true" />}
               <span className="truncate">{prep && `${duree(prep.minutes)} · `}{pour}</span>
@@ -2469,7 +2469,7 @@ export function RecettesPage({ onClose, onChoisir, occasion: occasionDepart, ret
       <div className="flex items-center gap-2">
         <div className="flex h-11 min-w-0 flex-1 items-center gap-2 rounded-[14px] bg-carte pl-3.5 pr-1 shadow-carte">
           <Search size={17} className="shrink-0 text-brume" aria-hidden="true" />
-          <input ref={recherche} type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Une recette, un ingrédient…" aria-label="Rechercher une recette" enterKeyHint="search" autoCorrect="off" spellCheck={false} className="h-full min-w-0 flex-1 bg-transparent text-[16px] outline-none placeholder:text-brume" />
+          <input ref={recherche} type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Une recette, un ingrédient…" aria-label="Rechercher une recette" enterKeyHint="search" autoCorrect="off" spellCheck={false} className="h-full min-w-0 flex-1 bg-transparent text-[16px] outline-hidden placeholder:text-brume" />
           {q && (
             <button type="button" onPointerDown={(e) => e.preventDefault()} onClick={() => (tap(), setQ(''), recherche.current?.focus())} className="presse anim-pop h-9 shrink-0 rounded-full px-2.5 text-note font-bold text-teinte-fonce">
               Effacer
@@ -2550,7 +2550,7 @@ export function RecettesPage({ onClose, onChoisir, occasion: occasionDepart, ret
       {/* la fête qui approche : « Préparons Noël », son menu en un geste ; « Dans 18 jours » en pastille, en haut
           (Elisa, 6 déc. : « pour pas que ça fasse redondant les deux phrases en rouge ») */}
       {!q.trim() && cat === 'saison' && proche && !filtre && (
-        <button type="button" onClick={() => voirOccasion(proche.key)} className="presse anim-entre mt-4 flex w-full items-center gap-3 rounded-[20px] bg-[#FFF5EF] p-3 pr-3.5 text-left">
+        <button type="button" onClick={() => voirOccasion(proche.key)} className="presse anim-entre mt-4 flex w-full items-center gap-3 rounded-groupe bg-[#FFF5EF] p-3 pr-3.5 text-left">
           <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-[16px] bg-carte text-[34px]" aria-hidden="true">{proche.emoji}</span>
           <span className="min-w-0 flex-1">
             <span className="inline-flex rounded-full bg-[#FFE2D1] px-2.5 py-[3px] text-mini font-bold text-peche-fonce">{proche.dans === 0 ? 'C’est aujourd’hui' : `${dansTexte(proche.dans).charAt(0).toUpperCase()}${dansTexte(proche.dans).slice(1)}`}</span>
@@ -2623,7 +2623,7 @@ export function RecettesPage({ onClose, onChoisir, occasion: occasionDepart, ret
       ) : (
         !q.trim() && cat === 'sauvegardees' && !liste.length ? (
           <div className="anim-entre flex flex-col items-center px-6 pt-8 text-center">
-            <span className="flex h-16 w-16 items-center justify-center rounded-[20px] bg-teinte-doux text-teinte" aria-hidden="true"><Bookmark size={30} strokeWidth={2.2} /></span>
+            <span className="flex h-16 w-16 items-center justify-center rounded-groupe bg-teinte-doux text-teinte" aria-hidden="true"><Bookmark size={30} strokeWidth={2.2} /></span>
             <p className="mt-3 font-rond text-titre3">Aucune recette sauvegardée</p>
             <p className="mt-1 max-w-[280px] text-sous text-brume">Touche le marque-page d’une recette pour la retrouver ici.</p>
           </div>
@@ -2645,7 +2645,7 @@ export function RecettesPage({ onClose, onChoisir, occasion: occasionDepart, ret
                   </div>
                 </section>
               ) : (
-                <button type="button" onClick={() => (tap(), setAjout(true))} className="presse anim-entre mt-4 flex w-full items-center gap-3 rounded-[20px] bg-teinte-doux p-3 pr-3.5 text-left">
+                <button type="button" onClick={() => (tap(), setAjout(true))} className="presse anim-entre mt-4 flex w-full items-center gap-3 rounded-groupe bg-teinte-doux p-3 pr-3.5 text-left">
                   <span className="grid h-14 w-14 shrink-0 place-items-center rounded-[16px] bg-carte text-teinte" aria-hidden="true">
                     <Plus size={26} strokeWidth={2.6} />
                   </span>

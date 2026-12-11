@@ -125,7 +125,7 @@ export function Ardoise({ value, onChange }: { value: Dessin; onChange: (d: Dess
       <svg
         ref={svg}
         viewBox={`0 0 ${FEUILLE_W} ${FEUILLE_H}`}
-        className="block w-full touch-none select-none rounded-[20px] shadow-carte ring-1 ring-black/5"
+        className="block w-full touch-none select-none rounded-groupe shadow-carte ring-1 ring-black/5"
         style={{ background: '#FFFDF8', aspectRatio: `${FEUILLE_W} / ${FEUILLE_H}`, touchAction: 'none' }}
         onPointerDown={down}
         onPointerMove={move}

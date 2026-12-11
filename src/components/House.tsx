@@ -396,7 +396,7 @@ export default function House({
                 <span className="absolute left-[12%] top-[-34%] block w-[78%] drop-shadow-[0_2px_4px_rgba(29,26,43,0.3)]" style={{ animation: 'caresse 0.62s ease-in-out 3' }}>
                   <HandIcon size="100%" />
                 </span>
-                <span className="absolute -top-[52%] left-[70%] whitespace-nowrap font-rond text-[11px] font-semibold italic text-[#8B5A2B]" style={{ animation: 'jaillit 1.6s ease-out 0.5s both', ['--jx' as string]: '30%' }}>
+                <span className="absolute top-[-52%] left-[70%] whitespace-nowrap font-rond text-[11px] font-semibold italic text-[#8B5A2B]" style={{ animation: 'jaillit 1.6s ease-out 0.5s both', ['--jx' as string]: '30%' }}>
                   ronron
                 </span>
               </>
@@ -465,7 +465,7 @@ export default function House({
 
   return (
     <div
-      className={`relative overflow-hidden ${ratio ? '' : 'aspect-[16/11]'} ${className}`}
+      className={`relative overflow-hidden ${ratio ? '' : 'aspect-16/11'} ${className}`}
       style={{ background: SKY[phase], aspectRatio: ratio }}
       role={people.length ? 'group' : 'img'}
       aria-label={people.length ? 'La maison de la famille et l’humeur de chacun' : 'La maison de la famille'}
@@ -519,7 +519,7 @@ export default function House({
           « que la maison, l'appartement, le chalet soient bien cadrés » ; le toit et la cheminée étaient coupés) */}
       {bare && (
         <div className="absolute inset-x-[7%] bottom-[8%] top-[9%]" style={{ zIndex: 4 }}>
-          <span className="absolute bottom-[-3%] left-1/2 h-[9%] w-[62%] -translate-x-1/2 rounded-[50%] bg-[#1d1a2b]/20 blur-[4px]" />
+          <span className="absolute bottom-[-3%] left-1/2 h-[9%] w-[62%] -translate-x-1/2 rounded-[50%] bg-[#1d1a2b]/20 blur-xs" />
           <img src={`./art/maison-${type}.webp`} alt="" draggable={false} className="relative block h-full w-full select-none object-contain object-bottom" style={{ transform: `translateY(${VIDE_BAS[type]}%)`, filter: night ? 'brightness(0.86)' : undefined }} />
         </div>
       )}
@@ -608,13 +608,13 @@ export default function House({
       {/* la saison */}
       {!bare && season === 'automne' &&
         Array.from({ length: 11 }).map((_, i) => (
-          <span key={`f${i}`} className="pointer-events-none absolute -top-[6%]" style={{ left: `${(i * 29 + 7) % 96}%`, zIndex: 9, animation: `feuille ${8 + (i % 4) * 1.7}s linear ${-i * 1.3}s infinite`, ['--fx' as string]: `${i % 2 ? 46 : -38}px`, ['--fr' as string]: `${i % 2 ? 520 : -460}deg` }}>
+          <span key={`f${i}`} className="pointer-events-none absolute top-[-6%]" style={{ left: `${(i * 29 + 7) % 96}%`, zIndex: 9, animation: `feuille ${8 + (i % 4) * 1.7}s linear ${-i * 1.3}s infinite`, ['--fx' as string]: `${i % 2 ? 46 : -38}px`, ['--fr' as string]: `${i % 2 ? 520 : -460}deg` }}>
             <span className="block h-[9px] w-[9px]" style={{ background: LEAVES[i % LEAVES.length], borderRadius: '0 80% 0 80%' }} />
           </span>
         ))}
       {!bare && season === 'printemps' &&
         Array.from({ length: 10 }).map((_, i) => (
-          <span key={`p${i}`} className="pointer-events-none absolute -top-[6%]" style={{ left: `${(i * 31 + 3) % 96}%`, zIndex: 9, animation: `feuille ${9 + (i % 4) * 1.5}s linear ${-i * 1.4}s infinite`, ['--fx' as string]: `${i % 2 ? 40 : -34}px`, ['--fr' as string]: `${i % 2 ? 300 : -280}deg` }}>
+          <span key={`p${i}`} className="pointer-events-none absolute top-[-6%]" style={{ left: `${(i * 31 + 3) % 96}%`, zIndex: 9, animation: `feuille ${9 + (i % 4) * 1.5}s linear ${-i * 1.4}s infinite`, ['--fx' as string]: `${i % 2 ? 40 : -34}px`, ['--fr' as string]: `${i % 2 ? 300 : -280}deg` }}>
             <span className="block h-[7px] w-[6px] rounded-[60%_60%_60%_10%]" style={{ background: PETALS[i % PETALS.length] }} />
           </span>
         ))}
@@ -628,13 +628,13 @@ export default function House({
         ))}
       {!bare && (season === 'hiver' || season === 'noel') && type !== 'chalet' &&
         Array.from({ length: 14 }).map((_, i) => (
-          <span key={`n${i}`} className="pointer-events-none absolute -top-[4%] rounded-full bg-white" style={{ left: `${(i * 41 + 9) % 100}%`, width: 3 + (i % 3), height: 3 + (i % 3), opacity: 0.85, zIndex: 9, animation: `neige ${7 + (i % 5) * 1.6}s linear ${-i * 0.9}s infinite`, ['--nx' as string]: `${i % 2 ? 22 : -18}px` }} />
+          <span key={`n${i}`} className="pointer-events-none absolute top-[-4%] rounded-full bg-white" style={{ left: `${(i * 41 + 9) % 100}%`, width: 3 + (i % 3), height: 3 + (i % 3), opacity: 0.85, zIndex: 9, animation: `neige ${7 + (i % 5) * 1.6}s linear ${-i * 0.9}s infinite`, ['--nx' as string]: `${i % 2 ? 22 : -18}px` }} />
         ))}
 
       {/* un anniversaire : des confettis de toutes les couleurs tombent doucement */}
       {!bare && fete &&
         Array.from({ length: 16 }).map((_, i) => (
-          <span key={`c${i}`} className="pointer-events-none absolute -top-[6%]" style={{ left: `${(i * 23 + 4) % 97}%`, zIndex: 9, animation: `feuille ${7 + (i % 4) * 1.6}s linear ${-i * 0.8}s infinite`, ['--fx' as string]: `${i % 2 ? 34 : -30}px`, ['--fr' as string]: `${i % 2 ? 420 : -380}deg` }}>
+          <span key={`c${i}`} className="pointer-events-none absolute top-[-6%]" style={{ left: `${(i * 23 + 4) % 97}%`, zIndex: 9, animation: `feuille ${7 + (i % 4) * 1.6}s linear ${-i * 0.8}s infinite`, ['--fx' as string]: `${i % 2 ? 34 : -30}px`, ['--fr' as string]: `${i % 2 ? 420 : -380}deg` }}>
             <span className="block" style={{ width: i % 3 ? 7 : 5, height: i % 3 ? 4 : 5, borderRadius: i % 3 ? 1.5 : 9, background: CONFETTIS[i % CONFETTIS.length] }} />
           </span>
         ))}
@@ -750,7 +750,7 @@ export default function House({
 
       {!bare && type === 'chalet' &&
         Array.from({ length: 16 }).map((_, i) => (
-          <span key={i} className="pointer-events-none absolute -top-[4%] rounded-full bg-white" style={{ left: `${(i * 37 + 5) % 100}%`, width: 3 + (i % 3), height: 3 + (i % 3), opacity: 0.85, zIndex: 9, animation: `neige ${7 + (i % 5) * 1.6}s linear ${-i * 0.9}s infinite`, ['--nx' as string]: `${i % 2 ? 22 : -18}px` }} />
+          <span key={i} className="pointer-events-none absolute top-[-4%] rounded-full bg-white" style={{ left: `${(i * 37 + 5) % 100}%`, width: 3 + (i % 3), height: 3 + (i % 3), opacity: 0.85, zIndex: 9, animation: `neige ${7 + (i % 5) * 1.6}s linear ${-i * 0.9}s infinite`, ['--nx' as string]: `${i % 2 ? 22 : -18}px` }} />
         ))}
     </div>
   )
@@ -854,7 +854,7 @@ function BulleSeul({ m, x }: { m: Member; x: number }) {
       <span key={i} className="anim-pop block w-max max-w-[136px] rounded-[11px] bg-teinte px-[8px] py-[3px] text-center text-[11px] font-bold leading-[14px] text-white shadow-[0_3px_8px_rgba(102,70,204,0.35)]">
         {phrases[i]}
       </span>
-      <span className={`absolute -bottom-[3px] h-[7px] w-[7px] rotate-45 bg-teinte ${x < 24 ? 'left-[22%]' : x > 76 ? 'right-[22%]' : 'left-1/2 -translate-x-1/2'}`} aria-hidden="true" />
+      <span className={`absolute bottom-[-3px] h-[7px] w-[7px] rotate-45 bg-teinte ${x < 24 ? 'left-[22%]' : x > 76 ? 'right-[22%]' : 'left-1/2 -translate-x-1/2'}`} aria-hidden="true" />
     </span>
   )
 }
@@ -916,12 +916,12 @@ function Jardin({
           // tête ; toucher ce proche ouvre son attention
           <span className="coeur-bat relative mb-[3px] flex rounded-full bg-white p-[3px] shadow-[0_0_0_2px_#6840CC,0_3px_8px_rgba(102,70,204,0.4)]">
             <img src="./art/geste-coeur.webp" alt="" className="block object-contain" style={{ width: Math.round(19 * Math.max(0.8, s)), height: Math.round(19 * Math.max(0.8, s)) }} />
-            <span className="absolute -bottom-[4px] left-1/2 -z-10 h-[8px] w-[8px] -translate-x-1/2 rotate-45 bg-white shadow-[2px_2px_0_0_#6840CC]" />
+            <span className="absolute bottom-[-4px] left-1/2 -z-10 h-[8px] w-[8px] -translate-x-1/2 rotate-45 bg-white shadow-[2px_2px_0_0_#6840CC]" />
           </span>
         ) : md ? (
           <span className="relative mb-[3px] flex rounded-full bg-white p-[2px] shadow-[0_3px_8px_rgba(29,26,43,0.2)]" style={{ animation: `flotte ${3.6 + i * 0.5}s ease-in-out infinite` }}>
             <Smiley mood={md.key} size={Math.round(20 * Math.max(0.8, s))} />
-            <span className="absolute -bottom-[3px] left-1/2 -z-10 h-[7px] w-[7px] -translate-x-1/2 rotate-45 bg-white" />
+            <span className="absolute bottom-[-3px] left-1/2 -z-10 h-[7px] w-[7px] -translate-x-1/2 rotate-45 bg-white" />
           </span>
         ) : p.me && seul ? (
           <BulleSeul m={p.m} x={at.x} />
@@ -929,7 +929,7 @@ function Jardin({
           // près d'un bord du décor, la bulle se cale du côté intérieur pour rester entière
           <span className={`relative mb-[3px] whitespace-nowrap rounded-full bg-teinte px-[7px] py-[2px] text-[11px] font-bold leading-[15px] text-white shadow-[0_3px_8px_rgba(102,70,204,0.35)] ${at.x < 24 ? 'self-start' : at.x > 76 ? 'self-end' : ''}`} style={{ animation: 'flotte 3.6s ease-in-out infinite' }}>
             Comment vas-tu ?
-            <span className={`absolute -bottom-[3px] h-[7px] w-[7px] rotate-45 bg-teinte ${at.x < 24 ? 'left-[22%]' : at.x > 76 ? 'right-[22%]' : 'left-1/2 -translate-x-1/2'}`} />
+            <span className={`absolute bottom-[-3px] h-[7px] w-[7px] rotate-45 bg-teinte ${at.x < 24 ? 'left-[22%]' : at.x > 76 ? 'right-[22%]' : 'left-1/2 -translate-x-1/2'}`} />
           </span>
         ) : null
         const click = () => {
@@ -944,7 +944,7 @@ function Jardin({
             <button key={p.m.id} data-calme onClick={click} className="cible absolute flex -translate-x-1/2 flex-col items-center" style={{ left: `${at.x}%`, bottom: `${at.y}%`, width: `${at.w}%`, zIndex: 5 }} aria-label={label}>
               {bubble}
               <span className="relative block w-full overflow-hidden" style={{ aspectRatio: '1 / 1.08', borderRadius: '44% 44% 9% 9% / 36% 36% 7% 7%', background: 'radial-gradient(circle at 50% 30%, #FFF4D2 0%, #FFDB8F 52%, #F0B661 100%)' }}>
-                <span key={hop ? poke!.n : 0} className="absolute -bottom-[16%] left-[-5%] block w-[110%]" style={{ animation: hop || (isTo && doing) ? 'rebond 0.7s var(--ressort)' : undefined, transformOrigin: '50% 100%' }}>
+                <span key={hop ? poke!.n : 0} className="absolute bottom-[-16%] left-[-5%] block w-[110%]" style={{ animation: hop || (isTo && doing) ? 'rebond 0.7s var(--ressort)' : undefined, transformOrigin: '50% 100%' }}>
                   <span className="block" style={{ animation: busy && isFrom ? 'sautille 0.5s ease-in-out infinite' : MOVES[p.mood ?? ''] ?? `respire ${3 + (i % 3) * 0.6}s ease-in-out infinite`, transformOrigin: '50% 100%' }}>
                     <Character look={lookOf(p.m.avatar, p.m.user_id ?? p.m.id)} mood={p.mood} bust blush={doing === 'bisou' && isTo} className="block h-auto w-full" blinkDelay={i * 1.3} />
                   </span>

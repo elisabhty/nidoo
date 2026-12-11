@@ -197,7 +197,7 @@ export default function Family({ onGuide }: { onGuide: () => void }) {
               <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-white/80" aria-hidden="true"><UserRoundPlus size={19} /></span>
               <span className="min-w-0 flex-1">
                 <span className="block text-sous font-extrabold">{state.requests.length === 1 ? '1 demande à examiner' : `${state.requests.length} demandes à examiner`}</span>
-                <span className="block break-words text-note">{state.requests.length === 1 ? `${state.requests[0].display_name} souhaite rejoindre la maison` : 'Des proches souhaitent rejoindre la maison'}</span>
+                <span className="block wrap-break-word text-note">{state.requests.length === 1 ? `${state.requests[0].display_name} souhaite rejoindre la maison` : 'Des proches souhaitent rejoindre la maison'}</span>
               </span>
               <ChevronRight size={18} className="shrink-0" aria-hidden="true" />
             </button>
@@ -208,10 +208,10 @@ export default function Family({ onGuide }: { onGuide: () => void }) {
         <section className="mx-4 mb-3 rounded-groupe bg-carte p-4 shadow-carte" aria-labelledby="famille-active">
           <div className="flex items-center gap-3">
             <div className="h-[54px] w-[70px] shrink-0 overflow-hidden rounded-[12px]">
-              <House type={family.house_type} items={[]} className="h-full !aspect-auto" bare />
+              <House type={family.house_type} items={[]} className="h-full aspect-auto!" bare />
             </div>
             <div className="min-w-0 flex-1">
-              <h2 id="famille-active" className="break-words font-rond text-titre3 leading-tight">{familyLabel(family.name)}</h2>
+              <h2 id="famille-active" className="wrap-break-word font-rond text-titre3 leading-tight">{familyLabel(family.name)}</h2>
               <p className="mt-1 text-note text-brume"><Nombre n={members.length} /> membre{members.length > 1 ? 's' : ''}{sansTelephone ? <> · <Nombre n={sansTelephone} /> sans téléphone</> : ''}</p>
             </div>
           </div>
@@ -254,7 +254,7 @@ export default function Family({ onGuide }: { onGuide: () => void }) {
                       membres n'est pas le même pour tous ») ; seul un mot d'humeur qui passe à la ligne l'allonge */}
                   <span className={`flex min-h-[66px] min-w-0 flex-1 items-center gap-2 py-2.5 pr-2`}>
                     <span className="min-w-0 flex-1">
-                      <span className="block break-words text-corps font-semibold">{m.display_name}{m.id === me.id && <span className="font-normal text-brume"> (toi)</span>}</span>
+                      <span className="block wrap-break-word text-corps font-semibold">{m.display_name}{m.id === me.id && <span className="font-normal text-brume"> (toi)</span>}</span>
                       <InfosMembre membre={m} />
                     </span>
                     {m.id === me.id && <IndiceModifier />}
@@ -294,11 +294,11 @@ export default function Family({ onGuide }: { onGuide: () => void }) {
                   className={`vignette h-[44px] w-[58px] shrink-0 overflow-hidden rounded-[12px] ${active && hopMaison ? 'maison-hop' : ''}`}
                   aria-hidden="true"
                 >
-                  <House type={c.family.house_type} items={[]} className="h-full !aspect-auto" bare />
+                  <House type={c.family.house_type} items={[]} className="h-full aspect-auto!" bare />
                 </span>
                 <span className="flex min-h-[64px] min-w-0 flex-1 items-center gap-2 border-b border-trait py-2.5 pr-3">
                   <span className="min-w-0 flex-1">
-                    <span className="block break-words text-corps font-semibold">{familyLabel(c.family.name)}</span>
+                    <span className="block wrap-break-word text-corps font-semibold">{familyLabel(c.family.name)}</span>
                     {active ? (
                       <span className="flex flex-wrap items-center gap-x-1 text-note font-semibold text-vert-fonce">
                         <Check size={14} strokeWidth={3} aria-hidden="true" /> Maison active
@@ -417,7 +417,7 @@ export default function Family({ onGuide }: { onGuide: () => void }) {
       {sheet === 'demandes' && admin && <Sheet title="Demandes à examiner" onClose={() => setSheet(null)}><JoinRequests places={places} /></Sheet>}
       {proche && (
         <Sheet title={proche.display_name} onClose={() => setProcheId(null)}>
-          <div className="flex items-center gap-3 rounded-[20px] bg-teinte-doux px-4 py-3">
+          <div className="flex items-center gap-3 rounded-groupe bg-teinte-doux px-4 py-3">
             <Avatar m={proche} size={60} mood />
             <div className="min-w-0 flex-1">
               <InfosMembre membre={proche} fiche />
@@ -605,7 +605,7 @@ export default function Family({ onGuide }: { onGuide: () => void }) {
               {linked ? `Ton compte est rattaché à ${linked}.` : 'Ajoute ton e-mail pour retrouver ta maison si tu changes de téléphone. Tu recevras un lien de confirmation.'}
             </p>
           )}
-          <input className="champ mt-4 !bg-carte" type="email" inputMode="email" autoCapitalize="none" placeholder="prenom@exemple.fr" value={email} onChange={(e) => (setEmail(e.target.value), setSouciCompte(null), lienEnvoye === 'fait' && setLienEnvoye('non'))} />
+          <input className="champ mt-4 bg-carte!" type="email" inputMode="email" autoCapitalize="none" placeholder="prenom@exemple.fr" value={email} onChange={(e) => (setEmail(e.target.value), setSouciCompte(null), lienEnvoye === 'fait' && setLienEnvoye('non'))} />
           {souciCompte && <p key={souciCompte.n} role="alert" className="secoue mt-2 px-1 text-note font-semibold text-peche-fonce">{souciCompte.texte}</p>}
           <Btn
             className="mt-4"
@@ -656,8 +656,8 @@ function InfosMembre({ membre, fiche = false }: { membre: Member; fiche?: boolea
       {!membre.user_id && <span className="rounded-full bg-neutre px-2 py-px text-legende font-semibold text-brume">{AGES[lookOf(membre.avatar, membre.id).a]} · sans téléphone</span>}
       {membre.role === 'responsable' && membre.user_id && <span className="inline-flex items-center gap-1 rounded-full bg-teinte-doux py-px pl-1.5 pr-2 text-legende font-bold text-teinte-fonce"><ShieldCheck size={13} aria-hidden="true" /> Responsable</span>}
       {humeur ? (
-        <span className="min-w-0 break-words">{humeur.label}{membre.mood_note ? ` · ${membre.mood_note}` : ''}</span>
-      ) : fiche && <span className="min-w-0 break-words">Pas d’humeur partagée aujourd’hui</span>}
+        <span className="min-w-0 wrap-break-word">{humeur.label}{membre.mood_note ? ` · ${membre.mood_note}` : ''}</span>
+      ) : fiche && <span className="min-w-0 wrap-break-word">Pas d’humeur partagée aujourd’hui</span>}
     </span>
   )
 }
@@ -740,10 +740,10 @@ function InvitationFamille({ places, onClose, onContacter }: { places: number; o
     // (Elisa, 2 déc., d'après la maquette qu'elle a envoyée : la maison et ses places, « Partager l'invitation », « ou »,
     // le code dans sa carte — copier à côté de lui, l'échéance et « Renouveler » dessous —, puis une seule phrase)
     <Sheet title="Inviter un proche" onClose={onClose}>
-      <div className="flex items-center gap-3 rounded-[20px] bg-teinte-doux p-3.5">
+      <div className="flex items-center gap-3 rounded-groupe bg-teinte-doux p-3.5">
         <Art name={`maison-${family.house_type}`} size={48} />
         <div className="min-w-0">
-          <h3 className="break-words font-rond text-titre3">{familyLabel(family.name)}</h3>
+          <h3 className="wrap-break-word font-rond text-titre3">{familyLabel(family.name)}</h3>
           <p className="mt-0.5 text-sous font-semibold text-teinte-fonce">
             {places ? `${places} place${places > 1 ? 's' : ''} disponible${places > 1 ? 's' : ''}` : 'Plus de place disponible'}
           </p>
@@ -833,8 +833,8 @@ function InvitationFamille({ places, onClose, onContacter }: { places: number; o
             </div>
             {/* la question, dans la carte (une seule fenêtre à l'écran) */}
             <Volet ouvert={demande && !expire}>
-              <div className="mb-2.5 rounded-[18px] bg-[#F4F2F9] px-3.5 pb-3 pt-2.5">
-                <p ref={question} tabIndex={-1} className="text-sous font-bold outline-none">Renouveler le code ?</p>
+              <div className="mb-2.5 rounded-[18px] bg-doux px-3.5 pb-3 pt-2.5">
+                <p ref={question} tabIndex={-1} className="text-sous font-bold outline-hidden">Renouveler le code ?</p>
                 <p className="mt-0.5 text-note text-brume">Le code actuel ne sera plus valide. Le nouveau expirera dans 7 jours.</p>
                 <div className="mt-2.5 flex gap-2">
                   <button type="button" onClick={() => (tap(), setDemande(false))} className="presse min-h-11 flex-1 rounded-full bg-carte text-sous font-semibold text-brume">

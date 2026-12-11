@@ -291,7 +291,7 @@ export function DrawingsSheet({ start, onClose, onDraw }: { start?: Drawing; onC
 
       {drawings.length > 1 && (
         <>
-          <p className="entete mt-6 !px-1">Récents</p>
+          <p className="entete mt-6 px-1!">Récents</p>
           <div className="grid grid-cols-2 gap-2.5">
             {drawings.map((x) => {
               const w = forWhom(x, me, members)
@@ -331,7 +331,7 @@ export function IncomingDrawing({ d, more, onReply, onSeen, onLater }: { d: Draw
   return (
     <div className="absolute inset-0 z-40 flex items-center justify-center px-5" role="dialog" aria-modal="true" aria-label="Attention reçue">
       <div className="anim-fondu absolute inset-0 bg-black/40 backdrop-blur-md" />
-      <div className="anim-pop relative w-full max-w-[380px] rounded-[34px] bg-fond px-4 pb-4 pt-5 text-center shadow-[0_30px_80px_-20px_rgba(29,26,43,0.5)]">
+      <div className="anim-pop relative w-full max-w-[380px] rounded-feuille bg-fond px-4 pb-4 pt-5 text-center shadow-[0_30px_80px_-20px_rgba(29,26,43,0.5)]">
         <div className="flex items-center justify-center gap-2.5">
           {from && <Avatar m={from} size={44} />}
           <p className="text-left font-rond text-titre3 leading-tight">

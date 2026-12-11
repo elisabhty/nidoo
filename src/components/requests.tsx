@@ -70,7 +70,7 @@ export function JoinRequests({ places }: { places: number }) {
             <div className="flex items-center gap-3">
               <Avatar m={r} size={46} />
               <div className="min-w-0 flex-1">
-                <h3 className="break-words font-rond text-titre3 leading-tight">{r.display_name}</h3>
+                <h3 className="wrap-break-word font-rond text-titre3 leading-tight">{r.display_name}</h3>
                 <p className="mt-0.5 text-note text-brume">Demande envoyée {ago(r.created_at)}</p>
               </div>
             </div>

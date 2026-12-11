@@ -79,7 +79,7 @@ export function MoodSheet({ onClose, member }: { onClose: () => void; member?: M
                 setMood(on ? null : m.key)
               }}
               aria-pressed={on}
-              className={`presse flex flex-col items-center gap-1 rounded-[20px] pb-2.5 pt-2 ${on ? 'bg-teinte-doux ring-2 ring-teinte' : 'bg-carte'}`}
+              className={`presse flex flex-col items-center gap-1 rounded-groupe pb-2.5 pt-2 ${on ? 'bg-teinte-doux ring-2 ring-teinte' : 'bg-carte'}`}
             >
               <span className="flex h-14 w-14 items-center justify-center">
                 {/* choisie, elle se soulève un peu (la relecture du 6 déc.) */}
@@ -92,7 +92,7 @@ export function MoodSheet({ onClose, member }: { onClose: () => void; member?: M
           )
         })}
       </div>
-      <input className="champ mt-4 !bg-carte" placeholder={'Envie d’en dire un peu plus\u00A0?'} maxLength={80} value={note} onChange={(e) => setNote(e.target.value)} />
+      <input className="champ mt-4 bg-carte!" placeholder={'Envie d’en dire un peu plus\u00A0?'} maxLength={80} value={note} onChange={(e) => setNote(e.target.value)} />
       <Btn className="mt-4" onClick={save} disabled={busy} manque={!mood && !current ? (mine ? 'ton humeur' : 'son humeur') : null}>
         {!mood && current ? 'Effacer l’humeur' : mine ? 'Partager mon humeur' : 'Partager son humeur'}
       </Btn>
@@ -419,7 +419,7 @@ export function ComposeSheet({ onClose, challenge, startWith = 'photo', souvenir
       }
     >
       {challenge && !preview && (
-        <div className="relative overflow-hidden rounded-[26px] bg-gradient-to-br from-[#F6F2FF] via-[#EFE9FF] to-[#E7DEFF] px-5 pb-5 pt-4 text-center">
+        <div className="relative overflow-hidden rounded-[26px] bg-linear-to-br from-[#F6F2FF] via-[#EFE9FF] to-[#E7DEFF] px-5 pb-5 pt-4 text-center">
           <div className="flex items-center justify-between">
             <span className="rounded-full bg-white/75 px-2.5 py-1 text-note font-bold uppercase tracking-[0.04em] text-teinte-fonce">Défi du jour</span>
             {dejaFait ? (
@@ -521,7 +521,7 @@ export function ComposeSheet({ onClose, challenge, startWith = 'photo', souvenir
           </div>
           {/* La poubelle est à côté de la photo, pas sur le cadre décoratif. */}
           {!souvenir && <button type="button" onClick={retirerPhoto} disabled={outilsBloques}
-            className="defi-photo-retirer absolute -right-[51px] top-0 z-10 flex h-11 w-11 items-center justify-center rounded-full bg-carte text-encre shadow-carte ring-1 ring-trait disabled:opacity-35"
+            className="defi-photo-retirer absolute right-[-51px] top-0 z-10 flex h-11 w-11 items-center justify-center rounded-full bg-carte text-encre shadow-carte ring-1 ring-trait disabled:opacity-35"
             aria-label="Retirer la photo">
             <Trash2 size={18} strokeWidth={2.2} />
           </button>}
@@ -575,7 +575,7 @@ export function ComposeSheet({ onClose, challenge, startWith = 'photo', souvenir
           )}
           {/* la légende s'efface le temps de choisir des stickers : la photo garde sa place */}
           {!souvenir && !tray && <input
-            className="champ mt-1.5 !py-[11px]"
+            className="champ mt-1.5 py-[11px]!"
             maxLength={280}
             placeholder={challenge ? 'Ajoute une légende (facultatif)' : 'Ajoute une légende'}
             value={body}
@@ -758,7 +758,7 @@ export function ThoughtSheet({ onClose, to }: { onClose: () => void; to?: Member
                     setKind(t.key)
                   }}
                   aria-pressed={on}
-                  className={`presse flex flex-col items-center gap-1.5 rounded-[20px] px-1 pb-2.5 pt-3 ${on ? 'bg-teinte-doux ring-2 ring-teinte' : 'bg-carte'}`}
+                  className={`presse flex flex-col items-center gap-1.5 rounded-groupe px-1 pb-2.5 pt-3 ${on ? 'bg-teinte-doux ring-2 ring-teinte' : 'bg-carte'}`}
                 >
                   <Art name={`geste-${t.key}`} size={50} />
                   <span className={`text-center text-mini leading-tight ${on ? 'font-semibold text-teinte-fonce' : 'font-medium'}`}>{t.label}</span>
@@ -766,7 +766,7 @@ export function ThoughtSheet({ onClose, to }: { onClose: () => void; to?: Member
               )
             })}
           </div>
-          <textarea aria-label="Ton petit mot" rows={3} className="champ mt-3 !bg-carte resize-none" placeholder="Ou glisse-lui un petit mot" maxLength={140} value={message} onChange={(e) => setMessage(e.target.value)} />
+          <textarea aria-label="Ton petit mot" rows={3} className="champ mt-3 bg-carte! resize-none" placeholder="Ou glisse-lui un petit mot" maxLength={140} value={message} onChange={(e) => setMessage(e.target.value)} />
           <Btn className="mt-4" onClick={send} disabled={busy} manque={!target ? 'le proche à qui l’envoyer' : null}>
             {busy ? 'Envoi…' : target ? `Envoyer à ${target.display_name}` : 'Choisis un proche'}
           </Btn>
@@ -839,7 +839,7 @@ export function Incoming({ dessinPrioritaire, onClose }: { dessinPrioritaire?: s
     <div className="absolute inset-0 z-40 flex items-center justify-center px-9" role="dialog" aria-modal="true" aria-label="Attention reçue">
       <div className="anim-fondu absolute inset-0 bg-black/35 backdrop-blur-md" />
       <Envol key={t.id} art={art} />
-      <div className="anim-pop relative z-[60] w-full max-w-[310px] rounded-[34px] bg-fond px-5 pb-5 pt-7 text-center shadow-[0_30px_80px_-20px_rgba(29,26,43,0.5)]">
+      <div className="anim-pop relative z-60 w-full max-w-[310px] rounded-feuille bg-fond px-5 pb-5 pt-7 text-center shadow-[0_30px_80px_-20px_rgba(29,26,43,0.5)]">
         <div className="relative mx-auto w-fit">
           <span className="anim-bat inline-block">
             {from ? <Avatar m={from} size={96} /> : <Art name="geste-coeur" size={96} />}
@@ -924,7 +924,7 @@ function Bulle({ on, nom, onClick, children, taille = 50 }: { on: boolean; nom: 
           </span>
         )}
       </span>
-      <span className={`line-clamp-2 w-full break-words text-center text-[12px] leading-[1.2] ${on ? 'font-bold text-teinte-fonce' : 'font-medium text-brume'}`}>{nom}</span>
+      <span className={`line-clamp-2 w-full wrap-break-word text-center text-[12px] leading-[1.2] ${on ? 'font-bold text-teinte-fonce' : 'font-medium text-brume'}`}>{nom}</span>
     </button>
   )
 }
@@ -1238,7 +1238,7 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele,
     }>
       {/* tout dans une seule carte compacte (Elisa, 3 déc. : « trop de grandes cartes blanches, d'icônes, de fonds
           colorés ») ; les options se déplient au besoin */}
-      <section className="fiche-evt rounded-[20px] bg-carte px-4">
+      <section className="fiche-evt rounded-groupe bg-carte px-4">
         {/* l'image de la catégorie, puis le nom ; toucher l'image déplie les huit catégories */}
         <div className="flex items-start gap-3 pb-2.5 pt-3">
           {/* l'image se voit touchable (Elisa, 3 déc. : « rien n'indique qu'elle est cliquable ») : un petit chevron, et
@@ -1253,7 +1253,7 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele,
           <div className="champ-evt mt-0.5 flex min-w-0 flex-1 items-center rounded-[14px] bg-doux pl-3.5 pr-1 transition-shadow focus-within:shadow-[0_0_0_2px_rgba(112,80,213,0.35)]">
             {/* un long nom (« Déjeuner du dimanche chez Teta Nawal ») passe à la ligne : on le lit en entier, même sur un
                 petit iPhone zoomé (les familles test, 10 déc.) */}
-            <textarea ref={nom} id="event-name" required rows={1} aria-label={birthday ? 'Anniversaire de…' : 'Nom de l’événement'} className="block min-h-12 min-w-0 flex-1 resize-none overflow-hidden bg-transparent py-[11px] font-rond text-[18px] font-extrabold leading-[26px] text-encre outline-none [field-sizing:content] placeholder:font-sans placeholder:text-[16px] placeholder:font-medium placeholder:text-pale max-[380px]:text-[17px]" placeholder={dictee.etat === 'ecoute' ? 'J’écoute…' : birthday ? 'Son prénom' : 'Nom de l’événement'} maxLength={60} value={title} onChange={e => devinerDuNom(e.target.value.replace(/\n/g, ' '))} enterKeyHint="done" onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); e.currentTarget.blur() } }} />
+            <textarea ref={nom} id="event-name" required rows={1} aria-label={birthday ? 'Anniversaire de…' : 'Nom de l’événement'} className="block min-h-12 min-w-0 flex-1 resize-none overflow-hidden bg-transparent py-[11px] font-rond text-[18px] font-extrabold leading-[26px] text-encre outline-hidden field-sizing-content placeholder:font-sans placeholder:text-[16px] placeholder:font-medium placeholder:text-pale max-[380px]:text-[17px]" placeholder={dictee.etat === 'ecoute' ? 'J’écoute…' : birthday ? 'Son prénom' : 'Nom de l’événement'} maxLength={60} value={title} onChange={e => devinerDuNom(e.target.value.replace(/\n/g, ' '))} enterKeyHint="done" onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); e.currentTarget.blur() } }} />
             {title && dictee.etat !== 'ecoute' ? (
               <button type="button" onPointerDown={(e) => e.preventDefault()} onClick={() => (tap(), setTitle(''), nom.current?.focus())} aria-label="Effacer le nom" className="presse anim-pop flex h-9 w-9 shrink-0 items-center justify-center">
                 <span className="flex h-[19px] w-[19px] items-center justify-center rounded-full bg-[rgba(60,56,82,0.32)] text-white"><X size={11} strokeWidth={3.4} /></span>
@@ -1350,9 +1350,9 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele,
               <Volet ouvert={!journee} deborde={16}>
                 <div className="flex gap-1.5 pt-2" role="group" aria-label="L’heure">
                   {HEURES.map((h) => (
-                    <button key={h} type="button" aria-pressed={time === h} onClick={() => choisirHeure(h)} className={`${puce(time === h)} flex-1 !px-1`}>{heure(h)}</button>
+                    <button key={h} type="button" aria-pressed={time === h} onClick={() => choisirHeure(h)} className={`${puce(time === h)} flex-1 px-1!`}>{heure(h)}</button>
                   ))}
-                  <label className={`${puce(!HEURES.includes(time))} relative flex flex-1 items-center justify-center gap-1 !px-1`} data-on={!HEURES.includes(time)}>
+                  <label className={`${puce(!HEURES.includes(time))} relative flex flex-1 items-center justify-center gap-1 px-1!`} data-on={!HEURES.includes(time)}>
                     <Clock size={15} strokeWidth={2.4} className={HEURES.includes(time) ? 'text-teinte' : ''} />
                     <span key={HEURES.includes(time) ? 'autre' : time}>{HEURES.includes(time) ? 'Autre' : heure(time)}</span>
                     <input aria-label="Choisir une autre heure" type="time" className="absolute inset-0 h-full w-full cursor-pointer opacity-0" value={time} onChange={e => e.target.value && choisirHeure(e.target.value)} />
@@ -1425,13 +1425,13 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele,
                 </ul>
               )}
               <div className="flex items-center gap-2">
-                <input value={prepTexte} onChange={(e) => setPrepTexte(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); ajouterPrep() } }} maxLength={80} enterKeyHint="done" aria-label="Une chose à préparer" placeholder="Ex. : Acheter le gâteau" className="h-11 min-w-0 flex-1 rounded-[14px] bg-doux px-3.5 text-corps outline-none placeholder:text-pale focus:shadow-[0_0_0_2px_rgba(112,80,213,0.35)]" />
+                <input value={prepTexte} onChange={(e) => setPrepTexte(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); ajouterPrep() } }} maxLength={80} enterKeyHint="done" aria-label="Une chose à préparer" placeholder="Ex. : Acheter le gâteau" className="h-11 min-w-0 flex-1 rounded-[14px] bg-doux px-3.5 text-corps outline-hidden placeholder:text-pale focus:shadow-[0_0_0_2px_rgba(112,80,213,0.35)]" />
                 <button type="button" onClick={ajouterPrep} disabled={!prepTexte.trim()} aria-label="Ajouter à la liste" className="presse flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-teinte-doux text-teinte-fonce disabled:opacity-50"><Plus size={19} strokeWidth={2.6} /></button>
               </div>
             </OptionEvt>
           )}
           <OptionEvt icone={AlignLeft} label="Notes" valeur={description.trim()} ouvert={ouvert === 'notes'} onToggle={() => deplier('notes')}>
-            <textarea id="event-details" className="block min-h-[76px] w-full resize-none rounded-[14px] bg-doux px-3.5 py-3 text-corps outline-none transition-shadow placeholder:text-pale focus:shadow-[0_0_0_2px_rgba(112,80,213,0.35)]" placeholder={categorieDe(kind).notes} maxLength={500} value={description} onChange={e => setDescription(e.target.value)} aria-label="Notes" />
+            <textarea id="event-details" className="block min-h-[76px] w-full resize-none rounded-[14px] bg-doux px-3.5 py-3 text-corps outline-hidden transition-shadow placeholder:text-pale focus:shadow-[0_0_0_2px_rgba(112,80,213,0.35)]" placeholder={categorieDe(kind).notes} maxLength={500} value={description} onChange={e => setDescription(e.target.value)} aria-label="Notes" />
           </OptionEvt>
         </div>
       </section>
@@ -1515,7 +1515,7 @@ function ActionEvt({ icone: I, label, onClick }: { icone: typeof CalendarPlus; l
       <span key={n} className={`flex h-7 items-center justify-center ${n ? 'saut' : ''}`}>
         <I size={21} strokeWidth={2.3} aria-hidden="true" />
       </span>
-      <span className="w-full break-words text-center leading-snug">{label}</span>
+      <span className="w-full wrap-break-word text-center leading-snug">{label}</span>
     </button>
   )
 }
@@ -1678,7 +1678,7 @@ export function EventDetailSheet({ event, at: choisie, onClose }: { event: FamEv
               )}
             </div>
           )}
-          <h3 className="break-words font-rond text-titre2 leading-tight">{titreCalendrier(ev)}</h3>
+          <h3 className="wrap-break-word font-rond text-titre2 leading-tight">{titreCalendrier(ev)}</h3>
           <p className="mt-1 text-sous text-encre/80">{quand}</p>
         </div>
         <div className="flex shrink-0 flex-col items-end self-stretch">
@@ -1720,8 +1720,8 @@ export function EventDetailSheet({ event, at: choisie, onClose }: { event: FamEv
             {/* une de nos adresses : son nom, et l'adresse en dessous */}
             {/* sans adresse ni lieu enregistré (« Chez Mamie ») : le nom seul, pas d'itinéraire (Elisa, 3 déc.) */}
             <Info icone={lieuVu?.endroit ? <IconeEndroit nom={lieuVu.endroit.nom} size={18} /> : <MapPin size={18} strokeWidth={2.3} />} fleche={!!lieuVu?.itineraire}>
-              <span className={`block break-words ${lieuVu?.endroit || lireLieu(ev.lieu).nom ? 'font-semibold' : ''}`}>{lieuVu?.titre ?? ev.lieu}</span>
-              {(lieuVu?.detail || lieuVu?.itineraire) && <span className="block break-words text-note text-brume">{lieuVu?.detail ?? 'Ouvrir l’itinéraire'}</span>}
+              <span className={`block wrap-break-word ${lieuVu?.endroit || lireLieu(ev.lieu).nom ? 'font-semibold' : ''}`}>{lieuVu?.titre ?? ev.lieu}</span>
+              {(lieuVu?.detail || lieuVu?.itineraire) && <span className="block wrap-break-word text-note text-brume">{lieuVu?.detail ?? 'Ouvrir l’itinéraire'}</span>}
             </Info>
           </button>
         )}
@@ -1729,7 +1729,7 @@ export function EventDetailSheet({ event, at: choisie, onClose }: { event: FamEv
         {lieuVu?.endroit?.telephone && (
           <a href={lienAppel(lieuVu.endroit.telephone)} onClick={() => tap()} className="presse-ligne block w-full text-left">
             <Info icone={<Phone size={18} strokeWidth={2.3} className="text-vert-fonce" />}>
-              <span className="block break-words font-semibold">Appeler {lieuVu.endroit.nom}</span>
+              <span className="block wrap-break-word font-semibold">Appeler {lieuVu.endroit.nom}</span>
               <span className="text-note text-brume">{numeroAvecDrapeau(lieuVu.endroit.telephone)}</span>
             </Info>
           </a>
@@ -1750,7 +1750,7 @@ export function EventDetailSheet({ event, at: choisie, onClose }: { event: FamEv
         </Info>
         {ev.description && (
           <Info icone={<AlignLeft size={18} strokeWidth={2.3} />} dernier>
-            <button onClick={() => setToutLire((x) => !x)} className="block w-full whitespace-pre-wrap break-words text-left" style={toutLire ? undefined : { display: '-webkit-box', WebkitLineClamp: 4, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
+            <button onClick={() => setToutLire((x) => !x)} className="block w-full whitespace-pre-wrap wrap-break-word text-left" style={toutLire ? undefined : { display: '-webkit-box', WebkitLineClamp: 4, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
               {ev.description}
             </button>
           </Info>
@@ -1906,7 +1906,7 @@ function PreparationEvenement({ evenement, taches }: { evenement: string; taches
     {/* repliée, une seconde carte dépasse dessous : il y a quelque chose dedans */}
     <div
       aria-hidden="true"
-      className={`pointer-events-none absolute inset-x-3.5 -bottom-[7px] h-6 rounded-[16px] bg-carte shadow-[0_4px_12px_rgba(40,30,80,0.07)] transition-[opacity,transform] duration-[400ms] ease-[cubic-bezier(0.34,1.56,0.64,1)] motion-reduce:transition-none ${total > 0 && !ouvert ? 'translate-y-0 opacity-100' : '-translate-y-1.5 opacity-0'}`}
+      className={`pointer-events-none absolute inset-x-3.5 bottom-[-7px] h-6 rounded-[16px] bg-carte shadow-[0_4px_12px_rgba(40,30,80,0.07)] transition-[opacity,transform,translate] duration-400 ease-rebond motion-reduce:transition-none ${total > 0 && !ouvert ? 'translate-y-0 opacity-100' : '-translate-y-1.5 opacity-0'}`}
     />
     <section className="groupe relative" aria-label="À préparer">
       <button
@@ -1966,7 +1966,7 @@ function PreparationEvenement({ evenement, taches }: { evenement: string; taches
                   {tache.done && <Check size={15} strokeWidth={3.2} />}
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block break-words text-corps font-semibold">
+                  <span className="block wrap-break-word text-corps font-semibold">
                     {tache.done && juste ? <span className="barre-lente">{tache.title}</span> : <span className={tache.done ? 'text-brume line-through' : ''}>{tache.title}</span>}
                   </span>
                   <span className="block text-note text-brume">{detail}</span>
@@ -1987,7 +1987,7 @@ function PreparationEvenement({ evenement, taches }: { evenement: string; taches
                   aria-label="Une tâche pour cet événement"
                   placeholder="Ex. Apporter le dessert"
                   disabled={ajout}
-                  className="min-h-11 min-w-0 flex-1 rounded-[12px] bg-remplissage px-3 text-corps outline-none placeholder:text-brume focus:ring-2 focus:ring-teinte/40"
+                  className="min-h-11 min-w-0 flex-1 rounded-[12px] bg-remplissage px-3 text-corps outline-hidden placeholder:text-brume focus:ring-2 focus:ring-teinte/40"
                 />
                 <button type="submit" aria-label="Ajouter la tâche" disabled={ajout || !titre.trim()} className="presse grid h-11 w-11 shrink-0 place-items-center rounded-full bg-teinte text-white transition-colors disabled:bg-remplissage disabled:text-brume">
                   <Plus size={20} strokeWidth={2.8} aria-hidden="true" />

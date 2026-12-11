@@ -207,7 +207,7 @@ export function EndroitSheet({ endroit, onClose, onFait }: { endroit?: Endroit; 
       </ChampRequis>
       {libres.length > 0 && (
         <div
-          className="no-bar -mx-5 mt-2.5 overflow-x-auto [scroll-padding-inline:20px]"
+          className="no-bar -mx-5 mt-2.5 overflow-x-auto scroll-px-[20px]"
           style={{
             maskImage: 'linear-gradient(to right, transparent, black 12px, black calc(100% - 12px), transparent)',
             WebkitMaskImage: 'linear-gradient(to right, transparent, black 12px, black calc(100% - 12px), transparent)',
@@ -259,7 +259,7 @@ export function EndroitSheet({ endroit, onClose, onFait }: { endroit?: Endroit; 
 
       {/* l'adresse : à taper (la liste propose), ou là où je suis, ou là où est un proche. L'épingle n'est que dans le
           champ (Elisa, 1ᵉʳ déc. : « redondance de l'icône épingle ») ; les titres des deux cartes vont donc sans icône */}
-      <section className="carte-evt mt-5 rounded-[20px] bg-carte p-4">
+      <section className="carte-evt mt-5 rounded-groupe bg-carte p-4">
         <div className="mb-3 flex items-center gap-2.5">
           <h3 className="min-w-0 flex-1 text-corps font-bold">Adresse</h3>
           {/* l'adresse est sûre (choisie dans la liste, ma position, celle d'un proche) : on le voit ici, d'un pop */}
@@ -393,7 +393,7 @@ export function EndroitSheet({ endroit, onClose, onFait }: { endroit?: Endroit; 
 
       {/* supprimer : un vrai bouton, bien visible (Elisa, 1ᵉʳ déc.), et toujours une confirmation avant */}
       {endroit && (
-        <button type="button" onClick={() => void retirer()} className="presse mt-6 flex min-h-[52px] w-full items-center justify-center gap-2 rounded-[18px] bg-rouge/[0.08] text-corps font-semibold text-rouge">
+        <button type="button" onClick={() => void retirer()} className="presse mt-6 flex min-h-[52px] w-full items-center justify-center gap-2 rounded-[18px] bg-rouge/8 text-corps font-semibold text-rouge">
           <Trash2 size={18} strokeWidth={2.3} /> Supprimer ce lieu
         </button>
       )}
@@ -488,7 +488,7 @@ function ApercuLieu({ nom, point, rayon }: { nom: string; point: { lat: number; 
 
   const montre = trouve && chargee
   return (
-    <div className="carte-apercu relative overflow-hidden rounded-[22px] bg-[#F4F0EA] ring-1 ring-inset ring-encre/[0.06]" style={{ height: HAUT_APERCU }}>
+    <div className="carte-apercu relative overflow-hidden rounded-[22px] bg-[#F4F0EA] ring-1 ring-inset ring-encre/6" style={{ height: HAUT_APERCU }}>
       {/* sans carte encore : un papier pointillé, comme une carte à venir */}
       <div className="absolute inset-0" style={{ backgroundImage: 'radial-gradient(rgba(112, 80, 213, 0.16) 1.2px, transparent 1.4px)', backgroundSize: '15px 15px' }} aria-hidden="true" />
       <div ref={boite} className={`absolute inset-0 transition-opacity duration-500 ${montre ? 'opacity-100' : 'opacity-0'}`} aria-hidden="true" />

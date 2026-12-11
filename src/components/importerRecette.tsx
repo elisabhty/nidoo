@@ -70,7 +70,7 @@ function Zone({ value, onChange, onFocus, onBlur, label, placeholder, autoFocus 
     t.style.height = 'auto'
     t.style.height = `${t.scrollHeight}px`
   }, [value])
-  return <textarea ref={ref} rows={1} value={value} onChange={(e) => onChange(e.target.value)} onFocus={onFocus} onBlur={onBlur} aria-label={label} placeholder={placeholder} autoFocus={autoFocus} maxLength={400} className="block w-full resize-none overflow-hidden bg-transparent text-corps leading-snug outline-none placeholder:text-brume" />
+  return <textarea ref={ref} rows={1} value={value} onChange={(e) => onChange(e.target.value)} onFocus={onFocus} onBlur={onBlur} aria-label={label} placeholder={placeholder} autoFocus={autoFocus} maxLength={400} className="block w-full resize-none overflow-hidden bg-transparent text-corps leading-snug outline-hidden placeholder:text-brume" />
 }
 
 function Pas({ valeur, moins, plus, label, unite }: { valeur: string; moins: () => void; plus: () => void; label: string; unite: string }) {
@@ -270,7 +270,7 @@ export function ImporterRecetteSheet({ depart, onClose, onGardee }: { depart?: R
               maxLength={2000}
               placeholder="Le lien TikTok, Instagram, d’un site…"
               disabled={etape.k === 'lecture'}
-              className="min-w-0 flex-1 bg-transparent py-3 text-corps outline-none"
+              className="min-w-0 flex-1 bg-transparent py-3 text-corps outline-hidden"
             />
             {texte ? (
               <button type="button" aria-label="Effacer le lien" className="presse grid h-10 w-10 shrink-0 place-items-center text-brume" onClick={() => (setTexte(''), setEtape({ k: 'saisie' }), demande.current++, champ.current?.focus())}>
@@ -322,7 +322,7 @@ export function ImporterRecetteSheet({ depart, onClose, onGardee }: { depart?: R
                   rows={7}
                   maxLength={8000}
                   placeholder={'Les ingrédients, puis les étapes.\nEx. : 400 g de pâtes, 1 Boursin, 20 cl de crème… Fais cuire les pâtes 8 min…'}
-                  className="block w-full resize-none rounded-2xl border border-trait bg-carte px-3.5 py-3 text-corps leading-snug outline-none placeholder:text-brume focus:border-teinte focus:ring-2 focus:ring-teinte/20"
+                  className="block w-full resize-none rounded-2xl border border-trait bg-carte px-3.5 py-3 text-corps leading-snug outline-hidden placeholder:text-brume focus:border-teinte focus:ring-2 focus:ring-teinte/20"
                 />
               </div>
             ) : (
@@ -333,8 +333,8 @@ export function ImporterRecetteSheet({ depart, onClose, onGardee }: { depart?: R
 
           {etape.k === 'lecture' && (
             <div className="anim-fondu mt-4" role="status" aria-live="polite">
-              <div className="overflow-hidden rounded-[20px] bg-carte shadow-carte">
-                <span className="lien-scintille block aspect-[16/9] w-full" aria-hidden="true" />
+              <div className="overflow-hidden rounded-groupe bg-carte shadow-carte">
+                <span className="lien-scintille block aspect-video w-full" aria-hidden="true" />
                 <span className="flex flex-col gap-2 p-3.5" aria-hidden="true">
                   <span className="lien-scintille h-4 w-3/5 rounded-full" />
                   <span className="lien-scintille h-3 w-2/5 rounded-full" />
@@ -361,12 +361,12 @@ export function ImporterRecetteSheet({ depart, onClose, onGardee }: { depart?: R
           {/* la photo de la vidéo, le nom (à corriger d'un toucher), d'où elle vient */}
           <div className="overflow-hidden rounded-[22px] bg-carte shadow-carte">
             {b.image ? (
-              <img src={b.image} alt="" onError={() => maj((x) => ({ ...x, image: null }))} className="block aspect-[16/9] w-full object-cover" />
+              <img src={b.image} alt="" onError={() => maj((x) => ({ ...x, image: null }))} className="block aspect-video w-full object-cover" />
             ) : (
-              <span className="flex aspect-[16/7] w-full items-center justify-center bg-peche-doux text-[52px]" aria-hidden="true">{b.emoji}</span>
+              <span className="flex aspect-16/7 w-full items-center justify-center bg-peche-doux text-[52px]" aria-hidden="true">{b.emoji}</span>
             )}
             <div className="px-4 pb-3.5 pt-3">
-              <input value={b.nom} onChange={(e) => maj((x) => ({ ...x, nom: e.target.value }))} maxLength={60} aria-label="Le nom de la recette" placeholder="Le nom de la recette" className="block w-full bg-transparent font-rond text-titre2 leading-tight outline-none placeholder:text-brume" />
+              <input value={b.nom} onChange={(e) => maj((x) => ({ ...x, nom: e.target.value }))} maxLength={60} aria-label="Le nom de la recette" placeholder="Le nom de la recette" className="block w-full bg-transparent font-rond text-titre2 leading-tight outline-hidden placeholder:text-brume" />
               {b.lien && (
                 <a href={b.lien} target="_blank" rel="noopener noreferrer" className="mt-0.5 inline-flex min-h-8 items-center gap-1 text-note font-semibold text-teinte-fonce">
                   {nomDuSite(b.site)} <ExternalLink size={13} aria-hidden="true" />
@@ -406,8 +406,8 @@ export function ImporterRecetteSheet({ depart, onClose, onGardee }: { depart?: R
           <div className="grid gap-1.5">
             {b.ingredients.map((i) => (
               <div key={i.cle} className="flex min-h-[50px] items-center gap-2 rounded-[16px] bg-carte pl-3.5 pr-1 shadow-carte">
-                <input value={i.nom} onChange={(e) => maj((x) => ({ ...x, ingredients: x.ingredients.map((y) => (y.cle === i.cle ? { ...y, nom: e.target.value } : y)) }))} maxLength={60} aria-label="Ingrédient" placeholder="Ingrédient" autoFocus={nouvelle === i.cle} className="min-w-0 flex-1 bg-transparent py-2 text-corps outline-none placeholder:text-brume" />
-                <input value={i.qte} onChange={(e) => maj((x) => ({ ...x, ingredients: x.ingredients.map((y) => (y.cle === i.cle ? { ...y, qte: e.target.value } : y)) }))} maxLength={24} aria-label={`Quantité de ${i.nom || 'l’ingrédient'}`} placeholder="Qté" className="w-[92px] shrink-0 rounded-[10px] bg-remplissage px-2 py-1.5 text-right text-appel font-bold tabular-nums outline-none placeholder:font-semibold placeholder:text-brume" />
+                <input value={i.nom} onChange={(e) => maj((x) => ({ ...x, ingredients: x.ingredients.map((y) => (y.cle === i.cle ? { ...y, nom: e.target.value } : y)) }))} maxLength={60} aria-label="Ingrédient" placeholder="Ingrédient" autoFocus={nouvelle === i.cle} className="min-w-0 flex-1 bg-transparent py-2 text-corps outline-hidden placeholder:text-brume" />
+                <input value={i.qte} onChange={(e) => maj((x) => ({ ...x, ingredients: x.ingredients.map((y) => (y.cle === i.cle ? { ...y, qte: e.target.value } : y)) }))} maxLength={24} aria-label={`Quantité de ${i.nom || 'l’ingrédient'}`} placeholder="Qté" className="w-[92px] shrink-0 rounded-[10px] bg-remplissage px-2 py-1.5 text-right text-appel font-bold tabular-nums outline-hidden placeholder:font-semibold placeholder:text-brume" />
                 <button type="button" onClick={() => (choc(), maj((x) => ({ ...x, ingredients: x.ingredients.filter((y) => y.cle !== i.cle) })))} aria-label={`Retirer ${i.nom || 'cet ingrédient'}`} className="presse grid h-10 w-10 shrink-0 place-items-center text-brume">
                   <X size={17} strokeWidth={2.4} />
                 </button>

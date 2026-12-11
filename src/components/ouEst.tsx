@@ -423,11 +423,11 @@ export function OuEstPage({ onInviter }: { onInviter: () => void }) {
       principal
       title={'Où sont mes proches\u00a0?'}
       // le bouton « Urgences » reste en haut à droite, même quand on descend : le titre lui laisse sa place
-      titreClasse="!pr-[128px]"
+      titreClasse="pr-[128px]!"
       trailing={<BoutonUrgences onClick={() => setUrgences('tout')} />}
       // en défilant, la barre garde le titre de la page (Elisa, 3 déc. : plus « Mes proches », le nom d'une rubrique) ;
       // alignée à gauche, comme le grand titre, pour qu'il tienne en entier à côté d'« Urgences »
-      barreClasse="left-5 right-[136px] !text-left max-[359px]:hidden"
+      barreClasse="left-5 right-[136px] text-left! max-[359px]:hidden"
     >
       {/* la carte d'abord, et plus grande ; un passe-partout blanc comme les autres cartes de la page (Elisa,
           25 novembre : « améliore le cadre ») ; dedans, la 3D, ma position et le plein écran */}
@@ -551,10 +551,10 @@ export function OuEstPage({ onInviter }: { onInviter: () => void }) {
                 <span className={`relative flex shrink-0 ${p ? '' : 'opacity-50'}`}>
                   <Avatar m={m} size={44} />
                   {/* la même pastille que sur la carte : verte, ou grise quand sa position a plus de 12 h */}
-                  {p && <span className={`absolute bottom-0 right-0 h-3 w-3 rounded-full ring-2 ring-carte ${ancienne(p, maintenant) ? 'bg-[#B9B5C8]' : 'bg-[#34C759]'}`} aria-hidden="true" />}
+                  {p && <span className={`absolute bottom-0 right-0 h-3 w-3 rounded-full ring-2 ring-carte ${ancienne(p, maintenant) ? 'bg-[#B9B5C8]' : 'bg-vert'}`} aria-hidden="true" />}
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className={`block break-words text-corps font-semibold ${p ? '' : 'text-brume'}`}>{m.display_name}</span>
+                  <span className={`block wrap-break-word text-corps font-semibold ${p ? '' : 'text-brume'}`}>{m.display_name}</span>
                   {p ? (
                     <>
                       {la ? (
@@ -563,7 +563,7 @@ export function OuEstPage({ onInviter }: { onInviter: () => void }) {
                           <span className="truncate">{la.nom}</span>
                         </span>
                       ) : (
-                        <span className={`block break-words text-note ${ancienne(p, maintenant) ? 'text-brume' : 'text-encre'}`}>{libelle(p)}</span>
+                        <span className={`block wrap-break-word text-note ${ancienne(p, maintenant) ? 'text-brume' : 'text-encre'}`}>{libelle(p)}</span>
                       )}
                       <span className="flex flex-wrap items-center gap-x-1.5 text-mini text-brume">
                         {ilYA(p.updated_at, maintenant)}
@@ -578,7 +578,7 @@ export function OuEstPage({ onInviter }: { onInviter: () => void }) {
                       </span>
                     </>
                   ) : (
-                    <span className="block break-words text-note text-brume">Position non partagée</span>
+                    <span className="block wrap-break-word text-note text-brume">Position non partagée</span>
                   )}
                 </span>
               </button>
@@ -619,7 +619,7 @@ export function OuEstPage({ onInviter }: { onInviter: () => void }) {
             </Tuile>
             <span className="min-w-0 flex-1">
               <span className="block text-corps font-semibold">Je suis en route</span>
-              <span className="block break-words text-note text-brume">Prévenir mes proches</span>
+              <span className="block wrap-break-word text-note text-brume">Prévenir mes proches</span>
             </span>
             <ChevronRight size={18} className="fleche shrink-0 text-pale" />
             <span className="pointer-events-none absolute bottom-0 left-[70px] right-0 h-px bg-trait" aria-hidden="true" />
@@ -660,8 +660,8 @@ export function OuEstPage({ onInviter }: { onInviter: () => void }) {
                 <span className="vignette flex shrink-0"><PastilleEndroit nom={e.nom} size={44} /></span>
                 <span className={`flex min-h-[68px] min-w-0 flex-1 items-center gap-2 self-stretch py-3 pr-3 ${trait}`}>
                   <span className="min-w-0 flex-1">
-                    <span className="block break-words text-corps font-semibold">{e.nom}</span>
-                    <span className="block break-words text-note text-brume">{villeDe(e.adresse) ?? 'Position enregistrée'}</span>
+                    <span className="block wrap-break-word text-corps font-semibold">{e.nom}</span>
+                    <span className="block wrap-break-word text-note text-brume">{villeDe(e.adresse) ?? 'Position enregistrée'}</span>
                   </span>
                   {/* qui y est en ce moment */}
                   {la.length > 0 && (
@@ -694,7 +694,7 @@ export function OuEstPage({ onInviter }: { onInviter: () => void }) {
             <span className="flex min-w-0 flex-1 items-center gap-2 py-3 pr-3">
               <span className="min-w-0 flex-1">
                 <span className="block text-corps font-semibold text-teinte-fonce">Ajouter un lieu</span>
-                <span className="block break-words text-note text-brume">Maison, école, travail…</span>
+                <span className="block wrap-break-word text-note text-brume">Maison, école, travail…</span>
               </span>
               <ChevronRight size={18} className="fleche shrink-0 text-pale" aria-hidden="true" />
             </span>
@@ -775,7 +775,7 @@ function Repere({ m, moi, pale, relief, nom, quand, etiquette, choisi, lieu }: {
   return (
     <div className={`repere-entre relative h-[58px] w-[50px] origin-bottom cursor-pointer transition-transform duration-200 ${pale ? 'opacity-60' : ''} ${choisi ? 'scale-[1.12]' : ''}`}>
       <EtiquetteRepere place={etiquette}>
-        <span className={`h-[7px] w-[7px] shrink-0 rounded-full ${pale ? 'bg-pale' : 'bg-[#34C759]'}`} />
+        <span className={`h-[7px] w-[7px] shrink-0 rounded-full ${pale ? 'bg-pale' : 'bg-vert'}`} />
         <span className="max-w-[96px] truncate font-bold text-encre">{nom}</span>
         {!etiquette.endsWith('court') && <span className="text-brume">· {quand}</span>}
       </EtiquetteRepere>
@@ -830,7 +830,7 @@ function RepereGroupe({ membres, moi, relief, etiquette, choisi, texte, lieu, pa
   return (
     <div className={`repere-entre relative h-[58px] origin-bottom cursor-pointer transition-transform duration-200 ${choisi ? 'scale-[1.08]' : ''}`} style={{ width: w }}>
       <EtiquetteRepere place={etiquette}>
-        {lieu ? <IconeEndroit nom={lieu} size={12} /> : <span className={`h-[7px] w-[7px] shrink-0 rounded-full ${pale ? 'bg-pale' : 'bg-[#34C759]'}`} />}
+        {lieu ? <IconeEndroit nom={lieu} size={12} /> : <span className={`h-[7px] w-[7px] shrink-0 rounded-full ${pale ? 'bg-pale' : 'bg-vert'}`} />}
         <span className="max-w-[150px] truncate font-bold text-encre">{texte}</span>
       </EtiquetteRepere>
       <span
@@ -1821,7 +1821,7 @@ export function CarteFamille({ points, moi, focus, hauteur, endroits = AUCUN, en
     <div ref={place} className="carte-place relative" style={{ height: hauteur }}>
       <div
         ref={scene}
-        className={`carte-famille bg-[#F8F4F0] ${plein ? `plein fixed inset-0 z-[70] ${bandeau ? 'avec-bandeau' : ''}` : 'absolute inset-0 overflow-hidden rounded-[20px]'}`}
+        className={`carte-famille bg-[#F8F4F0] ${plein ? `plein fixed inset-0 z-70 ${bandeau ? 'avec-bandeau' : ''}` : 'absolute inset-0 overflow-hidden rounded-groupe'}`}
         role={plein ? 'dialog' : undefined}
         aria-modal={plein || undefined}
         aria-label={plein ? 'Carte de mes proches en plein écran' : undefined}
@@ -1863,7 +1863,7 @@ export function CarteFamille({ points, moi, focus, hauteur, endroits = AUCUN, en
         {/* personne sur la carte (ni nos lieux) : les têtes à venir, et ce qu'il faut pour commencer (Elisa,
             26 novembre : « j'aime pas le mot "personne ne partage" ») ; le bouton est juste sous la carte */}
         {!panne && !points.length && !endroits.length && (
-          <div className="pointer-events-none absolute inset-0 z-[5] flex items-center justify-center px-6">
+          <div className="pointer-events-none absolute inset-0 z-5 flex items-center justify-center px-6">
             <div className="verre flex max-w-[260px] flex-col items-center rounded-[24px] px-5 pb-3.5 pt-4 text-center">
               <TetesAVenir />
               <p className="mt-2.5 text-corps font-bold text-encre">Retrouve tes proches ici</p>
@@ -1874,23 +1874,23 @@ export function CarteFamille({ points, moi, focus, hauteur, endroits = AUCUN, en
         {/* personne sur la carte, mais nos lieux y sont : on le dit en bas, sans les cacher (au-dessus des crédits,
             écrits en entier les premières secondes) */}
         {!panne && !points.length && endroits.length > 0 && (
-          <p className="verre pointer-events-none absolute bottom-10 left-1/2 z-[5] flex -translate-x-1/2 items-center gap-1.5 whitespace-nowrap rounded-full py-1.5 pl-2.5 pr-3.5 text-note font-semibold text-encre" style={plein ? { bottom: 'calc(var(--sab) + 44px)' } : undefined}>
+          <p className="verre pointer-events-none absolute bottom-10 left-1/2 z-5 flex -translate-x-1/2 items-center gap-1.5 whitespace-nowrap rounded-full py-1.5 pl-2.5 pr-3.5 text-note font-semibold text-encre" style={plein ? { bottom: 'calc(var(--sab) + 44px)' } : undefined}>
             <GoutteVide size={14} />
             Retrouve tes proches ici
           </p>
         )}
         {/* le liseré du cadre, dans la page */}
-        {!plein && <span className="pointer-events-none absolute inset-0 z-[6] rounded-[20px] ring-1 ring-inset ring-encre/[0.06]" aria-hidden="true" />}
+        {!plein && <span className="pointer-events-none absolute inset-0 z-6 rounded-groupe ring-1 ring-inset ring-encre/6" aria-hidden="true" />}
         {/* en plein écran : réduire, en haut à gauche (là où est « Retour » dans la page) */}
         {plein && (
-          <button ref={reduire} data-obstacle onClick={() => agrandir(false)} aria-label="Réduire la carte" className="presse verre absolute left-3 z-[7] flex h-11 w-11 items-center justify-center rounded-full text-encre" style={{ top: 'calc(var(--sat) + 8px)' }}>
+          <button ref={reduire} data-obstacle onClick={() => agrandir(false)} aria-label="Réduire la carte" className="presse verre absolute left-3 z-7 flex h-11 w-11 items-center justify-center rounded-full text-encre" style={{ top: 'calc(var(--sat) + 8px)' }}>
             <X size={21} strokeWidth={2.6} />
           </button>
         )}
         {/* en haut à droite, comme dans Plans : 3D ou à plat, ma position, le plein écran, et la boussole quand la
             carte est tournée */}
         {prete && !panne && (
-          <div data-obstacle className={`absolute z-[7] flex flex-col items-center gap-2 ${plein ? 'right-3' : 'right-2.5 top-2.5'}`} style={plein ? { top: 'calc(var(--sat) + 10px)' } : undefined}>
+          <div data-obstacle className={`absolute z-7 flex flex-col items-center gap-2 ${plein ? 'right-3' : 'right-2.5 top-2.5'}`} style={plein ? { top: 'calc(var(--sat) + 10px)' } : undefined}>
             {/* des boutons séparés, un peu plus petits (Elisa, 30 nov.) : 3D ou à plat, ma position (elle se remet à
                 jour), toute la famille, le plein écran */}
             {/* de loin, la 3D n'est pas possible (la carte reste à plat) : grisé, il revient en se rapprochant */}
@@ -1933,7 +1933,7 @@ export function CarteFamille({ points, moi, focus, hauteur, endroits = AUCUN, en
             batterie si elle est presque vide ; et de vrais boutons, avec leur nom : « Appeler », « Itinéraire » ; pour
             moi, « Actualiser » et « Je suis en route » (Elisa, 2 déc. : « pratique ») */}
         {fiche && (
-          <div data-obstacle className="absolute inset-x-2 z-[8]" style={plein ? { bottom: `calc(var(--sab) + ${bandeau ? 84 : 12}px)` } : { bottom: 8 }}>
+          <div data-obstacle className="absolute inset-x-2 z-8" style={plein ? { bottom: `calc(var(--sab) + ${bandeau ? 84 : 12}px)` } : { bottom: 8 }}>
             <FicheGlissable key={fiche.m.id} onFermer={() => onChoisir(null)}>
             <div className="verre anim-entre rounded-[22px] p-2.5 pt-1.5 shadow-[0_10px_28px_-12px_rgba(29,26,43,0.45)]">
               {/* la poignée : on la balaie vers le bas pour fermer */}
@@ -2018,7 +2018,7 @@ export function CarteFamille({ points, moi, focus, hauteur, endroits = AUCUN, en
         )}
         {/* en plein écran, en bas : chacun d'un toucher (comme la liste de la page), et « Tout le monde » */}
         {bandeau && (
-          <div data-obstacle className="absolute inset-x-0 bottom-0 z-[7]" style={{ paddingBottom: 'calc(var(--sab) + 12px)' }}>
+          <div data-obstacle className="absolute inset-x-0 bottom-0 z-7" style={{ paddingBottom: 'calc(var(--sab) + 12px)' }}>
             <div className="no-bar flex gap-2 overflow-x-auto px-3 pb-1 pt-2" style={{ touchAction: 'pan-x', overscrollBehaviorX: 'contain' }} role="group" aria-label="Aller vers">
               {points.length > 1 && (
                 <PuceCarte actif={puce === 'tous'} onClick={() => aller('tous')}>

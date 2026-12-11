@@ -92,7 +92,7 @@ export function Screen({ title, trailing, leading, children, compact = false, ti
         style={compact ? { top: 'calc(var(--sat) + 52px)' } : { top: 'var(--sat)', paddingTop: titreHaut ? '9px' : '52px' }}
         onScroll={(e) => setScrolled(e.currentTarget.scrollTop > 34)}
       >
-        {!compact && <h1 className={`break-words px-5 font-rond ${principal ? 'nidoo-titre-ecran pb-2 pt-1' : 'pb-3 pt-2 text-grand font-extrabold tracking-[-0.8px]'} ${titreHaut && trailing ? 'pr-[74px]' : ''} ${titreClasse}`}>{title}</h1>}
+        {!compact && <h1 className={`wrap-break-word px-5 font-rond ${principal ? 'nidoo-titre-ecran pb-2 pt-1' : 'pb-3 pt-2 text-grand font-extrabold tracking-[-0.8px]'} ${titreHaut && trailing ? 'pr-[74px]' : ''} ${titreClasse}`}>{title}</h1>}
         {children}
       </div>
     </div>
@@ -261,7 +261,7 @@ export function Page({ title, back = 'Retour', onClose, trailing, children, scro
     <div
       ref={page}
       tabIndex={-1}
-      className={`${pose ? '' : 'anim-glisse'} absolute inset-0 z-40 bg-fond outline-none shadow-[-8px_0_30px_rgba(29,26,43,0.12)]`}
+      className={`${pose ? '' : 'anim-glisse'} absolute inset-0 z-40 bg-fond outline-hidden shadow-[-8px_0_30px_rgba(29,26,43,0.12)]`}
       style={{ transform: dx ? `translateX(${dx}px)` : undefined, transition: bord.current ? 'none' : 'transform 0.32s var(--ressort)' }}
       onAnimationEnd={(e) => e.target === e.currentTarget && setPose(true)}
       role="dialog"
@@ -503,7 +503,7 @@ function FeuilleIci({ title, onClose, children, tall = false, footer, cacherBasA
       <div
         ref={panel}
         tabIndex={-1}
-        className={`ios-sheet anim-monte relative outline-none flex flex-col rounded-t-feuille ${sombre ? 'feuille-sombre' : 'bg-fond text-encre'} ${tall ? 'h-[92%]' : 'max-h-[92%]'}`}
+        className={`ios-sheet anim-monte relative outline-hidden flex flex-col rounded-t-feuille ${sombre ? 'feuille-sombre' : 'bg-fond text-encre'} ${tall ? 'h-[92%]' : 'max-h-[92%]'}`}
         style={{ paddingBottom: 'calc(var(--sab) + 14px)', transform: ferme ? 'translateY(105%)' : dy ? `translateY(${dy}px)` : undefined, transition: ferme ? 'transform 0.32s cubic-bezier(0.32, 0.72, 0, 1)' : start.current === null ? 'transform 0.35s var(--ressort), padding-bottom 0.26s cubic-bezier(0.38, 0.7, 0.125, 1), height 0.26s cubic-bezier(0.38, 0.7, 0.125, 1), max-height 0.26s cubic-bezier(0.38, 0.7, 0.125, 1)' : 'none' }}
       >
         <div
@@ -638,7 +638,7 @@ export function SearchField({value,onChange,placeholder='Rechercher',label=place
   return <div className="ios-search mx-4 mb-5 flex items-center gap-3">
     <div className={`flex min-h-[46px] min-w-0 flex-1 items-center gap-2 rounded-[14px] bg-carte pl-3 transition-shadow duration-200 ${editing ? 'shadow-[inset_0_0_0_1.5px_#6840CC]' : 'shadow-[inset_0_0_0_1px_#E4DFF2]'}`}>
       <Search size={18} strokeWidth={2.2} className="shrink-0 text-brume" />
-      <input ref={input} type="search" autoFocus={autoFocus} enterKeyHint="search" autoComplete="off" aria-label={label} placeholder={placeholder} value={value} onChange={e=>onChange(e.target.value)} onFocus={()=>setEditing(true)} onKeyDown={e=>{if(e.key==='Enter') input.current?.blur();if(e.key==='Escape'){e.preventDefault();e.stopPropagation();onChange('');setEditing(false);input.current?.blur();onAnnuler?.()}}} className="min-w-0 flex-1 appearance-none bg-transparent py-3 text-corps text-encre outline-none placeholder:text-brume" />
+      <input ref={input} type="search" autoFocus={autoFocus} enterKeyHint="search" autoComplete="off" aria-label={label} placeholder={placeholder} value={value} onChange={e=>onChange(e.target.value)} onFocus={()=>setEditing(true)} onKeyDown={e=>{if(e.key==='Enter') input.current?.blur();if(e.key==='Escape'){e.preventDefault();e.stopPropagation();onChange('');setEditing(false);input.current?.blur();onAnnuler?.()}}} className="min-w-0 flex-1 appearance-none bg-transparent py-3 text-corps text-encre outline-hidden placeholder:text-brume" />
       {value ? <button aria-label="Effacer la recherche" onPointerDown={e=>e.preventDefault()} onClick={()=>{onChange('');input.current?.focus()}} className="flex h-11 w-11 shrink-0 items-center justify-center text-brume"><span className="flex h-[18px] w-[18px] items-center justify-center rounded-full bg-brume text-white"><X size={12} strokeWidth={3} /></span></button> : <span className="w-3" />}
     </div>
     {(editing || onAnnuler) && <button onPointerDown={e=>e.preventDefault()} onClick={()=>{onChange('');setEditing(false);input.current?.blur();onAnnuler?.()}} className="presse min-h-11 shrink-0 text-corps text-teinte-fonce">Annuler</button>}
@@ -673,8 +673,8 @@ export function Row({
         <span className="min-w-0 flex-1">
           {/* le texte passe à la ligne plutôt que d'être coupé, même en texte agrandi sur un petit iPhone (les testeurs,
               4 déc. : « Partage de posi… ») */}
-          <span className={`block break-words text-corps ${danger ? 'text-rouge' : ''}`}>{label}</span>
-          {hint && <span className="block break-words text-note text-brume">{hint}</span>}
+          <span className={`block wrap-break-word text-corps ${danger ? 'text-rouge' : ''}`}>{label}</span>
+          {hint && <span className="block wrap-break-word text-note text-brume">{hint}</span>}
         </span>
         {value && <span className="shrink-0 text-corps text-brume">{value}</span>}
         {onClick && chevron && <ChevronRight size={17} strokeWidth={2.6} className="fleche shrink-0 text-pale" />}
@@ -708,7 +708,7 @@ export function Toasts() {
     }
   }, [toasts])
   return (
-    <div className="nidoo-toasts pointer-events-none absolute inset-x-0 z-[70] flex flex-col items-center gap-2 px-5" aria-live="polite">
+    <div className="nidoo-toasts pointer-events-none absolute inset-x-0 z-70 flex flex-col items-center gap-2 px-5" aria-live="polite">
       {toasts.map((t) => (
         <div key={t.id} className="anim-hud verre flex min-h-[44px] max-w-full items-center gap-2.5 rounded-full py-2 pl-2.5 pr-4 text-sous font-semibold text-encre">
           <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-white ${t.tone === 'err' ? 'bg-rouge' : t.tone === 'info' ? 'bg-teinte' : 'bg-vert'}`}>
@@ -1000,7 +1000,7 @@ export function ActionSheetHost() {
   if (conf) {
     const action = ask.actions[0]
     return (
-      <div ref={dialog} className={`absolute inset-0 z-[60] flex items-center justify-center px-7 ${sortie ? 'pointer-events-none' : ''}`} style={{ paddingTop: 'var(--sat)', paddingBottom: 'var(--sab)' }} role="alertdialog" aria-modal="true" aria-labelledby="confirmation-titre" aria-describedby={ask.message ? 'confirmation-texte' : undefined}>
+      <div ref={dialog} className={`absolute inset-0 z-60 flex items-center justify-center px-7 ${sortie ? 'pointer-events-none' : ''}`} style={{ paddingTop: 'var(--sat)', paddingBottom: 'var(--sab)' }} role="alertdialog" aria-modal="true" aria-labelledby="confirmation-titre" aria-describedby={ask.message ? 'confirmation-texte' : undefined}>
         <button data-haptique="non" className={`${sortie ? 'anim-efface' : enchainee ? '' : 'anim-fondu'} absolute inset-0 bg-black/30`} onClick={() => done(-1)} tabIndex={-1} aria-label="Annuler" />
         {/* (Elisa, 3 déc. : « un peu trop imposante pour une simple confirmation » : plus petite, moins d'air, une
             petite icône, un bouton sans ombre) */}
@@ -1028,7 +1028,7 @@ export function ActionSheetHost() {
     )
   }
   return (
-    <div ref={dialog} className={`absolute inset-0 z-[60] flex flex-col justify-end px-2.5 ${sortie ? 'pointer-events-none' : ''}`} style={{ paddingBottom: 'calc(var(--sab) + 10px)' }} role="alertdialog" aria-modal="true" aria-label={ask.title ?? 'Actions'}>
+    <div ref={dialog} className={`absolute inset-0 z-60 flex flex-col justify-end px-2.5 ${sortie ? 'pointer-events-none' : ''}`} style={{ paddingBottom: 'calc(var(--sab) + 10px)' }} role="alertdialog" aria-modal="true" aria-label={ask.title ?? 'Actions'}>
       <button data-haptique="non" className={`${sortie ? 'anim-efface' : enchainee ? '' : 'anim-fondu'} absolute inset-0 bg-black/30`} onClick={() => done(-1)} tabIndex={-1} aria-label="Annuler" />
       <div className={`${sortie ? 'anim-descend' : 'anim-monte'} relative`}>
         <div className="verre overflow-hidden rounded-[26px] bg-white/85">
@@ -1067,7 +1067,7 @@ export function Confettis() {
   )
   useEffect(() => fete(), [])
   return (
-    <div className="pointer-events-none fixed inset-0 z-[70] overflow-hidden" aria-hidden="true">
+    <div className="pointer-events-none fixed inset-0 z-70 overflow-hidden" aria-hidden="true">
       {bouts.map((b, i) => (
         <span key={i} className="absolute top-[-20px] block h-3 w-2 rounded-[2px]" style={{ left: `${b.x}%`, background: b.c, transform: `rotate(${b.r}deg)`, animation: `confetti ${b.d + 1.2}s ${b.l * 0.08}s cubic-bezier(0.3, 0.6, 0.5, 1) forwards` }} />
       ))}
@@ -1119,7 +1119,7 @@ export function ChampRequis({ id, label, aide, children, className = '', compact
   )
 }
 /** Le style du champ texte dans un ChampRequis. */
-export const CHAMP_REQUIS = 'h-[52px] w-full bg-transparent px-4 text-corps text-encre outline-none placeholder:text-brume'
+export const CHAMP_REQUIS = 'h-[52px] w-full bg-transparent px-4 text-corps text-encre outline-hidden placeholder:text-brume'
 
 /** Hauteur d'un média pour que toute la feuille tienne sans défiler : on mesure la place libre
  *  dans la zone qui défile et on donne au média ce qui reste (entre `min` et sa taille naturelle). */
@@ -1279,7 +1279,7 @@ export function Volet({ ouvert, children, className = '', deborde = 0, guider, s
     <div
       ref={ref}
       id={id}
-      className={`grid transition-[grid-template-rows,opacity] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none ${className}`}
+      className={`grid transition-[grid-template-rows,opacity] duration-300 ease-ressort motion-reduce:transition-none ${className}`}
       style={{ gridTemplateRows: ouvert ? '1fr' : '0fr', opacity: ouvert ? 1 : 0 }}
       aria-hidden={!ouvert || undefined}
       // @ts-expect-error l'attribut inert est connu des navigateurs, pas encore des types de React 18

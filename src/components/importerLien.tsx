@@ -239,7 +239,7 @@ export function ImporterLienSheet({
             }}
             maxLength={2000}
             placeholder="Colle le lien ici"
-            className="min-w-0 flex-1 bg-transparent py-3 text-corps outline-none"
+            className="min-w-0 flex-1 bg-transparent py-3 text-corps outline-hidden"
           />
           {texte ? (
             <button type="button" aria-label="Effacer le lien" className="presse grid h-10 w-10 shrink-0 place-items-center text-brume" onClick={() => (setTexte(''), setEtape({ k: 'saisie' }), demande.current++, champ.current?.focus())}>
@@ -269,7 +269,7 @@ export function ImporterLienSheet({
 
         {etape.k === 'lecture' && (
           <div className="anim-fondu mt-4" role="status" aria-live="polite">
-            <div className="flex gap-3 rounded-[20px] bg-carte p-3 shadow-carte">
+            <div className="flex gap-3 rounded-groupe bg-carte p-3 shadow-carte">
               <span className="lien-scintille h-16 w-16 shrink-0 rounded-[14px]" aria-hidden="true" />
               <span className="flex min-w-0 flex-1 flex-col justify-center gap-2" aria-hidden="true">
                 <span className="lien-scintille h-3.5 w-4/5 rounded-full" />
@@ -297,7 +297,7 @@ export function ImporterLienSheet({
         {lu && (
           <div className="anim-entre mt-4">
             {/* d'où ça vient : la vignette, le nom, le site */}
-            <div className="flex items-center gap-3 rounded-[20px] bg-carte p-3 shadow-carte">
+            <div className="flex items-center gap-3 rounded-groupe bg-carte p-3 shadow-carte">
               {lu.image && imageEnErreur !== lu.image ? (
                 <img src={lu.image} alt="" onError={() => setImageEnErreur(lu.image)} className={`h-16 w-16 shrink-0 rounded-[14px] bg-doux ${courses ? 'object-cover' : 'object-contain p-1'}`} />
               ) : (
@@ -329,7 +329,7 @@ export function ImporterLienSheet({
                 </button>
               )}
             </div>
-            <ul className="cascade rounded-[20px] bg-carte py-1.5 shadow-carte">
+            <ul className="cascade rounded-groupe bg-carte py-1.5 shadow-carte">
               {courses
                 ? articles.map((a, i) => {
                     const pris = choisis.has(i)

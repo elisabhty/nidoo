@@ -455,7 +455,7 @@ function Appareil({ demande, fin }: { demande: Demande; fin: (r: ReponseAppareil
 
   return (
     <div
-      className="appareil absolute inset-0 z-[65] flex flex-col bg-fond text-encre"
+      className="appareil absolute inset-0 z-65 flex flex-col bg-fond text-encre"
       role="dialog"
       aria-modal="true"
       aria-label={titre}
@@ -505,7 +505,7 @@ function Appareil({ demande, fin }: { demande: Demande; fin: (r: ReponseAppareil
             onLoadedData={() => setImagePrete(true)}
             onPlaying={() => setImagePrete(true)}
             aria-hidden="true"
-            className={`absolute inset-0 h-full w-full object-cover transition-[opacity,filter,transform] duration-[220ms] ease-out motion-reduce:transition-none ${ilFautDeLaLumiere ? 'opacity-0' : 'opacity-100'}`}
+            className={`absolute inset-0 h-full w-full object-cover transition-[opacity,filter,transform] duration-220 ease-out motion-reduce:transition-none ${ilFautDeLaLumiere ? 'opacity-0' : 'opacity-100'}`}
             style={{ transform: `${face === 'user' ? 'scaleX(-1) ' : ''}scale(${zoomNatif ? 1 : zoom})` }}
           />
           <canvas
@@ -555,7 +555,7 @@ function Appareil({ demande, fin }: { demande: Demande; fin: (r: ReponseAppareil
               <p className="mt-3 font-rond text-titre3">
                 {etat === 'refuse' ? (filmer ? 'Nidoo n’a pas accès à la caméra ou au micro' : 'Nidoo n’a pas accès à l’appareil photo') : etat === 'absent' ? 'Pas d’appareil photo ici' : 'L’appareil photo ne s’allume pas'}
               </p>
-              <p className="mt-1.5 text-sous text-white/80 [text-wrap:pretty]">
+              <p className="mt-1.5 text-sous text-white/80 text-pretty">
                 {etat === 'refuse'
                   ? filmer
                     ? `Autorise-les dans Réglages, puis Nidoo.${galerie ? ' Ou choisis une vidéo déjà prise.' : ''}`
@@ -591,7 +591,7 @@ function Appareil({ demande, fin }: { demande: Demande; fin: (r: ReponseAppareil
           {/* 1× · 2× */}
           {etat === 'pret' && zooms.length > 1 && compte === null && !enregistre && !clip && (
             <div className="appareil-zoom absolute bottom-3 left-1/2 flex -translate-x-1/2 gap-1 rounded-full bg-black/55 p-1 backdrop-blur-md" role="group" aria-label="Zoom">
-              <span aria-hidden="true" className="pointer-events-none absolute left-1 top-1 h-11 w-11 rounded-full bg-white shadow-sm transition-transform duration-[220ms] ease-out motion-reduce:transition-none" style={{ transform: `translateX(${zooms.indexOf(zoom) * 48}px)` }} />
+              <span aria-hidden="true" className="pointer-events-none absolute left-1 top-1 h-11 w-11 rounded-full bg-white shadow-xs transition-transform duration-220 ease-out motion-reduce:transition-none" style={{ transform: `translateX(${zooms.indexOf(zoom) * 48}px)` }} />
               {zooms.map((z) => (
                 <button
                   key={z}
@@ -625,7 +625,7 @@ function Appareil({ demande, fin }: { demande: Demande; fin: (r: ReponseAppareil
         {photo && (
           <div className="absolute inset-0 flex items-center justify-center">
           <figure className="polaroid bg-white p-[10px] pb-0 shadow-[0_22px_48px_-18px_rgba(36,16,110,0.5)]" style={{ width: 'calc(var(--cadre) - 44px)' }}>
-            <img src={photo.url} alt="La photo que tu viens de prendre" className="polaroid-image block aspect-[3/4] w-full object-cover" />
+            <img src={photo.url} alt="La photo que tu viens de prendre" className="polaroid-image block aspect-3/4 w-full object-cover" />
             <figcaption className="flex h-[46px] items-center justify-center truncate px-2 text-center font-rond text-sous font-bold text-brume">{consigne ?? dateDuJour}</figcaption>
           </figure>
           </div>
@@ -747,7 +747,7 @@ function ClipRejoue({ url, duree, maxS }: { url: string; duree: number; maxS: nu
         aria-label={`La vidéo que tu viens de filmer, ${Math.round(total)} secondes`}
       />
       {/* en bas : la durée, et un trait qui avance pendant qu'elle se rejoue */}
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-black/45 to-transparent" aria-hidden="true" />
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-linear-to-t from-black/45 to-transparent" aria-hidden="true" />
       <div className="absolute inset-x-3 bottom-3 flex items-center gap-2.5">
         <div className="min-w-0 flex-1" aria-hidden="true">
           <p className="mb-1.5 text-note font-bold tabular-nums text-white [text-shadow:0_1px_3px_rgba(0,0,0,0.35)]">

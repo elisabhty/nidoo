@@ -1037,11 +1037,11 @@ function Publication({
             {mo.image_url ? (
               <img src={mo.image_url} alt="" loading="lazy" className="block h-full w-full scale-110 object-cover blur-[22px]" />
             ) : (
-              mo.body && <p className="line-clamp-4 break-words px-3.5 py-3 text-corps blur-[7px]">{mo.body}</p>
+              mo.body && <p className="line-clamp-4 wrap-break-word px-3.5 py-3 text-corps blur-[7px]">{mo.body}</p>
             )}
           </div>
           <div className={`relative flex flex-col items-center justify-center px-4 ${mo.image_url ? 'h-full' : 'min-h-[136px]'}`}>
-            <div className="flex max-w-[280px] flex-col items-center gap-2.5 rounded-[20px] bg-carte/90 px-4 py-3.5 text-center shadow-carte">
+            <div className="flex max-w-[280px] flex-col items-center gap-2.5 rounded-groupe bg-carte/90 px-4 py-3.5 text-center shadow-carte">
               <p className="text-sous font-semibold text-encre" style={{ textWrap: 'balance' }}>
                 {sorte === 'photo' ? 'Relève le défi à ton tour pour voir sa photo' : 'Réponds à ton tour pour voir sa réponse'}
               </p>
@@ -1145,8 +1145,8 @@ function Publication({
               <div key={cleCommentaire(c)} data-com={cleCommentaire(c)} className={`flex items-start gap-2 py-1 ${envoye === cleCommentaire(c) ? 'com-arrive -mx-2 rounded-[14px] px-2' : ''}`}>
                 <Avatar m={members.find((m) => m.id === c.member_id) ?? auteur} size={28} />
                 <div className="min-w-0 flex-1">
-                  <p className="break-words text-note font-bold">{nomCourt(members, c.member_id)}</p>
-                  <p className="line-clamp-3 whitespace-pre-wrap break-words text-sous">{c.body}</p>
+                  <p className="wrap-break-word text-note font-bold">{nomCourt(members, c.member_id)}</p>
+                  <p className="line-clamp-3 whitespace-pre-wrap wrap-break-word text-sous">{c.body}</p>
                   {/* Même place avant et après l'ID serveur : aucun saut pendant l'envoi. */}
                   <button type="button" onClick={() => (tap(), onCommentaires(c.id))} disabled={c.id.startsWith('envoi-')} className="presse -ml-1 flex min-h-7 items-center rounded-md px-1 text-note font-semibold text-brume disabled:invisible">
                     Répondre
@@ -1190,7 +1190,7 @@ function Publication({
                   }}
                   placeholder="Écrire un commentaire…"
                   aria-label={`Commenter la publication de ${auteur.display_name}`}
-                  className="block min-h-[40px] w-full resize-none overflow-y-auto rounded-[20px] bg-remplissage py-[9px] pl-3.5 pr-11 text-corps leading-[var(--l-corps)] text-encre outline-none placeholder:text-brume focus:ring-2 focus:ring-teinte/25"
+                  className="block min-h-[40px] w-full resize-none overflow-y-auto rounded-groupe bg-remplissage py-[9px] pl-3.5 pr-11 text-corps leading-(--l-corps) text-encre outline-hidden placeholder:text-brume focus:ring-2 focus:ring-teinte/25"
                 />
                 {/* la flèche paraît dès qu'il y a un mot ; sa place est gardée : le texte ne bouge pas */}
                 <button
@@ -1199,7 +1199,7 @@ function Publication({
                   disabled={!mot.trim()}
                   tabIndex={mot.trim() ? 0 : -1}
                   aria-label="Publier le commentaire"
-                  className={`presse ios-primary absolute bottom-[2px] right-[2px] flex h-9 w-9 items-center justify-center rounded-full text-white transition-[opacity,transform] duration-200 ${mot.trim() ? 'scale-100 opacity-100' : 'pointer-events-none scale-75 opacity-0'}`}
+                  className={`presse ios-primary absolute bottom-[2px] right-[2px] flex h-9 w-9 items-center justify-center rounded-full text-white transition-[opacity,transform,scale] duration-200 ${mot.trim() ? 'scale-100 opacity-100' : 'pointer-events-none scale-75 opacity-0'}`}
                 >
                   <ArrowUp size={18} strokeWidth={2.6} />
                 </button>
@@ -1302,8 +1302,8 @@ function ChoixReaction({ ma, onChoix, onPlus, onClose }: { ma?: string; onChoix:
   const liste = mienne && !RAPIDES.some((r) => r.cle === mienne.cle) ? [...RAPIDES, mienne] : RAPIDES
   return (
     <>
-      <button className="fixed inset-0 z-[60] cursor-default" aria-label="Fermer les réactions" onClick={onClose} />
-      <div className="anim-pop absolute bottom-[calc(100%+6px)] left-1 z-[61] flex items-center gap-0.5 rounded-full bg-white p-1.5 shadow-[0_12px_32px_rgba(29,26,43,0.24)]" role="group" aria-label="Choisir une réaction">
+      <button className="fixed inset-0 z-60 cursor-default" aria-label="Fermer les réactions" onClick={onClose} />
+      <div className="anim-pop absolute bottom-[calc(100%+6px)] left-1 z-61 flex items-center gap-0.5 rounded-full bg-white p-1.5 shadow-[0_12px_32px_rgba(29,26,43,0.24)]" role="group" aria-label="Choisir une réaction">
         {liste.map((r, i) => (
           <button
             key={r.cle}
@@ -1346,7 +1346,7 @@ function AjoutAlbum({ a, onAlbum, onPhoto }: { a: Ajout; onAlbum: () => void; on
       <header className="flex items-center gap-2.5 px-3.5 pt-2">
         {a.auteur ? <Avatar m={a.auteur} size={38} /> : <span className="grid h-[38px] w-[38px] shrink-0 place-items-center rounded-full bg-teinte-doux text-teinte-fonce"><BookOpen size={18} aria-hidden="true" /></span>}
         <div className="min-w-0 flex-1">
-          <p className="break-words text-corps font-bold leading-tight">{a.folder.name}</p>
+          <p className="wrap-break-word text-corps font-bold leading-tight">{a.folder.name}</p>
           <p className="text-note tracking-normal text-brume">{qui} {phrase.replace(/ à$| dans$/, '')} · {ago(a.at)}</p>
         </div>
       </header>
@@ -1362,10 +1362,10 @@ function AjoutAlbum({ a, onAlbum, onPhoto }: { a: Ajout; onAlbum: () => void; on
           {premier.kind === 'note' && (
             <div className="rounded-[13px] border border-[#efe5cc] bg-[#fffbef] px-3 py-2.5">
               <p className="font-rond text-corps font-bold">{premier.title || 'Une note'}</p>
-              <p className="mt-1 line-clamp-2 whitespace-pre-line break-words text-sous text-encre/80">{premier.body}</p>
+              <p className="mt-1 line-clamp-2 whitespace-pre-line wrap-break-word text-sous text-encre/80">{premier.body}</p>
             </div>
           )}
-          {premier.kind === 'message' && <p className="line-clamp-3 break-words px-1 text-corps">« {premier.body} »</p>}
+          {premier.kind === 'message' && <p className="line-clamp-3 wrap-break-word px-1 text-corps">« {premier.body} »</p>}
           {premier.kind === 'audio' && (premier.media_url ? <audio src={premier.media_url} controls preload="metadata" className="w-full" /> : <p className="text-sous text-brume">Un souvenir vocal</p>)}
           {premier.kind === 'video' && premier.media_url && <video src={premier.media_url} controls playsInline preload="metadata" className="max-h-[340px] w-full rounded-[16px] bg-black" />}
           {autres.length > 1 && <p className="mt-2 text-note text-brume">Et {autres.length - 1} autre{autres.length > 2 ? 's' : ''} souvenir{autres.length > 2 ? 's' : ''}</p>}
@@ -1405,7 +1405,7 @@ function Pastille({ p, petite = false }: { p: EtatPastille; petite?: boolean }) 
       {p && (
         <span key={p.cle} className={`flex shrink-0 items-center gap-1 rounded-full bg-teinte-doux font-bold text-teinte-fonce ${petite ? 'h-6 pl-1.5 pr-2 text-mini' : 'h-7 pl-2 pr-2.5 text-legende'} ${p.sort ? 'anim-efface' : 'anim-pop'}`}>
           <Check size={petite ? 12 : 13} strokeWidth={3.2} aria-hidden="true" className="icone-saute" />
-          <span className="max-w-[10rem] truncate">{p.texte}</span>
+          <span className="max-w-40 truncate">{p.texte}</span>
         </span>
       )}
     </span>
@@ -1420,7 +1420,7 @@ function Mosaique({ photos, onPhoto }: { photos: { id: string; url: string; alt?
   if (photos.length === 1 && photos[0].dessin) {
     return (
       <button type="button" onClick={() => onPhoto(0)} className="fil-media block" aria-label={photos[0].alt ? `${photos[0].alt} : voir le dessin en grand` : 'Voir le dessin en grand'}>
-        <DessinSurPapier src={photos[0].url} className="aspect-[16/10] w-full rounded-[13px] border border-[#efe5cc]" marge="p-3" />
+        <DessinSurPapier src={photos[0].url} className="aspect-16/10 w-full rounded-[13px] border border-[#efe5cc]" marge="p-3" />
       </button>
     )
   }
@@ -1618,7 +1618,7 @@ function FeuilleCommentaires({ post, ecrire, repondre, onPhoto, onClose }: { pos
               }}
               placeholder={edition ? 'Modifier ton commentaire…' : reponse ? `Répondre à ${reponse.member_id === me.id ? 'ton commentaire' : nomDe(reponse.member_id)}…` : 'Écrire un commentaire…'}
               aria-label={edition ? 'Ton commentaire, à modifier' : reponse ? `Ta réponse à ${reponse.member_id === me.id ? 'ton commentaire' : nomDe(reponse.member_id)}` : 'Ton commentaire'}
-              className={`block min-h-11 w-full resize-none overflow-y-auto rounded-groupe bg-carte py-[10px] pl-4 text-corps leading-[var(--l-corps)] shadow-carte outline-none placeholder:text-brume focus:ring-2 focus:ring-teinte/40 ${reponse || edition ? 'pr-11' : 'pr-4'}`}
+              className={`block min-h-11 w-full resize-none overflow-y-auto rounded-groupe bg-carte py-[10px] pl-4 text-corps leading-(--l-corps) shadow-carte outline-hidden placeholder:text-brume focus:ring-2 focus:ring-teinte/40 ${reponse || edition ? 'pr-11' : 'pr-4'}`}
             />
             {(reponse || edition) && (
               <button
@@ -1633,7 +1633,7 @@ function FeuilleCommentaires({ post, ecrire, repondre, onPhoto, onClose }: { pos
             )}
           </div>
           {/* Comme « Publier » : gris neutre quand il n’y a rien à envoyer, violet dès le premier mot. */}
-          <button type="button" onPointerDown={(e) => e.preventDefault()} onClick={() => void envoyer()} disabled={!texte.trim()} className={`presse btn-fondu flex h-11 w-11 shrink-0 items-center justify-center rounded-full ${texte.trim() ? 'bg-teinte text-white shadow-[0_6px_16px_-8px_rgba(104,64,204,0.75)]' : 'cursor-not-allowed bg-encre/[0.06] text-encre/35'}`} aria-label={edition ? 'Enregistrer la modification' : reponse ? 'Publier la réponse' : 'Publier le commentaire'}>
+          <button type="button" onPointerDown={(e) => e.preventDefault()} onClick={() => void envoyer()} disabled={!texte.trim()} className={`presse btn-fondu flex h-11 w-11 shrink-0 items-center justify-center rounded-full ${texte.trim() ? 'bg-teinte text-white shadow-[0_6px_16px_-8px_rgba(104,64,204,0.75)]' : 'cursor-not-allowed bg-encre/6 text-encre/35'}`} aria-label={edition ? 'Enregistrer la modification' : reponse ? 'Publier la réponse' : 'Publier le commentaire'}>
             {edition ? <Check key="ok" size={21} strokeWidth={2.8} className="anim-pop" /> : <ArrowUp key={String(!!texte.trim())} size={21} strokeWidth={2.6} className={texte.trim() ? 'icone-saute' : ''} />}
           </button>
         </div>
@@ -1642,13 +1642,13 @@ function FeuilleCommentaires({ post, ecrire, repondre, onPhoto, onClose }: { pos
       {/* la publication, en petit : posée sur un fond gris doux, sans ombre, elle ne se confond plus avec les bulles
           blanches des commentaires (la relecture du 6 déc.) ; un trait et le nombre de commentaires les séparent */}
       {auteur && (
-        <div className="flex items-start gap-3 rounded-[20px] bg-remplissage p-3">
+        <div className="flex items-start gap-3 rounded-groupe bg-remplissage p-3">
           <Avatar m={auteur} size={36} />
           <div className="min-w-0 flex-1">
             <p className="text-sous font-bold">
               {auteur.display_name} <span className="font-normal text-brume">· {ago(post.created_at)}</span>
             </p>
-            {post.body && <p className="mt-0.5 line-clamp-3 whitespace-pre-wrap break-words text-sous">{post.body}</p>}
+            {post.body && <p className="mt-0.5 line-clamp-3 whitespace-pre-wrap wrap-break-word text-sous">{post.body}</p>}
             {!post.body && post.audio_path && <p className="mt-0.5 text-sous text-brume">Un vocal</p>}
             {!post.body && post.sticker && <p className="mt-0.5 text-sous text-brume">Un sticker</p>}
             {!post.body && post.video_path && <p className="mt-0.5 text-sous text-brume">Une vidéo</p>}
@@ -1656,7 +1656,7 @@ function FeuilleCommentaires({ post, ecrire, repondre, onPhoto, onClose }: { pos
           {!post.image_url && post.poster_url && (
             <span className="relative h-14 w-14 shrink-0 overflow-hidden rounded-[12px] bg-black">
               <img src={post.poster_url} alt="" className="h-full w-full object-cover" />
-              <Video size={16} className="absolute bottom-1 right-1 text-white drop-shadow" />
+              <Video size={16} className="absolute bottom-1 right-1 text-white drop-shadow-sm" />
             </span>
           )}
           {post.image_url && (
@@ -1780,7 +1780,7 @@ function Commentaire({ c, texte, aime, nbAime, nbReponses = 0, petit = false, ci
         {/* le commentaire auquel on répond (ou qu'on modifie) : un liseré lavande, le temps d'écrire */}
         <div className={`relative rounded-[18px] bg-carte py-2 pl-3.5 shadow-carte transition-shadow duration-200 ${actions.length ? 'pr-10' : 'pr-3.5'} ${cible ? 'ring-2 ring-teinte/35' : ''} ${neuf ? 'com-arrive' : ''}`}>
           <p className="text-note font-bold">{auteur.display_name}</p>
-          {(texte ?? c.body) && <p className="whitespace-pre-wrap break-words text-sous"><AvecMention texte={(texte ?? c.body)!} /></p>}
+          {(texte ?? c.body) && <p className="whitespace-pre-wrap wrap-break-word text-sous"><AvecMention texte={(texte ?? c.body)!} /></p>}
           {c.sticker && <StickerImg cle={c.sticker} className="mt-1 block h-16 w-16 object-contain" />}
           {actions.length > 0 && (
             <button type="button" onClick={() => void menu()} aria-haspopup="menu" aria-label={`Options pour ${qui}`} className="presse cible absolute right-1.5 top-1 grid h-8 w-8 place-items-center rounded-full text-brume">
@@ -2214,7 +2214,7 @@ function NouvellePublication({ fichier, video: videoChoisie, brouillon, outil, d
             onClick={() => void publier()}
             disabled={!pret || envoi}
             aria-busy={envoi && !partie}
-            className={`presse btn-fondu flex h-9 items-center gap-1 rounded-full px-3.5 text-sous font-bold max-[359px]:px-2.5 ${pret || partie ? 'bg-teinte text-white shadow-[0_6px_16px_-8px_rgba(102,70,204,0.75)]' : 'bg-encre/[0.06] text-encre/35'}`}
+            className={`presse btn-fondu flex h-9 items-center gap-1 rounded-full px-3.5 text-sous font-bold max-[359px]:px-2.5 ${pret || partie ? 'bg-teinte text-white shadow-[0_6px_16px_-8px_rgba(102,70,204,0.75)]' : 'bg-encre/6 text-encre/35'}`}
           >
             <span key={partie ? 'publie' : envoi ? 'envoi' : pret ? 'pret' : 'vide'} className={`inline-flex items-center gap-1.5 ${partie || pret ? 'icone-saute' : ''}`}>
               {partie ? (
@@ -2300,7 +2300,7 @@ function NouvellePublication({ fichier, video: videoChoisie, brouillon, outil, d
             aria-label="Texte de la publication"
             rows={1}
             onFocus={remonter}
-            className={`block w-full resize-none bg-transparent px-4 pb-3 pt-2.5 text-encre outline-none placeholder:text-brume ${tailleTexte} ${seul ? 'min-h-[76px]' : ''}`}
+            className={`block w-full resize-none bg-transparent px-4 pb-3 pt-2.5 text-encre outline-hidden placeholder:text-brume ${tailleTexte} ${seul ? 'min-h-[76px]' : ''}`}
           />
 
           {champLien && (
@@ -2308,9 +2308,9 @@ function NouvellePublication({ fichier, video: videoChoisie, brouillon, outil, d
               <label htmlFor="publication-lien" className="block px-1 pb-1 text-note font-semibold text-brume">Coller un lien TikTok, Instagram, YouTube…</label>
               <div className="flex items-center gap-2">
                 <input id="publication-lien" autoFocus type="text" inputMode="url" autoCapitalize="none" autoCorrect="off" value={saisieLien} onChange={(e) => setSaisieLien(e.target.value)}
-                  placeholder="https://…" className="min-h-11 min-w-0 flex-1 rounded-xl bg-carte px-3 text-appel outline-none focus:ring-2 focus:ring-teinte/40"
+                  placeholder="https://…" className="min-h-11 min-w-0 flex-1 rounded-xl bg-carte px-3 text-appel outline-hidden focus:ring-2 focus:ring-teinte/40"
                   onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); if (lienSaisi && !lienTropLong) ajouterLien(lienSaisi.url) } }} />
-                <button type="button" disabled={!lienSaisi || lienTropLong} onClick={() => lienSaisi && ajouterLien(lienSaisi.url)} className="presse min-h-11 shrink-0 rounded-xl bg-teinte px-3 text-note font-bold text-white disabled:bg-encre/[0.06] disabled:text-encre/35">Ajouter</button>
+                <button type="button" disabled={!lienSaisi || lienTropLong} onClick={() => lienSaisi && ajouterLien(lienSaisi.url)} className="presse min-h-11 shrink-0 rounded-xl bg-teinte px-3 text-note font-bold text-white disabled:bg-encre/6 disabled:text-encre/35">Ajouter</button>
               </div>
               {lienTropLong && <p role="status" className="px-1 pt-2 text-note text-peche-fonce">Le texte et le lien dépassent 1 000 caractères.</p>}
               <ApercuLienCompose lien={lienAvantAjout} onRetirer={() => lienSaisi && setMasqueSaisie(lienSaisi.url)} />
@@ -2319,7 +2319,7 @@ function NouvellePublication({ fichier, video: videoChoisie, brouillon, outil, d
           )}
           <ApercuLienCompose className="mx-4" lien={champLien && lienSaisi ? null : lien} onRetirer={() => lien && setMasqueLien(lien.url)} titre={titreActuel} image={vignetteActive ? photo?.url : null}/>
           {lien && !champLien && <div className="mx-4 mb-3 space-y-2">
-            <label className="block text-note font-semibold text-brume">Titre du lien (facultatif)<input value={titreActuel} onChange={e => {setUrlTitreLien(lien.url);setTitreLien(e.target.value)}} maxLength={100} placeholder="Ex. Idée rangement cuisine" className="mt-1 min-h-11 w-full rounded-xl border border-trait bg-carte px-3 text-appel text-encre outline-none focus:ring-2 focus:ring-teinte/40"/></label>
+            <label className="block text-note font-semibold text-brume">Titre du lien (facultatif)<input value={titreActuel} onChange={e => {setUrlTitreLien(lien.url);setTitreLien(e.target.value)}} maxLength={100} placeholder="Ex. Idée rangement cuisine" className="mt-1 min-h-11 w-full rounded-xl border border-trait bg-carte px-3 text-appel text-encre outline-hidden focus:ring-2 focus:ring-teinte/40"/></label>
             <div className="flex flex-wrap items-center gap-2">
               {!photo && !video && <button type="button" onClick={() => {setVignetteUrl(lien.url);void choisirPhoto()}} className="presse flex min-h-10 items-center gap-1.5 text-note font-bold text-teinte-fonce"><Images size={17}/> Ajouter une photo / capture</button>}
               {photo && photos.length === 1 && <button type="button" aria-pressed={vignetteActive} onClick={() => setVignetteUrl(vignetteActive ? '' : lien.url)} className="presse min-h-10 text-note font-bold text-teinte-fonce">{vignetteActive ? 'Afficher la photo en grand' : 'Utiliser la photo comme aperçu'}</button>}
@@ -2417,7 +2417,7 @@ function NouvellePublication({ fichier, video: videoChoisie, brouillon, outil, d
                       />
                     </button>
                     {photos.length > 1 && (
-                      <span className="pointer-events-none absolute left-4 top-4 rounded-full bg-black/45 px-2.5 py-1 text-note font-bold text-white backdrop-blur" aria-hidden="true">{k + 1}/{photos.length}</span>
+                      <span className="pointer-events-none absolute left-4 top-4 rounded-full bg-black/45 px-2.5 py-1 text-note font-bold text-white backdrop-blur-sm" aria-hidden="true">{k + 1}/{photos.length}</span>
                     )}
                     {/* la croix : 44 points, facile à toucher */}
                     <button onClick={() => retirerPhoto(p.id)} className="presse verre absolute right-3.5 top-3.5 flex h-11 w-11 items-center justify-center rounded-full text-encre" aria-label={`Retirer la photo ${k + 1}`}>
@@ -2454,7 +2454,7 @@ function NouvellePublication({ fichier, video: videoChoisie, brouillon, outil, d
         </div>
 
         {tiroir && !album && (
-          <div className="mt-3 [&>div]:!mt-0">
+          <div className="mt-3 [&>div]:mt-0!">
             <StickerTray
               start="emojis"
               onPick={(key, t, c) => {

@@ -101,7 +101,7 @@ function ArticleSuperette({ achat, onClose, onBrowse }: { achat: AchatCible; onC
       <div className="px-4">
         <section className="groupe border border-trait bg-carte p-4" aria-labelledby="article-superette">
           <div className="flex items-center gap-3">
-            <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-[20px] bg-[#f9ece0]">
+            <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-groupe bg-[#f9ece0]">
               {produit ? <Art name={produit.art} size={48} /> : <BagIcon size={52} />}
             </span>
             <div className="min-w-0">
@@ -159,7 +159,7 @@ function Superette() {
   const canFood = family.stars >= FOOD.cost && family.food <= FOOD.max - FOOD.meals
   return (
     <>
-      <p className="entete mt-5 !px-1">Pour les animaux</p>
+      <p className="entete mt-5 px-1!">Pour les animaux</p>
       <div className="groupe">
         <Line
           art={<BagIcon size={46} empty={family.food === 0} />}
@@ -184,7 +184,7 @@ function Superette() {
         .filter((g) => g !== 'Pour le compagnon')
         .map((g) => (
           <div key={g}>
-            <p className="entete mt-5 !px-1">{g}</p>
+            <p className="entete mt-5 px-1!">{g}</p>
             <div className="groupe">
               {SHOP.filter((i) => i.group === g).map((it, n, list) => (
                 <Line
@@ -212,8 +212,8 @@ function Line({ art, name, text, have, n, price, last }: { art: React.ReactNode;
       <span key={n} className={`flex h-[52px] w-[52px] shrink-0 items-center justify-center ${n !== ouverture.current ? 'anim-essai' : ''}`}>{art}</span>
       <div className={`flex min-w-0 flex-1 items-center gap-2 py-2.5 pr-3 ${last ? '' : 'border-b border-trait'}`}>
         <div className="min-w-0 flex-1">
-          <p className="break-words text-corps font-bold leading-tight">{name}</p>
-          <p className="mt-0.5 break-words text-note leading-snug text-brume">{text}</p>
+          <p className="wrap-break-word text-corps font-bold leading-tight">{name}</p>
+          <p className="mt-0.5 wrap-break-word text-note leading-snug text-brume">{text}</p>
           {have && <p className="text-legende font-semibold text-vert-fonce">{have}</p>}
         </div>
         {price}
@@ -299,7 +299,7 @@ function Animalerie() {
       )}
       {groups.map((g) => (
         <div key={g}>
-          <p className={`entete !px-1 ${pet ? 'mt-3' : 'mt-5'}`}>{g}</p>
+          <p className={`entete px-1! ${pet ? 'mt-3' : 'mt-5'}`}>{g}</p>
           <div className="grid grid-cols-3 gap-2.5">
             {SHOP.filter((i) => i.group === g).map((it) => {
               const mine = owned.includes(it.key)
@@ -590,7 +590,7 @@ function Boutique() {
       </div>
       {groups.map((g) => (
         <div key={g}>
-          <p className="entete mt-3 !px-1">{g}</p>
+          <p className="entete mt-3 px-1!">{g}</p>
           <div className="grid grid-cols-3 gap-2.5">
             {articles
               .filter((i) => i.group === g)

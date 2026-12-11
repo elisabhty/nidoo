@@ -256,7 +256,7 @@ export function NuitsSheet({ bebeId, onClose, onInviter }: { bebeId: string; onC
             <Releve r={r!} now={now} reveils={nuits?.reveils ?? []} />
             <Journal r={r!} now={now} reveils={nuits?.reveils ?? []} ecrire={ecrire} />
             {peutRegler && (
-              <button type="button" onClick={() => (tap(), setBrouillon({ ...r!, parents: [...r!.parents] }))} className="nuit-ligne presse mt-5 flex min-h-[56px] w-full items-center gap-3 rounded-[20px] px-4 text-left">
+              <button type="button" onClick={() => (tap(), setBrouillon({ ...r!, parents: [...r!.parents] }))} className="nuit-ligne presse mt-5 flex min-h-[56px] w-full items-center gap-3 rounded-groupe px-4 text-left">
                 <SlidersHorizontal size={19} className="nuit-doux shrink-0" aria-hidden="true" />
                 <span className="min-w-0 flex-1 text-sous font-bold">Les gardes et les heures</span>
                 <ChevronRight size={17} className="nuit-doux shrink-0" aria-hidden="true" />

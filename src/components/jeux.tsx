@@ -83,7 +83,7 @@ function MesParties({ listes, ligne }: {
   // trop ») — avant, des pages à tourner (« Page 1 sur 3 »)
   const suite = useListSuite(parties, 5, 10, filtre)
   return (
-    <section aria-labelledby="titre-mes-parties" className="mx-4 rounded-[20px] border border-[#d8e5d9] bg-[#edf4eb] px-0.5 pb-0.5 pt-3">
+    <section aria-labelledby="titre-mes-parties" className="mx-4 rounded-groupe border border-[#d8e5d9] bg-[#edf4eb] px-0.5 pb-0.5 pt-3">
       <h2 id="titre-mes-parties" className="mb-2 px-3 font-rond text-titre3">Mes parties</h2>
       <div className="groupe border border-[#e4ebe5]">
         <div className="border-b border-trait p-2">
@@ -450,7 +450,7 @@ function NewGame({ kind, onClose, onStarted, against }: { kind: GameKind; onClos
       }
     >
       {/* le jeu et sa règle, sur sa couleur */}
-      <div className="mb-4 flex items-center gap-3 rounded-[20px] p-3" style={{ background: fond, boxShadow: `inset 0 0 0 1px ${accent}22` }}>
+      <div className="mb-4 flex items-center gap-3 rounded-groupe p-3" style={{ background: fond, boxShadow: `inset 0 0 0 1px ${accent}22` }}>
         <img src={`./art/${GAMES[kind].art}.webp`} alt="" className="h-14 w-14 shrink-0 object-contain" />
         <p className="text-sous leading-snug text-encre">{REGLES[kind]}</p>
       </div>
@@ -504,7 +504,7 @@ function NewGame({ kind, onClose, onStarted, against }: { kind: GameKind; onClos
                 <button key={p.key} onClick={() => toggle(p)} aria-pressed={on} className="presse relative aspect-square overflow-hidden rounded-[14px] bg-remplissage">
                   <img src={p.url} alt="" className="h-full w-full object-cover" />
                   {on && (
-                    <span className="absolute right-1 top-1 flex h-6 w-6 items-center justify-center rounded-full bg-teinte text-white shadow">
+                    <span className="absolute right-1 top-1 flex h-6 w-6 items-center justify-center rounded-full bg-teinte text-white shadow-sm">
                       <Check size={15} strokeWidth={3} />
                     </span>
                   )}
@@ -827,7 +827,7 @@ function Memory({ st, photos, attente, canPlay, onPlay, members }: { st: MemoryS
             aria-label={face != null ? `Carte retournée ${i + 1}` : `Carte ${i + 1}`}
             data-face={face != null}
             data-attente={attente === i && face == null}
-            className="memo-carte presse relative aspect-[3/4] rounded-[14px] disabled:cursor-default"
+            className="memo-carte presse relative aspect-3/4 rounded-[14px] disabled:cursor-default"
             style={{
               boxShadow: open && !card ? `0 0 0 3px ${color(st.open.length === 2 && st.open[0].f !== st.open[1].f ? 1 : 2)}` : '0 4px 10px rgba(60,40,140,0.18)',
               opacity: card ? 0.92 : 1,
@@ -836,7 +836,7 @@ function Memory({ st, photos, attente, canPlay, onPlay, members }: { st: MemoryS
             {/* une vraie carte : le dos au panda, la photo de l'autre côté, qui se retourne */}
             <span className="memo-in">
               <span className="memo-dos" style={{ background: 'linear-gradient(150deg, #B9A6F5, #7A5AE0)', boxShadow: 'inset 0 -3px 0 rgba(60,30,150,0.35), inset 0 1px 0 rgba(255,255,255,0.35)' }}>
-                <img src="./panda.webp" alt="" className="h-[46%] w-[46%] rounded-[10px] opacity-90 shadow" />
+                <img src="./panda.webp" alt="" className="h-[46%] w-[46%] rounded-[10px] opacity-90 shadow-sm" />
               </span>
               <span className="memo-face">{face != null && <img src={photos[face] ?? ''} alt="" className="h-full w-full object-cover" />}</span>
             </span>

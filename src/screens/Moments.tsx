@@ -113,12 +113,12 @@ export function Texte({ body, mine, emojis = false, repli = false, taille = 'tex
   }
   if (i < body.length) morceaux.push(body.slice(i))
   const texte = (
-    <p ref={p} tabIndex={repli && long ? -1 : undefined} className={`whitespace-pre-wrap break-words ${emojis ? 'text-[22px] leading-[29px]' : taille} ${replie ? 'line-clamp-[8]' : ''} ${repli && long ? 'outline-none' : ''}`}>
+    <p ref={p} tabIndex={repli && long ? -1 : undefined} className={`whitespace-pre-wrap wrap-break-word ${emojis ? 'text-[22px] leading-[29px]' : taille} ${replie ? 'line-clamp-8' : ''} ${repli && long ? 'outline-hidden' : ''}`}>
       {morceaux.map((x, k) =>
         typeof x === 'string' ? (
           x.replace(/ ([?!:;»])/g, '\u00a0$1').replace(/« /g, '«\u00a0') // pas de « ? » tout seul en début de ligne
         ) : (
-          <a key={k} href={x.url} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()} className={`[overflow-wrap:anywhere] underline decoration-2 underline-offset-2 ${mine ? 'text-white' : 'text-teinte-fonce'}`}>
+          <a key={k} href={x.url} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()} className={`wrap-anywhere underline decoration-2 underline-offset-2 ${mine ? 'text-white' : 'text-teinte-fonce'}`}>
             {x.txt}
           </a>
         ),
@@ -194,7 +194,7 @@ export function Vocal({ mo, mine }: { mo: Moment; mine: boolean }) {
         className={`presse flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${mine ? 'bg-white text-teinte' : 'bg-teinte text-white'}`}
         aria-label={joue ? 'Pause' : 'Écouter le vocal'}
       >
-        {joue ? <Pause size={18} fill="currentColor" strokeWidth={0} /> : <Play size={18} fill="currentColor" strokeWidth={0} className="translate-x-[1px]" />}
+        {joue ? <Pause size={18} fill="currentColor" strokeWidth={0} /> : <Play size={18} fill="currentColor" strokeWidth={0} className="translate-x-px" />}
       </button>
       <span className="flex h-9 min-w-0 flex-1 items-center gap-[2px]" aria-hidden="true">
         {onde.map((v, i) => (
@@ -288,7 +288,7 @@ export function Sondage({ mo, mine, envoi, pleine = false, sansQuestion = false 
               disabled={envoi}
               aria-pressed={selected}
               onClick={() => void choisirVote(index)}
-              className={`relative flex min-h-[44px] w-full items-center gap-2 overflow-hidden rounded-[12px] border px-3 py-2 text-left text-sous transition-[transform,background-color,border-color] duration-200 active:scale-[0.98] ${
+              className={`relative flex min-h-[44px] w-full items-center gap-2 overflow-hidden rounded-[12px] border px-3 py-2 text-left text-sous transition-[transform,scale,background-color,border-color] duration-200 active:scale-[0.98] ${
                 mine ? (selected ? 'border-white/70 bg-white/15 text-white' : 'border-white/30 bg-white/10 text-white') : selected ? 'border-teinte/50 bg-teinte-doux text-encre' : 'border-teinte/20 bg-teinte-doux/60 text-encre'
               }`}
               aria-label={`${option}${vu ? `, ${pct} %` : ''}${qui[index].length ? ` : ${qui[index].map((m) => (m.id === moi ? 'toi' : m.display_name)).join(', ')}` : ''}`}
@@ -303,7 +303,7 @@ export function Sondage({ mo, mine, envoi, pleine = false, sansQuestion = false 
                 <span key={selected ? `coche-${rebond}` : 'coche'} className={`flex shrink-0 ${selected && rebond ? 'anim-rebond' : ''}`} aria-hidden="true">
                   <Check size={15} className="shrink-0 transition-[opacity,width] duration-200" strokeWidth={3} style={{ opacity: selected ? 1 : 0, width: selected ? 15 : 0 }} />
                 </span>
-                <span className="break-words">{option}</span>
+                <span className="wrap-break-word">{option}</span>
               </span>
               {/* qui a choisi cette réponse : leurs portraits, l'un sur l'autre */}
               {qui[index].length > 0 && (
@@ -524,7 +524,7 @@ export function SondageCompose({ question0 = '', photo0, masque0, onClose, envoy
           maxLength={200}
           rows={1}
           placeholder={insecable('Ex. : On se retrouve où dimanche ?')}
-          className="mt-1.5 block w-full resize-none bg-transparent text-titre3 font-semibold text-encre outline-none placeholder:font-medium placeholder:text-brume/80"
+          className="mt-1.5 block w-full resize-none bg-transparent text-titre3 font-semibold text-encre outline-hidden placeholder:font-medium placeholder:text-brume/80"
         />
         <ApercuLienCompose lien={lien} onRetirer={() => lien && setMasque(lien.url)} />
         {prochainLien && !lien && <button type="button" className="presse mt-2 min-h-10 text-note font-bold text-teinte-fonce" onClick={() => (tap(), setMasque(null))}>Afficher l’aperçu du lien</button>}
@@ -540,7 +540,7 @@ export function SondageCompose({ question0 = '', photo0, masque0, onClose, envoy
               </div>
             ) : (
               <div className="flex h-16 items-center gap-3">
-                <span key={photo.url} className="tirage shrink-0 !rounded-[12px] !p-1"><img src={photo.url} alt="La photo du sondage" onLoad={(e) => { const i = e.currentTarget; if (i.naturalWidth && i.naturalHeight) setRatio(i.naturalWidth / i.naturalHeight) }} className="tirage-image block h-14 w-14 rounded-[9px] object-cover" /></span>
+                <span key={photo.url} className="tirage shrink-0 rounded-[12px]! p-1!"><img src={photo.url} alt="La photo du sondage" onLoad={(e) => { const i = e.currentTarget; if (i.naturalWidth && i.naturalHeight) setRatio(i.naturalWidth / i.naturalHeight) }} className="tirage-image block h-14 w-14 rounded-[9px] object-cover" /></span>
                 <p className="min-w-0 flex-1 text-sous font-semibold text-encre">Ta photo</p>
                 <button onClick={() => { tap(); setPhoto(null) }} className="presse min-h-11 shrink-0 px-2 text-sous font-semibold text-teinte-fonce">Retirer</button>
               </div>
@@ -585,7 +585,7 @@ export function SondageCompose({ question0 = '', photo0, masque0, onClose, envoy
                 else e.currentTarget.blur()
               }}
               placeholder={insecable(EXEMPLES_REPONSE[i]) || `Réponse ${i + 1}`}
-              className="min-h-[50px] min-w-0 flex-1 bg-transparent text-corps text-encre outline-none placeholder:text-brume/80"
+              className="min-h-[50px] min-w-0 flex-1 bg-transparent text-corps text-encre outline-hidden placeholder:text-brume/80"
             />
             {options.length > 2 && (
               <button aria-label={`Retirer la réponse ${i + 1}`} onPointerDown={(e) => e.preventDefault()} onClick={() => { tap(); setOptions((x) => x.filter((_, j) => j !== i)) }} className="presse flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-brume">

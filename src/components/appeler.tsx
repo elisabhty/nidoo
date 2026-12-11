@@ -153,7 +153,7 @@ export function ChampNumero({ valeur, onChange, label, aide, placeholder = '6 12
           onBlur={() => setVu(true)}
           aria-invalid={!!dit || undefined}
           aria-describedby={`${id}-aide`}
-          className={`h-full min-w-0 flex-1 rounded-[14px] bg-transparent text-corps text-encre outline-none placeholder:text-brume ${indicatif ? 'pl-2.5 pr-4' : 'px-4'}`}
+          className={`h-full min-w-0 flex-1 rounded-[14px] bg-transparent text-corps text-encre outline-hidden placeholder:text-brume ${indicatif ? 'pl-2.5 pr-4' : 'px-4'}`}
         />
       </div>
       {dit ? (
@@ -225,7 +225,7 @@ export function MonNumeroSheet({ onClose }: { onClose: () => void }) {
           onClick={async () => {
             if (await confirmer({ title: 'Retirer ton numéro ?', message: 'Ta famille ne pourra plus t’appeler depuis l’appli.', confirm: 'Retirer', destructive: true })) void garder(null)
           }}
-          className="presse mt-6 flex min-h-[52px] w-full items-center justify-center gap-2 rounded-[18px] bg-rouge/[0.08] text-corps font-semibold text-rouge"
+          className="presse mt-6 flex min-h-[52px] w-full items-center justify-center gap-2 rounded-[18px] bg-rouge/8 text-corps font-semibold text-rouge"
         >
           Retirer mon numéro
         </button>

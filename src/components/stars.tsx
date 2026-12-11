@@ -41,7 +41,7 @@ export function StarsSheet({ onClose, onDecorate }: { onClose: () => void; onDec
         <p className="mt-1 max-w-[290px] text-sous text-brume">Elles appartiennent à toute la famille : chaque petit geste en rapporte, et on les dépense ensemble pour décorer la maison.</p>
       </div>
 
-      <p className="entete mt-5 !px-1">Comment en gagner</p>
+      <p className="entete mt-5 px-1!">Comment en gagner</p>
       <div className="groupe">
         {EARN.map((e, i) => (
           <div key={e.label} className="flex items-center gap-3 pl-3">
@@ -59,7 +59,7 @@ export function StarsSheet({ onClose, onDecorate }: { onClose: () => void; onDec
         ))}
       </div>
 
-      <p className="entete mt-5 !px-1">À quoi elles servent</p>
+      <p className="entete mt-5 px-1!">À quoi elles servent</p>
       <div className="groupe space-y-2 p-4 text-sous">
         <p>Chaque décoration installée embellit la maison et la fait monter d’un niveau (vous êtes au niveau {houseItems.length + 1}).</p>
         {next && (
@@ -76,7 +76,7 @@ export function StarsSheet({ onClose, onDecorate }: { onClose: () => void; onDec
 
       {log.length > 0 && (
         <>
-          <p className="entete mt-6 !px-1">Dernières étoiles</p>
+          <p className="entete mt-6 px-1!">Dernières étoiles</p>
           <div className="groupe">
             {log.map((s, i) => {
               const m = members.find((x) => x.id === s.member_id)

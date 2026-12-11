@@ -24,7 +24,7 @@ export default function Guide({ onClose }: { onClose: () => void }) {
   }
 
   return (
-    <div className="absolute inset-0 z-[65] flex flex-col justify-end" role="dialog" aria-modal="true" aria-label="Comment ça marche">
+    <div className="absolute inset-0 z-65 flex flex-col justify-end" role="dialog" aria-modal="true" aria-label="Comment ça marche">
       <div className="anim-fondu absolute inset-0 bg-black/35 backdrop-blur-md" />
       <div className="anim-monte relative rounded-t-feuille bg-fond px-6 pt-3" style={{ paddingBottom: 'calc(var(--sab) + 18px)' }}>
         <div className="mx-auto h-[5px] w-9 rounded-full bg-pale" />

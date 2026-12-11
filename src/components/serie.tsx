@@ -179,7 +179,7 @@ export function SerieSheet({ serie, onClose }: { serie: Serie; onClose: () => vo
       </div>
       {serie.record > serie.jours && <p className="mt-2.5 px-1 text-note text-brume">Ta plus longue série : {joursDeSuite(serie.record)}.</p>}
 
-      <p className="entete mt-5 !px-1">L’étoile du jour</p>
+      <p className="entete mt-5 px-1!">L’étoile du jour</p>
       <div className="groupe">
         {PALIERS.map((p, i) => (
           <div key={p.de} className={`flex min-h-[52px] items-center gap-3 px-4 ${i < PALIERS.length - 1 ? 'border-b border-trait' : ''}`}>
@@ -228,7 +228,7 @@ export function SerieDuJour({ gain, jours, serie: lue, prenom, onClose }: { gain
     return c ? { c, flammeAuDebut: complete } : null
   })
   return (
-    <div ref={cadre} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby={titre} className="ob serie-ecran outline-none" onKeyDown={(e) => e.key === 'Escape' && onClose()}>
+    <div ref={cadre} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby={titre} className="ob serie-ecran outline-hidden" onKeyDown={(e) => e.key === 'Escape' && onClose()}>
       <div className="serie-ecran-in">
         <PandaFlamme clip={clip} onCaresse={() => setMot((m) => m + 1)} />
         <p key={mot} className={`serie-bravo ${mot >= 0 ? 'bulle-rebond' : ''}`} aria-hidden="true">

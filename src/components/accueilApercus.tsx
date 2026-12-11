@@ -44,7 +44,7 @@ export function EcranNotifications({ active }: { active: boolean }) {
           <button
             key={n.texte}
             type="button"
-            className="notif-arrive presse flex items-center gap-2.5 rounded-[18px] bg-white/[0.93] px-3 py-2.5 text-left text-encre shadow-[0_6px_18px_-8px_rgba(30,10,90,0.6)]"
+            className="notif-arrive presse flex items-center gap-2.5 rounded-[18px] bg-white/93 px-3 py-2.5 text-left text-encre shadow-[0_6px_18px_-8px_rgba(30,10,90,0.6)]"
             style={{ animationDelay: `${0.35 + i * 0.6}s` }}
             onClick={(e) => (tap(), coeurs(e.currentTarget, 6))}
           >
@@ -280,7 +280,7 @@ export function EcranWidgets() {
     <>
       <div className="mt-5 flex justify-center gap-1.5" role="group" aria-label="Les familles de widgets">
         {FAMILLES_WIDGETS.map((x) => (
-          <button key={x.key} type="button" className="ob-puce !min-h-[40px] !px-3 !text-[14px]" aria-pressed={famille === x.key} onClick={() => (select(), setFamille(x.key))}>
+          <button key={x.key} type="button" className="ob-puce min-h-[40px]! px-3! text-[14px]!" aria-pressed={famille === x.key} onClick={() => (select(), setFamille(x.key))}>
             {x.label}
           </button>
         ))}
@@ -313,7 +313,7 @@ export function CommentAjouter() {
     { n: 3, t: 'Cherche « NIDOO », choisis un widget et sa taille, puis touche « Ajouter le widget ».' },
   ]
   return (
-    <div className="mt-5 rounded-[22px] bg-white/[0.12] p-4 ring-[1.5px] ring-inset ring-white/25">
+    <div className="mt-5 rounded-[22px] bg-white/12 p-4 ring-[1.5px] ring-inset ring-white/25">
       <p className="text-sous font-extrabold">Pour en poser un</p>
       <ol className="mt-3 grid gap-3">
         {etapes.map((e) => (

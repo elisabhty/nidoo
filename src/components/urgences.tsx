@@ -115,7 +115,7 @@ function MaPositionActuelle({ ici, setIci, etat, setEtat }: {
               </p>
             )}
             {ici.rue || ici.ville ? (
-              <p className="mt-0.5 break-words font-rond text-titre3 leading-snug text-encre">
+              <p className="mt-0.5 wrap-break-word font-rond text-titre3 leading-snug text-encre">
                 {ici.rue && <span className="block">{ici.rue}</span>}
                 {ici.ville && <span className={ici.rue ? 'block text-corps font-semibold' : 'block'}>{ici.ville}</span>}
               </p>
@@ -128,7 +128,7 @@ function MaPositionActuelle({ ici, setIci, etat, setEtat }: {
             </p>
             <div className="mt-3 flex gap-2">
               {/* copiée : le bouton le dit lui-même, la coche se pose d'un rebond, le fond passe au vert */}
-              <button ref={boutonCopie} type="button" onClick={() => void copier(texte, boutonCopie.current)} className={`${bouton} btn-fondu ${copie ? '!bg-vert-doux !text-vert-fonce' : ''}`}>
+              <button ref={boutonCopie} type="button" onClick={() => void copier(texte, boutonCopie.current)} className={`${bouton} btn-fondu ${copie ? 'bg-vert-doux! text-vert-fonce!' : ''}`}>
                 {copie ? <Check size={17} strokeWidth={3} aria-hidden="true" className="icone-saute" /> : <Copy size={17} strokeWidth={2.4} aria-hidden="true" />}
                 <span key={copie ? 'oui' : 'non'} className="anim-entre">{copie ? 'Copiée' : 'Copier'}</span>
               </button>
@@ -181,8 +181,8 @@ function ListeNumeros({ liste, sms }: { liste: readonly Urgence[]; sms?: string 
             </span>
             <span className={`flex min-h-[64px] min-w-0 flex-1 items-center gap-2 py-2.5 pr-3.5 ${i < liste.length - 1 ? 'border-b border-trait' : ''}`}>
               <span className="min-w-0 flex-1">
-                <span className="block break-words text-corps font-semibold">{u.nom}</span>
-                <span className="block break-words text-note text-brume">{court ? u.pour : `${affiche} · ${u.pour}`}</span>
+                <span className="block wrap-break-word text-corps font-semibold">{u.nom}</span>
+                <span className="block wrap-break-word text-note text-brume">{court ? u.pour : `${affiche} · ${u.pour}`}</span>
               </span>
               <span className="appel-icone flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-vert-doux text-vert-fonce" aria-hidden="true">
                 {u.sms ? <MessageCircle size={16} strokeWidth={2.5} /> : <Phone size={16} strokeWidth={2.5} />}
@@ -221,7 +221,7 @@ function repertoire(): (() => Promise<Choisi>) | null {
   }
 }
 
-const CHAMP = 'h-[52px] w-full rounded-[14px] border border-[#E3DFEB] bg-carte px-4 text-corps text-encre outline-none placeholder:text-brume focus:border-teinte focus:ring-2 focus:ring-teinte/15'
+const CHAMP = 'h-[52px] w-full rounded-[14px] border border-[#E3DFEB] bg-carte px-4 text-corps text-encre outline-hidden placeholder:text-brume focus:border-teinte focus:ring-2 focus:ring-teinte/15'
 const ETIQUETTE = 'mb-1.5 block px-1 text-corps font-semibold text-encre'
 /** Les deux façons de ne rien retaper (la famille, le répertoire) : la ligne lilas de l'interface d'Elisa. */
 const CHOIX = 'presse flex min-h-[56px] w-full items-center gap-3 rounded-[16px] bg-teinte-doux px-4 text-left text-teinte-fonce'
@@ -478,11 +478,11 @@ function FeuilleContacts({ titre, onClose, contacts, setContacts, children, depa
   return (
     <Sheet title={fiche ? (fiche.c ? 'Modifier le contact' : 'Ajouter un contact d’urgence') : titre} onClose={onClose} retour={fiche ? revenir : undefined}>
       <div ref={boite}>
-        <div ref={page} tabIndex={-1} hidden={ouvert} className={`outline-none ${revenu ? 'vue-recule' : ''}`}>
+        <div ref={page} tabIndex={-1} hidden={ouvert} className={`outline-hidden ${revenu ? 'vue-recule' : ''}`}>
           {children(ouvrir)}
         </div>
         {fiche && (
-          <div ref={formulaire} tabIndex={-1} className="vue-avance outline-none">
+          <div ref={formulaire} tabIndex={-1} className="vue-avance outline-hidden">
             <FormulaireContact fiche={fiche} contacts={contacts} onFini={fini} />
           </div>
         )}
@@ -517,7 +517,7 @@ function MesContacts({ contacts, ouvrir, titre = true, enTete = false, lienSms =
             {gerer ? (
               <button type="button" onClick={() => (tap(), ouvrir({ c, rang: i }))} aria-label={`Modifier ${c.nom}`} className="presse-ligne flex min-h-[60px] min-w-0 flex-1 items-center gap-2 py-2.5 pr-3.5 text-left">
                 <span className="min-w-0 flex-1">
-                  <span className="block break-words text-corps font-semibold">{c.nom}</span>
+                  <span className="block wrap-break-word text-corps font-semibold">{c.nom}</span>
                   <span className="block text-note text-brume">{sousTitreContact(c, i)}</span>
                   <span className="mt-0.5 block whitespace-nowrap text-note tabular-nums text-brume">{numeroAvecDrapeau(c.numero)}</span>
                 </span>
@@ -526,7 +526,7 @@ function MesContacts({ contacts, ouvrir, titre = true, enTete = false, lienSms =
             ) : (
               <>
                 <span className="min-w-0 flex-1 py-2.5">
-                  <span className="block break-words text-corps font-semibold">{c.nom}</span>
+                  <span className="block wrap-break-word text-corps font-semibold">{c.nom}</span>
                   <span className="block text-note text-brume">{sousTitreContact(c, i)}</span>
                 </span>
                 <div className="mr-3.5 flex shrink-0 items-center gap-2">
@@ -742,7 +742,7 @@ function ProchesAAjouter({ contacts, setContacts }: { contacts: ContactUrgence[]
             <div key={m.id} className={`flex items-center gap-3 pl-3.5 ${fait ? 'proche-ajoute' : ''} ${i < proches.length - 1 ? 'border-b border-trait' : ''}`}>
               <Avatar m={m} size={40} />
               <span className="min-w-0 flex-1 py-2.5">
-                <span className="block break-words text-corps font-semibold">{m.display_name}</span>
+                <span className="block wrap-break-word text-corps font-semibold">{m.display_name}</span>
                 <span className="block text-note text-brume">{numeroAvecDrapeau(m.telephone)}</span>
               </span>
               <button

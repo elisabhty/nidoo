@@ -143,7 +143,7 @@ export function TitreEcrit() {
   const surL2 = vue.k > debut.length
   const curseur = <i className={`ob-curseur ${vue.fini ? 'clignote' : ''}`} />
   return (
-    <h1 className="ob-titre ob-accueil-titre ob-titre-ecrit outline-none" aria-label={`${PHRASES[0][0]} ${PHRASES[0][1]}`}>
+    <h1 className="ob-titre ob-accueil-titre ob-titre-ecrit outline-hidden" aria-label={`${PHRASES[0][0]} ${PHRASES[0][1]}`}>
       <span aria-hidden="true" className="ob-ligne">
         {l1}
         {!surL2 && curseur}

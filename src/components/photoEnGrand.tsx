@@ -21,7 +21,7 @@ export function PhotoEnGrand({ urls, depart = 0, onClose }: { urls: string[]; de
     if (r) r.scrollLeft = depart * r.clientWidth
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
   return createPortal(
-    <div className="anim-fondu fixed inset-0 z-[90]" role="dialog" aria-label={urls.length > 1 ? `Photo ${ici + 1} sur ${urls.length}` : 'La photo en grand'} {...g.gestes}>
+    <div className="anim-fondu fixed inset-0 z-90" role="dialog" aria-label={urls.length > 1 ? `Photo ${ici + 1} sur ${urls.length}` : 'La photo en grand'} {...g.gestes}>
       <div className="absolute inset-0 bg-[#0B0A10]" style={g.fond} aria-hidden="true" />
       {/* on glisse d'une photo à l'autre ; un toucher referme ; vers le bas aussi */}
       <div

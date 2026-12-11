@@ -234,7 +234,7 @@ function CarteLieu({ lieu: x, index: i, setListe, recharger }: { lieu: EnvieLieu
           {x.photo ? <img src={x.photo} alt="" className="h-full w-full object-cover" loading="lazy" /> : <Art name={u.art} size={52} />}
         </div>
         <div className="min-w-0 flex-1">
-          <p className={`line-clamp-2 break-words text-sous font-semibold leading-snug ${x.fait_at ? 'text-brume' : ''}`}>{x.titre}</p>
+          <p className={`line-clamp-2 wrap-break-word text-sous font-semibold leading-snug ${x.fait_at ? 'text-brume' : ''}`}>{x.titre}</p>
           {x.adresse && <p className="mt-0.5 flex items-start gap-1 text-legende text-brume"><MapPin size={13} className="mt-[3px] shrink-0" aria-hidden="true" /><span className="line-clamp-2">{x.adresse}</span></p>}
           {(envies.length >= 2 || v) && (
             <p className="mt-1 flex flex-wrap gap-1.5">
@@ -405,7 +405,7 @@ function VerdictSheet({ lieu, onClose, onFini }: { lieu: EnvieLieu; onClose: () 
         </label>
         <button type="button" role="switch" aria-checked={partager} onClick={() => { tap(); setPartager((p) => !p) }} className="presse flex min-h-12 w-full items-center gap-2 rounded-2xl bg-doux px-3 text-left text-sous font-semibold">
           <span className="flex-1">Raconter dans le Fil</span>
-          <span className={`flex h-6 w-10 items-center rounded-full p-0.5 ${partager ? 'justify-end bg-teinte' : 'justify-start bg-remplissage'}`} aria-hidden="true"><span className="h-5 w-5 rounded-full bg-white shadow-sm" /></span>
+          <span className={`flex h-6 w-10 items-center rounded-full p-0.5 ${partager ? 'justify-end bg-teinte' : 'justify-start bg-remplissage'}`} aria-hidden="true"><span className="h-5 w-5 rounded-full bg-white shadow-xs" /></span>
         </button>
         <Btn disabled={busy || !choix} onClick={() => void enregistrer(true, zone.current)}>{choix ? 'Garder notre verdict' : 'Choisis un verdict'}</Btn>
         <button type="button" disabled={busy} onClick={() => void enregistrer(false, null)} className="presse mx-auto flex min-h-11 items-center px-3 text-sous font-semibold text-brume">Juste {lieu.genre === 'resto' ? 'testé' : 'fait'}, sans avis</button>
@@ -700,7 +700,7 @@ export function GarderEnvieSheet({ lien: lienInitial = '', genre: genreInitial, 
               <ul className="mt-2 space-y-1.5">
                 {reperes.map((r, i) => (
                   <li key={i}>
-                    <button type="button" role="checkbox" aria-checked={r.coche} onClick={() => { select(); setReperes((l) => l.map((y, j) => (j === i ? { ...y, coche: !y.coche } : y))) }} className={`presse flex min-h-12 w-full items-center gap-2.5 rounded-xl px-2.5 text-left ${r.coche ? 'bg-carte shadow-sm' : 'bg-carte/50 opacity-60'}`}>
+                    <button type="button" role="checkbox" aria-checked={r.coche} onClick={() => { select(); setReperes((l) => l.map((y, j) => (j === i ? { ...y, coche: !y.coche } : y))) }} className={`presse flex min-h-12 w-full items-center gap-2.5 rounded-xl px-2.5 text-left ${r.coche ? 'bg-carte shadow-xs' : 'bg-carte/50 opacity-60'}`}>
                       <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full ${r.coche ? 'bg-teinte text-white' : 'border border-trait bg-carte'}`} aria-hidden="true">{r.coche && <Check size={14} strokeWidth={3} />}</span>
                       <Art name={UNIVERS[r.genre].art} size={26} className="shrink-0" />
                       <span className="min-w-0 flex-1">

@@ -1,6 +1,7 @@
 import { execSync } from 'node:child_process'
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
+import tailwindcss from '@tailwindcss/vite'
 
 // La version de l'appli web : l'heure du commit, en chiffres (20261121104430). La même sur le site et dans l'appli
 // iPhone construite depuis ce commit : c'est elle que la mise à jour à distance compare (src/lib/majDistance.ts).
@@ -22,6 +23,7 @@ export default defineConfig({
   define: { __NIDOO_VERSION__: JSON.stringify(VERSION), __NIDOO_COMMIT__: JSON.stringify(COMMIT) },
   plugins: [
     react(),
+    tailwindcss(),
     {
       name: 'nidoo-version',
       generateBundle() {

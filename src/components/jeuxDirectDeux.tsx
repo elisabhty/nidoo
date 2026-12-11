@@ -12,7 +12,7 @@ import { Avatar } from './ui'
 type Gens = Map<string, Member>
 const nomDe = (m: Member | undefined, moi: string) => (!m ? 'Quelqu’un' : m.id === moi ? 'Toi' : m.display_name)
 const gros = 'soiree-bouton w-full rounded-2xl py-3 font-rond text-sous font-extrabold uppercase tracking-wide disabled:opacity-55'
-const champ = 'w-full min-w-0 rounded-xl border-[2.5px] border-[#111] bg-white px-3 py-2.5 font-rond text-sous font-extrabold text-[#111] outline-none focus-visible:ring-2 focus-visible:ring-[#111]'
+const champ = 'w-full min-w-0 rounded-xl border-[2.5px] border-[#111] bg-white px-3 py-2.5 font-rond text-sous font-extrabold text-[#111] outline-hidden focus-visible:ring-2 focus-visible:ring-[#111]'
 
 function Visages({ ids, gens }: { ids: string[]; gens: Gens }) {
   return (
@@ -24,7 +24,7 @@ function Visages({ ids, gens }: { ids: string[]; gens: Gens }) {
 
 function Puce({ m, moi, on, gris, onClick }: { m?: Member; moi: string; on: boolean; gris?: boolean; onClick?: () => void }) {
   return (
-    <button type="button" aria-pressed={on} disabled={!onClick} onClick={onClick} className={`flex min-h-9 items-center gap-1 rounded-xl border-2 py-0.5 pl-0.5 pr-2.5 text-[12.5px] font-extrabold ${on ? 'border-[#111] bg-[var(--accent)] text-white shadow-[2px_2px_0_#111]' : gris ? 'border-neutral-400 bg-neutral-200/80 text-neutral-500' : 'border-[#111] bg-white text-[#111] shadow-[2px_2px_0_#111]'}`}>
+    <button type="button" aria-pressed={on} disabled={!onClick} onClick={onClick} className={`flex min-h-9 items-center gap-1 rounded-xl border-2 py-0.5 pl-0.5 pr-2.5 text-[12.5px] font-extrabold ${on ? 'border-[#111] bg-(--accent) text-white shadow-[2px_2px_0_#111]' : gris ? 'border-neutral-400 bg-neutral-200/80 text-neutral-500' : 'border-[#111] bg-white text-[#111] shadow-[2px_2px_0_#111]'}`}>
       {m ? <Avatar m={m} size={24} /> : null}
       {nomDe(m, moi)}
     </button>
@@ -45,7 +45,7 @@ export function JouerEcrit({ c, repondre }: { c: ContenuDirect; repondre: (v: st
         </div>
         <input className={champ} maxLength={40} value={t} onChange={(e) => setT(e.target.value)} placeholder="Court et percutant…" aria-label="Ta réponse secrète" enterKeyHint="send" />
       </div>
-      <button type="submit" disabled={!ok} className={`${gros} ${ok ? 'bg-[var(--accent)] text-white' : 'bg-[#FEF9EE] text-[#111]'}`}>{ok ? 'Envoyer ma réponse' : 'Écris ta réponse'}</button>
+      <button type="submit" disabled={!ok} className={`${gros} ${ok ? 'bg-(--accent) text-white' : 'bg-[#FEF9EE] text-[#111]'}`}>{ok ? 'Envoyer ma réponse' : 'Écris ta réponse'}</button>
     </form>
   )
 }
@@ -65,13 +65,13 @@ export function JouerVerites({ c, repondre }: { c: ContenuDirect; repondre: (v: 
         {lignes.map((l, i) => (
           <label key={i} className="soiree-petit flex items-center gap-2 rounded-2xl bg-[#FEF9EE] p-2">
             <span className="shrink-0 rounded-lg border border-[#111] px-2 py-0.5 text-[10.5px] font-extrabold uppercase" style={{ background: l.fond }}>{l.label}</span>
-            <input className="min-w-0 flex-1 bg-transparent text-appel font-bold text-[#111] outline-none" maxLength={80} value={p[i]} placeholder={l.place}
+            <input className="min-w-0 flex-1 bg-transparent text-appel font-bold text-[#111] outline-hidden" maxLength={80} value={p[i]} placeholder={l.place}
               onChange={(e) => setP(p.map((x, k) => (k === i ? e.target.value : x)))} />
           </label>
         ))}
       </div>
       <p className="mb-3 text-center text-[11.5px] font-bold text-neutral-700">Les trois phrases seront mélangées : personne ne saura laquelle est fausse.</p>
-      <button type="submit" disabled={!ok} className={`${gros} ${ok ? 'bg-[var(--accent)] text-white' : 'bg-[#FEF9EE] text-[#111]'}`}>{ok ? 'Envoyer mes 3 phrases' : 'Remplis tes 3 phrases'}</button>
+      <button type="submit" disabled={!ok} className={`${gros} ${ok ? 'bg-(--accent) text-white' : 'bg-[#FEF9EE] text-[#111]'}`}>{ok ? 'Envoyer mes 3 phrases' : 'Remplis tes 3 phrases'}</button>
     </form>
   )
 }
@@ -85,14 +85,14 @@ export function JouerConnait({ c, gens, moi, repondre }: { c: ContenuDirect; gen
     <form onSubmit={(e) => { e.preventDefault(); if (ok) repondre(t.trim()) }}>
       <span className="mb-2 inline-flex items-center gap-1.5 rounded-full border-2 border-[#111] bg-white py-0.5 pl-0.5 pr-3">
         {vedette && <Avatar m={vedette} size={24} />}
-        <span className="text-[11px] font-extrabold uppercase text-[var(--accent)]">{jeSuis ? 'C’est toi la vedette !' : `Devine la réponse de ${nomDe(vedette, moi)} !`}</span>
+        <span className="text-[11px] font-extrabold uppercase text-(--accent)">{jeSuis ? 'C’est toi la vedette !' : `Devine la réponse de ${nomDe(vedette, moi)} !`}</span>
       </span>
       <p className="mb-3 font-rond text-[20px] font-extrabold leading-snug text-[#111]">{c.q}</p>
       <div className="soiree-cadre mb-3.5 rounded-2xl bg-[#FEF9EE] p-3">
         <span className="mb-1.5 block text-[11px] font-extrabold uppercase text-neutral-600">{jeSuis ? 'Ta vraie réponse secrète' : `Ce que ${nomDe(vedette, moi)} va répondre`}</span>
         <input className={champ} maxLength={45} value={t} onChange={(e) => setT(e.target.value)} placeholder="En 1 à 4 mots…" aria-label="Ta réponse" enterKeyHint="send" />
       </div>
-      <button type="submit" disabled={!ok} className={`${gros} ${ok ? 'bg-[var(--accent)] text-white' : 'bg-[#FEF9EE] text-[#111]'}`}>{ok ? 'Envoyer ma réponse' : 'Écris ta réponse'}</button>
+      <button type="submit" disabled={!ok} className={`${gros} ${ok ? 'bg-(--accent) text-white' : 'bg-[#FEF9EE] text-[#111]'}`}>{ok ? 'Envoyer ma réponse' : 'Écris ta réponse'}</button>
     </form>
   )
 }
@@ -122,7 +122,7 @@ export function VoterEcrit({ s, gens, moi, monTexte, repondre }: { s: SalonDirec
           </div>
         ))}
       </div>
-      <button type="button" disabled={manque > 0} onClick={() => repondre(choix.map((x, i) => (i === mienne ? null : x)))} className={`${gros} mt-3.5 ${manque > 0 ? 'bg-[#FEF9EE] text-[#111]' : 'bg-[var(--accent)] text-white'}`}>{manque > 0 ? `Encore ${manque} à deviner` : 'Envoyer mes votes'}</button>
+      <button type="button" disabled={manque > 0} onClick={() => repondre(choix.map((x, i) => (i === mienne ? null : x)))} className={`${gros} mt-3.5 ${manque > 0 ? 'bg-[#FEF9EE] text-[#111]' : 'bg-(--accent) text-white'}`}>{manque > 0 ? `Encore ${manque} à deviner` : 'Envoyer mes votes'}</button>
     </>
   )
 }
@@ -149,7 +149,7 @@ export function VoterVerites({ s, gens, moi, repondre }: { s: SalonDirect; gens:
         ))}
         {profils.length === 0 && <p className="text-center text-note font-bold text-neutral-600">Personne d’autre n’a écrit : il n’y a rien à deviner.</p>}
       </div>
-      <button type="button" disabled={manque > 0} onClick={() => repondre(choix)} className={`${gros} mt-3.5 ${manque > 0 ? 'bg-[#FEF9EE] text-[#111]' : 'bg-[var(--accent)] text-white'}`}>{manque > 0 ? `Encore ${manque} à deviner` : 'Envoyer mes votes'}</button>
+      <button type="button" disabled={manque > 0} onClick={() => repondre(choix)} className={`${gros} mt-3.5 ${manque > 0 ? 'bg-[#FEF9EE] text-[#111]' : 'bg-(--accent) text-white'}`}>{manque > 0 ? `Encore ${manque} à deviner` : 'Envoyer mes votes'}</button>
     </>
   )
 }
@@ -177,7 +177,7 @@ export function ValiderConnait({ s, gens, moi, repondre }: { s: SalonDirect; gen
                 {gens.get(k) && <Avatar m={gens.get(k)!} size={30} />}
                 <span className="min-w-0">
                   <span className="block text-[11px] font-extrabold text-neutral-600">{k === moi ? 'Ta proposition' : nomDe(gens.get(k), moi)}</span>
-                  <span className="block break-words font-rond text-sous font-extrabold text-[#111]">« {t} »</span>
+                  <span className="block wrap-break-word font-rond text-sous font-extrabold text-[#111]">« {t} »</span>
                 </span>
               </span>
               {on ? <span className="soiree-sticker flex shrink-0 items-center gap-1 rounded-full bg-[#111] px-2.5 py-1 text-[10.5px] font-extrabold text-[#6EE7B7]"><Check size={12} strokeWidth={3.5} /> Juste</span>
@@ -186,7 +186,7 @@ export function ValiderConnait({ s, gens, moi, repondre }: { s: SalonDirect; gen
           )
         })}
       </div>
-      {jeSuis && <button type="button" onClick={() => repondre(ok)} className={`${gros} mt-3.5 bg-[var(--accent)] text-white`}>Valider ({ok.length} juste{ok.length > 1 ? 's' : ''})</button>}
+      {jeSuis && <button type="button" onClick={() => repondre(ok)} className={`${gros} mt-3.5 bg-(--accent) text-white`}>Valider ({ok.length} juste{ok.length > 1 ? 's' : ''})</button>}
     </>
   )
 }
@@ -218,7 +218,7 @@ export function VerdictEcrit({ s, moi, gens }: PropsVerdict) {
           <div key={i} className="soiree-cadre rounded-2xl bg-white p-2.5">
             <p className="font-rond text-sous font-extrabold text-[#111]">« {c.texte} »</p>
             <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11.5px] font-bold text-neutral-700">
-              <span className="flex items-center gap-1 font-extrabold text-[var(--accent)]">✍️ {gens.get(c.auteur) && <Avatar m={gens.get(c.auteur)!} size={20} />}{nomDe(gens.get(c.auteur), moi)}</span>
+              <span className="flex items-center gap-1 font-extrabold text-(--accent)">✍️ {gens.get(c.auteur) && <Avatar m={gens.get(c.auteur)!} size={20} />}{nomDe(gens.get(c.auteur), moi)}</span>
               {c.trouve.length > 0 ? <span className="flex items-center gap-1">trouvé par <Visages ids={c.trouve} gens={gens} /></span> : <span>personne n’a trouvé 🤫</span>}
             </p>
           </div>
@@ -286,7 +286,7 @@ export function VerdictConnait({ s, moi, gens }: PropsVerdict) {
             <div key={k} className={`flex items-center justify-between gap-2 rounded-2xl border-[2.5px] border-[#111] p-2.5 shadow-[2px_3px_0_#111] ${ok ? 'bg-[#6EE7B7]' : 'bg-white'}`}>
               <span className="flex min-w-0 items-center gap-2">
                 {gens.get(k) && <Avatar m={gens.get(k)!} size={26} />}
-                <span className="min-w-0"><span className="block text-[11px] font-extrabold text-neutral-600">{nomDe(gens.get(k), moi)}</span><span className="block break-words font-rond text-note font-extrabold text-[#111]">« {t} »</span></span>
+                <span className="min-w-0"><span className="block text-[11px] font-extrabold text-neutral-600">{nomDe(gens.get(k), moi)}</span><span className="block wrap-break-word font-rond text-note font-extrabold text-[#111]">« {t} »</span></span>
               </span>
               <span className={`shrink-0 rounded-full border border-[#111] px-2.5 py-0.5 text-[10.5px] font-extrabold ${ok ? 'bg-white' : 'bg-neutral-200 text-neutral-600'}`}>{ok ? '✓ Juste' : 'Raté'}</span>
             </div>

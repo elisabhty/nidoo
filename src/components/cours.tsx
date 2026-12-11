@@ -107,7 +107,7 @@ function PucePret({ libelle, pret, onChange }: { libelle: string; pret: boolean;
       <span className={`flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full ${pret ? 'bg-vert-fonce text-white' : 'shadow-[inset_0_0_0_1.5px_#B9B4C8]'}`}>
         {pret && <Check size={12} strokeWidth={3.2} />}
       </span>
-      <span className="min-w-0 break-words">{libelle}</span>
+      <span className="min-w-0 wrap-break-word">{libelle}</span>
     </button>
   )
 }
@@ -170,7 +170,7 @@ export function CartesCoursAVenir({ onVoir }: { onVoir: (memberId: string) => vo
                   <span className="mt-0.5 font-rond text-[19px] font-semibold">{j.jour.getDate()}</span>
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block break-words text-corps font-semibold leading-snug">{m.display_name} · École</span>
+                  <span className="block wrap-break-word text-corps font-semibold leading-snug">{m.display_name} · École</span>
                   <span className={`mt-0.5 block text-note ${auj ? 'font-semibold text-peche-fonce' : 'text-brume'}`}>
                     {[quandJour(j.jour), r.debut && r.fin ? `${heureDite(r.debut)} – ${heureDite(r.fin)}` : '', r.cantine ? 'Cantine' : ''].filter(Boolean).join(' · ')}
                   </span>
@@ -215,7 +215,7 @@ export function CartesCoursAVenir({ onVoir }: { onVoir: (memberId: string) => vo
                       <li key={c.cle} className={`flex items-center gap-2.5 text-sous ${c.annule ? 'text-pale' : ''}`}>
                         <span className="w-[44px] shrink-0 text-right text-note tabular-nums text-brume">{heureDite(c.debut)}</span>
                         <Pastille titre={c.titre} taille={26} annule={c.annule} />
-                        <span className={`min-w-0 flex-1 break-words ${c.annule ? 'line-through' : ''}`}>{c.titre}</span>
+                        <span className={`min-w-0 flex-1 wrap-break-word ${c.annule ? 'line-through' : ''}`}>{c.titre}</span>
                         {c.annule && <span className="shrink-0 rounded-full bg-peche-doux px-2 py-0.5 text-mini font-semibold text-peche-fonce">{c.motif ?? 'Annulé'}</span>}
                       </li>
                     ))}
@@ -303,7 +303,7 @@ export function VueCours({ enfant0, onAjouter, onEnfant }: { enfant0?: string | 
       <div className="flex flex-col items-center px-8 pb-6 pt-7 text-center">
         <Art name="picto-ecole" size={84} className="anim-pop" />
         <h2 className="mt-4 font-rond text-titre2">Les emplois du temps</h2>
-        <p className="mt-1.5 max-w-[320px] text-sous text-brume [text-wrap:pretty]">Quand un enfant sera dans la maison (Famille › Ajouter un enfant), son emploi du temps se rangera ici.</p>
+        <p className="mt-1.5 max-w-[320px] text-sous text-brume text-pretty">Quand un enfant sera dans la maison (Famille › Ajouter un enfant), son emploi du temps se rangera ici.</p>
       </div>
     )
   }
@@ -432,13 +432,13 @@ export function VueCours({ enfant0, onAjouter, onEnfant }: { enfant0?: string | 
             <span aria-hidden="true" className="absolute -bottom-1 -right-1 flex h-8 w-8 items-center justify-center rounded-full bg-carte text-brume shadow-carte"><Lock size={15} strokeWidth={2.6} /></span>
           </span>
           <h2 className="mt-4 font-rond text-titre2">L’emploi du temps de {e.display_name}</h2>
-          <p className="mt-1.5 max-w-[320px] text-sous text-brume [text-wrap:pretty]">C’est {e.display_name} qui le remplit et choisit qui le voit : il s’affichera ici dès qu’il sera partagé avec toi.</p>
+          <p className="mt-1.5 max-w-[320px] text-sous text-brume text-pretty">C’est {e.display_name} qui le remplit et choisit qui le voit : il s’affichera ici dès qu’il sera partagé avec toi.</p>
         </div>
       ) : vide ? (
         <div className="flex flex-col items-center px-8 pb-6 pt-4 text-center">
           <Art name="picto-ecole" size={84} className="anim-pop" />
           <h2 className="mt-4 font-rond text-titre2">{estMoi ? 'Ton emploi du temps' : `L’emploi du temps de ${e.display_name}`}</h2>
-          <p className="mt-1.5 max-w-[320px] text-sous text-brume [text-wrap:pretty]">
+          <p className="mt-1.5 max-w-[320px] text-sous text-brume text-pretty">
             {estMoi
               ? 'Une photo de la feuille de la rentrée, ou le lien Pronote. Il reste privé : c’est toi qui choisis qui le voit dans la maison.'
               : 'Une photo de la feuille de la rentrée, le lien Pronote, ou une journée type : toute la maison saura quoi mettre dans le sac.'}
@@ -643,7 +643,7 @@ function ListeDuJour({ creneaux, date, maintenant, cascade, vacances, prenom, es
               <div className="flex items-start gap-2.5">
                 <Pastille titre={c.titre} taille={36} annule={c.annule} />
                 <div className="min-w-0 flex-1">
-                  <p className={`break-words text-corps font-semibold leading-snug ${c.annule ? 'text-pale line-through' : ''}`} style={c.annule ? undefined : { color: coul.texte }}>{c.titre}</p>
+                  <p className={`wrap-break-word text-corps font-semibold leading-snug ${c.annule ? 'text-pale line-through' : ''}`} style={c.annule ? undefined : { color: coul.texte }}>{c.titre}</p>
                   <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-note text-brume">
                     {actuel && (
                       <span className="inline-flex items-center gap-1.5 rounded-full bg-white/80 px-2 py-0.5 font-semibold" style={{ color: coul.texte }}>
@@ -724,7 +724,7 @@ function BasculeVue({ vue, onChange }: { vue: 'jour' | 'semaine'; onChange: (v: 
 function ZoneSheet({ zone, onChoisir, onClose }: { zone: Zone | null; onChoisir: (z: Zone) => void; onClose: () => void }) {
   return (
     <Sheet title="La zone des vacances scolaires" onClose={onClose}>
-      <p className="mb-3 text-sous text-brume [text-wrap:pretty]">Pendant les vacances de la zone, l’emploi du temps se met en pause et dit quand l’école reprend.</p>
+      <p className="mb-3 text-sous text-brume text-pretty">Pendant les vacances de la zone, l’emploi du temps se met en pause et dit quand l’école reprend.</p>
       <div role="radiogroup" aria-label="Zone" className="flex flex-col gap-2">
         {(['A', 'B', 'C'] as const).map((z) => {
           const actif = zone === z
@@ -775,7 +775,7 @@ function PartageSheet({ partage, onGarder, onClose }: { partage: PartageCours | 
       onClose={onClose}
       footer={<Btn onClick={() => onGarder({ mode, avec: mode === 'selection' ? avec : [] })} disabled={personne}>{personne ? 'Choisis au moins une personne' : 'Enregistrer'}</Btn>}
     >
-      <p className="mb-3 text-sous text-brume [text-wrap:pretty]">Les personnes qui le voient peuvent cocher ce qu’il faut glisser dans le sac. Personne d’autre que toi ne peut le modifier.</p>
+      <p className="mb-3 text-sous text-brume text-pretty">Les personnes qui le voient peuvent cocher ce qu’il faut glisser dans le sac. Personne d’autre que toi ne peut le modifier.</p>
       <div role="radiogroup" aria-label="Qui le voit" className="flex flex-col gap-2">
         {choix.map(({ k, titre, texte, Icone }) => {
           const actif = mode === k
@@ -817,7 +817,7 @@ function PartageSheet({ partage, onGarder, onClose }: { partage: PartageCours | 
                     className={`presse-ligne flex min-h-[52px] w-full items-center gap-3 px-3 py-2 text-left ${i < proches.length - 1 ? 'border-b border-trait' : ''}`}
                   >
                     <Avatar m={m} size={32} />
-                    <span className="min-w-0 flex-1 break-words text-corps font-semibold">{m.display_name}</span>
+                    <span className="min-w-0 flex-1 wrap-break-word text-corps font-semibold">{m.display_name}</span>
                     <span aria-hidden="true" className={`flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-full ${oui ? 'bg-teinte text-white' : 'shadow-[inset_0_0_0_1.5px_#B9B4C8]'}`}>{oui && <Check size={14} strokeWidth={3} />}</span>
                   </button>
                 )
@@ -852,7 +852,7 @@ function GrilleSemaine({ dates, creneauxDe, ouvrir }:{ dates: Date[]; creneauxDe
                 // l'emoji à côté de l'heure, la matière dessous sur deux lignes (plus de « Mat… » sur un petit iPhone)
                 <span key={c.cle} lang="fr" className={`block min-w-0 rounded-[9px] px-1 py-1 ${c.annule ? 'opacity-60' : ''}`} style={{ background: c.annule ? '#F0EFF3' : COULEURS[a.couleur].fond }}>
                   <span className="flex items-center justify-between gap-0.5 text-[10px] font-semibold tabular-nums leading-tight text-brume">{heureDite(c.debut)}<span aria-hidden="true" className="text-[11px]">{a.emoji}</span></span>
-                  <span className={`mt-0.5 line-clamp-2 break-words text-[11px] font-semibold leading-tight [hyphens:auto] ${c.annule ? 'line-through' : ''}`} style={{ color: c.annule ? undefined : COULEURS[a.couleur].texte }}>
+                  <span className={`mt-0.5 line-clamp-2 wrap-break-word text-[11px] font-semibold leading-tight [hyphens:auto] ${c.annule ? 'line-through' : ''}`} style={{ color: c.annule ? undefined : COULEURS[a.couleur].texte }}>
                     {c.titre}
                   </span>
                 </span>
@@ -948,7 +948,7 @@ export function AjoutCoursSheet({ enfant0, mode0 = 'menu', onClose }: { enfant0?
   if (!enfant) {
     return (
       <Sheet title="Emploi du temps" onClose={onClose}>
-        <p className="text-sous text-brume [text-wrap:pretty]">
+        <p className="text-sous text-brume text-pretty">
           {tous.length
             ? `${listeDeNoms(tous.map((m) => m.display_name))} ${tous.length > 1 ? 'remplissent leur' : 'remplit son'} emploi du temps depuis ${tous.length > 1 ? 'leur' : 'son'} téléphone, et ${tous.length > 1 ? 'choisissent' : 'choisit'} qui le voit.`
             : 'Ajoute d’abord un enfant à la maison (Famille › Ajouter un enfant) : son emploi du temps se rangera ensuite ici.'}
@@ -1076,7 +1076,7 @@ function AjoutPhoto({ enfant, onClose, onRetour }: { enfant: Member; onClose: ()
                   <span className={`flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-full ${x.garde ? 'bg-teinte text-white' : 'shadow-[inset_0_0_0_1.5px_#B9B4C8]'}`}>{x.garde && <Check size={14} strokeWidth={3} />}</span>
                   <Pastille titre={x.titre} taille={30} />
                   <span className="min-w-0 flex-1">
-                    <span className={`block break-words text-sous font-semibold ${x.garde ? '' : 'line-through'}`}>{x.titre}</span>
+                    <span className={`block wrap-break-word text-sous font-semibold ${x.garde ? '' : 'line-through'}`}>{x.titre}</span>
                     <span className="block text-note text-brume">{[`${heureDite(x.debut)} – ${heureDite(x.fin)}`, x.salle, x.semaine !== 'toutes' ? `Semaine ${x.semaine}` : ''].filter(Boolean).join(' · ')}</span>
                   </span>
                 </button>
@@ -1097,7 +1097,7 @@ function AjoutPhoto({ enfant, onClose, onRetour }: { enfant: Member; onClose: ()
     <Sheet title="Prendre en photo" onClose={onClose} retour={onRetour}>
       <div className="flex flex-col items-center text-center">
         <Art name="picto-photo" size={84} className={lit ? 'animate-pulse' : 'anim-pop'} />
-        <p className="mt-3 max-w-[320px] text-sous text-brume [text-wrap:pretty]">
+        <p className="mt-3 max-w-[320px] text-sous text-brume text-pretty">
           {lit ? `On lit l’emploi du temps de ${enfant.display_name}…` : 'La feuille de la rentrée, le carnet, ou une capture d’écran de Pronote : bien à plat, toute la semaine dans la photo.'}
         </p>
         {erreur && <p role="alert" className="mt-3 rounded-2xl bg-peche-doux px-3.5 py-2.5 text-sous text-peche-fonce">{erreur}</p>}

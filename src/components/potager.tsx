@@ -59,7 +59,7 @@ export function PotagerPage({ onClose, onShop }: { onClose: () => void; onShop: 
             <div className="potager-futur relative" aria-hidden="true">
               {FUTUR.map((x, i) => (
                 <span key={x} className="absolute bottom-[9%] block w-[31%]" style={{ left: `${2 + i * 32.5}%` }}>
-                  <span className="absolute inset-x-[8%] bottom-[2%] block h-[12%] rounded-[50%] bg-[#3F5F35]/20 blur-[4px]" />
+                  <span className="absolute inset-x-[8%] bottom-[2%] block h-[12%] rounded-[50%] bg-[#3F5F35]/20 blur-xs" />
                   {/* le bois au naturel ; seules les plantations, encore à venir, sont transparentes (Elisa, 3 déc.) */}
                   <img src={`./art/${x}.webp`} alt="" className="absolute bottom-[34%] left-[18%] block w-[64%] opacity-50" />
                   <img src="./art/potager-bac.webp" alt="" className="relative block w-full" />
@@ -76,7 +76,7 @@ export function PotagerPage({ onClose, onShop }: { onClose: () => void; onShop: 
             </div>
           </section>
 
-          <section className="mt-3 rounded-[20px] bg-carte p-4 shadow-carte" aria-labelledby="potager-deblocage">
+          <section className="mt-3 rounded-groupe bg-carte p-4 shadow-carte" aria-labelledby="potager-deblocage">
             <h2 id="potager-deblocage" className="font-rond text-titre3">Objectif familial</h2>
             <div className="mt-2 flex items-center justify-between gap-2">
               <label htmlFor="potager-etoiles" className="text-note text-brume">Potager à débloquer</label>
@@ -126,7 +126,7 @@ export function PotagerPage({ onClose, onShop }: { onClose: () => void; onShop: 
               </li>
             ))}
           </ul>
-          <div className="mt-3 rounded-[20px] bg-[#E7EFE0] px-3.5 py-3">
+          <div className="mt-3 rounded-groupe bg-[#E7EFE0] px-3.5 py-3">
             <p className="flex items-start gap-2 font-rond text-titre3 leading-tight text-[#36583D]">
               <Sprout size={20} strokeWidth={2.4} className="mt-px shrink-0" aria-hidden="true" /> Ensemble, ça pousse deux fois plus vite !
             </p>
@@ -139,7 +139,7 @@ export function PotagerPage({ onClose, onShop }: { onClose: () => void; onShop: 
   }
 
   const soins = (
-    <section className="rounded-[20px] bg-[#E7EFE0] p-3" aria-labelledby="soins-potager">
+    <section className="rounded-groupe bg-[#E7EFE0] p-3" aria-labelledby="soins-potager">
       <div className="mb-2 flex items-baseline justify-between gap-2 px-1">
         <h2 id="soins-potager" className="font-rond text-titre3 text-[#36583D]">L’arrosage du jour</h2>
         {chacun && (
@@ -182,7 +182,7 @@ export function PotagerPage({ onClose, onShop }: { onClose: () => void; onShop: 
               setArroserEnCours(false)
             }
           }}
-          className={`presse flex w-full items-center gap-3 rounded-[20px] p-3 text-left shadow-carte ${aiArrose ? 'bg-remplissage' : 'bg-carte'}`}
+          className={`presse flex w-full items-center gap-3 rounded-groupe p-3 text-left shadow-carte ${aiArrose ? 'bg-remplissage' : 'bg-carte'}`}
         >
           <span className="relative flex h-12 w-12 shrink-0 items-center justify-center rounded-[14px] bg-[#EEF4E8]">
             <span key={verse} className={verse ? 'arrosoir-verse block' : 'block'}>
@@ -230,7 +230,7 @@ export function PotagerPage({ onClose, onShop }: { onClose: () => void; onShop: 
                 setEngraisEnCours(false)
               }
             }}
-            className="presse flex w-full items-center gap-3 rounded-[20px] bg-carte p-3 text-left shadow-carte"
+            className="presse flex w-full items-center gap-3 rounded-groupe bg-carte p-3 text-left shadow-carte"
           >
             <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[14px] bg-[#E6F4DF]">
               <Art name="shop-engrais" size={34} />
@@ -250,7 +250,7 @@ export function PotagerPage({ onClose, onShop }: { onClose: () => void; onShop: 
       <div className="px-4">
         {/* tout juste débloqué, ou rien encore de semé ni de récolté : l'invitation à commencer */}
         {(debloque || (!plots.length && !total)) && (
-          <div className="anim-pop mb-4 flex items-center gap-3 rounded-[20px] bg-[#E7EFE0] px-3.5 py-3">
+          <div className="anim-pop mb-4 flex items-center gap-3 rounded-groupe bg-[#E7EFE0] px-3.5 py-3">
             <Art name="plant-pousse" size={52} />
             <p className="min-w-0 text-sous leading-snug text-[#36583D]">
               <span className="block font-rond text-titre3 leading-tight">Faisons pousser notre potager !</span>

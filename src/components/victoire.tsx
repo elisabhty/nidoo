@@ -50,7 +50,7 @@ export function EcranPanda({
   const fermer = autre?.onClick ?? onOk
   // au-dessus de tout (une page qui glisse avec un transform garderait un « fixed » prisonnier)
   return createPortal(
-    <div ref={cadre} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby={id} className="ob serie-ecran outline-none" onKeyDown={(e) => e.key === 'Escape' && fermer()}>
+    <div ref={cadre} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby={id} className="ob serie-ecran outline-hidden" onKeyDown={(e) => e.key === 'Escape' && fermer()}>
       <div className="serie-ecran-in">
         <button
           type="button"
@@ -71,7 +71,7 @@ export function EcranPanda({
             h={386}
             className="h-full w-full"
             attente={fois ? 0 : 650}
-            imgClassName={fois ? 'serie-panda !animate-none' : 'serie-panda'}
+            imgClassName={fois ? 'serie-panda animate-none!' : 'serie-panda'}
           />
         </button>
         <p key={mot} className={`serie-bravo ${mot >= 0 ? 'bulle-rebond' : ''}`} aria-hidden="true">

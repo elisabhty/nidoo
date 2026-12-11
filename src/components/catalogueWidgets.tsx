@@ -70,7 +70,7 @@ function Apercu({ w, onDraw, onOpen }: { w: WidgetNidoo; onDraw: () => void; onO
     )
   }
   return (
-    <div className="mx-auto flex h-[158px] w-full max-w-[338px] flex-col items-center justify-center rounded-[26px] bg-gradient-to-b from-teinte-doux to-peche-doux">
+    <div className="mx-auto flex h-[158px] w-full max-w-[338px] flex-col items-center justify-center rounded-[26px] bg-linear-to-b from-teinte-doux to-peche-doux">
       <Art name={w.art} size={84} />
     </div>
   )
@@ -128,8 +128,8 @@ export function CatalogueWidgets({ onDraw, onOpen, onClose }: { onDraw: () => vo
             </span>
             <span className={`flex min-h-[66px] min-w-0 flex-1 items-center gap-2 py-2.5 pr-3.5 ${i < liste.length - 1 ? 'border-b border-trait' : ''}`}>
               <span className="min-w-0 flex-1">
-                <span className="block break-words text-corps font-semibold">{w.nom}</span>
-                <span className="block break-words text-note text-brume">{w.court}</span>
+                <span className="block wrap-break-word text-corps font-semibold">{w.nom}</span>
+                <span className="block wrap-break-word text-note text-brume">{w.court}</span>
                 <span className="mt-0.5 block text-mini font-semibold text-teinte-fonce">{taillesTexte(w)}</span>
               </span>
               <ChevronRight size={17} strokeWidth={2.5} className="fleche shrink-0 text-pale" aria-hidden="true" />

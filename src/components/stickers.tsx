@@ -314,7 +314,7 @@ export function StickerTray({ onPick, onClose, start, hauteurGrille = 200 }: { o
         <div className="mt-2 rounded-[16px] bg-fond p-2">
           <div className="flex items-center gap-2">
             <input
-              className="champ !h-10 min-w-0 flex-1 !rounded-full !bg-carte !px-3.5 !text-appel"
+              className="champ h-10! min-w-0 flex-1 rounded-full! bg-carte! px-3.5! text-appel!"
               placeholder="Écris ton mot…"
               maxLength={MAX_MOT}
               value={mot}
@@ -430,7 +430,7 @@ export function FilterRow({ f, setF, vignettes, busy, editeur = false }: { f: Fi
             className="vignette-choix flex shrink-0 snap-start flex-col items-center gap-1"
           >
             {/* le filtre choisi : son liseré violet arrive en douceur et la vignette se soulève un peu */}
-            <span className={`vignette-image block h-12 w-12 overflow-hidden rounded-[14px] bg-remplissage transition-[box-shadow] duration-200 ${on ? 'ring-[2.5px] ring-teinte ring-offset-2 ring-offset-fond' : 'ring-1 ring-black/5'}`}>
+            <span className={`vignette-image block h-12 w-12 overflow-hidden rounded-[14px] bg-remplissage transition-shadow duration-200 ${on ? 'ring-[2.5px] ring-teinte ring-offset-2 ring-offset-fond' : 'ring-1 ring-black/5'}`}>
               {vignettes ? <img src={vignettes[x.key]} alt="" className="h-full w-full object-cover" /> : null}
             </span>
             <span className={`text-legende ${on ? 'font-semibold text-teinte-fonce' : 'text-brume'}`}>{x.label}</span>
@@ -485,7 +485,7 @@ export function CadreRow({ fr, setFr, vignettes, busy, editeur = false }: { fr?:
             aria-pressed={on}
             className={`vignette-choix flex shrink-0 snap-start flex-col items-center gap-1 ${editeur ? "w-max min-w-14 px-1" : "w-14"}`}
           >
-            <span className={`vignette-image block h-14 w-12 overflow-hidden rounded-[10px] bg-remplissage transition-[box-shadow] duration-200 ${on ? 'ring-[2.5px] ring-teinte ring-offset-2 ring-offset-fond' : 'ring-1 ring-black/5'}`}>
+            <span className={`vignette-image block h-14 w-12 overflow-hidden rounded-[10px] bg-remplissage transition-shadow duration-200 ${on ? 'ring-[2.5px] ring-teinte ring-offset-2 ring-offset-fond' : 'ring-1 ring-black/5'}`}>
               {vignettes ? <img src={vignettes[x.key]} alt="" className="h-full w-full object-cover" /> : null}
             </span>
             <span className={`text-center text-legende ${editeur ? "whitespace-nowrap" : "w-full truncate"} ${on ? 'font-semibold text-teinte-fonce' : 'text-brume'}`}>{x.label}</span>

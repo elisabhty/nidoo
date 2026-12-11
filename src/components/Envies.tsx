@@ -117,7 +117,7 @@ export function ListesEnvies({ ouvrirAjout, fermerAjout }: { ouvrirAjout: boolea
           <div className="flex items-start gap-3">
             {w.photo || !lienEnvie(w.link) ? <VignetteEnvie key={w.photo ?? "vide"} photo={w.photo}/> : <VignetteDuLien url={lienEnvie(w.link)!} envie={w} reparer={editable ? (patch) => void api.modifierEnvie(fid, w.id, patch).then(reload, () => undefined) : undefined}/>}
             <div className="min-w-0 flex-1">
-              <p title={w.title} className={`line-clamp-2 break-words text-sous font-semibold leading-snug ${w.received ? 'text-brume line-through' : ''}`}>{w.title}</p>
+              <p title={w.title} className={`line-clamp-2 wrap-break-word text-sous font-semibold leading-snug ${w.received ? 'text-brume line-through' : ''}`}>{w.title}</p>
               {w.price && <p className="text-legende font-medium tabular-nums text-brume">{w.price}</p>}
               {w.favorite && <p className="mt-0.5 text-note font-semibold text-[#B04B73]">♥ Coup de cœur</p>}
               {w.link && lienEnvie(w.link) && <a href={lienEnvie(w.link)} target="_blank" rel="noopener noreferrer" className="mt-1 inline-flex items-center gap-1 text-note font-semibold text-teinte"><Link size={13}/> Voir le cadeau <ChevronRight size={13}/></a>}
@@ -315,7 +315,7 @@ function EnvieSheet({ initial, ownerId, occasion, autresOccasions, wishes, busy,
   }, [apercu]) // eslint-disable-line react-hooks/exhaustive-deps
   const dire = (x: string[]) => (x.length > 1 ? `${x.slice(0, -1).join(', ')} et ${x[x.length - 1]}` : x[0])
   const duplicate = !!url && wishes.some(w => w.id !== initial?.id && w.owner_id === ownerId && w.occasion === destination && cleLienEnvie(w.link) === cleLienEnvie(url))
-  const field = 'mt-1 min-h-12 w-full rounded-2xl border border-trait bg-carte px-3 py-2.5 text-corps outline-none focus:border-teinte focus:ring-2 focus:ring-teinte/20'
+  const field = 'mt-1 min-h-12 w-full rounded-2xl border border-trait bg-carte px-3 py-2.5 text-corps outline-hidden focus:border-teinte focus:ring-2 focus:ring-teinte/20'
   const formId = 'nouvelle-envie-form'
   return <Sheet title={initial ? 'Modifier' : 'Ajouter à ma wishlist'} onClose={onClose} cacherBasAuClavier footer={<Btn disabled={busy || loadingPhoto || lecture || !title.trim()} type="submit" form={formId}>{busy ? 'Enregistrement…' : initial ? 'Enregistrer' : `Ajouter à ${labelOccasion(destination)}`}</Btn>}>
     <form id={formId} noValidate className="space-y-3 px-4 pb-4" onSubmit={e => {
@@ -333,7 +333,7 @@ function EnvieSheet({ initial, ownerId, occasion, autresOccasions, wishes, busy,
         <label htmlFor="envie-lien" className="block text-sous font-semibold">Lien du cadeau <span className="font-normal text-brume">(facultatif)</span></label>
         <div className="mt-1 flex min-h-12 items-center gap-2 rounded-2xl border border-trait bg-carte px-3 focus-within:border-teinte focus-within:ring-2 focus-within:ring-teinte/20">
           <Link size={18} className="shrink-0 text-brume"/>
-          <input id="envie-lien" ref={urlInput} inputMode="url" autoCapitalize="none" autoCorrect="off" value={link} onChange={e => {setLink(e.target.value); setLienTouche(false); setError('')}} onBlur={() => {setLienTouche(true); if (url) setLink(url)}} maxLength={2000} placeholder="https://…" className="min-w-0 flex-1 bg-transparent py-3 text-corps outline-none"/>
+          <input id="envie-lien" ref={urlInput} inputMode="url" autoCapitalize="none" autoCorrect="off" value={link} onChange={e => {setLink(e.target.value); setLienTouche(false); setError('')}} onBlur={() => {setLienTouche(true); if (url) setLink(url)}} maxLength={2000} placeholder="https://…" className="min-w-0 flex-1 bg-transparent py-3 text-corps outline-hidden"/>
           {link ? <button type="button" aria-label="Effacer le lien" className="presse grid h-10 w-10 shrink-0 place-items-center text-brume" onClick={() => {setLink(''); setLienTouche(false); urlInput.current?.focus()}}><X size={19}/></button> : <button type="button" className="presse min-h-9 rounded-xl bg-teinte-doux px-2.5 text-note font-bold text-teinte-fonce" onClick={async () => {try {const t=await navigator.clipboard?.readText(); if(t) setLink(t.trim().slice(0,2000)); else urlInput.current?.focus()} catch {urlInput.current?.focus()}}}>Coller</button>}
         </div>
         {/* l'aperçu du lien (Elisa, 9 déc.) : l'image et le titre de la page ; on touche pour l'ouvrir */}
@@ -344,7 +344,7 @@ function EnvieSheet({ initial, ownerId, occasion, autresOccasions, wishes, busy,
           </span>
           <span className="min-w-0 flex-1">
             {apercu === undefined ? <span className="block space-y-2" aria-hidden="true"><span className="block h-3.5 w-4/5 animate-pulse rounded-full bg-teinte-doux motion-reduce:animate-none"/><span className="block h-3 w-1/3 animate-pulse rounded-full bg-teinte-doux motion-reduce:animate-none"/></span>
-              : <><span className="anim-fondu line-clamp-2 text-sous font-semibold leading-snug text-encre [overflow-wrap:anywhere]">{sansSite(apercu.titre) || hoteDe(url)}</span>
+              : <><span className="anim-fondu line-clamp-2 text-sous font-semibold leading-snug text-encre wrap-anywhere">{sansSite(apercu.titre) || hoteDe(url)}</span>
                 <span className="block truncate text-legende font-medium text-brume">{hoteDe(url)}</span></>}
           </span>
           <ExternalLink size={16} className="shrink-0 text-teinte" aria-hidden="true"/>
@@ -359,7 +359,7 @@ function EnvieSheet({ initial, ownerId, occasion, autresOccasions, wishes, busy,
         {duplicate && <p role="status" className="rounded-xl bg-peche-doux px-3 py-2 text-note text-peche-fonce">Ce lien figure déjà dans cette liste.</p>}
       </div>
       <label className="block text-sous font-semibold">Nom du cadeau<input key={remplis.includes('le nom') ? `n${rempli}` : 'n'} ref={titleInput} required value={title} onChange={e=>{setTitle(e.target.value);setError('')}} maxLength={100} placeholder="Ex. Un atelier de céramique" className={`${field} ${remplis.includes('le nom') ? 'champ-rempli' : ''}`}/></label>
-      {suggestion && suggestion.toLowerCase() !== title.trim().toLowerCase() && <div className="flex items-center justify-between gap-2 rounded-xl bg-teinte-doux px-3 py-2 text-note text-teinte-fonce"><span className="min-w-0 break-words">Suggestion : {suggestion}</span><button type="button" className="presse shrink-0 rounded-lg bg-carte px-2 py-1.5 font-bold" onClick={()=>setTitle(suggestion)}>Utiliser</button></div>}
+      {suggestion && suggestion.toLowerCase() !== title.trim().toLowerCase() && <div className="flex items-center justify-between gap-2 rounded-xl bg-teinte-doux px-3 py-2 text-note text-teinte-fonce"><span className="min-w-0 wrap-break-word">Suggestion : {suggestion}</span><button type="button" className="presse shrink-0 rounded-lg bg-carte px-2 py-1.5 font-bold" onClick={()=>setTitle(suggestion)}>Utiliser</button></div>}
       <label className="block text-sous font-semibold">Prix indicatif <span className="font-normal text-brume">(facultatif)</span><input key={remplis.includes('le prix') ? `p${rempli}` : 'p'} inputMode="decimal" value={price} onChange={e=>{setPrice(e.target.value);setError('')}} onBlur={()=>{const val=formaterPrixEnvie(price);if(val!==null)setPrice(val)}} maxLength={40} placeholder="Ex. 35,00 €" className={`${field} ${remplis.includes('le prix') ? 'champ-rempli' : ''}`}/></label>
       <div className="rounded-2xl border border-trait bg-carte p-3">
         <div className="flex items-center gap-3">
@@ -380,7 +380,7 @@ function EnvieSheet({ initial, ownerId, occasion, autresOccasions, wishes, busy,
           <button type="button" disabled={loadingPhoto || !lienEnvie(urlPhoto)} onClick={()=>void chargerPhotoUrl()} className="presse min-h-11 shrink-0 rounded-xl bg-teinte-doux px-3 text-note font-bold text-teinte-fonce">Valider</button>
         </div>}
       </div>
-      <button type="button" role="switch" aria-checked={favorite} onClick={() => {tap();setFavorite(!favorite)}} className={`presse flex min-h-12 w-full items-center gap-2 rounded-2xl border px-3 text-corps font-semibold ${favorite?'border-[#EBC7D5] bg-[#FCEEF4] text-[#A53F65]':'border-trait bg-carte text-encre'}`}><CoeurEnvie size={22} active={favorite}/> Coup de cœur <span className={`ml-auto flex h-6 w-10 items-center rounded-full p-0.5 ${favorite?'justify-end bg-[#B04B73]':'justify-start bg-remplissage'}`} aria-hidden="true"><span className="h-5 w-5 rounded-full bg-white shadow-sm"/></span></button>
+      <button type="button" role="switch" aria-checked={favorite} onClick={() => {tap();setFavorite(!favorite)}} className={`presse flex min-h-12 w-full items-center gap-2 rounded-2xl border px-3 text-corps font-semibold ${favorite?'border-[#EBC7D5] bg-[#FCEEF4] text-[#A53F65]':'border-trait bg-carte text-encre'}`}><CoeurEnvie size={22} active={favorite}/> Coup de cœur <span className={`ml-auto flex h-6 w-10 items-center rounded-full p-0.5 ${favorite?'justify-end bg-[#B04B73]':'justify-start bg-remplissage'}`} aria-hidden="true"><span className="h-5 w-5 rounded-full bg-white shadow-xs"/></span></button>
       {error && <p role="alert" className="text-sous text-[#B04B73]">{error}</p>}
       {onRemove && <button type="button" onClick={onRemove} className="flex min-h-10 w-full items-center justify-center gap-2 text-sous font-bold text-[#B04B73]"><Trash2 size={16}/> Retirer de la wishlist</button>}
     </form>

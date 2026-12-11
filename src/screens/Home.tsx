@@ -349,8 +349,8 @@ export default function Home({ go, ouvrirPublication, active = true }: { go: (t:
             <button type="button" onClick={() => (tap(), setSheet({ k: 'humeur' }))} className="nidoo-home-humeur presse flex h-11 w-11 items-center justify-center rounded-full bg-carte shadow-carte" aria-label="Mon humeur du jour">
               <Avatar m={me} size={40} mood />
             </button>
-            <p className="nidoo-home-salutation min-w-0 break-words text-note font-semibold text-brume">{greeting()}, {me.display_name}</p>
-            <h1 className="nidoo-home-nom min-w-0 break-words font-rond text-titre1 font-extrabold leading-[1.11] tracking-[-0.035em]">{familyLabel(family.name)}</h1>
+            <p className="nidoo-home-salutation min-w-0 wrap-break-word text-note font-semibold text-brume">{greeting()}, {me.display_name}</p>
+            <h1 className="nidoo-home-nom min-w-0 wrap-break-word font-rond text-titre1 font-extrabold leading-[1.11] tracking-[-0.035em]">{familyLabel(family.name)}</h1>
             <div className="nidoo-home-etoiles flex items-center gap-1.5">
               {serie && <PastilleSerie serie={serie} onClick={() => (tap(), setSheet({ k: 'serie' }))} />}
               <button
@@ -651,8 +651,8 @@ function LigneMaison({
     <button type="button" onClick={() => (tap(), onClick())} className={`maison-ligne w-full presse ${accueil ? 'maison-ligne-accueil' : ''}`}>
       <span className={`maison-icone maison-icone-${teinte} ${noire ? 'maison-icone-nuit-noire' : ''}`} aria-hidden="true">{icone}</span>
       <span className="min-w-0 flex-1">
-        <span className="block break-words text-sous font-extrabold leading-snug">{titre}</span>
-        {detail && <span className={`mt-0.5 line-clamp-2 break-words text-note leading-snug ${accent ? 'font-semibold text-teinte-fonce' : 'text-brume'}`}>{detail}</span>}
+        <span className="block wrap-break-word text-sous font-extrabold leading-snug">{titre}</span>
+        {detail && <span className={`mt-0.5 line-clamp-2 wrap-break-word text-note leading-snug ${accent ? 'font-semibold text-teinte-fonce' : 'text-brume'}`}>{detail}</span>}
       </span>
       {!sansFleche && <ChevronRight size={17} className="maison-ligne-fleche shrink-0 text-brume" aria-hidden="true" />}
     </button>
@@ -663,7 +663,7 @@ function LigneMaison({
 function FeuilleDate({ d }: { d: Date }) {
   return (
     <span className="flex h-full w-full flex-col items-center justify-center leading-none">
-      <span className="text-[8.5px] font-extrabold uppercase tracking-[0.05em] opacity-80">{d.toLocaleDateString('fr-FR', { month: 'short' }).replace('.', '')}</span>
+      <span className="text-[8.5px] font-extrabold uppercase tracking-wider opacity-80">{d.toLocaleDateString('fr-FR', { month: 'short' }).replace('.', '')}</span>
       <span className="mt-[1.5px] text-[17px] font-extrabold tabular-nums">{d.getDate()}</span>
     </span>
   )

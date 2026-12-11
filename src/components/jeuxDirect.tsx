@@ -137,7 +137,7 @@ function Salon({ jeu }: { jeu: Def }) {
       <div className="relative z-10 flex flex-col items-center">
         <div className="flex select-none flex-col items-center" aria-hidden="true">
           <span className="soiree-contour z-10 -mb-0.5 font-rond text-[28px] font-extrabold leading-none text-white">{jeu.haut}</span>
-          <span className="soiree-cadre -rotate-2 rounded-lg bg-[var(--accent)] px-4 py-1"><span className="soiree-contour block font-rond text-[30px] font-extrabold leading-none text-white">{jeu.bas}</span></span>
+          <span className="soiree-cadre -rotate-2 rounded-lg bg-(--accent) px-4 py-1"><span className="soiree-contour block font-rond text-[30px] font-extrabold leading-none text-white">{jeu.bas}</span></span>
         </div>
         <p className="mt-2 text-center font-rond text-sous font-bold text-white drop-shadow-[0_2px_0_#111]">{jeu.sous}</p>
 
@@ -151,7 +151,7 @@ function Salon({ jeu }: { jeu: Def }) {
                 {m ? <Avatar m={m} size={26} /> : <span className="h-[26px] w-[26px] rounded-full bg-neutral-300" />}
                 <span className="min-w-0 leading-tight">
                   <span className="block truncate font-rond text-[12px] font-extrabold text-[#111]">{nomDe(m, moi.id)}</span>
-                  <span className={`block truncate text-[10.5px] font-extrabold ${fait ? 'text-emerald-700' : 'text-[var(--accent)]'}`}>{fait ? (etape === 2 ? '✓ A voté' : '✓ Répondu') : jeu.id === 'connait' && j === vedette ? '⭐ Vedette' : jeu.id === 'connait' && etape === 2 ? '👀 Regarde' : j === moi.id ? 'À toi' : etape === 2 ? 'Vote…' : 'Réfléchit…'}</span>
+                  <span className={`block truncate text-[10.5px] font-extrabold ${fait ? 'text-emerald-700' : 'text-(--accent)'}`}>{fait ? (etape === 2 ? '✓ A voté' : '✓ Répondu') : jeu.id === 'connait' && j === vedette ? '⭐ Vedette' : jeu.id === 'connait' && etape === 2 ? '👀 Regarde' : j === moi.id ? 'À toi' : etape === 2 ? 'Vote…' : 'Réfléchit…'}</span>
                 </span>
               </div>
             )
@@ -178,7 +178,7 @@ function Salon({ jeu }: { jeu: Def }) {
         </div>
 
         <div className="relative mt-4 w-full pt-3">
-          <span className="soiree-cadre absolute left-4 top-0 z-20 max-w-[85%] -rotate-2 truncate rounded-md bg-[var(--accent)] px-3 py-1 font-rond text-[11px] font-extrabold uppercase tracking-wider text-white">
+          <span className="soiree-cadre absolute left-4 top-0 z-20 max-w-[85%] -rotate-2 truncate rounded-md bg-(--accent) px-3 py-1 font-rond text-[11px] font-extrabold uppercase tracking-wider text-white">
             {phase === 'attente' ? '📡 En direct' : phase === 'revele' ? RUBAN_VERDICT[jeu.id] : phase === 'vote' ? RUBAN_VOTE[jeu.id] : jeu.id === 'classe' ? s?.contenu.titre : RUBAN[jeu.id]}
           </span>
           {!s ? (
@@ -294,11 +294,11 @@ function JouerGrave({ c, repondre }: { c: ContenuDirect; repondre: (v: number) =
         <input type="range" min={0} max={10} step={1} value={n} onChange={(e) => choisir(Number(e.target.value))} aria-label="Ta note, de 0 à 10" className="soiree-curseur mb-3" />
         <div className="grid grid-cols-11 gap-1">
           {Array.from({ length: 11 }, (_, k) => (
-            <button key={k} type="button" aria-pressed={k === n} onClick={() => choisir(k)} className={`rounded-lg border-2 border-[#111] py-1.5 font-rond text-[12px] font-extrabold ${k === n ? 'bg-[var(--accent)] text-white' : 'bg-white text-[#111]'}`}>{k}</button>
+            <button key={k} type="button" aria-pressed={k === n} onClick={() => choisir(k)} className={`rounded-lg border-2 border-[#111] py-1.5 font-rond text-[12px] font-extrabold ${k === n ? 'bg-(--accent) text-white' : 'bg-white text-[#111]'}`}>{k}</button>
           ))}
         </div>
       </div>
-      <button type="button" onClick={() => repondre(n)} className={`${gros} mt-3.5 bg-[var(--accent)] text-white`}>Envoyer ma note ({n}/10)</button>
+      <button type="button" onClick={() => repondre(n)} className={`${gros} mt-3.5 bg-(--accent) text-white`}>Envoyer ma note ({n}/10)</button>
     </>
   )
 }
@@ -336,7 +336,7 @@ function JouerClasse({ c, repondre }: { c: ContenuDirect; repondre: (v: number[]
           )
         })}
       </div>
-      <button type="button" disabled={fait < 3} onClick={() => repondre(rangs as number[])} className={`${gros} mt-3.5 ${fait < 3 ? 'bg-[#FEF9EE] text-[#111]' : 'bg-[var(--accent)] text-white'}`}>{fait < 3 ? `Classe les 3 cartes (${fait}/3)` : 'Valider mon classement'}</button>
+      <button type="button" disabled={fait < 3} onClick={() => repondre(rangs as number[])} className={`${gros} mt-3.5 ${fait < 3 ? 'bg-[#FEF9EE] text-[#111]' : 'bg-(--accent) text-white'}`}>{fait < 3 ? `Classe les 3 cartes (${fait}/3)` : 'Valider mon classement'}</button>
     </>
   )
 }
@@ -363,7 +363,7 @@ function JouerRoles({ c, joueurs, gens, moi, repondre }: { c: ContenuDirect; jou
                 const ici = valides[r] === j
                 const ailleurs = !ici && distincts && valides.includes(j)
                 return (
-                  <button key={j} type="button" aria-pressed={ici} onClick={() => donner(r, j)} className={`flex min-h-9 items-center gap-1 rounded-xl border-2 py-0.5 pl-0.5 pr-2.5 text-[12.5px] font-extrabold ${ici ? 'border-[#111] bg-[var(--accent)] text-white shadow-[2px_2px_0_#111]' : ailleurs ? 'border-neutral-400 bg-neutral-200/80 text-neutral-500' : 'border-[#111] bg-white text-[#111] shadow-[2px_2px_0_#111]'}`}>
+                  <button key={j} type="button" aria-pressed={ici} onClick={() => donner(r, j)} className={`flex min-h-9 items-center gap-1 rounded-xl border-2 py-0.5 pl-0.5 pr-2.5 text-[12.5px] font-extrabold ${ici ? 'border-[#111] bg-(--accent) text-white shadow-[2px_2px_0_#111]' : ailleurs ? 'border-neutral-400 bg-neutral-200/80 text-neutral-500' : 'border-[#111] bg-white text-[#111] shadow-[2px_2px_0_#111]'}`}>
                     {gens.get(j) ? <Avatar m={gens.get(j)!} size={24} /> : null}
                     {nomDe(gens.get(j), moi)}
                   </button>
@@ -373,7 +373,7 @@ function JouerRoles({ c, joueurs, gens, moi, repondre }: { c: ContenuDirect; jou
           </div>
         ))}
       </div>
-      <button type="button" disabled={fait < 3} onClick={() => repondre(valides as string[])} className={`${gros} mt-3.5 ${fait < 3 ? 'bg-[#FEF9EE] text-[#111]' : 'bg-[var(--accent)] text-white'}`}>{fait < 3 ? `Attribue les 3 rôles (${fait}/3)` : 'Envoyer mon vote'}</button>
+      <button type="button" disabled={fait < 3} onClick={() => repondre(valides as string[])} className={`${gros} mt-3.5 ${fait < 3 ? 'bg-[#FEF9EE] text-[#111]' : 'bg-(--accent) text-white'}`}>{fait < 3 ? `Attribue les 3 rôles (${fait}/3)` : 'Envoyer mon vote'}</button>
     </>
   )
 }
@@ -485,7 +485,7 @@ function VerdictClasse({ s, moi, gens }: PropsVerdict) {
               <p className="mt-1 font-rond text-note font-extrabold leading-snug text-[#111]">{items[i]}</p>
               <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] font-bold text-neutral-700">
                 <span>moyenne {moyennes[i].toFixed(1).replace('.', ',')}</span>
-                {mien && <span className={mien[i] === place + 1 ? 'text-emerald-700' : 'text-[var(--accent)]'}>toi : {mien[i]}{mien[i] === place + 1 ? ' ✓' : ''}</span>}
+                {mien && <span className={mien[i] === place + 1 ? 'text-emerald-700' : 'text-(--accent)'}>toi : {mien[i]}{mien[i] === place + 1 ? ' ✓' : ''}</span>}
                 {pires.length > 0 && <span className="flex items-center gap-1">le pire pour <Visages ids={pires} gens={gens} /></span>}
               </p>
             </div>
@@ -510,7 +510,7 @@ function VerdictRoles({ s, moi, gens }: PropsVerdict) {
         const elus = tri.filter(([, v]) => v.length === max).map(([k]) => k)
         return (
           <div key={i} className="soiree-cadre rounded-2xl bg-white p-2.5">
-            <p className="mb-1 text-[12px] font-extrabold uppercase tracking-wide text-[var(--accent)]">{role}</p>
+            <p className="mb-1 text-[12px] font-extrabold uppercase tracking-wide text-(--accent)">{role}</p>
             {max > 0 && (
               <div className="mb-1.5 flex items-center justify-between gap-2 rounded-xl border-2 border-[#111] bg-[#FDE047] px-2.5 py-1.5">
                 <span className="flex min-w-0 items-center gap-1.5"><span aria-hidden="true">👑</span><Visages ids={elus} gens={gens} /><span className="truncate font-rond text-sous font-extrabold text-[#111]">{elus.map((e) => nomDe(gens.get(e), moi)).join(' et ')}</span></span>

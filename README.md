@@ -2,7 +2,7 @@
 
 Le petit chez-nous qui tient dans un widget : une maison virtuelle par famille, qui vit au rythme des photos surprises, des humeurs et des attentions.
 
-App React + Tailwind + Capacitor (iOS), backend Supabase. Interface aux codes iOS (police système, grands titres, barres en verre, listes groupées, feuilles modales, haptique) et illustrations 3D sans aucun emoji.
+App React + Tailwind CSS 4 + Capacitor (iOS), backend Supabase. Le thème (couleurs, tailles de texte, arrondis, ombres, courbes de mouvement) est décrit en CSS, dans le bloc `@theme` de `src/index.css` : plus de `tailwind.config.js` ; Tailwind passe par son greffon Vite (`@tailwindcss/vite`). Interface aux codes iOS (police système, grands titres, barres en verre, listes groupées, feuilles modales, haptique) et illustrations 3D sans aucun emoji.
 
 ## Ce que contient cette version
 

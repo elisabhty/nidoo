@@ -417,7 +417,7 @@ export function QuestionSheet({ onClose }: { onClose: () => void }) {
           </div>
 
           {/* les avatars, comme des stories : toucher l'un d'eux montre sa réponse */}
-          <div ref={rangee} className={`-mx-1 mt-3 flex overflow-x-auto px-1 pb-1 pt-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${places.length <= 5 ? 'justify-between gap-1' : 'gap-2.5'}`}>
+          <div ref={rangee} className={`-mx-1 mt-3 flex overflow-x-auto px-1 pb-1 pt-1 scrollbar-none [&::-webkit-scrollbar]:hidden ${places.length <= 5 ? 'justify-between gap-1' : 'gap-2.5'}`}>
             {places.map(({ membre, reponse }, i) => {
               const choisi = i === ici
               const nom = membre.id === me.id ? 'Toi' : membre.display_name
@@ -431,7 +431,7 @@ export function QuestionSheet({ onClose }: { onClose: () => void }) {
                   aria-label={reponse ? (membre.id === me.id ? 'Voir ta réponse' : `Voir la réponse de ${membre.display_name}`) : `${membre.display_name} n’a pas encore répondu`}
                   className="presse flex w-[66px] shrink-0 flex-col items-center"
                 >
-                  <span className={`relative block rounded-full border-[2.5px] p-[2px] transition-[border-color,transform] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] ${choisi ? 'scale-[1.07] border-teinte' : reponse ? 'border-teinte/25' : 'border-trait'}`}>
+                  <span className={`relative block rounded-full border-[2.5px] p-[2px] transition-[border-color,transform,scale] duration-300 ease-ressort ${choisi ? 'scale-[1.07] border-teinte' : reponse ? 'border-teinte/25' : 'border-trait'}`}>
                     <span className={`block ${reponse ? '' : 'opacity-45 grayscale'}`}>
                       <Avatar m={membre} size={48} />
                     </span>
@@ -534,11 +534,11 @@ export function QuestionSheet({ onClose }: { onClose: () => void }) {
                     </button>
                   )}
                   {reponse.photo_url ? (
-                    reponse.answer && <p className="mt-2.5 whitespace-pre-wrap break-words text-corps">{insecable(reponse.answer)}</p>
+                    reponse.answer && <p className="mt-2.5 whitespace-pre-wrap wrap-break-word text-corps">{insecable(reponse.answer)}</p>
                   ) : (
                     // sans photo : sa réponse en grand, au milieu de la carte, comme une story
                     <div className="flex flex-1 items-center justify-center px-2 py-4">
-                      <p className="whitespace-pre-wrap break-words text-center font-rond text-titre3 leading-snug text-encre">« {insecable(reponse.answer ?? '')} »</p>
+                      <p className="whitespace-pre-wrap wrap-break-word text-center font-rond text-titre3 leading-snug text-encre">« {insecable(reponse.answer ?? '')} »</p>
                     </div>
                   )}
                   <span className="flex-1" aria-hidden="true" />
@@ -609,7 +609,7 @@ export function QuestionSheet({ onClose }: { onClose: () => void }) {
               if (f) setPhoto(f)
             }}
           />
-          <div className="overflow-hidden rounded-[20px] bg-carte shadow-carte transition-shadow focus-within:shadow-[0_0_0_2px_#9B85E8,0_6px_18px_-10px_rgba(102,70,204,0.35)]">
+          <div className="overflow-hidden rounded-groupe bg-carte shadow-carte transition-shadow focus-within:shadow-[0_0_0_2px_#9B85E8,0_6px_18px_-10px_rgba(102,70,204,0.35)]">
             {apercu && (
               <div className="tirage relative m-3 mb-0">
                 <img src={apercu} alt="Ta photo" className="tirage-image block max-h-[220px] w-full rounded-[12px] object-contain" />
@@ -627,7 +627,7 @@ export function QuestionSheet({ onClose }: { onClose: () => void }) {
             <textarea
               aria-label="Ta réponse à la question du jour"
               rows={apercu ? 2 : 3}
-              className="block w-full resize-none bg-transparent px-4 pb-2 pt-3.5 text-corps text-encre outline-none placeholder:text-pale"
+              className="block w-full resize-none bg-transparent px-4 pb-2 pt-3.5 text-corps text-encre outline-hidden placeholder:text-pale"
               placeholder={apercu ? 'Un mot avec ta photo (facultatif)' : 'Écris ta réponse ici…'}
               maxLength={140}
               value={text}

@@ -171,7 +171,7 @@ function EditeurDiaporama({ folder, photos, onClose }: { folder: Folder; photos:
   }
 
   if (!d || !diapo) {
-    return createPortal(<div className="fixed inset-0 z-[80] bg-fond" />, document.body)
+    return createPortal(<div className="fixed inset-0 z-80 bg-fond" />, document.body)
   }
   const ratio = ratioDe(d.format)
   const total = dureeTotale(d)
@@ -187,7 +187,7 @@ function EditeurDiaporama({ folder, photos, onClose }: { folder: Folder; photos:
   }
 
   return createPortal(
-    <div className="fixed inset-0 z-[80] flex flex-col bg-fond text-encre" role="dialog" aria-modal="true" aria-label="Diaporama">
+    <div className="fixed inset-0 z-80 flex flex-col bg-fond text-encre" role="dialog" aria-modal="true" aria-label="Diaporama">
       <div className="flex items-center gap-2 px-4" style={{ paddingTop: 'calc(var(--sat) + 8px)' }}>
         <button onClick={() => { tap(); onClose() }} className="presse glass-control flex h-11 w-11 items-center justify-center rounded-full" aria-label="Fermer le diaporama (il reste gardé)">
           <X size={20} />
@@ -392,7 +392,7 @@ function PanneauTexte({ diapo, onChange, onFini }: { diapo: Diapo; onChange: (f:
         enterKeyHint="done"
         placeholder="Un mot, une date, un souvenir…"
         aria-label="Le texte"
-        className="min-h-[50px] w-full rounded-[16px] bg-carte px-4 text-corps outline-none ring-1 ring-ligne focus:ring-2 focus:ring-teinte"
+        className="min-h-[50px] w-full rounded-[16px] bg-carte px-4 text-corps outline-hidden ring-1 ring-ligne focus:ring-2 focus:ring-teinte"
       />
       <div className="mt-3"><Choix label="Style du texte" valeurs={STYLES.map((s) => ({ v: s.cle, nom: s.nom }))} valeur={tx.style} onChange={(style) => poser({ style })} /></div>
       <div className="mt-2 flex justify-between" role="radiogroup" aria-label="Couleur du texte">
@@ -788,7 +788,7 @@ function LecteurDiaporama({ d, res, folder, onClose }: { d: Diaporama; res: Ress
   }
 
   return createPortal(
-    <div className="anim-fondu fixed inset-0 z-[90] flex flex-col bg-[#0B0A10] text-white" role="dialog" aria-modal="true" aria-label={`Diaporama ${d.titre}`}>
+    <div className="anim-fondu fixed inset-0 z-90 flex flex-col bg-[#0B0A10] text-white" role="dialog" aria-modal="true" aria-label={`Diaporama ${d.titre}`}>
       <div className="flex items-center gap-2 px-4" style={{ paddingTop: 'calc(var(--sat) + 8px)' }}>
         <button onClick={() => { tap(); onClose() }} className="flex h-11 w-11 items-center justify-center rounded-full bg-white/15" aria-label="Fermer">
           <X size={21} />

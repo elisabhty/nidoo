@@ -80,7 +80,7 @@ export function AlbumsListe({ onOpen, onBack, onCorbeille }: { onOpen: (id: stri
 
         {/* comme dans Photos sur l'iPhone : ce qu'on a supprimé, gardé 30 jours */}
         {state.corbeille && onCorbeille && (
-          <button onClick={() => { tap(); onCorbeille() }} className="presse ligne-glisse mx-4 mt-6 flex min-h-[60px] w-[calc(100%-2rem)] items-center gap-3 rounded-[20px] bg-carte px-4 py-2.5 text-left shadow-carte">
+          <button onClick={() => { tap(); onCorbeille() }} className="presse ligne-glisse mx-4 mt-6 flex min-h-[60px] w-[calc(100%-2rem)] items-center gap-3 rounded-groupe bg-carte px-4 py-2.5 text-left shadow-carte">
             <span className="vignette flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-teinte-doux text-teinte-fonce">
               <Trash2 size={19} strokeWidth={2.3} />
             </span>
@@ -114,7 +114,7 @@ function FolderCard({ folder, cover, line, last, onOpen, onEdit }: { folder: Fol
       {/* une photo chargée (une capture d'écran) ou très claire : le bas se floute et s'assombrit, le nom ne se mêle
           plus à ce qu'il y a dessous (Elisa, 6 déc. : « Vacance » sur une capture, « Okk » blanc sur blanc) */}
       {cover && <span className="album-flou absolute inset-x-0 bottom-0 h-[58%]" />}
-      {cover && <span className="absolute inset-x-0 bottom-0 h-[72%] bg-gradient-to-t from-black/75 via-black/30 to-transparent" />}
+      {cover && <span className="absolute inset-x-0 bottom-0 h-[72%] bg-linear-to-t from-black/75 via-black/30 to-transparent" />}
       <span className={`absolute left-4 bottom-4 ${cover ? 'right-4 text-white' : 'right-[40%] text-encre'}`}>
         <span className="line-clamp-2 font-rond text-titre2" style={cover ? { textShadow: '0 1px 10px rgba(0,0,0,0.35)' } : undefined}>{folder.name}</span>
         <span className={`block truncate text-legende ${cover ? 'text-white/85' : 'text-encre/65'}`}>{line}</span>
@@ -342,9 +342,9 @@ export function FolderView({ id, onBack, retour = 'Le fil' }: { id: string; onBa
           <div className="relative w-full overflow-hidden" style={{ height: 'calc(var(--sat) + 210px)' }}>
             <FolderCover folder={folder} url={stats.cover} size="lg" />
             {stats.cover && <span className="album-flou absolute inset-x-0 bottom-0 h-[52%]" />}
-            {stats.cover && <span className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-black/30" />}
+            {stats.cover && <span className="absolute inset-0 bg-linear-to-t from-black/75 via-black/15 to-black/30" />}
             <div ref={heroText} className={`absolute bottom-7 left-5 ${stats.cover ? 'right-5 text-white' : 'right-[40%] text-encre'}`}>
-              <h1 className="break-words font-rond text-titre1" style={stats.cover ? { textShadow: '0 2px 16px rgba(0,0,0,0.25)' } : undefined}>{folder.name}</h1>
+              <h1 className="wrap-break-word font-rond text-titre1" style={stats.cover ? { textShadow: '0 2px 16px rgba(0,0,0,0.25)' } : undefined}>{folder.name}</h1>
               <p className={`mt-0.5 text-sous ${stats.cover ? 'text-white/85' : 'text-encre/65'}`}>{contentLine({ ...stats, photos: photos.length, notes: notes.length, subfolders: 0, audios: media.filter(m => m.kind === 'audio').length, videos: media.filter(m => m.kind === 'video').length })}</p>
             </div>
           </div>
@@ -386,7 +386,7 @@ export function FolderView({ id, onBack, retour = 'Le fil' }: { id: string; onBa
             {showNotes && visibleNotes.length > 0 && <Bloc title="Notes">
               <ProgressiveList key={filter + id + 'notes'} items={visibleNotes} size={5}>{(pageNotes) => <div className="cascade space-y-2 px-4">{pageNotes.map(n => {
                 const by = members.find(m => m.id === n.author_id)
-                return <button key={n.id} onClick={() => { tap(); n.kind === 'dessin' ? setDrawingViewer(n) : setSheet({ k:'note', note:n }) }} className="presse ligne-glisse flex w-full items-start gap-3 rounded-[20px] bg-carte p-4 text-left shadow-carte">
+                return <button key={n.id} onClick={() => { tap(); n.kind === 'dessin' ? setDrawingViewer(n) : setSheet({ k:'note', note:n }) }} className="presse ligne-glisse flex w-full items-start gap-3 rounded-groupe bg-carte p-4 text-left shadow-carte">
                   {/* une note dessinée : son dessin seul, posé sur le même papier crème qu'une note écrite */}
                   <span className="vignette flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-[13px] bg-[#FFF5D7] text-[#AD7A13]">{n.kind === 'dessin' && n.image_url ? <DessinSurPapier src={n.image_url} className="h-full w-full" fond="bg-[#FFF5D7]" marge="p-1" /> : <NotebookPen size={20} />}</span>
                   <span className="min-w-0 flex-1"><span className="line-clamp-2 block text-corps font-semibold">{n.title || (n.kind === 'dessin' ? 'Note dessinée' : 'Note sans titre')}</span><span className="mt-1 line-clamp-2 block whitespace-pre-line text-sous text-brume">{n.body}</span><span className="mt-2 flex items-center gap-1.5 text-note text-brume">{by && <Avatar m={by} size={18} />}<span className="truncate">{by?.display_name ?? 'Un proche'} · {ago(n.updated_at)}</span></span></span>
@@ -615,9 +615,9 @@ function NoteSheet({ folder, note, onClose, onSaved }: { folder: Folder; note?: 
       <div className="groupe flex flex-col p-4">
         {modifiable ? (
           <>
-            <input ref={titreChamp} className="bg-transparent font-rond text-titre2 outline-none placeholder:text-pale" placeholder="Titre" aria-label="Titre de la note" maxLength={80} value={title} onChange={(e) => setTitle(e.target.value)} />
+            <input ref={titreChamp} className="bg-transparent font-rond text-titre2 outline-hidden placeholder:text-pale" placeholder="Titre" aria-label="Titre de la note" maxLength={80} value={title} onChange={(e) => setTitle(e.target.value)} />
             <textarea
-              className="mt-2 min-h-[34vh] flex-1 resize-none bg-transparent text-corps leading-[24px] outline-none placeholder:text-pale"
+              className="mt-2 min-h-[34vh] flex-1 resize-none bg-transparent text-corps leading-[24px] outline-hidden placeholder:text-pale"
               placeholder="Liste, idée, recette, adresse…" aria-label="Contenu de la note"
               maxLength={4000}
               value={body}
@@ -627,8 +627,8 @@ function NoteSheet({ folder, note, onClose, onSaved }: { folder: Folder; note?: 
         ) : (
           // la note d'un proche : à lire (on peut en copier le texte), pas à changer
           <>
-            <h2 className="break-words font-rond text-titre2">{note?.title || 'Note sans titre'}</h2>
-            <p className="mt-2 min-h-[34vh] select-text whitespace-pre-wrap break-words text-corps leading-[24px]">{note?.body}</p>
+            <h2 className="wrap-break-word font-rond text-titre2">{note?.title || 'Note sans titre'}</h2>
+            <p className="mt-2 min-h-[34vh] select-text whitespace-pre-wrap wrap-break-word text-corps leading-[24px]">{note?.body}</p>
           </>
         )}
       </div>
@@ -644,7 +644,7 @@ function NoteSheet({ folder, note, onClose, onSaved }: { folder: Folder; note?: 
       {supprimable && (
         <Btn
           kind="gris"
-          className="mt-2 [&>button]:!text-rouge"
+          className="mt-2 [&>button]:text-rouge!"
           onClick={async () => {
             const sienne = note!.author_id === state.me.id
             if (!(await confirmer({ title: 'Supprimer cette note ?', message: (sienne ? 'Elle disparaîtra pour tous les membres.' : `C’est la note de ${by?.display_name ?? 'un proche'} : elle disparaîtra pour tous les membres.`) + apres.replace('le restaurer', 'la restaurer'), confirm: 'Supprimer', destructive: true }))) return
@@ -724,7 +724,7 @@ export function NewFolderSheet({ onClose, onCreated }: { onClose: () => void; on
       <div className="relative w-full overflow-hidden rounded-[22px] shadow-carte" style={{ aspectRatio: String(RATIO_COUVERTURE) }}>
         <button onClick={() => apresClavier(() => input.current?.click())} className="presse absolute inset-0 block text-left" aria-label={cover ? 'Changer la couverture' : 'Ajouter une couverture'}>
           {preview ? <img src={preview} alt="" className="absolute inset-0 h-full w-full object-cover" /> : <FolderCover folder={{ id: name || 'nouveau', name: name || '·' }} url={null} size="md" />}
-          <span className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-black/45 to-transparent" />
+          <span className="absolute inset-x-0 bottom-0 h-1/2 bg-linear-to-t from-black/45 to-transparent" />
         </button>
         <div className="pointer-events-none absolute bottom-3 left-3 right-3 flex flex-wrap gap-2">
           <button onClick={() => apresClavier(() => input.current?.click())} className="presse verre pointer-events-auto flex h-11 items-center gap-1.5 rounded-full px-3.5 text-sous font-semibold text-encre">
@@ -792,7 +792,7 @@ function CoverPicker({ folder, onChoix, onClose }: { folder: Folder; onChoix: (u
   return (
     <Sheet title="Choisir la couverture" onClose={onClose} tall>
       <p className="-mt-1 mb-3 px-1 text-note text-brume">Tu la cadreras juste après.</p>
-      <div className="grid grid-cols-3 gap-[3px] overflow-hidden rounded-[20px]">
+      <div className="grid grid-cols-3 gap-[3px] overflow-hidden rounded-groupe">
         {photos.map((p) => (
           <button
             key={p.id}

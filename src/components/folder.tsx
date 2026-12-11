@@ -14,7 +14,7 @@ export function FolderCover({ folder, url, size = 'md' }: { folder: Pick<Folder,
   }[size]
   return (
     <div className="absolute inset-0 overflow-hidden" style={{ background: gradientOf(folder.id) }} aria-hidden>
-      <span className="absolute -left-[18%] -top-[28%] h-[85%] w-[85%] rounded-full bg-white/45 blur-2xl" />
+      <span className="absolute left-[-18%] top-[-28%] h-[85%] w-[85%] rounded-full bg-white/45 blur-2xl" />
       <img
         src={`./art/${folderArt(folder.name)}.webp`}
         alt=""

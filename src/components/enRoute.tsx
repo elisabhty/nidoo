@@ -107,7 +107,7 @@ export function EnRouteSheet({ onClose }: { onClose: () => void }) {
       </div>
 
       {/* dans combien de temps */}
-      <section className="carte-evt rounded-[20px] bg-carte p-4">
+      <section className="carte-evt rounded-groupe bg-carte p-4">
         <div className="flex items-baseline justify-between gap-3">
           <h3 className="text-corps font-bold">J’arrive dans…</h3>
           {heure && (
@@ -133,7 +133,7 @@ export function EnRouteSheet({ onClose }: { onClose: () => void }) {
       </section>
 
       {/* qui prévenir : tout le monde, au départ */}
-      <section className="carte-evt mt-3 rounded-[20px] bg-carte p-4">
+      <section className="carte-evt mt-3 rounded-groupe bg-carte p-4">
         <div className="flex items-center justify-between gap-3">
           <h3 className="text-corps font-bold">Prévenir <span className="ml-1 text-note font-normal text-brume">({choisis.length}/{proches.length})</span></h3>
           {proches.length > 1 && (
@@ -179,7 +179,7 @@ export function EnRouteSheet({ onClose }: { onClose: () => void }) {
       )}
       <div className="flex items-end gap-2">
         <Avatar m={state.me} size={34} />
-        <p key={messageEnRoute(dans, maintenant)} className="anim-entre min-w-0 flex-1 rounded-[20px] rounded-bl-[6px] break-words bg-teinte-doux px-4 py-3 text-corps text-encre">
+        <p key={messageEnRoute(dans, maintenant)} className="anim-entre min-w-0 flex-1 rounded-groupe rounded-bl-[6px] wrap-break-word bg-teinte-doux px-4 py-3 text-corps text-encre">
           {messageEnRoute(dans, maintenant, detail)}
         </p>
       </div>
@@ -188,7 +188,7 @@ export function EnRouteSheet({ onClose }: { onClose: () => void }) {
           <label htmlFor="detail-trajet" className="text-note font-semibold text-encre">Ton détail (facultatif)</label>
           <textarea id="detail-trajet" value={detail} onChange={(e) => setDetail(e.target.value)} maxLength={MAX_DETAIL_TRAJET} rows={2}
             placeholder="Ex. : J’ai pris le bus."
-            className="mt-1.5 w-full resize-none rounded-xl bg-doux p-3 text-corps text-encre outline-none focus:ring-2 focus:ring-teinte/30" />
+            className="mt-1.5 w-full resize-none rounded-xl bg-doux p-3 text-corps text-encre outline-hidden focus:ring-2 focus:ring-teinte/30" />
           <p className="text-right text-mini text-brume">{detail.length}/{MAX_DETAIL_TRAJET}</p>
         </div>
       )}
@@ -257,7 +257,7 @@ export function BienArriveLigne({ icone }: { icone: (enfant: ReactNode) => React
         {icone(etat === 'envoye' ? <Check key="ok" size={22} strokeWidth={3} className="anim-pop" /> : <CircleCheckBig size={21} strokeWidth={2.3} />)}
         <span className="min-w-0 flex-1">
           <span className="block text-corps font-semibold">Je suis bien arrivé{feminin ? 'e' : ''}</span>
-          <span className={`block break-words text-note ${etat === 'envoye' ? 'font-semibold text-vert-fonce' : etat === 'attente' ? 'font-semibold text-teinte-fonce' : 'text-brume'}`}>
+          <span className={`block wrap-break-word text-note ${etat === 'envoye' ? 'font-semibold text-vert-fonce' : etat === 'attente' ? 'font-semibold text-teinte-fonce' : 'text-brume'}`}>
             {etat === 'envoye' ? `C’est envoyé à ${a} · ${heure}` : etat === 'attente' ? `Envoi à ${a}…` : etat === 'envoi' ? 'J’envoie…' : 'Rassurer mes proches d’un geste'}
           </span>
         </span>
