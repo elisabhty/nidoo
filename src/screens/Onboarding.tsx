@@ -1,3 +1,4 @@
+import { IntroFamille } from './IntroFamille'
 import { Capacitor } from '@capacitor/core'
 import { Camera, Check, ChevronDown, ChevronLeft, ChevronRight, Copy, Heart, House as HouseIcon, Info, KeyRound, LockKeyhole, Mail, MapPin, Share, Sparkles, UsersRound, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
@@ -532,7 +533,7 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
     const widget: Step[] = AVEC_WIDGETS ? ['widget'] : []
     // se présenter en deux temps (Elisa, 9 déc.) : le style et l'âge, l'anniversaire, puis le personnage en grand, qu'une
     // photo peut choisir
-    return rejoint ? ['bonjour', 'code', 'prenom', 'qui', 'anniv', 'figurine', 'connexion'] : ['bonjour', 'moments', 'prenom', 'qui', 'anniv', 'figurine', 'compagnon', 'maison', ...widget, 'connexion']
+    return rejoint ? ['bonjour', 'code', 'prenom', 'qui', 'anniv', 'figurine', 'connexion'] : ['bonjour', ...(Capacitor.isNativePlatform() ? ['moments' as const] : []), 'prenom', 'qui', 'anniv', 'figurine', 'compagnon', 'maison', ...widget, 'connexion']
   }, [onCancel, rejoint])
   const etapes: Step[] = flow.filter((s) => s !== 'bonjour' && s !== 'moments' && s !== 'widget')
   const rang = etapes.indexOf(step) + 1
@@ -699,6 +700,13 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
         return null
     }
   })()
+
+  if (step === 'bonjour' && !Capacitor.isNativePlatform()) {
+    return <IntroFamille
+      creer={() => { tap(); setPath('creer'); aller('prenom') }}
+      rejoindre={() => { tap(); setPath('rejoindre'); aller('code') }}
+    />
+  }
 
   return (
     <div data-feuilles data-fond-clavier={pastel ? undefined : '#5132B4'} className={`ob relative flex h-full flex-col ${pastel ? 'ob-pastel' : ''} ${step === 'bonjour' ? 'ob-bienvenue' : ''}`} style={{ paddingTop: 'var(--sat)' }}>
