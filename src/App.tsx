@@ -1,4 +1,4 @@
-import { CalendarDays, Gift, House as HouseIcon, MapPin, MessageCircleHeart, UsersRound } from 'lucide-react'
+import { CalendarDays, Gift, House as HouseIcon, MapPin, MessageCircleHeart } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { DrawingBanner, useUnseenDrawings } from './components/drawing'
 import { LiveInvites } from './components/planche'
@@ -49,7 +49,8 @@ const TABS: { key: Tab; label: string; icon: typeof HouseIcon }[] = [
   { key: 'envies', label: 'Wishlist', icon: Gift },
   // la carte de la famille, son onglet à elle (Elisa, 30 nov. : « une icône dans la barre de nav pour la localisation »)
   { key: 'carte', label: 'Carte', icon: MapPin },
-  { key: 'famille', label: 'Famille', icon: UsersRound },
+  // « Notre famille » (les proches, les maisons, les réglages) n'est plus un onglet : on l'ouvre en touchant son
+  // avatar, en haut de Maison, marqué d'une clé (Elisa, 11 déc. : 5 onglets, pas 6)
 ]
 /** Les anciens chemins (un widget, un lien) : « moments » et « souvenirs » mènent au fil. */
 const ANCIENS: Record<string, Tab> = { moments: 'fil', souvenirs: 'fil' }
@@ -231,7 +232,7 @@ export default function App() {
           demanderOrganiser(demande)
           navigate('organiser')
         } else if (ANCIENS[chemin]) navigate(ANCIENS[chemin])
-        else if (TABS.some((t) => t.key === chemin)) navigate(chemin as Tab)
+        else if (chemin === 'famille' || TABS.some((t) => t.key === chemin)) navigate(chemin as Tab)
       }),
     [], // eslint-disable-line react-hooks/exhaustive-deps
   )
@@ -282,6 +283,8 @@ export default function App() {
     ? state.moments.filter((m) => !m.hors_fil && m.member_id !== state.me.id && m.created_at > filVu).length +
       state.folderItems.filter((i) => i.author_id !== state.me.id && !i.source_moment_id && i.created_at > filVu).length
     : 0
+  // « Notre famille » s'ouvre depuis Maison : la barre garde Maison allumée, comme une page poussée
+  const courant: Tab = tab === 'famille' ? 'maison' : tab
   const unseen = (state ? state.thoughts.filter((t) => t.to_member === state.me.id && !t.seen_at).length : 0) + drawingsUnseen
 
   return (
@@ -312,7 +315,7 @@ export default function App() {
               {visited.includes('organiser') && <div id="nidoo-tab-organiser" data-tab="organiser" hidden={tab !== 'organiser'} className="h-full"><Organize /></div>}
               {visited.includes('envies') && <div id="nidoo-tab-envies" data-tab="envies" hidden={tab !== 'envies'} className="h-full"><Wishlist /></div>}
               {visited.includes('carte') && <div id="nidoo-tab-carte" data-tab="carte" hidden={tab !== 'carte'} className="h-full"><OuEstPage onInviter={() => { demanderInviter(); navigate('famille') }} /></div>}
-              {visited.includes('famille') && <div id="nidoo-tab-famille" data-tab="famille" hidden={tab !== 'famille'} className="h-full"><Family onGuide={() => setGuide(true)} /></div>}
+              {visited.includes('famille') && <div id="nidoo-tab-famille" data-tab="famille" hidden={tab !== 'famille'} className="h-full"><Family onGuide={() => setGuide(true)} onRetour={() => navigate('maison', false)} /></div>}
             </div>
 
             {/* Barre d'onglets flottante en verre */}
@@ -320,10 +323,10 @@ export default function App() {
                 d'en bas (Elisa, 21 novembre : « quand on ajoute une tâche, la barre de nav remonte, redescend ») */}
             <nav className={`ios-tabbar absolute inset-x-5 z-30 flex h-[66px] items-center rounded-full p-1.5 ${keyboard ? 'barre-cachee' : ''}`} style={{ bottom: 'var(--nidoo-nav-bottom)' }} aria-label="Navigation principale">
               <div className="nidoo-nav-marque" aria-hidden="true"><img src="./panda.webp" alt="" width={36} height={36} /> <span>Nidoo</span></div>
-              <span aria-hidden="true" className="ios-tab-selection" style={{width:`calc((100% - 12px) / ${TABS.length})`,transform:`translateX(${TABS.findIndex(t => t.key === tab) * 100}%)`}} />
+              <span aria-hidden="true" className="ios-tab-selection" style={{width:`calc((100% - 12px) / ${TABS.length})`,transform:`translateX(${TABS.findIndex(t => t.key === courant) * 100}%)`}} />
               {TABS.map((t) => {
-                const on = tab === t.key
-                const n = on ? 0 : t.key === 'maison' ? unseen : t.key === 'famille' ? state.requests.length : 0
+                const on = courant === t.key
+                const n = on ? 0 : t.key === 'maison' ? unseen : 0
                 const nouveau = !on && t.key === 'fil' && filNonLus > 0
                 const annonce = n && t.key === 'maison'
                   ? `${n} attention${n === 1 ? '' : 's'} à découvrir`

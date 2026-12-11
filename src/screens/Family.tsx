@@ -1,5 +1,5 @@
 import { ActionModifier, IndiceModifier } from '../components/ActionModifier'
-import { ALargeSmall, Baby, Bell, Cake, House as HouseIcon, PawPrint, Sparkles, Check, ChevronRight, CircleHelp, Glasses, Clock, Copy, Heart, HeartPulse, Info, LayoutGrid, LocateFixed, LogOut, Mail, MessageCircle, Phone, Plus, RefreshCw, Share, ShieldCheck, Smartphone, Timer, Trash2, UserCog, UserRound, UserRoundPlus, Volume2, VolumeX } from 'lucide-react'
+import { ALargeSmall, Baby, Bell, Cake, House as HouseIcon, PawPrint, Sparkles, Check, ChevronLeft, ChevronRight, CircleHelp, Glasses, Clock, Copy, Heart, HeartPulse, Info, LayoutGrid, LocateFixed, LogOut, Mail, MessageCircle, Phone, Plus, RefreshCw, Share, ShieldCheck, Smartphone, Timer, Trash2, UserCog, UserRound, UserRoundPlus, Volume2, VolumeX } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import House from '../components/House'
 import { DrawingsSheet } from '../components/drawing'
@@ -51,7 +51,7 @@ const STYLE_MAISON = Object.fromEntries(HOUSES.map((h) => [h.key, h.label])) as 
 const texteRecherche = (v: string) => v.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim()
 
 /** Taille des widgets iOS : petit 158 × 158, moyen 338 × 158, grand 338 × 354. */
-export default function Family({ onGuide }: { onGuide: () => void }) {
+export default function Family({ onGuide, onRetour }: { onGuide: () => void; onRetour: () => void }) {
   const { state, run, api, circles, open, requests } = useHome()
   const { family, me, members } = state
   const [sheet, setSheet] = useState<Open>(null)
@@ -189,7 +189,16 @@ export default function Family({ onGuide }: { onGuide: () => void }) {
 
   return (
     <>
-      <Screen principal title="Notre famille">
+      <Screen
+        principal
+        title="Notre famille"
+        leading={
+          <button onClick={() => { tap(); onRetour() }} className="presse verre flex h-11 items-center gap-0.5 rounded-full pl-1.5 pr-3.5 text-appel font-semibold" aria-label="Retour : Maison">
+            <ChevronLeft size={22} strokeWidth={2.4} className="shrink-0" />
+            Maison
+          </button>
+        }
+      >
         <div className="mx-4 mb-4"><Segments value={section} onChange={setSection} options={[{key:'proches',label:'Mes proches'},{key:'maison',label:'Mes maisons'},{key:'reglages',label:'Réglages'}]} /></div>
         {admin && state.requests.length > 0 && (
           <div className="mx-4 mb-3">
