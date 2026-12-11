@@ -1,4 +1,4 @@
-import { IntroFamille } from './IntroFamille'
+import { IntroFamille, PremiersPas } from './IntroFamille'
 import { Capacitor } from '@capacitor/core'
 import { Camera, Check, ChevronDown, ChevronLeft, ChevronRight, Copy, Heart, House as HouseIcon, Info, KeyRound, LockKeyhole, Mail, MapPin, Share, Sparkles, UsersRound, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
@@ -30,7 +30,7 @@ import { naissanceProfil, retenirNaissance, retenirProfil } from '../lib/naissan
 
 /* L’accueil vérifie l’invitation avant de demander un profil.
    Depuis Famille, le choix de maison ouvre un parcours plus court. */
-type Step = 'bonjour' | 'moments' | 'prenom' | 'qui' | 'anniv' | 'figurine' | 'choix' | 'code' | 'perso' | 'compagnon' | 'maison' | 'widget' | 'connexion' | 'invite'
+type Step = 'premiersPas' | 'bonjour' | 'moments' | 'prenom' | 'qui' | 'anniv' | 'figurine' | 'choix' | 'code' | 'perso' | 'compagnon' | 'maison' | 'widget' | 'connexion' | 'invite'
 
 const CODE_LEN = 6
 const NAME_MAX = 32
@@ -300,7 +300,7 @@ function SalonCompagnon({ espece, nom }: { espece: string; nom: string }) {
 /** « Votre famille, dès le premier regard » (maquette du widget, 9 déc.) : un écran d'accueil d'iPhone avec un vrai
  *  widget de Nidoo, en petit (« Notre compagnon ») ou en moyen (« Notre maison ») ; « Comment l'ajouter » ouvre la
  *  feuille des widgets de l'appli. */
-const AVEC_WIDGETS = Capacitor.getPlatform() !== 'android'
+const AVEC_WIDGETS = Capacitor.getPlatform() === 'ios'
 function WidgetAccueil({ maison, houseType, espece, nom }: { maison: string; houseType: HouseType; espece: string; nom: string }) {
   const [taille, setTaille] = useState<'petit' | 'moyen'>('moyen')
   const [comment, setComment] = useState(false)
@@ -482,7 +482,7 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
   }, [partage])
   const [busy, setBusy] = useState(false)
   const [submitError, setSubmitError] = useState('')
-  const [created, setCreated] = useState<{ id: string; code: string } | null>(null)
+  const [created, setCreated] = useState<{ id: string; code: string; membre: string } | null>(null)
   const container = useRef<HTMLDivElement>(null)
   useEffect(() => {
     if (!container.current) return
@@ -613,9 +613,10 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
       const id = await api.createFamily({ name: family.trim(), houseType, displayName: name.trim(), avatar, color, compagnon: { species: compagnon, name: nomCompagnon } })
       const cs = await api.circles().catch(() => [])
       success()
-      setCreated({ id, code: cs.find((c) => c.family.id === id)?.family.invite_code ?? '' })
+      const cercle = cs.find(c => c.family.id === id)
+      setCreated({ id, code: cercle?.family.invite_code ?? '', membre: cercle?.me.id ?? '' })
       setRetour(false)
-      setStep('invite')
+      setStep(!onCancel && !Capacitor.isNativePlatform() && cercle?.me.id ? 'premiersPas' : 'invite')
     } catch {
       setSubmitError(T.create.create_error)
     }
@@ -700,6 +701,10 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
         return null
     }
   })()
+
+  if (step === 'premiersPas' && created) {
+    return <PremiersPas maison={created} type={houseType} prenom={prenom} terminer={() => setStep('invite')} />
+  }
 
   if (step === 'bonjour' && !Capacitor.isNativePlatform()) {
     return <IntroFamille
@@ -1156,7 +1161,7 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
               <h1 className="ob-titre mx-auto mt-5 max-w-[340px] outline-hidden">
                 Ta maison est <span className="ob-mot">prête</span> !
               </h1>
-              <p className="ob-sous mx-auto mt-2 max-w-[300px]">{T.invite.description}</p>
+              <p className="ob-sous mx-auto mt-2 max-w-[300px]">{Capacitor.isNativePlatform() || onCancel ? T.invite.description : 'Ta maison prendra vie à chaque arrivée. Partage le lien par WhatsApp ou SMS, ou donne-leur ton code.'}</p>
               {created.code && (
                 <>
                   <button
