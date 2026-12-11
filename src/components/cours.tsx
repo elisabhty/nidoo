@@ -174,17 +174,18 @@ export function CartesCoursAVenir({ onVoir }: { onVoir: (memberId: string) => vo
                   <span className={`mt-0.5 block text-note ${auj ? 'font-semibold text-peche-fonce' : 'text-brume'}`}>
                     {[quandJour(j.jour), r.debut && r.fin ? `${heureDite(r.debut)} – ${heureDite(r.fin)}` : '', r.cantine ? 'Cantine' : ''].filter(Boolean).join(' · ')}
                   </span>
-                  <span className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                  {/* les cours phares, l'annulé, le cartable : des mots de couleur, plus des pastilles (Elisa, 11 déc.) */}
+                  <span className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5">
                     {r.phares.map((c) => {
                       const a = apparence(c.titre)
                       return (
-                        <span key={c.cle} className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-note font-semibold" style={{ background: COULEURS[a.couleur].fond, color: COULEURS[a.couleur].texte }}>
+                        <span key={c.cle} className="inline-flex items-center gap-1 text-note font-semibold" style={{ color: COULEURS[a.couleur].texte }}>
                           <span aria-hidden="true">{a.emoji}</span> {c.titre}
                         </span>
                       )
                     })}
                     {r.annules.length > 0 && (
-                      <span className="inline-flex items-center rounded-full bg-peche-doux px-2.5 py-0.5 text-note font-semibold text-peche-fonce">
+                      <span className="inline-flex items-center text-note font-semibold text-peche-fonce">
                         {r.annules.length === 1 ? `${r.annules[0].titre} : ${(r.annules[0].motif ?? 'annulé').toLowerCase()}` : `${r.annules.length} cours annulés`}
                       </span>
                     )}
@@ -216,7 +217,7 @@ export function CartesCoursAVenir({ onVoir }: { onVoir: (memberId: string) => vo
                         <span className="w-[44px] shrink-0 text-right text-note tabular-nums text-brume">{heureDite(c.debut)}</span>
                         <Pastille titre={c.titre} taille={26} annule={c.annule} />
                         <span className={`min-w-0 flex-1 wrap-break-word ${c.annule ? 'line-through' : ''}`}>{c.titre}</span>
-                        {c.annule && <span className="shrink-0 rounded-full bg-peche-doux px-2 py-0.5 text-mini font-semibold text-peche-fonce">{c.motif ?? 'Annulé'}</span>}
+                        {c.annule && <span className="shrink-0 text-note font-semibold text-peche-fonce">{c.motif ?? 'Annulé'}</span>}
                       </li>
                     ))}
                   </ul>
@@ -493,7 +494,7 @@ export function VueCours({ enfant0, onAjouter, onEnfant }: { enfant0?: string | 
                 Semaine {lettre} <span className="font-normal opacity-80">· inverser</span>
               </button>
             ) : (
-              <span className="flex min-h-8 items-center rounded-full bg-teinte-doux px-3 text-note font-semibold text-teinte-fonce">Semaine {lettre}</span>
+              <span className="flex min-h-8 items-center text-note font-semibold text-teinte-fonce">Semaine {lettre}</span>
             ))}
             {!donnees.zone && (
               // tant qu'elle n'est pas choisie, la zone se demande : sans elle, pas de vacances dans l'emploi du temps
@@ -656,8 +657,8 @@ function ListeDuJour({ creneaux, date, maintenant, cascade, vacances, prenom, es
                     )}
                     {/* la durée, discrète, à côté de la salle : on voit le rythme de la journée (3 h de classe, 1 h 30 de garderie) */}
                     {(c.salle || !c.annule) && <span>{[c.salle, c.annule ? '' : dureeDite(c.debut, c.fin)].filter(Boolean).join(' · ')}</span>}
-                    {c.cours && c.cours.semaine !== 'toutes' && <span className="rounded-full bg-white/70 px-1.5 font-semibold text-encre">Sem. {c.cours.semaine}</span>}
-                    {c.annule && <span className="rounded-full bg-peche-doux px-2 py-0.5 font-semibold text-peche-fonce">{c.motif ?? 'Annulé'}</span>}
+                    {c.cours && c.cours.semaine !== 'toutes' && <span className="font-semibold text-encre">Sem. {c.cours.semaine}</span>}
+                    {c.annule && <span className="font-semibold text-peche-fonce">{c.motif ?? 'Annulé'}</span>}
                   </p>
                 </div>
                 {/* la carte s'ouvre : sa fiche (modifier, retirer, ce qu'il faut dans le sac) */}

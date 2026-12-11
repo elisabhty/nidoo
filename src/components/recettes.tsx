@@ -1558,8 +1558,11 @@ export function useConvives() {
 /** Une recette : pour combien de personnes (la famille d'office, modifiable), et tout ce qu'il faut acheter,
  *  aux bonnes quantités, dans les formats du magasin. Ce qu'on a sûrement (sel, huile, un peu de beurre) est à part. */
 const calme = () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
-/** Une pastille d'information de la fiche (le temps, la difficulté, le four, le repos) : grise, sans liseré. */
-const INFO = 'flex items-center gap-1 rounded-full bg-neutre px-2.5 py-1 text-mini font-semibold text-encre'
+/** Une information de la fiche (le temps, la difficulté, le four, le repos) : un mot gris et son icône, plus une
+ *  pastille (Elisa, 11 déc. : « ça fait trop »). */
+const INFO = 'flex items-center gap-1 text-note font-semibold text-brume'
+/** L'écart entre deux mots de la fiche (gap-x-3.5) : le calcul des deux lignes le connaît */
+const ECART_FICHE = 14
 
 /** Les pastilles sous le titre d'une recette : le temps, la difficulté, le four, le repos (`devant`), puis ses régimes
  *  et ses objectifs — les filtres qu'on a choisis d'abord, cerclés de violet comme dans la liste. Deux lignes au
@@ -1585,7 +1588,7 @@ function PastillesFiche({ devant, pastilles }: { devant: ReactNode[]; pastilles:
     const ls = Array.from(r.children, (c) => c.getBoundingClientRect().width)
     const nd = ls.length - total - 1
     if (nd < 0) return
-    const k = pastillesRepliees({ largeur, ecart: 6, devant: ls.slice(0, nd), pastilles: ls.slice(nd, nd + total), toujours, bouton: ls[ls.length - 1] })
+    const k = pastillesRepliees({ largeur, ecart: ECART_FICHE, devant: ls.slice(0, nd), pastilles: ls.slice(nd, nd + total), toujours, bouton: ls[ls.length - 1] })
     setN((v) => (v === k ? v : k))
   }
   useLayoutEffect(mesurer, [signature]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -1630,7 +1633,8 @@ function PastillesFiche({ devant, pastilles }: { devant: ReactNode[]; pastilles:
   }, [ouvert])
   const repliable = n < total
   const pastille = (x: { key: string; label: string; emoji: string; choisi: boolean }, arrive = false) => (
-    <span key={x.key} className={`flex items-center gap-1 rounded-full bg-carte px-2.5 py-1 text-mini font-semibold ${x.choisi ? 'text-teinte-fonce shadow-[inset_0_0_0_1.5px_#6840CC]' : 'text-encre shadow-[0_0_0_1px_rgba(80,50,130,0.08)]'} ${arrive ? 'anim-fondu' : ''}`}>
+    // ses régimes et objectifs : un émoji et un mot ; ceux de tes filtres en violet
+    <span key={x.key} className={`flex items-center gap-1 text-note font-semibold ${x.choisi ? 'text-teinte-fonce' : 'text-encre/80'} ${arrive ? 'anim-fondu' : ''}`}>
       <span aria-hidden="true">{x.emoji}</span>
       {x.label}
       {x.choisi && <span className="sr-only"> (dans tes filtres)</span>}
@@ -1644,7 +1648,7 @@ function PastillesFiche({ devant, pastilles }: { devant: ReactNode[]; pastilles:
       tabIndex={pourLaRegle ? -1 : undefined}
       data-haptique="non"
       // (la zone qu'on touche dépasse la pastille : 44 px de haut)
-      className="presse relative flex items-center gap-0.5 rounded-full py-1 pl-1.5 pr-1 text-mini font-bold text-teinte-fonce before:absolute before:-inset-x-1.5 before:-inset-y-2.5 before:content-['']"
+      className="presse relative flex items-center gap-0.5 py-0.5 text-note font-bold text-teinte-fonce before:absolute before:-inset-x-1.5 before:-inset-y-2.5 before:content-['']"
     >
       {libelle}
       <ChevronDown size={13} strokeWidth={2.8} className={`transition-transform duration-200 ${libelle === 'Voir moins' ? 'rotate-180' : ''}`} aria-hidden="true" />
@@ -1653,14 +1657,14 @@ function PastillesFiche({ devant, pastilles }: { devant: ReactNode[]; pastilles:
   if (!devant.length && !total) return null
   return (
     <div className="relative mt-3">
-      <div ref={regle} aria-hidden="true" className="pointer-events-none invisible absolute inset-x-0 top-0 flex h-0 flex-wrap gap-1.5 overflow-hidden">
+      <div ref={regle} aria-hidden="true" className="pointer-events-none invisible absolute inset-x-0 top-0 flex h-0 flex-wrap gap-x-3.5 overflow-hidden">
         {devant}
         {pastilles.map((x) => pastille(x))}
         {bouton('Voir plus', true)}
       </div>
       {/* (un peu de marge autour : le liseré des pastilles n'est pas rogné pendant que la fiche s'allonge) */}
       <div ref={boite} className="-m-0.5 p-0.5">
-        <div className="flex flex-wrap gap-1.5">
+        <div className="flex flex-wrap gap-x-3.5 gap-y-1">
           {devant}
           {pastilles.map((x, i) => (ouvert || i < n ? pastille(x, ouvert && i >= n) : null))}
           {repliable && bouton(ouvert ? 'Voir moins' : 'Voir plus')}
@@ -1918,16 +1922,17 @@ export function RecetteSheet({ recette: donnee, onClose, onAjouter, onAjouterUn,
       </div>
       {/* une recette de la famille : d'où elle vient, et de quoi la corriger (ou la retirer) */}
       {ligneAjoutee && (
-        <div className="mt-2 flex flex-wrap items-center gap-1.5">
-          <span className="inline-flex min-h-8 items-center gap-1 rounded-full bg-teinte-doux px-2.5 text-note font-bold text-teinte-fonce">
+        // « Ajoutée par Léa · Marmiton ↗ · Modifier » : une ligne de mots, plus trois pastilles (Elisa, 11 déc.)
+        <div className="mt-2 flex flex-wrap items-center gap-x-3.5">
+          <span className="inline-flex min-h-8 items-center gap-1 text-note font-semibold text-brume">
             <Users size={13} strokeWidth={2.6} aria-hidden="true" /> Ajoutée par {state.members.find((m) => m.id === ligneAjoutee.added_by)?.display_name ?? 'nous'}
           </span>
           {ligneAjoutee.lien && (
-            <a href={ligneAjoutee.lien} target="_blank" rel="noopener noreferrer" className="presse inline-flex min-h-8 items-center gap-1 rounded-full bg-carte px-2.5 text-note font-bold text-encre shadow-[inset_0_0_0_1px_rgba(60,56,82,0.12)]">
+            <a href={ligneAjoutee.lien} target="_blank" rel="noopener noreferrer" className="presse inline-flex min-h-8 items-center gap-1 text-note font-bold text-teinte-fonce">
               {nomDuSite(ligneAjoutee.recette.site || new URL(ligneAjoutee.lien).hostname)} <ExternalLink size={12} strokeWidth={2.6} aria-hidden="true" />
             </a>
           )}
-          <button type="button" onClick={() => (tap(), setModifier(true))} className="presse inline-flex min-h-8 items-center gap-1 rounded-full bg-carte px-2.5 text-note font-bold text-encre shadow-[inset_0_0_0_1px_rgba(60,56,82,0.12)]">
+          <button type="button" onClick={() => (tap(), setModifier(true))} className="presse inline-flex min-h-8 items-center gap-1 text-note font-bold text-teinte-fonce">
             <Pencil size={12} strokeWidth={2.6} aria-hidden="true" /> Modifier
           </button>
         </div>
@@ -2581,7 +2586,7 @@ export function RecettesPage({ onClose, onChoisir, occasion: occasionDepart, ret
         <button type="button" onClick={() => voirOccasion(proche.key)} className="presse anim-entre mt-4 flex w-full items-center gap-3 rounded-groupe bg-[#FFF5EF] p-3 pr-3.5 text-left">
           <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-[16px] bg-carte text-[34px]" aria-hidden="true">{proche.emoji}</span>
           <span className="min-w-0 flex-1">
-            <span className="inline-flex rounded-full bg-[#FFE2D1] px-2.5 py-[3px] text-mini font-bold text-peche-fonce">{proche.dans === 0 ? 'C’est aujourd’hui' : `${dansTexte(proche.dans).charAt(0).toUpperCase()}${dansTexte(proche.dans).slice(1)}`}</span>
+            <span className="block text-note font-bold text-peche-fonce">{proche.dans === 0 ? 'C’est aujourd’hui' : `${dansTexte(proche.dans).charAt(0).toUpperCase()}${dansTexte(proche.dans).slice(1)}`}</span>
             <span className="mt-1 block text-corps font-bold text-encre">{preparons(proche)}</span>
             <span className="block text-note text-encre/65">{recettesDe(proche.key).length} recettes pour {proche.key === 'noel' || proche.key === 'nouvelan' ? 'les fêtes' : 'l’occasion'}</span>
           </span>

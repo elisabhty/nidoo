@@ -621,7 +621,7 @@ function PetView({ pet, onShop }: { pet: Pet; onShop: (shop: Shop, achat?: Achat
 
       <div className="mt-5 flex flex-wrap items-center gap-2 px-1">
         <h2 className="min-w-0 flex-1 font-rond text-titre3">Sa croissance</h2>
-        <span className="shrink-0 rounded-full bg-teinte-doux px-3 py-1 text-legende font-semibold text-teinte-fonce">{stage.label}</span>
+        <span className="shrink-0 text-note font-semibold text-teinte-fonce">{stage.label}</span>
       </div>
       <div className="mt-2 px-1">
         <div className="flex flex-wrap items-baseline justify-between gap-x-2 text-note text-brume">

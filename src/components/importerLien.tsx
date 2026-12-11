@@ -257,13 +257,7 @@ export function ImporterLienSheet({
             <p className="text-sous text-brume">
               {pour === 'courses' ? 'Une recette ou une vidéo de cuisine : je trouve les ingrédients. Un produit : il part dans ta wishlist.' : 'Un produit : son nom, son prix et sa photo. Une recette : ses ingrédients pour les courses.'}
             </p>
-            <div className="mt-3 flex flex-wrap gap-1.5" aria-label="Ça marche avec">
-              {['TikTok', 'Instagram', 'YouTube', 'Sites de recettes', 'Boutiques'].map((s) => (
-                <span key={s} className="rounded-full bg-neutre px-2.5 py-1 text-note font-semibold text-encre/80">
-                  {s}
-                </span>
-              ))}
-            </div>
+            <p className="mt-2 text-note font-semibold text-encre/80">Ça marche avec TikTok, Instagram, YouTube, les sites de recettes et les boutiques.</p>
           </div>
         )}
 

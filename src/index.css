@@ -1673,16 +1673,15 @@ html.kb-visible .editeur-legende.au-clavier { padding-bottom: 10px !important; }
   align-items: center;
   gap: 2px;
   min-height: 22px;
-  padding-inline: 5px;
-  border-radius: 12px;
-  background: rgba(255, 255, 255, .82);
+  /* « +2 ⭐ » posé sur la carte, sans pastille blanche (Elisa, 11 déc. : « ça fait trop ») */
+  padding-inline: 2px;
   font-size: var(--t-legende);
   font-weight: 800;
 }
 .maison-en-bref { display: grid; gap: 19px; }
 /* un défi fait : il s'efface un peu, la coche verte dit « c'est fait » */
 .maison-defi-fait { opacity: .72; }
-.maison-defi-fait .maison-defi-etat { color: var(--color-vert-fonce); background: var(--color-vert-doux); }
+.maison-defi-fait .maison-defi-etat { color: var(--color-vert-fonce); }
 /* les défis tous faits : une ligne, et les trois en petit */
 .maison-defis-faits {
   display: flex;
@@ -1733,19 +1732,19 @@ html.grand-texte .maison-lieux-4 { grid-template-columns: repeat(2, minmax(0, 1f
 .maison-lieu-nom { max-width: 100%; line-height: 1.2; }
 .maison-lieu-etat {
   max-width: 100%;
-  padding: 3px 5px;
-  border-radius: 12px;
+  padding: 1px 2px;
   font-size: var(--t-legende);
   font-weight: 750;
   line-height: 1.2;
   overflow-wrap: anywhere;
   text-wrap: balance;
 }
-/* ce qui est seulement possible reste neutre ; le violet est pour ce qui t'attend (2 déc. : moins de violet) */
-.maison-lieu-disponible { background: #fff; color: rgba(29, 26, 43, 0.78); box-shadow: 0 0 0 1px rgba(80, 50, 130, 0.07); }
-.maison-lieu-a-toi { background: var(--color-teinte-doux); color: var(--color-teinte-fonce); }
-.maison-lieu-a-faire { background: var(--color-peche-doux); color: var(--color-peche-fonce); }
-.maison-lieu-termine { background: var(--color-vert-doux); color: var(--color-vert-fonce); }
+/* ce qui est seulement possible reste neutre ; le violet est pour ce qui t'attend (2 déc. : moins de violet) ; des mots
+   de couleur sous l'image, plus des pastilles (Elisa, 11 déc. : « ça fait trop ») */
+.maison-lieu-disponible { color: var(--color-brume); }
+.maison-lieu-a-toi { color: var(--color-teinte-fonce); }
+.maison-lieu-a-faire { color: var(--color-peche-fonce); }
+.maison-lieu-termine { color: var(--color-vert-fonce); }
 @media (max-width: 360px) {
   .maison-lieux-4 .maison-lieu { padding-inline: 1px; }
   .maison-lieu-etat { padding-inline: 4px; }

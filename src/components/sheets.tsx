@@ -421,13 +421,13 @@ export function ComposeSheet({ onClose, challenge, startWith = 'photo', souvenir
       {challenge && !preview && (
         <div className="relative overflow-hidden rounded-[26px] bg-linear-to-br from-[#F6F2FF] via-[#EFE9FF] to-[#E7DEFF] px-5 pb-5 pt-4 text-center">
           <div className="flex items-center justify-between">
-            <span className="rounded-full bg-white/75 px-2.5 py-1 text-note font-bold uppercase tracking-[0.04em] text-teinte-fonce">Défi du jour</span>
+            <span className="text-note font-bold uppercase tracking-[0.04em] text-teinte-fonce">Défi du jour</span>
             {dejaFait ? (
-              <span className="flex items-center gap-1 rounded-full bg-teinte px-2.5 py-1 text-note font-bold text-white">
+              <span className="flex items-center gap-1 text-note font-bold text-teinte-fonce">
                 <Check size={14} strokeWidth={3} /> Relevé
               </span>
             ) : (
-              <span className="flex items-center gap-1 rounded-full bg-white/75 py-1 pl-2.5 pr-2 text-note font-bold text-teinte-fonce">
+              <span className="flex items-center gap-1 text-note font-bold text-teinte-fonce">
                 +3 <Art name="picto-etoile" size={15} />
               </span>
             )}
@@ -1523,7 +1523,8 @@ function ActionEvt({ icone: I, label, onClick }: { icone: typeof CalendarPlus; l
 export function BadgeCompteARebours({ at, reference }: { at: Date; reference?: Date }) {
   const label = libelleCompteAReboursAnniversaire(at, reference)
   if (!label) return null
-  return <span className={`inline-flex w-fit items-center rounded-full px-2.5 py-0.5 text-note font-semibold ${label.startsWith('Aujourd’hui') ? 'bg-teinte text-white' : 'bg-teinte-doux text-teinte-fonce'}`}>{label}</span>
+  // du texte violet, plus une pastille (Elisa, 11 déc.)
+  return <span className="block w-fit text-note font-semibold text-teinte-fonce">{label}</span>
 }
 
 export function EventDetailSheet({ event, at: choisie, onClose }: { event: FamEvent; at?: Date; onClose: () => void }) {
@@ -1669,10 +1670,11 @@ export function EventDetailSheet({ event, at: choisie, onClose }: { event: FamEv
       <div className="fiche-rendez-vous">
         <div className="min-w-0 flex-1">
           {(soon || repeteDe(ev)) && (
-            <div className="mb-1.5 flex flex-wrap gap-1.5 text-legende font-bold">
-              {soon && (birthday && diff >= 0 ? <BadgeCompteARebours at={at} reference={d0} /> : <span className="rounded-full bg-white/80 px-2.5 py-1 text-teinte-fonce">{soon}</span>)}
+            // « Demain · Chaque année » : une ligne de texte au-dessus du titre, plus deux pastilles
+            <div className="mb-1 flex flex-wrap items-center gap-x-2.5 text-note font-semibold">
+              {soon && (birthday && diff >= 0 ? <BadgeCompteARebours at={at} reference={d0} /> : <span className="text-teinte-fonce">{soon}</span>)}
               {repeteDe(ev) && (
-                <span className="flex items-center gap-1 rounded-full bg-white/60 px-2.5 py-1 text-brume">
+                <span className="flex items-center gap-1 text-brume">
                   <Repeat size={12} strokeWidth={2.6} aria-hidden="true" /> {repeteDe(ev) === 'annee' ? 'Chaque année' : rythme(ev, at)}
                 </span>
               )}

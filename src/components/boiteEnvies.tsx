@@ -237,9 +237,9 @@ function CarteLieu({ lieu: x, index: i, setListe, recharger }: { lieu: EnvieLieu
           <p className={`line-clamp-2 wrap-break-word text-sous font-semibold leading-snug ${x.fait_at ? 'text-brume' : ''}`}>{x.titre}</p>
           {x.adresse && <p className="mt-0.5 flex items-start gap-1 text-legende text-brume"><MapPin size={13} className="mt-[3px] shrink-0" aria-hidden="true" /><span className="line-clamp-2">{x.adresse}</span></p>}
           {(envies.length >= 2 || v) && (
-            <p className="mt-1 flex flex-wrap gap-1.5">
-              {envies.length >= 2 && !x.fait_at && <span className="rounded-full bg-[#FFE6DC] px-2 py-0.5 text-note font-bold text-[#A4431E]">🔥 {envies.length === 2 ? 'À deux' : `À ${envies.length}`}</span>}
-              {v && <span className="rounded-full px-2 py-0.5 text-note font-bold" style={{ background: v.fond, color: v.encre }}>{v.emoji} {v.label}</span>}
+            <p className="mt-0.5 flex flex-wrap gap-x-3">
+              {envies.length >= 2 && !x.fait_at && <span className="text-note font-bold text-[#A4431E]">🔥 {envies.length === 2 ? 'À deux' : `À ${envies.length}`}</span>}
+              {v && <span className="text-note font-bold" style={{ color: v.encre }}>{v.emoji} {v.label}</span>}
             </p>
           )}
           {x.avis ? <p className="mt-0.5 line-clamp-2 text-legende italic text-brume">« {x.avis} »</p> : x.note ? <p className="mt-0.5 line-clamp-2 text-legende italic text-brume">« {x.note} »</p> : null}
@@ -257,27 +257,29 @@ function CarteLieu({ lieu: x, index: i, setListe, recharger }: { lieu: EnvieLieu
           )}
         </div>
       </div>
-      <div className="mt-2.5 flex flex-wrap items-center gap-2">
+      {/* un seul bouton plein (« Y aller ») ; les autres en mots, plus une rangée de pastilles (Elisa, 11 déc. : « ça fait
+          trop ») */}
+      <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
         {!x.fait_at && (
           <>
             <button type="button" onClick={() => void ouvrirLieu(ouEst(x))} className="presse flex min-h-9 items-center gap-1.5 rounded-full bg-teinte px-3 text-note font-bold text-white">
               <Navigation size={14} strokeWidth={2.6} aria-hidden="true" /> Y aller
             </button>
-            <button type="button" onClick={() => { tap(); setPlanifier(true) }} className="presse flex min-h-9 items-center gap-1.5 rounded-full bg-teinte-doux px-3 text-note font-bold text-teinte-fonce">
+            <button type="button" onClick={() => { tap(); setPlanifier(true) }} className="presse flex min-h-11 items-center gap-1.5 text-note font-bold text-teinte-fonce">
               <CalendarPlus size={14} strokeWidth={2.4} aria-hidden="true" /> Planifier
             </button>
           </>
         )}
         {lien && (
-          <a href={lien} target="_blank" rel="noopener noreferrer" aria-label={estVideo(lien) ? 'Voir la vidéo' : 'Voir le lien'} className="presse flex h-9 min-w-9 items-center justify-center gap-1 rounded-full bg-doux px-2.5 text-note font-bold text-encre">
+          <a href={lien} target="_blank" rel="noopener noreferrer" aria-label={estVideo(lien) ? 'Voir la vidéo' : 'Voir le lien'} className="presse flex min-h-11 min-w-9 items-center justify-center gap-1 text-note font-bold text-teinte-fonce">
             {estVideo(lien) ? <Play size={14} strokeWidth={2.6} fill="currentColor" aria-hidden="true" /> : <Link size={14} aria-hidden="true" />}
             {x.fait_at && (estVideo(lien) ? 'La vidéo' : 'Le lien')}
           </a>
         )}
         {x.fait_at ? (
-          <button type="button" onClick={() => void remettre()} className="presse ml-auto flex min-h-9 items-center rounded-full bg-remplissage px-3 text-note font-bold text-encre">Remettre</button>
+          <button type="button" onClick={() => void remettre()} className="presse ml-auto flex min-h-11 items-center text-note font-bold text-brume">Remettre</button>
         ) : (
-          <button type="button" onClick={() => { tap(); setVerdict(true) }} className="presse ml-auto flex min-h-9 items-center gap-1 rounded-full bg-vert-doux px-3 text-note font-bold text-vert-fonce">
+          <button type="button" onClick={() => { tap(); setVerdict(true) }} className="presse ml-auto flex min-h-11 items-center gap-1 text-note font-bold text-vert-fonce">
             <Check size={15} strokeWidth={3} aria-hidden="true" /> {fait}
           </button>
         )}

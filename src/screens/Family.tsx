@@ -650,14 +650,13 @@ function InfosMembre({ membre, fiche = false }: { membre: Member; fiche?: boolea
   const humeur = isToday(membre.mood_at) ? moodOf(membre.mood) : null
   if (!fiche && membre.user_id && membre.role !== 'responsable' && !humeur) return null
   return (
-    <span className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-note leading-snug text-brume">
-      {/* des pastilles d'information, pas des alertes (Elisa, 3 déc.) : gris neutre pour un petit sans téléphone, lilas
-          pour le responsable ; l'orange reste aux avertissements */}
-      {!membre.user_id && <span className="rounded-full bg-neutre px-2 py-px text-legende font-semibold text-brume">{AGES[lookOf(membre.avatar, membre.id).a]} · sans téléphone</span>}
-      {membre.role === 'responsable' && membre.user_id && <span className="inline-flex items-center gap-1 rounded-full bg-teinte-doux py-px pl-1.5 pr-2 text-legende font-bold text-teinte-fonce"><ShieldCheck size={13} aria-hidden="true" /> Responsable</span>}
-      {humeur ? (
-        <span className="min-w-0 wrap-break-word">{humeur.label}{membre.mood_note ? ` · ${membre.mood_note}` : ''}</span>
-      ) : fiche && <span className="min-w-0 wrap-break-word">Pas d’humeur partagée aujourd’hui</span>}
+    // une seule ligne de texte, plus de pastilles (Elisa, 11 déc. : « deux badges, ça fait trop ») : « Responsable » en
+    // violet avec son bouclier, « Enfant · sans téléphone » en gris, puis l'humeur
+    <span className="mt-0.5 block text-note leading-snug text-brume wrap-break-word">
+      {membre.role === 'responsable' && membre.user_id && <span className="font-semibold text-teinte-fonce"><ShieldCheck size={13} className="-mt-0.5 mr-0.5 inline align-middle" aria-hidden="true" />Responsable</span>}
+      {!membre.user_id && <span>{AGES[lookOf(membre.avatar, membre.id).a]} · sans téléphone</span>}
+      {(humeur || fiche) && (membre.role === 'responsable' && membre.user_id || !membre.user_id) && ' · '}
+      {humeur ? `${humeur.label}${membre.mood_note ? ` · ${membre.mood_note}` : ''}` : fiche && 'Pas d’humeur partagée aujourd’hui'}
     </span>
   )
 }
