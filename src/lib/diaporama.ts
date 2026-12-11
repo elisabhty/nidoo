@@ -225,35 +225,63 @@ function dessinerTitre(ctx: Ctx, d: Diaporama, t: number, r: Ressources, alpha: 
   ctx.fillStyle = '#FFFFFF'
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
-  const taille = Math.round(m * 0.1)
-  ctx.font = `800 ${taille}px ${POLICE}`
+  // la taille suit la longueur du titre : il tient toujours dans le cadre (sur 3 lignes au plus)
+  const { taille, lignes } = ajuster(ctx, d.titre.trim(), W * 0.82, Math.round(m * 0.1), Math.round(m * 0.05), 3)
   ctx.shadowColor = 'rgba(20,10,60,0.35)'
   ctx.shadowBlur = m * 0.03
-  const lignes = couper(ctx, d.titre.trim(), W * 0.82).slice(0, 3)
-  const y0 = H / 2 + m * 0.06 + (1 - tp) * m * 0.03
-  lignes.forEach((l, n) => ctx.fillText(l, W / 2, y0 + (n - (lignes.length - 1) / 2) * taille * 1.12))
+  // les lignes descendent sous le panda (centrées autour de lui, un titre de 3 lignes le recouvrait)
+  const y1 = Math.max(H / 2 + m * 0.06 - ((lignes.length - 1) / 2) * taille * 1.12, H / 2 - m * 0.04 + taille * 0.6) + (1 - tp) * m * 0.03
+  const y0 = y1 + ((lignes.length - 1) / 2) * taille * 1.12
+  lignes.forEach((l, n) => ctx.fillText(l, W / 2, y1 + n * taille * 1.12))
   ctx.font = `700 ${Math.round(m * 0.038)}px ${POLICE}`
   ctx.globalAlpha = alpha * sortie((t - 0.9) / 0.6) * 0.9
   ctx.fillText('Nidoo · un diaporama de la famille', W / 2, y0 + (lignes.length / 2) * taille * 1.12 + m * 0.06)
   ctx.restore()
 }
 
-/** Les lignes d'un texte qui tiennent dans `largeur`. */
+/** Les lignes d'un texte qui tiennent dans `largeur`. Un mot plus long que la ligne (« Zlozkiziezkekzkzkkz ») est
+ *  coupé là où il déborde : rien ne sort jamais du cadre. */
 export function couper(ctx: Ctx, texte: string, largeur: number): string[] {
   const lignes: string[] = []
   for (const para of texte.split('\n')) {
     let l = ''
-    for (const mot of para.split(/\s+/).filter(Boolean)) {
-      const essai = l ? `${l} ${mot}` : mot
-      if (ctx.measureText(essai).width <= largeur || !l) l = essai
-      else {
-        lignes.push(l)
-        l = mot
+    for (const brut of para.split(/\s+/).filter(Boolean)) {
+      // le mot trop long : en morceaux qui tiennent chacun sur une ligne
+      const morceaux: string[] = []
+      let m = ''
+      for (const c of Array.from(brut)) {
+        if (m && ctx.measureText(m + c).width > largeur) {
+          morceaux.push(m)
+          m = c
+        } else m += c
+      }
+      if (m) morceaux.push(m)
+      for (const mot of morceaux) {
+        const essai = l ? `${l} ${mot}` : mot
+        if (ctx.measureText(essai).width <= largeur || !l) l = essai
+        else {
+          lignes.push(l)
+          l = mot
+        }
       }
     }
     if (l) lignes.push(l)
   }
   return lignes
+}
+
+/** La plus grande taille (de `max` à `min`) à laquelle le texte tient en `maxLignes` lignes sans couper de mot ;
+ *  sinon la plus petite, les mots trop longs coupés. Un titre court reste grand, un long se fait plus petit. */
+export function ajuster(ctx: Ctx, texte: string, largeur: number, max: number, min: number, maxLignes: number, poids = 800) {
+  for (let taille = max; taille >= min; taille = Math.floor(taille * 0.92)) {
+    ctx.font = `${poids} ${taille}px ${POLICE}`
+    const mots = texte.split(/\s+/).filter(Boolean)
+    if (mots.some((m) => ctx.measureText(m).width > largeur)) continue
+    const lignes = couper(ctx, texte, largeur)
+    if (lignes.length <= maxLignes) return { taille, lignes }
+  }
+  ctx.font = `${poids} ${min}px ${POLICE}`
+  return { taille: min, lignes: couper(ctx, texte, largeur).slice(0, maxLignes) }
 }
 
 const clair = (hex: string) => {
@@ -282,11 +310,9 @@ function dessinerTexte(ctx: Ctx, tx: TexteDiapo, u: number) {
   if (e <= 0) return
   ctx.save()
   ctx.globalAlpha *= e
-  const taille = Math.round(m * (tx.style === 'simple' ? 0.086 : 0.074))
-  ctx.font = `800 ${taille}px ${POLICE}`
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
-  const lignes = couper(ctx, tx.t.trim(), W * 0.78).slice(0, 4)
+  const { taille, lignes } = ajuster(ctx, tx.t.trim(), W * 0.78, Math.round(m * (tx.style === 'simple' ? 0.086 : 0.074)), Math.round(m * 0.045), 4)
   const hl = taille * 1.28
   const y0 = H * tx.y - ((lignes.length - 1) * hl) / 2 + (1 - e) * m * 0.03
   if (tx.style === 'etiquette') {
