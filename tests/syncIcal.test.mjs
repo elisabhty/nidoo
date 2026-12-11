@@ -10,7 +10,7 @@ import { build } from 'esbuild'
 const db = { members: [], cours_liens: [], cours_seances: [], cours_enfants: [] }
 function requete(table) {
   const q = { op: 'select', filtres: [], donnees: null }
-  const garde = (r) => q.filtres.every(([k, v]) => r[k] === v)
+  const garde = (r) => q.filtres.every(([k, v, pas]) => (pas ? r[k] !== v : r[k] === v))
   const executer = () => {
     if (q.op === 'select') return { data: db[table].filter(garde), error: null }
     if (q.op === 'delete') return ((db[table] = db[table].filter((r) => !garde(r))), { data: null, error: null })
@@ -22,7 +22,7 @@ function requete(table) {
     return { data: null, error: null }
   }
   const b = {
-    select: () => b, eq: (k, v) => (q.filtres.push([k, v]), b),
+    select: () => b, eq: (k, v) => (q.filtres.push([k, v]), b), neq: (k, v) => (q.filtres.push([k, v, true]), b),
     delete: () => ((q.op = 'delete'), b), insert: (d) => ((q.op = 'insert'), (q.donnees = d), b), upsert: (d) => ((q.op = 'upsert'), (q.donnees = d), b),
     maybeSingle: async () => ({ data: executer().data?.[0] ?? null, error: null }),
     then: (ok, ko) => Promise.resolve(executer()).then(ok, ko),
@@ -81,7 +81,7 @@ const lien = () => db.cours_liens[0]?.url ?? null
 const EDT = 'webcal://0750001a.index-education.net/ical/'
 
 test('sync-ical : un lien webcal:// de Pronote, lu, gardé, relu', async () => {
-  db.members = [{ id: 'moi', family_id: 'fam', user_id: 'u1' }, { id: 'enfant', family_id: 'fam', user_id: null }]
+  db.members = [{ id: 'moi', family_id: 'fam', user_id: 'u1' }, { id: 'enfant', family_id: 'fam', user_id: null }, { id: 'cadet', family_id: 'fam', user_id: null }]
   assert.equal((await appeler({ url: EDT + 'eleve.ics' }, 'inconnu')).erreur, 'connexion')
   assert.equal((await appeler({ membre: 'ailleurs', url: EDT + 'eleve.ics' })).erreur, 'maison')
 
@@ -107,6 +107,16 @@ test('sync-ical : un lien webcal:// de Pronote, lu, gardé, relu', async () => {
   etat().ical_sync = new Date(Date.now() - 3 * 3600000).toISOString()
   assert.equal((await appeler({})).nb, 2)
   assert.equal(requetes[0].url.search, '?icalsecurise=JETON')
+
+  // le même lien pour le deuxième enfant (la liste « Données à récupérer » de Pronote restée sur le premier) : refusé,
+  // sans appeler l'école ; le lien du premier ne bouge pas
+  const r2 = await appeler({ membre: 'cadet', url: EDT + 'eleve.ics?icalsecurise=JETON' })
+  assert.deepEqual(r2, { statut: 409, erreur: 'autre-enfant' })
+  assert.equal(requetes.length, 0)
+  assert.deepEqual(db.cours_liens.map((l) => l.member_id), ['enfant'])
+  // le premier enfant peut relier à nouveau son propre lien
+  etat().ical_sync = null
+  assert.equal((await appeler({ url: EDT + 'eleve.ics?icalsecurise=JETON' })).nb, 2)
 })
 
 test('sync-ical : redirections, refus, lien périmé', async () => {

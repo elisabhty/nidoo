@@ -786,9 +786,10 @@ function texteErreurLien(e: unknown, ici = false): string {
       injoignable: `Le site de l’école ne répond pas. Réessaie dans un instant.${fichier}`,
       perime: 'Ce lien ne marche plus : l’école l’a sans doute changé. Copie le nouveau lien dans Pronote.',
       refuse: `Le site de l’école refuse ce lien. Recopie-le en entier depuis Pronote (le lien change quand le mot de passe change).${fichier}`,
-      'pas-calendrier': 'Ce lien ne mène pas à un calendrier. Dans Pronote, copie l’adresse de « Export au format iCal ».',
+      'pas-calendrier': 'Ce lien ne mène pas à un calendrier. Dans Pronote, copie l’adresse de « Export au format iCal ».',
       'trop-gros': 'Ce calendrier est trop gros pour être lu.',
       'pas-de-lien': 'Aucun lien n’est relié pour l’instant.',
+      'autre-enfant': 'Ce lien est déjà celui d’un autre enfant de la maison. Dans Pronote, choisis le bon enfant dans « Données à récupérer » : le lien et le QR code changent.',
     }[k] ?? 'Pas de réseau : réessaie dans un instant.'
   )
 }
@@ -865,8 +866,8 @@ function AjoutLien({ enfant, onClose, onRetour }: { enfant: Member; onClose: () 
     } else {
       warn()
       setErreur(r.erreur === 'appli'
-        ? 'Ce QR code sert à se connecter à Pronote. Scanne celui de « Export au format iCal », juste sous « Copier l’adresse ».'
-        : 'Ce QR code ne contient pas de lien de calendrier. Scanne celui de « Export au format iCal », dans Pronote.')
+        ? 'Ce QR code sert à se connecter à Pronote. Scanne celui de « Export au format iCal », juste sous « Copier l’adresse ».'
+        : 'Ce QR code ne contient pas de lien de calendrier. Scanne celui de « Export au format iCal », dans Pronote.')
     }
   }
   const coller = async () => {
@@ -895,7 +896,7 @@ function AjoutLien({ enfant, onClose, onRetour }: { enfant: Member; onClose: () 
   if (scan) {
     return (
       <Sheet title="Scanner le QR code" onClose={onClose} retour={() => setScan(false)}>
-        <ScanQr consigne="Sur l’ordinateur, dans Pronote : Mes données › Compte › « Export au format iCal ». Vise le QR code dans le cadre." onLu={qrLu} />
+        <ScanQr consigne={`Sur l’ordinateur, dans Pronote : Informations personnelles › Compte › « Export au format iCal », ${enfant.display_name} dans « Données à récupérer ». Vise le QR code dans le cadre.`} onLu={qrLu} />
       </Sheet>
     )
   }
@@ -903,11 +904,11 @@ function AjoutLien({ enfant, onClose, onRetour }: { enfant: Member; onClose: () 
     <Sheet title="Relier Pronote" onClose={onClose} retour={onRetour}>
       <ol className="mb-4 flex flex-col gap-2.5 text-sous">
         {[
-          // le chemin de PRONOTE 2026 (vu sur la démo d'Index Éducation) : l'export n'est plus dans l'emploi du temps ;
-          // la page montre l'adresse et son QR code
-          ['Pronote', 'Sur un ordinateur, Mes données › Compte › « Export au format iCal ».'],
-          ['ÉcoleDirecte', 'Agenda › « Synchroniser mon agenda ».'],
-          ['Ici', 'Scanne le QR code affiché, ou colle l’adresse : les cours, et ceux qui sont déplacés ou annulés, suivent tout seuls.'],
+          // le chemin de PRONOTE 2026 (vu sur la démo d'Index Éducation, sur ordinateur et sur le site mobile) : l'export
+          // n'est plus dans l'emploi du temps ; un lien par enfant dans l'espace parents ; le QR code, sur ordinateur
+          ['Pronote', `Informations personnelles (ou Mes données) › Compte › « Export au format iCal », puis ${enfant.display_name} dans « Données à récupérer ».`],
+          ['ÉcoleDirecte', 'Agenda › « Synchroniser mon agenda ».'],
+          ['Ici', 'Pronote sur un ordinateur : scanne le QR code. Sur ce téléphone : « Copier l’adresse », puis colle-la. Les cours déplacés ou annulés suivent tout seuls.'],
         ].map(([t, x], i) => (
           <li key={t} className="flex gap-3">
             <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-teinte-doux text-note font-semibold text-teinte-fonce">{i + 1}</span>
@@ -927,7 +928,7 @@ function AjoutLien({ enfant, onClose, onRetour }: { enfant: Member; onClose: () 
         <FileUp size={18} strokeWidth={2.4} className="shrink-0 text-teinte-fonce" aria-hidden="true" />
         <span className="min-w-0 flex-1">
           <span className="block text-sous font-semibold">Ou importer le fichier .ics</span>
-          <span className="block text-note text-brume">Si le site de l’école refuse le lien : « Exporter », au même endroit dans Pronote. Il ne se relit pas tout seul.</span>
+          <span className="block text-note text-brume">Si le site de l’école refuse le lien : « Exporter », au même endroit dans Pronote. Il ne se relit pas tout seul.</span>
         </span>
       </button>
       <input ref={champFichier} type="file" accept=".ics,text/calendar" hidden onChange={(e) => (void importer(e.target.files?.[0]), (e.target.value = ''))} />

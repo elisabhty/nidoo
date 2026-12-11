@@ -470,7 +470,8 @@ export interface Backend {
   lireEmploiDuTemps(image: string): Promise<CoursLu[]>
   /** Le lien iCal de Pronote ou d'ÉcoleDirecte (sync-ical) : url pour le brancher, rien pour relire, oublier pour
    *  le retirer ; ics, le texte d'un fichier .ics téléchargé, quand le site de l'école refuse le serveur (lu une fois).
-   *  Erreurs : « lien », « injoignable », « perime », « refuse », « pas-calendrier », « trop-gros », « vide », « reseau ». */
+   *  Erreurs : « lien », « injoignable », « perime », « refuse », « pas-calendrier », « trop-gros », « vide »,
+   *  « autre-enfant » (ce lien est déjà celui d'un autre enfant de la maison), « reseau ». */
   synchroniserCours(familyId: string, memberId: string, o?: { url?: string; ics?: string; oublier?: boolean }): Promise<void>
   /** Les nuits des bébés de la maison : les gardes et les réveils des 8 derniers jours (null : la base ne les connaît pas encore). */
   nuits(familyId: string): Promise<Nuits | null>

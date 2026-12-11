@@ -138,6 +138,10 @@ Deno.serve(async (req) => {
   if (corps.url) {
     url = lienValide(String(corps.url))
     if (!url) return rendre({ erreur: 'lien' }, 400)
+    // Pronote (espace parents) donne un lien par enfant, choisi dans « Données à récupérer » : le même lien pour un
+    // deuxième enfant, c'est que la liste est restée sur le premier
+    const { data: autre } = await admin.from('cours_liens').select('member_id').eq('family_id', famille).eq('url', url).neq('member_id', membre).maybeSingle()
+    if (autre) return rendre({ erreur: 'autre-enfant' }, 409)
   } else {
     const { data } = await admin.from('cours_liens').select('url').eq('member_id', membre).maybeSingle()
     url = data?.url ?? null

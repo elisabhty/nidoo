@@ -31,7 +31,7 @@ type Raw = { envies?: Envies; lieux?: EnvieLieu[]; nuits?: Nuits; recettes?: Rec
   /** le potager : qui a arrosé, et quel jour (chacun peut arroser une fois par jour) */
   & { arrosages?: { day: string; member_id: string }[] }
   /** les plannings scolaires : les cours de la semaine, et ceux « lus dans Pronote » (les séances en sont tirées) */
-  & { coursDemo?: { cours: Cours[]; enfants: CoursEnfant[]; prets: Pret[]; zone: Zone | null; pronote: Record<string, Cours[]> } }
+  & { coursDemo?: { cours: Cours[]; enfants: CoursEnfant[]; prets: Pret[]; zone: Zone | null; pronote: Record<string, Cours[]>; liens?: Record<string, string> } }
 type Pending = MyRequest & { profile: { displayName: string; avatar: string; color: string } }
 type Db = { userId: string; families: Record<string, Raw>; pending?: Pending[] }
 const KEY = 'nidoo.demo.v2'
@@ -1025,16 +1025,20 @@ export function createLocalBackend(): Backend {
       const e = c.enfants.find((x) => x.member_id === memberId) ?? (c.enfants.push({ member_id: memberId, semaine_a: null, ical_nom: null, ical_sync: null, ical_erreur: null }), c.enfants[c.enfants.length - 1])
       if (o.oublier) {
         delete c.pronote[memberId]
+        c.liens = Object.fromEntries(Object.entries(c.liens ?? {}).filter(([, m]) => m !== memberId))
         Object.assign(e, { ical_nom: null, ical_sync: null, ical_erreur: null, ical_fichier: false })
       } else if (o.ics !== undefined) {
         if (!o.ics.includes('BEGIN:VCALENDAR')) throw new Error('pas-calendrier')
         const siens = c.pronote[memberId] ?? c.cours.filter((x) => x.member_id === memberId)
         if (!siens.length) throw new Error('vide')
+        c.liens = Object.fromEntries(Object.entries(c.liens ?? {}).filter(([, m]) => m !== memberId))
         c.pronote[memberId] = siens
         c.cours = c.cours.filter((x) => x.member_id !== memberId)
         Object.assign(e, { ical_nom: /ecole.?directe/i.test(o.ics.slice(0, 4000)) ? 'ÉcoleDirecte' : 'Pronote', ical_sync: new Date().toISOString(), ical_erreur: null, ical_fichier: true })
       } else if (o.url) {
         if (!/^(webcals?|https?):\/\/[^\s/]+\.[^\s/]+\/\S+/i.test(o.url.trim())) throw new Error('lien')
+        if (c.liens?.[o.url.trim()] && c.liens[o.url.trim()] !== memberId) throw new Error('autre-enfant')
+        c.liens = { ...c.liens, [o.url.trim()]: memberId }
         const siens = c.cours.filter((x) => x.member_id === memberId)
         if (!siens.length) throw new Error('pas-calendrier')
         c.pronote[memberId] = siens
