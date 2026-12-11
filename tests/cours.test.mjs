@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import { strict as assert } from 'node:assert'
 import { loadTs } from './loadTs.mjs'
-const { semaineDe, inverserSemaines, lundi, isoJour, creneauxDuJour, resume, prochainJourDecole, apparence, preparatifsSuggeres, journeeType, heureDite, chevauche, depuisLecture, lienDuQr } = await loadTs('src/lib/cours.ts')
+const { semaineDe, inverserSemaines, lundi, isoJour, creneauxDuJour, resume, prochainJourDecole, apparence, preparatifsSuggeres, journeeType, heureDite, chevauche, depuisLecture, lienDuQr, dureeDite, enCeMoment, semaineDite } = await loadTs('src/lib/cours.ts')
 
 const jeu10 = new Date(2026, 11, 10, 7, 30)
 
@@ -126,4 +126,30 @@ test('le QR code scanné dans « Relier Pronote » : le lien du calendrier, jama
   assert.deepEqual(lienDuQr('https://0750001a.index-education.net/pronote/eleve.html'), { erreur: 'appli' })
   assert.deepEqual(lienDuQr('WIFI:S:maison;T:WPA;P:secret;;'), { erreur: 'pas-lien' })
   assert.deepEqual(lienDuQr('{"autre":1}'), { erreur: 'pas-lien' })
+})
+
+test('la vue Cours : la durée, « en ce moment », le nom court de la semaine', () => {
+  assert.equal(dureeDite('08:30', '11:30'), '3 h')
+  assert.equal(dureeDite('16:30', '18:00'), '1 h 30')
+  assert.equal(dureeDite('11:30', '12:15'), '45 min')
+  assert.equal(dureeDite('08:00', '09:05'), '1 h 05')
+
+  const classe = { debut: '08:30', fin: '11:30', annule: false }
+  const ven11 = new Date(2026, 11, 11)
+  assert.equal(enCeMoment(classe, ven11, new Date(2026, 11, 11, 8, 30)), true)
+  assert.equal(enCeMoment(classe, ven11, new Date(2026, 11, 11, 11, 29)), true)
+  // la fin est exclue : à 11 h 30, c'est la cantine
+  assert.equal(enCeMoment(classe, ven11, new Date(2026, 11, 11, 11, 30)), false)
+  assert.equal(enCeMoment(classe, ven11, new Date(2026, 11, 11, 8, 29)), false)
+  // un autre jour, ou un cours annulé : jamais
+  assert.equal(enCeMoment(classe, new Date(2026, 11, 10), new Date(2026, 11, 11, 9, 0)), false)
+  assert.equal(enCeMoment({ ...classe, annule: true }, ven11, new Date(2026, 11, 11, 9, 0)), false)
+
+  const auj = new Date(2026, 11, 11, 10, 0)
+  assert.equal(semaineDite(new Date(2026, 11, 7), 5, auj), 'Cette semaine')
+  assert.equal(semaineDite(new Date(2026, 11, 14), 5, auj), '14–18 déc.')
+  assert.equal(semaineDite(new Date(2026, 11, 14), 6, auj), '14–19 déc.')
+  // à cheval sur deux mois : les deux mois
+  assert.equal(semaineDite(new Date(2026, 11, 28), 5, auj), '28 déc.–1 janv.')
+  assert.equal(semaineDite(new Date(2026, 10, 30), 5, auj), '30 nov.–4 déc.')
 })

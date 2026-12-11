@@ -3,6 +3,13 @@
 // s'affichent comme d'habitude).
 import { isoJour, type Vacances, type Zone } from './cours'
 
+/** Les villes repères de chaque zone (les académies de l'Éducation nationale, dites comme les parents les connaissent). */
+export const VILLES_DES_ZONES: Record<Zone, string> = {
+  A: 'Lyon, Bordeaux, Grenoble, Dijon, Clermont-Ferrand, Besançon, Limoges, Poitiers',
+  B: 'Lille, Marseille, Nantes, Strasbourg, Rennes, Nice, Rouen, Caen, Reims, Amiens, Orléans, Tours, Nancy, Metz',
+  C: 'Paris et l’Île-de-France, Montpellier, Toulouse',
+}
+
 const CLE = (z: Zone) => `nidoo.vacances.${z}`
 const SEMAINE = 7 * 86400000
 

@@ -230,6 +230,33 @@ export const vacancesDu = (jour: Date, liste: Vacances[]) => {
   return liste.find((v) => v.debut <= iso && iso < v.fin) ?? null
 }
 
+/** La durée d'un cours, en plus discret que ses heures : « 3 h », « 1 h 30 », « 45 min ». */
+export function dureeDite(debut: string, fin: string): string {
+  const n = Math.max(0, minutes(fin) - minutes(debut))
+  const h = Math.floor(n / 60)
+  const m = n % 60
+  if (!h) return `${m} min`
+  return m ? `${h} h ${deux(m)}` : `${h} h`
+}
+
+/** Le cours a lieu en ce moment (ce jour-là, entre son début et sa fin) ; un cours annulé, jamais. */
+export function enCeMoment(c: Pick<Creneau, 'debut' | 'fin' | 'annule'>, jour: Date, maintenant: Date): boolean {
+  if (c.annule || isoJour(jour) !== isoJour(maintenant)) return false
+  const t = maintenant.getHours() * 60 + maintenant.getMinutes()
+  return minutes(c.debut) <= t && t < minutes(c.fin)
+}
+
+/** Le nom court d'une semaine, pour tenir à côté des boutons sur un petit iPhone : « Cette semaine », « 14–18 déc. »,
+ *  « 28 déc.–1 janv. » (du lundi au dernier jour affiché). */
+export function semaineDite(lundiDeLaSemaine: Date, jours: number, aujourdhui = new Date()): string {
+  if (isoJour(lundiDeLaSemaine) === isoJour(lundi(aujourdhui))) return 'Cette semaine'
+  const fin = plusJours(lundiDeLaSemaine, jours - 1)
+  const mois = (d: Date) => d.toLocaleDateString('fr-FR', { month: 'short' })
+  return lundiDeLaSemaine.getMonth() === fin.getMonth()
+    ? `${lundiDeLaSemaine.getDate()}–${fin.getDate()} ${mois(fin)}`
+    : `${lundiDeLaSemaine.getDate()} ${mois(lundiDeLaSemaine)}–${fin.getDate()} ${mois(fin)}`
+}
+
 /** Le prochain jour de classe d'un enfant : aujourd'hui tant que sa journée n'est pas finie, sinon le suivant (trois semaines au plus : les vacances de Noël passées). */
 export function prochainJourDecole(d: DonneesCours, memberId: string, maintenant: Date, vacances: Vacances[] = []): { jour: Date; creneaux: Creneau[] } | null {
   for (let n = 0; n < 22; n++) {

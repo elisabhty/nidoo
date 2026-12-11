@@ -8,18 +8,18 @@
 // Sans notification (Elisa, 10 déc. : « enlève la partie notification pour cours annulé et tout ») : un cours annulé se
 // voit ici, rien n'est envoyé.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Camera, Check, ChevronLeft, ChevronRight, ClipboardPaste, FileUp, Link, PenLine, RefreshCw, ScanQrCode, Trash2 } from 'lucide-react'
-import { Art, Avatar, Btn, choisir, confirmer, Segments, Sheet, Switch } from './ui'
+import { Camera, Check, ChevronLeft, ChevronRight, ClipboardPaste, Columns3, FileUp, Link, List, PenLine, Plus, RefreshCw, ScanQrCode, Trash2 } from 'lucide-react'
+import { Art, Avatar, Btn, confirmer, Segments, Sheet, Switch } from './ui'
 import { ScanQr } from './scanQr'
 import { useHome } from '../lib/store'
 import { lookOf } from '../lib/look'
 import { persoOf } from '../lib/persos'
 import { select, success, tap, warn } from '../lib/haptic'
 import { photoEnJpeg } from '../lib/photoPersonnage'
-import { vacancesDeLaZone } from '../lib/vacances'
+import { vacancesDeLaZone, VILLES_DES_ZONES } from '../lib/vacances'
 import {
-  apparence, chevauche, COULEURS, creneauxDuJour, depuisLecture, heureDite, inverserSemaines, isoJour, JOURS, JOURS_COURTS, journeeType, lundi, plusJours,
-  lienDuQr, preparatifsSuggeres, prochainJourDecole, resume, semaineDe, vacancesDu,
+  apparence, chevauche, COULEURS, creneauxDuJour, depuisLecture, dureeDite, enCeMoment, heureDite, inverserSemaines, isoJour, JOURS, JOURS_COURTS, journeeType, lundi, plusJours,
+  lienDuQr, preparatifsSuggeres, prochainJourDecole, resume, semaineDe, semaineDite, vacancesDu,
   type Cours, type CoursLu, type CoursNouveau, type Creneau, type DonneesCours, type SemaineCours, type Vacances, type Zone,
 } from '../lib/cours'
 import type { Member } from '../lib/types'
@@ -259,6 +259,16 @@ export function VueCours({ enfant0, onAjouter, onEnfant }: { enfant0?: string | 
   })
   const [fiche, setFiche] = useState<{ c: Creneau; date: Date } | null>(null)
   const [relit, setRelit] = useState(false)
+  const [zoneOuverte, setZoneOuverte] = useState(false)
+  // d'où arrive la journée affichée : de droite (le jour d'après), de gauche (celui d'avant) ; rien au premier affichage
+  const [sens, setSens] = useState<'g' | 'd' | null>(null)
+  const geste = useRef<{ x: number; y: number } | null>(null)
+  // « En ce moment » suit l'heure
+  const [maintenant, setMaintenant] = useState(() => new Date())
+  useEffect(() => {
+    const t = window.setInterval(() => setMaintenant(new Date()), 30000)
+    return () => window.clearInterval(t)
+  }, [])
 
   // le premier jour qui a cours, si aujourd'hui n'en a pas (le week-end : lundi)
   const premierAffichage = useRef(true)
@@ -318,17 +328,46 @@ export function VueCours({ enfant0, onAjouter, onEnfant }: { enfant0?: string | 
     }
     signalerCours()
   }
-  const changerZone = async () => {
-    const zones: Zone[] = ['A', 'B', 'C']
-    const i = await choisir({ title: 'La zone des vacances scolaires', message: 'Zone A : Lyon, Bordeaux, Grenoble… · Zone B : Lille, Marseille, Nantes, Strasbourg… · Zone C : Paris, Créteil, Versailles, Montpellier, Toulouse', actions: zones.map((z) => ({ label: `Zone ${z}` })) })
-    if (i < 0) return
-    setDonnees({ ...donnees, zone: zones[i] })
+  const changerZone = async (z: Zone) => {
+    setZoneOuverte(false)
+    if (z === donnees.zone) return
+    setDonnees({ ...donnees, zone: z })
     try {
-      await api.reglerZone(fid, zones[i])
+      await api.reglerZone(fid, z)
     } catch {
       toast('Pas de réseau : réessaie dans un instant.', 'err')
     }
     signalerCours()
+  }
+  // changer de jour : d'un toucher sur le ruban, ou en glissant la journée (au-delà du dernier jour, la semaine suivante)
+  const jourActif = Math.min(jour, jours)
+  const voirJour = (i: number) => {
+    if (i === jourActif) return
+    select()
+    setSens(i > jourActif ? 'g' : 'd')
+    setJour(i)
+  }
+  const glisser = (pas: 1 | -1) => {
+    select()
+    setSens(pas > 0 ? 'g' : 'd')
+    const i = jourActif + pas
+    if (i < 1) {
+      setSemaine((s) => plusJours(s, -7))
+      setJour(jours)
+    } else if (i > jours) {
+      setSemaine((s) => plusJours(s, 7))
+      setJour(1)
+    } else setJour(i)
+  }
+  const changerSemaine = (pas: 1 | -1 | 0) => {
+    select()
+    setSens(pas > 0 ? 'g' : pas < 0 ? 'd' : null)
+    if (pas) return setSemaine((s) => plusJours(s, 7 * pas))
+    // « Cette semaine » : la semaine, et aujourd'hui (le week-end, on reste sur le jour choisi)
+    const auj = new Date()
+    setSemaine(lundi(auj))
+    const j = ((auj.getDay() + 6) % 7) + 1
+    if (j <= jours) setJour(j)
   }
   const relire = async () => {
     tap()
@@ -371,23 +410,40 @@ export function VueCours({ enfant0, onAjouter, onEnfant }: { enfant0?: string | 
         </div>
       ) : (
         <>
-          {/* la semaine : ‹ Semaine du 7 déc. › · A/B · zone */}
-          <div className="mx-4 mb-3 flex items-center gap-1.5">
-            <button type="button" aria-label="Semaine précédente" onClick={() => (select(), setSemaine((s) => plusJours(s, -7)))} className="presse cible flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-carte text-encre shadow-carte"><ChevronLeft size={18} strokeWidth={2.6} /></button>
-            <button type="button" onClick={() => (select(), setSemaine(lundi(new Date())))} className="presse min-h-9 min-w-0 flex-1 truncate text-center text-sous font-semibold">
-              {lundi(new Date()).getTime() === semaine.getTime() ? 'Cette semaine' : `Semaine du ${semaine.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}`}
+          {/* une seule ligne (la relecture du 11 déc. : cinq étages avant le premier cours, c'était trop sur un iPhone) :
+              ‹ Cette semaine › · la zone, réglée une fois · jour par jour ou toute la semaine */}
+          <div className="mx-4 mb-3 flex items-center gap-1">
+            <button type="button" aria-label="Semaine précédente" onClick={() => changerSemaine(-1)} className="presse cible flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-carte text-encre shadow-carte"><ChevronLeft size={18} strokeWidth={2.6} /></button>
+            <button
+              type="button"
+              onClick={() => changerSemaine(0)}
+              aria-label={lundi(new Date()).getTime() === semaine.getTime() ? 'Cette semaine' : `Semaine du ${semaine.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })} : revenir à cette semaine`}
+              className="presse min-h-9 min-w-0 flex-1 truncate text-center text-sous font-semibold"
+            >
+              {semaineDite(semaine, jours)}
             </button>
-            <button type="button" aria-label="Semaine suivante" onClick={() => (select(), setSemaine((s) => plusJours(s, 7)))} className="presse cible flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-carte text-encre shadow-carte"><ChevronRight size={18} strokeWidth={2.6} /></button>
+            <button type="button" aria-label="Semaine suivante" onClick={() => changerSemaine(1)} className="presse cible flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-carte text-encre shadow-carte"><ChevronRight size={18} strokeWidth={2.6} /></button>
+            {donnees.zone && (
+              // le réglage, pas l'annonce des vacances : « Vacances zone B » laissait croire qu'on y était
+              <button type="button" onClick={() => (tap(), setZoneOuverte(true))} aria-label={`Zone ${donnees.zone} des vacances scolaires : changer`} className="presse cible flex h-9 shrink-0 items-center rounded-full bg-carte px-3 text-note font-semibold text-encre shadow-carte">
+                Zone {donnees.zone}
+              </button>
+            )}
+            <BasculeVue vue={vue} onChange={setVue} />
           </div>
+          {(alterne || etat?.ical_nom || !donnees.zone) && (
           <div className="mx-4 mb-3 flex flex-wrap items-center gap-1.5">
             {alterne && (
               <button type="button" onClick={() => void inverser()} title="Inverser les semaines A et B" className="presse flex min-h-8 items-center gap-1.5 rounded-full bg-teinte-doux px-3 text-note font-semibold text-teinte-fonce">
                 Semaine {lettre} <span className="font-normal opacity-80">· inverser</span>
               </button>
             )}
-            <button type="button" onClick={() => void changerZone()} className="presse flex min-h-8 items-center gap-1 rounded-full bg-carte px-3 text-note font-semibold text-encre shadow-carte">
-              <span aria-hidden="true">🏖️</span> {donnees.zone ? `Vacances zone ${donnees.zone}` : 'Zone des vacances'}
-            </button>
+            {!donnees.zone && (
+              // tant qu'elle n'est pas choisie, la zone se demande : sans elle, pas de vacances dans l'emploi du temps
+              <button type="button" onClick={() => (tap(), setZoneOuverte(true))} className="presse flex min-h-8 items-center gap-1 rounded-full bg-peche-doux px-3 text-note font-semibold text-peche-fonce">
+                <span aria-hidden="true">🏖️</span> Choisir la zone des vacances
+              </button>
+            )}
             {etat?.ical_nom && etat.ical_fichier ? (
               // un fichier importé ne se relit pas : toucher mène à l'import d'un plus récent
               <button type="button" onClick={() => (tap(), onAjouter(e.id, 'lien'))} className="presse flex min-h-8 items-center gap-1 rounded-full bg-carte px-3 text-note font-semibold text-encre shadow-carte">
@@ -401,9 +457,7 @@ export function VueCours({ enfant0, onAjouter, onEnfant }: { enfant0?: string | 
               </button>
             ) : null}
           </div>
-          <div className="mx-4 mb-3">
-            <Segments value={vue} onChange={(v) => (select(), setVue(v))} options={[{ key: 'jour', label: 'Jour par jour' }, { key: 'semaine', label: 'Toute la semaine' }]} />
-          </div>
+          )}
 
           {vac && (
             <div className="mx-4 mb-3 flex items-center gap-3 rounded-groupe bg-creme px-3.5 py-3">
@@ -417,40 +471,79 @@ export function VueCours({ enfant0, onAjouter, onEnfant }: { enfant0?: string | 
 
           {vue === 'jour' ? (
             <>
+              {/* aujourd'hui : un point sous la date (le jour choisi, lui, est en violet) ; un jour sans école est seulement
+                  cerclé, on voit dès lundi que mercredi est libre */}
               <div role="tablist" aria-label="Jours de la semaine" className="mx-4 mb-3 grid gap-1.5" style={{ gridTemplateColumns: `repeat(${jours}, minmax(0, 1fr))` }}>
                 {dates.map((d, i) => {
-                  const actif = i + 1 === Math.min(jour, jours)
-                  const auj = isoJour(d) === isoJour(new Date())
-                  const annule = creneauxDe(d).some((c) => c.annule)
+                  const actif = i + 1 === jourActif
+                  const auj = isoJour(d) === isoJour(maintenant)
+                  const l = creneauxDe(d)
+                  const libre = l.length === 0
+                  const annule = l.some((c) => c.annule)
                   return (
-                    <button key={i} type="button" role="tab" aria-selected={actif} aria-label={`${JOURS[i]} ${d.getDate()}`} onClick={() => (select(), setJour(i + 1))} className={`presse relative flex min-h-[52px] flex-col items-center justify-center rounded-[14px] leading-none transition-colors ${actif ? 'bg-teinte text-white' : 'bg-carte text-encre shadow-carte'}`}>
-                      <span className={`text-mini font-semibold uppercase ${actif ? 'text-white/85' : auj ? 'text-peche-fonce' : 'text-brume'}`}>{JOURS_COURTS[i]}</span>
-                      <span className="mt-1 font-rond text-[17px] font-semibold">{d.getDate()}</span>
+                    <button
+                      key={i}
+                      type="button"
+                      role="tab"
+                      aria-selected={actif}
+                      aria-label={[`${JOURS[i]} ${d.getDate()}`, auj ? 'aujourd’hui' : '', libre ? 'pas d’école' : annule ? 'un cours annulé' : ''].filter(Boolean).join(', ')}
+                      onClick={() => voirJour(i + 1)}
+                      className={`presse relative flex min-h-[52px] flex-col items-center justify-center rounded-[14px] leading-none transition-colors ${actif ? 'bg-teinte text-white' : libre ? 'text-pale shadow-[inset_0_0_0_1px_rgba(60,56,82,0.14)]' : 'bg-carte text-encre shadow-carte'}`}
+                    >
+                      <span className={`text-mini font-semibold uppercase ${actif ? 'text-white/85' : auj ? 'text-peche-fonce' : libre ? '' : 'text-brume'}`}>{JOURS_COURTS[i]}</span>
+                      <span className="mt-1 font-rond text-[17px] font-semibold tabular-nums">{d.getDate()}</span>
+                      {/* la même place sur tous les jours : les dates restent alignées */}
+                      <span aria-hidden="true" className={`mt-[3px] h-[5px] w-[5px] rounded-full ${auj ? (actif ? 'bg-white' : 'bg-peche-fonce') : ''}`} />
                       {annule && <span aria-hidden="true" className="absolute right-1.5 top-1.5 h-1.5 w-1.5 rounded-full bg-peche" />}
                     </button>
                   )
                 })}
               </div>
-              <ListeDuJour
-                creneaux={creneauxDe(date)}
-                date={date}
-                vacances={!!vacancesDu(date, vacances)}
-                prenom={e.display_name}
-                estPret={(l) => estPret(e.id, isoJour(date), l)}
-                cocher={(l, v) => cocher(e.id, isoJour(date), l, v)}
-                ouvrir={(c) => (tap(), setFiche({ c, date }))}
-              />
+              {/* la journée glisse d'un jour à l'autre sous le doigt (comme le mois de l'agenda) */}
+              <div
+                key={isoJour(date)}
+                className={sens === 'g' ? 'anim-glisse-g' : sens === 'd' ? 'anim-glisse-d' : ''}
+                onTouchStart={(ev) => {
+                  const t = ev.touches[0]
+                  // pas depuis le bord de l'écran : c'est le geste « retour » de l'iPhone
+                  geste.current = t.clientX < 24 ? null : { x: t.clientX, y: t.clientY }
+                }}
+                onTouchEnd={(ev) => {
+                  const g = geste.current
+                  geste.current = null
+                  if (!g) return
+                  const dx = ev.changedTouches[0].clientX - g.x
+                  const dy = ev.changedTouches[0].clientY - g.y
+                  if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.4) glisser(dx < 0 ? 1 : -1)
+                }}
+              >
+                <ListeDuJour
+                  creneaux={creneauxDe(date)}
+                  date={date}
+                  maintenant={maintenant}
+                  cascade={!sens}
+                  vacances={!!vacancesDu(date, vacances)}
+                  prenom={e.display_name}
+                  estPret={(l) => estPret(e.id, isoJour(date), l)}
+                  cocher={(l, v) => cocher(e.id, isoJour(date), l, v)}
+                  ouvrir={(c) => (tap(), setFiche({ c, date }))}
+                />
+              </div>
             </>
           ) : (
-            <GrilleSemaine dates={dates} creneauxDe={creneauxDe} ouvrir={(i) => (select(), setJour(i + 1), setVue('jour'))} />
+            <GrilleSemaine dates={dates} creneauxDe={creneauxDe} ouvrir={(i) => (select(), setSens(null), setJour(i + 1), setVue('jour'))} />
           )}
 
-          <div className="mx-4 mt-4">
-            <Btn kind="teinte" onClick={() => onAjouter(e.id)}><PenLine size={17} strokeWidth={2.4} /> Compléter l’emploi du temps</Btn>
+          {/* le + d'Organiser fait la même chose : ici, un rappel discret au bout de la journée */}
+          <div className="mx-4 mt-4 flex justify-center">
+            <button type="button" onClick={() => (tap(), onAjouter(e.id))} className="presse flex min-h-10 items-center gap-1.5 rounded-full bg-teinte-doux px-4 text-note font-semibold text-teinte-fonce">
+              <Plus size={16} strokeWidth={2.6} aria-hidden="true" /> Compléter l’emploi du temps
+            </button>
           </div>
         </>
       )}
-      {fiche && <CoursFiche creneau={fiche.c} date={fiche.date} enfant={e} source={etat?.ical_nom ?? 'Pronote'} fichier={!!etat?.ical_fichier} onClose={() => setFiche(null)} estPret={(l) => estPret(e.id, isoJour(fiche.date), l)} cocher={(l, v) => cocher(e.id, isoJour(fiche.date), l, v)} />}
+      {zoneOuverte && <ZoneSheet zone={donnees.zone} onChoisir={(z) => void changerZone(z)} onClose={() => setZoneOuverte(false)} />}
+      {fiche &&<CoursFiche creneau={fiche.c} date={fiche.date} enfant={e} source={etat?.ical_nom ?? 'Pronote'} fichier={!!etat?.ical_fichier} onClose={() => setFiche(null)} estPret={(l) => estPret(e.id, isoJour(fiche.date), l)} cocher={(l, v) => cocher(e.id, isoJour(fiche.date), l, v)} />}
     </div>
   )
 }
@@ -464,7 +557,7 @@ function depuisQuand(iso: string | null): string {
   return h < 24 ? `lu il y a ${h} h` : `lu le ${new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}`
 }
 
-function ListeDuJour({ creneaux, date, vacances, prenom, estPret, cocher, ouvrir }: { creneaux: Creneau[]; date: Date; vacances: boolean; prenom: string; estPret: (l: string) => boolean; cocher: (l: string, v: boolean) => void; ouvrir: (c: Creneau) => void }) {
+function ListeDuJour({ creneaux, date, maintenant, cascade, vacances, prenom, estPret, cocher, ouvrir }: { creneaux: Creneau[]; date: Date; maintenant: Date; cascade: boolean; vacances: boolean; prenom: string; estPret: (l: string) => boolean; cocher: (l: string, v: boolean) => void; ouvrir: (c: Creneau) => void }) {
   if (vacances) return <p className="mx-5 py-6 text-center text-sous text-brume">Pas d’école : c’est les vacances.</p>
   if (!creneaux.length) return <p className="mx-5 py-6 text-center text-sous text-brume">Pas de cours {nomJour(date)} pour {prenom}.</p>
   return (
@@ -472,8 +565,10 @@ function ListeDuJour({ creneaux, date, vacances, prenom, estPret, cocher, ouvrir
       {creneaux.map((c, i) => {
         const a = apparence(c.titre)
         const coul = COULEURS[a.couleur]
+        const actuel = enCeMoment(c, date, maintenant)
         return (
-          <li key={c.cle} className="flex gap-2.5 agenda-entre" style={{ animationDelay: `${Math.min(i * 35, 245)}ms` }}>
+          // les cartes arrivent l'une après l'autre au premier affichage ; d'un jour à l'autre, c'est la journée qui glisse
+          <li key={c.cle} className={`flex gap-2.5 ${cascade ? 'agenda-entre' : ''}`} style={cascade ? { animationDelay: `${Math.min(i * 35, 245)}ms` } : undefined}>
             <span className="w-[42px] shrink-0 pt-3 text-right leading-tight">
               <span className="block text-note font-semibold tabular-nums">{heureDite(c.debut)}</span>
               <span className="block text-mini tabular-nums text-brume">{heureDite(c.fin)}</span>
@@ -481,21 +576,34 @@ function ListeDuJour({ creneaux, date, vacances, prenom, estPret, cocher, ouvrir
             <div
               role="button"
               tabIndex={0}
+              aria-current={actuel ? 'time' : undefined}
               onClick={() => ouvrir(c)}
               onKeyDown={(ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); ouvrir(c) } }}
               className="presse min-w-0 flex-1 cursor-pointer rounded-groupe p-3"
-              style={c.annule ? { background: '#F7F6FA', boxShadow: 'inset 0 0 0 1px rgba(60,56,82,0.10)' } : { background: coul.fond, boxShadow: `inset 0 0 0 1px ${coul.trait}` }}
+              style={c.annule ? { background: '#F7F6FA', boxShadow: 'inset 0 0 0 1px rgba(60,56,82,0.10)' } : { background: coul.fond, boxShadow: `inset 0 0 0 ${actuel ? `2px ${coul.plein}` : `1px ${coul.trait}`}` }}
             >
               <div className="flex items-start gap-2.5">
                 <Pastille titre={c.titre} taille={36} annule={c.annule} />
                 <div className="min-w-0 flex-1">
                   <p className={`break-words text-corps font-semibold leading-snug ${c.annule ? 'text-pale line-through' : ''}`} style={c.annule ? undefined : { color: coul.texte }}>{c.titre}</p>
                   <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-note text-brume">
-                    {c.salle && <span>{c.salle}</span>}
+                    {actuel && (
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-white/80 px-2 py-0.5 font-semibold" style={{ color: coul.texte }}>
+                        <span aria-hidden="true" className="relative flex h-1.5 w-1.5">
+                          <span className="absolute inline-flex h-full w-full rounded-full opacity-60 motion-safe:animate-ping" style={{ background: coul.plein }} />
+                          <span className="relative inline-flex h-1.5 w-1.5 rounded-full" style={{ background: coul.plein }} />
+                        </span>
+                        En ce moment
+                      </span>
+                    )}
+                    {/* la durée, discrète, à côté de la salle : on voit le rythme de la journée (3 h de classe, 1 h 30 de garderie) */}
+                    {(c.salle || !c.annule) && <span>{[c.salle, c.annule ? '' : dureeDite(c.debut, c.fin)].filter(Boolean).join(' · ')}</span>}
                     {c.cours && c.cours.semaine !== 'toutes' && <span className="rounded-full bg-white/70 px-1.5 font-semibold text-encre">Sem. {c.cours.semaine}</span>}
                     {c.annule && <span className="rounded-full bg-peche-doux px-2 py-0.5 font-semibold text-peche-fonce">{c.motif ?? 'Annulé'}</span>}
                   </p>
                 </div>
+                {/* la carte s'ouvre : sa fiche (modifier, retirer, ce qu'il faut dans le sac) */}
+                <ChevronRight size={17} strokeWidth={2.4} className="mt-2.5 shrink-0 text-pale" aria-hidden="true" />
               </div>
               {c.preparatifs.length > 0 && !c.annule && (
                 <div className="mt-2.5 flex flex-wrap gap-1.5">
@@ -510,7 +618,86 @@ function ListeDuJour({ creneaux, date, vacances, prenom, estPret, cocher, ouvrir
   )
 }
 
-function GrilleSemaine({ dates, creneauxDe, ouvrir }: { dates: Date[]; creneauxDe: (d: Date) => Creneau[]; ouvrir: (i: number) => void }) {
+/** Jour par jour ou toute la semaine, en deux icônes (la place d'une ligne entière gagnée en haut de la vue) ; la pastille
+ *  blanche glisse comme celle des Segments. */
+function BasculeVue({ vue, onChange }: { vue: 'jour' | 'semaine'; onChange: (v: 'jour' | 'semaine') => void }) {
+  const choix = [
+    { k: 'jour' as const, label: 'Jour par jour', Icone: List },
+    { k: 'semaine' as const, label: 'Toute la semaine', Icone: Columns3 },
+  ]
+  return (
+    <div role="tablist" aria-label="Affichage des cours" className="ios-segments relative isolate flex h-9 shrink-0 rounded-full p-[3px]">
+      <span
+        aria-hidden="true"
+        className="absolute bottom-[3px] left-[3px] top-[3px] w-[32px] rounded-full bg-white shadow-[0_2px_6px_rgba(29,26,43,0.08)] transition-transform duration-300"
+        style={{ transform: vue === 'semaine' ? 'translateX(100%)' : 'none', transitionTimingFunction: 'var(--ressort)' }}
+      />
+      {choix.map(({ k, label, Icone }) => (
+        <button
+          key={k}
+          type="button"
+          role="tab"
+          aria-selected={vue === k}
+          aria-label={label}
+          title={label}
+          tabIndex={vue === k ? 0 : -1}
+          onClick={() => {
+            if (vue === k) return
+            select()
+            onChange(k)
+          }}
+          onKeyDown={(e) => {
+            if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return
+            e.preventDefault()
+            const autre = vue === 'jour' ? 'semaine' : 'jour'
+            onChange(autre)
+            e.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>('[role="tab"]')[autre === 'jour' ? 0 : 1]?.focus()
+          }}
+          className={`cible relative z-10 flex w-[32px] items-center justify-center rounded-full transition-colors ${vue === k ? 'text-teinte-fonce' : 'text-encre/55'}`}
+        >
+          <Icone size={17} strokeWidth={2.4} aria-hidden="true" />
+        </button>
+      ))}
+    </div>
+  )
+}
+
+/** La zone des vacances scolaires : chaque zone avec ses villes, celle de la maison cochée ; un toucher choisit et ferme. */
+function ZoneSheet({ zone, onChoisir, onClose }: { zone: Zone | null; onChoisir: (z: Zone) => void; onClose: () => void }) {
+  return (
+    <Sheet title="La zone des vacances scolaires" onClose={onClose}>
+      <p className="mb-3 text-sous text-brume [text-wrap:pretty]">Pendant les vacances de la zone, l’emploi du temps se met en pause et dit quand l’école reprend.</p>
+      <div role="radiogroup" aria-label="Zone" className="flex flex-col gap-2">
+        {(['A', 'B', 'C'] as const).map((z) => {
+          const actif = zone === z
+          return (
+            <button
+              key={z}
+              type="button"
+              role="radio"
+              aria-checked={actif}
+              onClick={() => {
+                select()
+                onChoisir(z)
+              }}
+              className={`presse flex min-h-[60px] w-full items-center gap-3 rounded-groupe px-4 py-3 text-left transition-colors ${actif ? 'bg-teinte-doux shadow-[inset_0_0_0_1.5px_#6840CC]' : 'bg-carte shadow-carte'}`}
+            >
+              <span className="min-w-0 flex-1">
+                <span className={`block text-corps font-semibold ${actif ? 'text-teinte-fonce' : 'text-encre'}`}>Zone {z}</span>
+                <span className="mt-0.5 block text-note leading-snug text-brume">{VILLES_DES_ZONES[z]}</span>
+              </span>
+              <span aria-hidden="true" className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full ${actif ? 'anim-pop bg-teinte text-white' : 'shadow-[inset_0_0_0_1.5px_#B9B4C8]'}`}>
+                {actif && <Check size={14} strokeWidth={3.2} />}
+              </span>
+            </button>
+          )
+        })}
+      </div>
+    </Sheet>
+  )
+}
+
+function GrilleSemaine({ dates, creneauxDe, ouvrir }:{ dates: Date[]; creneauxDe: (d: Date) => Creneau[]; ouvrir: (i: number) => void }) {
   return (
     <div className="mx-4 grid gap-1.5" style={{ gridTemplateColumns: `repeat(${dates.length}, minmax(0, 1fr))` }}>
       {dates.map((d, i) => {
@@ -1066,7 +1253,7 @@ function FormulaireCours({ titreFeuille, enfant, depart, onClose, onRetour }: { 
         </label>
         <div>
           <p className="mb-1.5 text-sous font-semibold">Quelles semaines ?</p>
-          <Segments value={semaine} onChange={(v) => (select(), setSemaine(v))} options={[{ key: 'toutes', label: 'Toutes' }, { key: 'A', label: 'Semaine A' }, { key: 'B', label: 'Semaine B' }]} />
+          <Segments value={semaine} onChange={setSemaine} options={[{ key: 'toutes', label: 'Toutes' }, { key: 'A', label: 'Semaine A' }, { key: 'B', label: 'Semaine B' }]} />
         </div>
         <div>
           <p className="mb-1.5 text-sous font-semibold">À glisser dans le sac</p>
