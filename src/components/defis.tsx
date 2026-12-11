@@ -437,7 +437,7 @@ export function QuestionSheet({ onClose }: { onClose: () => void }) {
                     </span>
                     {!reponse && (
                       <span className="absolute -bottom-0.5 -right-0.5 grid h-[22px] w-[22px] place-items-center rounded-full bg-carte text-brume shadow-carte" aria-hidden="true">
-                        <Clock size={13} strokeWidth={2.6} />
+                        <Clock size={13} strokeWidth={2.6} className="horloge-attend" />
                       </span>
                     )}
                   </span>
@@ -513,7 +513,10 @@ export function QuestionSheet({ onClose }: { onClose: () => void }) {
               const qui = coeurs.map((id) => members.find((m) => m.id === id)?.display_name).filter(Boolean) as string[]
               return (
                 // toutes les cartes ont la même hauteur (ou presque) : la feuille ne saute pas d'une réponse à l'autre
-                <div key={membre.id} className={`flex min-h-[318px] flex-col rounded-[22px] bg-carte p-3.5 shadow-carte ${anim}`}>
+                // sans photo, la carte devient une story (Elisa, 11 déc. : la carte blanche, presque vide, autour
+                // d'un seul mot) : un fond pastel à la couleur de chacun, un grand guillemet, les mots qui arrivent
+                <div key={membre.id} className={`relative flex min-h-[318px] flex-col overflow-hidden rounded-[22px] p-3.5 shadow-carte ${reponse.photo_url ? 'bg-carte' : 'histoire-carte'} ${anim}`} style={reponse.photo_url ? undefined : { ['--histoire' as string]: HISTOIRES[ici % HISTOIRES.length] }}>
+                  {!reponse.photo_url && <span className="histoire-guillemet" aria-hidden="true">“</span>}
                   <div className="flex min-h-9 items-center gap-2">
                     <p className="min-w-0 flex-1 truncate">
                       <span className="text-corps font-bold">{nom}</span>
@@ -537,8 +540,13 @@ export function QuestionSheet({ onClose }: { onClose: () => void }) {
                     reponse.answer && <p className="mt-2.5 whitespace-pre-wrap wrap-break-word text-corps">{insecable(reponse.answer)}</p>
                   ) : (
                     // sans photo : sa réponse en grand, au milieu de la carte, comme une story
-                    <div className="flex flex-1 items-center justify-center px-2 py-4">
-                      <p className="whitespace-pre-wrap wrap-break-word text-center font-rond text-titre3 leading-snug text-encre">« {insecable(reponse.answer ?? '')} »</p>
+                    <div className="relative flex flex-1 flex-col items-center justify-center px-3 py-4">
+                      <span className="anim-pop rounded-full ring-[3px] ring-white/80" aria-hidden="true">
+                        <Avatar m={membre} size={44} />
+                      </span>
+                      <p className={`mt-3 whitespace-pre-wrap wrap-break-word text-center font-rond leading-snug text-encre ${(reponse.answer ?? '').length > 90 ? 'text-titre3' : 'text-titre2'}`}>
+                        <Mots texte={insecable(reponse.answer ?? '')} />
+                      </p>
                     </div>
                   )}
                   <span className="flex-1" aria-hidden="true" />
@@ -691,5 +699,29 @@ export function QuestionSheet({ onClose }: { onClose: () => void }) {
         </form>
       )}
     </Sheet>
+  )
+}
+
+/** Les fonds des réponses en story : un pastel par personne, dans les tons de Nidoo. */
+const HISTOIRES = [
+  'linear-gradient(150deg, #F6F2FF 0%, #E9E0FF 100%)',
+  'linear-gradient(150deg, #FFF4EC 0%, #FFE0CF 100%)',
+  'linear-gradient(150deg, #EEF8F0 0%, #D7EEDC 100%)',
+  'linear-gradient(150deg, #FFF1F6 0%, #FADAE6 100%)',
+  'linear-gradient(150deg, #EEF5FF 0%, #D9E8FB 100%)',
+  'linear-gradient(150deg, #FFF9E8 0%, #FBEAB8 100%)',
+]
+
+/** Une réponse qui arrive mot à mot, entre guillemets ; au-delà de 40 mots, elle arrive d'un bloc. */
+function Mots({ texte }: { texte: string }) {
+  const mots = texte.split(/(\s+)/)
+  if (mots.length > 80) return <>« {texte} »</>
+  let i = 0
+  return (
+    <>
+      <span className="mot-arrive">«&nbsp;</span>
+      {mots.map((m, k) => (/^\s+$/.test(m) ? m : <span key={k} className="mot-arrive" style={{ animationDelay: `${120 + ++i * 55}ms` }}>{m}</span>))}
+      <span className="mot-arrive" style={{ animationDelay: `${120 + (i + 1) * 55}ms` }}>&nbsp;»</span>
+    </>
   )
 }

@@ -511,7 +511,9 @@ function PetView({ pet, onShop }: { pet: Pet; onShop: (shop: Shop, achat?: Achat
       >
         {nuit ? (
           <>
-            <span aria-hidden className="absolute right-[9%] top-[11%] block h-[34px] w-[34px] rounded-full bg-[#FFF4C9] shadow-[0_0_24px_6px_rgba(255,240,190,0.45)]" />
+            {/* la lune respire doucement ; de temps en temps, une étoile filante traverse le ciel */}
+            <span aria-hidden className="lune-respire absolute right-[9%] top-[11%] block h-[34px] w-[34px] rounded-full bg-[#FFF4C9] shadow-[0_0_24px_6px_rgba(255,240,190,0.45)]" />
+            <span aria-hidden className="etoile-filante left-[62%] top-[14%]" />
             {[[8, 30], [26, 36], [44, 12], [58, 26], [70, 40], [86, 50], [48, 44], [34, 22]].map(([x, y], i) => (
               <span key={i} aria-hidden className="absolute block h-[3px] w-[3px] rounded-full bg-white" style={{ left: `${x}%`, top: `${y}%`, opacity: 0.5 + (i % 3) * 0.2, animation: `lueur ${2.4 + (i % 3) * 0.7}s ease-in-out ${i * 0.3}s infinite` }} />
             ))}

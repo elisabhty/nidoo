@@ -54,18 +54,22 @@ export function CentrePage({ onClose, start = 'superette', achat }: { onClose: (
 function useBuy() {
   const { state, run } = useHome()
   return async (it: ShopItem, nom = it.name.toLowerCase()) => {
-    if (!(await confirmerAchat(nom, it.cost))) return
+    if (!(await confirmerAchat(nom, it.cost))) return false
     // pas de bannière en haut (Elisa) : le placard qui se remplit, l'article qui rebondit et les étoiles qui se comptent
     // le disent sur place
-    if (await run((a) => a.buyItem(state.family.id, it.key))) success()
+    const ok = !!(await run((a) => a.buyItem(state.family.id, it.key)))
+    if (ok) success()
+    return ok
   }
 }
 
 function useBuyFood() {
   const { state, run } = useHome()
   return async () => {
-    if (!(await confirmerAchat('un sac de croquettes', FOOD.cost))) return
-    if (await run((a) => a.buyFood(state.family.id))) success()
+    if (!(await confirmerAchat('un sac de croquettes', FOOD.cost))) return false
+    const ok = !!(await run((a) => a.buyFood(state.family.id)))
+    if (ok) success()
+    return ok
   }
 }
 
@@ -135,16 +139,27 @@ function ArticleSuperette({ achat, onClose, onBrowse }: { achat: AchatCible; onC
   )
 }
 
-function Price({ cost, can, onClick, label }: { cost: number; can: boolean; onClick: () => void; label: string }) {
+/** Le prix, qui achète : une fois l'achat fait, « −15 ★ » monte du bouton (les étoiles qu'on vient de dépenser). */
+function Price({ cost, can, onClick, label }: { cost: number; can: boolean; onClick: () => unknown; label: string }) {
+  const [depense, setDepense] = useState(0)
   return (
-    <button
-      disabled={!can}
-      onClick={onClick}
-      aria-label={label}
-      className={`presse flex min-h-11 shrink-0 items-center gap-1 rounded-full px-3 text-sous font-semibold disabled:opacity-100 ${can ? 'bg-teinte text-white' : 'bg-remplissage text-brume'}`}
-    >
-      {can ? <Art name="picto-etoile" size={16} /> : <Lock size={12} strokeWidth={2.6} />} {cost}
-    </button>
+    <span className="relative shrink-0">
+      <button
+        disabled={!can}
+        onClick={async () => {
+          if ((await onClick()) === true) setDepense(Date.now())
+        }}
+        aria-label={label}
+        className={`presse flex min-h-11 items-center gap-1 rounded-full px-3 text-sous font-semibold disabled:opacity-100 ${can ? 'bg-teinte text-white' : 'bg-remplissage text-brume'}`}
+      >
+        {can ? <Art name="picto-etoile" size={16} /> : <Lock size={12} strokeWidth={2.6} />} {cost}
+      </button>
+      {depense > 0 && (
+        <span key={depense} className="gain-monte flex items-center gap-0.5 rounded-full bg-carte/95 px-1.5 font-rond text-sous font-bold text-teinte-fonce" style={{ bottom: 'auto', top: '8%' }} aria-hidden="true">
+          −{cost} <Art name="picto-etoile" size={14} />
+        </span>
+      )}
+    </span>
   )
 }
 
@@ -160,7 +175,7 @@ function Superette() {
   return (
     <>
       <p className="entete mt-5 px-1!">Pour les animaux</p>
-      <div className="groupe">
+      <div className="groupe boutique-liste">
         <Line
           art={<BagIcon size={46} empty={family.food === 0} />}
           name="Sac de croquettes"
@@ -172,12 +187,12 @@ function Superette() {
               cost={FOOD.cost}
               can={canFood}
               label={`Acheter un sac de croquettes : ${FOOD.cost} étoiles`}
-              onClick={() => void buyFood()}
+              onClick={() => buyFood()}
             />
           }
         />
         {SHOP.filter((i) => i.group === 'Pour le compagnon').map((it) => (
-          <Line key={it.key} art={<Art name={it.art} size={48} />} name={it.name} text={it.text ?? ''} have={stock[it.key] ? <>Dans le placard : <Nombre n={stock[it.key]} /></> : undefined} n={stock[it.key] ?? 0} price={<Price cost={it.cost} can={family.stars >= it.cost} label={`Acheter ${it.name} : ${it.cost} étoiles`} onClick={() => void buy(it)} />} last />
+          <Line key={it.key} art={<Art name={it.art} size={48} />} name={it.name} text={it.text ?? ''} have={stock[it.key] ? <>Dans le placard : <Nombre n={stock[it.key]} /></> : undefined} n={stock[it.key] ?? 0} price={<Price cost={it.cost} can={family.stars >= it.cost} label={`Acheter ${it.name} : ${it.cost} étoiles`} onClick={() => buy(it)} />} last />
         ))}
       </div>
       {groups
@@ -185,7 +200,7 @@ function Superette() {
         .map((g) => (
           <div key={g}>
             <p className="entete mt-5 px-1!">{g}</p>
-            <div className="groupe">
+            <div className="groupe boutique-liste">
               {SHOP.filter((i) => i.group === g).map((it, n, list) => (
                 <Line
                   key={it.key}
@@ -194,7 +209,7 @@ function Superette() {
                   text={it.text ?? ''}
                   have={stock[it.key] ? <>Dans le placard : <Nombre n={stock[it.key]} /></> : undefined}
                   n={stock[it.key] ?? 0}
-                  price={<Price cost={it.cost} can={family.stars >= it.cost} label={`Acheter ${it.name} : ${it.cost} étoiles`} onClick={() => void buy(it)} />}
+                  price={<Price cost={it.cost} can={family.stars >= it.cost} label={`Acheter ${it.name} : ${it.cost} étoiles`} onClick={() => buy(it)} />}
                   last={n === list.length - 1}
                 />
               ))}

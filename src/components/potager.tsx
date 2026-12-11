@@ -21,7 +21,7 @@ export function PotagerPage({ onClose, onShop }: { onClose: () => void; onShop: 
   const { family, houseItems, plots, stock, members, me } = state
   const [sow, setSow] = useState<number | null>(null)
   const [aideEtoiles, setAideEtoiles] = useState(false)
-  const [cheer, setCheer] = useState<{ plot: number; n: number } | null>(null)
+  const [cheer, setCheer] = useState<{ plot: number; n: number; gain: number } | null>(null)
   const [arroserEnCours, setArroserEnCours] = useState(false)
   // l'arrosoir se penche et quelques gouttes tombent, dès qu'on touche (Elisa, 4 déc. : les micro-interactions)
   const [verse, setVerse] = useState(0)
@@ -274,10 +274,16 @@ export function PotagerPage({ onClose, onShop }: { onClose: () => void; onShop: 
             const stage = p ? plantStage(p.plant, p.growth) : null
             const ripe = stage === 'mur'
             return (
-              <div key={n} className={`groupe relative flex items-center gap-3 p-3 shadow-carte ${ripe ? 'ring-2 ring-vert/60' : ''}`}>
+              <div key={n} className={`groupe ligne-arrive-pop relative flex items-center gap-3 p-3 shadow-carte transition-shadow duration-500 ${ripe ? 'ring-2 ring-vert/60' : ''}`} style={{ animationDelay: `${n * 80}ms` }}>
+                {/* la récolte : « +17 ★ » monte de la parcelle, en plus des étoiles qui jaillissent */}
+                {cheer?.plot === n && cheer.gain > 0 && (
+                  <span key={`g${cheer.n}`} className="gain-monte z-10 flex items-center gap-0.5 rounded-full bg-white/95 px-2 py-0.5 font-rond text-sous font-bold text-vert-fonce shadow-carte" style={{ left: 58, bottom: 'auto', top: '42%' }} aria-hidden="true">
+                    +{cheer.gain} <Art name="picto-etoile" size={14} />
+                  </span>
+                )}
                 <span className="relative flex h-[92px] w-[92px] shrink-0 items-end justify-center overflow-hidden rounded-[18px]" style={{ background: 'linear-gradient(180deg, #F3F8EC 0%, #E4F0D6 62%, #9C7350 62.5%, #7E5A3C 100%)' }}>
                   {p ? (
-                    <img key={`${p.plant}${p.growth}`} src={`./art/${plantArt(p.plant, p.growth)}.webp`} alt="" className="relative mb-[6%] w-[86%]" style={{ animation: 'pop 0.5s var(--ressort) both, balance 5s ease-in-out 0.5s infinite', transformOrigin: '50% 100%' }} />
+                    <img key={`${p.plant}${p.growth}`} src={`./art/${plantArt(p.plant, p.growth)}.webp`} alt="" className="relative mb-[6%] w-[86%]" style={{ animation: ripe ? 'pop 0.5s var(--ressort) both, mure 2.8s ease-in-out 0.6s infinite' : 'pop 0.5s var(--ressort) both, balance 5s ease-in-out 0.5s infinite', transformOrigin: '50% 100%' }} />
                   ) : (
                     <Sprout size={28} strokeWidth={2} className="mb-[38%] text-[#9C7350]/50" />
                   )}
@@ -298,7 +304,7 @@ export function PotagerPage({ onClose, onShop }: { onClose: () => void; onShop: 
                         {!ripe && ` · encore ${info.ripe - p.growth} arrosage${info.ripe - p.growth > 1 ? 's' : ''}`}
                       </p>
                       <div className="mt-2 h-[7px] overflow-hidden rounded-full bg-[#E7EFE0]">
-                        <div className="h-full rounded-full bg-[#4C7953] transition-all duration-700" style={{ width: `${Math.min(100, (p.growth / info.ripe) * 100)}%` }} />
+                        <div className="barre-pousse h-full rounded-full bg-[#4C7953] transition-[width] duration-700" style={{ width: `${Math.min(100, (p.growth / info.ripe) * 100)}%` }} />
                       </div>
                       {ripe && (
                         <button
@@ -308,10 +314,10 @@ export function PotagerPage({ onClose, onShop }: { onClose: () => void; onShop: 
                             if (ok) {
                               success()
                               jouer('etoiles')
-                              setCheer({ plot: n, n: Date.now() })
+                              setCheer({ plot: n, n: Date.now(), gain: info.reward })
                             }
                           }}
-                          className="presse mt-2.5 flex min-h-11 items-center gap-1.5 rounded-full bg-vert px-4 text-sous font-semibold text-white"
+                          className="presse bouton-brille mt-2.5 flex min-h-11 items-center gap-1.5 rounded-full bg-vert px-4 text-sous font-semibold text-white"
                         >
                           Récolter · +{info.reward} <Art name="picto-etoile" size={16} />
                         </button>

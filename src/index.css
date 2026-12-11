@@ -3000,6 +3000,50 @@ html.kb-ouvert .nidoo-toasts .anim-hud, html.sans-onglets .nidoo-toasts .anim-hu
 :where(.nidoo-sheet-scroll > :nth-child(4), .nidoo-sheet-scroll > div:only-child > :nth-child(4)) { animation-delay: 150ms; }
 :where(.nidoo-sheet-scroll > :nth-child(n+5), .nidoo-sheet-scroll > div:only-child > :nth-child(n+5)) { animation-delay: 200ms; }
 
+/* ── Micro-interactions (Elisa, 11 déc. : question du jour, défi photo, potager, compagnon, boutiques) ── */
+
+/* La question du jour : une réponse sans photo devient une story (fond pastel, guillemet, mots qui arrivent) */
+.histoire-carte { background: var(--histoire, linear-gradient(150deg, #F6F2FF 0%, #ECE4FF 100%)); }
+.histoire-guillemet { position: absolute; left: 12px; top: 30px; font-family: Georgia, "Times New Roman", serif; font-size: 110px; line-height: 1; font-weight: 700; color: rgba(104, 64, 204, 0.12); pointer-events: none; }
+@keyframes motArrive { from { opacity: 0; translate: 0 6px; filter: blur(3px); } to { opacity: 1; translate: 0 0; filter: blur(0); } }
+.mot-arrive { display: inline-block; animation: motArrive 0.42s var(--ressort) backwards; }
+/* celui qui n'a pas encore répondu : sa petite horloge tourne doucement */
+@keyframes horlogeAttend { 0%, 70%, 100% { rotate: 0deg; } 78% { rotate: -14deg; } 88% { rotate: 10deg; } 94% { rotate: -4deg; } }
+.horloge-attend { animation: horlogeAttend 3.2s ease-in-out infinite; }
+
+/* Le défi photo : de temps en temps, l'appareil « prend la photo » (un éclair sur l'objectif) */
+@keyframes flashAppareil { 0%, 86%, 100% { opacity: 0; scale: 0.4; } 89% { opacity: 1; scale: 1.15; } 94% { opacity: 0; scale: 1.5; } }
+.appareil-flash { position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; margin: -18px 0 0 -10px; border-radius: 9999px; background: radial-gradient(circle, #FFFFFF 0%, rgba(255,255,255,0.85) 30%, rgba(255,255,255,0) 70%); pointer-events: none; animation: flashAppareil 4.6s ease-out 1.2s infinite; }
+
+/* Le potager : les parcelles arrivent, les barres se remplissent, ce qui est mûr sautille, « Récolter » brille */
+@keyframes barrePousse { from { scale: 0 1; } }
+.barre-pousse { transform-origin: 0 50%; animation: barrePousse 0.9s var(--ressort) 0.15s backwards; }
+@keyframes mure { 0%, 62%, 100% { translate: 0 0; rotate: 0deg; scale: 1; } 68% { translate: 0 1px; scale: 1.04 0.95; } 76% { translate: 0 -7%; rotate: -4deg; scale: 0.98 1.03; } 84% { translate: 0 0; rotate: 3deg; scale: 1.02 0.98; } 92% { rotate: -1deg; scale: 1; } }
+@keyframes brille { 0%, 72% { translate: -130% 0; } 100% { translate: 230% 0; } }
+.bouton-brille { position: relative; overflow: hidden; isolation: isolate; }
+.bouton-brille::after { content: ''; position: absolute; inset: 0 auto 0 0; width: 45%; background: linear-gradient(100deg, transparent 0%, rgba(255,255,255,0.55) 50%, transparent 100%); transform: skewX(-18deg); animation: brille 3.4s ease-in-out 0.8s infinite; pointer-events: none; z-index: -1; }
+@keyframes gainMonte { 0% { opacity: 0; translate: -50% 4px; scale: 0.7; } 18% { opacity: 1; scale: 1.08; } 30% { scale: 1; } 100% { opacity: 0; translate: -50% -46px; } }
+.gain-monte { position: absolute; left: 50%; bottom: 100%; white-space: nowrap; pointer-events: none; animation: gainMonte 1.15s ease-out both; }
+
+/* Le compagnon, la nuit : la lune respire, une étoile filante passe de temps en temps */
+@keyframes luneRespire { 0%, 100% { box-shadow: 0 0 22px 5px rgba(255, 240, 190, 0.42); scale: 1; } 50% { box-shadow: 0 0 34px 10px rgba(255, 240, 190, 0.55); scale: 1.04; } }
+.lune-respire { animation: luneRespire 5s ease-in-out infinite; }
+@keyframes filante { 0%, 88% { opacity: 0; translate: 0 0; } 90% { opacity: 1; } 97% { opacity: 0; translate: -150px 60px; } 100% { opacity: 0; translate: -150px 60px; } }
+.etoile-filante { position: absolute; width: 64px; height: 2px; border-radius: 9999px; background: linear-gradient(90deg, rgba(255,255,255,0.95), rgba(255,255,255,0)); rotate: -22deg; animation: filante 9s ease-in 3s infinite; pointer-events: none; }
+
+/* Les boutiques : les lignes arrivent l'une après l'autre ; l'achat fait monter « −15 ★ » du bouton */
+@keyframes ligneBoutique { from { opacity: 0; translate: 0 8px; } }
+.boutique-liste > * { animation: ligneBoutique 0.45s var(--ressort) backwards; }
+.boutique-liste > :nth-child(2) { animation-delay: 45ms; } .boutique-liste > :nth-child(3) { animation-delay: 90ms; }
+.boutique-liste > :nth-child(4) { animation-delay: 135ms; } .boutique-liste > :nth-child(5) { animation-delay: 180ms; }
+.boutique-liste > :nth-child(6) { animation-delay: 225ms; } .boutique-liste > :nth-child(n+7) { animation-delay: 270ms; }
+
+@media (prefers-reduced-motion: reduce) {
+  .mot-arrive, .horloge-attend, .appareil-flash, .barre-pousse, .bouton-brille::after, .lune-respire, .etoile-filante, .boutique-liste > * { animation: none; }
+  .appareil-flash, .etoile-filante, .bouton-brille::after { display: none; }
+  .gain-monte { animation-duration: 0.01s; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .accueil-cascade, .moment-du-jour svg, .humeur-a-partager::after, .maison-ligne-attend .maison-icone > *, .coche-faite,
   .nidoo-panes > [data-tab]:not([hidden]),

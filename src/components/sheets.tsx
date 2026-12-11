@@ -432,7 +432,11 @@ export function ComposeSheet({ onClose, challenge, startWith = 'photo', souvenir
               </span>
             )}
           </div>
-          <Art name="picto-photo" size={84} className="anim-flotte mx-auto mt-1" />
+          {/* de temps en temps, l'appareil « prend la photo » : un éclair sur son objectif */}
+          <span className="anim-flotte relative mx-auto mt-1 block w-[84px]">
+            <Art name="picto-photo" size={84} />
+            {!dejaFait && <span className="appareil-flash" aria-hidden="true" />}
+          </span>
           <p className="mx-auto mt-2 max-w-[300px] font-rond text-titre2 text-encre">{challenge}</p>
           {/* un défi par jour et par personne (Elisa, 4 déc.) : relevé, on attend celui de demain */}
           <p className="mx-auto mt-1.5 max-w-[280px] text-sous text-encre/70">{dejaFait ? 'Tu l’as relevé aujourd’hui. Rendez-vous demain pour le prochain défi !' : 'Une photo prise maintenant, là où tu es.'}</p>
