@@ -2933,4 +2933,81 @@ html.kb-ouvert .nidoo-toasts .anim-hud, html.sans-onglets .nidoo-toasts .anim-hu
 @keyframes bienArriveReste { from { width: 100%; } to { width: 0%; } }
 .bien-arrive-reste { width: 0; animation: bienArriveReste 3.5s linear both; }
 @media (prefers-reduced-motion: reduce) { .bien-arrive-reste { animation: none; width: 0; } }
+
+/* ─────────── Les micro-animations de l'accueil et des écrans (Tailwind 4) ─────────── */
+
+/* L'arrivée sur la maison : l'en-tête, la maison, « Ton quotidien », les défis, les activités montent l'un après
+   l'autre, une seule fois (Home retire la classe ensuite). */
+@keyframes accueilMonte { from { opacity: 0; transform: translateY(14px) scale(0.985); } to { opacity: 1; transform: none; } }
+.accueil-cascade { animation: accueilMonte 0.6s var(--ease-ressort) calc(var(--i, 0) * 70ms + 40ms) backwards; }
+
+/* Le moment de la journée, devant le bonjour */
+.moment-du-jour { transition: background-color 0.4s ease, color 0.4s ease; }
+.moment-matin { background: var(--color-peche-doux); color: var(--color-peche-fonce); }
+.moment-jour { background: #FFF6DE; color: #8A5A00; }
+.moment-soir { background: var(--color-teinte-doux); color: var(--color-teinte-fonce); }
+@keyframes soleilLeve { 0% { transform: translateY(5px); opacity: 0; } 60% { transform: translateY(-1px); opacity: 1; } 100% { transform: none; } }
+@keyframes soleilTourne { to { rotate: 360deg; } }
+@keyframes luneBerce { 0%, 100% { rotate: -10deg; } 50% { rotate: 8deg; } }
+.moment-matin svg { animation: soleilLeve 0.9s var(--ease-rebond) 0.5s backwards; }
+.moment-jour svg { animation: soleilTourne 24s linear infinite; }
+.moment-soir svg { transform-origin: 50% 50%; animation: luneBerce 5s ease-in-out infinite; }
+
+/* Pas encore d'humeur aujourd'hui : un halo violet sort doucement de l'avatar, de temps en temps */
+@keyframes halo-humeur { 0% { transform: scale(1); opacity: 0.55; } 70%, 100% { transform: scale(1.42); opacity: 0; } }
+.humeur-a-partager::after {
+  content: ''; position: absolute; inset: 0; border-radius: 9999px; pointer-events: none;
+  box-shadow: 0 0 0 2px var(--color-teinte);
+  animation: halo-humeur 2.6s var(--ease-ressort) 1.2s infinite;
+}
+
+/* Les lignes de l'accueil : l'icône répond au doigt, chacune à sa façon, et revient avec un rebond ; la flèche
+   avance d'un pas, comme pour dire « par ici ». */
+.maison-icone { transition: transform 0.42s var(--ease-rebond); }
+.maison-ligne:active .maison-icone { transition-duration: 0.1s; transform: scale(1.1) rotate(-7deg); }
+.maison-ligne[data-teinte='peche']:active .maison-icone { transform: translateY(-2px) scale(1.1); }
+.maison-ligne[data-teinte='menthe']:active .maison-icone { transform: scale(1.14); }
+.maison-ligne[data-teinte='lavande']:active .maison-icone { transform: scale(1.1) rotate(7deg); }
+.maison-ligne[data-teinte='nuit']:active .maison-icone { transform: scale(1.08) rotate(-14deg); }
+/* « Partager mon humeur », pas encore fait : le petit visage fait coucou, de loin en loin */
+@keyframes ligneCoucou {
+  0%, 82%, 100% { transform: none; }
+  86% { transform: rotate(-12deg) scale(1.08); }
+  90% { transform: rotate(9deg) scale(1.08); }
+  94% { transform: rotate(-4deg); }
+}
+.maison-ligne-attend .maison-icone > * { animation: ligneCoucou 6s ease-in-out 2.4s infinite; }
+.maison-ligne-attend:active .maison-icone > * { animation: none; }
+/* « Tout est fait » : la coche se dessine en vert */
+@keyframes cocheFaite { 0% { transform: scale(0.4) rotate(-30deg); opacity: 0; } 60% { transform: scale(1.2) rotate(6deg); opacity: 1; } 100% { transform: none; } }
+.coche-faite { animation: cocheFaite 0.55s var(--ease-rebond) 0.35s backwards; }
+
+/* Partout : une flèche « suivant » avance d'un pas quand on touche sa ligne, une flèche « retour » recule */
+/* :where() : une flèche qui a déjà sa transition (un volet qui tourne de 90°) la garde */
+:where(.lucide-chevron-right, .lucide-chevron-left) { transition: translate 0.38s var(--ease-rebond); }
+:is(button, a, [role='button']):active .lucide-chevron-right { translate: 3px 0; transition-duration: 0.08s; }
+:is(button, a, [role='button']):active .lucide-chevron-left { translate: -3px 0; transition-duration: 0.08s; }
+
+/* Changer d'onglet : la page arrive en fondu, d'un rien plus bas, sans à-coup */
+@keyframes ongletArrive { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.nidoo-panes > [data-tab]:not([hidden]) { animation: ongletArrive 0.34s var(--ease-ressort) backwards; }
+
+/* Une feuille qui s'ouvre : ses blocs apparaissent l'un après l'autre, en fondu (sans bouger : rien ne se mesure de
+   travers). :where() laisse la main à une animation déjà posée sur le bloc. */
+@keyframes feuilleBloc { from { opacity: 0; } to { opacity: 1; } }
+:where(.nidoo-sheet-scroll > :not(div:only-child), .nidoo-sheet-scroll > div:only-child > *) { animation: feuilleBloc 0.42s ease-out backwards; }
+:where(.nidoo-sheet-scroll > :nth-child(2), .nidoo-sheet-scroll > div:only-child > :nth-child(2)) { animation-delay: 50ms; }
+:where(.nidoo-sheet-scroll > :nth-child(3), .nidoo-sheet-scroll > div:only-child > :nth-child(3)) { animation-delay: 100ms; }
+:where(.nidoo-sheet-scroll > :nth-child(4), .nidoo-sheet-scroll > div:only-child > :nth-child(4)) { animation-delay: 150ms; }
+:where(.nidoo-sheet-scroll > :nth-child(n+5), .nidoo-sheet-scroll > div:only-child > :nth-child(n+5)) { animation-delay: 200ms; }
+
+@media (prefers-reduced-motion: reduce) {
+  .accueil-cascade, .moment-du-jour svg, .humeur-a-partager::after, .maison-ligne-attend .maison-icone > *, .coche-faite,
+  .nidoo-panes > [data-tab]:not([hidden]),
+  :where(.nidoo-sheet-scroll > :not(div:only-child), .nidoo-sheet-scroll > div:only-child > *) { animation: none; }
+  .humeur-a-partager::after { opacity: 0.5; }
+  .maison-icone, :where(.lucide-chevron-right, .lucide-chevron-left) { transition: none; }
+  .maison-ligne:active .maison-icone { transform: none; }
+  :is(button, a, [role='button']):active :is(.lucide-chevron-right, .lucide-chevron-left) { translate: none; }
+}
 }

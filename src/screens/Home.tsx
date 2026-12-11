@@ -1,4 +1,4 @@
-import { CalendarDays, ChevronRight, CircleCheck, MessageCircleHeart, Moon, Smile, UserRoundPlus } from 'lucide-react'
+import { CalendarDays, ChevronRight, CircleCheck, MessageCircleHeart, Moon, Smile, Sun, Sunrise, UserRoundPlus } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useAvent } from '../components/avent'
 import { DefisDuJour, QuestionSheet } from '../components/defis'
@@ -104,6 +104,13 @@ export default function Home({ go, ouvrirPublication, active = true }: { go: (t:
   const [scene, setScene] = useState<HouseScene | null>(null)
   const houseRef = useRef<HTMLDivElement>(null)
   const [scrolled, setScrolled] = useState(false)
+  // l'arrivée sur la maison : les blocs montent l'un après l'autre, une seule fois (pas à chaque retour sur l'onglet)
+  const [arrivee, setArrivee] = useState(true)
+  useEffect(() => {
+    const t = window.setTimeout(() => setArrivee(false), 1600)
+    return () => window.clearTimeout(t)
+  }, [])
+  const cascade = (i: number) => (arrivee ? { className: 'accueil-cascade', style: { ['--i' as string]: i } } : { className: '', style: undefined })
   const { family, me, members, houseItems } = state
   const others = members.filter((m) => m.id !== me.id)
   // un bébé dans la maison : ses nuits, à deux (Elisa, 9 déc.)
@@ -345,11 +352,14 @@ export default function Home({ go, ouvrirPublication, active = true }: { go: (t:
             e.currentTarget.style.setProperty('--par', String(Math.max(0, Math.min(y, 400))))
           }}
         >
-          <header className="nidoo-home-titre px-5 pb-1">
-            <button type="button" onClick={() => (tap(), setSheet({ k: 'humeur' }))} className="nidoo-home-humeur presse flex h-11 w-11 items-center justify-center rounded-full bg-carte shadow-carte" aria-label="Mon humeur du jour">
+          <header className={`nidoo-home-titre px-5 pb-1 ${cascade(0).className}`} style={cascade(0).style}>
+            <button type="button" onClick={() => (tap(), setSheet({ k: 'humeur' }))} className={`nidoo-home-humeur presse relative flex h-11 w-11 items-center justify-center rounded-full bg-carte shadow-carte ${humeurDuJour ? '' : 'humeur-a-partager'}`} aria-label={humeurDuJour ? `Mon humeur du jour : ${humeurDuJour.label}` : 'Partager mon humeur du jour'}>
               <Avatar m={me} size={40} mood />
             </button>
-            <p className="nidoo-home-salutation min-w-0 wrap-break-word text-note font-semibold text-brume">{greeting()}, {me.display_name}</p>
+            <p className="nidoo-home-salutation flex min-w-0 items-center gap-1.5 wrap-break-word text-note font-semibold text-brume">
+              <MomentDuJour />
+              <span className="min-w-0">{greeting()}, {me.display_name}</span>
+            </p>
             <h1 className="nidoo-home-nom min-w-0 wrap-break-word font-rond text-titre1 font-extrabold leading-[1.11] tracking-[-0.035em]">{familyLabel(family.name)}</h1>
             <div className="nidoo-home-etoiles flex items-center gap-1.5">
               {serie && <PastilleSerie serie={serie} onClick={() => (tap(), setSheet({ k: 'serie' }))} />}
@@ -364,7 +374,7 @@ export default function Home({ go, ouvrirPublication, active = true }: { go: (t:
             </div>
           </header>
 
-          <section className="maison-carte mx-4 mt-[11px]" aria-label="La maison et les proches">
+          <section className={`maison-carte mx-4 mt-[11px] ${cascade(1).className}`} style={cascade(1).style} aria-label="La maison et les proches">
             <div ref={houseRef} className="maison-scene relative overflow-hidden">
               <House
                 // un peu moins haut (Elisa, 3 déc. : « réduire légèrement la hauteur du décor »)
@@ -434,8 +444,11 @@ export default function Home({ go, ouvrirPublication, active = true }: { go: (t:
 
           {/* « Ton quotidien » (Elisa, 3 déc. : « Pour toi » mélangeait humeur, tâches et publications) : remonté
               au-dessus des défis, une ligne par chose, chacune avec son nom */}
-          <section className="mx-4 mt-[21px] min-w-0" aria-labelledby="home-quotidien">
-            <h2 id="home-quotidien" className="mb-2 px-1 font-rond text-titre3">Ton quotidien</h2>
+          <section className={`mx-4 mt-[21px] min-w-0 ${cascade(2).className}`} style={cascade(2).style} aria-labelledby="home-quotidien">
+            <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-2 px-1">
+              <h2 id="home-quotidien" className="font-rond text-titre3">Ton quotidien</h2>
+              <p className="shrink-0 text-note font-semibold text-brume first-letter:uppercase">{new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}</p>
+            </div>
             <div className="maison-pour-toi">
               <CarteDuMoment place="bas" onAction={surMoment} />
               {!simple && bebes.length > 0 && <LignesNuits bebes={bebes} onOpen={(bebe) => setSheet({ k: 'nuits', bebe })} />}
@@ -464,7 +477,7 @@ export default function Home({ go, ouvrirPublication, active = true }: { go: (t:
                 <LigneMaison
                   titre="Tes tâches"
                   detail={taches.length ? `${taches.length} tâche${taches.length > 1 ? 's' : ''} à faire` : 'Tout est fait'}
-                  icone={<CircleCheck size={21} strokeWidth={2.2} />}
+                  icone={<CircleCheck key={taches.length ? 'a-faire' : 'fait'} size={21} strokeWidth={2.2} className={taches.length ? '' : 'coche-faite'} />}
                   teinte="menthe"
                   onClick={() => organiser('tache')}
                 />
@@ -483,7 +496,7 @@ export default function Home({ go, ouvrirPublication, active = true }: { go: (t:
 
           {/* les défis du jour, juste sous la maison (Elisa, 1er déc. : la maison d'abord, c'est elle le cœur de Nidoo) */}
           {!simple && (
-            <div className="mx-4">
+            <div className={`mx-4 ${cascade(3).className}`} style={cascade(3).style}>
               <DefisDuJour
                 visible={active && !sheet && !lieux.isOpen}
                 avent={av.visible ? { aOuvrir: caseDuJour, etoiles: av.today === 24 ? 3 : 1 } : null}
@@ -498,7 +511,7 @@ export default function Home({ go, ouvrirPublication, active = true }: { go: (t:
 
           {/* les lieux juste sous « Créer une attention » (demande d'Elisa, 29 novembre) */}
           {!simple && (
-            <section className="mx-4 mt-[17px]" aria-labelledby="home-lieux">
+            <section className={`mx-4 mt-[17px] ${cascade(4).className}`} style={cascade(4).style} aria-labelledby="home-lieux">
               <div className="mb-2 flex flex-wrap items-center justify-between gap-x-2 px-1">
                 <h2 id="home-lieux" className="font-rond text-titre3">Nos activités</h2>
                 {partieAttendue && (
@@ -520,11 +533,11 @@ export default function Home({ go, ouvrirPublication, active = true }: { go: (t:
           )}
 
           {/* « Ce soir, on mange quoi ? » : une recette de saison, et toutes les recettes d'un toucher (2 déc.) */}
-          {!simple && <CeSoir go={go} />}
+          {!simple && <div className={cascade(5).className} style={cascade(5).style}><CeSoir go={go} /></div>}
 
           {simple ? (
             /* le mode simple : quatre grands boutons, l'essentiel d'un toucher (réunion UX du 29 novembre) */
-            <section className="mx-4 mt-[17px] grid grid-cols-2 gap-3" aria-label="L’essentiel">
+            <section className={`mx-4 mt-[17px] grid grid-cols-2 gap-3 ${cascade(3).className}`} style={cascade(3).style} aria-label="L’essentiel">
               {[
                 ...(others.length ? [{ k: 'bisou', art: 'geste-bisou', label: 'Faire un bisou', go: () => setSheet({ k: 'pensee' }) }] : []),
                 { k: 'photos', art: 'picto-photo', label: 'Voir les photos', go: () => go('fil') },
@@ -648,7 +661,7 @@ function LigneMaison({
   sansFleche?: boolean
 }) {
   return (
-    <button type="button" onClick={() => (tap(), onClick())} className={`maison-ligne w-full presse ${accueil ? 'maison-ligne-accueil' : ''}`}>
+    <button type="button" onClick={() => (tap(), onClick())} className={`maison-ligne w-full presse ${accueil ? 'maison-ligne-accueil' : ''} ${accent ? 'maison-ligne-attend' : ''}`} data-teinte={teinte}>
       <span className={`maison-icone maison-icone-${teinte} ${noire ? 'maison-icone-nuit-noire' : ''}`} aria-hidden="true">{icone}</span>
       <span className="min-w-0 flex-1">
         <span className="block wrap-break-word text-sous font-extrabold leading-snug">{titre}</span>
@@ -656,6 +669,22 @@ function LigneMaison({
       </span>
       {!sansFleche && <ChevronRight size={17} className="maison-ligne-fleche shrink-0 text-brume" aria-hidden="true" />}
     </button>
+  )
+}
+
+/** Le moment de la journée, à côté du bonjour : le soleil qui se lève, le soleil qui tourne doucement, la lune qui se
+ *  berce. Il change de lui-même quand l'heure tourne. */
+function MomentDuJour() {
+  const [h, setH] = useState(() => new Date().getHours())
+  useEffect(() => {
+    const t = window.setInterval(() => setH(new Date().getHours()), 60000)
+    return () => window.clearInterval(t)
+  }, [])
+  const [Icone, k] = h >= 5 && h < 11 ? [Sunrise, 'matin'] : h >= 11 && h < 18 ? [Sun, 'jour'] : [Moon, 'soir']
+  return (
+    <span className={`moment-du-jour moment-${k} grid h-5 w-5 shrink-0 place-items-center rounded-full`} aria-hidden="true">
+      <Icone size={13} strokeWidth={2.5} />
+    </span>
   )
 }
 
