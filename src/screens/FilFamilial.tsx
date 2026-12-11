@@ -1002,12 +1002,19 @@ function Publication({
           <Sparkles size={13} strokeWidth={2.6} className="shrink-0" /> <span className="truncate">Défi photo · {mo.challenge}</span>
         </p>
       )}
+      {/* la question du jour (Elisa, 11 déc. : « on voit pas vraiment la réponse, elle est cachée en bas ») : la
+          question en petit, en haut ; la réponse en grand, dans le même bloc, comme dans la feuille de la question */}
       {sorte === 'question' && (
-        <div className="mx-3.5 mt-2 rounded-[18px] bg-teinte-doux px-3.5 pb-3 pt-2.5">
-          <p className="flex items-center gap-1.5 text-note font-bold text-teinte-fonce">
-            <Art name="picto-bulle" size={18} /> Question du jour
+        <div className="histoire-carte relative mx-3.5 mt-2 overflow-hidden rounded-[18px] px-3.5 pb-4 pt-2.5">
+          <p className="flex items-start gap-1.5 text-note font-semibold text-teinte-fonce">
+            <Art name="picto-bulle" size={18} className="shrink-0" />
+            <span className="min-w-0"><span className="font-bold">Question du jour</span> · {insecable(mo.challenge)}</span>
           </p>
-          <p className="mt-1 font-rond text-titre3 text-encre">{insecable(mo.challenge)}</p>
+          {!voilee && mo.body?.trim() && (
+            <p className={`relative mt-3 whitespace-pre-wrap wrap-break-word px-1 font-rond leading-snug text-encre ${mo.body.length > 120 ? 'text-titre3' : 'text-titre2'}`}>
+              <span className="mr-0.5 font-serif text-teinte/40" aria-hidden="true">“</span>{insecable(mo.body.trim())}<span className="ml-0.5 font-serif text-teinte/40" aria-hidden="true">”</span>
+            </p>
+          )}
         </div>
       )}
       {sorte === 'mot' && grille && (
@@ -1062,7 +1069,7 @@ function Publication({
           </div>
         </div>
       )}
-      {mo.body && !sondage && !voilee && !grille && (
+      {mo.body && !sondage && !voilee && !grille && sorte !== 'question' && (
         <div className="px-3.5 pt-1">
           {texteAffiche && <Texte body={texteAffiche} mine={false} emojis={emojisSeuls} repli={!entiere} />}
           {lien && <>
