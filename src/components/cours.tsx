@@ -7,8 +7,12 @@
 //   (ou, si le site de l'école refuse le serveur, le fichier .ics téléchargé), une journée type d'école primaire, ou un cours.
 // Sans notification (Elisa, 10 déc. : « enlève la partie notification pour cours annulé et tout ») : un cours annulé se
 // voit ici, rien n'est envoyé.
+// L'emploi du temps d'un élève qui a son compte est à lui (Elisa, 11 déc.) : privé au départ, il choisit qui le voit
+// (« Qui voit mon emploi du temps ? ») ; les autres le lisent et cochent le sac, sans rien modifier. Celui d'un enfant
+// sans téléphone reste à toute la maison. Les règles sont dans la base (20261211120000_cours_partage.sql) : ici, on
+// n'affiche que ce qu'elle laisse voir, et on cache ce qu'elle refuserait.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Camera, Check, ChevronLeft, ChevronRight, ClipboardPaste, Columns3, FileUp, Link, List, PenLine, Plus, RefreshCw, ScanQrCode, Trash2 } from 'lucide-react'
+import { Camera, Check, ChevronLeft, ChevronRight, ClipboardPaste, Columns3, FileUp, House, Link, List, Lock, PenLine, Plus, RefreshCw, ScanQrCode, Trash2, Users } from 'lucide-react'
 import { Art, Avatar, Btn, confirmer, Segments, Sheet, Switch } from './ui'
 import { ScanQr } from './scanQr'
 import { useHome } from '../lib/store'
@@ -18,9 +22,9 @@ import { select, success, tap, warn } from '../lib/haptic'
 import { photoEnJpeg } from '../lib/photoPersonnage'
 import { vacancesDeLaZone, VILLES_DES_ZONES } from '../lib/vacances'
 import {
-  apparence, chevauche, COULEURS, creneauxDuJour, depuisLecture, dureeDite, enCeMoment, heureDite, inverserSemaines, isoJour, JOURS, JOURS_COURTS, journeeType, lundi, plusJours,
-  lienDuQr, preparatifsSuggeres, prochainJourDecole, resume, semaineDe, semaineDite, vacancesDu,
-  type Cours, type CoursLu, type CoursNouveau, type Creneau, type DonneesCours, type SemaineCours, type Vacances, type Zone,
+  apparence, chevauche, COULEURS, creneauxDuJour, depuisLecture, dureeDite, enCeMoment, heureDite, inverserSemaines, isoJour, JOURS, JOURS_COURTS, journeeType, listeDeNoms, lundi, plusJours,
+  lienDuQr, partageDit, peutModifierCours, preparatifsSuggeres, prochainJourDecole, resume, semaineDe, semaineDite, vacancesDu,
+  type Cours, type CoursLu, type CoursNouveau, type Creneau, type DonneesCours, type ModePartage, type PartageCours, type SemaineCours, type Vacances, type Zone,
 } from '../lib/cours'
 import type { Member } from '../lib/types'
 
@@ -260,6 +264,7 @@ export function VueCours({ enfant0, onAjouter, onEnfant }: { enfant0?: string | 
   const [fiche, setFiche] = useState<{ c: Creneau; date: Date } | null>(null)
   const [relit, setRelit] = useState(false)
   const [zoneOuverte, setZoneOuverte] = useState(false)
+  const [partageOuvert, setPartageOuvert] = useState(false)
   // d'où arrive la journée affichée : de droite (le jour d'après), de gauche (celui d'avant) ; rien au premier affichage
   const [sens, setSens] = useState<'g' | 'd' | null>(null)
   const geste = useRef<{ x: number; y: number } | null>(null)
@@ -307,6 +312,11 @@ export function VueCours({ enfant0, onAjouter, onEnfant }: { enfant0?: string | 
   }
 
   const e = enfant!
+  // le mien (il est à moi), celui d'un enfant sans téléphone (à la maison), ou celui qu'un élève me montre (lecture)
+  const estMoi = e.id === state.me.id
+  const modifiable = peutModifierCours(e, state.me)
+  const partageTexte = partageDit(donnees.partage, (id) => state.members.find((m) => m.id === id)?.display_name)
+  const prive = partageTexte === 'Privé'
   const etat = donnees.enfants.find((x) => x.member_id === e.id)
   const lettre = semaineDe(semaine, etat?.semaine_a)
   const alterne = donnees.cours.some((c) => c.member_id === e.id && c.semaine !== 'toutes')
@@ -335,6 +345,21 @@ export function VueCours({ enfant0, onAjouter, onEnfant }: { enfant0?: string | 
     try {
       await api.reglerZone(fid, z)
     } catch {
+      toast('Pas de réseau : réessaie dans un instant.', 'err')
+    }
+    signalerCours()
+  }
+  const reglerPartage = async (p: { mode: ModePartage; avec: string[] }) => {
+    setPartageOuvert(false)
+    const avant = donnees.partage ?? null
+    setDonnees({ ...donnees, partage: { member_id: state.me.id, ...p } })
+    try {
+      await api.reglerPartageCours(fid, p)
+      success()
+      const noms = p.avec.map((id) => state.members.find((m) => m.id === id)?.display_name).filter((x): x is string => !!x)
+      toast(p.mode === 'famille' ? 'Toute la maison voit ton emploi du temps' : p.mode === 'selection' && noms.length ? `${listeDeNoms(noms)} ${noms.length > 1 ? 'voient' : 'voit'} ton emploi du temps` : 'Ton emploi du temps est privé')
+    } catch {
+      setDonnees({ ...donnees, partage: avant })
       toast('Pas de réseau : réessaie dans un instant.', 'err')
     }
     signalerCours()
@@ -399,13 +424,27 @@ export function VueCours({ enfant0, onAjouter, onEnfant }: { enfant0?: string | 
         </div>
       )}
 
-      {vide ? (
+      {vide && !modifiable ? (
+        // l'emploi du temps d'un élève qui a son compte : vide, ou pas montré (on ne dit pas lequel des deux)
+        <div className="flex flex-col items-center px-8 pb-6 pt-4 text-center">
+          <span className="relative">
+            <Art name="picto-ecole" size={84} className="anim-pop" />
+            <span aria-hidden="true" className="absolute -bottom-1 -right-1 flex h-8 w-8 items-center justify-center rounded-full bg-carte text-brume shadow-carte"><Lock size={15} strokeWidth={2.6} /></span>
+          </span>
+          <h2 className="mt-4 font-rond text-titre2">L’emploi du temps de {e.display_name}</h2>
+          <p className="mt-1.5 max-w-[320px] text-sous text-brume [text-wrap:pretty]">C’est {e.display_name} qui le remplit et choisit qui le voit : il s’affichera ici dès qu’il sera partagé avec toi.</p>
+        </div>
+      ) : vide ? (
         <div className="flex flex-col items-center px-8 pb-6 pt-4 text-center">
           <Art name="picto-ecole" size={84} className="anim-pop" />
-          <h2 className="mt-4 font-rond text-titre2">L’emploi du temps de {e.display_name}</h2>
-          <p className="mt-1.5 max-w-[320px] text-sous text-brume [text-wrap:pretty]">Une photo de la feuille de la rentrée, le lien Pronote, ou une journée type : toute la maison saura quoi mettre dans le sac.</p>
+          <h2 className="mt-4 font-rond text-titre2">{estMoi ? 'Ton emploi du temps' : `L’emploi du temps de ${e.display_name}`}</h2>
+          <p className="mt-1.5 max-w-[320px] text-sous text-brume [text-wrap:pretty]">
+            {estMoi
+              ? 'Une photo de la feuille de la rentrée, ou le lien Pronote. Il reste privé : c’est toi qui choisis qui le voit dans la maison.'
+              : 'Une photo de la feuille de la rentrée, le lien Pronote, ou une journée type : toute la maison saura quoi mettre dans le sac.'}
+          </p>
           <div className="mt-5 w-full max-w-[340px]">
-            <Btn onClick={() => onAjouter(e.id)}><Camera size={18} strokeWidth={2.4} /> Ajouter son emploi du temps</Btn>
+            <Btn onClick={() => onAjouter(e.id)}><Camera size={18} strokeWidth={2.4} /> {estMoi ? 'Ajouter mon emploi du temps' : 'Ajouter son emploi du temps'}</Btn>
           </div>
         </div>
       ) : (
@@ -431,13 +470,31 @@ export function VueCours({ enfant0, onAjouter, onEnfant }: { enfant0?: string | 
             )}
             <BasculeVue vue={vue} onChange={setVue} />
           </div>
-          {(alterne || etat?.ical_nom || !donnees.zone) && (
+          {(alterne || etat?.ical_nom || !donnees.zone || estMoi || !modifiable) && (
           <div className="mx-4 mb-3 flex flex-wrap items-center gap-1.5">
-            {alterne && (
+            {/* qui voit cet emploi du temps : le mien se règle d'un toucher ; celui d'un autre élève, on sait qu'il nous l'a montré */}
+            {estMoi ? (
+              <button
+                type="button"
+                onClick={() => (tap(), setPartageOuvert(true))}
+                aria-label={`Qui voit mon emploi du temps : ${partageTexte}. Changer`}
+                className={`presse flex min-h-8 min-w-0 items-center gap-1.5 rounded-full px-3 text-note font-semibold ${prive ? 'bg-carte text-encre shadow-carte' : 'bg-teinte-doux text-teinte-fonce'}`}
+              >
+                {prive ? <Lock size={13} strokeWidth={2.6} aria-hidden="true" /> : donnees.partage?.mode === 'famille' ? <House size={14} strokeWidth={2.6} aria-hidden="true" /> : <Users size={14} strokeWidth={2.6} aria-hidden="true" />}
+                <span className="truncate">{partageTexte}</span>
+              </button>
+            ) : !modifiable ? (
+              <span className="flex min-h-8 items-center gap-1.5 rounded-full px-3 text-note font-semibold text-brume shadow-[inset_0_0_0_1px_rgba(60,56,82,0.14)]">
+                <Users size={14} strokeWidth={2.6} aria-hidden="true" /> Partagé par {e.display_name}
+              </span>
+            ) : null}
+            {alterne && (modifiable ? (
               <button type="button" onClick={() => void inverser()} title="Inverser les semaines A et B" className="presse flex min-h-8 items-center gap-1.5 rounded-full bg-teinte-doux px-3 text-note font-semibold text-teinte-fonce">
                 Semaine {lettre} <span className="font-normal opacity-80">· inverser</span>
               </button>
-            )}
+            ) : (
+              <span className="flex min-h-8 items-center rounded-full bg-teinte-doux px-3 text-note font-semibold text-teinte-fonce">Semaine {lettre}</span>
+            ))}
             {!donnees.zone && (
               // tant qu'elle n'est pas choisie, la zone se demande : sans elle, pas de vacances dans l'emploi du temps
               <button type="button" onClick={() => (tap(), setZoneOuverte(true))} className="presse flex min-h-8 items-center gap-1 rounded-full bg-peche-doux px-3 text-note font-semibold text-peche-fonce">
@@ -445,8 +502,8 @@ export function VueCours({ enfant0, onAjouter, onEnfant }: { enfant0?: string | 
               </button>
             )}
             {etat?.ical_nom && etat.ical_fichier ? (
-              // un fichier importé ne se relit pas : toucher mène à l'import d'un plus récent
-              <button type="button" onClick={() => (tap(), onAjouter(e.id, 'lien'))} className="presse flex min-h-8 items-center gap-1 rounded-full bg-carte px-3 text-note font-semibold text-encre shadow-carte">
+              // un fichier importé ne se relit pas : toucher mène à l'import d'un plus récent (pour qui peut modifier)
+              <button type="button" disabled={!modifiable} onClick={() => (tap(), onAjouter(e.id, 'lien'))} className="presse flex min-h-8 items-center gap-1 rounded-full bg-carte px-3 text-note font-semibold text-encre shadow-carte disabled:shadow-[inset_0_0_0_1px_rgba(60,56,82,0.14)] disabled:bg-transparent disabled:text-brume">
                 <FileUp size={13} strokeWidth={2.6} aria-hidden="true" />
                 {`${etat.ical_nom} · fichier du ${etat.ical_sync ? new Date(etat.ical_sync).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }) : '…'}`}
               </button>
@@ -534,16 +591,17 @@ export function VueCours({ enfant0, onAjouter, onEnfant }: { enfant0?: string | 
             <GrilleSemaine dates={dates} creneauxDe={creneauxDe} ouvrir={(i) => (select(), setSens(null), setJour(i + 1), setVue('jour'))} />
           )}
 
-          {/* le + d'Organiser fait la même chose : ici, un rappel discret au bout de la journée */}
-          <div className="mx-4 mt-4 flex justify-center">
+          {/* le + d'Organiser fait la même chose : ici, un rappel discret au bout de la journée (pour qui peut modifier) */}
+          {modifiable && <div className="mx-4 mt-4 flex justify-center">
             <button type="button" onClick={() => (tap(), onAjouter(e.id))} className="presse flex min-h-10 items-center gap-1.5 rounded-full bg-teinte-doux px-4 text-note font-semibold text-teinte-fonce">
               <Plus size={16} strokeWidth={2.6} aria-hidden="true" /> Compléter l’emploi du temps
             </button>
-          </div>
+          </div>}
         </>
       )}
       {zoneOuverte && <ZoneSheet zone={donnees.zone} onChoisir={(z) => void changerZone(z)} onClose={() => setZoneOuverte(false)} />}
-      {fiche &&<CoursFiche creneau={fiche.c} date={fiche.date} enfant={e} source={etat?.ical_nom ?? 'Pronote'} fichier={!!etat?.ical_fichier} onClose={() => setFiche(null)} estPret={(l) => estPret(e.id, isoJour(fiche.date), l)} cocher={(l, v) => cocher(e.id, isoJour(fiche.date), l, v)} />}
+      {partageOuvert && <PartageSheet partage={donnees.partage ?? null} onGarder={(p) => void reglerPartage(p)} onClose={() => setPartageOuvert(false)} />}
+      {fiche && <CoursFiche creneau={fiche.c} date={fiche.date} enfant={e} modifiable={modifiable} estMoi={estMoi} source={etat?.ical_nom ?? 'Pronote'} fichier={!!etat?.ical_fichier} onClose={() => setFiche(null)} estPret={(l) => estPret(e.id, isoJour(fiche.date), l)} cocher={(l, v) => cocher(e.id, isoJour(fiche.date), l, v)} />}
     </div>
   )
 }
@@ -697,6 +755,84 @@ function ZoneSheet({ zone, onChoisir, onClose }: { zone: Zone | null; onChoisir:
   )
 }
 
+/** « Qui voit mon emploi du temps ? » : rien que moi, les personnes que je choisis (celles qui ont NIDOO), ou toute la
+ *  maison. Ceux qui le voient cochent le sac ; personne d'autre ne le modifie ; le lien Pronote n'est montré à personne. */
+function PartageSheet({ partage, onGarder, onClose }: { partage: PartageCours | null; onGarder: (p: { mode: ModePartage; avec: string[] }) => void; onClose: () => void }) {
+  const { state } = useHome()
+  // seulement ceux qui ont un téléphone : un enfant sans compte n'ouvre jamais l'appli
+  const proches = state.members.filter((m) => m.id !== state.me.id && m.user_id)
+  const [mode, setMode] = useState<ModePartage>(partage?.mode ?? 'prive')
+  const [avec, setAvec] = useState<string[]>(() => (partage?.avec ?? []).filter((id) => proches.some((m) => m.id === id)))
+  const choix: { k: ModePartage; titre: string; texte: string; Icone: typeof Lock }[] = [
+    { k: 'prive', titre: 'Privé', texte: 'Rien que toi', Icone: Lock },
+    { k: 'selection', titre: 'Certaines personnes', texte: 'Celles que tu choisis dans la maison', Icone: Users },
+    { k: 'famille', titre: 'Toute la maison', texte: 'Tout le monde dans la maison, et les personnes qui la rejoindront', Icone: House },
+  ]
+  const personne = mode === 'selection' && avec.length === 0
+  return (
+    <Sheet
+      title="Qui peut le voir ?"
+      onClose={onClose}
+      footer={<Btn onClick={() => onGarder({ mode, avec: mode === 'selection' ? avec : [] })} disabled={personne}>{personne ? 'Choisis au moins une personne' : 'Enregistrer'}</Btn>}
+    >
+      <p className="mb-3 text-sous text-brume [text-wrap:pretty]">Les personnes qui le voient peuvent cocher ce qu’il faut glisser dans le sac. Personne d’autre que toi ne peut le modifier.</p>
+      <div role="radiogroup" aria-label="Qui le voit" className="flex flex-col gap-2">
+        {choix.map(({ k, titre, texte, Icone }) => {
+          const actif = mode === k
+          return (
+            <button
+              key={k}
+              type="button"
+              role="radio"
+              aria-checked={actif}
+              onClick={() => (select(), setMode(k))}
+              className={`presse flex min-h-[60px] w-full items-center gap-3 rounded-groupe px-4 py-3 text-left transition-colors ${actif ? 'bg-teinte-doux shadow-[inset_0_0_0_1.5px_#6840CC]' : 'bg-carte shadow-carte'}`}
+            >
+              <span aria-hidden="true" className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${actif ? 'bg-carte text-teinte-fonce' : 'bg-fond text-brume'}`}><Icone size={17} strokeWidth={2.4} /></span>
+              <span className="min-w-0 flex-1">
+                <span className={`block text-corps font-semibold ${actif ? 'text-teinte-fonce' : 'text-encre'}`}>{titre}</span>
+                <span className="mt-0.5 block text-note leading-snug text-brume">{texte}</span>
+              </span>
+              <span aria-hidden="true" className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full ${actif ? 'anim-pop bg-teinte text-white' : 'shadow-[inset_0_0_0_1.5px_#B9B4C8]'}`}>
+                {actif && <Check size={14} strokeWidth={3.2} />}
+              </span>
+            </button>
+          )
+        })}
+      </div>
+      {mode === 'selection' && (
+        <div className="anim-pop mt-4">
+          <p className="mb-1.5 text-note font-semibold uppercase tracking-[0.02em] text-brume">Avec qui ?</p>
+          {proches.length ? (
+            <div className="groupe bg-fond">
+              {proches.map((m, i) => {
+                const oui = avec.includes(m.id)
+                return (
+                  <button
+                    key={m.id}
+                    type="button"
+                    role="checkbox"
+                    aria-checked={oui}
+                    onClick={() => (select(), setAvec(oui ? avec.filter((x) => x !== m.id) : [...avec, m.id]))}
+                    className={`presse-ligne flex min-h-[52px] w-full items-center gap-3 px-3 py-2 text-left ${i < proches.length - 1 ? 'border-b border-trait' : ''}`}
+                  >
+                    <Avatar m={m} size={32} />
+                    <span className="min-w-0 flex-1 break-words text-corps font-semibold">{m.display_name}</span>
+                    <span aria-hidden="true" className={`flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-full ${oui ? 'bg-teinte text-white' : 'shadow-[inset_0_0_0_1.5px_#B9B4C8]'}`}>{oui && <Check size={14} strokeWidth={3} />}</span>
+                  </button>
+                )
+              })}
+            </div>
+          ) : (
+            <p className="rounded-2xl bg-fond px-3.5 py-3 text-sous text-brume">Personne d’autre n’a encore NIDOO dans la maison.</p>
+          )}
+        </div>
+      )}
+      <p className="mt-4 text-note text-pale">Le lien Pronote, lui, n’est montré à personne.</p>
+    </Sheet>
+  )
+}
+
 function GrilleSemaine({ dates, creneauxDe, ouvrir }:{ dates: Date[]; creneauxDe: (d: Date) => Creneau[]; ouvrir: (i: number) => void }) {
   return (
     <div className="mx-4 grid gap-1.5" style={{ gridTemplateColumns: `repeat(${dates.length}, minmax(0, 1fr))` }}>
@@ -731,17 +867,17 @@ function GrilleSemaine({ dates, creneauxDe, ouvrir }:{ dates: Date[]; creneauxDe
 
 // ───────── La fiche d'un cours ─────────
 
-function CoursFiche({ creneau, date, enfant, source, fichier, onClose, estPret, cocher }: { creneau: Creneau; date: Date; enfant: Member; source: string; fichier: boolean; onClose: () => void; estPret: (l: string) => boolean; cocher: (l: string, v: boolean) => void }) {
+function CoursFiche({ creneau, date, enfant, modifiable, estMoi, source, fichier, onClose, estPret, cocher }: { creneau: Creneau; date: Date; enfant: Member; modifiable: boolean; estMoi: boolean; source: string; fichier: boolean; onClose: () => void; estPret: (l: string) => boolean; cocher: (l: string, v: boolean) => void }) {
   const { state, api, toast } = useHome()
   const [edition, setEdition] = useState(false)
   const c = creneau
   const a = apparence(c.titre)
-  if (edition && c.cours) {
+  if (edition && c.cours && modifiable) {
     return <FormulaireCours titreFeuille="Modifier le cours" enfant={enfant} depart={c.cours} onClose={onClose} onRetour={() => setEdition(false)} />
   }
   const retirer = async () => {
     if (!c.cours) return
-    const ok = await confirmer({ title: `Retirer « ${c.titre} » ?`, message: `Le cours du ${JOURS[c.cours.jour - 1].toLowerCase()} ${heureDite(c.debut)} disparaît de l’emploi du temps de ${enfant.display_name}.`, confirm: 'Retirer', destructive: true })
+    const ok = await confirmer({ title: `Retirer « ${c.titre} » ?`, message: `Le cours du ${JOURS[c.cours.jour - 1].toLowerCase()} ${heureDite(c.debut)} disparaît ${estMoi ? 'de ton emploi du temps' : `de l’emploi du temps de ${enfant.display_name}`}.`, confirm: 'Retirer', destructive: true })
     if (!ok) return
     try {
       await api.retirerCours(state.family.id, [c.cours.id])
@@ -773,7 +909,13 @@ function CoursFiche({ creneau, date, enfant, source, fichier, onClose, estPret, 
           </div>
         </div>
       )}
-      {c.cours ? (
+      {!modifiable ? (
+        // l'emploi du temps d'un autre élève, qu'il nous montre : on coche le sac, on ne change rien
+        <p className="mt-5 flex items-start gap-2 text-note text-brume">
+          <Lock size={14} strokeWidth={2.6} className="mt-0.5 shrink-0" aria-hidden="true" />
+          <span>C’est {enfant.display_name} qui tient son emploi du temps{c.preparatifs.length > 0 && !c.annule ? ' : tu peux cocher ce qu’il faut dans le sac.' : '.'}{c.pronote ? ` Ce cours vient de ${source}.` : ''}</span>
+        </p>
+      ) : c.cours ? (
         <div className="mt-5 flex flex-col gap-2">
           <Btn kind="teinte" onClick={() => (tap(), setEdition(true))}><PenLine size={17} strokeWidth={2.4} /> Modifier le cours</Btn>
           <button type="button" onClick={() => void retirer()} className="presse flex min-h-11 items-center justify-center gap-1.5 text-sous font-semibold text-rouge">
@@ -797,14 +939,20 @@ export type Mode = 'menu' | 'photo' | 'lien' | 'type' | 'cours'
 
 export function AjoutCoursSheet({ enfant0, mode0 = 'menu', onClose }: { enfant0?: string | null; mode0?: Mode; onClose: () => void }) {
   const { state } = useHome()
-  const enfants = enfantsDe(state.members)
+  const tous = enfantsDe(state.members)
+  // seulement ceux que je peux remplir : le mien, et ceux des enfants sans téléphone (un élève qui a son compte remplit le sien)
+  const enfants = tous.filter((m) => peutModifierCours(m, state.me))
   const [enfantId, setEnfantId] = useState(enfant0 ?? enfants[0]?.id ?? null)
   const enfant = enfants.find((m) => m.id === enfantId) ?? enfants[0]
   const [mode, setMode] = useState<Mode>(mode0)
   if (!enfant) {
     return (
       <Sheet title="Emploi du temps" onClose={onClose}>
-        <p className="text-sous text-brume">Ajoute d’abord un enfant à la maison (Famille › Ajouter un enfant) : son emploi du temps se rangera ensuite ici.</p>
+        <p className="text-sous text-brume [text-wrap:pretty]">
+          {tous.length
+            ? `${listeDeNoms(tous.map((m) => m.display_name))} ${tous.length > 1 ? 'remplissent leur' : 'remplit son'} emploi du temps depuis ${tous.length > 1 ? 'leur' : 'son'} téléphone, et ${tous.length > 1 ? 'choisissent' : 'choisit'} qui le voit.`
+            : 'Ajoute d’abord un enfant à la maison (Famille › Ajouter un enfant) : son emploi du temps se rangera ensuite ici.'}
+        </p>
       </Sheet>
     )
   }
@@ -976,6 +1124,7 @@ function texteErreurLien(e: unknown, ici = false): string {
       'pas-calendrier': 'Ce lien ne mène pas à un calendrier. Dans Pronote, copie l’adresse de « Export au format iCal ».',
       'trop-gros': 'Ce calendrier est trop gros pour être lu.',
       'pas-de-lien': 'Aucun lien n’est relié pour l’instant.',
+      proprietaire: 'Cet emploi du temps est tenu par l’élève lui-même, depuis son téléphone.',
       'autre-enfant': 'Ce lien est déjà celui d’un autre enfant de la maison. Dans Pronote, choisis le bon enfant dans « Données à récupérer » : le lien et le QR code changent.',
     }[k] ?? 'Pas de réseau : réessaie dans un instant.'
   )
@@ -994,6 +1143,9 @@ function texteErreurFichier(e: unknown): string {
 
 function AjoutLien({ enfant, onClose, onRetour }: { enfant: Member; onClose: () => void; onRetour: () => void }) {
   const { state, api, toast } = useHome()
+  // l'élève relie le sien depuis son propre compte Pronote : pas d'enfant à choisir dans « Données à récupérer »
+  const moi = enfant.id === state.me.id
+  const sonEmploi = moi ? 'Ton emploi du temps' : `L’emploi du temps de ${enfant.display_name}`
   const [url, setUrl] = useState('')
   const [enCours, setEnCours] = useState(false)
   const [erreur, setErreur] = useState<string | null>(null)
@@ -1014,7 +1166,7 @@ function AjoutLien({ enfant, onClose, onRetour }: { enfant: Member; onClose: () 
       await api.synchroniserCours(state.family.id, enfant.id, { url: lien.trim() })
       success()
       signalerCours()
-      toast(`L’emploi du temps de ${enfant.display_name} est relié`)
+      toast(`${sonEmploi} est relié`)
       onClose()
     } catch (e) {
       setErreur(texteErreurLien(e, true))
@@ -1034,7 +1186,7 @@ function AjoutLien({ enfant, onClose, onRetour }: { enfant: Member; onClose: () 
       await api.synchroniserCours(state.family.id, enfant.id, { ics })
       success()
       signalerCours()
-      toast(`L’emploi du temps de ${enfant.display_name} est importé`)
+      toast(`${sonEmploi} est importé`)
       onClose()
     } catch (e) {
       setErreur(texteErreurFichier(e))
@@ -1071,7 +1223,7 @@ function AjoutLien({ enfant, onClose, onRetour }: { enfant: Member; onClose: () 
   const oublier = async () => {
     if (!relie) return
     const titre = relie.fichier ? `Retirer le fichier ${relie.nom} ?` : `Délier ${relie.nom} ?`
-    if (!(await confirmer({ title: titre, message: `Les cours lus dans ${relie.nom} disparaissent de l’emploi du temps de ${enfant.display_name}. Les cours ajoutés à la main restent.`, confirm: relie.fichier ? 'Retirer' : 'Délier', destructive: true }))) return
+    if (!(await confirmer({ title: titre, message: `Les cours lus dans ${relie.nom} disparaissent ${moi ? 'de ton emploi du temps' : `de l’emploi du temps de ${enfant.display_name}`}. Les cours ajoutés à la main restent.`, confirm: relie.fichier ? 'Retirer' : 'Délier', destructive: true }))) return
     try {
       await api.synchroniserCours(state.family.id, enfant.id, { oublier: true })
       signalerCours()
@@ -1083,7 +1235,7 @@ function AjoutLien({ enfant, onClose, onRetour }: { enfant: Member; onClose: () 
   if (scan) {
     return (
       <Sheet title="Scanner le QR code" onClose={onClose} retour={() => setScan(false)}>
-        <ScanQr consigne={`Sur l’ordinateur, dans Pronote : Informations personnelles › Compte › « Export au format iCal », ${enfant.display_name} dans « Données à récupérer ». Vise le QR code dans le cadre.`} onLu={qrLu} />
+        <ScanQr consigne={moi ? 'Sur l’ordinateur, dans Pronote : Mes données › Compte › « Export au format iCal ». Vise le QR code dans le cadre.' : `Sur l’ordinateur, dans Pronote : Informations personnelles › Compte › « Export au format iCal », ${enfant.display_name} dans « Données à récupérer ». Vise le QR code dans le cadre.`} onLu={qrLu} />
       </Sheet>
     )
   }
@@ -1093,7 +1245,7 @@ function AjoutLien({ enfant, onClose, onRetour }: { enfant: Member; onClose: () 
         {[
           // le chemin de PRONOTE 2026 (vu sur la démo d'Index Éducation, sur ordinateur et sur le site mobile) : l'export
           // n'est plus dans l'emploi du temps ; un lien par enfant dans l'espace parents ; le QR code, sur ordinateur
-          ['Pronote', `Informations personnelles (ou Mes données) › Compte › « Export au format iCal », puis ${enfant.display_name} dans « Données à récupérer ».`],
+          ['Pronote', moi ? 'Mes données › Compte › « Export au format iCal ».' : `Informations personnelles (ou Mes données) › Compte › « Export au format iCal », puis ${enfant.display_name} dans « Données à récupérer ».`],
           ['ÉcoleDirecte', 'Agenda › « Synchroniser mon agenda ».'],
           ['Ici', 'Pronote sur un ordinateur : scanne le QR code. Sur ce téléphone : « Copier l’adresse », puis colle-la. Les cours déplacés ou annulés suivent tout seuls.'],
         ].map(([t, x], i) => (

@@ -1,5 +1,5 @@
 import { enviesVisibles, type EnvieLieu, type Envies } from './envies'
-import { creneauxDuJour, isoJour, lundi, plusJours, type Cours, type CoursEnfant, type CoursNouveau, type Pret, type Seance, type Zone } from './cours'
+import { creneauxDuJour, isoJour, lundi, peutModifierCours, peutVoirCours, plusJours, type Cours, type CoursEnfant, type CoursNouveau, type PartageCours, type Pret, type Seance, type Zone } from './cours'
 import { etatNuit, gardesDe, nuitDerniere, type Nuits, type Reveil } from './nuits'
 import { activerCompagnon, prixCompagnon } from './collectionCompagnons'
 import { SPECIES } from './data'
@@ -31,7 +31,7 @@ type Raw = { envies?: Envies; lieux?: EnvieLieu[]; nuits?: Nuits; recettes?: Rec
   /** le potager : qui a arrosé, et quel jour (chacun peut arroser une fois par jour) */
   & { arrosages?: { day: string; member_id: string }[] }
   /** les plannings scolaires : les cours de la semaine, et ceux « lus dans Pronote » (les séances en sont tirées) */
-  & { coursDemo?: { cours: Cours[]; enfants: CoursEnfant[]; prets: Pret[]; zone: Zone | null; pronote: Record<string, Cours[]>; liens?: Record<string, string> } }
+  & { coursDemo?: { cours: Cours[]; enfants: CoursEnfant[]; prets: Pret[]; zone: Zone | null; pronote: Record<string, Cours[]>; liens?: Record<string, string>; partages?: PartageCours[] } }
 type Pending = MyRequest & { profile: { displayName: string; avatar: string; color: string } }
 type Db = { userId: string; families: Record<string, Raw>; pending?: Pending[] }
 const KEY = 'nidoo.demo.v2'
@@ -567,7 +567,25 @@ export function createLocalBackend(): Backend {
       }
       save()
     }
+    // Léa a son compte : son emploi du temps est à elle, et elle le montre à toute la maison (sinon la démo n'aurait
+    // rien de Pronote à montrer)
+    if (!f.coursDemo.partages) {
+      const lea = f.members.find((m) => m.display_name === 'Léa' && m.user_id && m.user_id !== db.userId)
+      f.coursDemo.partages = lea ? [{ member_id: lea.id, mode: 'famille', avec: [] }] : []
+      save()
+    }
     return f.coursDemo
+  }
+  /** Les mêmes règles que la base (20261211120000_cours_partage.sql) : voir selon le partage ; modifier, l'élève lui-même
+   *  (ou la maison, pour un enfant sans téléphone). */
+  const peutCours = (fid: string, memberId: string, droit: 'voir' | 'modifier') => {
+    const f = fam(fid)
+    const m = f.members.find((x) => x.id === memberId)
+    const moi = { id: myId(f) }
+    return !!m && (droit === 'modifier' ? peutModifierCours(m, moi) : peutVoirCours(m, moi, coursDemo(fid).partages?.find((p) => p.member_id === memberId)))
+  }
+  const droitCours = (fid: string, memberId: string, droit: 'voir' | 'modifier') => {
+    if (!peutCours(fid, memberId, droit)) throw new Error('proprietaire')
   }
   const famOfMember = (memberId: string) => {
     const f = Object.values(db.families).find((x) => x.members.some((m) => m.id === memberId))
@@ -974,27 +992,37 @@ export function createLocalBackend(): Backend {
     // Les plannings scolaires, en démo (le vrai travail : les tables cours*, et les fonctions sync-ical et lire-emploi-du-temps)
     async cours(fid) {
       const c = coursDemo(fid)
-      const enfants = c.enfants.map((e) => (e.ical_nom ? { ...e, ical_sync: new Date(Date.now() - 20 * 60000).toISOString() } : e))
-      const seances = Object.entries(c.pronote).flatMap(([id, l]) => seancesDemo(l, id, c.enfants.find((e) => e.member_id === id)?.semaine_a ?? null))
-      return { cours: [...c.cours], seances, enfants, prets: [...c.prets], zone: c.zone }
+      const voit = (id: string) => peutCours(fid, id, 'voir')
+      const enfants = c.enfants.filter((e) => voit(e.member_id)).map((e) => (e.ical_nom ? { ...e, ical_sync: new Date(Date.now() - 20 * 60000).toISOString() } : e))
+      const seances = Object.entries(c.pronote).filter(([id]) => voit(id)).flatMap(([id, l]) => seancesDemo(l, id, c.enfants.find((e) => e.member_id === id)?.semaine_a ?? null))
+      const moi = myId(fam(fid))
+      return {
+        cours: c.cours.filter((x) => voit(x.member_id)), seances, enfants, prets: c.prets.filter((p) => voit(p.member_id)), zone: c.zone,
+        partage: c.partages?.find((p) => p.member_id === moi) ?? null,
+      }
     },
     async ajouterCours(fid, liste) {
+      for (const x of liste) droitCours(fid, x.member_id, 'modifier')
       coursDemo(fid).cours.push(...liste.map((x: CoursNouveau) => ({ ...x, id: uid(), family_id: fid })))
       save()
     },
     async modifierCours(fid, id, patch) {
       const f = fam(fid)
       if (!f.coursDemo) return
+      const avant = f.coursDemo.cours.find((x) => x.id === id)
+      if (avant) droitCours(fid, avant.member_id, 'modifier')
       f.coursDemo.cours = f.coursDemo.cours.map((x) => (x.id === id ? { ...x, ...patch } : x))
       save()
     },
     async retirerCours(fid, ids) {
       const f = fam(fid)
       if (!f.coursDemo) return
+      for (const x of f.coursDemo.cours) if (ids.includes(x.id)) droitCours(fid, x.member_id, 'modifier')
       f.coursDemo.cours = f.coursDemo.cours.filter((x) => !ids.includes(x.id))
       save()
     },
     async reglerSemaineA(fid, memberId, l) {
+      droitCours(fid, memberId, 'modifier')
       const c = coursDemo(fid)
       const e = c.enfants.find((x) => x.member_id === memberId)
       if (e) e.semaine_a = l
@@ -1003,6 +1031,7 @@ export function createLocalBackend(): Backend {
     },
     async cocherPret(fid, memberId, jour, libelle, oui) {
       const f = fam(fid)
+      droitCours(fid, memberId, 'voir')
       const c = coursDemo(fid)
       c.prets = c.prets.filter((p) => !(p.member_id === memberId && p.jour === jour && p.libelle === libelle))
       if (oui) c.prets.push({ member_id: memberId, jour, libelle, par: myId(f) })
@@ -1010,6 +1039,14 @@ export function createLocalBackend(): Backend {
     },
     async reglerZone(fid, zone) {
       coursDemo(fid).zone = zone
+      save()
+    },
+    async reglerPartageCours(fid, { mode, avec }) {
+      const f = fam(fid)
+      const c = coursDemo(fid)
+      const moi = myId(f)
+      if (mode === 'selection' && avec.some((id) => !f.members.some((m) => m.id === id))) throw new Error('maison')
+      c.partages = [...(c.partages ?? []).filter((p) => p.member_id !== moi), { member_id: moi, mode, avec: mode === 'selection' ? avec.filter((id) => id !== moi) : [] }]
       save()
     },
     // Une photo d'emploi du temps, en démo : une lecture d'exemple (un collège, avec une semaine A et une semaine B)
@@ -1020,6 +1057,7 @@ export function createLocalBackend(): Backend {
     },
     // Le lien Pronote, en démo : un lien valable (ou un fichier .ics) « branche » les cours déjà saisis de l'enfant
     async synchroniserCours(fid, memberId, o = {}) {
+      droitCours(fid, memberId, o.url || o.ics !== undefined || o.oublier ? 'modifier' : 'voir')
       const c = coursDemo(fid)
       await new Promise((ok) => setTimeout(ok, o.url ? 1500 : 300))
       const e = c.enfants.find((x) => x.member_id === memberId) ?? (c.enfants.push({ member_id: memberId, semaine_a: null, ical_nom: null, ical_sync: null, ical_erreur: null }), c.enfants[c.enfants.length - 1])

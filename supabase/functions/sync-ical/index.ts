@@ -5,7 +5,9 @@
 // envoyer le fichier .ics téléchargé dans Pronote ou ÉcoleDirecte, lu par la même fonction, une fois (il ne se relit pas).
 //
 // Le lien contient un jeton du compte de l'élève : il est gardé dans cours_liens, que l'appli ne peut pas relire.
-// Il faut être de la maison de l'enfant. Une lecture par minute et par enfant au plus (sinon, celle d'avant).
+// Il faut être de la maison de l'enfant. L'emploi du temps d'un élève qui a son compte est à lui (migration
+// 20261211120000_cours_partage.sql) : lui seul relie, remplace ou retire son lien ; ceux à qui il le montre peuvent le
+// faire relire. Un enfant sans téléphone : toute la maison. Une lecture par minute et par enfant au plus.
 // Sans notification : on lit quand quelqu'un ouvre les cours, rien ne part tout seul (Elisa, 10 déc.).
 import { createClient } from 'jsr:@supabase/supabase-js@2'
 import { lienValide, lireCalendrier, sourceDuCalendrier, type SeanceLue } from './ical.ts'
@@ -105,11 +107,17 @@ Deno.serve(async (req) => {
   const famille = String(corps.famille ?? '')
   const membre = String(corps.membre ?? '')
   // il faut être de la maison, et l'enfant aussi
-  const [{ data: moi }, { data: enfant }] = await Promise.all([
+  const [{ data: moi }, { data: enfant }, { data: partage }] = await Promise.all([
     admin.from('members').select('id').eq('family_id', famille).eq('user_id', qui.user.id).maybeSingle(),
-    admin.from('members').select('id').eq('family_id', famille).eq('id', membre).maybeSingle(),
+    admin.from('members').select('id, user_id').eq('family_id', famille).eq('id', membre).maybeSingle(),
+    admin.from('cours_partages').select('mode, avec').eq('family_id', famille).eq('member_id', membre).maybeSingle(),
   ])
   if (!moi || !enfant) return rendre({ erreur: 'maison' }, 403)
+  // les mêmes règles que cours_visibles et cours_modifiables
+  const modifie = enfant.user_id === null || enfant.user_id === qui.user.id
+  const voit = modifie || partage?.mode === 'famille' || (partage?.mode === 'selection' && (partage.avec ?? []).includes(moi.id))
+  if (!voit) return rendre({ erreur: 'maison' }, 403)
+  if (!modifie && (corps.oublier || corps.ics !== undefined || corps.url)) return rendre({ erreur: 'proprietaire' }, 403)
 
   if (corps.oublier) {
     await admin.from('cours_liens').delete().eq('member_id', membre)

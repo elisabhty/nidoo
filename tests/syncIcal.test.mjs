@@ -7,7 +7,7 @@ import { resolve } from 'node:path'
 import { build } from 'esbuild'
 
 // ───── une base en mémoire : juste ce que sync-ical utilise ─────
-const db = { members: [], cours_liens: [], cours_seances: [], cours_enfants: [] }
+const db = { members: [], cours_liens: [], cours_seances: [], cours_enfants: [], cours_partages: [] }
 function requete(table) {
   const q = { op: 'select', filtres: [], donnees: null }
   const garde = (r) => q.filtres.every(([k, v, pas]) => (pas ? r[k] !== v : r[k] === v))
@@ -29,7 +29,7 @@ function requete(table) {
   }
   return b
 }
-globalThis.__fauxSupabase = () => ({ auth: { getUser: async (j) => ({ data: { user: j === 'jeton' ? { id: 'u1' } : null } }) }, from: requete })
+globalThis.__fauxSupabase = () => ({ auth: { getUser: async (j) => ({ data: { user: j === 'jeton' ? { id: 'u1' } : j === 'eleve' ? { id: 'u2' } : null } }) }, from: requete })
 
 // ───── un faux serveur d'école ─────
 const p2 = (n) => String(n).padStart(2, '0')
@@ -153,4 +153,33 @@ test('sync-ical : le fichier .ics remplace le lien, puis on délie', async () =>
   assert.equal(lien(), null)
   assert.equal(db.cours_seances.length, 0)
   assert.equal(etat().ical_nom, null)
+})
+
+test('sync-ical : l’emploi du temps d’une lycéenne qui a son compte est à elle', async () => {
+  db.members = [{ id: 'moi', family_id: 'fam', user_id: 'u1' }, { id: 'enfant', family_id: 'fam', user_id: 'u2' }]
+  db.cours_liens = [{ member_id: 'enfant', family_id: 'fam', url: 'https://0750001a.index-education.net/ical/eleve.ics' }]
+  db.cours_enfants = [{ member_id: 'enfant', family_id: 'fam', ical_nom: 'Pronote', ical_sync: new Date(Date.now() - 3 * 3600000).toISOString() }]
+  db.cours_seances = []
+  db.cours_partages = []
+  // privé : le parent ne relit pas, ne relie pas, ne délie pas
+  assert.equal((await appeler({})).erreur, 'maison')
+  assert.equal((await appeler({ url: EDT + 'eleve.ics' })).erreur, 'maison')
+  assert.equal(requetes.length, 0)
+  // montré au parent : il peut faire relire, rien de plus
+  db.cours_partages = [{ member_id: 'enfant', family_id: 'fam', mode: 'selection', avec: ['moi'] }]
+  assert.deepEqual(await appeler({}), { statut: 200, ok: true, nb: 2 })
+  for (const corps of [{ url: EDT + 'eleve.ics' }, { ics: ICS }, { oublier: true }]) {
+    const r = await appeler(corps)
+    assert.deepEqual([r.statut, r.erreur], [403, 'proprietaire'])
+  }
+  assert.equal(lien(), 'https://0750001a.index-education.net/ical/eleve.ics')
+  assert.equal(db.cours_seances.length, 2)
+  // montré à quelqu'un d'autre : plus rien ; à toute la maison : de nouveau
+  db.cours_partages = [{ member_id: 'enfant', family_id: 'fam', mode: 'selection', avec: ['mamie'] }]
+  assert.equal((await appeler({})).erreur, 'maison')
+  db.cours_partages = [{ member_id: 'enfant', family_id: 'fam', mode: 'famille', avec: [] }]
+  assert.equal((await appeler({})).statut, 200)
+  // elle, depuis son compte : elle délie
+  assert.deepEqual(await appeler({ oublier: true }, 'eleve'), { statut: 200, ok: true })
+  assert.equal(lien(), null)
 })

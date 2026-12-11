@@ -35,7 +35,37 @@ export type CoursEnfant = {
 /** « À glisser dans le sac » : coché pour un jour. */
 export type Pret = { member_id: string; jour: string; libelle: string; par: string | null }
 
-export type DonneesCours = { cours: Cours[]; seances: Seance[]; enfants: CoursEnfant[]; prets: Pret[]; zone: Zone | null }
+/** Qui voit l'emploi du temps d'un élève qui a son compte NIDOO (migration 20261211120000_cours_partage.sql) :
+ *  rien que lui (au départ), les personnes qu'il choisit, ou toute la maison. */
+export type ModePartage = 'prive' | 'selection' | 'famille'
+export type PartageCours = { member_id: string; mode: ModePartage; avec: string[] }
+
+/** partage : le réglage de mon emploi du temps (personne d'autre ne le lit) ; absent avant la migration. */
+export type DonneesCours = { cours: Cours[]; seances: Seance[]; enfants: CoursEnfant[]; prets: Pret[]; zone: Zone | null; partage?: PartageCours | null }
+
+type Qui = { id: string; user_id: string | null }
+
+/** L'emploi du temps d'un élève qui a son compte est à lui : lui seul le modifie. Celui d'un enfant sans téléphone, toute
+ *  la maison. (La même règle que private.cours_modifiables, et que sync-ical.) */
+export const peutModifierCours = (enfant: Qui, moi: Pick<Qui, 'id'>) => enfant.user_id === null || enfant.id === moi.id
+
+/** Le mien, celui d'un enfant sans téléphone, ou un emploi du temps qu'on m'a montré (private.cours_visibles). */
+export function peutVoirCours(enfant: Qui, moi: Pick<Qui, 'id'>, partage: Pick<PartageCours, 'mode' | 'avec'> | null | undefined): boolean {
+  if (peutModifierCours(enfant, moi)) return true
+  return partage?.mode === 'famille' || (partage?.mode === 'selection' && partage.avec.includes(moi.id))
+}
+
+/** « Léa », « Léa et Tom », « Léa, Tom et Mamie Jo » */
+export const listeDeNoms = (noms: string[]) => (noms.length < 2 ? noms.join('') : `${noms.slice(0, -1).join(', ')} et ${noms[noms.length - 1]}`)
+
+/** Pour la pastille : « Privé », « Avec Papa », « Avec Maman et Papa », « Avec 3 personnes », « Toute la maison ».
+ *  nom : le prénom d'un membre de la maison (undefined s'il n'y est plus : il ne compte pas). */
+export function partageDit(p: Pick<PartageCours, 'mode' | 'avec'> | null | undefined, nom: (id: string) => string | undefined): string {
+  if (p?.mode === 'famille') return 'Toute la maison'
+  const noms = p?.mode === 'selection' ? p.avec.map(nom).filter((x): x is string => !!x) : []
+  if (!noms.length) return 'Privé'
+  return noms.length <= 2 ? `Avec ${listeDeNoms(noms)}` : `Avec ${noms.length} personnes`
+}
 
 /** Ce qu'on lit d'une photo d'emploi du temps (fonction lire-emploi-du-temps), à vérifier avant de garder. */
 export type CoursLu = { jour: number; debut: string; fin: string; titre: string; salle: string; semaine: SemaineCours }

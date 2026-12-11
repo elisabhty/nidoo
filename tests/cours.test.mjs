@@ -153,3 +153,36 @@ test('la vue Cours : la durée, « en ce moment », le nom court de la semaine',
   assert.equal(semaineDite(new Date(2026, 11, 28), 5, auj), '28 déc.–1 janv.')
   assert.equal(semaineDite(new Date(2026, 10, 30), 5, auj), '30 nov.–4 déc.')
 })
+
+test('l’emploi du temps d’un élève qui a son compte : à lui, montré à qui il choisit', async () => {
+  const { peutModifierCours, peutVoirCours, partageDit, listeDeNoms } = await loadTs('src/lib/cours.ts')
+  const lea = { id: 'lea', user_id: 'u-lea' }
+  const noe = { id: 'noe', user_id: null }
+  const maman = { id: 'maman' }, papa = { id: 'papa' }
+  // à elle seule ; un enfant sans téléphone, à toute la maison
+  assert.equal(peutModifierCours(lea, lea), true)
+  assert.equal(peutModifierCours(lea, maman), false)
+  assert.equal(peutModifierCours(noe, maman), true)
+  // privé au départ (pas de réglage), puis montré
+  assert.equal(peutVoirCours(lea, maman, null), false)
+  assert.equal(peutVoirCours(lea, maman, { mode: 'prive', avec: ['maman'] }), false)
+  assert.equal(peutVoirCours(lea, maman, { mode: 'selection', avec: ['maman'] }), true)
+  assert.equal(peutVoirCours(lea, papa, { mode: 'selection', avec: ['maman'] }), false)
+  assert.equal(peutVoirCours(lea, papa, { mode: 'famille', avec: [] }), true)
+  assert.equal(peutVoirCours(noe, papa, null), true)
+  assert.equal(peutVoirCours(lea, lea, null), true)
+  // la pastille
+  const noms = { maman: 'Maman', papa: 'Papa', jo: 'Mamie Jo' }
+  const nom = (id) => noms[id]
+  assert.equal(partageDit(null, nom), 'Privé')
+  assert.equal(partageDit({ mode: 'prive', avec: [] }, nom), 'Privé')
+  assert.equal(partageDit({ mode: 'selection', avec: ['papa'] }, nom), 'Avec Papa')
+  assert.equal(partageDit({ mode: 'selection', avec: ['maman', 'papa'] }, nom), 'Avec Maman et Papa')
+  assert.equal(partageDit({ mode: 'selection', avec: ['maman', 'papa', 'jo'] }, nom), 'Avec 3 personnes')
+  // quelqu'un qui a quitté la maison ne compte plus ; personne : c'est privé
+  assert.equal(partageDit({ mode: 'selection', avec: ['parti', 'papa'] }, nom), 'Avec Papa')
+  assert.equal(partageDit({ mode: 'selection', avec: ['parti'] }, nom), 'Privé')
+  assert.equal(partageDit({ mode: 'famille', avec: [] }, nom), 'Toute la maison')
+  assert.equal(listeDeNoms(['Léa']), 'Léa')
+  assert.equal(listeDeNoms(['Léa', 'Tom', 'Mamie Jo']), 'Léa, Tom et Mamie Jo')
+})

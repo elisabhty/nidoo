@@ -1,6 +1,6 @@
 import type { ApercuLienPersonnalise } from './lienMedia'
 import type { Envies, Envie, EnvieLieu, EnvieLue, NouvelleEnvie, NouvelleEnvieLieu } from './envies'
-import type { CoursLu, CoursNouveau, DonneesCours, Zone } from './cours'
+import type { CoursLu, CoursNouveau, DonneesCours, ModePartage, Zone } from './cours'
 import type { Nuits, ReglageNuits, Reveil } from './nuits'
 import type { LectureLien, PourLien } from './lienImport'
 import type { ApercuDistant } from './apercuLien'
@@ -465,6 +465,9 @@ export interface Backend {
   /** « À glisser dans le sac » : coché ou décoché pour ce jour. */
   cocherPret(familyId: string, memberId: string, jour: string, libelle: string, oui: boolean): Promise<void>
   reglerZone(familyId: string, zone: Zone): Promise<void>
+  /** Qui voit mon emploi du temps (le mien seulement : un élève qui a son compte le règle lui-même). avec : les
+   *  membres de la maison, en mode « selection ». */
+  reglerPartageCours(familyId: string, p: { mode: ModePartage; avec: string[] }): Promise<void>
   /** Une photo d'emploi du temps (data:image/jpeg) lue par Gemini (lire-emploi-du-temps) : rien n'est gardé.
    *  Erreurs : « pas-emploi », « limite », « photo », « indisponible », « reseau ». */
   lireEmploiDuTemps(image: string): Promise<CoursLu[]>
