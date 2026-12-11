@@ -889,10 +889,10 @@ function Rapide({ icone, nom, onClick, disabled = false }: { icone: ReactNode; n
  *  La télé (Elisa, 11 déc. : « ça marche pas vraiment pour partager sur la télé ») : le choix d'AirPlay ne proposait
  *  que l'iPhone et le haut-parleur. La vidéo était cachée (iOS n'envoie pas à la télé une vidéo qu'on ne voit pas), et
  *  rien ne disait qu'aucune télé n'était trouvée (en 4G/5G, il n'y en a jamais). La vidéo est maintenant visible ; on
- *  dit quand aucune télé n'est là, et la recopie de l'écran, qui marche toujours, a son bouton plein écran.
+ *  rappelle qu'il faut le même Wi-Fi (sans parler de recopie de l'écran : Elisa, 11 déc.).
  *  Puis (« il n'y a que le son qui s'y joue, sans photo ») : la télé reçoit `lien`, la vidéo mise en ligne. */
 function PanneauVideo({ pour, p, lien, titre, onClose }: { pour: 'tele' | 'partager'; p: Pret; lien: string | null; titre: string; onClose: () => void }) {
-  type VideoAirPlay = HTMLVideoElement & { webkitShowPlaybackTargetPicker?: () => void; webkitEnterFullscreen?: () => void; webkitCurrentPlaybackTargetIsWireless?: boolean }
+  type VideoAirPlay = HTMLVideoElement & { webkitShowPlaybackTargetPicker?: () => void; webkitCurrentPlaybackTargetIsWireless?: boolean }
   const video = useRef<VideoAirPlay>(null)
   const airplay = typeof (HTMLVideoElement.prototype as unknown as { webkitShowPlaybackTargetPicker?: () => void }).webkitShowPlaybackTargetPicker === 'function'
   const fichier = useMemo(() => new File([p.v.blob], `diaporama-${titre.replace(/[^\p{L}\p{N}]+/gu, '-').toLowerCase() || 'nidoo'}.${p.v.blob.type.includes('webm') ? 'webm' : 'mp4'}`, { type: p.v.blob.type }), [p, titre])
@@ -913,13 +913,6 @@ function PanneauVideo({ pour, p, lien, titre, onClose }: { pour: 'tele' | 'parta
       v.removeEventListener('webkitcurrentplaybacktargetiswirelesschanged', sans)
     }
   }, [pour])
-  const pleinEcran = () => {
-    const v = video.current
-    if (!v) return
-    void v.play().catch(() => undefined)
-    if (v.webkitEnterFullscreen) v.webkitEnterFullscreen()
-    else void v.requestFullscreen?.().catch(() => undefined)
-  }
   return (
     <Sheet title={pour === 'tele' ? 'Sur la télé' : 'Partager le diaporama'} onClose={onClose}>
       <video
@@ -949,17 +942,10 @@ function PanneauVideo({ pour, p, lien, titre, onClose }: { pour: 'tele' | 'parta
               <Tv size={18} /> Choisir la télé
             </Btn>
           )}
-          {teles === 'non' && (
-            <p className="mt-2 px-1 text-note text-brume" role="status">Aucune télé trouvée : l’iPhone et la télé doivent être sur le même Wi-Fi (en 4G ou 5G, elle n’apparaît pas).</p>
-          )}
-          {/* ce qui marche toujours : la recopie de l'écran, puis la vidéo en plein écran */}
-          <div className="mt-4 rounded-[16px] bg-teinte-doux p-3 text-sous text-teinte-fonce">
-            <p className="font-semibold">{airplay ? 'La télé n’apparaît pas ?' : 'Pour la mettre sur la télé'}</p>
-            <p className="mt-0.5">Ouvre le Centre de contrôle (glisse du coin en haut à droite), touche « Recopie de l’écran » et choisis ta télé. Puis :</p>
-            <button onClick={() => { tap(); pleinEcran() }} className="presse mt-1 flex min-h-11 items-center gap-1.5 font-semibold">
-              <Play size={16} fill="currentColor" strokeWidth={0} /> Lancer en plein écran
-            </button>
-          </div>
+          {/* la seule chose à savoir : le même Wi-Fi (en 4G ou 5G, aucune télé n'apparaît) */}
+          <p className={`mt-2 px-1 text-note ${teles === 'non' ? 'font-semibold text-teinte-fonce' : 'text-brume'}`} role={teles === 'non' ? 'status' : undefined}>
+            {teles === 'non' ? 'Aucune télé trouvée. ' : ''}L’iPhone et la télé doivent être sur le même Wi-Fi : en 4G ou 5G, la télé n’apparaît pas.
+          </p>
           {peutPartager && (
             <Btn kind="gris" className="mt-3" onClick={() => void navigator.share({ files: [fichier], title: titre }).catch(() => undefined)}>
               <Share2 size={18} /> Envoyer la vidéo autrement
