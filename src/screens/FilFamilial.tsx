@@ -997,49 +997,40 @@ function Publication({
       </header>
 
       {/* ce qu'on publie */}
-      {sorte === 'photo' && (
-        <p className="mx-3.5 mt-2 inline-flex max-w-[calc(100%-1.75rem)] items-center gap-1.5 rounded-full bg-teinte-doux px-3 py-1 text-note font-semibold text-teinte-fonce">
-          <Sparkles size={13} strokeWidth={2.6} className="shrink-0" /> <span className="truncate">Défi photo · {mo.challenge}</span>
-        </p>
-      )}
-      {/* la question du jour (Elisa, 11 déc. : « on voit pas vraiment la réponse, elle est cachée en bas ») : la
-          question en petit, en haut ; la réponse en grand, dans le même bloc, comme dans la feuille de la question */}
+      {/* les rubriques (Elisa, 11 déc.) : le même format pour toutes — le nom de la rubrique en gros, puis la question
+          (ou le défi) du jour, puis la réponse ; seul le sujet change d'un jour à l'autre */}
+      {sorte === 'photo' && <Rubrique art="picto-photo" nom="Défi photo" sujet={mo.challenge!} />}
       {sorte === 'question' && (
-        <div className="histoire-carte relative mx-3.5 mt-2 overflow-hidden rounded-[18px] px-3.5 pb-4 pt-2.5">
-          <p className="flex items-start gap-1.5 text-note font-semibold text-teinte-fonce">
-            <Art name="picto-bulle" size={18} className="shrink-0" />
-            <span className="min-w-0"><span className="font-bold">Question du jour</span> · {insecable(mo.challenge)}</span>
-          </p>
+        <Rubrique art="picto-bulle" nom="Question du jour" sujet={mo.challenge!}>
           {!voilee && mo.body?.trim() && (
-            <p className={`relative mt-3 whitespace-pre-wrap wrap-break-word px-1 font-rond leading-snug text-encre ${mo.body.length > 120 ? 'text-titre3' : 'text-titre2'}`}>
+            <p className={`relative mt-3 border-t border-teinte/12 pt-3 whitespace-pre-wrap wrap-break-word font-rond leading-snug text-encre ${mo.body.length > 120 ? 'text-titre3' : 'text-titre2'}`}>
               <span className="mr-0.5 font-serif text-teinte/40" aria-hidden="true">“</span>{insecable(mo.body.trim())}<span className="ml-0.5 font-serif text-teinte/40" aria-hidden="true">”</span>
             </p>
           )}
-        </div>
+        </Rubrique>
       )}
       {sorte === 'mot' && grille && (
-        <div className="mx-3.5 mt-2 flex items-center gap-3.5 rounded-[18px] bg-teinte-doux p-3">
-          <span className="grid shrink-0 gap-[3px] rounded-[10px] bg-carte p-2" role="img" aria-label={`Sa grille : ${grille.lignes.length} essai${grille.lignes.length > 1 ? 's' : ''}, sans les lettres`}>
-            {grille.lignes.map((l, k) => (
-              <span key={k} className="flex gap-[3px]">
-                {[...l].map((c, j) => (
-                  <span key={j} className="block h-[13px] w-[13px] rounded-[3.5px]" style={{ background: COULEURS_MOT[c] }} />
-                ))}
-              </span>
-            ))}
-          </span>
-          <span className="min-w-0 flex-1">
-            <span className="flex items-center gap-1.5 text-note font-bold text-teinte-fonce">
-              <Art name="jeu-mot-carre" size={18} /> Mot mystère
+        <Rubrique art="jeu-mot-carre" nom="Mot mystère">
+          <div className="mt-3 flex items-center gap-3.5 border-t border-teinte/12 pt-3">
+            <span className="grid shrink-0 gap-[3px] rounded-[10px] bg-carte p-2" role="img" aria-label={`Sa grille : ${grille.lignes.length} essai${grille.lignes.length > 1 ? 's' : ''}, sans les lettres`}>
+              {grille.lignes.map((l, k) => (
+                <span key={k} className="flex gap-[3px]">
+                  {[...l].map((c, j) => (
+                    <span key={j} className="block h-[13px] w-[13px] rounded-[3.5px]" style={{ background: COULEURS_MOT[c] }} />
+                  ))}
+                </span>
+              ))}
             </span>
-            <span className="mt-0.5 block font-rond text-titre3 text-encre">{grille.titre}</span>
-            {aFaire && (
-              <button type="button" onClick={() => (tap(), onDefi!('mot'))} className="presse -ml-1 mt-1 flex min-h-10 items-center gap-0.5 rounded-full px-1 text-sous font-bold text-teinte-fonce">
-                Jouer au mot du jour <ChevronRight size={16} strokeWidth={2.6} aria-hidden="true" />
-              </button>
-            )}
-          </span>
-        </div>
+            <span className="min-w-0 flex-1">
+              <span className="block font-rond text-titre3 text-encre">{grille.titre}</span>
+              {aFaire && (
+                <button type="button" onClick={() => (tap(), onDefi!('mot'))} className="presse -ml-1 mt-1 flex min-h-10 items-center gap-0.5 rounded-full px-1 text-sous font-bold text-teinte-fonce">
+                  Jouer au mot du jour <ChevronRight size={16} strokeWidth={2.6} aria-hidden="true" />
+                </button>
+              )}
+            </span>
+          </div>
+        </Rubrique>
       )}
       {/* sa réponse ou sa photo, floue tant que je n'ai pas fait le défi à mon tour */}
       {voilee && (
@@ -2556,4 +2547,22 @@ const COULEURS_NOTE: Record<(typeof NOTES_LIEN)[number], { emoji: string; fond: 
   'Idée': { emoji: '💡', fond: '#FFF2DD', encre: '#8A5A12' },
   'À faire': { emoji: '📍', fond: '#E2F1E4', encre: '#2F6B3F' },
   'Inspiration': { emoji: '🪄', fond: '#E8EDFC', encre: '#3B4FA8' },
+}
+
+/** Une rubrique du fil (question du jour, défi photo, mot mystère…) : toujours le même format — son nom en gros, le
+ *  sujet du jour dessous, puis la réponse (children). */
+function Rubrique({ art, nom, sujet, children }: { art: string; nom: string; sujet?: string; children?: ReactNode }) {
+  return (
+    <section className="histoire-carte relative mx-3.5 mt-2 overflow-hidden rounded-[18px] px-4 pb-4 pt-3" aria-label={nom}>
+      <h3 className="flex items-center gap-2 font-rond text-titre3 text-teinte-fonce">
+        <Art name={art} size={24} className="shrink-0" /> {nom}
+      </h3>
+      {sujet && (
+        <p className="mt-1.5 text-corps font-semibold text-encre/75" style={{ textWrap: 'pretty' }}>
+          {insecable(sujet)}
+        </p>
+      )}
+      {children}
+    </section>
+  )
 }
