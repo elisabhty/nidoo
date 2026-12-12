@@ -1,6 +1,5 @@
 import { CalendarDays, ChevronRight, CircleCheck, MessageCircleHeart, Moon, Sun, Sunrise, UserRoundPlus } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { useAvent } from '../components/avent'
 import { DefisDuJour, QuestionSheet } from '../components/defis'
 import { activiteAttend } from '../lib/defisAccueil'
 import { MotPage } from '../components/motmystere'
@@ -29,7 +28,6 @@ import { Art, Avatar, choisir, Etoiles, montrerDans } from '../components/ui'
 import { PastilleSerie, SerieDuJour, SerieSheet, useSerie } from '../components/serie'
 import { SceneAccueilPanda } from '../components/scenesAccueil'
 import { marquerScene, momentDejaMontre, sceneAccueil, sceneVue, type SceneAccueil } from '../lib/scenesAccueil'
-import type { AventAction } from '../lib/avent'
 import { challengeOfDay, MOODS } from '../lib/data'
 import { demanderInviter, demanderOrganiser } from '../lib/demandes'
 import { attentionsEnAttente } from '../lib/attentions'
@@ -241,7 +239,7 @@ export default function Home({ go, ouvrirPublication, active = true }: { go: (t:
     demanderOrganiser({ seg, tache })
     go('organiser', !tache)
   }
-  const lieux = useLieux(aventAction)
+  const lieux = useLieux()
   const care = useCare(() => lieux.open({ k: 'centre', achat: { article: 'croquettes', retour: 'Retour à Maison' } }))
   // les trois lieux de la maison, chacun avec un mot sur ce qui l'attend
   const nourri = state.cares.some((c) => c.item_key === 'compagnon' && c.day === jour)
@@ -287,19 +285,6 @@ export default function Home({ go, ouvrirPublication, active = true }: { go: (t:
     },
     { k: 'centre', label: 'Boutique', icon: <Art name="centre-commercial" size={48} />, statut: 'disponible' },
   ]
-  const av = useAvent()
-  const caseDuJour = av.visible && av.aOuvrir.includes(av.today)
-  // Le bouton d'une case du calendrier de l'Avent : on ferme le calendrier pour ouvrir le bon endroit
-  // (les lieux, eux, s'empilent par-dessus : en revenant, on retrouve le calendrier).
-  function aventAction(a: AventAction) {
-    if (a === 'compagnon' || a === 'potager' || a === 'centre') return lieux.open({ k: a })
-    lieux.closeAll()
-    if (a === 'attention') setSheet({ k: 'dessin' })
-    else if (a === 'carte') setSheet({ k: 'dessin', carte: 'noel' })
-    else if (a === 'humeur') setSheet({ k: 'humeur' })
-    else if (a === 'souvenirs') go('fil') // « Partager une photo » : on la partage dans le fil
-    else go('organiser')
-  }
   const gone = useGone()
   // Un câlin envoyé ou reçu se joue dans le jardin : l'un va voir l'autre et le fait vraiment.
   useEffect(() => {
@@ -518,11 +503,8 @@ export default function Home({ go, ouvrirPublication, active = true }: { go: (t:
             <div className={`mx-4 ${cascade(3).className}`} style={cascade(3).style}>
               <DefisDuJour
                 visible={active && !sheet && !lieux.isOpen}
-                avent={av.visible ? { aOuvrir: caseDuJour, etoiles: av.today === 24 ? 3 : 1 } : null}
-                onOpen={(d) => {
-                  if (d === 'avent') lieux.open({ k: 'avent' })
-                  else setSheet({ k: d === 'photo' ? 'defiPhoto' : d })
-                }}
+                avent={null}
+                onOpen={(d) => { if (d !== 'avent') setSheet({ k: d === 'photo' ? 'defiPhoto' : d }) }}
               />
             </div>
           )}
