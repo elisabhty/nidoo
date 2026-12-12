@@ -348,7 +348,7 @@ export default function Home({ go, ouvrirPublication, active = true }: { go: (t:
             {/* mon avatar ouvre « Notre famille » : proches, maisons, réglages (l'ancien onglet Famille). La clé dit
                 « réglages » d'un coup d'œil, la pastille compte les demandes à examiner (Elisa, 11 déc.). L'humeur du
                 jour se partage toujours depuis ma tête, dans la rangée de la famille. */}
-            <button type="button" onClick={() => (tap(), go('famille'))} className="nidoo-home-humeur presse relative flex h-11 w-11 items-center justify-center rounded-full bg-carte shadow-carte" aria-label={state.requests.length ? `Notre famille et réglages. ${state.requests.length} demande${state.requests.length > 1 ? 's' : ''} à examiner` : 'Notre famille et réglages'}>
+            <button type="button" onClick={() => (tap(), go('famille'))} className="nidoo-home-humeur presse relative z-[3] flex h-11 w-11 items-center justify-center rounded-full bg-carte shadow-carte" aria-label={state.requests.length ? `Notre famille et réglages. ${state.requests.length} demande${state.requests.length > 1 ? 's' : ''} à examiner` : 'Notre famille et réglages'}>
               <Avatar m={me} size={40} mood />
               {/* la clé des réglages : tout entière dans son rond (Elisa, 12 déc. : « c'était le rond clé aussi ») */}
               <span aria-hidden="true" className="absolute -bottom-1 -right-1 flex h-6 w-6 items-center justify-center rounded-full bg-white shadow-[0_0_0_1.5px_rgba(255,255,255,0.9),0_2px_6px_rgba(60,40,140,0.3)]">

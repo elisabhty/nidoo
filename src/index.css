@@ -1522,9 +1522,9 @@ html.kb-visible .editeur-legende.au-clavier { padding-bottom: 10px !important; }
   align-items: center;
   padding: calc(var(--sat) + 16px) 16px 3px 20px;
 }
-.nidoo-home-titre[data-phase="matin"] { background: linear-gradient(#ffebda, #ffd9c2); }
-.nidoo-home-titre[data-phase="jour"] { background: linear-gradient(#b8dafa, #cfe4fb); }
-.nidoo-home-titre[data-phase="soir"] { background: linear-gradient(#ffd7b3, #f7b48e); }
+.nidoo-home-titre[data-phase="matin"] { background: linear-gradient(#ffebda var(--sat), #ffd9c2); }
+.nidoo-home-titre[data-phase="jour"] { background: linear-gradient(#b8dafa var(--sat), #cfe4fb); }
+.nidoo-home-titre[data-phase="soir"] { background: linear-gradient(#ffd7b3 var(--sat), #f7b48e); }
 .nidoo-home-titre[data-phase="nuit"] {
   color: white;
   background:
@@ -1533,7 +1533,7 @@ html.kb-visible .editeur-legende.au-clavier { padding-bottom: 10px !important; }
     radial-gradient(circle at 69% 12%, #ffe7b5 1px, transparent 2px),
     radial-gradient(circle at 90% 93%, #ffe7b5 1px, #ffc77838 2px, transparent 5px),
     radial-gradient(circle at 47% 6px, #ffe7b5 1px, transparent 2px),
-    linear-gradient(#302455, #282043);
+    linear-gradient(#302455 var(--sat), #282043);
 }
 .nidoo-home-humeur { grid-area: humeur; }
 .nidoo-home-salut { grid-area: salut; }

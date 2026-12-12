@@ -42,8 +42,10 @@ export function couleurVisible(x: number, y: number, ignorer?: Element): Couleur
     if (donnee && r.top <= 1) {
       const m = /^#([0-9a-f]{6})$/i.exec(donnee)
       if (m) {
+        // un voile posé dessus (une fenêtre ouverte) s'y fond comme sur un fond plein
         const n = parseInt(m[1], 16)
-        return [(n >> 16) & 255, (n >> 8) & 255, n & 255, 1]
+        base = [(n >> 16) & 255, (n >> 8) & 255, n & 255, 1]
+        break
       }
     }
     if (r.left > 1 || r.right < largeur - 1 || r.top > 1 || r.bottom < hauteur * 0.75) continue
