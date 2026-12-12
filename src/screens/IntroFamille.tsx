@@ -1,6 +1,6 @@
 import { useChampAccueil } from '../lib/useChampAccueil'
-import { useEffect, useState, type ReactNode } from 'react'
-import { ArrowRight, KeyRound, LockKeyhole, UsersRound, Check } from 'lucide-react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { ArrowRight, KeyRound, LockKeyhole, UsersRound, Check, Volume2, VolumeX } from 'lucide-react'
 import { clipPanda, ClipPandaJoue } from '../components/clipPanda'
 import { coeurs, confettis, humeurEnVol } from '../lib/fete'
 import { PetFigure } from '../components/pet'
@@ -59,6 +59,43 @@ function Illustration({ mission, avatar, humeur, saisi }: {
       <img className="nj-bulle" key={humeur} src={humeur ? `./art/humeur-${humeur}.webp` : './art/picto-message.webp'} alt=""/>
     </>}
   </div>
+}
+
+/** Le tout premier écran : le film Nidoo en plein écran, le slogan, « Commencer ». Sans le son au départ
+ *  (les navigateurs ne lancent une vidéo seule que muette) ; un bouton le met. */
+export function IntroVideo({ commencer }: { commencer: () => void }) {
+  const film = useRef<HTMLVideoElement>(null)
+  const [son, setSon] = useState(false)
+  const calme = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
+  useEffect(() => {
+    const v = film.current
+    if (!v || calme) return
+    v.muted = true
+    void v.play().catch(() => undefined)
+  }, [])
+  const basculer = () => {
+    const v = film.current
+    if (!v) return
+    tap()
+    v.muted = son
+    if (!son) { v.currentTime = 0; void v.play().catch(() => undefined) }
+    setSon(!son)
+  }
+  return <main className="pm-film">
+    <video ref={film} className="pm-film-video" src="./video/nidoo-intro.mp4" poster="./video/nidoo-intro.jpg"
+      muted playsInline loop preload="auto" aria-hidden="true"/>
+    <div className="pm-film-voile" aria-hidden="true"/>
+    <button type="button" className="pm-film-son" onClick={basculer} aria-pressed={son} aria-label={son ? 'Couper le son de la vidéo' : 'Mettre le son de la vidéo'}>
+      {son ? <Volume2 size={20} strokeWidth={2.4} aria-hidden="true"/> : <VolumeX size={20} strokeWidth={2.4} aria-hidden="true"/>}
+    </button>
+    <section className="pm-film-bas">
+      <h1>Ensemble,<br/>même de loin.</h1>
+      <p>La maison de toute ta famille.</p>
+      <button type="button" className="pm-film-go" onClick={() => { film.current?.pause(); tap(); commencer() }}>
+        Commencer <ArrowRight size={20} aria-hidden="true"/>
+      </button>
+    </section>
+  </main>
 }
 
 /** Mochi qui dépasse d'un banc de nuages : sur l'accueil et pendant la construction de la maison. */

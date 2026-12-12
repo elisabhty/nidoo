@@ -53,7 +53,12 @@ export function ProfilJardin({profil, modifier, pseudo, nommer, continuer, invit
       maxLength={32} placeholder="Lili, Tonton Jo…" required value={pseudo} enterKeyHint={plus ? 'next' : 'done'}
       onChange={e=>nommer(e.target.value)}
       onKeyDown={e=>{const n=document.getElementById('nj-prenom'); if(n && e.key==='Enter' && !e.nativeEvent.isComposing){e.preventDefault();n.focus()}}}/>
-    <p className="pm-aide">C’est ce nom que tes proches verront.</p>
+    {/* le pseudo expliqué par l'exemple : un message du fil, signé de ce qu'on tape */}
+    <div className="pm-fil" aria-hidden="true">
+      <span className="pm-fil-av">{(pseudo.trim()[0] ?? '?').toUpperCase()}</span>
+      <div className="pm-fil-bulle"><b>{pseudo.trim() || 'Ton pseudo'}</b><small>à l’instant</small><p>Coucou la famille !</p></div>
+    </div>
+    <p className="pm-aide">Ton pseudo, c’est ton nom dans le fil : il signe tes messages, tes photos et tes humeurs.</p>
     {!plus ? <button type="button" className="pm-lien" onClick={()=>{deplier(true); window.setTimeout(()=>document.getElementById('nj-prenom')?.focus(),60)}}>
       <Plus size={17} strokeWidth={2.6} aria-hidden="true"/>Ajouter mon prénom et mon nom
     </button> : <div className="pm-carte">

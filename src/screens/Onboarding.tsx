@@ -1,7 +1,7 @@
 import { useChampAccueil } from '../lib/useChampAccueil'
 import { ageProfil, groupeAge } from '../lib/ageProfil'
 import { AnniversaireJardin, MochiDit, ProfilJardin, profilInitial } from './ProfilJardin'
-import { Construction, Jardin, IntroFamille, MaisonPrete, PremiersPas } from './IntroFamille'
+import { Construction, Jardin, IntroFamille, IntroVideo, MaisonPrete, PremiersPas } from './IntroFamille'
 import './onboardingPremium.css'
 import { Capacitor } from '@capacitor/core'
 import { Camera, Check, ChevronDown, Volume2, VolumeX, ChevronLeft, ChevronRight, Copy, Heart, House as HouseIcon, Info, KeyRound, LockKeyhole, Mail, MapPin, Share, Sparkles, UsersRound, X } from 'lucide-react'
@@ -520,6 +520,8 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
   const [submitError, setSubmitError] = useState('')
   const [created, setCreated] = useState<{ id: string; code: string; membre: string } | null>(null)
   const voixDite = useRef(false)
+  // le film d'ouverture, une fois par ouverture de l'app (pas en ajoutant une maison depuis l'app)
+  const [filmVu, setFilmVu] = useState(!!onCancel)
   const [son, setSon] = useState(sonsActives)
   useEffect(() => precharger('choix', 'maison-prete', 'bienvenue'), [])
   const basculerSon = () => {
@@ -799,6 +801,9 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
     return <PremiersPas maison={created} avatar={avatar} prenom={profil.prenom.trim() || prenom} terminer={() => setStep('invite')} />
   }
 
+  if (step === 'bonjour' && !filmVu) {
+    return <IntroVideo commencer={() => setFilmVu(true)} />
+  }
   if (step === 'bonjour' && !Capacitor.isNativePlatform()) {
     return <IntroFamille
       creer={() => { tap(); setPath('creer'); aller('moments') }}
