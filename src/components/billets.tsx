@@ -113,7 +113,7 @@ export function BilletsEvenement({ eventId, createur }: { eventId: string; creat
         <Ticket size={20} className="shrink-0 text-teinte-fonce" aria-hidden="true" />
         <h3 className="min-w-0 flex-1 font-rond text-titre3 leading-tight">{liste.length > 1 ? `Billets · ${liste.length}` : 'Billet'}</h3>
       </div>
-      <div className="mt-2 flex gap-2.5 overflow-x-auto no-bar pr-1 pt-1">
+      <div className="-mx-1 mt-2 flex gap-2.5 overflow-x-auto no-bar px-1 pb-1 pt-1">
         {liste.map((b) => (
           <div key={b.id} className="relative shrink-0">
           <button type="button" onClick={() => ouvrir(b)} className="presse relative flex h-[92px] w-[92px] flex-col items-center justify-center gap-1 overflow-hidden rounded-2xl bg-doux ring-1 ring-trait" aria-label={`Ouvrir ${b.type === 'application/pdf' ? 'le PDF' : 'le billet'}${b.nom ? ` ${b.nom}` : ''}`}>
@@ -122,7 +122,8 @@ export function BilletsEvenement({ eventId, createur }: { eventId: string; creat
             ) : (
               <>
                 <FileText size={26} className="text-teinte-fonce" aria-hidden="true" />
-                <span className="line-clamp-2 px-1.5 text-center text-[11px] font-semibold leading-tight">{b.nom || 'PDF'}</span>
+                {/* un nom de fichier d'un seul tenant (« MES_BILLETS_6940… ») se coupe où il faut, sans sortir de la vignette */}
+                <span className="line-clamp-2 w-full px-2 text-center text-[11px] font-semibold leading-tight break-all">{(b.nom || 'PDF').replace(/\.pdf$/i, '')}</span>
               </>
             )}
           </button>
