@@ -3186,3 +3186,20 @@ html.kb-ouvert .nidoo-toasts .anim-hud, html.sans-onglets .nidoo-toasts .anim-hu
 .game-player .salle-avatar i { border-color: #fff; }
 .game-player[data-la="true"] .salle-avatar i { background: #22c55e; }
 .game-player[data-la="false"] .salle-avatar { opacity: .55; filter: grayscale(.4); }
+
+/* Les réactions des jeux : elles montent en ondulant, grossissent puis s'effacent */
+.reac-vol { animation: reacVol 2.5s cubic-bezier(.2, .7, .3, 1) forwards; }
+@keyframes reacVol {
+  0% { transform: translate(-50%, 30px) scale(.4); opacity: 0; }
+  12% { transform: translate(-50%, 0) scale(1.15); opacity: 1; }
+  40% { transform: translate(calc(-50% + 14px), -22vh) scale(1); }
+  70% { transform: translate(calc(-50% - 10px), -42vh) scale(1); opacity: 1; }
+  100% { transform: translate(-50%, -60vh) scale(.9); opacity: 0; }
+}
+.reac-rangee { animation: reacRangee .22s var(--ressort, ease-out); transform-origin: top right; }
+@keyframes reacRangee { from { transform: scale(.6); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .reac-vol { animation: reacCalme 1.5s ease forwards; }
+  @keyframes reacCalme { 0%, 80% { transform: translate(-50%, 0); opacity: 1; } 100% { opacity: 0; } }
+  .reac-rangee { animation: none; }
+}

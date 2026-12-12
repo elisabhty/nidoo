@@ -1,4 +1,5 @@
 import { GamePresentation, GameStatus } from './gamePresentation'
+import { ReactionsJeu } from './reactionsJeu'
 import { Check, Crown, ImagePlus, Lightbulb, RotateCcw, X } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { select, success, tap } from '../lib/haptic'
@@ -436,7 +437,7 @@ export function PartieView({ partie: p, onClose, onOpen, onNouvelle }: { partie:
       trailing={p.status === 'en_cours' && playing ? <button type="button" className="presse flex h-11 items-center text-corps text-teinte" onClick={() => void arreter()}>{deux ? 'Abandonner' : 'Arrêter'}</button> : undefined}>
       <style>{CSS}</style>
       <GamePresentation kind={p.kind}>
-        <GameStatus art={PARTIES[p.kind].art} status={statutPartie(p, members, me.id)} active={aMoi(p, me.id)} finished={p.status === 'fini'} />
+        <GameStatus art={PARTIES[p.kind].art} status={statutPartie(p, members, me.id)} active={aMoi(p, me.id)} finished={p.status === 'fini'} extra={playing && p.players.length > 1 ? <ReactionsJeu session={p.id} /> : undefined} />
         <div className="game-players game-players-family">
           {p.players.map((x) => {
             const m = members.find((y) => y.id === x)

@@ -12,6 +12,7 @@ import { useHome } from '../lib/store'
 import { photosDe, type FamilyState, type Game, type Member, type Partie } from '../lib/types'
 import { PortePage, PorteTuile } from './porte'
 import { inviterDansSalle, SalleEtat, useSalle } from './salle'
+import { ReactionsJeu } from './reactionsJeu'
 import { aMoi, PANDA, PARTIES, type PartieKind } from '../lib/parties'
 import { MotCarte, MotPage } from './motmystere'
 import { NewPartie, PartieView, statutPartie } from './parties'
@@ -689,7 +690,7 @@ function GameView({ game: g, onClose, onRematch, onOpen }: { game: Game; onClose
       ) : undefined}>
       <style>{CSS}</style>
       <GamePresentation kind={g.kind}>
-        <GameStatus art={GAMES[g.kind].art} status={statusLine(g, members, me.id)} active={myTurn} finished={g.status === 'fini'} />
+        <GameStatus art={GAMES[g.kind].art} status={statusLine(g, members, me.id)} active={myTurn} finished={g.status === 'fini'} extra={playing ? <ReactionsJeu session={g.id} /> : undefined} />
         <div className="game-players">
           {chip(p1, 1)}
           {chip(p2, 2)}

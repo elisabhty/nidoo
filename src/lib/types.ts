@@ -186,6 +186,8 @@ export type LiveEvent =
   | { t: 'fond'; who: string; bg: string; fr?: string }
   /** le dessin est envoyé : la séance est finie */
   | { t: 'fin'; who: string }
+  /** une réaction pendant un jeu (😂, 👏…), qui s'envole sur l'écran de chacun */
+  | { t: 'reac'; who: string; e: string }
   /** « À deux, on porte ! » en direct (le même canal sert aux deux) */
   | MsgPorte
 export interface LiveRoom {

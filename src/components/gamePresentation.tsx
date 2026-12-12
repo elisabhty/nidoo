@@ -83,11 +83,12 @@ export function GamePresentation({ kind, children }: { kind: string; children: R
   return <div className="game-room" data-kind={kind} style={{ '--game-accent': accent, '--game-tint': fond, '--s0': s0, '--s1': s1, '--s2': s2 } as CSSProperties}>{children}</div>
 }
 
-export function GameStatus({ art, status, active, finished }: { art: string; status: string; active: boolean; finished: boolean }) {
+export function GameStatus({ art, status, active, finished, extra }: { art: string; status: string; active: boolean; finished: boolean; extra?: ReactNode }) {
   return (
     <div className="game-status" data-active={active} data-finished={finished}>
       <div className="game-status-art"><img src={`./art/${art}.webp`} alt="" /></div>
-      <p role="status" className="min-w-0 font-rond text-titre3 leading-tight">{status}</p>
+      <p role="status" className="min-w-0 flex-1 font-rond text-titre3 leading-tight">{status}</p>
+      {extra}
     </div>
   )
 }

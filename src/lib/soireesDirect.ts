@@ -12,7 +12,12 @@ export type JeuDirect = 'avoues' | 'classe' | 'roles' | 'grave' | 'ecrit' | 'ver
 export const DEUX_TEMPS: JeuDirect[] = ['ecrit', 'verites', 'connait']
 export type ActionDirect = 'entrer' | 'repondre' | 'reveler' | 'suivante' | 'quitter' | 'lire'
 /** Ce qu'on joue à cette manche : le texte voyage avec le salon, pour que tous voient la même chose. */
-export type ContenuDirect = { q?: string; titre?: string; items?: string[]; roles?: string[]; amb?: string; n?: number; vedette?: string }
+export type ContenuDirect = {
+  q?: string; titre?: string; items?: string[]; roles?: string[]; amb?: string; n?: number; vedette?: string
+  /** une partie (Elisa, 12 déc. : « ils choisissent 10, 15 ou 20 questions, tirées au hasard ») : combien, l'ordre
+   *  tiré, et où on en est. Sans total : on est encore aux réglages. */
+  total?: number; tirage?: number[]; k?: number
+}
 export type ReponseDirect = boolean | number | string | number[] | string[] | (string | null)[] | { phrases: string[]; mensonge: number } | Record<string, number>
 /** Ce que la base publie à l'étape 2, sans rien trahir. */
 export type VueDirect = { cartes?: string[]; profils?: Record<string, string[]>; reponses?: Record<string, string> }
@@ -402,6 +407,38 @@ export function prochaine(jeu: JeuDirect, c: ContenuDirect | null, amb?: string)
   const n = !amb && c && typeof c.n === 'number' && c.amb === a ? (c.n + 1) % liste.length : Math.floor(Math.random() * liste.length)
   return liste[n]
 }
+
+/** Les longueurs de partie qu'on propose. */
+export const LONGUEURS = [10, 15, 20] as const
+
+const melange = (n: number) => {
+  const t = Array.from({ length: n }, (_, i) => i)
+  for (let i = n - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1))
+    ;[t[i], t[j]] = [t[j], t[i]]
+  }
+  return t
+}
+
+/** Une partie neuve : « total » manches de l'ambiance, tirées au hasard, sans doublon. */
+export function demarrer(jeu: JeuDirect, amb: string, total: number): ContenuDirect {
+  const liste = manches(jeu, amb)
+  const tirage = melange(liste.length).slice(0, Math.max(1, Math.min(total, liste.length)))
+  return { ...liste[tirage[0]], total: tirage.length, tirage, k: 0 }
+}
+
+/** La manche d'après dans la partie, ou null : c'était la dernière. */
+export function suivanteDansPartie(jeu: JeuDirect, c: ContenuDirect): ContenuDirect | null {
+  const { tirage, total, k = 0, amb } = c
+  if (!tirage || !total || !amb || k + 1 >= total) return null
+  const liste = manches(jeu, amb)
+  const m = liste[tirage[k + 1]]
+  return m ? { ...m, total, tirage, k: k + 1 } : null
+}
+
+/** Garde le fil de la partie sur une manche écrite par la famille (elle ne compte pas dans le total). */
+export const dansLaPartie = (c: ContenuDirect, de: ContenuDirect): ContenuDirect =>
+  de.total ? { ...c, amb: c.amb ?? de.amb, total: de.total, tirage: de.tirage, k: de.k } : c
 
 /** Le titre de l'échelle d'une manche « Classe-moi » écrite par la famille. */
 export const titreClasse = (amb: string | undefined) => CLASSE[amb ?? 'genant']?.titre ?? 'Du moins pire au pire…'
