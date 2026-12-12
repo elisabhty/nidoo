@@ -8,6 +8,7 @@ import { useHome } from '../lib/store'
 import { select, success, tap } from '../lib/haptic'
 import type { Member } from '../lib/types'
 import { Avatar, Page, Sheet } from './ui'
+import { usePrevenir } from './salle'
 import { JEUX_FAMILLE, JouerDilemme, JouerProbable, JouerTrio, QuestionFamille, VerdictDilemme, VerdictProbable, VerdictTrio, bulleFamille } from './jeuxDirectFamille'
 import {
   JouerConnait, JouerEcrit, JouerVerites, ValiderConnait, VerdictConnait, VerdictEcrit, VerdictVerites, VoterEcrit, VoterVerites, bulleDeux,
@@ -126,11 +127,15 @@ function Salon({ jeu }: { jeu: Def }) {
   const vedette = s?.contenu.vedette
   const joueurs = s?.joueurs ?? []
   const seul = joueurs.length < 2
+  // les proches qui ne sont pas dans le salon : on les prévient d'un toucher (ils rejoignent depuis l'invitation)
+  const { prevenir, prevenu } = usePrevenir(jeu.id, jeu.name)
+  const absents = state.members.filter((m) => m.user_id && m.id !== moi.id && !joueurs.includes(m.id)).map((m) => m.id)
+  const aPrevenir = absents.filter((id) => !prevenu(id))
 
   let bulle: ReactNode = 'J’ouvre le salon…'
   if (erreur) bulle = erreur
   else if (!rpc) bulle = 'Ce jeu se joue en direct : il faut être connecté à la famille.'
-  else if (s && phase === 'jeu') bulle = seul ? 'Tu es seul dans le salon : dis à la famille d’ouvrir ce jeu sur leur téléphone !' : jeu.id === 'connait' && vedette !== moi.id ? `Mets-toi dans la tête de ${nomDe(gens.get(vedette ?? ''), moi.id)} et réponds comme elle ou lui !` : CONSIGNE[jeu.id]
+  else if (s && phase === 'jeu') bulle = seul ? 'Tu es seul dans le salon : touche « Prévenir la famille », ils te rejoignent d’un toucher !' : jeu.id === 'connait' && vedette !== moi.id ? `Mets-toi dans la tête de ${nomDe(gens.get(vedette ?? ''), moi.id)} et réponds comme elle ou lui !` : CONSIGNE[jeu.id]
   else if (s && phase === 'attente' && seul) bulle = 'Réponse envoyée ! Tu es seul pour l’instant : attends la famille, ou révèle quand tu veux.'
   else if (s && phase === 'attente') bulle = `${etape === 2 ? 'Vote envoyé' : 'Réponse envoyée'} ! On attend ${joueurs.filter((j) => !s.ont_repondu.includes(j)).map((j) => nomDe(gens.get(j), moi.id)).join(', ') || 'les autres'}…`
   else if (s && phase === 'vote') bulle = jeu.id === 'connait' ? (vedette === moi.id ? 'Touche toutes les réponses proches de la tienne, même avec une faute !' : `Regarde ${nomDe(gens.get(vedette ?? ''), moi.id)} choisir les bonnes réponses…`) : jeu.id === 'ecrit' ? 'Qui a écrit quoi ? Fie-toi au style de chacun !' : 'Une seule phrase est fausse pour chacun. À toi de la trouver !'
@@ -160,7 +165,9 @@ function Salon({ jeu }: { jeu: Def }) {
               </div>
             )
           })}
-          {s && <span className="col-span-full mt-0.5 flex items-center justify-center gap-1.5 text-[11.5px] font-extrabold text-white drop-shadow-[0_1px_0_#111]"><span className="h-2.5 w-2.5 rounded-full border border-[#111] bg-[#10B981] motion-safe:animate-pulse" aria-hidden="true" />{joueurs.length} en ligne</span>}
+          {s && <span className="col-span-full mt-0.5 flex items-center justify-center gap-1.5 text-[11.5px] font-extrabold text-white drop-shadow-[0_1px_0_#111]"><span className="h-2.5 w-2.5 rounded-full border border-[#111] bg-[#10B981] motion-safe:animate-pulse" aria-hidden="true" />{joueurs.length} en ligne
+            {absents.length > 0 && <button type="button" disabled={!aPrevenir.length} onClick={() => void prevenir(aPrevenir)} className="soiree-petit ml-1.5 rounded-full bg-[#FEF9EE] px-2.5 py-0.5 text-[11.5px] font-extrabold text-[#111] drop-shadow-none disabled:opacity-70">{aPrevenir.length ? 'Prévenir la famille' : '✓ Famille prévenue'}</button>}
+          </span>}
         </div>
 
         {AMBIANCES_DIRECT[jeu.id].length > 1 && <div className="mt-3 grid w-full grid-cols-3 gap-2" role="radiogroup" aria-label="Ambiance">
