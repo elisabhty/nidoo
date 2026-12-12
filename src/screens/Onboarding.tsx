@@ -1,7 +1,7 @@
 import { useChampAccueil } from '../lib/useChampAccueil'
 import { ageProfil, groupeAge } from '../lib/ageProfil'
 import { AnniversaireJardin, MochiDit, ProfilJardin, profilInitial } from './ProfilJardin'
-import { Jardin, IntroFamille, PremiersPas } from './IntroFamille'
+import { Jardin, IntroFamille, MaisonPrete, PremiersPas } from './IntroFamille'
 import './onboardingPremium.css'
 import { Capacitor } from '@capacitor/core'
 import { Camera, Check, ChevronDown, Volume2, VolumeX, ChevronLeft, ChevronRight, Copy, Heart, House as HouseIcon, Info, KeyRound, LockKeyhole, Mail, MapPin, Share, Sparkles, UsersRound, X } from 'lucide-react'
@@ -37,7 +37,7 @@ import { naissanceProfil, retenirNaissance, retenirProfil } from '../lib/naissan
 
 /* L’accueil vérifie l’invitation avant de demander un profil.
    Depuis Famille, le choix de maison ouvre un parcours plus court. */
-type Step = 'premiersPas' | 'bonjour' | 'moments' | 'prenom' | 'qui' | 'anniv' | 'figurine' | 'choix' | 'code' | 'perso' | 'compagnon' | 'maison' | 'widget' | 'connexion' | 'invite'
+type Step = 'revele' | 'premiersPas' | 'bonjour' | 'moments' | 'prenom' | 'qui' | 'anniv' | 'figurine' | 'choix' | 'code' | 'perso' | 'compagnon' | 'maison' | 'widget' | 'connexion' | 'invite'
 
 const CODE_LEN = 6
 const NAME_MAX = 32
@@ -527,7 +527,7 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
     setSon(!son)
     if (!son) jouer('choix', 0.45)
   }
-  const container = useChampAccueil<HTMLDivElement>(jardin && step !== 'bonjour' && step !== 'premiersPas')
+  const container = useChampAccueil<HTMLDivElement>(jardin && step !== 'bonjour' && step !== 'premiersPas' && step !== 'revele')
   useEffect(() => {
     if (!container.current) return
     container.current.scrollTop = 0
@@ -565,9 +565,9 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
       return () => window.clearTimeout(t)
     }
     // la maison est prête : une voix douce accueille, une seule fois (« il ne manque plus que ta famille »)
-    if (step === 'invite' && created && !voixDite.current) {
+    if ((step === 'revele' || (step === 'invite' && !jardin)) && created && !voixDite.current) {
       voixDite.current = true
-      window.setTimeout(() => jouer('bienvenue', 1), jardin ? 450 : 1600)
+      window.setTimeout(() => jouer('bienvenue', 1), 1500)
     }
     if (step === 'invite' && !jardin) {
       const t = window.setTimeout(() => (success(), feuxDArtifice(3200), window.setTimeout(confettis, 900)), 300)
@@ -681,7 +681,7 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
       const cercle = cs.find(c => c.family.id === id)
       setCreated({ id, code: cercle?.family.invite_code ?? '', membre: cercle?.me.id ?? '' })
       setRetour(false)
-      setStep(!onCancel && !Capacitor.isNativePlatform() && cercle?.me.id ? 'premiersPas' : 'invite')
+      setStep(!onCancel && !Capacitor.isNativePlatform() && cercle?.me.id ? 'revele' : 'invite')
     } catch {
       setSubmitError(T.create.create_error)
     }
@@ -768,6 +768,9 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
     }
   })()
 
+  if (step === 'revele' && created) {
+    return <MaisonPrete nom={family.trim()} type={houseType} avatar={avatar} espece={compagnon} compagnon={nomCompagnon} entrer={() => setStep('premiersPas')} />
+  }
   if (step === 'premiersPas' && created) {
     return <PremiersPas maison={created} avatar={avatar} prenom={profil.prenom.trim() || prenom} terminer={() => setStep('invite')} />
   }
@@ -1210,6 +1213,8 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
                   <span className="ob-plaque-chez">Bienvenue chez</span>
                   <span key={family.trim().length} className={`ob-plaque-nom ${family.trim() ? '' : 'ob-plaque-vide'}`}>{family.trim() || 'Ta maison'}</span>
                 </button>
+              {/* web : le décor d'abord, juste sous l'aperçu, pour le voir changer sans faire défiler */}
+              {jardin && <div className="pm-decors"><HousePicker value={houseType} onChange={setHouseType} /></div>}
               <label htmlFor="nom-maison" className="mb-1.5 mt-5 px-1 text-sous font-bold text-white">{T.create.field_label}</label>
               <div className="relative">
               <input
@@ -1249,8 +1254,10 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
                   ))}
                 </div>
               )}
-              <p className="mb-0 mt-5 px-1 text-sous font-bold text-white">{T.create.decor}</p>
-              <HousePicker value={houseType} onChange={setHouseType} fonce={!jardin} />
+              {!jardin && <>
+                <p className="mb-0 mt-5 px-1 text-sous font-bold text-white">{T.create.decor}</p>
+                <HousePicker value={houseType} onChange={setHouseType} fonce={!jardin} />
+              </>}
             </form>
           )}
 
@@ -1299,9 +1306,9 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
                 <div className="maison-hop overflow-hidden rounded-[19px]"><House type={houseType} items={[]} /></div>
               </div>}
               <h1 className="ob-titre mx-auto mt-5 max-w-[340px] outline-hidden">
-                {jardin && created.code ? <>Invite <span className="ob-mot">ta famille</span> !</> : <>Ta maison est <span className="ob-mot">prête</span> !</>}
+                {jardin && created.code ? <>Invite ta famille</> : <>Ta maison est <span className="ob-mot">prête</span> !</>}
               </h1>
-              <p className="ob-sous mx-auto mt-2 max-w-[300px]">{!jardin ? T.invite.description : created.code ? 'Envoie le lien par WhatsApp ou SMS, ou donne ce code à tes proches.' : 'Tu pourras retrouver ton invitation dans l’onglet Famille.'}</p>
+              <p className="ob-sous mx-auto mt-2 max-w-[300px]">{!jardin ? T.invite.description : created.code ? 'Envoie le lien par WhatsApp ou SMS, ou donne ce code à tes proches.' : 'Tu retrouveras ton invitation dans « Notre famille », en touchant ton avatar.'}</p>
               {created.code && (
                 <>
                   <button
@@ -1317,7 +1324,7 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
                     {copie ? <Check size={20} strokeWidth={3} className="anim-pop text-teinte" /> : <Copy size={18} className="text-teinte" />}
                     <span className="sr-only" role="status">{copie ? 'Code copié' : ''}</span>
                   </button>
-                  <p className="mx-auto mt-3 max-w-[310px] text-note font-semibold text-white/85 text-pretty">{jardin ? 'Tu valideras chaque demande dans Famille.' : T.invite.code_hint}</p>
+                  <p className="mx-auto mt-3 max-w-[310px] text-note font-semibold text-white/85 text-pretty">{jardin ? 'Tu valideras chaque demande dans « Notre famille ».' : T.invite.code_hint}</p>
                   <p className="mt-1 text-note font-semibold text-white/80">{T.invite.code_validite}</p>
                 </>
               )}

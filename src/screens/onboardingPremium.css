@@ -153,3 +153,75 @@
 @media (max-height:720px) {
   [data-keyboard] .pm-mochi { display:none }
 }
+
+/* Compagnon : le choix de l'animal juste sous la scène, en une rangée qui défile */
+.ob.nj-parcours[data-etape=compagnon] .compagnon-choix { order:1 }
+.ob.nj-parcours[data-etape=compagnon] .ob-stage section { order:2; border-radius:22px; box-shadow:var(--pm-ombre) }
+.ob.nj-parcours .ob-stage .compagnon-choix {
+  display:flex; gap:8px; overflow-x:auto; scroll-snap-type:x mandatory; margin:12px -20px 4px; padding:4px 20px 10px; scrollbar-width:none;
+}
+.ob.nj-parcours .ob-stage .compagnon-choix::-webkit-scrollbar { display:none }
+.ob.nj-parcours .ob-stage .compagnon-choix button { flex:0 0 76px; scroll-snap-align:center; border-radius:20px; box-shadow:var(--pm-ombre); padding:6px }
+.ob.nj-parcours .ob-stage .compagnon-choix button[aria-pressed=true] { --tw-ring-color:var(--pm-violet); background:#f6f2ff }
+
+/* Maison : les décors en rangée sous l'aperçu */
+.pm-decors { margin:12px -20px 0; padding:2px 20px 6px; overflow-x:auto; scrollbar-width:none }
+.pm-decors::-webkit-scrollbar { display:none }
+.pm-decors > div { display:flex!important; gap:10px!important; margin-top:0!important }
+.pm-decors .choix-maison { flex:0 0 108px; box-shadow:var(--pm-ombre); border:1px solid #f0eaf4 }
+.pm-decors .choix-maison span:last-child { display:none }
+.pm-decors .choix-maison span:nth-last-child(2) { padding-bottom:8px }
+.ob.nj-parcours[data-etape=maison] .nj-decor { box-shadow:var(--pm-ombre)!important; border:1px solid #f0eaf4 }
+
+/* La révélation : la maison est prête */
+.pm-revele {
+  --pm-encre:#1f1833; --pm-doux:#7a7190; --pm-violet:#6b45d8; --pm-ombre:0 1px 2px #1f18330d, 0 8px 24px #1f18330d;
+  --font-rond:'Fredoka Variable',system-ui,sans-serif; --font-sans:'Nunito Variable',system-ui,sans-serif;
+  font-family:var(--font-sans);
+  background:radial-gradient(80% 45% at 50% 34%, #fff3cf 0%, #fff3cf00 70%), linear-gradient(#c9e3ff, #fbf8f5 58%);
+}
+.pm-revele-page { display:flex; flex-direction:column; align-items:center; min-height:100%; padding:var(--sat,0px) 0 calc(var(--sab,0px) + 16px); overflow:hidden }
+.pm-revele-scene { position:relative; display:flex; justify-content:center; width:100%; margin-top:auto; isolation:isolate }
+.pm-revele .nid-jardin { width:min(90vw,46dvh,420px); margin:0 auto; z-index:1 }
+.pm-rayons {
+  position:absolute; left:50%; top:40%; width:170vmax; height:170vmax; translate:-50% -50%; z-index:0; pointer-events:none;
+  background:repeating-conic-gradient(from 0deg, #ffffff70 0deg 7deg, #ffffff00 7deg 20deg);
+  -webkit-mask-image:radial-gradient(circle, #000 0%, transparent 32%); mask-image:radial-gradient(circle, #000 0%, transparent 32%);
+}
+.pm-revele section { position:relative; z-index:2; width:min(100%,440px); padding:4px 24px 0; margin-bottom:auto }
+.pm-revele-sur {
+  display:inline-flex; align-items:center; gap:6px; padding:7px 14px; border-radius:99px; background:#fff;
+  color:#23885a; font-size:13px; font-weight:800; box-shadow:var(--pm-ombre);
+}
+.pm-revele h1 { margin-top:14px; font-family:var(--font-rond); font-weight:580; font-size:clamp(32px,9.6vw,42px); line-height:1.04; letter-spacing:-.03em; color:var(--pm-encre); overflow-wrap:anywhere }
+.pm-revele h1 em { font-style:normal; color:#6941bf }
+.pm-revele section p:not(.pm-revele-sur) { max-width:30ch; margin:12px auto 26px; font-size:16px; line-height:1.45; font-weight:600; color:var(--pm-doux); text-wrap:balance }
+.pm-revele .nid-go {
+  display:flex; align-items:center; justify-content:center; gap:9px; width:100%; min-height:58px; border-radius:999px; color:#fff;
+  font-size:17px; font-weight:800; background:linear-gradient(180deg,#7853ea,#5f36cf); box-shadow:inset 0 1px 0 #ffffff33, 0 14px 28px -12px #5b33c8c0;
+  transition:transform .15s;
+}
+.pm-revele .nid-go:active { transform:scale(.975) }
+@media (prefers-reduced-motion:no-preference) {
+  .pm-revele .nid-jardin { animation:pm-scene 1.1s cubic-bezier(.2,.8,.2,1) both }
+  .pm-rayons { animation:pm-apparait 1.4s .3s both, pm-tourne 70s linear infinite }
+  .pm-revele-sur { animation:pm-arrive .5s .75s cubic-bezier(.2,.9,.3,1.3) both }
+  .pm-revele h1 { animation:pm-monte .65s .9s cubic-bezier(.2,.8,.2,1) both }
+  .pm-revele section p:not(.pm-revele-sur) { animation:pm-monte .65s 1.05s cubic-bezier(.2,.8,.2,1) both }
+  .pm-revele .nid-go { animation:pm-monte .65s 1.2s cubic-bezier(.2,.8,.2,1) both }
+}
+@keyframes pm-scene { from { opacity:0; transform:translateY(34px) scale(.72); filter:blur(8px) } }
+@keyframes pm-apparait { from { opacity:0 } }
+@keyframes pm-tourne { to { rotate:360deg } }
+@media (max-height:700px) {
+  .pm-revele .nid-jardin { width:min(80vw,40dvh) }
+  .pm-revele h1 { font-size:30px }
+  .pm-revele section p:not(.pm-revele-sur) { margin:8px auto 16px; font-size:15px }
+}
+
+/* Humeur et première tâche : Mochi en haut, sous l'encoche */
+.nid-debut .nid-mini .pm-mochi { margin:clamp(16px,3dvh,28px) 0 4px; padding-inline:20px }
+
+/* Invitation : le code comme un ticket, le titre sans effet */
+.ob.nj-parcours[data-etape=invite] .ob-titre { font-size:clamp(30px,8.6vw,36px) }
+.ob.nj-parcours[data-etape=invite] .ob-choix { border-radius:22px; padding:14px 20px!important }

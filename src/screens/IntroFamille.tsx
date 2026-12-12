@@ -1,8 +1,10 @@
 import { useChampAccueil } from '../lib/useChampAccueil'
-import { useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { ArrowRight, KeyRound, LockKeyhole, UsersRound, Check } from 'lucide-react'
 import { clipPanda, ClipPandaJoue } from '../components/clipPanda'
-import { coeurs, humeurEnVol } from '../lib/fete'
+import { coeurs, confettis, humeurEnVol } from '../lib/fete'
+import { PetFigure } from '../components/pet'
+import { MochiDit } from './ProfilJardin'
 import { MOODS } from '../lib/data'
 import { tap, success } from '../lib/haptic'
 import { useStore } from '../lib/store'
@@ -74,6 +76,33 @@ export function IntroFamille({ creer, rejoindre }: { creer: () => void; rejoindr
   </main>
 }
 
+// La révélation : la maison vient d'être créée. Un écran plein, la scène qui s'allume, le nom en grand.
+export function MaisonPrete({ nom, type, avatar, espece, compagnon, entrer }: {
+  nom: string; type: HouseType; avatar: string; espece: string; compagnon: string; entrer: () => void
+}) {
+  useEffect(() => {
+    const t = window.setTimeout(() => confettis(), 650)
+    return () => window.clearTimeout(t)
+  }, [])
+  return <main className="nid-debut pm-revele">
+    <div className="pm-revele-page">
+      <div className="pm-revele-scene">
+        <span className="pm-rayons" aria-hidden="true"/>
+        <Jardin type={type}>
+          <span className="nj-habitant"><Character look={lookOf(avatar)} className="w-full"/></span>
+          <span className="nj-animal"><PetFigure pet={{species:espece,outfit:null}} className="w-full"/></span>
+        </Jardin>
+      </div>
+      <section>
+        <p className="pm-revele-sur"><Check size={15} strokeWidth={3} aria-hidden="true"/>Ta maison est prête</p>
+        <h1>Bienvenue chez<br/><em>{nom}</em></h1>
+        <p>Ton personnage et {compagnon} viennent d’emménager. Il ne manque plus que ta famille.</p>
+        <button className="nid-go" onClick={()=>{ tap(); entrer() }}>Entrer dans ma maison <ArrowRight size={20}/></button>
+      </section>
+    </div>
+  </main>
+}
+
 // La maison existe déjà. On n'écrit rien avant l'action explicite de son créateur.
 export function PremiersPas({ maison, avatar, prenom, terminer }: {
   maison: {id:string; membre:string}; avatar:string; prenom:string; terminer:()=>void
@@ -113,12 +142,11 @@ export function PremiersPas({ maison, avatar, prenom, terminer }: {
   }
   return <main ref={zone} className="nid-debut">
     <div className="nid-page nid-mini" data-mission={mission}>
-      <strong>Nidoo</strong>
+      <MochiDit key={'mochi-'+mission} compact texte={mission ? 'Une petite chose à faire aujourd’hui ? Elle reste rien qu’à toi.' : 'Je montrerai ton humeur à ta famille, si tu veux.'}/>
       <Illustration mission={mission} avatar={avatar} humeur={humeur} saisi={!!titre.trim()}/>
       <section key={String(mission)}>
         {mission ? <>
           <h1>Ta première tâche</h1>
-          <p>Note une chose à faire aujourd’hui. Tu pourras la partager plus tard.</p>
           <input enterKeyHint="done" onKeyDown={e=>{if(e.key==="Enter" && !e.nativeEvent.isComposing) e.currentTarget.blur()}} aria-label="Ma première tâche" maxLength={80} value={titre} disabled={attente} onChange={e=>saisir(e.target.value)} placeholder="Ex. Appeler Mamie après le travail"/>
           <small><LockKeyhole size={17}/> Visible uniquement par toi</small>
         </> : <>
