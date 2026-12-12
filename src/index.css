@@ -3051,6 +3051,31 @@ html.kb-ouvert .nidoo-toasts .anim-hud, html.sans-onglets .nidoo-toasts .anim-hu
 /* Changer d'onglet : la page arrive en fondu, d'un rien plus bas, sans à-coup */
 @keyframes ongletArrive { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 .nidoo-panes > [data-tab]:not([hidden]) { animation: ongletArrive 0.34s var(--ease-ressort) backwards; }
+/* Elisa, 12 déc. : « rends le passage de page en page plus fluide ». La page quittée reste un instant et s'efface en
+   glissant pendant que l'autre arrive du côté de son onglet ; « Notre famille » se pousse et se retire comme une page
+   iOS (la page de dessous recule d'un tiers). Seulement transform et opacity : tout se joue sur la carte graphique. */
+.nidoo-panes > .onglet-arrive { position: relative; z-index: 1; }
+.nidoo-panes > .onglet-part { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
+.nidoo-panes[data-sens='retire'] > .onglet-part { z-index: 2; box-shadow: -8px 0 30px rgba(29, 26, 43, 0.12); }
+.nidoo-panes[data-sens='pousse'] > .onglet-arrive { box-shadow: -8px 0 30px rgba(29, 26, 43, 0.12); }
+@keyframes ongletVientDroite { from { opacity: 0; transform: translateX(26px); } to { opacity: 1; transform: none; } }
+@keyframes ongletVientGauche { from { opacity: 0; transform: translateX(-26px); } to { opacity: 1; transform: none; } }
+@keyframes ongletFileGauche { to { opacity: 0; transform: translateX(-26px); } }
+@keyframes ongletFileDroite { to { opacity: 0; transform: translateX(26px); } }
+@keyframes pagePoussee { from { transform: translateX(100%); } to { transform: none; } }
+@keyframes pageRecule { to { transform: translateX(-30%); } }
+@keyframes pageRevient { from { transform: translateX(-30%); } to { transform: none; } }
+@keyframes pageRetiree { to { transform: translateX(100%); } }
+.nidoo-panes[data-sens='droite'] > [data-tab]:not([hidden]):not(.onglet-part) { animation: ongletVientDroite 0.36s var(--ease-ressort) backwards; }
+.nidoo-panes[data-sens='gauche'] > [data-tab]:not([hidden]):not(.onglet-part) { animation: ongletVientGauche 0.36s var(--ease-ressort) backwards; }
+.nidoo-panes[data-sens='pousse'] > [data-tab]:not([hidden]):not(.onglet-part) { animation: pagePoussee 0.38s var(--ease-ressort) backwards; }
+.nidoo-panes[data-sens='retire'] > [data-tab]:not([hidden]):not(.onglet-part) { animation: pageRevient 0.36s var(--ease-ressort) backwards; }
+.nidoo-panes[data-sens='droite'] > .onglet-part { animation: ongletFileGauche 0.22s cubic-bezier(0.4, 0, 0.2, 1) forwards; }
+.nidoo-panes[data-sens='gauche'] > .onglet-part { animation: ongletFileDroite 0.22s cubic-bezier(0.4, 0, 0.2, 1) forwards; }
+.nidoo-panes[data-sens='pousse'] > .onglet-part { animation: pageRecule 0.38s var(--ease-ressort) forwards; }
+.nidoo-panes[data-sens='retire'] > .onglet-part { animation: pageRetiree 0.34s var(--ease-ressort) forwards; }
+.nidoo-panes > .onglet-arrive, .nidoo-panes > .onglet-part { will-change: transform, opacity; }
+.nidoo-panes:is([data-sens='pousse'], [data-sens='retire']) > :is(.onglet-arrive, .onglet-part) { background: var(--color-fond); }
 
 /* Une feuille qui s'ouvre : ses blocs apparaissent l'un après l'autre, en fondu (sans bouger : rien ne se mesure de
    travers). :where() laisse la main à une animation déjà posée sur le bloc. */
@@ -3106,8 +3131,9 @@ html.kb-ouvert .nidoo-toasts .anim-hud, html.sans-onglets .nidoo-toasts .anim-hu
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .nidoo-panes > .onglet-part { display: none; }
   .accueil-cascade, .moment-du-jour svg, .humeur-a-partager::after, .maison-ligne-attend .maison-icone > *, .coche-faite,
-  .nidoo-panes > [data-tab]:not([hidden]),
+  .nidoo-panes > [data-tab]:not([hidden]), .nidoo-panes[data-sens] > [data-tab]:not([hidden]),
   :where(.nidoo-sheet-scroll > :not(div:only-child), .nidoo-sheet-scroll > div:only-child > *) { animation: none; }
   .humeur-a-partager::after { opacity: 0.5; }
   .maison-icone, :where(.lucide-chevron-right, .lucide-chevron-left) { transition: none; }

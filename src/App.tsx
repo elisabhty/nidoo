@@ -1,5 +1,5 @@
 import { CalendarDays, Gift, House as HouseIcon, MapPin, MessageCircleHeart } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { DrawingBanner, useUnseenDrawings } from './components/drawing'
 import { LiveInvites } from './components/planche'
 import Guide from './components/Guide'
@@ -80,17 +80,64 @@ export default function App() {
     const scroll = Array.from(panes.current?.querySelectorAll<HTMLElement>(`[data-tab="${t}"] .no-bar`) ?? []).find(el => el.getClientRects().length > 0 && el.scrollHeight > el.clientHeight)
     scroll?.scrollTo({top:0,behavior:doux && !window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'smooth' : 'auto'})
   }
+  // Passer d'un onglet à l'autre (Elisa, 12 déc. : « rends le passage de page en page plus fluide ») : la page qu'on
+  // quitte ne disparaît plus d'un coup, elle s'efface en glissant pendant que l'autre arrive du côté où est son onglet
+  // (« Notre famille » se pousse par la droite, comme une page iOS, et repart par où elle est venue).
+  const [parti, setParti] = useState<{ tab: Tab; n: number } | null>(null)
+  const [sens, setSens] = useState<'droite' | 'gauche' | 'pousse' | 'retire' | null>(null)
+  const finParti = useRef(0)
+  const aRemonter = useRef<Tab | null>(null)
   const navigate = (next: Tab, remonter = true) => {
     // le même onglet : on remonte en douceur ; un autre : il s'ouvre en haut, pas là où on l'avait laissé
     if (remonter && next === tab) {
       enHaut(next, true)
       window.dispatchEvent(new CustomEvent('nidoo:onglet', {detail: next}))
     }
-    else if (remonter) requestAnimationFrame(() => requestAnimationFrame(() => enHaut(next, false)))
+    else if (remonter) aRemonter.current = next
     if (next !== 'fil' || remonter) setPublication(null)
     setVisited(current => current.includes(next) ? current : [...current, next])
+    if (next !== tab) {
+      const rang = (t: Tab) => TABS.findIndex((x) => x.key === t)
+      setSens(next === 'famille' ? 'pousse' : tab === 'famille' ? 'retire' : rang(next) > rang(tab) ? 'droite' : 'gauche')
+      const n = Date.now()
+      setParti({ tab, n })
+      window.clearTimeout(finParti.current)
+      finParti.current = window.setTimeout(() => setParti((p) => (p?.n === n ? null : p)), next === 'famille' || tab === 'famille' ? 400 : 280)
+    }
     setTab(next)
   }
+  const ongletClasse = (t: Tab) => (!parti ? '' : parti.tab === t && tab !== t ? 'onglet-part' : tab === t ? 'onglet-arrive' : '')
+  // les onglets se préparent en coulisse, un par un, quand l'iPhone n'a rien d'autre à faire : le premier passage sur
+  // Fil, Organiser ou Wishlist n'a plus à tout construire au moment du toucher (la carte se charge, elle, au toucher)
+  const pret = status === 'ready' && !!state
+  useEffect(() => {
+    if (!pret) return
+    const file: Tab[] = ['fil', 'organiser', 'envies']
+    let minuterie = 0
+    let attente = 0
+    const oisif = typeof window.requestIdleCallback === 'function'
+    const repos = (fn: () => void) => (oisif ? window.requestIdleCallback(fn, { timeout: 2500 }) : globalThis.setTimeout(fn, 400) as unknown as number)
+    const suivant = () => {
+      const t = file.shift()
+      if (!t) return
+      attente = repos(() => {
+        setVisited((v) => (v.includes(t) ? v : [...v, t]))
+        minuterie = window.setTimeout(suivant, 900)
+      })
+    }
+    minuterie = window.setTimeout(suivant, 2200)
+    return () => {
+      window.clearTimeout(minuterie)
+      if (oisif) window.cancelIdleCallback(attente)
+      else globalThis.clearTimeout(attente)
+    }
+  }, [pret, state?.family.id])
+  // l'onglet ouvert repart du haut avant d'être dessiné (plus de saut visible pendant qu'il arrive)
+  useLayoutEffect(() => {
+    if (aRemonter.current !== tab) return
+    aRemonter.current = null
+    enHaut(tab, false)
+  }, [tab]) // eslint-disable-line react-hooks/exhaustive-deps
   // toucher l'heure, tout en haut de l'iPhone, remonte l'écran qu'on regarde (la fenêtre ouverte, sinon l'onglet),
   // comme dans toutes les applis iOS : Capacitor prévient la page par « statusTap »
   useEffect(() => {
@@ -303,19 +350,19 @@ export default function App() {
           <>
             {/* le partage en arrière-plan coupé : la position se remet à jour à chaque ouverture de l'appli */}
             <SuiviPosition key={`suivi-${state.family.id}`} />
-            <div ref={panes} className="nidoo-panes h-full" key={state.family.id}>
-              <div id="nidoo-tab-maison" data-tab="maison" hidden={tab !== 'maison'} className="h-full"><Home go={go} ouvrirPublication={ouvrirPublication} active={tab === 'maison'} /></div>
-              {visited.includes('fil') && <div id="nidoo-tab-fil" data-tab="fil" hidden={tab !== 'fil'} className="h-full">
+            <div ref={panes} className="nidoo-panes relative h-full" key={state.family.id} data-sens={sens ?? undefined}>
+              <div id="nidoo-tab-maison" data-tab="maison" hidden={tab !== 'maison' && parti?.tab !== 'maison'} className={`h-full ${ongletClasse('maison')}`}><Home go={go} ouvrirPublication={ouvrirPublication} active={tab === 'maison'} /></div>
+              {visited.includes('fil') && <div id="nidoo-tab-fil" data-tab="fil" hidden={tab !== 'fil' && parti?.tab !== 'fil'} className={`h-full ${ongletClasse('fil')}`}>
                 <FilFamilial raccourci={raccourciFil ? {
                   id: raccourciFil.id,
                   onClose: () => navigate('maison', false),
                   onFil: () => setPublication(null),
                 } : undefined} />
               </div>}
-              {visited.includes('organiser') && <div id="nidoo-tab-organiser" data-tab="organiser" hidden={tab !== 'organiser'} className="h-full"><Organize /></div>}
-              {visited.includes('envies') && <div id="nidoo-tab-envies" data-tab="envies" hidden={tab !== 'envies'} className="h-full"><Wishlist /></div>}
-              {visited.includes('carte') && <div id="nidoo-tab-carte" data-tab="carte" hidden={tab !== 'carte'} className="h-full"><OuEstPage onInviter={() => { demanderInviter(); navigate('famille') }} /></div>}
-              {visited.includes('famille') && <div id="nidoo-tab-famille" data-tab="famille" hidden={tab !== 'famille'} className="h-full"><Family onGuide={() => setGuide(true)} onRetour={() => navigate('maison', false)} /></div>}
+              {visited.includes('organiser') && <div id="nidoo-tab-organiser" data-tab="organiser" hidden={tab !== 'organiser' && parti?.tab !== 'organiser'} className={`h-full ${ongletClasse('organiser')}`}><Organize /></div>}
+              {visited.includes('envies') && <div id="nidoo-tab-envies" data-tab="envies" hidden={tab !== 'envies' && parti?.tab !== 'envies'} className={`h-full ${ongletClasse('envies')}`}><Wishlist /></div>}
+              {visited.includes('carte') && <div id="nidoo-tab-carte" data-tab="carte" hidden={tab !== 'carte' && parti?.tab !== 'carte'} className={`h-full ${ongletClasse('carte')}`}><OuEstPage onInviter={() => { demanderInviter(); navigate('famille') }} /></div>}
+              {visited.includes('famille') && <div id="nidoo-tab-famille" data-tab="famille" hidden={tab !== 'famille' && parti?.tab !== 'famille'} className={`h-full ${ongletClasse('famille')}`}><Family onGuide={() => setGuide(true)} onRetour={() => navigate('maison', false)} /></div>}
             </div>
 
             {/* Barre d'onglets flottante en verre */}
