@@ -1493,18 +1493,68 @@ html.kb-visible .editeur-legende.au-clavier { padding-bottom: 10px !important; }
 #nidoo-tab-carte .nidoo-screen-scroll,
 #nidoo-tab-fil .fil-principal .nidoo-screen-scroll { padding-bottom: calc(var(--sab) + 128px); scroll-padding-bottom: calc(var(--sab) + 96px); }
 [data-keyboard] #nidoo-tab-fil .fil-principal .nidoo-screen-scroll { padding-bottom: 24px; scroll-padding-bottom: 24px; }
-.nidoo-home-scroll { padding-top: calc(var(--sat) + 15px); padding-bottom: calc(var(--sab) + 106px); }
+/* Maison : le ciel se prolonge derrière le prénom. Même couleur à la jonction que le haut de House. */
+.nidoo-home-scroll {
+  --ombre-maison: 0 2px 5px #41236408, 0 7px 20px -9px #46247f26;
+  padding-bottom: calc(var(--sab) + 106px);
+  scroll-padding-block: calc(var(--sat) + 58px) calc(var(--sab) + 84px);
+  background: linear-gradient(#eee8fa, #f8f6fc 540px);
+  color: #281e39;
+}
 .nidoo-home-titre {
   display: grid;
-  grid-template-areas: "humeur . etoiles" "nom nom nom";
+  grid-template-areas: "humeur salut etoiles";
   grid-template-columns: 44px minmax(0, 1fr) auto;
-  column-gap: 12px;
-  row-gap: 10px;
+  gap: 8px 14px;
   align-items: center;
+  padding: calc(var(--sat) + 16px) 16px 3px 20px;
+}
+.nidoo-home-titre[data-phase="matin"] { background: linear-gradient(#ffebda, #ffd9c2); }
+.nidoo-home-titre[data-phase="jour"] { background: linear-gradient(#b8dafa, #cfe4fb); }
+.nidoo-home-titre[data-phase="soir"] { background: linear-gradient(#ffd7b3, #f7b48e); }
+.nidoo-home-titre[data-phase="nuit"] {
+  color: white;
+  background:
+    radial-gradient(circle at 3% 84%, #ffe7b5 1px, #ffc77838 2px, transparent 5px),
+    radial-gradient(circle at 19% 10%, #ffe7b5 1px, transparent 2px),
+    radial-gradient(circle at 69% 12%, #ffe7b5 1px, transparent 2px),
+    radial-gradient(circle at 90% 93%, #ffe7b5 1px, #ffc77838 2px, transparent 5px),
+    radial-gradient(circle at 47% 6px, #ffe7b5 1px, transparent 2px),
+    linear-gradient(#302455, #282043);
 }
 .nidoo-home-humeur { grid-area: humeur; }
-.nidoo-home-nom { grid-area: nom; }
-.nidoo-home-etoiles { grid-area: etoiles; justify-self: end; }
+.nidoo-home-salut { grid-area: salut; }
+.nidoo-home-salut time { font-size: var(--t-legende); line-height: 1.35; opacity: .88; }
+.nidoo-home-nom { font-size: var(--t-titre2); line-height: 1.06; letter-spacing: -.025em; text-wrap: pretty; }
+.nidoo-home-etoiles { grid-area: etoiles; justify-self: end; max-width: 9.25rem; }
+.nidoo-home-etoiles button {
+  min-width: 44px;
+  justify-content: center;
+  padding-inline: 8px;
+  background: #ffffffa8;
+  box-shadow: inset 0 0 0 1px #ffffff80, 0 3px 10px #452a6e0a;
+  color: inherit;
+  font-size: var(--t-appel);
+}
+.nidoo-home-titre[data-phase="nuit"] .nidoo-home-etoiles button {
+  background: linear-gradient(140deg, #ffffff3d, #ffffff1f);
+  box-shadow: inset 0 0 0 1px #ffffff40, 0 3px 10px #1c12352b;
+}
+.nidoo-home-titre[data-phase="nuit"] :focus-visible { outline-color: #ffe7b5; }
+.nidoo-home-titre[data-phase="nuit"] .moment-du-jour { color: #e6d3ff; }
+@media (min-width: 360px) and (max-width: 389px) {
+  html:not(.grand-texte) .nidoo-home-nom { font-size: var(--t-titre3); }
+}
+@media (max-width: 359px) {
+  .nidoo-home-titre { grid-template-areas: "humeur . etoiles" "salut salut salut"; }
+}
+html.grand-texte .nidoo-home-titre { grid-template-areas: "humeur . etoiles" "salut salut salut"; }
+@media (min-width: 960px) and (min-height: 570px) and (pointer: fine) {
+  .nidoo-home-titre { padding: calc(var(--sat) + 22px) 24px 6px; gap: 16px; }
+  .nidoo-home-nom { font-size: var(--t-titre1); }
+  .nidoo-home-salut time { font-size: var(--t-note); }
+  .nidoo-home-scroll { scroll-padding-bottom: 24px; }
+}
 .nidoo-nav-marque { display: none; }
 .nidoo-nav-bouton:focus-visible { outline-offset: -2px; }
 @media (min-width: 960px) and (min-height: 570px) and (pointer: fine) {
@@ -1572,7 +1622,33 @@ html.kb-visible .editeur-legende.au-clavier { padding-bottom: 10px !important; }
   background: #fff;
   box-shadow: 0 3px 10px -8px #39265738;
 }
-.maison-scene { background: #edf1f8; }
+.maison-scene { border-radius: 0 0 26px 26px; }
+.nidoo-home-scroll h2 {
+  font-size: calc(var(--t-titre3) + 2px);
+  font-weight: 800;
+  line-height: 1.18;
+  letter-spacing: -.025em;
+}
+.maison-actions, .maison-pour-toi {
+  overflow: hidden;
+  border-radius: 20px;
+  background: var(--color-carte);
+  box-shadow: var(--ombre-maison);
+}
+/* Le mode simple peut n’avoir aucune action sous la scène. */
+.maison-actions:has(> :not([aria-hidden="true"])) { margin-top: 12px; }
+.maison-actions .maison-icone { border-radius: 50%; }
+.maison-actions .maison-ligne { padding-block: 11px; }
+.maison-actions .maison-moment { border: 0; }
+.maison-actions .maison-moment-non-lu { background: linear-gradient(100deg, #f4edff, #fff 85%); }
+.maison-actions .maison-ligne-accueil .maison-ligne { min-width: 0; flex: 1; }
+.maison-actions > :not([aria-hidden="true"]) + .maison-ligne-accueil,
+.maison-pour-toi > :not([aria-hidden="true"]) + .maison-ligne {
+  background-image: linear-gradient(#ece6f3, #ece6f3);
+  background-position: center top;
+  background-size: calc(100% - 28px) 1px;
+  background-repeat: no-repeat;
+}
 .maison-ligne {
   display: flex;
   align-items: center;
@@ -1581,14 +1657,8 @@ html.kb-visible .editeur-legende.au-clavier { padding-bottom: 10px !important; }
   padding: 10px 13px;
   text-align: left;
 }
-.maison-ligne + .maison-ligne { border-top: 1px solid #eee8f1; }
-.maison-ligne-accueil { border-top: 1px solid #eee8f1; }
 .maison-moment { border-bottom: 1px solid #eee7f3; }
-/* Ce qui ne peut pas attendre, dans la carte de la maison, juste sous la scène (Elisa, 2 déc. : « l'accueil, plus
-   pratique ») : un proche pense à toi (sur fond lavande : pas encore découvert), un anniversaire aujourd'hui */
-.maison-carte .maison-moment { border-bottom: 0; border-top: 1px solid #eee8f1; }
-.maison-carte .maison-moment-non-lu { background: var(--color-teinte-doux); border-top-color: transparent; }
-/* …et dans la scène : un cœur bat au-dessus de la tête de celui qui pense à toi */
+/* Dans la scène : un cœur bat au-dessus de la tête de celui qui pense à toi */
 @keyframes coeurBat { 0%, 100% { transform: scale(1); } 14% { transform: scale(1.16); } 28% { transform: scale(1); } 42% { transform: scale(1.12); } 60% { transform: scale(1); } }
 .coeur-bat { animation: coeurBat 1.6s ease-in-out infinite; transform-origin: 50% 100%; }
 @media (prefers-reduced-motion: reduce) { .coeur-bat { animation: none; } }
@@ -1597,10 +1667,10 @@ html.kb-visible .editeur-legende.au-clavier { padding-bottom: 10px !important; }
   display: grid;
   place-items: center;
   flex: none;
-  width: 38px;
-  height: 38px;
+  width: 40px;
+  height: 40px;
   overflow: hidden;
-  border-radius: 12px;
+  border-radius: 15px;
 }
 .maison-icone-lavande { background: var(--color-teinte-doux); color: var(--color-teinte-fonce); }
 .maison-icone-peche { background: var(--color-peche-doux); color: var(--color-peche-fonce); }
@@ -1644,10 +1714,10 @@ html.kb-visible .editeur-legende.au-clavier { padding-bottom: 10px !important; }
   flex-direction: column;
   align-items: flex-start;
   gap: 4px;
-  padding: 9px;
+  padding: 10px;
   border: 1px solid var(--defi-trait);
   border-radius: 16px;
-  background: var(--defi-fond);
+  background: linear-gradient(120deg, #ffffff52, transparent 80%), var(--defi-fond);
   color: var(--defi-encre);
   text-align: left;
   overflow-wrap: anywhere;
@@ -1656,8 +1726,8 @@ html.kb-visible .editeur-legende.au-clavier { padding-bottom: 10px !important; }
 .maison-defi-photo { --defi-trait: #eadbbc; --defi-fond: var(--color-creme); --defi-encre: #644820; }
 .maison-defi-mot { --defi-trait: #ead7cd; --defi-fond: var(--color-peche-doux); --defi-encre: #653c32; }
 .maison-defi-avent { --defi-trait: #cedfd1; --defi-fond: var(--color-vert-doux); --defi-encre: #2d503c; }
-.maison-defi-visuel { display: flex; flex: none; align-items: center; justify-content: center; height: 30px; }
-.maison-defi-titre { display: block; font-size: calc(var(--t-sous) - 1px); font-weight: 800; line-height: 1.16; }
+.maison-defi-visuel { display: flex; flex: none; align-items: center; justify-content: center; height: 34px; }
+.maison-defi-titre { display: block; font-size: var(--t-sous); font-weight: 800; line-height: 1.2; }
 .maison-defi-etat {
   position: absolute;
   top: 8px;
@@ -1673,7 +1743,7 @@ html.kb-visible .editeur-legende.au-clavier { padding-bottom: 10px !important; }
 }
 .maison-en-bref { display: grid; gap: 19px; }
 /* un défi fait : il s'efface un peu, la coche verte dit « c'est fait » */
-.maison-defi-fait { opacity: .72; }
+.maison-defi-fait .maison-defi-visuel { opacity: .72; }
 .maison-defi-fait .maison-defi-etat { color: var(--color-vert-fonce); }
 /* les défis tous faits : une ligne, et les trois en petit */
 .maison-defis-faits {
@@ -1696,33 +1766,21 @@ html.kb-visible .editeur-legende.au-clavier { padding-bottom: 10px !important; }
   border-radius: 12px;
   background: var(--defi-fond);
 }
-/* « Pour toi » : les choses du moment, dans une carte, comme les publications du fil */
-.maison-pour-toi {
-  overflow: hidden;
-  border: 1px solid #e7e1ee;
-  border-radius: 20px;
-  background: #fff;
-  box-shadow: 0 3px 10px -8px #39265738;
-}
 .maison-pour-toi .maison-moment { border-bottom: 0; }
 .maison-pour-toi .maison-moment-non-lu { background: var(--color-teinte-doux); }
-.maison-pour-toi > .maison-ligne { border-top: 1px solid #eee8f1; }
-.maison-pour-toi > [aria-hidden="true"]:first-child + .maison-ligne { border-top: 0; }
-/* une tâche qu'on coche d'ici (Elisa, 2 déc.) : sa ligne est dans un volet, qui se referme une fois la tâche cochée.
-   Son trait de séparation part avec elle ; la ligne d'après garde le sien, sauf si elle devient la première. */
-.maison-pour-toi > .maison-volet-ligne > div > .maison-ligne { border-top: 1px solid #eee8f1; }
-.maison-pour-toi > [aria-hidden="true"]:first-child + .maison-volet-ligne > div > .maison-ligne { border-top: 0; }
-.maison-pour-toi > [aria-hidden="true"]:first-child + .maison-volet-ligne[aria-hidden="true"] + .maison-ligne { border-top: 0; }
 .maison-lieux-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
-.maison-lieux-4 .maison-lieu-image { width: 54px; height: 54px; }
+.maison-lieux-4 .maison-lieu-image { width: 60px; height: 60px; }
 .maison-lieux-4 .maison-lieu:nth-child(1) .maison-lieu-image { background: var(--color-vert-doux); }
 .maison-lieux-4 .maison-lieu:nth-child(2) .maison-lieu-image { background: var(--color-teinte-doux); }
 .maison-lieux-4 .maison-lieu:nth-child(3) .maison-lieu-image { background: #e8f1dc; }
 .maison-lieux-4 .maison-lieu:nth-child(4) .maison-lieu-image { background: var(--color-peche-doux); }
 html.grand-texte .maison-lieux-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-/* les noms des lieux ne se coupent jamais au milieu d'un mot ; sur un petit écran, un peu plus petits */
+@media (max-width: 374px) {
+  .maison-lieux-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+/* Garder le nom du lieu entier, même sur un petit écran. */
 .maison-lieux-4 .maison-lieu { overflow-wrap: normal; text-align: center; }
-.maison-lieu-nom { max-width: 100%; line-height: 1.2; }
+.maison-lieu-nom { max-width: 100%; line-height: 1.2; letter-spacing: -.025em; }
 .maison-lieu-etat {
   max-width: 100%;
   padding: 1px 2px;
@@ -1738,12 +1796,6 @@ html.grand-texte .maison-lieux-4 { grid-template-columns: repeat(2, minmax(0, 1f
 .maison-lieu-a-toi { color: var(--color-teinte-fonce); }
 .maison-lieu-a-faire { color: var(--color-peche-fonce); }
 .maison-lieu-termine { color: var(--color-vert-fonce); }
-@media (max-width: 360px) {
-  .maison-lieux-4 .maison-lieu { padding-inline: 1px; }
-  .maison-lieu-etat { padding-inline: 4px; }
-  html:not(.grand-texte) .maison-lieu-nom { font-size: 12px; letter-spacing: -0.2px; }
-  .maison-lieux-4 .maison-lieu-image { width: 48px; height: 48px; }
-}
 .maison-rappels { border-top: 1px solid #e1dae8; border-bottom: 1px solid #e1dae8; }
 .maison-rappels .maison-icone { background: #e9e5ef; color: #514763; }
 .maison-rappels .maison-ligne { min-height: 57px; padding: 8px 4px; }
@@ -1771,6 +1823,7 @@ html.grand-texte .maison-lieux-4 { grid-template-columns: repeat(2, minmax(0, 1f
 .maison-lieu:nth-child(3) .maison-lieu-image { background: #f7e8dc; }
 @media (max-width: 360px) {
   .maison-jeu-image { width: 57px; height: 57px; }
+  .maison-defi-visuel { max-width: 46%; }
   .maison-defis { gap: 5px; }
   .maison-defi { padding-inline: 6px; }
   html:not(.grand-texte) .maison-defi-titre { font-size: 13.5px; }
@@ -1780,9 +1833,9 @@ html.grand-texte .maison-defi { min-height: 68px; flex-direction: row; align-ite
 html.grand-texte .maison-defi-detail { display: block; }
 html.grand-texte .maison-defi-etat { position: static; flex: none; margin-left: auto; }
 @media (hover: hover) {
-  .maison-ligne:hover, .maison-lieu:hover { background: #f8f4fc; }
-  .maison-pour-toi .maison-ligne:hover, .maison-ligne-accueil:hover { background: #faf9fc; }
-  .maison-pour-toi .maison-moment-non-lu .maison-ligne:hover, .maison-carte .maison-moment-non-lu .maison-ligne:hover { background: #e6dcf3; }
+  .maison-ligne:hover, .maison-lieu:hover { background-color: #f8f4fc; }
+  .maison-pour-toi .maison-ligne:hover, .maison-ligne-accueil:hover { background-color: #faf9fc; }
+  .maison-pour-toi .maison-moment-non-lu .maison-ligne:hover, .maison-actions .maison-moment-non-lu .maison-ligne:hover { background: #e6dcf3; }
   .maison-jeu:hover, .maison-defi:hover { filter: brightness(0.98); }
 }
 
@@ -2928,16 +2981,16 @@ html.kb-ouvert .nidoo-toasts .anim-hud, html.sans-onglets .nidoo-toasts .anim-hu
 
 /* ─────────── Les micro-animations de l'accueil et des écrans (Tailwind 4) ─────────── */
 
-/* L'arrivée sur la maison : l'en-tête, la maison, « Ton quotidien », les défis, les activités montent l'un après
+/* L'arrivée sur la maison : les actions, « Ton quotidien », les défis, les activités montent l'un après
    l'autre, une seule fois (Home retire la classe ensuite). */
 @keyframes accueilMonte { from { opacity: 0; transform: translateY(14px) scale(0.985); } to { opacity: 1; transform: none; } }
 .accueil-cascade { animation: accueilMonte 0.6s var(--ease-ressort) calc(var(--i, 0) * 70ms + 40ms) backwards; }
 
-/* Le moment de la journée, devant le bonjour */
+/* Le moment de la journée, à côté du prénom */
 .moment-du-jour { transition: background-color 0.4s ease, color 0.4s ease; }
-.moment-matin { background: var(--color-peche-doux); color: var(--color-peche-fonce); }
-.moment-jour { background: #FFF6DE; color: #8A5A00; }
-.moment-soir { background: var(--color-teinte-doux); color: var(--color-teinte-fonce); }
+.moment-matin { color: var(--color-peche-fonce); }
+.moment-jour { color: #8A5A00; }
+.moment-soir { color: var(--color-teinte-fonce); }
 @keyframes soleilLeve { 0% { transform: translateY(5px); opacity: 0; } 60% { transform: translateY(-1px); opacity: 1; } 100% { transform: none; } }
 @keyframes soleilTourne { to { rotate: 360deg; } }
 @keyframes luneBerce { 0%, 100% { rotate: -10deg; } 50% { rotate: 8deg; } }

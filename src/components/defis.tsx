@@ -155,7 +155,7 @@ export function DefisDuJour({ avent, onOpen, enHaut = false, visible = true }: {
                   aria-label={[l.titre, l.entier ?? l.texte, l.aide, l.fait ? 'Terminé' : `${l.etoiles} étoile${l.etoiles > 1 ? 's' : ''} à gagner`].filter(Boolean).join('. ')}
                   className={`maison-defi maison-defi-${l.k} presse ${l.fait ? 'maison-defi-fait' : ''}`}
                 >
-                  <span className="maison-defi-visuel" aria-hidden="true"><Art name={l.art} size={l.k === 'mot' ? 34 : 30} /></span>
+                  <span className="maison-defi-visuel" aria-hidden="true"><Art name={l.art} size={l.k === 'mot' ? 40 : 35} /></span>
                   <span className="min-w-0">
                     <span className="maison-defi-titre">{l.titre}</span>
                     <span className="maison-defi-detail mt-0.5 line-clamp-2 text-legende font-semibold leading-snug">{l.aide ?? l.texte}</span>
@@ -167,7 +167,7 @@ export function DefisDuJour({ avent, onOpen, enHaut = false, visible = true }: {
                     </span>
                   ) : (
                     <span className="maison-defi-etat" aria-hidden="true">
-                      +{l.etoiles} <Art name="picto-etoile" size={12} />
+                      +{l.etoiles} <Art name="picto-etoile" size={15} />
                     </span>
                   )}
                 </button>

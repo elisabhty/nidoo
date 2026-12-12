@@ -1,4 +1,4 @@
-import { CalendarDays, ChevronRight, CircleCheck, MessageCircleHeart, Moon, Smile, Sun, Sunrise, UserRoundPlus } from 'lucide-react'
+import { CalendarDays, ChevronRight, CircleCheck, MessageCircleHeart, Moon, Sun, Sunrise, UserRoundPlus } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useAvent } from '../components/avent'
 import { DefisDuJour, QuestionSheet } from '../components/defis'
@@ -44,7 +44,7 @@ import { useHome } from '../lib/store'
 import { CeSoir } from '../components/ceSoir'
 import { de, estAdulte, estBebe, NuitsSheet, prenomBebe, resumeNuits, useMaintenant, useNuits } from '../components/nuits'
 import type { Drawing, FamEvent, Member } from '../lib/types'
-import { familyLabel, finDe, greeting, isToday, nextOccurrence, season, todayKey } from '../lib/util'
+import { dayPhase, familyLabel, finDe, greeting, isToday, nextOccurrence, season, todayKey } from '../lib/util'
 import { plantOf } from '../lib/data'
 import type { Go } from '../App'
 import { SCENES_JOUEES } from '../lib/scenes'
@@ -137,7 +137,10 @@ export default function Home({ go, ouvrirPublication, active = true }: { go: (t:
   const [duJour, setDuJour] = useState<{ gain: number; jours: number } | null>(null)
   // l'étoile du jour est réglée (prise, déjà prise, ou pas de réseau) : les autres moments peuvent passer après
   const [jourRegle, setJourRegle] = useState(false)
-  const jour = todayKey()
+  // La salutation, la date et le ciel changent ensemble, même si on laisse la Maison ouverte.
+  const instant = useMaintenant()
+  const phase = dayPhase(instant)
+  const jour = todayKey(instant)
   useEffect(() => {
     const cle = `nidoo.jour.${me.id}`
     try {
@@ -221,7 +224,6 @@ export default function Home({ go, ouvrirPublication, active = true }: { go: (t:
   // leur tête, et les toucher ouvre leur attention (Elisa, 2 déc. : « l'accueil, plus pratique »)
   const recus = useUnseenDrawings(state)
   const pensent = new Set(attentionsEnAttente(state.thoughts, recus, me.id).map((a) => a.item.from_member))
-  const now = season()
   const petAnimal = usePet()
   const petted = pettedToday(state.starLog, me.id)
   const tours = myTurns(state)
@@ -242,14 +244,13 @@ export default function Home({ go, ouvrirPublication, active = true }: { go: (t:
   const lieux = useLieux(aventAction)
   const care = useCare(() => lieux.open({ k: 'centre', achat: { article: 'croquettes', retour: 'Retour à Maison' } }))
   // les trois lieux de la maison, chacun avec un mot sur ce qui l'attend
-  const aujourdHui = todayKey()
-  const nourri = state.cares.some((c) => c.item_key === 'compagnon' && c.day === aujourdHui)
+  const nourri = state.cares.some((c) => c.item_key === 'compagnon' && c.day === jour)
   // chacun peut arroser (Elisa, 3 déc.) : « À arroser » tant que je ne l'ai pas fait ; sinon, le seul arrosage de la maison
   // un anniversaire aujourd'hui (de l'agenda, ou le mien) : la maison fait la fête (Elisa, 4 déc.)
   const fete = anniversaireAujourdhui(state.events, naissanceProfil())
   const arrose = state.arrosageFamille && state.members.filter((m) => m.user_id).length >= 2
     ? (state.arroseurs ?? []).includes(state.me.id)
-    : state.cares.some((c) => c.item_key === 'potager' && c.day === aujourdHui)
+    : state.cares.some((c) => c.item_key === 'potager' && c.day === jour)
   const aCueillir = state.plots.some((p) => {
     const info = plantOf(p.plant)
     return !!info && p.growth >= info.ripe
@@ -352,7 +353,7 @@ export default function Home({ go, ouvrirPublication, active = true }: { go: (t:
             e.currentTarget.style.setProperty('--par', String(Math.max(0, Math.min(y, 400))))
           }}
         >
-          <header className={`nidoo-home-titre px-5 pb-1 ${cascade(0).className}`} style={cascade(0).style}>
+          <header className="nidoo-home-titre" data-phase={phase}>
             {/* mon avatar ouvre « Notre famille » : proches, maisons, réglages (l'ancien onglet Famille). La clé dit
                 « réglages » d'un coup d'œil, la pastille compte les demandes à examiner (Elisa, 11 déc.). L'humeur du
                 jour se partage toujours depuis ma tête, dans la rangée de la famille. */}
@@ -367,19 +368,24 @@ export default function Home({ go, ouvrirPublication, active = true }: { go: (t:
                 </span>
               )}
             </button>
-            {/* un seul titre : « Bonsoir, Elisa » et la lune, au lieu de la salutation, de la lune et du nom de la
-                maison empilés (Elisa, 11 déc. : « ça fait trop, il faut tout fusionner »). Le nom de la maison reste
-                dans la barre qui apparaît en défilant, et dans « Notre famille ». */}
-            <h1 className="nidoo-home-nom flex min-w-0 items-center gap-2 wrap-break-word font-rond text-titre1 font-extrabold leading-[1.11] tracking-[-0.035em]" aria-label={`${greeting()}, ${me.display_name}. ${familyLabel(family.name)}`}>
-              <span className="min-w-0">{greeting()}, {me.display_name}</span>
-              <MomentDuJour grand />
-            </h1>
-            <div className="nidoo-home-etoiles flex items-center gap-1.5">
+            <div className="nidoo-home-salut min-w-0">
+              <h1 className="nidoo-home-nom wrap-break-word font-rond font-extrabold" aria-label={`${greeting(instant)}, ${me.display_name}. ${familyLabel(family.name)}`}>
+                {greeting(instant)},{' '}
+                <span className="inline-flex max-w-full items-center gap-1 align-bottom">
+                  <span className="min-w-0">{me.display_name}</span>
+                  <MomentDuJour heure={instant.getHours()} />
+                </span>
+              </h1>
+              <time dateTime={jour} className="mt-0.5 block font-semibold first-letter:uppercase">
+                {instant.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}
+              </time>
+            </div>
+            <div className="nidoo-home-etoiles flex flex-wrap items-center justify-end gap-1.5">
               {serie && <PastilleSerie serie={serie} onClick={() => (tap(), setSheet({ k: 'serie' }))} />}
               <button
                 type="button"
                 onClick={() => (tap(), setSheet({ k: 'etoiles' }))}
-                className="presse flex min-h-11 items-center gap-1 rounded-full bg-[#FFF6DE] px-2.5 font-bold tabular-nums text-[#5F4417]"
+                className="presse flex min-h-11 items-center gap-1 rounded-full font-bold tabular-nums"
                 aria-label={`${family.stars} étoiles. Comment en gagner`}
               >
                 <Etoiles n={family.stars} />
@@ -387,7 +393,7 @@ export default function Home({ go, ouvrirPublication, active = true }: { go: (t:
             </div>
           </header>
 
-          <section className={`maison-carte mx-4 mt-[11px] ${cascade(1).className}`} style={cascade(1).style} aria-label="La maison et les proches">
+          <section aria-label="La maison et les proches">
             <div ref={houseRef} className="maison-scene relative overflow-hidden">
               <House
                 // un peu moins haut (Elisa, 3 déc. : « réduire légèrement la hauteur du décor »)
@@ -404,7 +410,8 @@ export default function Home({ go, ouvrirPublication, active = true }: { go: (t:
                   // une place libre : la photo choisie va à cet endroit ; corde vide : au début
                   setSheet(i < places.length ? { k: 'photosMaison', mode: 'replace', index: i } : { k: 'photosMaison', mode: 'add' })
                 }}
-                season={now}
+                phase={phase}
+                season={season(instant)}
                 people={members.map((m) => ({ m, mood: isToday(m.mood_at) ? m.mood : null, label: m.id === me.id ? 'Moi' : m.display_name, me: m.id === me.id, attention: pensent.has(m.id) }))}
                 onPerson={(m) => (m.id !== me.id && pensent.has(m.id) ? go('recus') : setSheet(m.id === me.id ? { k: 'humeur' } : { k: 'dessin', to: m.id }))}
                 scene={scene}
@@ -420,48 +427,47 @@ export default function Home({ go, ouvrirPublication, active = true }: { go: (t:
                 fete={fete}
               />
             </div>
-            {/* ce qui ne peut pas attendre, tout en haut (Elisa, 2 déc. : « l'accueil, plus pratique ») : un proche pense à
-                toi, un anniversaire aujourd'hui. Avant, il fallait descendre tout en bas, jusqu'à « Pour toi ». */}
-            <CarteDuMoment place="haut" onAction={surMoment} />
-            {/* seul dans la maison : « Inviter un proche », sans sous-texte (Elisa, 3 déc. : plus naturel que
-                « Agrandir la famille ») */}
-            {actifs === 0 && (
-              <LigneMaison
-                titre="Inviter un proche"
-                icone={<UserRoundPlus size={20} />}
-                teinte="lavande"
-                onClick={() => {
-                  demanderInviter()
-                  go('famille')
-                }}
-                accueil
-              />
-            )}
-            {/* d'autres proches sont là : « Créer une attention », et l'invitation devient un petit bouton discret */}
-            {!simple && actifs > 0 && (
-              <div className="maison-ligne-accueil flex items-center">
+            <div className={`maison-actions mx-4 ${cascade(1).className}`} style={cascade(1).style}>
+              {/* ce qui ne peut pas attendre, tout en haut (Elisa, 2 déc. : « l'accueil, plus pratique ») : un proche pense à
+                  toi, un anniversaire aujourd'hui. Avant, il fallait descendre tout en bas, jusqu'à « Pour toi ». */}
+              <CarteDuMoment place="haut" onAction={surMoment} />
+              {/* seul dans la maison : « Inviter un proche », sans sous-texte (Elisa, 3 déc. : plus naturel que
+                  « Agrandir la famille ») */}
+              {actifs === 0 && (
                 <LigneMaison
-                  titre="Créer une attention"
-                  detail="Un petit mot, un dessin ou une carte"
-                  icone={<Art name="geste-coeur" size={29} className="saturate-[.72]" />}
-                  teinte="creme"
-                  onClick={() => setSheet({ k: 'dessin', depuisAccueil: true })}
-                  sansFleche
+                  titre="Inviter un proche"
+                  icone={<UserRoundPlus size={20} />}
+                  teinte="lavande"
+                  onClick={() => {
+                    demanderInviter()
+                    go('famille')
+                  }}
+                  accueil
                 />
-                <button type="button" onClick={() => void inviter()} aria-label="Inviter un proche" className="presse mr-3 grid h-11 w-11 shrink-0 place-items-center rounded-full bg-neutre text-encre/70">
-                  <UserRoundPlus size={19} strokeWidth={2.2} aria-hidden="true" />
-                </button>
-              </div>
-            )}
+              )}
+              {/* d'autres proches sont là : « Créer une attention », et l'invitation devient un petit bouton discret */}
+              {!simple && actifs > 0 && (
+                <div className="maison-ligne-accueil flex items-center">
+                  <LigneMaison
+                    titre="Créer une attention"
+                    detail="Un petit mot, un dessin ou une carte"
+                    icone={<Art name="geste-coeur" size={35} />}
+                    teinte="creme"
+                    onClick={() => setSheet({ k: 'dessin', depuisAccueil: true })}
+                    sansFleche
+                  />
+                  <button type="button" onClick={() => void inviter()} aria-label="Inviter un proche" className="presse mr-3 grid h-11 w-11 shrink-0 place-items-center rounded-full bg-teinte-doux text-[#493462]">
+                    <UserRoundPlus size={19} strokeWidth={2.2} aria-hidden="true" />
+                  </button>
+                </div>
+              )}
+            </div>
           </section>
 
           {/* « Ton quotidien » (Elisa, 3 déc. : « Pour toi » mélangeait humeur, tâches et publications) : remonté
               au-dessus des défis, une ligne par chose, chacune avec son nom */}
           <section className={`mx-4 mt-[21px] min-w-0 ${cascade(2).className}`} style={cascade(2).style} aria-labelledby="home-quotidien">
-            <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-2 px-1">
-              <h2 id="home-quotidien" className="font-rond text-titre3">Ton quotidien</h2>
-              <p className="shrink-0 text-note font-semibold text-brume first-letter:uppercase">{new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}</p>
-            </div>
+            <h2 id="home-quotidien" className="mb-2 px-1 font-rond text-titre3">Ton quotidien</h2>
             <div className="maison-pour-toi">
               <CarteDuMoment place="bas" onAction={surMoment} />
               {!simple && bebes.length > 0 && <LignesNuits bebes={bebes} onOpen={(bebe) => setSheet({ k: 'nuits', bebe })} />}
@@ -469,7 +475,7 @@ export default function Home({ go, ouvrirPublication, active = true }: { go: (t:
                 titre="Ton humeur du jour"
                 detail={humeurDuJour ? humeurDuJour.label : 'Partager mon humeur'}
                 accent={!humeurDuJour}
-                icone={humeurDuJour && me.mood ? <Smiley mood={me.mood} size={26} /> : <Smile size={21} strokeWidth={2.2} />}
+                icone={humeurDuJour && me.mood ? <Smiley mood={me.mood} size={30} /> : <Art name="avatar-panda" size={32} />}
                 teinte="creme"
                 onClick={() => setSheet({ k: 'humeur' })}
               />
@@ -678,7 +684,7 @@ function LigneMaison({
       <span className={`maison-icone maison-icone-${teinte} ${noire ? 'maison-icone-nuit-noire' : ''}`} aria-hidden="true">{icone}</span>
       <span className="min-w-0 flex-1">
         <span className="block wrap-break-word text-sous font-extrabold leading-snug">{titre}</span>
-        {detail && <span className={`mt-0.5 line-clamp-2 wrap-break-word text-note leading-snug ${accent ? 'font-semibold text-teinte-fonce' : 'text-brume'}`}>{detail}</span>}
+        {detail && <span className={`mt-0.5 wrap-break-word text-note leading-snug ${sansFleche ? 'block' : 'line-clamp-2'} ${accent ? 'font-semibold text-teinte-fonce' : 'text-brume'}`}>{detail}</span>}
       </span>
       {!sansFleche && <ChevronRight size={17} className="maison-ligne-fleche shrink-0 text-brume" aria-hidden="true" />}
     </button>
@@ -687,16 +693,11 @@ function LigneMaison({
 
 /** Le moment de la journée, à côté du bonjour : le soleil qui se lève, le soleil qui tourne doucement, la lune qui se
  *  berce. Il change de lui-même quand l'heure tourne. */
-function MomentDuJour({ grand = false }: { grand?: boolean }) {
-  const [h, setH] = useState(() => new Date().getHours())
-  useEffect(() => {
-    const t = window.setInterval(() => setH(new Date().getHours()), 60000)
-    return () => window.clearInterval(t)
-  }, [])
-  const [Icone, k] = h >= 5 && h < 11 ? [Sunrise, 'matin'] : h >= 11 && h < 18 ? [Sun, 'jour'] : [Moon, 'soir']
+function MomentDuJour({ heure }: { heure: number }) {
+  const [Icone, k] = heure >= 5 && heure < 11 ? [Sunrise, 'matin'] : heure >= 11 && heure < 18 ? [Sun, 'jour'] : [Moon, 'soir']
   return (
-    <span className={`moment-du-jour moment-${k} grid shrink-0 place-items-center rounded-full ${grand ? 'h-8 w-7' : 'h-5 w-5'}`} style={grand ? { background: 'transparent' } : undefined} aria-hidden="true">
-      <Icone size={grand ? 26 : 13} strokeWidth={2.4} />
+    <span className={`moment-du-jour moment-${k} inline-flex shrink-0`} aria-hidden="true">
+      <Icone size="0.93em" strokeWidth={2.4} />
     </span>
   )
 }
@@ -705,7 +706,7 @@ function MomentDuJour({ grand = false }: { grand?: boolean }) {
 function FeuilleDate({ d }: { d: Date }) {
   return (
     <span className="flex h-full w-full flex-col items-center justify-center leading-none">
-      <span className="text-[8.5px] font-extrabold uppercase tracking-wider opacity-80">{d.toLocaleDateString('fr-FR', { month: 'short' }).replace('.', '')}</span>
+      <span className="text-[10px] font-extrabold uppercase tracking-wider opacity-80">{d.toLocaleDateString('fr-FR', { month: 'short' }).replace('.', '')}</span>
       <span className="mt-[1.5px] text-[17px] font-extrabold tabular-nums">{d.getDate()}</span>
     </span>
   )
