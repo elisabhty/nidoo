@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { Check, ChevronDown, ChevronRight, ExternalLink, Gift, Heart, Link, Pencil, Plus, Trash2, X } from 'lucide-react'
 import { Avatar, Btn, choisir, Sheet } from './ui'
 import { useHome } from '../lib/store'
@@ -44,8 +45,10 @@ export function ListesEnvies({ ouvrirAjout, fermerAjout }: { ouvrirAjout: boolea
     void reload()
     const interval = window.setInterval(() => { if (!document.hidden) void reload() }, 12000)
     const visible = () => { if (!document.hidden) void reload() }
+    const ajoute = () => void reload()
     document.addEventListener('visibilitychange', visible)
-    return () => { window.clearInterval(interval); document.removeEventListener('visibilitychange', visible); req.current++ }
+    window.addEventListener('nidoo-envies', ajoute)
+    return () => { window.clearInterval(interval); document.removeEventListener('visibilitychange', visible); window.removeEventListener('nidoo-envies', ajoute); req.current++ }
   }, [reload])
   useEffect(() => {
     if (!ouvrirAjout) return
@@ -206,14 +209,56 @@ const hoteDe = (url: string) => { try { return new URL(url).hostname.replace(/^w
 /** Un titre de page sans le nom du site au bout (« KALLAX Étagère, blanc - IKEA » → « KALLAX Étagère, blanc »). */
 const sansSite = (t: string) => t.replace(/\s+[-–—|·:]\s+[^-–—|·:]{2,30}$/, '').trim() || t
 
-function EnvieSheet({ initial, ownerId, occasion, autresOccasions, wishes, busy, onClose, onRemove, onSave }: { initial: Envie | null; ownerId: string; occasion: string; autresOccasions: string[]; wishes: Envie[]; busy: boolean; onClose: () => void; onRemove?: () => void; onSave: (wish: NouvelleEnvie) => void }) {
-  const [title, setTitle] = useState(initial?.title ?? '')
-  const [price, setPrice] = useState(initial?.price ?? '')
-  const [link, setLink] = useState(initial?.link ?? '')
+/** Ce qu'on sait déjà d'un cadeau (lu depuis un lien, une capture, un texte), pour préremplir la feuille. */
+export type BrouillonCadeau = { link?: string; title?: string; price?: string; photo?: string | null }
+
+/**
+ * La seule feuille pour ajouter un cadeau à ma wishlist (Elisa, 12 déc. : « fusionne les redondances ») : la feuille
+ * « Ajouter une envie » (le + de la Wishlist, la barre « Ranger », un lien gardé depuis le Fil) lui passe la main dès
+ * qu'il s'agit d'un cadeau, avec ce qu'elle a déjà lu.
+ */
+export function AjouterCadeauSheet({ brouillon, onClose, onAjoute }: { brouillon?: BrouillonCadeau; onClose: () => void; onAjoute: (titre: string) => void }) {
+  const { state, api, toast } = useHome()
+  const fid = state.family.id
+  const [data, setData] = useState<Envies | null>(null)
+  const [busy, setBusy] = useState(false)
+  useEffect(() => { void api.envies(fid).then(setData).catch(() => undefined) }, [api, fid])
+  const autres = [...new Set(data?.wishes.map((w) => w.occasion).filter((o) => o.startsWith('autre:')) ?? [])]
+  return createPortal(
+    <EnvieSheet initial={null} brouillon={brouillon} ownerId={state.me.id} occasion={new Date().getMonth() === 11 ? 'noel' : 'quotidien'} autresOccasions={autres} wishes={data?.wishes ?? []} busy={busy} onClose={onClose} onSave={async (wish) => {
+      if (busy) return
+      setBusy(true)
+      try {
+        const id = await api.ajouterEnvie(fid, wish)
+        success()
+        toast('Ajouté à ta wishlist ' + labelOccasion(wish.occasion), 'ok', { label: 'Annuler', run: () => { void api.retirerEnvie(fid, id).then(() => { toast('Ajout annulé'); window.dispatchEvent(new Event('nidoo-envies')) }).catch((e) => toast(errorText(e), 'err')) } })
+        onAjoute(wish.title)
+      } catch (e) {
+        toast(errorText(e), 'err')
+        setBusy(false)
+      }
+    }} />,
+    document.body,
+  )
+}
+
+function EnvieSheet({ initial, brouillon, ownerId, occasion, autresOccasions, wishes, busy, onClose, onRemove, onSave }: { initial: Envie | null; brouillon?: BrouillonCadeau; ownerId: string; occasion: string; autresOccasions: string[]; wishes: Envie[]; busy: boolean; onClose: () => void; onRemove?: () => void; onSave: (wish: NouvelleEnvie) => void }) {
+  const [title, setTitle] = useState(initial?.title ?? brouillon?.title?.slice(0, 100) ?? '')
+  const [price, setPrice] = useState(initial?.price ?? (brouillon?.price ? formaterPrixEnvie(brouillon.price) ?? brouillon.price : ''))
+  const [link, setLink] = useState(initial?.link ?? brouillon?.link ?? '')
   const [destination, setDestination] = useState(initial?.occasion ?? occasion)
-  const [photo, setPhoto] = useState(initial?.photo ?? null)
+  const [photo, setPhoto] = useState(initial?.photo ?? (brouillon?.photo?.startsWith('data:') ? brouillon.photo : null))
   const [favorite, setFavorite] = useState(initial?.favorite ?? false)
   const [loadingPhoto, setLoadingPhoto] = useState(false)
+  // la photo d'un brouillon (l'image d'une page, une capture) : gardée chez nous, comme une photo choisie
+  useEffect(() => {
+    const source = brouillon?.photo
+    if (!source || source.startsWith('data:')) return
+    let encore = true
+    setLoadingPhoto(true)
+    void photoDuLien(source).then((ph) => { if (encore && ph) setPhoto((x) => x ?? ph) }).finally(() => { if (encore) setLoadingPhoto(false) })
+    return () => { encore = false }
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
   const [error, setError] = useState('')
   const [lienTouche, setLienTouche] = useState(false)
   // un lien collé (Elisa, 9 déc. : « Depuis un lien ») : la page est lue, et ce qui est vide se remplit tout seul —
@@ -221,7 +266,7 @@ function EnvieSheet({ initial, ownerId, occasion, autresOccasions, wishes, busy,
   const { api } = useHome()
   const [lecture, setLecture] = useState(false)
   const [echec, setEchec] = useState(false)
-  const [remplis, setRemplis] = useState<string[]>([])
+  const [remplis, setRemplis] = useState<string[]>(() => brouillon?.link && lienEnvie(brouillon.link) ? [brouillon.title && 'le nom', brouillon.price && 'le prix', brouillon.photo && 'la photo'].filter((x): x is string => !!x) : [])
   const ajouterRemplis = (x: string[]) => { if (x.length) (setRemplis((r) => [...new Set([...r, ...x])]), setRempli((n) => n + 1)) }
   // ce que l'aperçu a mis : la lecture complète (plus lente) peut le remplacer par mieux
   const carteLien = useRef<HTMLDivElement>(null)
@@ -232,7 +277,8 @@ function EnvieSheet({ initial, ownerId, occasion, autresOccasions, wishes, busy,
   const auto = useRef<{ title?: string; price?: string; photo?: string }>({})
   const choixPhoto = useRef(0)
   useEffect(() => setPhotoBroken(false), [photo])
-  const luPour = useRef(initial ? lienEnvie(initial.link) : '')
+  // un brouillon déjà lu (la feuille « Ajouter une envie » a lu le lien) : on ne relit pas le même lien
+  const luPour = useRef(initial ? lienEnvie(initial.link) : brouillon?.title ? lienEnvie(brouillon.link ?? '') : '')
   const actuel = useRef({ title, price, photo })
   actuel.current = { title, price, photo }
   const input = useRef<HTMLInputElement>(null)

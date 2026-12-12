@@ -2,14 +2,14 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { CalendarPlus, Check, ChevronDown, ClipboardPaste, Dices, Gift, Heart, Link, MapPin, MoreHorizontal, Navigation, Paperclip, Pencil, Play, Plus, Sparkles, Ticket, Trash2, UtensilsCrossed, type LucideIcon } from 'lucide-react'
 import { Art, Avatar, Btn, Segments, Sheet } from './ui'
-import { ListesEnvies } from './Envies'
+import { AjouterCadeauSheet, ListesEnvies } from './Envies'
 import { BarreLien } from './lienAgenda'
 import { lienDans, type DocumentALire } from '../lib/lienImport'
 import { preparerDocument, SOUCIS_DOCUMENT } from '../lib/documentALire'
 import { SourcesDocument } from './sourcesDocument'
 import { EventSheet } from './sheets'
 import { useHome } from '../lib/store'
-import { cleLienEnvie, enviesDe, lienEnvie, memeNom, OCCASIONS, UNIVERS, VERDICTS, type EnvieLieu, type EnvieLue, type GenreLieu, type Univers, type Verdict } from '../lib/envies'
+import { cleLienEnvie, enviesDe, lienEnvie, memeNom, UNIVERS, VERDICTS, type EnvieLieu, type EnvieLue, type GenreLieu, type Univers, type Verdict } from '../lib/envies'
 import type { FamEvent } from '../lib/types'
 import { ago, errorText } from '../lib/util'
 import { ouvrirLieu } from '../lib/plans'
@@ -534,7 +534,6 @@ export function GarderEnvieSheet({ lien: lienInitial = '', genre: genreInitial, 
   const [note, setNote] = useState('')
   const [image, setImage] = useState<string | null>(null)
   const [apercu, setApercu] = useState<string | null>(null)
-  const [occasion, setOccasion] = useState(new Date().getMonth() === 11 ? 'noel' : 'quotidien')
   const [deja, setDeja] = useState<{ u: Univers; lieu?: EnvieLieu } | null>(null)
   const [point, setPoint] = useState<(Situe & { pour: string }) | null>(null)
   const [reperes, setReperes] = useState<Repere[]>([])
@@ -694,24 +693,19 @@ export function GarderEnvieSheet({ lien: lienInitial = '', genre: genreInitial, 
       }
       return
     }
-    if (!univers || !titre.trim()) return
+    // un cadeau passe par la feuille de la wishlist (voir plus bas) : ici, seulement les restos et les sorties
+    if (!univers || univers === 'cadeau' || !titre.trim()) return
     setBusy(true)
     try {
       const photo = await photoDuLien(image)
-      if (univers === 'cadeau') {
-        await api.ajouterEnvie(fid, { owner_id: moi, occasion, title: titre.trim().slice(0, 100), price: prix.trim().slice(0, 30), link: lien, photo, favorite: false })
-        success()
-        toast('Dans ta wishlist')
-      } else {
-        const t = titre.trim()
-        const a = adresse.trim()
-        const p = point && point.pour === cherche(t, a, univers) ? point : await situerEnvie(t, a, univers, 4000)
-        const lieux = await api.enviesLieux(fid).catch(() => [] as EnvieLieu[])
-        const r = await ajouterLieu(lieux, univers, t, a, p, photo, lien)
-        success()
-        const ou = univers === 'resto' ? 'vos restos à tester' : 'vos sorties à faire'
-        toast(r === 'aussi' ? `Déjà dans ${ou} : ton envie est comptée 🔥` : r === 'deja' ? `Déjà dans ${ou}` : `Dans ${ou}`)
-      }
+      const t = titre.trim()
+      const a = adresse.trim()
+      const p = point && point.pour === cherche(t, a, univers) ? point : await situerEnvie(t, a, univers, 4000)
+      const lieux = await api.enviesLieux(fid).catch(() => [] as EnvieLieu[])
+      const r = await ajouterLieu(lieux, univers, t, a, p, photo, lien)
+      success()
+      const ou = univers === 'resto' ? 'vos restos à tester' : 'vos sorties à faire'
+      toast(r === 'aussi' ? `Déjà dans ${ou} : ton envie est comptée 🔥` : r === 'deja' ? `Déjà dans ${ou}` : `Dans ${ou}`)
       onGarde(univers, titre.trim())
     } catch (e) {
       toast(errorText(e), 'err')
@@ -724,6 +718,11 @@ export function GarderEnvieSheet({ lien: lienInitial = '', genre: genreInitial, 
   const dejaMien = !!deja && (deja.u === 'cadeau' || (!!deja.lieu && enviesDe(deja.lieu).includes(moi)))
   const nbCoches = reperes.filter((r) => r.coche).length
   const surCarte = point && univers && univers !== 'cadeau' && point.pour === cherche(titre, adresse, univers)
+  // un cadeau : une seule feuille pour l'ajouter, celle de la wishlist (Elisa, 12 déc. : « fusionne les redondances »),
+  // qui reçoit ce qu'on a déjà lu (le lien, le nom, le prix, la photo)
+  if (univers === 'cadeau' && formulaire && reperes.length <= 1 && !lit) {
+    return <AjouterCadeauSheet brouillon={{ link: lienEnvie(url.trim()) ?? '', title: titre, price: prix, photo: image }} onClose={onClose} onAjoute={(t) => onGarde('cadeau', t)} />
+  }
   // dans un portail : ouverte depuis une carte du Fil, la feuille ne doit pas rester prise dans la carte
   return createPortal(
     <Sheet title={titreFeuille ? titreFeuille : !lienInitial && genreInitial === 'resto' ? 'Un resto à tester' : !lienInitial && genreInitial === 'lieu' ? 'Une sortie à faire' : 'Garder dans nos envies'} onClose={onClose} tall>
@@ -814,11 +813,6 @@ export function GarderEnvieSheet({ lien: lienInitial = '', genre: genreInitial, 
                 </div>
               )}
               {univers && univers !== 'cadeau' && <label className="block text-sous font-semibold">Un mot <span className="font-normal text-brume">(facultatif)</span><input className="champ mt-1" value={note} maxLength={200} placeholder={univers === 'resto' ? 'Ex. réserver le week-end' : 'Ex. pour les vacances de février'} onChange={(e) => setNote(e.target.value)} /></label>}
-              {univers === 'cadeau' && (
-                <div className="nidoo-pills no-bar -mx-1 flex gap-2 overflow-x-auto px-1" aria-label="Dans ma wishlist">
-                  {OCCASIONS.map((o) => <button key={o.key} type="button" aria-pressed={occasion === o.key} onClick={() => setOccasion(o.key)} className={`presse min-h-10 shrink-0 whitespace-nowrap rounded-full px-3 text-note font-semibold ${occasion === o.key ? 'bg-teinte text-white' : 'bg-carte text-encre shadow-carte'}`}>{o.label}</button>)}
-                </div>
-              )}
               <Btn type="submit" disabled={busy || !univers || !titre.trim() || dejaMien}>
                 {univers === 'cadeau' ? 'Ajouter à ma wishlist' : univers === 'resto' ? 'Ajouter aux restos' : univers === 'lieu' ? 'Ajouter aux sorties' : 'Choisis où le ranger'}
               </Btn>
