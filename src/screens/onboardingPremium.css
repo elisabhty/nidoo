@@ -353,6 +353,25 @@
   text-shadow:0 4px 30px #0006; text-wrap:balance;
 }
 .pm-film-bas p { margin:12px auto 26px; font-size:17px; font-weight:650; color:#ffffffd9; text-shadow:0 2px 14px #0007 }
+/* Le slogan tapé à la main : les lettres à venir gardent leur place (rien ne saute), la barre clignote. */
+.pm-film-slogan { transition:opacity .45s ease, transform .45s ease }
+.pm-film-cache { opacity:0; transform:translateY(8px) }
+.pm-film-ligne { display:block; white-space:pre }
+.pm-curseur { position:relative; display:inline-block; width:0; height:1em; vertical-align:baseline }
+.pm-curseur::after {
+  content:''; position:absolute; left:.04em; bottom:-.1em; width:.075em; height:1em; border-radius:2px;
+  background:#fff; box-shadow:0 0 14px #0006;
+}
+.pm-film-sous { opacity:0; transform:translateY(6px); transition:opacity .6s .15s ease, transform .6s .15s ease }
+.pm-film-sous.pm-film-vu { opacity:1; transform:none }
+@media (prefers-reduced-motion:no-preference) {
+  .pm-curseur-attend::after { animation:pm-clignote 1.05s steps(1) infinite }
+}
+@media (prefers-reduced-motion:reduce) {
+  .pm-curseur { display:none }
+  .pm-film-sous { opacity:1; transform:none }
+}
+@keyframes pm-clignote { 50% { opacity:0 } }
 .pm-film-go {
   display:flex; align-items:center; justify-content:center; gap:9px; width:100%; max-width:440px; min-height:58px; margin:0 auto;
   border-radius:999px; background:#fff; color:#17122b; font-size:17px; font-weight:800; box-shadow:0 16px 34px -14px #000a;
@@ -360,8 +379,6 @@
 }
 .pm-film-go:active { transform:scale(.975) }
 @media (prefers-reduced-motion:no-preference) {
-  .pm-film-bas h1 { animation:pm-monte .9s .5s cubic-bezier(.2,.8,.2,1) both }
-  .pm-film-bas p { animation:pm-monte .9s .7s cubic-bezier(.2,.8,.2,1) both }
   .pm-film-go { animation:pm-monte .9s .9s cubic-bezier(.2,.8,.2,1) both }
   .pm-film-son { animation:pm-apparait .8s 1s both }
 }

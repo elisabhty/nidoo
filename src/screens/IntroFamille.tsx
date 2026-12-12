@@ -63,16 +63,49 @@ function Illustration({ mission, avatar, humeur, saisi }: {
 
 /** Le tout premier écran : le film Nidoo en plein écran, le slogan, « Commencer ». Sans le son au départ
  *  (les navigateurs ne lancent une vidéo seule que muette) ; un bouton le met. */
+// Le slogan se tape lettre à lettre sur le film. Le logo Nidoo y apparaît en bas vers la fin (de 9,9 s au
+// bout) : le slogan s'efface juste avant, puis se retape quand le film recommence.
+const SLOGAN = 'Ensemble,\nmême de loin.'
+const LOGO_FIN = 9.5
+const LETTRE_MS = 62
+
 export function IntroVideo({ commencer }: { commencer: () => void }) {
   const film = useRef<HTMLVideoElement>(null)
   const [son, setSon] = useState(false)
   const calme = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
+  const [tape, setTape] = useState(calme ? SLOGAN.length : 0)
+  const [cache, setCache] = useState(false)
+  const [tour, setTour] = useState(0)
   useEffect(() => {
     const v = film.current
     if (!v || calme) return
     v.muted = true
     void v.play().catch(() => undefined)
+    // le temps du film, suivi à chaque image : effacer avant le logo, retaper à chaque boucle
+    let avant = 0
+    let image = 0
+    const suivre = () => {
+      const t = v.currentTime
+      if (t + 1 < avant) { setTour((n) => n + 1); setCache(false) }
+      else if (t >= LOGO_FIN) setCache(true)
+      avant = t
+      image = requestAnimationFrame(suivre)
+    }
+    image = requestAnimationFrame(suivre)
+    return () => cancelAnimationFrame(image)
   }, [])
+  useEffect(() => {
+    if (calme) return
+    setTape(0)
+    let n = 0
+    let minuteur = 0
+    const depart = window.setTimeout(function lettre() {
+      n++
+      setTape(n)
+      if (n < SLOGAN.length) minuteur = window.setTimeout(lettre, SLOGAN[n - 1] === '\n' || SLOGAN[n - 1] === ',' ? LETTRE_MS * 4 : LETTRE_MS)
+    }, tour ? 350 : 700)
+    return () => { window.clearTimeout(depart); window.clearTimeout(minuteur) }
+  }, [tour])
   const basculer = () => {
     const v = film.current
     if (!v) return
@@ -81,6 +114,18 @@ export function IntroVideo({ commencer }: { commencer: () => void }) {
     if (!son) { v.currentTime = 0; void v.play().catch(() => undefined) }
     setSon(!son)
   }
+  const fini = tape >= SLOGAN.length
+  // seules les lettres tapées s'affichent, chaque ligne centrée : la barre suit le texte ; les deux lignes
+  // gardent leur hauteur dès le début (rien ne saute)
+  const curseur = <span key="curseur" className={fini ? 'pm-curseur pm-curseur-attend' : 'pm-curseur'}/>
+  let reste = tape
+  const lettres: ReactNode[] = []
+  SLOGAN.split('\n').forEach((ligne, i, lignes) => {
+    const vu = ligne.slice(0, Math.max(0, reste))
+    const ici = reste >= 0 && (reste <= ligne.length || i === lignes.length - 1)
+    lettres.push(<span key={i} className="pm-film-ligne">{vu || '\u200b'}{ici && curseur}</span>)
+    reste = ici ? -1 : reste - ligne.length - 1
+  })
   return <main className="pm-film">
     <video ref={film} className="pm-film-video" src="./video/nidoo-intro.mp4" poster="./video/nidoo-intro.jpg"
       muted playsInline loop preload="auto" aria-hidden="true"/>
@@ -89,8 +134,10 @@ export function IntroVideo({ commencer }: { commencer: () => void }) {
       {son ? <Volume2 size={20} strokeWidth={2.4} aria-hidden="true"/> : <VolumeX size={20} strokeWidth={2.4} aria-hidden="true"/>}
     </button>
     <section className="pm-film-bas">
-      <h1>Ensemble,<br/>même de loin.</h1>
-      <p>La maison de toute ta famille.</p>
+      <div className={cache ? 'pm-film-slogan pm-film-cache' : 'pm-film-slogan'}>
+        <h1 aria-label="Ensemble, même de loin."><span aria-hidden="true">{lettres}</span></h1>
+        <p className={fini ? 'pm-film-sous pm-film-vu' : 'pm-film-sous'}>La maison de toute ta famille.</p>
+      </div>
       <button type="button" className="pm-film-go" onClick={() => { film.current?.pause(); tap(); commencer() }}>
         Commencer <ArrowRight size={20} aria-hidden="true"/>
       </button>
