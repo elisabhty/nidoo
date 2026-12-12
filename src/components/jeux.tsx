@@ -157,7 +157,8 @@ export function JeuxPage({ onClose, start }: { onClose: () => void; start?: stri
     const t = window.setInterval(voir, 30000)
     return () => { fini = true; window.clearInterval(t) }
   }, [api, state.me.family_id, state.me.id, direct])
-  const [chifoumi, setChifoumi] = useState(start === 'chifoumi')
+  // « chifoumi:<id> » : un proche nous attend dans sa salle de Chifoumi
+  const [chifoumi, setChifoumi] = useState<string | false>(start?.startsWith('chifoumi') ? (start.split(':')[1] ?? '') : false)
   const [porte, setPorte] = useState(start === 'porte')
   const [combien, setCombien] = useState<Combien>('tous')
   const items: Item[] = [...state.games.map((g) => ({ t: 'g' as const, g })), ...state.parties.filter((p) => p.kind !== 'annee').map((p) => ({ t: 'p' as const, p }))].sort((a, b) =>
@@ -292,7 +293,7 @@ export function JeuxPage({ onClose, start }: { onClose: () => void; start?: stri
 
   if (soiree) return <JeuSoiree jeu={soiree} fermer={() => ouvrirSoiree(undefined)} />
   if (direct) return <JeuDirectPage jeu={direct} fermer={() => ouvrirDirect(undefined)} />
-  if (chifoumi) return <ChifoumiGame onClose={() => setChifoumi(false)} />
+  if (chifoumi !== false) return <ChifoumiGame avec={chifoumi || undefined} onClose={() => setChifoumi(false)} />
   return (
     <>
       {!partieOuverteDepuisMaison && (
@@ -335,7 +336,7 @@ export function JeuxPage({ onClose, start }: { onClose: () => void; start?: stri
                   <p className="mx-5 mb-2.5 mt-0.5 text-note text-brume">{r.aide}</p>
                   <div className="jeux-grille mx-4">
                     {jeux.map((k) => {
-                      if (k === 'chifoumi') return <GameTile key={k} kind="chifoumi" art="stickers/panda-fete" name="Chifoumi" hint="Pierre, feuille, ciseaux" joueurs={JOUEURS.chifoumi} onClick={() => { tap(); setChifoumi(true) }} />
+                      if (k === 'chifoumi') return <GameTile key={k} kind="chifoumi" art="stickers/panda-fete" name="Chifoumi" hint="Pierre, feuille, ciseaux" joueurs={JOUEURS.chifoumi} onClick={() => { tap(); setChifoumi('') }} />
                       if (k === 'porte') return <PorteTuile key={k} joueurs={JOUEURS.porte} onOpen={() => setPorte(true)} />
                       const s = jeuxSoiree.find((j) => j.id === k)
                       if (s) return <GameTile key={k} kind={k} name={NOM_COURT[k] ?? s.name} hint={s.hint} art={s.art} joueurs={JOUEURS[k]} onClick={() => { tap(); ouvrirSoiree(s) }} />

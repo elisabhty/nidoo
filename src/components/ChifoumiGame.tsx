@@ -6,27 +6,40 @@ import { select } from '../lib/haptic'
 import type { Member } from '../lib/types'
 import { Avatar, Page, Sheet } from './ui'
 import { SOLEILS } from './gamePresentation'
+import { inviterDansSalle, SalleEtat, useSalle } from './salle'
 
 const mochi = './art/stickers/panda-fete.webp'
-export function ChifoumiGame({ onClose }: { onClose: () => void }) {
+// Seul avec Mochi, ou à deux en direct dans une salle (Elisa, 12 déc.) : choisir un proche le prévient tout de suite,
+// il rejoint d'un toucher (l'invitation « chifoumi:<qui invite> » ouvre le jeu avec celui qui l'attend).
+export function ChifoumiGame({ onClose, avec }: { onClose: () => void; avec?: string }) {
   const { state, api } = useHome()
   const proches = state.members.filter(m => api.chifoumi && m.id !== state.me.id && m.user_id)
-  const [id, choisir] = useState('')
+  const [id, setId] = useState(avec ?? '')
   const proche = proches.find(m => m.id === id)
   const [regles, montrer] = useState(false)
+  const choisir = (qui: string) => {
+    select()
+    setId(qui)
+    if (qui) inviterDansSalle(api, state.family.id, state.me.id, [qui], `chifoumi:${state.me.id}`, 'Chifoumi')
+  }
   return <Page title="Chifoumi" back="Jeux" onClose={onClose} trailing={<button aria-label="Règles du Chifoumi" className="p-3" onClick={() => montrer(true)}><Info size={20} /></button>}>
     {/* le style BD des jeux de soirée (Elisa, 10 déc. : « fais le reste des jeux dans la même DA ») */}
     <div className="soiree-soleil mx-3 max-w-lg space-y-4 rounded-[28px] p-4 sm:mx-auto" style={{ '--s0': SOLEILS.chifoumi[0], '--s1': SOLEILS.chifoumi[1], '--s2': SOLEILS.chifoumi[2] } as CSSProperties}>
-      {proches.length > 0 && <label className="flex items-center gap-2 font-rond font-extrabold text-white drop-shadow-[0_2px_0_#111]">Jouer avec
-        <select className="soiree-petit min-w-0 flex-1 rounded-full bg-[#FEF9EE] px-4 py-3 text-[#111] drop-shadow-none" value={proche?.id ?? ''} onChange={e => choisir(e.target.value)}>
-          <option value="">Mochi · Solo</option>
-          {proches.map(m => <option key={m.id} value={m.id}>{m.display_name} · Duo</option>)}
-        </select>
-      </label>}
+      {proches.length > 0 && <div role="group" aria-label="Avec qui ?">
+        <p className="mb-2 font-rond font-extrabold text-white drop-shadow-[0_2px_0_#111]">Avec qui ?</p>
+        <div className="no-bar -mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
+          <button aria-pressed={!proche} onClick={() => choisir('')} className={`soiree-petit flex shrink-0 items-center gap-2 rounded-full py-1 pl-1 pr-3.5 font-bold text-[#111] ${!proche ? 'bg-[#FDE047]' : 'bg-[#FEF9EE]'}`}>
+            <img src={mochi} alt="" className="h-9 w-9 object-contain" />Mochi<small className="font-extrabold opacity-60">Solo</small>
+          </button>
+          {proches.map(m => <button key={m.id} aria-pressed={proche?.id === m.id} onClick={() => choisir(m.id)} className={`soiree-petit flex shrink-0 items-center gap-2 rounded-full py-1 pl-1 pr-3.5 font-bold text-[#111] ${proche?.id === m.id ? 'bg-[#FDE047]' : 'bg-[#FEF9EE]'}`}>
+            <Avatar m={m} size={36} />{m.display_name.split(' ')[0]}
+          </button>)}
+        </div>
+      </div>}
       <Plateau key={state.me.id + (proche?.id ?? '')} proche={proche} onClose={onClose} />
     </div>
     {regles && <Sheet title="Comment jouer ?" onClose={() => montrer(false)}>
-      <p className="p-4">Choisis un signe. Les deux coups sont révélés ensemble. La pierre casse les ciseaux, les ciseaux coupent la feuille et la feuille enveloppe la pierre. Chaque victoire rapporte une étoile.</p>
+      <p className="p-4">Choisis un signe. Les deux coups sont révélés ensemble. La pierre casse les ciseaux, les ciseaux coupent la feuille et la feuille enveloppe la pierre. Chaque victoire rapporte une étoile. Seul, tu joues avec Mochi ; avec un proche, vous jouez en direct, chacun sur son téléphone.</p>
     </Sheet>}
   </Page>
 }
@@ -46,6 +59,9 @@ function Plateau({ proche, onClose }: { proche?: Member; onClose: () => void }) 
   const verrou = useRef(false)
   const rpc = api.chifoumi
   const partenaire = proche?.id
+  // la salle à deux : on voit si l'autre est là, on le prévient sinon
+  const { presents } = useSalle(proche && jeu?.id ? `chifoumi-${jeu.id}` : null, proche ? [proche.id] : [])
+  const autreLa = !proche || presents.has(proche.id)
   const appliquer = (val: Manche) => setJeu(prev => !prev || val.revision >= prev.revision ? val : prev)
   const lire = useCallback(async () => {
     if (!rpc || !partenaire) return
@@ -90,9 +106,10 @@ function Plateau({ proche, onClose }: { proche?: Member; onClose: () => void }) 
   const adverse = premier ? jeu.coup_b : jeu.coup_a
   const issue = jeu.mon_coup && adverse ? verdict(jeu.mon_coup, adverse) : null
   const statut = issue ? issue.score === 0 ? 'Égalité ! 🤝' : issue.score > 0 ? 'Tu as gagné ! 🎉' : `${nom} gagne la manche !` :
-    jeu.mon_coup ? `Coup verrouillé. En attente de ${nom}…` : jeu.proche_pret ? `${nom} a joué. À toi !` : 'Choisis ton signe !'
+    jeu.mon_coup ? (autreLa ? `Coup verrouillé. ${nom} choisit…` : `Coup verrouillé. ${nom} jouera en arrivant.`) : jeu.proche_pret ? `${nom} a joué. À toi !` : 'Choisis ton signe !'
   return <>
     {alerte}
+    {proche && <div className="-mx-4 -mb-2 -mt-2"><SalleEtat partie={`chifoumi:${moi.id}`} nom="Chifoumi" joueurs={[moi.id, proche.id]} presents={presents} /></div>}
     <div role="status" className={`soiree-cadre flex items-center justify-between rounded-3xl px-4 py-2 font-rond font-extrabold text-[#111] ${issue || !jeu.mon_coup ? 'bg-[#FDE047]' : 'bg-[#FEF9EE]'}`}>
       <div><small>Manche {jeu.manche}</small><p>{statut}</p></div><img src={mochi} alt="Mochi" className="h-16 w-16 object-contain drop-shadow-[0_3px_0_#111]" />
     </div>
