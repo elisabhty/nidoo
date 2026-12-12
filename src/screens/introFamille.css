@@ -281,3 +281,33 @@
  .nj-parcours .ob-geste {padding-inline:7px; gap:4px; font-size:14px}
  .nj-parcours .nj-duo input {padding-inline:8px}
 }
+
+.nj-parcours[data-etape=moments] {
+  background:radial-gradient(ellipse at 75% 30%,#ffdecaa3,transparent 50%),linear-gradient(#e4dcff,#f8efff 45%,var(--nj-papier) 82%);
+}
+.nj-logo {font:640 28px/1 var(--font-rond); letter-spacing:-.04em; color:var(--nj-violet)}
+.nj-moments {text-align:center; margin:auto -20px; display:flex; flex-direction:column; align-items:center; gap:clamp(12px,2dvh,22px)}
+.nj-moments .ob-orbite {
+  --S:min(97vw,55dvh,398px);
+  width:100%; height:var(--S); margin:0 auto 1dvh; mask-image:none; -webkit-mask-image:none;
+}
+.nj-moments .ob-satellite {--t:calc(var(--S) * .096)}
+.nj-moments .ob-satellite-tete {--t:calc(var(--S) * .133)}
+.nj-moments .ob-visage {filter:drop-shadow(0 3px 4px #51357933)}
+.nj-moments .ob-fil {border-color:#9573ca5c}
+.nj-moments .ob-anneau {border-color:#ffffffdb}
+.nj-moments .ob-orbite-centre {width:calc(var(--S) * .39)}
+.nj-moments .ob-orbite-centre::before {inset:0;box-shadow:0 6px 20px #59348326}
+.nj-moments .ob-orbite-centre .nj-souvenir {width:94%;aspect-ratio:1;border-radius:50%;overflow:hidden}
+.nj-moments .nj-souvenir img {position:absolute;inset:0;height:100%;width:100%;object-fit:cover;opacity:0}
+.nj-moments .nj-souvenir img.actif {opacity:1}
+.nj-moments .ob-titre {font-size:clamp(25px,7vw,31px);padding-inline:10px}
+.nj-moments .ob-sous {max-width:34ch; padding-inline:15px; text-wrap:balance}
+@media(prefers-reduced-motion:no-preference) {
+ .nj-moments .nj-souvenir img {transition:opacity .55s}
+ .nj-moments .nj-souvenir:active {scale:.96}
+}
+@media(max-height:650px) {
+ .nj-moments .ob-orbite {--S:min(94vw,48dvh)}
+ .nj-moments .ob-sous {font-size:14px;line-height:1.35}
+}

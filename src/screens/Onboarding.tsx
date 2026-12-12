@@ -106,6 +106,32 @@ const SOUVENIRS: { photo: string; lieu: string; quand: string; qui: string; port
   { photo: './art/moments/souvenirs/souvenir-2.webp', lieu: 'À la maison', quand: 'Hier', qui: 'Les cousins', portrait: [98, 18, 102], emoji: '🤪', statut: 'Séance grimaces 😜', reactions: [[[0, 66, 74], '😂'], [[45, 95, 105], '🔥']], stickers: ['emo-mdr', 'etoile'], envols: ['😂', '🔥', '🤪', '😜', '👏'] },
   { photo: './art/moments/souvenirs/souvenir-3.webp', lieu: 'Chez Mamie', quand: 'Dimanche', qui: 'Tata', portrait: [132, 112, 35], emoji: '🎄', statut: 'Soirée de Noël 🎄', reactions: [[[69, 116, 32], '🥰'], [[94, 100, 31], '✨'], [[112, 114, 30], '🔥']], stickers: ['cadeau-noel', 'etoile-noel'], envols: ['🎄', '✨', '❤️', '🔥', '🎁'] },
 ]
+function MomentsRelies() {
+  const [index, afficher] = useState(0)
+  const [manuel, choisir] = useState(false)
+  useEffect(() => {
+    if (manuel || matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    const timer = window.setInterval(() => afficher(i => (i + 1) % SOUVENIRS.length), 4000)
+    return () => window.clearInterval(timer)
+  }, [manuel])
+  return (
+    <main className="nj-moments">
+      <Orbite photos>
+        <button type="button" className="nj-souvenir" aria-label={`${SOUVENIRS[index].statut} · Voir le souvenir suivant`}
+          onClick={() => {
+            tap()
+            choisir(true)
+            afficher(i => (i + 1) % SOUVENIRS.length)
+          }}>
+          {SOUVENIRS.map((m,i) => <img key={m.photo} src={m.photo} alt="" draggable={false} className={index === i ? 'actif' : ''}/>)}
+        </button>
+      </Orbite>
+      <h1 className="ob-titre outline-hidden">Des moments à partager,<br/><span className="ob-mot">même de loin.</span></h1>
+      <p className="ob-sous">Une grimace, une sortie, un Noël en famille… Retrouvez vos photos et vos réactions dans le fil familial.</p>
+    </main>
+  )
+}
+
 function cadragePortrait(photo: string, [x, y, cote]: PortraitSouvenir) {
   return {
     backgroundImage: `url("${photo}")`,
@@ -505,7 +531,7 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
     new Image().src = ART.invitation
     new Image().src = ART.cle
     // le mur des moments, juste après : les souvenirs, leurs réactions et ses Panda
-    if (jardin) return
+    if (jardin && urlCode) return
     for (const m of SOUVENIRS) new Image().src = m.photo
     for (const v of VISAGES) new Image().src = visage(v)
   }, [])
@@ -536,7 +562,7 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
     if (onCancel) return rejoint ? ['choix', 'code', 'perso'] : ['choix', 'perso', 'compagnon', 'maison']
     if (jardin) {
       const commun: Step[] = ['prenom', 'anniv', 'figurine']
-      return rejoint ? ['bonjour', 'code', ...commun, 'connexion'] : ['bonjour', ...commun, 'compagnon', 'maison', 'connexion']
+      return rejoint ? ['bonjour', 'code', ...commun, 'connexion'] : ['bonjour', 'moments', ...commun, 'compagnon', 'maison', 'connexion']
     }
     // créer sa maison : d'abord ce qu'on y vit (le mur des moments), avant de se présenter ; le compagnon à élever
     // se choisit plus loin, dans un seul écran (Elisa, 9 déc. : « on a 2 écrans sur le compagnon, il faudrait les fusionner »)
@@ -730,7 +756,7 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
 
   if (step === 'bonjour' && !Capacitor.isNativePlatform()) {
     return <IntroFamille
-      creer={() => { tap(); setPath('creer'); aller('prenom') }}
+      creer={() => { tap(); setPath('creer'); aller('moments') }}
       rejoindre={() => { tap(); setPath('rejoindre'); aller('code') }}
     />
   }
@@ -743,6 +769,7 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
             <button type="button" onClick={back} disabled={busy || checking} className="presse -ml-2 flex h-11 w-fit items-center gap-0.5 rounded-lg pr-2 text-sous font-bold disabled:opacity-60">
               <ChevronLeft size={21} strokeWidth={2.6} aria-hidden="true" /> {rang === 1 && onCancel ? 'Annuler' : 'Retour'}
             </button>
+            {jardin && step === 'moments' && <span className="nj-logo">Nidoo</span>}
             {rang > 0 && <p className="ob-etape-compte text-center text-note font-bold">Étape {rang} sur {etapes.length}</p>}
           </div>
           {rang > 0 && (
@@ -800,7 +827,7 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
             </main>
           )}
 
-          {step === 'moments' && <MurDesMoments />}
+          {step === 'moments' && (jardin ? <MomentsRelies/> : <MurDesMoments/>)}
 
           {jardin && step === 'prenom' && <ProfilJardin profil={profil} modifier={modifierProfil} pseudo={name} nommer={setName}
             continuer={suivant} invitation={rejoint && preview ? `${invitePar || 'Ta famille'} t’attend dans « ${familyLabel(preview.name)} ». Choisis ton pseudo.` : undefined}/>}
