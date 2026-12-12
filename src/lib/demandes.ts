@@ -7,6 +7,8 @@ import type { ModeUrgences } from './urgences'
 
 export type DemandeOrganiser = {
   seg: 'agenda' | 'tache' | 'course'; evt?: string; tache?: string; recette?: string
+  /** ouvrir directement le champ pour écrire (« Ajouter une tâche » de l'accueil, quand il n'y en a encore aucune) */
+  saisir?: boolean
   /** Un lien partagé par le système, gardé jusqu'à la fermeture de sa feuille. */
   partage?: { url: string; fermer: () => void }
   /** les ingrédients d'une recette choisie ailleurs (la carte « Ce soir, on mange quoi ? » de la Maison) : la liste

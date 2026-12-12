@@ -875,6 +875,15 @@ function Liste({ kind, actif, raccourci, onEvenement, onModifierEvenement }: { k
     setEditing(false)
     if (raccourci.tache) ouvrirGroupe(state.items.find(i => i.id === raccourci.tache)?.event_id)
   }, [raccourci])
+  // « Ajouter une tâche » depuis l'accueil : le champ s'ouvre, prêt à écrire
+  useEffect(() => {
+    if (!actif || !raccourci?.saisir) return
+    const frame = requestAnimationFrame(() => {
+      champ.current?.closest('.nidoo-screen-scroll')?.scrollTo({ top: 0 })
+      champ.current?.focus()
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [actif, raccourci])
   const cibleVisible = !!raccourci?.tache && filtre === 'toutes' && todoVisible.some((i) => i.id === raccourci.tache)
   useEffect(() => {
     if (!actif || !cibleVisible || dernierRaccourci.current === raccourci) return

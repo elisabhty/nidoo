@@ -1,4 +1,4 @@
-import { CalendarDays, ChevronRight, CircleCheck, MessageCircleHeart, Moon, Sun, Sunrise, UserRoundPlus } from 'lucide-react'
+import { CalendarDays, ChevronRight, CircleCheck, MessageCircleHeart, Moon, Plus, Sun, Sunrise, UserRoundPlus } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { DefisDuJour, QuestionSheet } from '../components/defis'
 import { activiteAttend } from '../lib/defisAccueil'
@@ -238,8 +238,11 @@ export default function Home({ go, ouvrirPublication, active = true }: { go: (t:
   const prepAvenir = evenementAvenir?.event ? progressionParEvenement(state.items).get(evenementAvenir.event.id) : undefined
   const taches = state.items.filter((i) => i.kind === 'tache' && !i.done)
   const humeurDuJour = isToday(me.mood_at) && me.mood ? MOODS.find((x) => x.key === me.mood) : undefined
-  const organiser = (seg: 'agenda' | 'tache', tache?: string) => {
-    demanderOrganiser({ seg, tache })
+  // aucune tâche encore créée : « Tout est fait » ne voulait rien dire (Elisa, 12 déc. : « j'ai pas encore ajouté de
+  // tâche, mais il dit tout est fait ») ; la ligne propose d'en ajouter une
+  const aucuneTache = !state.items.some((i) => i.kind === 'tache')
+  const organiser = (seg: 'agenda' | 'tache', tache?: string, saisir?: boolean) => {
+    demanderOrganiser({ seg, tache, saisir })
     go('organiser', !tache)
   }
   const lieux = useLieux()
@@ -484,10 +487,11 @@ export default function Home({ go, ouvrirPublication, active = true }: { go: (t:
               {!simple && (
                 <LigneMaison
                   titre="Tes tâches"
-                  detail={taches.length ? `${taches.length} tâche${taches.length > 1 ? 's' : ''} à faire` : 'Tout est fait'}
-                  icone={<CircleCheck key={taches.length ? 'a-faire' : 'fait'} size={21} strokeWidth={2.2} className={taches.length ? '' : 'coche-faite'} />}
+                  detail={taches.length ? `${taches.length} tâche${taches.length > 1 ? 's' : ''} à faire` : aucuneTache ? 'Ajouter une tâche' : 'Tout est fait'}
+                  accent={aucuneTache}
+                  icone={aucuneTache ? <Plus size={21} strokeWidth={2.4} /> : <CircleCheck key={taches.length ? 'a-faire' : 'fait'} size={21} strokeWidth={2.2} className={taches.length ? '' : 'coche-faite'} />}
                   teinte="menthe"
-                  onClick={() => organiser('tache')}
+                  onClick={() => organiser('tache', undefined, aucuneTache)}
                 />
               )}
               {!simple && (
