@@ -12,6 +12,7 @@ import { jouer } from '../lib/sons'
 import { useHome } from '../lib/store'
 import { photosDe, type FamilyState, type Game, type Member, type Partie } from '../lib/types'
 import { PortePage, PorteTuile } from './porte'
+import { inviterDansSalle, SalleEtat, useSalle } from './salle'
 import { aMoi, PANDA, PARTIES, type PartieKind } from '../lib/parties'
 import { MotCarte, MotPage } from './motmystere'
 import { NewPartie, PartieView, statutPartie } from './parties'
@@ -20,8 +21,8 @@ import { EMOJIS, stickerImgUrl } from '../lib/stickers'
 import { Avatar, Btn, confirmer, Confettis, LigneSous, Page, Segments, Sheet } from './ui'
 import { VictoirePanda } from './victoire'
 
-// Jouer ensemble : Puissance 4, morpion et memory photos, contre un proche de la famille.
-// On joue chacun son tour, quand on veut (la partie attend) ; si l'autre est là, ses coups arrivent en direct.
+// Jouer ensemble : Puissance 4, morpion et memory photos, avec un proche de la famille.
+// Chaque partie a sa salle (salle.tsx) : on y joue en direct, on voit qui est là, on prévient celui qui manque.
 
 const P1 = '#FF8A7A' // corail : celui qui a invité
 const P2 = '#FFC93C' // soleil : l'autre
@@ -81,8 +82,8 @@ const convient = (k: string, c: Combien) => {
 // les rubriques de la page : par façon de jouer
 const RUBRIQUES: { titre: string; aide: string; jeux: string[] }[] = [
   { titre: 'Seul ou à deux', aide: 'Seul, Mochi joue avec toi.', jeux: ['chifoumi', 'tour', 'porte'] },
-  { titre: 'À deux', aide: 'Avec un proche, chacun son tour, quand il veut.', jeux: ['puissance4', 'morpion', 'memory', 'bataille', 'dessin'] },
-  { titre: 'En famille', aide: 'Jusqu’à 8 joueurs, chacun sur son téléphone.', jeux: ['quidenous', 'telephone'] },
+  { titre: 'À deux', aide: 'Avec un proche, en direct dans la même salle.', jeux: ['puissance4', 'morpion', 'memory', 'bataille', 'dessin'] },
+  { titre: 'En famille', aide: 'Jusqu’à 8 joueurs, chacun sur son téléphone, dans la même salle.', jeux: ['quidenous', 'telephone'] },
   { titre: 'Soirée sur un seul téléphone', aide: 'Tous ensemble, on se passe le téléphone.', jeux: jeuxSoiree.map((j) => j.id) },
   { titre: 'Soirée en direct', aide: 'Chacun sur son téléphone, les réponses arrivent en direct.', jeux: jeuxDirect.map((j) => j.id) },
 ]
@@ -473,6 +474,8 @@ function NewGame({ kind, onClose, onStarted, against }: { kind: GameKind; onClos
       let blobs: Blob[] | undefined
       if (memory) blobs = await Promise.all(picks.map(async (p) => p.blob ?? (await (await fetch(p.url)).blob())))
       const id = await api.startGame(state.family.id, who, kind, blobs)
+      // l'autre reçoit tout de suite l'invitation à rejoindre la salle
+      inviterDansSalle(api, state.family.id, me.id, [who], id, GAMES[kind].name)
       await reload()
       success()
       onStarted(id)
@@ -491,7 +494,7 @@ function NewGame({ kind, onClose, onStarted, against }: { kind: GameKind; onClos
       tall={memory}
       footer={
         <Btn onClick={() => void start()} disabled={!ready || busy}>
-          {busy ? 'Un instant…' : !who ? 'Choisis un proche' : memory && picks.length < MEMORY_MIN ? `Encore ${MEMORY_MIN - picks.length} photo${MEMORY_MIN - picks.length > 1 ? 's' : ''}` : 'Lancer la partie'}
+          {busy ? 'Un instant…' : !who ? 'Choisis un proche' : memory && picks.length < MEMORY_MIN ? `Encore ${MEMORY_MIN - picks.length} photo${MEMORY_MIN - picks.length > 1 ? 's' : ''}` : `Ouvrir la salle avec ${players.find((m) => m.id === who)?.display_name ?? 'ton proche'}`}
         </Btn>
       }
     >
@@ -500,7 +503,7 @@ function NewGame({ kind, onClose, onStarted, against }: { kind: GameKind; onClos
         <img src={`./art/${GAMES[kind].art}.webp`} alt="" className="h-14 w-14 shrink-0 object-contain" />
         <p className="text-sous leading-snug text-encre">{REGLES[kind]}</p>
       </div>
-      <p className="text-center text-sous text-brume">Contre qui ?</p>
+      <p className="text-center text-sous text-brume">Avec qui ?</p>
       {players.length ? (
         <div className="no-bar rangee-persos mt-1.5 flex gap-4 overflow-x-auto px-2">
           {players.map((m) => (
@@ -602,6 +605,13 @@ function GameView({ game: g, onClose, onRematch, onOpen }: { game: Game; onClose
   const p1 = members.find((m) => m.id === g.p1)
   const p2 = members.find((m) => m.id === g.p2)
   const mem = isMemory(g.state) ? g.state : null
+  const autre = g.p1 === me.id ? g.p2 : g.p1
+  const { presents } = useSalle(playing && g.status === 'en_cours' ? g.id : null, [autre])
+  const autreLa = presents.has(autre)
+  const nomAutre = nameOf(members, autre, me.id)
+  // l'autre n'est pas là : on l'attend (on peut quand même jouer son coup, il le trouvera en arrivant)
+  const [sansAttendre, setSansAttendre] = useState(false)
+  const attendre = playing && g.status === 'en_cours' && !autreLa && !sansAttendre
 
   // Un coup de l'autre arrive : un petit « pop » ; une victoire : le carillon.
   const seen = useRef(g.updated_at)
@@ -643,6 +653,7 @@ function GameView({ game: g, onClose, onRematch, onOpen }: { game: Game; onClose
     setBusy(true)
     try {
       const id = await api.startGame(state.family.id, other, g.kind)
+      inviterDansSalle(api, state.family.id, me.id, [other], id, GAMES[g.kind].name)
       await reload()
       onOpen(id)
     } catch (e) {
@@ -665,7 +676,7 @@ function GameView({ game: g, onClose, onRematch, onOpen }: { game: Game; onClose
           <span className="block truncate text-sous font-semibold">{m ? (m.id === me.id ? 'Toi' : m.display_name) : 'Un proche'}</span>
           <span className="flex items-center gap-1 text-mini text-brume">
             {g.kind === 'morpion' ? (side === 1 ? <Heart size={11} fill={P1} color={P1} /> : <Star size={11} fill={P2} color={P2} />) : <span className="inline-block h-2.5 w-2.5 rounded-full" style={{ background: color(side) }} />}
-            {score != null ? `${score} paire${score > 1 ? 's' : ''}` : turn ? (m?.id === me.id ? 'À toi de jouer' : 'À son tour') : fini ? (gagne ? 'Victoire' : g.winner ? 'Bien joué' : 'Égalité') : 'En attente'}
+            {score != null ? `${score} paire${score > 1 ? 's' : ''}` : turn ? (m?.id === me.id ? 'À toi de jouer' : 'Réfléchit…') : fini ? (gagne ? 'Victoire' : g.winner ? 'Bien joué' : 'Égalité') : 'Attend son tour'}
           </span>
         </span>
         {gagne && <Crown size={18} strokeWidth={2.4} className="shrink-0 text-[#E6A800]" fill="#FFD766" aria-hidden="true" />}
@@ -682,9 +693,10 @@ function GameView({ game: g, onClose, onRematch, onOpen }: { game: Game; onClose
           {chip(p1, 1)}
           {chip(p2, 2)}
         </div>
+        {playing && g.status === 'en_cours' && <SalleEtat partie={g.id} nom={GAMES[g.kind].name} joueurs={[g.p1, g.p2]} presents={presents} />}
         <LigneSous>
           {g.status === 'en_cours' && playing && !myTurn
-            ? 'Pas besoin d’attendre ici : la partie te garde ta place.'
+            ? autreLa ? `${nomAutre} réfléchit…` : `${nomAutre} jouera en arrivant dans la salle.`
             : g.status === 'fini' && g.winner && !(g.state as GridState).abandon
               ? g.winner === me.id
                 ? 'Bravo ! +2 étoiles pour la maison'
@@ -708,7 +720,17 @@ function GameView({ game: g, onClose, onRematch, onOpen }: { game: Game; onClose
           />
         )}
 
-        <div className="game-table">
+        <div className="game-table relative">
+          {attendre && (
+            <div className="salle-attente" role="status">
+              <span className="salle-attente-points" aria-hidden="true"><i /><i /><i /></span>
+              <p className="font-rond text-titre3">On attend {nomAutre}</p>
+              <p className="text-note">Dès que {nomAutre} entre dans la salle, la partie commence en direct.</p>
+              <button type="button" className="presse mt-1 min-h-11 px-3 text-note font-bold underline underline-offset-2" onClick={() => { tap(); setSansAttendre(true) }}>
+                Jouer mon coup sans attendre
+              </button>
+            </div>
+          )}
           {myTurn && g.kind !== 'memory' && (
             <p className="mb-3 text-center text-note text-brume">{g.kind === 'puissance4' ? 'Glisse le doigt sur une colonne, lâche pour déposer ton jeton.' : 'Choisis une case pour poser ton symbole.'}</p>
           )}

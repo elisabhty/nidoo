@@ -3113,3 +3113,39 @@ html.kb-ouvert .nidoo-toasts .anim-hud, html.sans-onglets .nidoo-toasts .anim-hu
   :is(button, a, [role='button']):active :is(.lucide-chevron-right, .lucide-chevron-left) { translate: none; }
 }
 }
+
+/* Les salles de jeu en direct (12 déc.) : qui est là (point vert), qui on attend, « Prévenir » */
+.salle-etat {
+  display: flex; align-items: center; gap: 8px; margin: 10px 16px 0; min-height: 44px; padding: 5px 6px 5px 12px;
+  border: 2px solid #111; border-radius: 999px; background: #fef9ee; box-shadow: 2px 3px 0 #111;
+  font-size: 13.5px; font-weight: 800; color: #111;
+}
+.salle-point { width: 10px; height: 10px; flex: none; border-radius: 50%; border: 1.5px solid #111; background: #f5b83d; }
+.salle-etat[data-complete="true"] .salle-point, .salle-joueur[data-la="true"] .salle-avatar i { background: #22c55e; }
+.salle-prevenir {
+  display: inline-flex; align-items: center; gap: 5px; flex: none; min-height: 34px; padding: 0 12px; border: 2px solid #111;
+  border-radius: 999px; background: var(--color-teinte); color: #fff; font-size: 12.5px; font-weight: 800; box-shadow: 1px 2px 0 #111;
+}
+.salle-prevenir:disabled { background: #e7f8ec; color: #166534; box-shadow: none; }
+.salle { margin: 10px 16px 0; padding: 10px 12px 12px; border: 2px solid #111; border-radius: 20px; background: #fef9ee; box-shadow: 3px 4px 0 #111; color: #111; }
+.salle-titre { display: flex; align-items: center; gap: 6px; font-size: 13.5px; font-weight: 800; }
+.salle[data-complete="true"] .salle-titre svg { color: #16a34a; }
+.salle-joueurs { display: grid; gap: 6px; margin-top: 8px; }
+.salle-joueur { display: flex; align-items: center; gap: 10px; min-height: 44px; }
+.salle-joueur b { display: block; overflow: hidden; font-size: 14px; font-weight: 800; white-space: nowrap; text-overflow: ellipsis; }
+.salle-joueur small { display: block; font-size: 12px; font-weight: 650; color: #6b6478; }
+.salle-joueur[data-la="false"] .salle-avatar { opacity: .55; filter: grayscale(.4); }
+.salle-avatar { position: relative; display: grid; place-items: center; width: 36px; height: 36px; flex: none; border-radius: 50%; background: #ffede2; }
+.salle-avatar img { width: 34px; height: 34px; border-radius: 50%; object-fit: contain; }
+.salle-avatar i { position: absolute; right: -1px; bottom: -1px; width: 12px; height: 12px; border: 2px solid #fef9ee; border-radius: 50%; background: #c9c3d3; }
+.salle-attente {
+  position: absolute; inset: 0; z-index: 5; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+  padding: 20px; text-align: center; color: #111; border-radius: inherit;
+  background: rgba(254, 249, 238, .9); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px);
+}
+.salle-attente-points { display: flex; gap: 6px; margin-bottom: 6px; }
+.salle-attente-points i { width: 10px; height: 10px; border-radius: 50%; background: var(--color-teinte); animation: salleAttend 1.2s ease-in-out infinite; }
+.salle-attente-points i:nth-child(2) { animation-delay: .15s; }
+.salle-attente-points i:nth-child(3) { animation-delay: .3s; }
+@keyframes salleAttend { 0%, 100% { transform: translateY(0); opacity: .4; } 40% { transform: translateY(-6px); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .salle-attente-points i { animation: none; opacity: 1; } }

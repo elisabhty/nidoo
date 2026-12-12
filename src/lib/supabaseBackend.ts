@@ -1006,10 +1006,10 @@ export function createSupabaseBackend(): Backend {
       return check(await sb.rpc('porte_fini', { p_family: fid, p_niveau: niveau, p_etoiles: etoiles, p_temps: Math.round(temps * 10) / 10 })) as { gain: number }
     },
     // ───── Dessiner à deux : canaux privés de Supabase Realtime (règles dans 0014_dessin_a_deux.sql) ─────
-    async inviteLive(fid, from, to, jeu) {
+    async inviteLive(fid, from, to, jeu, salle) {
       const session = uid()
       const ch = await canalFamille(fid)
-      const r = await ch.send({ type: 'broadcast', event: 'invite', payload: { session, from, to, at: Date.now(), ...(jeu ? { jeu } : {}) } satisfies LiveInvite })
+      const r = await ch.send({ type: 'broadcast', event: 'invite', payload: { session, from, to, at: Date.now(), ...(jeu ? { jeu } : {}), ...(salle ? { salle } : {}) } satisfies LiveInvite })
       if (r !== 'ok') throw new Error('RESEAU')
       return session
     },

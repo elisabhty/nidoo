@@ -2412,7 +2412,7 @@ export function createLocalBackend(): Backend {
     async inviteLive(_fid, _from, to, jeu) {
       const session = uid()
       seances.set(session, to)
-      if (jeu) seancesJeu.add(session)
+      if (jeu === 'porte') seancesJeu.add(session)
       return session
     },
     onLiveInvite() {

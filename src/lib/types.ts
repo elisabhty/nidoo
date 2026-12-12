@@ -165,7 +165,9 @@ export type Reaction = { moment_id: string; member_id: string; emoji: string }
 /** Dessins : enregistrés trait par trait sur une feuille de 1000 × DRAW_H (forme d'un widget moyen). */
 /** Dessiner à deux : une invitation reçue. */
 /** `jeu` : l'invitation est pour un jeu en direct (« À deux, on porte ! »), pas pour dessiner. */
-export type LiveInvite = { session: string; from: string; to: string; at: number; jeu?: 'porte' }
+export type LiveInvite = { session: string; from: string; to: string; at: number; jeu?: 'porte' | 'salle'; salle?: SalleInvite }
+/** Une invitation à rejoindre une salle de jeu en direct (Puissance 4, la tour…) : la partie et son nom. */
+export type SalleInvite = { id: string; nom: string }
 /** Ce qui passe entre les deux téléphones pendant qu'on dessine à deux. */
 export type LiveEvent =
   /** je suis là (le premier arrivé renvoie alors toute la feuille) */
@@ -628,7 +630,7 @@ export interface Backend {
   linkEmail(email: string): Promise<void>
   accountEmail(): Promise<string | null>
   /** Dessiner à deux : inviter un proche sur une feuille partagée (renvoie le numéro de la séance). */
-  inviteLive(familyId: string, from: string, to: string, jeu?: 'porte'): Promise<string>
+  inviteLive(familyId: string, from: string, to: string, jeu?: 'porte' | 'salle', salle?: SalleInvite): Promise<string>
   /** Être prévenu quand un proche nous invite à dessiner à deux. */
   onLiveInvite(familyId: string, me: string, cb: (inv: LiveInvite) => void): () => void
   /** Rejoindre la feuille partagée : on y envoie et on y reçoit les traits en direct. */
