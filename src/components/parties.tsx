@@ -141,7 +141,7 @@ export function NewPartie({ kind, onClose, onStarted, avec }: { kind: PartieKind
         // une base qui ne connaît pas encore les questions écrites : la partie part avec les nôtres
         if (!(kind === 'quidenous' && persos.length && /COUP_INTERDIT/.test(e instanceof Error ? e.message : String(e)))) throw e
         id = await api.startPartie(state.family.id, kind, who, { q: questionsAuHasard() }, blobs)
-        toast('Vos questions arrivent avec la prochaine mise à jour : la partie démarre avec les nôtres.')
+        toast('Vos questions arrivent avec la prochaine mise à jour : la partie démarre avec les nôtres.', 'info')
       }
       // les autres reçoivent tout de suite l'invitation à rejoindre la salle
       inviterDansSalle(api, state.family.id, me.id, who, id, meta.name)

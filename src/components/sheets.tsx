@@ -1702,7 +1702,7 @@ export function EventDetailSheet({ event, at: choisie, onClose }: { event: FamEv
     }
     const r = await ajouterAuCalendrier(aAjouter)
     if (r === 'ajoute') success()
-    else if (r === 'safari') toast('Le navigateur s’ouvre : touche « Ajouter » pour le mettre dans ton calendrier')
+    else if (r === 'safari') toast('Le navigateur s’ouvre : touche « Ajouter » pour le mettre dans ton calendrier', 'info')
   }
   const partager = async () => {
     const r = await partagerTexte(`${titreCalendrier(ev)} : ${quand.charAt(0).toLowerCase()}${quand.slice(1)}${ev.lieu ? `, ${lieuComplet(ev.lieu, state.endroits)}` : ''}${ev.description ? `\n${ev.description}` : ''}`)

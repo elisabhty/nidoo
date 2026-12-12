@@ -3,6 +3,7 @@ import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef,
 import { createPortal } from 'react-dom'
 import { COLORS } from '../lib/data'
 import { cran, fete, select, success, tap, vientDeConfirmer, warn } from '../lib/haptic'
+import { animationsCalmes, etincelles } from '../lib/fete'
 import { useStore } from '../lib/store'
 import type { Member } from '../lib/types'
 import { lookOf } from '../lib/look'
@@ -705,11 +706,16 @@ export function Toasts() {
       sentis.current.add(t.id)
       if (t.tone === 'err') warn()
       else if (t.tone !== 'info' && !vientDeConfirmer()) success()
+      // une réussite ne s'écrit plus : elle pétille (Elisa, 12 déc.)
+      if (t.tone === 'ok' && !animationsCalmes()) etincelles()
     }
   }, [toasts])
+  const enEtoiles = (t: { tone: string }) => t.tone === 'ok' && !animationsCalmes()
   return (
     <div className="nidoo-toasts pointer-events-none absolute inset-x-0 z-70 flex flex-col items-center gap-2 px-5" aria-live="polite">
-      {toasts.map((t) => (
+      {/* VoiceOver entend toujours la réussite */}
+      {toasts.filter(enEtoiles).map((t) => <span key={t.id} className="sr-only">{t.text}</span>)}
+      {toasts.filter((t) => !enEtoiles(t)).map((t) => (
         <div key={t.id} className="anim-hud verre flex min-h-[44px] max-w-full items-center gap-2.5 rounded-full py-2 pl-2.5 pr-4 text-sous font-semibold text-encre">
           <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-white ${t.tone === 'err' ? 'bg-rouge' : t.tone === 'info' ? 'bg-teinte' : 'bg-vert'}`}>
             {t.tone === 'err' ? <CircleAlert size={17} strokeWidth={2.6} /> : t.tone === 'info' ? <Info size={17} strokeWidth={2.6} /> : <Check size={17} strokeWidth={3} />}

@@ -153,7 +153,7 @@ export function ListesEnvies({ ouvrirAjout, fermerAjout }: { ouvrirAjout: boolea
       }, editing ? 'Modifié' : undefined)
       if (ok) {
         setOccasion(wish.occasion); setAdding(false); setEditing(null)
-        if (addedId) toast('Ajouté à ta wishlist ' + labelOccasion(wish.occasion), 'ok', {label:'Annuler',run:()=>{void change(()=>api.retirerEnvie(fid,addedId),'Ajout annulé')}})
+        if (addedId) toast('Ajouté à ta wishlist ' + labelOccasion(wish.occasion))
       }
     }}/>}
     {deleting && <Sheet title="Retirer de la wishlist ?" onClose={() => setDeleting(null)}>
@@ -229,9 +229,10 @@ export function AjouterCadeauSheet({ brouillon, onClose, onAjoute }: { brouillon
       if (busy) return
       setBusy(true)
       try {
-        const id = await api.ajouterEnvie(fid, wish)
+        await api.ajouterEnvie(fid, wish)
         success()
-        toast('Ajouté à ta wishlist ' + labelOccasion(wish.occasion), 'ok', { label: 'Annuler', run: () => { void api.retirerEnvie(fid, id).then(() => { toast('Ajout annulé'); window.dispatchEvent(new Event('nidoo-envies')) }).catch((e) => toast(errorText(e), 'err')) } })
+        // pas de bandeau : des étoiles là où on a touché « Ajouter » (Elisa, 12 déc.)
+        toast('Ajouté à ta wishlist ' + labelOccasion(wish.occasion))
         onAjoute(wish.title)
       } catch (e) {
         toast(errorText(e), 'err')

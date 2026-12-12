@@ -117,11 +117,11 @@ export function feuxDArtifice(duree = 2800) {
 /**
  * La photo qui part sur les widgets de la famille (Elisa, 12 déc. : « comme si la photo partait vers le haut, une
  * animation rigolote ») : elle prend son élan (elle se tasse), file vers le haut de l'écran en tournoyant et en
- * rapetissant, des étincelles derrière elle ; une bulle dit où elle est partie. L'image qui s'envole est la photo
+ * rapetissant, des étincelles derrière elle (Elisa, 12 déc. : pas de bulle écrite, l'envol suffit). L'image qui s'envole est la photo
  * finale (filtre, cadre, stickers), posée exactement sur l'apercu, qu'on cache le temps du vol puis qui revient en
  * fondu. Rien de tout ça quand l'iPhone demande moins d'animations.
  */
-export function photoEnVol(apercu: HTMLElement | null | undefined, image: Blob, texte = 'Sur les widgets de la famille') {
+export function photoEnVol(apercu: HTMLElement | null | undefined, image: Blob) {
   if (calme() || !apercu || !apercu.animate) return
   const r = apercu.getBoundingClientRect()
   if (!r.width || !r.height) return
@@ -164,24 +164,6 @@ export function photoEnVol(apercu: HTMLElement | null | undefined, image: Blob, 
   traine(520, 8)
   traine(700, 6)
 
-  // la bulle : où elle est partie
-  const bulle = document.createElement('div')
-  bulle.setAttribute('role', 'status')
-  bulle.textContent = `✨ ${texte}`
-  bulle.style.cssText = 'position:fixed;left:50%;top:calc(var(--sat, 0px) + 14px);z-index:2147482995;pointer-events:none;padding:9px 16px;border-radius:999px;background:#fff;color:#2a1f5c;font-weight:700;font-size:15px;white-space:nowrap;box-shadow:0 10px 26px -10px rgba(36,16,110,.45)'
-  document.body.appendChild(bulle)
-  bulle.animate(
-    [
-      { transform: 'translate(-50%, -24px) scale(.8)', opacity: 0, offset: 0 },
-      { transform: 'translate(-50%, -24px) scale(.8)', opacity: 0, offset: 0.3 },
-      { transform: 'translate(-50%, 0) scale(1.06)', opacity: 1, offset: 0.4, easing: 'cubic-bezier(.3,1.4,.5,1)' },
-      { transform: 'translate(-50%, 0) scale(1)', opacity: 1, offset: 0.46 },
-      { transform: 'translate(-50%, 0) scale(1)', opacity: 1, offset: 0.88 },
-      { transform: 'translate(-50%, -16px) scale(.96)', opacity: 0, offset: 1 },
-    ],
-    { duration: 2700, fill: 'forwards' },
-  ).onfinish = () => bulle.remove()
-
   const fin = () => {
     vol.remove()
     URL.revokeObjectURL(url)
@@ -193,4 +175,50 @@ export function photoEnVol(apercu: HTMLElement | null | undefined, image: Blob, 
   }
   animation.onfinish = fin
   animation.oncancel = fin
+}
+
+/** Le dernier endroit touché (pour faire pétiller une réussite là où le doigt vient de se poser). */
+let dernierToucher: { x: number; y: number; t: number } | null = null
+if (typeof window !== 'undefined') {
+  window.addEventListener('pointerdown', (e) => { dernierToucher = { x: e.clientX, y: e.clientY, t: performance.now() } }, { capture: true, passive: true })
+}
+
+/** Demande-t-on moins d'animations ? (alors une réussite se dit encore par écrit) */
+export const animationsCalmes = calme
+
+/**
+ * Une réussite, sans un mot (Elisa, 12 déc. : « je préfère les micro-interactions avec des petites étoiles, un effet
+ * wow, que les petites notifications écrites ») : un halo doré s'ouvre là où on vient de toucher, une gerbe d'étoiles
+ * en jaillit et quelques ✨ remontent en scintillant. Sans toucher récent, ça part du haut de l'écran.
+ */
+export function etincelles() {
+  if (calme()) return
+  const recent = dernierToucher && performance.now() - dernierToucher.t < 8000
+  const x = recent ? dernierToucher!.x : window.innerWidth / 2
+  const y = recent ? dernierToucher!.y : Math.min(window.innerHeight * 0.3, 220)
+  const origin = { x: x / window.innerWidth, y: y / window.innerHeight }
+
+  // le halo : deux anneaux qui s'ouvrent
+  for (const [i, couleur] of [['0', '#FFC94D'], ['1', '#A98BFF']] as const) {
+    const halo = document.createElement('div')
+    halo.setAttribute('aria-hidden', 'true')
+    halo.style.cssText = `position:fixed;left:${x - 30}px;top:${y - 30}px;width:60px;height:60px;border-radius:50%;border:3px solid ${couleur};pointer-events:none;z-index:2147482999;box-shadow:0 0 18px ${couleur}`
+    document.body.appendChild(halo)
+    halo.animate(
+      [
+        { transform: 'scale(.2)', opacity: 0.95 },
+        { transform: `scale(${i === '0' ? 1.9 : 2.6})`, opacity: 0 },
+      ],
+      { duration: i === '0' ? 520 : 700, delay: i === '0' ? 0 : 90, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'both' },
+    ).onfinish = () => halo.remove()
+  }
+
+  const t = canon()
+  // la gerbe d'étoiles, tout autour
+  t({ particleCount: 30, spread: 360, startVelocity: 23, ticks: 95, gravity: 0.5, decay: 0.89, scalar: 1.15, origin, colors: ['#FFC94D', '#FFE08A', '#FF8FB1', '#A98BFF', '#FFFFFF'], shapes: ['star'] })
+  // puis quelques ✨ qui montent en scintillant
+  formes()
+  if (etoile) {
+    window.setTimeout(() => t({ particleCount: 8, angle: 90, spread: 90, startVelocity: 15, ticks: 120, gravity: -0.12, decay: 0.93, scalar: 1.6, flat: true, origin, shapes: [etoile!] }), 110)
+  }
 }
