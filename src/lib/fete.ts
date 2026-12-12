@@ -113,3 +113,84 @@ export function feuxDArtifice(duree = 2800) {
   }
   bouquet()
 }
+
+/**
+ * La photo qui part sur les widgets de la famille (Elisa, 12 déc. : « comme si la photo partait vers le haut, une
+ * animation rigolote ») : elle prend son élan (elle se tasse), file vers le haut de l'écran en tournoyant et en
+ * rapetissant, des étincelles derrière elle ; une bulle dit où elle est partie. L'image qui s'envole est la photo
+ * finale (filtre, cadre, stickers), posée exactement sur l'apercu, qu'on cache le temps du vol puis qui revient en
+ * fondu. Rien de tout ça quand l'iPhone demande moins d'animations.
+ */
+export function photoEnVol(apercu: HTMLElement | null | undefined, image: Blob, texte = 'Sur les widgets de la famille') {
+  if (calme() || !apercu || !apercu.animate) return
+  const r = apercu.getBoundingClientRect()
+  if (!r.width || !r.height) return
+  const url = URL.createObjectURL(image)
+  const vol = document.createElement('div')
+  vol.setAttribute('aria-hidden', 'true')
+  const rayon = getComputedStyle(apercu).borderRadius || '22px'
+  vol.style.cssText = `position:fixed;left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;z-index:2147482990;pointer-events:none;border-radius:${rayon};overflow:hidden;background:#fff center/cover no-repeat;box-shadow:0 0 0 6px #fff,0 18px 36px -14px rgba(36,16,110,.5);will-change:transform`
+  vol.style.backgroundImage = `url("${url}")`
+  document.body.appendChild(vol)
+  apercu.style.visibility = 'hidden'
+
+  // jusqu'en haut de l'écran, et un peu au-delà
+  const haut = -(r.top + r.height + 80)
+  const animation = vol.animate(
+    [
+      { transform: 'translateY(0) scale(1) rotate(0deg)', offset: 0 },
+      // l'élan : elle se tasse
+      { transform: 'translateY(12px) scale(1.06, .86) rotate(0deg)', offset: 0.16, easing: 'cubic-bezier(.3,0,.2,1.4)' },
+      // le départ : elle s'étire vers le haut
+      { transform: 'translateY(-22px) scale(.94, 1.1) rotate(-4deg)', offset: 0.3, easing: 'cubic-bezier(.5,0,.9,.5)' },
+      { transform: `translateY(${haut * 0.45}px) scale(.74) rotate(5deg)`, offset: 0.62, easing: 'cubic-bezier(.4,0,1,1)' },
+      { transform: `translateY(${haut}px) scale(.4) rotate(-8deg)`, offset: 1 },
+    ],
+    { duration: 1150, fill: 'forwards' },
+  )
+
+  // les étincelles derrière elle, pendant qu'elle monte
+  formes()
+  const traine = (quand: number, n: number) =>
+    window.setTimeout(() => {
+      const b = vol.getBoundingClientRect()
+      canon()({
+        particleCount: n, angle: 270, spread: 55, startVelocity: 14, ticks: 70, gravity: 0.45, decay: 0.9, scalar: 1.15, flat: true,
+        origin: { x: (b.left + b.width / 2) / window.innerWidth, y: Math.min(1, b.bottom / window.innerHeight) },
+        shapes: etoile ? [etoile, 'circle'] : ['circle'], colors: ['#FFC94D', '#A98BFF', '#FFFFFF'],
+      })
+    }, quand)
+  traine(330, 10)
+  traine(520, 8)
+  traine(700, 6)
+
+  // la bulle : où elle est partie
+  const bulle = document.createElement('div')
+  bulle.setAttribute('role', 'status')
+  bulle.textContent = `✨ ${texte}`
+  bulle.style.cssText = 'position:fixed;left:50%;top:calc(var(--sat, 0px) + 14px);z-index:2147482995;pointer-events:none;padding:9px 16px;border-radius:999px;background:#fff;color:#2a1f5c;font-weight:700;font-size:15px;white-space:nowrap;box-shadow:0 10px 26px -10px rgba(36,16,110,.45)'
+  document.body.appendChild(bulle)
+  bulle.animate(
+    [
+      { transform: 'translate(-50%, -24px) scale(.8)', opacity: 0, offset: 0 },
+      { transform: 'translate(-50%, -24px) scale(.8)', opacity: 0, offset: 0.3 },
+      { transform: 'translate(-50%, 0) scale(1.06)', opacity: 1, offset: 0.4, easing: 'cubic-bezier(.3,1.4,.5,1)' },
+      { transform: 'translate(-50%, 0) scale(1)', opacity: 1, offset: 0.46 },
+      { transform: 'translate(-50%, 0) scale(1)', opacity: 1, offset: 0.88 },
+      { transform: 'translate(-50%, -16px) scale(.96)', opacity: 0, offset: 1 },
+    ],
+    { duration: 2700, fill: 'forwards' },
+  ).onfinish = () => bulle.remove()
+
+  const fin = () => {
+    vol.remove()
+    URL.revokeObjectURL(url)
+    // l'apercu revient (le défi relevé reste affiché avec sa photo)
+    if (apercu.isConnected) {
+      apercu.style.visibility = ''
+      apercu.animate?.([{ opacity: 0, transform: 'scale(.94)' }, { opacity: 1, transform: 'scale(1)' }], { duration: 320, easing: 'cubic-bezier(.3,1.3,.5,1)' })
+    }
+  }
+  animation.onfinish = fin
+  animation.oncancel = fin
+}

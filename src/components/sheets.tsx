@@ -8,7 +8,8 @@ import { attentionsEnAttente } from '../lib/attentions'
 import { rebond } from '../lib/rebond'
 import { moodOf, MOODS, THOUGHTS, thoughtOf } from '../lib/data'
 import { Smiley } from './Smiley'
-import { bravo, confettis, humeurEnVol } from '../lib/fete'
+import { bravo, confettis, humeurEnVol, photoEnVol } from '../lib/fete'
+import { envol } from '../lib/sons'
 import { feel, select, success, tap, warn } from '../lib/haptic'
 import { useHome } from '../lib/store'
 import { partagerTexte } from '../lib/share'
@@ -375,6 +376,12 @@ export function ComposeSheet({ onClose, challenge, startWith = 'photo', souvenir
     setHistN(0)
     setMessage('')
   }
+  // la photo qui part sur les widgets de la famille : elle s'envole vers le haut, avec un « fiouu »
+  const lancerVersWidgets = (blob: Blob) => {
+    envol()
+    window.setTimeout(() => tap(), 180)
+    photoEnVol(cadrePhoto.current, blob)
+  }
   const send = async () => {
     if (verrou.current || gesteAvant.current || (challenge && (dejaFait || !orig))) return
     verrou.current = true
@@ -395,14 +402,20 @@ export function ComposeSheet({ onClose, challenge, startWith = 'photo', souvenir
         void reload().catch(() => undefined)
         if (vivant.current) {
           success()
+          if (payload.widget && blob) lancerVersWidgets(blob)
           setReleve(true)
           setConfirmation(true)
           setSel(null)
           return
         }
       } else {
-        const ok = await run((a) => a.postMoment(state.family.id, state.me.id, payload), blob ? 'Photo partagée avec la famille' : 'Petit mot partagé')
-        if (ok && vivant.current) { success(); onClose() }
+        const ok = await run((a) => a.postMoment(state.family.id, state.me.id, payload), blob ? (payload.widget ? undefined : 'Photo partagée avec la famille') : 'Petit mot partagé')
+        if (ok && vivant.current) {
+          success()
+          // la photo s'envole (au-dessus de tout : elle continue son vol pendant que la feuille se ferme)
+          if (payload.widget && blob) lancerVersWidgets(blob)
+          onClose()
+        }
       }
     } catch (e) {
       if (vivant.current) erreurPhoto(errorText(e))

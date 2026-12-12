@@ -182,3 +182,27 @@ export function bulle(sens: 'envoi' | 'arrive') {
     /* pas de son, pas grave */
   }
 }
+
+/** « Fiouu » : la photo qui s'envole vers les widgets (fabriqué par le téléphone, pas de fichier). */
+export function envol() {
+  if (!sonsActives()) return
+  const c = audio()
+  if (!c) return
+  try {
+    if (c.state !== 'running') void c.resume().catch(() => undefined)
+    const t = c.currentTime + 0.18 // après l'élan
+    const o = c.createOscillator()
+    const g = c.createGain()
+    o.type = 'triangle'
+    o.frequency.setValueAtTime(260, t)
+    o.frequency.exponentialRampToValueAtTime(1500, t + 0.42)
+    g.gain.setValueAtTime(0.0001, t)
+    g.gain.exponentialRampToValueAtTime(0.12, t + 0.06)
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.5)
+    o.connect(g).connect(c.destination)
+    o.start(t)
+    o.stop(t + 0.52)
+  } catch {
+    /* pas de son, pas grave */
+  }
+}
