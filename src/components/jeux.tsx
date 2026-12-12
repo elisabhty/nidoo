@@ -680,10 +680,10 @@ function GameView({ game: g, onClose, onRematch, onOpen }: { game: Game; onClose
   }
 
   return (
-    <Page title={GAMES[g.kind].name} onClose={onClose} scrollKey={g.id} compact
+    <Page title={GAMES[g.kind].name} back="Jeux" onClose={onClose} scrollKey={g.id} compact jeu
       // abandonner, en haut à droite : le plateau garde toute la place (tout tient dans l'écran)
       trailing={g.status === 'en_cours' && playing ? (
-        <button type="button" className="presse flex h-11 items-center text-corps text-teinte" onClick={async () => {
+        <button type="button" className="jeu-barre-bouton px-3.5" onClick={async () => {
           tap()
           if (await confirmer({ title: 'Abandonner la partie ?', message: 'L’autre joueur gagne.', confirm: 'Abandonner', destructive: true })) await run((a) => a.quitGame(g.id))
         }}>Abandonner</button>

@@ -22,7 +22,7 @@ export function ChifoumiGame({ onClose, avec }: { onClose: () => void; avec?: st
     setId(qui)
     if (qui) inviterDansSalle(api, state.family.id, state.me.id, [qui], `chifoumi:${state.me.id}`, 'Chifoumi')
   }
-  return <Page title="Chifoumi" back="Jeux" onClose={onClose} trailing={<button aria-label="Règles du Chifoumi" className="p-3" onClick={() => montrer(true)}><Info size={20} /></button>}>
+  return <Page title="Chifoumi" back="Jeux" onClose={onClose} jeu trailing={<button aria-label="Règles du Chifoumi" className="jeu-barre-bouton w-10 justify-center" onClick={() => montrer(true)}><Info size={19} strokeWidth={2.6} /></button>}>
     {/* le style BD des jeux de soirée (Elisa, 10 déc. : « fais le reste des jeux dans la même DA ») */}
     <div className="soiree-soleil mx-3 max-w-lg space-y-4 rounded-[28px] p-4 sm:mx-auto" style={{ '--s0': SOLEILS.chifoumi[0], '--s1': SOLEILS.chifoumi[1], '--s2': SOLEILS.chifoumi[2] } as CSSProperties}>
       {proches.length > 0 && <div role="group" aria-label="Avec qui ?">

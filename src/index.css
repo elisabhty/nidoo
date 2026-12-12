@@ -3203,3 +3203,12 @@ html.kb-ouvert .nidoo-toasts .anim-hud, html.sans-onglets .nidoo-toasts .anim-hu
   @keyframes reacCalme { 0%, 80% { transform: translate(-50%, 0); opacity: 1; } 100% { opacity: 0; } }
   .reac-rangee { animation: none; }
 }
+
+/* La barre du haut des jeux : le retour et « Abandonner » en pastilles BD, comme les boutons du jeu (12 déc.) */
+.jeu-barre-bouton {
+  display: inline-flex; align-items: center; gap: 2px; height: 38px; border: 2px solid #111; border-radius: 999px;
+  background: #FEF9EE; box-shadow: 2px 2px 0 #111; color: #111; font-family: var(--font-rond, inherit); font-size: 14.5px; font-weight: 800;
+  white-space: nowrap; transition: transform .12s ease, box-shadow .12s ease;
+}
+.jeu-barre-bouton:active { transform: translate(2px, 2px); box-shadow: 0 0 0 #111; }
+@media (prefers-reduced-motion: reduce) { .jeu-barre-bouton { transition: none; } }

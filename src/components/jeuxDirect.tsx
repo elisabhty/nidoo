@@ -36,7 +36,7 @@ type Def = (typeof jeuxDirect)[number]
 
 export function JeuDirectPage({ jeu, fermer }: { jeu: Def; fermer: () => void }) {
   return (
-    <Page title={jeu.name} back="Jeux" onClose={fermer} compact>
+    <Page title={jeu.name} back="Jeux" onClose={fermer} compact jeu>
       <div className="mx-3 pb-2">
         <Salon jeu={jeu} />
       </div>

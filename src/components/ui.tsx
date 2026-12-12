@@ -199,7 +199,7 @@ function encadrerFocus(dialogue: HTMLElement, contenu: HTMLElement, fermer: () =
 /** Page iOS qui glisse par-dessus l'écran : « Retour » en haut à gauche, grand titre qui se replie au défilement. */
 /** compact : pas de grand titre, le petit reste dans la barre (les jeux, Elisa 12 déc. : « tout rentre dans un écran
  *  sans scroller »). */
-export function Page({ title, back = 'Retour', onClose, trailing, children, scrollKey, compact = false }: { title: string; back?: string; onClose: () => void; trailing?: ReactNode; children: ReactNode; scrollKey?: string; compact?: boolean }) {
+export function Page({ title, back = 'Retour', onClose, trailing, children, scrollKey, compact = false, jeu = false }: { title: string; back?: string; onClose: () => void; trailing?: ReactNode; children: ReactNode; scrollKey?: string; compact?: boolean; /** une page de jeu : le retour et le titre dans le style BD des jeux (Elisa, 12 déc.) */ jeu?: boolean }) {
   const [scrolled, setScrolled] = useState(false)
   const body = useRef<HTMLDivElement>(null)
   const page = useRef<HTMLDivElement>(null)
@@ -331,11 +331,11 @@ export function Page({ title, back = 'Retour', onClose, trailing, children, scro
               tap()
               onClose()
             }}
-            className="presse relative z-10 flex h-11 items-center pr-2 text-corps text-teinte"
+            className={jeu ? 'jeu-barre-bouton relative z-10 ml-2 pl-1.5 pr-3.5' : 'presse relative z-10 flex h-11 items-center pr-2 text-corps text-teinte'}
           >
-            <ChevronLeft size={30} strokeWidth={2.3} className="-mr-0.5" /> {back}
+            <ChevronLeft size={jeu ? 22 : 30} strokeWidth={jeu ? 3 : 2.3} className="-mr-0.5" aria-hidden="true" /> {back}
           </button>
-          <p className={`absolute inset-x-28 truncate text-center text-corps font-semibold transition-opacity duration-200 ${scrolled || compact ? 'opacity-100' : 'opacity-0'}`}>{title}</p>
+          <p className={`absolute inset-x-28 truncate text-center ${jeu ? 'font-rond text-[17px] font-extrabold text-[#111]' : 'text-corps font-semibold'} transition-opacity duration-200 ${scrolled || compact ? 'opacity-100' : 'opacity-0'}`}>{title}</p>
           <div className="relative z-10 flex items-center gap-2">{trailing}</div>
         </div>
       </div>
