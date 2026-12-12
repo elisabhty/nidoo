@@ -426,7 +426,7 @@ export function PartieView({ partie: p, onClose, onOpen, onNouvelle }: { partie:
     const ok = await confirmer(
       deux
         ? { title: 'Abandonner la partie ?', message: 'L’autre joueur gagne.', confirm: 'Abandonner', destructive: true }
-        : { title: 'Arrêter la partie ?', message: 'Elle s’arrête pour tout le monde.', confirm: 'Arrêter', destructive: true },
+        : { title: 'Sortir de la partie ?', message: 'Elle s’arrête pour tout le monde.', confirm: 'Sortir', destructive: true },
     )
     if (ok) await run((a) => a.quitPartie(p.id))
   }
@@ -434,7 +434,7 @@ export function PartieView({ partie: p, onClose, onOpen, onNouvelle }: { partie:
   return (
     <Page title={PARTIES[p.kind].name} back="Jeux" onClose={onClose} scrollKey={p.id} compact jeu
       // abandonner, en haut à droite : le plateau garde toute la place (tout tient dans l'écran)
-      trailing={p.status === 'en_cours' && playing ? <button type="button" className="jeu-barre-bouton px-3.5" onClick={() => void arreter()}>{deux ? 'Abandonner' : 'Arrêter'}</button> : undefined}>
+      trailing={p.status === 'en_cours' && playing ? <button type="button" className="jeu-barre-bouton px-3.5" onClick={() => void arreter()}>{deux ? 'Abandonner' : 'Sortir'}</button> : undefined}>
       <style>{CSS}</style>
       <GamePresentation kind={p.kind}>
         <GameStatus art={PARTIES[p.kind].art} status={statutPartie(p, members, me.id)} active={aMoi(p, me.id)} finished={p.status === 'fini'} extra={playing && p.players.length > 1 ? <ReactionsJeu session={p.id} /> : undefined} />
