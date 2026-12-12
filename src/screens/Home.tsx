@@ -93,6 +93,9 @@ export function upcoming(events: ReturnType<typeof useHome>['state']['events'], 
 
 const PLAYED = SCENES_JOUEES
 
+/** Le bord du haut du ciel de l'accueil (index.css, .nidoo-home-titre) : la bande de l'heure de Safari le prolonge. */
+const HAUT_DU_CIEL: Record<string, string> = { matin: '#ffebda', jour: '#b8dafa', soir: '#ffd7b3', nuit: '#302455' }
+
 export default function Home({ go, ouvrirPublication, active = true }: { go: (t: Go, remonter?: boolean) => void; ouvrirPublication: (id: string) => void; active?: boolean }) {
   const { state, toast, run, api, reload } = useHome()
   const [sheet, setSheet] = useState<Open>(null)
@@ -338,7 +341,7 @@ export default function Home({ go, ouvrirPublication, active = true }: { go: (t:
             e.currentTarget.style.setProperty('--par', String(Math.max(0, Math.min(y, 400))))
           }}
         >
-          <header className="nidoo-home-titre" data-phase={phase}>
+          <header className="nidoo-home-titre" data-phase={phase} data-bande={HAUT_DU_CIEL[phase]}>
             {/* mon avatar ouvre « Notre famille » : proches, maisons, réglages (l'ancien onglet Famille). La clé dit
                 « réglages » d'un coup d'œil, la pastille compte les demandes à examiner (Elisa, 11 déc.). L'humeur du
                 jour se partage toujours depuis ma tête, dans la rangée de la famille. */}

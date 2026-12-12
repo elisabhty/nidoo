@@ -36,6 +36,16 @@ export function couleurVisible(x: number, y: number, ignorer?: Element): Couleur
   for (const el of document.elementsFromPoint(x, y)) {
     if (el === ignorer) continue
     const r = el.getBoundingClientRect()
+    // un haut de page qui passe sous l'heure avec un dégradé (le ciel de l'accueil, Elisa, 12 déc. : « en haut il y a
+    // un défaut ») donne lui-même la couleur de son bord du haut, tant qu'il est là
+    const donnee = el instanceof HTMLElement ? el.dataset.bande : undefined
+    if (donnee && r.top <= 1) {
+      const m = /^#([0-9a-f]{6})$/i.exec(donnee)
+      if (m) {
+        const n = parseInt(m[1], 16)
+        return [(n >> 16) & 255, (n >> 8) & 255, n & 255, 1]
+      }
+    }
     if (r.left > 1 || r.right < largeur - 1 || r.top > 1 || r.bottom < hauteur * 0.75) continue
     const style = getComputedStyle(el)
     const c = lire(style.backgroundColor)
@@ -100,6 +110,8 @@ export function suivreLaBandeDuHaut(): () => void {
   observateur.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['class', 'style'] })
   document.addEventListener('animationend', planifier, true)
   document.addEventListener('transitionend', planifier, true)
+  // la page qui défile : le ciel de l'accueil part sous l'heure, le fond reprend
+  document.addEventListener('scroll', planifier, { capture: true, passive: true })
   window.addEventListener('resize', planifier)
   telephone.addEventListener('change', planifier)
   planifier()
@@ -108,6 +120,7 @@ export function suivreLaBandeDuHaut(): () => void {
     cancelAnimationFrame(prevu)
     document.removeEventListener('animationend', planifier, true)
     document.removeEventListener('transitionend', planifier, true)
+    document.removeEventListener('scroll', planifier, true)
     window.removeEventListener('resize', planifier)
     telephone.removeEventListener('change', planifier)
     bande.remove()
