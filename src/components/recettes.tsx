@@ -727,7 +727,27 @@ function MinuteursFlottants({ recette, prep }: { recette: Recette; prep: Prepara
     .sort((a, b) => resteDe(tous[a]) - resteDe(tous[b]))
   const tourne = cles.some((k) => tous[k].reste === undefined && tous[k].fin > Date.now())
   useTic(tourne)
-  if (!cles.length) return null
+  // l'étape du minuteur est à l'écran, avec son propre minuteur : la barre ne le répète pas en dessous (Elisa, 12 déc.)
+  const etapes = cles.map((k) => k.split(':')[1]).join(',')
+  const [aLEcran, setALEcran] = useState<Set<string>>(new Set())
+  useEffect(() => {
+    if (!etapes || typeof IntersectionObserver === 'undefined') return
+    const io = new IntersectionObserver((entrees) => {
+      setALEcran((avant) => {
+        const s = new Set(avant)
+        for (const e of entrees) {
+          const i = (e.target as HTMLElement).dataset.etapeFiche!
+          if (e.isIntersecting && (e.intersectionRatio >= 0.6 || e.intersectionRect.height >= 150)) s.add(i)
+          else s.delete(i)
+        }
+        return s
+      })
+    }, { threshold: [0, 0.3, 0.6, 1] })
+    for (const i of etapes.split(',')) document.querySelectorAll(`[data-etape-fiche="${i}"]`).forEach((el) => io.observe(el))
+    return () => io.disconnect()
+  }, [etapes])
+  const montres = cles.filter((k) => !aLEcran.has(k.split(':')[1]))
+  if (!montres.length) return null
   const numeros = numerosDe(prep)
   const titre = `${recette.emoji} ${recette.nom}`
   const allerA = (i: number) => {
@@ -736,7 +756,7 @@ function MinuteursFlottants({ recette, prep }: { recette: Recette; prep: Prepara
   }
   return (
     <div className="mb-2.5 flex flex-col gap-1.5">
-      {cles.map((k) => {
+      {montres.map((k) => {
         const i = Number(k.split(':')[1])
         const m = tous[k]
         const a = prep.attentes[i]!
