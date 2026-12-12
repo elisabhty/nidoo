@@ -76,29 +76,51 @@ function sauter(el: Element | null | undefined) {
   el.addEventListener('animationend', () => el.classList.remove('panda-saute'), { once: true })
 }
 
-// dans l'ordre d'Elisa (6 déc.) : le cœur avec les mains, la petite fille qui tire la langue, celle qui révise, le café,
-// l'ado entre ses parents, Noël, puis les autres au hasard
-/** Les moments en grand (Elisa, 9 déc. : la grille du bas et les autocollants écrasaient les photos) : ses photos en
- *  plein format, la suivante qui dépasse sur le côté ; sur l'image, deux pastilles seulement : le lieu et l'heure en
- *  haut, qui partage et les proches qui réagissent en bas (les têtes de l'appli, des rôles et pas des prénoms). On
- *  feuillette d'un toucher ou d'un glissé ; l'album avance aussi tout seul. */
-// Carrés de portrait (x, y, côté) sur la photo ramenée à 200 × 250.
+// Les auteurs et les réactions sont cadrés dans la photo (x, y, côté sur 200 × 250).
+// Chaque proche qui commente garde son portrait, même si on réordonne les souvenirs.
 type PortraitSouvenir = [number, number, number]
-// Pour que ça bouge (Elisa, 9 déc. : « mettre des stickers, feu, des emojis… pour faire dynamique ») : une réaction sur
-// chaque miniature, deux autocollants en feutrine collés sur la photo, et des emojis qui s'envolent sans arrêt.
-const SOUVENIRS: { photo: string; lieu: string; quand: string; qui: string; portrait: PortraitSouvenir; emoji: string; statut: string; reactions: [PortraitSouvenir, string][]; stickers: [string, string]; envols: string[] }[] = [
-  { photo: './art/moments/souvenirs/souvenir-1.webp', lieu: 'Sortie en bateau', quand: 'Il y a 10 min', qui: 'Maman', portrait: [36, 100, 58], emoji: '❤️', statut: 'Cap sur l’île ⛵', reactions: [[[100, 44, 96], '🔥']], stickers: ['soleil', 'coeurs'], envols: ['🔥', '😍', '❤️', '⛵', '🥰'] },
-  { photo: './art/moments/souvenirs/souvenir-2.webp', lieu: 'À la maison', quand: 'Hier', qui: 'Les cousins', portrait: [98, 18, 102], emoji: '🤪', statut: 'Séance grimaces 😜', reactions: [[[0, 66, 74], '😂'], [[45, 95, 105], '🔥']], stickers: ['emo-mdr', 'etoile'], envols: ['😂', '🔥', '🤪', '😜', '👏'] },
-  { photo: './art/moments/souvenirs/souvenir-3.webp', lieu: 'Chez Mamie', quand: 'Dimanche', qui: 'Tata', portrait: [132, 112, 35], emoji: '🎄', statut: 'Soirée de Noël 🎄', reactions: [[[69, 116, 32], '🥰'], [[94, 100, 31], '✨'], [[112, 114, 30], '🔥']], stickers: ['cadeau-noel', 'etoile-noel'], envols: ['🎄', '✨', '❤️', '🔥', '🎁'] },
+const PORTRAITS = {
+  Papi: './art/visages/papi.webp',
+  Mamie: './art/visages/mamie.webp',
+  Tonton: './art/visages/tonton.webp',
+}
+type Souvenir = {
+  photo: string
+  lieu: string
+  quand: string
+  qui: string
+  portrait: PortraitSouvenir
+  emoji: string
+  statut: string
+  reactions: [PortraitSouvenir, string][]
+  stickers: [string, string]
+  envols: string[]
+  commentaire: { de: keyof typeof PORTRAITS; texte: string }
+}
+const SOUVENIRS: Souvenir[] = [
+  {
+    photo: './art/moments/souvenirs/souvenir-1.webp', lieu: 'Sortie en bateau', quand: 'Il y a 10 min',
+    qui: 'Maman', portrait: [36, 100, 58], emoji: '❤️', statut: 'Cap sur l’île ⛵',
+    reactions: [[[100, 44, 96], '🔥']], stickers: ['soleil', 'coeurs'], envols: ['🔥', '😍', '❤️', '⛵', '🥰'],
+    commentaire: { de: 'Papi', texte: 'Trop beau\u00a0! Profitez bien 😍' },
+  },
+  {
+    photo: './art/moments/souvenirs/souvenir-2.webp', lieu: 'À la maison', quand: 'Hier',
+    qui: 'Les cousins', portrait: [84, 44, 116], emoji: '🤪', statut: 'Séance grimaces 😜',
+    reactions: [[[0, 52, 80], '😂'], [[40, 102, 98], '🔥']], stickers: ['emo-mdr', 'etoile'], envols: ['😂', '🔥', '🤪', '😜', '👏'],
+    commentaire: { de: 'Mamie', texte: 'Vous êtes impossibles 😂❤️' },
+  },
+  {
+    photo: './art/moments/souvenirs/souvenir-3.webp', lieu: 'Chez Mamie', quand: 'Dimanche',
+    qui: 'Tata', portrait: [132, 112, 35], emoji: '🎄', statut: 'Soirée de Noël 🎄',
+    reactions: [[[69, 116, 32], '🥰'], [[94, 100, 31], '✨'], [[112, 114, 30], '🔥']],
+    stickers: ['cadeau-noel', 'etoile-noel'], envols: ['🎄', '✨', '❤️', '🔥', '🎁'],
+    commentaire: { de: 'Tonton', texte: 'Vivement l’année prochaine ✨' },
+  },
 ]
 // Elisa, 12 déc. : « je veux du moderne » : plus d'orbite de ronds, de vraies cartes du fil, en grand, empilées
 // comme un paquet qu'on feuillette. Sur chaque carte : qui a posté et quand, la légende, les réactions des proches,
 // et un commentaire qui arrive en bulle.
-const COMMENTAIRES: [string, string, string][] = [
-  ['Papi', 'blonde', 'Trop beau\u00a0! Profitez bien 😍'],
-  ['Mamie', 'selfie', 'Vous êtes impossibles 😂❤️'],
-  ['Tonton', 'cafe', 'Vivement l’année prochaine ✨'],
-]
 function MomentsRelies() {
   const centre = useRef<HTMLButtonElement>(null)
   const [geste, essayer] = useState<(typeof THOUGHTS)[number]>()
@@ -125,7 +147,7 @@ function MomentsRelies() {
         aria-label={`${SOUVENIRS[index].statut}, partagé par ${SOUVENIRS[index].qui} · Voir le moment suivant`}>
         {SOUVENIRS.map((m, i) => {
           const pos = (i - index + n) % n
-          const [nom, tete, mot] = COMMENTAIRES[i % COMMENTAIRES.length]
+          const { de, texte } = m.commentaire
           return (
             <span key={m.photo} className={`pm-carte-fil pos-${pos} ${bouge && pos === n - 1 ? 'part' : ''}`} aria-hidden="true">
               <img className="pm-carte-photo" src={m.photo} alt="" draggable={false}/>
@@ -146,8 +168,8 @@ function MomentsRelies() {
               </span>
               {pos === 0 && geste && <img key={geste.key} src={`./art/geste-${geste.key}.webp`} alt="" className="pm-geste-photo"/>}
               <span className="pm-carte-mot">
-                <img src={visage(tete)} alt=""/>
-                <span><b>{nom}</b>{mot}</span>
+                <img src={PORTRAITS[de]} alt="" draggable={false}/>
+                <span><b>{de}</b>{texte}</span>
               </span>
             </span>
           )
@@ -183,7 +205,6 @@ function cadragePortrait(photo: string, [x, y, cote]: PortraitSouvenir) {
     backgroundPosition: `${x / (200 - cote) * 100}% ${y / (250 - cote) * 100}%`,
   }
 }
-const visage = (id: string) => `./art/visages/${id}.webp`
 function MurDesMoments() {
   const [ici, setIci] = useState(0)
   const n = SOUVENIRS.length
@@ -590,7 +611,7 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
     for (const type of ['maison', 'appartement', 'chalet']) new Image().src = `./art/maison-${type}.webp`
     // Les souvenirs ne servent que sur le parcours de création.
     for (const m of SOUVENIRS) new Image().src = m.photo
-    for (const [, tete] of COMMENTAIRES) new Image().src = visage(tete)
+    if (jardin) for (const portrait of Object.values(PORTRAITS)) new Image().src = portrait
   }, [])
   // …et les figurines qui ressemblent le plus à ce qu'on vient de dire
   useEffect(() => {

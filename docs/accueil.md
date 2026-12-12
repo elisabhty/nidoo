@@ -26,3 +26,7 @@ La musique, les pas et les froissements ont été créés pour le montage. Les p
 ## Décor
 
 Le paysage `public/art/accueil/vallee.webp` a été généré pour Nidoo avec l’outil de création d’images d’OpenAI. Les maisons, le panda, les personnages et les compagnons proviennent de la bibliothèque de l’application. Les sélections de la famille sont réutilisées à l’emménagement.
+
+## Portraits du fil de démonstration
+
+Les portraits fictifs de Papi, Mamie et Tonton dans `public/art/visages/` ont été générés avec l’outil de création d’images d’OpenAI pour les commentaires de l’accueil. Les miniatures des auteurs et des réactions sont des cadrages des photos de chaque souvenir.
