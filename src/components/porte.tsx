@@ -17,7 +17,7 @@ import { jouer, precharger, type Son } from '../lib/sons'
 import { EN_LIGNE, useHome } from '../lib/store'
 import type { LiveEvent, LiveRoom, Member } from '../lib/types'
 import { Character } from './Character'
-import { GameTile } from './gamePresentation'
+import { GameTile, type Joueurs } from './gamePresentation'
 import { Avatar, Btn, Confettis, Page } from './ui'
 
 // ───────── Les records : sur le compte (la base), avec une copie sur l'appareil ─────────
@@ -541,7 +541,7 @@ export function PorteJeu({ mode, niveau: depart, onClose, onRecords }: { mode: M
     </button>
   )
 
-  const nomAutre = autre?.display_name ?? 'le panda'
+  const nomAutre = autre?.display_name ?? 'Mochi'
   const suivant = idx + 1 < NIVEAUX.length ? idx + 1 : null
   const rejouer = (i: number) => {
     if (seance.current) suivre(seance.current.relancer(i))
@@ -559,7 +559,7 @@ export function PorteJeu({ mode, niveau: depart, onClose, onRecords }: { mode: M
           </button>
           <div className="min-w-0 flex-1">
             <p className="truncate font-rond text-titre3 leading-tight">{n.nom}</p>
-            <p className="truncate text-legende text-brume">{mode.k === 'panda' ? 'Avec le panda roux' : `Avec ${nomAutre}`} · niveau {idx + 1}</p>
+            <p className="truncate text-legende text-brume">{mode.k === 'panda' ? 'Avec Mochi' : `Avec ${nomAutre}`} · niveau {idx + 1}</p>
           </div>
           <span ref={chrono} className="rounded-full bg-white/80 px-3 py-1.5 font-rond text-sous tabular-nums shadow-carte" aria-label="Temps">0:00</span>
         </div>
@@ -843,7 +843,7 @@ export function PortePage({ onClose }: { onClose: () => void }) {
             ))}
           </div>
         ) : (
-          <p className="mx-5 mt-3 text-note text-brume">Le panda porte devant, toi derrière. Suis-le bien : il lui arrive de s’arrêter pour regarder un papillon.</p>
+          <p className="mx-5 mt-3 text-note text-brume">Mochi porte devant, toi derrière. Suis-le bien : il lui arrive de s’arrêter pour regarder un papillon.</p>
         )}
         {proche && (
           <p className="mx-5 mt-2.5 text-note text-brume">
@@ -890,6 +890,6 @@ export function PortePage({ onClose }: { onClose: () => void }) {
 }
 
 /** La tuile du jeu, dans « Jouer ensemble ». */
-export function PorteTuile({ onOpen }: { onOpen: () => void }) {
-  return <GameTile kind="porte" art="jeu-porte" name="On porte !" hint="Marcher ensemble" badge="1 ou 2" onClick={() => (tap(), onOpen())} />
+export function PorteTuile({ onOpen, joueurs }: { onOpen: () => void; joueurs?: Joueurs }) {
+  return <GameTile kind="porte" art="jeu-porte" name="On porte !" hint="Marcher ensemble" joueurs={joueurs} onClick={() => (tap(), onOpen())} />
 }

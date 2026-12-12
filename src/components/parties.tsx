@@ -46,7 +46,7 @@ import { VictoirePanda } from './victoire'
 const VIOLET = '#7A5AE0'
 const CORAIL = '#FF8A7A'
 
-const nom = (members: Member[], id: string | null | undefined, me: string) => (id === PANDA ? 'Le panda' : id === me ? 'Toi' : (members.find((m) => m.id === id)?.display_name ?? 'Un proche'))
+const nom = (members: Member[], id: string | null | undefined, me: string) => (id === PANDA ? 'Mochi' : id === me ? 'Toi' : (members.find((m) => m.id === id)?.display_name ?? 'Un proche'))
 const noms = (ids: string[], members: Member[], me: string) => {
   const l = ids.map((x) => nom(members, x, me))
   return l.length <= 1 ? (l[0] ?? '') : `${l.slice(0, -1).join(', ')} et ${l[l.length - 1]}`
@@ -68,7 +68,7 @@ export function statutPartie(p: Partie, members: Member[], me: string) {
     return p.winner === me ? 'Tu as gagné !' : `${nom(members, p.winner, me)} a gagné`
   }
   if (aMoi(p, me)) return 'À toi de jouer'
-  if (p.kind === 'tour' && p.turn === PANDA) return 'Au tour du panda'
+  if (p.kind === 'tour' && p.turn === PANDA) return 'Au tour de Mochi'
   if (p.kind === 'tour' && p.turn) return `Au tour de ${nom(members, p.turn, me)}`
   if (PARTIES[p.kind].max === 2 && p.turn && p.turn !== me) return `Au tour de ${nom(members, p.turn, me)}`
   const att = attendus(p).filter((x) => x !== me)
@@ -172,7 +172,7 @@ export function NewPartie({ kind, onClose, onStarted, avec }: { kind: PartieKind
           voitLeCode(state.me) ? <Btn onClick={() => void inviter()}>Inviter mes proches</Btn> : <Btn kind="gris" onClick={onClose}>Fermer</Btn>
         ) : (
         <Btn onClick={() => void start()} disabled={!ready || busy}>
-          {busy ? 'Un instant…' : manque > 0 ? (nbJoueurs <= 1 && manque === 1 ? 'Choisis un proche' : `Choisis encore ${manque} proche${manque > 1 ? 's' : ''}`) : annee && !picks.length ? 'Choisis au moins une photo' : 'Lancer la partie'}
+          {busy ? 'Un instant…' : manque > 0 ? (nbJoueurs <= 1 && manque === 1 ? (tour ? 'Choisis Mochi ou un proche' : 'Choisis un proche') : `Choisis encore ${manque} proche${manque > 1 ? 's' : ''}`) : annee && !picks.length ? 'Choisis au moins une photo' : 'Lancer la partie'}
         </Btn>
         )
       }
@@ -198,7 +198,7 @@ export function NewPartie({ kind, onClose, onStarted, avec }: { kind: PartieKind
                   </span>
                 )}
               </span>
-              <span className={`w-full truncate text-sous ${who.includes(PANDA) ? 'font-semibold text-teinte-fonce' : ''}`}>Le panda</span>
+              <span className={`w-full truncate text-sous ${who.includes(PANDA) ? 'font-semibold text-teinte-fonce' : ''}`}>Mochi</span>
             </button>
           )}
           {proches.map((m) => {
@@ -261,7 +261,7 @@ export function NewPartie({ kind, onClose, onStarted, avec }: { kind: PartieKind
       )}
       {kind === 'telephone' && <p className="mt-5 text-center text-note text-brume">Chacun écrit une phrase, le suivant la dessine, le suivant devine le dessin… À la fin, on découvre ce que sont devenues les phrases.</p>}
       {kind === 'dessin' && <p className="mt-5 text-center text-note text-brume">Quatre manches : l’un dessine un mot, l’autre a trois essais pour le deviner, puis on échange.</p>}
-      {kind === 'tour' && <p className="mt-5 text-center text-note text-brume">Chacun son tour, on reçoit une forme en feutrine : on la glisse, on la tourne, on la lâche sur la tour. Celui qui fait tomber une pièce a perdu. De 2 joueurs à toute la famille ! Le panda peut jouer aussi : il joue son tour dès qu’un joueur ouvre la partie.</p>}
+      {kind === 'tour' && <p className="mt-5 text-center text-note text-brume">Chacun son tour, on reçoit une forme en feutrine : on la glisse, on la tourne, on la lâche sur la tour. Celui qui fait tomber une pièce a perdu. Ça se joue à deux : avec un proche, ou avec Mochi, qui joue son tour dès que tu ouvres la partie.</p>}
       {kind === 'bataille' && <p className="mt-5 text-center text-note text-brume">Chacun place ses 4 bateaux (au hasard, on peut mélanger), puis on tire chacun son tour. Le premier qui coule toute la flotte gagne.</p>}
 
       {annee && (

@@ -2,7 +2,7 @@ import { JeuSoiree, jeuxSoiree } from './jeuxSoiree'
 import { JeuDirectPage, jeuxDirect } from './jeuxDirect'
 import { ChifoumiGame } from './ChifoumiGame'
 import { BoiteFortuneCookies, CarteBiscuits } from './BoiteFortuneCookies'
-import { AMBIANCES, GamePresentation, GameStatus, GameTile } from './gamePresentation'
+import { AMBIANCES, GamePresentation, GameStatus, GameTile, type Joueurs } from './gamePresentation'
 import { ListSuite, useListSuite } from './listNavigation'
 import { Check, Crown, Heart, ImagePlus, Star, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
@@ -33,7 +33,7 @@ export const myTurns = (state: FamilyState): (Game | Partie)[] => [
   ...state.parties.filter((p) => p.kind !== 'annee' && aMoi(p, state.me.id)),
 ]
 
-const nameOf = (members: Member[], id: string | null, me: string) => (id === PANDA ? 'le panda' : id === me ? 'Toi' : (members.find((m) => m.id === id)?.display_name ?? 'Un proche'))
+const nameOf = (members: Member[], id: string | null, me: string) => (id === PANDA ? 'Mochi' : id === me ? 'Toi' : (members.find((m) => m.id === id)?.display_name ?? 'Un proche'))
 
 function statusLine(g: Game, members: Member[], me: string) {
   const other = g.p1 === me ? g.p2 : g.p1
@@ -54,12 +54,38 @@ function statusLine(g: Game, members: Member[], me: string) {
 // ───────── La page des jeux ─────────
 
 type Item = { t: 'g'; g: Game } | { t: 'p'; p: Partie }
-const A_DEUX: (GameKind | PartieKind)[] = ['puissance4', 'morpion', 'memory', 'bataille', 'dessin']
 // (« Devine l'année » a été retiré : ses anciennes parties ne s'affichent plus.)
-const EN_FAMILLE: PartieKind[] = ['tour', 'quidenous', 'telephone']
 const meta = (k: GameKind | PartieKind) => (k in GAMES ? GAMES[k as GameKind] : PARTIES[k as PartieKind])
-// à combien on y joue, sur la tuile (la revue du 9 déc.)
-const BADGES: Record<string, string> = { puissance4: 'À 2', morpion: 'À 2', memory: 'À 2', bataille: 'À 2', dessin: 'À 2', tour: 'À 2', quidenous: '2 à 8', telephone: '3 à 8' }
+// À combien on joue chaque jeu (Elisa, 12 déc. : « mettre quand on peut jouer solo, à 2, à 3 dans un badge »).
+// Solo : avec Mochi. La tour est un duel (Elisa, 29 nov.) : elle était rangée « En famille ».
+const JOUEURS: Record<string, Joueurs> = {
+  chifoumi: { solo: true, min: 2, max: 2 }, tour: { solo: true, min: 2, max: 2 }, porte: { solo: true, min: 2, max: 2 },
+  puissance4: { min: 2, max: 2 }, morpion: { min: 2, max: 2 }, memory: { min: 2, max: 2 }, bataille: { min: 2, max: 2 }, dessin: { min: 2, max: 2 },
+  quidenous: { min: 2, max: 8 }, telephone: { min: 3, max: 8 },
+  ...Object.fromEntries(jeuxSoiree.map((j) => [j.id, { min: 2, tel: 'un' } satisfies Joueurs])),
+  ...Object.fromEntries(jeuxDirect.map((j) => [j.id, { min: 2, tel: 'chacun' } satisfies Joueurs])),
+}
+// sur la tuile, un nom qui tient en deux lignes
+const NOM_COURT: Record<string, string> = { probable: 'Le plus susceptible', trio: 'Garde ou zappe ?' }
+type Combien = 'tous' | 'solo' | 'deux' | 'plus'
+const COMBIEN: { key: Combien; label: string }[] = [
+  { key: 'tous', label: 'Tous' }, { key: 'solo', label: 'Solo' }, { key: 'deux', label: 'À 2' }, { key: 'plus', label: 'À 3 et +' },
+]
+const convient = (k: string, c: Combien) => {
+  const j = JOUEURS[k]
+  if (!j || c === 'tous') return true
+  if (c === 'solo') return !!j.solo
+  if (c === 'deux') return j.min <= 2 && (j.max ?? 99) >= 2
+  return (j.max ?? 99) >= 3
+}
+// les rubriques de la page : par façon de jouer
+const RUBRIQUES: { titre: string; aide: string; jeux: string[] }[] = [
+  { titre: 'Seul ou à deux', aide: 'Seul, Mochi joue avec toi.', jeux: ['chifoumi', 'tour', 'porte'] },
+  { titre: 'À deux', aide: 'Avec un proche, chacun son tour, quand il veut.', jeux: ['puissance4', 'morpion', 'memory', 'bataille', 'dessin'] },
+  { titre: 'En famille', aide: 'Jusqu’à 8 joueurs, chacun sur son téléphone.', jeux: ['quidenous', 'telephone'] },
+  { titre: 'Soirée sur un seul téléphone', aide: 'Tous ensemble, on se passe le téléphone.', jeux: jeuxSoiree.map((j) => j.id) },
+  { titre: 'Soirée en direct', aide: 'Chacun sur son téléphone, les réponses arrivent en direct.', jeux: jeuxDirect.map((j) => j.id) },
+]
 // la règle en une phrase, en lançant une partie
 const REGLES: Record<GameKind, string> = {
   puissance4: 'Chacun son tour, un jeton dans une colonne. Le premier qui en aligne 4 gagne.',
@@ -132,6 +158,7 @@ export function JeuxPage({ onClose, start }: { onClose: () => void; start?: stri
   }, [api, state.me.family_id, state.me.id, direct])
   const [chifoumi, setChifoumi] = useState(start === 'chifoumi')
   const [porte, setPorte] = useState(start === 'porte')
+  const [combien, setCombien] = useState<Combien>('tous')
   const items: Item[] = [...state.games.map((g) => ({ t: 'g' as const, g })), ...state.parties.filter((p) => p.kind !== 'annee').map((p) => ({ t: 'p' as const, p }))].sort((a, b) =>
     (b.t === 'g' ? b.g.updated_at : b.p.updated_at).localeCompare(a.t === 'g' ? a.g.updated_at : a.p.updated_at),
   )
@@ -252,7 +279,7 @@ export function JeuxPage({ onClose, start }: { onClose: () => void; start?: stri
       art={meta(k).art}
       name={meta(k).name}
       hint={meta(k).hint}
-      badge={BADGES[k]}
+      joueurs={JOUEURS[k]}
       enCours={enCoursPar[k] ?? 0}
       onClick={() => {
         tap()
@@ -286,24 +313,39 @@ export function JeuxPage({ onClose, start }: { onClose: () => void; start?: stri
             </button>
           </div>
           {mine.length > 0 && <MesParties listes={{ jouer: aJouer, attente, terminees: finies }} ligne={row} />}
-          {/* le mot mystère du jour, juste après ses parties : le rendez-vous de chaque jour */}
-          <div className={mine.length ? 'mt-4' : ''}><MotCarte onOpen={() => setMot(true)} /></div>
+          {/* le mot mystère et le biscuit : les rendez-vous de chaque jour, en solo */}
+          <h2 className={`mx-5 flex items-center gap-2 font-rond text-titre3 text-encre ${mine.length ? 'mt-6' : 'mt-1'}`}>
+            Chaque jour <span className="jeux-solo">Solo</span>
+          </h2>
+          <p className="mx-5 mb-2.5 mt-0.5 text-note text-brume">Le même mot pour toute la famille, et un biscuit rien qu’à toi.</p>
+          <MotCarte onOpen={() => setMot(true)} />
           <CarteBiscuits memberId={me.id} onOpen={() => setBiscuits(true)} />
-          <section className="mt-5" aria-labelledby="titre-choisir-jeu">
+          <section className="mt-6" aria-labelledby="titre-choisir-jeu">
             <h2 id="titre-choisir-jeu" className="px-5 font-rond text-titre2">Choisir un jeu</h2>
-            <h3 className="mx-5 mb-2 mt-3 text-sous font-extrabold text-brume">À deux</h3>
-            <div className="jeux-grille mx-4">
-              <GameTile kind="chifoumi" art="stickers/panda-fete" name="Chifoumi" hint="Pierre, feuille ou ciseaux ?" badge="Solo ou duo" onClick={() => setChifoumi(true)} />
-              {A_DEUX.map(tuile)}
-              <PorteTuile onOpen={() => setPorte(true)} />
+            <div className="jeux-combien mx-4 mt-3">
+              <Segments value={combien} onChange={(c) => { select(); setCombien(c) }} options={COMBIEN.map((c) => ({ key: c.key, label: c.label }))} />
             </div>
-            <h3 className="mx-5 mb-2 mt-4 text-sous font-extrabold text-brume">En famille</h3>
-            <div className="jeux-grille mx-4">{EN_FAMILLE.map(tuile)}</div>
-            <h3 className="mx-5 mb-2 mt-4 text-sous font-extrabold text-brume">Jeux de soirée</h3>
-            <div className="jeux-grille mx-4">
-              {jeuxSoiree.map(j => <GameTile key={j.id} kind={j.id} name={j.name} hint={j.hint} art={j.art} onClick={() => { tap(); ouvrirSoiree(j) }} />)}
-              {jeuxDirect.map(j => <GameTile key={j.id} kind={j.id} name={j.name} hint={j.hint} art={j.art} badge={enDirect.includes(j.id) ? '🟢 En direct' : 'Chacun son tél.'} onClick={() => { tap(); ouvrirDirect(j) }} />)}
-            </div>
+            {RUBRIQUES.map((r) => {
+              const jeux = r.jeux.filter((k) => convient(k, combien))
+              if (!jeux.length) return null
+              return (
+                <div key={r.titre} className="mt-5">
+                  <h3 className="mx-5 font-rond text-titre3 text-encre">{r.titre}</h3>
+                  <p className="mx-5 mb-2.5 mt-0.5 text-note text-brume">{r.aide}</p>
+                  <div className="jeux-grille mx-4">
+                    {jeux.map((k) => {
+                      if (k === 'chifoumi') return <GameTile key={k} kind="chifoumi" art="stickers/panda-fete" name="Chifoumi" hint="Pierre, feuille, ciseaux" joueurs={JOUEURS.chifoumi} onClick={() => { tap(); setChifoumi(true) }} />
+                      if (k === 'porte') return <PorteTuile key={k} joueurs={JOUEURS.porte} onOpen={() => setPorte(true)} />
+                      const s = jeuxSoiree.find((j) => j.id === k)
+                      if (s) return <GameTile key={k} kind={k} name={NOM_COURT[k] ?? s.name} hint={s.hint} art={s.art} joueurs={JOUEURS[k]} onClick={() => { tap(); ouvrirSoiree(s) }} />
+                      const d = jeuxDirect.find((j) => j.id === k)
+                      if (d) return <GameTile key={k} kind={k} name={d.name} hint={d.hint} art={d.art} joueurs={JOUEURS[k]} badge={enDirect.includes(k) ? '● En direct' : undefined} onClick={() => { tap(); ouvrirDirect(d) }} />
+                      return tuile(k as GameKind | PartieKind)
+                    })}
+                  </div>
+                </div>
+              )
+            })}
           </section>
           {group('Dans la famille', famille)}
         </Page>

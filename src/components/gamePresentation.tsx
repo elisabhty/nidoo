@@ -22,15 +22,27 @@ export const AMBIANCES: Record<string, [string, string]> = {
   connait: ['#86198F', '#FAE8FF'],
 }
 
+/** À combien on joue : solo (avec Mochi), un nombre de joueurs, et sur un seul téléphone ou chacun le sien. */
+export type Joueurs = { solo?: boolean; min: number; max?: number; tel?: 'un' | 'chacun' }
+
+/** Les pastilles d'une tuile, toujours écrites pareil (Elisa, 12 déc. : « quand on peut jouer solo, à 2, à 3 ») :
+ *  « Solo », « À 2 », « 2 à 8 », « 2 et + ». */
+export function pastillesJoueurs(j: Joueurs): string[] {
+  const n = j.max === j.min ? `À ${j.min}` : j.max ? `${j.min} à ${j.max}` : `${j.min} et +`
+  return j.solo ? ['Solo', n] : [n]
+}
+
 /** Une tuile de jeu dans « Jouer ensemble » : son illustration sur un fond à sa couleur, son nom, ce qu'on y fait ;
  *  à combien on y joue, et les parties en cours (la revue du 9 déc.). */
-export function GameTile({ kind, art, name, hint, badge, enCours = 0, onClick }: { kind: string; art: string; name: string; hint: string; badge?: string; enCours?: number; onClick: () => void }) {
+export function GameTile({ kind, art, name, hint, badge, joueurs, enCours = 0, onClick }: { kind: string; art: string; name: string; hint: string; badge?: string; joueurs?: Joueurs; enCours?: number; onClick: () => void }) {
   const [accent, fond] = AMBIANCES[kind] ?? AMBIANCES.puissance4
+  const pastilles = joueurs ? pastillesJoueurs(joueurs) : []
+  const qui = joueurs ? [joueurs.solo ? 'seul avec Mochi ou ' : '', pastilles[pastilles.length - 1].replace('À', 'à').replace('et +', 'ou plus'), ' joueurs', joueurs.tel === 'un' ? ', sur un seul téléphone' : joueurs.tel === 'chacun' ? ', chacun sur son téléphone' : ''].join('') : ''
   return (
     <button
       type="button"
       onClick={onClick}
-      aria-label={`${name}, ${hint}${badge ? `, ${badge}` : ''}${enCours ? `, ${enCours} partie${enCours > 1 ? 's' : ''} en cours` : ''}`}
+      aria-label={`${name}, ${hint}${qui ? `, ${qui}` : ''}${badge ? `, ${badge}` : ''}${enCours ? `, ${enCours} partie${enCours > 1 ? 's' : ''} en cours` : ''}`}
       className="game-tile presse"
       style={{ '--game-accent': accent, '--game-tint': fond } as CSSProperties}
     >
@@ -38,9 +50,14 @@ export function GameTile({ kind, art, name, hint, badge, enCours = 0, onClick }:
         <img src={`./art/${art}.webp`} alt="" />
         {badge && <span className="game-tile-badge" aria-hidden="true">{badge}</span>}
         {enCours > 0 && <span className="game-tile-encours" aria-hidden="true"><i />{enCours}</span>}
+        {pastilles.length > 0 && (
+          <span className="game-tile-joueurs" aria-hidden="true">
+            {pastilles.map((t) => <span key={t} className={t === 'Solo' ? 'solo' : undefined}>{t}</span>)}
+          </span>
+        )}
       </span>
-      <span className={`mt-2 block w-full truncate px-0.5 font-bold text-encre ${name.length > 15 ? 'text-[11.5px] leading-4 tracking-[-0.02em]' : 'text-legende'}`}>{name}</span>
-      <span className={`block w-full truncate px-0.5 pb-2.5 text-brume ${hint.length > 15 ? 'text-[11.5px] leading-[15px] tracking-[-0.02em]' : 'text-mini'}`}>{hint}</span>
+      <span className="game-tile-nom">{name}</span>
+      <span className="game-tile-aide">{hint}</span>
     </button>
   )
 }

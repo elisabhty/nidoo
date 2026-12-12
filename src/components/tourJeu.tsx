@@ -13,9 +13,9 @@ type Props = { p: Partie; me: string; members?: Member[]; busy: boolean; act: (a
 
 const RAYON_MAX = Math.max(...FORMES.flatMap((f) => f.pts.map(([x, y]) => Math.hypot(x, y))))
 const PAS_ANGLE = Math.PI / 4
-const nomDe = (members: Member[], id: string | undefined, me: string) => (id === PANDA ? 'Le panda' : id === me ? 'Toi' : (members.find((m) => m.id === id)?.display_name ?? 'Un proche'))
+const nomDe = (members: Member[], id: string | undefined, me: string) => (id === PANDA ? 'Mochi' : id === me ? 'Toi' : (members.find((m) => m.id === id)?.display_name ?? 'Un proche'))
 /** « de Mamie », « de toi », « du panda » */
-const deQui = (members: Member[], id: string | undefined, me: string) => (id === PANDA ? 'du panda' : id === me ? 'de toi' : `de ${nomDe(members, id, me)}`)
+const deQui = (members: Member[], id: string | undefined, me: string) => (id === PANDA ? 'de Mochi' : id === me ? 'de toi' : `de ${nomDe(members, id, me)}`)
 
 type Trace = { k: number; pts: { x: number; y: number }[]; dort?: boolean }
 
@@ -375,7 +375,7 @@ export function TourJeu({ p, me, members = [], busy, act }: Props) {
         {tourPanda && !tombe && (
           <div className="pointer-events-none mx-auto flex w-fit items-center gap-2 rounded-full bg-white/95 py-1 pl-1 pr-3 shadow-carte">
             <img src="./art/stickers/panda-motive.webp" alt="" className="h-8 w-8" />
-            <span className="text-note font-bold text-encre">{phase === 'vise' ? 'Le panda réfléchit…' : phase === 'chute' ? 'Le panda lâche sa pièce !' : 'Le panda a joué.'}</span>
+            <span className="text-note font-bold text-encre">{phase === 'vise' ? 'Mochi réfléchit…' : phase === 'chute' ? 'Mochi lâche sa pièce !' : 'Mochi a joué.'}</span>
           </div>
         )}
         {tombe && (
