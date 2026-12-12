@@ -4,6 +4,7 @@ import { Check } from 'lucide-react'
 import { useState } from 'react'
 import { success } from '../lib/haptic'
 import { encodeLook, randomLook } from '../lib/look'
+import { PERSOS } from '../lib/persos'
 import { useHome } from '../lib/store'
 import type { Member } from '../lib/types'
 import { ProfilePicker } from './pickers'
@@ -13,6 +14,13 @@ export type Petit = { m?: Member; name: string; avatar: string; color: string }
 
 /** Un petit qui arrive : une figurine d'enfant, prénom à donner. */
 export const nouveauPetit = (): Petit => ({ name: '', avatar: encodeLook({ ...randomLook(), a: 3, p: 1, h: 12, g: 0, b: 0, m: 0, l: 0 }), color: 'rose' })
+
+/** Un écolier qui arrive (depuis l'emploi du temps) : une figurine de fille ou de garçon, au hasard, pas un bébé. */
+export const nouvelEleve = (): Petit => {
+  const eleves = PERSOS.filter((p) => p.g === 'fille' || p.g === 'garcon')
+  const p = eleves[Math.floor(Math.random() * eleves.length)]
+  return { name: '', avatar: encodeLook({ ...randomLook(), k: PERSOS.indexOf(p) + 1, a: p.a, p: 0, q: 0, v: 0, m: 0, l: 0 }), color: 'rose' }
+}
 
 /** Le petit d'un membre déjà là : son personnage, à modifier. */
 export const petitDe = (m: Member): Petit => ({ m, name: m.display_name, avatar: m.avatar, color: m.color })

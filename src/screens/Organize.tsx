@@ -2273,7 +2273,8 @@ export default function Organize() {
                 ['liste', 'À venir'],
                 ['semaine', 'Semaine'],
                 ['mois', 'Mois'],
-                ...(avecEnfants ? [['cours', '🎒 Cours'] as const] : []),
+                // toujours là, même sans enfant : c'est par là qu'on en ajoute un et qu'on remplit son emploi du temps
+                ['cours', '🎒 Cours'],
               ] as const
             ).map(([k, label]) => (
               <button
@@ -2341,6 +2342,10 @@ export default function Organize() {
                 <Btn onClick={() => setAdding({})}>
                   <Plus size={18} strokeWidth={2.6} /> Ajouter un événement
                 </Btn>
+                {/* l'école aussi a sa place ici : l'emploi du temps des enfants */}
+                <button type="button" onClick={() => (select(), setVue('cours'), document.querySelector('.nidoo-screen-scroll')?.scrollTo({ top: 0 }))} className="presse mt-2 flex min-h-11 w-full items-center justify-center gap-1.5 text-sous font-bold text-teinte-fonce">
+                  <span aria-hidden="true">🎒</span> Ajouter un emploi du temps
+                </button>
               </div>
             </div>
           ) : (
