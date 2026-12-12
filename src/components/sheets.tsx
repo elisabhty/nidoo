@@ -1,5 +1,5 @@
 import { peutModifierEvenement } from '../lib/droits'
-import { AlignLeft, Bell, TriangleAlert, Cake, CalendarClock, CalendarDays, CalendarPlus, Camera, Check, Plus, ChevronDown, ChevronRight, Clock, Ellipsis, X, Frame, Images, ListChecks, MapPin, Mic, PenLine, Pencil, Phone, Repeat, Share, SlidersHorizontal, Sticker as StickerIcon, Timer, Trash2, Undo2, Users } from 'lucide-react'
+import { AlignLeft, Bell, Ticket, TriangleAlert, Cake, CalendarClock, CalendarDays, CalendarPlus, Camera, Check, Plus, ChevronDown, ChevronRight, Clock, Ellipsis, X, Frame, Images, ListChecks, MapPin, Mic, PenLine, Pencil, Phone, Repeat, Share, SlidersHorizontal, Sticker as StickerIcon, Timer, Trash2, Undo2, Users } from 'lucide-react'
 import { ChoixQui, Tetes } from './choixQui'
 import { assignes } from '../lib/ajoutTache'
 import { listeDeNoms } from '../lib/cours'
@@ -21,7 +21,8 @@ import { IconeEndroit } from './iconeEndroit'
 import { endroitNomme, lieuAffiche, lieuComplet, lieuPourItineraire } from '../lib/endroits'
 import { composerLieu, LIEU_VIDE, lieuCourt, lireLieu, type LieuSaisi } from '../lib/lieuEvenement'
 import { lienAppel, numeroAvecDrapeau } from '../lib/telephone'
-import type { EventKind, FamEvent, ListItem, Member, Repete, Sticker, ThoughtKind } from '../lib/types'
+import type { BilletALier, EventKind, FamEvent, ListItem, Member, Repete, Sticker, ThoughtKind } from '../lib/types'
+import { BilletsEvenement } from './billets'
 import { chargerImage, photoFinale, vignettesFiltres, type FiltreKey } from '../lib/filtres'
 import { MAX_STICKERS } from '../lib/stickers'
 import { CadreCanvas, CadreRow, FilterRow, nouveauSticker, StickerStage, StickerImg, StickerTray } from './stickers'
@@ -970,7 +971,9 @@ export function WhoList({ ids }: { ids: string[] }) {
 /** `titre0`, `qui0` : un événement déjà amorcé (« l'anniversaire de Léa », depuis l'agenda ou l'accueil). */
 /** `modele` : « Dupliquer » (Elisa, 3 déc.) : la fiche remplie comme lui, enregistrée comme un nouvel événement ;
  *  `prep0` : ses choses à préparer, reprises dans « À préparer ». */
-export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele, prep0 = [], titre0 = '', qui0 = [] }: { onClose: () => void; day?: Date; kind?: EventKind; event?: FamEvent; modele?: FamEvent; prep0?: string[]; titre0?: string; qui0?: string[] }) {
+export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele, prep0 = [], titre0 = '', qui0 = [], billet0 = null }: { onClose: () => void; day?: Date; kind?: EventKind; event?: FamEvent; modele?: FamEvent; prep0?: string[]; titre0?: string; qui0?: string[]; billet0?: BilletALier | null }) {
+  // le billet importé (une photo, un PDF) : gardé avec l'événement une fois créé
+  const [billet, setBillet] = useState<BilletALier | null>(billet0)
   const { state, run, api } = useHome()
   // ce qui remplit la fiche : l'événement qu'on modifie, ou celui qu'on duplique
   const base = event ?? modele
@@ -1151,6 +1154,10 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele,
       // les choses à préparer, liées au nouvel événement
       if (id && !event && peutPreparer && prep.length) {
         for (const t of prep) await run((a) => a.addItem(state.family.id, state.me.id, 'tache', t, null, id))
+      }
+      if (id && !event && billet) {
+        const b = billet
+        await run((a) => a.ajouterBillet(state.family.id, state.me.id, id, b).then(() => undefined))
       }
       if (id) {
         ecrireRappels(id, rappels)
@@ -1422,6 +1429,20 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele,
             </div>
             <p className="mt-2 px-0.5 text-note text-brume">Autant que tu veux. Sur ce téléphone, rien que pour toi.</p>
           </OptionEvt>
+          {!event && billet && (
+            <div className="flex min-h-[56px] items-center gap-3 py-1.5">
+              {billet.apercu ? (
+                <img src={billet.apercu} alt="" className="h-11 w-11 shrink-0 rounded-xl object-cover ring-1 ring-trait" />
+              ) : (
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-teinte-doux text-teinte-fonce"><Ticket size={20} aria-hidden="true" /></span>
+              )}
+              <span className="min-w-0 flex-1">
+                <span className="block text-corps">Billet joint</span>
+                <span className="block text-note text-brume">Gardé avec l’événement, pour le jour J</span>
+              </span>
+              <button type="button" onClick={() => (tap(), setBillet(null))} aria-label="Ne pas garder le billet" className="presse flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-doux text-brume"><X size={17} strokeWidth={2.6} /></button>
+            </div>
+          )}
           {!event && peutPreparer && (
             <OptionEvt icone={ListChecks} label="À préparer" valeur={prep.length ? `${prep.length} préparatif${prep.length > 1 ? 's' : ''}` : ''} ouvert={ouvert === 'prep'} onToggle={() => deplier('prep')}>
               {prep.length > 0 && (
@@ -1768,6 +1789,8 @@ export function EventDetailSheet({ event, at: choisie, onClose }: { event: FamEv
           </Info>
         )}
       </div>
+      {/* le billet, gardé avec l'événement, à montrer le jour J (Elisa, 12 déc.) */}
+      <BilletsEvenement eventId={ev.id} createur={ev.created_by} />
       {peutLier && <PreparationEvenement evenement={ev.id} taches={taches} />}
       {/* les trois actions dans une seule carte (avant : trois cartes) */}
       <div className="fiche-rendez-vous-actions groupe mt-3" style={{ gridTemplateColumns: `repeat(${actions.length}, minmax(0, 1fr))` }}>

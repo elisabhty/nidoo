@@ -1,0 +1,144 @@
+// Les billets d'un événement (Elisa, 12 déc. : « garder le billet dans l'événement ») : la photo, la capture ou le PDF
+// du billet, gardé avec l'événement. Le jour J, on ouvre la fiche, on touche le billet : il s'affiche en grand sur fond
+// blanc (le QR code se scanne mieux), ou le PDF s'ouvre. Tout le monde dans la maison les voit et peut en ajouter.
+import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
+import { FileText, Plus, Ticket, Trash2, X } from 'lucide-react'
+import { confirmer } from './ui'
+import { useHome } from '../lib/store'
+import { compressImage, errorText } from '../lib/util'
+import type { Billet, BilletALier } from '../lib/types'
+import { success, tap } from '../lib/haptic'
+
+/** Un fichier choisi devient un billet à envoyer : une photo réduite à 2000 px (le QR code reste net), un PDF tel quel. */
+export async function billetDuFichier(f: File): Promise<BilletALier> {
+  const nom = (f.name || 'Billet').replace(/\.[a-z0-9]+$/i, '').slice(0, 120)
+  if (f.type === 'application/pdf' || /\.pdf$/i.test(f.name)) {
+    if (f.size > 8_000_000) throw new Error('Ce PDF est trop lourd (8 Mo au plus).')
+    return { blob: f, type: 'application/pdf', nom, apercu: null }
+  }
+  const blob = await compressImage(f, 2000, 0.88)
+  return { blob, type: 'image/jpeg', nom, apercu: URL.createObjectURL(blob) }
+}
+
+/** Le billet en grand, sur fond blanc, pour le montrer à l'entrée. */
+function VoirBillet({ billet, onClose, onRetirer }: { billet: Billet; onClose: () => void; onRetirer?: () => void }) {
+  useEffect(() => {
+    const k = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
+    window.addEventListener('keydown', k)
+    return () => window.removeEventListener('keydown', k)
+  }, [onClose])
+  return createPortal(
+    <div role="dialog" aria-modal="true" aria-label="Billet" className="anim-fondu fixed inset-0 z-[80] flex flex-col bg-white" style={{ paddingTop: 'var(--sat)', paddingBottom: 'var(--sab)' }}>
+      <div className="flex items-center justify-between px-4 py-2">
+        <button type="button" onClick={() => (tap(), onClose())} className="presse flex h-11 w-11 items-center justify-center rounded-full bg-doux" aria-label="Fermer"><X size={22} /></button>
+        <p className="min-w-0 flex-1 truncate px-3 text-center text-sous font-semibold text-brume">Monte la luminosité</p>
+        {onRetirer ? (
+          <button type="button" onClick={() => (tap(), onRetirer())} className="presse flex h-11 w-11 items-center justify-center rounded-full bg-doux text-rouge" aria-label="Retirer ce billet"><Trash2 size={20} /></button>
+        ) : <span className="w-11" />}
+      </div>
+      <div className="flex min-h-0 flex-1 items-center justify-center overflow-auto p-3">
+        {billet.url ? <img src={billet.url} alt={billet.nom || 'Billet'} className="max-h-full max-w-full object-contain" /> : <p className="text-brume">Ce billet ne se charge pas.</p>}
+      </div>
+    </div>,
+    document.body,
+  )
+}
+
+/** Dans la fiche de l'événement : ses billets, et « Ajouter un billet ». */
+export function BilletsEvenement({ eventId, createur }: { eventId: string; createur: string | null }) {
+  const { state, api, toast } = useHome()
+  const [liste, setListe] = useState<Billet[] | null>(null)
+  const [vu, setVu] = useState<Billet | null>(null)
+  const [envoi, setEnvoi] = useState(false)
+  const champ = useRef<HTMLInputElement>(null)
+  const vivant = useRef(true)
+  useEffect(() => { vivant.current = true; return () => { vivant.current = false } }, [])
+  useEffect(() => {
+    void api.billets(state.family.id, eventId).then((l) => vivant.current && setListe(l), () => vivant.current && setListe([]))
+  }, [api, state.family.id, eventId])
+
+  const ajouter = async (f: File | undefined) => {
+    if (!f) return
+    setEnvoi(true)
+    try {
+      const b = await api.ajouterBillet(state.family.id, state.me.id, eventId, await billetDuFichier(f))
+      if (!vivant.current) return
+      setListe((l) => [...(l ?? []), b])
+      success()
+      toast('Billet gardé avec l’événement')
+    } catch (e) {
+      toast(errorText(e), 'err')
+    } finally {
+      if (vivant.current) setEnvoi(false)
+    }
+  }
+  const ouvrir = (b: Billet) => {
+    tap()
+    if (b.type === 'application/pdf') {
+      if (b.url) window.open(b.url, '_blank', 'noopener')
+      else toast('Ce billet ne se charge pas', 'err')
+    } else setVu(b)
+  }
+  const peutRetirer = (b: Billet) => b.ajoute_par === state.me.id || createur === state.me.id
+  const retirer = async (b: Billet) => {
+    const ok = await confirmer({ title: 'Retirer ce billet ?', message: 'Il ne sera plus gardé avec l’événement, pour personne.', confirm: 'Retirer', destructive: true })
+    if (!ok) return
+    try {
+      await api.retirerBillet(state.family.id, b)
+      setVu(null)
+      setListe((l) => (l ?? []).filter((x) => x.id !== b.id))
+    } catch (e) {
+      toast(errorText(e), 'err')
+    }
+  }
+
+  if (!liste) return null
+  const fichier = <input ref={champ} type="file" accept="image/*,application/pdf" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; void ajouter(f) }} />
+  // pas encore de billet : une ligne discrète, pas une carte vide sur chaque anniversaire
+  if (!liste.length)
+    return (
+      <>
+        <button type="button" disabled={envoi} onClick={() => (tap(), champ.current?.click())} className="presse groupe mt-3 flex min-h-[52px] w-full items-center gap-3 px-3.5 text-left disabled:opacity-60">
+          <Ticket size={20} className="shrink-0 text-teinte-fonce" aria-hidden="true" />
+          <span className="min-w-0 flex-1 text-corps">{envoi ? 'Envoi du billet…' : 'Ajouter un billet'}</span>
+          <Plus size={19} className="shrink-0 text-teinte-fonce" aria-hidden="true" />
+        </button>
+        {fichier}
+      </>
+    )
+  return (
+    <section className="groupe mt-3 p-3.5" aria-label="Billets">
+      <div className="flex items-center gap-2">
+        <Ticket size={20} className="shrink-0 text-teinte-fonce" aria-hidden="true" />
+        <h3 className="min-w-0 flex-1 font-rond text-titre3 leading-tight">{liste.length > 1 ? `Billets · ${liste.length}` : 'Billet'}</h3>
+      </div>
+      <div className="mt-2 flex gap-2.5 overflow-x-auto no-bar pr-1 pt-1">
+        {liste.map((b) => (
+          <div key={b.id} className="relative shrink-0">
+          <button type="button" onClick={() => ouvrir(b)} className="presse relative flex h-[92px] w-[92px] flex-col items-center justify-center gap-1 overflow-hidden rounded-2xl bg-doux ring-1 ring-trait" aria-label={`Ouvrir ${b.type === 'application/pdf' ? 'le PDF' : 'le billet'}${b.nom ? ` ${b.nom}` : ''}`}>
+            {b.type !== 'application/pdf' && b.url ? (
+              <img src={b.url} alt="" className="h-full w-full object-cover" />
+            ) : (
+              <>
+                <FileText size={26} className="text-teinte-fonce" aria-hidden="true" />
+                <span className="line-clamp-2 px-1.5 text-center text-[11px] font-semibold leading-tight">{b.nom || 'PDF'}</span>
+              </>
+            )}
+          </button>
+          {/* un PDF s'ouvre ailleurs : on le retire d'ici */}
+          {b.type === 'application/pdf' && peutRetirer(b) && (
+            <button type="button" onClick={() => (tap(), void retirer(b))} aria-label={`Retirer ${b.nom || 'ce PDF'}`} className="presse absolute -right-1 -top-1 flex h-7 w-7 items-center justify-center rounded-full bg-carte text-brume shadow-carte"><X size={15} strokeWidth={2.6} /></button>
+          )}
+          </div>
+        ))}
+        <button type="button" disabled={envoi} onClick={() => (tap(), champ.current?.click())} className="presse flex h-[92px] w-[92px] shrink-0 flex-col items-center justify-center gap-1 rounded-2xl border-2 border-dashed border-teinte/35 text-note font-bold text-teinte-fonce disabled:opacity-60">
+          <Plus size={22} aria-hidden="true" />
+          {envoi ? 'Envoi…' : 'Ajouter'}
+        </button>
+      </div>
+      {fichier}
+      {vu && <VoirBillet billet={vu} onClose={() => setVu(null)} onRetirer={peutRetirer(vu) ? () => void retirer(vu) : undefined} />}
+    </section>
+  )
+}

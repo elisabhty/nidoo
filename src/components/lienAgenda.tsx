@@ -13,7 +13,8 @@ import { lienEnvie } from '../lib/envies'
 import { lienDans, type DocumentALire, type EvenementLu } from '../lib/lienImport'
 import { preparerDocument, SOUCIS_DOCUMENT } from '../lib/documentALire'
 import { SourcesDocument } from './sourcesDocument'
-import type { EventKind, FamEvent } from '../lib/types'
+import type { BilletALier, EventKind, FamEvent } from '../lib/types'
+import { billetDuFichier } from './billets'
 import { tap } from '../lib/haptic'
 
 /** La barre « Colle un lien… » : un champ à toucher, et ce qu'elle fera (« Ranger », « Planifier », « Importer »). */
@@ -87,12 +88,15 @@ const LIT: Record<Quoi, string> = {
  * code. Nidoo le lit, puis la fiche « Nouvel événement » s'ouvre déjà remplie. Rien d'un événement : on le dit, et on
  * peut le créer quand même.
  */
-export function EvenementDepuisLienSheet({ onClose, onLu }: { onClose: () => void; onLu: (modele: FamEvent) => void }) {
+export function EvenementDepuisLienSheet({ onClose, onLu }: { onClose: () => void; onLu: (modele: FamEvent, billet: BilletALier | null) => void }) {
   const { state, api, toast } = useHome()
   const [url, setUrl] = useState('')
   const [lecture, setLecture] = useState<Lecture>({ e: 'rien' })
   const [lu, setLu] = useState<EvenementLu | null>(null)
   const [apercu, setApercu] = useState<{ image: string | null; nom: string } | null>(null)
+  // la photo ou le PDF donné : il suivra l'événement, comme billet à montrer le jour J
+  const billet = useRef<BilletALier | null>(null)
+  const fromFichier = useRef(false)
   const vivant = useRef(true)
   const tour = useRef(0)
   useEffect(() => { vivant.current = true; return () => { vivant.current = false } }, [])
@@ -101,7 +105,7 @@ export function EvenementDepuisLienSheet({ onClose, onLu }: { onClose: () => voi
     if (n !== tour.current || !vivant.current) return
     setLu(r)
     if (r.genre === 'rien' && !r.date) return setLecture({ e: 'vide' })
-    onLu(evenementDepuisLien(r, state.family.id))
+    onLu(evenementDepuisLien(r, state.family.id), billet.current)
   }
   const rate = (n: number, e: unknown, quoi: Quoi) => {
     if (n !== tour.current || !vivant.current) return
@@ -112,6 +116,8 @@ export function EvenementDepuisLienSheet({ onClose, onLu }: { onClose: () => voi
     const n = ++tour.current
     setUrl(l)
     setApercu(null)
+    if (!fromFichier.current) billet.current = null
+    fromFichier.current = false
     setLecture({ e: 'lecture', quoi: 'lien' })
     try {
       fini(n, await api.lireEvenement(l))
@@ -135,6 +141,7 @@ export function EvenementDepuisLienSheet({ onClose, onLu }: { onClose: () => voi
     if (l && (t.length < 300 || !/\s/.test(t))) return void lireLien(l)
     if (t.length >= 8) {
       setApercu(null)
+      billet.current = null
       return void lireDocument({ texte: t }, 'texte')
     }
     setLecture({ e: 'souci', texte: SOUCIS.lien })
@@ -143,9 +150,11 @@ export function EvenementDepuisLienSheet({ onClose, onLu }: { onClose: () => voi
     const n = ++tour.current
     setLecture({ e: 'lecture', quoi: /pdf/i.test(f.type) ? 'pdf' : 'photo' })
     try {
-      const d = await preparerDocument(f)
+      const [d, b] = await Promise.all([preparerDocument(f), billetDuFichier(f).catch(() => null)])
       if (n !== tour.current || !vivant.current) return
       setApercu({ image: d.apercu, nom: d.nom })
+      billet.current = b
+      fromFichier.current = true
       // un QR code qui mène à une page (l'affiche d'un concert) : la page en dit plus que la photo
       const l = d.qr ? lienEnvie(d.qr) : ''
       if (l && /^https?:\/\//i.test(d.qr ?? '')) return void lireLien(l)
@@ -156,6 +165,7 @@ export function EvenementDepuisLienSheet({ onClose, onLu }: { onClose: () => voi
   }
   const qr = (t: string) => {
     const l = /^https?:\/\//i.test(t.trim()) ? lienEnvie(t.trim()) : ''
+    billet.current = null
     if (l) return void lireLien(l)
     setApercu(null)
     void lireDocument({ texte: t }, 'texte')
@@ -169,7 +179,7 @@ export function EvenementDepuisLienSheet({ onClose, onLu }: { onClose: () => voi
       toast('Colle dans le champ', 'info')
     }
   }
-  const aLaMain = () => onLu(lu ? evenementDepuisLien(lu, state.family.id) : evenementDepuisLien({ genre: 'sortie', titre: '', date: '', heure: '', date_fin: '', heure_fin: '', lieu: '', note: '', image: null, lien: lienEnvie(url.trim()) ?? '', site: '' }, state.family.id))
+  const aLaMain = () => onLu(lu ? evenementDepuisLien(lu, state.family.id) : evenementDepuisLien({ genre: 'sortie', titre: '', date: '', heure: '', date_fin: '', heure_fin: '', lieu: '', note: '', image: null, lien: lienEnvie(url.trim()) ?? '', site: '' }, state.family.id), billet.current)
   const lit = lecture.e === 'lecture'
 
   return createPortal(

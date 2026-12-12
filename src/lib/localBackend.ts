@@ -17,7 +17,7 @@ import { etoilesDe, parisToday } from './avent'
 import { ENDROITS_MAX, nomPris, nomPropre, RAYON } from './endroits'
 import { numeroPropre } from './telephone'
 import { enCours } from './positions'
-import type { AdventDoor, AppFlag, Backend, Drawing, Ecrit, Endroit, Game, Family, FamilyState, Folder, FolderItem, JoinRequest, LiveEvent, Member, Moment, MyRequest, Position, RecetteAjoutee, ReglagesNotifications, Sticker, ThoughtKind } from './types'
+import type { AdventDoor, AppFlag, Backend, Billet, Drawing, Ecrit, Endroit, Game, Family, FamilyState, Folder, FolderItem, JoinRequest, LiveEvent, Member, Moment, MyRequest, Position, RecetteAjoutee, ReglagesNotifications, Sticker, ThoughtKind } from './types'
 import { blobToDataUrl, compressImage, daysAgoKey, todayKey, uid } from './util'
 import { challenge, nextReward, WEEKLY, weekIndex, weekKey, weekStart, type WeeklyCounts, type WeeklyKey } from './weekly'
 
@@ -393,6 +393,8 @@ function read(): Db {
   return { userId: uid(), families: {} }
 }
 
+/** les billets de la démo (en mémoire, le temps de la visite) */
+const billetsDemo: Billet[] = []
 export function createLocalBackend(): Backend {
   let db = read()
   const listeners = new Set<() => void>()
@@ -1869,6 +1871,19 @@ export function createLocalBackend(): Backend {
       f.events.push({ id, family_id: fid, created_by: memberId, ...e, members: f.members.filter((m) => e.members?.includes(m.id)).map((m) => m.id) })
       save()
       return id
+    },
+    // la démo : les billets restent en mémoire, le temps de la visite
+    async billets(_fid, eventId) {
+      return billetsDemo.filter((b) => b.event_id === eventId)
+    },
+    async ajouterBillet(_fid, memberId, eventId, f) {
+      const b: Billet = { id: uid(), event_id: eventId, chemin: `${eventId}/${uid()}`, type: f.type, nom: f.nom, ajoute_par: memberId, created_at: new Date().toISOString(), url: URL.createObjectURL(f.blob) }
+      billetsDemo.push(b)
+      return b
+    },
+    async retirerBillet(_fid, b) {
+      const i = billetsDemo.findIndex((x) => x.id === b.id)
+      if (i >= 0) billetsDemo.splice(i, 1)
     },
     async updateEvent(id, patch) {
       for (const f of Object.values(db.families)) {

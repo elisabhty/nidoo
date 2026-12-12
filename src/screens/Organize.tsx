@@ -28,7 +28,7 @@ import { creerTimersListe } from '../lib/timersListe'
 import { annulerApresValidation, assignes, correspondAjout, doublonTache, versAssignes, effacerAnnulationTache, tachePourMoi, verrouillerTaches, type AnnulationTache } from '../lib/ajoutTache'
 import { useDemandeOrganiser, type DemandeOrganiser } from '../lib/demandes'
 import { titreCalendrier } from '../lib/calendrier'
-import type { Backend, EventKind, FamEvent, ListItem, ListKind, Member } from '../lib/types'
+import type { Backend, BilletALier, EventKind, FamEvent, ListItem, ListKind, Member } from '../lib/types'
 import { anniversaireDe, groupesAnniversaires } from '../lib/naissance'
 import { categorieDe } from '../lib/categories'
 import { decalerMois, grilleDuMois, isoDe, isoJour, moisDe } from '../lib/moisGrille'
@@ -2178,7 +2178,7 @@ export default function Organize() {
   const avecEnfants = enfantsDe(state.members).length > 0
   const [adding, setAdding] = useState<{ day?: Date; kind?: EventKind; pour?: Member } | null>(null)
   const [lienAgenda, setLienAgenda] = useState(false)
-  const [modeleLien, setModeleLien] = useState<FamEvent | null>(null)
+  const [modeleLien, setModeleLien] = useState<{ m: FamEvent; billet: BilletALier | null } | null>(null)
   const [open, setOpen] = useState<Ouvert | null>(null)
   const [raccourciTaches, setRaccourciTaches] = useState<DemandeOrganiser>()
   const [raccourciCourses, setRaccourciCourses] = useState<DemandeOrganiser>()
@@ -2302,8 +2302,8 @@ export default function Organize() {
             <BarreLien icone={Paperclip} texte="Un billet : lien, photo, PDF, QR code" action="Planifier" onClick={() => setLienAgenda(true)} />
           </div>
         )}
-        {lienAgenda && <EvenementDepuisLienSheet onClose={() => setLienAgenda(false)} onLu={(m) => (setLienAgenda(false), setModeleLien(m))} />}
-        {modeleLien && <EventSheet modele={modeleLien} kind={modeleLien.kind} onClose={() => setModeleLien(null)} />}
+        {lienAgenda && <EvenementDepuisLienSheet onClose={() => setLienAgenda(false)} onLu={(m, billet) => (setLienAgenda(false), setModeleLien({ m, billet }))} />}
+        {modeleLien && <EventSheet modele={modeleLien.m} kind={modeleLien.m.kind} billet0={modeleLien.billet} onClose={() => setModeleLien(null)} />}
 
         {seg === 'agenda' && vue === 'cours' ? (
           <VueCours enfant0={enfantCours} onEnfant={setEnfantCours} onAjouter={(id, mode) => setAjoutCours({ enfant: id, mode })} />

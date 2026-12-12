@@ -247,6 +247,10 @@ export type FamEvent = {
   repete?: Repete | null
 }
 export type Repete = 'jour' | 'semaine' | '2semaines' | 'mois' | 'annee'
+/** Un billet gardé avec un événement (photo, capture ou PDF), à montrer à l'entrée le jour J. */
+export type Billet = { id: string; event_id: string; chemin: string; type: string; nom: string; ajoute_par: string | null; created_at: string; url: string | null }
+/** Un billet pas encore envoyé : le fichier (une photo déjà réduite, ou le PDF), son type et son nom. */
+export type BilletALier = { blob: Blob; type: string; nom: string; apercu: string | null }
 
 export type ListItem = {
   id: string
@@ -565,6 +569,10 @@ export interface Backend {
   /** rend l'identifiant du nouvel événement (pour y lier un rappel, une liste de préparation) */
   addEvent(familyId: string, memberId: string, e: NewEvent): Promise<string | void>
   updateEvent(id: string, patch: Partial<NewEvent>): Promise<void>
+  /** Les billets d'un événement, avec leur adresse (signée) pour les ouvrir. */
+  billets(familyId: string, eventId: string): Promise<Billet[]>
+  ajouterBillet(familyId: string, memberId: string, eventId: string, f: BilletALier): Promise<Billet>
+  retirerBillet(familyId: string, b: Billet): Promise<void>
   deleteEvent(id: string): Promise<void>
   /** acces : qui voit la tâche (rien : toute la maison). */
   addItem(familyId: string, memberId: string, kind: ListKind, title: string, assignedTo?: string | readonly string[] | null, eventId?: string | null, acces?: Acces): Promise<void>

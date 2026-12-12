@@ -7,7 +7,7 @@ import { compterRecoltes } from './potager'
 import { jourParis, type AnneeState, type MotLigne, type MotMoi, type Secret } from './parties'
 import { ENDROITS_MAX, nomPris, nomPropre, RAYON } from './endroits'
 import { numeroPropre } from './telephone'
-import type { AdventDoor, AppFlag, Answer, Backend, Game, Partie, HouseCare, Pet, Plot, Circle, Drawing, DrawingData, Endroit, FamEvent, Family, FamilyState, Folder, JoinRequest, LiveEvent, LiveInvite, MyRequest, FolderItem, FolderMember, ListItem, Member, Moment, PhotoLue, PollVote, RecetteAjoutee, RecetteEcrite, Position, Reaction, StarEntry, Thought, Ecrit } from './types'
+import type { AdventDoor, AppFlag, Answer, Backend, Billet, Game, Partie, HouseCare, Pet, Plot, Circle, Drawing, DrawingData, Endroit, FamEvent, Family, FamilyState, Folder, JoinRequest, LiveEvent, LiveInvite, MyRequest, FolderItem, FolderMember, ListItem, Member, Moment, PhotoLue, PollVote, RecetteAjoutee, RecetteEcrite, Position, Reaction, StarEntry, Thought, Ecrit } from './types'
 import { compressImage, daysAgoKey, todayKey, uid } from './util'
 import { createSignedUrlCache } from './signedUrls'
 import { ancienGenre } from './categories'
@@ -1354,6 +1354,33 @@ export function createSupabaseBackend(): Backend {
       if (refusCategorie(r.error)) r = await sb.from('events').insert({ ...ligne, kind: ancienGenre(ligne.kind) }).select('id').single()
       check(r)
       return (r.data as { id: string } | null)?.id
+    },
+    // ───── Les billets d'un événement (compartiment « billets ») ─────
+    async billets(fid, eventId) {
+      const { data, error } = await sb.from('evenement_billets').select('*').eq('family_id', fid).eq('event_id', eventId).order('created_at')
+      if (error) throw new Error(error.message)
+      const liste = (data ?? []) as Omit<Billet, 'url'>[]
+      const liens = await signedUrls('billets', liste.map((b) => b.chemin)).catch(() => new Map<string, string>())
+      return liste.map((b) => ({ ...b, url: liens.get(b.chemin) ?? null }))
+    },
+    async ajouterBillet(fid, memberId, eventId, f) {
+      const ext = f.type === 'application/pdf' ? 'pdf' : f.type === 'image/png' ? 'png' : f.type === 'image/webp' ? 'webp' : 'jpg'
+      const chemin = `${fid}/${eventId}/${crypto.randomUUID()}.${ext}`
+      const up = await sb.storage.from('billets').upload(chemin, f.blob, { contentType: f.type })
+      if (up.error) throw new Error(up.error.message)
+      const { data, error } = await sb.from('evenement_billets').insert({ family_id: fid, event_id: eventId, chemin, type: f.type, nom: f.nom.slice(0, 120), ajoute_par: memberId }).select('*').single()
+      if (error) {
+        await sb.storage.from('billets').remove([chemin]).catch(() => undefined)
+        throw new Error(error.message)
+      }
+      const liens = await signedUrls('billets', [chemin]).catch(() => new Map<string, string>())
+      return { ...(data as Omit<Billet, 'url'>), url: liens.get(chemin) ?? null }
+    },
+    async retirerBillet(fid, b) {
+      // le fichier d'abord : la règle du compartiment regarde encore la ligne (le créateur de l'événement peut retirer)
+      await sb.storage.from('billets').remove([b.chemin])
+      const { error } = await sb.from('evenement_billets').delete().eq('family_id', fid).eq('id', b.id)
+      if (error) throw new Error(error.message)
     },
     async updateEvent(id, patch) {
       const envoyer = (p: typeof patch) =>
