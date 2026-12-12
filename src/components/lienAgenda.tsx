@@ -185,7 +185,7 @@ export function EvenementDepuisLienSheet({ onClose, onLu }: { onClose: () => voi
   return createPortal(
     <Sheet title="Importer un événement" onClose={onClose}>
       <form className="space-y-4 px-4 pb-5" onSubmit={(e) => (e.preventDefault(), lire(url))}>
-        <p className="text-sous text-brume">Un billet, un concert, une réservation : donne-moi le lien, une photo, le PDF ou le QR code, je remplis l’événement.</p>
+        <p className="text-sous text-brume">Un billet, un concert, une réservation : colle le lien ou le texte du mail de confirmation, ou donne-moi une photo, le PDF ou le QR code. Je remplis l’événement.</p>
         <div className="flex gap-2">
           <label htmlFor="evt-lien" className="sr-only">Lien ou texte</label>
           <input
@@ -193,7 +193,7 @@ export function EvenementDepuisLienSheet({ onClose, onLu }: { onClose: () => voi
             className="champ min-w-0 flex-1"
             autoComplete="off"
             autoCapitalize="none"
-            placeholder="Un lien ou un e-mail"
+            placeholder="Un lien, ou le texte du mail"
             value={url}
             disabled={lit}
             onChange={(e) => setUrl(e.target.value)}
