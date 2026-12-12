@@ -128,7 +128,8 @@
 .emmenagement .vallee-ballon { display:none }
 .vallee-personnage { left:17%; width:34%; bottom:4%; filter:drop-shadow(0 5px 4px #65331533) }
 .vallee-animal { width:25%; left:47%; bottom:4%; filter:drop-shadow(0 4px 3px #65331545) }
-.emmenagement .entree-actions { padding:14px 20px calc(var(--bas) + max(10px,6.6cqh - var(--bas))); overflow-wrap:anywhere }
+/* le bouton tout en bas, juste au-dessus de la barre de Safari ou du trait d'accueil, sans vide dessous (Elisa, 12 déc.) */
+.emmenagement .entree-actions { padding:14px 20px max(14px,calc(var(--bas) + 4px)); overflow-wrap:anywhere }
 .emmenagement h1 { font-size:clamp(29px,9.7cqw,40px); line-height:1.1 }
 .emmenagement em { font-style:normal; color:#7832ce; font-size:1.18em; text-wrap:balance }
 .emmenagement p { margin:10px auto 26px; color:#573768 }
@@ -147,7 +148,7 @@
   .decouverte-scene p { margin-top:5px; font-size:15px }
   .decouverte-choix { margin:2px auto 14px }
   .decouverte-choix button { width:46px; height:46px }
-  .emmenagement .entree-actions { padding-block:6px calc(var(--bas) + 16px) }
+  .emmenagement .entree-actions { padding-block:6px max(12px,calc(var(--bas) + 4px)) }
 }
 @container entree (height < 480px) {
   .cinema-logo { width:84px; top:calc(var(--haut) + 16px) }
