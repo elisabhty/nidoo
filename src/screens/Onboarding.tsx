@@ -1,7 +1,7 @@
 import { useFeuilletage } from './useFeuilletage'
 import { useChampAccueil } from '../lib/useChampAccueil'
 import { ageProfil, groupeAge } from '../lib/ageProfil'
-import { AnniversaireJardin, MochiDit, ProfilJardin, profilInitial } from './ProfilJardin'
+import { AnniversaireJardin, GenreJardin, MochiDit, ProfilJardin, profilInitial } from './ProfilJardin'
 import { Jardin, PremiersPas } from './IntroFamille'
 import { IntroFamille, IntroVideo, MaisonPrete } from './Bienvenue'
 import './onboardingPremium.css'
@@ -11,8 +11,8 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNod
 import { LettresCode, useCopie } from '../components/copie'
 import House from '../components/House'
 import { PetFigure } from '../components/pet'
-import { CARACTERES, SPECIES, THOUGHTS } from '../lib/data'
-import { activerSons, jouer, precharger, sonCompagnon, sonGeste, sonsActives } from '../lib/sons'
+import { CARACTERES, SPECIES } from '../lib/data'
+import { activerSons, jouer, precharger, sonCompagnon, sonsActives } from '../lib/sons'
 import { Avatar, Sheet } from '../components/ui'
 import { Character } from '../components/Character'
 import { coeurs, confettis, petille } from '../lib/fete'
@@ -42,7 +42,7 @@ type Step = 'construction' | 'revele' | 'premiersPas' | 'bonjour' | 'moments' | 
 
 const NAME_MAX = 32
 const TITRES: Partial<Record<Step, string>> = {
-  code: 'Invitation', prenom: 'Ton profil', anniv: 'Ton anniversaire', figurine: 'Ton personnage',
+  code: 'Invitation', prenom: 'Ton profil', qui: 'Toi', anniv: 'Ton anniversaire', figurine: 'Ton personnage',
   compagnon: 'Votre compagnon', maison: 'Votre maison', connexion: 'Récapitulatif',
 }
 
@@ -122,8 +122,6 @@ const SOUVENIRS: Souvenir[] = [
 // comme un paquet qu'on feuillette. Sur chaque carte : qui a posté et quand, la légende, les réactions des proches,
 // et un commentaire qui arrive en bulle.
 function MomentsRelies() {
-  const centre = useRef<HTMLButtonElement>(null)
-  const [geste, essayer] = useState<(typeof THOUGHTS)[number]>()
   const n = SOUVENIRS.length
   const [index, afficher] = useState(0)
   const [bouge, setBouge] = useState(false)
@@ -136,14 +134,13 @@ function MomentsRelies() {
   const feuilleter = (pas: number) => {
     tap()
     choisir(true)
-    essayer(undefined)
     setBouge(pas > 0)
     afficher(i => (i + pas + n) % n)
   }
   const { geste: balayage, clavier, clic } = useFeuilletage(feuilleter)
   return (
     <main className="pm-moments">
-      <button type="button" ref={centre} className="pm-paquet" {...balayage} onKeyDown={clavier} onClick={clic}
+      <button type="button" className="pm-paquet" {...balayage} onKeyDown={clavier} onClick={clic}
         aria-label={`${SOUVENIRS[index].statut}, partagé par ${SOUVENIRS[index].qui} · Voir le moment suivant`}>
         {SOUVENIRS.map((m, i) => {
           const pos = (i - index + n) % n
@@ -166,7 +163,6 @@ function MomentsRelies() {
                   <span className="pm-carte-emojis">{m.envols.slice(0, 3).join(' ')}<b>+{m.reactions.length + 4}</b></span>
                 </span>
               </span>
-              {pos === 0 && geste && <img key={geste.key} src={`./art/geste-${geste.key}.webp`} alt="" className="pm-geste-photo"/>}
               <span className="pm-carte-mot">
                 <img src={PORTRAITS[de]} alt="" draggable={false}/>
                 <span><b>{de}</b>{texte}</span>
@@ -179,21 +175,7 @@ function MomentsRelies() {
         {SOUVENIRS.map((m, i) => <i key={m.photo} className={i === index ? 'actif' : ''}/>)}
       </span>
       <h1 className="pm-titre mx-auto outline-hidden">Un petit geste,<br/><span className="pm-mot">un grand sourire.</span></h1>
-      <p className="pm-aide pm-moments-texte">Feuillette les photos du fil familial et essaie une réaction.</p>
-      <div className="pm-gestes" role="group" aria-label="Essayer une réaction">
-        {THOUGHTS.map(t => <button key={t.key} type="button" aria-label={t.label} aria-pressed={t.key === geste?.key}
-          onClick={() => {
-            tap()
-            choisir(true)
-            essayer(t)
-            jouer(sonGeste(t.key), .6)
-            if (t.key === 'courage') petille(centre.current)
-            else coeurs(centre.current, 6)
-          }}>
-          <img src={`./art/geste-${t.key}.webp`} alt="" draggable={false}/>
-        </button>)}
-      </div>
-      <p className="pm-legende" role="status">{geste ? geste.label : 'Aperçu privé'}</p>
+      <p className="pm-aide pm-moments-texte">Photos, réactions et petits mots : toute la famille suit le fil, où qu’elle soit.</p>
     </main>
   )
 }
@@ -540,6 +522,9 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
   // ton personnage à partir d'une photo : la photo (réduite) le temps de la lecture, puis ce que Panda en dit
   const [lecture, setLecture] = useState<{ etat: 'lit' | 'ok' | 'erreur'; photo?: string; msg?: string } | null>(null)
   const [galerieOuverte, setGalerieOuverte] = useState(false)
+  // le personnage ne se montre qu'une fois créé d'après une photo, ou choisi (Elisa, 12 déc. : « il faut pas que le
+  // personnage apparaisse avant, alors qu'il ne ressemble pas du tout »)
+  const [persoPret, setPersoPret] = useState(false)
   const champPhoto = useRef<HTMLInputElement>(null)
   const lirePhoto = async (f: File | undefined) => {
     if (!f || lecture?.etat === 'lit') return
@@ -556,7 +541,9 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
       const fig = proposition(nouvelle)
       if (fig) setAvatar((v) => encodeLook({ ...lookOf(v), k: fig.k, a: fig.a, q: fig.q, x: fig.x, p: 0 }))
       setLecture({ etat: 'ok' })
+      setPersoPret(true)
       success()
+      confettis()
     } catch (e) {
       warn()
       setLecture({ etat: 'erreur', msg: raisonPhoto(photo ? e : new Error('photo')) })
@@ -612,6 +599,8 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
     // Les souvenirs ne servent que sur le parcours de création.
     for (const m of SOUVENIRS) new Image().src = m.photo
     if (jardin) for (const portrait of Object.values(PORTRAITS)) new Image().src = portrait
+    // Mochi qui parle, et Mochi qui demande une photo
+    if (jardin) for (const m of ['mochi-tete', 'mochi-photo']) new Image().src = `./art/${m}.webp`
   }, [])
   // …et les figurines qui ressemblent le plus à ce qu'on vient de dire
   useEffect(() => {
@@ -642,7 +631,7 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
   const flow = useMemo<Step[]>(() => {
     if (onCancel) return rejoint ? ['choix', 'code', 'perso'] : ['choix', 'perso', 'compagnon', 'maison']
     if (jardin) {
-      const commun: Step[] = ['prenom', 'anniv', 'figurine']
+      const commun: Step[] = ['prenom', 'qui', 'anniv', 'figurine']
       return rejoint ? ['bonjour', 'code', ...commun, 'connexion'] : ['bonjour', 'moments', ...commun, 'compagnon', 'maison', 'connexion']
     }
     // créer sa maison : d'abord ce qu'on y vit (le mur des moments), avant de se présenter ; le compagnon à élever
@@ -844,8 +833,10 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
       case 'prenom':
         return { label: 'Continuer', ok: !!prenom, go: suivant }
       case 'qui':
-        return { label: 'Continuer', ok: pres.genre === 'femme' || pres.genre === 'homme', go: suivant }
+        return { label: 'Continuer', ok: jardin ? !!pres.genre : pres.genre === 'femme' || pres.genre === 'homme', go: suivant }
       case 'figurine':
+        // pas encore de personnage : le bouton du bas ouvre les photos
+        if (jardin && !persoPret) return { label: lecture?.etat === 'lit' ? 'Mochi crée ton personnage…' : 'Choisir une photo', ok: lecture?.etat !== 'lit', go: () => champPhoto.current?.click() }
         return { label: 'Continuer', ok: lecture?.etat !== 'lit', go: suivant }
       case 'anniv':
         if (jardin) return { label: 'Continuer', ok: age !== null, go: suivant }
@@ -968,7 +959,14 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
             </form>
           )}
 
-          {step === 'qui' && (
+          {jardin && step === 'qui' && <GenreJardin genre={pres.genre} choisir={(genre) => {
+            select()
+            if (pres.genre === genre) return
+            setPres({ ...pres, genre })
+            setLecture(null)
+            setPersoPret(false)
+          }}/>}
+          {!jardin && step === 'qui' && (
             <div className="flex flex-1 flex-col">
               <div className="mt-4"><Titre avant="Tu " mot="es" /></div>
               <p className="ob-sous mt-2 text-center">Choisis simplement ton profil pour continuer.</p>
@@ -1055,8 +1053,27 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
             )
           })()}
 
+          {step === 'figurine' && jardin && !persoPret && (
+            // d'abord Mochi et une photo ; le personnage n'apparaît qu'une fois créé
+            <div className="pm-ecran" aria-live="polite">
+              {lecture?.etat === 'lit' && lecture.photo ? <>
+                <MochiDit compact texte="Je regarde ta photo… je crée ton personnage !"/>
+                <div className="ob-figurine mx-auto mt-3">
+                  <span className="ob-figurine-sol" aria-hidden="true" />
+                  <span className="ob-figurine-photo ob-photo-perso-lit anim-pop"><img src={lecture.photo} alt="Ta photo" draggable={false} /></span>
+                </div>
+              </> : <>
+                <MochiDit grand key={lecture?.msg ?? 'photo'} texte={lecture?.etat === 'erreur' ? lecture.msg ?? '' : 'Montre-moi une photo de toi : je crée ton personnage !'}/>
+                <h1 className="pm-titre mx-auto">Ton personnage</h1>
+                <p className="pm-aide">Une photo où l’on voit bien ton visage. Elle n’est pas gardée.</p>
+                <button type="button" className="pm-lien" onClick={() => (select(), setGalerieOuverte(true))}>
+                  <Sparkles size={16} className="text-[#F6B93B]" aria-hidden="true" />Je préfère choisir moi-même
+                </button>
+              </>}
+            </div>
+          )}
           {step === 'figurine' && (
-            <div className="flex flex-1 flex-col">
+            <div className={`flex flex-1 flex-col ${jardin && !persoPret ? 'hidden' : ''}`}>
               {jardin ? <>
                 <div className="mt-1" role="status">{(() => {
                   const t = lecture?.etat === 'erreur' ? lecture.msg ?? '' : lecture?.etat === 'lit' ? 'Je regarde ta photo…' : lecture?.etat === 'ok' ? 'Il te ressemble, non ? Tu pourras le changer quand tu veux.' : 'Choisis celui qui te ressemble. Tu pourras le changer plus tard.'
@@ -1082,18 +1099,6 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
                   <span key={avatar} className="ob-figurine-perso apercu-pop"><Character look={lookOf(avatar)} className="block h-auto w-full" /></span>
                 )}
               </div>
-              {jardin && <div className="nj-genre" role="group" aria-label="Style du personnage">
-                {(['femme','homme'] as const).map(genre=><button type="button" key={genre} aria-pressed={pres.genre===genre}
-                  disabled={lecture?.etat==='lit'} onClick={()=>{
-                    select()
-                    const presentation = { ...pres, genre }
-                    setPres(presentation)
-                    propose.current = JSON.stringify(presentation)
-                    const f = proposition(presentation)
-                    if (f) setAvatar(v=>encodeLook({...lookOf(v),k:f.k,a:f.a,q:f.q,x:f.x,p:0}))
-                    setLecture(null)
-                  }}>{genre==='femme'?'Féminin':'Masculin'}</button>)}
-              </div>}
               <button type="button" className="ob-photo-perso presse mt-5" disabled={lecture?.etat === 'lit'} aria-busy={lecture?.etat === 'lit'} onClick={() => (tap(), champPhoto.current?.click())}>
                 <span className="ob-photo-perso-rond" aria-hidden="true"><Camera size={22} strokeWidth={2.3} /></span>
                 <span className="min-w-0 flex-1 text-left">
@@ -1104,6 +1109,10 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
               <button type="button" disabled={lecture?.etat === 'lit'} className="presse mx-auto mt-2 inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 text-[13px] font-bold" onClick={() => (select(), setGalerieOuverte(true))}>
                 <Sparkles size={14} className="text-[#F6B93B]" />Choisir parmi les personnages
               </button>
+            </div>
+          )}
+
+          {step === 'figurine' && <>
               {galerieOuverte && (
                 <Sheet title="Choisis ton personnage" onClose={() => setGalerieOuverte(false)}>
                   <div className="grid grid-cols-3 gap-2 p-1">
@@ -1114,6 +1123,7 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
                           select()
                           setAvatar(encodeLook({ ...lookOf(avatar), k: index + 1, a: perso.a, p: 0, q: 0, x: 0 }))
                           setLecture(null)
+                          setPersoPret(true)
                           setGalerieOuverte(false)
                           if (jardin) {
                             const genre = perso.g === 'bebe' ? 'neutre' : ['femme','fille'].includes(perso.g) ? 'femme' : 'homme'
@@ -1132,8 +1142,7 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
                 </Sheet>
               )}
               <input ref={champPhoto} type="file" accept="image/*" hidden onChange={(e) => (void lirePhoto(e.target.files?.[0]), (e.target.value = ''))} />
-            </div>
-          )}
+          </>}
 
           {step === 'choix' && (
             <div className="flex flex-1 flex-col">

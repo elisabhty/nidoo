@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
-import { Keyboard, LockKeyhole, Plus, Rows3 } from 'lucide-react'
+import { Check, Keyboard, LockKeyhole, Plus, Rows3 } from 'lucide-react'
 import pays from '../lib/paysOnboarding.json'
 import { select as cran } from '../lib/haptic'
 
@@ -15,16 +15,17 @@ export function profilInitial() {
 
 type Profil = ReturnType<typeof profilInitial>
 
-/** Mochi qui parle : sa tête et une bulle qui s'écrit. Une seule voix pour tout le parcours. */
-export function MochiDit({ texte, compact = false }: { texte: string; compact?: boolean }) {
+/** Mochi qui parle : sa tête et une bulle qui s'écrit. Une seule voix pour tout le parcours.
+ *  `grand` : Mochi en entier au milieu de l'écran, son appareil photo à la main, la bulle au-dessus. */
+export function MochiDit({ texte, compact = false, grand = false }: { texte: string; compact?: boolean; grand?: boolean }) {
   const [n, setN] = useState(() => matchMedia('(prefers-reduced-motion: reduce)').matches ? texte.length : 0)
   useEffect(() => {
     if (n >= texte.length) return
     const t = window.setTimeout(() => setN(v => Math.min(texte.length, v + 2)), 22)
     return () => window.clearTimeout(t)
   }, [n, texte])
-  return <div className={compact ? 'pm-mochi pm-compact' : 'pm-mochi'}>
-    <img src="./art/mochi-tete.webp" alt="" draggable={false}/>
+  return <div className={grand ? 'pm-mochi pm-mochi-grand' : compact ? 'pm-mochi pm-compact' : 'pm-mochi'}>
+    <img src={grand ? './art/mochi-photo.webp' : './art/mochi-tete.webp'} alt="" draggable={false}/>
     <p className="pm-bulle" aria-label={texte}>
       <span aria-hidden="true">{texte.slice(0, n)}</span>
       <span aria-hidden="true" className="pm-bulle-reste">{texte.slice(n)}</span>
@@ -77,6 +78,22 @@ export function ProfilJardin({profil, modifier, pseudo, nommer, continuer, invit
     </div>}
     <button hidden type="submit">Continuer</button>
   </form>
+}
+
+/** Avant l'anniversaire et la photo (Elisa, 12 déc.) : femme, homme, ou rien du tout. */
+export function GenreJardin({ genre, choisir }: { genre?: string; choisir: (g: 'femme' | 'homme' | 'neutre') => void }) {
+  const choix = [['femme', 'Une femme'], ['homme', 'Un homme'], ['neutre', 'Je préfère ne pas le dire']] as const
+  return <div className="pm-ecran">
+    <MochiDit texte="Pour ton personnage, dis-m’en un peu plus sur toi."/>
+    <h1 className="pm-titre">Tu es…</h1>
+    <div className="pm-genres" role="radiogroup" aria-label="Tu es">
+      {choix.map(([cle, texte]) => <button key={cle} type="button" role="radio" aria-checked={genre === cle} onClick={() => choisir(cle)}>
+        {texte}
+        <span aria-hidden="true">{genre === cle && <Check size={15} strokeWidth={3}/>}</span>
+      </button>)}
+    </div>
+    <p className="pm-aide">Ça m’aide à créer un personnage qui te ressemble.</p>
+  </div>
 }
 
 const HAUTEUR = 44
