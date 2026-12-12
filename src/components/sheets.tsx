@@ -239,6 +239,8 @@ export function ComposeSheet({ onClose, challenge, startWith = 'photo', souvenir
   // hauteur qui reste une fois placés le défi, les outils et la légende ; le bouton d'envoi reste en bas de la feuille.
   const cadrePhoto = useRef<HTMLDivElement>(null)
   const [hPhoto, setHPhoto] = useState<number | null>(null)
+  const grille = useRef(124)
+  const [hGrille, setHGrille] = useState(124)
   useLayoutEffect(() => {
     const el = cadrePhoto.current
     const boite = el?.closest('.overflow-y-auto') as HTMLElement | null
@@ -252,7 +254,17 @@ export function ComposeSheet({ onClose, challenge, startWith = 'photo', souvenir
       const dispo = boite.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom)
       const reste = contenu.offsetHeight - el.offsetHeight
       const largeur = boite.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)
-      const h = Math.floor(Math.max(tray ? 130 : 170, Math.min(dispo - reste, Math.max(1, largeur - 54) / ratio)))
+      if (tray) {
+        // les stickers ouverts : la photo garde exactement sa taille ; les stickers prennent la place qui reste
+        const libre = dispo - contenu.offsetHeight
+        const g = Math.round(Math.min(280, Math.max(96, grille.current + libre)))
+        if (Math.abs(g - grille.current) >= 2) {
+          grille.current = g
+          setHGrille(g)
+        }
+        return
+      }
+      const h = Math.floor(Math.max(170, Math.min(dispo - reste, Math.max(1, largeur - 54) / ratio)))
       setHPhoto((x) => (x !== null && Math.abs(x - h) < 3 ? x : h))
     }
     ajuster()
@@ -434,7 +446,9 @@ export function ComposeSheet({ onClose, challenge, startWith = 'photo', souvenir
         preview ? (
           <>
             {/* où va la photo : dans le fil (défi du jour, souvenir), et sur les widgets de la famille */}
-            <div className="defi-photo-partage mb-2.5 rounded-[18px] bg-carte shadow-carte">
+            {/* le temps de choisir des stickers, elle laisse sa place au plateau : la photo ne bouge pas (Elisa, 12 déc. :
+                « ici ça saute beaucoup ») */}
+            {!tray && <div className="defi-photo-partage mb-2.5 rounded-[18px] bg-carte shadow-carte">
               {(souvenir || (challenge && state.defiHorsFil)) && (
                 <div className="flex items-center gap-3 py-2 pl-3.5 pr-2.5">
                   <span className="min-w-0 flex-1">
@@ -453,7 +467,7 @@ export function ComposeSheet({ onClose, challenge, startWith = 'photo', souvenir
                   <Switch on={surWidget} label="Mettre la photo sur les widgets de la famille" disabled={outilsBloques} onChange={choisirWidget} />
                 </div>
               )}
-            </div>
+            </div>}
             {message && <p role="status" className="mb-2 text-center text-note font-semibold text-peche-fonce">{message}</p>}
             {souvenir ? <Btn onClick={send} disabled={outilsBloques || !orig}>{busy ? 'Accrochage…' : 'Accrocher dans la maison'}</Btn> : challenge ? (
               <button type="button" onClick={send} disabled={outilsBloques || dejaFait || !orig}
@@ -526,7 +540,7 @@ export function ComposeSheet({ onClose, challenge, startWith = 'photo', souvenir
         </div>
       )}
       {souvenir && <div className="mb-2 flex items-center justify-between gap-2 text-note font-semibold text-brume"><span>Photos accrochées</span><span className="tabular-nums">{souvenir.compteur} / 5</span></div>}
-      {challenge && preview && !tray && (
+      {challenge && preview && (
         <div className="mb-2.5 flex items-center gap-2 rounded-full bg-teinte-doux py-1 pl-1 pr-4">
           <Art name="picto-photo" size={28} />
           <p className="min-w-0 flex-1 truncate text-sous font-semibold">{challenge}</p>
@@ -618,7 +632,7 @@ export function ComposeSheet({ onClose, challenge, startWith = 'photo', souvenir
             </button>
           </div>
           {tray ? (
-            <fieldset disabled={outilsBloques} className="min-w-0 border-0 p-0"><StickerTray onPick={addSticker} onClose={() => setTray(false)} hauteurGrille={124} /></fieldset>
+            <fieldset disabled={outilsBloques} className="min-w-0 border-0 p-0"><StickerTray onPick={addSticker} onClose={() => setTray(false)} hauteurGrille={hGrille} sansTitre /></fieldset>
           ) : onglet === 'filtres' ? (
             <FilterRow f={f} setF={(k) => void filtrer(k)} vignettes={vignettes} busy={outilsBloques} editeur={!!challenge || !!souvenir} />
           ) : (

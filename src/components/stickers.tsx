@@ -247,7 +247,7 @@ export function StickerImg({ cle, className, style }: { cle: string; className?:
 
 // ═════════════════════════ La planche de stickers ═════════════════════════
 
-export function StickerTray({ onPick, onClose, start, hauteurGrille = 200 }: { onPick: (key: string, t?: string, c?: number) => void; onClose: () => void; start?: string; /** la hauteur des stickers (ils défilent dedans) : plus petite là où tout doit tenir dans l'écran */ hauteurGrille?: number }) {
+export function StickerTray({ onPick, onClose, start, hauteurGrille = 200, sansTitre = false }: { onPick: (key: string, t?: string, c?: number) => void; onClose: () => void; start?: string; /** la hauteur des stickers (ils défilent dedans) : plus petite là où tout doit tenir dans l'écran */ hauteurGrille?: number; /** sans « Stickers ✕ » : là où le bouton « Stickers » qui l'a ouvert le referme (le défi photo) */ sansTitre?: boolean }) {
   const [cat, setCat] = useState(start ?? CATS[0].key)
   const [, bump] = useState(0)
   const piles = useRef<HTMLDivElement>(null)
@@ -277,9 +277,9 @@ export function StickerTray({ onPick, onClose, start, hauteurGrille = 200 }: { o
     setMot('')
   }
   return (
-    <div className="anim-fondu mt-3 rounded-groupe bg-carte p-2.5 shadow-carte">
+    <div className={`anim-fondu rounded-groupe bg-carte p-2.5 shadow-carte ${sansTitre ? 'mt-1.5' : 'mt-3'}`}>
       {/* en haut : le titre et « Fermer » en rond avec une croix (Elisa, 21 novembre) */}
-      <div className="mb-2 flex items-center justify-between pl-1.5">
+      <div className={`mb-2 flex items-center justify-between pl-1.5 ${sansTitre ? 'hidden' : ''}`}>
         <p className="text-sous font-bold text-encre">Stickers</p>
         <button onClick={() => (tap(), onClose())} aria-label="Fermer les stickers" className="presse flex h-8 w-8 items-center justify-center rounded-full bg-doux text-encre/70">
           <X size={15} strokeWidth={2.8} />
