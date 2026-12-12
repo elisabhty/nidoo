@@ -107,6 +107,46 @@ export function jouer(name: Son, volume = 0.9) {
   })
 }
 
+/** Un craquement de plus en plus net, puis deux notes quand le billet sort. */
+export function sonBiscuit(etape: 1 | 2 | 3) {
+  if (!sonsActives()) return
+  const c = audio()
+  if (!c) return
+  try {
+    if (c.state !== 'running') void c.resume().catch(() => undefined)
+    const taille = Math.floor(c.sampleRate * (etape === 3 ? 0.22 : 0.12))
+    const buffer = c.createBuffer(1, taille, c.sampleRate)
+    const data = buffer.getChannelData(0)
+    for (let i = 0; i < taille; i++) {
+      const grain = Math.random() > 0.35 ? Math.random() * 2 - 1 : 0
+      data[i] = grain * (1 - i / taille) ** 2 * (0.25 + 0.1 * etape)
+    }
+    const bruit = c.createBufferSource()
+    bruit.buffer = buffer
+    const filtre = c.createBiquadFilter()
+    filtre.type = 'bandpass'
+    filtre.frequency.value = [1500, 2100, 2600][etape - 1]
+    filtre.Q.value = 1.4
+    bruit.connect(filtre).connect(c.destination)
+    bruit.start()
+    if (etape !== 3) return
+    for (const [i, freq] of [587.33, 880].entries()) {
+      const note = c.createOscillator()
+      const volume = c.createGain()
+      const debut = c.currentTime + 0.06 + i * 0.09
+      note.frequency.value = freq
+      volume.gain.setValueAtTime(0.001, debut)
+      volume.gain.exponentialRampToValueAtTime(0.075, debut + 0.02)
+      volume.gain.exponentialRampToValueAtTime(0.0001, debut + 0.5)
+      note.connect(volume).connect(c.destination)
+      note.start(debut)
+      note.stop(debut + 0.51)
+    }
+  } catch {
+    /* le biscuit s'ouvre aussi sans audio */
+  }
+}
+
 const GESTES: Record<string, Son> = { calin: 'geste-calin', bisou: 'geste-bisou', coeur: 'geste-coeur', courage: 'geste-courage', mot: 'geste-mot' }
 /** Le son d'une attention (câlin, bisou, cœur, courage, petit mot). */
 export const sonGeste = (kind: string): Son => GESTES[kind] ?? 'geste-coeur'

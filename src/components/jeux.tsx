@@ -1,6 +1,7 @@
 import { JeuSoiree, jeuxSoiree } from './jeuxSoiree'
 import { JeuDirectPage, jeuxDirect } from './jeuxDirect'
 import { ChifoumiGame } from './ChifoumiGame'
+import { BoiteFortuneCookies, CarteBiscuits } from './BoiteFortuneCookies'
 import { AMBIANCES, GamePresentation, GameStatus, GameTile } from './gamePresentation'
 import { ListSuite, useListSuite } from './listNavigation'
 import { Check, Crown, Heart, ImagePlus, Star, X } from 'lucide-react'
@@ -117,6 +118,7 @@ export function JeuxPage({ onClose, start }: { onClose: () => void; start?: stri
   const [nouveau, setNouveau] = useState<{ k: GameKind; against?: string } | null>(null)
   const [nouvelle, setNouvelle] = useState<{ k: PartieKind; avec?: string[] } | null>(null)
   const [mot, setMot] = useState(start === 'mot')
+  const [biscuits, setBiscuits] = useState(start === 'biscuits')
   const [soiree, ouvrirSoiree] = useState<typeof jeuxSoiree[number] | undefined>(() => jeuxSoiree.find(j => j.id === start))
   // les jeux de soirée en direct : chacun sur son téléphone (Elisa, 10 déc. : « Temps réel »)
   const [direct, ouvrirDirect] = useState<typeof jeuxDirect[number] | undefined>(() => jeuxDirect.find(j => j.id === start))
@@ -286,6 +288,7 @@ export function JeuxPage({ onClose, start }: { onClose: () => void; start?: stri
           {mine.length > 0 && <MesParties listes={{ jouer: aJouer, attente, terminees: finies }} ligne={row} />}
           {/* le mot mystère du jour, juste après ses parties : le rendez-vous de chaque jour */}
           <div className={mine.length ? 'mt-4' : ''}><MotCarte onOpen={() => setMot(true)} /></div>
+          <CarteBiscuits memberId={me.id} onOpen={() => setBiscuits(true)} />
           <section className="mt-5" aria-labelledby="titre-choisir-jeu">
             <h2 id="titre-choisir-jeu" className="px-5 font-rond text-titre2">Choisir un jeu</h2>
             <h3 className="mx-5 mb-2 mt-3 text-sous font-extrabold text-brume">À deux</h3>
@@ -308,6 +311,7 @@ export function JeuxPage({ onClose, start }: { onClose: () => void; start?: stri
       {game && <GameView game={game} onClose={quitterPartie} onRematch={(k, against) => setNouveau({ k, against })} onOpen={setOpen} />}
       {partie && <PartieView partie={partie} onClose={quitterPartie} onOpen={setOpen} onNouvelle={(k, avec) => setNouvelle({ k, avec })} />}
       {mot && <MotPage onClose={() => setMot(false)} />}
+      {biscuits && <BoiteFortuneCookies key={me.id} memberId={me.id} memberName={me.display_name} onClose={() => setBiscuits(false)} />}
       {porte && <PortePage onClose={() => setPorte(false)} />}
       {nouveau && (
         <NewGame
