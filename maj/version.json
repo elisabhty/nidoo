@@ -1,0 +1,18 @@
+{
+  "version": 20261212152540,
+  "commit": "7544b9f",
+  "publiee": "2026-12-12T15:26:21.012Z",
+  "publier": true,
+  "retirer": false,
+  "natifMin": 20261203221642,
+  "plugins": [
+    "Nidoo",
+    "Haptics",
+    "Keyboard",
+    "LocalNotifications",
+    "Share",
+    "CapacitorUpdater"
+  ],
+  "fichiers": 1269,
+  "manifeste": "https://elisabhty.github.io/nidoo/maj/manifeste.json?v=20261212152540"
+}
