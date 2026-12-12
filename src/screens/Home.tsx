@@ -347,8 +347,9 @@ export default function Home({ go, ouvrirPublication, active = true }: { go: (t:
                 jour se partage toujours depuis ma tête, dans la rangée de la famille. */}
             <button type="button" onClick={() => (tap(), go('famille'))} className="nidoo-home-humeur presse relative flex h-11 w-11 items-center justify-center rounded-full bg-carte shadow-carte" aria-label={state.requests.length ? `Notre famille et réglages. ${state.requests.length} demande${state.requests.length > 1 ? 's' : ''} à examiner` : 'Notre famille et réglages'}>
               <Avatar m={me} size={40} mood />
-              <span aria-hidden="true" className="absolute -bottom-1 -right-1.5 flex h-[22px] w-[22px] items-center justify-center rounded-full bg-white shadow-[0_2px_6px_rgba(60,40,140,0.28)]">
-                <img src="./art/cle-reglages.webp" alt="" width={18} height={18} className="h-[18px] w-[18px] object-contain" />
+              {/* la clé des réglages : tout entière dans son rond (Elisa, 12 déc. : « c'était le rond clé aussi ») */}
+              <span aria-hidden="true" className="absolute -bottom-1 -right-1 flex h-6 w-6 items-center justify-center rounded-full bg-white shadow-[0_0_0_1.5px_rgba(255,255,255,0.9),0_2px_6px_rgba(60,40,140,0.3)]">
+                <img src="./art/cle-reglages.webp" alt="" width={15} height={15} className="h-[15px] w-[15px] object-contain" />
               </span>
               {state.requests.length > 0 && (
                 <span aria-hidden="true" className="absolute -right-1.5 -top-1 h-[18px] min-w-[18px] rounded-full bg-rouge px-[5px] text-center text-[11px] font-bold leading-[18px] tabular-nums text-white ring-2 ring-white">
