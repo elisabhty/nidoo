@@ -159,9 +159,9 @@ export function IntroVideo({ commencer }: { commencer: () => void }) {
     lettres.push(<span key={i} className="pm-film-ligne">{vu || '\u200b'}{ici && curseur}</span>)
     reste = ici ? -1 : reste - ligne.length - 1
   })
-  return <main className="pm-film" onPointerDown={() => { if (film.current?.paused) lancer(bloque) }}>
+  return <main className="pm-film" onClick={(e) => { if (!(e.target as HTMLElement).closest('button') && film.current?.paused) lancer(bloque) }}>
     <video ref={film} className="pm-film-video" src="./video/nidoo-intro.mp4" poster="./video/nidoo-intro.jpg"
-      autoPlay muted playsInline loop preload="auto" aria-hidden="true"/>
+      autoPlay muted playsInline loop preload="auto" disablePictureInPicture disableRemotePlayback controls={false} aria-hidden="true"/>
     {bloque && <button type="button" className="pm-film-lire" onClick={() => { tap(); lancer(true) }} aria-label="Lancer le film">
       <Play size={30} fill="currentColor" aria-hidden="true"/>
     </button>}

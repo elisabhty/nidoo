@@ -339,7 +339,7 @@
   --font-rond:'Fredoka Variable',system-ui,sans-serif; --font-sans:'Nunito Variable',system-ui,sans-serif;
   position:relative; height:100%; min-height:100dvh; overflow:hidden; background:#1a1410; color:#fff; font-family:var(--font-sans);
 }
-.pm-film-video { position:absolute; inset:0; width:100%; height:100%; object-fit:cover }
+.pm-film-video { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; pointer-events:none }
 .pm-film-voile { position:absolute; inset:0; background:linear-gradient(180deg, #0000 0%, #0000 42%, #120c1f73 66%, #120c1fe6 100%) }
 .pm-film-son {
   position:absolute; z-index:2; top:calc(var(--sat,0px) + 14px); right:18px; width:44px; height:44px; border-radius:50%;
@@ -353,6 +353,11 @@
   backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px); box-shadow:0 10px 30px #0004; transition:transform .15s;
 }
 .pm-film-lire:active { transform:scale(.92) }
+/* Safari pose son propre bouton ▶ quand il bloque la lecture : on n'en garde qu'un, le nôtre */
+.pm-film-video::-webkit-media-controls,
+.pm-film-video::-webkit-media-controls-panel,
+.pm-film-video::-webkit-media-controls-overlay-play-button,
+.pm-film-video::-webkit-media-controls-start-playback-button { display:none !important; -webkit-appearance:none; opacity:0 }
 .pm-film-bas { position:absolute; z-index:2; left:0; right:0; bottom:0; padding:0 26px calc(var(--sab,0px) + 22px); text-align:center }
 .pm-film-bas h1 {
   font-family:var(--font-rond); font-weight:600; font-size:clamp(38px,11.5vw,52px); line-height:1.02; letter-spacing:-.035em;
