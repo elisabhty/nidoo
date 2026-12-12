@@ -85,7 +85,9 @@ function Portrait({ ed, color, size = 206, enfant = false }: { ed: Perso_; color
   const left = (D - wf) / 2, top = D * 0.92 - he
   const ox = (bx + bs / 2) * wf, oy = (R * over + by + bs / 2) * wf
   const k = (D * 0.92) / (bs * wf)
-  const transform = zoom ? `translate(${D / 2 - (left + ox)}px, ${D * 0.53 - (top + oy)}px) scale(${k})` : 'none'
+  // zoomé, la figurine est vraiment agrandie (sa largeur), pas étirée par un transform : le navigateur la redessine
+  // à sa taille finale, nette, au lieu d'agrandir l'image de la petite (Elisa, 12 déc. : « quand on zoome, c'est flou »)
+  const cadre = zoom ? { left: D / 2 - ox * k, top: D * 0.53 - oy * k, width: wf * k } : { left, top, width: wf }
   const doux = 'cubic-bezier(0.22, 0.8, 0.24, 1)'
   return (
     <div className="relative mx-auto shrink-0" style={{ width: size, height: size }}>
@@ -102,7 +104,7 @@ function Portrait({ ed, color, size = 206, enfant = false }: { ed: Perso_; color
         <span className="absolute h-[5%] w-[34%] -translate-x-1/2 rounded-[50%] bg-[#1d1a2b]/15 blur-[3px] transition-opacity duration-300" style={{ left: '50%', top: D * 0.92 - D * 0.03, opacity: zoom ? 0 : 1 }} />
         <span
           className="absolute block"
-          style={{ left, top, width: wf, transform, transformOrigin: `${ox}px ${oy}px`, transition: `transform 0.45s ${doux}, left 0.3s ${doux}, top 0.3s ${doux}, width 0.3s ${doux}` }}
+          style={{ ...cadre, transition: `left 0.42s ${doux}, top 0.42s ${doux}, width 0.42s ${doux}` }}
         >
           <Character look={look} className="block h-auto w-full" />
         </span>
