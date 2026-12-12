@@ -675,7 +675,7 @@ function MinuteursEnCours({ recette, prep, aller, ici, avant }: { recette: Recet
   useTic(tourne)
   if (!cles.length && !avant) return null
   return (
-    <div className="no-bar overflow-x-auto px-5 pt-2.5">
+    <div className="no-bar -mb-1.5 overflow-x-auto px-5 pb-1.5 pt-2.5">
       {/* au centre tant que ça tient ; sinon ça défile depuis la gauche, sans rien couper */}
       <div className="mx-auto flex w-max gap-1.5">
         {avant}
