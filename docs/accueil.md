@@ -30,3 +30,7 @@ Le paysage `public/art/accueil/vallee.webp` a été généré pour Nidoo avec l�
 ## Portraits du fil de démonstration
 
 Les portraits fictifs de Papi, Mamie et Tonton dans `public/art/visages/` ont été générés avec l’outil de création d’images d’OpenAI pour les commentaires de l’accueil. Les miniatures des auteurs et des réactions sont des cadrages des photos de chaque souvenir.
+
+## Aperçu de « Notre photo »
+
+Les trois scènes fictives de `public/art/accueil/widget-*.webp` ont été générées avec le même outil à partir de ces portraits. Après le fil, la démo fait défiler les photos sur un seul écran. Un toucher, un balayage ou les flèches du clavier permettent de choisir une photo et arrêtent le défilement automatique. La démo ne lit aucune photo personnelle et ne publie rien.

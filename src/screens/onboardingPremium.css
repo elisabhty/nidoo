@@ -273,6 +273,82 @@
   .pm-roue-item.actif { font-size:17px }
 }
 
+/* Le widget « Notre photo ». Les deux photos suivantes attendent en bas de l’iPhone. */
+.ob[data-etape=widget] > .no-bar { container-type:size }
+.pm-widget {
+  display:flex; flex-direction:column; align-items:center; text-align:center; margin:auto 0; padding-block:8px;
+  --legende:170px;
+}
+.pm-widget:has(.pm-lien) { --legende:220px; padding-block:4px }
+.pm-widget-demo {
+  position:relative; container-type:inline-size; width:min(100%,370px,max(194px,(100cqh - var(--legende)) / 1.17));
+  aspect-ratio:1/1.17; touch-action:pan-y pinch-zoom; border-radius:14%; -webkit-tap-highlight-color:transparent;
+}
+.pm-telephone {
+  position:absolute; inset:0 6%; border-radius:13cqi 13cqi 0 0; border:.65cqi solid #afa7b7;
+  background:#8868d8 url('/art/accueil/vallee.webp') center 19% / cover;
+  box-shadow:inset 0 0 0 1.8cqi #1c1825;
+  mask-image:linear-gradient(black 58%,transparent 96%);
+}
+.pm-statut {
+  display:flex; align-items:center; gap:1cqi; position:relative; height:15cqi; padding:1.5cqi 8cqi 0 11cqi;
+  color:white; font-size:3.7cqi; font-family:system-ui,sans-serif;
+}
+.pm-statut::before { content:""; position:absolute; left:50%; transform:translateX(-50%); width:25cqi; height:7cqi; background:#0c0910; border-radius:99px }
+.pm-statut b { margin-right:auto }
+.pm-statut svg { width:4cqi; height:auto; stroke-width:2.7 }
+.pm-statut svg:last-child { width:5.7cqi }
+.pm-apps {
+  position:absolute; top:23cqi; right:6cqi; display:grid; grid-template-columns:repeat(2,12.5cqi);
+  gap:10cqi 4.5cqi; filter:blur(.5px);
+}
+.pm-apps i {
+  position:relative; display:grid; place-items:center; color:white; aspect-ratio:1; border-radius:24%;
+  box-shadow:0 1px 5px #36187b1c, inset 0 1px 1px #ffffff57;
+}
+.pm-apps svg { width:62%; height:62%; z-index:1; fill:currentColor; stroke-width:1.5 }
+.pm-apps i:first-child { background:linear-gradient(#89f885,#25cc51) }
+.pm-apps i:nth-child(2) { background:linear-gradient(#306be1,#67cbff) }
+.pm-apps i:nth-child(2)::before { content:""; position:absolute; top:17%; left:18%; width:39%; aspect-ratio:1; border-radius:50%; background:#ffdf60 }
+.pm-apps i:nth-child(2) svg { transform:translate(6%,10%) }
+.pm-apps i:nth-child(3) { background:linear-gradient(#ff7084,#ec2751) }
+.pm-apps i:nth-child(3) svg { stroke-width:2.6 }
+.pm-apps i:nth-child(4) { background:linear-gradient(#f4f3fa,#b9bbc4); color:#35313f }
+.pm-apps i:nth-child(4) svg { fill:none; stroke-width:2.5 }
+.pm-widget-photo {
+  position:absolute; top:16%; left:0; width:54%; height:54cqi; transform-origin:top left; color:white;
+  border-radius:21%; touch-action:pan-y pinch-zoom;
+  font:650 3.8cqi/1.8 var(--font-sans); text-shadow:0 1px 4px #251831b3;
+}
+.pm-widget-photo > img {
+  display:block; width:100%; height:100%; border-radius:21%; background:#ecdfee;
+  box-shadow:0 2px 3px #21153320, 0 14px 28px -6px #21153366;
+}
+.pm-widget-photo > b { position:absolute; inset:100% 0 auto; text-align:center }
+.pm-widget-photo[data-rang="0"] { z-index:3; transform:translate(0,5%) rotate(-5deg) }
+.pm-widget-photo[data-rang="1"] { z-index:2; transform:translate(81%,115%) rotate(-10deg) scale(.5) }
+.pm-widget-photo[data-rang="2"] { z-index:1; transform:translate(129%,98%) rotate(10deg) scale(.5) }
+.pm-widget-photo:not([data-rang="0"]) > img { outline:2cqi solid white; outline-offset:-1cqi }
+.pm-widget-photo:not([data-rang="0"]) > :not(img) { opacity:0 }
+.pm-widget-signature {
+  position:absolute; inset:0; display:flex; align-items:flex-end; padding:0 8% 7%; gap:2cqi;
+  text-align:left; font-size:max(10px,3.3cqi); line-height:1.17; border-radius:21%;
+  background:linear-gradient(transparent 57%,#160d24b0); box-shadow:inset 0 0 0 1px #ffffff80;
+}
+.pm-widget-signature img { width:17%; aspect-ratio:1; border-radius:50%; box-shadow:0 0 0 1.5px white }
+.pm-widget-signature b { display:block; font-size:1.24em; font-weight:860 }
+.pm-widget-coeur { position:absolute; z-index:4; width:17%; right:2%; bottom:36%; transform:rotate(14deg); filter:drop-shadow(0 3px 4px #55256742); pointer-events:none }
+.ob.nj-parcours .ob-stage .pm-widget .pm-titre { max-width:none; font-size:clamp(24px,7.8vw,33px) }
+.pm-widget .pm-aide { max-width:34ch; text-wrap:balance; line-height:1.4; font-size:clamp(14px,4vw,16px) }
+.pm-widget .pm-lien { margin-top:6px }
+@media (prefers-reduced-motion:no-preference) {
+  .pm-widget-photo { transition:transform .65s cubic-bezier(.25,.84,.27,1.05) }
+  .pm-widget-photo > :not(img) { transition:opacity .2s }
+  .pm-widget-photo[data-rang="0"] > :not(img) { transition-delay:.32s }
+  .pm-widget-coeur { animation:pm-geste-arrive .6s .45s cubic-bezier(.2,1.4,.4,1) backwards }
+}
+@keyframes pm-geste-arrive { from { opacity:0; transform:translateY(50%) rotate(-10deg) scale(.35) } }
+
 /* Les moments : un paquet de cartes du fil, qu'on feuillette (Elisa, 12 déc. : « je veux du moderne ») */
 .pm-moments { display:flex; flex-direction:column; align-items:center; text-align:center; width:100%; margin:auto 0; padding:4px 0 8px }
 .pm-paquet {

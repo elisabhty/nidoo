@@ -32,6 +32,6 @@ export function useFeuilletage(feuilleter: (pas: number) => void) {
       feuilleter(e.key === 'ArrowLeft' ? -1 : 1)
     }
   }
-  const clic = (e: MouseEvent) => { if (!glisse.current || e.detail === 0) feuilleter(1) }
+  const clic = (e: MouseEvent, pas = 1) => { if (!glisse.current || e.detail === 0) feuilleter(pas) }
   return { geste, clavier, clic }
 }

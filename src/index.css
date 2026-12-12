@@ -2841,31 +2841,12 @@ html.kb-ouvert .nidoo-toasts .anim-hud, html.sans-onglets .nidoo-toasts .anim-hu
 .ob-champ-effacer { position: absolute; right: 10px; top: 50%; display: grid; width: 30px; height: 30px; place-items: center; border-radius: 50%; background: #EFEAFB; color: #6E648A; transform: translateY(-50%); }
 .ob-champ-effacer:active { background: #E2D9FA; }
 
-/* le widget de l'écran d'accueil (maquette du 9 déc.) : un iPhone en dégradé, un vrai widget Nidoo, et sa taille */
-.ob-iphone { width: min(100%, 300px); padding: 12px 16px 18px; border-radius: 36px; background: linear-gradient(165deg, #CDBDFF 0%, #A68CF5 52%, #FFB9A2 100%);
-  box-shadow: 0 24px 44px -22px rgba(10, 0, 50, 0.75), inset 0 1px 1px rgba(255, 255, 255, 0.55); animation: ob-pop 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
-.ob-iphone-statut { display: flex; align-items: center; justify-content: space-between; padding: 0 8px; color: #fff; font-size: 12.5px; font-weight: 800; }
-.ob-iphone-ile { width: 74px; height: 21px; border-radius: 999px; background: #120A26; }
-.ob-iphone-pile { width: 23px; height: 11px; border: 2px solid #fff; border-radius: 4px; background: linear-gradient(90deg, #fff 70%, transparent 70%) content-box; padding: 1px; }
-.ob-iphone-zone { display: grid; min-height: 150px; place-items: center; margin: 14px 0 16px; }
-.ob-widget { position: relative; overflow: hidden; background: #fff; box-shadow: 0 14px 26px -14px rgba(20, 6, 64, 0.65); animation: ob-pop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
-.ob-widget-moyen { width: 100%; aspect-ratio: 338 / 158; border-radius: 22px; }
-.ob-widget-nom { position: absolute; left: 8px; top: 7px; max-width: 86%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 3px 11px; border-radius: 999px; background: rgba(255, 255, 255, 0.95);
-  color: var(--color-teinte-fonce); font-family: var(--font-rond); font-size: 12.5px; font-weight: 800; box-shadow: 0 3px 10px rgba(36, 16, 110, 0.25); }
-.ob-widget-petit { display: flex; width: 142px; height: 142px; flex-direction: column; align-items: center; justify-content: center; gap: 4px; border-radius: 26px; background: linear-gradient(180deg, #FFF6EA, #FDE6D4); }
-.ob-widget-friandise { padding: 3px 11px; border-radius: 999px; background: #FF8A5B; color: #fff; font-size: 11.5px; font-weight: 800; }
-.ob-iphone-apps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; padding: 0 6px; }
-.ob-iphone-apps span { aspect-ratio: 1; border-radius: 14px; background: rgba(255, 255, 255, 0.42); }
-.ob-tailles { display: inline-flex; gap: 2px; padding: 4px; border-radius: 999px; background: rgba(255, 255, 255, 0.16); }
-.ob-tailles button { min-height: 40px; padding: 0 15px; border-radius: 999px; color: #fff; font-size: 14px; font-weight: 800; transition: background-color 0.2s ease, color 0.2s ease; }
-.ob-tailles button[aria-pressed='true'] { background: #fff; color: var(--color-teinte-fonce); box-shadow: 0 4px 12px -4px rgba(20, 6, 64, 0.5); }
-
 /* arrivé par le lien : qui invite */
 .ob-invite-par { width: fit-content; padding: 6px 14px; border-radius: 999px; background: rgba(255, 255, 255, 0.16); color: #fff; font-size: 14px; font-weight: 800; }
 
 @media (prefers-reduced-motion: reduce) {
   .ob-plaque { transition: none; }
-  .ob-plaque-nom, .ob-iphone, .ob-widget { animation: none; }
+  .ob-plaque-nom { animation: none; }
 }
 
 /* ton personnage à partir d'une photo (9 déc.) : une carte en verre ; pendant la lecture, la photo et un reflet qui passe */

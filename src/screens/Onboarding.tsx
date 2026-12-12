@@ -6,14 +6,14 @@ import { Jardin, PremiersPas } from './IntroFamille'
 import { IntroFamille, IntroVideo, MaisonPrete } from './Bienvenue'
 import './onboardingPremium.css'
 import { Capacitor } from '@capacitor/core'
-import { Camera, Check, ChevronDown, Pencil, Volume2, VolumeX, ChevronLeft, ChevronRight, Copy, Heart, House as HouseIcon, Info, KeyRound, LockKeyhole, Mail, MapPin, Share, Sparkles, X } from 'lucide-react'
+import { BatteryFull, Camera, Check, ChevronDown, Cloud, MessageCircle, Music, Pencil, Signal, Volume2, VolumeX, Wifi, ChevronLeft, ChevronRight, Copy, Heart, House as HouseIcon, Info, KeyRound, LockKeyhole, Mail, MapPin, Share, Sparkles, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { LettresCode, useCopie } from '../components/copie'
 import House from '../components/House'
 import { PetFigure } from '../components/pet'
 import { CompagnonAnime } from '../components/clipCompagnon'
 import { CARACTERES, SPECIES } from '../lib/data'
-import { activerSons, jouer, precharger, sonCompagnon, sonsActives } from '../lib/sons'
+import { activerSons, envol, jouer, precharger, sonCompagnon, sonsActives } from '../lib/sons'
 import { Avatar, Sheet } from '../components/ui'
 import { Character } from '../components/Character'
 import { coeurs, confettis, petille } from '../lib/fete'
@@ -439,47 +439,60 @@ function SalonCompagnon({ espece, nom }: { espece: string; nom: string }) {
   )
 }
 
-/** « Votre famille, dès le premier regard » (maquette du widget, 9 déc.) : un écran d'accueil d'iPhone avec un vrai
- *  widget de Nidoo, en petit (« Notre compagnon ») ou en moyen (« Notre maison ») ; « Comment l'ajouter » ouvre la
- *  feuille des widgets de l'appli. */
+// Démonstration locale de « Notre photo ». Les auteurs ont les mêmes portraits que dans le fil.
 const AVEC_WIDGETS = Capacitor.getPlatform() === 'ios'
-function WidgetAccueil({ maison, houseType, espece, nom }: { maison: string; houseType: HouseType; espece: string; nom: string }) {
-  const [taille, setTaille] = useState<'petit' | 'moyen'>('moyen')
+const PHOTOS_WIDGET = [
+  { de: 'Mamie', image: './art/accueil/widget-mamie.webp', description: 'Mamie et sa petite-fille en plein fou rire' },
+  { de: 'Papi', image: './art/accueil/widget-papi.webp', description: 'Papi au bord de la mer avec son chien' },
+  { de: 'Tonton', image: './art/accueil/widget-tonton.webp', description: 'Tonton et son bonhomme en pain d’épices' },
+] as const
+function WidgetAccueil() {
+  const [index, afficher] = useState(0)
   const [comment, setComment] = useState(false)
+  const [manuel, choisir] = useState(false)
+  const n = PHOTOS_WIDGET.length
+  useEffect(() => {
+    if (manuel || comment || matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    const timer = window.setInterval(() => afficher(i => (i + 1) % n), 3800)
+    return () => window.clearInterval(timer)
+  }, [manuel, comment, n])
+  const { geste: balayage, clavier, clic } = useFeuilletage(pas => {
+    tap()
+    envol()
+    choisir(true)
+    afficher(i => (i + pas + n) % n)
+  })
   return (
-    <main className="flex flex-1 flex-col pb-2">
-      <Titre avant="Votre famille, dès le premier " mot="regard" />
-      <p className="ob-sous mx-auto mt-2 max-w-[320px] text-center">Ajoute un widget Nidoo sur ton écran d’accueil</p>
-      <div className="ob-iphone mx-auto mt-5" aria-hidden="true">
-        <div className="ob-iphone-statut"><span>09:41</span><span className="ob-iphone-ile" /><span className="ob-iphone-pile" /></div>
-        <div className="ob-iphone-zone">
-          {taille === 'moyen' ? (
-            <div key="moyen" className="ob-widget ob-widget-moyen">
-              <House type={houseType} items={[]} phase="jour" ratio={338 / 158} pet={{ species: espece, name: nom, love: 0, outfit: null, bed: null, adopted_at: new Date().toISOString() }} className="h-full" />
-              <span className="ob-widget-nom">{maison}</span>
-            </div>
-          ) : (
-            <div key="petit" className="ob-widget ob-widget-petit">
-              <PetFigure pet={{ species: espece, outfit: null }} yeux="cligne" className="w-[62%]" />
-              <span className="ob-widget-friandise">Une friandise ?</span>
-            </div>
-          )}
-        </div>
-        <div className="ob-iphone-apps">
-          {[0, 1, 2, 3].map((i) => <span key={i} />)}
-        </div>
+    <main className="pm-widget">
+      <div className="pm-widget-demo" role="group" aria-label="Aperçu du widget Notre photo" {...balayage}
+        onKeyDown={clavier} onFocus={() => choisir(true)}>
+        <span className="pm-telephone" aria-hidden="true">
+          <span className="pm-statut"><b>9:41</b><Signal/><Wifi/><BatteryFull/></span>
+          <span className="pm-apps"><i><MessageCircle/></i><i><Cloud/></i><i><Music/></i><i><Camera/></i></span>
+        </span>
+        {PHOTOS_WIDGET.map(({ de, image, description }, i) => {
+          const rang = (i - index + n) % n
+          return (
+            <button type="button" className="pm-widget-photo" key={de} data-rang={rang}
+              aria-current={rang === 0} aria-label={rang ? `Voir la photo de ${de}` : `${description}. Voir la photo suivante`}
+              {...balayage} onClick={e => clic(e, rang || 1)}>
+              <img src={image} alt="" draggable={false}/>
+              <span className="pm-widget-signature">
+                <img src={PORTRAITS[de]} alt="" draggable={false}/>
+                <span><b>{de}</b>à l’instant</span>
+              </span>
+              <b>Nidoo</b>
+            </button>
+          )
+        })}
+        <img key={index} className="pm-widget-coeur" src="./art/geste-coeur.webp" alt="" draggable={false}/>
       </div>
-      <div className="ob-tailles mx-auto mt-4" role="group" aria-label="Taille du widget">
-        {(['petit', 'moyen'] as const).map((t) => (
-          <button key={t} type="button" aria-pressed={taille === t} onClick={() => (select(), setTaille(t))}>
-            {t === 'petit' ? 'Petit · Compagnon' : 'Moyen · Maison'}
-          </button>
-        ))}
-      </div>
-      <button type="button" className="presse mx-auto mt-3 flex min-h-11 items-center gap-1.5 px-3 text-sous font-bold text-white" onClick={() => (tap(), setComment(true))}>
-        <Info size={17} strokeWidth={2.4} aria-hidden="true" /> Voir comment l’ajouter
-      </button>
-      {comment && <WidgetsSheet onClose={() => setComment(false)} />}
+      <h1 className="pm-titre outline-hidden">Ta famille,<br/><span className="pm-mot">sur ton écran d’accueil.</span></h1>
+      <p className="pm-aide">Sur iPhone, le widget « Notre photo » affiche le dernier cliché partagé par ta famille.</p>
+      {AVEC_WIDGETS && <button type="button" className="pm-lien" onClick={() => (tap(), setComment(true))}>
+        <Info size={17} strokeWidth={2.4} aria-hidden="true" /> Comment l’ajouter
+      </button>}
+      {comment && <WidgetsSheet photo onClose={() => setComment(false)} />}
     </main>
   )
 }
@@ -575,6 +588,7 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
   const [nameError, setNameError] = useState('')
   const [name, setName] = useState('')
   const jardin = !onCancel && !Capacitor.isNativePlatform()
+  const fondClair = jardin || step === 'widget'
   const [profil, modifierProfil] = useState(profilInitial)
   const [avatar, setAvatar] = useState(() => encodeLook(randomLook()))
   const [color, setColor] = useState('lavande')
@@ -664,7 +678,7 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
     for (const type of ['maison', 'appartement', 'chalet']) new Image().src = `./art/maison-${type}.webp`
     // Les souvenirs ne servent que sur le parcours de création.
     for (const m of SOUVENIRS) new Image().src = m.photo
-    if (jardin) for (const portrait of Object.values(PORTRAITS)) new Image().src = portrait
+    if (jardin || AVEC_WIDGETS) for (const portrait of Object.values(PORTRAITS)) new Image().src = portrait
     // Mochi qui parle, et Mochi qui demande une photo
     if (jardin) for (const m of ['mochi-tete', 'mochi-photo']) new Image().src = `./art/${m}.webp`
   }, [])
@@ -696,17 +710,11 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
 
   const flow = useMemo<Step[]>(() => {
     if (onCancel) return rejoint ? ['choix', 'code', 'perso'] : ['choix', 'perso', 'compagnon', 'maison']
-    if (jardin) {
-      const commun: Step[] = ['prenom', 'qui', 'anniv', 'figurine']
-      return rejoint ? ['bonjour', 'code', ...commun, 'connexion'] : ['bonjour', 'moments', ...commun, 'compagnon', 'maison', 'connexion']
-    }
-    // créer sa maison : d'abord ce qu'on y vit (le mur des moments), avant de se présenter ; le compagnon à élever
-    // se choisit plus loin, dans un seul écran (Elisa, 9 déc. : « on a 2 écrans sur le compagnon, il faudrait les fusionner »)
-    // le widget de l'écran d'accueil, juste avant d'entrer (Elisa, 9 déc.) : pas sur Android, qui n'a pas nos widgets
-    const widget: Step[] = AVEC_WIDGETS ? ['widget'] : []
-    // se présenter en deux temps (Elisa, 9 déc.) : le style et l'âge, l'anniversaire, puis le personnage en grand, qu'une
-    // photo peut choisir
-    return rejoint ? ['bonjour', 'code', 'prenom', 'qui', 'anniv', 'figurine', 'connexion'] : ['bonjour', 'moments', 'prenom', 'qui', 'anniv', 'figurine', 'compagnon', 'maison', ...widget, 'connexion']
+    const profil: Step[] = ['prenom', 'qui', 'anniv', 'figurine']
+    if (rejoint) return ['bonjour', 'code', ...profil, 'connexion']
+    // Une seule démonstration après le fil, hors des questions du profil. L’ajout reste propre à l’iPhone.
+    const widget: Step[] = jardin || AVEC_WIDGETS ? ['widget'] : []
+    return ['bonjour', 'moments', ...widget, ...profil, 'compagnon', 'maison', 'connexion']
   }, [onCancel, rejoint, jardin])
   const etapes: Step[] = flow.filter((s) => s !== 'bonjour' && s !== 'moments' && s !== 'widget')
   const rang = etapes.indexOf(step) + 1
@@ -946,8 +954,8 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
   }
 
   return (
-    <div data-feuilles data-etape={step} data-fond-clavier={jardin ? '#fff9ed' : pastel ? undefined : '#5132B4'} className={`ob ${jardin ? 'nj-parcours' : ''} relative flex h-full flex-col ${pastel ? 'ob-pastel' : ''}`} style={{ paddingTop: 'var(--sat)' }}>
-      {header && jardin && (
+    <div data-feuilles data-etape={step} data-fond-clavier={fondClair ? '#fff9ed' : pastel ? undefined : '#5132B4'} className={`ob ${fondClair ? 'nj-parcours' : ''} relative flex h-full flex-col ${pastel ? 'ob-pastel' : ''}`} style={{ paddingTop: 'var(--sat)' }}>
+      {header && fondClair && (
         <div className="pm-entete shrink-0">
           <button type="button" onClick={back} disabled={busy || checking || lecture?.etat === 'lit'} className="pm-rond" aria-label={correction ? 'Annuler la modification' : 'Retour'}>
             <ChevronLeft size={22} strokeWidth={2.6} aria-hidden="true" />
@@ -966,7 +974,7 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
           </button>
         </div>
       )}
-      {header && !jardin && (
+      {header && !fondClair && (
         <div className="shrink-0 px-5">
           <div className="grid h-[52px] grid-cols-[1fr_auto_1fr] items-center">
             <button type="button" onClick={back} disabled={busy || checking} className="presse -ml-2 flex h-11 w-fit items-center gap-0.5 rounded-lg pr-2 text-sous font-bold disabled:opacity-60">
@@ -992,6 +1000,7 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
       <div ref={container} className="no-bar flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto" style={{ paddingBottom: pied ? 12 : 'calc(var(--sab) + 18px)' }}>
         <div key={step} className={`ob-stage ${retour ? 'ob-stage-retour' : 'ob-stage-suite'} flex flex-1 flex-col ${step === 'connexion' ? '' : 'px-5'}`}>
           {step === 'moments' && (jardin ? <MomentsRelies/> : <MurDesMoments/>)}
+          {step === 'widget' && <WidgetAccueil/>}
 
           {jardin && step === 'prenom' && <ProfilJardin profil={profil} modifier={modifierProfil} pseudo={name} nommer={setName}
             continuer={suivant} invitation={rejoint && preview ? `${(code === urlCode && invitePar) || 'Ta famille'} t’attend dans « ${familyLabel(preview.name)} ». Choisis ton pseudo.` : undefined}/>}
@@ -1345,8 +1354,6 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
               </section>
             </div>
           )}
-
-          {step === 'widget' && <WidgetAccueil maison={family.trim() || 'Ta maison'} houseType={houseType} espece={compagnon} nom={nomCompagnon} />}
 
           {step === 'maison' && (
             <form className="flex flex-1 flex-col" noValidate onSubmit={(e) => (e.preventDefault(), validerMaison())}>
