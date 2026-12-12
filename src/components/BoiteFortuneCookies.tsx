@@ -185,8 +185,7 @@ function Message({ billet, index, memberId, memberName, jour, anime, rejouer }: 
   return (
     <div className={`biscuit-message ${anime ? 'biscuit-revele' : ''}`}>
       <div ref={ticket} tabIndex={-1} className="biscuit-ticket outline-none" role="group"
-        aria-label={`Ton message du jour. ${billet.motCle}. ${billet.texte}`}>
-        <span className="biscuit-motcle"><Sparkle size={13} aria-hidden className="fill-current" />{billet.motCle}</span>
+        aria-label={`Ton message du jour. ${billet.texte}`}>
         <p className="select-text text-balance font-rond text-titre3 font-extrabold text-encre">«&nbsp;{billet.texte}&nbsp;»</p>
       </div>
       <div className="biscuit-actions">
