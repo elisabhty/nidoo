@@ -1,12 +1,16 @@
 import { useChampAccueil } from '../lib/useChampAccueil'
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { ArrowRight, KeyRound, LockKeyhole, UsersRound, Check } from 'lucide-react'
 import { clipPanda, ClipPandaJoue } from '../components/clipPanda'
 import { coeurs, humeurEnVol } from '../lib/fete'
 import { MOODS } from '../lib/data'
 import { tap, success } from '../lib/haptic'
 import { useStore } from '../lib/store'
+import { Character } from '../components/Character'
+import { lookOf } from '../lib/look'
 import type { HouseType } from '../lib/types'
+import '@fontsource-variable/fredoka'
+import '@fontsource-variable/nunito'
 import './introFamille.css'
 
 // Le poster provient de la première image du même film. Le cadre comprend les pattes,
@@ -29,7 +33,7 @@ export function PandaJardin({ anniversaire = false }: { anniversaire?: boolean }
   </button>
 }
 
-export function Jardin({ type, humeur, mission = false }: { type: HouseType; humeur?: string; mission?: boolean }) {
+export function Jardin({ type, children }: { type: HouseType; children?: ReactNode }) {
   return <div className="nid-jardin">
     <img alt="" className="nid-air" src="./art/deco-montgolfiere.webp"/>
     <img alt="" className="nid-nuage" src="./art/stickers/nuage.webp"/>
@@ -37,30 +41,42 @@ export function Jardin({ type, humeur, mission = false }: { type: HouseType; hum
     <img alt="" className="nid-foyer" src={`./art/maison-${type}.webp`}/>
     <img alt="" className="nid-fleurs" src="./art/stickers/fleurs.webp"/>
     <span aria-hidden="true" className="nid-papillon"><i/><i/></span>
-    <PandaJardin/>
-    {humeur && <img className="nid-emotion" key={humeur} src={`./art/humeur-${humeur}.webp`} alt=""/>}
-    {mission && <img className="nid-carnet" src="./art/picto-missions.webp" alt=""/>}
+    {children ?? <PandaJardin/>}
+  </div>
+}
+
+function Illustration({ mission, avatar, humeur, saisi }: {
+  mission: boolean; avatar:string; humeur: string; saisi: boolean
+}) {
+  return <div key={String(mission)} className="nj-illustration" aria-hidden="true">
+    {mission ? <>
+      <img className="nj-note" src="./art/picto-missions.webp" alt=""/>
+      <span className="nj-prive-icone" key={String(saisi)}>{saisi ? <Check/> : <LockKeyhole/>}</span>
+    </> : <>
+      <Character look={lookOf(avatar)} className="nj-portrait"/>
+      <img className="nj-bulle" key={humeur} src={humeur ? `./art/humeur-${humeur}.webp` : './art/picto-message.webp'} alt=""/>
+    </>}
   </div>
 }
 
 export function IntroFamille({ creer, rejoindre }: { creer: () => void; rejoindre: () => void }) {
   return <main className="nid-debut">
     <div className="nid-page">
-      <strong>Nidoo</strong>
+      <strong>Nidoo<img alt="" src="./art/stickers/coeur.webp"/></strong>
       <Jardin type="maison"/>
       <section>
-        <h1>On fait une place<br/>à toute la famille ?</h1>
-        <p>À l’école, au travail ou loin de la maison, chacun peut dire comment il va et donner un coup de main.</p>
+        <h1>Ensemble,<br/><em>même de loin.</em></h1>
+        <p>Partage ton humeur et organise le quotidien avec ta famille.</p>
         <button className="nid-go" onClick={creer}>Créer ma maison <ArrowRight size={20}/></button>
-        <button className="nid-later" onClick={rejoindre}><KeyRound size={18}/> J’ai un code d’invitation</button>
+        <button className="nid-later" onClick={rejoindre}><KeyRound size={18}/> Rejoindre avec un code</button>
       </section>
     </div>
   </main>
 }
 
 // La maison existe déjà. On n'écrit rien avant l'action explicite de son créateur.
-export function PremiersPas({ maison, type, prenom, terminer }: {
-  maison: {id:string; membre:string}; type:HouseType; prenom:string; terminer:()=>void
+export function PremiersPas({ maison, avatar, prenom, terminer }: {
+  maison: {id:string; membre:string}; avatar:string; prenom:string; terminer:()=>void
 }) {
   const { api } = useStore()
   const zone = useChampAccueil<HTMLElement>()
@@ -73,7 +89,7 @@ export function PremiersPas({ maison, type, prenom, terminer }: {
     if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
     signaler('')
     if (mission) terminer()
-    else setMission(true)
+    else { zone.current?.scrollTo(0, 0); setMission(true) }
   }
   const enregistrer = async () => {
     if (attente || !(mission ? titre.trim() : humeur)) return
@@ -96,13 +112,13 @@ export function PremiersPas({ maison, type, prenom, terminer }: {
     } finally { patienter(false) }
   }
   return <main ref={zone} className="nid-debut">
-    <div className="nid-page nid-mini">
+    <div className="nid-page nid-mini" data-mission={mission}>
       <strong>Nidoo</strong>
-      <Jardin type={type} humeur={mission?undefined:humeur} mission={mission}/>
+      <Illustration mission={mission} avatar={avatar} humeur={humeur} saisi={!!titre.trim()}/>
       <section key={String(mission)}>
         {mission ? <>
-          <h1>Ta première tâche ?</h1>
-          <p>Note une chose à faire aujourd’hui. Tu pourras la partager avec ta famille plus tard.</p>
+          <h1>Ta première tâche</h1>
+          <p>Note une chose à faire aujourd’hui. Tu pourras la partager plus tard.</p>
           <input enterKeyHint="done" onKeyDown={e=>{if(e.key==="Enter" && !e.nativeEvent.isComposing) e.currentTarget.blur()}} aria-label="Ma première tâche" maxLength={80} value={titre} disabled={attente} onChange={e=>saisir(e.target.value)} placeholder="Ex. Appeler Mamie après le travail"/>
           <small><LockKeyhole size={17}/> Visible uniquement par toi</small>
         </> : <>
@@ -113,7 +129,7 @@ export function PremiersPas({ maison, type, prenom, terminer }: {
                 <img alt="" src={`./art/humeur-${m.key}.webp`}/>{m.label}
               </button>)}
           </div>
-          <small><UsersRound size={19}/> Si tu partages ton humeur, ta famille pourra la voir dans la maison.</small>
+          <small><UsersRound size={19}/> Ta famille verra ton humeur si tu la partages.</small>
         </>}
         {erreur && <p role="alert">{erreur}</p>}
         <button className="nid-go" disabled={attente || !(mission?titre.trim():humeur)} onClick={enregistrer}>

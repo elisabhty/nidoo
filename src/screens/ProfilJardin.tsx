@@ -23,13 +23,12 @@ export function ProfilJardin({profil, modifier, pseudo, nommer, continuer, invit
     return pays.codes.map(code=>({code, nom:noms?.of(code) ?? code})).sort((a,b)=>a.nom.localeCompare(b.nom,'fr'))
   },[])
   return <form className="nj-profil" onSubmit={e=>{ e.preventDefault(); if (pseudo.trim()) continuer() }}>
-    <div className="nj-salut">
-      <img alt="" src="./art/stickers/nuage.webp"/>
-      <PandaJardin/>
-      <img alt="" src="./art/deco-montgolfiere.webp"/>
+    <div className="nj-famille" aria-hidden="true">
+      {['gf1','gi1','f03'].map(id=><img key={id} src={`./art/persos/${id}.webp`} alt=""/>)}
+      <img src="./art/stickers/coeurs.webp" alt=""/>
     </div>
     <h1 className="ob-titre">{invitation ? 'Bienvenue !' : 'On fait connaissance ?'}</h1>
-    <p className="ob-sous mt-2 text-center">{invitation || 'Ta famille te reconnaîtra à ton pseudo.'}</p>
+    <p className="ob-sous mt-2 text-center">{invitation || 'Tes proches verront ton pseudo dans la maison.'}</p>
     <label htmlFor="ob-prenom">Ton pseudo</label>
     <input className="ob-champ" id="ob-prenom" autoComplete="nickname" autoCorrect="off" maxLength={32} placeholder="Ex. Lili, Tonton Jo…" required value={pseudo} enterKeyHint="next"
       onChange={e=>nommer(e.target.value)} onKeyDown={e=>{if(e.key==='Enter' && !e.nativeEvent.isComposing){e.preventDefault();document.getElementById('nj-prenom')?.focus()}}}/>
@@ -38,7 +37,7 @@ export function ProfilJardin({profil, modifier, pseudo, nommer, continuer, invit
         onChange={e=>modifier({...profil,prenom:e.target.value})} onKeyDown={e=>{if(e.key==='Enter' && !e.nativeEvent.isComposing){e.preventDefault();document.getElementById('nj-nom')?.focus()}}}/></label>
       <label>Nom<input className="ob-champ" id="nj-nom" autoComplete="family-name" maxLength={60} placeholder="Facultatif" value={profil.nom} enterKeyHint="done" onChange={e=>modifier({...profil,nom:e.target.value})}/></label>
     </div>
-    <label>Pays <span>· suggestion modifiable</span>
+    <label>Pays
       <select className="ob-champ" autoComplete="country" value={profil.pays} onChange={e=>modifier({...profil,pays:e.target.value})}>
         <option value="">Ne pas renseigner</option>
         {options.map(o=><option key={o.code} value={o.code}>{o.nom}</option>)}

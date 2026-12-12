@@ -1,7 +1,7 @@
 import { useChampAccueil } from '../lib/useChampAccueil'
 import { ageProfil, groupeAge } from '../lib/ageProfil'
 import { AnniversaireJardin, ProfilJardin, profilInitial } from './ProfilJardin'
-import { Jardin, PandaJardin, IntroFamille, PremiersPas } from './IntroFamille'
+import { Jardin, IntroFamille, PremiersPas } from './IntroFamille'
 import { Capacitor } from '@capacitor/core'
 import { Camera, Check, ChevronDown, ChevronLeft, ChevronRight, Copy, Heart, House as HouseIcon, Info, KeyRound, LockKeyhole, Mail, MapPin, Share, Sparkles, UsersRound, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
@@ -725,7 +725,7 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
   })()
 
   if (step === 'premiersPas' && created) {
-    return <PremiersPas maison={created} type={houseType} prenom={profil.prenom.trim() || prenom} terminer={() => setStep('invite')} />
+    return <PremiersPas maison={created} avatar={avatar} prenom={profil.prenom.trim() || prenom} terminer={() => setStep('invite')} />
   }
 
   if (step === 'bonjour' && !Capacitor.isNativePlatform()) {
@@ -924,7 +924,9 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
           {step === 'figurine' && (
             <div className="flex flex-1 flex-col">
               <div className="mt-4"><Titre avant="Ton " mot="personnage" /></div>
-              <Panda visuel={jardin ? <PandaJardin/> : undefined} humeur={lecture?.etat === 'erreur' ? 'heureux' : lecture?.etat === 'ok' ? 'fete' : 'amour'}>
+              {jardin ? <p className="ob-sous mt-2 text-center" role="status">
+                {lecture?.etat === 'erreur' ? lecture.msg : lecture?.etat === 'lit' ? 'Recherche du personnage qui te ressemble…' : 'Choisis celui qui te ressemble. Tu pourras le modifier plus tard.'}
+              </p> : <Panda humeur={lecture?.etat === 'erreur' ? 'heureux' : lecture?.etat === 'ok' ? 'fete' : 'amour'}>
                 {lecture?.etat === 'lit'
                   ? 'Je regarde ta photo…'
                   : lecture?.etat === 'erreur'
@@ -932,7 +934,7 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
                     : lecture?.etat === 'ok'
                       ? 'Il te ressemble ? Tu pourras le changer en détail quand tu veux, dans ton compte.'
                       : `Voilà ton personnage${prenom ? `, ${prenom}` : ''} ! Tu pourras le changer en détail plus tard, dans ton compte.`}
-              </Panda>
+              </Panda>}
               {/* le personnage en grand, au milieu ; une photo, et celui qui te ressemble prend sa place */}
               <div className="ob-figurine mx-auto mt-5" aria-live="polite">
                 <span className="ob-figurine-sol" aria-hidden="true" />
@@ -1086,7 +1088,7 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
 
           {step === 'compagnon' && (
             <div className="flex flex-1 flex-col">
-              <div className="mt-2"><Titre avant="Un " mot="compagnon" apres=" à élever ensemble" /></div>
+              <div className="mt-2"><Titre avant="Votre " mot="compagnon" /></div>
               <p className="ob-sous mt-2 text-center">À tour de rôle, nourrissez-le et jouez avec lui.</p>
               <SalonCompagnon espece={compagnon} nom={nomCompagnon} />
               <section className="mt-3 rounded-[22px] p-3.5 text-encre" style={{ background: caractere.fond }}>
@@ -1176,7 +1178,10 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
           {step === 'connexion' && (
             <main className="mx-auto flex w-full max-w-[390px] flex-1 flex-col px-5 pb-5 pt-5">
               {/* Panda tend la clé de la maison : un dernier geste avant d'entrer */}
-              {jardin ? <Jardin type={preview && rejoint ? preview.house_type : houseType}/> :
+              {jardin ? <Jardin type={preview && rejoint ? preview.house_type : houseType}>
+                <span className="nj-habitant"><Character look={lookOf(avatar)} className="w-full"/></span>
+                {!rejoint && <span className="nj-animal"><PetFigure pet={{species:compagnon,outfit:null}} className="w-full"/></span>}
+              </Jardin> :
                 <img src={ART.cle} alt="" draggable={false} className="ob-flotte ob-art-cle mx-auto mb-3" />}
               <h1 className="ob-titre text-center outline-hidden">Confirme ta {rejoint ? 'demande' : 'maison'}</h1>
               <p className="ob-sous mt-2 text-center">
@@ -1207,7 +1212,11 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
           {step === 'invite' && created && (
             <div className="flex flex-1 flex-col pt-4 text-center">
               {/* la maison un peu plus petite : le titre et le code remontent */}
-              {jardin ? <Jardin type={houseType}/> : <div className="mx-auto w-[82%] overflow-hidden rounded-[24px] bg-white p-1.5 shadow-[0_5px_0_rgba(36,16,110,0.32)]">
+              {jardin ? <div className="nj-envoi" aria-hidden="true">
+                <img alt="" src="./art/stickers/ballons.webp"/>
+                <img alt="" src="./art/accueil/invitation.webp"/>
+                <img alt="" src="./art/stickers/etoile.webp"/>
+              </div> : <div className="mx-auto w-[82%] overflow-hidden rounded-[24px] bg-white p-1.5 shadow-[0_5px_0_rgba(36,16,110,0.32)]">
                 <div className="maison-hop overflow-hidden rounded-[19px]"><House type={houseType} items={[]} /></div>
               </div>}
               <h1 className="ob-titre mx-auto mt-5 max-w-[340px] outline-hidden">
