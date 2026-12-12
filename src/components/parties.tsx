@@ -1,6 +1,6 @@
 import { GamePresentation, GameStatus } from './gamePresentation'
 import { ReactionsJeu } from './reactionsJeu'
-import { Check, Crown, ImagePlus, Lightbulb, RotateCcw, X } from 'lucide-react'
+import { Check, Crown, Flag, ImagePlus, Lightbulb, LogOut, RotateCcw, X } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { select, success, tap } from '../lib/haptic'
 import {
@@ -425,8 +425,8 @@ export function PartieView({ partie: p, onClose, onOpen, onNouvelle }: { partie:
     tap()
     const ok = await confirmer(
       deux
-        ? { title: 'Abandonner la partie ?', message: 'L’autre joueur gagne.', confirm: 'Abandonner', destructive: true }
-        : { title: 'Sortir de la partie ?', message: 'Elle s’arrête pour tout le monde.', confirm: 'Sortir', destructive: true },
+        ? { title: 'Abandonner la partie ?', message: 'L’autre joueur gagne.', confirm: 'Abandonner', destructive: true, jeu: true, icone: <Flag strokeWidth={2.6} /> }
+        : { title: 'Sortir de la partie ?', message: 'Elle s’arrête pour tout le monde.', confirm: 'Sortir', destructive: true, jeu: true, icone: <LogOut strokeWidth={2.6} /> },
     )
     if (ok) await run((a) => a.quitPartie(p.id))
   }

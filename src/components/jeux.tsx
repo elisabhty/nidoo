@@ -3,7 +3,7 @@ import { ChifoumiGame } from './ChifoumiGame'
 import { BoiteFortuneCookies, CarteBiscuits } from './BoiteFortuneCookies'
 import { AMBIANCES, GamePresentation, GameStatus, GameTile, type Joueurs } from './gamePresentation'
 import { ListSuite, useListSuite } from './listNavigation'
-import { Check, Crown, Heart, ImagePlus, Star, X } from 'lucide-react'
+import { Check, Crown, Flag, Heart, ImagePlus, Star, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { select, success, tap } from '../lib/haptic'
 import { COLS, dropCell, GAMES, isMemory, MEMORY_MAX, MEMORY_MIN, ROWS, type GameKind, type GridState, type MemoryState } from '../lib/jeux'
@@ -685,7 +685,7 @@ function GameView({ game: g, onClose, onRematch, onOpen }: { game: Game; onClose
       trailing={g.status === 'en_cours' && playing ? (
         <button type="button" className="jeu-barre-bouton px-3.5" onClick={async () => {
           tap()
-          if (await confirmer({ title: 'Abandonner la partie ?', message: 'L’autre joueur gagne.', confirm: 'Abandonner', destructive: true })) await run((a) => a.quitGame(g.id))
+          if (await confirmer({ title: 'Abandonner la partie ?', message: 'L’autre joueur gagne.', confirm: 'Abandonner', destructive: true, jeu: true, icone: <Flag strokeWidth={2.6} /> })) await run((a) => a.quitGame(g.id))
         }}>Abandonner</button>
       ) : undefined}>
       <style>{CSS}</style>

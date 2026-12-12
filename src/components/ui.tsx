@@ -902,7 +902,7 @@ export function Switch({ on, onChange, label, disabled }: { on: boolean; onChang
 type Action = { label: string; destructive?: boolean }
 type Ask = { title?: string; message?: string; actions: Action[]; resolve: (index: number) => void
   /** une question (oui ou non) : une petite fenêtre au milieu de l'écran, plus une feuille d'actions */
-  confirmation?: { icone?: ReactNode; destructive?: boolean } }
+  confirmation?: { icone?: ReactNode; destructive?: boolean; jeu?: boolean } }
 let push: ((a: Ask) => void) | null = null
 
 /** Le champ prend le clavier dès que sa fenêtre s'ouvre, sans faire défiler ce qu'il y a derrière : `autoFocus` sur
@@ -930,12 +930,12 @@ export function choisir(o: Omit<Ask, 'resolve'>): Promise<number> {
  *  de Nidoo ») : une petite fenêtre au milieu de l'écran — une icône si elle aide, la question, une phrase courte, le
  *  bouton qui fait (violet ; rouge seulement pour ce qui efface) et « Annuler », en texte. Les menus (« ··· ») restent
  *  des feuilles d'actions, en bas. */
-export async function confirmer(o: { title: string; message?: string; confirm: string; destructive?: boolean; icone?: ReactNode }): Promise<boolean> {
+export async function confirmer(o: { title: string; message?: string; confirm: string; destructive?: boolean; icone?: ReactNode; /** dans une partie : la fenêtre au style BD des jeux (Elisa, 12 déc.) */ jeu?: boolean }): Promise<boolean> {
   if (!push) return window.confirm(o.title)
   // l'alerte ne se sent que pour ce qui efface
   if (o.destructive) warn()
   const icone = o.icone ?? (o.destructive ? <Trash2 size={24} strokeWidth={2.3} /> : undefined)
-  return (await choisir({ title: o.title, message: o.message, actions: [{ label: o.confirm, destructive: o.destructive }], confirmation: { icone, destructive: o.destructive } })) === 0
+  return (await choisir({ title: o.title, message: o.message, actions: [{ label: o.confirm, destructive: o.destructive }], confirmation: { icone, destructive: o.destructive, jeu: o.jeu } })) === 0
 }
 
 export function ActionSheetHost() {
@@ -1005,6 +1005,23 @@ export function ActionSheetHost() {
     }, 300)
   }
   const conf = ask.confirmation
+  if (conf?.jeu) {
+    const action = ask.actions[0]
+    return (
+      <div ref={dialog} className={`absolute inset-0 z-60 flex items-center justify-center px-7 ${sortie ? 'pointer-events-none' : ''}`} style={{ paddingTop: 'var(--sat)', paddingBottom: 'var(--sab)' }} role="alertdialog" aria-modal="true" aria-labelledby="confirmation-titre" aria-describedby={ask.message ? 'confirmation-texte' : undefined}>
+        <button data-haptique="non" className={`${sortie ? 'anim-efface' : enchainee ? '' : 'anim-fondu'} absolute inset-0 bg-black/40`} onClick={() => done(-1)} tabIndex={-1} aria-label="Annuler" />
+        <div className={`${sortie ? 'dialogue-sort' : 'dialogue-entre'} jeu-dialogue relative w-full max-w-[310px] px-5 pb-5 pt-6 text-center`}>
+          {conf.icone && <span className="jeu-dialogue-icone mx-auto mb-3 flex h-14 w-14 items-center justify-center" aria-hidden="true">{conf.icone}</span>}
+          <p id="confirmation-titre" className="font-rond text-[22px] font-extrabold leading-7 text-[#111]">{ask.title}</p>
+          {ask.message && <p id="confirmation-texte" className="mt-1 text-sous font-semibold text-[#55505f]">{ask.message}</p>}
+          <div className="mt-5 flex gap-2.5">
+            <button data-premier onClick={() => done(-1)} className="jeu-dialogue-bouton flex-1 bg-[#fff]">Rester</button>
+            <button data-haptique={conf.destructive ? 'alerte' : undefined} onClick={() => done(0)} className={`jeu-dialogue-bouton flex-1 ${conf.destructive ? 'jeu-dialogue-rouge' : 'bg-[#fde047]'}`}>{action?.label}</button>
+          </div>
+        </div>
+      </div>
+    )
+  }
   if (conf) {
     const action = ask.actions[0]
     return (
