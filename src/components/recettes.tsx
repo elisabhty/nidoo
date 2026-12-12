@@ -2048,7 +2048,7 @@ export function RecetteSheet({ recette: donnee, onClose, onAjouter, onAjouterUn,
               {absents.length || invites ? 'Pour ' : 'Pour la famille · '}
               <span key={personnes} className="anim-pop inline-block">{personnes}</span> personne{personnes > 1 ? 's' : ''}
             </p>
-            <p className="text-note text-brume">{plats ? `${plats} plat${plats > 1 ? 's' : ''} de ${recette.parts} parts` : enfants ? 'Les enfants ont de plus petites parts' : 'Touche un prénom pour le retirer'}</p>
+            <p className="text-note text-brume">{plats ? `${plats} plat${plats > 1 ? 's' : ''} de ${recette.parts} parts` : enfants ? 'Les enfants ont de plus petites parts' : 'Touche une personne pour la retirer'}</p>
           </div>
         </div>
         {/* de la place au-dessus et au-dessous : le cercle autour de l’avatar n’est plus coupé par la bande qui défile */}
