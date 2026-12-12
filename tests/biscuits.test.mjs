@@ -3,8 +3,8 @@ import { strict as assert } from 'node:assert'
 import { loadTs } from './loadTs.mjs'
 
 const {
-  BILLETS, cleBiscuit, decompteBiscuit, dernierBiscuit,
-  messageBiscuit, msAvantMinuit, ouvrirBiscuit, preparerBoite,
+  BILLETS, carnetBiscuits, cleBiscuit, cleCarnet, decompteBiscuit, dernierBiscuit,
+  messageBiscuit, msAvantMinuit, ouvrirBiscuit, preparerBoite, serieBiscuits, texteFilBiscuit,
 } = await loadTs('src/lib/biscuits.ts')
 
 function stockage(t) {
@@ -87,4 +87,36 @@ test('le partage reprend le billet, les numéros et le prénom s’il est rensei
   assert.equal(messageBiscuit(BILLETS[0], 'Lou'),
     '🥠 Biscuit du jour NIDOO (Lou) · Douceur\n« Une petite attention aujourd’hui va illuminer toute la soirée à la maison. »\nNuméros porte-bonheur · 7 · 14 · 28')
   assert.ok(!messageBiscuit(BILLETS[0]).includes('('))
+})
+
+test('le carnet garde chaque message découvert une seule fois, et les jours ouverts', t => {
+  const local = stockage(t)
+  ouvrirBiscuit('noa', 1, 4, '2026-12-10')
+  ouvrirBiscuit('noa', 2, 9, '2026-12-11')
+  ouvrirBiscuit('noa', 0, 4, '2026-12-12')
+  ouvrirBiscuit('noa', 5, 7, '2026-12-12')
+  assert.deepEqual(carnetBiscuits('noa'), { vus: [4, 9], jours: ['2026-12-10', '2026-12-11', '2026-12-12'] })
+  local.setItem(cleCarnet('noa'), '{"vus":[3,"x",99],"jours":["hier","2026-12-01"]}')
+  assert.deepEqual(carnetBiscuits('noa'), { vus: [3, 4], jours: ['2026-12-01', '2026-12-12'] })
+})
+
+test('un biscuit ouvert avant le carnet compte dans le carnet', t => {
+  const local = stockage(t)
+  local.setItem(cleBiscuit('ana'), JSON.stringify({ date: '2026-12-05', biscuitIndex: 2, fortuneIndex: 11 }))
+  assert.deepEqual(carnetBiscuits('ana'), { vus: [11], jours: ['2026-12-05'] })
+})
+
+test('la série compte les jours d’affilée, et tient jusqu’au soir du lendemain', () => {
+  const jours = ['2026-12-28', '2026-12-30', '2026-12-31', '2027-01-01']
+  assert.equal(serieBiscuits(jours, '2027-01-01'), 3)
+  assert.equal(serieBiscuits(jours, '2027-01-02'), 3)
+  assert.equal(serieBiscuits(jours, '2027-01-03'), 0)
+  assert.equal(serieBiscuits([], '2027-01-03'), 0)
+  assert.equal(serieBiscuits(['2026-02-28', '2026-03-01'], '2026-03-01'), 2)
+})
+
+test('le fil reçoit le billet sans les numéros', () => {
+  const texte = texteFilBiscuit(BILLETS[2])
+  assert.ok(texte.startsWith('🥠 Mon biscuit porte-bonheur · Joie\n« Un fou rire'))
+  assert.ok(!texte.includes('33'))
 })

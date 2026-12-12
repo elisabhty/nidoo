@@ -75,7 +75,79 @@ export function ouvrirBiscuit(id: string, biscuitIndex: number, fortuneIndex: nu
     // Si le stockage est bloqué ou plein, garder le billet le temps de la session.
     enMemoire.set(id, resultat)
   }
+  noterAuCarnet(id, fortuneIndex, date)
   return resultat
+}
+
+/** Le carnet : les messages déjà découverts et les jours où l'on a ouvert un biscuit. */
+export interface Carnet {
+  vus: number[]
+  jours: string[]
+}
+
+export const cleCarnet = (id: string) => `nidoo_fortune_carnet_${id}`
+const carnetsEnMemoire = new Map<string, Carnet>()
+const JOUR = /^\d{4}-\d{2}-\d{2}$/
+
+function lireCarnet(id: string): Carnet {
+  if (carnetsEnMemoire.has(id)) return carnetsEnMemoire.get(id)!
+  try {
+    const c = JSON.parse(localStorage.getItem(cleCarnet(id)) ?? 'null')
+    return {
+      vus: Array.isArray(c?.vus) ? c.vus.filter((i: unknown) => Number.isInteger(i) && (i as number) >= 0 && (i as number) < BILLETS.length) : [],
+      jours: Array.isArray(c?.jours) ? c.jours.filter((j: unknown) => typeof j === 'string' && JOUR.test(j)) : [],
+    }
+  } catch {
+    return { vus: [], jours: [] }
+  }
+}
+
+function noterAuCarnet(id: string, fortuneIndex: number, date: string) {
+  const c = lireCarnet(id)
+  const carnet: Carnet = {
+    vus: c.vus.includes(fortuneIndex) ? c.vus : [...c.vus, fortuneIndex],
+    jours: (c.jours.includes(date) ? c.jours : [...c.jours, date]).sort().slice(-400),
+  }
+  try {
+    localStorage.setItem(cleCarnet(id), JSON.stringify(carnet))
+    carnetsEnMemoire.delete(id)
+  } catch {
+    carnetsEnMemoire.set(id, carnet)
+  }
+}
+
+/** Le carnet d'un membre, avec le dernier biscuit ouvert (même s'il date d'avant le carnet). */
+export function carnetBiscuits(id: string): Carnet {
+  const c = lireCarnet(id)
+  const d = dernierBiscuit(id)
+  if (!d) return c
+  return {
+    vus: c.vus.includes(d.fortuneIndex) ? c.vus : [...c.vus, d.fortuneIndex],
+    jours: c.jours.includes(d.date) ? c.jours : [...c.jours, d.date].sort(),
+  }
+}
+
+function veille(jour: string) {
+  const [a, m, j] = jour.split('-').map(Number)
+  return new Date(Date.UTC(a, m - 1, j - 1)).toISOString().slice(0, 10)
+}
+
+/** Les jours d'affilée : la série tient encore tant qu'hier compte et qu'on n'a pas ouvert celui d'aujourd'hui. */
+export function serieBiscuits(jours: string[], aujourdhui: string) {
+  const faits = new Set(jours)
+  let jour = faits.has(aujourdhui) ? aujourdhui : veille(aujourdhui)
+  let n = 0
+  while (faits.has(jour)) {
+    n++
+    jour = veille(jour)
+  }
+  return n
+}
+
+/** Le texte publié dans le fil : le billet, sans les numéros (ils sont pour soi). */
+export const DEBUT_FIL = '🥠 Mon biscuit porte-bonheur'
+export function texteFilBiscuit(billet: Billet) {
+  return `${DEBUT_FIL} · ${billet.motCle}\n« ${billet.texte} »`
 }
 
 export function msAvantMinuit(maintenant = new Date()) {
