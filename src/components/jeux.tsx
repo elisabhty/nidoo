@@ -670,7 +670,7 @@ function GameView({ game: g, onClose, onRematch, onOpen }: { game: Game; onClose
           <span className="block truncate text-sous font-semibold">{m ? (m.id === me.id ? 'Toi' : m.display_name) : 'Un proche'}</span>
           <span className="flex items-center gap-1 text-mini text-brume">
             {g.kind === 'morpion' ? (side === 1 ? <Heart size={11} fill={P1} color={P1} /> : <Star size={11} fill={P2} color={P2} />) : <span className="inline-block h-2.5 w-2.5 rounded-full" style={{ background: color(side) }} />}
-            {score != null ? `${score} paire${score > 1 ? 's' : ''}` : turn ? (m?.id === me.id ? 'À toi de jouer' : 'Réfléchit…') : fini ? (gagne ? 'Victoire' : g.winner ? 'Bien joué' : 'Égalité') : 'Attend son tour'}
+            {score != null ? `${score} paire${score > 1 ? 's' : ''}` : turn ? (m?.id === me.id ? 'À toi de jouer' : 'Réfléchit…') : fini ? (gagne ? 'Victoire' : g.winner ? 'Bien joué' : 'Égalité') : 'Attend'}
           </span>
         </span>
         {gagne && <Crown size={18} strokeWidth={2.4} className="shrink-0 text-[#E6A800]" fill="#FFD766" aria-hidden="true" />}
@@ -679,7 +679,14 @@ function GameView({ game: g, onClose, onRematch, onOpen }: { game: Game; onClose
   }
 
   return (
-    <Page title={GAMES[g.kind].name} onClose={onClose} scrollKey={g.id}>
+    <Page title={GAMES[g.kind].name} onClose={onClose} scrollKey={g.id} compact
+      // abandonner, en haut à droite : le plateau garde toute la place (tout tient dans l'écran)
+      trailing={g.status === 'en_cours' && playing ? (
+        <button type="button" className="presse flex h-11 items-center text-corps text-teinte" onClick={async () => {
+          tap()
+          if (await confirmer({ title: 'Abandonner la partie ?', message: 'L’autre joueur gagne.', confirm: 'Abandonner', destructive: true })) await run((a) => a.quitGame(g.id))
+        }}>Abandonner</button>
+      ) : undefined}>
       <style>{CSS}</style>
       <GamePresentation kind={g.kind}>
         <GameStatus art={GAMES[g.kind].art} status={statusLine(g, members, me.id)} active={myTurn} finished={g.status === 'fini'} />
@@ -740,17 +747,6 @@ function GameView({ game: g, onClose, onRematch, onOpen }: { game: Game; onClose
               Autres jeux
             </Btn>
           )}
-          {g.status === 'en_cours' && playing && (
-            <Btn
-              className="game-quit"
-              kind="gris"
-              onClick={async () => {
-                if (await confirmer({ title: 'Abandonner la partie ?', message: 'L’autre joueur gagne.', confirm: 'Abandonner', destructive: true })) await run((a) => a.quitGame(g.id))
-              }}
-            >
-              Abandonner
-            </Btn>
-          )}
         </div>
         {!playing && <p className="mx-8 mt-4 text-center text-note text-brume">Tu regardes la partie : encourage-les !</p>}
       </GamePresentation>
@@ -775,7 +771,7 @@ function Puissance4({ st, side, canPlay, onPlay }: { st: GridState; side: 1 | 2;
   }
   const cible = vise !== null ? dropCell(st.g, vise) : -1
   return (
-    <div className="mx-auto max-w-[420px]">
+    <div className="p4-cadre mx-auto max-w-[420px]">
       {/* le jeton tenu, au-dessus de la colonne visée */}
       <div className="mb-1.5 grid h-9 px-2.5" style={{ gridTemplateColumns: `repeat(${COLS}, 1fr)` }} aria-hidden="true">
         {Array.from({ length: COLS }, (_, c) => (
@@ -844,7 +840,7 @@ function Morpion({ st, side, canPlay, onPlay }: { st: GridState; side: 1 | 2; ca
   // le doigt posé sur une case libre : son symbole s'y dessine en transparence, avant de lâcher
   const [appui, setAppui] = useState<number | null>(null)
   return (
-    <div className="mx-auto grid max-w-[340px] grid-cols-3 gap-2 rounded-[26px] p-2.5" style={{ background: '#BFE6D2', border: '3px solid #111', boxShadow: '4px 5px 0 #111' }}>
+    <div className="morpion-cadre mx-auto grid max-w-[340px] grid-cols-3 gap-2 rounded-[26px] p-2.5" style={{ background: '#BFE6D2', border: '3px solid #111', boxShadow: '4px 5px 0 #111' }}>
       {st.g.map((v, i) => {
         const win = st.line?.includes(i)
         return (

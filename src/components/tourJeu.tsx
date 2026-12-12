@@ -362,7 +362,7 @@ export function TourJeu({ p, me, members = [], busy, act }: Props) {
 
   return (
     <div>
-      <p className="mb-2 flex min-h-[2.8em] items-center justify-center text-center text-note text-brume"><span>
+      <p className="mb-1 flex items-center justify-center text-center text-note text-brume"><span>
         {posees} {posees > 1 ? 'pièces' : 'pièce'} · {haut} cm de haut
         {dernier && !s0.tombe && ` · dernière : ${FORMES[dernier.k]?.nom ?? 'une forme'} ${deQui(members, dernier.par, me)}`}
       </span></p>
@@ -384,7 +384,7 @@ export function TourJeu({ p, me, members = [], busy, act }: Props) {
           </div>
         )}
       </div>
-      <div ref={boite} className="relative overflow-hidden rounded-[24px] shadow-carte" style={{ height: 'clamp(330px, min(135vw, calc(100svh - 480px)), 520px)', touchAction: aMoi ? 'none' : 'pan-y' }}>
+      <div ref={boite} className="relative overflow-hidden rounded-[24px] shadow-carte" style={{ height: 'clamp(190px, min(135vw, calc(var(--libre, 100svh) - 400px)), 520px)', touchAction: aMoi ? 'none' : 'pan-y' }}>
         <canvas
           ref={canvas}
           style={{ width: '100%', height: '100%', display: 'block' }}
@@ -420,8 +420,8 @@ export function TourJeu({ p, me, members = [], busy, act }: Props) {
           </button>
         </div>
       )}
-      {!aMoi && p.status === 'en_cours' && <p className="mt-3 grid min-h-[54px] place-items-center text-center text-note text-brume">On te préviendra quand ce sera ton tour.</p>}
-      <p className="mt-3 text-center text-note text-brume">Chacun son tour : celui qui fait tomber une pièce a perdu.</p>
+      {/* la règle, quand on attend : la place sous la tour, sinon, est aux boutons (tout tient dans l'écran, 12 déc.) */}
+      {!aMoi && p.status === 'en_cours' && <p className="mt-3 grid min-h-[54px] place-items-center text-center text-note text-brume">Celui qui fait tomber une pièce a perdu. On te prévient à ton tour.</p>}
     </div>
   )
 }

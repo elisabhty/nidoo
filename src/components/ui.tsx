@@ -197,7 +197,9 @@ function encadrerFocus(dialogue: HTMLElement, contenu: HTMLElement, fermer: () =
 }
 
 /** Page iOS qui glisse par-dessus l'écran : « Retour » en haut à gauche, grand titre qui se replie au défilement. */
-export function Page({ title, back = 'Retour', onClose, trailing, children, scrollKey }: { title: string; back?: string; onClose: () => void; trailing?: ReactNode; children: ReactNode; scrollKey?: string }) {
+/** compact : pas de grand titre, le petit reste dans la barre (les jeux, Elisa 12 déc. : « tout rentre dans un écran
+ *  sans scroller »). */
+export function Page({ title, back = 'Retour', onClose, trailing, children, scrollKey, compact = false }: { title: string; back?: string; onClose: () => void; trailing?: ReactNode; children: ReactNode; scrollKey?: string; compact?: boolean }) {
   const [scrolled, setScrolled] = useState(false)
   const body = useRef<HTMLDivElement>(null)
   const page = useRef<HTMLDivElement>(null)
@@ -333,17 +335,17 @@ export function Page({ title, back = 'Retour', onClose, trailing, children, scro
           >
             <ChevronLeft size={30} strokeWidth={2.3} className="-mr-0.5" /> {back}
           </button>
-          <p className={`absolute inset-x-28 truncate text-center text-corps font-semibold transition-opacity duration-200 ${scrolled ? 'opacity-100' : 'opacity-0'}`}>{title}</p>
+          <p className={`absolute inset-x-28 truncate text-center text-corps font-semibold transition-opacity duration-200 ${scrolled || compact ? 'opacity-100' : 'opacity-0'}`}>{title}</p>
           <div className="relative z-10 flex items-center gap-2">{trailing}</div>
         </div>
       </div>
       <div
         ref={body}
         className="no-bar absolute inset-x-0 bottom-0 overflow-y-auto overscroll-contain"
-        style={{ top: 'var(--sat)', paddingTop: '52px', paddingBottom: 'calc(var(--sab) + 28px)' }}
-        onScroll={(e) => setScrolled(e.currentTarget.scrollTop > 34)}
+        style={{ top: 'var(--sat)', paddingTop: '52px', paddingBottom: compact ? 'calc(var(--sab) + 8px)' : 'calc(var(--sab) + 28px)' }}
+        onScroll={(e) => setScrolled(e.currentTarget.scrollTop > (compact ? 4 : 34))}
       >
-        <h1 ref={grandTitre} className="px-5 pb-3 pt-2 tracking-[-0.8px] font-sans text-grand">{title.replace(/ ([?!:;»])/g, '\u00a0$1')}</h1>
+        {!compact && <h1 ref={grandTitre} className="px-5 pb-3 pt-2 tracking-[-0.8px] font-sans text-grand">{title.replace(/ ([?!:;»])/g, '\u00a0$1')}</h1>}
         {children}
       </div>
     </div>

@@ -113,6 +113,8 @@ export function SalleEtat({ partie, nom, joueurs, presents }: { partie: string; 
   const aPrevenir = absents.filter((id) => id !== PANDA)
   const tousPrevenus = aPrevenir.every(prevenu)
   const noms = absents.map((id) => nomDe(state.members, id))
+  // tout le monde est là : les points verts des joueurs le disent déjà, la ligne laisse sa place au plateau (12 déc.)
+  if (!absents.length) return <span className="sr-only" aria-live="polite">Tout le monde est là : vous jouez en direct</span>
   return (
     <div className="salle-etat" data-complete={!absents.length} aria-live="polite">
       <span className="salle-point" aria-hidden="true" />

@@ -122,26 +122,53 @@ export function Ardoise({ value, onChange }: { value: Dessin; onChange: (d: Dess
 
   return (
     <div>
-      <svg
-        ref={svg}
-        viewBox={`0 0 ${FEUILLE_W} ${FEUILLE_H}`}
-        className="block w-full touch-none select-none rounded-groupe shadow-carte ring-1 ring-black/5"
-        style={{ background: '#FFFDF8', aspectRatio: `${FEUILLE_W} / ${FEUILLE_H}`, touchAction: 'none' }}
-        onPointerDown={down}
-        onPointerMove={move}
-        onPointerUp={up}
-        onPointerCancel={up}
-        role="img"
-        aria-label="L’ardoise : dessine avec le doigt"
-      >
-        <Motifs id={id} />
-        {[...value, ...(cur ? [cur] : [])].map((t, i) => (
-          <polyline key={i} points={pts(t.p)} fill="none" stroke={encreDe(t.c, id)} strokeWidth={t.w} strokeLinecap="round" strokeLinejoin="round" />
-        ))}
-      </svg>
-      {/* les couleurs sur deux rangées (douze, dont les paillettes et l'arc-en-ciel), les épaisseurs à droite */}
-      <div className="mt-2.5 flex items-center gap-1.5">
-        <div className="grid min-w-0 grid-cols-6 gap-x-0.5 gap-y-1" role="group" aria-label="Les couleurs">
+      {/* annuler et tout effacer, posés sur l'ardoise : la feuille garde toute la place (tout tient dans l'écran, 12 déc.) */}
+      <div className="ardoise-feuille relative mx-auto">
+        <svg
+          ref={svg}
+          viewBox={`0 0 ${FEUILLE_W} ${FEUILLE_H}`}
+          className="block w-full touch-none select-none rounded-groupe shadow-carte ring-1 ring-black/5"
+          style={{ background: '#FFFDF8', aspectRatio: `${FEUILLE_W} / ${FEUILLE_H}`, touchAction: 'none' }}
+          onPointerDown={down}
+          onPointerMove={move}
+          onPointerUp={up}
+          onPointerCancel={up}
+          role="img"
+          aria-label="L’ardoise : dessine avec le doigt"
+        >
+          <Motifs id={id} />
+          {[...value, ...(cur ? [cur] : [])].map((t, i) => (
+            <polyline key={i} points={pts(t.p)} fill="none" stroke={encreDe(t.c, id)} strokeWidth={t.w} strokeLinecap="round" strokeLinejoin="round" />
+          ))}
+        </svg>
+        {value.length > 0 && (
+          <div className="absolute right-2 top-2 flex gap-1.5">
+            <button
+              aria-label="Annuler le dernier trait"
+              onClick={() => {
+                tap()
+                onChange(value.slice(0, -1))
+              }}
+              className="presse flex h-10 w-10 items-center justify-center rounded-full bg-white/95 text-teinte shadow-carte"
+            >
+              <Undo2 size={18} strokeWidth={2.4} />
+            </button>
+            <button
+              aria-label="Tout effacer"
+              onClick={() => {
+                tap()
+                onChange([])
+              }}
+              className="presse flex h-10 w-10 items-center justify-center rounded-full bg-white/95 text-rouge shadow-carte"
+            >
+              <Eraser size={18} strokeWidth={2.4} />
+            </button>
+          </div>
+        )}
+      </div>
+      {/* les couleurs sur une ligne qui glisse (douze, dont les paillettes et l'arc-en-ciel), les épaisseurs à droite */}
+      <div className="mt-2 flex items-center gap-1">
+        <div className="no-bar -my-1 flex min-w-0 flex-1 gap-0.5 overflow-x-auto py-1 pl-1" role="group" aria-label="Les couleurs">
           {ENCRES.map((c, i) => (
             <button
               key={c}
@@ -151,7 +178,7 @@ export function Ardoise({ value, onChange }: { value: Dessin; onChange: (d: Dess
                 select()
                 setEncre(i)
               }}
-              className="presse flex h-9 w-9 items-center justify-center rounded-full"
+              className="presse flex h-9 w-9 shrink-0 items-center justify-center rounded-full"
             >
               <span
                 className={`block h-7 w-7 rounded-full transition-transform duration-150 ${encre === i ? 'scale-105' : ''}`}
@@ -160,45 +187,22 @@ export function Ardoise({ value, onChange }: { value: Dessin; onChange: (d: Dess
             </button>
           ))}
         </div>
-        <span className="flex-1" />
-        <div className="flex flex-col items-center gap-0.5 self-stretch justify-center" role="group" aria-label="L’épaisseur">
-        {EPAISSEURS.map((w, i) => (
-          <button
-            key={w}
-            aria-label={['Trait fin', 'Trait moyen', 'Trait épais'][i]}
-            aria-pressed={ep === i}
-            onClick={() => {
-              select()
-              setEp(i)
-            }}
-            className={`presse flex h-[26px] w-11 items-center justify-center rounded-full ${ep === i ? 'bg-teinte-doux' : ''}`}
-          >
-            <span className="block rounded-full" style={{ width: 5 + i * 5, height: 5 + i * 5, background: echantillon(ENCRES[encre]) }} />
-          </button>
-        ))}
+        <div className="flex shrink-0 items-center border-l border-trait pl-1" role="group" aria-label="L’épaisseur">
+          {EPAISSEURS.map((w, i) => (
+            <button
+              key={w}
+              aria-label={['Trait fin', 'Trait moyen', 'Trait épais'][i]}
+              aria-pressed={ep === i}
+              onClick={() => {
+                select()
+                setEp(i)
+              }}
+              className={`presse flex h-9 w-8 items-center justify-center rounded-full ${ep === i ? 'bg-teinte-doux' : ''}`}
+            >
+              <span className="block rounded-full" style={{ width: 5 + i * 5, height: 5 + i * 5, background: echantillon(ENCRES[encre]) }} />
+            </button>
+          ))}
         </div>
-      </div>
-      <div className="mt-1.5 flex gap-2">
-        <button
-          disabled={!value.length}
-          onClick={() => {
-            tap()
-            onChange(value.slice(0, -1))
-          }}
-          className="presse flex h-10 flex-1 items-center justify-center gap-1.5 rounded-full bg-carte text-sous font-semibold text-teinte shadow-carte disabled:opacity-40"
-        >
-          <Undo2 size={17} /> Annuler
-        </button>
-        <button
-          disabled={!value.length}
-          onClick={() => {
-            tap()
-            onChange([])
-          }}
-          className="presse flex h-10 flex-1 items-center justify-center gap-1.5 rounded-full bg-carte text-sous font-semibold text-rouge shadow-carte disabled:opacity-40"
-        >
-          <Eraser size={17} /> Tout effacer
-        </button>
       </div>
     </div>
   )

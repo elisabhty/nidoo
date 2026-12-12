@@ -1252,6 +1252,28 @@ html.grand-texte .game-tile-nom { font-size: 14px; }
 .game-room .game-table button.ios-primary:active:not(:disabled), .game-room .game-table button.bg-teinte-doux:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 1px 0 #111; }
 .game-room .memo-dos, .game-room .memo-face { border: 2.5px solid #111; }
 .game-room[data-kind="morpion"] .game-table button.presse { border: 2.5px solid #111; }
+/* tout tient dans l'écran, sans défiler (Elisa, 12 déc.) : le titre est dans la barre, « Abandonner » aussi ; l'état,
+   les joueurs et la table se serrent */
+.game-room { margin-top: 2px; padding-bottom: 12px; }
+.game-room .game-status { margin: 10px 12px 8px; min-height: 0; padding: 8px 14px; gap: 12px; }
+.game-room .game-status-art { flex: 0 0 44px; }
+.game-room .game-status-art img { width: 44px; height: 44px; }
+.game-room .game-status p { font-size: 19px; }
+.game-room .game-players { margin: 0 12px; padding: 2px; }
+.game-room .game-player { padding: 6px 8px; }
+.game-room .salle-etat { margin: 8px 12px 0; min-height: 40px; }
+.game-room .game-table { margin: 10px 12px 0; padding: 12px 10px; }
+.game-room .game-actions { margin: 14px 14px 0; }
+.game-actions:empty { display: none; }
+/* chaque plateau prend la place qui reste : --libre est la hauteur de l'écran sans les barres du système */
+.game-room { --libre: calc(100dvh - var(--sat, 0px) - var(--sab, 0px)); }
+.game-room .p4-cadre { max-width: min(420px, calc(var(--libre) * 1.17 - 444px)); }
+.game-room .morpion-cadre { max-width: min(340px, calc(var(--libre) - 315px)); }
+.game-room .bataille-plateau { max-width: min(360px, calc(var(--libre) - 357px)); }
+.game-room .annee-photo { max-height: clamp(150px, calc(var(--libre) - 500px), 320px); }
+.game-room .ardoise-feuille { max-width: calc((var(--libre) - 432px) * 1.333); }
+.bataille-onglet { border: 2px solid #111; background: #fff; color: #111; }
+.bataille-onglet-on { border: 2px solid #111; background: #fde047; color: #111; box-shadow: 1px 2px 0 #111; }
 @media (max-width: 360px) {
   .game-room { width: calc(100% - 16px); }
   .game-table { margin-inline: 10px; padding: 12px 8px; }
