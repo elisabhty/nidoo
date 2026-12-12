@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { Capacitor } from '@capacitor/core'
-import { BookOpen, Check, ChevronDown, ChevronLeft, ChevronRight, Clock, Flame, Hand, Lock, MessageCircleHeart, RotateCcw, Share2, Sparkle, Star } from 'lucide-react'
+import { BookOpen, Check, ChevronDown, ChevronLeft, ChevronRight, Clock, Flame, Hand, Lock, MessageCircleHeart, RotateCcw, Share2, Sparkle } from 'lucide-react'
 import {
-  BILLETS, carnetBiscuits, cleBiscuit, cleCarnet, DEBUT_FIL, decompteBiscuit, dernierBiscuit, messageBiscuit,
+  BILLETS, carnetBiscuits, cleBiscuit, cleCarnet, DEBUT_FIL, dernierBiscuit, messageBiscuit,
   msAvantMinuit, ouvrirBiscuit, preparerBoite, serieBiscuits, texteFilBiscuit, type Billet, type BiscuitOuvert,
 } from '../lib/biscuits'
 import { choc, select, success, tap } from '../lib/haptic'
@@ -10,7 +10,7 @@ import { partagerTexte } from '../lib/share'
 import { jouer, sonBiscuit } from '../lib/sons'
 import { useStore } from '../lib/store'
 import { todayKey } from '../lib/util'
-import { Sheet } from './ui'
+import { Btn, Sheet } from './ui'
 import './biscuits.css'
 
 const ENTIER = './art/jeu-biscuit.webp'
@@ -88,21 +88,7 @@ function Miettes({ etape }: { etape: number }) {
   )
 }
 
-function ProchainBiscuit() {
-  const [temps, setTemps] = useState(decompteBiscuit)
-  useEffect(() => {
-    const timer = window.setInterval(() => setTemps(decompteBiscuit()), 1000)
-    return () => window.clearInterval(timer)
-  }, [])
-  return (
-    <p className="flex items-center justify-center gap-1.5 text-note text-[#7a4a5e]">
-      <Clock size={15} aria-hidden />
-      <span>Prochain biscuit dans <strong className="whitespace-nowrap tabular-nums text-[#43142f]">{temps}</strong></span>
-    </p>
-  )
-}
-
-/** Des étincelles qui jaillissent quand le billet sort du biscuit. */
+/** Des étincelles qui jaillissent quand le biscuit s'ouvre. */
 function Etincelles() {
   return (
     <span aria-hidden className="biscuit-etincelles">
@@ -127,18 +113,18 @@ function Carnet({ memberId, jour, actuel }: { memberId: string; jour: string; ac
     <div className="biscuit-carnet">
       <button type="button" className="presse biscuit-carnet-tete" aria-expanded={ouvert}
         onClick={() => { tap(); setOuvert(o => !o); setLu(null) }}>
-        <BookOpen size={20} aria-hidden className="shrink-0 text-[#b3263b]" />
+        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-teinte-doux text-teinte-fonce"><BookOpen size={19} aria-hidden /></span>
         <span className="min-w-0 flex-1 text-left">
-          <span className="block font-rond text-sous font-extrabold">Mon carnet de messages</span>
+          <span className="block font-rond text-sous font-extrabold text-encre">Mon carnet de messages</span>
           <span className="biscuit-jauge" aria-hidden><i style={{ width: `${Math.max(part, 4)}%` }} /></span>
-          <span className="block text-mini font-semibold text-[#7a4a5e]">{vus.size} sur {BILLETS.length} découverts</span>
+          <span className="block text-mini font-semibold text-brume">{vus.size} sur {BILLETS.length} découverts</span>
         </span>
         {serie > 1 && (
           <span className="biscuit-serie" aria-label={`${serie} jours d’affilée`}>
             <Flame size={14} aria-hidden fill="currentColor" />{serie}
           </span>
         )}
-        <ChevronDown size={18} aria-hidden className={`shrink-0 transition-transform ${ouvert ? 'rotate-180' : ''}`} />
+        <ChevronDown size={18} aria-hidden className={`shrink-0 text-brume transition-transform ${ouvert ? 'rotate-180' : ''}`} />
       </button>
       {ouvert && (
         <div className="biscuit-carnet-corps">
@@ -154,7 +140,7 @@ function Carnet({ memberId, jour, actuel }: { memberId: string; jour: string; ac
             ))}
           </div>
           <p className="biscuit-relu" aria-live="polite">
-            {lu !== null ? `« ${BILLETS[lu].texte} »` : 'Touche un mot pour relire son message. Un nouveau biscuit chaque jour.'}
+            {lu !== null ? `« ${BILLETS[lu].texte} »` : 'Touche un mot pour relire son message.'}
           </p>
         </div>
       )}
@@ -162,7 +148,8 @@ function Carnet({ memberId, jour, actuel }: { memberId: string; jour: string; ac
   )
 }
 
-function Resultat({ billet, index, memberId, memberName, jour, anime, rejouer }: {
+/** Le message, ses partages et le carnet, sous le biscuit ouvert (qui, lui, ne bouge pas). */
+function Message({ billet, index, memberId, memberName, jour, anime, rejouer }: {
   billet: Billet; index: number; memberId: string; memberName?: string; jour: string; anime: boolean; rejouer?: () => void
 }) {
   const { state, run } = useStore()
@@ -196,49 +183,35 @@ function Resultat({ billet, index, memberId, memberName, jour, anime, rejouer }:
     if (ok) success()
   }
   return (
-    <div className={`biscuit-resultat ${anime ? 'biscuit-revele' : ''}`}>
-      <p className="biscuit-surtitre">Ton message du jour</p>
-      <div className="biscuit-ouvert" aria-hidden>
-        <img src={OUVERT} alt="" />
-        <img src={OUVERT} alt="" />
-        {anime && <Etincelles />}
-        {anime && <Miettes etape={3} />}
-      </div>
+    <div className={`biscuit-message ${anime ? 'biscuit-revele' : ''}`}>
       <div ref={ticket} tabIndex={-1} className="biscuit-ticket outline-none" role="group"
-        aria-label={`Ton message du jour. ${billet.motCle}. ${billet.texte} Numéros porte-bonheur, ${billet.numeros.join(', ')}`}>
-        <h3 className="flex items-center justify-center gap-3 font-rond text-titre2 font-extrabold text-[#b3263b]">
-          <Star size={15} fill="currentColor" aria-hidden />{billet.motCle}<Star size={15} fill="currentColor" aria-hidden />
-        </h3>
-        <p className="select-text text-balance font-rond text-titre3 font-extrabold">«&nbsp;{billet.texte}&nbsp;»</p>
-        <div className="biscuit-numeros">
-          <span className="sr-only">Numéros porte-bonheur</span>
-          {billet.numeros.map((n, i) => <span className="biscuit-numero" key={n} style={{ '--i': i } as CSSProperties}>{n}</span>)}
-        </div>
+        aria-label={`Ton message du jour. ${billet.motCle}. ${billet.texte}`}>
+        <span className="biscuit-motcle"><Sparkle size={13} aria-hidden className="fill-current" />{billet.motCle}</span>
+        <p className="select-text text-balance font-rond text-titre3 font-extrabold text-encre">«&nbsp;{billet.texte}&nbsp;»</p>
       </div>
       <div className="biscuit-actions">
         {state && (
-          <button type="button" className="presse biscuit-action" onClick={() => void publier()}
-            disabled={envoi || dansLeFil} aria-live="polite">
-            {dansLeFil ? <Check size={21} aria-hidden /> : <MessageCircleHeart size={21} aria-hidden />}
-            {dansLeFil ? 'Partagé dans le fil' : envoi ? 'Envoi…' : 'Partager dans le fil'}
-          </button>
+          <Btn onClick={() => void publier()} disabled={envoi || dansLeFil}>
+            {dansLeFil ? <Check size={20} aria-hidden /> : <MessageCircleHeart size={20} aria-hidden />}
+            <span aria-live="polite">{dansLeFil ? 'Partagé dans le fil' : envoi ? 'Envoi…' : 'Partager dans le fil'}</span>
+          </Btn>
         )}
         {manuel ? (
-          <label className="w-full text-note font-semibold">
+          <label className="w-full text-left text-note font-semibold">
             Copie ce texte pour l’envoyer
             <textarea readOnly autoFocus value={texte} rows={4} onFocus={e => e.currentTarget.select()}
               className="mt-1 w-full select-text rounded-2xl bg-carte p-3 text-encre" />
           </label>
         ) : (
-          <button type="button" className={`presse ${state ? 'biscuit-action-douce' : 'biscuit-action'}`}
-            onClick={() => void envoyer()} aria-live="polite">
+          <Btn kind={state ? 'blanc' : 'plein'} className={state ? 'biscuit-btn-blanc' : ''} onClick={() => void envoyer()}>
             {copie ? <Check size={18} aria-hidden /> : <Share2 size={18} aria-hidden />}
-            {copie ? 'Message copié !' : 'Envoyer par message'}
-          </button>
+            <span aria-live="polite">{copie ? 'Message copié !' : 'Envoyer par message'}</span>
+          </Btn>
         )}
       </div>
       <Carnet memberId={memberId} jour={jour} actuel={index} />
-      <ProchainBiscuit />
+      {/* un biscuit par jour, sans compte à rebours (Elisa, 12 déc.) */}
+      <p className="flex items-center justify-center gap-1.5 text-note font-semibold text-brume"><Clock size={15} aria-hidden />Un nouveau biscuit demain</p>
       {rejouer && (
         <button type="button" className="presse flex min-h-11 items-center gap-1 text-mini font-semibold text-brume"
           onClick={rejouer}><RotateCcw size={13} aria-hidden />Rejouer en démo</button>
@@ -249,6 +222,12 @@ function Resultat({ billet, index, memberId, memberName, jour, anime, rejouer }:
 
 const calme = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
 
+/**
+ * Le biscuit du jour (Elisa, 12 déc. : « pas assez DA Nidoo », « l'écran d'entrée », « des sauts, des moments où l'on
+ * ne voit plus le gâteau »). Deux écrans seulement : le choix, puis une scène où le biscuit reste à la même place du
+ * premier coup jusqu'au message. Entier, puis fendu (les deux images posées l'une sur l'autre, en fondu : rien ne
+ * se recharge), puis ses deux moitiés qui s'écartent là où il était ; le message sort dessous.
+ */
 function Partie({ memberId, memberName, jour, dernier, simulation, rejouer }: {
   memberId: string; memberName?: string; jour: string; dernier: BiscuitOuvert | null; simulation: boolean
   rejouer?: () => void
@@ -260,25 +239,27 @@ function Partie({ memberId, memberName, jour, dernier, simulation, rejouer }: {
   const [demo, setDemo] = useState<number | null>(null)
   const zone = useRef<HTMLDivElement>(null)
   const bouton = useRef<HTMLButtonElement>(null)
-  const selection = useRef<number | null>(null)
   const minuteurs = useRef<number[]>([])
   const index = simulation ? demo : dernier?.date === jour ? dernier.fortuneIndex : null
   const termine = index != null
+  // le message est connu dès le choix : il sort du biscuit au dernier coup, sans attendre l'enregistrement
+  const billetIndex = index ?? (choix !== null && etape === 3 ? boite[choix] : null)
+  const ouvert = billetIndex != null
 
   useEffect(() => () => minuteurs.current.forEach(t => window.clearTimeout(t)), [])
   useEffect(() => {
+    if (choix === null) return
     zone.current?.closest('.nidoo-sheet-scroll')?.scrollTo(0, 0)
-    if (selection.current !== null && !termine) bouton.current?.focus({ preventScroll: true })
-  }, [choix, termine])
+    bouton.current?.focus({ preventScroll: true })
+  }, [choix])
   const plusTard = (fn: () => void, ms: number) => { minuteurs.current.push(window.setTimeout(fn, calme() ? 0 : ms)) }
 
   const choisir = (i: number) => {
     if (pris !== null) return
     select()
     jouer('choix', 0.4)
-    selection.current = i
     setPris(i)
-    plusTard(() => { setChoix(i); setPris(null) }, 430)
+    plusTard(() => { setChoix(i); setPris(null) }, 380)
   }
   const craquer = () => {
     if (choix === null || termine || etape === 3) return
@@ -295,77 +276,93 @@ function Partie({ memberId, memberName, jour, dernier, simulation, rejouer }: {
       return
     }
     choc()
+    success()
     setEtape(3)
     plusTard(() => {
-      success()
       if (simulation) setDemo(boite[choix])
       else {
         ouvrirBiscuit(memberId, choix, boite[choix], jour)
         window.dispatchEvent(new Event(CHANGEMENT))
       }
-    }, 520)
+    }, 700)
   }
 
-  return (
-    <div className="biscuit-jeu" ref={zone}>
-      <div className="biscuit-etoiles" aria-hidden>
-        <Star fill="currentColor" /><Sparkle /><Sparkle /><Star fill="currentColor" /><Sparkle /><Sparkle />
-      </div>
-      {termine ? (
-        <Resultat billet={BILLETS[index]} index={index} memberId={memberId} memberName={memberName} jour={jour}
-          anime={choix !== null} rejouer={rejouer} />
-      ) : choix === null ? (
+  if (!termine && choix === null)
+    return (
+      <div className="biscuit-jeu" ref={zone}>
         <div className="biscuit-choix">
-          <h3 className="biscuit-titre">Biscuits<br />porte-bonheur</h3>
-          <p className="max-w-[19em] text-balance text-corps font-medium">Six biscuits, six messages. Fie-toi à ton instinct&nbsp;: lequel t’appelle&nbsp;?</p>
-          <div className="biscuit-coffret">
-            <img className="biscuit-panda" src="./art/jeu-biscuit-panda.webp" alt="" />
-            <div className="biscuit-ruban" aria-hidden>Maison Nidoo</div>
+          <img className="biscuit-panda" src="./art/jeu-biscuit-panda.webp" alt="" />
+          <div className="biscuit-plateau">
+            <h3 className="font-rond text-titre2 text-encre">Ton biscuit du jour</h3>
+            <p className="mt-1 text-balance text-sous text-brume">Six biscuits, six messages. Lequel t’appelle&nbsp;?</p>
             <div className={`biscuit-boite ${pris !== null ? 'a-choisi' : ''}`}>
               {boite.map((numero, i) => (
-                <button key={numero} type="button" aria-label={`Choisir le biscuit n° ${i + 1}`}
-                  className={pris === i ? 'pris' : undefined} style={{ '--i': i } as CSSProperties}
-                  ref={i === selection.current ? bouton : undefined} onClick={() => choisir(i)}>
+                <button key={numero} type="button" aria-label={`Choisir le biscuit ${i + 1} sur 6`}
+                  className={pris === i ? 'pris' : undefined} style={{ '--i': i } as CSSProperties} onClick={() => choisir(i)}>
                   <img src={ENTIER} alt="" style={{ rotate: `${ANGLES[i]}deg` }} />
-                  <span>N° {i + 1}</span>
                 </button>
               ))}
             </div>
           </div>
-          <p className="flex items-center justify-center gap-2 text-note font-semibold"><Clock size={17} aria-hidden />Un biscuit par jour</p>
+          <p className="biscuit-puce"><Clock size={15} aria-hidden />Un biscuit par jour</p>
+          {/* les deux autres images du biscuit, prêtes avant le premier coup */}
+          <span className="hidden" aria-hidden><img src={FENDU} alt="" /><img src={OUVERT} alt="" /></span>
         </div>
-      ) : (
-        <div className="biscuit-craquage">
-          <div className="flex w-full items-center justify-start">
-            <button type="button" className="presse flex min-h-11 items-center gap-1 text-sous font-bold disabled:opacity-40"
-              disabled={etape === 3} onClick={() => { tap(); setChoix(null); setEtape(0) }}>
+      </div>
+    )
+
+  const anime = choix !== null
+  return (
+    <div className="biscuit-jeu" ref={zone}>
+      <div className="biscuit-scene-page">
+        {/* la même hauteur avant et après : rien ne saute quand le biscuit s'ouvre */}
+        <div className="biscuit-haut">
+          {ouvert ? (
+            <p className="biscuit-surtitre">Ton message du jour</p>
+          ) : (
+            <button type="button" className="presse flex min-h-11 items-center gap-1 text-sous font-bold text-teinte-fonce disabled:opacity-40"
+              disabled={etape > 0} onClick={() => { tap(); setChoix(null); setEtape(0) }}>
               <ChevronLeft size={18} aria-hidden />Changer de biscuit
             </button>
-          </div>
-          <h3 className="biscuit-titre">Biscuit n° {choix + 1}</h3>
-          <button type="button" ref={bouton} className={`biscuit-grand force-${etape}`} onClick={craquer}
-            aria-label={`Craquer le biscuit n° ${choix + 1}, coup ${Math.min(etape + 1, 3)} sur 3`}>
-            <span className="biscuit-coque" key={etape}>
-              <img src={etape >= 2 ? FENDU : ENTIER} alt="" />
+          )}
+        </div>
+        <button type="button" ref={bouton} disabled={ouvert} onClick={craquer}
+          className={`biscuit-scene force-${ouvert ? 3 : etape} ${ouvert ? 'est-ouvert' : ''} ${ouvert && anime ? 'vient-de-souvrir' : ''}`}
+          aria-label={ouvert ? 'Biscuit ouvert' : `Craquer le biscuit, coup ${Math.min(etape + 1, 3)} sur 3`}>
+          <span className="biscuit-halo" aria-hidden />
+          <span className="biscuit-entier" aria-hidden>
+            <span className="biscuit-secousse" key={etape}>
+              <img src={ENTIER} alt="" />
+              <img src={FENDU} alt="" className="biscuit-fendu" />
               {etape === 1 && (
-                <svg className="absolute inset-0 w-full" viewBox="0 0 300 215" aria-hidden>
-                  <path className="biscuit-fissure" d="M151 12l6 18-7 11 14 12-5 15 14 9-6 17 10 18" fill="none" stroke="#833308" strokeWidth="3" strokeLinejoin="round" />
+                <svg className="absolute inset-0 h-full w-full" viewBox="0 0 586 419" preserveAspectRatio="xMidYMid meet" aria-hidden>
+                  <path className="biscuit-fissure" d="M295 40l12 36-14 22 28 24-10 30 28 18-12 34 20 36" fill="none" stroke="#833308" strokeWidth="6" strokeLinejoin="round" />
                 </svg>
               )}
-              {etape > 0 && <Miettes etape={Math.min(etape, 2)} />}
+              {etape > 0 && etape < 3 && <Miettes etape={etape} />}
             </span>
-            {etape === 0 && <span className="biscuit-onde" aria-hidden />}
-            {etape === 3 && <span className="biscuit-eclat" aria-hidden />}
-          </button>
-          <div className="flex w-full flex-col items-center gap-3">
+          </span>
+          <span className="biscuit-moities" aria-hidden>
+            <img src={OUVERT} alt="" />
+            <img src={OUVERT} alt="" />
+          </span>
+          {ouvert && anime && <Etincelles />}
+          {ouvert && anime && <Miettes etape={3} />}
+          {!ouvert && etape === 0 && <span className="biscuit-onde" aria-hidden />}
+        </button>
+        {ouvert ? (
+          <Message billet={BILLETS[billetIndex]} index={billetIndex} memberId={memberId} memberName={memberName} jour={jour}
+            anime={anime} rejouer={termine ? rejouer : undefined} />
+        ) : (
+          <div className="biscuit-consignes">
             <span className="biscuit-coups" aria-hidden>
               {[1, 2, 3].map(n => <i key={n} className={etape >= n ? 'fait' : ''} />)}
             </span>
-            <p aria-live="polite" className="font-rond text-titre3 font-extrabold">{CONSIGNES[etape]}</p>
-            <p className={`biscuit-astuce ${etape > 0 ? 'invisible' : ''}`}><Hand size={17} aria-hidden />Tape directement sur le biscuit</p>
+            <p aria-live="polite" className="font-rond text-titre3 text-encre">{CONSIGNES[etape]}</p>
+            <p className={`biscuit-astuce ${etape > 0 ? 'invisible' : ''}`}><Hand size={16} aria-hidden />Tape directement sur le biscuit</p>
           </div>
-        </div>
-      )}
+        )}
+      </div>
     </div>
   )
 }

@@ -85,7 +85,7 @@ test('le décompte va au prochain minuit local, même aux changements d’heure'
 
 test('le partage reprend le billet, les numéros et le prénom s’il est renseigné', () => {
   assert.equal(messageBiscuit(BILLETS[0], 'Lou'),
-    '🥠 Biscuit du jour NIDOO (Lou) · Douceur\n« Une petite attention aujourd’hui va illuminer toute la soirée à la maison. »\nNuméros porte-bonheur · 7 · 14 · 28')
+    '🥠 Biscuit du jour NIDOO (Lou) · Douceur\n« Une petite attention aujourd’hui va illuminer toute la soirée à la maison. »')
   assert.ok(!messageBiscuit(BILLETS[0]).includes('('))
 })
 
