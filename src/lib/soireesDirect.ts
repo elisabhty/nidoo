@@ -4,7 +4,10 @@
 // (supabase/migrations/20261210020000_soirees_direct.sql). Version famille : pas d'ambiance « Spicy » ni de
 // « Red flags » amoureux, et les pourcentages sont ceux de la famille, pas des chiffres inventés.
 
-export type JeuDirect = 'avoues' | 'classe' | 'roles' | 'grave' | 'ecrit' | 'verites' | 'connait'
+import { DILEMMES, QUESTIONS, TRIOS } from './jeuxSoiree'
+
+// probable, trio, dilemme : les anciens jeux « sur un seul téléphone », passés en direct (Elisa, 12 déc.)
+export type JeuDirect = 'avoues' | 'classe' | 'roles' | 'grave' | 'ecrit' | 'verites' | 'connait' | 'probable' | 'trio' | 'dilemme'
 /** Les jeux en deux temps : on écrit en secret, puis on vote (ou la vedette valide). */
 export const DEUX_TEMPS: JeuDirect[] = ['ecrit', 'verites', 'connait']
 export type ActionDirect = 'entrer' | 'repondre' | 'reveler' | 'suivante' | 'quitter' | 'lire'
@@ -329,6 +332,14 @@ const CONNAIT: Record<string, string[]> = {
 }
 
 export const AMBIANCES_DIRECT: Record<JeuDirect, AmbianceDirect[]> = {
+  probable: [
+    { cle: 'classique', label: 'Classique', emoji: '⭐', fond: '#FFFFFF' },
+    { cle: 'famille', label: 'Famille', emoji: '🏠', fond: '#DDD6FE' },
+    { cle: 'couples', label: 'En couple', emoji: '💞', fond: '#FDA4AF' },
+  ],
+  // une seule pioche : pas de choix d'ambiance à l'écran
+  trio: [{ cle: 'tout', label: 'Tout', emoji: '🎁', fond: '#FFFFFF' }],
+  dilemme: [{ cle: 'tout', label: 'Tout', emoji: '🤔', fond: '#FFFFFF' }],
   ecrit: [
     { cle: 'dossiers', label: 'Dossiers', emoji: '😂', fond: '#FFFFFF' },
     { cle: 'voyages', label: 'Voyages', emoji: '✈️', fond: '#DDD6FE' },
@@ -373,13 +384,16 @@ export function manches(jeu: JeuDirect, amb: string): Manche[] {
   if (jeu === 'ecrit') return titreQ(amb, ECRIT[amb] ?? [])
   if (jeu === 'verites') return titreQ(amb, VERITES[amb] ?? [])
   if (jeu === 'connait') return titreQ(amb, CONNAIT[amb] ?? [])
+  if (jeu === 'probable') return titreQ(amb, QUESTIONS[amb as keyof typeof QUESTIONS] ?? [])
+  if (jeu === 'trio') return TRIOS.map((t, n) => ({ items: t.map((c) => c.nom), amb, n }))
+  if (jeu === 'dilemme') return DILEMMES.map((d, n) => ({ items: [d.a, d.b], amb, n }))
   if (jeu === 'classe') {
     const c = CLASSE[amb]
     return c ? c.rondes.map((items, n) => ({ titre: c.titre, items: [...items], amb, n })) : []
   }
   return (ROLES[amb] ?? []).map((r, n) => ({ q: r.q, roles: [...r.roles], amb, n }))
 }
-export const unite: Record<JeuDirect, string> = { avoues: 'questions', classe: 'manches', roles: 'scénarios', grave: 'situations', ecrit: 'questions', verites: 'thèmes', connait: 'questions' }
+export const unite: Record<JeuDirect, string> = { avoues: 'questions', classe: 'manches', roles: 'scénarios', grave: 'situations', ecrit: 'questions', verites: 'thèmes', connait: 'questions', probable: 'questions', trio: 'trios', dilemme: 'dilemmes' }
 
 /** La manche suivante de la même ambiance (au hasard pour commencer, ou après une manche écrite par la famille). */
 export function prochaine(jeu: JeuDirect, c: ContenuDirect | null, amb?: string): ContenuDirect {
@@ -443,7 +457,9 @@ export function ecritAuHasard(jeu: JeuDirect, rang = 0, graine = 0): ReponseDire
 export function reponseAuHasard(jeu: JeuDirect, joueurs: string[]): ReponseDirect {
   if (jeu === 'avoues') return Math.random() < 0.6
   if (jeu === 'grave') return Math.floor(Math.random() * 11)
-  if (jeu === 'classe') return [1, 2, 3].sort(() => Math.random() - 0.5)
+  if (jeu === 'classe' || jeu === 'trio') return [1, 2, 3].sort(() => Math.random() - 0.5)
+  if (jeu === 'dilemme') return Math.random() < 0.5 ? 0 : 1
+  if (jeu === 'probable') return joueurs[Math.floor(Math.random() * joueurs.length)]
   const m = [...joueurs].sort(() => Math.random() - 0.5)
   return joueurs.length >= 3 ? m.slice(0, 3) : [0, 1, 2].map(() => joueurs[Math.floor(Math.random() * joueurs.length)])
 }

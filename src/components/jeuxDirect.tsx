@@ -8,6 +8,7 @@ import { useHome } from '../lib/store'
 import { select, success, tap } from '../lib/haptic'
 import type { Member } from '../lib/types'
 import { Avatar, Page, Sheet } from './ui'
+import { JEUX_FAMILLE, JouerDilemme, JouerProbable, JouerTrio, QuestionFamille, VerdictDilemme, VerdictProbable, VerdictTrio, bulleFamille } from './jeuxDirectFamille'
 import {
   JouerConnait, JouerEcrit, JouerVerites, ValiderConnait, VerdictConnait, VerdictEcrit, VerdictVerites, VoterEcrit, VoterVerites, bulleDeux,
 } from './jeuxDirectDeux'
@@ -18,6 +19,9 @@ import {
 // pour passer de l'un à l'autre). Le style BD des autres jeux de soirée, avec le Panda à la place de la mascotte.
 
 export const jeuxDirect = [
+  { id: 'probable', couleurs: { '--s0': '#f5a524', '--s1': '#f7b53e', '--s2': '#e0910f', '--accent': '#6b21a8' }, name: 'Qui est le plus susceptible de…', hint: 'Désignez-vous en secret.', art: 'stickers/panda-rire', haut: 'LE PLUS', bas: 'SUSCEPTIBLE…', sous: 'désigne quelqu’un en secret.' },
+  { id: 'trio', couleurs: { '--s0': '#13a36f', '--s1': '#17b27a', '--s2': '#0f8f61', '--accent': '#be185d' }, name: 'Garde, échange ou zappe ?', hint: 'Trois choses, trois décisions.', art: 'stickers/panda-amour', haut: 'GARDE, ÉCHANGE', bas: 'OU ZAPPE ?', sous: 'une chose de chaque.' },
+  { id: 'dilemme', couleurs: { '--s0': '#e2502b', '--s1': '#ea6440', '--s2': '#c8411f', '--accent': '#1e3a8a' }, name: 'Tu préfères ?', hint: 'Deux choix, un seul possible.', art: 'stickers/panda-nostalgique', haut: 'TU', bas: 'PRÉFÈRES ?', sous: 'deux choix, un seul possible.' },
   { id: 'avoues', couleurs: { '--s0': '#e03a85', '--s1': '#ea4b93', '--s2': '#cc2c75', '--accent': '#6b21a8' }, name: 'T’avoues ou pas ?', hint: 'Avoue ou nie, en direct.', art: 'stickers/emo-timide', haut: 'T’AVOUES', bas: 'OU PAS ?', sous: 'avoue ou nie. découvre ce que la famille avoue.' },
   { id: 'classe', couleurs: { '--s0': '#7c3aed', '--s1': '#8a4ff0', '--s2': '#6d2ad8', '--accent': '#0f766e' }, name: 'Classe-moi ça !', hint: 'Du moins pire au pire.', art: 'stickers/emo-reflechit', haut: 'CLASSE-MOI', bas: 'ÇA !', sous: 'du moins pire au pire. qui pense comme toi ?' },
   { id: 'roles', couleurs: { '--s0': '#f0a20c', '--s1': '#f6b021', '--s2': '#de920a', '--accent': '#b91c1c' }, name: 'Donne les rôles', hint: 'Trois rôles, à qui ?', art: 'stickers/couronne', haut: 'DONNE', bas: 'LES RÔLES 👑', sous: 'répartis les 3 rôles. révélation en direct.' },
@@ -159,7 +163,7 @@ function Salon({ jeu }: { jeu: Def }) {
           {s && <span className="col-span-full mt-0.5 flex items-center justify-center gap-1.5 text-[11.5px] font-extrabold text-white drop-shadow-[0_1px_0_#111]"><span className="h-2.5 w-2.5 rounded-full border border-[#111] bg-[#10B981] motion-safe:animate-pulse" aria-hidden="true" />{joueurs.length} en ligne</span>}
         </div>
 
-        <div className="mt-3 grid w-full grid-cols-3 gap-2" role="radiogroup" aria-label="Ambiance">
+        {AMBIANCES_DIRECT[jeu.id].length > 1 && <div className="mt-3 grid w-full grid-cols-3 gap-2" role="radiogroup" aria-label="Ambiance">
           {AMBIANCES_DIRECT[jeu.id].map((a) => (
             <button key={a.cle} type="button" role="radio" aria-checked={amb === a.cle} disabled={!s} onClick={() => { select(); if (amb !== a.cle) void agir('suivante', avecVedette(prochaine(jeu.id, null, a.cle))) }} className="soiree-carte relative flex flex-col items-center rounded-2xl px-1 py-2" style={{ background: amb === a.cle ? '#FDE047' : '#FEF9EE' }}>
               {amb === a.cle && <span className="absolute -right-1.5 -top-2 flex h-6 w-6 items-center justify-center rounded-full border-2 border-[#111] bg-[#1C1917] text-white" aria-hidden="true"><Check size={13} strokeWidth={3.5} /></span>}
@@ -168,7 +172,7 @@ function Salon({ jeu }: { jeu: Def }) {
               <span className="text-[10.5px] font-bold text-neutral-600">{manches(jeu.id, a.cle).length} {unite[jeu.id]}</span>
             </button>
           ))}
-        </div>
+        </div>}
         <div className="mt-2 flex w-full flex-wrap items-center justify-between gap-y-1.5">
           <span className="whitespace-nowrap text-[12px] font-extrabold text-white/90 drop-shadow-[0_1px_0_#111]">{s ? `Manche ${s.manche}` : ' '}</span>
           <span className="ml-auto flex items-center gap-1.5">
@@ -192,6 +196,9 @@ function Salon({ jeu }: { jeu: Def }) {
               {jeu.id === 'ecrit' && <JouerEcrit c={s.contenu} repondre={repondre} />}
               {jeu.id === 'verites' && <JouerVerites c={s.contenu} repondre={repondre} />}
               {jeu.id === 'connait' && <JouerConnait c={s.contenu} gens={gens} moi={moi.id} repondre={repondre} />}
+              {jeu.id === 'probable' && <JouerProbable c={s.contenu} joueurs={joueurs} gens={gens} moi={moi.id} repondre={repondre} />}
+              {jeu.id === 'trio' && <JouerTrio c={s.contenu} repondre={repondre} />}
+              {jeu.id === 'dilemme' && <JouerDilemme c={s.contenu} repondre={repondre} />}
             </div>
           ) : phase === 'vote' ? (
             <div key={`v-${s.id}-${s.manche}`} className="soiree-grande soiree-entre rounded-3xl bg-[#FDE047] px-4 pb-4 pt-7">
@@ -224,6 +231,9 @@ function Salon({ jeu }: { jeu: Def }) {
               {jeu.id === 'ecrit' && <VerdictEcrit s={s} moi={moi.id} gens={gens} />}
               {jeu.id === 'verites' && <VerdictVerites s={s} moi={moi.id} gens={gens} />}
               {jeu.id === 'connait' && <VerdictConnait s={s} moi={moi.id} gens={gens} />}
+              {jeu.id === 'probable' && <VerdictProbable s={s} moi={moi.id} gens={gens} />}
+              {jeu.id === 'trio' && <VerdictTrio s={s} moi={moi.id} gens={gens} />}
+              {jeu.id === 'dilemme' && <VerdictDilemme s={s} moi={moi.id} gens={gens} />}
             </div>
           )}
         </div>
@@ -245,10 +255,10 @@ function Salon({ jeu }: { jeu: Def }) {
   )
 }
 
-const RUBAN: Record<JeuDirect, string> = { avoues: '🫣 T’avoues ou pas ?', classe: '', roles: '👑 Attribue les 3 rôles', grave: '🌡️ Note de 0 à 10', ecrit: '✍️ Réponds en secret', verites: '🤥 Écris en secret', connait: '⭐ Réponds en secret' }
-const RUBAN_VOTE: Record<JeuDirect, string> = { avoues: '', classe: '', roles: '', grave: '', ecrit: '🕵️ Qui a écrit quoi ?', verites: '🤥 Démasque les mensonges', connait: '👆 La vedette valide' }
-const RUBAN_VERDICT: Record<JeuDirect, string> = { avoues: '🫣 Les aveux de la famille', classe: '🏆 Le classement de la famille', roles: '👑 Verdict en direct', grave: '🌡️ Moyenne du salon', ecrit: '✍️ Les auteurs démasqués', verites: '🤥 Verdict du salon', connait: '⭐ Verdict complicité' }
-const SUIVANT: Record<JeuDirect, string> = { avoues: 'Question suivante', classe: 'Manche suivante', roles: 'Scénario suivant', grave: 'Situation suivante', ecrit: 'Question suivante', verites: 'Manche suivante', connait: 'Question suivante' }
+const RUBAN: Record<JeuDirect, string> = { avoues: '🫣 T’avoues ou pas ?', classe: '', roles: '👑 Attribue les 3 rôles', grave: '🌡️ Note de 0 à 10', ecrit: '✍️ Réponds en secret', verites: '🤥 Écris en secret', connait: '⭐ Réponds en secret', probable: '🫵 Vote en secret', trio: '💖 Garde · 🔁 Échange · 🚫 Zappe', dilemme: '🤔 Choisis en secret' }
+const RUBAN_VOTE: Record<JeuDirect, string> = { avoues: '', classe: '', roles: '', grave: '', ecrit: '🕵️ Qui a écrit quoi ?', verites: '🤥 Démasque les mensonges', connait: '👆 La vedette valide', probable: '', trio: '', dilemme: '' }
+const RUBAN_VERDICT: Record<JeuDirect, string> = { avoues: '🫣 Les aveux de la famille', classe: '🏆 Le classement de la famille', roles: '👑 Verdict en direct', grave: '🌡️ Moyenne du salon', ecrit: '✍️ Les auteurs démasqués', verites: '🤥 Verdict du salon', connait: '⭐ Verdict complicité', probable: '🫵 Le verdict de la famille', trio: '💖 Les choix de la famille', dilemme: '🤔 La famille a choisi' }
+const SUIVANT: Record<JeuDirect, string> = { avoues: 'Question suivante', classe: 'Manche suivante', roles: 'Scénario suivant', grave: 'Situation suivante', ecrit: 'Question suivante', verites: 'Manche suivante', connait: 'Question suivante', probable: 'Question suivante', trio: 'Trio suivant', dilemme: 'Dilemme suivant' }
 const CONSIGNE: Record<JeuDirect, string> = {
   avoues: 'Sois honnête ! « J’avoue » ou « Jamais » : personne ne voit ta réponse avant la fin.',
   classe: 'Touche les cartes dans l’ordre : du moins pire (1) au pire (3) !',
@@ -257,10 +267,14 @@ const CONSIGNE: Record<JeuDirect, string> = {
   ecrit: 'Écris une réponse courte (40 caractères max) : les autres devront deviner que c’est toi !',
   verites: 'Écris 2 vérités et 1 mensonge sur toi. Elles seront mélangées avant le vote.',
   connait: 'C’est toi la vedette ! Écris ta vraie réponse pendant que la famille essaie de deviner.',
+  probable: 'Touche la personne la plus susceptible de le faire : personne ne voit ton vote avant la fin.',
+  trio: 'Touche chaque carte pour choisir : une à garder, une à échanger, une à zapper.',
+  dilemme: 'Un seul choix possible ! Personne ne voit le tien avant la fin.',
 }
 
 function Question({ jeu, c, petit = false }: { jeu: JeuDirect; c: ContenuDirect; petit?: boolean }) {
   if (jeu === 'classe') return null
+  if (JEUX_FAMILLE.includes(jeu)) return <QuestionFamille jeu={jeu} c={c} petit={petit} />
   const texte = jeu === 'grave' ? `${c.q} Grave à combien ?` : jeu === 'verites' ? `Thème : ${c.q}` : c.q
   return <p className={`font-rond font-extrabold leading-snug text-[#111] ${petit ? 'mb-3 text-sous' : 'text-[20px]'}`}>{texte}</p>
 }
@@ -536,6 +550,7 @@ function verdictBulle(jeu: JeuDirect, s: SalonDirect, moi: string, gens: Map<str
   const r = entrees(s)
   if (r.length === 0) return 'Personne n’a répondu à celle-là. On passe à la suivante ?'
   if (r.length === 1) return 'Tu étais seul à répondre : dis à la famille d’ouvrir ce jeu pour jouer ensemble !'
+  if (JEUX_FAMILLE.includes(jeu)) return bulleFamille(jeu, s, moi, gens)
   if (jeu === 'avoues') {
     const oui = r.filter(([, v]) => v === true).length
     const pct = Math.round((oui / r.length) * 100)
@@ -569,15 +584,16 @@ function verdictBulle(jeu: JeuDirect, s: SalonDirect, moi: string, gens: Map<str
 function Creer({ jeu, amb, onClose, lancer }: { jeu: JeuDirect; amb?: string; onClose: () => void; lancer: (c: ContenuDirect) => void }) {
   const [q, setQ] = useState(jeu === 'avoues' ? 'As-tu déjà ' : '')
   const [trois, setTrois] = useState(['', '', ''])
-  const avecQ = jeu !== 'classe'
-  const avecTrois = jeu === 'classe' || jeu === 'roles'
-  const max = jeu === 'roles' ? 50 : 100
-  const ok = (!avecQ || q.trim().length >= (jeu === 'verites' ? 3 : 8)) && (!avecTrois || trois.every((t) => t.trim().length >= 2))
-  const titre = { avoues: 'Nouvelle question', classe: 'Nouvelle manche', roles: 'Nouveau scénario', grave: 'Nouvelle situation', ecrit: 'Nouvelle question', verites: 'Nouveau thème', connait: 'Nouvelle question' }[jeu]
+  const avecQ = jeu !== 'classe' && jeu !== 'trio' && jeu !== 'dilemme'
+  const nb = jeu === 'dilemme' ? 2 : jeu === 'classe' || jeu === 'roles' || jeu === 'trio' ? 3 : 0
+  const avecTrois = nb > 0
+  const max = jeu === 'roles' ? 50 : jeu === 'trio' ? 60 : 100
+  const ok = (!avecQ || q.trim().length >= (jeu === 'verites' ? 3 : 8)) && (!avecTrois || trois.slice(0, nb).every((t) => t.trim().length >= 2))
+  const titre = { avoues: 'Nouvelle question', classe: 'Nouvelle manche', roles: 'Nouveau scénario', grave: 'Nouvelle situation', ecrit: 'Nouvelle question', verites: 'Nouveau thème', connait: 'Nouvelle question', probable: 'Nouvelle question', trio: 'Nouveau trio', dilemme: 'Nouveau dilemme' }[jeu]
   const envoyer = () => {
     if (!ok) return
-    const t = trois.map((x) => x.trim())
-    lancer(jeu === 'classe' ? { titre: titreClasse(amb), items: t, amb } : jeu === 'roles' ? { q: q.trim(), roles: t, amb } : { q: q.trim(), amb })
+    const t = trois.slice(0, nb).map((x) => x.trim())
+    lancer(jeu === 'trio' || jeu === 'dilemme' ? { items: t, amb } : jeu === 'classe' ? { titre: titreClasse(amb), items: t, amb } : jeu === 'roles' ? { q: q.trim(), roles: t, amb } : { q: q.trim(), amb })
   }
   return (
     <Sheet title={titre} onClose={onClose}>
@@ -585,11 +601,11 @@ function Creer({ jeu, amb, onClose, lancer }: { jeu: JeuDirect; amb?: string; on
         <p className="text-sous text-brume">Elle s’affiche tout de suite sur le téléphone de chacun.</p>
         {avecQ && (
           <textarea className="champ min-h-[88px] w-full resize-none" maxLength={160} value={q} onChange={(e) => setQ(e.target.value)} aria-label={jeu === 'roles' ? 'La situation' : 'La question'}
-            placeholder={jeu === 'roles' ? 'Vous ouvrez un restaurant. Qui cuisine, qui sert, qui goûte tout ?' : jeu === 'grave' ? 'Quelqu’un finit le chocolat sans prévenir.' : jeu === 'ecrit' ? 'Ton achat le plus inutile en 4 mots ?' : jeu === 'verites' ? 'Nos pires bourdes à l’école' : jeu === 'connait' ? 'Ma destination de rêve ?' : 'As-tu déjà…'} />
+            placeholder={jeu === 'roles' ? 'Vous ouvrez un restaurant. Qui cuisine, qui sert, qui goûte tout ?' : jeu === 'grave' ? 'Quelqu’un finit le chocolat sans prévenir.' : jeu === 'ecrit' ? 'Ton achat le plus inutile en 4 mots ?' : jeu === 'verites' ? 'Nos pires bourdes à l’école' : jeu === 'connait' ? 'Ma destination de rêve ?' : jeu === 'probable' ? '… finir le gâteau en cachette ?' : 'As-tu déjà…'} />
         )}
-        {avecTrois && trois.map((t, i) => (
+        {avecTrois && trois.slice(0, nb).map((t, i) => (
           <input key={i} className="champ w-full" maxLength={max} value={t} onChange={(e) => setTrois(trois.map((x, k) => (k === i ? e.target.value : x)))}
-            aria-label={jeu === 'roles' ? `Rôle ${i + 1}` : `Situation ${i + 1}`} placeholder={jeu === 'roles' ? ['🧑‍🍳 Cuisine', '🍽️ Sert les plats', '😋 Goûte tout'][i] : `Situation ${i + 1}…`} />
+            aria-label={jeu === 'roles' ? `Rôle ${i + 1}` : jeu === 'dilemme' ? `Choix ${i + 1}` : jeu === 'trio' ? `Chose ${i + 1}` : `Situation ${i + 1}`} placeholder={jeu === 'roles' ? ['🧑‍🍳 Cuisine', '🍽️ Sert les plats', '😋 Goûte tout'][i] : jeu === 'dilemme' ? ['Vivre sans téléphone un mois', 'Vivre sans dessert un an'][i] : jeu === 'trio' ? ['Les crêpes', 'Les gaufres', 'Les beignets'][i] : `Situation ${i + 1}…`} />
         ))}
         <button type="submit" disabled={!ok} className="presse min-h-12 w-full rounded-full bg-teinte text-sous font-bold text-white disabled:opacity-40">Jouer celle-là</button>
       </form>

@@ -1,4 +1,3 @@
-import { JeuSoiree, jeuxSoiree } from './jeuxSoiree'
 import { JeuDirectPage, jeuxDirect } from './jeuxDirect'
 import { ChifoumiGame } from './ChifoumiGame'
 import { BoiteFortuneCookies, CarteBiscuits } from './BoiteFortuneCookies'
@@ -63,7 +62,6 @@ const JOUEURS: Record<string, Joueurs> = {
   chifoumi: { solo: true, min: 2, max: 2 }, tour: { solo: true, min: 2, max: 2 }, porte: { solo: true, min: 2, max: 2 },
   puissance4: { min: 2, max: 2 }, morpion: { min: 2, max: 2 }, memory: { min: 2, max: 2 }, bataille: { min: 2, max: 2 }, dessin: { min: 2, max: 2 },
   quidenous: { min: 2, max: 8 }, telephone: { min: 3, max: 8 },
-  ...Object.fromEntries(jeuxSoiree.map((j) => [j.id, { min: 2, tel: 'un' } satisfies Joueurs])),
   ...Object.fromEntries(jeuxDirect.map((j) => [j.id, { min: 2, tel: 'chacun' } satisfies Joueurs])),
 }
 // sur la tuile, un nom qui tient en deux lignes
@@ -84,8 +82,7 @@ const RUBRIQUES: { titre: string; aide: string; jeux: string[] }[] = [
   { titre: 'Seul ou à deux', aide: 'Seul, Mochi joue avec toi.', jeux: ['chifoumi', 'tour', 'porte'] },
   { titre: 'À deux', aide: 'Avec un proche, en direct dans la même salle.', jeux: ['puissance4', 'morpion', 'memory', 'bataille', 'dessin'] },
   { titre: 'En famille', aide: 'Jusqu’à 8 joueurs, chacun sur son téléphone, dans la même salle.', jeux: ['quidenous', 'telephone'] },
-  { titre: 'Soirée sur un seul téléphone', aide: 'Tous ensemble, on se passe le téléphone.', jeux: jeuxSoiree.map((j) => j.id) },
-  { titre: 'Soirée en direct', aide: 'Chacun sur son téléphone, les réponses arrivent en direct.', jeux: jeuxDirect.map((j) => j.id) },
+  { titre: 'Soirée en direct', aide: 'Chacun sur son téléphone, dans le salon de la famille : tout se révèle en même temps.', jeux: jeuxDirect.map((j) => j.id) },
 ]
 // la règle en une phrase, en lançant une partie
 const REGLES: Record<GameKind, string> = {
@@ -146,7 +143,6 @@ export function JeuxPage({ onClose, start }: { onClose: () => void; start?: stri
   const [nouvelle, setNouvelle] = useState<{ k: PartieKind; avec?: string[] } | null>(null)
   const [mot, setMot] = useState(start === 'mot')
   const [biscuits, setBiscuits] = useState(start === 'biscuits')
-  const [soiree, ouvrirSoiree] = useState<typeof jeuxSoiree[number] | undefined>(() => jeuxSoiree.find(j => j.id === start))
   // les jeux de soirée en direct : chacun sur son téléphone (Elisa, 10 déc. : « Temps réel »)
   const [direct, ouvrirDirect] = useState<typeof jeuxDirect[number] | undefined>(() => jeuxDirect.find(j => j.id === start))
   const [enDirect, setEnDirect] = useState<string[]>([])
@@ -291,7 +287,6 @@ export function JeuxPage({ onClose, start }: { onClose: () => void; start?: stri
     />
   )
 
-  if (soiree) return <JeuSoiree jeu={soiree} fermer={() => ouvrirSoiree(undefined)} />
   if (direct) return <JeuDirectPage jeu={direct} fermer={() => ouvrirDirect(undefined)} />
   if (chifoumi !== false) return <ChifoumiGame avec={chifoumi || undefined} onClose={() => setChifoumi(false)} />
   return (
@@ -338,10 +333,8 @@ export function JeuxPage({ onClose, start }: { onClose: () => void; start?: stri
                     {jeux.map((k) => {
                       if (k === 'chifoumi') return <GameTile key={k} kind="chifoumi" art="stickers/panda-fete" name="Chifoumi" hint="Pierre, feuille, ciseaux" joueurs={JOUEURS.chifoumi} onClick={() => { tap(); setChifoumi('') }} />
                       if (k === 'porte') return <PorteTuile key={k} joueurs={JOUEURS.porte} onOpen={() => setPorte(true)} />
-                      const s = jeuxSoiree.find((j) => j.id === k)
-                      if (s) return <GameTile key={k} kind={k} name={NOM_COURT[k] ?? s.name} hint={s.hint} art={s.art} joueurs={JOUEURS[k]} onClick={() => { tap(); ouvrirSoiree(s) }} />
                       const d = jeuxDirect.find((j) => j.id === k)
-                      if (d) return <GameTile key={k} kind={k} name={d.name} hint={d.hint} art={d.art} joueurs={JOUEURS[k]} badge={enDirect.includes(k) ? '● En direct' : undefined} onClick={() => { tap(); ouvrirDirect(d) }} />
+                      if (d) return <GameTile key={k} kind={k} name={NOM_COURT[k] ?? d.name} hint={d.hint} art={d.art} joueurs={JOUEURS[k]} badge={enDirect.includes(k) ? '● En direct' : undefined} onClick={() => { tap(); ouvrirDirect(d) }} />
                       return tuile(k as GameKind | PartieKind)
                     })}
                   </div>
