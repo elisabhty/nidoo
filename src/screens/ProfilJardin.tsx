@@ -1,7 +1,7 @@
-import { useMemo, useState } from 'react'
-import { ChevronDown, LockKeyhole } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
+import { LockKeyhole, Plus } from 'lucide-react'
 import pays from '../lib/paysOnboarding.json'
-import { PandaJardin } from './IntroFamille'
+import { select as cran } from '../lib/haptic'
 
 export function profilInitial() {
   let code = ''
@@ -15,6 +15,23 @@ export function profilInitial() {
 
 type Profil = ReturnType<typeof profilInitial>
 
+/** Mochi qui parle : sa tête et une bulle qui s'écrit. Une seule voix pour tout le parcours. */
+export function MochiDit({ texte, compact = false }: { texte: string; compact?: boolean }) {
+  const [n, setN] = useState(() => matchMedia('(prefers-reduced-motion: reduce)').matches ? texte.length : 0)
+  useEffect(() => {
+    if (n >= texte.length) return
+    const t = window.setTimeout(() => setN(v => Math.min(texte.length, v + 2)), 22)
+    return () => window.clearTimeout(t)
+  }, [n, texte])
+  return <div className={compact ? 'pm-mochi pm-compact' : 'pm-mochi'}>
+    <img src="./art/mochi-tete.webp" alt="" draggable={false}/>
+    <p className="pm-bulle" aria-label={texte}>
+      <span aria-hidden="true">{texte.slice(0, n)}</span>
+      <span aria-hidden="true" className="pm-bulle-reste">{texte.slice(n)}</span>
+    </p>
+  </div>
+}
+
 export function ProfilJardin({profil, modifier, pseudo, nommer, continuer, invitation}: {
   profil:Profil; modifier:(p:Profil)=>void; pseudo:string; nommer:(s:string)=>void; continuer:()=>void; invitation?:string
 }) {
@@ -22,38 +39,86 @@ export function ProfilJardin({profil, modifier, pseudo, nommer, continuer, invit
     const noms = typeof Intl.DisplayNames === 'function' ? new Intl.DisplayNames('fr', {type:'region'}) : null
     return pays.codes.map(code=>({code, nom:noms?.of(code) ?? code})).sort((a,b)=>a.nom.localeCompare(b.nom,'fr'))
   },[])
-  // prénom, nom et pays sont facultatifs : repliés, pour que l'étape n'ait qu'un champ à remplir
+  // prénom, nom et pays sont facultatifs : cachés derrière un lien discret, l'écran n'a qu'une question
   const [plus, deplier] = useState(() => !!(profil.prenom || profil.nom))
-  const nomPays = options.find(o=>o.code===profil.pays)?.nom
-  return <form className="nj-profil" onSubmit={e=>{ e.preventDefault(); if (pseudo.trim()) continuer() }}>
-    <div className="nj-famille" aria-hidden="true">
-      {['gf1','gi1','f03'].map(id=><img key={id} src={`./art/persos/${id}.webp`} alt=""/>)}
-      <img src="./art/stickers/coeurs.webp" alt=""/>
-    </div>
-    <h1 className="ob-titre">{invitation ? 'Bienvenue !' : 'On fait connaissance ?'}</h1>
-    <p className="ob-sous mt-2 text-center">{invitation || 'Tes proches verront ton pseudo dans la maison.'}</p>
-    <label htmlFor="ob-prenom">Ton pseudo</label>
-    <input className="ob-champ" id="ob-prenom" autoComplete="nickname" autoCorrect="off" maxLength={32} placeholder="Ex. Lili, Tonton Jo…" required value={pseudo} enterKeyHint="next"
-      onChange={e=>nommer(e.target.value)} onKeyDown={e=>{const n=document.getElementById('nj-prenom'); if(n && e.key==='Enter' && !e.nativeEvent.isComposing){e.preventDefault();n.focus()}}}/>
-    {!plus ? <button type="button" className="nj-plus" aria-expanded={false} onClick={()=>{deplier(true); window.setTimeout(()=>document.getElementById('nj-prenom')?.focus(),60)}}>
-      <span>Prénom, nom{nomPays ? ` · ${nomPays}` : ', pays'}<small>Facultatif · reste sur cet appareil</small></span>
-      <ChevronDown size={20} strokeWidth={2.4} aria-hidden="true"/>
-    </button> : <>
-      <div className="nj-duo">
-        <label>Prénom<input className="ob-champ" id="nj-prenom" autoComplete="given-name" maxLength={50} placeholder="Facultatif" value={profil.prenom} enterKeyHint="next"
+  const champ = useRef<HTMLInputElement>(null)
+  useEffect(() => {
+    // le clavier s'ouvre tout seul sur ordinateur ; sur téléphone on laisse voir l'écran d'abord
+    if (matchMedia('(hover: hover)').matches) champ.current?.focus({ preventScroll: true })
+  }, [])
+  return <form className="pm-ecran" onSubmit={e=>{ e.preventDefault(); if (pseudo.trim()) continuer() }}>
+    <MochiDit texte={invitation || 'Coucou, moi c’est Mochi ! Je m’occupe de ta maison.'}/>
+    <h1 className="pm-titre">{invitation ? 'Ton pseudo dans la maison ?' : 'Comment ta famille t’appelle ?'}</h1>
+    <input ref={champ} className="pm-grand" id="ob-prenom" aria-label="Ton pseudo" autoComplete="nickname" autoCorrect="off" autoCapitalize="words"
+      maxLength={32} placeholder="Lili, Tonton Jo…" required value={pseudo} enterKeyHint={plus ? 'next' : 'done'}
+      onChange={e=>nommer(e.target.value)}
+      onKeyDown={e=>{const n=document.getElementById('nj-prenom'); if(n && e.key==='Enter' && !e.nativeEvent.isComposing){e.preventDefault();n.focus()}}}/>
+    <p className="pm-aide">C’est ce nom que tes proches verront.</p>
+    {!plus ? <button type="button" className="pm-lien" onClick={()=>{deplier(true); window.setTimeout(()=>document.getElementById('nj-prenom')?.focus(),60)}}>
+      <Plus size={17} strokeWidth={2.6} aria-hidden="true"/>Ajouter mon prénom et mon nom
+    </button> : <div className="pm-carte">
+      <div className="pm-duo">
+        <label>Prénom<input className="pm-champ" id="nj-prenom" autoComplete="given-name" maxLength={50} placeholder="Facultatif" value={profil.prenom} enterKeyHint="next"
           onChange={e=>modifier({...profil,prenom:e.target.value})} onKeyDown={e=>{if(e.key==='Enter' && !e.nativeEvent.isComposing){e.preventDefault();document.getElementById('nj-nom')?.focus()}}}/></label>
-        <label>Nom<input className="ob-champ" id="nj-nom" autoComplete="family-name" maxLength={60} placeholder="Facultatif" value={profil.nom} enterKeyHint="done" onChange={e=>modifier({...profil,nom:e.target.value})}/></label>
+        <label>Nom<input className="pm-champ" id="nj-nom" autoComplete="family-name" maxLength={60} placeholder="Facultatif" value={profil.nom} enterKeyHint="done" onChange={e=>modifier({...profil,nom:e.target.value})}/></label>
       </div>
       <label>Pays
-        <select className="ob-champ" autoComplete="country" value={profil.pays} onChange={e=>modifier({...profil,pays:e.target.value})}>
+        <select className="pm-champ" autoComplete="country" value={profil.pays} onChange={e=>modifier({...profil,pays:e.target.value})}>
           <option value="">Ne pas renseigner</option>
           {options.map(o=><option key={o.code} value={o.code}>{o.nom}</option>)}
         </select>
       </label>
-      <p className="nj-prive"><LockKeyhole size={16}/>Ton prénom, ton nom et ton pays restent sur cet appareil.</p>
-    </>}
+      <p className="pm-prive"><LockKeyhole size={14} aria-hidden="true"/>Restent sur cet appareil.</p>
+    </div>}
     <button hidden type="submit">Continuer</button>
   </form>
+}
+
+const HAUTEUR = 44
+
+/** Une roue façon iPhone : on fait défiler, la ligne du milieu est la valeur. 0 = rien de choisi. */
+function Roue({ nom, valeurs, valeur, changer, vide }: {
+  nom: string; valeurs: { v: number; texte: string }[]; valeur: number; changer: (v: number) => void; vide: string
+}) {
+  const liste = useMemo(() => [{ v: 0, texte: vide }, ...valeurs], [valeurs, vide])
+  const zone = useRef<HTMLDivElement>(null)
+  const fin = useRef<number>(0)
+  const index = Math.max(0, liste.findIndex(x => x.v === valeur))
+  const [vu, voir] = useState(index)
+  // se placer sur la valeur, au départ et quand elle change d'ailleurs (jour 31 en février…)
+  useEffect(() => {
+    const z = zone.current
+    if (z && Math.round(z.scrollTop / HAUTEUR) !== index) z.scrollTo({ top: index * HAUTEUR })
+    voir(index)
+  }, [index])
+  const poser = () => {
+    const z = zone.current
+    if (!z) return
+    const i = Math.min(liste.length - 1, Math.max(0, Math.round(z.scrollTop / HAUTEUR)))
+    if (liste[i].v !== valeur) changer(liste[i].v)
+  }
+  const defile = () => {
+    const z = zone.current
+    if (!z) return
+    const i = Math.min(liste.length - 1, Math.max(0, Math.round(z.scrollTop / HAUTEUR)))
+    if (i !== vu) { voir(i); cran() }
+    window.clearTimeout(fin.current)
+    fin.current = window.setTimeout(poser, 120)
+  }
+  const aller = (i: number) => zone.current?.scrollTo({ top: i * HAUTEUR, behavior: 'smooth' })
+  const clavier = (e: KeyboardEvent) => {
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault()
+      aller(Math.min(liste.length - 1, Math.max(0, vu + (e.key === 'ArrowDown' ? 1 : -1))))
+    }
+  }
+  return <div className="pm-roue" role="listbox" aria-label={nom} tabIndex={0} onKeyDown={clavier}
+    aria-activedescendant={`pm-${nom}-${liste[vu]?.v}`}>
+    <div ref={zone} className="pm-roue-zone no-bar" onScroll={defile}>
+      {liste.map((x, i) => <div key={x.v} id={`pm-${nom}-${x.v}`} role="option" aria-selected={i === vu}
+        className={`pm-roue-item ${i === vu ? 'actif' : ''} ${x.v === 0 ? 'vide' : ''}`} onClick={() => aller(i)}>{x.texte}</div>)}
+    </div>
+  </div>
 }
 
 export function AnniversaireJardin({jour,mois,annee,changer,age,signe,moisLongs}: {
@@ -61,23 +126,21 @@ export function AnniversaireJardin({jour,mois,annee,changer,age,signe,moisLongs}
 }) {
   const an = new Date().getFullYear()
   const complet = !!(jour && mois && annee)
-  return <div className="nj-anniv">
-    <PandaJardin anniversaire/>
-    <h1 className="ob-titre">Ta date de naissance ?</h1>
-    <p className="ob-sous mt-2">Ton anniversaire rejoindra l’agenda familial, sans ton année de naissance.</p>
-    <div className="nj-date">
-      <label>Jour<select className="ob-champ" autoComplete="bday-day" value={jour} onChange={e=>changer(+e.target.value,mois,annee)}>
-        <option value={0}>JJ</option>{Array.from({length:31},(_,i)=><option key={i} value={i+1}>{i+1}</option>)}
-      </select></label>
-      <label>Mois<select className="ob-champ" autoComplete="bday-month" value={mois} onChange={e=>changer(jour,+e.target.value,annee)}>
-        <option value={0}>Mois</option>{moisLongs.map((m,i)=><option key={m} value={i+1}>{m}</option>)}
-      </select></label>
-      <label>Année<select className="ob-champ" autoComplete="bday-year" value={annee} onChange={e=>changer(jour,mois,+e.target.value)}>
-        <option value={0}>AAAA</option>{Array.from({length:121},(_,i)=><option key={i} value={an-i}>{an-i}</option>)}
-      </select></label>
+  const jours = useMemo(() => Array.from({length:31},(_,i)=>({v:i+1, texte:String(i+1)})), [])
+  const lesMois = useMemo(() => moisLongs.map((m,i)=>({v:i+1, texte:m})), [moisLongs])
+  const annees = useMemo(() => Array.from({length:111},(_,i)=>({v:an-i, texte:String(an-i)})), [an])
+  return <div className="pm-ecran">
+    <MochiDit texte="Je n’oublie jamais un anniversaire. Promis !"/>
+    <h1 className="pm-titre">Et ton anniversaire, c’est quand ?</h1>
+    <div className="pm-roues">
+      <Roue nom="Jour" vide="Jour" valeurs={jours} valeur={jour} changer={j=>changer(j,mois,annee)}/>
+      <Roue nom="Mois" vide="Mois" valeurs={lesMois} valeur={mois} changer={m=>changer(jour,m,annee)}/>
+      <Roue nom="Année" vide="Année" valeurs={annees} valeur={annee} changer={a=>changer(jour,mois,a)}/>
     </div>
-    <div aria-live="polite" className="nj-result">
-      {age!==null ? <b key={signe+age}>{age} {age>1?'ans':'an'} · {signe}</b> : complet ? <span role="alert">Vérifie la date. Elle doit exister et ne pas être dans le futur.</span> : 'Ton âge et ton signe apparaîtront ici.'}
+    <div aria-live="polite" className="pm-resultat">
+      {age!==null ? <b key={signe+age}>{age} {age>1?'ans':'an'} · {signe}</b>
+        : complet ? <span role="alert">Cette date n’existe pas. Vérifie le jour.</span>
+        : <span>Ton année reste privée : seul le jour rejoint l’agenda.</span>}
     </div>
   </div>
 }

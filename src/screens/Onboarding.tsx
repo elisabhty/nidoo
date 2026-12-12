@@ -1,7 +1,8 @@
 import { useChampAccueil } from '../lib/useChampAccueil'
 import { ageProfil, groupeAge } from '../lib/ageProfil'
-import { AnniversaireJardin, ProfilJardin, profilInitial } from './ProfilJardin'
+import { AnniversaireJardin, MochiDit, ProfilJardin, profilInitial } from './ProfilJardin'
 import { Jardin, IntroFamille, PremiersPas } from './IntroFamille'
+import './onboardingPremium.css'
 import { Capacitor } from '@capacitor/core'
 import { Camera, Check, ChevronDown, Volume2, VolumeX, ChevronLeft, ChevronRight, Copy, Heart, House as HouseIcon, Info, KeyRound, LockKeyhole, Mail, MapPin, Share, Sparkles, UsersRound, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
@@ -780,7 +781,22 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
 
   return (
     <div data-feuilles data-etape={step} data-fond-clavier={jardin ? '#fff9ed' : pastel ? undefined : '#5132B4'} className={`ob ${jardin ? 'nj-parcours' : ''} relative flex h-full flex-col ${pastel ? 'ob-pastel' : ''} ${step === 'bonjour' ? 'ob-bienvenue' : ''}`} style={{ paddingTop: 'var(--sat)' }}>
-      {header && (
+      {header && jardin && (
+        <div className="pm-entete shrink-0">
+          <button type="button" onClick={back} disabled={busy || checking} className="pm-rond" aria-label="Retour">
+            <ChevronLeft size={22} strokeWidth={2.6} aria-hidden="true" />
+          </button>
+          {rang > 0
+            ? <div className="pm-progres" role="progressbar" aria-label={`Étape ${rang} sur ${etapes.length}`} aria-valuemin={0} aria-valuemax={etapes.length} aria-valuenow={rang}>
+                <i style={{ width: `${(rang / etapes.length) * 100}%` }} />
+              </div>
+            : <span className="pm-marque">Nidoo</span>}
+          <button type="button" onClick={basculerSon} aria-pressed={son} aria-label={son ? 'Couper les sons' : 'Activer les sons'} className="pm-rond">
+            {son ? <Volume2 size={19} strokeWidth={2.4} aria-hidden="true" /> : <VolumeX size={19} strokeWidth={2.4} aria-hidden="true" />}
+          </button>
+        </div>
+      )}
+      {header && !jardin && (
         <div className="shrink-0 px-5">
           <div className="grid h-[52px] grid-cols-[1fr_auto_1fr] items-center">
             <button type="button" onClick={back} disabled={busy || checking} className="presse -ml-2 flex h-11 w-fit items-center gap-0.5 rounded-lg pr-2 text-sous font-bold disabled:opacity-60">
@@ -972,10 +988,14 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
 
           {step === 'figurine' && (
             <div className="flex flex-1 flex-col">
-              <div className="mt-4"><Titre avant="Ton " mot="personnage" /></div>
-              {jardin ? <p className="ob-sous mt-2 text-center" role="status">
-                {lecture?.etat === 'erreur' ? lecture.msg : lecture?.etat === 'lit' ? 'Recherche du personnage qui te ressemble…' : 'Choisis celui qui te ressemble. Tu pourras le modifier plus tard.'}
-              </p> : <Panda humeur={lecture?.etat === 'erreur' ? 'heureux' : lecture?.etat === 'ok' ? 'fete' : 'amour'}>
+              {jardin ? <>
+                <div className="mt-1" role="status">{(() => {
+                  const t = lecture?.etat === 'erreur' ? lecture.msg ?? '' : lecture?.etat === 'lit' ? 'Je regarde ta photo…' : lecture?.etat === 'ok' ? 'Il te ressemble, non ? Tu pourras le changer quand tu veux.' : 'Choisis celui qui te ressemble. Tu pourras le changer plus tard.'
+                  return <MochiDit key={t} compact texte={t} />
+                })()}</div>
+                <h1 className="pm-titre mx-auto">Voici ton personnage</h1>
+              </> : <div className="mt-4"><Titre avant="Ton " mot="personnage" /></div>}
+              {jardin ? null : <Panda humeur={lecture?.etat === 'erreur' ? 'heureux' : lecture?.etat === 'ok' ? 'fete' : 'amour'}>
                 {lecture?.etat === 'lit'
                   ? 'Je regarde ta photo…'
                   : lecture?.etat === 'erreur'
@@ -1137,8 +1157,13 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
 
           {step === 'compagnon' && (
             <div className="flex flex-1 flex-col">
-              <div className="mt-2"><Titre avant="Votre " mot="compagnon" /></div>
-              <p className="ob-sous mt-2 text-center">À tour de rôle, nourrissez-le et jouez avec lui.</p>
+              {jardin ? <>
+                <MochiDit compact texte="Il vivra avec vous. Nourrissez-le et jouez avec lui, à tour de rôle !" />
+                <h1 className="pm-titre mx-auto">Choisis votre compagnon</h1>
+              </> : <>
+                <div className="mt-2"><Titre avant="Votre " mot="compagnon" /></div>
+                <p className="ob-sous mt-2 text-center">À tour de rôle, nourrissez-le et jouez avec lui.</p>
+              </>}
               <SalonCompagnon espece={compagnon} nom={nomCompagnon} />
               <section className="mt-3 rounded-[22px] p-3.5 text-encre" style={{ background: caractere.fond }}>
                 <div className="flex flex-wrap items-baseline gap-x-2">
@@ -1165,8 +1190,13 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
 
           {step === 'maison' && (
             <form className="flex flex-1 flex-col" noValidate onSubmit={(e) => (e.preventDefault(), validerMaison())}>
-              <div className="mt-4"><h1 className="ob-titre text-center outline-hidden">{T.create.title}</h1></div>
-              <p className="ob-sous mt-2 text-center">{T.create.description}</p>
+              {jardin ? <>
+                <MochiDit compact texte="Dernière étape, la plus jolie : donne-lui un nom et un décor." />
+                <h1 className="pm-titre mx-auto">Ta maison</h1>
+              </> : <>
+                <div className="mt-4"><h1 className="ob-titre text-center outline-hidden">{T.create.title}</h1></div>
+                <p className="ob-sous mt-2 text-center">{T.create.description}</p>
+              </>}
               {/* la maison telle qu'elle sera : le décor choisi, et son nom sur l'écriteau, à mesure qu'on l'écrit */}
               <div className="nj-decor relative mt-4 overflow-hidden rounded-[24px] bg-white p-1 shadow-[0_5px_0_rgba(36,16,110,0.3)]">
                 <div key={houseType} className="maison-hop overflow-hidden rounded-groupe">

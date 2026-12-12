@@ -1,0 +1,155 @@
+/* Onboarding web, version « haut de gamme » (Elisa, 12 déc. : « je veux un onboarding haut de gamme ») :
+   un seul fond pour tout le parcours, une question par écran, Mochi qui parle, de grandes saisies sans cadre,
+   des ombres diffuses plutôt que des bords durs, un bouton principal en pilule. */
+
+.ob.nj-parcours[data-etape], .nid-debut .nid-page.nid-mini {
+  --pm-encre:#1f1833; --pm-doux:#7a7190; --pm-violet:#6b45d8; --pm-fond:#fbf8f5;
+  --pm-ombre:0 1px 2px #1f18330d, 0 8px 24px #1f18330d;
+  --nj-papier:var(--pm-fond);
+  background:radial-gradient(130% 52% at 50% -14%, #ebe2ff 0%, #f1ebff00 64%), var(--pm-fond);
+}
+
+/* En-tête : retour rond, barre de progression fine, son */
+.pm-entete { display:grid; grid-template-columns:44px minmax(0,1fr) 44px; align-items:center; gap:18px; padding:8px 20px 6px; min-height:60px }
+.pm-rond {
+  width:44px; height:44px; border-radius:50%; display:grid; place-items:center; color:var(--pm-encre);
+  background:#fff; box-shadow:var(--pm-ombre); transition:transform .15s, opacity .2s;
+}
+.pm-rond:active { transform:scale(.9) }
+.pm-rond:disabled { opacity:.5 }
+.pm-progres { height:6px; border-radius:99px; background:#ebe5f2; overflow:hidden }
+.pm-progres i { display:block; height:100%; border-radius:inherit; background:linear-gradient(90deg,#7a55e6,#a98bff); transition:width .6s cubic-bezier(.2,.8,.2,1) }
+.pm-marque { text-align:center; font:640 24px/1 var(--font-rond); letter-spacing:-.035em; color:var(--nj-violet) }
+
+/* Un écran = une question */
+.pm-ecran { display:flex; flex-direction:column; align-items:center; text-align:center; width:100%; margin:auto 0; padding:10px 0 12px }
+.pm-mochi { display:flex; align-items:flex-end; justify-content:center; gap:8px; align-self:stretch; margin-bottom:26px }
+.pm-mochi img {
+  width:64px; height:64px; flex:none; border-radius:50%; object-fit:cover; object-position:50% 12%;
+  background:radial-gradient(circle at 50% 35%,#fff4ea,#ffd9bf); box-shadow:0 0 0 3px #fff, var(--pm-ombre);
+}
+.pm-bulle {
+  position:relative; margin-bottom:22px; max-width:min(250px,64vw); padding:12px 16px; text-align:left;
+  background:#fff; border-radius:22px 22px 22px 6px; box-shadow:var(--pm-ombre);
+  font-size:15px; font-weight:650; line-height:1.38; color:#3a3050;
+}
+.pm-bulle-reste { visibility:hidden }
+.pm-titre {
+  font-family:var(--font-rond); font-weight:580; font-size:clamp(28px,8.2vw,34px); line-height:1.08;
+  letter-spacing:-.028em; color:var(--pm-encre); max-width:15ch; text-wrap:balance;
+}
+.pm-grand {
+  width:100%; margin-top:30px; padding:6px 0 12px; border:0; border-bottom:2px solid #e4ddec; border-radius:0;
+  background:transparent; outline:none; text-align:center; caret-color:var(--pm-violet);
+  font-family:var(--font-rond); font-size:clamp(28px,8.6vw,36px); font-weight:560; letter-spacing:-.02em; color:var(--pm-encre);
+  transition:border-color .25s;
+}
+.pm-grand::placeholder { color:#cdc5d9 }
+.pm-grand:focus { border-color:var(--pm-violet) }
+.nj-parcours .pm-grand:focus { box-shadow:none!important }
+.pm-aide { margin-top:12px; font-size:14px; font-weight:600; color:var(--pm-doux) }
+.pm-lien {
+  display:inline-flex; align-items:center; gap:6px; min-height:44px; margin-top:20px; padding:0 16px;
+  border-radius:99px; color:#5b3bc4; font-size:15px; font-weight:750; transition:background .2s;
+}
+.pm-lien:active { background:#efe9fb }
+.pm-carte { width:100%; margin-top:20px; padding:14px; text-align:left; background:#fff; border-radius:22px; box-shadow:var(--pm-ombre) }
+.pm-carte label { display:block; min-width:0; font-size:12.5px; font-weight:750; color:var(--pm-doux) }
+.pm-duo { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px }
+.pm-duo + label { margin-top:12px }
+.pm-champ {
+  display:block; width:100%; min-width:0; height:46px; margin-top:6px; padding:0 12px; border:1.5px solid transparent;
+  border-radius:14px; background:#f6f3f9; outline:none; font-size:16px; font-weight:650; color:var(--pm-encre);
+}
+.pm-champ:focus { border-color:var(--pm-violet)!important; background:#fff; box-shadow:0 0 0 3px #6b45d81f!important }
+.pm-prive { display:flex; align-items:center; gap:6px; margin-top:10px; font-size:12.5px; font-weight:600; color:var(--pm-doux) }
+
+/* La version courte, au-dessus des grandes illustrations */
+.pm-mochi.pm-compact { margin:4px 0 12px }
+.pm-compact img { width:46px; height:46px; box-shadow:0 0 0 2px #fff, var(--pm-ombre) }
+.pm-compact .pm-bulle { margin-bottom:12px; padding:9px 13px; font-size:13.5px; border-radius:18px 18px 18px 5px; max-width:min(270px,70vw) }
+.ob.nj-parcours .ob-stage .pm-titre { font-size:clamp(25px,7.2vw,30px); text-align:center }
+
+/* le personnage un peu moins grand : le choix et la photo restent visibles */
+.ob.nj-parcours .ob-stage .ob-figurine { width:min(250px,28dvh,62vw); margin-top:14px }
+
+/* La date : trois roues façon iPhone */
+.pm-roues {
+  position:relative; display:grid; grid-template-columns:.8fr 1.55fr 1.1fr; width:100%; margin-top:28px; padding:0 8px;
+  background:#fff; border-radius:26px; box-shadow:var(--pm-ombre);
+}
+.pm-roues::before {
+  content:''; position:absolute; left:8px; right:8px; top:50%; height:44px; transform:translateY(-50%);
+  border-radius:14px; background:#f3eefc; pointer-events:none;
+}
+.pm-roue { position:relative; z-index:1; min-width:0; outline:none; border-radius:14px }
+.pm-roue:focus-visible { box-shadow:inset 0 0 0 2px var(--pm-violet) }
+.pm-roue-zone {
+  height:220px; padding-block:88px; overflow-y:auto; scroll-snap-type:y mandatory; overscroll-behavior:contain;
+  -webkit-mask-image:linear-gradient(transparent,#000 32%,#000 68%,transparent); mask-image:linear-gradient(transparent,#000 32%,#000 68%,transparent);
+}
+.pm-roue-item {
+  height:44px; display:grid; place-items:center; scroll-snap-align:center; cursor:pointer; white-space:nowrap;
+  font-size:18px; font-weight:650; color:#aaa1b8; transition:color .15s, font-size .15s;
+}
+.pm-roue-item.actif { color:var(--pm-encre); font-size:20px; font-weight:800 }
+.pm-roue-item.vide { color:#c7bfd2; font-weight:600; font-size:16px }
+.pm-roue-item.vide.actif { color:#9d93ae }
+.pm-resultat { display:grid; place-items:center; min-height:64px; margin-top:14px; font-size:14px; font-weight:600; color:var(--pm-doux); text-wrap:balance }
+.pm-resultat b { padding:10px 20px; border-radius:99px; background:#efe8ff; color:#5b3bc4; font-size:18px }
+.pm-resultat [role=alert] { color:#a1303a }
+
+/* Le reste du parcours parle la même langue */
+.ob.nj-parcours .ob-titre { font-weight:600; color:var(--pm-encre); letter-spacing:-.028em; font-size:clamp(27px,7.8vw,32px) }
+.ob.nj-parcours .ob-sous { color:var(--pm-doux); font-weight:600 }
+.ob.nj-parcours :is(.ob-puce,.ob-invite-par,.ob-photo-perso,.ob-choix,.ob-bulle,.ob-confirmation,.ob-geste) {
+  border:1px solid #f0eaf4; box-shadow:var(--pm-ombre);
+}
+.ob.nj-parcours .ob-puce[aria-pressed=true], .ob.nj-parcours .ob-choix[aria-pressed=true] { background:#f3eeff; box-shadow:0 0 0 2px var(--pm-violet), var(--pm-ombre) }
+.ob.nj-parcours :is(.ob-champ,#ob-compagnon) { height:54px; border-radius:16px; border:1.5px solid #ece6f0; box-shadow:0 1px 2px #1f18330a }
+.ob.nj-parcours .nj-genre { background:#efeaf5 }
+
+/* Bouton principal : une pilule pleine, une ombre diffuse */
+.ob.nj-parcours .ob-cta, .nid-debut .nid-page .nid-go {
+  min-height:56px; border-radius:999px; font-size:17px; font-weight:800; letter-spacing:-.005em;
+  transition:transform .15s, background .25s, box-shadow .25s;
+}
+.ob.nj-parcours .ob-cta:not(.leger):enabled, .nid-debut .nid-page .nid-go:enabled {
+  background:linear-gradient(180deg,#7853ea,#5f36cf); color:#fff;
+  box-shadow:inset 0 1px 0 #ffffff33, 0 12px 26px -12px #5b33c8b3;
+}
+.ob.nj-parcours .ob-cta:not(.leger):enabled:active, .nid-debut .nid-page .nid-go:enabled:active {
+  transform:scale(.975); box-shadow:inset 0 1px 0 #ffffff33, 0 6px 14px -8px #5b33c8b3;
+}
+.ob.nj-parcours .ob-cta:disabled, .nid-debut .nid-page .nid-go:disabled { background:#ece7f3; color:#a79dba; box-shadow:none }
+
+/* Humeur et première tâche */
+.nid-debut .nid-mini .nid-humeurs button { border:1px solid #f0eaf4; box-shadow:var(--pm-ombre) }
+.nid-debut .nid-mini .nid-humeurs button[aria-pressed=true] { background:#f3eeff; border-color:transparent; box-shadow:0 0 0 2px var(--pm-violet), var(--pm-ombre) }
+.nid-debut .nid-mini input { height:56px; border-radius:16px; border:1.5px solid #ece6f0; box-shadow:0 1px 2px #1f18330a }
+
+@media (prefers-reduced-motion:no-preference) {
+  .pm-mochi img { animation:pm-arrive .5s cubic-bezier(.2,.9,.3,1.3) both, pm-respire 3.4s 0.6s ease-in-out infinite alternate; transform-origin:50% 100% }
+  .pm-bulle { animation:pm-bulle .45s .12s cubic-bezier(.2,.9,.3,1.2) both; transform-origin:0 100% }
+  .pm-titre { animation:pm-monte .5s .18s cubic-bezier(.2,.8,.2,1) both }
+  .pm-grand, .pm-roues { animation:pm-monte .5s .26s cubic-bezier(.2,.8,.2,1) both }
+  .pm-aide, .pm-lien, .pm-resultat { animation:pm-monte .5s .34s cubic-bezier(.2,.8,.2,1) both }
+  .pm-carte { animation:pm-monte .35s cubic-bezier(.2,.8,.2,1) both }
+  .pm-resultat b { animation:pm-arrive .4s cubic-bezier(.2,.9,.3,1.4) both }
+}
+@keyframes pm-arrive { from { opacity:0; transform:translateY(10px) scale(.85) } }
+@keyframes pm-bulle { from { opacity:0; transform:scale(.7) } }
+@keyframes pm-monte { from { opacity:0; transform:translateY(14px) } }
+@keyframes pm-respire { to { transform:translateY(-3px) rotate(-2deg) } }
+
+@media (max-height:720px) {
+  .pm-mochi { margin-bottom:14px }
+  .pm-mochi img { width:54px; height:54px }
+  .pm-bulle { margin-bottom:14px; font-size:14px; padding:10px 14px }
+  .pm-grand { margin-top:20px }
+  .pm-roues { margin-top:18px }
+  .pm-roue-zone { height:176px; padding-block:66px }
+}
+@media (max-height:720px) {
+  [data-keyboard] .pm-mochi { display:none }
+}
