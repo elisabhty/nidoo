@@ -3,21 +3,21 @@ import { ageProfil, groupeAge } from '../lib/ageProfil'
 import { AnniversaireJardin, ProfilJardin, profilInitial } from './ProfilJardin'
 import { Jardin, IntroFamille, PremiersPas } from './IntroFamille'
 import { Capacitor } from '@capacitor/core'
-import { Camera, Check, ChevronDown, ChevronLeft, ChevronRight, Copy, Heart, House as HouseIcon, Info, KeyRound, LockKeyhole, Mail, MapPin, Share, Sparkles, UsersRound, X } from 'lucide-react'
+import { Camera, Check, ChevronDown, Volume2, VolumeX, ChevronLeft, ChevronRight, Copy, Heart, House as HouseIcon, Info, KeyRound, LockKeyhole, Mail, MapPin, Share, Sparkles, UsersRound, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { LettresCode, useCopie } from '../components/copie'
 import { Orbite, TitreEcrit, VISAGES } from '../components/accueilOrbite'
 import House from '../components/House'
 import { PetFigure } from '../components/pet'
 import { CARACTERES, SPECIES } from '../lib/data'
-import { jouer, sonCompagnon } from '../lib/sons'
+import { activerSons, jouer, precharger, sonCompagnon, sonsActives } from '../lib/sons'
 import { Avatar, Sheet } from '../components/ui'
 import { Character } from '../components/Character'
 import { clipPanda, PandaAnime } from '../components/clipPanda'
 import { coeurs, confettis, feuxDArtifice, petille } from '../lib/fete'
 import { HousePicker, ProfileStep } from '../components/pickers'
 import { WidgetsSheet } from '../components/monPersonnage'
-import { select, success, tap, warn } from '../lib/haptic'
+import { select as cran, success, tap, warn } from '../lib/haptic'
 import { shareInvite } from '../lib/share'
 import { useStore } from '../lib/store'
 import type { HouseType } from '../lib/types'
@@ -28,6 +28,9 @@ import { persoImg } from '../lib/personnalise'
 import { photoEnJpeg, presentationDePhoto, raisonPhoto } from '../lib/photoPersonnage'
 import { figurinePour, noterFigurine, type Presentation } from '../lib/presentation'
 import { errorText, familyLabel } from '../lib/util'
+
+// chaque choix fait un petit « pop » (ElevenLabs), en plus du cran du téléphone
+const select = () => { cran(); jouer('choix', 0.45) }
 import { ONBOARDING as T } from '../lib/textes'
 import { naissanceProfil, retenirNaissance, retenirProfil } from '../lib/naissance'
 
@@ -515,6 +518,14 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
   const [busy, setBusy] = useState(false)
   const [submitError, setSubmitError] = useState('')
   const [created, setCreated] = useState<{ id: string; code: string; membre: string } | null>(null)
+  const voixDite = useRef(false)
+  const [son, setSon] = useState(sonsActives)
+  useEffect(() => precharger('choix', 'maison-prete', 'bienvenue'), [])
+  const basculerSon = () => {
+    activerSons(!son)
+    setSon(!son)
+    if (!son) jouer('choix', 0.45)
+  }
   const container = useChampAccueil<HTMLDivElement>(jardin && step !== 'bonjour' && step !== 'premiersPas')
   useEffect(() => {
     if (!container.current) return
@@ -551,6 +562,11 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
     if (step === 'perso' && propose.current) {
       const t = window.setTimeout(() => (success(), confettis()), 380)
       return () => window.clearTimeout(t)
+    }
+    // la maison est prête : une voix douce accueille, une seule fois (« il ne manque plus que ta famille »)
+    if (step === 'invite' && created && !voixDite.current) {
+      voixDite.current = true
+      window.setTimeout(() => jouer('bienvenue', 1), jardin ? 450 : 1600)
     }
     if (step === 'invite' && !jardin) {
       const t = window.setTimeout(() => (success(), feuxDArtifice(3200), window.setTimeout(confettis, 900)), 300)
@@ -660,6 +676,7 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
       garderReponses()
       const cs = await api.circles().catch(() => api.circles().catch(() => []))
       success()
+      jouer('maison-prete', 0.75)
       const cercle = cs.find(c => c.family.id === id)
       setCreated({ id, code: cercle?.family.invite_code ?? '', membre: cercle?.me.id ?? '' })
       setRetour(false)
@@ -769,8 +786,13 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
             <button type="button" onClick={back} disabled={busy || checking} className="presse -ml-2 flex h-11 w-fit items-center gap-0.5 rounded-lg pr-2 text-sous font-bold disabled:opacity-60">
               <ChevronLeft size={21} strokeWidth={2.6} aria-hidden="true" /> {rang === 1 && onCancel ? 'Annuler' : 'Retour'}
             </button>
-            {jardin && step === 'moments' && <span className="nj-logo">Nidoo</span>}
-            {rang > 0 && <p className="ob-etape-compte text-center text-note font-bold">Étape {rang} sur {etapes.length}</p>}
+            <div className="flex flex-col items-center">
+              {jardin && step === 'moments' && <span className="nj-logo">Nidoo</span>}
+              {rang > 0 && <p className="ob-etape-compte text-center text-note font-bold">Étape {rang} sur {etapes.length}</p>}
+            </div>
+            <button type="button" onClick={basculerSon} aria-pressed={son} aria-label={son ? 'Couper les sons' : 'Activer les sons'} className="ob-son presse -mr-2 grid size-11 place-items-center justify-self-end rounded-full text-sous">
+              {son ? <Volume2 size={20} strokeWidth={2.4} aria-hidden="true" /> : <VolumeX size={20} strokeWidth={2.4} aria-hidden="true" />}
+            </button>
           </div>
           {rang > 0 && (
             <div className="ob-traits" style={{ gridTemplateColumns: `repeat(${etapes.length}, 1fr)` }} aria-hidden="true">
@@ -1219,7 +1241,7 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
                   <Avatar m={{ avatar, color }} size={48} ring />
                   <div className="min-w-0">
                     <p className="wrap-break-word font-bold">{rejoint && preview ? familyLabel(preview.name) : family.trim()}</p>
-                    <p className="mt-0.5 wrap-break-word text-note text-brume">{jardin ? 'Pseudo' : 'Ton prénom'} · {prenom}</p>
+                    <p className="mt-0.5 wrap-break-word text-note text-brume">{jardin ? `Tu apparais comme ${prenom}` : `Ton prénom · ${prenom}`}</p>
                     {!rejoint && <p className="mt-0.5 text-note text-brume">Compagnon · {nomCompagnon} (offert)</p>}
                   </div>
                 </div>

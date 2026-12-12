@@ -1,5 +1,5 @@
-import { useMemo } from 'react'
-import { LockKeyhole } from 'lucide-react'
+import { useMemo, useState } from 'react'
+import { ChevronDown, LockKeyhole } from 'lucide-react'
 import pays from '../lib/paysOnboarding.json'
 import { PandaJardin } from './IntroFamille'
 
@@ -22,6 +22,9 @@ export function ProfilJardin({profil, modifier, pseudo, nommer, continuer, invit
     const noms = typeof Intl.DisplayNames === 'function' ? new Intl.DisplayNames('fr', {type:'region'}) : null
     return pays.codes.map(code=>({code, nom:noms?.of(code) ?? code})).sort((a,b)=>a.nom.localeCompare(b.nom,'fr'))
   },[])
+  // prénom, nom et pays sont facultatifs : repliés, pour que l'étape n'ait qu'un champ à remplir
+  const [plus, deplier] = useState(() => !!(profil.prenom || profil.nom))
+  const nomPays = options.find(o=>o.code===profil.pays)?.nom
   return <form className="nj-profil" onSubmit={e=>{ e.preventDefault(); if (pseudo.trim()) continuer() }}>
     <div className="nj-famille" aria-hidden="true">
       {['gf1','gi1','f03'].map(id=><img key={id} src={`./art/persos/${id}.webp`} alt=""/>)}
@@ -31,19 +34,24 @@ export function ProfilJardin({profil, modifier, pseudo, nommer, continuer, invit
     <p className="ob-sous mt-2 text-center">{invitation || 'Tes proches verront ton pseudo dans la maison.'}</p>
     <label htmlFor="ob-prenom">Ton pseudo</label>
     <input className="ob-champ" id="ob-prenom" autoComplete="nickname" autoCorrect="off" maxLength={32} placeholder="Ex. Lili, Tonton Jo…" required value={pseudo} enterKeyHint="next"
-      onChange={e=>nommer(e.target.value)} onKeyDown={e=>{if(e.key==='Enter' && !e.nativeEvent.isComposing){e.preventDefault();document.getElementById('nj-prenom')?.focus()}}}/>
-    <div className="nj-duo">
-      <label>Prénom<input className="ob-champ" id="nj-prenom" autoComplete="given-name" maxLength={50} placeholder="Facultatif" value={profil.prenom} enterKeyHint="next"
-        onChange={e=>modifier({...profil,prenom:e.target.value})} onKeyDown={e=>{if(e.key==='Enter' && !e.nativeEvent.isComposing){e.preventDefault();document.getElementById('nj-nom')?.focus()}}}/></label>
-      <label>Nom<input className="ob-champ" id="nj-nom" autoComplete="family-name" maxLength={60} placeholder="Facultatif" value={profil.nom} enterKeyHint="done" onChange={e=>modifier({...profil,nom:e.target.value})}/></label>
-    </div>
-    <label>Pays
-      <select className="ob-champ" autoComplete="country" value={profil.pays} onChange={e=>modifier({...profil,pays:e.target.value})}>
-        <option value="">Ne pas renseigner</option>
-        {options.map(o=><option key={o.code} value={o.code}>{o.nom}</option>)}
-      </select>
-    </label>
-    <p className="nj-prive"><LockKeyhole size={16}/>Ton prénom, ton nom et ton pays restent sur cet appareil.</p>
+      onChange={e=>nommer(e.target.value)} onKeyDown={e=>{const n=document.getElementById('nj-prenom'); if(n && e.key==='Enter' && !e.nativeEvent.isComposing){e.preventDefault();n.focus()}}}/>
+    {!plus ? <button type="button" className="nj-plus" aria-expanded={false} onClick={()=>{deplier(true); window.setTimeout(()=>document.getElementById('nj-prenom')?.focus(),60)}}>
+      <span>Prénom, nom{nomPays ? ` · ${nomPays}` : ', pays'}<small>Facultatif · reste sur cet appareil</small></span>
+      <ChevronDown size={20} strokeWidth={2.4} aria-hidden="true"/>
+    </button> : <>
+      <div className="nj-duo">
+        <label>Prénom<input className="ob-champ" id="nj-prenom" autoComplete="given-name" maxLength={50} placeholder="Facultatif" value={profil.prenom} enterKeyHint="next"
+          onChange={e=>modifier({...profil,prenom:e.target.value})} onKeyDown={e=>{if(e.key==='Enter' && !e.nativeEvent.isComposing){e.preventDefault();document.getElementById('nj-nom')?.focus()}}}/></label>
+        <label>Nom<input className="ob-champ" id="nj-nom" autoComplete="family-name" maxLength={60} placeholder="Facultatif" value={profil.nom} enterKeyHint="done" onChange={e=>modifier({...profil,nom:e.target.value})}/></label>
+      </div>
+      <label>Pays
+        <select className="ob-champ" autoComplete="country" value={profil.pays} onChange={e=>modifier({...profil,pays:e.target.value})}>
+          <option value="">Ne pas renseigner</option>
+          {options.map(o=><option key={o.code} value={o.code}>{o.nom}</option>)}
+        </select>
+      </label>
+      <p className="nj-prive"><LockKeyhole size={16}/>Ton prénom, ton nom et ton pays restent sur cet appareil.</p>
+    </>}
     <button hidden type="submit">Continuer</button>
   </form>
 }

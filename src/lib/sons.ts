@@ -8,6 +8,7 @@ export type Son =
   | 'geste-calin' | 'geste-bisou' | 'geste-coeur' | 'geste-courage' | 'geste-mot'
   | 'chat' | 'chien' | 'lapin' | 'renard' | 'panda' | 'koala' | 'pingouin' | 'hibou'
   | 'croquettes' | 'oiseaux' | 'arrosage' | 'etoiles' | 'jouet' | 'avent'
+  | 'choix' | 'maison-prete' | 'bienvenue'
 
 type Ctx = AudioContext
 let ctx: Ctx | null = null
