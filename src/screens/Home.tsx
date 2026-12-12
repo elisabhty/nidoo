@@ -1,4 +1,4 @@
-import { CalendarDays, ChevronRight, CircleCheck, MessageCircleHeart, Moon, Plus, Sun, Sunrise, UserRoundPlus } from 'lucide-react'
+import { CalendarDays, ChevronRight, CircleCheck, Moon, Plus, Sun, Sunrise, UserRoundPlus } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { DefisDuJour, QuestionSheet } from '../components/defis'
 import { activiteAttend } from '../lib/defisAccueil'
@@ -463,14 +463,16 @@ export default function Home({ go, ouvrirPublication, active = true }: { go: (t:
             <div className="maison-pour-toi">
               <CarteDuMoment place="bas" onAction={surMoment} />
               {!simple && bebes.length > 0 && <LignesNuits bebes={bebes} onOpen={(bebe) => setSheet({ k: 'nuits', bebe })} />}
-              <LigneMaison
+              {/* l'humeur : la maison la montre déjà (mon smiley, ou « Comment vas-tu ? ») et la touche ouvre la même feuille
+                  (Elisa, 12 déc. : « fusionne les redondances ») ; la ligne ne reste qu'en mode simple, plus facile à toucher */}
+              {simple && <LigneMaison
                 titre="Ton humeur du jour"
                 detail={humeurDuJour ? humeurDuJour.label : 'Partager mon humeur'}
                 accent={!humeurDuJour}
                 icone={humeurDuJour && me.mood ? <Smiley mood={me.mood} size={30} /> : <Art name="avatar-panda" size={32} />}
                 teinte="creme"
                 onClick={() => setSheet({ k: 'humeur' })}
-              />
+              />}
               {(evenementAvenir || simple) && (
                 <LigneMaison
                   titre={evenementAvenir?.title ?? 'Agenda'}
@@ -494,15 +496,7 @@ export default function Home({ go, ouvrirPublication, active = true }: { go: (t:
                   onClick={() => organiser('tache', undefined, aucuneTache)}
                 />
               )}
-              {!simple && (
-                <LigneMaison
-                  titre="Les nouvelles de la famille"
-                  detail="Retrouve les dernières publications"
-                  icone={<MessageCircleHeart size={21} strokeWidth={2.2} />}
-                  teinte="lavande"
-                  onClick={() => go('fil')}
-                />
-              )}
+              {/* « Les nouvelles de la famille » n'ouvrait que l'onglet Fil, déjà dans la barre du bas : retirée */}
             </div>
           </section>
 
