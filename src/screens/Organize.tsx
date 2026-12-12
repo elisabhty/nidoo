@@ -1534,7 +1534,8 @@ function Liste({ kind, actif, raccourci, onEvenement, onModifierEvenement }: { k
       {/* (Elisa, 30 nov. : le titre, puis le champ sur un fond lilas clair, comme dans la création d'événement) */}
       {/* une recette, une vidéo TikTok ou Instagram : ses ingrédients ; la même barre que dans Envies et l'Agenda (Elisa,
           11 déc.), plutôt qu'une tuile « Un lien » que personne ne voyait */}
-      {!tache && <BarreLien className="mx-4 mb-3 w-auto" texte="Colle une recette, une vidéo…" action="Ingrédients" onClick={() => setLienImport({})} />}
+      {/* dans une marge (w-full + mx-4 dépassait de 32 px à droite, w-auto ne gagnait pas toujours) */}
+      {!tache && <div className="mb-3 px-4"><BarreLien texte="Colle une recette, une vidéo…" action="Ingrédients" onClick={() => setLienImport({})} /></div>}
       <div className="mx-4 rounded-groupe bg-carte p-3.5 shadow-carte">
         <label htmlFor={`organiser-saisie-${kind}`} className="mb-2 block px-0.5 text-corps font-extrabold">{titreSaisie}</label>
         <form
