@@ -11,6 +11,7 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNod
 import { LettresCode, useCopie } from '../components/copie'
 import House from '../components/House'
 import { PetFigure } from '../components/pet'
+import { CompagnonAnime } from '../components/clipCompagnon'
 import { CARACTERES, SPECIES } from '../lib/data'
 import { activerSons, jouer, precharger, sonCompagnon, sonsActives } from '../lib/sons'
 import { Avatar, Sheet } from '../components/ui'
@@ -284,38 +285,105 @@ function MurDesMoments() {
   )
 }
 
+/** Après « Accueillir Biscuit » (Elisa, 12 déc. : « il faut qu'après il y ait une animation quand il arrive dans la
+ *  maison, qu'il est content » ; « dans la maison, on le voit pas ») : il arrive en trottinant devant la maison, des
+ *  cœurs, il joue sa vidéo de joie, « Biscuit est chez lui ! », puis il reste devant la porte ; le toucher le fait
+ *  rejouer. */
+function ArriveeCompagnon({ espece, nom }: { espece: string; nom: string }) {
+  const lui = useRef<HTMLButtonElement>(null)
+  const [joue, setJoue] = useState(0)
+  const [bulle, setBulle] = useState(false)
+  useEffect(() => {
+    const calme = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    const arrive = window.setTimeout(() => {
+      success()
+      jouer(sonCompagnon(espece))
+      if (lui.current) coeurs(lui.current, 8)
+      setJoue(1)
+      setBulle(true)
+    }, calme ? 200 : 1050)
+    const fin = window.setTimeout(() => setBulle(false), calme ? 3200 : 5200)
+    return () => (window.clearTimeout(arrive), window.clearTimeout(fin))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+  return (
+    <button ref={lui} type="button" data-calme aria-label={`Caresser ${nom}`} className="ob-arrivee" onClick={(e) => (tap(), coeurs(e.currentTarget, 5), setJoue((j) => j + 1))}>
+      {bulle && <span className="ob-arrivee-bulle" role="status">{nom} est chez lui ! 🏡</span>}
+      <span className="ob-arrivee-ombre" aria-hidden="true" />
+      <CompagnonAnime espece={espece} joue={joue} className="ob-arrivee-figure" />
+    </button>
+  )
+}
+
+/** La rangée des compagnons : elle défile, son bord droit s'estompe tant qu'il en reste à voir, et à l'arrivée elle
+ *  glisse un peu vers la gauche puis revient, pour montrer qu'on peut la faire défiler. */
+function RangeeCompagnons({ children }: { children: ReactNode }) {
+  const zone = useRef<HTMLDivElement>(null)
+  const [bout, setBout] = useState<'debut' | 'milieu' | 'fin'>('debut')
+  const lire = () => {
+    const z = zone.current
+    if (!z) return
+    const max = z.scrollWidth - z.clientWidth
+    setBout(z.scrollLeft <= 4 ? 'debut' : z.scrollLeft >= max - 4 ? 'fin' : 'milieu')
+  }
+  useEffect(() => {
+    lire()
+    const z = zone.current
+    if (!z || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
+    const aller = window.setTimeout(() => z.scrollTo({ left: 64, behavior: 'smooth' }), 900)
+    const retour = window.setTimeout(() => z.scrollTo({ left: 0, behavior: 'smooth' }), 1600)
+    return () => (window.clearTimeout(aller), window.clearTimeout(retour))
+  }, [])
+  return <div ref={zone} onScroll={lire} data-bout={bout} className="compagnon-choix" role="group" aria-label="Choisir le compagnon">{children}</div>
+}
+
 /** Le salon du compagnon (Elisa, 9 déc. : « mettre aussi la partie où on va s'occuper d'un animal », puis « il faudrait
  *  les fusionner ») : dans l'écran du choix, le compagnon choisi sur son tapis, sa gamelle et sa balle ; les proches se
- *  relaient dans la bulle. On le caresse : des cœurs et un petit saut. */
+ *  relaient dans la bulle. Il réagit pour de vrai (Elisa, 12 déc. : « le personnage il réagit pas… on a fait des
+ *  vidéos ») : choisi, caressé ou touché, il joue sa vidéo (il se lève, joue, saute de joie) ; nourri, il se régale. */
 const motsCompagnon = (nom: string): { tete: string; texte: string }[] => [
   { tete: 'gf1', texte: `Tu as nourri ${nom} ? ❤️` },
   { tete: 'gi1', texte: 'Je l’ai fait jouer à la balle !' },
   { tete: 'h02', texte: `Chut, ${nom} fait la sieste 😴` },
 ]
-/** Ce que répond le compagnon (maquette « Le rituel du compagnon », 9 déc.) : un coucou, une friandise. */
+/** Ce que répond le compagnon (maquette « Le rituel du compagnon », 9 déc.) : une caresse, une friandise. */
 const REPONSES_COMPAGNON = {
-  coucou: ['Coucou ! Trop content de vous voir 👋', 'Encore un coucou ? 🥰', 'Vous êtes les meilleurs !'],
-  nourrir: ['Miam ! Merci pour la douceur 🍓', 'Trop bon ! Encore ? 😋', 'Je me régale !'],
+  caresse: ['Trop bien, les caresses ! 🥰', 'Encore, encore ! 💕', 'Vous êtes les meilleurs !'],
+  nourrir: ['Miam ! Merci 🍓', 'Trop bon ! Encore ? 😋', 'Je me régale !'],
 }
 function SalonCompagnon({ espece, nom }: { espece: string; nom: string }) {
   const [mot, setMot] = useState(0)
   // ce qu'on vient de faire pour lui : sa réponse remplace un moment les mots des proches
-  const [geste, setGeste] = useState<{ k: 'coucou' | 'nourrir' | 'caresse'; n: number } | null>(null)
+  const [geste, setGeste] = useState<{ k: 'caresse' | 'nourrir'; n: number } | null>(null)
   const [lien, setLien] = useState(35)
-  const figure = useRef<HTMLSpanElement>(null)
+  // sa vidéo : rejouée à chaque caresse, et quand on le choisit
+  const [joue, setJoue] = useState(0)
+  const premier = useRef(true)
+  useEffect(() => {
+    if (premier.current) {
+      premier.current = false
+      const t = window.setTimeout(() => setJoue((j) => j + 1), 700)
+      return () => window.clearTimeout(t)
+    }
+    setJoue((j) => j + 1)
+  }, [espece])
   useEffect(() => {
     if (geste || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
-    const t = window.setInterval(() => setMot((m) => (m + 1) % 3), 2800)
+    const t = window.setInterval(() => setMot((m) => (m + 1) % 3), 3200)
     return () => window.clearInterval(t)
   }, [geste])
   useEffect(() => {
     if (!geste) return
-    const t = window.setTimeout(() => setGeste(null), 2600)
+    const t = window.setTimeout(() => setGeste(null), 2800)
     return () => window.clearTimeout(t)
   }, [geste])
-  const faire = (k: 'coucou' | 'nourrir' | 'caresse', el: HTMLElement) => {
+  const faire = (k: 'caresse' | 'nourrir', el: HTMLElement) => {
     tap()
     coeurs(el, k === 'nourrir' ? 5 : 7)
+    if (k === 'caresse') {
+      jouer(sonCompagnon(espece))
+      setJoue((j) => j + 1)
+    }
     setGeste((g) => ({ k, n: g?.k === k ? g.n + 1 : 0 }))
     setLien((l) => {
       const v = Math.min(100, l + (k === 'nourrir' ? 22 : 16))
@@ -326,17 +394,17 @@ function SalonCompagnon({ espece, nom }: { espece: string; nom: string }) {
   const m = motsCompagnon(nom)[mot]
   return (
     <>
-      <div className="ob-salon mx-auto mt-4">
+      <div className="ob-salon mx-auto mt-3">
         <div className="ob-salon-piece" aria-hidden="true">
           <img className="ob-salon-plante" src="./art/deco-fleurs.webp" alt="" draggable={false} />
           <span className="ob-salon-fenetre" />
           <span className="ob-salon-tapis" />
           <img className="ob-salon-coussin" src="./art/lit-coussin.webp" alt="" draggable={false} />
-          <img className="ob-salon-gamelle" src="./art/shop-gamelle.webp" alt="" draggable={false} />
+          <img key={geste?.k === 'nourrir' ? `g${geste.n}` : 'g'} className={`ob-salon-gamelle ${geste?.k === 'nourrir' ? 'ob-salon-gamelle-pleine' : ''}`} src="./art/shop-gamelle.webp" alt="" draggable={false} />
           <img className="ob-salon-balle" src="./art/jeu-balle.webp" alt="" draggable={false} />
         </div>
         {/* les proches se relaient ; après un geste, c'est lui qui répond */}
-        {geste && geste.k !== 'caresse' ? (
+        {geste ? (
           <p key={`${geste.k}${geste.n}`} className="ob-salon-bulle ob-salon-bulle-lui" role="status">
             <span>{REPONSES_COMPAGNON[geste.k][geste.n % 3]}</span>
           </p>
@@ -346,20 +414,18 @@ function SalonCompagnon({ espece, nom }: { espece: string; nom: string }) {
             <span>{m.texte}</span>
           </p>
         )}
-        <button type="button" data-calme aria-label={`Caresser ${nom}`} className="ob-salon-compagnon" onClick={(e) => (faire('caresse', e.currentTarget), sauter(figure.current))}>
+        <button type="button" data-calme aria-label={`Caresser ${nom}`} className="ob-salon-compagnon" onClick={(e) => faire('caresse', e.currentTarget)}>
           <span className="block">
-            <span ref={figure} key={`${espece}${geste?.k ?? ''}${geste?.n ?? ''}`} className={`block ${geste?.k === 'coucou' ? 'ob-salon-coucou' : geste?.k === 'nourrir' ? 'ob-salon-miam' : 'anim-pop'}`}>
-              <PetFigure pet={{ species: espece, outfit: null }} yeux="cligne" className="w-full" />
+            <span key={geste?.k === 'nourrir' ? `miam${geste.n}` : 'calme'} className={`block ${geste?.k === 'nourrir' ? 'ob-salon-miam' : ''}`}>
+              <CompagnonAnime espece={espece} joue={joue} />
             </span>
           </span>
         </button>
-        <img className="ob-salon-etoile" src="./art/stickers/etoile.webp" alt="" aria-hidden="true" draggable={false} />
-        <img className="ob-salon-coeur" src="./art/stickers/coeur.webp" alt="" aria-hidden="true" draggable={false} />
       </div>
       {/* deux gestes pour faire connaissance, et le lien qui grandit */}
-      <div className="mt-3 flex items-center gap-2">
-        <button type="button" className="ob-geste" onClick={(e) => faire('coucou', e.currentTarget)}>
-          <img src="./art/stickers/emo-coucou.webp" alt="" aria-hidden="true" draggable={false} /> Coucou
+      <div className="ob-gestes mt-3 flex items-center gap-2">
+        <button type="button" className="ob-geste" onClick={(e) => faire('caresse', e.currentTarget)}>
+          <img src="./art/stickers/emo-calin.webp" alt="" aria-hidden="true" draggable={false} /> Caresser
         </button>
         <button type="button" className="ob-geste" onClick={(e) => faire('nourrir', e.currentTarget)}>
           <img src="./art/shop-gamelle.webp" alt="" aria-hidden="true" draggable={false} /> Nourrir
@@ -1246,31 +1312,37 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
           {step === 'compagnon' && (
             <div className="flex flex-1 flex-col">
               {jardin ? <>
-                <MochiDit compact texte="Il vivra avec vous. Nourrissez-le et jouez avec lui, à tour de rôle !" />
-                <h1 className="pm-titre mx-auto">Votre compagnon</h1>
+                {/* le titre est déjà dans l'en-tête : sans le répéter, tout l'écran tient sans défiler (Elisa, 12 déc.) */}
+                <h1 className="sr-only">Votre compagnon</h1>
+                <MochiDit compact texte="Il vivra avec vous. Caressez-le, nourrissez-le, à tour de rôle !" />
               </> : <>
                 <div className="mt-2"><Titre avant="Votre " mot="compagnon" /></div>
                 <p className="ob-sous mt-2 text-center">À tour de rôle, nourrissez-le et jouez avec lui.</p>
               </>}
               <SalonCompagnon espece={compagnon} nom={nomCompagnon} />
-              <section className="mt-3 rounded-[22px] p-3.5 text-encre" style={{ background: caractere.fond }}>
-                <div className="flex flex-wrap items-baseline gap-x-2">
-                  <h2 className="font-rond text-titre2">{nomCompagnon}</h2>
-                  <p className="text-note font-bold" style={{ color: caractere.encre }}>{caractere.traits.join(' · ')}</p>
-                </div>
-                <p className="mt-0.5 text-sous">{caractere.devise}</p>
-                <label htmlFor="ob-compagnon" className="mt-2.5 block text-note font-semibold text-encre/75">Son prénom (facultatif)</label>
-                <input id="ob-compagnon" className="mt-1 w-full rounded-[14px] bg-white px-3 py-2.5 text-corps font-bold text-encre outline-hidden focus:ring-2 focus:ring-teinte" maxLength={20} autoComplete="off" placeholder={animal.prenom} value={nomsCompagnons[compagnon] ?? animal.prenom} onChange={e => setNomsCompagnons(n => ({...n,[compagnon]:e.target.value}))} />
-              </section>
-              <div className="compagnon-choix mt-3" role="group" aria-label="Choisir le compagnon">
-                {SPECIES.map(x => (
-                  <button key={x.key} type="button" aria-pressed={compagnon === x.key} onClick={() => { select(); jouer(sonCompagnon(x.key)); setCompagnon(x.key) }} className={`presse relative flex flex-col items-center rounded-groupe bg-white p-2 text-encre ${compagnon === x.key ? 'ring-[3px] ring-[#FFC94D]' : ''}`}>
-                    {compagnon === x.key && <span className="absolute right-1 top-1 grid h-5 w-5 place-items-center rounded-full bg-teinte text-white"><Check size={14} strokeWidth={3} /></span>}
-                    <PetFigure pet={{species:x.key,outfit:null}} className="w-full max-w-[66px]" />
-                    <span className="mt-1 text-legende font-semibold">{nomsCompagnons[x.key]?.trim() || x.prenom}</span>
-                  </button>
-                ))}
+              {/* tous les compagnons, en une rangée qui défile : on voit qu'il y en a d'autres (Elisa, 12 déc.) */}
+              <div className="compagnon-rangee">
+                <p className="compagnon-entete"><span>Choisis ton compagnon</span><span className="compagnon-glisse">{SPECIES.length} au choix <ChevronRight size={15} strokeWidth={2.6} aria-hidden="true" /></span></p>
+                <RangeeCompagnons>
+                  {SPECIES.map(x => (
+                    <button key={x.key} type="button" aria-pressed={compagnon === x.key} onClick={() => { select(); jouer(sonCompagnon(x.key)); setCompagnon(x.key) }} className={`presse relative flex flex-col items-center rounded-groupe bg-white p-2 text-encre ${compagnon === x.key ? 'ring-[3px] ring-[#FFC94D]' : ''}`}>
+                      <PetFigure pet={{species:x.key,outfit:null}} className="w-full max-w-[66px]" />
+                      <span className="mt-1 text-legende font-semibold">{nomsCompagnons[x.key]?.trim() || x.prenom}</span>
+                      {compagnon === x.key && <span className="absolute right-1 top-1 z-10 grid h-5 w-5 place-items-center rounded-full bg-teinte text-white shadow-[0_2px_6px_rgba(60,30,120,.35)]"><Check size={14} strokeWidth={3} /></span>}
+                    </button>
+                  ))}
+                </RangeeCompagnons>
               </div>
+              <section className="compagnon-carte mt-3 rounded-[22px] p-3.5 text-encre" style={{ background: caractere.fond }}>
+                {!jardin && <h2 className="font-rond text-titre2">{nomCompagnon}</h2>}
+                <p className="text-note font-bold" style={{ color: caractere.encre }}>{caractere.traits.join(' · ')}</p>
+                <p className="compagnon-devise mt-0.5 text-sous">{caractere.devise}</p>
+                <label htmlFor="ob-compagnon" className="sr-only">Son prénom (facultatif)</label>
+                <div className="relative mt-2">
+                  <input id="ob-compagnon" className="w-full rounded-[14px] bg-white py-2.5 pl-3 pr-10 text-corps font-bold text-encre outline-hidden focus:ring-2 focus:ring-teinte" maxLength={20} autoComplete="off" placeholder={`Son prénom : ${animal.prenom}`} value={nomsCompagnons[compagnon] ?? animal.prenom} onChange={e => setNomsCompagnons(n => ({...n,[compagnon]:e.target.value}))} />
+                  <Pencil size={16} strokeWidth={2.4} aria-hidden="true" className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 opacity-45" />
+                </div>
+              </section>
             </div>
           )}
 
@@ -1288,8 +1360,10 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
               {/* la maison telle qu'elle sera : le décor choisi, et son nom sur l'écriteau, à mesure qu'on l'écrit */}
               <div className="nj-decor relative mt-4 overflow-hidden rounded-[24px] bg-white p-1 shadow-[0_5px_0_rgba(36,16,110,0.3)]">
                 <div key={houseType} className="maison-hop overflow-hidden rounded-groupe">
-                  <House type={houseType} items={[]} phase="jour" className="h-[154px] w-full sm:h-[184px]" ratio={16 / 7.5} pet={{species: compagnon, name: nomCompagnon, love: 0, outfit: null, bed: null, adopted_at: new Date().toISOString()}} />
+                  <House type={houseType} items={[]} phase="jour" className="h-[154px] w-full sm:h-[184px]" ratio={16 / 7.5} />
                 </div>
+                {/* le compagnon qui vient d'être accueilli arrive en courant devant la maison, saute de joie et reste là */}
+                {!rejoint && <ArriveeCompagnon espece={compagnon} nom={nomCompagnon} />}
               </div>
               {/* la plaque de la porte (maquette « Nommer le nid », 9 déc.) : le nom s'y grave à mesure qu'on l'écrit ;
                     la toucher ouvre le clavier */}

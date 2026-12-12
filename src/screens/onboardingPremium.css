@@ -175,11 +175,20 @@
   [data-keyboard] .pm-mochi { display:none }
 }
 
-/* Compagnon : le choix de l'animal juste sous la scène, en une rangée qui défile */
-.ob.nj-parcours[data-etape=compagnon] .compagnon-choix { order:1 }
+/* Compagnon : le choix de l'animal juste sous la scène, en une rangée qui défile ; son bord droit s'estompe tant
+   qu'il en reste à voir, « 8 au choix › » le dit (Elisa, 12 déc. : « il faut identifier qu'il y a une suite ») */
+.ob.nj-parcours[data-etape=compagnon] .compagnon-rangee { order:1 }
+.compagnon-entete { display:none }
+.ob.nj-parcours .compagnon-entete { display:flex; align-items:center; justify-content:space-between; gap:8px; margin:12px 2px 0; color:var(--pm-encre); font-size:13.5px; font-weight:800 }
+.compagnon-glisse { display:inline-flex; align-items:center; gap:1px; color:var(--pm-violet); white-space:nowrap }
+.ob.nj-parcours .ob-stage .compagnon-choix:not([data-bout=fin]) { -webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 56px),transparent); mask-image:linear-gradient(90deg,#000 calc(100% - 56px),transparent) }
+@media (prefers-reduced-motion:no-preference) {
+  .compagnon-glisse svg { animation:pm-glisse 1.4s ease-in-out 3 }
+}
+@keyframes pm-glisse { 50% { transform:translateX(4px) } }
 .ob.nj-parcours[data-etape=compagnon] .ob-stage section { order:2; border-radius:22px; box-shadow:var(--pm-ombre) }
 .ob.nj-parcours .ob-stage .compagnon-choix {
-  display:flex; gap:8px; overflow-x:auto; scroll-snap-type:x mandatory; margin:12px -20px 4px; padding:4px 20px 10px; scrollbar-width:none;
+  display:flex; gap:8px; overflow-x:auto; scroll-snap-type:x proximity; margin:4px -20px 0; padding:4px 20px 8px; scrollbar-width:none;
 }
 .ob.nj-parcours .ob-stage .compagnon-choix::-webkit-scrollbar { display:none }
 .ob.nj-parcours .ob-stage .compagnon-choix button { flex:0 0 76px; scroll-snap-align:center; border-radius:20px; box-shadow:var(--pm-ombre); padding:6px }
@@ -358,4 +367,43 @@
 }
 @media (prefers-reduced-motion:reduce) {
   .pm-carte-fil, .pm-carte-fil > *, .pm-points i, .pm-progres i { transition:none }
+}
+
+/* Compagnon : tout tient sur un écran (Elisa, 12 déc. : « il faut que tout y est dans la même page ») */
+.ob.nj-parcours[data-etape=compagnon] .ob-stage .ob-salon { width:min(75vw,275px,calc(23.5dvh * 1.5)); margin-top:4px }
+.ob.nj-parcours[data-etape=compagnon] .pm-mochi.pm-compact { margin:0 0 4px }
+.ob.nj-parcours[data-etape=compagnon] .pm-compact .pm-bulle { margin-bottom:6px }
+.ob.nj-parcours[data-etape=compagnon] .ob-stage .compagnon-choix button { flex-basis:68px; padding:4px 4px 5px }
+.ob.nj-parcours[data-etape=compagnon] .ob-stage .compagnon-choix button > .relative:first-child { max-width:50px }
+.ob.nj-parcours[data-etape=compagnon] .compagnon-entete { margin-top:10px }
+.ob.nj-parcours[data-etape=compagnon] .compagnon-carte { margin-top:6px; padding:8px 12px 10px }
+.ob.nj-parcours[data-etape=compagnon] .compagnon-carte .relative { margin-top:6px }
+.ob.nj-parcours[data-etape=compagnon] .compagnon-carte input { padding-block:7px }
+.ob.nj-parcours[data-etape=compagnon] .ob-gestes { margin-top:10px }
+.ob.nj-parcours[data-etape=compagnon] .ob-geste { min-height:40px }
+@media (max-height:760px) {
+  .ob.nj-parcours[data-etape=compagnon] .compagnon-devise { display:none }
+}
+@media (max-height:640px) {
+  .ob.nj-parcours[data-etape=compagnon] .pm-mochi { display:none }
+}
+
+/* Maison : le compagnon accueilli arrive en trottinant devant la porte, et y reste */
+.ob-arrivee { position:absolute; left:9%; bottom:8%; z-index:3; width:clamp(64px,21%,96px); animation:pm-arrivee 1s cubic-bezier(.3,.7,.35,1) both }
+.ob-arrivee-figure { position:relative; filter:drop-shadow(0 6px 6px rgba(70,40,20,.25)) }
+.ob-arrivee-ombre { position:absolute; left:14%; right:14%; bottom:1%; height:12%; border-radius:50%; background:rgba(60,40,20,.18); filter:blur(2px) }
+.ob-arrivee-bulle { position:absolute; left:50%; bottom:calc(100% + 6px); z-index:1; transform:translateX(-30%); width:max-content; max-width:min(210px,60vw); padding:6px 11px; border-radius:14px; background:#fff; color:var(--pm-encre,#2b1d44); font-size:13px; font-weight:800; line-height:1.2; box-shadow:0 8px 18px -10px rgba(40,20,80,.5); animation:pm-arrivee-bulle .45s cubic-bezier(.34,1.56,.64,1) both }
+.ob-arrivee-bulle::after { content:''; position:absolute; left:30%; bottom:-5px; width:10px; height:10px; transform:rotate(45deg); background:#fff; border-radius:2px }
+@keyframes pm-arrivee {
+  0% { transform:translateX(-260%) translateY(0) }
+  20% { transform:translateX(-200%) translateY(-14%) }
+  40% { transform:translateX(-130%) translateY(0) }
+  60% { transform:translateX(-65%) translateY(-14%) }
+  80% { transform:translateX(-10%) translateY(0) }
+  90% { transform:translateX(0) translateY(-6%) }
+  100% { transform:none }
+}
+@keyframes pm-arrivee-bulle { from { opacity:0; transform:translate(-30%,6px) scale(.8) } }
+@media (prefers-reduced-motion:reduce) {
+  .ob-arrivee, .ob-arrivee-bulle { animation:none }
 }
