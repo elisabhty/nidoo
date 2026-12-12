@@ -797,7 +797,7 @@ function MinuteursFlottants({ recette, prep }: { recette: Recette; prep: Prepara
         const annonce = `C’est l’heure : ${a.libelle.replace(/\s/g, ' ')} se sont écoulées.`
         const fait = fini ? 1 : Math.min(1, Math.max(0, 1 - r / m.total))
         return (
-          <div key={k} className={`minuteur-entre relative flex items-center gap-2 overflow-hidden rounded-[18px] pb-2 pl-1.5 pr-1.5 pt-1.5 shadow-carte ${fini ? 'minuteur-fini bg-teinte-doux' : 'bg-carte'}`}>
+          <div key={k} className={`minuteur-entre relative flex items-center gap-2 overflow-hidden rounded-[18px] pb-3 pl-1.5 pr-1.5 pt-2 shadow-carte ${fini ? 'minuteur-fini bg-teinte-doux' : 'bg-carte'}`}>
             <button
               type="button"
               onClick={() => (select(), allerA(i))}
@@ -815,7 +815,8 @@ function MinuteursFlottants({ recette, prep }: { recette: Recette; prep: Prepara
               </span>
               {!fini && <span className={`font-rond text-titre2 tabular-nums ${enPause ? 'text-brume' : 'text-teinte'}`}>{chrono(r)}</span>}
             </button>
-            <span className="pointer-events-none absolute inset-x-3 bottom-[5px] h-[3px] overflow-hidden rounded-full bg-[#EEEAF6]" aria-hidden="true">
+            {/* la barre court sous le texte, entre l'icône et le bouton, sans les toucher (Elisa, 12 déc. : « trop collée à l'icône ») */}
+            <span className="pointer-events-none absolute bottom-[6px] left-[56px] right-[56px] h-[3px] overflow-hidden rounded-full bg-[#EEEAF6]" aria-hidden="true">
               <span className={`block h-full rounded-full transition-[width] duration-300 ease-linear ${enPause ? 'bg-pale' : 'bg-teinte'}`} style={{ width: `${fait * 100}%` }} />
             </span>
             {fini ? (
