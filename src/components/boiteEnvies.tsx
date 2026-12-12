@@ -68,6 +68,15 @@ export function BoiteEnvies({ ouvrirAjout, fermerAjout }: { ouvrirAjout: boolean
     }
   })
   const [coller, setColler] = useState(false)
+  // le + de la Wishlist (Elisa, 12 déc. : « ce n'est pas forcément un cadeau, ça peut être un lieu ») : une seule feuille
+  // « Ajouter une envie », rangée d'avance dans l'onglet ouvert, où l'on choisit resto, sortie ou cadeau, et où l'on
+  // peut donner un lien, une photo, un PDF ou un QR code
+  const [ajout, setAjout] = useState(false)
+  useEffect(() => {
+    if (!ouvrirAjout) return
+    fermerAjout()
+    setAjout(true)
+  }, [ouvrirAjout, fermerAjout])
   const choisirUnivers = (u: Univers) => {
     tap()
     setUnivers(u)
@@ -87,15 +96,18 @@ export function BoiteEnvies({ ouvrirAjout, fermerAjout }: { ouvrirAjout: boolean
         <BarreLien className="mt-3.5" icone={Paperclip} texte="Un lien, une photo, une capture…" action="Ranger" onClick={() => setColler(true)} />
       </div>
       {univers === 'cadeau' ? (
-        <ListesEnvies ouvrirAjout={ouvrirAjout} fermerAjout={fermerAjout} />
+        <ListesEnvies ouvrirAjout={false} fermerAjout={fermerAjout} />
       ) : (
-        <ListeLieux key={univers} genre={univers} ouvrirAjout={ouvrirAjout} fermerAjout={fermerAjout} />
+        <ListeLieux key={univers} genre={univers} ouvrirAjout={false} fermerAjout={fermerAjout} />
       )}
-      {coller && (
+      {(coller || ajout) && (
         <GarderEnvieSheet
-          onClose={() => setColler(false)}
+          genre={ajout ? univers : undefined}
+          titre={ajout ? 'Ajouter une envie' : undefined}
+          onClose={() => (setColler(false), setAjout(false))}
           onGarde={(u) => {
             setColler(false)
+            setAjout(false)
             choisirUnivers(u)
             window.dispatchEvent(new Event('nidoo-envies'))
           }}
@@ -509,7 +521,7 @@ type Repere = { genre: GenreLieu; titre: string; adresse: string; coche: boolean
  * d'un toucher. Une vidéo « top 3 » : les adresses repérées, cochées, ajoutées d'un coup. Déjà dans la liste (ajouté
  * par un proche) : pas de doublon, « Moi aussi » à la place.
  */
-export function GarderEnvieSheet({ lien: lienInitial = '', genre: genreInitial, avecLien = true, momentId = null, onClose, onGarde }: { lien?: string; genre?: Univers; avecLien?: boolean; momentId?: string | null; onClose: () => void; onGarde: (u: Univers, titre: string) => void }) {
+export function GarderEnvieSheet({ lien: lienInitial = '', genre: genreInitial, avecLien = true, momentId = null, titre: titreFeuille, onClose, onGarde }: { lien?: string; genre?: Univers; avecLien?: boolean; momentId?: string | null; titre?: string; onClose: () => void; onGarde: (u: Univers, titre: string) => void }) {
   const { state, api, toast } = useHome()
   const fid = state.family.id
   const moi = state.me.id
@@ -714,7 +726,7 @@ export function GarderEnvieSheet({ lien: lienInitial = '', genre: genreInitial, 
   const surCarte = point && univers && univers !== 'cadeau' && point.pour === cherche(titre, adresse, univers)
   // dans un portail : ouverte depuis une carte du Fil, la feuille ne doit pas rester prise dans la carte
   return createPortal(
-    <Sheet title={!lienInitial && genreInitial === 'resto' ? 'Un resto à tester' : !lienInitial && genreInitial === 'lieu' ? 'Une sortie à faire' : 'Garder dans nos envies'} onClose={onClose} tall>
+    <Sheet title={titreFeuille ? titreFeuille : !lienInitial && genreInitial === 'resto' ? 'Un resto à tester' : !lienInitial && genreInitial === 'lieu' ? 'Une sortie à faire' : 'Garder dans nos envies'} onClose={onClose} tall>
       <form className="space-y-4 px-4 pb-5" onSubmit={(e) => { e.preventDefault(); void garder() }}>
         <div>
           <label htmlFor="envie-lien" className="block text-sous font-semibold">{avecLien ? 'Un lien ou un texte' : 'Lien'} {!avecLien && <span className="font-normal text-brume">(facultatif)</span>}</label>
