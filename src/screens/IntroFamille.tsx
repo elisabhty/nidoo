@@ -61,17 +61,57 @@ function Illustration({ mission, avatar, humeur, saisi }: {
   </div>
 }
 
+/** Mochi qui dépasse d'un banc de nuages : sur l'accueil et pendant la construction de la maison. */
+export function MochiNuage({ dort = false }: { dort?: boolean }) {
+  return <div className={dort ? 'pm-coucou pm-coucou-calme' : 'pm-coucou'} aria-hidden="true">
+    <img className="pm-coucou-mochi" src="./art/panda-jardin.webp" alt="" draggable={false}/>
+    <div className="pm-nuages"><i/><i/><i/><i/><i/><i/><i/></div>
+  </div>
+}
+
 export function IntroFamille({ creer, rejoindre }: { creer: () => void; rejoindre: () => void }) {
-  return <main className="nid-debut">
-    <div className="nid-page">
-      <strong>Nidoo<img alt="" src="./art/stickers/coeur.webp"/></strong>
-      <Jardin type="maison"/>
-      <section>
-        <h1>Ensemble,<br/><em>même de loin.</em></h1>
-        <p>Partage ton humeur et organise le quotidien avec ta famille.</p>
-        <button className="nid-go" onClick={creer}>Créer ma maison <ArrowRight size={20}/></button>
-        <button className="nid-later" onClick={rejoindre}><KeyRound size={18}/> Rejoindre avec un code</button>
-      </section>
+  return <main className="nid-debut pm-accueil">
+    <div className="pm-ciel">
+      <header className="pm-accueil-haut">
+        <span className="pm-logo">Nidoo<img alt="" src="./art/stickers/coeur.webp"/></span>
+      </header>
+      <h1>La maison de<br/>toute ta famille</h1>
+      <p>Humeurs, agenda, photos et envies, même de loin.</p>
+      <MochiNuage/>
+    </div>
+    <section className="pm-accueil-bas">
+      <div className="pm-tribu" aria-hidden="true">
+        {['gm2','h03','fi2','b1','f05','gf3'].map(id=><img key={id} src={`./art/persos/${id}.webp`} alt="" onError={e=>e.currentTarget.remove()}/>)}
+      </div>
+      <p className="pm-tribu-texte">Parents, enfants, grands-parents :<br/>chacun a sa place.</p>
+      <button className="pm-go" onClick={creer}>Créer ma maison <ArrowRight size={20}/></button>
+      <button className="pm-code" onClick={rejoindre}><KeyRound size={17}/> Rejoindre avec un code</button>
+    </section>
+  </main>
+}
+
+// Pendant la création : trois étapes qui se cochent l'une après l'autre, Mochi qui attend sur son nuage.
+export function Construction({ nom, compagnon }: { nom: string; compagnon: string }) {
+  const etapes = ['On pose les fondations', `${compagnon} s’installe`, `« ${nom} » sur la porte`]
+  const [fait, setFait] = useState(0)
+  useEffect(() => {
+    if (fait >= etapes.length) return
+    const t = window.setTimeout(() => { setFait(f => f + 1); tap() }, fait === 0 ? 900 : 950)
+    return () => window.clearTimeout(t)
+  }, [fait])
+  return <main className="nid-debut pm-chantier" aria-live="polite">
+    <div className="pm-ciel pm-ciel-chantier">
+      <h1>On prépare<br/>ta maison…</h1>
+      <ul className="pm-etapes">
+        {etapes.map((e, i) => <li key={e} className={i < fait ? 'ok' : i === fait ? 'en-cours' : ''}>
+          <span aria-hidden="true">{i < fait ? <Check size={18} strokeWidth={3.2}/> : null}</span>{e}
+        </li>)}
+      </ul>
+      <div className="pm-carte-ciel">
+        <LockKeyhole size={20} aria-hidden="true"/>
+        <div><b>Rien que pour vous</b><p>Seules les personnes que tu invites et acceptes peuvent entrer dans ta maison.</p></div>
+      </div>
+      <MochiNuage/>
     </div>
   </main>
 }

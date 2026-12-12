@@ -1,7 +1,7 @@
 import { useChampAccueil } from '../lib/useChampAccueil'
 import { ageProfil, groupeAge } from '../lib/ageProfil'
 import { AnniversaireJardin, MochiDit, ProfilJardin, profilInitial } from './ProfilJardin'
-import { Jardin, IntroFamille, MaisonPrete, PremiersPas } from './IntroFamille'
+import { Construction, Jardin, IntroFamille, MaisonPrete, PremiersPas } from './IntroFamille'
 import './onboardingPremium.css'
 import { Capacitor } from '@capacitor/core'
 import { Camera, Check, ChevronDown, Volume2, VolumeX, ChevronLeft, ChevronRight, Copy, Heart, House as HouseIcon, Info, KeyRound, LockKeyhole, Mail, MapPin, Share, Sparkles, UsersRound, X } from 'lucide-react'
@@ -37,7 +37,7 @@ import { naissanceProfil, retenirNaissance, retenirProfil } from '../lib/naissan
 
 /* L’accueil vérifie l’invitation avant de demander un profil.
    Depuis Famille, le choix de maison ouvre un parcours plus court. */
-type Step = 'revele' | 'premiersPas' | 'bonjour' | 'moments' | 'prenom' | 'qui' | 'anniv' | 'figurine' | 'choix' | 'code' | 'perso' | 'compagnon' | 'maison' | 'widget' | 'connexion' | 'invite'
+type Step = 'construction' | 'revele' | 'premiersPas' | 'bonjour' | 'moments' | 'prenom' | 'qui' | 'anniv' | 'figurine' | 'choix' | 'code' | 'perso' | 'compagnon' | 'maison' | 'widget' | 'connexion' | 'invite'
 
 const CODE_LEN = 6
 const NAME_MAX = 32
@@ -527,7 +527,7 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
     setSon(!son)
     if (!son) jouer('choix', 0.45)
   }
-  const container = useChampAccueil<HTMLDivElement>(jardin && step !== 'bonjour' && step !== 'premiersPas' && step !== 'revele')
+  const container = useChampAccueil<HTMLDivElement>(jardin && step !== 'bonjour' && step !== 'premiersPas' && step !== 'revele' && step !== 'construction')
   useEffect(() => {
     if (!container.current) return
     container.current.scrollTop = 0
@@ -565,6 +565,10 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
       return () => window.clearTimeout(t)
     }
     // la maison est prête : une voix douce accueille, une seule fois (« il ne manque plus que ta famille »)
+    if (step === 'revele') {
+      success()
+      window.setTimeout(() => jouer('maison-prete', 0.75), 350)
+    }
     if ((step === 'revele' || (step === 'invite' && !jardin)) && created && !voixDite.current) {
       voixDite.current = true
       window.setTimeout(() => jouer('bienvenue', 1), 1500)
@@ -591,6 +595,18 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
   }, [onCancel, rejoint, jardin])
   const etapes: Step[] = flow.filter((s) => s !== 'bonjour' && s !== 'moments' && s !== 'widget')
   const rang = etapes.indexOf(step) + 1
+  // la progression en chapitres (toi · le compagnon · la maison) : on sait où l'on en est, et ce qui reste
+  const chapitres = useMemo(() => {
+    const groupe = (s: Step) => s === 'compagnon' ? 1 : s === 'maison' || (s === 'connexion' && !rejoint) ? 2 : s === 'connexion' ? 1 : 0
+    const out: { debut: number; n: number }[] = []
+    etapes.forEach((s, i) => {
+      const g = groupe(s)
+      const der = out[out.length - 1] as ({ debut: number; n: number; g?: number }) | undefined
+      if (der && (der as { g?: number }).g === g) der.n++
+      else out.push(Object.assign({ debut: i, n: 1 }, { g }))
+    })
+    return out
+  }, [etapes.join(), rejoint])
   const aller = (s: Step, enArriere = false) => {
     setRetour(enArriere)
     if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
@@ -671,19 +687,24 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
     if (busy) return
     setBusy(true)
     setSubmitError('')
+    // web : la maison se construit sous les yeux (les étapes se cochent), au moins le temps de les lire
+    const construire = jardin && !onCancel
+    const t0 = Date.now()
+    if (construire) setStep('construction')
     try {
       if (onCancel && naissanceProfil()) retenirNaissance(naissanceProfil())
       const id = await api.createFamily({ name: family.trim(), houseType, displayName: name.trim(), avatar, color, compagnon: { species: compagnon, name: nomCompagnon } })
       garderReponses()
       const cs = await api.circles().catch(() => api.circles().catch(() => []))
-      success()
-      jouer('maison-prete', 0.75)
+      if (!construire) { success(); jouer('maison-prete', 0.75) }
       const cercle = cs.find(c => c.family.id === id)
       setCreated({ id, code: cercle?.family.invite_code ?? '', membre: cercle?.me.id ?? '' })
       setRetour(false)
+      if (construire) await new Promise(r => window.setTimeout(r, Math.max(0, 3300 - (Date.now() - t0))))
       setStep(!onCancel && !Capacitor.isNativePlatform() && cercle?.me.id ? 'revele' : 'invite')
     } catch {
       setSubmitError(T.create.create_error)
+      if (construire) setStep('connexion')
     }
     setBusy(false)
   }
@@ -768,6 +789,9 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
     }
   })()
 
+  if (step === 'construction') {
+    return <Construction nom={family.trim()} compagnon={nomCompagnon} />
+  }
   if (step === 'revele' && created) {
     return <MaisonPrete nom={family.trim()} type={houseType} avatar={avatar} espece={compagnon} compagnon={nomCompagnon} entrer={() => setStep('premiersPas')} />
   }
@@ -790,8 +814,12 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
             <ChevronLeft size={22} strokeWidth={2.6} aria-hidden="true" />
           </button>
           {rang > 0
-            ? <div className="pm-progres" role="progressbar" aria-label={`Étape ${rang} sur ${etapes.length}`} aria-valuemin={0} aria-valuemax={etapes.length} aria-valuenow={rang}>
-                <i style={{ width: `${(rang / etapes.length) * 100}%` }} />
+            ? <div className="pm-chapitres" role="progressbar" aria-label={`Étape ${rang} sur ${etapes.length}`} aria-valuemin={0} aria-valuemax={etapes.length} aria-valuenow={rang}>
+                {chapitres.map((c, i) => {
+                  const fait = c.debut + c.n <= rang - 1
+                  const part = fait ? 1 : Math.max(0, (rang - c.debut) / c.n)
+                  return <span key={i} className={fait ? 'fait' : ''}><em><i style={{ width: `${part * 100}%` }} /></em><b /></span>
+                })}
               </div>
             : <span className="pm-marque">Nidoo</span>}
           <button type="button" onClick={basculerSon} aria-pressed={son} aria-label={son ? 'Couper les sons' : 'Activer les sons'} className="pm-rond">
