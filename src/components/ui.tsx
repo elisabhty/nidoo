@@ -341,7 +341,7 @@ export function Page({ title, back = 'Retour', onClose, trailing, children, scro
       </div>
       <div
         ref={body}
-        className="no-bar absolute inset-x-0 bottom-0 overflow-y-auto overscroll-contain"
+        className={`no-bar absolute inset-x-0 bottom-0 overflow-y-auto overscroll-contain ${compact ? 'flex flex-col' : ''}`}
         style={{ top: 'var(--sat)', paddingTop: '52px', paddingBottom: compact ? 'calc(var(--sab) + 8px)' : 'calc(var(--sab) + 28px)' }}
         onScroll={(e) => setScrolled(e.currentTarget.scrollTop > (compact ? 4 : 34))}
       >

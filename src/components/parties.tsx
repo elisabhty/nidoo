@@ -647,7 +647,7 @@ function Bataille({ p, sec, me, members, busy, act, dire }: Props) {
 
 // ───────── Qui de nous ? ─────────
 
-function Carte({ m, me, face = true, on = false, dim = false, small = false, onClick, disabled, children }: { m?: Member; me: string; face?: boolean; on?: boolean; dim?: boolean; small?: boolean; onClick?: () => void; disabled?: boolean; children?: React.ReactNode }) {
+function Carte({ m, me, face = true, on = false, dim = false, small = false, grand = false, onClick, disabled, children }: { m?: Member; me: string; face?: boolean; on?: boolean; dim?: boolean; small?: boolean; grand?: boolean; onClick?: () => void; disabled?: boolean; children?: React.ReactNode }) {
   return (
     <button
       onClick={onClick}
@@ -663,7 +663,7 @@ function Carte({ m, me, face = true, on = false, dim = false, small = false, onC
     >
       {face && m ? (
         <>
-          <Avatar m={m} size={small ? 42 : 64} />
+          <Avatar m={m} size={small ? 42 : grand ? 84 : 64} />
           <span className={`w-full text-center font-semibold ${small ? 'line-clamp-2 wrap-break-word text-[13px] leading-[1.15]' : 'truncate text-sous'}`}>{m.id === me ? 'Moi' : m.display_name}</span>
         </>
       ) : (
@@ -810,7 +810,7 @@ function QuiDeNous({ p, sec, me, members = [], busy, act, dire }: Props) {
   }
 
   return (
-    <div key={`question-${s.i}`} className="anim-entre">
+    <div key={`question-${s.i}`} className="anim-entre jeu-grandit">
       <div className="rounded-[26px] px-4 py-3.5 text-center shadow-carte" style={{ background: 'linear-gradient(160deg, #F3EEFF, #FFF1EC)' }}>
         <p className="text-note font-semibold uppercase tracking-[0.04em] text-teinte">
           Question {s.i + 1} sur {s.q.length}
@@ -820,15 +820,17 @@ function QuiDeNous({ p, sec, me, members = [], busy, act, dire }: Props) {
       </div>
       {playing && !aVote && <p className="mt-3 text-center text-note text-brume">Touche ta carte : ton choix reste secret jusqu’au bout.</p>}
       {playing && aVote && <p className="mt-3 text-center text-note text-brume">C’est noté ! Les cartes se dévoilent quand tout le monde a choisi.</p>}
-      <div className={`mt-3 grid gap-2 ${n <= 2 ? 'grid-cols-2 px-12' : n === 3 ? 'grid-cols-3' : 'grid-cols-4'}`}>
+      <div className="qdn-zone mt-1">
+      <div className="qdn-cartes" data-carre={n === 4 || undefined} style={{ '--cols': Math.min(n, 4), '--rows': Math.ceil(n / 4) } as React.CSSProperties}>
         {joueurs.map((m, i) => {
           const choisi = sec.vote === p.players[i]
           return (
-            <Carte key={p.players[i]} m={m} me={me} small={n > 3} on={choisi} dim={aVote && !choisi} disabled={!playing || aVote || busy} onClick={() => void vote(p.players[i])}>
+            <Carte key={p.players[i]} m={m} me={me} small={n > 3} grand={n <= 2} on={choisi} dim={aVote && !choisi} disabled={!playing || aVote || busy} onClick={() => void vote(p.players[i])}>
               {aVote && choisi && <span className="mt-0.5 rounded-full bg-teinte px-2 py-0.5 text-mini font-bold text-white">Ton choix</span>}
             </Carte>
           )
         })}
+      </div>
       </div>
     </div>
   )
