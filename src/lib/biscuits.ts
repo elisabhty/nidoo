@@ -147,7 +147,7 @@ export function serieBiscuits(jours: string[], aujourdhui: string) {
 /** Le texte publié dans le fil : le billet, sans les numéros (ils sont pour soi). */
 export const DEBUT_FIL = '🥠 Mon biscuit porte-bonheur'
 export function texteFilBiscuit(billet: Billet) {
-  return `${DEBUT_FIL}\n« ${billet.texte} »`
+  return `${DEBUT_FIL} · ${billet.motCle}\n« ${billet.texte} »`
 }
 
 export function msAvantMinuit(maintenant = new Date()) {
@@ -162,5 +162,5 @@ export function decompteBiscuit(maintenant = new Date()) {
 }
 
 export function messageBiscuit(billet: Billet, prenom?: string) {
-  return `🥠 Biscuit du jour NIDOO${prenom ? ` (${prenom})` : ''}\n« ${billet.texte} »`
+  return `🥠 Biscuit du jour NIDOO${prenom ? ` (${prenom})` : ''} · ${billet.motCle}\n« ${billet.texte} »`
 }

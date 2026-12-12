@@ -85,7 +85,7 @@ test('le décompte va au prochain minuit local, même aux changements d’heure'
 
 test('le partage reprend le billet, les numéros et le prénom s’il est renseigné', () => {
   assert.equal(messageBiscuit(BILLETS[0], 'Lou'),
-    '🥠 Biscuit du jour NIDOO (Lou)\n« Une petite attention aujourd’hui va illuminer toute la soirée à la maison. »')
+    '🥠 Biscuit du jour NIDOO (Lou) · Douceur\n« Une petite attention aujourd’hui va illuminer toute la soirée à la maison. »')
   assert.ok(!messageBiscuit(BILLETS[0]).includes('('))
 })
 
@@ -117,6 +117,6 @@ test('la série compte les jours d’affilée, et tient jusqu’au soir du lende
 
 test('le fil reçoit le billet sans les numéros', () => {
   const texte = texteFilBiscuit(BILLETS[2])
-  assert.ok(texte.startsWith('🥠 Mon biscuit porte-bonheur\n« Un fou rire'))
+  assert.ok(texte.startsWith('🥠 Mon biscuit porte-bonheur · Joie\n« Un fou rire'))
   assert.ok(!texte.includes('33'))
 })

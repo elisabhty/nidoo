@@ -186,6 +186,7 @@
 .biscuit-actions { display: flex; flex-direction: column; align-items: center; gap: 8px; width: 100%; }
 .biscuit-btn-blanc button { box-shadow: 0 1px 2px rgba(43, 30, 70, 0.05), 0 8px 20px -14px rgba(64, 36, 140, 0.4); }
 .biscuit-carnet {
+  scroll-margin-bottom: 20px;
   width: 100%;
   border-radius: 22px;
   background: #fff;

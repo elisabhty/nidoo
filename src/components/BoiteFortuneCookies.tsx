@@ -109,8 +109,15 @@ function Carnet({ memberId, jour, actuel }: { memberId: string; jour: string; ac
   const [ouvert, setOuvert] = useState(false)
   const [lu, setLu] = useState<number | null>(null)
   const part = Math.round((vus.size / BILLETS.length) * 100)
+  const boite = useRef<HTMLDivElement>(null)
+  // à l'ouverture, on descend jusqu'au bas du carnet : les mots sont visibles tout de suite
+  useEffect(() => {
+    if (!ouvert) return
+    const id = requestAnimationFrame(() => boite.current?.scrollIntoView({ block: 'end', behavior: calme() ? 'auto' : 'smooth' }))
+    return () => cancelAnimationFrame(id)
+  }, [ouvert])
   return (
-    <div className="biscuit-carnet">
+    <div ref={boite} className="biscuit-carnet">
       <button type="button" className="presse biscuit-carnet-tete" aria-expanded={ouvert}
         onClick={() => { tap(); setOuvert(o => !o); setLu(null) }}>
         <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-teinte-doux text-teinte-fonce"><BookOpen size={19} aria-hidden /></span>
@@ -185,7 +192,8 @@ function Message({ billet, index, memberId, memberName, jour, anime, rejouer }: 
   return (
     <div className={`biscuit-message ${anime ? 'biscuit-revele' : ''}`}>
       <div ref={ticket} tabIndex={-1} className="biscuit-ticket outline-none" role="group"
-        aria-label={`Ton message du jour. ${billet.texte}`}>
+        aria-label={`Ton message. ${billet.motCle}. ${billet.texte}`}>
+        <span className="biscuit-motcle"><Sparkle size={13} aria-hidden className="fill-current" />{billet.motCle}</span>
         <p className="select-text text-balance font-rond text-titre3 font-extrabold text-encre">«&nbsp;{billet.texte}&nbsp;»</p>
       </div>
       <div className="biscuit-actions">
@@ -209,8 +217,6 @@ function Message({ billet, index, memberId, memberName, jour, anime, rejouer }: 
         )}
       </div>
       <Carnet memberId={memberId} jour={jour} actuel={index} />
-      {/* un biscuit par jour, sans compte à rebours (Elisa, 12 déc.) */}
-      <p className="flex items-center justify-center gap-1.5 text-note font-semibold text-brume"><Clock size={15} aria-hidden />Un nouveau biscuit demain</p>
       {rejouer && (
         <button type="button" className="presse flex min-h-11 items-center gap-1 text-mini font-semibold text-brume"
           onClick={rejouer}><RotateCcw size={13} aria-hidden />Rejouer en démo</button>
@@ -317,7 +323,7 @@ function Partie({ memberId, memberName, jour, dernier, simulation, rejouer }: {
         {/* la même hauteur avant et après : rien ne saute quand le biscuit s'ouvre */}
         <div className="biscuit-haut">
           {ouvert ? (
-            <p className="biscuit-surtitre">Ton message du jour</p>
+            <p className="biscuit-surtitre">Ton message</p>
           ) : (
             <button type="button" className="presse flex min-h-11 items-center gap-1 text-sous font-bold text-teinte-fonce disabled:opacity-40"
               disabled={etape > 0} onClick={() => { tap(); setChoix(null); setEtape(0) }}>
