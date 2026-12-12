@@ -38,9 +38,11 @@ import { Ardoise, DessinVue } from './ardoise'
 import { TourJeu } from './tourJeu'
 import { Art, Avatar, Btn, confirmer, Confettis, LigneSous, Page, Sheet } from './ui'
 import { VictoirePanda } from './victoire'
+import { inviterDansSalle, SalleEtat, useSalle } from './salle'
 
 // Les jeux à plusieurs : bataille navale, Qui de nous ?, dessine et devine, devine l'année, téléphone dessiné.
-// Chacun joue quand il veut ; ce qui doit rester caché (bateaux, mot à dessiner, votes, années, carnets)
+// Chaque partie a sa salle (salle.tsx) : on joue en même temps, on voit qui est là, on prévient d'un toucher
+// celui qui manque. Ce qui doit rester caché (bateaux, mot à dessiner, votes, années, carnets)
 // arrive par secretPartie, seulement pour soi.
 
 const VIOLET = '#7A5AE0'
@@ -141,6 +143,8 @@ export function NewPartie({ kind, onClose, onStarted, avec }: { kind: PartieKind
         id = await api.startPartie(state.family.id, kind, who, { q: questionsAuHasard() }, blobs)
         toast('Vos questions arrivent avec la prochaine mise à jour : la partie démarre avec les nôtres.')
       }
+      // les autres reçoivent tout de suite l'invitation à rejoindre la salle
+      inviterDansSalle(api, state.family.id, me.id, who, id, meta.name)
       await reload()
       success()
       onStarted(id)
@@ -172,7 +176,7 @@ export function NewPartie({ kind, onClose, onStarted, avec }: { kind: PartieKind
           voitLeCode(state.me) ? <Btn onClick={() => void inviter()}>Inviter mes proches</Btn> : <Btn kind="gris" onClick={onClose}>Fermer</Btn>
         ) : (
         <Btn onClick={() => void start()} disabled={!ready || busy}>
-          {busy ? 'Un instant…' : manque > 0 ? (nbJoueurs <= 1 && manque === 1 ? (tour ? 'Choisis Mochi ou un proche' : 'Choisis un proche') : `Choisis encore ${manque} proche${manque > 1 ? 's' : ''}`) : annee && !picks.length ? 'Choisis au moins une photo' : 'Lancer la partie'}
+          {busy ? 'Un instant…' : manque > 0 ? (nbJoueurs <= 1 && manque === 1 ? (tour ? 'Choisis Mochi ou un proche' : 'Choisis un proche') : `Choisis encore ${manque} proche${manque > 1 ? 's' : ''}`) : annee && !picks.length ? 'Choisis au moins une photo' : 'Ouvrir la salle'}
         </Btn>
         )
       }
@@ -400,6 +404,7 @@ export function PartieView({ partie: p, onClose, onOpen, onNouvelle }: { partie:
     setBusy(true)
     try {
       const id = await api.startPartie(state.family.id, p.kind, autres, p.kind === 'quidenous' ? { q: questionsAuHasard() } : {})
+      inviterDansSalle(api, state.family.id, me.id, p.players, id, PARTIES[p.kind].name)
       await reload()
       onOpen(id)
     } catch (e) {
@@ -411,6 +416,9 @@ export function PartieView({ partie: p, onClose, onOpen, onNouvelle }: { partie:
   }
   const att = attendus(p)
   const deux = PARTIES[p.kind].max === 2
+  const enCours = p.status === 'en_cours'
+  // la salle de la partie : qui est là en ce moment (salle.tsx)
+  const { presents } = useSalle(playing && enCours ? p.id : null, autres)
   const finiAuDebut = useRef(p.status === 'fini')
 
   return (
@@ -425,16 +433,26 @@ export function PartieView({ partie: p, onClose, onOpen, onNouvelle }: { partie:
             const fini = p.status === 'fini'
             const abandon = !!(p.state as { abandon?: boolean }).abandon
             const gagne = fini && !abandon && (p.kind === 'tour' ? (p.state as TourState).perdant !== x : p.winner === x)
+            const la = presents.has(x)
+            const enSalle = playing && enCours
+            const ligne = fini
+              ? gagne ? (p.kind === 'tour' ? 'A tenu bon' : 'Victoire') : abandon ? 'Partie arrêtée' : 'Bien joué'
+              : x === me.id
+                ? doit ? 'À toi' : 'A joué'
+                : enSalle && !la ? 'Pas encore là' : doit ? 'Réfléchit…' : 'A joué'
             return (
-              <div key={x} className="game-player" data-active={doit} data-fini={fini} data-winner={gagne}>
-                {m && <Avatar m={m} size={34} />}
-                {x === PANDA && <img src="./art/stickers/panda-heureux.webp" alt="" className="h-[34px] w-[34px]" />}
+              <div key={x} className="game-player" data-active={doit} data-fini={fini} data-winner={gagne} data-la={enSalle ? la : undefined}>
+                <span className="salle-avatar game-player-avatar">
+                  {m && <Avatar m={m} size={34} />}
+                  {x === PANDA && <img src="./art/stickers/panda-heureux.webp" alt="" />}
+                  {enSalle && <i aria-hidden="true" />}
+                </span>
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sous font-semibold">{nom(members, x, me.id)}</span>
-                  <span className="block text-mini text-brume">{fini ? (gagne ? (p.kind === 'tour' ? 'A tenu bon' : 'Victoire') : abandon ? 'Partie arrêtée' : 'Bien joué') : doit ? 'À son tour' : 'A joué'}</span>
+                  <span className="block text-mini text-brume">{ligne}</span>
                 </span>
                 {gagne && p.kind !== 'tour' && <Crown size={16} className="shrink-0 text-[#D99A16]" fill="currentColor" aria-hidden />}
-                {p.status === 'en_cours' && !doit && (
+                {enCours && !doit && (
                   <span className="flex h-5 w-5 items-center justify-center rounded-full bg-teinte text-white" aria-label="a joué">
                     <Check size={12} strokeWidth={3.2} />
                   </span>
@@ -443,6 +461,7 @@ export function PartieView({ partie: p, onClose, onOpen, onNouvelle }: { partie:
             )
           })}
         </div>
+        {playing && enCours && <SalleEtat partie={p.id} nom={PARTIES[p.kind].name} joueurs={p.players} presents={presents} />}
         {p.status === 'fini' && p.kind === 'tour' && !(p.state as { abandon?: boolean }).abandon && (
           <LigneSous>{(p.state as TourState).perdant === me.id ? 'Les autres ont tenu bon : une étoile chacun pour la maison' : 'Tu as tenu bon : +1 étoile pour la maison'}</LigneSous>
         )}
@@ -604,7 +623,7 @@ function Bataille({ p, sec, me, members, busy, act, dire }: Props) {
     <div className="flex flex-col gap-5">
       {p.status === 'en_cours' && (
         <p className="-mb-2 text-center text-note text-brume">
-          {monTour ? 'Touche une case de la grande grille pour tirer.' : 'Tu tireras au prochain tour.'} ● dans l’eau · ✕ touché · rouge : coulé
+          {monTour ? 'Touche une case de la grande grille pour tirer.' : `${nom(members ?? [], p.players[other - 1], me)} vise ta flotte…`} ● dans l’eau · ✕ touché · rouge : coulé
         </p>
       )}
       <Plateau titre={`Les bateaux de ${nom(members ?? [], p.players[other - 1], me)} · ${coulesChezLui} coulé${coulesChezLui > 1 ? 's' : ''} sur 4`} tirs={mesTirs} coules={other === 1 ? s.s1 : s.s2} dernier={s.dernier?.par === side ? s.dernier.c : null} onTir={monTour ? (c) => void tir(c) : undefined} />
@@ -1270,7 +1289,7 @@ function Telephone({ p, sec, me, members = [], busy, act }: Props) {
           {(sec.etapes?.length ?? 0) > 1 && <p className="mt-2 text-center text-note text-brume">Encore {(sec.etapes?.length ?? 1) - 1} carnet{(sec.etapes?.length ?? 1) > 2 ? 's' : ''} après celui-ci.</p>}
         </div>
       ) : (
-        p.status === 'en_cours' && <p className="mt-6 text-center text-sous text-brume">Les carnets circulent… On découvrira l’album quand chacun sera passé dans tous les carnets.</p>
+        p.status === 'en_cours' && <p className="mt-6 text-center text-sous text-brume">Les carnets passent de main en main… L’album s’ouvre quand chacun a joué dans tous les carnets.</p>
       )}
     </div>
   )
