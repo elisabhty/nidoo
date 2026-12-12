@@ -1,4 +1,4 @@
-import { Baby, BellRing, Bookmark, ExternalLink, Pencil, Check, CheckCheck, ChefHat, ChevronDown, ChevronLeft, ChevronRight, CircleAlert, Clock, Flame, Hourglass, ListChecks, ListOrdered, Minus, Pause, Play, Plus, Search, SlidersHorizontal, Sparkles, Split, Timer, UserPlus, Users, Volume2, VolumeX, X } from 'lucide-react'
+import { Baby, BellRing, Bookmark, ExternalLink, Pencil, Check, CheckCheck, ChefHat, ChevronDown, ChevronLeft, ChevronRight, CircleAlert, Clock, CookingPot, Croissant, Flame, Hourglass, Snowflake, ListChecks, ListOrdered, Minus, Pause, Play, Plus, Search, SlidersHorizontal, Sparkles, Split, Timer, UserPlus, Users, Volume2, VolumeX, X } from 'lucide-react'
 import { Fragment, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { choc, select, success, tap } from '../lib/haptic'
 import { lookOf } from '../lib/look'
@@ -305,7 +305,35 @@ function BarreMinuteur({ cle, fond = false }: { cle: string; fond?: boolean }) {
   )
 }
 
-const EMOJI_ATTENTE: Record<Attente['genre'], string> = { mijote: '🍲', four: '🔥', cuit: '♨️', frais: '❄️', leve: '🍞', repos: '⏳' }
+/** Ce qui attend, en petit dessin au trait plutôt qu'en emoji (Elisa, 12 déc. : le 🔥 de « Four » jurait) : un four pour
+ *  le four, une cocotte qui mijote, une flamme pour la cuisson, un flocon au frais, un croissant pour la pâte qui lève,
+ *  un sablier pour le repos ; chacun à sa couleur, à la taille du texte autour. */
+function FourDessin({ size, strokeWidth = 2.2 }: { size: string | number; strokeWidth?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <rect x="3" y="3" width="18" height="18" rx="3.5" />
+      <path d="M3 8.5h18" />
+      <path d="M7 5.8h.01M10.5 5.8h.01" strokeWidth={strokeWidth * 1.3} />
+      <rect x="7" y="11.5" width="10" height="6" rx="1.6" />
+    </svg>
+  )
+}
+const DESSIN_ATTENTE: Record<Attente['genre'], { Icone: (p: { size: string | number; strokeWidth?: number }) => ReactNode; couleur: string }> = {
+  four: { Icone: FourDessin, couleur: '#E8622F' },
+  mijote: { Icone: CookingPot, couleur: '#D9822B' },
+  cuit: { Icone: Flame, couleur: '#E5533D' },
+  frais: { Icone: Snowflake, couleur: '#3A8FD9' },
+  leve: { Icone: Croissant, couleur: '#C2852F' },
+  repos: { Icone: Hourglass, couleur: '#7A5AE0' },
+}
+function IconeAttente({ genre, taille = '1em' }: { genre: Attente['genre']; taille?: string | number }) {
+  const { Icone, couleur } = DESSIN_ATTENTE[genre] ?? DESSIN_ATTENTE.cuit
+  return (
+    <span className="inline-flex shrink-0 align-[-0.125em]" style={{ color: couleur }} aria-hidden="true">
+      <Icone size={taille} strokeWidth={2.4} />
+    </span>
+  )
+}
 const LIBELLE_PASSIF = { mijote: 'Ça mijote', four: 'Au four', cuit: 'Ça cuit' }
 const LIBELLE_PAUSE: Record<Attente['genre'], string> = { mijote: 'ça mijote', four: 'au four', cuit: 'ça cuit', frais: 'au frais', leve: 'la pâte lève', repos: 'ça repose' }
 /** Plusieurs étapes à la fois (une relecture UX, 5 déc. : « Pendant la cuisson » plutôt que « En même temps ») : quand
@@ -424,7 +452,7 @@ function Etapes({ recette, prep, faites, basculer, astuces, aide }: { recette: R
         <BarreMinuteur cle={cle} fond />
         <button type="button" aria-pressed={faite} onClick={() => basculer(i)} className="presse relative z-10 flex min-w-0 flex-1 items-center gap-3 text-left">
           <span key={String(faite)} className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-[22px] ${faite ? 'coche-saut bg-teinte text-white' : 'bg-carte shadow-carte'}`} aria-hidden="true">
-            {faite ? <Check size={18} strokeWidth={3.2} /> : EMOJI_ATTENTE[a.genre]}
+            {faite ? <Check size={18} strokeWidth={3.2} /> : <IconeAttente genre={a.genre} />}
           </span>
           <span className="min-w-0 flex-1">
             <span className={`block font-rond text-titre3 leading-tight ${faite ? 'text-brume' : 'text-encre'}`}>{a.libelle}</span>
@@ -603,7 +631,7 @@ function GrandMinuteur({ cle, attente, titre }: { cle: string; attente: Attente;
           <circle cx="110" cy="110" r={R} fill="none" stroke="#6840CC" strokeWidth="12" strokeLinecap="round" strokeDasharray={C} strokeDashoffset={C * (1 - part)} style={{ transition: m && !enPause ? 'stroke-dashoffset 1s linear' : 'stroke-dashoffset 0.4s ease-out' }} />
         </svg>
         <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
-          <span className="cuisine-cadran-emoji leading-none" aria-hidden="true">{fini ? '🔔' : EMOJI_ATTENTE[attente.genre]}</span>
+          <span className="cuisine-cadran-emoji leading-none" aria-hidden="true">{fini ? <BellRing size="1em" strokeWidth={2.4} className="text-teinte" /> : <IconeAttente genre={attente.genre} />}</span>
           <span className="cuisine-cadran-temps mt-2 font-rond font-bold leading-none tabular-nums" role="timer" aria-live="off">
             {fini ? 'Prêt !' : m ? chrono(reste) : attente.libelle}
           </span>
@@ -659,7 +687,7 @@ function MinuteursEnCours({ recette, prep, aller, ici, avant }: { recette: Recet
           const fini = r <= 0 && m.reste === undefined
           return (
             <button key={k} type="button" onClick={() => (select(), aller(i))} className={`presse anim-pop inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full px-3 text-note font-bold tabular-nums ${fini ? 'minuteur-fini bg-teinte text-white' : 'bg-carte text-encre shadow-carte'}`}>
-              <span aria-hidden="true">{a ? EMOJI_ATTENTE[a.genre] : '⏲️'}</span>
+              {a ? <IconeAttente genre={a.genre} /> : <Timer size="1em" aria-hidden="true" />}
               {/* ce qui cuit (la relecture du 5 déc. : le minuteur « ne précise pas ce qui est en train de cuire ») */}
               <span className={`font-semibold ${fini ? '' : 'text-brume'}`}>{ceQuiCuit(prep, i)?.court}</span>
               {fini ? 'Prêt !' : chrono(r)}
@@ -777,7 +805,7 @@ function MinuteursFlottants({ recette, prep }: { recette: Recette; prep: Prepara
               className="presse flex min-w-0 flex-1 items-center gap-2.5 text-left"
             >
               <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-[19px] ${fini ? 'bg-teinte text-white' : 'bg-teinte-doux'}`} aria-hidden="true">
-                {fini ? <BellRing size={17} strokeWidth={2.6} /> : EMOJI_ATTENTE[a.genre]}
+                {fini ? <BellRing size={17} strokeWidth={2.6} /> : <IconeAttente genre={a.genre} taille={20} />}
               </span>
               <span className="min-w-0 flex-1">
                 <span className="block text-note font-bold leading-tight text-encre">{nom}</span>
@@ -929,7 +957,7 @@ function PlanCuisine({ recette, prep, blocs, numeros, page, faites, lignes, pers
                     return (
                       <span key={i} className={`flex items-start gap-3 ${n ? 'mt-2.5' : ''}`}>
                         <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-note font-extrabold tabular-nums ${faite ? 'bg-teinte text-white' : 'bg-neutre text-encre'}`}>
-                          {faite ? <Check size={14} strokeWidth={3.2} aria-label="faite" /> : numeros[i] || <span aria-hidden="true">{EMOJI_ATTENTE[prep.attentes[i]?.genre ?? 'cuit']}</span>}
+                          {faite ? <Check size={14} strokeWidth={3.2} aria-label="faite" /> : numeros[i] || <IconeAttente genre={prep.attentes[i]?.genre ?? 'cuit'} />}
                         </span>
                         <span className={`min-w-0 flex-1 pt-0.5 text-corps leading-snug ${faite ? 'text-pale' : 'text-encre'}`}>{avecTemps(prep.etapes[i])}</span>
                       </span>
@@ -1383,7 +1411,7 @@ function ModeCuisine({ recette, prep, lignes, personnes, faites, cocher, bascule
                           data-calme
                         >
                           <span key={String(faite)} className={`flex h-9 w-9 items-center justify-center rounded-full text-sous font-extrabold tabular-nums transition-colors duration-200 ${rond}`}>
-                            {faite ? <Check size={16} strokeWidth={3.2} /> : numeros[i] || EMOJI_ATTENTE[a?.genre ?? 'cuit']}
+                            {faite ? <Check size={16} strokeWidth={3.2} /> : numeros[i] || <IconeAttente genre={a?.genre ?? 'cuit'} />}
                           </span>
                         </button>
                         <div className="min-w-0 flex-1">
