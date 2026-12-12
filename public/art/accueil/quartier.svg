@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="90" viewBox="0 0 120 90">
+  <defs>
+    <path id="rive" d="M92-8C85 20 117 25 95 54S83 79 65 98L55 108"/>
+    <g id="arbre">
+      <circle cx=".8" cy="1.2" r="3.1" fill="#489e79" opacity=".38"/>
+      <circle r="3" fill="#61c995"/>
+      <circle cx="-.7" cy="-.7" r="2.1" fill="#85dfa1"/>
+    </g>
+  </defs>
+  <path fill="#f3eddf" d="M0 0h120v90H0z"/>
+  <g transform="rotate(-14 60 45)">
+    <path fill="#e5e0f4" d="M-8 17h31v28H-8zM23 70h37v39H23zM60-20h35v35H60zM109 45h28v26h-28z"/>
+    <path fill="#b3edbb" d="M23-10h37v24H23zM-8 45h31v62H-8zM60 45h27v25H60z"/>
+    <path stroke="#eaf9d5" stroke-width="2" fill="none" d="M23 69L4 48M61 65Q74 66 81 46M21 0Q41 13 52-6"/>
+    <g fill="#e0d4c7">
+      <rect x="29" y="21" width="12" height="9" rx="2"/>
+      <rect x="44" y="21" width="9" height="17" rx="2"/>
+      <rect x="30" y="33" width="8" height="5" rx="1"/>
+      <rect x="66" y="21" width="10" height="16" rx="2"/>
+      <rect x="78" y="24" width="6" height="9" rx="1"/>
+      <rect x="30" y="52" width="24" height="10" rx="2"/>
+      <rect x="112" y="20" width="10" height="18" rx="2"/>
+      <rect x="91" y="76" width="17" height="16" rx="2"/>
+    </g>
+    <path fill="#d3cae8" d="M5 22h12v17H5zM30 76h9v15h-9zM43 76h10v8H43zM66 2h13v7H66z"/>
+  </g>
+  <g fill="none" stroke="#fff" stroke-width="4" transform="rotate(-14 60 45)">
+    <path d="M-10 15H135M-10 70H135M23-20V110M115-20V110"/>
+    <path d="M60-20V110" stroke-width="7"/>
+  </g>
+  <g fill="none">
+    <use href="#rive" stroke="#b3edbb" stroke-width="26"/>
+    <use href="#rive" stroke="#6fc1f6" stroke-width="16"/>
+    <use href="#rive" stroke="#8fd7ff" stroke-width="13"/>
+    <path stroke="#c3ecff" stroke-linecap="round" stroke-width="2" d="M93 9Q95 16 99 20M96 48Q94 52 88 59M84 67L81 72"/>
+    <path d="M-5 61.2L125 28.8" stroke="#fff" stroke-width="8"/>
+    <path d="M-5 61.2L125 28.8" stroke="#ffda90" stroke-width="4"/>
+  </g>
+  <use href="#arbre" x="30" y="5"/>
+  <use href="#arbre" x="37" y="13"/>
+  <use href="#arbre" x="9" y="68"/>
+  <use href="#arbre" x="16" y="73"/>
+  <use href="#arbre" x="31" y="63"/>
+  <use href="#arbre" x="21" y="86"/>
+  <use href="#arbre" x="76" y="55"/>
+  <use href="#arbre" x="82" y="18"/>
+  <use href="#arbre" x="107" y="53"/>
+  <use href="#arbre" x="101" y="60"/>
+  <use href="#arbre" x="88" y="85"/>
+</svg>

@@ -31,6 +31,10 @@ Le paysage `public/art/accueil/vallee.webp` a été généré pour Nidoo avec l�
 
 Les portraits fictifs de Papi, Mamie et Tonton dans `public/art/visages/` ont été générés avec l’outil de création d’images d’OpenAI pour les commentaires de l’accueil. Les miniatures des auteurs et des réactions sont des cadrages des photos de chaque souvenir.
 
-## Aperçu de « Notre photo »
+## Les widgets sur un seul écran
 
 Les trois scènes fictives de `public/art/accueil/widget-*.webp` ont été générées avec le même outil à partir de ces portraits. Après le fil, la démo fait défiler les photos sur un seul écran. Un toucher, un balayage ou les flèches du clavier permettent de choisir une photo et arrêtent le défilement automatique. La démo ne lit aucune photo personnelle et ne publie rien.
+
+Sur le web et sur iPhone, la création de maison propose cet essai juste après le fil. Le message « Je suis bien arrivée » reprend le portrait de Maman. Touche le message pour agrandir la carte fictive du quartier (`public/art/accueil/quartier.svg`). La démo ne demande aucune autorisation de localisation ou de notification. Une double impulsion accompagne le message sur les appareils compatibles. Le réglage de réduction des animations coupe cet effet et le défilement automatique.
+
+Donne une friandise à Moka pour lui ajouter trois cœurs, coche ou décoche « Mettre la table », puis vote pour la pizza ou les pâtes. Le décompte passe de quatre à cinq quand Tonton vote. Avec les animations réduites, les cinq votes sont présents dès le départ. Changer de plat déplace ta voix sans augmenter le total. Les essais sont oubliés en quittant l’étape.

@@ -6,19 +6,19 @@ import { Jardin, PremiersPas } from './IntroFamille'
 import { IntroFamille, IntroVideo, MaisonPrete } from './Bienvenue'
 import './onboardingPremium.css'
 import { Capacitor } from '@capacitor/core'
-import { BatteryFull, Camera, Check, ChevronDown, Cloud, MessageCircle, Music, Pencil, Signal, Volume2, VolumeX, Wifi, ChevronLeft, ChevronRight, Copy, Heart, House as HouseIcon, Info, KeyRound, LockKeyhole, Mail, MapPin, Share, Sparkles, X } from 'lucide-react'
+import { Camera, Check, ChevronDown, Pencil, Volume2, VolumeX, ChevronLeft, ChevronRight, Copy, Heart, House as HouseIcon, KeyRound, LockKeyhole, Mail, MapPin, Share, Sparkles, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { LettresCode, useCopie } from '../components/copie'
 import House from '../components/House'
 import { PetFigure } from '../components/pet'
 import { CompagnonAnime } from '../components/clipCompagnon'
 import { CARACTERES, SPECIES } from '../lib/data'
-import { activerSons, envol, jouer, precharger, sonCompagnon, sonsActives } from '../lib/sons'
+import { activerSons, jouer, precharger, sonCompagnon, sonsActives } from '../lib/sons'
 import { Avatar, Sheet } from '../components/ui'
 import { Character } from '../components/Character'
 import { coeurs, confettis, petille } from '../lib/fete'
 import { HousePicker, ProfileStep } from '../components/pickers'
-import { WidgetsSheet } from '../components/monPersonnage'
+import { PORTRAITS, WidgetAccueil } from './WidgetAccueil'
 import { select as cran, success, tap, warn } from '../lib/haptic'
 import { CODE_LEN, normaliserCode } from '../lib/codeInvitation'
 import { shareInvite } from '../lib/share'
@@ -80,11 +80,6 @@ function sauter(el: Element | null | undefined) {
 // Les auteurs et les réactions sont cadrés dans la photo (x, y, côté sur 200 × 250).
 // Chaque proche qui commente garde son portrait, même si on réordonne les souvenirs.
 type PortraitSouvenir = [number, number, number]
-const PORTRAITS = {
-  Papi: './art/visages/papi.webp',
-  Mamie: './art/visages/mamie.webp',
-  Tonton: './art/visages/tonton.webp',
-}
 type Souvenir = {
   photo: string
   lieu: string
@@ -439,63 +434,7 @@ function SalonCompagnon({ espece, nom }: { espece: string; nom: string }) {
   )
 }
 
-// Démonstration locale de « Notre photo ». Les auteurs ont les mêmes portraits que dans le fil.
 const AVEC_WIDGETS = Capacitor.getPlatform() === 'ios'
-const PHOTOS_WIDGET = [
-  { de: 'Mamie', image: './art/accueil/widget-mamie.webp', description: 'Mamie et sa petite-fille en plein fou rire' },
-  { de: 'Papi', image: './art/accueil/widget-papi.webp', description: 'Papi au bord de la mer avec son chien' },
-  { de: 'Tonton', image: './art/accueil/widget-tonton.webp', description: 'Tonton et son bonhomme en pain d’épices' },
-] as const
-function WidgetAccueil() {
-  const [index, afficher] = useState(0)
-  const [comment, setComment] = useState(false)
-  const [manuel, choisir] = useState(false)
-  const n = PHOTOS_WIDGET.length
-  useEffect(() => {
-    if (manuel || comment || matchMedia('(prefers-reduced-motion: reduce)').matches) return
-    const timer = window.setInterval(() => afficher(i => (i + 1) % n), 3800)
-    return () => window.clearInterval(timer)
-  }, [manuel, comment, n])
-  const { geste: balayage, clavier, clic } = useFeuilletage(pas => {
-    tap()
-    envol()
-    choisir(true)
-    afficher(i => (i + pas + n) % n)
-  })
-  return (
-    <main className="pm-widget">
-      <div className="pm-widget-demo" role="group" aria-label="Aperçu du widget Notre photo" {...balayage}
-        onKeyDown={clavier} onFocus={() => choisir(true)}>
-        <span className="pm-telephone" aria-hidden="true">
-          <span className="pm-statut"><b>9:41</b><Signal/><Wifi/><BatteryFull/></span>
-          <span className="pm-apps"><i><MessageCircle/></i><i><Cloud/></i><i><Music/></i><i><Camera/></i></span>
-        </span>
-        {PHOTOS_WIDGET.map(({ de, image, description }, i) => {
-          const rang = (i - index + n) % n
-          return (
-            <button type="button" className="pm-widget-photo" key={de} data-rang={rang}
-              aria-current={rang === 0} aria-label={rang ? `Voir la photo de ${de}` : `${description}. Voir la photo suivante`}
-              {...balayage} onClick={e => clic(e, rang || 1)}>
-              <img src={image} alt="" draggable={false}/>
-              <span className="pm-widget-signature">
-                <img src={PORTRAITS[de]} alt="" draggable={false}/>
-                <span><b>{de}</b>à l’instant</span>
-              </span>
-              <b>Nidoo</b>
-            </button>
-          )
-        })}
-        <img key={index} className="pm-widget-coeur" src="./art/geste-coeur.webp" alt="" draggable={false}/>
-      </div>
-      <h1 className="pm-titre outline-hidden">Ta famille,<br/><span className="pm-mot">sur ton écran d’accueil.</span></h1>
-      <p className="pm-aide">Sur iPhone, le widget « Notre photo » affiche le dernier cliché partagé par ta famille.</p>
-      {AVEC_WIDGETS && <button type="button" className="pm-lien" onClick={() => (tap(), setComment(true))}>
-        <Info size={17} strokeWidth={2.4} aria-hidden="true" /> Comment l’ajouter
-      </button>}
-      {comment && <WidgetsSheet photo onClose={() => setComment(false)} />}
-    </main>
-  )
-}
 
 /** Ce que dit Panda quand on le caresse. */
 const CHATOUILLES = ['Hihi, ça chatouille !', 'Encore une caresse ? 🥰', 'Je suis tout doux, hein ?', 'On fait une super équipe !']
@@ -1000,7 +939,7 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
       <div ref={container} className="no-bar flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto" style={{ paddingBottom: pied ? 12 : 'calc(var(--sab) + 18px)' }}>
         <div key={step} className={`ob-stage ${retour ? 'ob-stage-retour' : 'ob-stage-suite'} flex flex-1 flex-col ${step === 'connexion' ? '' : 'px-5'}`}>
           {step === 'moments' && (jardin ? <MomentsRelies/> : <MurDesMoments/>)}
-          {step === 'widget' && <WidgetAccueil/>}
+          {step === 'widget' && <WidgetAccueil ios={AVEC_WIDGETS} maman={cadragePortrait(SOUVENIRS[0].photo, SOUVENIRS[0].portrait)}/>}
 
           {jardin && step === 'prenom' && <ProfilJardin profil={profil} modifier={modifierProfil} pseudo={name} nommer={setName}
             continuer={suivant} invitation={rejoint && preview ? `${(code === urlCode && invitePar) || 'Ta famille'} t’attend dans « ${familyLabel(preview.name)} ». Choisis ton pseudo.` : undefined}/>}
