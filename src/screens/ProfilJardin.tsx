@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
-import { LockKeyhole, Plus } from 'lucide-react'
+import { Keyboard, LockKeyhole, Plus, Rows3 } from 'lucide-react'
 import pays from '../lib/paysOnboarding.json'
 import { select as cran } from '../lib/haptic'
 
@@ -88,6 +88,7 @@ function Roue({ nom, valeurs, valeur, changer, vide }: {
   const liste = useMemo(() => [{ v: 0, texte: vide }, ...valeurs], [valeurs, vide])
   const zone = useRef<HTMLDivElement>(null)
   const fin = useRef<number>(0)
+  useEffect(() => () => window.clearTimeout(fin.current), [])
   const index = Math.max(0, liste.findIndex(x => x.v === valeur))
   const [vu, voir] = useState(index)
   // se placer sur la valeur, au départ et quand elle change d'ailleurs (jour 31 en février…)
@@ -110,7 +111,7 @@ function Roue({ nom, valeurs, valeur, changer, vide }: {
     window.clearTimeout(fin.current)
     fin.current = window.setTimeout(poser, 120)
   }
-  const aller = (i: number) => zone.current?.scrollTo({ top: i * HAUTEUR, behavior: 'smooth' })
+  const aller = (i: number) => zone.current?.scrollTo({ top: i * HAUTEUR, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' })
   const clavier = (e: KeyboardEvent) => {
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       e.preventDefault()
@@ -126,26 +127,71 @@ function Roue({ nom, valeurs, valeur, changer, vide }: {
   </div>
 }
 
+type Naissance = { jour: number; mois: number; annee: number }
+
+// Une alternative aux trois roues, notamment pour accéder directement à une année éloignée.
+function DateAuClavier({ date, modifier }: { date: Naissance; modifier: (champ: keyof Naissance, v: number) => void }) {
+  const champs = [
+    { cle: 'jour', nom: 'Jour', exemple: 'JJ', auto: 'bday-day' },
+    { cle: 'mois', nom: 'Mois', exemple: 'MM', auto: 'bday-month' },
+    { cle: 'annee', nom: 'Année', exemple: 'AAAA', auto: 'bday-year' },
+  ] as const
+  return <div className="pm-date-clavier" role="group" aria-label="Date de naissance">
+    {champs.map(({ cle, nom, exemple, auto }, i) => <label key={cle}>
+      {nom}
+      <input inputMode="numeric" autoComplete={auto} placeholder={exemple} maxLength={exemple.length}
+        defaultValue={date[cle] || ''} onFocus={e => e.currentTarget.select()}
+        onChange={e => {
+          const champ = e.currentTarget
+          champ.value = champ.value.replace(/[^0-9]/g, '')
+          modifier(cle, Number(champ.value))
+          if (champ.value.length === exemple.length && i < 2) {
+            champ.parentElement?.nextElementSibling?.querySelector('input')?.focus()
+          }
+        }}/>
+    </label>)}
+  </div>
+}
+
 export function AnniversaireJardin({jour,mois,annee,changer,age,signe,moisLongs}: {
   jour:number; mois:number; annee:number; changer:(j:number,m:number,a:number)=>void; age:number|null; signe:string; moisLongs:string[]
 }) {
   const an = new Date().getFullYear()
-  const complet = !!(jour && mois && annee)
+  const [clavier, saisir] = useState(false)
+  const complet = !!(jour && mois && annee >= 1000)
+  // Les trois fins de défilement peuvent arriver dans le même rendu. Chacune ne change qu'une composante.
+  const date = useRef({ jour, mois, annee })
+  const modifier = (champ: keyof Naissance, v: number) => {
+    date.current[champ] = v
+    const d = date.current
+    changer(d.jour, d.mois, d.annee)
+  }
+  const basculer = () => {
+    if (clavier) {
+      if (jour > 31) modifier('jour', 0)
+      if (mois > 12) modifier('mois', 0)
+      if (annee > an || annee < an - 120) modifier('annee', 0)
+    }
+    saisir(!clavier)
+  }
   const jours = useMemo(() => Array.from({length:31},(_,i)=>({v:i+1, texte:String(i+1)})), [])
   const lesMois = useMemo(() => moisLongs.map((m,i)=>({v:i+1, texte:m})), [moisLongs])
-  const annees = useMemo(() => Array.from({length:111},(_,i)=>({v:an-i, texte:String(an-i)})), [an])
+  const annees = useMemo(() => Array.from({length:121},(_,i)=>({v:an-i, texte:String(an-i)})), [an])
   return <div className="pm-ecran">
     <MochiDit texte="Je n’oublie jamais un anniversaire. Promis !"/>
     <h1 className="pm-titre">Et ton anniversaire, c’est quand ?</h1>
-    <div className="pm-roues">
-      <Roue nom="Jour" vide="Jour" valeurs={jours} valeur={jour} changer={j=>changer(j,mois,annee)}/>
-      <Roue nom="Mois" vide="Mois" valeurs={lesMois} valeur={mois} changer={m=>changer(jour,m,annee)}/>
-      <Roue nom="Année" vide="Année" valeurs={annees} valeur={annee} changer={a=>changer(jour,mois,a)}/>
-    </div>
+    {clavier ? <DateAuClavier date={{ jour, mois, annee }} modifier={modifier}/> : <div className="pm-roues">
+      <Roue nom="Jour" vide="Jour" valeurs={jours} valeur={jour} changer={v=>modifier('jour', v)}/>
+      <Roue nom="Mois" vide="Mois" valeurs={lesMois} valeur={mois} changer={v=>modifier('mois', v)}/>
+      <Roue nom="Année" vide="Année" valeurs={annees} valeur={annee} changer={v=>modifier('annee', v)}/>
+    </div>}
     <div aria-live="polite" className="pm-resultat">
       {age!==null ? <b key={signe+age}>{age} {age>1?'ans':'an'} · {signe}</b>
-        : complet ? <span role="alert">Cette date n’existe pas. Vérifie le jour.</span>
-        : <span>Ton année reste privée : seul le jour rejoint l’agenda.</span>}
+        : complet ? <span role="alert">Vérifie ta date de naissance.</span>
+        : <span>Seuls le jour et le mois apparaissent dans l’agenda.</span>}
     </div>
+    <button className="pm-lien" type="button" onClick={basculer}>
+      {clavier ? <><Rows3 size={17} aria-hidden="true"/>Faire défiler les dates</> : <><Keyboard size={18} aria-hidden="true"/>Saisir au clavier</>}
+    </button>
   </div>
 }

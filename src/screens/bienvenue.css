@@ -1,0 +1,191 @@
+/* Le film, le choix du décor et l'emménagement occupent le cadre réel de l'app,
+   y compris quand il est plus petit que la fenêtre sur tablette. */
+.entree {
+  --papier:#fff4e6;
+  --prune:#301338;
+  --rond:'Fredoka Variable',system-ui,sans-serif;
+  --haut:var(--sat,0px);
+  --bas:var(--sab,0px);
+  height:100%; overflow:auto; isolation:isolate; text-align:center;
+  color:var(--prune); background:var(--papier);
+  font-family:'Nunito Variable',system-ui,sans-serif;
+  container:entree / size;
+}
+.entree-page { display:flex; flex-direction:column; position:relative; min-height:100% }
+.entree button { touch-action:manipulation; font-weight:800 }
+.entree button:active { scale:.965 }
+.entree button:focus-visible { outline:3px solid #8254de; outline-offset:3px; box-shadow:0 0 0 4px white }
+.entree svg { width:21px; height:21px; stroke-width:2.6 }
+.entree-outils {
+  display:grid; grid-template-columns:46px 1fr 46px; position:relative; z-index:1; align-items:center;
+  color:white; padding:calc(var(--haut) + 18px) 20px 0;
+}
+.entree-outils button, .decouverte-choix button {
+  width:46px; height:46px; border-radius:50%; display:grid; place-items:center;
+  background:#ffffff30; border:1px solid #ffffff73; -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px);
+}
+.entree-outils button:last-child { grid-column:3 }
+.entree-outils strong { font:630 30px/1 var(--rond); letter-spacing:-.04em }
+.entree .entree-actions { margin-top:auto; padding:0 22px max(calc(var(--bas) + 10px),3.7cqh) }
+.entree h1 { font:620 clamp(34px,11.9cqw,49px)/1.01 var(--rond); letter-spacing:-.035em }
+.entree p { line-height:1.35; font-weight:680; font-size:clamp(15px,4.85cqw,20px) }
+.entree .entree-suite,.entree .entree-code {
+  display:flex; align-items:center; justify-content:center; gap:9px; width:100%;
+  border-radius:999px; min-height:64px; line-height:1.23; padding:8px;
+  font-size:clamp(16px,5.2cqw,21px);
+}
+.entree .entree-suite { color:white; background:var(--prune); box-shadow:0 9px 22px -12px #37113175 }
+.entree .entree-code { color:#43245d; min-height:50px; margin-top:5px; font-size:17px }
+.entree-code svg { width:18px; height:18px }
+
+/* Le mot-symbole flotte sur le film puis se range entre les commandes pour dégager les visages. */
+.cinema { background:#21192c url('/video/nidoo-intro.jpg') center/cover no-repeat; color:white }
+.cinema-film, .cinema-voile { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; pointer-events:none; z-index:-1 }
+.cinema-voile { background:linear-gradient(180deg,#10091f55,transparent 25%,transparent 42%,#10091f80 65%,#0e071bef 100%) }
+.cinema-logo { width:min(50cqw,196px); position:absolute; left:50%; top:calc(var(--haut) + 5.2cqh); translate:-50% 0; filter:drop-shadow(0 2px 6px #18072d3d) }
+.cinema-logo.compact { width:88px; top:calc(var(--haut) + 24px) }
+.cinema .entree-actions { padding:60px 26px max(calc(var(--bas) + 10px),4.6cqh); text-shadow:0 2px 12px #12062388 }
+.cinema-film::-webkit-media-controls,
+.cinema-film::-webkit-media-controls-overlay-play-button,
+.cinema-film::-webkit-media-controls-start-playback-button { display:none !important; -webkit-appearance:none; opacity:0 }
+.cinema-message { position:relative }
+.cinema-signature { position:absolute; width:65%; left:50%; top:50%; translate:-50% -50%; opacity:0 }
+.cinema[data-phase=fin] .cinema-logo, .cinema[data-phase=fin] .cinema-slogan { opacity:0 }
+.cinema[data-phase=fin] .cinema-signature { opacity:1 }
+.cinema-curseur { display:inline-block; position:relative; width:0 }
+.cinema-curseur::after { content:""; position:absolute; left:.04em; bottom:-.1em; width:.075em; height:1em; background:white; border-radius:2px }
+.cinema p { margin:12px auto clamp(20px,3.8cqh,32px) }
+.cinema .entree-suite { color:#21132e; background:white }
+.cinema .entree-code { color:white }
+.cinema .entree-outils svg { width:18px; height:18px }
+
+/* Les éléments du paysage gardent leur point d'appui même sur un petit écran.
+   La vallée et les figurines sont des calques indépendants. */
+.decouverte-scene, .emmenagement-scene {
+  position:relative; isolation:isolate; flex:1 0 auto; overflow:hidden; color:white;
+  min-height:calc(374px + var(--haut)); touch-action:pan-y pinch-zoom; user-select:none;
+}
+.decouverte-scene { padding-bottom:min(82cqw,43cqh); text-shadow:0 2px 10px #31175345 }
+.decouverte-scene h1 { margin:clamp(14px,2.4cqh,22px) 16px 0; line-height:.97; font-size:clamp(34px,min(13.2cqw,6.2cqh),53px) }
+.decouverte-scene p { margin:9px 12px 0; font-weight:770 }
+.vallee { position:absolute; z-index:-1; inset:0; container:scene / size }
+.vallee-ciel {
+  position:absolute; inset:0;
+  background:linear-gradient(#35205e27,transparent 44%),url('/art/accueil/vallee.webp') center/100% 100% no-repeat,
+             linear-gradient(#7052b5 0%,#e6b7ef 50%,#ffd487 72%,#fff4e6);
+}
+.vallee::after {
+  content:""; position:absolute; inset:auto 0 0; height:7%; pointer-events:none;
+  background:linear-gradient(transparent,var(--papier) 92%);
+}
+.vallee-sol {
+  position:absolute; left:50%; translate:-50% 0; bottom:6%; width:min(100%,calc(64cqh - var(--haut)*.76)); aspect-ratio:1;
+}
+.vallee-sol img { user-select:none; -webkit-user-drag:none; width:100% }
+.vallee-sol > * { position:absolute; transform-origin:50% 95% }
+.vallee-sol .vallee-ballon { width:20%; right:0; bottom:64%; filter:drop-shadow(0 3px 4px #813d971f) }
+.vallee-sol .vallee-arbre { width:32%; right:-4%; bottom:8%; filter:drop-shadow(0 5px 3px #64331e38) }
+.vallee-foyer { width:74%; left:13%; bottom:10%; filter:drop-shadow(0 6px 6px #50251a26) }
+.vallee-foyer::before, .vallee-mochi::before, .vallee-personnage::before, .vallee-animal::before {
+  content:''; position:absolute; bottom:1%; height:7%; left:14%; right:14%; background:#713a1f61;
+  border-radius:50%; filter:blur(3px); z-index:-1;
+}
+.vallee-foyer::before { bottom:4%; height:5% }
+.vallee-fumee { width:8%; height:20%; position:absolute; left:69%; bottom:86% }
+[data-decor=chalet] .vallee-fumee { left:24%; bottom:84% }
+[data-decor=appartement] .vallee-ciel { filter:hue-rotate(-14deg) }
+[data-decor=chalet] .vallee-ciel { filter:hue-rotate(15deg) }
+.vallee-mochi { width:37%; left:4%; bottom:4%; filter:drop-shadow(0 4px 2px #6c381626) }
+.vallee-mochi img { transform-origin:40% 94% }
+.decouverte-choix {
+  display:grid; grid-template-columns:50px minmax(0,1fr) 50px; align-items:center; gap:6px;
+  padding:0 4px; margin:4px auto clamp(14px,3.2cqh,28px);
+}
+.decouverte-choix button { width:50px; height:50px; background:white; box-shadow:0 5px 14px #682e291c }
+.decouverte-choix svg { width:26px; height:26px; stroke-width:3 }
+.decouverte-choix strong { display:block; font:600 clamp(18px,5.8cqw,23px)/1.12 var(--rond); letter-spacing:-.02em }
+.decouverte-choix i { display:inline-block; width:10px; height:10px; border-radius:50%; background:#d7c3ec; margin:11px 5px 0 }
+.decouverte-choix i.actif { background:#8542e0; scale:1.18 }
+
+/* Une fois l'écriture confirmée, les deux habitants entrent dans le décor choisi. */
+.emmenagement-scene { min-height:calc(270px + var(--haut)) }
+.emmenagement .vallee-ciel {
+  top:-30%;
+  background:radial-gradient(ellipse at 85% 47%,#ffe39ac9,transparent 23%),
+             linear-gradient(150deg,#feab9744,#fff2dd26 55%,transparent 75%),
+             url('/art/accueil/vallee.webp') center/100% 100% no-repeat,
+             linear-gradient(#7052b5,#e6b7ef 50%,#ffd487 72%,#fff4e6);
+}
+.emmenagement .vallee-ciel::after {
+  content:""; position:absolute; width:19%; aspect-ratio:1; right:6%; bottom:47%; border-radius:50%;
+  background:linear-gradient(#fffeeb 4%,#ffefac 48%,#ffce87);
+  -webkit-mask-image:linear-gradient(black 58%,transparent 97%); mask-image:linear-gradient(black 58%,transparent 97%);
+}
+.emmenagement .vallee-sol { width:min(111%,81cqh) }
+.emmenagement .vallee-arbre { right:0; bottom:11% }
+.emmenagement .vallee-foyer { bottom:13% }
+.emmenagement [data-decor=appartement] .vallee-foyer { bottom:10% }
+.emmenagement .vallee-ballon { display:none }
+.vallee-personnage { left:17%; width:34%; bottom:4%; filter:drop-shadow(0 5px 4px #65331533) }
+.vallee-animal { width:25%; left:47%; bottom:4%; filter:drop-shadow(0 4px 3px #65331545) }
+.emmenagement .entree-actions { padding:14px 20px calc(var(--bas) + max(10px,6.6cqh - var(--bas))); overflow-wrap:anywhere }
+.emmenagement h1 { font-size:clamp(29px,9.7cqw,40px); line-height:1.1 }
+.emmenagement em { font-style:normal; color:#7832ce; font-size:1.18em; text-wrap:balance }
+.emmenagement p { margin:10px auto 26px; color:#573768 }
+.emmenagement progress { height:8px; width:52%; margin:22px 0; accent-color:#7832ce }
+
+@container entree (height < 730px) {
+  .entree-outils { padding:calc(var(--haut) + 8px) 16px 0 }
+  .cinema-logo.compact { top:calc(var(--haut) + 14px) }
+  .entree .entree-actions { padding:0 18px calc(var(--bas) + 6px) }
+  .entree .entree-suite { min-height:54px }
+  .entree .entree-code { min-height:44px; margin-top:2px }
+  .cinema h1 { font-size:clamp(32px,5.8cqh,40px) }
+  .cinema p, .emmenagement p { margin:8px auto 16px }
+  .decouverte-scene { padding-bottom:40cqh }
+  .decouverte-scene h1 { margin-top:6px; font-size:clamp(29px,5.7cqh,39px) }
+  .decouverte-scene p { margin-top:5px; font-size:15px }
+  .decouverte-choix { margin:2px auto 14px }
+  .decouverte-choix button { width:46px; height:46px }
+  .emmenagement .entree-actions { padding-block:6px calc(var(--bas) + 16px) }
+}
+@container entree (height < 480px) {
+  .cinema-logo { width:84px; top:calc(var(--haut) + 16px) }
+  .cinema h1 { font-size:28px }
+  .cinema .entree-actions { padding-top:12px }
+  .cinema-voile { background:#12082580 }
+}
+
+@media (prefers-reduced-motion:no-preference) {
+  .entree button { transition:scale .16s }
+  .cinema-curseur { animation:cinema-curseur 1.05s steps(1) infinite }
+  .cinema-slogan, .cinema-signature, .cinema p { transition:opacity .42s }
+  .cinema[data-phase=fin] .cinema-signature { transition-delay:.4s }
+  .cinema:not([data-phase=fin]) .cinema-slogan { transition-delay:.4s }
+  .cinema-logo { transition:opacity .36s, width .6s cubic-bezier(.2,.8,.2,1), top .6s cubic-bezier(.2,.8,.2,1) }
+  .entree-actions, .decouverte-scene h1, .decouverte-scene p, .decouverte-choix strong { animation:entree-leve .4s ease-out both }
+  .vallee-ciel { transition:filter .55s }
+  .emmenagement .vallee-ciel::after { animation:entree-leve 1.4s ease-out both }
+  .vallee-foyer { animation:entree-pose .56s cubic-bezier(.16,.88,.34,1.14) both }
+  .vallee-foyer[data-sens="1"] { --decalage:34% }
+  .vallee-foyer[data-sens="-1"] { --decalage:-34% }
+  .vallee-mochi img, .vallee-personnage, .vallee-animal { animation:entree-pose .56s cubic-bezier(.14,.92,.4,1.32) both }
+  .vallee-ballon { animation:entree-brise 7s ease-in-out infinite alternate }
+  .vallee-arbre { animation:entree-brise 4.5s ease-in-out infinite alternate-reverse }
+  .vallee-fumee i {
+    position:absolute; inset:auto 0 0; aspect-ratio:1; background:#fff6e2b8; border-radius:50%;
+    opacity:0; filter:blur(3px); animation:entree-fumee 3.9s ease-out infinite;
+  }
+  .vallee-fumee i:nth-child(2) { animation-delay:1.3s }
+  .vallee-fumee i:nth-child(3) { animation-delay:2.6s }
+  .decouverte-choix i { transition:background .22s,scale .25s }
+}
+@keyframes cinema-curseur { 50% { opacity:0 } }
+@keyframes entree-leve { from { opacity:0; transform:translateY(12px) } }
+@keyframes entree-pose { from { opacity:0; transform:translate(var(--decalage,0),20px) scale(.84) } }
+@keyframes entree-brise { from { rotate:-3deg } to { rotate:3deg; translate:2% -2% } }
+@keyframes entree-fumee {
+  0% { opacity:0; transform:translate(0,0) scale(.45) }
+  24% { opacity:.9 }
+  100% { opacity:0; transform:translate(100%,-300%) scale(1.7) }
+}

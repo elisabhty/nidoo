@@ -1,0 +1,269 @@
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { ArrowRight, ChevronLeft, ChevronRight, KeyRound, Pause, Play, Volume2, VolumeX } from 'lucide-react'
+import { Character } from '../components/Character'
+import { PetFigure, useGestes } from '../components/pet'
+import { HOUSES } from '../lib/data'
+import { coeurs, confettis } from '../lib/fete'
+import { select, tap } from '../lib/haptic'
+import { lookOf } from '../lib/look'
+import { jouer, sonCompagnon } from '../lib/sons'
+import type { HouseType } from '../lib/types'
+import { useFeuilletage } from './useFeuilletage'
+import './bienvenue.css'
+
+const mouvementReduit = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+type Accueil = { rejoindre: () => void }
+
+const SLOGAN = 'Ensemble,\nmême de loin.'
+
+function Slogan({ fixe }: { fixe: boolean }) {
+  const [tape, ecrire] = useState(fixe ? SLOGAN.length : 0)
+  useEffect(() => {
+    if (fixe || tape === SLOGAN.length) return
+    const pause = tape === 0 || SLOGAN[tape - 1] === '\n' || SLOGAN[tape - 1] === ','
+    const t = window.setTimeout(() => ecrire(n => n + 1), pause ? 240 : 62)
+    return () => window.clearTimeout(t)
+  }, [fixe, tape])
+
+  const index = fixe ? SLOGAN.length : tape
+  const curseur = !fixe && <span className="cinema-curseur"/>
+  const [premiere, deuxieme] = SLOGAN.slice(0, index).split('\n')
+  return <>
+    <h1 aria-label="Ensemble, même de loin.">
+      <span aria-hidden="true">{premiere || '\u200b'}{deuxieme === undefined && curseur}<br/>
+        {deuxieme || '\u200b'}{deuxieme !== undefined && curseur}</span>
+    </h1>
+    <p style={{ opacity: index < SLOGAN.length ? 0 : 1 }}>La maison de toute ta famille.</p>
+  </>
+}
+
+// Le son du film est indépendant des petits sons du parcours.
+export function IntroVideo({ commencer, rejoindre }: Accueil & { commencer: () => void }) {
+  const film = useRef<HTMLVideoElement>(null)
+  const [lecture, lire] = useState(false)
+  const [son, entendre] = useState(false)
+  const [indisponible, signaler] = useState(false)
+  const [calme, reduire] = useState(mouvementReduit)
+  const [image, afficherImage] = useState(false)
+  const [phase, placer] = useState<'debut' | 'milieu' | 'fin'>('debut')
+  const souhaite = useRef(!calme)
+  const [tour, recommencer] = useState(0)
+
+  // Safari peut refuser la lecture avec son. L'affiche reste devant son bouton natif
+  // tant qu'aucune image ne joue. Un toucher sur l'image relance le film.
+  const lancer = () => {
+    const v = film.current
+    if (!v || document.hidden || !souhaite.current) return
+    void v.play().catch(() => {
+      if (film.current !== v || !souhaite.current || document.hidden || !v.paused) return
+      if (!v.muted) {
+        v.muted = true
+        void v.play().catch(() => lire(false))
+      }
+    })
+  }
+  useEffect(() => {
+    const v = film.current!
+    const media = window.matchMedia('(prefers-reduced-motion: reduce)')
+    const preference = () => {
+      reduire(media.matches)
+      souhaite.current = !media.matches
+      if (media.matches) v.pause()
+      else lancer()
+    }
+    const visibilite = () => { if (document.hidden) v.pause(); else if (v.paused) lancer() }
+    const retour = (e: PageTransitionEvent) => {
+      if (e.persisted && souhaite.current) { v.currentTime = 0; lancer() }
+    }
+    lancer()
+    media.addEventListener('change', preference)
+    document.addEventListener('visibilitychange', visibilite)
+    window.addEventListener('pageshow', retour)
+    return () => {
+      v.pause()
+      media.removeEventListener('change', preference)
+      document.removeEventListener('visibilitychange', visibilite)
+      window.removeEventListener('pageshow', retour)
+    }
+  }, [])
+
+  const lecturePause = () => {
+    const v = film.current!
+    tap()
+    souhaite.current = v.paused
+    if (souhaite.current) lancer()
+    else v.pause()
+  }
+  const basculerSon = () => {
+    const v = film.current!
+    tap()
+    v.muted = !v.muted
+    if (!v.muted) {
+      souhaite.current = true
+      v.currentTime = 0
+      lancer()
+    }
+  }
+  const quitter = (suite: () => void) => {
+    souhaite.current = false
+    film.current?.pause()
+    tap()
+    suite()
+  }
+
+  return <main className="entree cinema" data-phase={phase} onClick={e => {
+    if (!indisponible && film.current?.paused && !(e.target as Element).closest('button')) lecturePause()
+  }}>
+    <video ref={film} className="cinema-film" src="./video/nidoo-intro.mp4" poster="./video/nidoo-intro.jpg"
+      style={{ opacity: image && !indisponible ? 1 : 0 }} disablePictureInPicture disableRemotePlayback controls={false}
+      muted={!son} playsInline loop preload={calme ? 'none' : 'auto'} aria-hidden="true"
+      onCanPlay={() => { if (film.current?.paused) lancer() }}
+      onPlaying={() => { afficherImage(true); lire(true) }} onPause={() => lire(false)} onError={() => signaler(true)}
+      onVolumeChange={e => entendre(!e.currentTarget.muted)}
+      onTimeUpdate={e => {
+        const t = e.currentTarget.currentTime
+        if (phase === 'fin' && t < 1.4) recommencer(n => n + 1)
+        placer(t < 1.4 ? 'debut' : t < 9.5 ? 'milieu' : 'fin')
+      }}/>
+    <div className="cinema-voile" aria-hidden="true"/>
+    <div className="entree-page">
+      <header className="entree-outils">
+        {!indisponible && <button type="button" onClick={lecturePause} aria-label={lecture ? 'Mettre le film en pause' : 'Lire le film'}>
+          {lecture ? <Pause fill="currentColor"/> : <Play fill="currentColor"/>}
+        </button>}
+        <img className={phase === 'debut' ? 'cinema-logo' : 'cinema-logo compact'} src="./art/accueil/nidoo.svg" alt="Nidoo"/>
+        {!indisponible && <button type="button" onClick={basculerSon} aria-pressed={son} aria-label={son ? 'Couper le son du film' : 'Activer le son du film'}>
+          {son ? <Volume2/> : <VolumeX/>}
+        </button>}
+      </header>
+      <section className="entree-actions">
+        <div className="cinema-message">
+          <div className="cinema-slogan"><Slogan key={tour} fixe={calme || indisponible}/></div>
+          <img className="cinema-signature" src="./art/accueil/nidoo.svg" alt=""/>
+        </div>
+        <button type="button" className="entree-suite" onClick={() => quitter(commencer)}>Commencer <ArrowRight/></button>
+        <button type="button" className="entree-code" onClick={() => quitter(rejoindre)}><KeyRound/> J’ai un code</button>
+      </section>
+    </div>
+  </main>
+}
+
+// Un seul paysage, du premier choix jusqu'à la remise des clés. Les figurines restent celles de l'app.
+function Paysage({ type, children, sens = 0 }: { type: HouseType; children: ReactNode; sens?: number }) {
+  return <div className="vallee" data-decor={type}>
+    <div className="vallee-ciel" aria-hidden="true"/>
+    <div className="vallee-sol">
+      <img className="vallee-ballon" draggable={false} src="./art/deco-montgolfiere.webp" alt=""/>
+      <div key={type} className="vallee-foyer" data-sens={sens}>
+        <img draggable={false} src={`./art/maison-${type}.webp`} alt=""/>
+        {type !== 'appartement' && <span className="vallee-fumee" aria-hidden="true"><i/><i/><i/></span>}
+      </div>
+      <img className="vallee-arbre" draggable={false} src="./art/deco-arbre.webp" alt=""/>
+      {children}
+    </div>
+  </div>
+}
+
+type Choix = Accueil & {
+  type: HouseType
+  choisir: (type: HouseType) => void
+  retour: () => void
+  creer: () => void
+  son: boolean
+  basculerSon: () => void
+}
+
+export function IntroFamille({ type, choisir, retour, creer, rejoindre, son, basculerSon }: Choix) {
+  const index = HOUSES.findIndex(h => h.key === type)
+  const [sens, orienter] = useState(0)
+  const [coucou, saluer] = useState(0)
+  const defiler = (pas: number) => {
+    select()
+    jouer('choix', .42)
+    orienter(pas)
+    choisir(HOUSES[(index + pas + HOUSES.length) % HOUSES.length].key)
+  }
+  const { geste, clavier } = useFeuilletage(defiler)
+  const titre = useRef<HTMLHeadingElement>(null)
+  useEffect(() => { titre.current?.focus({ preventScroll: true }) }, [])
+
+  return <main className="entree decouverte" onKeyDown={clavier}>
+    <div className="entree-page">
+      <div className="decouverte-scene" {...geste}>
+        <Paysage type={type} sens={sens}>
+          <button type="button" className="vallee-mochi" aria-label="Faire un câlin à Mochi" onClick={e => {
+            tap()
+            jouer('geste-calin', .6)
+            coeurs(e.currentTarget, 7)
+            saluer(n => n + 1)
+          }}>
+            <img key={coucou} src="./art/accueil/panda-cle.webp" alt="" draggable={false}/>
+          </button>
+        </Paysage>
+        <header className="entree-outils">
+          <button type="button" aria-label="Revoir le film" onClick={retour}><ChevronLeft/></button>
+          <strong>Nidoo</strong>
+          <button type="button" aria-pressed={son} aria-label={son ? 'Couper les sons' : 'Activer les sons'} onClick={basculerSon}>
+            {son ? <Volume2/> : <VolumeX/>}
+          </button>
+        </header>
+        <h1 ref={titre} className="outline-hidden" tabIndex={-1}>Quel sera<br/>votre nid&nbsp;?</h1>
+        <p>Choisis un décor pour ta famille.</p>
+      </div>
+      <section className="entree-actions">
+        <div className="decouverte-choix" role="group" aria-label="Décor de la maison">
+          <button type="button" onClick={() => defiler(-1)} aria-label="Décor précédent"><ChevronLeft/></button>
+          <div aria-live="polite" aria-atomic="true">
+            <strong key={type}>{HOUSES[index].label}</strong>
+            <span className="sr-only">, {index + 1} sur {HOUSES.length}</span>
+            <div aria-hidden="true">{HOUSES.map(h => <i key={h.key} className={type === h.key ? 'actif' : ''}/>)}</div>
+          </div>
+          <button type="button" onClick={() => defiler(1)} aria-label="Décor suivant"><ChevronRight/></button>
+        </div>
+        <button type="button" className="entree-suite" onClick={creer}>Créer ma maison <ArrowRight/></button>
+        <button type="button" className="entree-code" onClick={rejoindre}><KeyRound/> Rejoindre avec un code</button>
+      </section>
+    </div>
+  </main>
+}
+
+type Emmenagement = { nom: string; type: HouseType; avatar: string; espece: string; compagnon: string; entrer?: () => void }
+
+export function MaisonPrete({ nom, type, avatar, espece, compagnon, entrer }: Emmenagement) {
+  const pret = !!entrer
+  const { corps, joie } = useGestes(pret)
+  useEffect(() => {
+    if (!pret) return
+    const t = window.setTimeout(() => confettis(), 460)
+    return () => window.clearTimeout(t)
+  }, [pret])
+
+  return <main className="entree emmenagement">
+    <div className="entree-page" data-pret={pret}>
+      <div className="emmenagement-scene">
+        <Paysage type={type}>
+          {pret && <>
+            <span className="vallee-personnage"><Character look={lookOf(avatar)} pose="calin" className="w-full"/></span>
+            <button type="button" className="vallee-animal" aria-label={`Caresser ${compagnon}`} onClick={e => {
+              tap(); joie(); coeurs(e.currentTarget, 5); jouer(sonCompagnon(espece), .65)
+            }}>
+              <span className="block" ref={corps}><PetFigure pet={{ species: espece, outfit: null }} className="w-full"/></span>
+            </button>
+          </>}
+        </Paysage>
+      </div>
+      <section className="entree-actions" aria-live="polite">
+        {pret ? <>
+          <h1>Bienvenue chez<br/><em>{nom}</em></h1>
+          <p>Toi et {compagnon} êtes chez vous.</p>
+          <button type="button" className="entree-suite" onClick={() => { tap(); entrer() }}>Entrer dans ma maison <ArrowRight/></button>
+        </> : <>
+          <h1>On prépare<br/>ta maison…</h1>
+          <p>{compagnon} s’installe.</p>
+          <progress aria-label="Création en cours"/>
+        </>}
+      </section>
+    </div>
+  </main>
+}

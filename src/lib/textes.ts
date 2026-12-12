@@ -18,7 +18,7 @@ export const ONBOARDING = {
     field_label: 'Code d’invitation',
     placeholder: 'Ex. ABC123',
     submit: 'Vérifier le code',
-    helper: 'Pas de code ? Demande-en un à ton proche.',
+    helper: 'Tu peux aussi coller le lien ou le message d’invitation ici.',
     empty_code: 'Entre ton code pour continuer.',
     incomplete_code: 'Le code doit contenir 6 caractères.',
     invalid_code: 'Code introuvable. Vérifie-le ou demande un nouveau code à ton proche.',
