@@ -1,3 +1,7 @@
+import { useChampAccueil } from '../lib/useChampAccueil'
+import { ageProfil, groupeAge } from '../lib/ageProfil'
+import { AnniversaireJardin, ProfilJardin, profilInitial } from './ProfilJardin'
+import { Jardin, IntroFamille, PremiersPas } from './IntroFamille'
 import { Capacitor } from '@capacitor/core'
 import { Camera, Check, ChevronDown, ChevronLeft, ChevronRight, Copy, Heart, House as HouseIcon, Info, KeyRound, LockKeyhole, Mail, MapPin, Share, Sparkles, UsersRound, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
@@ -29,7 +33,7 @@ import { naissanceProfil, retenirNaissance, retenirProfil } from '../lib/naissan
 
 /* L’accueil vérifie l’invitation avant de demander un profil.
    Depuis Famille, le choix de maison ouvre un parcours plus court. */
-type Step = 'bonjour' | 'moments' | 'prenom' | 'qui' | 'anniv' | 'figurine' | 'choix' | 'code' | 'perso' | 'compagnon' | 'maison' | 'widget' | 'connexion' | 'invite'
+type Step = 'premiersPas' | 'bonjour' | 'moments' | 'prenom' | 'qui' | 'anniv' | 'figurine' | 'choix' | 'code' | 'perso' | 'compagnon' | 'maison' | 'widget' | 'connexion' | 'invite'
 
 const CODE_LEN = 6
 const NAME_MAX = 32
@@ -102,6 +106,32 @@ const SOUVENIRS: { photo: string; lieu: string; quand: string; qui: string; port
   { photo: './art/moments/souvenirs/souvenir-2.webp', lieu: 'À la maison', quand: 'Hier', qui: 'Les cousins', portrait: [98, 18, 102], emoji: '🤪', statut: 'Séance grimaces 😜', reactions: [[[0, 66, 74], '😂'], [[45, 95, 105], '🔥']], stickers: ['emo-mdr', 'etoile'], envols: ['😂', '🔥', '🤪', '😜', '👏'] },
   { photo: './art/moments/souvenirs/souvenir-3.webp', lieu: 'Chez Mamie', quand: 'Dimanche', qui: 'Tata', portrait: [132, 112, 35], emoji: '🎄', statut: 'Soirée de Noël 🎄', reactions: [[[69, 116, 32], '🥰'], [[94, 100, 31], '✨'], [[112, 114, 30], '🔥']], stickers: ['cadeau-noel', 'etoile-noel'], envols: ['🎄', '✨', '❤️', '🔥', '🎁'] },
 ]
+function MomentsRelies() {
+  const [index, afficher] = useState(0)
+  const [manuel, choisir] = useState(false)
+  useEffect(() => {
+    if (manuel || matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    const timer = window.setInterval(() => afficher(i => (i + 1) % SOUVENIRS.length), 4000)
+    return () => window.clearInterval(timer)
+  }, [manuel])
+  return (
+    <main className="nj-moments">
+      <Orbite photos>
+        <button type="button" className="nj-souvenir" aria-label={`${SOUVENIRS[index].statut} · Voir le souvenir suivant`}
+          onClick={() => {
+            tap()
+            choisir(true)
+            afficher(i => (i + 1) % SOUVENIRS.length)
+          }}>
+          {SOUVENIRS.map((m,i) => <img key={m.photo} src={m.photo} alt="" draggable={false} className={index === i ? 'actif' : ''}/>)}
+        </button>
+      </Orbite>
+      <h1 className="ob-titre outline-hidden">Des moments à partager,<br/><span className="ob-mot">même de loin.</span></h1>
+      <p className="ob-sous">Une grimace, une sortie, un Noël en famille… Retrouvez vos photos et vos réactions dans le fil familial.</p>
+    </main>
+  )
+}
+
 function cadragePortrait(photo: string, [x, y, cote]: PortraitSouvenir) {
   return {
     backgroundImage: `url("${photo}")`,
@@ -299,7 +329,7 @@ function SalonCompagnon({ espece, nom }: { espece: string; nom: string }) {
 /** « Votre famille, dès le premier regard » (maquette du widget, 9 déc.) : un écran d'accueil d'iPhone avec un vrai
  *  widget de Nidoo, en petit (« Notre compagnon ») ou en moyen (« Notre maison ») ; « Comment l'ajouter » ouvre la
  *  feuille des widgets de l'appli. */
-const AVEC_WIDGETS = Capacitor.getPlatform() !== 'android'
+const AVEC_WIDGETS = Capacitor.getPlatform() === 'ios'
 function WidgetAccueil({ maison, houseType, espece, nom }: { maison: string; houseType: HouseType; espece: string; nom: string }) {
   const [taille, setTaille] = useState<'petit' | 'moyen'>('moyen')
   const [comment, setComment] = useState(false)
@@ -431,11 +461,14 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
   const [codeError, setCodeError] = useState('')
   const [nameError, setNameError] = useState('')
   const [name, setName] = useState('')
+  const jardin = !onCancel && !Capacitor.isNativePlatform()
+  const [profil, modifierProfil] = useState(profilInitial)
   const [avatar, setAvatar] = useState(() => encodeLook(randomLook()))
   const [color, setColor] = useState('lavande')
   // l'anniversaire (jour et mois), demandé à l'arrivée (Elisa, 29 nov. : « obligatoire dans l'onboarding ») : il part
   // tout seul dans l'agenda de la maison, avec ceux de toute la famille
   const [ne, setNe] = useState<{ j: number | null; m: number | null }>({ j: null, m: null })
+  const age = ageProfil(ne.j ?? 0, ne.m ?? 0, profil.annee)
   const mmjj = ne.j && ne.m ? `${String(ne.m).padStart(2, '0')}-${String(ne.j).padStart(2, '0')}` : null
   // se présenter, pour qu'on propose la figurine qui ressemble
   const [pres, setPres] = useState<Presentation>({})
@@ -481,8 +514,8 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
   }, [partage])
   const [busy, setBusy] = useState(false)
   const [submitError, setSubmitError] = useState('')
-  const [created, setCreated] = useState<{ id: string; code: string } | null>(null)
-  const container = useRef<HTMLDivElement>(null)
+  const [created, setCreated] = useState<{ id: string; code: string; membre: string } | null>(null)
+  const container = useChampAccueil<HTMLDivElement>(jardin && step !== 'bonjour' && step !== 'premiersPas')
   useEffect(() => {
     if (!container.current) return
     container.current.scrollTop = 0
@@ -498,6 +531,7 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
     new Image().src = ART.invitation
     new Image().src = ART.cle
     // le mur des moments, juste après : les souvenirs, leurs réactions et ses Panda
+    if (jardin && urlCode) return
     for (const m of SOUVENIRS) new Image().src = m.photo
     for (const v of VISAGES) new Image().src = visage(v)
   }, [])
@@ -518,7 +552,7 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
       const t = window.setTimeout(() => (success(), confettis()), 380)
       return () => window.clearTimeout(t)
     }
-    if (step === 'invite') {
+    if (step === 'invite' && !jardin) {
       const t = window.setTimeout(() => (success(), feuxDArtifice(3200), window.setTimeout(confettis, 900)), 300)
       return () => window.clearTimeout(t)
     }
@@ -526,6 +560,10 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
 
   const flow = useMemo<Step[]>(() => {
     if (onCancel) return rejoint ? ['choix', 'code', 'perso'] : ['choix', 'perso', 'compagnon', 'maison']
+    if (jardin) {
+      const commun: Step[] = ['prenom', 'anniv', 'figurine']
+      return rejoint ? ['bonjour', 'code', ...commun, 'connexion'] : ['bonjour', 'moments', ...commun, 'compagnon', 'maison', 'connexion']
+    }
     // créer sa maison : d'abord ce qu'on y vit (le mur des moments), avant de se présenter ; le compagnon à élever
     // se choisit plus loin, dans un seul écran (Elisa, 9 déc. : « on a 2 écrans sur le compagnon, il faudrait les fusionner »)
     // le widget de l'écran d'accueil, juste avant d'entrer (Elisa, 9 déc.) : pas sur Android, qui n'a pas nos widgets
@@ -533,7 +571,7 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
     // se présenter en deux temps (Elisa, 9 déc.) : le style et l'âge, l'anniversaire, puis le personnage en grand, qu'une
     // photo peut choisir
     return rejoint ? ['bonjour', 'code', 'prenom', 'qui', 'anniv', 'figurine', 'connexion'] : ['bonjour', 'moments', 'prenom', 'qui', 'anniv', 'figurine', 'compagnon', 'maison', ...widget, 'connexion']
-  }, [onCancel, rejoint])
+  }, [onCancel, rejoint, jardin])
   const etapes: Step[] = flow.filter((s) => s !== 'bonjour' && s !== 'moments' && s !== 'widget')
   const rang = etapes.indexOf(step) + 1
   const aller = (s: Step, enArriere = false) => {
@@ -542,7 +580,7 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
     // en arrivant au personnage : la figurine qui ressemble à ce qu'on a dit (une fois par réponses données),
     // choisie avant d'afficher l'écran — pas une figurine au hasard remplacée sous les yeux
     const cle = JSON.stringify(pres)
-    const apresQui = flow.includes('qui') ? flow.indexOf(s) > flow.indexOf('qui') : s === 'perso'
+    const apresQui = flow.includes('qui') ? flow.indexOf(s) > flow.indexOf('qui') : s === 'perso' || (jardin && s === 'figurine')
     if (apresQui && cle !== '{}' && propose.current !== cle) {
       propose.current = cle
       const f = proposition({ age: 'adulte', ...pres })
@@ -562,7 +600,7 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
   }
 
   const verify = async (auto = false) => {
-    if (checking) return
+    if (checking || (auto && code !== urlCode)) return
     setCodeError('')
     if (!code) return setCodeError(T.join.empty_code)
     if (code.length !== CODE_LEN) return setCodeError(T.join.incomplete_code)
@@ -586,8 +624,11 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
   }
   // arrivé par le lien d'invitation : rien à recopier, le code se vérifie tout seul (maquette du lien magique, 9 déc.)
   useEffect(() => {
-    if (urlCode.length !== CODE_LEN) return
-    const t = window.setTimeout(() => void verify(true), 450)
+    if (step !== 'code' || !rejoint || urlCode.length !== CODE_LEN) return
+    const t = window.setTimeout(() => {
+      const input = document.getElementById('code-invitation')
+      if (input instanceof HTMLInputElement && input.value === urlCode && !input.readOnly) void verify(true)
+    }, 450)
     return () => window.clearTimeout(t)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
@@ -595,8 +636,15 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
 
   // on garde les réponses pour plus tard (elles ne quittent pas l'appareil)
   const garderReponses = () => {
+    if (jardin && mmjj) {
+      retenirNaissance(mmjj)
+      retenirProfil(mmjj)
+    }
     try {
       localStorage.setItem('nidoo.bienvenue', JSON.stringify(pres))
+      if (jardin) localStorage.setItem('nidoo.profilLocal', JSON.stringify({
+        ...profil, prenom: profil.prenom.trim(), nom: profil.nom.trim(),
+      }))
     } catch {
       /* rien */
     }
@@ -607,14 +655,15 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
     setBusy(true)
     setSubmitError('')
     try {
-      garderReponses()
       if (onCancel && naissanceProfil()) retenirNaissance(naissanceProfil())
       const id = await api.createFamily({ name: family.trim(), houseType, displayName: name.trim(), avatar, color, compagnon: { species: compagnon, name: nomCompagnon } })
-      const cs = await api.circles().catch(() => [])
+      garderReponses()
+      const cs = await api.circles().catch(() => api.circles().catch(() => []))
       success()
-      setCreated({ id, code: cs.find((c) => c.family.id === id)?.family.invite_code ?? '' })
+      const cercle = cs.find(c => c.family.id === id)
+      setCreated({ id, code: cercle?.family.invite_code ?? '', membre: cercle?.me.id ?? '' })
       setRetour(false)
-      setStep('invite')
+      setStep(!onCancel && !Capacitor.isNativePlatform() && cercle?.me.id ? 'premiersPas' : 'invite')
     } catch {
       setSubmitError(T.create.create_error)
     }
@@ -626,10 +675,10 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
     setBusy(true)
     setSubmitError('')
     try {
-      garderReponses()
       if (onCancel && naissanceProfil()) retenirNaissance(naissanceProfil())
       // Le code ne fait pas entrer : il envoie une demande à la famille.
       const id = await api.joinFamily({ code, displayName: name.trim(), avatar, color })
+      garderReponses()
       const url = new URL(location.href)
       url.searchParams.delete('code')
       history.replaceState(history.state, '', url)
@@ -679,6 +728,7 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
       case 'figurine':
         return { label: 'Continuer', ok: lecture?.etat !== 'lit', go: suivant }
       case 'anniv':
+        if (jardin) return { label: 'Continuer', ok: age !== null, go: suivant }
         // obligatoire : pas de « Passer »
         return { label: 'Continuer', ok: !!mmjj, go: () => (mmjj && (retenirNaissance(mmjj), retenirProfil(mmjj)), suivant()) }
       case 'choix':
@@ -692,7 +742,7 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
           go: () => (onCancel && path === 'rejoindre' ? void join() : suivant()),
         }
       case 'compagnon':
-        return { label: `Accueillir ${nomCompagnon} gratuitement`, ok: true, go: suivant }
+        return { label: jardin ? `Accueillir ${nomCompagnon}` : `Accueillir ${nomCompagnon} gratuitement`, ok: true, go: suivant }
       case 'maison':
         return { label: busy ? T.create.loading : onCancel ? T.create.submit : 'Continuer', ok: !busy && family.trim().length >= 2 && !nameTooLong, go: validerMaison }
       default:
@@ -700,14 +750,26 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
     }
   })()
 
+  if (step === 'premiersPas' && created) {
+    return <PremiersPas maison={created} avatar={avatar} prenom={profil.prenom.trim() || prenom} terminer={() => setStep('invite')} />
+  }
+
+  if (step === 'bonjour' && !Capacitor.isNativePlatform()) {
+    return <IntroFamille
+      creer={() => { tap(); setPath('creer'); aller('moments') }}
+      rejoindre={() => { tap(); setPath('rejoindre'); aller('code') }}
+    />
+  }
+
   return (
-    <div data-feuilles data-fond-clavier={pastel ? undefined : '#5132B4'} className={`ob relative flex h-full flex-col ${pastel ? 'ob-pastel' : ''} ${step === 'bonjour' ? 'ob-bienvenue' : ''}`} style={{ paddingTop: 'var(--sat)' }}>
+    <div data-feuilles data-etape={step} data-fond-clavier={jardin ? '#fff9ed' : pastel ? undefined : '#5132B4'} className={`ob ${jardin ? 'nj-parcours' : ''} relative flex h-full flex-col ${pastel ? 'ob-pastel' : ''} ${step === 'bonjour' ? 'ob-bienvenue' : ''}`} style={{ paddingTop: 'var(--sat)' }}>
       {header && (
         <div className="shrink-0 px-5">
           <div className="grid h-[52px] grid-cols-[1fr_auto_1fr] items-center">
             <button type="button" onClick={back} disabled={busy || checking} className="presse -ml-2 flex h-11 w-fit items-center gap-0.5 rounded-lg pr-2 text-sous font-bold disabled:opacity-60">
               <ChevronLeft size={21} strokeWidth={2.6} aria-hidden="true" /> {rang === 1 && onCancel ? 'Annuler' : 'Retour'}
             </button>
+            {jardin && step === 'moments' && <span className="nj-logo">Nidoo</span>}
             {rang > 0 && <p className="ob-etape-compte text-center text-note font-bold">Étape {rang} sur {etapes.length}</p>}
           </div>
           {rang > 0 && (
@@ -765,9 +827,11 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
             </main>
           )}
 
-          {step === 'moments' && <MurDesMoments />}
+          {step === 'moments' && (jardin ? <MomentsRelies/> : <MurDesMoments/>)}
 
-          {step === 'prenom' && (
+          {jardin && step === 'prenom' && <ProfilJardin profil={profil} modifier={modifierProfil} pseudo={name} nommer={setName}
+            continuer={suivant} invitation={rejoint && preview ? `${invitePar || 'Ta famille'} t’attend dans « ${familyLabel(preview.name)} ». Choisis ton pseudo.` : undefined}/>}
+          {!jardin && step === 'prenom' && (
             <form className="flex flex-1 flex-col" noValidate onSubmit={(e) => (e.preventDefault(), prenom && suivant())}>
               {/* le code vérifié : la maison qui attend, pour savoir où l'on entre */}
               {rejoint && preview && (
@@ -825,7 +889,16 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
             </div>
           )}
 
-          {step === 'anniv' && (() => {
+          {jardin && step === 'anniv' && <AnniversaireJardin jour={ne.j ?? 0} mois={ne.m ?? 0} annee={profil.annee} moisLongs={MOIS_LONGS}
+            age={age} signe={ne.j && ne.m ? signeAstrologique(ne.j,ne.m).symbole+' '+signeAstrologique(ne.j,ne.m).nom : ''}
+            changer={(j,m,a)=>{
+              select()
+              setNe({j,m})
+              modifierProfil({...profil, annee:a})
+              const valeur = ageProfil(j,m,a)
+              if (valeur !== null) setPres({...pres,age:groupeAge(valeur)})
+            }}/>}
+          {!jardin && step === 'anniv' && (() => {
             const max = ne.m ? new Date(2024, ne.m, 0).getDate() : 31
             const signe = ne.j && ne.m ? signeAstrologique(ne.j, ne.m) : null
             const choisirNe = (v: { j?: number | null; m?: number | null }) => {
@@ -878,7 +951,9 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
           {step === 'figurine' && (
             <div className="flex flex-1 flex-col">
               <div className="mt-4"><Titre avant="Ton " mot="personnage" /></div>
-              <Panda humeur={lecture?.etat === 'erreur' ? 'heureux' : lecture?.etat === 'ok' ? 'fete' : 'amour'}>
+              {jardin ? <p className="ob-sous mt-2 text-center" role="status">
+                {lecture?.etat === 'erreur' ? lecture.msg : lecture?.etat === 'lit' ? 'Recherche du personnage qui te ressemble…' : 'Choisis celui qui te ressemble. Tu pourras le modifier plus tard.'}
+              </p> : <Panda humeur={lecture?.etat === 'erreur' ? 'heureux' : lecture?.etat === 'ok' ? 'fete' : 'amour'}>
                 {lecture?.etat === 'lit'
                   ? 'Je regarde ta photo…'
                   : lecture?.etat === 'erreur'
@@ -886,7 +961,7 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
                     : lecture?.etat === 'ok'
                       ? 'Il te ressemble ? Tu pourras le changer en détail quand tu veux, dans ton compte.'
                       : `Voilà ton personnage${prenom ? `, ${prenom}` : ''} ! Tu pourras le changer en détail plus tard, dans ton compte.`}
-              </Panda>
+              </Panda>}
               {/* le personnage en grand, au milieu ; une photo, et celui qui te ressemble prend sa place */}
               <div className="ob-figurine mx-auto mt-5" aria-live="polite">
                 <span className="ob-figurine-sol" aria-hidden="true" />
@@ -896,6 +971,18 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
                   <span key={avatar} className="ob-figurine-perso apercu-pop"><Character look={lookOf(avatar)} className="block h-auto w-full" /></span>
                 )}
               </div>
+              {jardin && <div className="nj-genre" role="group" aria-label="Style du personnage">
+                {(['femme','homme'] as const).map(genre=><button type="button" key={genre} aria-pressed={pres.genre===genre}
+                  disabled={lecture?.etat==='lit'} onClick={()=>{
+                    select()
+                    const presentation = { ...pres, genre }
+                    setPres(presentation)
+                    propose.current = JSON.stringify(presentation)
+                    const f = proposition(presentation)
+                    if (f) setAvatar(v=>encodeLook({...lookOf(v),k:f.k,a:f.a,q:f.q,x:f.x,p:0}))
+                    setLecture(null)
+                  }}>{genre==='femme'?'Féminin':'Masculin'}</button>)}
+              </div>}
               <button type="button" className="ob-photo-perso presse mt-5" disabled={lecture?.etat === 'lit'} aria-busy={lecture?.etat === 'lit'} onClick={() => (tap(), champPhoto.current?.click())}>
                 <span className="ob-photo-perso-rond" aria-hidden="true"><Camera size={22} strokeWidth={2.3} /></span>
                 <span className="min-w-0 flex-1 text-left">
@@ -917,6 +1004,12 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
                           setAvatar(encodeLook({ ...lookOf(avatar), k: index + 1, a: perso.a, p: 0, q: 0, x: 0 }))
                           setLecture(null)
                           setGalerieOuverte(false)
+                          if (jardin) {
+                            const genre = perso.g === 'bebe' ? 'neutre' : ['femme','fille'].includes(perso.g) ? 'femme' : 'homme'
+                            const style: Presentation = { ...pres, genre }
+                            propose.current = JSON.stringify(style)
+                            setPres(style)
+                          }
                         }}>
                           {actif && <Check size={16} className="absolute right-2 top-2 text-teinte" />}
                           <img src={persoImg(perso, 0)} alt="" loading="lazy" className="mx-auto h-24 object-contain" />
@@ -1022,8 +1115,8 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
 
           {step === 'compagnon' && (
             <div className="flex flex-1 flex-col">
-              <div className="mt-2"><Titre avant="Un " mot="compagnon" apres=" à élever ensemble" /></div>
-              <p className="ob-sous mt-2 text-center">Chacun son tour, il grandit avec votre famille</p>
+              <div className="mt-2"><Titre avant="Votre " mot="compagnon" /></div>
+              <p className="ob-sous mt-2 text-center">À tour de rôle, nourrissez-le et jouez avec lui.</p>
               <SalonCompagnon espece={compagnon} nom={nomCompagnon} />
               <section className="mt-3 rounded-[22px] p-3.5 text-encre" style={{ background: caractere.fond }}>
                 <div className="flex flex-wrap items-baseline gap-x-2">
@@ -1053,7 +1146,7 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
               <div className="mt-4"><h1 className="ob-titre text-center outline-hidden">{T.create.title}</h1></div>
               <p className="ob-sous mt-2 text-center">{T.create.description}</p>
               {/* la maison telle qu'elle sera : le décor choisi, et son nom sur l'écriteau, à mesure qu'on l'écrit */}
-              <div className="relative mt-4 overflow-hidden rounded-[24px] bg-white p-1 shadow-[0_5px_0_rgba(36,16,110,0.3)]">
+              <div className="nj-decor relative mt-4 overflow-hidden rounded-[24px] bg-white p-1 shadow-[0_5px_0_rgba(36,16,110,0.3)]">
                 <div key={houseType} className="maison-hop overflow-hidden rounded-groupe">
                   <House type={houseType} items={[]} phase="jour" className="h-[154px] w-full sm:h-[184px]" ratio={16 / 7.5} pet={{species: compagnon, name: nomCompagnon, love: 0, outfit: null, bed: null, adopted_at: new Date().toISOString()}} />
                 </div>
@@ -1105,14 +1198,18 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
                 </div>
               )}
               <p className="mb-0 mt-5 px-1 text-sous font-bold text-white">{T.create.decor}</p>
-              <HousePicker value={houseType} onChange={setHouseType} fonce />
+              <HousePicker value={houseType} onChange={setHouseType} fonce={!jardin} />
             </form>
           )}
 
           {step === 'connexion' && (
             <main className="mx-auto flex w-full max-w-[390px] flex-1 flex-col px-5 pb-5 pt-5">
               {/* Panda tend la clé de la maison : un dernier geste avant d'entrer */}
-              <img src={ART.cle} alt="" draggable={false} className="ob-flotte ob-art-cle mx-auto mb-3" />
+              {jardin ? <Jardin type={preview && rejoint ? preview.house_type : houseType}>
+                <span className="nj-habitant"><Character look={lookOf(avatar)} className="w-full"/></span>
+                {!rejoint && <span className="nj-animal"><PetFigure pet={{species:compagnon,outfit:null}} className="w-full"/></span>}
+              </Jardin> :
+                <img src={ART.cle} alt="" draggable={false} className="ob-flotte ob-art-cle mx-auto mb-3" />}
               <h1 className="ob-titre text-center outline-hidden">Confirme ta {rejoint ? 'demande' : 'maison'}</h1>
               <p className="ob-sous mt-2 text-center">
                 {rejoint ? 'Un responsable de la maison devra accepter ta demande.' : 'Tu pourras inviter tes proches dès que ta maison sera créée.'}
@@ -1122,7 +1219,7 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
                   <Avatar m={{ avatar, color }} size={48} ring />
                   <div className="min-w-0">
                     <p className="wrap-break-word font-bold">{rejoint && preview ? familyLabel(preview.name) : family.trim()}</p>
-                    <p className="mt-0.5 wrap-break-word text-note text-brume">Ton prénom · {prenom}</p>
+                    <p className="mt-0.5 wrap-break-word text-note text-brume">{jardin ? 'Pseudo' : 'Ton prénom'} · {prenom}</p>
                     {!rejoint && <p className="mt-0.5 text-note text-brume">Compagnon · {nomCompagnon} (offert)</p>}
                   </div>
                 </div>
@@ -1142,13 +1239,17 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
           {step === 'invite' && created && (
             <div className="flex flex-1 flex-col pt-4 text-center">
               {/* la maison un peu plus petite : le titre et le code remontent */}
-              <div className="mx-auto w-[82%] overflow-hidden rounded-[24px] bg-white p-1.5 shadow-[0_5px_0_rgba(36,16,110,0.32)]">
+              {jardin ? <div className="nj-envoi" aria-hidden="true">
+                <img alt="" src="./art/stickers/ballons.webp"/>
+                <img alt="" src="./art/accueil/invitation.webp"/>
+                <img alt="" src="./art/stickers/etoile.webp"/>
+              </div> : <div className="mx-auto w-[82%] overflow-hidden rounded-[24px] bg-white p-1.5 shadow-[0_5px_0_rgba(36,16,110,0.32)]">
                 <div className="maison-hop overflow-hidden rounded-[19px]"><House type={houseType} items={[]} /></div>
-              </div>
+              </div>}
               <h1 className="ob-titre mx-auto mt-5 max-w-[340px] outline-hidden">
-                Ta maison est <span className="ob-mot">prête</span> !
+                {jardin && created.code ? <>Invite <span className="ob-mot">ta famille</span> !</> : <>Ta maison est <span className="ob-mot">prête</span> !</>}
               </h1>
-              <p className="ob-sous mx-auto mt-2 max-w-[300px]">{T.invite.description}</p>
+              <p className="ob-sous mx-auto mt-2 max-w-[300px]">{!jardin ? T.invite.description : created.code ? 'Envoie le lien par WhatsApp ou SMS, ou donne ce code à tes proches.' : 'Tu pourras retrouver ton invitation dans l’onglet Famille.'}</p>
               {created.code && (
                 <>
                   <button
@@ -1164,42 +1265,22 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
                     {copie ? <Check size={20} strokeWidth={3} className="anim-pop text-teinte" /> : <Copy size={18} className="text-teinte" />}
                     <span className="sr-only" role="status">{copie ? 'Code copié' : ''}</span>
                   </button>
-                  <p className="mx-auto mt-3 max-w-[310px] text-note font-semibold text-white/85 text-pretty">{T.invite.code_hint}</p>
+                  <p className="mx-auto mt-3 max-w-[310px] text-note font-semibold text-white/85 text-pretty">{jardin ? 'Tu valideras chaque demande dans Famille.' : T.invite.code_hint}</p>
                   <p className="mt-1 text-note font-semibold text-white/80">{T.invite.code_validite}</p>
                 </>
               )}
               <div className="flex-1" />
-              {/* après tout l'accueil, on a envie de découvrir sa maison : c'est le bouton principal ; inviter vient juste après */}
-              <button
-                className="ob-cta ob-cta-pret mt-6"
-                disabled={busy}
-                onClick={async () => {
-                  tap()
-                  setBusy(true)
-                  setSubmitError('')
-                  try {
-                    await open(created.id)
-                    onCancel?.()
-                  } catch {
-                    setSubmitError('Impossible d’ouvrir ta maison. Réessaie.')
-                  } finally {
-                    setBusy(false)
-                  }
-                }}
-              >
-                <HouseIcon size={20} strokeWidth={2.5} aria-hidden="true" /> {busy ? 'Ouverture…' : T.invite.enter}
-              </button>
-              {submitError && <p role="alert" className="mt-3 text-sous font-bold text-[#FFD0CC]">{submitError}</p>}
               {created.code && <button
                 type="button"
-                className="ob-cta leger mt-3"
-                disabled={partage === 'attente'}
+                className={jardin ? "ob-cta ob-cta-pret mt-4" : "ob-cta leger mt-3 order-1"}
+                disabled={busy || partage === 'attente'}
                 aria-busy={partage === 'attente'}
                 onClick={async (e) => {
                   if (partageEnCours.current) return
                   const bouton = e.currentTarget
                   partageEnCours.current = true
                   tap()
+                  setSubmitError('')
                   setPartage('attente')
                   try {
                     const r = await shareInvite(family.trim(), created.code, prenom)
@@ -1217,9 +1298,30 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
                 }}
               >
                 {partage === 'copie' ? <Check size={19} strokeWidth={3} className="anim-pop" aria-hidden="true" /> : <Share size={19} strokeWidth={2.5} aria-hidden="true" />}
-                <span role="status">{partage === 'copie' ? 'Invitation copiée' : T.invite.share}</span>
+                <span role="status">{partage === 'copie' ? 'Invitation copiée' : jardin ? 'Partager le lien' : T.invite.share}</span>
               </button>}
-              <p className="mt-3 text-note font-semibold text-white/75">{T.invite.later}</p>
+
+              <button
+                className={jardin && created.code ? "ob-cta leger nj-entrer" : "ob-cta ob-cta-pret mt-6"}
+                disabled={busy || partage === 'attente'}
+                onClick={async () => {
+                  tap()
+                  setBusy(true)
+                  setSubmitError('')
+                  try {
+                    await open(created.id)
+                    onCancel?.()
+                  } catch {
+                    setSubmitError('Impossible d’ouvrir ta maison. Réessaie.')
+                  } finally {
+                    setBusy(false)
+                  }
+                }}
+              >
+                <HouseIcon size={20} strokeWidth={2.5} aria-hidden="true" /> {busy ? 'Ouverture…' : T.invite.enter}
+              </button>
+              {submitError && <p role="alert" className="mt-3 text-sous font-bold text-[#FFD0CC]">{submitError}</p>}
+              {!jardin && <p className="order-2 mt-3 text-note font-semibold text-white/75">{T.invite.later}</p>}
             </div>
           )}
         </div>

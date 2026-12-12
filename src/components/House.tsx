@@ -644,6 +644,11 @@ export default function House({
         <div className="pointer-events-none absolute inset-x-0 top-0 h-[40%]" style={{ zIndex: 8 }}>
           <svg viewBox="0 0 100 40" preserveAspectRatio="none" className="absolute inset-0 h-full w-full" aria-hidden>
             <path d="M-2 3 Q 50 17 102 3" fill="none" stroke="#1D1A2B" strokeWidth={2} strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+            {/* De nuit, quelques lumières sur le cordon de l’accueil, derrière les photos. */}
+            {night && onAddPhoto && !fete && (
+              <path d="M-2 3 Q 50 17 102 3" fill="none" stroke="#ffedbf" strokeWidth={1.45} strokeLinecap="round"
+                pathLength={16} strokeDasharray="0 2" strokeDashoffset={-1} style={{ filter: 'drop-shadow(0 0 1px #ffac44)' }} />
+            )}
           </svg>
           {(() => {
             // cinq places sur la corde (Elisa, 21 novembre) : les photos, puis des cadres « + » à remplir

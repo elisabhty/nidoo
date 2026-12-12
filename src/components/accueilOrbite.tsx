@@ -21,7 +21,13 @@ export const VISAGES = ['blonde', 'garcon', 'famille', 'maman-bebe', 'couple', '
 /** Le monde connecté (Elisa, 9 déc.) : quelques étoiles qui scintillent autour (x %, y %, délai, couleur). */
 const ETOILES: [number, number, number, string][] = [[9, 16, 0, '#B9A6F0'], [86, 11, 0.8, '#F3B98B'], [93, 47, 1.5, '#B9A6F0'], [6, 58, 2.2, '#F3B98B'], [82, 86, 0.4, '#C8B8F5'], [17, 88, 1.8, '#B9A6F0'], [57, 5, 1.1, '#F3B98B']]
 
-export function Orbite({ children }: { children: ReactNode }) {
+// Deux cercles laissent de la place à la photo au centre sans couper les visages aux bords.
+const CERCLES_PHOTOS: typeof ANNEAUX = [
+  { ...ANNEAUX[1], r: 0.28, decale: -16 },
+  { ...ANNEAUX[2], r: 0.425, items: [...ANNEAUX[0].items, ...ANNEAUX[2].items] },
+]
+
+export function Orbite({ children, photos = false }: { children: ReactNode; photos?: boolean }) {
   let rang = 0
   let fil = 0
   return (
@@ -30,7 +36,7 @@ export function Orbite({ children }: { children: ReactNode }) {
         {ETOILES.map(([x, y, d, c], i) => (
           <span key={i} className="ob-etoile" style={{ left: `${x}%`, top: `${y}%`, color: c, animationDelay: `${d}s`, fontSize: i % 2 ? 11 : 15 }}>✦</span>
         ))}
-        {ANNEAUX.map((a, k) => (
+        {(photos ? CERCLES_PHOTOS : ANNEAUX).map((a, k) => (
           <div
             key={k}
             className="ob-anneau"
@@ -50,7 +56,7 @@ export function Orbite({ children }: { children: ReactNode }) {
             })}
             {a.items.map((it, j) => {
               const angle = (360 / a.items.length) * j + a.decale
-              const delai = 0.25 + rang++ * 0.07
+              const delai = photos ? rang++ * 0.035 : 0.25 + rang++ * 0.07
               return (
                 <span
                   key={j}

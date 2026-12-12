@@ -95,7 +95,7 @@ type AvecImage = HTMLVideoElement & { requestVideoFrameCallback?: (f: (t: number
 /** À poser dans la boîte de son dessin. Joue la vidéo une fois après `attente` ms : onDebut quand la 1re image est
  *  dessinée (on cache le dessin), onFondu quand elle commence à s'effacer (le dessin revient dessous), onFin à la fin,
  *  ou tout de suite si la vidéo ne peut pas jouer. */
-export function ClipPandaJoue({ clip, attente = 0, onDebut, onFondu, onFin }: { clip: ClipPanda; attente?: number; onDebut: () => void; onFondu: () => void; onFin: () => void }) {
+export function ClipPandaJoue({ clip, attente = 0, onDebut, onFondu, onFin, boucleContinue = false }: { boucleContinue?: boolean; clip: ClipPanda; attente?: number; onDebut: () => void; onFondu: () => void; onFin: () => void }) {
   const toile = useRef<HTMLCanvasElement>(null)
   const video = useRef<HTMLVideoElement>(null)
   const rappels = useRef({ onDebut, onFondu, onFin })
@@ -120,6 +120,7 @@ export function ClipPandaJoue({ clip, attente = 0, onDebut, onFondu, onFin }: { 
       finir()
       return
     }
+    v.loop = boucleContinue
     v.muted = true
     v.defaultMuted = true
     v.playsInline = true
@@ -131,7 +132,7 @@ export function ClipPandaJoue({ clip, attente = 0, onDebut, onFondu, onFin }: { 
     let boucle = 0
     const image = (temps: number) => {
       if (fini || !dessiner) return
-      dessiner(v)
+      try { dessiner(v) } catch { finir(); return }
       if (!montre) {
         montre = true
         t.style.visibility = 'visible'
@@ -139,7 +140,7 @@ export function ClipPandaJoue({ clip, attente = 0, onDebut, onFondu, onFin }: { 
       }
       // les derniers instants : son dessin revient dessous, la vidéo s'efface dessus
       const reste = duree - temps
-      if (reste < FONDU) {
+      if (!boucleContinue && reste < FONDU) {
         if (!fond) {
           fond = true
           rappels.current.onFondu()
@@ -167,7 +168,7 @@ export function ClipPandaJoue({ clip, attente = 0, onDebut, onFondu, onFin }: { 
       v.play().then(suivre, finir)
     }, attente)
     // filet : si rien n'est venu bien après la durée prévue, on rend la main au dessin
-    const filet = window.setTimeout(finir, attente + duree * 1000 + 2500)
+    const filet = window.setTimeout(() => { if (!boucleContinue || !montre) finir() }, attente + duree * 1000 + 2500)
     return () => {
       fini = true
       window.clearTimeout(depart)
@@ -178,7 +179,7 @@ export function ClipPandaJoue({ clip, attente = 0, onDebut, onFondu, onFin }: { 
       v.removeAttribute('src')
       v.load()
     }
-  }, [clip, attente])
+  }, [clip, attente, boucleContinue])
   const pl = placementClip(clip)
   return (
     <>
