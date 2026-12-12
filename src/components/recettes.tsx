@@ -20,7 +20,7 @@ import { EcranPanda } from './victoire'
 import { attentionDe, ceQuiCuit, chrono, duree, fourDe, net, preparationDe, tempsDe, ustensilesDe, type Attente, type Feu, type Preparation } from '../lib/etapes'
 import { astucesPour, BONS_REFLEXES_BEBE, type Astuce } from '../lib/etapes/astuces'
 import { dosesDites, pourLaVoix } from '../lib/etapes/voix'
-import { arreter, lancer, mettreEnPause, reprendre, resteDe, useMinuteur, useMinuteurs } from '../lib/minuteurs'
+import { arreter, lancer, mettreEnPause, reprendre, resteDe, useMinuteur, useMinuteurs, useTic } from '../lib/minuteurs'
 
 /** Le fond de la carte d'une recette, selon sa catégorie : des pastels doux, comme le reste de l'appli. */
 const FONDS: Record<Categorie, string> = {
@@ -293,12 +293,14 @@ function BarreMinuteur({ cle, fond = false }: { cle: string; fond?: boolean }) {
   if (fond)
     return (
       <span className="pointer-events-none absolute inset-0 z-0" aria-hidden="true">
-        <span className="block h-full bg-[rgba(122,90,224,0.09)] transition-[width] duration-1000 ease-linear" style={{ width: `${fait}%` }} />
+        <span className="block h-full bg-[rgba(122,90,224,0.09)] transition-[width] duration-300 ease-linear" style={{ width: `${fait}%` }} />
       </span>
     )
   return (
-    <span className="pointer-events-none absolute inset-x-0 bottom-0 h-1.5 bg-neutre" aria-hidden="true">
-      <span className="block h-full rounded-r-full bg-teinte transition-[width] duration-1000 ease-linear" style={{ width: `${fait}%` }} />
+    // la même barre fine que les minuteurs du bas, dans la marge de la carte (collée au bord arrondi, son début se
+    // voyait comme une tache dans le coin)
+    <span className="pointer-events-none absolute inset-x-3.5 bottom-[6px] h-[3px] overflow-hidden rounded-full bg-[#EEEAF6]" aria-hidden="true">
+      <span className={`block h-full rounded-full transition-[width] duration-300 ease-linear ${m.reste !== undefined ? 'bg-pale' : 'bg-teinte'}`} style={{ width: `${fait}%` }} />
     </span>
   )
 }
@@ -642,12 +644,7 @@ function MinuteursEnCours({ recette, prep, aller, ici, avant }: { recette: Recet
   const tous = useMinuteurs()
   const cles = Object.keys(tous).filter((k) => k.startsWith(`${recette.id}:`) && !ici.includes(Number(k.split(':')[1])))
   const tourne = cles.some((k) => tous[k].reste === undefined && tous[k].fin > Date.now())
-  const [, setTic] = useState(0)
-  useEffect(() => {
-    if (!tourne) return
-    const t = window.setInterval(() => setTic((n) => n + 1), 1000)
-    return () => window.clearInterval(t)
-  }, [tourne])
+  useTic(tourne)
   if (!cles.length && !avant) return null
   return (
     <div className="no-bar overflow-x-auto px-5 pt-2.5">
@@ -682,12 +679,7 @@ function MinuteurQuiSonne({ recette, prep }: { recette: Recette; prep: Preparati
   const tous = useMinuteurs()
   const cles = Object.keys(tous).filter((k) => k.startsWith(`${recette.id}:`) && prep.attentes[Number(k.split(':')[1])])
   const tournent = cles.filter((k) => tous[k].reste === undefined && tous[k].fin > Date.now()).length
-  const [, setTic] = useState(0)
-  useEffect(() => {
-    if (!tournent) return
-    const t = window.setInterval(() => setTic((n) => n + 1), 1000)
-    return () => window.clearInterval(t)
-  }, [tournent])
+  useTic(tournent > 0)
   const vus = useRef(new Set<string>())
   const [sonne, setSonne] = useState<string | null>(null)
   useEffect(() => {
@@ -734,12 +726,7 @@ function MinuteursFlottants({ recette, prep }: { recette: Recette; prep: Prepara
     .filter((k) => k.startsWith(`${recette.id}:`) && prep.attentes[Number(k.split(':')[1])])
     .sort((a, b) => resteDe(tous[a]) - resteDe(tous[b]))
   const tourne = cles.some((k) => tous[k].reste === undefined && tous[k].fin > Date.now())
-  const [, setTic] = useState(0)
-  useEffect(() => {
-    if (!tourne) return
-    const t = window.setInterval(() => setTic((n) => n + 1), 1000)
-    return () => window.clearInterval(t)
-  }, [tourne])
+  useTic(tourne)
   if (!cles.length) return null
   const numeros = numerosDe(prep)
   const titre = `${recette.emoji} ${recette.nom}`
@@ -781,7 +768,7 @@ function MinuteursFlottants({ recette, prep }: { recette: Recette; prep: Prepara
               {!fini && <span className={`font-rond text-titre2 tabular-nums ${enPause ? 'text-brume' : 'text-teinte'}`}>{chrono(r)}</span>}
             </button>
             <span className="pointer-events-none absolute inset-x-3 bottom-[5px] h-[3px] overflow-hidden rounded-full bg-[#EEEAF6]" aria-hidden="true">
-              <span className={`block h-full rounded-full transition-[width] duration-1000 ease-linear ${enPause ? 'bg-pale' : 'bg-teinte'}`} style={{ width: `${fait * 100}%` }} />
+              <span className={`block h-full rounded-full transition-[width] duration-300 ease-linear ${enPause ? 'bg-pale' : 'bg-teinte'}`} style={{ width: `${fait * 100}%` }} />
             </span>
             {fini ? (
               <button type="button" onClick={() => (tap(), arreter(k))} className="presse cible h-10 shrink-0 rounded-full bg-teinte px-4 text-note font-bold text-white">
@@ -810,12 +797,7 @@ function Sonnerie({ id, quand }: { id: string; quand: (etape: number) => void })
   const tous = useMinuteurs()
   const cles = Object.keys(tous).filter((k) => k.startsWith(`${id}:`))
   const tourne = cles.some((k) => tous[k].reste === undefined && tous[k].fin > Date.now())
-  const [, setTic] = useState(0)
-  useEffect(() => {
-    if (!tourne) return
-    const t = window.setInterval(() => setTic((n) => n + 1), 1000)
-    return () => window.clearInterval(t)
-  }, [tourne])
+  useTic(tourne)
   const finis = cles.filter((k) => tous[k].reste === undefined && tous[k].fin <= Date.now())
   const dejaSonnes = useRef<Set<string> | null>(null)
   const appel = useRef(quand)

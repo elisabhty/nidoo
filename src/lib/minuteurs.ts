@@ -83,14 +83,33 @@ export function useMinuteur(cle: string): Minuteur | undefined {
   const tous = useMinuteurs()
   const m = tous[cle]
   // une seconde de plus, tant qu'il tourne
-  const [, setTic] = useState(0)
-  const tourne = !!m && m.reste === undefined && m.fin > Date.now()
-  useEffect(() => {
-    if (!tourne) return
-    const t = window.setInterval(() => setTic((n) => n + 1), 1000)
-    return () => window.clearInterval(t)
-  }, [tourne])
+  useTic(!!m && m.reste === undefined && m.fin > Date.now())
   return m
+}
+
+/**
+ * Une seule horloge pour tous les minuteurs affichés (Elisa, 12 déc. : « 24:54 » dans l'étape et « 24:55 » en bas,
+ * pour le même minuteur) : chaque affichage avait sa minuterie d'une seconde, lancée à son propre moment, et ils se
+ * décalaient. Elle bat tous les quarts de seconde, et tous les affichages se redessinent ensemble : le même minuteur
+ * montre partout le même temps, au quart de seconde près du vrai changement.
+ */
+const battements = new Set<() => void>()
+let horloge = 0
+export function useTic(actif: boolean) {
+  const [, setTic] = useState(0)
+  useEffect(() => {
+    if (!actif) return
+    const f = () => setTic((n) => n + 1)
+    battements.add(f)
+    if (!horloge) horloge = window.setInterval(() => battements.forEach((g) => g()), 250)
+    return () => {
+      battements.delete(f)
+      if (!battements.size) {
+        window.clearInterval(horloge)
+        horloge = 0
+      }
+    }
+  }, [actif])
 }
 
 export const resteDe = (m: Minuteur) => (m.reste !== undefined ? m.reste : Math.max(0, m.fin - Date.now()))
