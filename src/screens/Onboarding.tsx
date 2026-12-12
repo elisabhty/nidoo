@@ -110,28 +110,63 @@ const SOUVENIRS: { photo: string; lieu: string; quand: string; qui: string; port
   { photo: './art/moments/souvenirs/souvenir-2.webp', lieu: 'À la maison', quand: 'Hier', qui: 'Les cousins', portrait: [98, 18, 102], emoji: '🤪', statut: 'Séance grimaces 😜', reactions: [[[0, 66, 74], '😂'], [[45, 95, 105], '🔥']], stickers: ['emo-mdr', 'etoile'], envols: ['😂', '🔥', '🤪', '😜', '👏'] },
   { photo: './art/moments/souvenirs/souvenir-3.webp', lieu: 'Chez Mamie', quand: 'Dimanche', qui: 'Tata', portrait: [132, 112, 35], emoji: '🎄', statut: 'Soirée de Noël 🎄', reactions: [[[69, 116, 32], '🥰'], [[94, 100, 31], '✨'], [[112, 114, 30], '🔥']], stickers: ['cadeau-noel', 'etoile-noel'], envols: ['🎄', '✨', '❤️', '🔥', '🎁'] },
 ]
+// Elisa, 12 déc. : « je veux du moderne » : plus d'orbite de ronds, de vraies cartes du fil, en grand, empilées
+// comme un paquet qu'on feuillette. Sur chaque carte : qui a posté et quand, la légende, les réactions des proches,
+// et un commentaire qui arrive en bulle.
+const COMMENTAIRES: [string, string, string][] = [
+  ['Papi', 'blonde', 'Trop beau\u00a0! Profitez bien 😍'],
+  ['Mamie', 'selfie', 'Vous êtes impossibles 😂❤️'],
+  ['Tonton', 'cafe', 'Vivement l’année prochaine ✨'],
+]
 function MomentsRelies() {
+  const n = SOUVENIRS.length
   const [index, afficher] = useState(0)
+  const [bouge, setBouge] = useState(false)
   const [manuel, choisir] = useState(false)
   useEffect(() => {
     if (manuel || matchMedia('(prefers-reduced-motion: reduce)').matches) return
-    const timer = window.setInterval(() => afficher(i => (i + 1) % SOUVENIRS.length), 4000)
+    const timer = window.setInterval(() => { setBouge(true); afficher(i => (i + 1) % n) }, 3800)
     return () => window.clearInterval(timer)
-  }, [manuel])
+  }, [manuel, n])
+  const suivant = () => { tap(); choisir(true); setBouge(true); afficher(i => (i + 1) % n) }
   return (
-    <main className="nj-moments">
-      <Orbite photos>
-        <button type="button" className="nj-souvenir" aria-label={`${SOUVENIRS[index].statut} · Voir le souvenir suivant`}
-          onClick={() => {
-            tap()
-            choisir(true)
-            afficher(i => (i + 1) % SOUVENIRS.length)
-          }}>
-          {SOUVENIRS.map((m,i) => <img key={m.photo} src={m.photo} alt="" draggable={false} className={index === i ? 'actif' : ''}/>)}
-        </button>
-      </Orbite>
-      <h1 className="ob-titre outline-hidden">Des moments à partager,<br/><span className="ob-mot">même de loin.</span></h1>
-      <p className="ob-sous">Une grimace, une sortie, un Noël en famille… Retrouvez vos photos et vos réactions dans le fil familial.</p>
+    <main className="pm-moments">
+      <button type="button" className="pm-paquet" onClick={suivant}
+        aria-label={`${SOUVENIRS[index].statut}, partagé par ${SOUVENIRS[index].qui} · Voir le moment suivant`}>
+        {SOUVENIRS.map((m, i) => {
+          const pos = (i - index + n) % n
+          const [nom, tete, mot] = COMMENTAIRES[i % COMMENTAIRES.length]
+          return (
+            <span key={m.photo} className={`pm-carte-fil pos-${pos} ${bouge && pos === n - 1 ? 'part' : ''}`} aria-hidden="true">
+              <img className="pm-carte-photo" src={m.photo} alt="" draggable={false}/>
+              <span className="pm-carte-ombre"/>
+              <span className="pm-carte-qui">
+                <i style={cadragePortrait(m.photo, m.portrait)}/>
+                <b>{m.qui}</b><small>{m.quand}</small>
+              </span>
+              <span className="pm-carte-lieu"><MapPin size={12} strokeWidth={2.6}/>{m.lieu}</span>
+              <span className="pm-carte-bas">
+                <strong>{m.statut}</strong>
+                <span className="pm-carte-reactions">
+                  <span className="pm-carte-tetes">
+                    {m.reactions.map(([cadre, e], k) => <i key={k} style={cadragePortrait(m.photo, cadre)}><em>{e}</em></i>)}
+                  </span>
+                  <span className="pm-carte-emojis">{m.envols.slice(0, 3).join(' ')}<b>+{m.reactions.length + 4}</b></span>
+                </span>
+              </span>
+              <span className="pm-carte-mot">
+                <img src={visage(tete)} alt=""/>
+                <span><b>{nom}</b>{mot}</span>
+              </span>
+            </span>
+          )
+        })}
+      </button>
+      <span className="pm-points" aria-hidden="true">
+        {SOUVENIRS.map((m, i) => <i key={m.photo} className={i === index ? 'actif' : ''}/>)}
+      </span>
+      <h1 className="pm-titre mx-auto outline-hidden">Des moments à partager, <span className="pm-mot">même de loin.</span></h1>
+      <p className="pm-aide pm-moments-texte">Photos, réactions et petits mots : tout le monde suit le fil de la famille, où qu’il soit.</p>
     </main>
   )
 }
