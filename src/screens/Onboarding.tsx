@@ -6,7 +6,7 @@ import { Jardin, PremiersPas } from './IntroFamille'
 import { IntroFamille, IntroVideo, MaisonPrete } from './Bienvenue'
 import './onboardingPremium.css'
 import { Capacitor } from '@capacitor/core'
-import { Camera, Check, ChevronDown, Pencil, Volume2, VolumeX, ChevronLeft, ChevronRight, Copy, Heart, House as HouseIcon, Info, KeyRound, LockKeyhole, Mail, MapPin, Share, Sparkles, X } from 'lucide-react'
+import { Camera, Check, ChevronDown, Pencil, Volume2, VolumeX, ChevronLeft, ChevronRight, Copy, Heart, House as HouseIcon, KeyRound, LockKeyhole, Mail, MapPin, Share, Sparkles, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { LettresCode, useCopie } from '../components/copie'
 import House from '../components/House'
@@ -18,7 +18,6 @@ import { Avatar, Sheet } from '../components/ui'
 import { Character } from '../components/Character'
 import { coeurs, confettis, petille } from '../lib/fete'
 import { HousePicker, ProfileStep } from '../components/pickers'
-import { WidgetsSheet } from '../components/monPersonnage'
 import { select as cran, success, tap, warn } from '../lib/haptic'
 import { CODE_LEN, normaliserCode } from '../lib/codeInvitation'
 import { shareInvite } from '../lib/share'
@@ -439,47 +438,42 @@ function SalonCompagnon({ espece, nom }: { espece: string; nom: string }) {
   )
 }
 
-/** « Votre famille, dès le premier regard » (maquette du widget, 9 déc.) : un écran d'accueil d'iPhone avec un vrai
- *  widget de Nidoo, en petit (« Notre compagnon ») ou en moyen (« Notre maison ») ; « Comment l'ajouter » ouvre la
- *  feuille des widgets de l'appli. */
-const AVEC_WIDGETS = Capacitor.getPlatform() === 'ios'
-function WidgetAccueil({ maison, houseType, espece, nom }: { maison: string; houseType: HouseType; espece: string; nom: string }) {
-  const [taille, setTaille] = useState<'petit' | 'moyen'>('moyen')
-  const [comment, setComment] = useState(false)
+// Une démo locale de « Notre photo » : seulement les images déjà fournies avec Nidoo.
+const AVEC_WIDGETS = Capacitor.getPlatform() !== 'android'
+const PHOTOS_WIDGET = [
+  { qui: 'Mamie', quand: 'Il y a 10 min', photo: './art/visages/famille.webp' },
+  { qui: 'Papi', quand: 'Il y a 1 h', photo: './art/visages/noel.webp' },
+  { qui: 'Tonton', quand: 'Hier', photo: './art/visages/grimaces.webp' },
+] as const
+
+function WidgetAccueil() {
+  const [indice, setIndice] = useState(0)
+  const exemple = PHOTOS_WIDGET[indice]
+  const { geste, clavier, clic } = useFeuilletage((pas) => {
+    setIndice((i) => (i + pas + PHOTOS_WIDGET.length) % PHOTOS_WIDGET.length)
+  })
   return (
-    <main className="flex flex-1 flex-col pb-2">
-      <Titre avant="Votre famille, dès le premier " mot="regard" />
-      <p className="ob-sous mx-auto mt-2 max-w-[320px] text-center">Ajoute un widget Nidoo sur ton écran d’accueil</p>
-      <div className="ob-iphone mx-auto mt-5" aria-hidden="true">
-        <div className="ob-iphone-statut"><span>09:41</span><span className="ob-iphone-ile" /><span className="ob-iphone-pile" /></div>
-        <div className="ob-iphone-zone">
-          {taille === 'moyen' ? (
-            <div key="moyen" className="ob-widget ob-widget-moyen">
-              <House type={houseType} items={[]} phase="jour" ratio={338 / 158} pet={{ species: espece, name: nom, love: 0, outfit: null, bed: null, adopted_at: new Date().toISOString() }} className="h-full" />
-              <span className="ob-widget-nom">{maison}</span>
-            </div>
-          ) : (
-            <div key="petit" className="ob-widget ob-widget-petit">
-              <PetFigure pet={{ species: espece, outfit: null }} yeux="cligne" className="w-[62%]" />
-              <span className="ob-widget-friandise">Une friandise ?</span>
-            </div>
-          )}
-        </div>
-        <div className="ob-iphone-apps">
-          {[0, 1, 2, 3].map((i) => <span key={i} />)}
-        </div>
+    <main className="ob-photo-widget">
+      <p className="ob-photo-widget-badge">Aperçu · Notre photo</p>
+      <Titre avant="Ta famille à chaque " mot="regard" />
+      <p className="ob-sous ob-photo-widget-texte">Une photo choisie par ta famille, sur l’écran d’accueil de ton iPhone.</p>
+      <div className="ob-iphone ob-photo-widget-iphone">
+        <div className="ob-iphone-statut" aria-hidden="true"><span>09:41</span><span className="ob-iphone-ile" /><span className="ob-iphone-pile" /></div>
+        <button type="button" className="ob-photo-widget-image" aria-label="Voir la photo d’exemple suivante"
+          {...geste} onKeyDown={clavier} onClick={clic}>
+          <img key={exemple.photo} className="ob-photo-widget-photo" src={exemple.photo} alt="" draggable={false} />
+          <span className="ob-photo-widget-credit" aria-hidden="true">
+            <img className="ob-photo-widget-portrait" src={PORTRAITS[exemple.qui]} alt="" draggable={false} />
+            <span><strong>{exemple.qui}</strong><small>{exemple.quand}</small></span>
+          </span>
+        </button>
+        <div className="ob-iphone-apps" aria-hidden="true">{[0, 1, 2, 3].map((i) => <span key={i} />)}</div>
       </div>
-      <div className="ob-tailles mx-auto mt-4" role="group" aria-label="Taille du widget">
-        {(['petit', 'moyen'] as const).map((t) => (
-          <button key={t} type="button" aria-pressed={taille === t} onClick={() => (select(), setTaille(t))}>
-            {t === 'petit' ? 'Petit · Compagnon' : 'Moyen · Maison'}
-          </button>
-        ))}
-      </div>
-      <button type="button" className="presse mx-auto mt-3 flex min-h-11 items-center gap-1.5 px-3 text-sous font-bold text-white" onClick={() => (tap(), setComment(true))}>
-        <Info size={17} strokeWidth={2.4} aria-hidden="true" /> Voir comment l’ajouter
-      </button>
-      {comment && <WidgetsSheet onClose={() => setComment(false)} />}
+      <p className="ob-sous ob-photo-widget-indice" role="status">Exemple {indice + 1} sur {PHOTOS_WIDGET.length} · {exemple.qui}</p>
+      <details className="ob-photo-widget-aide">
+        <summary>Comment l’ajouter sur iPhone ?</summary>
+        <p>Maintiens le doigt sur l’écran d’accueil, choisis « Modifier », puis « Ajouter un widget ». Cherche Nidoo et choisis « Notre photo ».</p>
+      </details>
     </main>
   )
 }
@@ -696,18 +690,12 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
 
   const flow = useMemo<Step[]>(() => {
     if (onCancel) return rejoint ? ['choix', 'code', 'perso'] : ['choix', 'perso', 'compagnon', 'maison']
-    if (jardin) {
-      const commun: Step[] = ['prenom', 'qui', 'anniv', 'figurine']
-      return rejoint ? ['bonjour', 'code', ...commun, 'connexion'] : ['bonjour', 'moments', ...commun, 'compagnon', 'maison', 'connexion']
-    }
-    // créer sa maison : d'abord ce qu'on y vit (le mur des moments), avant de se présenter ; le compagnon à élever
-    // se choisit plus loin, dans un seul écran (Elisa, 9 déc. : « on a 2 écrans sur le compagnon, il faudrait les fusionner »)
-    // le widget de l'écran d'accueil, juste avant d'entrer (Elisa, 9 déc.) : pas sur Android, qui n'a pas nos widgets
+    const profil: Step[] = ['prenom', 'qui', 'anniv', 'figurine']
+    if (rejoint) return ['bonjour', 'code', ...profil, 'connexion']
+    // Une seule démo après les moments, avant le profil. Le code d’invitation la contourne.
     const widget: Step[] = AVEC_WIDGETS ? ['widget'] : []
-    // se présenter en deux temps (Elisa, 9 déc.) : le style et l'âge, l'anniversaire, puis le personnage en grand, qu'une
-    // photo peut choisir
-    return rejoint ? ['bonjour', 'code', 'prenom', 'qui', 'anniv', 'figurine', 'connexion'] : ['bonjour', 'moments', 'prenom', 'qui', 'anniv', 'figurine', 'compagnon', 'maison', ...widget, 'connexion']
-  }, [onCancel, rejoint, jardin])
+    return ['bonjour', 'moments', ...widget, ...profil, 'compagnon', 'maison', 'connexion']
+  }, [onCancel, rejoint])
   const etapes: Step[] = flow.filter((s) => s !== 'bonjour' && s !== 'moments' && s !== 'widget')
   const rang = etapes.indexOf(step) + 1
   const aller = (s: Step, enArriere = false) => {
@@ -1346,7 +1334,7 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
             </div>
           )}
 
-          {step === 'widget' && <WidgetAccueil maison={family.trim() || 'Ta maison'} houseType={houseType} espece={compagnon} nom={nomCompagnon} />}
+          {step === 'widget' && <WidgetAccueil />}
 
           {step === 'maison' && (
             <form className="flex flex-1 flex-col" noValidate onSubmit={(e) => (e.preventDefault(), validerMaison())}>
