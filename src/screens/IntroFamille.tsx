@@ -98,6 +98,8 @@ export function IntroVideo({ commencer }: { commencer: () => void }) {
     const v = film.current
     if (!v) return
     lancer(true)
+    // une lecture qui ne part pas sans rien dire (ni refus, ni image) : on propose le bouton
+    const filet = window.setTimeout(() => { if (v.paused) setBloque(true) }, 1800)
     // le film suivi à chaque image : effacer avant le logo, retaper à chaque boucle
     let avant = 0
     let image = 0
@@ -120,6 +122,7 @@ export function IntroVideo({ commencer }: { commencer: () => void }) {
     document.addEventListener('visibilitychange', reprendre)
     window.addEventListener('pageshow', retour)
     return () => {
+      window.clearTimeout(filet)
       cancelAnimationFrame(image)
       v.removeEventListener('playing', enRoute)
       v.removeEventListener('pause', pause)
@@ -160,12 +163,14 @@ export function IntroVideo({ commencer }: { commencer: () => void }) {
     reste = ici ? -1 : reste - ligne.length - 1
   })
   return <main className="pm-film" onClick={(e) => { if (!(e.target as HTMLElement).closest('button') && film.current?.paused) lancer(bloque) }}>
-    <video ref={film} className="pm-film-video" src="./video/nidoo-intro.mp4" poster="./video/nidoo-intro.jpg"
+    <video ref={film} className={bloque ? 'pm-film-video pm-film-attente' : 'pm-film-video'} src="./video/nidoo-intro.mp4" poster="./video/nidoo-intro.jpg"
       autoPlay muted playsInline loop preload="auto" disablePictureInPicture disableRemotePlayback controls={false} aria-hidden="true"/>
+    {/* lecture bloquée : la vidéo s'efface (et le bouton ▶ que Safari pose dessus), l'image de début la remplace */}
+    {bloque && <img className="pm-film-video" src="./video/nidoo-intro.jpg" alt="" aria-hidden="true"/>}
+    <div className="pm-film-voile" aria-hidden="true"/>
     {bloque && <button type="button" className="pm-film-lire" onClick={() => { tap(); lancer(true) }} aria-label="Lancer le film">
       <Play size={30} fill="currentColor" aria-hidden="true"/>
     </button>}
-    <div className="pm-film-voile" aria-hidden="true"/>
     <button type="button" className="pm-film-son" onClick={basculer} aria-pressed={son} aria-label={son ? 'Couper le son de la vidéo' : 'Mettre le son de la vidéo'}>
       {son ? <Volume2 size={20} strokeWidth={2.4} aria-hidden="true"/> : <VolumeX size={20} strokeWidth={2.4} aria-hidden="true"/>}
     </button>
