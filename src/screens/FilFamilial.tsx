@@ -1275,14 +1275,17 @@ export function enFils(coms: Moment[], tous: Moment[], members: Member[]) {
   })
   const tetes = ordre.filter((c) => !tete.has(c.id))
   const reponsesDe = (c: Moment) => [...tous.filter((m) => m.reply_to === c.id), ...ordre.filter((x) => tete.get(x.id) === c.id)].sort(parDate)
-  /** le « @Prénom » du début, quand il ne fait que répéter à qui l'on répond (le retrait le dit déjà) */
-  const sansMention = (c: Moment, t: Moment) => {
-    const qui = mention.get(c.id)
-    if (!qui || qui !== t.member_id) return c.body
+  /** À qui répond une réponse (Elisa, 12 déc. : « comment comprendre à qui on répond ? ») : la personne du « @Prénom »
+   *  du début, sinon l'auteur du commentaire qui porte le fil. Le « @Prénom » quitte le texte : l'en-tête de la bulle
+   *  le dit (« Papa › Mamie Jo »). */
+  const destinataire = (c: Moment, t: Moment): { vers: string; texte: string | null } => {
+    const b = (c.body ?? '').trimStart()
+    const qui = mention.get(c.id) ?? (b.startsWith('@') ? noms.find((n) => b.slice(1).toLowerCase().startsWith(n.nom) && /^(\s|$|[,:])/.test(b.slice(1 + n.nom.length)))?.id : undefined)
+    if (!qui) return { vers: t.member_id, texte: c.body }
     const nom = members.find((m) => m.id === qui)?.display_name ?? ''
-    return (c.body ?? '').trimStart().slice(1 + nom.length).replace(/^[\s,:]+/, '')
+    return { vers: qui, texte: b.slice(1 + nom.length).replace(/^[\s,:]+/, '') }
   }
-  return { tetes, reponsesDe, sansMention }
+  return { tetes, reponsesDe, destinataire }
 }
 
 /** « Réagir » en bas de la publication (Elisa, 28 nov.) : toucher ouvre les réactions, plus besoin de deviner
@@ -1712,9 +1715,10 @@ function FeuilleCommentaires({ post, ecrire, repondre, onPhoto, onClose }: { pos
                   // le même espace partout (Elisa, 8 déc.) : sous un « Répondre », 12 points jusqu'au commentaire suivant,
                   // réponse ou pas
                   <div className="mt-3 space-y-3.5 border-l-2 border-trait pl-3" style={{ marginLeft: (AVATAR_COMMENTAIRE - 2) / 2 }}>
-                    {rep.map((r) => (
-                      <Commentaire key={cleCommentaire(r)} c={r} petit neuf={envoye === cleCommentaire(r)} aime={reactions.some((x) => x.moment_id === r.id && x.member_id === me.id)} nbAime={reactions.filter((x) => x.moment_id === r.id).length} texte={fils.sansMention(r, c)} cible={edition?.id === r.id} onRepondre={() => repondreA(r, c)} onModifier={() => modifier(r)} />
-                    ))}
+                    {rep.map((r) => {
+                      const d = fils.destinataire(r, c)
+                      return <Commentaire key={cleCommentaire(r)} c={r} petit neuf={envoye === cleCommentaire(r)} aime={reactions.some((x) => x.moment_id === r.id && x.member_id === me.id)} nbAime={reactions.filter((x) => x.moment_id === r.id).length} texte={d.texte} vers={d.vers} cible={edition?.id === r.id} onRepondre={() => repondreA(r, c)} onModifier={() => modifier(r)} />
+                    })}
                   </div>
                 )}
                 <div id={`com-${c.id}-fin`} />
@@ -1752,7 +1756,7 @@ function cleCommentaire(c: Moment): string {
 /** Un commentaire (Elisa, 2 déc. : « la ligne d'actions sous chaque commentaire reste trop chargée ») : la bulle,
  *  avec « ··· » en haut à droite (Copier, Modifier, Supprimer : une action qui efface ne se montre plus à côté des
  *  autres) ; dessous, en petit, l'heure, un cœur à la place de « J'aime », et « Répondre ». */
-function Commentaire({ c, texte, aime, nbAime, nbReponses = 0, petit = false, cible = false, repondu = false, neuf = false, onRepondre, onModifier }: { c: Moment; texte?: string | null; aime: boolean; nbAime: number; nbReponses?: number; petit?: boolean; cible?: boolean; /** c'est à lui qu'on répond (« Répondre » en violet) */ repondu?: boolean; /** on vient de l'envoyer : il s'éclaire un instant */ neuf?: boolean; onRepondre: () => void; onModifier: () => void }) {
+function Commentaire({ c, texte, vers, aime, nbAime, nbReponses = 0, petit = false, cible = false, repondu = false, neuf = false, onRepondre, onModifier }: { c: Moment; texte?: string | null; /** une réponse : la personne à qui elle répond */ vers?: string; aime: boolean; nbAime: number; nbReponses?: number; petit?: boolean; cible?: boolean; /** c'est à lui qu'on répond (« Répondre » en violet) */ repondu?: boolean; /** on vient de l'envoyer : il s'éclaire un instant */ neuf?: boolean; onRepondre: () => void; onModifier: () => void }) {
   const { state, run } = useHome()
   const { me, members } = state
   const auteur = members.find((m) => m.id === c.member_id)
@@ -1799,7 +1803,21 @@ function Commentaire({ c, texte, aime, nbAime, nbReponses = 0, petit = false, ci
       <div className="min-w-0 flex-1">
         {/* le commentaire auquel on répond (ou qu'on modifie) : un liseré lavande, le temps d'écrire */}
         <div className={`relative rounded-[18px] bg-carte py-2 pl-3.5 shadow-carte transition-shadow duration-200 ${actions.length ? 'pr-10' : 'pr-3.5'} ${cible ? 'ring-2 ring-teinte/35' : ''} ${neuf ? 'com-arrive' : ''}`}>
-          <p className="text-note font-bold">{auteur.display_name}</p>
+          {(() => {
+            // une réponse dit à qui elle répond, comme une flèche : « Papa › Mamie Jo » (« › toi » quand c'est moi)
+            const cibleNom = vers && vers !== c.member_id ? (vers === me.id ? 'toi' : members.find((m) => m.id === vers)?.display_name) : undefined
+            return (
+              <p className="flex min-w-0 items-center gap-1 text-note font-bold" aria-label={cibleNom ? `${auteur.display_name}, en réponse à ${cibleNom}` : undefined}>
+                <span className="truncate">{auteur.display_name}</span>
+                {cibleNom && (
+                  <>
+                    <ChevronRight size={13} strokeWidth={3} className="shrink-0 text-brume" aria-hidden="true" />
+                    <span className="truncate font-semibold text-teinte-fonce">{cibleNom}</span>
+                  </>
+                )}
+              </p>
+            )
+          })()}
           {(texte ?? c.body) && <p className="whitespace-pre-wrap wrap-break-word text-sous"><AvecMention texte={(texte ?? c.body)!} /></p>}
           {c.sticker && <StickerImg cle={c.sticker} className="mt-1 block h-16 w-16 object-contain" />}
           {actions.length > 0 && (
