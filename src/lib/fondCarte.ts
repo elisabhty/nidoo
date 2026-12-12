@@ -95,3 +95,31 @@ export function prechargerCarte(positions: { lat: number; lon: number }[] = []) 
     })()
   })
 }
+
+/**
+ * Les crédits de la carte (OpenFreeMap, OpenStreetMap) restent repliés sous leur petit « i » (Elisa, 12 déc. : « je
+ * veux qu'elle se ferme tout le temps, et qu'elle s'ouvre que quand on appuie »). MapLibre les déplie de lui-même au
+ * chargement et à chaque nouveau style : on les replie aussitôt, sauf quand c'est le « i » qu'on vient de toucher.
+ * Toucher la carte les replie aussi.
+ */
+export function creditsReplies(carte: { getContainer: () => HTMLElement; on: (t: string, f: () => void) => unknown; once: (t: string, f: () => void) => unknown }) {
+  const boite = carte.getContainer()
+  let voulu = false
+  const replier = () => boite.querySelector('.maplibregl-ctrl-attrib.maplibregl-compact-show')?.classList.remove('maplibregl-compact-show')
+  const regarder = () => {
+    const credits = boite.querySelector<HTMLElement>('.maplibregl-ctrl-attrib')
+    if (credits && !credits.dataset.replie) {
+      credits.dataset.replie = '1'
+      credits.addEventListener('click', () => {
+        voulu = true
+        window.setTimeout(() => (voulu = false), 0)
+      }, true)
+    }
+    if (!voulu) replier()
+  }
+  const veille = new MutationObserver(regarder)
+  veille.observe(boite, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] })
+  regarder()
+  carte.on('click', replier)
+  carte.once('remove', () => veille.disconnect())
+}

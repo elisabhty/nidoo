@@ -8,7 +8,7 @@ import type { GeoJSONSource, Map as CarteML } from 'maplibre-gl'
 import { trouverPoint, type Suggestion } from '../lib/adresses'
 import { cercle, cle, ENDROITS_MAX, lieuComplet, memeAdresse, nomDuLieu, nomPris, nomPropre, nomsLibres, NOMS_COURANTS, RAYON, rayonSuggere, renommerLieu, TAILLES, voisinDe } from '../lib/endroits'
 import { composerLieu, lireLieu } from '../lib/lieuEvenement'
-import { chargerMapLibre, urlStyleCarte, zoomPourRayon } from '../lib/fondCarte'
+import { chargerMapLibre, creditsReplies, urlStyleCarte, zoomPourRayon } from '../lib/fondCarte'
 import { select, success, tap } from '../lib/haptic'
 import { lirePosition, messagePosition, POSITION_DEMO, libelle, ancienne } from '../lib/localisation'
 import { useHome } from '../lib/store'
@@ -448,10 +448,10 @@ function ApercuLieu({ nom, point, rayon }: { nom: string; point: { lat: number; 
           attributionControl: { compact: true },
         })
         c.on('error', () => undefined)
+        // les crédits sous leur « i », toujours
+        creditsReplies(c)
         c.once('load', () => {
           if (fini) return
-          // les crédits sous leur « i » tout de suite : l'aperçu est petit
-          boite.current?.querySelector('.maplibregl-ctrl-attrib.maplibregl-compact-show')?.classList.remove('maplibregl-compact-show')
           try {
             const q = vu.current.point ?? p
             c.addSource('zone', { type: 'geojson', data: zoneDe(q, vu.current.rayon) })

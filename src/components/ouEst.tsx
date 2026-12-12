@@ -12,7 +12,7 @@ import { createPortal, flushSync } from 'react-dom'
 import type { GeoJSONSource, LngLatLike, Map as CarteML } from 'maplibre-gl'
 import { disposerCarte, signatureDisposition, type Etiquette, type GroupeCarte, type Mesure } from '../lib/dispositionCarte'
 import { cercle, cle, endroitDe, villeDe } from '../lib/endroits'
-import { chargerMapLibre, urlStyleCarte } from '../lib/fondCarte'
+import { chargerMapLibre, creditsReplies, urlStyleCarte } from '../lib/fondCarte'
 import { avantLesNoms, cadrer, choisirRelief, COUCHE_BATIMENTS, coucheBatiments, LUMIERE, MONDE, PENTE, PENTE_MAX, penteMax, reliefChoisi, SEUIL_3D, type Camera } from '../lib/relief'
 import { select, success, tap } from '../lib/haptic'
 import { scenesDejaVues } from '../lib/scenes'
@@ -1281,6 +1281,7 @@ export function CarteFamille({ points, moi, focus, hauteur, endroits = AUCUN, en
         propose.current = rendue.current = nouvelle.getPitch()
         // un fond qui ne se charge pas (hors ligne) : la carte reste, sans planter
         nouvelle.on('error', () => undefined)
+        creditsReplies(nouvelle)
         nouvelle.on('click', () => choisir.current(null))
         // bougée du doigt : elle ne se recadre plus toute seule (ni en fermant une fiche)
         nouvelle.on('movestart', (e) => {
