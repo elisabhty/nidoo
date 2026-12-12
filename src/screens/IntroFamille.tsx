@@ -1,6 +1,6 @@
 import { useChampAccueil } from '../lib/useChampAccueil'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { ArrowRight, KeyRound, LockKeyhole, UsersRound, Check, Volume2, VolumeX } from 'lucide-react'
+import { ArrowRight, KeyRound, LockKeyhole, UsersRound, Check, Play, Volume2, VolumeX } from 'lucide-react'
 import { clipPanda, ClipPandaJoue } from '../components/clipPanda'
 import { coeurs, confettis, humeurEnVol } from '../lib/fete'
 import { PetFigure } from '../components/pet'
@@ -76,12 +76,29 @@ export function IntroVideo({ commencer }: { commencer: () => void }) {
   const [tape, setTape] = useState(calme ? SLOGAN.length : 0)
   const [cache, setCache] = useState(false)
   const [tour, setTour] = useState(0)
+  // l'iPhone peut refuser de lancer le film tout seul (économie d'énergie) : il part alors au premier toucher
+  const [bloque, setBloque] = useState(false)
+  const sonVoulu = useRef(false)
+  const lancer = (depuisLeDebut = false) => {
+    const v = film.current
+    if (!v) return
+    if (depuisLeDebut) { try { v.currentTime = 0 } catch { /* pas encore chargé */ } }
+    v.muted = !sonVoulu.current
+    v.play().then(() => setBloque(false)).catch(() => {
+      // le son refusé : on relance sans le son plutôt que de rester arrêté
+      if (!v.muted) {
+        sonVoulu.current = false
+        setSon(false)
+        v.muted = true
+        v.play().then(() => setBloque(false)).catch(() => setBloque(true))
+      } else setBloque(true)
+    })
+  }
   useEffect(() => {
     const v = film.current
-    if (!v || calme) return
-    v.muted = true
-    void v.play().catch(() => undefined)
-    // le temps du film, suivi à chaque image : effacer avant le logo, retaper à chaque boucle
+    if (!v) return
+    lancer(true)
+    // le film suivi à chaque image : effacer avant le logo, retaper à chaque boucle
     let avant = 0
     let image = 0
     const suivre = () => {
@@ -92,7 +109,24 @@ export function IntroVideo({ commencer }: { commencer: () => void }) {
       image = requestAnimationFrame(suivre)
     }
     image = requestAnimationFrame(suivre)
-    return () => cancelAnimationFrame(image)
+    const enRoute = () => setBloque(false)
+    // une pause imposée (appel, autre onglet, retour sur la page) : on reprend dès que l'écran revient
+    const reprendre = () => { if (document.visibilityState === 'visible' && v.paused) lancer() }
+    const pause = () => { if (document.visibilityState === 'visible') window.setTimeout(() => { if (v.paused && film.current) lancer() }, 400) }
+    const retour = (e: PageTransitionEvent) => { if (e.persisted) lancer(true) }
+    v.addEventListener('playing', enRoute)
+    v.addEventListener('pause', pause)
+    v.addEventListener('canplay', reprendre)
+    document.addEventListener('visibilitychange', reprendre)
+    window.addEventListener('pageshow', retour)
+    return () => {
+      cancelAnimationFrame(image)
+      v.removeEventListener('playing', enRoute)
+      v.removeEventListener('pause', pause)
+      v.removeEventListener('canplay', reprendre)
+      document.removeEventListener('visibilitychange', reprendre)
+      window.removeEventListener('pageshow', retour)
+    }
   }, [])
   useEffect(() => {
     if (calme) return
@@ -107,12 +141,11 @@ export function IntroVideo({ commencer }: { commencer: () => void }) {
     return () => { window.clearTimeout(depart); window.clearTimeout(minuteur) }
   }, [tour])
   const basculer = () => {
-    const v = film.current
-    if (!v) return
     tap()
-    v.muted = son
-    if (!son) { v.currentTime = 0; void v.play().catch(() => undefined) }
+    sonVoulu.current = !son
     setSon(!son)
+    // mettre le son : le film repart du début, pour l'entendre en entier
+    lancer(!son)
   }
   const fini = tape >= SLOGAN.length
   // seules les lettres tapées s'affichent, chaque ligne centrée : la barre suit le texte ; les deux lignes
@@ -126,9 +159,12 @@ export function IntroVideo({ commencer }: { commencer: () => void }) {
     lettres.push(<span key={i} className="pm-film-ligne">{vu || '\u200b'}{ici && curseur}</span>)
     reste = ici ? -1 : reste - ligne.length - 1
   })
-  return <main className="pm-film">
+  return <main className="pm-film" onPointerDown={() => { if (film.current?.paused) lancer(bloque) }}>
     <video ref={film} className="pm-film-video" src="./video/nidoo-intro.mp4" poster="./video/nidoo-intro.jpg"
-      muted playsInline loop preload="auto" aria-hidden="true"/>
+      autoPlay muted playsInline loop preload="auto" aria-hidden="true"/>
+    {bloque && <button type="button" className="pm-film-lire" onClick={() => { tap(); lancer(true) }} aria-label="Lancer le film">
+      <Play size={30} fill="currentColor" aria-hidden="true"/>
+    </button>}
     <div className="pm-film-voile" aria-hidden="true"/>
     <button type="button" className="pm-film-son" onClick={basculer} aria-pressed={son} aria-label={son ? 'Couper le son de la vidéo' : 'Mettre le son de la vidéo'}>
       {son ? <Volume2 size={20} strokeWidth={2.4} aria-hidden="true"/> : <VolumeX size={20} strokeWidth={2.4} aria-hidden="true"/>}

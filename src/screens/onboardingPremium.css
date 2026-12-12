@@ -347,6 +347,12 @@
   backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px); transition:transform .15s;
 }
 .pm-film-son:active { transform:scale(.9) }
+.pm-film-lire {
+  position:absolute; z-index:2; left:50%; top:42%; translate:-50% -50%; width:78px; height:78px; border-radius:50%;
+  display:grid; place-items:center; padding-left:5px; color:#fff; background:#ffffff33; border:1px solid #ffffff59;
+  backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px); box-shadow:0 10px 30px #0004; transition:transform .15s;
+}
+.pm-film-lire:active { transform:scale(.92) }
 .pm-film-bas { position:absolute; z-index:2; left:0; right:0; bottom:0; padding:0 26px calc(var(--sab,0px) + 22px); text-align:center }
 .pm-film-bas h1 {
   font-family:var(--font-rond); font-weight:600; font-size:clamp(38px,11.5vw,52px); line-height:1.02; letter-spacing:-.035em;
