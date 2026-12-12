@@ -306,11 +306,13 @@
 }
 .pm-carte-bas { position:absolute; left:14px; right:14px; bottom:34px; display:flex; flex-direction:column; gap:9px; text-align:left; color:#fff }
 .pm-carte-bas strong { font:640 clamp(17px,5vw,20px)/1.15 var(--font-rond); letter-spacing:-.01em; text-shadow:0 2px 12px #0006 }
-.pm-carte-reactions { display:flex; align-items:center; gap:8px }
+.pm-carte-reactions { display:flex; align-items:center; gap:13px }
 .pm-carte-tetes { display:flex }
-.pm-carte-tetes i { position:relative; width:26px; height:26px; border-radius:50%; background-repeat:no-repeat; box-shadow:0 0 0 2px #fff }
-.pm-carte-tetes i + i { margin-left:-8px }
-.pm-carte-tetes em { position:absolute; right:-5px; bottom:-5px; font-size:12px; font-style:normal; line-height:1 }
+.pm-carte-tetes i { position:relative; width:28px; height:28px; border-radius:50%; background-repeat:no-repeat; box-shadow:0 0 0 2px #fff }
+.pm-carte-tetes i + i { margin-left:-2px }
+/* l'émoji de chacun, dans une pastille blanche au premier plan (Elisa, 12 déc. : « on voit pas les emoji des
+   miniatures ») : il passe devant la miniature suivante au lieu d'être caché dessous */
+.pm-carte-tetes em { position:absolute; z-index:2; right:-6px; bottom:-6px; display:grid; place-items:center; width:18px; height:18px; border-radius:50%; background:#fff; box-shadow:0 2px 5px #1f183340; font-size:11px; font-style:normal; line-height:1 }
 .pm-carte-emojis {
   display:flex; align-items:center; gap:5px; padding:4px 10px; border-radius:99px; font-size:13px; letter-spacing:1px;
   background:#ffffff2e; border:1px solid #ffffff40; backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px);
