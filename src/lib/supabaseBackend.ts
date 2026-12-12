@@ -1178,6 +1178,8 @@ export function createSupabaseBackend(): Backend {
           ...(video_path ? { video_path, poster_path } : {}),
           ...(photos.length ? { photos } : {}),
           ...(m.horsFil && m.challenge ? { hors_fil: true } : {}),
+          // sur les widgets de la famille (« Notre photo », supabase/migrations/20261212170000_photo_widget.sql)
+          ...(m.widget && image_path ? { widget: true } : {}),
         })
       if (r.error) {
         // la publication n'est pas partie : ses fichiers non plus

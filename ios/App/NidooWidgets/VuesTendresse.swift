@@ -629,3 +629,93 @@ struct PointeRepere: Shape {
         return p
     }
 }
+
+/// « Notre photo » (Elisa, 12 déc. : « pouvoir partager dans le widget ») : la dernière photo que la famille a mise sur
+/// les widgets, en grand, avec qui l'a prise et quand. Toucher : le fil.
+struct VuePhoto: View {
+    let e: Entree
+    let f: WidgetFamily
+
+    var body: some View {
+        if let etat = e.etat {
+            Group {
+                if let p = etat.photo {
+                    photo(p, etat: etat)
+                } else {
+                    aucune
+                }
+            }
+            .widgetURL(Partage.lien("fil"))
+        } else {
+            VueVide(e: e, f: f, titre: "Notre photo")
+        }
+    }
+
+    private var aucune: some View {
+        VStack(spacing: 5) {
+            Image(systemName: "camera.fill").font(.system(size: 26, weight: .semibold)).foregroundStyle(Theme.violet)
+            Text("Pas encore de photo").font(rond(13.5)).foregroundStyle(Theme.encre).multilineTextAlignment(.center)
+            Text("Relève le défi photo et mets-la sur les widgets")
+                .font(rond(10.5, .medium)).foregroundStyle(Theme.brume).multilineTextAlignment(.center).lineLimit(3)
+        }
+        .padding(14)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .fond(f) { Theme.lavande }
+    }
+
+    private func photo(_ p: Etat.Photo, etat: Etat) -> some View {
+        let qui = etat.membre(p.de)
+        let texte = p.d ?? p.l
+        return VStack(alignment: .leading, spacing: 0) {
+            Spacer(minLength: 0)
+            HStack(alignment: .center, spacing: 7) {
+                Pastille(m: qui, taille: f == .systemSmall ? 24 : 30, humeur: false)
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(p.de == etat.moi ? "Toi" : (qui?.n ?? "La famille"))
+                        .font(rond(f == .systemSmall ? 12 : 13.5))
+                        .lineLimit(1)
+                    Text((f == .systemSmall ? nil : texte) ?? Temps.ilYA(p.q, maintenant: e.date))
+                        .font(rond(f == .systemSmall ? 10 : 11, .medium))
+                        .opacity(0.9)
+                        .lineLimit(1)
+                }
+                .foregroundStyle(.white)
+                Spacer(minLength: 0)
+                if f != .systemSmall {
+                    Text(Temps.ilYA(p.q, maintenant: e.date))
+                        .font(rond(10.5, .semibold))
+                        .foregroundStyle(.white.opacity(0.85))
+                        .lineLimit(1)
+                }
+            }
+            .shadow(color: .black.opacity(0.35), radius: 3, y: 1)
+        }
+        // les marges d'iOS sont coupées pour que la photo aille jusqu'au bord : les nôtres, pour le texte
+        .padding(.horizontal, f == .systemSmall ? 11 : 14)
+        .padding(.bottom, f == .systemSmall ? 10 : 12)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
+        .fond(f) { image(p) }
+    }
+
+    /// La photo en fond, avec un voile en bas pour lire qui l'a prise.
+    private func image(_ p: Etat.Photo) -> some View {
+        ZStack {
+            if let r = e.photo, r.id == p.id {
+                Image(uiImage: r.image).resizable().couleurs().scaledToFill()
+            } else if e.apercu {
+                // la galerie des widgets : une photo d'exemple dessinée
+                ZStack(alignment: .bottom) {
+                    Theme.azur
+                    Image("pied-ex-4").resizable().couleurs().scaledToFit().padding(.top, 18).padding(.horizontal, 30)
+                }
+            } else {
+                // la photo n'est pas encore là (réseau) : le défi en attendant
+                ZStack {
+                    Theme.lavande
+                    Image(systemName: "photo").font(.system(size: 30, weight: .semibold)).foregroundStyle(Theme.violet.opacity(0.6))
+                }
+            }
+            LinearGradient(colors: [.clear, .clear, .black.opacity(0.55)], startPoint: .top, endPoint: .bottom)
+        }
+    }
+}

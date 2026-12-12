@@ -108,6 +108,8 @@ export function MoodSheet({ onClose, member }: { onClose: () => void; member?: M
 
 type SouvenirMaison = { photo: Blob; compteur: number; changer: () => void; accrocher: (blob: Blob, partager: boolean) => Promise<void> }
 
+const CLE_PHOTO_WIDGET = 'nidoo.photo.widget'
+
 export function ComposeSheet({ onClose, challenge, startWith = 'photo', souvenir }: { onClose: () => void; challenge?: string; startWith?: 'photo' | 'mot'; souvenir?: SouvenirMaison }) {
   const { state, run, toast, api, ecrire, reload } = useHome()
   // la photo d'origine ; celle qu'on montre est filtrée, les stickers sont collés au moment d'envoyer
@@ -144,6 +146,23 @@ export function ComposeSheet({ onClose, challenge, startWith = 'photo', souvenir
   const [busy, setBusy] = useState(false)
   // le défi va aussi dans le fil (comme avant) ; on peut le garder dans le défi du jour seulement (Elisa, 29 nov.)
   const [dansFil, setDansFil] = useState(!souvenir)
+  // et sur les widgets de la famille, « Notre photo » (Elisa, 12 déc. : « pouvoir partager dans le widget ») : le
+  // dernier choix est gardé sur ce téléphone
+  const [surWidget, setSurWidget] = useState(() => {
+    try {
+      return localStorage.getItem(CLE_PHOTO_WIDGET) === '1'
+    } catch {
+      return false
+    }
+  })
+  const choisirWidget = (on: boolean) => {
+    setSurWidget(on)
+    try {
+      localStorage.setItem(CLE_PHOTO_WIDGET, on ? '1' : '0')
+    } catch {
+      /* le choix reviendra à « non » la prochaine fois */
+    }
+  }
   const [releve, setReleve] = useState(false)
   const [confirmation, setConfirmation] = useState(false)
   const editionBloquee = busy || traitement || confirmation
@@ -368,7 +387,7 @@ export function ComposeSheet({ onClose, challenge, startWith = 'photo', souvenir
         if (vivant.current) { success(); onClose() }
         return
       }
-      const payload = { blob, body, challenge, horsFil: !!challenge && !dansFil }
+      const payload = { blob, body, challenge, horsFil: !!challenge && !dansFil, widget: !!blob && surWidget }
       if (challenge) {
         // On confirme seulement après l'écriture réelle. Un rafraîchissement réseau raté
         // ne doit pas inviter à publier une seconde fois une photo déjà enregistrée.
@@ -401,16 +420,27 @@ export function ComposeSheet({ onClose, challenge, startWith = 'photo', souvenir
       footer={
         preview ? (
           <>
-            {/* où va la photo du défi : on le dit, et on choisit (dans le défi du jour, toujours ; dans le fil, si on veut) */}
-            {(souvenir || (challenge && state.defiHorsFil)) && (
-              <div className="defi-photo-partage mb-2.5 flex items-center gap-3 rounded-[18px] bg-carte py-2 pl-3.5 pr-2.5 shadow-carte">
-                <span className="min-w-0 flex-1">
-                  <span className="block text-sous font-semibold">{souvenir ? 'Publier dans le fil familial' : 'Aussi dans le fil'}</span>
-                  <span className="block text-note text-brume">{souvenir ? (dansFil ? 'Dans la maison et dans le fil' : 'Uniquement dans la maison') : dansFil ? 'La famille la verra dans le fil et dans le défi' : 'Seulement dans le défi du jour'}</span>
-                </span>
-                <Switch on={dansFil} label="Publier aussi dans le fil" disabled={outilsBloques} onChange={setDansFil} />
-              </div>
-            )}
+            {/* où va la photo : dans le fil (défi du jour, souvenir), et sur les widgets de la famille */}
+            <div className="defi-photo-partage mb-2.5 rounded-[18px] bg-carte shadow-carte">
+              {(souvenir || (challenge && state.defiHorsFil)) && (
+                <div className="flex items-center gap-3 py-2 pl-3.5 pr-2.5">
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-sous font-semibold">{souvenir ? 'Publier dans le fil familial' : 'Aussi dans le fil'}</span>
+                    <span className="block text-note text-brume">{souvenir ? (dansFil ? 'Dans la maison et dans le fil' : 'Uniquement dans la maison') : dansFil ? 'La famille la verra dans le fil et dans le défi' : 'Seulement dans le défi du jour'}</span>
+                  </span>
+                  <Switch on={dansFil} label="Publier aussi dans le fil" disabled={outilsBloques} onChange={setDansFil} />
+                </div>
+              )}
+              {!souvenir && (
+                <div className={`flex items-center gap-3 py-2 pl-3.5 pr-2.5 ${challenge && state.defiHorsFil ? 'border-t border-trait' : ''}`}>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-sous font-semibold">Sur les widgets</span>
+                    <span className="block text-note text-brume">{surWidget ? 'Sur l’écran d’accueil de la famille' : 'Seulement dans l’appli'}</span>
+                  </span>
+                  <Switch on={surWidget} label="Mettre la photo sur les widgets de la famille" disabled={outilsBloques} onChange={choisirWidget} />
+                </div>
+              )}
+            </div>
             {message && <p role="status" className="mb-2 text-center text-note font-semibold text-peche-fonce">{message}</p>}
             {souvenir ? <Btn onClick={send} disabled={outilsBloques || !orig}>{busy ? 'Accrochage…' : 'Accrocher dans la maison'}</Btn> : challenge ? (
               <button type="button" onClick={send} disabled={outilsBloques || dejaFait || !orig}

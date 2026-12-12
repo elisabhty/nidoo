@@ -125,6 +125,17 @@ struct Etat: Codable {
         }
     }
 
+    /// « Notre photo » : la dernière photo que la famille a mise sur les widgets (l'image vient à part, voir PhotoWidget).
+    struct Photo: Codable, Identifiable {
+        var id: String
+        /// qui l'a prise, quand
+        var de: String
+        var q: String
+        /// le défi photo, la légende
+        var d: String?
+        var l: String?
+    }
+
     var v: Int
     var maintenant: String
     var jour: String
@@ -143,6 +154,8 @@ struct Etat: Codable {
     var positions: [Position]?
     /// le serveur sait faire « Je suis en route » (sinon, le widget n'en montre pas le bouton)
     var en_route: Bool?
+    /// absent des états gardés avant « Notre photo »
+    var photo: Photo?
 
     func membre(_ id: String?) -> Membre? {
         guard let id else { return nil }

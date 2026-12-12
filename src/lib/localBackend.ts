@@ -1610,6 +1610,7 @@ export function createLocalBackend(): Backend {
         ...(m.video ? { video_path: URL.createObjectURL(m.video.blob), poster_path: m.video.affiche ? await blobToDataUrl(m.video.affiche) : null, duree: Math.round(m.video.duree) } : {}),
         // (la démo les réduit : elles vivent dans le stockage du navigateur)
         ...(m.horsFil && m.challenge ? { hors_fil: true } : {}),
+        ...(m.widget && m.blob ? { widget: true } : {}),
         ...(m.blob && m.photos?.length ? { photos: await Promise.all(m.photos.slice(0, 9).map(async (b) => blobToDataUrl(await compressImage(b, 1024, 0.72)))) } : {}),
       }
       // un commentaire répond à une publication, une réponse à un commentaire (un seul étage, comme dans la base)

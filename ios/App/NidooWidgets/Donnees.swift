@@ -1,5 +1,6 @@
 import AppIntents
 import Foundation
+import ImageIO
 @preconcurrency import MapKit
 import UIKit
 import WidgetKit
@@ -64,6 +65,8 @@ struct Entree: TimelineEntry {
     var apercu = false
     /// « Où sont mes proches ? » : la carte, dessinée pour la taille de ce widget
     var carte: CarteRendue?
+    /// « Notre photo » : l'image de la photo, réduite pour le widget
+    var photo: PhotoRendue?
 
     /// Dans la galerie des widgets (et tant que rien n'est chargé) : une famille d'exemple.
     static func exemple(_ date: Date = Date()) -> Entree { Entree(date: date, etat: .exemple, apercu: true) }
@@ -385,7 +388,92 @@ extension Etat {
                 Position(id: "mamie", la: 45.8993, lo: 6.1244, p: 20, l: "Rue Sainte-Claire", v: "Annecy", b: 88, q: ilYA(130)),
                 Position(id: "moi", la: 45.9029, lo: 6.1269, p: 12, l: "Place de l’Hôtel de Ville", v: "Annecy", b: 71, q: ilYA(1)),
             ],
-            en_route: true
+            en_route: true,
+            photo: Photo(id: "exemple", de: "lea", q: ilYA(40), d: "Un truc qui t’a fait rire", l: nil)
         )
+    }
+}
+
+/// « Notre photo » : l'image, prête à dessiner.
+struct PhotoRendue: @unchecked Sendable {
+    var id: String
+    var image: UIImage
+}
+
+/// L'image de « Notre photo » : demandée à la fonction « widget-photo » avec la clé widget (le fichier reste privé),
+/// réduite pour le widget, et gardée dans le groupe d'apps tant que c'est la même photo.
+enum PhotoWidget {
+    /// le plus grand côté, en pixels : de quoi remplir un grand widget sans dépasser la mémoire d'un widget
+    static let cote: CGFloat = 1000
+
+    static func fichier(_ id: String) -> URL {
+        let propre = id.replacingOccurrences(of: "/", with: "_").replacingOccurrences(of: "..", with: "_")
+        return Partage.dossier.appendingPathComponent("photo-" + propre + ".jpg")
+    }
+
+    static func pour(_ etat: Etat?) async -> PhotoRendue? {
+        guard let p = etat?.photo else { return nil }
+        let f = fichier(p.id)
+        if let ui = UIImage(contentsOfFile: f.path) { return PhotoRendue(id: p.id, image: ui) }
+        guard let data = await telecharger(), let reduite = reduire(data) else { return nil }
+        // une seule photo gardée : l'ancienne s'en va
+        if let dedans = try? FileManager.default.contentsOfDirectory(at: Partage.dossier, includingPropertiesForKeys: nil) {
+            for u in dedans where u.lastPathComponent.hasPrefix("photo-") { try? FileManager.default.removeItem(at: u) }
+        }
+        try? reduite.jpegData(compressionQuality: 0.86)?.write(to: f, options: .atomic)
+        return PhotoRendue(id: p.id, image: reduite)
+    }
+
+    private static func telecharger() async -> Data? {
+        guard Partage.branche, let base = Partage.url, let apikey = Partage.apikey, let cle = Partage.cle,
+              let url = URL(string: base + "/functions/v1/widget-photo")
+        else { return nil }
+        var requete = URLRequest(url: url, timeoutInterval: 15)
+        requete.httpMethod = "POST"
+        requete.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        requete.setValue(apikey, forHTTPHeaderField: "apikey")
+        requete.httpBody = try? JSONSerialization.data(withJSONObject: ["p_key": cle])
+        guard let r = try? await URLSession.shared.data(for: requete),
+              let http = r.1 as? HTTPURLResponse, http.statusCode == 200, !r.0.isEmpty
+        else { return nil }
+        return r.0
+    }
+
+    /// Réduite sans jamais décoder l'image entière (ImageIO), dans le bon sens.
+    private static func reduire(_ data: Data) -> UIImage? {
+        guard let source = CGImageSourceCreateWithData(data as CFData, [kCGImageSourceShouldCache: false] as CFDictionary) else { return nil }
+        let options: [CFString: Any] = [
+            kCGImageSourceCreateThumbnailFromImageAlways: true,
+            kCGImageSourceCreateThumbnailWithTransform: true,
+            kCGImageSourceShouldCacheImmediately: true,
+            kCGImageSourceThumbnailMaxPixelSize: cote,
+        ]
+        guard let cg = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) else { return nil }
+        return UIImage(cgImage: cg)
+    }
+}
+
+/// « Notre photo » : l'état de la maison, puis l'image de la photo.
+struct FournisseurPhoto: TimelineProvider {
+    func placeholder(in context: Context) -> Entree { .exemple() }
+
+    func getSnapshot(in context: Context, completion: @escaping (Entree) -> Void) {
+        if context.isPreview {
+            completion(.exemple())
+            return
+        }
+        Task {
+            var e = await Source.entree()
+            e.photo = await PhotoWidget.pour(e.etat)
+            completion(e)
+        }
+    }
+
+    func getTimeline(in context: Context, completion: @escaping (Timeline<Entree>) -> Void) {
+        Task {
+            var e = await Source.entree()
+            e.photo = await PhotoWidget.pour(e.etat)
+            completion(Source.chronologie(e))
+        }
     }
 }

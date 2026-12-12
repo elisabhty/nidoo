@@ -67,6 +67,7 @@ struct Tendresse: WidgetBundle {
         FamilleWidget()
         HumeurWidget()
         OuWidget()
+        PhotoWidgetFamille()
     }
 }
 
@@ -240,5 +241,18 @@ struct CompagnonWidget: Widget {
         .configurationDisplayName("Notre compagnon")
         .description("Une friandise pour le compagnon de la famille.")
         .supportedFamilies([.systemSmall])
+    }
+}
+
+/// « Notre photo » : la dernière photo que la famille a mise sur les widgets (depuis le défi photo ou une photo surprise).
+struct PhotoWidgetFamille: Widget {
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: "NidooPhoto", provider: FournisseurPhoto()) { e in
+            Selon { f in VuePhoto(e: e, f: f) }
+        }
+        .configurationDisplayName("Notre photo")
+        .description("La dernière photo que la famille a mise sur les widgets, depuis le défi photo ou une photo surprise.")
+        .supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
+        .contentMarginsDisabled()
     }
 }
