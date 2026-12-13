@@ -82,3 +82,62 @@ test('les suggestions gardent leur point ; une adresse écrite à la main le ret
     globalThis.fetch = avant
   }
 })
+
+const { adresseEnvie } = await loadTs('src/lib/situerEnvie.ts')
+
+test('wishlist : une adresse conserve son point et une ville seule ne place pas le resto en centre-ville', () => {
+  const point = { lat: 50.63, lon: 3.06 }
+  const ville = adresseEnvie({ genre: 'ville', texte: 'Lille', titre: 'Lille', detail: '59, Nord', ...point })
+  assert.deepEqual(ville, { nom: '', adresse: 'Lille', point: null })
+  const rue = adresseEnvie({ genre: 'adresse', texte: '12 Rue de la Paix, 59000 Lille', titre: '12 Rue de la Paix', detail: 'Lille', ...point })
+  assert.equal(rue.nom, '')
+  assert.deepEqual(rue.point, { ...point, adresse: '12 Rue de la Paix, 59000 Lille' })
+})
+
+test('wishlist : le nom d’une enseigne est séparé de son adresse, sans perdre les coordonnées', () => {
+  const lieu = { genre: 'lieu', titre: 'Chez Lulu', detail: '1 Rue des Fleurs, 75001 Paris', texte: 'Chez Lulu, 1 Rue des Fleurs, 75001 Paris' }
+  assert.deepEqual(adresseEnvie({ ...lieu, lat: 48.8, lon: 2.3 }), {
+    nom: 'Chez Lulu', adresse: lieu.detail, point: { adresse: lieu.detail, lat: 48.8, lon: 2.3 },
+  })
+  assert.equal(adresseEnvie(lieu).point, null)
+})
+
+test('recherche : trois caractères suffisent, une source peut répondre seule, une panne se distingue d’une liste vide', async (t) => {
+  const ctrl = new AbortController()
+  const requetes = t.mock.method(globalThis, 'fetch', async (url) => {
+    if (url.includes('photon')) throw new Error('hors ligne')
+    return reponse([geo({ label: 'Lille', city: 'Lille', type: 'municipality' }, 3.06, 50.63)])
+  })
+  assert.deepEqual(await chercherAdresses('Li', ctrl.signal), [])
+  assert.equal(requetes.mock.callCount(), 0)
+  assert.equal((await chercherAdresses('Lil', ctrl.signal))[0].texte, 'Lille')
+  requetes.mock.mockImplementation(async () => reponse([]))
+  assert.deepEqual(await chercherAdresses('liiii', ctrl.signal), [])
+  requetes.mock.mockImplementation(async () => ({ ok: false }))
+  await assert.rejects(chercherAdresses('Lille', ctrl.signal), /indisponible/)
+})
+
+test('recherche : interrompre une saisie annule les deux requêtes et ignore leurs réponses', async (t) => {
+  const ctrl = new AbortController()
+  const signaux = []
+  t.mock.method(globalThis, 'fetch', async (_, { signal }) => {
+    signaux.push(signal)
+    return ban([rue('12 Rue de la Paix', '75002', 'Paris', 0.9)])
+  })
+  const resultat = chercherAdresses('12 rue de la paix', ctrl.signal)
+  ctrl.abort()
+  assert.equal(signaux.length, 2)
+  assert.ok(signaux.every((s) => s.aborted))
+  assert.deepEqual(await resultat, [])
+})
+
+test('wishlist : la ville s’affiche avant la fin de la recherche et ne change pas de place', async (t) => {
+  const reponseLente = Promise.withResolvers()
+  const rapide = Promise.withResolvers()
+  t.mock.method(globalThis, 'fetch', async (url) => url.includes('photon') ? reponseLente.promise
+    : reponse([geo({ label: 'Lille', city: 'Lille', type: 'municipality' }, 3.06, 50.63)]))
+  const tout = chercherAdresses('Lil', new AbortController().signal, rapide.resolve)
+  assert.equal((await rapide.promise)[0].texte, 'Lille')
+  reponseLente.resolve(reponse([geo({ name: 'Lille Café', city: 'Lille', osm_key: 'amenity' }, 3.1, 50.6)]))
+  assert.deepEqual((await tout).map((s) => s.titre), ['Lille', 'Lille Café'])
+})

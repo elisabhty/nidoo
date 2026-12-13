@@ -52,23 +52,15 @@ const LIEUX = new Set(['amenity', 'shop', 'tourism', 'leisure', 'railway', 'aero
 
 async function json<T>(url: string, signal: AbortSignal): Promise<T | null> {
   try {
-    const r = await fetch(url, { signal, headers: { Accept: 'application/json' } })
+    const r = await fetch(url, { signal, headers: { Accept: 'application/json' }, credentials: 'omit', referrerPolicy: 'no-referrer' })
     return r.ok ? ((await r.json()) as T) : null
   } catch {
     return null
   }
 }
 
-export async function chercherAdresses(q: string, signal: AbortSignal): Promise<Suggestion[]> {
-  const t = q.trim()
-  if (t.length < 3) return []
-  const enc = encodeURIComponent(t)
-  const cp = codePostal(t)
-  const [ban, photon] = await Promise.all([
-    json<{ features?: FeatureBan[] }>(`https://data.geopf.fr/geocodage/search?q=${enc}&autocomplete=1&limit=5${cp ? `&postcode=${cp}` : ''}`, signal),
-    json<{ features?: FeaturePhoton[] }>(`https://photon.komoot.io/api/?q=${enc}&lang=fr&limit=6&lat=46.6&lon=2.4`, signal),
-  ])
-  const lieux: Suggestion[] = (photon?.features ?? [])
+function lieuxPhoton(features: FeaturePhoton[], cp: string | null): Suggestion[] {
+  return features
     .filter(({ properties: p }) => p.name && p.osm_key && LIEUX.has(p.osm_key) && (!cp || p.postcode === cp))
     .slice(0, 3)
     .map((f) => {
@@ -79,14 +71,17 @@ export async function chercherAdresses(q: string, signal: AbortSignal): Promise<
       // le code postal reste dans l'adresse : deux villes peuvent avoir le même nom de rue
       return { titre: p.name!, detail, texte: [p.name, rue, ville].filter(Boolean).join(', '), genre: 'lieu' as const, cp: p.postcode, ville: p.city, ...pointDe(f) }
     })
-  const adresses: Suggestion[] = (ban?.features ?? [])
+}
+
+function ruesEtVilles(features: FeatureBan[]): Suggestion[] {
+  return features
     .filter((f) => f.properties.label)
     .map((f) => {
       const p = f.properties
       const ville = p.type === 'municipality'
       return {
         titre: ville ? (p.city ?? p.label!) : (p.name ?? p.label!),
-        detail: ville ? (p.context ?? '') : [p.city, departement(p.context)].filter(Boolean).join(' · '),
+        detail: ville ? (p.context ?? '') : [...new Set([p.city, departement(p.context)].filter(Boolean))].join(' · '),
         texte: ville ? p.label! : [p.name, [p.postcode, p.city].filter(Boolean).join(' ')].filter(Boolean).join(', ') || p.label!,
         genre: ville ? ('ville' as const) : ('adresse' as const),
         cp: p.postcode,
@@ -94,13 +89,60 @@ export async function chercherAdresses(q: string, signal: AbortSignal): Promise<
         ...pointDe(f),
       }
     })
+}
+
+function listeUnique(liste: Suggestion[]) {
   const vus = new Set<string>()
-  return [...lieux, ...adresses].filter((s) => {
+  return liste.filter((s) => {
     const k = s.texte.toLowerCase()
     if (vus.has(k)) return false
     vus.add(k)
     return true
   }).slice(0, 6)
+}
+
+export async function chercherAdresses(q: string, signal: AbortSignal, premieres?: (liste: Suggestion[]) => void): Promise<Suggestion[]> {
+  const t = q.trim()
+  if (t.length < 3 || signal.aborted) return []
+  const enc = encodeURIComponent(t)
+  const cp = codePostal(t)
+  const requete = new AbortController()
+  const annuler = () => requete.abort()
+  signal.addEventListener('abort', annuler, { once: true })
+  const limite = setTimeout(annuler, 10000)
+  // Afficher les réponses pertinentes sans attendre le second service. Conserver ensuite leur
+  // position pour ne pas déplacer une suggestion sous le doigt.
+  let ruesEnTete = !!premieres && ressembleAdresse(t)
+  let affiche = false
+  const proposer = (liste: Suggestion[], rues: boolean) => {
+    if (!premieres || affiche || signal.aborted || !liste.length) return
+    if (ruesEnTete !== rues && liste[0].genre !== 'ville') return
+    ruesEnTete = rues
+    affiche = true
+    premieres(listeUnique(liste))
+  }
+  try {
+    const [adresses, lieux] = await Promise.all([
+      json<{ features?: FeatureBan[] }>(`https://data.geopf.fr/geocodage/search?q=${enc}&autocomplete=1&limit=5${cp ? `&postcode=${cp}` : ''}`, requete.signal).then((ban) => {
+        if (!Array.isArray(ban?.features)) return null
+        const liste = ruesEtVilles(ban.features)
+        proposer(liste, true)
+        return liste
+      }),
+      json<{ features?: FeaturePhoton[] }>(`https://photon.komoot.io/api/?q=${enc}&lang=fr&limit=6&lat=46.6&lon=2.4`, requete.signal).then((photon) => {
+        if (!Array.isArray(photon?.features)) return null
+        const liste = lieuxPhoton(photon.features, cp)
+        proposer(liste, false)
+        return liste
+      }),
+    ])
+    if (signal.aborted) return []
+    if (!adresses && !lieux) throw new Error('Recherche indisponible')
+    return listeUnique(ruesEnTete ? (adresses ?? []).concat(lieux ?? []) : (lieux ?? []).concat(adresses ?? []))
+  } finally {
+    clearTimeout(limite)
+    signal.removeEventListener('abort', annuler)
+  }
 }
 
 /** Le point d'une adresse écrite à la main, sans l'avoir choisie dans la liste (« Nos adresses ») : le meilleur

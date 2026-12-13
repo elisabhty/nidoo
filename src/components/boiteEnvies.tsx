@@ -5,6 +5,7 @@ import { Art, AuDessus, Avatar, Btn, Sheet } from './ui'
 import { AjouterCadeauSheet, ListesEnvies } from './Envies'
 import { CarteEnvieVide } from './CarteEnvieVide'
 import { BasculeEnvie, ChoixEnvie, DetailsEnvie, RetirerEnvie, ValiderEnvie } from './champsEnvie'
+import { ChampLieu } from './champLieu'
 import { lienDans, type DocumentALire } from '../lib/lienImport'
 import { preparerDocument, SOUCIS_DOCUMENT } from '../lib/documentALire'
 import { SourcesDocument } from './sourcesDocument'
@@ -14,7 +15,7 @@ import { cleLienEnvie, enviesDe, lienEnvie, memeNom, UNIVERS, VERDICTS, type Env
 import type { FamEvent } from '../lib/types'
 import { ago, errorText } from '../lib/util'
 import { ouvrirLieu } from '../lib/plans'
-import { situerEnvie, type Situe } from '../lib/situerEnvie'
+import { adresseEnvie, situerEnvie, type Situe } from '../lib/situerEnvie'
 import { photoDuLien } from './importerLien'
 import { petille } from '../lib/fete'
 import { select, success, tap } from '../lib/haptic'
@@ -407,7 +408,7 @@ const categoriesEnvies = [{ key: 'cadeau', label: UNIVERS.cadeau.court, scene: '
 
 function ChampsLieu({ genre, titre, adresse, note, onTitre, onAdresse, onNote, busy, image, surCarte }: {
   genre: GenreLieu; titre: string; adresse: string; note: string
-  onTitre: (v: string) => void; onAdresse: (v: string) => void; onNote: (v: string) => void
+  onTitre: (v: string) => void; onAdresse: (v: string, point?: Situe | null) => void; onNote: (v: string) => void
   busy: boolean; image?: string | null; surCarte?: boolean
 }) {
   const nom = useId()
@@ -422,11 +423,13 @@ function ChampsLieu({ genre, titre, adresse, note, onTitre, onAdresse, onNote, b
         </div>
       </div>
       <DetailsEnvie disabled={busy}>
-        <label className="flex items-center gap-2.5 text-brume focus-within:text-teinte">
-          <MapPin size={18} className="shrink-0" aria-hidden="true" />
-          <input className="min-h-12 min-w-0 flex-1 bg-transparent text-corps text-encre outline-hidden placeholder:text-pale" aria-label="Adresse ou ville"
-            value={adresse} maxLength={160} placeholder="Adresse ou ville" onChange={(e) => onAdresse(e.target.value)} />
-        </label>
+        <ChampLieu dansEnvie recents={[]} value={adresse} onChange={onAdresse}
+          label="Adresse ou ville" placeholder="Adresse ou ville"
+          onChoisi={(s) => {
+            const choix = adresseEnvie(s)
+            if (choix.nom && !titre.trim()) onTitre(choix.nom)
+            onAdresse(choix.adresse, choix.point)
+          }} />
         {surCarte && <p className="anim-entre pb-2 pl-7 text-note font-semibold text-vert-fonce">Retrouvé sur la carte</p>}
         <label className="flex items-center gap-2.5 border-t border-trait text-brume focus-within:text-teinte">
           <StickyNote size={18} className="shrink-0" aria-hidden="true" />
@@ -442,6 +445,7 @@ function ModifierLieuSheet({ lieu, onClose, onFini }: { lieu: EnvieLieu; onClose
   const { state, api, toast } = useHome()
   const [titre, setTitre] = useState(lieu.titre)
   const [adresse, setAdresse] = useState(lieu.adresse)
+  const [selection, setSelection] = useState<Situe | null>(null)
   const [note, setNote] = useState(lieu.note)
   const [genre, setGenre] = useState<GenreLieu>(lieu.genre)
   const [busy, setBusy] = useState(false)
@@ -462,8 +466,8 @@ function ModifierLieuSheet({ lieu, onClose, onFini }: { lieu: EnvieLieu; onClose
   const enregistrer = async () => {
     const t = titre.trim().slice(0, 80)
     const a = adresse.trim().slice(0, 160)
-    // le nom ou l'adresse ont changé : on le cherche de nouveau sur la carte
-    const point = t !== lieu.titre || a !== lieu.adresse || genre !== lieu.genre ? await situerEnvie(t, a, genre, 4000) : undefined
+    const change = t !== lieu.titre || a !== lieu.adresse || genre !== lieu.genre
+    const point = selection ?? (change ? await situerEnvie(t, a, genre, 4000) : undefined)
     await api.modifierEnvieLieu(state.family.id, lieu.id, { titre: t, adresse: a, note: note.trim().slice(0, 200), genre, ...(point !== undefined ? { lat: point?.lat ?? null, lon: point?.lon ?? null } : {}) })
   }
   const formId = useId()
@@ -484,7 +488,8 @@ function ModifierLieuSheet({ lieu, onClose, onFini }: { lieu: EnvieLieu; onClose
             onSubmit={(e) => { e.preventDefault(); if (titre.trim()) void faire(enregistrer, 'Modifié') }}>
             <ChoixEnvie titre="Catégorie" options={categoriesLieux} valeur={genre} choisir={setGenre} disabled={busy} />
             <ChampsLieu genre={genre} titre={titre} adresse={adresse} note={note} onTitre={setTitre}
-              onAdresse={setAdresse} onNote={setNote} busy={busy} image={lieu.photo} />
+              onAdresse={(v, p) => { setAdresse(v); setSelection(p ?? null) }} surCarte={!!selection}
+              onNote={setNote} busy={busy} image={lieu.photo} />
             <RetirerEnvie disabled={busy} onClick={() => setRetirer(true)} />
           </form>
         </Sheet>
@@ -561,6 +566,9 @@ export function GarderEnvieSheet({ lien: lienInitial = '', genre: genreInitial, 
   const [apercu, setApercu] = useState<string | null>(null)
   const [deja, setDeja] = useState<{ u: Univers; lieu?: EnvieLieu } | null>(null)
   const [point, setPoint] = useState<(Situe & { pour: string }) | null>(null)
+  // Le point choisi à la main reste lié à l'adresse, même si on complète le nom ensuite.
+  const [selection, setSelection] = useState<Situe | null>(null)
+  const pointChoisi = selection?.adresse === adresse.trim() ? selection : null
   const [reperes, setReperes] = useState<Repere[]>([])
   const [busy, setBusy] = useState(false)
   const vivant = useRef(true)
@@ -745,7 +753,7 @@ export function GarderEnvieSheet({ lien: lienInitial = '', genre: genreInitial, 
       const photo = await photoDuLien(image)
       const t = titre.trim()
       const a = adresse.trim()
-      const p = point && point.pour === cherche(t, a, univers) ? point : await situerEnvie(t, a, univers, 4000)
+      const p = pointChoisi ?? (point && point.pour === cherche(t, a, univers) ? point : await situerEnvie(t, a, univers, 4000))
       const lieux = await api.enviesLieux(fid).catch(() => [] as EnvieLieu[])
       const r = await ajouterLieu(lieux, univers, t, a, p, photo, lien)
       success()
@@ -761,7 +769,7 @@ export function GarderEnvieSheet({ lien: lienInitial = '', genre: genreInitial, 
   const lit = lecture.e === 'lecture'
   const dejaMien = !!deja && (deja.u === 'cadeau' || (!!deja.lieu && enviesDe(deja.lieu).includes(moi)))
   const nbCoches = reperes.filter((r) => r.coche).length
-  const surCarte = point && univers && univers !== 'cadeau' && point.pour === cherche(titre, adresse, univers)
+  const surCarte = pointChoisi || (point && univers && univers !== 'cadeau' && point.pour === cherche(titre, adresse, univers))
   // un cadeau : une seule feuille pour l'ajouter, celle de la wishlist (Elisa, 12 déc. : « fusionne les redondances »),
   // qui reçoit ce qu'on a déjà lu (le lien, le nom, le prix, la photo)
   if (univers === 'cadeau' && reperes.length <= 1 && !lit) {
@@ -819,7 +827,7 @@ export function GarderEnvieSheet({ lien: lienInitial = '', genre: genreInitial, 
           {choisir && univers && (
             <ChampsLieu genre={univers} titre={titre} adresse={adresse} note={note} image={image} surCarte={!!surCarte} busy={busy}
               onTitre={(v) => { saisie.current.titre = v; setTitre(v) }}
-              onAdresse={(v) => { saisie.current.adresse = v; setAdresse(v) }} onNote={setNote} />
+              onAdresse={(v, p) => { saisie.current.adresse = v; setAdresse(v); setSelection(p ?? null); setPoint(null) }} onNote={setNote} />
           )}
 
           <div>

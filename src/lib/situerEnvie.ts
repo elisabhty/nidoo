@@ -3,8 +3,17 @@
 // et on ne garde la réponse que si elle porte bien ce nom, et que c'est un endroit où manger pour un resto (pas une
 // rue, une station ou un magasin du même nom). Sans réponse sûre : rien, l'adresse écrite reste telle quelle.
 import type { GenreLieu } from './envies'
+import type { Suggestion } from './adresses'
 
 export type Situe = { adresse: string; lat: number; lon: number }
+
+/** Une enseigne peut renseigner les deux champs. Le centre d'une ville ne situe pas le restaurant. */
+export function adresseEnvie(s: Suggestion) {
+  const nom = s.genre === 'lieu' ? s.titre.slice(0, 80) : ''
+  const adresse = (nom && s.texte.startsWith(s.titre + ', ') ? s.texte.slice(s.titre.length + 2) : s.texte).trim().slice(0, 160)
+  const point = s.genre !== 'ville' && s.lat != null && s.lon != null ? { adresse, lat: s.lat, lon: s.lon } : null
+  return { nom, adresse, point }
+}
 
 const MANGER = /^(restaurant|cafe|bar|pub|fast_food|ice_cream|biergarten|food_court|bakery|pastry|confectionery|deli|chocolate|tea|coffee|wine|cheese)$/
 const PAS_UN_LIEU = ['highway', 'railway', 'place', 'boundary', 'landuse', 'building']
