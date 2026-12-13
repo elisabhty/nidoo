@@ -15,15 +15,7 @@ import { SourcesDocument } from './sourcesDocument'
 import { preparerDocument, SOUCIS_DOCUMENT } from '../lib/documentALire'
 import { lienDans } from '../lib/lienImport'
 import { liensMedia } from '../lib/lienMedia'
-
-/** Les trois scènes partagent une image pour passer d’une occasion à l’autre sans chargement. */
-function IllustrationEnvie({ occasion }: { occasion: string }) {
-  const position = occasion === 'noel' ? 'left' : occasion === 'anniversaire' ? 'center' : 'right'
-  return <div aria-hidden="true" className="relative mb-4 aspect-square w-[clamp(124px,23svh,204px)] max-w-[65%]">
-    <span className="absolute inset-x-[12%] bottom-0 h-[6%] rounded-[50%] bg-[#522a69]/15 blur-[5px]" />
-    <img key={position} className="flotte-doux absolute inset-0 h-full w-full select-none object-cover" style={{ objectPosition: position }} src="./art/envies-occasions.webp" alt="" draggable={false} />
-  </div>
-}
+import { CarteEnvieVide } from './CarteEnvieVide'
 
 export function ListesEnvies() {
   const { state, api, toast } = useHome()
@@ -95,7 +87,6 @@ export function ListesEnvies() {
   const perso = owner.id === me
   const delai = delaiEnvie(days)
   const Icone = occasion === 'noel' ? TreePine : occasion === 'anniversaire' ? CakeSlice : Gift
-  const teinte = occasion === 'noel' ? '#eaf6f2' : occasion === 'anniversaire' ? '#fff0e8' : '#f1ebff'
   return <div className="mx-4 pb-5">
     {proches.length > 0 && <div className="no-bar -mx-1 mt-4 flex gap-3 overflow-x-auto px-1 py-1" role="group" aria-label="Choisir la liste d’un proche">
       {[state.me, ...proches].map(m => <button key={m.id} type="button" onClick={() => selectOwner(m.id)} aria-pressed={owner.id === m.id} className="presse flex w-[62px] shrink-0 flex-col items-center gap-1">
@@ -118,16 +109,12 @@ export function ListesEnvies() {
     </div>
     {error && <div className="groupe p-4 text-sous text-brume" role="alert">Impossible de charger la wishlist.<button className="ml-2 font-bold text-teinte" onClick={() => void reload()}>Réessayer</button></div>}
     {!data && !error && <div role="status" aria-label="Chargement de la wishlist" className="space-y-2">{[0,1].map(n=><div key={n} className="groupe flex items-center gap-3 p-4 shadow-carte" aria-hidden="true"><div className="h-[66px] w-[66px] shrink-0 animate-pulse rounded-2xl bg-teinte-doux motion-reduce:animate-none"/><div className="flex-1 space-y-3"><div className="h-4 w-3/4 animate-pulse rounded-full bg-teinte-doux motion-reduce:animate-none"/><div className="h-3 w-1/3 animate-pulse rounded-full bg-doux motion-reduce:animate-none"/></div></div>)}</div>}
-    {data && wishes.length === 0 && <div className="groupe flex flex-col items-center px-5 py-6 text-center shadow-carte" style={{ backgroundImage: `radial-gradient(ellipse 75% 55% at 50% 20%, ${teinte}, transparent)` }}>
-      <IllustrationEnvie occasion={occasion}/>
-      <h2 className="text-balance font-rond text-titre2 wrap-anywhere">
-        {perso ? 'Qu’est-ce qui te ferait plaisir ?' : editable ? `Qu’est-ce qui ferait plaisir à ${owner.display_name} ?` : `${owner.display_name} n’a pas encore ajouté d’envie`}
-      </h2>
-      <p className="mt-2 max-w-[34ch] text-balance text-sous text-brume">
-        {perso ? 'Partage tes envies avec tes proches et laisse-leur le plaisir de te surprendre.' : editable ? 'Partage quelques idées de cadeaux avec tes proches.' : 'Ses idées de cadeaux apparaîtront ici.'}
-      </p>
-      {editable && <Btn className="mt-5 max-w-sm" onClick={() => setAdding(true)}><Plus className="shrink-0" size={18} aria-hidden="true"/>{perso ? 'Ajouter ma première envie' : 'Ajouter une envie'}</Btn>}
-    </div>}
+    {data && wishes.length === 0 && <CarteEnvieVide
+      scene={occasion === 'noel' || occasion === 'anniversaire' ? occasion : 'cadeau'}
+      titre={perso ? 'Qu’est-ce qui te ferait plaisir ?' : editable ? `Qu’est-ce qui ferait plaisir à ${owner.display_name} ?` : `${owner.display_name} n’a pas encore ajouté d’envie`}
+      description={perso ? 'Partage tes envies avec tes proches et laisse-leur le plaisir de te surprendre.' : editable ? 'Partage quelques idées de cadeaux avec tes proches.' : 'Ses idées de cadeaux apparaîtront ici.'}
+      ajout={editable ? { libelle: perso ? 'Ajouter ma première envie' : 'Ajouter une envie', ouvrir: () => setAdding(true) } : undefined}
+    />}
     {wishes.length > 0 && <p className="mb-2 px-1 text-note font-medium text-brume">
       {wishes.length} {wishes.length > 1 ? 'envies' : 'envie'}{!perso && <span className="wrap-anywhere"> pour {owner.display_name}</span>}
     </p>}

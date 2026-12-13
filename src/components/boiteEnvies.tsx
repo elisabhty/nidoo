@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { CalendarPlus, Check, ChevronDown, ClipboardPaste, Dices, Gift, Heart, Link, MapPin, MoreHorizontal, Navigation, Pencil, Play, Plus, Sparkles, Ticket, Trash2, UtensilsCrossed, type LucideIcon } from 'lucide-react'
+import { CalendarPlus, Check, ChevronDown, ClipboardPaste, Dices, Gift, Heart, Link, MapPin, MoreHorizontal, Navigation, Pencil, Play, Plus, Sparkles, Ticket, Trash2, UsersRound, UtensilsCrossed, type LucideIcon } from 'lucide-react'
 import { Art, Avatar, Btn, Segments, Sheet } from './ui'
 import { AjouterCadeauSheet, ListesEnvies } from './Envies'
+import { CarteEnvieVide } from './CarteEnvieVide'
 import { lienDans, type DocumentALire } from '../lib/lienImport'
 import { preparerDocument, SOUCIS_DOCUMENT } from '../lib/documentALire'
 import { SourcesDocument } from './sourcesDocument'
@@ -122,26 +123,30 @@ function ListeLieux({ genre, onGarde }: { genre: GenreLieu; onGarde: (u: Univers
   // les envies communes d'abord (« À deux »), puis les plus récentes
   const aFaire = miens.filter((x) => !x.fait_at).sort((a, b) => enviesDe(b).length - enviesDe(a).length || b.created_at.localeCompare(a.created_at))
   const faits = miens.filter((x) => x.fait_at).sort((a, b) => (b.fait_at ?? '').localeCompare(a.fait_at ?? ''))
+  const nombre = aFaire.length
+  const resume = genre === 'resto'
+    ? nombre === 0 ? 'Vous avez tout testé !' : `${nombre} ${nombre === 1 ? 'adresse' : 'adresses'} à essayer`
+    : nombre === 0 ? 'À quand la prochaine sortie ?' : `${nombre} ${nombre === 1 ? 'idée' : 'idées'} de sortie`
 
   return (
-    <div className="mx-4 pb-5">
-      <div className="mb-1 mt-5 px-1">
-        <h3 className="font-rond text-titre2">{genre === 'resto' ? 'Restos à tester' : 'Sorties à faire'}</h3>
-        <p className="mt-0.5 text-note text-brume">{liste ? (aFaire.length === 0 ? 'Pour toute la maison' : `${aFaire.length} ${genre === 'resto' ? (aFaire.length > 1 ? 'adresses à essayer' : 'adresse à essayer') : aFaire.length > 1 ? 'idées de sortie' : 'idée de sortie'}`) : '\u00a0'}</p>
-      </div>
+    <div className="mx-4 mt-5 pb-5">
+      {miens.length > 0 && <div className="mb-1 px-1">
+        <h2 className="font-rond text-titre2">{genre === 'resto' ? 'Restos à tester' : 'Sorties à faire'}</h2>
+        <p className="mt-0.5 text-note text-brume">{resume}</p>
+      </div>}
       {aFaire.length >= 2 && <Roulette genre={genre} lieux={aFaire} />}
       {erreur && <div className="groupe mt-3 p-4 text-sous text-brume" role="alert">Impossible de charger la liste.<button className="ml-2 font-bold text-teinte" onClick={() => void recharger()}>Réessayer</button></div>}
       {!liste && !erreur && <div role="status" aria-label="Chargement" className="mt-3 space-y-2">{[0, 1].map((n) => <div key={n} className="groupe flex items-center gap-3 p-3 shadow-carte" aria-hidden="true"><div className="h-[76px] w-[76px] shrink-0 animate-pulse rounded-2xl bg-teinte-doux motion-reduce:animate-none" /><div className="flex-1 space-y-3"><div className="h-4 w-3/4 animate-pulse rounded-full bg-teinte-doux motion-reduce:animate-none" /><div className="h-3 w-1/3 animate-pulse rounded-full bg-doux motion-reduce:animate-none" /></div></div>)}</div>}
-      {liste && aFaire.length === 0 && (
-        <div className="groupe mt-3 flex flex-col items-center px-6 py-6 text-center shadow-carte">
-          <IconeUnivers genre={genre} taille={56} />
-          <h4 className="mt-3 font-rond text-titre3">{genre === 'resto' ? 'Aucun resto à tester' : 'Aucune sortie prévue'}</h4>
-          <p className="mt-1 text-balance text-sous text-brume">Ajoute un nom, un lien ou une capture pour partager tes idées avec tes proches.</p>
-          <Btn className="mt-4" onClick={() => setAjout(true)}><Plus size={18} aria-hidden="true" /> {action}</Btn>
-        </div>
+      {liste && miens.length === 0 && !erreur && (
+        <CarteEnvieVide
+          scene={genre}
+          titre={genre === 'resto' ? 'On mange où la prochaine fois ?' : 'On fait quoi ce week-end ?'}
+          description={genre === 'resto' ? 'Note le nom du resto, colle un lien ou ajoute une capture.' : 'Une expo, une balade, un spectacle… Garde ici les idées qui te tentent.'}
+          ajout={{ libelle: action, ouvrir: () => setAjout(true) }}
+        />
       )}
-      {aFaire.length > 0 && <Btn kind="teinte" className="mt-3" onClick={() => setAjout(true)}><Plus size={18} aria-hidden="true" /> {action}</Btn>}
-      <div className="mt-3 space-y-2">{aFaire.map((x, i) => <CarteLieu key={x.id} lieu={x} index={i} setListe={setListe} recharger={recharger} />)}</div>
+      {miens.length > 0 && <Btn kind="teinte" className="mt-3" onClick={() => setAjout(true)}><Plus size={18} aria-hidden="true" /> {action}</Btn>}
+      {aFaire.length > 0 && <div className="mt-3 space-y-2">{aFaire.map((x, i) => <CarteLieu key={x.id} lieu={x} index={i} setListe={setListe} recharger={recharger} />)}</div>}
       {faits.length > 0 && (
         <div className="mt-5">
           <button type="button" onClick={() => { tap(); setFaitsOuverts((o) => !o) }} aria-expanded={faitsOuverts} className="presse flex min-h-11 w-full items-center gap-2 px-1 text-left">
@@ -151,7 +156,9 @@ function ListeLieux({ genre, onGarde }: { genre: GenreLieu; onGarde: (u: Univers
           {faitsOuverts && <div className="mt-1 space-y-2">{faits.map((x, i) => <CarteLieu key={x.id} lieu={x} index={i} setListe={setListe} recharger={recharger} />)}</div>}
         </div>
       )}
-      <p className="mt-4 text-center text-note text-brume">Toute la maison voit et complète cette liste.</p>
+      {liste && !erreur && <p className="mt-4 flex items-center justify-center gap-1.5 text-center text-note text-brume">
+        <UsersRound size={15} className="shrink-0" aria-hidden="true" /> Toute la maison voit et complète cette liste.
+      </p>}
       {ajout && <GarderEnvieSheet genre={genre} onClose={() => setAjout(false)} onGarde={(u) => {
         setAjout(false)
         if (u !== genre) onGarde(u)
