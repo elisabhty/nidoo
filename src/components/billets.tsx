@@ -118,7 +118,11 @@ export function BilletsEvenement({ eventId, createur }: { eventId: string; creat
           <div key={b.id} className="relative shrink-0">
           <button type="button" onClick={() => ouvrir(b)} className="presse relative flex h-[92px] w-[92px] flex-col items-center justify-center gap-1 overflow-hidden rounded-2xl bg-doux ring-1 ring-trait" aria-label={`Ouvrir ${b.type === 'application/pdf' ? 'le PDF' : 'le billet'}${b.nom ? ` ${b.nom}` : ''}`}>
             {b.type !== 'application/pdf' && b.url ? (
-              <img src={b.url} alt="" className="h-full w-full object-cover" />
+              // la photo du billet en entier dans sa vignette, sans rien couper (Elisa, 13 déc.) : sur son propre reflet flouté
+              <>
+                <img src={b.url} alt="" aria-hidden="true" className="absolute inset-0 h-full w-full scale-125 object-cover opacity-40 blur-md" />
+                <img src={b.url} alt="" className="relative h-full w-full object-contain p-1" />
+              </>
             ) : (
               <>
                 <FileText size={26} className="text-teinte-fonce" aria-hidden="true" />
