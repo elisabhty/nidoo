@@ -118,11 +118,11 @@ export function BilletsEvenement({ eventId, createur }: { eventId: string; creat
           <div key={b.id} className="relative shrink-0">
           <button type="button" onClick={() => ouvrir(b)} className="presse relative flex h-[92px] w-[92px] flex-col items-center justify-center gap-1 overflow-hidden rounded-2xl bg-doux ring-1 ring-trait" aria-label={`Ouvrir ${b.type === 'application/pdf' ? 'le PDF' : 'le billet'}${b.nom ? ` ${b.nom}` : ''}`}>
             {b.type !== 'application/pdf' && b.url ? (
-              // la photo du billet en entier dans sa vignette, sans rien couper (Elisa, 13 déc.) : sur son propre reflet flouté
-              <>
-                <img src={b.url} alt="" aria-hidden="true" className="absolute inset-0 h-full w-full scale-125 object-cover opacity-40 blur-md" />
-                <img src={b.url} alt="" className="relative h-full w-full object-contain p-1" />
-              </>
+              // la photo du billet en entier, comme un aperçu de Fichiers sur iPhone (Elisa, 13 déc. : « version Apple ») :
+              // posée au milieu de la vignette, à son format, coins arrondis, fin contour et petite ombre
+              <span className="flex h-full w-full items-center justify-center p-2.5">
+                <img src={b.url} alt="" className="block h-auto max-h-full w-auto max-w-full rounded-[7px] bg-white shadow-[0_0_0_0.5px_rgba(29,26,43,0.14),0_3px_8px_-2px_rgba(29,26,43,0.28)]" />
+              </span>
             ) : (
               <>
                 <FileText size={26} className="text-teinte-fonce" aria-hidden="true" />
