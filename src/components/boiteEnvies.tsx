@@ -1,9 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { CalendarPlus, Check, ChevronDown, ClipboardPaste, Dices, Gift, Heart, Link, MapPin, MoreHorizontal, Navigation, Paperclip, Pencil, Play, Plus, Sparkles, Ticket, Trash2, UtensilsCrossed, type LucideIcon } from 'lucide-react'
+import { CalendarPlus, Check, ChevronDown, ClipboardPaste, Dices, Gift, Heart, Link, MapPin, MoreHorizontal, Navigation, Pencil, Play, Plus, Sparkles, Ticket, Trash2, UtensilsCrossed, type LucideIcon } from 'lucide-react'
 import { Art, Avatar, Btn, Segments, Sheet } from './ui'
 import { AjouterCadeauSheet, ListesEnvies } from './Envies'
-import { BarreLien } from './lienAgenda'
 import { lienDans, type DocumentALire } from '../lib/lienImport'
 import { preparerDocument, SOUCIS_DOCUMENT } from '../lib/documentALire'
 import { SourcesDocument } from './sourcesDocument'
@@ -58,7 +57,7 @@ function sortiePourAgenda(x: EnvieLieu): FamEvent {
   }
 }
 
-export function BoiteEnvies({ ouvrirAjout, fermerAjout }: { ouvrirAjout: boolean; fermerAjout: () => void }) {
+export function BoiteEnvies() {
   const [univers, setUnivers] = useState<Univers>(() => {
     try {
       const u = sessionStorage.getItem('nidoo-univers')
@@ -67,16 +66,6 @@ export function BoiteEnvies({ ouvrirAjout, fermerAjout }: { ouvrirAjout: boolean
       return 'cadeau'
     }
   })
-  const [coller, setColler] = useState(false)
-  // le + de la Wishlist (Elisa, 12 déc. : « ce n'est pas forcément un cadeau, ça peut être un lieu ») : une seule feuille
-  // « Ajouter une envie », rangée d'avance dans l'onglet ouvert, où l'on choisit resto, sortie ou cadeau, et où l'on
-  // peut donner un lien, une photo, un PDF ou un QR code
-  const [ajout, setAjout] = useState(false)
-  useEffect(() => {
-    if (!ouvrirAjout) return
-    fermerAjout()
-    setAjout(true)
-  }, [ouvrirAjout, fermerAjout])
   const choisirUnivers = (u: Univers) => {
     tap()
     setUnivers(u)
@@ -88,31 +77,10 @@ export function BoiteEnvies({ ouvrirAjout, fermerAjout }: { ouvrirAjout: boolean
   }
   return (
     <div>
-      {/* les trois univers (Elisa, 11 déc. : « les onglets les plus horribles, c'est fouillis ») : plus une deuxième
-          rangée de pastilles sous celle d'Organiser, mais des onglets en texte, soulignés, d'un autre niveau ; puis un
-          champ où coller un lien, qui se lit comme un champ */}
       <div className="mx-4 mb-1 mt-1">
         <OngletsUnivers value={univers} onChange={choisirUnivers} />
-        <BarreLien className="mt-3.5" icone={Paperclip} texte="Un lien, une photo, une capture…" action="Ranger" onClick={() => setColler(true)} />
       </div>
-      {univers === 'cadeau' ? (
-        <ListesEnvies ouvrirAjout={false} fermerAjout={fermerAjout} />
-      ) : (
-        <ListeLieux key={univers} genre={univers} ouvrirAjout={false} fermerAjout={fermerAjout} />
-      )}
-      {(coller || ajout) && (
-        <GarderEnvieSheet
-          genre={ajout ? univers : undefined}
-          titre={ajout ? 'Ajouter une envie' : undefined}
-          onClose={() => (setColler(false), setAjout(false))}
-          onGarde={(u) => {
-            setColler(false)
-            setAjout(false)
-            choisirUnivers(u)
-            window.dispatchEvent(new Event('nidoo-envies'))
-          }}
-        />
-      )}
+      {univers === 'cadeau' ? <ListesEnvies /> : <ListeLieux key={univers} genre={univers} onGarde={choisirUnivers} />}
     </div>
   )
 }
@@ -144,16 +112,11 @@ export function useEnviesLieux() {
   return { liste, setListe, erreur, recharger }
 }
 
-function ListeLieux({ genre, ouvrirAjout, fermerAjout }: { genre: GenreLieu; ouvrirAjout: boolean; fermerAjout: () => void }) {
+function ListeLieux({ genre, onGarde }: { genre: GenreLieu; onGarde: (u: Univers) => void }) {
   const { liste, setListe, erreur, recharger } = useEnviesLieux()
-  const [ajout, setAjout] = useState<'main' | 'lien' | null>(null)
+  const [ajout, setAjout] = useState(false)
   const [faitsOuverts, setFaitsOuverts] = useState(false)
-
-  useEffect(() => {
-    if (!ouvrirAjout) return
-    fermerAjout()
-    setAjout('main')
-  }, [ouvrirAjout, fermerAjout])
+  const action = genre === 'resto' ? 'Ajouter un resto' : 'Ajouter une sortie'
 
   const miens = (liste ?? []).filter((x) => x.genre === genre)
   // les envies communes d'abord (« À deux »), puis les plus récentes
@@ -173,15 +136,12 @@ function ListeLieux({ genre, ouvrirAjout, fermerAjout }: { genre: GenreLieu; ouv
         <div className="groupe mt-3 flex flex-col items-center px-6 py-6 text-center shadow-carte">
           <IconeUnivers genre={genre} taille={56} />
           <h4 className="mt-3 font-rond text-titre3">{genre === 'resto' ? 'Aucun resto à tester' : 'Aucune sortie prévue'}</h4>
-          <p className="mt-1 text-sous text-brume">{genre === 'resto' ? 'Un resto vu sur TikTok ? Colle le lien : je trouve son nom et son adresse.' : 'Un musée, une balade, une expo vus passer ? Colle le lien, je range.'}</p>
-          <div className="mt-4 flex w-full flex-col gap-2">
-            <Btn onClick={() => setAjout('lien')}><ClipboardPaste size={18} /> Coller un lien</Btn>
-            <Btn kind="gris" onClick={() => setAjout('main')}><Plus size={18} /> Écrire à la main</Btn>
-          </div>
+          <p className="mt-1 text-balance text-sous text-brume">Ajoute un nom, un lien ou une capture pour partager tes idées avec tes proches.</p>
+          <Btn className="mt-4" onClick={() => setAjout(true)}><Plus size={18} aria-hidden="true" /> {action}</Btn>
         </div>
       )}
+      {aFaire.length > 0 && <Btn kind="teinte" className="mt-3" onClick={() => setAjout(true)}><Plus size={18} aria-hidden="true" /> {action}</Btn>}
       <div className="mt-3 space-y-2">{aFaire.map((x, i) => <CarteLieu key={x.id} lieu={x} index={i} setListe={setListe} recharger={recharger} />)}</div>
-      {liste && aFaire.length > 0 && <Btn kind="teinte" className="mt-3" onClick={() => setAjout('main')}><Plus size={18} /> {genre === 'resto' ? 'Ajouter un resto' : 'Ajouter une sortie'}</Btn>}
       {faits.length > 0 && (
         <div className="mt-5">
           <button type="button" onClick={() => { tap(); setFaitsOuverts((o) => !o) }} aria-expanded={faitsOuverts} className="presse flex min-h-11 w-full items-center gap-2 px-1 text-left">
@@ -192,7 +152,11 @@ function ListeLieux({ genre, ouvrirAjout, fermerAjout }: { genre: GenreLieu; ouv
         </div>
       )}
       <p className="mt-4 text-center text-note text-brume">Toute la maison voit et complète cette liste.</p>
-      {ajout && <GarderEnvieSheet genre={genre} avecLien={ajout === 'lien'} onClose={() => setAjout(null)} onGarde={() => { setAjout(null); void recharger() }} />}
+      {ajout && <GarderEnvieSheet genre={genre} onClose={() => setAjout(false)} onGarde={(u) => {
+        setAjout(false)
+        if (u !== genre) onGarde(u)
+        window.dispatchEvent(new Event('nidoo-envies'))
+      }} />}
     </div>
   )
 }

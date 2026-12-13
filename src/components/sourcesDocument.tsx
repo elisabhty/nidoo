@@ -6,7 +6,7 @@ import { FileText, Images, QrCode, X } from 'lucide-react'
 import { ScanQr } from './scanQr'
 import { tap } from '../lib/haptic'
 
-export function SourcesDocument({ onFichier, onQr, disabled = false, consigneQr }: { onFichier: (f: File) => void; onQr: (texte: string) => void; disabled?: boolean; consigneQr: string }) {
+export function SourcesDocument({ onFichier, onQr, disabled = false, consigneQr, introduction = 'Ou bien' }: { introduction?: string; onFichier: (f: File) => void; onQr: (texte: string) => void; disabled?: boolean; consigneQr: string }) {
   const photo = useRef<HTMLInputElement>(null)
   const pdf = useRef<HTMLInputElement>(null)
   const [scan, setScan] = useState(false)
@@ -22,7 +22,7 @@ export function SourcesDocument({ onFichier, onQr, disabled = false, consigneQr 
   ]
   return (
     <div>
-      <p className="mb-2 text-note font-semibold text-brume">Ou bien</p>
+      {introduction && <p className="mb-2 text-note font-semibold text-brume">{introduction}</p>}
       <div className="grid grid-cols-3 gap-2">
         {tuiles.map(({ k, Icone, label, onClick }) => (
           <button key={k} type="button" disabled={disabled} onClick={() => (tap(), onClick())} aria-pressed={k === 'qr' ? scan : undefined} className={`presse flex min-h-[76px] flex-col items-center justify-center gap-1.5 rounded-2xl px-1 text-note font-bold disabled:opacity-50 ${k === 'qr' && scan ? 'bg-teinte-doux text-teinte-fonce ring-2 ring-teinte' : 'bg-carte text-encre ring-1 ring-trait'}`}>

@@ -122,3 +122,9 @@ export const memeNom = (a: string, b: string) => {
   const x = n(a), y = n(b)
   return x.length >= 4 && x === y
 }
+
+/** Complète le nom de l’occasion, sans afficher de décompte si la date est inconnue. */
+export function delaiEnvie(jours: number | null): string {
+  if (jours === null || !Number.isFinite(jours) || jours < 0) return ''
+  return jours === 0 ? 'aujourd’hui' : jours === 1 ? 'demain' : `dans ${jours} jours`
+}

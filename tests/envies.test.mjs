@@ -28,3 +28,11 @@ test('prix, URL et suggestions de cadeau', async () => {
   assert.equal(cleLienEnvie('https://www.example.com/a?utm_source=x'),cleLienEnvie('https://example.com/a'))
   assert.equal(titreDepuisLienEnvie('https://www.newbalance.fr/fr/pd/530/MR530SG'),'New Balance 530')
 })
+
+test('le décompte des cadeaux complète le nom de fête, même la veille et le jour J', async () => {
+  const { delaiEnvie } = await loadTs('src/lib/envies.ts')
+  assert.equal(delaiEnvie(13), 'dans 13 jours')
+  assert.equal(delaiEnvie(1), 'demain')
+  assert.equal(delaiEnvie(0), 'aujourd’hui')
+  for (const jours of [null, -1, NaN]) assert.equal(delaiEnvie(jours), '')
+})

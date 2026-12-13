@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { Check, ChevronDown, ChevronRight, ExternalLink, Gift, Heart, Link, Pencil, Plus, Trash2, X } from 'lucide-react'
+import { CakeSlice, Check, ChevronDown, ChevronRight, ExternalLink, Gift, Heart, Link, LockKeyhole, Paperclip, Pencil, Plus, Trash2, TreePine, X } from 'lucide-react'
 import { Avatar, Btn, choisir, Sheet } from './ui'
 import { useHome } from '../lib/store'
-import { OCCASIONS, labelOccasion, lienEnvie, cleLienEnvie, titreDepuisLienEnvie, formaterPrixEnvie, occasionPersonnalisee, prochainNoel, type Envie, type Envies, type NouvelleEnvie } from '../lib/envies'
+import { OCCASIONS, labelOccasion, delaiEnvie, lienEnvie, cleLienEnvie, titreDepuisLienEnvie, formaterPrixEnvie, occasionPersonnalisee, prochainNoel, type Envie, type Envies, type NouvelleEnvie } from '../lib/envies'
 import { anniversaireDe } from '../lib/naissance'
 import { blobToDataUrl, compressImage, errorText, joursAvantDate, nextOccurrence } from '../lib/util'
 import { petille } from '../lib/fete'
@@ -11,9 +11,21 @@ import { tap, success } from '../lib/haptic'
 import { photoDuLien } from './importerLien'
 import { useApercu } from './CarteLienFil'
 import { photoDApercu, titreCourt } from '../lib/apercuLien'
+import { SourcesDocument } from './sourcesDocument'
+import { preparerDocument, SOUCIS_DOCUMENT } from '../lib/documentALire'
+import { lienDans } from '../lib/lienImport'
 import { liensMedia } from '../lib/lienMedia'
 
-export function ListesEnvies({ ouvrirAjout, fermerAjout }: { ouvrirAjout: boolean; fermerAjout: () => void }) {
+/** Les trois scènes partagent une image pour passer d’une occasion à l’autre sans chargement. */
+function IllustrationEnvie({ occasion }: { occasion: string }) {
+  const position = occasion === 'noel' ? 'left' : occasion === 'anniversaire' ? 'center' : 'right'
+  return <div aria-hidden="true" className="relative mb-4 aspect-square w-[clamp(124px,23svh,204px)] max-w-[65%]">
+    <span className="absolute inset-x-[12%] bottom-0 h-[6%] rounded-[50%] bg-[#522a69]/15 blur-[5px]" />
+    <img key={position} className="flotte-doux absolute inset-0 h-full w-full select-none object-cover" style={{ objectPosition: position }} src="./art/envies-occasions.webp" alt="" draggable={false} />
+  </div>
+}
+
+export function ListesEnvies() {
   const { state, api, toast } = useHome()
   const fid = state.family.id, me = state.me.id
   const [ownerId, setOwnerId] = useState(me)
@@ -50,12 +62,6 @@ export function ListesEnvies({ ouvrirAjout, fermerAjout }: { ouvrirAjout: boolea
     window.addEventListener('nidoo-envies', ajoute)
     return () => { window.clearInterval(interval); document.removeEventListener('visibilitychange', visible); window.removeEventListener('nidoo-envies', ajoute); req.current++ }
   }, [reload])
-  useEffect(() => {
-    if (!ouvrirAjout) return
-    fermerAjout()
-    if (!editable) setOwnerId(me)
-    setAdding(true)
-  }, [ouvrirAjout, fermerAjout, editable, me])
   const change = async (operation: () => Promise<void>, message?: string, element?: Element | null) => {
     if (busy) return false
     setBusy(true)
@@ -85,33 +91,46 @@ export function ListesEnvies({ ouvrirAjout, fermerAjout }: { ouvrirAjout: boolea
     if (i < 0) return
     if (i === occasions.length) { setCustomTitle(''); setCustom(true) } else setOccasion(occasions[i])
   }
-  const title = owner.id === me ? 'Ma wishlist' : 'La wishlist de ' + owner.display_name
+  const proches = state.members.filter(m => m.id !== me)
+  const perso = owner.id === me
+  const delai = delaiEnvie(days)
+  const Icone = occasion === 'noel' ? TreePine : occasion === 'anniversaire' ? CakeSlice : Gift
+  const teinte = occasion === 'noel' ? '#eaf6f2' : occasion === 'anniversaire' ? '#fff0e8' : '#f1ebff'
   return <div className="mx-4 pb-5">
-    {/* (Elisa, 11 déc. : « fouillis », « les couleurs, j'aime pas ») : plus de rangée de pastilles ni de bandeau coloré.
-        D'abord pour qui, puis le titre de la liste, et l'occasion dans un petit menu à côté */}
-    <div className="no-bar -mx-1 mt-4 flex gap-3 overflow-x-auto px-1 py-1" aria-label="La wishlist de">
-      {[state.me, ...state.members.filter(m => m.id !== me)].map(m => <button key={m.id} onClick={() => selectOwner(m.id)} aria-pressed={owner.id === m.id} className="presse flex w-[62px] shrink-0 flex-col items-center gap-1">
+    {proches.length > 0 && <div className="no-bar -mx-1 mt-4 flex gap-3 overflow-x-auto px-1 py-1" role="group" aria-label="Choisir la liste d’un proche">
+      {[state.me, ...proches].map(m => <button key={m.id} type="button" onClick={() => selectOwner(m.id)} aria-pressed={owner.id === m.id} className="presse flex w-[62px] shrink-0 flex-col items-center gap-1">
         <span className={`rounded-full p-0.5 transition-shadow duration-200 ${owner.id === m.id ? 'ring-2 ring-teinte' : 'ring-1 ring-transparent'}`}><Avatar m={m} size={44}/></span>
         <span className={`max-w-full truncate text-note ${owner.id === m.id ? 'font-bold text-teinte-fonce' : 'text-brume'}`}>{m.id === me ? 'Moi' : m.display_name}</span>
       </button>)}
-    </div>
-    <div className="mb-2.5 mt-4 flex items-end justify-between gap-3 px-1">
-      <div className="min-w-0">
-        <h3 className="truncate font-rond text-titre2">{title}</h3>
-        <p className="mt-0.5 text-note tabular-nums text-brume">{data ? (wishes.length ? wishes.length + (wishes.length > 1 ? ' idées' : ' idée') : 'Aucune idée') : '\u00a0'}{date && days !== null && days >= 0 ? ` · ${days === 0 ? 'c’est aujourd’hui !' : days === 1 ? 'demain' : 'dans ' + days + ' jours'}` : ''}</p>
-      </div>
-      <button type="button" onClick={() => void choisirOccasion()} aria-label={`Occasion : ${labelOccasion(occasion)}. Changer`} className="presse flex min-h-10 max-w-[48%] shrink-0 items-center gap-1 rounded-full bg-teinte-doux pl-3.5 pr-2.5 text-note font-bold text-teinte-fonce">
-        <span className="truncate">{labelOccasion(occasion)}</span><ChevronDown size={16} strokeWidth={2.6} className="shrink-0" aria-hidden="true"/>
+    </div>}
+    <div className="my-3 flex items-center justify-between gap-2">
+      <button type="button" onClick={() => void choisirOccasion()} aria-label={`Changer d’occasion, ${labelOccasion(occasion)} ${delai}`.trim()} className="presse flex min-h-11 min-w-0 items-center gap-2 rounded-2xl px-1 text-left">
+        <Icone size={21} className="shrink-0 text-teinte" aria-hidden="true"/>
+        <span className="min-w-0">
+          <span className="font-rond text-titre2 wrap-anywhere">{labelOccasion(occasion)}</span>
+          {delai && <span className="ml-1.5 inline-block text-sous font-medium whitespace-nowrap text-brume">{delai}</span>}
+        </span>
+        <ChevronDown size={18} strokeWidth={2.5} className="shrink-0 text-teinte" aria-hidden="true"/>
       </button>
+      {wishes.length > 0 && editable && <button type="button" onClick={() => setAdding(true)} className="presse flex min-h-11 shrink-0 items-center gap-1 rounded-full bg-teinte-doux px-3 text-note font-bold text-teinte-fonce">
+        <Plus size={17} aria-hidden="true"/> Ajouter
+      </button>}
     </div>
     {error && <div className="groupe p-4 text-sous text-brume" role="alert">Impossible de charger la wishlist.<button className="ml-2 font-bold text-teinte" onClick={() => void reload()}>Réessayer</button></div>}
     {!data && !error && <div role="status" aria-label="Chargement de la wishlist" className="space-y-2">{[0,1].map(n=><div key={n} className="groupe flex items-center gap-3 p-4 shadow-carte" aria-hidden="true"><div className="h-[66px] w-[66px] shrink-0 animate-pulse rounded-2xl bg-teinte-doux motion-reduce:animate-none"/><div className="flex-1 space-y-3"><div className="h-4 w-3/4 animate-pulse rounded-full bg-teinte-doux motion-reduce:animate-none"/><div className="h-3 w-1/3 animate-pulse rounded-full bg-doux motion-reduce:animate-none"/></div></div>)}</div>}
-    {data && wishes.length === 0 && <div className="groupe flex flex-col items-center px-6 py-6 text-center shadow-carte">
-      <span className="grid h-14 w-14 place-items-center rounded-full bg-teinte-doux text-teinte-fonce" aria-hidden="true"><Gift size={26} strokeWidth={2}/></span>
-      <h4 className="mt-3 font-rond text-titre3">Rien dans la wishlist pour l’instant</h4>
-      <p className="mt-1 text-sous text-brume">{editable ? 'Une petite idée suffit pour commencer.' : 'Les prochaines idées apparaîtront ici.'}</p>
-      {editable && <Btn className="mt-4" onClick={() => setAdding(true)}><Plus size={18}/> Commencer ma wishlist</Btn>}
+    {data && wishes.length === 0 && <div className="groupe flex flex-col items-center px-5 py-6 text-center shadow-carte" style={{ backgroundImage: `radial-gradient(ellipse 75% 55% at 50% 20%, ${teinte}, transparent)` }}>
+      <IllustrationEnvie occasion={occasion}/>
+      <h2 className="text-balance font-rond text-titre2 wrap-anywhere">
+        {perso ? 'Qu’est-ce qui te ferait plaisir ?' : editable ? `Qu’est-ce qui ferait plaisir à ${owner.display_name} ?` : `${owner.display_name} n’a pas encore ajouté d’envie`}
+      </h2>
+      <p className="mt-2 max-w-[34ch] text-balance text-sous text-brume">
+        {perso ? 'Partage tes envies avec tes proches et laisse-leur le plaisir de te surprendre.' : editable ? 'Partage quelques idées de cadeaux avec tes proches.' : 'Ses idées de cadeaux apparaîtront ici.'}
+      </p>
+      {editable && <Btn className="mt-5 max-w-sm" onClick={() => setAdding(true)}><Plus className="shrink-0" size={18} aria-hidden="true"/>{perso ? 'Ajouter ma première envie' : 'Ajouter une envie'}</Btn>}
     </div>}
+    {wishes.length > 0 && <p className="mb-2 px-1 text-note font-medium text-brume">
+      {wishes.length} {wishes.length > 1 ? 'envies' : 'envie'}{!perso && <span className="wrap-anywhere"> pour {owner.display_name}</span>}
+    </p>}
     <div key={owner.id + occasion} className="space-y-2">
       {wishes.map((w, index) => {
         const reservation = owner.id !== me ? data?.reservations.find(r => r.wish_id === w.id) : undefined
@@ -137,8 +156,9 @@ export function ListesEnvies({ ouvrirAjout, fermerAjout }: { ouvrirAjout: boolea
         </article>
       })}
     </div>
-    {editable && wishes.length > 0 && <Btn kind="teinte" className="mt-3" onClick={() => setAdding(true)}><Plus size={18}/> Ajouter à ma wishlist</Btn>}
-    <p className="mt-4 flex items-center justify-center gap-1.5 text-center text-note text-brume"><Gift size={15} className="shrink-0"/> Les réservations restent secrètes pour le destinataire.</p>
+    {data && <p className="mt-4 flex items-center justify-center gap-1.5 text-center text-note text-brume">
+      <LockKeyhole size={15} className="shrink-0" aria-hidden="true"/> {perso ? 'Tu ne vois pas qui réserve tes cadeaux.' : 'Les réservations restent secrètes pour le destinataire.'}
+    </p>}
     {custom && <Sheet title="Nouvelle occasion" onClose={() => setCustom(false)}>
       <form className="space-y-4 px-4 pb-5" onSubmit={e => { e.preventDefault(); const id = occasionPersonnalisee(customTitle); if (!customTitle.trim()) return; setExtra(v => [...new Set([...v,id])]); setOccasion(id); setCustom(false); if (editable) setAdding(true) }}>
         <label className="block text-sous font-semibold">Nom de l’occasion<input className="champ mt-1" placeholder="Ex. Fête des Mères" value={customTitle} maxLength={40} onChange={e => setCustomTitle(e.target.value)} required/></label>
@@ -153,7 +173,7 @@ export function ListesEnvies({ ouvrirAjout, fermerAjout }: { ouvrirAjout: boolea
       }, editing ? 'Modifié' : undefined)
       if (ok) {
         setOccasion(wish.occasion); setAdding(false); setEditing(null)
-        if (addedId) toast('Ajouté à ta wishlist ' + labelOccasion(wish.occasion))
+        if (addedId) toast(perso ? 'Envie ajoutée' : 'Envie ajoutée pour ' + owner.display_name)
       }
     }}/>}
     {deleting && <Sheet title="Retirer de la wishlist ?" onClose={() => setDeleting(null)}>
@@ -212,11 +232,7 @@ const sansSite = (t: string) => t.replace(/\s+[-–—|·:]\s+[^-–—|·:]{2,3
 /** Ce qu'on sait déjà d'un cadeau (lu depuis un lien, une capture, un texte), pour préremplir la feuille. */
 export type BrouillonCadeau = { link?: string; title?: string; price?: string; photo?: string | null }
 
-/**
- * La seule feuille pour ajouter un cadeau à ma wishlist (Elisa, 12 déc. : « fusionne les redondances ») : la feuille
- * « Ajouter une envie » (le + de la Wishlist, la barre « Ranger », un lien gardé depuis le Fil) lui passe la main dès
- * qu'il s'agit d'un cadeau, avec ce qu'elle a déjà lu.
- */
+/** Un cadeau reconnu depuis le fil, les restos ou les sorties reprend le même formulaire. */
 export function AjouterCadeauSheet({ brouillon, onClose, onAjoute }: { brouillon?: BrouillonCadeau; onClose: () => void; onAjoute: (titre: string) => void }) {
   const { state, api, toast } = useHome()
   const fid = state.family.id
@@ -285,6 +301,41 @@ function EnvieSheet({ initial, brouillon, ownerId, occasion, autresOccasions, wi
   const input = useRef<HTMLInputElement>(null)
   const urlInput = useRef<HTMLInputElement>(null)
   const titleInput = useRef<HTMLInputElement>(null)
+  const [sources, setSources] = useState(false)
+  const [importation, setImportation] = useState(false)
+  const [statutImport, setStatutImport] = useState('')
+  const [texteImport, setTexteImport] = useState('')
+  // Une pièce jointe à analyser est un choix explicite. Une simple photo du cadeau reste une photo.
+  const importer = async (source: File | string) => {
+    if (busy || importation || loadingPhoto) return
+    setImportation(true)
+    setStatutImport('Lecture en cours…')
+    const photoAuDepart = choixPhoto.current
+    try {
+      const fichier = typeof source !== 'string' ? await preparerDocument(source) : null
+      const texte = typeof source === 'string' ? source : fichier?.qr ?? ''
+      const lien = lienEnvie(lienDans(texte) ?? texte)
+      if (lien) {
+        setLink(lien)
+        setStatutImport('')
+        setSources(false)
+        return
+      }
+      const lu = await api.lireEnvieDocument(fichier?.doc ?? { texte })
+      const prix = formaterPrixEnvie(lu.prix ?? '')
+      setTexteImport('')
+      if (lu.titre) setTitle(nom => nom.trim() ? nom : lu.titre.slice(0, 100))
+      if (prix) setPrice(p => p.trim() ? p : prix)
+      if (fichier?.apercu && choixPhoto.current === photoAuDepart) {
+        const image = fichier.apercu
+        setPhoto(ph => ph ?? image)
+      }
+      setStatutImport(lu.titre || prix ? 'Vérifie les informations du cadeau.' : 'Complète le nom du cadeau à la main.')
+      setSources(false)
+    } catch (e) {
+      setStatutImport(SOUCIS_DOCUMENT[e instanceof Error ? e.message : ''] ?? 'Lecture impossible. Tu peux saisir ton idée à la main.')
+    } finally { setImportation(false) }
+  }
   const photoFile = async (file?: File) => {
     if (!file) return
     choixPhoto.current++
@@ -364,9 +415,9 @@ function EnvieSheet({ initial, brouillon, ownerId, occasion, autresOccasions, wi
   const duplicate = !!url && wishes.some(w => w.id !== initial?.id && w.owner_id === ownerId && w.occasion === destination && cleLienEnvie(w.link) === cleLienEnvie(url))
   const field = 'mt-1 min-h-12 w-full rounded-2xl border border-trait bg-carte px-3 py-2.5 text-corps outline-hidden focus:border-teinte focus:ring-2 focus:ring-teinte/20'
   const formId = 'nouvelle-envie-form'
-  return <Sheet title={initial ? 'Modifier' : 'Ajouter à ma wishlist'} onClose={onClose} cacherBasAuClavier footer={<Btn disabled={busy || loadingPhoto || lecture || !title.trim()} type="submit" form={formId}>{busy ? 'Enregistrement…' : initial ? 'Enregistrer' : `Ajouter à ${labelOccasion(destination)}`}</Btn>}>
+  return <Sheet title={initial ? 'Modifier' : 'Ajouter une envie'} onClose={onClose} cacherBasAuClavier footer={<Btn disabled={busy || loadingPhoto || importation || lecture || !title.trim()} type="submit" form={formId}>{busy ? 'Enregistrement…' : initial ? 'Enregistrer' : 'Ajouter l’envie'}</Btn>}>
     <form id={formId} noValidate className="space-y-3 px-4 pb-4" onSubmit={e => {
-      e.preventDefault(); if (busy || loadingPhoto || lecture) return
+      e.preventDefault(); if (busy || loadingPhoto || importation || lecture) return
       if (!title.trim()) { setError('Ajoute un nom pour ce cadeau.'); titleInput.current?.focus(); return }
       if (link.trim() && !url) { setLienTouche(true); urlInput.current?.focus(); return }
       const montant = price === initial?.price ? price : formaterPrixEnvie(price)
@@ -381,8 +432,12 @@ function EnvieSheet({ initial, brouillon, ownerId, occasion, autresOccasions, wi
         <label htmlFor="envie-lien" className="block text-sous font-semibold">Lien du cadeau <span className="font-normal text-brume">(facultatif)</span></label>
         <div className="mt-1 flex min-h-12 items-center gap-2 rounded-2xl border border-trait bg-carte px-3 focus-within:border-teinte focus-within:ring-2 focus-within:ring-teinte/20">
           <Link size={18} className="shrink-0 text-brume"/>
-          <input id="envie-lien" ref={urlInput} inputMode="url" autoCapitalize="none" autoCorrect="off" value={link} onChange={e => {setLink(e.target.value); setLienTouche(false); setError('')}} onBlur={() => {setLienTouche(true); if (url) setLink(url)}} maxLength={2000} placeholder="https://…" className="min-w-0 flex-1 bg-transparent py-3 text-corps outline-hidden"/>
-          {link ? <button type="button" aria-label="Effacer le lien" className="presse grid h-10 w-10 shrink-0 place-items-center text-brume" onClick={() => {setLink(''); setLienTouche(false); urlInput.current?.focus()}}><X size={19}/></button> : <button type="button" className="presse min-h-9 rounded-xl bg-teinte-doux px-2.5 text-note font-bold text-teinte-fonce" onClick={async () => {try {const t=await navigator.clipboard?.readText(); if(t) setLink(t.trim().slice(0,2000)); else urlInput.current?.focus()} catch {urlInput.current?.focus()}}}>Coller</button>}
+          <input id="envie-lien" ref={urlInput} disabled={importation} inputMode="url" autoCapitalize="none" autoCorrect="off" value={link} onPaste={e => {
+            const texte = e.clipboardData.getData('text').trim()
+            const lien = lienDans(texte)
+            if (lien) { e.preventDefault(); setLink(lien.slice(0, 2000)) }
+          }} onChange={e => {setLink(e.target.value); setLienTouche(false); setError('')}} onBlur={() => {setLienTouche(true); if (url) setLink(url)}} maxLength={2000} placeholder="https://…" className="min-w-0 flex-1 bg-transparent py-3 text-corps outline-hidden"/>
+          {link ? <button type="button" aria-label="Effacer le lien" className="presse grid h-10 w-10 shrink-0 place-items-center text-brume" onClick={() => {setLink(''); setLienTouche(false); urlInput.current?.focus()}}><X size={19}/></button> : <button type="button" disabled={importation} className="presse min-h-9 rounded-xl bg-teinte-doux px-2.5 text-note font-bold text-teinte-fonce" onClick={async () => {try {const t=await navigator.clipboard?.readText(); if(t) setLink((lienDans(t) ?? t.trim()).slice(0,2000)); else urlInput.current?.focus()} catch {urlInput.current?.focus()}}}>Coller</button>}
         </div>
         {/* l'aperçu du lien (Elisa, 9 déc.) : l'image et le titre de la page ; on touche pour l'ouvrir */}
         {/* l'aperçu du lien porte aussi la photo du cadeau (Elisa, 12 déc. : « pas besoin de mettre 2 fois la photo ») :
@@ -414,6 +469,21 @@ function EnvieSheet({ initial, brouillon, ownerId, occasion, autresOccasions, wi
         {lienTouche && link.trim() && !url && <p role="alert" className="mt-1 text-note text-[#B04B73]">Ce lien ne semble pas valide.</p>}
         {duplicate && <p role="status" className="rounded-xl bg-peche-doux px-3 py-2 text-note text-peche-fonce">Ce lien figure déjà dans cette liste.</p>}
       </div>
+      {!initial && !link.trim() && <div>
+        <button type="button" aria-expanded={sources} onClick={() => setSources(!sources)} className="presse flex min-h-11 w-full items-center gap-2 rounded-xl bg-teinte-doux px-3 py-2 text-left text-note font-bold text-teinte-fonce">
+          <Paperclip className="shrink-0" size={17} aria-hidden="true"/>
+          Importer une photo, un texte ou un fichier
+          <ChevronDown size={16} aria-hidden="true" className={`ml-auto shrink-0 transition-transform motion-reduce:transition-none ${sources ? 'rotate-180' : ''}`}/>
+        </button>
+        {sources && <div className="mt-2 space-y-3">
+          <SourcesDocument introduction="" disabled={importation || loadingPhoto || busy} onFichier={f => void importer(f)} onQr={t => void importer(t)} consigneQr="Vise le QR code du cadeau." />
+          <div className="flex items-center gap-2">
+            <input aria-label="Texte à lire" className="champ min-w-0 flex-1" placeholder="Colle un texte…" maxLength={5000} value={texteImport} onChange={e => setTexteImport(e.target.value)} />
+            <button type="button" className="presse min-h-11 rounded-xl bg-teinte-doux px-3 text-note font-bold text-teinte-fonce disabled:opacity-50" onClick={() => void importer(texteImport.trim())} disabled={!texteImport.trim() || importation || loadingPhoto || busy}>Lire</button>
+          </div>
+        </div>}
+        {statutImport && <p role="status" className="mt-1 text-note text-brume">{statutImport}</p>}
+      </div>}
       <label className="block text-sous font-semibold">Nom du cadeau<input key={remplis.includes('le nom') ? `n${rempli}` : 'n'} ref={titleInput} required value={title} onChange={e=>{setTitle(e.target.value);setError('')}} maxLength={100} placeholder="Ex. Un atelier de céramique" className={`${field} ${remplis.includes('le nom') ? 'champ-rempli' : ''}`}/></label>
       {suggestion && suggestion.toLowerCase() !== title.trim().toLowerCase() && <div className="flex items-center justify-between gap-2 rounded-xl bg-teinte-doux px-3 py-2 text-note text-teinte-fonce"><span className="min-w-0 wrap-break-word">Suggestion : {suggestion}</span><button type="button" className="presse shrink-0 rounded-lg bg-carte px-2 py-1.5 font-bold" onClick={()=>setTitle(suggestion)}>Utiliser</button></div>}
       <label className="block text-sous font-semibold">Prix indicatif <span className="font-normal text-brume">(facultatif)</span><input key={remplis.includes('le prix') ? `p${rempli}` : 'p'} inputMode="decimal" value={price} onChange={e=>{setPrice(e.target.value);setError('')}} onBlur={()=>{const val=formaterPrixEnvie(price);if(val!==null)setPrice(val)}} maxLength={40} placeholder="Ex. 35,00 €" className={`${field} ${remplis.includes('le prix') ? 'champ-rempli' : ''}`}/></label>
