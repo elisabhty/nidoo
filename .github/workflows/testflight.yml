@@ -1,0 +1,76 @@
+name: TestFlight
+
+# Envoie NIDOO (l'appli et ses widgets) sur TestFlight depuis un Mac de GitHub, sans ouvrir Xcode ni passer par
+# son propre Mac (Elisa, 13 déc.). Onglet « Actions » > « TestFlight » > « Run workflow ».
+#
+# Il fait exactement ce que fait `npm run testflight` (scripts/testflight.sh) et signe avec la clé d'API
+# App Store Connect, rangée une fois pour toutes dans les secrets du dépôt
+# (Settings > Secrets and variables > Actions > New repository secret) :
+#   ASC_KEY_ID     l'identifiant de la clé (les 10 caractères de AuthKey_XXXXXXXXXX.p8)
+#   ASC_ISSUER_ID  l'« Issuer ID » affiché en haut de App Store Connect > Intégrations > App Store Connect API
+#   ASC_KEY_P8     tout le contenu du fichier AuthKey_XXXXXXXXXX.p8 (de -----BEGIN PRIVATE KEY----- à la fin)
+# La clé doit avoir l'accès « Admin » : Xcode crée lui-même le certificat et les profils de signature.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: testflight
+  cancel-in-progress: false
+
+jobs:
+  envoi:
+    name: Construire et envoyer sur TestFlight
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: xcodebuild -version
+      - name: Les secrets sont là
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          manque=""
+          [ -n "$ASC_KEY_ID" ] || manque="$manque ASC_KEY_ID"
+          [ -n "$ASC_ISSUER_ID" ] || manque="$manque ASC_ISSUER_ID"
+          [ -n "$ASC_KEY_P8" ] || manque="$manque ASC_KEY_P8"
+          if [ -n "$manque" ]; then
+            echo "::error::Il manque dans les secrets du dépôt :$manque (voir l'en-tête de .github/workflows/testflight.yml)"
+            exit 1
+          fi
+      - name: La clé d'API, le temps de l'envoi
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/cles"
+          chmod 700 "$RUNNER_TEMP/cles"
+          printf '%s\n' "$ASC_KEY_P8" > "$RUNNER_TEMP/cles/AuthKey_${ASC_KEY_ID}.p8"
+          chmod 600 "$RUNNER_TEMP/cles/AuthKey_${ASC_KEY_ID}.p8"
+      - name: Construire, signer, envoyer
+        env:
+          NIDOO_A_JOUR: '1'
+          ASC_KEY: ${{ runner.temp }}/cles/AuthKey_${{ secrets.ASC_KEY_ID }}.p8
+          ASC_ISSUER: ${{ secrets.ASC_ISSUER_ID }}
+        run: bash scripts/testflight.sh
+      - name: Effacer la clé
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/cles" "$HOME/.appstoreconnect"
+      - name: Les journaux, en cas d'échec
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: journaux-testflight
+          path: |
+            ios/build/archive.log
+            ios/build/envoi.log
+          if-no-files-found: ignore
