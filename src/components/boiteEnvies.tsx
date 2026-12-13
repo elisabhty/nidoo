@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { CalendarPlus, Check, ChevronDown, Dices, Gift, Heart, Link, MapPin, MoreHorizontal, Navigation, Pencil, Play, Plus, Sparkles, StickyNote, Ticket, Trash2, UsersRound, UtensilsCrossed, X, type LucideIcon } from 'lucide-react'
-import { Art, AuDessus, Avatar, Btn, Segments, Sheet } from './ui'
+import { CalendarPlus, Check, ChevronDown, Dices, Gift, Heart, Link, MapPin, MoreHorizontal, Navigation, Play, Plus, Sparkles, StickyNote, Ticket, Trash2, UsersRound, UtensilsCrossed, X, type LucideIcon } from 'lucide-react'
+import { Art, AuDessus, Avatar, Btn, Sheet } from './ui'
 import { AjouterCadeauSheet, ListesEnvies } from './Envies'
-import { CarteEnvieVide, IllustrationEnvie } from './CarteEnvieVide'
+import { CarteEnvieVide } from './CarteEnvieVide'
+import { BasculeEnvie, ChoixEnvie, DetailsEnvie, RetirerEnvie, ValiderEnvie } from './champsEnvie'
 import { lienDans, type DocumentALire } from '../lib/lienImport'
 import { preparerDocument, SOUCIS_DOCUMENT } from '../lib/documentALire'
 import { SourcesDocument } from './sourcesDocument'
@@ -67,7 +68,9 @@ export function BoiteEnvies() {
       return 'cadeau'
     }
   })
-  const choisirUnivers = (u: Univers) => {
+  const [occasionAjoutee, setOccasionAjoutee] = useState<string>()
+  const choisirUnivers = (u: Univers, occasion?: string) => {
+    setOccasionAjoutee(occasion)
     tap()
     setUnivers(u)
     try {
@@ -81,7 +84,7 @@ export function BoiteEnvies() {
       <div className="mx-4 mb-1 mt-1">
         <OngletsUnivers value={univers} onChange={choisirUnivers} />
       </div>
-      {univers === 'cadeau' ? <ListesEnvies /> : <ListeLieux key={univers} genre={univers} onGarde={choisirUnivers} />}
+      {univers === 'cadeau' ? <ListesEnvies occasionInitiale={occasionAjoutee} /> : <ListeLieux key={univers} genre={univers} onGarde={choisirUnivers} />}
     </div>
   )
 }
@@ -113,7 +116,7 @@ export function useEnviesLieux() {
   return { liste, setListe, erreur, recharger }
 }
 
-function ListeLieux({ genre, onGarde }: { genre: GenreLieu; onGarde: (u: Univers) => void }) {
+function ListeLieux({ genre, onGarde }: { genre: GenreLieu; onGarde: (u: Univers, occasion?: string) => void }) {
   const { liste, setListe, erreur, recharger } = useEnviesLieux()
   const [ajout, setAjout] = useState(false)
   const [faitsOuverts, setFaitsOuverts] = useState(false)
@@ -159,9 +162,9 @@ function ListeLieux({ genre, onGarde }: { genre: GenreLieu; onGarde: (u: Univers
       {liste && !erreur && <p className="mt-4 flex items-center justify-center gap-1.5 text-center text-note text-brume">
         <UsersRound size={15} className="shrink-0" aria-hidden="true" /> Toute la maison voit et complète cette liste.
       </p>}
-      {ajout && <GarderEnvieSheet genre={genre} onClose={() => setAjout(false)} onGarde={(u) => {
+      {ajout && <GarderEnvieSheet genre={genre} onClose={() => setAjout(false)} onGarde={(u, _, occasion) => {
         setAjout(false)
-        if (u !== genre) onGarde(u)
+        if (u !== genre) onGarde(u, occasion)
         window.dispatchEvent(new Event('nidoo-envies'))
       }} />}
     </div>
@@ -367,29 +370,71 @@ function VerdictSheet({ lieu, onClose, onFini }: { lieu: EnvieLieu; onClose: () 
       setBusy(false)
     }
   }
+  const formId = useId()
   return (
-    <Sheet title="Alors, c’était comment ?" onClose={onClose}>
-      <div className="space-y-4 px-4 pb-5">
-        <p className="text-sous font-semibold">{lieu.titre}</p>
-        <div ref={zone} className="grid grid-cols-3 gap-2" role="radiogroup" aria-label="Notre verdict">
-          {VERDICTS.map((v) => (
-            <button key={v.cle} type="button" role="radio" aria-checked={choix === v.cle} onClick={() => { select(); setChoix(v.cle) }} className={`presse flex flex-col items-center gap-1 rounded-2xl py-3 text-note font-bold ${choix === v.cle ? 'ring-2 ring-teinte' : 'ring-1 ring-black/5'}`} style={{ background: v.fond, color: v.encre }}>
-              <span className={`text-[28px] leading-none ${choix === v.cle ? 'anim-pop' : ''}`} aria-hidden="true">{v.emoji}</span>
-              {v.label}
-            </button>
-          ))}
+    <AuDessus>
+      <Sheet title="Alors, c’était comment ?" onClose={onClose} footer={
+        <>
+          <ValiderEnvie form={formId} disabled={busy || !choix}>{busy ? 'Enregistrement…' : 'Garder notre verdict'}</ValiderEnvie>
+          <button type="button" disabled={busy} onClick={() => void enregistrer(false, null)} className="presse mx-auto flex min-h-11 items-center px-3 text-sous font-semibold text-brume">Enregistrer sans avis</button>
+        </>
+      }>
+        <form id={formId} className="-mb-5 space-y-4 pt-1 [@media(max-height:680px)]:space-y-2.5"
+          onSubmit={(e) => { e.preventDefault(); if (choix) void enregistrer(true, zone.current) }}>
+          <div ref={zone}>
+            <p className="mb-2 text-sous font-bold wrap-anywhere">{lieu.titre}</p>
+            <ChoixEnvie titre="Notre verdict" valeur={choix} choisir={setChoix} disabled={busy}
+              options={VERDICTS.map((v) => ({ key: v.cle, emoji: v.emoji, label: v.label }))} />
+          </div>
+          <DetailsEnvie disabled={busy}>
+            <label className="flex items-center gap-2.5 text-brume focus-within:text-teinte">
+              <StickyNote size={18} className="shrink-0" aria-hidden="true" />
+              <input className="min-h-12 min-w-0 flex-1 bg-transparent text-corps text-encre outline-hidden placeholder:text-pale"
+                aria-label="À retenir pour la prochaine fois" value={avis} maxLength={200} placeholder="Ajouter un commentaire" onChange={(e) => setAvis(e.target.value)} />
+            </label>
+            <BasculeEnvie active={partager} onChange={setPartager}>
+              <UsersRound size={18} className="shrink-0 text-brume" aria-hidden="true" /> Partager dans le Fil
+            </BasculeEnvie>
+          </DetailsEnvie>
+        </form>
+      </Sheet>
+    </AuDessus>
+  )
+}
+
+const categoriesLieux = (['resto', 'lieu'] as const).map((key) => ({ key, label: UNIVERS[key].court, scene: key }))
+const categoriesEnvies = [{ key: 'cadeau', label: UNIVERS.cadeau.court, scene: 'cadeau' }, ...categoriesLieux] as const
+
+function ChampsLieu({ genre, titre, adresse, note, onTitre, onAdresse, onNote, busy, image, surCarte }: {
+  genre: GenreLieu; titre: string; adresse: string; note: string
+  onTitre: (v: string) => void; onAdresse: (v: string) => void; onNote: (v: string) => void
+  busy: boolean; image?: string | null; surCarte?: boolean
+}) {
+  const nom = useId()
+  return (
+    <>
+      <div>
+        <label htmlFor={nom} className="block text-sous font-bold">{genre === 'resto' ? 'Nom du resto' : 'Nom de la sortie'}</label>
+        <div className="mt-1.5 flex items-center gap-2">
+          {image && <img src={image} alt="" className="anim-pop size-12 shrink-0 rounded-[14px] object-cover" />}
+          <input id={nom} className="champ min-w-0 flex-1" value={titre} maxLength={80} readOnly={busy}
+            placeholder={genre === 'resto' ? 'Ex. Chez Lulu' : 'Ex. Musée d’Orsay'} onChange={(e) => onTitre(e.target.value)} required />
         </div>
-        <label className="block text-sous font-semibold">À retenir pour la prochaine fois <span className="font-normal text-brume">(facultatif)</span>
-          <input className="champ mt-1" value={avis} maxLength={200} placeholder={lieu.genre === 'resto' ? 'Ex. le tiramisu, et réserver avant' : 'Ex. y aller tôt, parking derrière'} onChange={(e) => setAvis(e.target.value)} />
-        </label>
-        <button type="button" role="switch" aria-checked={partager} onClick={() => { tap(); setPartager((p) => !p) }} className="presse flex min-h-12 w-full items-center gap-2 rounded-2xl bg-doux px-3 text-left text-sous font-semibold">
-          <span className="flex-1">Raconter dans le Fil</span>
-          <span className={`flex h-6 w-10 items-center rounded-full p-0.5 ${partager ? 'justify-end bg-teinte' : 'justify-start bg-remplissage'}`} aria-hidden="true"><span className="h-5 w-5 rounded-full bg-white shadow-xs" /></span>
-        </button>
-        <Btn disabled={busy || !choix} onClick={() => void enregistrer(true, zone.current)}>{choix ? 'Garder notre verdict' : 'Choisis un verdict'}</Btn>
-        <button type="button" disabled={busy} onClick={() => void enregistrer(false, null)} className="presse mx-auto flex min-h-11 items-center px-3 text-sous font-semibold text-brume">Juste {lieu.genre === 'resto' ? 'testé' : 'fait'}, sans avis</button>
       </div>
-    </Sheet>
+      <DetailsEnvie disabled={busy}>
+        <label className="flex items-center gap-2.5 text-brume focus-within:text-teinte">
+          <MapPin size={18} className="shrink-0" aria-hidden="true" />
+          <input className="min-h-12 min-w-0 flex-1 bg-transparent text-corps text-encre outline-hidden placeholder:text-pale" aria-label="Adresse ou ville"
+            value={adresse} maxLength={160} placeholder="Adresse ou ville" onChange={(e) => onAdresse(e.target.value)} />
+        </label>
+        {surCarte && <p className="anim-entre pb-2 pl-7 text-note font-semibold text-vert-fonce">Retrouvé sur la carte</p>}
+        <label className="flex items-center gap-2.5 border-t border-trait text-brume focus-within:text-teinte">
+          <StickyNote size={18} className="shrink-0" aria-hidden="true" />
+          <input className="min-h-12 min-w-0 flex-1 bg-transparent text-corps text-encre outline-hidden placeholder:text-pale" aria-label="Note"
+            value={note} maxLength={200} placeholder="Ajouter une note" onChange={(e) => onNote(e.target.value)} />
+        </label>
+      </DetailsEnvie>
+    </>
   )
 }
 
@@ -421,24 +466,30 @@ function ModifierLieuSheet({ lieu, onClose, onFini }: { lieu: EnvieLieu; onClose
     const point = t !== lieu.titre || a !== lieu.adresse || genre !== lieu.genre ? await situerEnvie(t, a, genre, 4000) : undefined
     await api.modifierEnvieLieu(state.family.id, lieu.id, { titre: t, adresse: a, note: note.trim().slice(0, 200), genre, ...(point !== undefined ? { lat: point?.lat ?? null, lon: point?.lon ?? null } : {}) })
   }
-  return createPortal(
-    retirer ? (
-      <Sheet title="Retirer de vos envies ?" onClose={onClose}>
-        <div className="space-y-3 px-4 pb-5"><p className="text-sous text-brume">{lieu.titre}</p><Btn disabled={busy} onClick={() => void faire(() => api.retirerEnvieLieu(state.family.id, lieu.id), 'Retiré')}><Trash2 size={18} /> Retirer</Btn><Btn kind="gris" onClick={() => setRetirer(false)}>Annuler</Btn></div>
-      </Sheet>
-    ) : (
-      <Sheet title="Modifier" onClose={onClose}>
-        <form className="space-y-4 px-4 pb-5" onSubmit={(e) => { e.preventDefault(); if (titre.trim()) void faire(enregistrer, 'Modifié') }}>
-          <Segments value={genre} onChange={setGenre} options={[{ key: 'resto' as const, label: 'Resto' }, { key: 'lieu' as const, label: 'Sortie' }]} />
-          <label className="block text-sous font-semibold">Nom<input className="champ mt-1" value={titre} maxLength={80} onChange={(e) => setTitre(e.target.value)} required /></label>
-          <label className="block text-sous font-semibold">Adresse ou ville<input className="champ mt-1" value={adresse} maxLength={160} placeholder="Ex. 12 rue des Lilas, Lyon" onChange={(e) => setAdresse(e.target.value)} /></label>
-          <label className="block text-sous font-semibold">Un mot<input className="champ mt-1" value={note} maxLength={200} placeholder="Ex. réserver le week-end" onChange={(e) => setNote(e.target.value)} /></label>
-          <Btn type="submit" disabled={busy || !titre.trim()}><Pencil size={17} /> Enregistrer</Btn>
-          <button type="button" onClick={() => setRetirer(true)} className="presse mx-auto flex min-h-11 items-center gap-1.5 px-3 text-sous font-semibold text-peche-fonce"><Trash2 size={16} /> Retirer de la liste</button>
-        </form>
-      </Sheet>
-    ),
-    document.body,
+  const formId = useId()
+  return (
+    <AuDessus>
+      {retirer ? (
+        <Sheet title="Retirer de vos envies ?" onClose={() => setRetirer(false)}>
+          <div className="space-y-3">
+            <p className="text-center text-sous text-brume wrap-anywhere">{lieu.titre}</p>
+            <Btn disabled={busy} onClick={() => void faire(() => api.retirerEnvieLieu(state.family.id, lieu.id), 'Retiré')}><Trash2 size={18} /> Retirer</Btn>
+            <Btn kind="gris" onClick={() => setRetirer(false)}>Annuler</Btn>
+          </div>
+        </Sheet>
+      ) : (
+        <Sheet title={genre === 'resto' ? 'Modifier le resto' : 'Modifier la sortie'} onClose={onClose}
+          footer={<ValiderEnvie form={formId} disabled={busy || !titre.trim()}>{busy ? 'Enregistrement…' : 'Enregistrer'}</ValiderEnvie>}>
+          <form id={formId} className="-mb-5 space-y-4 pt-1 [@media(max-height:680px)]:space-y-2.5"
+            onSubmit={(e) => { e.preventDefault(); if (titre.trim()) void faire(enregistrer, 'Modifié') }}>
+            <ChoixEnvie titre="Catégorie" options={categoriesLieux} valeur={genre} choisir={setGenre} disabled={busy} />
+            <ChampsLieu genre={genre} titre={titre} adresse={adresse} note={note} onTitre={setTitre}
+              onAdresse={setAdresse} onNote={setNote} busy={busy} image={lieu.photo} />
+            <RetirerEnvie disabled={busy} onClick={() => setRetirer(true)} />
+          </form>
+        </Sheet>
+      )}
+    </AuDessus>
   )
 }
 
@@ -492,7 +543,7 @@ type Repere = { genre: GenreLieu; titre: string; adresse: string; coche: boolean
  * d'un toucher. Une vidéo « top 3 » : les adresses repérées, cochées, ajoutées d'un coup. Déjà dans la liste (ajouté
  * par un proche) : pas de doublon, « Moi aussi » à la place.
  */
-export function GarderEnvieSheet({ lien: lienInitial = '', genre: genreInitial, avecLien = true, momentId = null, titre: titreFeuille, onClose, onGarde }: { lien?: string; genre?: Univers; avecLien?: boolean; momentId?: string | null; titre?: string; onClose: () => void; onGarde: (u: Univers, titre: string) => void }) {
+export function GarderEnvieSheet({ lien: lienInitial = '', genre: genreInitial, avecLien = true, momentId = null, titre: titreFeuille, onClose, onGarde }: { lien?: string; genre?: Univers; avecLien?: boolean; momentId?: string | null; titre?: string; onClose: () => void; onGarde: (u: Univers, titre: string, occasion?: string) => void }) {
   const { state, api, toast } = useHome()
   const fid = state.family.id
   const moi = state.me.id
@@ -714,7 +765,7 @@ export function GarderEnvieSheet({ lien: lienInitial = '', genre: genreInitial, 
   // un cadeau : une seule feuille pour l'ajouter, celle de la wishlist (Elisa, 12 déc. : « fusionne les redondances »),
   // qui reçoit ce qu'on a déjà lu (le lien, le nom, le prix, la photo)
   if (univers === 'cadeau' && reperes.length <= 1 && !lit) {
-    return <AjouterCadeauSheet brouillon={{ link: lienEnvie(url.trim()) ?? '', title: titre, price: prix, photo: image }} onClose={onClose} onAjoute={(t) => onGarde('cadeau', t)} />
+    return <AjouterCadeauSheet brouillon={{ link: lienEnvie(url.trim()) ?? '', title: titre, price: prix, photo: image }} onClose={onClose} onAjoute={(t, occasion) => onGarde('cadeau', t, occasion)} />
   }
   const proche = !dejaMien && deja?.lieu
   const multiple = reperes.length > 1
@@ -749,10 +800,9 @@ export function GarderEnvieSheet({ lien: lienInitial = '', genre: genreInitial, 
       {busy ? 'Ajout en cours…' : nbCoches > 1 ? `Ajouter les ${nbCoches} adresses` : nbCoches === 1 ? 'Ajouter cette adresse' : 'Coche au moins une adresse'}
     </Btn>
   ) : choisir && univers ? (
-    <Btn form={formId} type="submit" disabled={busy || lit || !titre.trim() || dejaMien}
-      className="[&_button:disabled]:bg-teinte-doux! [&_button:disabled]:text-teinte-fonce!">
+    <ValiderEnvie form={formId} disabled={busy || lit || !titre.trim() || dejaMien}>
       {busy ? 'Ajout en cours…' : lit ? 'Lecture en cours…' : dejaMien ? 'Déjà dans la liste' : univers === 'resto' ? 'Ajouter aux restos' : 'Ajouter aux sorties'}
-    </Btn>
+    </ValiderEnvie>
   ) : null
 
   // Dans le cadre de l’appli, la feuille suit le clavier et garde son bouton hors de la zone qui défile.
@@ -765,50 +815,11 @@ export function GarderEnvieSheet({ lien: lienInitial = '', genre: genreInitial, 
           if (aLire) lireChamp()
           else void garder()
         }}>
-          {choisir && (
-            <fieldset disabled={busy || lit} className="grid min-w-0 grid-cols-3 gap-2">
-              <legend className="sr-only">Catégorie</legend>
-              {(['cadeau', 'resto', 'lieu'] as const).map((k) => (
-                <label key={k} className="relative cursor-pointer">
-                  <input type="radio" name="univers" className="peer sr-only" value={k} checked={univers === k}
-                    onChange={() => { select(); setUnivers(k) }} />
-                  <span className="flex min-h-11 flex-col items-center justify-center gap-1 rounded-groupe bg-carte py-2 text-note font-bold text-brume shadow-carte transition-colors [@media(max-height:665px)]:flex-row peer-checked:bg-teinte-doux peer-checked:text-teinte-fonce peer-checked:ring-2 peer-checked:ring-inset peer-checked:ring-teinte peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-teinte motion-reduce:transition-none">
-                    <IllustrationEnvie scene={k} className="size-[clamp(44px,7.5svh,60px)] select-none object-cover [@media(max-height:665px)]:size-6 [@media(max-height:665px)_and_(max-width:359px)]:hidden" />
-                    {UNIVERS[k].court}
-                  </span>
-                  {univers === k && <span className="anim-pop absolute right-1.5 top-1.5 grid size-[18px] place-items-center rounded-full bg-teinte text-white [@media(max-height:665px)]:hidden" aria-hidden="true"><Check size={12} strokeWidth={3} /></span>}
-                </label>
-              ))}
-            </fieldset>
-          )}
-
+          {choisir && <ChoixEnvie titre="Catégorie" options={categoriesEnvies} valeur={univers} choisir={setUnivers} disabled={busy || lit} />}
           {choisir && univers && (
-            <>
-              <div>
-                <label htmlFor={formId + '-nom'} className="block text-sous font-bold">{univers === 'resto' ? 'Nom du resto' : 'Nom de la sortie'}</label>
-                <div className="mt-1.5 flex items-center gap-2">
-                  {image && <img src={image} alt="" className="anim-pop size-12 shrink-0 rounded-[14px] object-cover" />}
-                  <input id={formId + '-nom'} className="champ min-w-0 flex-1" value={titre} maxLength={80} readOnly={busy}
-                    placeholder={univers === 'resto' ? 'Ex. Chez Lulu' : 'Ex. Musée d’Orsay'} onChange={(e) => { saisie.current.titre = e.target.value; setTitre(e.target.value) }} required />
-                </div>
-              </div>
-              <fieldset disabled={busy} className="min-w-0">
-                <legend className="mb-1.5 text-sous font-bold">Détails <span className="font-normal text-brume">(facultatifs)</span></legend>
-                <div className="rounded-2xl bg-carte px-3.5 shadow-carte focus-within:ring-2 focus-within:ring-teinte/40">
-                  <label className="flex items-center gap-2.5 text-brume focus-within:text-teinte">
-                    <MapPin size={18} className="shrink-0" aria-hidden="true" />
-                    <input className="min-h-12 min-w-0 flex-1 bg-transparent text-corps text-encre outline-hidden placeholder:text-pale" aria-label="Adresse ou ville"
-                      value={adresse} maxLength={160} placeholder="Adresse ou ville" onChange={(e) => { saisie.current.adresse = e.target.value; setAdresse(e.target.value) }} />
-                  </label>
-                  {surCarte && <p className="anim-entre pb-2 pl-7 text-note font-semibold text-vert-fonce">Retrouvé sur la carte</p>}
-                  <label className="flex items-center gap-2.5 border-t border-trait text-brume focus-within:text-teinte">
-                    <StickyNote size={18} className="shrink-0" aria-hidden="true" />
-                    <input className="min-h-12 min-w-0 flex-1 bg-transparent text-corps text-encre outline-hidden placeholder:text-pale" aria-label="Note"
-                      value={note} maxLength={200} placeholder="Ajouter une note" onChange={(e) => setNote(e.target.value)} />
-                  </label>
-                </div>
-              </fieldset>
-            </>
+            <ChampsLieu genre={univers} titre={titre} adresse={adresse} note={note} image={image} surCarte={!!surCarte} busy={busy}
+              onTitre={(v) => { saisie.current.titre = v; setTitre(v) }}
+              onAdresse={(v) => { saisie.current.adresse = v; setAdresse(v) }} onNote={setNote} />
           )}
 
           <div>

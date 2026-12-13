@@ -10,8 +10,10 @@ const scenes = {
   lieu:         { image: 'envies-lieux',     position: 'right',  teinte: '#eeeaff' },
 }
 
+export type SceneEnvie = keyof typeof scenes
+
 type Props = {
-  scene: keyof typeof scenes
+  scene: SceneEnvie
   titre: string
   description: string
   ajout?: { libelle: string; ouvrir: () => void }
