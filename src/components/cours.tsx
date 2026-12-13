@@ -14,6 +14,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Baby, Camera, Check, ChevronLeft, ChevronRight, ClipboardPaste, Columns3, FileUp, House, Link, List, Lock, PenLine, Plus, RefreshCw, ScanQrCode, Send, Trash2, Users } from 'lucide-react'
 import { Art, Avatar, Btn, confirmer, Segments, Sheet, Switch } from './ui'
+import { CarteOrganiser } from './CarteOrganiser'
 import { ScanQr } from './scanQr'
 import { nouvelEleve, PetitSheet } from './petit'
 import { useHome } from '../lib/store'
@@ -239,7 +240,12 @@ export function CartesCoursAVenir({ onVoir }: { onVoir: (memberId: string) => vo
 
 const cleEnfant = (fid: string) => `nidoo.cours.enfant.${fid}`
 
-type PropsVue = { enfant0?: string | null; onAjouter: (memberId: string | null, mode?: Mode) => void; onEnfant?: (memberId: string) => void }
+type PropsVue = {
+  enfant0?: string | null
+  onAjouter: (memberId: string | null, mode?: Mode) => void
+  onEnfant?: (memberId: string) => void
+  onRaccourci?: (visible: boolean) => void
+}
 
 /** La vue, et la feuille « Ajouter un enfant » de l'écran vide, posée à part : quand le petit arrive, l'écran change
  *  sous elle, et elle finit de se refermer au lieu de disparaître d'un coup. */
@@ -253,7 +259,7 @@ export function VueCours(props: PropsVue) {
   )
 }
 
-function CorpsCours({ enfant0, onAjouter, onEnfant, onPetit }: PropsVue & { onPetit: () => void }) {
+function CorpsCours({ enfant0, onAjouter, onEnfant, onRaccourci, onPetit }: PropsVue & { onPetit: () => void }) {
   const { state, api, toast } = useHome()
   const fid = state.family.id
   const { donnees, setDonnees, erreur, recharger, vacances } = useCours()
@@ -271,6 +277,13 @@ function CorpsCours({ enfant0, onAjouter, onEnfant, onPetit }: PropsVue & { onPe
   // le + d'Organiser ajoute pour l'enfant affiché
   const idEnfant = enfant?.id
   useEffect(() => { if (idEnfant) onEnfant?.(idEnfant) }, [idEnfant, onEnfant])
+  // La saisie est déjà dans la carte de départ et un élève avec son compte gère lui-même ses cours.
+  const rempli = !!enfant && !!donnees && aDesCours(donnees, enfant.id)
+  const raccourci = rempli && peutModifierCours(enfant, state.me)
+  useEffect(() => {
+    onRaccourci?.(raccourci)
+    return () => onRaccourci?.(false)
+  }, [raccourci, onRaccourci])
   const [vue, setVue] = useState<'jour' | 'semaine'>('jour')
   const [semaine, setSemaine] = useState(() => lundi(new Date()))
   const [jour, setJour] = useState(() => {
@@ -316,14 +329,13 @@ function CorpsCours({ enfant0, onAjouter, onEnfant, onPetit }: PropsVue & { onPe
 
   if (!enfants.length) {
     return (
-      <div className="flex flex-col items-center px-8 pb-6 pt-7 text-center">
-        <Art name="picto-ecole" size={84} className="anim-pop" />
-        <h2 className="mt-4 font-rond text-titre2">Les emplois du temps</h2>
-        <p className="mt-1.5 max-w-[320px] text-sous text-brume text-pretty">Ajoute un enfant à la maison : tu rempliras son emploi du temps juste après. S’il a son téléphone, invite-le plutôt, il tiendra le sien.</p>
-        <div className="mt-5 w-full max-w-[340px]">
-          <Btn onClick={() => (tap(), onPetit())}><Baby size={18} strokeWidth={2.4} aria-hidden="true" /> Ajouter un enfant</Btn>
-        </div>
-      </div>
+      <CarteOrganiser entete={{
+        scene: 'cours',
+        titre: 'On prépare la semaine ?',
+        description: 'Ajoute un enfant pour remplir son emploi du temps. S’il a son propre téléphone, invite-le à gérer ses cours.',
+      }}>
+        <Btn className="mx-auto max-w-sm" onClick={() => (tap(), onPetit())}><Plus size={18} aria-hidden="true" /> Ajouter un enfant</Btn>
+      </CarteOrganiser>
     )
   }
   if (!donnees) {
@@ -343,7 +355,7 @@ function CorpsCours({ enfant0, onAjouter, onEnfant, onPetit }: PropsVue & { onPe
   const dates = Array.from({ length: jours }, (_, i) => plusJours(semaine, i))
   const date = dates[Math.min(jour, jours) - 1]
   const vac = vacancesDu(date, vacances) ?? vacancesDu(plusJours(semaine, 2), vacances)
-  const vide = !aDesCours(donnees, e.id)
+  const vide = !rempli
 
   const inverser = async () => {
     select()
@@ -445,27 +457,25 @@ function CorpsCours({ enfant0, onAjouter, onEnfant, onPetit }: PropsVue & { onPe
 
       {vide && !modifiable ? (
         // l'emploi du temps d'un élève qui a son compte : vide, ou pas montré (on ne dit pas lequel des deux)
-        <div className="flex flex-col items-center px-8 pb-6 pt-4 text-center">
-          <span className="relative">
-            <Art name="picto-ecole" size={84} className="anim-pop" />
-            <span aria-hidden="true" className="absolute -bottom-1 -right-1 flex h-8 w-8 items-center justify-center rounded-full bg-carte text-brume shadow-carte"><Lock size={15} strokeWidth={2.6} /></span>
-          </span>
-          <h2 className="mt-4 font-rond text-titre2">L’emploi du temps de {e.display_name}</h2>
-          <p className="mt-1.5 max-w-[320px] text-sous text-brume text-pretty">C’est {e.display_name} qui le remplit et choisit qui le voit : il s’affichera ici dès qu’il sera partagé avec toi.</p>
-          <div className="mt-5 w-full max-w-[340px]"><DemanderCours eleve={e} /></div>
-        </div>
+        <CarteOrganiser entete={{
+          scene: 'cours',
+          titre: `L’emploi du temps de ${e.display_name}`,
+          description: `${e.display_name} choisit avec qui partager ses cours. Tu les verras ici dès que tu y auras accès.`,
+        }}>
+          <div className="mx-auto max-w-sm"><DemanderCours key={e.id} eleve={e} /></div>
+        </CarteOrganiser>
       ) : vide ? (
-        <div className="flex flex-col items-center px-8 pb-6 pt-4 text-center">
-          <Art name="picto-ecole" size={84} className="anim-pop" />
-          <h2 className="mt-4 font-rond text-titre2">{estMoi ? 'Ton emploi du temps' : `L’emploi du temps de ${e.display_name}`}</h2>
-          <p className="mt-1.5 max-w-[320px] text-sous text-brume text-pretty">
-            {estMoi
-              ? 'Une photo de la feuille de la rentrée, ou le lien Pronote. Il reste privé : c’est toi qui choisis qui le voit dans la maison.'
-              : 'Une photo de la feuille de la rentrée, le lien Pronote, ou une journée type : toute la maison saura quoi mettre dans le sac.'}
-          </p>
+        <CarteOrganiser entete={{
+          scene: 'cours',
+          titre: estMoi ? 'Ton emploi du temps' : `L’emploi du temps de ${e.display_name}`,
+          description: estMoi
+            ? 'Tes cours sont privés par défaut. Tu choisis avec qui partager ton emploi du temps.'
+            : 'Ajoute les cours pour que chacun sache quoi mettre dans le cartable.',
+          compact: true,
+        }}>
           {/* les quatre façons, tout de suite : pas de bouton qui ouvre un menu */}
-          <div className="mt-5 w-full max-w-[360px] text-left"><OptionsAjout fond="bg-carte shadow-carte" onChoisir={(k) => onAjouter(e.id, k)} /></div>
-        </div>
+          <OptionsAjout onChoisir={(k) => onAjouter(e.id, k)} />
+        </CarteOrganiser>
       ) : (
         <>
           {/* une seule ligne (la relecture du 11 déc. : cinq étages avant le premier cours, c'était trop sur un iPhone) :
@@ -964,9 +974,9 @@ const OPTIONS_AJOUT: { k: Exclude<Mode, 'menu'>; icone: string; titre: string; t
 ]
 
 /** Les quatre façons de remplir un emploi du temps : dans la feuille du +, et tout de suite sur l'écran vide. */
-function OptionsAjout({ onChoisir, fond = 'bg-fond' }: { onChoisir: (k: Exclude<Mode, 'menu'>) => void; fond?: string }) {
+function OptionsAjout({ onChoisir }: { onChoisir: (k: Exclude<Mode, 'menu'>) => void }) {
   return (
-    <div className={`groupe ${fond}`}>
+    <div className="groupe bg-fond">
       {OPTIONS_AJOUT.map((o, i) => (
         <button key={o.k} type="button" onClick={() => (tap(), onChoisir(o.k))} className={`presse-ligne flex min-h-[64px] w-full items-center gap-3 px-3.5 py-2.5 text-left ${i < OPTIONS_AJOUT.length - 1 ? 'border-b border-trait' : ''}`}>
           <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] bg-carte text-[20px] shadow-carte">{o.icone}</span>

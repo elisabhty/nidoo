@@ -19,7 +19,8 @@ import { lienDans } from '../lib/lienImport'
 import { LieuEvt } from '../components/iconeEndroit'
 import { BadgeCompteARebours, EventDetailSheet, EventSheet, EventIcon } from '../components/sheets'
 import { AjoutCoursSheet, CartesCoursAVenir, enfantsDe, VueCours, type Mode as ModeAjoutCours } from '../components/cours'
-import { Art, AuDessus, Avatar, Btn, choisir, montrerDans, Nombre, Rond, Screen, Segments, Sheet, Vide, Volet } from '../components/ui'
+import { Art, AuDessus, Avatar, Btn, choisir, montrerDans, Nombre, Rond, Screen, Segments, Sheet, Volet } from '../components/ui'
+import { CarteOrganiser } from '../components/CarteOrganiser'
 import { Dictee, entendu, type Reconnaissance } from '../lib/dictee'
 import { choc, select, success, tap, warn } from '../lib/haptic'
 import { bravo, confettis } from '../lib/fete'
@@ -1528,16 +1529,18 @@ function Liste({ kind, actif, raccourci, onEvenement, onModifierEvenement }: { k
     )
   }
 
+  const premiereSaisie = items.length === 0 && !title.trim() && !dicte && !suggestionsOuvertes
   return (
     <>
-      {/* la carte où l'on écrit : ce qu'on ajoute, et juste dessous les idées (courses) ou pour qui (à faire) */}
-      {/* (Elisa, 30 nov. : le titre, puis le champ sur un fond lilas clair, comme dans la création d'événement) */}
-      {/* une recette, une vidéo TikTok ou Instagram : ses ingrédients ; la même barre que dans Envies et l'Agenda (Elisa,
-          11 déc.), plutôt qu'une tuile « Un lien » que personne ne voyait */}
-      {/* dans une marge (w-full + mx-4 dépassait de 32 px à droite, w-auto ne gagnait pas toujours) */}
-      {!tache && <div className="mb-3 px-4"><BarreLien texte="Colle une recette, une vidéo…" action="Ingrédients" onClick={() => setLienImport({})} /></div>}
-      <div className="mx-4 rounded-groupe bg-carte p-3.5 shadow-carte">
-        <label htmlFor={`organiser-saisie-${kind}`} className="mb-2 block px-0.5 text-corps font-extrabold">{titreSaisie}</label>
+      {!tache && items.length > 0 && <div className="mb-3 px-4"><BarreLien texte="Colle une recette, une vidéo…" action="Ingrédients" onClick={() => setLienImport({})} /></div>}
+      <CarteOrganiser entete={items.length === 0 ? {
+        scene: kind,
+        titre: tache ? 'Qui fait quoi ?' : 'Qu’est-ce qu’il nous manque ?',
+        description: tache ? 'Note une tâche et choisis qui s’en occupe.' : 'Écris ou dicte ta liste. En magasin, chacun peut cocher les articles.',
+        compact: !tache,
+        replie: !premiereSaisie,
+      } : undefined}>
+        <label htmlFor={`organiser-saisie-${kind}`} className={premiereSaisie ? 'sr-only' : 'mb-2 block px-0.5 text-corps font-extrabold'}>{titreSaisie}</label>
         <form
           className="flex min-h-[50px] items-center gap-2 rounded-[14px] bg-doux pl-3 pr-1 transition-shadow focus-within:shadow-[0_0_0_2px_rgba(112,80,213,0.35)]"
           onSubmit={(e) => {
@@ -1545,12 +1548,14 @@ function Liste({ kind, actif, raccourci, onEvenement, onModifierEvenement }: { k
             ajouter()
           }}
         >
-          <Art name={tache ? 'picto-missions' : 'picto-courses'} size={26} className="shrink-0" />
+          <label htmlFor={`organiser-saisie-${kind}`} aria-hidden="true" className="-ml-3 -mr-2 grid h-12 w-11 shrink-0 cursor-text place-items-center">
+            {premiereSaisie ? <Plus size={21} className="text-teinte" /> : <Art name={tache ? 'picto-missions' : 'picto-courses'} size={26} />}
+          </label>
           <input
             ref={champ}
             id={`organiser-saisie-${kind}`}
             className="h-12 min-w-0 flex-1 bg-transparent px-0.5 text-corps font-semibold outline-hidden placeholder:font-normal placeholder:text-brume"
-            placeholder={dicte === 'ecoute' ? 'J’écoute…' : tache ? 'Ex. : Acheter le gâteau' : 'Ex. : 1 kg de pommes'}
+            placeholder={dicte === 'ecoute' ? 'J’écoute…' : premiereSaisie ? titreSaisie : tache ? 'Ex. : Acheter le gâteau' : 'Ex. : 1 kg de pommes'}
             maxLength={80}
             // Entrée ajoute et garde le clavier pour la suite ; champ vide : le clavier se ferme
             enterKeyHint="next"
@@ -1718,7 +1723,12 @@ function Liste({ kind, actif, raccourci, onEvenement, onModifierEvenement }: { k
             )}
           </Volet>
         )}
-      </div>
+      </CarteOrganiser>
+      {!tache && items.length === 0 && !title.trim() && (
+        <button type="button" onClick={() => (tap(), setLienImport({}))} className="presse mx-auto mt-2 flex min-h-11 items-center justify-center gap-2 px-4 text-sous font-semibold text-teinte-fonce">
+          <Link2 size={17} className="shrink-0" aria-hidden="true" /> Importer les ingrédients d’une recette
+        </button>
+      )}
 
       {/* à faire : les filtres dans un contrôle segmenté façon iOS, puis le nom de la liste et « ⋯ » (Modifier, effacer
           les terminées) (Elisa, 30 nov.) */}
@@ -1773,13 +1783,6 @@ function Liste({ kind, actif, raccourci, onEvenement, onModifierEvenement }: { k
             </div>
           ))}
         </div>
-      )}
-      {items.length === 0 && (
-        <Vide
-          art={tache ? 'picto-missions' : 'picto-courses'}
-          title={tache ? 'Rien à faire pour l’instant' : 'Ta liste de courses est vide'}
-          text={tache ? 'Ajoute les choses à ne pas oublier, puis coche-les au fur et à mesure.' : 'Ajoute un article : toute la famille voit la liste et peut cocher en direct au magasin.'}
-        />
       )}
 
       {/* courses : où on en est (« 8 articles sur 21 · 38 % »), le mode courses pour le magasin, et « Modifier » */}
@@ -2184,6 +2187,7 @@ export default function Organize() {
   const [filtreAnniv, setFiltreAnniv] = useState(false)
   // les plannings scolaires (Elisa, 10 déc.) : la vue « 🎒 Cours », l'enfant à montrer, la feuille d'ajout
   const [enfantCours, setEnfantCours] = useState<string | null>(null)
+  const [raccourciCours, setRaccourciCours] = useState(false)
   const [ajoutCours, setAjoutCours] = useState<{ enfant: string | null; mode?: ModeAjoutCours } | null>(null)
   const avecEnfants = enfantsDe(state.members).length > 0
   const [adding, setAdding] = useState<{ day?: Date; kind?: EventKind; pour?: Member } | null>(null)
@@ -2242,6 +2246,11 @@ export default function Organize() {
     }
   }
   const coming = [...groups.values()].flat()
+  const agendaVide = vue === 'liste' && !filtreAnniv && coming.length === 0
+  // La carte de départ donne déjà accès à l'ajout. Le raccourci reste utile pour les listes longues.
+  const raccourciAjout = seg === 'agenda'
+    ? (vue === 'cours' ? raccourciCours : !agendaVide)
+    : state.items.some((i) => i.kind === seg)
   // le rang de chaque jour dans la liste : les cartes arrivent l'une après l'autre quand on change de vue ou de filtre
   const rangDuJour = new Map<number, number>()
   for (const x of coming) if (!rangDuJour.has(jourDe(x.at))) rangDuJour.set(jourDe(x.at), rangDuJour.size)
@@ -2249,7 +2258,7 @@ export default function Organize() {
 
   return (
     <>
-      <Screen principal title="Organiser" trailing={
+      <Screen principal title="Organiser" trailing={raccourciAjout &&
         <Rond label={seg === 'agenda' && vue === 'cours' ? 'Ajouter un cours' : seg === 'agenda' ? 'Nouvel événement' : seg === 'tache' ? 'Saisir une tâche' : 'Saisir un article'} tint onClick={() => {
           if (seg === 'agenda' && vue === 'cours') setAjoutCours({ enfant: enfantCours })
           else if (seg === 'agenda') setAdding({})
@@ -2308,7 +2317,7 @@ export default function Organize() {
 
         {/* un billet, un concert, une réservation : collé, il devient un événement (Elisa, 11 déc. : « le même
             mécanisme que dans Envies ») */}
-        {seg === 'agenda' && vue !== 'cours' && (
+        {seg === 'agenda' && vue !== 'cours' && !agendaVide && (
           <div className="mx-4 mb-3 mt-1">
             <BarreLien icone={Paperclip} texte="Un billet : lien, photo, PDF, QR code" action="Planifier" onClick={() => setLienAgenda(true)} />
           </div>
@@ -2317,7 +2326,7 @@ export default function Organize() {
         {modeleLien && <EventSheet modele={modeleLien.m} kind={modeleLien.m.kind} billet0={modeleLien.billet} onClose={() => setModeleLien(null)} />}
 
         {seg === 'agenda' && vue === 'cours' ? (
-          <VueCours enfant0={enfantCours} onEnfant={setEnfantCours} onAjouter={(id, mode) => setAjoutCours({ enfant: id, mode })} />
+          <VueCours enfant0={enfantCours} onEnfant={setEnfantCours} onRaccourci={setRaccourciCours} onAjouter={(id, mode) => setAjoutCours({ enfant: id, mode })} />
         ) : seg === 'agenda' && vue === 'semaine' ? (
           <Semaine onOpen={setOpen} onAdd={(day) => setAdding({ day })} />
         ) : seg === 'agenda' && vue === 'mois' ? (
@@ -2332,21 +2341,20 @@ export default function Organize() {
               document.querySelector('.nidoo-screen-scroll')?.scrollTo({ top: 0 })
             }} />
           )}
-          {coming.length === 0 && !filtreAnniv ? (
-            // un agenda vide qui dit à quoi il sert, et par où commencer (maquette d'Elisa, 29 novembre)
-            <div className="flex flex-col items-center px-8 pb-4 pt-7 text-center">
-              <Art name="picto-agenda" size={84} className="anim-pop" />
-              <h2 className="mt-4 font-rond text-titre2">De beaux moments à venir</h2>
-              <p className="mt-1.5 max-w-[320px] text-sous text-brume text-pretty">Anniversaires, sorties, rendez-vous… Toutes les dates importantes de la famille, au même endroit.</p>
-              <div className="mt-5 w-full max-w-[340px]">
-                <Btn onClick={() => setAdding({})}>
-                  <Plus size={18} strokeWidth={2.6} /> Ajouter un événement
+          {agendaVide ? (
+            <div className="pb-4">
+              <CarteOrganiser entete={{
+                scene: 'agenda',
+                titre: 'On prévoit quoi ensemble ?',
+                description: 'Retrouve les sorties, les anniversaires et les rendez-vous de la famille au même endroit.',
+              }}>
+                <Btn className="mx-auto max-w-sm" onClick={() => setAdding({})}>
+                  <Plus size={18} className="shrink-0" aria-hidden="true" /> Ajouter un événement
                 </Btn>
-                {/* l'école aussi a sa place ici : l'emploi du temps des enfants */}
-                <button type="button" onClick={() => (select(), setVue('cours'), document.querySelector('.nidoo-screen-scroll')?.scrollTo({ top: 0 }))} className="presse mt-2 flex min-h-11 w-full items-center justify-center gap-1.5 text-sous font-bold text-teinte-fonce">
-                  <span aria-hidden="true">🎒</span> Ajouter un emploi du temps
-                </button>
-              </div>
+              </CarteOrganiser>
+              <button type="button" onClick={() => (tap(), setLienAgenda(true))} className="presse mx-auto mt-2 flex min-h-11 items-center justify-center gap-2 px-4 text-sous font-semibold text-teinte-fonce">
+                <Paperclip size={17} className="shrink-0" aria-hidden="true" /> Importer un billet ou une réservation
+              </button>
             </div>
           ) : (
             // une nouvelle clé quand le filtre change : les cartes rejouent leur arrivée
