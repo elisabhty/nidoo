@@ -1,9 +1,9 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { CalendarPlus, Check, ChevronDown, ClipboardPaste, Dices, Gift, Heart, Link, MapPin, MoreHorizontal, Navigation, Pencil, Play, Plus, Sparkles, Ticket, Trash2, UsersRound, UtensilsCrossed, type LucideIcon } from 'lucide-react'
-import { Art, Avatar, Btn, Segments, Sheet } from './ui'
+import { CalendarPlus, Check, ChevronDown, Dices, Gift, Heart, Link, MapPin, MoreHorizontal, Navigation, Pencil, Play, Plus, Sparkles, StickyNote, Ticket, Trash2, UsersRound, UtensilsCrossed, X, type LucideIcon } from 'lucide-react'
+import { Art, AuDessus, Avatar, Btn, Segments, Sheet } from './ui'
 import { AjouterCadeauSheet, ListesEnvies } from './Envies'
-import { CarteEnvieVide } from './CarteEnvieVide'
+import { CarteEnvieVide, IllustrationEnvie } from './CarteEnvieVide'
 import { lienDans, type DocumentALire } from '../lib/lienImport'
 import { preparerDocument, SOUCIS_DOCUMENT } from '../lib/documentALire'
 import { SourcesDocument } from './sourcesDocument'
@@ -496,8 +496,11 @@ export function GarderEnvieSheet({ lien: lienInitial = '', genre: genreInitial, 
   const { state, api, toast } = useHome()
   const fid = state.family.id
   const moi = state.me.id
+  const formId = useId()
+  const champLien = useRef<HTMLInputElement>(null)
+  const saisie = useRef({ titre: '', adresse: '' })
   const [url, setUrl] = useState(lienInitial)
-  const [lecture, setLecture] = useState<Lecture>({ e: 'rien' })
+  const [lecture, setLecture] = useState<Lecture>(lienInitial ? { e: 'lecture', quoi: 'lien' } : { e: 'rien' })
   const [univers, setUnivers] = useState<Univers | null>(genreInitial ?? null)
   const [titre, setTitre] = useState('')
   const [adresse, setAdresse] = useState('')
@@ -517,9 +520,11 @@ export function GarderEnvieSheet({ lien: lienInitial = '', genre: genreInitial, 
   const situer = async (t: string, a: string, g: GenreLieu, n: number) => {
     const p = await situerEnvie(t, a, g)
     if (!p || n !== tour.current || !vivant.current) return
-    setPoint({ ...p, pour: cherche(t, a, g) })
-    // l'adresse de la carte, plus précise, quand celle de la vidéo n'a pas de rue
-    setAdresse((x) => (!/\d/.test(x) || p.adresse.length > x.length ? p.adresse : x))
+    // Une adresse modifiée pendant la recherche reste prioritaire.
+    const precise = p.adresse && (!/\d/.test(a) || p.adresse.length > a.length) ? p.adresse : a
+    if (saisie.current.adresse || (saisie.current.titre && saisie.current.titre !== t)) return
+    setPoint({ ...p, pour: cherche(t, precise, g) })
+    setAdresse((x) => x === a ? precise : x)
   }
 
   const lire = async (brut: string) => {
@@ -611,20 +616,38 @@ export function GarderEnvieSheet({ lien: lienInitial = '', genre: genreInitial, 
       setApercu(null)
       return void lireDocument({ texte: t }, 'texte', null)
     }
-    void lire(t)
+    setLecture({ e: 'souci', texte: 'Colle un lien ou un texte de 8 caractères minimum.' })
   }
   useEffect(() => {
     if (lienInitial) void lire(lienInitial)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
+  // Changer de source annule la lecture précédente, sans effacer les champs saisis à la main.
+  const changerSource = (valeur: string) => {
+    tour.current++
+    setUrl(valeur)
+    if (lecture.e === 'rien') return
+    setTitre(saisie.current.titre)
+    setAdresse(saisie.current.adresse)
+    setLecture({ e: 'rien' })
+    setDeja(null)
+    setReperes([])
+    setPoint(null)
+    setImage(null)
+    setPrix('')
+    setApercu(null)
+  }
+
   const collerPressePapiers = async () => {
     try {
       const t = (await navigator.clipboard.readText()).trim()
-      const l = t.match(/https?:\/\/\S+/)?.[0]
-      if (l) { setUrl(l); void lire(l) } else if (t.length >= 8) { setUrl(t.slice(0, 200)); lireSaisie(t) } else toast('Rien à coller pour l’instant', 'info')
+      if (!t) return toast('Rien à coller pour l’instant', 'info')
+      changerSource(t.slice(0, 200))
+      lireSaisie(t)
     } catch {
-      toast('Colle le lien dans le champ', 'info')
+      champLien.current?.focus()
+      toast('Colle le contenu dans le champ', 'info')
     }
   }
 
@@ -685,63 +708,171 @@ export function GarderEnvieSheet({ lien: lienInitial = '', genre: genreInitial, 
   }
 
   const lit = lecture.e === 'lecture'
-  const formulaire = !avecLien || lecture.e === 'lu' || lecture.e === 'souci' || (!!genreInitial && !url)
   const dejaMien = !!deja && (deja.u === 'cadeau' || (!!deja.lieu && enviesDe(deja.lieu).includes(moi)))
   const nbCoches = reperes.filter((r) => r.coche).length
   const surCarte = point && univers && univers !== 'cadeau' && point.pour === cherche(titre, adresse, univers)
   // un cadeau : une seule feuille pour l'ajouter, celle de la wishlist (Elisa, 12 déc. : « fusionne les redondances »),
   // qui reçoit ce qu'on a déjà lu (le lien, le nom, le prix, la photo)
-  if (univers === 'cadeau' && formulaire && reperes.length <= 1 && !lit) {
+  if (univers === 'cadeau' && reperes.length <= 1 && !lit) {
     return <AjouterCadeauSheet brouillon={{ link: lienEnvie(url.trim()) ?? '', title: titre, price: prix, photo: image }} onClose={onClose} onAjoute={(t) => onGarde('cadeau', t)} />
   }
-  // dans un portail : ouverte depuis une carte du Fil, la feuille ne doit pas rester prise dans la carte
-  return createPortal(
-    <Sheet title={titreFeuille ? titreFeuille : !lienInitial && genreInitial === 'resto' ? 'Un resto à tester' : !lienInitial && genreInitial === 'lieu' ? 'Une sortie à faire' : 'Garder dans nos envies'} onClose={onClose} tall>
-      <form className="space-y-4 px-4 pb-5" onSubmit={(e) => { e.preventDefault(); void garder() }}>
-        <div>
-          <label htmlFor="envie-lien" className="block text-sous font-semibold">{avecLien ? 'Un lien ou un texte' : 'Lien'} {!avecLien && <span className="font-normal text-brume">(facultatif)</span>}</label>
-          <div className="mt-1 flex gap-2">
-            <input id="envie-lien" className="champ min-w-0 flex-1" inputMode="url" autoComplete="off" placeholder={avecLien ? 'Un lien, un texte…' : 'https://…'} value={url} onChange={(e) => setUrl(e.target.value)} onBlur={() => { if (url.trim() && url.trim() !== lienInitial && lecture.e === 'rien' && lienEnvie(url.trim())) void lire(url) }} onPaste={(e) => { const t = e.clipboardData.getData('text').trim(); if (/^https?:\/\//.test(t)) { e.preventDefault(); setUrl(t); void lire(t) } else if (avecLien && t.length > 60) { e.preventDefault(); setUrl(t.slice(0, 200)); lireSaisie(t) } }} />
-            {url.trim() && lecture.e !== 'lecture' && lecture.e !== 'lu' ? (
-              <button type="button" onClick={() => (avecLien ? lireSaisie(url) : void lire(url))} className="presse min-h-12 shrink-0 rounded-2xl bg-teinte px-4 text-sous font-bold text-white">Lire</button>
-            ) : (
-              !url.trim() && <button type="button" onClick={() => void collerPressePapiers()} aria-label="Coller le lien" className="presse flex min-h-12 shrink-0 items-center gap-1.5 rounded-2xl bg-teinte-doux px-3 text-sous font-bold text-teinte-fonce"><ClipboardPaste size={17} /> Coller</button>
-            )}
-          </div>
-        </div>
+  const proche = !dejaMien && deja?.lieu
+  const multiple = reperes.length > 1
+  const choisir = !proche && !multiple && univers !== 'cadeau' && (!!univers || !lit)
+  const aLire = !!url.trim() && lecture.e === 'rien'
+  const lireChamp = () => {
+    if (avecLien) lireSaisie(url)
+    else void lire(url)
+  }
+  const moiAussi = async () => {
+    if (!proche || busy) return
+    setBusy(true)
+    try {
+      await api.envieLieuAussi(fid, proche.id, true)
+      success()
+      const nombre = enviesDe(proche).length + 1
+      toast(`Ton envie est comptée 🔥 ${nombre === 2 ? 'À deux' : `À ${nombre}`}`)
+      onGarde(proche.genre, proche.titre)
+    } catch (e) {
+      toast(errorText(e), 'err')
+      setBusy(false)
+    }
+  }
+  const action = aLire ? (
+    <Btn onClick={lireChamp} disabled={busy}>Remplir la fiche</Btn>
+  ) : proche ? (
+    <Btn type="button" disabled={busy || lit} onClick={() => void moiAussi()}>
+      <Heart size={18} /> Moi aussi j’en ai envie
+    </Btn>
+  ) : multiple ? (
+    <Btn form={formId} type="submit" disabled={busy || !nbCoches}>
+      {busy ? 'Ajout en cours…' : nbCoches > 1 ? `Ajouter les ${nbCoches} adresses` : nbCoches === 1 ? 'Ajouter cette adresse' : 'Coche au moins une adresse'}
+    </Btn>
+  ) : choisir && univers ? (
+    <Btn form={formId} type="submit" disabled={busy || lit || !titre.trim() || dejaMien}
+      className="[&_button:disabled]:bg-teinte-doux! [&_button:disabled]:text-teinte-fonce!">
+      {busy ? 'Ajout en cours…' : lit ? 'Lecture en cours…' : dejaMien ? 'Déjà dans la liste' : univers === 'resto' ? 'Ajouter aux restos' : 'Ajouter aux sorties'}
+    </Btn>
+  ) : null
 
-        {avecLien && !lit && lecture.e !== 'lu' && !url.trim() && <SourcesDocument onFichier={(f) => void fichier(f)} onQr={qr} consigneQr="Vise le QR code (une affiche, un menu, une étiquette)." />}
-        {lit && (
-          <div role="status" className="flex items-center gap-3 rounded-groupe bg-teinte-doux p-3">
-            {apercu ? (
-              <img src={apercu} alt="" className="h-[52px] w-[52px] shrink-0 animate-pulse rounded-xl object-cover motion-reduce:animate-none" />
-            ) : (
-              <Art name="avatar-panda" size={46} className="shrink-0 animate-pulse motion-reduce:animate-none" />
-            )}
-            <p className="text-sous font-semibold text-teinte-fonce">{LIT_ENVIE[lecture.quoi]}</p>
-          </div>
-        )}
-        {deja && (
-          <p role="status" className="rounded-2xl bg-vert-doux px-3 py-2 text-note font-bold text-vert-fonce">
-            ✓ Déjà dans {deja.u === 'cadeau' ? 'ta wishlist' : deja.u === 'resto' ? 'vos restos à tester' : 'vos sorties à faire'}
-            {deja.lieu && !dejaMien && <span className="font-semibold"> · ajouté par {state.members.find((m) => m.id === deja.lieu?.added_by)?.display_name ?? 'un proche'}</span>}
-          </p>
-        )}
-        {lecture.e === 'souci' && <p role="status" className="rounded-2xl bg-doux px-3 py-2 text-note text-brume">{lecture.texte}</p>}
-        {lecture.e === 'lu' && lecture.inconnu && <p role="status" className="rounded-2xl bg-doux px-3 py-2 text-note text-brume">Je n’ai pas su dire ce que c’est : choisis où le ranger.</p>}
+  // Dans le cadre de l’appli, la feuille suit le clavier et garde son bouton hors de la zone qui défile.
+  return (
+    <AuDessus>
+      <Sheet title={titreFeuille || (multiple ? 'Choisir les adresses' : 'Nouvelle envie')} onClose={onClose} footer={action}>
+        <form id={formId} className={`space-y-4 pt-1 [@media(max-height:680px)]:space-y-2.5 ${action ? '-mb-5' : ''}`} noValidate onSubmit={(e) => {
+          e.preventDefault()
+          if (busy || lit || proche || (!multiple && dejaMien)) return
+          if (aLire) lireChamp()
+          else void garder()
+        }}>
+          {choisir && (
+            <fieldset disabled={busy || lit} className="grid min-w-0 grid-cols-3 gap-2">
+              <legend className="sr-only">Catégorie</legend>
+              {(['cadeau', 'resto', 'lieu'] as const).map((k) => (
+                <label key={k} className="relative cursor-pointer">
+                  <input type="radio" name="univers" className="peer sr-only" value={k} checked={univers === k}
+                    onChange={() => { select(); setUnivers(k) }} />
+                  <span className="flex min-h-11 flex-col items-center justify-center gap-1 rounded-groupe bg-carte py-2 text-note font-bold text-brume shadow-carte transition-colors [@media(max-height:665px)]:flex-row peer-checked:bg-teinte-doux peer-checked:text-teinte-fonce peer-checked:ring-2 peer-checked:ring-inset peer-checked:ring-teinte peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-teinte motion-reduce:transition-none">
+                    <IllustrationEnvie scene={k} className="size-[clamp(44px,7.5svh,60px)] select-none object-cover [@media(max-height:665px)]:size-6 [@media(max-height:665px)_and_(max-width:359px)]:hidden" />
+                    {UNIVERS[k].court}
+                  </span>
+                  {univers === k && <span className="anim-pop absolute right-1.5 top-1.5 grid size-[18px] place-items-center rounded-full bg-teinte text-white [@media(max-height:665px)]:hidden" aria-hidden="true"><Check size={12} strokeWidth={3} /></span>}
+                </label>
+              ))}
+            </fieldset>
+          )}
 
-        {deja?.lieu && !dejaMien ? (
-          <Btn type="button" disabled={busy} onClick={() => { const x = deja.lieu!; setBusy(true); void api.envieLieuAussi(fid, x.id, true).then(() => { success(); toast(`Ton envie est comptée 🔥 ${enviesDe(x).length + 1 === 2 ? 'À deux' : `À ${enviesDe(x).length + 1}`}`); onGarde(x.genre, x.titre) }, (e) => { toast(errorText(e), 'err'); setBusy(false) }) }}>
-            <Heart size={18} /> Moi aussi j’en ai envie
-          </Btn>
-        ) : reperes.length > 1 ? (
-          <>
+          {choisir && univers && (
+            <>
+              <div>
+                <label htmlFor={formId + '-nom'} className="block text-sous font-bold">{univers === 'resto' ? 'Nom du resto' : 'Nom de la sortie'}</label>
+                <div className="mt-1.5 flex items-center gap-2">
+                  {image && <img src={image} alt="" className="anim-pop size-12 shrink-0 rounded-[14px] object-cover" />}
+                  <input id={formId + '-nom'} className="champ min-w-0 flex-1" value={titre} maxLength={80} readOnly={busy}
+                    placeholder={univers === 'resto' ? 'Ex. Chez Lulu' : 'Ex. Musée d’Orsay'} onChange={(e) => { saisie.current.titre = e.target.value; setTitre(e.target.value) }} required />
+                </div>
+              </div>
+              <fieldset disabled={busy} className="min-w-0">
+                <legend className="mb-1.5 text-sous font-bold">Détails <span className="font-normal text-brume">(facultatifs)</span></legend>
+                <div className="rounded-2xl bg-carte px-3.5 shadow-carte focus-within:ring-2 focus-within:ring-teinte/40">
+                  <label className="flex items-center gap-2.5 text-brume focus-within:text-teinte">
+                    <MapPin size={18} className="shrink-0" aria-hidden="true" />
+                    <input className="min-h-12 min-w-0 flex-1 bg-transparent text-corps text-encre outline-hidden placeholder:text-pale" aria-label="Adresse ou ville"
+                      value={adresse} maxLength={160} placeholder="Adresse ou ville" onChange={(e) => { saisie.current.adresse = e.target.value; setAdresse(e.target.value) }} />
+                  </label>
+                  {surCarte && <p className="anim-entre pb-2 pl-7 text-note font-semibold text-vert-fonce">Retrouvé sur la carte</p>}
+                  <label className="flex items-center gap-2.5 border-t border-trait text-brume focus-within:text-teinte">
+                    <StickyNote size={18} className="shrink-0" aria-hidden="true" />
+                    <input className="min-h-12 min-w-0 flex-1 bg-transparent text-corps text-encre outline-hidden placeholder:text-pale" aria-label="Note"
+                      value={note} maxLength={200} placeholder="Ajouter une note" onChange={(e) => setNote(e.target.value)} />
+                  </label>
+                </div>
+              </fieldset>
+            </>
+          )}
+
+          <div>
+            <label htmlFor={formId + '-lien'} className="mb-1.5 flex items-center gap-1.5 text-sous font-bold">
+              {lecture.e === 'lu' && url.trim() ? 'Source' : avecLien ? <><Sparkles size={16} className="text-teinte" aria-hidden="true" />Remplir automatiquement</> : <>Lien <span className="font-normal text-brume">(facultatif)</span></>}
+            </label>
+            <div className="rounded-2xl bg-carte px-3 shadow-carte focus-within:ring-2 focus-within:ring-teinte/40">
+              <div className="flex min-h-[52px] items-center gap-2 text-brume focus-within:text-teinte">
+                <Link size={18} className="shrink-0" aria-hidden="true" />
+                <input ref={champLien} id={formId + '-lien'} className="min-h-12 min-w-0 flex-1 bg-transparent text-corps text-encre outline-hidden placeholder:text-pale"
+                  aria-label={avecLien ? 'Lien ou texte' : 'Lien'} autoComplete="off" autoCorrect="off" autoCapitalize="none" inputMode={avecLien ? 'text' : 'url'}
+                  enterKeyHint="go" placeholder={avecLien ? 'Lien ou texte' : 'https://…'} value={url} readOnly={busy || lit}
+                  onChange={(e) => changerSource(e.target.value)}
+                  onBlur={(e) => {
+                    if (aLire && lienEnvie(url) && e.relatedTarget?.matches('input')) void lire(url)
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key !== 'Enter' || e.nativeEvent.isComposing) return
+                    e.preventDefault()
+                    if (aLire) lireChamp()
+                  }}
+                  onPaste={(e) => {
+                    const t = e.clipboardData.getData('text').trim()
+                    const lien = lienDans(t) || lienEnvie(t)
+                    if (lien || (avecLien && t.length > 60)) {
+                      e.preventDefault()
+                      changerSource(lien || t.slice(0, 200))
+                      lireSaisie(lien || t)
+                    }
+                  }} />
+                {url.trim() && !busy && <button type="button" aria-label="Effacer la source" data-garde-clavier className="presse grid size-11 shrink-0 place-items-center text-brume" onClick={() => { changerSource(''); champLien.current?.focus() }}><X size={17} /></button>}
+                {!url.trim() && !lit && <button type="button" disabled={busy} onClick={() => void collerPressePapiers()} className="presse cible rounded-xl bg-teinte-doux px-3 py-2 text-note font-bold text-teinte-fonce">Coller</button>}
+                {url.trim() && lecture.e === 'souci' && <button type="button" disabled={busy} data-garde-clavier onClick={lireChamp} className="presse cible rounded-xl bg-teinte px-3 py-2 text-note font-bold text-white">Réessayer</button>}
+              </div>
+              {avecLien && !lit && lecture.e !== 'lu' && !url.trim() && (
+                <SourcesDocument compact introduction="" disabled={busy} onFichier={(f) => void fichier(f)} onQr={qr} consigneQr="Utilise le QR code d’une affiche, d’un menu ou d’une étiquette." />
+              )}
+            </div>
+          </div>
+          {lit && (
+            <div role="status" className="flex items-center gap-3 rounded-groupe bg-teinte-doux p-3">
+              {apercu ? (
+                <img src={apercu} alt="" className="h-[52px] w-[52px] shrink-0 animate-pulse rounded-xl object-cover motion-reduce:animate-none" />
+              ) : (
+                <Art name="avatar-panda" size={46} className="shrink-0 animate-pulse motion-reduce:animate-none" />
+              )}
+              <p className="text-sous font-semibold text-teinte-fonce">{LIT_ENVIE[lecture.quoi]}</p>
+            </div>
+          )}
+          {deja && (
+            <p role="status" className="rounded-2xl bg-vert-doux px-3 py-2 text-note font-bold text-vert-fonce">
+              ✓ Déjà dans {deja.u === 'cadeau' ? 'ta wishlist' : deja.u === 'resto' ? 'vos restos à tester' : 'vos sorties à faire'}
+              {deja.lieu && !dejaMien && <span className="font-semibold"> · ajouté par {state.members.find((m) => m.id === deja.lieu?.added_by)?.display_name ?? 'un proche'}</span>}
+            </p>
+          )}
+          {lecture.e === 'souci' && <p role="status" className="rounded-2xl bg-doux px-3 py-2 text-note text-brume">{lecture.texte}</p>}
+          {lecture.e === 'lu' && lecture.inconnu && !univers && <p role="status" className="rounded-2xl bg-doux px-3 py-2 text-note text-brume">Choisis une catégorie pour cette idée.</p>}
+          {!proche && multiple && (
             <div className="rounded-groupe bg-teinte-doux p-3">
               <p className="flex items-center gap-1.5 text-sous font-bold text-teinte-fonce"><Sparkles size={16} aria-hidden="true" /> {reperes.length} adresses repérées</p>
               <ul className="mt-2 space-y-1.5">
                 {reperes.map((r, i) => (
                   <li key={i}>
-                    <button type="button" role="checkbox" aria-checked={r.coche} onClick={() => { select(); setReperes((l) => l.map((y, j) => (j === i ? { ...y, coche: !y.coche } : y))) }} className={`presse flex min-h-12 w-full items-center gap-2.5 rounded-xl px-2.5 text-left ${r.coche ? 'bg-carte shadow-xs' : 'bg-carte/50 opacity-60'}`}>
+                    <button type="button" disabled={busy} role="checkbox" aria-checked={r.coche} onClick={() => { select(); setReperes((l) => l.map((y, j) => (j === i ? { ...y, coche: !y.coche } : y))) }} className={`presse flex min-h-12 w-full items-center gap-2.5 rounded-xl px-2.5 text-left ${r.coche ? 'bg-carte shadow-xs' : 'bg-carte/50 opacity-60'}`}>
                       <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full ${r.coche ? 'bg-teinte text-white' : 'border border-trait bg-carte'}`} aria-hidden="true">{r.coche && <Check size={14} strokeWidth={3} />}</span>
                       <IconeUnivers genre={r.genre} taille={28} />
                       <span className="min-w-0 flex-1">
@@ -753,47 +884,10 @@ export function GarderEnvieSheet({ lien: lienInitial = '', genre: genreInitial, 
                 ))}
               </ul>
             </div>
-            <Btn type="submit" disabled={busy || !nbCoches}>{nbCoches > 1 ? `Ajouter les ${nbCoches} adresses` : nbCoches === 1 ? 'Ajouter cette adresse' : 'Coche au moins une adresse'}</Btn>
-          </>
-        ) : (
-          formulaire && (
-            <>
-              <div>
-                <p className="text-sous font-semibold">On le range dans…</p>
-                <div className="mt-2 grid grid-cols-3 gap-2" role="radiogroup" aria-label="Univers">
-                  {(['resto', 'lieu', 'cadeau'] as const).map((k) => (
-                    <button key={k} type="button" role="radio" aria-checked={univers === k} onClick={() => { tap(); setUnivers(k) }} className={`presse flex flex-col items-center gap-1.5 rounded-2xl px-1 py-3 text-note font-bold transition-[box-shadow,background-color] motion-reduce:transition-none ${univers === k ? 'bg-teinte-doux text-teinte-fonce ring-2 ring-teinte' : 'bg-carte text-encre ring-1 ring-trait'}`}>
-                      <IconeUnivers genre={k} taille={36} />
-                      {UNIVERS[k].court}
-                    </button>
-                  ))}
-                </div>
-              </div>
-              {univers && (
-                <div className="flex items-start gap-3">
-                  {image && <img src={image} alt="" className="anim-pop mt-6 h-[72px] w-[72px] shrink-0 rounded-2xl object-cover" />}
-                  <div className="min-w-0 flex-1 space-y-3">
-                    <label className="block text-sous font-semibold">{univers === 'cadeau' ? 'Le cadeau' : 'Nom'}<input className="champ mt-1" value={titre} maxLength={univers === 'cadeau' ? 100 : 80} placeholder={univers === 'resto' ? 'Ex. Chez Lulu' : univers === 'lieu' ? 'Ex. Musée des Confluences' : 'Ex. Un joli carnet'} onChange={(e) => setTitre(e.target.value)} required /></label>
-                    {univers !== 'cadeau' ? (
-                      <label className="block text-sous font-semibold">Adresse ou ville<input className="champ mt-1" value={adresse} maxLength={160} placeholder="Ex. 12 rue des Lilas, Lyon" onChange={(e) => setAdresse(e.target.value)} /></label>
-                    ) : (
-                      <label className="block text-sous font-semibold">Prix <span className="font-normal text-brume">(facultatif)</span><input className="champ mt-1" value={prix} maxLength={30} inputMode="decimal" placeholder="Ex. 25 €" onChange={(e) => setPrix(e.target.value)} /></label>
-                    )}
-                    {surCarte && <p className="anim-entre flex items-center gap-1 text-note font-semibold text-vert-fonce"><MapPin size={13} aria-hidden="true" /> Retrouvé sur la carte</p>}
-                  </div>
-                </div>
-              )}
-              {univers && univers !== 'cadeau' && <label className="block text-sous font-semibold">Un mot <span className="font-normal text-brume">(facultatif)</span><input className="champ mt-1" value={note} maxLength={200} placeholder={univers === 'resto' ? 'Ex. réserver le week-end' : 'Ex. pour les vacances de février'} onChange={(e) => setNote(e.target.value)} /></label>}
-              <Btn type="submit" disabled={busy || !univers || !titre.trim() || dejaMien}>
-                {univers === 'cadeau' ? 'Ajouter à ma wishlist' : univers === 'resto' ? 'Ajouter aux restos' : univers === 'lieu' ? 'Ajouter aux sorties' : 'Choisis où le ranger'}
-              </Btn>
-            </>
-          )
-        )}
-        {!formulaire && !lit && !reperes.length && <p className="text-center text-note text-brume">Un lien TikTok ou Insta, la photo d’une vitrine, la capture d’un produit, un menu en QR code : je trouve le nom, l’adresse ou le prix.</p>}
-      </form>
-    </Sheet>,
-    document.body,
+          )}
+        </form>
+      </Sheet>
+    </AuDessus>
   )
 }
 
