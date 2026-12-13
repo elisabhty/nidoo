@@ -16,9 +16,9 @@ const AUCUN: readonly Endroit[] = []
  *  `onChoisi` : la suggestion qu'on vient de prendre dans la liste, avec son point (pour enregistrer une adresse).
  *  `sansIcone` : la ligne au-dessus a déjà son épingle (Elisa, 3 déc. : « redondance de l'icône épingle ») ;
  *  `remonter` : au toucher, le champ remonte en haut de la fiche, ses suggestions au-dessus du clavier. */
-export const ChampLieu = memo(function ChampLieu({ value, onChange, placeholder, recents, autoFocus = false, endroits = AUCUN, onChoisi, label = 'Lieu', sansIcone = false, remonter = false, dansEnvie = false }: {
+export const ChampLieu = memo(function ChampLieu({ value, onChange, placeholder, recents, autoFocus = false, endroits = AUCUN, onChoisi, label = 'Lieu', sansIcone = false, remonter = false, dansEnvie = false, surCarte = false }: {
   value: string; onChange: (v: string) => void; placeholder: string; recents: string[]; autoFocus?: boolean
-  endroits?: readonly Endroit[]; onChoisi?: (s: Suggestion) => void; label?: string; sansIcone?: boolean; remonter?: boolean; dansEnvie?: boolean
+  endroits?: readonly Endroit[]; onChoisi?: (s: Suggestion) => void; label?: string; sansIcone?: boolean; remonter?: boolean; dansEnvie?: boolean; surCarte?: boolean
 }) {
   const [focus, setFocus] = useState(false)
   const [choisi, setChoisi] = useState(false)
@@ -131,7 +131,7 @@ export const ChampLieu = memo(function ChampLieu({ value, onChange, placeholder,
     setChoisi(true)
     setSuggestions([])
     // le champ s'éclaire (sans être recréé : sur iPhone, le recréer pendant la saisie perdait le toucher)
-    cadre.current?.animate?.([{ boxShadow: '0 0 0 3px rgba(112, 80, 213, 0.4)', transform: 'scale(1.015)' }, { boxShadow: '0 0 0 3px rgba(112, 80, 213, 0)', transform: 'none' }], { duration: 900, easing: 'ease-out' })
+    if (!dansEnvie) cadre.current?.animate?.([{ boxShadow: '0 0 0 3px rgba(112, 80, 213, 0.4)', transform: 'scale(1.015)' }, { boxShadow: '0 0 0 3px rgba(112, 80, 213, 0)', transform: 'none' }], { duration: 900, easing: 'ease-out' })
     champ.current?.blur()
   }
   // Toucher une adresse la met dans le champ (Elisa, 21 novembre : « quand on clique sur une adresse ça ne la met
@@ -175,7 +175,16 @@ export const ChampLieu = memo(function ChampLieu({ value, onChange, placeholder,
         ? 'flex items-center gap-2.5 rounded-[14px] text-brume focus-within:text-teinte'
         : 'flex items-center gap-2.5 rounded-[14px] bg-doux pl-3.5 pr-1 transition-shadow focus-within:shadow-[0_0_0_2px_rgba(112,80,213,0.35)]'}>
         {/* une de nos adresses écrite : sa pastille, comme sur la Carte (Elisa, 1er déc.) */}
-        {ecrite ? <PastilleEndroit nom={ecrite.nom} size={26} vivante /> : !sansIcone && <MapPin size={18} className={dansEnvie ? 'shrink-0' : 'shrink-0 text-teinte'} aria-hidden="true" />}
+        {dansEnvie ? (
+          <span className="relative grid size-[18px] shrink-0 place-items-center" role="status">
+            {surCarte && value.trim() ? (
+              <span className="coche-saut adresse-localisee absolute grid h-[22px] w-[30px] place-items-center rounded-full bg-vert-doux text-vert-fonce">
+                <Check size={16} strokeWidth={3.2} aria-hidden="true" />
+                <span className="sr-only">Adresse localisée sur la carte</span>
+              </span>
+            ) : <MapPin size={18} aria-hidden="true" />}
+          </span>
+        ) : ecrite ? <PastilleEndroit nom={ecrite.nom} size={26} vivante /> : !sansIcone && <MapPin size={18} className="shrink-0 text-teinte" aria-hidden="true" />}
         <input
           ref={champ}
           className="h-12 min-w-0 flex-1 text-ellipsis bg-transparent text-corps text-encre outline-hidden placeholder:text-pale"

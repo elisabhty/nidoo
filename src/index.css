@@ -1346,6 +1346,10 @@ html.grand-texte .game-tile-nom { font-size: 14px; }
 .coche-retire { animation: cocheRetire 0.3s ease-out both; }
 @keyframes cocheRetire { 0% { transform: scale(1.15); } 45% { transform: scale(0.8); } 100% { transform: none; } }
 @media (prefers-reduced-motion: reduce) { .coche-saut, .coche-retire { animation: none; } }
+@media (prefers-reduced-motion: no-preference) {
+  .adresse-localisee path { stroke-dasharray: 24; animation: tracerCocheAdresse 240ms ease-out 80ms both; }
+  @keyframes tracerCocheAdresse { from { stroke-dashoffset: -24; } to { stroke-dashoffset: 0; } }
+}
 .ob-choix[aria-pressed='true'] > span:first-child svg { animation: iconeDanse 0.6s ease-in-out; }
 @keyframes iconeDanse { 0%, 100% { transform: none; } 25% { transform: rotate(-14deg) scale(1.15); } 60% { transform: rotate(10deg) scale(1.1); } }
 .tete-saute { display: inline-block; animation: teteSaute 0.5s cubic-bezier(0.3, 1.6, 0.5, 1) both; }

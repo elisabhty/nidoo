@@ -423,14 +423,13 @@ function ChampsLieu({ genre, titre, adresse, note, onTitre, onAdresse, onNote, b
         </div>
       </div>
       <DetailsEnvie disabled={busy}>
-        <ChampLieu dansEnvie recents={[]} value={adresse} onChange={onAdresse}
+        <ChampLieu dansEnvie surCarte={surCarte} recents={[]} value={adresse} onChange={onAdresse}
           label="Adresse ou ville" placeholder="Adresse ou ville"
           onChoisi={(s) => {
             const choix = adresseEnvie(s)
             if (choix.nom && !titre.trim()) onTitre(choix.nom)
             onAdresse(choix.adresse, choix.point)
           }} />
-        {surCarte && <p className="anim-entre pb-2 pl-7 text-note font-semibold text-vert-fonce">Retrouvé sur la carte</p>}
         <label className="flex items-center gap-2.5 border-t border-trait text-brume focus-within:text-teinte">
           <StickyNote size={18} className="shrink-0" aria-hidden="true" />
           <input className="min-h-12 min-w-0 flex-1 bg-transparent text-corps text-encre outline-hidden placeholder:text-pale" aria-label="Note"
@@ -488,7 +487,8 @@ function ModifierLieuSheet({ lieu, onClose, onFini }: { lieu: EnvieLieu; onClose
             onSubmit={(e) => { e.preventDefault(); if (titre.trim()) void faire(enregistrer, 'Modifié') }}>
             <ChoixEnvie titre="Catégorie" options={categoriesLieux} valeur={genre} choisir={setGenre} disabled={busy} />
             <ChampsLieu genre={genre} titre={titre} adresse={adresse} note={note} onTitre={setTitre}
-              onAdresse={(v, p) => { setAdresse(v); setSelection(p ?? null) }} surCarte={!!selection}
+              onAdresse={(v, p) => { setAdresse(v); setSelection(p ?? null) }}
+              surCarte={!!selection || (adresse === lieu.adresse && lieu.lat != null && lieu.lon != null)}
               onNote={setNote} busy={busy} image={lieu.photo} />
             <RetirerEnvie disabled={busy} onClick={() => setRetirer(true)} />
           </form>
