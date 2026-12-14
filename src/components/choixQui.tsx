@@ -1,7 +1,7 @@
 // « Pour qui ? » d'une tâche : toute la maison, ou une ou plusieurs personnes (Elisa, 11 déc. : « pouvoir choisir
 // plusieurs personnes à assigner sur une tâche »), et leurs têtes sur la ligne. Dans Organiser et dans « À préparer ».
 import type { PointerEvent } from 'react'
-import { Check, House } from 'lucide-react'
+import { Check, House, Lock } from 'lucide-react'
 import { Avatar } from './ui'
 import { select } from '../lib/haptic'
 import { basculerDans } from '../lib/ajoutTache'
@@ -20,8 +20,34 @@ export function Tetes({ membres, taille }: { membres: Member[]; taille: number }
         </span>
       ))}
       {reste > 0 && (
-        <span className="grid place-items-center rounded-full bg-teinte-doux text-[11px] font-bold text-teinte-fonce ring-2 ring-carte" style={{ width: taille, height: taille, marginLeft: -taille * 0.32 }}>+{reste}</span>
+        <span className="relative grid place-items-center rounded-full bg-teinte-doux text-[11px] font-bold text-teinte-fonce ring-2 ring-carte" style={{ width: taille, height: taille, marginLeft: -taille * 0.22, zIndex: vus.length + 1 }}>+{reste}</span>
       )}
+    </span>
+  )
+}
+
+/**
+ * Le signe au bout d'une tâche (Elisa, 14 déc.) : un cadenas gris quand elle est privée (moi seul la vois), la maison
+ * quand elle est à toute la maison, sinon les têtes des personnes concernées (« +2 » au-delà de trois). Les têtes sont
+ * celles à qui elle est confiée ; à défaut, celles qui la voient. Un petit cadenas reste près des têtes quand toute la
+ * maison ne la voit pas.
+ */
+export function SigneTache({ pour, voient, acces, taille = 28 }: { pour: Member[]; voient: Member[]; acces: 'famille' | 'prive' | 'selection'; taille?: number }) {
+  const tetes = pour.length ? pour : acces === 'selection' ? voient : []
+  if (tetes.length)
+    return (
+      <span className="flex shrink-0 items-center gap-1">
+        {acces !== 'famille' && <Lock size={13} strokeWidth={2.5} className="shrink-0 text-pale" aria-hidden="true" />}
+        <Tetes membres={tetes} taille={taille} />
+      </span>
+    )
+  return acces === 'famille' ? (
+    <span className="grid shrink-0 place-items-center rounded-full bg-teinte-doux text-teinte-fonce" style={{ width: taille, height: taille }}>
+      <House size={taille * 0.54} strokeWidth={2.4} aria-hidden="true" />
+    </span>
+  ) : (
+    <span className="grid shrink-0 place-items-center rounded-full bg-doux text-pale" style={{ width: taille, height: taille }}>
+      <Lock size={taille * 0.5} strokeWidth={2.4} aria-hidden="true" />
     </span>
   )
 }

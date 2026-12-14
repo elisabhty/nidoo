@@ -34,7 +34,8 @@ export function ChoixAcces({ acces, onChange, members, moi, pour, grand = false,
   const bord = grand ? '-mx-4 px-4 py-1.5' : '-mx-3 my-[-3px] px-3 pb-[5px] pt-[3px]'
   return (
     <>
-      <div role="radiogroup" aria-label="Qui la voit" className={`no-bar flex gap-1.5 overflow-x-auto ${bord}`}>
+      {/* les trois choix en entier, à la ligne s'il le faut : « Certaines personnes » était coupé au bord (Elisa, 14 déc.) */}
+      <div role="radiogroup" aria-label="Qui la voit" className={`flex flex-wrap gap-1.5 ${bord}`}>
         {OPTIONS.map(({ k, label, Icone }) => (
           <button
             key={k}

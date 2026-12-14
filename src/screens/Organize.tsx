@@ -1,10 +1,10 @@
-import { ChoixQui, Tetes } from '../components/choixQui'
+import { ChoixQui, SigneTache, Tetes } from '../components/choixQui'
 import { BarreLien, CarteImportBillet, EvenementDepuisLienSheet, type DepartImport } from '../components/lienAgenda'
 import { ActionModifier } from '../components/ActionModifier'
 import { peutModifierEvenement } from '../lib/droits'
 import { ListSuite, useListSuite } from '../components/listNavigation'
 import { ZonesTache, rondDepuisTitre } from '../components/zonesTache'
-import { Cake, BookOpen, Paperclip, Check, Gift, ListChecks, Ticket, ChevronDown, ChevronLeft, ChevronRight, Ellipsis, History, Link2, Lock, MapPin, Mic, Minus, Pencil, Plus, ShoppingCart, Sparkles, Users, X } from 'lucide-react'
+import { Cake, BookOpen, Paperclip, Check, Gift, House, ListChecks, Ticket, ChevronDown, ChevronLeft, ChevronRight, Ellipsis, History, Link2, Lock, MapPin, Mic, Minus, Pencil, Plus, ShoppingCart, Sparkles, Users, X } from 'lucide-react'
 import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type MutableRefObject, type ReactNode } from 'react'
 import { additionner, AUTRES, cle, completer, comprendre, corrigerArticle, decouperListe, ecrireArticle, estVague, historique, iconeDe, precisions, lireArticle, memeArticle, lireQte, moinsUn, plusUn, pourAllerAvec, qteCourte, qteLisible, RAYONS, rayonDe, retenir, souvent } from '../lib/courses'
 import { occasionProche, trouverRecette, recetteDe, recettesAvec, recettesDe, recettesDuMoment, type Recette } from '../lib/recettes'
@@ -908,6 +908,13 @@ function Liste({ kind, actif, repas = false, onVoirCourses, onVoirRepas, raccour
     if (pourEvt !== evenementChoisi) setPourEvt(evenementChoisi)
   }, [qui, destinataires, pourEvt, evenementChoisi])
   const evtDe = (id?: string | null) => (id ? state.events.find((e) => e.id === id) : undefined)
+  // la tâche dont on regarde « qui est concerné », et ceux qui la voient quand ce n'est pas toute la maison : son
+  // auteur, celles à qui elle est confiée, et les personnes choisies
+  const [quiConcerne, setQuiConcerne] = useState<string | null>(null)
+  const voientTache = (i: ListItem): Member[] => {
+    const ids = [i.created_by, ...assignes(i), ...(accesDe(i) === 'selection' ? i.visible_par ?? [] : [])].filter((x): x is string => !!x)
+    return [...new Set(ids)].map((id) => members.find((m) => m.id === id)).filter((m): m is Member => !!m)
+  }
   const nomDe = (id: string) => (id === me.id ? 'toi' : members.find((m) => m.id === id)?.display_name)
   const enAttente = ajouts.filter((a) => !reels.some((i) => correspondAjout(i, a)))
   // la ligne enregistrée garde la place (et la clé) de celle qu'on venait d'ajouter : elle ne se redessine pas,
@@ -1604,16 +1611,8 @@ function Liste({ kind, actif, repas = false, onVoirCourses, onVoirRepas, raccour
               <span className="min-w-0 flex-1">
                 <span className="block text-corps">
                   <span data-titre-ligne={cleDe(i)} className={barres.includes(i.id) ? 'barre-lente' : ''}>{i.title}</span>
-                  {/* privée ou partagée avec certains : un petit signe après le nom (toute la maison, rien : comme avant) */}
-                  {accesDe(i) !== 'famille' && (
-                    <span className="ml-1.5 inline-flex translate-y-[2px] text-brume" title={accesDit(i, nomDe)}>
-                      {accesDe(i) === 'prive' && !(i.visible_par ?? []).length ? <Lock size={14} strokeWidth={2.4} aria-hidden="true" /> : <Users size={15} strokeWidth={2.4} aria-hidden="true" />}
-                      <span className="sr-only">, {i.created_by === me.id ? accesDit(i, nomDe).toLowerCase() : `partagée par ${nomDe(i.created_by ?? '') ?? 'un proche'}`}</span>
-                    </span>
-                  )}
                 </span>
               </span>
-              <Tetes membres={pourQui} taille={28} />
             </ZonesTache>
           ) : (
             <button ref={i.id === raccourci?.tache ? ligneVisee : undefined} onClick={(e) => basculer(i, e.currentTarget)} className={`presse-ligne flex min-w-0 flex-1 items-center gap-3 pl-4 pr-3 text-left ${evenement ? 'min-h-[44px] pb-0 pt-2' : 'min-h-[54px] py-2'} ${i.id === raccourci?.tache ? 'focus:bg-teinte-doux' : ''} ${!tache && !editing ? 'rounded-r-[16px]' : ''}`} aria-label={`Cocher ${i.title}${auteur ? `, ajouté par ${auteur.display_name}` : ''}`}>
@@ -1624,6 +1623,13 @@ function Liste({ kind, actif, repas = false, onVoirCourses, onVoirRepas, raccour
               </span>
               {who && <Avatar m={who} size={28} />}
               {auteur && <span className="shrink-0 opacity-90" aria-hidden="true"><Avatar m={auteur} size={24} /></span>}
+            </button>
+          )}
+          {/* au bout de la tâche (Elisa, 14 déc.) : le cadenas gris d'une tâche privée, la maison, ou les têtes des personnes
+              concernées ; on le touche, tout le monde est nommé, avec la date limite */}
+          {tache && !attente && (
+            <button type="button" onClick={() => (tap(), setQuiConcerne(i.id))} className="presse flex min-h-11 shrink-0 items-center self-stretch pl-1 pr-3.5" aria-label={`Qui est concerné par ${i.title} : ${[pourQui.length ? `pour ${pourQui.map((m) => m.display_name).join(', ')}` : '', accesDit(i, nomDe)].filter(Boolean).join(', ')}`}>
+              <SigneTache pour={pourQui} voient={voientTache(i)} acces={accesDe(i)} />
             </button>
           )}
           {/* « Légumes » n'a pas de quantité : on le décompose */}
@@ -1747,18 +1753,25 @@ function Liste({ kind, actif, repas = false, onVoirCourses, onVoirRepas, raccour
               onClick={dicter}
               aria-label={dicte === 'ecoute' ? 'Arrêter la dictée' : tache ? 'Dicter une tâche' : 'Dicter des articles'}
               aria-pressed={dicte === 'ecoute'}
-              className={`presse anim-pop flex h-11 w-11 shrink-0 items-center justify-center rounded-full ${dicte === 'ecoute' ? 'micro-ecoute bg-rouge text-white' : 'text-teinte-fonce'}`}
+              // le micro en service se voit (Elisa, 14 déc. : « il faut qu'il s'anime, par exemple avec un contour violet ») :
+              // plein et violet quand il écoute, cerclé de violet quand c'est le clavier qui dicte ; son halo bat
+              className={`presse anim-pop flex h-11 w-11 shrink-0 items-center justify-center rounded-full ${dicte === 'ecoute' ? 'micro-actif bg-teinte text-white' : dicte === 'clavier' ? 'micro-actif bg-teinte-doux text-teinte-fonce shadow-[inset_0_0_0_2px_#6840cc]' : 'text-teinte-fonce'}`}
             >
               <Mic size={20} strokeWidth={2.4} />
             </button>
           )}
 
         </form>
-        {dicte === 'clavier' && (
+        {/* « Dis-moi… » plutôt que « Touche le micro » (Elisa, 14 déc. : on vient de le toucher). Dans l'appli iPhone, c'est
+            encore le micro du clavier qui écoute : on le précise, en plus discret, tant que c'est vrai. */}
+        {(dicte === 'clavier' || dicte === 'ecoute') && (
           <p className="anim-entre mt-1.5 flex items-start gap-2 px-1 text-note font-semibold text-teinte-fonce" role="status">
             <Mic size={15} strokeWidth={2.6} className="mt-0.5 shrink-0" aria-hidden="true" />
-            <span className="min-w-0 flex-1">{tache ? 'Touche le micro du clavier et dis ta tâche.' : 'Touche le micro du clavier et dis ta liste.'}</span>
-            <button type="button" onPointerDown={garderLeClavier} onClick={() => (tap(), setDicte(null))} aria-label="Fermer l’aide de la dictée" className="presse -my-2 -mr-1 flex h-9 w-9 shrink-0 items-center justify-center text-brume">
+            <span className="min-w-0 flex-1">
+              {tache ? 'Dis-moi la tâche que tu veux ajouter' : 'Dis-moi ce qu’il faut acheter'}
+              {dicte === 'clavier' && <span className="font-medium text-brume"> · avec le micro du clavier, en bas à droite</span>}
+            </span>
+            <button type="button" onPointerDown={garderLeClavier} onClick={() => (tap(), dicte === 'ecoute' ? ecoute.current?.stop() : setDicte(null))} aria-label={dicte === 'ecoute' ? 'Arrêter la dictée' : 'Fermer l’aide de la dictée'} className="presse -my-2 -mr-1 flex h-9 w-9 shrink-0 items-center justify-center text-brume">
               <X size={15} strokeWidth={2.6} />
             </button>
           </p>
@@ -2136,6 +2149,67 @@ function Liste({ kind, actif, repas = false, onVoirCourses, onVoirRepas, raccour
       <div aria-hidden="true" className="h-8" />
       </div>
       <AuDessus>
+        {/* « Qui est concerné » (Elisa, 14 déc.) : on touche le signe d'une tâche, tout le monde est nommé (pour qui, qui la
+            voit), avec la date limite quand la tâche prépare un événement */}
+        {actif && !tacheEnEdition && (() => {
+          const i = quiConcerne ? items.find((x) => x.id === quiConcerne) : undefined
+          if (!i) return null
+          const pour = assignes(i).map((id) => members.find((m) => m.id === id)).filter((m): m is Member => !!m)
+          const acces = accesDe(i)
+          const voient = voientTache(i)
+          const evt = evtDe(i.event_id)
+          const quand = evt ? nextOccurrence(evt) : null
+          const dans = quand ? joursAvantDate(quand) : null
+          const personne = (m: Member) => (
+            <li key={m.id} className="flex min-h-11 items-center gap-2.5">
+              <Avatar m={m} size={32} />
+              <span className="min-w-0 flex-1 truncate text-corps">{m.id === me.id ? 'Moi' : m.display_name}</span>
+            </li>
+          )
+          const maison = (
+            <p className="flex min-h-11 items-center gap-2.5 text-corps">
+              <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-teinte-doux text-teinte-fonce"><House size={17} strokeWidth={2.4} aria-hidden="true" /></span>
+              Toute la maison
+            </p>
+          )
+          return (
+            <Sheet title={i.title} onClose={() => setQuiConcerne(null)}
+              footer={<Btn kind="teinte" onClick={() => (setQuiConcerne(null), ouvrirEditionTache(i))}><Pencil size={17} aria-hidden="true" /> Modifier</Btn>}>
+              <div className="space-y-3 px-4 pb-4">
+                {/* confiée à personne et pas à toute la maison (une tâche privée) : « Qui la voit » dit tout */}
+                {(pour.length > 0 || acces === 'famille') && (
+                  <section className="groupe px-3.5 py-2 shadow-carte" aria-label="Pour qui">
+                    <h3 className="pt-1 text-note font-bold text-brume">Pour qui</h3>
+                    {pour.length ? <ul>{pour.map(personne)}</ul> : maison}
+                  </section>
+                )}
+                <section className="groupe px-3.5 py-2 shadow-carte" aria-label="Qui la voit">
+                  <h3 className="flex items-center gap-1.5 pt-1 text-note font-bold text-brume">
+                    {acces !== 'famille' && <Lock size={13} strokeWidth={2.5} className="text-pale" aria-hidden="true" />} Qui la voit
+                  </h3>
+                  {acces === 'famille' ? maison : <ul>{voient.map(personne)}</ul>}
+                  {acces !== 'famille' && voient.length === 1 && voient[0].id === me.id && <p className="pb-1.5 text-note text-brume">Privée : toi seulement.</p>}
+                </section>
+                {evt && quand && (
+                  <section className="groupe px-3.5 py-2 shadow-carte" aria-label="Date limite">
+                    <h3 className="pt-1 text-note font-bold text-brume">Date limite</h3>
+                    <button type="button" onClick={() => (tap(), setQuiConcerne(null), onEvenement(evt))} className="presse-ligne -mx-1.5 flex min-h-12 w-[calc(100%+12px)] items-center gap-2.5 rounded-xl px-1.5 text-left">
+                      <EventIcon event={evt} size={30} className="shrink-0" />
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-corps first-letter:uppercase">{quand.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}</span>
+                        <span className="block wrap-break-word text-note text-brume">
+                          {titreCalendrier(evt)}
+                          {dans !== null && dans >= 0 && ` · ${dans === 0 ? 'aujourd’hui' : dans === 1 ? 'demain' : `dans ${dans} jours`}`}
+                        </span>
+                      </span>
+                      <ChevronRight size={17} className="shrink-0 text-pale" aria-hidden="true" />
+                    </button>
+                  </section>
+                )}
+              </div>
+            </Sheet>
+          )
+        })()}
         {actif && tacheEnEdition && (
           <Sheet title="Modifier la tâche" onClose={() => { if (!editionVerrou.current) setTacheEnEdition(null) }}
             footer={<Btn neutreDesactive disabled={!editTitre.trim() || editionEnCours} onClick={() => void enregistrerEditionTache()}>{editionEnCours ? 'Enregistrement…' : 'Enregistrer'}</Btn>}>
