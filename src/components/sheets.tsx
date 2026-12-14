@@ -1215,6 +1215,7 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele,
       if (id && !event && billet) {
         const b = billet
         await run((a) => a.ajouterBillet(state.family.id, state.me.id, id, b).then(() => undefined))
+        window.dispatchEvent(new Event('nidoo-billets'))
       }
       if (id) {
         ecrireRappels(id, rappels)

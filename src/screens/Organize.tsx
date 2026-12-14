@@ -1,11 +1,11 @@
 import { ChoixQui, Tetes } from '../components/choixQui'
-import { BarreLien, EvenementDepuisLienSheet } from '../components/lienAgenda'
+import { BarreLien, CarteImportBillet, EvenementDepuisLienSheet, type DepartImport } from '../components/lienAgenda'
 import { ActionModifier } from '../components/ActionModifier'
 import { peutModifierEvenement } from '../lib/droits'
 import { ListSuite, useListSuite } from '../components/listNavigation'
 import { ZonesTache, rondDepuisTitre } from '../components/zonesTache'
-import { Cake, BookOpen, Paperclip, Check, ListChecks, ChevronDown, ChevronLeft, ChevronRight, Ellipsis, History, Link2, Lock, MapPin, Mic, Minus, Pencil, Plus, ShoppingCart, Sparkles, Users, X } from 'lucide-react'
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type MutableRefObject, type ReactNode } from 'react'
+import { Cake, BookOpen, Paperclip, Check, Gift, ListChecks, Ticket, ChevronDown, ChevronLeft, ChevronRight, Ellipsis, History, Link2, Lock, MapPin, Mic, Minus, Pencil, Plus, ShoppingCart, Sparkles, Users, X } from 'lucide-react'
+import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type MutableRefObject, type ReactNode } from 'react'
 import { additionner, AUTRES, cle, completer, comprendre, corrigerArticle, decouperListe, ecrireArticle, estVague, historique, iconeDe, precisions, lireArticle, memeArticle, lireQte, moinsUn, plusUn, pourAllerAvec, qteCourte, qteLisible, RAYONS, rayonDe, retenir, souvent } from '../lib/courses'
 import { occasionProche, trouverRecette, recetteDe, recettesAvec, recettesDe, recettesDuMoment, type Recette } from '../lib/recettes'
 import { evenementsAVenir, jourCourt, progressionParEvenement, textePreparatifs, useLienTaches } from '../lib/lienTaches'
@@ -19,7 +19,8 @@ import { ImporterLienSheet } from '../components/importerLien'
 import { lienDans } from '../lib/lienImport'
 import { LieuEvt } from '../components/iconeEndroit'
 import { BadgeCompteARebours, EventDetailSheet, EventSheet, EventIcon } from '../components/sheets'
-import { AjoutCoursSheet, CartesCoursAVenir, enfantsDe, VueCours, type Mode as ModeAjoutCours } from '../components/cours'
+import { AjoutCoursSheet, CartesCoursAVenir, enfantsDe, useLienScolaire, VueCours, type Mode as ModeAjoutCours } from '../components/cours'
+import { BilletDirect, useBilletsMaison } from '../components/billets'
 import { Art, AuDessus, Avatar, Btn, choisir, montrerDans, Nombre, Rond, Screen, Segments, Sheet, Volet } from '../components/ui'
 import { CarteOrganiser } from '../components/CarteOrganiser'
 import { Dictee, entendu, type Reconnaissance } from '../lib/dictee'
@@ -28,7 +29,7 @@ import { bravo, confettis } from '../lib/fete'
 import { useHome } from '../lib/store'
 import { creerTimersListe } from '../lib/timersListe'
 import { annulerApresValidation, assignes, correspondAjout, doublonTache, versAssignes, effacerAnnulationTache, tachePourMoi, verrouillerTaches, type AnnulationTache } from '../lib/ajoutTache'
-import { useDemandeOrganiser, type DemandeOrganiser } from '../lib/demandes'
+import { demanderEnvies, useDemandeOrganiser, type DemandeOrganiser } from '../lib/demandes'
 import { lundiDe, useMenus } from '../lib/menus'
 import { titreCalendrier } from '../lib/calendrier'
 import type { Backend, BilletALier, EventKind, FamEvent, ListItem, ListKind, Member } from '../lib/types'
@@ -36,7 +37,7 @@ import { anniversaireDe, groupesAnniversaires } from '../lib/naissance'
 import { categorieDe } from '../lib/categories'
 import { decalerMois, grilleDuMois, isoDe, isoJour, moisDe } from '../lib/moisGrille'
 import { ferie, feriesDuMois } from '../lib/joursSpeciaux'
-import { dayLabel, errorText, finDe, nextOccurrence, occursOn, repeteDe, rythme, timeLabel, todayKey } from '../lib/util'
+import { dayLabel, errorText, finDe, joursAvantDate, nextOccurrence, occursOn, repeteDe, rythme, timeLabel, todayKey } from '../lib/util'
 
 // « Repas » (Elisa, 14 déc. : « on n'a pas l'onglet à côté de Courses ») : les repas de la semaine, un jour à la fois
 type Seg = 'agenda' | 'course' | 'tache' | 'repas'
@@ -152,6 +153,101 @@ function Semaine({ onOpen, onAdd }: { onOpen: (o: Ouvert) => void; onAdd: (day: 
           « plus pratique ») : le week-end, la carte s'ouvrait sur cinq lignes « Rien ce jour-là », et aujourd'hui
           restait caché sous les onglets. Aujourd'hui vient donc en premier, ou juste après ce qui s'est passé. */}
       <JoursAgenda className="mt-4" jours={days.map((day, i) => ({ day, list: byDay[i] }))} onOpen={onOpen} onAdd={onAdd} refs={refs} sansPasseVide />
+    </>
+  )
+}
+
+/** Le nom d'un onglet et ce qu'il reste dedans (maquette d'Elisa, 14 déc. : « À faire 3 », « Courses 4 ») : un petit
+ *  nombre dans une pastille, absent quand il ne reste rien. */
+function OngletCompte({ nom, n, dit }: { nom: string; n: number; dit: string }) {
+  return (
+    // le nom en entier, toujours : la pastille reprend la marge de l'onglet, s'allège sur un petit iPhone (le nombre
+    // seul) et s'efface en dessous de 350 px, plutôt que de couper « Courses »
+    <span className="-mx-1.5 inline-flex items-center justify-center gap-1 whitespace-nowrap max-[380px]:gap-[3px]">
+      {nom}
+      {n > 0 && (
+        <span className="grid h-[18px] min-w-[18px] shrink-0 place-items-center rounded-full bg-encre/8 px-1 text-[11px] font-bold tabular-nums leading-none text-brume max-[380px]:min-w-0 max-[380px]:bg-transparent max-[380px]:px-0 max-[350px]:hidden" aria-label={`${n} ${dit}`}>
+          {n > 99 ? '99+' : n}
+        </span>
+      )}
+    </span>
+  )
+}
+
+/** Une couleur de catégorie éclaircie ou foncée (le bloc de la date d'une carte de l'agenda) : `part` de la couleur,
+ *  le reste de `vers`. En clair plutôt qu'en color-mix : les iPhone plus anciens ne le connaissent pas. */
+function melange(couleur: string, vers: string, part: number) {
+  const rvb = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16))
+  const [a, b] = [rvb(couleur), rvb(vers)]
+  return `rgb(${a.map((x, i) => Math.round(x * part + b[i] * (1 - part))).join(' ')})`
+}
+const ENCRE = '#201b2e'
+
+/**
+ * Le ruban de la semaine en haut d'« À venir » (maquette d'Elisa, 14 déc. : « ruban semaine interactif ») : les sept
+ * jours de cette semaine, un point par événement (la couleur de sa catégorie). On touche un jour : sa journée s'ouvre
+ * dessous (ce qui est prévu, et « + » pour ajouter ce jour-là) ; on le retouche, elle se referme. Un jour passé où il
+ * ne s'est rien passé ne mène nulle part, comme dans la vue Semaine.
+ */
+function RubanSemaine({ onOpen, onAdd }: { onOpen: (o: Ouvert) => void; onAdd: (day: Date) => void }) {
+  const { state } = useHome()
+  const [choisi, setChoisi] = useState<string | null>(null)
+  const monday = mondayOf(new Date())
+  const days = Array.from({ length: 7 }, (_, i) => new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + i))
+  const today = todayKey()
+  const byDay = days.map((day) =>
+    state.events
+      .map((e) => ({ e, at: occursOn(e, day) }))
+      .filter((x): x is Ouvert => !!x.at)
+      .sort(ordreAgenda),
+  )
+  const n = days.findIndex((d) => todayKey(d) === choisi)
+  return (
+    <>
+      <div className="groupe mx-4 px-2 pb-2 pt-2.5 shadow-carte">
+        <div className="flex items-baseline justify-between gap-2 px-2">
+          <p className="text-legende font-bold uppercase tracking-[0.04em] text-brume">Semaine du {monday.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}</p>
+          <p className="text-legende text-pale">{n < 0 ? 'Touche un jour' : days[n].toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }).replace(/^./, (c) => c.toUpperCase())}</p>
+        </div>
+        <div className="mt-1.5 grid grid-cols-7 gap-0.5">
+          {days.map((day, i) => {
+            const k = todayKey(day)
+            const now = k === today
+            const efface = k < today && !byDay[i].length
+            const fe = ferie(day)
+            const pris = k === choisi
+            return (
+              <button
+                key={k}
+                type="button"
+                aria-disabled={efface || undefined}
+                aria-pressed={pris}
+                onClick={() => {
+                  if (efface) return
+                  select()
+                  setChoisi(pris ? null : k)
+                }}
+                className={`flex flex-col items-center gap-1 rounded-[14px] py-1.5 transition-colors ${efface ? '' : 'presse'} ${pris ? 'bg-teinte-doux' : ''}`}
+                data-calme={efface || undefined}
+                aria-label={`${day.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}${now ? ', aujourd’hui' : ''}${fe ? `, férié : ${fe}` : ''}, ${byDay[i].length || 'aucun'} événement${byDay[i].length > 1 ? 's' : ''}`}
+              >
+                <span className={`text-legende font-semibold ${now || pris ? 'text-teinte-fonce' : 'text-brume'} ${efface ? 'opacity-60' : ''}`}>{day.toLocaleDateString('fr-FR', { weekday: 'short' }).replace('.', '').replace(/^./, (c) => c.toUpperCase())}</span>
+                <span className={`flex h-9 w-9 items-center justify-center rounded-full font-rond text-[17px] font-semibold ${now ? 'bg-teinte text-white' : fe ? `bg-peche-doux text-peche-fonce ${efface ? 'opacity-60' : ''}` : efface ? 'text-pale opacity-60' : 'text-encre'}`}>{day.getDate()}</span>
+                <span className="flex h-[6px] items-center gap-[3px]">
+                  {byDay[i].slice(0, 3).map((x) => (
+                    <span key={x.e.id} className="h-[6px] w-[6px] rounded-full" style={{ background: categorieDe(x.e.kind).couleur }} />
+                  ))}
+                </span>
+              </button>
+            )
+          })}
+        </div>
+      </div>
+      {n >= 0 && (
+        <div key={choisi} className="anim-entre mt-2">
+          <JoursAgenda jours={[{ day: days[n], list: byDay[n] }]} onOpen={onOpen} onAdd={onAdd} />
+        </div>
+      )}
     </>
   )
 }
@@ -2267,7 +2363,12 @@ export default function Organize() {
   const [ajoutCours, setAjoutCours] = useState<{ enfant: string | null; mode?: ModeAjoutCours } | null>(null)
   const avecEnfants = enfantsDe(state.members).length > 0
   const [adding, setAdding] = useState<{ day?: Date; kind?: EventKind; pour?: Member } | null>(null)
-  const [lienAgenda, setLienAgenda] = useState(false)
+  // la feuille « Importer un événement », et ce avec quoi elle s'ouvre (un fichier choisi sur la carte, un texte collé…)
+  const [lienAgenda, setLienAgenda] = useState<DepartImport | null>(null)
+  // les billets gardés avec les événements (la pastille « Billet » des cartes), et celui qu'on regarde en grand
+  const billetsMaison = useBilletsMaison(seg === 'agenda')
+  const [billetVu, setBilletVu] = useState<Ouvert | null>(null)
+  const lienEcole = useLienScolaire()
   const [modeleLien, setModeleLien] = useState<{ m: FamEvent; billet: BilletALier | null } | null>(null)
   const [open, setOpen] = useState<Ouvert | null>(null)
   const [raccourciTaches, setRaccourciTaches] = useState<DemandeOrganiser>()
@@ -2308,6 +2409,9 @@ export default function Organize() {
     .filter((x) => finDe(x.e, x.at) >= start) // un week-end commencé hier compte encore
     .sort(ordreAgenda)
   const preparations = progressionParEvenement(state.items)
+  // ce qu'il reste, sur les onglets « À faire » et « Courses »
+  const resteAFaire = state.items.filter((i) => i.kind === 'tache' && !i.done).length
+  const resteCourses = state.items.filter((i) => i.kind === 'course' && !i.done).length
   // Le filtre Anniversaires garde les mêmes occurrences que l’agenda, triées comme les badges.
   // Sans filtre, on conserve le regroupement habituel par mois.
   const groups = new Map<string, typeof tout>()
@@ -2345,8 +2449,21 @@ export default function Organize() {
           }
         }}><Plus size={21} strokeWidth={2.4} /></Rond>
       }>
-        <div className="mx-4 mb-4">
-          <Segments value={seg} onChange={choisirSegment} options={[{ key: 'agenda', label: 'Agenda' }, { key: 'tache', label: 'À faire' }, { key: 'course', label: 'Courses' }, { key: 'repas', label: 'Repas' }]} />
+        {/* sous le titre (maquette d'Elisa, 14 déc.) : ce qui arrive, et l'école quand Pronote est branché */}
+        <p className="-mt-2 mb-3 flex items-center gap-1.5 px-5 text-note text-brume">
+          {lienEcole && <span className={`h-[7px] w-[7px] shrink-0 rounded-full ${lienEcole.ok ? 'bg-vert' : 'bg-peche'}`} aria-hidden="true" />}
+          <span className="min-w-0 truncate">
+            {tout.length ? `${tout.length} événement${tout.length > 1 ? 's' : ''} à venir` : 'Rien de prévu pour l’instant'}
+            {lienEcole && ` · ${lienEcole.nom} ${lienEcole.ok ? 'à jour' : 'ne répond plus'}`}
+          </span>
+        </p>
+        <div className="mx-4 mb-3.5">
+          <Segments value={seg} onChange={choisirSegment} options={[
+            { key: 'agenda', label: 'Agenda' },
+            { key: 'tache', label: <OngletCompte nom="À faire" n={resteAFaire} dit="à faire" /> },
+            { key: 'course', label: <OngletCompte nom="Courses" n={resteCourses} dit="à acheter" /> },
+            { key: 'repas', label: 'Repas' },
+          ]} />
         </div>
 
         {seg === 'agenda' && (
@@ -2362,17 +2479,20 @@ export default function Organize() {
                 ['cours', '🎒 Cours'],
               ] as const
             ).map(([k, label]) => (
-              <button
-                key={k}
-                onClick={() => {
-                  select()
-                  setVue(k)
-                }}
-                aria-pressed={vue === k}
-                className={`presse cible min-h-9 shrink-0 whitespace-nowrap rounded-full px-3 text-note font-semibold transition-colors ${vue === k ? 'bg-teinte text-white' : 'bg-carte text-encre shadow-carte'}`}
-              >
-                {label}
-              </button>
+              <Fragment key={k}>
+                {/* un trait entre les vues du temps et les catégories (maquette d'Elisa, 14 déc.) */}
+                {k === 'cours' && <span className="mx-0.5 h-4 w-px shrink-0 self-center bg-trait" aria-hidden="true" />}
+                <button
+                  onClick={() => {
+                    select()
+                    setVue(k)
+                  }}
+                  aria-pressed={vue === k}
+                  className={`presse cible min-h-9 shrink-0 whitespace-nowrap rounded-full px-3 text-note font-semibold transition-colors ${vue === k ? 'bg-teinte text-white' : 'bg-carte text-encre shadow-carte'}`}
+                >
+                  {label}
+                </button>
+              </Fragment>
             ))}
             {/* le filtre facultatif : les anniversaires seuls (ils sont aussi à leur date dans la liste) */}
             {vue === 'liste' && (
@@ -2382,23 +2502,31 @@ export default function Organize() {
                 aria-pressed={filtreAnniv}
                 aria-label="Filtrer les anniversaires"
                 title={filtreAnniv ? 'Retirer le filtre Anniversaires' : 'Afficher seulement les anniversaires'}
-                className={`presse cible ml-auto flex min-h-9 shrink-0 items-center gap-1 whitespace-nowrap rounded-full text-note font-semibold transition-colors ${filtreAnniv ? 'bg-teinte-doux pl-2.5 pr-2 text-teinte-fonce shadow-[inset_0_0_0_1.5px_#7050D5]' : 'bg-carte px-3 text-encre shadow-carte'}`}
+                className={`presse cible flex min-h-9 shrink-0 items-center gap-1 whitespace-nowrap rounded-full text-note font-semibold transition-colors ${filtreAnniv ? 'bg-teinte-doux pl-2.5 pr-2 text-teinte-fonce shadow-[inset_0_0_0_1.5px_#7050D5]' : 'bg-carte px-3 text-encre shadow-carte'}`}
               >
                 <Cake size={14} strokeWidth={2.4} className="shrink-0 text-peche-fonce" aria-hidden="true" /> Anniversaires
                 {filtreAnniv && <X size={15} strokeWidth={2.6} className="ml-0.5 shrink-0" aria-hidden="true" />}
               </button>
             )}
+            {/* la marge de droite, gardée quand la rangée glisse jusqu'au bout */}
+            <span className="w-px shrink-0" aria-hidden="true" />
+          </div>
+        )}
+
+        {/* le ruban de la semaine, en haut d'« À venir » */}
+        {seg === 'agenda' && vue === 'liste' && !agendaVide && !filtreAnniv && (
+          <div className="mb-2.5 mt-0.5">
+            <RubanSemaine onOpen={setOpen} onAdd={(day) => setAdding({ day })} />
           </div>
         )}
 
         {/* un billet, un concert, une réservation : collé, il devient un événement (Elisa, 11 déc. : « le même
             mécanisme que dans Envies ») */}
         {seg === 'agenda' && vue !== 'cours' && !agendaVide && (
-          <div className="mx-4 mb-3 mt-1">
-            <BarreLien icone={Paperclip} texte="Un billet : lien, photo, PDF, QR code" action="Planifier" onClick={() => setLienAgenda(true)} />
-          </div>
+          <CarteImportBillet className="mx-4 mb-4 mt-0.5" onOuvrir={setLienAgenda} />
         )}
-        {lienAgenda && <EvenementDepuisLienSheet onClose={() => setLienAgenda(false)} onLu={(m, billet) => (setLienAgenda(false), setModeleLien({ m, billet }))} />}
+        {lienAgenda && <EvenementDepuisLienSheet depart={lienAgenda} onClose={() => setLienAgenda(null)} onLu={(m, billet) => (setLienAgenda(null), setModeleLien({ m, billet }))} />}
+        {billetVu && <BilletDirect eventId={billetVu.e.id} onClose={() => setBilletVu(null)} onFiche={() => (setOpen(billetVu), setBilletVu(null))} />}
         {modeleLien && <EventSheet modele={modeleLien.m} kind={modeleLien.m.kind} billet0={modeleLien.billet} onClose={() => setModeleLien(null)} />}
 
         {seg === 'agenda' && vue === 'cours' ? (
@@ -2428,7 +2556,7 @@ export default function Organize() {
                   <Plus size={18} className="shrink-0" aria-hidden="true" /> Ajouter un événement
                 </Btn>
               </CarteOrganiser>
-              <button type="button" onClick={() => (tap(), setLienAgenda(true))} className="presse mx-auto mt-2 flex min-h-11 items-center justify-center gap-2 px-4 text-sous font-semibold text-teinte-fonce">
+              <button type="button" onClick={() => (tap(), setLienAgenda({}))} className="presse mx-auto mt-2 flex min-h-11 items-center justify-center gap-2 px-4 text-sous font-semibold text-teinte-fonce">
                 <Paperclip size={17} className="shrink-0" aria-hidden="true" /> Importer un billet ou une réservation
               </button>
             </div>
@@ -2453,9 +2581,16 @@ export default function Organize() {
                         {jour.map(({ e, at }, k) => {
                           const today = dayLabel(at) === 'Aujourd’hui'
                           const prep = preparations.get(e.id)
+                          const cat = categorieDe(e.kind)
+                          const dans = joursAvantDate(at, start)
+                          // l'anniversaire d'un proche de la maison : sa tête, et ses idées cadeaux quand il approche
+                          const fete = e.kind === 'anniversaire' ? state.members.find((m) => anniversaireDe(m, [e])) : undefined
+                          const cadeaux = !!fete && dans >= 0 && dans <= 60
+                          const billets = billetsMaison.get(e.id)
+                          const puces = cadeaux || !!billets
                           return (
+                            <div key={e.id}>
                             <button
-                              key={e.id}
                               onClick={() => {
                                 tap()
                                 setOpen({ e, at })
@@ -2466,12 +2601,16 @@ export default function Organize() {
                               {k > 0 ? (
                                 <span className="w-[44px] shrink-0" aria-hidden="true" />
                               ) : (
-                                <span className="mt-3 flex h-[46px] w-[44px] shrink-0 flex-col items-center justify-center rounded-[12px] bg-fond leading-none">
-                                  <span className={`text-[11px] font-semibold uppercase ${today ? 'text-peche-fonce' : 'text-teinte'}`}>{at.toLocaleDateString('fr-FR', { weekday: 'short' }).replace('.', '')}</span>
+                                // la date sur un fond à la couleur de la catégorie (maquette d'Elisa, 14 déc.) ; aujourd'hui, en violet plein
+                                <span
+                                  className={`mt-3 flex h-[48px] w-[44px] shrink-0 flex-col items-center justify-center rounded-[13px] leading-none ${today ? 'bg-teinte text-white' : ''}`}
+                                  style={today ? undefined : { background: melange(cat.couleur, '#ffffff', 0.14), color: melange(cat.couleur, ENCRE, 0.5) }}
+                                >
+                                  <span className="text-[11px] font-bold uppercase tracking-[0.03em]">{at.toLocaleDateString('fr-FR', { weekday: 'short' }).replace('.', '')}</span>
                                   <span className="mt-0.5 font-rond text-[19px] font-semibold">{at.getDate()}</span>
                                 </span>
                               )}
-                              <span className={`flex min-w-0 flex-1 items-start gap-2 py-3 pr-3.5 ${k > 0 ? 'border-t border-trait' : ''}`}>
+                              <span className={`flex min-w-0 flex-1 items-start gap-2.5 pr-3.5 pt-3 ${puces ? 'pb-2' : 'pb-3'} ${k > 0 ? 'border-t border-trait' : ''}`}>
                                 <span className="min-w-0 flex-1">
                                   <span className="block wrap-break-word text-corps leading-snug text-pretty">{titreCalendrier(e)}</span>
                                   <span className={`mt-0.5 block text-note ${today ? 'font-semibold text-peche-fonce' : 'text-brume'}`}>
@@ -2488,6 +2627,8 @@ export default function Organize() {
                                     })()}
                                   </span>
                                   {e.kind === 'anniversaire' && <BadgeCompteARebours at={at} reference={start} />}
+                                  {/* plus loin qu'une semaine, la date ne dit plus « mercredi » : dans combien de jours (le premier du jour) */}
+                                  {e.kind !== 'anniversaire' && k === 0 && dans >= 7 && dans <= 60 && <span className="block w-fit text-note font-semibold text-teinte-fonce">Dans {dans} jours</span>}
                                   {/* le lieu et les préparatifs sur une même ligne quand ils tiennent, sinon l'un sous l'autre */}
                                   {(e.lieu || prep) && (
                                     <span className="flex flex-wrap items-start gap-x-3">
@@ -2512,12 +2653,38 @@ export default function Organize() {
                                   {/* la note, en entier quand elle est courte ; plus longue, elle reste dans la fiche */}
                                   {e.description && e.description.length <= 140 && <span className="mt-0.5 block wrap-break-word text-note text-brume text-pretty">{e.description}</span>}
                                 </span>
-                                <span className="flex shrink-0 items-center gap-2">
-                                  {e.members?.length ? <MemberStack ids={e.members} size={24} max={2} /> : null}
-                                  <EventIcon event={e} size={32} className="shrink-0" />
-                                </span>
+                                {/* les têtes, et l'image de la catégorie en petit dans leur coin (plus côte à côte : la place va au
+                                    titre) ; sans personne, l'image seule sur un rond à sa couleur */}
+                                {fete || e.members?.length ? (
+                                  <span className="relative mb-1 mr-1 flex shrink-0 items-center">
+                                    {fete ? <Avatar m={fete} size={40} /> : <MemberStack ids={e.members!} size={32} max={2} />}
+                                    <span className="absolute -bottom-1.5 -right-1.5 flex h-[22px] w-[22px] items-center justify-center rounded-full bg-carte shadow-[0_1px_3px_rgba(29,26,43,0.2)]">
+                                      <EventIcon event={e} size={15} />
+                                    </span>
+                                  </span>
+                                ) : (
+                                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full" style={{ background: melange(cat.couleur, '#ffffff', 0.13) }}>
+                                    <EventIcon event={e} size={27} />
+                                  </span>
+                                )}
                               </span>
                             </button>
+                            {/* ce qu'on peut faire d'un toucher, sans ouvrir la fiche : ses idées cadeaux, le billet en grand */}
+                            {puces && (
+                              <div className="flex flex-wrap gap-1.5 pb-3 pl-[70px] pr-3.5">
+                                {cadeaux && fete && (
+                                  <button type="button" onClick={() => (tap(), demanderEnvies({ membre: fete.id, occasion: 'anniversaire' }))} className="presse cible flex min-h-8 items-center gap-1.5 rounded-full bg-peche-doux px-2.5 text-note font-semibold text-peche-fonce">
+                                    <Gift size={14} strokeWidth={2.4} className="shrink-0" aria-hidden="true" /> {fete.id === state.me.id ? 'Ma wishlist' : 'Idées cadeaux'}
+                                  </button>
+                                )}
+                                {billets && (
+                                  <button type="button" onClick={() => (tap(), billets.n === 1 && billets.photo ? setBilletVu({ e, at }) : setOpen({ e, at }))} className="presse cible flex min-h-8 items-center gap-1.5 rounded-full bg-vert-doux px-2.5 text-note font-semibold text-vert-fonce">
+                                    <Ticket size={14} strokeWidth={2.4} className="shrink-0" aria-hidden="true" /> {billets.n > 1 ? `${billets.n} billets` : 'Billet'}
+                                  </button>
+                                )}
+                              </div>
+                            )}
+                            </div>
                           )
                         })}
                       </div>

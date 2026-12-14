@@ -11,7 +11,7 @@
 // (« Qui voit mon emploi du temps ? ») ; les autres le lisent et cochent le sac, sans rien modifier. Celui d'un enfant
 // sans téléphone reste à toute la maison. Les règles sont dans la base (20261211120000_cours_partage.sql) : ici, on
 // n'affiche que ce qu'elle laisse voir, et on cache ce qu'elle refuserait.
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { Baby, Camera, Check, ChevronLeft, ChevronRight, ClipboardPaste, Columns3, FileUp, House, Link, List, Lock, PenLine, Plus, RefreshCw, ScanQrCode, Send, Trash2, Users } from 'lucide-react'
 import { Art, Avatar, Btn, confirmer, Segments, Sheet, Switch } from './ui'
 import { CarteOrganiser } from './CarteOrganiser'
@@ -38,6 +38,20 @@ export function enfantsDe(members: Member[]): Member[] {
   return members.filter((m) => ['fille', 'garcon'].includes(persoOf(lookOf(m.avatar, m.user_id ?? m.id)).g))
 }
 
+// Ce que l'en-tête d'Organiser dit du lien avec l'école (maquette d'Elisa, 14 déc. : « Sync calendrier actif ») : le
+// dernier état lu par useCours, sans rien recharger de plus. Un fichier .ics importé ne compte pas (il ne se relit pas).
+export type LienScolaire = { nom: string; ok: boolean } | null
+let lienScolaire: LienScolaire = null
+const ecoutesLien = new Set<() => void>()
+function retenirLien(d: DonneesCours) {
+  const lies = d.enfants.filter((e) => e.ical_nom && !e.ical_fichier)
+  const suivant: LienScolaire = lies.length ? { nom: lies[0].ical_nom!, ok: lies.every((e) => !e.ical_erreur) } : null
+  if (suivant?.nom === lienScolaire?.nom && suivant?.ok === lienScolaire?.ok) return
+  lienScolaire = suivant
+  for (const f of ecoutesLien) f()
+}
+export const useLienScolaire = () => useSyncExternalStore((f) => (ecoutesLien.add(f), () => void ecoutesLien.delete(f)), () => lienScolaire)
+
 /** Les plannings de la maison : relus toutes les 20 s et au retour dans l'appli ; Pronote relu s'il date de plus de 2 h. */
 export function useCours() {
   const { state, api } = useHome()
@@ -53,6 +67,7 @@ export function useCours() {
       const d = await api.cours(fid)
       if (v !== req.current) return
       setDonnees(d)
+      retenirLien(d)
       setErreur(false)
       // Pronote : relu une fois par visite s'il date de plus de deux heures (rien ne part tout seul ailleurs) ; un
       // fichier .ics importé ne se relit pas
@@ -167,8 +182,9 @@ export function CartesCoursAVenir({ onVoir }: { onVoir: (memberId: string) => vo
           return (
             <div key={m.id} className={`groupe agenda-entre shadow-carte transition-shadow ${deplie ? 'ring-1 ring-teinte/30' : ''}`}>
               <button type="button" onClick={() => (tap(), setOuvert(deplie ? null : m.id))} aria-expanded={deplie} className="presse-ligne flex w-full items-start gap-3 p-3.5 text-left">
-                <span className="flex h-[46px] w-[44px] shrink-0 flex-col items-center justify-center rounded-[12px] bg-fond leading-none">
-                  <span className={`text-[11px] font-semibold uppercase ${auj ? 'text-peche-fonce' : 'text-teinte'}`}>{j.jour.toLocaleDateString('fr-FR', { weekday: 'short' }).replace('.', '')}</span>
+                {/* la date sur un fond ambre, comme les cours de la maquette d'Elisa (14 déc.) ; aujourd'hui, en violet plein */}
+                <span className={`flex h-[48px] w-[44px] shrink-0 flex-col items-center justify-center rounded-[13px] leading-none ${auj ? 'bg-teinte text-white' : 'bg-[#FCF1D9] text-[#7A5410]'}`}>
+                  <span className="text-[11px] font-bold uppercase tracking-[0.03em]">{j.jour.toLocaleDateString('fr-FR', { weekday: 'short' }).replace('.', '')}</span>
                   <span className="mt-0.5 font-rond text-[19px] font-semibold">{j.jour.getDate()}</span>
                 </span>
                 <span className="min-w-0 flex-1">

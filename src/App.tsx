@@ -17,7 +17,7 @@ import { ecouterRituels, planifierRituels } from './lib/rituels'
 import { brancherPush, type OuvrirPush } from './lib/push'
 import { planifierRappels } from './lib/rappelsEvenements'
 import { ecouterMinuteurs } from './lib/minuteurs'
-import { demanderInviter, demanderOrganiser, demanderUrgences, demandeDuChemin, useDemandeOuEst } from './lib/demandes'
+import { demanderInviter, demanderOrganiser, demanderUrgences, demandeDuChemin, useDemandeEnviesVue, useDemandeOuEst } from './lib/demandes'
 import { urgenceDuChemin } from './lib/urgences'
 import { partagerAuWidgetUrgences } from './lib/urgencesWidget'
 import { OuEstPage, SuiviPosition } from './components/ouEst'
@@ -205,6 +205,8 @@ export default function App() {
   const [attention, setAttention] = useState<{ dessin?: string } | null>(null)
   // une tuile ou un lien qui mène à la carte : son onglet
   useDemandeOuEst(() => navigate('carte'))
+  // « Sa wishlist » sur un anniversaire de l'agenda : l'onglet Wishlist, qui s'ouvre sur ce proche
+  useDemandeEnviesVue(() => navigate('envies'))
   const go = (g: Go, remonter = true) => {
     if (g === 'recus') {setAttention({}); return}
     navigate(g, remonter)

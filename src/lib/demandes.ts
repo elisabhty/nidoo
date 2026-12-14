@@ -50,6 +50,49 @@ export function demandeDuChemin(chemin: string): DemandeOrganiser | null {
   return null
 }
 
+// « Sa wishlist » sur un anniversaire de l'agenda (maquette d'Elisa, 14 déc. : « Idée wishlist ») : l'onglet Wishlist
+// s'ouvre sur les cadeaux de ce proche, à la liste dite (son anniversaire).
+export type DemandeEnvies = { membre: string; occasion: string }
+let enviesEnAttente: DemandeEnvies | null = null
+const ecoutesEnvies = new Set<() => void>()
+
+export function demanderEnvies(d: DemandeEnvies) {
+  enviesEnAttente = d
+  for (const f of ecoutesEnvies) f()
+}
+
+/** La demande, sans la prendre : l'appli change d'onglet, la Wishlist la prendra en s'ouvrant. */
+export function useDemandeEnviesVue(f: () => void) {
+  const actuelle = useRef(f)
+  actuelle.current = f
+  useEffect(() => {
+    const voir = () => actuelle.current()
+    if (enviesEnAttente) voir()
+    ecoutesEnvies.add(voir)
+    return () => {
+      ecoutesEnvies.delete(voir)
+    }
+  }, [])
+}
+
+export function useDemandeEnvies(f: (d: DemandeEnvies) => void) {
+  const actuelle = useRef(f)
+  actuelle.current = f
+  useEffect(() => {
+    const prendre = () => {
+      const d = enviesEnAttente
+      if (!d) return
+      enviesEnAttente = null
+      actuelle.current(d)
+    }
+    prendre()
+    ecoutesEnvies.add(prendre)
+    return () => {
+      ecoutesEnvies.delete(prendre)
+    }
+  }, [])
+}
+
 // « Où est la famille » : le widget ouvre l'onglet Famille et la carte.
 let ouEstEnAttente = false
 const ecoutesOuEst = new Set<() => void>()

@@ -1,7 +1,7 @@
 // Les billets d'un événement (Elisa, 12 déc. : « garder le billet dans l'événement ») : la photo, la capture ou le PDF
 // du billet, gardé avec l'événement. Le jour J, on ouvre la fiche, on touche le billet : il s'affiche en grand sur fond
 // blanc (le QR code se scanne mieux), ou le PDF s'ouvre. Tout le monde dans la maison les voit et peut en ajouter.
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { FileText, Plus, Ticket, Trash2, X } from 'lucide-react'
 import { confirmer } from './ui'
@@ -45,6 +45,57 @@ function VoirBillet({ billet, onClose, onRetirer }: { billet: Billet; onClose: (
   )
 }
 
+const EVT_BILLETS = 'nidoo-billets'
+const signalerBillets = () => window.dispatchEvent(new Event(EVT_BILLETS))
+
+/** Les événements qui ont un billet (maquette d'Elisa, 14 déc. : « Voir QR » sur la carte) : combien, et si c'est une
+ *  seule photo (elle s'ouvre alors en grand d'un toucher). Relu quand un billet est ajouté ou retiré, et au retour. */
+export function useBilletsMaison(actif: boolean): Map<string, { n: number; photo: boolean }> {
+  const { state, api } = useHome()
+  const fid = state.family.id
+  const [lignes, setLignes] = useState<{ event_id: string; type: string }[]>([])
+  useEffect(() => {
+    if (!actif) return
+    let vivant = true
+    const lire = () => void api.billetsDeLaMaison(fid).then((l) => vivant && setLignes(l), () => undefined)
+    const retour = () => { if (!document.hidden) lire() }
+    lire()
+    window.addEventListener(EVT_BILLETS, lire)
+    document.addEventListener('visibilitychange', retour)
+    return () => { vivant = false; window.removeEventListener(EVT_BILLETS, lire); document.removeEventListener('visibilitychange', retour) }
+  }, [api, fid, actif])
+  return useMemo(() => {
+    const m = new Map<string, { n: number; photo: boolean }>()
+    for (const l of lignes) {
+      const x = m.get(l.event_id)
+      m.set(l.event_id, { n: (x?.n ?? 0) + 1, photo: !x && l.type !== 'application/pdf' })
+    }
+    return m
+  }, [lignes])
+}
+
+/** Depuis la carte de l'agenda : le billet en grand tout de suite (une seule photo). Sinon (un PDF, plusieurs billets,
+ *  ou la photo ne se charge pas) : la fiche de l'événement, où ils sont tous. */
+export function BilletDirect({ eventId, onClose, onFiche }: { eventId: string; onClose: () => void; onFiche: () => void }) {
+  const { state, api } = useHome()
+  const [billet, setBillet] = useState<Billet | null>(null)
+  const fiche = useRef(onFiche)
+  fiche.current = onFiche
+  useEffect(() => {
+    let vivant = true
+    api.billets(state.family.id, eventId).then(
+      (l) => {
+        if (!vivant) return
+        if (l.length === 1 && l[0].type !== 'application/pdf' && l[0].url) setBillet(l[0])
+        else fiche.current()
+      },
+      () => vivant && fiche.current(),
+    )
+    return () => { vivant = false }
+  }, [api, state.family.id, eventId])
+  return billet ? <VoirBillet billet={billet} onClose={onClose} /> : null
+}
+
 /** Dans la fiche de l'événement : ses billets, et « Ajouter un billet ». */
 export function BilletsEvenement({ eventId, createur }: { eventId: string; createur: string | null }) {
   const { state, api, toast } = useHome()
@@ -65,6 +116,7 @@ export function BilletsEvenement({ eventId, createur }: { eventId: string; creat
       const b = await api.ajouterBillet(state.family.id, state.me.id, eventId, await billetDuFichier(f))
       if (!vivant.current) return
       setListe((l) => [...(l ?? []), b])
+      signalerBillets()
       success()
       toast('Billet gardé avec l’événement')
     } catch (e) {
@@ -88,6 +140,7 @@ export function BilletsEvenement({ eventId, createur }: { eventId: string; creat
       await api.retirerBillet(state.family.id, b)
       setVu(null)
       setListe((l) => (l ?? []).filter((x) => x.id !== b.id))
+      signalerBillets()
     } catch (e) {
       toast(errorText(e), 'err')
     }

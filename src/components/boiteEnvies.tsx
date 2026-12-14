@@ -19,6 +19,7 @@ import { adresseEnvie, situerEnvie, type Situe } from '../lib/situerEnvie'
 import { photoDuLien } from './importerLien'
 import { petille } from '../lib/fete'
 import { select, success, tap } from '../lib/haptic'
+import { useDemandeEnviesVue } from '../lib/demandes'
 
 // La boîte à envies de la famille (Elisa, 9 déc. : « tout réunir dans la Wishlist, avec trois univers : Cadeaux,
 // Restaurants et Lieux à faire ») : les cadeaux restent la wishlist de chacun ; les restos à tester et les sorties à
@@ -80,6 +81,8 @@ export function BoiteEnvies() {
       /* rien */
     }
   }
+  // « Sa wishlist » depuis l'agenda : les cadeaux d'abord (la liste prend la demande en s'ouvrant)
+  useDemandeEnviesVue(() => setUnivers('cadeau'))
   return (
     <div>
       <div className="mx-4 mb-1 mt-1">

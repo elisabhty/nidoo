@@ -601,6 +601,8 @@ export interface Backend {
   updateEvent(id: string, patch: Partial<NewEvent>): Promise<void>
   /** Les billets d'un événement, avec leur adresse (signée) pour les ouvrir. */
   billets(familyId: string, eventId: string): Promise<Billet[]>
+  /** Quels événements ont un billet (et de quel type) : la pastille « Billet » des cartes de l'agenda. */
+  billetsDeLaMaison(familyId: string): Promise<{ event_id: string; type: string }[]>
   ajouterBillet(familyId: string, memberId: string, eventId: string, f: BilletALier): Promise<Billet>
   retirerBillet(familyId: string, b: Billet): Promise<void>
   deleteEvent(id: string): Promise<void>

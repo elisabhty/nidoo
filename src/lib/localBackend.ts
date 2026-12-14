@@ -1926,6 +1926,9 @@ export function createLocalBackend(): Backend {
     async billets(_fid, eventId) {
       return billetsDemo.filter((b) => b.event_id === eventId)
     },
+    async billetsDeLaMaison() {
+      return billetsDemo.map((b) => ({ event_id: b.event_id, type: b.type }))
+    },
     async ajouterBillet(_fid, memberId, eventId, f) {
       const b: Billet = { id: uid(), event_id: eventId, chemin: `${eventId}/${uid()}`, type: f.type, nom: f.nom, ajoute_par: memberId, created_at: new Date().toISOString(), url: URL.createObjectURL(f.blob) }
       billetsDemo.push(b)

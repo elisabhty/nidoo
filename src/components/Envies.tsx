@@ -7,6 +7,7 @@ import { anniversaireDe } from '../lib/naissance'
 import { blobToDataUrl, compressImage, errorText, joursAvantDate, nextOccurrence } from '../lib/util'
 import { coupDeCoeur, petille } from '../lib/fete'
 import { select, tap, success } from '../lib/haptic'
+import { useDemandeEnvies } from '../lib/demandes'
 import { photoDuLien } from './importerLien'
 import { useApercu } from './CarteLienFil'
 import { photoDApercu, titreCourt } from '../lib/apercuLien'
@@ -72,6 +73,13 @@ export function ListesEnvies({ occasionInitiale }: { occasionInitiale?: string }
   // aussi : que tout le monde voie la liste et ajoute »), plus seulement le parent qui a créé son profil
   const editable = owner.id === me || !owner.user_id
   const [occasion, setOccasion] = useState(occasionInitiale ?? occasionDuMoment())
+  // « Sa wishlist » sur un anniversaire de l'agenda : ce proche, à cette liste
+  useDemandeEnvies((d) => {
+    if (!state.members.some((m) => m.id === d.membre)) return
+    setOwnerId(d.membre)
+    setOccasion(d.occasion)
+    document.querySelector('#nidoo-tab-envies .nidoo-screen-scroll')?.scrollTo({ top: 0 })
+  })
   const [choixOuvert, setChoixOuvert] = useState(false)
   const [custom, setCustom] = useState(false)
   const occasionId = useId()

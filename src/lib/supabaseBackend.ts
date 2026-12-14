@@ -1434,6 +1434,11 @@ export function createSupabaseBackend(): Backend {
       const liens = await signedUrls('billets', liste.map((b) => b.chemin)).catch(() => new Map<string, string>())
       return liste.map((b) => ({ ...b, url: liens.get(b.chemin) ?? null }))
     },
+    async billetsDeLaMaison(fid) {
+      const { data, error } = await sb.from('evenement_billets').select('event_id, type').eq('family_id', fid)
+      if (error) throw new Error(error.message)
+      return (data ?? []) as { event_id: string; type: string }[]
+    },
     async ajouterBillet(fid, memberId, eventId, f) {
       const ext = f.type === 'application/pdf' ? 'pdf' : f.type === 'image/png' ? 'png' : f.type === 'image/webp' ? 'webp' : 'jpg'
       const chemin = `${fid}/${eventId}/${crypto.randomUUID()}.${ext}`
