@@ -551,6 +551,36 @@ function Ligne({ children, partant = false, range = false, adieu = false, entre 
   )
 }
 
+/**
+ * Un bloc entier qui se referme en douceur (Elisa, 14 déc. : « pas fluide, la transition, tâche terminée en ayant un
+ * événement ») : la carte d'un événement se replie avec sa dernière tâche, plus d'en-tête resté seul une seconde puis
+ * parti d'un coup, et la liste remonte sans sauter. Il s'ouvre de même quand il arrive. Le bord n'est coupé que pendant
+ * le mouvement : au repos, l'ombre de la carte reste entière.
+ */
+function Pli({ ferme = false, entre = false, className = '', children }: { ferme?: boolean; entre?: boolean; className?: string; children: ReactNode }) {
+  const [ouvert, setOuvert] = useState(!entre)
+  const [bouge, setBouge] = useState(entre)
+  useLayoutEffect(() => {
+    if (ouvert) return
+    const i = requestAnimationFrame(() => requestAnimationFrame(() => setOuvert(true)))
+    return () => cancelAnimationFrame(i)
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  const plie = ferme || !ouvert
+  const avant = useRef(plie)
+  if (avant.current !== plie) {
+    avant.current = plie
+    if (!bouge) setBouge(true)
+  }
+  return (
+    <div
+      onTransitionEnd={(e) => { if (e.target === e.currentTarget && e.propertyName === 'grid-template-rows') setBouge(false) }}
+      className={`grid transition-[grid-template-rows,opacity,margin-top] duration-300 ease-ressort motion-reduce:transition-none ${plie ? 'mt-0! grid-rows-[0fr] opacity-0' : 'grid-rows-[1fr]'} ${className}`}
+    >
+      <div className={`min-h-0 ${plie || bouge ? 'overflow-hidden' : ''}`}>{children}</div>
+    </div>
+  )
+}
+
 /** Un bouton qui ne prend pas le clavier : toucher une idée pendant qu'on écrit ne ferme pas le clavier
  *  (avant, le clavier se fermait puis se rouvrait : tout l'écran sautait). */
 const garderLeClavier = (e: React.PointerEvent) => e.preventDefault()
@@ -1434,6 +1464,17 @@ function Liste({ kind, actif, repas = false, onVoirCourses, onVoirRepas, raccour
   const [ranges, setRanges] = useState<string[]>([])
   const tachesOccupees = useRef(new Set<string>())
   const validationsEnCours = useRef(new Set<string>())
+  // le dernier bandeau « terminée » montré : il reste écrit pendant qu'il se referme
+  const derniersAnnulables = useRef<[string, AnnulationTache][]>([])
+  // les cartes de la liste des tâches déjà montrées (les libres, « Pour les événements », une par événement) : une carte
+  // qui revient (« Annuler », une tâche ajoutée à un événement) s'ouvre en douceur au lieu d'apparaître d'un coup
+  const blocsVus = useRef<Set<string> | null>(null)
+  const blocsMontres = useRef<string[]>([])
+  useEffect(() => { blocsVus.current = new Set(blocsMontres.current) })
+  const nouveauBloc = (k: string) => {
+    blocsMontres.current.push(k)
+    return !!blocsVus.current && !blocsVus.current.has(k)
+  }
   const effacerAnnulation = (id: string, jeton?: symbol) =>
     effacerAnnulationTache(annulations.current, id, () => { if (timers.vivant) actualiserAnnulations(n => n + 1) }, jeton)
   const libererTaches = (ids: readonly string[]) => {
@@ -2005,17 +2046,26 @@ function Liste({ kind, actif, repas = false, onVoirCourses, onVoirRepas, raccour
         )
       })()}
 
-      {tache && annulations.current.size > 0 && (
-        <div className="groupe mx-4 mt-1.5 divide-y divide-trait shadow-carte">
-          {[...annulations.current.entries()].map(([id, a]) => (
-            <div key={id} className="flex min-h-11 items-center gap-2 px-3.5">
-              <Check size={15} strokeWidth={2.5} className="shrink-0 text-vert-fonce" aria-hidden="true" />
-              <span role="status" className="min-w-0 flex-1 truncate text-note text-brume">{a.titre} · terminée</span>
-              <button type="button" onPointerDown={garderLeClavier} onClick={a.annuler} aria-label={`Annuler la validation de ${a.titre}`} className="presse min-h-11 shrink-0 text-note font-semibold text-teinte-fonce">Annuler</button>
+      {/* « … · terminée · Annuler » : il glisse en place et repart de même (il arrivait d'un coup et poussait la liste,
+          Elisa, 14 déc. : « pas fluide ») ; en partant, il garde son texte le temps de se refermer */}
+      {tache && (() => {
+        const ouverts = [...annulations.current.entries()]
+        if (ouverts.length) derniersAnnulables.current = ouverts
+        const montres = ouverts.length ? ouverts : derniersAnnulables.current
+        return (
+          <Pli className="mt-1.5" ferme={!ouverts.length}>
+            <div className="groupe mx-4 divide-y divide-trait shadow-carte" aria-hidden={!ouverts.length || undefined}>
+              {montres.map(([id, a]) => (
+                <div key={id} className="flex min-h-11 items-center gap-2 px-3.5">
+                  <Check size={15} strokeWidth={2.5} className="shrink-0 text-vert-fonce" aria-hidden="true" />
+                  <span role="status" className="min-w-0 flex-1 truncate text-note text-brume">{a.titre} · terminée</span>
+                  <button type="button" disabled={!ouverts.length} tabIndex={ouverts.length ? undefined : -1} onPointerDown={garderLeClavier} onClick={a.annuler} aria-label={`Annuler la validation de ${a.titre}`} className="presse min-h-11 shrink-0 text-note font-semibold text-teinte-fonce">Annuler</button>
+                </div>
+              ))}
             </div>
-          ))}
-        </div>
-      )}
+          </Pli>
+        )
+      })()}
 
       {/* courses : où on en est (« 8 articles sur 21 · 38 % »), le mode courses pour le magasin, et « Modifier » */}
       {!tache && items.length > 0 && (() => {
@@ -2086,6 +2136,7 @@ function Liste({ kind, actif, repas = false, onVoirCourses, onVoirRepas, raccour
         (() => {
           const libres = todoVisible.filter((t) => !evtDe(t.event_id))
           const progressions = progressionParEvenement(items)
+          blocsMontres.current = []
           const groupes = paquets(
             todoVisible.filter((t) => evtDe(t.event_id)),
             evtDe,
@@ -2094,29 +2145,45 @@ function Liste({ kind, actif, repas = false, onVoirCourses, onVoirRepas, raccour
             <>
               {libres.length > 0 && (
                 // la carte garde son nom quand une tâche arrive en haut, puis quand la vraie remplace celle montrée d'avance
-                // (Elisa, 6 déc. : « elle se crée dans la liste, elle disparaît puis elle réapparaît »)
-                <div key="libres" className="groupe mx-4 mt-2.5 overflow-hidden shadow-carte">
-                  {libres.map((i, k) => ligne(i, k === libres.length - 1))}
-                </div>
+                // (Elisa, 6 déc. : « elle se crée dans la liste, elle disparaît puis elle réapparaît ») ; elle se replie
+                // avec sa dernière tâche cochée
+                <Pli key="libres" className="mt-2.5" entre={nouveauBloc('libres')} ferme={libres.every((t) => ranges.includes(t.id))}>
+                  <div className="groupe mx-4 overflow-hidden shadow-carte">
+                    {libres.map((i, k) => ligne(i, k === libres.length - 1))}
+                  </div>
+                </Pli>
               )}
-              {groupes.length > 0 && <h3 className={`mx-5 mb-0.5 ${libres.length ? 'mt-6' : 'mt-2'} text-note font-semibold text-brume`}>Pour les événements</h3>}
+              {groupes.length > 0 && (
+                // « Pour les événements » part avec la dernière carte d'événement
+                <Pli key="titre-evenements" entre={nouveauBloc('titre-evenements')} className={libres.length && !libres.every((t) => ranges.includes(t.id)) ? 'mt-6' : 'mt-2'} ferme={groupes.every((g) => g.taches.every((t) => ranges.includes(t.id)))}>
+                  <h3 className="mx-5 mb-0.5 text-note font-semibold text-brume">Pour les événements</h3>
+                </Pli>
+              )}
               {groupes.map((p, n) => {
                 const e = p.evenement!
                 const nb = choisies.filter(t => t.event_id === e.id).length
                 const progression = progressions.get(e.id)
                 const anime = p.taches.some(t => barres.includes(t.id) || ranges.includes(t.id))
                 const replie = groupesReplies.includes(e.id) && !anime
+                // ce qui vient d'être coché compte tout de suite : « 0 restante » se lit « Tout est fait »
+                const enCoursDeCocher = p.taches.filter(t => barres.includes(t.id) || ranges.includes(t.id)).length
+                const restantes = Math.max(0, nb - enCoursDeCocher)
                 return (
-                  <div key={`evt:${e.id}`} className={`groupe mx-4 overflow-hidden shadow-carte ${n ? 'mt-3' : 'mt-2.5'}`}>
+                  <Pli key={`evt:${e.id}`} entre={nouveauBloc(`evt:${e.id}`)} className={n ? 'mt-3' : 'mt-2.5'} ferme={p.taches.every(t => ranges.includes(t.id))}>
+                  <div className="groupe mx-4 overflow-hidden shadow-carte">
                     <div className={`flex min-h-[52px] items-center gap-1 bg-teinte-doux/40 pr-2 ${replie ? '' : 'border-b border-trait'}`}>
                       <button type="button" onClick={() => (tap(), onEvenement(e))} aria-label={`Ouvrir ${titreCalendrier(e)}`} className="presse-ligne flex min-h-[52px] min-w-0 flex-1 items-center gap-2.5 py-2 pl-4 pr-1 text-left">
                         <EventIcon event={e} size={22} />
                         <span className="min-w-0 flex-1">
                           <span className="block wrap-break-word text-sous font-bold leading-snug text-encre">{titreCalendrier(e)}</span>
-                          <span className="block text-mini font-semibold text-teinte-fonce">
-                            {jourCourt(nextOccurrence(e))} · {nb} restante{nb > 1 ? 's' : ''}
-                            {progression && ` · ${progression.faites}/${progression.total} faites`}
-                          </span>
+                          {restantes === 0 ? (
+                            <span key="fait" className="anim-pop flex items-center gap-1 text-mini font-bold text-vert-fonce"><Check size={12} strokeWidth={3.2} aria-hidden="true" /> Tout est fait</span>
+                          ) : (
+                            <span className="block text-mini font-semibold text-teinte-fonce">
+                              {jourCourt(nextOccurrence(e))} · {restantes} restante{restantes > 1 ? 's' : ''}
+                              {progression && ` · ${Math.min(progression.total, progression.faites + enCoursDeCocher)}/${progression.total} faites`}
+                            </span>
+                          )}
                         </span>
                       </button>
                       {peutModifierEvenement(e, members, me) && <ActionModifier nom={titreCalendrier(e)} onClick={() => onModifierEvenement(e)} />}
@@ -2132,6 +2199,7 @@ function Liste({ kind, actif, repas = false, onVoirCourses, onVoirRepas, raccour
                       {p.taches.map((i, k) => ligne(i, k === p.taches.length - 1, true))}
                     </Volet>
                   </div>
+                  </Pli>
                 )
               })}
             </>
