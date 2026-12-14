@@ -275,13 +275,13 @@ export function IntroFamille({ type, choisir, retour, creer, rejoindre, son, bas
           </button>
         </Paysage>
         <header className="entree-outils">
-          <button type="button" aria-label="Revoir le film" onClick={retour}><ChevronLeft/></button>
+          <button type="button" aria-label="Retour" onClick={retour}><ChevronLeft/></button>
           <strong>Nidoo</strong>
           <button type="button" aria-pressed={son} aria-label={son ? 'Couper les sons' : 'Activer les sons'} onClick={basculerSon}>
             {son ? <Volume2/> : <VolumeX/>}
           </button>
         </header>
-        <h1 ref={titre} className="outline-hidden" tabIndex={-1}>Quel sera<br/>votre nid&nbsp;?</h1>
+        <h1 ref={titre} className="outline-hidden" tabIndex={-1}>Quel sera<br/>ton nid&nbsp;?</h1>
         <p>Choisis un décor pour ta famille.</p>
       </div>
       <section className="entree-actions">

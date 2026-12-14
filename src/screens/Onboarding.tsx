@@ -40,7 +40,7 @@ import { naissanceProfil, retenirNaissance, retenirProfil } from '../lib/naissan
 
 /* L’accueil vérifie l’invitation avant de demander un profil.
    Depuis Famille, le choix de maison ouvre un parcours plus court. */
-type Step = 'construction' | 'revele' | 'premiersPas' | 'bonjour' | 'moments' | 'prenom' | 'qui' | 'anniv' | 'figurine' | 'choix' | 'code' | 'perso' | 'compagnon' | 'maison' | 'widget' | 'connexion' | 'invite'
+type Step = 'construction' | 'revele' | 'premiersPas' | 'bonjour' | 'moments' | 'prenom' | 'qui' | 'anniv' | 'figurine' | 'choix' | 'code' | 'perso' | 'compagnon' | 'maison' | 'widget' | 'nid' | 'connexion' | 'invite'
 
 const NAME_MAX = 32
 const TITRES: Partial<Record<Step, string>> = {
@@ -636,8 +636,7 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
   const [created, setCreated] = useState<{ id: string; code: string; membre: string } | null>(null)
   const [correction, setCorrection] = useState<{ annuler: () => void } | null>(null)
   // Les invitations par lien et l'ajout d'une maison arrivent directement au bon endroit.
-  const [filmVu, setFilmVu] = useState(!!onCancel || !!urlCode)
-  /** « Revoir le film » depuis le choix du décor : il repart tout de suite, sans les 2 s d'attente du premier passage. */
+  /** Revenu au film depuis la découverte : il repart tout de suite, sans les 2 s d'attente du premier passage. */
   const [filmRevu, setFilmRevu] = useState(false)
   const [son, setSon] = useState(sonsActives)
   useEffect(() => precharger('choix', 'maison-prete', 'bienvenue'), [])
@@ -703,9 +702,11 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
     if (rejoint) return ['bonjour', 'code', ...profil, 'connexion']
     // Une seule démonstration après le fil, hors des questions du profil. L’ajout reste propre à l’iPhone.
     const widget: Step[] = jardin || AVEC_WIDGETS ? ['widget'] : []
-    return ['bonjour', 'moments', ...widget, ...profil, 'compagnon', 'maison', 'connexion']
+    // Elisa, 14 déc. : « Quel sera ton nid ? » vient après « Tes proches, directement sur ton écran d’accueil » ;
+    // « Commencer », sur le film, mène tout de suite à la découverte
+    return ['bonjour', 'moments', ...widget, 'nid', ...profil, 'compagnon', 'maison', 'connexion']
   }, [onCancel, rejoint, jardin])
-  const etapes: Step[] = flow.filter((s) => s !== 'bonjour' && s !== 'moments' && s !== 'widget')
+  const etapes: Step[] = flow.filter((s) => s !== 'bonjour' && s !== 'moments' && s !== 'widget' && s !== 'nid')
   const rang = etapes.indexOf(step) + 1
   const aller = (s: Step, enArriere = false) => {
     setRetour(enArriere)
@@ -934,11 +935,13 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
 
   if (step === 'bonjour') {
     const rejoindre = () => { setPath('rejoindre'); aller('code') }
-    if (!filmVu) return <IntroVideo commencer={() => setFilmVu(true)} rejoindre={rejoindre} attendre={filmRevu ? 0 : 2000} />
+    return <IntroVideo commencer={() => { setFilmRevu(true); setPath('creer'); aller('moments') }} rejoindre={rejoindre} attendre={filmRevu ? 0 : 2000} />
+  }
+  if (step === 'nid') {
     return <IntroFamille type={houseType} choisir={setHouseType} son={son} basculerSon={basculerSon}
-      retour={() => { tap(); setFilmRevu(true); setFilmVu(false) }}
-      creer={() => { tap(); setPath('creer'); aller('moments') }}
-      rejoindre={() => { tap(); rejoindre() }}
+      retour={back}
+      creer={() => { tap(); aller('prenom') }}
+      rejoindre={() => { tap(); setPath('rejoindre'); aller('code') }}
     />
   }
 
