@@ -1598,7 +1598,7 @@ function Liste({ kind, actif, raccourci, onEvenement, onModifierEvenement }: { k
         {dicte === 'clavier' && (
           <p className="anim-entre mt-1.5 flex items-start gap-2 px-1 text-note font-semibold text-teinte-fonce" role="status">
             <Mic size={15} strokeWidth={2.6} className="mt-0.5 shrink-0" aria-hidden="true" />
-            <span className="min-w-0 flex-1">{tache ? 'Touche le micro du clavier et dis ta tâche : « Appeler Mamie dimanche ».' : 'Touche le micro du clavier et dis ta liste : « du lait, six œufs et des pommes ». Chaque article aura sa ligne.'}</span>
+            <span className="min-w-0 flex-1">{tache ? 'Touche le micro du clavier et dis ta tâche.' : 'Touche le micro du clavier et dis ta liste.'}</span>
             <button type="button" onPointerDown={garderLeClavier} onClick={() => (tap(), setDicte(null))} aria-label="Fermer l’aide de la dictée" className="presse -my-2 -mr-1 flex h-9 w-9 shrink-0 items-center justify-center text-brume">
               <X size={15} strokeWidth={2.6} />
             </button>

@@ -1342,7 +1342,7 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele,
         {dictee.etat === 'clavier' && (
           <p className="anim-entre -mt-1.5 mb-2.5 flex items-center gap-2 px-0.5 text-note font-semibold text-teinte-fonce" role="status">
             <Mic size={14} strokeWidth={2.6} className="shrink-0" aria-hidden="true" />
-            <span className="min-w-0 flex-1">Touche le micro du clavier pour dicter le nom.</span>
+            <span className="min-w-0 flex-1">Touche le micro du clavier et dis le nom.</span>
             <button type="button" onPointerDown={(e) => e.preventDefault()} onClick={() => (tap(), dictee.fermer())} aria-label="Fermer l’aide de la dictée" className="presse -my-2 flex h-9 w-9 shrink-0 items-center justify-center text-brume">
               <X size={14} strokeWidth={2.6} />
             </button>

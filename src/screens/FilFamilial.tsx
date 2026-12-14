@@ -2418,7 +2418,7 @@ function NouvellePublication({ fichier, video: videoChoisie, brouillon, outil, d
                 <Mic size={16} strokeWidth={2.6} />
               </span>
               <span className="min-w-0 flex-1 text-note font-semibold text-teinte-fonce">
-                {dictee === 'ecoute' ? 'J’écoute… parle, ton texte s’écrit tout seul.' : 'Touche le micro du clavier pour dicter ta publication.'}
+                {dictee === 'ecoute' ? 'J’écoute… parle, ton texte s’écrit tout seul.' : 'Touche le micro du clavier et dis ton message.'}
               </span>
               <button
                 type="button"
