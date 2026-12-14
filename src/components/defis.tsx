@@ -1,4 +1,5 @@
 import { Camera, Check, ChevronLeft, ChevronRight, Clock, Ellipsis, Heart, Maximize2, Share, Star, X } from 'lucide-react'
+import { ouvrirChoixPhoto } from '../lib/phototheque'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { effacerBrouillon, garderBrouillon, idBrouillonQuestion, lireBrouillonQuestion, surBrouillons } from '../lib/brouillons'
 import { challengeOfDay, DEFI_PHOTO_COURT, questionOfDay } from '../lib/data'
@@ -653,7 +654,8 @@ export function QuestionSheet({ onClose }: { onClose: () => void }) {
                   if (i !== 0) return
                   const r = await prendrePhoto({ titre: 'Question du jour', consigne: q.text, galerie: true })
                   if (r instanceof File) setPhoto(r)
-                  else if (r === 'galerie' || r === 'natif') picker.current?.click()
+                  else if (r === 'galerie') ouvrirChoixPhoto(picker.current)
+                  else if (r === 'natif') picker.current?.click()
                 }}
                 className="presse flex min-h-11 items-center gap-2 rounded-full px-3 text-left text-sous font-semibold text-teinte-fonce"
               >

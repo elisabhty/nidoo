@@ -1,5 +1,6 @@
 // Le fil réunit les publications de la maison et les ajouts aux albums, du plus récent au plus ancien.
 import { ArrowUp, BookmarkPlus, BookOpen, Camera, Link2, HandHelping, PenLine, Laugh, Lightbulb, Video, ChartNoAxesColumn, Check, ChevronRight, Ellipsis, EyeOff, Heart, Images, MessageCircle, Mic, Plus, PartyPopper, Reply, Search, SlidersHorizontal, Smile, SmilePlus, Sparkles, Sun, UsersRound, UtensilsCrossed, X } from 'lucide-react'
+import { ouvrirChoixPhoto } from '../lib/phototheque'
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { flushSync } from 'react-dom'
 import { filmerVideo, prendrePhoto } from '../components/appareil'
@@ -284,7 +285,8 @@ function Fil({ onAlbum, onAlbums, raccourci }: { onAlbum: (id: string) => void; 
     if (i !== 0) return
     const r = await prendrePhoto({ titre: 'Une photo pour le fil', galerie: true })
     if (r instanceof File) setCompose({ fichier: r })
-    else if (r === 'galerie' || r === 'natif') photoInput.current?.click()
+    else if (r === 'galerie') ouvrirChoixPhoto(photoInput.current)
+    else if (r === 'natif') photoInput.current?.click()
   }
 
   // ── une vidéo : la filmer (l'appareil de Nidoo) ou la choisir ; elle est préparée pendant qu'on écrit
@@ -2161,7 +2163,8 @@ function NouvellePublication({ fichier, video: videoChoisie, brouillon, outil, d
     if (i !== 0) return
     const r = await prendrePhoto({ titre: album ? album.name : 'Une photo pour le fil', galerie: true })
     if (r instanceof File) void poserPhoto(r)
-    else if (r === 'galerie' || r === 'natif') input.current?.click()
+    else if (r === 'galerie') ouvrirChoixPhoto(input.current)
+    else if (r === 'natif') input.current?.click()
   }
   const poserVideo = (f: File) => {
     videoSource.current = f
@@ -2353,6 +2356,7 @@ function NouvellePublication({ fichier, video: videoChoisie, brouillon, outil, d
           type="file"
           accept="image/*"
           multiple={max > 1}
+          data-max={Math.max(1, max - photos.length)}
           hidden
           onChange={(e) => {
             const fs = [...(e.target.files ?? [])]

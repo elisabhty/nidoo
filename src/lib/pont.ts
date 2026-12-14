@@ -25,6 +25,9 @@ export type Pont = {
   /** « Choisir dans mes contacts » (contacts d'urgence) : la fiche Contacts d'Apple, sans autorisation à demander ; on
    *  ne reçoit que la personne et le numéro choisis. */
   choisirContact(): Promise<{ nom?: string; numero?: string; annule?: boolean }>
+  /** « Choisir dans la photothèque », directement (sans le petit menu d'iOS) : la photothèque d'Apple, par-dessus
+   *  l'appli, sans autorisation à demander ; chaque photo choisie est rendue en JPEG dans un fichier temporaire. */
+  choisirPhotos(o: { max: number }): Promise<{ annule: boolean; fichiers: { chemin: string; nom: string; type: string }[] }>
   /** Le widget « Urgences » : le prénom de mon contact principal (null : pas encore de contact). */
   urgences(o: { principal: string | null }): Promise<void>
   addListener(nom: 'ouvrir', f: (e: { chemin: string }) => void): Promise<PluginListenerHandle>
@@ -33,3 +36,12 @@ export type Pont = {
 /** Vrai dans l'appli iPhone (le pont existe) ; sur le web et en démo, rien de tout ceci ne tourne. */
 export const NATIF_IOS = Capacitor.getPlatform() === 'ios' && Capacitor.isNativePlatform()
 export const pont = NATIF_IOS ? registerPlugin<Pont>('Nidoo') : null
+
+/** L'appli installée connaît-elle cette méthode du pont ? La page web arrive par mise à jour à distance sur des
+ *  applis construites avant qu'une méthode existe : on regarde la liste que la coque annonce, et on fait sans sinon. */
+export function pontSait(methode: keyof Pont): boolean {
+  if (!pont) return false
+  type Entete = { name: string; methods?: { name: string }[] }
+  const entetes = (window as unknown as { Capacitor?: { PluginHeaders?: Entete[] } }).Capacitor?.PluginHeaders
+  return !!entetes?.find((e) => e.name === 'Nidoo')?.methods?.some((m) => m.name === methode)
+}

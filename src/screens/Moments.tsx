@@ -1,4 +1,5 @@
 import { ChartNoAxesColumn, Check, ChevronDown, ImagePlus, Pause, Play, Plus, Video, X } from 'lucide-react'
+import { ouvrirChoixPhoto } from '../lib/phototheque'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { Avatar, Btn, choisir, clavierRange, Sheet, useHauteurQuiTient, montrerDans, Nombre } from '../components/ui'
@@ -452,7 +453,8 @@ export function SondageCompose({ question0 = '', photo0, masque0, onClose, envoy
     if (i !== 0) return
     const r = await prendrePhoto({ titre: 'Une photo pour le sondage', galerie: true })
     if (r instanceof File) void poserPhoto(r)
-    else if (r === 'galerie' || r === 'natif') fichier.current?.click()
+    else if (r === 'galerie') ouvrirChoixPhoto(fichier.current)
+    else if (r === 'natif') fichier.current?.click()
   }
   const poserVideo = (f: File) => {
     setPhoto(null)

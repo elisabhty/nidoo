@@ -10,6 +10,7 @@ import { lookOf } from '../lib/look'
 import { isToday } from '../lib/util'
 import { deltaVolet } from '../lib/defilementVolet'
 import { Character } from './Character'
+import { ouvrirChoixPhoto, photothequeDirecte } from '../lib/phototheque'
 import { Smiley } from './Smiley'
 
 /** Illustration 3D de la bibliothèque NIDOO (public/art). */
@@ -1013,8 +1014,15 @@ export function ActionSheetHost() {
       setAsk(null)
     }, 300)
   }
-  /** Un choix qui ouvre un fichier : on déclenche le champ sans fermer la feuille, et on attend le fichier. */
+  /** Un choix qui ouvre un fichier : on déclenche le champ sans fermer la feuille, et on attend le fichier.
+   *  Dans l'appli iPhone qui sait ouvrir la photothèque d'Apple directement, plus de petit menu d'iOS : la feuille
+   *  se referme et la photothèque monte à sa place. */
   const ouvrirFichier = (champ: HTMLInputElement) => {
+    if (photothequeDirecte(champ)) {
+      done(-1)
+      ouvrirChoixPhoto(champ)
+      return
+    }
     fichierAttendu.current?.()
     const recu = () => { fichierAttendu.current?.(); done(-1) }
     fichierAttendu.current = () => { champ.removeEventListener('change', recu); fichierAttendu.current = null }

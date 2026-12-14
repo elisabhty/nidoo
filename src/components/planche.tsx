@@ -1,4 +1,5 @@
 import { Brush, ChevronLeft, Eraser, Frame, Gift, Heart, Images, LoaderCircle, Move, PaintBucket, Palette, Pencil, Rainbow, Send, Sparkles, Sticker as StickerIcon, Trash2, Undo2, UsersRound } from 'lucide-react'
+import { ouvrirChoixPhoto } from '../lib/phototheque'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { CADRES, vignettesCadres } from '../lib/cadres'
 import { carteDe, CARTES, prenom } from '../lib/cartes'
@@ -383,7 +384,7 @@ export function DrawSheet({ to: initialTo = null, onClose, carte, live: liveInit
       const r = await prendrePhoto({ titre: pic ? 'Une autre photo' : 'Une photo à décorer', galerie: true })
       if (r instanceof File) {
         if ((await pick(r)) && phase !== 'edition') setPhase('edition')
-      } else if (r === 'galerie') gallery.current?.click()
+      } else if (r === 'galerie') ouvrirChoixPhoto(gallery.current)
       else if (r === 'natif') camera.current?.click()
     }
     if (i === 1) gallery.current?.click()
