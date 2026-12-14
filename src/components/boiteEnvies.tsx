@@ -125,6 +125,12 @@ function ListeLieux({ genre, onGarde }: { genre: GenreLieu; onGarde: (u: Univers
   const [ajout, setAjout] = useState(false)
   const [faitsOuverts, setFaitsOuverts] = useState(false)
   const action = genre === 'resto' ? 'Ajouter un resto' : 'Ajouter une sortie'
+  // le « + » en haut à droite de la Wishlist (plus de grand bouton au-dessus de la liste : Elisa, 14 déc.)
+  useEffect(() => {
+    const ouvrir = () => setAjout(true)
+    window.addEventListener('nidoo-envie-ajouter', ouvrir)
+    return () => window.removeEventListener('nidoo-envie-ajouter', ouvrir)
+  }, [])
 
   const miens = (liste ?? []).filter((x) => x.genre === genre)
   // les envies communes d'abord (« À deux »), puis les plus récentes
@@ -152,7 +158,6 @@ function ListeLieux({ genre, onGarde }: { genre: GenreLieu; onGarde: (u: Univers
           ajout={{ libelle: action, ouvrir: () => setAjout(true) }}
         />
       )}
-      {miens.length > 0 && <Btn kind="teinte" className="mt-3" onClick={() => setAjout(true)}><Plus size={18} aria-hidden="true" /> {action}</Btn>}
       {aFaire.length > 0 && <div className="mt-3 space-y-2">{aFaire.map((x, i) => <CarteLieu key={x.id} lieu={x} index={i} setListe={setListe} recharger={recharger} />)}</div>}
       {faits.length > 0 && (
         <div className="mt-5">
@@ -264,7 +269,7 @@ function CarteLieu({ lieu: x, index: i, setListe, recharger }: { lieu: EnvieLieu
         {x.fait_at ? (
           <button type="button" onClick={() => void remettre()} className="presse ml-auto flex min-h-11 items-center text-note font-bold text-brume">Remettre</button>
         ) : (
-          <button type="button" onClick={() => { tap(); setVerdict(true) }} className="presse ml-auto flex min-h-11 items-center gap-1 text-note font-bold text-vert-fonce">
+          <button type="button" onClick={() => { tap(); setVerdict(true) }} className="presse cible ml-auto flex min-h-9 items-center gap-1 rounded-full bg-vert-doux px-3 text-note font-bold text-vert-fonce shadow-[inset_0_0_0_1px_rgba(35,99,69,0.22)]">
             <Check size={15} strokeWidth={3} aria-hidden="true" /> {fait}
           </button>
         )}

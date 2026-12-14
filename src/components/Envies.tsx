@@ -82,6 +82,17 @@ export function ListesEnvies({ occasionInitiale }: { occasionInitiale?: string }
   })
   const [choixOuvert, setChoixOuvert] = useState(false)
   const [custom, setCustom] = useState(false)
+  // le « + » en haut à droite de la Wishlist : une envie pour moi (ou pour l'enfant sans téléphone qu'on regarde) ; sur la
+  // liste d'un proche qui a son compte, on revient à la mienne pour ajouter
+  useEffect(() => {
+    const ouvrir = () => {
+      const o = state.members.find((m) => m.id === ownerId)
+      if (o && o.id !== me && o.user_id) setOwnerId(me)
+      setAdding(true)
+    }
+    window.addEventListener('nidoo-envie-ajouter', ouvrir)
+    return () => window.removeEventListener('nidoo-envie-ajouter', ouvrir)
+  }, [ownerId, me, state.members])
   const occasionId = useId()
   const [customTitle, setCustomTitle] = useState('')
   const [extra, setExtra] = useState<string[]>([])
@@ -176,9 +187,6 @@ export function ListesEnvies({ occasionInitiale }: { occasionInitiale?: string }
         </span>
         <ChevronDown size={18} strokeWidth={2.5} className="shrink-0 text-teinte" aria-hidden="true"/>
       </button>
-      {wishes.length > 0 && editable && <button type="button" onClick={() => setAdding(true)} className="presse flex min-h-11 shrink-0 items-center gap-1 rounded-full bg-teinte-doux px-3 text-note font-bold text-teinte-fonce">
-        <Plus size={17} aria-hidden="true"/> Ajouter
-      </button>}
     </div>
     {error && <div className="groupe p-4 text-sous text-brume" role="alert">Impossible de charger la wishlist.<button className="ml-2 font-bold text-teinte" onClick={() => void reload()}>Réessayer</button></div>}
     {!data && !error && <div role="status" aria-label="Chargement de la wishlist" className="space-y-2">{[0,1].map(n=><div key={n} className="groupe flex items-center gap-3 p-4 shadow-carte" aria-hidden="true"><div className="h-[66px] w-[66px] shrink-0 animate-pulse rounded-2xl bg-teinte-doux motion-reduce:animate-none"/><div className="flex-1 space-y-3"><div className="h-4 w-3/4 animate-pulse rounded-full bg-teinte-doux motion-reduce:animate-none"/><div className="h-3 w-1/3 animate-pulse rounded-full bg-doux motion-reduce:animate-none"/></div></div>)}</div>}
@@ -640,6 +648,8 @@ function EnvieSheet({ initial, brouillon, ownerId, occasion, autresOccasions, wi
   const fichier = useRef<HTMLInputElement>(null)
   const lecteur = useRef<HTMLDivElement>(null)
   useEffect(() => { if (scan) lecteur.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }) }, [scan])
+  // ce qu'on tape dans le champ du lien, tant que ce n'est pas encore un lien
+  const [lienTape, setLienTape] = useState('')
   const poserLien = (lien: string) => { setLink(lien.slice(0, 2000)); setStatutImport(''); setScan(false) }
   const estUnLien = (t: string) => /^(https?:\/\/|www\.)\S+$/i.test(t.trim()) && !!lienEnvie(t.trim())
   /** Ce qu'on colle : un lien devient la source ; une annonce copiée (un long texte) est lue ; quelques mots font le nom. */
@@ -736,15 +746,27 @@ function EnvieSheet({ initial, brouillon, ownerId, occasion, autresOccasions, wi
 
       {/* 2. Sans rien taper : un lien copié, le code-barres ou le QR code de l'article, une photo ou un PDF */}
       {sources && <div ref={lecteur}>
-        <div className="grid grid-cols-3 gap-2">
+        {/* le lien d'abord, en haut (Elisa, 14 déc. : « partir en priorité sur le lien, pas le texte ») : un vrai champ où
+            le coller, et « Coller » qui lit le presse-papiers ; puis, en plus petit, le scan et la photo ou le PDF */}
+        <div className="flex min-h-[52px] items-center gap-2 rounded-2xl bg-carte pl-3.5 pr-1.5 shadow-[inset_0_0_0_1.5px_#CFC4EC] focus-within:shadow-[inset_0_0_0_1.5px_#6840CC]">
+          <Link size={18} strokeWidth={2.2} className="shrink-0 text-teinte" aria-hidden="true" />
+          <input type="url" inputMode="url" autoCapitalize="none" autoCorrect="off" spellCheck={false} disabled={occupe} aria-label="Lien de l’article" placeholder="Colle le lien de l’article"
+            value={lienTape}
+            onChange={(e) => { const v = e.target.value; if (estUnLien(v.trim())) { setLienTape(''); poserLien(lienEnvie(v.trim())) } else setLienTape(v) }}
+            onPaste={(e) => { const v = e.clipboardData.getData('text').trim(); if (estUnLien(v)) { e.preventDefault(); setLienTape(''); poserLien(lienEnvie(v)) } }}
+            className="min-h-11 min-w-0 flex-1 bg-transparent text-corps text-encre outline-hidden placeholder:text-pale" />
+          <button type="button" disabled={occupe} onClick={() => { tap(); void collerLien() }} className="presse flex min-h-10 shrink-0 items-center gap-1.5 rounded-xl bg-teinte px-3.5 text-note font-bold text-white disabled:opacity-50">
+            Coller
+          </button>
+        </div>
+        <div className="mt-2 grid grid-cols-2 gap-2">
           {([
-            { cle: 'lien', Icone: Link, libelle: 'Coller un lien', action: () => void collerLien() },
             { cle: 'scan', Icone: scan ? X : ScanBarcode, libelle: scan ? 'Fermer' : 'Scanner', action: () => setScan(!scan) },
             { cle: 'fichier', Icone: Images, libelle: 'Photo ou PDF', action: () => fichier.current?.click() },
           ] as const).map(({ cle, Icone, libelle, action }) => (
             <button key={cle} type="button" disabled={occupe} aria-pressed={cle === 'scan' ? scan : undefined} onClick={() => { tap(); action() }}
-              className="presse flex min-h-[66px] flex-col items-center justify-center gap-1.5 rounded-2xl bg-carte px-1 text-center text-note leading-tight font-bold text-encre shadow-carte transition-colors duration-200 aria-pressed:bg-teinte-doux aria-pressed:text-teinte-fonce aria-pressed:ring-2 aria-pressed:ring-inset aria-pressed:ring-teinte disabled:opacity-50">
-              <Icone size={21} strokeWidth={2.1} className="shrink-0 text-teinte" aria-hidden="true" />
+              className="presse flex min-h-11 items-center justify-center gap-2 rounded-full bg-carte px-2 text-note font-bold text-encre shadow-carte transition-colors duration-200 aria-pressed:bg-teinte-doux aria-pressed:text-teinte-fonce disabled:opacity-50">
+              <Icone size={17} strokeWidth={2.2} className="shrink-0 text-teinte" aria-hidden="true" />
               {libelle}
             </button>
           ))}

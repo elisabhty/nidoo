@@ -662,6 +662,7 @@ export function MenusSemaine({ ouvrirRecette, onCourses }: { ouvrirRecette: (r: 
           onPret={marquerPret}
           onAjouterPlat={(ids) => (ids.forEach((id) => semaine.changer(id, { batch: true, pret: false })), success())}
           onPortions={(ids, n) => (ids.forEach((id) => semaine.changer(id, { portions: n })), select())}
+          onRanger={(ids, ou) => (ids.forEach((id) => semaine.changer(id, { conservation: ou })), select())}
           onCourses={onCourses ? (a) => (setFeuille(null), onCourses(a)) : undefined} />,
       )}
       {ajout && surEcran(
@@ -935,7 +936,7 @@ function useMinuteurs() {
 }
 const chrono = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
 
-function BatchSheet({ session, jourSession, aGarder, soirsLibres, ages, onClose, ouvrirRecette, onComposer, onMarquer, onRetirer, onPret, onAjouterPlat, onPortions, onCourses }: { session: ReturnType<typeof sessionBatch>; jourSession: string; aGarder: Menu[]; soirsLibres: number; ages: number[]; onClose: () => void; ouvrirRecette: (r: Recette) => void; onComposer: () => void; onMarquer: () => void; onRetirer: (ids: string[]) => void; /** des plats sont cuisinés (ou finalement pas) */ onPret: (ids: string[], pret: boolean) => void; /** un plat de la semaine qui se garde rejoint le batch */ onAjouterPlat: (ids: string[]) => void; /** pour combien, à chaque repas de ce plat */ onPortions: (ids: string[], n: number) => void; /** les articles choisis partent dans la liste de courses */ onCourses?: (a: { nom: string; qte: string }[]) => void }) {
+function BatchSheet({ session, jourSession, aGarder, soirsLibres, ages, onClose, ouvrirRecette, onComposer, onMarquer, onRetirer, onPret, onAjouterPlat, onPortions, onCourses, onRanger }: { session: ReturnType<typeof sessionBatch>; jourSession: string; aGarder: Menu[]; soirsLibres: number; ages: number[]; onClose: () => void; ouvrirRecette: (r: Recette) => void; onComposer: () => void; onMarquer: () => void; onRetirer: (ids: string[]) => void; /** des plats sont cuisinés (ou finalement pas) */ onPret: (ids: string[], pret: boolean) => void; /** un plat de la semaine qui se garde rejoint le batch */ onAjouterPlat: (ids: string[]) => void; /** pour combien, à chaque repas de ce plat */ onPortions: (ids: string[], n: number) => void; /** les articles choisis partent dans la liste de courses */ onCourses?: (a: { nom: string; qte: string }[]) => void; /** frigo ou congélateur, pour les repas de ce plat */ onRanger: (ids: string[], ou: 'frigo' | 'congelateur') => void }) {
   const [courses, setCourses] = useState(false)
   // les quatre pastilles du haut : où l'on en est (le bouton du bas suit), et un toucher y mène
   const [phase, setPhase] = useState<1 | 2 | 3 | 4>(1)
@@ -1145,10 +1146,21 @@ function BatchSheet({ session, jourSession, aGarder, soirsLibres, ages, onClose,
                     const gele = e.repas.some((m) => session.congeler.includes(m))
                     const frais = e.repas.some((m) => !session.congeler.includes(m))
                     return (
-                      <li key={e.recette.id} className="flex min-h-10 items-center gap-2 rounded-[12px] bg-carte px-2.5 shadow-carte">
+                      <li key={e.recette.id} className="flex min-h-11 items-center gap-2 rounded-[12px] bg-carte pl-2.5 pr-1 shadow-carte">
                         <span className="min-w-0 flex-1 truncate font-semibold">{e.recette.nom}</span>
-                        {frais && <span className="shrink-0 rounded-full bg-[#E6F1FB] px-2 py-1 text-mini font-bold text-[#2F6FB5]">Frigo · 3 j</span>}
-                        {gele && <span className="flex shrink-0 items-center gap-1 rounded-full bg-[#E9E8FB] px-2 py-1 text-mini font-bold text-[#4B45B5]"><Snowflake size={11} strokeWidth={2.6} aria-hidden="true" /> Congél.</span>}
+                        {/* frigo ou congélateur, plat par plat (Elisa, 14 déc.) : au départ, le choix de Nidoo d'après le jour où
+                            on le mange ; un plat servi deux soirs suit le même choix */}
+                        <span className="flex shrink-0 rounded-full bg-fond p-0.5 text-mini font-bold" role="radiogroup" aria-label={`Où ranger ${e.recette.nom}`}>
+                          {([['frigo', 'Frigo · 3 j'], ['congelateur', 'Congél.']] as const).map(([k, label]) => {
+                            const on = k === 'congelateur' ? gele && !frais : !gele
+                            return (
+                              <button key={k} type="button" role="radio" aria-checked={on} onClick={() => onRanger(e.repas.map((m) => m.id), k)}
+                                className={`presse flex min-h-8 items-center gap-1 rounded-full px-2.5 transition-colors duration-200 ${on ? (k === 'frigo' ? 'bg-[#2F6FB5] text-white' : 'bg-[#4B45B5] text-white') : 'text-brume'}`}>
+                                {k === 'congelateur' && <Snowflake size={11} strokeWidth={2.6} aria-hidden="true" />}{label}
+                              </button>
+                            )
+                          })}
+                        </span>
                       </li>
                     )
                   })}

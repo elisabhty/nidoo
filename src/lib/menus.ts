@@ -30,6 +30,9 @@ export type Menu = {
   /** un plat du batch : c'est cuisiné, il n'y a plus qu'à le réchauffer (Elisa, 14 déc. : « comment signifier qu'on a
    *  fini la préparation ? » ; supabase/migrations/20261214160000_menus_pret.sql) */
   pret?: boolean
+  /** où ranger ce plat du batch, quand on l'a choisi (20261214233000_menus_conservation.sql) ; sinon Nidoo décide
+   *  d'après le jour où on le mange */
+  conservation?: 'frigo' | 'congelateur' | null
   added_by: string | null
   created_at?: string
 }
@@ -150,7 +153,7 @@ export function useMenus(api: Backend, fid: string, debut: Date) {
     [api, fid, essayer],
   )
   const changer = useCallback(
-    (id: string, o: Partial<Pick<Menu, 'jour' | 'repas' | 'ordre' | 'portions' | 'batch' | 'pret'>>) => {
+    (id: string, o: Partial<Pick<Menu, 'jour' | 'repas' | 'ordre' | 'portions' | 'batch' | 'pret' | 'conservation'>>) => {
       const avant = courant.current
       setMenus((m) => (m ?? []).map((x) => (x.id === id ? { ...x, ...o } : x)))
       void essayer(avant, () => api.changerMenu(fid, id, o))
@@ -438,7 +441,7 @@ export function sessionBatch(menus: Menu[], personnes: number, jourSession: stri
     fin = Math.max(fin, horloge + e.passif)
   }
   const limite = isoJour(plusJours(dateDe(jourSession), 3))
-  return { etapes, enCuisine: horloge, total: Math.max(fin, horloge), congeler: batch.filter((m) => m.jour > limite) }
+  return { etapes, enCuisine: horloge, total: Math.max(fin, horloge), congeler: batch.filter((m) => (m.conservation ? m.conservation === 'congelateur' : m.jour > limite)) }
 }
 
 // ───────── Les courses de la semaine ─────────

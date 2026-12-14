@@ -65,21 +65,31 @@ export const ChampLieu = memo(function ChampLieu({ value, onChange, placeholder,
   }, [value, ouvert, dansEnvie])
 
   // Le clavier peut arriver avant ou après les résultats. Ne déplacer la fiche que si le bas est masqué.
+  const defileALaMain = useRef(false)
   useEffect(() => {
     const ligne = cadre.current
     const zone = ligne?.closest('.nidoo-sheet-scroll')
     if (!dansEnvie || !focus || choisi || !ligne || !zone) return
     const ajuster = () => {
-      if (document.activeElement !== champ.current) return
+      // on fait défiler la liste à la main pour voir toutes les adresses : la fiche ne se replace plus toute seule (Elisa,
+      // 14 déc. : « quand on veut descendre pour voir toutes, ça saute ») ; elle se replacera quand on tapera de nouveau
+      if (document.activeElement !== champ.current || defileALaMain.current) return
       const place = zone.getBoundingClientRect().bottom - ligne.getBoundingClientRect().bottom
       if (place < 135) montrerDans(ligne.closest('fieldset') ?? ligne, 'start')
     }
+    const main = () => { defileALaMain.current = true }
+    zone.addEventListener('touchmove', main, { passive: true })
+    zone.addEventListener('wheel', main, { passive: true })
     ajuster()
-    if (typeof ResizeObserver === 'undefined') return
-    const suivi = new ResizeObserver(ajuster)
-    suivi.observe(zone)
-    return () => suivi.disconnect()
+    const suivi = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(ajuster)
+    suivi?.observe(zone)
+    return () => {
+      suivi?.disconnect()
+      zone.removeEventListener('touchmove', main)
+      zone.removeEventListener('wheel', main)
+    }
   }, [dansEnvie, focus, choisi, suggestions.length])
+  useEffect(() => { defileALaMain.current = false }, [value, focus])
   useEffect(() => {
     if (actif >= 0) montrerDans(document.getElementById(`${listeId}-${actif}`), 'nearest', false)
   }, [actif, listeId])
