@@ -15,6 +15,7 @@ import { CompagnonAnime } from '../components/clipCompagnon'
 import { CARACTERES, SPECIES } from '../lib/data'
 import { activerSons, jouer, precharger, sonCompagnon, sonsActives } from '../lib/sons'
 import { Avatar, Sheet } from '../components/ui'
+import { surEcran } from '../components/surEcran'
 import { Character } from '../components/Character'
 import { coeurs, confettis, petille } from '../lib/fete'
 import { HousePicker, ProfileStep } from '../components/pickers'
@@ -491,6 +492,53 @@ function signeAstrologique(jour: number, mois: number) {
 }
 
 /** Un titre avec un mot mis en avant : « Faisons [connaissance]. » */
+/** Le jour et le mois de l'anniversaire sans la liste native d'iOS, qui s'ouvrait de travers par-dessus l'écran
+ *  (Elisa, 14 déc.) : chaque champ ouvre une feuille de Nidoo, une grille de jours ou une grille de mois. Le jour choisi,
+ *  la feuille passe d'elle-même aux mois s'ils manquent, et l'inverse. */
+function ChampsAnniversaire({ jour, mois, choisir }: { jour: number | null; mois: number | null; choisir: (v: { j?: number | null; m?: number | null }) => void }) {
+  const [ouvert, ouvrir] = useState<'jour' | 'mois' | null>(null)
+  const max = mois ? new Date(2024, mois, 0).getDate() : 31
+  const nomMois = (m: number) => MOIS_LONGS[m - 1].charAt(0).toUpperCase() + MOIS_LONGS[m - 1].slice(1)
+  const champ = (quoi: 'jour' | 'mois', titre: string, valeur: string | null) => (
+    <div className="min-w-0">
+      <span className="mb-1.5 block px-1 text-sous font-bold" aria-hidden="true">{titre}</span>
+      <button type="button" className="ob-champ presse flex items-center justify-between gap-2 text-left" aria-haspopup="dialog"
+        aria-label={`${quoi === 'jour' ? 'Jour' : 'Mois'} de ton anniversaire${valeur ? ` : ${valeur}` : ''}`}
+        onClick={() => { tap(); ouvrir(quoi) }}>
+        <span className={`truncate ${valeur ? '' : 'font-medium text-[#3c3852]/50'}`}>{valeur ?? titre}</span>
+        <ChevronDown aria-hidden="true" size={19} className="shrink-0 text-[#777181]" />
+      </button>
+    </div>
+  )
+  return <>
+    <div className="mt-6 grid grid-cols-[1fr_1.7fr] gap-2.5">
+      {champ('jour', 'Jour', jour ? String(jour) : null)}
+      {champ('mois', 'Mois', mois ? nomMois(mois) : null)}
+    </div>
+    {ouvert && surEcran(
+      <Sheet title={ouvert === 'jour' ? 'Quel jour ?' : 'Quel mois ?'} onClose={() => ouvrir(null)}>
+        {ouvert === 'jour' ? (
+          <div key="jour" role="group" aria-label="Jour de ton anniversaire" className="anim-fondu grid grid-cols-7 gap-1.5 pb-3">
+            {Array.from({ length: max }, (_, i) => i + 1).map((j) => (
+              <button key={j} type="button" aria-pressed={jour === j}
+                className={`presse grid aspect-square place-items-center rounded-full text-[17px] font-bold tabular-nums ${jour === j ? 'bg-teinte text-white!' : 'bg-carte text-encre shadow-carte'}`}
+                onClick={() => { choisir({ j }); ouvrir(mois ? null : 'mois') }}>{j}</button>
+            ))}
+          </div>
+        ) : (
+          <div key="mois" role="group" aria-label="Mois de ton anniversaire" className="anim-fondu grid grid-cols-3 gap-2 pb-3">
+            {MOIS_LONGS.map((_, i) => (
+              <button key={i} type="button" aria-pressed={mois === i + 1}
+                className={`presse h-12 rounded-2xl px-1 text-[16px] font-bold ${mois === i + 1 ? 'bg-teinte text-white!' : 'bg-carte text-encre shadow-carte'}`}
+                onClick={() => { choisir({ m: i + 1 }); ouvrir(jour ? null : 'jour') }}>{nomMois(i + 1)}</button>
+            ))}
+          </div>
+        )}
+      </Sheet>,
+    )}
+  </>
+}
+
 function Titre({ avant = '', mot, apres = '' }: { avant?: string; mot: string; apres?: string }) {
   return (
     <h1 className="ob-titre text-center outline-hidden">
@@ -848,7 +896,7 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
       case 'prenom':
         return { label: 'Continuer', ok: !!prenom, go: suivant }
       case 'qui':
-        return { label: 'Continuer', ok: jardin ? !!pres.genre : pres.genre === 'femme' || pres.genre === 'homme', go: suivant }
+        return { label: 'Continuer', ok: !!pres.genre, go: suivant }
       case 'figurine':
         // pas encore de personnage : le bouton du bas ouvre les photos
         if (jardin && !persoPret) return { label: lecture?.etat === 'lit' ? 'Mochi crée ton personnage…' : 'Choisir une photo', ok: lecture?.etat !== 'lit', go: () => champPhoto.current?.click() }
@@ -987,7 +1035,9 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
               <div className="mt-4"><Titre avant="Tu " mot="es" /></div>
               <p className="ob-sous mt-2 text-center">Choisis simplement ton profil pour continuer.</p>
               <div role="group" aria-label="Ton profil" className="mx-auto my-auto flex w-full max-w-[340px] flex-col gap-3.5 py-5">
-                {(['femme', 'homme'] as const).map((genre) => {
+                {/* Elisa, 14 déc. : une troisième réponse, « Je préfère ne pas le dire » (comme sur le web) ; le personnage
+                    proposé ensuite pioche alors parmi toutes les figurines (lib/presentation.ts) */}
+                {(['femme', 'homme', 'neutre'] as const).map((genre) => {
                   const actif = pres.genre === genre
                   return (
                     <button key={genre} type="button" aria-pressed={actif}
@@ -999,7 +1049,7 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
                           setLecture(null)
                         }
                       }}>
-                      {genre === 'femme' ? 'Femme' : 'Homme'}
+                      {genre === 'femme' ? 'Femme' : genre === 'homme' ? 'Homme' : 'Je préfère ne pas le dire'}
                       <span aria-hidden="true" className={`grid h-7 w-7 place-items-center rounded-full ${actif ? 'bg-[#5B3CC4] text-white' : 'border border-white/40'}`}>
                         {actif && <Check size={15} strokeWidth={3} />}
                       </span>
@@ -1020,7 +1070,6 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
               if (valeur !== null) setPres({...pres,age:groupeAge(valeur)})
             }}/>}
           {!jardin && step === 'anniv' && (() => {
-            const max = ne.m ? new Date(2024, ne.m, 0).getDate() : 31
             const signe = ne.j && ne.m ? signeAstrologique(ne.j, ne.m) : null
             const choisirNe = (v: { j?: number | null; m?: number | null }) => {
               const n = { ...ne, ...v }
@@ -1042,28 +1091,7 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
                   <p className="ob-calendrier-jour">{ne.j ?? '?'}</p>
                   <p className="ob-calendrier-pied">{signe ? <span className="inline-flex items-center gap-1.5 font-extrabold text-[#5132B4]"><span aria-hidden="true" className="text-[17px] leading-none">{signe.symbole + '\uFE0E'}</span><span>{signe.nom}</span></span> : 'jour et mois'}</p>
                 </div>
-                <div className="mt-6 grid grid-cols-[1fr_1.7fr] gap-2.5">
-                  <label className="block">
-                    <span className="mb-1.5 block px-1 text-sous font-bold">Jour</span>
-                    <div className="relative">
-                      <select className="ob-champ ob-choix-liste" style={{ paddingRight: 36, textAlign: 'left', textAlignLast: 'left' }} value={ne.j ?? ''} onChange={(e) => choisirNe({ j: Number(e.target.value) || null })} aria-label="Jour de ton anniversaire" required>
-                        <option value="" disabled>Jour</option>
-                        {Array.from({ length: max }, (_, i) => i + 1).map((j) => <option key={j} value={j}>{j}</option>)}
-                      </select>
-                      <ChevronDown aria-hidden="true" size={19} className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[#777181]" />
-                    </div>
-                  </label>
-                  <label className="block">
-                    <span className="mb-1.5 block px-1 text-sous font-bold">Mois</span>
-                    <div className="relative">
-                      <select className="ob-champ ob-choix-liste" style={{ paddingRight: 36, textAlign: 'left', textAlignLast: 'left' }} value={ne.m ?? ''} onChange={(e) => choisirNe({ m: Number(e.target.value) || null })} aria-label="Mois de ton anniversaire" required>
-                        <option value="" disabled>Mois</option>
-                        {MOIS_LONGS.map((m, i) => <option key={m} value={i + 1}>{m.charAt(0).toUpperCase() + m.slice(1)}</option>)}
-                      </select>
-                      <ChevronDown aria-hidden="true" size={19} className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[#777181]" />
-                    </div>
-                  </label>
-                </div>
+                <ChampsAnniversaire jour={ne.j ?? null} mois={ne.m ?? null} choisir={choisirNe} />
                 <p className="mt-2 px-1 text-note text-white/75">Pas besoin de l’année : seulement le jour qu’on fête. Tu pourras le changer dans Réglages.</p>
               </div>
             )

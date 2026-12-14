@@ -984,6 +984,8 @@ html.natif.kb-ouvert, html.natif.kb-ouvert body { background: var(--fond-clavier
 }
 .ob-champ::placeholder { color: rgba(60, 56, 82, 0.5); font-weight: 500; }
 .ob-champ:focus { box-shadow: 0 0 0 3px #FFC94D, 0 4px 0 3px rgba(36, 16, 110, 0.28); }
+/* un champ-bouton (le jour, le mois) : pas d'anneau jaune quand la feuille rend la main au doigt, seulement au clavier */
+button.ob-champ:focus:not(:focus-visible) { box-shadow: 0 4px 0 rgba(36, 16, 110, 0.28); }
 /* l'anniversaire : une page de calendrier qui se remplit */
 .ob-calendrier { width: 138px; overflow: hidden; border-radius: 26px; background: #fff; text-align: center; box-shadow: 0 5px 0 rgba(36, 16, 110, 0.28), 0 18px 34px -14px rgba(20, 8, 70, 0.6); }
 .ob-calendrier-mois { padding: 7px 0 6px; background: #FF8A5C; color: #fff; font-size: 13px; font-weight: 900; letter-spacing: 0.08em; text-transform: uppercase; }

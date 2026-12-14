@@ -49,7 +49,7 @@ export function WidgetsSheet({ onClose, accueil = false }: { onClose: () => void
         ].map((t, i) => (
           <li key={i} className="flex items-start gap-3 rounded-groupe bg-carte p-3 shadow-carte">
             <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-teinte text-[13px] font-bold text-white!">{i + 1}</span>
-            <span className="text-corps">{t}</span>
+            <span className="text-left text-corps">{t}</span>
           </li>
         ))}
       </ol>

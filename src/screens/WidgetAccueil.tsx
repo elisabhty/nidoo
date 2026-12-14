@@ -1,5 +1,6 @@
 import { BatteryFull, Check, Heart, House, Info, MapPin, Signal, Wifi, X } from 'lucide-react'
 import { useEffect, useState, type CSSProperties } from 'react'
+import { surEcran } from '../components/surEcran'
 import { CompagnonAnime } from '../components/clipCompagnon'
 import { WidgetsSheet } from '../components/monPersonnage'
 import { coeurs, petille } from '../lib/fete'
@@ -178,12 +179,14 @@ export function WidgetAccueil({ ios, maman }: { ios: boolean; maman: CSSProperti
           <Sondage/>
         </div>
       </div>
-      <h1 className="pm-titre outline-hidden">Ta famille,<br/><span className="pm-mot">sur ton écran d’accueil.</span></h1>
+      <h1 className="pm-titre outline-hidden">Tes proches, directement<br/><span className="pm-mot">sur ton écran d’accueil.</span></h1>
       <p className="pm-aide">Essaie les widgets ! Touche la carte de Maman ou vote pour le dîner.</p>
       {ios && <button type="button" className="pm-lien" onClick={() => { tap(); setComment(true) }}>
         <Info size={17} strokeWidth={2.4} aria-hidden="true" /> Comment ajouter les widgets
       </button>}
-      {comment && <WidgetsSheet accueil onClose={() => setComment(false)}/>}
+      {/* la feuille se pose sur tout l'écran de l'appli, pas dans la page de l'accueil : elle passe devant « Continuer »
+          et ne prend plus le texte centré de la page (Elisa, 14 déc.) */}
+      {comment && surEcran(<WidgetsSheet accueil onClose={() => setComment(false)}/>)}
     </main>
   )
 }
