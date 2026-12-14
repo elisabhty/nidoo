@@ -96,9 +96,10 @@ function Slogan({ fixe }: { fixe: boolean }) {
 
 // Le son du film est indépendant des petits sons du parcours.
 // Elisa, 14 déc. : le son est mis d'office (l'appli iPhone lit le film avec le son sans attendre un toucher ;
-// Safari peut le refuser, le film part alors muet) et le film attend 2 s avant de démarrer : l'image d'ouverture
-// reste posée, le slogan s'écrit, puis le film part. « Revoir le film » le relance sans attendre.
-export function IntroVideo({ commencer, rejoindre, attendre = 2000 }: Accueil & { commencer: () => void; attendre?: number }) {
+// Safari peut le refuser, le film part alors muet). Le film ne démarre pas à la seconde où l'appli s'ouvre : l'attente
+// se passe sur l'écran de chargement (src/App.tsx), plus sur l'image arrêtée du film (Elisa, 14 déc. : « il y a l'image
+// de la fille ») ; ici, juste le temps que l'écran arrive en fondu. « Revoir le film » le relance sans attendre.
+export function IntroVideo({ commencer, rejoindre, attendre = 450 }: Accueil & { commencer: () => void; attendre?: number }) {
   const film = useRef<HTMLVideoElement>(null)
   const [lecture, lire] = useState(false)
   const [son, entendre] = useState(true)

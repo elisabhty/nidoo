@@ -938,7 +938,7 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
 
   if (step === 'bonjour') {
     const rejoindre = () => { setPath('rejoindre'); aller('code') }
-    return <IntroVideo commencer={() => { setFilmRevu(true); setPath('creer'); aller('moments') }} rejoindre={rejoindre} attendre={filmRevu ? 0 : 2000} />
+    return <IntroVideo commencer={() => { setFilmRevu(true); setPath('creer'); aller('moments') }} rejoindre={rejoindre} attendre={filmRevu ? 0 : 450} />
   }
   if (step === 'nid') {
     return <IntroFamille type={houseType} choisir={setHouseType} son={son} basculerSon={basculerSon}

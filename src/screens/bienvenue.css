@@ -173,6 +173,8 @@
 
 @media (prefers-reduced-motion:no-preference) {
   .entree button { transition:scale .16s }
+  /* le film arrive en fondu, après l'écran de chargement */
+  .cinema { animation:cinema-arrive .45s ease-out both }
   .cinema-curseur { animation:cinema-curseur 1.05s steps(1) infinite }
   .cinema-slogan, .cinema-signature, .cinema p { transition:opacity .42s }
   .cinema-verbe { transition:width .24s cubic-bezier(.2,.8,.2,1) }
@@ -209,3 +211,5 @@
 }
 @keyframes emmenagement-tourne { to { rotate:360deg } }
 @keyframes emmenagement-coche { from { scale:.6 } }
+
+@keyframes cinema-arrive { from { opacity:0 } }

@@ -65,14 +65,36 @@ function premiereOuverture() {
   }
 }
 
-/** Le temps du chargement, sans l'icône en grand (Elisa, 14 déc. : « pas cette page pour le début de l'onboarding ») :
- *  la première fois, l'image d'ouverture du film, celle sur laquelle l'accueil arrive ; ensuite, le fond de la maison. */
+/** Le temps du chargement : un vrai écran de chargement (Elisa, 14 déc. : « il faut mettre vraiment un écran de
+ *  chargement », à la place de l'image du film). Le même que celui d'avant le chargement, dans index.html (ses classes
+ *  et ses animations y sont) : le mot « nidoo », son cœur qui bat, trois points. L'un remplace l'autre sans à-coup. */
 function Demarrage() {
-  const [film] = useState(premiereOuverture)
-  return film
-    ? <main className="entree cinema" aria-hidden="true"><div className="cinema-voile" /></main>
-    : <div className="h-full bg-fond" aria-hidden="true" />
+  return (
+    <div className="demarrage" role="status" aria-label="Nidoo se charge">
+      <div>
+        <svg viewBox="0 0 428 160" role="img" aria-label="Nidoo">
+          <g stroke="#6840cc" fill="none" strokeWidth="28" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M22 131V72 M22 97C22 61 78 59 78 95V131" />
+            <path d="M117 73V131" />
+            <circle cx="184" cy="102" r="30" />
+            <path d="M214 35V131" />
+            <circle cx="280" cy="102" r="30" />
+            <circle cx="376" cy="102" r="30" />
+          </g>
+          <g transform="translate(-3)">
+            <path className="demarrage-coeur" fill="#ff9a6b" d="M120 51C116 49 98 37 98 25C98 12 113 8 120 19C127 8 142 12 142 25C142 37 124 49 120 51Z" />
+          </g>
+        </svg>
+        <p aria-hidden="true"><i /><i /><i /></p>
+      </div>
+    </div>
+  )
 }
+
+/** La première ouverture (le film) : l'écran de chargement reste au moins ce temps-là, compté depuis l'ouverture de la
+ *  page, pour ne pas passer en éclair ; l'image du film se charge pendant ce temps. Le film part ensuite aussitôt
+ *  (les 2 s d'attente d'Elisa, 14 déc., se passent maintenant ici, plus sur l'image arrêtée de la vidéo). */
+const CHARGEMENT_MIN = 1700
 
 function Splash({ children }: { children?: React.ReactNode }) {
   return (
@@ -88,6 +110,16 @@ export default function App() {
   // l'appli s'affiche : cette version marche (mise à jour à distance), puis on regarde s'il y a plus récent
   useEffect(() => appliPrete(), [])
   const { status, error, state, retry, requests, api, reload } = useStore()
+  // la première ouverture : l'écran de chargement se pose un instant avant le film (voir CHARGEMENT_MIN)
+  const [avantFilm, setAvantFilm] = useState(premiereOuverture)
+  useEffect(() => {
+    if (!avantFilm) return
+    const image = new Image()
+    image.src = './video/nidoo-intro.jpg'
+    const t = window.setTimeout(() => setAvantFilm(false), Math.max(0, CHARGEMENT_MIN - performance.now()))
+    return () => window.clearTimeout(t)
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  const accueil = status === 'ready' && !state && !requests.length
   const { partage, fermerPartage } = useIncomingShare()
   const [tab, setTab] = useState<Tab>('maison')
   const [visited, setVisited] = useState<Tab[]>(['maison'])
@@ -356,7 +388,7 @@ export default function App() {
   return (
     <div className="app-clavier flex items-center justify-center" style={{ height: 'var(--app-height, 100%)', transform: decale ? 'translateY(var(--app-top, 0px))' : undefined }} data-keyboard={keyboard || undefined}>
       <div className={`app-frame relative h-full w-full overflow-hidden bg-fond sm:h-[min(880px,96vh)] sm:max-w-[410px] sm:rounded-[48px] sm:shadow-[0_40px_100px_-30px_rgba(29,26,43,0.45)] ${status === 'ready' && state ? 'nidoo-interieur' : ''}`} style={{maxHeight:'100%'}}>
-        {status === 'loading' && <Demarrage />}
+        {(status === 'loading' || (accueil && avantFilm)) && <Demarrage />}
         {status === 'error' && (
           <Splash>
             <p className="mt-6 font-rond text-titre2">Connexion impossible</p>
@@ -364,7 +396,7 @@ export default function App() {
             <Btn className="mt-6 max-w-[220px]" onClick={retry}>Réessayer</Btn>
           </Splash>
         )}
-        {status === 'ready' && !state && (requests.length ? <Waiting /> : <Onboarding />)}
+        {status === 'ready' && !state && (requests.length ? <Waiting /> : !avantFilm && <Onboarding />)}
         {status === 'ready' && state && (
           <>
             {/* le partage en arrière-plan coupé : la position se remet à jour à chaque ouverture de l'appli */}
