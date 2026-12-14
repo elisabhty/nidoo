@@ -12,8 +12,9 @@ import { occasionProche, trouverRecette, recetteDe, recettesAvec, recettesDe, re
 import { evenementsAVenir, jourCourt, progressionParEvenement, textePreparatifs, useLienTaches } from '../lib/lienTaches'
 import { accesDe, accesDit, peutModifierTache, peutReglerAcces, type Acces, type AccesTache } from '../lib/accesTaches'
 import { ChoixAcces } from '../components/choixAcces'
-import { RecetteSheet, RecettesPage } from '../components/recettes'
-import { MenusSemaine } from '../components/menus'
+import { RecetteSheet, RecettesPage, useConvives } from '../components/recettes'
+import { CoursesSheet, MenusSemaine } from '../components/menus'
+import { agesDe, useCuisine } from '../lib/cuisine'
 import { MemberStack } from '../components/folder'
 import { IconeArticle } from '../components/iconeArticle'
 import { ImporterLienSheet } from '../components/importerLien'
@@ -31,7 +32,7 @@ import { useHome } from '../lib/store'
 import { creerTimersListe } from '../lib/timersListe'
 import { annulerApresValidation, assignes, correspondAjout, doublonTache, versAssignes, effacerAnnulationTache, tachePourMoi, verrouillerTaches, type AnnulationTache } from '../lib/ajoutTache'
 import { demanderEnvies, useDemandeOrganiser, type DemandeOrganiser } from '../lib/demandes'
-import { lundiDe, useMenus } from '../lib/menus'
+import { coursesDeLaSemaine, lundiDe, useMenus } from '../lib/menus'
 import { titreCalendrier } from '../lib/calendrier'
 import type { Backend, BilletALier, EventKind, FamEvent, ListItem, ListKind, Member } from '../lib/types'
 import { anniversaireDe, groupesAnniversaires } from '../lib/naissance'
@@ -758,10 +759,15 @@ function useAccesTaches(api: Backend, items: ListItem[]): boolean {
 /** Les repas de la semaine, rappelés tout en haut des Courses (Elisa, 14 déc. : « un truc qui va rappeler la semaine
  *  à planifier niveau bouffe », puis « le rappel du plat est plutôt à faire dans Courses, pas dans Agenda ») : ce
  *  qu'on mange ce soir, sinon combien de repas sont prévus, sinon « à planifier ». Un toucher ouvre « Ma semaine ». */
-function RappelRepas({ onOuvrir }: { onOuvrir: () => void }) {
+function RappelRepas({ onOuvrir, dejaLa, onCourses }: { onOuvrir: () => void; /** l'article est-il déjà dans la liste (à acheter ou dans le panier) ? */ dejaLa: (nom: string) => boolean; onCourses: (articles: { nom: string; qte: string }[]) => void }) {
   const { state, api } = useHome()
   const [lundiRepas] = useState(() => lundiDe())
   const repas = useMenus(api, state.family.id, lundiRepas)
+  // pour combien on cuisine (les mêmes réglages que « Ma semaine ») : les quantités de ce qu'il manque
+  const convives = useConvives()
+  const { prefs } = useCuisine(api, state.family.id)
+  const ages = useMemo(() => (prefs.fait ? agesDe(prefs) : convives.map((c) => c.age)), [prefs, convives])
+  const [voir, setVoir] = useState(false)
   if (!repas.charge) return null
   const jour = todayKey()
   const midi = new Date().getHours() < 14
@@ -770,29 +776,48 @@ function RappelRepas({ onOuvrir }: { onOuvrir: () => void }) {
   const prevus = repas.menus.filter((m) => m.jour >= jour).length
   const nomDe = (m: (typeof repas.menus)[number]) => (m.recette ? trouverRecette(m.recette)?.nom : null) ?? m.titre ?? 'un plat prévu'
   const aPlanifier = !maintenant && !prevus
+  // « Voir (3) » (maquette d'Elisa, 14 déc. : « pour les ingrédients s'il en manque ») : ce que le repas du jour demande
+  // d'acheter et qui n'est pas dans la liste (ni à acheter, ni déjà dans le panier) ; pas ce qu'on a sûrement au placard
+  const manquent = maintenant ? coursesDeLaSemaine(maintenant.plats, ages).filter((l) => l.coche && !dejaLa(l.nom)) : []
   return (
-    <button
-      type="button"
-      onClick={() => (tap(), onOuvrir())}
-      aria-label={maintenant ? `${maintenant.quand} : ${maintenant.plats.map(nomDe).join(', ')}. Voir les repas de la semaine` : aPlanifier ? 'Les repas de la semaine sont à planifier' : `Repas de la semaine : ${prevus} prévu${prevus > 1 ? 's' : ''}. Voir`}
-      className={`presse anim-entre mx-4 mb-3 flex min-h-12 w-[calc(100%-2rem)] items-center gap-2.5 rounded-[16px] py-2 pl-3 pr-2.5 text-left ${aPlanifier ? 'bg-teinte-doux' : 'bg-carte shadow-carte'}`}
-    >
-      <span className="shrink-0 text-[20px] leading-none" aria-hidden="true">🍽️</span>
-      <span className="min-w-0 flex-1 truncate text-sous">
-        {maintenant ? (
-          <>
-            <span className="font-semibold text-brume">{maintenant.quand} · </span>
-            <span className="font-bold text-encre">{nomDe(maintenant.plats[0])}{maintenant.plats.length > 1 ? ` +${maintenant.plats.length - 1}` : ''}</span>
-          </>
-        ) : (
-          <>
-            <span className={`font-bold ${aPlanifier ? 'text-teinte-fonce' : 'text-encre'}`}>Repas de la semaine</span>
-            <span className={`font-semibold ${aPlanifier ? 'text-teinte-fonce/75' : 'text-brume'}`}> · {aPlanifier ? 'à planifier' : `${prevus} prévu${prevus > 1 ? 's' : ''}`}</span>
-          </>
+    <>
+      <div className={`anim-entre mx-4 mb-3 flex min-h-12 items-center rounded-[16px] ${aPlanifier ? 'bg-teinte-doux' : 'bg-carte shadow-carte'}`}>
+        <button
+          type="button"
+          onClick={() => (tap(), onOuvrir())}
+          aria-label={maintenant ? `${maintenant.quand} : ${maintenant.plats.map(nomDe).join(', ')}. Voir les repas de la semaine` : aPlanifier ? 'Les repas de la semaine sont à planifier' : `Repas de la semaine : ${prevus} prévu${prevus > 1 ? 's' : ''}. Voir`}
+          className="presse flex min-h-12 min-w-0 flex-1 items-center gap-2.5 rounded-[16px] py-2 pl-3 pr-2.5 text-left"
+        >
+          <span className="shrink-0 text-[20px] leading-none" aria-hidden="true">🍽️</span>
+          <span className="min-w-0 flex-1 truncate text-sous">
+            {maintenant ? (
+              <>
+                <span className="font-semibold text-brume">{maintenant.quand} · </span>
+                <span className="font-bold text-encre">{nomDe(maintenant.plats[0])}{maintenant.plats.length > 1 ? ` +${maintenant.plats.length - 1}` : ''}</span>
+              </>
+            ) : (
+              <>
+                <span className={`font-bold ${aPlanifier ? 'text-teinte-fonce' : 'text-encre'}`}>Repas de la semaine</span>
+                <span className={`font-semibold ${aPlanifier ? 'text-teinte-fonce/75' : 'text-brume'}`}> · {aPlanifier ? 'à planifier' : `${prevus} prévu${prevus > 1 ? 's' : ''}`}</span>
+              </>
+            )}
+          </span>
+          {!manquent.length && <ChevronRight size={18} className={`shrink-0 ${aPlanifier ? 'text-teinte' : 'text-brume'}`} aria-hidden="true" />}
+        </button>
+        {manquent.length > 0 && (
+          <button type="button" onClick={() => (tap(), setVoir(true))} aria-label={`Voir les ${manquent.length} ingrédient${manquent.length > 1 ? 's' : ''} qui manque${manquent.length > 1 ? 'nt' : ''} pour ${maintenant?.quand.toLowerCase()}`}
+            className="presse cible mr-2 flex min-h-9 shrink-0 items-center whitespace-nowrap rounded-full bg-teinte-doux px-3 text-note font-bold tabular-nums text-teinte-fonce">
+            Voir ({manquent.length})
+          </button>
         )}
-      </span>
-      <ChevronRight size={18} className={`shrink-0 ${aPlanifier ? 'text-teinte' : 'text-brume'}`} aria-hidden="true" />
-    </button>
+      </div>
+      {voir && maintenant && (
+        <AuDessus>
+          <CoursesSheet titre={`${maintenant.quand} : ce qu’il manque`} menus={maintenant.plats} ages={ages} dejaLa={dejaLa} onClose={() => setVoir(false)}
+            onAjouter={(a) => (setVoir(false), onCourses(a))} />
+        </AuDessus>
+      )}
+    </>
   )
 }
 
@@ -1706,7 +1731,16 @@ function Liste({ kind, actif, repas = false, onVoirCourses, onVoirRepas, raccour
       )}
       <div className={repas ? 'hidden' : 'contents'}>
       {/* le rappel ouvre l'onglet « Repas » (plus la page des recettes) */}
-      {!tache && <RappelRepas onOuvrir={() => onVoirRepas?.()} />}
+      {!tache && (
+        <RappelRepas
+          onOuvrir={() => onVoirRepas?.()}
+          dejaLa={(nom) => items.some((i) => memeArticle(lireArticle(i.title).nom, nom))}
+          onCourses={(articles) => {
+            success()
+            articles.slice(0, 80).forEach((a, n) => timers.planifier(() => ajouter(ecrireArticle(a), { exact: true, discret: true }), 200 + n * 90, true))
+          }}
+        />
+      )}
       {!tache && items.length > 0 && <div className="mb-3 px-4"><BarreLien texte="Colle une recette, une vidéo…" action="Ingrédients" onClick={() => setLienImport({})} /></div>}
       <CarteOrganiser entete={items.length === 0 ? {
         scene: kind,
@@ -1833,11 +1867,12 @@ function Liste({ kind, actif, repas = false, onVoirCourses, onVoirRepas, raccour
           <Volet ouvert={!title.trim()} deborde={14}>
             <div className="pt-3">
               {/* trois tuiles égales : les suggestions (s'ouvrent dessous), l'historique, les recettes (Elisa, 30 nov.) */}
-              <div className="grid grid-cols-3 gap-1.5">
+              {/* des pastilles, plus des cadres (Elisa, 14 déc.) : l'icône et le mot sur une ligne, chacun à sa largeur, en entier */}
+              <div className="flex gap-1.5">
                 {[
-                  { k: 'sugg', couleur: 'text-[#B9770E]', label: 'Suggestions', icone: <Sparkles size={19} strokeWidth={2.3} />, actif: suggestionsOuvertes, go: () => setSuggestionsOuvertes((on) => !on) },
-                  { k: 'histo', couleur: 'text-[#2F6FB5]', label: 'Historique', icone: <History size={19} strokeWidth={2.3} />, actif: false, go: () => setHisto('recents') },
-                  { k: 'rec', couleur: 'text-[#D9603A]', label: 'Recettes', icone: <BookOpen size={19} strokeWidth={2.3} />, actif: false, go: () => setToutesRecettes(true) },
+                  { k: 'sugg', couleur: 'text-[#B9770E]', label: 'Suggestions', icone: <Sparkles size={16} strokeWidth={2.4} />, actif: suggestionsOuvertes, go: () => setSuggestionsOuvertes((on) => !on) },
+                  { k: 'histo', couleur: 'text-[#2F6FB5]', label: 'Historique', icone: <History size={16} strokeWidth={2.4} />, actif: false, go: () => setHisto('recents') },
+                  { k: 'rec', couleur: 'text-[#D9603A]', label: 'Recettes', icone: <BookOpen size={16} strokeWidth={2.4} />, actif: false, go: () => setToutesRecettes(true) },
                   // (les repas de la semaine : le rappel tout en haut des Courses, Elisa, 14 déc.)
                 ].map((t) => (
                   <button
@@ -1845,9 +1880,9 @@ function Liste({ kind, actif, repas = false, onVoirCourses, onVoirRepas, raccour
                     type="button"
                     onClick={() => (select(), t.go())}
                     {...(t.k === 'sugg' ? { 'aria-expanded': suggestionsOuvertes, 'aria-controls': 'course-suggestions' } : {})}
-                    className={`presse flex min-h-[60px] min-w-0 flex-col items-center justify-center gap-1 rounded-[14px] px-0.5 text-center text-[13px] font-semibold leading-tight tracking-[-0.01em] transition-colors max-[360px]:text-[11.5px] duration-200 ${t.actif ? 'bg-teinte text-white' : 'bg-neutre text-encre'}`}
+                    className={`presse flex min-h-10 flex-auto items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-2 text-[13px] font-semibold leading-tight tracking-[-0.01em] transition-colors max-[360px]:gap-1 max-[360px]:px-1 max-[360px]:text-[11.5px] duration-200 ${t.actif ? 'bg-teinte text-white' : 'bg-neutre text-encre'}`}
                   >
-                    <span className={t.actif ? '' : t.couleur}>{t.icone}</span>
+                    <span className={`shrink-0 ${t.actif ? '' : t.couleur}`}>{t.icone}</span>
                     {t.label}
                   </button>
                 ))}

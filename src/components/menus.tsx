@@ -776,8 +776,8 @@ function EcrireRepasSheet({ quand, onClose, onEcrire }: { quand: string; onClose
 }
 
 /** Les courses d'un ensemble de plats, additionnées : ce qu'il faut acheter (coché), ce qu'on a sûrement (à part). */
-function CoursesSheet({ titre, menus, ages, onClose, onAjouter }: { titre: string; menus: Menu[]; ages: number[]; onClose: () => void; onAjouter?: (a: { nom: string; qte: string }[]) => void }) {
-  const lignes = useMemo(() => coursesDeLaSemaine(menus, ages), [menus, ages])
+export function CoursesSheet({ titre, menus, ages, onClose, onAjouter, dejaLa }: { titre: string; menus: Menu[]; ages: number[]; onClose: () => void; onAjouter?: (a: { nom: string; qte: string }[]) => void; /** déjà dans la liste de courses : on ne le repropose pas (« Voir (3) » du repas du jour) */ dejaLa?: (nom: string) => boolean }) {
+  const lignes = useMemo(() => coursesDeLaSemaine(menus, ages).filter((l) => !dejaLa?.(l.nom)), [menus, ages]) // eslint-disable-line react-hooks/exhaustive-deps
   const [coches, setCoches] = useState<string[]>(() => lignes.filter((l) => l.coche).map((l) => l.nom))
   const n = coches.length
   const ligne = (l: (typeof lignes)[number]) => {
