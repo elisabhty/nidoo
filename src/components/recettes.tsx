@@ -1,4 +1,4 @@
-import { Baby, BellRing, Bookmark, ExternalLink, Pencil, Check, CheckCheck, ChefHat, ChevronDown, ChevronLeft, ChevronRight, CircleAlert, Clock, CookingPot, Croissant, Flame, Hourglass, Snowflake, ListChecks, ListOrdered, Minus, Pause, Play, Plus, Search, SlidersHorizontal, Sparkles, Split, Timer, UserPlus, Users, Volume2, VolumeX, X } from 'lucide-react'
+import { Baby, BellRing, Bookmark, CalendarPlus, ExternalLink, FileDown, Pencil, Check, CheckCheck, ChefHat, ChevronDown, ChevronLeft, ChevronRight, CircleAlert, Clock, CookingPot, Croissant, Flame, Hourglass, Snowflake, ListChecks, ListOrdered, Minus, Pause, Play, Plus, Search, SlidersHorizontal, Sparkles, Split, Timer, UserPlus, Users, Volume2, VolumeX, X } from 'lucide-react'
 import { Fragment, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { choc, select, success, tap } from '../lib/haptic'
 import { lookOf } from '../lib/look'
@@ -14,8 +14,11 @@ import { COLLECTIONS, recettesDeCollection, titreCollection, type CleCollection 
 import { AGES_BEBE, convient, desAge, grossesseDe, OBJECTIFS, PAS_POUR_BEBE, pastillesFiche, pourAge, REGIMES, type Objectif, type Regime } from '../lib/regimes'
 import { pastillesRepliees } from '../lib/pastilles'
 import { useHome } from '../lib/store'
+import { BUDGETS, DIFFICULTES, difficulteDe, euros, minutesDe, reperesSurs, TEMPS, type Budget, type Difficulte, type Temps } from '../lib/reperesRecettes'
 import { Avatar, Btn, Confettis, Page, Segments, Sheet, Volet } from './ui'
 import { PandaAnime } from './clipPanda'
+import { MenusSemaine, PlanifierSheet } from './menus'
+import { exporterRecettePdf, prechargerPdf } from '../lib/recettePdf'
 import { EcranPanda } from './victoire'
 import { attentionDe, ceQuiCuit, chrono, duree, fourDe, net, preparationDe, tempsDe, ustensilesDe, type Attente, type Feu, type Preparation } from '../lib/etapes'
 import { astucesPour, BONS_REFLEXES_BEBE, type Astuce } from '../lib/etapes/astuces'
@@ -23,7 +26,7 @@ import { dosesDites, pourLaVoix } from '../lib/etapes/voix'
 import { arreter, lancer, mettreEnPause, reprendre, resteDe, useMinuteur, useMinuteurs, useTic } from '../lib/minuteurs'
 
 /** Le fond de la carte d'une recette, selon sa catégorie : des pastels doux, comme le reste de l'appli. */
-const FONDS: Record<Categorie, string> = {
+export const FONDS: Record<Categorie, string> = {
   quotidien: 'linear-gradient(160deg, #FFF3EA 0%, #FFDCC8 100%)',
   weekend: 'linear-gradient(160deg, #F5EFFD 0%, #E2D6F8 100%)',
   entree: 'linear-gradient(160deg, #EFF8F0 0%, #D3EAD7 100%)',
@@ -1601,6 +1604,75 @@ const ECART_FICHE = 14
  *  plus : quand il y en a trop, « Voir plus » déplie le reste et « Voir moins » le range (Elisa, 2 déc. : « mettre
  *  voir plus quand il y en a trop sur une recette, et en premier ceux qu'on a sélectionnés » — une recette pouvait
  *  porter quatre lignes de pastilles, celles de ses filtres perdues au milieu). */
+/** La difficulté en trois barres qui montent (une, deux, trois). */
+function Niveau({ d, grand = false }: { d: Difficulte; grand?: boolean }) {
+  const n = d === 'facile' ? 1 : d === 'moyen' ? 2 : 3
+  return (
+    <span className={`inline-flex items-end ${grand ? 'h-[14px] gap-[3px]' : 'h-[11px] gap-[2px]'}`} aria-hidden="true">
+      {[1, 2, 3].map((i) => (
+        <i key={i} className={`block rounded-full ${grand ? 'w-[4px]' : 'w-[3px]'} ${i <= n ? 'bg-current' : 'bg-current opacity-25'}`} style={{ height: `${(i / 3) * 100}%` }} />
+      ))}
+    </span>
+  )
+}
+
+/** Les repères d'une recette, d'un coup d'œil (Elisa, 14 déc., d'après « See the effort upfront ») : prête en combien de
+ *  temps, la difficulté, le prix d'une part ; puis les calories et les macros d'une part, chacune avec la part de
+ *  l'énergie qu'elle apporte. Calculés d'après les ingrédients (lib/reperesRecettes.ts). */
+const MACROS = [
+  { k: 'proteines', label: 'Protéines', kcal: 4, couleur: '#D9603A' },
+  { k: 'glucides', label: 'Glucides', kcal: 4, couleur: '#E9A23B' },
+  { k: 'lipides', label: 'Lipides', kcal: 9, couleur: '#6840CC' },
+] as const
+function CarteReperes({ recette, prep, pourBebe }: { recette: Recette; prep: Preparation; pourBebe: boolean }) {
+  const d = difficulteDe(recette)
+  const x = reperesSurs(recette)
+  const t = tempsDe(prep)
+  const titre = 'block text-[10.5px] font-bold uppercase tracking-[0.08em] text-brume'
+  const energie = x ? MACROS.reduce((n, m) => n + x[m.k] * m.kcal, 0) || 1 : 1
+  return (
+    <div className="mt-3 rounded-groupe bg-carte p-3.5 shadow-carte">
+      <div className="grid grid-cols-3">
+        <div className="min-w-0 pr-2">
+          <span className={titre}>Prête en</span>
+          <span className="mt-0.5 block font-rond text-[24px] font-bold leading-tight tracking-[-0.02em] text-encre">{duree(prep.minutes)}</span>
+          {t.passif > 0 && <span className="block text-mini leading-tight text-brume">dont {duree(t.actif)} en cuisine</span>}
+        </div>
+        <div className="min-w-0 border-l border-trait px-3">
+          <span className={titre}>Difficulté</span>
+          {d && <span className="mt-1.5 flex items-center gap-1.5 text-sous font-bold text-encre"><span className="text-teinte"><Niveau d={d} grand /></span>{DIFFICULTES.find((y) => y.key === d)?.label}</span>}
+        </div>
+        <div className="min-w-0 border-l border-trait pl-3">
+          <span className={titre}>{pourBebe ? 'La portion' : 'Par personne'}</span>
+          <span className="mt-0.5 block font-rond text-[24px] font-bold leading-tight tracking-[-0.02em] text-encre">{x ? euros(x.prix) : '—'}</span>
+          {x && <span className="block text-mini text-brume">en moyenne</span>}
+        </div>
+      </div>
+      {x && !pourBebe && (
+        <div className="mt-3 border-t border-trait pt-3">
+          <div className="flex items-baseline justify-between gap-2">
+            <span className={titre}>Pour une part</span>
+            <span className="text-note text-brume"><span className="font-rond text-[19px] font-bold text-encre">{x.kcal}</span> kcal</span>
+          </div>
+          <div className="mt-2 grid grid-cols-3 gap-2.5">
+            {MACROS.map((m) => (
+              <div key={m.k} className="min-w-0">
+                <span className="flex items-baseline justify-between gap-1 text-mini font-semibold text-brume">
+                  {m.label}
+                  <span className="text-note font-bold text-encre">{x[m.k]} g</span>
+                </span>
+                <span className="mt-1 block h-[6px] overflow-hidden rounded-full bg-neutre">
+                  <span className="block h-full rounded-full" style={{ width: `${Math.max(4, Math.round(((x[m.k] * m.kcal) / energie) * 100))}%`, background: m.couleur }} />
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}
+
 function PastillesFiche({ devant, pastilles }: { devant: ReactNode[]; pastilles: { key: string; label: string; emoji: string; choisi: boolean }[] }) {
   const total = pastilles.length
   const toujours = pastilles.filter((x) => x.choisi).length
@@ -1740,6 +1812,13 @@ export function RecetteSheet({ recette: donnee, onClose, onAjouter, onAjouterUn,
   const recette = (ajoutee && ajoutees.recettes.find((r) => r.id === donnee.id)) || donnee
   const ligneAjoutee = ajoutee ? ajouteeDe(state.family.id, donnee.id) : null
   const [modifier, setModifier] = useState(false)
+  const [planifier, setPlanifier] = useState(false)
+  const [pdf, setPdf] = useState(false)
+  // jsPDF et ses polices se préparent pendant qu'on lit la fiche : l'export part tout de suite
+  useEffect(() => {
+    const t = window.setTimeout(() => void prechargerPdf().catch(() => {}), 900)
+    return () => window.clearTimeout(t)
+  }, [])
   useEffect(() => {
     if (ajoutee && ajoutees.charge && !ajoutees.recettes.some((r) => r.id === donnee.id)) onClose()
   }, [ajoutee, ajoutees.charge, ajoutees.recettes, donnee.id]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -1976,15 +2055,6 @@ export function RecetteSheet({ recette: donnee, onClose, onAjouter, onAjouterUn,
         devant={
           prep
             ? [
-                <span key="temps" className={INFO}>
-                  <Clock size={12} strokeWidth={2.8} aria-hidden="true" />
-                  <span className="sr-only">Temps : </span>
-                  {duree(prep.minutes)}
-                </span>,
-                <span key="difficulte" className={INFO}>
-                  <ChefHat size={12} strokeWidth={2.8} aria-hidden="true" />
-                  {prep.difficulte === 'facile' ? 'Facile' : 'Moyen'}
-                </span>,
                 ...(fourDe(prep)
                   ? [
                       <span key="four" className={INFO}>
@@ -2006,6 +2076,18 @@ export function RecetteSheet({ recette: donnee, onClose, onAjouter, onAjouterUn,
         }
         pastilles={pastillesFiche(recette, vue).map((x) => ({ ...etiquette(x.key), choisi: x.choisi }))}
       />
+      {prep && <CarteReperes recette={recette} prep={prep} pourBebe={pourBebe} />}
+      {/* la mettre dans la semaine, l'emporter en PDF (Elisa, 14 déc.) */}
+      {recette.cat !== 'liste' && (
+        <div className="mt-2.5 grid grid-cols-2 gap-2">
+          <button type="button" onClick={() => (tap(), setPlanifier(true))} className="presse flex min-h-11 items-center justify-center gap-2 rounded-full bg-teinte-doux px-3 text-sous font-bold text-teinte-fonce">
+            <CalendarPlus size={17} strokeWidth={2.5} aria-hidden="true" /> Planifier
+          </button>
+          <button type="button" disabled={pdf} onClick={() => { tap(); setPdf(true); void exporterRecettePdf(recette, { personnes, lignes, famille: state.family.name }).finally(() => setPdf(false)) }} className="presse flex min-h-11 items-center justify-center gap-2 rounded-full bg-teinte-doux px-3 text-sous font-bold text-teinte-fonce disabled:opacity-60">
+            <FileDown size={17} strokeWidth={2.5} aria-hidden="true" /> {pdf ? 'Préparation…' : 'Exporter en PDF'}
+          </button>
+        </div>
+      )}
 
       {/* pas pour tout le monde (œufs crus, poisson cru…) : une ligne discrète, sans bloc de couleur ; avec le filtre
           « Grossesse » (2 déc.), la précaution à prendre enceinte (« remplace le vin blanc par du bouillon ») */}
@@ -2216,10 +2298,14 @@ export function RecetteSheet({ recette: donnee, onClose, onAjouter, onAjouterUn,
       />
     )}
     {prep && <MinuteurQuiSonne recette={recette} prep={prep} />}
+    {planifier && <PlanifierSheet recette={recette} onClose={() => setPlanifier(false)} />}
     {modifier && ligneAjoutee && <ImporterRecetteSheet depart={ligneAjoutee} onClose={() => setModifier(false)} onGardee={() => setModifier(false)} />}
     </>
   )
 }
+
+/** L'onglet de « À table ! » qu'on regardait (gardé le temps de la session). */
+const vuePage: { page: 'recettes' | 'semaine' } = { page: 'recettes' }
 
 const dansTexte = (n: number | null) => (n === null ? '' : n === 0 ? 'aujourd’hui' : n === 1 ? 'demain' : `dans ${n} jours`)
 
@@ -2229,11 +2315,26 @@ const dansTexte = (n: number | null) => (n === null ? '' : n === 0 ? 'aujourd’
 type Onglet = Categorie | 'saison' | 'rapide' | 'occasion' | 'sauvegardees' | 'ajoutees' | 'monde' | `col:${CleCollection}`
 /** Où l'on en était (Elisa, 21 novembre : « quand on regarde une recette et qu'on la quitte, ça retourne à saison ») :
  *  l'onglet, l'occasion, la région et la recherche sont gardés le temps de la session. */
-const vue: { cat: Onglet; occasion: Occasion | null; region: string; q: string; regimes: Regime[]; objectifs: Objectif[]; age: string | null } = { cat: 'saison', occasion: null, region: 'maghreb', q: '', regimes: [], objectifs: [], age: null }
+const vue: { cat: Onglet; occasion: Occasion | null; region: string; q: string; regimes: Regime[]; objectifs: Objectif[]; age: string | null; difficultes: Difficulte[]; temps: Temps | null; budget: Budget | null } = { cat: 'saison', occasion: null, region: 'maghreb', q: '', regimes: [], objectifs: [], age: null, difficultes: [], temps: null, budget: null }
 
 /** Les filtres, rangés (la revue du 1er déc. : « l'accumulation des filtres ») : l'âge de bébé, le régime, les
  *  préférences nutritionnelles. Rien ne s'applique avant « Afficher les recettes ». */
-type Filtres = { regimes: Regime[]; objectifs: Objectif[]; age: string | null }
+type Filtres = { regimes: Regime[]; objectifs: Objectif[]; age: string | null; difficultes: Difficulte[]; temps: Temps | null; budget: Budget | null }
+const SANS_FILTRE: Filtres = { regimes: [], objectifs: [], age: null, difficultes: [], temps: null, budget: null }
+/** Le temps, la difficulté et le budget d'une part (Elisa, 14 déc. : « le niveau de difficulté à filtrer, le temps de
+ *  préparation, le prix moyen par personne »). Le budget compte jusqu'à son plafond : « Moins de 4 € » garde aussi les
+ *  petits budgets. */
+const pratique = (f: Filtres) => (r: Recette) => {
+  if (f.difficultes.length && !f.difficultes.includes(difficulteDe(r) ?? ('?' as Difficulte))) return false
+  if (f.temps && (minutesDe(r) ?? Infinity) > f.temps) return false
+  if (f.budget) {
+    const x = reperesSurs(r)
+    if (!x) return false
+    if (f.budget === 'plaisir' ? x.prix < 4 : x.prix >= BUDGETS.find((b) => b.key === f.budget)!.max) return false
+  }
+  return true
+}
+export const nombreDeFiltres = (f: Filtres) => f.regimes.length + f.objectifs.length + (f.age ? 1 : 0) + f.difficultes.length + (f.temps ? 1 : 0) + (f.budget ? 1 : 0)
 const REGIME_ALIMENTAIRE: Regime[] = ['vegetarien', 'vegan', 'pescetarien', 'sansporc', 'sansgluten', 'sanslactose']
 const PREFERENCES: (Regime | Objectif)[] = ['leger', 'proteines', 'fibres', 'equilibre', 'antiinflammatoire', 'sanssucre', 'reequilibrage', 'lowcarb', 'keto']
 const etiquette = (k: Regime | Objectif) => REGIMES.find((x) => x.key === k) ?? OBJECTIFS.find((x) => x.key === k)!
@@ -2255,7 +2356,7 @@ function FiltresSheet({ depart, compter, onClose, onAppliquer }: { depart: Filtr
     select()
     setF((x) => {
       const age = x.age === a ? null : a
-      return age ? { regimes: x.regimes.filter((y) => !PAS_POUR_BEBE.includes(y)), objectifs: x.objectifs.filter((y) => !PAS_POUR_BEBE.includes(y)), age } : { ...x, age }
+      return age ? { ...x, regimes: x.regimes.filter((y) => !PAS_POUR_BEBE.includes(y)), objectifs: x.objectifs.filter((y) => !PAS_POUR_BEBE.includes(y)), age } : { ...x, age }
     })
   }
   const pastille = (on: boolean) =>
@@ -2286,13 +2387,13 @@ function FiltresSheet({ depart, compter, onClose, onAppliquer }: { depart: Filtr
       </div>
     </section>
   )
-  const vide = !f.regimes.length && !f.objectifs.length && !f.age
+  const vide = !nombreDeFiltres(f)
   return (
     <Sheet
       title="Filtres"
       onClose={onClose}
       action={
-        <button type="button" disabled={vide} onClick={() => (tap(), setF({ regimes: [], objectifs: [], age: null }))} className="presse min-h-11 px-1 text-sous font-semibold text-teinte-fonce disabled:text-pale">
+        <button type="button" disabled={vide} onClick={() => (tap(), setF(SANS_FILTRE))} className="presse min-h-11 px-1 text-sous font-semibold text-teinte-fonce disabled:text-pale">
           Réinitialiser
         </button>
       }
@@ -2304,7 +2405,41 @@ function FiltresSheet({ depart, compter, onClose, onAppliquer }: { depart: Filtr
     >
       {/* le moment du repas (2 déc. : « filtre brunch ») ; un peu d'air sous l'en-tête (Elisa, 2 déc. : « laisser un petit
           espace en haut » — « Repas » collait au titre) */}
-      <div className="-mt-2">{groupe('Repas', ['brunch'])}</div>
+      {/* d'abord le pratique : le temps, la difficulté, le budget d'une part (Elisa, 14 déc.) */}
+      <section className="-mt-2">
+        <h3 className="mb-2 px-1 text-sous font-bold">Temps</h3>
+        <div className="flex flex-wrap gap-2">
+          {TEMPS.map((t) => (
+            <button key={t.key} type="button" aria-pressed={f.temps === t.key} onClick={() => (select(), setF((x) => ({ ...x, temps: x.temps === t.key ? null : t.key })))} className={pastille(f.temps === t.key)}>
+              <Clock size={14} strokeWidth={2.6} aria-hidden="true" />{t.label}
+            </button>
+          ))}
+        </div>
+      </section>
+      <section className="mt-5">
+        <h3 className="mb-2 px-1 text-sous font-bold">Difficulté</h3>
+        <div className="flex flex-wrap gap-2">
+          {DIFFICULTES.map((d) => {
+            const on = f.difficultes.includes(d.key)
+            return (
+              <button key={d.key} type="button" aria-pressed={on} onClick={() => (select(), setF((x) => ({ ...x, difficultes: on ? x.difficultes.filter((y) => y !== d.key) : [...x.difficultes, d.key] })))} className={pastille(on)}>
+                <Niveau d={d.key} />{d.label}
+              </button>
+            )
+          })}
+        </div>
+      </section>
+      <section className="mt-5">
+        <h3 className="mb-2 px-1 text-sous font-bold">Budget par personne</h3>
+        <div className="flex flex-wrap gap-2">
+          {BUDGETS.map((b) => (
+            <button key={b.key} type="button" aria-pressed={f.budget === b.key} onClick={() => (select(), setF((x) => ({ ...x, budget: x.budget === b.key ? null : b.key })))} className={pastille(f.budget === b.key)}>
+              <span aria-hidden="true">{b.key === 'petit' ? '🪙' : b.key === 'moyen' ? '💶' : '✨'}</span>{b.label}
+            </button>
+          ))}
+        </div>
+      </section>
+      <div className="mt-5">{groupe('Repas', ['brunch'])}</div>
       <section className="mt-5">
         <h3 className="mb-2 px-1 text-sous font-bold">Pour bébé</h3>
         <div className="flex flex-wrap gap-2">
@@ -2355,7 +2490,14 @@ function useChoisiVisible(cle: unknown) {
 /** « À table ! » (Elisa, 6 déc., la revue de l'espace recettes : une vraie page avec son retour, plus une fenêtre ;
  *  la recherche, les sauvegardées et les filtres sur une ligne ; quatre pastilles ; la fête qui approche ; « À cuisiner
  *  en ce moment » ; les collections familiales en rangées). `retour` : où ramène la flèche (« Organiser », « Maison »). */
-export function RecettesPage({ onClose, onChoisir, occasion: occasionDepart, retour = 'Organiser' }: { onClose: () => void; onChoisir: (r: Recette) => void; occasion?: Occasion; retour?: string }) {
+/** « À table ! » : les recettes, et « Ma semaine », les menus de la semaine (Elisa, 14 déc. : « un onglet pour
+ *  planifier les plats de la semaine »). En mode `choix` (choisir un plat pour un repas de la semaine), seulement les
+ *  recettes : toucher une carte la choisit. */
+export function RecettesPage({ onClose, onChoisir, occasion: occasionDepart, retour = 'Organiser', choix = false, titre = 'À table !', semaine = false, onCourses }: { onClose: () => void; onChoisir: (r: Recette) => void; occasion?: Occasion; retour?: string; choix?: boolean; titre?: string; semaine?: boolean; onCourses?: (articles: { nom: string; qte: string }[]) => void }) {
+  const [page, setPage] = useState<'recettes' | 'semaine'>(choix || occasionDepart ? 'recettes' : semaine ? 'semaine' : vuePage.page)
+  useEffect(() => {
+    if (!choix) vuePage.page = page
+  }, [page, choix])
   const [q, setQ] = useState(occasionDepart ? '' : vue.q)
   const [cat, setCat] = useState<Onglet>(occasionDepart ? 'occasion' : vue.cat)
   const occasions = useMemo(() => occasionsAVenir(), [])
@@ -2365,10 +2507,23 @@ export function RecettesPage({ onClose, onChoisir, occasion: occasionDepart, ret
   const [regimes, setRegimes] = useState<Regime[]>(occasionDepart ? [] : vue.regimes)
   const [objectifs, setObjectifs] = useState<Objectif[]>(occasionDepart ? [] : vue.objectifs)
   const [age, setAge] = useState<string | null>(occasionDepart ? null : vue.age)
+  const [difficultes, setDifficultes] = useState<Difficulte[]>(occasionDepart ? [] : vue.difficultes)
+  const [temps, setTemps] = useState<Temps | null>(occasionDepart ? null : vue.temps)
+  const [budget, setBudget] = useState<Budget | null>(occasionDepart ? null : vue.budget)
   const [filtresOuverts, setFiltresOuverts] = useState(false)
-  const filtre = regimes.length + objectifs.length > 0 || !!age
-  const okAvec = (f: Filtres) => (r: Recette) => convient(r, f.regimes, f.objectifs) && pourAge(r, f.age)
-  const ok = okAvec({ regimes, objectifs, age })
+  const filtres: Filtres = { regimes, objectifs, age, difficultes, temps, budget }
+  const nFiltres = nombreDeFiltres(filtres)
+  const filtre = nFiltres > 0
+  const okAvec = (f: Filtres) => (r: Recette) => convient(r, f.regimes, f.objectifs) && pourAge(r, f.age) && pratique(f)(r)
+  const ok = okAvec(filtres)
+  const appliquer = (f: Filtres) => {
+    setRegimes(f.regimes)
+    setObjectifs(f.objectifs)
+    setAge(f.age)
+    setDifficultes(f.difficultes)
+    setTemps(f.temps)
+    setBudget(f.budget)
+  }
   const { state, api } = useHome()
   const sauvees = useSauvegardees(state.family.id)
   // les recettes de la famille (Elisa, 9 déc. : « dans un filtre à part, mais visibles directement »)
@@ -2376,8 +2531,8 @@ export function RecettesPage({ onClose, onChoisir, occasion: occasionDepart, ret
   const [ajout, setAjout] = useState(false)
   const lesSauvees = sauvees.ids.map((id) => trouverRecette(id)).filter((r): r is Recette => !!r)
   useEffect(() => {
-    Object.assign(vue, { cat, occasion, region, q, regimes, objectifs, age })
-  }, [cat, occasion, region, q, regimes, objectifs, age])
+    Object.assign(vue, { cat, occasion, region, q, regimes, objectifs, age, difficultes, temps, budget })
+  }, [cat, occasion, region, q, regimes, objectifs, age, difficultes, temps, budget])
   // La liste reste ouverte (cachée) sous la recette qu'on regarde : en revenant, elle est exactement là où on l'avait
   // laissée, sans rien recharger ni remettre en place (Elisa, 21 novembre : « on retourne en arrière, la liste saute »).
   const haut = useRef<HTMLDivElement>(null)
@@ -2449,6 +2604,8 @@ export function RecettesPage({ onClose, onChoisir, occasion: occasionDepart, ret
     const pays = cat !== 'monde' && r.pays[0] && r.pays[0] !== 'france' ? PAYS[r.pays[0]] : null
     const pour = r.cat === 'bebe' ? `${r.parts ?? 4} portions` : r.parts ? `${r.parts} parts` : `${personnes} pers.`
     const prep = preparationDe(r.id)
+    // le prix d'une part plutôt que « 4 pers. » (Elisa, 14 déc.) ; pour bébé, ses portions
+    const rep = r.cat === 'bebe' ? null : reperesSurs(r)
     return (
       <div key={r.id} className={`relative min-w-0 ${cls}`}>
         <button type="button" onClick={() => (select(), onChoisir(r))} className="presse flex h-full w-full flex-col overflow-hidden rounded-[18px] bg-carte text-left shadow-carte">
@@ -2467,7 +2624,7 @@ export function RecettesPage({ onClose, onChoisir, occasion: occasionDepart, ret
             <span className="wrap-break-word text-sous font-bold leading-snug [hyphens:auto]" lang="fr">{r.nom}</span>
             <span className="mt-auto flex min-w-0 items-center gap-1 pt-1 text-note text-brume">
               {prep && <Clock size={13} strokeWidth={2.4} className="shrink-0" aria-hidden="true" />}
-              <span className="truncate">{prep && `${duree(prep.minutes)} · `}{pour}</span>
+              <span className="truncate">{prep && `${duree(prep.minutes)} · `}{rep ? `${euros(rep.prix)}/pers.` : pour}</span>
             </span>
           </span>
         </button>
@@ -2526,9 +2683,15 @@ export function RecettesPage({ onClose, onChoisir, occasion: occasionDepart, ret
     `presse choix-pop flex min-h-[34px] shrink-0 items-center gap-1 rounded-full px-3 text-note font-semibold transition-[background-color,box-shadow,color] duration-200 ${on ? 'bg-carte text-teinte-fonce shadow-[inset_0_0_0_1.5px_#6840CC]' : 'bg-carte text-encre shadow-[inset_0_0_0_1px_rgba(60,56,82,0.12)]'}`
 
   return (
-    <Page title="À table !" back={retour} onClose={onClose}>
+    <Page title={titre} back={retour} onClose={onClose}>
       <div className="px-5">
       <div ref={haut} />
+      {!choix && (
+        <div className="mb-3">
+          <Segments value={page} onChange={(v) => (select(), setPage(v))} options={[{ key: 'recettes', label: 'Recettes' }, { key: 'semaine', label: 'Ma semaine' }]} />
+        </div>
+      )}
+      {page === 'semaine' ? <MenusSemaine ouvrirRecette={onChoisir} onCourses={onCourses} /> : <>
       {/* une ligne : la recherche, les recettes sauvegardées, les filtres (la revue du 6 déc.) ; une seule croix,
           celle de la page : on vide la recherche d'un mot, « Effacer » */}
       <div className="flex items-center gap-2">
@@ -2551,9 +2714,9 @@ export function RecettesPage({ onClose, onChoisir, occasion: occasionDepart, ret
           <Bookmark key={lesSauvees.length} size={18} strokeWidth={2.4} fill={cat === 'sauvegardees' ? 'currentColor' : 'none'} className={lesSauvees.length ? 'sauve-ruban' : ''} aria-hidden="true" />
           {!!lesSauvees.length && <span key={lesSauvees.length} className="anim-pop absolute -right-1 -top-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-teinte px-1 text-[11px] font-bold text-white ring-2 ring-fond" aria-hidden="true">{lesSauvees.length}</span>}
         </button>
-        <button type="button" onClick={() => (tap(), setFiltresOuverts(true))} aria-label={`Filtres${filtre ? ` (${regimes.length + objectifs.length + (age ? 1 : 0)})` : ''}`} className="presse relative flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px] bg-carte text-encre shadow-carte">
+        <button type="button" onClick={() => (tap(), setFiltresOuverts(true))} aria-label={`Filtres${filtre ? ` (${nFiltres})` : ''}`} className="presse relative flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px] bg-carte text-encre shadow-carte">
           <SlidersHorizontal size={18} strokeWidth={2.4} aria-hidden="true" />
-          {filtre && <span className="anim-pop absolute -right-1 -top-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-teinte px-1 text-[11px] font-bold text-white ring-2 ring-fond" aria-hidden="true">{regimes.length + objectifs.length + (age ? 1 : 0)}</span>}
+          {filtre && <span className="anim-pop absolute -right-1 -top-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-teinte px-1 text-[11px] font-bold text-white ring-2 ring-fond" aria-hidden="true">{nFiltres}</span>}
         </button>
       </div>
       {/* la même barre que dans Envies, l'Agenda et les Courses (Elisa, 11 déc.) : une recette vue sur TikTok, collée */}
@@ -2572,6 +2735,24 @@ export function RecettesPage({ onClose, onChoisir, occasion: occasionDepart, ret
       {/* les filtres choisis, à retirer d'un toucher (le bouton « Filtres » est sur la ligne de la recherche) */}
       {filtre && (
         <div className="no-bar -mx-5 mt-2 flex items-center gap-1.5 overflow-x-auto px-5 pb-1" role="group" aria-label="Filtres choisis">
+          {temps && (
+            <button type="button" onClick={() => (tap(), setTemps(null))} aria-label={`Retirer ${TEMPS.find((t) => t.key === temps)?.label}`} className={pastille(true)}>
+              <Clock size={13} strokeWidth={2.6} aria-hidden="true" /> {TEMPS.find((t) => t.key === temps)?.label}
+              <X size={13} strokeWidth={2.8} aria-hidden="true" />
+            </button>
+          )}
+          {difficultes.map((d) => (
+            <button key={d} type="button" onClick={() => basculer(d, difficultes, setDifficultes)} aria-label={`Retirer ${DIFFICULTES.find((x) => x.key === d)?.label}`} className={pastille(true)}>
+              <Niveau d={d} /> {DIFFICULTES.find((x) => x.key === d)?.label}
+              <X size={13} strokeWidth={2.8} aria-hidden="true" />
+            </button>
+          ))}
+          {budget && (
+            <button type="button" onClick={() => (tap(), setBudget(null))} aria-label={`Retirer ${BUDGETS.find((b) => b.key === budget)?.label}`} className={pastille(true)}>
+              {BUDGETS.find((b) => b.key === budget)?.label}
+              <X size={13} strokeWidth={2.8} aria-hidden="true" />
+            </button>
+          )}
           {age && (
             <button type="button" onClick={() => (tap(), setAge(null))} aria-label={`Retirer ${AGES_BEBE.find((a) => a.key === age)?.label}`} className={pastille(true)}>
               🧸 {AGES_BEBE.find((a) => a.key === age)?.label}
@@ -2595,20 +2776,18 @@ export function RecettesPage({ onClose, onChoisir, occasion: occasionDepart, ret
           <span className="min-w-0 flex-1">
             <span key={nVu} className="anim-pop inline-block font-bold text-encre">{nVu}</span> recette{nVu > 1 ? 's' : ''}
           </span>
-          <button type="button" onClick={() => (tap(), setRegimes([]), setObjectifs([]), setAge(null))} className="presse min-h-9 shrink-0 px-1 font-bold text-teinte-fonce">
+          <button type="button" onClick={() => (tap(), appliquer(SANS_FILTRE))} className="presse min-h-9 shrink-0 px-1 font-bold text-teinte-fonce">
             Réinitialiser
           </button>
         </p>
       )}
       {filtresOuverts && (
         <FiltresSheet
-          depart={{ regimes, objectifs, age }}
+          depart={filtres}
           compter={(f) => (q.trim() ? chercherRecettes(q).filter((r) => r.cat !== 'liste') : cat === 'saison' ? toutes : brute).filter(okAvec(f)).length}
           onClose={() => setFiltresOuverts(false)}
           onAppliquer={(f) => {
-            setRegimes(f.regimes)
-            setObjectifs(f.objectifs)
-            setAge(f.age)
+            appliquer(f)
             setFiltresOuverts(false)
           }}
         />
@@ -2747,6 +2926,7 @@ export function RecettesPage({ onClose, onChoisir, occasion: occasionDepart, ret
           </>
         )
       )}
+      </>}
       </div>
       {ajout && (
         <ImporterRecetteSheet

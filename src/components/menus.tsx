@@ -1,0 +1,690 @@
+// « Ma semaine » : les menus de la semaine, pour toute la famille (Elisa, 14 déc.). Les jours, le midi et le soir ;
+// un plat se pose depuis les recettes (de Nidoo ou ajoutées par la famille), se remplace par une autre idée, se
+// déplace d'un appui long et d'un glissé (sur un autre créneau, ou sur un autre plat pour les échanger). « Composer ma
+// semaine » remplit les trous selon les profils de la maison ; le batch cooking prépare le plan du dimanche ; les
+// courses de toute la semaine arrivent dans la liste en une fois.
+import { CalendarPlus, Check, ChevronLeft, ChevronRight, CookingPot, GripVertical, MoreHorizontal, Plus, ShoppingBasket, Snowflake, Sparkles, Undo2 } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { choc, select, success, tap } from '../lib/haptic'
+import { useHome } from '../lib/store'
+import { isoJour, plusJours } from '../lib/cours'
+import { duree } from '../lib/etapes'
+import { photoDe, type Recette } from '../lib/recettes'
+import { euros, minutesDe, reperesSurs } from '../lib/reperesRecettes'
+import {
+  autrePlat, bilanDe, composer, EVT_MENUS, idMenu, coursesDeLaSemaine, creneauOuvert, dateDe, garderCreneaux, JOURS, JOURS_COURTS, lireCreneaux, lundiDe, platsDu, PROFILS,
+  recetteDe, seGarde, sessionBatch, titreSemaine, useMenus, type Creneaux, type Menu, type Profil, type Repas,
+} from '../lib/menus'
+import { Btn, choisir, Segments, Sheet, Switch } from './ui'
+import { FONDS, RecettesPage, useConvives } from './recettes'
+import { surEcran } from './surEcran'
+
+const PROFILS_CLE = (fid: string) => `nidoo.menus.profils.${fid}`
+function lireProfils(fid: string): Profil[] {
+  try {
+    const l = JSON.parse(localStorage.getItem(PROFILS_CLE(fid)) ?? '["equilibre"]')
+    return Array.isArray(l) ? l : ['equilibre']
+  } catch {
+    return ['equilibre']
+  }
+}
+const garderProfils = (fid: string, p: Profil[]) => {
+  try {
+    localStorage.setItem(PROFILS_CLE(fid), JSON.stringify(p))
+  } catch {
+    /* rien */
+  }
+}
+
+const LIBELLE_REPAS: Record<Repas, string> = { midi: 'Midi', soir: 'Soir' }
+const jourEnClair = (jour: string) => {
+  const d = dateDe(jour)
+  return `${JOURS[(d.getDay() + 6) % 7].toLowerCase()} ${d.getDate()}`
+}
+
+/** La vignette d'un plat : sa photo, sinon son emoji sur la couleur de son genre. */
+function Vignette({ r, taille = 46, titre }: { r: Recette | null; taille?: number; titre?: string | null }) {
+  const photo = r ? photoDe(r) : null
+  return (
+    <span className="relative grid shrink-0 place-items-center overflow-hidden rounded-[13px]" style={{ width: taille, height: taille, background: r ? FONDS[r.cat] : 'linear-gradient(160deg,#F6F4FB,#E5E0F1)' }} aria-hidden="true">
+      {photo ? <img src={photo} alt="" loading="lazy" decoding="async" draggable={false} className="absolute inset-0 h-full w-full object-cover" /> : <span style={{ fontSize: taille * 0.5 }} className="leading-none">{r?.emoji ?? (titre ? '🍽️' : '')}</span>}
+    </span>
+  )
+}
+
+/** Une ligne de repère de l'équilibre (« Poisson 2/2 ») : verte quand le repère est atteint. */
+function Repere({ emoji, label, ok, valeur }: { emoji: string; label: string; ok: boolean; valeur: string }) {
+  return (
+    <span className={`flex min-h-8 items-center gap-1.5 rounded-full px-2.5 text-note font-semibold ${ok ? 'bg-[#E8F6EE] text-[#1E7A4C]' : 'bg-neutre text-encre/75'}`}>
+      <span aria-hidden="true">{emoji}</span>
+      {label}
+      <span className="font-bold">{valeur}</span>
+      {ok && <Check size={13} strokeWidth={3} aria-hidden="true" />}
+    </span>
+  )
+}
+
+// ───────── Glisser-déposer ─────────
+
+type Glisse = { menu: Menu; x: number; y: number; dx: number; dy: number; largeur: number; cible: string | null }
+/** Un appui long sur un plat le soulève (un petit retour haptique), puis il suit le doigt ; près du haut ou du bas,
+ *  la page défile toute seule. Lâché sur un créneau, il y va ; lâché sur un autre plat, les deux s'échangent. */
+function useGlisser(deposer: (m: Menu, cible: string) => void) {
+  const [glisse, setGlisse] = useState<Glisse | null>(null)
+  const etat = useRef<{ m: Menu; x0: number; y0: number; timer: number; actif: boolean; el: HTMLElement; pid: number } | null>(null)
+  const glisseRef = useRef<Glisse | null>(null)
+  glisseRef.current = glisse
+  const defile = useRef<HTMLElement | null>(null)
+  const anim = useRef(0)
+
+  const cibleSous = (x: number, y: number) => {
+    const el = document.elementFromPoint(x, y) as HTMLElement | null
+    const plat = el?.closest<HTMLElement>('[data-plat]')
+    if (plat) return `plat:${plat.dataset.plat}`
+    const c = el?.closest<HTMLElement>('[data-creneau]')
+    return c ? `creneau:${c.dataset.creneau}` : null
+  }
+  useEffect(() => {
+    if (!glisse) return
+    // pendant qu'un plat est soulevé, la page ne défile pas sous le doigt (seulement toute seule, près des bords)
+    const bloque = (e: TouchEvent) => e.preventDefault()
+    document.addEventListener('touchmove', bloque, { passive: false })
+    const boucle = () => {
+      const g = glisseRef.current
+      const box = defile.current
+      if (g && box) {
+        const r = box.getBoundingClientRect()
+        const v = g.y < r.top + 90 ? -Math.min(14, (r.top + 90 - g.y) / 5) : g.y > r.bottom - 110 ? Math.min(14, (g.y - (r.bottom - 110)) / 5) : 0
+        if (v) {
+          box.scrollTop += v
+          const cible = cibleSous(g.x, g.y)
+          if (cible !== g.cible) setGlisse({ ...g, cible })
+        }
+      }
+      anim.current = requestAnimationFrame(boucle)
+    }
+    anim.current = requestAnimationFrame(boucle)
+    return () => {
+      document.removeEventListener('touchmove', bloque)
+      cancelAnimationFrame(anim.current)
+    }
+  }, [!!glisse]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  const fin = (lacher: boolean) => {
+    const e = etat.current
+    if (e) window.clearTimeout(e.timer)
+    const g = glisseRef.current
+    etat.current = null
+    if (g) {
+      setGlisse(null)
+      if (lacher && g.cible && g.cible !== `plat:${g.menu.id}`) deposer(g.menu, g.cible)
+    }
+  }
+  const proprietes = (m: Menu) => ({
+    onPointerDown: (ev: React.PointerEvent<HTMLElement>) => {
+      if (ev.button !== 0 || (ev.target as HTMLElement).closest('button[data-sans-glisser]')) return
+      const el = ev.currentTarget
+      defile.current = el.closest<HTMLElement>('.overflow-y-auto')
+      const lever = (x: number, y: number) => {
+        const r = el.getBoundingClientRect()
+        if (etat.current) etat.current.actif = true
+        select()
+        setGlisse({ menu: m, x, y, dx: x - r.left, dy: y - r.top, largeur: r.width, cible: `plat:${m.id}` })
+      }
+      const x0 = ev.clientX
+      const y0 = ev.clientY
+      etat.current = { m, x0, y0, actif: false, el, pid: ev.pointerId, timer: window.setTimeout(() => lever(x0, y0), ev.pointerType === 'mouse' ? 160 : 320) }
+    },
+    onPointerMove: (ev: React.PointerEvent<HTMLElement>) => {
+      const e = etat.current
+      if (!e || e.pid !== ev.pointerId) return
+      if (!e.actif) {
+        // on bouge avant l'appui long : c'est qu'on fait défiler la page
+        if (Math.hypot(ev.clientX - e.x0, ev.clientY - e.y0) > 9) {
+          window.clearTimeout(e.timer)
+          etat.current = null
+        }
+        return
+      }
+      ev.preventDefault()
+      const cible = cibleSous(ev.clientX, ev.clientY)
+      const g = glisseRef.current
+      if (g) {
+        if (cible !== g.cible && cible && cible !== `plat:${m.id}`) select()
+        setGlisse({ ...g, x: ev.clientX, y: ev.clientY, cible })
+      }
+    },
+    onPointerUp: () => fin(true),
+    onPointerCancel: () => fin(false),
+    onContextMenu: (ev: React.MouseEvent) => ev.preventDefault(),
+  })
+  return { glisse, proprietes, enCours: () => !!etat.current?.actif }
+}
+
+// ───────── La semaine ─────────
+
+export function MenusSemaine({ ouvrirRecette, onCourses }: { ouvrirRecette: (r: Recette) => void; onCourses?: (articles: { nom: string; qte: string }[]) => void }) {
+  const { state, api } = useHome()
+  const fid = state.family.id
+  const moi = state.me.id
+  const convives = useConvives()
+  const personnes = Math.max(1, state.members.length)
+  const [debut, setDebut] = useState(() => lundiDe())
+  const semaine = useMenus(api, fid, debut)
+  const { jours, menus } = semaine
+  const [creneaux, setCreneaux] = useState<Creneaux>(() => lireCreneaux(fid))
+  const [profils, setProfils] = useState<Profil[]>(() => lireProfils(fid))
+  const [feuille, setFeuille] = useState<null | 'composer' | 'courses' | 'batch' | 'repas'>(null)
+  const [ecrire, setEcrire] = useState<{ jour: string; repas: Repas } | null>(null)
+  const [choixPour, setChoixPour] = useState<{ jour: string; repas: Repas } | null>(null)
+  const [annuler, setAnnuler] = useState<{ ids: string[]; n: number } | null>(null)
+  const [arrive, setArrive] = useState<string[]>([])
+  const aujourdHui = isoJour(new Date())
+  const cetteSemaine = isoJour(lundiDe()) === jours[0]
+  const bilan = useMemo(() => bilanDe(menus, personnes), [menus, personnes])
+
+  useEffect(() => {
+    if (!annuler) return
+    const t = window.setTimeout(() => setAnnuler(null), 7000)
+    return () => window.clearTimeout(t)
+  }, [annuler])
+
+  const ordreSuivant = (jour: string, repas: Repas, sans?: string) => Math.max(-1, ...platsDu(menus, jour, repas).filter((x) => x.id !== sans).map((x) => x.ordre)) + 1
+  const poser = (r: Recette | null, jour: string, repas: Repas, titre: string | null = null) => {
+    const ids = semaine.poser([{ jour, repas, recette: r?.id ?? null, titre: r ? null : titre, ordre: ordreSuivant(jour, repas), portions: null, batch: false }], moi)
+    success()
+    setArrive(ids)
+  }
+  const { glisse, proprietes } = useGlisser((m, cible) => {
+    if (cible.startsWith('plat:')) {
+      const autre = menus.find((x) => x.id === cible.slice(5))
+      if (!autre) return
+      semaine.changer(m.id, { jour: autre.jour, repas: autre.repas, ordre: autre.ordre })
+      semaine.changer(autre.id, { jour: m.jour, repas: m.repas, ordre: m.ordre })
+    } else {
+      const [jour, repas] = cible.slice(8).split('|') as [string, Repas]
+      if (jour === m.jour && repas === m.repas) return
+      semaine.changer(m.id, { jour, repas, ordre: ordreSuivant(jour, repas, m.id) })
+    }
+    success()
+    setArrive([m.id])
+  })
+
+  const actions = async (m: Menu) => {
+    const r = recetteDe(m)
+    tap()
+    const liste: { label: string; go: () => void; destructive?: boolean }[] = [
+      ...(r ? [{ label: 'Voir la recette', go: () => ouvrirRecette(r) }] : []),
+      ...(r ? [{ label: 'Une autre idée pour ce repas', go: () => {
+        const n = autrePlat(jours, menus, m, profils)
+        if (!n) return choc()
+        semaine.retirer([m.id])
+        const ids = semaine.poser([{ ...m, recette: n.id, titre: null }], moi)
+        success()
+        setArrive(ids)
+      } }] : []),
+      { label: 'Choisir un autre plat', go: () => { semaine.retirer([m.id]); setChoixPour({ jour: m.jour, repas: m.repas }) } },
+      ...(r ? [{ label: m.batch ? 'Ne plus le préparer en batch' : 'Le préparer en batch cooking', go: () => (semaine.changer(m.id, { batch: !m.batch }), success()) }] : []),
+      { label: `Pour ${m.portions ?? personnes} personne${(m.portions ?? personnes) > 1 ? 's' : ''} · changer`, go: async () => {
+        const choix = [1, 2, 3, 4, 5, 6, 8, 10]
+        const i = await choisir({ title: 'Pour combien de personnes ?', actions: choix.map((n) => ({ label: `${n} personne${n > 1 ? 's' : ''}${n === personnes ? ' · toute la maison' : ''}` })) })
+        if (i >= 0) semaine.changer(m.id, { portions: choix[i] === personnes ? null : choix[i] })
+      } },
+      { label: 'Retirer du menu', destructive: true, go: () => (semaine.retirer([m.id]), tap()) },
+    ]
+    const i = await choisir({ title: r?.nom ?? m.titre ?? 'Repas', message: `${jourEnClair(m.jour).charAt(0).toUpperCase()}${jourEnClair(m.jour).slice(1)}, ${m.repas === 'midi' ? 'le midi' : 'le soir'}`, actions: liste.map(({ label, destructive }) => ({ label, destructive })) })
+    if (i >= 0) liste[i].go()
+  }
+  const ajouter = async (jour: string, repas: Repas) => {
+    tap()
+    const quand = `${jourEnClair(jour).charAt(0).toUpperCase()}${jourEnClair(jour).slice(1)}, ${repas === 'midi' ? 'le midi' : 'le soir'}`
+    const i = await choisir({ title: 'Ajouter un repas', message: quand, actions: [{ label: 'Choisir une recette' }, { label: 'Une idée de Nidoo' }, { label: 'Écrire (restes, resto…)' }] })
+    if (i === 0) setChoixPour({ jour, repas })
+    else if (i === 1) {
+      const n = autrePlat(jours, menus, { id: '', family_id: fid, jour, repas, recette: null, titre: 'x', ordre: 0, portions: null, batch: false, added_by: null }, profils)
+      if (n) poser(n, jour, repas)
+      else choc()
+    } else if (i === 2) setEcrire({ jour, repas })
+  }
+
+  const composerSemaine = (p: Profil[], c: Creneaux, batch: boolean) => {
+    setProfils(p)
+    garderProfils(fid, p)
+    setCreneaux(c)
+    garderCreneaux(fid, c)
+    const props = composer(jours, menus, { profils: p, creneaux: c, batch, personnes })
+    setFeuille(null)
+    if (!props.length) return choc()
+    const ids = semaine.poser(props, moi)
+    success()
+    setArrive(ids)
+    setAnnuler({ ids, n: ids.length })
+  }
+
+  const visibles = jours.map((jour, i) => ({ jour, i, repas: (['midi', 'soir'] as Repas[]).filter((r) => creneauOuvert(creneaux, i, r) || platsDu(menus, jour, r).length) }))
+  const sessionJour = isoJour(plusJours(debut, -1))
+  const batch = sessionBatch(menus, personnes, sessionJour)
+  // les plats déjà posés qui se gardent bien (pas aujourd'hui ni avant) : on peut les préparer en batch d'un toucher
+  const aGarder = menus.filter((m) => !m.batch && m.jour >= aujourdHui && (() => { const r = recetteDe(m); return !!r && seGarde(r) })())
+
+  return (
+    <div className="pb-6">
+      {/* la semaine qu'on regarde */}
+      <div className="mt-3 flex items-center gap-1">
+        <button type="button" onClick={() => (select(), setDebut((d) => plusJours(d, -7)))} aria-label="Semaine précédente" className="presse grid h-11 w-11 shrink-0 place-items-center rounded-full text-encre">
+          <ChevronLeft size={22} strokeWidth={2.4} />
+        </button>
+        <div className="min-w-0 flex-1 text-center">
+          <p key={jours[0]} className="anim-fondu font-rond text-titre3 leading-tight">{titreSemaine(debut)}</p>
+          <p className="text-note text-brume">{cetteSemaine ? 'Cette semaine' : isoJour(plusJours(lundiDe(), 7)) === jours[0] ? 'La semaine prochaine' : jours[0] < aujourdHui ? 'Semaine passée' : 'Plus tard'}</p>
+        </div>
+        <button type="button" onClick={() => (select(), setDebut((d) => plusJours(d, 7)))} aria-label="Semaine suivante" className="presse grid h-11 w-11 shrink-0 place-items-center rounded-full text-encre">
+          <ChevronRight size={22} strokeWidth={2.4} />
+        </button>
+      </div>
+
+      {/* le bilan : combien de repas, le budget, les calories ; puis les repères de l'équilibre */}
+      {bilan.plats > 0 && (
+        <div className="mt-3 rounded-groupe bg-carte p-3.5 shadow-carte">
+          <div className="grid grid-cols-3">
+            <div className="min-w-0 pr-2">
+              <span className="block text-[10.5px] font-bold uppercase tracking-[0.08em] text-brume">Repas</span>
+              <span className="mt-0.5 block font-rond text-[22px] font-bold leading-tight">{bilan.plats}</span>
+            </div>
+            <div className="min-w-0 border-l border-trait px-3">
+              <span className="block text-[10.5px] font-bold uppercase tracking-[0.08em] text-brume">Budget</span>
+              <span className="mt-0.5 block font-rond text-[22px] font-bold leading-tight">≈ {bilan.budget} €</span>
+            </div>
+            <div className="min-w-0 border-l border-trait pl-3">
+              <span className="block text-[10.5px] font-bold uppercase tracking-[0.08em] text-brume">Par repas</span>
+              <span className="mt-0.5 block font-rond text-[22px] font-bold leading-tight">{bilan.kcal ?? '—'}<span className="ml-0.5 text-note font-semibold text-brume">kcal</span></span>
+            </div>
+          </div>
+          {bilan.plats >= 3 && (
+            <div className="mt-3 flex flex-wrap gap-1.5 border-t border-trait pt-3" aria-label="L’équilibre de la semaine">
+              <Repere emoji="🐟" label="Poisson" ok={bilan.poisson >= 2} valeur={`${bilan.poisson}/2`} />
+              <Repere emoji="🫘" label="Légumineuses" ok={bilan.legumineuses >= 2} valeur={`${bilan.legumineuses}/2`} />
+              <Repere emoji="🥩" label="Viande rouge" ok={bilan.viandeRouge <= 2} valeur={bilan.viandeRouge <= 2 ? `${bilan.viandeRouge}` : `${bilan.viandeRouge}, c’est beaucoup`} />
+              <Repere emoji="🥦" label="Avec des légumes" ok={bilan.legumes >= Math.ceil(bilan.plats * 0.7)} valeur={`${bilan.legumes}/${bilan.plats}`} />
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* ce qu'on peut faire de la semaine */}
+      <div className="mt-3 grid grid-cols-3 gap-1.5">
+        {[
+          { k: 'composer', label: menus.length ? 'Compléter' : 'Composer', icone: <Sparkles size={19} strokeWidth={2.3} />, couleur: 'text-[#B9770E]' },
+          { k: 'courses', label: 'Courses', icone: <ShoppingBasket size={19} strokeWidth={2.3} />, couleur: 'text-[#2F6FB5]' },
+          { k: 'batch', label: 'Batch cooking', icone: <CookingPot size={19} strokeWidth={2.3} />, couleur: 'text-[#D9603A]' },
+        ].map((t) => (
+          <button key={t.k} type="button" disabled={t.k === 'courses' && !menus.some((m) => m.recette)} onClick={() => (select(), setFeuille(t.k as 'composer' | 'courses' | 'batch'))}
+            className="presse flex min-h-[60px] min-w-0 flex-col items-center justify-center gap-1 rounded-[14px] bg-neutre px-0.5 text-center text-[13px] font-semibold leading-tight text-encre disabled:opacity-45 max-[360px]:text-[11.5px]">
+            <span className={t.couleur}>{t.icone}</span>
+            {t.label}
+          </button>
+        ))}
+      </div>
+
+      {/* tout juste composée : on peut revenir en arrière d'un toucher (pas de notification, Elisa, 21 nov.) */}
+      {annuler && (
+        <div className="anim-entre mt-2.5 flex items-center gap-2 rounded-[14px] bg-teinte-doux py-1.5 pl-3.5 pr-1.5">
+          <Sparkles size={16} strokeWidth={2.4} className="shrink-0 text-teinte-fonce" aria-hidden="true" />
+          <span className="min-w-0 flex-1 text-note font-semibold text-teinte-fonce">{annuler.n} plat{annuler.n > 1 ? 's' : ''} posé{annuler.n > 1 ? 's' : ''} dans ta semaine</span>
+          <button type="button" onClick={() => (tap(), semaine.retirer(annuler.ids), setAnnuler(null))} className="presse flex min-h-9 items-center gap-1 rounded-full bg-carte px-3 text-note font-bold text-teinte-fonce">
+            <Undo2 size={14} strokeWidth={2.6} aria-hidden="true" /> Annuler
+          </button>
+        </div>
+      )}
+
+      {semaine.erreur && <p className="mt-2 px-1 text-note text-[#C0392B]">La semaine n’a pas pu être enregistrée. On réessaie dès que la connexion revient.</p>}
+
+      {/* les jours */}
+      <div className="mt-4 space-y-2.5">
+        {visibles.map(({ jour, i, repas }) => {
+          const passe = jour < aujourdHui
+          const auj = jour === aujourdHui
+          const d = dateDe(jour)
+          return (
+            <section key={jour} aria-label={`${JOURS[i]} ${d.getDate()}`} className={`rounded-groupe bg-carte p-2.5 shadow-carte ${auj ? 'ring-2 ring-teinte' : ''} ${passe ? 'opacity-70' : ''}`}>
+              <h3 className="flex items-center gap-2 px-1 pb-1.5 pt-0.5">
+                <span className="font-rond text-[17px] font-bold">{JOURS[i]}</span>
+                <span className="text-sous font-semibold text-brume">{d.getDate()}</span>
+                {auj && <span className="rounded-full bg-teinte px-2 py-0.5 text-[11px] font-bold text-white">Aujourd’hui</span>}
+              </h3>
+              {repas.length === 0 && (
+                <button type="button" onClick={() => void ajouter(jour, 'soir')} className="presse flex min-h-11 w-full items-center gap-2 rounded-[13px] px-2 text-note font-semibold text-brume">
+                  <Plus size={16} strokeWidth={2.6} aria-hidden="true" /> Ajouter un repas
+                </button>
+              )}
+              {repas.map((r) => {
+                const plats = platsDu(menus, jour, r)
+                const cle = `${jour}|${r}`
+                const vise = glisse?.cible === `creneau:${cle}`
+                return (
+                  <div key={r} data-creneau={cle} className={`flex gap-2 rounded-[14px] p-1 transition-colors duration-150 ${vise ? 'bg-teinte-doux shadow-[inset_0_0_0_2px_#6840CC]' : ''}`}>
+                    <span className="w-11 shrink-0 pt-3.5 text-center text-[11px] font-bold uppercase tracking-[0.06em] text-brume">{LIBELLE_REPAS[r]}</span>
+                    <div className="min-w-0 flex-1 space-y-1.5">
+                      {plats.map((m) => {
+                        const rec = recetteDe(m)
+                        const rep = rec ? reperesSurs(rec) : null
+                        const min = rec ? minutesDe(rec) : null
+                        const souleve = glisse?.menu.id === m.id
+                        const surLui = glisse && glisse.cible === `plat:${m.id}` && !souleve
+                        return (
+                          <div key={m.id} data-plat={m.id} {...proprietes(m)}
+                            className={`plat-menu relative flex min-h-[58px] select-none items-center gap-2.5 rounded-[14px] bg-fond p-1.5 pr-0.5 [-webkit-touch-callout:none] ${arrive.includes(m.id) ? 'anim-pop' : ''} ${souleve ? 'opacity-30' : ''} ${surLui ? 'shadow-[inset_0_0_0_2px_#6840CC]' : ''}`}
+                            onAnimationEnd={() => setArrive((a) => a.filter((x) => x !== m.id))}>
+                            <button type="button" onClick={() => (rec ? (tap(), ouvrirRecette(rec)) : void actions(m))} className="flex min-w-0 flex-1 items-center gap-2.5 text-left">
+                              <Vignette r={rec} titre={m.titre} />
+                              <span className="min-w-0 flex-1">
+                                <span className="line-clamp-2 text-sous font-bold leading-snug">{rec?.nom ?? m.titre}</span>
+                                <span className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-mini text-brume">
+                                  {min !== null && <span>{duree(min)}</span>}
+                                  {rep && <span>· {euros(rep.prix)}/pers.</span>}
+                                  {m.portions && <span>· {m.portions} pers.</span>}
+                                  {m.batch && <span className="inline-flex items-center gap-0.5 rounded-full bg-[#FFF1E6] px-1.5 font-bold text-[#C2562C]"><CookingPot size={11} strokeWidth={2.6} aria-hidden="true" />Batch</span>}
+                                </span>
+                              </span>
+                            </button>
+                            <span className="grid h-11 w-6 shrink-0 place-items-center text-pale" aria-hidden="true"><GripVertical size={16} /></span>
+                            <button type="button" data-sans-glisser onClick={() => void actions(m)} aria-label={`Options : ${rec?.nom ?? m.titre}`} className="presse grid h-11 w-10 shrink-0 place-items-center rounded-full text-brume">
+                              <MoreHorizontal size={19} strokeWidth={2.4} />
+                            </button>
+                          </div>
+                        )
+                      })}
+                      <button type="button" onClick={() => void ajouter(jour, r)} aria-label={`Ajouter un plat ${JOURS[i].toLowerCase()} ${r === 'midi' ? 'midi' : 'soir'}`}
+                        className={`presse flex w-full items-center gap-2 rounded-[14px] px-2.5 text-note font-semibold text-teinte-fonce ${plats.length ? 'min-h-9 text-brume' : 'min-h-[52px] border-[1.5px] border-dashed border-[#D9D1EE]'}`}>
+                        <Plus size={16} strokeWidth={2.6} aria-hidden="true" /> {plats.length ? 'Un autre plat' : 'Ajouter un plat'}
+                      </button>
+                    </div>
+                  </div>
+                )
+              })}
+            </section>
+          )
+        })}
+      </div>
+      <button type="button" onClick={() => (tap(), setFeuille('repas'))} className="presse mx-auto mt-3 flex min-h-11 items-center gap-1.5 px-3 text-note font-bold text-teinte-fonce">
+        Quels repas planifier ?
+      </button>
+      <p className="px-2 text-center text-mini leading-snug text-brume">Reste appuyé sur un plat pour le déplacer : sur un autre jour, ou sur un autre plat pour les échanger.</p>
+
+      {/* le plat soulevé suit le doigt */}
+      {glisse && surEcran(
+        <div className="pointer-events-none fixed z-[90] flex min-h-[58px] items-center gap-2.5 rounded-[14px] bg-carte p-1.5 pr-3 shadow-[0_18px_40px_-12px_rgba(40,20,90,0.45)]"
+          style={{ left: glisse.x - glisse.dx, top: glisse.y - glisse.dy, width: glisse.largeur, transform: 'scale(1.03) rotate(-1.2deg)' }}>
+          <Vignette r={recetteDe(glisse.menu)} titre={glisse.menu.titre} />
+          <span className="line-clamp-2 text-sous font-bold leading-snug">{recetteDe(glisse.menu)?.nom ?? glisse.menu.titre}</span>
+        </div>,
+      )}
+
+      {/* choisir un plat pour un repas : les recettes par-dessus la semaine (toucher une carte la pose) */}
+      {choixPour && surEcran(
+        <RecettesPage choix titre="Choisir un plat" retour="Ma semaine" onClose={() => setChoixPour(null)}
+          onChoisir={(r) => {
+            poser(r, choixPour.jour, choixPour.repas)
+            setChoixPour(null)
+          }}
+        />,
+      )}
+      {feuille === 'composer' && surEcran(<ComposerSheet profils={profils} creneaux={creneaux} onClose={() => setFeuille(null)} onComposer={composerSemaine} />)}
+      {feuille === 'repas' && surEcran(<CreneauxSheet creneaux={creneaux} onClose={() => setFeuille(null)} onChanger={(c) => (setCreneaux(c), garderCreneaux(fid, c))} />)}
+      {feuille === 'courses' && surEcran(
+        <CoursesSheet titre="Les courses de la semaine" menus={menus} ages={convives.map((c) => c.age)} onClose={() => setFeuille(null)}
+          onAjouter={onCourses ? (a) => (setFeuille(null), onCourses(a)) : undefined} />,
+      )}
+      {feuille === 'batch' && surEcran(
+        <BatchSheet session={batch} jourSession={sessionJour} aGarder={aGarder} onClose={() => setFeuille(null)} ouvrirRecette={(r) => (setFeuille(null), ouvrirRecette(r))}
+          onComposer={() => composerSemaine(profils, creneaux, true)}
+          onMarquer={() => (aGarder.forEach((m) => semaine.changer(m.id, { batch: true })), success())} />,
+      )}
+      {ecrire && surEcran(<EcrireRepasSheet quand={`${jourEnClair(ecrire.jour)}, ${ecrire.repas === 'midi' ? 'le midi' : 'le soir'}`} onClose={() => setEcrire(null)} onEcrire={(t) => (poser(null, ecrire.jour, ecrire.repas, t), setEcrire(null))} />)}
+    </div>
+  )
+}
+
+// ───────── Les feuilles ─────────
+
+const pastille = (on: boolean) =>
+  `presse choix-pop flex min-h-[40px] items-center gap-1.5 rounded-full px-3.5 text-note font-semibold transition-[background-color,box-shadow,color] duration-200 ${on ? 'bg-carte text-teinte-fonce shadow-[inset_0_0_0_1.5px_#6840CC]' : 'bg-carte text-encre shadow-[inset_0_0_0_1px_rgba(60,56,82,0.12)]'}`
+
+function ChoixCreneaux({ c, set }: { c: Creneaux; set: (c: Creneaux) => void }) {
+  const ligne = (k: keyof Creneaux, label: string) => (
+    <button key={k} type="button" aria-pressed={c[k]} onClick={() => (select(), set({ ...c, [k]: !c[k] }))} className={pastille(c[k])}>
+      {c[k] && <Check size={14} strokeWidth={3} aria-hidden="true" />}
+      {label}
+    </button>
+  )
+  return (
+    <div className="flex flex-wrap gap-2">
+      {ligne('soirSemaine', 'Soirs en semaine')}
+      {ligne('soirWeekend', 'Soirs du week-end')}
+      {ligne('midiSemaine', 'Midis en semaine')}
+      {ligne('midiWeekend', 'Midis du week-end')}
+    </div>
+  )
+}
+
+function ComposerSheet({ profils: depart, creneaux: c0, onClose, onComposer }: { profils: Profil[]; creneaux: Creneaux; onClose: () => void; onComposer: (p: Profil[], c: Creneaux, batch: boolean) => void }) {
+  const [profils, setProfils] = useState<Profil[]>(depart)
+  const [c, setC] = useState(c0)
+  const [batch, setBatch] = useState(false)
+  const aucun = !c.soirSemaine && !c.soirWeekend && !c.midiSemaine && !c.midiWeekend
+  return (
+    <Sheet title="Composer ma semaine" onClose={onClose} footer={<Btn disabled={aucun} onClick={() => onComposer(profils, c, batch)}><Sparkles size={18} strokeWidth={2.4} aria-hidden="true" /> Composer</Btn>}>
+      <p className="-mt-1 text-note leading-snug text-brume">Nidoo remplit les repas encore vides avec des plats de saison qui conviennent à toute la maison. Tu pourras tout déplacer ou remplacer.</p>
+      <h3 className="mb-2 mt-5 px-1 text-sous font-bold">Pour qui ?</h3>
+      <div className="flex flex-wrap gap-2">
+        {PROFILS.map((p) => {
+          const on = profils.includes(p.key)
+          return (
+            <button key={p.key} type="button" aria-pressed={on} onClick={() => (select(), setProfils((l) => (on ? l.filter((x) => x !== p.key) : [...l, p.key])))} className={pastille(on)}>
+              <span aria-hidden="true">{p.emoji}</span>{p.label}
+            </button>
+          )
+        })}
+      </div>
+      {profils.length > 0 && <p className="mt-2 px-1 text-mini leading-snug text-brume">{profils.map((k) => PROFILS.find((p) => p.key === k)!.aide).join(' · ')}</p>}
+      <h3 className="mb-2 mt-5 px-1 text-sous font-bold">Quels repas ?</h3>
+      <ChoixCreneaux c={c} set={setC} />
+      <div className="mt-5 flex items-center gap-3 rounded-groupe bg-carte p-3.5 shadow-carte">
+        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#FFF1E6] text-[#C2562C]"><CookingPot size={20} strokeWidth={2.3} /></span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-sous font-bold">Batch cooking</span>
+          <span className="block text-note leading-snug text-brume">Trois plats qui se gardent, cuisinés le dimanche, pour les soirs de la semaine.</span>
+        </span>
+        <Switch on={batch} onChange={(v) => (select(), setBatch(v))} label="Batch cooking" />
+      </div>
+    </Sheet>
+  )
+}
+
+function CreneauxSheet({ creneaux, onClose, onChanger }: { creneaux: Creneaux; onClose: () => void; onChanger: (c: Creneaux) => void }) {
+  const [c, setC] = useState(creneaux)
+  return (
+    <Sheet title="Quels repas planifier ?" onClose={onClose} footer={<Btn onClick={() => (success(), onChanger(c), onClose())}>C’est noté</Btn>}>
+      <p className="-mt-1 mb-4 text-note leading-snug text-brume">Les jours n’affichent que ces repas. En semaine, le midi se passe souvent à l’école ou au travail.</p>
+      <ChoixCreneaux c={c} set={setC} />
+    </Sheet>
+  )
+}
+
+function EcrireRepasSheet({ quand, onClose, onEcrire }: { quand: string; onClose: () => void; onEcrire: (t: string) => void }) {
+  const [t, setT] = useState('')
+  const IDEES = ['Restes', 'Resto', 'Pizza', 'Chez mamie', 'Sandwichs', 'Soupe et fromage']
+  return (
+    <Sheet title="Écrire un repas" onClose={onClose} cacherBasAuClavier footer={<Btn disabled={!t.trim()} onClick={() => onEcrire(t.trim().slice(0, 80))}>Ajouter</Btn>}>
+      <p className="-mt-1 text-note text-brume">{quand.charAt(0).toUpperCase() + quand.slice(1)}</p>
+      <input value={t} onChange={(e) => setT(e.target.value)} maxLength={80} autoFocus enterKeyHint="done" placeholder="Restes de dimanche, resto…" aria-label="Le repas"
+        onKeyDown={(e) => { if (e.key === 'Enter' && t.trim()) onEcrire(t.trim()) }}
+        className="mt-3 h-12 w-full rounded-[14px] bg-carte px-3.5 text-[16px] shadow-carte outline-hidden placeholder:text-brume" />
+      <div className="mt-3 flex flex-wrap gap-2">
+        {IDEES.map((x) => <button key={x} type="button" onClick={() => (select(), onEcrire(x))} className={pastille(false)}>{x}</button>)}
+      </div>
+    </Sheet>
+  )
+}
+
+/** Les courses d'un ensemble de plats, additionnées : ce qu'il faut acheter (coché), ce qu'on a sûrement (à part). */
+function CoursesSheet({ titre, menus, ages, onClose, onAjouter }: { titre: string; menus: Menu[]; ages: number[]; onClose: () => void; onAjouter?: (a: { nom: string; qte: string }[]) => void }) {
+  const lignes = useMemo(() => coursesDeLaSemaine(menus, ages), [menus, ages])
+  const [coches, setCoches] = useState<string[]>(() => lignes.filter((l) => l.coche).map((l) => l.nom))
+  const n = coches.length
+  const ligne = (l: (typeof lignes)[number]) => {
+    const on = coches.includes(l.nom)
+    return (
+      <button key={l.nom} type="button" role="checkbox" aria-checked={on} onClick={() => (select(), setCoches((c) => (on ? c.filter((x) => x !== l.nom) : [...c, l.nom])))}
+        className="presse flex min-h-12 w-full items-center gap-3 border-b border-trait px-1 text-left last:border-0">
+        <span className={`grid h-6 w-6 shrink-0 place-items-center rounded-full ${on ? 'bg-teinte text-white' : 'ring-[1.5px] ring-inset ring-pale'}`}>{on && <Check size={14} strokeWidth={3} />}</span>
+        <span className="min-w-0 flex-1 text-sous font-semibold">{l.nom}</span>
+        {(l.achat || l.qte) && <span className="shrink-0 text-note text-brume">{l.achat || l.qte}</span>}
+      </button>
+    )
+  }
+  const aAcheter = lignes.filter((l) => !l.placard)
+  const placard = lignes.filter((l) => l.placard)
+  return (
+    <Sheet title={titre} onClose={onClose} tall
+      footer={onAjouter ? <Btn disabled={!n} onClick={() => onAjouter(lignes.filter((l) => coches.includes(l.nom)).map((l) => ({ nom: l.nom, qte: l.qte })))}>Ajouter {n} article{n > 1 ? 's' : ''} à la liste</Btn> : undefined}>
+      <p className="-mt-1 text-note leading-snug text-brume">Tous les plats additionnés, aux formats du magasin.</p>
+      <div className="mt-3 rounded-groupe bg-carte px-3 shadow-carte">{aAcheter.map(ligne)}</div>
+      {placard.length > 0 && (
+        <>
+          <h3 className="mb-1 mt-5 px-1 text-sous font-bold">Sûrement dans le placard</h3>
+          <div className="rounded-groupe bg-carte px-3 shadow-carte">{placard.map(ligne)}</div>
+        </>
+      )}
+    </Sheet>
+  )
+}
+
+/** Le plan du dimanche : dans quel ordre cuisiner, combien de temps, et ce qui part au congélateur. */
+function BatchSheet({ session, jourSession, aGarder, onClose, ouvrirRecette, onComposer, onMarquer }: { session: ReturnType<typeof sessionBatch>; jourSession: string; aGarder: Menu[]; onClose: () => void; ouvrirRecette: (r: Recette) => void; onComposer: () => void; onMarquer: () => void }) {
+  const convives = useConvives()
+  const [courses, setCourses] = useState(false)
+  const repas = session.etapes.reduce((n, e) => n + e.repas.length, 0)
+  const d = dateDe(jourSession)
+  const jourS = `${JOURS[(d.getDay() + 6) % 7]} ${d.getDate()}`
+  if (!session.etapes.length) {
+    return (
+      <Sheet title="Batch cooking" onClose={onClose} footer={aGarder.length >= 2
+        ? <Btn onClick={onMarquer}><CookingPot size={18} strokeWidth={2.4} aria-hidden="true" /> Préparer ces {aGarder.length} plats en batch</Btn>
+        : <Btn onClick={onComposer}><Sparkles size={18} strokeWidth={2.4} aria-hidden="true" /> Composer une semaine en batch</Btn>}>
+        <div className="py-2 text-center">
+          <span className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-[#FFF1E6] text-[#C2562C]"><CookingPot size={28} strokeWidth={2.2} /></span>
+          <p className="mt-3 font-rond text-titre3">Cuisiner une fois, manger toute la semaine</p>
+          <p className="mx-auto mt-1.5 max-w-[300px] text-note leading-snug text-brume">Le dimanche, deux heures en cuisine pour les soirs de la semaine. {aGarder.length >= 2 ? `Dans ta semaine, ${aGarder.length} plats se gardent bien : ${[...new Set(aGarder.map((m) => recetteDe(m)?.nom))].slice(0, 3).join(', ')}.` : 'Nidoo choisit des plats qui se gardent, ou marque les tiens « Batch » depuis leurs options.'}</p>
+        </div>
+      </Sheet>
+    )
+  }
+  const etape = (e: (typeof session.etapes)[number], i: number) => {
+    const conseil = i === 0 && e.passif >= 30 ? `À lancer en premier : ${e.genre === 'four' ? 'il cuit au four' : 'il mijote'} ${duree(e.passif)}` : e.passif >= 30 ? `Pendant que ça cuit : ${duree(e.actif)} de préparation, puis ${duree(e.passif)} de cuisson` : `${duree(e.actif)} de préparation`
+    return (
+      <li key={e.recette.id} className="flex gap-3">
+        <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-teinte text-[13px] font-bold text-white">{i + 1}</span>
+        <button type="button" onClick={() => (tap(), ouvrirRecette(e.recette))} className="presse flex min-w-0 flex-1 items-center gap-2.5 rounded-[14px] bg-carte p-2 text-left shadow-carte">
+          <Vignette r={e.recette} taille={44} />
+          <span className="min-w-0 flex-1">
+            <span className="block text-sous font-bold leading-snug">{e.recette.nom}</span>
+            <span className="block text-mini leading-snug text-brume">{e.portions} portions · {conseil}</span>
+          </span>
+          <ChevronRight size={17} className="shrink-0 text-brume" aria-hidden="true" />
+        </button>
+      </li>
+    )
+  }
+  return (
+    <>
+      <Sheet title="Batch cooking" onClose={onClose} tall footer={<Btn kind="teinte" onClick={() => (tap(), setCourses(true))}><ShoppingBasket size={18} strokeWidth={2.4} aria-hidden="true" /> Les courses du batch</Btn>}>
+        <div className="-mt-1 rounded-groupe bg-[#FFF5EF] p-3.5">
+          <p className="text-note font-bold text-peche-fonce">{jourS}, la veille de la semaine</p>
+          <p className="mt-0.5 font-rond text-[19px] font-bold leading-snug">≈ {duree(session.enCuisine)} en cuisine pour {repas} repas</p>
+          <p className="text-note text-encre/65">Tout est prêt en {duree(session.total)} : les cuissons longues avancent pendant que tu prépares la suite.</p>
+        </div>
+        <h3 className="mb-2 mt-5 px-1 text-sous font-bold">Dans cet ordre</h3>
+        <ol className="space-y-2">{session.etapes.map(etape)}</ol>
+        <h3 className="mb-2 mt-5 px-1 text-sous font-bold">Pour que ça se garde</h3>
+        <div className="space-y-2 rounded-groupe bg-carte p-3.5 shadow-carte text-note leading-snug">
+          <p className="flex gap-2"><span aria-hidden="true">🧊</span><span>Au frais (4 °C), en boîtes fermées, 3 jours au plus après la cuisson.</span></p>
+          {session.congeler.length > 0 && (
+            <p className="flex gap-2"><Snowflake size={16} className="mt-0.5 shrink-0 text-[#2F6FB5]" aria-hidden="true" /><span>Au congélateur dès qu’ils ont refroidi : {[...new Set(session.congeler.map((m) => jourEnClair(m.jour)))].join(', ')}. Sors-les la veille au soir, au frigo.</span></p>
+          )}
+          <p className="flex gap-2"><span aria-hidden="true">🔥</span><span>On réchauffe bien à cœur, une seule fois.</span></p>
+        </div>
+      </Sheet>
+      {courses && <CoursesSheet titre="Les courses du batch" menus={session.etapes.flatMap((e) => e.repas)} ages={convives.map((c) => c.age)} onClose={() => setCourses(false)} />}
+    </>
+  )
+}
+
+// ───────── Planifier une recette (depuis sa fiche) ─────────
+
+/** « Planifier » sur une fiche : le jour (cette semaine ou la suivante), le midi ou le soir, pour combien. */
+export function PlanifierSheet({ recette, onClose }: { recette: Recette; onClose: () => void }) {
+  const { state, api } = useHome()
+  const personnes = Math.max(1, state.members.length)
+  const [semaine, setSemaine] = useState<0 | 1>(0)
+  const debut = plusJours(lundiDe(), semaine * 7)
+  const aujourdHui = isoJour(new Date())
+  const jours = Array.from({ length: 7 }, (_, i) => isoJour(plusJours(debut, i)))
+  const premierLibre = jours.find((j) => j >= aujourdHui) ?? jours[0]
+  const [jour, setJour] = useState(premierLibre)
+  const [repas, setRepas] = useState<Repas>('soir')
+  const [portions, setPortions] = useState(personnes)
+  const [fait, setFait] = useState(false)
+  useEffect(() => {
+    if (!jours.includes(jour)) setJour(jours.find((j) => j >= aujourdHui) ?? jours[0])
+  }, [semaine]) // eslint-disable-line react-hooks/exhaustive-deps
+  const planifier = async () => {
+    try {
+      const deja = await api.menus(state.family.id, jour, jour)
+      const ordre = Math.max(-1, ...deja.filter((m) => m.repas === repas).map((m) => m.ordre)) + 1
+      await api.poserMenus(state.family.id, [{ id: idMenu(), family_id: state.family.id, jour, repas, recette: recette.id, titre: null, ordre, portions: portions === personnes ? null : portions, batch: false, added_by: state.me.id }])
+      success()
+      setFait(true)
+      window.dispatchEvent(new Event(EVT_MENUS))
+      window.setTimeout(onClose, 750)
+    } catch {
+      choc()
+    }
+  }
+  const d = dateDe(jour)
+  return surEcran(
+    <Sheet title="Planifier" onClose={onClose}
+      footer={<Btn onClick={() => void planifier()} disabled={fait}>{fait ? <><Check size={18} strokeWidth={3} aria-hidden="true" /> Dans le menu</> : <><CalendarPlus size={18} strokeWidth={2.4} aria-hidden="true" /> {`${JOURS[(d.getDay() + 6) % 7]} ${repas === 'midi' ? 'midi' : 'soir'}`}</>}</Btn>}>
+      <div className="-mt-1 flex items-center gap-2.5">
+        <Vignette r={recette} taille={42} />
+        <p className="min-w-0 flex-1 text-sous font-bold leading-snug">{recette.nom}</p>
+      </div>
+      <div className="mt-4">
+        <Segments value={String(semaine) as '0' | '1'} onChange={(v) => (select(), setSemaine(Number(v) as 0 | 1))} options={[{ key: '0', label: 'Cette semaine' }, { key: '1', label: 'La suivante' }]} />
+      </div>
+      <div className="mt-3 grid grid-cols-7 gap-1" role="group" aria-label="Le jour">
+        {jours.map((j, i) => {
+          const passe = j < aujourdHui
+          const on = j === jour
+          return (
+            <button key={j} type="button" disabled={passe} aria-pressed={on} onClick={() => (select(), setJour(j))}
+              className={`presse flex min-h-[58px] flex-col items-center justify-center rounded-[14px] text-center disabled:opacity-35 ${on ? 'bg-teinte text-white' : 'bg-carte text-encre shadow-carte'}`}>
+              <span className={`text-[11px] font-bold uppercase ${on ? 'text-white/80' : 'text-brume'}`}>{JOURS_COURTS[i]}</span>
+              <span className="font-rond text-[18px] font-bold leading-tight">{dateDe(j).getDate()}</span>
+            </button>
+          )
+        })}
+      </div>
+      <div className="mt-3">
+        <Segments value={repas} onChange={(v) => (select(), setRepas(v))} options={[{ key: 'midi', label: 'Midi' }, { key: 'soir', label: 'Soir' }]} />
+      </div>
+      <div className="mt-3 flex items-center justify-between rounded-groupe bg-carte p-2 pl-3.5 shadow-carte">
+        <span className="text-sous font-semibold">Pour {portions} personne{portions > 1 ? 's' : ''}</span>
+        <span className="flex items-center gap-1">
+          <button type="button" onClick={() => (select(), setPortions((p) => Math.max(1, p - 1)))} aria-label="Une personne de moins" className="presse grid h-11 w-11 place-items-center rounded-full bg-neutre text-[20px] font-bold">−</button>
+          <button type="button" onClick={() => (select(), setPortions((p) => Math.min(30, p + 1)))} aria-label="Une personne de plus" className="presse grid h-11 w-11 place-items-center rounded-full bg-neutre text-[20px] font-bold">+</button>
+        </span>
+      </div>
+    </Sheet>,
+  )
+}

@@ -3,6 +3,7 @@ import type { Envies, Envie, EnvieLieu, EnvieLue, NouvelleEnvie, NouvelleEnvieLi
 import type { CoursLu, CoursNouveau, DonneesCours, ModePartage, Zone } from './cours'
 import type { Acces, AccesTache } from './accesTaches'
 import type { Nuits, ReglageNuits, Reveil } from './nuits'
+import type { Menu } from './menus'
 import type { DocumentALire, EvenementLu, LectureLien, PourLien } from './lienImport'
 import type { ApercuDistant } from './apercuLien'
 import type { Age, Cheveux, Genre } from './presentation'
@@ -509,6 +510,15 @@ export interface Backend {
   retirerReveil(familyId: string, id: string): Promise<void>
   /** Appelé quand l'autre parent note un réveil ou change les gardes. */
   ecouterNuits(familyId: string, cb: () => void): () => void
+  /** Les menus de la semaine (Elisa, 14 déc.) : les plats posés du jour `du` au jour `au` (AAAA-MM-JJ, compris). */
+  menus(familyId: string, du: string, au: string): Promise<Menu[]>
+  /** Poser des plats (leurs identifiants sont donnés par l'appli : ils s'affichent avant la réponse du serveur). */
+  poserMenus(familyId: string, plats: Menu[]): Promise<void>
+  /** Déplacer, changer les portions, marquer « batch cooking ». */
+  changerMenu(familyId: string, id: string, o: Partial<Pick<Menu, 'jour' | 'repas' | 'ordre' | 'portions' | 'batch'>>): Promise<void>
+  retirerMenus(familyId: string, ids: string[]): Promise<void>
+  /** Appelé quand un proche change la semaine. */
+  ecouterMenus(familyId: string, cb: () => void): () => void
   start(): Promise<string>
   circles(): Promise<Circle[]>
   createFamily(i: { name: string; houseType: HouseType; displayName: string; avatar: string; color: string; compagnon?: { species: string; name: string } }): Promise<string>

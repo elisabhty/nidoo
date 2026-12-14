@@ -2,6 +2,7 @@ import { enviesVisibles, type EnvieLieu, type Envies } from './envies'
 import { accesDe, peutModifierTache, peutReglerAcces, tacheVisible, type Acces } from './accesTaches'
 import { creneauxDuJour, isoJour, lundi, peutModifierCours, peutVoirCours, plusJours, type Cours, type CoursEnfant, type CoursNouveau, type PartageCours, type Pret, type Seance, type Zone } from './cours'
 import { etatNuit, gardesDe, nuitDerniere, type Nuits, type Reveil } from './nuits'
+import type { Menu } from './menus'
 import { activerCompagnon, prixCompagnon } from './collectionCompagnons'
 import { SPECIES } from './data'
 import { folderAsset } from './folderMedia'
@@ -24,7 +25,7 @@ import { challenge, nextReward, WEEKLY, weekIndex, weekKey, weekStart, type Week
 // Mode démo : toute la maison vit sur l'appareil, avec des proches fictifs
 // qui répondent aux attentions. Même contrat que le backend Supabase.
 
-type Raw = { envies?: Envies; lieux?: EnvieLieu[]; nuits?: Nuits; recettes?: RecetteAjoutee[] } & Omit<FamilyState, 'me' | 'weekly' | 'houseSince' | 'mot' | 'flags' | 'advent' | 'positions' | 'endroits' | 'endroitsPartages'> & { houseSince?: Record<string, string>; advent?: AdventDoor[] }
+type Raw = { envies?: Envies; lieux?: EnvieLieu[]; nuits?: Nuits; recettes?: RecetteAjoutee[]; menus?: Menu[] } & Omit<FamilyState, 'me' | 'weekly' | 'houseSince' | 'mot' | 'flags' | 'advent' | 'positions' | 'endroits' | 'endroitsPartages'> & { houseSince?: Record<string, string>; advent?: AdventDoor[] }
   & { positions?: (Position & { il?: number })[]; endroits?: Endroit[]; numerosDemo?: boolean }
   & { caches?: Record<string, Cache>; motDemo?: MotDemo } & { dossiersDemo?: boolean; enfantsDemo?: boolean; commentairesDemo?: boolean; weeklyClaims?: Record<string, string>; aventDemo?: number }
   & { jeuxDemo?: boolean; decks?: Record<string, { deck: number[]; pending: number | null }> } & { accesDemo?: boolean }
@@ -1351,6 +1352,29 @@ export function createLocalBackend(): Backend {
       save()
     },
     ecouterNuits() {
+      return () => undefined
+    },
+
+    // Les menus de la semaine : sur l'appareil.
+    async menus(fid, du, au) {
+      return (fam(fid).menus ?? []).filter((m) => m.jour >= du && m.jour <= au).map((m) => ({ ...m })).sort((a, b) => a.jour.localeCompare(b.jour) || a.ordre - b.ordre)
+    },
+    async poserMenus(fid, plats) {
+      const f = fam(fid)
+      f.menus = [...(f.menus ?? []).filter((m) => !plats.some((p) => p.id === m.id)), ...plats.map((p) => ({ ...p, family_id: fid, added_by: myId(f) }))]
+      save()
+    },
+    async changerMenu(fid, id, o) {
+      const f = fam(fid)
+      f.menus = (f.menus ?? []).map((m) => (m.id === id ? { ...m, ...o } : m))
+      save()
+    },
+    async retirerMenus(fid, ids) {
+      const f = fam(fid)
+      f.menus = (f.menus ?? []).filter((m) => !ids.includes(m.id))
+      save()
+    },
+    ecouterMenus() {
       return () => undefined
     },
 

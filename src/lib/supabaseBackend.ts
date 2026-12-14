@@ -8,6 +8,7 @@ import { jourParis, type AnneeState, type MotLigne, type MotMoi, type Secret } f
 import { ENDROITS_MAX, nomPris, nomPropre, RAYON } from './endroits'
 import { numeroPropre } from './telephone'
 import type { AdventDoor, AppFlag, Answer, Backend, Billet, Game, Partie, HouseCare, Pet, Plot, Circle, Drawing, DrawingData, Endroit, FamEvent, Family, FamilyState, Folder, JoinRequest, LiveEvent, LiveInvite, MyRequest, FolderItem, FolderMember, ListItem, Member, Moment, PhotoLue, PollVote, RecetteAjoutee, RecetteEcrite, Position, Reaction, StarEntry, Thought, Ecrit } from './types'
+import type { Menu } from './menus'
 import { compressImage, daysAgoKey, todayKey, uid } from './util'
 import { createSignedUrlCache } from './signedUrls'
 import { ancienGenre } from './categories'
@@ -546,6 +547,31 @@ export function createSupabaseBackend(): Backend {
     async retirerReveil(fid, id) {
       const { error } = await sb.from('nuit_reveils').delete().eq('family_id', fid).eq('id', id)
       if (error) throw new Error(error.message)
+    },
+    async menus(fid, du, au) {
+      const { data, error } = await sb.from('menus').select('*').eq('family_id', fid).gte('jour', du).lte('jour', au).order('jour').order('ordre')
+      if (error) throw new Error(error.message)
+      return (data ?? []) as Menu[]
+    },
+    async poserMenus(fid, plats) {
+      if (!plats.length) return
+      const { error } = await sb.from('menus').insert(plats.map(({ created_at: _c, ...m }) => ({ ...m, family_id: fid })))
+      if (error) throw new Error(error.message)
+    },
+    async changerMenu(fid, id, o) {
+      const { error } = await sb.from('menus').update(o).eq('family_id', fid).eq('id', id)
+      if (error) throw new Error(error.message)
+    },
+    async retirerMenus(fid, ids) {
+      if (!ids.length) return
+      const { error } = await sb.from('menus').delete().eq('family_id', fid).in('id', ids)
+      if (error) throw new Error(error.message)
+    },
+    ecouterMenus(fid, cb) {
+      const ch = sb.channel(`menus:${fid}`)
+      ch.on('postgres_changes', { event: '*', schema: 'public', table: 'menus', filter: `family_id=eq.${fid}` }, () => cb())
+      ch.subscribe()
+      return () => void sb.removeChannel(ch)
     },
     ecouterNuits(fid, cb) {
       const ch = sb.channel(`nuits:${fid}`)

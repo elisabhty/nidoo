@@ -1,0 +1,453 @@
+// Les menus de la semaine (Elisa, 14 déc. : « un onglet pour planifier les plats de la semaine → batch cooking, par
+// rapport aux filtres (grossesse, enfant, repas équilibré), on peut mettre dans le planning aussi les plats ajoutés,
+// drag and drop, changer de place »). Ici : la semaine et ses plats, l'équilibre (repères du PNNS), « Composer ma
+// semaine » selon les profils de la maison, le plan d'une session de batch cooking et les courses de toute la semaine.
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { cle } from './courses'
+import { isoJour, lundi, plusJours } from './cours'
+import { preparationDe, tempsDe } from './etapes'
+import { LES_RECETTES, ligneDe, portionsFamille, trouverRecette, type Ingredient, type Ligne, type Recette, type Unite } from './recettes'
+import { convient } from './regimes'
+import { minutesDe, poidsPiece, reperesSurs } from './reperesRecettes'
+import type { Backend } from './types'
+
+export type Repas = 'midi' | 'soir'
+export type Menu = {
+  id: string
+  family_id: string
+  /** AAAA-MM-JJ */
+  jour: string
+  repas: Repas
+  /** l'identifiant d'une recette de l'appli (« Q01 », « ajout-… ») ; sinon un simple mot (`titre`) */
+  recette: string | null
+  titre: string | null
+  ordre: number
+  /** pour combien de personnes (sinon toute la maison) */
+  portions: number | null
+  /** cuisiné à l'avance, pendant la session de batch cooking */
+  batch: boolean
+  added_by: string | null
+  created_at?: string
+}
+
+/** Un identifiant au format UUID (la base l'exige), même sans crypto.randomUUID. */
+export function idMenu(): string {
+  const c = globalThis.crypto as Crypto & { randomUUID?: () => string }
+  if (c.randomUUID) return c.randomUUID()
+  const o = new Uint8Array(16)
+  c.getRandomValues(o)
+  o[6] = (o[6] & 0x0f) | 0x40
+  o[8] = (o[8] & 0x3f) | 0x80
+  const h = [...o].map((b) => b.toString(16).padStart(2, '0')).join('')
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`
+}
+/** Prévient les autres écrans de la semaine (une recette planifiée depuis sa fiche). */
+export const EVT_MENUS = 'nidoo-menus'
+
+export const JOURS = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche']
+export const JOURS_COURTS = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim']
+/** Les sept jours d'une semaine (du lundi), en AAAA-MM-JJ. */
+export const joursDe = (debut: Date) => Array.from({ length: 7 }, (_, i) => isoJour(plusJours(debut, i)))
+export const lundiDe = (d = new Date()) => lundi(d)
+export const dateDe = (jour: string) => {
+  const [a, m, j] = jour.split('-').map(Number)
+  return new Date(a, m - 1, j)
+}
+const MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre']
+/** « Semaine du 14 décembre » */
+export const titreSemaine = (debut: Date) => `Semaine du ${debut.getDate() === 1 ? '1er' : debut.getDate()} ${MOIS[debut.getMonth()]}`
+
+// ───────── Les repas qu'on planifie (réglage de la maison, sur ce téléphone) ─────────
+
+/** Par défaut : le dîner tous les jours, le déjeuner le week-end (en semaine, on mange souvent à l'école ou au travail). */
+export type Creneaux = { soirSemaine: boolean; soirWeekend: boolean; midiSemaine: boolean; midiWeekend: boolean }
+export const CRENEAUX_DEFAUT: Creneaux = { soirSemaine: true, soirWeekend: true, midiSemaine: false, midiWeekend: true }
+const CLE_CRENEAUX = (fid: string) => `nidoo.menus.creneaux.${fid}`
+export function lireCreneaux(fid: string): Creneaux {
+  try {
+    return { ...CRENEAUX_DEFAUT, ...JSON.parse(localStorage.getItem(CLE_CRENEAUX(fid)) ?? '{}') }
+  } catch {
+    return CRENEAUX_DEFAUT
+  }
+}
+export function garderCreneaux(fid: string, c: Creneaux) {
+  try {
+    localStorage.setItem(CLE_CRENEAUX(fid), JSON.stringify(c))
+  } catch {
+    /* sans conséquence */
+  }
+}
+export const creneauOuvert = (c: Creneaux, jourDeSemaine: number, repas: Repas) => {
+  const we = jourDeSemaine >= 5
+  return repas === 'soir' ? (we ? c.soirWeekend : c.soirSemaine) : we ? c.midiWeekend : c.midiSemaine
+}
+
+// ───────── La semaine, partagée avec la famille ─────────
+
+/** Les plats de la semaine, en direct : ce qu'on change s'affiche tout de suite (et revient comme avant si le serveur
+ *  refuse) ; ce qu'un proche change arrive tout seul. */
+export function useMenus(api: Backend, fid: string, debut: Date) {
+  const jours = joursDe(debut)
+  const du = jours[0]
+  const au = jours[6]
+  const [menus, setMenus] = useState<Menu[] | null>(null)
+  const [erreur, setErreur] = useState(false)
+  const courant = useRef(menus)
+  courant.current = menus
+  const charger = useCallback(async () => {
+    try {
+      const l = await api.menus(fid, du, au)
+      setMenus(l)
+      setErreur(false)
+    } catch {
+      setErreur(true)
+      setMenus((m) => m ?? [])
+    }
+  }, [api, fid, du, au])
+  useEffect(() => {
+    setMenus(null)
+    void charger()
+    const stop = api.ecouterMenus(fid, () => void charger())
+    const maj = () => void charger()
+    window.addEventListener(EVT_MENUS, maj)
+    return () => {
+      stop()
+      window.removeEventListener(EVT_MENUS, maj)
+    }
+  }, [api, fid, charger])
+  const essayer = useCallback(
+    async (avant: Menu[] | null, op: () => Promise<void>) => {
+      try {
+        await op()
+      } catch {
+        setMenus(avant)
+        setErreur(true)
+        window.setTimeout(() => void charger(), 1500)
+      }
+    },
+    [charger],
+  )
+  const poser = useCallback(
+    (plats: Omit<Menu, 'id' | 'family_id' | 'added_by'>[], moi: string) => {
+      const avant = courant.current
+      const neufs: Menu[] = plats.map((p) => ({ ...p, id: idMenu(), family_id: fid, added_by: moi }))
+      setMenus((m) => [...(m ?? []), ...neufs])
+      void essayer(avant, () => api.poserMenus(fid, neufs))
+      return neufs.map((n) => n.id)
+    },
+    [api, fid, essayer],
+  )
+  const changer = useCallback(
+    (id: string, o: Partial<Pick<Menu, 'jour' | 'repas' | 'ordre' | 'portions' | 'batch'>>) => {
+      const avant = courant.current
+      setMenus((m) => (m ?? []).map((x) => (x.id === id ? { ...x, ...o } : x)))
+      void essayer(avant, () => api.changerMenu(fid, id, o))
+    },
+    [api, fid, essayer],
+  )
+  const retirer = useCallback(
+    (ids: string[]) => {
+      const avant = courant.current
+      setMenus((m) => (m ?? []).filter((x) => !ids.includes(x.id)))
+      void essayer(avant, () => api.retirerMenus(fid, ids))
+    },
+    [api, fid, essayer],
+  )
+  return { jours, menus: menus ?? [], charge: menus !== null, erreur, poser, changer, retirer, recharger: charger }
+}
+
+/** Les plats d'un créneau, dans l'ordre. */
+export const platsDu = (menus: Menu[], jour: string, repas: Repas) => menus.filter((m) => m.jour === jour && m.repas === repas).sort((a, b) => a.ordre - b.ordre)
+export const recetteDe = (m: Menu): Recette | null => (m.recette ? trouverRecette(m.recette) ?? null : null)
+
+// ───────── Ce qu'il y a dans l'assiette ─────────
+
+const RE_POISSON = /\b(saumon|cabillaud|colin|thon|sardine|maquereau|truite|bar|dorade|merlu|lieu|poisson|crevette|moule|encornet|calamar|saint jacques|huitre|tarama)/
+const RE_VIANDE_ROUGE = /\b(boeuf|steak|viande hachee|agneau|veau|rumsteck|plat de cotes|merguez|gigot|epaule|bourguignon|os a moelle)/
+const RE_VOLAILLE = /\b(poulet|dinde|canard|chapon|pintade|volaille|magret|confit de canard)/
+const RE_PORC = /\b(porc|jambon|lardon|lard|saucisse|chipolata|chorizo|bacon|rosette|saucisson|chair a saucisse|travers)/
+const RE_LEGUMINEUSE = /\b(lentille|pois chiche|haricot rouge|haricot blanc|haricot noir|flageolet|edamame|feve|tofu)/
+const RE_LEGUME = /\b(carotte|courgette|tomate|poivron|aubergine|brocoli|epinard|poireau|chou|haricot vert|petits pois|salade|concombre|butternut|potiron|patate douce|navet|endive|champignon|celeri|pak choi|oignon)/
+export type Proteine = 'poisson' | 'viande-rouge' | 'volaille' | 'porc' | 'vegetarien'
+export function proteineDe(r: Recette): Proteine {
+  const noms = r.ingredients.filter((i) => !i.placard).map((i) => ` ${cle(i.nom)} `)
+  const a = (re: RegExp) => noms.some((n) => re.test(n))
+  return a(RE_POISSON) ? 'poisson' : a(RE_VIANDE_ROUGE) ? 'viande-rouge' : a(RE_VOLAILLE) ? 'volaille' : a(RE_PORC) ? 'porc' : 'vegetarien'
+}
+const avecLegumineuses = (r: Recette) => r.ingredients.some((i) => RE_LEGUMINEUSE.test(` ${cle(i.nom)} `))
+const avecLegumes = (r: Recette) => r.ingredients.filter((i) => !i.placard && i.qty !== undefined).some((i) => RE_LEGUME.test(` ${cle(i.nom)} `))
+
+/** Un plat que les enfants mangent volontiers : ni piquant, ni alcool qui ne cuit pas, ni poisson cru, simple à faire. */
+const RE_PAS_ENFANTS = /\b(piment|harissa|gochujang|pate de curry|wasabi|tabasco|rhum|kirsch|amaretto|saumon cru|tartare|huitre)/
+export const pourEnfants = (r: Recette) =>
+  r.cat !== 'bebe' && !r.ingredients.some((i) => RE_PAS_ENFANTS.test(` ${cle(i.nom)} `)) && !/tartare|ceviche|carpaccio|poke|sushi|maki/.test(cle(r.nom)) && (minutesDe(r) ?? 60) <= 75
+
+/** Un plat qui se garde bien au frais (ou au congélateur) : mijotés, plats au four, currys, soupes, gratins. */
+const RE_SE_GARDE = /(curry|chili|mijot|bourguignon|blanquette|tajine|couscous|daube|gratin|lasagne|hachis|soupe|veloute|dahl|dal|ragout|boulette|cannelloni|mafe|yassa|colombo|navarin|potee|parmentier|moussaka|bolognaise|tarte|quiche|cake)/
+export function seGarde(r: Recette): boolean {
+  if (proteineDe(r) === 'poisson') return false
+  if (RE_SE_GARDE.test(cle(r.nom))) return true
+  const p = preparationDe(r.id)
+  if (!p) return false
+  const t = tempsDe(p)
+  return t.genre === 'mijote' || t.genre === 'four'
+}
+
+// ───────── Les profils de la maison ─────────
+
+export type Profil = 'equilibre' | 'enfants' | 'grossesse' | 'vegetarien' | 'budget' | 'rapide'
+export const PROFILS: { key: Profil; label: string; emoji: string; aide: string }[] = [
+  { key: 'equilibre', label: 'Repas équilibrés', emoji: '🥗', aide: 'Poisson 2 fois, légumineuses, viande rouge sans excès (repères du PNNS)' },
+  { key: 'enfants', label: 'Avec des enfants', emoji: '🧒', aide: 'Rien de piquant, des plats simples qu’ils aiment' },
+  { key: 'grossesse', label: 'Grossesse', emoji: '🤰', aide: 'Sans aliments à éviter enceinte' },
+  { key: 'vegetarien', label: 'Végétarien', emoji: '🌱', aide: 'Sans viande ni poisson' },
+  { key: 'budget', label: 'Petit budget', emoji: '🪙', aide: 'Moins de 2 € par personne' },
+  { key: 'rapide', label: 'Rapide en semaine', emoji: '⚡', aide: '30 min au plus du lundi au vendredi' },
+]
+const PLATS: Recette['cat'][] = ['quotidien', 'weekend']
+export function convientAuxProfils(r: Recette, profils: Profil[]): boolean {
+  if (r.cat === 'liste' || r.cat === 'bebe') return false
+  if (profils.includes('grossesse') && !convient(r, ['grossesse'], [])) return false
+  if (profils.includes('vegetarien') && !convient(r, ['vegetarien'], [])) return false
+  if (profils.includes('enfants') && !pourEnfants(r)) return false
+  if (profils.includes('budget')) {
+    const x = reperesSurs(r)
+    if (!x || x.prix >= 2) return false
+  }
+  return true
+}
+
+// ───────── Le bilan de la semaine ─────────
+
+export type Bilan = {
+  plats: number
+  /** pour toute la maison, en euros */
+  budget: number
+  /** par personne et par repas, en moyenne */
+  kcal: number | null
+  poisson: number
+  viandeRouge: number
+  vegetarien: number
+  legumineuses: number
+  legumes: number
+  minutes: number
+}
+export function bilanDe(menus: Menu[], personnes: number): Bilan {
+  const rs = menus.map((m) => ({ m, r: recetteDe(m) })).filter((x): x is { m: Menu; r: Recette } => !!x.r && x.r.cat !== 'dessert' && x.r.cat !== 'entree')
+  const reps = rs.map((x) => ({ ...x, rep: reperesSurs(x.r) }))
+  const avecKcal = reps.filter((x) => x.rep)
+  const p = (r: Recette) => proteineDe(r)
+  return {
+    plats: menus.length,
+    budget: Math.round(reps.reduce((s, x) => s + (x.rep?.prix ?? 0) * (x.m.portions ?? personnes), 0)),
+    kcal: avecKcal.length ? Math.round(avecKcal.reduce((s, x) => s + x.rep!.kcal, 0) / avecKcal.length) : null,
+    poisson: rs.filter((x) => p(x.r) === 'poisson').length,
+    viandeRouge: rs.filter((x) => p(x.r) === 'viande-rouge').length,
+    vegetarien: rs.filter((x) => p(x.r) === 'vegetarien').length,
+    legumineuses: rs.filter((x) => avecLegumineuses(x.r)).length,
+    legumes: rs.filter((x) => avecLegumes(x.r)).length,
+    minutes: rs.filter((x) => !x.m.batch).reduce((s, x) => s + (minutesDe(x.r) ?? 0), 0),
+  }
+}
+
+// ───────── Composer ma semaine ─────────
+
+export type Demande = { profils: Profil[]; creneaux: Creneaux; batch: boolean; personnes: number }
+export type Proposition = Omit<Menu, 'id' | 'family_id' | 'added_by'>
+
+/**
+ * Remplit les créneaux vides de la semaine : des plats de saison qui conviennent à tous les profils choisis, variés
+ * (pas deux fois la même viande d'affilée, pas deux fois le même plat), rapides les soirs de semaine. « Repas
+ * équilibrés » vise au moins deux fois du poisson, deux plats avec des légumineuses et pas plus de deux viandes rouges
+ * (repères du PNNS). En batch cooking : trois plats qui se gardent, cuisinés le dimanche, chacun pour deux repas.
+ */
+export function composer(jours: string[], deja: Menu[], d: Demande, hasard = Math.random): Proposition[] {
+  const mois = new Date().getMonth() + 1
+  const candidats = LES_RECETTES.filter((r) => PLATS.includes(r.cat) && convientAuxProfils(r, d.profils))
+  const libres: { jour: string; repas: Repas; semaine: boolean }[] = []
+  jours.forEach((jour, i) => {
+    for (const repas of ['midi', 'soir'] as Repas[]) {
+      if (creneauOuvert(d.creneaux, i, repas) && !platsDu(deja, jour, repas).length) libres.push({ jour, repas, semaine: i < 5 })
+    }
+  })
+  if (!libres.length || !candidats.length) return []
+  const pris = new Set(deja.map((m) => m.recette).filter(Boolean) as string[])
+  const compte = { poisson: 0, 'viande-rouge': 0, legumineuses: 0 } as Record<string, number>
+  for (const m of deja) {
+    const r = recetteDe(m)
+    if (!r) continue
+    compte[proteineDe(r)] = (compte[proteineDe(r)] ?? 0) + 1
+    if (avecLegumineuses(r)) compte.legumineuses++
+  }
+  const equilibre = d.profils.includes('equilibre')
+  const score = (r: Recette, l: { semaine: boolean }, precedente: Proteine | null) => {
+    let s = hasard() * 3
+    if (r.mois.length < 12 && r.mois.includes(mois)) s += 2.5
+    else if (!r.mois.includes(mois)) s -= 4
+    const min = minutesDe(r) ?? 45
+    if (l.semaine) s += min <= 30 ? 2 : min <= 45 ? 0.5 : -3
+    if (l.semaine && d.profils.includes('rapide') && min > 30) s -= 20
+    const p = proteineDe(r)
+    if (p === precedente) s -= 3
+    if (equilibre) {
+      if (p === 'poisson' && compte.poisson < 2) s += 4
+      if (avecLegumineuses(r) && compte.legumineuses < 2) s += 3
+      if (p === 'viande-rouge' && compte['viande-rouge'] >= 2) s -= 8
+      if (avecLegumes(r)) s += 1.5
+      const x = reperesSurs(r)
+      if (x && (x.kcal > 900 || x.kcal < 300)) s -= 2
+    }
+    if (d.profils.includes('budget')) s += 2 - (reperesSurs(r)?.prix ?? 2)
+    return s
+  }
+  const choisir = (pool: Recette[], l: { semaine: boolean }, precedente: Proteine | null) => {
+    let mieux: Recette | null = null
+    let max = -Infinity
+    for (const r of pool) {
+      if (pris.has(r.id)) continue
+      const s = score(r, l, precedente)
+      if (s > max) {
+        max = s
+        mieux = r
+      }
+    }
+    if (mieux) {
+      pris.add(mieux.id)
+      const p = proteineDe(mieux)
+      compte[p] = (compte[p] ?? 0) + 1
+      if (avecLegumineuses(mieux)) compte.legumineuses++
+    }
+    return mieux
+  }
+
+  const props: Proposition[] = []
+  let restants = libres
+  // le batch cooking : les soirs de semaine, avec trois plats qui se gardent, chacun deux fois
+  if (d.batch) {
+    const soirs = libres.filter((l) => l.semaine && l.repas === 'soir')
+    const nb = Math.min(3, Math.ceil(soirs.length / 2))
+    const pool = candidats.filter(seGarde)
+    const plats: Recette[] = []
+    for (let i = 0; i < nb; i++) {
+      const r = choisir(pool, { semaine: false }, plats[i - 1] ? proteineDe(plats[i - 1]) : null)
+      if (r) plats.push(r)
+    }
+    // A B C A B : jamais deux fois le même plat deux soirs de suite
+    soirs.forEach((l, i) => {
+      const r = plats[i % Math.max(1, plats.length)]
+      if (r) props.push({ jour: l.jour, repas: l.repas, recette: r.id, titre: null, ordre: 0, portions: null, batch: true })
+    })
+    restants = libres.filter((l) => !soirs.includes(l) || !plats.length)
+  }
+  let precedente: Proteine | null = null
+  for (const l of restants) {
+    const r = choisir(candidats, l, precedente)
+    if (!r) continue
+    precedente = proteineDe(r)
+    props.push({ jour: l.jour, repas: l.repas, recette: r.id, titre: null, ordre: 0, portions: null, batch: false })
+  }
+  return props
+}
+
+/** Un autre plat pour ce créneau (même profils), différent de ceux de la semaine. */
+export function autrePlat(jours: string[], menus: Menu[], m: Menu, profils: Profil[]): Recette | null {
+  const i = jours.indexOf(m.jour)
+  const props = composer(jours, menus.filter((x) => x.id !== m.id && !(x.jour === m.jour && x.repas === m.repas)), {
+    profils,
+    creneaux: { soirSemaine: false, soirWeekend: false, midiSemaine: false, midiWeekend: false, ...{ [`${m.repas}${i >= 5 ? 'Weekend' : 'Semaine'}`]: true } } as Creneaux,
+    batch: false,
+    personnes: 1,
+  })
+  const p = props.find((x) => x.jour === m.jour && x.repas === m.repas)
+  return p?.recette ? trouverRecette(p.recette) ?? null : null
+}
+
+// ───────── La session de batch cooking ─────────
+
+export type EtapeBatch = { recette: Recette; portions: number; repas: Menu[]; actif: number; passif: number; genre: string | null }
+export type SessionBatch = {
+  etapes: EtapeBatch[]
+  /** temps passé en cuisine (les cuissons longues se chevauchent) */
+  enCuisine: number
+  /** du début à la fin */
+  total: number
+  /** les repas à mettre au congélateur (au-delà de 3 jours au frais) */
+  congeler: Menu[]
+}
+/** Le plan du dimanche : d'abord ce qui cuit longtemps (on le lance et on passe au suivant), puis le reste ; ce qui
+ *  sera mangé plus de 3 jours après la session part au congélateur (repères Anses : 3 jours au frais, à 4 °C). */
+export function sessionBatch(menus: Menu[], personnes: number, jourSession: string): SessionBatch {
+  const batch = menus.filter((m) => m.batch && m.recette)
+  const parRecette = new Map<string, Menu[]>()
+  for (const m of batch) parRecette.set(m.recette!, [...(parRecette.get(m.recette!) ?? []), m])
+  const etapes: EtapeBatch[] = []
+  for (const [id, repas] of parRecette) {
+    const r = trouverRecette(id)
+    const p = r ? preparationDe(r.id) : null
+    if (!r) continue
+    const t = p ? tempsDe(p) : { actif: 30, passif: 0, genre: null }
+    etapes.push({ recette: r, portions: repas.reduce((s, m) => s + (m.portions ?? personnes), 0), repas: repas.sort((a, b) => a.jour.localeCompare(b.jour)), actif: t.actif, passif: t.passif, genre: t.genre })
+  }
+  etapes.sort((a, b) => b.passif - a.passif || b.actif - a.actif)
+  // en cuisine : on enchaîne les préparations ; une cuisson longue continue pendant qu'on prépare la suite
+  let horloge = 0
+  let fin = 0
+  for (const e of etapes) {
+    horloge += e.actif
+    fin = Math.max(fin, horloge + e.passif)
+  }
+  const limite = isoJour(plusJours(dateDe(jourSession), 3))
+  return { etapes, enCuisine: horloge, total: Math.max(fin, horloge), congeler: batch.filter((m) => m.jour > limite) }
+}
+
+// ───────── Les courses de la semaine ─────────
+
+type Base = { n: number; unit: Unite }
+function enBase(qty: number, unit: Unite): Base {
+  switch (unit) {
+    case 'kg': return { n: qty * 1000, unit: 'g' }
+    case 'l': return { n: qty * 100, unit: 'cl' }
+    case 'ml': return { n: qty / 10, unit: 'cl' }
+    default: return { n: qty, unit }
+  }
+}
+/** Tous les ingrédients des plats de la semaine, additionnés (3 recettes avec des oignons : une seule ligne), puis
+ *  arrondis aux formats du magasin, comme pour une recette seule. */
+export function coursesDeLaSemaine(menus: Menu[], ages: number[]): Ligne[] {
+  const famille = portionsFamille(ages)
+  const total = new Map<string, { ing: Ingredient; n: number; unit?: Unite; nom: string }>()
+  for (const m of menus) {
+    const r = recetteDe(m)
+    if (!r || r.cat === 'liste') continue
+    const personnes = m.portions ?? famille.personnes
+    const parts = r.parts ? Math.max(1, Math.ceil((personnes - 1) / r.parts)) : Math.max(1, (personnes * famille.parts) / famille.personnes)
+    for (const i of r.ingredients) {
+      const k = cle(i.nom)
+      if (i.qty === undefined || !i.unit) {
+        if (!total.has(k)) total.set(k, { ing: i, n: 0, nom: i.nom })
+        continue
+      }
+      const b = enBase(i.qty * (r.parts ? parts : i.parTete ? personnes : parts), i.unit)
+      const cleU = `${k}|${b.unit}`
+      const x = total.get(cleU)
+      if (x) x.n += b.n
+      else total.set(cleU, { ing: i, n: b.n, unit: b.unit, nom: i.nom })
+    }
+  }
+  // le même ingrédient en pièces dans une recette et en grammes dans une autre (un pavé de saumon, 300 g de saumon) :
+  // les pièces passent en grammes, une seule ligne
+  for (const [k, x] of [...total.entries()]) {
+    if (!x.unit || x.unit === 'g') continue
+    const nom = k.split('|')[0]
+    const enG = total.get(`${nom}|g`)
+    const piece = poidsPiece(x.nom)
+    if (enG && piece && ['pce', 'tranche', 'boule', 'rouleau', 'pot', 'gousse', 'botte'].includes(x.unit)) {
+      enG.n += x.n * piece
+      total.delete(k)
+    }
+  }
+  const avecQte = new Set([...total.entries()].filter(([, x]) => x.unit).map(([k]) => k.split('|')[0]))
+  return [...total.entries()].filter(([k, x]) => x.unit || !avecQte.has(k)).map(([, x]) =>
+    x.unit ? ligneDe({ nom: x.nom, qty: x.n, unit: x.unit, placard: x.ing.placard, base: x.ing.base, parTete: false }, 1, 1) : ligneDe(x.ing, 1, 1),
+  )
+}

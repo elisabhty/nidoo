@@ -4,7 +4,7 @@ import { ActionModifier } from '../components/ActionModifier'
 import { peutModifierEvenement } from '../lib/droits'
 import { ListSuite, useListSuite } from '../components/listNavigation'
 import { ZonesTache, rondDepuisTitre } from '../components/zonesTache'
-import { Cake, BookOpen, Paperclip, Check, ListChecks, ChevronDown, ChevronLeft, ChevronRight, Ellipsis, History, Link2, Lock, MapPin, Mic, Minus, Pencil, Plus, ShoppingCart, Sparkles, Users, X } from 'lucide-react'
+import { Cake, BookOpen, CalendarDays, Paperclip, Check, ListChecks, ChevronDown, ChevronLeft, ChevronRight, Ellipsis, History, Link2, Lock, MapPin, Mic, Minus, Pencil, Plus, ShoppingCart, Sparkles, Users, X } from 'lucide-react'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type MutableRefObject, type ReactNode } from 'react'
 import { additionner, AUTRES, cle, completer, comprendre, corrigerArticle, decouperListe, ecrireArticle, estVague, historique, iconeDe, precisions, lireArticle, memeArticle, lireQte, moinsUn, plusUn, pourAllerAvec, qteCourte, qteLisible, RAYONS, rayonDe, retenir, souvent } from '../lib/courses'
 import { occasionProche, trouverRecette, recetteDe, recettesAvec, recettesDe, recettesDuMoment, type Recette } from '../lib/recettes'
@@ -913,6 +913,7 @@ function Liste({ kind, actif, raccourci, onEvenement, onModifierEvenement }: { k
   // les recettes : tapées (« bolognaise »), de saison, ou celles qu'on a presque avec ce qu'il y a dans la liste
   const [recette, setRecette] = useState<Recette | null>(null)
   const [toutesRecettes, setToutesRecettes] = useState(false)
+  const [recettesSemaine, setRecettesSemaine] = useState(false)
   // « Depuis un lien » (Elisa, 9 déc.) : une recette, une vidéo TikTok ou Instagram → ses ingrédients
   const [lienImport, setLienImport] = useState<{ url?: string; fermer?: () => void } | null>(null)
   useEffect(() => {
@@ -1651,11 +1652,13 @@ function Liste({ kind, actif, raccourci, onEvenement, onModifierEvenement }: { k
           <Volet ouvert={!title.trim()} deborde={14}>
             <div className="pt-3">
               {/* trois tuiles égales : les suggestions (s'ouvrent dessous), l'historique, les recettes (Elisa, 30 nov.) */}
-              <div className="grid grid-cols-3 gap-1.5">
+              <div className="grid grid-cols-4 gap-1.5">
                 {[
                   { k: 'sugg', couleur: 'text-[#B9770E]', label: 'Suggestions', icone: <Sparkles size={19} strokeWidth={2.3} />, actif: suggestionsOuvertes, go: () => setSuggestionsOuvertes((on) => !on) },
                   { k: 'histo', couleur: 'text-[#2F6FB5]', label: 'Historique', icone: <History size={19} strokeWidth={2.3} />, actif: false, go: () => setHisto('recents') },
                   { k: 'rec', couleur: 'text-[#D9603A]', label: 'Recettes', icone: <BookOpen size={19} strokeWidth={2.3} />, actif: false, go: () => setToutesRecettes(true) },
+                  // les menus de la semaine (Elisa, 14 déc.) : « À table ! » ouvert sur « Ma semaine »
+                  { k: 'menus', couleur: 'text-[#2E9E6B]', label: 'Menus', icone: <CalendarDays size={19} strokeWidth={2.3} />, actif: false, go: () => (setRecettesSemaine(true), setToutesRecettes(true)) },
                 ].map((t) => (
                   <button
                     key={t.k}
@@ -2156,7 +2159,15 @@ function Liste({ kind, actif, raccourci, onEvenement, onModifierEvenement }: { k
           <div className="contents" aria-hidden={recette ? true : undefined}>
             <RecettesPage
               retour="Organiser"
-              onClose={() => setToutesRecettes(false)}
+              semaine={recettesSemaine}
+              onClose={() => (setToutesRecettes(false), setRecettesSemaine(false))}
+              // les courses de toute la semaine (Elisa, 14 déc.) : la page se ferme, les articles arrivent l'un après l'autre
+              onCourses={(articles) => {
+                setToutesRecettes(false)
+                setRecettesSemaine(false)
+                success()
+                articles.slice(0, 80).forEach((a, n) => timers.planifier(() => ajouter(ecrireArticle(a), { exact: true, discret: true }), 360 + n * 90, true))
+              }}
               onChoisir={(r) => {
                 // le clavier se ferme avant d'ouvrir la recette (sinon l'écran se recale au retour)
                 if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
