@@ -523,7 +523,7 @@ export interface Backend {
   /** Poser des plats (leurs identifiants sont donnés par l'appli : ils s'affichent avant la réponse du serveur). */
   poserMenus(familyId: string, plats: Menu[]): Promise<void>
   /** Déplacer, changer les portions, marquer « batch cooking ». */
-  changerMenu(familyId: string, id: string, o: Partial<Pick<Menu, 'jour' | 'repas' | 'ordre' | 'portions' | 'batch'>>): Promise<void>
+  changerMenu(familyId: string, id: string, o: Partial<Pick<Menu, 'jour' | 'repas' | 'ordre' | 'portions' | 'batch' | 'pret'>>): Promise<void>
   retirerMenus(familyId: string, ids: string[]): Promise<void>
   /** Appelé quand un proche change la semaine. */
   ecouterMenus(familyId: string, cb: () => void): () => void

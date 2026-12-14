@@ -41,7 +41,7 @@ const jourEnClair = (jour: string) => {
 const auJour = (jour: string, aujourdHui: string) => (jour === aujourdHui ? 'aujourd’hui' : jour === isoJour(plusJours(dateDe(aujourdHui), 1)) ? 'demain' : jourEnClair(jour))
 
 /** La vignette d'un plat : sa photo, sinon son emoji sur la couleur de son genre. */
-function Vignette({ r, taille = 46, titre, batch = false, aSavoir = false }: { r: Recette | null; taille?: number; titre?: string | null; batch?: boolean; /** un « à savoir » sur ce plat (il faut un four…) : un petit point d'exclamation sur le coin */ aSavoir?: boolean }) {
+function Vignette({ r, taille = 46, titre, batch = false, pret = false, aSavoir = false }: { r: Recette | null; taille?: number; titre?: string | null; batch?: boolean; /** un plat du batch déjà cuisiné : la cocotte devient une coche verte */ pret?: boolean; /** un « à savoir » sur ce plat (il faut un four…) : un petit point d'exclamation sur le coin */ aSavoir?: boolean }) {
   const photo = r ? photoDe(r) : null
   return (
     <span className="relative block shrink-0" style={{ width: taille, height: taille }} aria-hidden="true">
@@ -51,8 +51,8 @@ function Vignette({ r, taille = 46, titre, batch = false, aSavoir = false }: { r
       {/* un plat du batch cooking : une petite cocotte posée sur le coin de sa vignette (Elisa, 14 déc. : l'étiquette
           « Batch » était collée sous le temps) */}
       {batch && (
-        <span className="anim-pop absolute -bottom-1.5 -right-1.5 grid h-[22px] w-[22px] place-items-center rounded-full bg-[#E2703A] text-white shadow-[0_0_0_2.5px_var(--color-fond,#F8F7FC)]">
-          <CookingPot size={12} strokeWidth={2.8} />
+        <span key={String(pret)} className={`anim-pop absolute -bottom-1.5 -right-1.5 grid h-[22px] w-[22px] place-items-center rounded-full text-white shadow-[0_0_0_2.5px_var(--color-fond,#F8F7FC)] ${pret ? 'bg-[#2E9E6B]' : 'bg-[#E2703A]'}`}>
+          {pret ? <Check size={13} strokeWidth={3.4} /> : <CookingPot size={12} strokeWidth={2.8} />}
         </span>
       )}
       {/* un « à savoir » (il faut un four, un aliment qu'on évite, un régime) : un petit « ! » ambre sur le coin d'en haut,
@@ -247,11 +247,17 @@ export function MenusSemaine({ ouvrirRecette, onCourses }: { ouvrirRecette: (r: 
     setArrive([m.id])
   })
 
+  /** Des plats du batch sont cuisinés (ou finalement pas) : la coche vaut pour toute la famille. */
+  const marquerPret = (ids: string[], pret: boolean) => {
+    ids.forEach((id) => semaine.changer(id, { pret }))
+    if (pret) success()
+    else tap()
+  }
   const changerPlat = (m: Menu) => {
     const n = autrePlat(jours, menus, m, profils, prefs)
     if (!n) return choc()
     semaine.retirer([m.id])
-    const ids = semaine.poser([{ ...m, recette: n.id, titre: null }], moi)
+    const ids = semaine.poser([{ ...m, recette: n.id, titre: null, pret: false }], moi)
     success()
     setArrive(ids)
     setAnnuler(null)
@@ -271,7 +277,9 @@ export function MenusSemaine({ ouvrirRecette, onCourses }: { ouvrirRecette: (r: 
       ...(r ? [{ label: 'Voir la recette', go: () => ouvrirRecette(r) }] : []),
       ...(r ? [{ label: 'Une autre idée de Nidoo', go: () => changerPlat(m) }] : []),
       { label: 'Choisir un autre plat', go: () => { semaine.retirer([m.id]); setChoixPour({ jour: m.jour, repas: m.repas }) } },
-      ...(r ? [{ label: m.batch ? 'Ne plus le préparer en batch' : 'Le préparer en batch cooking', go: () => (semaine.changer(m.id, { batch: !m.batch }), success()) }] : []),
+      // un plat du batch : c'est cuisiné (ou pas encore) ; coché, il vaut pour tous les soirs où on le sert
+      ...(r && m.batch ? [{ label: m.pret ? 'Pas encore préparé' : 'C’est préparé', go: () => marquerPret(menus.filter((x) => x.batch && x.recette === m.recette).map((x) => x.id), !m.pret) }] : []),
+      ...(r ? [{ label: m.batch ? 'Ne plus le préparer en batch' : 'Le préparer en batch cooking', go: () => (semaine.changer(m.id, { batch: !m.batch, pret: false }), success()) }] : []),
       { label: `Pour ${m.portions ?? personnes} personne${(m.portions ?? personnes) > 1 ? 's' : ''} · changer`, go: async () => {
         const choix = [1, 2, 3, 4, 5, 6, 8, 10]
         const i = await choisir({ title: 'Pour combien de personnes ?', actions: choix.map((n) => ({ label: `${n} personne${n > 1 ? 's' : ''}${n === personnes ? ' · toute la maison' : ''}` })) })
@@ -495,7 +503,7 @@ export function MenusSemaine({ ouvrirRecette, onCourses }: { ouvrirRecette: (r: 
                         className={`plat-menu relative flex select-none items-start gap-3.5 rounded-[18px] [-webkit-touch-callout:none] ${k ? 'mt-4' : ''} ${arrive.includes(m.id) ? 'anim-pop' : ''} ${souleve ? 'opacity-30' : ''} ${surLui ? 'shadow-[0_0_0_2px_#6840CC]' : ''}`}
                         onAnimationEnd={() => setArrive((a) => a.filter((x) => x !== m.id))}>
                         <button type="button" onClick={ouvrir} tabIndex={-1} aria-hidden="true" className="shrink-0">
-                          <Vignette r={rec} titre={m.titre} taille={72} batch={m.batch} aSavoir={!!alerte && !alerte.grave} />
+                          <Vignette r={rec} titre={m.titre} taille={72} batch={m.batch} pret={m.batch && !!m.pret} aSavoir={!!alerte && !alerte.grave} />
                         </button>
                         <div className="min-w-0 flex-1">
                           <div className="flex items-start">
@@ -512,7 +520,13 @@ export function MenusSemaine({ ouvrirRecette, onCourses }: { ouvrirRecette: (r: 
                             {/* un plat du batch : on ne dit plus « Préparé d'avance » (il ne l'est pas encore) ; on invite à
                                 aller dans Batch pour lancer la préparation (Elisa, 14 déc.) */}
                             <div className="min-w-0 flex-1 pb-0.5 text-mini leading-snug text-brume">
-                              {m.batch ? (
+                              {m.batch && m.pret ? (
+                                // cuisiné : il n'y a plus qu'à le réchauffer (un toucher rouvre Batch, pour décocher)
+                                <button type="button" data-sans-glisser onClick={() => (select(), setFeuille('batch'))} aria-label={`${rec?.nom ?? m.titre} : déjà préparé, à réchauffer. Ouvrir Batch`} className="presse -my-1.5 flex min-h-9 max-w-full items-center gap-1 text-left font-bold text-[#1E7A4C]">
+                                  <Check size={14} strokeWidth={3.2} className="shrink-0" aria-hidden="true" />
+                                  <span className="min-w-0 truncate">Prêt, à réchauffer</span>
+                                </button>
+                              ) : m.batch ? (
                                 <button type="button" data-sans-glisser onClick={() => (select(), setFeuille('batch'))} aria-label={`${rec?.nom ?? m.titre} : aller dans Batch pour le préparer d’avance`} className="presse -my-1.5 flex min-h-9 max-w-full items-center gap-0.5 text-left font-bold text-[#C2562C]">
                                   {/* court, pour tenir à côté de « Changer » : la cocotte sur la vignette dit que c'est du batch */}
                                   <span className="min-w-0 truncate">À préparer</span>
@@ -528,7 +542,7 @@ export function MenusSemaine({ ouvrirRecette, onCourses }: { ouvrirRecette: (r: 
                               {/* un simple « à savoir » : le « ! » sur le coin de la vignette le signale ; ici, pour qui écoute l'écran */}
                               {alerte && !alerte.grave && <span className="sr-only">{alerte.texte}</span>}
                             </div>
-                            {rec && (
+                            {rec && !(m.batch && m.pret) && (
                               <button type="button" data-sans-glisser onClick={() => changerPlat(m)} aria-label={`Changer ${rec.nom} pour une autre idée de Nidoo`} className="presse flex min-h-9 shrink-0 items-center gap-1.5 rounded-full bg-fond pl-3 pr-3.5 text-note font-bold text-encre shadow-[inset_0_0_0_1.5px_rgba(60,56,82,0.14)]">
                                 <RefreshCw size={14} strokeWidth={2.7} aria-hidden="true" /> Changer
                               </button>
@@ -655,7 +669,8 @@ export function MenusSemaine({ ouvrirRecette, onCourses }: { ouvrirRecette: (r: 
           // Nidoo choisit : seulement les soirs de semaine encore libres, et on reste sur la page pour voir le plan
           onComposer={() => composerSemaine(prefs.styles, { soirSemaine: true, soirWeekend: false, midiSemaine: false, midiWeekend: false }, true, prefs, true)}
           onMarquer={() => (aGarder.forEach((m) => semaine.changer(m.id, { batch: true })), success())}
-          onRetirer={(ids) => (ids.forEach((id) => semaine.changer(id, { batch: false })), tap())} />,
+          onRetirer={(ids) => (ids.forEach((id) => semaine.changer(id, { batch: false, pret: false })), tap())}
+          onPret={marquerPret} />,
       )}
       {ecrire && surEcran(<EcrireRepasSheet quand={`${jourEnClair(ecrire.jour)}, ${ecrire.repas === 'midi' ? 'le midi' : 'le soir'}`} onClose={() => setEcrire(null)} onEcrire={(t) => (poser(null, ecrire.jour, ecrire.repas, t), setEcrire(null))} />)}
     </div>
@@ -806,10 +821,14 @@ function EtapeBatch({ n, titre, etat, dernier = false, children }: { n: number; 
  *  1. choisir les plats à cuisiner d'avance, 2. faire les courses, 3. cuisiner (dans quel ordre, en combien de temps),
  *  4. ranger (frigo ou congélateur, selon le jour où on mange le plat) et réchauffer. Tant qu'aucun plat n'est choisi,
  *  les étapes suivantes se voient déjà, en pâle : on sait où on va. */
-function BatchSheet({ session, jourSession, aGarder, soirsLibres, ages, onClose, ouvrirRecette, onComposer, onMarquer, onRetirer }: { session: ReturnType<typeof sessionBatch>; jourSession: string; aGarder: Menu[]; soirsLibres: number; ages: number[]; onClose: () => void; ouvrirRecette: (r: Recette) => void; onComposer: () => void; onMarquer: () => void; onRetirer: (ids: string[]) => void }) {
+function BatchSheet({ session, jourSession, aGarder, soirsLibres, ages, onClose, ouvrirRecette, onComposer, onMarquer, onRetirer, onPret }: { session: ReturnType<typeof sessionBatch>; jourSession: string; aGarder: Menu[]; soirsLibres: number; ages: number[]; onClose: () => void; ouvrirRecette: (r: Recette) => void; onComposer: () => void; onMarquer: () => void; onRetirer: (ids: string[]) => void; /** des plats sont cuisinés (ou finalement pas) */ onPret: (ids: string[], pret: boolean) => void }) {
   const [courses, setCourses] = useState(false)
   const choisis = session.etapes.length > 0
   const repasBatch = session.etapes.flatMap((e) => e.repas)
+  // un plat est prêt quand tous ses repas sont cochés ; la session est finie quand tous les plats le sont
+  const pretDe = (e: (typeof session.etapes)[number]) => e.repas.every((m) => m.pret)
+  const nPrets = session.etapes.filter(pretDe).length
+  const toutPret = choisis && nPrets === session.etapes.length
   const articles = useMemo(() => coursesDeLaSemaine(repasBatch, ages).filter((l) => !l.placard).length, [repasBatch.map((m) => m.id).join(), ages]) // eslint-disable-line react-hooks/exhaustive-deps
   const aujourdHui = isoJour(new Date())
   const nomJour = (j: string) => JOURS[(dateDe(j).getDay() + 6) % 7].toLowerCase()
@@ -833,7 +852,7 @@ function BatchSheet({ session, jourSession, aGarder, soirsLibres, ages, onClose,
           <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-[#FFE3D2] text-[#C2562C]" aria-hidden="true"><CookingPot size={22} strokeWidth={2.3} /></span>
           <p className="min-w-0 flex-1 text-sous font-bold leading-snug text-[#7A3A1D]">
             Tu cuisines une seule fois, tu manges toute la semaine.
-            {choisis && <span className="mt-0.5 block text-note font-semibold text-[#A2552F]">≈ {duree(session.enCuisine)} en cuisine pour {repasBatch.length} repas</span>}
+            {choisis && <span className="mt-0.5 block text-note font-semibold text-[#A2552F]">{toutPret ? `Tout est cuisiné : ${repasBatch.length} repas prêts à réchauffer.` : `≈ ${duree(session.enCuisine)} en cuisine pour ${repasBatch.length} repas`}</span>}
           </p>
         </div>
 
@@ -847,7 +866,7 @@ function BatchSheet({ session, jourSession, aGarder, soirsLibres, ages, onClose,
                       <Vignette r={e.recette} taille={42} />
                       <span className="min-w-0 flex-1">
                         <span className="line-clamp-1 text-sous font-bold leading-snug">{e.recette.nom}</span>
-                        <span className="block text-mini leading-snug text-brume">{e.portions} portions · pour {liste(jours(e.repas))}</span>
+                        <span className="block text-mini leading-snug text-brume">{e.portions} portion{e.portions > 1 ? 's' : ''} · pour {liste(jours(e.repas))}</span>
                       </span>
                     </button>
                     <button type="button" onClick={() => onRetirer(e.repas.map((m) => m.id))} aria-label={`Ne plus préparer d’avance : ${e.recette.nom}`} className="presse grid h-10 w-9 shrink-0 place-items-center rounded-full text-brume">
@@ -887,19 +906,31 @@ function BatchSheet({ session, jourSession, aGarder, soirsLibres, ages, onClose,
             )}
           </EtapeBatch>
 
-          <EtapeBatch n={3} titre={choisis ? `Cuisine ${quand}` : 'Cuisine le dimanche'} etat={choisis ? 'ici' : 'apres'}>
+          <EtapeBatch n={3} titre={toutPret ? 'Tout est cuisiné' : choisis ? `Cuisine ${quand}` : 'Cuisine le dimanche'} etat={toutPret ? 'fait' : choisis ? 'ici' : 'apres'}>
             {choisis ? (
               <>
-                <p className="mt-1 text-note leading-snug text-brume">Tout est prêt en {duree(session.total)}. Dans cet ordre, pour que les cuissons avancent pendant que tu prépares la suite :</p>
+                <p className="mt-1 text-note leading-snug text-brume">{toutPret ? 'Bravo. Décoche un plat s’il n’est finalement pas fait.' : `Tout est prêt en ${duree(session.total)}. Dans cet ordre, pour que les cuissons avancent pendant que tu prépares la suite. Coche chaque plat quand il est cuisiné :`}</p>
+                {/* chaque plat se coche quand il est cuisiné (Elisa, 14 déc. : « comment signifier qu'on a fini la
+                    préparation ? ») : la coche vaut pour tous les soirs où on le sert, et pour toute la famille */}
                 <ol className="mt-2 space-y-1.5">
-                  {session.etapes.map((e, i) => (
-                    <li key={e.recette.id} className="flex gap-2 text-note leading-snug">
-                      <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-neutre text-[11px] font-bold text-encre">{i + 1}</span>
-                      <span className="min-w-0 flex-1"><span className="font-bold">{e.recette.nom}</span>{' · '}
-                        {e.passif >= 30 ? `${duree(e.actif)} de préparation, puis ${duree(e.passif)} ${e.genre === 'four' ? 'au four' : 'de cuisson'}${i === 0 ? ' : à lancer en premier' : ''}` : `${duree(e.actif)} de préparation`}
-                      </span>
-                    </li>
-                  ))}
+                  {session.etapes.map((e, i) => {
+                    const pret = pretDe(e)
+                    return (
+                      <li key={e.recette.id}>
+                        <button type="button" role="checkbox" aria-checked={pret} onClick={() => onPret(e.repas.map((m) => m.id), !pret)} className={`presse flex min-h-12 w-full items-center gap-2.5 rounded-[14px] px-2.5 py-2 text-left transition-colors duration-200 ${pret ? 'bg-[#E8F6EE]' : 'bg-carte shadow-carte'}`}>
+                          <span className={`grid h-6 w-6 shrink-0 place-items-center rounded-full text-[12px] font-bold transition-colors duration-200 ${pret ? 'bg-[#2E9E6B] text-white' : 'text-encre shadow-[inset_0_0_0_2px_rgba(60,56,82,0.22)]'}`} aria-hidden="true">
+                            {pret ? <Check key="ok" size={14} strokeWidth={3.4} className="icone-saute" /> : i + 1}
+                          </span>
+                          <span className="min-w-0 flex-1 text-note leading-snug">
+                            <span className={`block font-bold ${pret ? 'text-[#1E7A4C]' : ''}`}>{e.recette.nom}</span>
+                            <span className="block text-brume">
+                              {pret ? 'Cuisiné' : e.passif >= 30 ? `${duree(e.actif)} de préparation, puis ${duree(e.passif)} ${e.genre === 'four' ? 'au four' : 'de cuisson'}${i === 0 ? ' : à lancer en premier' : ''}` : `${duree(e.actif)} de préparation`}
+                            </span>
+                          </span>
+                        </button>
+                      </li>
+                    )
+                  })}
                 </ol>
               </>
             ) : (

@@ -27,6 +27,9 @@ export type Menu = {
   portions: number | null
   /** cuisiné à l'avance, pendant la session de batch cooking */
   batch: boolean
+  /** un plat du batch : c'est cuisiné, il n'y a plus qu'à le réchauffer (Elisa, 14 déc. : « comment signifier qu'on a
+   *  fini la préparation ? » ; supabase/migrations/20261214160000_menus_pret.sql) */
+  pret?: boolean
   added_by: string | null
   created_at?: string
 }
@@ -147,7 +150,7 @@ export function useMenus(api: Backend, fid: string, debut: Date) {
     [api, fid, essayer],
   )
   const changer = useCallback(
-    (id: string, o: Partial<Pick<Menu, 'jour' | 'repas' | 'ordre' | 'portions' | 'batch'>>) => {
+    (id: string, o: Partial<Pick<Menu, 'jour' | 'repas' | 'ordre' | 'portions' | 'batch' | 'pret'>>) => {
       const avant = courant.current
       setMenus((m) => (m ?? []).map((x) => (x.id === id ? { ...x, ...o } : x)))
       void essayer(avant, () => api.changerMenu(fid, id, o))
