@@ -55,7 +55,9 @@ export function ListesEnvies({ occasionInitiale }: { occasionInitiale?: string }
   const fid = state.family.id, me = state.me.id
   const [ownerId, setOwnerId] = useState(me)
   const owner = state.members.find(m => m.id === ownerId) ?? state.me
-  const editable = owner.id === me || (!owner.user_id && owner.managed_by === me)
+  // sa propre liste, ou celle d'un proche sans téléphone : toute la maison peut la remplir (Elisa, 14 déc. : « le père
+  // aussi : que tout le monde voie la liste et ajoute »), plus seulement le parent qui a créé son profil
+  const editable = owner.id === me || !owner.user_id
   const [occasion, setOccasion] = useState(occasionInitiale ?? occasionDuMoment())
   const [choixOuvert, setChoixOuvert] = useState(false)
   const [custom, setCustom] = useState(false)
@@ -323,11 +325,11 @@ export function AjouterCadeauSheet({ brouillon, onClose, onAjoute }: { brouillon
 
 function EnvieSheet({ initial, brouillon, ownerId, occasion, autresOccasions, wishes, busy, onClose, onRemove, onSave }: { initial: Envie | null; brouillon?: BrouillonCadeau; ownerId: string; occasion: string; autresOccasions: string[]; wishes: Envie[]; busy: boolean; onClose: () => void; onRemove?: () => void; onSave: (wish: NouvelleEnvie) => void }) {
   // « Pour qui ? » (Elisa, 14 déc. : « mettre l'icône de la personne… un enfant sans téléphone, pouvoir le choisir ») :
-  // soi, ou un enfant sans téléphone dont on s'occupe (la même règle que pour ouvrir sa liste). Une envie déjà créée
+  // soi, ou un proche sans téléphone de la maison (la même règle que pour remplir sa liste). Une envie déjà créée
   // garde sa personne : on la montre, sans la changer.
   const { state } = useHome()
   const moi = state.me.id
-  const personnes = [state.me, ...state.members.filter((m) => m.id !== moi && !m.user_id && m.managed_by === moi)]
+  const personnes = [state.me, ...state.members.filter((m) => m.id !== moi && !m.user_id)]
   const [pour, setPour] = useState(() => initial?.owner_id ?? (personnes.some((m) => m.id === ownerId) ? ownerId : moi))
   const destinataire = state.members.find((m) => m.id === pour) ?? state.me
   const [title, setTitle] = useState(initial?.title ?? brouillon?.title?.slice(0, 100) ?? '')
@@ -476,6 +478,36 @@ function EnvieSheet({ initial, brouillon, ownerId, occasion, autresOccasions, wi
     } catch (e) {
       setStatutImport(SOUCIS_DOCUMENT[e instanceof Error ? e.message : ''] ?? 'Lecture impossible. Tu peux saisir ton idée à la main.')
     } finally { setImportation(false) }
+  }
+  // Le code-barres d'un article scanné en boutique (Elisa, 14 déc.) : son nom, son prix et sa photo se posent dans ce
+  // qui est encore vide, comme pour un lien ; un code inconnu : on le dit, et le nom s'écrit à la main.
+  const [rechercheCode, setRechercheCode] = useState(false)
+  const importerCode = async (code: string) => {
+    if (busy || importation || loadingPhoto) return
+    setImportation(true)
+    setRechercheCode(true)
+    setStatutImport('Recherche de l’article…')
+    // le scanner était en bas de la fiche : on remonte vers les champs qui vont se remplir
+    titleInput.current?.scrollIntoView({ block: 'center', behavior: 'smooth' })
+    const photoAuDepart = choixPhoto.current
+    try {
+      const a = await api.chercherArticle(code)
+      if (!a) { setStatutImport(`Article non reconnu (code ${code}). Écris son nom à la main.`); return }
+      const faits: string[] = []
+      if (!actuel.current.title.trim()) { setTitle(a.nom.slice(0, 100)); faits.push('le nom') }
+      const prix = a.prix ? formaterPrixEnvie(a.prix) : null
+      if (prix && !actuel.current.price.trim()) { setPrice(prix); setPrixTouche(false); faits.push('le prix') }
+      if (a.image && !actuel.current.photo && choixPhoto.current === photoAuDepart) {
+        const ph = await photoDuLien(a.image)
+        if (ph && !actuel.current.photo && choixPhoto.current === photoAuDepart) { setPhoto(ph); faits.push('la photo') }
+      }
+      ajouterRemplis(faits)
+      setStatutImport(prix && a.marchand ? `Prix vu chez ${a.marchand} : vérifie les informations.` : 'Vérifie les informations du cadeau.')
+      if (faits.length) feter(true)
+    } catch (e) {
+      const raison = e instanceof Error ? e.message : ''
+      setStatutImport(raison === 'limite' ? 'Trop de recherches pour l’instant. Réessaie dans un moment.' : 'La recherche n’a pas abouti. Écris le nom du cadeau à la main.')
+    } finally { setImportation(false); setRechercheCode(false) }
   }
   const photoFile = async (file?: File) => {
     if (!file) return
@@ -646,10 +678,10 @@ function EnvieSheet({ initial, brouillon, ownerId, occasion, autresOccasions, wi
         <div className="mt-1.5 flex items-center gap-2">
           <input id={formId + '-nom'} ref={titleInput} required value={title} readOnly={busy}
             onChange={(e) => setTitle(e.target.value)} maxLength={100} placeholder="Ex. Casque audio"
-            className={`champ min-w-0 flex-1 ${lecture && !title.trim() ? 'champ-cherche' : remplis.includes('le nom') ? 'champ-rempli' : ''}`} />
+            className={`champ min-w-0 flex-1 ${(lecture || rechercheCode) && !title.trim() ? 'champ-cherche' : remplis.includes('le nom') ? 'champ-rempli' : ''}`} />
           <button ref={vignette} type="button" aria-label={photoValide ? 'Modifier la photo du cadeau' : 'Ajouter une photo du cadeau'}
             aria-expanded={optionsPhoto} disabled={occupe} onClick={() => setOptionsPhoto((v) => !v)}
-            className={`presse relative grid size-12 shrink-0 place-items-center rounded-[14px] bg-carte text-teinte-fonce shadow-carte aria-expanded:bg-teinte-doux aria-expanded:ring-2 aria-expanded:ring-teinte ${lecture && !photoValide && !loadingPhoto ? 'champ-cherche' : ''}`}>
+            className={`presse relative grid size-12 shrink-0 place-items-center rounded-[14px] bg-carte text-teinte-fonce shadow-carte aria-expanded:bg-teinte-doux aria-expanded:ring-2 aria-expanded:ring-teinte ${(lecture || rechercheCode) && !photoValide && !loadingPhoto ? 'champ-cherche' : ''}`}>
             {loadingPhoto ? <span className="size-5 rounded-full border-2 border-current border-t-transparent motion-safe:animate-spin" role="status" aria-label="Préparation de la photo" />
               : photoValide ? <>
                 <img src={photo} alt="Aperçu du cadeau" className={`${remplis.includes('la photo') ? 'photo-trouvee' : 'anim-fondu'} size-12 rounded-[14px] object-contain p-1`} onError={() => setPhotoBroken(true)} />
@@ -689,7 +721,7 @@ function EnvieSheet({ initial, brouillon, ownerId, occasion, autresOccasions, wi
           <input ref={prixInput} aria-label="Prix indicatif" inputMode="decimal" value={price} onChange={(e) => { setPrice(e.target.value); setPrixTouche(false); setPrixDit(null) }}
             onBlur={() => { setPrixTouche(true); const val = formaterPrixEnvie(price); if (val !== null) setPrice(val) }} maxLength={40} placeholder={!price.trim() && title.trim().length >= 3 ? 'Prix' : 'Prix indicatif'}
             aria-invalid={prixInvalide} aria-describedby={prixInvalide ? formId + '-prix' : undefined}
-            className={`min-h-12 min-w-0 flex-1 rounded-xl bg-transparent text-corps text-encre tabular-nums outline-hidden placeholder:text-pale ${lecture && !price.trim() ? 'champ-cherche' : remplis.includes('le prix') ? 'champ-rempli champ-rempli-2' : ''}`} />
+            className={`min-h-12 min-w-0 flex-1 rounded-xl bg-transparent text-corps text-encre tabular-nums outline-hidden placeholder:text-pale ${(lecture || rechercheCode) && !price.trim() ? 'champ-cherche' : remplis.includes('le prix') ? 'champ-rempli champ-rempli-2' : ''}`} />
           {/* le prix manque et on connaît le nom : on peut le chercher sur internet */}
           {!price.trim() && title.trim().length >= 3 && (
             <button type="button" disabled={recherchePrix} onClick={(e) => (e.preventDefault(), void chercherLePrix())} aria-label="Chercher le prix sur internet" className="presse flex min-h-9 shrink-0 items-center gap-1.5 rounded-full bg-teinte-doux pl-2.5 pr-3 text-note font-bold text-teinte-fonce disabled:opacity-70">
@@ -727,7 +759,7 @@ function EnvieSheet({ initial, brouillon, ownerId, occasion, autresOccasions, wi
             {link ? <button type="button" disabled={busy || importation} aria-label="Effacer la source" data-garde-clavier className="presse grid size-11 shrink-0 place-items-center text-brume" onClick={() => { changerSource(''); urlInput.current?.focus() }}><X size={17} /></button>
               : <button type="button" disabled={busy || importation} className="presse cible rounded-xl bg-teinte-doux px-3 py-2 text-note font-bold text-teinte-fonce" onClick={() => void lirePressePapiers()}>Coller</button>}
           </div>
-          {!initial && !link.trim() && <SourcesDocument compact introduction="" disabled={occupe} onFichier={(f) => void importer(f)} onQr={(t) => void importer(t)} consigneQr="Vise le QR code du cadeau." />}
+          {!initial && !link.trim() && <SourcesDocument compact introduction="" disabled={occupe} onFichier={(f) => void importer(f)} onQr={(t) => void importer(t)} onCode={(c) => void importerCode(c)} consigneQr="Vise le code-barres de l’article, ou un QR code." />}
         </div>
         {statutImport && <p role="status" className="mt-1 text-note text-brume">{statutImport}</p>}
         {url && apercu !== null && <div ref={carteLien} key={url} className="anim-fondu mt-2 rounded-2xl bg-carte px-3 shadow-carte">

@@ -922,7 +922,7 @@ export function createLocalBackend(): Backend {
     async ajouterEnvie(fid, wish) {
       const f = fam(fid)
       const owner = f.members.find(m => m.id === wish.owner_id)
-      if (!owner || (owner.id !== myId(f) && !(owner.user_id === null && owner.managed_by === myId(f)))) throw new Error('Non autorisé')
+      if (!owner || (owner.id !== myId(f) && !!owner.user_id)) throw new Error('Non autorisé')
       f.envies ??= { wishes: [], reservations: [] }
       const id = uid()
       f.envies.wishes.unshift({ ...wish, id, family_id: fid, received: false, created_at: new Date().toISOString() })
@@ -932,14 +932,14 @@ export function createLocalBackend(): Backend {
     async modifierEnvie(fid, id, patch) {
       const f = fam(fid), w = f.envies?.wishes.find(w => w.id === id)
       const owner = f.members.find(m => m.id === w?.owner_id)
-      if (!w || !owner || (owner.id !== myId(f) && !(owner.user_id === null && owner.managed_by === myId(f)))) throw new Error('Non autorisé')
+      if (!w || !owner || (owner.id !== myId(f) && !!owner.user_id)) throw new Error('Non autorisé')
       Object.assign(w, patch)
       save()
     },
     async retirerEnvie(fid, id) {
       const f = fam(fid), w = f.envies?.wishes.find(w => w.id === id)
       const owner = f.members.find(m => m.id === w?.owner_id)
-      if (!w || !owner || (owner.id !== myId(f) && !(owner.user_id === null && owner.managed_by === myId(f)))) throw new Error('Non autorisé')
+      if (!w || !owner || (owner.id !== myId(f) && !!owner.user_id)) throw new Error('Non autorisé')
       f.envies!.wishes = f.envies!.wishes.filter(w => w.id !== id)
       f.envies!.reservations = f.envies!.reservations.filter(r => r.wish_id !== id)
       save()
@@ -1219,6 +1219,11 @@ export function createLocalBackend(): Backend {
     async chercherPrix(nom) {
       await new Promise((ok) => setTimeout(ok, 1100))
       return /introuvable/i.test(nom) ? null : { prix: '34,00 €', marchand: 'un site d’exemple' }
+    },
+    async chercherArticle(code) {
+      await new Promise((ok) => setTimeout(ok, 1300))
+      // (en exemple : un code qui finit par 0 n'est pas reconnu)
+      return code.endsWith('0') ? null : { nom: 'Veilleuse lapin en bois', prix: '34,90 €', marchand: 'un site d’exemple', image: null }
     },
     async lireEnvie(url) {
       await new Promise((ok) => setTimeout(ok, 900))

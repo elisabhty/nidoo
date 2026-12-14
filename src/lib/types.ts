@@ -459,6 +459,9 @@ export interface Backend {
   /** Le prix d'un cadeau, cherché sur internet (fonction chercher-prix : une recherche Google par Gemini) ; rien de
    *  fiable trouvé : null. Lève « limite », « cle », « recherche » ou « reseau ». */
   chercherPrix(nom: string): Promise<{ prix: string; marchand: string } | null>
+  /** L'article d'un code-barres scanné en boutique (même fonction, { code }) : son nom, et s'ils ont été trouvés son
+   *  prix (avec le site où il a été vu) et une photo ; code inconnu : null. Mêmes erreurs que chercherPrix. */
+  chercherArticle(code: string): Promise<{ nom: string; prix: string; marchand: string; image: string | null } | null>
   /** Un billet, un concert, une réservation : l'événement à mettre dans l'agenda (fonction lire-evenement). */
   lireEvenement(url: string): Promise<EvenementLu>
   /** Une photo, une capture, un PDF ou un texte (fonction lire-document) : l'événement qu'il annonce. Erreurs :

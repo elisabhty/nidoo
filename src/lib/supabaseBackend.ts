@@ -345,6 +345,16 @@ export function createSupabaseBackend(): Backend {
       if (!r || r.erreur !== undefined) throw new Error(r?.erreur ?? 'reseau')
       return r.prix ? { prix: r.prix, marchand: r.marchand ?? '' } : null
     },
+    async chercherArticle(code) {
+      const { data, error } = await sb.functions.invoke('chercher-prix', { body: { code } })
+      if (error) {
+        const raison = await (error as { context?: Response }).context?.json?.().then((j: { erreur?: string }) => j?.erreur, () => undefined)
+        throw new Error(raison ?? 'reseau')
+      }
+      const r = data as { nom?: string; prix?: string; marchand?: string; image?: string | null; erreur?: string } | null
+      if (!r || r.erreur !== undefined) throw new Error(r?.erreur ?? 'reseau')
+      return r.nom ? { nom: r.nom, prix: r.prix ?? '', marchand: r.marchand ?? '', image: r.image ?? null } : null
+    },
     // ───── Une photo, un PDF, un texte (supabase/functions/lire-document) ─────
     async lireEvenement(url) {
       const { data, error } = await sb.functions.invoke('lire-evenement', { body: { url } })
