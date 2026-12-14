@@ -373,12 +373,14 @@ export function createSupabaseBackend(): Backend {
       return lireDocument<EnvieLue>('envie', doc)
     },
     async envies(fid) {
-      const [w, r] = await Promise.all([
+      const [w, r, l] = await Promise.all([
         sb.from('gift_wishes').select('*').eq('family_id', fid).order('created_at', { ascending: false }),
         sb.from('gift_reservations').select('wish_id,family_id,member_id').eq('family_id', fid),
+        sb.from('gift_lists').select('owner_id,cle,masquee').eq('family_id', fid),
       ])
       if (w.error || r.error) throw new Error(w.error?.message ?? r.error?.message)
-      return { wishes: w.data ?? [], reservations: r.data ?? [] }
+      // sans les listes gardées, la wishlist se montre quand même (comme avant : les listes de ses envies)
+      return { wishes: w.data ?? [], reservations: r.data ?? [], listes: l.error ? [] : l.data ?? [] }
     },
     async ajouterEnvie(fid, wish) {
       const { data, error } = await sb.from('gift_wishes').insert({ family_id: fid, ...wish }).select('id').single()
@@ -391,6 +393,22 @@ export function createSupabaseBackend(): Backend {
     },
     async retirerEnvie(fid, id) {
       const { error } = await sb.from('gift_wishes').delete().eq('family_id', fid).eq('id', id)
+      if (error) throw new Error(error.message)
+    },
+    async ecrireListeEnvie(fid, ownerId, cle, etat) {
+      const ligne = () => sb.from('gift_lists')
+      if (!etat) {
+        const { error } = await ligne().delete().eq('family_id', fid).eq('owner_id', ownerId).eq('cle', cle)
+        if (error) throw new Error(error.message)
+        return
+      }
+      // pas d'upsert : il réécrirait aussi la clé et la personne, que la règle ne laisse pas changer
+      const maj = await ligne().update({ masquee: etat.masquee }).eq('family_id', fid).eq('owner_id', ownerId).eq('cle', cle).select('cle')
+      if (maj.error) throw new Error(maj.error.message)
+      if (maj.data?.length) return
+      const { error } = await ligne().insert({ family_id: fid, owner_id: ownerId, cle, masquee: etat.masquee })
+      // déjà créée par quelqu'un d'autre au même moment : on la met à jour
+      if (error?.code === '23505') return void await ligne().update({ masquee: etat.masquee }).eq('family_id', fid).eq('owner_id', ownerId).eq('cle', cle)
       if (error) throw new Error(error.message)
     },
     async reserverEnvie(fid, id, memberId, reserve) {

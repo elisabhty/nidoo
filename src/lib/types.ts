@@ -474,6 +474,8 @@ export interface Backend {
   ajouterEnvie(familyId: string, wish: NouvelleEnvie): Promise<string>
   modifierEnvie(familyId: string, id: string, patch: Partial<Pick<Envie, 'favorite' | 'received' | 'title' | 'price' | 'link' | 'photo' | 'occasion'>>): Promise<void>
   retirerEnvie(familyId: string, id: string): Promise<void>
+  /** Garder une liste de cadeaux (créée vide, Noël masquée…) ou l'oublier (null) : une ligne par liste et par personne. */
+  ecrireListeEnvie(familyId: string, ownerId: string, cle: string, etat: { masquee: boolean } | null): Promise<void>
   reserverEnvie(familyId: string, id: string, memberId: string, reserve: boolean): Promise<void>
   /** « Depuis un lien » : les ingrédients d'une recette ou d'une vidéo, ou le cadeau d'une fiche produit (fonction
    *  lire-lien). Échoue avec le message « lien », « page », « limite », « connexion » ou une erreur de réseau. */

@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
-import { Check, ChevronDown, ChevronRight, ExternalLink, Gift, Heart, Trash2, ImagePlus, Images, Link, LockKeyhole, Pencil, Plus, ScanBarcode, Search, Tag, X } from 'lucide-react'
+import { Check, ChevronDown, ChevronRight, ExternalLink, Eye, EyeOff, Gift, Heart, Trash2, ImagePlus, Images, Link, LockKeyhole, Pencil, Plus, ScanBarcode, Search, Tag, X } from 'lucide-react'
 import { AuDessus, Avatar, Btn, confirmer, Sheet } from './ui'
 import { useHome } from '../lib/store'
-import { ICONES_LISTE, iconeListe, OCCASIONS_PROPOSEES, autresListes, occasionDuMoment, labelOccasion, delaiEnvie, lienEnvie, cleLienEnvie, titreDepuisLienEnvie, formaterPrixEnvie, occasionPersonnalisee, prochainNoel, type Envie, type Envies, type NouvelleEnvie } from '../lib/envies'
+import { ICONES_LISTE, iconeListe, OCCASIONS_PROPOSEES, autresListes, listesDe, listesMasquees, listeFixe, listeVisible, occasionDuMoment, labelOccasion, delaiEnvie, lienEnvie, cleLienEnvie, titreDepuisLienEnvie, formaterPrixEnvie, occasionPersonnalisee, prochainNoel, type Envie, type Envies, type ListeEnvie, type NouvelleEnvie } from '../lib/envies'
 import { anniversaireDe } from '../lib/naissance'
 import { blobToDataUrl, compressImage, errorText, joursAvantDate, nextOccurrence } from '../lib/util'
 import { coupDeCoeur, petille } from '../lib/fete'
@@ -47,33 +47,47 @@ function ChoixIconeListe({ valeur, choisir, disabled }: { valeur: string; choisi
  * listes de la même façon, en lignes dans une seule carte — son image, son nom, ce qu'elle contient déjà — la liste en
  * cours cochée, et « Nouvelle liste » en dernière ligne. Plus de menu « Autres listes » à part : elles sont là.
  */
-function ChoixOccasion({ valeur, choisir, autres: connues, disabled, nouvelle, compte }: {
+function ChoixOccasion({ valeur, choisir, autres: connues, disabled, nouvelle, compte, masquees = [], modifier, reafficher }: {
   valeur: string; choisir: (cle: string) => void; autres: string[]; disabled?: boolean
+  /** Noël ou Anniversaire masquées : plus proposées (sauf si c'est la liste en cours) */
+  masquees?: string[]
+  /** le crayon au bout de chaque ligne (Elisa, 15 déc. : « on ne peut modifier qu'une liste ») : modifier n'importe
+   *  quelle liste sans l'ouvrir d'abord */
+  modifier?: (cle: string) => void
+  /** les listes masquées, sous la carte, avec « Afficher » */
+  reafficher?: (cle: string) => void
   /** la ligne « Nouvelle liste » : ce qu'elle ouvre, et si on est en train de créer */
   nouvelle?: { ouvrir: () => void; active?: boolean }
   /** combien d'envies dans chaque liste (écrit sous son nom) */
   compte?: (cle: string) => number
 }) {
-  const proposees: string[] = OCCASIONS_PROPOSEES.map((o) => o.key)
+  const proposees: string[] = OCCASIONS_PROPOSEES.map((o) => o.key as string).filter((cle) => cle === valeur || !masquees.includes(cle))
+  const cachees = masquees.filter((cle) => cle !== valeur)
   // la liste en cours y figure toujours, même sans envie encore (« Toute l'année » d'avant, une liste à peine créée)
   // … et « Toute l'année », qui n'est plus proposée, ne reste que pour qui y a encore des envies
   const autres = (!proposees.includes(valeur) && !connues.includes(valeur) ? [valeur, ...connues] : connues)
     .filter((cle) => cle !== 'quotidien' || cle === valeur || (compte?.(cle) ?? 1) > 0)
-  return (
+  return (<>
     <div role="radiogroup" aria-label="Liste" className="overflow-hidden rounded-[20px] bg-carte shadow-carte">
       {[...proposees, ...autres].map((cle, i) => {
         const choisi = cle === valeur && !nouvelle?.active
         const n = compte?.(cle)
         return (
-          <button key={cle} type="button" role="radio" aria-checked={choisi} disabled={disabled} onClick={() => { select(); choisir(cle) }}
-            className={`presse flex min-h-[58px] w-full items-center gap-3 px-3 py-1.5 text-left transition-colors duration-200 ${i ? 'border-t border-trait' : ''} ${choisi ? 'bg-teinte-doux' : ''}`}>
-            <ImageListe cle={cle} className="size-10 shrink-0" />
-            <span className="min-w-0 flex-1">
-              <span className={`block truncate text-corps font-bold ${choisi ? 'text-teinte-fonce' : 'text-encre'}`}>{labelOccasion(cle)}</span>
-              {n !== undefined && <span className="block text-note text-brume">{n ? `${n} envie${n > 1 ? 's' : ''}` : 'Aucune envie'}</span>}
-            </span>
-            {choisi && <span className="anim-pop grid size-6 shrink-0 place-items-center rounded-full bg-teinte text-white"><Check size={14} strokeWidth={3.2} aria-hidden="true" /></span>}
-          </button>
+          <div key={cle} className={`flex items-center transition-colors duration-200 ${i ? 'border-t border-trait' : ''} ${choisi ? 'bg-teinte-doux' : ''}`}>
+            <button type="button" role="radio" aria-checked={choisi} disabled={disabled} onClick={() => { select(); choisir(cle) }}
+              className={`presse flex min-h-[58px] min-w-0 flex-1 items-center gap-3 py-1.5 pl-3 text-left ${modifier ? 'pr-1' : 'pr-3'}`}>
+              <ImageListe cle={cle} className="size-10 shrink-0" />
+              <span className="min-w-0 flex-1">
+                <span className={`block truncate text-corps font-bold ${choisi ? 'text-teinte-fonce' : 'text-encre'}`}>{labelOccasion(cle)}</span>
+                {n !== undefined && <span className="block text-note text-brume">{n ? `${n} envie${n > 1 ? 's' : ''}` : 'Aucune envie'}</span>}
+              </span>
+              {choisi && <span className="anim-pop grid size-6 shrink-0 place-items-center rounded-full bg-teinte text-white"><Check size={14} strokeWidth={3.2} aria-hidden="true" /></span>}
+            </button>
+            {modifier && <button type="button" disabled={disabled} onClick={() => { tap(); modifier(cle) }} aria-label={`Modifier la liste ${labelOccasion(cle)}`}
+              className="presse mr-1.5 grid size-11 shrink-0 place-items-center rounded-full text-teinte">
+              <Pencil size={17} strokeWidth={2.4} aria-hidden="true" />
+            </button>}
+          </div>
         )
       })}
       {nouvelle && (
@@ -84,14 +98,64 @@ function ChoixOccasion({ valeur, choisir, autres: connues, disabled, nouvelle, c
         </button>
       )}
     </div>
-  )
+    {reafficher && cachees.length > 0 && <div className="anim-fondu mt-4">
+      <p className="mb-1.5 px-1 text-note font-bold text-brume">Masquées</p>
+      <div className="overflow-hidden rounded-[20px] bg-carte shadow-carte">
+        {cachees.map((cle, i) => {
+          const n = compte?.(cle)
+          return <div key={cle} className={`flex min-h-[58px] items-center gap-3 px-3 py-1.5 ${i ? 'border-t border-trait' : ''}`}>
+            <ImageListe cle={cle} className="size-10 shrink-0 opacity-45 grayscale" />
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-corps font-bold text-brume">{labelOccasion(cle)}</span>
+              {n !== undefined && <span className="block text-note text-brume">{n ? `${n} envie${n > 1 ? 's' : ''} gardée${n > 1 ? 's' : ''}` : 'Aucune envie'}</span>}
+            </span>
+            <button type="button" disabled={disabled} onClick={() => { tap(); reafficher(cle) }} aria-label={`Afficher la liste ${labelOccasion(cle)}`}
+              className="presse flex min-h-9 shrink-0 items-center gap-1.5 rounded-full bg-teinte-doux px-3 text-note font-bold text-teinte-fonce">
+              <Eye size={15} strokeWidth={2.4} aria-hidden="true" /> Afficher
+            </button>
+          </div>
+        })}
+      </div>
+    </div>}
+  </>)
 }
 
-/** « Modifier la liste » : son nom, son image, et « Supprimer la liste » (ses envies partent avec, après confirmation). */
-function ModifierListeSheet({ cle, busy, onClose, onEnregistrer, onSupprimer }: { cle: string; busy: boolean; onClose: () => void; onEnregistrer: (nom: string, icone: string) => void; onSupprimer: () => void }) {
+/** « Modifier la liste » : son nom, son image, et « Supprimer la liste » (ses envies partent avec, après confirmation).
+ *  Noël et Anniversaire reviennent chaque année : on les masque ou on les vide (Elisa, 15 déc.), sans les renommer. */
+function ModifierListeSheet({ cle, n, busy, onClose, onEnregistrer, onSupprimer, onVider, onMasquer }: {
+  cle: string; n: number; busy: boolean; onClose: () => void; onEnregistrer: (nom: string, icone: string) => void; onSupprimer: () => void
+  onVider: () => void; onMasquer: () => void
+}) {
   const formId = useId()
   const [nom, setNom] = useState(labelOccasion(cle))
   const [icone, setIcone] = useState<string>(iconeListe(cle)?.k ?? 'a')
+  if (listeFixe(cle)) return (
+    <Sheet title="Modifier la liste" onClose={onClose}>
+      <div className="space-y-4 pt-1 pb-2">
+        <div className="flex flex-col items-center text-center">
+          <ImageListe cle={cle} className="size-20 [@media(max-height:520px)]:hidden" />
+          <p className="mt-1 font-rond text-titre2">{labelOccasion(cle)}</p>
+          <p className="text-note text-brume">{n ? `${n} envie${n > 1 ? 's' : ''}` : 'Aucune envie'} · revient chaque année</p>
+        </div>
+        <div className="overflow-hidden rounded-[20px] bg-carte shadow-carte">
+          <button type="button" disabled={busy} onClick={() => { tap(); onMasquer() }} className="presse flex min-h-[62px] w-full items-center gap-3 px-3 py-2 text-left disabled:opacity-50">
+            <span className="grid size-10 shrink-0 place-items-center rounded-full bg-teinte-doux text-teinte"><EyeOff size={19} strokeWidth={2.4} aria-hidden="true" /></span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-corps font-bold text-encre">Masquer la liste</span>
+              <span className="block text-note text-brume">{n ? 'Ses envies restent gardées, tu peux la réafficher' : 'Tu peux la réafficher'}</span>
+            </span>
+          </button>
+          <button type="button" disabled={busy || !n} onClick={() => { tap(); onVider() }} className="presse flex min-h-[62px] w-full items-center gap-3 border-t border-trait px-3 py-2 text-left disabled:opacity-45">
+            <span className="grid size-10 shrink-0 place-items-center rounded-full bg-[#FBE9E7] text-[#C0392B]"><Trash2 size={18} strokeWidth={2.4} aria-hidden="true" /></span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-corps font-bold text-[#C0392B]">Vider la liste</span>
+              <span className="block text-note text-brume">{n ? `Retirer ${n > 1 ? `ses ${n} envies` : 'son envie'}` : 'Elle est déjà vide'}</span>
+            </span>
+          </button>
+        </div>
+      </div>
+    </Sheet>
+  )
   return (
     <Sheet title="Modifier la liste" onClose={onClose}
       footer={<ValiderEnvie form={formId} disabled={!nom.trim() || busy}>{busy ? 'Enregistrement…' : 'Enregistrer'}</ValiderEnvie>}>
@@ -121,11 +185,14 @@ export function ListesEnvies({ occasionInitiale }: { occasionInitiale?: string }
   // aussi : que tout le monde voie la liste et ajoute »), plus seulement le parent qui a créé son profil
   const editable = owner.id === me || !owner.user_id
   const [occasion, setOccasion] = useState(occasionInitiale ?? occasionDuMoment())
+  // la liste demandée (depuis l'agenda…) s'ouvre même masquée ; celle choisie d'office, non
+  const demandee = useRef(occasionInitiale ?? '')
   // « Sa wishlist » sur un anniversaire de l'agenda : ce proche, à cette liste
   useDemandeEnvies((d) => {
     if (!state.members.some((m) => m.id === d.membre)) return
     setOwnerId(d.membre)
     setOccasion(d.occasion)
+    demandee.current = d.occasion
     document.querySelector('#nidoo-tab-envies .nidoo-screen-scroll')?.scrollTo({ top: 0 })
   })
   const [choixOuvert, setChoixOuvert] = useState(false)
@@ -144,7 +211,8 @@ export function ListesEnvies({ occasionInitiale }: { occasionInitiale?: string }
   const occasionId = useId()
   const [customTitle, setCustomTitle] = useState('')
   const [customIcone, setCustomIcone] = useState('a')
-  const [extra, setExtra] = useState<string[]>([])
+  // les listes créées pendant cette visite, avant que la base les renvoie
+  const [extra, setExtra] = useState<ListeEnvie[]>([])
   const [data, setData] = useState<Envies | null>(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -187,7 +255,16 @@ export function ListesEnvies({ occasionInitiale }: { occasionInitiale?: string }
       return false
     } finally { if (current.current) setBusy(false) }
   }
-  const customs = [...new Set([...autresListes(data?.wishes ?? []), ...extra])]
+  // les listes de la personne qu'on regarde (créées, même vides, ou avec des envies), et ses grandes listes masquées
+  const customs = [...new Set([...listesDe(data, owner.id), ...extra.filter((l) => l.owner_id === owner.id).map((l) => l.cle)])]
+  const masquees = listesMasquees(data, owner.id)
+  // pour la feuille d'ajout, où l'on peut choisir pour qui : les listes de toute la maison, comme avant
+  const toutesListes = [...new Set([...autresListes([...(data?.wishes ?? []), ...(data?.listes ?? []).filter((l) => !l.masquee).map((l) => ({ occasion: l.cle }))]), ...extra.map((l) => l.cle)])]
+  // la liste en cours vient d'être masquée (ici ou sur un autre téléphone) : on passe à une liste qu'on voit
+  useEffect(() => {
+    if (masquees.includes(occasion) && occasion !== demandee.current) setOccasion(listeVisible(masquees, customs))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [masquees.join('|'), occasion])
   const birthday = anniversaireDe(owner, state.events)
   const date = occasion === 'noel' ? prochainNoel() : occasion === 'anniversaire' && birthday ? nextOccurrence(birthday) : null
   const days = date ? joursAvantDate(date) : null
@@ -219,32 +296,59 @@ export function ListesEnvies({ occasionInitiale }: { occasionInitiale?: string }
   const proches = state.members.filter(m => m.id !== me)
   const perso = owner.id === me
   const delai = delaiEnvie(days)
-  // « Modifier la liste » (Elisa, 14 déc. : « pouvoir changer l'icône de la liste et supprimer les listes ») : son nom, son
-  // image, ou la supprimer. Pas pour Noël et Anniversaire, toujours proposées ; pas sur la liste d'un proche qu'on ne gère pas.
-  const modifiable = editable && occasion !== 'noel' && occasion !== 'anniversaire'
-  const [modifListe, setModifListe] = useState(false)
-  const enregistrerListe = async (nom: string, icone: string) => {
+  // « Modifier la liste » (Elisa, 14 déc. : « pouvoir changer l'icône de la liste et supprimer les listes » ; 15 déc. :
+  // « on ne peut modifier qu'une liste ») : toutes les listes, depuis leur titre ou le crayon de « Quelle liste ? ». Les
+  // listes créées : leur nom, leur image, les supprimer ; Noël et Anniversaire : les masquer ou les vider. Pas sur la
+  // liste d'un proche qu'on ne gère pas.
+  const [listeEnModif, setListeEnModif] = useState<string | null>(null)
+  const sesEnvies = (cle: string) => (data?.wishes ?? []).filter((w) => w.owner_id === owner.id && w.occasion === cle)
+  const oublierExtra = (cle: string) => setExtra((v) => v.filter((l) => l.owner_id !== owner.id || l.cle !== cle))
+  const enregistrerListe = async (cle: string, nom: string, icone: string) => {
     const nouvelle = occasionPersonnalisee(nom, icone)
-    if (nouvelle === occasion) return void setModifListe(false)
+    if (nouvelle === cle) return void setListeEnModif(null)
     const egal = (o: string) => labelOccasion(o).trim().toLowerCase() === labelOccasion(nouvelle).trim().toLowerCase()
-    if ([...OCCASIONS_PROPOSEES.map((o) => o.key as string), ...customs].some((o) => o !== occasion && egal(o))) return void toast('Une liste porte déjà ce nom', 'err')
-    // ses envies passent à la nouvelle clé (une liste vide, à peine créée, n'en a pas)
-    const lesSiennes = (data?.wishes ?? []).filter((w) => w.owner_id === owner.id && w.occasion === occasion)
-    const ok = lesSiennes.length ? await change(async () => { for (const w of lesSiennes) await api.modifierEnvie(fid, w.id, { occasion: nouvelle }) }) : (success(), true)
+    if ([...OCCASIONS_PROPOSEES.map((o) => o.key as string), ...customs].some((o) => o !== cle && egal(o))) return void toast('Une liste porte déjà ce nom', 'err')
+    // ses envies passent à la nouvelle clé, et la liste gardée aussi (une liste vide, à peine créée, n'a qu'elle)
+    const lesSiennes = sesEnvies(cle)
+    const ok = await change(async () => {
+      for (const w of lesSiennes) await api.modifierEnvie(fid, w.id, { occasion: nouvelle })
+      await api.ecrireListeEnvie(fid, owner.id, nouvelle, { masquee: false })
+      await api.ecrireListeEnvie(fid, owner.id, cle, null)
+    })
     if (!ok) return
-    setExtra((v) => [...new Set([...v.filter((x) => x !== occasion), nouvelle])])
-    setOccasion(nouvelle)
-    setModifListe(false)
+    setExtra((v) => [...v.filter((l) => l.owner_id !== owner.id || l.cle !== cle), { owner_id: owner.id, cle: nouvelle, masquee: false }])
+    if (cle === occasion) setOccasion(nouvelle)
+    setListeEnModif(null)
   }
-  const supprimerListe = async () => {
-    const lesSiennes = (data?.wishes ?? []).filter((w) => w.owner_id === owner.id && w.occasion === occasion)
+  const supprimerListe = async (cle: string) => {
+    const lesSiennes = sesEnvies(cle)
     const n = lesSiennes.length
-    if (!await confirmer({ title: `Supprimer « ${labelOccasion(occasion)} » ?`, message: n > 1 ? `Ses ${n} envies seront retirées, pour toute la famille.` : n ? 'Son envie sera retirée, pour toute la famille.' : 'Cette liste est vide.', confirm: 'Supprimer', destructive: true })) return
-    const ok = n ? await change(async () => { for (const w of lesSiennes) await api.retirerEnvie(fid, w.id) }) : true
+    if (!await confirmer({ title: `Supprimer « ${labelOccasion(cle)} » ?`, message: n > 1 ? `Ses ${n} envies seront retirées, pour toute la famille.` : n ? 'Son envie sera retirée, pour toute la famille.' : 'Cette liste est vide.', confirm: 'Supprimer', destructive: true })) return
+    const ok = await change(async () => {
+      for (const w of lesSiennes) await api.retirerEnvie(fid, w.id)
+      await api.ecrireListeEnvie(fid, owner.id, cle, null)
+    })
     if (!ok) return
-    setExtra((v) => v.filter((x) => x !== occasion))
-    setModifListe(false)
-    setOccasion(occasionDuMoment())
+    oublierExtra(cle)
+    setListeEnModif(null)
+    if (cle === occasion) setOccasion(listeVisible(masquees, customs.filter((o) => o !== cle)))
+  }
+  // Noël et Anniversaire : on enlève toutes ses envies, la liste reste (on voit « Aucune envie » dans la feuille)
+  const viderListe = async (cle: string) => {
+    const lesSiennes = sesEnvies(cle)
+    const n = lesSiennes.length
+    if (!n || !await confirmer({ title: `Vider « ${labelOccasion(cle)} » ?`, message: n > 1 ? `Ses ${n} envies seront retirées, pour toute la famille.` : 'Son envie sera retirée, pour toute la famille.', confirm: 'Vider', destructive: true })) return
+    await change(async () => { for (const w of lesSiennes) await api.retirerEnvie(fid, w.id) })
+  }
+  const masquerListe = async (cle: string) => {
+    if (!await change(() => api.ecrireListeEnvie(fid, owner.id, cle, { masquee: true }), `${labelOccasion(cle)} masquée · « Quelle liste ? » pour la réafficher`)) return
+    setListeEnModif(null)
+    if (cle === occasion) { demandee.current = ''; setOccasion(listeVisible([...masquees, cle], customs)) }
+  }
+  const reafficherListe = async (cle: string) => {
+    if (!await change(() => api.ecrireListeEnvie(fid, owner.id, cle, null))) return
+    setOccasion(cle)
+    setChoixOuvert(false)
   }
   return <div className="mx-4 pb-5">
     {proches.length > 0 && <div className="no-bar -mx-1 mt-4 flex gap-3 overflow-x-auto px-1 py-1" role="group" aria-label="Choisir la liste d’un proche">
@@ -262,8 +366,9 @@ export function ListesEnvies({ occasionInitiale }: { occasionInitiale?: string }
         </span>
         <ChevronDown size={18} strokeWidth={2.5} className="shrink-0 text-teinte" aria-hidden="true"/>
       </button>
-      {modifiable && <button type="button" onClick={() => { tap(); setModifListe(true) }} aria-label={`Modifier la liste ${labelOccasion(occasion)}`} className="presse flex min-h-9 shrink-0 items-center gap-1.5 rounded-full bg-carte px-3 text-note font-bold text-teinte-fonce shadow-carte">
-        <Pencil size={14} strokeWidth={2.5} aria-hidden="true"/> Modifier
+      {editable && <button type="button" onClick={() => { tap(); setListeEnModif(occasion) }} aria-label={`Modifier la liste ${labelOccasion(occasion)}`} className="presse flex min-h-9 min-w-9 shrink-0 items-center justify-center gap-1.5 rounded-full bg-carte px-3 text-note font-bold text-teinte-fonce shadow-carte max-[359px]:px-0">
+        {/* sur un petit écran, le crayon seul : « Anniversaire » garde sa ligne */}
+        <Pencil size={14} strokeWidth={2.5} aria-hidden="true"/> <span className="max-[359px]:hidden">Modifier</span>
       </button>}
     </div>
     {error && <div className="groupe p-4 text-sous text-brume" role="alert">Impossible de charger la wishlist.<button className="ml-2 font-bold text-teinte" onClick={() => void reload()}>Réessayer</button></div>}
@@ -311,19 +416,25 @@ export function ListesEnvies({ occasionInitiale }: { occasionInitiale?: string }
       <div className="pt-1">
         {/* créer une liste passe par la dernière ligne (le bouton du bas faisait doublon) ; sur la liste d'un proche
             qu'on ne gère pas, il n'y a rien à créer */}
-        <ChoixOccasion valeur={occasion} autres={customs} choisir={(cle) => { setOccasion(cle); setChoixOuvert(false) }}
+        <ChoixOccasion valeur={occasion} autres={customs} choisir={(cle) => { setOccasion(cle); setChoixOuvert(false) }} masquees={masquees} disabled={busy}
+          modifier={editable ? (cle) => { setChoixOuvert(false); setListeEnModif(cle) } : undefined}
+          reafficher={editable ? (cle) => void reafficherListe(cle) : undefined}
           compte={(cle) => (data?.wishes ?? []).filter((w) => w.owner_id === owner.id && w.occasion === cle && !w.received).length}
           nouvelle={editable ? { ouvrir: () => { setCustomTitle(''); setCustomIcone('a'); setChoixOuvert(false); setCustom(true) } } : undefined} />
       </div>
     </Sheet>}
-    {modifListe && <ModifierListeSheet cle={occasion} busy={busy} onClose={() => setModifListe(false)} onEnregistrer={(nom, icone) => void enregistrerListe(nom, icone)} onSupprimer={() => void supprimerListe()} />}
+    {listeEnModif && <ModifierListeSheet key={listeEnModif} cle={listeEnModif} n={sesEnvies(listeEnModif).length} busy={busy} onClose={() => setListeEnModif(null)}
+      onEnregistrer={(nom, icone) => void enregistrerListe(listeEnModif, nom, icone)} onSupprimer={() => void supprimerListe(listeEnModif)}
+      onVider={() => void viderListe(listeEnModif)} onMasquer={() => void masquerListe(listeEnModif)} />}
     {custom && <Sheet title="Nouvelle wishlist" onClose={() => setCustom(false)}
       footer={<ValiderEnvie form={occasionId} disabled={!customTitle.trim()}>Créer la wishlist</ValiderEnvie>}>
       <form id={occasionId} className="-mb-5 space-y-3 pt-1" onSubmit={(e) => {
         e.preventDefault()
         if (!customTitle.trim()) return
         const id = occasionPersonnalisee(customTitle, customIcone)
-        setExtra((v) => [...new Set([...v, id])])
+        setExtra((v) => [...v.filter((l) => l.owner_id !== owner.id || l.cle !== id), { owner_id: owner.id, cle: id, masquee: false }])
+        // gardée tout de suite, même vide : elle est encore là au prochain lancement, et chez les autres
+        void api.ecrireListeEnvie(fid, owner.id, id, { masquee: false }).then(reload, () => undefined)
         setOccasion(id)
         setCustom(false)
         if (editable) setAdding(true)
@@ -338,11 +449,14 @@ export function ListesEnvies({ occasionInitiale }: { occasionInitiale?: string }
         </div>
       </form>
     </Sheet>}
-    {(editing || adding) && <EnvieSheet initial={editing} ownerId={owner.id} occasion={occasion} autresOccasions={customs} wishes={data?.wishes ?? []} busy={busy} onClose={() => { setEditing(null); setAdding(false) }} onRemove={editing ? () => void retirer(editing) : undefined} onSave={async wish => {
+    {(editing || adding) && <EnvieSheet initial={editing} ownerId={owner.id} occasion={occasion} autresOccasions={toutesListes} listes={data?.listes} wishes={data?.wishes ?? []} busy={busy} onClose={() => { setEditing(null); setAdding(false) }} onRemove={editing ? () => void retirer(editing) : undefined} onSave={async wish => {
       let addedId = ''
       const ok = await change(async () => {
         if (editing) await api.modifierEnvie(fid, editing.id, {title:wish.title,price:wish.price,link:wish.link,photo:wish.photo,favorite:wish.favorite})
-        else addedId = await api.ajouterEnvie(fid, wish)
+        else {
+          addedId = await api.ajouterEnvie(fid, wish)
+          await garderListe(api, fid, wish)
+        }
       }, editing ? 'Modifié' : undefined)
       if (ok) {
         setOccasion(wish.occasion); setAdding(false); setEditing(null)
@@ -417,13 +531,14 @@ export function AjouterCadeauSheet({ brouillon, onClose, onAjoute }: { brouillon
   const [data, setData] = useState<Envies | null>(null)
   const [busy, setBusy] = useState(false)
   useEffect(() => { void api.envies(fid).then(setData).catch(() => undefined) }, [api, fid])
-  const autres = autresListes(data?.wishes ?? [])
+  const autres = autresListes([...(data?.wishes ?? []), ...(data?.listes ?? []).filter((l) => !l.masquee).map((l) => ({ occasion: l.cle }))])
   return <AuDessus>
-    <EnvieSheet initial={null} brouillon={brouillon} ownerId={state.me.id} occasion={occasionDuMoment()} autresOccasions={autres} wishes={data?.wishes ?? []} busy={busy} onClose={onClose} onSave={async (wish) => {
+    <EnvieSheet initial={null} brouillon={brouillon} ownerId={state.me.id} occasion={occasionDuMoment()} autresOccasions={autres} listes={data?.listes} wishes={data?.wishes ?? []} busy={busy} onClose={onClose} onSave={async (wish) => {
       if (busy) return
       setBusy(true)
       try {
         await api.ajouterEnvie(fid, wish)
+        await garderListe(api, fid, wish)
         success()
         // pas de bandeau : des étoiles là où on a touché « Ajouter » (Elisa, 12 déc.)
         const pourQui = wish.owner_id === state.me.id ? null : state.members.find((m) => m.id === wish.owner_id)
@@ -437,7 +552,13 @@ export function AjouterCadeauSheet({ brouillon, onClose, onAjoute }: { brouillon
   </AuDessus>
 }
 
-function EnvieSheet({ initial, brouillon, ownerId, occasion, autresOccasions, wishes, busy, onClose, onRemove, onSave }: { initial: Envie | null; brouillon?: BrouillonCadeau; ownerId: string; occasion: string; autresOccasions: string[]; wishes: Envie[]; busy: boolean; onClose: () => void; onRemove?: () => void; onSave: (wish: NouvelleEnvie) => void }) {
+/** Une envie ajoutée dans une liste qu'on a créée : la liste est gardée pour elle-même, et ne disparaît plus quand on en
+ *  retire la dernière envie. Sans réponse de la base, l'envie est quand même ajoutée. */
+async function garderListe(api: { ecrireListeEnvie: (fid: string, owner: string, cle: string, etat: { masquee: boolean } | null) => Promise<void> }, fid: string, wish: NouvelleEnvie) {
+  if (wish.occasion.startsWith('autre:')) await api.ecrireListeEnvie(fid, wish.owner_id, wish.occasion, { masquee: false }).catch(() => undefined)
+}
+
+function EnvieSheet({ initial, brouillon, ownerId, occasion, autresOccasions, listes, wishes, busy, onClose, onRemove, onSave }: { initial: Envie | null; brouillon?: BrouillonCadeau; ownerId: string; occasion: string; autresOccasions: string[]; listes?: ListeEnvie[]; wishes: Envie[]; busy: boolean; onClose: () => void; onRemove?: () => void; onSave: (wish: NouvelleEnvie) => void }) {
   // « Pour qui ? » (Elisa, 14 déc. : « mettre l'icône de la personne… un enfant sans téléphone, pouvoir le choisir ») :
   // soi, ou un proche sans téléphone de la maison (la même règle que pour remplir sa liste). Une envie déjà créée
   // garde sa personne : on la montre, sans la changer.
@@ -450,6 +571,13 @@ function EnvieSheet({ initial, brouillon, ownerId, occasion, autresOccasions, wi
   const [price, setPrice] = useState(initial?.price ?? (brouillon?.price ? formaterPrixEnvie(brouillon.price) ?? brouillon.price : ''))
   const [link, setLink] = useState(initial?.link ?? brouillon?.link ?? '')
   const [destination, setDestination] = useState(initial?.occasion ?? occasion)
+  // Noël ou Anniversaire masquée par cette personne : plus proposée ; si c'était la liste d'office, on en prend une visible
+  const masquees = listesMasquees({ listes }, pour)
+  const destinationTouchee = useRef(false)
+  useEffect(() => {
+    if (!initial && !destinationTouchee.current && masquees.includes(destination)) setDestination(listeVisible(masquees, autresOccasions))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [masquees.join('|'), destination])
   // « + Nouvelle liste » : son nom se tape sous les cases, et la liste existe dès que l'envie y est ajoutée
   // la ligne « Pour · liste » : ce qu'un toucher a ouvert pour changer (rien, les personnes, ou les listes)
   const [ouvert, setOuvert] = useState<'' | 'pour' | 'liste'>('')
@@ -463,6 +591,7 @@ function EnvieSheet({ initial, brouillon, ownerId, occasion, autresOccasions, wi
     const egal = (a: string) => a.trim().toLocaleLowerCase('fr') === nom.toLocaleLowerCase('fr')
     const cle = OCCASIONS_PROPOSEES.find((o) => egal(o.label))?.key ?? [...autresOccasions, ...creees].find((o) => egal(labelOccasion(o))) ?? occasionPersonnalisee(nom)
     if (cle.startsWith('autre:') && ![...autresOccasions, ...creees].includes(cle)) setCreees((l) => [...l, cle])
+    destinationTouchee.current = true
     setDestination(cle)
     setCreation(false)
     setOuvert('')
@@ -814,7 +943,7 @@ function EnvieSheet({ initial, brouillon, ownerId, occasion, autresOccasions, wi
       )}
       {ouvert === 'liste' && (
         <div className="anim-fondu">
-          <ChoixOccasion valeur={destination} choisir={(cle) => { setDestination(cle); setCreation(false); setOuvert('') }} autres={[...autresOccasions, ...creees]} disabled={busy}
+          <ChoixOccasion valeur={destination} choisir={(cle) => { destinationTouchee.current = true; setDestination(cle); setCreation(false); setOuvert('') }} autres={[...autresOccasions, ...creees]} disabled={busy} masquees={masquees}
             compte={(cle) => wishes.filter((w) => w.owner_id === pour && w.occasion === cle && !w.received).length}
             nouvelle={{ active: creation, ouvrir: () => setCreation(true) }} />
           {creation && <div className="anim-fondu mt-2 flex min-h-12 items-center gap-2 rounded-2xl bg-carte pl-3 pr-1.5 shadow-carte ring-2 ring-inset ring-teinte">

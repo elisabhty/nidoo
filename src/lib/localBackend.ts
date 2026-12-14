@@ -944,6 +944,15 @@ export function createLocalBackend(): Backend {
       f.envies!.reservations = f.envies!.reservations.filter(r => r.wish_id !== id)
       save()
     },
+    async ecrireListeEnvie(fid, ownerId, cle, etat) {
+      const f = fam(fid)
+      const owner = f.members.find(m => m.id === ownerId)
+      if (!owner || (owner.id !== myId(f) && !!owner.user_id)) throw new Error('Non autorisé')
+      f.envies ??= { wishes: [], reservations: [] }
+      const autres = (f.envies.listes ?? []).filter(l => l.owner_id !== ownerId || l.cle !== cle)
+      f.envies.listes = etat ? [...autres, { owner_id: ownerId, cle, masquee: etat.masquee }] : autres
+      save()
+    },
     async reserverEnvie(fid, id, memberId, reserve) {
       const f = fam(fid), w = f.envies?.wishes.find(w => w.id === id)
       if (!w || w.owner_id === myId(f) || memberId !== myId(f) || w.received) throw new Error('Non autorisé')

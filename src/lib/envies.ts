@@ -27,7 +27,10 @@ export type EnvieLue = { genre: GenreLieu | 'cadeau' | 'rien'; titre: string; ad
   liste?: { genre: GenreLieu; titre: string; adresse: string }[] }
 export type NouvelleEnvie = Pick<Envie, 'owner_id' | 'occasion' | 'title' | 'price' | 'link' | 'photo' | 'favorite'>
 export type ReservationEnvie = { wish_id: string; family_id: string; member_id: string }
-export type Envies = { wishes: Envie[]; reservations: ReservationEnvie[] }
+/** Une liste de cadeaux d'une personne, gardée pour elle-même (table gift_lists) : créée et encore vide, ou Noël et
+ *  Anniversaire masquées (Elisa, 15 déc. : « on ne peut modifier qu'une liste »). */
+export type ListeEnvie = { owner_id: string; cle: string; masquee: boolean }
+export type Envies = { wishes: Envie[]; reservations: ReservationEnvie[]; listes?: ListeEnvie[] }
 export const OCCASIONS = [
   { key: 'noel', label: 'Noël', art: 'avent-sapin-mini', color: '#E8F1E7', ink: '#325D49' },
   { key: 'anniversaire', label: 'Anniversaire', art: 'picto-gateau', color: '#F0E6FA', ink: '#65449A' },
@@ -48,6 +51,17 @@ export const OCCASIONS_PROPOSEES = OCCASIONS.filter((o) => o.key !== 'quotidien'
 /** Les listes en plus de Noël et Anniversaire : celles qu'on a créées, et « Toute l'année » s'il y reste des envies. */
 export const autresListes = (wishes: Pick<Envie, 'occasion'>[]): string[] =>
   [...new Set(wishes.map((w) => w.occasion).filter((o) => !OCCASIONS_PROPOSEES.some((p) => p.key === o)))]
+/** Les listes d'une personne en plus de Noël et Anniversaire : celles qu'elle a créées (même vides), et celles où elle a
+ *  des envies (dont « Toute l'année »). */
+export const listesDe = (data: Pick<Envies, 'wishes' | 'listes'> | null, ownerId: string): string[] => autresListes([
+  ...(data?.listes ?? []).filter((l) => l.owner_id === ownerId && !l.masquee).map((l) => ({ occasion: l.cle })),
+  ...(data?.wishes ?? []).filter((w) => w.owner_id === ownerId),
+])
+/** Noël et Anniversaire qu'une personne a masquées : elles ne sont plus proposées, leurs envies restent. */
+export const listesMasquees = (data: Pick<Envies, 'listes'> | null, ownerId: string): string[] =>
+  (data?.listes ?? []).filter((l) => l.owner_id === ownerId && l.masquee).map((l) => l.cle)
+/** Noël et Anniversaire : elles reviennent chaque année ; on les masque ou on les vide, sans les renommer. */
+export const listeFixe = (cle: string) => cle === 'noel' || cle === 'anniversaire'
 /** Les images qu'on peut donner à une liste qu'on a créée (Elisa, 14 déc. : « pouvoir changer l'icône de la liste »).
  *  La lettre est gardée au bout de la clé de la liste (« autre:Crémaillère|c ») : la base la contrôle déjà, aucune
  *  table de plus ; sans lettre, l'image du cadeau, comme avant. */
@@ -85,8 +99,14 @@ export function prochainNoel(now = new Date()): Date {
 /** La liste ouverte d'office : Noël dans les 45 jours qui le précèdent, sinon l'anniversaire. */
 export const occasionDuMoment = (now = new Date()): string =>
   prochainNoel(now).getTime() - now.getTime() < 45 * 86400000 ? 'noel' : 'anniversaire'
+/** La liste à montrer quand celle qu'on regardait est masquée ou supprimée : celle du moment si elle se voit, sinon
+ *  l'autre grande, sinon la première qu'on a créée, sinon « Toute l'année ». */
+export function listeVisible(masquees: string[], autres: string[], now = new Date()): string {
+  const moment = occasionDuMoment(now)
+  return [moment, moment === 'noel' ? 'anniversaire' : 'noel'].find((o) => !masquees.includes(o)) ?? autres.find((o) => !masquees.includes(o)) ?? 'quotidien'
+}
 export function enviesVisibles(data: Envies, me: string): Envies {
-  return { wishes: data.wishes, reservations: data.reservations.filter(r => data.wishes.some(w => w.id === r.wish_id && w.owner_id !== me)) }
+  return { wishes: data.wishes, reservations: data.reservations.filter(r => data.wishes.some(w => w.id === r.wish_id && w.owner_id !== me)), listes: data.listes ?? [] }
 }
 
 /** Identité d'un lien, sans les paramètres publicitaires usuels. */
