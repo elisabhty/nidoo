@@ -7,7 +7,9 @@
 	<key>NSCameraUsageDescription</key>
 	<string>NIDOO utilise l'appareil photo pour les photos et vidéos que tu choisis de partager avec tes proches.</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>NIDOO utilise le micro pour enregistrer les vocaux du fil et tes souvenirs vocaux dans les dossiers.</string>
+	<string>NIDOO utilise le micro pour enregistrer les vocaux du fil et tes souvenirs vocaux dans les dossiers, et pour écrire ce que tu dictes.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>NIDOO écrit ce que tu dictes (une tâche, ta liste de courses, le nom d'un événement) avec la reconnaissance vocale d'Apple.</string>
 	<key>NSCalendarsWriteOnlyAccessUsageDescription</key>
 	<string>Nidoo ajoute à ton calendrier les événements de la famille que tu choisis.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>

@@ -24,7 +24,7 @@ import { AjoutCoursSheet, CartesCoursAVenir, enfantsDe, useLienScolaire, VueCour
 import { BilletDirect, useBilletsMaison } from '../components/billets'
 import { Art, AuDessus, Avatar, Btn, choisir, montrerDans, Nombre, Rond, Screen, Segments, Sheet, Volet } from '../components/ui'
 import { CarteOrganiser } from '../components/CarteOrganiser'
-import { Dictee, entendu, type Reconnaissance } from '../lib/dictee'
+import { Dictee, dicteeDansLAppli, entendu, type Reconnaissance } from '../lib/dictee'
 import { choc, select, success, tap, warn } from '../lib/haptic'
 import { bravo, confettis } from '../lib/fete'
 import { useHome } from '../lib/store'
@@ -1249,8 +1249,20 @@ function Liste({ kind, actif, repas = false, onVoirCourses, onVoirRepas, raccour
       r.interimResults = true
       r.continuous = false
       let dit = ''
+      // dans l'appli iPhone : si l'écoute n'a pas démarré au bout de 15 s (le temps de répondre aux autorisations
+      // d'iOS), on revient au micro du clavier plutôt que de laisser « Dis-moi… » sans personne qui écoute
+      let partie = false
+      r.onstart = () => { partie = true }
+      if (dicteeDansLAppli()) timers.planifier(() => {
+        if (partie || ecoute.current !== r) return
+        ecoute.current = null
+        try { r.stop() } catch { /* déjà arrêtée */ }
+        setDicte('clavier')
+        champ.current?.focus({ preventScroll: true })
+      }, 15000)
       r.onresult = (e) => {
         if (ecoute.current !== r) return
+        partie = true
         dit = entendu(e)
         // dans le champ, sans le point final de la dictée
         setTitle(dit.replace(/\.$/, ''))

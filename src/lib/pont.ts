@@ -28,6 +28,8 @@ export type Pont = {
   /** « Choisir dans la photothèque », directement (sans le petit menu d'iOS) : la photothèque d'Apple, par-dessus
    *  l'appli, sans autorisation à demander ; chaque photo choisie est rendue en JPEG dans un fichier temporaire. */
   choisirPhotos(o: { max: number }): Promise<{ annule: boolean; fichiers: { chemin: string; nom: string; type: string }[] }>
+  /** La coque déclare la reconnaissance vocale : le micro de l'appli peut écouter lui-même (src/lib/dictee.ts). */
+  ecouteDirecte(): Promise<{ ok: boolean }>
   /** Le widget « Urgences » : le prénom de mon contact principal (null : pas encore de contact). */
   urgences(o: { principal: string | null }): Promise<void>
   addListener(nom: 'ouvrir', f: (e: { chemin: string }) => void): Promise<PluginListenerHandle>
