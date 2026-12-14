@@ -140,7 +140,14 @@
 .emmenagement h1 { font-size:clamp(29px,9.7cqw,40px); line-height:1.1 }
 .emmenagement em { font-style:normal; color:#7832ce; font-size:1.18em; text-wrap:balance }
 .emmenagement p { margin:10px auto 26px; color:#573768 }
-.emmenagement progress { height:8px; width:52%; margin:22px 0; accent-color:#7832ce }
+/* les trois étapes de la préparation : à venir (pâle), en cours (un anneau qui tourne), faite (cochée) */
+.emmenagement-etapes { list-style:none; width:max-content; max-width:100%; margin:16px auto 22px; padding:0; display:grid; gap:10px; text-align:left }
+.emmenagement-etapes li { display:flex; align-items:center; gap:11px; font-size:16.5px; font-weight:700; color:#573768; opacity:.36; transition:opacity .3s }
+.emmenagement-etapes li:not([data-etat=a-venir]) { opacity:1 }
+.emmenagement-etapes i { flex:none; display:grid; place-items:center; width:24px; height:24px; border-radius:50%; border:2.5px solid #dccdf2; color:white }
+.emmenagement-etapes [data-etat=en-cours] i { border-top-color:#7832ce }
+.emmenagement-etapes [data-etat=fait] i { background:#7832ce; border-color:#7832ce }
+.emmenagement-etapes svg { width:14px; height:14px }
 
 @container entree (height < 730px) {
   .entree-outils { padding:calc(var(--haut) + 8px) 16px 0 }
@@ -175,6 +182,8 @@
   .entree-actions, .decouverte-scene h1, .decouverte-scene p, .decouverte-choix strong { animation:entree-leve .4s ease-out both }
   .vallee-ciel { transition:filter .55s }
   .emmenagement .vallee-ciel::after { animation:entree-leve 1.4s ease-out both }
+  .emmenagement-etapes [data-etat=en-cours] i { animation:emmenagement-tourne .75s linear infinite }
+  .emmenagement-etapes [data-etat=fait] i { animation:emmenagement-coche .34s cubic-bezier(.2,.9,.3,1.5) both }
   .vallee-foyer { animation:entree-pose .56s cubic-bezier(.16,.88,.34,1.14) both }
   .vallee-foyer[data-sens="1"] { --decalage:34% }
   .vallee-foyer[data-sens="-1"] { --decalage:-34% }
@@ -198,3 +207,5 @@
   24% { opacity:.9 }
   100% { opacity:0; transform:translate(100%,-300%) scale(1.7) }
 }
+@keyframes emmenagement-tourne { to { rotate:360deg } }
+@keyframes emmenagement-coche { from { scale:.6 } }

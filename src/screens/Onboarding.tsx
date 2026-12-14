@@ -3,7 +3,7 @@ import { useChampAccueil } from '../lib/useChampAccueil'
 import { ageProfil, groupeAge } from '../lib/ageProfil'
 import { AnniversaireJardin, GenreJardin, MochiDit, ProfilJardin, profilInitial } from './ProfilJardin'
 import { Jardin, PremiersPas } from './IntroFamille'
-import { IntroFamille, IntroVideo, MaisonPrete } from './Bienvenue'
+import { DUREE_PREPARATION, IntroFamille, IntroVideo, MaisonPrete } from './Bienvenue'
 import './onboardingPremium.css'
 import { Capacitor } from '@capacitor/core'
 import { Camera, Check, ChevronDown, Pencil, Volume2, VolumeX, ChevronLeft, ChevronRight, Copy, Heart, House as HouseIcon, KeyRound, LockKeyhole, Mail, MapPin, Share, Sparkles, X } from 'lucide-react'
@@ -824,6 +824,7 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
     setSubmitError('')
     // La scène est affichée pendant l'écriture. Les habitants n'arrivent qu'après confirmation.
     if (!onCancel) setStep('construction')
+    const debut = Date.now()
     try {
       if (onCancel && naissanceProfil()) retenirNaissance(naissanceProfil())
       const id = await api.createFamily({ name: family.trim(), houseType, displayName: name.trim(), avatar, color, compagnon: { species: compagnon, name: nomCompagnon } })
@@ -834,6 +835,8 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
       if (!reveler) { success(); jouer('maison-prete', 0.75) }
       setCreated({ id, code: cercle?.family.invite_code ?? '', membre: cercle?.me.id ?? '' })
       setRetour(false)
+      // la maison est créée en un instant : l'écran de préparation reste le temps de ses trois étapes (Elisa, 14 déc.)
+      if (reveler) await new Promise((r) => window.setTimeout(r, Math.max(0, DUREE_PREPARATION - (Date.now() - debut))))
       setStep(reveler ? 'revele' : 'invite')
     } catch {
       setSubmitError(T.create.create_error)

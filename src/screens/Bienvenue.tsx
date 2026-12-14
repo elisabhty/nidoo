@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
-import { ArrowRight, ChevronLeft, ChevronRight, KeyRound, Pause, Play, Volume2, VolumeX } from 'lucide-react'
+import { ArrowRight, Check, ChevronLeft, ChevronRight, KeyRound, Pause, Play, Volume2, VolumeX } from 'lucide-react'
 import { Character } from '../components/Character'
 import { PetFigure, useGestes } from '../components/pet'
 import { HOUSES } from '../lib/data'
@@ -303,6 +303,34 @@ export function IntroFamille({ type, choisir, retour, creer, rejoindre, son, bas
 
 type Emmenagement = { nom: string; type: HouseType; avatar: string; espece: string; compagnon: string; entrer?: () => void }
 
+// Elisa, 14 déc. : « avant cette page il n'y a pas de chargement, on passe d'une page à une autre à une vitesse
+// folle ». La maison se crée en un instant sur le serveur ; l'écran « On prépare ta maison » reste donc le temps de
+// trois petites étapes qui se cochent l'une après l'autre (les volets, les lumières, le compagnon qui s'installe),
+// puis les habitants arrivent. Onboarding attend DUREE_PREPARATION avant de révéler la maison.
+const ETAPE_MS = 1150
+export const DUREE_PREPARATION = 3 * ETAPE_MS + 450
+
+function Preparation({ compagnon }: { compagnon: string }) {
+  const etapes = ['On ouvre les volets', 'On allume les lumières', `${compagnon} s’installe`]
+  const [faites, cocher] = useState(0)
+  useEffect(() => {
+    if (faites >= etapes.length) return
+    const t = window.setTimeout(() => { select(); cocher(n => n + 1) }, ETAPE_MS)
+    return () => window.clearTimeout(t)
+  }, [faites, etapes.length])
+  return <>
+    <h1>On prépare<br/>ta maison…</h1>
+    <span className="sr-only" role="status">{etapes[Math.min(faites, etapes.length - 1)]}</span>
+    <ol className="emmenagement-etapes" aria-hidden="true">
+      {etapes.map((e, i) => (
+        <li key={e} data-etat={i < faites ? 'fait' : i === faites ? 'en-cours' : 'a-venir'}>
+          <i>{i < faites && <Check strokeWidth={3.4}/>}</i>{e}
+        </li>
+      ))}
+    </ol>
+  </>
+}
+
 export function MaisonPrete({ nom, type, avatar, espece, compagnon, entrer }: Emmenagement) {
   const pret = !!entrer
   const { corps, joie } = useGestes(pret)
@@ -331,11 +359,7 @@ export function MaisonPrete({ nom, type, avatar, espece, compagnon, entrer }: Em
           <h1>Bienvenue chez<br/><em>{nom}</em></h1>
           <p>Toi et {compagnon} êtes chez vous.</p>
           <button type="button" className="entree-suite" onClick={() => { tap(); entrer() }}>Entrer dans ma maison <ArrowRight/></button>
-        </> : <>
-          <h1>On prépare<br/>ta maison…</h1>
-          <p>{compagnon} s’installe.</p>
-          <progress aria-label="Création en cours"/>
-        </>}
+        </> : <Preparation compagnon={compagnon}/>}
       </section>
     </div>
   </main>
