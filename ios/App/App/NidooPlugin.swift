@@ -30,6 +30,7 @@ public class NidooPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "activites", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "choisirContact", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "choisirPhotos", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "ecouteDirecte", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "urgences", returnType: CAPPluginReturnPromise),
     ]
 
@@ -67,6 +68,13 @@ public class NidooPlugin: CAPPlugin, CAPBridgedPlugin {
     }
 
     /// La clé widget de ce téléphone, et où joindre le serveur.
+    /// La dictée dans l'appli (Elisa, 14 déc. : « Dis-moi la tâche ») : cette version déclare la reconnaissance vocale
+    /// (NSSpeechRecognitionUsageDescription dans Info.plist), le micro de l'appli peut donc écouter lui-même. La page
+    /// regarde seulement si cette méthode existe ; elle ne fait rien d'autre que le confirmer.
+    @objc func ecouteDirecte(_ call: CAPPluginCall) {
+        call.resolve(["ok": Bundle.main.object(forInfoDictionaryKey: "NSSpeechRecognitionUsageDescription") != nil])
+    }
+
     @objc func configurer(_ call: CAPPluginCall) {
         let d = Partage.reglages
         let cle = call.getString("cle") ?? ""

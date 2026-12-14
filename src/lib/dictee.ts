@@ -1,9 +1,10 @@
-// La dictée : sur le site, la reconnaissance vocale du navigateur ; dans l'appli, c'est le micro du clavier d'iOS qui
-// dicte (la reconnaissance du navigateur demanderait une autorisation que la version installée n'a pas encore :
-// NSSpeechRecognitionUsageDescription, au prochain TestFlight).
+// La dictée : sur le site, la reconnaissance vocale du navigateur. Dans l'appli iPhone, la même, quand la coque la
+// déclare (NSSpeechRecognitionUsageDescription dans Info.plist : sans elle, iOS refuse d'écouter) ; elle le dit par sa
+// méthode `ecouteDirecte`. Une appli plus ancienne ne l'a pas : c'est alors le micro du clavier d'iOS qui dicte.
 import { Capacitor } from '@capacitor/core'
 import { useEffect, useRef, useState } from 'react'
 import { texteDicte } from './ponctuation'
+import { pontSait } from './pont'
 
 export type Reconnaissance = {
   lang: string
@@ -13,15 +14,19 @@ export type Reconnaissance = {
   stop: () => void
   onresult: ((e: { resultIndex?: number; results: ArrayLike<ArrayLike<{ transcript: string }> & { isFinal: boolean }> }) => void) | null
   onend: (() => void) | null
+  onstart?: (() => void) | null
   onerror: ((e: { error: string }) => void) | null
 }
 
 /** La reconnaissance vocale du navigateur, si on peut s'en servir ici ; sinon null (le micro du clavier). */
 export function Dictee(): (new () => Reconnaissance) | null {
-  if (Capacitor.isNativePlatform()) return null
+  if (Capacitor.isNativePlatform() && !pontSait('ecouteDirecte')) return null
   const w = window as unknown as { SpeechRecognition?: new () => Reconnaissance; webkitSpeechRecognition?: new () => Reconnaissance }
   return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null
 }
+
+/** L'écoute se fait-elle dans l'appli iPhone (et non sur le site) ? Là, on surveille qu'elle démarre vraiment. */
+export const dicteeDansLAppli = () => Capacitor.isNativePlatform()
 
 /** Le texte entendu jusqu'ici (les morceaux sûrs et celui en cours), ponctué : la ponctuation dite (« virgule »,
  *  « point »…), une majuscule et un point à chaque pause (src/lib/ponctuation.ts). */
@@ -45,7 +50,16 @@ export function useDictee(onTexte: (t: string) => void, champ?: () => HTMLInputE
       x.continuous = false
       x.interimResults = true
       // un nom, sans le point final de la dictée
-      x.onresult = (e) => onTexte(entendu(e).replace(/\.$/, ''))
+      // dans l'appli : pas démarrée au bout de 15 s, on montre le micro du clavier (voir Organize, `dicter`)
+      let partie = false
+      x.onstart = () => { partie = true }
+      if (dicteeDansLAppli()) window.setTimeout(() => {
+        if (partie || r.current !== x) return
+        r.current = null
+        try { x.stop() } catch { /* déjà arrêtée */ }
+        setEtat('clavier')
+      }, 15000)
+      x.onresult = (e) => (partie = true, onTexte(entendu(e).replace(/\.$/, '')))
       x.onerror = (e) => {
         if (e.error !== 'aborted' && e.error !== 'no-speech') setEtat('clavier')
       }
