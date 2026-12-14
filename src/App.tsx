@@ -55,6 +55,25 @@ const TABS: { key: Tab; label: string; icon: typeof HouseIcon }[] = [
 /** Les anciens chemins (un widget, un lien) : « moments » et « souvenirs » mènent au fil. */
 const ANCIENS: Record<string, Tab> = { moments: 'fil', souvenirs: 'fil' }
 
+/** Pas encore de maison sur ce téléphone (et pas de code d'invitation dans le lien) : l'accueil commencera par le film.
+ *  La même règle que l'écran d'avant le chargement, dans index.html. */
+function premiereOuverture() {
+  try {
+    return !localStorage.getItem('nidoo.maison') && !new URLSearchParams(location.search).get('code')
+  } catch {
+    return true
+  }
+}
+
+/** Le temps du chargement, sans l'icône en grand (Elisa, 14 déc. : « pas cette page pour le début de l'onboarding ») :
+ *  la première fois, l'image d'ouverture du film, celle sur laquelle l'accueil arrive ; ensuite, le fond de la maison. */
+function Demarrage() {
+  const [film] = useState(premiereOuverture)
+  return film
+    ? <main className="entree cinema" aria-hidden="true"><div className="cinema-voile" /></main>
+    : <div className="h-full bg-fond" aria-hidden="true" />
+}
+
 function Splash({ children }: { children?: React.ReactNode }) {
   return (
     <div className="flex h-full flex-col items-center justify-center bg-fond px-8 text-center">
@@ -337,7 +356,7 @@ export default function App() {
   return (
     <div className="app-clavier flex items-center justify-center" style={{ height: 'var(--app-height, 100%)', transform: decale ? 'translateY(var(--app-top, 0px))' : undefined }} data-keyboard={keyboard || undefined}>
       <div className={`app-frame relative h-full w-full overflow-hidden bg-fond sm:h-[min(880px,96vh)] sm:max-w-[410px] sm:rounded-[48px] sm:shadow-[0_40px_100px_-30px_rgba(29,26,43,0.45)] ${status === 'ready' && state ? 'nidoo-interieur' : ''}`} style={{maxHeight:'100%'}}>
-        {status === 'loading' && <Splash />}
+        {status === 'loading' && <Demarrage />}
         {status === 'error' && (
           <Splash>
             <p className="mt-6 font-rond text-titre2">Connexion impossible</p>

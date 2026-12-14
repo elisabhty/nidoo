@@ -39,10 +39,21 @@ function Slogan({ fixe }: { fixe: boolean }) {
 }
 
 // Le son du film est indépendant des petits sons du parcours.
-export function IntroVideo({ commencer, rejoindre }: Accueil & { commencer: () => void }) {
+// Elisa, 14 déc. : le son est mis d'office (l'appli iPhone lit le film avec le son sans attendre un toucher ;
+// Safari peut le refuser, le film part alors muet) et le film attend 2 s avant de démarrer : l'image d'ouverture
+// reste posée, le slogan s'écrit, puis le film part. « Revoir le film » le relance sans attendre.
+export function IntroVideo({ commencer, rejoindre, attendre = 2000 }: Accueil & { commencer: () => void; attendre?: number }) {
   const film = useRef<HTMLVideoElement>(null)
   const [lecture, lire] = useState(false)
-  const [son, entendre] = useState(false)
+  const [son, entendre] = useState(true)
+  const enAttente = useRef(attendre > 0)
+  const [attente, patienter] = useState(attendre > 0)
+  const depart = useRef(0)
+  const sansAttendre = () => {
+    window.clearTimeout(depart.current)
+    enAttente.current = false
+    patienter(false)
+  }
   const [indisponible, signaler] = useState(false)
   const [calme, reduire] = useState(mouvementReduit)
   const [image, afficherImage] = useState(false)
@@ -54,7 +65,7 @@ export function IntroVideo({ commencer, rejoindre }: Accueil & { commencer: () =
   // tant qu'aucune image ne joue. Un toucher sur l'image relance le film.
   const lancer = () => {
     const v = film.current
-    if (!v || document.hidden || !souhaite.current) return
+    if (!v || document.hidden || !souhaite.current || enAttente.current) return
     void v.play().catch(() => {
       if (film.current !== v || !souhaite.current || document.hidden || !v.paused) return
       if (!v.muted) {
@@ -76,11 +87,13 @@ export function IntroVideo({ commencer, rejoindre }: Accueil & { commencer: () =
     const retour = (e: PageTransitionEvent) => {
       if (e.persisted && souhaite.current) { v.currentTime = 0; lancer() }
     }
-    lancer()
+    if (enAttente.current) depart.current = window.setTimeout(() => { sansAttendre(); lancer() }, attendre)
+    else lancer()
     media.addEventListener('change', preference)
     document.addEventListener('visibilitychange', visibilite)
     window.addEventListener('pageshow', retour)
     return () => {
+      window.clearTimeout(depart.current)
       v.pause()
       media.removeEventListener('change', preference)
       document.removeEventListener('visibilitychange', visibilite)
@@ -88,10 +101,14 @@ export function IntroVideo({ commencer, rejoindre }: Accueil & { commencer: () =
     }
   }, [])
 
+  // pendant les 2 s d'attente, le film est « en route » : le bouton montre Pause, et le toucher annule le départ
+  const enRoute = lecture || (attente && souhaite.current)
   const lecturePause = () => {
     const v = film.current!
     tap()
-    souhaite.current = v.paused
+    const partait = !v.paused || (enAttente.current && souhaite.current)
+    sansAttendre()
+    souhaite.current = !partait
     if (souhaite.current) lancer()
     else v.pause()
   }
@@ -113,7 +130,7 @@ export function IntroVideo({ commencer, rejoindre }: Accueil & { commencer: () =
   }
 
   return <main className="entree cinema" data-phase={phase} onClick={e => {
-    if (!indisponible && film.current?.paused && !(e.target as Element).closest('button')) lecturePause()
+    if (!indisponible && film.current?.paused && !enRoute && !(e.target as Element).closest('button')) lecturePause()
   }}>
     <video ref={film} className="cinema-film" src="./video/nidoo-intro.mp4" poster="./video/nidoo-intro.jpg"
       style={{ opacity: image && !indisponible ? 1 : 0 }} disablePictureInPicture disableRemotePlayback controls={false}
@@ -129,8 +146,8 @@ export function IntroVideo({ commencer, rejoindre }: Accueil & { commencer: () =
     <div className="cinema-voile" aria-hidden="true"/>
     <div className="entree-page">
       <header className="entree-outils">
-        {!indisponible && <button type="button" onClick={lecturePause} aria-label={lecture ? 'Mettre le film en pause' : 'Lire le film'}>
-          {lecture ? <Pause fill="currentColor"/> : <Play fill="currentColor"/>}
+        {!indisponible && <button type="button" onClick={lecturePause} aria-label={enRoute ? 'Mettre le film en pause' : 'Lire le film'}>
+          {enRoute ? <Pause fill="currentColor"/> : <Play fill="currentColor"/>}
         </button>}
         <img className={phase === 'debut' ? 'cinema-logo' : 'cinema-logo compact'} src="./art/accueil/nidoo.svg" alt="Nidoo"/>
         {!indisponible && <button type="button" onClick={basculerSon} aria-pressed={son} aria-label={son ? 'Couper le son du film' : 'Activer le son du film'}>

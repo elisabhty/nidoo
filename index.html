@@ -10,19 +10,27 @@
     <link rel="icon" type="image/png" href="./icon-512.png" />
     <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
     <link rel="manifest" href="./manifest.webmanifest" />
-    <link rel="preload" as="image" href="./panda.webp" />
     <title>NIDOO</title>
-    <!-- Avant même que l'appli soit chargée : le fond de la maison et le panda, jamais une page blanche.
-         L'appli prend ensuite sa place (même écran d'attente), sans à-coup. -->
+    <!-- Avant même que l'appli soit chargée : jamais une page blanche, et pas l'icône en grand (Elisa, 14 déc.).
+         Le fond de la maison ; la première fois (pas encore de maison sur ce téléphone), l'image d'ouverture du film,
+         celle sur laquelle l'accueil arrive. L'appli prend ensuite sa place (même écran), sans à-coup. -->
     <style>
       html, body { margin: 0; height: 100%; background: #f8f7fc; }
-      #demarrage { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: #f8f7fc; }
-      #demarrage img { width: 120px; height: 120px; border-radius: 28px; box-shadow: 0 24px 50px -18px rgba(102, 70, 204, 0.55); }
-      @media (min-width: 640px) { html, body, #demarrage { background: #e9e4f2; } }
+      #demarrage { position: fixed; inset: 0; background: #f8f7fc; }
+      #demarrage.film { background: #21192c url('/video/nidoo-intro.jpg') center / cover no-repeat; animation: demarrage-film 0.35s ease-out both; }
+      #demarrage.film::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, #10091f55, transparent 25%, transparent 42%, #10091f80 65%, #0e071bef 100%); }
+      @keyframes demarrage-film { from { opacity: 0; } }
+      @media (prefers-reduced-motion: reduce) { #demarrage.film { animation: none; } }
+      @media (min-width: 640px) { html, body, #demarrage, #demarrage.film { background: #e9e4f2; animation: none; } #demarrage.film::after { content: none; } }
     </style>
   </head>
   <body>
-    <div id="root"><div id="demarrage"><img src="./panda.webp" alt="" width="120" height="120" /></div></div>
+    <div id="root"><div id="demarrage"></div></div>
+    <script>
+      try {
+        if (!localStorage.getItem('nidoo.maison') && !new URLSearchParams(location.search).get('code')) document.getElementById('demarrage').className = 'film'
+      } catch (e) {}
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

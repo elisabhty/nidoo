@@ -589,6 +589,8 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
   const [correction, setCorrection] = useState<{ annuler: () => void } | null>(null)
   // Les invitations par lien et l'ajout d'une maison arrivent directement au bon endroit.
   const [filmVu, setFilmVu] = useState(!!onCancel || !!urlCode)
+  /** « Revoir le film » depuis le choix du décor : il repart tout de suite, sans les 2 s d'attente du premier passage. */
+  const [filmRevu, setFilmRevu] = useState(false)
   const [son, setSon] = useState(sonsActives)
   useEffect(() => precharger('choix', 'maison-prete', 'bienvenue'), [])
   const basculerSon = () => {
@@ -884,9 +886,9 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
 
   if (step === 'bonjour') {
     const rejoindre = () => { setPath('rejoindre'); aller('code') }
-    if (!filmVu) return <IntroVideo commencer={() => setFilmVu(true)} rejoindre={rejoindre} />
+    if (!filmVu) return <IntroVideo commencer={() => setFilmVu(true)} rejoindre={rejoindre} attendre={filmRevu ? 0 : 2000} />
     return <IntroFamille type={houseType} choisir={setHouseType} son={son} basculerSon={basculerSon}
-      retour={() => { tap(); setFilmVu(false) }}
+      retour={() => { tap(); setFilmRevu(true); setFilmVu(false) }}
       creer={() => { tap(); setPath('creer'); aller('moments') }}
       rejoindre={() => { tap(); rejoindre() }}
     />
