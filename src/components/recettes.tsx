@@ -9,13 +9,12 @@ import { ajouteeDe, useRecettesAjoutees } from '../lib/recettesAjoutees'
 import { nomDuSite } from '../lib/lienImport'
 import { cle } from '../lib/courses'
 import { ImporterRecetteSheet } from './importerRecette'
-import { BarreLien } from './lienAgenda'
 import { COLLECTIONS, recettesDeCollection, titreCollection, type CleCollection } from '../lib/collections'
 import { AGES_BEBE, convient, desAge, grossesseDe, OBJECTIFS, PAS_POUR_BEBE, pastillesFiche, pourAge, REGIMES, type Objectif, type Regime } from '../lib/regimes'
 import { pastillesRepliees } from '../lib/pastilles'
 import { useHome } from '../lib/store'
 import { BUDGETS, DIFFICULTES, difficulteDe, euros, minutesDe, reperesSurs, TEMPS, type Budget, type Difficulte, type Temps } from '../lib/reperesRecettes'
-import { Avatar, Btn, Confettis, Page, Segments, Sheet, Switch, Volet } from './ui'
+import { Avatar, Btn, Confettis, Page, Segments, Sheet, Volet } from './ui'
 import { aDesContraintes, avertissement, conflitsDe, contraintes, convientALaMaison, useCuisine } from '../lib/cuisine'
 import { PandaAnime } from './clipPanda'
 import { MenusSemaine, PlanifierSheet } from './menus'
@@ -2692,6 +2691,18 @@ export function RecettesPage({ onClose, onChoisir, occasion: occasionDepart, ret
   const services = cat === 'occasion' && !q.trim() ? [...new Set(menuVu.map(service))].map((titre) => ({ titre, recettes: menuVu.filter((r) => service(r) === titre) })) : null
   const mondeVu = filtre ? monde.map((g) => ({ ...g, recettes: g.recettes.filter(ok) })).filter((g) => g.recettes.length) : monde
   const nVu = cat === 'monde' && !q.trim() ? mondeVu.reduce((n, g) => n + g.recettes.length, 0) : cat === 'occasion' && !q.trim() ? menuVu.length : liste.length
+  // « adaptées à la maison », allumé ou éteint : ce que ça fait s'écrit un instant dans le champ de recherche
+  const [ditMaison, setDitMaison] = useState<string | null>(null)
+  const finDit = useRef(0)
+  useEffect(() => () => window.clearTimeout(finDit.current), [])
+  const basculerMaison = (v: boolean) => {
+    select()
+    setPourNous(v)
+    vuePage.pourNous = v
+    setDitMaison(v ? 'Adaptées à la maison' : 'Toutes les recettes')
+    window.clearTimeout(finDit.current)
+    finDit.current = window.setTimeout(() => setDitMaison(null), 2200)
+  }
   const basculer = <T,>(x: T, liste: T[], set: (v: T[]) => void) => {
     select()
     set(liste.includes(x) ? liste.filter((y) => y !== x) : [...liste, x])
@@ -2700,7 +2711,16 @@ export function RecettesPage({ onClose, onChoisir, occasion: occasionDepart, ret
     `presse choix-pop flex min-h-[34px] shrink-0 items-center gap-1 rounded-full px-3 text-note font-semibold transition-[background-color,box-shadow,color] duration-200 ${on ? 'bg-carte text-teinte-fonce shadow-[inset_0_0_0_1.5px_#6840CC]' : 'bg-carte text-encre shadow-[inset_0_0_0_1px_rgba(60,56,82,0.12)]'}`
 
   return (
-    <Page title={titre} back={retour} onClose={onClose}>
+    <Page
+      title={titre}
+      back={retour}
+      onClose={onClose}
+      trailing={page === 'recettes' ? (
+        <button type="button" onClick={() => (tap(), setAjout(true))} aria-label="Ajouter une recette : un lien TikTok, Instagram ou d’un site" className="presse flex h-10 w-10 items-center justify-center rounded-full bg-teinte-doux text-teinte-fonce">
+          <Plus size={21} strokeWidth={2.7} aria-hidden="true" />
+        </button>
+      ) : undefined}
+    >
       <div className="px-5">
       <div ref={haut} />
       {!choix && (
@@ -2709,47 +2729,52 @@ export function RecettesPage({ onClose, onChoisir, occasion: occasionDepart, ret
         </div>
       )}
       {page === 'semaine' ? <MenusSemaine ouvrirRecette={onChoisir} onCourses={onCourses} /> : <>
-      {/* une ligne : la recherche, les recettes sauvegardées, les filtres (la revue du 6 déc.) ; une seule croix,
-          celle de la page : on vide la recherche d'un mot, « Effacer » */}
+      {/* le haut de la page, allégé (Elisa, 14 déc. : « c'est très chargé, qu'est-ce qu'on peut fusionner, qu'est-ce
+          qu'on peut juste mettre en icône ») : une ligne (la recherche, « adaptées à la maison » en icône, les filtres),
+          puis les genres avec le marque-page devant. Ajouter une recette : le « + » en haut à droite de la page (il
+          remplace la barre « Colle une recette… » et la carte « Ajoutez vos recettes », qui disaient la même chose). */}
       <div className="flex items-center gap-2">
         <div className="flex h-11 min-w-0 flex-1 items-center gap-2 rounded-[14px] bg-carte pl-3.5 pr-1 shadow-carte">
           <Search size={17} className="shrink-0 text-brume" aria-hidden="true" />
-          <input ref={recherche} type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Une recette, un ingrédient…" aria-label="Rechercher une recette" enterKeyHint="search" autoCorrect="off" spellCheck={false} className="h-full min-w-0 flex-1 bg-transparent text-[16px] outline-hidden placeholder:text-brume" />
+          <input ref={recherche} type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={ditMaison ?? 'Une recette, un ingrédient…'} aria-label="Rechercher une recette" enterKeyHint="search" autoCorrect="off" spellCheck={false} className={`h-full min-w-0 flex-1 text-ellipsis bg-transparent text-[16px] outline-hidden ${ditMaison ? 'placeholder:font-semibold placeholder:text-teinte-fonce' : 'placeholder:text-brume'}`} />
           {q && (
             <button type="button" onPointerDown={(e) => e.preventDefault()} onClick={() => (tap(), setQ(''), recherche.current?.focus())} className="presse anim-pop h-9 shrink-0 rounded-full px-2.5 text-note font-bold text-teinte-fonce">
               Effacer
             </button>
           )}
         </div>
-        <button
-          type="button"
-          aria-pressed={cat === 'sauvegardees'}
-          aria-label={`Recettes sauvegardées${lesSauvees.length ? ` (${lesSauvees.length})` : ''}`}
-          onClick={() => (q && setQ(''), changerOnglet(cat === 'sauvegardees' ? 'saison' : 'sauvegardees'))}
-          className={`presse relative flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px] shadow-carte ${cat === 'sauvegardees' ? 'bg-teinte text-white' : 'bg-carte text-encre'}`}
-        >
-          <Bookmark key={lesSauvees.length} size={18} strokeWidth={2.4} fill={cat === 'sauvegardees' ? 'currentColor' : 'none'} className={lesSauvees.length ? 'sauve-ruban' : ''} aria-hidden="true" />
-          {!!lesSauvees.length && <span key={lesSauvees.length} className="anim-pop absolute -right-1 -top-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-teinte px-1 text-[11px] font-bold text-white ring-2 ring-fond" aria-hidden="true">{lesSauvees.length}</span>}
-        </button>
+        {/* « Adaptées à la maison », en icône : pleine quand on ne voit que ce qui convient à la maison ; ce qu'elle
+            fait s'écrit un instant dans le champ de recherche (rien ne bouge sur la page) */}
+        {maisonPossible && (
+          <button
+            type="button"
+            role="switch"
+            aria-checked={pourNous}
+            aria-label={`Seulement les recettes adaptées à la maison (${contraintes(maisonPrefs)})`}
+            onClick={() => basculerMaison(!pourNous)}
+            className={`presse flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px] shadow-carte transition-colors duration-200 ${pourNous ? 'bg-teinte text-white' : 'bg-carte text-encre'}`}
+          >
+            <House key={String(pourNous)} size={18} strokeWidth={2.4} className={pourNous ? 'icone-saute' : ''} aria-hidden="true" />
+          </button>
+        )}
         <button type="button" onClick={() => (tap(), setFiltresOuverts(true))} aria-label={`Filtres${filtre ? ` (${nFiltres})` : ''}`} className="presse relative flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px] bg-carte text-encre shadow-carte">
           <SlidersHorizontal size={18} strokeWidth={2.4} aria-hidden="true" />
           {filtre && <span className="anim-pop absolute -right-1 -top-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-teinte px-1 text-[11px] font-bold text-white ring-2 ring-fond" aria-hidden="true">{nFiltres}</span>}
         </button>
       </div>
-      {maisonPossible && (
-        <div className={`mt-2.5 flex min-h-12 items-center gap-2.5 rounded-[14px] py-1.5 pl-3 pr-2 transition-colors duration-200 ${pourNous ? 'bg-teinte-doux' : 'bg-neutre'}`}>
-          <House size={17} strokeWidth={2.4} className={`shrink-0 ${pourNous ? 'text-teinte-fonce' : 'text-brume'}`} aria-hidden="true" />
-          <span className="min-w-0 flex-1">
-            <span className={`block text-note font-bold ${pourNous ? 'text-teinte-fonce' : 'text-encre'}`}>Adaptées à la maison</span>
-            <span className="block truncate text-mini text-brume">{contraintes(maisonPrefs)}</span>
-          </span>
-          <Switch on={pourNous} onChange={(v) => (select(), setPourNous(v), (vuePage.pourNous = v))} label="Seulement les recettes adaptées à la maison" />
-        </div>
-      )}
-      {/* la même barre que dans Envies, l'Agenda et les Courses (Elisa, 11 déc.) : une recette vue sur TikTok, collée */}
-      {!q.trim() && <BarreLien className="mt-3" texte="Colle une recette TikTok, Insta…" action="Importer" onClick={() => setAjout(true)} />}
       {!q.trim() && (
         <div ref={rangGenres} className="no-bar -mx-5 mt-3 flex gap-1.5 overflow-x-auto px-5 pb-1" role="group" aria-label="Genres de recettes">
+          {/* les sauvegardées : un genre comme les autres, en icône (avec leur nombre) */}
+          <button
+            type="button"
+            aria-pressed={cat === 'sauvegardees'}
+            aria-label={`Recettes sauvegardées${lesSauvees.length ? ` (${lesSauvees.length})` : ''}`}
+            onClick={() => changerOnglet(cat === 'sauvegardees' ? 'saison' : 'sauvegardees')}
+            className={`presse choix-pop flex min-h-[38px] min-w-[38px] shrink-0 items-center justify-center gap-1 rounded-full px-2.5 text-note font-bold ${cat === 'sauvegardees' ? 'bg-teinte text-white' : 'bg-carte text-encre ring-1 ring-inset ring-trait'}`}
+          >
+            <Bookmark key={lesSauvees.length} size={16} strokeWidth={2.5} fill={cat === 'sauvegardees' ? 'currentColor' : 'none'} className={lesSauvees.length ? 'sauve-ruban' : ''} aria-hidden="true" />
+            {!!lesSauvees.length && <span key={`n${lesSauvees.length}`} className="anim-pop" aria-hidden="true">{lesSauvees.length}</span>}
+          </button>
           {onglets.map((o) => (
             <button key={o.key} type="button" aria-pressed={cat === o.key} onClick={() => changerOnglet(o.key)} className={`presse choix-pop flex min-h-[38px] shrink-0 items-center gap-1 rounded-full px-3 text-note font-bold ${cat === o.key ? 'bg-teinte text-white' : 'bg-carte text-encre ring-1 ring-inset ring-trait'}`}>
               {o.label}
@@ -2823,14 +2848,13 @@ export function RecettesPage({ onClose, onChoisir, occasion: occasionDepart, ret
       {/* la fête qui approche : « Préparons Noël », son menu en un geste ; « Dans 18 jours » en pastille, en haut
           (Elisa, 6 déc. : « pour pas que ça fasse redondant les deux phrases en rouge ») */}
       {!q.trim() && cat === 'saison' && proche && !filtre && (
-        <button type="button" onClick={() => voirOccasion(proche.key)} className="presse anim-entre mt-4 flex w-full items-center gap-3 rounded-groupe bg-[#FFF5EF] p-3 pr-3.5 text-left">
-          <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-[16px] bg-carte text-[34px]" aria-hidden="true">{proche.emoji}</span>
-          <span className="min-w-0 flex-1">
-            <span className="block text-note font-bold text-peche-fonce">{proche.dans === 0 ? 'C’est aujourd’hui' : `${dansTexte(proche.dans).charAt(0).toUpperCase()}${dansTexte(proche.dans).slice(1)}`}</span>
-            <span className="mt-1 block text-corps font-bold text-encre">{preparons(proche)}</span>
-            <span className="block text-note text-encre/65">{recettesDe(proche.key).length} recettes pour {proche.key === 'noel' || proche.key === 'nouvelan' ? 'les fêtes' : 'l’occasion'}</span>
+        <button type="button" onClick={() => voirOccasion(proche.key)} className="presse anim-entre mt-3 flex min-h-12 w-full items-center gap-2.5 rounded-[16px] bg-[#FFF5EF] py-2 pl-3 pr-2.5 text-left">
+          <span className="shrink-0 text-[22px] leading-none" aria-hidden="true">{proche.emoji}</span>
+          <span className="min-w-0 flex-1 truncate text-sous">
+            <span className="font-bold text-encre">{preparons(proche)}</span>
+            <span className="font-semibold text-peche-fonce"> · {proche.dans === 0 ? 'c’est aujourd’hui' : dansTexte(proche.dans)}</span>
           </span>
-          <ChevronRight size={18} className="shrink-0 text-peche-fonce" />
+          <ChevronRight size={18} className="shrink-0 text-peche-fonce" aria-hidden="true" />
         </button>
       )}
       {/* une collection ouverte (« Voir tout ») : son titre, et le retour à l'accueil des recettes */}
@@ -2917,18 +2941,7 @@ export function RecettesPage({ onClose, onChoisir, occasion: occasionDepart, ret
                     {ajoutees.recettes.slice(0, 10).map((r) => carte(r, 'w-[42%] max-w-[190px] shrink-0 snap-start'))}
                   </div>
                 </section>
-              ) : (
-                <button type="button" onClick={() => (tap(), setAjout(true))} className="presse anim-entre mt-4 flex w-full items-center gap-3 rounded-groupe bg-teinte-doux p-3 pr-3.5 text-left">
-                  <span className="grid h-14 w-14 shrink-0 place-items-center rounded-[16px] bg-carte text-teinte" aria-hidden="true">
-                    <Plus size={26} strokeWidth={2.6} />
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-corps font-bold text-encre">Ajoutez vos recettes</span>
-                    <span className="block text-note text-encre/65">Un lien TikTok, Instagram, d’un site : gardées pour toute la famille.</span>
-                  </span>
-                  <ChevronRight size={18} className="shrink-0 text-teinte" />
-                </button>
-              )
+              ) : null
             )}
             {!q.trim() && cat === 'ajoutees' && (
               <p className="mt-3 px-1 text-note text-brume">
