@@ -290,6 +290,42 @@ export async function verifier(force = false): Promise<string> {
   }
 }
 
+/** « Mettre Nidoo à jour » (Elisa, 14 déc. : « un bouton pour récupérer la dernière version à chaque fois ») : on lit
+ *  l'annonce du site, on télécharge la version s'il y en a une, et on l'installe tout de suite (la page se recharge
+ *  dessus), sans avoir à fermer l'appli. Demandé à la main : une version écartée après deux essais ratés a de
+ *  nouveau sa chance. Sur le site (pas l'appli iPhone) : la page se recharge, elle est toujours la dernière. */
+export type ResultatMaj = 'installe' | 'ajour' | 'horsligne' | 'appli' | 'rate'
+export async function mettreAJour(suivre?: (etape: 'cherche' | 'installe') => void): Promise<ResultatMaj> {
+  if (!BRANCHEE) {
+    if (navigator.onLine === false) return 'horsligne'
+    suivre?.('installe')
+    window.setTimeout(() => window.location.reload(), 350)
+    return 'installe'
+  }
+  if (navigator.onLine === false) return 'horsligne'
+  suivre?.('cherche')
+  ecrire(K.refus, null)
+  // une vérification tourne déjà (au retour dans l'appli) : on attend qu'elle finisse
+  for (let i = 0; i < 60 && enCours; i++) await new Promise((r) => window.setTimeout(r, 500))
+  const r = await verifier(true)
+  const prete = lire<{ id: string; version: number }>(K.prete)
+  if (prete?.id && prete.version > VERSION_WEB) {
+    suivre?.('installe')
+    ecrire(K.essais, null)
+    try {
+      sessionStorage.removeItem(K.session)
+    } catch {
+      /* rien */
+    }
+    noter('installation demandée', `${VERSION_WEB} → ${prete.version}`)
+    return (await installerAuLancement()) ? 'installe' : 'rate'
+  }
+  if (r === 'à jour') return 'ajour'
+  if (r === 'appli à mettre à jour') return 'appli'
+  if (r === 'hors ligne') return 'horsligne'
+  return 'rate'
+}
+
 /** Pour la ligne « Version » de Famille. */
 export function etatMaj() {
   const prete = lire<{ version: number }>(K.prete)

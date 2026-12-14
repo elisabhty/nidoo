@@ -33,7 +33,7 @@ import { enCours } from '../lib/positions'
 import { rappelParDefaut, reglerRappelParDefaut, type RappelEvt } from '../lib/rappelsEvenements'
 import { numeroAvecDrapeau } from '../lib/telephone'
 import { jourMois, monAnniversaire } from '../lib/naissance'
-import { dateVersion, etatMaj, verifier, VERSION_APPLI } from '../lib/majDistance'
+import { dateVersion, etatMaj, mettreAJour, VERSION_APPLI } from '../lib/majDistance'
 import Onboarding from './Onboarding'
 import { LettresCode, useCopie } from '../components/copie'
 import { nouveauPetit, petitDe, PetitSheet, type Petit } from '../components/petit'
@@ -398,6 +398,7 @@ export default function Family({ onGuide, onRetour }: { onGuide: () => void; onR
         <GroupeReglages titre="Aide et informations">
           <Row icon={<CircleHelp size={17} strokeWidth={2.4} />} tint="#F58B5C" label="Comment ça marche" onClick={onGuide} />
           <Row icon={<Share size={17} strokeWidth={2.4} />} tint="#7A5AE0" label="Partager un lien vers Nidoo" onClick={() => setSheet('partagerLien')} />
+          <MiseAJourRow />
           <Row icon={<Info size={17} strokeWidth={2.4} />} tint="#8E8AA3" label="À propos de NIDOO" onClick={() => setSheet('apropos')} last />
         </GroupeReglages>
         {api.mode === 'local' && (
@@ -1194,6 +1195,42 @@ function RappelsEvenementsSheet({ onClose }: { onClose: () => void }) {
   )
 }
 
+/** « Mettre Nidoo à jour » (Elisa, 14 déc. : « un bouton pour récupérer la dernière version à chaque fois ») : un
+ *  toucher cherche la dernière version, la télécharge et l'installe tout de suite ; la ligne dit où on en est, et
+ *  de quand date la version qu'on a. */
+function MiseAJourRow() {
+  const [etape, setEtape] = useState<'repos' | 'cherche' | 'installe'>('repos')
+  const [dit, setDit] = useState('')
+  const e = etatMaj()
+  const DIRE: Record<string, string> = {
+    ajour: 'C’est déjà la dernière version.',
+    appli: 'La nouvelle version demande une appli plus récente (TestFlight).',
+    horsligne: 'Pas de réseau pour l’instant.',
+    rate: 'Impossible de joindre le site pour l’instant. Réessaie dans un moment.',
+  }
+  return (
+    <Row
+      icon={<RefreshCw size={16} strokeWidth={2.5} className={etape === 'repos' ? '' : 'animate-spin motion-reduce:animate-none'} />}
+      tint="#5BB98C"
+      label={etape === 'cherche' ? 'Recherche de la dernière version…' : etape === 'installe' ? 'Installation…' : 'Mettre Nidoo à jour'}
+      hint={dit || `Ta version : celle du ${dateVersion(e.version).replace(' ', ' à ')}`}
+      chevron={false}
+      onClick={async () => {
+        if (etape !== 'repos') return
+        tap()
+        setDit('')
+        setEtape('cherche')
+        const r = await mettreAJour((x) => setEtape(x))
+        // installée : la page se recharge sur la nouvelle version, la ligne reste sur « Installation… »
+        if (r === 'installe') return
+        if (r === 'ajour') success()
+        setEtape('repos')
+        setDit(DIRE[r] ?? '')
+      }}
+    />
+  )
+}
+
 /** Le mode développeur : la version technique (date, commit), seulement pour qui la cherche. */
 const CLE_DEV = 'nidoo.dev'
 const modeDev = () => {
@@ -1214,7 +1251,7 @@ function AProposSheet({ onClose }: { onClose: () => void }) {
   const touchers = useRef(0)
   const DIRE: Record<string, string> = {
     'à jour': 'C’est la dernière version.',
-    prête: 'Nouvelle version téléchargée : ferme l’appli et rouvre-la.',
+    prête: 'Nouvelle version téléchargée : elle s’installe.',
     'appli à mettre à jour': 'La nouvelle version demande une appli plus récente (TestFlight).',
     'vérification ratée': 'Impossible de joindre le site pour l’instant.',
     'hors ligne': 'Pas de réseau pour l’instant.',
@@ -1249,7 +1286,10 @@ function AProposSheet({ onClose }: { onClose: () => void }) {
             onClick={async () => {
               tap()
               setCherche(true)
-              const r = await verifier(true)
+              // comme « Mettre Nidoo à jour » dans les réglages : trouvée, elle s'installe tout de suite
+              const m = await mettreAJour()
+              if (m === 'installe') return setDit(DIRE['prête'])
+              const r = m === 'ajour' ? 'à jour' : m === 'appli' ? 'appli à mettre à jour' : m === 'horsligne' ? 'hors ligne' : 'vérification ratée'
               setE(etatMaj())
               setDit(DIRE[r] ?? '')
               setCherche(false)
