@@ -509,14 +509,25 @@ export function MenusSemaine({ ouvrirRecette, onCourses }: { ouvrirRecette: (r: 
                           </div>
                           {rep && <p className="mt-1 text-note text-brume">{Math.round(rep.kcal)} kcal · {Math.round(rep.proteines)} g de protéines</p>}
                           <div className="mt-1 flex min-h-9 items-end gap-2">
-                            {/* un plat du batch est déjà cuisiné : « Préparé d'avance » remplace son temps de cuisine */}
-                            <p className="min-w-0 flex-1 pb-0.5 text-mini leading-snug text-brume">
-                              {m.batch ? <span className="font-bold text-[#C2562C]">Préparé d’avance</span> : min !== null && duree(min)}
-                              {rep && !m.batch && ` · ${euros(rep.prix)}/pers.`}
-                              {m.portions && ` · ${m.portions} pers.`}
+                            {/* un plat du batch : on ne dit plus « Préparé d'avance » (il ne l'est pas encore) ; on invite à
+                                aller dans Batch pour lancer la préparation (Elisa, 14 déc.) */}
+                            <div className="min-w-0 flex-1 pb-0.5 text-mini leading-snug text-brume">
+                              {m.batch ? (
+                                <button type="button" data-sans-glisser onClick={() => (select(), setFeuille('batch'))} aria-label={`${rec?.nom ?? m.titre} : aller dans Batch pour le préparer d’avance`} className="presse -my-1.5 flex min-h-9 max-w-full items-center gap-0.5 text-left font-bold text-[#C2562C]">
+                                  {/* court, pour tenir à côté de « Changer » : la cocotte sur la vignette dit que c'est du batch */}
+                                  <span className="min-w-0 truncate">À préparer</span>
+                                  <ChevronRight size={14} strokeWidth={2.8} className="shrink-0" aria-hidden="true" />
+                                </button>
+                              ) : (
+                                <>
+                                  {min !== null && duree(min)}
+                                  {rep && ` · ${euros(rep.prix)}/pers.`}
+                                </>
+                              )}
+                              {m.portions && !m.batch && ` · ${m.portions} pers.`}
                               {/* un simple « à savoir » : le « ! » sur le coin de la vignette le signale ; ici, pour qui écoute l'écran */}
                               {alerte && !alerte.grave && <span className="sr-only">{alerte.texte}</span>}
-                            </p>
+                            </div>
                             {rec && (
                               <button type="button" data-sans-glisser onClick={() => changerPlat(m)} aria-label={`Changer ${rec.nom} pour une autre idée de Nidoo`} className="presse flex min-h-9 shrink-0 items-center gap-1.5 rounded-full bg-fond pl-3 pr-3.5 text-note font-bold text-encre shadow-[inset_0_0_0_1.5px_rgba(60,56,82,0.14)]">
                                 <RefreshCw size={14} strokeWidth={2.7} aria-hidden="true" /> Changer
