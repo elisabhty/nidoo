@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { Fragment, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { ArrowRight, ChevronLeft, ChevronRight, KeyRound, Pause, Play, Volume2, VolumeX } from 'lucide-react'
 import { Character } from '../components/Character'
 import { PetFigure, useGestes } from '../components/pet'
@@ -68,11 +68,18 @@ function Slogan({ fixe }: { fixe: boolean }) {
 
   const index = fixe ? SLOGAN.length : tape
   const curseur = !fixe && !titreFini && <span className="cinema-curseur"/>
-  const [premiere, deuxieme] = SLOGAN.slice(0, index).split('\n')
+  // Elisa, 14 déc. : « le texte au début saute ». Une ligne centrée qui grandit lettre à lettre se recentre à chaque
+  // lettre. Chaque ligne est donc posée en entier dès le début, la fin encore cachée (elle garde sa place) : les
+  // lettres apparaissent là où elles resteront, rien ne bouge.
+  const lignes = SLOGAN.split('\n')
   return <>
     <h1 aria-label="Ceux qui comptent, toujours près de vous.">
-      <span aria-hidden="true">{premiere || '\u200b'}{deuxieme === undefined && curseur}<br/>
-        {deuxieme || '\u200b'}{deuxieme !== undefined && curseur}</span>
+      <span aria-hidden="true">{lignes.map((l, i) => {
+        const debut = lignes.slice(0, i).reduce((n, x) => n + x.length + 1, 0)
+        const n = Math.max(0, Math.min(l.length, index - debut))
+        const ici = index >= debut && (i === lignes.length - 1 || index <= debut + l.length)
+        return <Fragment key={i}>{i > 0 && <br/>}{l.slice(0, n)}{ici && curseur}<span className="cinema-a-venir">{l.slice(n)}</span></Fragment>
+      })}</span>
     </h1>
     <p className="cinema-sous-titre" style={{ opacity: fixe || titreFini ? 1 : 0 }}>
       {fixe ? SOUS_TITRE : <>
