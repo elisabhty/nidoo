@@ -38,7 +38,7 @@ const jourEnClair = (jour: string) => {
 }
 
 /** La vignette d'un plat : sa photo, sinon son emoji sur la couleur de son genre. */
-function Vignette({ r, taille = 46, titre, batch = false }: { r: Recette | null; taille?: number; titre?: string | null; batch?: boolean }) {
+function Vignette({ r, taille = 46, titre, batch = false, aSavoir = false }: { r: Recette | null; taille?: number; titre?: string | null; batch?: boolean; /** un « à savoir » sur ce plat (il faut un four…) : un petit point d'exclamation sur le coin */ aSavoir?: boolean }) {
   const photo = r ? photoDe(r) : null
   return (
     <span className="relative shrink-0" style={{ width: taille, height: taille }} aria-hidden="true">
@@ -51,6 +51,11 @@ function Vignette({ r, taille = 46, titre, batch = false }: { r: Recette | null;
         <span className="anim-pop absolute -bottom-1.5 -right-1.5 grid h-[22px] w-[22px] place-items-center rounded-full bg-[#E2703A] text-white shadow-[0_0_0_2.5px_var(--color-fond,#F8F7FC)]">
           <CookingPot size={12} strokeWidth={2.8} />
         </span>
+      )}
+      {/* un « à savoir » (il faut un four, un aliment qu'on évite, un régime) : un petit « ! » ambre sur le coin d'en haut,
+          à la place d'une ligne de texte (Elisa, 14 déc. : « ça fait trop ») ; la fiche de la recette dit pourquoi */}
+      {aSavoir && (
+        <span className="anim-pop absolute -left-1.5 -top-1.5 grid h-[18px] w-[18px] place-items-center rounded-full bg-[#E9A21B] text-[12px] font-extrabold leading-none text-white shadow-[0_0_0_2.5px_var(--color-fond,#F8F7FC)]">!</span>
       )}
     </span>
   )
@@ -445,7 +450,7 @@ export function MenusSemaine({ ouvrirRecette, onCourses }: { ouvrirRecette: (r: 
                             className={`plat-menu relative flex min-h-[58px] select-none items-center gap-2.5 rounded-[14px] bg-fond p-1.5 pr-0.5 [-webkit-touch-callout:none] ${arrive.includes(m.id) ? 'anim-pop' : ''} ${souleve ? 'opacity-30' : ''} ${surLui ? 'shadow-[inset_0_0_0_2px_#6840CC]' : ''}`}
                             onAnimationEnd={() => setArrive((a) => a.filter((x) => x !== m.id))}>
                             <button type="button" onClick={() => (rec ? (tap(), ouvrirRecette(rec)) : void actions(m))} className="flex min-w-0 flex-1 items-center gap-2.5 text-left">
-                              <Vignette r={rec} titre={m.titre} batch={m.batch} />
+                              <Vignette r={rec} titre={m.titre} batch={m.batch} aSavoir={!!alerte && !alerte.grave} />
                               <span className="min-w-0 flex-1">
                                 <span className="line-clamp-2 text-sous font-bold leading-snug">{rec?.nom ?? m.titre}</span>
                                 {/* un plat du batch est déjà cuisiné : « Préparé d'avance » remplace son temps de cuisine */}
@@ -453,9 +458,13 @@ export function MenusSemaine({ ouvrirRecette, onCourses }: { ouvrirRecette: (r: 
                                   {m.batch ? <span className="font-bold text-[#C2562C]">Préparé d’avance</span> : min !== null && <span>{duree(min)}</span>}
                                   {rep && !m.batch && <span>· {euros(rep.prix)}/pers.</span>}
                                   {m.portions && <span>· {m.portions} pers.</span>}
+                                  {/* un simple « à savoir » : le « ! » sur le coin de la vignette le signale ; ici, juste
+                                      pour qui écoute l'écran */}
+                                  {alerte && !alerte.grave && <span className="sr-only">{alerte.texte}</span>}
                                 </span>
-                                {alerte && (
-                                  <span className={`mt-0.5 flex items-center gap-1 text-mini font-bold ${alerte.grave ? 'text-[#C0392B]' : 'text-[#B9770E]'}`}>
+                                {/* une allergie, elle, reste écrite en rouge : on ne la cache pas derrière une icône */}
+                                {alerte?.grave && (
+                                  <span className="mt-0.5 flex items-center gap-1 text-mini font-bold text-[#C0392B]">
                                     <TriangleAlert size={12} strokeWidth={2.6} aria-hidden="true" className="shrink-0" />{alerte.texte}
                                   </span>
                                 )}
