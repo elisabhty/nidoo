@@ -5,8 +5,8 @@ import { useHome } from '../lib/store'
 import { OCCASIONS, labelOccasion, delaiEnvie, lienEnvie, cleLienEnvie, titreDepuisLienEnvie, formaterPrixEnvie, occasionPersonnalisee, prochainNoel, type Envie, type Envies, type NouvelleEnvie } from '../lib/envies'
 import { anniversaireDe } from '../lib/naissance'
 import { blobToDataUrl, compressImage, errorText, joursAvantDate, nextOccurrence } from '../lib/util'
-import { petille } from '../lib/fete'
-import { tap, success } from '../lib/haptic'
+import { coeurs, petille } from '../lib/fete'
+import { select, tap, success } from '../lib/haptic'
 import { photoDuLien } from './importerLien'
 import { useApercu } from './CarteLienFil'
 import { photoDApercu, titreCourt } from '../lib/apercuLien'
@@ -102,6 +102,25 @@ export function ListesEnvies({ occasionInitiale }: { occasionInitiale?: string }
   const days = date ? joursAvantDate(date) : null
   const wishes = (data?.wishes ?? []).filter(w => w.owner_id === owner.id && w.occasion === occasion).sort((a,b) => Number(a.received)-Number(b.received) || Number(b.favorite)-Number(a.favorite) || b.created_at.localeCompare(a.created_at))
   const selectOwner = (id: string) => { tap(); setOwnerId(id) }
+  // Le coup de cœur (Elisa, 14 déc. : « micro-interaction quand on met coup de cœur ») : le cœur se remplit sous le
+  // doigt et des petits cœurs s'envolent, sans attendre la réponse du serveur ; un échec le remet comme avant.
+  const [coeursPoses, setCoeursPoses] = useState<Record<string, boolean>>({})
+  const basculerCoeur = async (w: Envie, bouton: Element) => {
+    if (busy) return
+    const oui = !(coeursPoses[w.id] ?? w.favorite)
+    setCoeursPoses((c) => ({ ...c, [w.id]: oui }))
+    if (oui) { success(); coeurs(bouton, 6, 13) } else tap()
+    setBusy(true)
+    try {
+      await api.modifierEnvie(fid, w.id, { favorite: oui })
+      await reload()
+    } catch (e) {
+      toast(errorText(e), 'err')
+      await reload()
+    } finally {
+      if (current.current) { setBusy(false); setCoeursPoses(({ [w.id]: _fait, ...reste }) => reste) }
+    }
+  }
   const retirer = async (envie: Envie) => {
     if (!await confirmer({ title: 'Retirer de la wishlist ?', message: envie.title, confirm: 'Retirer', destructive: true })) return
     if (await change(() => api.retirerEnvie(fid, envie.id), 'Retiré de la wishlist')) setEditing(null)
@@ -145,16 +164,17 @@ export function ListesEnvies({ occasionInitiale }: { occasionInitiale?: string }
       {wishes.map((w, index) => {
         const reservation = owner.id !== me ? data?.reservations.find(r => r.wish_id === w.id) : undefined
         const mine = reservation?.member_id === me
+        const favori = coeursPoses[w.id] ?? w.favorite
         return <article key={w.id} className="groupe agenda-entre p-4 shadow-carte" style={{ animationDelay: Math.min(index * 40, 220) + 'ms' }}>
           <div className="flex items-start gap-3">
             {w.photo || !lienEnvie(w.link) ? <VignetteEnvie key={w.photo ?? "vide"} photo={w.photo}/> : <VignetteDuLien url={lienEnvie(w.link)!} envie={w} reparer={editable ? (patch) => void api.modifierEnvie(fid, w.id, patch).then(reload, () => undefined) : undefined}/>}
             <div className="min-w-0 flex-1">
               <p title={w.title} className={`line-clamp-2 wrap-break-word text-sous font-semibold leading-snug ${w.received ? 'text-brume line-through' : ''}`}>{w.title}</p>
               {w.price && <p className="text-legende font-medium tabular-nums text-brume">{w.price}</p>}
-              {w.favorite && <p className="mt-0.5 text-note font-semibold text-[#B04B73]">♥ Coup de cœur</p>}
+              {favori && <p className={`mt-0.5 w-fit text-note font-semibold text-[#B04B73] ${w.id in coeursPoses ? 'pret-arrive' : ''}`}>♥ Coup de cœur</p>}
               {w.link && lienEnvie(w.link) && <a href={lienEnvie(w.link)} target="_blank" rel="noopener noreferrer" className="mt-1 inline-flex items-center gap-1 text-note font-semibold text-teinte"><Link size={13}/> Voir le cadeau <ChevronRight size={13}/></a>}
             </div>
-            {editable && <button onClick={() => void change(() => api.modifierEnvie(fid, w.id, { favorite: !w.favorite }))} disabled={busy} aria-label={w.favorite ? 'Retirer le coup de cœur' : 'Ajouter un coup de cœur'} aria-pressed={w.favorite} className="presse flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-doux text-[#B04B73]"><CoeurEnvie size={21} active={w.favorite}/></button>}
+            {editable && <button onClick={(e) => void basculerCoeur(w, e.currentTarget)} disabled={busy && !(w.id in coeursPoses)} aria-label={favori ? 'Retirer le coup de cœur' : 'Ajouter un coup de cœur'} aria-pressed={favori} className={`presse flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-[#B04B73] transition-colors duration-300 ${favori ? 'bg-[#FBE7EE]' : 'bg-doux'}`}><CoeurEnvie size={21} active={favori}/></button>}
           </div>
           <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
             {w.received ? <span className="text-note font-bold text-vert-fonce">✓ Reçu</span> : owner.id !== me && <button disabled={busy || (!!reservation && !mine)} onClick={e => void change(() => api.reserverEnvie(fid, w.id, me, !mine), mine ? 'Réservation annulée' : 'Cadeau réservé en secret', !mine ? e.currentTarget : null)} className={`presse min-h-9 rounded-full px-3 text-note font-bold ${reservation ? 'bg-vert-doux text-vert-fonce' : 'bg-teinte-doux text-teinte-fonce'}`}>{mine ? '✓ Je m’en occupe · Annuler' : reservation ? '✓ Déjà réservé' : 'Réserver en secret'}</button>}
@@ -201,7 +221,12 @@ export function ListesEnvies({ occasionInitiale }: { occasionInitiale?: string }
       }, editing ? 'Modifié' : undefined)
       if (ok) {
         setOccasion(wish.occasion); setAdding(false); setEditing(null)
-        if (addedId) toast(perso ? 'Envie ajoutée' : 'Envie ajoutée pour ' + owner.display_name)
+        if (addedId) {
+          // ajoutée pour un enfant depuis sa propre liste : on passe sur la liste de l'enfant, où elle vient d'arriver
+          const pourQui = state.members.find((m) => m.id === wish.owner_id) ?? owner
+          if (pourQui.id !== owner.id) setOwnerId(pourQui.id)
+          toast(pourQui.id === me ? 'Envie ajoutée' : 'Envie ajoutée pour ' + pourQui.display_name)
+        }
       }
     }}/>}
   </div>
@@ -212,7 +237,10 @@ function CoeurEnvie({ active, size }: { active: boolean; size: number }) {
   const coeur = useRef<SVGSVGElement>(null)
   useEffect(() => {
     if (active && !avant.current && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      coeur.current?.animate?.([{transform:'scale(1)'},{transform:'scale(1.13)', offset:.42},{transform:'scale(1)'}], {duration:250,easing:'ease-in-out'})
+      // il se serre, bondit, puis se pose (Elisa, 14 déc. : le battement d'avant ne se voyait pas)
+      coeur.current?.animate?.([{transform:'scale(1)'},{transform:'scale(.7)', offset:.18},{transform:'scale(1.42)', offset:.55},{transform:'scale(.94)', offset:.8},{transform:'scale(1)'}], {duration:520,easing:'ease-out'})
+    } else if (!active && avant.current && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      coeur.current?.animate?.([{transform:'scale(1)'},{transform:'scale(.8)', offset:.45},{transform:'scale(1)'}], {duration:220,easing:'ease-in-out'})
     }
     avant.current = active
   }, [active])
@@ -273,7 +301,8 @@ export function AjouterCadeauSheet({ brouillon, onClose, onAjoute }: { brouillon
         await api.ajouterEnvie(fid, wish)
         success()
         // pas de bandeau : des étoiles là où on a touché « Ajouter » (Elisa, 12 déc.)
-        toast('Ajouté à ta wishlist ' + labelOccasion(wish.occasion))
+        const pourQui = wish.owner_id === state.me.id ? null : state.members.find((m) => m.id === wish.owner_id)
+        toast(pourQui ? `Ajouté pour ${pourQui.display_name} · ${labelOccasion(wish.occasion)}` : 'Ajouté à ta wishlist ' + labelOccasion(wish.occasion))
         onAjoute(wish.title, wish.occasion)
       } catch (e) {
         toast(errorText(e), 'err')
@@ -284,6 +313,14 @@ export function AjouterCadeauSheet({ brouillon, onClose, onAjoute }: { brouillon
 }
 
 function EnvieSheet({ initial, brouillon, ownerId, occasion, autresOccasions, wishes, busy, onClose, onRemove, onSave }: { initial: Envie | null; brouillon?: BrouillonCadeau; ownerId: string; occasion: string; autresOccasions: string[]; wishes: Envie[]; busy: boolean; onClose: () => void; onRemove?: () => void; onSave: (wish: NouvelleEnvie) => void }) {
+  // « Pour qui ? » (Elisa, 14 déc. : « mettre l'icône de la personne… un enfant sans téléphone, pouvoir le choisir ») :
+  // soi, ou un enfant sans téléphone dont on s'occupe (la même règle que pour ouvrir sa liste). Une envie déjà créée
+  // garde sa personne : on la montre, sans la changer.
+  const { state } = useHome()
+  const moi = state.me.id
+  const personnes = [state.me, ...state.members.filter((m) => m.id !== moi && !m.user_id && m.managed_by === moi)]
+  const [pour, setPour] = useState(() => initial?.owner_id ?? (personnes.some((m) => m.id === ownerId) ? ownerId : moi))
+  const destinataire = state.members.find((m) => m.id === pour) ?? state.me
   const [title, setTitle] = useState(initial?.title ?? brouillon?.title?.slice(0, 100) ?? '')
   const [price, setPrice] = useState(initial?.price ?? (brouillon?.price ? formaterPrixEnvie(brouillon.price) ?? brouillon.price : ''))
   const [link, setLink] = useState(initial?.link ?? brouillon?.link ?? '')
@@ -338,6 +375,34 @@ function EnvieSheet({ initial, brouillon, ownerId, occasion, autresOccasions, wi
       setRecherchePrix(false)
     }
   }
+  // « Il a trouvé » (Elisa, 14 déc. : « micro-interaction quand on ajoute le lien et qu'il trouve ») : pendant la
+  // lecture, un reflet passe sur ce qui va se remplir ; à la fin, la coche se pose d'un petit rebond, des étoiles
+  // partent de la photo trouvée (ou de la coche) et le téléphone répond. Une fois par lien lu.
+  const [trouve, setTrouve] = useState(0)
+  const coeurBascule = useRef<HTMLSpanElement>(null)
+  const vignette = useRef<HTMLButtonElement>(null)
+  const ligneLue = useRef<HTMLParagraphElement>(null)
+  const lisait = useRef(false)
+  const feter = (vibre: boolean) => {
+    setTrouve((n) => n + 1)
+    if (vibre) success()
+    return window.setTimeout(() => petille(actuel.current.photo ? vignette.current : ligneLue.current?.firstElementChild), 160)
+  }
+  useEffect(() => {
+    if (lecture) { lisait.current = true; return }
+    if (!lisait.current) return
+    lisait.current = false
+    if (!remplis.length) return
+    const t = feter(true)
+    return () => window.clearTimeout(t)
+  }, [lecture]) // eslint-disable-line react-hooks/exhaustive-deps
+  // une fiche qui s'ouvre déjà remplie (le lien a été lu juste avant) : les étoiles l'accueillent, une fois posée
+  useEffect(() => {
+    if (initial || !remplis.length) return
+    let fete = 0
+    const t = window.setTimeout(() => { fete = feter(false) }, 420)
+    return () => { window.clearTimeout(t); window.clearTimeout(fete) }
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
   // ce que l'aperçu a mis : la lecture complète (plus lente) peut le remplacer par mieux
   const carteLien = useRef<HTMLDivElement>(null)
   const [photoBroken, setPhotoBroken] = useState(false)
@@ -462,7 +527,7 @@ function EnvieSheet({ initial, brouillon, ownerId, occasion, autresOccasions, wi
     ajouterRemplis(fait)
   }, [apercu]) // eslint-disable-line react-hooks/exhaustive-deps
   const dire = (x: string[]) => (x.length > 1 ? `${x.slice(0, -1).join(', ')} et ${x[x.length - 1]}` : x[0])
-  const duplicate = !!url && wishes.some(w => w.id !== initial?.id && w.owner_id === ownerId && w.occasion === destination && cleLienEnvie(w.link) === cleLienEnvie(url))
+  const duplicate = !!url && wishes.some(w => w.id !== initial?.id && w.owner_id === pour && w.occasion === destination && cleLienEnvie(w.link) === cleLienEnvie(url))
   const formId = useId()
   const occupe = busy || loadingPhoto || importation
   const texteALire = !initial && !!link.trim() && !url && !/^(?:[a-z][a-z\d+.-]*:|www\.)/i.test(link.trim())
@@ -501,7 +566,7 @@ function EnvieSheet({ initial, brouillon, ownerId, occasion, autresOccasions, wi
       const montant = price === initial?.price ? price : formaterPrixEnvie(price)
       if (montant === null) { setPrixTouche(true); prixInput.current?.focus(); return }
       setError('')
-      onSave({ owner_id: ownerId, occasion: destination, title: title.trim(), price: montant, link: url, photo: photoBroken ? null : photo, favorite })
+      onSave({ owner_id: pour, occasion: destination, title: title.trim(), price: montant, link: url, photo: photoBroken ? null : photo, favorite })
     }}>
       {initial ? (
         <div className="flex items-center gap-3 rounded-groupe bg-carte px-3 py-2 shadow-carte">
@@ -510,21 +575,47 @@ function EnvieSheet({ initial, brouillon, ownerId, occasion, autresOccasions, wi
             <p className="text-note text-brume">Occasion</p>
             <p className="text-corps font-bold wrap-anywhere">{labelOccasion(destination)}</p>
           </div>
+          <span className="ml-auto flex min-w-0 shrink-0 items-center gap-2 text-note font-semibold text-brume" aria-label={pour === moi ? 'Pour moi' : `Pour ${destinataire.display_name}`}>
+            <span className="max-w-24 truncate" aria-hidden="true">{pour === moi ? 'Pour moi' : `Pour ${destinataire.display_name}`}</span>
+            <Avatar m={destinataire} size={34} />
+          </span>
         </div>
-      ) : <ChoixOccasion valeur={destination} choisir={setDestination} autres={autresOccasions} disabled={busy} />}
+      ) : <>
+        {/* sur un petit iPhone, la ligne se resserre ; seul·e dans la maison, elle s'efface (rien à choisir) */}
+        <div className={`flex items-center gap-2.5 ${personnes.length > 1 ? '' : '[@media(max-height:700px)]:hidden'}`}>
+          <span id={formId + '-pour'} className="shrink-0 text-sous font-bold">Pour</span>
+          {personnes.length > 1 ? (
+            <div role="radiogroup" aria-labelledby={formId + '-pour'} className="no-bar -mx-1 flex min-w-0 flex-1 gap-2 overflow-x-auto px-1 py-1">
+              {personnes.map((m) => {
+                const choisi = m.id === pour
+                return <button key={m.id} type="button" role="radio" aria-checked={choisi} disabled={busy} onClick={() => { if (!choisi) { select(); setPour(m.id) } }}
+                  className={`presse flex min-h-10 shrink-0 items-center gap-1.5 rounded-full py-1 pl-1 pr-3 text-note font-bold transition-colors duration-200 [@media(max-height:700px)]:min-h-0 [@media(max-height:700px)]:py-0.5 ${choisi ? 'bg-teinte-doux text-teinte-fonce ring-2 ring-inset ring-teinte' : 'bg-carte text-brume shadow-carte'}`}>
+                  <span key={choisi ? 'oui' : 'non'} className={`flex ${choisi ? 'anim-pop' : ''}`}><Avatar m={m} size={30} /></span>
+                  <span className="max-w-36 truncate">{m.id === moi ? 'Moi' : m.display_name}</span>
+                </button>
+              })}
+            </div>
+          ) : (
+            <span className="flex min-h-10 items-center gap-1.5 text-note font-bold text-encre"><Avatar m={state.me} size={30} /> Moi</span>
+          )}
+        </div>
+        <div className={personnes.length > 1 ? '[@media(max-height:700px)]:[&_img]:size-8' : undefined}>
+          <ChoixOccasion valeur={destination} choisir={setDestination} autres={autresOccasions} disabled={busy} />
+        </div>
+      </>}
 
       <div>
         <label htmlFor={formId + '-nom'} className="block text-sous font-bold">Nom du cadeau</label>
         <div className="mt-1.5 flex items-center gap-2">
           <input id={formId + '-nom'} ref={titleInput} required value={title} readOnly={busy}
             onChange={(e) => setTitle(e.target.value)} maxLength={100} placeholder="Ex. Casque audio"
-            className={`champ min-w-0 flex-1 ${remplis.includes('le nom') ? 'champ-rempli' : ''}`} />
-          <button type="button" aria-label={photoValide ? 'Modifier la photo du cadeau' : 'Ajouter une photo du cadeau'}
+            className={`champ min-w-0 flex-1 ${lecture && !title.trim() ? 'champ-cherche' : remplis.includes('le nom') ? 'champ-rempli' : ''}`} />
+          <button ref={vignette} type="button" aria-label={photoValide ? 'Modifier la photo du cadeau' : 'Ajouter une photo du cadeau'}
             aria-expanded={optionsPhoto} disabled={occupe} onClick={() => setOptionsPhoto((v) => !v)}
-            className="presse relative grid size-12 shrink-0 place-items-center rounded-[14px] bg-carte text-teinte-fonce shadow-carte aria-expanded:bg-teinte-doux aria-expanded:ring-2 aria-expanded:ring-teinte">
+            className={`presse relative grid size-12 shrink-0 place-items-center rounded-[14px] bg-carte text-teinte-fonce shadow-carte aria-expanded:bg-teinte-doux aria-expanded:ring-2 aria-expanded:ring-teinte ${lecture && !photoValide && !loadingPhoto ? 'champ-cherche' : ''}`}>
             {loadingPhoto ? <span className="size-5 rounded-full border-2 border-current border-t-transparent motion-safe:animate-spin" role="status" aria-label="Préparation de la photo" />
               : photoValide ? <>
-                <img src={photo} alt="Aperçu du cadeau" className="anim-fondu size-12 rounded-[14px] object-contain p-1" onError={() => setPhotoBroken(true)} />
+                <img src={photo} alt="Aperçu du cadeau" className={`${remplis.includes('la photo') ? 'photo-trouvee' : 'anim-fondu'} size-12 rounded-[14px] object-contain p-1`} onError={() => setPhotoBroken(true)} />
                 <span className="absolute -right-1 -bottom-1 grid size-5 place-items-center rounded-full bg-carte shadow-carte"><Pencil size={12} aria-hidden="true" /></span>
               </> : <ImagePlus size={21} aria-hidden="true" />}
           </button>
@@ -561,7 +652,7 @@ function EnvieSheet({ initial, brouillon, ownerId, occasion, autresOccasions, wi
           <input ref={prixInput} aria-label="Prix indicatif" inputMode="decimal" value={price} onChange={(e) => { setPrice(e.target.value); setPrixTouche(false); setPrixDit(null) }}
             onBlur={() => { setPrixTouche(true); const val = formaterPrixEnvie(price); if (val !== null) setPrice(val) }} maxLength={40} placeholder={!price.trim() && title.trim().length >= 3 ? 'Prix' : 'Prix indicatif'}
             aria-invalid={prixInvalide} aria-describedby={prixInvalide ? formId + '-prix' : undefined}
-            className={`min-h-12 min-w-0 flex-1 bg-transparent text-corps text-encre tabular-nums outline-hidden placeholder:text-pale ${remplis.includes('le prix') ? 'champ-rempli' : ''}`} />
+            className={`min-h-12 min-w-0 flex-1 rounded-xl bg-transparent text-corps text-encre tabular-nums outline-hidden placeholder:text-pale ${lecture && !price.trim() ? 'champ-cherche' : remplis.includes('le prix') ? 'champ-rempli champ-rempli-2' : ''}`} />
           {/* le prix manque et on connaît le nom : on peut le chercher sur internet */}
           {!price.trim() && title.trim().length >= 3 && (
             <button type="button" disabled={recherchePrix} onClick={(e) => (e.preventDefault(), void chercherLePrix())} aria-label="Chercher le prix sur internet" className="presse flex min-h-9 shrink-0 items-center gap-1.5 rounded-full bg-teinte-doux pl-2.5 pr-3 text-note font-bold text-teinte-fonce disabled:opacity-70">
@@ -574,8 +665,8 @@ function EnvieSheet({ initial, brouillon, ownerId, occasion, autresOccasions, wi
         </label>
         {prixDit && <p role="status" className={`pb-2 pl-7 text-note ${prixDit.ok ? 'text-[#1E7A4C]' : 'text-brume'}`}>{prixDit.texte}</p>}
         {prixInvalide && <p role="alert" id={formId + '-prix'} className="pb-2 pl-7 text-note text-[#A53F65]">Indique un prix comme 35,90 € ou laisse ce champ vide.</p>}
-        <BasculeEnvie active={favorite} onChange={setFavorite} coeur>
-          <span className={favorite ? 'text-[#A53F65]' : 'text-brume'}><CoeurEnvie size={18} active={favorite} /></span> Coup de cœur
+        <BasculeEnvie active={favorite} onChange={(v) => { setFavorite(v); if (v) coeurs(coeurBascule.current, 5, 12) }} coeur>
+          <span ref={coeurBascule} className={`flex transition-colors duration-200 ${favorite ? 'text-[#A53F65]' : 'text-brume'}`}><CoeurEnvie size={18} active={favorite} /></span> Coup de cœur
         </BasculeEnvie>
       </DetailsEnvie>
 
@@ -613,8 +704,8 @@ function EnvieSheet({ initial, brouillon, ownerId, occasion, autresOccasions, wi
           </a>
         </div>}
         {url && apercu === null && <a href={url} target="_blank" rel="noopener noreferrer" className="mt-1 flex min-h-9 items-center justify-between gap-2 px-1 text-note font-semibold text-teinte-fonce"><span className="truncate">{hoteDe(url)}</span><span className="flex shrink-0 items-center gap-1">Ouvrir <ExternalLink size={14}/></span></a>}
-        {(lecture || remplis.length > 0) && <p role="status" className={`anim-fondu mt-1 flex min-h-8 items-center gap-1.5 px-1 text-note font-semibold ${remplis.length ? 'text-vert-fonce' : 'text-brume'}`}>
-          {remplis.length ? <><Check size={15} strokeWidth={3} aria-hidden="true"/>Champs remplis · {dire(['le nom', 'le prix', 'la photo'].filter((x) => remplis.includes(x)).map((x) => x.replace(/^(le|la) /, '')))}</> : 'Lecture du lien…'}
+        {(lecture || remplis.length > 0) && <p ref={ligneLue} key={trouve} role="status" className={`mt-1 flex min-h-8 items-center gap-1.5 px-1 text-note font-semibold ${trouve ? '' : 'anim-fondu'} ${remplis.length ? 'text-vert-fonce' : 'text-brume'}`}>
+          {remplis.length ? <><span className={`grid size-[18px] shrink-0 place-items-center rounded-full bg-vert-doux ${trouve ? 'coche-trouvee' : ''}`}><Check size={12} strokeWidth={3.4} aria-hidden="true"/></span><span className={trouve ? 'pret-arrive' : ''}>Champs remplis · {dire(['le nom', 'le prix', 'la photo'].filter((x) => remplis.includes(x)).map((x) => x.replace(/^(le|la) /, '')))}</span></> : 'Lecture du lien…'}
           {lecture && <span className="ml-1 h-3.5 w-3.5 shrink-0 rounded-full border-2 border-current border-t-transparent opacity-70 motion-safe:animate-spin" aria-hidden="true"/>}
         </p>}
         {echec && <p role="status" className="mt-1 px-1 text-note text-brume">Impossible de remplir ce lien. Tu peux renseigner le cadeau à la main.</p>}

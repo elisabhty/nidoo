@@ -62,8 +62,9 @@ export function BasculeEnvie({ children, active, onChange, coeur = false }: {
     <button type="button" role="switch" aria-checked={active} onClick={() => { tap(); onChange(!active) }}
       className={`presse flex min-h-12 w-full items-center gap-2.5 border-t border-trait text-left text-sous font-semibold ${active && coeur ? 'text-[#A53F65]' : 'text-encre'}`}>
       {children}
-      <span className={`ml-auto flex h-6 w-10 shrink-0 items-center rounded-full p-0.5 ${active ? (coeur ? 'justify-end bg-[#B04B73]' : 'justify-end bg-teinte') : 'bg-remplissage'}`} aria-hidden="true">
-        <span className="size-5 rounded-full bg-white shadow-xs" />
+      {/* le bouton glisse d'un côté à l'autre, avec un léger rebond, pendant que le fond change de couleur */}
+      <span className={`ml-auto flex h-6 w-10 shrink-0 items-center rounded-full p-0.5 transition-colors duration-200 ${active ? (coeur ? 'bg-[#B04B73]' : 'bg-teinte') : 'bg-remplissage'}`} aria-hidden="true">
+        <span className={`size-5 rounded-full bg-white shadow-xs transition-transform duration-300 ease-[var(--ressort)] motion-reduce:transition-none ${active ? 'translate-x-4' : ''}`} />
       </span>
     </button>
   )

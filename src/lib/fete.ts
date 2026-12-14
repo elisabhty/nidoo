@@ -81,11 +81,12 @@ export function humeurEnVol(el: Element | null | undefined, humeur: string, n = 
   canon()({ particleCount: n, decay: 0.92, scalar: 1.7, flat: true, origin: depuis(el), ...h.tir, shapes: shapes.length ? shapes : ['circle'] })
 }
 
-/** Des cœurs qui s'envolent d'un élément (un proche choisi, le panda caressé, un bisou). */
-export function coeurs(el?: Source | null, n = 9) {
+/** Des cœurs qui s'envolent d'un élément (un proche choisi, le panda caressé, un bisou) ; `elan` plus petit : ils
+ *  restent près du doigt (un coup de cœur posé sur un cadeau). */
+export function coeurs(el?: Source | null, n = 9, elan = 20) {
   if (calme()) return
   formes()
-  canon()({ particleCount: n, spread: 60, startVelocity: 20, ticks: 90, gravity: 0.55, scalar: 1.5, decay: 0.92, flat: true, origin: depuis(el), shapes: coeur ? [coeur] : ['circle'], colors: ['#FF6F9C'] })
+  canon()({ particleCount: n, spread: 60, startVelocity: elan, ticks: 90, gravity: 0.55, scalar: 1.5, decay: 0.92, flat: true, origin: depuis(el), shapes: coeur ? [coeur] : ['circle'], colors: ['#FF6F9C'] })
 }
 
 /** Une pluie de confettis des deux côtés de l'écran (un personnage trouvé, les notifications activées). */

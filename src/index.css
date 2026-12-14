@@ -2843,6 +2843,19 @@ html.kb-ouvert .nidoo-toasts .anim-hud, html.sans-onglets .nidoo-toasts .anim-hu
 /* un champ rempli depuis le lien : un reflet lavande qui s'efface */
 @keyframes champRempli { 0%, 30% { background-color: #EEE8FC; } 100% { background-color: #fff; } }
 .champ-rempli { animation: champRempli 1.6s ease-out; }
+/* « il a trouvé » (Elisa, 14 déc.) : pendant la lecture du lien, un reflet lavande passe sur ce qui va se remplir ;
+   puis les champs s'éclairent l'un après l'autre, la photo se pose d'un rebond et la coche verte arrive */
+@keyframes champCherche { from { background-position: 150% 0; } to { background-position: -50% 0; } }
+.champ-cherche { background-image: linear-gradient(100deg, transparent 30%, rgba(104, 64, 204, 0.2) 50%, transparent 70%); background-size: 200% 100%; background-repeat: no-repeat; animation: champCherche 1.25s linear infinite; }
+.champ-rempli-2 { animation-delay: 0.12s; }
+@keyframes photoTrouvee { 0% { opacity: 0; transform: scale(0.55) rotate(-8deg); } 60% { opacity: 1; transform: scale(1.1) rotate(2deg); } 100% { opacity: 1; transform: none; } }
+.photo-trouvee { animation: photoTrouvee 0.5s var(--ressort) 0.18s both; }
+@keyframes cocheTrouvee { 0% { transform: scale(0); } 55% { transform: scale(1.3); } 100% { transform: scale(1); } }
+.coche-trouvee { animation: cocheTrouvee 0.45s var(--ressort) both; }
+@media (prefers-reduced-motion: reduce) {
+  .champ-cherche { animation: none; background-image: none; }
+  .photo-trouvee, .coche-trouvee { animation: none; }
+}
 
 /* « Tout est prêt ✓ » (Elisa, 9 déc.) : arrive en glissant de la droite, avec un léger rebond */
 @keyframes pretArrive { 0% { opacity: 0; transform: translateX(8px) scale(0.96); } 60% { opacity: 1; transform: translateX(-1px) scale(1.02); } 100% { opacity: 1; transform: none; } }
