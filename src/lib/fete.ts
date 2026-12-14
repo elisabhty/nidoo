@@ -6,16 +6,61 @@ import confetti from 'canvas-confetti'
 const COULEURS = ['#FFC94D', '#FF8FB1', '#A98BFF', '#7A5AE0', '#6FD3A8', '#FFFFFF']
 const calme = () => typeof window === 'undefined' || window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
+// Net du début à la fin (Elisa, 14 déc. : « au début c'est clair, mais après c'est flou, les émojis et tout »).
+// Deux causes, deux réglages :
+//  · la toile était dessinée en points de l'écran, pas en pixels : sur un iPhone (3 pixels par point), tout était
+//    agrandi trois fois, donc flou. Elle est maintenant à la finesse de l'écran, et les tailles, les vitesses et la
+//    gravité sont multipliées d'autant pour que rien ne change à l'œil.
+//  · la bibliothèque efface chaque confetti peu à peu dès son départ : à mi-course, un émoji était déjà à moitié
+//    transparent. Il reste maintenant plein pendant 60 % de son vol, puis s'efface.
+// (La toile est donc dessinée ici, pas dans un « worker » : c'est ce qui permet de régler sa taille et son fondu.)
+const finesse = () => (typeof window === 'undefined' ? 1 : Math.min(3, Math.max(1, window.devicePixelRatio || 1)))
+/** L'opacité voulue par la bibliothèque (1 → 0, en ligne droite) → pleine, puis un fondu sur la fin. */
+const tenue = (a: number) => (a >= 1 ? 1 : Math.max(0, Math.min(1, a / 0.4)))
+
 let tir: confetti.CreateTypes | null = null
-function canon(): confetti.CreateTypes {
-  if (!tir) {
+let toile: HTMLCanvasElement | null = null
+type Tir = (o: confetti.Options) => void
+function canon(): Tir {
+  if (!tir || !toile) {
     const c = document.createElement('canvas')
     c.setAttribute('aria-hidden', 'true')
     c.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:2147483000'
     document.body.appendChild(c)
-    tir = confetti.create(c, { resize: true, useWorker: true })
+    // le fondu sur la fin : on corrige l'opacité que la bibliothèque pose sur le pinceau (émojis : globalAlpha ;
+    // ronds, carrés, étoiles : la couleur « rgba(…) »)
+    const pinceau = c.getContext('2d')
+    const alpha = Object.getOwnPropertyDescriptor(CanvasRenderingContext2D.prototype, 'globalAlpha')
+    const couleur = Object.getOwnPropertyDescriptor(CanvasRenderingContext2D.prototype, 'fillStyle')
+    if (pinceau && alpha?.set && alpha.get && couleur?.set && couleur.get) {
+      Object.defineProperty(pinceau, 'globalAlpha', {
+        configurable: true,
+        get() { return alpha.get!.call(this) },
+        set(v: number) { alpha.set!.call(this, tenue(v)) },
+      })
+      Object.defineProperty(pinceau, 'fillStyle', {
+        configurable: true,
+        get() { return couleur.get!.call(this) },
+        set(v: unknown) {
+          couleur.set!.call(this, typeof v === 'string'
+            ? v.replace(/^rgba\((\d+), (\d+), (\d+), ([-+.\deE]+)\)$/, (_, r, g, b, a) => `rgba(${r}, ${g}, ${b}, ${tenue(Number(a))})`)
+            : v)
+        },
+      })
+    }
+    toile = c
+    tir = confetti.create(c, { resize: false, useWorker: false })
   }
-  return tir
+  // la toile suit l'écran, pixel pour pixel (elle se recale au tir suivant si l'écran a tourné ou changé de taille)
+  const e = finesse()
+  const largeur = Math.round(window.innerWidth * e), hauteur = Math.round(window.innerHeight * e)
+  if (toile.width !== largeur || toile.height !== hauteur) {
+    tir.reset()
+    toile.width = largeur
+    toile.height = hauteur
+  }
+  const feu = tir
+  return (o) => void feu({ ...o, scalar: (o.scalar ?? 1) * e, startVelocity: (o.startVelocity ?? 45) * e, gravity: (o.gravity ?? 1) * e, drift: (o.drift ?? 0) * e })
 }
 
 /** Le centre d'un élément, en fractions de l'écran (là d'où partent les confettis). */
@@ -27,15 +72,19 @@ function depuis(el?: Source | null, x = 0.5, y = 0.45) {
   return { x: (r.left + r.width / 2) / window.innerWidth, y: (r.top + r.height / 2) / window.innerHeight }
 }
 
-let coeur: confetti.Shape | null = null
-let etoile: confetti.Shape | null = null
-const formes = () => {
-  try {
-    coeur ??= confetti.shapeFromText({ text: '💗', scalar: 2 })
-    etoile ??= confetti.shapeFromText({ text: '✨', scalar: 2 })
-  } catch {
-    /* un vieux navigateur : des ronds */
+/** Un émoji en confetti, dessiné une fois à la taille exacte où il sera montré (`taille` = le « scalar » du tir) et à
+ *  la finesse de l'écran : posé pixel pour pixel, il reste net. null sur un vieux navigateur (alors : des ronds). */
+const emojis = new Map<string, confetti.Shape | null>()
+function emoji(texte: string, taille: number): confetti.Shape | null {
+  const cle = `${texte}|${taille}|${finesse()}`
+  if (!emojis.has(cle)) {
+    try {
+      emojis.set(cle, confetti.shapeFromText({ text: texte, scalar: taille * finesse() }))
+    } catch {
+      emojis.set(cle, null)
+    }
   }
+  return emojis.get(cle) ?? null
 }
 
 /** Un petit pétillement là où on vient de toucher (un choix fait). */
@@ -63,21 +112,12 @@ const HUMEURS: Record<string, { emojis: string[]; tir: confetti.Options }> = {
   nostalgique: { emojis: ['🍂', '💭', '📷'], tir: { spread: 80, startVelocity: 10, gravity: 0.35, drift: -0.4, ticks: 170 } },
   triste: { emojis: ['🌧️', '💧', '☁️'], tir: { spread: 50, startVelocity: 5, gravity: 0.9, ticks: 120, angle: 270 } },
 }
-const formesEmoji = new Map<string, confetti.Shape>()
-function formeDe(e: string): confetti.Shape | null {
-  try {
-    if (!formesEmoji.has(e)) formesEmoji.set(e, confetti.shapeFromText({ text: e, scalar: 2.2 }))
-    return formesEmoji.get(e)!
-  } catch {
-    return null
-  }
-}
 /** Les émojis d'une humeur qui partent d'un élément (une humeur choisie, puis partagée : n plus grand). */
 export function humeurEnVol(el: Element | null | undefined, humeur: string, n = 7) {
   if (calme()) return
   const h = HUMEURS[humeur]
   if (!h) return coeurs(el, n)
-  const shapes = h.emojis.map(formeDe).filter((x): x is confetti.Shape => !!x)
+  const shapes = h.emojis.map((e) => emoji(e, 1.7)).filter((x): x is confetti.Shape => !!x)
   canon()({ particleCount: n, decay: 0.92, scalar: 1.7, flat: true, origin: depuis(el), ...h.tir, shapes: shapes.length ? shapes : ['circle'] })
 }
 
@@ -85,8 +125,20 @@ export function humeurEnVol(el: Element | null | undefined, humeur: string, n = 
  *  restent près du doigt (un coup de cœur posé sur un cadeau). */
 export function coeurs(el?: Source | null, n = 9, elan = 20) {
   if (calme()) return
-  formes()
+  const coeur = emoji('💗', 1.5)
   canon()({ particleCount: n, spread: 60, startVelocity: elan, ticks: 90, gravity: 0.55, scalar: 1.5, decay: 0.92, flat: true, origin: depuis(el), shapes: coeur ? [coeur] : ['circle'], colors: ['#FF6F9C'] })
+}
+
+/** Un coup de cœur posé sur un cadeau (Elisa, 14 déc. : « dans le cœur, des petits ronds, des confettis en même
+ *  temps ? Des petits ») : quelques cœurs qui restent près du doigt, et tout autour une poignée de petits ronds. */
+export function coupDeCoeur(el?: Source | null) {
+  if (calme()) return
+  const origin = depuis(el)
+  const t = canon()
+  // (« flat » : ils restent ronds au lieu de tournoyer comme du papier ; pas de blanc, invisible sur une carte blanche)
+  t({ particleCount: 14, spread: 360, startVelocity: 8, ticks: 58, gravity: 0.3, decay: 0.89, scalar: 0.62, flat: true, origin, shapes: ['circle'], colors: ['#FF6F9C', '#FFA3BE', '#A98BFF', '#FFC94D', '#7A5AE0'] })
+  const coeur = emoji('💗', 1.5)
+  t({ particleCount: 5, spread: 60, startVelocity: 12, ticks: 90, gravity: 0.55, scalar: 1.5, decay: 0.92, flat: true, origin, shapes: coeur ? [coeur] : ['circle'], colors: ['#FF6F9C'] })
 }
 
 /** Une pluie de confettis des deux côtés de l'écran (un personnage trouvé, les notifications activées). */
@@ -96,8 +148,8 @@ export function confettis() {
   const base = { particleCount: 55, spread: 62, startVelocity: 52, ticks: 220, gravity: 1, scalar: 0.95, colors: COULEURS }
   t({ ...base, angle: 60, origin: { x: 0, y: 0.8 } })
   t({ ...base, angle: 120, origin: { x: 1, y: 0.8 } })
-  formes()
-  if (etoile) window.setTimeout(() => t({ particleCount: 12, spread: 100, startVelocity: 30, ticks: 140, scalar: 1.6, flat: true, shapes: [etoile!], origin: { x: 0.5, y: 0.4 } }), 180)
+  const etoile = emoji('✨', 1.6)
+  if (etoile) window.setTimeout(() => t({ particleCount: 12, spread: 100, startVelocity: 30, ticks: 140, scalar: 1.6, flat: true, shapes: [etoile], origin: { x: 0.5, y: 0.4 } }), 180)
 }
 
 /** Des feux d'artifice pendant quelques secondes (la maison est prête !). */
@@ -151,7 +203,7 @@ export function photoEnVol(apercu: HTMLElement | null | undefined, image: Blob) 
   )
 
   // les étincelles derrière elle, pendant qu'elle monte
-  formes()
+  const etoile = emoji('✨', 1.15)
   const traine = (quand: number, n: number) =>
     window.setTimeout(() => {
       const b = vol.getBoundingClientRect()
@@ -218,8 +270,8 @@ export function etincelles() {
   // la gerbe d'étoiles, tout autour
   t({ particleCount: 30, spread: 360, startVelocity: 23, ticks: 95, gravity: 0.5, decay: 0.89, scalar: 1.15, origin, colors: ['#FFC94D', '#FFE08A', '#FF8FB1', '#A98BFF', '#FFFFFF'], shapes: ['star'] })
   // puis quelques ✨ qui montent en scintillant
-  formes()
+  const etoile = emoji('✨', 1.6)
   if (etoile) {
-    window.setTimeout(() => t({ particleCount: 8, angle: 90, spread: 90, startVelocity: 15, ticks: 120, gravity: -0.12, decay: 0.93, scalar: 1.6, flat: true, origin, shapes: [etoile!] }), 110)
+    window.setTimeout(() => t({ particleCount: 8, angle: 90, spread: 90, startVelocity: 15, ticks: 120, gravity: -0.12, decay: 0.93, scalar: 1.6, flat: true, origin, shapes: [etoile] }), 110)
   }
 }

@@ -5,7 +5,7 @@ import { useHome } from '../lib/store'
 import { OCCASIONS_PROPOSEES, autresListes, occasionDuMoment, labelOccasion, delaiEnvie, lienEnvie, cleLienEnvie, titreDepuisLienEnvie, formaterPrixEnvie, occasionPersonnalisee, prochainNoel, type Envie, type Envies, type NouvelleEnvie } from '../lib/envies'
 import { anniversaireDe } from '../lib/naissance'
 import { blobToDataUrl, compressImage, errorText, joursAvantDate, nextOccurrence } from '../lib/util'
-import { coeurs, petille } from '../lib/fete'
+import { coupDeCoeur, petille } from '../lib/fete'
 import { select, tap, success } from '../lib/haptic'
 import { photoDuLien } from './importerLien'
 import { useApercu } from './CarteLienFil'
@@ -119,7 +119,7 @@ export function ListesEnvies({ occasionInitiale }: { occasionInitiale?: string }
     if (busy) return
     const oui = !(coeursPoses[w.id] ?? w.favorite)
     setCoeursPoses((c) => ({ ...c, [w.id]: oui }))
-    if (oui) { success(); coeurs(bouton, 6, 13) } else tap()
+    if (oui) { success(); coupDeCoeur(bouton) } else tap()
     setBusy(true)
     try {
       await api.modifierEnvie(fid, w.id, { favorite: oui })
@@ -800,7 +800,7 @@ function EnvieSheet({ initial, brouillon, ownerId, occasion, autresOccasions, wi
           </label>
           {/* le coup de cœur : un cœur à toucher, aligné sous la photo (le même que sur les cartes de la liste) */}
           <button type="button" role="switch" aria-checked={favorite} aria-label="Coup de cœur" disabled={busy}
-            onClick={() => { tap(); const v = !favorite; setFavorite(v); if (v) coeurs(coeurBascule.current, 5, 12) }}
+            onClick={() => { tap(); const v = !favorite; setFavorite(v); if (v) coupDeCoeur(coeurBascule.current) }}
             className={`presse grid size-12 shrink-0 place-items-center rounded-[14px] shadow-carte transition-colors duration-200 ${favorite ? 'bg-[#FBE7EE] text-[#B04B73]' : 'bg-carte text-brume'}`}>
             <span ref={coeurBascule} className="flex"><CoeurEnvie size={21} active={favorite} /></span>
           </button>
