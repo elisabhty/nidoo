@@ -58,11 +58,17 @@ function Compteur({ icone, label, aide, n, min, set }: { icone: ReactNode; label
 }
 
 const ETAPES = ['qui', 'regimes', 'allergies', 'eviter', 'appareils', 'style'] as const
-type Etape = (typeof ETAPES)[number]
+export type EtapeCuisine = (typeof ETAPES)[number]
+type Etape = EtapeCuisine
+const ONGLETS: Record<Etape, string> = { qui: 'Pour qui', regimes: 'Régimes', allergies: 'Allergies', eviter: 'À éviter', appareils: 'Cuisine', style: 'Style' }
 
-export function QuestionsCuisine({ depart, premiere, onClose, onFini }: { depart: PrefsCuisine; premiere: boolean; onClose: () => void; onFini: (p: PrefsCuisine) => void }) {
+/** `etape` : on vient changer une réponse (depuis un filtre de « Ma semaine ») : la question s'ouvre directement, les
+ *  autres sont à un toucher (les onglets du haut) et le bouton enregistre. Sans `etape` : le parcours, une question
+ *  après l'autre. */
+export function QuestionsCuisine({ depart, premiere, etape: etapeDepart, onClose, onFini }: { depart: PrefsCuisine; premiere: boolean; etape?: EtapeCuisine; onClose: () => void; onFini: (p: PrefsCuisine) => void }) {
+  const edition = !!etapeDepart
   const [p, setP] = useState<PrefsCuisine>(depart)
-  const [i, setI] = useState(0)
+  const [i, setI] = useState(etapeDepart ? ETAPES.indexOf(etapeDepart) : 0)
   const [sens, setSens] = useState<1 | -1>(1)
   const etape: Etape = ETAPES[i]
   const titre = useRef<HTMLHeadingElement>(null)
@@ -74,7 +80,7 @@ export function QuestionsCuisine({ depart, premiere, onClose, onFini }: { depart
   const basculer = <K extends 'regimes' | 'allergies' | 'eviter' | 'appareils' | 'styles'>(k: K, v: PrefsCuisine[K][number]) =>
     setP((x) => ({ ...x, [k]: (x[k] as unknown[]).includes(v) ? (x[k] as unknown[]).filter((y) => y !== v) : [...(x[k] as unknown[]), v] }))
   const suite = () => {
-    if (i < ETAPES.length - 1) {
+    if (!edition && i < ETAPES.length - 1) {
       tap()
       setSens(1)
       setI(i + 1)
@@ -85,7 +91,7 @@ export function QuestionsCuisine({ depart, premiere, onClose, onFini }: { depart
   }
   const retour = () => {
     tap()
-    if (i === 0) return onClose()
+    if (i === 0 || edition) return onClose()
     setSens(-1)
     setI(i - 1)
   }
@@ -107,7 +113,7 @@ export function QuestionsCuisine({ depart, premiere, onClose, onFini }: { depart
   }
 
   const QUESTIONS: Record<Etape, { titre: string; sous: string; bouton: string }> = {
-    qui: { titre: 'Pour qui cuisines-tu ?', sous: 'Les portions et les courses s’adaptent. Un enfant mange une plus petite part.', bouton: 'Continuer' },
+    qui: { titre: 'Pour qui cuisines-tu ?', sous: 'Les portions et les courses s’adaptent, et les plats aussi quand il y a des enfants.', bouton: 'Continuer' },
     regimes: { titre: 'Des régimes particuliers ?', sous: 'Nidoo ne proposera que des plats qui conviennent.', bouton: p.regimes.length ? 'Continuer' : 'Aucun régime' },
     allergies: { titre: 'Des allergies ?', sous: 'On les écarte complètement. Vérifie toujours les étiquettes : les marques varient.', bouton: p.allergies.length ? 'Continuer' : 'Aucune allergie' },
     eviter: { titre: 'Des aliments à éviter ?', sous: 'Ce que vous n’aimez pas ou ne mangez pas. Plusieurs choix possibles.', bouton: p.eviter.length ? 'Continuer' : 'On mange de tout' },
@@ -115,18 +121,38 @@ export function QuestionsCuisine({ depart, premiere, onClose, onFini }: { depart
     style: { titre: 'Vos repas, plutôt…', sous: 'Plusieurs choix possibles.', bouton: premiere ? 'Composer ma semaine' : 'Enregistrer' },
   }
   const Q = QUESTIONS[etape]
+  const personnes = p.adultes + p.enfants + p.petits
+  const onglets = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    onglets.current?.querySelector('[aria-selected=true]')?.scrollIntoView({ block: 'nearest', inline: 'center' })
+  }, [i])
 
   return (
     <div role="dialog" aria-modal="true" aria-label="Les préférences cuisine de la maison" className="anim-fondu absolute inset-0 z-[70] flex flex-col bg-fond" style={{ paddingTop: 'var(--sat)' }}>
       <div className="flex shrink-0 items-center gap-3.5 px-5 pb-1 pt-3">
-        <button type="button" onClick={retour} aria-label={i === 0 ? 'Fermer' : 'Question précédente'} className="presse grid h-11 w-11 shrink-0 place-items-center rounded-full bg-neutre text-encre">
-          {i === 0 ? <X size={20} strokeWidth={2.6} /> : <ChevronLeft size={22} strokeWidth={2.6} />}
+        <button type="button" onClick={retour} aria-label={i === 0 || edition ? 'Fermer' : 'Question précédente'} className="presse grid h-11 w-11 shrink-0 place-items-center rounded-full bg-neutre text-encre">
+          {i === 0 || edition ? <X size={20} strokeWidth={2.6} /> : <ChevronLeft size={22} strokeWidth={2.6} />}
         </button>
-        <div className="h-[6px] flex-1 overflow-hidden rounded-full bg-neutre" role="progressbar" aria-label="Questions" aria-valuemin={1} aria-valuemax={ETAPES.length} aria-valuenow={i + 1}>
-          <div className="h-full rounded-full bg-teinte transition-[width] duration-300 ease-out" style={{ width: `${((i + 1) / ETAPES.length) * 100}%` }} />
-        </div>
-        <span className="w-9 shrink-0 text-right text-note font-bold tabular-nums text-brume" aria-hidden="true">{i + 1}/{ETAPES.length}</span>
+        {edition ? (
+          <p className="flex-1 text-center font-rond text-[17px] font-bold">Les choix de Nidoo</p>
+        ) : (
+          <div className="h-[6px] flex-1 overflow-hidden rounded-full bg-neutre" role="progressbar" aria-label="Questions" aria-valuemin={1} aria-valuemax={ETAPES.length} aria-valuenow={i + 1}>
+            <div className="h-full rounded-full bg-teinte transition-[width] duration-300 ease-out" style={{ width: `${((i + 1) / ETAPES.length) * 100}%` }} />
+          </div>
+        )}
+        <span className="w-11 shrink-0 text-right text-note font-bold tabular-nums text-brume" aria-hidden="true">{edition ? '' : `${i + 1}/${ETAPES.length}`}</span>
       </div>
+      {/* on change une réponse : toutes les questions, à un toucher */}
+      {edition && (
+        <div ref={onglets} role="tablist" aria-label="Questions" className="no-bar flex shrink-0 gap-1.5 overflow-x-auto px-5 pb-1 pt-2">
+          {ETAPES.map((e, k) => (
+            <button key={e} type="button" role="tab" aria-selected={k === i} onClick={() => { select(); setSens(k > i ? 1 : -1); setI(k) }}
+              className={`presse flex min-h-[38px] shrink-0 items-center rounded-full px-3.5 text-note font-bold transition-colors duration-200 ${k === i ? 'bg-teinte text-white' : 'bg-neutre text-encre'}`}>
+              {ONGLETS[e]}
+            </button>
+          ))}
+        </div>
+      )}
 
       <div ref={corps} className="no-bar min-h-0 flex-1 overflow-y-auto px-5 pb-6">
         <div key={etape} className={sens === 1 ? 'question-suite' : 'question-retour'}>
@@ -136,9 +162,18 @@ export function QuestionsCuisine({ depart, premiere, onClose, onFini }: { depart
           {etape === 'qui' && (
             <div className="mt-6 space-y-3">
               <Compteur icone={<Users />} label="Adultes" aide="Et les ados" n={p.adultes} min={1} set={(n) => setP((x) => ({ ...x, adultes: n }))} />
-              <Compteur icone={<Baby />} label="Enfants" aide="Jusqu’à 10 ans environ" n={p.enfants} min={0} set={(n) => setP((x) => ({ ...x, enfants: n }))} />
+              <Compteur icone={<Smile />} label="Enfants" aide="De 4 à 10 ans" n={p.enfants} min={0} set={(n) => setP((x) => ({ ...x, enfants: n }))} />
+              <Compteur icone={<Baby />} label="Tout-petits" aide="De 1 à 3 ans" n={p.petits} min={0} set={(n) => setP((x) => ({ ...x, petits: n }))} />
+              {/* ce que ça change, dit tout de suite */}
+              {p.enfants + p.petits > 0 && (
+                <p key={p.petits > 0 ? 'petits' : 'enfants'} className="anim-fondu rounded-[16px] bg-teinte-doux px-3.5 py-3 text-note font-semibold leading-snug text-teinte-fonce">
+                  {p.petits > 0
+                    ? 'Avec un tout-petit : rien de piquant ni de cru, pas d’alcool, et pas de fruits à coque entiers. Sa part est toute petite.'
+                    : 'Avec des enfants : rien de piquant ni de cru, pas d’alcool. Ils mangent une plus petite part.'}
+                </p>
+              )}
               <p className="px-1 pt-1 text-note leading-snug text-brume">
-                {p.adultes + p.enfants === 1 ? 'Chaque plat est prévu pour une personne.' : `Chaque plat est prévu pour ${p.adultes + p.enfants} personnes.`} Tu pourras changer pour un repas (des invités, un absent).
+                {personnes === 1 ? 'Chaque plat est prévu pour une personne.' : `Chaque plat est prévu pour ${personnes} personnes.`} Tu pourras changer pour un repas (des invités, un absent). Un bébé de moins d’un an ? Ses recettes sont dans Recettes, genre « Bébé », par âge.
               </p>
             </div>
           )}
@@ -207,7 +242,7 @@ export function QuestionsCuisine({ depart, premiere, onClose, onFini }: { depart
       </div>
 
       <div className="shrink-0 border-t border-trait bg-fond px-5 pt-3" style={{ paddingBottom: 'calc(var(--sab) + 14px)' }}>
-        <Btn onClick={suite}>{Q.bouton}</Btn>
+        <Btn onClick={suite}>{edition ? 'Enregistrer' : Q.bouton}</Btn>
       </div>
     </div>
   )

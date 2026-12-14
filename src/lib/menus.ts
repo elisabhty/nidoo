@@ -78,6 +78,14 @@ export function garderCreneaux(fid: string, c: Creneaux) {
     /* sans conséquence */
   }
 }
+/** « Tous les dîners, les midis du week-end » : les repas qu'on planifie, en clair. */
+export function creneauxEnClair(c: Creneaux): string {
+  const un = (semaine: boolean, weekend: boolean, tous: string, enSemaine: string, leWeekend: string) => (semaine && weekend ? tous : semaine ? enSemaine : weekend ? leWeekend : null)
+  const l = [un(c.soirSemaine, c.soirWeekend, 'Tous les dîners', 'Dîners en semaine', 'Dîners du week-end'), un(c.midiSemaine, c.midiWeekend, 'tous les midis', 'midis en semaine', 'midis du week-end')].filter(Boolean) as string[]
+  if (!l.length) return 'Aucun repas'
+  const t = l.join(' · ')
+  return t.charAt(0).toUpperCase() + t.slice(1)
+}
 export const creneauOuvert = (c: Creneaux, jourDeSemaine: number, repas: Repas) => {
   const we = jourDeSemaine >= 5
   return repas === 'soir' ? (we ? c.soirWeekend : c.soirSemaine) : we ? c.midiWeekend : c.midiSemaine
@@ -180,8 +188,15 @@ const avecLegumes = (r: Recette) => r.ingredients.filter((i) => !i.placard && i.
 
 /** Un plat que les enfants mangent volontiers : ni piquant, ni alcool qui ne cuit pas, ni poisson cru, simple à faire. */
 const RE_PAS_ENFANTS = /\b(piment|harissa|gochujang|pate de curry|wasabi|tabasco|rhum|kirsch|amaretto|saumon cru|tartare|huitre)/
-export const pourEnfants = (r: Recette) =>
-  r.cat !== 'bebe' && !r.ingredients.some((i) => RE_PAS_ENFANTS.test(` ${cle(i.nom)} `)) && !/tartare|ceviche|carpaccio|poke|sushi|maki/.test(cle(r.nom)) && (minutesDe(r) ?? 60) <= 75
+/** Sans rien de piquant, de cru ni d'alcool : ce qu'on écarte d'office dès qu'un enfant mange à la maison. */
+export const douxPourEnfants = (r: Recette) =>
+  r.cat !== 'bebe' && !r.ingredients.some((i) => RE_PAS_ENFANTS.test(` ${cle(i.nom)} `)) && !/tartare|ceviche|carpaccio|poke|sushi|maki/.test(cle(r.nom))
+/** Pour un tout-petit (moins de 4 ans), en plus : pas de fruits à coque ni de cacahuètes entiers (risque de fausse
+ *  route ; en poudre ou en pâte, oui). */
+const RE_COQUE_ENTIERE = /^(cacahuete|noix|amande|noisette|pistache|noix de cajou|noix de pecan)$/
+export const pourToutPetits = (r: Recette) => douxPourEnfants(r) && !r.ingredients.some((i) => RE_COQUE_ENTIERE.test(cle(i.nom)))
+/** « Les enfants adorent » : doux, et simple à faire (75 min au plus). */
+export const pourEnfants = (r: Recette) => douxPourEnfants(r) && (minutesDe(r) ?? 60) <= 75
 
 /** Un plat qui se garde bien au frais (ou au congélateur) : mijotés, plats au four, currys, soupes, gratins. */
 const RE_SE_GARDE = /(curry|chili|mijot|bourguignon|blanquette|tajine|couscous|daube|gratin|lasagne|hachis|soupe|veloute|dahl|dal|ragout|boulette|cannelloni|mafe|yassa|colombo|navarin|potee|parmentier|moussaka|bolognaise|tarte|quiche|cake)/
@@ -266,11 +281,18 @@ export type Proposition = Omit<Menu, 'id' | 'family_id' | 'added_by'>
  */
 export function composer(jours: string[], deja: Menu[], d: Demande, hasard = Math.random): Proposition[] {
   const mois = new Date().getMonth() + 1
-  const candidats = LES_RECETTES.filter((r) => PLATS.includes(r.cat) && convientAuxProfils(r, d.profils) && (!d.prefs || convientALaMaison(r, d.prefs)))
+  const aujourdHui = isoJour(new Date())
+  // des enfants à table : d'office, rien de piquant ni de cru ; un tout-petit : pas de fruits à coque entiers non plus
+  const enfants = d.prefs ? d.prefs.enfants + d.prefs.petits > 0 : false
+  const petits = !!d.prefs?.petits
+  const candidats = LES_RECETTES.filter(
+    (r) => PLATS.includes(r.cat) && convientAuxProfils(r, d.profils) && (!d.prefs || convientALaMaison(r, d.prefs)) && (!enfants || douxPourEnfants(r)) && (!petits || pourToutPetits(r)),
+  )
   const libres: { jour: string; repas: Repas; semaine: boolean }[] = []
   jours.forEach((jour, i) => {
     for (const repas of ['midi', 'soir'] as Repas[]) {
-      if (creneauOuvert(d.creneaux, i, repas) && !platsDu(deja, jour, repas).length) libres.push({ jour, repas, semaine: i < 5 })
+      // les jours déjà passés ne se remplissent pas
+      if (jour >= aujourdHui && creneauOuvert(d.creneaux, i, repas) && !platsDu(deja, jour, repas).length) libres.push({ jour, repas, semaine: i < 5 })
     }
   })
   if (!libres.length || !candidats.length) return []
@@ -329,7 +351,10 @@ export function composer(jours: string[], deja: Menu[], d: Demande, hasard = Mat
   if (d.batch) {
     const soirs = libres.filter((l) => l.semaine && l.repas === 'soir')
     const nb = Math.min(3, Math.ceil(soirs.length / 2))
-    const pool = candidats.filter(seGarde)
+    // une session de batch reste raisonnable : pas de plat de plus de 2 h 30 (s'il reste assez de choix)
+    const quiSeGardent = candidats.filter(seGarde)
+    const courts = quiSeGardent.filter((r) => (minutesDe(r) ?? 60) <= 150)
+    const pool = courts.length >= nb + 2 ? courts : quiSeGardent
     const plats: Recette[] = []
     for (let i = 0; i < nb; i++) {
       // un plat servi deux fois compte double : en « repas équilibrés », pas de viande rouge pour ceux-là

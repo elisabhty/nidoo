@@ -20,7 +20,10 @@ export type PrefsCuisine = {
   /** le questionnaire a été rempli (par quelqu'un de la famille) */
   fait: boolean
   adultes: number
+  /** de 4 à 10 ans environ : une plus petite part, des plats sans piquant ni cru */
   enfants: number
+  /** les tout-petits (1 à 3 ans) : une toute petite part, et en plus pas de fruits à coque entiers */
+  petits: number
   regimes: Regime[]
   allergies: Allergene[]
   /** une clé de `EVITER`, ou « libre:Betterave » (un ingrédient écrit à la main) */
@@ -29,7 +32,7 @@ export type PrefsCuisine = {
   styles: Style[]
   batch: boolean
 }
-export const PREFS_DEFAUT: PrefsCuisine = { fait: false, adultes: 2, enfants: 0, regimes: [], allergies: [], eviter: [], appareils: ['four', 'mixeur'], styles: ['equilibre'], batch: false }
+export const PREFS_DEFAUT: PrefsCuisine = { fait: false, adultes: 2, enfants: 0, petits: 0, regimes: [], allergies: [], eviter: [], appareils: ['four', 'mixeur'], styles: ['equilibre'], batch: false }
 
 /** Les régimes qu'on peut demander pour toute la maison (les autres étiquettes restent des filtres de recettes). */
 export const REGIMES_MAISON: { key: Regime; label: string }[] = [
@@ -172,9 +175,19 @@ export function avertissement(c: Conflits): { grave: boolean; texte: string } | 
 /** A-t-on demandé quelque chose qui écarte des recettes ? */
 export const aDesContraintes = (p: PrefsCuisine) => p.regimes.length + p.allergies.length + p.eviter.length > 0 || p.appareils.length < 2
 
+/** Tous ceux qui mangent. */
+export const personnesDe = (p: PrefsCuisine) => p.adultes + p.enfants + p.petits
+/** « 2 adultes, 1 enfant, 1 tout-petit » */
+export function quiEnClair(p: PrefsCuisine): string {
+  return [
+    `${p.adultes} adulte${p.adultes > 1 ? 's' : ''}`,
+    ...(p.enfants ? [`${p.enfants} enfant${p.enfants > 1 ? 's' : ''}`] : []),
+    ...(p.petits ? [`${p.petits} tout-petit${p.petits > 1 ? 's' : ''}`] : []),
+  ].join(', ')
+}
 /** « 2 adultes, 1 enfant · végétarien · sans arachides » */
 export function resume(p: PrefsCuisine): string {
-  const qui = `${p.adultes} adulte${p.adultes > 1 ? 's' : ''}${p.enfants ? ` et ${p.enfants} enfant${p.enfants > 1 ? 's' : ''}` : ''}`
+  const qui = quiEnClair(p)
   const suite = [
     ...p.regimes.map((x) => (REGIMES_MAISON.find((y) => y.key === x)?.label ?? x).toLowerCase()),
     ...(p.allergies.length ? [`${p.allergies.length} allergie${p.allergies.length > 1 ? 's' : ''}`] : []),
@@ -195,7 +208,7 @@ export function contraintes(p: PrefsCuisine): string {
   return l.join(', ')
 }
 /** Les âges de ceux qui mangent (0 adulte, 2 enfant), pour la taille des parts. */
-export const agesDe = (p: PrefsCuisine): number[] => [...Array(Math.max(1, p.adultes)).fill(0), ...Array(Math.max(0, p.enfants)).fill(2)]
+export const agesDe = (p: PrefsCuisine): number[] => [...Array(Math.max(1, p.adultes)).fill(0), ...Array(Math.max(0, p.enfants)).fill(2), ...Array(Math.max(0, p.petits)).fill(3)]
 
 // ───────── Les préférences, chargées une fois et tenues à jour ─────────
 
@@ -211,6 +224,7 @@ const propre = (p: Partial<PrefsCuisine> | null): PrefsCuisine => {
     ...(p ?? {}),
     adultes: Math.min(12, Math.max(1, Math.round(Number(p?.adultes) || PREFS_DEFAUT.adultes))),
     enfants: Math.min(12, Math.max(0, Math.round(Number(p?.enfants) || 0))),
+    petits: Math.min(6, Math.max(0, Math.round(Number(p?.petits) || 0))),
     regimes: liste<Regime>(p?.regimes),
     allergies: liste<Allergene>(p?.allergies).filter((a) => ALLERGENES.some((x) => x.key === a)),
     eviter: liste<string>(p?.eviter).filter((x) => typeof x === 'string').slice(0, 40),

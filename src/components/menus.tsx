@@ -3,7 +3,7 @@
 // déplace d'un appui long et d'un glissé (sur un autre créneau, ou sur un autre plat pour les échanger). « Composer ma
 // semaine » remplit les trous selon les profils de la maison ; le batch cooking prépare le plan du dimanche ; les
 // courses de toute la semaine arrivent dans la liste en une fois.
-import { CalendarPlus, Check, ChevronLeft, ChevronRight, CookingPot, GripVertical, MoreHorizontal, Plus, ShoppingBasket, SlidersHorizontal, TriangleAlert, Snowflake, Sparkles, Undo2 } from 'lucide-react'
+import { CalendarDays, CalendarPlus, Check, ChevronLeft, ChevronRight, CookingPot, GripVertical, MoreHorizontal, Plus, ShoppingBasket, SlidersHorizontal, TriangleAlert, Snowflake, Sparkles, Undo2, Users, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { choc, select, success, tap } from '../lib/haptic'
 import { useHome } from '../lib/store'
@@ -12,13 +12,13 @@ import { duree } from '../lib/etapes'
 import { photoDe, type Recette } from '../lib/recettes'
 import { euros, minutesDe, reperesSurs } from '../lib/reperesRecettes'
 import {
-  autrePlat, bilanDe, composer, EVT_MENUS, idMenu, coursesDeLaSemaine, creneauOuvert, dateDe, garderCreneaux, JOURS, JOURS_COURTS, lireCreneaux, lundiDe, platsDu,
+  autrePlat, bilanDe, composer, creneauxEnClair, EVT_MENUS, idMenu, coursesDeLaSemaine, creneauOuvert, dateDe, garderCreneaux, JOURS, JOURS_COURTS, lireCreneaux, lundiDe, platsDu,
   recetteDe, seGarde, sessionBatch, titreSemaine, useMenus, type Creneaux, type Menu, type Profil, type Repas,
 } from '../lib/menus'
 import { Btn, choisir, Segments, Sheet, Switch } from './ui'
 import { FONDS, RecettesPage, useConvives } from './recettes'
-import { agesDe, avertissement, conflitsDe, resume, useCuisine, type PrefsCuisine, type Style } from '../lib/cuisine'
-import { QuestionsCuisine } from './cuisinePrefs'
+import { agesDe, ALLERGENES, APPAREILS, avertissement, conflitsDe, labelEviter, personnesDe, quiEnClair, REGIMES_MAISON, resume, useCuisine, type PrefsCuisine, type Style } from '../lib/cuisine'
+import { QuestionsCuisine, type EtapeCuisine } from './cuisinePrefs'
 import { surEcran } from './surEcran'
 
 /** Les questions de la cuisine se posent d'elles-mêmes la première fois qu'on ouvre « Ma semaine » (une fois par
@@ -175,14 +175,16 @@ export function MenusSemaine({ ouvrirRecette, onCourses }: { ouvrirRecette: (r: 
   // les préférences cuisine de la maison (partagées) : pour combien on cuisine, ce qu'on écarte, le style des repas
   const cuisine = useCuisine(api, fid)
   const prefs = cuisine.prefs
-  const personnes = prefs.fait ? prefs.adultes + prefs.enfants : Math.max(1, state.members.length)
+  const personnes = prefs.fait ? personnesDe(prefs) : Math.max(1, state.members.length)
   const ages = useMemo(() => (prefs.fait ? agesDe(prefs) : convives.map((c) => c.age)), [prefs, convives])
   const profils = prefs.styles as Profil[]
   const [debut, setDebut] = useState(() => lundiDe())
   const semaine = useMenus(api, fid, debut)
   const { jours, menus } = semaine
   const [creneaux, setCreneaux] = useState<Creneaux>(() => lireCreneaux(fid))
-  const [feuille, setFeuille] = useState<null | 'composer' | 'courses' | 'batch' | 'repas' | 'questions'>(null)
+  const [feuille, setFeuille] = useState<null | 'composer' | 'courses' | 'batch' | 'repas'>(null)
+  // les questions de la cuisine : tout le parcours (la première fois), ou une seule question qu'on vient changer
+  const [questions, setQuestions] = useState<null | 'parcours' | EtapeCuisine>(null)
   const [ecrire, setEcrire] = useState<{ jour: string; repas: Repas } | null>(null)
   const [choixPour, setChoixPour] = useState<{ jour: string; repas: Repas } | null>(null)
   const [annuler, setAnnuler] = useState<{ ids: string[]; n: number } | null>(null)
@@ -263,15 +265,15 @@ export function MenusSemaine({ ouvrirRecette, onCourses }: { ouvrirRecette: (r: 
     } catch {
       return
     }
-    setFeuille('questions')
+    setQuestions('parcours')
   }, [cuisine.charge, prefs.fait, fid])
-  const composerSemaine = (styles: Style[], c: Creneaux, batch: boolean, base: PrefsCuisine = prefs) => {
+  const composerSemaine = (styles: Style[], c: Creneaux, batch: boolean, base: PrefsCuisine = prefs, garderFeuille = false) => {
     const p: PrefsCuisine = { ...base, styles, batch }
     if (p.styles.join() !== prefs.styles.join() || p.batch !== prefs.batch) void cuisine.garder(p).catch(() => undefined)
     setCreneaux(c)
     garderCreneaux(fid, c)
-    const props = composer(jours, menus, { profils: p.styles as Profil[], creneaux: c, batch, personnes: p.fait ? p.adultes + p.enfants : personnes, prefs: p })
-    setFeuille(null)
+    const props = composer(jours, menus, { profils: p.styles as Profil[], creneaux: c, batch, personnes: p.fait ? personnesDe(p) : personnes, prefs: p })
+    if (!garderFeuille) setFeuille(null)
     if (!props.length) return choc()
     const ids = semaine.poser(props, moi)
     success()
@@ -279,9 +281,35 @@ export function MenusSemaine({ ouvrirRecette, onCourses }: { ouvrirRecette: (r: 
     setAnnuler({ ids, n: ids.length })
   }
 
+  type Filtre = { k: string; label: string; aria?: string; icone?: React.ReactNode; vide?: boolean; alerte?: boolean; go: () => void }
+  const etiquette = (liste: string[], max: number) => (liste.length > max ? `${liste.slice(0, max).join(', ')} +${liste.length - max}` : liste.join(', '))
+  const plus = <Plus size={14} strokeWidth={3} aria-hidden="true" className="shrink-0" />
+  const STYLE_COURT: Record<Style, string> = { equilibre: 'Équilibré', rapide: 'Rapide en semaine', budget: 'Petit budget', enfants: 'Les enfants adorent' }
+  const filtres: Filtre[] = [
+    { k: 'qui', label: prefs.fait ? quiEnClair(prefs) : `${personnes} personne${personnes > 1 ? 's' : ''}`, aria: `Pour qui : ${prefs.fait ? quiEnClair(prefs) : `${personnes} personnes`}`, icone: <Users size={15} strokeWidth={2.5} aria-hidden="true" className="shrink-0" />, go: () => setQuestions('qui') },
+    ...(prefs.regimes.length
+      ? prefs.regimes.map((r) => ({ k: `r-${r}`, label: REGIMES_MAISON.find((x) => x.key === r)?.label ?? r, go: () => setQuestions('regimes') }))
+      : [{ k: 'regimes', label: 'Régime, grossesse', vide: true, icone: plus, go: () => setQuestions('regimes') }]),
+    prefs.allergies.length
+      ? { k: 'allergies', label: `Sans ${etiquette(prefs.allergies.map((a) => ALLERGENES.find((x) => x.key === a)!.label.toLowerCase()), 2)}`, aria: 'Allergies', alerte: true, icone: <TriangleAlert size={14} strokeWidth={2.6} aria-hidden="true" className="shrink-0" />, go: () => setQuestions('allergies') }
+      : { k: 'allergies', label: 'Allergies', vide: true, icone: plus, go: () => setQuestions('allergies') },
+    prefs.eviter.length
+      ? { k: 'eviter', label: `Sans ${etiquette(prefs.eviter.map((k) => labelEviter(k).toLowerCase()), 2)}`, aria: 'Aliments à éviter', go: () => setQuestions('eviter') }
+      : { k: 'eviter', label: 'Aliments à éviter', vide: true, icone: plus, go: () => setQuestions('eviter') },
+    ...APPAREILS.filter((a) => a.key !== 'friteuse' && !prefs.appareils.includes(a.key)).map((a) => ({ k: `a-${a.key}`, label: a.key === 'four' ? 'Sans four' : 'Sans mixeur', go: () => setQuestions('appareils') })),
+    ...(prefs.styles.length || prefs.batch
+      ? [...prefs.styles.map((x) => ({ k: `s-${x}`, label: STYLE_COURT[x] ?? x, go: () => setQuestions('style') })), ...(prefs.batch ? [{ k: 'batch', label: 'Batch cooking', icone: <CookingPot size={14} strokeWidth={2.6} aria-hidden="true" className="shrink-0" />, go: () => setQuestions('style') }] : [])]
+      : [{ k: 'style', label: 'Style des repas', vide: true, icone: plus, go: () => setQuestions('style') }]),
+    { k: 'repas', label: creneauxEnClair(creneaux), aria: `Les repas à planifier : ${creneauxEnClair(creneaux)}`, icone: <CalendarDays size={15} strokeWidth={2.5} aria-hidden="true" className="shrink-0" />, go: () => setFeuille('repas') },
+  ]
   const visibles = jours.map((jour, i) => ({ jour, i, repas: (['midi', 'soir'] as Repas[]).filter((r) => creneauOuvert(creneaux, i, r) || platsDu(menus, jour, r).length) }))
-  const sessionJour = isoJour(plusJours(debut, -1))
+  // la session de batch : la veille du premier repas préparé d'avance (le dimanche, d'habitude) ; si ce jour est déjà
+  // passé, c'est aujourd'hui
+  const premierBatch = menus.filter((m) => m.batch && m.recette).map((m) => m.jour).sort()[0]
+  const veilleBatch = isoJour(plusJours(premierBatch ? dateDe(premierBatch) : debut, -1))
+  const sessionJour = veilleBatch < aujourdHui && (premierBatch ?? jours[6]) >= aujourdHui ? aujourdHui : veilleBatch
   const batch = sessionBatch(menus, personnes, sessionJour)
+  const soirsLibres = jours.slice(0, 5).filter((j, i) => j >= aujourdHui && creneauOuvert(creneaux, i, 'soir') && !platsDu(menus, j, 'soir').length).length
   // les plats déjà posés qui se gardent bien (pas aujourd'hui ni avant) : on peut les préparer en batch d'un toucher
   const aGarder = menus.filter((m) => !m.batch && m.jour >= aujourdHui && (() => { const r = recetteDe(m); return !!r && seGarde(r) })())
 
@@ -300,6 +328,27 @@ export function MenusSemaine({ ouvrirRecette, onCourses }: { ouvrirRecette: (r: 
           <ChevronRight size={22} strokeWidth={2.4} />
         </button>
       </div>
+
+      {/* Ce qui guide les choix de Nidoo, bien visible en haut (Elisa, 14 déc. : « mets-le en haut de manière visible pour
+          qu'on voie bien qu'on peut filtrer tous les choix de Nidoo ») : pour qui, les régimes (la grossesse), les
+          allergies, ce qu'on évite, le style, les repas qu'on planifie. Chaque pastille ouvre sa question ; ce qui n'est
+          pas encore dit se propose en pointillés. */}
+      <section aria-label="Les choix de Nidoo" className="mt-3 rounded-groupe bg-carte p-3 shadow-carte">
+        <div className="flex items-center gap-2 pl-0.5">
+          <SlidersHorizontal size={17} strokeWidth={2.5} className="shrink-0 text-teinte-fonce" aria-hidden="true" />
+          <h3 className="min-w-0 flex-1 text-note font-bold">Nidoo choisit vos plats pour</h3>
+          <button type="button" onClick={() => (tap(), setQuestions('qui'))} className="presse -my-1 flex min-h-9 items-center rounded-full px-2 text-note font-bold text-teinte-fonce">Modifier</button>
+        </div>
+        <div className="mt-2 flex flex-wrap gap-1.5">
+          {filtres.map((f) => (
+            <button key={f.k} type="button" onClick={() => (select(), f.go())} aria-label={f.aria}
+              className={`presse flex min-h-9 max-w-full items-center gap-1.5 rounded-full px-3 text-note font-semibold ${f.vide ? 'border-[1.5px] border-dashed border-[#CFC4EC] text-teinte-fonce' : f.alerte ? 'bg-[#FDECEA] text-[#B03A2E]' : 'bg-teinte-doux text-teinte-fonce'}`}>
+              {f.icone}
+              <span className="truncate">{f.label}</span>
+            </button>
+          ))}
+        </div>
+      </section>
 
       {/* le bilan : combien de repas, le budget, les calories ; puis les repères de l'équilibre */}
       {bilan.plats > 0 && (
@@ -343,15 +392,6 @@ export function MenusSemaine({ ouvrirRecette, onCourses }: { ouvrirRecette: (r: 
           </button>
         ))}
       </div>
-
-      <button type="button" onClick={() => (tap(), setFeuille('questions'))} className="presse mt-2 flex min-h-12 w-full items-center gap-2.5 rounded-[14px] bg-neutre px-3 py-1.5 text-left">
-        <SlidersHorizontal size={18} strokeWidth={2.4} className="shrink-0 text-teinte-fonce" aria-hidden="true" />
-        <span className="min-w-0 flex-1">
-          <span className="block text-note font-bold">Nos préférences</span>
-          <span className="block truncate text-mini text-brume">{prefs.fait ? resume(prefs) : 'Régimes, allergies, aliments à éviter, appareils…'}</span>
-        </span>
-        <ChevronRight size={17} className="shrink-0 text-brume" aria-hidden="true" />
-      </button>
 
       {/* tout juste composée : on peut revenir en arrière d'un toucher (pas de notification, Elisa, 21 nov.) */}
       {annuler && (
@@ -440,10 +480,7 @@ export function MenusSemaine({ ouvrirRecette, onCourses }: { ouvrirRecette: (r: 
           )
         })}
       </div>
-      <button type="button" onClick={() => (tap(), setFeuille('repas'))} className="presse mx-auto mt-3 flex min-h-11 items-center gap-1.5 px-3 text-note font-bold text-teinte-fonce">
-        Quels repas planifier ?
-      </button>
-      <p className="px-2 text-center text-mini leading-snug text-brume">Reste appuyé sur un plat pour le déplacer : sur un autre jour, ou sur un autre plat pour les échanger.</p>
+      <p className="mt-4 px-2 text-center text-mini leading-snug text-brume">Reste appuyé sur un plat pour le déplacer : sur un autre jour, ou sur un autre plat pour les échanger.</p>
 
       {/* le plat soulevé suit le doigt */}
       {glisse && surEcran(
@@ -463,14 +500,16 @@ export function MenusSemaine({ ouvrirRecette, onCourses }: { ouvrirRecette: (r: 
           }}
         />,
       )}
-      {feuille === 'composer' && surEcran(<ComposerSheet prefs={prefs} creneaux={creneaux} onClose={() => setFeuille(null)} onComposer={composerSemaine} onPreferences={() => setFeuille('questions')} />)}
-      {feuille === 'questions' && surEcran(
-        <QuestionsCuisine depart={prefs.fait ? prefs : { ...prefs, adultes: Math.max(1, convives.filter((c) => c.age <= 1).length), enfants: convives.filter((c) => c.age >= 2).length }}
-          premiere={!prefs.fait && !menus.length} onClose={() => setFeuille(null)}
+      {feuille === 'composer' && surEcran(<ComposerSheet prefs={prefs} creneaux={creneaux} onClose={() => setFeuille(null)} onComposer={composerSemaine} onPreferences={() => (setFeuille(null), setQuestions('qui'))} />)}
+      {questions && surEcran(
+        <QuestionsCuisine key={questions}
+          depart={prefs.fait ? prefs : { ...prefs, adultes: Math.max(1, convives.filter((c) => c.age <= 1).length), enfants: convives.filter((c) => c.age === 2).length, petits: convives.filter((c) => c.age >= 3).length }}
+          etape={questions === 'parcours' ? undefined : questions}
+          premiere={questions === 'parcours' && !menus.length} onClose={() => setQuestions(null)}
           onFini={(p) => {
-            const premiere = !prefs.fait && !menus.length
+            const premiere = questions === 'parcours' && !menus.length
             void cuisine.garder(p).catch(() => undefined)
-            setFeuille(null)
+            setQuestions(null)
             // la première fois, les réponses composent tout de suite la semaine
             if (premiere) composerSemaine(p.styles, creneaux, p.batch, p)
           }} />,
@@ -481,9 +520,11 @@ export function MenusSemaine({ ouvrirRecette, onCourses }: { ouvrirRecette: (r: 
           onAjouter={onCourses ? (a) => (setFeuille(null), onCourses(a)) : undefined} />,
       )}
       {feuille === 'batch' && surEcran(
-        <BatchSheet session={batch} jourSession={sessionJour} aGarder={aGarder} ages={ages} onClose={() => setFeuille(null)} ouvrirRecette={(r) => (setFeuille(null), ouvrirRecette(r))}
-          onComposer={() => composerSemaine(prefs.styles, creneaux, true)}
-          onMarquer={() => (aGarder.forEach((m) => semaine.changer(m.id, { batch: true })), success())} />,
+        <BatchSheet session={batch} jourSession={sessionJour} aGarder={aGarder} soirsLibres={soirsLibres} ages={ages} onClose={() => setFeuille(null)} ouvrirRecette={(r) => (setFeuille(null), ouvrirRecette(r))}
+          // Nidoo choisit : seulement les soirs de semaine encore libres, et on reste sur la page pour voir le plan
+          onComposer={() => composerSemaine(prefs.styles, { soirSemaine: true, soirWeekend: false, midiSemaine: false, midiWeekend: false }, true, prefs, true)}
+          onMarquer={() => (aGarder.forEach((m) => semaine.changer(m.id, { batch: true })), success())}
+          onRetirer={(ids) => (ids.forEach((id) => semaine.changer(id, { batch: false })), tap())} />,
       )}
       {ecrire && surEcran(<EcrireRepasSheet quand={`${jourEnClair(ecrire.jour)}, ${ecrire.repas === 'midi' ? 'le midi' : 'le soir'}`} onClose={() => setEcrire(null)} onEcrire={(t) => (poser(null, ecrire.jour, ecrire.repas, t), setEcrire(null))} />)}
     </div>
@@ -614,61 +655,141 @@ function CoursesSheet({ titre, menus, ages, onClose, onAjouter }: { titre: strin
   )
 }
 
-/** Le plan du dimanche : dans quel ordre cuisiner, combien de temps, et ce qui part au congélateur. */
-function BatchSheet({ session, jourSession, aGarder, ages, onClose, ouvrirRecette, onComposer, onMarquer }: { session: ReturnType<typeof sessionBatch>; jourSession: string; aGarder: Menu[]; ages: number[]; onClose: () => void; ouvrirRecette: (r: Recette) => void; onComposer: () => void; onMarquer: () => void }) {
+/** Une étape du batch cooking : son numéro (coché quand c'est fait), son titre, ce qu'il y a à faire. */
+function EtapeBatch({ n, titre, etat, dernier = false, children }: { n: number; titre: string; etat: 'fait' | 'ici' | 'apres'; dernier?: boolean; children: React.ReactNode }) {
+  return (
+    <li className={`relative flex gap-3 ${dernier ? '' : 'pb-5'}`}>
+      {!dernier && <span className={`absolute bottom-0 left-[15px] top-9 w-[2px] rounded-full ${etat === 'fait' ? 'bg-[#BFE3D0]' : 'bg-trait'}`} aria-hidden="true" />}
+      <span className={`relative grid h-8 w-8 shrink-0 place-items-center rounded-full text-[14px] font-bold ${etat === 'fait' ? 'bg-[#2E9E6B] text-white' : etat === 'ici' ? 'bg-teinte text-white' : 'bg-neutre text-brume'}`} aria-hidden="true">
+        {etat === 'fait' ? <Check size={16} strokeWidth={3.2} /> : n}
+      </span>
+      <div className={`min-w-0 flex-1 ${etat === 'apres' ? 'opacity-50' : ''}`}>
+        <h3 className="pt-[5px] font-rond text-[17px] font-bold leading-tight"><span className="sr-only">Étape {n} : </span>{titre}</h3>
+        {children}
+      </div>
+    </li>
+  )
+}
+
+/** Le batch cooking, pas à pas (Elisa, 14 déc. : « la page n'est pas top, on ne comprend pas ce qu'il faut faire ») :
+ *  1. choisir les plats à cuisiner d'avance, 2. faire les courses, 3. cuisiner (dans quel ordre, en combien de temps),
+ *  4. ranger (frigo ou congélateur, selon le jour où on mange le plat) et réchauffer. Tant qu'aucun plat n'est choisi,
+ *  les étapes suivantes se voient déjà, en pâle : on sait où on va. */
+function BatchSheet({ session, jourSession, aGarder, soirsLibres, ages, onClose, ouvrirRecette, onComposer, onMarquer, onRetirer }: { session: ReturnType<typeof sessionBatch>; jourSession: string; aGarder: Menu[]; soirsLibres: number; ages: number[]; onClose: () => void; ouvrirRecette: (r: Recette) => void; onComposer: () => void; onMarquer: () => void; onRetirer: (ids: string[]) => void }) {
   const [courses, setCourses] = useState(false)
-  const repas = session.etapes.reduce((n, e) => n + e.repas.length, 0)
-  const d = dateDe(jourSession)
-  const jourS = `${JOURS[(d.getDay() + 6) % 7]} ${d.getDate()}`
-  if (!session.etapes.length) {
-    return (
-      <Sheet title="Batch cooking" onClose={onClose} footer={aGarder.length >= 2
-        ? <Btn onClick={onMarquer}><CookingPot size={18} strokeWidth={2.4} aria-hidden="true" /> Préparer ces {aGarder.length} plats en batch</Btn>
-        : <Btn onClick={onComposer}><Sparkles size={18} strokeWidth={2.4} aria-hidden="true" /> Composer une semaine en batch</Btn>}>
-        <div className="py-2 text-center">
-          <span className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-[#FFF1E6] text-[#C2562C]"><CookingPot size={28} strokeWidth={2.2} /></span>
-          <p className="mt-3 font-rond text-titre3">Cuisiner une fois, manger toute la semaine</p>
-          <p className="mx-auto mt-1.5 max-w-[300px] text-note leading-snug text-brume">Le dimanche, deux heures en cuisine pour les soirs de la semaine. {aGarder.length >= 2 ? `Dans ta semaine, ${aGarder.length} plats se gardent bien : ${[...new Set(aGarder.map((m) => recetteDe(m)?.nom))].slice(0, 3).join(', ')}.` : 'Nidoo choisit des plats qui se gardent, ou marque les tiens « Batch » depuis leurs options.'}</p>
-        </div>
-      </Sheet>
-    )
-  }
-  const etape = (e: (typeof session.etapes)[number], i: number) => {
-    const conseil = i === 0 && e.passif >= 30 ? `À lancer en premier : ${e.genre === 'four' ? 'il cuit au four' : 'il mijote'} ${duree(e.passif)}` : e.passif >= 30 ? `Pendant que ça cuit : ${duree(e.actif)} de préparation, puis ${duree(e.passif)} de cuisson` : `${duree(e.actif)} de préparation`
-    return (
-      <li key={e.recette.id} className="flex gap-3">
-        <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-teinte text-[13px] font-bold text-white">{i + 1}</span>
-        <button type="button" onClick={() => (tap(), ouvrirRecette(e.recette))} className="presse flex min-w-0 flex-1 items-center gap-2.5 rounded-[14px] bg-carte p-2 text-left shadow-carte">
-          <Vignette r={e.recette} taille={44} />
-          <span className="min-w-0 flex-1">
-            <span className="block text-sous font-bold leading-snug">{e.recette.nom}</span>
-            <span className="block text-mini leading-snug text-brume">{e.portions} portions · {conseil}</span>
-          </span>
-          <ChevronRight size={17} className="shrink-0 text-brume" aria-hidden="true" />
-        </button>
-      </li>
-    )
-  }
+  const choisis = session.etapes.length > 0
+  const repasBatch = session.etapes.flatMap((e) => e.repas)
+  const articles = useMemo(() => coursesDeLaSemaine(repasBatch, ages).filter((l) => !l.placard).length, [repasBatch.map((m) => m.id).join(), ages]) // eslint-disable-line react-hooks/exhaustive-deps
+  const aujourdHui = isoJour(new Date())
+  const nomJour = (j: string) => JOURS[(dateDe(j).getDay() + 6) % 7].toLowerCase()
+  const quand = jourSession === aujourdHui ? 'aujourd’hui' : jourSession === isoJour(plusJours(new Date(), 1)) ? 'demain' : `${nomJour(jourSession)} ${dateDe(jourSession).getDate()}`
+  const jours = (l: Menu[]) => [...new Set(l.map((m) => m.jour))].sort().map(nomJour)
+  const liste = (l: string[]) => (l.length > 1 ? `${l.slice(0, -1).join(', ')} et ${l[l.length - 1]}` : l[0] ?? '')
+  const auFrais = repasBatch.filter((m) => !session.congeler.includes(m))
+  const peutChoisir = soirsLibres >= 2
+  const peutMarquer = aGarder.length >= 1
+  const action = choisis
+    ? <Btn onClick={() => (tap(), setCourses(true))}><ShoppingBasket size={18} strokeWidth={2.4} aria-hidden="true" /> Voir les courses du batch</Btn>
+    : peutChoisir
+      ? <Btn onClick={onComposer}><Sparkles size={18} strokeWidth={2.4} aria-hidden="true" /> Nidoo choisit mes plats</Btn>
+      : peutMarquer
+        ? <Btn onClick={onMarquer}><CookingPot size={18} strokeWidth={2.4} aria-hidden="true" /> Préparer {aGarder.length > 1 ? `ces ${aGarder.length} plats` : 'ce plat'} d’avance</Btn>
+        : undefined
   return (
     <>
-      <Sheet title="Batch cooking" onClose={onClose} tall footer={<Btn kind="teinte" onClick={() => (tap(), setCourses(true))}><ShoppingBasket size={18} strokeWidth={2.4} aria-hidden="true" /> Les courses du batch</Btn>}>
-        <div className="-mt-1 rounded-groupe bg-[#FFF5EF] p-3.5">
-          <p className="text-note font-bold text-peche-fonce">{jourS}, la veille de la semaine</p>
-          <p className="mt-0.5 font-rond text-[19px] font-bold leading-snug">≈ {duree(session.enCuisine)} en cuisine pour {repas} repas</p>
-          <p className="text-note text-encre/65">Tout est prêt en {duree(session.total)} : les cuissons longues avancent pendant que tu prépares la suite.</p>
+      <Sheet title="Batch cooking" onClose={onClose} tall footer={action}>
+        <div className="-mt-1 flex items-center gap-3 rounded-groupe bg-[#FFF5EF] p-3.5">
+          <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-[#FFE3D2] text-[#C2562C]" aria-hidden="true"><CookingPot size={22} strokeWidth={2.3} /></span>
+          <p className="min-w-0 flex-1 text-sous font-bold leading-snug text-[#7A3A1D]">
+            Tu cuisines une seule fois, tu manges toute la semaine.
+            {choisis && <span className="mt-0.5 block text-note font-semibold text-[#A2552F]">≈ {duree(session.enCuisine)} en cuisine pour {repasBatch.length} repas</span>}
+          </p>
         </div>
-        <h3 className="mb-2 mt-5 px-1 text-sous font-bold">Dans cet ordre</h3>
-        <ol className="space-y-2">{session.etapes.map(etape)}</ol>
-        <h3 className="mb-2 mt-5 px-1 text-sous font-bold">Pour que ça se garde</h3>
-        <div className="space-y-2 rounded-groupe bg-carte p-3.5 shadow-carte text-note leading-snug">
-          <p className="flex gap-2"><span aria-hidden="true">🧊</span><span>Au frais (4 °C), en boîtes fermées, 3 jours au plus après la cuisson.</span></p>
-          {session.congeler.length > 0 && (
-            <p className="flex gap-2"><Snowflake size={16} className="mt-0.5 shrink-0 text-[#2F6FB5]" aria-hidden="true" /><span>Au congélateur dès qu’ils ont refroidi : {[...new Set(session.congeler.map((m) => jourEnClair(m.jour)))].join(', ')}. Sors-les la veille au soir, au frigo.</span></p>
-          )}
-          <p className="flex gap-2"><span aria-hidden="true">🔥</span><span>On réchauffe bien à cœur, une seule fois.</span></p>
-        </div>
+
+        <ol className="mt-5">
+          <EtapeBatch n={1} titre="Choisis les plats à préparer d’avance" etat={choisis ? 'fait' : 'ici'}>
+            {choisis ? (
+              <ul className="mt-2 space-y-1.5">
+                {session.etapes.map((e) => (
+                  <li key={e.recette.id} className="flex items-center gap-1 rounded-[14px] bg-carte p-1.5 shadow-carte">
+                    <button type="button" onClick={() => (tap(), ouvrirRecette(e.recette))} className="presse flex min-w-0 flex-1 items-center gap-2.5 text-left">
+                      <Vignette r={e.recette} taille={42} />
+                      <span className="min-w-0 flex-1">
+                        <span className="line-clamp-1 text-sous font-bold leading-snug">{e.recette.nom}</span>
+                        <span className="block text-mini leading-snug text-brume">{e.portions} portions · pour {liste(jours(e.repas))}</span>
+                      </span>
+                    </button>
+                    <button type="button" onClick={() => onRetirer(e.repas.map((m) => m.id))} aria-label={`Ne plus préparer d’avance : ${e.recette.nom}`} className="presse grid h-10 w-9 shrink-0 place-items-center rounded-full text-brume">
+                      <X size={17} strokeWidth={2.5} />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <>
+                <p className="mt-1 text-note leading-snug text-brume">Des plats qui se gardent bien : chacun est cuisiné une fois et servi deux soirs.</p>
+                <div className="mt-2.5 space-y-2">
+                  {peutChoisir && (
+                    <button type="button" onClick={onComposer} className="presse flex min-h-12 w-full items-center gap-2.5 rounded-[14px] bg-teinte-doux px-3 py-2 text-left">
+                      <Sparkles size={18} strokeWidth={2.4} className="shrink-0 text-teinte-fonce" aria-hidden="true" />
+                      <span className="min-w-0 flex-1 text-note font-bold text-teinte-fonce">Nidoo choisit pour moi<span className="block font-medium text-brume">Pour tes {soirsLibres} soirs de semaine encore libres</span></span>
+                    </button>
+                  )}
+                  {peutMarquer && (
+                    <button type="button" onClick={onMarquer} className="presse flex min-h-12 w-full items-center gap-2.5 rounded-[14px] bg-neutre px-3 py-2 text-left">
+                      <CookingPot size={18} strokeWidth={2.4} className="shrink-0 text-[#C2562C]" aria-hidden="true" />
+                      <span className="min-w-0 flex-1 text-note font-bold">Prendre {aGarder.length > 1 ? `mes ${aGarder.length} plats qui se gardent` : 'mon plat qui se garde'}<span className="block font-medium text-brume">{[...new Set(aGarder.map((m) => recetteDe(m)?.nom))].slice(0, 2).join(', ')}{new Set(aGarder.map((m) => m.recette)).size > 2 ? '…' : ''}</span></span>
+                    </button>
+                  )}
+                  {!peutChoisir && !peutMarquer && <p className="rounded-[14px] bg-neutre px-3 py-2.5 text-note leading-snug">Ta semaine n’a pas de soir libre ni de plat qui se garde. Libère deux soirs, ou ouvre les options d’un plat (les trois points) et choisis « Le préparer en batch cooking ».</p>}
+                </div>
+              </>
+            )}
+          </EtapeBatch>
+
+          <EtapeBatch n={2} titre="Fais les courses" etat={choisis ? 'ici' : 'apres'}>
+            <p className="mt-1 text-note leading-snug text-brume">{choisis ? `${articles} article${articles > 1 ? 's' : ''} pour ces plats, aux bonnes quantités.` : 'La liste de tous les plats, additionnée.'}</p>
+            {choisis && (
+              <button type="button" onClick={() => (tap(), setCourses(true))} className="presse mt-2 flex min-h-10 items-center gap-1.5 rounded-full bg-teinte-doux px-3.5 text-note font-bold text-teinte-fonce">
+                <ShoppingBasket size={15} strokeWidth={2.6} aria-hidden="true" /> Voir la liste
+              </button>
+            )}
+          </EtapeBatch>
+
+          <EtapeBatch n={3} titre={choisis ? `Cuisine ${quand}` : 'Cuisine le dimanche'} etat={choisis ? 'ici' : 'apres'}>
+            {choisis ? (
+              <>
+                <p className="mt-1 text-note leading-snug text-brume">Tout est prêt en {duree(session.total)}. Dans cet ordre, pour que les cuissons avancent pendant que tu prépares la suite :</p>
+                <ol className="mt-2 space-y-1.5">
+                  {session.etapes.map((e, i) => (
+                    <li key={e.recette.id} className="flex gap-2 text-note leading-snug">
+                      <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-neutre text-[11px] font-bold text-encre">{i + 1}</span>
+                      <span className="min-w-0 flex-1"><span className="font-bold">{e.recette.nom}</span>{' · '}
+                        {e.passif >= 30 ? `${duree(e.actif)} de préparation, puis ${duree(e.passif)} ${e.genre === 'four' ? 'au four' : 'de cuisson'}${i === 0 ? ' : à lancer en premier' : ''}` : `${duree(e.actif)} de préparation`}
+                      </span>
+                    </li>
+                  ))}
+                </ol>
+              </>
+            ) : (
+              <p className="mt-1 text-note leading-snug text-brume">Environ deux heures. Nidoo te donne l’ordre : ce qui cuit longtemps d’abord.</p>
+            )}
+          </EtapeBatch>
+
+          <EtapeBatch n={4} titre="Range, puis réchauffe le soir" etat={choisis ? 'ici' : 'apres'} dernier>
+            {choisis ? (
+              <div className="mt-1.5 space-y-1.5 text-note leading-snug">
+                {auFrais.length > 0 && <p className="flex gap-2"><span aria-hidden="true">🧊</span><span><span className="font-bold">Au frigo</span>, en boîtes fermées : les repas de {liste(jours(auFrais))} (3 jours au plus).</span></p>}
+                {session.congeler.length > 0 && <p className="flex gap-2"><Snowflake size={15} className="mt-0.5 shrink-0 text-[#2F6FB5]" aria-hidden="true" /><span><span className="font-bold">Au congélateur</span>, dès qu’ils ont refroidi : les repas de {liste(jours(session.congeler))}. Sors-les la veille au soir.</span></p>}
+                <p className="flex gap-2"><span aria-hidden="true">🔥</span><span>Le soir, réchauffe bien à cœur, une seule fois.</span></p>
+              </div>
+            ) : (
+              <p className="mt-1 text-note leading-snug text-brume">Frigo ou congélateur : Nidoo te dit où va chaque plat, selon le jour où tu le manges.</p>
+            )}
+          </EtapeBatch>
+        </ol>
       </Sheet>
-      {courses && <CoursesSheet titre="Les courses du batch" menus={session.etapes.flatMap((e) => e.repas)} ages={ages} onClose={() => setCourses(false)} />}
+      {courses && <CoursesSheet titre="Les courses du batch" menus={repasBatch} ages={ages} onClose={() => setCourses(false)} />}
     </>
   )
 }
@@ -679,7 +800,7 @@ function BatchSheet({ session, jourSession, aGarder, ages, onClose, ouvrirRecett
 export function PlanifierSheet({ recette, onClose }: { recette: Recette; onClose: () => void }) {
   const { state, api } = useHome()
   const { prefs } = useCuisine(api, state.family.id)
-  const personnes = prefs.fait ? prefs.adultes + prefs.enfants : Math.max(1, state.members.length)
+  const personnes = prefs.fait ? personnesDe(prefs) : Math.max(1, state.members.length)
   const [semaine, setSemaine] = useState<0 | 1>(0)
   const debut = plusJours(lundiDe(), semaine * 7)
   const aujourdHui = isoJour(new Date())
