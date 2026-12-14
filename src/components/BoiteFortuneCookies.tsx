@@ -156,13 +156,20 @@ function Carnet({ memberId, jour, actuel }: { memberId: string; jour: string; ac
 }
 
 /** Le message, ses partages et le carnet, sous le biscuit ouvert (qui, lui, ne bouge pas). */
-function Message({ billet, index, memberId, memberName, jour, anime, rejouer }: {
+function Message({ billet, index, memberId, memberName, jour, anime, rejouer, apresPartage }: {
   billet: Billet; index: number; memberId: string; memberName?: string; jour: string; anime: boolean; rejouer?: () => void
+  /** partagé dans le fil : la feuille peut partir */
+  apresPartage?: () => void
 }) {
   const { state, run } = useStore()
   const [copie, setCopie] = useState(false)
   const [manuel, setManuel] = useState(false)
   const [envoi, setEnvoi] = useState(false)
+  // partagé à l'instant : le bouton le dit tout de suite (« Partagé dans le fil »), puis la feuille s'en va (Elisa,
+  // 14 déc. : « je veux qu'elle quitte : c'est bon, on passe à autre chose »)
+  const [partage, setPartage] = useState(false)
+  const depart = useRef(0)
+  useEffect(() => () => window.clearTimeout(depart.current), [])
   const texte = messageBiscuit(billet, memberName)
   const ticket = useRef<HTMLDivElement>(null)
   const dansLeFil = !!state?.moments.some(m => m.member_id === memberId && !m.reply_to && !!m.body?.startsWith(DEBUT_FIL)
@@ -187,7 +194,11 @@ function Message({ billet, index, memberId, memberName, jour, anime, rejouer }: 
     setEnvoi(true)
     const ok = await run(a => a.postMoment(state.family.id, memberId, { body: texteFilBiscuit(billet) }), 'Ton biscuit est dans le fil')
     setEnvoi(false)
-    if (ok) success()
+    if (!ok) return
+    success()
+    setPartage(true)
+    // le temps de lire la coche, puis on passe à autre chose
+    if (apresPartage) depart.current = window.setTimeout(apresPartage, 750)
   }
   return (
     <div className={`biscuit-message ${anime ? 'biscuit-revele' : ''}`}>
@@ -198,9 +209,9 @@ function Message({ billet, index, memberId, memberName, jour, anime, rejouer }: 
       </div>
       <div className="biscuit-actions">
         {state && (
-          <Btn onClick={() => void publier()} disabled={envoi || dansLeFil}>
-            {dansLeFil ? <Check size={20} aria-hidden /> : <MessageCircleHeart size={20} aria-hidden />}
-            <span aria-live="polite">{dansLeFil ? 'Partagé dans le fil' : envoi ? 'Envoi…' : 'Partager dans le fil'}</span>
+          <Btn onClick={() => void publier()} disabled={envoi || dansLeFil || partage}>
+            {dansLeFil || partage ? <Check size={20} aria-hidden className={partage ? 'icone-saute' : ''} /> : <MessageCircleHeart size={20} aria-hidden />}
+            <span aria-live="polite">{dansLeFil || partage ? 'Partagé dans le fil' : envoi ? 'Envoi…' : 'Partager dans le fil'}</span>
           </Btn>
         )}
         {manuel ? (
@@ -233,9 +244,9 @@ const calme = () => typeof matchMedia === 'function' && matchMedia('(prefers-red
  * premier coup jusqu'au message. Entier, puis fendu (les deux images posées l'une sur l'autre, en fondu : rien ne
  * se recharge), puis ses deux moitiés qui s'écartent là où il était ; le message sort dessous.
  */
-function Partie({ memberId, memberName, jour, dernier, simulation, rejouer }: {
+function Partie({ memberId, memberName, jour, dernier, simulation, rejouer, apresPartage }: {
   memberId: string; memberName?: string; jour: string; dernier: BiscuitOuvert | null; simulation: boolean
-  rejouer?: () => void
+  rejouer?: () => void; apresPartage?: () => void
 }) {
   const [boite] = useState(() => preparerBoite(dernier?.fortuneIndex))
   const [choix, setChoix] = useState<number | null>(null)
@@ -357,7 +368,7 @@ function Partie({ memberId, memberName, jour, dernier, simulation, rejouer }: {
         </button>
         {ouvert ? (
           <Message billet={BILLETS[billetIndex]} index={billetIndex} memberId={memberId} memberName={memberName} jour={jour}
-            anime={anime} rejouer={termine ? rejouer : undefined} />
+            anime={anime} rejouer={termine ? rejouer : undefined} apresPartage={apresPartage} />
         ) : (
           <div className="biscuit-consignes">
             <span className="biscuit-coups" aria-hidden>
@@ -377,10 +388,18 @@ export function BoiteFortuneCookies({ memberId = 'famille', memberName, onClose 
 }) {
   const { jour, dernier } = useRituel(memberId)
   const [essai, setEssai] = useState(0)
+  // le message partagé dans le fil : la feuille redescend en douceur, puis s'en va
+  const [ferme, setFerme] = useState(false)
+  const depart = useRef(0)
+  useEffect(() => () => window.clearTimeout(depart.current), [])
+  const partir = onClose ? () => {
+    setFerme(true)
+    depart.current = window.setTimeout(onClose, 340)
+  } : undefined
   const jeu = (
     <Partie key={`${memberId}-${jour}-${essai}`} memberId={memberId} memberName={memberName}
       jour={jour} dernier={dernier} simulation={essai > 0}
-      rejouer={import.meta.env.MODE === 'demo' ? () => setEssai(e => e + 1) : undefined} />
+      rejouer={import.meta.env.MODE === 'demo' ? () => setEssai(e => e + 1) : undefined} apresPartage={partir} />
   )
-  return onClose ? <Sheet title="Rituel du jour" tall onClose={onClose}>{jeu}</Sheet> : jeu
+  return onClose ? <Sheet title="Rituel du jour" tall ferme={ferme} onClose={onClose}>{jeu}</Sheet> : jeu
 }
