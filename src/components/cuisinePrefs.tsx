@@ -117,7 +117,7 @@ export function QuestionsCuisine({ depart, premiere, etape: etapeDepart, onClose
     regimes: { titre: 'Des régimes particuliers ?', sous: 'Nidoo ne proposera que des plats qui conviennent.', bouton: p.regimes.length ? 'Continuer' : 'Aucun régime' },
     allergies: { titre: 'Des allergies ?', sous: 'On les écarte complètement. Vérifie toujours les étiquettes : les marques varient.', bouton: p.allergies.length ? 'Continuer' : 'Aucune allergie' },
     eviter: { titre: 'Des aliments à éviter ?', sous: 'Ce que vous n’aimez pas ou ne mangez pas. Plusieurs choix possibles.', bouton: p.eviter.length ? 'Continuer' : 'On mange de tout' },
-    appareils: { titre: 'Qu’as-tu dans ta cuisine ?', sous: 'Tout est coché : décoche ce que tu n’as pas. Sans four, pas de plats au four.', bouton: 'Continuer' },
+    appareils: { titre: 'Qu’as-tu dans ta cuisine ?', sous: 'Tout est coché : décoche ce que tu n’as pas.', bouton: 'Continuer' },
     style: { titre: 'Vos repas, plutôt…', sous: 'Plusieurs choix possibles.', bouton: premiere ? 'Composer ma semaine' : 'Enregistrer' },
   }
   const Q = QUESTIONS[etape]
