@@ -4,7 +4,7 @@
 // semaine » remplit les trous selon les profils de la maison ; le batch cooking prépare le plan du dimanche ; les
 // courses de toute la semaine arrivent dans la liste en une fois.
 import { ArrowRight, CalendarDays, CalendarPlus, Check, ChevronLeft, ChevronRight, CookingPot, Droplet, Dumbbell, Flame, Moon, MoreHorizontal, Plus, RefreshCw, ShoppingBasket, SlidersHorizontal, Sun, TriangleAlert, Snowflake, Sparkles, Undo2, Users, Wheat, X } from 'lucide-react'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import { choc, select, success, tap } from '../lib/haptic'
 import { useHome } from '../lib/store'
 import { isoJour, plusJours } from '../lib/cours'
@@ -417,16 +417,24 @@ export function MenusSemaine({ ouvrirRecette, onCourses }: { ouvrirRecette: (r: 
           grossesse), les allergies, ce qu'on évite, le style, les repas qu'on planifie. Chaque pastille ouvre sa
           question ; ce qui n'est pas encore dit se propose en pointillés. */}
       <div className="no-bar -mx-5 mt-3 flex items-center gap-1.5 overflow-x-auto px-5 pb-1" role="group" aria-label="Les choix de Nidoo">
-        <button type="button" onClick={() => (tap(), setQuestions('qui'))} aria-label="Les choix de Nidoo : tout modifier" className="presse flex min-h-9 shrink-0 items-center gap-1.5 rounded-full bg-teinte pl-3 pr-3.5 text-note font-bold text-white">
-          <SlidersHorizontal size={15} strokeWidth={2.6} aria-hidden="true" /> Choix de Nidoo
+        <button type="button" onClick={() => (tap(), setQuestions('qui'))} aria-label="Préférences des repas : tout modifier" className="presse flex min-h-9 shrink-0 items-center gap-1.5 rounded-full bg-teinte pl-3 pr-3.5 text-note font-bold text-white">
+          <SlidersHorizontal size={15} strokeWidth={2.6} aria-hidden="true" /> Préférences
         </button>
-        {filtres.map((f) => (
+        {filtres.filter((f) => !f.vide).map((f) => (
           <button key={f.k} type="button" onClick={() => (select(), f.go())} aria-label={f.aria}
             className={`presse flex min-h-9 max-w-[240px] shrink-0 items-center gap-1.5 rounded-full px-3 text-note font-semibold ${f.vide ? 'border-[1.5px] border-dashed border-[#CFC4EC] text-teinte-fonce' : f.alerte ? 'bg-[#FDECEA] text-[#B03A2E]' : 'bg-carte text-encre shadow-[inset_0_0_0_1px_rgba(60,56,82,0.12)]'}`}>
             {f.icone}
             <span className="truncate">{f.label}</span>
           </button>
         ))}
+        {/* ce qui n'est pas encore dit (régime, allergies, aliments à éviter, style) : une seule pastille en pointillés,
+            plus une par question (maquette d'Elisa, 14 déc. : « + Critère ») ; elle ouvre la première question sans réponse */}
+        {filtres.some((f) => f.vide) && (
+          <button type="button" onClick={() => (select(), filtres.find((f) => f.vide)!.go())} aria-label={`Ajouter un critère : ${filtres.filter((f) => f.vide).map((f) => f.label.toLowerCase()).join(', ')}`}
+            className="presse flex min-h-9 shrink-0 items-center gap-1 rounded-full border-[1.5px] border-dashed border-[#CFC4EC] px-3 text-note font-semibold text-teinte-fonce">
+            <Plus size={14} strokeWidth={2.8} aria-hidden="true" /> Critère
+          </button>
+        )}
       </div>
 
       {/* ce qu'on peut faire de la semaine, remonté au-dessus des repas (Elisa, 14 déc. : « à remonter ») : trois
@@ -449,59 +457,53 @@ export function MenusSemaine({ ouvrirRecette, onCourses }: { ouvrirRecette: (r: 
       {/* les chiffres du jour, pour une personne : les calories en grand, puis protéines, glucides, lipides */}
       {chiffres.n > 0 && (
         <section key={jour} aria-label={`Les chiffres de ${JOURS[iJour].toLowerCase()}`} className="anim-fondu mt-3">
-          <div className="flex items-center gap-3 rounded-[24px] bg-carte px-5 py-4 shadow-carte">
-            <div className="min-w-0 flex-1">
-              <p className="font-rond text-[36px] font-bold leading-none tracking-[-0.6px]">{Math.round(chiffres.kcal).toLocaleString('fr-FR')}</p>
-              <p className="mt-1.5 text-note font-semibold text-brume">kcal par personne · {auJour(jour, aujourdHui)}</p>
-            </div>
-            <span className="grid h-[58px] w-[58px] shrink-0 place-items-center rounded-full text-teinte-fonce shadow-[inset_0_0_0_6px_#EEE9FB]" aria-hidden="true"><Flame size={22} strokeWidth={2.4} fill="currentColor" /></span>
-          </div>
-          <div className="mt-2 grid grid-cols-3 gap-2">
-            {([['Protéines', chiffres.p, <Dumbbell key="p" size={14} strokeWidth={2.6} />], ['Glucides', chiffres.g, <Wheat key="g" size={14} strokeWidth={2.6} />], ['Lipides', chiffres.l, <Droplet key="l" size={14} strokeWidth={2.6} fill="currentColor" />]] as const).map(([label, v, icone]) => (
-              <div key={label} className="min-w-0 rounded-[20px] bg-carte px-3.5 py-3 shadow-carte">
-                <div className="flex items-center justify-between gap-1">
-                  <span className="whitespace-nowrap font-rond text-[19px] font-bold leading-none">{Math.round(v)} g</span>
-                  <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full text-encre shadow-[inset_0_0_0_2.5px_#EEEDF3] max-[359px]:hidden" aria-hidden="true">{icone}</span>
-                </div>
-                <p className="mt-1.5 truncate text-mini font-semibold text-brume">{label}</p>
+          {/* une seule carte (maquette d'Elisa, 14 déc.) : les calories en grand, et dessous protéines, glucides, lipides */}
+          <div className="rounded-[24px] bg-carte px-4 pb-3.5 pt-4 shadow-carte">
+            <div className="flex items-center gap-3 px-1">
+              <div className="min-w-0 flex-1">
+                <p className="font-rond text-[32px] font-bold leading-none tracking-[-0.6px]">{Math.round(chiffres.kcal).toLocaleString('fr-FR')} <span className="text-[19px]">kcal</span></p>
+                <p className="mt-1.5 text-note font-semibold text-brume">par personne · {auJour(jour, aujourdHui)}</p>
               </div>
-            ))}
+              <span className="grid h-[46px] w-[46px] shrink-0 place-items-center rounded-full bg-teinte-doux text-teinte-fonce" aria-hidden="true"><Flame size={20} strokeWidth={2.4} fill="currentColor" /></span>
+            </div>
+            <div className="mt-3 grid grid-cols-3 gap-2 border-t border-trait pt-3">
+              {([['Protéines', chiffres.p], ['Glucides', chiffres.g], ['Lipides', chiffres.l]] as const).map(([label, v]) => (
+                <div key={label} className="min-w-0 rounded-[16px] bg-fond px-3 py-2">
+                  <p className="whitespace-nowrap font-rond text-[16px] font-bold leading-tight">{Math.round(v)} g</p>
+                  <p className="truncate text-mini font-semibold text-brume">{label}</p>
+                </div>
+              ))}
+            </div>
           </div>
         </section>
       )}
 
       {/* les repas du jour : une grande vignette, le repas, le plat, ses repères, et « Changer » */}
-      <section key={`repas-${jour}`} aria-label={`Les repas de ${JOURS[iJour].toLowerCase()} ${dJour.getDate()}`} className="anim-fondu mt-3 rounded-[24px] bg-carte px-4 shadow-carte">
+      <section key={`repas-${jour}`} aria-label={`Les repas de ${JOURS[iJour].toLowerCase()} ${dJour.getDate()}`} className="anim-fondu mt-3 flex flex-col gap-3">
         {repasDuJour.map((r, n) => {
           const plats = platsDu(menus, jour, r)
           const cle = `${jour}|${r}`
           const vise = glisse?.cible === `creneau:${cle}`
           return (
-            <div key={r} data-creneau={cle} className={`py-4 transition-shadow duration-150 ${n ? 'border-t border-trait' : ''} ${vise ? 'rounded-[18px] shadow-[0_0_0_2px_#6840CC]' : ''}`}>
-              {plats.length === 0 && !planifie(r) ? (
-                // un repas qu'on ne planifie pas d'habitude : une ligne, pour y ajouter un plat (ou y lâcher un plat)
-                <button type="button" onClick={() => void ajouter(jour, r)} aria-label={`Ajouter un plat ${JOURS[iJour].toLowerCase()} ${r === 'midi' ? 'midi' : 'soir'}`} className="presse -my-1.5 flex min-h-11 w-full items-center gap-2.5 text-left">
-                  <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full border-[1.5px] border-dashed border-[#D5CCEC] text-[#B3A7D6]" aria-hidden="true">
-                    {r === 'midi' ? <Sun size={15} strokeWidth={2.2} /> : <Moon size={15} strokeWidth={2.2} />}
+            <div key={r} data-creneau={cle} className={`rounded-[24px] bg-carte px-4 py-4 transition-shadow duration-150 ${vise ? 'shadow-[0_0_0_2px_#6840CC]' : 'shadow-carte'}`}>
+              {plats.length === 0 ? (
+                // rien de prévu : une ligne, « Libre », et « Ajouter » (maquette d'Elisa, 14 déc.) ; on peut aussi y lâcher un plat
+                <button type="button" onClick={() => void ajouter(jour, r)} aria-label={`${LIBELLE_REPAS[r]} libre : ajouter un plat ${JOURS[iJour].toLowerCase()} ${r === 'midi' ? 'midi' : 'soir'}`} className="presse -my-1 flex min-h-11 w-full items-center gap-3 text-left">
+                  <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full border-[1.5px] border-dashed border-[#D5CCEC] text-[#B3A7D6]" aria-hidden="true">
+                    {r === 'midi' ? <Sun size={16} strokeWidth={2.2} /> : <Moon size={16} strokeWidth={2.2} />}
                   </span>
-                  <span className="min-w-0 flex-1 text-[11px] font-extrabold uppercase tracking-[0.1em] text-brume">{LIBELLE_REPAS[r]}</span>
-                  <span className="flex shrink-0 items-center gap-1 text-note font-bold text-teinte-fonce"><Plus size={15} strokeWidth={2.8} aria-hidden="true" /> Ajouter</span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-[11px] font-extrabold uppercase tracking-[0.1em] text-brume">{LIBELLE_REPAS[r]}</span>
+                    <span className="block text-sous font-semibold text-encre">Libre</span>
+                  </span>
+                  <span className="flex min-h-9 shrink-0 items-center gap-1 rounded-full bg-teinte-doux pl-2.5 pr-3.5 text-note font-bold text-teinte-fonce"><Plus size={15} strokeWidth={2.8} aria-hidden="true" /> Ajouter</span>
                 </button>
-              ) : plats.length === 0 ? (
-                <div className="flex items-center gap-3.5">
-                  <span className="grid h-[72px] w-[72px] shrink-0 place-items-center rounded-[18px] border-[1.5px] border-dashed border-[#D5CCEC] text-[#B3A7D6]" aria-hidden="true">
-                    {r === 'midi' ? <Sun size={26} strokeWidth={2} /> : <Moon size={26} strokeWidth={2} />}
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <p className="text-[11px] font-extrabold uppercase tracking-[0.1em] text-brume">{LIBELLE_REPAS[r]}</p>
-                    <p className="font-rond text-[18px] font-semibold leading-snug">Rien de prévu</p>
-                    <button type="button" onClick={() => void ajouter(jour, r)} aria-label={`Ajouter un plat ${JOURS[iJour].toLowerCase()} ${r === 'midi' ? 'midi' : 'soir'}`} className="presse mt-1.5 flex min-h-9 items-center gap-1.5 rounded-full bg-teinte-doux pl-3 pr-3.5 text-note font-bold text-teinte-fonce">
-                      <Plus size={15} strokeWidth={2.8} aria-hidden="true" /> Ajouter un plat
-                    </button>
-                  </div>
-                </div>
               ) : (
                 <>
+                  <div className="mb-3 flex items-center justify-between gap-2">
+                    <p className="text-[11px] font-extrabold uppercase tracking-[0.1em] text-brume">{LIBELLE_REPAS[r]} · {plats.length} plat{plats.length > 1 ? 's' : ''}</p>
+                    <p className="text-mini font-semibold text-brume">{personnes} pers.</p>
+                  </div>
                   {plats.map((m, k) => {
                     const rec = recetteDe(m)
                     const rep = rec ? reperesSurs(rec) : null
@@ -512,8 +514,10 @@ export function MenusSemaine({ ouvrirRecette, onCourses }: { ouvrirRecette: (r: 
                     const surLui = glisse && glisse.cible === `plat:${m.id}` && !souleve
                     const ouvrir = () => (rec ? (tap(), ouvrirRecette(rec)) : void actions(m))
                     return (
-                      <div key={m.id} data-plat={m.id} {...proprietes(m)}
-                        className={`plat-menu relative flex select-none items-start gap-3.5 rounded-[18px] [-webkit-touch-callout:none] ${k ? 'mt-4' : ''} ${arrive.includes(m.id) ? 'anim-pop' : ''} ${souleve ? 'opacity-30' : ''} ${surLui ? 'shadow-[0_0_0_2px_#6840CC]' : ''}`}
+                      <Fragment key={m.id}>
+                      {k > 0 && <div className="my-3.5 h-px bg-trait" aria-hidden="true" />}
+                      <div data-plat={m.id} {...proprietes(m)}
+                        className={`plat-menu relative flex select-none items-start gap-3.5 rounded-[18px] [-webkit-touch-callout:none] ${arrive.includes(m.id) ? 'anim-pop' : ''} ${souleve ? 'opacity-30' : ''} ${surLui ? 'shadow-[0_0_0_2px_#6840CC]' : ''}`}
                         onAnimationEnd={() => setArrive((a) => a.filter((x) => x !== m.id))}>
                         <button type="button" onClick={ouvrir} tabIndex={-1} aria-hidden="true" className="shrink-0">
                           <Vignette r={rec} titre={m.titre} taille={72} batch={m.batch} pret={m.batch && !!m.pret} aSavoir={!!alerte && !alerte.grave} />
@@ -521,15 +525,20 @@ export function MenusSemaine({ ouvrirRecette, onCourses }: { ouvrirRecette: (r: 
                         <div className="min-w-0 flex-1">
                           <div className="flex items-start">
                             <button type="button" onClick={ouvrir} className="min-w-0 flex-1 text-left">
-                              <span className="block text-[11px] font-extrabold uppercase tracking-[0.1em] text-brume">{LIBELLE_REPAS[r]}</span>
-                              <span className="mt-0.5 line-clamp-2 font-rond text-[18px] font-semibold leading-[1.2]">{rec?.nom ?? m.titre}</span>
+                              <span className="line-clamp-2 font-rond text-[18px] font-semibold leading-[1.2]">{rec?.nom ?? m.titre}</span>
                             </button>
+                            {/* « changer pour une autre idée » : un rond à côté des options, plus une pastille sous le plat (maquette d'Elisa, 14 déc.) */}
+                            {rec && !(m.batch && m.pret) && (
+                              <button type="button" data-sans-glisser onClick={() => changerPlat(m)} aria-label={`Changer ${rec.nom} pour une autre idée de Nidoo`} className="presse -mt-1 grid h-9 w-9 shrink-0 place-items-center rounded-full bg-fond text-brume">
+                                <RefreshCw size={15} strokeWidth={2.6} aria-hidden="true" />
+                              </button>
+                            )}
                             <button type="button" data-sans-glisser onClick={() => void actions(m)} aria-label={`Options : ${rec?.nom ?? m.titre}`} className="presse -mr-2.5 -mt-2 grid h-10 w-10 shrink-0 place-items-center rounded-full text-brume">
                               <MoreHorizontal size={20} strokeWidth={2.4} />
                             </button>
                           </div>
                           {rep && <p className="mt-1 text-note text-brume">{Math.round(rep.kcal)} kcal · {Math.round(rep.proteines)} g de protéines</p>}
-                          <div className="mt-1 flex min-h-9 items-end gap-2">
+                          <div className="mt-1.5 flex items-end gap-2">
                             {/* un plat du batch : on ne dit plus « Préparé d'avance » (il ne l'est pas encore) ; on invite à
                                 aller dans Batch pour lancer la préparation (Elisa, 14 déc.) */}
                             <div className="min-w-0 flex-1 pb-0.5 text-mini leading-snug text-brume">
@@ -555,11 +564,6 @@ export function MenusSemaine({ ouvrirRecette, onCourses }: { ouvrirRecette: (r: 
                               {/* un simple « à savoir » : le « ! » sur le coin de la vignette le signale ; ici, pour qui écoute l'écran */}
                               {alerte && !alerte.grave && <span className="sr-only">{alerte.texte}</span>}
                             </div>
-                            {rec && !(m.batch && m.pret) && (
-                              <button type="button" data-sans-glisser onClick={() => changerPlat(m)} aria-label={`Changer ${rec.nom} pour une autre idée de Nidoo`} className="presse flex min-h-9 shrink-0 items-center gap-1.5 rounded-full bg-fond pl-3 pr-3.5 text-note font-bold text-encre shadow-[inset_0_0_0_1.5px_rgba(60,56,82,0.14)]">
-                                <RefreshCw size={14} strokeWidth={2.7} aria-hidden="true" /> Changer
-                              </button>
-                            )}
                           </div>
                           {/* une allergie, elle, reste écrite en rouge : on ne la cache pas derrière une icône */}
                           {alerte?.grave && (
@@ -569,10 +573,11 @@ export function MenusSemaine({ ouvrirRecette, onCourses }: { ouvrirRecette: (r: 
                           )}
                         </div>
                       </div>
+                      </Fragment>
                     )
                   })}
-                  <button type="button" onClick={() => void ajouter(jour, r)} aria-label={`Ajouter un autre plat ${JOURS[iJour].toLowerCase()} ${r === 'midi' ? 'midi' : 'soir'}`} className="presse ml-[86px] mt-2 flex min-h-9 items-center gap-1.5 text-note font-semibold text-brume">
-                    <Plus size={15} strokeWidth={2.6} aria-hidden="true" /> Un autre plat
+                  <button type="button" onClick={() => void ajouter(jour, r)} aria-label={`Ajouter un autre plat ${JOURS[iJour].toLowerCase()} ${r === 'midi' ? 'midi' : 'soir'}`} className="presse mt-3 flex min-h-9 items-center gap-1.5 text-note font-bold text-encre">
+                    <Plus size={15} strokeWidth={2.6} aria-hidden="true" /> Ajouter un plat
                   </button>
                 </>
               )}
@@ -614,7 +619,7 @@ export function MenusSemaine({ ouvrirRecette, onCourses }: { ouvrirRecette: (r: 
           légumineuses, viande rouge, légumes, sont retirées : Elisa, 14 déc.) */}
       {bilan.plats > 0 && (
         <div className="mt-3 rounded-[24px] bg-carte p-4 shadow-carte">
-          <p className="mb-2.5 text-[11px] font-extrabold uppercase tracking-[0.1em] text-brume">La semaine</p>
+          <p className="mb-2.5 text-[11px] font-extrabold uppercase tracking-[0.1em] text-brume">Bilan de la semaine</p>
           <div className="grid grid-cols-3">
             <div className="min-w-0 pr-2">
               <span className="block font-rond text-[22px] font-bold leading-tight">{bilan.plats}</span>
@@ -622,7 +627,7 @@ export function MenusSemaine({ ouvrirRecette, onCourses }: { ouvrirRecette: (r: 
             </div>
             <div className="min-w-0 border-l border-trait px-3">
               <span className="block font-rond text-[22px] font-bold leading-tight">≈ {bilan.budget} €</span>
-              <span className="mt-0.5 block text-mini font-semibold text-brume">de courses</span>
+              <span className="mt-0.5 block text-mini font-semibold text-brume">estimés</span>
             </div>
             <div className="min-w-0 border-l border-trait pl-3">
               <span className="block font-rond text-[22px] font-bold leading-tight">{bilan.kcal ?? '—'}</span>
@@ -631,7 +636,7 @@ export function MenusSemaine({ ouvrirRecette, onCourses }: { ouvrirRecette: (r: 
           </div>
         </div>
       )}
-      <p className="mt-4 px-2 text-center text-mini leading-snug text-brume">Reste appuyé sur un plat pour le déplacer : sur un jour, en haut, ou sur un autre plat pour les échanger.</p>
+      <p className="mt-4 px-2 text-center text-mini leading-snug text-brume">💡 Reste appuyé sur un plat pour le déplacer sur un autre jour ou l’échanger.</p>
 
       {/* le plat soulevé suit le doigt */}
       {glisse && surEcran(
