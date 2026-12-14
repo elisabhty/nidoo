@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { ArrowRight, ChevronLeft, ChevronRight, KeyRound, Pause, Play, Volume2, VolumeX } from 'lucide-react'
 import { Character } from '../components/Character'
 import { PetFigure, useGestes } from '../components/pet'
@@ -15,26 +15,75 @@ const mouvementReduit = () => window.matchMedia('(prefers-reduced-motion: reduce
 
 type Accueil = { rejoindre: () => void }
 
-const SLOGAN = 'Ensemble,\nmême de loin.'
+// Elisa, 14 déc. : « Ceux qui comptent, toujours près de vous », et dessous un verbe qui s'écrit, s'efface et laisse
+// la place au suivant (Organisez, Partagez, Profitez) devant « ensemble. », qui ne bouge pas. Le dernier reste.
+const SLOGAN = 'Ceux qui comptent,\ntoujours près de vous.'
+const VERBES = ['Organisez', 'Partagez', 'Profitez']
+const SOUS_TITRE = 'Organisez, partagez, profitez ensemble.'
 
 function Slogan({ fixe }: { fixe: boolean }) {
   const [tape, ecrire] = useState(fixe ? SLOGAN.length : 0)
+  const titreFini = tape === SLOGAN.length
   useEffect(() => {
-    if (fixe || tape === SLOGAN.length) return
+    if (fixe || titreFini) return
     const pause = tape === 0 || SLOGAN[tape - 1] === '\n' || SLOGAN[tape - 1] === ','
     const t = window.setTimeout(() => ecrire(n => n + 1), pause ? 240 : 62)
     return () => window.clearTimeout(t)
-  }, [fixe, tape])
+  }, [fixe, tape, titreFini])
+
+  // le verbe : il s'écrit, reste un instant, s'efface lettre à lettre (plus vite), puis le suivant s'écrit
+  const [verbe, avancer] = useState({ mot: 0, n: 0, efface: false })
+  useEffect(() => {
+    if (fixe || !titreFini) return
+    const mot = VERBES[verbe.mot]
+    const dernier = verbe.mot === VERBES.length - 1
+    let attente: number
+    let suite: typeof verbe
+    if (!verbe.efface && verbe.n < mot.length) {
+      attente = verbe.n ? 62 : verbe.mot ? 90 : 520
+      suite = { ...verbe, n: verbe.n + 1 }
+    } else if (!verbe.efface) {
+      if (dernier) return
+      attente = 1050
+      suite = { ...verbe, efface: true }
+    } else if (verbe.n > 0) {
+      attente = 34
+      suite = { ...verbe, n: verbe.n - 1 }
+    } else {
+      attente = 260
+      suite = { mot: verbe.mot + 1, n: 0, efface: false }
+    }
+    const t = window.setTimeout(() => avancer(suite), attente)
+    return () => window.clearTimeout(t)
+  }, [fixe, titreFini, verbe])
+
+  // la place du verbe prend la largeur du mot à venir, en glissant : « ensemble. » reste immobile pendant qu'on tape
+  const gabarit = useRef<HTMLSpanElement>(null)
+  const [largeur, mesurer] = useState<number>()
+  useLayoutEffect(() => {
+    const mesure = () => { if (gabarit.current) mesurer(gabarit.current.getBoundingClientRect().width) }
+    mesure()
+    void document.fonts?.ready.then(mesure)
+  }, [verbe.mot])
 
   const index = fixe ? SLOGAN.length : tape
-  const curseur = !fixe && <span className="cinema-curseur"/>
+  const curseur = !fixe && !titreFini && <span className="cinema-curseur"/>
   const [premiere, deuxieme] = SLOGAN.slice(0, index).split('\n')
   return <>
-    <h1 aria-label="Ensemble, même de loin.">
+    <h1 aria-label="Ceux qui comptent, toujours près de vous.">
       <span aria-hidden="true">{premiere || '\u200b'}{deuxieme === undefined && curseur}<br/>
         {deuxieme || '\u200b'}{deuxieme !== undefined && curseur}</span>
     </h1>
-    <p style={{ opacity: index < SLOGAN.length ? 0 : 1 }}>La maison de toute ta famille.</p>
+    <p className="cinema-sous-titre" style={{ opacity: fixe || titreFini ? 1 : 0 }}>
+      {fixe ? SOUS_TITRE : <>
+        <span className="sr-only">{SOUS_TITRE}</span>
+        <span aria-hidden="true">
+          <span ref={gabarit} className="cinema-gabarit">{VERBES[verbe.mot]}</span>
+          <span className="cinema-verbe" style={{ width: largeur }}>{VERBES[verbe.mot].slice(0, verbe.n) || '\u200b'}<span className="cinema-curseur"/></span>
+          {'\u00a0'}ensemble.
+        </span>
+      </>}
+    </p>
   </>
 }
 
@@ -160,7 +209,7 @@ export function IntroVideo({ commencer, rejoindre, attendre = 2000 }: Accueil & 
           <img className="cinema-signature" src="./art/accueil/nidoo.svg" alt=""/>
         </div>
         <button type="button" className="entree-suite" onClick={() => quitter(commencer)}>Commencer <ArrowRight/></button>
-        <button type="button" className="entree-code" onClick={() => quitter(rejoindre)}><KeyRound/> J’ai un code</button>
+        <button type="button" className="entree-code" onClick={() => quitter(rejoindre)}><KeyRound/> J’ai un code d’invitation</button>
       </section>
     </div>
   </main>
