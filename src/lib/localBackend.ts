@@ -1960,10 +1960,11 @@ export function createLocalBackend(): Backend {
       for (const f of Object.values(db.families)) f.events = f.events.filter((e) => e.id !== id)
       save()
     },
-    async addItem(fid, memberId, kind, title, assignedTo, eventId, acces) {
+    async addItem(fid, memberId, kind, title, assignedTo, eventId, acces, echeance) {
       const f = fam(fid)
       const a = kind === 'tache' && acces ? rangerAcces(f, acces, memberId) : { visibilite: 'famille' as const, visible_par: [] }
       f.items.push({
+        echeance: kind === 'tache' ? echeance ?? null : null,
         id: uid(), family_id: fid, kind, title: title.trim(), done: false, done_by: null,
         ...(() => { const ids = assignedTo == null ? [] : typeof assignedTo === 'string' ? [assignedTo] : [...new Set(assignedTo)]; return { assigned_to: ids[0] ?? null, aussi_a: ids.slice(1) } })(), created_by: memberId, created_at: new Date().toISOString(), event_id: eventId ?? null, ...a,
       })
@@ -2000,6 +2001,8 @@ export function createLocalBackend(): Backend {
         const permis = [moi, it.created_by, it.assigned_to, ...(it.aussi_a ?? []), ...(it.visible_par ?? [])]
         if (!peutModifierTache(it, moi) && [patch.assigned_to, ...(patch.aussi_a ?? [])].some(p => p && !permis.includes(p))) throw new Error('Seule la personne qui a écrit cette tâche choisit qui la voit.')
         if (patch.event_id && !f.events.some(e => e.id === patch.event_id)) throw new Error('Cet événement n’est plus disponible.')
+        // l'échéance d'une tâche privée ou partagée : son auteur seulement (comme la base, private.tache_echeance)
+        if (patch.echeance !== undefined && patch.echeance !== (it.echeance ?? null) && accesDe(it) !== 'famille' && it.created_by !== moi) throw new Error('Seule la personne qui a écrit cette tâche en change l’échéance.')
         const { visibilite, visible_par, ...reste } = patch
         Object.assign(it, reste, { title: patch.title.trim().slice(0, 80) }, visibilite !== undefined && peutReglerAcces(it, moi) ? rangerAcces(f, { visibilite, visible_par: visible_par ?? [] }, it.created_by) : {})
         save()

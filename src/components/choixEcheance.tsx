@@ -1,0 +1,82 @@
+// L'échéance d'une tâche (Elisa, 14 déc. : « on voit la date limite s'il y en a une ») : un jour, facultatif. Dans
+// « Ajouter une tâche » et « Modifier la tâche » : aujourd'hui, demain, ou un autre jour (le calendrier de
+// l'iPhone). Sur la ligne : « Aujourd'hui », « Demain », « Ven. 18 déc. », « En retard · lun. 7 déc. ».
+import type { PointerEvent } from 'react'
+import { CalendarDays } from 'lucide-react'
+import { select } from '../lib/haptic'
+import { isoDe } from '../lib/moisGrille'
+
+/** Le jour d'une échéance « AAAA-MM-JJ », à minuit ici. */
+export function jourEcheance(iso: string): Date {
+  const [a, m, j] = iso.split('-').map(Number)
+  return new Date(a, (m || 1) - 1, j || 1)
+}
+
+/** Dans combien de jours (négatif : en retard). */
+export function joursAvantEcheance(iso: string, ref = new Date()): number {
+  const d = jourEcheance(iso)
+  return Math.round((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(ref.getFullYear(), ref.getMonth(), ref.getDate())) / 86400000)
+}
+
+/** Ce qu'on en dit sur la ligne, et si ça presse (aujourd'hui ou en retard : en pêche). */
+export function echeanceDite(iso: string, ref = new Date()): { texte: string; presse: boolean } {
+  const n = joursAvantEcheance(iso, ref)
+  const court = jourEcheance(iso).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' }).replace(/\./g, '').replace(/^./, (c) => c.toUpperCase())
+  if (n < 0) return { texte: `En retard · ${court}`, presse: true }
+  if (n === 0) return { texte: 'Aujourd’hui', presse: true }
+  if (n === 1) return { texte: 'Demain', presse: false }
+  return { texte: court, presse: false }
+}
+
+/** Le signe d'une échéance sur une ligne de tâche. */
+export function Echeance({ iso, className = '' }: { iso: string; className?: string }) {
+  const d = echeanceDite(iso)
+  return (
+    <span className={`flex w-fit items-center gap-1 text-note font-semibold ${d.presse ? 'text-peche-fonce' : 'text-brume'} ${className}`}>
+      <CalendarDays size={13} strokeWidth={2.4} className="shrink-0" aria-hidden="true" /> {d.texte}
+    </span>
+  )
+}
+
+export function ChoixEcheance({ value, onChange, onPointerDown, disabled = false, grand = false }: {
+  value: string | null
+  onChange: (iso: string | null) => void
+  onPointerDown?: (e: PointerEvent) => void
+  disabled?: boolean
+  grand?: boolean
+}) {
+  const auj = new Date()
+  const demain = new Date(auj.getFullYear(), auj.getMonth(), auj.getDate() + 1)
+  // pas de pastille « Aucune » (la carte d'ajout est déjà haute, clavier ouvert) : on retouche le jour choisi pour
+  // l'enlever ; un autre jour s'efface dans le calendrier de l'iPhone
+  const rapides = [
+    { iso: isoDe(auj), label: 'Aujourd’hui' },
+    { iso: isoDe(demain), label: 'Demain' },
+  ]
+  const autre = !!value && !rapides.some((r) => r.iso === value)
+  const puce = (on: boolean) =>
+    `presse flex ${grand ? 'min-h-11' : 'min-h-[38px]'} shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-sous font-semibold ${on ? 'bg-teinte text-white' : grand ? 'bg-carte text-encre' : 'bg-fond text-encre'}`
+  return (
+    <div role="group" aria-label="Échéance" className="flex flex-wrap gap-1.5">
+      {rapides.map((r) => (
+        <button key={r.label} type="button" disabled={disabled} onPointerDown={onPointerDown} onClick={() => (select(), onChange(value === r.iso ? null : r.iso))} aria-pressed={value === r.iso} className={puce(value === r.iso)}>
+          {r.label}
+        </button>
+      ))}
+      {/* un autre jour : le calendrier de l'iPhone, posé sur la pastille */}
+      <label className={`relative ${puce(autre)} ${disabled ? 'opacity-50' : ''}`}>
+        <CalendarDays size={15} strokeWidth={2.4} className="shrink-0" aria-hidden="true" />
+        {autre && value ? jourEcheance(value).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' }).replace(/\./g, '').replace(/^./, (c) => c.toUpperCase()) : 'Autre jour'}
+        <input
+          type="date"
+          aria-label="Choisir un autre jour"
+          disabled={disabled}
+          min={isoDe(auj)}
+          value={value ?? ''}
+          onChange={(e) => (select(), onChange(/^\d{4}-\d{2}-\d{2}$/.test(e.target.value) ? e.target.value : null))}
+          className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+        />
+      </label>
+    </div>
+  )
+}

@@ -1,10 +1,11 @@
 import { ChoixQui, SigneTache, Tetes } from '../components/choixQui'
+import { ChoixEcheance, Echeance, echeanceDite, jourEcheance } from '../components/choixEcheance'
 import { BarreLien, CarteImportBillet, EvenementDepuisLienSheet, type DepartImport } from '../components/lienAgenda'
 import { ActionModifier } from '../components/ActionModifier'
 import { peutModifierEvenement } from '../lib/droits'
 import { ListSuite, useListSuite } from '../components/listNavigation'
 import { ZonesTache, rondDepuisTitre } from '../components/zonesTache'
-import { Cake, BookOpen, Paperclip, Check, Gift, House, ListChecks, Ticket, ChevronDown, ChevronLeft, ChevronRight, Ellipsis, History, Link2, Lock, MapPin, Mic, Minus, Pencil, Plus, ShoppingCart, Sparkles, Users, X } from 'lucide-react'
+import { Cake, BookOpen, CalendarDays, Paperclip, Check, Gift, House, ListChecks, Ticket, ChevronDown, ChevronLeft, ChevronRight, Ellipsis, History, Link2, Lock, MapPin, Mic, Minus, Pencil, Plus, ShoppingCart, Sparkles, Users, X } from 'lucide-react'
 import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type MutableRefObject, type ReactNode } from 'react'
 import { additionner, AUTRES, cle, completer, comprendre, corrigerArticle, decouperListe, ecrireArticle, estVague, historique, iconeDe, precisions, lireArticle, memeArticle, lireQte, moinsUn, plusUn, pourAllerAvec, qteCourte, qteLisible, RAYONS, rayonDe, retenir, souvent } from '../lib/courses'
 import { occasionProche, trouverRecette, recetteDe, recettesAvec, recettesDe, recettesDuMoment, type Recette } from '../lib/recettes'
@@ -816,6 +817,8 @@ function Liste({ kind, actif, repas = false, onVoirCourses, onVoirRepas, raccour
   const tache = kind === 'tache'
   // à faire : liée à un événement de l'agenda (facultatif)
   const [pourEvt, setPourEvt] = useState<string | null>(null)
+  // l'échéance de la tâche qu'on écrit (un jour, facultatif) : elle ne vaut que pour celle-là
+  const [echeanceAjout, setEcheanceAjout] = useState<string | null>(null)
   // qui voit la tâche qu'on ajoute (Elisa, 11 déc.) : toute la maison, sauf si on choisit autrement ; le choix reste
   // pour les suivantes, comme « Pour qui ? »
   const [acces, setAcces] = useState<Acces>({ visibilite: 'famille', visible_par: [] })
@@ -833,6 +836,7 @@ function Liste({ kind, actif, repas = false, onVoirCourses, onVoirRepas, raccour
   const [editTitre, setEditTitre] = useState('')
   const [editQui, setEditQui] = useState<string[]>([])
   const [editEvt, setEditEvt] = useState<string | null>(null)
+  const [editEcheance, setEditEcheance] = useState<string | null>(null)
   const [editAcces, setEditAcces] = useState<Acces>({ visibilite: 'famille', visible_par: [] })
   const [editionEnCours, setEditionEnCours] = useState(false)
   const editionVerrou = useRef(false)
@@ -1339,8 +1343,10 @@ function Liste({ kind, actif, repas = false, onVoirCourses, onVoirRepas, raccour
     if (!texte) setTitle('')
     marquerArrivee(tache ? t : lireArticle(t).nom)
     const evt = tache ? evenementChoisi : null
+    const pourQuand = tache ? echeanceAjout : null
+    if (pourQuand) setEcheanceAjout(null)
     const accesAjout = tache && accesOk && acces.visibilite !== 'famille' ? accesEnvoye : undefined
-    const tmp = { id: `attente-${Date.now()}-${Math.random()}`, family_id: family.id, kind, title: t, done: false, done_by: null, ...(tache ? versAssignes(destinataires) : { assigned_to: null }), created_by: me.id, created_at: new Date().toISOString(), event_id: evt, ...(accesAjout ?? {}), connus: new Set(state.items.map((i) => i.id)) }
+    const tmp = { echeance: pourQuand, id: `attente-${Date.now()}-${Math.random()}`, family_id: family.id, kind, title: t, done: false, done_by: null, ...(tache ? versAssignes(destinataires) : { assigned_to: null }), created_by: me.id, created_at: new Date().toISOString(), event_id: evt, ...(accesAjout ?? {}), connus: new Set(state.items.map((i) => i.id)) }
     if (timers.vivant) nouvelles.current.add(tmp.id)
     // son arrivée ne se joue qu'une fois : redessinée plus tard, la ligne est déjà là
     timers.planifier(() => nouvelles.current.delete(tmp.id), 700)
@@ -1354,7 +1360,7 @@ function Liste({ kind, actif, repas = false, onVoirCourses, onVoirRepas, raccour
     }
     const pour = tache ? destinataires : null
     void fond(
-      () => api.addItem(family.id, me.id, kind, t, pour, evt, accesAjout),
+      () => api.addItem(family.id, me.id, kind, t, pour, evt, accesAjout, pourQuand),
       () => {
         modifierAjouts((a) => a.filter((x) => x.id !== tmp.id))
         if (!texte) setTitle(brut)
@@ -1422,6 +1428,7 @@ function Liste({ kind, actif, repas = false, onVoirCourses, onVoirRepas, raccour
     setEditTitre(i.title)
     setEditQui(assignes(i))
     setEditEvt(i.event_id ?? null)
+    setEditEcheance(i.echeance ?? null)
     setEditAcces({ visibilite: accesDe(i), visible_par: i.visible_par ?? [] })
   }
   const enregistrerEditionTache = async () => {
@@ -1434,7 +1441,7 @@ function Liste({ kind, actif, repas = false, onVoirCourses, onVoirRepas, raccour
     // une tâche privée ou partagée écrite par un autre : on la prend pour soi, sans la renommer ni la relier
     const auteurSeul = !peutModifierTache(i, me.id)
     const reglage = accesOk && peutReglerAcces(i, me.id) ? { visibilite: editAcces.visibilite, visible_par: editAcces.visibilite === 'selection' ? editAcces.visible_par.filter((id) => members.some((m) => m.id === id)) : [] } : null
-    const patch = { title: auteurSeul ? i.title : titre, ...versAssignes(editQui), ...(peutLier && !auteurSeul ? { event_id: editEvt } : {}), ...(reglage ?? {}) }
+    const patch = { title: auteurSeul ? i.title : titre, ...versAssignes(editQui), ...(peutLier && !auteurSeul ? { event_id: editEvt } : {}), ...(!auteurSeul && editEcheance !== (i.echeance ?? null) ? { echeance: editEcheance } : {}), ...(reglage ?? {}) }
     if (!verrouillerTaches(tachesOccupees.current, [i.id])) return
     editionVerrou.current = true
     effacerAnnulation(i.id)
@@ -1612,6 +1619,8 @@ function Liste({ kind, actif, repas = false, onVoirCourses, onVoirRepas, raccour
                 <span className="block text-corps">
                   <span data-titre-ligne={cleDe(i)} className={barres.includes(i.id) ? 'barre-lente' : ''}>{i.title}</span>
                 </span>
+                {/* son échéance, sous le nom : en pêche quand c'est aujourd'hui ou passé */}
+                {i.echeance && <Echeance iso={i.echeance} className="mt-0.5" />}
               </span>
             </ZonesTache>
           ) : (
@@ -1872,7 +1881,7 @@ function Liste({ kind, actif, repas = false, onVoirCourses, onVoirRepas, raccour
           </Volet>
         )}
         {tache && (
-          <Volet ouvert={!!title.trim() || destinataires.length > 0 || !!evenementChoisi || acces.visibilite !== 'famille'} deborde={14}>
+          <Volet ouvert={!!title.trim() || destinataires.length > 0 || !!evenementChoisi || !!echeanceAjout || acces.visibilite !== 'famille'} deborde={14}>
             <p className="mb-1.5 mt-3 px-1 text-note font-bold text-brume">Pour qui ? <span className="font-medium">· une ou plusieurs personnes</span></p>
             <ChoixQui qui={destinataires} onChange={setQui} members={members} moi={me.id} onPointerDown={garderLeClavier} />
             {accesOk && (
@@ -1881,6 +1890,8 @@ function Liste({ kind, actif, repas = false, onVoirCourses, onVoirRepas, raccour
                 <ChoixAcces acces={acces} onChange={setAcces} members={members} moi={me.id} pour={destinataire} onPointerDown={garderLeClavier} />
               </>
             )}
+            <p className="mb-1.5 mt-3 px-1 text-note font-bold text-brume">Pour quand ? <span className="font-medium">(facultatif)</span></p>
+            <ChoixEcheance value={echeanceAjout} onChange={setEcheanceAjout} onPointerDown={garderLeClavier} />
             {aVenir.length > 0 && (
               <>
                 <p className="mb-1.5 mt-3 px-1 text-note font-bold text-brume">Pour un événement ? <span className="font-medium">(facultatif)</span></p>
@@ -2190,9 +2201,21 @@ function Liste({ kind, actif, repas = false, onVoirCourses, onVoirRepas, raccour
                   {acces === 'famille' ? maison : <ul>{voient.map(personne)}</ul>}
                   {acces !== 'famille' && voient.length === 1 && voient[0].id === me.id && <p className="pb-1.5 text-note text-brume">Privée : toi seulement.</p>}
                 </section>
-                {evt && quand && (
+                {i.echeance && (
                   <section className="groupe px-3.5 py-2 shadow-carte" aria-label="Date limite">
                     <h3 className="pt-1 text-note font-bold text-brume">Date limite</h3>
+                    <p className="flex min-h-12 items-center gap-2.5">
+                      <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-full ${echeanceDite(i.echeance).presse ? 'bg-peche-doux text-peche-fonce' : 'bg-teinte-doux text-teinte-fonce'}`}><CalendarDays size={17} strokeWidth={2.4} aria-hidden="true" /></span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-corps first-letter:uppercase">{jourEcheance(i.echeance).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}</span>
+                        <span className={`block text-note ${echeanceDite(i.echeance).presse ? 'font-semibold text-peche-fonce' : 'text-brume'}`}>{(() => { const n = joursAvantDate(jourEcheance(i.echeance)); return n < 0 ? 'En retard' : n === 0 ? 'Aujourd’hui' : n === 1 ? 'Demain' : `Dans ${n} jours` })()}</span>
+                      </span>
+                    </p>
+                  </section>
+                )}
+                {evt && quand && (
+                  <section className="groupe px-3.5 py-2 shadow-carte" aria-label={i.echeance ? 'Pour un événement' : 'Date limite'}>
+                    <h3 className="pt-1 text-note font-bold text-brume">{i.echeance ? 'Pour un événement' : 'Date limite'}</h3>
                     <button type="button" onClick={() => (tap(), setQuiConcerne(null), onEvenement(evt))} className="presse-ligne -mx-1.5 flex min-h-12 w-[calc(100%+12px)] items-center gap-2.5 rounded-xl px-1.5 text-left">
                       <EventIcon event={evt} size={30} className="shrink-0" />
                       <span className="min-w-0 flex-1">
@@ -2240,6 +2263,12 @@ function Liste({ kind, actif, repas = false, onVoirCourses, onVoirRepas, raccour
                 <div>
                   <p className="mb-2 text-note font-bold text-brume">Qui la voit ?</p>
                   <ChoixAcces acces={editAcces} onChange={setEditAcces} members={members} moi={me.id} pour={editQui[0] ?? null} grand disabled={editionEnCours} onPointerDown={garderLeClavier} />
+                </div>
+              )}
+              {!auteurSeul && (
+                <div>
+                  <p className="mb-2 text-note font-bold text-brume">Pour quand ? <span className="font-medium">(facultatif)</span></p>
+                  <ChoixEcheance grand value={editEcheance} onChange={setEditEcheance} onPointerDown={garderLeClavier} disabled={editionEnCours} />
                 </div>
               )}
               {peutLier && !auteurSeul && (

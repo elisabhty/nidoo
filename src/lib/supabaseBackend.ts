@@ -1490,8 +1490,9 @@ export function createSupabaseBackend(): Backend {
       check(r)
     },
 
-    async addItem(fid, memberId, kind, title, assignedTo, eventId, acces) {
+    async addItem(fid, memberId, kind, title, assignedTo, eventId, acces, echeance) {
       check(await sb.from('list_items').insert({
+        ...(echeance ? { echeance } : {}),
         family_id: fid, created_by: memberId, kind, title: title.trim(), ...versAssignesBase(assignedTo), ...(eventId ? { event_id: eventId } : {}),
         // une tâche de toute la maison s'écrit comme avant (la base sans la migration 20261211130000 l'accepte)
         ...(acces && acces.visibilite !== 'famille' ? { visibilite: acces.visibilite, visible_par: acces.visible_par } : {}),
