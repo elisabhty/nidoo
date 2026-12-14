@@ -35,7 +35,7 @@ import { emptyCounts, type WeeklyCounts } from './weekly'
 // Même chose pour les vidéos du fil (colonnes video_path et poster_path, supabase/migrations/20261127210000_videos_fil.sql).
 const colonnesVues = new Map<string, { ok: boolean; at: number }>()
 let sbCommentaires: SupabaseClient | null = null
-async function colonneEnBase(colonne: 'reply_to' | 'video_path' | 'deleted_at' | 'photos' | 'hors_fil' | 'modifie_le') {
+async function colonneEnBase(colonne: 'reply_to' | 'video_path' | 'deleted_at' | 'photos' | 'hors_fil' | 'modifie_le' | 'vise') {
   const vu = colonnesVues.get(colonne)
   if (vu?.ok || (vu && Date.now() - vu.at < 60000) || !sbCommentaires) return vu?.ok ?? false
   const { error } = await sbCommentaires.from('moments').select(colonne).limit(1)
@@ -50,6 +50,8 @@ const photosEnBase = () => colonneEnBase('photos')
 const horsFilEnBase = () => colonneEnBase('hors_fil')
 // …et modifier son commentaire (colonne modifie_le, supabase/migrations/20261202230000_modifier_commentaire.sql)
 const modifiablesEnBase = () => colonneEnBase('modifie_le')
+// …et le message précis auquel une réponse répond (colonne vise, supabase/migrations/20261214120000_reponse_visee.sql)
+const viseEnBase = () => colonneEnBase('vise')
 /** Tous les fichiers d'une publication (pour les effacer avec elle). */
 const fichiersDe = (m: Moment) => [m.image_path, m.audio_path, m.video_path, m.poster_path, ...(m.photos ?? [])].filter((x): x is string => !!x)
 // …et pour la corbeille de 30 jours (supabase/migrations/20261127230000_corbeille.sql)
@@ -1210,11 +1212,13 @@ export function createSupabaseBackend(): Backend {
           if (ua.error) poster_path = null
         }
       }
+      const vise = m.replyTo && m.vise && m.vise !== m.replyTo && (await viseEnBase()) ? m.vise : null
       const r = await sb.from('moments').insert({
           family_id: fid, member_id: memberId, image_path, body: m.body?.trim() || null, challenge: m.challenge ?? null,
           audio_path, duree: m.audio ? Math.max(1, Math.min(300, Math.round(m.audio.duree))) : m.video ? Math.max(1, Math.min(300, Math.round(m.video.duree))) : null, ondes: m.audio ? m.audio.ondes.slice(0, 64) : null, sticker: m.sticker?.slice(0, 60) || null, poll_options: m.pollOptions ?? null,
           // un commentaire, une vidéo : seulement quand il y en a (les colonnes peuvent ne pas exister encore)
           ...(m.replyTo ? { reply_to: m.replyTo } : {}),
+          ...(vise ? { vise } : {}),
           ...(m.apercuLienMasque ? { apercu_lien_masque: m.apercuLienMasque } : {}),
           ...(m.apercuLien ? { apercu_lien: m.apercuLien } : {}),
           ...(video_path ? { video_path, poster_path } : {}),

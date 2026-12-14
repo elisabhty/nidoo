@@ -1654,6 +1654,8 @@ export function createLocalBackend(): Backend {
         const cible = f.moments.find((x) => x.id === m.replyTo)
         const ok = !!cible && (!cible.reply_to || f.moments.some((x) => x.id === cible.reply_to && !x.reply_to))
         if (!ok) throw new Error('COMMENTAIRE_INVALIDE')
+        // le message précis auquel on répond : une réponse du même fil (comme dans la base), sinon rien
+        if (m.vise && m.vise !== m.replyTo && f.moments.some((x) => x.id === m.vise && x.reply_to === m.replyTo)) moment.vise = m.vise
       }
       f.moments.unshift(moment)
       award(f, memberId, 'moment', 3, 5)

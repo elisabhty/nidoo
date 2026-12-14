@@ -1499,6 +1499,17 @@ function FeuilleCommentaires({ post, ecrire, repondre, onPhoto, onClose }: { pos
   const [texte, setTexte] = useState('')
   // Répondre (Elisa, 29 nov. : « pouvoir répondre aux commentaires également ») : le commentaire auquel on répond
   const [reponse, setReponse] = useState<Moment | null>(() => (repondre ? moments.find((m) => m.id === repondre) ?? null : null))
+  // …et, quand on répond à une réponse, celle-là précisément (Elisa, 14 déc. : « comment savoir à qui je réponds, tout
+  // est sur la même hiérarchie ») : c'est elle qui est cerclée pendant qu'on écrit, et elle sera citée au-dessus de
+  // ce qu'on envoie, comme dans une messagerie. Les réponses restent sur un seul étage.
+  const [vise, setVise] = useState<Moment | null>(null)
+  // le message cité qu'on est allé revoir : il s'éclaire un instant
+  const [revu, setRevu] = useState<string | null>(null)
+  useEffect(() => {
+    if (!revu) return
+    const t = window.setTimeout(() => setRevu(null), 2300)
+    return () => window.clearTimeout(t)
+  }, [revu])
   // Modifier (Elisa, 2 déc. : « Modifier » et « Supprimer » dans un menu ··· ) : le commentaire qu'on corrige, dans le
   // champ du bas, à la place d'un nouveau commentaire
   const [edition, setEdition] = useState<Moment | null>(null)
@@ -1543,16 +1554,25 @@ function FeuilleCommentaires({ post, ecrire, repondre, onPhoto, onClose }: { pos
       setTexte('')
     }
     setReponse(tete)
-    if (tete.id !== c.id && c.member_id !== me.id) {
-      const nom = `@${nomDe(c.member_id)} `
-      setTexte((t) => (t.startsWith(nom) ? t : nom + t.replace(/^@\S+\s/, '')))
-    }
+    // une réponse du fil : c'est elle qu'on vise (plus de « @Prénom » écrit dans le champ : la citation le dira, même
+    // quand on se répond à soi-même) ; le commentaire qui porte le fil : rien à citer, on est juste dessous
+    setVise(tete.id !== c.id ? c : null)
     zone.current?.focus()
-    window.setTimeout(() => montrerDans(document.getElementById(`com-${tete.id}`), 'center'), 380)
+    window.setTimeout(() => montrerDans(dansLaFeuille(c) ?? document.getElementById(`com-${tete.id}`), 'center'), 380)
+  }
+  /** Un commentaire ou une réponse, dans cette feuille (le même commentaire peut aussi être dans le fil, derrière). */
+  const dansLaFeuille = (c: Moment) => fin.current?.closest('.ios-sheet')?.querySelector(`[data-com="${cleCommentaire(c)}"]`)
+  /** Toucher une citation : on retrouve le message cité, qui s'éclaire un instant. */
+  const revoir = (c: Moment) => {
+    tap()
+    setRevu(null)
+    window.setTimeout(() => setRevu(c.id), 30)
+    montrerDans(dansLaFeuille(c), 'center')
   }
   /** Modifier mon commentaire : son texte dans le champ, le curseur à la fin. */
   const modifier = (c: Moment) => {
     setReponse(null)
+    setVise(null)
     setEdition(c)
     setTexte(c.body ?? '')
     window.setTimeout(() => {
@@ -1567,9 +1587,9 @@ function FeuilleCommentaires({ post, ecrire, repondre, onPhoto, onClose }: { pos
   const annuler = () => {
     tap()
     if (edition) setTexte('')
-    else setTexte((t) => t.replace(/^@\S+\s/, ''))
     setEdition(null)
     setReponse(null)
+    setVise(null)
   }
   const enregistrer = async (c: Moment, t: string) => {
     setEdition(null)
@@ -1592,9 +1612,11 @@ function FeuilleCommentaires({ post, ecrire, repondre, onPhoto, onClose }: { pos
     if (!t) return
     if (edition) return void enregistrer(edition, t)
     const sous = reponse
+    const cite = sous ? vise : null
     setTexte('')
     setReponse(null)
-    const provisoire: Moment = { id: `envoi-${uid()}`, family_id: family.id, member_id: me.id, image_path: null, body: t, challenge: null, created_at: new Date().toISOString(), reply_to: sous?.id ?? post.id }
+    setVise(null)
+    const provisoire: Moment = { id: `envoi-${uid()}`, family_id: family.id, member_id: me.id, image_path: null, body: t, challenge: null, created_at: new Date().toISOString(), reply_to: sous?.id ?? post.id, vise: cite?.id ?? null }
     setEnvoye(provisoire.id)
     // (dans la feuille : le même commentaire est aussi dans le fil, derrière)
     window.setTimeout(() => montrerDans(fin.current?.closest('.ios-sheet')?.querySelector(`[data-com="${provisoire.id}"]`), 'center'), 60)
@@ -1602,11 +1624,11 @@ function FeuilleCommentaires({ post, ecrire, repondre, onPhoto, onClose }: { pos
       async (api) => {
         if (!sous) return api.postMoment(family.id, me.id, { body: t, replyTo: post.id })
         try {
-          await api.postMoment(family.id, me.id, { body: t, replyTo: sous.id })
+          await api.postMoment(family.id, me.id, { body: t, replyTo: sous.id, vise: cite?.id })
         } catch (e) {
           // la base ne sait pas encore garder les réponses : un commentaire qui nomme la personne, en attendant
           if (!/COMMENTAIRE_INVALIDE/.test(String((e as Error)?.message))) throw e
-          const nom = `@${nomDe(sous.member_id)}`
+          const nom = `@${nomDe((cite ?? sous).member_id)}`
           await api.postMoment(family.id, me.id, { body: t.startsWith('@') ? t : `${nom} ${t}`, replyTo: post.id })
         }
       },
@@ -1618,8 +1640,11 @@ function FeuilleCommentaires({ post, ecrire, repondre, onPhoto, onClose }: { pos
       setEnvoye(null)
       setTexte((x) => x || t)
       setReponse(sous)
+      setVise(cite)
     }
   }
+  // celui à qui on répond : la réponse visée, sinon le commentaire qui porte le fil
+  const aQui = vise ?? reponse
 
   return (
     <Sheet
@@ -1644,9 +1669,9 @@ function FeuilleCommentaires({ post, ecrire, repondre, onPhoto, onClose }: { pos
                 }
                 if (e.key === 'Escape' && (reponse || edition)) annuler()
               }}
-              placeholder={edition ? 'Modifier ton commentaire…' : reponse ? `Répondre à ${reponse.member_id === me.id ? 'ton commentaire' : nomDe(reponse.member_id)}…` : 'Écrire un commentaire…'}
-              aria-label={edition ? 'Ton commentaire, à modifier' : reponse ? `Ta réponse à ${reponse.member_id === me.id ? 'ton commentaire' : nomDe(reponse.member_id)}` : 'Ton commentaire'}
-              className={`block min-h-11 w-full resize-none overflow-y-auto rounded-groupe bg-carte py-[10px] pl-4 text-corps leading-(--l-corps) shadow-carte outline-hidden placeholder:text-brume focus:ring-2 focus:ring-teinte/40 ${reponse || edition ? 'pr-11' : 'pr-4'}`}
+              placeholder={edition ? 'Modifier ton commentaire…' : aQui ? (aQui.member_id === me.id ? 'Ta réponse…' : `Répondre à ${nomDe(aQui.member_id)}…`) : 'Écrire un commentaire…'}
+              aria-label={edition ? 'Ton commentaire, à modifier' : aQui ? `Ta réponse à ${aQui.member_id === me.id ? 'ton commentaire' : nomDe(aQui.member_id)}` : 'Ton commentaire'}
+              className={`block min-h-11 w-full resize-none overflow-y-auto rounded-groupe bg-carte py-[10px] pl-4 text-corps leading-(--l-corps) shadow-carte outline-hidden placeholder:overflow-hidden placeholder:text-ellipsis placeholder:whitespace-nowrap placeholder:text-brume focus:ring-2 focus:ring-teinte/40 ${reponse || edition ? 'pr-11' : 'pr-4'}`}
             />
             {(reponse || edition) && (
               <button
@@ -1713,7 +1738,7 @@ function FeuilleCommentaires({ post, ecrire, repondre, onPhoto, onClose }: { pos
             const rep = reponses(c)
             return (
               <div key={cleCommentaire(c)} id={`com-${c.id}`}>
-                <Commentaire c={c} neuf={envoye === cleCommentaire(c)} aime={reactions.some((r) => r.moment_id === c.id && r.member_id === me.id)} nbAime={reactions.filter((r) => r.moment_id === c.id).length} nbReponses={moments.filter((m) => m.reply_to === c.id).length} cible={reponse?.id === c.id || edition?.id === c.id} repondu={reponse?.id === c.id} onRepondre={() => repondreA(c)} onModifier={() => modifier(c)} />
+                <Commentaire c={c} neuf={envoye === cleCommentaire(c) || revu === c.id} aime={reactions.some((r) => r.moment_id === c.id && r.member_id === me.id)} nbAime={reactions.filter((r) => r.moment_id === c.id).length} nbReponses={moments.filter((m) => m.reply_to === c.id).length} cible={(reponse?.id === c.id && !vise) || edition?.id === c.id} repondu={reponse?.id === c.id && !vise} onRepondre={() => repondreA(c)} onModifier={() => modifier(c)} />
                 {rep.length > 0 && (
                   // les réponses, en retrait sous le commentaire, reliées à lui par un fin trait : un retrait court
                   // (Elisa, 2 déc.), le trait sous le milieu de son avatar
@@ -1722,7 +1747,10 @@ function FeuilleCommentaires({ post, ecrire, repondre, onPhoto, onClose }: { pos
                   <div className="mt-3 space-y-3.5 border-l-2 border-trait pl-3" style={{ marginLeft: (AVATAR_COMMENTAIRE - 2) / 2 }}>
                     {rep.map((r) => {
                       const d = fils.destinataire(r, c)
-                      return <Commentaire key={cleCommentaire(r)} c={r} petit neuf={envoye === cleCommentaire(r)} aime={reactions.some((x) => x.moment_id === r.id && x.member_id === me.id)} nbAime={reactions.filter((x) => x.moment_id === r.id).length} texte={d.texte} vers={d.vers} cible={edition?.id === r.id} onRepondre={() => repondreA(r, c)} onModifier={() => modifier(r)} />
+                      // elle répond à une autre réponse du fil : celle-là est citée au-dessus (et la flèche « › Prénom »
+                      // n'a plus rien à dire) ; elle répond au commentaire qui porte le fil : rien, elle est dessous
+                      const cite = r.vise ? rep.find((x) => x.id === r.vise) : undefined
+                      return <Commentaire key={cleCommentaire(r)} c={r} petit neuf={envoye === cleCommentaire(r) || revu === r.id} aime={reactions.some((x) => x.moment_id === r.id && x.member_id === me.id)} nbAime={reactions.filter((x) => x.moment_id === r.id).length} texte={d.texte} vers={cite ? undefined : d.vers} cite={cite} onCite={cite ? () => revoir(cite) : undefined} cible={edition?.id === r.id || vise?.id === r.id} repondu={vise?.id === r.id} onRepondre={() => repondreA(r, c)} onModifier={() => modifier(r)} />
                     })}
                   </div>
                 )}
@@ -1761,7 +1789,7 @@ function cleCommentaire(c: Moment): string {
 /** Un commentaire (Elisa, 2 déc. : « la ligne d'actions sous chaque commentaire reste trop chargée ») : la bulle,
  *  avec « ··· » en haut à droite (Copier, Modifier, Supprimer : une action qui efface ne se montre plus à côté des
  *  autres) ; dessous, en petit, l'heure, un cœur à la place de « J'aime », et « Répondre ». */
-function Commentaire({ c, texte, vers, aime, nbAime, nbReponses = 0, petit = false, cible = false, repondu = false, neuf = false, onRepondre, onModifier }: { c: Moment; texte?: string | null; /** une réponse : la personne à qui elle répond */ vers?: string; aime: boolean; nbAime: number; nbReponses?: number; petit?: boolean; cible?: boolean; /** c'est à lui qu'on répond (« Répondre » en violet) */ repondu?: boolean; /** on vient de l'envoyer : il s'éclaire un instant */ neuf?: boolean; onRepondre: () => void; onModifier: () => void }) {
+function Commentaire({ c, texte, vers, cite, onCite, aime, nbAime, nbReponses = 0, petit = false, cible = false, repondu = false, neuf = false, onRepondre, onModifier }: { c: Moment; texte?: string | null; /** une réponse : la personne à qui elle répond */ vers?: string; /** une réponse à une autre réponse du fil : le message cité au-dessus (on le touche pour le retrouver) */ cite?: Moment; onCite?: () => void; aime: boolean; nbAime: number; nbReponses?: number; petit?: boolean; cible?: boolean; /** c'est à lui qu'on répond (« Répondre » en violet) */ repondu?: boolean; /** on vient de l'envoyer : il s'éclaire un instant */ neuf?: boolean; onRepondre: () => void; onModifier: () => void }) {
   const { state, run } = useHome()
   const { me, members } = state
   const auteur = members.find((m) => m.id === c.member_id)
@@ -1821,6 +1849,17 @@ function Commentaire({ c, texte, vers, aime, nbAime, nbReponses = 0, petit = fal
                   </>
                 )}
               </p>
+            )
+          })()}
+          {cite && (() => {
+            // le message auquel elle répond, cité comme dans une messagerie : un liseré, le prénom, le début du message
+            const nom = cite.member_id === me.id ? 'Toi' : members.find((m) => m.id === cite.member_id)?.display_name ?? 'Un proche'
+            const extrait = (cite.body ?? '').replace(/\s+/g, ' ').trim() || (cite.sticker ? 'Un sticker' : 'Un message')
+            return (
+              <button type="button" onClick={onCite} className="com-cite presse my-1 flex min-h-8 w-full min-w-0 items-center gap-1.5 rounded-[9px] py-1 pl-2.5 pr-2 text-left text-mini" aria-label={`En réponse à ${nom === 'Toi' ? 'ton message' : nom} : ${extrait.slice(0, 80)}. Revoir ce message`}>
+                <span className="max-w-[45%] shrink-0 truncate font-bold text-teinte-fonce">{nom}</span>
+                <span className="min-w-0 flex-1 truncate text-brume">{extrait}</span>
+              </button>
             )
           })()}
           {(texte ?? c.body) && <p className="whitespace-pre-wrap wrap-break-word text-sous"><AvecMention texte={(texte ?? c.body)!} /></p>}

@@ -94,6 +94,9 @@ export type Moment = {
   poll_options?: string[] | null
   /** Un commentaire : la publication à laquelle il répond (le fil façon Facebook, 27 novembre). Absent : une publication. */
   reply_to?: string | null
+  /** Une réponse : le message précis du fil auquel elle répond, quand ce n'est pas le commentaire qui porte le fil
+   *  (Elisa, 14 déc. : « comment savoir à qui je réponds »). Il est cité au-dessus de la réponse. */
+  vise?: string | null
   /** Une vidéo (préparée sur le téléphone : 720p, 1 minute au plus), sa durée dans `duree`, et une image pour l'afficher. */
   video_path?: string | null
   video_url?: string | null
@@ -554,7 +557,7 @@ export interface Backend {
   deleteAccount(): Promise<void>
   /** replyTo : un commentaire sous cette publication (seulement si la base les connaît : state.commentaires). */
   attachHouseMemory(familyId: string, memberId: string, m: { id: string; blob: Blob; partager: boolean; attendu: string[] | null; places: string[] }): Promise<void>
-  postMoment(familyId: string, memberId: string, m: { blob?: Blob; photos?: Blob[]; horsFil?: boolean; widget?: boolean; body?: string; apercuLienMasque?: string | null; apercuLien?: ApercuLienPersonnalise | null; challenge?: string; audio?: { blob: Blob; duree: number; ondes: number[] }; video?: { blob: Blob; affiche: Blob | null; duree: number }; sticker?: string; pollOptions?: string[]; replyTo?: string }): Promise<void>
+  postMoment(familyId: string, memberId: string, m: { blob?: Blob; photos?: Blob[]; horsFil?: boolean; widget?: boolean; body?: string; apercuLienMasque?: string | null; apercuLien?: ApercuLienPersonnalise | null; challenge?: string; audio?: { blob: Blob; duree: number; ondes: number[] }; video?: { blob: Blob; affiche: Blob | null; duree: number }; sticker?: string; pollOptions?: string[]; replyTo?: string; /** avec replyTo : le message précis du fil auquel on répond (cité au-dessus de la réponse) */ vise?: string }): Promise<void>
   /** Dire à la famille qu'on écrit (ou qu'on a arrêté : null), en direct, sans rien enregistrer. */
   ecrit(familyId: string, memberId: string, quoi: Ecrit | null): void
   onEcrit(familyId: string, me: string, cb: (e: { m: string; quoi: Ecrit | null }) => void): () => void

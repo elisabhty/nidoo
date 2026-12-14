@@ -2571,6 +2571,9 @@ html.grand-texte .jeux-grille { grid-template-columns: repeat(2, minmax(0, 1fr))
    (Elisa, 6 déc. : « il faut qu'on nous passe direct dessus ») ; un simple fondu de couleur, gardé en mouvement réduit */
 @keyframes comArrive { 0%, 35% { background-color: #EEE8FC; box-shadow: 0 0 0 2px rgba(104, 64, 204, 0.28); } }
 .com-arrive { animation: comArrive 2.2s ease-out; }
+/* la citation au-dessus d'une réponse (« à qui je réponds ») : un fond lavande très doux et un liseré violet à gauche */
+.com-cite { background: rgba(104, 64, 204, 0.07); box-shadow: inset 3px 0 0 rgba(104, 64, 204, 0.55); transition: background-color 0.2s ease; }
+.com-cite:active { background: rgba(104, 64, 204, 0.14); }
 
 /* « Notre famille », ses réglages et ses feuilles, sans bannière (la relecture du 6 déc.) */
 /* un onglet (Mes proches, Mes maisons, Réglages ; Tous, Petit…) : sous le doigt, il s'enfonce un peu */
