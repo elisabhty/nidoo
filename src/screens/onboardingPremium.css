@@ -179,6 +179,9 @@
    qu'il en reste à voir, « 8 au choix › » le dit (Elisa, 12 déc. : « il faut identifier qu'il y a une suite ») */
 .ob.nj-parcours[data-etape=compagnon] .compagnon-rangee { order:1 }
 .compagnon-entete { display:none }
+/* sur iPhone aussi, les compagnons sont en une rangée qui défile (Elisa, 14 déc.) : l'entête dit qu'il y en a d'autres */
+.ob:not(.nj-parcours)[data-etape=compagnon] .compagnon-entete { display:flex; align-items:center; justify-content:space-between; gap:8px; margin:10px 2px 0; color:#fff; font-size:14px; font-weight:800 }
+.ob:not(.nj-parcours)[data-etape=compagnon] .compagnon-glisse { color:#ffd77a }
 .ob.nj-parcours .compagnon-entete { display:flex; align-items:center; justify-content:space-between; gap:8px; margin:12px 2px 0; color:var(--pm-encre); font-size:13.5px; font-weight:800 }
 .compagnon-glisse { display:inline-flex; align-items:center; gap:1px; color:var(--pm-violet); white-space:nowrap }
 .ob.nj-parcours .ob-stage .compagnon-choix:not([data-bout=fin]) { -webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 56px),transparent); mask-image:linear-gradient(90deg,#000 calc(100% - 56px),transparent) }

@@ -4,6 +4,7 @@ import type { CoursLu, CoursNouveau, DonneesCours, ModePartage, Zone } from './c
 import type { Acces, AccesTache } from './accesTaches'
 import type { Nuits, ReglageNuits, Reveil } from './nuits'
 import type { Menu } from './menus'
+import type { PrefsCuisine } from './cuisine'
 import type { DocumentALire, EvenementLu, LectureLien, PourLien } from './lienImport'
 import type { ApercuDistant } from './apercuLien'
 import type { Age, Cheveux, Genre } from './presentation'
@@ -510,6 +511,10 @@ export interface Backend {
   retirerReveil(familyId: string, id: string): Promise<void>
   /** Appelé quand l'autre parent note un réveil ou change les gardes. */
   ecouterNuits(familyId: string, cb: () => void): () => void
+  /** Les préférences cuisine de la maison (allergies, aliments à éviter, régimes, appareils…), partagées. */
+  cuisine(familyId: string): Promise<PrefsCuisine | null>
+  garderCuisine(familyId: string, prefs: PrefsCuisine): Promise<void>
+  ecouterCuisine(familyId: string, cb: () => void): () => void
   /** Les menus de la semaine (Elisa, 14 déc.) : les plats posés du jour `du` au jour `au` (AAAA-MM-JJ, compris). */
   menus(familyId: string, du: string, au: string): Promise<Menu[]>
   /** Poser des plats (leurs identifiants sont donnés par l'appli : ils s'affichent avant la réponse du serveur). */

@@ -8,6 +8,7 @@ import { isoJour, lundi, plusJours } from './cours'
 import { preparationDe, tempsDe } from './etapes'
 import { LES_RECETTES, ligneDe, portionsFamille, trouverRecette, type Ingredient, type Ligne, type Recette, type Unite } from './recettes'
 import { convient } from './regimes'
+import { convientALaMaison, type PrefsCuisine } from './cuisine'
 import { minutesDe, poidsPiece, reperesSurs } from './reperesRecettes'
 import type { Backend } from './types'
 
@@ -252,7 +253,9 @@ export function bilanDe(menus: Menu[], personnes: number): Bilan {
 
 // ───────── Composer ma semaine ─────────
 
-export type Demande = { profils: Profil[]; creneaux: Creneaux; batch: boolean; personnes: number }
+/** `prefs` : les préférences cuisine de la maison (allergies, aliments évités, régimes, appareils) : rien de ce qui
+ *  ne leur convient n'est proposé. */
+export type Demande = { profils: Profil[]; creneaux: Creneaux; batch: boolean; personnes: number; prefs?: PrefsCuisine }
 export type Proposition = Omit<Menu, 'id' | 'family_id' | 'added_by'>
 
 /**
@@ -263,7 +266,7 @@ export type Proposition = Omit<Menu, 'id' | 'family_id' | 'added_by'>
  */
 export function composer(jours: string[], deja: Menu[], d: Demande, hasard = Math.random): Proposition[] {
   const mois = new Date().getMonth() + 1
-  const candidats = LES_RECETTES.filter((r) => PLATS.includes(r.cat) && convientAuxProfils(r, d.profils))
+  const candidats = LES_RECETTES.filter((r) => PLATS.includes(r.cat) && convientAuxProfils(r, d.profils) && (!d.prefs || convientALaMaison(r, d.prefs)))
   const libres: { jour: string; repas: Repas; semaine: boolean }[] = []
   jours.forEach((jour, i) => {
     for (const repas of ['midi', 'soir'] as Repas[]) {
@@ -329,12 +332,19 @@ export function composer(jours: string[], deja: Menu[], d: Demande, hasard = Mat
     const pool = candidats.filter(seGarde)
     const plats: Recette[] = []
     for (let i = 0; i < nb; i++) {
-      const r = choisir(pool, { semaine: false }, plats[i - 1] ? proteineDe(plats[i - 1]) : null)
+      // un plat servi deux fois compte double : en « repas équilibrés », pas de viande rouge pour ceux-là
+      const deuxFois = soirs.length - i > nb
+      const sansRouge = equilibre && deuxFois ? pool.filter((r) => proteineDe(r) !== 'viande-rouge') : pool
+      const r = choisir(sansRouge, { semaine: false }, plats[i - 1] ? proteineDe(plats[i - 1]) : null) ?? choisir(pool, { semaine: false }, null)
       if (r) plats.push(r)
     }
     // A B C A B : jamais deux fois le même plat deux soirs de suite
     soirs.forEach((l, i) => {
       const r = plats[i % Math.max(1, plats.length)]
+      if (r && i >= plats.length) {
+        compte[proteineDe(r)] = (compte[proteineDe(r)] ?? 0) + 1
+        if (avecLegumineuses(r)) compte.legumineuses++
+      }
       if (r) props.push({ jour: l.jour, repas: l.repas, recette: r.id, titre: null, ordre: 0, portions: null, batch: true })
     })
     restants = libres.filter((l) => !soirs.includes(l) || !plats.length)
@@ -350,13 +360,14 @@ export function composer(jours: string[], deja: Menu[], d: Demande, hasard = Mat
 }
 
 /** Un autre plat pour ce créneau (même profils), différent de ceux de la semaine. */
-export function autrePlat(jours: string[], menus: Menu[], m: Menu, profils: Profil[]): Recette | null {
+export function autrePlat(jours: string[], menus: Menu[], m: Menu, profils: Profil[], prefs?: PrefsCuisine): Recette | null {
   const i = jours.indexOf(m.jour)
   const props = composer(jours, menus.filter((x) => x.id !== m.id && !(x.jour === m.jour && x.repas === m.repas)), {
     profils,
     creneaux: { soirSemaine: false, soirWeekend: false, midiSemaine: false, midiWeekend: false, ...{ [`${m.repas}${i >= 5 ? 'Weekend' : 'Semaine'}`]: true } } as Creneaux,
     batch: false,
     personnes: 1,
+    prefs,
   })
   const p = props.find((x) => x.jour === m.jour && x.repas === m.repas)
   return p?.recette ? trouverRecette(p.recette) ?? null : null

@@ -3,6 +3,7 @@ import { accesDe, peutModifierTache, peutReglerAcces, tacheVisible, type Acces }
 import { creneauxDuJour, isoJour, lundi, peutModifierCours, peutVoirCours, plusJours, type Cours, type CoursEnfant, type CoursNouveau, type PartageCours, type Pret, type Seance, type Zone } from './cours'
 import { etatNuit, gardesDe, nuitDerniere, type Nuits, type Reveil } from './nuits'
 import type { Menu } from './menus'
+import type { PrefsCuisine } from './cuisine'
 import { activerCompagnon, prixCompagnon } from './collectionCompagnons'
 import { SPECIES } from './data'
 import { folderAsset } from './folderMedia'
@@ -25,7 +26,7 @@ import { challenge, nextReward, WEEKLY, weekIndex, weekKey, weekStart, type Week
 // Mode démo : toute la maison vit sur l'appareil, avec des proches fictifs
 // qui répondent aux attentions. Même contrat que le backend Supabase.
 
-type Raw = { envies?: Envies; lieux?: EnvieLieu[]; nuits?: Nuits; recettes?: RecetteAjoutee[]; menus?: Menu[] } & Omit<FamilyState, 'me' | 'weekly' | 'houseSince' | 'mot' | 'flags' | 'advent' | 'positions' | 'endroits' | 'endroitsPartages'> & { houseSince?: Record<string, string>; advent?: AdventDoor[] }
+type Raw = { envies?: Envies; lieux?: EnvieLieu[]; nuits?: Nuits; recettes?: RecetteAjoutee[]; menus?: Menu[]; cuisine?: PrefsCuisine } & Omit<FamilyState, 'me' | 'weekly' | 'houseSince' | 'mot' | 'flags' | 'advent' | 'positions' | 'endroits' | 'endroitsPartages'> & { houseSince?: Record<string, string>; advent?: AdventDoor[] }
   & { positions?: (Position & { il?: number })[]; endroits?: Endroit[]; numerosDemo?: boolean }
   & { caches?: Record<string, Cache>; motDemo?: MotDemo } & { dossiersDemo?: boolean; enfantsDemo?: boolean; commentairesDemo?: boolean; weeklyClaims?: Record<string, string>; aventDemo?: number }
   & { jeuxDemo?: boolean; decks?: Record<string, { deck: number[]; pending: number | null }> } & { accesDemo?: boolean }
@@ -1355,6 +1356,17 @@ export function createLocalBackend(): Backend {
       return () => undefined
     },
 
+    // Les préférences cuisine : sur l'appareil.
+    async cuisine(fid) {
+      return fam(fid).cuisine ?? null
+    },
+    async garderCuisine(fid, prefs) {
+      fam(fid).cuisine = prefs
+      save()
+    },
+    ecouterCuisine() {
+      return () => undefined
+    },
     // Les menus de la semaine : sur l'appareil.
     async menus(fid, du, au) {
       return (fam(fid).menus ?? []).filter((m) => m.jour >= du && m.jour <= au).map((m) => ({ ...m })).sort((a, b) => a.jour.localeCompare(b.jour) || a.ordre - b.ordre)

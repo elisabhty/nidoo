@@ -55,7 +55,7 @@ export const OBJECTIFS: { key: Objectif; label: string; emoji: string }[] = [
 ]
 
 // Les mots qui trahissent un ingrédient (sur la forme comparable : minuscules, sans accents ni pluriel).
-const re = (mots: string) => new RegExp(`(?:^| )(?:${mots})(?: |$)`)
+export const re = (mots: string) => new RegExp(`(?:^| )(?:${mots})(?: |$)`)
 const VIANDE = re(
   'viande|boeuf|veau|porc|agneau|mouton|poulet|dinde|canard|lapin|jambon|lardon|bacon|lard|saucisse|saucisses de [a-z ]+|merguez|chorizo|saucisson|rosette|steak|rumsteck|roti|filet mignon|gigot|epaule d agneau|plat de cote|o a moelle|travers|escalope|cuisse|magret|foie gra|chapon|chair a saucisse|confit de canard|poitrine|chipolata|fond de veau|bouillon de volaille|bouillon de boeuf|gelatine|bourguignon|blanquette|kefta|haut de cuisse|blanc de poulet|blanc de dinde',
 )
@@ -63,22 +63,22 @@ const POISSON = re(
   'poisson|saumon|thon|cabillaud|colin|lieu|merlu|sardine|maquereau|truite|crevette|moule|huitre|saint jacque|noix de saint jacque|encornet|calamar|poulpe|anchoi|surimi|crabe|homard|langoustine|haddock|dorade|daurade|bar|sole|tilapia|tarama|nuoc mam|sauce poisson|oeuf de lump',
 )
 // le porc, et ce qui en contient presque toujours (charcuterie, saucisses, gélatine) ; la merguez, le jambon de dinde, non
-const PORC = re(
+export const PORC = re(
   'porc|jambon|jambon cru|lardon|bacon|lard|saucisson|rosette|chorizo|chipolata|saucisse|chair a saucisse|travers|filet mignon|poitrine|rillette|knacki|gelatine|plat de cote de porc|roti de porc|cervela|boudin|andouille',
 )
-const PAS_PORC = re('jambon de dinde|jambon de poulet|saucisse de volaille|merguez')
-const LAITIER = re(
+export const PAS_PORC = re('jambon de dinde|jambon de poulet|saucisse de volaille|merguez')
+export const LAITIER = re(
   'lait|creme fraiche|creme liquide|creme chantilly|beurre|fromage|fromage frai|fromage rape|parmesan|mozzarella|comte|emmental|gruyere|chevre|feta|mascarpone|ricotta|reblochon|cheddar|raclette|fondue|yaourt|yaourt nature|yaourt grec|skyr|cottage cheese|petit suisse|ghee|glace a la vanille|pate feuilletee|pate brisee|brioche|croissant|pain de mie|blini|gnocchi|chocolat au lait|lait concentre|creme de marron|biscuit cuillere|lait infantile|lait de croissance',
 )
 // ce qui porte « lait » ou « crème » sans en être
-const PAS_LAITIER = re('lait de coco|lait d amande|lait d avoine|lait de soja|lait de riz|lait sans lactose|creme de coco|creme de soja|creme d avoine|yaourt au soja|yaourt sans lactose|beurre de cacahuete')
+export const PAS_LAITIER = re('lait de coco|lait d amande|lait d avoine|lait de soja|lait de riz|lait sans lactose|creme de coco|creme de soja|creme d avoine|yaourt au soja|yaourt sans lactose|beurre de cacahuete')
 const OEUF = re('oeuf|mayonnaise')
 const MIEL = re('miel')
-const GLUTEN = re(
+export const GLUTEN = re(
   // les saucisses en contiennent souvent (liants) : prudence
   'saucisse|merguez|chipolata|chair a saucisse|pate|spaghetti|lasagne|cannelloni|coquillette|pate alphabet|vermicelle|farine|pain|baguette|chapelure|semoule|couscou|boulgour|frik|ble|seigle|orge|epeautre|avoine|flocon d avoine|biscuit|biscuit cuillere|brioche|croissant|blini|gnocchi|tortilla|pate a pizza|pate brisee|pate feuilletee|feuille de brick|sauce soja|sauce teriyaki|biere|bouillon|bouillon de legume|bouillon de volaille|bouillon de boeuf|fond de veau|gochujang|pate miso|nouille soba|nouille udon|pain d epice|cereale|cereale infantile|seitan',
 )
-const SANS_GLUTEN_SUR = re('pate de curry|pate d arachide|pate de noix de palme|pate de datte|nouille de riz|vermicelle de riz|galette de riz|farine de sarrasin|farine de pois chiche|farine de riz|farine de mai|pate sans gluten|pain sans gluten|pate a tartiner')
+export const SANS_GLUTEN_SUR = re('pate de curry|pate d arachide|pate de noix de palme|pate de datte|nouille de riz|vermicelle de riz|galette de riz|farine de sarrasin|farine de pois chiche|farine de riz|farine de mai|pate sans gluten|pain sans gluten|pate a tartiner')
 const SUCRE = re(
   'sucre|sucre vanille|sucre glace|sucre perle|cassonade|miel|sirop|sirop d erable|sirop de liege|confiture|chocolat|chocolat patissier|pepite de chocolat|oeuf en chocolat|ketchup|sauce barbecue|biscuit|bonbon|creme de marron|lait concentre|glace a la vanille|pain d epice|fruit confit|datte|creme chantilly|cereale|pain de mie|pain burger|brioche|confit d oignon|sauce teriyaki|amaretto|rhum|kirsch|compote',
 )
@@ -111,7 +111,7 @@ const antiInflammatoire = (noms: string[]) => {
   return points >= 3
 }
 
-const contient = (noms: string[], mots: RegExp, sauf?: RegExp) => noms.some((n) => mots.test(n) && !(sauf && sauf.test(n)))
+export const contient = (noms: string[], mots: RegExp, sauf?: RegExp) => noms.some((n) => mots.test(n) && !(sauf && sauf.test(n)))
 
 /** Ce qui se déduit des ingrédients (tous comptent, ceux du placard aussi). */
 export function regimesDeduits(ingredients: { nom: string }[]): { regimes: Regime[]; objectifs: Objectif[] } {

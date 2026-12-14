@@ -1,4 +1,4 @@
-import { Baby, BellRing, Bookmark, CalendarPlus, ExternalLink, FileDown, Pencil, Check, CheckCheck, ChefHat, ChevronDown, ChevronLeft, ChevronRight, CircleAlert, Clock, CookingPot, Croissant, Flame, Hourglass, Snowflake, ListChecks, ListOrdered, Minus, Pause, Play, Plus, Search, SlidersHorizontal, Sparkles, Split, Timer, UserPlus, Users, Volume2, VolumeX, X } from 'lucide-react'
+import { Baby, BellRing, Bookmark, CalendarPlus, House, TriangleAlert, ExternalLink, FileDown, Pencil, Check, CheckCheck, ChefHat, ChevronDown, ChevronLeft, ChevronRight, CircleAlert, Clock, CookingPot, Croissant, Flame, Hourglass, Snowflake, ListChecks, ListOrdered, Minus, Pause, Play, Plus, Search, SlidersHorizontal, Sparkles, Split, Timer, UserPlus, Users, Volume2, VolumeX, X } from 'lucide-react'
 import { Fragment, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { choc, select, success, tap } from '../lib/haptic'
 import { lookOf } from '../lib/look'
@@ -15,7 +15,8 @@ import { AGES_BEBE, convient, desAge, grossesseDe, OBJECTIFS, PAS_POUR_BEBE, pas
 import { pastillesRepliees } from '../lib/pastilles'
 import { useHome } from '../lib/store'
 import { BUDGETS, DIFFICULTES, difficulteDe, euros, minutesDe, reperesSurs, TEMPS, type Budget, type Difficulte, type Temps } from '../lib/reperesRecettes'
-import { Avatar, Btn, Confettis, Page, Segments, Sheet, Volet } from './ui'
+import { Avatar, Btn, Confettis, Page, Segments, Sheet, Switch, Volet } from './ui'
+import { aDesContraintes, avertissement, conflitsDe, contraintes, convientALaMaison, useCuisine } from '../lib/cuisine'
 import { PandaAnime } from './clipPanda'
 import { MenusSemaine, PlanifierSheet } from './menus'
 import { exporterRecettePdf, prechargerPdf } from '../lib/recettePdf'
@@ -1814,6 +1815,9 @@ export function RecetteSheet({ recette: donnee, onClose, onAjouter, onAjouterUn,
   const [modifier, setModifier] = useState(false)
   const [planifier, setPlanifier] = useState(false)
   const [pdf, setPdf] = useState(false)
+  // ce qui, dans cette recette, ne va pas avec les préférences cuisine de la maison (une allergie d'abord)
+  const prefsMaison = useCuisine(api, state.family.id).prefs
+  const alerteMaison = prefsMaison.fait && recette.cat !== 'liste' && recette.cat !== 'bebe' ? avertissement(conflitsDe(recette, prefsMaison)) : null
   // jsPDF et ses polices se préparent pendant qu'on lit la fiche : l'export part tout de suite
   useEffect(() => {
     const t = window.setTimeout(() => void prechargerPdf().catch(() => {}), 900)
@@ -2076,6 +2080,12 @@ export function RecetteSheet({ recette: donnee, onClose, onAjouter, onAjouterUn,
         }
         pastilles={pastillesFiche(recette, vue).map((x) => ({ ...etiquette(x.key), choisi: x.choisi }))}
       />
+      {alerteMaison && (
+        <p role="note" className={`mt-3 flex items-start gap-2 rounded-[14px] px-3 py-2.5 text-note font-bold leading-snug ${alerteMaison.grave ? 'bg-[#FDECEA] text-[#B03A2E]' : 'bg-[#FFF4DC] text-[#8A5A08]'}`}>
+          <TriangleAlert size={16} strokeWidth={2.6} className="mt-px shrink-0" aria-hidden="true" />
+          <span>{alerteMaison.grave ? `Attention, ${alerteMaison.texte.toLowerCase()}. ` : `${alerteMaison.texte}. `}<span className="font-medium">D’après les préférences de la maison.</span></span>
+        </p>
+      )}
       {prep && <CarteReperes recette={recette} prep={prep} pourBebe={pourBebe} />}
       {/* la mettre dans la semaine, l'emporter en PDF (Elisa, 14 déc.) */}
       {recette.cat !== 'liste' && (
@@ -2305,7 +2315,7 @@ export function RecetteSheet({ recette: donnee, onClose, onAjouter, onAjouterUn,
 }
 
 /** L'onglet de « À table ! » qu'on regardait (gardé le temps de la session). */
-const vuePage: { page: 'recettes' | 'semaine' } = { page: 'recettes' }
+const vuePage: { page: 'recettes' | 'semaine'; pourNous: boolean } = { page: 'recettes', pourNous: true }
 
 const dansTexte = (n: number | null) => (n === null ? '' : n === 0 ? 'aujourd’hui' : n === 1 ? 'demain' : `dans ${n} jours`)
 
@@ -2514,7 +2524,14 @@ export function RecettesPage({ onClose, onChoisir, occasion: occasionDepart, ret
   const filtres: Filtres = { regimes, objectifs, age, difficultes, temps, budget }
   const nFiltres = nombreDeFiltres(filtres)
   const filtre = nFiltres > 0
-  const okAvec = (f: Filtres) => (r: Recette) => convient(r, f.regimes, f.objectifs) && pourAge(r, f.age) && pratique(f)(r)
+  // les préférences cuisine de la maison (Elisa, 14 déc.) : tant que « Adaptées à la maison » est allumé, on ne voit
+  // que les recettes sans les allergènes, les aliments évités, et qui vont avec les régimes et les appareils
+  const foyer = useHome()
+  const maisonPrefs = useCuisine(foyer.api, foyer.state.family.id).prefs
+  const maisonPossible = maisonPrefs.fait && aDesContraintes(maisonPrefs)
+  const [pourNous, setPourNous] = useState(vuePage.pourNous)
+  const maison = (r: Recette) => !maisonPossible || !pourNous || r.cat === 'bebe' || r.cat === 'liste' || convientALaMaison(r, maisonPrefs)
+  const okAvec = (f: Filtres) => (r: Recette) => convient(r, f.regimes, f.objectifs) && pourAge(r, f.age) && pratique(f)(r) && maison(r)
   const ok = okAvec(filtres)
   const appliquer = (f: Filtres) => {
     setRegimes(f.regimes)
@@ -2719,6 +2736,16 @@ export function RecettesPage({ onClose, onChoisir, occasion: occasionDepart, ret
           {filtre && <span className="anim-pop absolute -right-1 -top-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-teinte px-1 text-[11px] font-bold text-white ring-2 ring-fond" aria-hidden="true">{nFiltres}</span>}
         </button>
       </div>
+      {maisonPossible && (
+        <div className={`mt-2.5 flex min-h-12 items-center gap-2.5 rounded-[14px] py-1.5 pl-3 pr-2 transition-colors duration-200 ${pourNous ? 'bg-teinte-doux' : 'bg-neutre'}`}>
+          <House size={17} strokeWidth={2.4} className={`shrink-0 ${pourNous ? 'text-teinte-fonce' : 'text-brume'}`} aria-hidden="true" />
+          <span className="min-w-0 flex-1">
+            <span className={`block text-note font-bold ${pourNous ? 'text-teinte-fonce' : 'text-encre'}`}>Adaptées à la maison</span>
+            <span className="block truncate text-mini text-brume">{contraintes(maisonPrefs)}</span>
+          </span>
+          <Switch on={pourNous} onChange={(v) => (select(), setPourNous(v), (vuePage.pourNous = v))} label="Seulement les recettes adaptées à la maison" />
+        </div>
+      )}
       {/* la même barre que dans Envies, l'Agenda et les Courses (Elisa, 11 déc.) : une recette vue sur TikTok, collée */}
       {!q.trim() && <BarreLien className="mt-3" texte="Colle une recette TikTok, Insta…" action="Importer" onClick={() => setAjout(true)} />}
       {!q.trim() && (

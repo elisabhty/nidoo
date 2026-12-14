@@ -9,6 +9,7 @@ import { ENDROITS_MAX, nomPris, nomPropre, RAYON } from './endroits'
 import { numeroPropre } from './telephone'
 import type { AdventDoor, AppFlag, Answer, Backend, Billet, Game, Partie, HouseCare, Pet, Plot, Circle, Drawing, DrawingData, Endroit, FamEvent, Family, FamilyState, Folder, JoinRequest, LiveEvent, LiveInvite, MyRequest, FolderItem, FolderMember, ListItem, Member, Moment, PhotoLue, PollVote, RecetteAjoutee, RecetteEcrite, Position, Reaction, StarEntry, Thought, Ecrit } from './types'
 import type { Menu } from './menus'
+import type { PrefsCuisine } from './cuisine'
 import { compressImage, daysAgoKey, todayKey, uid } from './util'
 import { createSignedUrlCache } from './signedUrls'
 import { ancienGenre } from './categories'
@@ -547,6 +548,21 @@ export function createSupabaseBackend(): Backend {
     async retirerReveil(fid, id) {
       const { error } = await sb.from('nuit_reveils').delete().eq('family_id', fid).eq('id', id)
       if (error) throw new Error(error.message)
+    },
+    async cuisine(fid) {
+      const { data, error } = await sb.from('cuisine').select('prefs').eq('family_id', fid).maybeSingle()
+      if (error) throw new Error(error.message)
+      return (data?.prefs as PrefsCuisine | undefined) ?? null
+    },
+    async garderCuisine(fid, prefs) {
+      const { error } = await sb.from('cuisine').upsert({ family_id: fid, prefs, updated_at: new Date().toISOString() })
+      if (error) throw new Error(error.message)
+    },
+    ecouterCuisine(fid, cb) {
+      const ch = sb.channel(`cuisine:${fid}`)
+      ch.on('postgres_changes', { event: '*', schema: 'public', table: 'cuisine', filter: `family_id=eq.${fid}` }, () => cb())
+      ch.subscribe()
+      return () => void sb.removeChannel(ch)
     },
     async menus(fid, du, au) {
       const { data, error } = await sb.from('menus').select('*').eq('family_id', fid).gte('jour', du).lte('jour', au).order('jour').order('ordre')

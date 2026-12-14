@@ -1,0 +1,214 @@
+// Les questions de la cuisine (Elisa, 14 déc., d'après les applis de menus) : une question par écran, une barre qui
+// avance, de grandes réponses à cocher, un seul bouton en bas dont le texte suit la réponse (« Aucune allergie » tant
+// que rien n'est coché, « Continuer » ensuite). Pour qui on cuisine, les régimes, les allergies, les aliments à éviter,
+// les appareils, le style (dont le batch cooking). Les réponses sont partagées avec la famille (lib/cuisine.ts).
+import { Baby, Blend, Carrot, Check, ChevronLeft, CookingPot, Fish, Flame, Ham, MilkOff, Minus, PiggyBank, Plus, Salad, Scale, Search, Smile, Sprout, Users, WheatOff, Wind, X, Zap } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { select, success, tap } from '../lib/haptic'
+import { cle } from '../lib/courses'
+import { ALLERGENES, APPAREILS, estLibre, EVITER, labelEviter, libre, REGIMES_MAISON, type Appareil, type PrefsCuisine, type Style } from '../lib/cuisine'
+import { LES_RECETTES } from '../lib/recettes'
+import type { Regime } from '../lib/regimes'
+import { Btn } from './ui'
+
+const ICONE_REGIME: Partial<Record<Regime, ReactNode>> = {
+  vegetarien: <Carrot />, vegan: <Sprout />, pescetarien: <Fish />, sansporc: <Ham />, sansgluten: <WheatOff />, sanslactose: <MilkOff />, grossesse: <Baby />, lowcarb: <Scale />,
+}
+const ICONE_APPAREIL: Record<Appareil, ReactNode> = { four: <Flame />, mixeur: <Blend />, friteuse: <Wind /> }
+const STYLES: { key: Style | 'batch'; label: string; aide: string; icone: ReactNode }[] = [
+  { key: 'equilibre', label: 'Repas équilibrés', aide: 'Poisson 2 fois, légumineuses, viande rouge sans excès', icone: <Salad /> },
+  { key: 'rapide', label: 'Rapide en semaine', aide: '30 min au plus du lundi au vendredi', icone: <Zap /> },
+  { key: 'budget', label: 'Petit budget', aide: 'Moins de 2 € par personne', icone: <PiggyBank /> },
+  { key: 'enfants', label: 'Les enfants adorent', aide: 'Rien de piquant, des plats simples', icone: <Smile /> },
+  { key: 'batch', label: 'Batch cooking', aide: 'Cuisiner le dimanche pour toute la semaine', icone: <CookingPot /> },
+]
+
+/** Une réponse à cocher : son icône, son nom (et une ligne d'aide), le rond qui se remplit. */
+function Reponse({ on, onClick, icone, label, aide, petit = false }: { on: boolean; onClick: () => void; icone?: ReactNode; label: string; aide?: string; petit?: boolean }) {
+  return (
+    <button type="button" role="checkbox" aria-checked={on} onClick={() => (select(), onClick())}
+      className={`presse choix-pop flex w-full items-center gap-3 rounded-[18px] bg-carte text-left transition-shadow duration-200 ${petit ? 'min-h-[54px] px-3.5 py-2' : 'min-h-[62px] px-4 py-2.5'} ${on ? 'shadow-[inset_0_0_0_2px_#6840CC]' : 'shadow-[inset_0_0_0_1.5px_rgba(60,56,82,0.13)]'}`}>
+      {icone && <span className={`grid h-6 w-6 shrink-0 place-items-center [&>svg]:h-[22px] [&>svg]:w-[22px] ${on ? 'text-teinte' : 'text-encre'}`} aria-hidden="true">{icone}</span>}
+      <span className="min-w-0 flex-1">
+        <span className={`block font-bold leading-snug ${petit ? 'text-[15px]' : 'text-[16.5px]'}`}>{label}</span>
+        {aide && <span className="mt-0.5 block text-note leading-snug text-brume">{aide}</span>}
+      </span>
+      <span className={`grid h-6 w-6 shrink-0 place-items-center rounded-full transition-colors duration-200 ${on ? 'bg-teinte text-white' : 'shadow-[inset_0_0_0_1.5px_rgba(60,56,82,0.25)]'}`} aria-hidden="true">
+        {on && <Check size={14} strokeWidth={3.2} />}
+      </span>
+    </button>
+  )
+}
+
+/** Un nombre qu'on monte et qu'on descend (les adultes, les enfants). */
+function Compteur({ icone, label, aide, n, min, set }: { icone: ReactNode; label: string; aide: string; n: number; min: number; set: (n: number) => void }) {
+  const rond = 'presse grid h-12 w-12 shrink-0 place-items-center rounded-full bg-teinte-doux text-teinte-fonce disabled:opacity-35'
+  return (
+    <div className="flex items-center gap-3 rounded-[20px] bg-carte p-3.5 shadow-carte">
+      <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-neutre text-encre [&>svg]:h-[22px] [&>svg]:w-[22px]" aria-hidden="true">{icone}</span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-[16.5px] font-bold leading-snug">{label}</span>
+        <span className="block text-note text-brume">{aide}</span>
+      </span>
+      <button type="button" className={rond} disabled={n <= min} onClick={() => (select(), set(n - 1))} aria-label={`${label} : un de moins`}><Minus size={20} strokeWidth={2.8} /></button>
+      <span key={n} className="anim-pop w-8 text-center font-rond text-[28px] font-bold tabular-nums text-teinte-fonce" aria-live="polite" aria-label={`${n} ${label.toLowerCase()}`}>{n}</span>
+      <button type="button" className={rond} disabled={n >= 12} onClick={() => (select(), set(n + 1))} aria-label={`${label} : un de plus`}><Plus size={20} strokeWidth={2.8} /></button>
+    </div>
+  )
+}
+
+const ETAPES = ['qui', 'regimes', 'allergies', 'eviter', 'appareils', 'style'] as const
+type Etape = (typeof ETAPES)[number]
+
+export function QuestionsCuisine({ depart, premiere, onClose, onFini }: { depart: PrefsCuisine; premiere: boolean; onClose: () => void; onFini: (p: PrefsCuisine) => void }) {
+  const [p, setP] = useState<PrefsCuisine>(depart)
+  const [i, setI] = useState(0)
+  const [sens, setSens] = useState<1 | -1>(1)
+  const etape: Etape = ETAPES[i]
+  const titre = useRef<HTMLHeadingElement>(null)
+  const corps = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    titre.current?.focus({ preventScroll: true })
+    corps.current?.scrollTo({ top: 0 })
+  }, [i])
+  const basculer = <K extends 'regimes' | 'allergies' | 'eviter' | 'appareils' | 'styles'>(k: K, v: PrefsCuisine[K][number]) =>
+    setP((x) => ({ ...x, [k]: (x[k] as unknown[]).includes(v) ? (x[k] as unknown[]).filter((y) => y !== v) : [...(x[k] as unknown[]), v] }))
+  const suite = () => {
+    if (i < ETAPES.length - 1) {
+      tap()
+      setSens(1)
+      setI(i + 1)
+    } else {
+      success()
+      onFini({ ...p, fait: true })
+    }
+  }
+  const retour = () => {
+    tap()
+    if (i === 0) return onClose()
+    setSens(-1)
+    setI(i - 1)
+  }
+
+  // « Autre aliment » : on cherche dans les ingrédients des recettes
+  const [q, setQ] = useState('')
+  const ingredients = useMemo(() => [...new Set(LES_RECETTES.filter((r) => r.cat !== 'liste').flatMap((r) => r.ingredients.map((x) => x.nom)))].sort((a, b) => a.localeCompare(b, 'fr')), [])
+  const idees = useMemo(() => {
+    const m = cle(q)
+    if (m.length < 2) return []
+    const deja = new Set(p.eviter.filter(estLibre).map((k) => cle(labelEviter(k))))
+    return ingredients.filter((n) => cle(n).includes(m) && !deja.has(cle(n))).slice(0, 5)
+  }, [q, ingredients, p.eviter])
+  const ajouterLibre = (nom: string) => {
+    if (!nom.trim()) return
+    select()
+    setP((x) => (x.eviter.some((k) => cle(labelEviter(k)) === cle(nom)) ? x : { ...x, eviter: [...x.eviter, libre(nom)] }))
+    setQ('')
+  }
+
+  const QUESTIONS: Record<Etape, { titre: string; sous: string; bouton: string }> = {
+    qui: { titre: 'Pour qui cuisines-tu ?', sous: 'Les portions et les courses s’adaptent. Un enfant mange une plus petite part.', bouton: 'Continuer' },
+    regimes: { titre: 'Des régimes particuliers ?', sous: 'Nidoo ne proposera que des plats qui conviennent.', bouton: p.regimes.length ? 'Continuer' : 'Aucun régime' },
+    allergies: { titre: 'Des allergies ?', sous: 'On les écarte complètement. Vérifie toujours les étiquettes : les marques varient.', bouton: p.allergies.length ? 'Continuer' : 'Aucune allergie' },
+    eviter: { titre: 'Des aliments à éviter ?', sous: 'Ce que vous n’aimez pas ou ne mangez pas. Plusieurs choix possibles.', bouton: p.eviter.length ? 'Continuer' : 'On mange de tout' },
+    appareils: { titre: 'Qu’as-tu dans ta cuisine ?', sous: 'Sans four, Nidoo ne propose pas de plats au four.', bouton: 'Continuer' },
+    style: { titre: 'Vos repas, plutôt…', sous: 'Plusieurs choix possibles.', bouton: premiere ? 'Composer ma semaine' : 'Enregistrer' },
+  }
+  const Q = QUESTIONS[etape]
+
+  return (
+    <div role="dialog" aria-modal="true" aria-label="Les préférences cuisine de la maison" className="anim-fondu absolute inset-0 z-[70] flex flex-col bg-fond" style={{ paddingTop: 'var(--sat)' }}>
+      <div className="flex shrink-0 items-center gap-3.5 px-5 pb-1 pt-3">
+        <button type="button" onClick={retour} aria-label={i === 0 ? 'Fermer' : 'Question précédente'} className="presse grid h-11 w-11 shrink-0 place-items-center rounded-full bg-neutre text-encre">
+          {i === 0 ? <X size={20} strokeWidth={2.6} /> : <ChevronLeft size={22} strokeWidth={2.6} />}
+        </button>
+        <div className="h-[6px] flex-1 overflow-hidden rounded-full bg-neutre" role="progressbar" aria-label="Questions" aria-valuemin={1} aria-valuemax={ETAPES.length} aria-valuenow={i + 1}>
+          <div className="h-full rounded-full bg-teinte transition-[width] duration-300 ease-out" style={{ width: `${((i + 1) / ETAPES.length) * 100}%` }} />
+        </div>
+        <span className="w-9 shrink-0 text-right text-note font-bold tabular-nums text-brume" aria-hidden="true">{i + 1}/{ETAPES.length}</span>
+      </div>
+
+      <div ref={corps} className="no-bar min-h-0 flex-1 overflow-y-auto px-5 pb-6">
+        <div key={etape} className={sens === 1 ? 'question-suite' : 'question-retour'}>
+          <h1 ref={titre} tabIndex={-1} className="mt-4 font-rond text-[29px] font-bold leading-[1.12] tracking-[-0.01em] outline-hidden">{Q.titre}</h1>
+          <p className="mt-2 text-sous leading-snug text-brume">{Q.sous}</p>
+
+          {etape === 'qui' && (
+            <div className="mt-6 space-y-3">
+              <Compteur icone={<Users />} label="Adultes" aide="Et les ados" n={p.adultes} min={1} set={(n) => setP((x) => ({ ...x, adultes: n }))} />
+              <Compteur icone={<Baby />} label="Enfants" aide="Jusqu’à 10 ans environ" n={p.enfants} min={0} set={(n) => setP((x) => ({ ...x, enfants: n }))} />
+              <p className="px-1 pt-1 text-note leading-snug text-brume">
+                {p.adultes + p.enfants === 1 ? 'Chaque plat est prévu pour une personne.' : `Chaque plat est prévu pour ${p.adultes + p.enfants} personnes.`} Tu pourras changer pour un repas (des invités, un absent).
+              </p>
+            </div>
+          )}
+
+          {etape === 'regimes' && (
+            <div className="mt-6 space-y-2.5" role="group" aria-label="Régimes">
+              {REGIMES_MAISON.map((r) => (
+                <Reponse key={r.key} on={p.regimes.includes(r.key)} onClick={() => basculer('regimes', r.key)} icone={ICONE_REGIME[r.key]} label={r.label}
+                  aide={r.key === 'grossesse' ? 'Sans les aliments à éviter enceinte' : undefined} />
+              ))}
+            </div>
+          )}
+
+          {etape === 'allergies' && (
+            <div className="mt-6 grid grid-cols-2 gap-2.5" role="group" aria-label="Allergies">
+              {ALLERGENES.map((a) => <Reponse key={a.key} petit on={p.allergies.includes(a.key)} onClick={() => basculer('allergies', a.key)} label={a.label} />)}
+            </div>
+          )}
+
+          {etape === 'eviter' && (
+            <>
+              <div className="mt-6 grid grid-cols-2 gap-2.5" role="group" aria-label="Aliments à éviter">
+                {EVITER.map((a) => <Reponse key={a.key} petit on={p.eviter.includes(a.key)} onClick={() => basculer('eviter', a.key)} label={a.label} />)}
+                {p.eviter.filter(estLibre).map((k) => <Reponse key={k} petit on onClick={() => basculer('eviter', k)} label={labelEviter(k)} />)}
+              </div>
+              <div className="relative mt-3">
+                <Search size={18} strokeWidth={2.5} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-brume" aria-hidden="true" />
+                <input value={q} onChange={(e) => setQ(e.target.value)} maxLength={30} enterKeyHint="done" autoComplete="off" autoCorrect="off" placeholder="Un autre aliment…" aria-label="Chercher un autre aliment à éviter"
+                  onKeyDown={(e) => { if (e.key === 'Enter') ajouterLibre(idees[0] ?? q) }}
+                  className="h-[54px] w-full rounded-[18px] bg-carte pl-11 pr-4 text-[16px] font-semibold shadow-[inset_0_0_0_1.5px_rgba(60,56,82,0.13)] outline-hidden placeholder:font-medium placeholder:text-brume focus:shadow-[inset_0_0_0_2px_#6840CC]" />
+              </div>
+              {q.trim().length >= 2 && (
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {idees.map((n) => (
+                    <button key={n} type="button" onClick={() => ajouterLibre(n)} className="presse flex min-h-10 items-center gap-1.5 rounded-full bg-teinte-doux px-3.5 text-note font-bold text-teinte-fonce">
+                      <Plus size={14} strokeWidth={3} aria-hidden="true" />{n}
+                    </button>
+                  ))}
+                  {!idees.some((n) => cle(n) === cle(q)) && (
+                    <button type="button" onClick={() => ajouterLibre(q)} className="presse flex min-h-10 items-center gap-1.5 rounded-full bg-neutre px-3.5 text-note font-bold text-encre">
+                      <Plus size={14} strokeWidth={3} aria-hidden="true" />« {q.trim()} »
+                    </button>
+                  )}
+                </div>
+              )}
+            </>
+          )}
+
+          {etape === 'appareils' && (
+            <div className="mt-6 space-y-2.5" role="group" aria-label="Appareils">
+              {APPAREILS.map((a) => <Reponse key={a.key} on={p.appareils.includes(a.key)} onClick={() => basculer('appareils', a.key)} icone={ICONE_APPAREIL[a.key]} label={a.label} aide={a.aide} />)}
+              <p className="px-1 pt-1 text-note leading-snug text-brume">Les plaques de cuisson, on compte dessus.</p>
+            </div>
+          )}
+
+          {etape === 'style' && (
+            <div className="mt-6 space-y-2.5" role="group" aria-label="Style des repas">
+              {STYLES.map((s) => (
+                <Reponse key={s.key} icone={s.icone} label={s.label} aide={s.aide}
+                  on={s.key === 'batch' ? p.batch : p.styles.includes(s.key)}
+                  onClick={() => (s.key === 'batch' ? setP((x) => ({ ...x, batch: !x.batch })) : basculer('styles', s.key))} />
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+
+      <div className="shrink-0 border-t border-trait bg-fond px-5 pt-3" style={{ paddingBottom: 'calc(var(--sab) + 14px)' }}>
+        <Btn onClick={suite}>{Q.bouton}</Btn>
+      </div>
+    </div>
+  )
+}

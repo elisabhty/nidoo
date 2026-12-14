@@ -1,0 +1,265 @@
+// Les préférences cuisine de la maison (Elisa, 14 déc., d'après les questions des applis de menus : régimes, appareils,
+// pour combien on cuisine, allergies, aliments à éviter, batch cooking). Partagées avec toute la famille (table
+// `cuisine`) : une allergie saisie par l'un compte pour tous. Elles décident de ce que Nidoo propose (« Composer ma
+// semaine », « Une idée »), préviennent sur une fiche ou un plat posé à la main, et filtrent les recettes (« Pour nous »).
+//
+// Les allergènes se reconnaissent au nom des ingrédients, avec prudence (une sauce soja compte pour le gluten, un
+// bouillon pour le céleri, un pesto pour les fruits à coque) : mieux vaut écarter un plat de trop. Ce n'est pas une
+// garantie : les marques varient, on vérifie toujours les étiquettes (l'écran des allergies le dit).
+import { useCallback, useEffect, useSyncExternalStore } from 'react'
+import { cle } from './courses'
+import { preparationDe } from './etapes'
+import type { Recette } from './recettes'
+import { contient, convient, GLUTEN, LAITIER, PAS_LAITIER, PAS_PORC, PORC, re, SANS_GLUTEN_SUR, type Regime } from './regimes'
+import type { Backend } from './types'
+
+export type Allergene = 'lait' | 'oeufs' | 'gluten' | 'arachides' | 'coque' | 'soja' | 'sesame' | 'crustaces' | 'poisson' | 'mollusques' | 'moutarde' | 'celeri'
+export type Appareil = 'four' | 'mixeur' | 'friteuse'
+export type Style = 'equilibre' | 'rapide' | 'budget' | 'enfants'
+export type PrefsCuisine = {
+  /** le questionnaire a été rempli (par quelqu'un de la famille) */
+  fait: boolean
+  adultes: number
+  enfants: number
+  regimes: Regime[]
+  allergies: Allergene[]
+  /** une clé de `EVITER`, ou « libre:Betterave » (un ingrédient écrit à la main) */
+  eviter: string[]
+  appareils: Appareil[]
+  styles: Style[]
+  batch: boolean
+}
+export const PREFS_DEFAUT: PrefsCuisine = { fait: false, adultes: 2, enfants: 0, regimes: [], allergies: [], eviter: [], appareils: ['four', 'mixeur'], styles: ['equilibre'], batch: false }
+
+/** Les régimes qu'on peut demander pour toute la maison (les autres étiquettes restent des filtres de recettes). */
+export const REGIMES_MAISON: { key: Regime; label: string }[] = [
+  { key: 'vegetarien', label: 'Végétarien' },
+  { key: 'vegan', label: 'Végan' },
+  { key: 'pescetarien', label: 'Pescétarien' },
+  { key: 'sansporc', label: 'Sans porc' },
+  { key: 'sansgluten', label: 'Sans gluten' },
+  { key: 'sanslactose', label: 'Sans lactose' },
+  { key: 'grossesse', label: 'Grossesse' },
+  { key: 'lowcarb', label: 'Moins de glucides' },
+]
+
+// ───────── Les allergènes (les principaux de la liste européenne) ─────────
+
+const PAS_COQUE = re('noix de coco|noix de coco rapee|noix de saint jacque|noix de muscade|pate de noix de palme|noix de veau|lait de coco|huile de coco')
+const POISSONS = 'poisson|poisson fume|saumon|saumon fume|thon|thon frai|cabillaud|colin|lieu|merlu|merlan|sardine|maquereau|truite|anchoi|surimi|haddock|eglefin|dorade|daurade|bar|sole|tilapia|tarama|hareng|morue|rouget|lotte|raie|nuoc mam|sauce poisson|sauce worcestershire'
+const CRUSTACES = 'crevette|gamba|langoustine|homard|crabe|ecrevisse|langouste|tourteau|pate de curry'
+const MOLLUSQUES = 'moule|huitre|saint jacque|noix de saint jacque|encornet|calamar|calmar|poulpe|seiche|bulot|palourde|escargot|sauce huitre'
+export const ALLERGENES: { key: Allergene; label: string; mots: RegExp; sauf?: RegExp }[] = [
+  { key: 'lait', label: 'Lait', mots: new RegExp(`${LAITIER.source}|${re('pesto|pate feuilletee|pate brisee|croissant|brioche|biscuit|blini|glace|glace a la vanille|chocolat|chocolat patissier|chocolat au lait|pepite de chocolat|oeuf en chocolat|pain de mie|gnocchi|tarama').source}`), sauf: new RegExp(`${PAS_LAITIER.source}|${re('boeuf a fondue|creme de marron|sucre glace').source}`) },
+  { key: 'oeufs', label: 'Œufs', mots: re('oeuf|mayonnaise|lasagne|cannelloni|biscuit|biscuit cuillere|blini|brioche|croissant|pain burger|gnocchi|glace|glace a la vanille|surimi|meringue|macaron|pate fraiche|pain d epice|tarama'), sauf: re('oeuf en chocolat|sucre glace') },
+  { key: 'gluten', label: 'Gluten', mots: new RegExp(`${GLUTEN.source}|${re('sauce soja|biere|blini|croissant|pate feuilletee|pate brisee|pate a pizza|gnocchi|tortilla|feuille de brick|nouille soba|pain|pain de mie|pain burger|pain pita|pain d epice|cereale|chapelure|lasagne|cannelloni|bouillon de boeuf|bouillon de volaille|bouillon de legume|fond de veau').source}`), sauf: new RegExp(`${SANS_GLUTEN_SUR.source}|${re('farine de poi chiche|pate de tamarin').source}`) },
+  { key: 'arachides', label: 'Arachides', mots: re('cacahuete|arachide|pate d arachide|beurre de cacahuete|huile d arachide|sate|satay') },
+  { key: 'coque', label: 'Fruits à coque', mots: re('amande|poudre d amande|pate d amande|noix|noisette|pistache|cajou|noix de cajou|pecan|noix de pecan|macadamia|noix du bresil|praline|pralin|pate a tartiner|pesto|massepain|frangipane|nougat|amaretto|extrait d amande amere'), sauf: PAS_COQUE },
+  { key: 'soja', label: 'Soja', mots: re('soja|sauce soja|tamari|tofu|edamame|pousse de soja|miso|pate miso|tempeh|lait de soja|creme de soja|yaourt au soja|gochujang|proteine de soja') },
+  { key: 'sesame', label: 'Sésame', mots: re('sesame|graine de sesame|huile de sesame|tahini|tahin|houmou|pain burger|gomasio|halva') },
+  { key: 'crustaces', label: 'Crustacés', mots: re(CRUSTACES) },
+  { key: 'poisson', label: 'Poisson', mots: re(POISSONS) },
+  { key: 'mollusques', label: 'Mollusques', mots: re(MOLLUSQUES) },
+  { key: 'moutarde', label: 'Moutarde', mots: re('moutarde|mayonnaise|vinaigrette|sauce barbecue|curry|colombo') },
+  { key: 'celeri', label: 'Céleri', mots: re('celeri|celeri rave|bouillon|bouillon de legume|bouillon de boeuf|bouillon de volaille|fond de veau') },
+]
+
+// ───────── Les aliments qu'on préfère éviter ─────────
+
+export const EVITER: { key: string; label: string; mots: RegExp; sauf?: RegExp }[] = [
+  { key: 'porc', label: 'Porc', mots: PORC, sauf: PAS_PORC },
+  { key: 'boeuf', label: 'Bœuf', mots: re('boeuf|steak|steak hache|viande hachee|rumsteck|roti de boeuf|plat de cote|o a moelle|bavette|entrecote|boeuf bourguignon|boeuf a fondue') },
+  { key: 'agneau', label: 'Agneau', mots: re('agneau|gigot d agneau|epaule d agneau|mouton|merguez') },
+  { key: 'poisson', label: 'Poisson', mots: re(POISSONS) },
+  { key: 'fruitsdemer', label: 'Fruits de mer', mots: re(`${CRUSTACES}|${MOLLUSQUES}`), sauf: re('pate de curry') },
+  { key: 'champignons', label: 'Champignons', mots: re('champignon|champignon de pari|cepe|girolle|shiitake|pleurote|morille') },
+  { key: 'olives', label: 'Olives', mots: re('olive'), sauf: re('huile d olive') },
+  { key: 'epice', label: 'Plats épicés', mots: re('piment|harissa|gochujang|pate de curry|tabasco|sriracha|piment d espelette|wasabi|epice tex mex') },
+  { key: 'tofu', label: 'Tofu', mots: re('tofu') },
+  { key: 'aubergine', label: 'Aubergine', mots: re('aubergine') },
+  { key: 'courgette', label: 'Courgette', mots: re('courgette') },
+  { key: 'choux', label: 'Choux et brocoli', mots: re('chou|chou vert|chou rouge|chou fleur|brocoli|choucroute|chou de bruxelle|pak choi') },
+  { key: 'epinards', label: 'Épinards', mots: re('epinard|epinard frai') },
+  { key: 'avocat', label: 'Avocat', mots: re('avocat') },
+  { key: 'coco', label: 'Noix de coco', mots: re('lait de coco|noix de coco|noix de coco rapee|creme de coco|huile de coco') },
+  { key: 'coriandre', label: 'Coriandre', mots: re('coriandre') },
+  { key: 'chevre', label: 'Chèvre et feta', mots: re('chevre|feta|fromage de chevre|buche de chevre') },
+  { key: 'alcool', label: 'Alcool', mots: re('vin blanc|vin rouge|biere|cidre|rhum|kirsch|amaretto|cognac|porto') },
+]
+const LIBRE = 'libre:'
+export const estLibre = (k: string) => k.startsWith(LIBRE)
+export const libre = (nom: string) => `${LIBRE}${nom.trim().slice(0, 30)}`
+export const labelEviter = (k: string) => (estLibre(k) ? k.slice(LIBRE.length) : EVITER.find((e) => e.key === k)?.label ?? k)
+
+// ───────── Les appareils ─────────
+
+export const APPAREILS: { key: Appareil; label: string; aide: string }[] = [
+  { key: 'four', label: 'Four', aide: 'Gratins, quiches, plats rôtis' },
+  { key: 'mixeur', label: 'Mixeur ou blender', aide: 'Soupes, veloutés, houmous' },
+  { key: 'friteuse', label: 'Friteuse ou air fryer', aide: 'Les frites, sans le four' },
+]
+const besoins = new Map<string, Appareil[]>()
+/** Ce qu'il faut pour faire une recette, lu dans ses étapes : le four (sauf « au four ou à la friteuse »), un mixeur. */
+export function appareilsDe(r: Recette): { four: boolean; fourOuFriteuse: boolean; mixeur: boolean } {
+  const etapes = preparationDe(r.id)?.etapes ?? []
+  let four = false
+  let fourOuFriteuse = false
+  let mixeur = false
+  for (const e of etapes) {
+    const t = e.toLowerCase()
+    if (/au four ou à la friteuse/.test(t)) fourOuFriteuse = true
+    else if (/\bfour\b|enfourne/.test(t)) four = true
+    if (/\bmixe|mixeur|blender|mouline|robot/.test(t)) mixeur = true
+  }
+  return { four, fourOuFriteuse, mixeur }
+}
+function manque(r: Recette, a: Appareil[]): Appareil[] {
+  const cleCache = `${r.id}|${a.join()}`
+  const deja = besoins.get(cleCache)
+  if (deja && !r.id.startsWith('ajout-')) return deja
+  const b = appareilsDe(r)
+  const m: Appareil[] = []
+  if ((b.four || (b.fourOuFriteuse && !a.includes('friteuse'))) && !a.includes('four')) m.push('four')
+  if (b.mixeur && !a.includes('mixeur')) m.push('mixeur')
+  besoins.set(cleCache, m)
+  return m
+}
+
+// ───────── Une recette convient-elle à la maison ? ─────────
+
+const noms = (r: Recette) => r.ingredients.map((i) => cle(i.nom))
+export function allergenesDe(r: Recette): Allergene[] {
+  const n = noms(r)
+  return ALLERGENES.filter((a) => contient(n, a.mots, a.sauf)).map((a) => a.key)
+}
+function evitesDe(r: Recette, eviter: string[]): string[] {
+  if (!eviter.length) return []
+  const n = noms(r)
+  return eviter.filter((k) => {
+    if (estLibre(k)) {
+      const mot = cle(k.slice(LIBRE.length))
+      return !!mot && n.some((x) => ` ${x} `.includes(` ${mot} `) || x === mot)
+    }
+    const e = EVITER.find((x) => x.key === k)
+    return !!e && contient(n, e.mots, e.sauf)
+  })
+}
+
+export type Conflits = { allergies: Allergene[]; eviter: string[]; regimes: Regime[]; appareils: Appareil[] }
+/** Ce qui, dans une recette, ne va pas avec les préférences de la maison (rien : elle convient). */
+export function conflitsDe(r: Recette, p: PrefsCuisine): Conflits {
+  const a = p.allergies.length ? allergenesDe(r).filter((x) => p.allergies.includes(x)) : []
+  return {
+    allergies: a,
+    eviter: evitesDe(r, p.eviter),
+    regimes: p.regimes.filter((x) => !convient(r, [x], [])),
+    appareils: manque(r, p.appareils),
+  }
+}
+export const convientALaMaison = (r: Recette, p: PrefsCuisine) => {
+  const c = conflitsDe(r, p)
+  return !c.allergies.length && !c.eviter.length && !c.regimes.length && !c.appareils.length
+}
+/** « Contient des arachides » : l'avertissement d'un plat, le plus grave d'abord (une allergie, puis le reste). */
+export function avertissement(c: Conflits): { grave: boolean; texte: string } | null {
+  const liste = (l: string[]) => l.map((x) => x.toLowerCase()).join(', ')
+  if (c.allergies.length) return { grave: true, texte: `Allergie : ${liste(c.allergies.map((a) => ALLERGENES.find((x) => x.key === a)!.label))}` }
+  if (c.regimes.length) return { grave: false, texte: `Pas ${liste(c.regimes.map((x) => REGIMES_MAISON.find((y) => y.key === x)?.label ?? x))}` }
+  if (c.eviter.length) return { grave: false, texte: `Avec : ${liste(c.eviter.map(labelEviter))}` }
+  if (c.appareils.length) return { grave: false, texte: `Il faut un ${liste(c.appareils.map((a) => (a === 'mixeur' ? 'mixeur' : APPAREILS.find((x) => x.key === a)!.label)))}` }
+  return null
+}
+/** A-t-on demandé quelque chose qui écarte des recettes ? */
+export const aDesContraintes = (p: PrefsCuisine) => p.regimes.length + p.allergies.length + p.eviter.length > 0 || p.appareils.length < 2
+
+/** « 2 adultes, 1 enfant · végétarien · sans arachides » */
+export function resume(p: PrefsCuisine): string {
+  const qui = `${p.adultes} adulte${p.adultes > 1 ? 's' : ''}${p.enfants ? ` et ${p.enfants} enfant${p.enfants > 1 ? 's' : ''}` : ''}`
+  const suite = [
+    ...p.regimes.map((x) => (REGIMES_MAISON.find((y) => y.key === x)?.label ?? x).toLowerCase()),
+    ...(p.allergies.length ? [`${p.allergies.length} allergie${p.allergies.length > 1 ? 's' : ''}`] : []),
+    ...(p.eviter.length ? [`${p.eviter.length} aliment${p.eviter.length > 1 ? 's' : ''} évité${p.eviter.length > 1 ? 's' : ''}`] : []),
+    ...(p.batch ? ['batch cooking'] : []),
+  ]
+  return [qui, ...suite].join(' · ')
+}
+/** « végétarien, sans arachides, sans champignons » : ce que la maison écarte, en quelques mots. */
+export function contraintes(p: PrefsCuisine): string {
+  const l = [
+    ...p.regimes.map((x) => (REGIMES_MAISON.find((y) => y.key === x)?.label ?? x).toLowerCase()),
+    ...p.allergies.map((a) => `sans ${ALLERGENES.find((x) => x.key === a)!.label.toLowerCase()}`),
+    ...p.eviter.map((k) => `sans ${labelEviter(k).toLowerCase()}`),
+    ...(p.appareils.includes('four') ? [] : ['sans four']),
+    ...(p.appareils.includes('mixeur') ? [] : ['sans mixeur']),
+  ]
+  return l.join(', ')
+}
+/** Les âges de ceux qui mangent (0 adulte, 2 enfant), pour la taille des parts. */
+export const agesDe = (p: PrefsCuisine): number[] => [...Array(Math.max(1, p.adultes)).fill(0), ...Array(Math.max(0, p.enfants)).fill(2)]
+
+// ───────── Les préférences, chargées une fois et tenues à jour ─────────
+
+type Etat = { prefs: PrefsCuisine; charge: boolean }
+const etats = new Map<string, Etat>()
+const ecoutes = new Map<string, Set<() => void>>()
+const lances = new Set<string>()
+const VIDE: Etat = { prefs: PREFS_DEFAUT, charge: false }
+const propre = (p: Partial<PrefsCuisine> | null): PrefsCuisine => {
+  const liste = <T,>(l: unknown): T[] => (Array.isArray(l) ? (l as T[]) : [])
+  return {
+    ...PREFS_DEFAUT,
+    ...(p ?? {}),
+    adultes: Math.min(12, Math.max(1, Math.round(Number(p?.adultes) || PREFS_DEFAUT.adultes))),
+    enfants: Math.min(12, Math.max(0, Math.round(Number(p?.enfants) || 0))),
+    regimes: liste<Regime>(p?.regimes),
+    allergies: liste<Allergene>(p?.allergies).filter((a) => ALLERGENES.some((x) => x.key === a)),
+    eviter: liste<string>(p?.eviter).filter((x) => typeof x === 'string').slice(0, 40),
+    appareils: p?.appareils ? liste<Appareil>(p.appareils) : PREFS_DEFAUT.appareils,
+    styles: p?.styles ? liste<Style>(p.styles) : PREFS_DEFAUT.styles,
+    fait: !!p?.fait,
+    batch: !!p?.batch,
+  }
+}
+function poser(fid: string, e: Etat) {
+  etats.set(fid, e)
+  ecoutes.get(fid)?.forEach((f) => f())
+}
+/** Les préférences de la maison, en direct. `garder` les change tout de suite ici et les envoie à la famille. */
+export function useCuisine(api: Backend, fid: string) {
+  const sAbonner = useCallback(
+    (f: () => void) => {
+      const l = ecoutes.get(fid) ?? new Set()
+      ecoutes.set(fid, l)
+      l.add(f)
+      return () => void l.delete(f)
+    },
+    [fid],
+  )
+  const etat = useSyncExternalStore(sAbonner, () => etats.get(fid) ?? VIDE)
+  useEffect(() => {
+    if (lances.has(fid)) return
+    lances.add(fid)
+    const charger = () =>
+      api.cuisine(fid).then(
+        (p) => poser(fid, { prefs: propre(p), charge: true }),
+        () => {
+          // pas de réponse : on garde ce qu'on a, on réessaiera à la prochaine ouverture
+          if (!etats.get(fid)?.charge) lances.delete(fid)
+        },
+      )
+    void charger()
+    api.ecouterCuisine(fid, () => void charger())
+  }, [api, fid])
+  const garder = useCallback(
+    (p: PrefsCuisine) => {
+      const avant = etats.get(fid)
+      poser(fid, { prefs: propre(p), charge: true })
+      return api.garderCuisine(fid, propre(p)).catch(() => {
+        if (avant) poser(fid, avant)
+        throw new Error('préférences non enregistrées')
+      })
+    },
+    [api, fid],
+  )
+  return { prefs: etat.prefs, charge: etat.charge, garder }
+}
