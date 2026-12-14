@@ -417,6 +417,23 @@ export function MenusSemaine({ ouvrirRecette, onCourses }: { ouvrirRecette: (r: 
         ))}
       </div>
 
+      {/* ce qu'on peut faire de la semaine, remonté au-dessus des repas (Elisa, 14 déc. : « à remonter ») : trois
+          boutons sur une ligne, l'icône à côté du mot (au-dessus, sur un petit écran) */}
+      <div className="mt-2.5 grid grid-cols-3 gap-2">
+        {[
+          { k: 'composer', label: menus.length ? 'Compléter' : 'Composer', icone: <Sparkles size={18} strokeWidth={2.4} />, couleur: 'text-[#B9770E]' },
+          { k: 'courses', label: 'Courses', icone: <ShoppingBasket size={18} strokeWidth={2.4} />, couleur: 'text-[#2F6FB5]' },
+          { k: 'batch', label: 'Batch', icone: <CookingPot size={18} strokeWidth={2.4} />, couleur: 'text-[#D9603A]' },
+        ].map((t) => (
+          <button key={t.k} type="button" disabled={t.k === 'courses' && !menus.some((m) => m.recette)} onClick={() => (select(), setFeuille(t.k as 'composer' | 'courses' | 'batch'))}
+            aria-label={t.k === 'batch' ? 'Batch cooking' : t.k === 'courses' ? 'Les courses de la semaine' : t.label}
+            className="presse flex min-h-12 min-w-0 items-center justify-center gap-1.5 rounded-[18px] bg-carte px-1.5 text-center text-[13.5px] font-bold leading-tight text-encre shadow-carte disabled:opacity-45 max-[359px]:min-h-[58px] max-[359px]:flex-col max-[359px]:gap-1 max-[359px]:text-[12px]">
+            <span className={`shrink-0 ${t.couleur}`}>{t.icone}</span>
+            <span className="min-w-0 truncate">{t.label}</span>
+          </button>
+        ))}
+      </div>
+
       {/* les chiffres du jour, pour une personne : les calories en grand, puis protéines, glucides, lipides */}
       {chiffres.n > 0 && (
         <section key={jour} aria-label={`Les chiffres de ${JOURS[iJour].toLowerCase()}`} className="anim-fondu mt-3">
@@ -554,21 +571,6 @@ export function MenusSemaine({ ouvrirRecette, onCourses }: { ouvrirRecette: (r: 
       )}
 
       {semaine.erreur && <p className="mt-2 px-1 text-note text-[#C0392B]">La semaine n’a pas pu être enregistrée. On réessaie dès que la connexion revient.</p>}
-
-      {/* ce qu'on peut faire de la semaine */}
-      <div className="mt-3 grid grid-cols-3 gap-2">
-        {[
-          { k: 'composer', label: menus.length ? 'Compléter' : 'Composer', icone: <Sparkles size={20} strokeWidth={2.3} />, couleur: 'text-[#B9770E]' },
-          { k: 'courses', label: 'Courses', icone: <ShoppingBasket size={20} strokeWidth={2.3} />, couleur: 'text-[#2F6FB5]' },
-          { k: 'batch', label: 'Batch cooking', icone: <CookingPot size={20} strokeWidth={2.3} />, couleur: 'text-[#D9603A]' },
-        ].map((t) => (
-          <button key={t.k} type="button" disabled={t.k === 'courses' && !menus.some((m) => m.recette)} onClick={() => (select(), setFeuille(t.k as 'composer' | 'courses' | 'batch'))}
-            className="presse flex min-h-[68px] min-w-0 flex-col items-center justify-center gap-1.5 rounded-[20px] bg-carte px-0.5 text-center text-[13px] font-semibold leading-tight text-encre shadow-carte disabled:opacity-45 max-[360px]:text-[11.5px]">
-            <span className={t.couleur}>{t.icone}</span>
-            {t.label}
-          </button>
-        ))}
-      </div>
 
       {/* le bilan de la semaine : combien de repas, le budget, les calories ; puis les repères de l'équilibre */}
       {bilan.plats > 0 && (
