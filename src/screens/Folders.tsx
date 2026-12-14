@@ -241,7 +241,7 @@ export function FolderView({ id, onBack, retour = 'Le fil' }: { id: string; onBa
   }
 
   const changeCover = async () => {
-    const actions = [...(stats.cover ? [{ label: 'Cadrer la couverture' }] : []), { label: 'Choisir une photo' }, ...(stats.photos ? [{ label: 'Parmi les photos de l’album' }] : []), ...(folder.cover_path ? [{ label: 'Retirer la couverture', destructive: true }] : [])]
+    const actions = [...(stats.cover ? [{ label: 'Cadrer la couverture' }] : []), { label: 'Choisir une photo', fichier: coverInput }, ...(stats.photos ? [{ label: 'Parmi les photos de l’album' }] : []), ...(folder.cover_path ? [{ label: 'Retirer la couverture', destructive: true }] : [])]
     const i = await choisir({ title: 'Couverture de l’album', actions })
     const label = actions[i]?.label
     if (label === 'Cadrer la couverture' && stats.cover) setACadrer(stats.cover)

@@ -376,7 +376,7 @@ export function DrawSheet({ to: initialTo = null, onClose, carte, live: liveInit
     }
   }
   const photoMenu = async () => {
-    const actions = [{ label: 'Prendre une photo' }, { label: 'Choisir dans la photothèque' }, ...(pic ? [{ label: 'Retirer la photo', destructive: true }] : [])]
+    const actions = [{ label: 'Prendre une photo' }, { label: 'Choisir dans la photothèque', fichier: gallery }, ...(pic ? [{ label: 'Retirer la photo', destructive: true }] : [])]
     const i = await choisir({ title: pic ? 'Photo de fond' : 'Ajouter une photo', actions })
     if (i === 0) {
       // l'appareil photo de Nidoo ; la photothèque ou l'appareil du téléphone sinon

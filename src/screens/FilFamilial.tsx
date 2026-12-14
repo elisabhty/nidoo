@@ -279,7 +279,7 @@ function Fil({ onAlbum, onAlbums, raccourci }: { onAlbum: (id: string) => void; 
   // ── une photo : la prendre (l'appareil de Nidoo) ou la choisir, puis l'écrire
   const ajouterPhoto = async () => {
     tap()
-    const i = await choisir({ title: 'Une photo', actions: [{ label: 'Prendre une photo' }, { label: 'Choisir dans la photothèque' }] })
+    const i = await choisir({ title: 'Une photo', actions: [{ label: 'Prendre une photo' }, { label: 'Choisir dans la photothèque', fichier: photoInput }] })
     if (i === 1) return photoInput.current?.click()
     if (i !== 0) return
     const r = await prendrePhoto({ titre: 'Une photo pour le fil', galerie: true })
@@ -290,7 +290,7 @@ function Fil({ onAlbum, onAlbums, raccourci }: { onAlbum: (id: string) => void; 
   // ── une vidéo : la filmer (l'appareil de Nidoo) ou la choisir ; elle est préparée pendant qu'on écrit
   const ajouterVideo = async () => {
     tap()
-    const i = await choisir({ title: 'Une vidéo', message: `${dureeEnMots(VIDEO_FIL_MAX_S)} au plus : tu choisis le passage à garder.`, actions: [{ label: 'Filmer une vidéo' }, { label: 'Choisir dans la photothèque' }] })
+    const i = await choisir({ title: 'Une vidéo', message: `${dureeEnMots(VIDEO_FIL_MAX_S)} au plus : tu choisis le passage à garder.`, actions: [{ label: 'Filmer une vidéo' }, { label: 'Choisir dans la photothèque', fichier: videoInput }] })
     if (i === 1) return videoInput.current?.click()
     if (i !== 0) return
     const r = await filmerVideo({ titre: 'Une vidéo pour le fil', galerie: true, maxS: VIDEO_FIL_MAX_S })
@@ -2156,7 +2156,7 @@ function NouvellePublication({ fichier, video: videoChoisie, brouillon, outil, d
     tap()
     await clavierRange()
     if (photos.length >= max && max > 1) return toast(`${max} photos au plus dans une publication`, 'err')
-    const i = await choisir({ title: photos.length ? 'Une autre photo' : max > 1 ? 'Des photos' : 'Une photo', actions: [{ label: 'Prendre une photo' }, { label: 'Choisir dans la photothèque' }] })
+    const i = await choisir({ title: photos.length ? 'Une autre photo' : max > 1 ? 'Des photos' : 'Une photo', actions: [{ label: 'Prendre une photo' }, { label: 'Choisir dans la photothèque', fichier: input }] })
     if (i === 1) return input.current?.click()
     if (i !== 0) return
     const r = await prendrePhoto({ titre: album ? album.name : 'Une photo pour le fil', galerie: true })
@@ -2173,7 +2173,7 @@ function NouvellePublication({ fichier, video: videoChoisie, brouillon, outil, d
   const choisirVideo = async () => {
     tap()
     await clavierRange()
-    const i = await choisir({ title: 'Une vidéo', message: `${dureeEnMots(VIDEO_FIL_MAX_S)} au plus : tu choisis le passage à garder.`, actions: [{ label: 'Filmer une vidéo' }, { label: 'Choisir dans la photothèque' }] })
+    const i = await choisir({ title: 'Une vidéo', message: `${dureeEnMots(VIDEO_FIL_MAX_S)} au plus : tu choisis le passage à garder.`, actions: [{ label: 'Filmer une vidéo' }, { label: 'Choisir dans la photothèque', fichier: videoInput }] })
     if (i === 1) return videoInput.current?.click()
     if (i !== 0) return
     const r = await filmerVideo({ titre: 'Une vidéo pour le fil', galerie: true, maxS: VIDEO_FIL_MAX_S })

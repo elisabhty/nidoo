@@ -447,7 +447,7 @@ export function SondageCompose({ question0 = '', photo0, masque0, onClose, envoy
   const ajouterPhoto = async () => {
     tap()
     await clavierRange()
-    const i = await choisir({ title: 'Une photo', actions: [{ label: 'Prendre une photo' }, { label: 'Choisir dans la photothèque' }] })
+    const i = await choisir({ title: 'Une photo', actions: [{ label: 'Prendre une photo' }, { label: 'Choisir dans la photothèque', fichier }] })
     if (i === 1) return fichier.current?.click()
     if (i !== 0) return
     const r = await prendrePhoto({ titre: 'Une photo pour le sondage', galerie: true })
@@ -461,7 +461,7 @@ export function SondageCompose({ question0 = '', photo0, masque0, onClose, envoy
   const ajouterVideo = async () => {
     tap()
     await clavierRange()
-    const i = await choisir({ title: 'Une vidéo', message: `${dureeEnMots(VIDEO_FIL_MAX_S)} au plus : tu choisis le passage à garder.`, actions: [{ label: 'Filmer une vidéo' }, { label: 'Choisir dans la photothèque' }] })
+    const i = await choisir({ title: 'Une vidéo', message: `${dureeEnMots(VIDEO_FIL_MAX_S)} au plus : tu choisis le passage à garder.`, actions: [{ label: 'Filmer une vidéo' }, { label: 'Choisir dans la photothèque', fichier: videoInput }] })
     if (i === 1) return videoInput.current?.click()
     if (i !== 0) return
     const r = await filmerVideo({ titre: 'Une vidéo pour le sondage', galerie: true, maxS: VIDEO_FIL_MAX_S })

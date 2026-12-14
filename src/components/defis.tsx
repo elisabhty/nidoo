@@ -648,7 +648,7 @@ export function QuestionSheet({ onClose }: { onClose: () => void }) {
                 disabled={!pret || !!action}
                 onClick={async () => {
                   tap()
-                  const i = await choisir({ title: apercu ? 'Changer la photo' : 'Répondre avec une photo', actions: [{ label: 'Prendre une photo' }, { label: 'Choisir dans la photothèque' }] })
+                  const i = await choisir({ title: apercu ? 'Changer la photo' : 'Répondre avec une photo', actions: [{ label: 'Prendre une photo' }, { label: 'Choisir dans la photothèque', fichier: picker }] })
                   if (i === 1) return picker.current?.click()
                   if (i !== 0) return
                   const r = await prendrePhoto({ titre: 'Question du jour', consigne: q.text, galerie: true })

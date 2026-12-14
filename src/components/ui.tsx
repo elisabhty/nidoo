@@ -899,7 +899,13 @@ export function Switch({ on, onChange, label, disabled }: { on: boolean; onChang
 
 // ───────── Feuille d'actions (menu et confirmation) ─────────
 
-type Action = { label: string; destructive?: boolean }
+type Action = { label: string; destructive?: boolean
+  /** Ce choix ouvre un fichier (« Choisir dans la photothèque ») : le champ caché qu'il déclenche. L'iPhone affiche
+   *  alors son propre petit menu (Photothèque / Prendre une photo / Choisir le fichier), qu'une page web ne peut pas
+   *  éviter : la feuille reste à l'écran derrière lui, et ne se referme qu'une fois le fichier choisi (Elisa, 14 déc. :
+   *  « ça fait bizarre qu'il y ait "choisir la photothèque" en plein milieu, sans panneau, sans rien »). Le fichier
+   *  arrive par le `onChange` du champ, comme d'habitude ; la promesse de `choisir` rend alors -1. */
+  fichier?: { current: HTMLInputElement | null } }
 type Ask = { title?: string; message?: string; actions: Action[]; resolve: (index: number) => void
   /** une question (oui ou non) : une petite fenêtre au milieu de l'écran, plus une feuille d'actions */
   confirmation?: { icone?: ReactNode; destructive?: boolean; jeu?: boolean } }
@@ -962,6 +968,8 @@ export function ActionSheetHost() {
     }
   }, [])
   const dialog = useRef<HTMLDivElement>(null)
+  // un choix de fichier en attente (le menu de l'iPhone est ouvert par-dessus la feuille) : de quoi cesser d'écouter
+  const fichierAttendu = useRef<(() => void) | null>(null)
   // Une confirmation au-dessus d'une feuille : un seul voile, le même partout (Elisa, 3 déc. : « assombrir uniformément
   // l'arrière-plan ») — celui de la feuille s'efface le temps de la question (index.css, .confirmation-ouverte).
   const question = !!ask?.confirmation && !sortie
@@ -989,11 +997,12 @@ export function ActionSheetHost() {
       else if(!e.shiftKey && document.activeElement === last) {e.preventDefault(); first?.focus()}
     }
     window.addEventListener('keydown',onKey)
-    return () => {cancelAnimationFrame(frame);window.removeEventListener('keydown',onKey);if(previous?.isConnected)previous.focus({preventScroll:true})}
+    return () => {cancelAnimationFrame(frame);window.removeEventListener('keydown',onKey);fichierAttendu.current?.();if(previous?.isConnected)previous.focus({preventScroll:true})}
   }, [ask])
   if (!ask) return null
   const done = (i: number) => {
     if (sortieRef.current) return
+    fichierAttendu.current?.()
     sortieRef.current = true
     setSortie(true)
     ask.resolve(i)
@@ -1003,6 +1012,14 @@ export function ActionSheetHost() {
       setSortie(false)
       setAsk(null)
     }, 300)
+  }
+  /** Un choix qui ouvre un fichier : on déclenche le champ sans fermer la feuille, et on attend le fichier. */
+  const ouvrirFichier = (champ: HTMLInputElement) => {
+    fichierAttendu.current?.()
+    const recu = () => { fichierAttendu.current?.(); done(-1) }
+    fichierAttendu.current = () => { champ.removeEventListener('change', recu); fichierAttendu.current = null }
+    champ.addEventListener('change', recu)
+    champ.click()
   }
   const conf = ask.confirmation
   if (conf?.jeu) {
@@ -1064,7 +1081,7 @@ export function ActionSheetHost() {
             </div>
           )}
           {ask.actions.map((a, i) => (
-            <button key={a.label} data-haptique={a.destructive ? 'alerte' : undefined} onClick={() => done(i)} className={`presse-ligne h-[56px] w-full text-titre3 font-normal ${i > 0 ? 'border-t border-trait' : ''} ${a.destructive ? 'text-rouge' : 'text-teinte'}`}>
+            <button key={a.label} data-haptique={a.destructive ? 'alerte' : undefined} onClick={() => (a.fichier?.current ? ouvrirFichier(a.fichier.current) : done(i))} className={`presse-ligne h-[56px] w-full text-titre3 font-normal ${i > 0 ? 'border-t border-trait' : ''} ${a.destructive ? 'text-rouge' : 'text-teinte'}`}>
               {a.label}
             </button>
           ))}
