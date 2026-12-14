@@ -1,5 +1,5 @@
 // Le fil réunit les publications de la maison et les ajouts aux albums, du plus récent au plus ancien.
-import { ArrowUp, BookmarkPlus, BookOpen, Camera, Link2, HandHelping, PenLine, Laugh, Lightbulb, Video, ChartNoAxesColumn, Check, ChevronRight, Ellipsis, EyeOff, Heart, Images, MessageCircle, Mic, Plus, PartyPopper, Search, SlidersHorizontal, Smile, SmilePlus, Sparkles, Sun, UsersRound, UtensilsCrossed, X } from 'lucide-react'
+import { ArrowUp, BookmarkPlus, BookOpen, Camera, Link2, HandHelping, PenLine, Laugh, Lightbulb, Video, ChartNoAxesColumn, Check, ChevronRight, Ellipsis, EyeOff, Heart, Images, MessageCircle, Mic, Plus, PartyPopper, Reply, Search, SlidersHorizontal, Smile, SmilePlus, Sparkles, Sun, UsersRound, UtensilsCrossed, X } from 'lucide-react'
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { flushSync } from 'react-dom'
 import { filmerVideo, prendrePhoto } from '../components/appareil'
@@ -1789,6 +1789,9 @@ function cleCommentaire(c: Moment): string {
 /** Un commentaire (Elisa, 2 déc. : « la ligne d'actions sous chaque commentaire reste trop chargée ») : la bulle,
  *  avec « ··· » en haut à droite (Copier, Modifier, Supprimer : une action qui efface ne se montre plus à côté des
  *  autres) ; dessous, en petit, l'heure, un cœur à la place de « J'aime », et « Répondre ». */
+/** On peut corriger son commentaire pendant une minute après l'avoir envoyé (Elisa, 14 déc.). */
+const DELAI_MODIFIER = 60_000
+
 function Commentaire({ c, texte, vers, cite, onCite, aime, nbAime, nbReponses = 0, petit = false, cible = false, repondu = false, neuf = false, onRepondre, onModifier }: { c: Moment; texte?: string | null; /** une réponse : la personne à qui elle répond */ vers?: string; /** une réponse à une autre réponse du fil : le message cité au-dessus (on le touche pour le retrouver) */ cite?: Moment; onCite?: () => void; aime: boolean; nbAime: number; nbReponses?: number; petit?: boolean; cible?: boolean; /** c'est à lui qu'on répond (« Répondre » en violet) */ repondu?: boolean; /** on vient de l'envoyer : il s'éclaire un instant */ neuf?: boolean; onRepondre: () => void; onModifier: () => void }) {
   const { state, run } = useHome()
   const { me, members } = state
@@ -1799,13 +1802,23 @@ function Commentaire({ c, texte, vers, cite, onCite, aime, nbAime, nbReponses = 
   const [eclat, setEclat] = useState(0)
   const [pastille, montrer] = usePastille()
   const mien = c.member_id === me.id
+  // « Modifier » : pendant une minute après l'envoi, plus ensuite (Elisa, 14 déc.) ; le menu se met à jour tout seul
+  // quand la minute est passée
+  const [, revoirMenu] = useState(0)
+  const resteModifier = mien && !provisoire ? DELAI_MODIFIER - (Date.now() - new Date(c.created_at).getTime()) : 0
+  const modifiable = resteModifier > 0
+  useEffect(() => {
+    if (!modifiable) return
+    const t = window.setTimeout(() => revoirMenu((n) => n + 1), Math.max(0, DELAI_MODIFIER - (Date.now() - new Date(c.created_at).getTime())) + 60)
+    return () => window.clearTimeout(t)
+  }, [modifiable, c.created_at])
   if (!auteur) return null
   const qui = mien ? 'ton commentaire' : `le commentaire de ${auteur.display_name}`
   const actions: { label: string; destructive?: boolean; go: () => void }[] = provisoire
     ? []
     : [
         ...(c.body ? [{ label: 'Copier le texte', go: () => void navigator.clipboard?.writeText(c.body!).then(() => (tap(), montrer('Copié'))).catch(() => undefined) }] : []),
-        ...(mien && c.body && state.modifiables ? [{ label: 'Modifier', go: onModifier }] : []),
+        ...(mien && c.body && state.modifiables && modifiable ? [{ label: 'Modifier', go: onModifier }] : []),
         ...(peutSupprimer(c.member_id, me, state.family)
           ? [{
               label: 'Supprimer',
@@ -1852,11 +1865,13 @@ function Commentaire({ c, texte, vers, cite, onCite, aime, nbAime, nbReponses = 
             )
           })()}
           {cite && (() => {
-            // le message auquel elle répond, cité comme dans une messagerie : un liseré, le prénom, le début du message
+            // le message auquel elle répond, cité comme dans une messagerie : une petite flèche « en réponse à », le
+            // prénom, le début du message, dans une pastille lavande à la taille du texte (sans barre : Elisa, 14 déc.)
             const nom = cite.member_id === me.id ? 'Toi' : members.find((m) => m.id === cite.member_id)?.display_name ?? 'Un proche'
             const extrait = (cite.body ?? '').replace(/\s+/g, ' ').trim() || (cite.sticker ? 'Un sticker' : 'Un message')
             return (
-              <button type="button" onClick={onCite} className="com-cite presse my-1 flex min-h-8 w-full min-w-0 items-center gap-1.5 rounded-[9px] py-1 pl-2.5 pr-2 text-left text-mini" aria-label={`En réponse à ${nom === 'Toi' ? 'ton message' : nom} : ${extrait.slice(0, 80)}. Revoir ce message`}>
+              <button type="button" onClick={onCite} className="com-cite presse my-1 flex min-h-7 w-fit max-w-full min-w-0 items-center gap-1.5 rounded-full py-0.5 pl-2 pr-3 text-left text-mini" aria-label={`En réponse à ${nom === 'Toi' ? 'ton message' : nom} : ${extrait.slice(0, 80)}. Revoir ce message`}>
+                <Reply size={13} strokeWidth={2.8} className="shrink-0 text-teinte" aria-hidden="true" />
                 <span className="max-w-[45%] shrink-0 truncate font-bold text-teinte-fonce">{nom}</span>
                 <span className="min-w-0 flex-1 truncate text-brume">{extrait}</span>
               </button>
