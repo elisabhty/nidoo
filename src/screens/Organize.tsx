@@ -656,7 +656,48 @@ function useAccesTaches(api: Backend, items: ListItem[]): boolean {
   return ok || vu
 }
 
-function Liste({ kind, actif, raccourci, semaine: semaineDemandee = 0, onRetourAgenda, onEvenement, onModifierEvenement }: { kind: ListKind; actif: boolean; raccourci?: DemandeOrganiser; /** les repas de la semaine, demandés depuis l'Agenda (un compteur : chaque demande l'augmente) */ semaine?: number; /** « À table ! » refermée : on retourne d'où l'on venait */ onRetourAgenda?: () => void; onEvenement: (e: FamEvent) => void; onModifierEvenement: (e: FamEvent) => void }) {
+/** Les repas de la semaine, rappelés tout en haut des Courses (Elisa, 14 déc. : « un truc qui va rappeler la semaine
+ *  à planifier niveau bouffe », puis « le rappel du plat est plutôt à faire dans Courses, pas dans Agenda ») : ce
+ *  qu'on mange ce soir, sinon combien de repas sont prévus, sinon « à planifier ». Un toucher ouvre « Ma semaine ». */
+function RappelRepas({ onOuvrir }: { onOuvrir: () => void }) {
+  const { state, api } = useHome()
+  const [lundiRepas] = useState(() => lundiDe())
+  const repas = useMenus(api, state.family.id, lundiRepas)
+  if (!repas.charge) return null
+  const jour = todayKey()
+  const midi = new Date().getHours() < 14
+  const duJour = (r: 'midi' | 'soir') => repas.menus.filter((m) => m.jour === jour && m.repas === r)
+  const maintenant = midi && duJour('midi').length ? { quand: 'Ce midi', plats: duJour('midi') } : duJour('soir').length ? { quand: 'Ce soir', plats: duJour('soir') } : null
+  const prevus = repas.menus.filter((m) => m.jour >= jour).length
+  const nomDe = (m: (typeof repas.menus)[number]) => (m.recette ? trouverRecette(m.recette)?.nom : null) ?? m.titre ?? 'un plat prévu'
+  const aPlanifier = !maintenant && !prevus
+  return (
+    <button
+      type="button"
+      onClick={() => (tap(), onOuvrir())}
+      aria-label={maintenant ? `${maintenant.quand} : ${maintenant.plats.map(nomDe).join(', ')}. Voir les repas de la semaine` : aPlanifier ? 'Les repas de la semaine sont à planifier' : `Repas de la semaine : ${prevus} prévu${prevus > 1 ? 's' : ''}. Voir`}
+      className={`presse anim-entre mx-4 mb-3 flex min-h-12 w-[calc(100%-2rem)] items-center gap-2.5 rounded-[16px] py-2 pl-3 pr-2.5 text-left ${aPlanifier ? 'bg-teinte-doux' : 'bg-carte shadow-carte'}`}
+    >
+      <span className="shrink-0 text-[20px] leading-none" aria-hidden="true">🍽️</span>
+      <span className="min-w-0 flex-1 truncate text-sous">
+        {maintenant ? (
+          <>
+            <span className="font-semibold text-brume">{maintenant.quand} · </span>
+            <span className="font-bold text-encre">{nomDe(maintenant.plats[0])}{maintenant.plats.length > 1 ? ` +${maintenant.plats.length - 1}` : ''}</span>
+          </>
+        ) : (
+          <>
+            <span className={`font-bold ${aPlanifier ? 'text-teinte-fonce' : 'text-encre'}`}>Repas de la semaine</span>
+            <span className={`font-semibold ${aPlanifier ? 'text-teinte-fonce/75' : 'text-brume'}`}> · {aPlanifier ? 'à planifier' : `${prevus} prévu${prevus > 1 ? 's' : ''}`}</span>
+          </>
+        )}
+      </span>
+      <ChevronRight size={18} className={`shrink-0 ${aPlanifier ? 'text-teinte' : 'text-brume'}`} aria-hidden="true" />
+    </button>
+  )
+}
+
+function Liste({ kind, actif, raccourci, onEvenement, onModifierEvenement }: { kind: ListKind; actif: boolean; raccourci?: DemandeOrganiser; onEvenement: (e: FamEvent) => void; onModifierEvenement: (e: FamEvent) => void }) {
   const { state, api, reload, toast, ecrire } = useHome()
   const { me, members, family } = state
   const [timers] = useState(creerTimersListe)
@@ -915,14 +956,6 @@ function Liste({ kind, actif, raccourci, semaine: semaineDemandee = 0, onRetourA
   const [recette, setRecette] = useState<Recette | null>(null)
   const [toutesRecettes, setToutesRecettes] = useState(false)
   const [recettesSemaine, setRecettesSemaine] = useState(false)
-  // « Ma semaine » ouverte depuis l'Agenda (Elisa, 14 déc.) : en la refermant, on retrouve l'Agenda
-  const depuisAgenda = useRef(false)
-  useEffect(() => {
-    if (!semaineDemandee) return
-    depuisAgenda.current = true
-    setRecettesSemaine(true)
-    setToutesRecettes(true)
-  }, [semaineDemandee])
   // « Depuis un lien » (Elisa, 9 déc.) : une recette, une vidéo TikTok ou Instagram → ses ingrédients
   const [lienImport, setLienImport] = useState<{ url?: string; fermer?: () => void } | null>(null)
   useEffect(() => {
@@ -1542,6 +1575,7 @@ function Liste({ kind, actif, raccourci, semaine: semaineDemandee = 0, onRetourA
   const premiereSaisie = items.length === 0 && !title.trim() && !dicte && !suggestionsOuvertes
   return (
     <>
+      {!tache && <RappelRepas onOuvrir={() => (setRecettesSemaine(true), setToutesRecettes(true))} />}
       {!tache && items.length > 0 && <div className="mb-3 px-4"><BarreLien texte="Colle une recette, une vidéo…" action="Ingrédients" onClick={() => setLienImport({})} /></div>}
       <CarteOrganiser entete={items.length === 0 ? {
         scene: kind,
@@ -1666,7 +1700,7 @@ function Liste({ kind, actif, raccourci, semaine: semaineDemandee = 0, onRetourA
                   { k: 'sugg', couleur: 'text-[#B9770E]', label: 'Suggestions', icone: <Sparkles size={19} strokeWidth={2.3} />, actif: suggestionsOuvertes, go: () => setSuggestionsOuvertes((on) => !on) },
                   { k: 'histo', couleur: 'text-[#2F6FB5]', label: 'Historique', icone: <History size={19} strokeWidth={2.3} />, actif: false, go: () => setHisto('recents') },
                   { k: 'rec', couleur: 'text-[#D9603A]', label: 'Recettes', icone: <BookOpen size={19} strokeWidth={2.3} />, actif: false, go: () => setToutesRecettes(true) },
-                  // (les repas de la semaine s'ouvrent depuis l'Agenda : Elisa, 14 déc.)
+                  // (les repas de la semaine : le rappel tout en haut des Courses, Elisa, 14 déc.)
                 ].map((t) => (
                   <button
                     key={t.k}
@@ -2168,16 +2202,9 @@ function Liste({ kind, actif, raccourci, semaine: semaineDemandee = 0, onRetourA
             <RecettesPage
               retour="Organiser"
               semaine={recettesSemaine}
-              onClose={() => {
-                setToutesRecettes(false)
-                setRecettesSemaine(false)
-                if (depuisAgenda.current) onRetourAgenda?.()
-                depuisAgenda.current = false
-              }}
+              onClose={() => (setToutesRecettes(false), setRecettesSemaine(false))}
               // les courses de toute la semaine (Elisa, 14 déc.) : la page se ferme, les articles arrivent l'un après l'autre
-              // (on reste dans les Courses pour les voir arriver, même venu de l'Agenda)
               onCourses={(articles) => {
-                depuisAgenda.current = false
                 setToutesRecettes(false)
                 setRecettesSemaine(false)
                 success()
@@ -2200,13 +2227,7 @@ function Liste({ kind, actif, raccourci, semaine: semaineDemandee = 0, onRetourA
 
 
 export default function Organize() {
-  const { state, run, api } = useHome()
-  // Les repas de la semaine, rappelés en haut de l'Agenda (Elisa, 14 déc. : « mettre en haut Ma semaine, ou un truc
-  // qui va rappeler la semaine à planifier niveau bouffe, et enlever la semaine dans Courses ») : ce qu'on mange ce
-  // soir, sinon combien de repas sont prévus, sinon « à planifier ». Un toucher ouvre « Ma semaine ».
-  const [lundiRepas] = useState(() => lundiDe())
-  const repas = useMenus(api, state.family.id, lundiRepas)
-  const [semaineDemandee, setSemaineDemandee] = useState(0)
+  const { state, run } = useHome()
   const [idEvenementEnEdition, setIdEvenementEnEdition] = useState<string | null>(null)
   const evenementEnEdition = state.events.find(e => e.id === idEvenementEnEdition)
   const [seg, setSeg] = useState<Seg>('agenda')
@@ -2346,40 +2367,6 @@ export default function Organize() {
             )}
           </div>
         )}
-
-        {seg === 'agenda' && vue !== 'cours' && repas.charge && (() => {
-          const jour = todayKey()
-          const midi = new Date().getHours() < 14
-          const duJour = (r: 'midi' | 'soir') => repas.menus.filter((m) => m.jour === jour && m.repas === r)
-          const maintenant = midi && duJour('midi').length ? { quand: 'Ce midi', plats: duJour('midi') } : duJour('soir').length ? { quand: 'Ce soir', plats: duJour('soir') } : null
-          const prevus = repas.menus.filter((m) => m.jour >= jour).length
-          const nomDe = (m: (typeof repas.menus)[number]) => (m.recette ? trouverRecette(m.recette)?.nom : null) ?? m.titre ?? 'un plat prévu'
-          const aPlanifier = !maintenant && !prevus
-          return (
-            <button
-              type="button"
-              onClick={() => { tap(); choisirSegment('course'); setSemaineDemandee((n) => n + 1) }}
-              aria-label={maintenant ? `${maintenant.quand} : ${maintenant.plats.map(nomDe).join(', ')}. Voir les repas de la semaine` : aPlanifier ? 'Les repas de la semaine sont à planifier' : `Repas de la semaine : ${prevus} prévu${prevus > 1 ? 's' : ''}. Voir`}
-              className={`presse anim-entre mx-4 mb-2.5 mt-1 flex min-h-12 w-[calc(100%-2rem)] items-center gap-2.5 rounded-[16px] py-2 pl-3 pr-2.5 text-left ${aPlanifier ? 'bg-teinte-doux' : 'bg-carte shadow-carte'}`}
-            >
-              <span className="shrink-0 text-[20px] leading-none" aria-hidden="true">🍽️</span>
-              <span className="min-w-0 flex-1 truncate text-sous">
-                {maintenant ? (
-                  <>
-                    <span className="font-semibold text-brume">{maintenant.quand} · </span>
-                    <span className="font-bold text-encre">{nomDe(maintenant.plats[0])}{maintenant.plats.length > 1 ? ` +${maintenant.plats.length - 1}` : ''}</span>
-                  </>
-                ) : (
-                  <>
-                    <span className={`font-bold ${aPlanifier ? 'text-teinte-fonce' : 'text-encre'}`}>Repas de la semaine</span>
-                    <span className={`font-semibold ${aPlanifier ? 'text-teinte-fonce/75' : 'text-brume'}`}> · {aPlanifier ? 'à planifier' : `${prevus} prévu${prevus > 1 ? 's' : ''}`}</span>
-                  </>
-                )}
-              </span>
-              <ChevronRight size={18} className={`shrink-0 ${aPlanifier ? 'text-teinte' : 'text-brume'}`} aria-hidden="true" />
-            </button>
-          )
-        })()}
 
         {/* un billet, un concert, une réservation : collé, il devient un événement (Elisa, 11 déc. : « le même
             mécanisme que dans Envies ») */}
@@ -2539,7 +2526,7 @@ export default function Organize() {
         ) : null}
         {listesVisitees.map((kind) => (
           <div key={kind} hidden={seg !== kind || undefined}>
-            <Liste kind={kind} actif={seg === kind} raccourci={kind === 'tache' ? raccourciTaches : raccourciCourses} semaine={kind === 'course' ? semaineDemandee : 0} onRetourAgenda={() => setSeg('agenda')} onEvenement={(e) => setOpen({ e, at: nextOccurrence(e) })} onModifierEvenement={e => setIdEvenementEnEdition(e.id)} />
+            <Liste kind={kind} actif={seg === kind} raccourci={kind === 'tache' ? raccourciTaches : raccourciCourses} onEvenement={(e) => setOpen({ e, at: nextOccurrence(e) })} onModifierEvenement={e => setIdEvenementEnEdition(e.id)} />
           </div>
         ))}
       </Screen>
