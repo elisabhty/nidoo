@@ -31,7 +31,6 @@ import type { ModeUrgences } from '../lib/urgences'
 import { IconeEndroit, PastilleEndroit } from './iconeEndroit'
 import { ChoixDuree, ConfidentialiteSheet, LienConfidentialite, MaPosition, PartageSheet, Tuile } from './maPosition'
 import { Avatar, Btn, Screen, Volet } from './ui'
-import { FicheEnvieSheet, useEnviesLieux } from './boiteEnvies'
 import type { EnvieLieu } from '../lib/envies'
 
 /** De la place en haut pour les têtes (le repère est accroché par sa pointe, en bas). */
@@ -298,12 +297,8 @@ export function OuEstPage({ onInviter }: { onInviter: () => void }) {
   const cadreCarte = useRef<HTMLDivElement>(null)
   // la tête choisie : sa fiche est ouverte sur la carte, et sa ligne s'éclaire dans la liste (Elisa, 2 déc. : « pratique »)
   const [choisi, setChoisi] = useState<string | null>(null)
-  // nos envies sur la carte (Elisa, 9 déc.) : les restos et sorties à faire qu'on a retrouvés sur la carte, à la demande
-  const { liste: enviesLieux } = useEnviesLieux()
-  const enviesSurCarte = (enviesLieux ?? []).filter((e) => !e.fait_at && e.lat != null && e.lon != null)
-  const [voirEnvies, setVoirEnvies] = useState(false)
-  const [ficheEnvie, setFicheEnvie] = useState<string | null>(null)
-  const envieOuverte = enviesSurCarte.find((e) => e.id === ficheEnvie)
+  // (« Voir nos envies sur la carte », du 9 déc., est retiré — Elisa, 14 déc. : « supprime » ; cette carte ne montre
+  // que les proches et nos lieux. CarteFamille sait encore dessiner des envies, mais plus personne ne lui en donne.)
   const viser = (id: string) => setFocus((f) => ({ id, n: (f?.n ?? 0) + 1 }))
   /** Touché dans la liste : la carte va vers lui et sa fiche s'ouvre ; si la carte est sortie de l'écran, la page
    *  remonte d'abord jusqu'à elle. Retouché : sa fiche se ferme (la carte remontre tout le monde). */
@@ -440,8 +435,6 @@ export function OuEstPage({ onInviter }: { onInviter: () => void }) {
           focus={focus}
           hauteur={!points.length && !state.endroits.length ? HAUTEUR_CARTE_VIDE : HAUTEUR_CARTE}
           endroits={state.endroits}
-          envies={voirEnvies ? enviesSurCarte : undefined}
-          onEnvie={setFicheEnvie}
           cherche={occupe}
           onMoi={moi ? () => { viser(state.me.id); void partager(false) } : undefined}
           choisi={choisi}
@@ -450,16 +443,6 @@ export function OuEstPage({ onInviter }: { onInviter: () => void }) {
         />
       </div>
 
-      {/* nos envies sur la carte : un interrupteur sous la carte, seulement s'il y en a de retrouvées */}
-      {enviesSurCarte.length > 0 && (
-        <div className="mx-4 mt-3 flex">
-          <button type="button" aria-pressed={voirEnvies} onClick={() => { tap(); setVoirEnvies((v) => !v) }} className={`presse flex min-h-10 items-center gap-2 rounded-full pl-1.5 pr-3.5 text-note font-bold shadow-carte ${voirEnvies ? 'bg-teinte text-white' : 'bg-carte text-encre'}`}>
-            <span className="flex h-7 w-7 items-center justify-center rounded-full bg-white/90"><img src="./art/picto-repas.webp" alt="" className="h-5 w-5" /></span>
-            {voirEnvies ? 'Nos envies sur la carte' : 'Voir nos envies sur la carte'} <span className="tabular-nums opacity-80">{enviesSurCarte.length}</span>
-          </button>
-        </div>
-      )}
-      {envieOuverte && <FicheEnvieSheet lieu={envieOuverte} onClose={() => setFicheEnvie(null)} />}
 
       {/* mon partage, juste sous la carte, et seulement là (Elisa, 3 déc. : plus de « Ma position » en bas, qui
           faisait doublon) : je ne partage pas, l'invitation à le faire ; je partage, où il en est (touché : le régler

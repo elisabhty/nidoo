@@ -370,8 +370,8 @@ function EnvieSheet({ initial, brouillon, ownerId, occasion, autresOccasions, wi
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
   const [error, setError] = useState('')
   const [prixTouche, setPrixTouche] = useState(false)
-  // un lien collé (Elisa, 9 déc. : « Depuis un lien ») : la page est lue, et ce qui est vide se remplit tout seul —
-  // le nom, le prix, la photo ; ce qu'on a déjà écrit n'est jamais remplacé
+  // un lien collé (Elisa, 9 déc. : « Depuis un lien ») : la page est lue, et la fiche se remplit toute seule — le nom,
+  // le prix, la photo ; depuis le 14 déc., ce qu'elle trouve remplace ce qu'on avait écrit (la photo choisie reste)
   const { api } = useHome()
   const [lecture, setLecture] = useState(false)
   const [echec, setEchec] = useState(false)
@@ -440,6 +440,8 @@ function EnvieSheet({ initial, brouillon, ownerId, occasion, autresOccasions, wi
   const [urlPhotoOuverte, setUrlPhotoOuverte] = useState(false)
   const [urlPhoto, setUrlPhoto] = useState('')
   const auto = useRef<{ title?: string; price?: string; photo?: string }>({})
+  // ce qu'on avait écrit à la main et que la lecture du lien a remplacé (pour le rendre si on retire le lien)
+  const tape = useRef<{ title?: string; price?: string }>({})
   const choixPhoto = useRef(0)
   useEffect(() => setPhotoBroken(false), [photo])
   // un brouillon déjà lu (la feuille « Ajouter une envie » a lu le lien) : on ne relit pas le même lien
@@ -470,10 +472,10 @@ function EnvieSheet({ initial, brouillon, ownerId, occasion, autresOccasions, wi
       const lu = await api.lireEnvieDocument(fichier?.doc ?? { texte })
       const prix = formaterPrixEnvie(lu.prix ?? '')
       if (typeof source === 'string') setLink('')
-      // ce qui se remplit (rien de ce qu'on a déjà écrit n'est remplacé) : la même petite fête que pour un lien
+      // ce qui a été lu remplace ce qu'on avait écrit, comme pour un lien ; la même petite fête aussi
       const faits: string[] = []
-      if (lu.titre && !actuel.current.title.trim()) { setTitle(lu.titre.slice(0, 100)); faits.push('le nom') }
-      if (prix && !actuel.current.price.trim()) { setPrice(prix); faits.push('le prix') }
+      if (lu.titre) { setTitle(lu.titre.slice(0, 100)); faits.push('le nom') }
+      if (prix) { setPrice(prix); setPrixTouche(false); setPrixDit(null); faits.push('le prix') }
       if (fichier?.apercu && !actuel.current.photo && choixPhoto.current === photoAuDepart) { setPhoto(fichier.apercu); faits.push('la photo') }
       ajouterRemplis(faits)
       if (lu.titre || prix) feter(true)
@@ -482,8 +484,8 @@ function EnvieSheet({ initial, brouillon, ownerId, occasion, autresOccasions, wi
       setStatutImport(SOUCIS_DOCUMENT[e instanceof Error ? e.message : ''] ?? 'Lecture impossible. Tu peux saisir ton idée à la main.')
     } finally { setImportation(false) }
   }
-  // Le code-barres d'un article scanné en boutique (Elisa, 14 déc.) : son nom, son prix et sa photo se posent dans ce
-  // qui est encore vide, comme pour un lien ; un code inconnu : on le dit, et le nom s'écrit à la main.
+  // Le code-barres d'un article scanné en boutique (Elisa, 14 déc.) : son nom, son prix et sa photo se posent dans la
+  // fiche, comme pour un lien ; un code inconnu : on le dit, et le nom s'écrit à la main.
   const [rechercheCode, setRechercheCode] = useState(false)
   const importerCode = async (code: string) => {
     if (busy || importation || loadingPhoto) return
@@ -497,9 +499,10 @@ function EnvieSheet({ initial, brouillon, ownerId, occasion, autresOccasions, wi
       const a = await api.chercherArticle(code)
       if (!a) { setStatutImport(`Article non reconnu (code ${code}). Écris son nom à la main.`); return }
       const faits: string[] = []
-      if (!actuel.current.title.trim()) { setTitle(a.nom.slice(0, 100)); faits.push('le nom') }
+      // l'article reconnu remplace ce qu'on avait écrit, comme pour un lien
+      setTitle(a.nom.slice(0, 100)); faits.push('le nom')
       const prix = a.prix ? formaterPrixEnvie(a.prix) : null
-      if (prix && !actuel.current.price.trim()) { setPrice(prix); setPrixTouche(false); faits.push('le prix') }
+      if (prix) { setPrice(prix); setPrixTouche(false); setPrixDit(null); faits.push('le prix') }
       if (a.image && !actuel.current.photo && choixPhoto.current === photoAuDepart) {
         const ph = await photoDuLien(a.image)
         if (ph && !actuel.current.photo && choixPhoto.current === photoAuDepart) { setPhoto(ph); faits.push('la photo') }
@@ -538,13 +541,14 @@ function EnvieSheet({ initial, brouillon, ownerId, occasion, autresOccasions, wi
   const suggestion = !lecture && !remplis.length && apercu === null ? titreDepuisLienEnvie(link) : ''
   useEffect(() => {
     if (url === luPour.current) return
-    // Quand le lien change (notamment de coloris), ne pas conserver les anciennes valeurs automatiques,
-    // mais ne jamais effacer les corrections manuelles.
+    // Quand le lien change (notamment de coloris) ou s'en va, ce qu'il avait rempli s'en va avec lui, et ce qu'on
+    // avait écrit avant qu'il ne le remplace revient ; une correction faite après la lecture, elle, ne bouge pas.
     const precedents = auto.current
-    if (precedents.title && actuel.current.title === precedents.title) setTitle('')
-    if (precedents.price && actuel.current.price === precedents.price) setPrice('')
+    if (precedents.title && actuel.current.title === precedents.title) setTitle(tape.current.title ?? '')
+    if (precedents.price && actuel.current.price === precedents.price) setPrice(tape.current.price ?? '')
     if (precedents.photo && actuel.current.photo === precedents.photo) setPhoto(null)
     auto.current = {}
+    tape.current = {}
     setLecture(false); setEchec(false); setRemplis([])
     if (!url) { luPour.current = ''; return }
     let encore = true
@@ -558,10 +562,20 @@ function EnvieSheet({ initial, brouillon, ownerId, occasion, autresOccasions, wi
         const c = l.cadeaux[0]
         const remplis: string[] = []
         if (c) {
+          // Ce que le lien trouve remplace ce qu'on avait écrit (Elisa, 14 déc. : « ça écrase ce qu'on a écrit s'il
+          // trouve quelque chose ») ; ce qu'il ne trouve pas reste tel quel. On garde de côté ce qu'on remplace.
           const nom = actuel.current.title
-          if (!nom.trim() || nom === titreDepuisLienEnvie(url) || nom === auto.current.title) { const t = c.nom.slice(0,100); auto.current.title = t; setTitle(t); remplis.push('le nom') }
+          const t = c.nom.trim().slice(0, 100)
+          if (t) {
+            if (nom.trim() && nom !== titreDepuisLienEnvie(url) && nom !== auto.current.title) tape.current.title = nom
+            auto.current.title = t; setTitle(t); remplis.push('le nom')
+          }
           const p = c.prix ? formaterPrixEnvie(c.prix) : null
-          if (!actuel.current.price.trim() && p) { auto.current.price = p; setPrice(p); remplis.push('le prix') }
+          if (p) {
+            const avant = actuel.current.price
+            if (avant.trim() && avant !== auto.current.price) tape.current.price = avant
+            auto.current.price = p; setPrice(p); setPrixTouche(false); setPrixDit(null); remplis.push('le prix')
+          }
           if (!actuel.current.photo && l.image && choixPhoto.current === photoAuDepart) {
             const ph = await photoDuLien(l.image)
             if (!encore) return

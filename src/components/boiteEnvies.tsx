@@ -577,11 +577,12 @@ export function GarderEnvieSheet({ lien: lienInitial = '', genre: genreInitial, 
 
   const cherche = (t: string, a: string, g: GenreLieu) => `${g}|${t.trim()}|${a.trim()}`
   const situer = async (t: string, a: string, g: GenreLieu, n: number) => {
+    // ce qu'on avait tapé au moment de la lecture : si on y retouche pendant la recherche, c'est la main qui gagne
+    const { titre: titreTape, adresse: adresseTapee } = saisie.current
     const p = await situerEnvie(t, a, g)
     if (!p || n !== tour.current || !vivant.current) return
-    // Une adresse modifiée pendant la recherche reste prioritaire.
     const precise = p.adresse && (!/\d/.test(a) || p.adresse.length > a.length) ? p.adresse : a
-    if (saisie.current.adresse || (saisie.current.titre && saisie.current.titre !== t)) return
+    if (saisie.current.adresse !== adresseTapee || saisie.current.titre !== titreTape) return
     setPoint({ ...p, pour: cherche(t, precise, g) })
     setAdresse((x) => x === a ? precise : x)
   }
@@ -622,13 +623,16 @@ export function GarderEnvieSheet({ lien: lienInitial = '', genre: genreInitial, 
     // le titre d'une page d'accueil (une vidéo TikTok retirée mène à « TikTok - Make Your Day ») ne dit rien
     const t = /^(tiktok|instagram|youtube|facebook)\b/i.test(r.titre) ? '' : r.titre
     setUnivers((u) => g ?? u)
-    setTitre((x) => x || t)
-    setAdresse((x) => x || r.adresse)
-    setPrix((x) => x || r.prix)
+    // Ce qui a été trouvé remplace ce qu'on avait écrit (Elisa, 14 déc. : « ça écrase ce qu'on a écrit s'il trouve
+    // quelque chose ») ; ce qui n'a pas été trouvé reste. Ce qu'on avait tapé (saisie) revient si on retire la source.
+    const adresse = r.adresse || saisie.current.adresse
+    setTitre((x) => t || x)
+    setAdresse((x) => r.adresse || x)
+    setPrix((x) => r.prix || x)
     setImage(r.image ?? photo)
     setLecture({ e: 'lu', inconnu: !g })
     if (r.liste && r.liste.length > 1) setReperes(r.liste.map((x) => ({ ...x, coche: true })))
-    else if ((g === 'resto' || g === 'lieu') && t) void situer(t, r.adresse, g, n)
+    else if ((g === 'resto' || g === 'lieu') && t) void situer(t, adresse, g, n)
   }
   // Une photo, une capture, un PDF, un QR code ou un texte collé (Elisa, 11 déc. : « c'est pas forcément un lien »)
   const lireDocument = async (doc: DocumentALire, quoi: QuoiLu, photo: string | null, n = ++tour.current) => {
