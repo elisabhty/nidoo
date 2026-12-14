@@ -127,6 +127,9 @@ export function QuestionsCuisine({ depart, premiere, etape: etapeDepart, onClose
     onglets.current?.querySelector('[aria-selected=true]')?.scrollIntoView({ block: 'nearest', inline: 'center' })
   }, [i])
 
+  // ce qui est choisi dans chaque onglet : les régimes, les allergies, les aliments écartés, les appareils qu'on n'a pas,
+  // les styles (et le batch) ; « Pour qui » n'a pas de compteur
+  const compte: Record<Etape, number> = { qui: 0, regimes: p.regimes.length, allergies: p.allergies.length, eviter: p.eviter.length, appareils: 3 - Math.min(3, p.appareils.length), style: p.styles.length + (p.batch ? 1 : 0) }
   return (
     <div role="dialog" aria-modal="true" aria-label="Les préférences cuisine de la maison" className="anim-fondu absolute inset-0 z-[70] flex flex-col bg-fond" style={{ paddingTop: 'var(--sat)' }}>
       <div className="flex shrink-0 items-center gap-3.5 px-5 pb-1 pt-3">
@@ -134,7 +137,7 @@ export function QuestionsCuisine({ depart, premiere, etape: etapeDepart, onClose
           {i === 0 || edition ? <X size={20} strokeWidth={2.6} /> : <ChevronLeft size={22} strokeWidth={2.6} />}
         </button>
         {edition ? (
-          <p className="flex-1 text-center font-rond text-[17px] font-bold">Les choix de Nidoo</p>
+          <p className="flex-1 text-center font-rond text-[17px] font-bold">Préférences repas</p>
         ) : (
           <div className="h-[6px] flex-1 overflow-hidden rounded-full bg-neutre" role="progressbar" aria-label="Questions" aria-valuemin={1} aria-valuemax={ETAPES.length} aria-valuenow={i + 1}>
             <div className="h-full rounded-full bg-teinte transition-[width] duration-300 ease-out" style={{ width: `${((i + 1) / ETAPES.length) * 100}%` }} />
@@ -147,8 +150,10 @@ export function QuestionsCuisine({ depart, premiere, etape: etapeDepart, onClose
         <div ref={onglets} role="tablist" aria-label="Questions" className="no-bar flex shrink-0 gap-1.5 overflow-x-auto px-5 pb-1 pt-2">
           {ETAPES.map((e, k) => (
             <button key={e} type="button" role="tab" aria-selected={k === i} onClick={() => { select(); setSens(k > i ? 1 : -1); setI(k) }}
-              className={`presse flex min-h-[38px] shrink-0 items-center rounded-full px-3.5 text-note font-bold transition-colors duration-200 ${k === i ? 'bg-teinte text-white' : 'bg-neutre text-encre'}`}>
+              className={`presse flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-full px-3.5 text-note font-bold transition-colors duration-200 ${k === i ? 'bg-teinte text-white' : 'bg-neutre text-encre'}`}>
               {ONGLETS[e]}
+              {/* combien de choix sont faits dans cet onglet (maquette d'Elisa, 14 déc.) */}
+              {compte[e] > 0 && <span className={`grid h-[18px] min-w-[18px] place-items-center rounded-full px-1 text-[11px] font-bold tabular-nums leading-none ${k === i ? 'bg-white/25 text-white' : 'bg-teinte-doux text-teinte-fonce'}`} aria-label={`${compte[e]} choisi${compte[e] > 1 ? 's' : ''}`}>{compte[e]}</span>}
             </button>
           ))}
         </div>

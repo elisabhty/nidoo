@@ -3,7 +3,7 @@
 // déplace d'un appui long et d'un glissé (sur un autre créneau, ou sur un autre plat pour les échanger). « Composer ma
 // semaine » remplit les trous selon les profils de la maison ; le batch cooking prépare le plan du dimanche ; les
 // courses de toute la semaine arrivent dans la liste en une fois.
-import { ArrowRight, CalendarDays, CalendarPlus, Check, ChevronLeft, ChevronRight, Maximize2, Minimize2, Pause, Play, RotateCcw, Timer, CookingPot, Droplet, Dumbbell, Flame, Moon, MoreHorizontal, Plus, RefreshCw, ShoppingBasket, SlidersHorizontal, Sun, TriangleAlert, Snowflake, Sparkles, Undo2, Users, Wheat, X } from 'lucide-react'
+import { ArrowRight, ArrowUpDown, BookOpen, Search, Trash2, CalendarDays, CalendarPlus, Check, ChevronLeft, ChevronRight, Maximize2, Minimize2, Pause, Play, RotateCcw, Timer, CookingPot, Droplet, Dumbbell, Flame, Moon, MoreHorizontal, Plus, RefreshCw, ShoppingBasket, SlidersHorizontal, Sun, TriangleAlert, Snowflake, Sparkles, Undo2, Users, Wheat, X } from 'lucide-react'
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { choc, select, success, tap } from '../lib/haptic'
@@ -260,42 +260,18 @@ export function MenusSemaine({ ouvrirRecette, onCourses }: { ouvrirRecette: (r: 
     setChange(null)
   }
   const actions = async (m: Menu) => {
-    const r = recetteDe(m)
     tap()
-    const liste: { label: string; go: () => void; destructive?: boolean }[] = [
-      ...(r ? [{ label: 'Voir la recette', go: () => ouvrirRecette(r) }] : []),
-      ...(r ? [{ label: 'Une autre idée de Nidoo', go: () => changerPlat(m) }] : []),
-      { label: 'Choisir un autre plat', go: () => { semaine.retirer([m.id]); setChoixPour({ jour: m.jour, repas: m.repas }) } },
-      // du dîner au déjeuner (ou l'inverse), le même jour
-      { label: m.repas === 'soir' ? 'Mettre au déjeuner' : 'Mettre au dîner', go: () => {
-        const autre: Repas = m.repas === 'soir' ? 'midi' : 'soir'
-        semaine.changer(m.id, { repas: autre, ordre: ordreSuivant(m.jour, autre, m.id) })
-        success()
-      } },
-      // un plat du batch : c'est cuisiné (ou pas encore) ; coché, il vaut pour tous les soirs où on le sert
-      ...(r && m.batch ? [{ label: m.pret ? 'Pas encore préparé' : 'C’est préparé', go: () => marquerPret(menus.filter((x) => x.batch && x.recette === m.recette).map((x) => x.id), !m.pret) }] : []),
-      ...(r ? [{ label: m.batch ? 'Ne plus le préparer en batch' : 'Le préparer en batch cooking', go: () => (semaine.changer(m.id, { batch: !m.batch, pret: false }), success()) }] : []),
-      { label: `Pour ${m.portions ?? personnes} personne${(m.portions ?? personnes) > 1 ? 's' : ''} · changer`, go: async () => {
-        const choix = [1, 2, 3, 4, 5, 6, 8, 10]
-        const i = await choisir({ title: 'Pour combien de personnes ?', actions: choix.map((n) => ({ label: `${n} personne${n > 1 ? 's' : ''}${n === personnes ? ' · toute la maison' : ''}` })) })
-        if (i >= 0) semaine.changer(m.id, { portions: choix[i] === personnes ? null : choix[i] })
-      } },
-      { label: 'Retirer du menu', destructive: true, go: () => (semaine.retirer([m.id]), tap()) },
-    ]
-    const i = await choisir({ title: r?.nom ?? m.titre ?? 'Repas', message: `${jourEnClair(m.jour).charAt(0).toUpperCase()}${jourEnClair(m.jour).slice(1)}, ${m.repas === 'midi' ? 'le midi' : 'le soir'}`, actions: liste.map(({ label, destructive }) => ({ label, destructive })) })
-    if (i >= 0) liste[i].go()
+    setOptionsDe(m.id)
   }
+  // « Ajouter un repas » (maquette d'Elisa, 14 déc.) : une feuille où l'on écrit tout de suite (restes, resto…), où l'on
+  // choisit une recette, ou où l'on prend l'idée de Nidoo, dite d'avance
+  const [ajout, setAjout] = useState<{ jour: string; repas: Repas; idee: Recette | null } | null>(null)
   const ajouter = async (jour: string, repas: Repas) => {
     tap()
-    const quand = `${jourEnClair(jour).charAt(0).toUpperCase()}${jourEnClair(jour).slice(1)}, ${repas === 'midi' ? 'le midi' : 'le soir'}`
-    const i = await choisir({ title: 'Ajouter un repas', message: quand, actions: [{ label: 'Choisir une recette' }, { label: 'Une idée de Nidoo' }, { label: 'Écrire (restes, resto…)' }] })
-    if (i === 0) setChoixPour({ jour, repas })
-    else if (i === 1) {
-      const n = autrePlat(jours, menus, { id: '', family_id: fid, jour, repas, recette: null, titre: 'x', ordre: 0, portions: null, batch: false, added_by: null }, profils, prefs)
-      if (n) poser(n, jour, repas)
-      else choc()
-    } else if (i === 2) setEcrire({ jour, repas })
+    setAjout({ jour, repas, idee: autrePlat(jours, menus, { id: '', family_id: fid, jour, repas, recette: null, titre: 'x', ordre: 0, portions: null, batch: false, added_by: null }, profils, prefs) })
   }
+  // les options d'un plat (les trois points) : une feuille rangée, plus une longue liste
+  const [optionsDe, setOptionsDe] = useState<string | null>(null)
 
   useEffect(() => {
     if (!cuisine.charge || prefs.fait) return
@@ -688,6 +664,62 @@ export function MenusSemaine({ ouvrirRecette, onCourses }: { ouvrirRecette: (r: 
           onPortions={(ids, n) => (ids.forEach((id) => semaine.changer(id, { portions: n })), select())}
           onCourses={onCourses ? (a) => (setFeuille(null), onCourses(a)) : undefined} />,
       )}
+      {ajout && surEcran(
+        <AjouterRepasSheet
+          titre={`Ajouter au ${ajout.repas === 'midi' ? 'déjeuner' : 'dîner'}`}
+          quand={jourEnClair(ajout.jour)}
+          idee={ajout.idee}
+          onClose={() => setAjout(null)}
+          onEcrire={(t) => (poser(null, ajout.jour, ajout.repas, t), setAjout(null))}
+          onRecettes={() => (setChoixPour({ jour: ajout.jour, repas: ajout.repas }), setAjout(null))}
+          onIdee={() => (ajout.idee ? poser(ajout.idee, ajout.jour, ajout.repas) : choc(), setAjout(null))}
+        />,
+      )}
+      {(() => {
+        const m = optionsDe ? menus.find((x) => x.id === optionsDe) : undefined
+        if (!m) return null
+        const r = recetteDe(m)
+        const n = m.portions ?? personnes
+        const fermer = () => setOptionsDe(null)
+        const ligne = (icone: React.ReactNode, label: string, go: () => void, rouge = false) => (
+          <button key={label} type="button" onClick={() => (fermer(), go())} className={`presse-ligne flex min-h-12 w-full items-center gap-3 px-3.5 text-left text-sous font-semibold ${rouge ? 'text-[#C0392B]' : 'text-encre'}`}>
+            <span className={`shrink-0 ${rouge ? '' : 'text-teinte-fonce'}`} aria-hidden="true">{icone}</span>
+            {label}
+          </button>
+        )
+        return surEcran(
+          <Sheet title={r?.nom ?? m.titre ?? 'Repas'} onClose={fermer}>
+            <p className="-mt-1 text-note text-brume">{jourEnClair(m.jour).charAt(0).toUpperCase()}{jourEnClair(m.jour).slice(1)}, {m.repas === 'midi' ? 'le midi' : 'le soir'}</p>
+            {/* en haut : pour combien, et le passer au déjeuner ou au dîner */}
+            <div className="mt-3 grid grid-cols-2 gap-2">
+              <div className="flex min-h-12 items-center justify-between rounded-[16px] bg-carte pl-3.5 pr-1.5 shadow-carte" role="group" aria-label={`Pour ${n} personne${n > 1 ? 's' : ''}`}>
+                <span className="text-note font-bold">Portions</span>
+                <span className="flex items-center">
+                  <button type="button" disabled={n <= 1} onClick={() => (select(), semaine.changer(m.id, { portions: n - 1 === personnes ? null : n - 1 }))} aria-label="Une personne de moins" className="presse grid h-10 w-9 place-items-center text-[18px] font-bold text-brume disabled:opacity-35">−</button>
+                  <span className="min-w-[1.25rem] text-center text-sous font-bold tabular-nums" aria-hidden="true">{n}</span>
+                  <button type="button" disabled={n >= 12} onClick={() => (select(), semaine.changer(m.id, { portions: n + 1 === personnes ? null : n + 1 }))} aria-label="Une personne de plus" className="presse grid h-10 w-9 place-items-center text-[18px] font-bold text-teinte-fonce disabled:opacity-35">+</button>
+                </span>
+              </div>
+              <button type="button" onClick={() => {
+                const autre: Repas = m.repas === 'soir' ? 'midi' : 'soir'
+                semaine.changer(m.id, { repas: autre, ordre: ordreSuivant(m.jour, autre, m.id) })
+                success()
+                fermer()
+              }} className="presse flex min-h-12 items-center justify-center gap-1.5 rounded-[16px] bg-carte px-2 text-note font-bold shadow-carte">
+                <ArrowUpDown size={15} strokeWidth={2.5} className="shrink-0 text-teinte-fonce" aria-hidden="true" /> {m.repas === 'soir' ? 'Mettre au déjeuner' : 'Mettre au dîner'}
+              </button>
+            </div>
+            <div className="mt-3 divide-y divide-trait overflow-hidden rounded-[16px] bg-carte shadow-carte">
+              {r && ligne(<BookOpen size={18} strokeWidth={2.3} />, 'Voir la recette', () => ouvrirRecette(r))}
+              {r && ligne(<Sparkles size={18} strokeWidth={2.3} />, 'Une autre idée de Nidoo', () => changerPlat(m))}
+              {ligne(<Search size={18} strokeWidth={2.3} />, 'Choisir un autre plat', () => { semaine.retirer([m.id]); setChoixPour({ jour: m.jour, repas: m.repas }) })}
+              {r && m.batch && ligne(<Check size={18} strokeWidth={2.6} />, m.pret ? 'Pas encore préparé' : 'C’est préparé', () => marquerPret(menus.filter((x) => x.batch && x.recette === m.recette).map((x) => x.id), !m.pret))}
+              {r && ligne(<CookingPot size={18} strokeWidth={2.3} />, m.batch ? 'Retirer du batch cooking' : 'Ajouter au batch cooking', () => (semaine.changer(m.id, { batch: !m.batch, pret: false }), success()))}
+              {ligne(<Trash2 size={18} strokeWidth={2.3} />, 'Retirer du menu', () => (semaine.retirer([m.id]), tap()), true)}
+            </div>
+          </Sheet>,
+        )
+      })()}
       {ecrire && surEcran(<EcrireRepasSheet quand={`${jourEnClair(ecrire.jour)}, ${ecrire.repas === 'midi' ? 'le midi' : 'le soir'}`} onClose={() => setEcrire(null)} onEcrire={(t) => (poser(null, ecrire.jour, ecrire.repas, t), setEcrire(null))} />)}
     </div>
   )
@@ -764,6 +796,35 @@ function CreneauxSheet({ creneaux, onClose, onChanger }: { creneaux: Creneaux; o
     <Sheet title="Quels repas planifier ?" onClose={onClose} footer={<Btn onClick={() => (success(), onChanger(c), onClose())}>C’est noté</Btn>}>
       <p className="-mt-1 mb-4 text-note leading-snug text-brume">Les jours n’affichent que ces repas. En semaine, le midi se passe souvent à l’école ou au travail.</p>
       <ChoixCreneaux c={c} set={setC} />
+    </Sheet>
+  )
+}
+
+/** « Ajouter au dîner » : on écrit tout de suite (ou on touche une idée toute faite), on choisit une recette, ou on
+ *  prend l'idée de Nidoo, déjà nommée. */
+function AjouterRepasSheet({ titre, quand, idee, onClose, onEcrire, onRecettes, onIdee }: { titre: string; quand: string; idee: Recette | null; onClose: () => void; onEcrire: (t: string) => void; onRecettes: () => void; onIdee: () => void }) {
+  const [t, setT] = useState('')
+  const IDEES = ['Restes', 'Resto', 'Pizza', 'Chez mamie', 'Sandwichs', 'Soupe et fromage']
+  return (
+    <Sheet title={titre} onClose={onClose}>
+      <p className="-mt-1 text-note text-brume first-letter:uppercase">{quand}</p>
+      <form className="mt-3 flex items-center gap-2 rounded-[16px] bg-carte p-1.5 shadow-[inset_0_0_0_1px_#E4DFF2] focus-within:shadow-[inset_0_0_0_1.5px_#6840CC]" onSubmit={(e) => { e.preventDefault(); if (t.trim()) onEcrire(t.trim().slice(0, 80)) }}>
+        <input value={t} onChange={(e) => setT(e.target.value)} maxLength={80} enterKeyHint="done" placeholder="Restes, resto, pique-nique…" aria-label="Écrire le repas" className="h-10 min-w-0 flex-1 bg-transparent px-2 text-[16px] outline-hidden placeholder:text-brume" />
+        <button type="submit" disabled={!t.trim()} className="presse min-h-10 shrink-0 rounded-[12px] bg-teinte px-3.5 text-note font-bold text-white disabled:opacity-40">Ajouter</button>
+      </form>
+      <div className="mt-2.5 flex flex-wrap gap-2">
+        {IDEES.map((x) => <button key={x} type="button" onClick={() => (select(), onEcrire(x))} className={pastille(false)}>{x}</button>)}
+      </div>
+      <div className="mt-4 grid grid-cols-2 gap-2.5">
+        <button type="button" onClick={() => (tap(), onRecettes())} className="presse flex min-h-[104px] flex-col items-start gap-2 rounded-[18px] bg-carte p-3.5 text-left shadow-carte">
+          <span className="grid h-9 w-9 place-items-center rounded-[12px] bg-teinte-doux text-teinte-fonce" aria-hidden="true"><BookOpen size={18} strokeWidth={2.3} /></span>
+          <span className="text-note font-bold leading-snug">Choisir une recette<span className="mt-0.5 block font-medium text-brume">Selon tes préférences</span></span>
+        </button>
+        <button type="button" disabled={!idee} onClick={() => (tap(), onIdee())} className="presse flex min-h-[104px] flex-col items-start gap-2 rounded-[18px] bg-teinte-doux p-3.5 text-left disabled:opacity-50">
+          <span className="grid h-9 w-9 place-items-center rounded-[12px] bg-teinte text-white" aria-hidden="true"><Sparkles size={18} strokeWidth={2.3} /></span>
+          <span className="min-w-0 max-w-full text-note font-bold leading-snug">Une idée de Nidoo<span className="mt-0.5 line-clamp-2 block font-semibold text-teinte-fonce">{idee ? idee.nom : 'Plus d’idée pour ce repas'}</span></span>
+        </button>
+      </div>
     </Sheet>
   )
 }
