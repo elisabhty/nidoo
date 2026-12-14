@@ -456,6 +456,9 @@ export interface Backend {
   retirerEnvieLieu(familyId: string, id: string): Promise<void>
   /** Ce que dit un lien (lire-lien, mode « envie ») : un resto, un lieu, un cadeau ; son nom, son adresse, sa photo. */
   lireEnvie(url: string): Promise<EnvieLue>
+  /** Le prix d'un cadeau, cherché sur internet (fonction chercher-prix : une recherche Google par Gemini) ; rien de
+   *  fiable trouvé : null. Lève « limite », « cle », « recherche » ou « reseau ». */
+  chercherPrix(nom: string): Promise<{ prix: string; marchand: string } | null>
   /** Un billet, un concert, une réservation : l'événement à mettre dans l'agenda (fonction lire-evenement). */
   lireEvenement(url: string): Promise<EvenementLu>
   /** Une photo, une capture, un PDF ou un texte (fonction lire-document) : l'événement qu'il annonce. Erreurs :

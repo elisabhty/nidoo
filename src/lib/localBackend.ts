@@ -1214,6 +1214,12 @@ export function createLocalBackend(): Backend {
     },
     // Ce que dit un lien, en démo : un resto, un lieu ou un cadeau d'exemple selon ses mots (le vrai travail est fait
     // par lire-lien, mode « envie »)
+    // en démo : un prix d'exemple (le vrai travail est fait par la fonction chercher-prix) ; « introuvable » dans le
+    // nom : rien de trouvé
+    async chercherPrix(nom) {
+      await new Promise((ok) => setTimeout(ok, 1100))
+      return /introuvable/i.test(nom) ? null : { prix: '34,00 €', marchand: 'un site d’exemple' }
+    },
     async lireEnvie(url) {
       await new Promise((ok) => setTimeout(ok, 900))
       let u: URL

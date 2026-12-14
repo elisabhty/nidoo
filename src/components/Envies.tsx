@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
-import { CakeSlice, Check, ChevronDown, ChevronRight, ExternalLink, Gift, Heart, ImagePlus, Link, LockKeyhole, Pencil, Plus, Sparkles, Tag, TreePine, X } from 'lucide-react'
+import { CakeSlice, Check, ChevronDown, ChevronRight, ExternalLink, Gift, Heart, ImagePlus, Link, LockKeyhole, Pencil, Plus, Search, Sparkles, Tag, TreePine, X } from 'lucide-react'
 import { AuDessus, Avatar, Btn, confirmer, Sheet } from './ui'
 import { useHome } from '../lib/store'
 import { OCCASIONS, labelOccasion, delaiEnvie, lienEnvie, cleLienEnvie, titreDepuisLienEnvie, formaterPrixEnvie, occasionPersonnalisee, prochainNoel, type Envie, type Envies, type NouvelleEnvie } from '../lib/envies'
@@ -310,6 +310,34 @@ function EnvieSheet({ initial, brouillon, ownerId, occasion, autresOccasions, wi
   const [echec, setEchec] = useState(false)
   const [remplis, setRemplis] = useState<string[]>(() => brouillon?.link && lienEnvie(brouillon.link) ? [brouillon.title && 'le nom', brouillon.price && 'le prix', brouillon.photo && 'la photo'].filter((x): x is string => !!x) : [])
   const ajouterRemplis = (x: string[]) => { if (x.length) setRemplis((r) => [...new Set([...r, ...x])]) }
+  // Le prix, cherché sur internet (Elisa, 14 déc. : « on peut chercher sur internet le prix ? ») : un bouton dans le
+  // champ, quand il est vide et qu'on connaît le nom du cadeau. Le prix trouvé se pose dans le champ (on peut le
+  // corriger), avec le site où il a été vu ; rien de trouvé : on le dit, sans rien inventer.
+  const [recherchePrix, setRecherchePrix] = useState(false)
+  const [prixDit, setPrixDit] = useState<{ texte: string; ok: boolean } | null>(null)
+  const chercherLePrix = async () => {
+    const nom = title.trim()
+    if (recherchePrix || nom.length < 3) return
+    tap()
+    setRecherchePrix(true)
+    setPrixDit(null)
+    try {
+      const r = await api.chercherPrix(nom)
+      if (r) {
+        // (un prix tapé pendant la recherche reste celui de la personne)
+        setPrice((deja) => deja.trim() ? deja : formaterPrixEnvie(r.prix) ?? r.prix)
+        setPrixTouche(false)
+        ajouterRemplis(['le prix'])
+        success()
+        setPrixDit({ texte: r.marchand ? `Vu chez ${r.marchand} : vérifie-le.` : 'Trouvé sur internet : vérifie-le.', ok: true })
+      } else setPrixDit({ texte: 'Pas de prix fiable trouvé pour ce nom.', ok: false })
+    } catch (e) {
+      const raison = e instanceof Error ? e.message : ''
+      setPrixDit({ texte: raison === 'limite' ? 'Trop de recherches pour l’instant. Réessaie dans un moment.' : 'La recherche n’a pas abouti. Réessaie plus tard.', ok: false })
+    } finally {
+      setRecherchePrix(false)
+    }
+  }
   // ce que l'aperçu a mis : la lecture complète (plus lente) peut le remplacer par mieux
   const carteLien = useRef<HTMLDivElement>(null)
   const [photoBroken, setPhotoBroken] = useState(false)
@@ -530,12 +558,21 @@ function EnvieSheet({ initial, brouillon, ownerId, occasion, autresOccasions, wi
       <DetailsEnvie disabled={busy}>
         <label className="flex items-center gap-2.5 text-brume focus-within:text-teinte">
           <Tag size={18} className="shrink-0" aria-hidden="true" />
-          <input ref={prixInput} aria-label="Prix indicatif" inputMode="decimal" value={price} onChange={(e) => { setPrice(e.target.value); setPrixTouche(false) }}
-            onBlur={() => { setPrixTouche(true); const val = formaterPrixEnvie(price); if (val !== null) setPrice(val) }} maxLength={40} placeholder="Prix indicatif"
+          <input ref={prixInput} aria-label="Prix indicatif" inputMode="decimal" value={price} onChange={(e) => { setPrice(e.target.value); setPrixTouche(false); setPrixDit(null) }}
+            onBlur={() => { setPrixTouche(true); const val = formaterPrixEnvie(price); if (val !== null) setPrice(val) }} maxLength={40} placeholder={!price.trim() && title.trim().length >= 3 ? 'Prix' : 'Prix indicatif'}
             aria-invalid={prixInvalide} aria-describedby={prixInvalide ? formId + '-prix' : undefined}
             className={`min-h-12 min-w-0 flex-1 bg-transparent text-corps text-encre tabular-nums outline-hidden placeholder:text-pale ${remplis.includes('le prix') ? 'champ-rempli' : ''}`} />
+          {/* le prix manque et on connaît le nom : on peut le chercher sur internet */}
+          {!price.trim() && title.trim().length >= 3 && (
+            <button type="button" disabled={recherchePrix} onClick={(e) => (e.preventDefault(), void chercherLePrix())} aria-label="Chercher le prix sur internet" className="presse flex min-h-9 shrink-0 items-center gap-1.5 rounded-full bg-teinte-doux pl-2.5 pr-3 text-note font-bold text-teinte-fonce disabled:opacity-70">
+              {recherchePrix
+                ? <><span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-teinte/30 border-t-teinte motion-reduce:animate-none" aria-hidden="true" />Recherche…</>
+                : <><Search size={14} strokeWidth={2.8} aria-hidden="true" />Chercher</>}
+            </button>
+          )}
           {!price.includes('€') && <span className="text-corps font-semibold" aria-hidden="true">€</span>}
         </label>
+        {prixDit && <p role="status" className={`pb-2 pl-7 text-note ${prixDit.ok ? 'text-[#1E7A4C]' : 'text-brume'}`}>{prixDit.texte}</p>}
         {prixInvalide && <p role="alert" id={formId + '-prix'} className="pb-2 pl-7 text-note text-[#A53F65]">Indique un prix comme 35,90 € ou laisse ce champ vide.</p>}
         <BasculeEnvie active={favorite} onChange={setFavorite} coeur>
           <span className={favorite ? 'text-[#A53F65]' : 'text-brume'}><CoeurEnvie size={18} active={favorite} /></span> Coup de cœur
