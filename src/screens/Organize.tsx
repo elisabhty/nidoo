@@ -12,6 +12,7 @@ import { evenementsAVenir, jourCourt, progressionParEvenement, textePreparatifs,
 import { accesDe, accesDit, peutModifierTache, peutReglerAcces, type Acces, type AccesTache } from '../lib/accesTaches'
 import { ChoixAcces } from '../components/choixAcces'
 import { RecetteSheet, RecettesPage } from '../components/recettes'
+import { MenusSemaine } from '../components/menus'
 import { MemberStack } from '../components/folder'
 import { IconeArticle } from '../components/iconeArticle'
 import { ImporterLienSheet } from '../components/importerLien'
@@ -37,7 +38,8 @@ import { decalerMois, grilleDuMois, isoDe, isoJour, moisDe } from '../lib/moisGr
 import { ferie, feriesDuMois } from '../lib/joursSpeciaux'
 import { dayLabel, errorText, finDe, nextOccurrence, occursOn, repeteDe, rythme, timeLabel, todayKey } from '../lib/util'
 
-type Seg = 'agenda' | 'course' | 'tache'
+// « Repas » (Elisa, 14 déc. : « on n'a pas l'onglet à côté de Courses ») : les repas de la semaine, un jour à la fois
+type Seg = 'agenda' | 'course' | 'tache' | 'repas'
 type Vue = 'liste' | 'semaine' | 'mois' | 'cours'
 type Ouvert = { e: FamEvent; at: Date }
 
@@ -697,7 +699,7 @@ function RappelRepas({ onOuvrir }: { onOuvrir: () => void }) {
   )
 }
 
-function Liste({ kind, actif, raccourci, onEvenement, onModifierEvenement }: { kind: ListKind; actif: boolean; raccourci?: DemandeOrganiser; onEvenement: (e: FamEvent) => void; onModifierEvenement: (e: FamEvent) => void }) {
+function Liste({ kind, actif, repas = false, onVoirCourses, onVoirRepas, raccourci, onEvenement, onModifierEvenement }: { kind: ListKind; actif: boolean; /** l'onglet « Repas » : ce volet (celui des Courses) montre les repas de la semaine à la place de la liste */ repas?: boolean; /** les courses de la semaine sont parties dans la liste : on va la voir */ onVoirCourses?: () => void; /** le rappel des repas, en haut des Courses : on ouvre l'onglet « Repas » */ onVoirRepas?: () => void; raccourci?: DemandeOrganiser; onEvenement: (e: FamEvent) => void; onModifierEvenement: (e: FamEvent) => void }) {
   const { state, api, reload, toast, ecrire } = useHome()
   const { me, members, family } = state
   const [timers] = useState(creerTimersListe)
@@ -1575,7 +1577,25 @@ function Liste({ kind, actif, raccourci, onEvenement, onModifierEvenement }: { k
   const premiereSaisie = items.length === 0 && !title.trim() && !dicte && !suggestionsOuvertes
   return (
     <>
-      {!tache && <RappelRepas onOuvrir={() => (setRecettesSemaine(true), setToutesRecettes(true))} />}
+      {/* l'onglet « Repas » : les repas de la semaine, ici même ; la fiche d'un plat et la liste de courses sont celles
+          de ce volet (les ingrédients de la semaine y partent, et on va les voir arriver) */}
+      {repas && (
+        <div className="px-5">
+          <MenusSemaine
+            ouvrirRecette={(r) => setRecette(r)}
+            onCourses={(articles) => {
+              success()
+              onVoirCourses?.()
+              articles.slice(0, 80).forEach((a, n) => timers.planifier(() => ajouter(ecrireArticle(a), { exact: true, discret: true }), 360 + n * 90, true))
+            }}
+          />
+          {/* un peu d'air au-dessus de la barre des onglets */}
+          <div aria-hidden="true" className="h-8" />
+        </div>
+      )}
+      <div className={repas ? 'hidden' : 'contents'}>
+      {/* le rappel ouvre l'onglet « Repas » (plus la page des recettes) */}
+      {!tache && <RappelRepas onOuvrir={() => onVoirRepas?.()} />}
       {!tache && items.length > 0 && <div className="mb-3 px-4"><BarreLien texte="Colle une recette, une vidéo…" action="Ingrédients" onClick={() => setLienImport({})} /></div>}
       <CarteOrganiser entete={items.length === 0 ? {
         scene: kind,
@@ -2018,6 +2038,7 @@ function Liste({ kind, actif, raccourci, onEvenement, onModifierEvenement }: { k
       {tache && <ListSuite reste={suite.reste} plus={suite.plus} mot={(n) => `${n} restante${n > 1 ? 's' : ''}`} />}
       {/* un peu d'air sous le dernier article : la barre des onglets n'en cache aucun (Elisa, 30 nov.) */}
       <div aria-hidden="true" className="h-8" />
+      </div>
       <AuDessus>
         {actif && tacheEnEdition && (
           <Sheet title="Modifier la tâche" onClose={() => { if (!editionVerrou.current) setTacheEnEdition(null) }}
@@ -2234,7 +2255,9 @@ export default function Organize() {
   const [listesVisitees, setListesVisitees] = useState<ListKind[]>([])
   const choisirSegment = (suivant: Seg) => {
     setSeg(suivant)
-    if (suivant === 'course' || suivant === 'tache') setListesVisitees((v) => v.includes(suivant) ? v : [...v, suivant])
+    // les Repas vivent dans le volet des Courses (ses recettes, sa liste où partent les ingrédients)
+    const liste: ListKind | null = suivant === 'repas' ? 'course' : suivant === 'course' || suivant === 'tache' ? suivant : null
+    if (liste) setListesVisitees((v) => v.includes(liste) ? v : [...v, liste])
   }
   const [vue, setVue] = useState<Vue>('liste')
   const [filtreAnniv, setFiltreAnniv] = useState(false)
@@ -2303,7 +2326,7 @@ export default function Organize() {
   // La carte de départ donne déjà accès à l'ajout. Le raccourci reste utile pour les listes longues.
   const raccourciAjout = seg === 'agenda'
     ? (vue === 'cours' ? raccourciCours : !agendaVide)
-    : state.items.some((i) => i.kind === seg)
+    : seg !== 'repas' && state.items.some((i) => i.kind === seg)
   // le rang de chaque jour dans la liste : les cartes arrivent l'une après l'autre quand on change de vue ou de filtre
   const rangDuJour = new Map<number, number>()
   for (const x of coming) if (!rangDuJour.has(jourDe(x.at))) rangDuJour.set(jourDe(x.at), rangDuJour.size)
@@ -2323,7 +2346,7 @@ export default function Organize() {
         }}><Plus size={21} strokeWidth={2.4} /></Rond>
       }>
         <div className="mx-4 mb-4">
-          <Segments value={seg} onChange={choisirSegment} options={[{ key: 'agenda', label: 'Agenda' }, { key: 'tache', label: 'À faire' }, { key: 'course', label: 'Courses' }]} />
+          <Segments value={seg} onChange={choisirSegment} options={[{ key: 'agenda', label: 'Agenda' }, { key: 'tache', label: 'À faire' }, { key: 'course', label: 'Courses' }, { key: 'repas', label: 'Repas' }]} />
         </div>
 
         {seg === 'agenda' && (
@@ -2525,8 +2548,8 @@ export default function Organize() {
           </>
         ) : null}
         {listesVisitees.map((kind) => (
-          <div key={kind} hidden={seg !== kind || undefined}>
-            <Liste kind={kind} actif={seg === kind} raccourci={kind === 'tache' ? raccourciTaches : raccourciCourses} onEvenement={(e) => setOpen({ e, at: nextOccurrence(e) })} onModifierEvenement={e => setIdEvenementEnEdition(e.id)} />
+          <div key={kind} hidden={!(seg === kind || (kind === 'course' && seg === 'repas')) || undefined}>
+            <Liste kind={kind} actif={seg === kind || (kind === 'course' && seg === 'repas')} repas={kind === 'course' && seg === 'repas'} onVoirCourses={() => setSeg('course')} onVoirRepas={() => choisirSegment('repas')} raccourci={kind === 'tache' ? raccourciTaches : raccourciCourses} onEvenement={(e) => setOpen({ e, at: nextOccurrence(e) })} onModifierEvenement={e => setIdEvenementEnEdition(e.id)} />
           </div>
         ))}
       </Screen>
