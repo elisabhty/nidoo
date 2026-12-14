@@ -66,6 +66,9 @@ export const ChampLieu = memo(function ChampLieu({ value, onChange, placeholder,
 
   // Le clavier peut arriver avant ou après les résultats. Ne déplacer la fiche que si le bas est masqué.
   const defileALaMain = useRef(false)
+  // pendant qu'on tape, la coche « localisée sur la carte » ne s'allume et ne s'éteint plus à chaque lettre (Elisa,
+  // 14 déc. : « ça clignote ») : l'épingle reste, et la coche revient une fois l'adresse choisie ou le champ quitté
+  const [edite, setEdite] = useState(false)
   useEffect(() => {
     const ligne = cadre.current
     const zone = ligne?.closest('.nidoo-sheet-scroll')
@@ -139,6 +142,7 @@ export const ChampLieu = memo(function ChampLieu({ value, onChange, placeholder,
     if (!dansEnvie || !suggestion || !onChoisi) onChange(texte)
     if (suggestion) onChoisi?.(suggestion)
     setChoisi(true)
+    setEdite(false)
     setSuggestions([])
     // le champ s'éclaire (sans être recréé : sur iPhone, le recréer pendant la saisie perdait le toucher)
     if (!dansEnvie) cadre.current?.animate?.([{ boxShadow: '0 0 0 3px rgba(112, 80, 213, 0.4)', transform: 'scale(1.015)' }, { boxShadow: '0 0 0 3px rgba(112, 80, 213, 0)', transform: 'none' }], { duration: 900, easing: 'ease-out' })
@@ -187,7 +191,7 @@ export const ChampLieu = memo(function ChampLieu({ value, onChange, placeholder,
         {/* une de nos adresses écrite : sa pastille, comme sur la Carte (Elisa, 1er déc.) */}
         {dansEnvie ? (
           <span className="relative grid size-[18px] shrink-0 place-items-center" role="status">
-            {surCarte && value.trim() ? (
+            {surCarte && value.trim() && !edite ? (
               <span className="coche-saut adresse-localisee absolute grid h-[22px] w-[30px] place-items-center rounded-full bg-vert-doux text-vert-fonce">
                 <Check size={16} strokeWidth={3.2} aria-hidden="true" />
                 <span className="sr-only">Adresse localisée sur la carte</span>
@@ -203,6 +207,7 @@ export const ChampLieu = memo(function ChampLieu({ value, onChange, placeholder,
           value={value}
           onChange={(e) => {
             setChoisi(false)
+            setEdite(true)
             if (dansEnvie && e.target.value !== value) setCherche(e.target.value.trim().length >= 3)
             setAjoutCp(null)
             tape.current = true
@@ -216,7 +221,7 @@ export const ChampLieu = memo(function ChampLieu({ value, onChange, placeholder,
             }, 320)
           }}
           // la liste reste un instant après avoir quitté le champ : le toucher en cours peut encore la prendre
-          onBlur={() => window.setTimeout(() => document.activeElement !== champ.current && setFocus(false), 250)}
+          onBlur={() => window.setTimeout(() => { if (document.activeElement !== champ.current) { setFocus(false); setEdite(false) } }, 250)}
           enterKeyHint="done"
           autoComplete={dansEnvie ? 'off' : 'street-address'}
           onKeyDown={(e) => {
