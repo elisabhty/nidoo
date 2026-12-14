@@ -32,7 +32,8 @@ export type PrefsCuisine = {
   styles: Style[]
   batch: boolean
 }
-export const PREFS_DEFAUT: PrefsCuisine = { fait: false, adultes: 2, enfants: 0, petits: 0, regimes: [], allergies: [], eviter: [], appareils: ['four', 'mixeur'], styles: ['equilibre'], batch: false }
+// tous les appareils cochés d'avance (Elisa, 14 déc.) : on décoche ce qu'on n'a pas
+export const PREFS_DEFAUT: PrefsCuisine = { fait: false, adultes: 2, enfants: 0, petits: 0, regimes: [], allergies: [], eviter: [], appareils: ['four', 'mixeur', 'friteuse'], styles: ['equilibre'], batch: false }
 
 /** Les régimes qu'on peut demander pour toute la maison (les autres étiquettes restent des filtres de recettes). */
 export const REGIMES_MAISON: { key: Regime; label: string }[] = [
@@ -173,7 +174,7 @@ export function avertissement(c: Conflits): { grave: boolean; texte: string } | 
   return null
 }
 /** A-t-on demandé quelque chose qui écarte des recettes ? */
-export const aDesContraintes = (p: PrefsCuisine) => p.regimes.length + p.allergies.length + p.eviter.length > 0 || p.appareils.length < 2
+export const aDesContraintes = (p: PrefsCuisine) => p.regimes.length + p.allergies.length + p.eviter.length > 0 || !p.appareils.includes('four') || !p.appareils.includes('mixeur')
 
 /** Tous ceux qui mangent. */
 export const personnesDe = (p: PrefsCuisine) => p.adultes + p.enfants + p.petits
