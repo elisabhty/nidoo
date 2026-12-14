@@ -92,10 +92,10 @@ function Pas({ valeur, moins, plus, label, unite }: { valeur: string; moins: () 
   )
 }
 
-export function ImporterRecetteSheet({ depart, onClose, onGardee }: { depart?: RecetteAjoutee; onClose: () => void; onGardee: (r: Recette) => void }) {
+export function ImporterRecetteSheet({ depart, lien: lienDepart, onClose, onGardee }: { depart?: RecetteAjoutee; /** un lien déjà collé ailleurs (le champ de recherche des recettes) : on le lit tout de suite */ lien?: string; onClose: () => void; onGardee: (r: Recette) => void }) {
   const { api, state } = useHome()
   const ajoutees = useRecettesAjoutees(api, state.family.id)
-  const [texte, setTexte] = useState('')
+  const [texte, setTexte] = useState(lienDepart ?? '')
   const [colle, setColle] = useState('')
   const [avecTexte, setAvecTexte] = useState(false)
   const [etape, setEtape] = useState<Etape>(depart ? { k: 'revue' } : { k: 'saisie' })
@@ -119,6 +119,13 @@ export function ImporterRecetteSheet({ depart, onClose, onGardee }: { depart?: R
   }, [])
   const lien = lienDans(texte)
   const peutLire = !!lien || colle.trim().length >= 20
+  // arrivée avec un lien : la lecture part d'elle-même
+  const parti = useRef(false)
+  useEffect(() => {
+    if (!lienDepart || parti.current) return
+    parti.current = true
+    void lire(lienDepart)
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   const lire = async (brut?: string) => {
     const u = lienDans(brut ?? texte)

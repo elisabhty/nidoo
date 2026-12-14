@@ -1,4 +1,4 @@
-import { Baby, BellRing, Bookmark, CalendarPlus, House, TriangleAlert, ExternalLink, FileDown, Pencil, Check, CheckCheck, ChefHat, ChevronDown, ChevronLeft, ChevronRight, CircleAlert, Clock, CookingPot, Croissant, Flame, Hourglass, Snowflake, ListChecks, ListOrdered, Minus, Pause, Play, Plus, Search, SlidersHorizontal, Sparkles, Split, Timer, UserPlus, Users, Volume2, VolumeX, X } from 'lucide-react'
+import { Baby, BellRing, Bookmark, CalendarPlus, House, TriangleAlert, ExternalLink, FileDown, Pencil, Check, CheckCheck, ChefHat, ChevronDown, ChevronLeft, ChevronRight, CircleAlert, Clock, CookingPot, Croissant, Flame, Hourglass, Snowflake, ListChecks, ListOrdered, Minus, Pause, Play, Plus, Search, SlidersHorizontal, Sparkles, Split, Timer, UserPlus, Users, Volume2, VolumeX, X, Link2 } from 'lucide-react'
 import { Fragment, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { choc, select, success, tap } from '../lib/haptic'
 import { lookOf } from '../lib/look'
@@ -6,7 +6,7 @@ import { memeArticle, moinsUn, plusUn, qteLisible } from '../lib/courses'
 import { CATEGORIES, chercherRecettes, estAjoutee, photoDe, trouverRecette, qteAcote, OCCASIONS, LES_RECETTES, PAYS, preparons, recettesDuMonde, recettesRapides, REGIONS, lignesDe, occasionsAVenir, portionsFamille, recettesDe, recettesDuMoment, service, type Categorie, type Ligne, type Occasion, type Recette } from '../lib/recettes'
 import { useSauvegardees } from '../lib/recettesSauvegardees'
 import { ajouteeDe, useRecettesAjoutees } from '../lib/recettesAjoutees'
-import { nomDuSite } from '../lib/lienImport'
+import { lienDans, nomDuSite } from '../lib/lienImport'
 import { cle } from '../lib/courses'
 import { ImporterRecetteSheet } from './importerRecette'
 import { COLLECTIONS, recettesDeCollection, titreCollection, type CleCollection } from '../lib/collections'
@@ -2691,6 +2691,29 @@ export function RecettesPage({ onClose, onChoisir, occasion: occasionDepart, ret
   const services = cat === 'occasion' && !q.trim() ? [...new Set(menuVu.map(service))].map((titre) => ({ titre, recettes: menuVu.filter((r) => service(r) === titre) })) : null
   const mondeVu = filtre ? monde.map((g) => ({ ...g, recettes: g.recettes.filter(ok) })).filter((g) => g.recettes.length) : monde
   const nVu = cat === 'monde' && !q.trim() ? mondeVu.reduce((n, g) => n + g.recettes.length, 0) : cat === 'occasion' && !q.trim() ? menuVu.length : liste.length
+  // Le champ de recherche dit aussi qu'on peut y coller un lien (Elisa, 14 déc. : « mettre en avant qu'on peut mettre
+  // aussi le lien d'un TikTok, Instagram, etc. qui analyse la recette ») : son invite alterne entre la recherche et le
+  // lien, sans rien ajouter à la page ; un lien collé là ouvre l'analyse, qui démarre toute seule.
+  const [invite, setInvite] = useState(0)
+  const champVide = !q
+  useEffect(() => {
+    if (!champVide) return
+    const premier = window.setTimeout(() => setInvite(1), 2200)
+    const t = window.setInterval(() => setInvite((n) => (n + 1) % 2), 4200)
+    return () => {
+      window.clearTimeout(premier)
+      window.clearInterval(t)
+    }
+  }, [champVide])
+  const [lienColle, setLienColle] = useState<string | null>(null)
+  const analyser = (lien: string) => {
+    tap()
+    setQ('')
+    recherche.current?.blur()
+    setLienColle(lien)
+    setAjout(true)
+  }
+  const lienCherche = lienDans(q)
   // « adaptées à la maison », allumé ou éteint : ce que ça fait s'écrit un instant dans le champ de recherche
   const [ditMaison, setDitMaison] = useState<string | null>(null)
   const finDit = useRef(0)
@@ -2716,8 +2739,9 @@ export function RecettesPage({ onClose, onChoisir, occasion: occasionDepart, ret
       back={retour}
       onClose={onClose}
       trailing={page === 'recettes' ? (
-        <button type="button" onClick={() => (tap(), setAjout(true))} aria-label="Ajouter une recette : un lien TikTok, Instagram ou d’un site" className="presse flex h-10 w-10 items-center justify-center rounded-full bg-teinte-doux text-teinte-fonce">
-          <Plus size={21} strokeWidth={2.7} aria-hidden="true" />
+        <button type="button" onClick={() => (tap(), setLienColle(null), setAjout(true))} aria-label="Importer une recette depuis un lien TikTok, Instagram ou d’un site" className="presse flex h-10 min-w-10 items-center justify-center gap-1.5 rounded-full bg-teinte-doux px-3 text-note font-bold text-teinte-fonce">
+          {/* sur un tout petit écran, l'icône seule : le titre de la page passe au centre de la barre quand on défile */}
+          <Sparkles size={16} strokeWidth={2.5} aria-hidden="true" /><span className="max-[359px]:hidden">Importer</span>
         </button>
       ) : undefined}
     >
@@ -2735,8 +2759,36 @@ export function RecettesPage({ onClose, onChoisir, occasion: occasionDepart, ret
           remplace la barre « Colle une recette… » et la carte « Ajoutez vos recettes », qui disaient la même chose). */}
       <div className="flex items-center gap-2">
         <div className="flex h-11 min-w-0 flex-1 items-center gap-2 rounded-[14px] bg-carte pl-3.5 pr-1 shadow-carte">
-          <Search size={17} className="shrink-0 text-brume" aria-hidden="true" />
-          <input ref={recherche} type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={ditMaison ?? 'Une recette, un ingrédient…'} aria-label="Rechercher une recette" enterKeyHint="search" autoCorrect="off" spellCheck={false} className={`h-full min-w-0 flex-1 text-ellipsis bg-transparent text-[16px] outline-hidden ${ditMaison ? 'placeholder:font-semibold placeholder:text-teinte-fonce' : 'placeholder:text-brume'}`} />
+          {/* la loupe devient un maillon quand l'invite parle du lien */}
+          {!q && !ditMaison && invite === 1
+            ? <Link2 key="lien" size={17} strokeWidth={2.4} className="anim-fondu shrink-0 text-teinte" aria-hidden="true" />
+            : <Search key="loupe" size={17} className="anim-fondu shrink-0 text-brume" aria-hidden="true" />}
+          <span className="relative block h-full min-w-0 flex-1">
+            <input
+              ref={recherche}
+              type="search"
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              onPaste={(e) => {
+                // un lien collé ici : c'est une recette à lire, pas une recherche
+                const lien = lienDans(e.clipboardData.getData('text'))
+                if (!lien) return
+                e.preventDefault()
+                analyser(lien)
+              }}
+              aria-label="Rechercher une recette, ou coller le lien d’une recette TikTok, Instagram ou d’un site"
+              enterKeyHint="search"
+              autoCorrect="off"
+              spellCheck={false}
+              className="h-full w-full min-w-0 bg-transparent text-[16px] outline-hidden"
+            />
+            {/* l'invite, à la place de celle du champ (pour qu'elle puisse alterner en fondu) */}
+            {!q && (
+              <span key={ditMaison ?? invite} aria-hidden="true" className={`anim-fondu pointer-events-none absolute inset-0 flex items-center gap-1.5 text-[16px] ${ditMaison ? 'font-semibold text-teinte-fonce' : 'text-brume'}`}>
+                <span className={`min-w-0 truncate ${!ditMaison && invite === 1 ? 'text-teinte-fonce' : ''}`}>{ditMaison ?? (invite === 1 ? 'Un lien TikTok, Insta…' : 'Une recette, un ingrédient…')}</span>
+              </span>
+            )}
+          </span>
           {q && (
             <button type="button" onPointerDown={(e) => e.preventDefault()} onClick={() => (tap(), setQ(''), recherche.current?.focus())} className="presse anim-pop h-9 shrink-0 rounded-full px-2.5 text-note font-bold text-teinte-fonce">
               Effacer
@@ -2762,6 +2814,14 @@ export function RecettesPage({ onClose, onChoisir, occasion: occasionDepart, ret
           {filtre && <span className="anim-pop absolute -right-1 -top-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-teinte px-1 text-[11px] font-bold text-white ring-2 ring-fond" aria-hidden="true">{nFiltres}</span>}
         </button>
       </div>
+      {/* un lien écrit dans la recherche (sans passer par « Coller ») : un geste pour le faire lire */}
+      {lienCherche && (
+        <button type="button" onClick={() => analyser(lienCherche)} className="presse anim-entre mt-2.5 flex min-h-12 w-full items-center gap-2.5 rounded-[14px] bg-teinte-doux py-2 pl-3 pr-2.5 text-left">
+          <Sparkles size={18} strokeWidth={2.4} className="shrink-0 text-teinte" aria-hidden="true" />
+          <span className="min-w-0 flex-1 text-sous font-bold text-teinte-fonce">Lire cette recette</span>
+          <ChevronRight size={18} className="shrink-0 text-teinte" aria-hidden="true" />
+        </button>
+      )}
       {!q.trim() && (
         <div ref={rangGenres} className="no-bar -mx-5 mt-3 flex gap-1.5 overflow-x-auto px-5 pb-1" role="group" aria-label="Genres de recettes">
           {/* les sauvegardées : un genre comme les autres, en icône (avec leur nombre) */}
@@ -2970,9 +3030,11 @@ export function RecettesPage({ onClose, onChoisir, occasion: occasionDepart, ret
       </div>
       {ajout && (
         <ImporterRecetteSheet
-          onClose={() => setAjout(false)}
+          lien={lienColle ?? undefined}
+          onClose={() => (setAjout(false), setLienColle(null))}
           onGardee={(r) => {
             setAjout(false)
+            setLienColle(null)
             setQ('')
             changerOnglet('ajoutees')
             onChoisir(r)
