@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useId, useRef, useState } from 'react'
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { CalendarPlus, Check, ChevronDown, Dices, Gift, Heart, Link, MapPin, MoreHorizontal, Navigation, Play, Plus, Sparkles, StickyNote, Ticket, Trash2, UsersRound, UtensilsCrossed, X, type LucideIcon } from 'lucide-react'
+import { CalendarPlus, Check, ChevronDown, Circle, Dices, Gift, Heart, ImagePlus, Link, MapPin, MoreHorizontal, Navigation, Play, Plus, Sparkles, StickyNote, Ticket, Trash2, UsersRound, UtensilsCrossed, X, type LucideIcon } from 'lucide-react'
 import { Art, AuDessus, Avatar, Btn, Sheet } from './ui'
 import { AjouterCadeauSheet, ListesEnvies } from './Envies'
 import { CarteEnvieVide } from './CarteEnvieVide'
@@ -13,7 +13,8 @@ import { EventSheet } from './sheets'
 import { useHome } from '../lib/store'
 import { cleLienEnvie, enviesDe, lienEnvie, memeNom, UNIVERS, VERDICTS, type EnvieLieu, type EnvieLue, type GenreLieu, type Univers, type Verdict } from '../lib/envies'
 import type { FamEvent } from '../lib/types'
-import { ago, errorText } from '../lib/util'
+import { ago, blobToDataUrl, compressImage, errorText } from '../lib/util'
+import { ouvrirChoixPhoto } from '../lib/phototheque'
 import { ouvrirLieu } from '../lib/plans'
 import { adresseEnvie, situerEnvie, type Situe } from '../lib/situerEnvie'
 import { photoDuLien } from './importerLien'
@@ -269,8 +270,9 @@ function CarteLieu({ lieu: x, index: i, setListe, recharger }: { lieu: EnvieLieu
         {x.fait_at ? (
           <button type="button" onClick={() => void remettre()} className="presse ml-auto flex min-h-11 items-center text-note font-bold text-brume">Remettre</button>
         ) : (
-          <button type="button" onClick={() => { tap(); setVerdict(true) }} className="presse cible ml-auto flex min-h-9 items-center gap-1 rounded-full bg-vert-doux px-3 text-note font-bold text-vert-fonce shadow-[inset_0_0_0_1px_rgba(35,99,69,0.22)]">
-            <Check size={15} strokeWidth={3} aria-hidden="true" /> {fait}
+          // une case à cocher, en neutre (Elisa, 14 déc. : « le testé en vert, on dirait qu'on a déjà testé le resto »)
+          <button type="button" onClick={() => { tap(); setVerdict(true) }} aria-label={x.genre === 'resto' ? 'Marquer comme testé' : 'Marquer comme fait'} className="presse cible ml-auto flex min-h-9 items-center gap-1.5 rounded-full bg-carte pl-2.5 pr-3 text-note font-bold text-encre shadow-[inset_0_0_0_1.5px_rgba(60,56,82,0.16)]">
+            <Circle size={15} strokeWidth={2.4} className="text-pale" aria-hidden="true" /> {fait}
           </button>
         )}
       </div>
@@ -414,10 +416,12 @@ function VerdictSheet({ lieu, onClose, onFini }: { lieu: EnvieLieu; onClose: () 
 const categoriesLieux = (['resto', 'lieu'] as const).map((key) => ({ key, label: UNIVERS[key].court, scene: key }))
 const categoriesEnvies = [{ key: 'cadeau', label: UNIVERS.cadeau.court, scene: 'cadeau' }, ...categoriesLieux] as const
 
-function ChampsLieu({ genre, titre, adresse, note, onTitre, onAdresse, onNote, busy, image, surCarte }: {
+function ChampsLieu({ genre, titre, adresse, note, onTitre, onAdresse, onNote, busy, image, surCarte, enPlus }: {
   genre: GenreLieu; titre: string; adresse: string; note: string
   onTitre: (v: string) => void; onAdresse: (v: string, point?: Situe | null) => void; onNote: (v: string) => void
   busy: boolean; image?: string | null; surCarte?: boolean
+  /** des lignes de plus dans « Détails », sous la note (les photos, « Publier dans le Fil ») */
+  enPlus?: React.ReactNode
 }) {
   const nom = useId()
   return (
@@ -443,6 +447,7 @@ function ChampsLieu({ genre, titre, adresse, note, onTitre, onAdresse, onNote, b
           <input className="min-h-12 min-w-0 flex-1 bg-transparent text-corps text-encre outline-hidden placeholder:text-pale" aria-label="Note"
             value={note} maxLength={200} placeholder="Ajouter une note" onChange={(e) => onNote(e.target.value)} />
         </label>
+        {enPlus}
       </DetailsEnvie>
     </>
   )
@@ -556,6 +561,15 @@ type Repere = { genre: GenreLieu; titre: string; adresse: string; coche: boolean
  * d'un toucher. Une vidéo « top 3 » : les adresses repérées, cochées, ajoutées d'un coup. Déjà dans la liste (ajouté
  * par un proche) : pas de doublon, « Moi aussi » à la place.
  */
+/** Une photo à soi devient celle de la carte : réduite (la base en garde 220 000 caractères), sinon pas de photo. */
+async function photoCarte(f: Blob): Promise<string | null> {
+  for (const [max, q] of [[480, 0.7], [360, 0.6]] as const) {
+    const d = await blobToDataUrl(await compressImage(f, max, q)).catch(() => '')
+    if (d.startsWith('data:image/jpeg;base64,') && d.length <= 220000) return d
+  }
+  return null
+}
+
 export function GarderEnvieSheet({ lien: lienInitial = '', genre: genreInitial, avecLien = true, momentId = null, titre: titreFeuille, onClose, onGarde }: { lien?: string; genre?: Univers; avecLien?: boolean; momentId?: string | null; titre?: string; onClose: () => void; onGarde: (u: Univers, titre: string, occasion?: string) => void }) {
   const { state, api, toast } = useHome()
   const fid = state.family.id
@@ -579,6 +593,13 @@ export function GarderEnvieSheet({ lien: lienInitial = '', genre: genreInitial, 
   const pointChoisi = selection?.adresse === adresse.trim() ? selection : null
   const [reperes, setReperes] = useState<Repere[]>([])
   const [busy, setBusy] = useState(false)
+  // des photos à soi (Elisa, 14 déc. : « pouvoir mettre des photos et une publication dans le Fil quand on ajoute ») : la
+  // première devient celle de la carte ; avec « Publier dans le Fil », elles partent toutes dans la publication
+  const [photos, setPhotos] = useState<File[]>([])
+  const [publier, setPublier] = useState(false)
+  const champPhotos = useRef<HTMLInputElement>(null)
+  const vignettes = useMemo(() => photos.map((f) => URL.createObjectURL(f)), [photos])
+  useEffect(() => () => vignettes.forEach((u) => URL.revokeObjectURL(u)), [vignettes])
   const vivant = useRef(true)
   const tour = useRef(0)
   useEffect(() => { vivant.current = true; return () => { vivant.current = false } }, [])
@@ -762,15 +783,25 @@ export function GarderEnvieSheet({ lien: lienInitial = '', genre: genreInitial, 
     if (!univers || univers === 'cadeau' || !titre.trim()) return
     setBusy(true)
     try {
-      const photo = await photoDuLien(image)
+      // la photo de la carte : la première des miennes, sinon celle du lien
+      const photo = photos.length ? await photoCarte(photos[0]) : await photoDuLien(image)
       const t = titre.trim()
       const a = adresse.trim()
       const p = pointChoisi ?? (point && point.pour === cherche(t, a, univers) ? point : await situerEnvie(t, a, univers, 4000))
       const lieux = await api.enviesLieux(fid).catch(() => [] as EnvieLieu[])
       const r = await ajouterLieu(lieux, univers, t, a, p, photo, lien)
+      // dans le Fil : ce qu'on a envie de tester, ses photos, le lien
+      let dansLeFil = false
+      if (publier && r !== 'deja') {
+        const ville = (p?.adresse || a).split(',').pop()?.trim()
+        const texte = `${univers === 'resto' ? '🍽️ Un resto à tester' : '🎟️ Une sortie à faire'} : ${t}${ville && ville !== t ? ` (${ville})` : ''}${note.trim() ? ` — ${note.trim()}` : ''}`.slice(0, 600)
+        const blobs = await Promise.all(photos.slice(0, 10).map((f) => compressImage(f, 1600, 0.82)))
+        dansLeFil = await api.postMoment(fid, moi, { body: lien ? `${texte}\n${lien}` : texte, ...(blobs.length ? { blob: blobs[0], photos: blobs.slice(1) } : {}) })
+          .then(() => true, () => (toast('Ajouté, mais pas pu le publier dans le Fil', 'err'), false))
+      }
       success()
       const ou = univers === 'resto' ? 'vos restos à tester' : 'vos sorties à faire'
-      toast(r === 'aussi' ? `Déjà dans ${ou} : ton envie est comptée 🔥` : r === 'deja' ? `Déjà dans ${ou}` : `Dans ${ou}`)
+      toast(r === 'aussi' ? `Déjà dans ${ou} : ton envie est comptée 🔥` : r === 'deja' ? `Déjà dans ${ou}` : dansLeFil ? `Dans ${ou}, et dans le Fil` : `Dans ${ou}`)
       onGarde(univers, titre.trim())
     } catch (e) {
       toast(errorText(e), 'err')
@@ -825,6 +856,67 @@ export function GarderEnvieSheet({ lien: lienInitial = '', genre: genreInitial, 
     </ValiderEnvie>
   ) : null
 
+  // le lien (ou une photo, un PDF, un QR code) et ce que sa lecture dit
+  const blocLien = (
+    <>
+          <div>
+        <label htmlFor={formId + '-lien'} className="mb-1.5 flex items-center gap-1.5 text-sous font-bold">
+          {lecture.e === 'lu' && url.trim() ? 'Source' : avecLien ? <><Sparkles size={16} className="text-teinte" aria-hidden="true" />Remplir automatiquement</> : <>Lien <span className="font-normal text-brume">(facultatif)</span></>}
+        </label>
+        <div className={`rounded-2xl bg-carte px-3 focus-within:ring-2 focus-within:ring-teinte/40 ${avecLien && lecture.e === 'rien' && !url.trim() ? 'shadow-[inset_0_0_0_1.5px_#CFC4EC]' : 'shadow-carte'}`}>
+          <div className="flex min-h-[52px] items-center gap-2 text-brume focus-within:text-teinte">
+            <Link size={18} className="shrink-0" aria-hidden="true" />
+            <input ref={champLien} id={formId + '-lien'} className="min-h-12 min-w-0 flex-1 bg-transparent text-corps text-encre outline-hidden placeholder:text-pale"
+              aria-label={avecLien ? 'Lien ou texte' : 'Lien'} autoComplete="off" autoCorrect="off" autoCapitalize="none" inputMode={avecLien ? 'text' : 'url'}
+              enterKeyHint="go" placeholder={avecLien ? 'Lien TikTok, Insta, Maps…' : 'https://…'} value={url} readOnly={busy || lit}
+              onChange={(e) => changerSource(e.target.value)}
+              onBlur={(e) => {
+                if (aLire && lienEnvie(url) && e.relatedTarget?.matches('input')) void lire(url)
+              }}
+              onKeyDown={(e) => {
+                if (e.key !== 'Enter' || e.nativeEvent.isComposing) return
+                e.preventDefault()
+                if (aLire) lireChamp()
+              }}
+              onPaste={(e) => {
+                const t = e.clipboardData.getData('text').trim()
+                const lien = lienDans(t) || lienEnvie(t)
+                if (lien || (avecLien && t.length > 60)) {
+                  e.preventDefault()
+                  changerSource(lien || t.slice(0, 200))
+                  lireSaisie(lien || t)
+                }
+              }} />
+            {url.trim() && !busy && <button type="button" aria-label="Effacer la source" data-garde-clavier className="presse grid size-11 shrink-0 place-items-center text-brume" onClick={() => { changerSource(''); champLien.current?.focus() }}><X size={17} /></button>}
+            {!url.trim() && !lit && <button type="button" disabled={busy} onClick={() => void collerPressePapiers()} className={`presse cible rounded-xl px-3.5 py-2 text-note font-bold ${avecLien ? 'bg-teinte text-white' : 'bg-teinte-doux text-teinte-fonce'}`}>Coller</button>}
+            {url.trim() && lecture.e === 'souci' && <button type="button" disabled={busy} data-garde-clavier onClick={lireChamp} className="presse cible rounded-xl bg-teinte px-3 py-2 text-note font-bold text-white">Réessayer</button>}
+          </div>
+          {avecLien && !lit && lecture.e !== 'lu' && !url.trim() && (
+            <SourcesDocument compact introduction="" disabled={busy} onFichier={(f) => void fichier(f)} onQr={qr} consigneQr="Utilise le QR code d’une affiche, d’un menu ou d’une étiquette." />
+          )}
+        </div>
+      </div>
+      {lit && (
+        <div role="status" className="flex items-center gap-3 rounded-groupe bg-teinte-doux p-3">
+          {apercu ? (
+            <img src={apercu} alt="" className="h-[52px] w-[52px] shrink-0 animate-pulse rounded-xl object-cover motion-reduce:animate-none" />
+          ) : (
+            <Art name="avatar-panda" size={46} className="shrink-0 animate-pulse motion-reduce:animate-none" />
+          )}
+          <p className="text-sous font-semibold text-teinte-fonce">{LIT_ENVIE[lecture.quoi]}</p>
+        </div>
+      )}
+      {deja && (
+        <p role="status" className="rounded-2xl bg-vert-doux px-3 py-2 text-note font-bold text-vert-fonce">
+          ✓ Déjà dans {deja.u === 'cadeau' ? 'ta wishlist' : deja.u === 'resto' ? 'vos restos à tester' : 'vos sorties à faire'}
+          {deja.lieu && !dejaMien && <span className="font-semibold"> · ajouté par {state.members.find((m) => m.id === deja.lieu?.added_by)?.display_name ?? 'un proche'}</span>}
+        </p>
+      )}
+      {lecture.e === 'souci' && <p role="status" className="rounded-2xl bg-doux px-3 py-2 text-note text-brume">{lecture.texte}</p>}
+      {lecture.e === 'lu' && lecture.inconnu && !univers && <p role="status" className="rounded-2xl bg-doux px-3 py-2 text-note text-brume">Choisis une catégorie pour cette idée.</p>}
+    </>
+  )
+
   // Dans le cadre de l’appli, la feuille suit le clavier et garde son bouton hors de la zone qui défile.
   return (
     <AuDessus>
@@ -835,68 +927,43 @@ export function GarderEnvieSheet({ lien: lienInitial = '', genre: genreInitial, 
           if (aLire) lireChamp()
           else void garder()
         }}>
+          {/* « Remplir automatiquement » d'abord, bien en vue (Elisa, 14 déc. : « en évidence, au début ») : un lien TikTok,
+              Insta ou Maps remplit tout le reste */}
+          {avecLien && blocLien}
           {choisir && <ChoixEnvie titre="Catégorie" options={categoriesEnvies} valeur={univers} choisir={setUnivers} disabled={busy || lit} />}
           {choisir && univers && (
-            <ChampsLieu genre={univers} titre={titre} adresse={adresse} note={note} image={image} surCarte={!!surCarte} busy={busy}
+            <ChampsLieu genre={univers} titre={titre} adresse={adresse} note={note} image={vignettes[0] ?? image} surCarte={!!surCarte} busy={busy}
               onTitre={(v) => { saisie.current.titre = v; setTitre(v) }}
-              onAdresse={(v, p) => { saisie.current.adresse = v; setAdresse(v); setSelection(p ?? null); setPoint(null) }} onNote={setNote} />
+              onAdresse={(v, p) => { saisie.current.adresse = v; setAdresse(v); setSelection(p ?? null); setPoint(null) }} onNote={setNote}
+              enPlus={<>
+                {/* les photos : une ligne, comme la note ; les vignettes, et « + » pour en ajouter */}
+                <div className="flex min-h-12 items-center gap-2.5 border-t border-trait py-1.5 text-brume">
+                  <ImagePlus size={18} className="shrink-0" aria-hidden="true" />
+                  {photos.length === 0 ? (
+                    <button type="button" disabled={busy} onClick={() => { tap(); ouvrirChoixPhoto(champPhotos.current) }} className="presse min-h-10 min-w-0 flex-1 text-left text-corps text-pale">Ajouter des photos</button>
+                  ) : (
+                    <div className="no-bar -my-1 flex min-w-0 flex-1 gap-1.5 overflow-x-auto py-1">
+                      {vignettes.map((u, i) => (
+                        <span key={u} className="anim-pop relative shrink-0">
+                          <img src={u} alt="" className="size-12 rounded-[12px] object-cover" />
+                          <button type="button" disabled={busy} onClick={() => { tap(); setPhotos((l) => l.filter((_, j) => j !== i)) }} aria-label={`Retirer la photo ${i + 1}`} className="presse absolute -right-1 -top-1 grid size-6 place-items-center rounded-full bg-encre/75 text-white"><X size={13} strokeWidth={3} /></button>
+                        </span>
+                      ))}
+                      {photos.length < 10 && (
+                        <button type="button" disabled={busy} onClick={() => { tap(); ouvrirChoixPhoto(champPhotos.current) }} aria-label="Ajouter d’autres photos" className="presse grid size-12 shrink-0 place-items-center rounded-[12px] border-[1.5px] border-dashed border-[#CFC4EC] text-teinte"><Plus size={18} strokeWidth={2.6} /></button>
+                      )}
+                    </div>
+                  )}
+                  <input ref={champPhotos} type="file" accept="image/*" multiple data-max={10 - photos.length} className="hidden"
+                    onChange={(e) => { const l = [...(e.target.files ?? [])].filter((f) => /^image\//.test(f.type)); e.target.value = ''; if (l.length) setPhotos((x) => [...x, ...l].slice(0, 10)) }} />
+                </div>
+                <BasculeEnvie active={publier} onChange={setPublier}>
+                  <UsersRound size={18} className="shrink-0 text-brume" aria-hidden="true" /> Publier dans le Fil
+                </BasculeEnvie>
+              </>} />
           )}
 
-          <div>
-            <label htmlFor={formId + '-lien'} className="mb-1.5 flex items-center gap-1.5 text-sous font-bold">
-              {lecture.e === 'lu' && url.trim() ? 'Source' : avecLien ? <><Sparkles size={16} className="text-teinte" aria-hidden="true" />Remplir automatiquement</> : <>Lien <span className="font-normal text-brume">(facultatif)</span></>}
-            </label>
-            <div className="rounded-2xl bg-carte px-3 shadow-carte focus-within:ring-2 focus-within:ring-teinte/40">
-              <div className="flex min-h-[52px] items-center gap-2 text-brume focus-within:text-teinte">
-                <Link size={18} className="shrink-0" aria-hidden="true" />
-                <input ref={champLien} id={formId + '-lien'} className="min-h-12 min-w-0 flex-1 bg-transparent text-corps text-encre outline-hidden placeholder:text-pale"
-                  aria-label={avecLien ? 'Lien ou texte' : 'Lien'} autoComplete="off" autoCorrect="off" autoCapitalize="none" inputMode={avecLien ? 'text' : 'url'}
-                  enterKeyHint="go" placeholder={avecLien ? 'Lien ou texte' : 'https://…'} value={url} readOnly={busy || lit}
-                  onChange={(e) => changerSource(e.target.value)}
-                  onBlur={(e) => {
-                    if (aLire && lienEnvie(url) && e.relatedTarget?.matches('input')) void lire(url)
-                  }}
-                  onKeyDown={(e) => {
-                    if (e.key !== 'Enter' || e.nativeEvent.isComposing) return
-                    e.preventDefault()
-                    if (aLire) lireChamp()
-                  }}
-                  onPaste={(e) => {
-                    const t = e.clipboardData.getData('text').trim()
-                    const lien = lienDans(t) || lienEnvie(t)
-                    if (lien || (avecLien && t.length > 60)) {
-                      e.preventDefault()
-                      changerSource(lien || t.slice(0, 200))
-                      lireSaisie(lien || t)
-                    }
-                  }} />
-                {url.trim() && !busy && <button type="button" aria-label="Effacer la source" data-garde-clavier className="presse grid size-11 shrink-0 place-items-center text-brume" onClick={() => { changerSource(''); champLien.current?.focus() }}><X size={17} /></button>}
-                {!url.trim() && !lit && <button type="button" disabled={busy} onClick={() => void collerPressePapiers()} className="presse cible rounded-xl bg-teinte-doux px-3 py-2 text-note font-bold text-teinte-fonce">Coller</button>}
-                {url.trim() && lecture.e === 'souci' && <button type="button" disabled={busy} data-garde-clavier onClick={lireChamp} className="presse cible rounded-xl bg-teinte px-3 py-2 text-note font-bold text-white">Réessayer</button>}
-              </div>
-              {avecLien && !lit && lecture.e !== 'lu' && !url.trim() && (
-                <SourcesDocument compact introduction="" disabled={busy} onFichier={(f) => void fichier(f)} onQr={qr} consigneQr="Utilise le QR code d’une affiche, d’un menu ou d’une étiquette." />
-              )}
-            </div>
-          </div>
-          {lit && (
-            <div role="status" className="flex items-center gap-3 rounded-groupe bg-teinte-doux p-3">
-              {apercu ? (
-                <img src={apercu} alt="" className="h-[52px] w-[52px] shrink-0 animate-pulse rounded-xl object-cover motion-reduce:animate-none" />
-              ) : (
-                <Art name="avatar-panda" size={46} className="shrink-0 animate-pulse motion-reduce:animate-none" />
-              )}
-              <p className="text-sous font-semibold text-teinte-fonce">{LIT_ENVIE[lecture.quoi]}</p>
-            </div>
-          )}
-          {deja && (
-            <p role="status" className="rounded-2xl bg-vert-doux px-3 py-2 text-note font-bold text-vert-fonce">
-              ✓ Déjà dans {deja.u === 'cadeau' ? 'ta wishlist' : deja.u === 'resto' ? 'vos restos à tester' : 'vos sorties à faire'}
-              {deja.lieu && !dejaMien && <span className="font-semibold"> · ajouté par {state.members.find((m) => m.id === deja.lieu?.added_by)?.display_name ?? 'un proche'}</span>}
-            </p>
-          )}
-          {lecture.e === 'souci' && <p role="status" className="rounded-2xl bg-doux px-3 py-2 text-note text-brume">{lecture.texte}</p>}
-          {lecture.e === 'lu' && lecture.inconnu && !univers && <p role="status" className="rounded-2xl bg-doux px-3 py-2 text-note text-brume">Choisis une catégorie pour cette idée.</p>}
+          {!avecLien && blocLien}
           {!proche && multiple && (
             <div className="rounded-groupe bg-teinte-doux p-3">
               <p className="flex items-center gap-1.5 text-sous font-bold text-teinte-fonce"><Sparkles size={16} aria-hidden="true" /> {reperes.length} adresses repérées</p>
