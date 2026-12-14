@@ -38,11 +38,20 @@ const jourEnClair = (jour: string) => {
 }
 
 /** La vignette d'un plat : sa photo, sinon son emoji sur la couleur de son genre. */
-function Vignette({ r, taille = 46, titre }: { r: Recette | null; taille?: number; titre?: string | null }) {
+function Vignette({ r, taille = 46, titre, batch = false }: { r: Recette | null; taille?: number; titre?: string | null; batch?: boolean }) {
   const photo = r ? photoDe(r) : null
   return (
-    <span className="relative grid shrink-0 place-items-center overflow-hidden rounded-[13px]" style={{ width: taille, height: taille, background: r ? FONDS[r.cat] : 'linear-gradient(160deg,#F6F4FB,#E5E0F1)' }} aria-hidden="true">
-      {photo ? <img src={photo} alt="" loading="lazy" decoding="async" draggable={false} className="absolute inset-0 h-full w-full object-cover" /> : <span style={{ fontSize: taille * 0.5 }} className="leading-none">{r?.emoji ?? (titre ? '🍽️' : '')}</span>}
+    <span className="relative shrink-0" style={{ width: taille, height: taille }} aria-hidden="true">
+      <span className="absolute inset-0 grid place-items-center overflow-hidden rounded-[13px]" style={{ background: r ? FONDS[r.cat] : 'linear-gradient(160deg,#F6F4FB,#E5E0F1)' }}>
+        {photo ? <img src={photo} alt="" loading="lazy" decoding="async" draggable={false} className="absolute inset-0 h-full w-full object-cover" /> : <span style={{ fontSize: taille * 0.5 }} className="leading-none">{r?.emoji ?? (titre ? '🍽️' : '')}</span>}
+      </span>
+      {/* un plat du batch cooking : une petite cocotte posée sur le coin de sa vignette (Elisa, 14 déc. : l'étiquette
+          « Batch » était collée sous le temps) */}
+      {batch && (
+        <span className="anim-pop absolute -bottom-1.5 -right-1.5 grid h-[22px] w-[22px] place-items-center rounded-full bg-[#E2703A] text-white shadow-[0_0_0_2.5px_var(--color-fond,#F8F7FC)]">
+          <CookingPot size={12} strokeWidth={2.8} />
+        </span>
+      )}
     </span>
   )
 }
@@ -396,14 +405,14 @@ export function MenusSemaine({ ouvrirRecette, onCourses }: { ouvrirRecette: (r: 
                             className={`plat-menu relative flex min-h-[58px] select-none items-center gap-2.5 rounded-[14px] bg-fond p-1.5 pr-0.5 [-webkit-touch-callout:none] ${arrive.includes(m.id) ? 'anim-pop' : ''} ${souleve ? 'opacity-30' : ''} ${surLui ? 'shadow-[inset_0_0_0_2px_#6840CC]' : ''}`}
                             onAnimationEnd={() => setArrive((a) => a.filter((x) => x !== m.id))}>
                             <button type="button" onClick={() => (rec ? (tap(), ouvrirRecette(rec)) : void actions(m))} className="flex min-w-0 flex-1 items-center gap-2.5 text-left">
-                              <Vignette r={rec} titre={m.titre} />
+                              <Vignette r={rec} titre={m.titre} batch={m.batch} />
                               <span className="min-w-0 flex-1">
                                 <span className="line-clamp-2 text-sous font-bold leading-snug">{rec?.nom ?? m.titre}</span>
-                                <span className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-mini text-brume">
-                                  {min !== null && <span>{duree(min)}</span>}
-                                  {rep && <span>· {euros(rep.prix)}/pers.</span>}
+                                {/* un plat du batch est déjà cuisiné : « Préparé d'avance » remplace son temps de cuisine */}
+                                <span className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-mini text-brume">
+                                  {m.batch ? <span className="font-bold text-[#C2562C]">Préparé d’avance</span> : min !== null && <span>{duree(min)}</span>}
+                                  {rep && !m.batch && <span>· {euros(rep.prix)}/pers.</span>}
                                   {m.portions && <span>· {m.portions} pers.</span>}
-                                  {m.batch && <span className="inline-flex items-center gap-0.5 rounded-full bg-[#FFF1E6] px-1.5 font-bold text-[#C2562C]"><CookingPot size={11} strokeWidth={2.6} aria-hidden="true" />Batch</span>}
                                 </span>
                                 {alerte && (
                                   <span className={`mt-0.5 flex items-center gap-1 text-mini font-bold ${alerte.grave ? 'text-[#C0392B]' : 'text-[#B9770E]'}`}>
