@@ -350,10 +350,12 @@ export function composer(jours: string[], deja: Menu[], d: Demande, hasard = Mat
 
   const props: Proposition[] = []
   let restants = libres
-  // le batch cooking : les soirs de semaine, avec trois plats qui se gardent, chacun deux fois
+  // le batch cooking : les repas de semaine qu'on planifie, midi comme soir (Elisa, 14 déc. : « pourquoi il n'y a que
+  // le dîner ? On prévoit à l'avance : midi et soir, en fonction de ce qu'on a défini »), avec des plats qui se
+  // gardent, chacun servi deux fois ou un peu plus (trois plats pour cinq repas, quatre au-delà)
   if (d.batch) {
-    const soirs = libres.filter((l) => l.semaine && l.repas === 'soir')
-    const nb = Math.min(3, Math.ceil(soirs.length / 2))
+    const soirs = libres.filter((l) => l.semaine)
+    const nb = Math.min(soirs.length > 5 ? 4 : 3, Math.ceil(soirs.length / 2))
     // une session de batch reste raisonnable : pas de plat de plus de 2 h 30 (s'il reste assez de choix)
     const quiSeGardent = candidats.filter(seGarde)
     const courts = quiSeGardent.filter((r) => (minutesDe(r) ?? 60) <= 150)
@@ -366,7 +368,7 @@ export function composer(jours: string[], deja: Menu[], d: Demande, hasard = Mat
       const r = choisir(sansRouge, { semaine: false }, plats[i - 1] ? proteineDe(plats[i - 1]) : null) ?? choisir(pool, { semaine: false }, null)
       if (r) plats.push(r)
     }
-    // A B C A B : jamais deux fois le même plat deux soirs de suite
+    // A B C A B : jamais deux fois le même plat deux repas de suite
     soirs.forEach((l, i) => {
       const r = plats[i % Math.max(1, plats.length)]
       if (r && i >= plats.length) {

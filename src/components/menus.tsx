@@ -265,6 +265,12 @@ export function MenusSemaine({ ouvrirRecette, onCourses }: { ouvrirRecette: (r: 
       ...(r ? [{ label: 'Voir la recette', go: () => ouvrirRecette(r) }] : []),
       ...(r ? [{ label: 'Une autre idée de Nidoo', go: () => changerPlat(m) }] : []),
       { label: 'Choisir un autre plat', go: () => { semaine.retirer([m.id]); setChoixPour({ jour: m.jour, repas: m.repas }) } },
+      // du dîner au déjeuner (ou l'inverse), le même jour
+      { label: m.repas === 'soir' ? 'Mettre au déjeuner' : 'Mettre au dîner', go: () => {
+        const autre: Repas = m.repas === 'soir' ? 'midi' : 'soir'
+        semaine.changer(m.id, { repas: autre, ordre: ordreSuivant(m.jour, autre, m.id) })
+        success()
+      } },
       // un plat du batch : c'est cuisiné (ou pas encore) ; coché, il vaut pour tous les soirs où on le sert
       ...(r && m.batch ? [{ label: m.pret ? 'Pas encore préparé' : 'C’est préparé', go: () => marquerPret(menus.filter((x) => x.batch && x.recette === m.recette).map((x) => x.id), !m.pret) }] : []),
       ...(r ? [{ label: m.batch ? 'Ne plus le préparer en batch' : 'Le préparer en batch cooking', go: () => (semaine.changer(m.id, { batch: !m.batch, pret: false }), success()) }] : []),
@@ -300,11 +306,15 @@ export function MenusSemaine({ ouvrirRecette, onCourses }: { ouvrirRecette: (r: 
     }
     setQuestions('parcours')
   }, [cuisine.charge, prefs.fait, fid])
-  const composerSemaine = (styles: Style[], c: Creneaux, batch: boolean, base: PrefsCuisine = prefs, garderFeuille = false) => {
+  const composerSemaine = (styles: Style[], c: Creneaux, batch: boolean, base: PrefsCuisine = prefs, garderFeuille = false, memoriser = true) => {
     const p: PrefsCuisine = { ...base, styles, batch }
     if (p.styles.join() !== prefs.styles.join() || p.batch !== prefs.batch) void cuisine.garder(p).catch(() => undefined)
-    setCreneaux(c)
-    garderCreneaux(fid, c)
+    // les repas qu'on planifie se retiennent quand on les a choisis dans « Composer » ; pas quand le batch ne
+    // remplit que la semaine (il les écrasait : on ne voyait plus que les dîners)
+    if (memoriser) {
+      setCreneaux(c)
+      garderCreneaux(fid, c)
+    }
     const props = composer(jours, menus, { profils: p.styles as Profil[], creneaux: c, batch, personnes: p.fait ? personnesDe(p) : personnes, prefs: p })
     if (!garderFeuille) setFeuille(null)
     if (!props.length) return choc()
@@ -342,14 +352,20 @@ export function MenusSemaine({ ouvrirRecette, onCourses }: { ouvrirRecette: (r: 
   const veilleBatch = isoJour(plusJours(premierBatch ? dateDe(premierBatch) : debut, -1))
   const sessionJour = veilleBatch < aujourdHui && (premierBatch ?? jours[6]) >= aujourdHui ? aujourdHui : veilleBatch
   const batch = sessionBatch(menus, personnes, sessionJour)
-  const soirsLibres = jours.slice(0, 5).filter((j, i) => j >= aujourdHui && creneauOuvert(creneaux, i, 'soir') && !platsDu(menus, j, 'soir').length).length
+  // le batch remplit les repas de semaine qu'on planifie, midi et soir selon ce qu'on a défini (rien de défini en
+  // semaine : les dîners)
+  const creneauxBatch: Creneaux = { soirSemaine: creneaux.soirSemaine || !creneaux.midiSemaine, midiSemaine: creneaux.midiSemaine, soirWeekend: false, midiWeekend: false }
+  const soirsLibres = jours.slice(0, 5).reduce((n, j, i) => n + (['midi', 'soir'] as Repas[]).filter((r) => j >= aujourdHui && creneauOuvert(creneauxBatch, i, r) && !platsDu(menus, j, r).length).length, 0)
   // les plats déjà posés qui se gardent bien (pas aujourd'hui ni avant) : on peut les préparer en batch d'un toucher
   const aGarder = menus.filter((m) => !m.batch && m.jour >= aujourdHui && (() => { const r = recetteDe(m); return !!r && seGarde(r) })())
 
   // le jour qu'on regarde : ses repas (les créneaux qu'on planifie, ou ceux où il y a déjà un plat), ses chiffres
   const jour = jours[iJour]
   const dJour = dateDe(jour)
-  const repasDuJour: Repas[] = visibles[iJour].repas.length ? visibles[iJour].repas : ['soir']
+  // toujours le déjeuner et le dîner (Elisa, 14 déc. : « pourquoi il n'y a que le dîner ? ») : un repas qu'on ne
+  // planifie pas d'habitude se montre quand même, en une ligne, pour pouvoir y poser un plat
+  const repasDuJour: Repas[] = ['midi', 'soir']
+  const planifie = (r: Repas) => visibles[iJour].repas.includes(r)
   const chiffres = menus.filter((m) => m.jour === jour).reduce(
     (t, m) => {
       const r = recetteDe(m)
@@ -462,7 +478,16 @@ export function MenusSemaine({ ouvrirRecette, onCourses }: { ouvrirRecette: (r: 
           const vise = glisse?.cible === `creneau:${cle}`
           return (
             <div key={r} data-creneau={cle} className={`py-4 transition-shadow duration-150 ${n ? 'border-t border-trait' : ''} ${vise ? 'rounded-[18px] shadow-[0_0_0_2px_#6840CC]' : ''}`}>
-              {plats.length === 0 ? (
+              {plats.length === 0 && !planifie(r) ? (
+                // un repas qu'on ne planifie pas d'habitude : une ligne, pour y ajouter un plat (ou y lâcher un plat)
+                <button type="button" onClick={() => void ajouter(jour, r)} aria-label={`Ajouter un plat ${JOURS[iJour].toLowerCase()} ${r === 'midi' ? 'midi' : 'soir'}`} className="presse -my-1.5 flex min-h-11 w-full items-center gap-2.5 text-left">
+                  <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full border-[1.5px] border-dashed border-[#D5CCEC] text-[#B3A7D6]" aria-hidden="true">
+                    {r === 'midi' ? <Sun size={15} strokeWidth={2.2} /> : <Moon size={15} strokeWidth={2.2} />}
+                  </span>
+                  <span className="min-w-0 flex-1 text-[11px] font-extrabold uppercase tracking-[0.1em] text-brume">{LIBELLE_REPAS[r]}</span>
+                  <span className="flex shrink-0 items-center gap-1 text-note font-bold text-teinte-fonce"><Plus size={15} strokeWidth={2.8} aria-hidden="true" /> Ajouter</span>
+                </button>
+              ) : plats.length === 0 ? (
                 <div className="flex items-center gap-3.5">
                   <span className="grid h-[72px] w-[72px] shrink-0 place-items-center rounded-[18px] border-[1.5px] border-dashed border-[#D5CCEC] text-[#B3A7D6]" aria-hidden="true">
                     {r === 'midi' ? <Sun size={26} strokeWidth={2} /> : <Moon size={26} strokeWidth={2} />}
@@ -647,8 +672,9 @@ export function MenusSemaine({ ouvrirRecette, onCourses }: { ouvrirRecette: (r: 
       )}
       {feuille === 'batch' && surEcran(
         <BatchSheet session={batch} jourSession={sessionJour} aGarder={aGarder} soirsLibres={soirsLibres} ages={ages} onClose={() => setFeuille(null)} ouvrirRecette={(r) => (setFeuille(null), ouvrirRecette(r))}
-          // Nidoo choisit : seulement les soirs de semaine encore libres, et on reste sur la page pour voir le plan
-          onComposer={() => composerSemaine(prefs.styles, { soirSemaine: true, soirWeekend: false, midiSemaine: false, midiWeekend: false }, true, prefs, true)}
+          // Nidoo choisit : seulement les repas de semaine encore libres (midi et soir, selon ce qu'on planifie), sans
+          // toucher à ce réglage, et on reste sur la page pour voir le plan
+          onComposer={() => composerSemaine(prefs.styles, creneauxBatch, true, prefs, true, false)}
           onMarquer={() => (aGarder.forEach((m) => semaine.changer(m.id, { batch: true })), success())}
           onRetirer={(ids) => (ids.forEach((id) => semaine.changer(id, { batch: false, pret: false })), tap())}
           onPret={marquerPret} />,
@@ -863,7 +889,7 @@ function BatchSheet({ session, jourSession, aGarder, soirsLibres, ages, onClose,
                   {peutChoisir && (
                     <button type="button" onClick={onComposer} className="presse flex min-h-12 w-full items-center gap-2.5 rounded-[14px] bg-teinte-doux px-3 py-2 text-left">
                       <Sparkles size={18} strokeWidth={2.4} className="shrink-0 text-teinte-fonce" aria-hidden="true" />
-                      <span className="min-w-0 flex-1 text-note font-bold text-teinte-fonce">Nidoo choisit pour moi<span className="block font-medium text-brume">Pour tes {soirsLibres} soirs de semaine encore libres</span></span>
+                      <span className="min-w-0 flex-1 text-note font-bold text-teinte-fonce">Nidoo choisit pour moi<span className="block font-medium text-brume">Pour tes {soirsLibres} repas de semaine encore libres</span></span>
                     </button>
                   )}
                   {peutMarquer && (
