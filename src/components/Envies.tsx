@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
-import { CakeSlice, Check, ChevronDown, ChevronRight, ExternalLink, Gift, Heart, ImagePlus, Images, Link, LockKeyhole, Pencil, Plus, ScanBarcode, Search, Tag, TreePine, X } from 'lucide-react'
+import { Check, ChevronDown, ChevronRight, ExternalLink, Gift, Heart, Trash2, ImagePlus, Images, Link, LockKeyhole, Pencil, Plus, ScanBarcode, Search, Tag, X } from 'lucide-react'
 import { AuDessus, Avatar, Btn, confirmer, Sheet } from './ui'
 import { useHome } from '../lib/store'
-import { OCCASIONS_PROPOSEES, autresListes, occasionDuMoment, labelOccasion, delaiEnvie, lienEnvie, cleLienEnvie, titreDepuisLienEnvie, formaterPrixEnvie, occasionPersonnalisee, prochainNoel, type Envie, type Envies, type NouvelleEnvie } from '../lib/envies'
+import { ICONES_LISTE, iconeListe, OCCASIONS_PROPOSEES, autresListes, occasionDuMoment, labelOccasion, delaiEnvie, lienEnvie, cleLienEnvie, titreDepuisLienEnvie, formaterPrixEnvie, occasionPersonnalisee, prochainNoel, type Envie, type Envies, type NouvelleEnvie } from '../lib/envies'
 import { anniversaireDe } from '../lib/naissance'
 import { blobToDataUrl, compressImage, errorText, joursAvantDate, nextOccurrence } from '../lib/util'
 import { coupDeCoeur, petille } from '../lib/fete'
@@ -19,6 +19,29 @@ import { CarteEnvieVide, IllustrationEnvie } from './CarteEnvieVide'
 import { RetirerEnvie, ValiderEnvie } from './champsEnvie'
 
 const sceneOccasion = (o: string): 'noel' | 'anniversaire' | 'cadeau' => o === 'noel' || o === 'anniversaire' ? o : 'cadeau'
+/** L'image d'une liste : celle qu'on lui a choisie, sinon celle de son occasion (Noël, anniversaire, cadeau). */
+function ImageListe({ cle, className = '' }: { cle: string; className?: string }) {
+  const icone = iconeListe(cle)
+  return icone
+    ? <img src={`./art/${icone.art}.webp`} alt="" draggable={false} className={`select-none object-contain p-[3px] ${className}`} />
+    : <IllustrationEnvie scene={sceneOccasion(cle)} className={`object-cover ${className}`} />
+}
+/** Le choix de l'image d'une liste : une grille de vignettes, celle choisie entourée. */
+function ChoixIconeListe({ valeur, choisir, disabled }: { valeur: string; choisir: (k: string) => void; disabled?: boolean }) {
+  return (
+    <div role="radiogroup" aria-label="Image de la liste" className="grid grid-cols-6 gap-1.5">
+      {ICONES_LISTE.map((x) => {
+        const on = x.k === valeur
+        return (
+          <button key={x.k} type="button" role="radio" aria-checked={on} aria-label={x.label} disabled={disabled} onClick={() => { select(); choisir(x.k) }}
+            className={`presse grid aspect-square place-items-center rounded-[14px] transition-[background-color,box-shadow] duration-200 ${on ? 'bg-teinte-doux shadow-[inset_0_0_0_2px_#6840CC]' : 'bg-carte shadow-carte'}`}>
+            <img src={`./art/${x.art}.webp`} alt="" draggable={false} className={`size-[78%] select-none object-contain ${on ? 'anim-pop' : ''}`} />
+          </button>
+        )
+      })}
+    </div>
+  )
+}
 /**
  * Choisir une liste (Elisa, 14 déc., devant les trois grandes cases illustrées : « je n'aime pas la DA ») : toutes les
  * listes de la même façon, en lignes dans une seule carte — son image, son nom, ce qu'elle contient déjà — la liste en
@@ -44,7 +67,7 @@ function ChoixOccasion({ valeur, choisir, autres: connues, disabled, nouvelle, c
         return (
           <button key={cle} type="button" role="radio" aria-checked={choisi} disabled={disabled} onClick={() => { select(); choisir(cle) }}
             className={`presse flex min-h-[58px] w-full items-center gap-3 px-3 py-1.5 text-left transition-colors duration-200 ${i ? 'border-t border-trait' : ''} ${choisi ? 'bg-teinte-doux' : ''}`}>
-            <IllustrationEnvie scene={sceneOccasion(cle)} className="size-10 shrink-0 object-cover" />
+            <ImageListe cle={cle} className="size-10 shrink-0" />
             <span className="min-w-0 flex-1">
               <span className={`block truncate text-corps font-bold ${choisi ? 'text-teinte-fonce' : 'text-encre'}`}>{labelOccasion(cle)}</span>
               {n !== undefined && <span className="block text-note text-brume">{n ? `${n} envie${n > 1 ? 's' : ''}` : 'Aucune envie'}</span>}
@@ -61,6 +84,31 @@ function ChoixOccasion({ valeur, choisir, autres: connues, disabled, nouvelle, c
         </button>
       )}
     </div>
+  )
+}
+
+/** « Modifier la liste » : son nom, son image, et « Supprimer la liste » (ses envies partent avec, après confirmation). */
+function ModifierListeSheet({ cle, busy, onClose, onEnregistrer, onSupprimer }: { cle: string; busy: boolean; onClose: () => void; onEnregistrer: (nom: string, icone: string) => void; onSupprimer: () => void }) {
+  const formId = useId()
+  const [nom, setNom] = useState(labelOccasion(cle))
+  const [icone, setIcone] = useState<string>(iconeListe(cle)?.k ?? 'a')
+  return (
+    <Sheet title="Modifier la liste" onClose={onClose}
+      footer={<ValiderEnvie form={formId} disabled={!nom.trim() || busy}>{busy ? 'Enregistrement…' : 'Enregistrer'}</ValiderEnvie>}>
+      <form id={formId} className="space-y-4 pt-1" onSubmit={(e) => { e.preventDefault(); if (nom.trim()) onEnregistrer(nom, icone) }}>
+        <ImageListe key={icone} cle={occasionPersonnalisee('x', icone)} className="anim-pop mx-auto size-20 [@media(max-height:520px)]:hidden" />
+        <label className="block text-sous font-bold">Nom de la liste
+          <input className="champ mt-1.5" value={nom} maxLength={38} disabled={busy} onChange={(e) => setNom(e.target.value)} required />
+        </label>
+        <div>
+          <p className="mb-1.5 text-sous font-bold">Son image</p>
+          <ChoixIconeListe valeur={icone} choisir={setIcone} disabled={busy} />
+        </div>
+        <button type="button" disabled={busy} onClick={() => { tap(); onSupprimer() }} className="presse mx-auto flex min-h-11 items-center gap-2 px-4 text-sous font-bold text-[#C0392B] disabled:opacity-50">
+          <Trash2 size={17} strokeWidth={2.4} aria-hidden="true" /> Supprimer la liste
+        </button>
+      </form>
+    </Sheet>
   )
 }
 
@@ -95,6 +143,7 @@ export function ListesEnvies({ occasionInitiale }: { occasionInitiale?: string }
   }, [ownerId, me, state.members])
   const occasionId = useId()
   const [customTitle, setCustomTitle] = useState('')
+  const [customIcone, setCustomIcone] = useState('a')
   const [extra, setExtra] = useState<string[]>([])
   const [data, setData] = useState<Envies | null>(null)
   const [error, setError] = useState('')
@@ -170,7 +219,33 @@ export function ListesEnvies({ occasionInitiale }: { occasionInitiale?: string }
   const proches = state.members.filter(m => m.id !== me)
   const perso = owner.id === me
   const delai = delaiEnvie(days)
-  const Icone = occasion === 'noel' ? TreePine : occasion === 'anniversaire' ? CakeSlice : Gift
+  // « Modifier la liste » (Elisa, 14 déc. : « pouvoir changer l'icône de la liste et supprimer les listes ») : son nom, son
+  // image, ou la supprimer. Pas pour Noël et Anniversaire, toujours proposées ; pas sur la liste d'un proche qu'on ne gère pas.
+  const modifiable = editable && occasion !== 'noel' && occasion !== 'anniversaire'
+  const [modifListe, setModifListe] = useState(false)
+  const enregistrerListe = async (nom: string, icone: string) => {
+    const nouvelle = occasionPersonnalisee(nom, icone)
+    if (nouvelle === occasion) return void setModifListe(false)
+    const egal = (o: string) => labelOccasion(o).trim().toLowerCase() === labelOccasion(nouvelle).trim().toLowerCase()
+    if ([...OCCASIONS_PROPOSEES.map((o) => o.key as string), ...customs].some((o) => o !== occasion && egal(o))) return void toast('Une liste porte déjà ce nom', 'err')
+    // ses envies passent à la nouvelle clé (une liste vide, à peine créée, n'en a pas)
+    const lesSiennes = (data?.wishes ?? []).filter((w) => w.owner_id === owner.id && w.occasion === occasion)
+    const ok = lesSiennes.length ? await change(async () => { for (const w of lesSiennes) await api.modifierEnvie(fid, w.id, { occasion: nouvelle }) }) : (success(), true)
+    if (!ok) return
+    setExtra((v) => [...new Set([...v.filter((x) => x !== occasion), nouvelle])])
+    setOccasion(nouvelle)
+    setModifListe(false)
+  }
+  const supprimerListe = async () => {
+    const lesSiennes = (data?.wishes ?? []).filter((w) => w.owner_id === owner.id && w.occasion === occasion)
+    const n = lesSiennes.length
+    if (!await confirmer({ title: `Supprimer « ${labelOccasion(occasion)} » ?`, message: n > 1 ? `Ses ${n} envies seront retirées, pour toute la famille.` : n ? 'Son envie sera retirée, pour toute la famille.' : 'Cette liste est vide.', confirm: 'Supprimer', destructive: true })) return
+    const ok = n ? await change(async () => { for (const w of lesSiennes) await api.retirerEnvie(fid, w.id) }) : true
+    if (!ok) return
+    setExtra((v) => v.filter((x) => x !== occasion))
+    setModifListe(false)
+    setOccasion(occasionDuMoment())
+  }
   return <div className="mx-4 pb-5">
     {proches.length > 0 && <div className="no-bar -mx-1 mt-4 flex gap-3 overflow-x-auto px-1 py-1" role="group" aria-label="Choisir la liste d’un proche">
       {[state.me, ...proches].map(m => <button key={m.id} type="button" onClick={() => selectOwner(m.id)} aria-pressed={owner.id === m.id} className="presse flex w-[62px] shrink-0 flex-col items-center gap-1">
@@ -180,18 +255,22 @@ export function ListesEnvies({ occasionInitiale }: { occasionInitiale?: string }
     </div>}
     <div className="my-3 flex items-center justify-between gap-2">
       <button type="button" onClick={() => { tap(); setChoixOuvert(true) }} aria-label={`Changer d’occasion, ${labelOccasion(occasion)} ${delai}`.trim()} className="presse flex min-h-11 min-w-0 items-center gap-2 rounded-2xl px-1 text-left">
-        <Icone size={21} className="shrink-0 text-teinte" aria-hidden="true"/>
+        <ImageListe key={occasion} cle={occasion} className="anim-pop size-8 shrink-0" />
         <span className="min-w-0">
           <span className="font-rond text-titre2 wrap-anywhere">{labelOccasion(occasion)}</span>
           {delai && <span className="ml-1.5 inline-block text-sous font-medium whitespace-nowrap text-brume">{delai}</span>}
         </span>
         <ChevronDown size={18} strokeWidth={2.5} className="shrink-0 text-teinte" aria-hidden="true"/>
       </button>
+      {modifiable && <button type="button" onClick={() => { tap(); setModifListe(true) }} aria-label={`Modifier la liste ${labelOccasion(occasion)}`} className="presse flex min-h-9 shrink-0 items-center gap-1.5 rounded-full bg-carte px-3 text-note font-bold text-teinte-fonce shadow-carte">
+        <Pencil size={14} strokeWidth={2.5} aria-hidden="true"/> Modifier
+      </button>}
     </div>
     {error && <div className="groupe p-4 text-sous text-brume" role="alert">Impossible de charger la wishlist.<button className="ml-2 font-bold text-teinte" onClick={() => void reload()}>Réessayer</button></div>}
     {!data && !error && <div role="status" aria-label="Chargement de la wishlist" className="space-y-2">{[0,1].map(n=><div key={n} className="groupe flex items-center gap-3 p-4 shadow-carte" aria-hidden="true"><div className="h-[66px] w-[66px] shrink-0 animate-pulse rounded-2xl bg-teinte-doux motion-reduce:animate-none"/><div className="flex-1 space-y-3"><div className="h-4 w-3/4 animate-pulse rounded-full bg-teinte-doux motion-reduce:animate-none"/><div className="h-3 w-1/3 animate-pulse rounded-full bg-doux motion-reduce:animate-none"/></div></div>)}</div>}
     {data && wishes.length === 0 && <CarteEnvieVide
       scene={sceneOccasion(occasion)}
+      art={iconeListe(occasion)?.art}
       titre={perso ? 'Qu’est-ce qui te ferait plaisir ?' : editable ? `Qu’est-ce qui ferait plaisir à ${owner.display_name} ?` : `${owner.display_name} n’a pas encore ajouté d’envie`}
       description={perso ? 'Partage tes envies avec tes proches et laisse-leur le plaisir de te surprendre.' : editable ? 'Partage quelques idées de cadeaux avec tes proches.' : 'Ses idées de cadeaux apparaîtront ici.'}
       ajout={editable ? { libelle: perso ? 'Ajouter ma première envie' : 'Ajouter une envie', ouvrir: () => setAdding(true) } : undefined}
@@ -234,24 +313,29 @@ export function ListesEnvies({ occasionInitiale }: { occasionInitiale?: string }
             qu'on ne gère pas, il n'y a rien à créer */}
         <ChoixOccasion valeur={occasion} autres={customs} choisir={(cle) => { setOccasion(cle); setChoixOuvert(false) }}
           compte={(cle) => (data?.wishes ?? []).filter((w) => w.owner_id === owner.id && w.occasion === cle && !w.received).length}
-          nouvelle={editable ? { ouvrir: () => { setCustomTitle(''); setChoixOuvert(false); setCustom(true) } } : undefined} />
+          nouvelle={editable ? { ouvrir: () => { setCustomTitle(''); setCustomIcone('a'); setChoixOuvert(false); setCustom(true) } } : undefined} />
       </div>
     </Sheet>}
+    {modifListe && <ModifierListeSheet cle={occasion} busy={busy} onClose={() => setModifListe(false)} onEnregistrer={(nom, icone) => void enregistrerListe(nom, icone)} onSupprimer={() => void supprimerListe()} />}
     {custom && <Sheet title="Nouvelle wishlist" onClose={() => setCustom(false)}
       footer={<ValiderEnvie form={occasionId} disabled={!customTitle.trim()}>Créer la wishlist</ValiderEnvie>}>
       <form id={occasionId} className="-mb-5 space-y-3 pt-1" onSubmit={(e) => {
         e.preventDefault()
         if (!customTitle.trim()) return
-        const id = occasionPersonnalisee(customTitle)
+        const id = occasionPersonnalisee(customTitle, customIcone)
         setExtra((v) => [...new Set([...v, id])])
         setOccasion(id)
         setCustom(false)
         if (editable) setAdding(true)
       }}>
-        <IllustrationEnvie scene="cadeau" className="mx-auto size-24 object-cover [@media(max-height:520px)]:hidden" />
+        <ImageListe key={customIcone} cle={occasionPersonnalisee('x', customIcone)} className="anim-pop mx-auto size-20 [@media(max-height:520px)]:hidden" />
         <label className="block text-sous font-bold">Nom de la wishlist
-          <input className="champ mt-1.5" placeholder="Ex. Crémaillère" value={customTitle} maxLength={40} onChange={(e) => setCustomTitle(e.target.value)} required />
+          <input className="champ mt-1.5" placeholder="Ex. Crémaillère" value={customTitle} maxLength={38} onChange={(e) => setCustomTitle(e.target.value)} required />
         </label>
+        <div>
+          <p className="mb-1.5 text-sous font-bold">Son image</p>
+          <ChoixIconeListe valeur={customIcone} choisir={setCustomIcone} />
+        </div>
       </form>
     </Sheet>}
     {(editing || adding) && <EnvieSheet initial={editing} ownerId={owner.id} occasion={occasion} autresOccasions={customs} wishes={data?.wishes ?? []} busy={busy} onClose={() => { setEditing(null); setAdding(false) }} onRemove={editing ? () => void retirer(editing) : undefined} onSave={async wish => {
@@ -707,10 +791,10 @@ function EnvieSheet({ initial, brouillon, ownerId, occasion, autresOccasions, wi
           <span className={pastille}><Avatar m={destinataire} size={28} /><span className="max-w-28 truncate">{nomPour}</span></span>
         )}
         {initial ? (
-          <span className={pastille}><IllustrationEnvie scene={sceneOccasion(destination)} className="size-7 shrink-0 object-cover" /><span className="min-w-0 truncate">{labelOccasion(destination)}</span></span>
+          <span className={pastille}><ImageListe cle={destination} className="size-7 shrink-0" /><span className="min-w-0 truncate">{labelOccasion(destination)}</span></span>
         ) : (
           <button type="button" disabled={busy} aria-expanded={ouvert === 'liste'} aria-label={`Liste ${labelOccasion(destination)}, changer`} onClick={() => { tap(); setCreation(false); setOuvert(ouvert === 'liste' ? '' : 'liste') }} className={`${pastille} ${ouvrable}`}>
-            <IllustrationEnvie key={destination} scene={sceneOccasion(destination)} className="anim-pop size-7 shrink-0 object-cover" />
+            <ImageListe key={destination} cle={destination} className="anim-pop size-7 shrink-0" />
             <span className="min-w-0 truncate">{labelOccasion(destination)}</span>
             <ChevronDown size={15} strokeWidth={2.6} className={`shrink-0 text-teinte transition-transform duration-200 ${ouvert === 'liste' ? 'rotate-180' : ''}`} aria-hidden="true" />
           </button>

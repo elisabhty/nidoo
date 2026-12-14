@@ -472,7 +472,7 @@ export interface Backend {
   /** La même chose pour la Wishlist : un resto, une sortie, un cadeau (sans lien ni image : l'appli garde la photo). */
   lireEnvieDocument(doc: DocumentALire): Promise<EnvieLue>
   ajouterEnvie(familyId: string, wish: NouvelleEnvie): Promise<string>
-  modifierEnvie(familyId: string, id: string, patch: Partial<Pick<Envie, 'favorite' | 'received' | 'title' | 'price' | 'link' | 'photo'>>): Promise<void>
+  modifierEnvie(familyId: string, id: string, patch: Partial<Pick<Envie, 'favorite' | 'received' | 'title' | 'price' | 'link' | 'photo' | 'occasion'>>): Promise<void>
   retirerEnvie(familyId: string, id: string): Promise<void>
   reserverEnvie(familyId: string, id: string, memberId: string, reserve: boolean): Promise<void>
   /** « Depuis un lien » : les ingrédients d'une recette ou d'une vidéo, ou le cadeau d'une fiche produit (fonction

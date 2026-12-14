@@ -48,8 +48,35 @@ export const OCCASIONS_PROPOSEES = OCCASIONS.filter((o) => o.key !== 'quotidien'
 /** Les listes en plus de Noël et Anniversaire : celles qu'on a créées, et « Toute l'année » s'il y reste des envies. */
 export const autresListes = (wishes: Pick<Envie, 'occasion'>[]): string[] =>
   [...new Set(wishes.map((w) => w.occasion).filter((o) => !OCCASIONS_PROPOSEES.some((p) => p.key === o)))]
-export const occasionPersonnalisee = (s: string) => 'autre:' + s.trim().slice(0, 40)
-export const labelOccasion = (s: string) => OCCASIONS.find(o => o.key === s)?.label ?? s.replace(/^autre:/, '')
+/** Les images qu'on peut donner à une liste qu'on a créée (Elisa, 14 déc. : « pouvoir changer l'icône de la liste »).
+ *  La lettre est gardée au bout de la clé de la liste (« autre:Crémaillère|c ») : la base la contrôle déjà, aucune
+ *  table de plus ; sans lettre, l'image du cadeau, comme avant. */
+export const ICONES_LISTE = [
+  { k: 'a', art: 'picto-cadeau', label: 'Cadeau' },
+  { k: 'b', art: 'avent-cadeau', label: 'Paquet' },
+  { k: 'c', art: 'picto-fete', label: 'Fête' },
+  { k: 'd', art: 'picto-gateau', label: 'Gâteau' },
+  { k: 'e', art: 'picto-vacances', label: 'Voyage' },
+  { k: 'f', art: 'picto-couronne', label: 'Couronne' },
+  { k: 'g', art: 'picto-etoile', label: 'Étoile' },
+  { k: 'h', art: 'picto-bravo', label: 'Bravo' },
+  { k: 'i', art: 'picto-activite', label: 'Sport' },
+  { k: 'j', art: 'picto-sortie', label: 'Sortie' },
+  { k: 'k', art: 'picto-photo', label: 'Photo' },
+  { k: 'l', art: 'avent-chaussette', label: 'Chaussette' },
+] as const
+const SUFFIXE = /\|([a-z])$/
+/** L'image choisie pour une liste (sa lettre), s'il y en a une. */
+export const iconeListe = (cle: string): (typeof ICONES_LISTE)[number] | null => {
+  const k = cle.startsWith('autre:') ? SUFFIXE.exec(cle)?.[1] : undefined
+  return ICONES_LISTE.find((x) => x.k === k) ?? null
+}
+/** La clé d'une liste qu'on crée : son nom (40 caractères, 38 avec une image : la base en garde 46 en tout). */
+export const occasionPersonnalisee = (s: string, icone?: string | null) => {
+  const nom = s.replace(/\|/g, ' ').trim().slice(0, icone ? 38 : 40).trim()
+  return 'autre:' + nom + (icone && icone !== 'a' ? '|' + icone : '')
+}
+export const labelOccasion = (s: string) => OCCASIONS.find(o => o.key === s)?.label ?? s.replace(/^autre:/, '').replace(SUFFIXE, '')
 export function prochainNoel(now = new Date()): Date {
   const date = new Date(now.getFullYear(), 11, 25)
   if (new Date(now.getFullYear(), now.getMonth(), now.getDate()) > date) date.setFullYear(date.getFullYear() + 1)
