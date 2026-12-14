@@ -561,7 +561,8 @@ export function createSupabaseBackend(): Backend {
       if (error) throw new Error(error.message)
     },
     ecouterCuisine(fid, cb) {
-      const ch = sb.channel(`cuisine:${fid}`)
+      // (un canal par écoute, comme pour les menus)
+      const ch = sb.channel(`cuisine:${fid}:${uid()}`)
       ch.on('postgres_changes', { event: '*', schema: 'public', table: 'cuisine', filter: `family_id=eq.${fid}` }, () => cb())
       ch.subscribe()
       return () => void sb.removeChannel(ch)
@@ -586,7 +587,9 @@ export function createSupabaseBackend(): Backend {
       if (error) throw new Error(error.message)
     },
     ecouterMenus(fid, cb) {
-      const ch = sb.channel(`menus:${fid}`)
+      // un canal par écoute : « Ma semaine » et le rappel des repas (dans les Courses) écoutent en même temps, et
+      // deux écoutes du même canal font planter la seconde (« cannot add callbacks after subscribe() »)
+      const ch = sb.channel(`menus:${fid}:${uid()}`)
       ch.on('postgres_changes', { event: '*', schema: 'public', table: 'menus', filter: `family_id=eq.${fid}` }, () => cb())
       ch.subscribe()
       return () => void sb.removeChannel(ch)
