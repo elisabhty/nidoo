@@ -2,15 +2,11 @@
 // d'écran, un PDF, ou un QR code visé à l'appareil photo. Trois tuiles sous le champ ; un QR code qui mène à une page est
 // lu comme un lien, les autres (un billet) partent avec la photo.
 import { useEffect, useRef, useState } from 'react'
-import { FileText, Images, QrCode, ScanBarcode, X } from 'lucide-react'
+import { FileText, Images, QrCode, X } from 'lucide-react'
 import { ScanQr } from './scanQr'
 import { tap } from '../lib/haptic'
 
-export function SourcesDocument({ onFichier, onQr, onCode, disabled = false, consigneQr, introduction = 'Ou bien', compact = false }: {
-  introduction?: string; onFichier: (f: File) => void; onQr: (texte: string) => void; disabled?: boolean; consigneQr: string; compact?: boolean
-  /** un cadeau : le scanner lit aussi le code-barres de l'article en boutique (Elisa, 14 déc.), et la tuile dit « Scanner » */
-  onCode?: (code: string) => void
-}) {
+export function SourcesDocument({ onFichier, onQr, disabled = false, consigneQr, introduction = 'Ou bien', compact = false }: { introduction?: string; onFichier: (f: File) => void; onQr: (texte: string) => void; disabled?: boolean; consigneQr: string; compact?: boolean }) {
   const photo = useRef<HTMLInputElement>(null)
   const pdf = useRef<HTMLInputElement>(null)
   const [scan, setScan] = useState(false)
@@ -26,7 +22,7 @@ export function SourcesDocument({ onFichier, onQr, onCode, disabled = false, con
   const tuiles = [
     { k: 'photo', Icone: Images, label: compact ? 'Photo' : 'Photo, capture', onClick: () => photo.current?.click() },
     { k: 'pdf', Icone: FileText, label: compact ? 'PDF' : 'PDF, document', onClick: () => pdf.current?.click() },
-    { k: 'qr', Icone: compact && scan ? X : onCode ? ScanBarcode : QrCode, label: compact && scan ? 'Fermer' : onCode ? 'Scanner' : 'QR code', onClick: () => setScan(!scan) },
+    { k: 'qr', Icone: compact && scan ? X : QrCode, label: compact && scan ? 'Fermer' : 'QR code', onClick: () => setScan(!scan) },
   ]
   return (
     <div ref={lecteur}>
@@ -50,7 +46,7 @@ export function SourcesDocument({ onFichier, onQr, onCode, disabled = false, con
           {!compact && <button type="button" onClick={() => (tap(), setScan(false))} aria-label="Fermer l’appareil photo" className="presse absolute right-2 top-2 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-black/45 text-white">
             <X size={18} strokeWidth={2.6} />
           </button>}
-          <ScanQr consigne={consigneQr} codes={!!onCode} onLu={(t, genre) => (setScan(false), genre === 'code' && onCode ? onCode(t) : onQr(t))} />
+          <ScanQr consigne={consigneQr} onLu={(t) => (setScan(false), onQr(t))} />
         </div>
       )}
     </div>

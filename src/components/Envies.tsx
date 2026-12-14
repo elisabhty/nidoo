@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
-import { CakeSlice, Check, ChevronDown, ChevronRight, ExternalLink, Gift, Heart, ImagePlus, Link, LockKeyhole, Pencil, Plus, Search, Sparkles, Tag, TreePine, X } from 'lucide-react'
+import { CakeSlice, Check, ChevronDown, ChevronRight, ExternalLink, Gift, Heart, ImagePlus, Images, Link, LockKeyhole, Pencil, Plus, ScanBarcode, Search, Tag, TreePine, X } from 'lucide-react'
 import { AuDessus, Avatar, Btn, confirmer, Sheet } from './ui'
 import { useHome } from '../lib/store'
 import { OCCASIONS_PROPOSEES, autresListes, occasionDuMoment, labelOccasion, delaiEnvie, lienEnvie, cleLienEnvie, titreDepuisLienEnvie, formaterPrixEnvie, occasionPersonnalisee, prochainNoel, type Envie, type Envies, type NouvelleEnvie } from '../lib/envies'
@@ -10,12 +10,12 @@ import { select, tap, success } from '../lib/haptic'
 import { photoDuLien } from './importerLien'
 import { useApercu } from './CarteLienFil'
 import { photoDApercu, titreCourt } from '../lib/apercuLien'
-import { SourcesDocument } from './sourcesDocument'
+import { ScanQr } from './scanQr'
 import { preparerDocument, SOUCIS_DOCUMENT } from '../lib/documentALire'
 import { lienDans } from '../lib/lienImport'
 import { liensMedia } from '../lib/lienMedia'
 import { CarteEnvieVide, IllustrationEnvie } from './CarteEnvieVide'
-import { BasculeEnvie, ChoixEnvie, DetailsEnvie, RetirerEnvie, ValiderEnvie } from './champsEnvie'
+import { ChoixEnvie, RetirerEnvie, ValiderEnvie } from './champsEnvie'
 
 const sceneOccasion = (o: string): 'noel' | 'anniversaire' | 'cadeau' => o === 'noel' || o === 'anniversaire' ? o : 'cadeau'
 const occasionsIllustrees: { key: string; label: string; scene: 'noel' | 'anniversaire' | 'cadeau' }[] = OCCASIONS_PROPOSEES.map(({ key, label }) => ({ key, label, scene: sceneOccasion(key) }))
@@ -337,6 +337,8 @@ function EnvieSheet({ initial, brouillon, ownerId, occasion, autresOccasions, wi
   const [link, setLink] = useState(initial?.link ?? brouillon?.link ?? '')
   const [destination, setDestination] = useState(initial?.occasion ?? occasion)
   // « + Nouvelle liste » : son nom se tape sous les cases, et la liste existe dès que l'envie y est ajoutée
+  // la ligne « Pour · liste » : ce qu'un toucher a ouvert pour changer (rien, les personnes, ou les listes)
+  const [ouvert, setOuvert] = useState<'' | 'pour' | 'liste'>('')
   const [creation, setCreation] = useState(false)
   const [nomListe, setNomListe] = useState('')
   const [creees, setCreees] = useState<string[]>([])
@@ -349,6 +351,7 @@ function EnvieSheet({ initial, brouillon, ownerId, occasion, autresOccasions, wi
     if (cle.startsWith('autre:') && ![...autresOccasions, ...creees].includes(cle)) setCreees((l) => [...l, cle])
     setDestination(cle)
     setCreation(false)
+    setOuvert('')
     setNomListe('')
     success()
     return cle
@@ -366,7 +369,6 @@ function EnvieSheet({ initial, brouillon, ownerId, occasion, autresOccasions, wi
     return () => { encore = false }
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
   const [error, setError] = useState('')
-  const [lienTouche, setLienTouche] = useState(false)
   const [prixTouche, setPrixTouche] = useState(false)
   // un lien collé (Elisa, 9 déc. : « Depuis un lien ») : la page est lue, et ce qui est vide se remplit tout seul —
   // le nom, le prix, la photo ; ce qu'on a déjà écrit n'est jamais remplacé
@@ -386,6 +388,7 @@ function EnvieSheet({ initial, brouillon, ownerId, occasion, autresOccasions, wi
     tap()
     setRecherchePrix(true)
     setPrixDit(null)
+    setStatutImport('')
     try {
       const r = await api.chercherPrix(nom)
       if (r) {
@@ -444,7 +447,6 @@ function EnvieSheet({ initial, brouillon, ownerId, occasion, autresOccasions, wi
   const actuel = useRef({ title, price, photo })
   actuel.current = { title, price, photo }
   const input = useRef<HTMLInputElement>(null)
-  const urlInput = useRef<HTMLInputElement>(null)
   const titleInput = useRef<HTMLInputElement>(null)
   const [optionsPhoto, setOptionsPhoto] = useState(false)
   const prixInput = useRef<HTMLInputElement>(null)
@@ -468,12 +470,13 @@ function EnvieSheet({ initial, brouillon, ownerId, occasion, autresOccasions, wi
       const lu = await api.lireEnvieDocument(fichier?.doc ?? { texte })
       const prix = formaterPrixEnvie(lu.prix ?? '')
       if (typeof source === 'string') setLink('')
-      if (lu.titre) setTitle(nom => nom.trim() ? nom : lu.titre.slice(0, 100))
-      if (prix) setPrice(p => p.trim() ? p : prix)
-      if (fichier?.apercu && choixPhoto.current === photoAuDepart) {
-        const image = fichier.apercu
-        setPhoto(ph => ph ?? image)
-      }
+      // ce qui se remplit (rien de ce qu'on a déjà écrit n'est remplacé) : la même petite fête que pour un lien
+      const faits: string[] = []
+      if (lu.titre && !actuel.current.title.trim()) { setTitle(lu.titre.slice(0, 100)); faits.push('le nom') }
+      if (prix && !actuel.current.price.trim()) { setPrice(prix); faits.push('le prix') }
+      if (fichier?.apercu && !actuel.current.photo && choixPhoto.current === photoAuDepart) { setPhoto(fichier.apercu); faits.push('la photo') }
+      ajouterRemplis(faits)
+      if (lu.titre || prix) feter(true)
       setStatutImport(lu.titre || prix ? 'Vérifie les informations du cadeau.' : 'Complète le nom du cadeau à la main.')
     } catch (e) {
       setStatutImport(SOUCIS_DOCUMENT[e instanceof Error ? e.message : ''] ?? 'Lecture impossible. Tu peux saisir ton idée à la main.')
@@ -588,39 +591,56 @@ function EnvieSheet({ initial, brouillon, ownerId, occasion, autresOccasions, wi
   const duplicate = !!url && wishes.some(w => w.id !== initial?.id && w.owner_id === pour && w.occasion === destination && cleLienEnvie(w.link) === cleLienEnvie(url))
   const formId = useId()
   const occupe = busy || loadingPhoto || importation
-  const texteALire = !initial && !!link.trim() && !url && !/^(?:[a-z][a-z\d+.-]*:|www\.)/i.test(link.trim())
   const prixInvalide = prixTouche && price !== initial?.price && formaterPrixEnvie(price) === null
-  const changerSource = (v: string) => {
-    setLink(v)
-    setLienTouche(false)
-    setStatutImport('')
+  const photoValide = photo && !photoBroken
+  // ── La fiche d'ajout, refaite (Elisa, 14 déc. : « c'est vraiment pas top niveau UI/UX la partie ajout ») ──
+  // Avant : six blocs empilés (pour qui, trois grandes cases, autres listes, nom, détails, « remplir automatiquement »),
+  // et le plus rapide — coller un lien, scanner — tout en bas. Maintenant, dans l'ordre où on s'en sert :
+  //  1. une ligne « Pour · liste », déjà réglée sur la liste d'où l'on vient (un toucher l'ouvre pour changer) ;
+  //  2. trois façons de ne rien taper : coller un lien, scanner, une photo ou un PDF ;
+  //  3. le nom et sa photo, puis le prix et le coup de cœur, sur deux lignes alignées.
+  // Un seul champ de texte : le lien n'a plus le sien (collé dans le nom, il devient la source, affichée en carte).
+  const [scan, setScan] = useState(false)
+  const fichier = useRef<HTMLInputElement>(null)
+  const lecteur = useRef<HTMLDivElement>(null)
+  useEffect(() => { if (scan) lecteur.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }) }, [scan])
+  const poserLien = (lien: string) => { setLink(lien.slice(0, 2000)); setStatutImport(''); setScan(false) }
+  const estUnLien = (t: string) => /^(https?:\/\/|www\.)\S+$/i.test(t.trim()) && !!lienEnvie(t.trim())
+  /** Ce qu'on colle : un lien devient la source ; une annonce copiée (un long texte) est lue ; quelques mots font le nom. */
+  const recevoir = (texte: string): boolean => {
+    const t = texte.trim()
+    const lien = lienDans(t) || (estUnLien(t) ? lienEnvie(t) : '')
+    if (lien) { poserLien(lien); return true }
+    if (!t || initial) return false
+    if (t.length > 60 || t.includes('\n')) { void importer(t); return true }
+    if (actuel.current.title.trim()) return false
+    setTitle(t.slice(0, 100))
+    return true
   }
-  const coller = (texte: string) => {
-    const lien = lienDans(texte) || lienEnvie(texte)
-    changerSource(lien ? lien.slice(0, 2000) : texte.trim().slice(0, initial ? 2000 : 5000))
-  }
-  const lirePressePapiers = async () => {
+  const collerLien = async () => {
     try {
       const t = await navigator.clipboard?.readText()
-      if (t?.trim()) coller(t)
-      else urlInput.current?.focus()
-    } catch { urlInput.current?.focus() }
+      if (t?.trim() && recevoir(t)) return
+      setStatutImport('Rien à coller pour l’instant : copie d’abord le lien du cadeau.')
+    } catch {
+      // le presse-papiers refusé : on colle à la main, dans le champ du nom
+      setStatutImport('Colle le lien dans le champ du nom.')
+      titleInput.current?.focus()
+    }
   }
-  const photoValide = photo && !photoBroken
-  const marge = !initial && autresOccasions.length
-    ? '[@media(max-height:760px)]:space-y-2.5'
-    : '[@media(max-height:680px)]:space-y-2.5'
+  const pastille = 'flex min-h-10 min-w-0 items-center gap-1.5 rounded-full bg-carte py-1 pl-1.5 pr-3 text-note font-bold text-encre shadow-carte'
+  const ouvrable = 'presse pr-2 transition-colors duration-200 aria-expanded:bg-teinte-doux aria-expanded:text-teinte-fonce aria-expanded:ring-2 aria-expanded:ring-inset aria-expanded:ring-teinte'
+  const nomPour = pour === moi ? 'Moi' : destinataire.display_name
+  const sources = !initial && !url && (remplis.length === 0 || !title.trim())
   return <Sheet title={initial ? 'Modifier le cadeau' : 'Nouvelle envie'} onClose={onClose} footer={
-    <ValiderEnvie form={formId} disabled={occupe || lecture || (!texteALire && !title.trim())}>
-      {busy ? 'Enregistrement…' : lecture || importation ? 'Lecture en cours…' : texteALire ? 'Remplir la fiche' : initial ? 'Enregistrer' : 'Ajouter à la wishlist'}
+    <ValiderEnvie form={formId} disabled={occupe || lecture || !title.trim()}>
+      {busy ? 'Enregistrement…' : lecture || importation ? 'Lecture en cours…' : initial ? 'Enregistrer' : 'Ajouter à la wishlist'}
     </ValiderEnvie>
   }>
-    <form id={formId} noValidate className={`-mb-5 space-y-4 pt-1 [@media(max-height:630px)]:space-y-2! ${marge}`} onSubmit={(e) => {
+    <form id={formId} noValidate className="-mb-5 space-y-3 pt-1" onSubmit={(e) => {
       e.preventDefault()
       if (occupe || lecture) return
-      if (texteALire) { void importer(link.trim()); return }
       if (!title.trim()) { titleInput.current?.focus(); return }
-      if (link.trim() && !url) { setLienTouche(true); urlInput.current?.focus(); return }
       // un nom de liste tapé mais pas encore validé : il compte
       const liste = (creation && creerListe()) || destination
       const montant = price === initial?.price ? price : formaterPrixEnvie(price)
@@ -628,39 +648,43 @@ function EnvieSheet({ initial, brouillon, ownerId, occasion, autresOccasions, wi
       setError('')
       onSave({ owner_id: pour, occasion: liste, title: title.trim(), price: montant, link: url, photo: photoBroken ? null : photo, favorite })
     }}>
-      {initial ? (
-        <div className="flex items-center gap-3 rounded-groupe bg-carte px-3 py-2 shadow-carte">
-          <IllustrationEnvie scene={sceneOccasion(destination)} className="size-14 shrink-0 object-cover" />
-          <div className="min-w-0">
-            <p className="text-note text-brume">Occasion</p>
-            <p className="text-corps font-bold wrap-anywhere">{labelOccasion(destination)}</p>
-          </div>
-          <span className="ml-auto flex min-w-0 shrink-0 items-center gap-2 text-note font-semibold text-brume" aria-label={pour === moi ? 'Pour moi' : `Pour ${destinataire.display_name}`}>
-            <span className="max-w-24 truncate" aria-hidden="true">{pour === moi ? 'Pour moi' : `Pour ${destinataire.display_name}`}</span>
-            <Avatar m={destinataire} size={34} />
-          </span>
+      {/* 1. Pour qui, dans quelle liste : une ligne. Une envie déjà créée garde les siennes (on les montre seulement). */}
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="text-sous font-bold">Pour</span>
+        {!initial && personnes.length > 1 ? (
+          <button type="button" disabled={busy} aria-expanded={ouvert === 'pour'} aria-label={`Pour ${nomPour}, changer`} onClick={() => { tap(); setOuvert(ouvert === 'pour' ? '' : 'pour') }} className={`${pastille} ${ouvrable}`}>
+            <span key={pour} className="anim-pop flex"><Avatar m={destinataire} size={28} /></span>
+            <span className="max-w-28 truncate">{nomPour}</span>
+            <ChevronDown size={15} strokeWidth={2.6} className={`shrink-0 text-teinte transition-transform duration-200 ${ouvert === 'pour' ? 'rotate-180' : ''}`} aria-hidden="true" />
+          </button>
+        ) : (
+          <span className={pastille}><Avatar m={destinataire} size={28} /><span className="max-w-28 truncate">{nomPour}</span></span>
+        )}
+        {initial ? (
+          <span className={pastille}><IllustrationEnvie scene={sceneOccasion(destination)} className="size-7 shrink-0 object-cover" /><span className="min-w-0 truncate">{labelOccasion(destination)}</span></span>
+        ) : (
+          <button type="button" disabled={busy} aria-expanded={ouvert === 'liste'} aria-label={`Liste ${labelOccasion(destination)}, changer`} onClick={() => { tap(); setCreation(false); setOuvert(ouvert === 'liste' ? '' : 'liste') }} className={`${pastille} ${ouvrable}`}>
+            <IllustrationEnvie key={destination} scene={sceneOccasion(destination)} className="anim-pop size-7 shrink-0 object-cover" />
+            <span className="min-w-0 truncate">{labelOccasion(destination)}</span>
+            <ChevronDown size={15} strokeWidth={2.6} className={`shrink-0 text-teinte transition-transform duration-200 ${ouvert === 'liste' ? 'rotate-180' : ''}`} aria-hidden="true" />
+          </button>
+        )}
+      </div>
+      {ouvert === 'pour' && (
+        <div role="radiogroup" aria-label="Pour qui ?" className="anim-fondu no-bar -mx-1 flex gap-2 overflow-x-auto px-1 py-1">
+          {personnes.map((m) => {
+            const choisi = m.id === pour
+            return <button key={m.id} type="button" role="radio" aria-checked={choisi} disabled={busy} onClick={() => { select(); setPour(m.id); setOuvert('') }}
+              className={`presse flex min-h-11 shrink-0 items-center gap-1.5 rounded-full py-1 pl-1 pr-3 text-note font-bold transition-colors duration-200 ${choisi ? 'bg-teinte-doux text-teinte-fonce ring-2 ring-inset ring-teinte' : 'bg-carte text-brume shadow-carte'}`}>
+              <Avatar m={m} size={32} />
+              <span className="max-w-36 truncate">{m.id === moi ? 'Moi' : m.display_name}</span>
+            </button>
+          })}
         </div>
-      ) : <>
-        {/* sur un petit iPhone, la ligne se resserre ; seul·e dans la maison, elle s'efface (rien à choisir) */}
-        <div className={`flex items-center gap-2.5 ${personnes.length > 1 ? '' : '[@media(max-height:700px)]:hidden'}`}>
-          <span id={formId + '-pour'} className="shrink-0 text-sous font-bold">Pour</span>
-          {personnes.length > 1 ? (
-            <div role="radiogroup" aria-labelledby={formId + '-pour'} className="no-bar -mx-1 flex min-w-0 flex-1 gap-2 overflow-x-auto px-1 py-1">
-              {personnes.map((m) => {
-                const choisi = m.id === pour
-                return <button key={m.id} type="button" role="radio" aria-checked={choisi} disabled={busy} onClick={() => { if (!choisi) { select(); setPour(m.id) } }}
-                  className={`presse flex min-h-10 shrink-0 items-center gap-1.5 rounded-full py-1 pl-1 pr-3 text-note font-bold transition-colors duration-200 [@media(max-height:700px)]:min-h-0 [@media(max-height:700px)]:py-0.5 ${choisi ? 'bg-teinte-doux text-teinte-fonce ring-2 ring-inset ring-teinte' : 'bg-carte text-brume shadow-carte'}`}>
-                  <span key={choisi ? 'oui' : 'non'} className={`flex ${choisi ? 'anim-pop' : ''}`}><Avatar m={m} size={30} /></span>
-                  <span className="max-w-36 truncate">{m.id === moi ? 'Moi' : m.display_name}</span>
-                </button>
-              })}
-            </div>
-          ) : (
-            <span className="flex min-h-10 items-center gap-1.5 text-note font-bold text-encre"><Avatar m={state.me} size={30} /> Moi</span>
-          )}
-        </div>
-        <div className={personnes.length > 1 ? '[@media(max-height:700px)]:[&_.case-image]:size-8' : undefined}>
-          <ChoixOccasion valeur={destination} choisir={(cle) => { setDestination(cle); setCreation(false) }} autres={[...autresOccasions, ...creees]} disabled={busy}
+      )}
+      {ouvert === 'liste' && (
+        <div className="anim-fondu [@media(max-height:700px)]:[&_.case-image]:size-8">
+          <ChoixOccasion valeur={destination} choisir={(cle) => { setDestination(cle); setCreation(false); setOuvert('') }} autres={[...autresOccasions, ...creees]} disabled={busy}
             nouvelle={{ active: creation, ouvrir: () => setCreation(true) }} />
           {creation && <div className="anim-fondu mt-2 flex min-h-12 items-center gap-2 rounded-2xl bg-carte pl-3 pr-1.5 shadow-carte ring-2 ring-inset ring-teinte">
             <Gift size={18} className="shrink-0 text-teinte" aria-hidden="true" />
@@ -671,13 +695,40 @@ function EnvieSheet({ initial, brouillon, ownerId, occasion, autresOccasions, wi
             <button type="button" disabled={!nomListe.trim()} onClick={() => creerListe()} className="presse min-h-9 shrink-0 rounded-xl bg-teinte px-3 text-note font-bold text-white disabled:bg-teinte-doux disabled:text-teinte-fonce">Créer</button>
           </div>}
         </div>
-      </>}
+      )}
 
+      {/* 2. Sans rien taper : un lien copié, le code-barres ou le QR code de l'article, une photo ou un PDF */}
+      {sources && <div ref={lecteur}>
+        <div className="grid grid-cols-3 gap-2">
+          {([
+            { cle: 'lien', Icone: Link, libelle: 'Coller un lien', action: () => void collerLien() },
+            { cle: 'scan', Icone: scan ? X : ScanBarcode, libelle: scan ? 'Fermer' : 'Scanner', action: () => setScan(!scan) },
+            { cle: 'fichier', Icone: Images, libelle: 'Photo ou PDF', action: () => fichier.current?.click() },
+          ] as const).map(({ cle, Icone, libelle, action }) => (
+            <button key={cle} type="button" disabled={occupe} aria-pressed={cle === 'scan' ? scan : undefined} onClick={() => { tap(); action() }}
+              className="presse flex min-h-[66px] flex-col items-center justify-center gap-1.5 rounded-2xl bg-carte px-1 text-center text-note leading-tight font-bold text-encre shadow-carte transition-colors duration-200 aria-pressed:bg-teinte-doux aria-pressed:text-teinte-fonce aria-pressed:ring-2 aria-pressed:ring-inset aria-pressed:ring-teinte disabled:opacity-50">
+              <Icone size={21} strokeWidth={2.1} className="shrink-0 text-teinte" aria-hidden="true" />
+              {libelle}
+            </button>
+          ))}
+        </div>
+        <input ref={fichier} type="file" accept="image/*,application/pdf" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void importer(f) }} />
+        {scan && !occupe && <div className="anim-fondu mt-3">
+          <ScanQr codes consigne="Vise le code-barres de l’article, ou un QR code." onLu={(t, genre) => { setScan(false); void (genre === 'code' ? importerCode(t) : importer(t)) }} />
+        </div>}
+      </div>}
+
+      {/* 3. Le cadeau : son nom et sa photo, puis son prix et le coup de cœur */}
       <div>
-        <label htmlFor={formId + '-nom'} className="block text-sous font-bold">Nom du cadeau</label>
-        <div className="mt-1.5 flex items-center gap-2">
-          <input id={formId + '-nom'} ref={titleInput} required value={title} readOnly={busy}
-            onChange={(e) => setTitle(e.target.value)} maxLength={100} placeholder="Ex. Casque audio"
+        <div className="flex items-center gap-2">
+          <input id={formId + '-nom'} ref={titleInput} required value={title} readOnly={busy} aria-label="Nom du cadeau"
+            onChange={(e) => setTitle(e.target.value)} maxLength={100} placeholder={sources ? 'Ou écris le nom du cadeau' : 'Nom du cadeau'}
+            onPaste={(e) => {
+              // un lien collé ici devient la source (le nom, lui, se remplira tout seul)
+              const lien = lienDans(e.clipboardData.getData('text'))
+              if (lien) { e.preventDefault(); poserLien(lien) }
+            }}
+            onBlur={() => { if (estUnLien(title)) { poserLien(lienEnvie(title.trim())); setTitle('') } }}
             className={`champ min-w-0 flex-1 ${(lecture || rechercheCode) && !title.trim() ? 'champ-cherche' : remplis.includes('le nom') ? 'champ-rempli' : ''}`} />
           <button ref={vignette} type="button" aria-label={photoValide ? 'Modifier la photo du cadeau' : 'Ajouter une photo du cadeau'}
             aria-expanded={optionsPhoto} disabled={occupe} onClick={() => setOptionsPhoto((v) => !v)}
@@ -715,72 +766,62 @@ function EnvieSheet({ initial, brouillon, ownerId, occasion, autresOccasions, wi
         </div>}
       </div>
 
-      <DetailsEnvie disabled={busy}>
-        <label className="flex items-center gap-2.5 text-brume focus-within:text-teinte">
-          <Tag size={18} className="shrink-0" aria-hidden="true" />
-          <input ref={prixInput} aria-label="Prix indicatif" inputMode="decimal" value={price} onChange={(e) => { setPrice(e.target.value); setPrixTouche(false); setPrixDit(null) }}
-            onBlur={() => { setPrixTouche(true); const val = formaterPrixEnvie(price); if (val !== null) setPrice(val) }} maxLength={40} placeholder={!price.trim() && title.trim().length >= 3 ? 'Prix' : 'Prix indicatif'}
-            aria-invalid={prixInvalide} aria-describedby={prixInvalide ? formId + '-prix' : undefined}
-            className={`min-h-12 min-w-0 flex-1 rounded-xl bg-transparent text-corps text-encre tabular-nums outline-hidden placeholder:text-pale ${(lecture || rechercheCode) && !price.trim() ? 'champ-cherche' : remplis.includes('le prix') ? 'champ-rempli champ-rempli-2' : ''}`} />
-          {/* le prix manque et on connaît le nom : on peut le chercher sur internet */}
-          {!price.trim() && title.trim().length >= 3 && (
-            <button type="button" disabled={recherchePrix} onClick={(e) => (e.preventDefault(), void chercherLePrix())} aria-label="Chercher le prix sur internet" className="presse flex min-h-9 shrink-0 items-center gap-1.5 rounded-full bg-teinte-doux pl-2.5 pr-3 text-note font-bold text-teinte-fonce disabled:opacity-70">
-              {recherchePrix
-                ? <><span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-teinte/30 border-t-teinte motion-reduce:animate-none" aria-hidden="true" />Recherche…</>
-                : <><Search size={14} strokeWidth={2.8} aria-hidden="true" />Chercher</>}
-            </button>
-          )}
-          {!price.includes('€') && <span className="text-corps font-semibold" aria-hidden="true">€</span>}
-        </label>
-        {prixDit && <p role="status" className={`pb-2 pl-7 text-note ${prixDit.ok ? 'text-[#1E7A4C]' : 'text-brume'}`}>{prixDit.texte}</p>}
-        {prixInvalide && <p role="alert" id={formId + '-prix'} className="pb-2 pl-7 text-note text-[#A53F65]">Indique un prix comme 35,90 € ou laisse ce champ vide.</p>}
-        <BasculeEnvie active={favorite} onChange={(v) => { setFavorite(v); if (v) coeurs(coeurBascule.current, 5, 12) }} coeur>
-          <span ref={coeurBascule} className={`flex transition-colors duration-200 ${favorite ? 'text-[#A53F65]' : 'text-brume'}`}><CoeurEnvie size={18} active={favorite} /></span> Coup de cœur
-        </BasculeEnvie>
-      </DetailsEnvie>
-
       <div>
-        <label htmlFor={formId + '-lien'} className="mb-1.5 flex items-center gap-1.5 text-sous font-bold">
-          {initial ? <>Lien du cadeau <span className="font-normal text-brume">(facultatif)</span></>
-            : url ? 'Source' : <><Sparkles size={16} className="text-teinte" aria-hidden="true" />Remplir automatiquement</>}
-        </label>
-        <div className="rounded-2xl bg-carte px-3 shadow-carte focus-within:ring-2 focus-within:ring-teinte/40">
-          <div className="flex min-h-[52px] items-center gap-2 text-brume focus-within:text-teinte">
-            <Link size={18} className="shrink-0" aria-hidden="true" />
-            <input id={formId + '-lien'} ref={urlInput} readOnly={busy || importation} inputMode={initial ? 'url' : 'text'} autoCapitalize="none" autoCorrect="off" autoComplete="off"
-              aria-label={initial ? 'Lien du cadeau' : 'Lien ou texte'} value={link}
-              onPaste={(e) => {
-                const texte = e.clipboardData.getData('text').trim()
-                if (lienDans(texte)) { e.preventDefault(); coller(texte) }
-              }}
-              onChange={(e) => changerSource(e.target.value)} onBlur={() => { setLienTouche(true); if (url) setLink(url) }}
-              maxLength={initial || url ? 2000 : 5000} placeholder={initial ? 'https://…' : 'Lien ou texte'}
-              className="min-h-12 min-w-0 flex-1 bg-transparent text-corps text-encre outline-hidden placeholder:text-pale" />
-            {link ? <button type="button" disabled={busy || importation} aria-label="Effacer la source" data-garde-clavier className="presse grid size-11 shrink-0 place-items-center text-brume" onClick={() => { changerSource(''); urlInput.current?.focus() }}><X size={17} /></button>
-              : <button type="button" disabled={busy || importation} className="presse cible rounded-xl bg-teinte-doux px-3 py-2 text-note font-bold text-teinte-fonce" onClick={() => void lirePressePapiers()}>Coller</button>}
-          </div>
-          {!initial && !link.trim() && <SourcesDocument compact introduction="" disabled={occupe} onFichier={(f) => void importer(f)} onQr={(t) => void importer(t)} onCode={(c) => void importerCode(c)} consigneQr="Vise le code-barres de l’article, ou un QR code." />}
+        <div className="flex items-stretch gap-2">
+          <label className="flex min-h-12 min-w-0 flex-1 items-center gap-2.5 rounded-2xl bg-carte pl-3.5 pr-3 text-brume shadow-carte focus-within:text-teinte focus-within:ring-2 focus-within:ring-teinte/40">
+            <Tag size={18} className="shrink-0" aria-hidden="true" />
+            <input ref={prixInput} aria-label="Prix indicatif" inputMode="decimal" value={price} onChange={(e) => { setPrice(e.target.value); setPrixTouche(false); setPrixDit(null) }}
+              onBlur={() => { setPrixTouche(true); const val = formaterPrixEnvie(price); if (val !== null) setPrice(val) }} maxLength={40} placeholder={!price.trim() && title.trim().length >= 3 ? 'Prix' : 'Prix indicatif'}
+              aria-invalid={prixInvalide} aria-describedby={prixInvalide ? formId + '-prix' : undefined}
+              className={`min-h-12 min-w-0 flex-1 rounded-xl bg-transparent text-corps text-encre tabular-nums outline-hidden placeholder:text-pale ${(lecture || rechercheCode) && !price.trim() ? 'champ-cherche' : remplis.includes('le prix') ? 'champ-rempli champ-rempli-2' : ''}`} />
+            {/* le prix manque et on connaît le nom : on peut le chercher sur internet */}
+            {!price.trim() && title.trim().length >= 3 && (
+              <button type="button" disabled={recherchePrix} onClick={(e) => (e.preventDefault(), void chercherLePrix())} aria-label="Chercher le prix sur internet" className="presse flex min-h-9 shrink-0 items-center gap-1.5 rounded-full bg-teinte-doux pl-2.5 pr-3 text-note font-bold text-teinte-fonce disabled:opacity-70 max-[359px]:px-2.5">
+                {recherchePrix
+                  ? <><span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-teinte/30 border-t-teinte motion-reduce:animate-none" aria-hidden="true" /><span className="max-[359px]:hidden">Recherche…</span></>
+                  : <><Search size={14} strokeWidth={2.8} aria-hidden="true" /><span className="max-[359px]:hidden">Chercher</span></>}
+              </button>
+            )}
+            {!price.includes('€') && <span className="text-corps font-semibold" aria-hidden="true">€</span>}
+          </label>
+          {/* le coup de cœur : un cœur à toucher, aligné sous la photo (le même que sur les cartes de la liste) */}
+          <button type="button" role="switch" aria-checked={favorite} aria-label="Coup de cœur" disabled={busy}
+            onClick={() => { tap(); const v = !favorite; setFavorite(v); if (v) coeurs(coeurBascule.current, 5, 12) }}
+            className={`presse grid size-12 shrink-0 place-items-center rounded-[14px] shadow-carte transition-colors duration-200 ${favorite ? 'bg-[#FBE7EE] text-[#B04B73]' : 'bg-carte text-brume'}`}>
+            <span ref={coeurBascule} className="flex"><CoeurEnvie size={21} active={favorite} /></span>
+          </button>
         </div>
-        {statutImport && <p role="status" className="mt-1 text-note text-brume">{statutImport}</p>}
-        {url && apercu !== null && <div ref={carteLien} key={url} className="anim-fondu mt-2 rounded-2xl bg-carte px-3 shadow-carte">
-          <a href={url} target="_blank" rel="noopener noreferrer" aria-label={`Ouvrir ${apercu?.titre || hoteDe(url)}`} className="presse flex min-h-14 items-center gap-3 py-2">
-            <span className="min-w-0 flex-1">
-              {apercu === undefined ? <span className="block space-y-2" aria-hidden="true"><span className="block h-3.5 w-4/5 animate-pulse rounded-full bg-teinte-doux motion-reduce:animate-none"/><span className="block h-3 w-1/3 animate-pulse rounded-full bg-teinte-doux motion-reduce:animate-none"/></span>
-                : <><span className="anim-fondu line-clamp-2 text-sous font-semibold leading-snug text-encre wrap-anywhere">{sansSite(apercu.titre) || hoteDe(url)}</span>
-                  <span className="block truncate text-legende font-medium text-brume">{hoteDe(url)}</span></>}
-            </span>
-            <ExternalLink size={16} className="shrink-0 text-teinte" aria-hidden="true" />
-          </a>
+        {favorite && <p className="pret-arrive mt-1.5 ml-auto w-fit text-note font-semibold text-[#B04B73]">♥ Coup de cœur</p>}
+        {prixDit && <p role="status" className={`mt-1.5 px-1 text-note ${prixDit.ok ? 'text-[#1E7A4C]' : 'text-brume'}`}>{prixDit.texte}</p>}
+        {prixInvalide && <p role="alert" id={formId + '-prix'} className="mt-1.5 px-1 text-note text-[#A53F65]">Indique un prix comme 35,90 € ou laisse ce champ vide.</p>}
+      </div>
+
+      {/* la source : le lien qu'on a donné, en carte (on l'ouvre, on le retire) ; puis ce que la lecture a trouvé */}
+      {(url || statutImport || lecture || remplis.length > 0 || echec || duplicate || (initial && !url)) && <div>
+        {url && apercu !== null && <div ref={carteLien} key={url} className="anim-fondu flex items-center rounded-2xl bg-carte pl-3 shadow-carte">
+            <a href={url} target="_blank" rel="noopener noreferrer" aria-label={`Ouvrir ${apercu?.titre || hoteDe(url)}`} className="presse flex min-h-14 min-w-0 flex-1 items-center gap-3 py-2">
+              <span className="min-w-0 flex-1">
+                {apercu === undefined ? <span className="block space-y-2" aria-hidden="true"><span className="block h-3.5 w-4/5 animate-pulse rounded-full bg-teinte-doux motion-reduce:animate-none"/><span className="block h-3 w-1/3 animate-pulse rounded-full bg-teinte-doux motion-reduce:animate-none"/></span>
+                  : <><span className="anim-fondu line-clamp-2 text-sous font-semibold leading-snug text-encre wrap-anywhere">{sansSite(apercu.titre) || hoteDe(url)}</span>
+                    <span className="block truncate text-legende font-medium text-brume">{hoteDe(url)}</span></>}
+              </span>
+              <ExternalLink size={16} className="shrink-0 text-teinte" aria-hidden="true" />
+            </a>
+          <button type="button" disabled={busy || importation} aria-label="Retirer le lien" className="presse grid size-11 shrink-0 place-items-center text-brume" onClick={() => poserLien('')}><X size={17} /></button>
         </div>}
-        {url && apercu === null && <a href={url} target="_blank" rel="noopener noreferrer" className="mt-1 flex min-h-9 items-center justify-between gap-2 px-1 text-note font-semibold text-teinte-fonce"><span className="truncate">{hoteDe(url)}</span><span className="flex shrink-0 items-center gap-1">Ouvrir <ExternalLink size={14}/></span></a>}
+        {url && apercu === null && <div className="flex items-center gap-1 rounded-2xl bg-carte pl-3 shadow-carte">
+          <a href={url} target="_blank" rel="noopener noreferrer" className="presse flex min-h-12 min-w-0 flex-1 items-center gap-2 text-note font-semibold text-teinte-fonce"><Link size={16} className="shrink-0" aria-hidden="true" /><span className="truncate">{hoteDe(url)}</span><ExternalLink size={14} className="shrink-0" aria-hidden="true" /></a>
+          <button type="button" disabled={busy || importation} aria-label="Retirer le lien" className="presse grid size-11 shrink-0 place-items-center text-brume" onClick={() => poserLien('')}><X size={17} /></button>
+        </div>}
+        {initial && !url && <button type="button" disabled={occupe} onClick={() => { tap(); void collerLien() }} className="presse flex min-h-11 items-center gap-1.5 px-1 text-note font-bold text-teinte-fonce"><Link size={16} aria-hidden="true" /> Coller le lien du cadeau</button>}
+        {statutImport && <p role="status" className="mt-1 px-1 text-note text-brume">{statutImport}</p>}
         {(lecture || remplis.length > 0) && <p ref={ligneLue} key={trouve} role="status" className={`mt-1 flex min-h-8 items-center gap-1.5 px-1 text-note font-semibold ${trouve ? '' : 'anim-fondu'} ${remplis.length ? 'text-vert-fonce' : 'text-brume'}`}>
           {remplis.length ? <><span className={`grid size-[18px] shrink-0 place-items-center rounded-full bg-vert-doux ${trouve ? 'coche-trouvee' : ''}`}><Check size={12} strokeWidth={3.4} aria-hidden="true"/></span><span className={trouve ? 'pret-arrive' : ''}>Champs remplis · {dire(['le nom', 'le prix', 'la photo'].filter((x) => remplis.includes(x)).map((x) => x.replace(/^(le|la) /, '')))}</span></> : 'Lecture du lien…'}
           {lecture && <span className="ml-1 h-3.5 w-3.5 shrink-0 rounded-full border-2 border-current border-t-transparent opacity-70 motion-safe:animate-spin" aria-hidden="true"/>}
         </p>}
         {echec && <p role="status" className="mt-1 px-1 text-note text-brume">Impossible de remplir ce lien. Tu peux renseigner le cadeau à la main.</p>}
-        {lienTouche && !texteALire && link.trim() && !url && <p role="alert" className="mt-1 text-note text-[#B04B73]">Ce lien ne semble pas valide.</p>}
-        {duplicate && <p role="status" className="rounded-xl bg-peche-doux px-3 py-2 text-note text-peche-fonce">Ce lien figure déjà dans cette liste.</p>}
-      </div>
+        {duplicate && <p role="status" className="mt-1 rounded-xl bg-peche-doux px-3 py-2 text-note text-peche-fonce">Ce lien figure déjà dans cette liste.</p>}
+      </div>}
       {onRemove && <RetirerEnvie disabled={occupe} onClick={onRemove} />}
     </form>
   </Sheet>
