@@ -64,18 +64,6 @@ function Vignette({ r, taille = 46, titre, batch = false, pret = false, aSavoir 
   )
 }
 
-/** Une ligne de repère de l'équilibre (« Poisson 2/2 ») : verte quand le repère est atteint. */
-function Repere({ emoji, label, ok, valeur }: { emoji: string; label: string; ok: boolean; valeur: string }) {
-  return (
-    <span className={`flex min-h-8 items-center gap-1.5 rounded-full px-2.5 text-note font-semibold ${ok ? 'bg-[#E8F6EE] text-[#1E7A4C]' : 'bg-neutre text-encre/75'}`}>
-      <span aria-hidden="true">{emoji}</span>
-      {label}
-      <span className="font-bold">{valeur}</span>
-      {ok && <Check size={13} strokeWidth={3} aria-hidden="true" />}
-    </span>
-  )
-}
-
 // ───────── Glisser-déposer ─────────
 
 type Glisse = { menu: Menu; x: number; y: number; dx: number; dy: number; largeur: number; cible: string | null }
@@ -597,7 +585,8 @@ export function MenusSemaine({ ouvrirRecette, onCourses }: { ouvrirRecette: (r: 
 
       {semaine.erreur && <p className="mt-2 px-1 text-note text-[#C0392B]">La semaine n’a pas pu être enregistrée. On réessaie dès que la connexion revient.</p>}
 
-      {/* le bilan de la semaine : combien de repas, le budget, les calories ; puis les repères de l'équilibre */}
+      {/* le bilan de la semaine : combien de repas, le budget, les calories (les pastilles de l'équilibre, poisson,
+          légumineuses, viande rouge, légumes, sont retirées : Elisa, 14 déc.) */}
       {bilan.plats > 0 && (
         <div className="mt-3 rounded-[24px] bg-carte p-4 shadow-carte">
           <p className="mb-2.5 text-[11px] font-extrabold uppercase tracking-[0.1em] text-brume">La semaine</p>
@@ -615,14 +604,6 @@ export function MenusSemaine({ ouvrirRecette, onCourses }: { ouvrirRecette: (r: 
               <span className="mt-0.5 block text-mini font-semibold text-brume">kcal par repas</span>
             </div>
           </div>
-          {bilan.plats >= 3 && (
-            <div className="mt-3.5 flex flex-wrap gap-1.5 border-t border-trait pt-3.5" aria-label="L’équilibre de la semaine">
-              <Repere emoji="🐟" label="Poisson" ok={bilan.poisson >= 2} valeur={`${bilan.poisson}/2`} />
-              <Repere emoji="🫘" label="Légumineuses" ok={bilan.legumineuses >= 2} valeur={`${bilan.legumineuses}/2`} />
-              <Repere emoji="🥩" label="Viande rouge" ok={bilan.viandeRouge <= 2} valeur={bilan.viandeRouge <= 2 ? `${bilan.viandeRouge}` : `${bilan.viandeRouge}, c’est beaucoup`} />
-              <Repere emoji="🥦" label="Avec des légumes" ok={bilan.legumes >= Math.ceil(bilan.plats * 0.7)} valeur={`${bilan.legumes}/${bilan.plats}`} />
-            </div>
-          )}
         </div>
       )}
       <p className="mt-4 px-2 text-center text-mini leading-snug text-brume">Reste appuyé sur un plat pour le déplacer : sur un jour, en haut, ou sur un autre plat pour les échanger.</p>
