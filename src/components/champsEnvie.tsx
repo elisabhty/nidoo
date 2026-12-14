@@ -4,7 +4,7 @@ import { select, tap } from '../lib/haptic'
 import { IllustrationEnvie, type SceneEnvie } from './CarteEnvieVide'
 import { Btn } from './ui'
 
-type Option<K extends string> = { key: K; label: string } & ({ scene: SceneEnvie } | { emoji: string })
+type Option<K extends string> = { key: K; label: string } & ({ scene: SceneEnvie } | { emoji: string } | { icone: ReactNode })
 
 /** Les catégories, occasions et avis partagent la même sélection au toucher et au clavier. */
 export function ChoixEnvie<K extends string>({ titre, options, valeur, choisir, disabled, libellesLongs = false }: {
@@ -33,8 +33,10 @@ export function ChoixEnvie<K extends string>({ titre, options, valeur, choisir, 
             onChange={() => { select(); choisir(option.key) }} />
           <span className={`flex h-full min-h-11 flex-col items-center justify-center gap-1 rounded-groupe bg-carte py-2 text-center font-bold text-brume shadow-carte transition-colors peer-checked:bg-teinte-doux peer-checked:text-teinte-fonce peer-checked:ring-2 peer-checked:ring-inset peer-checked:ring-teinte peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-teinte motion-reduce:transition-none ${disposition}`}>
             {'scene' in option
-              ? <IllustrationEnvie scene={option.scene} className={`size-[clamp(44px,7.5svh,60px)] select-none object-cover ${taille}`} />
-              : <span aria-hidden="true" className="grid size-12 place-items-center text-[32px] leading-none [@media(max-height:665px)]:size-6 [@media(max-height:665px)]:text-[22px]">{option.emoji}</span>}
+              ? <IllustrationEnvie scene={option.scene} className={`case-image size-[clamp(44px,7.5svh,60px)] select-none object-cover ${taille}`} />
+              : 'icone' in option
+                ? <span aria-hidden="true" className={`case-image grid size-[clamp(44px,7.5svh,60px)] place-items-center ${taille}`}>{option.icone}</span>
+                : <span aria-hidden="true" className="grid size-12 place-items-center text-[32px] leading-none [@media(max-height:665px)]:size-6 [@media(max-height:665px)]:text-[22px]">{option.emoji}</span>}
             <span className="min-w-0 wrap-anywhere">{option.label}</span>
           </span>
           {valeur === option.key && <span className="anim-pop absolute right-1.5 top-1.5 grid size-[18px] place-items-center rounded-full bg-teinte text-white [@media(max-height:665px)]:hidden" aria-hidden="true"><Check size={12} strokeWidth={3} /></span>}

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { CakeSlice, Check, ChevronDown, ChevronRight, ExternalLink, Gift, Heart, ImagePlus, Link, LockKeyhole, Pencil, Plus, Search, Sparkles, Tag, TreePine, X } from 'lucide-react'
 import { AuDessus, Avatar, Btn, confirmer, Sheet } from './ui'
 import { useHome } from '../lib/store'
-import { OCCASIONS, labelOccasion, delaiEnvie, lienEnvie, cleLienEnvie, titreDepuisLienEnvie, formaterPrixEnvie, occasionPersonnalisee, prochainNoel, type Envie, type Envies, type NouvelleEnvie } from '../lib/envies'
+import { OCCASIONS_PROPOSEES, autresListes, occasionDuMoment, labelOccasion, delaiEnvie, lienEnvie, cleLienEnvie, titreDepuisLienEnvie, formaterPrixEnvie, occasionPersonnalisee, prochainNoel, type Envie, type Envies, type NouvelleEnvie } from '../lib/envies'
 import { anniversaireDe } from '../lib/naissance'
 import { blobToDataUrl, compressImage, errorText, joursAvantDate, nextOccurrence } from '../lib/util'
 import { coeurs, petille } from '../lib/fete'
@@ -18,22 +18,30 @@ import { CarteEnvieVide, IllustrationEnvie } from './CarteEnvieVide'
 import { BasculeEnvie, ChoixEnvie, DetailsEnvie, RetirerEnvie, ValiderEnvie } from './champsEnvie'
 
 const sceneOccasion = (o: string): 'noel' | 'anniversaire' | 'cadeau' => o === 'noel' || o === 'anniversaire' ? o : 'cadeau'
-const occasionsIllustrees = OCCASIONS.map(({ key, label }) => ({ key, label, scene: sceneOccasion(key) }))
+const occasionsIllustrees: { key: string; label: string; scene: 'noel' | 'anniversaire' | 'cadeau' }[] = OCCASIONS_PROPOSEES.map(({ key, label }) => ({ key, label, scene: sceneOccasion(key) }))
+/** La troisième case (Elisa, 14 déc. : « ne pas mettre toute l'année mais un + ajouter une wishlist ») : créer sa liste. */
+const NOUVELLE = '+'
+const caseNouvelle = { key: NOUVELLE, label: 'Nouvelle liste', icone: <span className="grid size-[78%] place-items-center rounded-full bg-teinte-doux text-teinte"><Plus size={22} strokeWidth={2.6} /></span> }
 
-function ChoixOccasion({ valeur, choisir, autres, disabled }: {
+function ChoixOccasion({ valeur, choisir, autres: connues, disabled, nouvelle }: {
   valeur: string; choisir: (cle: string) => void; autres: string[]; disabled?: boolean
+  /** la case « + Nouvelle liste » : ce qu'elle ouvre, et si on est en train de créer (elle reste alors cochée) */
+  nouvelle?: { ouvrir: () => void; active?: boolean }
 }) {
-  const perso = valeur.startsWith('autre:')
+  const perso = !occasionsIllustrees.some((o) => o.key === valeur)
+  // la liste en cours y figure toujours, même sans envie encore (« Toute l'année » d'avant, une liste à peine créée)
+  const autres = perso && !connues.includes(valeur) ? [valeur, ...connues] : connues
   return (
-    <div className={autres.length ? '[@media(max-height:760px)]:[&_img]:size-8' : undefined}>
-      <ChoixEnvie titre="Occasion" options={occasionsIllustrees} valeur={valeur} choisir={choisir} libellesLongs disabled={disabled} />
-      {autres.length > 0 && (
+    <div className={autres.length ? '[@media(max-height:760px)]:[&_.case-image]:size-8' : undefined}>
+      <ChoixEnvie titre="Occasion" options={nouvelle ? [...occasionsIllustrees, caseNouvelle] : occasionsIllustrees} valeur={nouvelle?.active ? NOUVELLE : valeur}
+        choisir={(cle) => (cle === NOUVELLE ? nouvelle?.ouvrir() : choisir(cle))} libellesLongs disabled={disabled} />
+      {autres.length > 0 && !nouvelle?.active && (
         <label className={`relative mt-2 flex min-h-11 items-center gap-2 rounded-2xl px-3 text-sous font-semibold ${perso ? 'bg-teinte-doux text-teinte-fonce ring-2 ring-inset ring-teinte' : 'bg-carte text-brume shadow-carte'} focus-within:ring-2 focus-within:ring-teinte`}>
           {perso ? <Check size={18} className="shrink-0" aria-hidden="true" /> : <Gift size={18} aria-hidden="true" />}
-          <span className="min-w-0 flex-1 py-2 wrap-anywhere">{perso ? labelOccasion(valeur) : 'Autres occasions'}</span>
+          <span className="min-w-0 flex-1 py-2 wrap-anywhere">{perso ? labelOccasion(valeur) : 'Autres listes'}</span>
           <ChevronDown size={16} className="shrink-0" aria-hidden="true" />
-          <select className="absolute inset-0 h-full w-full text-corps opacity-0" aria-label="Autres occasions" value={perso ? valeur : ''} disabled={disabled} onChange={(e) => choisir(e.target.value)}>
-            <option value="" disabled>Autres occasions</option>
+          <select className="absolute inset-0 h-full w-full text-corps opacity-0" aria-label="Autres listes" value={perso ? valeur : ''} disabled={disabled} onChange={(e) => choisir(e.target.value)}>
+            <option value="" disabled>Autres listes</option>
             {autres.map((cle) => <option key={cle} value={cle}>{labelOccasion(cle)}</option>)}
           </select>
         </label>
@@ -48,7 +56,7 @@ export function ListesEnvies({ occasionInitiale }: { occasionInitiale?: string }
   const [ownerId, setOwnerId] = useState(me)
   const owner = state.members.find(m => m.id === ownerId) ?? state.me
   const editable = owner.id === me || (!owner.user_id && owner.managed_by === me)
-  const [occasion, setOccasion] = useState(occasionInitiale ?? (new Date().getMonth() === 11 ? 'noel' : 'quotidien'))
+  const [occasion, setOccasion] = useState(occasionInitiale ?? occasionDuMoment())
   const [choixOuvert, setChoixOuvert] = useState(false)
   const [custom, setCustom] = useState(false)
   const occasionId = useId()
@@ -96,7 +104,7 @@ export function ListesEnvies({ occasionInitiale }: { occasionInitiale?: string }
       return false
     } finally { if (current.current) setBusy(false) }
   }
-  const customs = [...new Set([...(data?.wishes.map(w => w.occasion).filter(o => o.startsWith('autre:')) ?? []), ...extra])]
+  const customs = [...new Set([...autresListes(data?.wishes ?? []), ...extra])]
   const birthday = anniversaireDe(owner, state.events)
   const date = occasion === 'noel' ? prochainNoel() : occasion === 'anniversaire' && birthday ? nextOccurrence(birthday) : null
   const days = date ? joursAvantDate(date) : null
@@ -189,15 +197,16 @@ export function ListesEnvies({ occasionInitiale }: { occasionInitiale?: string }
     {data && <p className="mt-4 flex items-center justify-center gap-1.5 text-center text-note text-brume">
       <LockKeyhole size={15} className="shrink-0" aria-hidden="true"/> {perso ? 'Tu ne vois pas qui réserve tes cadeaux.' : 'Les réservations restent secrètes pour le destinataire.'}
     </p>}
-    {choixOuvert && <Sheet title="Quelle occasion ?" onClose={() => setChoixOuvert(false)} footer={
-      <Btn kind="teinte" onClick={() => { setCustomTitle(''); setChoixOuvert(false); setCustom(true) }}><Plus size={18} aria-hidden="true" /> Nouvelle occasion</Btn>
-    }>
-      <div className="-mb-5 pt-1">
-        <ChoixOccasion valeur={occasion} autres={customs} choisir={(cle) => { setOccasion(cle); setChoixOuvert(false) }} />
+    {choixOuvert && <Sheet title="Quelle liste ?" onClose={() => setChoixOuvert(false)}>
+      <div className="pt-1">
+        {/* créer une liste passe par la case « + » (le bouton du bas faisait doublon) ; sur la liste d'un proche qu'on
+            ne gère pas, il n'y a rien à créer */}
+        <ChoixOccasion valeur={occasion} autres={customs} choisir={(cle) => { setOccasion(cle); setChoixOuvert(false) }}
+          nouvelle={editable ? { ouvrir: () => { setCustomTitle(''); setChoixOuvert(false); setCustom(true) } } : undefined} />
       </div>
     </Sheet>}
-    {custom && <Sheet title="Nouvelle occasion" onClose={() => setCustom(false)}
-      footer={<ValiderEnvie form={occasionId} disabled={!customTitle.trim()}>Créer l’occasion</ValiderEnvie>}>
+    {custom && <Sheet title="Nouvelle wishlist" onClose={() => setCustom(false)}
+      footer={<ValiderEnvie form={occasionId} disabled={!customTitle.trim()}>Créer la wishlist</ValiderEnvie>}>
       <form id={occasionId} className="-mb-5 space-y-3 pt-1" onSubmit={(e) => {
         e.preventDefault()
         if (!customTitle.trim()) return
@@ -208,7 +217,7 @@ export function ListesEnvies({ occasionInitiale }: { occasionInitiale?: string }
         if (editable) setAdding(true)
       }}>
         <IllustrationEnvie scene="cadeau" className="mx-auto size-24 object-cover [@media(max-height:520px)]:hidden" />
-        <label className="block text-sous font-bold">Nom de l’occasion
+        <label className="block text-sous font-bold">Nom de la wishlist
           <input className="champ mt-1.5" placeholder="Ex. Crémaillère" value={customTitle} maxLength={40} onChange={(e) => setCustomTitle(e.target.value)} required />
         </label>
       </form>
@@ -292,9 +301,9 @@ export function AjouterCadeauSheet({ brouillon, onClose, onAjoute }: { brouillon
   const [data, setData] = useState<Envies | null>(null)
   const [busy, setBusy] = useState(false)
   useEffect(() => { void api.envies(fid).then(setData).catch(() => undefined) }, [api, fid])
-  const autres = [...new Set(data?.wishes.map((w) => w.occasion).filter((o) => o.startsWith('autre:')) ?? [])]
+  const autres = autresListes(data?.wishes ?? [])
   return <AuDessus>
-    <EnvieSheet initial={null} brouillon={brouillon} ownerId={state.me.id} occasion={new Date().getMonth() === 11 ? 'noel' : 'quotidien'} autresOccasions={autres} wishes={data?.wishes ?? []} busy={busy} onClose={onClose} onSave={async (wish) => {
+    <EnvieSheet initial={null} brouillon={brouillon} ownerId={state.me.id} occasion={occasionDuMoment()} autresOccasions={autres} wishes={data?.wishes ?? []} busy={busy} onClose={onClose} onSave={async (wish) => {
       if (busy) return
       setBusy(true)
       try {
@@ -325,6 +334,23 @@ function EnvieSheet({ initial, brouillon, ownerId, occasion, autresOccasions, wi
   const [price, setPrice] = useState(initial?.price ?? (brouillon?.price ? formaterPrixEnvie(brouillon.price) ?? brouillon.price : ''))
   const [link, setLink] = useState(initial?.link ?? brouillon?.link ?? '')
   const [destination, setDestination] = useState(initial?.occasion ?? occasion)
+  // « + Nouvelle liste » : son nom se tape sous les cases, et la liste existe dès que l'envie y est ajoutée
+  const [creation, setCreation] = useState(false)
+  const [nomListe, setNomListe] = useState('')
+  const [creees, setCreees] = useState<string[]>([])
+  const creerListe = () => {
+    const nom = nomListe.trim()
+    if (!nom) return ''
+    // un nom déjà pris (« Noël », une liste existante) : on prend cette liste-là
+    const egal = (a: string) => a.trim().toLocaleLowerCase('fr') === nom.toLocaleLowerCase('fr')
+    const cle = OCCASIONS_PROPOSEES.find((o) => egal(o.label))?.key ?? [...autresOccasions, ...creees].find((o) => egal(labelOccasion(o))) ?? occasionPersonnalisee(nom)
+    if (cle.startsWith('autre:') && ![...autresOccasions, ...creees].includes(cle)) setCreees((l) => [...l, cle])
+    setDestination(cle)
+    setCreation(false)
+    setNomListe('')
+    success()
+    return cle
+  }
   const [photo, setPhoto] = useState(initial?.photo ?? (brouillon?.photo?.startsWith('data:') ? brouillon.photo : null))
   const [favorite, setFavorite] = useState(initial?.favorite ?? false)
   const [loadingPhoto, setLoadingPhoto] = useState(false)
@@ -563,10 +589,12 @@ function EnvieSheet({ initial, brouillon, ownerId, occasion, autresOccasions, wi
       if (texteALire) { void importer(link.trim()); return }
       if (!title.trim()) { titleInput.current?.focus(); return }
       if (link.trim() && !url) { setLienTouche(true); urlInput.current?.focus(); return }
+      // un nom de liste tapé mais pas encore validé : il compte
+      const liste = (creation && creerListe()) || destination
       const montant = price === initial?.price ? price : formaterPrixEnvie(price)
       if (montant === null) { setPrixTouche(true); prixInput.current?.focus(); return }
       setError('')
-      onSave({ owner_id: pour, occasion: destination, title: title.trim(), price: montant, link: url, photo: photoBroken ? null : photo, favorite })
+      onSave({ owner_id: pour, occasion: liste, title: title.trim(), price: montant, link: url, photo: photoBroken ? null : photo, favorite })
     }}>
       {initial ? (
         <div className="flex items-center gap-3 rounded-groupe bg-carte px-3 py-2 shadow-carte">
@@ -599,8 +627,17 @@ function EnvieSheet({ initial, brouillon, ownerId, occasion, autresOccasions, wi
             <span className="flex min-h-10 items-center gap-1.5 text-note font-bold text-encre"><Avatar m={state.me} size={30} /> Moi</span>
           )}
         </div>
-        <div className={personnes.length > 1 ? '[@media(max-height:700px)]:[&_img]:size-8' : undefined}>
-          <ChoixOccasion valeur={destination} choisir={setDestination} autres={autresOccasions} disabled={busy} />
+        <div className={personnes.length > 1 ? '[@media(max-height:700px)]:[&_.case-image]:size-8' : undefined}>
+          <ChoixOccasion valeur={destination} choisir={(cle) => { setDestination(cle); setCreation(false) }} autres={[...autresOccasions, ...creees]} disabled={busy}
+            nouvelle={{ active: creation, ouvrir: () => setCreation(true) }} />
+          {creation && <div className="anim-fondu mt-2 flex min-h-12 items-center gap-2 rounded-2xl bg-carte pl-3 pr-1.5 shadow-carte ring-2 ring-inset ring-teinte">
+            <Gift size={18} className="shrink-0 text-teinte" aria-hidden="true" />
+            <input autoFocus aria-label="Nom de la wishlist" value={nomListe} maxLength={40} placeholder="Nom de la wishlist" enterKeyHint="done"
+              onChange={(e) => setNomListe(e.target.value)}
+              onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); creerListe() } }}
+              className="min-h-11 min-w-0 flex-1 bg-transparent text-corps text-encre outline-hidden placeholder:text-pale" />
+            <button type="button" disabled={!nomListe.trim()} onClick={() => creerListe()} className="presse min-h-9 shrink-0 rounded-xl bg-teinte px-3 text-note font-bold text-white disabled:bg-teinte-doux disabled:text-teinte-fonce">Créer</button>
+          </div>}
         </div>
       </>}
 

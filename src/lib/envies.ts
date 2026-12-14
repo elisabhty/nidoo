@@ -42,6 +42,12 @@ export function lienEnvie(raw: string): string {
     return url.href
   } catch { return '' }
 }
+/** Les listes proposées d'office. « Toute l'année » ne l'est plus (Elisa, 14 déc. : « ne pas mettre toute l'année
+ *  mais un + ajouter une wishlist ») : elle reste dans OCCASIONS pour que les envies déjà rangées là gardent leur nom. */
+export const OCCASIONS_PROPOSEES = OCCASIONS.filter((o) => o.key !== 'quotidien')
+/** Les listes en plus de Noël et Anniversaire : celles qu'on a créées, et « Toute l'année » s'il y reste des envies. */
+export const autresListes = (wishes: Pick<Envie, 'occasion'>[]): string[] =>
+  [...new Set(wishes.map((w) => w.occasion).filter((o) => !OCCASIONS_PROPOSEES.some((p) => p.key === o)))]
 export const occasionPersonnalisee = (s: string) => 'autre:' + s.trim().slice(0, 40)
 export const labelOccasion = (s: string) => OCCASIONS.find(o => o.key === s)?.label ?? s.replace(/^autre:/, '')
 export function prochainNoel(now = new Date()): Date {
@@ -49,6 +55,9 @@ export function prochainNoel(now = new Date()): Date {
   if (new Date(now.getFullYear(), now.getMonth(), now.getDate()) > date) date.setFullYear(date.getFullYear() + 1)
   return date
 }
+/** La liste ouverte d'office : Noël dans les 45 jours qui le précèdent, sinon l'anniversaire. */
+export const occasionDuMoment = (now = new Date()): string =>
+  prochainNoel(now).getTime() - now.getTime() < 45 * 86400000 ? 'noel' : 'anniversaire'
 export function enviesVisibles(data: Envies, me: string): Envies {
   return { wishes: data.wishes, reservations: data.reservations.filter(r => data.wishes.some(w => w.id === r.wish_id && w.owner_id !== me)) }
 }

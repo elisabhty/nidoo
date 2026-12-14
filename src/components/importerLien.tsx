@@ -5,7 +5,7 @@
 import { Check, ExternalLink, Gift, Link2, Sparkles, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { type Article } from '../lib/courses'
-import { OCCASIONS, formaterPrixEnvie, lienEnvie, prochainNoel } from '../lib/envies'
+import { OCCASIONS_PROPOSEES, formaterPrixEnvie, lienEnvie, occasionDuMoment } from '../lib/envies'
 import { select, success, tap, warn } from '../lib/haptic'
 import { MOTS_SOUCI, articlesPourCourses, lienDans, nomDuSite, souciDe, type LectureLien, type PourLien, type SouciLien } from '../lib/lienImport'
 import { useHome } from '../lib/store'
@@ -58,7 +58,7 @@ export function ImporterLienSheet({
   const [etape, setEtape] = useState<Etape>({ k: 'saisie' })
   const [mot, setMot] = useState(0)
   const [choisis, setChoisis] = useState<Set<number>>(new Set())
-  const [occasion, setOccasion] = useState(() => (Date.now() > prochainNoel().getTime() - 45 * 86400000 ? 'noel' : 'quotidien'))
+  const [occasion, setOccasion] = useState(() => occasionDuMoment())
   const [envoi, setEnvoi] = useState<'non' | 'envoi' | 'fait' | 'ferme'>('non')
   const [secousse, setSecousse] = useState(0)
   const vivant = useRef(true)
@@ -362,7 +362,7 @@ export function ImporterLienSheet({
               <div className="mt-5">
                 <h3 className="mb-2 px-1 text-note font-bold text-brume">Dans ma wishlist</h3>
                 <div className="flex flex-wrap gap-2" role="group" aria-label="Pour quelle occasion">
-                  {OCCASIONS.map((o) => (
+                  {OCCASIONS_PROPOSEES.map((o) => (
                     <button
                       key={o.key}
                       type="button"
