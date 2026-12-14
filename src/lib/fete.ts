@@ -94,7 +94,7 @@ export function petille(el?: Element | null) {
 }
 
 /** Des confettis qui jaillissent d'un élément (une chose faite, un article dans le panier). */
-export function bravo(el?: Element | null) {
+export function bravo(el?: Source | null) {
   if (calme()) return
   canon()({ particleCount: 34, spread: 88, startVelocity: 23, ticks: 95, gravity: 0.9, scalar: 0.82, decay: 0.9, origin: depuis(el), colors: COULEURS, shapes: ['circle', 'square'] })
 }

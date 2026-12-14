@@ -21,7 +21,7 @@ import { ApercuVideo, CoupeVideo, useVideoAPreparer, VideoDuFil } from '../compo
 import { dureeEnMots, VIDEO_FIL_MAX_S } from '../lib/video'
 import { estEmoji, lesPlusDonnees, motDe, RAPIDES, reaction, retenir } from '../lib/reactions'
 import { select, success, tap } from '../lib/haptic'
-import { coeurs } from '../lib/fete'
+import { bravo } from '../lib/fete'
 import { ajusterChampCommentaire } from '../lib/champCommentaire'
 import { useHome } from '../lib/store'
 import { chargerLesEmojis, cleSticker, PERSO } from '../lib/stickers'
@@ -793,14 +793,15 @@ function Publication({
           ],
           { duration: 680, easing: 'cubic-bezier(0.3, 0.7, 0.2, 1)' },
         )
-        // l'instant où elle touche sa place : un petit choc, et des cœurs jaillissent du milieu de ce qu'on en voit
+        // l'instant où elle touche sa place : un petit choc, et des confettis jaillissent du milieu de ce qu'on en
+        // voit (Elisa, 14 déc. : « quand on crée une publication, je veux des confettis, pas des cœurs »)
         window.setTimeout(() => {
           if (fini) return
           tap()
           const r = el.getBoundingClientRect()
           const b = boite?.getBoundingClientRect()
           const haut = Math.max(r.top, b?.top ?? 0), bas = Math.min(r.bottom, b?.bottom ?? window.innerHeight)
-          coeurs({ left: r.left, width: r.width, top: haut, height: Math.max(0, bas - haut) }, 14)
+          bravo({ left: r.left, width: r.width, top: haut, height: Math.max(0, bas - haut) })
         }, 420)
         a.onfinish = () => {
           el.style.overflow = ''
@@ -2324,8 +2325,8 @@ function NouvellePublication({ fichier, video: videoChoisie, brouillon, outil, d
         }
         footer={
           <div>
-            {/* la vidéo se prépare : on le dit ici (le bouton du haut attend) */}
-            {vid.enPreparation && <p className="mb-2 text-center text-note font-semibold text-teinte-fonce" role="status">Préparation de la vidéo… {Math.round((video?.progres ?? 0) * 100)} %</p>}
+            {/* (la préparation de la vidéo se lit sur la vidéo elle-même, avec sa barre : la redire ici faisait doublon,
+                et la ligne passait sur les icônes — Elisa, 14 déc. : « problème de formatage ») */}
             {/* de quoi enrichir la publication : une barre d'icônes discrète, toujours à portée de pouce */}
             <div className="-mx-2 -mt-3 flex">
               {outils.map((o) => (
