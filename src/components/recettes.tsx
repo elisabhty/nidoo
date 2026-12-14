@@ -2496,6 +2496,25 @@ function useChoisiVisible(cle: unknown) {
   return rangee
 }
 
+/** Les couleurs de la fête qui approche, sur sa ligne en haut des recettes (Elisa, 14 déc. : « un autre fond, une
+ *  autre DA ») : un fond, l'encre, le rond de l'emoji, la pastille du compte à rebours. */
+type ThemeFete = { fond: string; ombre?: string; encre: string; discret: string; rond: string; pastille: string; surPastille: string }
+const THEME_FETE: ThemeFete = { fond: 'linear-gradient(120deg,#FFF1E6,#FFE4D2)', encre: '#3A2418', discret: '#A8552B', rond: 'rgba(255,255,255,.75)', pastille: '#FFFFFF', surPastille: '#A8552B' }
+const THEMES_FETE: Partial<Record<Occasion, ThemeFete>> = {
+  // un sapin sous la neige, le compte à rebours en doré
+  noel: { fond: 'radial-gradient(circle at 9% 22%, rgba(255,255,255,.55) 0 1.6px, transparent 2.2px), radial-gradient(circle at 27% 78%, rgba(255,255,255,.35) 0 1.2px, transparent 1.8px), radial-gradient(circle at 44% 16%, rgba(255,255,255,.4) 0 1.3px, transparent 1.9px), radial-gradient(circle at 58% 84%, rgba(255,255,255,.3) 0 1.5px, transparent 2.1px), radial-gradient(circle at 71% 28%, rgba(255,255,255,.45) 0 1.2px, transparent 1.8px), radial-gradient(circle at 86% 70%, rgba(255,255,255,.35) 0 1.6px, transparent 2.2px), radial-gradient(circle at 95% 18%, rgba(255,255,255,.4) 0 1.1px, transparent 1.7px), linear-gradient(120deg,#0E5A3E,#1C8259)', ombre: '0 8px 18px -12px rgba(14,90,62,.75)', encre: '#FFF8EA', discret: 'rgba(255,248,234,.78)', rond: 'rgba(255,255,255,.16)', pastille: '#F6D27E', surPastille: '#0E4A34' },
+  // la nuit du réveillon, des paillettes d'or
+  nouvelan: { fond: 'radial-gradient(circle at 12% 24%, rgba(255,214,120,.7) 0 1.5px, transparent 2.1px), radial-gradient(circle at 33% 80%, rgba(255,214,120,.45) 0 1.2px, transparent 1.8px), radial-gradient(circle at 52% 18%, rgba(255,255,255,.5) 0 1.2px, transparent 1.8px), radial-gradient(circle at 69% 76%, rgba(255,214,120,.55) 0 1.5px, transparent 2.1px), radial-gradient(circle at 88% 26%, rgba(255,255,255,.45) 0 1.2px, transparent 1.8px), linear-gradient(120deg,#1D1A4A,#43318F)', ombre: '0 8px 18px -12px rgba(29,26,74,.75)', encre: '#FFF8EA', discret: 'rgba(255,248,234,.78)', rond: 'rgba(255,255,255,.14)', pastille: '#F6D27E', surPastille: '#2A2163' },
+  epiphanie: { fond: 'linear-gradient(120deg,#FFF0C9,#FFDD9A)', encre: '#4A2F06', discret: '#8A5A08', rond: 'rgba(255,255,255,.7)', pastille: '#FFFFFF', surPastille: '#8A5A08' },
+  chandeleur: { fond: 'linear-gradient(120deg,#FFF4DA,#FFE3AE)', encre: '#4A2F06', discret: '#96621A', rond: 'rgba(255,255,255,.7)', pastille: '#FFFFFF', surPastille: '#96621A' },
+  saintvalentin: { fond: 'linear-gradient(120deg,#FFE4EB,#FFC9D8)', encre: '#6E1233', discret: '#B02A58', rond: 'rgba(255,255,255,.7)', pastille: '#FFFFFF', surPastille: '#B02A58' },
+  mardigras: { fond: 'linear-gradient(120deg,#EFE4FF,#FFE1F0)', encre: '#3C1F6E', discret: '#7A4FC0', rond: 'rgba(255,255,255,.7)', pastille: '#FFFFFF', surPastille: '#6A3FB5' },
+  paques: { fond: 'linear-gradient(120deg,#E6F6DF,#FFF5C9)', encre: '#24471B', discret: '#4F7A2C', rond: 'rgba(255,255,255,.7)', pastille: '#FFFFFF', surPastille: '#3F6A22' },
+  parents: { fond: 'linear-gradient(120deg,#FDE6F0,#EDE4FF)', encre: '#5A1E46', discret: '#A34582', rond: 'rgba(255,255,255,.7)', pastille: '#FFFFFF', surPastille: '#A34582' },
+  // une nuit aubergine, la citrouille en orange
+  halloween: { fond: 'linear-gradient(120deg,#2A1A3E,#55286B)', ombre: '0 8px 18px -12px rgba(42,26,62,.75)', encre: '#FFF3E4', discret: 'rgba(255,243,228,.78)', rond: 'rgba(255,255,255,.14)', pastille: '#FFB15C', surPastille: '#3A1E4E' },
+}
+
 /** « À table ! » (Elisa, 6 déc., la revue de l'espace recettes : une vraie page avec son retour, plus une fenêtre ;
  *  la recherche, les sauvegardées et les filtres sur une ligne ; quatre pastilles ; la fête qui approche ; « À cuisiner
  *  en ce moment » ; les collections familiales en rangées). `retour` : où ramène la flèche (« Organiser », « Maison »). */
@@ -2908,14 +2927,23 @@ export function RecettesPage({ onClose, onChoisir, occasion: occasionDepart, ret
       {/* la fête qui approche : « Préparons Noël », son menu en un geste ; « Dans 18 jours » en pastille, en haut
           (Elisa, 6 déc. : « pour pas que ça fasse redondant les deux phrases en rouge ») */}
       {!q.trim() && cat === 'saison' && proche && !filtre && (
-        <button type="button" onClick={() => voirOccasion(proche.key)} className="presse anim-entre mt-3 flex min-h-12 w-full items-center gap-2.5 rounded-[16px] bg-[#FFF5EF] py-2 pl-3 pr-2.5 text-left">
-          <span className="shrink-0 text-[22px] leading-none" aria-hidden="true">{proche.emoji}</span>
-          <span className="min-w-0 flex-1 truncate text-sous">
-            <span className="font-bold text-encre">{preparons(proche)}</span>
-            <span className="font-semibold text-peche-fonce"> · {proche.dans === 0 ? 'c’est aujourd’hui' : dansTexte(proche.dans)}</span>
-          </span>
-          <ChevronRight size={18} className="shrink-0 text-peche-fonce" aria-hidden="true" />
-        </button>
+        (() => {
+          // chaque fête a ses couleurs (Elisa, 14 déc. : « mets un autre fond, ou une autre DA ») : Noël en vert sapin
+          // sous la neige, le compte à rebours dans une pastille dorée
+          const t = THEMES_FETE[proche.key] ?? THEME_FETE
+          return (
+            <button type="button" onClick={() => voirOccasion(proche.key)} className="presse anim-entre relative mt-3 flex min-h-[54px] w-full items-center gap-2.5 overflow-hidden rounded-[18px] py-2 pl-2.5 pr-2.5 text-left" style={{ background: t.fond, boxShadow: t.ombre }}>
+              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-[20px] leading-none" style={{ background: t.rond }} aria-hidden="true">{proche.emoji}</span>
+              <span className="min-w-0 flex-1 truncate text-sous" style={{ color: t.encre }}>
+                <span className="font-rond text-[16.5px] font-semibold">{preparons(proche)}</span>
+              </span>
+              <span className="shrink-0 rounded-full px-2.5 py-1 text-mini font-extrabold tracking-[0.01em]" style={{ background: t.pastille, color: t.surPastille }}>
+                {proche.dans === 0 ? 'Aujourd’hui' : proche.dans === 1 ? 'Demain' : `J-${proche.dans}`}
+              </span>
+              <ChevronRight size={18} className="shrink-0" style={{ color: t.discret }} aria-hidden="true" />
+            </button>
+          )
+        })()
       )}
       {/* une collection ouverte (« Voir tout ») : son titre, et le retour à l'accueil des recettes */}
       {!q.trim() && collection && (
