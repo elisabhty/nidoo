@@ -418,20 +418,25 @@ function Fil({ onAlbum, onAlbums, raccourci }: { onAlbum: (id: string) => void; 
             les raccourcis */}
         {!chercher && (
           <section className="fil-carte mx-4 p-4" aria-label="Publier">
-            {/* tout sur une ligne, même sur un petit écran : le champ (sans chevron, le micro est à côté) prend la place */}
-            <div className="flex items-center gap-2">
+            {/* tout sur une ligne, même sur un petit écran. Le micro est dans le champ, au bout (Elisa, 14 déc.) : un seul
+                bloc « écrire ou dicter », comme dans une messagerie, et la phrase a plus de place. Deux boutons côte à
+                côte dans le même cadre (pas l'un dans l'autre) : toucher la phrase ouvre l'écriture, le micro la dictée. */}
+            <div className="flex items-center gap-2.5">
               <span className="shrink-0 max-[360px]:hidden"><Avatar m={me} size={36} /></span>
-              <button
-                type="button"
-                onClick={() => (tap(), setCompose({}))}
-                className="presse flex min-h-12 min-w-0 flex-1 items-center rounded-[14px] border border-trait bg-carte px-3 py-2 text-left text-[clamp(13px,3.7vw,15.5px)] text-brume"
-              >
-                <span className="fil-invite min-w-0 truncate">Qu’as-tu envie de partager{'\u00A0'}?</span>
-              </button>
-              {/* dicter sa publication (Elisa, 30 nov. : le micro des courses, « à ce niveau » aussi) */}
-              <button type="button" onClick={() => (tap(), setCompose({ dicter: true }))} aria-label="Dicter une publication" className="presse fil-micro flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-teinte-doux text-teinte-fonce">
-                <Mic size={20} strokeWidth={2.4} />
-              </button>
+              <div className="fil-champ flex min-h-12 min-w-0 flex-1 items-center rounded-full border border-trait bg-carte pr-1">
+                <button
+                  type="button"
+                  onClick={() => (tap(), setCompose({}))}
+                  className="fil-champ-texte flex min-h-12 min-w-0 flex-1 items-center rounded-l-full py-2 pl-4 pr-1 text-left text-[clamp(13px,3.7vw,15.5px)] text-brume"
+                >
+                  <span className="fil-invite min-w-0 truncate">Qu’as-tu envie de partager{'\u00A0'}?</span>
+                </button>
+                {/* dicter sa publication (Elisa, 30 nov. : le micro des courses, « à ce niveau » aussi). La zone à toucher
+                    garde 44 px ; la pastille dessinée est plus petite pour tenir dans le champ. */}
+                <button type="button" onClick={() => (tap(), setCompose({ dicter: true }))} aria-label="Dicter une publication" className="fil-micro flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-teinte-fonce">
+                  <span className="flex h-9 w-9 items-center justify-center rounded-full bg-teinte-doux"><Mic size={18} strokeWidth={2.4} /></span>
+                </button>
+              </div>
             </div>
             <div className={`mt-1 grid gap-1 pt-1 ${state.videos ? 'grid-cols-5' : 'grid-cols-4'}`}>
               <Raccourci teinte="vert" icone={<Images size={18} strokeWidth={2.3} />} label="Photo" onClick={() => void ajouterPhoto()} />

@@ -1918,6 +1918,11 @@ html.grand-texte .maison-defi-etat { position: static; flex: none; margin-left: 
 .fil-trait { border-color: rgba(60, 56, 82, 0.08); }
 /* « Qu'as-tu envie de partager ? » : sur une ligne ; en très grand texte, elle peut passer à la ligne plutôt que d'être coupée */
 html.grand-texte .fil-invite { white-space: normal; text-overflow: clip; }
+/* le champ « écrire ou dicter » : le cadre entier réagit sous le doigt, que l'on touche la phrase ou le micro */
+.fil-champ { transition: background-color 0.2s ease, border-color 0.2s ease; }
+.fil-champ:has(.fil-champ-texte:active) { background-color: rgba(102, 70, 204, 0.05); border-color: rgba(102, 70, 204, 0.28); }
+.fil-champ:has(:focus-visible) { outline: 2px solid var(--color-teinte, #6840cc); outline-offset: 2px; }
+.fil-champ button:focus-visible { outline: none; }
 .fil-outil {
   display: inline-flex;
   align-items: center;
