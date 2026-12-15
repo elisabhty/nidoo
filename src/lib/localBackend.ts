@@ -1,4 +1,4 @@
-import { enviesVisibles, type EnvieLieu, type Envies } from './envies'
+import { apresGeste, enviesVisibles, type EnvieLieu, type Envies } from './envies'
 import { accesDe, peutModifierTache, peutReglerAcces, tacheVisible, type Acces } from './accesTaches'
 import { creneauxDuJour, isoJour, lundi, peutModifierCours, peutVoirCours, plusJours, type Cours, type CoursEnfant, type CoursNouveau, type PartageCours, type Pret, type Seance, type Zone } from './cours'
 import { etatNuit, gardesDe, nuitDerniere, type Nuits, type Reveil } from './nuits'
@@ -953,13 +953,12 @@ export function createLocalBackend(): Backend {
       f.envies.listes = etat ? [...autres, { owner_id: ownerId, cle, masquee: etat.masquee }] : autres
       save()
     },
-    async reserverEnvie(fid, id, memberId, reserve) {
+    async reserverEnvie(fid, id, memberId, geste) {
       const f = fam(fid), w = f.envies?.wishes.find(w => w.id === id)
       if (!w || w.owner_id === myId(f) || memberId !== myId(f) || w.received) throw new Error('Non autorisé')
-      if (reserve) {
-        if (f.envies!.reservations.some(r => r.wish_id === id)) throw new Error('Ce cadeau est déjà réservé.')
-        f.envies!.reservations.push({ wish_id: id, family_id: fid, member_id: memberId })
-      } else f.envies!.reservations = f.envies!.reservations.filter(r => r.wish_id !== id || r.member_id !== memberId)
+      const l = apresGeste(f.envies!.reservations, w, memberId, geste)
+      if (!l) throw new Error('Ce cadeau est déjà réservé.')
+      f.envies!.reservations = l
       save()
     },
 

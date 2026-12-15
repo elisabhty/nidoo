@@ -28,7 +28,32 @@ export type EnvieLue = { genre: GenreLieu | 'cadeau' | 'rien'; titre: string; ad
   /** une vidéo « top 3 » : chacune des adresses (la première comprise), sinon [] */
   liste?: { genre: GenreLieu; titre: string; adresse: string }[] }
 export type NouvelleEnvie = Pick<Envie, 'owner_id' | 'occasion' | 'title' | 'price' | 'link' | 'photo' | 'favorite'>
-export type ReservationEnvie = { wish_id: string; family_id: string; member_id: string }
+/** Qui offre un cadeau. `a_plusieurs` : ouvert aux autres proches, qui peuvent s'y joindre (Elisa, 15 déc.). */
+export type ReservationEnvie = { wish_id: string; family_id: string; member_id: string; a_plusieurs?: boolean }
+/** Réserver pour l'offrir seul, l'offrir à plusieurs (l'ouvrir aux autres, ou s'y joindre), ou se retirer. */
+export type GesteReservation = 'seul' | 'plusieurs' | 'retirer'
+/** Les réservations d'un cadeau après mon geste (la même règle que la base : supabase/migrations, cadeaux_a_plusieurs) ;
+ *  null : il est déjà pris. */
+export function apresGeste(l: ReservationEnvie[], w: Pick<Envie, 'id' | 'family_id'>, moi: string, g: GesteReservation): ReservationEnvie[] | null {
+  const reste = l.filter((r) => r.wish_id !== w.id || r.member_id !== moi)
+  if (g === 'retirer') return reste
+  if (reste.some((r) => r.wish_id === w.id && !(r.a_plusieurs && g === 'plusieurs'))) return null
+  return [...reste, { wish_id: w.id, family_id: w.family_id, member_id: moi, a_plusieurs: g === 'plusieurs' }]
+}
+/** « Toi, Papa et Léa » ; au-delà de trois : « Toi, Papa et 2 autres ». */
+export function nomsEnsemble(noms: string[]): string {
+  if (noms.length <= 1) return noms[0] ?? ''
+  if (noms.length <= 3) return `${noms.slice(0, -1).join(', ')} et ${noms[noms.length - 1]}`
+  return `${noms.slice(0, 2).join(', ')} et ${noms.length - 2} autres`
+}
+/** La part de chacun, arrondie à l'euro du dessus, quand le prix est un seul montant en euros ; sinon null. */
+export function partDeChacun(prix: string, n: number): number | null {
+  if (n < 2 || /[$£¥]|chf|usd|gbp/i.test(prix)) return null
+  const montants = prix.replace(/(\d)[\s\u00A0\u202F](?=\d{3}(?!\d))/g, '$1').match(/\d+(?:[.,]\d+)?/g)
+  if (montants?.length !== 1) return null
+  const m = Number(montants[0].replace(',', '.'))
+  return m > 0 ? Math.ceil(m / n) : null
+}
 /** Une liste de cadeaux d'une personne, gardée pour elle-même (table gift_lists) : créée et encore vide, ou Noël et
  *  Anniversaire masquées (Elisa, 15 déc. : « on ne peut modifier qu'une liste »). */
 export type ListeEnvie = { owner_id: string; cle: string; masquee: boolean }

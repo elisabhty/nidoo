@@ -1,5 +1,5 @@
 import type { ApercuLienPersonnalise } from './lienMedia'
-import type { Envies, Envie, EnvieLieu, EnvieLue, NouvelleEnvie, NouvelleEnvieLieu } from './envies'
+import type { Envies, Envie, EnvieLieu, EnvieLue, NouvelleEnvie, NouvelleEnvieLieu, GesteReservation } from './envies'
 import type { CoursLu, CoursNouveau, DonneesCours, ModePartage, Zone } from './cours'
 import type { Acces, AccesTache } from './accesTaches'
 import type { Nuits, ReglageNuits, Reveil } from './nuits'
@@ -476,7 +476,8 @@ export interface Backend {
   retirerEnvie(familyId: string, id: string): Promise<void>
   /** Garder une liste de cadeaux (créée vide, Noël masquée…) ou l'oublier (null) : une ligne par liste et par personne. */
   ecrireListeEnvie(familyId: string, ownerId: string, cle: string, etat: { masquee: boolean } | null): Promise<void>
-  reserverEnvie(familyId: string, id: string, memberId: string, reserve: boolean): Promise<void>
+  /** `dejaMoi` : j'ai déjà réservé ce cadeau (je l'ouvre aux autres, au lieu de le prendre) */
+  reserverEnvie(familyId: string, id: string, memberId: string, geste: GesteReservation, dejaMoi?: boolean): Promise<void>
   /** « Depuis un lien » : les ingrédients d'une recette ou d'une vidéo, ou le cadeau d'une fiche produit (fonction
    *  lire-lien). Échoue avec le message « lien », « page », « limite », « connexion » ou une erreur de réseau. */
   lireLien(url: string, pour: PourLien): Promise<LectureLien>

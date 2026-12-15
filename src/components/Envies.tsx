@@ -2,7 +2,7 @@ import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { Check, ChevronDown, ChevronRight, ExternalLink, Eye, EyeOff, Gift, Heart, Trash2, ImagePlus, Images, Link, LockKeyhole, MoreHorizontal, Pencil, Plus, RotateCcw, ScanBarcode, Search, Tag, X } from 'lucide-react'
 import { AuDessus, Avatar, Btn, confirmer, Sheet } from './ui'
 import { useHome } from '../lib/store'
-import { ICONES_LISTE, iconeListe, OCCASIONS_PROPOSEES, autresListes, listesDe, listesMasquees, listeFixe, listeVisible, occasionDuMoment, labelOccasion, delaiEnvie, lienEnvie, cleLienEnvie, titreDepuisLienEnvie, formaterPrixEnvie, occasionPersonnalisee, prochainNoel, type Envie, type Envies, type ListeEnvie, type NouvelleEnvie } from '../lib/envies'
+import { apresGeste, partDeChacun, type GesteReservation, ICONES_LISTE, iconeListe, OCCASIONS_PROPOSEES, autresListes, listesDe, listesMasquees, listeFixe, listeVisible, occasionDuMoment, labelOccasion, delaiEnvie, lienEnvie, cleLienEnvie, titreDepuisLienEnvie, formaterPrixEnvie, occasionPersonnalisee, prochainNoel, type Envie, type Envies, type ListeEnvie, type NouvelleEnvie } from '../lib/envies'
 import { anniversaireDe } from '../lib/naissance'
 import { blobToDataUrl, compressImage, errorText, joursAvantDate, nextOccurrence } from '../lib/util'
 import { coupDeCoeur, petille } from '../lib/fete'
@@ -284,17 +284,20 @@ export function ListesEnvies({ occasionInitiale }: { occasionInitiale?: string }
       if (current.current) setBusy(false)
     }
   }
-  // Réserver (ou annuler), tout de suite sous le doigt : la carte dit aussitôt « Tu t'en occupes » (plus de bandeau). Un
-  // autre a été plus rapide : le serveur refuse, on le dit, et la carte montre qui s'en occupe.
-  const basculerReservation = async (w: Envie, aMoi: boolean, bouton: Element) => {
+  // Réserver, seul ou à plusieurs, ou se retirer, tout de suite sous le doigt : la carte le dit aussitôt (plus de
+  // bandeau). Un autre a été plus rapide : le serveur refuse, on le dit, et la carte montre qui s'en occupe.
+  const reserver = async (w: Envie, geste: GesteReservation, bouton: Element) => {
     if (busy) return
-    if (aMoi) tap()
+    const dejaMoi = !!data?.reservations.some((x) => x.wish_id === w.id && x.member_id === me)
+    if (geste === 'retirer') tap()
     else { success(); petille(bouton) }
     req.current++
-    setData((d) => d && { ...d, reservations: aMoi ? d.reservations.filter((x) => x.wish_id !== w.id) : [...d.reservations, { wish_id: w.id, family_id: fid, member_id: me }] })
-    setBusy(true)
+    enGlissant(racine.current, () => {
+      setData((d) => d && { ...d, reservations: apresGeste(d.reservations, w, me, geste) ?? d.reservations })
+      setBusy(true)
+    })
     try {
-      await api.reserverEnvie(fid, w.id, me, !aMoi)
+      await api.reserverEnvie(fid, w.id, me, geste, dejaMoi)
     } catch (e) {
       toast(errorText(e), 'err')
     } finally {
@@ -348,7 +351,8 @@ export function ListesEnvies({ occasionInitiale }: { occasionInitiale?: string }
   const jOffre = (data?.reservations ?? []).filter((x) => x.member_id === me).flatMap((x) => {
     const w = data?.wishes.find((y) => y.id === x.wish_id)
     const pour = w && state.members.find((m) => m.id === w.owner_id)
-    return w && pour && !w.received ? [{ w, pour }] : []
+    const n = data!.reservations.filter((y) => y.wish_id === x.wish_id).length
+    return w && pour && !w.received ? [{ w, pour, n, aPlusieurs: !!x.a_plusieurs }] : []
   }).sort((a, b) => a.pour.display_name.localeCompare(b.pour.display_name) || a.w.occasion.localeCompare(b.w.occasion))
   // replié en arrivant : quelqu'un peut regarder par-dessus mon épaule
   const [offreOuvert, setOffreOuvert] = useState(false)
@@ -496,7 +500,6 @@ export function ListesEnvies({ occasionInitiale }: { occasionInitiale?: string }
     </p>}
     <div key={owner.id + occasion} className="space-y-2">
       {wishes.map((w, index) => {
-        const reservation = owner.id !== me ? data?.reservations.find(r => r.wish_id === w.id) : undefined
         const favori = coeursPoses[w.id] ?? w.favorite
         return <article key={w.id} data-glisse={w.id} className="groupe agenda-entre p-4 shadow-carte" style={{ animationDelay: Math.min(index * 40, 220) + 'ms' }}>
           <div className="flex items-start gap-3">
@@ -510,7 +513,8 @@ export function ListesEnvies({ occasionInitiale }: { occasionInitiale?: string }
             {editable && <button onClick={(e) => void basculerCoeur(w, e.currentTarget)} disabled={busy && !(w.id in coeursPoses)} aria-label={favori ? 'Retirer le coup de cœur' : 'Ajouter un coup de cœur'} aria-pressed={favori} className={`presse flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-[#B04B73] transition-colors duration-300 ${favori ? 'bg-[#FBE7EE]' : 'bg-doux'}`}><CoeurEnvie size={21} active={favori}/></button>}
           </div>
           <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-            {owner.id !== me && <Reservation par={reservation ? state.members.find((m) => m.id === reservation.member_id) : null} moi={me} busy={busy} basculer={(bouton) => void basculerReservation(w, reservation?.member_id === me, bouton)} />}
+            {owner.id !== me && <Reservation reservations={(data?.reservations ?? []).filter((x) => x.wish_id === w.id)} prix={w.price} moi={me} busy={busy}
+              ensemble={state.members.some((m) => m.user_id && m.id !== me && m.id !== owner.id)} agir={(geste, bouton) => void reserver(w, geste, bouton)} />}
             {editable && <div className="ml-auto flex flex-wrap items-center gap-2">
               <button disabled={busy} onClick={() => setEditing(w)} className="presse min-h-9 px-2 text-note font-semibold text-teinte">Modifier</button>
               {/* une phrase et un paquet, pas une coche : c'est un geste à faire, pas un état (Elisa, 15 déc.) */}
@@ -550,12 +554,12 @@ export function ListesEnvies({ occasionInitiale }: { occasionInitiale?: string }
     {perso && jOffre.length > 0 && <section className="mt-5" aria-label="Ce que j’offre">
       <div data-glisse="offre"><TitreDeja titre="Ce que j’offre" nombre={jOffre.length} ouvert={offreOuvert} basculer={() => { tap(); enGlissant(racine.current, () => setOffreOuvert((o) => !o)) }} /></div>
       {offreOuvert && <div data-glisse="offre-liste" className="groupe anim-fondu mt-1 shadow-carte">
-        {jOffre.map(({ w, pour }, i) => <div key={w.id} className={`flex items-center gap-1 pr-2 ${i ? 'border-t border-trait' : ''}`}>
+        {jOffre.map(({ w, pour, n, aPlusieurs }, i) => <div key={w.id} className={`flex items-center gap-1 pr-2 ${i ? 'border-t border-trait' : ''}`}>
           <button type="button" onClick={() => { tap(); document.querySelector('#nidoo-tab-envies .nidoo-screen-scroll')?.scrollTo({ top: 0 }); passerContenu(rangee.current, 1, () => { setOwnerId(pour.id); demandee.current = w.occasion; setOccasion(w.occasion) }) }} className="presse flex min-h-[60px] min-w-0 flex-1 items-center gap-3 py-2 pl-3.5 text-left" aria-label={`${w.title}, pour ${pour.display_name}, ${labelOccasion(w.occasion)}. Voir sa liste`}>
             <Avatar m={pour} size={36} />
             <span className="min-w-0 flex-1">
               <span className="line-clamp-2 wrap-break-word text-sous font-semibold leading-snug">{w.title}</span>
-              <span className="block truncate text-note text-brume">Pour {pour.display_name} · {labelOccasion(w.occasion)}{w.price && ` · ${w.price}`}</span>
+              <span className="line-clamp-2 text-note text-brume">Pour {pour.display_name} · {labelOccasion(w.occasion)}{aPlusieurs && n > 1 ? ` · à ${n}${partDeChacun(w.price, n) ? ` · ≈\u00A0${partDeChacun(w.price, n)}\u00A0€ chacun` : ''}` : `${w.price && ` · ${w.price}`}${aPlusieurs ? ' · à plusieurs' : ''}`}</span>
             </span>
           </button>
           {lienEnvie(w.link) && <a href={lienEnvie(w.link)} target="_blank" rel="noopener noreferrer" aria-label={`Ouvrir le lien de ${w.title}`} className="presse grid size-11 shrink-0 place-items-center rounded-full text-teinte"><ExternalLink size={18} strokeWidth={2.3} aria-hidden="true"/></a>}

@@ -36,3 +36,29 @@ test('le décompte des cadeaux complète le nom de fête, même la veille et le 
   assert.equal(delaiEnvie(0), 'aujourd’hui')
   for (const jours of [null, -1, NaN]) assert.equal(delaiEnvie(jours), '')
 })
+
+test('offrir un cadeau à plusieurs : la même règle que la base (Elisa, 15 déc.)', async () => {
+  const { apresGeste, nomsEnsemble, partDeChacun } = await loadTs('src/lib/envies.ts')
+  const w = { id: 'w', family_id: 'f' }
+  const r = (m, a_plusieurs) => ({ wish_id: 'w', family_id: 'f', member_id: m, a_plusieurs })
+  const autre = { ...r('papa', false), wish_id: 'z' }
+  // seul : personne d'autre, ni seul ni à plusieurs
+  assert.deepEqual(apresGeste([autre], w, 'moi', 'seul'), [autre, r('moi', false)])
+  assert.equal(apresGeste([r('papa', false)], w, 'moi', 'seul'), null)
+  assert.equal(apresGeste([r('papa', false)], w, 'moi', 'plusieurs'), null)
+  // une réservation d'avant la mise à jour (sans le champ) : seul
+  assert.equal(apresGeste([{ wish_id: 'w', family_id: 'f', member_id: 'papa' }], w, 'moi', 'plusieurs'), null)
+  // ouvert aux autres : on s'y joint, mais on ne le prend pas pour soi
+  assert.deepEqual(apresGeste([r('papa', true)], w, 'moi', 'plusieurs'), [r('papa', true), r('moi', true)])
+  assert.equal(apresGeste([r('papa', true)], w, 'moi', 'seul'), null)
+  assert.deepEqual(apresGeste([r('moi', false)], w, 'moi', 'plusieurs'), [r('moi', true)])
+  // se retirer ne retire que soi
+  assert.deepEqual(apresGeste([r('papa', true), r('moi', true), autre], w, 'moi', 'retirer'), [r('papa', true), autre])
+  assert.equal(nomsEnsemble(['Toi']), 'Toi')
+  assert.equal(nomsEnsemble(['Toi', 'Papa', 'Léa']), 'Toi, Papa et Léa')
+  assert.equal(nomsEnsemble(['Toi', 'Papa', 'Léa', 'Jo']), 'Toi, Papa et 2 autres')
+  assert.equal(partDeChacun('120 €', 3), 40)
+  assert.equal(partDeChacun('1 299,90\u00A0€', 4), 325)
+  assert.equal(partDeChacun('100', 3), 34)
+  for (const [prix, n] of [['120 €', 1], ['', 3], ['20-30 €', 2], ['$120', 2], ['cher', 2]]) assert.equal(partDeChacun(prix, n), null, prix)
+})

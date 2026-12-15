@@ -2,28 +2,62 @@
 // Sur la liste d'un proche : « Réserver » ; ensuite, toute la famille voit qui s'en occupe, sauf la personne à qui on
 // l'offre (la base ne lui donne jamais ses réservations). Sur sa propre liste, on ne voit rien de tout ça : une feuille
 // le montre, avec un de ses cadeaux, et de quoi inviter ses proches quand on est encore seul.
-import { ChevronRight, Eye, Gift, HandHeart, LockKeyhole, UserRoundPlus } from 'lucide-react'
+import { ChevronRight, Eye, Gift, HandHeart, LockKeyhole, UserRoundPlus, UsersRound } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
+import { nomsEnsemble, partDeChacun, type GesteReservation, type ReservationEnvie } from '../lib/envies'
 import { codeValable, voitLeCode } from '../lib/invitation'
 import { tap } from '../lib/haptic'
 import { shareInvite } from '../lib/share'
 import { useHome } from '../lib/store'
 import type { Member } from '../lib/types'
+import { MemberStack } from './folder'
 import { Avatar, Btn, Sheet } from './ui'
 
-/** Où en est ce cadeau, pour ceux qui l'offrent : libre (« Réserver »), à moi (et « Annuler »), ou à un autre. */
-export function Reservation({ par, moi, busy, basculer }: { /** qui l'a réservé ; null : personne ; undefined : quelqu'un qui n'est plus dans la maison */ par: Member | null | undefined; moi: string; busy: boolean; basculer: (bouton: Element) => void }) {
-  if (par === null) return (
-    <button type="button" disabled={busy} onClick={(e) => basculer(e.currentTarget)} className="presse cible flex min-h-9 items-center gap-1.5 rounded-full bg-teinte px-4 text-note font-bold text-white">
-      <HandHeart size={16} strokeWidth={2.3} aria-hidden="true" /> Réserver
-    </button>
+/** Où en est ce cadeau, pour ceux qui l'offrent : libre (« Réserver », ou « À plusieurs »), pris par quelqu'un, ou offert
+ *  à plusieurs (Elisa, 15 déc.) : qui en est, la part de chacun, et « Participer ». `ensemble` : il y a d'autres proches
+ *  pour s'y joindre. */
+export function Reservation({ reservations, prix, moi, ensemble, busy, agir }: { reservations: ReservationEnvie[]; prix: string; moi: string; ensemble: boolean; busy: boolean; agir: (g: GesteReservation, bouton: Element) => void }) {
+  const { state } = useHome()
+  const plein = 'presse cible flex min-h-9 shrink-0 items-center gap-1.5 rounded-full bg-teinte px-4 text-note font-bold text-white'
+  const leger = 'presse cible flex min-h-9 shrink-0 items-center gap-1.5 px-1.5 text-note font-semibold text-teinte-fonce'
+  if (!reservations.length) return (
+    <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+      <button type="button" disabled={busy} onClick={(e) => agir('seul', e.currentTarget)} className={plein}>
+        <HandHeart size={16} strokeWidth={2.3} aria-hidden="true" /> Réserver
+      </button>
+      {ensemble && <button type="button" disabled={busy} onClick={(e) => agir('plusieurs', e.currentTarget)} aria-label="L’offrir à plusieurs" className={leger}>
+        <UsersRound size={16} strokeWidth={2.3} aria-hidden="true" /> À plusieurs
+      </button>}
+    </div>
   )
-  const aMoi = par?.id === moi
+  const membre = (id: string) => state.members.find((m) => m.id === id)
+  const jeSuis = reservations.some((x) => x.member_id === moi)
+  if (!reservations.some((x) => x.a_plusieurs)) {
+    const par = membre(reservations[0].member_id)
+    return (
+      <div className="anim-fondu flex min-h-9 min-w-0 flex-wrap items-center gap-x-2 text-note">
+        {par && <Avatar m={par} size={24} />}
+        <span className={`min-w-0 truncate font-bold ${jeSuis ? 'text-vert-fonce' : 'text-brume'}`}>{jeSuis ? 'Tu t’en occupes' : par ? `${par.display_name} s’en occupe` : 'Déjà réservé'}</span>
+        {jeSuis && <button type="button" disabled={busy} onClick={(e) => agir('retirer', e.currentTarget)} aria-label="Annuler ma réservation" className={leger}>Annuler</button>}
+        {jeSuis && ensemble && <button type="button" disabled={busy} onClick={(e) => agir('plusieurs', e.currentTarget)} aria-label="Proposer de l’offrir à plusieurs" className={leger}><UsersRound size={15} strokeWidth={2.3} aria-hidden="true" /> À plusieurs ?</button>}
+      </div>
+    )
+  }
+  // à plusieurs : moi d'abord, puis les autres
+  const ids = [...reservations].sort((a, b) => Number(b.member_id === moi) - Number(a.member_id === moi)).map((x) => x.member_id)
+  const noms = ids.map((id) => (id === moi ? 'Toi' : membre(id)?.display_name ?? 'Un proche'))
+  const part = partDeChacun(prix, ids.length)
+  const detail = ids.length === 1 ? (jeSuis ? 'Tes proches peuvent s’y joindre' : 'Cherche du monde pour l’offrir') : `À ${ids.length}${part ? ` · ≈\u00A0${part}\u00A0€ chacun` : ''}`
   return (
-    <div className="anim-fondu flex min-h-9 min-w-0 items-center gap-2 text-note">
-      {par && <Avatar m={par} size={24} />}
-      <span className={`min-w-0 truncate font-bold ${aMoi ? 'text-vert-fonce' : 'text-brume'}`}>{aMoi ? 'Tu t’en occupes' : par ? `${par.display_name} s’en occupe` : 'Déjà réservé'}</span>
-      {aMoi && <button type="button" disabled={busy} onClick={(e) => basculer(e.currentTarget)} aria-label="Annuler ma réservation" className="presse cible min-h-9 shrink-0 px-1.5 font-semibold text-teinte-fonce">Annuler</button>}
+    <div className="anim-fondu flex w-full items-center gap-2.5 rounded-2xl bg-doux py-2 pl-2.5 pr-2">
+      <span className="shrink-0" aria-hidden="true"><MemberStack ids={ids} size={28} max={3} /></span>
+      <span className="min-w-0 flex-1 text-note leading-snug" aria-live="polite">
+        <span className={`line-clamp-2 wrap-anywhere font-bold ${jeSuis ? 'text-vert-fonce' : 'text-encre'}`}>{nomsEnsemble(noms)}</span>
+        <span className="block tabular-nums text-brume">{detail}</span>
+      </span>
+      {jeSuis
+        ? <button type="button" disabled={busy} onClick={(e) => agir('retirer', e.currentTarget)} aria-label="Ne plus participer à ce cadeau" className={leger}>{ids.length === 1 ? 'Annuler' : 'Me retirer'}</button>
+        : <button type="button" disabled={busy} onClick={(e) => agir('plusieurs', e.currentTarget)} className={plein}>Participer</button>}
     </div>
   )
 }
@@ -67,7 +101,7 @@ export function CommentReserver({ vignette, titre, seul, proche, onClose }: { vi
   }
   const etapes = [
     { icone: <Eye size={19} strokeWidth={2.3} />, titre: 'Tes proches ouvrent ta liste', texte: 'Dans Wishlist, en touchant ton portrait.' },
-    { icone: <Gift size={19} strokeWidth={2.3} />, titre: 'Chacun réserve un cadeau', texte: 'Les autres voient qui s’en occupe : pas de doublon.' },
+    { icone: <Gift size={19} strokeWidth={2.3} />, titre: 'Chacun réserve un cadeau', texte: 'Seul ou à plusieurs. Les autres voient qui s’en occupe.' },
     { icone: <LockKeyhole size={19} strokeWidth={2.3} />, titre: 'Toi, tu ne vois rien', texte: 'La surprise est gardée jusqu’au bout.' },
   ]
   return (

@@ -375,7 +375,7 @@ export function createSupabaseBackend(): Backend {
     async envies(fid) {
       const [w, r, l] = await Promise.all([
         sb.from('gift_wishes').select('*').eq('family_id', fid).order('created_at', { ascending: false }),
-        sb.from('gift_reservations').select('wish_id,family_id,member_id').eq('family_id', fid),
+        sb.from('gift_reservations').select('wish_id,family_id,member_id,a_plusieurs').eq('family_id', fid),
         sb.from('gift_lists').select('owner_id,cle,masquee').eq('family_id', fid),
       ])
       if (w.error || r.error) throw new Error(w.error?.message ?? r.error?.message)
@@ -411,9 +411,11 @@ export function createSupabaseBackend(): Backend {
       if (error?.code === '23505') return void await ligne().update({ masquee: etat.masquee }).eq('family_id', fid).eq('owner_id', ownerId).eq('cle', cle)
       if (error) throw new Error(error.message)
     },
-    async reserverEnvie(fid, id, memberId, reserve) {
-      const { error } = reserve
-        ? await sb.from('gift_reservations').insert({ family_id: fid, wish_id: id, member_id: memberId })
+    async reserverEnvie(fid, id, memberId, geste, dejaMoi = false) {
+      const { error } = geste !== 'retirer'
+        ? dejaMoi
+          ? await sb.from('gift_reservations').update({ a_plusieurs: geste === 'plusieurs' }).eq('family_id', fid).eq('wish_id', id).eq('member_id', memberId)
+          : await sb.from('gift_reservations').insert({ family_id: fid, wish_id: id, member_id: memberId, a_plusieurs: geste === 'plusieurs' })
         : await sb.from('gift_reservations').delete().eq('family_id', fid).eq('wish_id', id).eq('member_id', memberId)
       if (error) throw new Error(error.code === '23505' ? 'Ce cadeau vient d’être réservé.' : error.message)
     },
