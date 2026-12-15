@@ -245,7 +245,7 @@ export default function Home({ go, ouvrirPublication, active = true }: { go: (t:
     demanderOrganiser({ seg, tache, saisir })
     go('organiser', !tache)
   }
-  const lieux = useLieux()
+  const lieux = useLieux({ versCourses: () => go('organiser') })
   // le widget « Notre compagnon » : sa page, à la place de ce qui était ouvert
   useDemandeCompagnon(() => {
     setSheet(null)

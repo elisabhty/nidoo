@@ -2062,12 +2062,64 @@ button.choix-perso { outline: none; -webkit-tap-highlight-color: transparent; }
 /* les soins : des tuiles égales, deux par deux */
 .soins-grille { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 html.grand-texte .soins-grille { grid-template-columns: 1fr; }
-.potager-soins {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-}
-.potager-intro, .boutiques-intro {
+/* ── Le potager, un petit jardin vivant (maquette d'Elisa, 15 déc.) ── */
+.jardin { --horizon: calc(var(--sat) + 146px); padding-top: calc(var(--sat) + 60px); min-height: calc(100% + 20px); margin-bottom: -20px; }
+/* la pelouse descend jusqu'en bas de l'écran, sous la barre de l'iPhone */
+.jardin-decor { bottom: calc(-8px - var(--sab)); }
+.jardin-haut { min-height: 74px; }
+.jardin-colline { left: -6%; right: -6%; top: calc(var(--horizon) - 22px); height: 90px; border-radius: 46% 54% 0 0 / 26px 34px 0 0; }
+.jardin-pelouse { left: -8%; right: -8%; top: calc(var(--horizon) + 4px); bottom: 0; border-radius: 50% 50% 0 0 / 16px 16px 0 0; }
+/* la barrière : deux lisses et leurs piquets */
+.jardin-barriere { top: calc(var(--horizon) - 18px); height: 38px; }
+.jardin-barriere > i { position: absolute; left: 0; right: 0; height: 6px; border-radius: 3px; background: linear-gradient(180deg, #C69A70, #A97A50); }
+.jardin-barriere > i:nth-child(1) { top: 10px; }
+.jardin-barriere > i:nth-child(2) { top: 24px; }
+.jardin-barriere > b { position: absolute; top: 0; display: block; width: 10px; height: 38px; border-radius: 4px 4px 2px 2px; background: linear-gradient(90deg, #CDA27A, #A67850); box-shadow: 0 1px 2px rgba(70, 44, 20, 0.2); }
+@keyframes papillonDanse { 0%, 100% { transform: translate(0, 0) rotate(-6deg); } 25% { transform: translate(12px, -9px) rotate(10deg); } 50% { transform: translate(22px, -3px) rotate(-4deg); } 75% { transform: translate(10px, -12px) rotate(8deg); } }
+.jardin-papillon { animation: papillonDanse 7s ease-in-out infinite; }
+@keyframes jardinSaute { 0%, 100% { transform: none; } 30% { transform: translateY(-14px) scale(0.95, 1.06); } 60% { transform: translateY(0) scale(1.06, 0.94); } }
+.jardin-saute { animation: jardinSaute 0.6s var(--ressort); transform-origin: 50% 100%; }
+/* un carré : un bac en bois, sa terre ; plus foncée une fois arrosée */
+.carre { position: relative; display: block; width: 90%; border-radius: 20px; padding: 8px; text-align: left; background: repeating-linear-gradient(180deg, rgba(60, 32, 10, 0) 0 13px, rgba(60, 32, 10, 0.16) 13px 14px), linear-gradient(180deg, #B98256 0%, #8A5A35 100%); box-shadow: inset 0 0 0 1.5px #CF9C70, 0 12px 20px -8px rgba(58, 36, 16, 0.5); }
+.carre-devant { width: 94%; }
+.carre:disabled { opacity: 1; }
+[data-nuit] .carre { filter: brightness(0.86); }
+.carre-terre { position: relative; min-height: 97px; padding: 8px 10px; border-radius: 14px; background: #7A5233; box-shadow: inset 0 3px 8px rgba(30, 16, 6, 0.45); transition: background-color 0.8s ease; }
+.carre-terre[data-humide] { background-color: #472C19; }
+/* la terre sèche craquelle */
+.carre-terre:not([data-humide])::before { content: ''; position: absolute; inset: 0; border-radius: inherit; opacity: 0.22; pointer-events: none; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='80' fill='none' stroke='%232B190D' stroke-width='1.5' stroke-linecap='round'%3E%3Cpath d='M96 10l12 12-5 13M150 46l14 11 16-5M128 62l8 8M172 14l10 10'/%3E%3C/svg%3E") right center / 200px 80px no-repeat; }
+.carre-ferme { padding: 7px; overflow: hidden; }
+.carre-ferme .carre-terre { min-height: 66px; padding: 8px 60px 8px 10px; background-color: #55371F; }
+.carre-pancarte { display: inline-block; max-width: 100%; border-radius: 7px; padding: 2px 8px; background: #F8E8CE; box-shadow: inset 0 0 0 1px #D9B98D, 0 1px 2px rgba(30, 16, 6, 0.35); color: #54341A; font-family: var(--font-rond); font-size: 13.5px; font-weight: 700; line-height: 1.35; }
+.carre-ruban { position: absolute; z-index: 1; right: -28px; top: 14px; width: 120px; height: 15px; rotate: 45deg; background: linear-gradient(90deg, #F5B82E, #FFE08A); opacity: 0.92; }
+.carre-cadenas { position: absolute; z-index: 2; right: 16px; top: 50%; margin-top: -19px; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: linear-gradient(180deg, #FFFDF7, #FFF0C4); box-shadow: inset 0 0 0 1.5px #F5B82E, 0 3px 8px rgba(40, 22, 6, 0.4); color: #8F5F06; }
+@keyframes cadenasSecoue { 0%, 100% { transform: none; } 20% { transform: rotate(-14deg) scale(1.1); } 40% { transform: rotate(14deg) scale(1.1); } 60% { transform: rotate(-9deg) scale(1.05); } 80% { transform: rotate(9deg) scale(1.05); } }
+.cadenas-secoue { animation: cadenasSecoue 0.48s ease-in-out; }
+/* le rang : trois plants côte à côte, qui se chevauchent un peu */
+.carre-rang { display: flex; align-items: flex-end; height: 56px; margin-top: 2px; }
+.carre-rang > img { width: 56px; max-height: 64px; margin-right: -9px; object-fit: contain; object-position: 50% 100%; animation: plantSort 0.5s var(--ressort) backwards; transform-origin: 50% 100%; }
+.carre-rang[data-stade='jeune'] > img, .carre-rang[data-stade='mur'] > img { width: 64px; max-height: 72px; margin-right: -13px; }
+@keyframes plantSort { from { transform: scale(0.4); opacity: 0; } }
+.carre-mur { box-shadow: inset 0 0 0 1.5px #F2C66A, 0 0 0 3px rgba(248, 198, 74, 0.55), 0 12px 20px -8px rgba(58, 36, 16, 0.5); }
+.carre-mur .carre-rang { position: relative; isolation: isolate; }
+.carre-mur .carre-rang::before { content: ''; position: absolute; z-index: -1; inset: -6px -12px -8px -12px; background: radial-gradient(closest-side, rgba(255, 206, 92, 0.5), rgba(255, 206, 92, 0)); }
+.carre-mur .carre-rang > img { animation: plantSort 0.5s var(--ressort) backwards, mure 2.8s ease-in-out 0.8s infinite; }
+.carre-geste { border-radius: 999px; padding: 7px 11px; font-size: 13px; font-weight: 700; line-height: 1.2; white-space: nowrap; font-variant-numeric: tabular-nums; }
+/* l'arrosoir passe au-dessus du carré, se penche, et l'eau tombe */
+.carre-arrosoir { position: absolute; z-index: 20; left: 38%; top: -20px; pointer-events: none; animation: arrosoirPasse 1.5s ease-in-out both; }
+.carre-arrosoir > svg { display: block; }
+@keyframes arrosoirPasse { 0% { opacity: 0; transform: translate(-16px, -14px); } 18% { opacity: 1; transform: translate(0, 0) rotate(18deg); } 78% { opacity: 1; transform: translate(14px, 0) rotate(26deg); } 100% { opacity: 0; transform: translate(24px, -14px) rotate(0); } }
+.carre-arrosoir > i { position: absolute; top: 24px; width: 4px; height: 8px; border-radius: 50% 50% 50% 50% / 65% 65% 35% 35%; background: #7CC3F5; animation: goutteTombeBac 0.5s ease-in 2 both; }
+@keyframes goutteTombeBac { 0% { opacity: 0; translate: 0 -4px; } 25% { opacity: 1; } 100% { opacity: 0; translate: -10px 36px; } }
+/* la carte du jour, posée sur le jardin ; les outils, toujours sous le pouce */
+.jardin-carte { margin-top: 18px; }
+/* (le collant compte depuis la marge du bas de la page, sur iPhone comme ailleurs) */
+.jardin-outils { position: sticky; bottom: -20px; }
+@media (prefers-reduced-motion: reduce) { .jardin-papillon, .jardin-saute, .cadenas-secoue, .carre-rang > img, .carre-mur .carre-rang > img { animation: none; } .carre-arrosoir { display: none; } }
+@media (max-width: 359px) { .carre, .carre-devant { width: 100%; } .carre-geste { padding: 6px 8px; font-size: 12px; } .carre-rang > img { width: 46px; } .carre-rang[data-stade='jeune'] > img, .carre-rang[data-stade='mur'] > img { width: 52px; } }
+html.grand-texte .carre-terre { flex-wrap: wrap; }
+
+.boutiques-intro {
   display: flex;
   align-items: center;
   gap: 12px;
@@ -2075,21 +2127,11 @@ html.grand-texte .soins-grille { grid-template-columns: 1fr; }
   padding: 12px;
   border-radius: 20px;
 }
-.potager-intro { background: #eaf3e6; color: #2a4634; }
 .boutiques-intro { background: #f9ece0; color: #593f31; }
-.potager-illustration, .boutiques-illustration { flex: none; max-width: 33%; height: auto; }
-/* le futur potager, avant son déblocage : un coin de jardin un peu pâle, ses trois parcelles sous cadenas */
-.potager-futur { height: clamp(150px, 44vw, 192px); background: linear-gradient(180deg, #F3F7EF 0%, #E7EFE0 50%, #D6E5C9 50.4%, #C8DCB8 100%); }
-/* l'univers du potager (Elisa, 3 déc.) : fond #E7EFE0, titres #36583D, barre #4C7953 */
-.potager-progression { appearance: none; accent-color: #4C7953; border-radius: 8px; overflow: hidden; }
-.potager-progression::-webkit-progress-bar { background: #E7EFE0; }
-.potager-progression::-webkit-progress-value { background: #4C7953; }
-.potager-progression::-moz-progress-bar { background: #4C7953; }
-html.grand-texte .potager-soins { grid-template-columns: 1fr; }
+.boutiques-illustration { flex: none; max-width: 33%; height: auto; }
 html.grand-texte .jeux-grille { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 @media (max-width: 350px) {
   .compagnon-choix { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
-  .potager-soins { grid-template-columns: 1fr; }
 }
 
 /* le trait de la vidéo sur tout l'écran : fin, blanc, et un rond qu'on fait glisser */

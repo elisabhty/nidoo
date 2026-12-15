@@ -658,6 +658,8 @@ export interface Backend {
   fertilize(familyId: string): Promise<void>
   /** Récolter une parcelle mûre : renvoie les étoiles gagnées. */
   harvest(familyId: string, plot: number): Promise<number>
+  /** offrir au compagnon ou cuisiner un légume du panier : les étoiles gagnées (0 quand il est offert) */
+  utiliserRecolte(familyId: string, plant: string): Promise<number>
   /** Ouvre une case du calendrier de l'Avent (pour toute la maison). */
   openAdvent(familyId: string, day: number): Promise<void>
   unlock(familyId: string, key: string): Promise<void>

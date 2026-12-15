@@ -117,6 +117,9 @@ export const STAR_REASONS: Record<string, string> = {
   caresse: 'a caressé un animal',
   jeu: 'a joué avec le compagnon',
   brossage: 'a brossé le compagnon',
+  'cuisine:salade': 'a cuisiné la salade du potager',
+  'cuisine:tomate': 'a cuisiné les tomates du potager',
+  'cuisine:citrouille': 'a cuisiné la citrouille du potager',
   partie: 'a gagné une partie',
   tour: 'a tenu bon à la tour',
   porte: 'a porté sans rien casser',
@@ -253,16 +256,20 @@ export const BROSSAGE_RECOMPENSE = true
 /** ripe : les crans de pousse jusqu'à la récolte (un par jour arrosé) ; reward : les étoiles de la récolte, pour toute la
  *  maison ; apres : les récoltes de la maison qu'il faut avoir faites pour pouvoir le semer (Elisa, 3 déc. : « plusieurs
  *  variétés de légumes à débloquer »). */
-export type PlantInfo = { key: string; name: string; ripe: number; reward: number; apres: number }
+export type PlantInfo = { key: string; name: string; ripe: number; reward: number; apres: number; /** son petit nom, sur le sachet (maquette d'Elisa, 15 déc.) */ surnom: string; /** ce qu'on en dit quand il est mûr */ mur: string; /** au panier : offert au compagnon, ou cuisiné (le tournesol donne seulement ses étoiles) */ pour: 'compagnon' | 'cuisine' | null }
 /** Combien d'arrosages avant la récolte, et ce qu'elle rapporte (les mêmes chiffres que la base). */
 export const PLANTS: PlantInfo[] = [
-  { key: 'carotte', name: 'Carottes', ripe: 4, reward: 8, apres: 0 },
-  { key: 'salade', name: 'Salade', ripe: 4, reward: 8, apres: 0 },
-  { key: 'tournesol', name: 'Tournesol', ripe: 5, reward: 10, apres: 1 },
-  { key: 'tomate', name: 'Tomates', ripe: 6, reward: 13, apres: 3 },
-  { key: 'fraise', name: 'Fraises', ripe: 7, reward: 17, apres: 5 },
-  { key: 'citrouille', name: 'Citrouille', ripe: 9, reward: 22, apres: 8 },
+  { key: 'carotte', name: 'Carottes', ripe: 4, reward: 8, apres: 0, surnom: 'Carottes croquantes', mur: 'Les carottes sont prêtes', pour: 'compagnon' },
+  { key: 'salade', name: 'Salade', ripe: 4, reward: 8, apres: 0, surnom: 'Salade croquante', mur: 'La salade est prête', pour: 'cuisine' },
+  { key: 'tournesol', name: 'Tournesol', ripe: 5, reward: 10, apres: 1, surnom: 'Tournesol géant', mur: 'Le tournesol est prêt', pour: null },
+  { key: 'tomate', name: 'Tomates', ripe: 6, reward: 13, apres: 3, surnom: 'Tomates cerises', mur: 'Les tomates sont prêtes', pour: 'cuisine' },
+  { key: 'fraise', name: 'Fraises', ripe: 7, reward: 17, apres: 5, surnom: 'Fraises des bois', mur: 'Les fraises sont prêtes', pour: 'compagnon' },
+  { key: 'citrouille', name: 'Citrouille', ripe: 9, reward: 22, apres: 8, surnom: 'Citrouille dodue', mur: 'La citrouille est prête', pour: 'cuisine' },
 ]
+/** Le panier (maquette d'Elisa, 15 déc.) : offrir ou cuisiner ce qu'on a récolté. Il faut d'abord les fonctions de
+ *  supabase/a_valider/panier_du_potager.sql ; sans elles, le panier montre les récoltes et des recettes, sans rien promettre. */
+export const PANIER_ACTIF = false
+export const GAIN_PANIER = { amour: 3, etoiles: 5 }
 export const plantOf = (k: string) => PLANTS.find((p) => p.key === k)
 export type PlantStage = 'graine' | 'pousse' | 'jeune' | 'mur'
 export function plantStage(plant: string, growth: number): PlantStage {

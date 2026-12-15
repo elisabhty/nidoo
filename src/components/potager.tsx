@@ -1,522 +1,474 @@
-import { Check, ChevronRight, Droplet, Lock, Sprout } from 'lucide-react'
-import { useId, useRef, useState, type ReactNode } from 'react'
-import { DECOS, PLANTS, plantArt, plantOf, plantStage, shopItem, STAGE_LABEL, type Shop } from '../lib/data'
-import { confettis } from '../lib/fete'
-import { success, tap } from '../lib/haptic'
-import { arrosageDuJour, encorePour, prochaineVariete, totalRecoltes } from '../lib/potager'
-import { jouer } from '../lib/sons'
+// Le potager (Elisa, 3 déc., puis sa maquette du 15 déc. : un petit jardin vivant). Trois carrés : on sème des graines de
+// la supérette ; chaque jour où on arrose (et chaque engrais), tout ce qui est planté pousse d'un cran, deux si toute la
+// famille a arrosé. Une fois mûr, on récolte : le carré se libère et la maison gagne des étoiles. Un seul geste :
+// toucher le carré. Le compagnon commente ; en bas, les outils (graines, arrosoir, panier, astuces).
+import { ChevronRight, Droplet, Lock } from 'lucide-react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { DECOS, GAIN_PANIER, PANIER_ACTIF, PLANTS, plantOf, plantStage, shopItem, type PlantInfo, type Shop } from '../lib/data'
+import { demanderOrganiser } from '../lib/demandes'
+import { confettis, petille } from '../lib/fete'
+import { choc, success, tap } from '../lib/haptic'
+import { arrosageDuJour, CARRES, encorePour, lePanier, prochaineVariete, totalRecoltes } from '../lib/potager'
+import { ecrireArticle, lireArticle, memeArticle } from '../lib/courses'
+import type { Recette } from '../lib/recettes'
+import { jouer, sonCompagnon } from '../lib/sons'
 import { useHome } from '../lib/store'
 import { useCare } from './care'
 import type { AchatCible } from './centre'
 import { StarsPill } from './compagnon'
+import { useNuit } from './compagnonVie'
+import { Arrosoir, Carre, CarnetIcon, CarreFerme, Fait, Jardin, Outil, PanierIcon } from './potagerJardin'
+import { RecetteSheet, RecettesPage } from './recettes'
 import { StarsSheet } from './stars'
 import { Art, Avatar, Btn, confirmer, Nombre, Page, Sheet } from './ui'
 
-// Le potager : trois parcelles. On sème des graines achetées à la supérette ; chaque jour
-// où le potager est arrosé (et chaque engrais), tout ce qui est planté pousse d'un cran.
-// Une fois mûr, on récolte : la parcelle se libère et la maison gagne des étoiles.
+const N = ' '
+type Feuille = { k: 'graines'; carre: number | null } | { k: 'panier' } | { k: 'astuces' } | { k: 'etoiles' }
 
-export function PotagerPage({ onClose, onShop }: { onClose: () => void; onShop: (shop: Shop, achat?: AchatCible) => void }) {
+export function PotagerPage({ onClose, onShop, versCourses }: { onClose: () => void; onShop: (shop: Shop, achat?: AchatCible) => void; /** la liste de courses, depuis une recette */ versCourses?: () => void }) {
   const { state, run } = useHome()
-  const { family, houseItems, plots, stock, members, me } = state
-  const [sow, setSow] = useState<number | null>(null)
-  const [aideEtoiles, setAideEtoiles] = useState(false)
-  const [cheer, setCheer] = useState<{ plot: number; n: number; gain: number } | null>(null)
-  const [arroserEnCours, setArroserEnCours] = useState(false)
-  // l'arrosoir se penche et quelques gouttes tombent, dès qu'on touche (Elisa, 4 déc. : les micro-interactions)
-  const [verse, setVerse] = useState(0)
-  const [engraisEnCours, setEngraisEnCours] = useState(false)
-  // il vient d'être débloqué : « Faisons pousser notre potager ! »
-  const [debloque, setDebloque] = useState(false)
+  const { family, houseItems, plots, stock, members, me, pet } = state
+  const ouvert = houseItems.includes('potager')
+  const palier = DECOS.find((d) => d.key === 'potager')!.cost
+  const manque = Math.max(0, palier - family.stars)
+  const nuit = useNuit()
   const care = useCare()
-  const has = houseItems.includes('potager')
-  const pousse = plots.some((p) => {
-    const plante = plantOf(p.plant)
-    return !!plante && p.growth < plante.ripe
-  })
-  const aRecolter = plots.filter((p) => plantStage(p.plant, p.growth) === 'mur').length
-  const soinsEnPremier = pousse && !aRecolter
-  const deco = DECOS.find((d) => d.key === 'potager')!
-  const engrais = stock.engrais ?? 0
-  const recoltes = state.recoltes ?? {}
-  const total = totalRecoltes(recoltes)
+  const [feuille, setFeuille] = useState<Feuille | null>(null)
+  const [cherche, setCherche] = useState<string | null>(null)
+  const [recette, setRecette] = useState<Recette | null>(null)
+  const [verse, setVerse] = useState(0)
+  const [gain, setGain] = useState<{ carre: number; n: number; etoiles: number } | null>(null)
+  const [saute, setSaute] = useState(0)
+  const [secoue, setSecoue] = useState<{ carre: number; n: number } | null>(null)
+  const occupe = useRef(false)
+  /** le dernier geste réussi : un deuxième toucher dans la foulée ne fait rien de plus */
+  const fini = useRef(0)
+  const [enCours, setEnCours] = useState(false)
+
   // l'arrosage du jour : chacun peut arroser (ceux qui ont l'appli) ; quand tous l'ont fait, ça pousse deux fois plus
   const peuvent = members.filter((m) => m.user_id)
   const arroseurs = state.arroseurs ?? []
   const chacun = !!state.arrosageFamille && peuvent.length >= 2
   const jour = arrosageDuJour(peuvent.map((m) => m.id), arroseurs)
   const aiArrose = chacun ? arroseurs.includes(me.id) : arroseurs.length > 0
-  const premier = members.find((m) => m.id === arroseurs[0])
+  const pousse = plots.some((p) => p.growth < (plantOf(p.plant)?.ripe ?? 0))
+  const murs = plots.filter((p) => plantStage(p.plant, p.growth) === 'mur')
+  const vide = [0, 1, 2].find((n) => !plots.some((p) => p.plot === n))
+  const recoltes = state.recoltes ?? {}
+  const total = totalRecoltes(recoltes)
+  const panier = lePanier(stock)
+  const auPanier = PANIER_ACTIF ? panier.reduce((a, x) => a + x.n, 0) : total
 
-  if (!has) {
-    const manque = Math.max(0, deco.cost - family.stars)
-    const parcouru = Math.min(99, Math.floor((family.stars / deco.cost) * 100))
-    return (
-      <Page title="Notre potager" onClose={onClose} trailing={<StarsPill />}>
-        <div className="px-4">
-          {/* ce que la famille va obtenir : ses trois parcelles, un peu grises, sous cadenas (Elisa, 3 déc.) */}
-          <section className="overflow-hidden rounded-[24px] bg-carte shadow-carte" aria-labelledby="potager-futur">
-            <div className="potager-futur relative" aria-hidden="true">
-              {FUTUR.map((x, i) => (
-                <span key={x} className="absolute bottom-[9%] block w-[31%]" style={{ left: `${2 + i * 32.5}%` }}>
-                  <span className="absolute inset-x-[8%] bottom-[2%] block h-[12%] rounded-[50%] bg-[#3F5F35]/20 blur-xs" />
-                  {/* le bois au naturel ; seules les plantations, encore à venir, sont transparentes (Elisa, 3 déc.) */}
-                  <img src={`./art/${x}.webp`} alt="" className="absolute bottom-[34%] left-[18%] block w-[64%] opacity-50" />
-                  <img src="./art/potager-bac.webp" alt="" className="relative block w-full" />
-                  <span className="absolute bottom-[12%] left-1/2 grid h-9 w-9 -translate-x-1/2 place-items-center rounded-full bg-white/90 text-[#5E7D5A] shadow-[0_2px_6px_rgba(40,60,35,0.28)]">
-                    <Lock size={16} strokeWidth={2.6} />
-                  </span>
-                </span>
-              ))}
-            </div>
-            <div className="px-4 pb-4 pt-3 text-center">
-              {/* « potager » une seule fois à l'écran, dans le titre de la page (Elisa, 3 déc. : « réduire les répétitions ») */}
-              <h2 id="potager-futur" className="font-rond text-titre2 leading-tight text-[#36583D]">Cultivons ensemble !</h2>
-              <p className="mt-1 text-sous text-brume">Plantez, arrosez et récoltez en famille.</p>
-            </div>
-          </section>
+  // ce que dit le compagnon : un mot après chaque geste, sinon où en est le jardin
+  const [mot, setMot] = useState<string | null>(null)
+  useEffect(() => {
+    if (!mot) return
+    const t = window.setTimeout(() => setMot(null), 4600)
+    return () => window.clearTimeout(t)
+  }, [mot])
+  const dire = (t: string, joie = true) => {
+    setMot(t)
+    if (joie) setSaute(Date.now())
+  }
+  const attendus = peuvent.filter((m) => !arroseurs.includes(m.id)).map((m) => m.display_name)
+  const dit = mot ?? (!ouvert
+    ? manque ? `Encore ${manque} ★ et on ouvre notre potager${N}!` : `On a assez d’étoiles${N}: on l’ouvre${N}?`
+    : murs.length ? `Oh${N}! ${murs.length > 1 ? `${murs.length} récoltes sont prêtes` : plantOf(murs[0].plant)?.mur}${N}!`
+      : !plots.length ? `On sème nos premières graines${N}? Touche un carré.`
+        : !aiArrose ? chacun ? `Arrosons tous aujourd’hui${N}: ça pousse deux fois plus${N}!` : `Nos plantes ont soif${N}!`
+          : chacun && jour.tous ? `Tout le monde a arrosé${N}: ça pousse deux fois plus${N}!`
+            : chacun && attendus.length === 1 ? `Plus que ${attendus[0]}, et ça pousse deux fois plus${N}!`
+              : `Merci${N}! Nos plantes ont bien bu. À demain${N}!`)
 
-          <section className="mt-3 rounded-groupe bg-carte p-4 shadow-carte" aria-labelledby="potager-deblocage">
-            <h2 id="potager-deblocage" className="font-rond text-titre3">Objectif familial</h2>
-            <div className="mt-2 flex items-center justify-between gap-2">
-              <label htmlFor="potager-etoiles" className="text-note text-brume">Potager à débloquer</label>
-              <span className="inline-flex shrink-0 items-center gap-1 font-rond text-titre3 tabular-nums text-[#36583D]">
-                {Math.min(family.stars, deco.cost)} / {deco.cost} <Art name="picto-etoile" size={22} />
-              </span>
-            </div>
-            <progress
-              id="potager-etoiles"
-              aria-label="Étoiles de la famille pour débloquer le potager"
-              className="potager-progression mt-2 block h-2.5 w-full"
-              value={Math.min(family.stars, deco.cost)}
-              max={deco.cost}
-            />
-            {manque > 0 ? (
-              <>
-                {/* le chemin déjà fait, plutôt que ce qu'il manque (Elisa, 3 déc. : « valoriser la progression ») */}
-                <p className="mt-2.5 text-center text-sous text-encre/80">
-                  {parcouru > 0 ? `Vous avez déjà parcouru ${parcouru} % du chemin !` : 'Chaque étoile vous rapproche du but !'}
-                </p>
-                <button type="button" onClick={() => (tap(), setAideEtoiles(true))} className="presse mt-3 flex min-h-[50px] w-full items-center justify-center gap-1 rounded-full bg-teinte-doux px-4 text-corps font-bold text-teinte-fonce">
-                  Gagner des étoiles <ChevronRight size={18} strokeWidth={2.6} aria-hidden="true" />
-                </button>
-              </>
-            ) : (
-              <Btn
-                className="mt-4"
-                onClick={async () => {
-                  if (await run((a) => a.unlock(family.id, 'potager'))) {
-                    success()
-                    confettis()
-                    setDebloque(true)
-                  }
-                }}
-              >
-                Débloquer le potager · {deco.cost} <Art name="picto-etoile" size={20} />
-              </Btn>
-            )}
-          </section>
-
-          <h2 className="mb-2 mt-5 px-1 font-rond text-titre3">Comment ça marche ?</h2>
-          <ul className="grid grid-cols-3 gap-2.5">
-            {DECOUVRIR.map((x, i) => (
-              <li key={x.label} className="ligne-arrive-pop flex flex-col items-center rounded-[18px] bg-carte px-1.5 pb-3 pt-2.5 text-center shadow-carte" style={{ animationDelay: `${i * 70}ms` }}>
-                <span className="grid h-[52px] place-items-center" aria-hidden="true">{x.icone}</span>
-                <span className="mt-1 text-sous font-semibold">{x.label}</span>
-              </li>
-            ))}
-          </ul>
-          <div className="mt-3 rounded-groupe bg-[#E7EFE0] px-3.5 py-3">
-            <p className="flex items-start gap-2 font-rond text-titre3 leading-tight text-[#36583D]">
-              <Sprout size={20} strokeWidth={2.4} className="mt-px shrink-0" aria-hidden="true" /> Ensemble, ça pousse deux fois plus vite !
-            </p>
-            <p className="mt-1 text-sous text-[#4A6650]">Chaque membre de la famille peut arroser les plantes tous les jours.</p>
-          </div>
-        </div>
-        {aideEtoiles && <StarsSheet onClose={() => setAideEtoiles(false)} />}
-      </Page>
-    )
+  const trop = () => occupe.current || Date.now() - fini.current < 900
+  /** Un geste à la fois : pas de double récolte ni de double arrosage. */
+  const faire = async (geste: () => Promise<void>) => {
+    if (trop()) return
+    occupe.current = true
+    setEnCours(true)
+    try {
+      await geste()
+    } finally {
+      occupe.current = false
+      fini.current = Date.now()
+      setEnCours(false)
+    }
+  }
+  const ouvrir = (f: Feuille) => (tap(), setFeuille(f))
+  const arroser = () => {
+    if (trop()) return
+    if (aiArrose) return choc(), dire(`Déjà arrosé aujourd’hui. À demain${N}!`, false)
+    const dernier = chacun && jour.n + 1 >= jour.total
+    void faire(async () => {
+      setVerse(Date.now())
+      if (await care('potager')) dire(dernier && pousse ? `Pousse ×2${N}! Tout a grandi d’un cran de plus.` : `Merci${N}! +1 ★ pour la maison.`)
+    })
+  }
+  const recolter = (n: number) =>
+    void faire(async () => {
+      const p = plots.find((x) => x.plot === n)
+      const info = p && plantOf(p.plant)
+      if (!info || !(await run((a) => a.harvest(family.id, n)))) return
+      success()
+      jouer('etoiles')
+      setGain({ carre: n, n: Date.now(), etoiles: info.reward })
+      dire(`Bravo${N}! +${info.reward} ★${PANIER_ACTIF && info.pour ? ', et hop, au panier' : ' pour la maison'}${N}!`)
+    })
+  const toucher = (n: number) => {
+    if (trop()) return
+    const p = plots.find((x) => x.plot === n)
+    if (!p) return ouvrir({ k: 'graines', carre: n })
+    if (plantStage(p.plant, p.growth) === 'mur') return recolter(n)
+    arroser()
+  }
+  const toucherFerme = (n: number) => {
+    tap()
+    setSecoue({ carre: n, n: Date.now() })
+    dire(manque ? `Plus que ${manque} ★ pour ouvrir les trois carrés${N}!` : `On peut l’ouvrir${N}! C’est juste en dessous.`, false)
+  }
+  const debloquer = () =>
+    void faire(async () => {
+      if (!(await run((a) => a.unlock(family.id, 'potager')))) return
+      success()
+      confettis()
+      dire(`C’est ouvert${N}! Touche un carré pour semer.`)
+    })
+  const caresser = () => {
+    if (!pet) return
+    tap()
+    jouer(sonCompagnon(pet.species), 0.8)
+    setSaute(Date.now())
   }
 
-  const soins = (
-    <section className="rounded-groupe bg-[#E7EFE0] p-3" aria-labelledby="soins-potager">
-      <div className="mb-2 flex items-baseline justify-between gap-2 px-1">
-        <h2 id="soins-potager" className="font-rond text-titre3 text-[#36583D]">L’arrosage du jour</h2>
-        {chacun && (
-          <span className="shrink-0 text-note font-semibold tabular-nums text-[#36583D]">
-            <Nombre n={jour.n} />/{jour.total}
-          </span>
-        )}
-      </div>
-      {/* chacun son tour : qui a arrosé aujourd'hui (une goutte), qui peut encore le faire */}
-      {chacun && (
-        <ul className="mb-2.5 flex flex-wrap gap-2.5 px-1" aria-label="Qui a arrosé aujourd’hui">
-          {peuvent.map((m) => {
-            const fait = arroseurs.includes(m.id)
-            return (
-              <li key={m.id} className="relative" aria-label={`${m.display_name} : ${fait ? 'a arrosé' : 'pas encore'}`}>
-                <span className={`block rounded-full transition-[filter,opacity] duration-500 ${fait ? '' : 'opacity-60 grayscale-[0.7]'}`}>
-                  <Avatar m={m} size={36} />
-                </span>
-                {fait && (
-                  <span className="anim-pop absolute -bottom-0.5 -right-1 grid h-[18px] w-[18px] place-items-center rounded-full bg-white shadow-[0_1px_3px_rgba(29,26,43,0.25)]" aria-hidden="true">
-                    <Droplet size={11} fill="#4AA3E8" strokeWidth={0} />
-                  </span>
-                )}
-              </li>
-            )
-          })}
-        </ul>
-      )}
-      {/* l'un sous l'autre : les textes de chacun tiennent sans se tasser */}
-      <div className="space-y-2">
-        <button
-          type="button"
-          disabled={aiArrose || arroserEnCours}
-          onClick={async () => {
-            setArroserEnCours(true)
-            setVerse(Date.now())
-            try {
-              await care('potager')
-            } finally {
-              setArroserEnCours(false)
-            }
-          }}
-          className={`presse flex w-full items-center gap-3 rounded-groupe p-3 text-left shadow-carte ${aiArrose ? 'bg-remplissage' : 'bg-carte'}`}
-        >
-          <span className="relative flex h-12 w-12 shrink-0 items-center justify-center rounded-[14px] bg-[#EEF4E8]">
-            <span key={verse} className={verse ? 'arrosoir-verse block' : 'block'}>
-              <Arrosoir size={38} />
-            </span>
-            {verse > 0 && (
-              <span key={`g${verse}`} className="pointer-events-none absolute right-[3px] top-[30px]" aria-hidden="true">
-                {[0, 1, 2].map((i) => (
-                  <span key={i} className="goutte absolute block h-[6px] w-[4px] rounded-full bg-[#4AA3E8]" style={{ left: `${i * 4 - 4}px`, animationDelay: `${260 + i * 110}ms` }} />
-                ))}
-              </span>
-            )}
-          </span>
-          <span className="min-w-0">
-            <span className="flex items-center gap-1 text-corps font-semibold">
-              {aiArrose ? (chacun ? 'Tu as arrosé' : 'Arrosé') : arroserEnCours ? 'Arrosage…' : 'Arroser'}
-              {aiArrose && <Check size={15} strokeWidth={3} className="anim-pop text-vert-fonce" aria-hidden="true" />}
-            </span>
-            <span className="block text-note leading-snug text-brume">
-              {chacun
-                ? jour.tous
-                  ? 'Toute la famille a arrosé : ça pousse deux fois plus !'
-                  : aiArrose
-                    ? `Encore ${jour.total - jour.n} pour la double pousse`
-                    : arroseurs.length
-                      ? '+1 étoile · à ton tour'
-                      : pousse ? 'Les plantes poussent · +1 étoile' : '+1 étoile aujourd’hui'
-                : aiArrose
-                  ? premier?.id === me.id ? 'Tu as arrosé aujourd’hui' : premier ? `Par ${premier.display_name} aujourd’hui` : 'Déjà fait aujourd’hui'
-                  : pousse ? 'Les plantes poussent · +1 étoile' : '+1 étoile aujourd’hui'}
-            </span>
-          </span>
-        </button>
-        {pousse && (
-          <button
-            type="button"
-            disabled={engraisEnCours}
-            onClick={async () => {
-              if (engraisEnCours) return
-              if (!engrais) return onShop('superette', { article: 'engrais', retour: 'Retour au potager' })
-              setEngraisEnCours(true)
-              try {
-                if (await run((a) => a.fertilize(family.id))) success()
-              } finally {
-                setEngraisEnCours(false)
-              }
-            }}
-            className="presse flex w-full items-center gap-3 rounded-groupe bg-carte p-3 text-left shadow-carte"
-          >
-            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[14px] bg-[#E6F4DF]">
-              <Art name="shop-engrais" size={34} />
-            </span>
-            <span className="min-w-0">
-              <span className="block text-corps font-semibold">{engraisEnCours ? 'Engrais en cours…' : engrais ? 'Ajouter de l’engrais' : 'Acheter de l’engrais'}</span>
-              <span className="block text-note leading-snug text-brume">{engrais ? `${engrais} en stock · +1 étape de pousse` : 'À la supérette'}</span>
-            </span>
-          </button>
-        )}
-      </div>
-    </section>
-  )
-
   return (
-    <Page title="Notre potager" onClose={onClose} trailing={<StarsPill />}>
-      <div className="px-4">
-        {/* tout juste débloqué, ou rien encore de semé ni de récolté : l'invitation à commencer */}
-        {(debloque || (!plots.length && !total)) && (
-          <div className="anim-pop mb-4 flex items-center gap-3 rounded-groupe bg-[#E7EFE0] px-3.5 py-3">
-            <Art name="plant-pousse" size={52} />
-            <p className="min-w-0 text-sous leading-snug text-[#36583D]">
-              <span className="block font-rond text-titre3 leading-tight">Faisons pousser notre potager !</span>
-              Choisis une parcelle et sème tes premières graines.
-            </p>
-          </div>
-        )}
-
-        {soinsEnPremier && soins}
-
-        <h2 className={`mb-2 px-1 font-rond text-titre3 ${soinsEnPremier ? 'mt-5' : ''}`}>Parcelles</h2>
-        {aRecolter > 0 && (
-          <p className="mb-3 px-1 text-note font-semibold text-vert-fonce">
-            {aRecolter === 1 ? 'Une récolte est prête.' : `${aRecolter} récoltes sont prêtes.`}
-          </p>
-        )}
-        <div className="space-y-2.5">
-          {[0, 1, 2].map((n) => {
-            const p = plots.find((x) => x.plot === n)
-            const info = p ? plantOf(p.plant) : null
-            const stage = p ? plantStage(p.plant, p.growth) : null
-            const ripe = stage === 'mur'
-            return (
-              <div key={n} className={`groupe ligne-arrive-pop relative flex items-center gap-3 p-3 shadow-carte transition-shadow duration-500 ${ripe ? 'ring-2 ring-vert/60' : ''}`} style={{ animationDelay: `${n * 80}ms` }}>
-                {/* la récolte : « +17 ★ » monte de la parcelle, en plus des étoiles qui jaillissent */}
-                {cheer?.plot === n && cheer.gain > 0 && (
-                  <span key={`g${cheer.n}`} className="gain-monte z-10 flex items-center gap-0.5 rounded-full bg-white/95 px-2 py-0.5 font-rond text-sous font-bold text-vert-fonce shadow-carte" style={{ left: 58, bottom: 'auto', top: '42%' }} aria-hidden="true">
-                    +{cheer.gain} <Art name="picto-etoile" size={14} />
-                  </span>
-                )}
-                <span className="relative flex h-[92px] w-[92px] shrink-0 items-end justify-center overflow-hidden rounded-[18px]" style={{ background: 'linear-gradient(180deg, #F3F8EC 0%, #E4F0D6 62%, #9C7350 62.5%, #7E5A3C 100%)' }}>
-                  {p ? (
-                    <img key={`${p.plant}${p.growth}`} src={`./art/${plantArt(p.plant, p.growth)}.webp`} alt="" className="relative mb-[6%] w-[86%]" style={{ animation: ripe ? 'pop 0.5s var(--ressort) both, mure 2.8s ease-in-out 0.6s infinite' : 'pop 0.5s var(--ressort) both, balance 5s ease-in-out 0.5s infinite', transformOrigin: '50% 100%' }} />
-                  ) : (
-                    <Sprout size={28} strokeWidth={2} className="mb-[38%] text-[#9C7350]/50" />
-                  )}
-                  {cheer?.plot === n && (
-                    <span key={cheer.n} className="pointer-events-none absolute inset-0">
-                      {[0, 1, 2, 3].map((i) => (
-                        <img key={i} src="./art/picto-etoile.webp" alt="" className="absolute left-[34%] top-[30%] w-[32%]" style={{ animation: `jaillit 1.1s ease-out ${i * 0.08}s both`, ['--jx' as string]: `${(i - 1.5) * 110}%` }} />
-                      ))}
-                    </span>
-                  )}
+    <Page title="Notre potager" onClose={onClose} immersif pastille scrollKey={ouvert ? 'ouvert' : 'ferme'}
+      trailing={<button type="button" onClick={() => ouvrir({ k: 'etoiles' })} className="presse rounded-full" aria-label={`${family.stars} étoiles. Comment en gagner`}><StarsPill /></button>}>
+      <Jardin pet={pet} nuit={nuit} brume={!ouvert} dit={dit} saute={saute} onCompagnon={caresser} suite={<>
+        <section aria-labelledby="potager-carte" className="jardin-carte relative z-20 mx-4 rounded-[26px] border border-white bg-white/95 p-4 shadow-[0_14px_34px_-14px_rgba(43,30,70,0.28)]">
+          {ouvert ? (
+            <>
+              <Entete sur="Tous ensemble" couleur="#17629C" id="potager-carte" titre="L’arrosage du jour">
+                <span key={String(jour.tous && chacun)} className={`anim-pop shrink-0 rounded-full px-3 py-1 text-mini font-bold tabular-nums ${(chacun ? jour.tous : aiArrose) ? 'bg-vert text-white' : 'bg-[#E4F3FF] text-[#17629C]'}`}>
+                  {chacun ? jour.tous ? `Pousse ×2${N}!` : <><Nombre n={jour.n} />/{jour.total} pour ×2</> : aiArrose ? 'Arrosé' : '+1 ★'}
                 </span>
-                <div className="min-w-0 flex-1">
-                  {p && info ? (
-                    <>
-                      <p className="text-corps font-semibold">{info.name}</p>
-                      <p className={`text-note ${ripe ? 'font-semibold text-vert-fonce' : 'text-brume'}`}>
-                        {ripe ? `Prêt à récolter · +${info.reward} étoiles pour la famille` : STAGE_LABEL[stage!]}
-                        {!ripe && ` · encore ${info.ripe - p.growth} arrosage${info.ripe - p.growth > 1 ? 's' : ''}`}
-                      </p>
-                      <div className="mt-2 h-[7px] overflow-hidden rounded-full bg-[#E7EFE0]">
-                        <div className="barre-pousse h-full rounded-full bg-[#4C7953] transition-[width] duration-700" style={{ width: `${Math.min(100, (p.growth / info.ripe) * 100)}%` }} />
-                      </div>
-                      {ripe && (
-                        <button
-                          onClick={async () => {
-                            // les étoiles qui jaillissent de la parcelle le disent : pas de bandeau en haut
-                            const ok = await run((a) => a.harvest(family.id, n))
-                            if (ok) {
-                              success()
-                              jouer('etoiles')
-                              setCheer({ plot: n, n: Date.now(), gain: info.reward })
-                            }
-                          }}
-                          className="presse bouton-brille mt-2.5 flex min-h-11 items-center gap-1.5 rounded-full bg-vert px-4 text-sous font-semibold text-white"
-                        >
-                          Récolter · +{info.reward} <Art name="picto-etoile" size={16} />
-                        </button>
-                      )}
-                    </>
-                  ) : (
-                    <>
-                      <p className="text-corps font-semibold">Parcelle {n + 1}</p>
-                      <p className="text-note text-brume">Prête à semer</p>
-                      <button
-                        onClick={() => {
-                          tap()
-                          setSow(n)
-                        }}
-                        className="presse mt-2.5 flex min-h-11 items-center gap-1.5 rounded-full bg-teinte px-4 text-sous font-semibold text-white"
-                      >
-                        <Sprout size={16} strokeWidth={2.4} /> Semer
-                      </button>
-                    </>
-                  )}
-                </div>
+              </Entete>
+              <div className="mt-3 flex items-center gap-3 rounded-[18px] bg-doux p-2.5 pr-3.5">
+                <ul className="flex shrink-0 flex-wrap gap-2" aria-label="Qui a arrosé aujourd’hui">
+                  {(chacun ? peuvent : peuvent.filter((m) => (arroseurs[0] ? m.id === arroseurs[0] : m.id === me.id))).slice(0, 5).map((m) => {
+                    const fait = arroseurs.includes(m.id)
+                    return (
+                      <li key={m.id} className="relative" role="img" aria-label={`${m.display_name} : ${fait ? 'a arrosé' : 'pas encore'}`}>
+                        <span className={`block rounded-full transition-[box-shadow,opacity,filter] duration-500 ${fait ? 'shadow-[0_0_0_2px_#4AA3E8]' : 'opacity-60 grayscale-[0.6]'}`}><Avatar m={m} size={38} /></span>
+                        {fait && <span className="anim-pop absolute -bottom-1 -right-1 grid h-[19px] w-[19px] place-items-center rounded-full bg-[#4AA3E8] text-white ring-2 ring-white" aria-hidden="true"><Droplet size={10} fill="currentColor" strokeWidth={0} /></span>}
+                      </li>
+                    )
+                  })}
+                </ul>
+                <p className="min-w-0 flex-1 text-right text-note leading-snug text-brume">
+                  {chacun
+                    ? jour.tous ? `Bravo${N}! Vos plantes poussent deux fois plus.` : aiArrose ? `Encore ${jour.total - jour.n} pour la pousse ×2` : `Arrosez tous pour la pousse ×2${N}!`
+                    : aiArrose ? `C’est fait. À demain${N}!` : 'Un arrosage, et tout pousse d’un cran.'}
+                </p>
               </div>
-            )
-          })}
+            </>
+          ) : (
+            <>
+              <Entete sur="Objectif familial" couleur="#36703F" id="potager-carte" titre="Potager à débloquer">
+                <span className="flex shrink-0 items-center gap-1 rounded-full bg-[#FFF4DD] py-1 pl-3 pr-2 text-sous font-bold tabular-nums">{Math.min(family.stars, palier)}{' '}/{' '}{palier} <Art name="picto-etoile" size={17} /></span>
+              </Entete>
+              <div role="progressbar" aria-label="Étoiles de la famille pour débloquer le potager" aria-valuemin={0} aria-valuemax={palier} aria-valuenow={Math.min(family.stars, palier)} className="mt-3 h-2.5 overflow-hidden rounded-full bg-[#E1F2E6]">
+                <div className="barre-pousse h-full min-w-2.5 rounded-full transition-[width] duration-700" style={{ width: `${Math.min(100, (family.stars / palier) * 100)}%`, background: 'linear-gradient(90deg, #36703F, #59A068 55%, #F5B82E)' }} />
+              </div>
+              {manque > 0 ? (
+                <Btn className="mt-4" onClick={() => ouvrir({ k: 'etoiles' })}>Gagner des étoiles</Btn>
+              ) : (
+                <Btn className="mt-4" disabled={enCours} onClick={debloquer}>Ouvrir le potager · {palier} <Art name="picto-etoile" size={20} /></Btn>
+              )}
+            </>
+          )}
+        </section>
+
+        <nav aria-label="Outils du jardinier" className="jardin-outils z-20 mx-4 mt-auto pt-3">
+          <div className="grid grid-cols-4 gap-1 rounded-[26px] bg-white p-1.5 shadow-[0_0_0_1px_rgba(60,56,82,0.06),0_14px_30px_-10px_rgba(43,30,70,0.3)]">
+            <Outil nom="Graines" fond="#E1F2E6" icone={<Art name="plant-pousse" size={34} />} onClick={() => ouvrir({ k: 'graines', carre: vide ?? null })} />
+            <Outil nom="Arrosoir" fond="#E4F3FF" icone={<Arrosoir size={34} />} dit={aiArrose ? 'Déjà arrosé aujourd’hui' : 'Une étoile à gagner'}
+              onClick={() => (ouvert ? arroser() : toucherFerme(0))} badge={!ouvert ? undefined : aiArrose ? <Fait /> : <span className="block whitespace-nowrap rounded-full bg-[#F8C64A] px-1.5 py-px text-[11.5px] font-extrabold text-[#3B2A06] ring-2 ring-white">+1 ★</span>} />
+            <Outil nom="Panier" fond="#FFF4DD" icone={<PanierIcon size={34} plein={auPanier > 0} />} dit={`${auPanier} récolte${auPanier > 1 ? 's' : ''}`} onClick={() => ouvrir({ k: 'panier' })}
+              badge={auPanier ? <span key={auPanier} className="anim-pop mr-0.5 grid h-5 min-w-5 place-items-center rounded-full bg-teinte px-1 text-[11.5px] font-extrabold tabular-nums text-white ring-2 ring-white">{auPanier}</span> : undefined} />
+            <Outil nom="Astuces" fond="#EFE8FC" icone={<CarnetIcon size={32} />} onClick={() => ouvrir({ k: 'astuces' })} />
+          </div>
+        </nav>
+      </>}>
+          {[0, 1, 2].map((n) => ouvert ? (
+            <Carre key={n} n={n} p={plots.find((x) => x.plot === n)} humide={aiArrose} verse={verse} gain={gain?.carre === n ? gain : null} enCours={enCours} onClick={() => toucher(n)} />
+          ) : (
+            <CarreFerme key={n} n={n} palier={palier} secoue={secoue?.carre === n ? secoue.n : 0} onClick={() => toucherFerme(n)} />
+          ))}
+      </Jardin>
+
+      {feuille?.k === 'etoiles' && <StarsSheet onClose={() => setFeuille(null)} />}
+      {feuille?.k === 'graines' && (
+        <SachetSheet carre={feuille.carre} ouvert={ouvert} palier={palier} pousse={pousse} onClose={() => setFeuille(null)} onShop={onShop}
+          onPlante={(p) => dire(`${p.surnom}${N}: c’est semé${N}!`)} onEngrais={() => dire(`Un coup d’engrais${N}: tout grandit d’un cran${N}!`)} />
+      )}
+      {feuille?.k === 'panier' && (
+        <PanierSheet recoltes={recoltes} total={total} onClose={() => setFeuille(null)} onRecettes={versCourses && ((p) => (setFeuille(null), setCherche(CHERCHE[p.key] ?? p.name)))}
+          onOffert={(p) => dire(`Miam, ${p.surnom.toLowerCase()}${N}! +${GAIN_PANIER.amour} ♥`)} />
+      )}
+      {feuille?.k === 'astuces' && <AstucesSheet nom={pet?.name ?? null} palier={ouvert ? 0 : palier} onClose={() => setFeuille(null)} />}
+
+      {/* les recettes d'un légume du potager ; la liste reste là sous la recette ouverte */}
+      {cherche && (
+        <div className="contents" aria-hidden={recette ? true : undefined}>
+          <RecettesPage recherche={cherche} retour="Potager" onClose={() => setCherche(null)} onChoisir={(r) => ((document.activeElement as HTMLElement | null)?.blur?.(), setRecette(r))} />
         </div>
-        {!soinsEnPremier && <div className="mt-5">{soins}</div>}
-
-        <Collection recoltes={recoltes} total={total} />
-      </div>
-
-      {sow !== null && <SowSheet plot={sow} onClose={() => setSow(null)} onShop={onShop} />}
+      )}
+      {recette && (
+        <RecetteSheet key={recette.id} recette={recette} onClose={() => setRecette(null)}
+          dejaDansLaListe={(nom) => state.items.some((i) => i.kind === 'course' && !i.done && memeArticle(lireArticle(i.title).nom, nom))}
+          onAjouter={(articles) => {
+            demanderOrganiser({ seg: 'course', ajouter: { recette: recette.id, articles } })
+            versCourses?.()
+          }}
+          onAjouterUn={(nom) => void run((api) => api.addItem(family.id, me.id, 'course', ecrireArticle({ nom, qte: '' }), null, null))} />
+      )}
     </Page>
   )
 }
 
-/** Les trois parcelles du futur potager, et ce qui y poussera. */
-const FUTUR = ['carotte', 'salade', 'tournesol']
+/** Le mot à chercher dans les recettes, pour les légumes du potager. */
+const CHERCHE: Record<string, string> = { carotte: 'carotte', salade: 'salade', tomate: 'tomate', citrouille: 'potiron', fraise: 'fraise' }
 
-const DECOUVRIR: { icone: ReactNode; label: string }[] = [
-  { icone: <Art name="plant-pousse" size={52} />, label: 'Planter' },
-  { icone: <Arrosoir size={50} />, label: 'Arroser' },
-  { icone: <Art name="carotte" size={52} />, label: 'Récolter' },
-]
-
-/** L'arrosoir (Elisa, 3 déc. : « l'arrosoir bleu en 2D dénote ») : vert sauge, en volume, comme les autres dessins.
- *  En attendant son dessin en feutrine (public/art/arrosoir.webp), un arrosoir dessiné avec ses ombres et ses reflets. */
-function Arrosoir({ size }: { size: number }) {
-  const id = useId().replace(/:/g, '')
+function Entete({ sur, couleur, id, titre, children }: { sur: string; couleur: string; id: string; titre: string; children: ReactNode }) {
   return (
-    <svg viewBox="0 0 48 48" width={size} height={size} aria-hidden="true">
-      <defs>
-        <radialGradient id={`${id}c`} cx="38%" cy="30%" r="80%">
-          <stop offset="0" stopColor="#C6DCB6" />
-          <stop offset="0.55" stopColor="#97B884" />
-          <stop offset="1" stopColor="#6F925E" />
-        </radialGradient>
-        <linearGradient id={`${id}b`} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#F6EEDC" />
-          <stop offset="1" stopColor="#D9CBAA" />
-        </linearGradient>
-      </defs>
-      <ellipse cx="22" cy="42.5" rx="15" ry="2.6" fill="#3F5A33" opacity="0.16" />
-      {/* l'anse */}
-      <path d="M13 17c0-7 15-7 15 0" fill="none" stroke={`url(#${id}b)`} strokeWidth="3.6" strokeLinecap="round" />
-      {/* le bec et sa pomme */}
-      <path d="M31 27 41 15.5" stroke="#86A974" strokeWidth="4.2" strokeLinecap="round" />
-      <path d="M31 27 41 15.5" stroke="#B5CFA4" strokeWidth="1.4" strokeLinecap="round" opacity="0.7" />
-      <ellipse cx="42.2" cy="14.2" rx="3.4" ry="2.4" transform="rotate(-48 42.2 14.2)" fill={`url(#${id}b)`} />
-      {/* le corps, bien rond */}
-      <rect x="8" y="17" width="25" height="24" rx="8" fill={`url(#${id}c)`} />
-      <path d="M12 22.5c2.5-2 6-2.6 9-2.2" stroke="#fff" strokeOpacity="0.55" strokeWidth="2" strokeLinecap="round" fill="none" />
-      <rect x="8" y="33" width="25" height="3.2" rx="1.6" fill="#6F925E" opacity="0.35" />
-      {/* quelques gouttes */}
-      <path d="M44.5 20.5c1 1.5 1.5 2.4 1.5 3.1a1.5 1.5 0 0 1-3 0c0-.7.5-1.6 1.5-3.1z" fill="#9CCBEA" />
-      <path d="M40.5 23.5c.8 1.2 1.2 1.9 1.2 2.5a1.2 1.2 0 0 1-2.4 0c0-.6.4-1.3 1.2-2.5z" fill="#B7DAF2" />
-    </svg>
-  )
-}
-
-/** Notre collection (Elisa, 3 déc.) : les légumes déjà cultivés en couleur, les autres en attente ; certains s'ouvrent
- *  au fil des récoltes de la maison. */
-function Collection({ recoltes, total }: { recoltes: Record<string, number>; total: number }) {
-  const cultives = PLANTS.filter((p) => recoltes[p.key]).length
-  const suite = prochaineVariete(total)
-  return (
-    <section className="mt-6" aria-labelledby="potager-collection">
-      <div className="mb-2 flex items-baseline justify-between gap-2 px-1">
-        <h2 id="potager-collection" className="font-rond text-titre3">Notre collection</h2>
-        <span className="shrink-0 text-note font-semibold tabular-nums text-brume">
-          {cultives}/{PLANTS.length} légumes
-        </span>
+    <div className="flex items-center justify-between gap-2">
+      <div className="min-w-0">
+        <p className="text-[11.5px] font-bold uppercase leading-tight tracking-[0.07em]" style={{ color: couleur }}>{sur}</p>
+        <h2 id={id} className="font-rond text-titre3 leading-tight">{titre}</h2>
       </div>
-      <ul className="grid grid-cols-3 gap-2.5">
-        {PLANTS.map((p) => {
-          const n = recoltes[p.key] ?? 0
-          const encore = encorePour(p, total)
-          return (
-            <li key={p.key} className={`relative flex flex-col items-center rounded-[18px] px-1 pb-2.5 pt-2 text-center ${n ? 'bg-carte shadow-carte' : 'bg-neutre'}`}>
-              <span className="relative block">
-                <Art name={p.key} size={52} className={n ? '' : 'opacity-45 grayscale'} />
-                {!n && encore > 0 && (
-                  <span className="absolute -bottom-0.5 -right-1 grid h-5 w-5 place-items-center rounded-full bg-white text-brume shadow-[0_1px_3px_rgba(29,26,43,0.2)]" aria-hidden="true">
-                    <Lock size={11} strokeWidth={2.8} />
-                  </span>
-                )}
-              </span>
-              <span className={`mt-1 text-note font-semibold leading-tight ${n ? 'text-encre' : 'text-encre/70'}`}>{p.name}</span>
-              <span className={`mt-0.5 text-mini leading-tight ${n ? 'font-semibold text-vert-fonce' : 'text-brume'}`}>
-                {n ? `Récolté ×${n}` : encore > 0 ? `Après ${p.apres} récolte${p.apres > 1 ? 's' : ''}` : 'À cultiver'}
-              </span>
-            </li>
-          )
-        })}
-      </ul>
-      {suite && (
-        <p className="mt-2.5 px-1 text-note text-brume">
-          Encore {suite.encore} récolte{suite.encore > 1 ? 's' : ''} et la famille pourra semer : {suite.plante.name.toLowerCase()}.
-        </p>
-      )}
-    </section>
+      {children}
+    </div>
   )
 }
 
-/** Choisir quoi semer : ce qu'on a dans le placard, ou l'acheter et le semer d'un coup. */
-function SowSheet({ plot, onClose, onShop }: { plot: number; onClose: () => void; onShop: (shop: Shop) => void }) {
+/** Le sachet de graines : ce qu'on a dans le placard, ou l'acheter et le semer d'un coup. L'engrais est ici aussi. */
+function SachetSheet({ carre, ouvert, palier, pousse, onClose, onShop, onPlante, onEngrais }: {
+  /** le carré à semer ; null : les trois sont plantés */ carre: number | null; ouvert: boolean; palier: number; pousse: boolean; onClose: () => void
+  onShop: (shop: Shop, achat?: AchatCible) => void; onPlante: (p: PlantInfo) => void; onEngrais: () => void
+}) {
   const { state, run } = useHome()
   const { family, stock } = state
   const total = totalRecoltes(state.recoltes)
   const [enCours, setEnCours] = useState(false)
   const verrou = useRef(false)
+  const peut = ouvert && carre !== null
+  const engrais = stock.engrais ?? 0
+  const seul = async (geste: () => Promise<void>) => {
+    if (verrou.current) return
+    verrou.current = true
+    try {
+      await geste()
+    } finally {
+      verrou.current = false
+      setEnCours(false)
+    }
+  }
+  const semer = (p: PlantInfo, have: number, cost: number) =>
+    void seul(async () => {
+      if (carre === null) return
+      const cle = `graines:${p.key}`
+      if (!have) {
+        // (la question d'abord : la liste ne pâlit pas derrière la fenêtre)
+        if (!(await confirmer({ title: `Semer${N}: ${p.surnom.toLowerCase()}`, message: `L’achat coûte ${cost} étoiles de la famille. Les graines seront semées dans le ${CARRES[carre].nom}.`, confirm: 'Acheter et semer' }))) return
+        setEnCours(true)
+        if (!(await run((a) => a.buyItem(family.id, cle)))) return
+      }
+      setEnCours(true)
+      if (!(await run((a) => a.plant(family.id, carre, p.key)))) return
+      success()
+      onClose()
+      onPlante(p)
+    })
   return (
-    <Sheet title={`Semer dans la parcelle ${plot + 1}`} onClose={() => { if (!verrou.current) onClose() }} tall>
-      <p className="mb-3 px-1 text-note text-brume">Utilise les graines du placard ou achète celles que tu veux semer.</p>
-      <div className="groupe">
-        {PLANTS.map((p, i) => {
-          const key = `graines:${p.key}`
-          const article = shopItem(key)
+    <Sheet title="Sachet de graines" onClose={() => { if (!verrou.current) onClose() }} tall>
+      <p className="mb-3 pt-1 text-center text-note text-brume">
+        {!ouvert ? `Le potager s’ouvre à ${palier} étoiles. Voici ce qu’on y sèmera.` : carre === null ? 'Les trois carrés sont plantés. Une récolte, et on sème à nouveau.' : `À semer dans le ${CARRES[carre].nom}`}
+      </p>
+      {ouvert && pousse && (
+        <button type="button" disabled={enCours}
+          onClick={() => {
+            if (!engrais) return onShop('superette', { article: 'engrais', retour: 'Retour au potager' })
+            void seul(async () => {
+              setEnCours(true)
+              if (!(await run((a) => a.fertilize(family.id)))) return
+              success()
+              onClose()
+              onEngrais()
+            })
+          }}
+          className="presse mb-3 flex w-full items-center gap-3 rounded-[20px] bg-[#E1F2E6] p-2.5 pr-3 text-left">
+          <span className="grid h-14 w-14 shrink-0 place-items-center rounded-[16px] bg-white"><Art name="shop-engrais" size={42} /></span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-sous font-bold leading-tight">Engrais{engrais ? <span className="font-semibold text-vert-fonce"> · {engrais} en stock</span> : null}</span>
+            <span className="mt-0.5 block text-note leading-snug text-brume">Tout grandit d’un cran, tout de suite</span>
+          </span>
+          <span className="shrink-0 rounded-full bg-white px-3.5 py-2 text-note font-bold text-vert-fonce">{engrais ? 'Utiliser' : 'Acheter'}</span>
+        </button>
+      )}
+      <ul className="space-y-2.5 pb-1">
+        {PLANTS.map((p) => {
+          const article = shopItem(`graines:${p.key}`)
           if (!article) return null
-          const have = stock[key] ?? 0
+          const have = stock[`graines:${p.key}`] ?? 0
           const cost = article.cost
-          const manque = Math.max(0, cost - family.stars)
+          const court = Math.max(0, cost - family.stars)
           // une variété pas encore ouverte (sauf s'il en reste au placard) : on sait combien de récoltes il faut
           const encore = have ? 0 : encorePour(p, total)
-          const libelle = encore
-            ? `Après ${p.apres} récolte${p.apres > 1 ? 's' : ''} · encore ${encore}`
-            : have ? `Semer · ${have} en stock` : manque ? `Encore ${manque} ★ à gagner` : `Acheter et semer · ${cost} ★`
+          const gris = encore > 0
           return (
-            <button
-              key={p.key}
-              disabled={enCours || encore > 0 || (!have && manque > 0)}
-              onClick={async () => {
-                if (verrou.current) return
-                verrou.current = true
-                try {
-                  // (la question d'abord : la liste ne pâlit pas derrière la fenêtre)
-                  if (!have) {
-                    const ok = await confirmer({
-                      title: `Semer : ${p.name}`,
-                      message: `L’achat coûte ${cost} étoiles de la famille. Les graines seront semées dans la parcelle ${plot + 1}.`,
-                      confirm: 'Acheter et semer',
-                    })
-                    if (!ok) return
-                    setEnCours(true)
-                    if (!(await run((a) => a.buyItem(family.id, key)))) return
-                  }
-                  setEnCours(true)
-                  if (await run((a) => a.plant(family.id, plot, p.key))) {
-                    success()
-                    onClose()
-                  }
-                } finally {
-                  verrou.current = false
-                  setEnCours(false)
-                }
-              }}
-              className="presse-ligne flex w-full items-center gap-3 pl-3 text-left disabled:opacity-50"
-            >
-              <span className="relative shrink-0">
-                <Art name={p.key} size={54} className={encore ? 'grayscale' : ''} />
-                {encore > 0 && (
-                  <span className="absolute -bottom-0.5 -right-0.5 grid h-5 w-5 place-items-center rounded-full bg-white text-brume shadow-[0_1px_3px_rgba(29,26,43,0.2)]" aria-hidden="true">
-                    <Lock size={11} strokeWidth={2.8} />
-                  </span>
-                )}
+            <li key={p.key} className={`flex items-center gap-3 rounded-[20px] p-2.5 pr-3 ${gris ? 'bg-neutre' : 'bg-carte shadow-carte'}`}>
+              <span className="relative grid h-14 w-14 shrink-0 place-items-center rounded-[16px] bg-doux">
+                <Art name={p.key} size={46} className={gris ? 'opacity-50 grayscale' : ''} />
+                {gris && <span className="absolute -bottom-1 -right-1 grid h-5 w-5 place-items-center rounded-full bg-white text-brume shadow-[0_1px_3px_rgba(29,26,43,0.2)]" aria-hidden="true"><Lock size={11} strokeWidth={2.8} /></span>}
               </span>
-              <span className={`flex min-w-0 flex-1 items-center gap-2 py-2.5 pr-3.5 ${i < PLANTS.length - 1 ? 'border-b border-trait' : ''}`}>
-                <span className="min-w-0 flex-1">
-                  <span className="block text-corps font-semibold">{p.name}</span>
-                  <span className="block text-note leading-snug text-brume">Prêt en {p.ripe} jours d’arrosage · +{p.reward} ★ pour la famille</span>
-                  <span className={`mt-1 block text-note font-bold leading-snug ${encore ? 'text-brume' : 'text-teinte-fonce'}`}>{libelle}</span>
-                </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-sous font-bold leading-tight">{p.surnom}</span>
+                <span className="mt-0.5 block text-note leading-snug text-brume">{gris ? `S’ouvre dans ${encore} récolte${encore > 1 ? 's' : ''}` : `${p.ripe} arrosages${have ? ` · ${have} en stock` : ''}`}</span>
+                {!gris && <span className="mt-1 inline-block rounded-full bg-[#E1F2E6] px-2 py-px text-mini font-bold text-vert-fonce">{PANIER_ACTIF && p.pour ? `+${p.reward} ★ · à ${p.pour === 'compagnon' ? 'offrir' : 'cuisiner'}` : `Récolte${N}: +${p.reward} ★`}</span>}
               </span>
-            </button>
+              {peut && !gris && (court && !have ? (
+                <span className="shrink-0 text-right text-mini font-bold leading-tight text-brume">Encore<br />{court} ★</span>
+              ) : (
+                <button type="button" disabled={enCours} onClick={() => semer(p, have, cost)} aria-label={have ? `Planter ${p.surnom}` : `Acheter et planter ${p.surnom} : ${cost} étoiles`}
+                  className="presse flex min-h-11 shrink-0 items-center gap-1 rounded-full bg-vert-fonce px-3.5 text-note font-bold text-white disabled:opacity-60">
+                  Planter{!have && <span className="flex items-center gap-0.5 tabular-nums"> · {cost} <Art name="picto-etoile" size={14} /></span>}
+                </button>
+              ))}
+            </li>
           )
         })}
-      </div>
-      <Btn kind="gris" className="mt-3" disabled={enCours} onClick={() => (onClose(), onShop('superette'))}>
-        Voir la supérette
-      </Btn>
+      </ul>
+      <button type="button" disabled={enCours} onClick={() => (onClose(), onShop('superette'))} className="presse mx-auto mt-2 block min-h-11 px-3 text-note font-bold text-teinte-fonce">Voir la supérette</button>
+    </Sheet>
+  )
+}
+
+/** Le panier : ce qu'on a récolté ; des idées de recettes avec ; et la collection (Elisa, 3 déc.), qui s'ouvre au fil
+ *  des récoltes. */
+function PanierSheet({ recoltes, total, onClose, onRecettes, onOffert }: { recoltes: Record<string, number>; total: number; onClose: () => void; onRecettes?: (p: PlantInfo) => void; onOffert: (p: PlantInfo) => void }) {
+  const { state, run } = useHome()
+  const { pet, family, stock } = state
+  const [enCours, setEnCours] = useState<string | null>(null)
+  const panier = lePanier(stock)
+  const suite = prochaineVariete(total)
+  const cultives = PLANTS.filter((p) => recoltes[p.key]).length
+  const cuisinables = PLANTS.filter((p) => recoltes[p.key] && CHERCHE[p.key])
+  // la ligne disparaît avec son dernier légume : un deuxième toucher ne doit pas tomber sur celle d'en dessous
+  const fini = useRef(0)
+  const utiliser = async (p: PlantInfo, ou: DOMRect) => {
+    if (enCours || Date.now() - fini.current < 900) return
+    setEnCours(p.key)
+    try {
+      if (!(await run((a) => a.utiliserRecolte(family.id, p.key)))) return
+      fini.current = Date.now()
+      success()
+      petille(ou)
+      if (p.pour === 'compagnon') {
+        if (pet) jouer(sonCompagnon(pet.species), 0.8)
+        onOffert(p)
+      } else jouer('etoiles')
+    } finally {
+      setEnCours(null)
+    }
+  }
+  return (
+    <Sheet title="Notre panier" onClose={onClose} tall={total > 0}>
+      {PANIER_ACTIF && panier.length > 0 && (
+        <ul className="mb-5 space-y-2.5">
+          {panier.map(({ plante: p, n }) => (
+            <li key={p.key} className="flex items-center gap-3 rounded-[20px] bg-carte p-2.5 pr-3 shadow-carte">
+              <span className="relative grid h-14 w-14 shrink-0 place-items-center rounded-[16px] bg-doux"><Art name={p.key} size={46} /><span className="absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-teinte px-1 text-[11.5px] font-extrabold text-white"><Nombre n={n} /></span></span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-sous font-bold leading-tight">{p.surnom}</span>
+                <span className="mt-0.5 block text-note text-vert-fonce">{p.pour === 'cuisine' ? `+${GAIN_PANIER.etoiles} ★ pour la maison` : pet ? `+${GAIN_PANIER.amour} ♥ pour ${pet.name}` : 'Pour votre futur compagnon'}</span>
+              </span>
+              {(p.pour === 'cuisine' || pet) && (
+                <button type="button" disabled={!!enCours} onClick={(e) => void utiliser(p, e.currentTarget.getBoundingClientRect())} className={`presse min-h-11 shrink-0 rounded-full px-3.5 text-note font-bold disabled:opacity-60 ${p.pour === 'compagnon' ? 'bg-[#FDE8EF] text-[#B23368]' : 'bg-teinte-doux text-teinte-fonce'}`}>{p.pour === 'compagnon' ? 'Offrir' : 'Cuisiner'}</button>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+      {!total ? (
+        <div className="flex flex-col items-center pb-2 text-center">
+          <PanierIcon size={92} />
+          <p className="mt-1 font-rond text-titre3">Il attend sa première récolte</p>
+          <p className="mt-1 max-w-[280px] text-note text-brume">Semez, arrosez chaque jour, et récoltez quand c’est mûr.</p>
+        </div>
+      ) : (
+        <>
+          {onRecettes && cuisinables.length > 0 && (
+            <section aria-labelledby="panier-recettes" className="mb-5">
+              <h3 id="panier-recettes" className="mb-2 px-1 font-rond text-titre3">Des recettes avec</h3>
+              <div className="flex flex-wrap gap-2">
+                {cuisinables.map((p) => (
+                  <button key={p.key} type="button" onClick={() => (tap(), onRecettes(p))} className="presse flex min-h-11 items-center gap-1.5 rounded-full bg-carte pl-2 pr-3 text-note font-bold shadow-carte">
+                    <Art name={p.key} size={28} /> {p.name} <ChevronRight size={15} strokeWidth={2.6} className="text-pale" aria-hidden="true" />
+                  </button>
+                ))}
+              </div>
+            </section>
+          )}
+          <div className="mb-2 flex items-baseline justify-between gap-2 px-1">
+            <h3 className="font-rond text-titre3">Notre collection</h3>
+            <span className="shrink-0 text-note font-semibold tabular-nums text-brume">{cultives}/{PLANTS.length}</span>
+          </div>
+          <ul className="grid grid-cols-3 gap-2.5">
+            {PLANTS.map((p) => {
+              const n = recoltes[p.key] ?? 0
+              const encore = encorePour(p, total)
+              return (
+                <li key={p.key} className={`relative flex flex-col items-center rounded-[18px] px-1 pb-2.5 pt-2 text-center ${n ? 'bg-carte shadow-carte' : 'bg-neutre'}`}>
+                  <span className="relative block">
+                    <Art name={p.key} size={52} className={n ? '' : 'opacity-45 grayscale'} />
+                    {!n && encore > 0 && <span className="absolute -bottom-0.5 -right-1 grid h-5 w-5 place-items-center rounded-full bg-white text-brume shadow-[0_1px_3px_rgba(29,26,43,0.2)]" aria-hidden="true"><Lock size={11} strokeWidth={2.8} /></span>}
+                  </span>
+                  <span className={`mt-1 text-note font-semibold leading-tight ${n ? 'text-encre' : 'text-encre/70'}`}>{p.name}</span>
+                  <span className={`mt-0.5 text-mini leading-tight ${n ? 'font-semibold text-vert-fonce' : 'text-brume'}`}>{n ? `Récolté ×${n}` : encore > 0 ? `Dans ${encore} récolte${encore > 1 ? 's' : ''}` : 'À cultiver'}</span>
+                </li>
+              )
+            })}
+          </ul>
+          {suite && <p className="mt-2.5 px-1 text-note text-brume">Encore {suite.encore} récolte{suite.encore > 1 ? 's' : ''} pour semer{N}: {suite.plante.surnom.toLowerCase()}.</p>}
+        </>
+      )}
+    </Sheet>
+  )
+}
+
+/** Comment ça marche : les règles, en quelques lignes. */
+function AstucesSheet({ nom, palier, onClose }: { nom: string | null; /** pas encore ouvert */ palier: number; onClose: () => void }) {
+  const astuces: { icone: ReactNode; titre: string; texte: string; fond: string }[] = [
+    ...(palier ? [{ icone: <Art name="picto-etoile" size={34} />, titre: `À ${palier} étoiles, il s’ouvre`, texte: 'Les étoiles se gagnent en famille. Les trois carrés s’ouvrent d’un coup.', fond: '#FFF4DD' }] : []),
+    { icone: <Arrosoir size={36} />, titre: 'Un arrosage par jour, chacun', texte: 'Il profite aux trois carrés, et rapporte 1 étoile à la maison.', fond: '#E4F3FF' },
+    { icone: <Art name="plant-pousse" size={36} />, titre: 'Tous ensemble : pousse ×2', texte: 'Le jour où toute la famille arrose, tout grandit deux fois plus.', fond: '#E1F2E6' },
+    { icone: <Art name="carotte" size={36} />, titre: 'C’est mûr ? Récoltez', texte: 'De 8 à 22 étoiles selon la plante. Et chaque récolte rapproche d’une nouvelle variété.', fond: '#FFEBDD' },
+    ...(PANIER_ACTIF ? [{ icone: <PanierIcon size={36} plein />, titre: 'Le panier', texte: `Offrez carottes et fraises à ${nom ?? 'votre compagnon'} (+${GAIN_PANIER.amour} ♥), cuisinez le reste (+${GAIN_PANIER.etoiles} ★).`, fond: '#FDE8EF' }] : []),
+    { icone: <Art name="shop-engrais" size={34} />, titre: 'Pressés ?', texte: 'Un peu d’engrais, dans « Graines », et tout grandit d’un cran.', fond: '#EFE8FC' },
+  ]
+  return (
+    <Sheet title="Les astuces du jardinier" onClose={onClose}>
+      <ul className="space-y-2.5 pb-1">
+        {astuces.map((x) => (
+          <li key={x.titre} className="flex items-center gap-3 rounded-[20px] bg-carte p-3 shadow-carte">
+            <span className="grid h-12 w-12 shrink-0 place-items-center rounded-[15px]" style={{ background: x.fond }} aria-hidden="true">{x.icone}</span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-sous font-bold leading-tight">{x.titre.replace(/ ([?:])/g, ' $1')}</span>
+              <span className="mt-0.5 block text-note leading-snug text-brume">{x.texte}</span>
+            </span>
+          </li>
+        ))}
+      </ul>
     </Sheet>
   )
 }

@@ -5,7 +5,7 @@ import { etatNuit, gardesDe, nuitDerniere, type Nuits, type Reveil } from './nui
 import type { Menu } from './menus'
 import type { PrefsCuisine } from './cuisine'
 import { activerCompagnon, prixCompagnon } from './collectionCompagnons'
-import { BROSSAGE_RECOMPENSE, SPECIES } from './data'
+import { BROSSAGE_RECOMPENSE, GAIN_PANIER, PANIER_ACTIF, SPECIES } from './data'
 import { folderAsset } from './folderMedia'
 import { arrosageDuJour, compterRecoltes } from './potager'
 import { ANIMALS, CARE, DECOS, FOOD, GONE_AFTER, PET_COST, PLAN_LIMITS, plantOf, shopItem, THOUGHTS } from './data'
@@ -2245,9 +2245,22 @@ export function createLocalBackend(): Backend {
       const info = plantOf(p.plant)!
       if (p.growth < info.ripe) throw new Error('PAS_ENCORE_MUR')
       f.plots = f.plots.filter((x) => x !== p)
+      if (PANIER_ACTIF && info.pour) f.stock[`panier:${p.plant}`] = Math.min(99, (f.stock[`panier:${p.plant}`] ?? 0) + 1)
       award(f, myId(f), `recolte:${p.plant}`, info.reward)
       save()
       return info.reward
+    },
+    async utiliserRecolte(fid, plant) {
+      const f = fam(fid)
+      const pour = plantOf(plant)?.pour
+      if (!pour) throw new Error('PLANTE_INCONNUE')
+      if (pour === 'compagnon' && !f.pet) throw new Error('PAS_DE_COMPAGNON')
+      if (!f.stock[`panier:${plant}`]) throw new Error('PANIER_VIDE')
+      f.stock[`panier:${plant}`] -= 1
+      if (pour === 'compagnon') f.pet!.love += GAIN_PANIER.amour
+      else award(f, myId(f), `cuisine:${plant}`, GAIN_PANIER.etoiles)
+      save()
+      return pour === 'compagnon' ? 0 : GAIN_PANIER.etoiles
     },
     async openAdvent(fid, day) {
       const f = fam(fid)

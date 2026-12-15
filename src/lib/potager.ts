@@ -32,3 +32,13 @@ export function arrosageDuJour(peuvent: string[], ont: string[]) {
   const n = peuvent.filter((id) => fait.has(id)).length
   return { n, total: peuvent.length, tous: peuvent.length >= 2 && n >= peuvent.length }
 }
+
+/** Les trois carrés, d'après la maquette d'Elisa (15 déc.) : leur nom, et ce qu'on y imagine avant d'avoir semé. */
+export const CARRES = [
+  { nom: 'Carré des Carottes', plante: 'carotte' },
+  { nom: 'Carré du Potager', plante: 'salade' },
+  { nom: 'Carré Fleuri', plante: 'tournesol' },
+]
+/** Les légumes du panier (« panier:carotte » dans le placard de la maison), dans l'ordre du catalogue. */
+export const lePanier = (stock: Record<string, number>) =>
+  PLANTS.map((plante) => ({ plante, n: stock[`panier:${plante.key}`] ?? 0 })).filter((x) => x.n > 0)

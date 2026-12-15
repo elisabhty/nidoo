@@ -88,7 +88,7 @@ function emoji(texte: string, taille: number): confetti.Shape | null {
 }
 
 /** Un petit pétillement là où on vient de toucher (un choix fait). */
-export function petille(el?: Element | null) {
+export function petille(el?: Source | null) {
   if (calme()) return
   canon()({ particleCount: 16, spread: 75, startVelocity: 17, ticks: 70, gravity: 0.85, scalar: 0.7, decay: 0.9, origin: depuis(el), colors: COULEURS, shapes: ['circle', 'star'] })
 }

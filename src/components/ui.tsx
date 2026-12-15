@@ -211,7 +211,7 @@ function encadrerFocus(dialogue: HTMLElement, contenu: HTMLElement, fermer: () =
  *  sans scroller »). */
 /** immersif : le contenu commence tout en haut, sous l'heure (la scène du compagnon, maquette d'Elisa, 15 déc.) ; la barre
  *  flotte dessus, et revient avec le titre une fois la scène passée. */
-export function Page({ title, back = 'Retour', onClose, trailing, children, scrollKey, compact = false, jeu = false, immersif = false }: { immersif?: boolean; title: string; back?: string; onClose: () => void; trailing?: ReactNode; children: ReactNode; scrollKey?: string; compact?: boolean; /** une page de jeu : le retour et le titre dans le style BD des jeux (Elisa, 12 déc.) */ jeu?: boolean }) {
+export function Page({ title, back = 'Retour', onClose, trailing, children, scrollKey, compact = false, jeu = false, immersif = false, pastille = false }: { immersif?: boolean; /** (immersif) le titre se lit dès l'ouverture, dans une pastille (le potager) */ pastille?: boolean; title: string; back?: string; onClose: () => void; trailing?: ReactNode; children: ReactNode; scrollKey?: string; compact?: boolean; /** une page de jeu : le retour et le titre dans le style BD des jeux (Elisa, 12 déc.) */ jeu?: boolean }) {
   const [scrolled, setScrolled] = useState(false)
   const body = useRef<HTMLDivElement>(null)
   const page = useRef<HTMLDivElement>(null)
@@ -350,6 +350,7 @@ export function Page({ title, back = 'Retour', onClose, trailing, children, scro
           >
             <ChevronLeft size={jeu || immersif ? 22 : 30} strokeWidth={jeu ? 3 : immersif ? 2.6 : 2.3} className="-mr-0.5" aria-hidden="true" /> {back}
           </button>
+          {pastille && <h1 aria-hidden={scrolled || undefined} className={`verre absolute left-1/2 max-w-[46%] max-[359px]:hidden -translate-x-1/2 truncate rounded-full px-3.5 py-1.5 font-rond text-corps font-bold transition-opacity duration-200 ${scrolled ? 'opacity-0' : ''}`}>{title}</h1>}
           <p className={`absolute inset-x-28 truncate text-center ${jeu ? 'font-rond text-[17px] font-extrabold text-[#111]' : 'text-corps font-semibold'} transition-opacity duration-200 ${scrolled || compact ? 'opacity-100' : 'opacity-0'}`}>{title}</p>
           <div className="relative z-10 flex items-center gap-2">{trailing}</div>
         </div>

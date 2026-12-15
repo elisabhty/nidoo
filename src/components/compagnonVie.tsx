@@ -326,7 +326,7 @@ function useBrosseDuJour(gagne: boolean): [boolean, () => void] {
 }
 
 /** Il fait nuit (de 21 h à 7 h) : revu chaque minute. */
-function useNuit() {
+export function useNuit() {
   const [nuit, setNuit] = useState(() => estNuit())
   useEffect(() => {
     const t = window.setInterval(() => setNuit(estNuit()), 60000)

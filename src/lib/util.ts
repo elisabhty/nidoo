@@ -261,6 +261,7 @@ const ERRORS: Record<string, string> = {
   PRENOM_VIDE: 'Donne-lui un prénom.',
   PAS_DE_COMPAGNON: 'La famille n’a pas encore de compagnon.',
   PAS_ACHETE: 'Il faut d’abord l’acheter au centre commercial.',
+  PANIER_VIDE: 'Il n’y en a plus dans le panier.',
   PLUS_DE_FRIANDISES: 'Plus de friandises : il y en a à la supérette.',
   PAS_DE_POTAGER: 'Installez d’abord le potager dans « Décorer la maison ».',
   PARCELLE_PRISE: 'Quelque chose pousse déjà ici.',

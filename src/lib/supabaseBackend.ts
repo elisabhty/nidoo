@@ -1646,6 +1646,9 @@ export function createSupabaseBackend(): Backend {
     async harvest(fid, plot) {
       return check(await sb.rpc('harvest', { p_family: fid, p_plot: plot })) as number
     },
+    async utiliserRecolte(fid, plant) {
+      return check(await sb.rpc('utiliser_recolte', { p_family: fid, p_plant: plant })) as number
+    },
     async openAdvent(fid, day) {
       check(await sb.rpc('open_advent_door', { p_family: fid, p_day: day }))
     },
