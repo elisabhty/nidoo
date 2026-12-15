@@ -243,9 +243,9 @@ export function CeSoir({ go, onQuand }: { go: (t: Go) => void; /** de quel repas
             <RecettesPage
               retour="Maison"
               onClose={() => setToutes(false)}
-              onChoisir={(x) => {
+              onChoisir={(x, pour) => {
                 if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
-                setOuverte({ r: x })
+                setOuverte({ r: x, pour })
               }}
             />
           </div>

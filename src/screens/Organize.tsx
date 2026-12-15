@@ -1063,6 +1063,8 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
     lienImport?.fermer?.()
     setLienImport(null)
   }
+  // une recette ouverte depuis la semaine : pour combien est ce repas
+  const [pourRecette, setPourRecette] = useState<number>()
   // la notification d'un minuteur touchée : sa recette s'ouvre, sur la préparation
   const [ongletRecette, setOngletRecette] = useState<'ingredients' | 'preparation'>('ingredients')
   useEffect(() => {
@@ -1137,6 +1139,7 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
     success()
     confettis()
     setRecette(null)
+    setPourRecette(undefined)
     setToutesRecettes(false)
     setTitle('')
   }
@@ -1706,7 +1709,7 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
         <div className="px-5">
           <MenusSemaine
             demande={raccourci?.seg === 'repas' ? raccourci : undefined}
-            ouvrirRecette={(r) => setRecette(r)}
+            ouvrirRecette={(r, pour) => (setRecette(r), setPourRecette(pour))}
             onCourses={(articles) => {
               success()
               onVoirCourses?.()
@@ -2470,16 +2473,17 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
                 success()
                 articles.slice(0, 80).forEach((a, n) => timers.planifier(() => ajouter(ecrireArticle(a), { exact: true, discret: true }), 360 + n * 90, true))
               }}
-              onChoisir={(r) => {
+              onChoisir={(r, pour) => {
                 // le clavier se ferme avant d'ouvrir la recette (sinon l'écran se recale au retour)
                 if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
                 setRecette(r)
+                setPourRecette(pour)
               }}
             />
           </div>
         )}
         {actif && lienImport && <ImporterLienSheet key={lienImport.url ?? "saisie"} lienDeDepart={lienImport.url} pour="courses" dejaDansLaListe={dansLaListe} onCourses={ajouterDepuisLien} onClose={fermerLienImport} />}
-        {actif && recette && <RecetteSheet key={recette.id} recette={recette} ongletInitial={ongletRecette} onClose={() => (setRecette(null), setOngletRecette('ingredients'))} onAjouter={(a) => ajouterRecette(recette, a)} onAjouterUn={(nom) => ajouter(ecrireArticle({ nom, qte: '' }), { exact: true, discret: true })} dejaDansLaListe={dansLaListe} />}
+        {actif && recette && <RecetteSheet key={recette.id} recette={recette} pour={pourRecette} ongletInitial={ongletRecette} onClose={() => (setRecette(null), setPourRecette(undefined), setOngletRecette('ingredients'))} onAjouter={(a) => ajouterRecette(recette, a)} onAjouterUn={(nom) => ajouter(ecrireArticle({ nom, qte: '' }), { exact: true, discret: true })} dejaDansLaListe={dansLaListe} />}
       </AuDessus>
     </>
   )

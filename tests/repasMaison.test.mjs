@@ -3,7 +3,7 @@ import test from 'node:test'
 import { loadTs } from './loadTs.mjs'
 
 // La carte « Ce soir, on mange quoi ? » de la Maison, reliée à l'onglet « Repas » (Elisa, 15 déc.)
-const { autrePlat, joursDe, lundiDe, prochainRepas, ideesPourLaMaison, prochainsCreneaux, creneauEnClair, creneauEnDeux, repasAVenir, nombreDeRepas, CRENEAUX_DEFAUT } = await loadTs('src/lib/menus.ts', { sansReact: true })
+const { autrePlat, couvertsDu, joursDe, lundiDe, prochainRepas, ideesPourLaMaison, prochainsCreneaux, creneauEnClair, creneauEnDeux, repasAVenir, nombreDeRepas, CRENEAUX_DEFAUT } = await loadTs('src/lib/menus.ts', { sansReact: true })
 const { PREFS_DEFAUT, allergenesDe } = await loadTs('src/lib/cuisine.ts', { sansReact: true })
 const a = (h, m = 0) => new Date(2026, 11, 15, h, m) // un mardi
 const plat = (jour, repas, recette = 'Q01') => ({ id: jour + repas, family_id: 'f', jour, repas, recette, titre: null, ordre: 0, portions: null, batch: false, added_by: null })
@@ -16,6 +16,15 @@ test('le prochain repas suit l’heure : ce midi, ce soir, demain', () => {
   assert.equal(quand(a(20, 59)), 'ce soir')
   assert.equal(quand(a(21)), 'demain midi')
   assert.equal(prochainRepas(a(21), [], CRENEAUX_DEFAUT).jour, '2026-12-16')
+})
+
+test('le nombre de couverts d’un repas suit celui qu’on a choisi pour ses plats', () => {
+  const pour = (portions, recette) => ({ ...plat('2026-12-17', 'soir', recette), portions })
+  assert.equal(couvertsDu([pour(null)], 2), 2, 'rien de choisi : toute la maison')
+  assert.equal(couvertsDu([pour(3)], 2), 3)
+  assert.equal(couvertsDu([pour(3), pour(3, 'Q02')], 2), 3)
+  assert.equal(couvertsDu([pour(null), pour(2, 'Q02')], 2), 2, 'toute la maison, ou le même nombre choisi')
+  assert.equal(couvertsDu([pour(3), pour(null, 'Q02')], 2), null, 'des nombres différents : chaque plat dit le sien')
 })
 
 test('en semaine, le dîner déjà prévu passe devant un midi qu’on ne planifie pas', () => {

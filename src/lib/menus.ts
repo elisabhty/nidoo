@@ -189,6 +189,12 @@ export function useMenus(api: Backend, fid: string, debut: Date) {
 
 /** Les plats d'un créneau, dans l'ordre. */
 export const platsDu = (menus: Menu[], jour: string, repas: Repas) => menus.filter((m) => m.jour === jour && m.repas === repas).sort((a, b) => a.ordre - b.ordre)
+/** Pour combien de personnes est un repas : le nombre choisi pour ses plats (sinon toute la maison) ; null quand ils ne
+ *  sont pas tous pour le même nombre (chacun dit alors le sien). */
+export function couvertsDu(plats: Menu[], personnes: number): number | null {
+  const n = new Set(plats.map((m) => m.portions ?? personnes))
+  return n.size > 1 ? null : [...n][0] ?? personnes
+}
 export const recetteDe = (m: Menu): Recette | null => (m.recette ? trouverRecette(m.recette) ?? null : null)
 
 // ───────── Ce qu'il y a dans l'assiette ─────────

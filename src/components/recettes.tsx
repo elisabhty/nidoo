@@ -2521,7 +2521,7 @@ const THEMES_FETE: Partial<Record<Occasion, ThemeFete>> = {
 /** « À table ! » : les recettes, et « Ma semaine », les menus de la semaine (Elisa, 14 déc. : « un onglet pour
  *  planifier les plats de la semaine »). En mode `choix` (choisir un plat pour un repas de la semaine), seulement les
  *  recettes : toucher une carte la choisit. */
-export function RecettesPage({ onClose, onChoisir, occasion: occasionDepart, retour = 'Organiser', choix = false, titre = 'À table !', semaine = false, onCourses, recherche: rechercheDepart }: { /** ouverte sur une recherche (« carotte », depuis le potager), sans toucher à celle de la session */ recherche?: string; onClose: () => void; onChoisir: (r: Recette) => void; occasion?: Occasion; retour?: string; choix?: boolean; titre?: string; semaine?: boolean; onCourses?: (articles: { nom: string; qte: string }[]) => void }) {
+export function RecettesPage({ onClose, onChoisir, occasion: occasionDepart, retour = 'Organiser', choix = false, titre = 'À table !', semaine = false, onCourses, recherche: rechercheDepart }: { /** ouverte sur une recherche (« carotte », depuis le potager), sans toucher à celle de la session */ recherche?: string; onClose: () => void; /** `pour` : choisie dans « Ma semaine », le nombre de personnes de ce repas */ onChoisir: (r: Recette, pour?: number) => void; occasion?: Occasion; retour?: string; choix?: boolean; titre?: string; semaine?: boolean; onCourses?: (articles: { nom: string; qte: string }[]) => void }) {
   const [page, setPage] = useState<'recettes' | 'semaine'>(choix || occasionDepart || rechercheDepart ? 'recettes' : semaine ? 'semaine' : vuePage.page)
   useEffect(() => {
     if (!choix) vuePage.page = page
