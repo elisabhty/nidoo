@@ -14,7 +14,7 @@ const OPTIONS: { k: AccesTache; label: string; Icone: typeof Lock }[] = [
   { k: 'selection', label: 'Certaines personnes', Icone: Users },
 ]
 
-export function ChoixAcces({ acces, onChange, members, moi, pour, grand = false, disabled = false, onPointerDown }: {
+export function ChoixAcces({ acces, onChange, members, moi, pour, grand = false, disabled = false, album = false, onPointerDown }: {
   acces: Acces
   onChange: (a: Acces) => void
   members: Member[]
@@ -22,6 +22,8 @@ export function ChoixAcces({ acces, onChange, members, moi, pour, grand = false,
   /** à qui elle est confiée : cette personne la voit toujours */
   pour: string | null
   grand?: boolean
+  /** pour un album (« qui le voit ») ; sinon une tâche */
+  album?: boolean
   disabled?: boolean
   onPointerDown?: (e: PointerEvent) => void
 }) {
@@ -35,7 +37,7 @@ export function ChoixAcces({ acces, onChange, members, moi, pour, grand = false,
   return (
     <>
       {/* les trois choix en entier, à la ligne s'il le faut : « Certaines personnes » était coupé au bord (Elisa, 14 déc.) */}
-      <div role="radiogroup" aria-label="Qui la voit" className={`flex flex-wrap gap-1.5 ${bord}`}>
+      <div role="radiogroup" aria-label={album ? 'Qui le voit' : 'Qui la voit'} className={`flex flex-wrap gap-1.5 ${bord}`}>
         {OPTIONS.map(({ k, label, Icone }) => (
           <button
             key={k}
@@ -80,7 +82,7 @@ export function ChoixAcces({ acces, onChange, members, moi, pour, grand = false,
         )
       )}
       {acces.visibilite === 'selection' && proches.length > 0 && !acces.visible_par.some((id) => proches.some((m) => m.id === id)) && (
-        <p className="mt-1 px-1 text-note text-brume">Choisis qui la voit (sinon, elle reste privée).</p>
+        <p className="mt-1 px-1 text-note text-brume">{album ? 'Choisis qui le voit (sinon, il reste privé).' : 'Choisis qui la voit (sinon, elle reste privée).'}</p>
       )}
       {nomAussi && <p className="mt-1 px-1 text-note text-brume">{nomAussi} la verra aussi : elle lui est confiée.</p>}
     </>

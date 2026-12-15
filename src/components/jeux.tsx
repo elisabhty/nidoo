@@ -9,6 +9,7 @@ import { select, success, tap } from '../lib/haptic'
 import { COLS, dropCell, GAMES, isMemory, MEMORY_MAX, MEMORY_MIN, ROWS, type GameKind, type GridState, type MemoryState } from '../lib/jeux'
 import { jouer } from '../lib/sons'
 import { useHome } from '../lib/store'
+import { souvenirsDeTous } from '../lib/accesAlbums'
 import { photosDe, type FamilyState, type Game, type Member, type Partie } from '../lib/types'
 import { PortePage, PorteTuile } from './porte'
 import { inviterDansSalle, SalleEtat, useSalle } from './salle'
@@ -422,12 +423,13 @@ function NewGame({ kind, onClose, onStarted, against }: { kind: GameKind; onClos
       .filter((m) => !m.reply_to && !m.hors_fil)
       .sort((a, b) => b.created_at.localeCompare(a.created_at))
       .flatMap((m) => photosDe(m))
-    const albums = [...state.folderItems]
+    // jamais celles d'un album réservé : au memory, les dernières sont choisies d'office et l'autre joueur les voit
+    const albums = souvenirsDeTous(state.folderItems, state.folders)
       .filter((i) => i.kind === 'photo')
       .sort((a, b) => b.created_at.localeCompare(a.created_at))
       .map((i) => i.image_url)
     return [...new Set([...fil, ...albums].filter((u): u is string => !!u))].slice(0, 24)
-  }, [state.moments, state.folderItems])
+  }, [state.moments, state.folderItems, state.folders])
   // en fermant : toutes les images créées ici sont libérées (pas seulement celles du premier affichage)
   useEffect(() => () => urls.current.forEach((u) => URL.revokeObjectURL(u)), [])
   // Au memory, les six dernières photos de la famille sont déjà choisies : on peut lancer tout de suite, ou en changer.

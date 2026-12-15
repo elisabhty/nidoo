@@ -36,6 +36,7 @@ import { useHome } from '../lib/store'
 import type { Member, Partie } from '../lib/types'
 import { errorText } from '../lib/util'
 import { Ardoise, DessinVue } from './ardoise'
+import { souvenirsDeTous } from '../lib/accesAlbums'
 import { TourJeu } from './tourJeu'
 import { Art, Avatar, Btn, confirmer, Confettis, LigneSous, Page, Sheet } from './ui'
 import { VictoirePanda } from './victoire'
@@ -106,7 +107,7 @@ export function NewPartie({ kind, onClose, onStarted, avec }: { kind: PartieKind
     setSaisie('')
   }
   const family = useMemo(() => {
-    const urls = [...state.moments.filter(m => !m.hors_fil || !!m.challenge).map((m) => m.image_url), ...state.folderItems.map((i) => i.image_url), ...state.answers.map((a) => a.photo_url)].filter((u): u is string => !!u)
+    const urls = [...state.moments.filter(m => !m.hors_fil || !!m.challenge).map((m) => m.image_url), ...souvenirsDeTous(state.folderItems, state.folders).map((i) => i.image_url), ...state.answers.map((a) => a.photo_url)].filter((u): u is string => !!u)
     return [...new Set(urls)].slice(0, 24)
   }, [state])
   useEffect(() => () => picks.forEach((p) => p.blob && URL.revokeObjectURL(p.url)), []) // eslint-disable-line react-hooks/exhaustive-deps

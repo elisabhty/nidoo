@@ -1333,7 +1333,7 @@ export function createSupabaseBackend(): Backend {
     async createFolder(fid, f) {
       if (f.parentId) throw new Error('Les dossiers imbriqués ne sont plus disponibles.')
       return check(
-        await sb.rpc('create_folder', { p_family: fid, p_name: f.name.trim(), p_parent: f.parentId ?? null, p_members: f.memberIds ?? [] }),
+        await sb.rpc('create_folder', { p_family: fid, p_name: f.name.trim(), p_parent: f.parentId ?? null, p_members: f.memberIds ?? [], ...(f.reserve ? { p_reserve: true } : {}) }),
       ) as string
     },
     async renameFolder(id, name) {
@@ -1358,6 +1358,13 @@ export function createSupabaseBackend(): Backend {
       const r = check(await sb.from('folders').update({ event_id: eventId }).eq('id', id).select('id'))
       // la règle ne laisse faire que la personne qui gère l'album : rien n'a changé, on le dit
       if (!r?.length) throw new Error('PAS_ADMIN')
+    },
+    async reglerAccesAlbum(id, a) {
+      check(await sb.rpc('regler_acces_album', { p_folder: id, p_reserve: a.reserve, p_members: a.memberIds }))
+    },
+    async albumsPrives() {
+      const { error } = await sb.from('folders').select('reserve').limit(1)
+      return !error
     },
     async setFolderMembers(rootId, memberIds) {
       check(await sb.rpc('set_folder_members', { p_folder: rootId, p_members: memberIds }))

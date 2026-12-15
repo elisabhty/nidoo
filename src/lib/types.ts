@@ -140,6 +140,9 @@ export type Folder = {
   deleted_by?: string | null
   /** L'événement de l'agenda dont c'est l'album (20261215220655_liens_evenements.sql ; absent avant) */
   event_id?: string | null
+  /** Réservé à son créateur et aux personnes de folderMembers (20261215230000_albums_prives.sql ; absent avant) : pas à
+   *  toute la maison. */
+  reserve?: boolean
   /** un album à la corbeille : ce qu'il contient (pour dire ce qu'on supprime définitivement) */
   contenu?: Contenu
 }
@@ -595,11 +598,15 @@ export interface Backend {
   /** Un membre peut modifier son vote ; la base n'autorise qu'un vote par sondage. */
   votePoll(moment: Moment, memberId: string, optionIndex: number): Promise<void>
   // Dossiers
-  createFolder(familyId: string, f: { name: string; parentId?: string | null; memberIds?: string[] }): Promise<string>
+  createFolder(familyId: string, f: { name: string; parentId?: string | null; memberIds?: string[]; /** pas pour toute la maison : moi et memberIds */ reserve?: boolean }): Promise<string>
   renameFolder(id: string, name: string): Promise<void>
   setFolderCover(folder: Folder, cover: FolderCover): Promise<void>
   /** Relier un album à un événement de l'agenda (null : l'en détacher) : la personne qui gère l'album. */
   lierAlbum(id: string, eventId: string | null): Promise<void>
+  /** Qui voit un album : toute la maison, ou son créateur et ces personnes. */
+  reglerAccesAlbum(id: string, a: { reserve: boolean; memberIds: string[] }): Promise<void>
+  /** La base sait-elle réserver un album à certains (folders.reserve) ? */
+  albumsPrives(): Promise<boolean>
   setFolderMembers(rootId: string, memberIds: string[]): Promise<void>
   leaveFolder(rootId: string, memberId: string): Promise<void>
   deleteFolder(folder: Folder): Promise<void>

@@ -34,14 +34,12 @@ export function PastilleEvenement({ ev, titre = true, delai = '', className = ''
 export function EvenementDeLAlbum({ folder, gere, choisir }: { folder: Folder; gere: boolean; choisir: () => void }) {
   const { state } = useHome()
   const ev = folder.event_id ? state.events.find((e) => e.id === folder.event_id) : undefined
-  if (ev) return <div className="px-4 pt-1"><PastilleEvenement ev={ev} titre={titreCalendrier(ev).trim().slice(0, 40).trim() !== folder.name} /></div>
+  if (ev) return <PastilleEvenement ev={ev} titre={titreCalendrier(ev).trim().slice(0, 40).trim() !== folder.name} />
   if (!gere) return null
   return (
-    <div className="px-4 pt-1">
-      <button type="button" onClick={() => (tap(), choisir())} className="presse cible flex min-h-9 items-center gap-1.5 rounded-full bg-teinte-doux px-3 text-note font-semibold text-teinte-fonce">
-        <CalendarDays size={15} strokeWidth={2.4} className="shrink-0" aria-hidden="true" /> Lier à un événement
-      </button>
-    </div>
+    <button type="button" onClick={() => (tap(), choisir())} className="presse cible flex min-h-9 items-center gap-1.5 rounded-full bg-teinte-doux px-3 text-note font-semibold text-teinte-fonce">
+      <CalendarDays size={15} strokeWidth={2.4} className="shrink-0" aria-hidden="true" /> Lier à un événement
+    </button>
   )
 }
 

@@ -1566,8 +1566,11 @@ export function createLocalBackend(): Backend {
         d.parent_id = null; d.root_id = d.id
         for (const item of f.folderItems.filter(i => i.folder_id === d.id)) item.root_id = d.id
       }
-      // tout le monde dans la famille voit tous les albums (Elisa, 28 nov.)
-      const mine = { has: (_id: string) => true }
+      // tout le monde dans la famille voit tous les albums (Elisa, 28 nov.), sauf ceux réservés à certains (15 déc.)
+      const mine = { has: (id: string) => {
+        const d = f.folders.find((x) => x.id === id)
+        return !d?.reserve || d.owner_id === me.id || f.folderMembers.some((x) => x.folder_id === id && x.member_id === me.id)
+      } }
       // la corbeille : ce que j'ai supprimé il y a moins de 30 jours (au-delà, c'est effacé)
       const TRENTE = 30 * 86400000
       const perime = (x: { deleted_at?: string | null }) => !!x.deleted_at && Date.now() - Date.parse(x.deleted_at) > TRENTE
@@ -1828,7 +1831,7 @@ export function createLocalBackend(): Backend {
       if (x.parentId && !parent) throw new Error('DOSSIER_INCONNU')
       const id = uid()
       const now = new Date().toISOString()
-      f.folders.push({ id, family_id: fid, parent_id: parent?.id ?? null, root_id: parent?.root_id ?? id, owner_id: me, name: x.name.trim(), cover_path: null, created_at: now, updated_at: now })
+      f.folders.push({ id, family_id: fid, parent_id: parent?.id ?? null, root_id: parent?.root_id ?? id, owner_id: me, name: x.name.trim(), cover_path: null, reserve: !!x.reserve, created_at: now, updated_at: now })
       if (!parent) {
         const ids = new Set([me, ...(x.memberIds ?? []).filter((m) => f.members.some((y) => y.id === m))])
         for (const m of ids) f.folderMembers.push({ folder_id: id, member_id: m })
@@ -1855,6 +1858,18 @@ export function createLocalBackend(): Backend {
       if (eventId && !f.events.some((e) => e.id === eventId)) throw new Error('EVENEMENT_AILLEURS')
       d.event_id = eventId
       save()
+    },
+    async reglerAccesAlbum(id, a) {
+      const { f, d } = folderById(id)
+      if (d.owner_id && d.owner_id !== myId(f)) throw new Error('PAS_ADMIN')
+      if (a.reserve) d.owner_id ??= myId(f)
+      d.reserve = a.reserve
+      const garde = new Set([d.owner_id ?? myId(f), ...a.memberIds.filter((m) => f.members.some((y) => y.id === m))])
+      f.folderMembers = [...f.folderMembers.filter((x) => x.folder_id !== id), ...[...garde].map((m) => ({ folder_id: id, member_id: m }))]
+      save()
+    },
+    async albumsPrives() {
+      return true
     },
     async setFolderMembers(rootId, memberIds) {
       const { f, d } = folderById(rootId)

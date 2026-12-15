@@ -39,6 +39,8 @@ import { peutSupprimer } from '../lib/droits'
 import { devinerUnivers, UNIVERS } from '../lib/envies'
 import { GarderEnvieSheet } from '../components/boiteEnvies'
 import { useDemandeAlbum } from '../lib/demandes'
+import { accesAlbum } from '../lib/accesAlbums'
+import { MarqueReserve } from '../components/accesAlbum'
 import { insecable, Sondage, SondageCompose, Texte, Vocal, type NouvelEnvoi } from './Moments'
 
 // ═════════════════════════ L'onglet : le fil, la liste des albums, un album ═════════════════════════
@@ -139,7 +141,7 @@ function ceQuIlAFait(items: FolderItem[]) {
 
 function Fil({ onAlbum, onAlbums, raccourci }: { onAlbum: (id: string) => void; onAlbums: () => void; raccourci?: RaccourciFil }) {
   const { state, run } = useHome()
-  const { me, members, moments, folders, folderItems } = state
+  const { me, members, moments, folders, folderItems, folderMembers } = state
   const peutCommenter = !!state.commentaires
   const [filtre, setFiltre] = useState<Filtre>('tout')
   const [discussion, setDiscussion] = useState<string | null>(null)
@@ -196,9 +198,11 @@ function Fil({ onAlbum, onAlbums, raccourci }: { onAlbum: (id: string) => void; 
   const entrees = useMemo<Entree[]>(() => {
     // (un défi gardé dans le défi du jour n'y paraît pas)
     const posts: Entree[] = moments.filter((m) => !m.reply_to && !m.hors_fil).map((mo) => ({ k: 'post', id: mo.id, at: mo.created_at, mo }))
-    const albums: Entree[] = ajoutsAlbums(folderItems, folders, members).map((a) => ({ k: 'album', id: a.id, at: a.at, a }))
+    // ce que je mets dans un album privé n'est pas une nouvelle à me montrer : il ne passe pas par le fil
+    const aPartager = folders.filter((f) => accesAlbum(f, folderMembers, members).visibilite !== 'prive')
+    const albums: Entree[] = ajoutsAlbums(folderItems, aPartager, members).map((a) => ({ k: 'album', id: a.id, at: a.at, a }))
     return [...posts, ...albums].sort((x, y) => y.at.localeCompare(x.at))
-  }, [moments, folderItems, folders, members])
+  }, [moments, folderItems, folders, folderMembers, members])
 
   const passe = (e: Entree, f: Filtre) =>
     f === 'tout' ||
@@ -1395,6 +1399,7 @@ function AjoutAlbum({ a, onAlbum, onPhoto }: { a: Ajout; onAlbum: () => void; on
         <div className="min-w-0 flex-1">
           <p className="wrap-break-word text-corps font-bold leading-tight">{a.folder.name}</p>
           <p className="text-note tracking-normal text-brume">{qui} {phrase.replace(/ à$| dans$/, '')} · {ago(a.at)}</p>
+          <MarqueReserve folder={a.folder} className="text-note font-semibold text-teinte-fonce" />
         </div>
       </header>
 

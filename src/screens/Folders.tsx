@@ -12,6 +12,10 @@ import { PhotosDuFil, SouvenirMedia } from '../components/folderSouvenirs'
 import { FolderCover, MemberStack } from '../components/folder'
 import { ChoixEvenement, EvenementDeLAlbum } from '../components/evenementLie'
 import { useLiensEvenements } from '../lib/useLiensEvenements'
+import { ditAcces, MarqueReserve, PastilleAcces, QuiVoitAlbum } from '../components/accesAlbum'
+import { ChoixAcces } from '../components/choixAcces'
+import { accesEnvoye, peutQuitterAlbum, quiVoitAlbum, useAlbumsPrives } from '../lib/accesAlbums'
+import type { Acces } from '../lib/accesTaches'
 import { DessinSurPapier } from '../components/dessinPapier'
 import { Art, Avatar, Btn, choisir, confirmer, Rond, Screen, SearchField, Sheet, Vide, ChampRequis, CHAMP_REQUIS, apresClavier, useFocusPose } from '../components/ui'
 import { contentLine, folderStats, membersOf, subtreeIds, whoText } from '../lib/folders'
@@ -28,7 +32,8 @@ import { Ago, ago, compressImage, errorText } from '../lib/util'
 // ═════════════════════════ Tous les albums ═════════════════════════
 
 export function AlbumsListe({ onOpen, onBack, onCorbeille }: { onOpen: (id: string) => void; onBack: () => void; onCorbeille?: () => void }) {
-  const { state } = useHome()
+  const { state, api } = useHome()
+  const prives = useAlbumsPrives(api, state.folders)
   const nbJetes = (state.jetes?.moments.length ?? 0) + (state.jetes?.folderItems.length ?? 0) + (state.jetes?.folders.length ?? 0)
   const [query, setQuery] = useState('')
   const [creating, setCreating] = useState(false)
@@ -56,10 +61,10 @@ export function AlbumsListe({ onOpen, onBack, onCorbeille }: { onOpen: (id: stri
         }
         trailing={<Rond label="Nouvel album" tint onClick={() => setCreating(true)}><FolderPlus size={19} /></Rond>}
       >
-        <p className="-mt-1 mb-4 px-5 text-sous text-brume">Photos, notes, dessins et vidéos, avec les proches de ton choix.</p>
+        <p className="-mt-1 mb-4 px-5 text-sous text-brume">Photos, notes, dessins et vidéos, pour toute la maison{prives ? ' ou pour qui tu veux' : ''}.</p>
 
         {total === 0 ? (
-          <Vide art="picto-cadeau" title="Votre premier souvenir commence ici" text="Un album rassemble les souvenirs que tu choisis, avec les proches de ton choix. Les autres ne le voient pas.">
+          <Vide art="picto-cadeau" title="Votre premier souvenir commence ici" text={`Un album rassemble les souvenirs que tu choisis. Toute la maison le voit${prives ? ', ou seulement les proches de ton choix' : ''}.`}>
             <Btn onClick={() => setCreating(true)}>Créer un album</Btn>
           </Vide>
         ) : (
@@ -119,6 +124,7 @@ function FolderCard({ folder, cover, line, last, onOpen, onEdit }: { folder: Fol
       {cover && <span className="absolute inset-x-0 bottom-0 h-[72%] bg-linear-to-t from-black/75 via-black/30 to-transparent" />}
       <span className={`absolute left-4 bottom-4 ${cover ? 'right-4 text-white' : 'right-[40%] text-encre'}`}>
         <span className="line-clamp-2 font-rond text-titre2" style={cover ? { textShadow: '0 1px 10px rgba(0,0,0,0.35)' } : undefined}>{folder.name}</span>
+        <MarqueReserve folder={folder} className={`my-0.5 rounded-full px-2 py-0.5 text-mini font-semibold ${cover ? 'bg-white/25 text-white' : 'bg-white/70 text-encre'}`} />
         <span className={`block truncate text-legende ${cover ? 'text-white/85' : 'text-encre/65'}`}>{line}</span>
         <span className={`block truncate text-mini ${cover ? 'text-white/80' : 'text-encre/65'}`}>{Ago(new Date(last).toISOString())}</span>
       </span>
@@ -137,6 +143,7 @@ type Open =
   | { k: 'renommer' }
   | { k: 'couverture' }
   | { k: 'evenement' }
+  | { k: 'acces' }
   | { k: 'photos' }
   | { k: 'media'; kind: 'audio' | 'video' }
 
@@ -167,13 +174,15 @@ function useRetirer() {
 
 export function FolderView({ id, onBack, retour = 'Le fil' }: { id: string; onBack: () => void; retour?: string }) {
   const { retirer, apres } = useRetirer()
-  const { state, run, toast } = useHome()
-  const { me, members, folders, folderItems, folderMembers } = state
+  const { state, run, toast, api } = useHome()
+  const { me, members, folders, folderItems } = state
   const folder = folders.find((f) => f.id === id)!
   const root = folders.find((f) => f.id === folder.root_id) ?? folder
   const admin = peutGererAlbum(folder, folders, me)
   // l'événement de l'agenda dont c'est l'album (Elisa, 15 déc.), si la base sait le garder
   const { connu: peutRelier } = useLiensEvenements()
+  // qui le voit : toute la maison, rien que moi, certaines personnes (Elisa, 15 déc.)
+  const prives = useAlbumsPrives(api, folders)
   const stats = folderStats(folders, folderItems, folder)
 
   const own = folderItems.filter((i) => i.folder_id === id)
@@ -257,8 +266,9 @@ export function FolderView({ id, onBack, retour = 'Le fil' }: { id: string; onBa
 
   const menu = async () => {
     const actions: { label: string; destructive?: boolean; go: () => void }[] = [
-      ...(admin ? [{ label: 'Renommer', go: () => setSheet({ k: 'renommer' }) }, { label: 'Changer la couverture', go: changeCover }, ...(peutRelier ? [{ label: folder.event_id ? 'Changer d’événement' : 'Lier à un événement', go: () => setSheet({ k: 'evenement' }) }] : [])] : []),
-      ...(!folder.parent_id && root.owner_id !== me.id ? [{ label: 'Quitter l’album', destructive: true, go: leave }] : []),
+      ...(admin ? [{ label: 'Renommer', go: () => setSheet({ k: 'renommer' }) }, { label: 'Changer la couverture', go: changeCover }, ...(peutRelier ? [{ label: folder.event_id ? 'Changer d’événement' : 'Lier à un événement', go: () => setSheet({ k: 'evenement' }) }] : []), ...(prives ? [{ label: 'Qui le voit', go: () => setSheet({ k: 'acces' }) }] : [])] : []),
+      // toute la maison voit un album ordinaire : le quitter ne changerait rien (depuis le 28 nov.)
+      ...(peutQuitterAlbum(root, me.id) ? [{ label: 'Quitter l’album', destructive: true, go: leave }] : []),
       ...(admin ? [{ label: 'Supprimer l’album', destructive: true, go: remove }] : []),
     ]
     const i = await choisir({ actions })
@@ -355,7 +365,12 @@ export function FolderView({ id, onBack, retour = 'Le fil' }: { id: string; onBa
           </div>
 
           <div className="relative -mt-5 rounded-t-[28px] bg-fond pb-4 pt-3">
-            {peutRelier && <EvenementDeLAlbum folder={folder} gere={admin} choisir={() => setSheet({ k: 'evenement' })} />}
+            {(peutRelier || prives) && (
+              <div className="flex flex-wrap gap-2 px-4 pt-1 empty:hidden">
+                {prives && <PastilleAcces folder={folder} gere={admin} changer={() => setSheet({ k: 'acces' })} />}
+                {peutRelier && <EvenementDeLAlbum folder={folder} gere={admin} choisir={() => setSheet({ k: 'evenement' })} />}
+              </div>
+            )}
 
             {!empty && <>
               <div className="mx-4 mt-4"><SearchField value={query} onChange={setQuery} placeholder="Rechercher dans cet album" /></div>
@@ -417,6 +432,7 @@ export function FolderView({ id, onBack, retour = 'Le fil' }: { id: string; onBa
         <PhotoViewer photos={photos} start={Math.min(viewer, photos.length - 1)} folder={folder} onClose={() => setViewer(null)} />
       )}
       {drawingViewer && <PhotoViewer photos={[drawingViewer]} start={0} folder={folder} onClose={() => setDrawingViewer(null)} />}
+      {sheet?.k === 'acces' && <QuiVoitAlbum folder={folder} onClose={() => setSheet(null)} />}
       {sheet?.k === 'evenement' && <ChoixEvenement folder={folder} onClose={() => setSheet(null)} />}
       {sheet?.k === 'photos' && <PhotosDuFil folder={folder} onClose={() => setSheet(null)} onSaved={() => { setQuery(''); setFilter('photos') }} />}
       {sheet?.k === 'media' && <SouvenirMedia folder={folder} kind={sheet.kind} onClose={() => setSheet(null)} onSaved={() => { setQuery(''); if (sheet.k === 'media') setFilter(sheet.kind) }} />}
@@ -595,6 +611,9 @@ function NoteSheet({ folder, note, onClose, onSaved }: { folder: Folder; note?: 
   // toute la famille lit ; seule la personne qui l'a écrite la modifie (Elisa, 29 nov.)
   const modifiable = !note || peutModifier(note.author_id, state.me)
   const supprimable = !!note && peutSupprimer(note.author_id, state.me, state.family)
+  // un album réservé : ceux qui le voient, pas toute la famille (15 déc.)
+  const rienQueToi = folder.reserve && quiVoitAlbum(folder, state.folderMembers, state.members, state.me.id) === 'Rien que toi'
+  const lecteurs = folder.reserve ? `Ceux qui voient l’album ${note ? 'peuvent' : 'pourront'}` : `Toute la famille ${note ? 'peut' : 'pourra'}`
 
   const save = async () => {
     if (busy || !modifiable || (!title.trim() && !body.trim())) return
@@ -646,7 +665,7 @@ function NoteSheet({ folder, note, onClose, onSaved }: { folder: Folder; note?: 
         </p>
       )}
       <p className="px-2 pt-1 text-note text-brume">
-        {note ? `Toute la famille peut la lire ; il n’y a que ${auteur} qui ${auteur === 'toi' ? 'peux' : 'peut'} la modifier.` : 'Toute la famille pourra la lire ; il n’y a que toi qui pourras la modifier.'}
+        {rienQueToi ? 'L’album est privé : il n’y a que toi qui la vois.' : note ? `${lecteurs} la lire ; il n’y a que ${auteur} qui ${auteur === 'toi' ? 'peux' : 'peut'} la modifier.` : `${lecteurs} la lire ; il n’y a que toi qui pourras la modifier.`}
       </p>
       {supprimable && (
         <Btn
@@ -667,8 +686,10 @@ function NoteSheet({ folder, note, onClose, onSaved }: { folder: Folder; note?: 
 
 /** Création d’un dossier indépendant. */
 export function NewFolderSheet({ onClose, onCreated }: { onClose: () => void; onCreated: (id: string) => void }) {
-  const { state, run, toast } = useHome()
+  const { state, run, toast, api } = useHome()
   const { me, members, family } = state
+  const prives = useAlbumsPrives(api, state.folders)
+  const [acces, setAcces] = useState<Acces>({ visibilite: 'famille', visible_par: [] })
   const [name, setName] = useState('')
   const nameId = useId()
   const [cover, setCover] = useState<Blob | null>(null)
@@ -680,14 +701,13 @@ export function NewFolderSheet({ onClose, onCreated }: { onClose: () => void; on
   const input = useRef<HTMLInputElement>(null)
   const preview = useMemo(() => (cover ? URL.createObjectURL(cover) : null), [cover])
   useEffect(() => () => void (preview && URL.revokeObjectURL(preview)), [preview])
-  const others = members.filter((m) => m.id !== me.id)
 
   const create = async () => {
     if (busy || !name.trim()) return
     setBusy(true)
     let id = ''
     const ok = await run(async (api) => {
-      id = await api.createFolder(family.id, { name: name.trim(), parentId: null, memberIds: others.map((m) => m.id) })
+      id = await api.createFolder(family.id, { name: name.trim(), parentId: null, ...accesEnvoye(acces, members) })
       if (cover) {
         const now = new Date().toISOString()
         const made: Folder = { id, family_id: family.id, parent_id: null, root_id: id, owner_id: me.id, name, cover_path: null, created_at: now, updated_at: now }
@@ -723,7 +743,7 @@ export function NewFolderSheet({ onClose, onCreated }: { onClose: () => void; on
         }}
       />
 
-      <ChampRequis id={nameId} label="Nom de l’album" aide="Toute la famille le verra et pourra y ajouter des souvenirs." className="mb-5">
+      <ChampRequis id={nameId} label="Nom de l’album" aide={prives ? undefined : 'Toute la famille le verra et pourra y ajouter des souvenirs.'} className="mb-5">
         <input id={nameId} required aria-describedby={`${nameId}-aide`} className={CHAMP_REQUIS} placeholder="Ex. : Vacances en famille" maxLength={40} value={name} onChange={(e) => setName(e.target.value)} />
       </ChampRequis>
 
@@ -744,6 +764,13 @@ export function NewFolderSheet({ onClose, onCreated }: { onClose: () => void; on
           )}
         </div>
       </div>
+      {prives && (
+        <div className="mt-5">
+          <p className="mb-1 px-1 text-sous font-bold">Qui le voit ?</p>
+          <ChoixAcces album grand acces={acces} onChange={setAcces} members={members} moi={me.id} pour={null} disabled={busy} />
+          <p className="mt-2 px-1 text-note text-brume">{ditAcces(acces)}</p>
+        </div>
+      )}
       {cadrer && brut && (
         <Cadrage
           src={brut}
