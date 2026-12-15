@@ -24,6 +24,7 @@ import { composerLieu, LIEU_VIDE, lieuCourt, lireLieu, type LieuSaisi } from '..
 import { lienAppel, numeroAvecDrapeau } from '../lib/telephone'
 import type { BilletALier, EventKind, FamEvent, ListItem, Member, Repete, Sticker, ThoughtKind } from '../lib/types'
 import { BilletsEvenement } from './billets'
+import { LiensEvenement } from './liensEvenement'
 import { chargerImage, photoFinale, vignettesFiltres, type FiltreKey } from '../lib/filtres'
 import { MAX_STICKERS } from '../lib/stickers'
 import { CadreCanvas, CadreRow, FilterRow, nouveauSticker, StickerStage, StickerImg, StickerTray } from './stickers'
@@ -1849,6 +1850,8 @@ export function EventDetailSheet({ event, at: choisie, onClose }: { event: FamEv
       </div>
       {/* le billet, gardé avec l'événement, à montrer le jour J (Elisa, 12 déc.) */}
       <BilletsEvenement eventId={ev.id} createur={ev.created_by} />
+      {/* sa wishlist et son album (Elisa, 15 déc.) */}
+      <LiensEvenement ev={ev} fete={fete} passe={fin < d0} onPartir={onClose} />
       {peutLier && <PreparationEvenement evenement={ev.id} taches={taches} />}
       {/* les trois actions dans une seule carte (avant : trois cartes) */}
       <div className="fiche-rendez-vous-actions groupe mt-3" style={{ gridTemplateColumns: `repeat(${actions.length}, minmax(0, 1fr))` }}>

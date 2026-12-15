@@ -1,4 +1,4 @@
-import { Check, ChevronLeft, ChevronRight, CircleAlert, House, Info, Search, Trash2, X } from 'lucide-react'
+import { CalendarDays, Check, ChevronLeft, ChevronRight, CircleAlert, House, Info, Search, Trash2, X } from 'lucide-react'
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { cadreHorsDefilement } from '../lib/cadreFeuille'
@@ -64,6 +64,21 @@ export function RetourAccueil({ onClick }: { onClick: () => void }) {
       <ChevronLeft size={22} strokeWidth={2.4} className="shrink-0" />
       <House size={18} strokeWidth={2.3} className="mr-1.5 shrink-0 text-teinte-fonce" aria-hidden="true" />
       Accueil
+    </button>
+  )
+}
+
+/** Un onglet ouvert depuis un autre (Organiser depuis l'accueil, la wishlist ou l'album d'un événement depuis l'agenda) :
+ *  où l'on revient, et comment. */
+export type Retour = { vers: 'maison' | 'organiser'; aller: () => void }
+export const nomDuRetour = (r: Pick<Retour, 'vers'>) => (r.vers === 'maison' ? 'Accueil' : 'Agenda')
+export function BoutonRetour({ retour }: { retour: Retour }) {
+  if (retour.vers === 'maison') return <RetourAccueil onClick={retour.aller} />
+  return (
+    <button type="button" onClick={() => (tap(), retour.aller())} className="presse verre flex h-11 items-center gap-0.5 rounded-full pl-1.5 pr-3.5 text-appel font-semibold" aria-label="Retour à l’agenda">
+      <ChevronLeft size={22} strokeWidth={2.4} className="shrink-0" />
+      <CalendarDays size={18} strokeWidth={2.3} className="mr-1.5 shrink-0 text-teinte-fonce" aria-hidden="true" />
+      Agenda
     </button>
   )
 }

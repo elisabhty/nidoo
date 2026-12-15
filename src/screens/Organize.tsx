@@ -5,7 +5,7 @@ import { ActionModifier } from '../components/ActionModifier'
 import { peutModifierEvenement } from '../lib/droits'
 import { ListSuite, useListSuite } from '../components/listNavigation'
 import { ZonesTache, rondDepuisTitre } from '../components/zonesTache'
-import { Cake, BookOpen, CalendarDays, Paperclip, Check, Gift, House, ListChecks, Ticket, ChevronDown, ChevronLeft, ChevronRight, Ellipsis, History, Link2, Lock, MapPin, Mic, Minus, Pencil, Plus, ShoppingCart, Sparkles, Users, X } from 'lucide-react'
+import { Cake, BookOpen, CalendarDays, Paperclip, Check, Gift, House, Images, ListChecks, Ticket, ChevronDown, ChevronLeft, ChevronRight, Ellipsis, History, Link2, Lock, MapPin, Mic, Minus, Pencil, Plus, ShoppingCart, Sparkles, Users, X } from 'lucide-react'
 import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type MutableRefObject, type ReactNode } from 'react'
 import { additionner, AUTRES, cle, completer, comprendre, corrigerArticle, decouperListe, ecrireArticle, estVague, historique, iconeDe, precisions, lireArticle, memeArticle, lireQte, moinsUn, plusUn, pourAllerAvec, qteCourte, qteLisible, RAYONS, rayonDe, retenir, souvent } from '../lib/courses'
 import { occasionProche, trouverRecette, recetteDe, recettesAvec, recettesDe, recettesDuMoment, type Recette } from '../lib/recettes'
@@ -22,7 +22,7 @@ import { LieuEvt } from '../components/iconeEndroit'
 import { BadgeCompteARebours, EventDetailSheet, EventSheet, EventIcon } from '../components/sheets'
 import { AjoutCoursSheet, CartesCoursAVenir, enfantsDe, useLienScolaire, VueCours, type Mode as ModeAjoutCours } from '../components/cours'
 import { BilletDirect, useBilletsMaison } from '../components/billets'
-import { Art, AuDessus, Avatar, Btn, choisir, montrerDans, Nombre, RetourAccueil, Rond, Screen, Segments, Sheet, Volet } from '../components/ui'
+import { Art, AuDessus, Avatar, Btn, choisir, montrerDans, Nombre, BoutonRetour, type Retour, Rond, Screen, Segments, Sheet, Volet } from '../components/ui'
 import { CarteOrganiser } from '../components/CarteOrganiser'
 import { Dictee, dicteeDansLAppli, entendu, type Reconnaissance } from '../lib/dictee'
 import { choc, select, success, tap, warn } from '../lib/haptic'
@@ -31,7 +31,9 @@ import { bravo, confettis } from '../lib/fete'
 import { useHome } from '../lib/store'
 import { creerTimersListe } from '../lib/timersListe'
 import { annulerApresValidation, assignes, correspondAjout, doublonTache, versAssignes, effacerAnnulationTache, tachePourMoi, verrouillerTaches, type AnnulationTache } from '../lib/ajoutTache'
-import { demanderEnvies, useDemandeOrganiser, type DemandeOrganiser } from '../lib/demandes'
+import { estNoel } from '../lib/liensEvenements'
+import { useLiensEvenements } from '../lib/useLiensEvenements'
+import { demanderAlbum, demanderEnvies, useDemandeOrganiser, type DemandeOrganiser } from '../lib/demandes'
 import { titreCalendrier } from '../lib/calendrier'
 import type { Backend, BilletALier, EventKind, FamEvent, ListItem, ListKind, Member } from '../lib/types'
 import { anniversaireDe, groupesAnniversaires } from '../lib/naissance'
@@ -2490,7 +2492,7 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
 }
 
 
-export default function Organize({ onRetour }: { /** ouvert depuis la carte de l'accueil : « ‹ Accueil » y ramène */ onRetour?: () => void }) {
+export default function Organize({ retour }: { /** ouvert depuis la carte de l'accueil : « ‹ Accueil » y ramène */ retour?: Retour }) {
   const { state, run } = useHome()
   const [idEvenementEnEdition, setIdEvenementEnEdition] = useState<string | null>(null)
   const evenementEnEdition = state.events.find(e => e.id === idEvenementEnEdition)
@@ -2516,6 +2518,8 @@ export default function Organize({ onRetour }: { /** ouvert depuis la carte de l
   const [lienAgenda, setLienAgenda] = useState<DepartImport | null>(null)
   // les billets gardés avec les événements (la pastille « Billet » des cartes), et celui qu'on regarde en grand
   const billetsMaison = useBilletsMaison(seg === 'agenda')
+  // sa wishlist et son album, reliés à l'événement (Elisa, 15 déc.) : leurs pastilles, à côté du billet
+  const { listes: listesLiees } = useLiensEvenements(seg === 'agenda')
   const [billetVu, setBilletVu] = useState<Ouvert | null>(null)
   const lienEcole = useLienScolaire()
   const [modeleLien, setModeleLien] = useState<{ m: FamEvent; billet: BilletALier | null } | null>(null)
@@ -2587,7 +2591,7 @@ export default function Organize({ onRetour }: { /** ouvert depuis la carte de l
 
   return (
     <>
-      <Screen principal title="Organiser" leading={onRetour && <RetourAccueil onClick={onRetour} />} barreClasse={onRetour ? 'left-[152px] right-[68px]' : undefined} trailing={raccourciAjout &&
+      <Screen principal title="Organiser" leading={retour && <BoutonRetour retour={retour} />} barreClasse={retour ? 'left-[152px] right-[68px]' : undefined} trailing={raccourciAjout &&
         <Rond label={seg === 'agenda' && vue === 'cours' ? 'Ajouter un cours' : seg === 'agenda' ? 'Nouvel événement' : seg === 'tache' ? 'Saisir une tâche' : 'Saisir un article'} tint onClick={() => {
           if (seg === 'agenda' && vue === 'cours') setAjoutCours({ enfant: enfantCours })
           else if (seg === 'agenda') setAdding({})
@@ -2738,7 +2742,12 @@ export default function Organize({ onRetour }: { /** ouvert depuis la carte de l
                           const fete = e.kind === 'anniversaire' ? state.members.find((m) => anniversaireDe(m, [e])) : undefined
                           const cadeaux = !!fete && dans >= 0 && dans <= 60
                           const billets = billetsMaison.get(e.id)
-                          const puces = cadeaux || !!billets
+                          // la wishlist à ouvrir d'ici : celle de l'anniversaire, celle de Noël, ou celles faites pour cet événement
+                          const wishlists = cadeaux ? [{ membre: fete!.id, occasion: 'anniversaire' }]
+                            : dans >= 0 && dans <= 60 && estNoel(e) ? [{ membre: state.me.id, occasion: 'noel' }]
+                            : listesLiees.filter((l) => l.event_id === e.id && state.members.some((m) => m.id === l.owner_id)).map((l) => ({ membre: l.owner_id, occasion: l.cle }))
+                          const album = state.folders.find((f) => f.event_id === e.id)
+                          const puces = wishlists.length > 0 || !!billets || !!album
                           return (
                             <div key={e.id}>
                             <button
@@ -2823,14 +2832,19 @@ export default function Organize({ onRetour }: { /** ouvert depuis la carte de l
                             {/* ce qu'on peut faire d'un toucher, sans ouvrir la fiche : ses idées cadeaux, le billet en grand */}
                             {puces && (
                               <div className="flex flex-wrap gap-1.5 pb-3 pl-[70px] pr-3.5">
-                                {cadeaux && fete && (
-                                  <button type="button" onClick={() => (tap(), demanderEnvies({ membre: fete.id, occasion: 'anniversaire' }))} className="presse cible flex min-h-8 items-center gap-1.5 rounded-full bg-peche-doux px-2.5 text-note font-semibold text-peche-fonce">
-                                    <Gift size={14} strokeWidth={2.4} className="shrink-0" aria-hidden="true" /> {fete.id === state.me.id ? 'Ma wishlist' : 'Idées cadeaux'}
+                                {wishlists.map((w) => (
+                                  <button key={w.membre + w.occasion} type="button" onClick={() => (tap(), demanderEnvies(w))} className="presse cible flex min-h-8 items-center gap-1.5 rounded-full bg-peche-doux px-2.5 text-note font-semibold text-peche-fonce">
+                                    <Gift size={14} strokeWidth={2.4} className="shrink-0" aria-hidden="true" /> {w.membre === state.me.id ? 'Ma wishlist' : fete ? 'Idées cadeaux' : `Wishlist de ${state.members.find((m) => m.id === w.membre)?.display_name}`}
                                   </button>
-                                )}
+                                ))}
                                 {billets && (
                                   <button type="button" onClick={() => (tap(), billets.n === 1 && billets.photo ? setBilletVu({ e, at }) : setOpen({ e, at }))} className="presse cible flex min-h-8 items-center gap-1.5 rounded-full bg-vert-doux px-2.5 text-note font-semibold text-vert-fonce">
                                     <Ticket size={14} strokeWidth={2.4} className="shrink-0" aria-hidden="true" /> {billets.n > 1 ? `${billets.n} billets` : 'Billet'}
+                                  </button>
+                                )}
+                                {album && (
+                                  <button type="button" onClick={() => (tap(), demanderAlbum(album.id))} className="presse cible flex min-h-8 items-center gap-1.5 rounded-full bg-teinte-doux px-2.5 text-note font-semibold text-teinte-fonce">
+                                    <Images size={14} strokeWidth={2.4} className="shrink-0" aria-hidden="true" /> Album
                                   </button>
                                 )}
                               </div>

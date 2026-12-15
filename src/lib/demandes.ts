@@ -95,6 +95,48 @@ export function useDemandeEnvies(f: (d: DemandeEnvies) => void) {
   }, [])
 }
 
+// L'album d'un événement, ouvert depuis sa fiche (Elisa, 15 déc. : « faire lien album -> événement ») : l'onglet Fil
+// s'ouvre sur lui.
+let albumEnAttente: string | null = null
+const ecoutesAlbum = new Set<() => void>()
+
+export function demanderAlbum(id: string) {
+  albumEnAttente = id
+  for (const f of ecoutesAlbum) f()
+}
+
+/** La demande, sans la prendre : l'appli change d'onglet, le Fil la prendra en s'ouvrant. */
+export function useDemandeAlbumVue(f: () => void) {
+  const actuelle = useRef(f)
+  actuelle.current = f
+  useEffect(() => {
+    const voir = () => actuelle.current()
+    if (albumEnAttente) voir()
+    ecoutesAlbum.add(voir)
+    return () => {
+      ecoutesAlbum.delete(voir)
+    }
+  }, [])
+}
+
+export function useDemandeAlbum(f: (id: string) => void) {
+  const actuelle = useRef(f)
+  actuelle.current = f
+  useEffect(() => {
+    const prendre = () => {
+      const id = albumEnAttente
+      if (!id) return
+      albumEnAttente = null
+      actuelle.current(id)
+    }
+    prendre()
+    ecoutesAlbum.add(prendre)
+    return () => {
+      ecoutesAlbum.delete(prendre)
+    }
+  }, [])
+}
+
 // « Où est la famille » : le widget ouvre l'onglet Famille et la carte.
 let ouEstEnAttente = false
 const ecoutesOuEst = new Set<() => void>()

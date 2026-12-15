@@ -16,7 +16,7 @@ import { COULEURS_MOT, lireGrilleMot, sorteDeDefi, type SorteDefi } from '../lib
 import { MOT_ESSAIS } from '../lib/parties'
 import { StickerImg, StickerTray } from '../components/stickers'
 import { Dictee, entendu, type Reconnaissance } from '../lib/dictee'
-import { Art, Avatar, Btn, choisir, clavierRange, confirmer, Page, Rond, Screen, SearchField, Sheet, useHauteurQuiTient, montrerDans, Eclat, Nombre, Volet } from '../components/ui'
+import { Art, Avatar, Btn, choisir, clavierRange, confirmer, nomDuRetour, Page, type Retour, Rond, Screen, SearchField, Sheet, useHauteurQuiTient, montrerDans, Eclat, Nombre, Volet } from '../components/ui'
 import { QuiAReagi, ReactionImg, ToutesReactions } from '../components/reactions'
 import { ApercuVideo, CoupeVideo, useVideoAPreparer, VideoDuFil } from '../components/videos'
 import { dureeEnMots, VIDEO_FIL_MAX_S } from '../lib/video'
@@ -38,14 +38,15 @@ import { AlbumsListe, FolderView, NewFolderSheet } from './Folders'
 import { peutSupprimer } from '../lib/droits'
 import { devinerUnivers, UNIVERS } from '../lib/envies'
 import { GarderEnvieSheet } from '../components/boiteEnvies'
+import { useDemandeAlbum } from '../lib/demandes'
 import { insecable, Sondage, SondageCompose, Texte, Vocal, type NouvelEnvoi } from './Moments'
 
 // ═════════════════════════ L'onglet : le fil, la liste des albums, un album ═════════════════════════
 
-type Vue = { k: 'fil' } | { k: 'albums' } | { k: 'corbeille' } | { k: 'album'; id: string; depuis: 'fil' | 'albums' }
+type Vue = { k: 'fil' } | { k: 'albums' } | { k: 'corbeille' } | { k: 'album'; id: string; depuis: 'fil' | 'albums' | 'evenement' }
 type RaccourciFil = { id: string; onClose: () => void; onFil: () => void }
 
-export default function FilFamilial({ raccourci }: { raccourci?: RaccourciFil }) {
+export default function FilFamilial({ raccourci, retour }: { raccourci?: RaccourciFil; /** un album ouvert depuis son événement : où ramène son bouton */ retour?: Retour }) {
   const { state } = useHome()
   const [vue, setVue] = useState<Vue>({ k: 'fil' })
   const album = vue.k === 'album' && state.folders.some((f) => f.id === vue.id) ? vue : null
@@ -53,6 +54,16 @@ export default function FilFamilial({ raccourci }: { raccourci?: RaccourciFil })
   const ouvrirAlbum = (id: string) => {
     setVue({ k: 'album', id, depuis: 'fil' })
     raccourci?.onFil()
+  }
+  // l'album d'un événement, demandé depuis sa fiche ; celui qu'on regarde déjà garde son chemin de retour
+  useDemandeAlbum((id) => setVue((v) => (v.k === 'album' && v.id === id ? v : { k: 'album', id, depuis: 'evenement' })))
+  // revenir à l'événement, tant qu'on n'est pas reparti par la barre du bas ; sinon au fil
+  const versEvenement = album?.depuis === 'evenement' ? retour : undefined
+  const quitterAlbum = () => {
+    if (!versEvenement) return setVue(album?.depuis === 'albums' ? { k: 'albums' } : { k: 'fil' })
+    versEvenement.aller()
+    // l'album reste là pendant que sa page glisse dehors
+    window.setTimeout(() => setVue((v) => (v.k === 'album' && v.id === album!.id ? { k: 'fil' } : v)), 420)
   }
   const vueRaccourci = raccourci ? {
     ...raccourci,
@@ -80,7 +91,7 @@ export default function FilFamilial({ raccourci }: { raccourci?: RaccourciFil })
         </div>
       )}
       {vue.k === 'corbeille' && <div className="h-full" hidden={!!raccourci}><Corbeille onBack={() => setVue({ k: 'albums' })} /></div>}
-      {album && <div className="h-full" hidden={!!raccourci}><FolderView key={album.id} id={album.id} retour={album.depuis === 'albums' ? 'Albums' : 'Le fil'} onBack={() => setVue(album.depuis === 'albums' ? { k: 'albums' } : { k: 'fil' })} /></div>}
+      {album && <div className="h-full" hidden={!!raccourci}><FolderView key={album.id} id={album.id} retour={versEvenement ? nomDuRetour(versEvenement) : album.depuis === 'albums' ? 'Albums' : 'Le fil'} onBack={quitterAlbum} /></div>}
     </>
   )
 }

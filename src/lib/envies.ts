@@ -56,7 +56,9 @@ export function partDeChacun(prix: string, n: number): number | null {
 }
 /** Une liste de cadeaux d'une personne, gardée pour elle-même (table gift_lists) : créée et encore vide, ou Noël et
  *  Anniversaire masquées (Elisa, 15 déc. : « on ne peut modifier qu'une liste »). */
-export type ListeEnvie = { owner_id: string; cle: string; masquee: boolean }
+export type ListeEnvie = { owner_id: string; cle: string; masquee: boolean
+  /** l'événement de l'agenda pour lequel elle est faite (absent : la base ne le garde pas encore) */
+  event_id?: string | null }
 export type Envies = { wishes: Envie[]; reservations: ReservationEnvie[]; listes?: ListeEnvie[] }
 export const OCCASIONS = [
   { key: 'noel', label: 'Noël', art: 'avent-sapin-mini', color: '#E8F1E7', ink: '#325D49' },

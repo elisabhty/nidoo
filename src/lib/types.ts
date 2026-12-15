@@ -138,9 +138,13 @@ export type Folder = {
   updated_at: string
   deleted_at?: string | null
   deleted_by?: string | null
+  /** L'événement de l'agenda dont c'est l'album (20261215234500_liens_evenements.sql ; absent avant) */
+  event_id?: string | null
   /** un album à la corbeille : ce qu'il contient (pour dire ce qu'on supprime définitivement) */
   contenu?: Contenu
 }
+/** Une wishlist reliée à un événement de l'agenda : à qui elle est, laquelle (la clé de la liste), et l'événement. */
+export type LienListe = { owner_id: string; cle: string; event_id: string }
 export type Contenu = { photos: number; videos: number; notes: number }
 export type FolderMember = { folder_id: string; member_id: string }
 export type ItemKind = 'photo' | 'note' | 'message' | 'dessin' | 'audio' | 'video'
@@ -479,6 +483,10 @@ export interface Backend {
   retirerEnvie(familyId: string, id: string): Promise<void>
   /** Garder une liste de cadeaux (créée vide, Noël masquée…) ou l'oublier (null) : une ligne par liste et par personne. */
   ecrireListeEnvie(familyId: string, ownerId: string, cle: string, etat: { masquee: boolean } | null): Promise<void>
+  /** Les wishlists reliées à un événement ; null : la base ne sait pas encore relier (ni les listes, ni les albums). */
+  liensEvenements(familyId: string): Promise<LienListe[] | null>
+  /** Relier une liste à un événement de l'agenda (elle est créée si besoin) ; null : l'en détacher. */
+  lierListe(familyId: string, ownerId: string, cle: string, eventId: string | null): Promise<void>
   /** `dejaMoi` : j'ai déjà réservé ce cadeau (je l'ouvre aux autres, au lieu de le prendre) */
   reserverEnvie(familyId: string, id: string, memberId: string, geste: GesteReservation, dejaMoi?: boolean): Promise<void>
   /** « Depuis un lien » : les ingrédients d'une recette ou d'une vidéo, ou le cadeau d'une fiche produit (fonction
@@ -590,6 +598,8 @@ export interface Backend {
   createFolder(familyId: string, f: { name: string; parentId?: string | null; memberIds?: string[] }): Promise<string>
   renameFolder(id: string, name: string): Promise<void>
   setFolderCover(folder: Folder, cover: FolderCover): Promise<void>
+  /** Relier un album à un événement de l'agenda (null : l'en détacher) : la personne qui gère l'album. */
+  lierAlbum(id: string, eventId: string | null): Promise<void>
   setFolderMembers(rootId: string, memberIds: string[]): Promise<void>
   leaveFolder(rootId: string, memberId: string): Promise<void>
   deleteFolder(folder: Folder): Promise<void>

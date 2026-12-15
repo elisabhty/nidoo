@@ -10,6 +10,8 @@ import { BoutonDiaporama } from '../components/diaporama'
 import { Cadrage, imageCadree, type Cadre } from '../components/cadrage'
 import { PhotosDuFil, SouvenirMedia } from '../components/folderSouvenirs'
 import { FolderCover, MemberStack } from '../components/folder'
+import { ChoixEvenement, EvenementDeLAlbum } from '../components/evenementLie'
+import { useLiensEvenements } from '../lib/useLiensEvenements'
 import { DessinSurPapier } from '../components/dessinPapier'
 import { Art, Avatar, Btn, choisir, confirmer, Rond, Screen, SearchField, Sheet, Vide, ChampRequis, CHAMP_REQUIS, apresClavier, useFocusPose } from '../components/ui'
 import { contentLine, folderStats, membersOf, subtreeIds, whoText } from '../lib/folders'
@@ -134,6 +136,7 @@ type Open =
   | { k: 'membres' }
   | { k: 'renommer' }
   | { k: 'couverture' }
+  | { k: 'evenement' }
   | { k: 'photos' }
   | { k: 'media'; kind: 'audio' | 'video' }
 
@@ -169,6 +172,8 @@ export function FolderView({ id, onBack, retour = 'Le fil' }: { id: string; onBa
   const folder = folders.find((f) => f.id === id)!
   const root = folders.find((f) => f.id === folder.root_id) ?? folder
   const admin = peutGererAlbum(folder, folders, me)
+  // l'événement de l'agenda dont c'est l'album (Elisa, 15 déc.), si la base sait le garder
+  const { connu: peutRelier } = useLiensEvenements()
   const stats = folderStats(folders, folderItems, folder)
 
   const own = folderItems.filter((i) => i.folder_id === id)
@@ -252,7 +257,7 @@ export function FolderView({ id, onBack, retour = 'Le fil' }: { id: string; onBa
 
   const menu = async () => {
     const actions: { label: string; destructive?: boolean; go: () => void }[] = [
-      ...(admin ? [{ label: 'Renommer', go: () => setSheet({ k: 'renommer' }) }, { label: 'Changer la couverture', go: changeCover }] : []),
+      ...(admin ? [{ label: 'Renommer', go: () => setSheet({ k: 'renommer' }) }, { label: 'Changer la couverture', go: changeCover }, ...(peutRelier ? [{ label: folder.event_id ? 'Changer d’événement' : 'Lier à un événement', go: () => setSheet({ k: 'evenement' }) }] : [])] : []),
       ...(!folder.parent_id && root.owner_id !== me.id ? [{ label: 'Quitter l’album', destructive: true, go: leave }] : []),
       ...(admin ? [{ label: 'Supprimer l’album', destructive: true, go: remove }] : []),
     ]
@@ -350,6 +355,7 @@ export function FolderView({ id, onBack, retour = 'Le fil' }: { id: string; onBa
           </div>
 
           <div className="relative -mt-5 rounded-t-[28px] bg-fond pb-4 pt-3">
+            {peutRelier && <EvenementDeLAlbum folder={folder} gere={admin} choisir={() => setSheet({ k: 'evenement' })} />}
 
             {!empty && <>
               <div className="mx-4 mt-4"><SearchField value={query} onChange={setQuery} placeholder="Rechercher dans cet album" /></div>
@@ -411,6 +417,7 @@ export function FolderView({ id, onBack, retour = 'Le fil' }: { id: string; onBa
         <PhotoViewer photos={photos} start={Math.min(viewer, photos.length - 1)} folder={folder} onClose={() => setViewer(null)} />
       )}
       {drawingViewer && <PhotoViewer photos={[drawingViewer]} start={0} folder={folder} onClose={() => setDrawingViewer(null)} />}
+      {sheet?.k === 'evenement' && <ChoixEvenement folder={folder} onClose={() => setSheet(null)} />}
       {sheet?.k === 'photos' && <PhotosDuFil folder={folder} onClose={() => setSheet(null)} onSaved={() => { setQuery(''); setFilter('photos') }} />}
       {sheet?.k === 'media' && <SouvenirMedia folder={folder} kind={sheet.kind} onClose={() => setSheet(null)} onSaved={() => { setQuery(''); if (sheet.k === 'media') setFilter(sheet.kind) }} />}
       {editor && <PhotoEditeur file={editor.file} initialDrawing={editor.kind === 'dessin'} initialCaption="" title={editor.kind === 'dessin' ? 'Une note dessinée' : 'Décorer la photo'} confirmLabel="Enregistrer dans l’album" onClose={() => setEditor(null)} onSend={async (blob, caption) => {

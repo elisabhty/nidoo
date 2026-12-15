@@ -20,6 +20,11 @@ import { liensMedia } from '../lib/lienMedia'
 import { CarteEnvieVide, CarteListeFinie, IllustrationEnvie, TitreDeja } from './CarteEnvieVide'
 import { RetirerEnvie, ValiderEnvie } from './champsEnvie'
 import { CommentReserver, Reservation, SecretReservations } from './reserverCadeau'
+import { PastilleEvenement } from './evenementLie'
+import { signalerLiens } from '../lib/useLiensEvenements'
+
+/** La liste porte le nom de l'événement (coupé à 38 caractères dans sa clé) : la pastille ne le répète pas. */
+const memeNom = (titre: string, liste: string) => titre.trim().toLowerCase().startsWith(liste.trim().toLowerCase())
 
 const sceneOccasion = (o: string): 'noel' | 'anniversaire' | 'cadeau' => o === 'noel' || o === 'anniversaire' ? o : 'cadeau'
 /** L'image d'une liste : celle qu'on lui a choisie, sinon celle de son occasion (Noël, anniversaire, cadeau). */
@@ -232,6 +237,14 @@ export function ListesEnvies({ occasionInitiale }: { occasionInitiale?: string }
   const racine = useRef<HTMLDivElement>(null)
   const rangee = useRef<HTMLDivElement>(null)
   const entete = useRef<HTMLDivElement>(null)
+  // la tête de la personne qu'on regarde se voit toujours dans la rangée (une liste ouverte depuis l'agenda : la sienne
+  // peut être plus loin que le bord de l'écran)
+  useEffect(() => {
+    const r = rangee.current, t = r?.querySelector<HTMLElement>('[aria-pressed="true"]')
+    if (!r || !t) return
+    const a = t.getBoundingClientRect(), b = r.getBoundingClientRect()
+    if (a.left < b.left || a.right > b.right) r.scrollTo({ left: r.scrollLeft + a.left - b.left - (b.width - a.width) / 2 })
+  }, [ownerId])
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [editing, setEditing] = useState<Envie | null>(null)
@@ -337,7 +350,10 @@ export function ListesEnvies({ occasionInitiale }: { occasionInitiale?: string }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [masquees.join('|'), occasion])
   const birthday = anniversaireDe(owner, state.events)
-  const date = occasion === 'noel' ? prochainNoel() : occasion === 'anniversaire' && birthday ? nextOccurrence(birthday) : null
+  // une liste faite pour un événement de l'agenda (Elisa, 15 déc.) : elle prend sa date, et sa pastille y ramène
+  const lien = (data?.listes ?? []).find((l) => l.owner_id === owner.id && l.cle === occasion)?.event_id
+  const evenement = lien ? state.events.find((e) => e.id === lien) : undefined
+  const date = evenement ? nextOccurrence(evenement) : occasion === 'noel' ? prochainNoel() : occasion === 'anniversaire' && birthday ? nextOccurrence(birthday) : null
   const days = date ? joursAvantDate(date) : null
   const deLaListe = (data?.wishes ?? []).filter(w => w.owner_id === owner.id && w.occasion === occasion).sort((a,b) => Number(b.favorite)-Number(a.favorite) || b.created_at.localeCompare(a.created_at))
   const wishes = deLaListe.filter(w => !w.received)
@@ -417,12 +433,16 @@ export function ListesEnvies({ occasionInitiale }: { occasionInitiale?: string }
     if ([...OCCASIONS_PROPOSEES.map((o) => o.key as string), ...customs].some((o) => o !== cle && egal(o))) return void toast('Une liste porte déjà ce nom', 'err')
     // ses envies passent à la nouvelle clé, et la liste gardée aussi (une liste vide, à peine créée, n'a qu'elle)
     const lesSiennes = sesEnvies(cle)
+    // … et son événement, si elle en a un
+    const evt = (data?.listes ?? []).find((l) => l.owner_id === owner.id && l.cle === cle)?.event_id
     const ok = await change(async () => {
       for (const w of lesSiennes) await api.modifierEnvie(fid, w.id, { occasion: nouvelle })
       await api.ecrireListeEnvie(fid, owner.id, nouvelle, { masquee: false })
+      if (evt) await api.lierListe(fid, owner.id, nouvelle, evt)
       await api.ecrireListeEnvie(fid, owner.id, cle, null)
     })
     if (!ok) return
+    if (evt) signalerLiens()
     setExtra((v) => [...v.filter((l) => l.owner_id !== owner.id || l.cle !== cle), { owner_id: owner.id, cle: nouvelle, masquee: false }])
     if (cle === occasion) setOccasion(nouvelle)
     setListeEnModif(null)
@@ -437,6 +457,7 @@ export function ListesEnvies({ occasionInitiale }: { occasionInitiale?: string }
     })
     if (!ok) return
     oublierExtra(cle)
+    signalerLiens()
     setListeEnModif(null)
     if (cle === occasion) setOccasion(listeVisible(masquees, customs.filter((o) => o !== cle)))
   }
@@ -469,7 +490,8 @@ export function ListesEnvies({ occasionInitiale }: { occasionInitiale?: string }
         <ImageListe key={occasion} cle={occasion} className="anim-pop size-8 shrink-0" />
         <span className="min-w-0">
           <span className="font-rond text-titre2 wrap-anywhere">{labelOccasion(occasion)}</span>
-          {delai && <span className="ml-1.5 inline-block text-sous font-medium whitespace-nowrap text-brume">{delai}</span>}
+          {/* faite pour un événement : sa pastille, dessous, dit la date et dans combien de jours */}
+          {delai && !evenement && <span className="ml-1.5 inline-block text-sous font-medium whitespace-nowrap text-brume">{delai}</span>}
         </span>
         <ChevronDown size={18} strokeWidth={2.5} className="shrink-0 text-teinte" aria-hidden="true"/>
       </button>
@@ -478,6 +500,7 @@ export function ListesEnvies({ occasionInitiale }: { occasionInitiale?: string }
         <Pencil size={14} strokeWidth={2.5} aria-hidden="true"/> <span className="max-[359px]:hidden">Modifier</span>
       </button>}
     </div>
+    {evenement && <PastilleEvenement key={evenement.id} ev={evenement} titre={!memeNom(evenement.title, labelOccasion(occasion))} delai={delai} className="mb-3 -mt-1" />}
     {error && <div className="groupe p-4 text-sous text-brume" role="alert">Impossible de charger la wishlist.<button className="ml-2 font-bold text-teinte" onClick={() => void reload()}>Réessayer</button></div>}
     {!data && !error && <div role="status" aria-label="Chargement de la wishlist" className="space-y-2">{[0,1].map(n=><div key={n} className="groupe flex items-center gap-3 p-4 shadow-carte" aria-hidden="true"><div className="h-[66px] w-[66px] shrink-0 animate-pulse rounded-2xl bg-teinte-doux motion-reduce:animate-none"/><div className="flex-1 space-y-3"><div className="h-4 w-3/4 animate-pulse rounded-full bg-teinte-doux motion-reduce:animate-none"/><div className="h-3 w-1/3 animate-pulse rounded-full bg-doux motion-reduce:animate-none"/></div></div>)}</div>}
     {data && deLaListe.length === 0 && <div data-glisse="vide"><CarteEnvieVide

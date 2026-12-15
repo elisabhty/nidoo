@@ -950,7 +950,22 @@ export function createLocalBackend(): Backend {
       if (!owner || (owner.id !== myId(f) && !!owner.user_id)) throw new Error('Non autorisé')
       f.envies ??= { wishes: [], reservations: [] }
       const autres = (f.envies.listes ?? []).filter(l => l.owner_id !== ownerId || l.cle !== cle)
-      f.envies.listes = etat ? [...autres, { owner_id: ownerId, cle, masquee: etat.masquee }] : autres
+      const avant = (f.envies.listes ?? []).find(l => l.owner_id === ownerId && l.cle === cle)
+      f.envies.listes = etat ? [...autres, { owner_id: ownerId, cle, masquee: etat.masquee, event_id: avant?.event_id ?? null }] : autres
+      save()
+    },
+    async liensEvenements(fid) {
+      return (fam(fid).envies?.listes ?? []).flatMap(l => l.event_id ? [{ owner_id: l.owner_id, cle: l.cle, event_id: l.event_id }] : [])
+    },
+    async lierListe(fid, ownerId, cle, eventId) {
+      const f = fam(fid)
+      const owner = f.members.find(m => m.id === ownerId)
+      if (!owner || (owner.id !== myId(f) && !!owner.user_id)) throw new Error('Non autorisé')
+      if (eventId && !f.events.some(e => e.id === eventId)) throw new Error('EVENEMENT_AILLEURS')
+      f.envies ??= { wishes: [], reservations: [] }
+      const l = (f.envies.listes ??= []).find(x => x.owner_id === ownerId && x.cle === cle)
+      if (l) l.event_id = eventId
+      else if (eventId) f.envies.listes.push({ owner_id: ownerId, cle, masquee: false, event_id: eventId })
       save()
     },
     async reserverEnvie(fid, id, memberId, geste) {
@@ -1835,6 +1850,12 @@ export function createLocalBackend(): Backend {
         throw new Error('STOCKAGE_PLEIN')
       }
     },
+    async lierAlbum(id, eventId) {
+      const { f, d } = folderById(id)
+      if (eventId && !f.events.some((e) => e.id === eventId)) throw new Error('EVENEMENT_AILLEURS')
+      d.event_id = eventId
+      save()
+    },
     async setFolderMembers(rootId, memberIds) {
       const { f, d } = folderById(rootId)
       const keep = new Set([...memberIds.filter((m) => f.members.some((y) => y.id === m)), myId(f), ...(d.owner_id ? [d.owner_id] : [])])
@@ -1997,7 +2018,12 @@ export function createLocalBackend(): Backend {
       save()
     },
     async deleteEvent(id) {
-      for (const f of Object.values(db.families)) f.events = f.events.filter((e) => e.id !== id)
+      for (const f of Object.values(db.families)) {
+        f.events = f.events.filter((e) => e.id !== id)
+        // son album et sa wishlist restent, sans événement (on delete set null)
+        for (const d of f.folders) if (d.event_id === id) d.event_id = null
+        for (const l of f.envies?.listes ?? []) if (l.event_id === id) l.event_id = null
+      }
       save()
     },
     async addItem(fid, memberId, kind, title, assignedTo, eventId, acces, echeance) {

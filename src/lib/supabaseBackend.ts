@@ -7,7 +7,7 @@ import { compterRecoltes } from './potager'
 import { jourParis, type AnneeState, type MotLigne, type MotMoi, type Secret } from './parties'
 import { ENDROITS_MAX, nomPris, nomPropre, RAYON } from './endroits'
 import { numeroPropre } from './telephone'
-import type { AdventDoor, AppFlag, Answer, Backend, Billet, Game, Partie, HouseCare, Pet, Plot, Circle, Drawing, DrawingData, Endroit, FamEvent, Family, FamilyState, Folder, JoinRequest, LiveEvent, LiveInvite, MyRequest, FolderItem, FolderMember, ListItem, Member, Moment, PhotoLue, PollVote, RecetteAjoutee, RecetteEcrite, Position, Reaction, StarEntry, Thought, Ecrit } from './types'
+import type { AdventDoor, AppFlag, Answer, Backend, Billet, Game, Partie, HouseCare, Pet, Plot, Circle, Drawing, DrawingData, Endroit, FamEvent, Family, FamilyState, Folder, JoinRequest, LienListe, LiveEvent, LiveInvite, MyRequest, FolderItem, FolderMember, ListItem, Member, Moment, PhotoLue, PollVote, RecetteAjoutee, RecetteEcrite, Position, Reaction, StarEntry, Thought, Ecrit } from './types'
 import type { Menu } from './menus'
 import type { PrefsCuisine } from './cuisine'
 import { compressImage, daysAgoKey, todayKey, uid } from './util'
@@ -376,7 +376,8 @@ export function createSupabaseBackend(): Backend {
       const [w, r, l] = await Promise.all([
         sb.from('gift_wishes').select('*').eq('family_id', fid).order('created_at', { ascending: false }),
         sb.from('gift_reservations').select('wish_id,family_id,member_id,a_plusieurs').eq('family_id', fid),
-        sb.from('gift_lists').select('owner_id,cle,masquee').eq('family_id', fid),
+        // « * » : l'événement relié (event_id) vient avec dès que la base le garde, et rien ne manque avant
+        sb.from('gift_lists').select('*').eq('family_id', fid),
       ])
       if (w.error || r.error) throw new Error(w.error?.message ?? r.error?.message)
       // sans les listes gardées, la wishlist se montre quand même (comme avant : les listes de ses envies)
@@ -409,6 +410,23 @@ export function createSupabaseBackend(): Backend {
       const { error } = await ligne().insert({ family_id: fid, owner_id: ownerId, cle, masquee: etat.masquee })
       // déjà créée par quelqu'un d'autre au même moment : on la met à jour
       if (error?.code === '23505') return void await ligne().update({ masquee: etat.masquee }).eq('family_id', fid).eq('owner_id', ownerId).eq('cle', cle)
+      if (error) throw new Error(error.message)
+    },
+    async liensEvenements(fid) {
+      const { data, error } = await sb.from('gift_lists').select('owner_id,cle,event_id').eq('family_id', fid).not('event_id', 'is', null)
+      // la colonne manque (20261215234500_liens_evenements.sql pas encore passée) : on n'en parle pas
+      if (error?.code === '42703' || error?.code === 'PGRST204') return null
+      if (error) throw new Error(error.message)
+      return (data ?? []) as LienListe[]
+    },
+    async lierListe(fid, ownerId, cle, eventId) {
+      const maj = () => sb.from('gift_lists').update({ event_id: eventId }).eq('family_id', fid).eq('owner_id', ownerId).eq('cle', cle).select('cle')
+      const r = await maj()
+      if (r.error) throw new Error(r.error.message)
+      if (r.data?.length || !eventId) return
+      // la liste n'a pas encore sa ligne (à créer, ou d'avant les listes gardées)
+      const { error } = await sb.from('gift_lists').insert({ family_id: fid, owner_id: ownerId, cle, masquee: false, event_id: eventId })
+      if (error?.code === '23505') return void check(await maj())
       if (error) throw new Error(error.message)
     },
     async reserverEnvie(fid, id, memberId, geste, dejaMoi = false) {
@@ -1335,6 +1353,11 @@ export function createSupabaseBackend(): Backend {
       if (folder.cover_path && folder.cover_path !== path && folder.cover_path.includes('/couverture-')) {
         await sb.storage.from('dossiers').remove([folder.cover_path])
       }
+    },
+    async lierAlbum(id, eventId) {
+      const r = check(await sb.from('folders').update({ event_id: eventId }).eq('id', id).select('id'))
+      // la règle ne laisse faire que la personne qui gère l'album : rien n'a changé, on le dit
+      if (!r?.length) throw new Error('PAS_ADMIN')
     },
     async setFolderMembers(rootId, memberIds) {
       check(await sb.rpc('set_folder_members', { p_folder: rootId, p_members: memberIds }))
