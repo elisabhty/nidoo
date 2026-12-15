@@ -332,7 +332,8 @@ struct VueCompagnon: View {
             }
             .bandeau(e)
             .fond(f) { Theme.aurore }
-            .widgetURL(Partage.lien("maison"))
+            // le toucher ouvre sa page (Elisa, 15 déc.) : le nourrir, le caresser, racheter des friandises, ou en adopter un
+            .widgetURL(Partage.lien("compagnon"))
         } else {
             VueVide(e: e, f: f, titre: "Notre compagnon")
         }

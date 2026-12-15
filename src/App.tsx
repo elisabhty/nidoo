@@ -17,7 +17,7 @@ import { ecouterRituels, planifierRituels } from './lib/rituels'
 import { brancherPush, type OuvrirPush } from './lib/push'
 import { planifierRappels } from './lib/rappelsEvenements'
 import { ecouterMinuteurs } from './lib/minuteurs'
-import { demanderInviter, demanderOrganiser, demanderUrgences, demandeDuChemin, useDemandeEnviesVue, useDemandeOuEst } from './lib/demandes'
+import { demanderCompagnon, demanderInviter, demanderOrganiser, demanderUrgences, demandeDuChemin, useDemandeEnviesVue, useDemandeOuEst } from './lib/demandes'
 import { urgenceDuChemin } from './lib/urgences'
 import { partagerAuWidgetUrgences } from './lib/urgencesWidget'
 import { OuEstPage, SuiviPosition } from './components/ouEst'
@@ -324,6 +324,10 @@ export default function App() {
         } else if (chemin === 'recus') {
           navigate('maison')
           setAttention({})
+        } else if (chemin === 'compagnon') {
+          // « Notre compagnon » : sa page, par-dessus la Maison
+          navigate('maison')
+          demanderCompagnon()
         } else if (chemin === 'ouest') {
           // « Où est la famille » : l'onglet Carte
           navigate('carte')

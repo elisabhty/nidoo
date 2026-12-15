@@ -29,7 +29,7 @@ import { PastilleSerie, SerieDuJour, SerieSheet, useSerie } from '../components/
 import { SceneAccueilPanda } from '../components/scenesAccueil'
 import { marquerScene, momentDejaMontre, sceneAccueil, sceneVue, type SceneAccueil } from '../lib/scenesAccueil'
 import { challengeOfDay, MOODS } from '../lib/data'
-import { demanderInviter, demanderOrganiser } from '../lib/demandes'
+import { demanderInviter, demanderOrganiser, useDemandeCompagnon } from '../lib/demandes'
 import { attentionsEnAttente } from '../lib/attentions'
 import { feel, select, tap } from '../lib/haptic'
 import { shareInvite } from '../lib/share'
@@ -246,6 +246,12 @@ export default function Home({ go, ouvrirPublication, active = true }: { go: (t:
     go('organiser', !tache)
   }
   const lieux = useLieux()
+  // le widget « Notre compagnon » : sa page, à la place de ce qui était ouvert
+  useDemandeCompagnon(() => {
+    setSheet(null)
+    lieux.closeAll()
+    lieux.open({ k: 'compagnon' })
+  })
   const care = useCare(() => lieux.open({ k: 'centre', achat: { article: 'croquettes', retour: 'Retour à Maison' } }))
   // les trois lieux de la maison, chacun avec un mot sur ce qui l'attend
   const nourri = state.cares.some((c) => c.item_key === 'compagnon' && c.day === jour)

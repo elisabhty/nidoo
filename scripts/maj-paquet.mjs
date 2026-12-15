@@ -70,13 +70,15 @@ for (const dep of Object.keys(pkg.dependencies ?? {})) {
   }
 }
 
-// Ce qui, dans ios/, ne change rien pour l'appli web : l'écran de lancement et l'icône. Une appli plus ancienne garde
-// simplement les siens jusqu'au prochain TestFlight ; elle peut recevoir la nouvelle version (Elisa, 14 déc. : changer
+// Ce qui, dans ios/, ne change rien pour l'appli web : l'écran de lancement, l'icône, et les widgets (une extension à
+// part : l'appli web ne leur parle que par le plugin, dans ios/App/App et ios/App/Partage, qui comptent toujours). Une
+// appli plus ancienne garde simplement les siens jusqu'au prochain TestFlight ; elle peut recevoir la nouvelle version (Elisa, 14 déc. : changer
 // l'écran de lancement avait arrêté toutes les mises à jour à distance des iPhone).
 const SANS_EFFET_WEB = [
   'ios/App/App/Base.lproj/LaunchScreen.storyboard',
   'ios/App/App/Assets.xcassets/Splash.imageset',
   'ios/App/App/Assets.xcassets/AppIcon.appiconset',
+  'ios/App/NidooWidgets',
 ].map((c) => `':(exclude)${c}'`).join(' ')
 const natifSec = Number(git(`log -1 --format=%ct -- ios capacitor.config.ts ${SANS_EFFET_WEB}`))
 const natif = natifSec ? chiffres(new Date(natifSec * 1000)) : 0

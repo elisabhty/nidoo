@@ -194,3 +194,27 @@ export function useDemandeUrgences(f: (m: ModeUrgences) => void) {
   }, [])
 }
 
+// « Notre compagnon » (le widget, Elisa, 15 déc. : « ça n'emmène pas vers l'animal ») : la Maison s'ouvre sur sa page.
+let compagnonEnAttente = false
+const ecoutesCompagnon = new Set<() => void>()
+
+export function demanderCompagnon() {
+  compagnonEnAttente = true
+  for (const f of ecoutesCompagnon) f()
+}
+
+export function useDemandeCompagnon(f: () => void) {
+  const actuelle = useRef(f)
+  actuelle.current = f
+  useEffect(() => {
+    const prendre = () => {
+      compagnonEnAttente = false
+      actuelle.current()
+    }
+    if (compagnonEnAttente) prendre()
+    ecoutesCompagnon.add(prendre)
+    return () => {
+      ecoutesCompagnon.delete(prendre)
+    }
+  }, [])
+}
