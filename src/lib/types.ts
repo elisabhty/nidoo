@@ -433,6 +433,9 @@ export type RecetteEcrite = {
   minutes: number; difficulte: 'facile' | 'moyen'; ingredients: IngredientEcrit[]; etapes: string[]; site: string
 }
 export type RecetteLue = { recette: RecetteEcrite; image: string | null; lien: string }
+/** Lue sur une photo ou un PDF : `plat` dit où est la photo du plat fini (la page, à partir de 1, et son cadre [haut,
+ *  gauche, bas, droite] de 0 à 1000), que l'appli découpe elle-même. */
+export type RecetteDocumentLue = { recette: RecetteEcrite; plat: { page: number; boite: number[] } | null }
 export type RecetteAjoutee = { id: string; family_id: string; added_by: string | null; recette: RecetteEcrite; image: string | null; lien: string; created_at: string }
 
 /** Un interrupteur à distance : allumé, et éventuellement borné dans le temps. */
@@ -487,6 +490,9 @@ export interface Backend {
   /** Une recette à garder, lue depuis un lien ou un texte collé (lire-lien, mode « recette »). Erreurs : « lien »,
    *  « page », « pas-assez » (la vidéo ne donne pas la recette par écrit), « limite », « indisponible », « reseau ». */
   lireRecette(url: string, texte?: string): Promise<RecetteLue>
+  /** La même, sur une photo (la page d'un livre, une fiche écrite à la main), jusqu'à 4 pages, ou un PDF (fonction
+   *  lire-document). Erreurs : « document », « gros », « pas-assez », « limite », « indisponible », « reseau ». */
+  lireRecetteDocument(fichiers: { type: string; donnees: string }[]): Promise<RecetteDocumentLue>
   /** Les recettes ajoutées par la famille (« Ajoutées par nous »), la plus récente d'abord. */
   recettesAjoutees(familyId: string): Promise<RecetteAjoutee[]>
   garderRecette(familyId: string, r: { recette: RecetteEcrite; image: string | null; lien: string; added_by: string }): Promise<RecetteAjoutee>

@@ -3,11 +3,14 @@
 // un produit en vitrine), un PDF (un billet électronique, une réservation), ou un texte collé (l'e-mail de confirmation)
 // devient un événement de l'agenda pré-rempli, ou une envie (un resto, une sortie, un cadeau). Gemini lit le document et
 // n'invente jamais une date, une heure, un lieu ou un prix qui ne sont pas écrits.
+// Et une recette (Elisa, 15 déc.) : la page d'un livre, une fiche écrite à la main, un PDF ; jusqu'à 4 images, les pages
+// d'une même recette (« fichiers »). Ses règles sont dans recette.ts.
 //
 // Les mêmes garde-fous que « lire-evenement » : il faut être connecté ; 30 lectures par heure et par personne, 1500 par
 // jour en tout (le même compteur, liens_lus « lire ») ; un fichier de 7 Mo au plus (l'appli réduit les photos avant).
 // Rien n'est gardé : ni le fichier, ni ce qu'on en a lu. La clé Gemini : le secret GEMINI_CLE, sinon le coffre.
 import { createClient } from 'jsr:@supabase/supabase-js@2'
+import { CONSIGNE_RECETTE, recette, SCHEMA_RECETTE } from './recette.ts'
 
 const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } })
 
@@ -32,14 +35,14 @@ async function cleGemini(): Promise<string | null> {
 }
 
 type Partie = { text: string } | { inline_data: { mime_type: string; data: string } }
-async function geminiJson(parties: Partie[], schema: unknown, maxTokens: number): Promise<Record<string, unknown> | null> {
+async function geminiJson(parties: Partie[], schema: unknown, maxTokens: number, delai = 30000): Promise<Record<string, unknown> | null> {
   const k = await cleGemini()
   if (!k) return null
   let reflechir = false
   for (let n = 0; n < MODELES.length; n++) {
     const modele = MODELES[n]
     const ctrl = new AbortController()
-    const minuterie = setTimeout(() => ctrl.abort(), 30000)
+    const minuterie = setTimeout(() => ctrl.abort(), delai)
     try {
       const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${modele}:generateContent`, {
         method: 'POST',
@@ -78,7 +81,7 @@ const heureValide = (s: unknown) => {
   const m = typeof s === 'string' ? s.match(/^(\d{1,2})[:h](\d{2})/) : null
   return m && +m[1] < 24 && +m[2] < 60 ? `${m[1].padStart(2, '0')}:${m[2]}` : ''
 }
-const sansEmojisAuBord = (s: string) => s.replace(/^[\p{Extended_Pictographic}️‍\s]+|[\p{Extended_Pictographic}️‍\s]+$/gu, '')
+const sansEmojisAuBord = (s: string) => s.replace(/^[\p{Extended_Pictographic}\uFE0F\u200D\s]+|[\p{Extended_Pictographic}\uFE0F\u200D\s]+$/gu, '')
 
 // ───── Un événement de l'agenda ─────
 const CONSIGNE_EVENEMENT = (aujourdhui: string) => `Une famille française note ses sorties et ses rendez-vous dans l'agenda
@@ -169,20 +172,23 @@ Deno.serve(async (req) => {
   if (!qui?.user) return rendre({ erreur: 'connexion' }, 401)
   if (Number(req.headers.get('content-length') ?? 0) > 10_000_000) return rendre({ erreur: 'gros' }, 413)
 
-  let corps: { pour?: string; texte?: string; fichier?: { type?: string; donnees?: string } }
+  type Fichier = { type?: string; donnees?: string }
+  let corps: { pour?: string; texte?: string; fichier?: Fichier; fichiers?: Fichier[] }
   try {
     corps = await req.json()
   } catch {
     return rendre({ erreur: 'document' }, 400)
   }
-  const pour = corps.pour === 'envie' ? 'envie' : corps.pour === 'evenement' ? 'evenement' : null
+  const pour = corps.pour === 'envie' ? 'envie' : corps.pour === 'evenement' ? 'evenement' : corps.pour === 'recette' ? 'recette' : null
   if (!pour) return rendre({ erreur: 'document' }, 400)
   const texte = typeof corps.texte === 'string' ? corps.texte.slice(0, 12000).trim() : ''
-  const type = String(corps.fichier?.type ?? '').toLowerCase()
-  const donnees = typeof corps.fichier?.donnees === 'string' ? corps.fichier.donnees : ''
-  if (donnees && (!TYPES.includes(type) || !/^[A-Za-z0-9+/=]+$/.test(donnees.slice(0, 200)))) return rendre({ erreur: 'document' }, 400)
-  if (donnees.length > 9_400_000) return rendre({ erreur: 'gros' }, 413)
-  if (!donnees && texte.length < 8) return rendre({ erreur: 'document' }, 400)
+  // une recette peut tenir sur plusieurs pages ; un billet ou une envie, un seul fichier
+  const fichiers = (pour === 'recette' && Array.isArray(corps.fichiers) ? corps.fichiers.slice(0, 4) : [corps.fichier])
+    .map((f) => ({ type: String(f?.type ?? '').toLowerCase(), donnees: typeof f?.donnees === 'string' ? f.donnees : '' }))
+    .filter((f) => f.donnees)
+  if (fichiers.some((f) => !TYPES.includes(f.type) || !/^[A-Za-z0-9+/=]+$/.test(f.donnees.slice(0, 200)))) return rendre({ erreur: 'document' }, 400)
+  if (fichiers.reduce((n, f) => n + f.donnees.length, 0) > 9_400_000) return rendre({ erreur: 'gros' }, 413)
+  if (!fichiers.length && (pour === 'recette' || texte.length < 8)) return rendre({ erreur: 'document' }, 400)
 
   const heure = new Date(Date.now() - 3600000).toISOString()
   const jour = new Date(Date.now() - 86400000).toISOString()
@@ -193,11 +199,18 @@ Deno.serve(async (req) => {
   if (moi >= 30 || tous >= 1500) return rendre({ erreur: 'limite' }, 429)
   await admin.from('liens_lus').insert({ user_id: qui.user.id, genre: 'lire' })
 
+  const images: Partie[] = fichiers.map((f) => ({ inline_data: { mime_type: f.type, data: f.donnees } }))
+  if (pour === 'recette') {
+    const v = await geminiJson([...images, { text: CONSIGNE_RECETTE }], SCHEMA_RECETTE, 6000, 45000)
+    if (!v) return rendre({ erreur: 'indisponible' }, 503)
+    const r = recette(v, fichiers.length)
+    return r ? rendre(r) : rendre({ erreur: 'pas-assez' }, 422)
+  }
+
   const aujourdhui = new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Paris' })
   const consigne = pour === 'evenement' ? CONSIGNE_EVENEMENT(aujourdhui) : CONSIGNE_ENVIE
-  const parties: Partie[] = []
-  if (donnees) parties.push({ inline_data: { mime_type: type, data: donnees } })
-  parties.push({ text: `${consigne}${texte ? `\n\n--- LE TEXTE ${donnees ? '(lu dans un QR code ou ajouté) ' : ''}---\n${texte}` : ''}` })
+  const parties: Partie[] = [...images]
+  parties.push({ text: `${consigne}${texte ? `\n\n--- LE TEXTE ${images.length ? '(lu dans un QR code ou ajouté) ' : ''}---\n${texte}` : ''}` })
   const v = await geminiJson(parties, pour === 'evenement' ? SCHEMA_EVENEMENT : SCHEMA_ENVIE, 900)
   if (!v) return rendre({ erreur: 'indisponible' }, 503)
   return rendre(pour === 'evenement' ? evenement(v) : envie(v))

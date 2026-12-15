@@ -27,8 +27,9 @@ function reduire(image: ImageBitmap, cote: number, qualite: number): string {
   return c.toDataURL('image/jpeg', qualite)
 }
 
-/** Échoue avec « gros » (un PDF de plus de 7 Mo) ou « document » (un fichier qui ne se lit pas). */
-export async function preparerDocument(f: File): Promise<DocumentPrepare> {
+/** `cote` : le grand côté de la photo envoyée (une page de livre, une écriture serrée en demandent plus).
+ *  Échoue avec « gros » (un PDF de plus de 7 Mo) ou « document » (un fichier qui ne se lit pas). */
+export async function preparerDocument(f: File, cote = 1600): Promise<DocumentPrepare> {
   const nom = f.name || 'Document'
   if (f.type === 'application/pdf' || /\.pdf$/i.test(nom)) {
     if (f.size > 7_000_000) throw new Error('gros')
@@ -42,7 +43,7 @@ export async function preparerDocument(f: File): Promise<DocumentPrepare> {
   }
   try {
     const qr = await qrDansImage(image).catch(() => null)
-    const grande = reduire(image, 1600, 0.85)
+    const grande = reduire(image, cote, 0.85)
     const apercu = reduire(image, 480, 0.7)
     return { doc: { fichier: { type: 'image/jpeg', donnees: grande.replace(/^data:[^,]*,/, '') }, ...(qr ? { texte: qr } : {}) }, qr, apercu, pdf: false, nom }
   } finally {

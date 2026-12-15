@@ -290,7 +290,7 @@ export function createSupabaseBackend(): Backend {
   }
 
   /** lire-document : la fonction dit pourquoi (« document », « gros », « limite »…) dans sa réponse */
-  async function lireDocument<T>(pour: 'evenement' | 'envie', doc: DocumentALire): Promise<T> {
+  async function lireDocument<T>(pour: 'evenement' | 'envie' | 'recette', doc: DocumentALire | { fichiers: { type: string; donnees: string }[] }): Promise<T> {
     const { data, error } = await sb.functions.invoke('lire-document', { body: { pour, ...doc } })
     if (error) {
       const raison = await (error as { context?: Response }).context?.json?.().then((j: { erreur?: string }) => j?.erreur, () => undefined)
@@ -442,6 +442,10 @@ export function createSupabaseBackend(): Backend {
       if (!l || l.erreur !== undefined) throw new Error(l?.erreur ?? 'reseau')
       const { titre, image, lien, ...reste } = l
       return { recette: { ...reste, nom: titre ?? '' }, image: image ?? null, lien: lien ?? '' }
+    },
+    async lireRecetteDocument(fichiers) {
+      const { titre, photo, lien: _lien, ...reste } = await lireDocument<{ titre: string; photo: { page: number; boite: number[] } | null; lien: string } & Omit<RecetteEcrite, 'nom'>>('recette', { fichiers })
+      return { recette: { ...reste, nom: titre }, plat: photo }
     },
     async recettesAjoutees(fid) {
       const { data, error } = await sb.from('recettes_ajoutees').select('*').eq('family_id', fid).order('created_at', { ascending: false })

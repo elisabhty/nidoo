@@ -1,10 +1,13 @@
 // Ajouter une recette (Elisa, 9 déc. : « une recette TikTok ou Instagram, gardée dans un filtre à part ») : on colle
-// le lien — ou le texte de la recette —, on relit ce qui a été compris (le nom, pour combien, les ingrédients, les
+// le lien, on donne une photo ou un PDF (15 déc. : la page d'un livre, la fiche de Mamie), ou le texte ; on relit ce qui a été compris (le nom, pour combien, les ingrédients, les
 // étapes), on corrige d'un toucher, et elle rejoint « Ajoutées par nous », pour toute la famille.
-import { ArrowDown, ArrowUp, ClipboardPaste, ExternalLink, Link2, Minus, Plus, Sparkles, Trash2, X } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { ArrowDown, ArrowUp, Camera, ClipboardPaste, ExternalLink, FileText, Images, Link2, Minus, Plus, Sparkles, Trash2, X } from 'lucide-react'
+import { useEffect, useRef, useState, type ChangeEvent, type RefObject } from 'react'
+import { preparerDocument } from '../lib/documentALire'
 import { choc, select, success, tap, warn } from '../lib/haptic'
 import { lienDans, nomDuSite } from '../lib/lienImport'
+import { decouperPlat } from '../lib/photoDuPlat'
+import { ouvrirChoixPhoto } from '../lib/phototheque'
 import { type Recette } from '../lib/recettes'
 import { ecrireQuantite, enRecette, lireQuantite, useRecettesAjoutees } from '../lib/recettesAjoutees'
 import { useHome } from '../lib/store'
@@ -18,20 +21,27 @@ type Brouillon = {
   etapes: { cle: number; texte: string }[]
   site: string; image: string | null; lien: string
 }
-type Souci = 'lien' | 'page' | 'pas-assez' | 'limite' | 'indisponible' | 'reseau'
+type Souci = 'lien' | 'page' | 'pas-assez' | 'photo' | 'document' | 'gros' | 'limite' | 'indisponible' | 'reseau'
+/** Une page donnée à lire : une photo (réduite sur le téléphone) ou un PDF. */
+type Page = { cle: number; fichier: { type: string; donnees: string }; apercu: string | null; nom: string }
+/** Une recette tient sur une page ou deux ; quatre au plus. */
+const PAGES_MAX = 4
 type Etape = { k: 'saisie' } | { k: 'lecture' } | { k: 'souci'; s: Souci } | { k: 'revue' }
 
 const MOTS: Record<Souci, string> = {
   lien: 'Ce lien ne semble pas valide.',
   page: 'Ce lien ne se laisse pas lire. Colle plutôt le texte de la recette.',
   'pas-assez': 'La vidéo ne donne pas la recette par écrit. Colle-la ici : sa description, ou ce que tu as noté en la regardant.',
+  photo: 'Je ne trouve pas toute la recette : il me faut les ingrédients et les étapes. Ajoute l’autre page, ou reprends la photo de plus près.',
+  document: 'Ce fichier ne se lit pas. Essaie avec une photo de la recette.',
+  gros: 'C’est trop lourd (7 Mo au plus). Des photos des pages marchent aussi.',
   limite: 'Beaucoup de recettes d’un coup : réessaie dans un moment.',
   indisponible: 'La lecture des recettes fait une pause : réessaie dans un moment.',
   reseau: 'Pas de réseau : réessaie dans un instant.',
 }
 const souciDe = (e: unknown): Souci => {
   const m = e instanceof Error ? e.message : String(e)
-  return (['lien', 'page', 'pas-assez', 'limite', 'indisponible'] as const).find((k) => k === m) ?? (m === 'connexion' ? 'reseau' : 'reseau')
+  return (['lien', 'page', 'pas-assez', 'document', 'gros', 'limite', 'indisponible'] as const).find((k) => k === m) ?? 'reseau'
 }
 const ATTENTE = ['J’ouvre la recette…', 'Je lis les ingrédients…', 'J’écris les étapes, avec leurs minuteurs…', 'Presque prête…']
 const GENRES: { key: RecetteEcrite['cat']; label: string }[] = [
@@ -110,6 +120,15 @@ export function ImporterRecetteSheet({ depart, lien: lienDepart, onClose, onGard
   const demande = useRef(0)
   const champ = useRef<HTMLInputElement>(null)
   const zoneColle = useRef<HTMLTextAreaElement>(null)
+  // les photos ou le PDF donnés ; « ajout » : la prochaine photo complète les pages au lieu de les remplacer
+  const [pages, setPages] = useState<Page[]>([])
+  const ajout = useRef(false)
+  const appareil = useRef<HTMLInputElement>(null)
+  const photos = useRef<HTMLInputElement>(null)
+  const pdf = useRef<HTMLInputElement>(null)
+  const source = useRef<RefObject<HTMLInputElement>>(photos)
+  // ce qui vient d'être lu, tant qu'on n'y a pas touché : une page de plus le remplace sans rien perdre
+  const intact = useRef<Brouillon | null>(null)
   useEffect(() => {
     vivant.current = true
     return () => {
@@ -118,7 +137,7 @@ export function ImporterRecetteSheet({ depart, lien: lienDepart, onClose, onGard
     }
   }, [])
   const lien = lienDans(texte)
-  const peutLire = !!lien || colle.trim().length >= 20
+  const peutLire = !!lien || colle.trim().length >= 20 || pages.length > 0
   // arrivée avec un lien : la lecture part d'elle-même
   const parti = useRef(false)
   useEffect(() => {
@@ -130,6 +149,7 @@ export function ImporterRecetteSheet({ depart, lien: lienDepart, onClose, onGard
   const lire = async (brut?: string) => {
     const u = lienDans(brut ?? texte)
     const t = colle.trim()
+    if (!u && t.length < 20 && !brut && pages.length) return void lirePages([], pages)
     if (!u && t.length < 20) {
       warn()
       setEtape({ k: 'souci', s: 'lien' })
@@ -138,6 +158,7 @@ export function ImporterRecetteSheet({ depart, lien: lienDepart, onClose, onGard
     }
     tap()
     const n = ++demande.current
+    setPages([])
     setEtape({ k: 'lecture' })
     setMot(0)
     try {
@@ -158,6 +179,57 @@ export function ImporterRecetteSheet({ depart, lien: lienDepart, onClose, onGard
       }
     }
   }
+  /** Une photo (ou plusieurs : les pages d'une même recette) ou un PDF : lus dès qu'ils sont choisis. `gardees` : les
+   *  pages déjà là, qu'on complète. */
+  const lirePages = async (fichiers: File[], gardees: Page[]) => {
+    const n = ++demande.current
+    const fini = () => !vivant.current || n !== demande.current
+    setTexte('')
+    setColle('')
+    setAvecTexte(false)
+    setPages(gardees)
+    setEtape({ k: 'lecture' })
+    setMot(0)
+    try {
+      const neuves = await Promise.all(
+        fichiers.slice(0, PAGES_MAX - gardees.length).map(async (f): Promise<Page> => {
+          const d = await preparerDocument(f, 2200)
+          return { cle: ++cles, fichier: d.doc.fichier!, apercu: d.apercu, nom: d.nom }
+        }),
+      )
+      if (fini()) return
+      const toutes = [...gardees, ...neuves]
+      setPages(toutes)
+      if (toutes.reduce((x, p) => x + p.fichier.donnees.length, 0) > 9_300_000) throw new Error('gros')
+      const l = await api.lireRecetteDocument(toutes.map((p) => p.fichier))
+      const page = l.plat ? toutes[l.plat.page - 1] : undefined
+      const image = l.plat && page?.apercu ? await decouperPlat(`data:${page.fichier.type};base64,${page.fichier.donnees}`, l.plat.boite) : null
+      if (fini()) return
+      success()
+      intact.current = brouillonDe(l.recette, image, '')
+      setB(intact.current)
+      setEtape({ k: 'revue' })
+    } catch (e) {
+      if (fini()) return
+      warn()
+      const s = souciDe(e)
+      setEtape({ k: 'souci', s: s === 'pas-assez' ? 'photo' : s })
+      setSecousse((x) => x + 1)
+    }
+  }
+  const donner = (champ: RefObject<HTMLInputElement>, enPlus: boolean) => {
+    tap()
+    ajout.current = enPlus
+    source.current = champ
+    ouvrirChoixPhoto(champ.current)
+  }
+  const choisis = (e: ChangeEvent<HTMLInputElement>) => {
+    const fichiers = [...(e.target.files ?? [])]
+    e.target.value = ''
+    if (fichiers.length) void lirePages(fichiers, ajout.current ? pages : [])
+  }
+  // reprendre la même façon de donner une page (l'appareil photo, la photothèque)
+  const autrePage = () => donner(source.current, true)
   useEffect(() => {
     if (etape.k !== 'lecture') return
     const ts = [2400, 6000, 11000].map((ms, i) => window.setTimeout(() => setMot(i + 1), ms))
@@ -225,13 +297,21 @@ export function ImporterRecetteSheet({ depart, lien: lienDepart, onClose, onGard
     }
   }
 
+  // un souci une fois la recette lue (l'enregistrement, une page de plus) se dit au-dessus d'elle, sans la perdre
+  const enRevue = !!b && (etape.k === 'revue' || etape.k === 'souci')
+  const sources = [
+    // sur un ordinateur, « Photographier » n'ouvrirait que les fichiers : les photos suffisent
+    ...(window.matchMedia('(pointer: coarse)').matches ? [{ champ: appareil, Icone: Camera, label: 'Photographier' }] : []),
+    { champ: photos, Icone: Images, label: 'Mes photos' },
+    { champ: pdf, Icone: FileText, label: 'PDF' },
+  ]
   const bouton =
     etape.k === 'lecture' ? (
       <Btn disabled>
         <span className="h-4 w-4 rounded-full border-2 border-current border-t-transparent motion-safe:animate-spin" aria-hidden="true" />
         Lecture de la recette…
       </Btn>
-    ) : b && (etape.k === 'revue' || (etape.k === 'souci' && etape.s === 'reseau' && envoi === 'non' && b)) ? (
+    ) : enRevue ? (
       <Btn disabled={!pret || envoi !== 'non'} onClick={() => void garder()}>
         {envoi === 'envoi' ? 'Enregistrement…' : depart ? 'Enregistrer les changements' : 'Enregistrer la recette'}
       </Btn>
@@ -241,10 +321,11 @@ export function ImporterRecetteSheet({ depart, lien: lienDepart, onClose, onGard
       </Btn>
     )
 
-  const enRevue = !!b && etape.k !== 'lecture' && etape.k !== 'saisie' && !(etape.k === 'souci' && etape.s !== 'reseau')
-
   return (
     <Sheet title={depart ? 'Modifier la recette' : 'Ajouter une recette'} onClose={onClose} tall ferme={envoi === 'ferme'} footer={bouton} sansFilet cacherBasAuClavier={enRevue}>
+      <input ref={appareil} type="file" accept="image/*" capture="environment" hidden onChange={choisis} />
+      <input ref={photos} type="file" accept="image/*" multiple data-max={PAGES_MAX} hidden onChange={choisis} />
+      <input ref={pdf} type="file" accept="application/pdf" hidden onChange={choisis} />
       {!enRevue && (
         <div className="pb-2">
           <label htmlFor="recette-lien" className="sr-only">
@@ -290,13 +371,6 @@ export function ImporterRecetteSheet({ depart, lien: lienDepart, onClose, onGard
             )}
           </div>
 
-          {etape.k === 'saisie' && !avecTexte && (
-            <div className="anim-fondu mt-4 px-1">
-              <p className="text-sous text-brume">Je lis la recette, ses ingrédients et ses étapes, avec les minuteurs. Tu relis, et elle rejoint « Ajoutées par nous » pour toute la famille.</p>
-              <p className="mt-2 text-note font-semibold text-encre/80">Ça marche avec TikTok, Instagram, YouTube et les sites de recettes.</p>
-            </div>
-          )}
-
           {etape.k === 'souci' && (
             <div key={secousse} className="secoue mt-4 rounded-[18px] bg-peche-doux px-4 py-3" role="alert">
               <p className="text-sous font-semibold text-peche-fonce">{MOTS[etape.s]}</p>
@@ -308,7 +382,47 @@ export function ImporterRecetteSheet({ depart, lien: lienDepart, onClose, onGard
             </div>
           )}
 
-          {/* sans lien, ou une vidéo muette : le texte de la recette, collé ou tapé */}
+          {/* les pages déjà données, quand la lecture n'a pas abouti : on en ajoute une, ou on en retire */}
+          {etape.k === 'souci' && pages.length > 0 && (
+            <div className="anim-fondu mt-3 flex gap-2.5" role="group" aria-label="Les pages de la recette">
+              {pages.map((p, i) => (
+                <span key={p.cle} className="relative block h-[76px] w-[62px] shrink-0">
+                  {p.apercu ? (
+                    <img src={p.apercu} alt={`Page ${i + 1}`} className="h-full w-full rounded-[14px] object-cover shadow-carte" />
+                  ) : (
+                    <span className="flex h-full w-full flex-col items-center justify-center gap-1 rounded-[14px] bg-carte text-mini font-bold text-brume shadow-carte">
+                      <FileText size={22} strokeWidth={2.1} className="text-teinte-fonce" aria-hidden="true" /> PDF
+                    </span>
+                  )}
+                  <button type="button" onClick={() => (choc(), setPages((l) => l.filter((x) => x.cle !== p.cle)), pages.length === 1 && setEtape({ k: 'saisie' }))} aria-label={`Retirer la page ${i + 1}`} className="presse cible absolute -right-1.5 -top-1.5 grid h-6 w-6 place-items-center rounded-full bg-encre text-white ring-2 ring-fond">
+                    <X size={13} strokeWidth={3} />
+                  </button>
+                </span>
+              ))}
+              {pages.length < PAGES_MAX && (
+                <button type="button" onClick={autrePage} className="presse flex h-[76px] w-[62px] shrink-0 flex-col items-center justify-center gap-0.5 rounded-[14px] bg-teinte-doux text-mini font-bold text-teinte-fonce">
+                  <Plus size={20} strokeWidth={2.8} aria-hidden="true" /> Page
+                </button>
+              )}
+            </div>
+          )}
+
+          {/* sans lien : une photo (la page d'un livre, une fiche écrite à la main, une capture) ou un PDF */}
+          {etape.k !== 'lecture' && !avecTexte && !lien && !pages.length && (
+            <div className={`anim-fondu mt-2.5 grid gap-2 ${sources.length === 3 ? 'grid-cols-3' : 'grid-cols-2'}`}>
+              {sources.map(({ champ: c, Icone, label }) => (
+                <button key={label} type="button" onClick={() => donner(c, false)} className="presse flex min-h-[78px] flex-col items-center justify-center gap-1.5 rounded-2xl bg-carte px-1 text-note font-bold text-encre shadow-carte">
+                  <Icone size={22} strokeWidth={2.1} className="shrink-0 text-teinte-fonce" aria-hidden="true" /> {label}
+                </button>
+              ))}
+            </div>
+          )}
+
+          {etape.k === 'saisie' && !avecTexte && (
+            <p className="anim-fondu mt-4 px-1 text-sous text-brume">La page d’un livre, la fiche de Mamie, une vidéo : je lis les ingrédients et les étapes, avec les minuteurs. Tu relis, et toute la famille l’a.</p>
+          )}
+
+          {/* sans lien ni photo, ou une vidéo muette : le texte de la recette, collé ou tapé */}
           {etape.k !== 'lecture' &&
             (avecTexte ? (
               <div className="anim-entre mt-4">
@@ -327,15 +441,22 @@ export function ImporterRecetteSheet({ depart, lien: lienDepart, onClose, onGard
                 />
               </div>
             ) : (
-              <button type="button" onClick={() => (tap(), setAvecTexte(true), window.setTimeout(() => zoneColle.current?.focus(), 60))} className="presse mt-5 flex min-h-11 items-center gap-2 px-1 text-note font-bold text-teinte-fonce">
-                <ClipboardPaste size={16} strokeWidth={2.4} aria-hidden="true" /> Pas de lien ? Colle le texte de la recette
+              <button type="button" onClick={() => (tap(), setAvecTexte(true), window.setTimeout(() => zoneColle.current?.focus(), 60))} className="presse mt-2 flex min-h-11 items-center gap-2 px-1 text-note font-bold text-teinte-fonce">
+                <ClipboardPaste size={16} strokeWidth={2.4} aria-hidden="true" /> Coller le texte de la recette
               </button>
             ))}
 
           {etape.k === 'lecture' && (
             <div className="anim-fondu mt-4" role="status" aria-live="polite">
               <div className="overflow-hidden rounded-groupe bg-carte shadow-carte">
-                <span className="lien-scintille block aspect-video w-full" aria-hidden="true" />
+                {pages[0]?.apercu ? (
+                  <span className="relative block aspect-video w-full overflow-hidden" aria-hidden="true">
+                    <img src={pages[0].apercu} alt="" className="block h-full w-full object-cover" />
+                    <span className="lien-scintille absolute inset-0 opacity-45" />
+                  </span>
+                ) : (
+                  <span className="lien-scintille block aspect-video w-full" aria-hidden="true" />
+                )}
                 <span className="flex flex-col gap-2 p-3.5" aria-hidden="true">
                   <span className="lien-scintille h-4 w-3/5 rounded-full" />
                   <span className="lien-scintille h-3 w-2/5 rounded-full" />
@@ -360,7 +481,13 @@ export function ImporterRecetteSheet({ depart, lien: lienDepart, onClose, onGard
             </p>
           )}
           {/* la photo de la vidéo, le nom (à corriger d'un toucher), d'où elle vient */}
-          <div className="overflow-hidden rounded-[22px] bg-carte shadow-carte">
+          <div className="relative overflow-hidden rounded-[22px] bg-carte shadow-carte">
+            {/* la photo du plat, découpée toute seule dans la page : si elle est mal tombée, on la retire */}
+            {b.image && pages.length > 0 && (
+              <button type="button" onClick={() => (choc(), maj((x) => ({ ...x, image: null })))} aria-label="Retirer la photo" className="presse absolute right-2.5 top-2.5 z-10 grid h-9 w-9 place-items-center rounded-full bg-black/45 text-white">
+                <X size={17} strokeWidth={2.6} />
+              </button>
+            )}
             {b.image ? (
               <img src={b.image} alt="" onError={() => maj((x) => ({ ...x, image: null }))} className="block aspect-video w-full object-cover" />
             ) : (
@@ -375,6 +502,13 @@ export function ImporterRecetteSheet({ depart, lien: lienDepart, onClose, onGard
               )}
             </div>
           </div>
+
+          {/* une recette sur deux pages : tant qu'on n'a rien corrigé, une photo de plus et tout est relu ensemble */}
+          {b === intact.current && pages.length > 0 && pages.length < PAGES_MAX && pages.every((p) => p.apercu) && (
+            <button type="button" onClick={autrePage} className="presse mt-1 flex min-h-11 items-center gap-1.5 px-1 text-note font-bold text-teinte-fonce">
+              <Plus size={16} strokeWidth={2.8} aria-hidden="true" /> Il manque une page{'\u202F'}? Ajoute-la
+            </button>
+          )}
 
           <div className="mt-3 grid gap-2">
             <Pas
@@ -404,7 +538,7 @@ export function ImporterRecetteSheet({ depart, lien: lienDepart, onClose, onGard
           <h3 className="mb-2 mt-6 px-1 text-sous font-bold">
             Ingrédients <span className="font-semibold text-brume">· {b.ingredients.filter((i) => i.nom.trim()).length}</span>
           </h3>
-          <div className="grid gap-1.5">
+          <div className="grid grid-cols-1 gap-1.5">
             {b.ingredients.map((i) => (
               <div key={i.cle} className="flex min-h-[50px] items-center gap-2 rounded-[16px] bg-carte pl-3.5 pr-1 shadow-carte">
                 <input value={i.nom} onChange={(e) => maj((x) => ({ ...x, ingredients: x.ingredients.map((y) => (y.cle === i.cle ? { ...y, nom: e.target.value } : y)) }))} maxLength={60} aria-label="Ingrédient" placeholder="Ingrédient" autoFocus={nouvelle === i.cle} className="min-w-0 flex-1 bg-transparent py-2 text-corps outline-hidden placeholder:text-brume" />
@@ -432,7 +566,7 @@ export function ImporterRecetteSheet({ depart, lien: lienDepart, onClose, onGard
           <h3 className="mb-2 mt-5 px-1 text-sous font-bold">
             Étapes <span className="font-semibold text-brume">· {b.etapes.filter((e) => e.texte.trim()).length}</span>
           </h3>
-          <ol className="grid gap-1.5">
+          <ol className="grid grid-cols-1 gap-1.5">
             {b.etapes.map((e, n) => (
               <li key={e.cle} className="rounded-[16px] bg-carte py-2.5 pl-3 pr-1 shadow-carte">
                 <div className="flex items-start gap-2.5">

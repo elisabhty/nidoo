@@ -1002,6 +1002,31 @@ export function createLocalBackend(): Backend {
         lien: url,
       }
     },
+    // en démo : une photo ou un PDF donne toujours le même gâteau (le vrai travail est fait par lire-document)
+    async lireRecetteDocument() {
+      await new Promise((ok) => setTimeout(ok, 2200))
+      return {
+        recette: {
+          nom: 'Gâteau au yaourt de Mamie', emoji: '🍰', cat: 'dessert', plat: true, parts: 8, minutes: 50, difficulte: 'facile', site: '',
+          ingredients: [
+            { nom: 'Yaourt nature', qty: 1, unit: 'pot', placard: false },
+            { nom: 'Farine', qty: 3, unit: 'pot', placard: true },
+            { nom: 'Sucre', qty: 2, unit: 'pot', placard: true },
+            { nom: 'Œufs', qty: 3, unit: 'pce', placard: false },
+            { nom: 'Huile de tournesol', qty: 10, unit: 'cl', placard: true },
+            { nom: 'Levure chimique', qty: 2, unit: 'cac', placard: true },
+          ],
+          etapes: [
+            'Préchauffe le four à 180 °C.',
+            'Mélange le yaourt, le sucre et les œufs dans un saladier.',
+            'Ajoute la farine et la levure, puis l’huile, en remuant bien.',
+            'Verse la pâte dans un moule beurré et fais cuire 35 min au four.',
+            'Laisse reposer 10 min avant de démouler.',
+          ],
+        },
+        plat: { page: 1, boite: [40, 60, 440, 940] },
+      }
+    },
     async recettesAjoutees(fid) {
       return [...(fam(fid).recettes ?? [])]
     },

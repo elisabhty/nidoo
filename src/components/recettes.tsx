@@ -2703,7 +2703,7 @@ export function RecettesPage({ onClose, onChoisir, occasion: occasionDepart, ret
         <Plus size={24} strokeWidth={2.8} />
       </span>
       <span className="text-sous font-bold leading-snug text-teinte-fonce">Ajouter une recette</span>
-      <span className="text-note leading-snug text-teinte-fonce/70">TikTok, Instagram, un site…</span>
+      <span className="text-note leading-snug text-teinte-fonce/70">Un lien, une photo, un PDF…</span>
     </button>
   )
   // le menu d'une occasion, rangé comme un repas : entrées et apéros, plats, desserts
@@ -2759,7 +2759,7 @@ export function RecettesPage({ onClose, onChoisir, occasion: occasionDepart, ret
       back={retour}
       onClose={onClose}
       trailing={page === 'recettes' ? (
-        <button type="button" onClick={() => (tap(), setLienColle(null), setAjout(true))} aria-label="Importer une recette depuis un lien TikTok, Instagram ou d’un site" className="presse flex h-10 min-w-10 items-center justify-center gap-1.5 rounded-full bg-teinte-doux px-3 text-note font-bold text-teinte-fonce">
+        <button type="button" onClick={() => (tap(), setLienColle(null), setAjout(true))} aria-label="Importer une recette : un lien, une photo ou un PDF" className="presse flex h-10 min-w-10 items-center justify-center gap-1.5 rounded-full bg-teinte-doux px-3 text-note font-bold text-teinte-fonce">
           {/* sur un tout petit écran, l'icône seule : le titre de la page passe au centre de la barre quand on défile */}
           <Sparkles size={16} strokeWidth={2.5} aria-hidden="true" /><span className="max-[359px]:hidden">Importer</span>
         </button>
