@@ -1,6 +1,7 @@
 import { Check, ChevronLeft, ChevronRight, CircleAlert, Info, Search, Trash2, X } from 'lucide-react'
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
+import { cadreHorsDefilement } from '../lib/cadreFeuille'
 import { COLORS } from '../lib/data'
 import { cran, fete, select, success, tap, vientDeConfirmer, warn } from '../lib/haptic'
 import { passerContenu } from '../lib/mouvement'
@@ -367,20 +368,6 @@ export function Page({ title, back = 'Retour', onClose, trailing, children, scro
  *  première restait claire au-dessus du voile (Elisa, 4 déc. : « regarde la barre en haut »). */
 const CadreDesFeuilles = createContext<(() => HTMLElement | null) | null>(null)
 
-/** Où poser une feuille qui serait sinon dans une zone qui défile (la liste d'un écran) : posée dedans, elle défile
- *  avec elle et s'ouvre en partie hors de l'écran dès qu'on est descendu (« Commencer ma wishlist », 11 déc.), et la
- *  liste reste libre de défiler dessous. On la pose alors sur le premier cadre au-dessus de la zone qui ne défile pas
- *  (l'écran). Ailleurs (une page ouverte par-dessus l'écran, une fenêtre), elle reste où elle est. */
-function cadreHorsDefilement(ancre: HTMLElement | null): HTMLElement | null {
-  const defile = (el: HTMLElement) => /(auto|scroll)/.test(getComputedStyle(el).overflowY) || el.classList.contains('nidoo-scroll-verrouille')
-  let bloc = ancre?.parentElement ?? null
-  while (bloc && bloc !== document.body && getComputedStyle(bloc).position === 'static') bloc = bloc.parentElement
-  if (!bloc || bloc === document.body || !defile(bloc)) return null
-  let cadre = bloc.parentElement
-  while (cadre && cadre !== document.body && (getComputedStyle(cadre).position === 'static' || defile(cadre))) cadre = cadre.parentElement
-  return cadre && cadre !== document.body ? cadre : null
-}
-
 type ProprietesFeuille = Omit<Parameters<typeof FeuilleIci>[0], 'hors'>
 
 /** Feuille modale iOS : poignée, glisser vers le bas pour fermer. */
@@ -391,7 +378,7 @@ export function Sheet(props: ProprietesFeuille) {
   const ancre = useRef<HTMLSpanElement>(null)
   const [hors, setHors] = useState<HTMLElement | null | undefined>(dansUneFeuille ? null : undefined)
   useLayoutEffect(() => {
-    if (hors === undefined) setHors(cadreHorsDefilement(ancre.current))
+    if (hors === undefined) setHors(cadreHorsDefilement<HTMLElement>(ancre.current, getComputedStyle, document.body))
   }, [hors])
   if (hors === undefined) return <span ref={ancre} hidden />
   return <FeuilleIci {...props} hors={hors} />
