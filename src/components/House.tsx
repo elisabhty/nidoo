@@ -951,14 +951,12 @@ function Jardin({
             <img src="./art/geste-coeur.webp" alt="" className="block object-contain" style={{ width: Math.round(19 * Math.max(0.8, s)), height: Math.round(19 * Math.max(0.8, s)) }} />
             <span className="absolute bottom-[-4px] left-1/2 -z-10 h-[8px] w-[8px] -translate-x-1/2 rotate-45 bg-white shadow-[2px_2px_0_0_#6840CC]" />
           </span>
-        ) : md && p.me && at.where === 'jardin' && s > 0.8 ? (
-          // la mienne se lit en un mot (maquette d'Elisa, 15 déc.) ; celle des autres reste un visage, pour la place
-          <span className={`relative mb-[3px] flex items-center gap-[3px] whitespace-nowrap rounded-full bg-white py-[2px] pl-[2px] pr-[8px] text-[11px] font-bold text-encre shadow-[0_3px_8px_rgba(29,26,43,0.2)] ${at.x < 24 ? 'self-start' : at.x > 76 ? 'self-end' : ''}`} style={{ animation: 'flotte 3.6s ease-in-out infinite' }}>
-            <Smiley mood={md.key} size={19} /> {md.label}
-          </span>
         ) : md ? (
+          // le visage seul, pour moi comme pour les autres (Elisa, 15 déc. : « ou ne pas mettre d'écriture ») : écrite à
+          // côté, une humeur longue (« Un brin nostalgique ») cachait la maison. La mienne, un peu plus grande ; la
+          // toucher l'écrit en toutes lettres.
           <span className="relative mb-[3px] flex rounded-full bg-white p-[2px] shadow-[0_3px_8px_rgba(29,26,43,0.2)]" style={{ animation: `flotte ${3.6 + i * 0.5}s ease-in-out infinite` }}>
-            <Smiley mood={md.key} size={Math.round(20 * Math.max(0.8, s))} />
+            <Smiley mood={md.key} size={Math.round((p.me && at.where === 'jardin' ? 26 : 20) * Math.max(0.8, s))} />
             <span className="absolute bottom-[-3px] left-1/2 -z-10 h-[7px] w-[7px] -translate-x-1/2 rotate-45 bg-white" />
           </span>
         ) : p.me && seul ? (
