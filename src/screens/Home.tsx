@@ -541,7 +541,7 @@ export default function Home({ go, ouvrirPublication, active = true }: { go: (t:
             </section>
           )}
 
-          {/* « Ce soir, on mange quoi ? » : une recette de saison, et toutes les recettes d'un toucher (2 déc.) */}
+          {/* « Ce soir, on mange quoi ? » : le plat prévu dans « Repas », ou une idée à mettre au menu (15 déc.) */}
           {!simple && <div className={cascade(5).className} style={cascade(5).style}><CeSoir go={go} /></div>}
 
           {simple ? (

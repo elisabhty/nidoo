@@ -6,7 +6,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { cle } from './courses'
 import { isoJour, lundi, plusJours } from './cours'
 import { preparationDe, tempsDe } from './etapes'
-import { LES_RECETTES, ligneDe, portionsFamille, trouverRecette, type Ingredient, type Ligne, type Recette, type Unite } from './recettes'
+import { estDeSaison, ideesDuSoir, LES_RECETTES, ligneDe, portionsFamille, trouverRecette, type Ingredient, type Ligne, type Recette, type Unite } from './recettes'
 import { convient } from './regimes'
 import { convientALaMaison, type PrefsCuisine } from './cuisine'
 import { minutesDe, poidsPiece, reperesSurs } from './reperesRecettes'
@@ -123,7 +123,7 @@ export function useMenus(api: Backend, fid: string, debut: Date) {
     setMenus(null)
     void charger()
     const stop = api.ecouterMenus(fid, () => void charger())
-    const maj = () => void charger()
+    const maj = (e: Event) => { if ((e as CustomEvent).detail !== courant) void charger() }
     window.addEventListener(EVT_MENUS, maj)
     return () => {
       stop()
@@ -134,6 +134,8 @@ export function useMenus(api: Backend, fid: string, debut: Date) {
     async (avant: Menu[] | null, op: () => Promise<void>) => {
       try {
         await op()
+        // les autres écrans qui montrent les repas (la Maison, « Repas », le rappel des Courses) se mettent à jour
+        window.dispatchEvent(new CustomEvent(EVT_MENUS, { detail: courant }))
       } catch {
         setMenus(avant)
         setErreur(true)
@@ -404,6 +406,43 @@ export function autrePlat(jours: string[], menus: Menu[], m: Menu, profils: Prof
   })
   const p = props.find((x) => x.jour === m.jour && x.repas === m.repas)
   return p?.recette ? trouverRecette(p.recette) ?? null : null
+}
+
+// ───────── « Ce soir, on mange quoi ? » (la Maison) ─────────
+
+export type ProchainRepas = { jour: string; repas: Repas; /** « ce midi », « ce soir », « demain midi », « demain soir » */ quand: string }
+/** Le jour dont on parle : aujourd'hui, ou demain dès 21 h (le dîner est derrière nous). */
+export const jourDuProchainRepas = (d: Date) => (d.getHours() >= 21 ? plusJours(d, 1) : d)
+/**
+ * Le prochain repas (Elisa, 15 déc. : « nom dynamique, genre cette aprem / ce soir on mange quoi ») : ce midi jusqu'à
+ * 14 h, ce soir jusqu'à 21 h, puis demain. Si on ne planifie pas les midis ce jour-là et que le dîner, lui, est déjà
+ * prévu, c'est le dîner qu'on montre.
+ */
+export function prochainRepas(d: Date, menus: Menu[], c: Creneaux): ProchainRepas {
+  const demain = d.getHours() >= 21
+  const quel = jourDuProchainRepas(d)
+  const jour = isoJour(quel)
+  const prevu = (r: Repas) => platsDu(menus, jour, r).length > 0
+  const midi = (demain || d.getHours() < 14) && (prevu('midi') || creneauOuvert(c, (quel.getDay() + 6) % 7, 'midi') || !prevu('soir'))
+  return { jour, repas: midi ? 'midi' : 'soir', quand: `${demain ? 'demain' : 'ce'} ${midi ? 'midi' : 'soir'}` }
+}
+/**
+ * Les idées pour ce repas : celles du jour (les mêmes pour toute la famille), sans ce que la maison ne mange pas
+ * (allergies, régimes, aliments évités, appareils qu'on n'a pas) ni ce qui est déjà au menu de la semaine. Le midi ne
+ * propose pas la même chose que le soir. Aucune du jour ne convient : on cherche dans tous les plats de saison ; jamais
+ * un plat qui ne va pas avec les préférences.
+ */
+export function ideesPourLaMaison(jour: string, repas: Repas, prefs: PrefsCuisine, dejaAuMenu: (string | null)[] = []): Recette[] {
+  const d = dateDe(jour)
+  d.setHours(19)
+  const va = (r: Recette) => !dejaAuMenu.includes(r.id) && convientALaMaison(r, prefs) && (!(prefs.enfants + prefs.petits) || douxPourEnfants(r)) && (!prefs.petits || pourToutPetits(r))
+  const duJour = ideesDuSoir(d).filter(va)
+  const auStyle = duJour.filter((r) => convientAuxProfils(r, prefs.styles as Profil[]))
+  const l = auStyle.length ? auStyle : duJour.length ? duJour : LES_RECETTES.filter((r) => PLATS.includes(r.cat) && r.mois.includes(d.getMonth() + 1) && va(r))
+  const saison = l.filter((r) => estDeSaison(r, d))
+  const annee = l.filter((r) => !estDeSaison(r, d))
+  const ou = repas === 'midi' ? Math.floor(saison.length / 2) : 0
+  return [...saison.slice(ou), ...saison.slice(0, ou), ...annee]
 }
 
 // ───────── La session de batch cooking ─────────

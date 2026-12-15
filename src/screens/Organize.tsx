@@ -1771,6 +1771,7 @@ function Liste({ kind, actif, repas = false, onVoirCourses, onVoirRepas, raccour
       {repas && (
         <div className="px-5">
           <MenusSemaine
+            demande={raccourci?.seg === 'repas' ? raccourci : undefined}
             ouvrirRecette={(r) => setRecette(r)}
             onCourses={(articles) => {
               success()
@@ -2569,6 +2570,8 @@ export default function Organize() {
   const [listesVisitees, setListesVisitees] = useState<ListKind[]>([])
   const choisirSegment = (suivant: Seg) => {
     setSeg(suivant)
+    // le jour demandé depuis la Maison ne vaut qu'une fois : en revenant à « Repas », on est à aujourd'hui
+    setRaccourciCourses((r) => (r?.seg === 'repas' ? undefined : r))
     // les Repas vivent dans le volet des Courses (ses recettes, sa liste où partent les ingrédients)
     const liste: ListKind | null = suivant === 'repas' ? 'course' : suivant === 'course' || suivant === 'tache' ? suivant : null
     if (liste) setListesVisitees((v) => v.includes(liste) ? v : [...v, liste])
@@ -2595,7 +2598,7 @@ export default function Organize() {
   useDemandeOrganiser((d) => {
     choisirSegment(d.seg)
     setRaccourciTaches(d.seg === 'tache' ? d : undefined)
-    setRaccourciCourses(d.seg === 'course' && (d.recette || d.ajouter || d.partage) ? d : undefined)
+    setRaccourciCourses((d.seg === 'course' && (d.recette || d.ajouter || d.partage)) || (d.seg === 'repas' && d.jour) ? d : undefined)
     if (d.seg === 'agenda') setVue('liste')
     const e = d.evt ? state.events.find((x) => x.id === d.evt) : undefined
     if (e) {

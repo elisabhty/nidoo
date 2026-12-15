@@ -1,0 +1,41 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { loadTs } from './loadTs.mjs'
+
+// La carte « Ce soir, on mange quoi ? » de la Maison, reliée à l'onglet « Repas » (Elisa, 15 déc.)
+const { prochainRepas, ideesPourLaMaison, CRENEAUX_DEFAUT } = await loadTs('src/lib/menus.ts', { sansReact: true })
+const { PREFS_DEFAUT, allergenesDe } = await loadTs('src/lib/cuisine.ts', { sansReact: true })
+const a = (h, m = 0) => new Date(2026, 11, 15, h, m) // un mardi
+const plat = (jour, repas, recette = 'Q01') => ({ id: jour + repas, family_id: 'f', jour, repas, recette, titre: null, ordre: 0, portions: null, batch: false, added_by: null })
+const quand = (d, menus = []) => prochainRepas(d, menus, CRENEAUX_DEFAUT).quand
+
+test('le prochain repas suit l’heure : ce midi, ce soir, demain', () => {
+  assert.equal(quand(a(11, 19)), 'ce midi')
+  assert.equal(quand(a(13, 59)), 'ce midi')
+  assert.equal(quand(a(14)), 'ce soir')
+  assert.equal(quand(a(20, 59)), 'ce soir')
+  assert.equal(quand(a(21)), 'demain midi')
+  assert.equal(prochainRepas(a(21), [], CRENEAUX_DEFAUT).jour, '2026-12-16')
+})
+
+test('en semaine, le dîner déjà prévu passe devant un midi qu’on ne planifie pas', () => {
+  assert.equal(quand(a(11), [plat('2026-12-15', 'soir')]), 'ce soir')
+  assert.equal(quand(a(11), [plat('2026-12-15', 'soir'), plat('2026-12-15', 'midi')]), 'ce midi')
+  assert.equal(quand(a(22), [plat('2026-12-16', 'soir')]), 'demain soir')
+  // le samedi, les midis se planifient : le dîner prévu n'efface pas la question du midi
+  assert.equal(quand(new Date(2026, 11, 19, 11), [plat('2026-12-19', 'soir')]), 'ce midi')
+})
+
+test('les idées vont à la maison : ni allergie, ni plat déjà au menu, et pas la même midi et soir', () => {
+  const soir = ideesPourLaMaison('2026-12-15', 'soir', PREFS_DEFAUT)
+  const midi = ideesPourLaMaison('2026-12-15', 'midi', PREFS_DEFAUT)
+  assert.notEqual(soir[0].id, midi[0].id)
+  assert.equal(soir.length, midi.length)
+  assert.ok(!ideesPourLaMaison('2026-12-15', 'soir', PREFS_DEFAUT, [soir[0].id]).some((r) => r.id === soir[0].id))
+  const prefs = { ...PREFS_DEFAUT, fait: true, allergies: ['lait', 'gluten', 'oeufs'], regimes: ['vegetarien'] }
+  for (const repas of ['midi', 'soir']) {
+    const l = ideesPourLaMaison('2026-12-15', repas, prefs)
+    assert.ok(l.length > 0)
+    for (const r of l) assert.ok(!allergenesDe(r).some((x) => prefs.allergies.includes(x)), r.nom)
+  }
+})

@@ -42,7 +42,7 @@ const jourEnClair = (jour: string) => {
 const auJour = (jour: string, aujourdHui: string) => (jour === aujourdHui ? 'aujourd’hui' : jour === isoJour(plusJours(dateDe(aujourdHui), 1)) ? 'demain' : jourEnClair(jour))
 
 /** La vignette d'un plat : sa photo, sinon son emoji sur la couleur de son genre. */
-function Vignette({ r, taille = 46, titre, batch = false, pret = false, aSavoir = false }: { r: Recette | null; taille?: number; titre?: string | null; batch?: boolean; /** un plat du batch déjà cuisiné : la cocotte devient une coche verte */ pret?: boolean; /** un « à savoir » sur ce plat (il faut un four…) : un petit point d'exclamation sur le coin */ aSavoir?: boolean }) {
+export function Vignette({ r, taille = 46, titre, batch = false, pret = false, aSavoir = false }: { r: Recette | null; taille?: number; titre?: string | null; batch?: boolean; /** un plat du batch déjà cuisiné : la cocotte devient une coche verte */ pret?: boolean; /** un « à savoir » sur ce plat (il faut un four…) : un petit point d'exclamation sur le coin */ aSavoir?: boolean }) {
   const photo = r ? photoDe(r) : null
   return (
     <span className="relative block shrink-0" style={{ width: taille, height: taille }} aria-hidden="true">
@@ -167,7 +167,7 @@ function useGlisser(deposer: (m: Menu, cible: string) => void) {
 
 // ───────── La semaine ─────────
 
-export function MenusSemaine({ ouvrirRecette, onCourses }: { ouvrirRecette: (r: Recette) => void; onCourses?: (articles: { nom: string; qte: string }[]) => void }) {
+export function MenusSemaine({ ouvrirRecette, onCourses, demande }: { /** la Maison demande un jour précis (« Mes repas ») */ demande?: { jour?: string }; ouvrirRecette: (r: Recette) => void; onCourses?: (articles: { nom: string; qte: string }[]) => void }) {
   const { state, api } = useHome()
   const fid = state.family.id
   const moi = state.me.id
@@ -201,6 +201,12 @@ export function MenusSemaine({ ouvrirRecette, onCourses }: { ouvrirRecette: (r: 
   // Un jour à la fois (Elisa, 14 déc. : « la bande des 7 jours », « le bouton Changer », « les chiffres du jour », et
   // des finitions claires aux coins bien ronds) : aujourd'hui en arrivant ; en changeant de semaine, le même jour.
   const [iJour, setIJour] = useState(() => (new Date().getDay() + 6) % 7)
+  useEffect(() => {
+    if (!demande?.jour) return
+    const d = dateDe(demande.jour)
+    setDebut(lundiDe(d))
+    setIJour((d.getDay() + 6) % 7)
+  }, [demande])
   // « Changer » : une autre idée de Nidoo à la place du plat, et de quoi revenir en arrière
   const [change, setChange] = useState<{ ancien: Menu; nouveau: string; de: string; vers: string } | null>(null)
   useEffect(() => {

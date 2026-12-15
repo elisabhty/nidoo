@@ -1,8 +1,20 @@
 import { resolve } from 'node:path'
 import { build } from 'esbuild'
 
+// Un module qui mêle des calculs et des « hooks » (src/lib/menus.ts, cuisine.ts) : ici, seuls ses calculs sont testés ;
+// un React vide suffit pour le charger (sans lui, « react » ne se trouve pas depuis une adresse data:).
+const reactVide = {
+  name: 'react-vide',
+  setup(b) {
+    b.onResolve({ filter: /^react$/ }, () => ({ path: 'react', namespace: 'vide' }))
+    b.onLoad({ filter: /.*/, namespace: 'vide' }, () => ({
+      contents: "const non = () => { throw new Error('React est vide dans ce test') }\n" + ['useCallback', 'useEffect', 'useRef', 'useState', 'useSyncExternalStore'].map((h) => `export const ${h} = non`).join('\n'),
+    }))
+  },
+}
+
 /** Compile un module TypeScript pur (et les modules du projet qu'il importe) avec esbuild, déjà fourni par Vite. */
-export async function loadTs(path) {
+export async function loadTs(path, { sansReact = false } = {}) {
   const r = await build({
     entryPoints: [resolve(process.cwd(), path)],
     bundle: true,
@@ -11,6 +23,7 @@ export async function loadTs(path) {
     target: 'es2022',
     platform: 'neutral',
     packages: 'external',
+    plugins: sansReact ? [reactVide] : [],
     external: ['*.css'], // une feuille de style chargée à la demande (src/lib/maplibre.css) n'a rien à faire dans un test
     logLevel: 'silent',
   })

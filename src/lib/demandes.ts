@@ -6,7 +6,7 @@ import type { ModeUrgences } from './urgences'
 // affiché quand la demande arrive : elle attend qu'il la prenne.
 
 export type DemandeOrganiser = {
-  seg: 'agenda' | 'tache' | 'course'; evt?: string; tache?: string; recette?: string
+  seg: 'agenda' | 'tache' | 'course' | 'repas'; evt?: string; tache?: string; recette?: string
   /** ouvrir directement le champ pour écrire (« Ajouter une tâche » de l'accueil, quand il n'y en a encore aucune) */
   saisir?: boolean
   /** Un lien partagé par le système, gardé jusqu'à la fermeture de sa feuille. */
@@ -14,6 +14,8 @@ export type DemandeOrganiser = {
   /** les ingrédients d'une recette choisie ailleurs (la carte « Ce soir, on mange quoi ? » de la Maison) : la liste
    *  de courses les ajoute elle-même, avec ses règles (un article déjà là prend sa quantité en plus) */
   ajouter?: { recette: string; articles: { nom: string; qte: string }[] }
+  /** l'onglet « Repas » ouvert sur ce jour (AAAA-MM-JJ) */
+  jour?: string
 }
 
 let enAttente: DemandeOrganiser | null = null
