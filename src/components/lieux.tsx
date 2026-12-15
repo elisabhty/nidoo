@@ -8,7 +8,7 @@ import { JeuxPage } from './jeux'
 import { PotagerPage } from './potager'
 
 // Les lieux de la maison qui s'ouvrent en pages : le compagnon, le potager, le centre commercial, les jeux,
-// le calendrier de l'Avent. Une page peut en ouvrir une autre (le compagnon envoie à l'animalerie) : elles s'empilent.
+// le calendrier de l'Avent. Une page peut en ouvrir une autre (le potager envoie à la supérette) : elles s'empilent.
 
 export type Lieu = { k: 'compagnon'; choisir?: boolean } | { k: 'potager' } | { k: 'centre'; shop?: Shop; achat?: AchatCible } | { k: 'jeux'; game?: string } | { k: 'avent' }
 
@@ -21,7 +21,7 @@ export function useLieux(onAvent?: (a: AventAction) => void) {
     const close = () => setStack((s) => s.slice(0, i))
     const shop = (sh: Shop, achat?: AchatCible) => setStack((s) => [...s.slice(0, i + 1), { k: 'centre', shop: sh, achat }])
     const key = `${l.k}${i}`
-    if (l.k === 'compagnon') return <CompagnonPage key={key} onClose={close} onShop={shop} choisir={l.choisir} />
+    if (l.k === 'compagnon') return <CompagnonPage key={key} onClose={close} choisir={l.choisir} />
     if (l.k === 'potager') return <PotagerPage key={key} onClose={close} onShop={shop} />
     if (l.k === 'jeux') return <JeuxPage key={key} onClose={close} start={l.game} />
     if (l.k === 'avent') return <AventPage key={key} onClose={close} onAction={onAvent} />

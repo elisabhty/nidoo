@@ -652,6 +652,8 @@ export interface Backend {
   giveTreat(familyId: string): Promise<number>
   /** Jouer : 1 étoile (et de l'amour) la première fois de la journée, pour chacun. */
   playPet(familyId: string, toy: string): Promise<number>
+  /** le brosser : les étoiles gagnées (0 si c'est déjà fait aujourd'hui, ou si la base ne connaît pas encore le brossage) */
+  brushPet(familyId: string): Promise<number>
   plant(familyId: string, plot: number, plant: string): Promise<void>
   fertilize(familyId: string): Promise<void>
   /** Récolter une parcelle mûre : renvoie les étoiles gagnées. */

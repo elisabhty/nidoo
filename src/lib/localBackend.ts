@@ -5,7 +5,7 @@ import { etatNuit, gardesDe, nuitDerniere, type Nuits, type Reveil } from './nui
 import type { Menu } from './menus'
 import type { PrefsCuisine } from './cuisine'
 import { activerCompagnon, prixCompagnon } from './collectionCompagnons'
-import { SPECIES } from './data'
+import { BROSSAGE_RECOMPENSE, SPECIES } from './data'
 import { folderAsset } from './folderMedia'
 import { arrosageDuJour, compterRecoltes } from './potager'
 import { ANIMALS, CARE, DECOS, FOOD, GONE_AFTER, PET_COST, PLAN_LIMITS, plantOf, shopItem, THOUGHTS } from './data'
@@ -2204,6 +2204,16 @@ export function createLocalBackend(): Backend {
       if (f.starLog.some((x) => x.reason === 'jeu' && x.member_id === me && todayKey(new Date(x.created_at)) === todayKey())) return 0
       f.pet.love += 2
       award(f, me, 'jeu', 1)
+      save()
+      return 1
+    },
+    async brushPet(fid) {
+      const f = fam(fid)
+      if (!f.pet) throw new Error('PAS_DE_COMPAGNON')
+      const me = myId(f)
+      if (!BROSSAGE_RECOMPENSE || f.starLog.some((x) => x.reason === 'brossage' && x.member_id === me && todayKey(new Date(x.created_at)) === todayKey())) return 0
+      f.pet.love += 1
+      award(f, me, 'brossage', 1)
       save()
       return 1
     },

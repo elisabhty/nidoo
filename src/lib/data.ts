@@ -116,6 +116,7 @@ export const STAR_REASONS: Record<string, string> = {
   mission: 'a terminé une tâche',
   caresse: 'a caressé un animal',
   jeu: 'a joué avec le compagnon',
+  brossage: 'a brossé le compagnon',
   partie: 'a gagné une partie',
   tour: 'a tenu bon à la tour',
   porte: 'a porté sans rien casser',
@@ -243,7 +244,11 @@ export const PET_STAGES = [
 ]
 export const petStage = (love: number) => [...PET_STAGES].reverse().find((s) => love >= s.min) ?? PET_STAGES[0]
 export const nextStage = (love: number) => PET_STAGES.find((s) => s.min > love) ?? null
-export const LOVE = { feed: 2, pet: 1, treat: 3, play: 2 }
+export const LOVE = { feed: 2, pet: 1, treat: 3, play: 2, brush: 1 }
+/** Le brossage (maquette d'Elisa, 15 déc.) rapporte +1 ★ et +1 ♥ par personne et par jour : il faut d'abord la fonction
+ *  `brush_pet` dans Supabase (supabase/a_valider/brossage.sql). Tant qu'elle n'y est pas, on brosse pour le plaisir, et
+ *  c'est ce que dit l'écran. */
+export const BROSSAGE_RECOMPENSE = false
 
 // ───────── Le potager ─────────
 
@@ -290,20 +295,20 @@ export const SHOP: ShopItem[] = [
     cost: [4, 4, 5, 6, 8, 10][PLANTS.indexOf(p)], qty: 1, art: p.key, shop: 'superette' as Shop, group: 'Pour le potager',
     text: `Prêt en ${p.ripe} arrosages · récolte +${p.reward} ★`,
   })),
-  { key: 'lit:coussin', name: 'Coussin moelleux', cost: 15, art: 'lit-coussin', shop: 'animalerie', group: 'Son coin' },
-  { key: 'lit:panier', name: 'Panier douillet', cost: 20, art: 'lit-panier', shop: 'animalerie', group: 'Son coin' },
-  { key: 'lit:arbre', name: 'Arbre à grimper', cost: 35, art: 'lit-arbre', shop: 'animalerie', group: 'Son coin' },
-  { key: 'lit:niche', name: 'Niche', cost: 40, art: 'lit-niche', shop: 'animalerie', group: 'Son coin' },
-  { key: 'jeu:balle', name: 'Balle', cost: 10, art: 'jeu-balle', shop: 'animalerie', group: 'Jeux' },
-  { key: 'jeu:pelote', name: 'Pelote de laine', cost: 10, art: 'jeu-pelote', shop: 'animalerie', group: 'Jeux' },
-  { key: 'jeu:souris', name: 'Petite souris', cost: 10, art: 'jeu-souris', shop: 'animalerie', group: 'Jeux' },
-  { key: 'jeu:os', name: 'Os à mâcher', cost: 12, art: 'jeu-os', shop: 'animalerie', group: 'Jeux' },
-  { key: 'jeu:plumeau', name: 'Canne à plumes', cost: 12, art: 'jeu-plumeau', shop: 'animalerie', group: 'Jeux' },
-  { key: 'habit:noeud', name: 'Nœud papillon', cost: 12, art: 'habit-noeud', shop: 'animalerie', group: 'Vêtements' },
-  { key: 'habit:bandana', name: 'Bandana', cost: 12, art: 'habit-bandana', shop: 'animalerie', group: 'Vêtements' },
-  { key: 'habit:bonnet', name: 'Bonnet à oreilles', cost: 15, art: 'habit-bonnet', shop: 'animalerie', group: 'Vêtements' },
-  { key: 'habit:pull', name: 'Petit pull', cost: 20, art: 'habit-pull', shop: 'animalerie', group: 'Vêtements' },
-  { key: 'gamelle:or', name: 'Gamelle dorée', cost: 25, art: 'shop-gamelle', shop: 'animalerie', group: 'Sa gamelle' },
+  { key: 'lit:coussin', name: 'Coussin moelleux', cost: 15, art: 'lit-coussin', shop: 'animalerie', group: 'Son coin', text: 'Un nuage moelleux dans l’herbe' },
+  { key: 'lit:panier', name: 'Panier douillet', cost: 20, art: 'lit-panier', shop: 'animalerie', group: 'Son coin', text: 'Pour s’y pelotonner' },
+  { key: 'lit:arbre', name: 'Arbre à grimper', cost: 35, art: 'lit-arbre', shop: 'animalerie', group: 'Son coin', text: 'Pour grimper et jouer' },
+  { key: 'lit:niche', name: 'Niche', cost: 40, art: 'lit-niche', shop: 'animalerie', group: 'Son coin', text: 'Sa petite maison à lui' },
+  { key: 'jeu:balle', name: 'Balle', cost: 10, art: 'jeu-balle', shop: 'animalerie', group: 'Jeux', text: 'Elle rebondit partout' },
+  { key: 'jeu:pelote', name: 'Pelote de laine', cost: 10, art: 'jeu-pelote', shop: 'animalerie', group: 'Jeux', text: 'À dérouler sans fin' },
+  { key: 'jeu:souris', name: 'Petite souris', cost: 10, art: 'jeu-souris', shop: 'animalerie', group: 'Jeux', text: 'À attraper, si possible' },
+  { key: 'jeu:os', name: 'Os à mâcher', cost: 12, art: 'jeu-os', shop: 'animalerie', group: 'Jeux', text: 'À mâchouiller tranquillement' },
+  { key: 'jeu:plumeau', name: 'Canne à plumes', cost: 12, art: 'jeu-plumeau', shop: 'animalerie', group: 'Jeux', text: 'Pour sauter très haut' },
+  { key: 'habit:noeud', name: 'Nœud papillon', cost: 12, art: 'habit-noeud', shop: 'animalerie', group: 'Vêtements', text: 'Chic pour les repas de famille' },
+  { key: 'habit:bandana', name: 'Bandana', cost: 12, art: 'habit-bandana', shop: 'animalerie', group: 'Vêtements', text: 'Un air d’explorateur' },
+  { key: 'habit:bonnet', name: 'Bonnet à oreilles', cost: 15, art: 'habit-bonnet', shop: 'animalerie', group: 'Vêtements', text: 'Les oreilles bien au chaud' },
+  { key: 'habit:pull', name: 'Petit pull', cost: 20, art: 'habit-pull', shop: 'animalerie', group: 'Vêtements', text: 'Tout doux pour l’hiver' },
+  { key: 'gamelle:or', name: 'Gamelle dorée', cost: 25, art: 'shop-gamelle', shop: 'animalerie', group: 'Sa gamelle', text: 'Elle brille dans la prairie' },
   { key: 'mode:noeud', name: 'Barrette nœud', cost: 8, art: 'mode-noeud', shop: 'boutique', group: 'Accessoires' },
   { key: 'mode:bonnet', name: 'Bonnet à pompon', cost: 10, art: 'mode-bonnet', shop: 'boutique', group: 'Chapeaux' },
   { key: 'mode:casquette', name: 'Casquette', cost: 10, art: 'mode-casquette', shop: 'boutique', group: 'Chapeaux' },

@@ -2026,13 +2026,47 @@ button.choix-perso { outline: none; -webkit-tap-highlight-color: transparent; }
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 8px;
 }
-.compagnon-scene { height: clamp(188px, 33dvh, 246px); }
-.compagnon-soins, .potager-soins {
+/* La prairie du compagnon, en haut de sa page (maquette d'Elisa, 15 déc.) : elle monte sous l'heure et les boutons ; sa
+   fiche est posée sur le bas (--pose). Lui prend la place qui reste entre sa bulle et sa fiche : jamais coupé. */
+.compagnon-vie { --scene: clamp(268px, 37dvh, 322px); --pose: 40px; --lui: calc(var(--scene) - 52px - 46px - var(--pose) - 10px); }
+.scene-compagnon { height: calc(var(--sat) + var(--scene)); }
+.scene-bulle { top: calc(var(--sat) + 56px); }
+.scene-place { bottom: calc(var(--pose) + 9px); width: var(--lui); transition: width 0.7s var(--ressort); }
+.scene-place-bebe { width: calc(var(--lui) * 0.78); }
+.scene-place-jeune { width: calc(var(--lui) * 0.89); }
+.scene-fiche { margin-top: calc(var(--pose) * -1); }
+.scene-lit { left: 4.5%; bottom: calc(var(--pose) + 14px); width: calc(var(--lui) * 0.62); max-width: 30%; }
+.scene-gamelle { right: 6%; bottom: calc(var(--pose) + 10px); width: calc(var(--lui) * 0.34); max-width: 17%; }
+.scene-apercu { height: 148px; --sat: 0px; }
+/* ses deux boutons se lisent sur le ciel, même la nuit */
+.barre-immersive .verre { background: rgba(255, 255, 255, 0.88); }
+.scene-apercu-lui { left: 63%; bottom: 10px; width: 112px; }
+.scene-jouet { right: 3.5%; bottom: 8px; }
+/* quatre onglets sur la largeur d'un iPhone : chacun tient sur une ligne */
+.boutique-onglets .segment { padding-inline: 2px; font-size: 13px; white-space: nowrap; }
+@media (max-width: 359px) { .boutique-onglets .segment { font-size: 11.5px; letter-spacing: -0.2px; } }
+.scene-apercu .scene-lit { left: 8%; bottom: 14px; width: 92px; max-width: none; }
+.scene-apercu .scene-gamelle { right: 3.5%; bottom: 12px; width: 46px; max-width: none; }
+/* au-dessus de la scène, quand on tire la page vers le bas : encore du ciel */
+.compagnon-vie::before { content: ''; position: absolute; left: 0; right: 0; bottom: 100%; height: 400px; background: var(--ciel, #D3E8FF); }
+.prairie-nuage > i { position: absolute; bottom: 0; display: block; border-radius: 50%; background: rgba(255, 255, 255, 0.78); }
+.prairie-nuage > i:first-child { left: 0; width: 72%; height: 78%; }
+.prairie-nuage > i:last-child { right: 0; bottom: 18%; width: 60%; height: 82%; background: rgba(255, 255, 255, 0.85); }
+.prairie-nuage { animation: nuageDerive 10s ease-in-out infinite alternate; }
+.prairie-nuage-2 { animation-duration: 13s; animation-direction: alternate-reverse; }
+@keyframes nuageDerive { from { transform: translateX(-6px); } to { transform: translateX(12px); } }
+.scene-bulle-flotte { animation: bulleFlotte 3.2s ease-in-out infinite; }
+@keyframes bulleFlotte { 0%, 100% { transform: none; } 50% { transform: translateY(-3px); } }
+@keyframes brosse { 0%, 100% { transform: translate(-16%, -14%) rotate(-6deg); } 50% { transform: translate(10%, 16%) rotate(8deg); } }
+@media (prefers-reduced-motion: reduce) { .prairie-nuage, .scene-bulle-flotte { animation: none; } }
+/* les soins : des tuiles égales, deux par deux */
+.soins-grille { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+html.grand-texte .soins-grille { grid-template-columns: 1fr; }
+.potager-soins {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
 }
-.compagnon-soins > :first-child { grid-column: 1 / -1; }
 .potager-intro, .boutiques-intro {
   display: flex;
   align-items: center;
@@ -2051,11 +2085,11 @@ button.choix-perso { outline: none; -webkit-tap-highlight-color: transparent; }
 .potager-progression::-webkit-progress-bar { background: #E7EFE0; }
 .potager-progression::-webkit-progress-value { background: #4C7953; }
 .potager-progression::-moz-progress-bar { background: #4C7953; }
-html.grand-texte :is(.compagnon-soins, .potager-soins) { grid-template-columns: 1fr; }
+html.grand-texte .potager-soins { grid-template-columns: 1fr; }
 html.grand-texte .jeux-grille { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 @media (max-width: 350px) {
   .compagnon-choix { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
-  .potager-soins, .compagnon-soins { grid-template-columns: 1fr; }
+  .potager-soins { grid-template-columns: 1fr; }
 }
 
 /* le trait de la vidéo sur tout l'écran : fin, blanc, et un rond qu'on fait glisser */

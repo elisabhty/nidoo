@@ -1632,6 +1632,11 @@ export function createSupabaseBackend(): Backend {
     async playPet(fid, toy) {
       return check(await sb.rpc('play_pet', { p_family: fid, p_toy: toy })) as number
     },
+    async brushPet(fid) {
+      const r = await sb.rpc('brush_pet', { p_family: fid })
+      if (r.error && fonctionAbsente(r.error)) return 0
+      return check(r) as number
+    },
     async plant(fid, plot, plant) {
       check(await sb.rpc('plant_seed', { p_family: fid, p_plot: plot, p_plant: plant }))
     },

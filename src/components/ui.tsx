@@ -209,7 +209,9 @@ function encadrerFocus(dialogue: HTMLElement, contenu: HTMLElement, fermer: () =
 /** Page iOS qui glisse par-dessus l'écran : « Retour » en haut à gauche, grand titre qui se replie au défilement. */
 /** compact : pas de grand titre, le petit reste dans la barre (les jeux, Elisa 12 déc. : « tout rentre dans un écran
  *  sans scroller »). */
-export function Page({ title, back = 'Retour', onClose, trailing, children, scrollKey, compact = false, jeu = false }: { title: string; back?: string; onClose: () => void; trailing?: ReactNode; children: ReactNode; scrollKey?: string; compact?: boolean; /** une page de jeu : le retour et le titre dans le style BD des jeux (Elisa, 12 déc.) */ jeu?: boolean }) {
+/** immersif : le contenu commence tout en haut, sous l'heure (la scène du compagnon, maquette d'Elisa, 15 déc.) ; la barre
+ *  flotte dessus, et revient avec le titre une fois la scène passée. */
+export function Page({ title, back = 'Retour', onClose, trailing, children, scrollKey, compact = false, jeu = false, immersif = false }: { immersif?: boolean; title: string; back?: string; onClose: () => void; trailing?: ReactNode; children: ReactNode; scrollKey?: string; compact?: boolean; /** une page de jeu : le retour et le titre dans le style BD des jeux (Elisa, 12 déc.) */ jeu?: boolean }) {
   const [scrolled, setScrolled] = useState(false)
   const body = useRef<HTMLDivElement>(null)
   const page = useRef<HTMLDivElement>(null)
@@ -331,9 +333,11 @@ export function Page({ title, back = 'Retour', onClose, trailing, children, scro
         }}
         onPointerCancel={lacher}
       />
-      <div className="barre-etat pointer-events-none absolute inset-x-0 top-0 z-30 bg-fond" style={{ height: 'var(--sat)' }} aria-hidden="true" />
+      <div className={`barre-etat pointer-events-none absolute inset-x-0 top-0 z-30 transition-colors duration-200 ${immersif && !scrolled ? '' : 'bg-fond'}`} style={{ height: 'var(--sat)' }} aria-hidden="true" />
       <div
-        className={`ios-topbar absolute inset-x-0 top-0 z-20 transition-[background-color,backdrop-filter,border-color] duration-200 ${scrolled ? 'ios-toolbar-active' : 'border-b border-transparent'}`}
+        // (Safari : la bande de l'heure reprend la couleur de la barre une fois la scène passée, voir bandeDuHaut.ts)
+        data-bande={immersif && scrolled ? '#F8F7FC' : undefined}
+        className={`ios-topbar ${immersif ? 'barre-immersive' : ''} absolute inset-x-0 top-0 z-20 transition-[background-color,backdrop-filter,border-color] duration-200 ${scrolled ? 'ios-toolbar-active' : 'border-b border-transparent'}`}
         style={{ paddingTop: 'var(--sat)' }}
       >
         <div className="relative flex h-[52px] items-center justify-between pl-1.5 pr-4">
@@ -342,9 +346,9 @@ export function Page({ title, back = 'Retour', onClose, trailing, children, scro
               tap()
               onClose()
             }}
-            className={jeu ? 'jeu-barre-bouton relative z-10 ml-2 pl-1.5 pr-3.5' : 'presse relative z-10 flex h-11 items-center pr-2 text-corps text-teinte'}
+            className={jeu ? 'jeu-barre-bouton relative z-10 ml-2 pl-1.5 pr-3.5' : immersif ? 'presse verre relative z-10 ml-2.5 flex h-10 items-center rounded-full pl-1.5 pr-3.5 text-sous font-bold text-teinte-fonce' : 'presse relative z-10 flex h-11 items-center pr-2 text-corps text-teinte'}
           >
-            <ChevronLeft size={jeu ? 22 : 30} strokeWidth={jeu ? 3 : 2.3} className="-mr-0.5" aria-hidden="true" /> {back}
+            <ChevronLeft size={jeu || immersif ? 22 : 30} strokeWidth={jeu ? 3 : immersif ? 2.6 : 2.3} className="-mr-0.5" aria-hidden="true" /> {back}
           </button>
           <p className={`absolute inset-x-28 truncate text-center ${jeu ? 'font-rond text-[17px] font-extrabold text-[#111]' : 'text-corps font-semibold'} transition-opacity duration-200 ${scrolled || compact ? 'opacity-100' : 'opacity-0'}`}>{title}</p>
           <div className="relative z-10 flex items-center gap-2">{trailing}</div>
@@ -353,10 +357,10 @@ export function Page({ title, back = 'Retour', onClose, trailing, children, scro
       <div
         ref={body}
         className={`no-bar absolute inset-x-0 bottom-0 overflow-y-auto overscroll-contain ${compact ? 'flex flex-col' : ''}`}
-        style={{ top: 'var(--sat)', paddingTop: '52px', paddingBottom: compact ? 'calc(var(--sab) + 8px)' : 'calc(var(--sab) + 28px)' }}
-        onScroll={(e) => setScrolled(e.currentTarget.scrollTop > (compact ? 4 : 34))}
+        style={{ top: immersif ? 0 : 'var(--sat)', paddingTop: immersif ? 0 : '52px', paddingBottom: compact ? 'calc(var(--sab) + 8px)' : 'calc(var(--sab) + 28px)' }}
+        onScroll={(e) => setScrolled(e.currentTarget.scrollTop > (compact ? 4 : immersif ? 150 : 34))}
       >
-        {!compact && <h1 ref={grandTitre} className="px-5 pb-3 pt-2 tracking-[-0.8px] font-sans text-grand">{title.replace(/ ([?!:;»])/g, '\u00a0$1')}</h1>}
+        {!compact && !immersif && <h1 ref={grandTitre} className="px-5 pb-3 pt-2 tracking-[-0.8px] font-sans text-grand">{title.replace(/ ([?!:;»])/g, '\u00a0$1')}</h1>}
         {children}
       </div>
     </div>

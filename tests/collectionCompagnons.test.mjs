@@ -26,3 +26,17 @@ test('changer de compagnon préserve ses soins, son prénom et ses accessoires',
   assert.deepEqual(Object.keys(retour.collection), ['chien'])
   assert.equal(activerCompagnon(retour,'chat','Autre',date),retour)
 })
+
+// La boutique dans la page du compagnon (maquette d'Elisa, 15 déc.) : chaque article a son petit mot et son image
+test('chaque article du compagnon a son texte et son image', async () => {
+  const { existsSync } = await import('node:fs')
+  const { SHOP, BROSSAGE_RECOMPENSE } = await loadTs('src/lib/data.ts')
+  const articles = SHOP.filter((i) => i.shop === 'animalerie' || i.key === 'friandises')
+  assert.equal(articles.length, 15)
+  for (const i of articles) {
+    assert.ok(i.text && i.text.length <= 32, i.key)
+    assert.ok(existsSync(`public/art/${i.art}.webp`), i.art)
+  }
+  // l'écran ne promet pas d'étoile pour le brossage tant que la base n'en donne pas
+  assert.equal(BROSSAGE_RECOMPENSE, !existsSync('supabase/a_valider/brossage.sql'))
+})
