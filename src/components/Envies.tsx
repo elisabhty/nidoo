@@ -18,6 +18,7 @@ import { lienDans } from '../lib/lienImport'
 import { liensMedia } from '../lib/lienMedia'
 import { CarteEnvieVide, CarteListeFinie, IllustrationEnvie, TitreDeja } from './CarteEnvieVide'
 import { RetirerEnvie, ValiderEnvie } from './champsEnvie'
+import { CommentReserver, Reservation, SecretReservations } from './reserverCadeau'
 
 const sceneOccasion = (o: string): 'noel' | 'anniversaire' | 'cadeau' => o === 'noel' || o === 'anniversaire' ? o : 'cadeau'
 /** L'image d'une liste : celle qu'on lui a choisie, sinon celle de son occasion (Noël, anniversaire, cadeau). */
@@ -262,6 +263,24 @@ export function ListesEnvies({ occasionInitiale }: { occasionInitiale?: string }
       if (current.current) setBusy(false)
     }
   }
+  // Réserver (ou annuler), tout de suite sous le doigt : la carte dit aussitôt « Tu t'en occupes » (plus de bandeau). Un
+  // autre a été plus rapide : le serveur refuse, on le dit, et la carte montre qui s'en occupe.
+  const basculerReservation = async (w: Envie, aMoi: boolean, bouton: Element) => {
+    if (busy) return
+    if (aMoi) tap()
+    else { success(); petille(bouton) }
+    req.current++
+    setData((d) => d && { ...d, reservations: aMoi ? d.reservations.filter((x) => x.wish_id !== w.id) : [...d.reservations, { wish_id: w.id, family_id: fid, member_id: me }] })
+    setBusy(true)
+    try {
+      await api.reserverEnvie(fid, w.id, me, !aMoi)
+    } catch (e) {
+      toast(errorText(e), 'err')
+    } finally {
+      await reload()
+      if (current.current) setBusy(false)
+    }
+  }
   const change = async (operation: () => Promise<void>, message?: string, element?: Element | null) => {
     if (busy) return false
     setBusy(true)
@@ -297,6 +316,17 @@ export function ListesEnvies({ occasionInitiale }: { occasionInitiale?: string }
   // plus rien à offrir : « Déjà reçus » est ouvert d'office ; tant qu'il reste des envies, il est replié
   const toutRecu = wishes.length === 0 && recus.length > 0
   const recusOuvert = recusOuverts[owner.id + occasion] ?? toutRecu
+  // sur la liste d'un proche : combien sont déjà pris (la mienne : la base ne me le dit pas)
+  const reservees = owner.id === me ? 0 : wishes.filter((w) => data?.reservations.some((x) => x.wish_id === w.id)).length
+  // « Ce que j'offre » : tout ce que j'ai réservé, toutes listes confondues, sur ma page et pour moi seul
+  const jOffre = (data?.reservations ?? []).filter((x) => x.member_id === me).flatMap((x) => {
+    const w = data?.wishes.find((y) => y.id === x.wish_id)
+    const pour = w && state.members.find((m) => m.id === w.owner_id)
+    return w && pour && !w.received ? [{ w, pour }] : []
+  }).sort((a, b) => a.pour.display_name.localeCompare(b.pour.display_name) || a.w.occasion.localeCompare(b.w.occasion))
+  // replié en arrivant : quelqu'un peut regarder par-dessus mon épaule
+  const [offreOuvert, setOffreOuvert] = useState(false)
+  const [comment, setComment] = useState(false)
   const selectOwner = (id: string) => { tap(); setOwnerId(id) }
   // Le coup de cœur (Elisa, 14 déc. : « micro-interaction quand on met coup de cœur ») : le cœur se remplit sous le
   // doigt et des petits cœurs s'envolent, sans attendre la réponse du serveur ; un échec le remet comme avant.
@@ -331,6 +361,8 @@ export function ListesEnvies({ occasionInitiale }: { occasionInitiale?: string }
   }
   const proches = state.members.filter(m => m.id !== me)
   const perso = owner.id === me
+  // personne d'autre n'a encore Nidoo dans la maison : personne ne peut réserver
+  const seul = !proches.some((m) => m.user_id)
   const delai = delaiEnvie(days)
   // « Modifier la liste » (Elisa, 14 déc. : « pouvoir changer l'icône de la liste et supprimer les listes » ; 15 déc. :
   // « on ne peut modifier qu'une liste ») : toutes les listes, depuis leur titre ou le crayon de « Quelle liste ? ». Les
@@ -425,12 +457,11 @@ export function ListesEnvies({ occasionInitiale }: { occasionInitiale?: string }
       coller={editable ? () => void collerLien() : undefined}
     />}
     {wishes.length > 0 && <p className="mb-2 px-1 text-note font-medium text-brume">
-      {wishes.length} {wishes.length > 1 ? 'envies' : 'envie'}{!perso && <span className="wrap-anywhere"> pour {owner.display_name}</span>}
+      {wishes.length} {wishes.length > 1 ? 'envies' : 'envie'}{!perso && <span className="wrap-anywhere"> pour {owner.display_name}</span>}{reservees > 0 && ` · ${reservees === wishes.length ? (reservees > 1 ? 'toutes réservées' : 'réservée') : `${reservees} réservée${reservees > 1 ? 's' : ''}`}`}
     </p>}
     <div key={owner.id + occasion} className="space-y-2">
       {wishes.map((w, index) => {
         const reservation = owner.id !== me ? data?.reservations.find(r => r.wish_id === w.id) : undefined
-        const mine = reservation?.member_id === me
         const favori = coeursPoses[w.id] ?? w.favorite
         return <article key={w.id} className="groupe agenda-entre p-4 shadow-carte" style={{ animationDelay: Math.min(index * 40, 220) + 'ms' }}>
           <div className="flex items-start gap-3">
@@ -444,7 +475,7 @@ export function ListesEnvies({ occasionInitiale }: { occasionInitiale?: string }
             {editable && <button onClick={(e) => void basculerCoeur(w, e.currentTarget)} disabled={busy && !(w.id in coeursPoses)} aria-label={favori ? 'Retirer le coup de cœur' : 'Ajouter un coup de cœur'} aria-pressed={favori} className={`presse flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-[#B04B73] transition-colors duration-300 ${favori ? 'bg-[#FBE7EE]' : 'bg-doux'}`}><CoeurEnvie size={21} active={favori}/></button>}
           </div>
           <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-            {owner.id !== me && <button disabled={busy || (!!reservation && !mine)} onClick={e => void change(() => api.reserverEnvie(fid, w.id, me, !mine), mine ? 'Réservation annulée' : 'Cadeau réservé en secret', !mine ? e.currentTarget : null)} className={`presse min-h-9 rounded-full px-3 text-note font-bold ${reservation ? 'bg-vert-doux text-vert-fonce' : 'bg-teinte-doux text-teinte-fonce'}`}>{mine ? '✓ Je m’en occupe · Annuler' : reservation ? '✓ Déjà réservé' : 'Réserver en secret'}</button>}
+            {owner.id !== me && <Reservation par={reservation ? state.members.find((m) => m.id === reservation.member_id) : null} moi={me} busy={busy} basculer={(bouton) => void basculerReservation(w, reservation?.member_id === me, bouton)} />}
             {editable && <div className="ml-auto flex flex-wrap items-center gap-2">
               <button disabled={busy} onClick={() => setEditing(w)} className="presse min-h-9 px-2 text-note font-semibold text-teinte">Modifier</button>
               {/* une phrase et un paquet, pas une coche : c'est un geste à faire, pas un état (Elisa, 15 déc.) */}
@@ -454,6 +485,10 @@ export function ListesEnvies({ occasionInitiale }: { occasionInitiale?: string }
         </article>
       })}
     </div>
+    {/* le secret des réservations, juste sous la liste */}
+    {wishes.length > 0 && (perso
+      ? <SecretReservations seul={seul} ouvrir={() => setComment(true)} />
+      : <p className="mt-3 flex items-center justify-center gap-1.5 text-center text-note text-brume"><LockKeyhole size={15} className="shrink-0" aria-hidden="true"/> <span className="min-w-0 wrap-anywhere">{owner.display_name} ne voit pas qui réserve.</span></p>)}
     {recus.length > 0 && <section className="mt-5" aria-label="Déjà reçus">
       <TitreDeja titre="Déjà reçus" nombre={recus.length} ouvert={recusOuvert} basculer={() => { tap(); setRecusOuverts((o) => ({ ...o, [owner.id + occasion]: !recusOuvert })) }} />
       {recusOuvert && <div className="anim-fondu">
@@ -476,9 +511,24 @@ export function ListesEnvies({ occasionInitiale }: { occasionInitiale?: string }
         </div>
       </div>}
     </section>}
-    {data && !toutRecu && <p className="mt-4 flex items-center justify-center gap-1.5 text-center text-note text-brume">
-      <LockKeyhole size={15} className="shrink-0" aria-hidden="true"/> {perso ? 'Tu ne vois pas qui réserve tes cadeaux.' : 'Les réservations restent secrètes pour le destinataire.'}
-    </p>}
+    {/* tout ce que j'ai réservé pour les autres : où l'acheter, pour qui */}
+    {perso && jOffre.length > 0 && <section className="mt-5" aria-label="Ce que j’offre">
+      <TitreDeja titre="Ce que j’offre" nombre={jOffre.length} ouvert={offreOuvert} basculer={() => { tap(); setOffreOuvert((o) => !o) }} />
+      {offreOuvert && <div className="groupe anim-fondu mt-1 shadow-carte">
+        {jOffre.map(({ w, pour }, i) => <div key={w.id} className={`flex items-center gap-1 pr-2 ${i ? 'border-t border-trait' : ''}`}>
+          <button type="button" onClick={() => { tap(); setOwnerId(pour.id); demandee.current = w.occasion; setOccasion(w.occasion); document.querySelector('#nidoo-tab-envies .nidoo-screen-scroll')?.scrollTo({ top: 0 }) }} className="presse flex min-h-[60px] min-w-0 flex-1 items-center gap-3 py-2 pl-3.5 text-left" aria-label={`${w.title}, pour ${pour.display_name}, ${labelOccasion(w.occasion)}. Voir sa liste`}>
+            <Avatar m={pour} size={36} />
+            <span className="min-w-0 flex-1">
+              <span className="line-clamp-2 wrap-break-word text-sous font-semibold leading-snug">{w.title}</span>
+              <span className="block truncate text-note text-brume">Pour {pour.display_name} · {labelOccasion(w.occasion)}{w.price && ` · ${w.price}`}</span>
+            </span>
+          </button>
+          {lienEnvie(w.link) && <a href={lienEnvie(w.link)} target="_blank" rel="noopener noreferrer" aria-label={`Ouvrir le lien de ${w.title}`} className="presse grid size-11 shrink-0 place-items-center rounded-full text-teinte"><ExternalLink size={18} strokeWidth={2.3} aria-hidden="true"/></a>}
+        </div>)}
+      </div>}
+    </section>}
+    {comment && deLaListe[0] && <CommentReserver titre={deLaListe[0].title} seul={seul} proche={proches.find((m) => m.user_id)} onClose={() => setComment(false)}
+      vignette={deLaListe[0].photo || !lienEnvie(deLaListe[0].link) ? <VignetteEnvie photo={deLaListe[0].photo}/> : <VignetteDuLien url={lienEnvie(deLaListe[0].link)} envie={deLaListe[0]}/>} />}
     {choixOuvert && <Sheet title="Quelle liste ?" onClose={() => setChoixOuvert(false)}>
       <div className="pt-1">
         {/* créer une liste passe par la dernière ligne (le bouton du bas faisait doublon) ; sur la liste d'un proche
