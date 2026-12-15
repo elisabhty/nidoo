@@ -38,14 +38,18 @@ function copier(el: HTMLElement): HTMLElement | null {
   c.setAttribute('inert', '')
   return c
 }
-/** Pose une copie exactement là où était l'original, dans `cadre` (positionné). */
+/** Pose une copie exactement là où était l'original, dans `cadre`. On la pose, on regarde où elle tombe, on la décale :
+ *  `cadre` n'a pas besoin d'être en « relative » (les feuilles ouvertes depuis la liste se caleraient alors sur elle, au
+ *  lieu de l'écran : Elisa, 15 déc.). */
 function poserCopie(c: HTMLElement, r: DOMRect, cadre: HTMLElement) {
-  const o = cadre.getBoundingClientRect()
-  Object.assign(c.style, { position: 'absolute', margin: '0', left: `${r.left - o.left}px`, top: `${r.top - o.top}px`, width: `${r.width}px`, height: `${r.height}px`, pointerEvents: 'none' })
+  Object.assign(c.style, { position: 'absolute', margin: '0', left: '0px', top: '0px', width: `${r.width}px`, height: `${r.height}px`, pointerEvents: 'none' })
   cadre.appendChild(c)
+  const o = c.getBoundingClientRect()
+  Object.assign(c.style, { left: `${r.left - o.left}px`, top: `${r.top - o.top}px` })
 }
 
-/** Change une liste en faisant glisser ce qui bouge. `racine` : le bloc (en `relative`) qui contient les éléments. */
+/** Change une liste en faisant glisser ce qui bouge. `racine` : le bloc qui contient les éléments (surtout
+ *  pas en `relative` : voir poserCopie). */
 export function enGlissant(racine: HTMLElement | null, changer: () => void) {
   if (!racine || calme() || !racine.offsetParent || document.hidden) return changer()
   const suivis = () => [...racine.querySelectorAll<HTMLElement>('[data-glisse]')]

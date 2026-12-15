@@ -199,7 +199,7 @@ function ListeLieux({ genre, onGarde }: { genre: GenreLieu; onGarde: (u: Univers
     : nombre === 0 ? `${faits.length} ${faits.length > 1 ? 'sorties faites' : 'sortie faite'}` : `${nombre} ${nombre === 1 ? 'idée' : 'idées'} de sortie`
 
   return (
-    <div ref={racine} className="relative mx-4 mt-5 pb-5">
+    <div ref={racine} className="mx-4 mt-5 pb-5">
       {miens.length > 0 && <div className="mb-1 px-1">
         <h2 className="font-rond text-titre2">{resto ? 'Restos à tester' : 'Sorties à faire'}</h2>
         <p className="mt-0.5 text-note text-brume">{resume}</p>

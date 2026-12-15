@@ -457,7 +457,7 @@ export function ListesEnvies({ occasionInitiale }: { occasionInitiale?: string }
     setOccasion(cle)
     setChoixOuvert(false)
   }
-  return <div ref={racine} className="relative mx-4 pb-5">
+  return <div ref={racine} className="mx-4 pb-5">
     {proches.length > 0 && <div ref={rangee} className="no-bar -mx-1 mt-4 flex gap-3 overflow-x-auto px-1 py-1" role="group" aria-label="Choisir la liste d’un proche">
       {[state.me, ...proches].map(m => <button key={m.id} type="button" onClick={() => selectOwner(m.id)} aria-pressed={owner.id === m.id} className="presse flex w-[62px] shrink-0 flex-col items-center gap-1">
         <span className={`rounded-full p-0.5 transition-shadow duration-200 ${owner.id === m.id ? 'ring-2 ring-teinte' : 'ring-1 ring-transparent'}`}><Avatar m={m} size={44}/></span>

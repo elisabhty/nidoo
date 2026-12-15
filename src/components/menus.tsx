@@ -367,7 +367,7 @@ export function MenusSemaine({ ouvrirRecette, onCourses, demande }: { /** la Mai
   )
 
   return (
-    <div ref={racine} className="relative pb-6">
+    <div ref={racine} className="pb-6">
       {/* la semaine qu'on regarde */}
       <div className="mt-3 flex items-center gap-1">
         <button type="button" onClick={(e) => (select(), passerContenu(e.currentTarget.parentElement, -1, () => setDebut((d) => plusJours(d, -7))))} aria-label="Semaine précédente" className="presse grid h-11 w-11 shrink-0 place-items-center rounded-full text-encre">
