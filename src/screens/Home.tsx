@@ -92,8 +92,9 @@ export function upcoming(events: ReturnType<typeof useHome>['state']['events'], 
 const PLAYED = SCENES_JOUEES
 type Phase = ReturnType<typeof dayPhase>
 
-/** Le bord du haut du ciel de l'accueil (index.css, .nidoo-home-titre) : la bande de l'heure de Safari le prolonge. */
-const HAUT_DU_CIEL: Record<string, string> = { matin: '#ffebda', jour: '#b8dafa', soir: '#ffd7b3', nuit: '#DCD8F6' }
+/** Le bord du haut du ciel de l'accueil (index.css, .ciel-fondu) : la bande de l'heure de Safari le prolonge, et l'heure
+ *  de l'iPhone s'écrit en blanc ou en noir selon lui (src/lib/bandeDuHaut.ts). */
+const HAUT_DU_CIEL: Record<string, string> = { matin: '#ffebda', jour: '#b8dafa', soir: '#ffd7b3', nuit: '#1F1838' }
 
 export default function Home({ go, ouvrirPublication, active = true }: { go: (t: Go, remonter?: boolean) => void; ouvrirPublication: (id: string) => void; active?: boolean }) {
   const { state, toast, run, api, reload } = useHome()
@@ -139,11 +140,8 @@ export default function Home({ go, ouvrirPublication, active = true }: { go: (t:
   const [jourRegle, setJourRegle] = useState(false)
   // La salutation, la date et le ciel changent ensemble, même si on laisse la Maison ouverte.
   const instant = useMaintenant()
-  const heure = dayPhase(instant)
-  // le ciel suit l'heure ; on peut regarder la maison au crépuscule ou la nuit (maquette d'Elisa, 15 déc.) : c'est pour
-  // ce téléphone, et le vrai ciel revient tout seul quand l'heure change de moment
-  const [ambiance, setAmbiance] = useState<{ ciel: Phase; a: Phase } | null>(null)
-  const phase = ambiance && ambiance.a === heure ? ambiance.ciel : heure
+  // le ciel suit le vrai soleil là où on habite, tout seul (Elisa, 15 déc. : plus de « Journée / Crépuscule / Nuit »)
+  const phase = dayPhase(instant, state.endroits)
   const jour = todayKey(instant)
   useEffect(() => {
     const cle = `nidoo.jour.${me.id}`
@@ -335,7 +333,7 @@ export default function Home({ go, ouvrirPublication, active = true }: { go: (t:
       {greeting(instant)},{' '}
       <span className="inline-flex max-w-full items-center gap-1 align-bottom">
         <span className="min-w-0">{me.display_name}</span>
-        <MomentDuJour heure={instant.getHours()} />
+        <MomentDuJour ciel={phase} />
       </span>
     </>
   )
@@ -356,9 +354,10 @@ export default function Home({ go, ouvrirPublication, active = true }: { go: (t:
               jour se partage toujours depuis ma tête, dans la rangée de la famille. */}
           <button type="button" onClick={() => (tap(), go('famille'))} className="nidoo-home-humeur presse relative z-[3] flex h-11 w-11 items-center justify-center rounded-full bg-carte shadow-carte" aria-label={state.requests.length ? `Notre famille et réglages. ${state.requests.length} demande${state.requests.length > 1 ? 's' : ''} à examiner` : 'Notre famille et réglages'}>
             <Avatar m={me} size={40} mood />
-            {/* la clé des réglages : tout entière dans son rond (Elisa, 12 déc. : « c'était le rond clé aussi ») */}
-            <span aria-hidden="true" className="absolute -bottom-1 -right-1 flex h-6 w-6 items-center justify-center rounded-full bg-white shadow-[0_0_0_1.5px_rgba(255,255,255,0.9),0_2px_6px_rgba(60,40,140,0.3)]">
-              <img src="./art/cle-reglages.webp" alt="" width={15} height={15} className="h-[15px] w-[15px] object-contain" />
+            {/* la clé des réglages : tout entière dans son rond (Elisa, 12 déc. : « c'était le rond clé aussi »), petit
+                pour laisser voir le personnage (15 déc.) */}
+            <span aria-hidden="true" className="absolute -bottom-1 -right-1 flex h-[18px] w-[18px] items-center justify-center rounded-full bg-white shadow-[0_1px_4px_rgba(60,40,140,0.32)]">
+              <img src="./art/cle-reglages.webp" alt="" width={12} height={12} className="h-3 w-3 object-contain" />
             </span>
             {state.requests.length > 0 && (
               <span aria-hidden="true" className="absolute -right-1.5 -top-1 h-[18px] min-w-[18px] rounded-full bg-rouge px-[5px] text-center text-[11px] font-bold leading-[18px] tabular-nums text-white ring-2 ring-white">
@@ -399,7 +398,6 @@ export default function Home({ go, ouvrirPublication, active = true }: { go: (t:
             {(Object.keys(HAUT_DU_CIEL) as Phase[]).map((k) => <span key={k} className="ciel-fondu" data-phase={k} style={{ opacity: k === phase ? 1 : 0 }} aria-hidden="true" />)}
             {/* grand texte, petit écran : la salutation passe ici, sous l'en-tête */}
             <p className="nidoo-home-salut-bas" aria-hidden="true">{salutation}<span className="mt-0.5 block text-legende font-semibold opacity-90 first-letter:uppercase">{date}</span></p>
-            {!simple && <Ambiances heure={heure} phase={phase} onChoisir={(ciel) => (select(), setAmbiance(ciel === heure ? null : { ciel, a: heure }))} />}
           </div>
 
           <section aria-label="La maison et les proches">
@@ -448,7 +446,7 @@ export default function Home({ go, ouvrirPublication, active = true }: { go: (t:
             </div>
           </section>
 
-          {/* la pile du moment : le repas, les tâches, l'agenda (maquette d'Elisa, 15 déc.) */}
+          {/* la pile du moment : l'agenda, les tâches, le repas (maquette d'Elisa, 15 déc.) */}
           {!simple && (
             <div className={`pile-place mx-4 ${cascade(2).className}`} style={cascade(2).style}>
               <PileMaison go={go} prochains={prochains} onEvenement={(e, at) => setSheet({ k: 'evenement', e, at })} onAgenda={() => organiser('agenda')} onTaches={(id, saisir) => organiser('tache', id, saisir)} />
@@ -666,32 +664,14 @@ function LigneMaison({
   )
 }
 
-/** Le moment de la journée, à côté du bonjour : le soleil qui se lève, le soleil qui tourne doucement, la lune qui se
- *  berce. Il change de lui-même quand l'heure tourne. */
-function MomentDuJour({ heure }: { heure: number }) {
-  const [Icone, k] = heure >= 5 && heure < 11 ? [Sunrise, 'matin'] : heure >= 11 && heure < 18 ? [Sun, 'jour'] : [Moon, 'soir']
+/** Le moment de la journée, à côté du bonjour, le même que le ciel : le soleil qui se lève, le soleil qui tourne
+ *  doucement, le soleil qui se couche, la lune qui se berce. */
+const MOMENTS: Record<Phase, typeof Sun> = { matin: Sunrise, jour: Sun, soir: Sunset, nuit: Moon }
+function MomentDuJour({ ciel }: { ciel: Phase }) {
+  const Icone = MOMENTS[ciel]
   return (
-    <span className={`moment-du-jour moment-${k} inline-flex shrink-0`} aria-hidden="true">
+    <span className={`moment-du-jour moment-${ciel} inline-flex shrink-0`} aria-hidden="true">
       <Icone size="0.93em" strokeWidth={2.4} />
     </span>
-  )
-}
-
-/** L'ambiance du décor : celle de l'heure, le crépuscule ou la nuit. */
-function Ambiances({ heure, phase, onChoisir }: { heure: Phase; phase: Phase; onChoisir: (p: Phase) => void }) {
-  const jour: Phase = heure === 'matin' ? 'matin' : 'jour'
-  const choix: { k: Phase; nom: string; Icone: typeof Sun }[] = [
-    { k: jour, nom: jour === 'matin' ? 'Matin' : 'Journée', Icone: Sun },
-    { k: 'soir', nom: 'Crépuscule', Icone: Sunset },
-    { k: 'nuit', nom: 'Nuit étoilée', Icone: Moon },
-  ]
-  return (
-    <div role="radiogroup" aria-label="L’ambiance du décor" className="ambiances">
-      {choix.map(({ k, nom, Icone }) => (
-        <button key={k} type="button" role="radio" aria-checked={phase === k} onClick={() => phase !== k && onChoisir(k)} className="ambiance cible">
-          <Icone size={13} strokeWidth={2.6} aria-hidden="true" /> {nom}
-        </button>
-      ))}
-    </div>
   )
 }

@@ -1,13 +1,15 @@
-import { Capacitor } from '@capacitor/core'
+import { Capacitor, SystemBars, SystemBarsStyle } from '@capacitor/core'
 
 /** La bande de l'heure, tout en haut, dans Safari sur iPhone (Elisa, 4 déc. : « la barre est présente ailleurs aussi »).
  *  Depuis iOS 26, Safari ne lit plus la couleur `theme-color` : il peint lui-même cette bande, en clair par-dessus la
  *  page, sauf quand un élément fixe touche le haut de l'écran ; il prend alors sa couleur, pleine. On pose donc là une
  *  fine bande fixe (la hauteur de la zone de l'heure, rien ne se touche dessous) qui prend la couleur visible juste
  *  dessous : le fond de l'appli, ou le voile assombri quand une fenêtre est ouverte, ou le noir d'une photo en grand.
- *  La même couleur va dans `theme-color`, que les autres navigateurs lisent encore. Rien dans l'appli iPhone : il n'y a
- *  pas de Safari autour, la page peint déjà sa zone de l'heure. Rien non plus sur un grand écran (l'appli y est dans
- *  un cadre de téléphone). */
+ *  La même couleur va dans `theme-color`, que les autres navigateurs lisent encore. Rien sur un grand écran (l'appli y
+ *  est dans un cadre de téléphone).
+ *  Dans l'appli iPhone, pas de bande : il n'y a pas de Safari autour, la page peint déjà sa zone de l'heure. Mais iOS
+ *  écrit l'heure et la batterie en noir : la même couleur dit s'il faut les passer en blanc (le ciel de nuit de la
+ *  Maison monte jusqu'en haut, Elisa, 15 déc. ; une photo en grand sur fond noir). */
 type Couleur = [number, number, number, number]
 
 function lire(texte: string): Couleur | null {
@@ -76,8 +78,56 @@ export function couleurVisible(x: number, y: number, ignorer?: Element): Couleur
 
 const hex = ([r, g, b]: Couleur) => `#${[r, g, b].map((n) => n.toString(16).padStart(2, '0')).join('')}`
 
+/** Un fond sombre : le blanc s'y lit mieux que le noir (les contrastes du WCAG). */
+export function sombre([r, g, b]: readonly number[]): boolean {
+  const l = (n: number) => (n / 255 <= 0.04045 ? n / 255 / 12.92 : ((n / 255 + 0.055) / 1.055) ** 2.4)
+  return 0.2126 * l(r) + 0.7152 * l(g) + 0.0722 * l(b) < 0.179
+}
+
+/** L'heure de l'iPhone, en blanc ou en noir. Le réglage est dans Capacitor lui-même (SystemBars) : toutes les applis
+ *  installées l'ont, pas besoin d'un nouveau TestFlight. Couleur inconnue (un dégradé plein écran) : celle d'iOS. */
+function suivreLHeure(): () => void {
+  let dernier: SystemBarsStyle | null = null
+  return ecouter((f) => window.setTimeout(f, 80), (n) => window.clearTimeout(n), () => {
+    const c = couleurVisible(window.innerWidth / 2, 8)
+    const style = !c ? SystemBarsStyle.Default : sombre(c) ? SystemBarsStyle.Dark : SystemBarsStyle.Light
+    if (style === dernier) return
+    dernier = style
+    void SystemBars.setStyle({ style }).catch(() => undefined)
+  })
+}
+
+/** Regarde de nouveau le haut de l'écran quand il a pu changer : une fenêtre qui s'ouvre, un voile qui se fond, une
+ *  photo en grand, la page qui défile. Un seul regard à la fois, au moment que donne `attendre`. */
+function ecouter(attendre: (f: () => void) => number, annuler: (n: number) => void, regarder: () => void): () => void {
+  let prevu = 0
+  const planifier = () => {
+    if (!prevu)
+      prevu = attendre(() => {
+        prevu = 0
+        regarder()
+      })
+  }
+  const observateur = new MutationObserver(planifier)
+  observateur.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['class', 'style'] })
+  document.addEventListener('animationend', planifier, true)
+  document.addEventListener('transitionend', planifier, true)
+  document.addEventListener('scroll', planifier, { capture: true, passive: true })
+  window.addEventListener('resize', planifier)
+  planifier()
+  return () => {
+    observateur.disconnect()
+    annuler(prevu)
+    document.removeEventListener('animationend', planifier, true)
+    document.removeEventListener('transitionend', planifier, true)
+    document.removeEventListener('scroll', planifier, true)
+    window.removeEventListener('resize', planifier)
+  }
+}
+
 export function suivreLaBandeDuHaut(): () => void {
-  if (Capacitor.isNativePlatform() || typeof document === 'undefined') return () => undefined
+  if (typeof document === 'undefined') return () => undefined
+  if (Capacitor.isNativePlatform()) return suivreLHeure()
   const telephone = window.matchMedia('(max-width: 639px)')
   const bande = document.createElement('div')
   bande.className = 'bande-du-haut'
@@ -85,9 +135,7 @@ export function suivreLaBandeDuHaut(): () => void {
   document.body.appendChild(bande)
   const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')
   let derniere = ''
-  let prevu = 0
-  const mettreAJour = () => {
-    prevu = 0
+  const arreter = ecouter(requestAnimationFrame, cancelAnimationFrame, () => {
     if (!telephone.matches) {
       if (derniere !== 'aucune') bande.style.display = 'none'
       derniere = 'aucune'
@@ -103,28 +151,9 @@ export function suivreLaBandeDuHaut(): () => void {
       bande.style.backgroundColor = valeur
       meta?.setAttribute('content', valeur)
     }
-  }
-  const planifier = () => {
-    if (!prevu) prevu = requestAnimationFrame(mettreAJour)
-  }
-  // une fenêtre qui s'ouvre, un voile qui se fond, une photo en grand : on regarde de nouveau, une fois par image
-  const observateur = new MutationObserver(planifier)
-  observateur.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['class', 'style'] })
-  document.addEventListener('animationend', planifier, true)
-  document.addEventListener('transitionend', planifier, true)
-  // la page qui défile : le ciel de l'accueil part sous l'heure, le fond reprend
-  document.addEventListener('scroll', planifier, { capture: true, passive: true })
-  window.addEventListener('resize', planifier)
-  telephone.addEventListener('change', planifier)
-  planifier()
+  })
   return () => {
-    observateur.disconnect()
-    cancelAnimationFrame(prevu)
-    document.removeEventListener('animationend', planifier, true)
-    document.removeEventListener('transitionend', planifier, true)
-    document.removeEventListener('scroll', planifier, true)
-    window.removeEventListener('resize', planifier)
-    telephone.removeEventListener('change', planifier)
+    arreter()
     bande.remove()
   }
 }

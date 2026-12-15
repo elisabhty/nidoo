@@ -1597,17 +1597,9 @@ html.kb-visible .editeur-legende.au-clavier { padding-bottom: 10px !important; }
     radial-gradient(circle at 69% 12%, #ffe7b5 1px, transparent 2px),
     radial-gradient(circle at 90% 93%, #ffe7b5 1px, #ffc77838 2px, transparent 5px),
     radial-gradient(circle at 47% 6px, #ffe7b5 1px, transparent 2px),
-    /* l'heure de l'iPhone est écrite en noir : une brume claire derrière elle, puis la nuit (comme chez le compagnon) */
-    linear-gradient(#DCD8F6 calc(var(--sat) - 16px), #7E76B4 calc(var(--sat) - 3px), #33285B calc(var(--sat) + 12px), #282043);
+    /* la nuit jusqu'en haut de l'écran (Elisa, 15 déc.) : l'heure de l'iPhone passe en blanc (src/lib/bandeDuHaut.ts) */
+    linear-gradient(#1f1838 var(--sat), #282043);
 }
-/* l'ambiance : le ciel de l'heure, le crépuscule, la nuit */
-.ambiances { position: relative; z-index: 1; display: flex; gap: 2px; margin-bottom: 3px; padding: 2px; border-radius: 999px; background: #ffffff9c; box-shadow: inset 0 0 0 1px #ffffff80; }
-.ambiance { display: flex; align-items: center; gap: 4px; min-height: 27px; padding: 0 10px; border-radius: 999px; color: #3d3159; font-size: 11.5px; font-weight: 700; line-height: 1; white-space: nowrap; transition: background-color 0.25s ease, color 0.25s ease; }
-.ambiance[aria-checked="true"] { background: #fff; color: #281e39; box-shadow: 0 1px 4px rgba(29, 26, 43, 0.14); }
-.nidoo-home-ciel[data-phase="nuit"] .ambiances { background: #ffffff24; box-shadow: inset 0 0 0 1px #ffffff2e; }
-.nidoo-home-ciel[data-phase="nuit"] .ambiance:not([aria-checked="true"]) { color: #efe8ff; }
-html.grand-texte .ambiance { font-size: 13px; padding: 0 8px; }
-@media (max-width: 345px) { html.grand-texte .ambiance > svg { display: none; } }
 /* l'herbe du premier plan se fond dans la page */
 /* (un pixel sur le ciel du dessus : pas de trait clair à la jointure) */
 .maison-scene { margin-top: -1px; }
@@ -1638,7 +1630,6 @@ p.nidoo-home-parti { opacity: 0; transform: translateY(9px); pointer-events: non
   box-shadow: inset 0 0 0 1px #ffffff40, 0 3px 10px #1c12352b;
 }
 .nidoo-home-titre[data-phase="nuit"] :focus-visible { outline-color: #ffe7b5; }
-.nidoo-home-titre[data-phase="nuit"] .moment-du-jour { color: #e6d3ff; }
 @media (min-width: 360px) and (max-width: 389px) {
   html:not(.grand-texte) .nidoo-home-nom { font-size: var(--t-titre3); }
 }
@@ -3103,13 +3094,14 @@ html.kb-ouvert .nidoo-toasts .anim-hud, html.sans-onglets .nidoo-toasts .anim-hu
 .moment-du-jour { transition: background-color 0.4s ease, color 0.4s ease; }
 .moment-matin { color: var(--color-peche-fonce); }
 .moment-jour { color: #8A5A00; }
-.moment-soir { color: var(--color-teinte-fonce); }
+.moment-soir { color: var(--color-peche-fonce); }
+.moment-nuit { color: #e6d3ff; }
 @keyframes soleilLeve { 0% { transform: translateY(5px); opacity: 0; } 60% { transform: translateY(-1px); opacity: 1; } 100% { transform: none; } }
 @keyframes soleilTourne { to { rotate: 360deg; } }
 @keyframes luneBerce { 0%, 100% { rotate: -10deg; } 50% { rotate: 8deg; } }
-.moment-matin svg { animation: soleilLeve 0.9s var(--ease-rebond) 0.5s backwards; }
+.moment-matin svg, .moment-soir svg { animation: soleilLeve 0.9s var(--ease-rebond) 0.5s backwards; }
 .moment-jour svg { animation: soleilTourne 24s linear infinite; }
-.moment-soir svg { transform-origin: 50% 50%; animation: luneBerce 5s ease-in-out infinite; }
+.moment-nuit svg { transform-origin: 50% 50%; animation: luneBerce 5s ease-in-out infinite; }
 
 /* Pas encore d'humeur aujourd'hui : un halo violet sort doucement de l'avatar, de temps en temps */
 @keyframes halo-humeur { 0% { transform: scale(1); opacity: 0.55; } 70%, 100% { transform: scale(1.42); opacity: 0; } }

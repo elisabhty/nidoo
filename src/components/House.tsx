@@ -4,6 +4,7 @@ import { confettis } from '../lib/fete'
 import { fanions } from '../lib/feteMaison'
 import { success, tap } from '../lib/haptic'
 import { jouer, sonCompagnon } from '../lib/sons'
+import { ilDort } from '../lib/compagnonDates'
 import { ANIMALS, CARE, moodOf, petStage, plantArt } from '../lib/data'
 import type { HouseCare, HouseType, Member, Pet, Plot } from '../lib/types'
 import { AGE_SCALE, lookOf, echelleTaille } from '../lib/look'
@@ -63,6 +64,8 @@ const ANIM: Record<string, { frames: number; dur: number }> = {
   balancoire: { frames: 8, dur: 1.9 },
   fontaine: { frames: 6, dur: 0.8 },
 }
+// la lueur derrière la maison, la nuit : elle s'éteint avant le haut du décor (sinon son bord se voit sous l'en-tête)
+const HALO = 'linear-gradient(transparent 15%, #000 48%)'
 const cover: CSSProperties = { position: 'absolute', inset: 0 }
 // Le décor est dessiné pour un cadre 16/11 ; plus large (widget moyen), tout se resserre en largeur.
 const BASE = 16 / 11
@@ -158,7 +161,7 @@ export default function House({
   fete?: boolean
   /** Seul dans la maison : une place en pointillés au jardin, « Inviter » (maquette d'Elisa, 15 déc.). */
   onInviter?: () => void
-  /** Le ciel passe du jour au crépuscule et à la nuit en fondu (le choix de l'ambiance, en haut de la Maison). */
+  /** Le ciel passe du jour au crépuscule et à la nuit en fondu (sur la Maison, quand le soleil se couche). */
   ciels?: boolean
 }) {
   const night = phase === 'nuit'
@@ -283,8 +286,8 @@ export default function House({
         <span className="block" style={{ animation: `pousse 0.6s var(--ressort) ${fresh.includes(key) ? 0 : 0.15 + ORDER.indexOf(key) * 0.07}s both`, transformOrigin: '50% 100%' }}>
           <span key={poked ? poke.n : 0} className="block" style={{ animation: poked ? 'rebond 0.7s var(--ressort)' : undefined, transformOrigin: '50% 100%' }}>
             {key === 'compagnon' && pet ? (
-              // il cligne des yeux, et dort la nuit (Elisa, 3 déc.)
-              <PetFigure pet={pet} yeux={night ? 'fermes' : 'cligne'} className="w-full transition-[filter] duration-700" style={{ animation: sp.anim, transformOrigin: '50% 100%' }} filter={look} />
+              // il cligne des yeux, et dort la nuit (Elisa, 3 déc.), aux mêmes heures que sur sa page
+              <PetFigure pet={pet} yeux={ilDort() ? 'fermes' : 'cligne'} className="w-full transition-[filter] duration-700" style={{ animation: sp.anim, transformOrigin: '50% 100%' }} filter={look} />
             ) : key === 'potager' ? (
               // le bac du potager, et ce qui pousse dans ses trois parcelles
               <span className="relative block aspect-square w-full transition-[filter] duration-700" style={{ filter: look }}>
@@ -571,7 +574,7 @@ export default function House({
 
       {/* ombre de contact, halo des fenêtres la nuit, puis la maison */}
       {!bare && <span className="absolute left-1/2 h-[7%] -translate-x-1/2 rounded-[50%] bg-[#1d1a2b]/20 blur-[6px]" style={{ width: `${h.w * 0.92}%`, bottom: `${h.bottom - 2.5}%`, zIndex: 4 }} />}
-      {night && !bare && <span className="absolute left-1/2 aspect-square -translate-x-1/2 rounded-full" style={{ width: `${h.w * 1.5}%`, bottom: `${h.bottom - 6}%`, zIndex: 3, background: 'radial-gradient(circle, rgba(255,206,120,0.42) 0%, rgba(255,206,120,0) 62%)', animation: 'scintille 4.5s ease-in-out infinite' }} />}
+      {night && !bare && <span className="absolute left-1/2 aspect-square -translate-x-1/2 rounded-full" style={{ width: `${h.w * 1.5}%`, bottom: `${h.bottom - 6}%`, zIndex: 3, background: 'radial-gradient(circle, rgba(255,206,120,0.42) 0%, rgba(255,206,120,0) 62%)', WebkitMaskImage: HALO, maskImage: HALO, animation: 'scintille 4.5s ease-in-out infinite' }} />}
       {!bare && <div
         onClick={() => {
           tap()

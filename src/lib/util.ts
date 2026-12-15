@@ -1,3 +1,4 @@
+import { cielDe, lieuDuCiel, type Ciel } from './soleil'
 import type { Repete } from './types'
 
 export const todayKey = (d = new Date()) => {
@@ -168,13 +169,8 @@ export function season(d = new Date()): Season {
 }
 export const SEASON_LABEL: Record<Season, string> = { printemps: 'Printemps', ete: 'Été', automne: 'Automne', hiver: 'Hiver', noel: 'Noël' }
 
-export function dayPhase(d = new Date()): 'matin' | 'jour' | 'soir' | 'nuit' {
-  const h = d.getHours()
-  if (h >= 6 && h < 10) return 'matin'
-  if (h >= 10 && h < 18) return 'jour'
-  if (h >= 18 && h < 21) return 'soir'
-  return 'nuit'
-}
+/** Le ciel de la maison : le vrai soleil, là où on habite (src/lib/soleil.ts). */
+export const dayPhase = (d = new Date(), endroits?: Parameters<typeof lieuDuCiel>[0]): Ciel => cielDe(d, lieuDuCiel(endroits))
 
 /** Réduit une photo avant l'envoi : JPEG, grand côté limité. */
 export async function compressImage(file: Blob, max = 1280, quality = 0.8): Promise<Blob> {

@@ -11,8 +11,8 @@ import { Art, Nombre } from './ui'
 
 export type Effect = { id: number; kind: 'repas' | 'caresse' | 'friandise' | 'jeu' | 'brosse'; love: number; stars: number; toy?: string }
 
-/** Le haut du ciel, le jour et la nuit : clair dans les deux cas, l'heure de l'iPhone s'y lit (elle est écrite en noir). */
-export const CIEL = ['#D3E8FF', '#DCD8F6'] as const
+/** Le haut du ciel, le jour et la nuit : l'heure de l'iPhone s'y écrit en noir ou en blanc (src/lib/bandeDuHaut.ts). */
+export const CIEL = ['#D3E8FF', '#262A5C'] as const
 
 /** Le ciel, les deux collines, quelques fleurs ; la nuit, la lune et les étoiles. */
 export function Prairie({ nuit, horizon = 64 }: { nuit: boolean; /** la hauteur de l'herbe, en % depuis le haut */ horizon?: number }) {
@@ -21,7 +21,7 @@ export function Prairie({ nuit, horizon = 64 }: { nuit: boolean; /** la hauteur 
   return (
     <span className="absolute inset-0 block" aria-hidden="true">
       <span className="absolute inset-0 block transition-opacity duration-700" style={{ background: `linear-gradient(180deg, ${CIEL[0]} var(--sat), #E6ECFF 42%, #F5F3FF 72%)` }} />
-      <span className="absolute inset-0 block transition-opacity duration-700" style={{ opacity: nuit ? 1 : 0, background: `linear-gradient(180deg, ${CIEL[1]} calc(var(--sat) * 0.9), #8D8BCB calc(var(--sat) + 34px), #4A4D96 calc(var(--sat) + 84px), #32366F 50%, #3F4488 72%)` }} />
+      <span className="absolute inset-0 block transition-opacity duration-700" style={{ opacity: nuit ? 1 : 0, background: `linear-gradient(180deg, ${CIEL[1]} var(--sat), #32366F 50%, #3F4488 72%)` }} />
       {nuit ? (
         <>
           <span className="lune-respire absolute right-[11%] top-[36%] block h-[34px] w-[34px] rounded-full bg-[#FFF4C9] shadow-[0_0_24px_6px_rgba(255,240,190,0.45)]" />

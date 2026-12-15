@@ -13,7 +13,7 @@ import { Art } from './ui'
 function Decor({ nuit, brume }: { nuit: boolean; /** pas encore ouvert : une brume dorée du matin */ brume: boolean }) {
   return (
     <span className="jardin-decor absolute inset-x-0 top-0 block overflow-hidden" aria-hidden="true">
-      <span className="absolute inset-0 block" style={{ background: nuit ? `linear-gradient(180deg, ${CIEL[1]} calc(var(--sat) * 0.9), #8D8BCB calc(var(--sat) + 34px), #4A4D96 calc(var(--sat) + 100px), #3F4488 100%)` : `linear-gradient(180deg, ${CIEL[0]} var(--sat), #E9F3F4 calc(var(--sat) + 130px), #EEF7EA 100%)` }} />
+      <span data-bande={CIEL[nuit ? 1 : 0]} className="absolute inset-0 block" style={{ background: nuit ? `linear-gradient(180deg, ${CIEL[1]} var(--sat), #3F4488 calc(var(--sat) + 150px))` : `linear-gradient(180deg, ${CIEL[0]} var(--sat), #E9F3F4 calc(var(--sat) + 130px), #EEF7EA 100%)` }} />
       {nuit ? (
         <>
           <span className="lune-respire absolute left-[69%] top-[calc(var(--sat)+40px)] block h-[26px] w-[26px] rounded-full bg-[#FFF4C9]" />
@@ -51,7 +51,7 @@ const Papillon = ({ className, c, d, t, retard = 0 }: { className: string; c: st
 /** Le jardin : le compagnon et sa bulle, puis les carrés ; la pelouse continue sous la carte et les outils (suite). */
 export function Jardin({ pet, nuit, brume, dit, saute, onCompagnon, children, suite }: { pet: Pet | null | undefined; nuit: boolean; brume: boolean; dit: string; suite: ReactNode; /** change à chaque bonne nouvelle : il saute de joie */ saute: number; onCompagnon: () => void; children: ReactNode }) {
   return (
-    <div data-bande={CIEL[nuit ? 1 : 0]} data-nuit={nuit || undefined} className="jardin relative isolate flex flex-col">
+    <div data-nuit={nuit || undefined} className="jardin relative isolate flex flex-col">
       <Decor nuit={nuit} brume={brume} />
       <div className="jardin-haut relative z-10 flex items-end justify-end gap-2 px-4">
         <p role="status" className="mb-3 min-w-0">

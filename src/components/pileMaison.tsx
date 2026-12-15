@@ -1,5 +1,5 @@
-// La pile du moment, juste sous la maison (maquette d'Elisa, 15 déc. : « édition immersive ») : le repas, les tâches et
-// l'agenda dans une seule carte, un onglet chacun. Elle réunit « Ton quotidien » et « Ce soir, on mange quoi ? » : on
+// La pile du moment, juste sous la maison (maquette d'Elisa, 15 déc. : « édition immersive ») : l'agenda, les tâches et
+// le repas dans une seule carte, un onglet chacun, dans cet ordre (Elisa, 15 déc. au soir). Elle réunit « Ton quotidien » et « Ce soir, on mange quoi ? » : on
 // coche une tâche, on règle les convives ou on ouvre un rendez-vous sans quitter la Maison.
 import { CalendarDays, Check, ChevronRight, CircleCheck, ListChecks, Plus, Utensils } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
@@ -15,9 +15,9 @@ import { CeSoir } from './ceSoir'
 import { echeanceDite } from './choixEcheance'
 import { Avatar, Nombre } from './ui'
 
-type Onglet = 'menu' | 'taches' | 'agenda'
+type Onglet = 'agenda' | 'taches' | 'menu'
 // l'onglet qu'on regardait, gardé tant que l'appli reste ouverte
-let dernier: Onglet = 'menu'
+let dernier: Onglet = 'agenda'
 
 const calme = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
@@ -46,9 +46,9 @@ export function PileMaison({ go, prochains, onEvenement, onAgenda, onTaches }: {
   })
 
   const onglets: { k: Onglet; nom: string; icone: ReactNode; n?: number }[] = [
-    { k: 'menu', nom: quand.startsWith('demain') ? 'Menu demain' : `Menu du ${quand.endsWith('midi') ? 'midi' : 'soir'}`, icone: <Utensils size={15} strokeWidth={2.4} /> },
-    { k: 'taches', nom: 'Tâches', icone: <ListChecks size={16} strokeWidth={2.4} />, n: taches.length },
     { k: 'agenda', nom: 'Agenda', icone: <CalendarDays size={15} strokeWidth={2.4} />, n: visibles.length },
+    { k: 'taches', nom: 'Tâches', icone: <ListChecks size={16} strokeWidth={2.4} />, n: taches.length },
+    { k: 'menu', nom: quand.startsWith('demain') ? 'Menu demain' : `Menu du ${quand.endsWith('midi') ? 'midi' : 'soir'}`, icone: <Utensils size={15} strokeWidth={2.4} /> },
   ]
   const i = onglets.findIndex((o) => o.k === onglet)
   const choisir = (k: Onglet) => {

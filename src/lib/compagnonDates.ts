@@ -1,8 +1,9 @@
 // Le compagnon et le temps qui passe (Elisa, 3 déc. : « souvenir d'adoption », « fêter son adoption chaque année »,
 // « il dort naturellement la nuit »).
 
-/** Il dort de 21 h à 6 h (l'heure du téléphone) : la nuit de la maison (dayPhase). */
-export const estNuit = (d = new Date()) => d.getHours() >= 21 || d.getHours() < 6
+/** Il dort de 21 h à 6 h (l'heure du téléphone), quelle que soit la saison : l'hiver, la nuit tombe bien avant l'heure
+ *  de se coucher (le ciel, lui, suit le soleil : src/lib/soleil.ts). */
+export const ilDort = (d = new Date()) => d.getHours() >= 21 || d.getHours() < 6
 
 const jourDe = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate())
 

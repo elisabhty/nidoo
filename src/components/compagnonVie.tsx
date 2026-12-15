@@ -3,17 +3,18 @@
 // « par affection, et non par culpabilité ») ; la nuit, il dort, et un câlin le réveille le temps d'un câlin.
 import { Check, ChevronRight } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { anniversaireAdoption, estNuit } from '../lib/compagnonDates'
+import { anniversaireAdoption, ilDort } from '../lib/compagnonDates'
 import { BROSSAGE_RECOMPENSE, LOVE, petStage, SHOP, shopItem } from '../lib/data'
 import { confettis } from '../lib/fete'
 import { success, tap } from '../lib/haptic'
 import { jouer, sonCompagnon } from '../lib/sons'
 import { useHome } from '../lib/store'
 import type { Member, Pet } from '../lib/types'
-import { isToday, todayKey } from '../lib/util'
+import { dayPhase, isToday, todayKey } from '../lib/util'
 import { CareIcon, HandIcon, pettedToday, useCare, usePet } from './care'
 import { BoutiqueCompagnon, type Rayon } from './compagnonBoutique'
 import { BrosseIcon, CIEL, FicheCompagnon, SceneCompagnon, type Effect, type Humeur } from './compagnonScene'
+import { useMaintenant } from './nuits'
 import { PetFigure, useGestes } from './pet'
 import { Art, Avatar, Nombre } from './ui'
 
@@ -44,7 +45,7 @@ export function VieCompagnon({ pet, rayon, ouvrir }: { pet: Pet; rayon: Rayon | 
   const played = aujourdHui('jeu').some((s) => s.member_id === me.id)
   const [brosse, setBrosse] = useBrosseDuJour(aujourdHui('brossage').some((s) => s.member_id === me.id))
   const nuit = useNuit()
-  const dort = nuit && fx.length === 0
+  const dort = ilDort() && fx.length === 0
   const gestes = useGestes(!dort && fx.length === 0, 2500)
   const anniv = anniversaireAdoption(pet.adopted_at)
   // les câlins du jour, un par personne (celles qui ont leur téléphone) : 1/4, 2/4…
@@ -325,14 +326,10 @@ function useBrosseDuJour(gagne: boolean): [boolean, () => void] {
   }]
 }
 
-/** Il fait nuit (de 21 h à 7 h) : revu chaque minute. */
+/** Il fait nuit dehors, comme dans la Maison (le vrai soleil, src/lib/soleil.ts) : revu toutes les 30 secondes. */
 export function useNuit() {
-  const [nuit, setNuit] = useState(() => estNuit())
-  useEffect(() => {
-    const t = window.setInterval(() => setNuit(estNuit()), 60000)
-    return () => window.clearInterval(t)
-  }, [])
-  return nuit
+  const { state } = useHome()
+  return dayPhase(useMaintenant(), state.endroits) === 'nuit'
 }
 
 /** Chaque année, le jour de son arrivée : sa fête, avec des confettis (une fois par jour sur ce téléphone). */

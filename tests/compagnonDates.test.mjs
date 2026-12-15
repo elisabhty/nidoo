@@ -1,14 +1,14 @@
 import { test } from 'node:test'
 import { strict as assert } from 'node:assert'
 import { loadTs } from './loadTs.mjs'
-const { estNuit, anniversaireAdoption, arriveLe } = await loadTs('src/lib/compagnonDates.ts')
+const { ilDort, anniversaireAdoption, arriveLe } = await loadTs('src/lib/compagnonDates.ts')
 
 test('il dort de 21 h à 6 h', () => {
-  assert.equal(estNuit(new Date(2026, 11, 3, 20, 59)), false)
-  assert.equal(estNuit(new Date(2026, 11, 3, 21, 0)), true)
-  assert.equal(estNuit(new Date(2026, 11, 4, 3, 0)), true)
-  assert.equal(estNuit(new Date(2026, 11, 4, 5, 59)), true)
-  assert.equal(estNuit(new Date(2026, 11, 4, 6, 0)), false)
+  assert.equal(ilDort(new Date(2026, 11, 3, 20, 59)), false)
+  assert.equal(ilDort(new Date(2026, 11, 3, 21, 0)), true)
+  assert.equal(ilDort(new Date(2026, 11, 4, 3, 0)), true)
+  assert.equal(ilDort(new Date(2026, 11, 4, 5, 59)), true)
+  assert.equal(ilDort(new Date(2026, 11, 4, 6, 0)), false)
 })
 
 test('son anniversaire d’adoption : le même jour, chaque année', () => {
