@@ -1,5 +1,5 @@
 import { Check, ChevronLeft, ChevronRight, CircleAlert, Info, Search, Trash2, X } from 'lucide-react'
-import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { COLORS } from '../lib/data'
 import { cran, fete, select, success, tap, vientDeConfirmer, warn } from '../lib/haptic'
@@ -106,7 +106,7 @@ export function Screen({ title, trailing, leading, children, compact = false, ti
  *  focus) qui glisse dehors, puis s'efface. Rien ne change pour le reste de l'appli : la vraie fenêtre est bien
  *  fermée tout de suite. Pas de copie pour une fenêtre à peine ouverte, ni avec une vidéo ou un dessin dedans (ils ne
  *  se copient pas), ni quand les animations sont réduites. */
-function laisserFantome(el: HTMLElement | null, ne: number, jouer: (copie: HTMLElement) => void, duree = 320) {
+function laisserFantome(el: HTMLElement | null, ne: number, jouer: (copie: HTMLElement) => void, duree = 320): HTMLElement | undefined {
   const parent = el?.parentElement
   if (!el || !parent || performance.now() - ne < 400) return
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || el.querySelector('canvas, video, iframe')) return
@@ -140,8 +140,15 @@ function laisserFantome(el: HTMLElement | null, ne: number, jouer: (copie: HTMLE
     return
   }
   window.setTimeout(() => copie.remove(), duree + 60)
+  return copie
 }
 const SORTIE = 'cubic-bezier(0.32, 0.72, 0, 1)'
+
+/** Une feuille qui part au moment où une autre arrive au même endroit (« Quelle liste ? » qui laisse la place à
+ *  « Modifier la liste », la lecture d'un lien qui passe à la feuille d'un cadeau) : la nouvelle prend le relais, sans
+ *  que l'une redescende et l'autre remonte (Elisa, 15 déc. : « rien ne saute, rien ne flashe »). */
+type Relais = { hauteur: number; copie?: HTMLElement; repris: boolean }
+let feuilleQuiPart: Relais | null = null
 
 /** Le document est déjà fixe. On verrouille aussi les zones internes derrière chaque feuille,
  * sans perdre leur position de lecture ; plusieurs feuilles peuvent se superposer. */
@@ -243,10 +250,11 @@ export function Page({ title, back = 'Retour', onClose, trailing, children, scro
   // en partant, la page glisse vers la droite (voir laisserFantome)
   const ne = useRef(performance.now())
   useLayoutEffect(
-    () => () =>
+    () => () => {
       laisserFantome(page.current, ne.current, (c) => {
         c.animate([{ transform: c.style.transform || 'translateX(0)' }, { transform: 'translateX(100%)' }], { duration: 300, easing: SORTIE, fill: 'forwards' })
-      }),
+      })
+    },
     [],
   )
   // le retour d'un glissement depuis le bord gauche, comme partout sur iPhone : la page suit le doigt ; lâchée au-delà
@@ -413,7 +421,7 @@ function FeuilleIci({ title, onClose, children, tall = false, footer, cacherBasA
   // il reste de quoi lire sous le bouton du bas : un trait léger le dit
   const [dessous, setDessous] = useState(false)
   const defile = useRef<HTMLDivElement>(null)
-  const contenu = useRef<HTMLDivElement>(null)
+  const contenu = useRef<HTMLDivElement | null>(null)
   useEffect(() => {
     const box = defile.current
     if (!box) return
@@ -437,7 +445,65 @@ function FeuilleIci({ title, onClose, children, tall = false, footer, cacherBasA
   const cadre = useRef<HTMLElement | null | undefined>(undefined)
   if (cadre.current === undefined) cadre.current = cadreParent?.() ?? hors ?? null
   const [monCadre] = useState(() => cadreParent ?? (() => root.current?.parentElement ?? null))
+  // prend-elle la place d'une feuille qui vient de partir, dans le même geste ? (décidé une fois, à la naissance)
+  const [relais] = useState(() => {
+    const r = feuilleQuiPart
+    if (!r || r.repris) return null
+    r.repris = true
+    feuilleQuiPart = null
+    return r
+  })
   const panel = useRef<HTMLDivElement>(null)
+  // Ce qui grandit ou rapetisse dans la feuille (une lecture qui remplit les champs, une section qui s'ouvre) : la
+  // feuille glisse d'une hauteur à l'autre au lieu de sauter (Elisa, 15 déc. : « vérifie que rien ne saute »). On suit
+  // son contenu et son bas ; ce qui ne vient que du cadre (le clavier) garde sa propre transition.
+  const contenuSuivi = useRef<HTMLDivElement | null>(null)
+  // la dernière hauteur vue, et le suivi lui-même : il dure autant que la feuille (le bas qui apparaît ou disparaît s'y
+  // ajoute ou s'en retire sans tout recommencer, sinon le glissé en cours s'arrêterait net)
+  const hauteurVue = useRef(-1)
+  const animHauteur = useRef<Animation | null>(null)
+  const suivi = useRef<ResizeObserver | null>(null)
+  const bas = useRef<HTMLDivElement | null>(null)
+  const basSuivi = useCallback((el: HTMLDivElement | null) => {
+    if (bas.current && bas.current !== el) suivi.current?.unobserve(bas.current)
+    bas.current = el
+    if (el) suivi.current?.observe(el)
+  }, [])
+  useEffect(() => {
+    const p = panel.current
+    const c = contenuSuivi.current
+    if (!p || !c || typeof ResizeObserver === 'undefined') return
+    const reduit = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    const ro = new ResizeObserver((entrees) => {
+      const anim = animHauteur.current
+      const duContenu = entrees.some((e) => e.target !== p)
+      const enCours = anim && anim.playState === 'running'
+      // la hauteur affichée à l'instant (pendant un glissé, celle du glissé), puis la nouvelle, naturelle
+      const avant = enCours ? p.getBoundingClientRect().height : hauteurVue.current
+      if (enCours && duContenu) anim!.cancel()
+      if (enCours && !duContenu) return
+      const apres = p.getBoundingClientRect().height
+      hauteurVue.current = apres
+      if (!duContenu || avant < 0 || reduit || Math.abs(apres - avant) < 2) return
+      animHauteur.current = p.animate([{ height: `${avant}px` }, { height: `${apres}px` }], { duration: 280, easing: SORTIE })
+    })
+    ro.observe(p)
+    ro.observe(c)
+    if (bas.current) ro.observe(bas.current)
+    suivi.current = ro
+    return () => { ro.disconnect(); suivi.current = null; animHauteur.current?.cancel() }
+  }, [])
+  // le relais : la feuille d'avant s'efface sans redescendre ; celle-ci, déjà là, glisse seulement de sa hauteur à la sienne
+  useLayoutEffect(() => {
+    if (!relais) return
+    relais.copie?.remove()
+    const p = panel.current
+    if (!p) return
+    const h = p.getBoundingClientRect().height
+    hauteurVue.current = h
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches || Math.abs(h - relais.hauteur) < 2) return
+    animHauteur.current = p.animate([{ height: `${relais.hauteur}px` }, { height: `${h}px` }], { duration: 280, easing: SORTIE })
+  }, [relais])
   const close = useRef(onClose)
   close.current = onClose
   useEffect(() => {
@@ -465,7 +531,12 @@ function FeuilleIci({ title, onClose, children, tall = false, footer, cacherBasA
   useLayoutEffect(
     () => () => {
       if (dejaPartie.current) return
-      laisserFantome(root.current, ne.current, (c) => {
+      const el = root.current
+      const r: Relais = { hauteur: panel.current?.getBoundingClientRect().height ?? 0, repris: false }
+      feuilleQuiPart = r
+      // une autre feuille a jusqu'à l'image suivante pour prendre le relais
+      requestAnimationFrame(() => { if (feuilleQuiPart === r) feuilleQuiPart = null })
+      r.copie = laisserFantome(el, ne.current, (c) => {
         const voile = c.children[0] as HTMLElement | undefined
         const feuille = c.children[1] as HTMLElement | undefined
         voile?.animate([{ opacity: getComputedStyle(voile).opacity }, { opacity: 0 }], { duration: 280, easing: 'ease-out', fill: 'forwards' })
@@ -503,11 +574,11 @@ function FeuilleIci({ title, onClose, children, tall = false, footer, cacherBasA
       // posée ailleurs dans la page, elle n'envoie pas ses formulaires à ceux de la feuille du dessous
       onSubmit={cadre.current ? (e) => e.stopPropagation() : undefined}
     >
-      <button data-haptique="non" className={`feuille-voile anim-fondu absolute inset-0 ${sombre ? 'bg-[#0B0C1C]/55' : 'bg-black/30'}`} style={{ opacity: ferme ? 0 : Math.max(0.3, 1 - dy / 400), transition: ferme ? 'opacity 0.3s ease-out' : undefined }} onClick={onClose} aria-label="Fermer" />
+      <button data-haptique="non" className={`feuille-voile ${relais ? '' : 'anim-fondu'} absolute inset-0 ${sombre ? 'bg-[#0B0C1C]/55' : 'bg-black/30'}`} style={{ opacity: ferme ? 0 : Math.max(0.3, 1 - dy / 400), transition: ferme ? 'opacity 0.3s ease-out' : undefined }} onClick={onClose} aria-label="Fermer" />
       <div
         ref={panel}
         tabIndex={-1}
-        className={`ios-sheet anim-monte relative outline-hidden flex flex-col rounded-t-feuille ${sombre ? 'feuille-sombre' : 'bg-fond text-encre'} ${tall ? 'h-[92%]' : 'max-h-[92%]'}`}
+        className={`ios-sheet ${relais ? '' : 'anim-monte'} relative outline-hidden flex flex-col rounded-t-feuille ${sombre ? 'feuille-sombre' : 'bg-fond text-encre'} ${tall ? 'h-[92%]' : 'max-h-[92%]'}`}
         style={{ paddingBottom: 'calc(var(--sab) + 14px)', transform: ferme ? 'translateY(105%)' : dy ? `translateY(${dy}px)` : undefined, transition: ferme ? 'transform 0.32s cubic-bezier(0.32, 0.72, 0, 1)' : start.current === null ? 'transform 0.35s var(--ressort), padding-bottom 0.26s cubic-bezier(0.38, 0.7, 0.125, 1), height 0.26s cubic-bezier(0.38, 0.7, 0.125, 1), max-height 0.26s cubic-bezier(0.38, 0.7, 0.125, 1)' : 'none' }}
       >
         <div
@@ -547,8 +618,8 @@ function FeuilleIci({ title, onClose, children, tall = false, footer, cacherBasA
           </div>
         </div>
         {/* de l'air sous le dernier champ : il ne colle plus au bouton du bas, même clavier ouvert (Elisa, 21 novembre) */}
-        <div ref={defile} className={`nidoo-sheet-scroll no-bar min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 ${footer ? 'pb-8' : 'pb-4'}`} onScroll={e => { const b = e.currentTarget; setContentScrolled(b.scrollTop > 8); if (footer) setDessous(b.scrollHeight - b.scrollTop - b.clientHeight > 6) }}>{footer ? <div ref={contenu}>{children}</div> : children}</div>
-        {footer && <div className={`sheet-footer shrink-0 px-5 pt-4 ${dessous && !sansFilet ? 'sheet-footer-dessous' : ''} ${sansFilet ? 'sheet-footer-fondu' : ''} ${cacherBasAuClavier ? 'sheet-footer-clavier' : ''}`}>{cacherBasAuClavier ? <div className="sheet-footer-dedans">{footer}</div> : footer}</div>}
+        <div ref={defile} className={`nidoo-sheet-scroll no-bar min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 ${footer ? 'pb-8' : 'pb-4'}`} onScroll={e => { const b = e.currentTarget; setContentScrolled(b.scrollTop > 8); if (footer) setDessous(b.scrollHeight - b.scrollTop - b.clientHeight > 6) }}><div ref={(el) => { contenuSuivi.current = el; contenu.current = footer ? el : null }} className="flow-root">{children}</div></div>
+        {footer && <div ref={basSuivi} className={`sheet-footer shrink-0 px-5 pt-4 ${dessous && !sansFilet ? 'sheet-footer-dessous' : ''} ${sansFilet ? 'sheet-footer-fondu' : ''} ${cacherBasAuClavier ? 'sheet-footer-clavier' : ''}`}>{cacherBasAuClavier ? <div className="sheet-footer-dedans">{footer}</div> : footer}</div>}
       </div>
     </div>
   )

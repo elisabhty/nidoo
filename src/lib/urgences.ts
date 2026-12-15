@@ -71,8 +71,10 @@ export function libelleUrgence(u: Urgence, affiche: string): string {
   return `Appeler le ${u.nom.toLowerCase()}, ${affiche} : ${pour}`
 }
 
-/** Un point sur Plans (il s'ouvre aussi sur un téléphone qui n'est pas un iPhone, dans le navigateur). */
-export const lienCarte = (lat: number, lon: number) => `https://maps.apple.com/?ll=${lat.toFixed(5)},${lon.toFixed(5)}&q=${encodeURIComponent('Ma position')}`
+/** Un point sur une carte, que tout le monde peut ouvrir (Elisa, 15 déc. : « et si la personne n'a pas Plans ? ») :
+ *  un lien Google Maps s'ouvre dans l'appli Google Maps si elle est là, sinon dans le navigateur, sur iPhone comme sur
+ *  Android. Rien que des chiffres : il ne se coupe pas en deux dans un SMS. */
+export const lienCarte = (lat: number, lon: number) => `https://maps.google.com/?q=${lat.toFixed(5)},${lon.toFixed(5)}`
 
 /** « Prévenir mes proches » : Messages s'ouvre, mes contacts d'urgence déjà en destinataires, le message écrit
  *  (rien ne part tout seul). Plusieurs destinataires : la forme « sms://open?addresses= » de l'iPhone. */

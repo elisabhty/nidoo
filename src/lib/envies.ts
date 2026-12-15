@@ -165,10 +165,12 @@ export function devinerUnivers(...textes: (string | null | undefined)[]): Univer
   return null
 }
 
-export const VERDICTS: { cle: Verdict; emoji: string; label: string; fond: string; encre: string }[] = [
-  { cle: 'pepite', emoji: '😍', label: 'Pépite', fond: '#E2F1E4', encre: '#2F6B3F' },
-  { cle: 'sympa', emoji: '👍', label: 'Sympa', fond: '#EEE9FB', encre: '#5B3FB8' },
-  { cle: 'bof', emoji: '😐', label: 'Bof', fond: '#F1EFF4', encre: '#5F5A6E' },
+/** Les verdicts et leurs couleurs (Elisa, 15 déc. : un badge lisible d'un coup d'œil, ambre pour une pépite, lavande
+ *  pour sympa, gris pour bof) : en pastille claire sur une carte (fond, bord, encre), en pastille pleine sur une photo. */
+export const VERDICTS: { cle: Verdict; emoji: string; label: string; fond: string; encre: string; bord: string; plein: string; surPlein: string }[] = [
+  { cle: 'pepite', emoji: '😍', label: 'Pépite', fond: '#FFF3D6', encre: '#7F5200', bord: '#F2D58E', plein: '#F6C54A', surPlein: '#3F2A00' },
+  { cle: 'sympa', emoji: '👍', label: 'Sympa', fond: '#EEE9FB', encre: '#5B3FB8', bord: '#D8CDF5', plein: '#6840cc', surPlein: '#FFFFFF' },
+  { cle: 'bof', emoji: '😐', label: 'Bof', fond: '#F1EFF4', encre: '#5F5A6E', bord: '#E1DEE7', plein: 'rgba(38,36,48,0.82)', surPlein: '#FFFFFF' },
 ]
 /** Qui en a envie : celui qui l'a ajouté, et ceux qui ont dit « Moi aussi » */
 export const enviesDe = (x: Pick<EnvieLieu, 'added_by' | 'aussi'>): string[] => [...new Set([x.added_by, ...(x.aussi ?? [])].filter((v): v is string => !!v))]

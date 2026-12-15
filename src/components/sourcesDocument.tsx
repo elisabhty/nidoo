@@ -27,12 +27,13 @@ export function SourcesDocument({ onFichier, onQr, disabled = false, consigneQr,
   return (
     <div ref={lecteur}>
       {introduction && <p className="mb-2 text-note font-semibold text-brume">{introduction}</p>}
-      <div className={compact ? 'flex border-t border-trait' : 'grid grid-cols-3 gap-2'}>
+      {/* en bas du champ du lien : trois cases séparées d'un trait (Photo | PDF | QR code) */}
+      <div className={compact ? 'flex divide-x divide-trait border-t border-trait py-1' : 'grid grid-cols-3 gap-2'}>
         {tuiles.map(({ k, Icone, label, onClick }) => (
           <button key={k} type="button" disabled={disabled} onClick={() => (tap(), onClick())} aria-pressed={k === 'qr' ? scan : undefined}
             aria-label={compact && scan && k === 'qr' ? 'Fermer l’appareil photo' : undefined}
             className={compact
-              ? 'presse flex min-h-11 flex-auto items-center justify-center gap-1.5 rounded-xl px-1 text-note font-semibold text-teinte-fonce aria-pressed:bg-teinte-doux disabled:opacity-50'
+              ? 'presse flex min-h-10 flex-1 items-center justify-center gap-1.5 px-1 text-note font-semibold text-encre aria-pressed:text-teinte-fonce disabled:opacity-50'
               : `presse flex min-h-[76px] flex-col items-center justify-center gap-1.5 rounded-2xl px-1 text-note font-bold disabled:opacity-50 ${k === 'qr' && scan ? 'bg-teinte-doux text-teinte-fonce ring-2 ring-teinte' : 'bg-carte text-encre ring-1 ring-trait'}`}>
             <Icone size={compact ? 17 : 22} strokeWidth={2.1} className="shrink-0 text-teinte-fonce" aria-hidden="true" />
             {label}

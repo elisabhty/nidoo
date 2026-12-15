@@ -56,6 +56,9 @@ function MaPositionActuelle({ ici, setIci, etat, setEtat }: {
   const boutonCopie = useRef<HTMLButtonElement>(null)
   const { copie, copier } = useCopie()
   const demo = api.mode === 'local'
+  // tant qu'on ne sait pas si la position est autorisée, rien d'autre ne s'affiche que la place de l'adresse (Elisa,
+  // 15 déc. : « quand on ouvre la page Urgences, ça saute au niveau de la position actuelle »)
+  const [verifie, setVerifie] = useState(demo)
   const chercher = async () => {
     if (demo) return
     const id = ++requete.current
@@ -79,8 +82,10 @@ function MaPositionActuelle({ ici, setIci, etat, setEtat }: {
     const debut = requete.current
     if (!demo) {
       void autorisation().then((a) => {
-        if (!annule && requete.current === debut && (a === 'active' || a === 'toujours')) void chercher()
-      })
+        if (annule) return
+        if (requete.current === debut && (a === 'active' || a === 'toujours')) void chercher()
+        setVerifie(true)
+      }, () => !annule && setVerifie(true))
     }
     return () => {
       annule = true
@@ -91,24 +96,47 @@ function MaPositionActuelle({ ici, setIci, etat, setEtat }: {
   const adresse = adresseDe(ici)
   const texte = ici ? `${adresse ? `${adresse} ` : ''}(${coordonnees(ici.lat, ici.lon)})` : ''
   const bouton = 'presse relative flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-[14px] bg-teinte-doux px-2 text-sous font-bold text-teinte-fonce'
+  // l'ébauche de l'adresse (rue, ville, coordonnées, deux boutons), aux mêmes tailles de texte que la vraie
+  const ebauche = (pulse: boolean) => {
+    const barre = `block rounded-lg bg-remplissage text-transparent ${pulse ? 'animate-pulse motion-reduce:animate-none' : ''}`
+    return (
+      <>
+        <p aria-hidden="true" className="mt-0.5 font-rond text-titre3 leading-snug">
+          <span className={`${barre} w-[72%]`}>.</span>
+          <span className={`${barre} w-[52%] text-corps font-semibold`}>.</span>
+        </p>
+        <p aria-hidden="true" className={`${barre} mt-1 w-[60%] rounded-md text-note`}>.</p>
+        <div aria-hidden="true" className="mt-3 flex gap-2">
+          <span className={`${bouton} opacity-60`}><Copy size={17} strokeWidth={2.4} /> Copier</span>
+          <span className={`${bouton} opacity-60`}><Share size={17} strokeWidth={2.4} /> Partager</span>
+        </div>
+      </>
+    )
+  }
 
   return (
     <section className="groupe p-4 shadow-carte" aria-labelledby="urgence-ici" aria-busy={etat === 'cherche'}>
-      <div className="flex min-h-9 items-center gap-2">
+      <div className="flex min-h-10 items-center gap-2">
         <LocateFixed size={19} strokeWidth={2.4} className="shrink-0 text-[#2F7FD0]" aria-hidden="true" />
         <h3 id="urgence-ici" className="min-w-0 flex-1 text-corps font-bold">Ma position actuelle</h3>
-        {!demo && etat === 'ok' && ici && (
-          <button type="button" onClick={() => (tap(), void chercher())} aria-label="Actualiser ma position" className="presse -mr-2 grid h-10 w-10 shrink-0 place-items-center rounded-full text-brume">
-            <RefreshCw size={18} strokeWidth={2.4} aria-hidden="true" />
+        {!demo && (etat === 'ok' || etat === 'cherche') && ici && (
+          <button type="button" disabled={etat === 'cherche'} onClick={() => (tap(), void chercher())} aria-label="Actualiser ma position" className="presse -mr-2 grid h-10 w-10 shrink-0 place-items-center rounded-full text-brume">
+            <RefreshCw size={18} strokeWidth={2.4} className={etat === 'cherche' ? 'animate-spin motion-reduce:animate-none' : ''} aria-hidden="true" />
           </button>
         )}
       </div>
-      <div aria-live="polite">
-        {demo ? (
+      {/* la place de l'adresse est gardée dans tous les cas (une ébauche invisible dessous) : qu'elle arrive, qu'on doive
+          la demander ou qu'elle ne vienne pas, la suite de la page ne bouge pas */}
+      <div aria-live="polite" className={demo ? '' : 'grid'}>
+        {!demo && <div aria-hidden="true" className="invisible [grid-area:1/1]">{ebauche(false)}</div>}
+        <div className={demo ? '' : 'flex min-w-0 flex-col [grid-area:1/1]'}>
+        {!demo && ((etat === 'attente' && !verifie) || (etat === 'cherche' && !ici)) ? (
+          <div role="status" aria-label="Je cherche ton adresse…">{ebauche(true)}</div>
+        ) : demo ? (
           <p className="mt-1 text-note text-brume">La position n’est pas partagée en mode démo.</p>
-        ) : etat === 'ok' && ici ? (
-          // l'adresse se déplie sous le titre (fondu, glissé), là où on l'attendait
-          <div className="anim-entre">
+        ) : (etat === 'ok' || etat === 'cherche') && ici ? (
+          // l'adresse apparaît en fondu, à la place exacte de son ébauche (rien ne glisse)
+          <div className="anim-fondu">
             {lieu && (
               <p className="mt-1 flex items-center gap-1 text-sous font-semibold text-teinte-fonce">
                 <IconeEndroit nom={lieu.nom} size={14} /> {lieu.nom}
@@ -146,11 +174,15 @@ function MaPositionActuelle({ ici, setIci, etat, setEtat }: {
             <p className={`mt-1 text-note ${etat === 'erreur' ? 'font-semibold text-peche-fonce' : 'text-brume'}`}>
               {etat === 'erreur' ? erreur : 'Ton adresse exacte, à dire aux secours.'}
             </p>
-            <button type="button" onClick={() => (tap(), void chercher())} className="presse mt-2.5 flex min-h-11 items-center gap-2 rounded-full bg-teinte-doux px-4 text-sous font-bold text-teinte-fonce">
-              {etat === 'erreur' ? <><RefreshCw size={17} strokeWidth={2.4} aria-hidden="true" /> Réessayer</> : 'Afficher ma position'}
-            </button>
+            {/* le bouton à la place des deux boutons de l'adresse */}
+            <div className="mt-auto pt-2.5">
+              <button type="button" onClick={() => (tap(), void chercher())} className="presse flex min-h-11 items-center gap-2 rounded-full bg-teinte-doux px-4 text-sous font-bold text-teinte-fonce">
+                {etat === 'erreur' ? <><RefreshCw size={17} strokeWidth={2.4} aria-hidden="true" /> Réessayer</> : 'Afficher ma position'}
+              </button>
+            </div>
           </>
         )}
+        </div>
       </div>
     </section>
   )

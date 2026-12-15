@@ -29,6 +29,8 @@ import { chargerLesEmojis, cleSticker, PERSO } from '../lib/stickers'
 import { apercuBrouillon, effacerBrouillon, garderBrouillon, lireBrouillons, surBrouillons, type Brouillon } from '../lib/brouillons'
 import { apercuMedia, apercuPersonnalise, amorceLien, NOTES_LIEN, extraireLienMedia, liensMedia, masqueLienActuel, texteSansLien } from '../lib/lienMedia'
 import { ApercuLienCompose, CarteLienFil } from '../components/CarteLienFil'
+import { CarteVerdictFil } from '../components/carteVerdictFil'
+import { lireVerdict } from '../lib/verdictFil'
 import { photosDe, type FamilyState, type Folder, type FolderItem, type Member, type Moment } from '../lib/types'
 import { Ago, ago, compressImage, todayKey, uid } from '../lib/util'
 import { Corbeille } from './Corbeille'
@@ -861,6 +863,8 @@ function Publication({
   // d'aujourd'hui et que je ne l'ai pas encore fait, « À toi » pour le faire à mon tour
   const sorte = sorteDeDefi(mo.challenge)
   const grille = sorte === 'mot' ? lireGrilleMot(mo.body) : null
+  // le verdict d'un resto ou d'une sortie (« 😍 Pépite : … ») : une carte avec la photo, l'adresse et l'avis
+  const verdictFil = !sorte && !sondage ? lireVerdict(mo.body) : null
   const duJour = !!sorte && todayKey(new Date(mo.created_at)) === todayKey()
   const monMot = state.mot.find((l) => l.member_id === me.id)
   const aFaire =
@@ -991,7 +995,7 @@ function Publication({
         <div className="min-w-0 flex-1">
           <p className="truncate text-corps font-bold leading-tight">{auteur.display_name}</p>
           <p className="truncate text-note tracking-normal text-brume">
-            {Ago(mo.created_at)}{sondage ? ' · a lancé un sondage' : ''}
+            {Ago(mo.created_at)}{sondage ? ' · a lancé un sondage' : verdictFil ? (verdictFil.genre === 'lieu' ? ' · a fait une sortie' : ' · a testé un resto') : ''}
             {/* « À tester », « Coup de cœur »… : un mot à côté de l'heure, plus une pastille au-dessus du lien */}
             {tagLien && <> · <span className="font-semibold" style={{ color: COULEURS_NOTE[tagLien].encre }}><span aria-hidden="true">{COULEURS_NOTE[tagLien].emoji} </span>{tagLien}</span></>}
           </p>
@@ -1068,7 +1072,8 @@ function Publication({
           </div>
         </div>
       )}
-      {mo.body && !sondage && !voilee && !grille && sorte !== 'question' && (
+      {verdictFil && <CarteVerdictFil v={verdictFil} photo={mo.image_url} lien={lien?.url} onPhoto={(u) => onPhoto(u)} />}
+      {mo.body && !sondage && !voilee && !grille && sorte !== 'question' && !verdictFil && (
         <div className="px-3.5 pt-1">
           {texteAffiche && <Texte body={texteAffiche} mine={false} emojis={emojisSeuls} repli={!entiere} />}
           {lien && <>
@@ -1111,13 +1116,13 @@ function Publication({
         </div>
       )}
       {mo.video_path && <div className="fil-media [&>div]:mt-0"><VideoDuFil mo={mo} /></div>}
-      {mo.image_url && toutesPhotos.length < 2 && !voilee && !vignetteLien && (
+      {mo.image_url && toutesPhotos.length < 2 && !voilee && !vignetteLien && !verdictFil && (
         <button onClick={() => onPhoto(mo.image_url!)} className="fil-media fil-image-seule block" aria-label="Voir la photo en grand">
           <img src={mo.image_url} alt={mo.body ?? `Photo de ${auteur.display_name}`} loading="lazy" className="block" />
         </button>
       )}
       {/* plusieurs photos : la mosaïque, « +N » sur la quatrième ; toucher l'une l'ouvre, on glisse vers les autres */}
-      {toutesPhotos.length > 1 && !voilee && (
+      {toutesPhotos.length > 1 && !voilee && !verdictFil && (
         <Mosaique photos={toutesPhotos.map((url, k) => ({ id: `${mo.id}-${k}`, url }))} onPhoto={(k) => onPhoto(toutesPhotos[k], toutesPhotos)} />
       )}
       {sondage && (mo.image_url || mo.video_path) && (

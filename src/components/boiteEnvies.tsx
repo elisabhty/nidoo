@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { CalendarPlus, Check, ChevronDown, Circle, Dices, Gift, Heart, ImagePlus, Link, MapPin, MoreHorizontal, Navigation, Play, Plus, Sparkles, StickyNote, Ticket, Trash2, UsersRound, UtensilsCrossed, X, type LucideIcon } from 'lucide-react'
+import { CalendarPlus, Check, ChevronDown, Circle, ClipboardPaste, Dices, Gift, Heart, ImagePlus, Link, Loader2, MapPin, MessageSquareText, MoreHorizontal, Navigation, Play, Plus, RotateCcw, Sparkles, StickyNote, Ticket, Trash2, UsersRound, UtensilsCrossed, X, type LucideIcon } from 'lucide-react'
 import { Art, AuDessus, Avatar, Btn, Sheet } from './ui'
 import { AjouterCadeauSheet, ListesEnvies } from './Envies'
 import { CarteEnvieVide } from './CarteEnvieVide'
@@ -21,6 +21,8 @@ import { photoDuLien } from './importerLien'
 import { petille } from '../lib/fete'
 import { select, success, tap } from '../lib/haptic'
 import { useDemandeEnviesVue } from '../lib/demandes'
+import { blobDeDataUrl, texteVerdict } from '../lib/verdictFil'
+import { lirePressePapiers } from '../lib/pressePapiers'
 
 // La boîte à envies de la famille (Elisa, 9 déc. : « tout réunir dans la Wishlist, avec trois univers : Cadeaux,
 // Restaurants et Lieux à faire ») : les cadeaux restent la wishlist de chacun ; les restos à tester et les sorties à
@@ -30,7 +32,7 @@ import { useDemandeEnviesVue } from '../lib/demandes'
 // l'agenda, et après y être allé, le verdict (Pépite, Sympa, Bof), qu'on peut partager dans le Fil.
 
 const ESTVIDEO = /(^|\.)(tiktok|instagram|youtube|youtu)\.(com|be)$/i
-const estVideo = (lien: string) => {
+export const estVideo = (lien: string) => {
   try {
     return ESTVIDEO.test(new URL(lien).hostname)
   } catch {
@@ -86,7 +88,12 @@ export function BoiteEnvies() {
   useDemandeEnviesVue(() => setUnivers('cadeau'))
   return (
     <div>
-      <div className="mx-4 mb-1 mt-1">
+      {/* le partage, dit dès l'arrivée, sous le titre (Elisa, 15 déc. : il était relégué tout en bas) */}
+      <p className="-mt-1 mb-2 flex items-center gap-1.5 px-5 text-note font-medium text-brume">
+        <UsersRound size={14} strokeWidth={2.3} className="shrink-0 text-teinte" aria-hidden="true" />
+        <span key={univers} className="anim-fondu min-w-0">{univers === 'cadeau' ? 'Toute la maison voit les listes de chacun' : 'Toute la maison voit et complète cette liste'}</span>
+      </p>
+      <div className="mx-4 mb-1">
         <OngletsUnivers value={univers} onChange={choisirUnivers} />
       </div>
       {univers === 'cadeau' ? <ListesEnvies occasionInitiale={occasionAjoutee} /> : <ListeLieux key={univers} genre={univers} onGarde={choisirUnivers} />}
@@ -121,31 +128,53 @@ export function useEnviesLieux() {
   return { liste, setListe, erreur, recharger }
 }
 
+type FiltreFaits = 'tout' | Verdict
+
 function ListeLieux({ genre, onGarde }: { genre: GenreLieu; onGarde: (u: Univers, occasion?: string) => void }) {
   const { liste, setListe, erreur, recharger } = useEnviesLieux()
   const [ajout, setAjout] = useState(false)
+  // « Coller un lien TikTok / Insta » sous la carte vide : ce qui a été collé part dans la feuille, qui le lit
+  const [colle, setColle] = useState('')
   const [faitsOuverts, setFaitsOuverts] = useState(false)
-  const action = genre === 'resto' ? 'Ajouter un resto' : 'Ajouter une sortie'
+  const [filtre, setFiltre] = useState<FiltreFaits>('tout')
+  const resto = genre === 'resto'
   // le « + » en haut à droite de la Wishlist (plus de grand bouton au-dessus de la liste : Elisa, 14 déc.)
   useEffect(() => {
-    const ouvrir = () => setAjout(true)
+    const ouvrir = () => { setColle(''); setAjout(true) }
     window.addEventListener('nidoo-envie-ajouter', ouvrir)
     return () => window.removeEventListener('nidoo-envie-ajouter', ouvrir)
   }, [])
+  const ajouter = () => { tap(); setColle(''); setAjout(true) }
+  const coller = async () => {
+    tap()
+    setColle(await lirePressePapiers())
+    setAjout(true)
+  }
 
   const miens = (liste ?? []).filter((x) => x.genre === genre)
   // les envies communes d'abord (« À deux »), puis les plus récentes
   const aFaire = miens.filter((x) => !x.fait_at).sort((a, b) => enviesDe(b).length - enviesDe(a).length || b.created_at.localeCompare(a.created_at))
   const faits = miens.filter((x) => x.fait_at).sort((a, b) => (b.fait_at ?? '').localeCompare(a.fait_at ?? ''))
   const nombre = aFaire.length
-  const resume = genre === 'resto'
-    ? nombre === 0 ? 'Vous avez tout testé !' : `${nombre} ${nombre === 1 ? 'adresse' : 'adresses'} à essayer`
-    : nombre === 0 ? 'À quand la prochaine sortie ?' : `${nombre} ${nombre === 1 ? 'idée' : 'idées'} de sortie`
+  // plus rien à tester : « Déjà testés » s'ouvre tout seul, pour habiller l'écran (Elisa, 15 déc.) ; tant qu'il reste
+  // des adresses, il reste replié (on le rouvre d'un toucher)
+  const toutFait = !!liste && nombre === 0 && faits.length > 0
+  useEffect(() => {
+    if (toutFait) setFaitsOuverts(true)
+  }, [toutFait])
+  // les filtres par verdict, dès 3 adresses testées : seulement les verdicts qu'on a donnés
+  const verdictsDonnes = VERDICTS.filter((v) => faits.some((x) => x.verdict === v.cle))
+  const filtres = faits.length >= 3 && verdictsDonnes.length > 0
+  const filtreActif: FiltreFaits = filtres && (filtre === 'tout' || verdictsDonnes.some((v) => v.cle === filtre)) ? filtre : 'tout'
+  const faitsVus = filtreActif === 'tout' ? faits : faits.filter((x) => x.verdict === filtreActif)
+  const resume = resto
+    ? nombre === 0 ? `${faits.length} ${faits.length > 1 ? 'adresses testées' : 'adresse testée'}` : `${nombre} ${nombre === 1 ? 'adresse' : 'adresses'} à essayer`
+    : nombre === 0 ? `${faits.length} ${faits.length > 1 ? 'sorties faites' : 'sortie faite'}` : `${nombre} ${nombre === 1 ? 'idée' : 'idées'} de sortie`
 
   return (
     <div className="mx-4 mt-5 pb-5">
       {miens.length > 0 && <div className="mb-1 px-1">
-        <h2 className="font-rond text-titre2">{genre === 'resto' ? 'Restos à tester' : 'Sorties à faire'}</h2>
+        <h2 className="font-rond text-titre2">{resto ? 'Restos à tester' : 'Sorties à faire'}</h2>
         <p className="mt-0.5 text-note text-brume">{resume}</p>
       </div>}
       {aFaire.length >= 2 && <Roulette genre={genre} lieux={aFaire} />}
@@ -154,30 +183,72 @@ function ListeLieux({ genre, onGarde }: { genre: GenreLieu; onGarde: (u: Univers
       {liste && miens.length === 0 && !erreur && (
         <CarteEnvieVide
           scene={genre}
-          titre={genre === 'resto' ? 'On mange où la prochaine fois ?' : 'On fait quoi ce week-end ?'}
-          description={genre === 'resto' ? 'Note le nom du resto, colle un lien ou ajoute une capture.' : 'Une expo, une balade, un spectacle… Garde ici les idées qui te tentent.'}
-          ajout={{ libelle: action, ouvrir: () => setAjout(true) }}
+          titre={resto ? 'Une table qui te fait de l’œil\u202F?' : 'On fait quoi ce week-end\u202F?'}
+          description={resto ? 'Brunch, street-food ou dîner en amoureux… Garde ici les adresses à tester.' : 'Une expo, une balade, un spectacle… Garde ici les idées qui te tentent.'}
+          ajout={{ libelle: resto ? 'Ajouter un resto' : 'Ajouter une sortie', ouvrir: ajouter }}
+          coller={{ libelle: 'Coller un lien TikTok / Insta', onClick: () => void coller() }}
         />
+      )}
+      {/* tout est testé : une carte qui le dit, et de quoi ajouter la prochaine adresse sans remonter jusqu'au « + » */}
+      {liste && !erreur && toutFait && (
+        <div className="anim-entre mt-3 flex flex-col items-center rounded-groupe border-[1.5px] border-dashed border-[#D8CDF5] bg-carte/70 px-5 py-5 text-center">
+          <span className="grid size-10 place-items-center rounded-full bg-teinte-doux text-teinte" aria-hidden="true"><Sparkles size={20} strokeWidth={2.2} /></span>
+          <p className="mt-2.5 text-sous font-bold">{resto ? 'Tu as tout testé\u202F!' : 'Tout est fait\u202F!'}</p>
+          <p className="mt-1 max-w-[32ch] text-balance text-note text-brume">{resto ? 'Une nouvelle pépite repérée sur TikTok ou Instagram\u202F?' : 'Une nouvelle idée de sortie repérée\u202F?'}</p>
+          <div className="mt-3.5 flex flex-wrap justify-center gap-2">
+            <button type="button" onClick={ajouter} className="presse flex min-h-10 items-center gap-1.5 rounded-full bg-teinte px-4 text-note font-bold text-white">
+              <Plus size={16} strokeWidth={2.6} aria-hidden="true" /> {resto ? 'Ajouter une adresse' : 'Ajouter une sortie'}
+            </button>
+            <button type="button" onClick={() => void coller()} className="presse flex min-h-10 items-center gap-1.5 rounded-full bg-teinte-doux px-4 text-note font-bold text-teinte-fonce">
+              <ClipboardPaste size={15} strokeWidth={2.4} aria-hidden="true" /> Coller un lien
+            </button>
+          </div>
+        </div>
       )}
       {aFaire.length > 0 && <div className="mt-3 space-y-2">{aFaire.map((x, i) => <CarteLieu key={x.id} lieu={x} index={i} setListe={setListe} recharger={recharger} />)}</div>}
       {faits.length > 0 && (
         <div className="mt-5">
           <button type="button" onClick={() => { tap(); setFaitsOuverts((o) => !o) }} aria-expanded={faitsOuverts} className="presse flex min-h-11 w-full items-center gap-2 px-1 text-left">
-            <span className="flex-1 font-rond text-titre3 font-bold">{genre === 'resto' ? 'Déjà testés' : 'Déjà faites'} <span className="font-sans text-legende font-medium tabular-nums text-brume">{faits.length}</span></span>
+            <span className="flex-1 font-rond text-titre3 font-bold">{resto ? 'Déjà testés' : 'Déjà faites'} <span className="font-sans text-legende font-medium tabular-nums text-brume">{faits.length}</span></span>
             <ChevronDown size={18} className={`text-brume transition-transform motion-reduce:transition-none ${faitsOuverts ? 'rotate-180' : ''}`} aria-hidden="true" />
           </button>
-          {faitsOuverts && <div className="mt-1 space-y-2">{faits.map((x, i) => <CarteLieu key={x.id} lieu={x} index={i} setListe={setListe} recharger={recharger} />)}</div>}
+          {faitsOuverts && (
+            <div className="anim-fondu">
+              {filtres && (
+                <div className="no-bar -mx-4 mt-1 flex gap-2 overflow-x-auto px-4 py-1" role="radiogroup" aria-label={resto ? 'Filtrer les restos testés' : 'Filtrer les sorties faites'}>
+                  {[{ cle: 'tout' as const, texte: 'Tout', n: faits.length }, ...verdictsDonnes.map((v) => ({ cle: v.cle, texte: `${v.emoji} ${v.cle === 'pepite' ? 'Pépites' : v.label}`, n: faits.filter((x) => x.verdict === v.cle).length }))].map((f) => {
+                    const on = filtreActif === f.cle
+                    return (
+                      <button key={f.cle} type="button" role="radio" aria-checked={on} onClick={() => { select(); setFiltre(f.cle) }}
+                        className={`presse flex min-h-9 shrink-0 items-center gap-1 rounded-full px-3.5 text-note font-bold transition-colors duration-200 ${on ? 'bg-teinte text-white' : 'bg-carte text-encre shadow-carte'}`}>
+                        {f.texte} <span className={`tabular-nums ${on ? 'text-white/75' : 'text-brume'}`}>{f.n}</span>
+                      </button>
+                    )
+                  })}
+                </div>
+              )}
+              <div key={filtreActif} className="mt-1.5 space-y-2">{faitsVus.map((x, i) => <CarteLieu key={x.id} lieu={x} index={i} setListe={setListe} recharger={recharger} />)}</div>
+            </div>
+          )}
         </div>
       )}
-      {liste && !erreur && <p className="mt-4 flex items-center justify-center gap-1.5 text-center text-note text-brume">
-        <UsersRound size={15} className="shrink-0" aria-hidden="true" /> Toute la maison voit et complète cette liste.
-      </p>}
-      {ajout && <GarderEnvieSheet genre={genre} onClose={() => setAjout(false)} onGarde={(u, _, occasion) => {
+      {ajout && <GarderEnvieSheet genre={genre} lien={colle} onClose={() => setAjout(false)} onGarde={(u, _, occasion) => {
         setAjout(false)
         if (u !== genre) onGarde(u, occasion)
         window.dispatchEvent(new Event('nidoo-envies'))
       }} />}
     </div>
+  )
+}
+
+/** Le badge d'un verdict, en pastille claire (Elisa, 15 déc. : « lisible d'un coup d'œil »). */
+export function BadgeVerdict({ cle, className = '' }: { cle: Verdict | null | undefined; className?: string }) {
+  const v = VERDICTS.find((y) => y.cle === cle)
+  if (!v) return <span className={`inline-flex items-center rounded-full border border-trait bg-carte px-2.5 py-0.5 text-note font-bold text-brume ${className}`}>Sans avis</span>
+  return (
+    <span className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-note font-bold ${className}`} style={{ background: v.fond, color: v.encre, borderColor: v.bord }}>
+      <span aria-hidden="true">{v.emoji}</span> {v.label}
+    </span>
   )
 }
 
@@ -193,8 +264,8 @@ function CarteLieu({ lieu: x, index: i, setListe, recharger }: { lieu: EnvieLieu
   const envies = enviesDe(x)
   const jen = envies.includes(moi)
   const lien = lienEnvie(x.lien)
+  const video = !!lien && estVideo(lien)
   const fait = x.genre === 'resto' ? 'Testé' : 'Fait'
-  const v = VERDICTS.find((y) => y.cle === x.verdict)
 
   const aussi = async () => {
     select()
@@ -208,7 +279,9 @@ function CarteLieu({ lieu: x, index: i, setListe, recharger }: { lieu: EnvieLieu
       void recharger()
     }
   }
+  // « Y retourner » : l'adresse revient dans la liste à tester (son verdict s'efface avec)
   const remettre = async () => {
+    tap()
     setListe((l) => l?.map((y) => (y.id === x.id ? { ...y, fait_at: null, verdict: null, avis: '' } : y)) ?? l)
     try {
       await api.modifierEnvieLieu(fid, x.id, { fait_at: null, verdict: null, avis: '' })
@@ -219,66 +292,83 @@ function CarteLieu({ lieu: x, index: i, setListe, recharger }: { lieu: EnvieLieu
   }
 
   return (
-    <article className={`groupe agenda-entre p-3 shadow-carte ${x.fait_at ? 'opacity-90' : ''}`} style={{ animationDelay: Math.min(i * 40, 220) + 'ms' }}>
+    <article className="groupe agenda-entre p-3 shadow-carte" style={{ animationDelay: Math.min(i * 40, 220) + 'ms' }}>
       <div className="flex items-start gap-3">
-        <div className="flex h-[76px] w-[76px] shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-doux">
-          {x.photo ? <img src={x.photo} alt="" className="h-full w-full object-cover" loading="lazy" /> : <IconeUnivers genre={x.genre} taille={44} nu />}
+        {/* la vignette ; la vidéo d'origine (ou le lien) en badge sur son coin (Elisa, 15 déc. : le ▶ seul, entre deux
+            boutons, passait pour un décor) */}
+        <div className={`relative shrink-0 ${x.fait_at ? 'size-16' : 'size-[76px]'}`}>
+          <div className="flex size-full items-center justify-center overflow-hidden rounded-2xl bg-doux">
+            {x.photo ? <img src={x.photo} alt="" className="h-full w-full object-cover" loading="lazy" /> : <IconeUnivers genre={x.genre} taille={x.fait_at ? 38 : 44} nu />}
+          </div>
+          {lien && (
+            <a href={lien} target="_blank" rel="noopener noreferrer" aria-label={video ? `Voir la vidéo de ${x.titre}` : `Ouvrir le lien de ${x.titre}`}
+              className="presse absolute -bottom-1.5 -right-1.5 grid size-10 place-items-center">
+              <span className="grid size-7 place-items-center rounded-full bg-black/60 text-white shadow-[0_2px_6px_rgba(0,0,0,0.25)] ring-2 ring-carte backdrop-blur-xs">
+                {video ? <Play size={12} strokeWidth={2.6} fill="currentColor" className="ml-px" aria-hidden="true" /> : <Link size={13} strokeWidth={2.6} aria-hidden="true" />}
+              </span>
+            </a>
+          )}
         </div>
         <div className="min-w-0 flex-1">
-          <p className={`line-clamp-2 wrap-break-word text-sous font-semibold leading-snug ${x.fait_at ? 'text-brume' : ''}`}>{x.titre}</p>
+          <div className="flex items-start gap-2">
+            <p className="line-clamp-2 min-w-0 flex-1 wrap-break-word text-sous font-semibold leading-snug">{x.titre}</p>
+            {/* déjà testé : son verdict en badge ; le toucher rouvre l'avis, pour le nuancer ou en donner un */}
+            {x.fait_at && (
+              <button type="button" onClick={() => { tap(); setVerdict(true) }} aria-label={x.verdict ? `Modifier l’avis : ${VERDICTS.find((v) => v.cle === x.verdict)?.label}` : 'Donner un avis'} className="presse -my-1.5 -mr-1 flex min-h-9 shrink-0 items-center px-1">
+                <BadgeVerdict cle={x.verdict} />
+              </button>
+            )}
+          </div>
           {x.adresse && <p className="mt-0.5 flex items-start gap-1 text-legende text-brume"><MapPin size={13} className="mt-[3px] shrink-0" aria-hidden="true" /><span className="line-clamp-2">{x.adresse}</span></p>}
-          {(envies.length >= 2 || v) && (
-            <p className="mt-0.5 flex flex-wrap gap-x-3">
-              {envies.length >= 2 && !x.fait_at && <span className="text-note font-bold text-[#A4431E]">🔥 {envies.length === 2 ? 'À deux' : `À ${envies.length}`}</span>}
-              {v && <span className="text-note font-bold" style={{ color: v.encre }}>{v.emoji} {v.label}</span>}
+          {envies.length >= 2 && !x.fait_at && <p className="mt-0.5 text-note font-bold text-[#A4431E]">🔥 {envies.length === 2 ? 'À deux' : `À ${envies.length}`}</p>}
+          {x.fait_at
+            ? x.avis && <p className="mt-1.5 line-clamp-3 rounded-xl bg-doux px-2.5 py-1.5 text-legende italic text-encre/80">« {x.avis} »</p>
+            : x.note && <p className="mt-0.5 line-clamp-2 text-legende italic text-brume">« {x.note} »</p>}
+          {!x.fait_at && (
+            <p className="mt-1 flex items-center gap-1.5 text-note text-brume">
+              {qui && <Avatar m={qui} size={18} />}
+              <span className="truncate">{`${qui ? (qui.id === moi ? 'Ajouté par toi' : 'Ajouté par ' + qui.display_name) : 'Ajouté'} · ${ago(x.created_at)}`}</span>
             </p>
           )}
-          {x.avis ? <p className="mt-0.5 line-clamp-2 text-legende italic text-brume">« {x.avis} »</p> : x.note ? <p className="mt-0.5 line-clamp-2 text-legende italic text-brume">« {x.note} »</p> : null}
-          <p className="mt-1 flex items-center gap-1.5 text-note text-brume">
-            {qui && <Avatar m={qui} size={18} />}
-            <span className="truncate">{x.fait_at ? `${fait} · ${ago(x.fait_at)}` : `${qui ? (qui.id === moi ? 'Ajouté par toi' : 'Ajouté par ' + qui.display_name) : 'Ajouté'} · ${ago(x.created_at)}`}</span>
-          </p>
         </div>
-        <div className="-mr-1 -mt-1 flex shrink-0 flex-col items-center">
-          <button type="button" onClick={() => setEdition(true)} aria-label={`Modifier ${x.titre}`} className="presse flex h-10 w-10 items-center justify-center rounded-full text-brume"><MoreHorizontal size={19} /></button>
-          {!x.fait_at && x.added_by !== moi && (
-            <button type="button" onClick={() => void aussi()} aria-pressed={jen} aria-label={jen ? 'Je n’en ai plus envie' : 'Moi aussi j’en ai envie'} className="presse flex h-10 w-10 items-center justify-center rounded-full text-[#C2456E]">
-              <Heart size={20} strokeWidth={2.4} fill={jen ? 'currentColor' : 'none'} className={jen ? 'anim-pop' : ''} />
-            </button>
-          )}
-        </div>
-      </div>
-      {/* un seul bouton plein (« Y aller ») ; les autres en mots, plus une rangée de pastilles (Elisa, 11 déc. : « ça fait
-          trop ») */}
-      <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
         {!x.fait_at && (
-          <>
-            <button type="button" onClick={() => void ouvrirLieu(ouEst(x))} className="presse flex min-h-9 items-center gap-1.5 rounded-full bg-teinte px-3 text-note font-bold text-white">
-              <Navigation size={14} strokeWidth={2.6} aria-hidden="true" /> Y aller
-            </button>
-            <button type="button" onClick={() => { tap(); setPlanifier(true) }} className="presse flex min-h-11 items-center gap-1.5 text-note font-bold text-teinte-fonce">
-              <CalendarPlus size={14} strokeWidth={2.4} aria-hidden="true" /> Planifier
-            </button>
-          </>
+          <div className="-mr-1 -mt-1 flex shrink-0 flex-col items-center">
+            <button type="button" onClick={() => setEdition(true)} aria-label={`Modifier ${x.titre}`} className="presse flex h-10 w-10 items-center justify-center rounded-full text-brume"><MoreHorizontal size={19} /></button>
+            {x.added_by !== moi && (
+              <button type="button" onClick={() => void aussi()} aria-pressed={jen} aria-label={jen ? 'Je n’en ai plus envie' : 'Moi aussi j’en ai envie'} className="presse flex h-10 w-10 items-center justify-center rounded-full text-[#C2456E]">
+                <Heart size={20} strokeWidth={2.4} fill={jen ? 'currentColor' : 'none'} className={jen ? 'anim-pop' : ''} />
+              </button>
+            )}
+          </div>
         )}
-        {lien && (
-          <a href={lien} target="_blank" rel="noopener noreferrer" aria-label={estVideo(lien) ? 'Voir la vidéo' : 'Voir le lien'} className="presse flex min-h-11 min-w-9 items-center justify-center gap-1 text-note font-bold text-teinte-fonce">
-            {estVideo(lien) ? <Play size={14} strokeWidth={2.6} fill="currentColor" aria-hidden="true" /> : <Link size={14} aria-hidden="true" />}
-            {x.fait_at && (estVideo(lien) ? 'La vidéo' : 'Le lien')}
-          </a>
-        )}
-        {x.fait_at ? (
-          <button type="button" onClick={() => void remettre()} className="presse ml-auto flex min-h-11 items-center text-note font-bold text-brume">Remettre</button>
-        ) : (
-          // une case à cocher, en neutre (Elisa, 14 déc. : « le testé en vert, on dirait qu'on a déjà testé le resto »)
+      </div>
+      {x.fait_at ? (
+        // déjà testé : quand, et deux gestes discrets (y retourner, modifier)
+        <div className="mt-2.5 flex items-center gap-1 border-t border-trait pt-1.5 text-note text-brume">
+          <span className="min-w-0 flex-1 truncate">{fait} · {ago(x.fait_at)}</span>
+          <button type="button" onClick={() => void remettre()} className="presse flex min-h-10 items-center gap-1 px-1.5 font-bold text-teinte-fonce">
+            <RotateCcw size={14} strokeWidth={2.4} aria-hidden="true" /> Y retourner
+          </button>
+          <button type="button" onClick={() => setEdition(true)} aria-label={`Modifier ${x.titre}`} className="presse -mr-1.5 grid size-10 place-items-center rounded-full text-brume"><MoreHorizontal size={18} /></button>
+        </div>
+      ) : (
+        // un seul bouton plein (« Y aller ») ; les autres en mots (Elisa, 11 déc. : « ça fait trop »)
+        <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
+          <button type="button" onClick={() => void ouvrirLieu(ouEst(x))} className="presse flex min-h-9 items-center gap-1.5 rounded-full bg-teinte px-3 text-note font-bold text-white">
+            <Navigation size={14} strokeWidth={2.6} aria-hidden="true" /> Y aller
+          </button>
+          <button type="button" onClick={() => { tap(); setPlanifier(true) }} className="presse flex min-h-11 items-center gap-1.5 text-note font-bold text-teinte-fonce">
+            <CalendarPlus size={14} strokeWidth={2.4} aria-hidden="true" /> Planifier
+          </button>
+          {/* une case à cocher, en neutre (Elisa, 14 déc. : « le testé en vert, on dirait qu'on a déjà testé le resto ») */}
           <button type="button" onClick={() => { tap(); setVerdict(true) }} aria-label={x.genre === 'resto' ? 'Marquer comme testé' : 'Marquer comme fait'} className="presse cible ml-auto flex min-h-9 items-center gap-1.5 rounded-full bg-carte pl-2.5 pr-3 text-note font-bold text-encre shadow-[inset_0_0_0_1.5px_rgba(60,56,82,0.16)]">
             <Circle size={15} strokeWidth={2.4} className="text-pale" aria-hidden="true" /> {fait}
           </button>
-        )}
-      </div>
+        </div>
+      )}
       {edition && <ModifierLieuSheet lieu={x} onClose={() => setEdition(false)} onFini={() => { setEdition(false); void recharger() }} />}
       {planifier && createPortal(<EventSheet modele={sortiePourAgenda(x)} kind={x.genre === 'resto' ? 'repas' : 'sortie'} onClose={() => setPlanifier(false)} />, document.body)}
-      {verdict && <VerdictSheet lieu={x} onClose={() => setVerdict(false)} onFini={() => { setVerdict(false); void recharger() }} />}
+      {verdict && <VerdictSheet lieu={x} edition={!!x.fait_at} onClose={() => setVerdict(false)} onFini={() => { setVerdict(false); void recharger() }} />}
     </article>
   )
 }
@@ -352,29 +442,44 @@ function Roulette({ genre, lieux }: { genre: GenreLieu; lieux: EnvieLieu[] }) {
   )
 }
 
-/** « Testé ✓ » : alors, c'était comment ? Le verdict, un mot à retenir, et (si on veut) on le raconte dans le Fil. */
-function VerdictSheet({ lieu, onClose, onFini }: { lieu: EnvieLieu; onClose: () => void; onFini: () => void }) {
+/** « Testé ✓ » : alors, c'était comment ? Le verdict, un mot à retenir, et (si on veut) on le raconte dans le Fil.
+ *  Rouverte depuis le badge d'une adresse déjà testée (Elisa, 15 déc.), elle reprend son verdict pour le nuancer. */
+function VerdictSheet({ lieu, edition = false, onClose, onFini }: { lieu: EnvieLieu; edition?: boolean; onClose: () => void; onFini: () => void }) {
   const { state, api, toast } = useHome()
-  const [choix, setChoix] = useState<Verdict | null>(null)
-  const [avis, setAvis] = useState('')
-  const [partager, setPartager] = useState(true)
+  const [choix, setChoix] = useState<Verdict | null>(edition ? lieu.verdict ?? null : null)
+  const [avis, setAvis] = useState(edition ? lieu.avis ?? '' : '')
+  // un avis qu'on change après coup ne repart pas dans le Fil, sauf si on le demande
+  const [partager, setPartager] = useState(!edition)
   const zone = useRef<HTMLDivElement>(null)
+  const champAvis = useRef<HTMLTextAreaElement>(null)
   const [busy, setBusy] = useState(false)
+  const resto = lieu.genre === 'resto'
+  // le commentaire est un vrai champ, d'une ligne, qui grandit jusqu'à quatre lignes en écrivant
+  useLayoutEffect(() => {
+    const z = champAvis.current
+    if (!z) return
+    z.style.height = 'auto'
+    z.style.height = Math.min(z.scrollHeight, 112) + 'px'
+  }, [avis])
   const enregistrer = async (avecVerdict: boolean, el: Element | null) => {
     if (busy) return
     setBusy(true)
     try {
       const v = avecVerdict ? VERDICTS.find((x) => x.cle === choix) : undefined
-      await api.modifierEnvieLieu(state.family.id, lieu.id, { fait_at: new Date().toISOString(), verdict: v?.cle ?? null, avis: avecVerdict ? avis.trim().slice(0, 200) : '' })
+      const mot = avecVerdict ? avis.trim().slice(0, 200) : ''
+      await api.modifierEnvieLieu(state.family.id, lieu.id, { ...(edition && lieu.fait_at ? {} : { fait_at: new Date().toISOString() }), verdict: v?.cle ?? null, avis: mot })
+      let dansLeFil = false
       if (v && partager) {
-        const ville = lieu.adresse.split(',').pop()?.trim()
-        const texte = `${v.emoji} ${v.label} : ${lieu.titre}${ville ? ` (${ville})` : ''}${avis.trim() ? ` — ${avis.trim()}` : ''}`.slice(0, 600)
-        const lien = lienEnvie(lieu.lien)
-        await api.postMoment(state.family.id, state.me.id, { body: lien ? `${texte}\n${lien}` : texte }).catch(() => toast('Gardé, mais pas pu le raconter dans le Fil', 'err'))
+        // la carte du Fil : la photo de l'adresse, le verdict, l'adresse, l'avis et le lien
+        const photo = blobDeDataUrl(lieu.photo)
+        const body = texteVerdict({ verdict: v.cle, genre: lieu.genre, titre: lieu.titre, adresse: lieu.adresse, avis: mot, lien: lienEnvie(lieu.lien) })
+        dansLeFil = await api.postMoment(state.family.id, state.me.id, { body, ...(photo ? { blob: photo } : {}) })
+          .then(() => true, () => (toast('Gardé, mais pas pu le raconter dans le Fil', 'err'), false))
       }
       success()
       if (el) petille(el)
-      toast(v ? (partager ? 'Votre avis est dans le Fil' : 'Votre avis est gardé') : lieu.genre === 'resto' ? 'Testé !' : 'Fait !')
+      // l'adresse passe dans « Déjà testés » sous les yeux : un mot seulement quand l'avis part ailleurs (le Fil)
+      if (dansLeFil) toast('Ton avis est dans le Fil')
       onFini()
     } catch (e) {
       toast(errorText(e), 'err')
@@ -386,22 +491,27 @@ function VerdictSheet({ lieu, onClose, onFini }: { lieu: EnvieLieu; onClose: () 
     <AuDessus>
       <Sheet title="Alors, c’était comment ?" onClose={onClose} footer={
         <>
-          <ValiderEnvie form={formId} disabled={busy || !choix}>{busy ? 'Enregistrement…' : 'Garder notre verdict'}</ValiderEnvie>
-          <button type="button" disabled={busy} onClick={() => void enregistrer(false, null)} className="presse mx-auto flex min-h-11 items-center px-3 text-sous font-semibold text-brume">Enregistrer sans avis</button>
+          {/* « Enregistrer mon verdict » ne s'allume qu'une fois un verdict choisi (Elisa, 15 déc.) ; l'autre issue dit
+              ce qu'elle fait */}
+          <ValiderEnvie form={formId} disabled={busy || !choix}>{busy ? 'Enregistrement…' : 'Enregistrer mon verdict'}</ValiderEnvie>
+          {!edition && <button type="button" disabled={busy} onClick={() => void enregistrer(false, null)} className="presse mx-auto flex min-h-11 items-center px-3 text-sous font-semibold text-brume">{resto ? 'Marquer comme testé sans avis' : 'Marquer comme fait sans avis'}</button>}
         </>
       }>
         <form id={formId} className="-mb-5 space-y-4 pt-1 [@media(max-height:680px)]:space-y-2.5"
           onSubmit={(e) => { e.preventDefault(); if (choix) void enregistrer(true, zone.current) }}>
           <div ref={zone}>
             <p className="mb-2 text-sous font-bold wrap-anywhere">{lieu.titre}</p>
-            <ChoixEnvie titre="Notre verdict" valeur={choix} choisir={setChoix} disabled={busy}
+            <ChoixEnvie titre="Mon verdict" valeur={choix} choisir={setChoix} disabled={busy}
               options={VERDICTS.map((v) => ({ key: v.cle, emoji: v.emoji, label: v.label }))} />
           </div>
           <DetailsEnvie disabled={busy}>
-            <label className="flex items-center gap-2.5 text-brume focus-within:text-teinte">
-              <StickyNote size={18} className="shrink-0" aria-hidden="true" />
-              <input className="min-h-12 min-w-0 flex-1 bg-transparent text-corps text-encre outline-hidden placeholder:text-pale"
-                aria-label="À retenir pour la prochaine fois" value={avis} maxLength={200} placeholder="Ajouter un commentaire" onChange={(e) => setAvis(e.target.value)} />
+            <label className="flex items-start gap-2.5 py-3 text-brume focus-within:text-teinte">
+              <MessageSquareText size={18} className="mt-[3px] shrink-0" aria-hidden="true" />
+              <textarea ref={champAvis} rows={2} className="min-w-0 flex-1 resize-none bg-transparent text-corps leading-snug text-encre outline-hidden placeholder:text-pale"
+                aria-label="Mon commentaire" value={avis} maxLength={200} enterKeyHint="done"
+                placeholder={resto ? 'Un plat coup de cœur, une ambiance, un conseil\u202F?' : 'Un moment fort, un conseil, à refaire\u202F?'}
+                onChange={(e) => setAvis(e.target.value.replace(/\n/g, ' '))}
+                onKeyDown={(e) => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) { e.preventDefault(); e.currentTarget.blur() } }} />
             </label>
             <BasculeEnvie active={partager} onChange={setPartager}>
               <UsersRound size={18} className="shrink-0 text-brume" aria-hidden="true" /> Partager dans le Fil
@@ -416,12 +526,14 @@ function VerdictSheet({ lieu, onClose, onFini }: { lieu: EnvieLieu; onClose: () 
 const categoriesLieux = (['resto', 'lieu'] as const).map((key) => ({ key, label: UNIVERS[key].court, scene: key }))
 const categoriesEnvies = [{ key: 'cadeau', label: UNIVERS.cadeau.court, scene: 'cadeau' }, ...categoriesLieux] as const
 
-function ChampsLieu({ genre, titre, adresse, note, onTitre, onAdresse, onNote, busy, image, surCarte, enPlus }: {
+function ChampsLieu({ genre, titre, adresse, note, onTitre, onAdresse, onNote, busy, image, surCarte, enPlus, lecture = false }: {
   genre: GenreLieu; titre: string; adresse: string; note: string
   onTitre: (v: string) => void; onAdresse: (v: string, point?: Situe | null) => void; onNote: (v: string) => void
   busy: boolean; image?: string | null; surCarte?: boolean
-  /** des lignes de plus dans « Détails », sous la note (les photos, « Publier dans le Fil ») */
+  /** des lignes de plus dans « Détails », sous la note (les photos, « Partager dans le Fil ») */
   enPlus?: React.ReactNode
+  /** pendant la lecture d'un lien ou d'une photo : le nom et l'adresse pulsent, là où ils vont se remplir */
+  lecture?: boolean
 }) {
   const nom = useId()
   return (
@@ -430,11 +542,11 @@ function ChampsLieu({ genre, titre, adresse, note, onTitre, onAdresse, onNote, b
         <label htmlFor={nom} className="block text-sous font-bold">{genre === 'resto' ? 'Nom du resto' : 'Nom de la sortie'}</label>
         <div className="mt-1.5 flex items-center gap-2">
           {image && <img src={image} alt="" className="anim-pop size-12 shrink-0 rounded-[14px] object-cover" />}
-          <input id={nom} className="champ min-w-0 flex-1" value={titre} maxLength={80} readOnly={busy}
+          <input id={nom} className={`champ min-w-0 flex-1 ${lecture ? 'animate-pulse motion-reduce:animate-none' : ''}`} value={titre} maxLength={80} readOnly={busy || lecture}
             placeholder={genre === 'resto' ? 'Ex. Chez Lulu' : 'Ex. Musée d’Orsay'} onChange={(e) => onTitre(e.target.value)} required />
         </div>
       </div>
-      <DetailsEnvie disabled={busy}>
+      <DetailsEnvie disabled={busy} lecture={lecture}>
         <ChampLieu dansEnvie surCarte={surCarte} recents={[]} value={adresse} onChange={onAdresse}
           label="Adresse ou ville" placeholder="Adresse ou ville"
           onChoisi={(s) => {
@@ -543,6 +655,12 @@ export function FicheEnvieSheet({ lieu, onClose }: { lieu: EnvieLieu; onClose: (
 
 type QuoiLu = 'lien' | 'photo' | 'pdf' | 'texte'
 type Lecture = { e: 'rien' } | { e: 'lecture'; quoi: QuoiLu } | { e: 'lu'; inconnu: boolean } | { e: 'souci'; texte: string }
+const LIT_COURT: Record<QuoiLu, string> = {
+  lien: 'Analyse du lien…',
+  photo: 'Analyse de la photo…',
+  pdf: 'Lecture du PDF…',
+  texte: 'Lecture du texte…',
+}
 const LIT_ENVIE: Record<QuoiLu, string> = {
   lien: 'Je regarde le lien… je cherche le nom et l’adresse.',
   photo: 'Je regarde la photo… je cherche le nom, l’adresse ou le prix.',
@@ -594,7 +712,7 @@ export function GarderEnvieSheet({ lien: lienInitial = '', genre: genreInitial, 
   const [reperes, setReperes] = useState<Repere[]>([])
   const [busy, setBusy] = useState(false)
   // des photos à soi (Elisa, 14 déc. : « pouvoir mettre des photos et une publication dans le Fil quand on ajoute ») : la
-  // première devient celle de la carte ; avec « Publier dans le Fil », elles partent toutes dans la publication
+  // première devient celle de la carte ; avec « Partager dans le Fil », elles partent toutes dans la publication
   const [photos, setPhotos] = useState<File[]>([])
   const [publier, setPublier] = useState(false)
   const champPhotos = useRef<HTMLInputElement>(null)
@@ -711,7 +829,12 @@ export function GarderEnvieSheet({ lien: lienInitial = '', genre: genreInitial, 
     setLecture({ e: 'souci', texte: 'Colle un lien ou un texte de 8 caractères minimum.' })
   }
   useEffect(() => {
-    if (lienInitial) void lire(lienInitial)
+    // un lien (du Fil, du presse-papiers) ; ou un texte collé, qu'on lit aussi (le nom d'un resto, une adresse…)
+    if (!lienInitial) return
+    const l = lienDans(lienInitial) ?? lienEnvie(lienInitial)
+    if (l) return void lire(l)
+    setUrl(lienInitial.slice(0, 200))
+    lireSaisie(lienInitial)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
@@ -860,9 +983,14 @@ export function GarderEnvieSheet({ lien: lienInitial = '', genre: genreInitial, 
   const blocLien = (
     <>
           <div>
-        <label htmlFor={formId + '-lien'} className="mb-1.5 flex items-center gap-1.5 text-sous font-bold">
-          {lecture.e === 'lu' && url.trim() ? 'Source' : avecLien ? <><Sparkles size={16} className="text-teinte" aria-hidden="true" />Remplir automatiquement</> : <>Lien <span className="font-normal text-brume">(facultatif)</span></>}
-        </label>
+        <div className="mb-1.5 flex items-center gap-2">
+          <label htmlFor={formId + '-lien'} className="flex items-center gap-1.5 text-sous font-bold">
+            {lecture.e === 'lu' && url.trim() ? 'Source' : avecLien ? <><Sparkles size={16} className="text-teinte" aria-hidden="true" />Remplir automatiquement</> : <>Lien <span className="font-normal text-brume">(facultatif)</span></>}
+          </label>
+          {/* ce que fait la lecture, à côté du titre (Elisa, 15 déc.) : en cours, puis « pré-rempli » */}
+          {lit && <span role="status" className="anim-fondu ml-auto flex items-center gap-1 text-note font-semibold text-teinte"><Loader2 size={13} strokeWidth={2.6} className="animate-spin motion-reduce:animate-none" aria-hidden="true" />{LIT_COURT[lecture.quoi]}</span>}
+          {lecture.e === 'lu' && !lecture.inconnu && <span role="status" className="anim-pop ml-auto flex items-center gap-1 text-note font-semibold text-vert-fonce"><Check size={13} strokeWidth={3} aria-hidden="true" />Pré-rempli</span>}
+        </div>
         <div className={`rounded-2xl bg-carte px-3 focus-within:ring-2 focus-within:ring-teinte/40 ${avecLien && lecture.e === 'rien' && !url.trim() ? 'shadow-[inset_0_0_0_1.5px_#CFC4EC]' : 'shadow-carte'}`}>
           <div className="flex min-h-[52px] items-center gap-2 text-brume focus-within:text-teinte">
             <Link size={18} className="shrink-0" aria-hidden="true" />
@@ -896,7 +1024,7 @@ export function GarderEnvieSheet({ lien: lienInitial = '', genre: genreInitial, 
           )}
         </div>
       </div>
-      {lit && (
+      {lit && !(choisir && univers) && (
         <div role="status" className="flex items-center gap-3 rounded-groupe bg-teinte-doux p-3">
           {apercu ? (
             <img src={apercu} alt="" className="h-[52px] w-[52px] shrink-0 animate-pulse rounded-xl object-cover motion-reduce:animate-none" />
@@ -932,7 +1060,7 @@ export function GarderEnvieSheet({ lien: lienInitial = '', genre: genreInitial, 
           {avecLien && blocLien}
           {choisir && <ChoixEnvie titre="Catégorie" options={categoriesEnvies} valeur={univers} choisir={setUnivers} disabled={busy || lit} />}
           {choisir && univers && (
-            <ChampsLieu genre={univers} titre={titre} adresse={adresse} note={note} image={vignettes[0] ?? image} surCarte={!!surCarte} busy={busy}
+            <ChampsLieu genre={univers} titre={titre} adresse={adresse} note={note} image={vignettes[0] ?? image} surCarte={!!surCarte} busy={busy} lecture={lit}
               onTitre={(v) => { saisie.current.titre = v; setTitre(v) }}
               onAdresse={(v, p) => { saisie.current.adresse = v; setAdresse(v); setSelection(p ?? null); setPoint(null) }} onNote={setNote}
               enPlus={<>
@@ -958,7 +1086,7 @@ export function GarderEnvieSheet({ lien: lienInitial = '', genre: genreInitial, 
                     onChange={(e) => { const l = [...(e.target.files ?? [])].filter((f) => /^image\//.test(f.type)); e.target.value = ''; if (l.length) setPhotos((x) => [...x, ...l].slice(0, 10)) }} />
                 </div>
                 <BasculeEnvie active={publier} onChange={setPublier}>
-                  <UsersRound size={18} className="shrink-0 text-brume" aria-hidden="true" /> Publier dans le Fil
+                  <UsersRound size={18} className="shrink-0 text-brume" aria-hidden="true" /> Partager dans le Fil
                 </BasculeEnvie>
               </>} />
           )}

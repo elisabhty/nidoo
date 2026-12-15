@@ -46,11 +46,11 @@ export function ChoixEnvie<K extends string>({ titre, options, valeur, choisir, 
   )
 }
 
-export function DetailsEnvie({ children, disabled }: { children: ReactNode; disabled?: boolean }) {
+export function DetailsEnvie({ children, disabled, lecture = false }: { children: ReactNode; disabled?: boolean; lecture?: boolean }) {
   return (
     <fieldset disabled={disabled} className="min-w-0">
       <legend className="mb-1.5 text-sous font-bold">Détails <span className="font-normal text-brume">(facultatifs)</span></legend>
-      <div className="rounded-2xl bg-carte px-3.5 shadow-carte focus-within:ring-2 focus-within:ring-teinte/40">
+      <div className={`rounded-2xl bg-carte px-3.5 shadow-carte focus-within:ring-2 focus-within:ring-teinte/40 ${lecture ? 'animate-pulse motion-reduce:animate-none' : ''}`}>
         {children}
       </div>
     </fieldset>
@@ -73,7 +73,8 @@ export function BasculeEnvie({ children, active, onChange, coeur = false }: {
 }
 
 export function ValiderEnvie({ form, disabled, children }: { form: string; disabled: boolean; children: ReactNode }) {
-  return <Btn form={form} type="submit" disabled={disabled} className="[&_button:disabled]:bg-teinte-doux! [&_button:disabled]:text-teinte-fonce!">{children}</Btn>
+  // éteint : lavande pâle, texte pâle (Elisa, 15 déc. : un bouton éteint doit se voir éteint) ; prêt : violet plein
+  return <Btn form={form} type="submit" disabled={disabled} className="[&_button:disabled]:bg-teinte-doux! [&_button:disabled]:text-teinte/55! [&_button:disabled]:shadow-none!">{children}</Btn>
 }
 
 export function RetirerEnvie({ onClick, disabled }: { onClick: () => void; disabled: boolean }) {

@@ -9,6 +9,7 @@ import { coupDeCoeur, petille } from '../lib/fete'
 import { select, tap, success } from '../lib/haptic'
 import { useDemandeEnvies } from '../lib/demandes'
 import { photoDuLien } from './importerLien'
+import { lirePressePapiers } from '../lib/pressePapiers'
 import { useApercu } from './CarteLienFil'
 import { photoDApercu, titreCourt } from '../lib/apercuLien'
 import { ScanQr } from './scanQr'
@@ -203,6 +204,7 @@ export function ListesEnvies({ occasionInitiale }: { occasionInitiale?: string }
     const ouvrir = () => {
       const o = state.members.find((m) => m.id === ownerId)
       if (o && o.id !== me && o.user_id) setOwnerId(me)
+      setColle(undefined)
       setAdding(true)
     }
     window.addEventListener('nidoo-envie-ajouter', ouvrir)
@@ -218,6 +220,7 @@ export function ListesEnvies({ occasionInitiale }: { occasionInitiale?: string }
   const [busy, setBusy] = useState(false)
   const [editing, setEditing] = useState<Envie | null>(null)
   const [adding, setAdding] = useState(false)
+  const [colle, setColle] = useState<BrouillonCadeau>()
   const req = useRef(0)
   const current = useRef(true)
   useEffect(() => { current.current = true; return () => { current.current = false; req.current++ } }, [])
@@ -378,7 +381,15 @@ export function ListesEnvies({ occasionInitiale }: { occasionInitiale?: string }
       art={iconeListe(occasion)?.art}
       titre={perso ? 'Qu’est-ce qui te ferait plaisir ?' : editable ? `Qu’est-ce qui ferait plaisir à ${owner.display_name} ?` : `${owner.display_name} n’a pas encore ajouté d’envie`}
       description={perso ? 'Partage tes envies avec tes proches et laisse-leur le plaisir de te surprendre.' : editable ? 'Partage quelques idées de cadeaux avec tes proches.' : 'Ses idées de cadeaux apparaîtront ici.'}
-      ajout={editable ? { libelle: perso ? 'Ajouter ma première envie' : 'Ajouter une envie', ouvrir: () => setAdding(true) } : undefined}
+      ajout={editable ? { libelle: perso ? 'Ajouter ma première envie' : 'Ajouter une envie', ouvrir: () => { setColle(undefined); setAdding(true) } } : undefined}
+      // le lien d'un article copié dans une boutique : la feuille le lit (nom, prix, photo)
+      coller={editable ? { libelle: 'Coller le lien d’un article', onClick: () => void (async () => {
+        tap()
+        const t = await lirePressePapiers()
+        const l = lienDans(t) ?? lienEnvie(t)
+        setColle(l ? { link: l } : undefined)
+        setAdding(true)
+      })() } : undefined}
     />}
     {wishes.length > 0 && <p className="mb-2 px-1 text-note font-medium text-brume">
       {wishes.length} {wishes.length > 1 ? 'envies' : 'envie'}{!perso && <span className="wrap-anywhere"> pour {owner.display_name}</span>}
@@ -449,7 +460,7 @@ export function ListesEnvies({ occasionInitiale }: { occasionInitiale?: string }
         </div>
       </form>
     </Sheet>}
-    {(editing || adding) && <EnvieSheet initial={editing} ownerId={owner.id} occasion={occasion} autresOccasions={toutesListes} listes={data?.listes} wishes={data?.wishes ?? []} busy={busy} onClose={() => { setEditing(null); setAdding(false) }} onRemove={editing ? () => void retirer(editing) : undefined} onSave={async wish => {
+    {(editing || adding) && <EnvieSheet initial={editing} brouillon={editing ? undefined : colle} ownerId={owner.id} occasion={occasion} autresOccasions={toutesListes} listes={data?.listes} wishes={data?.wishes ?? []} busy={busy} onClose={() => { setEditing(null); setAdding(false) }} onRemove={editing ? () => void retirer(editing) : undefined} onSave={async wish => {
       let addedId = ''
       const ok = await change(async () => {
         if (editing) await api.modifierEnvie(fid, editing.id, {title:wish.title,price:wish.price,link:wish.link,photo:wish.photo,favorite:wish.favorite})
