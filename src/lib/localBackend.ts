@@ -1146,7 +1146,14 @@ export function createLocalBackend(): Backend {
     },
     async modifierEnvieLieu(fid, id, patch) {
       const f = fam(fid)
-      f.lieux = (f.lieux ?? []).map((x) => (x.id === id ? { ...x, ...patch } : x))
+      // comme la base : qui le met dans « Déjà testés » y est noté ; « Y retourner » l'efface
+      const moi = myId(f)
+      f.lieux = (f.lieux ?? []).map((x) => {
+        if (x.id !== id) return x
+        const y = { ...x, ...patch }
+        if ('fait_at' in patch) y.fait_par = !patch.fait_at ? null : x.fait_at ? x.fait_par ?? null : moi
+        return y
+      })
       save()
     },
     async envieLieuAussi(fid, id, oui) {

@@ -18,6 +18,8 @@ export type EnvieLieu = {
   photo: string | null; added_by: string | null; moment_id: string | null; fait_at: string | null; created_at: string
   /** Le point sur la carte (retrouvé sur OpenStreetMap), le verdict après y être allé, et les proches qui en ont envie aussi */
   lat?: number | null; lon?: number | null; verdict?: Verdict | null; avis?: string; aussi?: string[]
+  /** qui l'a mis dans « Déjà testés » (noté par la base elle-même ; absent pour les plus anciens) */
+  fait_par?: string | null
 }
 export type Verdict = 'pepite' | 'sympa' | 'bof'
 export type NouvelleEnvieLieu = Pick<EnvieLieu, 'genre' | 'titre' | 'adresse' | 'note' | 'lien' | 'photo' | 'added_by' | 'moment_id'> & { lat?: number | null; lon?: number | null }

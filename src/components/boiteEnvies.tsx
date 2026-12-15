@@ -261,6 +261,7 @@ function CarteLieu({ lieu: x, index: i, setListe, recharger }: { lieu: EnvieLieu
   const [verdict, setVerdict] = useState(false)
   const membre = (id: string | null) => state.members.find((m) => m.id === id) ?? (moi === id ? state.me : null)
   const qui = membre(x.added_by)
+  const testeur = x.fait_at ? membre(x.fait_par ?? null) : null
   const envies = enviesDe(x)
   const jen = envies.includes(moi)
   const lien = lienEnvie(x.lien)
@@ -345,7 +346,9 @@ function CarteLieu({ lieu: x, index: i, setListe, recharger }: { lieu: EnvieLieu
       {x.fait_at ? (
         // déjà testé : quand, et deux gestes discrets (y retourner, modifier)
         <div className="mt-2.5 flex items-center gap-1 border-t border-trait pt-1.5 text-note text-brume">
-          <span className="min-w-0 flex-1 truncate">{fait} · {ago(x.fait_at)}</span>
+          {/* qui l'a testé (Elisa, 15 déc.) ; les plus anciens ne le disent pas */}
+          {testeur && <Avatar m={testeur} size={18} />}
+          <span className="min-w-0 flex-1 truncate">{testeur ? `${fait} par ${testeur.id === moi ? 'toi' : testeur.display_name}` : fait} · {ago(x.fait_at)}</span>
           <button type="button" onClick={() => void remettre()} className="presse flex min-h-10 items-center gap-1 px-1.5 font-bold text-teinte-fonce">
             <RotateCcw size={14} strokeWidth={2.4} aria-hidden="true" /> Y retourner
           </button>
