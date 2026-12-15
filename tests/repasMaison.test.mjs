@@ -3,7 +3,7 @@ import test from 'node:test'
 import { loadTs } from './loadTs.mjs'
 
 // La carte « Ce soir, on mange quoi ? » de la Maison, reliée à l'onglet « Repas » (Elisa, 15 déc.)
-const { prochainRepas, ideesPourLaMaison, CRENEAUX_DEFAUT } = await loadTs('src/lib/menus.ts', { sansReact: true })
+const { autrePlat, joursDe, lundiDe, prochainRepas, ideesPourLaMaison, CRENEAUX_DEFAUT } = await loadTs('src/lib/menus.ts', { sansReact: true })
 const { PREFS_DEFAUT, allergenesDe } = await loadTs('src/lib/cuisine.ts', { sansReact: true })
 const a = (h, m = 0) => new Date(2026, 11, 15, h, m) // un mardi
 const plat = (jour, repas, recette = 'Q01') => ({ id: jour + repas, family_id: 'f', jour, repas, recette, titre: null, ordre: 0, portions: null, batch: false, added_by: null })
@@ -37,5 +37,15 @@ test('les idées vont à la maison : ni allergie, ni plat déjà au menu, et pas
     const l = ideesPourLaMaison('2026-12-15', repas, prefs)
     assert.ok(l.length > 0)
     for (const r of l) assert.ok(!allergenesDe(r).some((x) => prefs.allergies.includes(x)), r.nom)
+  }
+})
+
+test('« Changer » propose toujours un autre plat (Elisa, 15 déc.)', () => {
+  const jours = joursDe(lundiDe(new Date(Date.now() + 7 * 86400000)))
+  const m = { ...plat(jours[2], 'soir'), id: 'm' }
+  const deux = { ...plat(jours[2], 'soir', 'Q02'), id: 'n', ordre: 1 }
+  for (let i = 0; i < 60; i++) {
+    const r = autrePlat(jours, [m, deux], m, ['equilibre'], PREFS_DEFAUT)
+    assert.ok(r && r.id !== 'Q01' && r.id !== 'Q02', r?.nom)
   }
 })

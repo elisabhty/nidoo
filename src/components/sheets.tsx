@@ -1530,7 +1530,7 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele,
           pas d'un repas un anniversaire */}
       {choixIcone && (
         <Sheet title="Choisir une icône" onClose={() => (setChoixIcone(false), setOngletIcone('categories'))}>
-          <Segments value={ongletIcone} onChange={(o) => setOngletIcone(o)} options={[{ key: 'categories', label: 'Catégories' }, { key: 'stickers', label: 'Stickers' }]} />
+          <Segments passage value={ongletIcone} onChange={(o) => setOngletIcone(o)} options={[{ key: 'categories', label: 'Catégories' }, { key: 'stickers', label: 'Stickers' }]} />
           {ongletIcone === 'categories' ? (
             <div key="cat" className="anim-entre mt-3 grid grid-cols-3 gap-2" role="group" aria-label="La catégorie">
               {CATEGORIES_PROPOSEES.map((k) => {

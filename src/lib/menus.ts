@@ -101,12 +101,27 @@ export const creneauOuvert = (c: Creneaux, jourDeSemaine: number, repas: Repas) 
 
 /** Les plats de la semaine, en direct : ce qu'on change s'affiche tout de suite (et revient comme avant si le serveur
  *  refuse) ; ce qu'un proche change arrive tout seul. */
+// les semaines déjà vues : en y revenant, elles s'affichent tout de suite (et se mettent à jour derrière), au lieu de
+// montrer des cases vides le temps de relire
+const vues = new Map<string, Menu[]>()
 export function useMenus(api: Backend, fid: string, debut: Date) {
   const jours = joursDe(debut)
   const du = jours[0]
   const au = jours[6]
-  const [menus, setMenus] = useState<Menu[] | null>(null)
+  const cleVue = `${fid}|${du}`
+  const [tous, setTous] = useState<{ cle: string; l: Menu[] | null }>(() => ({ cle: cleVue, l: vues.get(cleVue) ?? null }))
+  const menus = tous.cle === cleVue ? tous.l : vues.get(cleVue) ?? null
+  const semaineVue = useRef(cleVue)
+  semaineVue.current = cleVue
+  // (une réponse arrivée après qu'on a changé de semaine ne remplace pas celle qu'on regarde)
+  const setMenus = useCallback((f: Menu[] | null | ((m: Menu[] | null) => Menu[] | null)) => {
+    if (semaineVue.current !== cleVue) return
+    setTous((t) => ({ cle: cleVue, l: typeof f === 'function' ? f(t.cle === cleVue ? t.l : vues.get(cleVue) ?? null) : f }))
+  }, [cleVue])
   const [erreur, setErreur] = useState(false)
+  useEffect(() => {
+    if (menus && !erreur) vues.set(cleVue, menus)
+  }, [cleVue, menus, erreur])
   const courant = useRef(menus)
   courant.current = menus
   const charger = useCallback(async () => {
@@ -118,9 +133,8 @@ export function useMenus(api: Backend, fid: string, debut: Date) {
       setErreur(true)
       setMenus((m) => m ?? [])
     }
-  }, [api, fid, du, au])
+  }, [api, fid, du, au, setMenus])
   useEffect(() => {
-    setMenus(null)
     void charger()
     const stop = api.ecouterMenus(fid, () => void charger())
     const maj = (e: Event) => { if ((e as CustomEvent).detail !== courant) void charger() }
@@ -278,7 +292,7 @@ export function bilanDe(menus: Menu[], personnes: number): Bilan {
 
 /** `prefs` : les préférences cuisine de la maison (allergies, aliments évités, régimes, appareils) : rien de ce qui
  *  ne leur convient n'est proposé. */
-export type Demande = { profils: Profil[]; creneaux: Creneaux; batch: boolean; personnes: number; prefs?: PrefsCuisine }
+export type Demande = { profils: Profil[]; creneaux: Creneaux; batch: boolean; personnes: number; prefs?: PrefsCuisine; /** des recettes à ne pas proposer */ sans?: (string | null)[] }
 export type Proposition = Omit<Menu, 'id' | 'family_id' | 'added_by'>
 
 /**
@@ -304,7 +318,7 @@ export function composer(jours: string[], deja: Menu[], d: Demande, hasard = Mat
     }
   })
   if (!libres.length || !candidats.length) return []
-  const pris = new Set(deja.map((m) => m.recette).filter(Boolean) as string[])
+  const pris = new Set([...deja.map((m) => m.recette), ...(d.sans ?? [])].filter(Boolean) as string[])
   const compte = { poisson: 0, 'viande-rouge': 0, legumineuses: 0 } as Record<string, number>
   for (const m of deja) {
     const r = recetteDe(m)
@@ -403,6 +417,8 @@ export function autrePlat(jours: string[], menus: Menu[], m: Menu, profils: Prof
     batch: false,
     personnes: 1,
     prefs,
+    // jamais le plat qu'on change, ni un autre de ce même repas
+    sans: menus.map((x) => x.recette),
   })
   const p = props.find((x) => x.jour === m.jour && x.repas === m.repas)
   return p?.recette ? trouverRecette(p.recette) ?? null : null

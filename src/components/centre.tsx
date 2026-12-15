@@ -32,7 +32,7 @@ export function CentrePage({ onClose, start = 'superette', achat }: { onClose: (
           <p className="min-w-0 text-note font-semibold leading-snug">Utilise les étoiles de la famille à la supérette, à l’animalerie ou pour habiller ton personnage.</p>
         </div>
         <div className="mt-4">
-          <Segments
+          <Segments passage
             value={shop}
             onChange={(v) => {
               tap()

@@ -916,7 +916,7 @@ function PlanCuisine({ recette, prep, blocs, numeros, page, faites, lignes, pers
     <Sheet title="Toute la recette" onClose={onClose} tall>
       {/* les deux onglets restent en haut de la feuille quand on fait défiler une longue recette */}
       <div className="sticky top-0 z-10 -mx-5 bg-fond px-5 pb-3">
-        <Segments
+        <Segments passage
           value={onglet}
           onChange={setOnglet}
           options={[
@@ -2119,7 +2119,7 @@ export function RecetteSheet({ recette: donnee, onClose, onAjouter, onAjouterUn,
 
       {prep && (
         <div className="mt-4">
-          <Segments
+          <Segments passage
             value={onglet}
             onChange={setOnglet}
             options={[
@@ -2768,7 +2768,7 @@ export function RecettesPage({ onClose, onChoisir, occasion: occasionDepart, ret
       <div ref={haut} />
       {!choix && (
         <div className="mb-3">
-          <Segments value={page} onChange={(v) => (select(), setPage(v))} options={[{ key: 'recettes', label: 'Recettes' }, { key: 'semaine', label: 'Ma semaine' }]} />
+          <Segments passage value={page} onChange={(v) => (select(), setPage(v))} options={[{ key: 'recettes', label: 'Recettes' }, { key: 'semaine', label: 'Ma semaine' }]} />
         </div>
       )}
       {page === 'semaine' ? <MenusSemaine ouvrirRecette={onChoisir} onCourses={onCourses} /> : <>

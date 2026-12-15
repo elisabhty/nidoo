@@ -238,7 +238,7 @@ function PersoOptions({ ed, color, setColor, owned = [], pres, enfant = false }:
   return (
     <>
       <div className="mb-4" aria-label="Personnaliser le personnage">
-        <Segments
+        <Segments passage
           value={section}
           onChange={(key) => {
             setSection(key)
@@ -250,7 +250,7 @@ function PersoOptions({ ed, color, setColor, owned = [], pres, enfant = false }:
       </div>
       <div id={`perso-panel-${galerieId}`} role="tabpanel" aria-label={section === 'personnage' ? 'Personnage' : section === 'details' ? 'Détails' : 'Fond'}>
       {section === 'personnage' && <>
-      <Segments value={group} onChange={(g) => ed.setGroup(g)} options={groupes} />
+      <Segments passage value={group} onChange={(g) => ed.setGroup(g)} options={groupes} />
 
       <p className="mb-2 mt-4 px-1 text-sous font-semibold">Teint</p>
       <div className="flex flex-wrap gap-1" role="group" aria-label="Couleur de peau">

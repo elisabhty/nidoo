@@ -110,7 +110,7 @@ export function CatalogueWidgets({ onDraw, onOpen, onClose }: { onDraw: () => vo
     <Sheet title="Mes widgets" onClose={onClose} tall>
       <p className="px-1 text-sous text-brume">Ta famille, directement sur ton écran d’accueil.</p>
       <div className="mt-3">
-        <Segments value={filtre} onChange={(f) => setFiltre(f)} options={[{ key: 'tous', label: 'Tous' }, { key: 'petit', label: 'Petit' }, { key: 'moyen', label: 'Moyen' }, { key: 'grand', label: 'Grand' }]} />
+        <Segments passage value={filtre} onChange={(f) => setFiltre(f)} options={[{ key: 'tous', label: 'Tous' }, { key: 'petit', label: 'Petit' }, { key: 'moyen', label: 'Moyen' }, { key: 'grand', label: 'Grand' }]} />
       </div>
       {/* un autre filtre : les lignes arrivent l'une après l'autre (la relecture du 6 déc.) ; le nombre se compte */}
       <p className="mt-2.5 px-1 text-note text-brume" aria-live="polite"><Nombre n={liste.length} /> widget{liste.length > 1 ? 's' : ''}{filtre === 'tous' ? '' : filtre === 'petit' ? ' en petit format' : filtre === 'moyen' ? ' en format moyen' : ' en grand format'}</p>

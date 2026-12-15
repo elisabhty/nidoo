@@ -113,7 +113,7 @@ function MesParties({ listes, ligne }: {
       <h2 id="titre-mes-parties" className="mb-2 px-3 font-rond text-titre3">Mes parties</h2>
       <div className="groupe border border-[#e4ebe5]">
         <div className="border-b border-trait p-2">
-          <Segments
+          <Segments passage=".groupe"
             value={filtre}
             onChange={setFiltre}
             options={FILTRES_PARTIES.map((f) => ({ key: f.id, label: listes[f.id].length ? `${f.label} · ${listes[f.id].length}` : f.label }))}
@@ -321,7 +321,7 @@ export function JeuxPage({ onClose, start }: { onClose: () => void; start?: stri
           <section className="mt-6" aria-labelledby="titre-choisir-jeu">
             <h2 id="titre-choisir-jeu" className="px-5 font-rond text-titre2">Choisir un jeu</h2>
             <div className="jeux-combien mx-4 mt-3">
-              <Segments value={combien} onChange={(c) => { select(); setCombien(c) }} options={COMBIEN.map((c) => ({ key: c.key, label: c.label }))} />
+              <Segments passage value={combien} onChange={(c) => { select(); setCombien(c) }} options={COMBIEN.map((c) => ({ key: c.key, label: c.label }))} />
             </div>
             {RUBRIQUES.map((r) => {
               const jeux = r.jeux.filter((k) => convient(k, combien))

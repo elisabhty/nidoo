@@ -200,7 +200,7 @@ export default function Family({ onGuide, onRetour }: { onGuide: () => void; onR
           </button>
         }
       >
-        <div className="mx-4 mb-4"><Segments value={section} onChange={setSection} options={[{key:'proches',label:'Mes proches'},{key:'maison',label:'Mes maisons'},{key:'reglages',label:'Réglages'}]} /></div>
+        <div className="mx-4 mb-4"><Segments passage value={section} onChange={setSection} options={[{key:'proches',label:'Mes proches'},{key:'maison',label:'Mes maisons'},{key:'reglages',label:'Réglages'}]} /></div>
         {admin && state.requests.length > 0 && (
           <div className="mx-4 mb-3">
             <button type="button" onClick={() => (select(), setSheet('demandes'))} aria-haspopup="dialog" className="presse flex min-h-14 w-full items-center gap-3 rounded-[18px] bg-[#fbefdb] px-3 py-2 text-left text-[#60451f]">

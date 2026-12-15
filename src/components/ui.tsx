@@ -3,6 +3,7 @@ import { createContext, useCallback, useContext, useEffect, useLayoutEffect, use
 import { createPortal } from 'react-dom'
 import { COLORS } from '../lib/data'
 import { cran, fete, select, success, tap, vientDeConfirmer, warn } from '../lib/haptic'
+import { passerContenu } from '../lib/mouvement'
 import { animationsCalmes, etincelles } from '../lib/fete'
 import { useStore } from '../lib/store'
 import type { Member } from '../lib/types'
@@ -855,10 +856,17 @@ export function Eclat({ tour, couleur = '#E8457A' }: { tour: number; couleur?: s
   )
 }
 
-export function Segments<T extends string>({ value, onChange, options }: { value: T; onChange: (v: T) => void; options: { key: T; label: ReactNode }[] }) {
+/** `passage` : ces onglets changent ce qui est dessous ; l'ancien contenu s'efface d'un côté, le nouveau arrive de l'autre
+ *  (lib/mouvement.ts). Un sélecteur : seulement dans ce bloc-là. Sans lui (un simple réglage), rien ne bouge. */
+export function Segments<T extends string>({ value, onChange: choisir, options, passage }: { value: T; onChange: (v: T) => void; options: { key: T; label: ReactNode }[]; passage?: boolean | string }) {
   const i = Math.max(0, options.findIndex((o) => o.key === value))
+  const barre = useRef<HTMLDivElement>(null)
+  const onChange = (v: T) => {
+    if (!passage || v === value) return choisir(v)
+    passerContenu(barre.current, options.findIndex((o) => o.key === v) - i, () => choisir(v), { jusqua: typeof passage === 'string' ? passage : undefined })
+  }
   return (
-    <div className="ios-segments relative isolate flex min-h-11 rounded-full p-[3px]" role="tablist">
+    <div ref={barre} className="ios-segments relative isolate flex min-h-11 rounded-full p-[3px]" role="tablist">
       <span
         className="absolute bottom-[3px] top-[3px] rounded-full bg-white shadow-[0_2px_6px_rgba(29,26,43,0.08)] transition-transform duration-300"
         style={{ width: `calc((100% - 6px) / ${options.length})`, transform: `translateX(${i * 100}%)`, transitionTimingFunction: 'var(--ressort)' }}

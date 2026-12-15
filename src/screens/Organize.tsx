@@ -27,6 +27,7 @@ import { Art, AuDessus, Avatar, Btn, choisir, montrerDans, Nombre, Rond, Screen,
 import { CarteOrganiser } from '../components/CarteOrganiser'
 import { Dictee, dicteeDansLAppli, entendu, type Reconnaissance } from '../lib/dictee'
 import { choc, select, success, tap, warn } from '../lib/haptic'
+import { passerContenu } from '../lib/mouvement'
 import { bravo, confettis } from '../lib/fete'
 import { useHome } from '../lib/store'
 import { creerTimersListe } from '../lib/timersListe'
@@ -2018,7 +2019,7 @@ function Liste({ kind, actif, repas = false, onVoirCourses, onVoirRepas, raccour
         return (
           <div className="mx-4 mt-3">
             <div onPointerDown={e => { if (document.activeElement === champ.current) garderLeClavier(e) }}>
-            <Segments
+            <Segments passage
               value={filtre as 'toutes' | 'moi' | 'terminees'}
               onChange={(v) => { setTacheRevelee(null); setFiltre(v) }}
               options={[
@@ -2679,7 +2680,7 @@ export default function Organize() {
           </span>
         </p>
         <div className="mx-4 mb-3.5">
-          <Segments value={seg} onChange={choisirSegment} options={[
+          <Segments passage value={seg} onChange={choisirSegment} options={[
             { key: 'agenda', label: 'Agenda' },
             { key: 'tache', label: <OngletCompte nom="À faire" n={resteAFaire} dit="à faire" /> },
             { key: 'course', label: <OngletCompte nom="Courses" n={resteCourses} dit="à acheter" /> },
@@ -2704,9 +2705,11 @@ export default function Organize() {
                 {/* un trait entre les vues du temps et les catégories (maquette d'Elisa, 14 déc.) */}
                 {k === 'cours' && <span className="mx-0.5 h-4 w-px shrink-0 self-center bg-trait" aria-hidden="true" />}
                 <button
-                  onClick={() => {
+                  onClick={(e) => {
                     select()
-                    setVue(k)
+                    if (k === vue) return
+                    const ordre: Vue[] = ['liste', 'semaine', 'mois', 'cours']
+                    passerContenu(e.currentTarget.parentElement, ordre.indexOf(k) - ordre.indexOf(vue), () => setVue(k))
                   }}
                   aria-pressed={vue === k}
                   className={`presse cible min-h-9 shrink-0 whitespace-nowrap rounded-full px-3 text-note font-semibold transition-colors ${vue === k ? 'bg-teinte text-white' : 'bg-carte text-encre shadow-carte'}`}
@@ -2719,7 +2722,7 @@ export default function Organize() {
             {vue === 'liste' && (
               <button
                 type="button"
-                onClick={() => (select(), setFiltreAnniv((f) => !f))}
+                onClick={(e) => (select(), passerContenu(e.currentTarget.parentElement, 0, () => setFiltreAnniv((f) => !f)))}
                 aria-pressed={filtreAnniv}
                 aria-label="Filtrer les anniversaires"
                 title={filtreAnniv ? 'Retirer le filtre Anniversaires' : 'Afficher seulement les anniversaires'}

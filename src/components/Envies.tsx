@@ -7,6 +7,7 @@ import { anniversaireDe } from '../lib/naissance'
 import { blobToDataUrl, compressImage, errorText, joursAvantDate, nextOccurrence } from '../lib/util'
 import { coupDeCoeur, petille } from '../lib/fete'
 import { select, tap, success } from '../lib/haptic'
+import { enGlissant, passerContenu } from '../lib/mouvement'
 import { useDemandeEnvies } from '../lib/demandes'
 import { photoDuLien } from './importerLien'
 import { lirePressePapiers } from '../lib/pressePapiers'
@@ -178,6 +179,10 @@ function ModifierListeSheet({ cle, n, busy, onClose, onEnregistrer, onSupprimer,
   )
 }
 
+// ce qu'on a déjà lu : en revenant sur « Cadeaux », la liste est là tout de suite (et se met à jour derrière)
+const enviesLues = new Map<string, Envies>()
+/** Où est chaque cadeau : quand ça change, la liste se réarrange en glissant. */
+const plan = (d: Envies) => d.wishes.map((w) => `${w.id}${w.occasion}${w.received}${w.favorite}`).join()
 export function ListesEnvies({ occasionInitiale }: { occasionInitiale?: string }) {
   const { state, api, toast } = useHome()
   const fid = state.family.id, me = state.me.id
@@ -216,7 +221,17 @@ export function ListesEnvies({ occasionInitiale }: { occasionInitiale?: string }
   const [customIcone, setCustomIcone] = useState('a')
   // les listes créées pendant cette visite, avant que la base les renvoie
   const [extra, setExtra] = useState<ListeEnvie[]>([])
-  const [data, setData] = useState<Envies | null>(null)
+  const [data, setData] = useState<Envies | null>(() => enviesLues.get(fid + me) ?? null)
+  const courantes = useRef(data)
+  courantes.current = data
+  useEffect(() => {
+    if (data) enviesLues.set(fid + me, data)
+  }, [fid, me, data])
+  // toute la page (ses cartes glissent à leur place), la rangée des proches et le titre de la liste (ce qui est dessous
+  // s'efface et arrive quand on change de proche ou de liste)
+  const racine = useRef<HTMLDivElement>(null)
+  const rangee = useRef<HTMLDivElement>(null)
+  const entete = useRef<HTMLDivElement>(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [editing, setEditing] = useState<Envie | null>(null)
@@ -229,7 +244,10 @@ export function ListesEnvies({ occasionInitiale }: { occasionInitiale?: string }
     const version = ++req.current
     try {
       const next = await api.envies(fid)
-      if (version === req.current && current.current) { setData(next); setError('') }
+      if (version !== req.current || !current.current) return
+      const poser = () => { setData(next); setError('') }
+      if (courantes.current && plan(courantes.current) !== plan(next)) enGlissant(racine.current, poser)
+      else poser()
     } catch (e) {
       if (version === req.current && current.current) setError(errorText(e))
     }
@@ -250,10 +268,13 @@ export function ListesEnvies({ occasionInitiale }: { occasionInitiale?: string }
   const basculerRecu = async (w: Envie, bouton: Element) => {
     if (busy) return
     const oui = !w.received
-    if (oui) { success(); petille(bouton); setRecusOuverts((o) => ({ ...o, [w.owner_id + w.occasion]: true })) } else tap()
+    if (oui) { success(); petille(bouton) } else tap()
     req.current++ // une lecture déjà partie ne le remettrait pas à son ancienne place
-    setData((d) => d && { ...d, wishes: d.wishes.map((x) => (x.id === w.id ? { ...x, received: oui } : x)) })
-    setBusy(true)
+    enGlissant(racine.current, () => {
+      if (oui) setRecusOuverts((o) => ({ ...o, [w.owner_id + w.occasion]: true }))
+      setData((d) => d && { ...d, wishes: d.wishes.map((x) => (x.id === w.id ? { ...x, received: oui } : x)) })
+      setBusy(true)
+    })
     try {
       await api.modifierEnvie(fid, w.id, { received: oui })
     } catch (e) {
@@ -281,11 +302,16 @@ export function ListesEnvies({ occasionInitiale }: { occasionInitiale?: string }
       if (current.current) setBusy(false)
     }
   }
-  const change = async (operation: () => Promise<void>, message?: string, element?: Element | null) => {
+  /** `fermer` : la feuille d'où l'on vient s'en va d'abord, puis la liste bouge sous les yeux. */
+  const change = async (operation: () => Promise<void>, message?: string, element?: Element | null, fermer?: () => void) => {
     if (busy) return false
     setBusy(true)
     try {
       await operation()
+      if (fermer) {
+        fermer()
+        await new Promise((ok) => window.setTimeout(ok, 240))
+      }
       await reload()
       success()
       if (element) petille(element)
@@ -327,7 +353,16 @@ export function ListesEnvies({ occasionInitiale }: { occasionInitiale?: string }
   // replié en arrivant : quelqu'un peut regarder par-dessus mon épaule
   const [offreOuvert, setOffreOuvert] = useState(false)
   const [comment, setComment] = useState(false)
-  const selectOwner = (id: string) => { tap(); setOwnerId(id) }
+  const selectOwner = (id: string) => {
+    if (id === ownerId) return
+    tap()
+    const rang = (x: string) => (x === me ? -1 : state.members.filter((m) => m.id !== me).findIndex((m) => m.id === x))
+    passerContenu(rangee.current, rang(id) - rang(ownerId), () => setOwnerId(id))
+  }
+  const choisirListe = (cle: string) => {
+    setChoixOuvert(false)
+    if (cle !== occasion) passerContenu(entete.current, 0, () => setOccasion(cle), { incluse: true })
+  }
   // Le coup de cœur (Elisa, 14 déc. : « micro-interaction quand on met coup de cœur ») : le cœur se remplit sous le
   // doigt et des petits cœurs s'envolent, sans attendre la réponse du serveur ; un échec le remet comme avant.
   const [coeursPoses, setCoeursPoses] = useState<Record<string, boolean>>({})
@@ -349,7 +384,7 @@ export function ListesEnvies({ occasionInitiale }: { occasionInitiale?: string }
   }
   const retirer = async (envie: Envie) => {
     if (!await confirmer({ title: 'Retirer de la wishlist ?', message: envie.title, confirm: 'Retirer', destructive: true })) return
-    if (await change(() => api.retirerEnvie(fid, envie.id), 'Retiré de la wishlist')) setEditing(null)
+    await change(() => api.retirerEnvie(fid, envie.id), 'Retiré de la wishlist', null, () => setEditing(null))
   }
   const ajouterEnvie = () => { setColle(undefined); setAdding(true) }
   const collerLien = async () => {
@@ -418,14 +453,14 @@ export function ListesEnvies({ occasionInitiale }: { occasionInitiale?: string }
     setOccasion(cle)
     setChoixOuvert(false)
   }
-  return <div className="mx-4 pb-5">
-    {proches.length > 0 && <div className="no-bar -mx-1 mt-4 flex gap-3 overflow-x-auto px-1 py-1" role="group" aria-label="Choisir la liste d’un proche">
+  return <div ref={racine} className="relative mx-4 pb-5">
+    {proches.length > 0 && <div ref={rangee} className="no-bar -mx-1 mt-4 flex gap-3 overflow-x-auto px-1 py-1" role="group" aria-label="Choisir la liste d’un proche">
       {[state.me, ...proches].map(m => <button key={m.id} type="button" onClick={() => selectOwner(m.id)} aria-pressed={owner.id === m.id} className="presse flex w-[62px] shrink-0 flex-col items-center gap-1">
         <span className={`rounded-full p-0.5 transition-shadow duration-200 ${owner.id === m.id ? 'ring-2 ring-teinte' : 'ring-1 ring-transparent'}`}><Avatar m={m} size={44}/></span>
         <span className={`max-w-full truncate text-note ${owner.id === m.id ? 'font-bold text-teinte-fonce' : 'text-brume'}`}>{m.id === me ? 'Moi' : m.display_name}</span>
       </button>)}
     </div>}
-    <div className="my-3 flex items-center justify-between gap-2">
+    <div ref={entete} className="my-3 flex items-center justify-between gap-2">
       <button type="button" onClick={() => { tap(); setChoixOuvert(true) }} aria-label={`Changer d’occasion, ${labelOccasion(occasion)} ${delai}`.trim()} className="presse flex min-h-11 min-w-0 items-center gap-2 rounded-2xl px-1 text-left">
         <ImageListe key={occasion} cle={occasion} className="anim-pop size-8 shrink-0" />
         <span className="min-w-0">
@@ -441,7 +476,7 @@ export function ListesEnvies({ occasionInitiale }: { occasionInitiale?: string }
     </div>
     {error && <div className="groupe p-4 text-sous text-brume" role="alert">Impossible de charger la wishlist.<button className="ml-2 font-bold text-teinte" onClick={() => void reload()}>Réessayer</button></div>}
     {!data && !error && <div role="status" aria-label="Chargement de la wishlist" className="space-y-2">{[0,1].map(n=><div key={n} className="groupe flex items-center gap-3 p-4 shadow-carte" aria-hidden="true"><div className="h-[66px] w-[66px] shrink-0 animate-pulse rounded-2xl bg-teinte-doux motion-reduce:animate-none"/><div className="flex-1 space-y-3"><div className="h-4 w-3/4 animate-pulse rounded-full bg-teinte-doux motion-reduce:animate-none"/><div className="h-3 w-1/3 animate-pulse rounded-full bg-doux motion-reduce:animate-none"/></div></div>)}</div>}
-    {data && deLaListe.length === 0 && <CarteEnvieVide
+    {data && deLaListe.length === 0 && <div data-glisse="vide"><CarteEnvieVide
       scene={sceneOccasion(occasion)}
       art={iconeListe(occasion)?.art}
       titre={perso ? 'Qu’est-ce qui te ferait plaisir ?' : editable ? `Qu’est-ce qui ferait plaisir à ${owner.display_name} ?` : `${owner.display_name} n’a pas encore ajouté d’envie`}
@@ -449,21 +484,21 @@ export function ListesEnvies({ occasionInitiale }: { occasionInitiale?: string }
       ajout={editable ? { libelle: perso ? 'Ajouter ma première envie' : 'Ajouter une envie', ouvrir: ajouterEnvie } : undefined}
       // le lien d'un article copié dans une boutique : la feuille le lit (nom, prix, photo)
       coller={editable ? { libelle: 'Coller le lien d’un article', onClick: () => void collerLien() } : undefined}
-    />}
-    {toutRecu && <CarteListeFinie
+    /></div>}
+    {toutRecu && <div data-glisse="finie"><CarteListeFinie
       titre={perso ? 'Tu as tout reçu\u202F!' : `${owner.display_name} a tout reçu\u202F!`}
       description={editable ? 'Une nouvelle envie à partager\u202F?' : 'Ses prochaines idées de cadeaux apparaîtront ici.'}
       ajout={editable ? { libelle: 'Ajouter une envie', ouvrir: ajouterEnvie } : undefined}
       coller={editable ? () => void collerLien() : undefined}
-    />}
-    {wishes.length > 0 && <p className="mb-2 px-1 text-note font-medium text-brume">
+    /></div>}
+    {wishes.length > 0 && <p data-glisse="compte" className="mb-2 px-1 text-note font-medium text-brume">
       {wishes.length} {wishes.length > 1 ? 'envies' : 'envie'}{!perso && <span className="wrap-anywhere"> pour {owner.display_name}</span>}{reservees > 0 && ` · ${reservees === wishes.length ? (reservees > 1 ? 'toutes réservées' : 'réservée') : `${reservees} réservée${reservees > 1 ? 's' : ''}`}`}
     </p>}
     <div key={owner.id + occasion} className="space-y-2">
       {wishes.map((w, index) => {
         const reservation = owner.id !== me ? data?.reservations.find(r => r.wish_id === w.id) : undefined
         const favori = coeursPoses[w.id] ?? w.favorite
-        return <article key={w.id} className="groupe agenda-entre p-4 shadow-carte" style={{ animationDelay: Math.min(index * 40, 220) + 'ms' }}>
+        return <article key={w.id} data-glisse={w.id} className="groupe agenda-entre p-4 shadow-carte" style={{ animationDelay: Math.min(index * 40, 220) + 'ms' }}>
           <div className="flex items-start gap-3">
             {w.photo || !lienEnvie(w.link) ? <VignetteEnvie key={w.photo ?? "vide"} photo={w.photo}/> : <VignetteDuLien url={lienEnvie(w.link)!} envie={w} reparer={editable ? (patch) => void api.modifierEnvie(fid, w.id, patch).then(reload, () => undefined) : undefined}/>}
             <div className="min-w-0 flex-1">
@@ -486,16 +521,16 @@ export function ListesEnvies({ occasionInitiale }: { occasionInitiale?: string }
       })}
     </div>
     {/* le secret des réservations, juste sous la liste */}
-    {wishes.length > 0 && (perso
+    {wishes.length > 0 && <div data-glisse="secret">{perso
       ? <SecretReservations seul={seul} ouvrir={() => setComment(true)} />
-      : <p className="mt-3 flex items-center justify-center gap-1.5 text-center text-note text-brume"><LockKeyhole size={15} className="shrink-0" aria-hidden="true"/> <span className="min-w-0 wrap-anywhere">{owner.display_name} ne voit pas qui réserve.</span></p>)}
+      : <p className="mt-3 flex items-center justify-center gap-1.5 text-center text-note text-brume"><LockKeyhole size={15} className="shrink-0" aria-hidden="true"/> <span className="min-w-0 wrap-anywhere">{owner.display_name} ne voit pas qui réserve.</span></p>}</div>}
     {recus.length > 0 && <section className="mt-5" aria-label="Déjà reçus">
-      <TitreDeja titre="Déjà reçus" nombre={recus.length} ouvert={recusOuvert} basculer={() => { tap(); setRecusOuverts((o) => ({ ...o, [owner.id + occasion]: !recusOuvert })) }} />
+      <div data-glisse="recus"><TitreDeja titre="Déjà reçus" nombre={recus.length} ouvert={recusOuvert} basculer={() => { tap(); enGlissant(racine.current, () => setRecusOuverts((o) => ({ ...o, [owner.id + occasion]: !recusOuvert }))) }} /></div>
       {recusOuvert && <div className="anim-fondu">
         {/* à quoi ça sert, dit une fois */}
-        {perso && <p className="px-1 text-note text-brume">Tes proches le voient, pour ne pas te les offrir deux fois.</p>}
+        {perso && <p data-glisse="recus-mot" className="px-1 text-note text-brume">Tes proches le voient, pour ne pas te les offrir deux fois.</p>}
         <div className="mt-2 space-y-2">
-          {recus.map((w) => <article key={w.id} className="groupe agenda-entre p-3 shadow-carte">
+          {recus.map((w) => <article key={w.id} data-glisse={w.id} className="groupe agenda-entre p-3 shadow-carte">
             <div className="flex items-center gap-3">
               {w.photo || !lienEnvie(w.link) ? <VignetteEnvie key={w.photo ?? 'vide'} photo={w.photo}/> : <VignetteDuLien url={lienEnvie(w.link)} envie={w}/>}
               <p title={w.title} className="line-clamp-2 min-w-0 flex-1 wrap-break-word text-sous font-semibold leading-snug">{w.title}</p>
@@ -513,10 +548,10 @@ export function ListesEnvies({ occasionInitiale }: { occasionInitiale?: string }
     </section>}
     {/* tout ce que j'ai réservé pour les autres : où l'acheter, pour qui */}
     {perso && jOffre.length > 0 && <section className="mt-5" aria-label="Ce que j’offre">
-      <TitreDeja titre="Ce que j’offre" nombre={jOffre.length} ouvert={offreOuvert} basculer={() => { tap(); setOffreOuvert((o) => !o) }} />
-      {offreOuvert && <div className="groupe anim-fondu mt-1 shadow-carte">
+      <div data-glisse="offre"><TitreDeja titre="Ce que j’offre" nombre={jOffre.length} ouvert={offreOuvert} basculer={() => { tap(); enGlissant(racine.current, () => setOffreOuvert((o) => !o)) }} /></div>
+      {offreOuvert && <div data-glisse="offre-liste" className="groupe anim-fondu mt-1 shadow-carte">
         {jOffre.map(({ w, pour }, i) => <div key={w.id} className={`flex items-center gap-1 pr-2 ${i ? 'border-t border-trait' : ''}`}>
-          <button type="button" onClick={() => { tap(); setOwnerId(pour.id); demandee.current = w.occasion; setOccasion(w.occasion); document.querySelector('#nidoo-tab-envies .nidoo-screen-scroll')?.scrollTo({ top: 0 }) }} className="presse flex min-h-[60px] min-w-0 flex-1 items-center gap-3 py-2 pl-3.5 text-left" aria-label={`${w.title}, pour ${pour.display_name}, ${labelOccasion(w.occasion)}. Voir sa liste`}>
+          <button type="button" onClick={() => { tap(); document.querySelector('#nidoo-tab-envies .nidoo-screen-scroll')?.scrollTo({ top: 0 }); passerContenu(rangee.current, 1, () => { setOwnerId(pour.id); demandee.current = w.occasion; setOccasion(w.occasion) }) }} className="presse flex min-h-[60px] min-w-0 flex-1 items-center gap-3 py-2 pl-3.5 text-left" aria-label={`${w.title}, pour ${pour.display_name}, ${labelOccasion(w.occasion)}. Voir sa liste`}>
             <Avatar m={pour} size={36} />
             <span className="min-w-0 flex-1">
               <span className="line-clamp-2 wrap-break-word text-sous font-semibold leading-snug">{w.title}</span>
@@ -533,7 +568,7 @@ export function ListesEnvies({ occasionInitiale }: { occasionInitiale?: string }
       <div className="pt-1">
         {/* créer une liste passe par la dernière ligne (le bouton du bas faisait doublon) ; sur la liste d'un proche
             qu'on ne gère pas, il n'y a rien à créer */}
-        <ChoixOccasion valeur={occasion} autres={customs} choisir={(cle) => { setOccasion(cle); setChoixOuvert(false) }} masquees={masquees} disabled={busy}
+        <ChoixOccasion valeur={occasion} autres={customs} choisir={choisirListe} masquees={masquees} disabled={busy}
           modifier={editable ? (cle) => { setChoixOuvert(false); setListeEnModif(cle) } : undefined}
           reafficher={editable ? (cle) => void reafficherListe(cle) : undefined}
           compte={(cle) => (data?.wishes ?? []).filter((w) => w.owner_id === owner.id && w.occasion === cle && !w.received).length}
@@ -574,9 +609,8 @@ export function ListesEnvies({ occasionInitiale }: { occasionInitiale?: string }
           addedId = await api.ajouterEnvie(fid, wish)
           await garderListe(api, fid, wish)
         }
-      }, editing ? 'Modifié' : undefined)
+      }, editing ? 'Modifié' : undefined, null, () => { setOccasion(wish.occasion); setAdding(false); setEditing(null) })
       if (ok) {
-        setOccasion(wish.occasion); setAdding(false); setEditing(null)
         if (addedId) {
           // ajoutée pour un enfant depuis sa propre liste : on passe sur la liste de l'enfant, où elle vient d'arriver
           const pourQui = state.members.find((m) => m.id === wish.owner_id) ?? owner

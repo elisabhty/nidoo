@@ -21,6 +21,7 @@ import { useHome } from '../lib/store'
 import { lookOf } from '../lib/look'
 import { persoOf } from '../lib/persos'
 import { select, success, tap, warn } from '../lib/haptic'
+import { passerContenu } from '../lib/mouvement'
 import { photoEnJpeg } from '../lib/photoPersonnage'
 import { vacancesDeLaZone, VILLES_DES_ZONES } from '../lib/vacances'
 import {
@@ -589,7 +590,7 @@ function CorpsCours({ enfant0, onAjouter, onEnfant, onRaccourci, onPetit }: Prop
                       role="tab"
                       aria-selected={actif}
                       aria-label={[`${JOURS[i]} ${d.getDate()}`, auj ? 'aujourd’hui' : '', libre ? 'pas d’école' : annule ? 'un cours annulé' : ''].filter(Boolean).join(', ')}
-                      onClick={() => voirJour(i + 1)}
+                      onClick={(e) => passerContenu(e.currentTarget.parentElement, i + 1 - jourActif, () => voirJour(i + 1))}
                       className={`presse relative flex min-h-[52px] flex-col items-center justify-center rounded-[14px] leading-none transition-colors ${actif ? 'bg-teinte text-white' : libre ? 'text-pale shadow-[inset_0_0_0_1px_rgba(60,56,82,0.14)]' : 'bg-carte text-encre shadow-carte'}`}
                     >
                       <span className={`text-mini font-semibold uppercase ${actif ? 'text-white/85' : auj ? 'text-peche-fonce' : libre ? '' : 'text-brume'}`}>{JOURS_COURTS[i]}</span>
@@ -744,10 +745,10 @@ function BasculeVue({ vue, onChange }: { vue: 'jour' | 'semaine'; onChange: (v: 
           aria-label={label}
           title={label}
           tabIndex={vue === k ? 0 : -1}
-          onClick={() => {
+          onClick={(e) => {
             if (vue === k) return
             select()
-            onChange(k)
+            passerContenu(e.currentTarget.closest('[role="tablist"]')?.parentElement, k === 'semaine' ? 1 : -1, () => onChange(k))
           }}
           onKeyDown={(e) => {
             if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return

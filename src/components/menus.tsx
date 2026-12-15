@@ -7,6 +7,7 @@ import { ArrowRight, ArrowUpDown, BookOpen, Search, Trash2, CalendarDays, Calend
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { choc, select, success, tap } from '../lib/haptic'
+import { enGlissant, passerContenu } from '../lib/mouvement'
 import { useHome } from '../lib/store'
 import { isoJour, plusJours } from '../lib/cours'
 import { duree } from '../lib/etapes'
@@ -201,6 +202,10 @@ export function MenusSemaine({ ouvrirRecette, onCourses, demande }: { /** la Mai
   // Un jour à la fois (Elisa, 14 déc. : « la bande des 7 jours », « le bouton Changer », « les chiffres du jour », et
   // des finitions claires aux coins bien ronds) : aujourd'hui en arrivant ; en changeant de semaine, le même jour.
   const [iJour, setIJour] = useState(() => (new Date().getDay() + 6) % 7)
+  // ce qui est sous ces boutons change avec le jour
+  const actionsSemaine = useRef<HTMLDivElement>(null)
+  // un plat posé, changé ou retiré : les repas, les chiffres et le bilan se replacent en glissant
+  const racine = useRef<HTMLDivElement>(null)
   useEffect(() => {
     if (!demande?.jour) return
     const d = dateDe(demande.jour)
@@ -217,9 +222,8 @@ export function MenusSemaine({ ouvrirRecette, onCourses, demande }: { /** la Mai
 
   const ordreSuivant = (jour: string, repas: Repas, sans?: string) => Math.max(-1, ...platsDu(menus, jour, repas).filter((x) => x.id !== sans).map((x) => x.ordre)) + 1
   const poser = (r: Recette | null, jour: string, repas: Repas, titre: string | null = null) => {
-    const ids = semaine.poser([{ jour, repas, recette: r?.id ?? null, titre: r ? null : titre, ordre: ordreSuivant(jour, repas), portions: null, batch: false }], moi)
     success()
-    setArrive(ids)
+    enGlissant(racine.current, () => setArrive(semaine.poser([{ jour, repas, recette: r?.id ?? null, titre: r ? null : titre, ordre: ordreSuivant(jour, repas), portions: null, batch: false }], moi)))
   }
   const { glisse, proprietes } = useGlisser((m, cible) => {
     if (cible.startsWith('plat:')) {
@@ -251,19 +255,23 @@ export function MenusSemaine({ ouvrirRecette, onCourses, demande }: { /** la Mai
   const changerPlat = (m: Menu) => {
     const n = autrePlat(jours, menus, m, profils, prefs)
     if (!n) return choc()
-    semaine.retirer([m.id])
-    const ids = semaine.poser([{ ...m, recette: n.id, titre: null, pret: false }], moi)
     success()
-    setArrive(ids)
-    setAnnuler(null)
-    setChange({ ancien: m, nouveau: ids[0], de: recetteDe(m)?.nom ?? m.titre ?? 'Le plat', vers: n.nom })
+    enGlissant(racine.current, () => {
+      semaine.retirer([m.id])
+      const ids = semaine.poser([{ ...m, recette: n.id, titre: null, pret: false }], moi)
+      setArrive(ids)
+      setAnnuler(null)
+      setChange({ ancien: m, nouveau: ids[0], de: recetteDe(m)?.nom ?? m.titre ?? 'Le plat', vers: n.nom })
+    })
   }
   const annulerChange = () => {
     if (!change) return
     tap()
-    semaine.retirer([change.nouveau])
-    setArrive(semaine.poser([{ ...change.ancien }], moi))
-    setChange(null)
+    enGlissant(racine.current, () => {
+      semaine.retirer([change.nouveau])
+      setArrive(semaine.poser([{ ...change.ancien }], moi))
+      setChange(null)
+    })
   }
   const actions = async (m: Menu) => {
     tap()
@@ -359,17 +367,17 @@ export function MenusSemaine({ ouvrirRecette, onCourses, demande }: { /** la Mai
   )
 
   return (
-    <div className="pb-6">
+    <div ref={racine} className="relative pb-6">
       {/* la semaine qu'on regarde */}
       <div className="mt-3 flex items-center gap-1">
-        <button type="button" onClick={() => (select(), setDebut((d) => plusJours(d, -7)))} aria-label="Semaine précédente" className="presse grid h-11 w-11 shrink-0 place-items-center rounded-full text-encre">
+        <button type="button" onClick={(e) => (select(), passerContenu(e.currentTarget.parentElement, -1, () => setDebut((d) => plusJours(d, -7))))} aria-label="Semaine précédente" className="presse grid h-11 w-11 shrink-0 place-items-center rounded-full text-encre">
           <ChevronLeft size={22} strokeWidth={2.4} />
         </button>
         <div className="min-w-0 flex-1 text-center">
           <p key={jours[0]} className="anim-fondu font-rond text-titre3 leading-tight">{titreSemaine(debut)}</p>
           <p className="text-note text-brume">{cetteSemaine ? 'Cette semaine' : isoJour(plusJours(lundiDe(), 7)) === jours[0] ? 'La semaine prochaine' : jours[0] < aujourdHui ? 'Semaine passée' : 'Plus tard'}</p>
         </div>
-        <button type="button" onClick={() => (select(), setDebut((d) => plusJours(d, 7)))} aria-label="Semaine suivante" className="presse grid h-11 w-11 shrink-0 place-items-center rounded-full text-encre">
+        <button type="button" onClick={(e) => (select(), passerContenu(e.currentTarget.parentElement, 1, () => setDebut((d) => plusJours(d, 7))))} aria-label="Semaine suivante" className="presse grid h-11 w-11 shrink-0 place-items-center rounded-full text-encre">
           <ChevronRight size={22} strokeWidth={2.4} />
         </button>
       </div>
@@ -384,7 +392,7 @@ export function MenusSemaine({ ouvrirRecette, onCourses, demande }: { /** la Mai
           const prevu = menus.some((m) => m.jour === j)
           const vise = glisse?.cible === `jour:${j}`
           return (
-            <button key={j} type="button" role="tab" aria-selected={choisi} data-jour={j} onClick={() => (select(), setIJour(i))}
+            <button key={j} type="button" role="tab" aria-selected={choisi} data-jour={j} onClick={() => (select(), i !== iJour && passerContenu(actionsSemaine.current, i - iJour, () => setIJour(i)))}
               aria-label={`${JOURS[i]} ${d.getDate()}${auj ? ', aujourd’hui' : ''}${prevu ? ', des repas prévus' : ', rien de prévu'}`}
               className={`presse flex min-w-0 flex-col items-center gap-1 rounded-[20px] pb-2 pt-2 transition-[background-color,box-shadow] duration-200 ${vise ? 'bg-teinte-doux shadow-[inset_0_0_0_2px_#6840CC]' : choisi ? 'bg-carte shadow-carte' : ''}`}>
               <span className={`text-[12px] font-semibold leading-none ${choisi ? 'text-encre' : 'text-brume'} ${j < aujourdHui && !choisi ? 'opacity-60' : ''}`}>{JOURS_COURTS[i].toLowerCase()}.</span>
@@ -422,7 +430,7 @@ export function MenusSemaine({ ouvrirRecette, onCourses, demande }: { /** la Mai
 
       {/* ce qu'on peut faire de la semaine, remonté au-dessus des repas (Elisa, 14 déc. : « à remonter ») : trois
           boutons sur une ligne, l'icône à côté du mot (au-dessus, sur un petit écran) */}
-      <div className="mt-2.5 grid grid-cols-3 gap-2">
+      <div ref={actionsSemaine} className="mt-2.5 grid grid-cols-3 gap-2">
         {[
           { k: 'composer', label: menus.length ? 'Compléter' : 'Composer', icone: <Sparkles size={18} strokeWidth={2.4} />, couleur: 'text-[#B9770E]' },
           { k: 'courses', label: 'Courses', icone: <ShoppingBasket size={18} strokeWidth={2.4} />, couleur: 'text-[#2F6FB5]' },
@@ -439,7 +447,7 @@ export function MenusSemaine({ ouvrirRecette, onCourses, demande }: { /** la Mai
 
       {/* les chiffres du jour, pour une personne : les calories en grand, puis protéines, glucides, lipides */}
       {chiffres.n > 0 && (
-        <section key={jour} aria-label={`Les chiffres de ${JOURS[iJour].toLowerCase()}`} className="anim-fondu mt-3">
+        <section key={jour} data-glisse="chiffres" aria-label={`Les chiffres de ${JOURS[iJour].toLowerCase()}`} className="anim-fondu mt-3">
           {/* une seule carte (maquette d'Elisa, 14 déc.) : les calories en grand, et dessous protéines, glucides, lipides */}
           <div className="rounded-[24px] bg-carte px-4 pb-3.5 pt-4 shadow-carte">
             <div className="flex items-center gap-3 px-1">
@@ -468,8 +476,14 @@ export function MenusSemaine({ ouvrirRecette, onCourses, demande }: { /** la Mai
           const cle = `${jour}|${r}`
           const vise = glisse?.cible === `creneau:${cle}`
           return (
-            <div key={r} data-creneau={cle} className={`rounded-[24px] bg-carte px-4 py-4 transition-shadow duration-150 ${vise ? 'shadow-[0_0_0_2px_#6840CC]' : 'shadow-carte'}`}>
-              {plats.length === 0 ? (
+            <div key={r} data-glisse={`creneau-${r}`} data-creneau={cle} className={`rounded-[24px] bg-carte px-4 py-4 transition-shadow duration-150 ${vise ? 'shadow-[0_0_0_2px_#6840CC]' : 'shadow-carte'}`}>
+              {!semaine.charge ? (
+                // la semaine se lit : pas de « Libre » qui se changerait en plat une seconde après
+                <div role="status" aria-label="Je lis ta semaine…" className="-my-1 flex min-h-11 items-center gap-3">
+                  <span className="h-9 w-9 shrink-0 animate-pulse rounded-full bg-doux motion-reduce:animate-none" />
+                  <span className="h-4 w-1/2 animate-pulse rounded-full bg-doux motion-reduce:animate-none" />
+                </div>
+              ) : plats.length === 0 ? (
                 // rien de prévu : une ligne, « Libre », et « Ajouter » (maquette d'Elisa, 14 déc.) ; on peut aussi y lâcher un plat
                 <button type="button" onClick={() => void ajouter(jour, r)} aria-label={`${LIBELLE_REPAS[r]} libre : ajouter un plat ${JOURS[iJour].toLowerCase()} ${r === 'midi' ? 'midi' : 'soir'}`} className="presse -my-1 flex min-h-11 w-full items-center gap-3 text-left">
                   <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full border-[1.5px] border-dashed border-[#D5CCEC] text-[#B3A7D6]" aria-hidden="true">
@@ -571,7 +585,7 @@ export function MenusSemaine({ ouvrirRecette, onCourses, demande }: { /** la Mai
 
       {/* « Changer » : l'ancien plat barré, le nouveau, et de quoi revenir en arrière (pas de notification, Elisa, 21 nov.) */}
       {change && (
-        <div className="anim-entre mt-2.5 rounded-[20px] bg-carte px-4 py-3 shadow-[0_12px_30px_-16px_rgba(40,20,90,0.4)]" role="status">
+        <div data-glisse="change" className="anim-entre mt-2.5 rounded-[20px] bg-carte px-4 py-3 shadow-[0_12px_30px_-16px_rgba(40,20,90,0.4)]" role="status">
           <p className="flex items-center gap-2 text-sous">
             <span className="min-w-0 shrink truncate text-brume line-through">{change.de}</span>
             <ArrowRight size={15} strokeWidth={2.6} className="shrink-0 text-brume" aria-hidden="true" />
@@ -587,10 +601,10 @@ export function MenusSemaine({ ouvrirRecette, onCourses, demande }: { /** la Mai
       )}
       {/* tout juste composée : on peut revenir en arrière d'un toucher */}
       {annuler && (
-        <div className="anim-entre mt-2.5 flex items-center gap-2 rounded-[20px] bg-teinte-doux py-2 pl-4 pr-2">
+        <div data-glisse="annuler" className="anim-entre mt-2.5 flex items-center gap-2 rounded-[20px] bg-teinte-doux py-2 pl-4 pr-2">
           <Sparkles size={16} strokeWidth={2.4} className="shrink-0 text-teinte-fonce" aria-hidden="true" />
           <span className="min-w-0 flex-1 text-note font-semibold text-teinte-fonce">{annuler.n} plat{annuler.n > 1 ? 's' : ''} posé{annuler.n > 1 ? 's' : ''} dans ta semaine</span>
-          <button type="button" onClick={() => (tap(), semaine.retirer(annuler.ids), setAnnuler(null))} className="presse flex min-h-9 items-center gap-1 rounded-full bg-carte px-3 text-note font-bold text-teinte-fonce">
+          <button type="button" onClick={() => (tap(), enGlissant(racine.current, () => (semaine.retirer(annuler.ids), setAnnuler(null))))} className="presse flex min-h-9 items-center gap-1 rounded-full bg-carte px-3 text-note font-bold text-teinte-fonce">
             <Undo2 size={14} strokeWidth={2.6} aria-hidden="true" /> Annuler
           </button>
         </div>
@@ -601,7 +615,7 @@ export function MenusSemaine({ ouvrirRecette, onCourses, demande }: { /** la Mai
       {/* le bilan de la semaine : combien de repas, le budget, les calories (les pastilles de l'équilibre, poisson,
           légumineuses, viande rouge, légumes, sont retirées : Elisa, 14 déc.) */}
       {bilan.plats > 0 && (
-        <div className="mt-3 rounded-[24px] bg-carte p-4 shadow-carte">
+        <div data-glisse="bilan" className="mt-3 rounded-[24px] bg-carte p-4 shadow-carte">
           <p className="mb-2.5 text-[11px] font-extrabold uppercase tracking-[0.1em] text-brume">Bilan de la semaine</p>
           <div className="grid grid-cols-3">
             <div className="min-w-0 pr-2">
@@ -619,7 +633,7 @@ export function MenusSemaine({ ouvrirRecette, onCourses, demande }: { /** la Mai
           </div>
         </div>
       )}
-      <p className="mt-4 px-2 text-center text-mini leading-snug text-brume">💡 Reste appuyé sur un plat pour le déplacer sur un autre jour ou l’échanger.</p>
+      <p data-glisse="astuce" className="mt-4 px-2 text-center text-mini leading-snug text-brume">💡 Reste appuyé sur un plat pour le déplacer sur un autre jour ou l’échanger.</p>
 
       {/* le plat soulevé suit le doigt */}
       {glisse && surEcran(
@@ -722,7 +736,7 @@ export function MenusSemaine({ ouvrirRecette, onCourses, demande }: { /** la Mai
               {ligne(<Search size={18} strokeWidth={2.3} />, 'Choisir un autre plat', () => { semaine.retirer([m.id]); setChoixPour({ jour: m.jour, repas: m.repas }) })}
               {r && m.batch && ligne(<Check size={18} strokeWidth={2.6} />, m.pret ? 'Pas encore préparé' : 'C’est préparé', () => marquerPret(menus.filter((x) => x.batch && x.recette === m.recette).map((x) => x.id), !m.pret))}
               {r && ligne(<CookingPot size={18} strokeWidth={2.3} />, m.batch ? 'Retirer du batch cooking' : 'Ajouter au batch cooking', () => (semaine.changer(m.id, { batch: !m.batch, pret: false }), success()))}
-              {ligne(<Trash2 size={18} strokeWidth={2.3} />, 'Retirer du menu', () => (semaine.retirer([m.id]), tap()), true)}
+              {ligne(<Trash2 size={18} strokeWidth={2.3} />, 'Retirer du menu', () => (tap(), window.setTimeout(() => enGlissant(racine.current, () => (semaine.retirer([m.id]), setChange((c) => (c?.nouveau === m.id ? null : c)))), 240)), true)}
             </div>
           </Sheet>,
         )

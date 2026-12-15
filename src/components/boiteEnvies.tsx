@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
 import { CalendarPlus, Check, Circle, Dices, Gift, Heart, ImagePlus, Link, Loader2, MapPin, MessageSquareText, MoreHorizontal, Navigation, Play, Plus, RotateCcw, Sparkles, StickyNote, Ticket, Trash2, UsersRound, UtensilsCrossed, X, type LucideIcon } from 'lucide-react'
 import { Art, AuDessus, Avatar, Btn, Sheet } from './ui'
@@ -20,6 +20,7 @@ import { adresseEnvie, situerEnvie, type Situe } from '../lib/situerEnvie'
 import { photoDuLien } from './importerLien'
 import { petille } from '../lib/fete'
 import { select, success, tap } from '../lib/haptic'
+import { enGlissant, passerContenu } from '../lib/mouvement'
 import { useDemandeEnviesVue } from '../lib/demandes'
 import { blobDeDataUrl, texteVerdict } from '../lib/verdictFil'
 import { lirePressePapiers } from '../lib/pressePapiers'
@@ -74,10 +75,15 @@ export function BoiteEnvies() {
     }
   })
   const [occasionAjoutee, setOccasionAjoutee] = useState<string>()
+  const onglets = useRef<HTMLDivElement>(null)
   const choisirUnivers = (u: Univers, occasion?: string) => {
-    setOccasionAjoutee(occasion)
     tap()
-    setUnivers(u)
+    const ordre: Univers[] = ['cadeau', 'resto', 'lieu']
+    // l'ancien onglet s'efface d'un côté, le nouveau arrive de l'autre
+    passerContenu(onglets.current, ordre.indexOf(u) - ordre.indexOf(univers), () => {
+      setOccasionAjoutee(occasion)
+      setUnivers(u)
+    })
     try {
       sessionStorage.setItem('nidoo-univers', u)
     } catch {
@@ -93,7 +99,7 @@ export function BoiteEnvies() {
         <UsersRound size={14} strokeWidth={2.3} className="shrink-0 text-teinte" aria-hidden="true" />
         <span key={univers} className="anim-fondu min-w-0">{univers === 'cadeau' ? 'Toute la maison voit les listes de chacun' : 'Toute la maison voit et complète cette liste'}</span>
       </p>
-      <div className="mx-4 mb-1">
+      <div ref={onglets} className="mx-4 mb-1">
         <OngletsUnivers value={univers} onChange={choisirUnivers} />
       </div>
       {univers === 'cadeau' ? <ListesEnvies occasionInitiale={occasionAjoutee} /> : <ListeLieux key={univers} genre={univers} onGarde={choisirUnivers} />}
@@ -101,22 +107,35 @@ export function BoiteEnvies() {
   )
 }
 
-/** Les restos ou les sorties de la famille, tenus à jour (et rechargés quand une feuille en ajoute). */
-export function useEnviesLieux() {
+// ce qu'on a déjà lu : en revenant sur « Restos » ou « Sorties », la liste est là tout de suite (et se met à jour derrière)
+const lieuxLus = new Map<string, EnvieLieu[]>()
+/** Où est chaque adresse : quand ça change, la liste se réarrange en glissant. */
+const plan = (l: EnvieLieu[]) => l.map((x) => `${x.id}${x.fait_at ? '+' : ''}${(x.aussi ?? []).length}`).join()
+/** Les restos ou les sorties de la famille, tenus à jour (et rechargés quand une feuille en ajoute). `racine` : le bloc
+ *  qui les montre (ses cartes glissent à leur nouvelle place). */
+export function useEnviesLieux(racine?: RefObject<HTMLElement>) {
   const { state, api } = useHome()
   const fid = state.family.id
-  const [liste, setListe] = useState<EnvieLieu[] | null>(null)
+  const [liste, setListe] = useState<EnvieLieu[] | null>(() => lieuxLus.get(fid) ?? null)
   const [erreur, setErreur] = useState(false)
+  const courante = useRef(liste)
+  courante.current = liste
+  useEffect(() => {
+    if (liste) lieuxLus.set(fid, liste)
+  }, [fid, liste])
   const req = useRef(0)
   const recharger = useCallback(async () => {
     const v = ++req.current
     try {
       const l = await api.enviesLieux(fid)
-      if (v === req.current) { setListe(l); setErreur(false) }
+      if (v !== req.current) return
+      const poser = () => { setListe(l); setErreur(false) }
+      if (courante.current && plan(courante.current) !== plan(l)) enGlissant(racine?.current ?? null, poser)
+      else poser()
     } catch {
       if (v === req.current) setErreur(true)
     }
-  }, [api, fid])
+  }, [api, fid, racine])
   useEffect(() => {
     void recharger()
     const t = window.setInterval(() => { if (!document.hidden) void recharger() }, 15000)
@@ -131,7 +150,8 @@ export function useEnviesLieux() {
 type FiltreFaits = 'tout' | Verdict
 
 function ListeLieux({ genre, onGarde }: { genre: GenreLieu; onGarde: (u: Univers, occasion?: string) => void }) {
-  const { liste, setListe, erreur, recharger } = useEnviesLieux()
+  const racine = useRef<HTMLDivElement>(null)
+  const { liste, setListe, erreur, recharger } = useEnviesLieux(racine)
   const [ajout, setAjout] = useState(false)
   // « Coller un lien TikTok / Insta » sous la carte vide : ce qui a été collé part dans la feuille, qui le lit
   const [colle, setColle] = useState('')
@@ -150,6 +170,13 @@ function ListeLieux({ genre, onGarde }: { genre: GenreLieu; onGarde: (u: Univers
     setColle(await lirePressePapiers())
     setAjout(true)
   }
+
+  /** Une adresse change de côté (testée, ou à refaire) : sa carte y va en glissant, et « Déjà testés » s'ouvre pour la
+   *  recevoir : on voit où elle est partie, avec son avis. */
+  const ranger = (id: string, patch: Partial<EnvieLieu>) => enGlissant(racine.current, () => {
+    setListe((l) => l?.map((y) => (y.id === id ? { ...y, ...patch } : y)) ?? l)
+    if (patch.fait_at) { setFaitsOuverts(true); setFiltre('tout') }
+  })
 
   const miens = (liste ?? []).filter((x) => x.genre === genre)
   // les envies communes d'abord (« À deux »), puis les plus récentes
@@ -172,44 +199,44 @@ function ListeLieux({ genre, onGarde }: { genre: GenreLieu; onGarde: (u: Univers
     : nombre === 0 ? `${faits.length} ${faits.length > 1 ? 'sorties faites' : 'sortie faite'}` : `${nombre} ${nombre === 1 ? 'idée' : 'idées'} de sortie`
 
   return (
-    <div className="mx-4 mt-5 pb-5">
+    <div ref={racine} className="relative mx-4 mt-5 pb-5">
       {miens.length > 0 && <div className="mb-1 px-1">
         <h2 className="font-rond text-titre2">{resto ? 'Restos à tester' : 'Sorties à faire'}</h2>
         <p className="mt-0.5 text-note text-brume">{resume}</p>
       </div>}
-      {aFaire.length >= 2 && <Roulette genre={genre} lieux={aFaire} />}
+      {aFaire.length >= 2 && <div data-glisse="roulette"><Roulette genre={genre} lieux={aFaire} /></div>}
       {erreur && <div className="groupe mt-3 p-4 text-sous text-brume" role="alert">Impossible de charger la liste.<button className="ml-2 font-bold text-teinte" onClick={() => void recharger()}>Réessayer</button></div>}
       {!liste && !erreur && <div role="status" aria-label="Chargement" className="mt-3 space-y-2">{[0, 1].map((n) => <div key={n} className="groupe flex items-center gap-3 p-3 shadow-carte" aria-hidden="true"><div className="h-[76px] w-[76px] shrink-0 animate-pulse rounded-2xl bg-teinte-doux motion-reduce:animate-none" /><div className="flex-1 space-y-3"><div className="h-4 w-3/4 animate-pulse rounded-full bg-teinte-doux motion-reduce:animate-none" /><div className="h-3 w-1/3 animate-pulse rounded-full bg-doux motion-reduce:animate-none" /></div></div>)}</div>}
       {liste && miens.length === 0 && !erreur && (
-        <CarteEnvieVide
+        <div data-glisse="vide"><CarteEnvieVide
           scene={genre}
           titre={resto ? 'Une table qui te fait de l’œil\u202F?' : 'On fait quoi ce week-end\u202F?'}
           description={resto ? 'Brunch, street-food ou dîner en amoureux… Garde ici les adresses à tester.' : 'Une expo, une balade, un spectacle… Garde ici les idées qui te tentent.'}
           ajout={{ libelle: resto ? 'Ajouter un resto' : 'Ajouter une sortie', ouvrir: ajouter }}
           coller={{ libelle: 'Coller un lien TikTok / Insta', onClick: () => void coller() }}
-        />
+        /></div>
       )}
       {/* tout est testé : une carte qui le dit, et de quoi ajouter la prochaine adresse sans remonter jusqu'au « + » */}
       {liste && !erreur && toutFait && (
-        <CarteListeFinie
+        <div data-glisse="finie"><CarteListeFinie
           titre={resto ? 'Tu as tout testé\u202F!' : 'Tout est fait\u202F!'}
           description={resto ? 'Une nouvelle pépite repérée sur TikTok ou Instagram\u202F?' : 'Une nouvelle idée de sortie repérée\u202F?'}
           ajout={{ libelle: resto ? 'Ajouter une adresse' : 'Ajouter une sortie', ouvrir: ajouter }}
           coller={() => void coller()}
-        />
+        /></div>
       )}
-      {aFaire.length > 0 && <div className="mt-3 space-y-2">{aFaire.map((x, i) => <CarteLieu key={x.id} lieu={x} index={i} setListe={setListe} recharger={recharger} />)}</div>}
+      {aFaire.length > 0 && <div className="mt-3 space-y-2">{aFaire.map((x, i) => <CarteLieu key={x.id} lieu={x} index={i} setListe={setListe} recharger={recharger} ranger={ranger} />)}</div>}
       {faits.length > 0 && (
         <div className="mt-5">
-          <TitreDeja titre={resto ? 'Déjà testés' : 'Déjà faites'} nombre={faits.length} ouvert={faitsOuverts} basculer={() => { tap(); setFaitsOuverts((o) => !o) }} />
+          <div data-glisse="deja"><TitreDeja titre={resto ? 'Déjà testés' : 'Déjà faites'} nombre={faits.length} ouvert={faitsOuverts} basculer={() => { tap(); enGlissant(racine.current, () => setFaitsOuverts((o) => !o)) }} /></div>
           {faitsOuverts && (
             <div className="anim-fondu">
               {filtres && (
-                <div className="no-bar -mx-4 mt-1 flex gap-2 overflow-x-auto px-4 py-1" role="radiogroup" aria-label={resto ? 'Filtrer les restos testés' : 'Filtrer les sorties faites'}>
+                <div data-glisse="filtres" className="no-bar -mx-4 mt-1 flex gap-2 overflow-x-auto px-4 py-1" role="radiogroup" aria-label={resto ? 'Filtrer les restos testés' : 'Filtrer les sorties faites'}>
                   {[{ cle: 'tout' as const, texte: 'Tout', n: faits.length }, ...verdictsDonnes.map((v) => ({ cle: v.cle, texte: `${v.emoji} ${v.cle === 'pepite' ? 'Pépites' : v.label}`, n: faits.filter((x) => x.verdict === v.cle).length }))].map((f) => {
                     const on = filtreActif === f.cle
                     return (
-                      <button key={f.cle} type="button" role="radio" aria-checked={on} onClick={() => { select(); setFiltre(f.cle) }}
+                      <button key={f.cle} type="button" role="radio" aria-checked={on} onClick={() => { select(); enGlissant(racine.current, () => setFiltre(f.cle)) }}
                         className={`presse flex min-h-9 shrink-0 items-center gap-1 rounded-full px-3.5 text-note font-bold transition-colors duration-200 ${on ? 'bg-teinte text-white' : 'bg-carte text-encre shadow-carte'}`}>
                         {f.texte} <span className={`tabular-nums ${on ? 'text-white/75' : 'text-brume'}`}>{f.n}</span>
                       </button>
@@ -217,7 +244,7 @@ function ListeLieux({ genre, onGarde }: { genre: GenreLieu; onGarde: (u: Univers
                   })}
                 </div>
               )}
-              <div key={filtreActif} className="mt-1.5 space-y-2">{faitsVus.map((x, i) => <CarteLieu key={x.id} lieu={x} index={i} setListe={setListe} recharger={recharger} />)}</div>
+              <div className="mt-1.5 space-y-2">{faitsVus.map((x, i) => <CarteLieu key={x.id} lieu={x} index={i} setListe={setListe} recharger={recharger} ranger={ranger} />)}</div>
             </div>
           )}
         </div>
@@ -225,7 +252,8 @@ function ListeLieux({ genre, onGarde }: { genre: GenreLieu; onGarde: (u: Univers
       {ajout && <GarderEnvieSheet genre={genre} lien={colle} onClose={() => setAjout(false)} onGarde={(u, _, occasion) => {
         setAjout(false)
         if (u !== genre) onGarde(u, occasion)
-        window.dispatchEvent(new Event('nidoo-envies'))
+        // la feuille s'en va d'abord, puis la nouvelle carte arrive sous les yeux
+        window.setTimeout(() => window.dispatchEvent(new Event('nidoo-envies')), APRES_FEUILLE)
       }} />}
     </div>
   )
@@ -242,7 +270,10 @@ export function BadgeVerdict({ cle, className = '' }: { cle: Verdict | null | un
   )
 }
 
-function CarteLieu({ lieu: x, index: i, setListe, recharger }: { lieu: EnvieLieu; index: number; setListe: (f: (l: EnvieLieu[] | null) => EnvieLieu[] | null) => void; recharger: () => Promise<void> }) {
+/** Le temps qu'une feuille redescende (elle met 0,3 s) : la liste ne change qu'ensuite, sinon on ne voit rien bouger. */
+const APRES_FEUILLE = 240
+
+function CarteLieu({ lieu: x, index: i, setListe, recharger, ranger }: { lieu: EnvieLieu; index: number; setListe: (f: (l: EnvieLieu[] | null) => EnvieLieu[] | null) => void; recharger: () => Promise<void>; ranger: (id: string, patch: Partial<EnvieLieu>) => void }) {
   const { state, api, toast } = useHome()
   const fid = state.family.id
   const moi = state.me.id
@@ -273,7 +304,7 @@ function CarteLieu({ lieu: x, index: i, setListe, recharger }: { lieu: EnvieLieu
   // « Y retourner » : l'adresse revient dans la liste à tester (son verdict s'efface avec)
   const remettre = async () => {
     tap()
-    setListe((l) => l?.map((y) => (y.id === x.id ? { ...y, fait_at: null, verdict: null, avis: '' } : y)) ?? l)
+    ranger(x.id, { fait_at: null, verdict: null, avis: '' })
     try {
       await api.modifierEnvieLieu(fid, x.id, { fait_at: null, verdict: null, avis: '' })
     } catch (e) {
@@ -283,7 +314,7 @@ function CarteLieu({ lieu: x, index: i, setListe, recharger }: { lieu: EnvieLieu
   }
 
   return (
-    <article className="groupe agenda-entre p-3 shadow-carte" style={{ animationDelay: Math.min(i * 40, 220) + 'ms' }}>
+    <article data-glisse={x.id} className="groupe agenda-entre p-3 shadow-carte" style={{ animationDelay: Math.min(i * 40, 220) + 'ms' }}>
       <div className="flex items-start gap-3">
         {/* la vignette ; la vidéo d'origine (ou le lien) en badge sur son coin (Elisa, 15 déc. : le ▶ seul, entre deux
             boutons, passait pour un décor) */}
@@ -359,9 +390,12 @@ function CarteLieu({ lieu: x, index: i, setListe, recharger }: { lieu: EnvieLieu
           </button>
         </div>
       )}
-      {edition && <ModifierLieuSheet lieu={x} onClose={() => setEdition(false)} onFini={() => { setEdition(false); void recharger() }} />}
+      {edition && <ModifierLieuSheet lieu={x} onClose={() => setEdition(false)} onFini={() => { setEdition(false); window.setTimeout(() => void recharger(), APRES_FEUILLE) }} />}
       {planifier && createPortal(<EventSheet modele={sortiePourAgenda(x)} kind={x.genre === 'resto' ? 'repas' : 'sortie'} onClose={() => setPlanifier(false)} />, document.body)}
-      {verdict && <VerdictSheet lieu={x} edition={!!x.fait_at} onClose={() => setVerdict(false)} onFini={() => { setVerdict(false); void recharger() }} />}
+      {verdict && <VerdictSheet lieu={x} edition={!!x.fait_at} onClose={() => setVerdict(false)} onFini={(patch) => {
+        setVerdict(false)
+        window.setTimeout(() => { ranger(x.id, patch); window.setTimeout(() => void recharger(), 600) }, APRES_FEUILLE)
+      }} />}
     </article>
   )
 }
@@ -437,7 +471,7 @@ function Roulette({ genre, lieux }: { genre: GenreLieu; lieux: EnvieLieu[] }) {
 
 /** « Testé ✓ » : alors, c'était comment ? Le verdict, un mot à retenir, et (si on veut) on le raconte dans le Fil.
  *  Rouverte depuis le badge d'une adresse déjà testée (Elisa, 15 déc.), elle reprend son verdict pour le nuancer. */
-function VerdictSheet({ lieu, edition = false, onClose, onFini }: { lieu: EnvieLieu; edition?: boolean; onClose: () => void; onFini: () => void }) {
+function VerdictSheet({ lieu, edition = false, onClose, onFini }: { lieu: EnvieLieu; edition?: boolean; onClose: () => void; /** ce qui vient d'être gardé */ onFini: (patch: Partial<EnvieLieu>) => void }) {
   const { state, api, toast } = useHome()
   const [choix, setChoix] = useState<Verdict | null>(edition ? lieu.verdict ?? null : null)
   const [avis, setAvis] = useState(edition ? lieu.avis ?? '' : '')
@@ -460,7 +494,8 @@ function VerdictSheet({ lieu, edition = false, onClose, onFini }: { lieu: EnvieL
     try {
       const v = avecVerdict ? VERDICTS.find((x) => x.cle === choix) : undefined
       const mot = avecVerdict ? avis.trim().slice(0, 200) : ''
-      await api.modifierEnvieLieu(state.family.id, lieu.id, { ...(edition && lieu.fait_at ? {} : { fait_at: new Date().toISOString() }), verdict: v?.cle ?? null, avis: mot })
+      const patch = { ...(edition && lieu.fait_at ? {} : { fait_at: new Date().toISOString() }), verdict: v?.cle ?? null, avis: mot }
+      await api.modifierEnvieLieu(state.family.id, lieu.id, patch)
       let dansLeFil = false
       if (v && partager) {
         // la carte du Fil : la photo de l'adresse, le verdict, l'adresse, l'avis et le lien
@@ -473,7 +508,8 @@ function VerdictSheet({ lieu, edition = false, onClose, onFini }: { lieu: EnvieL
       if (el) petille(el)
       // l'adresse passe dans « Déjà testés » sous les yeux : un mot seulement quand l'avis part ailleurs (le Fil)
       if (dansLeFil) toast('Ton avis est dans le Fil')
-      onFini()
+      // (la base note elle-même qui l'a testé : c'est moi)
+      onFini({ ...patch, ...(patch.fait_at ? { fait_par: state.me.id } : {}) })
     } catch (e) {
       toast(errorText(e), 'err')
       setBusy(false)
