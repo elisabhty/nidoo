@@ -47,7 +47,7 @@ export function Vignette({ r, taille = 46, titre, batch = false, pret = false, a
   const photo = r ? photoDe(r) : null
   return (
     <span className="relative block shrink-0" style={{ width: taille, height: taille }} aria-hidden="true">
-      <span className="absolute inset-0 grid place-items-center overflow-hidden" style={{ borderRadius: taille >= 64 ? 18 : 13, background: r ? FONDS[r.cat] : 'linear-gradient(160deg,#F6F4FB,#E5E0F1)' }}>
+      <span className="absolute inset-0 grid place-items-center overflow-hidden" style={{ borderRadius: taille >= 76 ? 20 : taille >= 64 ? 18 : taille >= 54 ? 15 : 13, background: r ? FONDS[r.cat] : 'linear-gradient(160deg,#F6F4FB,#E5E0F1)' }}>
         {photo ? <img src={photo} alt="" loading="lazy" decoding="async" draggable={false} className="absolute inset-0 h-full w-full object-cover" /> : <span style={{ fontSize: taille * 0.5 }} className="leading-none">{r?.emoji ?? (titre ? '🍽️' : '')}</span>}
       </span>
       {/* un plat du batch cooking : une petite cocotte posée sur le coin de sa vignette (Elisa, 14 déc. : l'étiquette

@@ -3,7 +3,7 @@ import test from 'node:test'
 import { loadTs } from './loadTs.mjs'
 
 // La carte « Ce soir, on mange quoi ? » de la Maison, reliée à l'onglet « Repas » (Elisa, 15 déc.)
-const { autrePlat, joursDe, lundiDe, prochainRepas, ideesPourLaMaison, CRENEAUX_DEFAUT } = await loadTs('src/lib/menus.ts', { sansReact: true })
+const { autrePlat, joursDe, lundiDe, prochainRepas, ideesPourLaMaison, prochainsCreneaux, creneauEnClair, creneauEnDeux, repasAVenir, nombreDeRepas, CRENEAUX_DEFAUT } = await loadTs('src/lib/menus.ts', { sansReact: true })
 const { PREFS_DEFAUT, allergenesDe } = await loadTs('src/lib/cuisine.ts', { sansReact: true })
 const a = (h, m = 0) => new Date(2026, 11, 15, h, m) // un mardi
 const plat = (jour, repas, recette = 'Q01') => ({ id: jour + repas, family_id: 'f', jour, repas, recette, titre: null, ordre: 0, portions: null, batch: false, added_by: null })
@@ -48,4 +48,30 @@ test('« Changer » propose toujours un autre plat (Elisa, 15 déc.)', () => {
     const r = autrePlat(jours, [m, deux], m, ['equilibre'], PREFS_DEFAUT)
     assert.ok(r && r.id !== 'Q01' && r.id !== 'Q02', r?.nom)
   }
+})
+
+test('« On le mange quand ? » : les trois prochains repas', () => {
+  const cases = (d) => prochainsCreneaux(d).map((c) => creneauEnDeux(c, d).join(' '))
+  assert.deepEqual(cases(a(12, 15)), ['Aujourd’hui Midi', 'Ce soir Dîner', 'Demain Midi'])
+  assert.deepEqual(cases(a(16)), ['Ce soir Dîner', 'Demain Midi', 'Demain Dîner'])
+  assert.deepEqual(cases(a(22, 10)), ['Demain Midi', 'Demain Dîner', 'Jeudi Midi'])
+  // le premier est toujours celui de la carte, quand la maison planifie ses midis
+  for (const h of [8, 13, 14, 20, 21, 23]) assert.equal(creneauEnClair(prochainsCreneaux(a(h))[0], a(h)), quand(a(h)))
+})
+
+test('un repas se dit comme à l’oral', () => {
+  const dit = (jour, repas) => creneauEnClair({ jour, repas }, a(12))
+  assert.equal(dit('2026-12-15', 'soir'), 'ce soir')
+  assert.equal(dit('2026-12-16', 'midi'), 'demain midi')
+  assert.equal(dit('2026-12-21', 'soir'), 'lundi soir')
+  assert.equal(dit('2026-12-22', 'midi'), 'mardi 22 midi')
+})
+
+test('les repas à venir : dans l’ordre, sans ceux d’avant, deux plats au même dîner n’en font qu’un', () => {
+  const menus = [plat('2026-12-21', 'soir'), plat('2026-12-15', 'soir'), { ...plat('2026-12-15', 'soir', 'Q02'), id: 'b', ordre: 1 }, plat('2026-12-14', 'soir'), plat('2026-12-15', 'midi')]
+  const cles = (d) => repasAVenir(menus, d).map((m) => `${m.jour.slice(8)} ${m.repas} ${m.ordre}`)
+  assert.deepEqual(cles(a(12)), ['15 midi 0', '15 soir 0', '15 soir 1', '21 soir 0'])
+  assert.deepEqual(cles(a(15)), ['15 soir 0', '15 soir 1', '21 soir 0'])
+  assert.deepEqual(cles(a(22)), ['21 soir 0'])
+  assert.equal(nombreDeRepas(repasAVenir(menus, a(12))), 3)
 })

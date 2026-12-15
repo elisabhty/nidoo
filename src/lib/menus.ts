@@ -442,6 +442,43 @@ export function prochainRepas(d: Date, menus: Menu[], c: Creneaux): ProchainRepa
   const midi = (demain || d.getHours() < 14) && (prevu('midi') || creneauOuvert(c, (quel.getDay() + 6) % 7, 'midi') || !prevu('soir'))
   return { jour, repas: midi ? 'midi' : 'soir', quand: `${demain ? 'demain' : 'ce'} ${midi ? 'midi' : 'soir'}` }
 }
+/** Un repas de la semaine : un jour, midi ou soir. */
+export type Creneau = { jour: string; repas: Repas }
+/** Les prochains repas à partir de maintenant (le midi jusqu'à 14 h, le soir jusqu'à 21 h) : les cases de « On le
+ *  mange quand ? » (maquette d'Elisa, 15 déc.). */
+export function prochainsCreneaux(d: Date, n = 3): Creneau[] {
+  const l: Creneau[] = []
+  for (let i = 0; l.length < n; i++) {
+    const jour = isoJour(plusJours(d, i))
+    if (i || d.getHours() < 14) l.push({ jour, repas: 'midi' })
+    if (i || d.getHours() < 21) l.push({ jour, repas: 'soir' })
+  }
+  return l.slice(0, n)
+}
+const ecart = (jour: string, aujourdHui: string) => Math.round((dateDe(jour).getTime() - dateDe(aujourdHui).getTime()) / 86400000)
+/** « ce midi », « demain soir », « jeudi midi », et au-delà de six jours « mardi 22 midi » */
+export function creneauEnClair({ jour, repas }: Creneau, d: Date): string {
+  const dans = ecart(jour, isoJour(d))
+  const x = dateDe(jour)
+  const nom = JOURS[(x.getDay() + 6) % 7].toLowerCase()
+  return `${dans === 0 ? 'ce' : dans === 1 ? 'demain' : dans > 1 && dans < 7 ? nom : `${nom} ${x.getDate()}`} ${repas}`
+}
+/** Les deux lignes d'une case : « Aujourd'hui / Midi », « Ce soir / Dîner », « Demain / Midi ». */
+export function creneauEnDeux(c: Creneau, d: Date): [string, string] {
+  const dans = ecart(c.jour, isoJour(d))
+  if (dans === 0) return c.repas === 'midi' ? ['Aujourd’hui', 'Midi'] : ['Ce soir', 'Dîner']
+  return [dans === 1 ? 'Demain' : JOURS[(dateDe(c.jour).getDay() + 6) % 7], c.repas === 'midi' ? 'Midi' : 'Dîner']
+}
+/** Ce qui reste à manger, dans l'ordre (le déjeuner d'aujourd'hui n'est plus « à venir » après 14 h). */
+export function repasAVenir(menus: Menu[], d: Date): Menu[] {
+  const [{ jour, repas }] = prochainsCreneaux(d, 1)
+  return menus
+    .filter((m) => m.jour > jour || (m.jour === jour && (repas === 'midi' || m.repas === 'soir')))
+    .sort((a, b) => a.jour.localeCompare(b.jour) || a.repas.localeCompare(b.repas) || a.ordre - b.ordre)
+}
+/** Combien de repas (deux plats au même dîner n'en font qu'un). */
+export const nombreDeRepas = (menus: Menu[]) => new Set(menus.map((m) => `${m.jour}|${m.repas}`)).size
+
 /**
  * Les idées pour ce repas : celles du jour (les mêmes pour toute la famille), sans ce que la maison ne mange pas
  * (allergies, régimes, aliments évités, appareils qu'on n'a pas) ni ce qui est déjà au menu de la semaine. Le midi ne

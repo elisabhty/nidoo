@@ -769,12 +769,13 @@ export function Toasts() {
       if (t.tone === 'err') warn()
       else if (t.tone !== 'info' && !vientDeConfirmer()) success()
       // une réussite ne s'écrit plus : elle pétille (Elisa, 12 déc.)
-      if (t.tone === 'ok' && !animationsCalmes()) etincelles()
+      if (t.tone === 'ok' && !t.action && !animationsCalmes()) etincelles()
     }
   }, [toasts])
-  const enEtoiles = (t: { tone: string }) => t.tone === 'ok' && !animationsCalmes()
+  // (avec un bouton, « Annuler », elle reste écrite : il faut pouvoir le toucher)
+  const enEtoiles = (t: { tone: string; action?: unknown }) => t.tone === 'ok' && !t.action && !animationsCalmes()
   return (
-    <div className="nidoo-toasts pointer-events-none absolute inset-x-0 z-70 flex flex-col items-center gap-2 px-5" aria-live="polite">
+    <div className={`nidoo-toasts ${toasts.some((t) => t.action) ? 'en-haut' : ''} pointer-events-none absolute inset-x-0 z-70 flex flex-col items-center gap-2 px-5`} aria-live="polite">
       {/* VoiceOver entend toujours la réussite */}
       {toasts.filter(enEtoiles).map((t) => <span key={t.id} className="sr-only">{t.text}</span>)}
       {toasts.filter((t) => !enEtoiles(t)).map((t) => (

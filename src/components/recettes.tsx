@@ -1801,7 +1801,7 @@ function useBordsQuiDefilent() {
   return { ref, suivre, fondu }
 }
 
-export function RecetteSheet({ recette: donnee, onClose, onAjouter, onAjouterUn, dejaDansLaListe, ongletInitial = 'ingredients' }: { recette: Recette; onClose: () => void; onAjouter: (articles: { nom: string; qte: string }[]) => void; onAjouterUn?: (nom: string) => void; dejaDansLaListe: (nom: string) => boolean; ongletInitial?: 'ingredients' | 'preparation' }) {
+export function RecetteSheet({ recette: donnee, onClose, onAjouter, onAjouterUn, dejaDansLaListe, ongletInitial = 'ingredients', pour }: { /** au menu pour tant de personnes : la fiche s'ouvre sur ce nombre */ pour?: number; recette: Recette; onClose: () => void; onAjouter: (articles: { nom: string; qte: string }[]) => void; onAjouterUn?: (nom: string) => void; dejaDansLaListe: (nom: string) => boolean; ongletInitial?: 'ingredients' | 'preparation' }) {
   const bande = useBordsQuiDefilent()
   // pour qui : toute la famille d'office ; on retire ou on remet quelqu'un, et on ajoute des invités (pour cette recette)
   const convives = useConvives()
@@ -1827,8 +1827,8 @@ export function RecetteSheet({ recette: donnee, onClose, onAjouter, onAjouterUn,
   }, [ajoutee, ajoutees.charge, ajoutees.recettes, donnee.id]) // eslint-disable-line react-hooks/exhaustive-deps
   const sauvees = useSauvegardees(state.family.id)
   const sauvee = sauvees.ids.includes(recette.id)
-  const [absents, setAbsents] = useState<string[]>([])
-  const [invites, setInvites] = useState(0)
+  const [absents, setAbsents] = useState<string[]>(() => (pour ? convives.slice(Math.max(1, pour)).map((c) => c.m.id) : []))
+  const [invites, setInvites] = useState(() => (pour ? Math.max(0, pour - convives.length) : 0))
   const presents = convives.filter((c) => !absents.includes(c.m.id))
   const portions = portionsFamille([...presents.map((c) => c.age), ...Array(invites).fill(0)])
   // pour bébé (purées, petits plats) : on choisit combien de préparations de 4 portions, pas qui mange
