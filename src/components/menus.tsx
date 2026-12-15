@@ -315,8 +315,7 @@ export function MenusSemaine({ ouvrirRecette, onCourses, demande }: { /** la Mai
     setAnnuler({ ids, n: ids.length })
   }
 
-  type Filtre = { k: string; label: string; aria?: string; icone?: React.ReactNode; vide?: boolean; alerte?: boolean; go: () => void }
-  const etiquette = (liste: string[], max: number) => (liste.length > max ? `${liste.slice(0, max).join(', ')} +${liste.length - max}` : liste.join(', '))
+  type Filtre = { k: string; label: string; aria?: string; icone?: React.ReactNode; vide?: boolean; /** « Sans … » : tous les noms, les premiers se lisent et le reste se compte */ sans?: string[]; alerte?: boolean; go: () => void }
   const plus = <Plus size={14} strokeWidth={3} aria-hidden="true" className="shrink-0" />
   const STYLE_COURT: Record<Style, string> = { equilibre: 'Équilibré', rapide: 'Rapide en semaine', budget: 'Petit budget', enfants: 'Les enfants adorent' }
   const filtres: Filtre[] = [
@@ -325,10 +324,10 @@ export function MenusSemaine({ ouvrirRecette, onCourses, demande }: { /** la Mai
       ? prefs.regimes.map((r) => ({ k: `r-${r}`, label: REGIMES_MAISON.find((x) => x.key === r)?.label ?? r, go: () => setQuestions('regimes') }))
       : [{ k: 'regimes', label: 'Régime, grossesse', vide: true, icone: plus, go: () => setQuestions('regimes') }]),
     prefs.allergies.length
-      ? { k: 'allergies', label: `Sans ${etiquette(prefs.allergies.map((a) => ALLERGENES.find((x) => x.key === a)!.label.toLowerCase()), 2)}`, aria: 'Allergies', alerte: true, icone: <TriangleAlert size={14} strokeWidth={2.6} aria-hidden="true" className="shrink-0" />, go: () => setQuestions('allergies') }
+      ? { k: 'allergies', label: 'Allergies', sans: prefs.allergies.map((a) => ALLERGENES.find((x) => x.key === a)!.label.toLowerCase()), alerte: true, icone: <TriangleAlert size={14} strokeWidth={2.6} aria-hidden="true" className="shrink-0" />, go: () => setQuestions('allergies') }
       : { k: 'allergies', label: 'Allergies', vide: true, icone: plus, go: () => setQuestions('allergies') },
     prefs.eviter.length
-      ? { k: 'eviter', label: `Sans ${etiquette(prefs.eviter.map((k) => labelEviter(k).toLowerCase()), 2)}`, aria: 'Aliments à éviter', go: () => setQuestions('eviter') }
+      ? { k: 'eviter', label: 'Aliments à éviter', sans: prefs.eviter.map((k) => labelEviter(k).toLowerCase()), go: () => setQuestions('eviter') }
       : { k: 'eviter', label: 'Aliments à éviter', vide: true, icone: plus, go: () => setQuestions('eviter') },
     ...APPAREILS.filter((a) => a.key !== 'friteuse' && !prefs.appareils.includes(a.key)).map((a) => ({ k: `a-${a.key}`, label: a.key === 'four' ? 'Sans four' : 'Sans mixeur', go: () => setQuestions('appareils') })),
     ...(prefs.styles.length || prefs.batch
@@ -411,9 +410,11 @@ export function MenusSemaine({ ouvrirRecette, onCourses, demande }: { /** la Mai
         <button type="button" onClick={() => (tap(), setQuestions('qui'))} aria-label="Préférences des repas : tout modifier" className="presse flex min-h-9 shrink-0 items-center gap-1.5 rounded-full bg-teinte pl-3 pr-3.5 text-note font-bold text-white">
           <SlidersHorizontal size={15} strokeWidth={2.6} aria-hidden="true" /> Préférences
         </button>
-        {filtres.filter((f) => !f.vide).map((f) => (
+        {filtres.filter((f) => !f.vide).map((f) => f.sans ? (
+          <PastilleSans key={f.k} quoi={f.label} noms={f.sans} alerte={f.alerte} icone={f.icone} onModifier={f.go} />
+        ) : (
           <button key={f.k} type="button" onClick={() => (select(), f.go())} aria-label={f.aria}
-            className={`presse flex min-h-9 max-w-[240px] shrink-0 items-center gap-1.5 rounded-full px-3 text-note font-semibold ${f.vide ? 'border-[1.5px] border-dashed border-[#CFC4EC] text-teinte-fonce' : f.alerte ? 'bg-[#FDECEA] text-[#B03A2E]' : 'bg-carte text-encre shadow-[inset_0_0_0_1px_rgba(60,56,82,0.12)]'}`}>
+            className={`presse flex min-h-9 max-w-[240px] shrink-0 items-center gap-1.5 rounded-full px-3 text-note font-semibold bg-carte text-encre shadow-[inset_0_0_0_1px_rgba(60,56,82,0.12)]`}>
             {f.icone}
             <span className="truncate">{f.label}</span>
           </button>
@@ -866,9 +867,55 @@ function EcrireRepasSheet({ quand, onClose, onEcrire }: { quand: string; onClose
   )
 }
 
+/** « Sans soja, arachides » et « +2 » (Elisa, 15 déc. : « améliore le +2, et le mettre pour sans champignons et tout ») :
+ *  les premiers noms, entiers (avant, « aubergine … » cachait le compte), puis une petite bulle avec ce qui reste.
+ *  Toucher la bulle déplie tous les noms ; toucher les noms ouvre la question, pour les modifier. */
+function PastilleSans({ quoi, noms, alerte = false, icone, onModifier }: { quoi: string; noms: string[]; alerte?: boolean; icone?: React.ReactNode; onModifier: () => void }) {
+  const boite = useRef<HTMLSpanElement>(null)
+  const [tout, setTout] = useState(false)
+  // deux noms s'ils tiennent, sinon un seul
+  const vus = noms.length > 1 && `${noms[0]}, ${noms[1]}`.length <= 24 ? 2 : 1
+  const reste = noms.slice(vus)
+  const deplier = () => {
+    select()
+    setTout(!tout)
+    // dépliée, la pastille vient se caler à gauche : on lit les noms depuis le début
+    const caler = () => {
+      const el = boite.current, rang = el?.parentElement
+      if (el && rang) rang.scrollTo({ left: rang.scrollLeft + el.getBoundingClientRect().left - rang.getBoundingClientRect().left - 20, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
+    }
+    if (tout) return
+    caler()
+    // en bout de ligne, il n'y a la place qu'une fois les noms dépliés
+    window.setTimeout(caler, 330)
+  }
+  return (
+    <span ref={boite} className={`flex min-h-9 shrink-0 items-center rounded-full text-note font-semibold ${alerte ? 'bg-[#FDECEA] text-[#B03A2E]' : 'bg-carte text-encre shadow-[inset_0_0_0_1px_rgba(60,56,82,0.12)]'}`}>
+      <button type="button" onClick={() => (select(), onModifier())} aria-label={`${quoi} : sans ${noms.join(', ')}. Modifier`} className={`presse flex min-h-9 items-center gap-1.5 whitespace-nowrap pl-3 ${reste.length ? 'pr-0.5' : 'pr-3'}`}>
+        {icone}
+        <span className="flex">
+          <span className={tout ? '' : 'max-w-[220px] truncate'}>Sans {noms.slice(0, vus).join(', ')}</span>
+          {reste.length > 0 && (
+            <span className="grid transition-[grid-template-columns] duration-300 ease-out motion-reduce:transition-none" style={{ gridTemplateColumns: tout ? '1fr' : '0fr' }}>
+              <span className="overflow-hidden whitespace-pre">, {reste.join(', ')}</span>
+            </span>
+          )}
+        </span>
+      </button>
+      {reste.length > 0 && (
+        <button type="button" onClick={deplier} aria-expanded={tout} aria-label={tout ? 'Réduire' : `Voir aussi : ${reste.join(', ')}`} className="presse flex min-h-9 items-center pl-1 pr-[7px]">
+          <span className={`grid h-[23px] min-w-[23px] place-items-center rounded-full px-[6px] text-[12px] font-extrabold tabular-nums leading-none ${alerte ? 'bg-[#B03A2E] text-white' : 'bg-teinte-doux text-teinte-fonce'}`}>
+            {tout ? <ChevronLeft size={13} strokeWidth={3.2} aria-hidden="true" /> : `+${reste.length}`}
+          </span>
+        </button>
+      )}
+    </span>
+  )
+}
+
 /** Les courses d'un ensemble de plats, additionnées : ce qu'il faut acheter (coché), ce qu'on a sûrement (à part). */
-export function CoursesSheet({ titre, menus, ages, onClose, onAjouter, dejaLa }: { titre: string; menus: Menu[]; ages: number[]; onClose: () => void; onAjouter?: (a: { nom: string; qte: string }[]) => void; /** déjà dans la liste de courses : on ne le repropose pas (« Voir (3) » du repas du jour) */ dejaLa?: (nom: string) => boolean }) {
-  const lignes = useMemo(() => coursesDeLaSemaine(menus, ages).filter((l) => !dejaLa?.(l.nom)), [menus, ages]) // eslint-disable-line react-hooks/exhaustive-deps
+function CoursesSheet({ titre, menus, ages, onClose, onAjouter }: { titre: string; menus: Menu[]; ages: number[]; onClose: () => void; onAjouter?: (a: { nom: string; qte: string }[]) => void }) {
+  const lignes = useMemo(() => coursesDeLaSemaine(menus, ages), [menus, ages])
   const [coches, setCoches] = useState<string[]>(() => lignes.filter((l) => l.coche).map((l) => l.nom))
   const n = coches.length
   const ligne = (l: (typeof lignes)[number]) => {
