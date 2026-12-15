@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { CalendarPlus, Check, ChevronDown, Circle, ClipboardPaste, Dices, Gift, Heart, ImagePlus, Link, Loader2, MapPin, MessageSquareText, MoreHorizontal, Navigation, Play, Plus, RotateCcw, Sparkles, StickyNote, Ticket, Trash2, UsersRound, UtensilsCrossed, X, type LucideIcon } from 'lucide-react'
+import { CalendarPlus, Check, Circle, Dices, Gift, Heart, ImagePlus, Link, Loader2, MapPin, MessageSquareText, MoreHorizontal, Navigation, Play, Plus, RotateCcw, Sparkles, StickyNote, Ticket, Trash2, UsersRound, UtensilsCrossed, X, type LucideIcon } from 'lucide-react'
 import { Art, AuDessus, Avatar, Btn, Sheet } from './ui'
 import { AjouterCadeauSheet, ListesEnvies } from './Envies'
-import { CarteEnvieVide } from './CarteEnvieVide'
+import { CarteEnvieVide, CarteListeFinie, TitreDeja } from './CarteEnvieVide'
 import { BasculeEnvie, ChoixEnvie, DetailsEnvie, RetirerEnvie, ValiderEnvie } from './champsEnvie'
 import { ChampLieu } from './champLieu'
 import { lienDans, type DocumentALire } from '../lib/lienImport'
@@ -191,27 +191,17 @@ function ListeLieux({ genre, onGarde }: { genre: GenreLieu; onGarde: (u: Univers
       )}
       {/* tout est testé : une carte qui le dit, et de quoi ajouter la prochaine adresse sans remonter jusqu'au « + » */}
       {liste && !erreur && toutFait && (
-        <div className="anim-entre mt-3 flex flex-col items-center rounded-groupe border-[1.5px] border-dashed border-[#D8CDF5] bg-carte/70 px-5 py-5 text-center">
-          <span className="grid size-10 place-items-center rounded-full bg-teinte-doux text-teinte" aria-hidden="true"><Sparkles size={20} strokeWidth={2.2} /></span>
-          <p className="mt-2.5 text-sous font-bold">{resto ? 'Tu as tout testé\u202F!' : 'Tout est fait\u202F!'}</p>
-          <p className="mt-1 max-w-[32ch] text-balance text-note text-brume">{resto ? 'Une nouvelle pépite repérée sur TikTok ou Instagram\u202F?' : 'Une nouvelle idée de sortie repérée\u202F?'}</p>
-          <div className="mt-3.5 flex flex-wrap justify-center gap-2">
-            <button type="button" onClick={ajouter} className="presse flex min-h-10 items-center gap-1.5 rounded-full bg-teinte px-4 text-note font-bold text-white">
-              <Plus size={16} strokeWidth={2.6} aria-hidden="true" /> {resto ? 'Ajouter une adresse' : 'Ajouter une sortie'}
-            </button>
-            <button type="button" onClick={() => void coller()} className="presse flex min-h-10 items-center gap-1.5 rounded-full bg-teinte-doux px-4 text-note font-bold text-teinte-fonce">
-              <ClipboardPaste size={15} strokeWidth={2.4} aria-hidden="true" /> Coller un lien
-            </button>
-          </div>
-        </div>
+        <CarteListeFinie
+          titre={resto ? 'Tu as tout testé\u202F!' : 'Tout est fait\u202F!'}
+          description={resto ? 'Une nouvelle pépite repérée sur TikTok ou Instagram\u202F?' : 'Une nouvelle idée de sortie repérée\u202F?'}
+          ajout={{ libelle: resto ? 'Ajouter une adresse' : 'Ajouter une sortie', ouvrir: ajouter }}
+          coller={() => void coller()}
+        />
       )}
       {aFaire.length > 0 && <div className="mt-3 space-y-2">{aFaire.map((x, i) => <CarteLieu key={x.id} lieu={x} index={i} setListe={setListe} recharger={recharger} />)}</div>}
       {faits.length > 0 && (
         <div className="mt-5">
-          <button type="button" onClick={() => { tap(); setFaitsOuverts((o) => !o) }} aria-expanded={faitsOuverts} className="presse flex min-h-11 w-full items-center gap-2 px-1 text-left">
-            <span className="flex-1 font-rond text-titre3 font-bold">{resto ? 'Déjà testés' : 'Déjà faites'} <span className="font-sans text-legende font-medium tabular-nums text-brume">{faits.length}</span></span>
-            <ChevronDown size={18} className={`text-brume transition-transform motion-reduce:transition-none ${faitsOuverts ? 'rotate-180' : ''}`} aria-hidden="true" />
-          </button>
+          <TitreDeja titre={resto ? 'Déjà testés' : 'Déjà faites'} nombre={faits.length} ouvert={faitsOuverts} basculer={() => { tap(); setFaitsOuverts((o) => !o) }} />
           {faitsOuverts && (
             <div className="anim-fondu">
               {filtres && (

@@ -1,4 +1,4 @@
-import { Plus, Sparkles } from 'lucide-react'
+import { ChevronDown, ClipboardPaste, Plus, Sparkles } from 'lucide-react'
 import { Btn } from './ui'
 
 // Chaque illustration occupe un carré dans une planche commune aux onglets ou aux occasions.
@@ -47,5 +47,37 @@ export function CarteEnvieVide({ scene, titre, description, ajout, coller, art }
         </button>
       )}
     </div>
+  )
+}
+
+/** Plus rien dans la liste, tout est testé ou reçu : une carte qui le dit, et de quoi ajouter la suite sans remonter
+ *  jusqu'au « + ». */
+export function CarteListeFinie({ titre, description, ajout, coller }: {
+  titre: string; description: string; ajout?: { libelle: string; ouvrir: () => void }; coller?: () => void
+}) {
+  return (
+    <div className="anim-entre mt-3 flex flex-col items-center rounded-groupe border-[1.5px] border-dashed border-[#D8CDF5] bg-carte/70 px-5 py-5 text-center">
+      <span className="grid size-10 place-items-center rounded-full bg-teinte-doux text-teinte" aria-hidden="true"><Sparkles size={20} strokeWidth={2.2} /></span>
+      <p className="mt-2.5 text-sous font-bold wrap-anywhere">{titre}</p>
+      <p className="mt-1 max-w-[32ch] text-balance text-note text-brume">{description}</p>
+      {(ajout || coller) && <div className="mt-3.5 flex flex-wrap justify-center gap-2">
+        {ajout && <button type="button" onClick={ajout.ouvrir} className="presse flex min-h-10 items-center gap-1.5 rounded-full bg-teinte px-4 text-note font-bold text-white">
+          <Plus size={16} strokeWidth={2.6} aria-hidden="true" /> {ajout.libelle}
+        </button>}
+        {coller && <button type="button" onClick={coller} className="presse flex min-h-10 items-center gap-1.5 rounded-full bg-teinte-doux px-4 text-note font-bold text-teinte-fonce">
+          <ClipboardPaste size={15} strokeWidth={2.4} aria-hidden="true" /> Coller un lien
+        </button>}
+      </div>}
+    </div>
+  )
+}
+
+/** Le titre de ce qui est fait (« Déjà testés », « Déjà reçus »), sous la liste : il se déplie. */
+export function TitreDeja({ titre, nombre, ouvert, basculer }: { titre: string; nombre: number; ouvert: boolean; basculer: () => void }) {
+  return (
+    <button type="button" onClick={basculer} aria-expanded={ouvert} className="presse flex min-h-11 w-full items-center gap-2 px-1 text-left">
+      <span className="flex-1 font-rond text-titre3 font-bold">{titre} <span className="font-sans text-legende font-medium tabular-nums text-brume">{nombre}</span></span>
+      <ChevronDown size={18} className={`text-brume transition-transform motion-reduce:transition-none ${ouvert ? 'rotate-180' : ''}`} aria-hidden="true" />
+    </button>
   )
 }

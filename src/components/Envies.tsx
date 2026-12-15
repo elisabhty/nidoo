@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
-import { Check, ChevronDown, ChevronRight, ExternalLink, Eye, EyeOff, Gift, Heart, Trash2, ImagePlus, Images, Link, LockKeyhole, Pencil, Plus, ScanBarcode, Search, Tag, X } from 'lucide-react'
+import { Check, ChevronDown, ChevronRight, ExternalLink, Eye, EyeOff, Gift, Heart, Trash2, ImagePlus, Images, Link, LockKeyhole, MoreHorizontal, Pencil, Plus, RotateCcw, ScanBarcode, Search, Tag, X } from 'lucide-react'
 import { AuDessus, Avatar, Btn, confirmer, Sheet } from './ui'
 import { useHome } from '../lib/store'
 import { ICONES_LISTE, iconeListe, OCCASIONS_PROPOSEES, autresListes, listesDe, listesMasquees, listeFixe, listeVisible, occasionDuMoment, labelOccasion, delaiEnvie, lienEnvie, cleLienEnvie, titreDepuisLienEnvie, formaterPrixEnvie, occasionPersonnalisee, prochainNoel, type Envie, type Envies, type ListeEnvie, type NouvelleEnvie } from '../lib/envies'
@@ -16,7 +16,7 @@ import { ScanQr } from './scanQr'
 import { preparerDocument, SOUCIS_DOCUMENT } from '../lib/documentALire'
 import { lienDans } from '../lib/lienImport'
 import { liensMedia } from '../lib/lienMedia'
-import { CarteEnvieVide, IllustrationEnvie } from './CarteEnvieVide'
+import { CarteEnvieVide, CarteListeFinie, IllustrationEnvie, TitreDeja } from './CarteEnvieVide'
 import { RetirerEnvie, ValiderEnvie } from './champsEnvie'
 
 const sceneOccasion = (o: string): 'noel' | 'anniversaire' | 'cadeau' => o === 'noel' || o === 'anniversaire' ? o : 'cadeau'
@@ -242,6 +242,26 @@ export function ListesEnvies({ occasionInitiale }: { occasionInitiale?: string }
     window.addEventListener('nidoo-envies', ajoute)
     return () => { window.clearInterval(interval); document.removeEventListener('visibilitychange', visible); window.removeEventListener('nidoo-envies', ajoute); req.current++ }
   }, [reload])
+  // « Je l'ai reçu » (Elisa, 15 déc., devant « ✓ Reçu » puis « ✓ Remettre » : « on comprend pas l'état ») : le cadeau
+  // quitte la liste pour « Déjà reçus », qui s'ouvre pour montrer où il est parti ; « Remettre dans la liste » le ramène.
+  // Tout de suite sous le doigt, sans attendre le serveur ; un échec le remet comme avant.
+  const [recusOuverts, setRecusOuverts] = useState<Record<string, boolean>>({})
+  const basculerRecu = async (w: Envie, bouton: Element) => {
+    if (busy) return
+    const oui = !w.received
+    if (oui) { success(); petille(bouton); setRecusOuverts((o) => ({ ...o, [w.owner_id + w.occasion]: true })) } else tap()
+    req.current++ // une lecture déjà partie ne le remettrait pas à son ancienne place
+    setData((d) => d && { ...d, wishes: d.wishes.map((x) => (x.id === w.id ? { ...x, received: oui } : x)) })
+    setBusy(true)
+    try {
+      await api.modifierEnvie(fid, w.id, { received: oui })
+    } catch (e) {
+      toast(errorText(e), 'err')
+    } finally {
+      await reload()
+      if (current.current) setBusy(false)
+    }
+  }
   const change = async (operation: () => Promise<void>, message?: string, element?: Element | null) => {
     if (busy) return false
     setBusy(true)
@@ -271,7 +291,12 @@ export function ListesEnvies({ occasionInitiale }: { occasionInitiale?: string }
   const birthday = anniversaireDe(owner, state.events)
   const date = occasion === 'noel' ? prochainNoel() : occasion === 'anniversaire' && birthday ? nextOccurrence(birthday) : null
   const days = date ? joursAvantDate(date) : null
-  const wishes = (data?.wishes ?? []).filter(w => w.owner_id === owner.id && w.occasion === occasion).sort((a,b) => Number(a.received)-Number(b.received) || Number(b.favorite)-Number(a.favorite) || b.created_at.localeCompare(a.created_at))
+  const deLaListe = (data?.wishes ?? []).filter(w => w.owner_id === owner.id && w.occasion === occasion).sort((a,b) => Number(b.favorite)-Number(a.favorite) || b.created_at.localeCompare(a.created_at))
+  const wishes = deLaListe.filter(w => !w.received)
+  const recus = deLaListe.filter(w => w.received)
+  // plus rien à offrir : « Déjà reçus » est ouvert d'office ; tant qu'il reste des envies, il est replié
+  const toutRecu = wishes.length === 0 && recus.length > 0
+  const recusOuvert = recusOuverts[owner.id + occasion] ?? toutRecu
   const selectOwner = (id: string) => { tap(); setOwnerId(id) }
   // Le coup de cœur (Elisa, 14 déc. : « micro-interaction quand on met coup de cœur ») : le cœur se remplit sous le
   // doigt et des petits cœurs s'envolent, sans attendre la réponse du serveur ; un échec le remet comme avant.
@@ -295,6 +320,14 @@ export function ListesEnvies({ occasionInitiale }: { occasionInitiale?: string }
   const retirer = async (envie: Envie) => {
     if (!await confirmer({ title: 'Retirer de la wishlist ?', message: envie.title, confirm: 'Retirer', destructive: true })) return
     if (await change(() => api.retirerEnvie(fid, envie.id), 'Retiré de la wishlist')) setEditing(null)
+  }
+  const ajouterEnvie = () => { setColle(undefined); setAdding(true) }
+  const collerLien = async () => {
+    tap()
+    const t = await lirePressePapiers()
+    const l = lienDans(t) ?? lienEnvie(t)
+    setColle(l ? { link: l } : undefined)
+    setAdding(true)
   }
   const proches = state.members.filter(m => m.id !== me)
   const perso = owner.id === me
@@ -376,20 +409,20 @@ export function ListesEnvies({ occasionInitiale }: { occasionInitiale?: string }
     </div>
     {error && <div className="groupe p-4 text-sous text-brume" role="alert">Impossible de charger la wishlist.<button className="ml-2 font-bold text-teinte" onClick={() => void reload()}>Réessayer</button></div>}
     {!data && !error && <div role="status" aria-label="Chargement de la wishlist" className="space-y-2">{[0,1].map(n=><div key={n} className="groupe flex items-center gap-3 p-4 shadow-carte" aria-hidden="true"><div className="h-[66px] w-[66px] shrink-0 animate-pulse rounded-2xl bg-teinte-doux motion-reduce:animate-none"/><div className="flex-1 space-y-3"><div className="h-4 w-3/4 animate-pulse rounded-full bg-teinte-doux motion-reduce:animate-none"/><div className="h-3 w-1/3 animate-pulse rounded-full bg-doux motion-reduce:animate-none"/></div></div>)}</div>}
-    {data && wishes.length === 0 && <CarteEnvieVide
+    {data && deLaListe.length === 0 && <CarteEnvieVide
       scene={sceneOccasion(occasion)}
       art={iconeListe(occasion)?.art}
       titre={perso ? 'Qu’est-ce qui te ferait plaisir ?' : editable ? `Qu’est-ce qui ferait plaisir à ${owner.display_name} ?` : `${owner.display_name} n’a pas encore ajouté d’envie`}
       description={perso ? 'Partage tes envies avec tes proches et laisse-leur le plaisir de te surprendre.' : editable ? 'Partage quelques idées de cadeaux avec tes proches.' : 'Ses idées de cadeaux apparaîtront ici.'}
-      ajout={editable ? { libelle: perso ? 'Ajouter ma première envie' : 'Ajouter une envie', ouvrir: () => { setColle(undefined); setAdding(true) } } : undefined}
+      ajout={editable ? { libelle: perso ? 'Ajouter ma première envie' : 'Ajouter une envie', ouvrir: ajouterEnvie } : undefined}
       // le lien d'un article copié dans une boutique : la feuille le lit (nom, prix, photo)
-      coller={editable ? { libelle: 'Coller le lien d’un article', onClick: () => void (async () => {
-        tap()
-        const t = await lirePressePapiers()
-        const l = lienDans(t) ?? lienEnvie(t)
-        setColle(l ? { link: l } : undefined)
-        setAdding(true)
-      })() } : undefined}
+      coller={editable ? { libelle: 'Coller le lien d’un article', onClick: () => void collerLien() } : undefined}
+    />}
+    {toutRecu && <CarteListeFinie
+      titre={perso ? 'Tu as tout reçu\u202F!' : `${owner.display_name} a tout reçu\u202F!`}
+      description={editable ? 'Une nouvelle envie à partager\u202F?' : 'Ses prochaines idées de cadeaux apparaîtront ici.'}
+      ajout={editable ? { libelle: 'Ajouter une envie', ouvrir: ajouterEnvie } : undefined}
+      coller={editable ? () => void collerLien() : undefined}
     />}
     {wishes.length > 0 && <p className="mb-2 px-1 text-note font-medium text-brume">
       {wishes.length} {wishes.length > 1 ? 'envies' : 'envie'}{!perso && <span className="wrap-anywhere"> pour {owner.display_name}</span>}
@@ -403,7 +436,7 @@ export function ListesEnvies({ occasionInitiale }: { occasionInitiale?: string }
           <div className="flex items-start gap-3">
             {w.photo || !lienEnvie(w.link) ? <VignetteEnvie key={w.photo ?? "vide"} photo={w.photo}/> : <VignetteDuLien url={lienEnvie(w.link)!} envie={w} reparer={editable ? (patch) => void api.modifierEnvie(fid, w.id, patch).then(reload, () => undefined) : undefined}/>}
             <div className="min-w-0 flex-1">
-              <p title={w.title} className={`line-clamp-2 wrap-break-word text-sous font-semibold leading-snug ${w.received ? 'text-brume line-through' : ''}`}>{w.title}</p>
+              <p title={w.title} className="line-clamp-2 wrap-break-word text-sous font-semibold leading-snug">{w.title}</p>
               {w.price && <p className="text-legende font-medium tabular-nums text-brume">{w.price}</p>}
               {favori && <p className={`mt-0.5 w-fit text-note font-semibold text-[#B04B73] ${w.id in coeursPoses ? 'pret-arrive' : ''}`}>♥ Coup de cœur</p>}
               {w.link && lienEnvie(w.link) && <a href={lienEnvie(w.link)} target="_blank" rel="noopener noreferrer" className="mt-1 inline-flex items-center gap-1 text-note font-semibold text-teinte"><Link size={13}/> Voir le cadeau <ChevronRight size={13}/></a>}
@@ -411,16 +444,39 @@ export function ListesEnvies({ occasionInitiale }: { occasionInitiale?: string }
             {editable && <button onClick={(e) => void basculerCoeur(w, e.currentTarget)} disabled={busy && !(w.id in coeursPoses)} aria-label={favori ? 'Retirer le coup de cœur' : 'Ajouter un coup de cœur'} aria-pressed={favori} className={`presse flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-[#B04B73] transition-colors duration-300 ${favori ? 'bg-[#FBE7EE]' : 'bg-doux'}`}><CoeurEnvie size={21} active={favori}/></button>}
           </div>
           <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-            {w.received ? <span className="text-note font-bold text-vert-fonce">✓ Reçu</span> : owner.id !== me && <button disabled={busy || (!!reservation && !mine)} onClick={e => void change(() => api.reserverEnvie(fid, w.id, me, !mine), mine ? 'Réservation annulée' : 'Cadeau réservé en secret', !mine ? e.currentTarget : null)} className={`presse min-h-9 rounded-full px-3 text-note font-bold ${reservation ? 'bg-vert-doux text-vert-fonce' : 'bg-teinte-doux text-teinte-fonce'}`}>{mine ? '✓ Je m’en occupe · Annuler' : reservation ? '✓ Déjà réservé' : 'Réserver en secret'}</button>}
+            {owner.id !== me && <button disabled={busy || (!!reservation && !mine)} onClick={e => void change(() => api.reserverEnvie(fid, w.id, me, !mine), mine ? 'Réservation annulée' : 'Cadeau réservé en secret', !mine ? e.currentTarget : null)} className={`presse min-h-9 rounded-full px-3 text-note font-bold ${reservation ? 'bg-vert-doux text-vert-fonce' : 'bg-teinte-doux text-teinte-fonce'}`}>{mine ? '✓ Je m’en occupe · Annuler' : reservation ? '✓ Déjà réservé' : 'Réserver en secret'}</button>}
             {editable && <div className="ml-auto flex flex-wrap items-center gap-2">
               <button disabled={busy} onClick={() => setEditing(w)} className="presse min-h-9 px-2 text-note font-semibold text-teinte">Modifier</button>
-              <button disabled={busy} onClick={e => void change(() => api.modifierEnvie(fid,w.id,{received:!w.received}), undefined, !w.received ? e.currentTarget : null)} className="presse flex min-h-9 items-center gap-1 rounded-full bg-remplissage px-3 text-note font-semibold"><Check size={15}/>{w.received ? 'Remettre' : 'Reçu'}</button>
+              {/* une phrase et un paquet, pas une coche : c'est un geste à faire, pas un état (Elisa, 15 déc.) */}
+              <button disabled={busy} onClick={e => void basculerRecu(w, e.currentTarget)} className="presse cible flex min-h-9 items-center gap-1.5 rounded-full bg-carte px-3 text-note font-bold text-encre shadow-[inset_0_0_0_1.5px_rgba(60,56,82,0.16)]"><Gift size={15} strokeWidth={2.4} className="text-teinte" aria-hidden="true"/>{perso ? 'Je l’ai reçu' : 'Marquer comme reçu'}</button>
             </div>}
           </div>
         </article>
       })}
     </div>
-    {data && <p className="mt-4 flex items-center justify-center gap-1.5 text-center text-note text-brume">
+    {recus.length > 0 && <section className="mt-5" aria-label="Déjà reçus">
+      <TitreDeja titre="Déjà reçus" nombre={recus.length} ouvert={recusOuvert} basculer={() => { tap(); setRecusOuverts((o) => ({ ...o, [owner.id + occasion]: !recusOuvert })) }} />
+      {recusOuvert && <div className="anim-fondu">
+        {/* à quoi ça sert, dit une fois */}
+        {perso && <p className="px-1 text-note text-brume">Tes proches le voient, pour ne pas te les offrir deux fois.</p>}
+        <div className="mt-2 space-y-2">
+          {recus.map((w) => <article key={w.id} className="groupe agenda-entre p-3 shadow-carte">
+            <div className="flex items-center gap-3">
+              {w.photo || !lienEnvie(w.link) ? <VignetteEnvie key={w.photo ?? 'vide'} photo={w.photo}/> : <VignetteDuLien url={lienEnvie(w.link)} envie={w}/>}
+              <p title={w.title} className="line-clamp-2 min-w-0 flex-1 wrap-break-word text-sous font-semibold leading-snug">{w.title}</p>
+              <span className="flex shrink-0 items-center gap-1 rounded-full bg-vert-doux px-2.5 py-0.5 text-note font-bold text-vert-fonce"><Check size={13} strokeWidth={3} aria-hidden="true"/>Reçu</span>
+            </div>
+            {editable && <div className="mt-2.5 flex items-center justify-end gap-1 border-t border-trait pt-1.5 text-note">
+              <button type="button" disabled={busy} onClick={(e) => void basculerRecu(w, e.currentTarget)} aria-label={`Remettre ${w.title} dans la liste`} className="presse flex min-h-10 items-center gap-1.5 px-1.5 font-bold text-teinte-fonce">
+                <RotateCcw size={14} strokeWidth={2.4} aria-hidden="true"/> Remettre dans la liste
+              </button>
+              <button type="button" disabled={busy} onClick={() => { tap(); setEditing(w) }} aria-label={`Modifier ${w.title}`} className="presse -mr-1.5 grid size-10 place-items-center rounded-full text-brume"><MoreHorizontal size={18} aria-hidden="true"/></button>
+            </div>}
+          </article>)}
+        </div>
+      </div>}
+    </section>}
+    {data && !toutRecu && <p className="mt-4 flex items-center justify-center gap-1.5 text-center text-note text-brume">
       <LockKeyhole size={15} className="shrink-0" aria-hidden="true"/> {perso ? 'Tu ne vois pas qui réserve tes cadeaux.' : 'Les réservations restent secrètes pour le destinataire.'}
     </p>}
     {choixOuvert && <Sheet title="Quelle liste ?" onClose={() => setChoixOuvert(false)}>
