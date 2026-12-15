@@ -138,7 +138,10 @@ export default function App() {
   const [sens, setSens] = useState<'droite' | 'gauche' | 'pousse' | 'retire' | null>(null)
   const finParti = useRef(0)
   const aRemonter = useRef<Tab | null>(null)
-  const navigate = (next: Tab, remonter = true) => {
+  // Organiser ouvert depuis la Maison (« Tout l'agenda », une tâche, le repas du soir) : une page poussée, avec
+  // « ‹ Accueil » pour revenir là où on était (Elisa, 15 déc.) ; par la barre du bas, c'est l'onglet ordinaire
+  const [depuisMaison, setDepuisMaison] = useState(false)
+  const navigate = (next: Tab, remonter = true, poussee = false) => {
     // le même onglet : on remonte en douceur ; un autre : il s'ouvre en haut, pas là où on l'avait laissé
     if (remonter && next === tab) {
       enHaut(next, true)
@@ -149,11 +152,14 @@ export default function App() {
     setVisited(current => current.includes(next) ? current : [...current, next])
     if (next !== tab) {
       const rang = (t: Tab) => TABS.findIndex((x) => x.key === t)
-      setSens(next === 'famille' ? 'pousse' : tab === 'famille' ? 'retire' : rang(next) > rang(tab) ? 'droite' : 'gauche')
+      const entre = next === 'famille' || poussee
+      const sort = tab === 'famille' || (tab === 'organiser' && depuisMaison && next === 'maison')
+      if (next === 'organiser') setDepuisMaison(poussee)
+      setSens(entre ? 'pousse' : sort ? 'retire' : rang(next) > rang(tab) ? 'droite' : 'gauche')
       const n = Date.now()
       setParti({ tab, n })
       window.clearTimeout(finParti.current)
-      finParti.current = window.setTimeout(() => setParti((p) => (p?.n === n ? null : p)), next === 'famille' || tab === 'famille' ? 400 : 280)
+      finParti.current = window.setTimeout(() => setParti((p) => (p?.n === n ? null : p)), entre || sort ? 400 : 280)
     }
     setTab(next)
   }
@@ -209,7 +215,7 @@ export default function App() {
   useDemandeEnviesVue(() => navigate('envies'))
   const go = (g: Go, remonter = true) => {
     if (g === 'recus') {setAttention({}); return}
-    navigate(g, remonter)
+    navigate(g, remonter, g === 'organiser')
   }
   const ouvrirPublication = (id: string) => {
     if (!state) return
@@ -416,7 +422,7 @@ export default function App() {
                   onFil: () => setPublication(null),
                 } : undefined} />
               </div>}
-              {visited.includes('organiser') && <div id="nidoo-tab-organiser" data-tab="organiser" hidden={tab !== 'organiser' && parti?.tab !== 'organiser'} className={`h-full ${ongletClasse('organiser')}`}><Organize /></div>}
+              {visited.includes('organiser') && <div id="nidoo-tab-organiser" data-tab="organiser" hidden={tab !== 'organiser' && parti?.tab !== 'organiser'} className={`h-full ${ongletClasse('organiser')}`}><Organize onRetour={depuisMaison ? () => navigate('maison', false) : undefined} /></div>}
               {visited.includes('envies') && <div id="nidoo-tab-envies" data-tab="envies" hidden={tab !== 'envies' && parti?.tab !== 'envies'} className={`h-full ${ongletClasse('envies')}`}><Wishlist /></div>}
               {visited.includes('carte') && <div id="nidoo-tab-carte" data-tab="carte" hidden={tab !== 'carte' && parti?.tab !== 'carte'} className={`h-full ${ongletClasse('carte')}`}><OuEstPage onInviter={() => { demanderInviter(); navigate('famille') }} /></div>}
               {visited.includes('famille') && <div id="nidoo-tab-famille" data-tab="famille" hidden={tab !== 'famille' && parti?.tab !== 'famille'} className={`h-full ${ongletClasse('famille')}`}><Family onGuide={() => setGuide(true)} onRetour={() => navigate('maison', false)} /></div>}

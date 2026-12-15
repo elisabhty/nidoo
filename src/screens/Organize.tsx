@@ -22,7 +22,7 @@ import { LieuEvt } from '../components/iconeEndroit'
 import { BadgeCompteARebours, EventDetailSheet, EventSheet, EventIcon } from '../components/sheets'
 import { AjoutCoursSheet, CartesCoursAVenir, enfantsDe, useLienScolaire, VueCours, type Mode as ModeAjoutCours } from '../components/cours'
 import { BilletDirect, useBilletsMaison } from '../components/billets'
-import { Art, AuDessus, Avatar, Btn, choisir, montrerDans, Nombre, Rond, Screen, Segments, Sheet, Volet } from '../components/ui'
+import { Art, AuDessus, Avatar, Btn, choisir, montrerDans, Nombre, RetourAccueil, Rond, Screen, Segments, Sheet, Volet } from '../components/ui'
 import { CarteOrganiser } from '../components/CarteOrganiser'
 import { Dictee, dicteeDansLAppli, entendu, type Reconnaissance } from '../lib/dictee'
 import { choc, select, success, tap, warn } from '../lib/haptic'
@@ -2486,7 +2486,7 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
 }
 
 
-export default function Organize() {
+export default function Organize({ onRetour }: { /** ouvert depuis la carte de l'accueil : « ‹ Accueil » y ramène */ onRetour?: () => void }) {
   const { state, run } = useHome()
   const [idEvenementEnEdition, setIdEvenementEnEdition] = useState<string | null>(null)
   const evenementEnEdition = state.events.find(e => e.id === idEvenementEnEdition)
@@ -2583,7 +2583,7 @@ export default function Organize() {
 
   return (
     <>
-      <Screen principal title="Organiser" trailing={raccourciAjout &&
+      <Screen principal title="Organiser" leading={onRetour && <RetourAccueil onClick={onRetour} />} barreClasse={onRetour ? 'left-[152px] right-[68px]' : undefined} trailing={raccourciAjout &&
         <Rond label={seg === 'agenda' && vue === 'cours' ? 'Ajouter un cours' : seg === 'agenda' ? 'Nouvel événement' : seg === 'tache' ? 'Saisir une tâche' : 'Saisir un article'} tint onClick={() => {
           if (seg === 'agenda' && vue === 'cours') setAjoutCours({ enfant: enfantCours })
           else if (seg === 'agenda') setAdding({})

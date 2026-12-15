@@ -1,4 +1,4 @@
-import { Check, ChevronLeft, ChevronRight, CircleAlert, Info, Search, Trash2, X } from 'lucide-react'
+import { Check, ChevronLeft, ChevronRight, CircleAlert, House, Info, Search, Trash2, X } from 'lucide-react'
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { cadreHorsDefilement } from '../lib/cadreFeuille'
@@ -52,6 +52,18 @@ export function Rond({ children, onClick, label, tint = false }: { children: Rea
       className={`presse cible flex items-center justify-center gap-1.5 rounded-full text-appel font-semibold ${tint ? 'h-10 min-w-10 bg-teinte px-2.5 text-white shadow-[0_4px_12px_-6px_rgba(87,55,182,0.45)]' : 'h-11 min-w-11 glass-control px-3 text-encre'}`}
     >
       {children}
+    </button>
+  )
+}
+
+/** « ‹ Accueil », en haut à gauche d'un onglet ouvert depuis la Maison (« Notre famille », et Organiser quand on y arrive
+ *  par la carte de l'accueil, Elisa, 15 déc.) : on revient là où on était. */
+export function RetourAccueil({ onClick }: { onClick: () => void }) {
+  return (
+    <button type="button" onClick={() => (tap(), onClick())} className="presse verre flex h-11 items-center gap-0.5 rounded-full pl-1.5 pr-3.5 text-appel font-semibold" aria-label="Retour à l’accueil">
+      <ChevronLeft size={22} strokeWidth={2.4} className="shrink-0" />
+      <House size={18} strokeWidth={2.3} className="mr-1.5 shrink-0 text-teinte-fonce" aria-hidden="true" />
+      Accueil
     </button>
   )
 }

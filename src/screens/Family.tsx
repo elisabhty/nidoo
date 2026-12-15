@@ -1,12 +1,12 @@
 import { ActionModifier, IndiceModifier } from '../components/ActionModifier'
-import { ALargeSmall, Baby, Bell, Cake, House as HouseIcon, PawPrint, Sparkles, Check, ChevronLeft, ChevronRight, CircleHelp, Glasses, Clock, Copy, Heart, HeartPulse, Info, LayoutGrid, LocateFixed, LogOut, Mail, MessageCircle, Phone, Plus, RefreshCw, Share, ShieldCheck, Smartphone, Timer, Trash2, UserCog, UserRound, UserRoundPlus, Volume2, VolumeX } from 'lucide-react'
+import { ALargeSmall, Baby, Bell, Cake, House as HouseIcon, PawPrint, Sparkles, Check, ChevronRight, CircleHelp, Glasses, Clock, Copy, Heart, HeartPulse, Info, LayoutGrid, LocateFixed, LogOut, Mail, MessageCircle, Phone, Plus, RefreshCw, Share, ShieldCheck, Smartphone, Timer, Trash2, UserCog, UserRound, UserRoundPlus, Volume2, VolumeX } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import House from '../components/House'
 import { DrawingsSheet } from '../components/drawing'
 import { DrawSheet } from '../components/planche'
 import { MoodSheet } from '../components/sheets'
 import { JoinRequests } from '../components/requests'
-import { Art, Avatar, Btn, choisir, confirmer, Nombre, Row, Screen, SearchField, Segments, Sheet, Switch, ChampRequis, CHAMP_REQUIS, Volet } from '../components/ui'
+import { Art, Avatar, Btn, choisir, confirmer, Nombre, RetourAccueil, Row, Screen, SearchField, Segments, Sheet, Switch, ChampRequis, CHAMP_REQUIS, Volet } from '../components/ui'
 import { DECOS, HOUSES, moodOf, PLAN_LIMITS } from '../lib/data'
 import { petille } from '../lib/fete'
 import { select, success, tap, warn } from '../lib/haptic'
@@ -192,13 +192,7 @@ export default function Family({ onGuide, onRetour }: { onGuide: () => void; onR
       <Screen
         principal
         title="Notre famille"
-        leading={
-          <button onClick={() => { tap(); onRetour() }} className="presse verre flex h-11 items-center gap-0.5 rounded-full pl-1.5 pr-3.5 text-appel font-semibold" aria-label="Retour à l’accueil">
-            <ChevronLeft size={22} strokeWidth={2.4} className="shrink-0" />
-            <HouseIcon size={18} strokeWidth={2.3} className="mr-1.5 shrink-0 text-teinte-fonce" aria-hidden="true" />
-            Accueil
-          </button>
-        }
+        leading={<RetourAccueil onClick={onRetour} />}
       >
         <div className="mx-4 mb-4"><Segments passage value={section} onChange={setSection} options={[{key:'proches',label:'Mes proches'},{key:'maison',label:'Mes maisons'},{key:'reglages',label:'Réglages'}]} /></div>
         {admin && state.requests.length > 0 && (
