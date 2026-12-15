@@ -43,7 +43,7 @@ const jourEnClair = (jour: string) => {
 const auJour = (jour: string, aujourdHui: string) => (jour === aujourdHui ? 'aujourd’hui' : jour === isoJour(plusJours(dateDe(aujourdHui), 1)) ? 'demain' : jourEnClair(jour))
 
 /** La vignette d'un plat : sa photo, sinon son emoji sur la couleur de son genre. */
-export function Vignette({ r, taille = 46, titre, batch = false, pret = false, aSavoir = false }: { r: Recette | null; taille?: number; titre?: string | null; batch?: boolean; /** un plat du batch déjà cuisiné : la cocotte devient une coche verte */ pret?: boolean; /** un « à savoir » sur ce plat (il faut un four…) : un petit point d'exclamation sur le coin */ aSavoir?: boolean }) {
+export function Vignette({ r, taille = 46, titre, batch = false, pret = false, valide = false, aSavoir = false }: { r: Recette | null; taille?: number; titre?: string | null; /** il est au menu (la carte de l'accueil) : une coche verte dans un rond, sur le coin */ valide?: boolean; batch?: boolean; /** un plat du batch déjà cuisiné : la cocotte devient une coche verte */ pret?: boolean; /** un « à savoir » sur ce plat (il faut un four…) : un petit point d'exclamation sur le coin */ aSavoir?: boolean }) {
   const photo = r ? photoDe(r) : null
   return (
     <span className="relative block shrink-0" style={{ width: taille, height: taille }} aria-hidden="true">
@@ -55,6 +55,12 @@ export function Vignette({ r, taille = 46, titre, batch = false, pret = false, a
       {batch && (
         <span key={String(pret)} className={`anim-pop absolute -bottom-1.5 -right-1.5 grid h-[22px] w-[22px] place-items-center rounded-full text-white shadow-[0_0_0_2.5px_var(--color-fond,#F8F7FC)] ${pret ? 'bg-[#2E9E6B]' : 'bg-[#E2703A]'}`}>
           {pret ? <Check size={13} strokeWidth={3.4} /> : <CookingPot size={12} strokeWidth={2.8} />}
+        </span>
+      )}
+      {/* au menu (Elisa, 16 déc. : la pastille « ✓ Au menu ce midi » répétait l'onglet, « mieux dans un rond ») */}
+      {valide && !batch && (
+        <span className="anim-pop absolute -bottom-1.5 -right-1.5 grid h-[26px] w-[26px] place-items-center rounded-full bg-[#2E9E6B] text-white shadow-[0_0_0_3px_var(--color-carte,#FFFFFF)]">
+          <Check size={15} strokeWidth={3.4} />
         </span>
       )}
       {/* un « à savoir » (il faut un four, un aliment qu'on évite, un régime) : un petit « ! » ambre sur le coin d'en haut,

@@ -9,7 +9,7 @@
 // ›, et quand le repas est prévu, les convives se règlent là, d'un toucher.
 // La recette et la liste des recettes s'ouvrent ici, sur la Maison ; « Ajouter à mes courses » confie les ingrédients à
 // la liste de courses et y emmène, pour les voir arriver.
-import { CalendarPlus, Check, ChevronLeft, ChevronRight, EllipsisVertical, Leaf, Minus, Pencil, Plus, Sprout, Trash2, TriangleAlert } from 'lucide-react'
+import { CalendarPlus, ChevronLeft, ChevronRight, EllipsisVertical, Leaf, Minus, Pencil, Plus, Sprout, Trash2, TriangleAlert } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { Go } from '../App'
 import { ecrireArticle, lireArticle, memeArticle } from '../lib/courses'
@@ -185,9 +185,9 @@ export function CeSoir({ go, onQuand }: { go: (t: Go) => void; /** de quel repas
                   <button type="button" data-haptique="choix" onClick={() => idee(-1)} aria-label="L’idée d’avant" className={`${FLECHE} -ml-1`}><ChevronLeft size={18} strokeWidth={2.6} aria-hidden="true" /></button>
                 )}
                 <button type="button" onClick={() => (r ? setOuverte({ r, pour: plat ? combien : undefined }) : voirLesRepas())} className="presse flex min-w-0 flex-1 items-center gap-3 rounded-[20px] text-left"
-                  aria-label={plat ? `${majuscule(quand)}, pour ${combien} : ${nom}. ${r ? 'Voir la recette' : 'Voir mes repas'}` : `${n ? 'Une idée' : 'L’idée du jour'} : ${nom}. Voir la recette`}>
+                  aria-label={plat ? `Au menu ${quand}, pour ${combien} : ${nom}. ${r ? 'Voir la recette' : 'Voir mes repas'}` : `${n ? 'Une idée' : 'L’idée du jour'} : ${nom}. Voir la recette`}>
                   <span key={r?.id ?? nom} className={n || ajoute ? 'idee-visuel block' : 'block'}>
-                    <Vignette r={r} titre={plat?.titre} taille={72} batch={plat?.batch} pret={!!plat?.pret} />
+                    <Vignette r={r} titre={plat?.titre} taille={72} valide={!!plat} batch={plat?.batch} pret={!!plat?.pret} />
                   </span>
                   {/* une hauteur qui ne change pas d'une idée à l'autre (la pastille, un nom sur deux lignes, la durée :
                       tout tient) : rien ne saute dessous ; en très grand texte, la carte peut grandir */}
@@ -195,13 +195,14 @@ export function CeSoir({ go, onQuand }: { go: (t: Go) => void; /** de quel repas
                     {alerte?.grave ? (
                       <span className="flex items-center gap-1 text-mini font-bold text-[#C0392B]"><TriangleAlert size={13} strokeWidth={2.6} className="shrink-0" aria-hidden="true" /> {alerte.texte}</span>
                     ) : plat ? (
-                      <span className="flex items-center gap-1 rounded-full bg-vert-doux px-2 py-0.5 text-mini font-bold text-vert-fonce"><Check size={12} strokeWidth={3.4} aria-hidden="true" /> {plat.batch && plat.pret ? 'Prêt, à réchauffer' : `Au menu ${quand}`}</span>
+                      // au menu : la coche ronde sur l'image le dit, l'onglet dit de quel repas ; ici, seulement s'il est déjà cuisiné
+                      plat.batch && plat.pret ? <span className="text-mini font-bold text-vert-fonce">Prêt, à réchauffer</span> : null
                     ) : duPotager ? (
                       <span className="flex items-center gap-1 rounded-full bg-vert-doux px-2 py-0.5 text-mini font-bold text-vert-fonce"><Sprout size={13} strokeWidth={2.5} aria-hidden="true" /> {duPotager} du potager</span>
                     ) : r && estDeSaison(r, dateDe(jour)) ? (
                       <span className="flex items-center gap-1 rounded-full bg-vert-doux px-2 py-0.5 text-mini font-bold text-vert-fonce"><Leaf size={12} strokeWidth={2.5} aria-hidden="true" /> De saison</span>
                     ) : null}
-                    <span className="idee-nom mt-1 font-rond text-[17.5px] font-bold leading-[1.2] text-encre">{nom}</span>
+                    <span className="idee-nom font-rond [&:not(:first-child)]:mt-1 text-[17.5px] font-bold leading-[1.2] text-encre">{nom}</span>
                     {details && <span className="mt-0.5 text-note text-brume">{details}</span>}
                   </span>
                 </button>
