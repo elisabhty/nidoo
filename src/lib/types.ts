@@ -140,7 +140,7 @@ export type Folder = {
   deleted_by?: string | null
   /** L'événement de l'agenda dont c'est l'album (20261215220655_liens_evenements.sql ; absent avant) */
   event_id?: string | null
-  /** Réservé à son créateur et aux personnes de folderMembers (20261215230000_albums_prives.sql ; absent avant) : pas à
+  /** Réservé à son créateur et aux personnes de folderMembers (20261215225612_albums_prives.sql ; absent avant) : pas à
    *  toute la maison. */
   reserve?: boolean
   /** un album à la corbeille : ce qu'il contient (pour dire ce qu'on supprime définitivement) */

@@ -6,7 +6,7 @@ import { whoText } from './folders'
 // Qui voit un album (Elisa, 15 déc. : « fais en sorte qu'il y ait des albums qui soient privés ou vus que par certains ») :
 // toute la maison (par défaut, comme depuis le 28 nov.), rien que son créateur, ou les personnes qu'il choisit. Les mêmes
 // trois choix que pour une tâche. Les règles sont dans la base (folders.reserve et folder_members,
-// 20261215230000_albums_prives.sql) : un album réservé n'arrive pas du tout sur le téléphone des autres, ni ses photos,
+// 20261215225612_albums_prives.sql) : un album réservé n'arrive pas du tout sur le téléphone des autres, ni ses photos,
 // ni son nom. Tant que la base ne connaît pas la colonne, l'appli n'en parle pas.
 
 /** Réservé à certains (ou à soi) : pas à toute la maison. */

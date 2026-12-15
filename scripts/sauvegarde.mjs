@@ -75,7 +75,7 @@ async function corbeille() {
   }
 
   // un album réservé dont tout le monde est parti de la maison (son créateur et ses invités) : plus personne ne peut le
-  // voir ni l'effacer ; il part à la corbeille, et sera effacé 30 jours plus tard (20261215230000_albums_prives.sql)
+  // voir ni l'effacer ; il part à la corbeille, et sera effacé 30 jours plus tard (20261215225612_albums_prives.sql)
   const sansPersonne = await sb.from('folders').select('id, folder_members(member_id)').eq('reserve', true).is('owner_id', null).is('deleted_at', null)
   const orphelins = (sansPersonne.error ? [] : sansPersonne.data).filter((d) => !d.folder_members.length).map((d) => d.id)
   for (const p of paquets(orphelins, 200)) check(await sb.from('folders').update({ deleted_at: new Date().toISOString() }).in('id', p))
