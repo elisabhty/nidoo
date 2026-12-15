@@ -1,8 +1,7 @@
--- PAS ENCORE APPLIQUÉ (à valider par Elisa). Le panier du potager (sa maquette du 15 déc.) : ce qu'on récolte se garde,
--- en plus des étoiles de la récolte. Les carottes et les fraises s'offrent au compagnon (+3 d'amour) ; la salade, les
--- tomates et la citrouille se cuisinent (+5 étoiles). Le tournesol donne ses étoiles, il ne va pas au panier.
--- Le panier est rangé avec le reste du placard (family_stock, « panier:carotte »).
--- Une fois appliqué : déplacer ce fichier dans supabase/migrations et passer PANIER_ACTIF à true (src/lib/data.ts).
+-- Le panier du potager (maquette d'Elisa, 15 déc.) : ce qu'on récolte se garde, en plus des étoiles de la récolte. Les
+-- carottes et les fraises s'offrent au compagnon (+3 d'amour) ; la salade, les tomates et la citrouille se cuisinent (+5
+-- étoiles). Le tournesol donne ses étoiles, il ne va pas au panier. Le panier est rangé avec le reste du placard
+-- (family_stock, « panier:carotte »). Appliqué dans la base le 15 déc. (validé par Elisa).
 create or replace function public.harvest(p_family uuid, p_plot integer) returns integer
 language plpgsql security definer set search_path = '' as $$
 declare
@@ -34,11 +33,11 @@ declare
   mid uuid := private.my_member(p_family);
 begin
   if mid is null then raise exception 'PAS_MEMBRE'; end if;
-  if p_plant not in ('carotte', 'fraise', 'salade', 'tomate', 'citrouille') then raise exception 'PLANTE_INCONNUE'; end if;
+  if p_plant is null or p_plant not in ('carotte', 'fraise', 'salade', 'tomate', 'citrouille') then raise exception 'PLANTE_INCONNUE'; end if;
   if p_plant in ('carotte', 'fraise') and not exists (select 1 from public.pets p where p.family_id = p_family) then raise exception 'PAS_DE_COMPAGNON'; end if;
   if not private.take(p_family, 'panier:' || p_plant) then raise exception 'PANIER_VIDE'; end if;
   if p_plant in ('carotte', 'fraise') then
-    update public.pets set love = love + 3 where family_id = p_family;
+    update public.pets set love = least(1000000, love + 3) where family_id = p_family;
     return 0;
   end if;
   perform private.award(p_family, mid, 'cuisine:' || p_plant, 5);

@@ -266,9 +266,9 @@ export const PLANTS: PlantInfo[] = [
   { key: 'fraise', name: 'Fraises', ripe: 7, reward: 17, apres: 5, surnom: 'Fraises des bois', mur: 'Les fraises sont prêtes', pour: 'compagnon' },
   { key: 'citrouille', name: 'Citrouille', ripe: 9, reward: 22, apres: 8, surnom: 'Citrouille dodue', mur: 'La citrouille est prête', pour: 'cuisine' },
 ]
-/** Le panier (maquette d'Elisa, 15 déc.) : offrir ou cuisiner ce qu'on a récolté. Il faut d'abord les fonctions de
- *  supabase/a_valider/panier_du_potager.sql ; sans elles, le panier montre les récoltes et des recettes, sans rien promettre. */
-export const PANIER_ACTIF = false
+/** Le panier (maquette d'Elisa, 15 déc.) : offrir ou cuisiner ce qu'on a récolté (harvest et utiliser_recolte, dans la
+ *  base : les mêmes chiffres). */
+export const PANIER_ACTIF = true
 export const GAIN_PANIER = { amour: 3, etoiles: 5 }
 export const plantOf = (k: string) => PLANTS.find((p) => p.key === k)
 export type PlantStage = 'graine' | 'pousse' | 'jeune' | 'mur'
