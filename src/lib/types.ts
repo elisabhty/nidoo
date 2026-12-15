@@ -138,7 +138,7 @@ export type Folder = {
   updated_at: string
   deleted_at?: string | null
   deleted_by?: string | null
-  /** L'événement de l'agenda dont c'est l'album (20261215234500_liens_evenements.sql ; absent avant) */
+  /** L'événement de l'agenda dont c'est l'album (20261215220655_liens_evenements.sql ; absent avant) */
   event_id?: string | null
   /** un album à la corbeille : ce qu'il contient (pour dire ce qu'on supprime définitivement) */
   contenu?: Contenu

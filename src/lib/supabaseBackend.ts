@@ -414,7 +414,7 @@ export function createSupabaseBackend(): Backend {
     },
     async liensEvenements(fid) {
       const { data, error } = await sb.from('gift_lists').select('owner_id,cle,event_id').eq('family_id', fid).not('event_id', 'is', null)
-      // la colonne manque (20261215234500_liens_evenements.sql pas encore passée) : on n'en parle pas
+      // la colonne manque (une base sans 20261215220655_liens_evenements.sql) : on n'en parle pas
       if (error?.code === '42703' || error?.code === 'PGRST204') return null
       if (error) throw new Error(error.message)
       return (data ?? []) as LienListe[]

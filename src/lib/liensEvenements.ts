@@ -6,7 +6,7 @@ import { finDe, joursEnPlus, nextOccurrence, repeteDe } from './util'
 // Un événement de l'agenda, sa wishlist et son album (Elisa, 15 déc. : « faire un lien avec un événement dans agenda =>
 // wishlist ? faire lien album -> événement ? »). L'anniversaire d'un proche et Noël ont déjà leur liste : rien à relier.
 // Pour les autres, une liste et un album gardent l'événement choisi (colonne event_id de gift_lists et de folders,
-// 20261215234500_liens_evenements.sql). Tant que la base ne connaît pas ces colonnes, l'appli n'en parle pas.
+// 20261215220655_liens_evenements.sql). Tant que la base ne connaît pas ces colonnes, l'appli n'en parle pas.
 
 const plat = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
 
