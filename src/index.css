@@ -1554,7 +1554,6 @@ html.kb-visible .editeur-legende.au-clavier { padding-bottom: 10px !important; }
 @keyframes jourAnneau { 0% { box-shadow: 0 0 0 0 rgba(112, 80, 213, 0.45); } 100% { box-shadow: 0 0 0 12px rgba(112, 80, 213, 0); } }
 @media (prefers-reduced-motion: reduce) { .jour-choisi { animation: none; } }
 
-
 /* L’intérieur de la maison : mêmes marges et contrôles sur les écrans du quotidien. */
 .nidoo-screen-scroll { padding-bottom: calc(var(--sab) + 106px); }
 #nidoo-tab-carte .nidoo-screen-scroll,
@@ -1565,32 +1564,63 @@ html.kb-visible .editeur-legende.au-clavier { padding-bottom: 10px !important; }
   --ombre-maison: 0 2px 5px #41236408, 0 7px 20px -9px #46247f26;
   padding-bottom: calc(var(--sab) + 106px);
   scroll-padding-block: calc(var(--sat) + 58px) calc(var(--sab) + 84px);
-  background: linear-gradient(#eee8fa, #f8f6fc 540px);
+  background: #F6F3FC;
   color: #281e39;
 }
+/* l'en-tête flotte sur le ciel, puis devient une barre de verre (maquette d'Elisa, 15 déc.) */
 .nidoo-home-titre {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 20;
+  border-bottom: 1px solid transparent;
+  transition: background-color 0.25s ease, color 0.35s ease;
   display: grid;
   grid-template-areas: "humeur salut etoiles";
   grid-template-columns: 44px minmax(0, 1fr) auto;
   gap: 8px 14px;
   align-items: center;
-  padding: calc(var(--sat) + 16px) 16px 3px 20px;
+  padding: calc(var(--sat) + 8px) 16px 8px 20px;
 }
-.nidoo-home-titre[data-phase="matin"] { background: linear-gradient(#ffebda var(--sat), #ffd9c2); }
-.nidoo-home-titre[data-phase="jour"] { background: linear-gradient(#b8dafa var(--sat), #cfe4fb); }
-.nidoo-home-titre[data-phase="soir"] { background: linear-gradient(#ffd7b3 var(--sat), #f7b48e); }
-.nidoo-home-titre[data-phase="nuit"] {
-  color: white;
+.nidoo-home-titre[data-phase="nuit"] { color: white; }
+/* le ciel, derrière l'en-tête, jusqu'au décor */
+.nidoo-home-ciel { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; min-height: calc(var(--sat) + 64px); padding-top: calc(var(--sat) + 62px); }
+.nidoo-home-ciel[data-phase="nuit"] { color: white; }
+.ciel-fondu { position: absolute; inset: 0; transition: opacity 0.85s cubic-bezier(0.22, 1, 0.36, 1); }
+.ciel-arrive { animation: fondu 0.85s ease both; }
+.ciel-fondu[data-phase="matin"] { background: linear-gradient(#ffebda var(--sat), #ffd9c2); }
+.ciel-fondu[data-phase="jour"] { background: linear-gradient(#b8dafa var(--sat), #cfe4fb); }
+.ciel-fondu[data-phase="soir"] { background: linear-gradient(#ffd7b3 var(--sat), #f7b48e); }
+.ciel-fondu[data-phase="nuit"] {
   background:
     radial-gradient(circle at 3% 84%, #ffe7b5 1px, #ffc77838 2px, transparent 5px),
     radial-gradient(circle at 19% 10%, #ffe7b5 1px, transparent 2px),
     radial-gradient(circle at 69% 12%, #ffe7b5 1px, transparent 2px),
     radial-gradient(circle at 90% 93%, #ffe7b5 1px, #ffc77838 2px, transparent 5px),
     radial-gradient(circle at 47% 6px, #ffe7b5 1px, transparent 2px),
-    linear-gradient(#302455 var(--sat), #282043);
+    /* l'heure de l'iPhone est écrite en noir : une brume claire derrière elle, puis la nuit (comme chez le compagnon) */
+    linear-gradient(#DCD8F6 calc(var(--sat) - 16px), #7E76B4 calc(var(--sat) - 3px), #33285B calc(var(--sat) + 12px), #282043);
 }
+/* l'ambiance : le ciel de l'heure, le crépuscule, la nuit */
+.ambiances { position: relative; z-index: 1; display: flex; gap: 2px; margin-bottom: 3px; padding: 2px; border-radius: 999px; background: #ffffff9c; box-shadow: inset 0 0 0 1px #ffffff80; }
+.ambiance { display: flex; align-items: center; gap: 4px; min-height: 27px; padding: 0 10px; border-radius: 999px; color: #3d3159; font-size: 11.5px; font-weight: 700; line-height: 1; white-space: nowrap; transition: background-color 0.25s ease, color 0.25s ease; }
+.ambiance[aria-checked="true"] { background: #fff; color: #281e39; box-shadow: 0 1px 4px rgba(29, 26, 43, 0.14); }
+.nidoo-home-ciel[data-phase="nuit"] .ambiances { background: #ffffff24; box-shadow: inset 0 0 0 1px #ffffff2e; }
+.nidoo-home-ciel[data-phase="nuit"] .ambiance:not([aria-checked="true"]) { color: #efe8ff; }
+html.grand-texte .ambiance { font-size: 13px; padding: 0 8px; }
+@media (max-width: 345px) { html.grand-texte .ambiance > svg { display: none; } }
+/* l'herbe du premier plan se fond dans la page */
+/* (un pixel sur le ciel du dessus : pas de trait clair à la jointure) */
+.maison-scene { margin-top: -1px; }
+.maison-fondu { height: 40px; margin-top: -1px; transition: opacity 0.4s ease; background: linear-gradient(#B4DCB8, #cfe6d3 36%, #F6F3FC); }
+.maison-fondu[data-phase="nuit"] { background: linear-gradient(#4B746A, #9db3b3 42%, #F6F3FC); }
 .nidoo-home-humeur { grid-area: humeur; }
-.nidoo-home-salut { grid-area: salut; }
+.nidoo-home-salut { grid-area: salut; display: grid; align-items: center; }
+.nidoo-home-salut > * { grid-area: 1 / 1; transition: opacity 0.25s ease, transform 0.3s var(--ease-ressort); }
+.nidoo-home-maison { overflow: hidden; font-size: var(--t-titre3); line-height: 1.2; text-overflow: ellipsis; white-space: nowrap; }
+h1.nidoo-home-parti { opacity: 0; transform: translateY(-9px); pointer-events: none; }
+p.nidoo-home-parti { opacity: 0; transform: translateY(9px); pointer-events: none; }
+.nidoo-home-salut-bas { display: none; position: relative; z-index: 1; width: 100%; padding: 2px 20px 8px; font-family: var(--font-rond); font-size: var(--t-titre2); font-weight: 800; line-height: 1.1; }
+.nidoo-home-titre.ios-toolbar-active .nidoo-home-etoiles button { background: #fff; box-shadow: inset 0 0 0 1px #e9e3f3; }
 .nidoo-home-salut time { font-size: var(--t-legende); line-height: 1.35; opacity: .88; }
 .nidoo-home-nom { font-size: var(--t-titre2); line-height: 1.06; letter-spacing: -.025em; text-wrap: pretty; }
 .nidoo-home-etoiles { grid-area: etoiles; justify-self: end; max-width: 9.25rem; }
@@ -1613,11 +1643,14 @@ html.kb-visible .editeur-legende.au-clavier { padding-bottom: 10px !important; }
   html:not(.grand-texte) .nidoo-home-nom { font-size: var(--t-titre3); }
 }
 @media (max-width: 359px) {
-  .nidoo-home-titre { grid-template-areas: "humeur . etoiles" "salut salut salut"; }
+  .nidoo-home-nom { display: none; }
+  .nidoo-home-salut-bas { display: block; }
 }
-html.grand-texte .nidoo-home-titre { grid-template-areas: "humeur . etoiles" "salut salut salut"; }
+html.grand-texte .nidoo-home-nom { display: none; }
+html.grand-texte .nidoo-home-salut-bas { display: block; }
 @media (min-width: 960px) and (min-height: 570px) and (pointer: fine) {
-  .nidoo-home-titre { padding: calc(var(--sat) + 22px) 24px 6px; gap: 16px; }
+  .nidoo-home-titre { padding: calc(var(--sat) + 14px) 24px 10px; gap: 16px; }
+  .nidoo-home-ciel { padding-top: calc(var(--sat) + 74px); }
   .nidoo-home-nom { font-size: var(--t-titre1); }
   .nidoo-home-salut time { font-size: var(--t-note); }
   .nidoo-home-scroll { scroll-padding-bottom: 24px; }
@@ -1689,7 +1722,6 @@ html.grand-texte .nidoo-home-titre { grid-template-areas: "humeur . etoiles" "sa
   background: #fff;
   box-shadow: 0 3px 10px -8px #39265738;
 }
-.maison-scene { border-radius: 0 0 26px 26px; }
 .nidoo-home-scroll h2 {
   font-size: calc(var(--t-titre3) + 2px);
   font-weight: 800;
@@ -1703,14 +1735,61 @@ html.grand-texte .nidoo-home-titre { grid-template-areas: "humeur . etoiles" "sa
   box-shadow: var(--ombre-maison);
 }
 /* Le mode simple peut n’avoir aucune action sous la scène. */
-.maison-actions:has(> :not([aria-hidden="true"])) { margin-top: 12px; }
+.maison-actions:has(> :not([aria-hidden="true"])) { position: relative; z-index: 1; margin-top: -14px; margin-bottom: 12px; }
+.pile-place { position: relative; z-index: 1; }
+.maison-fondu + .maison-actions:not(:has(> :not([aria-hidden="true"]))) { margin-top: -14px; }
+/* la pile du moment */
+.pile-onglet { font-size: 13.5px; }
+.pile-vue { animation: pileVue 0.28s var(--ease-ressort) backwards; }
+@keyframes pileVue { from { opacity: 0; transform: translateY(6px); } }
+.pile-pied { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 6px; min-height: 54px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--color-trait); }
+.pile-pied-nu { min-height: 44px; margin: 4px 0 -8px; padding-top: 0; border: 0; }
+.pile-lien { display: flex; align-items: center; min-height: 44px; padding: 0 8px; border-radius: 12px; color: var(--color-teinte-fonce); font-size: var(--t-note); font-weight: 700; white-space: nowrap; }
+.pile-tache { display: grid; grid-template-rows: 1fr; transition: grid-template-rows 0.32s var(--ease-ressort), opacity 0.25s ease; }
+.pile-tache > div { min-height: 0; }
+.pile-tache + .pile-tache { border-top: 1px solid var(--color-trait); }
+.pile-tache-part { grid-template-rows: 0fr; opacity: 0; }
+.pile-tache-part > div { min-height: 0 !important; }
+@media (max-width: 374px) { .pile-onglet { font-size: 12.5px; } .pile-icone { display: none; } .pile-lien { padding: 0 6px; } }
+html.grand-texte .pile-icone { display: none; }
+html.grand-texte .pile-onglet { font-size: 14.5px; }
+@media (prefers-reduced-motion: reduce) { .pile-vue, .ciel-arrive { animation: none; } .pile-tache, .nidoo-home-salut > *, .ciel-fondu { transition: none; } }
+/* le rituel : trois cartes qui se retournent */
+.rituel { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.rituel-carte { min-width: 0; perspective: 900px; }
+.rituel-pivot { display: grid; height: 100%; min-height: 134px; transform-style: preserve-3d; transition: transform 0.62s cubic-bezier(0.34, 1.35, 0.64, 1); }
+.rituel-carte[data-dos] .rituel-pivot { transform: rotateY(180deg); }
+.rituel-face { position: relative; grid-area: 1 / 1; display: flex; min-width: 0; flex-direction: column; gap: 6px; padding: 10px; border: 1px solid var(--defi-trait); border-radius: 20px; color: var(--defi-encre); text-align: left; overflow-wrap: anywhere; -webkit-backface-visibility: hidden; backface-visibility: hidden; box-shadow: 0 4px 14px -8px rgba(60, 40, 110, 0.28); }
+.rituel-recto { background: linear-gradient(160deg, #ffffff7a, transparent 70%), var(--defi-fond); }
+.rituel-recto:active { filter: brightness(0.98); }
+.rituel-verso { height: 0; min-height: 100%; background: #fff; transform: rotateY(180deg); }
+.rituel-action { display: grid; place-items: center; flex: none; min-height: 32px; margin: 0 -3px -3px; border-radius: 13px; background: var(--defi-fond); color: var(--defi-encre); font-size: 12.5px; font-weight: 800; }
+.rituel-action::after { content: ''; position: absolute; inset: -6px -4px -8px; }
+html.grand-texte .rituel { grid-template-columns: 1fr; }
+html.grand-texte .rituel-pivot { min-height: 118px; }
+@media (max-width: 374px) { .rituel { gap: 6px; } .rituel-face { padding: 9px 8px; } html:not(.grand-texte) .rituel .maison-defi-titre { font-size: 13.5px; } }
+@media (prefers-reduced-motion: reduce) { .rituel-pivot { transition: none; } }
+/* les univers : quatre portes, deux par deux, avec où on en est */
+.univers { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.univers-carte { display: flex; min-width: 0; flex-direction: column; justify-content: space-between; gap: 10px; padding: 12px; border-radius: 24px; background: var(--color-carte); box-shadow: var(--ombre-maison); text-align: left; --u-fond: var(--color-teinte-doux); --u-encre: var(--color-teinte-fonce); }
+.univers-carte .maison-lieu-image { width: 54px; height: 54px; border-radius: 18px; background: var(--u-fond) !important; }
+.univers-etat { display: inline-block; max-width: 100%; margin-top: 6px; padding: 3px 9px; border-radius: 999px; background: var(--color-neutre); color: var(--color-brume); font-size: 12.5px; font-weight: 700; line-height: 1.3; }
+.maison-lieu-attend .univers-etat { background: var(--u-fond); color: var(--u-encre); }
+.univers-carte.maison-lieu-potager { --u-fond: #E3F1DF; --u-encre: var(--color-vert-fonce); }
+.univers-carte.maison-lieu-compagnon { --u-fond: #FFE9E1; --u-encre: #A8432A; }
+.univers-carte.maison-lieu-centre { --u-fond: #FFF3D6; --u-encre: #7A5200; }
+.compagnon-bulle { transform: translateX(-50%); animation: compagnonBulle 2.4s ease-in-out infinite; }
+@keyframes compagnonBulle { 0%, 100% { transform: translate(-50%, 0); } 50% { transform: translate(-50%, -4px); } }
+.univers-carte:active .maison-lieu-image { transform: scale(1.08); }
+@media (prefers-reduced-motion: reduce) { .compagnon-bulle, .maison-lieu-attend .maison-lieu-image > * { animation: none !important; } .univers-carte:active .maison-lieu-image { transform: none; } }
 .maison-actions .maison-icone { border-radius: 50%; }
 .maison-actions .maison-ligne { padding-block: 11px; }
 .maison-actions .maison-moment { border: 0; }
 .maison-actions .maison-moment-non-lu { background: linear-gradient(100deg, #f4edff, #fff 85%); }
-.maison-actions .maison-ligne-accueil .maison-ligne { min-width: 0; flex: 1; }
+.maison-ligne-accueil .maison-ligne { min-width: 0; flex: 1; }
 .maison-actions > :not([aria-hidden="true"]) + .maison-ligne-accueil,
-.maison-pour-toi > :not([aria-hidden="true"]) + .maison-ligne {
+.maison-pour-toi > :not([aria-hidden="true"]) + .maison-ligne,
+.maison-pour-toi > :not([aria-hidden="true"]) + .maison-ligne-accueil {
   background-image: linear-gradient(#ece6f3, #ece6f3);
   background-position: center top;
   background-size: calc(100% - 28px) 1px;
@@ -1743,141 +1822,24 @@ html.grand-texte .nidoo-home-titre { grid-template-areas: "humeur . etoiles" "sa
 .maison-icone-peche { background: var(--color-peche-doux); color: var(--color-peche-fonce); }
 .maison-icone-menthe { background: var(--color-vert-doux); color: var(--color-vert-fonce); }
 .maison-icone-creme { background: var(--color-creme); }
-.maison-jeu {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-height: 100px;
-  padding: 10px 13px;
-  border: 1px solid #cedfd1;
-  border-radius: 20px;
-  background: linear-gradient(105deg, #e2efe3, #f2f7ec);
-  color: #253e32;
-  text-align: left;
-}
-.maison-jeu-fleche {
-  display: grid;
-  place-items: center;
-  width: 38px;
-  height: 38px;
-  flex-shrink: 0;
-  border-radius: 50%;
-  background: #fff;
-}
-.maison-defis, .maison-lieux {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
-}
-.maison-defis:has(> .maison-defi-avent) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-@media (min-width: 960px) and (min-height: 570px) and (pointer: fine) {
-  .maison-defis:has(> .maison-defi-avent) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-}
-.maison-defi {
-  display: flex;
-  position: relative;
-  min-width: 0;
-  min-height: 88px; /* moins hautes (Elisa, 1er puis 3 déc.) : petite image, deux lignes au plus */
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 4px;
-  padding: 10px;
-  border: 1px solid var(--defi-trait);
-  border-radius: 16px;
-  background: linear-gradient(120deg, #ffffff52, transparent 80%), var(--defi-fond);
-  color: var(--defi-encre);
-  text-align: left;
-  overflow-wrap: anywhere;
-}
+
 .maison-defi-question { --defi-trait: #e0d6ec; --defi-fond: var(--color-teinte-doux); --defi-encre: #412d60; }
 .maison-defi-photo { --defi-trait: #eadbbc; --defi-fond: var(--color-creme); --defi-encre: #644820; }
 .maison-defi-mot { --defi-trait: #ead7cd; --defi-fond: var(--color-peche-doux); --defi-encre: #653c32; }
-.maison-defi-avent { --defi-trait: #cedfd1; --defi-fond: var(--color-vert-doux); --defi-encre: #2d503c; }
 .maison-defi-visuel { display: flex; flex: none; align-items: center; justify-content: center; height: 34px; }
 .maison-defi-titre { display: block; font-size: var(--t-sous); font-weight: 800; line-height: 1.2; }
-.maison-defi-etat {
-  position: absolute;
-  top: 8px;
-  right: 7px;
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  min-height: 22px;
-  /* « +2 ⭐ » posé sur la carte, sans pastille blanche (Elisa, 11 déc. : « ça fait trop ») */
-  padding-inline: 2px;
-  font-size: var(--t-legende);
-  font-weight: 800;
-}
-.maison-en-bref { display: grid; gap: 19px; }
 /* un défi fait : il s'efface un peu, la coche verte dit « c'est fait » */
-.maison-defi-fait .maison-defi-visuel { opacity: .72; }
-.maison-defi-fait .maison-defi-etat { color: var(--color-vert-fonce); }
+
 /* les défis tous faits : une ligne, et les trois en petit */
-.maison-defis-faits {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px;
-  min-height: 64px;
-  padding: 10px 12px;
-  border: 1px solid #e7e1ee;
-  border-radius: 18px;
-  background: #fff;
-}
-.maison-defi-mini {
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  border: 1px solid var(--defi-trait);
-  border-radius: 12px;
-  background: var(--defi-fond);
-}
+
 .maison-pour-toi .maison-moment { border-bottom: 0; }
 .maison-pour-toi .maison-moment-non-lu { background: var(--color-teinte-doux); }
-.maison-lieux-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
-.maison-lieux-4 .maison-lieu-image { width: 60px; height: 60px; }
-.maison-lieux-4 .maison-lieu:nth-child(1) .maison-lieu-image { background: var(--color-vert-doux); }
-.maison-lieux-4 .maison-lieu:nth-child(2) .maison-lieu-image { background: var(--color-teinte-doux); }
-.maison-lieux-4 .maison-lieu:nth-child(3) .maison-lieu-image { background: #e8f1dc; }
-.maison-lieux-4 .maison-lieu:nth-child(4) .maison-lieu-image { background: var(--color-peche-doux); }
-html.grand-texte .maison-lieux-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-@media (max-width: 374px) {
-  .maison-lieux-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
+
 /* Garder le nom du lieu entier, même sur un petit écran. */
-.maison-lieux-4 .maison-lieu { overflow-wrap: normal; text-align: center; }
-.maison-lieu-nom { max-width: 100%; line-height: 1.2; letter-spacing: -.025em; }
-.maison-lieu-etat {
-  max-width: 100%;
-  padding: 1px 2px;
-  font-size: var(--t-legende);
-  font-weight: 750;
-  line-height: 1.2;
-  overflow-wrap: anywhere;
-  text-wrap: balance;
-}
+
 /* ce qui est seulement possible reste neutre ; le violet est pour ce qui t'attend (2 déc. : moins de violet) ; des mots
    de couleur sous l'image, plus des pastilles (Elisa, 11 déc. : « ça fait trop ») */
-.maison-lieu-disponible { color: var(--color-brume); }
-.maison-lieu-a-toi { color: var(--color-teinte-fonce); }
-.maison-lieu-a-faire { color: var(--color-peche-fonce); }
-.maison-lieu-termine { color: var(--color-vert-fonce); }
-.maison-rappels { border-top: 1px solid #e1dae8; border-bottom: 1px solid #e1dae8; }
-.maison-rappels .maison-icone { background: #e9e5ef; color: #514763; }
-.maison-rappels .maison-ligne { min-height: 57px; padding: 8px 4px; }
-.maison-rappels .maison-moment { border-color: #e1dae8; }
-.maison-rappels .maison-ligne + .maison-ligne { border-color: #e1dae8; }
-.maison-lieu {
-  display: flex;
-  min-width: 0;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
-  padding: 8px 3px;
-  border-radius: 17px;
-  overflow-wrap: anywhere;
-}
+
 .maison-lieu-image {
   display: grid;
   place-items: center;
@@ -1886,24 +1848,15 @@ html.grand-texte .maison-lieux-4 { grid-template-columns: repeat(2, minmax(0, 1f
   border-radius: 50%;
   background: #eae6f3;
 }
-.maison-lieu:nth-child(2) .maison-lieu-image { background: #e3efe7; }
-.maison-lieu:nth-child(3) .maison-lieu-image { background: #f7e8dc; }
 @media (max-width: 360px) {
-  .maison-jeu-image { width: 57px; height: 57px; }
   .maison-defi-visuel { max-width: 46%; }
-  .maison-defis { gap: 5px; }
-  .maison-defi { padding-inline: 6px; }
+
   html:not(.grand-texte) .maison-defi-titre { font-size: 13.5px; }
 }
-html.grand-texte .maison-defis { grid-template-columns: 1fr; }
-html.grand-texte .maison-defi { min-height: 68px; flex-direction: row; align-items: center; gap: 9px; }
-html.grand-texte .maison-defi-detail { display: block; }
-html.grand-texte .maison-defi-etat { position: static; flex: none; margin-left: auto; }
 @media (hover: hover) {
-  .maison-ligne:hover, .maison-lieu:hover { background-color: #f8f4fc; }
+  .maison-ligne:hover { background-color: #f8f4fc; }
   .maison-pour-toi .maison-ligne:hover, .maison-ligne-accueil:hover { background-color: #faf9fc; }
   .maison-pour-toi .maison-moment-non-lu .maison-ligne:hover, .maison-actions .maison-moment-non-lu .maison-ligne:hover { background: #e6dcf3; }
-  .maison-jeu:hover, .maison-defi:hover { filter: brightness(0.98); }
 }
 
 .nidoo-details summary { list-style: none; }
@@ -2462,8 +2415,7 @@ html.grand-texte .jeux-grille { grid-template-columns: repeat(2, minmax(0, 1fr))
 }
 
 /* Défis : la hauteur de ce cadre est animée par DefisDuJour, sans remonter le DOM. */
-.defis-stage { min-width: 0; }
-.defis-enter { animation: defiStageIn .32s var(--ressort) both; }
+
 @keyframes defiStageIn {
   from { opacity: 0; transform: translateY(5px) scale(.985); }
   to { opacity: 1; transform: none; }
@@ -2485,26 +2437,21 @@ html.grand-texte .jeux-grille { grid-template-columns: repeat(2, minmax(0, 1fr))
 }
 /* Une personnalité différente pour chaque illustration, même dans les petites cartes terminées.
    Les illustrations Art sont des WebP : on anime l'image entière, pas des lettres ou feuilles inexistantes. */
-.maison-defi-visuel, .maison-defi-mini > :first-child, .maison-lieu-image, .geste-touche > :first-child {
+.maison-defi-visuel, .maison-lieu-image, .geste-touche > :first-child {
   transition: transform .28s var(--ressort), filter .2s ease;
 }
-.maison-defi:active .maison-defi-visuel, .maison-defi-mini:active > :first-child,
-.maison-lieu:active .maison-lieu-image, .geste-touche:active > :first-child {
+.geste-touche:active > :first-child {
   transform: scale(1.12) rotate(-5deg);
   transition-duration: .1s;
 }
-.maison-defi-question:active .maison-defi-visuel, .maison-defi-mini.maison-defi-question:active > :first-child {
+.maison-defi-question:active .maison-defi-visuel {
   transform: translateY(-4px) scale(1.1);
 }
-.maison-defi-photo:active .maison-defi-visuel, .maison-defi-mini.maison-defi-photo:active > :first-child {
+.maison-defi-photo:active .maison-defi-visuel {
   transform: scale(1.14); filter: brightness(1.23);
 }
-.maison-defi-mot:active .maison-defi-visuel, .maison-defi-mini.maison-defi-mot:active > :first-child {
+.maison-defi-mot:active .maison-defi-visuel {
   transform: translateY(-2px) rotate(-9deg) scale(1.1);
-}
-.maison-defi-avent:active .maison-defi-visuel, .maison-defi-mini.maison-defi-avent:active > :first-child {
-  transform: scale(1.13) rotate(4deg);
-  filter: brightness(1.15) drop-shadow(0 0 5px #edc35b99);
 }
 .maison-lieu-jeux:active .maison-lieu-image { transform: translateY(-4px) scale(1.12); }
 .maison-lieu-compagnon:active .maison-lieu-image { transform: rotate(8deg) scale(1.1); }
@@ -2536,12 +2483,9 @@ html.grand-texte .jeux-grille { grid-template-columns: repeat(2, minmax(0, 1fr))
 @keyframes flammeVive { 0%, 100% { transform: scale(1) rotate(0); } 50% { transform: scale(1.1) rotate(-3deg); } }
 .serie-semaine .ajd.fait svg { transform-origin: 50% 85%; animation: flammeVive 2.4s ease-in-out 1.4s infinite; }
 @media (prefers-reduced-motion: reduce) {
-  .defis-enter, .etoile-gagnee, .defi-vient-fait,
-  .maison-lieu.maison-lieu-attend .maison-lieu-image > *, .serie-semaine .ajd.fait svg { animation: none; }
+  .etoile-gagnee, .defi-vient-fait, .serie-semaine .ajd.fait svg { animation: none; }
   .etoile-gagnee { display: none; }
-  .maison-defi:active, .maison-defi-mini:active, .maison-lieu:active,
-  .maison-defi:active .maison-defi-visuel, .maison-defi-mini:active > :first-child,
-  .maison-lieu:active .maison-lieu-image, .geste-touche:active > :first-child {
+  .geste-touche:active > :first-child {
     transform: none !important; filter: none !important; transition: none;
   }
 }
@@ -2600,7 +2544,6 @@ html.grand-texte .jeux-grille { grid-template-columns: repeat(2, minmax(0, 1fr))
 /* sous le doigt : la sirène d'« Urgences » s'agite, le combiné d'un numéro aussi */
 .urgences-bouton:active svg { transform: rotate(-14deg) scale(1.12); transition-duration: 0.1s; }
 .ligne-glisse:active .appel-icone { transform: rotate(-14deg) scale(1.12); transition-duration: 0.1s; }
-
 
 /* « Créer une attention », les cartes et coloriages, les défis du jour, sans bannière (la relecture du 6 déc.) */
 /* une pastille d'outil, d'épaisseur, de couleur ou de fond : sous le doigt, elle grossit un peu */
@@ -2692,7 +2635,6 @@ html.grand-texte .jeux-grille { grid-template-columns: repeat(2, minmax(0, 1fr))
   .fil-geste:active > :first-child, .fil-micro:active svg, .fil-outil:active svg, .ajout-plus:active svg, .ligne-glisse:active .fleche, .ligne-glisse:active .vignette, .ligne-glisse:active .appel-icone, .urgences-bouton:active svg { transform: none; }
 }
 
-
 /* La cible reste à sa place, seul le rond répond au doigt. */
 .coche-tactile > :first-child { transition: transform 200ms var(--ressort, ease), background-color 200ms ease, border-color 200ms ease; }
 .coche-tactile:active:not(:disabled) > :first-child { transform: scale(.90); }
@@ -2758,7 +2700,6 @@ html.grand-texte .jeux-grille { grid-template-columns: repeat(2, minmax(0, 1fr))
 @media (prefers-reduced-motion: reduce) {
   .ob-stage-suite, .ob-stage-retour, .ob-panda-respire, .ob-selection-coche { animation: none; }
 }
-
 
 /* Le souvenir se pose sous la pince, puis retrouve le balancement naturel de la corde. */
 .photo-accrochee { animation: souvenir-accroche 650ms cubic-bezier(.22,1,.36,1) both; }

@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import { strict as assert } from 'node:assert'
 import { loadTs } from './loadTs.mjs'
-const { suivreDefisAccueil, activiteAttend } = await loadTs('src/lib/defisAccueil.ts')
+const { suivreDefisAccueil } = await loadTs('src/lib/defisAccueil.ts')
 const lignes = (q, p, m = false) => [{ k: 'question', fait: q }, { k: 'photo', fait: p }, { k: 'mot', fait: m }]
 
 test('pas de fête au premier affichage ou au changement de jour, famille ou membre', () => {
@@ -39,13 +39,4 @@ test('un nouveau défi saisonnier déjà terminé ne déclenche pas une fausse f
   const initial = suivreDefisAccueil(null, 'a', lignes(false, false))
   const avent = suivreDefisAccueil(initial, 'a', [...lignes(false, false), { k: 'avent', fait: true }])
   assert.deepEqual(avent.nouveaux, [])
-})
-
-test('une activité ne bouge que si son badge indique une action', () => {
-  assert.equal(activiteAttend(undefined, 'a-faire'), false)
-  assert.equal(activiteAttend('', 'a-toi'), false)
-  assert.equal(activiteAttend('À nourrir', 'a-faire'), true)
-  assert.equal(activiteAttend('5 parties', 'a-toi'), true)
-  assert.equal(activiteAttend('Disponible', 'disponible'), false)
-  assert.equal(activiteAttend('Fait', 'termine'), false)
 })

@@ -19,7 +19,3 @@ export function suivreDefisAccueil(avant: Suivi | null, session: string, lignes:
     nouveaux: lignes.filter(l => l.fait && avant.etats.get(l.k) === false).map(l => l.k),
   }
 }
-
-export function activiteAttend(etat: string | undefined, statut: string): boolean {
-  return Boolean(etat) && (statut === 'a-faire' || statut === 'a-toi')
-}

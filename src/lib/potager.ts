@@ -42,3 +42,14 @@ export const CARRES = [
 /** Les légumes du panier (« panier:carotte » dans le placard de la maison), dans l'ordre du catalogue. */
 export const lePanier = (stock: Record<string, number>) =>
   PLANTS.map((plante) => ({ plante, n: stock[`panier:${plante.key}`] ?? 0 })).filter((x) => x.n > 0)
+
+const MOTS: Record<string, RegExp> = { carotte: /\bcarottes?\b/i, salade: /\b(salade|laitue|batavia|sucrine)s?\b/i, tomate: /\btomates?\b/i, fraise: /\bfraises?\b/i, citrouille: /\b(citrouille|potiron)s?\b/i }
+/** Un légume déjà récolté au potager qui sert dans cette recette : son nom (« Carottes »), sinon null. Pas les conserves
+ *  ni les sauces : « coulis de tomate » ne vient pas du jardin. */
+export function recolteDans(ingredients: string[], recoltes: Record<string, number>): string | null {
+  for (const p of PLANTS) {
+    if (!recoltes[p.key] || !MOTS[p.key]) continue
+    if (ingredients.some((i) => MOTS[p.key].test(i) && !/coulis|concentr|sauce|pur[ée]e|confiture|s[ée]ch[ée]|jus|sirop|pel[ée]e/i.test(i))) return p.name
+  }
+  return null
+}

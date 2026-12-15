@@ -1,3 +1,4 @@
+import { UserRoundPlus } from 'lucide-react'
 import { useEffect, useId, useRef, useState, type CSSProperties } from 'react'
 import { confettis } from '../lib/fete'
 import { fanions } from '../lib/feteMaison'
@@ -109,7 +110,7 @@ const LEAVES = ['#E8833A', '#D9572B', '#F2B33D', '#B5532A', '#E9A23B']
 const PETALS = ['#F9C4D5', '#FDE6EE', '#F4A9C2', '#FFFFFF']
 
 export default function House({
-  type, items, className = '', phase = dayPhase(), bare = false, season = seasonOf(), photos = [], photoAccrochee, onPhoto, onAddPhoto, tombe = null, appel = false, people = [], onPerson, scene = null, onSceneEnd, ratio, cares, onCare, since, petted = true, onPet, pet = null, plots = [], gold = false, fete = false,
+  type, items, className = '', phase = dayPhase(), bare = false, season = seasonOf(), photos = [], photoAccrochee, onPhoto, onAddPhoto, tombe = null, appel = false, people = [], onPerson, scene = null, onSceneEnd, ratio, cares, onCare, since, petted = true, onPet, pet = null, plots = [], gold = false, fete = false, onInviter, ciels = false,
 }: {
   type: HouseType
   items: string[]
@@ -155,6 +156,10 @@ export default function House({
   gold?: boolean
   /** Un anniversaire aujourd'hui : des fanions sur le fil, des ballons de chaque côté, des confettis (Elisa, 4 déc.). */
   fete?: boolean
+  /** Seul dans la maison : une place en pointillés au jardin, « Inviter » (maquette d'Elisa, 15 déc.). */
+  onInviter?: () => void
+  /** Le ciel passe du jour au crépuscule et à la nuit en fondu (le choix de l'ambiance, en haut de la Maison). */
+  ciels?: boolean
 }) {
   const night = phase === 'nuit'
   // un identifiant par maison : plusieurs maisons sur la page (vignettes, choix du type), et une cachée prenait les
@@ -357,7 +362,13 @@ export default function House({
           </span>
         )}
         {need &&
-          (onCare ? (
+          (onCare && key === 'compagnon' ? (
+            // il le dit lui-même (maquette d'Elisa, 15 déc.)
+            <button type="button" onClick={() => (touch(key), onCare(key))} aria-label={`${c.need}. ${c.verb} : +${c.stars} étoile${c.stars > 1 ? 's' : ''}`}
+              className="cible compagnon-bulle pointer-events-auto absolute bottom-[96%] left-1/2 flex w-max items-center gap-1 whitespace-nowrap rounded-full bg-white py-[3px] pl-[5px] pr-[9px] text-[11.5px] font-extrabold text-[#B4472A] shadow-[0_3px_10px_rgba(29,26,43,0.22)]">
+              <CareIcon k={key} size={18} /> J’ai faim{'\u202F'}!
+            </button>
+          ) : onCare ? (
             <button
               onClick={() => {
                 touch(key)
@@ -375,7 +386,12 @@ export default function House({
             </span>
           ))}
         {/* nourri, pas encore caressé aujourd'hui : une petite main invite à le faire */}
-        {invite && !petting.length && !mine.length && (
+        {invite && !petting.length && !mine.length && (key === 'compagnon' ? (
+          <button type="button" onClick={() => (touch(key), stroke(key))} aria-label={`Caresser ${c.who} : +1 étoile`}
+            className="cible compagnon-bulle pointer-events-auto absolute bottom-[96%] left-1/2 flex w-max items-center gap-1 whitespace-nowrap rounded-full bg-white py-[3px] pl-[5px] pr-[9px] text-[11.5px] font-extrabold text-[#A93764] shadow-[0_3px_10px_rgba(29,26,43,0.22)]">
+            <HandIcon size={18} /> Un câlin{'\u202F'}?
+          </button>
+        ) : (
           <button
             onClick={() => {
               touch(key)
@@ -387,7 +403,7 @@ export default function House({
           >
             <HandIcon size={icon + 2} />
           </button>
-        )}
+        ))}
         {/* la caresse : la main passe et repasse, le chat ronronne, les oiseaux chantent */}
         {petting.map((p) => (
           <span key={p.id} className="absolute inset-0" style={{ animation: 'apparait 3s ease both' }} onAnimationEnd={(e) => e.target === e.currentTarget && setPets((all) => all.filter((x) => x.id !== p.id))}>
@@ -470,8 +486,9 @@ export default function House({
       role={people.length ? 'group' : 'img'}
       aria-label={people.length ? 'La maison de la famille et l’humeur de chacun' : 'La maison de la famille'}
     >
+      {ciels && (Object.keys(SKY) as Phase[]).map((k) => <span key={k} className="ciel-fondu" style={{ background: SKY[k], opacity: k === phase ? 1 : 0 }} />)}
       {/* ciel : se décale moins vite que le reste au défilement */}
-      <div style={{ ...cover, transform: 'translateY(calc(var(--par, 0) * 0.14px))' }}>
+      <div key={ciels ? phase : undefined} className={ciels ? 'ciel-arrive' : undefined} style={{ ...cover, transform: 'translateY(calc(var(--par, 0) * 0.14px))' }}>
         {night ? (
           <>
             {[[10, 14], [24, 30], [41, 9], [68, 16], [86, 34], [92, 10], [55, 24], [16, 44], [33, 20], [77, 6], [48, 38], [62, 4], [5, 28]].map(([x, y], i) => (
@@ -500,12 +517,12 @@ export default function House({
       <svg viewBox="0 0 320 220" preserveAspectRatio="none" className="absolute inset-0 h-full w-full" style={{ transform: 'translateY(calc(var(--par, 0) * 0.05px))' }} aria-hidden>
         <defs>
           <linearGradient id={`c1-${phase}-${uid}`} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor={night ? '#6E9487' : '#CDE9CC'} />
-            <stop offset="1" stopColor={night ? '#648B80' : '#B5DCB9'} />
+            <stop offset="0" style={{ stopColor: night ? '#6E9487' : '#CDE9CC', transition: 'stop-color 0.85s ease' }} />
+            <stop offset="1" style={{ stopColor: night ? '#648B80' : '#B5DCB9', transition: 'stop-color 0.85s ease' }} />
           </linearGradient>
           <linearGradient id={`c2-${phase}-${uid}`} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor={night ? '#4E786D' : '#BFE3C0'} />
-            <stop offset="1" stopColor={night ? '#456E65' : '#A3D2AB'} />
+            <stop offset="0" style={{ stopColor: night ? '#4E786D' : '#BFE3C0', transition: 'stop-color 0.85s ease' }} />
+            <stop offset="1" style={{ stopColor: night ? '#456E65' : '#A3D2AB', transition: 'stop-color 0.85s ease' }} />
           </linearGradient>
         </defs>
         <ellipse cx="60" cy="190" rx="170" ry="52" fill={`url(#c1-${phase}-${uid})`} />
@@ -564,7 +581,7 @@ export default function House({
         style={{ width: `${h.w}%`, bottom: `${h.bottom}%`, zIndex: 4 }}
       >
         <span key={bounce} className="block" style={{ animation: bounce ? 'rebond 0.7s var(--ressort)' : 'pousse 0.7s var(--ressort) both', transformOrigin: '50% 100%' }}>
-          <img src={`./art/maison-${type}.webp`} alt="" className="block w-full" style={{ animation: bare ? undefined : 'respire 5.5s ease-in-out infinite', transformOrigin: '50% 100%', filter: night ? 'brightness(0.86)' : undefined }} />
+          <img src={`./art/maison-${type}.webp`} alt="" className="block w-full" style={{ animation: bare ? undefined : 'respire 5.5s ease-in-out infinite', transformOrigin: '50% 100%', filter: night ? 'brightness(0.86)' : 'brightness(1)', transition: 'filter 0.85s ease' }} />
         </span>
         {bounce > 0 && !bare && (
           <span key={`c${bounce}`} className="pointer-events-none absolute inset-x-0 top-0 flex justify-center">
@@ -749,6 +766,14 @@ export default function House({
 
       {/* la famille dans le jardin : chacun son personnage, sa taille, son humeur sur le visage et dans une bulle */}
       {!bare && people.length > 0 && <Jardin people={people} onTouch={touch} onPerson={onPerson} poke={poke} scene={act ? scene : null} act={act} s={s} op={openings} />}
+      {!bare && onInviter && people.length === 1 && (
+        <button type="button" onClick={() => (tap(), onInviter())} aria-label="Inviter un proche" className="presse cible absolute flex -translate-x-1/2 flex-col items-center" style={{ left: '87%', bottom: '3%', zIndex: 8 }}>
+          <span className="mb-1 whitespace-nowrap rounded-full bg-white px-[9px] py-[2px] text-[11px] font-bold leading-[15px] text-teinte-fonce shadow-[0_3px_8px_rgba(29,26,43,0.18)]">+ Inviter</span>
+          <span className="grid h-[64px] w-[42px] place-items-center rounded-[16px] border-2 border-dashed border-teinte/55 bg-white/60 text-teinte-fonce">
+            <UserRoundPlus size={18} strokeWidth={2.4} aria-hidden="true" />
+          </span>
+        </button>
+      )}
 
       {/* les soins du jour, par-dessus tout le monde */}
       {!bare && cares && Object.keys(CARE).filter(has).map(careLayer)}
@@ -922,6 +947,11 @@ function Jardin({
           <span className="coeur-bat relative mb-[3px] flex rounded-full bg-white p-[3px] shadow-[0_0_0_2px_#6840CC,0_3px_8px_rgba(102,70,204,0.4)]">
             <img src="./art/geste-coeur.webp" alt="" className="block object-contain" style={{ width: Math.round(19 * Math.max(0.8, s)), height: Math.round(19 * Math.max(0.8, s)) }} />
             <span className="absolute bottom-[-4px] left-1/2 -z-10 h-[8px] w-[8px] -translate-x-1/2 rotate-45 bg-white shadow-[2px_2px_0_0_#6840CC]" />
+          </span>
+        ) : md && p.me && at.where === 'jardin' && s > 0.8 ? (
+          // la mienne se lit en un mot (maquette d'Elisa, 15 déc.) ; celle des autres reste un visage, pour la place
+          <span className={`relative mb-[3px] flex items-center gap-[3px] whitespace-nowrap rounded-full bg-white py-[2px] pl-[2px] pr-[8px] text-[11px] font-bold text-encre shadow-[0_3px_8px_rgba(29,26,43,0.2)] ${at.x < 24 ? 'self-start' : at.x > 76 ? 'self-end' : ''}`} style={{ animation: 'flotte 3.6s ease-in-out infinite' }}>
+            <Smiley mood={md.key} size={19} /> {md.label}
           </span>
         ) : md ? (
           <span className="relative mb-[3px] flex rounded-full bg-white p-[2px] shadow-[0_3px_8px_rgba(29,26,43,0.2)]" style={{ animation: `flotte ${3.6 + i * 0.5}s ease-in-out infinite` }}>

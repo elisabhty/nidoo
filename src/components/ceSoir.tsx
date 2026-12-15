@@ -4,10 +4,12 @@
 // demain). Le repas est prévu : la carte le dit (« Au menu ce soir »). Sinon, l'idée du jour, la même pour toute la
 // famille et qui va avec les préférences de la maison ; « une autre idée » fait défiler les suivantes. Sa maquette du
 // 15 déc. : « Mettre au menu » demande quand et pour combien, « ⋮ » modifie ou retire le plat prévu, « Mes repas »
-// montre ceux à venir et mène à l'onglet (repasMaison.tsx) ; chaque changement peut s'annuler.
+// montre ceux à venir et mène à l'onglet (repasMaison.tsx) ; chaque changement peut s'annuler. Depuis sa maquette de la
+// Maison (15 déc., le soir), c'est le premier onglet de la pile du moment (pileMaison.tsx) : les idées défilent avec ‹ et
+// ›, et quand le repas est prévu, les convives se règlent là, d'un toucher.
 // La recette et la liste des recettes s'ouvrent ici, sur la Maison ; « Ajouter à mes courses » confie les ingrédients à
 // la liste de courses et y emmène, pour les voir arriver.
-import { CalendarPlus, Check, ChevronRight, EllipsisVertical, Leaf, Pencil, Shuffle, Trash2, TriangleAlert } from 'lucide-react'
+import { CalendarPlus, Check, ChevronLeft, ChevronRight, EllipsisVertical, Leaf, Minus, Pencil, Plus, Sprout, Trash2, TriangleAlert } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { Go } from '../App'
 import { ecrireArticle, lireArticle, memeArticle } from '../lib/courses'
@@ -15,19 +17,20 @@ import { plusJours } from '../lib/cours'
 import { avertissement, conflitsDe, personnesDe, useCuisine } from '../lib/cuisine'
 import { demanderOrganiser } from '../lib/demandes'
 import { petille } from '../lib/fete'
-import { choc, success, tap } from '../lib/haptic'
+import { choc, select, success, tap } from '../lib/haptic'
 import { creneauEnClair, dateDe, ideesPourLaMaison, jourDuProchainRepas, lireCreneaux, lundiDe, nombreDeRepas, platsDu, prochainRepas, recetteDe, repasAVenir, useMenus, type Creneau, type Menu } from '../lib/menus'
+import { recolteDans } from '../lib/potager'
 import { estDeSaison, type Recette } from '../lib/recettes'
 import { useHome } from '../lib/store'
 import { Vignette } from './menus'
 import { useMaintenant } from './nuits'
 import { RecetteSheet, RecettesPage } from './recettes'
 import { detailsDe, MenuBulle, MettreAuMenuSheet, RepasAVenirSheet } from './repasMaison'
-import { AuDessus } from './ui'
+import { AuDessus, Nombre } from './ui'
 
 const majuscule = (t: string) => t.charAt(0).toUpperCase() + t.slice(1)
 
-export function CeSoir({ go }: { go: (t: Go) => void }) {
+export function CeSoir({ go, onQuand }: { go: (t: Go) => void; /** de quel repas on parle (« ce soir ») : le nom de l'onglet */ onQuand?: (quand: string) => void }) {
   const { state, api, run, toast } = useHome()
   const fid = state.family.id
   const maintenant = useMaintenant()
@@ -50,6 +53,7 @@ export function CeSoir({ go }: { go: (t: Go) => void }) {
 
   const { jour, repas, quand } = prochainRepas(maintenant, menus, lireCreneaux(fid))
   const cleRepas = `${jour}|${repas}`
+  useEffect(() => onQuand?.(quand), [quand]) // eslint-disable-line react-hooks/exhaustive-deps
   const plats = platsDu(menus, jour, repas)
   const plat = plats[0] ?? null
   const auMenu = menus.map((m) => m.recette).join()
@@ -66,7 +70,9 @@ export function CeSoir({ go }: { go: (t: Go) => void }) {
   /** le dernier plat ajouté : repéré dans « Mes repas », jusqu'à ce qu'on l'ait vu */
   const [ajoute, setAjoute] = useState<string | null>(null)
 
-  const r = plat ? recetteDe(plat) : idees.length ? idees[n % idees.length] : null
+  const r = plat ? recetteDe(plat) : idees.length ? idees[((n % idees.length) + idees.length) % idees.length] : null
+  const [sens, setSens] = useState<1 | -1>(1)
+  const idee = (pas: 1 | -1) => (setSens(pas), setChoix({ repas: cleRepas, n: n + pas }))
   const alerte = plat && r ? avertissement(conflitsDe(r, prefs)) : null
   const courses = state.items.filter((i) => i.kind === 'course' && !i.done)
   const personnes = prefs.fait ? personnesDe(prefs) : Math.max(1, state.members.length)
@@ -129,21 +135,43 @@ export function CeSoir({ go }: { go: (t: Go) => void }) {
     go('organiser')
   }
   const voirLesRepas = () => setFeuille({ k: 'repas' })
+  // les convives du plat prévu : le chiffre suit le doigt, l'enregistrement part quand on a fini de toucher
+  const [convives, setConvives] = useState<{ id: string; n: number } | null>(null)
+  const combien = plat ? (convives?.id === plat.id ? convives.n : plat.portions ?? personnes) : personnes
+  const aGarder = useRef<(() => void) | null>(null)
+  useEffect(() => {
+    if (!convives || !plat || convives.id !== plat.id) return
+    const ecrire = () => {
+      aGarder.current = null
+      window.clearTimeout(t)
+      setConvives(null)
+      if (convives.n === (plat.portions ?? personnes)) return
+      agi.current = Date.now()
+      cote(plat.jour).changer(plat.id, { portions: convives.n })
+    }
+    aGarder.current = ecrire
+    const t = window.setTimeout(ecrire, 700)
+    return () => window.clearTimeout(t)
+  }, [convives]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => () => aGarder.current?.(), [])
+  const regler = (pas: 1 | -1) => {
+    if (!plat) return
+    const k = combien + pas
+    if (k < 1 || k > 30) return choc()
+    select()
+    setConvives({ id: plat.id, n: k })
+  }
+  const duPotager = r ? recolteDans(r.ingredients.map((i) => i.nom), state.recoltes ?? {}) : null
   const nom = r?.nom ?? plat?.titre ?? ''
   const details = [detailsDe(r), plats.length > 1 && `+ ${plats.length - 1} plat${plats.length > 2 ? 's' : ''}`].filter(Boolean).join(' · ')
+  const FLECHE = 'presse cible grid h-9 w-9 shrink-0 place-items-center rounded-full bg-neutre text-encre/75'
   return (
-    <section className="mx-4 mt-[13px]" aria-labelledby="home-ce-soir">
-      <div className="mb-2 flex flex-wrap items-center justify-between gap-x-2 px-1">
-        <h2 id="home-ce-soir" className="font-rond text-titre3">{plat ? `Au menu ${quand}` : <>{majuscule(quand)}, on mange quoi{'\u202F'}?</>}</h2>
-        {/* la zone à toucher garde ses 44 px sans écarter le titre de ce qui l'entoure */}
-        <button type="button" onClick={() => setToutes(true)} className="presse -my-2.5 min-h-11 rounded-lg px-1 text-note font-bold text-teinte-fonce" aria-label="Toutes les recettes">
-          Recettes
-        </button>
-      </div>
-      <div className="rounded-[24px] bg-carte p-3.5 shadow-carte" aria-busy={!pret}>
+    <>
+      <h3 className="sr-only">{plat ? `Au menu ${quand}` : `${majuscule(quand)}, on mange quoi\u202F?`}</h3>
+      <div aria-busy={!pret}>
         {!pret ? (
-          <div role="status" aria-label="Je regarde tes repas…" className="flex min-h-[152px] items-start gap-3.5">
-            <span className="h-[78px] w-[78px] shrink-0 animate-pulse rounded-[20px] bg-doux motion-reduce:animate-none" aria-hidden="true" />
+          <div role="status" aria-label="Je regarde tes repas…" className="flex min-h-[145px] items-start gap-3.5">
+            <span className="h-[72px] w-[72px] shrink-0 animate-pulse rounded-[20px] bg-doux motion-reduce:animate-none" aria-hidden="true" />
             <span className="flex-1 space-y-2.5 pt-4" aria-hidden="true">
               <span className="block h-4 w-2/3 animate-pulse rounded-full bg-doux motion-reduce:animate-none" />
               <span className="block h-3 w-1/3 animate-pulse rounded-full bg-doux motion-reduce:animate-none" />
@@ -152,26 +180,28 @@ export function CeSoir({ go }: { go: (t: Go) => void }) {
         ) : (
           <>
             {(r || plat) ? (
-              <div className="flex items-center gap-1.5">
-                <button type="button" onClick={() => (r ? setOuverte({ r, pour: plat ? plat.portions ?? personnes : undefined }) : voirLesRepas())} className="presse flex min-w-0 flex-1 items-center gap-3.5 rounded-[20px] text-left"
-                  aria-label={plat ? `${majuscule(quand)}, pour ${plat.portions ?? personnes} : ${nom}. ${r ? 'Voir la recette' : 'Voir mes repas'}` : `${n ? 'Une idée' : 'L’idée du jour'} : ${nom}. Voir la recette`}>
+              <div className="flex items-center gap-2">
+                {!plat && idees.length > 1 && (
+                  <button type="button" data-haptique="choix" onClick={() => idee(-1)} aria-label="L’idée d’avant" className={`${FLECHE} -ml-1`}><ChevronLeft size={18} strokeWidth={2.6} aria-hidden="true" /></button>
+                )}
+                <button type="button" onClick={() => (r ? setOuverte({ r, pour: plat ? combien : undefined }) : voirLesRepas())} className="presse flex min-w-0 flex-1 items-center gap-3 rounded-[20px] text-left"
+                  aria-label={plat ? `${majuscule(quand)}, pour ${combien} : ${nom}. ${r ? 'Voir la recette' : 'Voir mes repas'}` : `${n ? 'Une idée' : 'L’idée du jour'} : ${nom}. Voir la recette`}>
                   <span key={r?.id ?? nom} className={n || ajoute ? 'idee-visuel block' : 'block'}>
-                    <Vignette r={r} titre={plat?.titre} taille={78} batch={plat?.batch} pret={!!plat?.pret} />
+                    <Vignette r={r} titre={plat?.titre} taille={72} batch={plat?.batch} pret={!!plat?.pret} />
                   </span>
-                  {/* une hauteur qui ne change pas d'une idée à l'autre (« De saison », un nom sur deux lignes, la durée :
+                  {/* une hauteur qui ne change pas d'une idée à l'autre (la pastille, un nom sur deux lignes, la durée :
                       tout tient) : rien ne saute dessous ; en très grand texte, la carte peut grandir */}
-                  <span key={`t-${r?.id ?? nom}`} className={`${n ? 'idee-texte ' : ''}flex min-h-[88px] min-w-0 flex-1 flex-col justify-center`}>
-                    <span className="flex flex-wrap items-center gap-x-2 gap-y-1 empty:hidden">
-                      {alerte?.grave ? (
-                        <span className="flex items-center gap-1 text-mini font-bold text-[#C0392B]"><TriangleAlert size={13} strokeWidth={2.6} className="shrink-0" aria-hidden="true" /> {alerte.texte}</span>
-                      ) : plat?.batch && plat.pret ? (
-                        <span className="flex items-center gap-1 text-mini font-bold text-vert-fonce"><Check size={13} strokeWidth={3.2} aria-hidden="true" /> Prêt, à réchauffer</span>
-                      ) : r && estDeSaison(r, dateDe(jour)) ? (
-                        <span className="flex items-center gap-1 text-mini font-bold text-vert-fonce"><Leaf size={13} strokeWidth={2.5} aria-hidden="true" /> De saison</span>
-                      ) : null}
-                      {plat && <span key={plat.portions ?? personnes} className="anim-fondu shrink-0 rounded-full bg-teinte-doux px-2 py-px text-mini font-bold text-teinte-fonce">{plat.portions ?? personnes} pers.</span>}
-                    </span>
-                    <span className="idee-nom mt-0.5 font-rond text-[18px] font-bold leading-[1.2] text-encre">{nom}</span>
+                  <span key={`t-${r?.id ?? nom}`} className={`${n ? (sens > 0 ? 'anim-glisse-g ' : 'anim-glisse-d ') : ''}flex min-h-[88px] min-w-0 flex-1 flex-col items-start justify-center`}>
+                    {alerte?.grave ? (
+                      <span className="flex items-center gap-1 text-mini font-bold text-[#C0392B]"><TriangleAlert size={13} strokeWidth={2.6} className="shrink-0" aria-hidden="true" /> {alerte.texte}</span>
+                    ) : plat ? (
+                      <span className="flex items-center gap-1 rounded-full bg-vert-doux px-2 py-0.5 text-mini font-bold text-vert-fonce"><Check size={12} strokeWidth={3.4} aria-hidden="true" /> {plat.batch && plat.pret ? 'Prêt, à réchauffer' : `Au menu ${quand}`}</span>
+                    ) : duPotager ? (
+                      <span className="flex items-center gap-1 rounded-full bg-vert-doux px-2 py-0.5 text-mini font-bold text-vert-fonce"><Sprout size={13} strokeWidth={2.5} aria-hidden="true" /> {duPotager} du potager</span>
+                    ) : r && estDeSaison(r, dateDe(jour)) ? (
+                      <span className="flex items-center gap-1 rounded-full bg-vert-doux px-2 py-0.5 text-mini font-bold text-vert-fonce"><Leaf size={12} strokeWidth={2.5} aria-hidden="true" /> De saison</span>
+                    ) : null}
+                    <span className="idee-nom mt-1 font-rond text-[17.5px] font-bold leading-[1.2] text-encre">{nom}</span>
                     {details && <span className="mt-0.5 text-note text-brume">{details}</span>}
                   </span>
                 </button>
@@ -180,34 +210,28 @@ export function CeSoir({ go }: { go: (t: Go) => void }) {
                     <EllipsisVertical size={20} strokeWidth={2.4} aria-hidden="true" />
                   </button>
                 ) : idees.length > 1 && (
-                  <button
-                    type="button"
-                    data-haptique="choix"
-                    onClick={() => setChoix({ repas: cleRepas, n: n + 1 })}
-                    aria-label="Une autre idée"
-                    className="presse flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-neutre text-encre/80"
-                  >
-                    <span key={n} className={n ? 'idee-melange inline-flex' : 'inline-flex'}>
-                      <Shuffle size={18} strokeWidth={2.4} aria-hidden="true" />
-                    </span>
-                  </button>
+                  <button type="button" data-haptique="choix" onClick={() => idee(1)} aria-label="Une autre idée" className={`${FLECHE} -mr-1`}><ChevronRight size={18} strokeWidth={2.6} aria-hidden="true" /></button>
                 )}
               </div>
             ) : (
               <p className="py-3 text-note text-brume">Aucune idée ne convient à toute la maison aujourd’hui. Choisis parmi toutes les recettes.</p>
             )}
-            {/* le lien avec l'onglet « Repas » : mettre l'idée au menu, ou voir ce qui est prévu */}
-            <div className="mt-3 flex min-h-[54px] flex-wrap items-center justify-between gap-x-1.5 gap-y-1 border-t border-trait pt-2.5">
-              {!plat && r && !erreur ? (
-                <button type="button" onClick={() => setFeuille({ k: 'poser', recette: r })} className="presse flex min-h-11 items-center gap-2 whitespace-nowrap rounded-full bg-teinte px-4 text-note font-bold text-white max-[359px]:gap-1.5 max-[359px]:px-3">
+            <div className="pile-pied">
+              {plat && !erreur ? (
+                <div role="group" aria-label="Les convives" className="flex min-h-11 items-center gap-0.5">
+                  <button type="button" onClick={() => regler(-1)} aria-label="Un convive de moins" className="presse cible grid h-8 w-8 place-items-center rounded-full bg-neutre text-encre"><Minus size={15} strokeWidth={2.8} aria-hidden="true" /></button>
+                  <span className="min-w-[74px] text-center text-note font-bold tabular-nums" aria-live="polite"><Nombre n={combien} /> convive{combien > 1 ? 's' : ''}</span>
+                  <button type="button" onClick={() => regler(1)} aria-label="Un convive de plus" className="presse cible grid h-8 w-8 place-items-center rounded-full bg-teinte-doux text-teinte-fonce"><Plus size={15} strokeWidth={2.8} aria-hidden="true" /></button>
+                </div>
+              ) : r && !erreur ? (
+                <button type="button" onClick={() => setFeuille({ k: 'poser', recette: r })} className="presse flex min-h-11 items-center gap-2 whitespace-nowrap rounded-full bg-teinte px-4 text-note font-bold text-white max-[379px]:gap-1.5 max-[379px]:px-3">
                   <CalendarPlus size={17} strokeWidth={2.3} aria-hidden="true" /> Mettre au menu
                 </button>
-              ) : (
-                <span className="text-note font-medium text-brume">{nbAVenir ? `${nbAVenir} repas à venir` : ''}</span>
-              )}
-              <button type="button" onClick={voirLesRepas} className="presse -mr-1 ml-auto flex min-h-11 items-center gap-0.5 whitespace-nowrap rounded-full pl-2 pr-0.5 text-note font-bold text-teinte-fonce">
-                Mes repas <ChevronRight size={17} strokeWidth={2.5} aria-hidden="true" />
-              </button>
+              ) : null}
+              <span className="ml-auto flex items-center">
+                <button type="button" onClick={() => setToutes(true)} className="pile-lien presse" aria-label="Toutes les recettes">Recettes</button>
+                <button type="button" onClick={voirLesRepas} className="pile-lien presse -mr-2" aria-label={nbAVenir ? `Mes repas, ${nbAVenir} à venir` : 'Mes repas'}>Mes repas</button>
+              </span>
             </div>
           </>
         )}
@@ -277,6 +301,6 @@ export function CeSoir({ go }: { go: (t: Go) => void }) {
           ]} />
         )}
       </AuDessus>
-    </section>
+    </>
   )
 }

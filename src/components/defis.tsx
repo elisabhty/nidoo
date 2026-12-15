@@ -1,6 +1,6 @@
-import { Camera, Check, ChevronLeft, ChevronRight, Clock, Ellipsis, Heart, Maximize2, Share, Star, X } from 'lucide-react'
+import { Camera, Check, ChevronLeft, ChevronRight, Clock, Ellipsis, Heart, Maximize2, RotateCw, Share, Star, X } from 'lucide-react'
 import { ouvrirChoixPhoto } from '../lib/phototheque'
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { effacerBrouillon, garderBrouillon, idBrouillonQuestion, lireBrouillonQuestion, surBrouillons } from '../lib/brouillons'
 import { challengeOfDay, DEFI_PHOTO_COURT, questionOfDay } from '../lib/data'
 import { dejaPartage } from '../lib/defisFil'
@@ -11,25 +11,32 @@ import { useHome } from '../lib/store'
 import { compressImage, todayKey } from '../lib/util'
 import { Art, Avatar, Btn, choisir, confirmer, Eclat, Nombre, Sheet, Switch } from './ui'
 import { prendrePhoto } from './appareil'
+import { useMotMoi } from './motmystere'
 import { PhotoEnGrand } from './photoEnGrand'
 import type { Answer } from '../lib/types'
 
-// Les défis du jour, réunis depuis Maison : la question du jour, le défi photo, le mot mystère,
-// la case du calendrier (en décembre), chacun avec les étoiles à gagner.
+// Les défis du jour, réunis depuis Maison : la question du jour, le défi photo, le mot mystère, chacun avec les étoiles
+// à gagner.
 
-export type Defi = 'question' | 'photo' | 'mot' | 'avent'
+export type Defi = 'question' | 'photo' | 'mot'
 
 const cleQuestion = (key: string) => `${todayKey()}:${key}`
 
-/** enHaut : posés tout en haut de l'accueil, juste sous le titre (moins d'espace au-dessus). */
-export function DefisDuJour({ avent, onOpen, enHaut = false, visible = true }: { visible?: boolean; avent: null | { aOuvrir: boolean; etoiles: number }; onOpen: (d: Defi) => void; enHaut?: boolean }) {
+/** la face cachée ne se touche pas et ne se lit pas (l'attribut n'est pas encore dans les types de React 18) */
+const INERTE = { inert: '', 'aria-hidden': true }
+
+/** « Rituel familial » (maquette d'Elisa, 15 déc.) : trois cartes qui se retournent. Le défi fait, sa carte se tourne
+ *  d'elle-même et montre ce que ça a donné (les réponses de la famille, ma photo, le mot trouvé) ; on la retourne d'un
+ *  toucher, et son bouton ouvre le détail. */
+export function DefisDuJour({ onOpen, onPublication, visible = true }: { visible?: boolean; onOpen: (d: Defi) => void; /** ma photo du défi, dans le fil */ onPublication: (id: string) => void }) {
   const { state } = useHome()
   const { family, me, answers, moments, mot } = state
   const q = questionOfDay()
   const photo = challengeOfDay()
   const repondu = answers.some((a) => a.member_id === me.id)
   const autres = answers.filter((a) => a.member_id !== me.id).length
-  const photoFaite = moments.some((m) => m.member_id === me.id && m.challenge === photo && todayKey(new Date(m.created_at)) === todayKey())
+  const maPhoto = moments.find((m) => m.member_id === me.id && m.challenge === photo && todayKey(new Date(m.created_at)) === todayKey())
+  const photoFaite = !!maPhoto
   const photosAutres = moments.filter((m) => m.member_id !== me.id && !m.reply_to && m.challenge === photo && !!m.image_url && todayKey(new Date(m.created_at)) === todayKey()).length
   const monMot = mot.find((l) => l.member_id === me.id)
   const motFini = !!monMot && (monMot.trouve || monMot.motifs.length >= MOT_ESSAIS)
@@ -63,7 +70,6 @@ export function DefisDuJour({ avent, onOpen, enHaut = false, visible = true }: {
       fait: motFini,
       etoiles: 2,
     },
-    ...(avent ? [{ k: 'avent' as const, art: 'avent-sapin-mini', titre: 'Calendrier de l’Avent', texte: avent.aOuvrir ? 'Ouvre ta case' : 'Case du jour ouverte', fait: !avent.aOuvrir, etoiles: avent.etoiles }] : []),
   ]
   const session = `${family.id}:${me.id}:${todayKey()}`
   const [suivi, setSuivi] = useState(() => suivreDefisAccueil(null, session, lignesActuelles))
@@ -74,110 +80,115 @@ export function DefisDuJour({ avent, onOpen, enHaut = false, visible = true }: {
   const vientDeFinir = (k: Defi) => suivant.nouveaux.includes(k)
   // Un mot épuisé sans victoire est terminé, mais ne rapporte pas d'étoiles.
   const etoileGagnee = (l: typeof lignes[number]) => vientDeFinir(l.k) && l.etoiles > 0 && (l.k !== 'mot' || monMot?.trouve)
-  const stage = useRef<HTMLDivElement>(null)
-  const contenu = useRef<HTMLDivElement>(null)
-  const hauteur = useRef<{ h: number; tousFaits: boolean; session: string } | null>(null)
-  const animation = useRef<Animation | null>(null)
   const aGagner = lignes.filter((l) => !l.fait).reduce((n, l) => n + l.etoiles, 0)
   const tousFaits = faits === lignes.length
-
-  // Le cadre reste monté : la grille se réduit réellement en hauteur (ou s'agrandit si un défi est rouvert).
-  useLayoutEffect(() => {
-    const cadre = stage.current, interieur = contenu.current
-    if (!cadre || !interieur) return
-    const h = interieur.getBoundingClientRect().height
-    const precedent = hauteur.current
-    hauteur.current = { h: h || (precedent?.session === session ? precedent.h : 0), tousFaits, session }
-    if (!precedent || precedent.tousFaits === tousFaits || precedent.session !== session) return
-    const depart = animation.current ? cadre.getBoundingClientRect().height : precedent.h
-    animation.current?.cancel()
-    animation.current = null
-    if (!visible || !depart || !h || window.matchMedia('(prefers-reduced-motion: reduce)').matches || !cadre.animate) return
-    const anim = cadre.animate(
-      [{ height: `${depart}px`, overflow: 'clip' }, { height: `${h}px`, overflow: 'clip' }],
-      { duration: 320, easing: 'cubic-bezier(0.32, 0.72, 0, 1)' },
-    )
-    animation.current = anim
-    anim.onfinish = () => { if (animation.current === anim) animation.current = null }
+  // les cartes tournées côté résultat ; un nouveau jour, elles reviennent toutes de face
+  const [tournees, setTournees] = useState<{ session: string; k: Defi[] }>({ session, k: [] })
+  const dos = tournees.session === session ? tournees.k : []
+  const tourner = (k: Defi, sens?: boolean) => setTournees((t) => {
+    const l = t.session === session ? t.k : []
+    const vers = sens ?? !l.includes(k)
+    return { session, k: vers ? [...l.filter((x) => x !== k), k] : l.filter((x) => x !== k) }
   })
-  // Les variations de taille (rotation, texte agrandi) ne doivent pas laisser une ancienne hauteur en mémoire.
-  useLayoutEffect(() => {
-    const interieur = contenu.current
-    if (!interieur || typeof ResizeObserver === 'undefined') return
-    const observer = new ResizeObserver(() => {
-      const h = interieur.getBoundingClientRect().height
-      if (hauteur.current && h) hauteur.current.h = h
-    })
-    observer.observe(interieur)
-    return () => observer.disconnect()
-  }, [])
-  useEffect(() => () => animation.current?.cancel(), [])
+  // un défi vient d'être fait : l'étoile s'envole d'abord, puis la carte se tourne
+  const nouveaux = suivant.nouveaux.join()
+  useEffect(() => {
+    if (!nouveaux) return
+    const t = window.setTimeout(() => nouveaux.split(',').forEach((k) => tourner(k as Defi, true)), 1150)
+    return () => window.clearTimeout(t)
+  }, [nouveaux]) // eslint-disable-line react-hooks/exhaustive-deps
+  const prenom = (id: string) => (id === me.id ? 'Toi' : state.members.find((m) => m.id === id)?.display_name ?? 'Un proche')
+  const reponses = [...answers].sort((a, b) => Number(b.member_id === me.id) - Number(a.member_id === me.id))
   return (
-    <section className={enHaut ? 'mt-[11px]' : 'mt-[21px]'} aria-labelledby="home-defis">
-      <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2 px-1">
-        <h2 id="home-defis" className="font-rond text-titre3">Défis du jour</h2>
-        {/* où on en est : ce qu'il reste à gagner, puis « 2 sur 3 » */}
-        {!tousFaits && (
-          <span className="flex shrink-0 items-center gap-1 text-note font-bold text-brume" aria-live="polite">
-            {faits ? <span><Nombre n={faits} />/{lignes.length} réalisé{faits > 1 ? 's' : ''}</span> : `${aGagner} étoile${aGagner > 1 ? 's' : ''} à gagner`}
-          </span>
-        )}
+    <section aria-labelledby="home-defis">
+      <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2 px-1">
+        <h2 id="home-defis" className="font-rond text-titre3">Rituel familial</h2>
+        <span key={String(tousFaits)} className={`shrink-0 rounded-full px-2.5 py-1 text-mini font-bold ${tousFaits ? 'anim-pop bg-vert-doux text-vert-fonce' : 'bg-teinte-doux text-teinte-fonce'}`} aria-live="polite">
+          {tousFaits ? `${faits}/${lignes.length} · Tout est fait${'\u202F'}!` : faits ? <><Nombre n={faits} />/{lignes.length} réalisé{faits > 1 ? 's' : ''}</> : `${aGagner} étoiles à gagner`}
+        </span>
       </div>
-      <div ref={stage} className="defis-stage">
-        <div ref={contenu}>
-          {tousFaits ? (
-            // tout est fait : une seule ligne qui félicite, les défis en petit (on peut encore lire les réponses)
-            <div className={`maison-defis-faits ${suivant.nouveaux.length ? 'defis-enter' : ''}`}>
-              <span className="flex min-w-0 flex-1 items-center gap-2.5">
-                <span className="relative grid h-9 w-9 shrink-0 place-items-center rounded-full bg-vert-doux text-vert-fonce" aria-hidden="true">
-                  <Check size={19} strokeWidth={3} className={suivant.nouveaux.length ? 'defi-vient-fait' : ''} />
-                  {lignes.some(etoileGagnee) && <span className="etoile-gagnee"><Art name="picto-etoile" size={19} /></span>}
-                </span>
-                <span className="min-w-0">
-                  <span className="block text-sous font-extrabold leading-tight">Bravo, tout est fait !</span>
-                  <span className="block text-note text-brume">De nouveaux défis demain</span>
-                </span>
-              </span>
-              <span className="flex max-w-full flex-wrap gap-1.5">
-                {lignes.map((l) => (
-                  <button key={l.k} type="button" onClick={() => (tap(), onOpen(l.k))} aria-label={[l.titre, l.aide].filter(Boolean).join('. ')} className={`maison-defi-mini maison-defi-${l.k} presse`}>
-                    <Art name={l.art} size={26} />
-                  </button>
-                ))}
-              </span>
-            </div>
-          ) : (
-            <div className="maison-defis">
-              {lignes.map((l) => (
+      <div className="rituel">
+        {lignes.map((l) => {
+          const tournee = l.fait && dos.includes(l.k)
+          return (
+            <div key={l.k} className={`rituel-carte maison-defi-${l.k}`} data-dos={tournee || undefined}>
+              <div className="rituel-pivot">
                 <button
-                  key={l.k}
                   type="button"
-                  onClick={() => (tap(), onOpen(l.k))}
-                  aria-label={[l.titre, l.entier ?? l.texte, l.aide, l.fait ? 'Terminé' : `${l.etoiles} étoile${l.etoiles > 1 ? 's' : ''} à gagner`].filter(Boolean).join('. ')}
-                  className={`maison-defi maison-defi-${l.k} presse ${l.fait ? 'maison-defi-fait' : ''}`}
+                  {...(tournee ? INERTE : {})}
+                  onClick={() => (tap(), l.fait ? tourner(l.k) : onOpen(l.k))}
+                  aria-label={[l.titre, l.entier ?? l.texte, l.aide, l.fait ? 'Terminé. Retourner la carte' : `${l.etoiles} étoile${l.etoiles > 1 ? 's' : ''} à gagner`].filter(Boolean).join('. ')}
+                  className="rituel-face rituel-recto"
                 >
-                  <span className="maison-defi-visuel" aria-hidden="true"><Art name={l.art} size={l.k === 'mot' ? 40 : 35} /></span>
-                  <span className="min-w-0">
-                    <span className="maison-defi-titre">{l.titre}</span>
-                    <span className="maison-defi-detail mt-0.5 line-clamp-2 text-legende font-semibold leading-snug">{l.aide ?? l.texte}</span>
+                  <span className="flex items-start justify-between gap-1">
+                    <span className="maison-defi-visuel" aria-hidden="true"><Art name={l.art} size={l.k === 'mot' ? 40 : 35} /></span>
+                    {l.fait ? (
+                      <span className="relative grid h-[22px] w-[22px] shrink-0 place-items-center rounded-full bg-vert text-white" aria-hidden="true">
+                        <Check size={13} strokeWidth={3.4} className={vientDeFinir(l.k) ? 'defi-vient-fait' : ''} />
+                        {etoileGagnee(l) && <span className="etoile-gagnee"><Art name="picto-etoile" size={17} /></span>}
+                      </span>
+                    ) : (
+                      <span className="flex shrink-0 items-center gap-0.5 pt-0.5 text-legende font-extrabold" aria-hidden="true">+{l.etoiles} <Art name="picto-etoile" size={15} /></span>
+                    )}
                   </span>
-                  {l.fait ? (
-                    <span className="maison-defi-etat" aria-hidden="true">
-                      <Check size={14} strokeWidth={3} className={vientDeFinir(l.k) ? 'defi-vient-fait' : ''} />
-                      {etoileGagnee(l) && <span className="etoile-gagnee"><Art name="picto-etoile" size={15} /></span>}
-                    </span>
-                  ) : (
-                    <span className="maison-defi-etat" aria-hidden="true">
-                      +{l.etoiles} <Art name="picto-etoile" size={15} />
-                    </span>
-                  )}
+                  <span className="mt-auto block min-w-0">
+                    <span className="maison-defi-titre">{l.titre}</span>
+                    {l.fait
+                      ? <span className="mt-0.5 flex items-center gap-1 text-legende font-bold leading-snug opacity-85"><RotateCw size={12} strokeWidth={2.8} className="shrink-0" aria-hidden="true" /> Retourner</span>
+                      : <span className="mt-0.5 line-clamp-2 text-legende font-semibold leading-snug">{l.aide ?? l.texte}</span>}
+                  </span>
                 </button>
-              ))}
+                <div className="rituel-face rituel-verso" {...(tournee ? {} : INERTE)}>
+                  {/* partout ailleurs que sur son bouton, un toucher remet la carte de face */}
+                  <button type="button" onClick={() => (tap(), tourner(l.k))} aria-label={`${l.titre} : remettre la carte de face`} className="absolute inset-0 rounded-[inherit]" />
+                  {l.k === 'question' ? (
+                    <Verso action="Tout lire" onAction={() => onOpen('question')}>
+                      <span className="flex min-h-0 flex-1 flex-col justify-center gap-1 text-left">
+                        {reponses.slice(0, 2).map((a) => (
+                          <span key={a.id} className="line-clamp-2 text-[12px] leading-[1.25] [overflow-wrap:anywhere]"><b className="font-extrabold">{prenom(a.member_id)}</b> {a.answer?.trim() || 'a mis une photo'}</span>
+                        ))}
+                      </span>
+                    </Verso>
+                  ) : l.k === 'photo' ? (
+                    <Verso action="Voir" onAction={() => (maPhoto ? onPublication(maPhoto.id) : onOpen('photo'))}>
+                      {maPhoto?.image_url || maPhoto?.poster_url
+                        ? <img src={maPhoto.image_url ?? maPhoto.poster_url ?? ''} alt="" draggable={false} className="min-h-0 w-full flex-1 rounded-[10px] object-cover" />
+                        : <span className="grid flex-1 place-items-center"><Art name="picto-photo" size={46} /></span>}
+                    </Verso>
+                  ) : (
+                    <Verso action="La grille" onAction={() => onOpen('mot')}>{tournee || dos.includes(l.k) ? <MotDuJour trouve={!!monMot?.trouve} essais={monMot?.motifs.length ?? 0} /> : null}</Verso>
+                  )}
+                </div>
+              </div>
             </div>
-          )}
-        </div>
+          )
+        })}
       </div>
     </section>
+  )
+}
+
+/** Le dos d'une carte : ce que ça a donné, et le bouton qui ouvre le détail. */
+function Verso({ action, onAction, children }: { action: string; onAction: () => void; children: ReactNode }) {
+  return (
+    <>
+      <span className="pointer-events-none relative flex min-h-0 flex-1 flex-col">{children}</span>
+      <button type="button" onClick={() => (tap(), onAction())} className="rituel-action presse relative">{action}</button>
+    </>
+  )
+}
+
+/** Le mot du jour, en petites tuiles (le mien : mon dernier essai, ou la solution si je ne l'ai pas trouvé). */
+function MotDuJour({ trouve, essais }: { trouve: boolean; essais: number }) {
+  const { moi } = useMotMoi()
+  const mot = moi?.solution ?? (trouve ? moi?.mots[moi.mots.length - 1] : null) ?? ''
+  return (
+    <span className="flex flex-1 flex-col items-center justify-center gap-1.5 text-center">
+      <span className="flex gap-[2px]" aria-label={mot || undefined}>
+        {Array.from({ length: 5 }, (_, i) => <span key={i} aria-hidden="true" className={`grid h-[23px] w-[17px] place-items-center rounded-[5px] text-[12.5px] font-extrabold uppercase ${trouve ? 'bg-vert-doux text-vert-fonce' : 'bg-neutre text-encre'}`}>{mot[i] ?? ''}</span>)}
+      </span>
+      <span className="text-[11.5px] font-bold leading-tight">{trouve ? `Trouvé en ${essais} essai${essais > 1 ? 's' : ''}` : 'Pas trouvé, à demain'}</span>
+    </span>
   )
 }
 

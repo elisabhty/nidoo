@@ -1,0 +1,228 @@
+// La pile du moment, juste sous la maison (maquette d'Elisa, 15 déc. : « édition immersive ») : le repas, les tâches et
+// l'agenda dans une seule carte, un onglet chacun. Elle réunit « Ton quotidien » et « Ce soir, on mange quoi ? » : on
+// coche une tâche, on règle les convives ou on ouvre un rendez-vous sans quitter la Maison.
+import { CalendarDays, Check, ChevronRight, CircleCheck, ListChecks, Plus, Utensils } from 'lucide-react'
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import type { Go } from '../App'
+import { assignes, tachePourMoi } from '../lib/ajoutTache'
+import { bravo } from '../lib/fete'
+import { select, success, tap } from '../lib/haptic'
+import { homeStories } from '../lib/homeStories'
+import { progressionParEvenement, textePreparatifs } from '../lib/lienTaches'
+import { useHome } from '../lib/store'
+import type { FamEvent, ListItem, Member } from '../lib/types'
+import { CeSoir } from './ceSoir'
+import { echeanceDite } from './choixEcheance'
+import { Avatar, Nombre } from './ui'
+
+type Onglet = 'menu' | 'taches' | 'agenda'
+// l'onglet qu'on regardait, gardé tant que l'appli reste ouverte
+let dernier: Onglet = 'menu'
+
+const calme = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+export function PileMaison({ go, prochains, onEvenement, onAgenda, onTaches }: {
+  go: (t: Go) => void; /** les rendez-vous à venir, du plus proche au plus lointain */ prochains: { e: FamEvent; at: Date }[]
+  onEvenement: (e: FamEvent, at: Date) => void; onAgenda: () => void; /** l'onglet « À faire » : une tâche précise, ou le champ pour en écrire une */ onTaches: (id?: string, saisir?: boolean) => void
+}) {
+  const { state } = useHome()
+  const { me } = state
+  const [onglet, setOnglet] = useState<Onglet>(dernier)
+  const [quand, setQuand] = useState('ce soir')
+  const taches = state.items.filter((i) => i.kind === 'tache' && !i.done)
+  const visibles = prochains.filter((x) => homeStories({ members: state.members, moments: [], endroits: state.endroits }, me.id, x)[0]?.kind === 'evenement')
+  const barre = useRef<HTMLDivElement>(null)
+
+  // la hauteur suit l'onglet en douceur : ce qui est dessous glisse au lieu de sauter
+  const cadre = useRef<HTMLDivElement>(null)
+  const contenu = useRef<HTMLDivElement>(null)
+  const avant = useRef<{ onglet: Onglet; h: number } | null>(null)
+  useLayoutEffect(() => {
+    const c = cadre.current, h = contenu.current?.getBoundingClientRect().height ?? 0
+    const a = avant.current
+    avant.current = { onglet, h }
+    if (!c || !a || a.onglet === onglet || !a.h || !h || Math.abs(a.h - h) < 1 || calme() || !c.animate) return
+    c.animate([{ height: `${a.h}px`, overflow: 'clip' }, { height: `${h}px`, overflow: 'clip' }], { duration: 320, easing: 'cubic-bezier(0.32, 0.72, 0, 1)' })
+  })
+
+  const onglets: { k: Onglet; nom: string; icone: ReactNode; n?: number }[] = [
+    { k: 'menu', nom: quand.startsWith('demain') ? 'Menu demain' : `Menu du ${quand.endsWith('midi') ? 'midi' : 'soir'}`, icone: <Utensils size={15} strokeWidth={2.4} /> },
+    { k: 'taches', nom: 'Tâches', icone: <ListChecks size={16} strokeWidth={2.4} />, n: taches.length },
+    { k: 'agenda', nom: 'Agenda', icone: <CalendarDays size={15} strokeWidth={2.4} />, n: visibles.length },
+  ]
+  const i = onglets.findIndex((o) => o.k === onglet)
+  const choisir = (k: Onglet) => {
+    if (k === onglet) return
+    select()
+    dernier = k
+    setOnglet(k)
+  }
+  return (
+    <section aria-label="En ce moment">
+      <div ref={barre} role="tablist" aria-label="En ce moment" className="pile-onglets relative isolate grid grid-cols-3 rounded-full bg-carte p-1 shadow-carte">
+        <span aria-hidden="true" className="absolute bottom-1 left-1 top-1 -z-10 rounded-full bg-teinte transition-transform duration-300 motion-reduce:transition-none" style={{ width: 'calc((100% - 8px) / 3)', transform: `translateX(${i * 100}%)`, transitionTimingFunction: 'var(--ressort)' }} />
+        {onglets.map((o, j) => (
+          <button key={o.k} type="button" role="tab" id={`pile-${o.k}`} aria-selected={o.k === onglet} aria-controls={`pile-vue-${o.k}`} tabIndex={o.k === onglet ? 0 : -1} onClick={() => choisir(o.k)}
+            onKeyDown={(e) => {
+              const pas = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0
+              if (!pas) return
+              e.preventDefault()
+              const s = onglets[(j + pas + 3) % 3]
+              choisir(s.k)
+              barre.current?.querySelector<HTMLElement>(`#pile-${s.k}`)?.focus()
+            }}
+            aria-label={o.n ? `${o.nom}, ${o.n}` : o.nom}
+            className={`pile-onglet flex min-h-10 min-w-0 items-center justify-center gap-1.5 rounded-full px-1 font-bold transition-colors duration-200 ${o.k === onglet ? 'text-white' : 'text-brume'}`}>
+            <span aria-hidden="true" className="pile-icone shrink-0">{o.icone}</span>
+            <span className="truncate">{o.nom}</span>
+            {!!o.n && <span aria-hidden="true" className={`grid h-[19px] min-w-[19px] shrink-0 place-items-center rounded-full px-1 text-[11.5px] font-extrabold tabular-nums ${o.k === onglet ? 'bg-white/25' : 'bg-neutre'}`}><Nombre n={o.n} /></span>}
+          </button>
+        ))}
+      </div>
+      <div className="mt-2.5 rounded-[26px] bg-carte p-3.5 shadow-carte">
+        <div ref={cadre}>
+          <div ref={contenu}>
+            {/* le repas reste monté : ses menus ne se rechargent pas à chaque passage */}
+            <div role="tabpanel" id="pile-vue-menu" aria-labelledby="pile-menu" hidden={onglet !== 'menu'} className={onglet === 'menu' ? 'pile-vue' : undefined}><CeSoir go={go} onQuand={setQuand} /></div>
+            {onglet === 'taches' && <div role="tabpanel" id="pile-vue-taches" aria-labelledby="pile-taches" className="pile-vue"><VueTaches taches={taches} onTaches={onTaches} /></div>}
+            {onglet === 'agenda' && <div role="tabpanel" id="pile-vue-agenda" aria-labelledby="pile-agenda" className="pile-vue"><VueAgenda prochains={visibles.slice(0, 3)} onEvenement={onEvenement} onAgenda={onAgenda} /></div>}
+          </div>
+        </div>
+      </div>
+    </section>
+  )
+}
+
+/** Trois tâches au plus : celles qui pressent d'abord, puis les miennes. On coche d'un toucher ; la ligne reste barrée le
+ *  temps d'un regard, puis la suivante prend sa place. */
+function VueTaches({ taches, onTaches }: { taches: ListItem[]; onTaches: (id?: string, saisir?: boolean) => void }) {
+  const { state, run, toast } = useHome()
+  const { me, members } = state
+  /** celles qu'on vient de cocher : encore là, barrées, puis elles se replient */
+  const [faites, setFaites] = useState<{ t: ListItem; rang: number; part: boolean }[]>([])
+  const vivant = useRef(true)
+  const minuteurs = useRef<number[]>([])
+  useEffect(() => {
+    vivant.current = true
+    return () => {
+      vivant.current = false
+      minuteurs.current.forEach((t) => window.clearTimeout(t))
+    }
+  }, [])
+  const plusTard = (f: () => void, ms: number) => void minuteurs.current.push(window.setTimeout(f, ms))
+  const poids = (t: ListItem) => `${t.echeance ?? '9999'}|${tachePourMoi(t, me.id) ? 0 : 1}|${t.created_at}`
+  const rangees = [...taches].filter((t) => !faites.some((f) => f.t.id === t.id)).sort((a, b) => poids(a).localeCompare(poids(b)))
+  const lignes: { t: ListItem; fait: boolean; part: boolean }[] = rangees.slice(0, Math.max(0, 3 - faites.filter((f) => !f.part).length)).map((t) => ({ t, fait: false, part: false }))
+  for (const f of [...faites].sort((a, b) => a.rang - b.rang)) lignes.splice(Math.min(f.rang, lignes.length), 0, { t: f.t, fait: true, part: f.part })
+  const reste = taches.length - lignes.filter((l) => !l.fait).length
+
+  const poser = (t: ListItem, done: boolean) =>
+    run((a) => a.toggleItem(t, me.id), undefined, (st) => ({ ...st, items: st.items.map((x) => (x.id === t.id ? { ...x, done, done_by: done ? st.me.id : null } : x)) }))
+  const oublier = (id: string) => vivant.current && setFaites((l) => l.filter((f) => f.t.id !== id))
+  const cocher = async (t: ListItem, rang: number, rond: Element) => {
+    if (faites.some((f) => f.t.id === t.id)) return
+    tap()
+    setFaites((l) => [...l, { t, rang, part: false }])
+    const derniere = taches.length === 1
+    if (!(await poser(t, true))) return oublier(t.id)
+    success()
+    if (derniere) bravo(rond)
+    toast(`« ${t.title} » : c’est fait`, 'ok', { label: 'Annuler', run: () => (oublier(t.id), void poser({ ...t, done: true }, false)) })
+    plusTard(() => vivant.current && setFaites((l) => l.map((f) => (f.t.id === t.id ? { ...f, part: true } : f))), 1100)
+    plusTard(() => oublier(t.id), calme() ? 1100 : 1450)
+  }
+
+  if (!lignes.length)
+    return (
+      <div className="flex items-center gap-3 py-1">
+        <span className="coche-faite grid h-12 w-12 shrink-0 place-items-center rounded-[16px] bg-vert-doux text-vert-fonce" aria-hidden="true"><CircleCheck size={24} strokeWidth={2.2} /></span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-sous font-extrabold">Tout est fait</span>
+          <span className="block text-note text-brume">Rien à faire pour l’instant</span>
+        </span>
+        <button type="button" onClick={() => (tap(), onTaches(undefined, true))} className="presse flex min-h-11 shrink-0 items-center gap-1 rounded-full bg-teinte-doux px-3.5 text-note font-bold text-teinte-fonce"><Plus size={16} strokeWidth={2.7} aria-hidden="true" /> Tâche</button>
+      </div>
+    )
+  return (
+    <>
+      <ul className="-mt-1">
+        {lignes.map(({ t, fait, part }, rang) => {
+          const gens = assignes(t).map((id) => members.find((m) => m.id === id)).filter((m): m is Member => !!m)
+          const pour = t.echeance ? echeanceDite(t.echeance) : null
+          return (
+            <li key={t.id} className={`pile-tache ${part ? 'pile-tache-part' : ''}`}>
+              <div className="flex min-h-[52px] items-center gap-1 overflow-hidden">
+                <button type="button" role="checkbox" aria-checked={fait} aria-label={`${t.title} : ${fait ? 'fait' : 'cocher'}`} onClick={(e) => void cocher(t, rang, e.currentTarget)} className="presse -ml-1.5 grid h-11 w-11 shrink-0 place-items-center">
+                  <span className={`grid h-[26px] w-[26px] place-items-center rounded-full transition-colors duration-200 ${fait ? 'coche-saut bg-vert text-white' : 'shadow-[inset_0_0_0_2px_#CFC9DC]'}`}>{fait && <Check size={15} strokeWidth={3.4} />}</span>
+                </button>
+                <button type="button" onClick={() => (tap(), onTaches(t.id))} aria-label={`Ouvrir : ${t.title}`} className="presse flex min-h-11 min-w-0 flex-1 items-center gap-2 text-left">
+                  <span className="min-w-0 flex-1">
+                    <span className={`line-clamp-2 text-sous font-bold leading-snug transition-colors duration-300 ${fait ? 'text-brume line-through' : ''}`}>{t.title}</span>
+                    {pour && !fait && <span className={`block text-note leading-snug ${pour.presse ? 'font-semibold text-peche-fonce' : 'text-brume'}`}>{pour.texte}</span>}
+                  </span>
+                  {gens.length > 0 && <span className="flex shrink-0 -space-x-2" aria-hidden="true">{gens.slice(0, 3).map((m) => <span key={m.id} className="rounded-full ring-2 ring-white"><Avatar m={m} size={26} /></span>)}</span>}
+                </button>
+              </div>
+            </li>
+          )
+        })}
+      </ul>
+      <div className="pile-pied">
+        <button type="button" onClick={() => (tap(), onTaches(undefined, true))} className="presse flex min-h-11 items-center gap-1 rounded-full bg-teinte-doux px-3.5 text-note font-bold text-teinte-fonce"><Plus size={16} strokeWidth={2.7} aria-hidden="true" /> Ajouter</button>
+        <button type="button" onClick={() => (tap(), onTaches())} className="pile-lien presse -mr-2 ml-auto">{reste > 0 ? `Voir les ${taches.length} tâches` : 'Toutes les tâches'}</button>
+      </div>
+    </>
+  )
+}
+
+/** Les trois prochains rendez-vous (quinze jours) : la date se lit d'un coup d'œil, un toucher ouvre la fiche. */
+function VueAgenda({ prochains, onEvenement, onAgenda }: { prochains: { e: FamEvent; at: Date }[]; onEvenement: (e: FamEvent, at: Date) => void; onAgenda: () => void }) {
+  const { state } = useHome()
+  const prep = progressionParEvenement(state.items)
+  if (!prochains.length)
+    return (
+      <div className="flex items-center gap-3 py-1">
+        <span className="grid h-12 w-12 shrink-0 place-items-center rounded-[16px] bg-peche-doux text-peche-fonce" aria-hidden="true"><CalendarDays size={23} strokeWidth={2.2} /></span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-sous font-extrabold">Rien de prévu</span>
+          <span className="block text-note text-brume">Pour les quinze prochains jours</span>
+        </span>
+        <button type="button" onClick={() => (tap(), onAgenda())} className="presse flex min-h-11 shrink-0 items-center rounded-full bg-teinte-doux px-3.5 text-note font-bold text-teinte-fonce">L’agenda</button>
+      </div>
+    )
+  return (
+    <>
+      <ul className="space-y-2">
+        {prochains.map(({ e, at }) => {
+          const s = homeStories({ members: state.members, moments: [], endroits: state.endroits }, state.me.id, { e, at })[0]
+          const p = prep.get(e.id)
+          return (
+            <li key={e.id}>
+              <button type="button" onClick={() => (tap(), onEvenement(e, at))} className="presse flex w-full items-center gap-3 rounded-[18px] bg-teinte-doux/45 p-2.5 text-left">
+                <span className="grid h-11 w-11 shrink-0 place-items-center rounded-[14px] bg-white text-teinte-fonce shadow-[0_1px_4px_rgba(43,30,70,0.1)]" aria-hidden="true"><FeuilleDate d={at} /></span>
+                <span className="min-w-0 flex-1">
+                  <span className="line-clamp-2 text-sous font-extrabold leading-snug">{e.title}</span>
+                  <span className="line-clamp-1 text-note text-brume">{[s?.label, p ? textePreparatifs(p) : s?.detail].filter(Boolean).join(' · ')}</span>
+                </span>
+                <ChevronRight size={17} className="shrink-0 text-brume" aria-hidden="true" />
+              </button>
+            </li>
+          )
+        })}
+      </ul>
+      <div className="pile-pied pile-pied-nu">
+        <button type="button" onClick={() => (tap(), onAgenda())} className="pile-lien presse -mr-2 ml-auto">Tout l’agenda</button>
+      </div>
+    </>
+  )
+}
+
+/** La date d'un rendez-vous, comme une petite feuille de calendrier : le jour de la semaine, et la date en grand. */
+export function FeuilleDate({ d }: { d: Date }) {
+  return (
+    <span className="flex h-full w-full flex-col items-center justify-center leading-none">
+      <span className="text-[10px] font-extrabold uppercase tracking-wider opacity-80">{d.toLocaleDateString('fr-FR', { weekday: 'short' }).replace('.', '')}</span>
+      <span className="mt-[1.5px] text-[17px] font-extrabold tabular-nums">{d.getDate()}</span>
+    </span>
+  )
+}
