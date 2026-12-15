@@ -245,10 +245,8 @@ export const PET_STAGES = [
 export const petStage = (love: number) => [...PET_STAGES].reverse().find((s) => love >= s.min) ?? PET_STAGES[0]
 export const nextStage = (love: number) => PET_STAGES.find((s) => s.min > love) ?? null
 export const LOVE = { feed: 2, pet: 1, treat: 3, play: 2, brush: 1 }
-/** Le brossage (maquette d'Elisa, 15 déc.) rapporte +1 ★ et +1 ♥ par personne et par jour : il faut d'abord la fonction
- *  `brush_pet` dans Supabase (supabase/a_valider/brossage.sql). Tant qu'elle n'y est pas, on brosse pour le plaisir, et
- *  c'est ce que dit l'écran. */
-export const BROSSAGE_RECOMPENSE = false
+/** Le brossage (maquette d'Elisa, 15 déc.) rapporte +1 ★ et +1 ♥ par personne et par jour (brush_pet, dans la base). */
+export const BROSSAGE_RECOMPENSE = true
 
 // ───────── Le potager ─────────
 

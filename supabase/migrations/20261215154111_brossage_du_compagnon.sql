@@ -1,6 +1,5 @@
--- PAS ENCORE APPLIQUÉ (à valider par Elisa). « Brossage » dans les soins du compagnon (sa maquette du 15 déc.) : le premier
--- brossage du jour de chacun donne +1 d'amour et 1 étoile, comme la caresse. Une fois appliqué : déplacer ce fichier dans
--- supabase/migrations et passer BROSSAGE_RECOMPENSE à true (src/lib/data.ts).
+-- « Brossage » dans les soins du compagnon (maquette d'Elisa, 15 déc.) : le premier brossage du jour de chacun donne
+-- +1 d'amour et 1 étoile, comme la caresse.
 create function public.brush_pet(p_family uuid) returns int
 language plpgsql security definer set search_path = '' as $$
 declare

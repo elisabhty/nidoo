@@ -22,7 +22,7 @@ const EARN: { icon: ReactNode; label: string; stars: number; limit?: string }[] 
   { icon: <CareIcon k="chat" size={32} />, label: 'Nourrir le compagnon ou les oiseaux', stars: 3, limit: 'une fois par jour chacun · un repas de croquettes' },
   { icon: <CareIcon k="fleurs" size={32} />, label: 'Arroser les fleurs ou le potager', stars: 1, limit: 'une fois par jour chacun, pour toute la famille' },
   { icon: <HandIcon size={32} />, label: 'Caresser le compagnon ou les oiseaux', stars: 1, limit: 'une fois par jour, pour chacun' },
-  { icon: <Art name="jeu-balle" size={36} />, label: 'Jouer avec le compagnon', stars: 1, limit: 'une fois par jour, pour chacun' },
+  { icon: <Art name="jeu-balle" size={36} />, label: 'Jouer avec le compagnon, le brosser', stars: 1, limit: 'chacun une fois par jour, pour chaque soin' },
   { icon: <Art name="carotte" size={38} />, label: 'Récolter au potager', stars: 8, limit: 'de 8 à 22 selon la plante' },
 ]
 
