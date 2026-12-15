@@ -104,9 +104,9 @@ export function messageDernierePosition(ici: { lat: number; lon: number; quand: 
   return `${messagePrevenir(null)} Dernière position connue le ${jour} à ${heure} : ${lienCarte(ici.lat, ici.lon)}`
 }
 
-/** Ce qu'« Urgences » montre en s'ouvrant : tout (le bouton de la Carte), « Qui appeler ? », le message prêt pour mon
- *  contact principal, ou le formulaire d'un contact (le widget « Urgences », Elisa, 3 déc.). */
-export type ModeUrgences = 'tout' | 'appeler' | 'prevenir' | 'contact'
+/** Ce qu'« Urgences » montre en s'ouvrant : « Qui appeler ? » (le bouton de la Carte, et le widget), le message prêt pour
+ *  mon contact principal, ou le formulaire d'un contact (le widget « Urgences », Elisa, 3 déc.). */
+export type ModeUrgences = 'appeler' | 'prevenir' | 'contact'
 
 /** Le lien d'un widget (« urgences/prevenir ») en ce qu'il faut montrer ; null : pas pour « Urgences ». */
 export function urgenceDuChemin(chemin: string): ModeUrgences | null {

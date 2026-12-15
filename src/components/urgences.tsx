@@ -1,7 +1,7 @@
 // « Urgences » (Elisa, 3 déc.) : un petit bouton en haut de la Carte, toujours là sans défiler, qui ouvre une feuille.
-// Dans l'ordre : ma position (l'adresse entière, à dire aux secours, à copier ou à partager) ; les secours, le 112 en
-// tête ; mes contacts d'urgence, avec SMS individuel (le message et ma position déjà écrits, rien ne part tout seul) ;
-// les autres numéros utiles, repliés. Chaque numéro appelle d'un toucher (l'iPhone demande
+// Toujours dans le même ordre, du bouton comme du widget (Elisa, 15 déc.) : mes contacts d'urgence, avec SMS individuel
+// (le message et ma position déjà écrits, rien ne part tout seul) ; les secours, le 112 en tête ; ma position (l'adresse
+// entière, à dire aux secours, à copier ou à partager) ; les autres numéros utiles, repliés. Chaque numéro appelle d'un toucher (l'iPhone demande
 // de confirmer avant de composer). Ma position et mes contacts restent sur ce téléphone.
 import { BookOpen, BookUser, Check, ChevronDown, ChevronRight, Copy, FlaskConical, LoaderCircle, LocateFixed, MessageCircle, Phone, Plus, RefreshCw, Share, Siren, Users } from 'lucide-react'
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
@@ -524,14 +524,14 @@ function FeuilleContacts({ titre, onClose, contacts, setContacts, children, depa
 }
 
 /** Mes contacts d'urgence, sur ce téléphone ; « Gérer » : toucher un contact le modifie (dans la même feuille). */
-function MesContacts({ contacts, ouvrir, titre = true, enTete = false, lienSms = lienMessage }: { contacts: ContactUrgence[]; ouvrir: (f: Fiche) => void; titre?: boolean; enTete?: boolean; lienSms?: (numero: string) => string }) {
+function MesContacts({ contacts, ouvrir, titre = true, lienSms = lienMessage }: { contacts: ContactUrgence[]; ouvrir: (f: Fiche) => void; titre?: boolean; lienSms?: (numero: string) => string }) {
   const [gerer, setGerer] = useState(false)
   // le dernier contact retiré : plus rien à gérer
   useEffect(() => {
     if (!contacts.length) setGerer(false)
   }, [contacts.length])
   return (
-    <section className={enTete ? 'mt-1' : titre ? 'mt-5' : 'mt-3'} aria-labelledby={titre ? 'mes-contacts-urgence' : undefined} aria-label={titre ? undefined : 'Mes contacts d’urgence'}>
+    <section className={titre ? 'mt-1' : 'mt-3'} aria-labelledby={titre ? 'mes-contacts-urgence' : undefined} aria-label={titre ? undefined : 'Mes contacts d’urgence'}>
       <div className={`flex items-center justify-between gap-2 px-1 ${titre || contacts.length ? 'mb-2' : ''}`}>
         {titre ? <h3 id="mes-contacts-urgence" className="font-rond text-titre3">Mes contacts d’urgence</h3> : <span />}
         {contacts.length > 0 && (
@@ -659,10 +659,10 @@ function PrevenirAuto({ contact, etat, lien }: { contact: ContactUrgence; etat: 
   )
 }
 
-/** La feuille « Urgences » (le bouton de la Carte : tout), ou ce que le widget demande (Elisa, 3 déc.) : « Qui appeler ? »
- *  (mes contacts d'abord, puis les secours, et ma position à leur dire), le message prêt pour mon contact principal,
- *  ou le formulaire d'un contact quand je n'en ai pas encore. */
-export function UrgencesSheet({ onClose, mode = 'tout' }: { onClose: () => void; mode?: ModeUrgences }) {
+/** « Qui appeler ? » (le bouton « Urgences » de la Carte, ou le widget) : mes contacts d'abord, puis les secours, et ma
+ *  position à leur dire. Le widget peut aussi demander (Elisa, 3 déc.) le message prêt pour mon contact principal, posé
+ *  au-dessus, ou le formulaire d'un contact quand je n'en ai pas encore. */
+export function UrgencesSheet({ onClose, mode = 'appeler' }: { onClose: () => void; mode?: ModeUrgences }) {
   const { api } = useHome()
   const [position, setIci] = useState<Ici | null>(null)
   const [etat, setEtat] = useState<EtatPosition>('attente')
@@ -687,37 +687,20 @@ export function UrgencesSheet({ onClose, mode = 'tout' }: { onClose: () => void;
   const messageActuel = messagePrevenir(ici ? { adresse, lat: ici.lat, lon: ici.lon } : null)
   const message = () => ancienne ? messageDernierePosition(ancienne) : messageActuel
   const lienSms = (numero: string) => lienPrevenir([numero], message())
-  const appeler = mode === 'appeler'
 
-  const maPosition = <MaPositionActuelle ici={ici} setIci={setIci} etat={etat} setEtat={setEtat} />
-  const secours = (
-    <>
-      <h3 className="mb-2 mt-5 px-1 font-rond text-titre3">{appeler ? 'Les secours' : 'Appeler les secours'}</h3>
-      <div className="groupe shadow-carte">
-        <ListeNumeros liste={SECOURS} sms={sms114} />
-      </div>
-    </>
-  )
   return (
-    <FeuilleContacts titre={appeler ? 'Qui appeler ?' : 'Urgences'} onClose={onClose} contacts={contacts} setContacts={setContacts} depart={depart}>
+    <FeuilleContacts titre={principal ? 'Urgences' : 'Qui appeler ?'} onClose={onClose} contacts={contacts} setContacts={setContacts} depart={depart}>
       {(ouvrir) => (
         <>
-          {appeler ? (
-            // « Qui appeler ? » : mes proches d'abord, puis les secours ; ma position ensuite, à leur dire
-            <>
-              <MesContacts contacts={contacts} ouvrir={ouvrir} enTete lienSms={lienSms} />
-              {secours}
-              <div className="mt-5">{maPosition}</div>
-            </>
-          ) : (
-            <>
-              {mode === 'tout' && <p className="mb-3 px-1 text-note text-brume">Choisis qui appeler ou prévenir. Aucun appel ni message n’est envoyé à l’ouverture.</p>}
-              {principal && <PrevenirAuto contact={principal} etat={etat} lien={() => lienPrevenir([principal.numero], message())} />}
-              {maPosition}
-              {secours}
-              <MesContacts contacts={contacts} ouvrir={ouvrir} lienSms={lienSms} />
-            </>
-          )}
+          {principal && <PrevenirAuto contact={principal} etat={etat} lien={() => lienPrevenir([principal.numero], message())} />}
+          <MesContacts contacts={contacts} ouvrir={ouvrir} lienSms={lienSms} />
+          <h3 className="mb-2 mt-5 px-1 font-rond text-titre3">Les secours</h3>
+          <div className="groupe shadow-carte">
+            <ListeNumeros liste={SECOURS} sms={sms114} />
+          </div>
+          <div className="mt-5">
+            <MaPositionActuelle ici={ici} setIci={setIci} etat={etat} setEtat={setEtat} />
+          </div>
           <AutresNumeros />
           {/* sur deux lignes équilibrées (plus de « pas. » seul à la ligne), « 24 h/24 » jamais coupé */}
           <p className="mt-4 px-3 pb-2 text-center text-note leading-relaxed text-brume" style={{ textWrap: 'balance' }}>Les secours sont gratuits, <span className="whitespace-nowrap">24 h/24</span>. NIDOO ne les remplace pas.</p>

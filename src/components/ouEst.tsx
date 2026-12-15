@@ -419,7 +419,7 @@ export function OuEstPage({ onInviter }: { onInviter: () => void }) {
       title={'Où sont mes proches\u00a0?'}
       // le bouton « Urgences » reste en haut à droite, même quand on descend : le titre lui laisse sa place
       titreClasse="pr-[128px]!"
-      trailing={<BoutonUrgences onClick={() => setUrgences('tout')} />}
+      trailing={<BoutonUrgences onClick={() => setUrgences('appeler')} />}
       // en défilant, la barre garde le titre de la page (Elisa, 3 déc. : plus « Mes proches », le nom d'une rubrique) ;
       // alignée à gauche, comme le grand titre, pour qu'il tienne en entier à côté d'« Urgences »
       barreClasse="left-5 right-[136px] text-left! max-[359px]:hidden"
