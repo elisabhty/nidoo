@@ -259,7 +259,7 @@ Beurre 10 g B
 Farine 10 g P
 Muscade P
 
-# Q27 | Lentilles-saucisses | quotidien | pers | 10-4 | 🌭 | lentilles saucisse, petit sale
+# Q27 | Lentilles-saucisses | quotidien | pers | 10-4 | 🍲 | lentilles saucisse, petit sale
 Lentilles 70 g
 Saucisses de Toulouse 1 pce H
 Lardons 25 g
@@ -323,7 +323,7 @@ Farine P
 Bouquet garni P
 Fond de veau P
 
-# W04 | Bœuf bourguignon | weekend | pers | 10-3 | 🍷 | bourguignon, boeuf bourguignon |  | france
+# W04 | Bœuf bourguignon | weekend | pers | 10-3 | 🍲 | bourguignon, boeuf bourguignon |  | france
 Bœuf bourguignon 200 g
 Vin rouge 12.5 cl
 Lardons 25 g
@@ -383,7 +383,7 @@ Ail 0.25 gousse
 Kirsch P
 Fécule de maïs P
 
-# W10 | Choucroute garnie | weekend | pers | 10-3 | 🌭 | choucroute |  | france,allemagne
+# W10 | Choucroute garnie | weekend | pers | 10-3 | 🥬 | choucroute |  | france,allemagne
 Choucroute 300 g
 Saucisses de Strasbourg 1 pce
 Saucisses de Montbéliard 0.5 pce
@@ -646,7 +646,7 @@ Lait 12 cl B
 Farine 75 g P
 Muscade P
 
-# E07 | Feuilletés aux saucisses | entree | plat:6 | 1-12 | 🌭 | feuilletes saucisse, mini friands, friands | anniversaire,nouvelan
+# E07 | Feuilletés aux saucisses | entree | plat:6 | 1-12 | 🥐 | feuilletes saucisse, mini friands, friands | anniversaire,nouvelan
 Pâte feuilletée 1 rouleau
 Saucisses de Strasbourg 4 pce
 Œufs 1 pce B
@@ -980,7 +980,7 @@ Crème fraîche 5 cl
 Vin blanc 3 cl
 Beurre 10 g B
 
-# F12 | Épaule d’agneau confite | fete | pers | 3-5 | 🐑 | epaule d agneau, agneau de sept heures, agneau de paques | paques
+# F12 | Épaule d’agneau confite | fete | pers | 3-5 | 🍖 | epaule d agneau, agneau de sept heures, agneau de paques | paques
 Épaule d’agneau 300 g
 Carottes 1 pce
 Oignons 0.5 pce
@@ -1106,7 +1106,7 @@ Levure chimique P
 Sucre glace P
 Fleur d’oranger P
 
-# D24 | Cœurs coulants au chocolat | dessert | plat:4 | 1-12 | ❤️ | coeur coulant, coeurs coulants, fondant coulant | saintvalentin
+# D24 | Cœurs coulants au chocolat | dessert | plat:4 | 1-12 | 🍫 | coeur coulant, coeurs coulants, fondant coulant | saintvalentin
 Chocolat pâtissier 100 g
 Beurre 80 g
 Œufs 2 pce B
@@ -1253,7 +1253,7 @@ Cumin P
 Harissa P
 Huile d’olive P
 
-# FR1 | Coq au vin | weekend | pers | 10-3 | 🍷 | coq au vin | | france
+# FR1 | Coq au vin | weekend | pers | 10-3 | 🍲 | coq au vin | | france
 Cuisses de poulet 1 pce H
 Vin rouge 15 cl
 Lardons 40 g
@@ -1264,7 +1264,7 @@ Beurre 10 g B
 Farine P
 Bouquet garni P
 
-# FR2 | Navarin d’agneau | weekend | pers | 3-6 | 🐑 | navarin, navarin printanier | paques | france
+# FR2 | Navarin d’agneau | weekend | pers | 3-6 | 🍲 | navarin, navarin printanier | paques | france
 Épaule d’agneau 200 g
 Carottes 1 pce
 Navets 1 pce
@@ -1280,7 +1280,7 @@ Frites 200 g
 Salade 30 g
 Moutarde P
 
-# BE1 | Carbonnade flamande | weekend | pers | 10-3 | 🍺 | carbonade, carbonnade, carbonade flamande, carbonnades | | belgique
+# BE1 | Carbonnade flamande | weekend | pers | 10-3 | 🍲 | carbonade, carbonnade, carbonade flamande, carbonnades | | belgique
 Bœuf bourguignon 200 g
 Bière 15 cl
 Oignons 0.5 pce

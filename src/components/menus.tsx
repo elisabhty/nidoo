@@ -3,20 +3,21 @@
 // déplace d'un appui long et d'un glissé (sur un autre créneau, ou sur un autre plat pour les échanger). « Composer ma
 // semaine » remplit les trous selon les profils de la maison ; le batch cooking prépare le plan du dimanche ; les
 // courses de toute la semaine arrivent dans la liste en une fois.
-import { ArrowRight, ArrowUpDown, BookOpen, Search, Trash2, CalendarDays, CalendarPlus, Check, ChevronLeft, ChevronRight, CookingPot, Droplet, Dumbbell, Flame, Moon, MoreHorizontal, Plus, RefreshCw, ShoppingBasket, SlidersHorizontal, Sun, TriangleAlert, Snowflake, Sparkles, Undo2, Users, Wheat, X } from 'lucide-react'
-import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
+import { ArrowRight, ArrowUpDown, BookOpen, Search, Trash2, CalendarDays, CalendarPlus, Check, ChevronLeft, ChevronRight, CookingPot, Droplet, Dumbbell, Flame, Minus, Moon, MoreHorizontal, Plus, RefreshCw, ShoppingBasket, SlidersHorizontal, Sun, TriangleAlert, Snowflake, Sparkles, Undo2, Users, Wheat, X } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { choc, select, success, tap } from '../lib/haptic'
 import { enGlissant, passerContenu } from '../lib/mouvement'
 import { useHome } from '../lib/store'
 import { isoJour, plusJours } from '../lib/cours'
+import { lireArticle, memeArticle } from '../lib/courses'
 import { duree } from '../lib/etapes'
 import { photoDe, type Recette } from '../lib/recettes'
 import { euros, minutesDe, reperesSurs } from '../lib/reperesRecettes'
 import {
-  autrePlat, bilanDe, composer, couvertsDu, creneauxEnClair, etatDuJour, EVT_MENUS, idMenu, coursesDeLaSemaine, creneauOuvert, dateDe, garderCreneaux, JOURS, JOURS_COURTS, lireCreneaux, lundiDe, platsDu,
+  autrePlat, bilanDe, composer, couvertsDu, creneauxEnClair, estAccompagnement, etatDuJour, EVT_MENUS, ideesDuGenre, noterCoursesEnvoyees, idMenu, coursesDeLaSemaine, creneauOuvert, dateDe, garderCreneaux, JOURS, JOURS_COURTS, lireCreneaux, lundiDe, platsDu,
   recetteDe, seGarde, sessionBatch, titreSemaine, useMenus, type Creneaux, type Menu, type Profil, type Repas,
 } from '../lib/menus'
-import { Btn, choisir, Segments, Sheet, Switch } from './ui'
+import { Btn, choisir, Nombre, Segments, Sheet, Switch } from './ui'
 import { FONDS, RecettesPage, useConvives } from './recettes'
 import { agesDe, ALLERGENES, APPAREILS, avertissement, conflitsDe, labelEviter, personnesDe, quiEnClair, REGIMES_MAISON, resume, useCuisine, type PrefsCuisine, type Style } from '../lib/cuisine'
 import { QuestionsCuisine, type EtapeCuisine } from './cuisinePrefs'
@@ -37,6 +38,10 @@ const jourEnClair = (jour: string) => {
   const d = dateDe(jour)
   return `${JOURS[(d.getDay() + 6) % 7].toLowerCase()} ${d.getDate()}`
 }
+
+const ROND_COUVERTS = 'presse cible grid h-8 w-8 shrink-0 place-items-center rounded-full bg-carte text-teinte-fonce shadow-[0_1px_3px_rgba(43,30,70,0.12)] disabled:opacity-40'
+const CHIFFRE = 'inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-fond px-2 py-[3px] text-mini font-semibold text-encre/80'
+const GESTE = 'presse flex min-h-11 min-w-0 flex-auto basis-0 max-[379px]:basis-auto max-[339px]:[&>svg]:hidden items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-3 text-note font-bold'
 
 /** Le jour, comme on le dit : « aujourd'hui », « demain », sinon « lundi 14 ». */
 const auJour = (jour: string, aujourdHui: string) => (jour === aujourdHui ? 'aujourd’hui' : jour === isoJour(plusJours(dateDe(aujourdHui), 1)) ? 'demain' : jourEnClair(jour))
@@ -222,7 +227,10 @@ export function MenusSemaine({ ouvrirRecette, onCourses, demande }: { /** la Mai
   const ordreSuivant = (jour: string, repas: Repas, sans?: string) => Math.max(-1, ...platsDu(menus, jour, repas).filter((x) => x.id !== sans).map((x) => x.ordre)) + 1
   const poser = (r: Recette | null, jour: string, repas: Repas, titre: string | null = null) => {
     success()
-    enGlissant(racine.current, () => setArrive(semaine.poser([{ jour, repas, recette: r?.id ?? null, titre: r ? null : titre, ordre: ordreSuivant(jour, repas), portions: null, batch: false }], moi)))
+    // un plat de plus à ce repas : pour autant de personnes que les autres
+    const deja = platsDu(menus, jour, repas)
+    const n = deja.length ? couvertsDu(deja, personnes) : null
+    enGlissant(racine.current, () => setArrive(semaine.poser([{ jour, repas, recette: r?.id ?? null, titre: r ? null : titre, ordre: ordreSuivant(jour, repas), portions: n === personnes ? null : n, batch: false }], moi)))
   }
   const { glisse, proprietes } = useGlisser((m, cible) => {
     if (cible.startsWith('plat:')) {
@@ -287,19 +295,28 @@ export function MenusSemaine({ ouvrirRecette, onCourses, demande }: { /** la Mai
       setChange(null)
     })
   }
+  /** Pour combien on cuisine ce repas : tous ses plats suivent. */
+  const reglerCouverts = (plats: Menu[], n: number) => {
+    select()
+    plats.forEach((m) => semaine.changer(m.id, { portions: n === personnes ? null : n }))
+  }
   const actions = async (m: Menu) => {
     tap()
     setOptionsDe(m.id)
   }
   // « Ajouter un repas » (maquette d'Elisa, 14 déc.) : une feuille où l'on écrit tout de suite (restes, resto…), où l'on
   // choisit une recette, ou où l'on prend l'idée de Nidoo, dite d'avance
-  const [ajout, setAjout] = useState<{ jour: string; repas: Repas; idee: Recette | null } | null>(null)
+  const [ajout, setAjout] = useState<{ jour: string; repas: Repas; idee: Recette | null; /** un plat est déjà prévu : de quoi compléter le repas */ avec?: Recette[] } | null>(null)
   const ajouter = async (jour: string, repas: Repas) => {
     tap()
-    setAjout({ jour, repas, idee: autrePlat(jours, menus, { id: '', family_id: fid, jour, repas, recette: null, titre: 'x', ordre: 0, portions: null, batch: false, added_by: null }, profils, prefs) })
+    const plats = platsDu(menus, jour, repas).map(recetteDe)
+    const avec = plats.some((x) => !estAccompagnement(x)) ? (['entree', 'dessert'] as const).filter((c) => !plats.some((x) => x?.cat === c)).flatMap((c) => ideesDuGenre(c, jour, prefs).filter((x) => !menus.some((m) => m.recette === x.id)).slice(0, c === 'dessert' ? 2 : 1)) : undefined
+    setAjout({ jour, repas, avec, idee: autrePlat(jours, menus, { id: '', family_id: fid, jour, repas, recette: null, titre: 'x', ordre: 0, portions: null, batch: false, added_by: null }, profils, prefs) })
   }
   // les options d'un plat (les trois points) : une feuille rangée, plus une longue liste
   const [optionsDe, setOptionsDe] = useState<string | null>(null)
+  /** les courses d'un seul plat */
+  const [coursesDe, setCoursesDe] = useState<Menu | null>(null)
 
   useEffect(() => {
     if (!cuisine.charge || prefs.fait) return
@@ -493,6 +510,15 @@ export function MenusSemaine({ ouvrirRecette, onCourses, demande }: { /** la Mai
         {repasDuJour.map((r, n) => {
           const plats = platsDu(menus, jour, r)
           const couverts = couvertsDu(plats, personnes)
+          // l'entrée, le plat, le dessert ; le plat est montré en grand, ce qui l'accompagne sur une ligne
+          const rang = (m: Menu) => ({ entree: 0, dessert: 2 })[recetteDe(m)?.cat as string] ?? 1
+          const ranges = [...plats].sort((a, b) => rang(a) - rang(b))
+          const mets = plats.filter((m) => !estAccompagnement(recetteDe(m)))
+          const principal = mets.find((m) => m.recette) ?? mets[0] ?? plats[0]
+          const remplacable = principal && recetteDe(principal) && !(principal.batch && principal.pret) && mets.filter((m) => m.recette).length < 2 ? principal : null
+          // le prix du repas, pour tout le monde ; on ne le dit que si on connaît celui de chaque plat
+          const prix = plats.map((m) => { const x = recetteDe(m); const rep = x ? reperesSurs(x) : null; return rep ? rep.prix * (m.portions ?? personnes) : null })
+          const total = prix.length && prix.every((x) => x !== null) ? prix.reduce((t: number, x) => t + x!, 0) : null
           const cle = `${jour}|${r}`
           const vise = glisse?.cible === `creneau:${cle}`
           return (
@@ -517,13 +543,22 @@ export function MenusSemaine({ ouvrirRecette, onCourses, demande }: { /** la Mai
                 </button>
               ) : (
                 <>
-                  <div className="mb-3 flex items-center justify-between gap-2">
-                    <p className="text-[11px] font-extrabold uppercase tracking-[0.1em] text-brume">{LIBELLE_REPAS[r]} · {plats.length} plat{plats.length > 1 ? 's' : ''}</p>
-                    {/* pour combien, tel qu'on l'a réglé pour ce repas (sur l'accueil, ou dans ses options) ; des plats pour un
-                        nombre différent le disent chacun */}
-                    {couverts !== null && <p key={couverts} className="anim-pop text-mini font-semibold tabular-nums text-brume">{couverts} pers.</p>}
+                  {/* le repas, ce qu'il coûte, et pour combien : on règle les convives ici, le total suit (retours d'Elisa,
+                      16 déc. : « 2 pers. » semblait passif, « 1 plat » répétait ce qu'on voit) */}
+                  <div className="-mt-1 mb-2.5 flex min-h-10 items-center justify-between gap-2">
+                    <p className="flex min-w-0 items-baseline gap-2">
+                      <span className="shrink-0 text-[11px] font-extrabold uppercase tracking-[0.1em] text-brume">{LIBELLE_REPAS[r]}</span>
+                      {total !== null && <span key={total} className="anim-fondu truncate text-note font-bold tabular-nums max-[339px]:hidden">{euros(total)}<span className="font-medium text-brume max-[379px]:hidden"> en tout</span></span>}
+                    </p>
+                    {couverts !== null && (
+                      <div role="group" aria-label={`Pour ${couverts} personne${couverts > 1 ? 's' : ''}`} className="-mr-1 flex shrink-0 items-center rounded-full bg-fond p-1">
+                        <button type="button" disabled={couverts <= 1} onClick={() => reglerCouverts(plats, couverts - 1)} aria-label="Une personne de moins" className={ROND_COUVERTS}><Minus size={14} strokeWidth={2.8} aria-hidden="true" /></button>
+                        <span className="flex min-w-[68px] items-center justify-center gap-1 text-note font-bold tabular-nums" aria-live="polite"><Users size={13} strokeWidth={2.6} className="shrink-0 text-teinte-fonce" aria-hidden="true" /><span><Nombre n={couverts} /> pers.</span></span>
+                        <button type="button" disabled={couverts >= 30} onClick={() => reglerCouverts(plats, couverts + 1)} aria-label="Une personne de plus" className={ROND_COUVERTS}><Plus size={14} strokeWidth={2.8} aria-hidden="true" /></button>
+                      </div>
+                    )}
                   </div>
-                  {plats.map((m, k) => {
+                  {ranges.map((m) => {
                     const rec = recetteDe(m)
                     const rep = rec ? reperesSurs(rec) : null
                     const min = rec ? minutesDe(rec) : null
@@ -532,72 +567,88 @@ export function MenusSemaine({ ouvrirRecette, onCourses, demande }: { /** la Mai
                     const souleve = glisse?.menu.id === m.id
                     const surLui = glisse && glisse.cible === `plat:${m.id}` && !souleve
                     const ouvrir = () => (rec ? (tap(), ouvrirRecette(rec, m.portions ?? personnes)) : void actions(m))
+                    const nom = rec?.nom ?? m.titre
+                    const pour = couverts === null ? `pour ${m.portions ?? personnes}` : null
+                    const cadre = `plat-menu relative flex select-none items-center [-webkit-touch-callout:none] ${arrive.includes(m.id) ? 'anim-pop' : ''} ${souleve ? 'opacity-30' : ''} ${surLui ? 'shadow-[0_0_0_2px_#6840CC]' : ''}`
+                    const arrivee = () => setArrive((a) => a.filter((x) => x !== m.id))
+                    const points = (
+                      <button type="button" data-sans-glisser onClick={() => void actions(m)} aria-label={`Options : ${nom}`} className="presse -mb-2.5 -mr-2.5 -mt-2 grid h-10 w-10 shrink-0 place-items-center self-start rounded-full text-brume">
+                        <MoreHorizontal size={20} strokeWidth={2.4} aria-hidden="true" />
+                      </button>
+                    )
+                    // une allergie reste écrite en rouge : on ne la cache pas derrière une icône ; un simple « à savoir » est le
+                    // « ! » sur la vignette, et se dit à qui écoute l'écran
+                    const avis = alerte && (alerte.grave
+                      ? <p className="mt-1 flex items-center gap-1 text-mini font-bold text-[#C0392B]"><TriangleAlert size={12} strokeWidth={2.6} aria-hidden="true" className="shrink-0" />{alerte.texte}</p>
+                      : <span className="sr-only">{alerte.texte}</span>)
+                    // ce qui va avec le plat (une entrée, un dessert, du pain) : une ligne, plus petite
+                    if (m.id !== principal?.id)
+                      return (
+                        <div key={m.id} data-plat={m.id} {...proprietes(m)} onAnimationEnd={arrivee} className={`${cadre} mt-2.5 gap-3 rounded-[18px] bg-fond p-2 pr-3.5`}>
+                          <button type="button" onClick={ouvrir} tabIndex={-1} aria-hidden="true" className="shrink-0"><Vignette r={rec} titre={m.titre} taille={46} grand batch={m.batch} pret={m.batch && !!m.pret} aSavoir={!!alerte && !alerte.grave} /></button>
+                          <div className="min-w-0 flex-1">
+                            <button type="button" onClick={ouvrir} className="block w-full text-left">
+                              <span className="line-clamp-2 text-sous font-bold leading-tight">{nom}</span>
+                              <span className="mt-0.5 block text-mini text-brume">{[rec?.cat === 'entree' ? 'Entrée' : rec?.cat === 'dessert' ? 'Dessert' : null, rep && `${Math.round(rep.kcal)} kcal`, rep && `${euros(rep.prix)}/pers.`, pour].filter(Boolean).join(' · ')}</span>
+                            </button>
+                            {avis}
+                          </div>
+                          <button type="button" data-sans-glisser onClick={() => void actions(m)} aria-label={`Options : ${nom}`} className="presse -mr-2.5 grid h-10 w-10 shrink-0 place-items-center rounded-full text-brume"><MoreHorizontal size={20} strokeWidth={2.4} aria-hidden="true" /></button>
+                        </div>
+                      )
                     return (
-                      <Fragment key={m.id}>
-                      {k > 0 && <div className="my-3.5 h-px bg-trait" aria-hidden="true" />}
-                      <div data-plat={m.id} {...proprietes(m)}
-                        className={`plat-menu relative flex select-none items-start gap-3.5 rounded-[18px] [-webkit-touch-callout:none] ${arrive.includes(m.id) ? 'anim-pop' : ''} ${souleve ? 'opacity-30' : ''} ${surLui ? 'shadow-[0_0_0_2px_#6840CC]' : ''}`}
-                        onAnimationEnd={() => setArrive((a) => a.filter((x) => x !== m.id))}>
+                      <div key={m.id} data-plat={m.id} {...proprietes(m)} onAnimationEnd={arrivee} className={`${cadre} min-h-[80px] gap-3.5 rounded-[20px]`}>
                         <button type="button" onClick={ouvrir} tabIndex={-1} aria-hidden="true" className="shrink-0">
-                          <Vignette r={rec} titre={m.titre} taille={72} batch={m.batch} pret={m.batch && !!m.pret} aSavoir={!!alerte && !alerte.grave} />
+                          <Vignette r={rec} titre={m.titre} taille={80} grand batch={m.batch} pret={m.batch && !!m.pret} aSavoir={!!alerte && !alerte.grave} />
                         </button>
                         <div className="min-w-0 flex-1">
                           <div className="flex items-start">
                             <button type="button" onClick={ouvrir} className="min-w-0 flex-1 text-left">
-                              <span className="line-clamp-2 font-rond text-[18px] font-semibold leading-[1.2]">{rec?.nom ?? m.titre}</span>
+                              <span className="line-clamp-2 font-rond text-[18px] font-semibold leading-[1.2]">{nom}</span>
                             </button>
-                            {/* « changer pour une autre idée » : un rond à côté des options, plus une pastille sous le plat (maquette d'Elisa, 14 déc.) */}
-                            {rec && !(m.batch && m.pret) && (
-                              <button type="button" data-sans-glisser onClick={() => changerPlat(m)} aria-label={`Changer ${rec.nom} pour une autre idée de Nidoo`} className="presse -mt-1 grid h-9 w-9 shrink-0 place-items-center rounded-full bg-fond text-brume">
-                                <RefreshCw size={15} strokeWidth={2.6} aria-hidden="true" />
+                            {points}
+                          </div>
+                          {/* d'abord ce qui décide (le temps, le prix), ou où il en est ; les chiffres viennent dessous, en petit */}
+                          <div className="mt-0.5 text-note leading-snug text-brume">
+                            {m.batch && m.pret ? (
+                              // cuisiné : il n'y a plus qu'à le réchauffer (un toucher rouvre Batch, pour décocher)
+                              <button type="button" data-sans-glisser onClick={() => (select(), setFeuille('batch'))} aria-label={`${nom} : déjà préparé, à réchauffer. Ouvrir Batch`} className="presse cible flex max-w-full items-center gap-1 text-left font-bold text-[#1E7A4C]">
+                                <Check size={14} strokeWidth={3.2} className="shrink-0" aria-hidden="true" /> <span className="min-w-0 truncate">Prêt, à réchauffer</span>
                               </button>
+                            ) : m.batch ? (
+                              // un plat du batch n'est pas encore préparé : on invite à aller dans Batch (Elisa, 14 déc.)
+                              <button type="button" data-sans-glisser onClick={() => (select(), setFeuille('batch'))} aria-label={`${nom} : aller dans Batch pour le préparer d’avance`} className="presse cible flex max-w-full items-center gap-0.5 text-left font-bold text-[#C2562C]">
+                                <span className="min-w-0 truncate">À préparer</span> <ChevronRight size={14} strokeWidth={2.8} className="shrink-0" aria-hidden="true" />
+                              </button>
+                            ) : m.pret ? (
+                              // marqué « Fait » (sur la Maison, ou dans ses options)
+                              <span className="flex items-center gap-1 font-bold text-[#1E7A4C]"><Check size={14} strokeWidth={3.2} className="shrink-0" aria-hidden="true" /> Fait</span>
+                            ) : (
+                              [min !== null && duree(min), rep && `${euros(rep.prix)}/pers.`, pour].filter(Boolean).join(' · ')
                             )}
-                            <button type="button" data-sans-glisser onClick={() => void actions(m)} aria-label={`Options : ${rec?.nom ?? m.titre}`} className="presse -mr-2.5 -mt-2 grid h-10 w-10 shrink-0 place-items-center rounded-full text-brume">
-                              <MoreHorizontal size={20} strokeWidth={2.4} />
-                            </button>
                           </div>
-                          {rep && <p className="mt-1 text-note text-brume">{Math.round(rep.kcal)} kcal · {Math.round(rep.proteines)} g de protéines</p>}
-                          <div className="mt-1.5 flex items-end gap-2">
-                            {/* un plat du batch : on ne dit plus « Préparé d'avance » (il ne l'est pas encore) ; on invite à
-                                aller dans Batch pour lancer la préparation (Elisa, 14 déc.) */}
-                            <div className="min-w-0 flex-1 pb-0.5 text-mini leading-snug text-brume">
-                              {m.batch && m.pret ? (
-                                // cuisiné : il n'y a plus qu'à le réchauffer (un toucher rouvre Batch, pour décocher)
-                                <button type="button" data-sans-glisser onClick={() => (select(), setFeuille('batch'))} aria-label={`${rec?.nom ?? m.titre} : déjà préparé, à réchauffer. Ouvrir Batch`} className="presse -my-1.5 flex min-h-9 max-w-full items-center gap-1 text-left font-bold text-[#1E7A4C]">
-                                  <Check size={14} strokeWidth={3.2} className="shrink-0" aria-hidden="true" />
-                                  <span className="min-w-0 truncate">Prêt, à réchauffer</span>
-                                </button>
-                              ) : m.batch ? (
-                                <button type="button" data-sans-glisser onClick={() => (select(), setFeuille('batch'))} aria-label={`${rec?.nom ?? m.titre} : aller dans Batch pour le préparer d’avance`} className="presse -my-1.5 flex min-h-9 max-w-full items-center gap-0.5 text-left font-bold text-[#C2562C]">
-                                  {/* court, pour tenir à côté de « Changer » : la cocotte sur la vignette dit que c'est du batch */}
-                                  <span className="min-w-0 truncate">À préparer</span>
-                                  <ChevronRight size={14} strokeWidth={2.8} className="shrink-0" aria-hidden="true" />
-                                </button>
-                              ) : m.pret ? (
-                                // marqué « Fait » (sur la Maison, ou dans ses options)
-                                <span className="flex items-center gap-1 font-bold text-[#1E7A4C]"><Check size={14} strokeWidth={3.2} className="shrink-0" aria-hidden="true" /> Fait</span>
-                              ) : (
-                                [min !== null && duree(min), rep && `${euros(rep.prix)}/pers.`].filter(Boolean).join(' · ')
-                              )}
-                              {couverts === null && <span className="whitespace-nowrap">{m.batch || min === null ? 'Pour' : ' · pour'} {m.portions ?? personnes}</span>}
-                              {/* un simple « à savoir » : le « ! » sur le coin de la vignette le signale ; ici, pour qui écoute l'écran */}
-                              {alerte && !alerte.grave && <span className="sr-only">{alerte.texte}</span>}
-                            </div>
-                          </div>
-                          {/* une allergie, elle, reste écrite en rouge : on ne la cache pas derrière une icône */}
-                          {alerte?.grave && (
-                            <p className="mt-1 flex items-center gap-1 text-mini font-bold text-[#C0392B]">
-                              <TriangleAlert size={12} strokeWidth={2.6} aria-hidden="true" className="shrink-0" />{alerte.texte}
+                          {rep && (
+                            <p className="mt-1.5 flex flex-wrap gap-1.5">
+                              <span className={CHIFFRE}><Flame size={12} strokeWidth={2.6} className="shrink-0 text-[#D9603A]" aria-hidden="true" /> {Math.round(rep.kcal)} kcal</span>
+                              <span className={CHIFFRE}><Dumbbell size={12} strokeWidth={2.6} className="shrink-0 text-teinte-fonce" aria-hidden="true" /> {Math.round(rep.proteines)} g<span className="sr-only"> de protéines</span><span aria-hidden="true"> prot.</span></span>
                             </p>
                           )}
+                          {avis}
                         </div>
                       </div>
-                      </Fragment>
                     )
                   })}
-                  <button type="button" onClick={() => void ajouter(jour, r)} aria-label={`Ajouter un autre plat ${JOURS[iJour].toLowerCase()} ${r === 'midi' ? 'midi' : 'soir'}`} className="presse mt-3 flex min-h-9 items-center gap-1.5 text-note font-bold text-encre">
-                    <Plus size={15} strokeWidth={2.6} aria-hidden="true" /> Ajouter un plat
-                  </button>
+                  {/* les deux gestes du repas, écrits en toutes lettres (« ↻ » seul ne disait pas ce qu'il faisait) */}
+                  <div className="mt-3.5 flex gap-2 border-t border-trait pt-3">
+                    {remplacable && (
+                      <button type="button" onClick={() => changerPlat(remplacable)} aria-label={`Remplacer ${recetteDe(remplacable)?.nom} par une autre idée de Nidoo`} className={`${GESTE} bg-teinte-doux text-teinte-fonce`}>
+                        <RefreshCw size={15} strokeWidth={2.6} className="shrink-0" aria-hidden="true" /> Remplacer{plats.length > 1 ? ' le plat' : ''}
+                      </button>
+                    )}
+                    <button type="button" onClick={() => void ajouter(jour, r)} aria-label={`Ajouter un autre plat ${JOURS[iJour].toLowerCase()} ${r === 'midi' ? 'midi' : 'soir'}`} className={`${GESTE} bg-fond text-encre`}>
+                      <Plus size={16} strokeWidth={2.7} className="shrink-0 text-teinte-fonce" aria-hidden="true" /> Ajouter{plats.length > 1 ? '' : ' un plat'}
+                    </button>
+                  </div>
                 </>
               )}
             </div>
@@ -695,6 +746,11 @@ export function MenusSemaine({ ouvrirRecette, onCourses, demande }: { /** la Mai
         <CoursesSheet titre="Les courses de la semaine" menus={menus} ages={ages} onClose={() => setFeuille(null)}
           onAjouter={onCourses ? (a) => (setFeuille(null), onCourses(a)) : undefined} />,
       )}
+      {coursesDe && onCourses && surEcran(
+        <CoursesSheet titre="Les courses du plat" aide={`${recetteDe(coursesDe)?.nom}, pour ${coursesDe.portions ?? personnes}. Décoche ce que tu as déjà.`} menus={[{ ...coursesDe, portions: coursesDe.portions ?? personnes }]} ages={ages}
+          deja={(x) => state.items.some((i) => i.kind === 'course' && !i.done && memeArticle(lireArticle(i.title).nom, x))} onClose={() => setCoursesDe(null)}
+          onAjouter={(a) => (noterCoursesEnvoyees(fid, coursesDe.id), setCoursesDe(null), onCourses(a))} />,
+      )}
       {feuille === 'batch' && surEcran(
         <BatchSheet session={batch} jourSession={sessionJour} aGarder={aGarder} soirsLibres={soirsLibres} ages={ages} onClose={() => setFeuille(null)} ouvrirRecette={(r, pour) => (setFeuille(null), ouvrirRecette(r, pour))}
           // Nidoo choisit : seulement les repas de semaine encore libres (midi et soir, selon ce qu'on planifie), sans
@@ -713,6 +769,8 @@ export function MenusSemaine({ ouvrirRecette, onCourses, demande }: { /** la Mai
           titre={`Ajouter au ${ajout.repas === 'midi' ? 'déjeuner' : 'dîner'}`}
           quand={jourEnClair(ajout.jour)}
           idee={ajout.idee}
+          avec={ajout.avec}
+          onAvec={(x) => (poser(x, ajout.jour, ajout.repas), setAjout(null))}
           onClose={() => setAjout(null)}
           onEcrire={(t) => (poser(null, ajout.jour, ajout.repas, t), setAjout(null))}
           onRecettes={() => (setChoixPour({ jour: ajout.jour, repas: ajout.repas }), setAjout(null))}
@@ -724,6 +782,7 @@ export function MenusSemaine({ ouvrirRecette, onCourses, demande }: { /** la Mai
         if (!m) return null
         const r = recetteDe(m)
         const n = m.portions ?? personnes
+        const seul = platsDu(menus, m.jour, m.repas).length < 2
         const fermer = () => setOptionsDe(null)
         const ligne = (icone: React.ReactNode, label: string, go: () => void, rouge = false) => (
           <button key={label} type="button" onClick={() => (fermer(), go())} className={`presse-ligne flex min-h-12 w-full items-center gap-3 px-3.5 text-left text-sous font-semibold ${rouge ? 'text-[#C0392B]' : 'text-encre'}`}>
@@ -735,8 +794,8 @@ export function MenusSemaine({ ouvrirRecette, onCourses, demande }: { /** la Mai
           <Sheet title={r?.nom ?? m.titre ?? 'Repas'} onClose={fermer}>
             <p className="-mt-1 text-note text-brume">{jourEnClair(m.jour).charAt(0).toUpperCase()}{jourEnClair(m.jour).slice(1)}, {m.repas === 'midi' ? 'le midi' : 'le soir'}</p>
             {/* en haut : pour combien, et le passer au déjeuner ou au dîner */}
-            <div className="mt-3 grid grid-cols-2 gap-2">
-              <div className="flex min-h-12 items-center justify-between rounded-[16px] bg-carte pl-3.5 pr-1.5 shadow-carte" role="group" aria-label={`Pour ${n} personne${n > 1 ? 's' : ''}`}>
+            <div className={`mt-3 grid gap-2 ${seul ? '' : 'grid-cols-2 max-[339px]:grid-cols-1'}`}>
+              <div hidden={seul} className={`${seul ? '' : 'flex'} min-h-12 items-center justify-between rounded-[16px] bg-carte pl-3.5 pr-1.5 shadow-carte`} role="group" aria-label={`Pour ${n} personne${n > 1 ? 's' : ''}`}>
                 <span className="text-note font-bold">Portions</span>
                 <span className="flex items-center">
                   <button type="button" disabled={n <= 1} onClick={() => (select(), semaine.changer(m.id, { portions: n - 1 === personnes ? null : n - 1 }))} aria-label="Une personne de moins" className="presse grid h-10 w-9 place-items-center text-[18px] font-bold text-brume disabled:opacity-35">−</button>
@@ -755,7 +814,8 @@ export function MenusSemaine({ ouvrirRecette, onCourses, demande }: { /** la Mai
             </div>
             <div className="mt-3 divide-y divide-trait overflow-hidden rounded-[16px] bg-carte shadow-carte">
               {r && ligne(<BookOpen size={18} strokeWidth={2.3} />, 'Voir la recette', () => ouvrirRecette(r, n))}
-              {r && ligne(<Sparkles size={18} strokeWidth={2.3} />, 'Une autre idée de Nidoo', () => changerPlat(m))}
+              {r && ligne(<Sparkles size={18} strokeWidth={2.3} />, 'Remplacer par une autre idée', () => changerPlat(m))}
+              {r && onCourses && ligne(<ShoppingBasket size={18} strokeWidth={2.3} />, 'Ajouter aux courses', () => setCoursesDe(m))}
               {ligne(<Search size={18} strokeWidth={2.3} />, 'Choisir un autre plat', () => setChoixPour({ jour: m.jour, repas: m.repas, remplace: m }))}
               {r && m.batch && ligne(<Check size={18} strokeWidth={2.6} />, m.pret ? 'Pas encore préparé' : 'C’est préparé', () => marquerPret(menus.filter((x) => x.batch && x.recette === m.recette).map((x) => x.id), !m.pret))}
               {r && !m.batch && ligne(<Check size={18} strokeWidth={2.6} />, m.pret ? 'Revenir à « à faire »' : 'C’est fait', () => (semaine.changer(m.id, { pret: !m.pret }), m.pret ? tap() : success()))}
@@ -847,19 +907,39 @@ function CreneauxSheet({ creneaux, onClose, onChanger }: { creneaux: Creneaux; o
 
 /** « Ajouter au dîner » : on écrit tout de suite (ou on touche une idée toute faite), on choisit une recette, ou on
  *  prend l'idée de Nidoo, déjà nommée. */
-export function AjouterRepasSheet({ titre, quand, idee, onClose, onEcrire, onRecettes, onIdee }: { titre: string; quand: string; idee: Recette | null; onClose: () => void; onEcrire: (t: string) => void; onRecettes: () => void; onIdee: () => void }) {
+export function AjouterRepasSheet({ titre, quand, idee, avec, onAvec, onClose, onEcrire, onRecettes, onIdee }: { titre: string; quand: string; idee: Recette | null; /** le repas a déjà son plat : une entrée, des desserts pour le compléter */ avec?: Recette[]; onAvec?: (r: Recette) => void; onClose: () => void; onEcrire: (t: string) => void; onRecettes: () => void; onIdee: () => void }) {
   const [t, setT] = useState('')
-  const IDEES = ['Restes', 'Resto', 'Pizza', 'Chez mamie', 'Sandwichs', 'Soupe et fromage']
+  const IDEES = avec ? ['Salade verte', 'Pain', 'Fromage', 'Yaourt', 'Fruits', 'Compote'] : ['Restes', 'Resto', 'Pizza', 'Chez mamie', 'Sandwichs', 'Soupe et fromage']
   return (
     <Sheet title={titre} onClose={onClose}>
       <p className="-mt-1 text-note text-brume first-letter:uppercase">{quand}</p>
       <form className="mt-3 flex items-center gap-2 rounded-[16px] bg-carte p-1.5 shadow-[inset_0_0_0_1px_#E4DFF2] focus-within:shadow-[inset_0_0_0_1.5px_#6840CC]" onSubmit={(e) => { e.preventDefault(); if (t.trim()) onEcrire(t.trim().slice(0, 80)) }}>
-        <input value={t} onChange={(e) => setT(e.target.value)} maxLength={80} enterKeyHint="done" placeholder="Restes, resto, pique-nique…" aria-label="Écrire le repas" className="h-10 min-w-0 flex-1 bg-transparent px-2 text-[16px] outline-hidden placeholder:text-brume" />
+        <input value={t} onChange={(e) => setT(e.target.value)} maxLength={80} enterKeyHint="done" placeholder={avec ? 'Salade, fromage, yaourt…' : 'Restes, resto, pique-nique…'} aria-label="Écrire le repas" className="h-10 min-w-0 flex-1 bg-transparent px-2 text-[16px] outline-hidden placeholder:text-brume" />
         <button type="submit" disabled={!t.trim()} className="presse min-h-10 shrink-0 rounded-[12px] bg-teinte px-3.5 text-note font-bold text-white disabled:opacity-40">Ajouter</button>
       </form>
       <div className="mt-2.5 flex flex-wrap gap-2">
         {IDEES.map((x) => <button key={x} type="button" onClick={() => (select(), onEcrire(x))} className={pastille(false)}>{x}</button>)}
       </div>
+      {!!avec?.length && (
+        <ul className="mt-4 space-y-2">
+          {avec.map((x) => {
+            const rep = reperesSurs(x)
+            return (
+              <li key={x.id}>
+                <button type="button" onClick={() => onAvec?.(x)} aria-label={`Ajouter ${x.cat === 'entree' ? 'une entrée' : 'un dessert'} : ${x.nom}`} className="presse flex w-full items-center gap-3 rounded-[18px] bg-carte p-2 pr-3 text-left shadow-carte">
+                  <Vignette r={x} taille={50} grand />
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-mini font-bold text-teinte-fonce">{x.cat === 'entree' ? 'Entrée' : 'Dessert'}</span>
+                    <span className="block text-sous font-bold leading-tight">{x.nom}</span>
+                    {rep && <span className="mt-0.5 block text-mini text-brume">{Math.round(rep.kcal)} kcal · {euros(rep.prix)}/pers.</span>}
+                  </span>
+                  <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-teinte-doux text-teinte-fonce" aria-hidden="true"><Plus size={17} strokeWidth={2.7} /></span>
+                </button>
+              </li>
+            )
+          })}
+        </ul>
+      )}
       <div className="mt-4 grid grid-cols-2 gap-2.5">
         <button type="button" onClick={() => (tap(), onRecettes())} className="presse flex min-h-[104px] flex-col items-start gap-2 rounded-[18px] bg-carte p-3.5 text-left shadow-carte">
           <span className="grid h-9 w-9 place-items-center rounded-[12px] bg-teinte-doux text-teinte-fonce" aria-hidden="true"><BookOpen size={18} strokeWidth={2.3} /></span>

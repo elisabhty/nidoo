@@ -17,7 +17,7 @@ import { demanderOrganiser } from '../lib/demandes'
 import { petille } from '../lib/fete'
 import { choc, select, success, tap } from '../lib/haptic'
 import {
-  coursesDeLaSemaine, creneauEnClair, dateDe, etatCourses, etatDuJour, ideesPourLaMaison, JOURS, JOURS_COURTS, jourDuProchainRepas, lundiDe, platsDu, prochainRepas, recetteDe, repasAMontrer, seGarde,
+  coursesDeLaSemaine, coursesEnvoyees, creneauEnClair, dateDe, etatCourses, etatDuJour, ideesPourLaMaison, JOURS, JOURS_COURTS, jourDuProchainRepas, lundiDe, noterCoursesEnvoyees, platsDu, prochainRepas, recetteDe, repasAMontrer, seGarde,
   useMenus, type Creneau, type Menu, type Repas,
 } from '../lib/menus'
 import { recolteDans } from '../lib/potager'
@@ -32,24 +32,6 @@ import { AuDessus, Nombre } from './ui'
 const majuscule = (t: string) => t.charAt(0).toUpperCase() + t.slice(1)
 const calme = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 const LIBELLE: Record<Repas, string> = { midi: 'Midi', soir: 'Soir' }
-
-/** Les plats dont les courses sont parties de ce téléphone. */
-const CLE_ENVOYEES = (fid: string) => `nidoo.menus.courses.${fid}`
-const lireEnvoyees = (fid: string): string[] => {
-  try {
-    const l = JSON.parse(localStorage.getItem(CLE_ENVOYEES(fid)) ?? '[]')
-    return Array.isArray(l) ? l : []
-  } catch {
-    return []
-  }
-}
-const garderEnvoyees = (fid: string, l: string[]) => {
-  try {
-    localStorage.setItem(CLE_ENVOYEES(fid), JSON.stringify(l.slice(-60)))
-  } catch {
-    /* sans conséquence */
-  }
-}
 
 /** Les sept jours, et la semaine d'après en glissant. `deplace` : on choisit le jour où va un plat. */
 function BandeJours({ semaines, menus, jour, aujourdHui, deplace, onJour }: { semaines: string[][]; menus: Menu[]; jour: string; aujourdHui: string; deplace: boolean; onJour: (j: string) => void }) {
@@ -280,11 +262,10 @@ export function CeSoir({ go, onQuand }: { go: (t: Go) => void; /** de quel repas
   const lignes = useMemo(() => (plat && r ? coursesDeLaSemaine([{ ...plat, portions: combien }], ages) : []), [plat, r, combien, ages])
   const courses = state.items.filter((i) => i.kind === 'course')
   const dansLaListe = (x: string) => courses.some((i) => !i.done && memeArticle(lireArticle(i.title).nom, x))
-  const [envoyees, setEnvoyees] = useState(() => lireEnvoyees(fid))
   // (un article coché il y a longtemps ne compte plus : il a été mangé)
   const recent = isoJour(plusJours(maintenant, -10))
   const achats = plat && r && !passe && !fait
-    ? etatCourses(lignes.filter((l) => l.coche && !l.placard).map((l) => l.nom), courses.filter((i) => !i.done || i.created_at.slice(0, 10) >= recent).map((i) => ({ nom: lireArticle(i.title).nom, fait: i.done })), envoyees.includes(plat.id))
+    ? etatCourses(lignes.filter((l) => l.coche && !l.placard).map((l) => l.nom), courses.filter((i) => !i.done || i.created_at.slice(0, 10) >= recent).map((i) => ({ nom: lireArticle(i.title).nom, fait: i.done })), coursesEnvoyees(fid).includes(plat.id))
     : null
 
   const maSemaine = () => {
@@ -499,9 +480,7 @@ export function CeSoir({ go, onQuand }: { go: (t: Go) => void; /** de quel repas
           <CoursesSheet titre="Les courses du plat" aide={`${nom}, pour ${combien}. Décoche ce que tu as déjà.`} menus={[{ ...feuille.plat, portions: combien }]} ages={ages} deja={dansLaListe} onClose={fermer}
             onAjouter={(articles) => {
               success()
-              const l = [...envoyees.filter((x) => x !== feuille.plat.id), feuille.plat.id]
-              setEnvoyees(l)
-              garderEnvoyees(fid, l)
+              noterCoursesEnvoyees(fid, feuille.plat.id)
               demanderOrganiser({ seg: 'course', ajouter: { recette: feuille.plat.recette ?? undefined, articles } })
               fermer()
               go('organiser')

@@ -443,8 +443,28 @@ export function composer(jours: string[], deja: Menu[], d: Demande, hasard = Mat
   return props
 }
 
-/** Un autre plat pour ce créneau (même profils), différent de ceux de la semaine. */
+/** Une entrée ou un dessert pour ce jour-là : de saison, qui va à la maison, vite fait si possible. La première change
+ *  chaque jour, la même pour toute la famille. */
+export function ideesDuGenre(cat: 'entree' | 'dessert', jour: string, prefs: PrefsCuisine): Recette[] {
+  const d = dateDe(jour)
+  const l = LES_RECETTES.filter((r) => r.cat === cat && r.mois.includes(d.getMonth() + 1) && convientALaMaison(r, prefs) && (!(prefs.enfants + prefs.petits) || douxPourEnfants(r)) && (!prefs.petits || pourToutPetits(r)))
+  const vite = l.filter((r) => (minutesDe(r) ?? 60) <= 45)
+  const choix = vite.length >= 3 ? vite : l
+  const n = choix.length ? Math.round(d.getTime() / 86400000) % choix.length : 0
+  return [...choix.slice(n), ...choix.slice(0, n)]
+}
+/** Ce qui accompagne le plat : une entrée, un dessert. */
+export const estAccompagnement = (r: Recette | null) => r?.cat === 'entree' || r?.cat === 'dessert'
+
+/** Un autre plat pour ce créneau (même profils), différent de ceux de la semaine ; une entrée se change pour une entrée,
+ *  un dessert pour un dessert. */
 export function autrePlat(jours: string[], menus: Menu[], m: Menu, profils: Profil[], prefs?: PrefsCuisine): Recette | null {
+  const actuel = recetteDe(m)
+  if (prefs && (actuel?.cat === 'entree' || actuel?.cat === 'dessert')) {
+    const l = ideesDuGenre(actuel.cat, m.jour, prefs)
+    const k = l.findIndex((r) => r.id === actuel.id)
+    return [...l.slice(k + 1), ...l.slice(0, k + 1)].find((r) => !menus.some((x) => x.recette === r.id)) ?? null
+  }
   const i = jours.indexOf(m.jour)
   const props = composer(jours, menus.filter((x) => x.id !== m.id && !(x.jour === m.jour && x.repas === m.repas)), {
     profils,
@@ -548,6 +568,23 @@ export function sessionBatch(menus: Menu[], personnes: number, jourSession: stri
 
 // ───────── Les courses de la semaine ─────────
 
+const CLE_ENVOYEES = (fid: string) => `nidoo.menus.courses.${fid}`
+/** Les plats dont les courses sont parties de ce téléphone. */
+export function coursesEnvoyees(fid: string): string[] {
+  try {
+    const l = JSON.parse(localStorage.getItem(CLE_ENVOYEES(fid)) ?? '[]')
+    return Array.isArray(l) ? l : []
+  } catch {
+    return []
+  }
+}
+export function noterCoursesEnvoyees(fid: string, id: string) {
+  try {
+    localStorage.setItem(CLE_ENVOYEES(fid), JSON.stringify([...coursesEnvoyees(fid).filter((x) => x !== id), id].slice(-60)))
+  } catch {
+    /* sans conséquence */
+  }
+}
 /** Où en sont les courses d'un plat, d'après la liste de la famille : à y mettre, déjà dedans, ou faites. On ne sait pas
  *  ce qu'il y a dans les placards : on ne dit donc jamais qu'il « manque » quelque chose. `envoyees` : elles sont parties
  *  de ce téléphone (ce qu'on a décoché, on l'a déjà ; et la liste a pu être vidée depuis). null : rien à acheter. */

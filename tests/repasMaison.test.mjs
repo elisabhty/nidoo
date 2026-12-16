@@ -3,7 +3,7 @@ import test from 'node:test'
 import { loadTs } from './loadTs.mjs'
 
 // La carte « Ce soir, on mange quoi ? » de la Maison, reliée à l'onglet « Repas » (Elisa, 15 déc.)
-const { autrePlat, couvertsDu, joursDe, lundiDe, prochainRepas, ideesPourLaMaison, creneauEnClair, etatDuJour, repasAMontrer, etatCourses } = await loadTs('src/lib/menus.ts', { sansReact: true })
+const { autrePlat, couvertsDu, joursDe, lundiDe, prochainRepas, ideesPourLaMaison, creneauEnClair, etatDuJour, repasAMontrer, etatCourses, ideesDuGenre, recetteDe } = await loadTs('src/lib/menus.ts', { sansReact: true })
 const { PREFS_DEFAUT, allergenesDe } = await loadTs('src/lib/cuisine.ts', { sansReact: true })
 const a = (h, m = 0) => new Date(2026, 11, 15, h, m) // un mardi
 const plat = (jour, repas, recette = 'Q01') => ({ id: jour + repas, family_id: 'f', jour, repas, recette, titre: null, ordre: 0, portions: null, batch: false, added_by: null })
@@ -104,4 +104,26 @@ test('les courses d’un plat : à mettre, dans la liste, faites', () => {
   // envoyées d'ici : ce qu'on a décoché, on l'a déjà ; et la liste a pu être vidée
   assert.equal(etatCourses(plat, l(['Oignon']), true), 'dans-la-liste')
   assert.equal(etatCourses(plat, [], true), 'faites')
+})
+
+test('« Remplacer » un dessert donne un dessert, une entrée une entrée, sans tourner en rond (Elisa, 16 déc.)', () => {
+  const jours = joursDe(lundiDe(new Date(2026, 11, 16)))
+  for (const cat of ['dessert', 'entree']) {
+    const l = ideesDuGenre(cat, jours[2], PREFS_DEFAUT)
+    assert.ok(l.length > 3 && l.every((r) => r.cat === cat && r.mois.includes(12)))
+    const vus = new Set()
+    let m = plat(jours[2], 'midi', l[0].id)
+    for (let i = 0; i < l.length; i++) {
+      vus.add(m.recette)
+      const r = autrePlat(jours, [m, plat(jours[2], 'midi', 'Q27')], m, [], PREFS_DEFAUT)
+      assert.equal(r.cat, cat)
+      assert.notEqual(r.id, m.recette)
+      m = { ...m, recette: r.id }
+    }
+    assert.equal(vus.size, l.length, 'toutes les idées y passent')
+  }
+})
+
+test('un plat mijoté n’a plus un hot-dog pour image', () => {
+  assert.equal(recetteDe(plat('2026-12-16', 'midi', 'Q27')).emoji, '🍲')
 })
