@@ -124,9 +124,22 @@ export function useMenus(api: Backend, fid: string, debut: Date) {
   }, [cleVue, menus, erreur])
   const courant = useRef(menus)
   courant.current = menus
+  // Pendant qu'on écrit (deux repas du même plat, l'un après l'autre), une relecture partie trop tôt remontrerait un instant
+  // ce qu'on vient de changer comme avant (Elisa, 16 déc. : « frigo et congélo, ça bugge ») : on relit quand tout est écrit.
+  const enVol = useRef(0)
+  const ecrits = useRef(0)
+  const aRelire = useRef(false)
   const charger = useCallback(async () => {
+    if (enVol.current) return void (aRelire.current = true)
+    const n = ecrits.current
     try {
       const l = await api.menus(fid, du, au)
+      if (n !== ecrits.current) {
+        // lu avant un changement : on ne le montre pas, on relit (tout de suite, ou quand il sera écrit)
+        if (enVol.current) aRelire.current = true
+        else void charger()
+        return
+      }
       setMenus(l)
       setErreur(false)
     } catch {
@@ -146,14 +159,20 @@ export function useMenus(api: Backend, fid: string, debut: Date) {
   }, [api, fid, charger])
   const essayer = useCallback(
     async (avant: Menu[] | null, op: () => Promise<void>) => {
+      enVol.current++
+      ecrits.current++
       try {
-        await op()
+        await op().finally(() => enVol.current--)
         // les autres écrans qui montrent les repas (la Maison, « Repas », le rappel des Courses) se mettent à jour
         window.dispatchEvent(new CustomEvent(EVT_MENUS, { detail: courant }))
       } catch {
         setMenus(avant)
         setErreur(true)
         window.setTimeout(() => void charger(), 1500)
+      }
+      if (!enVol.current && aRelire.current) {
+        aRelire.current = false
+        void charger()
       }
     },
     [charger],
@@ -169,10 +188,10 @@ export function useMenus(api: Backend, fid: string, debut: Date) {
     [api, fid, essayer],
   )
   const changer = useCallback(
-    (id: string, o: Partial<Pick<Menu, 'jour' | 'repas' | 'ordre' | 'portions' | 'batch' | 'pret' | 'conservation'>>) => {
+    (id: string, o: Partial<Pick<Menu, 'jour' | 'repas' | 'ordre' | 'portions' | 'batch' | 'pret' | 'conservation'>>, /** un détail qui accompagne un autre changement : refusé, il ne défait rien à l'écran */ accessoire = false) => {
       const avant = courant.current
       setMenus((m) => (m ?? []).map((x) => (x.id === id ? { ...x, ...o } : x)))
-      void essayer(avant, () => api.changerMenu(fid, id, o))
+      void essayer(avant, () => (accessoire ? api.changerMenu(fid, id, o).catch(() => undefined) : api.changerMenu(fid, id, o)))
     },
     [api, fid, essayer],
   )
@@ -515,6 +534,8 @@ export type SessionBatch = {
   total: number
   /** les repas à mettre au congélateur (au-delà de 3 jours au frais) */
   congeler: Menu[]
+  /** le dernier jour où un plat de la session se mange encore sorti du frigo */
+  limite: string
 }
 /** Le plan du dimanche : d'abord ce qui cuit longtemps (on le lance et on passe au suivant), puis le reste ; ce qui
  *  sera mangé plus de 3 jours après la session part au congélateur (repères Anses : 3 jours au frais, à 4 °C). */
@@ -539,7 +560,7 @@ export function sessionBatch(menus: Menu[], personnes: number, jourSession: stri
     fin = Math.max(fin, horloge + e.passif)
   }
   const limite = isoJour(plusJours(dateDe(jourSession), 3))
-  return { etapes, enCuisine: horloge, total: Math.max(fin, horloge), congeler: batch.filter((m) => (m.conservation ? m.conservation === 'congelateur' : m.jour > limite)) }
+  return { etapes, enCuisine: horloge, total: Math.max(fin, horloge), congeler: batch.filter((m) => (m.conservation ? m.conservation === 'congelateur' : m.jour > limite)), limite }
 }
 
 // ───────── Les courses de la semaine ─────────

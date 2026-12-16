@@ -13,7 +13,7 @@ export type DemandeOrganiser = {
   partage?: { url: string; fermer: () => void }
   /** les ingrédients d'une recette choisie ailleurs (la carte « Ce soir, on mange quoi ? » de la Maison) : la liste
    *  de courses les ajoute elle-même, avec ses règles (un article déjà là prend sa quantité en plus) */
-  ajouter?: { recette: string; articles: { nom: string; qte: string }[] }
+  ajouter?: { /** absente : les courses de plusieurs plats (le batch, la semaine) */ recette?: string; articles: { nom: string; qte: string }[] }
   /** l'onglet « Repas » ouvert sur ce jour (AAAA-MM-JJ) */
   jour?: string
 }

@@ -244,6 +244,13 @@ export function CeSoir({ go, onQuand }: { go: (t: Go) => void; /** de quel repas
             <RecettesPage
               retour="Maison"
               onClose={() => setToutes(false)}
+              // les courses du batch ou de la semaine (Elisa, 16 déc. : la liste s'ouvrait d'ici sans rien pour l'envoyer)
+              onCourses={(articles) => {
+                success()
+                demanderOrganiser({ seg: 'course', ajouter: { articles } })
+                setToutes(false)
+                go('organiser')
+              }}
               onChoisir={(x, pour) => {
                 if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
                 setOuverte({ r: x, pour })

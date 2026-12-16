@@ -3,9 +3,8 @@
 // déplace d'un appui long et d'un glissé (sur un autre créneau, ou sur un autre plat pour les échanger). « Composer ma
 // semaine » remplit les trous selon les profils de la maison ; le batch cooking prépare le plan du dimanche ; les
 // courses de toute la semaine arrivent dans la liste en une fois.
-import { ArrowRight, ArrowUpDown, BookOpen, Search, Trash2, CalendarDays, CalendarPlus, Check, ChevronLeft, ChevronRight, Maximize2, Minimize2, Pause, Play, RotateCcw, Timer, CookingPot, Droplet, Dumbbell, Flame, Moon, MoreHorizontal, Plus, RefreshCw, ShoppingBasket, SlidersHorizontal, Sun, TriangleAlert, Snowflake, Sparkles, Undo2, Users, Wheat, X } from 'lucide-react'
+import { ArrowRight, ArrowUpDown, BookOpen, Search, Trash2, CalendarDays, CalendarPlus, Check, ChevronLeft, ChevronRight, CookingPot, Droplet, Dumbbell, Flame, Moon, MoreHorizontal, Plus, RefreshCw, ShoppingBasket, SlidersHorizontal, Sun, TriangleAlert, Snowflake, Sparkles, Undo2, Users, Wheat, X } from 'lucide-react'
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
-import { createPortal } from 'react-dom'
 import { choc, select, success, tap } from '../lib/haptic'
 import { enGlissant, passerContenu } from '../lib/mouvement'
 import { useHome } from '../lib/store'
@@ -254,7 +253,13 @@ export function MenusSemaine({ ouvrirRecette, onCourses, demande }: { /** la Mai
 
   /** Des plats du batch sont cuisinés (ou finalement pas) : la coche vaut pour toute la famille. */
   const marquerPret = (ids: string[], pret: boolean) => {
-    ids.forEach((id) => semaine.changer(id, { pret }))
+    ids.forEach((id) => {
+      semaine.changer(id, { pret })
+      // cuisiné : sa place est fixée ce jour-là. Plus tard dans la semaine, le compte des 3 jours au frais partirait sinon
+      // d'un autre jour, et une boîte congelée dimanche passerait pour « au frigo » mercredi
+      const m = menus.find((x) => x.id === id)
+      if (pret && m && !m.conservation) semaine.changer(id, { conservation: batch.congeler.some((x) => x.id === id) ? 'congelateur' : 'frigo' }, true)
+    })
     if (pret) success()
     else tap()
   }
@@ -353,10 +358,14 @@ export function MenusSemaine({ ouvrirRecette, onCourses, demande }: { /** la Mai
   const visibles = jours.map((jour, i) => ({ jour, i, repas: (['midi', 'soir'] as Repas[]).filter((r) => creneauOuvert(creneaux, i, r) || platsDu(menus, jour, r).length) }))
   // la session de batch : la veille du premier repas préparé d'avance (le dimanche, d'habitude) ; si ce jour est déjà
   // passé, c'est aujourd'hui
-  const premierBatch = menus.filter((m) => m.batch && m.recette).map((m) => m.jour).sort()[0]
+  const tousBatch = menus.filter((m) => m.batch && m.recette)
+  // les repas déjà passés ne comptent plus, ni pour la date, ni pour les courses (lundi est passé, jeudi se prépare encore)
+  const restants = tousBatch.filter((m) => m.jour >= aujourdHui)
+  const duBatch = restants.length ? restants : tousBatch
+  const premierBatch = duBatch.map((m) => m.jour).sort()[0]
   const veilleBatch = isoJour(plusJours(premierBatch ? dateDe(premierBatch) : debut, -1))
   const sessionJour = veilleBatch < aujourdHui && (premierBatch ?? jours[6]) >= aujourdHui ? aujourdHui : veilleBatch
-  const batch = sessionBatch(menus, personnes, sessionJour)
+  const batch = sessionBatch(duBatch, personnes, sessionJour)
   // le batch remplit les repas de semaine qu'on planifie, midi et soir selon ce qu'on a défini (rien de défini en
   // semaine : les dîners)
   const creneauxBatch: Creneaux = { soirSemaine: creneaux.soirSemaine || !creneaux.midiSemaine, midiSemaine: creneaux.midiSemaine, soirWeekend: false, midiWeekend: false }
@@ -962,14 +971,13 @@ function CoursesSheet({ titre, menus, ages, onClose, onAjouter }: { titre: strin
   )
 }
 
-/** Une étape du batch cooking : son numéro (coché quand c'est fait), son titre, ce qu'il y a à faire. */
-function EtapeBatch({ n, titre, etat, dernier = false, children }: { n: number; titre: string; etat: 'fait' | 'ici' | 'apres'; dernier?: boolean; children: React.ReactNode }) {
+/** Une étape du batch cooking : son numéro, son titre, ce qu'il y a à faire. Toujours un numéro, jamais une coche
+ *  (Elisa, 16 déc. : « enlève le truc vert, je veux que des étapes »). */
+function EtapeBatch({ n, titre, etat, dernier = false, children }: { n: number; titre: string; etat: 'ici' | 'apres'; dernier?: boolean; children: React.ReactNode }) {
   return (
     <li data-etape-batch={n} className={`relative flex scroll-mt-3 gap-3 ${dernier ? '' : 'pb-5'}`}>
-      {!dernier && <span className={`absolute bottom-0 left-[15px] top-9 w-[2px] rounded-full ${etat === 'fait' ? 'bg-[#BFE3D0]' : 'bg-trait'}`} aria-hidden="true" />}
-      <span className={`relative grid h-8 w-8 shrink-0 place-items-center rounded-full text-[14px] font-bold ${etat === 'fait' ? 'bg-[#2E9E6B] text-white' : etat === 'ici' ? 'bg-teinte text-white' : 'bg-neutre text-brume'}`} aria-hidden="true">
-        {etat === 'fait' ? <Check size={16} strokeWidth={3.2} /> : n}
-      </span>
+      {!dernier && <span className="absolute bottom-0 left-[15px] top-9 w-[2px] rounded-full bg-trait" aria-hidden="true" />}
+      <span className={`relative grid h-8 w-8 shrink-0 place-items-center rounded-full text-[14px] font-bold ${etat === 'ici' ? 'bg-teinte text-white' : 'bg-neutre text-brume'}`} aria-hidden="true">{n}</span>
       <div className={`min-w-0 flex-1 ${etat === 'apres' ? 'opacity-50' : ''}`}>
         <h3 className="pt-[5px] font-rond text-[17px] font-bold leading-tight"><span className="sr-only">Étape {n} : </span>{titre}</h3>
         {children}
@@ -982,46 +990,11 @@ function EtapeBatch({ n, titre, etat, dernier = false, children }: { n: number; 
  *  1. choisir les plats à cuisiner d'avance, 2. faire les courses, 3. cuisiner (dans quel ordre, en combien de temps),
  *  4. ranger (frigo ou congélateur, selon le jour où on mange le plat) et réchauffer. Tant qu'aucun plat n'est choisi,
  *  les étapes suivantes se voient déjà, en pâle : on sait où on va. */
-// Les minuteurs du batch (maquette d'Elisa, 14 déc.) : un par plat qui cuit tout seul (au four, à feu doux). Ils
-// continuent feuille fermée, le temps de la visite ; à zéro, le téléphone vibre une fois (pas de notification).
-type Minuteur = { fin: number | null; reste: number }
-const minuteurs = new Map<string, Minuteur>()
-const sonnes = new Set<string>()
-function useMinuteurs() {
-  const [, tic] = useState(0)
-  useEffect(() => {
-    const t = window.setInterval(() => {
-      for (const [id, m] of minuteurs) if (m.fin && m.fin <= Date.now() && !sonnes.has(id)) (sonnes.add(id), success())
-      tic((n) => n + 1)
-    }, 1000)
-    return () => window.clearInterval(t)
-  }, [])
-  const lire = (id: string, minutes: number) => {
-    const m = minuteurs.get(id) ?? { fin: null, reste: minutes * 60 }
-    const reste = m.fin ? Math.max(0, Math.round((m.fin - Date.now()) / 1000)) : m.reste
-    return { reste, marche: !!m.fin && reste > 0, fini: reste === 0 }
-  }
-  const basculer = (id: string, minutes: number) => {
-    const e = lire(id, minutes)
-    const reste = e.reste || minutes * 60
-    minuteurs.set(id, e.marche ? { fin: null, reste: e.reste } : { fin: Date.now() + reste * 1000, reste })
-    if (!e.marche) sonnes.delete(id)
-    select()
-    tic((n) => n + 1)
-  }
-  const remettre = (id: string, minutes: number) => {
-    minuteurs.set(id, { fin: null, reste: minutes * 60 })
-    sonnes.delete(id)
-    tap()
-    tic((n) => n + 1)
-  }
-  return { lire, basculer, remettre }
-}
-const chrono = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
-
+// Elisa, 16 déc. : plus de mode cuisine ni de minuteurs ici (« juste le temps de préparation, pas comme si c'était un
+// chrono »), dans quel ordre s'y prendre (« en premier… »), et « Terminé » en bas. La recette pas à pas reste dans sa fiche.
 function BatchSheet({ session, jourSession, aGarder, soirsLibres, ages, onClose, ouvrirRecette, onComposer, onMarquer, onRetirer, onPret, onAjouterPlat, onPortions, onCourses, onRanger }: { session: ReturnType<typeof sessionBatch>; jourSession: string; aGarder: Menu[]; soirsLibres: number; ages: number[]; onClose: () => void; ouvrirRecette: (r: Recette, pour?: number) => void; onComposer: () => void; onMarquer: () => void; onRetirer: (ids: string[]) => void; /** des plats sont cuisinés (ou finalement pas) */ onPret: (ids: string[], pret: boolean) => void; /** un plat de la semaine qui se garde rejoint le batch */ onAjouterPlat: (ids: string[]) => void; /** pour combien, à chaque repas de ce plat */ onPortions: (ids: string[], n: number) => void; /** les articles choisis partent dans la liste de courses */ onCourses?: (a: { nom: string; qte: string }[]) => void; /** frigo ou congélateur, pour les repas de ce plat */ onRanger: (ids: string[], ou: 'frigo' | 'congelateur') => void }) {
   const [courses, setCourses] = useState(false)
-  // les quatre pastilles du haut : où l'on en est (le bouton du bas suit), et un toucher y mène
+  // les quatre pastilles du haut : où l'on en est, et un toucher y mène
   const [phase, setPhase] = useState<1 | 2 | 3 | 4>(1)
   const corps = useRef<HTMLOListElement>(null)
   const aller = (n: 1 | 2 | 3 | 4) => {
@@ -1030,8 +1003,6 @@ function BatchSheet({ session, jourSession, aGarder, soirsLibres, ages, onClose,
     corps.current?.querySelector(`[data-etape-batch="${n}"]`)?.scrollIntoView({ block: 'start', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
   }
   const [ajoutPlat, setAjoutPlat] = useState(false)
-  const [modeCuisine, setModeCuisine] = useState(false)
-  const chronos = useMinuteurs()
   const choisis = session.etapes.length > 0
   const repasBatch = session.etapes.flatMap((e) => e.repas)
   // un plat est prêt quand tous ses repas sont cochés ; la session est finie quand tous les plats le sont
@@ -1041,25 +1012,25 @@ function BatchSheet({ session, jourSession, aGarder, soirsLibres, ages, onClose,
   const articles = useMemo(() => coursesDeLaSemaine(repasBatch, ages).filter((l) => !l.placard).length, [repasBatch.map((m) => m.id).join(), ages]) // eslint-disable-line react-hooks/exhaustive-deps
   const aujourdHui = isoJour(new Date())
   const nomJour = (j: string) => JOURS[(dateDe(j).getDay() + 6) % 7].toLowerCase()
-  const quand = jourSession === aujourdHui ? 'aujourd’hui' : jourSession === isoJour(plusJours(new Date(), 1)) ? 'demain' : `${nomJour(jourSession)} ${dateDe(jourSession).getDate()}`
+  // (une session déjà passée n'a plus de date : « Cuisine dimanche 13 », un mercredi 16, ne veut rien dire)
+  const quand = jourSession < aujourdHui ? '' : jourSession === aujourdHui ? 'aujourd’hui' : jourSession === isoJour(plusJours(new Date(), 1)) ? 'demain' : `${nomJour(jourSession)} ${dateDe(jourSession).getDate()}`
   const jours = (l: Menu[]) => [...new Set(l.map((m) => m.jour))].sort().map(nomJour)
   const liste = (l: string[]) => (l.length > 1 ? `${l.slice(0, -1).join(', ')} et ${l[l.length - 1]}` : l[0] ?? '')
-  const auFrais = repasBatch.filter((m) => !session.congeler.includes(m))
+  // les boîtes à ranger : un plat, et ses jours selon où Nidoo les met en ouvrant la feuille. Le partage ne suit pas ce
+  // qu'on touche ensuite : choisir « Congélo » ne fait pas bouger les lignes
+  const places = useRef({ jour: jourSession, de: new Map<string, boolean>() })
+  if (places.current.jour !== jourSession) places.current = { jour: jourSession, de: new Map() }
+  for (const m of repasBatch) if (!places.current.de.has(m.id)) places.current.de.set(m.id, session.congeler.includes(m))
+  const boites = session.etapes.flatMap((e) => [false, true].map((gelees) => ({ e, gelees, repas: e.repas.filter((m) => places.current.de.get(m.id) === gelees) })).filter((b) => b.repas.length))
   const peutChoisir = soirsLibres >= 2
   const peutMarquer = aGarder.length >= 1
   // les plats de la semaine qui se gardent, pas encore dans le batch : un par recette
   const aAjouter = [...new Map(aGarder.filter((m) => m.recette).map((m) => [m.recette!, aGarder.filter((x) => x.recette === m.recette)])).values()]
   const portionsTotal = session.etapes.reduce((n, e) => n + e.portions, 0)
   const avance = choisis ? Math.round((nPrets / session.etapes.length) * 100) : 0
-  // le bouton du bas suit l'étape (maquette d'Elisa, 14 déc.) : les courses, puis la cuisine, puis c'est fini
+  // le bouton du bas : « Terminé », toujours (chaque étape a déjà son bouton ; ce qu'on a coché est gardé)
   const action = choisis
-    ? phase === 4 || toutPret
-      ? <Btn onClick={onClose}><Check size={18} strokeWidth={2.8} aria-hidden="true" /> Terminer</Btn>
-      : phase === 3
-        ? <Btn onClick={() => (tap(), setModeCuisine(true))}><Maximize2 size={17} strokeWidth={2.5} aria-hidden="true" /> Mode cuisine</Btn>
-        : phase === 2
-          ? <Btn onClick={() => aller(3)}><CookingPot size={18} strokeWidth={2.4} aria-hidden="true" /> Passer en cuisine</Btn>
-          : <Btn onClick={() => (tap(), setPhase(2), setCourses(true))}><ShoppingBasket size={18} strokeWidth={2.4} aria-hidden="true" /> Voir la liste de courses ({articles})</Btn>
+    ? <Btn onClick={() => (tap(), onClose())}><Check size={18} strokeWidth={2.8} aria-hidden="true" /> Terminé</Btn>
     : peutChoisir
       ? <Btn onClick={onComposer}><Sparkles size={18} strokeWidth={2.4} aria-hidden="true" /> Nidoo choisit mes plats</Btn>
       : peutMarquer
@@ -1099,7 +1070,7 @@ function BatchSheet({ session, jourSession, aGarder, soirsLibres, ages, onClose,
         )}
 
         <ol ref={corps} className="mt-5">
-          <EtapeBatch n={1} titre="Choisis les plats à préparer d’avance" etat={choisis ? 'fait' : 'ici'}>
+          <EtapeBatch n={1} titre="Choisis les plats à préparer d’avance" etat="ici">
             {choisis ? (
               <ul className="mt-2 space-y-1.5">
                 {session.etapes.map((e) => (
@@ -1183,10 +1154,10 @@ function BatchSheet({ session, jourSession, aGarder, soirsLibres, ages, onClose,
             )}
           </EtapeBatch>
 
-          <EtapeBatch n={3} titre={toutPret ? 'Tout est cuisiné' : choisis ? `Cuisine ${quand}` : 'Cuisine le dimanche'} etat={toutPret ? 'fait' : choisis ? 'ici' : 'apres'}>
+          <EtapeBatch n={3} titre={toutPret ? 'Tout est cuisiné' : choisis ? `Cuisine${quand && ` ${quand}`}` : 'Cuisine le dimanche'} etat={choisis ? 'ici' : 'apres'}>
             {choisis ? (
               <>
-                <p className="mt-1 text-note leading-snug text-brume">{toutPret ? 'Bravo. Décoche un plat s’il n’est finalement pas fait.' : `Tout est prêt en ${duree(session.total)}. Dans cet ordre, pour que les cuissons avancent pendant que tu prépares la suite. Coche chaque plat quand il est cuisiné :`}</p>
+                <p className="mt-1 text-note leading-snug text-brume">{toutPret ? 'Bravo. Touche un plat s’il n’est finalement pas fait.' : session.etapes.length > 1 ? `${duree(session.total)} en tout, dans cet ordre. Touche un plat quand il est cuisiné.` : `${duree(session.total)} en tout. Touche le plat quand il est cuisiné.`}</p>
                 {/* chaque plat se coche quand il est cuisiné (Elisa, 14 déc. : « comment signifier qu'on a fini la
                     préparation ? ») : la coche vaut pour tous les soirs où on le sert, et pour toute la famille */}
                 <ol className="mt-2 space-y-1.5">
@@ -1196,25 +1167,20 @@ function BatchSheet({ session, jourSession, aGarder, soirsLibres, ages, onClose,
                       <li key={e.recette.id} className={`flex items-center rounded-[14px] transition-colors duration-200 ${pret ? 'bg-[#E8F6EE]' : 'bg-carte shadow-carte'}`}>
                         <button type="button" role="checkbox" aria-checked={pret} onClick={() => onPret(e.repas.map((m) => m.id), !pret)} className="presse flex min-h-12 min-w-0 flex-1 items-center gap-2.5 rounded-[14px] px-2.5 py-2 text-left">
                           <span className={`grid h-6 w-6 shrink-0 place-items-center rounded-full text-[12px] font-bold transition-colors duration-200 ${pret ? 'bg-[#2E9E6B] text-white' : 'text-encre shadow-[inset_0_0_0_2px_rgba(60,56,82,0.22)]'}`} aria-hidden="true">
-                            {pret ? <Check key="ok" size={14} strokeWidth={3.4} className="icone-saute" /> : i + 1}
+                            {pret && <Check key="ok" size={14} strokeWidth={3.4} className="icone-saute" />}
                           </span>
                           <span className="min-w-0 flex-1 text-note leading-snug">
+                            {!pret && session.etapes.length > 1 && <span className="block text-mini font-bold text-teinte-fonce">{i === 0 ? 'En premier' : i === session.etapes.length - 1 && i > 1 ? 'Pour finir' : 'Ensuite'}</span>}
                             <span className={`block font-bold ${pret ? 'text-[#1E7A4C]' : ''}`}>{e.recette.nom}</span>
                             <span className="block text-brume">
-                              {pret ? 'Cuisiné' : e.passif >= 30 ? `${duree(e.actif)} de préparation, puis ${duree(e.passif)} ${e.genre === 'four' ? 'au four' : 'de cuisson'}${i === 0 ? ' : à lancer en premier' : ''}` : `${duree(e.actif)} de préparation`}
+                              {pret ? 'Cuisiné' : e.passif >= 30 ? `${duree(e.actif)} de préparation, puis ${duree(e.passif)} ${e.genre === 'four' ? 'au four' : 'de cuisson'}` : `${duree(e.actif)} de préparation`}
                             </span>
                           </span>
                         </button>
-                        {!pret && e.passif > 0 && <MinuteurPlat id={e.recette.id} minutes={e.passif} nom={e.recette.nom} chronos={chronos} />}
                       </li>
                     )
                   })}
                 </ol>
-                {!toutPret && (
-                  <button type="button" onClick={() => (tap(), setPhase(3), setModeCuisine(true))} className="presse mt-2 flex min-h-10 items-center gap-1.5 rounded-full bg-encre px-3.5 text-note font-bold text-white">
-                    <Maximize2 size={14} strokeWidth={2.6} aria-hidden="true" /> Mode cuisine
-                  </button>
-                )}
               </>
             ) : (
               <p className="mt-1 text-note leading-snug text-brume">Environ deux heures. Nidoo te donne l’ordre : ce qui cuit longtemps d’abord.</p>
@@ -1223,35 +1189,43 @@ function BatchSheet({ session, jourSession, aGarder, soirsLibres, ages, onClose,
 
           <EtapeBatch n={4} titre="Range, puis réchauffe le soir" etat={choisis ? 'ici' : 'apres'} dernier>
             {choisis ? (
-              <div className="mt-1.5 space-y-1.5 text-note leading-snug">
-                <ul className="mb-2 space-y-1">
-                  {session.etapes.map((e) => {
-                    const gele = e.repas.some((m) => session.congeler.includes(m))
-                    const frais = e.repas.some((m) => !session.congeler.includes(m))
+              <div className="mt-2 text-note leading-snug">
+                {/* frigo ou congélateur, boîte par boîte (Elisa, 14 déc.) : au départ, le choix de Nidoo d'après le jour où on
+                    mange le plat. Un plat servi lundi et vendredi a deux lignes : avant, une seule pour les deux, et aucun
+                    des deux boutons n'était choisi (Elisa, 16 déc. : « ça bugge ») */}
+                <ul className="space-y-1.5">
+                  {boites.map(({ e, repas, gelees }) => {
+                    const gele = repas.some((m) => session.congeler.includes(m))
+                    const loin = repas.some((m) => m.jour > session.limite)
                     return (
-                      <li key={e.recette.id} className="flex min-h-11 items-center gap-2 rounded-[12px] bg-carte pl-2.5 pr-1 shadow-carte">
-                        <span className="min-w-0 flex-1 truncate font-semibold">{e.recette.nom}</span>
-                        {/* frigo ou congélateur, plat par plat (Elisa, 14 déc.) : au départ, le choix de Nidoo d'après le jour où
-                            on le mange ; un plat servi deux soirs suit le même choix */}
-                        <span className="flex shrink-0 rounded-full bg-fond p-0.5 text-mini font-bold" role="radiogroup" aria-label={`Où ranger ${e.recette.nom}`}>
-                          {([['frigo', 'Frigo · 3 j'], ['congelateur', 'Congél.']] as const).map(([k, label]) => {
-                            const on = k === 'congelateur' ? gele && !frais : !gele
-                            return (
-                              <button key={k} type="button" role="radio" aria-checked={on} onClick={() => onRanger(e.repas.map((m) => m.id), k)}
-                                className={`presse flex min-h-8 items-center gap-1 rounded-full px-2.5 transition-colors duration-200 ${on ? (k === 'frigo' ? 'bg-[#2F6FB5] text-white' : 'bg-[#4B45B5] text-white') : 'text-brume'}`}>
-                                {k === 'congelateur' && <Snowflake size={11} strokeWidth={2.6} aria-hidden="true" />}{label}
-                              </button>
-                            )
-                          })}
-                        </span>
+                      <li key={e.recette.id + gelees} className="rounded-[14px] bg-carte py-1.5 pl-3 pr-1.5 shadow-carte">
+                        <div className="flex min-h-10 items-center gap-2">
+                          <span className="min-w-0 flex-1">
+                            <span className="line-clamp-2 font-bold">{e.recette.nom}</span>
+                            <span className="block text-mini text-brume">{liste(jours(repas))}</span>
+                          </span>
+                          <span className="grid shrink-0 grid-cols-2 rounded-full bg-fond p-0.5 text-mini font-bold" role="radiogroup" aria-label={`Où ranger ${e.recette.nom}, ${liste(jours(repas))}`}>
+                            {([['frigo', 'Frigo'], ['congelateur', 'Congélo']] as const).map(([k, label]) => {
+                              const on = (k === 'congelateur') === gele
+                              return (
+                                <button key={k} type="button" role="radio" aria-checked={on} onClick={() => !on && onRanger(repas.map((m) => m.id), k)}
+                                  className={`presse flex min-h-9 items-center justify-center rounded-full px-3 transition-colors duration-200 ${on ? (k === 'frigo' ? 'bg-[#2F6FB5] text-white' : 'bg-[#4B45B5] text-white') : 'text-brume'}`}>
+                                  {label}
+                                </button>
+                              )
+                            })}
+                          </span>
+                        </div>
+                        {loin && !gele && <p className="pb-1 text-mini font-semibold text-peche-fonce">Trop long au frigo (3 jours au plus) : mieux vaut le congeler.</p>}
                       </li>
                     )
                   })}
                 </ul>
-                <p className="font-semibold text-brume">{portionsTotal} portions à ranger en boîtes fermées.</p>
-                {auFrais.length > 0 && <p className="flex gap-2"><span aria-hidden="true">🧊</span><span><span className="font-bold">Au frigo</span>, en boîtes fermées : les repas de {liste(jours(auFrais))} (3 jours au plus).</span></p>}
-                {session.congeler.length > 0 && <p className="flex gap-2"><Snowflake size={15} className="mt-0.5 shrink-0 text-[#2F6FB5]" aria-hidden="true" /><span><span className="font-bold">Au congélateur</span>, dès qu’ils ont refroidi : les repas de {liste(jours(session.congeler))}. Sors-les la veille au soir.</span></p>}
-                <p className="flex gap-2"><span aria-hidden="true">🔥</span><span>Le soir, réchauffe bien à cœur, une seule fois.</span></p>
+                <div className="mt-3 space-y-1.5">
+                  <p className="flex gap-2"><span aria-hidden="true">🧊</span><span><span className="font-bold">Au frigo</span> : 3 jours au plus, en boîtes fermées.</span></p>
+                  <p className="flex gap-2"><Snowflake size={15} className="mt-0.5 shrink-0 text-[#2F6FB5]" aria-hidden="true" /><span><span className="font-bold">Au congélo</span> : dès que c’est refroidi. Sors la boîte la veille au soir.</span></p>
+                  <p className="flex gap-2"><span aria-hidden="true">🔥</span><span>Le soir, réchauffe bien à cœur, une seule fois.</span></p>
+                </div>
               </div>
             ) : (
               <p className="mt-1 text-note leading-snug text-brume">Frigo ou congélateur : Nidoo te dit où va chaque plat, selon le jour où tu le manges.</p>
@@ -1260,90 +1234,7 @@ function BatchSheet({ session, jourSession, aGarder, soirsLibres, ages, onClose,
         </ol>
       </Sheet>
       {courses && <CoursesSheet titre="Les courses du batch" menus={repasBatch} ages={ages} onClose={() => setCourses(false)} onAjouter={onCourses ? (a) => (setCourses(false), onCourses(a)) : undefined} />}
-      {modeCuisine && <ModeCuisineBatch session={session} chronos={chronos} estPret={pretDe} onPret={onPret} onClose={() => setModeCuisine(false)} />}
     </>
-  )
-}
-
-/** Le minuteur d'un plat : le temps qui reste, lancer ou mettre en pause, remettre à zéro. */
-function MinuteurPlat({ id, minutes, nom, chronos, grand = false }: { id: string; minutes: number; nom: string; chronos: ReturnType<typeof useMinuteurs>; grand?: boolean }) {
-  const e = chronos.lire(id, minutes)
-  if (grand)
-    return (
-      <div className="mt-3 flex items-center gap-2 rounded-[18px] bg-black/40 px-4 py-3">
-        <span role="timer" aria-label={`Minuteur de ${nom}`} className={`min-w-0 flex-1 font-rond text-[30px] font-bold tabular-nums leading-none ${e.fini ? 'text-[#7DE0A8]' : 'text-[#FFD27A]'}`}>{e.fini ? 'C’est cuit' : chrono(e.reste)}</span>
-        {!e.fini && <button type="button" onClick={() => chronos.basculer(id, minutes)} className="presse flex min-h-11 items-center rounded-full bg-teinte px-4 text-note font-bold text-white">{e.marche ? 'Pause' : 'Lancer'}</button>}
-        <button type="button" onClick={() => chronos.remettre(id, minutes)} aria-label={`Remettre le minuteur de ${nom} à zéro`} className="presse grid h-11 w-11 place-items-center rounded-full bg-white/15 text-white"><RotateCcw size={17} strokeWidth={2.4} /></button>
-      </div>
-    )
-  return (
-    <span className={`mr-1.5 flex shrink-0 items-center gap-0.5 rounded-full pl-2 ${e.fini ? 'bg-[#E8F6EE] text-[#1E7A4C]' : e.marche ? 'bg-teinte-doux text-teinte-fonce' : 'bg-fond text-encre'}`}>
-      <Timer size={13} strokeWidth={2.5} className="shrink-0" aria-hidden="true" />
-      <span role="timer" aria-label={`Minuteur de ${nom}`} className="min-w-[2.6rem] text-center text-[12.5px] font-bold tabular-nums">{e.fini ? 'Cuit' : chrono(e.reste)}</span>
-      {e.fini ? (
-        <button type="button" onClick={() => chronos.remettre(id, minutes)} aria-label={`Remettre le minuteur de ${nom} à zéro`} className="presse grid h-9 w-8 place-items-center"><RotateCcw size={14} strokeWidth={2.5} /></button>
-      ) : (
-        <button type="button" onClick={() => chronos.basculer(id, minutes)} aria-label={e.marche ? `Mettre en pause le minuteur de ${nom}` : `Lancer le minuteur de ${nom} (${minutes} min)`} className="presse grid h-9 w-8 place-items-center">{e.marche ? <Pause size={14} strokeWidth={2.6} /> : <Play size={14} strokeWidth={2.6} />}</button>
-      )}
-    </span>
-  )
-}
-
-/**
- * Le mode cuisine du batch (maquette d'Elisa, 14 déc.) : en grand, sur fond sombre, l'écran qui reste allumé. Les plats
- * dans l'ordre de la session ; pour chacun, ce qu'il demande, son minuteur, et « Marquer prêt ». La recette pas à pas
- * reste dans sa fiche (on touche le plat dans le planning).
- */
-function ModeCuisineBatch({ session, chronos, estPret, onPret, onClose }: { session: ReturnType<typeof sessionBatch>; chronos: ReturnType<typeof useMinuteurs>; estPret: (e: ReturnType<typeof sessionBatch>['etapes'][number]) => boolean; onPret: (ids: string[], pret: boolean) => void; onClose: () => void }) {
-  // l'écran allumé, redemandé au retour dans l'appli (il se relâche dès qu'on la quitte)
-  useEffect(() => {
-    type Verrou = { release: () => Promise<void> }
-    let verrou: Verrou | null = null
-    let parti = false
-    const nav = navigator as Navigator & { wakeLock?: { request: (t: 'screen') => Promise<Verrou> } }
-    const demander = () => {
-      if (document.visibilityState !== 'visible' || !nav.wakeLock) return
-      nav.wakeLock.request('screen').then((v) => (parti ? void v.release().catch(() => undefined) : (verrou = v))).catch(() => undefined)
-    }
-    demander()
-    document.addEventListener('visibilitychange', demander)
-    const echap = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
-    window.addEventListener('keydown', echap)
-    return () => {
-      parti = true
-      document.removeEventListener('visibilitychange', demander)
-      window.removeEventListener('keydown', echap)
-      void verrou?.release().catch(() => undefined)
-    }
-  }, [onClose])
-  return createPortal(
-    <div role="dialog" aria-modal="true" aria-label="Mode cuisine" className="anim-fondu fixed inset-0 z-[90] flex flex-col bg-[#15121F] text-white" style={{ paddingTop: 'var(--sat)', paddingBottom: 'var(--sab)' }}>
-      <div className="flex items-center justify-between gap-2 px-4 py-3">
-        <p className="min-w-0 truncate rounded-full bg-[#C2562C]/25 px-3 py-1.5 text-note font-bold text-[#FFC9A8]">Mode cuisine · l’écran reste allumé</p>
-        <button type="button" onClick={() => (tap(), onClose())} className="presse flex min-h-11 shrink-0 items-center gap-1.5 rounded-full bg-white/12 px-3.5 text-note font-bold"><Minimize2 size={15} strokeWidth={2.5} aria-hidden="true" /> Quitter</button>
-      </div>
-      <ol className="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 pb-6">
-        {session.etapes.map((e, i) => {
-          const pret = estPret(e)
-          return (
-            <li key={e.recette.id} className={`rounded-[24px] p-4 ${pret ? 'bg-[#123524] shadow-[inset_0_0_0_1.5px_rgba(46,158,107,0.5)]' : 'bg-white/10'}`}>
-              <div className="flex items-center justify-between gap-2">
-                <p className="text-[11px] font-extrabold uppercase tracking-[0.1em] text-[#C9BBF5]">Étape {i + 1} · {e.portions} portion{e.portions > 1 ? 's' : ''}</p>
-                <button type="button" role="checkbox" aria-checked={pret} onClick={() => onPret(e.repas.map((m) => m.id), !pret)} className={`presse flex min-h-10 items-center gap-1 rounded-full px-3.5 text-note font-bold ${pret ? 'bg-[#2E9E6B] text-white' : 'bg-white/18 text-white'}`}>
-                  {pret ? <><Check size={14} strokeWidth={3.2} aria-hidden="true" /> Prêt</> : 'Marquer prêt'}
-                </button>
-              </div>
-              <h3 className="mt-2 font-rond text-[21px] font-bold leading-tight">{e.recette.nom}</h3>
-              <p className="mt-1 text-sous leading-snug text-white/75">
-                {e.passif >= 30 ? `${duree(e.actif)} de préparation, puis ${duree(e.passif)} ${e.genre === 'four' ? 'au four' : 'de cuisson'}${i === 0 ? ' : à lancer en premier' : ''}` : `${duree(e.actif)} de préparation`}
-              </p>
-              {!pret && e.passif > 0 && <MinuteurPlat grand id={e.recette.id} minutes={e.passif} nom={e.recette.nom} chronos={chronos} />}
-            </li>
-          )
-        })}
-      </ol>
-    </div>,
-    document.body,
   )
 }
 

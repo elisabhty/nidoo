@@ -1156,6 +1156,8 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
     const a = raccourci?.ajouter
     if (!raccourci || !a || ajoutsFaits.has(raccourci)) return
     ajoutsFaits.add(raccourci)
+    // les courses du batch ou de la semaine, choisies depuis la Maison : elles arrivent l'une après l'autre
+    if (!a.recette) return a.articles.slice(0, 80).forEach((x, n) => timers.planifier(() => ajouter(ecrireArticle(x), { exact: true, discret: true }), 360 + n * 90, true))
     const r = trouverRecette(a.recette)
     if (r) ajouterRecette(r, a.articles)
   }, [raccourci]) // eslint-disable-line react-hooks/exhaustive-deps
