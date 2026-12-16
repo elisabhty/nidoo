@@ -10,6 +10,7 @@ import { StarsPill } from './compagnon'
 import { PetFigure } from './pet'
 import { StarsSheet } from './stars'
 import { Art, Btn, confirmerAchat, Page, Segments, Nombre } from './ui'
+import { Pictos } from './gains'
 
 // Le centre commercial : la supérette (ce qui se mange et ce qui se sème), l'animalerie
 // (le coin, les jeux et les vêtements du compagnon) et la boutique (les accessoires de la famille).
@@ -110,7 +111,7 @@ function ArticleSuperette({ achat, onClose, onBrowse }: { achat: AchatCible; onC
             </span>
             <div className="min-w-0">
               <h2 id="article-superette" className="font-rond text-titre3">{nom}</h2>
-              <p className="mt-0.5 text-note text-brume">{produit?.text ?? `${FOOD.meals} repas pour le compagnon et les oiseaux`}</p>
+              <p className="mt-0.5 text-note text-brume"><Pictos>{produit?.text ?? `${FOOD.meals} repas pour le compagnon et les oiseaux`}</Pictos></p>
             </div>
           </div>
           {reserve > 0 ? (
@@ -228,7 +229,7 @@ function Line({ art, name, text, have, n, price, last }: { art: React.ReactNode;
       <div className={`flex min-w-0 flex-1 items-center gap-2 py-2.5 pr-3 ${last ? '' : 'border-b border-trait'}`}>
         <div className="min-w-0 flex-1">
           <p className="wrap-break-word text-corps font-bold leading-tight">{name}</p>
-          <p className="mt-0.5 wrap-break-word text-note leading-snug text-brume">{text}</p>
+          <p className="mt-0.5 wrap-break-word text-note leading-snug text-brume"><Pictos>{text}</Pictos></p>
           {have && <p className="text-legende font-semibold text-vert-fonce">{have}</p>}
         </div>
         {price}

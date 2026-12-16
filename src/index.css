@@ -2252,6 +2252,8 @@ html.grand-texte .jeux-grille { grid-template-columns: repeat(2, minmax(0, 1fr))
 .etoiles-progression::-webkit-progress-value { background: #E9A23B; }
 .etoiles-progression::-moz-progress-bar { background: #E9A23B; }
 
+/* une étoile ou un cœur au fil d'une phrase : à la hauteur des chiffres */
+.picto-texte { vertical-align: -0.19em; margin-right: 0.1em; }
 /* Les réactions des trois cartes de la Maison, à la place des notifications (Elisa, 16 déc.). Transform, opacité et
    ombres seulement : rien ne pousse ce qui est autour. */
 /* « Annuler » : l'anneau se vide, le temps qu'on peut encore changer d'avis */

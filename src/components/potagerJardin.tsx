@@ -8,6 +8,7 @@ import type { Plot, Pet } from '../lib/types'
 import { CIEL } from './compagnonScene'
 import { PetFigure } from './pet'
 import { Art } from './ui'
+import { Pictos } from './gains'
 
 /** Le décor derrière les carrés : l'horizon et la barrière restent à la même hauteur, la pelouse suit les carrés. */
 function Decor({ nuit, brume }: { nuit: boolean; /** pas encore ouvert : une brume dorée du matin */ brume: boolean }) {
@@ -55,7 +56,7 @@ export function Jardin({ pet, nuit, brume, dit, saute, onCompagnon, children, su
       <Decor nuit={nuit} brume={brume} />
       <div className="jardin-haut relative z-10 flex items-end justify-end gap-2 px-4">
         <p role="status" className="mb-3 min-w-0">
-          <span key={dit} className={`anim-pop block rounded-[18px] bg-white/92 px-3.5 py-2 text-note font-semibold leading-snug text-encre shadow-[0_6px_18px_-8px_rgba(29,26,43,0.35)] ${pet ? 'rounded-br-[5px]' : ''}`}>{dit}</span>
+          <span key={dit} className={`anim-pop block rounded-[18px] bg-white/92 px-3.5 py-2 text-note font-semibold leading-snug text-encre shadow-[0_6px_18px_-8px_rgba(29,26,43,0.35)] ${pet ? 'rounded-br-[5px]' : ''}`}><Pictos>{dit}</Pictos></span>
         </p>
         {pet && (
           <button data-calme type="button" onClick={onCompagnon} aria-label={`Caresser ${pet.name}`} className="relative -mb-1 block w-[78px] shrink-0">
@@ -84,7 +85,7 @@ export function CarreFerme({ n, palier, secoue, onClick }: { n: number; palier: 
         <span className="grid h-11 w-11 shrink-0 place-items-center rounded-[13px] bg-white/15"><Art name={`bac-${c.plante}`} size={38} /></span>
         <span className="min-w-0 flex-1 text-left">
           <Pancarte>{c.nom}</Pancarte>
-          <span className="mt-1 block text-mini font-semibold text-white/90">S’ouvre à {palier} ★</span>
+          <span className="mt-1 block text-mini font-semibold text-white/90"><Pictos taille={15}>{`S’ouvre à ${palier} ★`}</Pictos></span>
         </span>
       </span>
       <span key={secoue} className={`carre-cadenas ${secoue ? 'cadenas-secoue' : ''}`} aria-hidden="true"><Lock size={17} strokeWidth={2.6} /></span>

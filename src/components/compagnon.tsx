@@ -1,4 +1,4 @@
-import { Check, CircleHelp, Heart, Volume2 } from 'lucide-react'
+import { Check, CircleHelp, Volume2 } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { CARACTERES, PET_COST, SPECIES } from '../lib/data'
 import { select, success, tap } from '../lib/haptic'
@@ -230,7 +230,7 @@ function Adopt({ onAdopte, onActive }: { onAdopte: (x: { species: string; name: 
  *  et plus concise »). Ce qu'il reste de repas se voit dans son espace, pas ici. */
 function VieSheet({ onClose }: { onClose: () => void }) {
   const cartes: { icone: ReactNode; fond: string; titre: string; texte: string }[] = [
-    { icone: <Heart size={28} fill="#E77BA0" strokeWidth={0} />, fond: '#FCE7EF', titre: 'De l’amour', texte: 'Des câlins et des jeux pour le faire grandir.' },
+    { icone: <Art name="picto-coeur" size={34} />, fond: '#FCE7EF', titre: 'De l’amour', texte: 'Des câlins et des jeux pour le faire grandir.' },
     { icone: <CareIcon k="compagnon" size={36} />, fond: '#FDF0DC', titre: 'Un repas par jour', texte: 'Toute la famille peut le nourrir.' },
     { icone: <Art name="lit-panier" size={38} />, fond: '#EEE8FB', titre: 'Un petit cocon', texte: 'Personnalise son coin avec des accessoires.' },
   ]

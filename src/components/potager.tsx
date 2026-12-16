@@ -21,6 +21,7 @@ import { Arrosoir, Carre, CarnetIcon, CarreFerme, Fait, Jardin, Outil, PanierIco
 import { RecetteSheet, RecettesPage } from './recettes'
 import { StarsSheet } from './stars'
 import { Art, Avatar, Btn, confirmer, Nombre, Page, Sheet } from './ui'
+import { Pictos } from './gains'
 
 const N = ' '
 type Feuille = { k: 'graines'; carre: number | null } | { k: 'panier' } | { k: 'astuces' } | { k: 'etoiles' }
@@ -149,7 +150,7 @@ export function PotagerPage({ onClose, onShop, versCourses }: { onClose: () => v
             <>
               <Entete sur="Tous ensemble" couleur="#17629C" id="potager-carte" titre="L’arrosage du jour">
                 <span key={String(jour.tous && chacun)} className={`anim-pop shrink-0 rounded-full px-3 py-1 text-mini font-bold tabular-nums ${(chacun ? jour.tous : aiArrose) ? 'bg-vert text-white' : 'bg-[#E4F3FF] text-[#17629C]'}`}>
-                  {chacun ? jour.tous ? `Pousse ×2${N}!` : <><Nombre n={jour.n} />/{jour.total} pour ×2</> : aiArrose ? 'Arrosé' : '+1 ★'}
+                  {chacun ? jour.tous ? `Pousse ×2${N}!` : <><Nombre n={jour.n} />/{jour.total} pour ×2</> : aiArrose ? 'Arrosé' : <Pictos>+1 ★</Pictos>}
                 </span>
               </Entete>
               <div className="mt-3 flex items-center gap-3 rounded-[18px] bg-doux p-2.5 pr-3.5">
@@ -192,7 +193,7 @@ export function PotagerPage({ onClose, onShop, versCourses }: { onClose: () => v
           <div className="grid grid-cols-4 gap-1 rounded-[26px] bg-white p-1.5 shadow-[0_0_0_1px_rgba(60,56,82,0.06),0_14px_30px_-10px_rgba(43,30,70,0.3)]">
             <Outil nom="Graines" fond="#E1F2E6" icone={<Art name="plant-pousse" size={34} />} onClick={() => ouvrir({ k: 'graines', carre: vide ?? null })} />
             <Outil nom="Arrosoir" fond="#E4F3FF" icone={<Arrosoir size={34} />} dit={aiArrose ? 'Déjà arrosé aujourd’hui' : 'Une étoile à gagner'}
-              onClick={() => (ouvert ? arroser() : toucherFerme(0))} badge={!ouvert ? undefined : aiArrose ? <Fait /> : <span className="block whitespace-nowrap rounded-full bg-[#F8C64A] px-1.5 py-px text-[11.5px] font-extrabold text-[#3B2A06] ring-2 ring-white">+1 ★</span>} />
+              onClick={() => (ouvert ? arroser() : toucherFerme(0))} badge={!ouvert ? undefined : aiArrose ? <Fait /> : <span className="block whitespace-nowrap rounded-full bg-[#FFE9B0] px-1.5 py-px text-[11.5px] font-extrabold text-[#6B4700] ring-2 ring-white"><Pictos taille={13}>+1 ★</Pictos></span>} />
             <Outil nom="Panier" fond="#FFF4DD" icone={<PanierIcon size={34} plein={auPanier > 0} />} dit={`${auPanier} récolte${auPanier > 1 ? 's' : ''}`} onClick={() => ouvrir({ k: 'panier' })}
               badge={auPanier ? <span key={auPanier} className="anim-pop mr-0.5 grid h-5 min-w-5 place-items-center rounded-full bg-teinte px-1 text-[11.5px] font-extrabold tabular-nums text-white ring-2 ring-white">{auPanier}</span> : undefined} />
             <Outil nom="Astuces" fond="#EFE8FC" icone={<CarnetIcon size={32} />} onClick={() => ouvrir({ k: 'astuces' })} />
@@ -334,10 +335,10 @@ function SachetSheet({ carre, ouvert, palier, pousse, onClose, onShop, onPlante,
               <span className="min-w-0 flex-1">
                 <span className="block text-sous font-bold leading-tight">{p.surnom}</span>
                 <span className="mt-0.5 block text-note leading-snug text-brume">{gris ? `S’ouvre dans ${encore} récolte${encore > 1 ? 's' : ''}` : `${p.ripe} arrosages${have ? ` · ${have} en stock` : ''}`}</span>
-                {!gris && <span className="mt-1 inline-block rounded-full bg-[#E1F2E6] px-2 py-px text-mini font-bold text-vert-fonce">{PANIER_ACTIF && p.pour ? `+${p.reward} ★ · à ${p.pour === 'compagnon' ? 'offrir' : 'cuisiner'}` : `Récolte${N}: +${p.reward} ★`}</span>}
+                {!gris && <span className="mt-1 inline-block rounded-full bg-[#E1F2E6] px-2 py-px text-mini font-bold text-vert-fonce"><Pictos taille={14}>{PANIER_ACTIF && p.pour ? `+${p.reward} ★ · à ${p.pour === 'compagnon' ? 'offrir' : 'cuisiner'}` : `Récolte${N}: +${p.reward} ★`}</Pictos></span>}
               </span>
               {peut && !gris && (court && !have ? (
-                <span className="shrink-0 text-right text-mini font-bold leading-tight text-brume">Encore<br />{court} ★</span>
+                <span className="shrink-0 text-right text-mini font-bold leading-tight text-brume">Encore<br /><Pictos taille={14}>{`${court} ★`}</Pictos></span>
               ) : (
                 <button type="button" disabled={enCours} onClick={() => semer(p, have, cost)} aria-label={have ? `Planter ${p.surnom}` : `Acheter et planter ${p.surnom} : ${cost} étoiles`}
                   className="presse flex min-h-11 shrink-0 items-center gap-1 rounded-full bg-vert-fonce px-3.5 text-note font-bold text-white disabled:opacity-60">
@@ -390,7 +391,7 @@ function PanierSheet({ recoltes, total, onClose, onRecettes, onOffert }: { recol
               <span className="relative grid h-14 w-14 shrink-0 place-items-center rounded-[16px] bg-doux"><Art name={p.key} size={46} /><span className="absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-teinte px-1 text-[11.5px] font-extrabold text-white"><Nombre n={n} /></span></span>
               <span className="min-w-0 flex-1">
                 <span className="block text-sous font-bold leading-tight">{p.surnom}</span>
-                <span className="mt-0.5 block text-note text-vert-fonce">{p.pour === 'cuisine' ? `+${GAIN_PANIER.etoiles} ★ pour la maison` : pet ? `+${GAIN_PANIER.amour} ♥ pour ${pet.name}` : 'Pour votre futur compagnon'}</span>
+                <span className="mt-0.5 block text-note text-vert-fonce"><Pictos>{p.pour === 'cuisine' ? `+${GAIN_PANIER.etoiles} ★ pour la maison` : pet ? `+${GAIN_PANIER.amour} ♥ pour ${pet.name}` : 'Pour votre futur compagnon'}</Pictos></span>
               </span>
               {(p.pour === 'cuisine' || pet) && (
                 <button type="button" disabled={!!enCours} onClick={(e) => void utiliser(p, e.currentTarget.getBoundingClientRect())} className={`presse min-h-11 shrink-0 rounded-full px-3.5 text-note font-bold disabled:opacity-60 ${p.pour === 'compagnon' ? 'bg-[#FDE8EF] text-[#B23368]' : 'bg-teinte-doux text-teinte-fonce'}`}>{p.pour === 'compagnon' ? 'Offrir' : 'Cuisiner'}</button>
@@ -464,7 +465,7 @@ function AstucesSheet({ nom, palier, onClose }: { nom: string | null; /** pas en
             <span className="grid h-12 w-12 shrink-0 place-items-center rounded-[15px]" style={{ background: x.fond }} aria-hidden="true">{x.icone}</span>
             <span className="min-w-0 flex-1">
               <span className="block text-sous font-bold leading-tight">{x.titre.replace(/ ([?:])/g, ' $1')}</span>
-              <span className="mt-0.5 block text-note leading-snug text-brume">{x.texte}</span>
+              <span className="mt-0.5 block text-note leading-snug text-brume"><Pictos>{x.texte}</Pictos></span>
             </span>
           </li>
         ))}

@@ -12,6 +12,7 @@ import { BagIcon } from './care'
 import { ApercuCompagnon } from './compagnonScene'
 import { StarsSheet } from './stars'
 import { Art, Btn, confirmerAchat, Etoiles, Nombre, Segments, Sheet } from './ui'
+import { Pictos } from './gains'
 
 export type Rayon = 'superette' | 'tenues' | 'nid' | 'animalerie'
 const TITRES: Record<Rayon, { titre: string; sous: string }> = {
@@ -97,9 +98,9 @@ export function BoutiqueCompagnon({ pet, rayon, onRayon, onClose, onServir }: {
         <span className="grid h-14 w-14 shrink-0 place-items-center rounded-[16px] bg-doux">{image}</span>
         <span className="min-w-0 flex-1">
           <span className="block text-sous font-bold leading-tight">{nom}</span>
-          <span className="mt-0.5 block text-note leading-snug text-brume">{texte}</span>
+          <span className="mt-0.5 block text-note leading-snug text-brume"><Pictos>{texte}</Pictos></span>
           {reserve && <span className="mt-0.5 block text-mini font-bold text-vert-fonce">{reserve}</span>}
-          {court === cle && <span className="anim-fondu mt-0.5 block text-mini font-bold text-[#A2552F]" role="alert">Il manque {(cle === 'croquettes' ? FOOD.cost : SHOP.find((i) => i.key === cle)!.cost) - family.stars} ★</span>}
+          {court === cle && <span className="anim-fondu mt-0.5 block text-mini font-bold text-[#A2552F]" role="alert">Il manque {(cle === 'croquettes' ? FOOD.cost : SHOP.find((i) => i.key === cle)!.cost) - family.stars}{'\u00A0'}<Art name="picto-etoile" size={14} alt="étoiles" className="picto-texte inline-block" /></span>}
         </span>
       </>
     )

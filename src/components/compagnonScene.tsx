@@ -1,6 +1,5 @@
 // La prairie du compagnon (maquette d'Elisa, 15 déc. : une scène en plein écran, jusque sous l'heure, sa bulle, et sa
 // fiche posée dessus). Le même décor sert d'aperçu dans la boutique, quand on lui essaie quelque chose.
-import { Heart } from 'lucide-react'
 import { useId, type ReactNode, type Ref } from 'react'
 import { nextStage, petStage, shopItem } from '../lib/data'
 import { arriveLe } from '../lib/compagnonDates'
@@ -148,9 +147,9 @@ export function FicheCompagnon({ pet, humeur }: { pet: Pet; humeur: Humeur }) {
       <div className="mt-3 rounded-[18px] bg-doux px-3.5 py-3">
         <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5 text-note text-brume">
           <span className="flex items-center gap-1 font-bold text-[#C2437A]">
-            <Heart size={14} fill="#E77BA0" strokeWidth={0} aria-hidden="true" /> <span><Nombre n={pet.love} /> d’amour</span>
+            <Art name="picto-coeur" size={17} /> <span><Nombre n={pet.love} /> d’amour</span>
           </span>
-          <span className="text-mini">{suite ? <>encore <Nombre n={suite.min - pet.love} />{' '}♥ pour devenir {suite.label.toLowerCase()}</> : 'tout l’amour du monde'}</span>
+          <span className="text-mini">{suite ? <>encore <span className="whitespace-nowrap"><Nombre n={suite.min - pet.love} />{'\u00A0'}<Art name="picto-coeur" size={13} alt="cœurs" className="picto-texte inline-block" /></span> pour devenir {suite.label.toLowerCase()}</> : 'tout l’amour du monde'}</span>
         </div>
         <div role="progressbar" aria-label="Croissance du compagnon" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progression} className="mt-2 h-2.5 overflow-hidden rounded-full bg-[#FBE0EA]">
           <div className="h-full min-w-2.5 rounded-full transition-[width] duration-700 ease-ressort" style={{ width: `${progression}%`, background: 'linear-gradient(90deg, #E5608F, #F59AB8)' }} />
@@ -226,11 +225,11 @@ function EffectLayer({ e, onDone }: { e: Effect; onDone: () => void }) {
         <span className="absolute bottom-[58%] left-[112%] flex w-max items-center gap-1.5 whitespace-nowrap rounded-full bg-white px-2.5 py-1 text-[14px] font-bold shadow-[0_4px_12px_rgba(29,26,43,0.22)]" style={{ animation: 'gain 1.8s ease-out 0.9s both' }}>
           {e.love > 0 && (
             <span className="flex items-center gap-0.5 text-[#C2437A]">
-              +{e.love} <Heart size={13} fill="#E77BA0" strokeWidth={0} />
+              +{e.love} <Art name="picto-coeur" size={15} />
             </span>
           )}
           {e.stars > 0 && (
-            <span className="flex items-center gap-0.5 text-teinte-fonce">
+            <span className="flex items-center gap-0.5 text-[#7A5200]">
               +{e.stars} <img src="./art/picto-etoile.webp" alt="" className="h-[15px] w-[15px]" />
             </span>
           )}

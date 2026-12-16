@@ -40,6 +40,7 @@ import { PARTIES } from '../lib/parties'
 import { useHome } from '../lib/store'
 import { FeuilleDate, PileMaison } from '../components/pileMaison'
 import { de, estAdulte, estBebe, NuitsSheet, prenomBebe, resumeNuits, useMaintenant, useNuits } from '../components/nuits'
+import { lirePictos, Pictos } from '../components/gains'
 import type { Drawing, FamEvent, Member } from '../lib/types'
 import { dayPhase, familyLabel, finDe, greeting, isToday, nextOccurrence, season, todayKey } from '../lib/util'
 import { plantOf } from '../lib/data'
@@ -514,14 +515,14 @@ export default function Home({ go, ouvrirPublication, active = true }: { go: (t:
               </div>
               <div className="univers">
                 {lieuxMaison.map(({ k, label, icon, etat, attend, action, game }) => (
-                  <button key={k} type="button" onClick={() => (tap(), lieux.open({ k, game }))} className={`univers-carte maison-lieu-${k} presse ${active && !sheet && !lieux.isOpen && attend ? 'maison-lieu-attend' : ''}`} aria-label={`${action ?? label}. ${etat}`}>
+                  <button key={k} type="button" onClick={() => (tap(), lieux.open({ k, game }))} className={`univers-carte maison-lieu-${k} presse ${active && !sheet && !lieux.isOpen && attend ? 'maison-lieu-attend' : ''}`} aria-label={`${action ?? label}. ${lirePictos(etat)}`}>
                     <span className="flex items-start justify-between">
                       <span className="maison-lieu-image" aria-hidden="true">{icon}</span>
                       <ChevronRight size={17} strokeWidth={2.4} className="maison-ligne-fleche mt-1 text-brume/70" aria-hidden="true" />
                     </span>
                     <span className="min-w-0">
                       <span className="block truncate font-rond text-[17px] font-bold leading-tight">{label}</span>
-                      <span key={etat} className={`univers-etat ${attend ? 'anim-pop' : ''}`}>{etat}</span>
+                      <span key={etat} className={`univers-etat ${attend ? 'anim-pop' : ''}`}><Pictos taille={15}>{etat}</Pictos></span>
                     </span>
                   </button>
                 ))}

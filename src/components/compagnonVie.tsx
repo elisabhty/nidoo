@@ -17,6 +17,7 @@ import { BrosseIcon, CIEL, FicheCompagnon, SceneCompagnon, type Effect, type Hum
 import { useMaintenant } from './nuits'
 import { PetFigure, useGestes } from './pet'
 import { Art, Avatar, Nombre } from './ui'
+import { Gain } from './gains'
 
 const STADES = ['bebe', 'jeune', 'adulte']
 type Mot = { emoji: string; texte: string }
@@ -163,7 +164,6 @@ export function VieCompagnon({ pet, rayon, ouvrir }: { pet: Pet; rayon: Rayon | 
     }
   }
 
-  const gain = (stars: number, love: number) => `+${stars} ★ · +${love} ♥`
   const aDecouvrir = SHOP.filter((i) => i.shop === 'animalerie' && !owned.includes(i.key)).length
   const tenue = pet.outfit ? shopItem(pet.outfit) : null
   const coin = pet.bed ? shopItem(pet.bed) : null
@@ -182,13 +182,13 @@ export function VieCompagnon({ pet, rayon, ouvrir }: { pet: Pet; rayon: Rayon | 
           </div>
           <RepasDuJour nom={pet.name} reserve={family.food} fait={!!repas} par={nourriPar ?? null} moi={me.id} enCours={repasEnCours} onServir={() => void feed()} onAcheter={() => { if (Date.now() - servi.current > 900) { tap(); ouvrir('superette') } }} />
           <div className="soins-grille mt-2.5">
-            <Soin icone={<HandIcon size={34} />} fond="#FDE8EF" titre="Caresser" sous={petted ? 'Pour le plaisir' : gain(1, LOVE.pet)} onClick={() => void caress()}
+            <Soin icone={<HandIcon size={34} />} fond="#FDE8EF" titre="Caresser" sous={petted ? 'Pour le plaisir' : <Gain etoiles={1} amour={LOVE.pet} />} onClick={() => void caress()}
               badge={caliners.length > 1 ? { texte: <span><Nombre n={calins} />/{caliners.length}</span>, dit: `${calins} câlin${calins > 1 ? 's' : ''} sur ${caliners.length} aujourd’hui` } : etat(petted)} />
-            <Soin icone={<Art name="shop-friandises" size={36} />} fond="#FFF3DC" titre="Friandises" sous={treats ? `Donner · +${LOVE.treat} ♥` : 'À la supérette'} lien={!treats} onClick={() => void treat()}
+            <Soin icone={<Art name="shop-friandises" size={36} />} fond="#FFF3DC" titre="Friandises" sous={treats ? <Gain amour={LOVE.treat} /> : 'À la supérette'} lien={!treats} onClick={() => void treat()}
               badge={{ texte: treats ? <span><Nombre n={treats} /> en stock</span> : 'Aucune', dit: treats ? `${treats} en stock` : undefined }} />
-            <Soin icone={<Art name={toys[0]?.art ?? 'jeu-balle'} size={36} />} fond="#EEE8FB" titre="Jouer" sous={!toys.length ? 'À l’animalerie' : played ? 'Pour le plaisir' : gain(1, LOVE.play)} lien={!toys.length}
+            <Soin icone={<Art name={toys[0]?.art ?? 'jeu-balle'} size={36} />} fond="#EEE8FB" titre="Jouer" sous={!toys.length ? 'À l’animalerie' : played ? 'Pour le plaisir' : <Gain etoiles={1} amour={LOVE.play} />} lien={!toys.length}
               onClick={() => (toys.length ? void playWith(toys[Math.floor(Math.random() * toys.length)].key) : (tap(), ouvrir('animalerie')))} badge={toys.length ? etat(played) : { texte: 'Aucun' }} />
-            <Soin icone={<BrosseIcon size={36} />} fond="#E6F0FD" titre="Brossage" sous={BROSSAGE_RECOMPENSE && !brosse ? gain(1, LOVE.brush) : 'Pour le plaisir'} onClick={() => void brosser()} badge={brosse ? { texte: 'Tout doux', fait: true } : etat(false)} />
+            <Soin icone={<BrosseIcon size={36} />} fond="#E6F0FD" titre="Brossage" sous={BROSSAGE_RECOMPENSE && !brosse ? <Gain etoiles={1} amour={LOVE.brush} /> : 'Pour le plaisir'} onClick={() => void brosser()} badge={brosse ? { texte: 'Tout doux', fait: true } : etat(false)} />
           </div>
           {toys.length > 1 && (
             <div className="no-bar -mx-4 mt-2.5 flex gap-2 overflow-x-auto px-4 py-0.5" role="group" aria-label="Choisir son jouet">
@@ -256,7 +256,7 @@ function RepasDuJour({ nom, reserve, fait, par, moi, enCours, onServir, onAchete
       <div className="min-w-0 flex-1">
         <p className="text-[11.5px] font-bold uppercase leading-tight tracking-[0.06em] text-white/85">{pret ? restants : 'Repas du jour'}</p>
         <p className="mt-0.5 font-rond text-corps font-bold leading-tight">{pret ? 'Gamelle prête\u202F!' : 'Le placard est vide'}</p>
-        <p className="mt-0.5 text-note leading-snug text-white/90">{pret ? `+3 ★ · +${LOVE.feed} ♥` : 'Il lui faut des croquettes'}</p>
+        {pret ? <p className="mt-1.5 flex"><Gain fonce etoiles={3} amour={LOVE.feed} /></p> : <p className="mt-0.5 text-note leading-snug text-white/90">Il lui faut des croquettes</p>}
       </div>
       <button type="button" disabled={enCours} onClick={pret ? onServir : onAcheter} className="presse min-h-11 shrink-0 rounded-full bg-white px-4 text-note font-bold text-teinte-fonce disabled:opacity-70">{enCours ? 'Miam…' : pret ? 'Servir' : 'Acheter'}</button>
     </div>
@@ -266,17 +266,17 @@ function RepasDuJour({ nom, reserve, fait, par, moi, enCours, onServir, onAchete
 type Badge = { texte: ReactNode; fait?: boolean; pret?: boolean; dit?: string }
 const etat = (fait: boolean): Badge => (fait ? { texte: 'Fait', fait: true } : { texte: 'Prêt', pret: true })
 /** Un petit soin : une tuile. `lien` : il faut d'abord passer à la boutique. */
-function Soin({ icone, fond, titre, sous, badge, lien = false, onClick }: { icone: ReactNode; fond: string; titre: string; sous: string; badge: Badge; lien?: boolean; onClick: () => void }) {
+function Soin({ icone, fond, titre, sous, badge, lien = false, onClick }: { icone: ReactNode; fond: string; titre: string; /** ce qu'on y gagne, ou ce qu'il faut faire */ sous: ReactNode; badge: Badge; lien?: boolean; onClick: () => void }) {
   return (
-    <button type="button" onClick={onClick} aria-label={[titre, sous, badge.dit ?? (typeof badge.texte === 'string' ? badge.texte : null)].filter(Boolean).join('. ')} className="presse flex flex-col rounded-[22px] bg-carte p-3.5 text-left shadow-carte">
+    <button type="button" onClick={onClick} className="presse flex flex-col rounded-[22px] bg-carte p-3.5 text-left shadow-carte">
       <span className="mb-2 flex w-full items-start justify-between gap-1.5">
         <span className={`grid h-11 w-11 shrink-0 place-items-center rounded-[15px] ${lien ? 'opacity-70' : ''}`} style={{ background: fond }} aria-hidden="true">{icone}</span>
         <span className={`flex min-w-0 items-center gap-1 rounded-full px-2 py-0.5 text-mini font-bold whitespace-nowrap tabular-nums ${badge.fait || badge.pret ? 'bg-vert-doux text-vert-fonce' : 'bg-neutre text-brume'}`}>
-          {badge.fait && <Check size={12} strokeWidth={3.2} aria-hidden="true" />} {badge.texte}
+          {badge.fait && <Check size={12} strokeWidth={3.2} aria-hidden="true" />} {badge.dit ? <><span className="sr-only">{badge.dit}</span><span aria-hidden="true">{badge.texte}</span></> : badge.texte}
         </span>
       </span>
       <span className="font-rond text-corps font-bold leading-tight">{titre}</span>
-      <span className={`mt-0.5 text-note leading-snug ${lien ? 'font-semibold text-teinte-fonce' : 'text-brume'}`}>{sous}</span>
+      <span className={`${typeof sous === 'string' ? 'mt-0.5' : 'mt-1.5 flex'} text-note leading-snug ${lien ? 'font-semibold text-teinte-fonce' : 'text-brume'}`}>{sous}</span>
     </button>
   )
 }

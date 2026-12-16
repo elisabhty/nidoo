@@ -1,4 +1,4 @@
-import { Camera, Check, ChevronLeft, ChevronRight, Clock, Ellipsis, Heart, Maximize2, RotateCw, Share, Star, X } from 'lucide-react'
+import { Camera, Check, ChevronLeft, ChevronRight, Clock, Ellipsis, Heart, Maximize2, RotateCw, Share, X } from 'lucide-react'
 import { ouvrirChoixPhoto } from '../lib/phototheque'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { effacerBrouillon, garderBrouillon, idBrouillonQuestion, lireBrouillonQuestion, surBrouillons } from '../lib/brouillons'
@@ -697,7 +697,7 @@ export function QuestionSheet({ onClose }: { onClose: () => void }) {
             <Switch on={dansFil} label="Partager aussi dans le fil" disabled={!!action} onChange={setDansFil} />
           </div>
           <Btn type="submit" className="mt-3" disabled={!pret || !!action || !aConserver}>
-            {action === 'envoyer' ? 'Envoi…' : <>Envoyer ma réponse · +2 <Star key={String(aConserver)} size={16} strokeWidth={2.4} fill="currentColor" aria-label="étoiles" className={`-ml-0.5 ${aConserver ? 'icone-saute' : ''}`} /></>}
+            {action === 'envoyer' ? 'Envoi…' : <>Envoyer ma réponse · +2 <Art key={String(aConserver)} name="picto-etoile" size={19} alt="étoiles" className={`-ml-0.5 ${aConserver ? 'icone-saute' : ''}`} /></>}
           </Btn>
           {aConserver && (
             <>

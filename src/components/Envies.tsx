@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { Check, ChevronDown, ChevronRight, ExternalLink, Eye, EyeOff, Gift, Heart, Trash2, ImagePlus, Images, Link, LockKeyhole, MoreHorizontal, Pencil, Plus, RotateCcw, ScanBarcode, Search, Tag, X } from 'lucide-react'
-import { AuDessus, Avatar, Btn, confirmer, Sheet } from './ui'
+import { Art, AuDessus, Avatar, Btn, confirmer, Sheet } from './ui'
 import { useHome } from '../lib/store'
 import { apresGeste, partDeChacun, type GesteReservation, ICONES_LISTE, iconeListe, OCCASIONS_PROPOSEES, autresListes, listesDe, listesMasquees, listeFixe, listeVisible, occasionDuMoment, labelOccasion, delaiEnvie, lienEnvie, cleLienEnvie, titreDepuisLienEnvie, formaterPrixEnvie, occasionPersonnalisee, prochainNoel, type Envie, type Envies, type ListeEnvie, type NouvelleEnvie } from '../lib/envies'
 import { anniversaireDe } from '../lib/naissance'
@@ -530,7 +530,7 @@ export function ListesEnvies({ occasionInitiale }: { occasionInitiale?: string }
             <div className="min-w-0 flex-1">
               <p title={w.title} className="line-clamp-2 wrap-break-word text-sous font-semibold leading-snug">{w.title}</p>
               {w.price && <p className="text-legende font-medium tabular-nums text-brume">{w.price}</p>}
-              {favori && <p className={`mt-0.5 w-fit text-note font-semibold text-[#B04B73] ${w.id in coeursPoses ? 'pret-arrive' : ''}`}>♥ Coup de cœur</p>}
+              {favori && <p className={`mt-0.5 w-fit text-note font-semibold text-[#B04B73] ${w.id in coeursPoses ? 'pret-arrive' : ''}`}><Art name="picto-coeur" size={14} className="picto-texte inline-block" /> Coup de cœur</p>}
               {w.link && lienEnvie(w.link) && <a href={lienEnvie(w.link)} target="_blank" rel="noopener noreferrer" className="mt-1 inline-flex items-center gap-1 text-note font-semibold text-teinte"><Link size={13}/> Voir le cadeau <ChevronRight size={13}/></a>}
             </div>
             {editable && <button onClick={(e) => void basculerCoeur(w, e.currentTarget)} disabled={busy && !(w.id in coeursPoses)} aria-label={favori ? 'Retirer le coup de cœur' : 'Ajouter un coup de cœur'} aria-pressed={favori} className={`presse flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-[#B04B73] transition-colors duration-300 ${favori ? 'bg-[#FBE7EE]' : 'bg-doux'}`}><CoeurEnvie size={21} active={favori}/></button>}
@@ -1241,7 +1241,7 @@ function EnvieSheet({ initial, brouillon, ownerId, occasion, autresOccasions, li
             <span ref={coeurBascule} className="flex"><CoeurEnvie size={21} active={favorite} /></span>
           </button>
         </div>
-        {favorite && <p className="pret-arrive mt-1.5 ml-auto w-fit text-note font-semibold text-[#B04B73]">♥ Coup de cœur</p>}
+        {favorite && <p className="pret-arrive mt-1.5 ml-auto w-fit text-note font-semibold text-[#B04B73]"><Art name="picto-coeur" size={14} className="picto-texte inline-block" /> Coup de cœur</p>}
         {prixDit && <p role="status" className={`mt-1.5 px-1 text-note ${prixDit.ok ? 'text-[#1E7A4C]' : 'text-brume'}`}>{prixDit.texte}</p>}
         {prixInvalide && <p role="alert" id={formId + '-prix'} className="mt-1.5 px-1 text-note text-[#A53F65]">Indique un prix comme 35,90 € ou laisse ce champ vide.</p>}
       </div>
