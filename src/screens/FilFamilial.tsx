@@ -464,17 +464,21 @@ function Fil({ onAlbum, onAlbums, raccourci }: { onAlbum: (id: string) => void; 
               <Raccourci teinte="violet" icone={<Link2 size={19} />} label="Lien" onClick={() => (tap(), setCompose({ outil: 'lien' }))} />
               <Raccourci teinte="bleu" icone={<ChartNoAxesColumn size={17} strokeWidth={2.6} />} label="Sondage" onClick={() => { tap(); setSondage({ question: '' }) }} />
             </div>
-            {/* une publication pas finie : on la retrouve ici, on la reprend */}
+            {/* une publication pas finie : on la retrouve ici, on la reprend. Un vrai bloc, avec sa photo (Elisa, 16 déc. :
+                « il manque un truc » : un trait en haut qui s'arrondissait puis s'arrêtait, comme un cadre pas fini) */}
             {brouillons.length > 0 && (
               <button
                 type="button"
                 onClick={() => void reprendreBrouillon()}
-                className="presse anim-entre mt-1.5 flex min-h-11 w-full items-center gap-2 rounded-[12px] border-t border-trait px-1.5 pt-1.5 text-left text-note"
+                className="presse anim-entre mt-2.5 flex min-h-12 w-full items-center gap-2.5 rounded-[14px] bg-doux py-1.5 pl-1.5 pr-3.5 text-left text-note"
                 aria-label={brouillons.length > 1 ? `${brouillons.length} brouillons. Reprendre` : `Brouillon : ${apercuBrouillon(brouillons[0])}. Reprendre`}
               >
-                <PenLine size={16} strokeWidth={2.4} className="shrink-0 text-teinte" aria-hidden="true" />
-                <span className="shrink-0 font-bold text-teinte-fonce">{brouillons.length > 1 ? `${brouillons.length} brouillons` : 'Brouillon'}</span>
-                <span className="min-w-0 flex-1 truncate text-brume">{brouillons.length > 1 ? 'à reprendre' : apercuBrouillon(brouillons[0])}</span>
+                <VignetteBrouillon key={brouillons[0].id + brouillons[0].at} photo={brouillons[0].photos[0]} video={!!brouillons[0].video} />
+                {/* sur deux lignes : le début du texte a la place de se lire, même sur un petit écran */}
+                <span className="min-w-0 flex-1 leading-tight">
+                  <span className="block truncate font-bold text-encre">{brouillons.length > 1 ? `${brouillons.length} brouillons` : 'Brouillon'}</span>
+                  <span className="mt-0.5 block truncate text-brume">{brouillons.length > 1 ? 'À publier' : apercuBrouillon(brouillons[0])}</span>
+                </span>
                 <span className="shrink-0 font-bold text-teinte-fonce">Reprendre</span>
               </button>
             )}
@@ -652,6 +656,22 @@ const PICTO = {
   bleu: 'bg-[#E3EEFB] text-[#2F6FB5]',
   violet: 'bg-teinte-doux text-teinte-fonce',
 } as const
+/** Ce qu'on avait commencé, en petit : sa photo, sinon un crayon (ou la caméra). */
+function VignetteBrouillon({ photo, video }: { photo?: Blob; video: boolean }) {
+  const [url, setUrl] = useState<string | null>(null)
+  useEffect(() => {
+    if (!photo) return
+    const u = URL.createObjectURL(photo)
+    setUrl(u)
+    return () => URL.revokeObjectURL(u)
+  }, [photo])
+  return (
+    <span className="grid size-10 shrink-0 place-items-center overflow-hidden rounded-[10px] bg-carte text-teinte" aria-hidden="true">
+      {url ? <img src={url} alt="" draggable={false} className="anim-fondu size-full object-cover" onError={() => setUrl(null)} />
+        : video ? <Video size={17} strokeWidth={2.4} /> : <PenLine size={16} strokeWidth={2.4} />}
+    </span>
+  )
+}
 function Raccourci({ icone, label, onClick, teinte }: { icone: ReactNode; label: string; onClick: () => void; teinte: keyof typeof PICTO }) {
   return (
     <button onClick={onClick} className="presse fil-geste flex min-h-14 min-w-0 flex-col items-center justify-center gap-1 rounded-[14px] text-xs font-semibold text-encre">
