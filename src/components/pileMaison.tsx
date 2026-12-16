@@ -169,7 +169,7 @@ function VueTaches({ taches, onTaches }: { taches: ListItem[]; onTaches: (id?: s
       </ul>
       <div className="pile-pied">
         <button type="button" onClick={() => (tap(), onTaches(undefined, true))} className="presse flex min-h-11 items-center gap-1 rounded-full bg-teinte-doux px-3.5 text-note font-bold text-teinte-fonce"><Plus size={16} strokeWidth={2.7} aria-hidden="true" /> Ajouter</button>
-        <button type="button" onClick={() => (tap(), onTaches())} className="pile-lien presse -mr-2 ml-auto">{reste > 0 ? `Voir les ${taches.length} tâches` : 'Toutes les tâches'}</button>
+        <button type="button" onClick={() => (tap(), onTaches())} className="pile-lien presse ml-auto">{reste > 0 ? `Voir les ${taches.length} tâches` : 'Toutes les tâches'} <ChevronRight size={14} strokeWidth={2.8} className="mt-px shrink-0" aria-hidden="true" /></button>
       </div>
     </>
   )
@@ -211,7 +211,7 @@ function VueAgenda({ prochains, onEvenement, onAgenda }: { prochains: { e: FamEv
         })}
       </ul>
       <div className="pile-pied pile-pied-nu">
-        <button type="button" onClick={() => (tap(), onAgenda())} className="pile-lien presse -mr-2 ml-auto">Tout l’agenda</button>
+        <button type="button" onClick={() => (tap(), onAgenda())} className="pile-lien presse ml-auto">Tout l’agenda <ChevronRight size={14} strokeWidth={2.8} className="mt-px shrink-0" aria-hidden="true" /></button>
       </div>
     </>
   )

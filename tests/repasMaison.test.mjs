@@ -3,11 +3,11 @@ import test from 'node:test'
 import { loadTs } from './loadTs.mjs'
 
 // La carte « Ce soir, on mange quoi ? » de la Maison, reliée à l'onglet « Repas » (Elisa, 15 déc.)
-const { autrePlat, couvertsDu, joursDe, lundiDe, prochainRepas, ideesPourLaMaison, prochainsCreneaux, creneauEnClair, creneauEnDeux, repasAVenir, nombreDeRepas, CRENEAUX_DEFAUT } = await loadTs('src/lib/menus.ts', { sansReact: true })
+const { autrePlat, couvertsDu, joursDe, lundiDe, prochainRepas, ideesPourLaMaison, prochainsCreneaux, creneauEnClair, creneauEnDeux, repasAVenir, nombreDeRepas } = await loadTs('src/lib/menus.ts', { sansReact: true })
 const { PREFS_DEFAUT, allergenesDe } = await loadTs('src/lib/cuisine.ts', { sansReact: true })
 const a = (h, m = 0) => new Date(2026, 11, 15, h, m) // un mardi
 const plat = (jour, repas, recette = 'Q01') => ({ id: jour + repas, family_id: 'f', jour, repas, recette, titre: null, ordre: 0, portions: null, batch: false, added_by: null })
-const quand = (d, menus = []) => prochainRepas(d, menus, CRENEAUX_DEFAUT).quand
+const quand = (d, menus = []) => prochainRepas(d, menus).quand
 
 test('le prochain repas suit l’heure : ce midi, ce soir, demain', () => {
   assert.equal(quand(a(11, 19)), 'ce midi')
@@ -15,7 +15,7 @@ test('le prochain repas suit l’heure : ce midi, ce soir, demain', () => {
   assert.equal(quand(a(14)), 'ce soir')
   assert.equal(quand(a(20, 59)), 'ce soir')
   assert.equal(quand(a(21)), 'demain midi')
-  assert.equal(prochainRepas(a(21), [], CRENEAUX_DEFAUT).jour, '2026-12-16')
+  assert.equal(prochainRepas(a(21), []).jour, '2026-12-16')
 })
 
 test('le nombre de couverts d’un repas suit celui qu’on a choisi pour ses plats', () => {
@@ -27,12 +27,17 @@ test('le nombre de couverts d’un repas suit celui qu’on a choisi pour ses pl
   assert.equal(couvertsDu([pour(3), pour(null, 'Q02')], 2), null, 'des nombres différents : chaque plat dit le sien')
 })
 
-test('en semaine, le dîner déjà prévu passe devant un midi qu’on ne planifie pas', () => {
+test('le repas déjà prévu dans la journée passe devant celui qui ne l’est pas (Elisa, 16 déc.)', () => {
   assert.equal(quand(a(11), [plat('2026-12-15', 'soir')]), 'ce soir')
   assert.equal(quand(a(11), [plat('2026-12-15', 'soir'), plat('2026-12-15', 'midi')]), 'ce midi')
+  assert.equal(quand(a(15), [plat('2026-12-15', 'midi')]), 'ce soir')
   assert.equal(quand(a(22), [plat('2026-12-16', 'soir')]), 'demain soir')
-  // le samedi, les midis se planifient : le dîner prévu n'efface pas la question du midi
-  assert.equal(quand(new Date(2026, 11, 19, 11), [plat('2026-12-19', 'soir')]), 'ce midi')
+  // en pleine nuit, celui de la journée qui commence
+  assert.equal(quand(new Date(2026, 11, 16, 1, 33), [plat('2026-12-16', 'soir')]), 'ce soir')
+  // le week-end aussi, même si la maison planifie ses midis
+  assert.equal(quand(new Date(2026, 11, 19, 11), [plat('2026-12-19', 'soir')]), 'ce soir')
+  // rien de prévu ce jour-là : une idée pour le premier repas, pas le menu du lendemain
+  assert.equal(quand(a(11), [plat('2026-12-16', 'soir')]), 'ce midi')
 })
 
 test('les idées vont à la maison : ni allergie, ni plat déjà au menu, et pas la même midi et soir', () => {

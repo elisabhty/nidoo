@@ -456,15 +456,15 @@ export type ProchainRepas = { jour: string; repas: Repas; /** « ce midi », « 
 export const jourDuProchainRepas = (d: Date) => (d.getHours() >= 21 ? plusJours(d, 1) : d)
 /**
  * Le prochain repas (Elisa, 15 déc. : « nom dynamique, genre cette aprem / ce soir on mange quoi ») : ce midi jusqu'à
- * 14 h, ce soir jusqu'à 21 h, puis demain. Si on ne planifie pas les midis ce jour-là et que le dîner, lui, est déjà
- * prévu, c'est le dîner qu'on montre.
+ * 14 h, ce soir jusqu'à 21 h, puis demain. Dans la journée, le repas déjà prévu passe toujours devant celui qui ne l'est
+ * pas (Elisa, 16 déc. : « pourquoi c'est pas le prochain repas qu'on va manger ? » : le dîner était au menu, la carte
+ * proposait une idée pour le midi), que la maison planifie ses midis ou non.
  */
-export function prochainRepas(d: Date, menus: Menu[], c: Creneaux): ProchainRepas {
+export function prochainRepas(d: Date, menus: Menu[]): ProchainRepas {
   const demain = d.getHours() >= 21
-  const quel = jourDuProchainRepas(d)
-  const jour = isoJour(quel)
+  const jour = isoJour(jourDuProchainRepas(d))
   const prevu = (r: Repas) => platsDu(menus, jour, r).length > 0
-  const midi = (demain || d.getHours() < 14) && (prevu('midi') || creneauOuvert(c, (quel.getDay() + 6) % 7, 'midi') || !prevu('soir'))
+  const midi = (demain || d.getHours() < 14) && (prevu('midi') || !prevu('soir'))
   return { jour, repas: midi ? 'midi' : 'soir', quand: `${demain ? 'demain' : 'ce'} ${midi ? 'midi' : 'soir'}` }
 }
 /** Un repas de la semaine : un jour, midi ou soir. */

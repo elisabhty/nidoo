@@ -18,7 +18,7 @@ import { avertissement, conflitsDe, personnesDe, useCuisine } from '../lib/cuisi
 import { demanderOrganiser } from '../lib/demandes'
 import { petille } from '../lib/fete'
 import { choc, select, success, tap } from '../lib/haptic'
-import { creneauEnClair, dateDe, ideesPourLaMaison, jourDuProchainRepas, lireCreneaux, lundiDe, nombreDeRepas, platsDu, prochainRepas, recetteDe, repasAVenir, useMenus, type Creneau, type Menu } from '../lib/menus'
+import { creneauEnClair, dateDe, ideesPourLaMaison, jourDuProchainRepas, lundiDe, nombreDeRepas, platsDu, prochainRepas, recetteDe, repasAVenir, useMenus, type Creneau, type Menu } from '../lib/menus'
 import { recolteDans } from '../lib/potager'
 import { estDeSaison, type Recette } from '../lib/recettes'
 import { useHome } from '../lib/store'
@@ -51,7 +51,7 @@ export function CeSoir({ go, onQuand }: { go: (t: Go) => void; /** de quel repas
   }, [])
   const pret = semaine.charge && suivante.charge && (prefsLues || !patience)
 
-  const { jour, repas, quand } = prochainRepas(maintenant, menus, lireCreneaux(fid))
+  const { jour, repas, quand } = prochainRepas(maintenant, menus)
   const cleRepas = `${jour}|${repas}`
   useEffect(() => onQuand?.(quand), [quand]) // eslint-disable-line react-hooks/exhaustive-deps
   const plats = platsDu(menus, jour, repas)
@@ -221,17 +221,17 @@ export function CeSoir({ go, onQuand }: { go: (t: Go) => void; /** de quel repas
               {plat && !erreur ? (
                 <div role="group" aria-label="Les convives" className="flex min-h-11 items-center gap-0.5">
                   <button type="button" onClick={() => regler(-1)} aria-label="Un convive de moins" className="presse cible grid h-8 w-8 place-items-center rounded-full bg-neutre text-encre"><Minus size={15} strokeWidth={2.8} aria-hidden="true" /></button>
-                  <span className="min-w-[74px] text-center text-note font-bold tabular-nums" aria-live="polite"><Nombre n={combien} /> convive{combien > 1 ? 's' : ''}</span>
+                  <span className="min-w-[74px] max-[379px]:min-w-[66px] text-center text-note font-bold tabular-nums" aria-live="polite"><Nombre n={combien} /> convive{combien > 1 ? 's' : ''}</span>
                   <button type="button" onClick={() => regler(1)} aria-label="Un convive de plus" className="presse cible grid h-8 w-8 place-items-center rounded-full bg-teinte-doux text-teinte-fonce"><Plus size={15} strokeWidth={2.8} aria-hidden="true" /></button>
                 </div>
               ) : r && !erreur ? (
-                <button type="button" onClick={() => setFeuille({ k: 'poser', recette: r })} className="presse flex min-h-11 items-center gap-2 whitespace-nowrap rounded-full bg-teinte px-4 text-note font-bold text-white max-[379px]:gap-1.5 max-[379px]:px-3">
-                  <CalendarPlus size={17} strokeWidth={2.3} aria-hidden="true" /> Mettre au menu
+                <button type="button" onClick={() => setFeuille({ k: 'poser', recette: r })} className="presse flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-full bg-teinte px-3 text-note font-bold text-white max-[379px]:px-3.5">
+                  <CalendarPlus size={16} strokeWidth={2.3} className="max-[379px]:hidden" aria-hidden="true" /> Mettre au menu
                 </button>
               ) : null}
               <span className="ml-auto flex items-center">
-                <button type="button" onClick={() => setToutes(true)} className="pile-lien presse" aria-label="Toutes les recettes">Recettes</button>
-                <button type="button" onClick={voirLesRepas} className="pile-lien presse -mr-2" aria-label={nbAVenir ? `Mes repas, ${nbAVenir} à venir` : 'Mes repas'}>Mes repas</button>
+                <button type="button" onClick={() => setToutes(true)} className="pile-lien presse" aria-label="Toutes les recettes">Recettes <ChevronRight size={14} strokeWidth={2.8} className="mt-px shrink-0" aria-hidden="true" /></button>
+                <button type="button" onClick={voirLesRepas} className="pile-lien presse" aria-label={nbAVenir ? `Mes repas, ${nbAVenir} à venir` : 'Mes repas'}>Mes repas <ChevronRight size={14} strokeWidth={2.8} className="mt-px shrink-0" aria-hidden="true" /></button>
               </span>
             </div>
           </>
