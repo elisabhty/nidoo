@@ -20,10 +20,14 @@
 // les lieux à faire ») : un lien du Fil, une vidéo TikTok ou Instagram, devient un resto à tester, un lieu à visiter ou
 // un cadeau, avec son nom et son adresse quand la vidéo les dit (dans sa légende, ou le lieu tagué sur TikTok).
 //
+// Un lien Google Maps ou Plans (Elisa, 16 déc.) : le nom et le point sont dans l'adresse où il mène (lieuCarte.ts) ; la rue
+// et le genre (où manger, à faire) viennent d'OpenStreetMap, avec Photon, comme les lieux de l'agenda.
+//
 // Garde-fous : il faut être connecté (comme dans l'appli) ; 30 liens lus par heure et par personne, 1500 par jour en tout
 // (120 et 6000 pour les aperçus) ; seulement http(s) vers des adresses publiques, 5 redirections, 8 s et 1,5 Mo par page ;
 // une lecture gardée 7 jours, un aperçu 30 jours.
 import { createClient } from 'jsr:@supabase/supabase-js@2'
+import { adresseDuPoint, estCarte, genreDuLieu, lieuDansLaPage, lieuDeLaCarte, memeLieu, type LieuCarte } from './lieuCarte.ts'
 import { choisirProduit, imageParasite, imagesProduit, indicesVariante, photoProduitValide, preuveProduit, titreProduit } from './imagesProduit.ts'
 
 const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } })
@@ -88,8 +92,8 @@ async function lireAuPlus(r: Response, max: number): Promise<Uint8Array> {
   return out
 }
 
-/** Une page (ou une image), en suivant au plus 5 redirections, chacune vérifiée. */
-async function chercher(u: URL, o: { ua?: string; accept?: string; max?: number } = {}): Promise<{ url: URL; type: string; corps: Uint8Array } | null> {
+/** Une page (ou une image), en suivant au plus 5 redirections, chacune vérifiée. `passe` : à chaque adresse traversée. */
+async function chercher(u: URL, o: { ua?: string; accept?: string; max?: number; passe?: (u: URL) => void } = {}): Promise<{ url: URL; type: string; corps: Uint8Array } | null> {
   let ici = u
   for (let i = 0; i < 6; i++) {
     const ctrl = new AbortController()
@@ -106,6 +110,7 @@ async function chercher(u: URL, o: { ua?: string; accept?: string; max?: number 
         const suite = ou ? lienSur(new URL(ou, ici).href) : null
         if (!suite) return null
         ici = suite
+        o.passe?.(suite)
         continue
       }
       if (!r.ok) {
@@ -579,7 +584,92 @@ type EnvieLue = { genre: 'resto' | 'lieu' | 'cadeau' | 'rien'; titre: string; ad
 // (l'adresse exacte et le point sur la carte : retrouvés par l'appli, avec Photon, comme les lieux de l'agenda)
 const unique = (ou: string[]) => ou.filter((x, i) => ou.findIndex((y) => y.toLowerCase().includes(x.toLowerCase())) === i).join(', ')
 
+// ───── Un lieu de Google Maps ou de Plans ─────
+async function photon(chemin: string): Promise<Parameters<typeof memeLieu>[0]> {
+  const ctrl = new AbortController()
+  const minuterie = setTimeout(() => ctrl.abort(), 5000)
+  try {
+    const r = await fetch(`https://photon.komoot.io/${chemin}`, { signal: ctrl.signal, headers: { accept: 'application/json' } })
+    if (!r.ok) {
+      await r.body?.cancel().catch(() => undefined)
+      return []
+    }
+    const d = (await r.json()) as { features?: Parameters<typeof memeLieu>[0] }
+    return Array.isArray(d.features) ? d.features : []
+  } catch {
+    return []
+  } finally {
+    clearTimeout(minuterie)
+  }
+}
+
+type LieuLu = LieuCarte & { image: string | null; categorie: string; lien: string }
+async function lireCarte(lien: URL): Promise<LieuLu | null> {
+  // l'adresse où mène le lien court dit le nom et le point ; on garde la plus bavarde, même si la page ne répond pas
+  let lieu: LieuCarte | null = null
+  const voir = (u: URL) => {
+    const l = lieuDeLaCarte(u)
+    if (l) lieu = { titre: lieu?.titre || l.titre, adresse: lieu?.adresse || l.adresse, lat: lieu?.lat ?? l.lat, lon: lieu?.lon ?? l.lon }
+  }
+  voir(lien)
+  const page = await chercher(lien, { ua: BUREAU, max: 600_000, passe: voir })
+  const html = page ? enTexte(page.corps, page.type) : ''
+  const m = metas(html)
+  let lu = lieu as LieuCarte | null
+  if (!lu?.titre && !lu?.adresse && html) lu = lieuDansLaPage(html) ?? lu
+  // « Ten Belles · 10 Rue de la Grange aux Belles, 75010 Paris » : quand la page se présente, elle le dit mieux
+  const [nom, ...rue] = (m.get('og:title') ?? '').split(' · ').map((x) => propre(x, 160))
+  const presente = !!nom && !/^(google maps|plans|apple maps|maps)$/i.test(nom)
+  if (!lu && !presente) {
+    console.log('carte muette', lien.hostname, page?.url.hostname ?? 'sans page', page?.url.pathname.match(/\/(place|search|dir|preview)\b/)?.[1] ?? '')
+    return null
+  }
+  const image = presente ? m.get('og:image') : undefined
+  return {
+    titre: lu?.titre || (presente ? nom.slice(0, 80) : ''),
+    adresse: lu?.adresse || (presente ? rue.join(', ') : ''),
+    lat: lu?.lat ?? null,
+    lon: lu?.lon ?? null,
+    // le logo de Google Maps n'est pas la photo du lieu
+    image: image && page ? await imageEnDonnees(image, page.url) : null,
+    categorie: presente ? propre(m.get('og:description'), 120) : '',
+    lien: page && estCarte(page.url) ? page.url.href : lien.href,
+  }
+}
+
+/** Le lieu partagé devient un resto ou une sortie : sa rue et son genre, retrouvés sur la carte. */
+async function envieDeLaCarte(lien: URL): Promise<EnvieLue | { erreur: string }> {
+  const l = await lireCarte(lien)
+  if (!l) return { erreur: 'carte' }
+  const ou = l.lat !== null && l.lon !== null ? { lat: l.lat, lon: l.lon } : null
+  const pres = ou ? `&lat=${ou.lat}&lon=${ou.lon}` : ''
+  const [memes, autour] = await Promise.all([
+    l.titre ? photon(`api/?q=${encodeURIComponent([l.titre, ou ? '' : l.adresse].filter(Boolean).join(', '))}&lang=fr&limit=8${pres}`) : Promise.resolve([]),
+    ou && !l.adresse ? photon(`reverse?lang=fr&limit=3${pres}`) : Promise.resolve([]),
+  ])
+  const trouve = memeLieu(memes, l.titre, ou)
+  let genre: EnvieLue['genre'] = genreDuLieu([l.categorie, l.titre], trouve?.cle, trouve?.valeur) ?? 'rien'
+  if (genre === 'rien' && l.titre) {
+    // ni la carte ni le nom ne le disent : Gemini connaît peut-être l'endroit (il ne choisit que le genre, rien d'autre)
+    const v = await geminiJson(`${CONSIGNE_ENVIE}\n\n--- LE LIEN ---\nUn lieu partagé depuis Google Maps : ${l.titre}${l.adresse ? `, ${l.adresse}` : ''}`, SCHEMA_ENVIE, 400)
+    if (v?.genre === 'resto' || v?.genre === 'lieu') genre = v.genre
+  }
+  return {
+    genre,
+    titre: l.titre.slice(0, 60),
+    adresse: l.adresse || (trouve && /\d/.test(trouve.adresse) ? trouve.adresse : '') || adresseDuPoint(autour) || trouve?.adresse || '',
+    prix: '',
+    image: l.image,
+    lien: l.lien,
+    site: lien.hostname.replace(/^www\./, '').toLowerCase(),
+    lat: ou?.lat ?? trouve?.lat ?? null,
+    lon: ou?.lon ?? trouve?.lon ?? null,
+    liste: [],
+  }
+}
+
 async function lireEnvie(lien: URL): Promise<EnvieLue | { erreur: string }> {
+  if (estCarte(lien)) return envieDeLaCarte(lien)
   const hote = lien.hostname.replace(/^www\./, '').toLowerCase()
   const tiktok = /(^|\.)tiktok\.com$/.test(hote)
   const youtube = /(^|\.)(youtube\.com|youtu\.be)$/.test(hote)
@@ -761,6 +851,8 @@ function idYoutube(u: URL): string | null {
   return id && /^[\w-]{11}$/.test(id) ? id : null
 }
 
+const PLAN_DE = (u: URL) => (/apple/.test(u.hostname) ? 'Plans' : 'Google Maps')
+
 async function apercu(lien: URL): Promise<Apercu | { erreur: string }> {
   const hote = lien.hostname.replace(/^www\./, '').toLowerCase()
   const tiktok = /(^|\.)tiktok\.com$/.test(hote)
@@ -770,6 +862,11 @@ async function apercu(lien: URL): Promise<Apercu | { erreur: string }> {
   let imageSrc = ''
   let ici = lien
 
+  if (estCarte(lien)) {
+    const l = await lireCarte(lien)
+    if (!l?.titre && !l?.adresse) return { erreur: 'page' }
+    return { titre: l.titre || l.adresse, auteur: PLAN_DE(lien), image: l.image, lien: l.lien }
+  }
   if (tiktok) {
     // la page d'un téléphone (un lien court vm.tiktok.com y mène tout seul) : la légende, l'auteur, la couverture
     const page = await chercher(lien, { ua: NAVIGATEUR })
@@ -883,13 +980,14 @@ Deno.serve(async (req) => {
     await admin.from('liens_lus').insert({ user_id: qui.user.id, genre: 'lire' })
     const r = await lireEnvie(lien)
     if ('erreur' in r) return rendre(r, 422)
-    if (r.genre !== 'rien') await admin.from('liens_cache').upsert({ cle: cleE, resultat: r, at: new Date().toISOString() })
+    if (r.genre !== 'rien' || (estCarte(lien) && r.titre)) await admin.from('liens_cache').upsert({ cle: cleE, resultat: r, at: new Date().toISOString() })
     return rendre(r)
   }
 
   if (corps.mode === 'apercu') {
     // déjà vu (par un proche, ou tout à l'heure) : tout de suite, sans compter
-    const cle = `apercu|${lien.href}`
+    // (les lieux de Google Maps, lus autrement depuis le 16 déc. : les anciens « Google Maps » gardés ne servent plus)
+    const cle = `${estCarte(lien) ? 'apercu2' : 'apercu'}|${lien.href}`
     const { data: vu } = await admin.from('liens_cache').select('resultat, at').eq('cle', cle).maybeSingle()
     if (vu && Date.now() - Date.parse(vu.at) < 30 * 86400000) return rendre(vu.resultat)
     const [moi, tous] = await compter('apercu')

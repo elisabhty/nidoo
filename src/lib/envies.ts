@@ -26,7 +26,9 @@ export type NouvelleEnvieLieu = Pick<EnvieLieu, 'genre' | 'titre' | 'adresse' | 
 /** Ce que dit un lien partagé : un resto, un lieu à faire, un cadeau (ou rien de précis). */
 export type EnvieLue = { genre: GenreLieu | 'cadeau' | 'rien'; titre: string; adresse: string; prix: string; image: string | null; lien: string; site: string
   /** une vidéo « top 3 » : chacune des adresses (la première comprise), sinon [] */
-  liste?: { genre: GenreLieu; titre: string; adresse: string }[] }
+  liste?: { genre: GenreLieu; titre: string; adresse: string }[]
+  /** le point exact, quand le lien le donne (Google Maps, Plans) */
+  lat?: number | null; lon?: number | null }
 export type NouvelleEnvie = Pick<Envie, 'owner_id' | 'occasion' | 'title' | 'price' | 'link' | 'photo' | 'favorite'>
 /** Qui offre un cadeau. `a_plusieurs` : ouvert aux autres proches, qui peuvent s'y joindre (Elisa, 15 déc.). */
 export type ReservationEnvie = { wish_id: string; family_id: string; member_id: string; a_plusieurs?: boolean }

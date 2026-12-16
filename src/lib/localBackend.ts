@@ -1285,6 +1285,10 @@ export function createLocalBackend(): Backend {
       let u: URL
       try { u = new URL(url) } catch { throw new Error('lien') }
       const site = u.hostname.replace(/^www\./, '')
+      if (/^maps\.app\.goo\.gl$|^maps\.apple/.test(u.hostname)) {
+        if (/vide/.test(url)) throw new Error('carte')
+        return { genre: 'lieu', titre: 'Jardin des Plantes', adresse: '57 Rue Cuvier, 75005 Paris', prix: '', image: null, lien: url, site, lat: 48.8437, lon: 2.3596 }
+      }
       if (/ikea|amazon|fnac|lego|decathlon|darty|boulanger|cultura|zara|etsy|shop|boutique|produit|product/i.test(url))
         return { genre: 'cadeau', titre: 'Veilleuse lapin en bois', adresse: '', prix: '29 €', image: new URL('./art/picto-cadeau.webp', location.href).href, lien: url, site }
       if (/top|meilleur|best|selection/i.test(url))

@@ -683,7 +683,7 @@ export function FicheEnvieSheet({ lieu, onClose }: { lieu: EnvieLieu; onClose: (
 }
 
 type QuoiLu = 'lien' | 'photo' | 'pdf' | 'texte'
-type Lecture = { e: 'rien' } | { e: 'lecture'; quoi: QuoiLu } | { e: 'lu'; inconnu: boolean } | { e: 'souci'; texte: string }
+type Lecture = { e: 'rien' } | { e: 'lecture'; quoi: QuoiLu } | { e: 'lu'; inconnu: boolean; vide: boolean } | { e: 'souci'; texte: string }
 const LIT_COURT: Record<QuoiLu, string> = {
   lien: 'Analyse du lien…',
   photo: 'Analyse de la photo…',
@@ -699,6 +699,7 @@ const LIT_ENVIE: Record<QuoiLu, string> = {
 const SOUCIS: Record<string, string> = {
   lien: 'Ce lien ne s’ouvre pas. Vérifie-le, ou écris à la main.',
   limite: 'Beaucoup de liens lus aujourd’hui : remplis à la main, ça marche aussi.',
+  carte: 'Je n’ai pas trouvé de lieu dans ce lien. Écris son nom, je chercherai l’adresse.',
 }
 type Repere = { genre: GenreLieu; titre: string; adresse: string; coche: boolean }
 
@@ -806,9 +807,15 @@ export function GarderEnvieSheet({ lien: lienInitial = '', genre: genreInitial, 
     setAdresse((x) => r.adresse || x)
     setPrix((x) => r.prix || x)
     setImage(r.image ?? photo)
-    setLecture({ e: 'lu', inconnu: !g })
+    // rien trouvé : on le dit (Elisa, 16 déc., un lien Maps : la fiche restait vide, sans un mot)
+    setLecture({ e: 'lu', inconnu: !g, vide: !t && !r.adresse && !r.prix && !(r.liste && r.liste.length > 1) })
     if (r.liste && r.liste.length > 1) setReperes(r.liste.map((x) => ({ ...x, coche: true })))
-    else if ((g === 'resto' || g === 'lieu') && t) void situer(t, adresse, g, n)
+    else {
+      // Google Maps et Plans donnent le point exact : pas besoin de le chercher par son nom
+      const ici = g ?? univers
+      if (typeof r.lat === 'number' && typeof r.lon === 'number' && ici && ici !== 'cadeau') setPoint({ adresse, lat: r.lat, lon: r.lon, pour: cherche(t || titre, adresse, ici) })
+      else if ((g === 'resto' || g === 'lieu') && t) void situer(t, adresse, g, n)
+    }
   }
   // Une photo, une capture, un PDF, un QR code ou un texte collé (Elisa, 11 déc. : « c'est pas forcément un lien »)
   const lireDocument = async (doc: DocumentALire, quoi: QuoiLu, photo: string | null, n = ++tour.current) => {
@@ -1018,7 +1025,7 @@ export function GarderEnvieSheet({ lien: lienInitial = '', genre: genreInitial, 
           </label>
           {/* ce que fait la lecture, à côté du titre (Elisa, 15 déc.) : en cours, puis « pré-rempli » */}
           {lit && <span role="status" className="anim-fondu ml-auto flex items-center gap-1 text-note font-semibold text-teinte"><Loader2 size={13} strokeWidth={2.6} className="animate-spin motion-reduce:animate-none" aria-hidden="true" />{LIT_COURT[lecture.quoi]}</span>}
-          {lecture.e === 'lu' && !lecture.inconnu && <span role="status" className="anim-pop ml-auto flex items-center gap-1 text-note font-semibold text-vert-fonce"><Check size={13} strokeWidth={3} aria-hidden="true" />Pré-rempli</span>}
+          {lecture.e === 'lu' && !lecture.vide && (!lecture.inconnu || !!univers) && <span role="status" className="anim-pop ml-auto flex items-center gap-1 text-note font-semibold text-vert-fonce"><Check size={13} strokeWidth={3} aria-hidden="true" />Pré-rempli</span>}
         </div>
         <div className={`rounded-2xl bg-carte px-3 focus-within:ring-2 focus-within:ring-teinte/40 ${avecLien && lecture.e === 'rien' && !url.trim() ? 'shadow-[inset_0_0_0_1.5px_#CFC4EC]' : 'shadow-carte'}`}>
           <div className="flex min-h-[52px] items-center gap-2 text-brume focus-within:text-teinte">
@@ -1070,6 +1077,7 @@ export function GarderEnvieSheet({ lien: lienInitial = '', genre: genreInitial, 
         </p>
       )}
       {lecture.e === 'souci' && <p role="status" className="rounded-2xl bg-doux px-3 py-2 text-note text-brume">{lecture.texte}</p>}
+      {lecture.e === 'lu' && lecture.vide && !!univers && <p role="status" className="rounded-2xl bg-doux px-3 py-2 text-note text-brume">Rien trouvé dans ce lien : écris le nom, c’est rapide.</p>}
       {lecture.e === 'lu' && lecture.inconnu && !univers && <p role="status" className="rounded-2xl bg-doux px-3 py-2 text-note text-brume">Choisis une catégorie pour cette idée.</p>}
     </>
   )
