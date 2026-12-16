@@ -21,9 +21,9 @@ let dernier: Onglet = 'agenda'
 
 const calme = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
-export function PileMaison({ go, prochains, onEvenement, onAgenda, onTaches }: {
+export function PileMaison({ go, prochains, onEvenement, onAjouter, onAgenda, onTaches }: {
   go: (t: Go) => void; /** les rendez-vous à venir, du plus proche au plus lointain */ prochains: { e: FamEvent; at: Date }[]
-  onEvenement: (e: FamEvent, at: Date) => void; onAgenda: () => void; /** l'onglet « À faire » : une tâche précise, ou le champ pour en écrire une */ onTaches: (id?: string, saisir?: boolean) => void
+  onEvenement: (e: FamEvent, at: Date) => void; /** la fiche « Nouvel événement », sans quitter la Maison */ onAjouter: () => void; onAgenda: () => void; /** l'onglet « À faire » : une tâche précise, ou le champ pour en écrire une */ onTaches: (id?: string, saisir?: boolean) => void
 }) {
   const { state } = useHome()
   const { me } = state
@@ -85,7 +85,7 @@ export function PileMaison({ go, prochains, onEvenement, onAgenda, onTaches }: {
             {/* le repas reste monté : ses menus ne se rechargent pas à chaque passage */}
             <div role="tabpanel" id="pile-vue-menu" aria-labelledby="pile-menu" hidden={onglet !== 'menu'} className={onglet === 'menu' ? 'pile-vue' : undefined}><CeSoir go={go} onQuand={setQuand} /></div>
             {onglet === 'taches' && <div role="tabpanel" id="pile-vue-taches" aria-labelledby="pile-taches" className="pile-vue"><VueTaches taches={taches} onTaches={onTaches} /></div>}
-            {onglet === 'agenda' && <div role="tabpanel" id="pile-vue-agenda" aria-labelledby="pile-agenda" className="pile-vue"><VueAgenda prochains={visibles.slice(0, 3)} onEvenement={onEvenement} onAgenda={onAgenda} /></div>}
+            {onglet === 'agenda' && <div role="tabpanel" id="pile-vue-agenda" aria-labelledby="pile-agenda" className="pile-vue"><VueAgenda prochains={visibles.slice(0, 3)} onEvenement={onEvenement} onAjouter={onAjouter} onAgenda={onAgenda} /></div>}
           </div>
         </div>
       </div>
@@ -176,7 +176,7 @@ function VueTaches({ taches, onTaches }: { taches: ListItem[]; onTaches: (id?: s
 }
 
 /** Les trois prochains rendez-vous (quinze jours) : la date se lit d'un coup d'œil, un toucher ouvre la fiche. */
-function VueAgenda({ prochains, onEvenement, onAgenda }: { prochains: { e: FamEvent; at: Date }[]; onEvenement: (e: FamEvent, at: Date) => void; onAgenda: () => void }) {
+function VueAgenda({ prochains, onEvenement, onAjouter, onAgenda }: { prochains: { e: FamEvent; at: Date }[]; onEvenement: (e: FamEvent, at: Date) => void; onAjouter: () => void; onAgenda: () => void }) {
   const { state } = useHome()
   const prep = progressionParEvenement(state.items)
   if (!prochains.length)
@@ -185,9 +185,10 @@ function VueAgenda({ prochains, onEvenement, onAgenda }: { prochains: { e: FamEv
         <span className="grid h-12 w-12 shrink-0 place-items-center rounded-[16px] bg-peche-doux text-peche-fonce" aria-hidden="true"><CalendarDays size={23} strokeWidth={2.2} /></span>
         <span className="min-w-0 flex-1">
           <span className="block text-sous font-extrabold">Rien de prévu</span>
-          <span className="block text-note text-brume">Pour les quinze prochains jours</span>
+          <span className="block text-note text-brume">Dans les 15 jours</span>
         </span>
-        <button type="button" onClick={() => (tap(), onAgenda())} className="presse flex min-h-11 shrink-0 items-center rounded-full bg-teinte-doux px-3.5 text-note font-bold text-teinte-fonce">L’agenda</button>
+        {/* « + Événement » et non « L'agenda » (Elisa, 16 déc.) : comme « + Tâche » à côté, il ajoute tout de suite */}
+        <button type="button" onClick={() => (tap(), onAjouter())} className="presse flex min-h-11 shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-teinte-doux px-3.5 text-note font-bold text-teinte-fonce"><Plus size={16} strokeWidth={2.7} aria-hidden="true" /> Événement</button>
       </div>
     )
   return (

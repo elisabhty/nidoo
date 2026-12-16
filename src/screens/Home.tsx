@@ -13,7 +13,7 @@ import House, { type HouseScene } from '../components/House'
 import { myTurns } from '../components/jeux'
 import { useLieux, type Lieu } from '../components/lieux'
 import { PetFigure } from '../components/pet'
-import { ComposeSheet, EventDetailSheet, MoodSheet, ThoughtSheet } from '../components/sheets'
+import { ComposeSheet, EventDetailSheet, EventSheet, MoodSheet, ThoughtSheet } from '../components/sheets'
 import { MonAnniversaireSheet } from '../components/monAnniversaire'
 import { anniversaireAujourdhui } from '../lib/feteMaison'
 import { naissanceProfil } from '../lib/naissance'
@@ -60,6 +60,7 @@ type Open =
   | { k: 'photosMaison'; mode: 'add' | 'replace'; index?: number }
   | { k: 'mot' }
   | { k: 'evenement'; e: FamEvent; at?: Date }
+  | { k: 'nouvelEvenement' }
   | { k: 'petit'; p: Petit }
   | { k: 'semaine' }
   | { k: 'naissance' }
@@ -450,7 +451,7 @@ export default function Home({ go, ouvrirPublication, active = true }: { go: (t:
           {/* la pile du moment : l'agenda, les tâches, le repas (maquette d'Elisa, 15 déc.) */}
           {!simple && (
             <div className={`pile-place mx-4 ${cascade(2).className}`} style={cascade(2).style}>
-              <PileMaison go={go} prochains={prochains} onEvenement={(e, at) => setSheet({ k: 'evenement', e, at })} onAgenda={() => organiser('agenda')} onTaches={(id, saisir) => organiser('tache', id, saisir)} />
+              <PileMaison go={go} prochains={prochains} onEvenement={(e, at) => setSheet({ k: 'evenement', e, at })} onAjouter={() => setSheet({ k: 'nouvelEvenement' })} onAgenda={() => organiser('agenda')} onTaches={(id, saisir) => organiser('tache', id, saisir)} />
             </div>
           )}
 
@@ -581,6 +582,7 @@ export default function Home({ go, ouvrirPublication, active = true }: { go: (t:
       {sheet?.k === 'photosMaison' && <HousePhotosSheet mode={sheet.mode} index={sheet.index} onAttached={setSouvenirAccroche} onClose={() => setSheet(null)} />}
       {sheet?.k === 'defiPhoto' && <ComposeSheet challenge={challengeOfDay()} onClose={() => setSheet(null)} />}
       {sheet?.k === 'evenement' && <EventDetailSheet event={sheet.e} at={sheet.at} onClose={() => setSheet(null)} />}
+      {sheet?.k === 'nouvelEvenement' && <EventSheet onClose={() => setSheet(null)} />}
       {sheet?.k === 'mot' && <MotPage onClose={() => setSheet(null)} />}
       {sheet?.k === 'petit' && <PetitSheet depart={sheet.p} onClose={() => setSheet(null)} />}
       {sheet?.k === 'semaine' && <SemaineSheet onClose={() => setSheet(null)} onFil={() => (setSheet(null), go('fil'))} />}
