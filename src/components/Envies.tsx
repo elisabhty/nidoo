@@ -2,7 +2,7 @@ import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { Check, ChevronDown, ChevronRight, ExternalLink, Eye, EyeOff, Gift, Heart, Trash2, ImagePlus, Images, Link, LockKeyhole, MoreHorizontal, Pencil, Plus, RotateCcw, ScanBarcode, Search, Tag, X } from 'lucide-react'
 import { Art, AuDessus, Avatar, Btn, confirmer, Sheet } from './ui'
 import { useHome } from '../lib/store'
-import { apresGeste, partDeChacun, type GesteReservation, ICONES_LISTE, iconeListe, OCCASIONS_PROPOSEES, autresListes, listesDe, listesMasquees, listeFixe, listeVisible, occasionDuMoment, labelOccasion, delaiEnvie, lienEnvie, cleLienEnvie, titreDepuisLienEnvie, formaterPrixEnvie, occasionPersonnalisee, prochainNoel, type Envie, type Envies, type ListeEnvie, type NouvelleEnvie } from '../lib/envies'
+import { apresGeste, enregistrerEnvie, nomsEnsemble, partDeChacun, type GesteReservation, ICONES_LISTE, iconeListe, OCCASIONS_PROPOSEES, autresListes, listesDe, listesMasquees, listeFixe, listeVisible, occasionDuMoment, labelOccasion, delaiEnvie, lienEnvie, cleLienEnvie, titreDepuisLienEnvie, formaterPrixEnvie, occasionPersonnalisee, prochainNoel, type Envie, type Envies, type ListeEnvie, type NouvelleEnvie } from '../lib/envies'
 import { anniversaireDe } from '../lib/naissance'
 import { blobToDataUrl, compressImage, errorText, joursAvantDate, nextOccurrence } from '../lib/util'
 import { coupDeCoeur, petille } from '../lib/fete'
@@ -22,6 +22,7 @@ import { RetirerEnvie, ValiderEnvie } from './champsEnvie'
 import { CommentReserver, Reservation, SecretReservations } from './reserverCadeau'
 import { PastilleEvenement } from './evenementLie'
 import { signalerLiens } from '../lib/useLiensEvenements'
+import { nouveauPetit, PetitSheet } from './petit'
 
 /** La liste porte le nom de l'événement (coupé à 38 caractères dans sa clé) : la pastille ne le répète pas. */
 const memeNom = (titre: string, liste: string) => titre.trim().toLowerCase().startsWith(liste.trim().toLowerCase())
@@ -630,13 +631,29 @@ export function ListesEnvies({ occasionInitiale }: { occasionInitiale?: string }
     </Sheet>}
     {(editing || adding) && <EnvieSheet initial={editing} brouillon={editing ? undefined : colle} ownerId={owner.id} occasion={occasion} autresOccasions={toutesListes} listes={data?.listes} wishes={data?.wishes ?? []} busy={busy} onClose={() => { setEditing(null); setAdding(false) }} onRemove={editing ? () => void retirer(editing) : undefined} onSave={async wish => {
       let addedId = ''
+      // passé dans une autre liste, ou à quelqu'un d'autre : on l'y suit, et il pétille là où il est arrivé (sans bandeau)
+      const deplace = !!editing && (wish.owner_id !== editing.owner_id || wish.occasion !== editing.occasion)
+      let arrive = ''
       const ok = await change(async () => {
-        if (editing) await api.modifierEnvie(fid, editing.id, {title:wish.title,price:wish.price,link:wish.link,photo:wish.photo,favorite:wish.favorite})
-        else {
+        if (editing) {
+          arrive = await enregistrerEnvie(api, fid, editing, wish)
+          if (deplace) await garderListe(api, fid, wish)
+        } else {
           addedId = await api.ajouterEnvie(fid, wish)
           await garderListe(api, fid, wish)
         }
-      }, editing ? 'Modifié' : undefined, null, () => { setOccasion(wish.occasion); setAdding(false); setEditing(null) })
+      }, editing && !deplace ? 'Modifié' : undefined, null, () => {
+        if (deplace) {
+          setOwnerId(wish.owner_id)
+          if (editing?.received) setRecusOuverts((o) => ({ ...o, [wish.owner_id + wish.occasion]: true }))
+        }
+        setOccasion(wish.occasion); setAdding(false); setEditing(null)
+      })
+      if (ok && deplace) window.setTimeout(() => {
+        const carte = racine.current?.querySelector(`[data-glisse="${arrive}"]`)
+        carte?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+        petille(carte)
+      }, 320)
       if (ok) {
         if (addedId) {
           // ajoutée pour un enfant depuis sa propre liste : on passe sur la liste de l'enfant, où elle vient d'arriver
@@ -738,13 +755,25 @@ async function garderListe(api: { ecrireListeEnvie: (fid: string, owner: string,
 
 function EnvieSheet({ initial, brouillon, ownerId, occasion, autresOccasions, listes, wishes, busy, onClose, onRemove, onSave }: { initial: Envie | null; brouillon?: BrouillonCadeau; ownerId: string; occasion: string; autresOccasions: string[]; listes?: ListeEnvie[]; wishes: Envie[]; busy: boolean; onClose: () => void; onRemove?: () => void; onSave: (wish: NouvelleEnvie) => void }) {
   // « Pour qui ? » (Elisa, 14 déc. : « mettre l'icône de la personne… un enfant sans téléphone, pouvoir le choisir ») :
-  // soi, ou un proche sans téléphone de la maison (la même règle que pour remplir sa liste). Une envie déjà créée
-  // garde sa personne : on la montre, sans la changer.
+  // soi, ou un proche sans téléphone de la maison (la même règle que pour remplir sa liste). Une envie déjà créée aussi
+  // change de personne et de liste (Elisa, 16 déc. : « on peut pas modifier Pour ni Noël »).
   const { state } = useHome()
   const moi = state.me.id
   const personnes = [state.me, ...state.members.filter((m) => m.id !== moi && !m.user_id)]
   const [pour, setPour] = useState(() => initial?.owner_id ?? (personnes.some((m) => m.id === ownerId) ? ownerId : moi))
   const destinataire = state.members.find((m) => m.id === pour) ?? state.me
+  // ceux qui ont l'appli remplissent leur propre liste : on le dit sous les personnes, plutôt que de ne rien ouvrir
+  const avecCompte = state.members.filter((m) => m.id !== moi && m.user_id)
+  // « + Un enfant », sans quitter la fiche : à peine ajouté, c'est pour lui
+  const [petit, setPetit] = useState(false)
+  const connus = useRef<string[] | null>(null)
+  useEffect(() => {
+    const arrive = connus.current && state.members.find((m) => !m.user_id && !connus.current!.includes(m.id))
+    if (!arrive) return
+    connus.current = null
+    setPour(arrive.id)
+    setOuvert('')
+  }, [state.members])
   const [title, setTitle] = useState(initial?.title ?? brouillon?.title?.slice(0, 100) ?? '')
   const [price, setPrice] = useState(initial?.price ?? (brouillon?.price ? formaterPrixEnvie(brouillon.price) ?? brouillon.price : ''))
   const [link, setLink] = useState(initial?.link ?? brouillon?.link ?? '')
@@ -753,7 +782,7 @@ function EnvieSheet({ initial, brouillon, ownerId, occasion, autresOccasions, li
   const masquees = listesMasquees({ listes }, pour)
   const destinationTouchee = useRef(false)
   useEffect(() => {
-    if (!initial && !destinationTouchee.current && masquees.includes(destination)) setDestination(listeVisible(masquees, autresOccasions))
+    if ((!initial || pour !== initial.owner_id) && !destinationTouchee.current && masquees.includes(destination)) setDestination(listeVisible(masquees, autresOccasions))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [masquees.join('|'), destination])
   // « + Nouvelle liste » : son nom se tape sous les cases, et la liste existe dès que l'envie y est ajoutée
@@ -1085,30 +1114,24 @@ function EnvieSheet({ initial, brouillon, ownerId, occasion, autresOccasions, li
       setError('')
       onSave({ owner_id: pour, occasion: liste, title: title.trim(), price: montant, link: url, photo: photoBroken ? null : photo, favorite })
     }}>
-      {/* 1. Pour qui, dans quelle liste : une ligne. Une envie déjà créée garde les siennes (on les montre seulement). */}
+      {/* 1. Pour qui, dans quelle liste : une ligne, et un toucher pour changer, à l'ajout comme après. */}
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-sous font-bold">Pour</span>
-        {!initial && personnes.length > 1 ? (
-          <button type="button" disabled={busy} aria-expanded={ouvert === 'pour'} aria-label={`Pour ${nomPour}, changer`} onClick={() => { tap(); setOuvert(ouvert === 'pour' ? '' : 'pour') }} className={`${pastille} ${ouvrable}`}>
-            <span key={pour} className="anim-pop flex"><Avatar m={destinataire} size={28} /></span>
-            <span className="max-w-28 truncate">{nomPour}</span>
-            <ChevronDown size={15} strokeWidth={2.6} className={`shrink-0 text-teinte transition-transform duration-200 ${ouvert === 'pour' ? 'rotate-180' : ''}`} aria-hidden="true" />
-          </button>
-        ) : (
-          <span className={pastille}><Avatar m={destinataire} size={28} /><span className="max-w-28 truncate">{nomPour}</span></span>
-        )}
-        {initial ? (
-          <span className={pastille}><ImageListe cle={destination} className="size-7 shrink-0" /><span className="min-w-0 truncate">{labelOccasion(destination)}</span></span>
-        ) : (
-          <button type="button" disabled={busy} aria-expanded={ouvert === 'liste'} aria-label={`Liste ${labelOccasion(destination)}, changer`} onClick={() => { tap(); setCreation(false); setOuvert(ouvert === 'liste' ? '' : 'liste') }} className={`${pastille} ${ouvrable}`}>
-            <ImageListe key={destination} cle={destination} className="anim-pop size-7 shrink-0" />
-            <span className="min-w-0 truncate">{labelOccasion(destination)}</span>
-            <ChevronDown size={15} strokeWidth={2.6} className={`shrink-0 text-teinte transition-transform duration-200 ${ouvert === 'liste' ? 'rotate-180' : ''}`} aria-hidden="true" />
-          </button>
-        )}
+        <button type="button" disabled={busy} aria-expanded={ouvert === 'pour'} aria-label={`Pour ${nomPour}, changer`} onClick={() => { tap(); setOuvert(ouvert === 'pour' ? '' : 'pour') }} className={`${pastille} ${ouvrable}`}>
+          <span key={pour} className="anim-pop flex"><Avatar m={destinataire} size={28} /></span>
+          <span className="max-w-28 truncate">{nomPour}</span>
+          <ChevronDown size={15} strokeWidth={2.6} className={`shrink-0 text-teinte transition-transform duration-200 ${ouvert === 'pour' ? 'rotate-180' : ''}`} aria-hidden="true" />
+        </button>
+        <button type="button" disabled={busy} aria-expanded={ouvert === 'liste'} aria-label={`Liste ${labelOccasion(destination)}, changer`} onClick={() => { tap(); setCreation(false); setOuvert(ouvert === 'liste' ? '' : 'liste') }} className={`${pastille} ${ouvrable}`}>
+          <ImageListe key={destination} cle={destination} className="anim-pop size-7 shrink-0" />
+          <span className="min-w-0 truncate">{labelOccasion(destination)}</span>
+          <ChevronDown size={15} strokeWidth={2.6} className={`shrink-0 text-teinte transition-transform duration-200 ${ouvert === 'liste' ? 'rotate-180' : ''}`} aria-hidden="true" />
+        </button>
       </div>
-      {ouvert === 'pour' && (
-        <div role="radiogroup" aria-label="Pour qui ?" className="anim-fondu no-bar -mx-1 flex gap-2 overflow-x-auto px-1 py-1">
+      {/* le secret tient : on ne dit pas si quelqu'un l'avait réservé, seulement ce qui se passe dans ce cas */}
+      {initial && pour !== initial.owner_id && avecCompte.length > 0 && <p role="status" className="anim-fondu px-1 text-note text-brume">Si quelqu’un l’avait réservé, il devra le refaire.</p>}
+      {ouvert === 'pour' && <div className="anim-fondu">
+        <div role="radiogroup" aria-label="Pour qui ?" className="no-bar -mx-1 flex gap-2 overflow-x-auto px-1 py-1">
           {personnes.map((m) => {
             const choisi = m.id === pour
             return <button key={m.id} type="button" role="radio" aria-checked={choisi} disabled={busy} onClick={() => { select(); setPour(m.id); setOuvert('') }}
@@ -1117,8 +1140,14 @@ function EnvieSheet({ initial, brouillon, ownerId, occasion, autresOccasions, li
               <span className="max-w-36 truncate">{m.id === moi ? 'Moi' : m.display_name}</span>
             </button>
           })}
+          <button type="button" disabled={busy} onClick={() => { tap(); connus.current = state.members.map((m) => m.id); setPetit(true) }} aria-label="Ajouter un enfant à la maison"
+            className="presse flex min-h-11 shrink-0 items-center gap-1.5 rounded-full py-1 pl-3 pr-3.5 text-note font-bold text-teinte-fonce shadow-[inset_0_0_0_1.5px_#CFC4EC]">
+            <Plus size={16} strokeWidth={2.6} className="text-teinte" aria-hidden="true" /> Un enfant
+          </button>
         </div>
-      )}
+        <p className="mt-1 px-1 text-note text-brume">{avecCompte.length === 0 ? 'Un proche qui a l’appli remplit sa propre liste.'
+          : `${nomsEnsemble(avecCompte.map((m) => m.display_name))} ${avecCompte.length > 1 ? 'remplissent leur' : 'remplit sa'} propre liste.`}</p>
+      </div>}
       {ouvert === 'liste' && (
         <div className="anim-fondu">
           <ChoixOccasion valeur={destination} choisir={(cle) => { destinationTouchee.current = true; setDestination(cle); setCreation(false); setOuvert('') }} autres={[...autresOccasions, ...creees]} disabled={busy} masquees={masquees}
@@ -1274,5 +1303,6 @@ function EnvieSheet({ initial, brouillon, ownerId, occasion, autresOccasions, li
       </div>}
       {onRemove && <RetirerEnvie disabled={occupe} onClick={onRemove} />}
     </form>
+    {petit && <PetitSheet depart={nouveauPetit()} onClose={() => setPetit(false)} />}
   </Sheet>
 }

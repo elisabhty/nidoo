@@ -62,3 +62,46 @@ test('offrir un cadeau à plusieurs : la même règle que la base (Elisa, 15 dé
   assert.equal(partDeChacun('100', 3), 34)
   for (const [prix, n] of [['120 €', 1], ['', 3], ['20-30 €', 2], ['$120', 2], ['cher', 2]]) assert.equal(partDeChacun(prix, n), null, prix)
 })
+
+test('un cadeau modifié change de liste, ou de personne, sans jamais se perdre ni se doubler (Elisa, 16 déc.)', async () => {
+  const { enregistrerEnvie } = await loadTs('src/lib/envies.ts')
+  const avant = { id: 'a', family_id: 'f', owner_id: 'moi', occasion: 'noel', title: 'Baskets', price: '120 €', link: '', photo: null, favorite: false, received: false, created_at: '2026-12-01' }
+  const fiche = { owner_id: 'moi', occasion: 'noel', title: 'Baskets', price: '120 €', link: '', photo: null, favorite: true }
+  const base = (pannes = {}) => {
+    const b = { wishes: [{ ...avant, ...pannes.avant }], patchs: [] }
+    return Object.assign(b, {
+      async envies() { if (pannes.lecture) throw new Error('réseau'); return { wishes: b.wishes } },
+      async ajouterEnvie(fid, w) { b.wishes.push({ ...w, id: 'n', family_id: fid, received: false }); return 'n' },
+      async modifierEnvie(_, id, patch) { b.patchs.push(patch); Object.assign(b.wishes.find((w) => w.id === id), patch) },
+      async retirerEnvie(_, id) {
+        if (id === 'a' && pannes.retrait === 'refus') throw new Error('refus')
+        b.wishes = b.wishes.filter((w) => w.id !== id)
+        // la réponse s'est perdue, mais c'était fait
+        if (id === 'a' && pannes.retrait === 'perdue') throw new Error('réseau')
+      },
+    })
+  }
+  const ou = (b) => b.wishes.map((w) => `${w.id}:${w.owner_id}:${w.occasion}`)
+  // une autre liste, la même personne : le même cadeau (ses réservations restent), et jamais sa personne dans la demande
+  let b = base()
+  assert.equal(await enregistrerEnvie(b, 'f', avant, { ...fiche, occasion: 'anniversaire' }), 'a')
+  assert.deepEqual(ou(b), ['a:moi:anniversaire'])
+  assert.ok(!('owner_id' in b.patchs[0]))
+  // quelqu'un d'autre : chez lui, plus ici ; déjà reçu, il le reste
+  b = base()
+  assert.equal(await enregistrerEnvie(b, 'f', { ...avant, received: true }, { ...fiche, owner_id: 'lou' }), 'n')
+  assert.deepEqual(ou(b), ['n:lou:noel'])
+  assert.equal(b.wishes[0].received, true)
+  // le retrait est refusé : tout redevient comme avant
+  b = base({ retrait: 'refus' })
+  await assert.rejects(enregistrerEnvie(b, 'f', avant, { ...fiche, owner_id: 'lou' }))
+  assert.deepEqual(ou(b), ['a:moi:noel'])
+  // le retrait est passé mais sa réponse s'est perdue : surtout ne pas effacer le nouveau
+  b = base({ retrait: 'perdue' })
+  assert.equal(await enregistrerEnvie(b, 'f', avant, { ...fiche, owner_id: 'lou' }), 'n')
+  assert.deepEqual(ou(b), ['n:lou:noel'])
+  // on ne peut pas savoir : on n'efface rien
+  b = base({ retrait: 'perdue', lecture: true })
+  await assert.rejects(enregistrerEnvie(b, 'f', avant, { ...fiche, owner_id: 'lou' }))
+  assert.deepEqual(ou(b), ['n:lou:noel'])
+})

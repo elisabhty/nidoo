@@ -40,6 +40,36 @@ export function apresGeste(l: ReservationEnvie[], w: Pick<Envie, 'id' | 'family_
   if (reste.some((r) => r.wish_id === w.id && !(r.a_plusieurs && g === 'plusieurs'))) return null
   return [...reste, { wish_id: w.id, family_id: w.family_id, member_id: moi, a_plusieurs: g === 'plusieurs' }]
 }
+/** Ce qu'il faut de la base pour enregistrer un cadeau modifié. */
+type BaseEnvies = {
+  envies(fid: string): Promise<Pick<Envies, 'wishes'>>
+  ajouterEnvie(fid: string, wish: NouvelleEnvie): Promise<string>
+  modifierEnvie(fid: string, id: string, patch: Partial<Omit<NouvelleEnvie, 'owner_id'> & Pick<Envie, 'received'>>): Promise<void>
+  retirerEnvie(fid: string, id: string): Promise<void>
+}
+/** Un cadeau modifié, même de liste ou de personne (Elisa, 16 déc. : « on peut pas modifier Pour ni la liste »). Rend
+ *  l'identifiant du cadeau, là où il est maintenant.
+ *  Pour quelqu'un d'autre : la base ne laisse pas un cadeau changer de personne (en le prêtant un instant à un enfant, on
+ *  verrait qui l'avait réservé pour soi) ; il est donc ajouté chez l'autre, puis retiré d'ici, et une réservation ne suit
+ *  pas. Si le retrait échoue, on regarde ce qu'il en est vraiment avant de défaire : jamais deux, jamais aucun. */
+export async function enregistrerEnvie(api: BaseEnvies, fid: string, avant: Envie, wish: NouvelleEnvie): Promise<string> {
+  const { owner_id, ...reste } = wish
+  if (owner_id === avant.owner_id) {
+    await api.modifierEnvie(fid, avant.id, reste)
+    return avant.id
+  }
+  const id = await api.ajouterEnvie(fid, wish)
+  try {
+    if (avant.received) await api.modifierEnvie(fid, id, { received: true })
+    await api.retirerEnvie(fid, avant.id)
+  } catch (e) {
+    const la = await api.envies(fid).catch(() => null)
+    if (la && !la.wishes.some((w) => w.id === avant.id)) return id
+    if (la) await api.retirerEnvie(fid, id).catch(() => undefined)
+    throw e
+  }
+  return id
+}
 /** « Toi, Papa et Léa » ; au-delà de trois : « Toi, Papa et 2 autres ». */
 export function nomsEnsemble(noms: string[]): string {
   if (noms.length <= 1) return noms[0] ?? ''
