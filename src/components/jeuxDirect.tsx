@@ -685,14 +685,14 @@ function Creer({ jeu, amb, onClose, lancer }: { jeu: JeuDirect; amb?: string; on
   }
   return (
     <Sheet title={titre} onClose={onClose}>
-      <form className="space-y-3 px-4 pb-5" onSubmit={(e) => { e.preventDefault(); envoyer() }}>
+      <form data-ok className="space-y-3 px-4 pb-5" onSubmit={(e) => { e.preventDefault(); envoyer() }}>
         <p className="text-sous text-brume">Elle s’affiche tout de suite sur le téléphone de chacun.</p>
         {avecQ && (
-          <textarea className="champ min-h-[88px] w-full resize-none" maxLength={160} value={q} onChange={(e) => setQ(e.target.value)} aria-label={jeu === 'roles' ? 'La situation' : 'La question'}
+          <textarea enterKeyHint={avecTrois ? 'next' : 'done'} className="champ min-h-[88px] w-full resize-none" maxLength={160} value={q} onChange={(e) => setQ(e.target.value)} aria-label={jeu === 'roles' ? 'La situation' : 'La question'}
             placeholder={jeu === 'roles' ? 'Vous ouvrez un restaurant. Qui cuisine, qui sert, qui goûte tout ?' : jeu === 'grave' ? 'Quelqu’un finit le chocolat sans prévenir.' : jeu === 'ecrit' ? 'Ton achat le plus inutile en 4 mots ?' : jeu === 'verites' ? 'Nos pires bourdes à l’école' : jeu === 'connait' ? 'Ma destination de rêve ?' : jeu === 'probable' ? '… finir le gâteau en cachette ?' : 'As-tu déjà…'} />
         )}
         {avecTrois && trois.slice(0, nb).map((t, i) => (
-          <input key={i} className="champ w-full" maxLength={max} value={t} onChange={(e) => setTrois(trois.map((x, k) => (k === i ? e.target.value : x)))}
+          <input enterKeyHint={i < nb - 1 ? 'next' : 'done'} key={i} className="champ w-full" maxLength={max} value={t} onChange={(e) => setTrois(trois.map((x, k) => (k === i ? e.target.value : x)))}
             aria-label={jeu === 'roles' ? `Rôle ${i + 1}` : jeu === 'dilemme' ? `Choix ${i + 1}` : jeu === 'trio' ? `Chose ${i + 1}` : `Situation ${i + 1}`} placeholder={jeu === 'roles' ? ['🧑‍🍳 Cuisine', '🍽️ Sert les plats', '😋 Goûte tout'][i] : jeu === 'dilemme' ? ['Vivre sans téléphone un mois', 'Vivre sans dessert un an'][i] : jeu === 'trio' ? ['Les crêpes', 'Les gaufres', 'Les beignets'][i] : `Situation ${i + 1}…`} />
         ))}
         <button type="submit" disabled={!ok} className="presse min-h-12 w-full rounded-full bg-teinte text-sous font-bold text-white disabled:opacity-40">Jouer celle-là</button>

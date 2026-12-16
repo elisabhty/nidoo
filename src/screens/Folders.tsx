@@ -641,7 +641,7 @@ function NoteSheet({ folder, note, onClose, onSaved }: { folder: Folder; note?: 
       <div className="groupe flex flex-col p-4">
         {modifiable ? (
           <>
-            <input ref={titreChamp} className="bg-transparent font-rond text-titre2 outline-hidden placeholder:text-pale" placeholder="Titre" aria-label="Titre de la note" maxLength={80} value={title} onChange={(e) => setTitle(e.target.value)} />
+            <input enterKeyHint="next" ref={titreChamp} className="bg-transparent font-rond text-titre2 outline-hidden placeholder:text-pale" placeholder="Titre" aria-label="Titre de la note" maxLength={80} value={title} onChange={(e) => setTitle(e.target.value)} />
             <textarea
               className="mt-2 min-h-[34vh] flex-1 resize-none bg-transparent text-corps leading-[24px] outline-hidden placeholder:text-pale"
               placeholder="Liste, idée, recette, adresse…" aria-label="Contenu de la note"
@@ -744,7 +744,7 @@ export function NewFolderSheet({ onClose, onCreated }: { onClose: () => void; on
       />
 
       <ChampRequis id={nameId} label="Nom de l’album" aide={prives ? undefined : 'Toute la famille le verra et pourra y ajouter des souvenirs.'} className="mb-5">
-        <input id={nameId} required aria-describedby={`${nameId}-aide`} className={CHAMP_REQUIS} placeholder="Ex. : Vacances en famille" maxLength={40} value={name} onChange={(e) => setName(e.target.value)} />
+        <input enterKeyHint="done" id={nameId} required aria-describedby={`${nameId}-aide`} className={CHAMP_REQUIS} placeholder="Ex. : Vacances en famille" maxLength={40} value={name} onChange={(e) => setName(e.target.value)} />
       </ChampRequis>
 
       {/* la couverture telle qu'elle sera : on la choisit, puis on la cadre (et on peut la recadrer) */}
@@ -801,7 +801,7 @@ function RenameSheet({ folder, onClose }: { folder: Folder; onClose: () => void 
   return (
     <Sheet title="Renommer" onClose={onClose}>
       <ChampRequis id="renommer-dossier" label="Nom de l’album" aide="Les proches qui y ont accès verront le nouveau nom.">
-        <input ref={champ} id="renommer-dossier" required aria-describedby="renommer-dossier-aide" className={CHAMP_REQUIS} maxLength={40} value={name} onChange={(e) => setName(e.target.value)} />
+        <input enterKeyHint="done" ref={champ} id="renommer-dossier" required aria-describedby="renommer-dossier-aide" className={CHAMP_REQUIS} maxLength={40} value={name} onChange={(e) => setName(e.target.value)} />
       </ChampRequis>
       <Btn
         className="mt-4"

@@ -654,6 +654,15 @@ html, body { overflow: hidden; width: 100%; }
 }
 html.natif.kb-ouvert, html.natif.kb-ouvert body { background: var(--fond-clavier, var(--color-fond)) !important; }
 
+/* « OK » au-dessus du clavier (barreOk.tsx) : elle prend sa place sous l'appli, qui rétrécit d'autant */
+.app-clavier:has(> .barre-ok) { flex-direction: column; }
+.app-clavier:has(> .barre-ok) > .app-frame { flex: 1 1 0; height: auto; min-height: 0; }
+.barre-ok { display: flex; align-items: center; justify-content: flex-end; width: 100%; height: 52px; flex-shrink: 0; padding: 0 12px; overflow: hidden; background: var(--fond-clavier, var(--color-fond)); }
+@media (prefers-reduced-motion: no-preference) {
+  .barre-ok { animation: okMonte 0.24s cubic-bezier(0.38, 0.7, 0.125, 1) backwards; }
+}
+@keyframes okMonte { from { height: 0; opacity: 0; } }
+
 /* la flèche d'« Explorer » fait signe tant qu'on n'y est jamais allé */
 @keyframes faitSigne {
   0%, 55%, 100% { transform: translateX(0); }

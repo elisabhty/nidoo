@@ -186,7 +186,7 @@ export function EnRouteSheet({ onClose }: { onClose: () => void }) {
       {editer && (
         <div className="mt-2 rounded-[16px] bg-carte p-3">
           <label htmlFor="detail-trajet" className="text-note font-semibold text-encre">Ton détail (facultatif)</label>
-          <textarea id="detail-trajet" value={detail} onChange={(e) => setDetail(e.target.value)} maxLength={MAX_DETAIL_TRAJET} rows={2}
+          <textarea enterKeyHint="done" id="detail-trajet" value={detail} onChange={(e) => setDetail(e.target.value)} maxLength={MAX_DETAIL_TRAJET} rows={2}
             placeholder="Ex. : J’ai pris le bus."
             className="mt-1.5 w-full resize-none rounded-xl bg-doux p-3 text-corps text-encre outline-hidden focus:ring-2 focus:ring-teinte/30" />
           <p className="text-right text-mini text-brume">{detail.length}/{MAX_DETAIL_TRAJET}</p>

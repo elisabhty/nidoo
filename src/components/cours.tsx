@@ -1355,7 +1355,7 @@ function AjoutLien({ enfant, onClose, onRetour }: { enfant: Member; onClose: () 
       <Btn onClick={() => (tap(), setErreur(null), setScan(true))} disabled={enCours}><ScanQrCode size={18} strokeWidth={2.4} /> {enCours ? 'Lecture du calendrier…' : 'Scanner le QR code'}</Btn>
       <p className="mb-1.5 mt-4 text-note font-semibold text-brume">Ou colle l’adresse</p>
       <div className="flex items-center gap-2">
-        <input id="cours-lien" className="champ min-w-0 flex-1" inputMode="url" autoComplete="off" autoCapitalize="off" spellCheck={false} placeholder="webcal://…" value={url} onChange={(e) => setUrl(e.target.value)} onPaste={(e) => { const t = e.clipboardData.getData('text').trim(); if (/^(webcals?|https?):\/\//i.test(t)) { e.preventDefault(); setUrl(t); void relier(t) } }} />
+        <input enterKeyHint="done" id="cours-lien" className="champ min-w-0 flex-1" inputMode="url" autoComplete="off" autoCapitalize="off" spellCheck={false} placeholder="webcal://…" value={url} onChange={(e) => setUrl(e.target.value)} onPaste={(e) => { const t = e.clipboardData.getData('text').trim(); if (/^(webcals?|https?):\/\//i.test(t)) { e.preventDefault(); setUrl(t); void relier(t) } }} />
         <button type="button" aria-label="Coller le lien" onClick={() => void coller()} className="presse cible flex h-[48px] w-[48px] shrink-0 items-center justify-center rounded-[14px] bg-teinte-doux text-teinte-fonce"><ClipboardPaste size={19} strokeWidth={2.4} /></button>
       </div>
       {erreur && <p role="alert" className="mt-3 rounded-2xl bg-peche-doux px-3.5 py-2.5 text-sous text-peche-fonce">{erreur}</p>}
@@ -1483,7 +1483,7 @@ function FormulaireCours({ titreFeuille, enfant, depart, onClose, onRetour }: { 
     <Sheet title={titreFeuille} onClose={onClose} retour={onRetour} cacherBasAuClavier footer={<Btn onClick={() => void valider()} manque={manque} disabled={enCours}>{depart ? 'Enregistrer' : 'Ajouter'}</Btn>}>
       <div className="flex flex-col gap-3.5">
         <label className="block text-sous font-semibold">Cours ou activité
-          <input className="champ mt-1" value={titre} maxLength={60} placeholder="Ex. Piscine, Anglais, Danse" onChange={(e) => setTitre(e.target.value)} />
+          <input enterKeyHint="done" className="champ mt-1" value={titre} maxLength={60} placeholder="Ex. Piscine, Anglais, Danse" onChange={(e) => setTitre(e.target.value)} />
         </label>
         <div>
           <p className="mb-1.5 text-sous font-semibold">Le jour</p>
@@ -1498,7 +1498,7 @@ function FormulaireCours({ titreFeuille, enfant, depart, onClose, onRetour }: { 
           <label className="block min-w-0 text-sous font-semibold">Fin<input type="time" className="champ mt-1 min-w-0 px-3" value={fin} onChange={(e) => e.target.value && setFin(e.target.value)} /></label>
         </div>
         <label className="block text-sous font-semibold">Salle ou lieu
-          <input className="champ mt-1" value={salle} maxLength={40} placeholder="Facultatif" onChange={(e) => setSalle(e.target.value)} />
+          <input enterKeyHint="done" className="champ mt-1" value={salle} maxLength={40} placeholder="Facultatif" onChange={(e) => setSalle(e.target.value)} />
         </label>
         <div>
           <p className="mb-1.5 text-sous font-semibold">Quelles semaines ?</p>
@@ -1518,7 +1518,7 @@ function FormulaireCours({ titreFeuille, enfant, depart, onClose, onRetour }: { 
           </div>
           {preparatifs.length < 6 && (
             <form className="mt-2 flex gap-2" onSubmit={(e) => (e.preventDefault(), ajouterPrep(ajoutPrep))}>
-              <input className="champ min-w-0 flex-1" value={ajoutPrep} maxLength={40} placeholder="Ex. Flûte, cahier de chant" onChange={(e) => setAjoutPrep(e.target.value)} />
+              <input enterKeyHint="done" className="champ min-w-0 flex-1" value={ajoutPrep} maxLength={40} placeholder="Ex. Flûte, cahier de chant" onChange={(e) => setAjoutPrep(e.target.value)} />
               <button type="submit" disabled={!ajoutPrep.trim()} className="presse min-h-[48px] shrink-0 rounded-[14px] bg-teinte-doux px-3.5 text-sous font-semibold text-teinte-fonce disabled:opacity-50">Ajouter</button>
             </form>
           )}

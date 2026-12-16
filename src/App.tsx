@@ -1,12 +1,13 @@
 import { CalendarDays, Gift, House as HouseIcon, MapPin, MessageCircleHeart } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { BarreOk } from './components/barreOk'
 import { DrawingBanner, useUnseenDrawings } from './components/drawing'
 import { LiveInvites } from './components/planche'
 import Guide from './components/Guide'
 import { Incoming } from './components/sheets'
 import { ActionSheetHost, Btn, Toasts, type Retour } from './components/ui'
 import { AppareilHote } from './components/appareil'
-import { useKeyboardViewport } from './lib/useKeyboardViewport'
+import { clavierNatif, useKeyboardViewport } from './lib/useKeyboardViewport'
 import { useIncomingShare } from './lib/useIncomingShare'
 import { appliPrete } from './lib/majDistance'
 import { ajouterNaissance, synchroniserNaissance } from './lib/naissance'
@@ -496,6 +497,8 @@ export default function App() {
         <ActionSheetHost />
         <Toasts />
       </div>
+      {/* dans l'appli iPhone (dans un navigateur, Safari pose déjà son « OK ») */}
+      {keyboard && clavierNatif() && <BarreOk />}
     </div>
   )
 }

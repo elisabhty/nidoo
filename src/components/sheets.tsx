@@ -98,7 +98,7 @@ export function MoodSheet({ onClose, member }: { onClose: () => void; member?: M
           )
         })}
       </div>
-      <input className="champ mt-4 bg-carte!" placeholder={'Envie d’en dire un peu plus\u00A0?'} maxLength={80} value={note} onChange={(e) => setNote(e.target.value)} />
+      <input enterKeyHint="done" className="champ mt-4 bg-carte!" placeholder={'Envie d’en dire un peu plus\u00A0?'} maxLength={80} value={note} onChange={(e) => setNote(e.target.value)} />
       <Btn className="mt-4" onClick={save} disabled={busy} manque={!mood && !current ? (mine ? 'ton humeur' : 'son humeur') : null}>
         {!mood && current ? 'Effacer l’humeur' : mine ? 'Partager mon humeur' : 'Partager son humeur'}
       </Btn>
@@ -832,7 +832,7 @@ export function ThoughtSheet({ onClose, to }: { onClose: () => void; to?: Member
               )
             })}
           </div>
-          <textarea aria-label="Ton petit mot" rows={3} className="champ mt-3 bg-carte! resize-none" placeholder="Ou glisse-lui un petit mot" maxLength={140} value={message} onChange={(e) => setMessage(e.target.value)} />
+          <textarea enterKeyHint="done" aria-label="Ton petit mot" rows={3} className="champ mt-3 bg-carte! resize-none" placeholder="Ou glisse-lui un petit mot" maxLength={140} value={message} onChange={(e) => setMessage(e.target.value)} />
           <Btn className="mt-4" onClick={send} disabled={busy} manque={!target ? 'le proche à qui l’envoyer' : null}>
             {busy ? 'Envoi…' : target ? `Envoyer à ${target.display_name}` : 'Choisis un proche'}
           </Btn>

@@ -1,6 +1,7 @@
 import { Capacitor } from '@capacitor/core'
 import { Keyboard, KeyboardResize } from '@capacitor/keyboard'
 import { useEffect, useState } from 'react'
+import { toucheDuClavier } from './validerChamp'
 
 /** Dans l'appli iPhone, le clavier est géré comme dans Requête (13 novembre ; Elisa, 21 novembre : « ça bug au niveau
  *  du clavier et il y a des flashs ») : la vue de l'appli ne change plus de taille ni ne défile quand il s'ouvre
@@ -9,13 +10,17 @@ import { useEffect, useState } from 'react'
  *  Sous le clavier, la couleur du bas de l'écran (le violet de l'accueil). */
 const NATIF = Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'ios'
 
+/** Le clavier de l'appli iPhone (la classe posée juste après). */
+export const clavierNatif = () => document.documentElement.classList.contains('natif')
+
 export function preparerClavier() {
   if (!NATIF) return
   document.documentElement.classList.add('natif')
   Keyboard.setResizeMode({ mode: KeyboardResize.None }).catch(() => undefined)
   Keyboard.setScroll({ isDisabled: true }).catch(() => undefined)
   // plus de barre « ˄ ˅ OK » grise au-dessus du clavier (Elisa, 21 novembre : « améliorer le clavier ») :
-  // Entrée passe à la suite, et faire défiler ferme le clavier (plus bas)
+  // la touche du bas valide, ou un « OK » à nous quand elle ne le peut pas (validerChamp.ts), et faire défiler ferme le
+  // clavier (plus bas)
   Keyboard.setAccessoryBarVisible({ isVisible: false }).catch(() => undefined)
 }
 
@@ -120,7 +125,7 @@ function recaler(box: HTMLElement | null) {
 /** Fait défiler la zone qui contient le champ (pas la page entière) juste assez pour qu'il soit visible au-dessus
  *  du clavier, sans jamais dépasser le bas du contenu (Elisa, 21 novembre : un grand vide restait sous la fiche).
  *  On s'arrête à la première zone qui défile : jamais la page derrière une fenêtre. */
-function montrer(el: Element | null) {
+export function montrer(el: Element | null) {
   if (!(el instanceof HTMLElement) || onDefile()) return
   let box = el.parentElement
   while (box && !/(auto|scroll)/.test(getComputedStyle(box).overflowY)) box = box.parentElement
@@ -141,6 +146,7 @@ export function useKeyboardViewport() {
   const [decale, setDecale] = useState(false)
   useEffect(() => fermerClavierEnDefilant(), [])
   useEffect(() => garderClavierSurLesChoix(), [])
+  useEffect(() => toucheDuClavier(montrer), [])
   // l'appli iPhone : le clavier s'annonce (sa hauteur), l'appli se cale au-dessus de lui
   useEffect(() => {
     if (!NATIF) return

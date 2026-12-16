@@ -2300,7 +2300,7 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
                 </p>
               )}
               <label className="block text-sous font-bold">Titre de la tâche
-                <input maxLength={80} value={editTitre} onChange={e => setEditTitre(e.target.value)} disabled={editionEnCours || auteurSeul} className="mt-2 h-12 w-full rounded-2xl bg-carte px-3.5 text-corps font-medium outline-hidden ring-1 ring-trait focus:ring-2 focus:ring-teinte/40 disabled:text-brume" />
+                <input enterKeyHint="done" maxLength={80} value={editTitre} onChange={e => setEditTitre(e.target.value)} disabled={editionEnCours || auteurSeul} className="mt-2 h-12 w-full rounded-2xl bg-carte px-3.5 text-corps font-medium outline-hidden ring-1 ring-trait focus:ring-2 focus:ring-teinte/40 disabled:text-brume" />
               </label>
               <div>
                 <p className="mb-2 text-note font-bold text-brume">Pour qui ? <span className="font-medium">· une ou plusieurs personnes</span></p>

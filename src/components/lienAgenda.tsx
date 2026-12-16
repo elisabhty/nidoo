@@ -262,7 +262,7 @@ export function EvenementDepuisLienSheet({ onClose, onLu, depart }: { onClose: (
         <p className="text-sous text-brume">Un billet, un concert, une réservation : colle son lien, ou donne-moi une photo, le PDF ou le QR code. Je remplis l’événement.</p>
         <div className="flex gap-2">
           <label htmlFor="evt-lien" className="sr-only">Lien du billet</label>
-          <input
+          <input enterKeyHint="go"
             id="evt-lien"
             className="champ min-w-0 flex-1"
             autoComplete="off"

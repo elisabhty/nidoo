@@ -1269,7 +1269,7 @@ function Telephone({ p, sec, me, members = [], busy, act }: Props) {
             <>
               <p className="text-center text-sous font-semibold">Commence ton carnet : une phrase à faire dessiner</p>
               <div className="mt-2 flex gap-2">
-                <input value={txt} onChange={(e) => setTxt(e.target.value)} maxLength={90} placeholder="Un chat qui fait du ski…" className="h-12 min-w-0 flex-1 rounded-full bg-remplissage px-4 text-corps outline-hidden" aria-label="Ta phrase" />
+                <input enterKeyHint="done" value={txt} onChange={(e) => setTxt(e.target.value)} maxLength={90} placeholder="Un chat qui fait du ski…" className="h-12 min-w-0 flex-1 rounded-full bg-remplissage px-4 text-corps outline-hidden" aria-label="Ta phrase" />
                 <button
                   aria-label="Une idée"
                   onClick={() => {
@@ -1294,7 +1294,7 @@ function Telephone({ p, sec, me, members = [], busy, act }: Props) {
             <>
               <p className="mb-2 text-center text-sous font-semibold">Qu’est-ce que ce dessin représente ?</p>
               <DessinVue d={etape.avant as Dessin} className="shadow-carte" />
-              <input value={txt} onChange={(e) => setTxt(e.target.value)} maxLength={90} placeholder="Je dirais…" className="mt-3 h-12 w-full rounded-full bg-remplissage px-4 text-corps outline-hidden" aria-label="Ta devinette" />
+              <input enterKeyHint="done" value={txt} onChange={(e) => setTxt(e.target.value)} maxLength={90} placeholder="Je dirais…" className="mt-3 h-12 w-full rounded-full bg-remplissage px-4 text-corps outline-hidden" aria-label="Ta devinette" />
             </>
           )}
           <Btn className="mt-3" disabled={busy || (etape.j % 2 === 1 ? !d.length : txt.trim().length < 2)} onClick={() => void envoyer(etape.j % 2 === 1 ? d : txt)}>

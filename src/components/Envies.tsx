@@ -168,10 +168,10 @@ function ModifierListeSheet({ cle, n, busy, onClose, onEnregistrer, onSupprimer,
   return (
     <Sheet title="Modifier la liste" onClose={onClose}
       footer={<ValiderEnvie form={formId} disabled={!nom.trim() || busy}>{busy ? 'Enregistrement…' : 'Enregistrer'}</ValiderEnvie>}>
-      <form id={formId} className="space-y-4 pt-1" onSubmit={(e) => { e.preventDefault(); if (nom.trim()) onEnregistrer(nom, icone) }}>
+      <form id={formId} data-ok className="space-y-4 pt-1" onSubmit={(e) => { e.preventDefault(); if (nom.trim()) onEnregistrer(nom, icone) }}>
         <ImageListe key={icone} cle={occasionPersonnalisee('x', icone)} className="anim-pop mx-auto size-20 [@media(max-height:520px)]:hidden" />
         <label className="block text-sous font-bold">Nom de la liste
-          <input className="champ mt-1.5" value={nom} maxLength={38} disabled={busy} onChange={(e) => setNom(e.target.value)} required />
+          <input enterKeyHint="done" className="champ mt-1.5" value={nom} maxLength={38} disabled={busy} onChange={(e) => setNom(e.target.value)} required />
         </label>
         <div>
           <p className="mb-1.5 text-sous font-bold">Son image</p>
@@ -608,7 +608,7 @@ export function ListesEnvies({ occasionInitiale }: { occasionInitiale?: string }
       onVider={() => void viderListe(listeEnModif)} onMasquer={() => void masquerListe(listeEnModif)} />}
     {custom && <Sheet title="Nouvelle wishlist" onClose={() => setCustom(false)}
       footer={<ValiderEnvie form={occasionId} disabled={!customTitle.trim()}>Créer la wishlist</ValiderEnvie>}>
-      <form id={occasionId} className="-mb-5 space-y-3 pt-1" onSubmit={(e) => {
+      <form id={occasionId} data-ok className="-mb-5 space-y-3 pt-1" onSubmit={(e) => {
         e.preventDefault()
         if (!customTitle.trim()) return
         const id = occasionPersonnalisee(customTitle, customIcone)
@@ -621,7 +621,7 @@ export function ListesEnvies({ occasionInitiale }: { occasionInitiale?: string }
       }}>
         <ImageListe key={customIcone} cle={occasionPersonnalisee('x', customIcone)} className="anim-pop mx-auto size-20 [@media(max-height:520px)]:hidden" />
         <label className="block text-sous font-bold">Nom de la wishlist
-          <input className="champ mt-1.5" placeholder="Ex. Crémaillère" value={customTitle} maxLength={38} onChange={(e) => setCustomTitle(e.target.value)} required />
+          <input enterKeyHint="done" className="champ mt-1.5" placeholder="Ex. Crémaillère" value={customTitle} maxLength={38} onChange={(e) => setCustomTitle(e.target.value)} required />
         </label>
         <div>
           <p className="mb-1.5 text-sous font-bold">Son image</p>
@@ -1103,7 +1103,7 @@ function EnvieSheet({ initial, brouillon, ownerId, occasion, autresOccasions, li
       {busy ? 'Enregistrement…' : lecture || importation ? 'Lecture en cours…' : initial ? 'Enregistrer' : 'Ajouter à la wishlist'}
     </ValiderEnvie>
   }>
-    <form id={formId} noValidate className="-mb-5 space-y-3 pt-1" onSubmit={(e) => {
+    <form id={formId} noValidate data-ok className="-mb-5 space-y-3 pt-1" onSubmit={(e) => {
       e.preventDefault()
       if (occupe || lecture) return
       if (!title.trim()) { titleInput.current?.focus(); return }
@@ -1170,7 +1170,7 @@ function EnvieSheet({ initial, brouillon, ownerId, occasion, autresOccasions, li
             le coller, et « Coller » qui lit le presse-papiers ; puis, en plus petit, le scan et la photo ou le PDF */}
         <div className="flex min-h-[52px] items-center gap-2 rounded-2xl bg-carte pl-3.5 pr-1.5 shadow-[inset_0_0_0_1.5px_#CFC4EC] focus-within:shadow-[inset_0_0_0_1.5px_#6840CC]">
           <Link size={18} strokeWidth={2.2} className="shrink-0 text-teinte" aria-hidden="true" />
-          <input type="url" inputMode="url" autoCapitalize="none" autoCorrect="off" spellCheck={false} disabled={occupe} aria-label="Lien de l’article" placeholder="Colle le lien de l’article"
+          <input enterKeyHint="done" type="url" inputMode="url" autoCapitalize="none" autoCorrect="off" spellCheck={false} disabled={occupe} aria-label="Lien de l’article" placeholder="Colle le lien de l’article"
             value={lienTape}
             onChange={(e) => { const v = e.target.value; if (estUnLien(v.trim())) { setLienTape(''); poserLien(lienEnvie(v.trim())) } else setLienTape(v) }}
             onPaste={(e) => { const v = e.clipboardData.getData('text').trim(); if (estUnLien(v)) { e.preventDefault(); setLienTape(''); poserLien(lienEnvie(v)) } }}
@@ -1200,7 +1200,7 @@ function EnvieSheet({ initial, brouillon, ownerId, occasion, autresOccasions, li
       {/* 3. Le cadeau : son nom et sa photo, puis son prix et le coup de cœur */}
       <div>
         <div className="flex items-center gap-2">
-          <input id={formId + '-nom'} ref={titleInput} required value={title} readOnly={busy} aria-label="Nom du cadeau"
+          <input enterKeyHint="done" id={formId + '-nom'} ref={titleInput} required value={title} readOnly={busy} aria-label="Nom du cadeau"
             onChange={(e) => setTitle(e.target.value)} maxLength={100} placeholder={sources ? 'Ou écris le nom du cadeau' : 'Nom du cadeau'}
             onPaste={(e) => {
               // un lien collé ici devient la source (le nom, lui, se remplira tout seul)
@@ -1232,7 +1232,7 @@ function EnvieSheet({ initial, brouillon, ownerId, occasion, autresOccasions, li
             }}>Retirer</button>}
           </div>
           {urlPhotoOuverte && <div className="flex items-center gap-2 border-t border-trait py-1">
-            <input aria-label="URL de l’image" value={urlPhoto} onChange={(e) => setUrlPhoto(e.target.value)} inputMode="url" autoCapitalize="none" autoCorrect="off" maxLength={2000}
+            <input enterKeyHint="go" aria-label="URL de l’image" value={urlPhoto} onChange={(e) => setUrlPhoto(e.target.value)} inputMode="url" autoCapitalize="none" autoCorrect="off" maxLength={2000}
               onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); if (!occupe) void chargerPhotoUrl() } }}
               placeholder="URL de l’image" className="min-h-12 min-w-0 flex-1 bg-transparent text-corps" />
             <button type="button" disabled={occupe || !lienEnvie(urlPhoto)} onClick={() => void chargerPhotoUrl()} className="presse min-h-11 shrink-0 rounded-xl bg-teinte-doux px-3 text-note font-bold text-teinte-fonce disabled:opacity-50">Valider</button>

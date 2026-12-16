@@ -59,13 +59,13 @@ export function JouerVerites({ c, repondre }: { c: ContenuDirect; repondre: (v: 
     { label: 'Faux 🤥', fond: '#FB7185', place: 'Ton mensonge crédible…' },
   ]
   return (
-    <form className="flex grow flex-col" onSubmit={(e) => { e.preventDefault(); if (ok) repondre({ phrases: p.map((x) => x.trim()), mensonge: 2 }) }}>
+    <form data-ok className="flex grow flex-col" onSubmit={(e) => { e.preventDefault(); if (ok) repondre({ phrases: p.map((x) => x.trim()), mensonge: 2 }) }}>
       <p className="mb-2.5 font-rond text-sous font-extrabold leading-snug text-[#111]">Thème : {c.q}</p>
       <div className="mb-3.5 flex grow flex-col gap-2">
         {lignes.map((l, i) => (
           <label key={i} className="soiree-petit flex max-h-[124px] grow items-center gap-2 rounded-2xl bg-[#FEF9EE] p-2">
             <span className="shrink-0 rounded-lg border border-[#111] px-2 py-0.5 text-[10.5px] font-extrabold uppercase" style={{ background: l.fond }}>{l.label}</span>
-            <input className="min-w-0 flex-1 bg-transparent text-appel font-bold text-[#111] outline-hidden" maxLength={80} value={p[i]} placeholder={l.place}
+            <input enterKeyHint={i < lignes.length - 1 ? 'next' : 'send'} className="min-w-0 flex-1 bg-transparent text-appel font-bold text-[#111] outline-hidden" maxLength={80} value={p[i]} placeholder={l.place}
               onChange={(e) => setP(p.map((x, k) => (k === i ? e.target.value : x)))} />
           </label>
         ))}

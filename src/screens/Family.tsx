@@ -463,7 +463,7 @@ export default function Family({ onGuide, onRetour }: { onGuide: () => void; onR
           }}
         >
           <ChampRequis id="nom-maison-modif" label="Nom de la maison" aide="Toute la famille le voit en haut de l’accueil.">
-            <input id="nom-maison-modif" required aria-describedby="nom-maison-modif-aide" className={`${CHAMP_REQUIS} font-semibold`} maxLength={40} placeholder="Notre maison" value={famName} onChange={(e) => setFamName(e.target.value)} />
+            <input enterKeyHint="done" id="nom-maison-modif" required aria-describedby="nom-maison-modif-aide" className={`${CHAMP_REQUIS} font-semibold`} maxLength={40} placeholder="Notre maison" value={famName} onChange={(e) => setFamName(e.target.value)} />
           </ChampRequis>
           <HousePicker value={houseType} onChange={(v) => enregMaison === 'non' && setHouseType(v)} />
           {/* rien de changé (le même nom, la même maison) : rien à enregistrer, le bouton reste pâle */}
@@ -610,7 +610,7 @@ export default function Family({ onGuide, onRetour }: { onGuide: () => void; onR
               {linked ? `Ton compte est rattaché à ${linked}.` : 'Ajoute ton e-mail pour retrouver ta maison si tu changes de téléphone. Tu recevras un lien de confirmation.'}
             </p>
           )}
-          <input className="champ mt-4 bg-carte!" type="email" inputMode="email" autoCapitalize="none" placeholder="prenom@exemple.fr" value={email} onChange={(e) => (setEmail(e.target.value), setSouciCompte(null), lienEnvoye === 'fait' && setLienEnvoye('non'))} />
+          <input enterKeyHint="done" className="champ mt-4 bg-carte!" type="email" inputMode="email" autoCapitalize="none" placeholder="prenom@exemple.fr" value={email} onChange={(e) => (setEmail(e.target.value), setSouciCompte(null), lienEnvoye === 'fait' && setLienEnvoye('non'))} />
           {souciCompte && <p key={souciCompte.n} role="alert" className="secoue mt-2 px-1 text-note font-semibold text-peche-fonce">{souciCompte.texte}</p>}
           <Btn
             className="mt-4"

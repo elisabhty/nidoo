@@ -644,7 +644,7 @@ export function QuestionSheet({ onClose }: { onClose: () => void }) {
                 </button>
               </div>
             )}
-            <textarea
+            <textarea enterKeyHint="done"
               aria-label="Ta réponse à la question du jour"
               rows={apercu ? 2 : 3}
               className="block w-full resize-none bg-transparent px-4 pb-2 pt-3.5 text-corps text-encre outline-hidden placeholder:text-pale"

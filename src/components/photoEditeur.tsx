@@ -399,7 +399,7 @@ export function PhotoEditeur({ file, onClose, onSend, confirmLabel = 'Envoyer la
 
       {/* légende + envoi */}
       <div className={`editeur-legende relative z-5 flex items-end gap-2 bg-[#0E0C16]/85 px-3 pt-3 backdrop-blur-md ${ecritLegende ? 'au-clavier' : ''}`} style={{ paddingBottom: 'calc(var(--sab) + 10px)' }}>
-        <input
+        <input enterKeyHint="done"
           value={legende}
           onChange={(e) => setLegende(e.target.value)}
           onFocus={() => ((enLegende.current = true), setEcritLegende(true), setTiroir(false))}
@@ -456,7 +456,7 @@ export function PhotoEditeur({ file, onClose, onSend, confirmLabel = 'Envoyer la
           </div>
           {/* le mot s'écrit en haut, au-dessus du clavier : rien ne se recentre quand il monte */}
           <div className="flex justify-center px-6 pt-[9vh]">
-            <input
+            <input enterKeyHint="done"
               autoFocus
               value={saisie.t}
               maxLength={80}

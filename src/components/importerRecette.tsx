@@ -80,7 +80,7 @@ function Zone({ value, onChange, onFocus, onBlur, label, placeholder, autoFocus 
     t.style.height = 'auto'
     t.style.height = `${t.scrollHeight}px`
   }, [value])
-  return <textarea ref={ref} rows={1} value={value} onChange={(e) => onChange(e.target.value)} onFocus={onFocus} onBlur={onBlur} aria-label={label} placeholder={placeholder} autoFocus={autoFocus} maxLength={400} className="block w-full resize-none overflow-hidden bg-transparent text-corps leading-snug outline-hidden placeholder:text-brume" />
+  return <textarea enterKeyHint="done" ref={ref} rows={1} value={value} onChange={(e) => onChange(e.target.value)} onFocus={onFocus} onBlur={onBlur} aria-label={label} placeholder={placeholder} autoFocus={autoFocus} maxLength={400} className="block w-full resize-none overflow-hidden bg-transparent text-corps leading-snug outline-hidden placeholder:text-brume" />
 }
 
 function Pas({ valeur, moins, plus, label, unite }: { valeur: string; moins: () => void; plus: () => void; label: string; unite: string }) {
@@ -494,7 +494,7 @@ export function ImporterRecetteSheet({ depart, lien: lienDepart, onClose, onGard
               <span className="flex aspect-16/7 w-full items-center justify-center bg-peche-doux text-[52px]" aria-hidden="true">{b.emoji}</span>
             )}
             <div className="px-4 pb-3.5 pt-3">
-              <input value={b.nom} onChange={(e) => maj((x) => ({ ...x, nom: e.target.value }))} maxLength={60} aria-label="Le nom de la recette" placeholder="Le nom de la recette" className="block w-full bg-transparent font-rond text-titre2 leading-tight outline-hidden placeholder:text-brume" />
+              <input enterKeyHint="done" value={b.nom} onChange={(e) => maj((x) => ({ ...x, nom: e.target.value }))} maxLength={60} aria-label="Le nom de la recette" placeholder="Le nom de la recette" className="block w-full bg-transparent font-rond text-titre2 leading-tight outline-hidden placeholder:text-brume" />
               {b.lien && (
                 <a href={b.lien} target="_blank" rel="noopener noreferrer" className="mt-0.5 inline-flex min-h-8 items-center gap-1 text-note font-semibold text-teinte-fonce">
                   {nomDuSite(b.site)} <ExternalLink size={13} aria-hidden="true" />
@@ -541,8 +541,8 @@ export function ImporterRecetteSheet({ depart, lien: lienDepart, onClose, onGard
           <div className="grid grid-cols-1 gap-1.5">
             {b.ingredients.map((i) => (
               <div key={i.cle} className="flex min-h-[50px] items-center gap-2 rounded-[16px] bg-carte pl-3.5 pr-1 shadow-carte">
-                <input value={i.nom} onChange={(e) => maj((x) => ({ ...x, ingredients: x.ingredients.map((y) => (y.cle === i.cle ? { ...y, nom: e.target.value } : y)) }))} maxLength={60} aria-label="Ingrédient" placeholder="Ingrédient" autoFocus={nouvelle === i.cle} className="min-w-0 flex-1 bg-transparent py-2 text-corps outline-hidden placeholder:text-brume" />
-                <input value={i.qte} onChange={(e) => maj((x) => ({ ...x, ingredients: x.ingredients.map((y) => (y.cle === i.cle ? { ...y, qte: e.target.value } : y)) }))} maxLength={24} aria-label={`Quantité de ${i.nom || 'l’ingrédient'}`} placeholder="Qté" className="w-[92px] shrink-0 rounded-[10px] bg-remplissage px-2 py-1.5 text-right text-appel font-bold tabular-nums outline-hidden placeholder:font-semibold placeholder:text-brume" />
+                <input enterKeyHint="next" value={i.nom} onChange={(e) => maj((x) => ({ ...x, ingredients: x.ingredients.map((y) => (y.cle === i.cle ? { ...y, nom: e.target.value } : y)) }))} maxLength={60} aria-label="Ingrédient" placeholder="Ingrédient" autoFocus={nouvelle === i.cle} className="min-w-0 flex-1 bg-transparent py-2 text-corps outline-hidden placeholder:text-brume" />
+                <input enterKeyHint="done" value={i.qte} onChange={(e) => maj((x) => ({ ...x, ingredients: x.ingredients.map((y) => (y.cle === i.cle ? { ...y, qte: e.target.value } : y)) }))} maxLength={24} aria-label={`Quantité de ${i.nom || 'l’ingrédient'}`} placeholder="Qté" className="w-[92px] shrink-0 rounded-[10px] bg-remplissage px-2 py-1.5 text-right text-appel font-bold tabular-nums outline-hidden placeholder:font-semibold placeholder:text-brume" />
                 <button type="button" onClick={() => (choc(), maj((x) => ({ ...x, ingredients: x.ingredients.filter((y) => y.cle !== i.cle) })))} aria-label={`Retirer ${i.nom || 'cet ingrédient'}`} className="presse grid h-10 w-10 shrink-0 place-items-center text-brume">
                   <X size={17} strokeWidth={2.4} />
                 </button>

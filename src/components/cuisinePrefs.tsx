@@ -207,7 +207,7 @@ export function QuestionsCuisine({ depart, premiere, etape: etapeDepart, onClose
               <div className="relative mt-3">
                 <Search size={18} strokeWidth={2.5} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-brume" aria-hidden="true" />
                 <input value={q} onChange={(e) => setQ(e.target.value)} maxLength={30} enterKeyHint="done" autoComplete="off" autoCorrect="off" placeholder="Un autre aliment…" aria-label="Chercher un autre aliment à éviter"
-                  onKeyDown={(e) => { if (e.key === 'Enter') ajouterLibre(idees[0] ?? q) }}
+                  onKeyDown={(e) => { if (e.key === 'Enter' && q.trim()) (e.preventDefault(), ajouterLibre(idees[0] ?? q)) }}
                   className="h-[54px] w-full rounded-[18px] bg-carte pl-11 pr-4 text-[16px] font-semibold shadow-[inset_0_0_0_1.5px_rgba(60,56,82,0.13)] outline-hidden placeholder:font-medium placeholder:text-brume focus:shadow-[inset_0_0_0_2px_#6840CC]" />
               </div>
               {q.trim().length >= 2 && (

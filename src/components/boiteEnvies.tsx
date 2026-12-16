@@ -571,7 +571,7 @@ function ChampsLieu({ genre, titre, adresse, note, onTitre, onAdresse, onNote, b
         <label htmlFor={nom} className="block text-sous font-bold">{genre === 'resto' ? 'Nom du resto' : 'Nom de la sortie'}</label>
         <div className="mt-1.5 flex items-center gap-2">
           {image && <img src={image} alt="" className="anim-pop size-12 shrink-0 rounded-[14px] object-cover" />}
-          <input id={nom} className={`champ min-w-0 flex-1 ${lecture ? 'animate-pulse motion-reduce:animate-none' : ''}`} value={titre} maxLength={80} readOnly={busy || lecture}
+          <input enterKeyHint="done" id={nom} className={`champ min-w-0 flex-1 ${lecture ? 'animate-pulse motion-reduce:animate-none' : ''}`} value={titre} maxLength={80} readOnly={busy || lecture}
             placeholder={genre === 'resto' ? 'Ex. Chez Lulu' : 'Ex. Musée d’Orsay'} onChange={(e) => onTitre(e.target.value)} required />
         </div>
       </div>
@@ -585,7 +585,7 @@ function ChampsLieu({ genre, titre, adresse, note, onTitre, onAdresse, onNote, b
           }} />
         <label className="flex items-center gap-2.5 border-t border-trait text-brume focus-within:text-teinte">
           <StickyNote size={18} className="shrink-0" aria-hidden="true" />
-          <input className="min-h-12 min-w-0 flex-1 bg-transparent text-corps text-encre outline-hidden placeholder:text-pale" aria-label="Note"
+          <input enterKeyHint="done" className="min-h-12 min-w-0 flex-1 bg-transparent text-corps text-encre outline-hidden placeholder:text-pale" aria-label="Note"
             value={note} maxLength={200} placeholder="Ajouter une note" onChange={(e) => onNote(e.target.value)} />
         </label>
         {enPlus}

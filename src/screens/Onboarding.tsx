@@ -1323,7 +1323,7 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
                 <p className="compagnon-devise mt-0.5 text-sous">{caractere.devise}</p>
                 <label htmlFor="ob-compagnon" className="sr-only">Son prénom (facultatif)</label>
                 <div className="relative mt-2">
-                  <input id="ob-compagnon" className="w-full rounded-[14px] bg-white py-2.5 pl-3 pr-10 text-corps font-bold text-encre outline-hidden focus:ring-2 focus:ring-teinte" maxLength={20} autoComplete="off" placeholder={`Son prénom : ${animal.prenom}`} value={nomsCompagnons[compagnon] ?? animal.prenom} onChange={e => setNomsCompagnons(n => ({...n,[compagnon]:e.target.value}))} />
+                  <input enterKeyHint="done" id="ob-compagnon" className="w-full rounded-[14px] bg-white py-2.5 pl-3 pr-10 text-corps font-bold text-encre outline-hidden focus:ring-2 focus:ring-teinte" maxLength={20} autoComplete="off" placeholder={`Son prénom : ${animal.prenom}`} value={nomsCompagnons[compagnon] ?? animal.prenom} onChange={e => setNomsCompagnons(n => ({...n,[compagnon]:e.target.value}))} />
                   <Pencil size={16} strokeWidth={2.4} aria-hidden="true" className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 opacity-45" />
                 </div>
               </section>

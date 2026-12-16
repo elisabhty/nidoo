@@ -599,7 +599,7 @@ export function DrawSheet({ to: initialTo = null, onClose, carte, live: liveInit
         {/* l'ombre et l'anneau du champ restent entiers (Elisa, 3 déc.) */}
         <Volet ouvert={motOuvert} deborde={16} className="-mb-2">
           <div className="flex items-end gap-2 pb-2 pt-2.5">
-            <textarea
+            <textarea enterKeyHint="done"
               aria-label="Ton petit mot"
               rows={2}
               maxLength={140}
