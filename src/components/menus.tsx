@@ -13,7 +13,7 @@ import { duree } from '../lib/etapes'
 import { photoDe, type Recette } from '../lib/recettes'
 import { euros, minutesDe, reperesSurs } from '../lib/reperesRecettes'
 import {
-  autrePlat, bilanDe, composer, couvertsDu, creneauxEnClair, EVT_MENUS, idMenu, coursesDeLaSemaine, creneauOuvert, dateDe, garderCreneaux, JOURS, JOURS_COURTS, lireCreneaux, lundiDe, platsDu,
+  autrePlat, bilanDe, composer, couvertsDu, creneauxEnClair, etatDuJour, EVT_MENUS, idMenu, coursesDeLaSemaine, creneauOuvert, dateDe, garderCreneaux, JOURS, JOURS_COURTS, lireCreneaux, lundiDe, platsDu,
   recetteDe, seGarde, sessionBatch, titreSemaine, useMenus, type Creneaux, type Menu, type Profil, type Repas,
 } from '../lib/menus'
 import { Btn, choisir, Segments, Sheet, Switch } from './ui'
@@ -42,24 +42,18 @@ const jourEnClair = (jour: string) => {
 const auJour = (jour: string, aujourdHui: string) => (jour === aujourdHui ? 'aujourd’hui' : jour === isoJour(plusJours(dateDe(aujourdHui), 1)) ? 'demain' : jourEnClair(jour))
 
 /** La vignette d'un plat : sa photo, sinon son emoji sur la couleur de son genre. */
-export function Vignette({ r, taille = 46, titre, batch = false, pret = false, valide = false, aSavoir = false }: { r: Recette | null; taille?: number; titre?: string | null; /** il est au menu (la carte de l'accueil) : une coche verte dans un rond, sur le coin */ valide?: boolean; batch?: boolean; /** un plat du batch déjà cuisiné : la cocotte devient une coche verte */ pret?: boolean; /** un « à savoir » sur ce plat (il faut un four…) : un petit point d'exclamation sur le coin */ aSavoir?: boolean }) {
+export function Vignette({ r, taille = 46, titre, batch = false, pret = false, grand = false, aSavoir = false }: { r: Recette | null; taille?: number; titre?: string | null; /** l'emoji remplit mieux sa case (la carte de l'accueil) */ grand?: boolean; batch?: boolean; /** un plat du batch déjà cuisiné : la cocotte devient une coche verte */ pret?: boolean; /** un « à savoir » sur ce plat (il faut un four…) : un petit point d'exclamation sur le coin */ aSavoir?: boolean }) {
   const photo = r ? photoDe(r) : null
   return (
     <span className="relative block shrink-0" style={{ width: taille, height: taille }} aria-hidden="true">
       <span className="absolute inset-0 grid place-items-center overflow-hidden" style={{ borderRadius: taille >= 76 ? 20 : taille >= 64 ? 18 : taille >= 54 ? 15 : 13, background: r ? FONDS[r.cat] : 'linear-gradient(160deg,#F6F4FB,#E5E0F1)' }}>
-        {photo ? <img src={photo} alt="" loading="lazy" decoding="async" draggable={false} className="absolute inset-0 h-full w-full object-cover" /> : <span style={{ fontSize: taille * 0.5 }} className="leading-none">{r?.emoji ?? (titre ? '🍽️' : '')}</span>}
+        {photo ? <img src={photo} alt="" loading="lazy" decoding="async" draggable={false} className="absolute inset-0 h-full w-full object-cover" /> : <span style={{ fontSize: taille * (grand ? 0.62 : 0.5) }} className="leading-none">{r?.emoji ?? (titre ? '🍽️' : '')}</span>}
       </span>
       {/* un plat du batch cooking : une petite cocotte posée sur le coin de sa vignette (Elisa, 14 déc. : l'étiquette
           « Batch » était collée sous le temps) */}
       {batch && (
         <span key={String(pret)} className={`anim-pop absolute -bottom-1.5 -right-1.5 grid h-[22px] w-[22px] place-items-center rounded-full text-white shadow-[0_0_0_2.5px_var(--color-fond,#F8F7FC)] ${pret ? 'bg-[#2E9E6B]' : 'bg-[#E2703A]'}`}>
           {pret ? <Check size={13} strokeWidth={3.4} /> : <CookingPot size={12} strokeWidth={2.8} />}
-        </span>
-      )}
-      {/* au menu (Elisa, 16 déc. : la pastille « ✓ Au menu ce midi » répétait l'onglet, « mieux dans un rond ») */}
-      {valide && !batch && (
-        <span className="anim-pop absolute -bottom-1.5 -right-1.5 grid h-[26px] w-[26px] place-items-center rounded-full bg-[#2E9E6B] text-white shadow-[0_0_0_3px_var(--color-carte,#FFFFFF)]">
-          <Check size={15} strokeWidth={3.4} />
         </span>
       )}
       {/* un « à savoir » (il faut un four, un aliment qu'on évite, un régime) : un petit « ! » ambre sur le coin d'en haut,
@@ -412,15 +406,15 @@ export function MenusSemaine({ ouvrirRecette, onCourses, demande }: { /** la Mai
           const d = dateDe(j)
           const choisi = i === iJour
           const auj = j === aujourdHui
-          const prevu = menus.some((m) => m.jour === j)
+          const etat = etatDuJour(menus, j)
           const vise = glisse?.cible === `jour:${j}`
           return (
             <button key={j} type="button" role="tab" aria-selected={choisi} data-jour={j} onClick={() => (select(), i !== iJour && passerContenu(actionsSemaine.current, i - iJour, () => setIJour(i)))}
-              aria-label={`${JOURS[i]} ${d.getDate()}${auj ? ', aujourd’hui' : ''}${prevu ? ', des repas prévus' : ', rien de prévu'}`}
+              aria-label={`${JOURS[i]} ${d.getDate()}${auj ? ', aujourd’hui' : ''}${etat === 'vide' ? ', rien de prévu' : etat === 'fait' ? ', cuisiné' : ', des repas prévus'}`}
               className={`presse flex min-w-0 flex-col items-center gap-1 rounded-[20px] pb-2 pt-2 transition-[background-color,box-shadow] duration-200 ${vise ? 'bg-teinte-doux shadow-[inset_0_0_0_2px_#6840CC]' : choisi ? 'bg-carte shadow-carte' : ''}`}>
               <span className={`text-[12px] font-semibold leading-none ${choisi ? 'text-encre' : 'text-brume'} ${j < aujourdHui && !choisi ? 'opacity-60' : ''}`}>{JOURS_COURTS[i].toLowerCase()}.</span>
               <span className={`grid h-9 w-9 place-items-center rounded-full font-rond text-[16px] font-bold transition-colors duration-200 ${choisi ? 'bg-teinte text-white' : auj ? 'text-teinte-fonce shadow-[inset_0_0_0_2px_#6840CC]' : `text-encre shadow-[inset_0_0_0_1.5px_rgba(60,56,82,0.13)] ${j < aujourdHui ? 'opacity-55' : ''}`}`}>{d.getDate()}</span>
-              <span className={`h-[5px] w-[5px] rounded-full ${prevu ? (choisi ? 'bg-teinte' : 'bg-teinte/40') : 'bg-transparent'}`} aria-hidden="true" />
+              <span className={`h-[5px] w-[5px] rounded-full ${etat === 'fait' ? 'bg-vert' : etat === 'prevu' ? (choisi ? 'bg-teinte' : 'bg-teinte/40') : 'bg-transparent'}`} aria-hidden="true" />
             </button>
           )
         })}
@@ -579,6 +573,9 @@ export function MenusSemaine({ ouvrirRecette, onCourses, demande }: { /** la Mai
                                   <span className="min-w-0 truncate">À préparer</span>
                                   <ChevronRight size={14} strokeWidth={2.8} className="shrink-0" aria-hidden="true" />
                                 </button>
+                              ) : m.pret ? (
+                                // marqué « Fait » (sur la Maison, ou dans ses options)
+                                <span className="flex items-center gap-1 font-bold text-[#1E7A4C]"><Check size={14} strokeWidth={3.2} className="shrink-0" aria-hidden="true" /> Fait</span>
                               ) : (
                                 [min !== null && duree(min), rep && `${euros(rep.prix)}/pers.`].filter(Boolean).join(' · ')
                               )}
@@ -761,6 +758,7 @@ export function MenusSemaine({ ouvrirRecette, onCourses, demande }: { /** la Mai
               {r && ligne(<Sparkles size={18} strokeWidth={2.3} />, 'Une autre idée de Nidoo', () => changerPlat(m))}
               {ligne(<Search size={18} strokeWidth={2.3} />, 'Choisir un autre plat', () => setChoixPour({ jour: m.jour, repas: m.repas, remplace: m }))}
               {r && m.batch && ligne(<Check size={18} strokeWidth={2.6} />, m.pret ? 'Pas encore préparé' : 'C’est préparé', () => marquerPret(menus.filter((x) => x.batch && x.recette === m.recette).map((x) => x.id), !m.pret))}
+              {r && !m.batch && ligne(<Check size={18} strokeWidth={2.6} />, m.pret ? 'Revenir à « à faire »' : 'C’est fait', () => (semaine.changer(m.id, { pret: !m.pret }), m.pret ? tap() : success()))}
               {r && ligne(<CookingPot size={18} strokeWidth={2.3} />, m.batch ? 'Retirer du batch cooking' : 'Ajouter au batch cooking', () => (semaine.changer(m.id, { batch: !m.batch, pret: false }), success()))}
               {ligne(<Trash2 size={18} strokeWidth={2.3} />, 'Retirer du menu', () => (tap(), window.setTimeout(() => enGlissant(racine.current, () => (semaine.retirer([m.id]), setChange((c) => (c?.nouveau === m.id ? null : c)))), 240)), true)}
             </div>
@@ -849,7 +847,7 @@ function CreneauxSheet({ creneaux, onClose, onChanger }: { creneaux: Creneaux; o
 
 /** « Ajouter au dîner » : on écrit tout de suite (ou on touche une idée toute faite), on choisit une recette, ou on
  *  prend l'idée de Nidoo, déjà nommée. */
-function AjouterRepasSheet({ titre, quand, idee, onClose, onEcrire, onRecettes, onIdee }: { titre: string; quand: string; idee: Recette | null; onClose: () => void; onEcrire: (t: string) => void; onRecettes: () => void; onIdee: () => void }) {
+export function AjouterRepasSheet({ titre, quand, idee, onClose, onEcrire, onRecettes, onIdee }: { titre: string; quand: string; idee: Recette | null; onClose: () => void; onEcrire: (t: string) => void; onRecettes: () => void; onIdee: () => void }) {
   const [t, setT] = useState('')
   const IDEES = ['Restes', 'Resto', 'Pizza', 'Chez mamie', 'Sandwichs', 'Soupe et fromage']
   return (
@@ -938,10 +936,11 @@ function PastilleSans({ quoi, noms, alerte = false, icone, onModifier }: { quoi:
   )
 }
 
-/** Les courses d'un ensemble de plats, additionnées : ce qu'il faut acheter (coché), ce qu'on a sûrement (à part). */
-function CoursesSheet({ titre, menus, ages, onClose, onAjouter }: { titre: string; menus: Menu[]; ages: number[]; onClose: () => void; onAjouter?: (a: { nom: string; qte: string }[]) => void }) {
+/** Les courses d'un ensemble de plats, additionnées : ce qu'il faut acheter (coché), ce qu'on a sûrement (à part).
+ *  `deja` : un article qui est dans la liste ; il n'est pas coché d'office, et il le dit. */
+export function CoursesSheet({ titre, aide = 'Tous les plats additionnés, aux formats du magasin.', menus, ages, deja, onClose, onAjouter }: { titre: string; aide?: string; deja?: (nom: string) => boolean; menus: Menu[]; ages: number[]; onClose: () => void; onAjouter?: (a: { nom: string; qte: string }[]) => void }) {
   const lignes = useMemo(() => coursesDeLaSemaine(menus, ages), [menus, ages])
-  const [coches, setCoches] = useState<string[]>(() => lignes.filter((l) => l.coche).map((l) => l.nom))
+  const [coches, setCoches] = useState<string[]>(() => lignes.filter((l) => l.coche && !deja?.(l.nom)).map((l) => l.nom))
   const n = coches.length
   const ligne = (l: (typeof lignes)[number]) => {
     const on = coches.includes(l.nom)
@@ -949,7 +948,7 @@ function CoursesSheet({ titre, menus, ages, onClose, onAjouter }: { titre: strin
       <button key={l.nom} type="button" role="checkbox" aria-checked={on} onClick={() => (select(), setCoches((c) => (on ? c.filter((x) => x !== l.nom) : [...c, l.nom])))}
         className="presse flex min-h-12 w-full items-center gap-3 border-b border-trait px-1 text-left last:border-0">
         <span className={`grid h-6 w-6 shrink-0 place-items-center rounded-full ${on ? 'bg-teinte text-white' : 'ring-[1.5px] ring-inset ring-pale'}`}>{on && <Check size={14} strokeWidth={3} />}</span>
-        <span className="min-w-0 flex-1 text-sous font-semibold">{l.nom}</span>
+        <span className="min-w-0 flex-1 text-sous font-semibold">{l.nom}{deja?.(l.nom) && <span className="block text-mini font-medium text-brume">Déjà dans la liste</span>}</span>
         {(l.achat || l.qte) && <span className="shrink-0 text-note text-brume">{l.achat || l.qte}</span>}
       </button>
     )
@@ -959,7 +958,7 @@ function CoursesSheet({ titre, menus, ages, onClose, onAjouter }: { titre: strin
   return (
     <Sheet title={titre} onClose={onClose} tall
       footer={onAjouter ? <Btn disabled={!n} onClick={() => onAjouter(lignes.filter((l) => coches.includes(l.nom)).map((l) => ({ nom: l.nom, qte: l.qte })))}>Ajouter {n} article{n > 1 ? 's' : ''} à la liste</Btn> : undefined}>
-      <p className="-mt-1 text-note leading-snug text-brume">Tous les plats additionnés, aux formats du magasin.</p>
+      <p className="-mt-1 text-note leading-snug text-brume">{aide}</p>
       <div className="mt-3 rounded-groupe bg-carte px-3 shadow-carte">{aAcheter.map(ligne)}</div>
       {placard.length > 0 && (
         <>

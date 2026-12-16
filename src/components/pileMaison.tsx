@@ -55,6 +55,8 @@ export function PileMaison({ go, prochains, onEvenement, onAjouter, onAgenda, on
     if (k === onglet) return
     select()
     dernier = k
+    // (la carte du repas a pu changer de hauteur depuis : on part de celle d'aujourd'hui)
+    avant.current = { onglet, h: contenu.current?.getBoundingClientRect().height ?? 0 }
     setOnglet(k)
   }
   return (

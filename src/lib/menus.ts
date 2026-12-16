@@ -3,7 +3,7 @@
 // drag and drop, changer de place »). Ici : la semaine et ses plats, l'équilibre (repères du PNNS), « Composer ma
 // semaine » selon les profils de la maison, le plan d'une session de batch cooking et les courses de toute la semaine.
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { cle } from './courses'
+import { cle, memeArticle } from './courses'
 import { isoJour, lundi, plusJours } from './cours'
 import { preparationDe, tempsDe } from './etapes'
 import { estDeSaison, ideesDuSoir, LES_RECETTES, ligneDe, portionsFamille, trouverRecette, type Ingredient, type Ligne, type Recette, type Unite } from './recettes'
@@ -214,6 +214,16 @@ export function couvertsDu(plats: Menu[], personnes: number): number | null {
   const n = new Set(plats.map((m) => m.portions ?? personnes))
   return n.size > 1 ? null : [...n][0] ?? personnes
 }
+/** Où en est une journée (le point sous le jour) : rien de prévu, des repas prévus, ou tout est cuisiné (un simple mot,
+ *  « Resto », ne se cuisine pas). */
+export type EtatJour = 'vide' | 'prevu' | 'fait'
+export function etatDuJour(menus: Menu[], jour: string): EtatJour {
+  const l = menus.filter((m) => m.jour === jour)
+  const plats = l.filter((m) => m.recette)
+  return !l.length ? 'vide' : plats.length && plats.every((m) => m.pret) ? 'fait' : 'prevu'
+}
+/** Le repas qu'on montre en touchant un jour : le dîner, sauf s'il n'y a qu'un déjeuner de prévu. */
+export const repasAMontrer = (menus: Menu[], jour: string): Repas => (!platsDu(menus, jour, 'soir').length && platsDu(menus, jour, 'midi').length ? 'midi' : 'soir')
 export const recetteDe = (m: Menu): Recette | null => (m.recette ? trouverRecette(m.recette) ?? null : null)
 
 // ───────── Ce qu'il y a dans l'assiette ─────────
@@ -469,17 +479,6 @@ export function prochainRepas(d: Date, menus: Menu[]): ProchainRepas {
 }
 /** Un repas de la semaine : un jour, midi ou soir. */
 export type Creneau = { jour: string; repas: Repas }
-/** Les prochains repas à partir de maintenant (le midi jusqu'à 14 h, le soir jusqu'à 21 h) : les cases de « On le
- *  mange quand ? » (maquette d'Elisa, 15 déc.). */
-export function prochainsCreneaux(d: Date, n = 3): Creneau[] {
-  const l: Creneau[] = []
-  for (let i = 0; l.length < n; i++) {
-    const jour = isoJour(plusJours(d, i))
-    if (i || d.getHours() < 14) l.push({ jour, repas: 'midi' })
-    if (i || d.getHours() < 21) l.push({ jour, repas: 'soir' })
-  }
-  return l.slice(0, n)
-}
 const ecart = (jour: string, aujourdHui: string) => Math.round((dateDe(jour).getTime() - dateDe(aujourdHui).getTime()) / 86400000)
 /** « ce midi », « demain soir », « jeudi midi », et au-delà de six jours « mardi 22 midi » */
 export function creneauEnClair({ jour, repas }: Creneau, d: Date): string {
@@ -488,22 +487,6 @@ export function creneauEnClair({ jour, repas }: Creneau, d: Date): string {
   const nom = JOURS[(x.getDay() + 6) % 7].toLowerCase()
   return `${dans === 0 ? 'ce' : dans === 1 ? 'demain' : dans > 1 && dans < 7 ? nom : `${nom} ${x.getDate()}`} ${repas}`
 }
-/** Les deux lignes d'une case : « Aujourd'hui / Midi », « Ce soir / Dîner », « Demain / Midi ». */
-export function creneauEnDeux(c: Creneau, d: Date): [string, string] {
-  const dans = ecart(c.jour, isoJour(d))
-  if (dans === 0) return c.repas === 'midi' ? ['Aujourd’hui', 'Midi'] : ['Ce soir', 'Dîner']
-  return [dans === 1 ? 'Demain' : JOURS[(dateDe(c.jour).getDay() + 6) % 7], c.repas === 'midi' ? 'Midi' : 'Dîner']
-}
-/** Ce qui reste à manger, dans l'ordre (le déjeuner d'aujourd'hui n'est plus « à venir » après 14 h). */
-export function repasAVenir(menus: Menu[], d: Date): Menu[] {
-  const [{ jour, repas }] = prochainsCreneaux(d, 1)
-  return menus
-    .filter((m) => m.jour > jour || (m.jour === jour && (repas === 'midi' || m.repas === 'soir')))
-    .sort((a, b) => a.jour.localeCompare(b.jour) || a.repas.localeCompare(b.repas) || a.ordre - b.ordre)
-}
-/** Combien de repas (deux plats au même dîner n'en font qu'un). */
-export const nombreDeRepas = (menus: Menu[]) => new Set(menus.map((m) => `${m.jour}|${m.repas}`)).size
-
 /**
  * Les idées pour ce repas : celles du jour (les mêmes pour toute la famille), sans ce que la maison ne mange pas
  * (allergies, régimes, aliments évités, appareils qu'on n'a pas) ni ce qui est déjà au menu de la semaine. Le midi ne
@@ -564,6 +547,19 @@ export function sessionBatch(menus: Menu[], personnes: number, jourSession: stri
 }
 
 // ───────── Les courses de la semaine ─────────
+
+/** Où en sont les courses d'un plat, d'après la liste de la famille : à y mettre, déjà dedans, ou faites. On ne sait pas
+ *  ce qu'il y a dans les placards : on ne dit donc jamais qu'il « manque » quelque chose. `envoyees` : elles sont parties
+ *  de ce téléphone (ce qu'on a décoché, on l'a déjà ; et la liste a pu être vidée depuis). null : rien à acheter. */
+export type EtatCourses = 'a-mettre' | 'dans-la-liste' | 'faites'
+export function etatCourses(aAcheter: string[], liste: { nom: string; fait: boolean }[], envoyees = false): EtatCourses | null {
+  if (!aAcheter.length) return null
+  const dans = (fait: boolean) => aAcheter.filter((n) => liste.some((x) => x.fait === fait && memeArticle(x.nom, n))).length
+  const attendus = dans(false)
+  // un oignon déjà sur la liste pour autre chose ne fait pas les courses du plat : il en faut au moins la moitié
+  if (!envoyees && (attendus + dans(true)) * 2 < aAcheter.length) return 'a-mettre'
+  return attendus ? 'dans-la-liste' : 'faites'
+}
 
 type Base = { n: number; unit: Unite }
 function enBase(qty: number, unit: Unite): Base {
