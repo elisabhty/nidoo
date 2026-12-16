@@ -41,8 +41,10 @@ async function codeSurToile(toile: HTMLCanvasElement, toutEssayer: boolean): Pro
 /** Le QR code d'une photo, lue de plus en plus grande (le QR code n'est souvent qu'un coin d'une capture d'écran). */
 export async function qrDansImage(image: ImageBitmap, toile: HTMLCanvasElement = document.createElement('canvas')): Promise<string | null> {
   for (const cote of [1200, 2200, 3200]) {
-    const texte = await lireImage(image, image.width, image.height, toile, cote, cote === 3200)
-    if (texte || Math.max(image.width, image.height) <= cote) return texte
+    // à la dernière taille, les codes blancs sur fond noir aussi
+    const derniere = cote === 3200 || Math.max(image.width, image.height) <= cote
+    const texte = await lireImage(image, image.width, image.height, toile, cote, derniere)
+    if (texte || derniere) return texte
   }
   return null
 }
@@ -69,6 +71,7 @@ export function ScanQr({ consigne, onLu, codes = false }: {
     let minuterie = 0
     // un code-barres n'est retenu que lu deux fois de suite à l'identique (une lecture de travers a parfois la bonne clé)
     let dernierCode = ''
+    let tour = 0
     const arreter = () => {
       fini = true
       window.clearTimeout(minuterie)
@@ -79,7 +82,8 @@ export function ScanQr({ consigne, onLu, codes = false }: {
       const v = video.current
       if (v && v.readyState >= 2 && v.videoWidth) {
         // l'image de la caméra, six fois par seconde : petite, pour aller vite
-        const texte = await lireImage(v, v.videoWidth, v.videoHeight, toile.current!, 960, false).catch(() => null)
+        // (une fois sur trois, aussi les codes blancs sur fond noir : deux fois plus long)
+        const texte = await lireImage(v, v.videoWidth, v.videoHeight, toile.current!, 960, ++tour % 3 === 0).catch(() => null)
         if (texte && !fini) {
           arreter()
           success()

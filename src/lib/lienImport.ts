@@ -53,6 +53,28 @@ export function lienDans(texte: string): string | null {
   }
 }
 
+/** Ce que dit un QR code : un lien, même écrit sans « https:// » (« www.750g.com/quiche ») ; '' pour tout le reste (le
+ *  numéro d'un billet, un Wi-Fi, une carte de visite). */
+export function lienDuCode(texte: string): string {
+  const t = texte.trim()
+  const l = lienDans(t)
+  if (l && (/^https?:\/\//i.test(t) || /^www\./i.test(t))) return l
+  if (!/^(?:[a-z\d-]+\.)+[a-z]{2,24}(?:\/\S*)?$/i.test(t)) return ''
+  // « ab12.cd » peut être un numéro : il faut un chemin, ou une terminaison de site courante
+  return /\//.test(t) || /\.(?:fr|com|net|org|eu|be|ch|ca|io|app|shop|paris|bzh|re)$/i.test(t) ? lienDans('https://' + t) ?? '' : ''
+}
+/** Un lieu partagé depuis Google Maps ou Plans (la même règle que lieuCarte.ts, côté serveur). */
+export function estLienCarte(lien: string): boolean {
+  try {
+    const u = new URL(lien)
+    const h = u.hostname.toLowerCase()
+    return h === 'maps.app.goo.gl' || h === 'maps.apple.com' || h === 'maps.apple' || (h === 'goo.gl' && u.pathname.startsWith('/maps'))
+      || (/^(?:www\.|maps\.)?google\.(?:com|[a-z]{2}|com?\.[a-z]{2})$/.test(h) && (h.startsWith('maps.') || /^\/maps(?:\/|$)/.test(u.pathname)))
+  } catch {
+    return false
+  }
+}
+
 /** Les liens du menu Partager (Android), ou d'un raccourci iOS. Priorité à l'URL explicite. */
 export const PARAMS_PARTAGE = ['shared_url', 'shared_text', 'shared_title'] as const
 export function lienPartage(params: URLSearchParams): string | null {

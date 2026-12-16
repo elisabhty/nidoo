@@ -10,7 +10,7 @@ import { CalendarCheck, Camera, ClipboardPaste, FileText, Link, Paperclip, QrCod
 import { Art, Btn, Sheet } from './ui'
 import { useHome } from '../lib/store'
 import { lienEnvie } from '../lib/envies'
-import { lienDans, type DocumentALire, type EvenementLu } from '../lib/lienImport'
+import { estLienCarte, lienDans, lienDuCode, type DocumentALire, type EvenementLu } from '../lib/lienImport'
 import { preparerDocument, SOUCIS_DOCUMENT } from '../lib/documentALire'
 import { SourcesDocument } from './sourcesDocument'
 import type { BilletALier, EventKind, FamEvent } from '../lib/types'
@@ -180,6 +180,11 @@ export function EvenementDepuisLienSheet({ onClose, onLu, depart }: { onClose: (
     fromFichier.current = false
     setLecture({ e: 'lecture', quoi: 'lien' })
     try {
+      // un lieu de Google Maps ou de Plans : pas de date, mais le nom et l'adresse (la page, elle, est vide)
+      if (estLienCarte(l)) {
+        const r = await api.lireEnvie(l)
+        return fini(n, { genre: r.genre === 'resto' ? 'repas' : 'sortie', titre: r.titre, date: '', heure: '', date_fin: '', heure_fin: '', lieu: [r.titre, r.adresse].filter(Boolean).join(', '), note: '', image: null, lien: l, site: r.site })
+      }
       fini(n, await api.lireEvenement(l))
     } catch (e) {
       rate(n, e, 'lien')
@@ -216,15 +221,15 @@ export function EvenementDepuisLienSheet({ onClose, onLu, depart }: { onClose: (
       billet.current = b
       fromFichier.current = true
       // un QR code qui mène à une page (l'affiche d'un concert) : la page en dit plus que la photo
-      const l = d.qr ? lienEnvie(d.qr) : ''
-      if (l && /^https?:\/\//i.test(d.qr ?? '')) return void lireLien(l)
+      const l = d.qr ? lienEnvie(lienDuCode(d.qr)) : ''
+      if (l) return void lireLien(l)
       void lireDocument(d.doc, d.pdf ? 'pdf' : 'photo')
     } catch (e) {
       rate(n, e, 'photo')
     }
   }
   const qr = (t: string) => {
-    const l = /^https?:\/\//i.test(t.trim()) ? lienEnvie(t.trim()) : ''
+    const l = lienEnvie(lienDuCode(t))
     billet.current = null
     if (l) return void lireLien(l)
     setApercu(null)

@@ -1289,6 +1289,7 @@ export function createLocalBackend(): Backend {
         if (/vide/.test(url)) throw new Error('carte')
         return { genre: 'lieu', titre: 'Jardin des Plantes', adresse: '57 Rue Cuvier, 75005 Paris', prix: '', image: null, lien: url, site, lat: 48.8437, lon: 2.3596 }
       }
+      if (/marmiton|750g|recette|recipe/i.test(url)) return { genre: 'rien', titre: 'Pâte à crêpes', adresse: '', prix: '', image: null, lien: url, site, recette: true }
       if (/ikea|amazon|fnac|lego|decathlon|darty|boulanger|cultura|zara|etsy|shop|boutique|produit|product/i.test(url))
         return { genre: 'cadeau', titre: 'Veilleuse lapin en bois', adresse: '', prix: '29 €', image: new URL('./art/picto-cadeau.webp', location.href).href, lien: url, site }
       if (/top|meilleur|best|selection/i.test(url))

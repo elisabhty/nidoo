@@ -6,7 +6,8 @@ import { AjouterCadeauSheet, ListesEnvies } from './Envies'
 import { CarteEnvieVide, CarteListeFinie, TitreDeja } from './CarteEnvieVide'
 import { BasculeEnvie, ChoixEnvie, DetailsEnvie, RetirerEnvie, ValiderEnvie } from './champsEnvie'
 import { ChampLieu } from './champLieu'
-import { lienDans, type DocumentALire } from '../lib/lienImport'
+import { lienDans, lienDuCode, type DocumentALire } from '../lib/lienImport'
+import { ImporterRecetteSheet } from './importerRecette'
 import { preparerDocument, SOUCIS_DOCUMENT } from '../lib/documentALire'
 import { SourcesDocument } from './sourcesDocument'
 import { EventSheet } from './sheets'
@@ -683,7 +684,7 @@ export function FicheEnvieSheet({ lieu, onClose }: { lieu: EnvieLieu; onClose: (
 }
 
 type QuoiLu = 'lien' | 'photo' | 'pdf' | 'texte'
-type Lecture = { e: 'rien' } | { e: 'lecture'; quoi: QuoiLu } | { e: 'lu'; inconnu: boolean; vide: boolean } | { e: 'souci'; texte: string }
+type Lecture = { e: 'rien' } | { e: 'lecture'; quoi: QuoiLu } | { e: 'lu'; inconnu: boolean; vide: boolean; recette?: boolean } | { e: 'souci'; texte: string }
 const LIT_COURT: Record<QuoiLu, string> = {
   lien: 'Analyse du lien…',
   photo: 'Analyse de la photo…',
@@ -740,6 +741,7 @@ export function GarderEnvieSheet({ lien: lienInitial = '', genre: genreInitial, 
   const [selection, setSelection] = useState<Situe | null>(null)
   const pointChoisi = selection?.adresse === adresse.trim() ? selection : null
   const [reperes, setReperes] = useState<Repere[]>([])
+  const [recette, setRecette] = useState(false)
   const [busy, setBusy] = useState(false)
   // des photos à soi (Elisa, 14 déc. : « pouvoir mettre des photos et une publication dans le Fil quand on ajoute ») : la
   // première devient celle de la carte ; avec « Partager dans le Fil », elles partent toutes dans la publication
@@ -797,6 +799,8 @@ export function GarderEnvieSheet({ lien: lienInitial = '', genre: genreInitial, 
   const appliquer = (r: EnvieLue, n: number, photo: string | null) => {
     if (n !== tour.current || !vivant.current) return
     const g = r.genre === 'rien' ? null : r.genre
+    // une recette : ce n'est ni un resto ni une sortie, la fiche reste vide et on propose les recettes
+    if (r.recette) return setLecture({ e: 'lu', inconnu: true, vide: true, recette: true })
     // le titre d'une page d'accueil (une vidéo TikTok retirée mène à « TikTok - Make Your Day ») ne dit rien
     const t = /^(tiktok|instagram|youtube|facebook)\b/i.test(r.titre) ? '' : r.titre
     setUnivers((u) => g ?? u)
@@ -838,7 +842,7 @@ export function GarderEnvieSheet({ lien: lienInitial = '', genre: genreInitial, 
       const d = await preparerDocument(f)
       if (n !== tour.current || !vivant.current) return
       setApercu(d.apercu)
-      const l = d.qr && /^https?:\/\//i.test(d.qr) ? lienEnvie(d.qr) : ''
+      const l = d.qr ? lienEnvie(lienDuCode(d.qr)) : ''
       if (l) return void lire(l)
       void lireDocument(d.doc, d.pdf ? 'pdf' : 'photo', d.apercu, n)
     } catch (e) {
@@ -848,7 +852,7 @@ export function GarderEnvieSheet({ lien: lienInitial = '', genre: genreInitial, 
     }
   }
   const qr = (t: string) => {
-    const l = /^https?:\/\//i.test(t.trim()) ? lienEnvie(t.trim()) : ''
+    const l = lienEnvie(lienDuCode(t))
     if (l) return void lire(l)
     setApercu(null)
     void lireDocument({ texte: t }, 'texte', null)
@@ -977,6 +981,9 @@ export function GarderEnvieSheet({ lien: lienInitial = '', genre: genreInitial, 
   if (univers === 'cadeau' && reperes.length <= 1 && !lit) {
     return <AjouterCadeauSheet brouillon={{ link: lienEnvie(url.trim()) ?? '', title: titre, price: prix, photo: image }} onClose={onClose} onAjoute={(t, occasion) => onGarde('cadeau', t, occasion)} />
   }
+  if (recette) {
+    return <AuDessus><ImporterRecetteSheet lien={url.trim()} onClose={onClose} onGardee={(r) => { toast(`« ${r.nom} » est dans vos recettes`); onClose() }} /></AuDessus>
+  }
   const proche = !dejaMien && deja?.lieu
   const multiple = reperes.length > 1
   const choisir = !proche && !multiple && univers !== 'cadeau' && (!!univers || !lit)
@@ -1077,8 +1084,15 @@ export function GarderEnvieSheet({ lien: lienInitial = '', genre: genreInitial, 
         </p>
       )}
       {lecture.e === 'souci' && <p role="status" className="rounded-2xl bg-doux px-3 py-2 text-note text-brume">{lecture.texte}</p>}
-      {lecture.e === 'lu' && lecture.vide && !!univers && <p role="status" className="rounded-2xl bg-doux px-3 py-2 text-note text-brume">Rien trouvé dans ce lien : écris le nom, c’est rapide.</p>}
-      {lecture.e === 'lu' && lecture.inconnu && !univers && <p role="status" className="rounded-2xl bg-doux px-3 py-2 text-note text-brume">Choisis une catégorie pour cette idée.</p>}
+      {/* une recette collée ici : sa place est dans les recettes, à un toucher (Elisa, 16 déc.) */}
+      {lecture.e === 'lu' && lecture.recette && (
+        <div role="status" className="anim-fondu flex items-center gap-3 rounded-2xl bg-teinte-doux py-2 pl-3 pr-2">
+          <p className="min-w-0 flex-1 text-sous font-semibold text-teinte-fonce">C’est une recette{'\u202F'}!</p>
+          <button type="button" onClick={() => { tap(); setRecette(true) }} className="presse min-h-10 shrink-0 rounded-xl bg-teinte px-3.5 text-note font-bold text-white">L’ajouter aux recettes</button>
+        </div>
+      )}
+      {lecture.e === 'lu' && lecture.vide && !lecture.recette && !!univers && <p role="status" className="rounded-2xl bg-doux px-3 py-2 text-note text-brume">Rien trouvé dans ce lien : écris le nom, c’est rapide.</p>}
+      {lecture.e === 'lu' && lecture.inconnu && !lecture.recette && !univers && <p role="status" className="rounded-2xl bg-doux px-3 py-2 text-note text-brume">Choisis une catégorie pour cette idée.</p>}
     </>
   )
 

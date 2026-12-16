@@ -1,11 +1,11 @@
 // Ajouter une recette (Elisa, 9 déc. : « une recette TikTok ou Instagram, gardée dans un filtre à part ») : on colle
 // le lien, on donne une photo ou un PDF (15 déc. : la page d'un livre, la fiche de Mamie), ou le texte ; on relit ce qui a été compris (le nom, pour combien, les ingrédients, les
 // étapes), on corrige d'un toucher, et elle rejoint « Ajoutées par nous », pour toute la famille.
-import { ArrowDown, ArrowUp, Camera, ClipboardPaste, ExternalLink, FileText, Images, Link2, Minus, Plus, Sparkles, Trash2, X } from 'lucide-react'
+import { ArrowDown, ArrowUp, Camera, ClipboardPaste, ExternalLink, FileText, Images, Link2, Minus, Plus, QrCode, Sparkles, Trash2, X } from 'lucide-react'
 import { useEffect, useRef, useState, type ChangeEvent, type RefObject } from 'react'
 import { preparerDocument } from '../lib/documentALire'
 import { choc, select, success, tap, warn } from '../lib/haptic'
-import { lienDans, nomDuSite } from '../lib/lienImport'
+import { lienDans, lienDuCode, nomDuSite } from '../lib/lienImport'
 import { decouperPlat } from '../lib/photoDuPlat'
 import { ouvrirChoixPhoto } from '../lib/phototheque'
 import { type Recette } from '../lib/recettes'
@@ -13,6 +13,7 @@ import { ecrireQuantite, enRecette, lireQuantite, useRecettesAjoutees } from '..
 import { useHome } from '../lib/store'
 import type { RecetteAjoutee, RecetteEcrite } from '../lib/types'
 import { photoDuLien } from './importerLien'
+import { ScanQr } from './scanQr'
 import { Btn, Sheet } from './ui'
 
 type Brouillon = {
@@ -127,6 +128,8 @@ export function ImporterRecetteSheet({ depart, lien: lienDepart, onClose, onGard
   const photos = useRef<HTMLInputElement>(null)
   const pdf = useRef<HTMLInputElement>(null)
   const source = useRef<RefObject<HTMLInputElement>>(photos)
+  // le QR code d'un livre, d'un magazine ou d'une boîte : il mène à la recette (Elisa, 16 déc.)
+  const [scan, setScan] = useState(false)
   // ce qui vient d'être lu, tant qu'on n'y a pas touché : une page de plus le remplace sans rien perdre
   const intact = useRef<Brouillon | null>(null)
   useEffect(() => {
@@ -139,11 +142,10 @@ export function ImporterRecetteSheet({ depart, lien: lienDepart, onClose, onGard
   const lien = lienDans(texte)
   const peutLire = !!lien || colle.trim().length >= 20 || pages.length > 0
   // arrivée avec un lien : la lecture part d'elle-même
-  const parti = useRef(false)
   useEffect(() => {
-    if (!lienDepart || parti.current) return
-    parti.current = true
-    void lire(lienDepart)
+    if (!lienDepart) return
+    const t = window.setTimeout(() => void lire(lienDepart), 0)
+    return () => window.clearTimeout(t)
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   const lire = async (brut?: string) => {
@@ -188,12 +190,15 @@ export function ImporterRecetteSheet({ depart, lien: lienDepart, onClose, onGard
     setColle('')
     setAvecTexte(false)
     setPages(gardees)
+    setScan(false)
     setEtape({ k: 'lecture' })
     setMot(0)
+    let code = ''
     try {
       const neuves = await Promise.all(
         fichiers.slice(0, PAGES_MAX - gardees.length).map(async (f): Promise<Page> => {
           const d = await preparerDocument(f, 2200)
+          if (d.qr) code ||= lienDuCode(d.qr)
           return { cle: ++cles, fichier: d.doc.fichier!, apercu: d.apercu, nom: d.nom }
         }),
       )
@@ -211,8 +216,13 @@ export function ImporterRecetteSheet({ depart, lien: lienDepart, onClose, onGard
       setEtape({ k: 'revue' })
     } catch (e) {
       if (fini()) return
-      warn()
       const s = souciDe(e)
+      // la photo ne dit pas la recette, mais son QR code y mène
+      if (s === 'pas-assez' && code && !gardees.length) {
+        setTexte(code)
+        return void lire(code)
+      }
+      warn()
       setEtape({ k: 'souci', s: s === 'pas-assez' ? 'photo' : s })
       setSecousse((x) => x + 1)
     }
@@ -409,16 +419,29 @@ export function ImporterRecetteSheet({ depart, lien: lienDepart, onClose, onGard
 
           {/* sans lien : une photo (la page d'un livre, une fiche écrite à la main, une capture) ou un PDF */}
           {etape.k !== 'lecture' && !avecTexte && !lien && !pages.length && (
-            <div className={`anim-fondu mt-2.5 grid gap-2 ${sources.length === 3 ? 'grid-cols-3' : 'grid-cols-2'}`}>
+            <div className="anim-fondu mt-2.5 grid grid-cols-2 gap-2">
               {sources.map(({ champ: c, Icone, label }) => (
-                <button key={label} type="button" onClick={() => donner(c, false)} className="presse flex min-h-[78px] flex-col items-center justify-center gap-1.5 rounded-2xl bg-carte px-1 text-note font-bold text-encre shadow-carte">
-                  <Icone size={22} strokeWidth={2.1} className="shrink-0 text-teinte-fonce" aria-hidden="true" /> {label}
+                <button key={label} type="button" onClick={() => donner(c, false)} className="presse flex min-h-[52px] items-center justify-center gap-2 rounded-2xl bg-carte px-2 text-note font-bold text-encre shadow-carte">
+                  <Icone size={19} strokeWidth={2.2} className="shrink-0 text-teinte-fonce" aria-hidden="true" /> {label}
                 </button>
               ))}
+              <button type="button" aria-pressed={scan} onClick={() => (tap(), setScan(!scan))} className="presse flex min-h-[52px] items-center justify-center gap-2 rounded-2xl bg-carte px-2 text-note font-bold text-encre shadow-carte transition-colors duration-200 aria-pressed:bg-teinte-doux aria-pressed:text-teinte-fonce">
+                {scan ? <X size={19} strokeWidth={2.2} className="shrink-0 text-teinte-fonce" aria-hidden="true" /> : <QrCode size={19} strokeWidth={2.2} className="shrink-0 text-teinte-fonce" aria-hidden="true" />} {scan ? 'Fermer' : 'QR code'}
+              </button>
+              {scan && (
+                <div className="anim-fondu col-span-2 mt-1">
+                  <ScanQr consigne="Vise le QR code du livre, du magazine ou de la boîte." onLu={(t) => {
+                    setScan(false)
+                    const l = lienDuCode(t)
+                    setTexte(l || t.slice(0, 200))
+                    void lire(l || t)
+                  }} />
+                </div>
+              )}
             </div>
           )}
 
-          {etape.k === 'saisie' && !avecTexte && (
+          {etape.k === 'saisie' && !avecTexte && !scan && (
             <p className="anim-fondu mt-4 px-1 text-sous text-brume">La page d’un livre, la fiche de Mamie, une vidéo : je lis les ingrédients et les étapes, avec les minuteurs. Tu relis, et toute la famille l’a.</p>
           )}
 

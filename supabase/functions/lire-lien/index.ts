@@ -28,6 +28,7 @@
 // une lecture gardée 7 jours, un aperçu 30 jours.
 import { createClient } from 'jsr:@supabase/supabase-js@2'
 import { adresseDuPoint, estCarte, genreDuLieu, lieuDansLaPage, lieuDeLaCarte, memeLieu, type LieuCarte } from './lieuCarte.ts'
+import { decoder, donnees, estDeType, ingredientSimple, recetteDeLaPage, texteUtile } from './pageRecette.ts'
 import { choisirProduit, imageParasite, imagesProduit, indicesVariante, photoProduitValide, preuveProduit, titreProduit } from './imagesProduit.ts'
 
 const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } })
@@ -140,15 +141,6 @@ function enTexte(corps: Uint8Array, type: string): string {
 }
 
 // ───── Ce que la page dit d'elle-même ─────
-const ENTITES: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', rsquo: '’', lsquo: '‘', laquo: '«', raquo: '»', hellip: '…', eacute: 'é', egrave: 'è', agrave: 'à', ccedil: 'ç', ecirc: 'ê', ocirc: 'ô', euro: '€', oelig: 'œ' }
-const decoder = (s: string) =>
-  s.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (m, e: string) => {
-    if (e[0] === '#') {
-      const n = e[1] === 'x' || e[1] === 'X' ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10)
-      return Number.isFinite(n) && n > 0 && n < 0x110000 ? String.fromCodePoint(n) : m
-    }
-    return ENTITES[e.toLowerCase()] ?? m
-  })
 const propre = (s: unknown, max = 400) => (typeof s === 'string' ? decoder(s).replace(/\s+/g, ' ').trim().slice(0, max) : '')
 
 function metas(html: string): Map<string, string> {
@@ -162,28 +154,6 @@ function metas(html: string): Map<string, string> {
 }
 
 type Objet = Record<string, unknown>
-function donnees(html: string): Objet[] {
-  const out: Objet[] = []
-  const aplatir = (x: unknown) => {
-    if (Array.isArray(x)) x.forEach(aplatir)
-    else if (x && typeof x === 'object') {
-      const o = x as Objet
-      out.push(o)
-      if (o['@graph']) aplatir(o['@graph'])
-      if (o.mainEntity) aplatir(o.mainEntity)
-      if (o.hasVariant) aplatir(o.hasVariant)
-    }
-  }
-  for (const m of html.matchAll(/<script[^>]+type\s*=\s*["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)) {
-    try {
-      aplatir(JSON.parse(m[1].trim()))
-    } catch {
-      /* un bloc mal formé : on passe */
-    }
-  }
-  return out
-}
-const estDeType = (o: Objet, t: string) => [o['@type']].flat().some((x) => typeof x === 'string' && x.toLowerCase() === t.toLowerCase())
 const imageDe = (x: unknown): string => {
   if (typeof x === 'string') return x
   if (Array.isArray(x)) return imageDe(x[0])
@@ -471,6 +441,7 @@ async function lireRecette(lien: URL | null, colle: string): Promise<RecetteLue 
   let contexte = ''
   let imageSrc = ''
   let ici = lien
+  let duSite: (ReturnType<typeof recetteDeLaPage> & { titre: string }) | null = null
   const hote = lien ? lien.hostname.replace(/^www\./, '').toLowerCase() : ''
   if (lien) {
     const tiktok = /(^|\.)tiktok\.com$/.test(hote)
@@ -480,26 +451,16 @@ async function lireRecette(lien: URL | null, colle: string): Promise<RecetteLue 
     ici = page?.url ?? lien
     const html = page && /html|xml|text\/plain/i.test(page.type || 'text/html') ? enTexte(page.corps, page.type) : ''
     const m = metas(html)
-    const recette = donnees(html).find((o) => estDeType(o, 'Recipe'))
+    const site = recetteDeLaPage(html)
+    const recette = site.objet
     const tt = tiktok ? videoTiktok(html, idTiktok(ici)) : null
     let vid = youtube ? await oembed('https://www.youtube.com/oembed', lien) : null
     if (!vid && ((tiktok && !tt?.desc) || youtube || instagram || !html)) vid = await oembed('https://noembed.com/embed', lien)
     const titre = propre(recette?.name, 120) || m.get('og:title') || propre(vid?.title, 120) || propre(html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1], 120)
     const description = m.get('og:description') || m.get('description') || ''
     const legende = tiktok ? propre(tt?.desc, 4000) || propre(vid?.title, 4000) : youtube ? descriptionYoutube(html) : ''
-    const ingredients = Array.isArray(recette?.recipeIngredient) ? (recette!.recipeIngredient as unknown[]).map((x) => propre(x, 160)).filter(Boolean).slice(0, 60) : []
-    // les étapes données par le site (texte, liste de HowToStep, ou de sections)
-    const pas: string[] = []
-    const lireEtapes = (x: unknown) => {
-      if (typeof x === 'string') pas.push(propre(x, 600))
-      else if (Array.isArray(x)) x.forEach(lireEtapes)
-      else if (x && typeof x === 'object') {
-        const o = x as Objet
-        if (o.itemListElement) lireEtapes(o.itemListElement)
-        else if (o.text) pas.push(propre(o.text, 600))
-      }
-    }
-    lireEtapes(recette?.recipeInstructions)
+    const { ingredients, etapes: pas } = site
+    duSite = { ...site, titre }
     imageSrc = imageDe(recette?.image) || tt?.image || m.get('og:image') || m.get('og:image:url') || m.get('twitter:image') || propre(vid?.thumbnail_url, 2000)
     contexte = [
       `Site : ${hote}`,
@@ -507,9 +468,10 @@ async function lireRecette(lien: URL | null, colle: string): Promise<RecetteLue 
       description && `Description : ${propre(description, 1500)}`,
       legende && `Légende de la vidéo :\n${legende}`,
       ingredients.length && `Ingrédients (donnés par le site) :\n${ingredients.map((i) => `- ${i}`).join('\n')}`,
-      recette?.recipeYield && `Portions : ${propre([recette.recipeYield].flat()[0], 60)}`,
+      site.parts && `Portions : ${site.parts}`,
       pas.length && `Étapes (données par le site) :\n${pas.filter(Boolean).slice(0, 30).map((e, i) => `${i + 1}. ${e}`).join('\n')}`,
-      !ingredients.length && !legende && html && `Texte de la page (extrait) :\n${texteVisible(html)}`,
+      // ce que le site n'a pas rangé (les étapes, parfois) se lit dans la page
+      (!ingredients.length || !pas.length) && !legende && html && `Texte de la page (extrait) :\n${texteUtile(html)}`,
     ].filter(Boolean).join('\n\n')
     if (!titre && !description && !legende && !ingredients.length && !html && !colle) return { erreur: 'page' }
   }
@@ -518,7 +480,18 @@ async function lireRecette(lien: URL | null, colle: string): Promise<RecetteLue 
     geminiJson(`${CONSIGNE_RECETTE}\n\n--- LA RECETTE ---\n${contexte.slice(0, 16000)}`, SCHEMA_RECETTE, 6000),
     imageSrc && ici ? imageEnDonnees(imageSrc, ici) : Promise.resolve(null),
   ])
-  if (!v) return { erreur: 'indisponible' }
+  if (!v) {
+    // l'IA ne répond pas : la recette telle que le site la donne, si elle est complète
+    if (!duSite?.ingredients.length || !duSite.etapes.length) return { erreur: 'indisponible' }
+    const minutes = String(duSite.objet?.totalTime ?? duSite.objet?.cookTime ?? '').match(/^P(?:\d+D)?T?(?:(\d+)H)?(?:(\d+)M)?/)
+    return {
+      titre: propre(duSite.nom || duSite.titre, 60) || 'Ma recette', emoji: '🍽️', cat: 'quotidien', plat: false,
+      parts: Math.max(1, Math.min(24, Number(duSite.parts.match(/\d+/)?.[0]) || 4)),
+      minutes: Math.max(5, Math.min(24 * 60, (Number(minutes?.[1]) || 0) * 60 + (Number(minutes?.[2]) || 0) || 30)),
+      difficulte: 'facile', ingredients: duSite.ingredients.map(ingredientSimple).filter((i) => i.nom).slice(0, 40), etapes: duSite.etapes.map((e) => e.slice(0, 400)).slice(0, 14),
+      image, lien: ici?.href ?? '', site: hote,
+    }
+  }
   if (v.assez !== true) return { erreur: 'pas-assez', image: image ?? null, titre: propre(v.titre, 60) } as { erreur: string }
   const ingredients = (Array.isArray(v.ingredients) ? v.ingredients : [])
     .map((x) => x as Partial<IngredientLu>)
@@ -550,8 +523,8 @@ proche a partagé (souvent une vidéo TikTok ou Instagram, parfois un site). Dis
 
 "genre" : "resto" pour un endroit où manger ou boire (restaurant, café, brunch, boulangerie, pâtisserie, bar, glacier,
 food truck) ; "lieu" pour un endroit à visiter ou une activité (musée, expo, parc, plage, hôtel, spa, balade, ville,
-spectacle, atelier) ; "cadeau" pour un objet à acheter ou à offrir ; "rien" si on ne sait pas (une simple recette, une
-vidéo drôle, rien de précis).
+spectacle, atelier) ; "cadeau" pour un objet à acheter ou à offrir ; "recette" pour une recette de cuisine à refaire chez
+soi ; "rien" si on ne sait pas (une vidéo drôle, rien de précis).
 "titre" : pour un resto ou un lieu, son nom propre tel quel (« Le Petit Cambodge », « Musée d'Orsay ») ; s'il n'est pas
 nommé, une description courte (« Rooftop avec vue sur la tour Eiffel »). Pour un cadeau, l'objet (marque et modèle si on
 les connaît). 60 caractères au plus, sans hashtag ni émoji.
@@ -566,7 +539,7 @@ endroit n'a pas d'"autres" : les adresses citées en passant, ou dans des liens 
 const SCHEMA_ENVIE = {
   type: 'OBJECT',
   properties: {
-    genre: { type: 'STRING', enum: ['resto', 'lieu', 'cadeau', 'rien'] },
+    genre: { type: 'STRING', enum: ['resto', 'lieu', 'cadeau', 'recette', 'rien'] },
     titre: { type: 'STRING' },
     adresse: { type: 'STRING' },
     ville: { type: 'STRING' },
@@ -579,7 +552,7 @@ const SCHEMA_ENVIE = {
   required: ['genre', 'titre', 'adresse', 'ville', 'prix', 'autres'],
 }
 type Endroit = { genre: 'resto' | 'lieu'; titre: string; adresse: string; lat: number | null; lon: number | null }
-type EnvieLue = { genre: 'resto' | 'lieu' | 'cadeau' | 'rien'; titre: string; adresse: string; prix: string; image: string | null; lien: string; site: string; lat: number | null; lon: number | null; liste: Endroit[] }
+type EnvieLue = { genre: 'resto' | 'lieu' | 'cadeau' | 'rien'; titre: string; adresse: string; prix: string; image: string | null; lien: string; site: string; lat: number | null; lon: number | null; liste: Endroit[]; recette?: boolean }
 
 // (l'adresse exacte et le point sur la carte : retrouvés par l'appli, avec Photon, comme les lieux de l'agenda)
 const unique = (ou: string[]) => ou.filter((x, i) => ou.findIndex((y) => y.toLowerCase().includes(x.toLowerCase())) === i).join(', ')
@@ -735,6 +708,8 @@ async function lireEnvie(lien: URL): Promise<EnvieLue | { erreur: string }> {
     lat: liste[0]?.lat ?? null,
     lon: liste[0]?.lon ?? null,
     liste: liste.length > 1 ? liste : [],
+    // une recette n'est pas une envie : l'appli propose de l'ajouter aux recettes
+    ...(genre === 'rien' && (v?.genre === 'recette' || ld.some((o) => estDeType(o, 'Recipe'))) ? { recette: true } : {}),
   }
 }
 
@@ -762,7 +737,7 @@ async function lire(lien: URL, prefere: Pour): Promise<Resultat | { erreur: stri
   const html = page && /html|xml|text\/plain/i.test(page.type || 'text/html') ? enTexte(page.corps, page.type) : ''
   const m = metas(html)
   const ld = donnees(html)
-  const recette = ld.find((o) => estDeType(o, 'Recipe'))
+  const { objet: recette, ingredients, parts } = recetteDeLaPage(html, ld)
   const variantes = indicesVariante(lien, ici)
   const produits = ld.filter((o) => estDeType(o, 'Product'))
   const produit = choisirProduit(produits, variantes)
@@ -775,13 +750,12 @@ async function lire(lien: URL, prefere: Pour): Promise<Resultat | { erreur: stri
   const titrePage = propre(recette?.name, 120) || propre(produitConfirme ? produit?.name : undefined, 120) || m.get('og:title') || m.get('twitter:title') || propre(html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1], 120) || propre(vid?.title, 120)
   const description = m.get('og:description') || m.get('description') || m.get('twitter:description') || ''
   const legende = tiktok ? propre(tt?.desc, 3000) || propre(vid?.title, 3000) : youtube ? descriptionYoutube(html) : ''
-  const ingredients = Array.isArray(recette?.recipeIngredient) ? (recette!.recipeIngredient as unknown[]).map((x) => propre(x, 160)).filter(Boolean).slice(0, 60) : []
   const offre = produit ? [produit.offers].flat()[0] as Objet | undefined : undefined
   const prixProduit = variantes.length && !produitConfirme ? '' : prixLisible(offre?.price ?? offre?.lowPrice ?? m.get('product:price:amount') ?? m.get('og:price:amount'), offre?.priceCurrency ?? m.get('product:price:currency') ?? m.get('og:price:currency'))
   const imageSrc = imageDe(recette?.image) || imageDe(produit?.image) || tt?.image || m.get('og:image') || m.get('og:image:url') || m.get('twitter:image') || propre(vid?.thumbnail_url, 2000)
   // Les vidéos et les recettes conservent leurs vignettes ; pour les produits, une variante non confirmée
   // reste sans photo plutôt que d'afficher le logo ou le mauvais coloris.
-  const ficheProduit = !recette && !tiktok && !youtube && !instagram
+  const ficheProduit = !recette && !ingredients.length && !tiktok && !youtube && !instagram
   const candidates = ficheProduit ? imagesProduit(html, ici, produits, [m.get('og:image'), m.get('og:image:url'), m.get('twitter:image')].filter((x): x is string => !!x), variantes) : []
   const imageProduit = async () => {
     // Les trois meilleures photos, en parallèle : vitesse bornée, priorité conservée, aucun choix inventé par l'IA.
@@ -804,9 +778,9 @@ async function lire(lien: URL, prefere: Pour): Promise<Resultat | { erreur: stri
     description && `Description : ${propre(description, 1500)}`,
     legende && `Légende de la vidéo :\n${legende}`,
     ingredients.length && `Ingrédients (donnés par le site) :\n${ingredients.map((i) => `- ${i}`).join('\n')}`,
-    recette?.recipeYield && `Portions : ${propre([recette.recipeYield].flat()[0], 60)}`,
+    parts && `Portions : ${parts}`,
     produitConfirme && produit && `Produit (donné par le site) : ${propre(produit.name, 160)}${prixProduit ? ` — ${prixProduit}` : ''}`,
-    !ingredients.length && html && `Texte de la page (extrait) :\n${texteVisible(html)}`,
+    !ingredients.length && html && `Texte de la page (extrait) :\n${texteUtile(html)}`,
   ]
     .filter(Boolean)
     .join('\n\n')
