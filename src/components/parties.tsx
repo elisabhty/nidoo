@@ -1,4 +1,4 @@
-import { GamePresentation, GameStatus } from './gamePresentation'
+import { GamePresentation, GameStatus, soleilDe } from './gamePresentation'
 import { ReactionsJeu } from './reactionsJeu'
 import { Check, Crown, Flag, ImagePlus, Lightbulb, LogOut, RotateCcw, X } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -433,7 +433,7 @@ export function PartieView({ partie: p, onClose, onOpen, onNouvelle }: { partie:
   }
 
   return (
-    <Page title={PARTIES[p.kind].name} back="Jeux" onClose={onClose} scrollKey={p.id} compact jeu
+    <Page title={PARTIES[p.kind].name} back="Jeux" onClose={onClose} scrollKey={p.id} compact jeu soleil={soleilDe(p.kind)}
       // abandonner, en haut à droite : le plateau garde toute la place (tout tient dans l'écran)
       trailing={p.status === 'en_cours' && playing ? <button type="button" className="jeu-barre-bouton px-3.5" onClick={() => void arreter()}>{deux ? 'Abandonner' : 'Sortir'}</button> : undefined}>
       <style>{CSS}</style>

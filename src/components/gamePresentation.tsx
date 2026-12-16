@@ -77,6 +77,9 @@ export const SOLEILS: Record<string, [string, string, string]> = {
   chifoumi: ['#0d9488', '#14a89b', '#0b7f75'],
 }
 
+/** Les trois couleurs du fond d'un jeu, pour que sa page entière les prenne (Page, `soleil`). */
+export const soleilDe = (kind: string) => SOLEILS[kind] ?? SOLEILS.tour
+
 export function GamePresentation({ kind, children }: { kind: string; children: ReactNode }) {
   const [accent, fond] = AMBIANCES[kind] ?? AMBIANCES.tour
   const [s0, s1, s2] = SOLEILS[kind] ?? SOLEILS.tour

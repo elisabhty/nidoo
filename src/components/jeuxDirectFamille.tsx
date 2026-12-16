@@ -32,7 +32,7 @@ const deQ = (q: string) => (/^[aeiouyàâéèêëîïôœùûh]/i.test(q.trim())
 
 export function QuestionFamille({ jeu, c, petit = false }: { jeu: JeuDirect; c: ContenuDirect; petit?: boolean }) {
   const texte = jeu === 'probable' ? `Qui est le plus susceptible ${deQ(c.q ?? '')}` : jeu === 'dilemme' ? 'Tu préfères…' : 'Garde, échange ou zappe ?'
-  return <p className={`font-rond font-extrabold leading-snug text-[#111] ${petit ? 'mb-3 text-sous' : 'text-[20px]'}`}>{texte}</p>
+  return <p className={`font-rond font-extrabold leading-snug text-[#111] ${petit ? 'mb-3 text-sous' : jeu === 'dilemme' ? 'text-[22px]' : 'soiree-question'}`}>{texte}</p>
 }
 
 // ───────────── Qui est le plus susceptible de… ─────────────
@@ -130,9 +130,9 @@ export function JouerTrio({ c, repondre }: { c: ContenuDirect; repondre: (v: num
   return (
     <>
       <p className="mb-2.5 font-rond text-sous font-extrabold leading-snug text-[#111]">Une chose à garder, une à échanger, une à zapper.</p>
-      <div className="space-y-2.5">
+      <div className="flex grow flex-col gap-2.5">
         {items.map((t, i) => (
-          <button key={i} type="button" onClick={() => toucher(i)} aria-label={`${t}${gestes[i] ? ` : ${GESTES[gestes[i]! - 1].label}` : ''}`} className={`soiree-carte flex w-full items-center gap-3 rounded-2xl p-2.5 text-left ${gestes[i] ? 'bg-white' : 'bg-[#FEF9EE]'}`}>
+          <button key={i} type="button" onClick={() => toucher(i)} aria-label={`${t}${gestes[i] ? ` : ${GESTES[gestes[i]! - 1].label}` : ''}`} className={`soiree-carte flex w-full grow items-center gap-3 rounded-2xl p-2.5 text-left ${gestes[i] ? 'bg-white' : 'bg-[#FEF9EE]'}`}>
             <Chose nom={t} geste={gestes[i]} />
           </button>
         ))}
@@ -177,11 +177,11 @@ export function JouerDilemme({ c, repondre }: { c: ContenuDirect; repondre: (v: 
   return (
     <>
       <QuestionFamille jeu="dilemme" c={c} />
-      <div className="mt-3 flex flex-col items-stretch gap-2">
+      <div className="mt-3 flex grow flex-col items-stretch gap-2">
         {items.map((t, i) => (
           <div key={i} className="contents">
             {i === 1 && <span className="soiree-petit mx-auto -my-1 z-10 rounded-full bg-[#111] px-3 py-0.5 font-rond text-note font-extrabold text-[#FDE047]">OU</span>}
-            <button type="button" onClick={() => repondre(i)} className="soiree-bouton min-h-[76px] rounded-2xl px-4 py-3 font-rond text-sous font-extrabold leading-snug text-[#111]" style={{ background: COTES[i].fond }}>{t}</button>
+            <button type="button" onClick={() => repondre(i)} className="soiree-bouton soiree-choix min-h-[76px] grow basis-0 rounded-2xl px-4 py-3 font-rond font-extrabold leading-snug text-[#111]" style={{ background: COTES[i].fond }}>{t}</button>
           </div>
         ))}
       </div>

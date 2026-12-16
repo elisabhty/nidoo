@@ -1,7 +1,7 @@
 import { JeuDirectPage, jeuxDirect } from './jeuxDirect'
 import { ChifoumiGame } from './ChifoumiGame'
 import { BoiteFortuneCookies, CarteBiscuits } from './BoiteFortuneCookies'
-import { AMBIANCES, GamePresentation, GameStatus, GameTile, type Joueurs } from './gamePresentation'
+import { AMBIANCES, GamePresentation, GameStatus, GameTile, soleilDe, type Joueurs } from './gamePresentation'
 import { ListSuite, useListSuite } from './listNavigation'
 import { Check, Crown, Flag, Heart, ImagePlus, Star, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
@@ -682,7 +682,7 @@ function GameView({ game: g, onClose, onRematch, onOpen }: { game: Game; onClose
   }
 
   return (
-    <Page title={GAMES[g.kind].name} back="Jeux" onClose={onClose} scrollKey={g.id} compact jeu
+    <Page title={GAMES[g.kind].name} back="Jeux" onClose={onClose} scrollKey={g.id} compact jeu soleil={soleilDe(g.kind)}
       // abandonner, en haut à droite : le plateau garde toute la place (tout tient dans l'écran)
       trailing={g.status === 'en_cours' && playing ? (
         <button type="button" className="jeu-barre-bouton px-3.5" onClick={async () => {

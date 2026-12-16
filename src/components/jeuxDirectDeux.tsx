@@ -36,8 +36,8 @@ export function JouerEcrit({ c, repondre }: { c: ContenuDirect; repondre: (v: st
   const [t, setT] = useState('')
   const ok = t.trim().length > 0
   return (
-    <form onSubmit={(e) => { e.preventDefault(); if (ok) repondre(t.trim()) }}>
-      <p className="mb-3 font-rond text-[20px] font-extrabold leading-snug text-[#111]">{c.q}</p>
+    <form className="flex grow flex-col" onSubmit={(e) => { e.preventDefault(); if (ok) repondre(t.trim()) }}>
+      <p className="soiree-question mb-3 font-rond font-extrabold leading-snug text-[#111]">{c.q}</p>
       <div className="soiree-cadre mb-3.5 rounded-2xl bg-[#FEF9EE] p-3">
         <div className="mb-1.5 flex items-center justify-between">
           <span className="text-[11px] font-extrabold uppercase text-neutral-600">Ta réponse secrète</span>
@@ -59,11 +59,11 @@ export function JouerVerites({ c, repondre }: { c: ContenuDirect; repondre: (v: 
     { label: 'Faux 🤥', fond: '#FB7185', place: 'Ton mensonge crédible…' },
   ]
   return (
-    <form onSubmit={(e) => { e.preventDefault(); if (ok) repondre({ phrases: p.map((x) => x.trim()), mensonge: 2 }) }}>
+    <form className="flex grow flex-col" onSubmit={(e) => { e.preventDefault(); if (ok) repondre({ phrases: p.map((x) => x.trim()), mensonge: 2 }) }}>
       <p className="mb-2.5 font-rond text-sous font-extrabold leading-snug text-[#111]">Thème : {c.q}</p>
-      <div className="mb-3.5 space-y-2">
+      <div className="mb-3.5 flex grow flex-col gap-2">
         {lignes.map((l, i) => (
-          <label key={i} className="soiree-petit flex items-center gap-2 rounded-2xl bg-[#FEF9EE] p-2">
+          <label key={i} className="soiree-petit flex max-h-[124px] grow items-center gap-2 rounded-2xl bg-[#FEF9EE] p-2">
             <span className="shrink-0 rounded-lg border border-[#111] px-2 py-0.5 text-[10.5px] font-extrabold uppercase" style={{ background: l.fond }}>{l.label}</span>
             <input className="min-w-0 flex-1 bg-transparent text-appel font-bold text-[#111] outline-hidden" maxLength={80} value={p[i]} placeholder={l.place}
               onChange={(e) => setP(p.map((x, k) => (k === i ? e.target.value : x)))} />
@@ -82,12 +82,12 @@ export function JouerConnait({ c, gens, moi, repondre }: { c: ContenuDirect; gen
   const vedette = gens.get(c.vedette ?? '')
   const jeSuis = c.vedette === moi
   return (
-    <form onSubmit={(e) => { e.preventDefault(); if (ok) repondre(t.trim()) }}>
-      <span className="mb-2 inline-flex items-center gap-1.5 rounded-full border-2 border-[#111] bg-white py-0.5 pl-0.5 pr-3">
+    <form className="flex grow flex-col" onSubmit={(e) => { e.preventDefault(); if (ok) repondre(t.trim()) }}>
+      <span className="mb-2 inline-flex items-center gap-1.5 self-start rounded-full border-2 border-[#111] bg-white py-0.5 pl-0.5 pr-3">
         {vedette && <Avatar m={vedette} size={24} />}
         <span className="text-[11px] font-extrabold uppercase text-(--accent)">{jeSuis ? 'C’est toi la vedette !' : `Devine la réponse de ${nomDe(vedette, moi)} !`}</span>
       </span>
-      <p className="mb-3 font-rond text-[20px] font-extrabold leading-snug text-[#111]">{c.q}</p>
+      <p className="soiree-question mb-3 font-rond font-extrabold leading-snug text-[#111]">{c.q}</p>
       <div className="soiree-cadre mb-3.5 rounded-2xl bg-[#FEF9EE] p-3">
         <span className="mb-1.5 block text-[11px] font-extrabold uppercase text-neutral-600">{jeSuis ? 'Ta vraie réponse secrète' : `Ce que ${nomDe(vedette, moi)} va répondre`}</span>
         <input className={champ} maxLength={45} value={t} onChange={(e) => setT(e.target.value)} placeholder="En 1 à 4 mots…" aria-label="Ta réponse" enterKeyHint="send" />

@@ -22,9 +22,9 @@ export function ChifoumiGame({ onClose, avec }: { onClose: () => void; avec?: st
     setId(qui)
     if (qui) inviterDansSalle(api, state.family.id, state.me.id, [qui], `chifoumi:${state.me.id}`, 'Chifoumi')
   }
-  return <Page title="Chifoumi" back="Jeux" onClose={onClose} jeu trailing={<button aria-label="Règles du Chifoumi" className="jeu-barre-bouton w-10 justify-center" onClick={() => montrer(true)}><Info size={19} strokeWidth={2.6} /></button>}>
+  return <Page title="Chifoumi" back="Jeux" onClose={onClose} compact jeu soleil={SOLEILS.chifoumi} trailing={<button aria-label="Règles du Chifoumi" className="jeu-barre-bouton w-10 justify-center" onClick={() => montrer(true)}><Info size={19} strokeWidth={2.6} /></button>}>
     {/* le style BD des jeux de soirée (Elisa, 10 déc. : « fais le reste des jeux dans la même DA ») */}
-    <div className="soiree-soleil mx-3 max-w-lg space-y-4 rounded-[28px] p-4 sm:mx-auto" style={{ '--s0': SOLEILS.chifoumi[0], '--s1': SOLEILS.chifoumi[1], '--s2': SOLEILS.chifoumi[2] } as CSSProperties}>
+    <div className="mx-auto flex w-full max-w-lg grow flex-col justify-evenly gap-3 px-4 pb-1 pt-2">
       {proches.length > 0 && <div role="group" aria-label="Avec qui ?">
         <p className="mb-2 font-rond font-extrabold text-white drop-shadow-[0_2px_0_#111]">Avec qui ?</p>
         <div className="no-bar -mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
@@ -119,12 +119,12 @@ function Plateau({ proche, onClose }: { proche?: Member; onClose: () => void }) 
         <div className="min-w-0"><p className="truncate font-bold">{i ? nom : 'Toi'}</p><strong>{(i === 0) === premier ? jeu.score_a : jeu.score_b} ⭐</strong></div>
       </div>)}
     </div>
-    <div className="grid grid-cols-3 gap-2">{coups.map(c => {
+    <div className="grid min-h-[128px] max-h-[290px] grow grid-cols-3 gap-2">{coups.map(c => {
       const elu = issue && issue.score !== 0 && (issue.score > 0 ? jeu.mon_coup : adverse) === c
       const badge = jeu.mon_coup === c ? adverse === c ? 'Les deux' : issue ? 'Toi' : '🔒 Choisi' : adverse === c ? nom : ''
-      return <button key={c} disabled={occupe || !!jeu.mon_coup} onClick={() => agir('jouer', c)} className={`soiree-carte relative min-w-0 rounded-3xl px-1 py-4 text-[#111] ${elu ? 'bg-[#FDE047]' : jeu.mon_coup === c ? 'bg-white' : 'bg-[#FEF9EE]'}`}>
+      return <button key={c} disabled={occupe || !!jeu.mon_coup} onClick={() => agir('jouer', c)} className={`soiree-carte relative flex min-w-0 flex-col items-center justify-center rounded-3xl px-1 py-4 text-[#111] ${elu ? 'bg-[#FDE047]' : jeu.mon_coup === c ? 'bg-white' : 'bg-[#FEF9EE]'}`}>
         {elu && <Crown size={18} className="absolute right-2 top-1 text-[#111]" fill="#FB7185" />}
-        <span className="block text-4xl">{signes[c]}</span><strong className="capitalize">{c}</strong><small className="block min-h-5 truncate">{badge}</small>
+        <span className="jeu-signe mb-1 block leading-none">{signes[c]}</span><strong className="capitalize">{c}</strong><small className="block min-h-5 truncate">{badge}</small>
       </button>
     })}</div>
     <p className="text-center text-sm font-extrabold text-white drop-shadow-[0_2px_0_#111]">{issue?.explication ?? 'Les coups restent secrets jusqu’à ce que chacun ait joué.'}</p>

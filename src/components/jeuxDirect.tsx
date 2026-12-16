@@ -34,10 +34,13 @@ export const jeuxDirect = [
 ] as const satisfies readonly { id: JeuDirect; couleurs: Record<string, string>; name: string; hint: string; art: string; haut: string; bas: string; sous: string }[]
 type Def = (typeof jeuxDirect)[number]
 
+// le nom dans la barre, entier : les plus longs étaient coupés (« Qui est le plus susc… »)
+const TITRE_COURT: Partial<Record<JeuDirect, string>> = { probable: 'Le plus susceptible', trio: 'Garde ou zappe ?', verites: 'Deux vérités…' }
+
 export function JeuDirectPage({ jeu, fermer }: { jeu: Def; fermer: () => void }) {
   return (
-    <Page title={jeu.name} back="Jeux" onClose={fermer} compact jeu>
-      <div className="mx-3 pb-2">
+    <Page title={TITRE_COURT[jeu.id] ?? jeu.name} back="Jeux" onClose={fermer} compact jeu soleil={[jeu.couleurs['--s0'], jeu.couleurs['--s1'], jeu.couleurs['--s2']]}>
+      <div className="flex grow flex-col">
         <Salon jeu={jeu} />
       </div>
     </Page>
@@ -176,10 +179,12 @@ function Salon({ jeu }: { jeu: Def }) {
   else if (s && phase === 'revele') bulle = derniere ? 'C’était la dernière ! Une autre partie ?' : jeu.id === 'ecrit' || jeu.id === 'verites' || jeu.id === 'connait' ? bulleDeux(jeu.id, s, moi.id, gens) : verdictBulle(jeu.id, s, moi.id, gens)
 
   return (
-    <section className="soiree-soleil soiree-scene relative overflow-hidden rounded-[28px] px-3.5 pb-4 pt-3.5" style={jeu.couleurs as CSSProperties}>
-      <div className="relative z-10 flex flex-col items-center">
+    // la scène remplit l'écran, la carte prend la place qui reste (Elisa, 16 déc. : « tout ce qui reste en blanc »)
+    <section className="soiree-scene relative flex grow flex-col px-4 pb-1 pt-2" style={jeu.couleurs as CSSProperties}>
+      <div className="relative z-10 flex grow flex-col items-center">
         {phase === 'reglages' || phase === 'charge' ? (
           <>
+            <img src={`./art/${jeu.art}.webp`} alt="" className="soiree-vedette mt-auto object-contain" />
             <div className="flex select-none flex-col items-center" aria-hidden="true">
               <span className="soiree-contour z-10 -mb-0.5 font-rond text-[28px] font-extrabold leading-none text-white">{jeu.haut}</span>
               <span className="soiree-cadre -rotate-2 rounded-lg bg-(--accent) px-4 py-1"><span className="soiree-contour block font-rond text-[30px] font-extrabold leading-none text-white">{jeu.bas}</span></span>
@@ -225,7 +230,8 @@ function Salon({ jeu }: { jeu: Def }) {
           )}
         </div>
 
-        <div className="relative mt-3 w-full pt-3">
+        <div className={`flex w-full flex-col justify-center ${phase === 'reglages' || phase === 'charge' ? 'mb-auto' : 'grow'}`}>
+        <div className={`relative flex w-full flex-col pt-3 ${phase === 'revele' || phase === 'vote' ? 'mt-1.5' : 'mt-3'} ${phase === 'jeu' ? 'max-h-[560px] grow' : ''}`}>
           {phase !== 'reglages' && (
             <span className="soiree-cadre absolute left-4 top-0 z-20 max-w-[85%] -rotate-2 truncate rounded-md bg-(--accent) px-3 py-1 font-rond text-[11px] font-extrabold uppercase tracking-wider text-white">
               {phase === 'attente' ? '📡 En direct' : phase === 'revele' ? RUBAN_VERDICT[jeu.id] : phase === 'vote' ? RUBAN_VOTE[jeu.id] : jeu.id === 'classe' ? s?.contenu.titre : RUBAN[jeu.id]}
@@ -267,7 +273,7 @@ function Salon({ jeu }: { jeu: Def }) {
               <button type="button" onClick={() => lancer(ambReglee, Math.min(longueur, dispo))} className="soiree-bouton mt-3 w-full rounded-2xl bg-[#FDE047] py-3.5 font-rond text-titre3 font-extrabold uppercase tracking-wide text-[#111]">C’est parti !</button>
             </div>
           ) : phase === 'jeu' ? (
-            <div key={`${s.id}-${s.manche}`} className="soiree-grande soiree-entre rounded-3xl bg-[#FDE047] px-4 pb-4 pt-7">
+            <div key={`${s.id}-${s.manche}`} className="soiree-grande soiree-entre flex grow flex-col rounded-3xl bg-[#FDE047] px-4 pb-4 pt-7">
               {jeu.id === 'avoues' && <JouerAvoues c={s.contenu} repondre={repondre} />}
               {jeu.id === 'grave' && <JouerGrave c={s.contenu} repondre={repondre} />}
               {jeu.id === 'classe' && <JouerClasse c={s.contenu} repondre={repondre} />}
@@ -299,7 +305,7 @@ function Salon({ jeu }: { jeu: Def }) {
               )}
             </div>
           ) : (
-            <div key={`r-${s.id}-${s.manche}`} className="soiree-grande soiree-entre rounded-3xl bg-[#FEF9EE] px-4 pb-4 pt-7">
+            <div key={`r-${s.id}-${s.manche}`} className="soiree-grande soiree-entre rounded-3xl bg-[#FEF9EE] px-4 pb-3.5 pt-6">
               <Question jeu={jeu.id} c={s.contenu} petit />
               {jeu.id === 'avoues' && <VerdictAvoues s={s} moi={moi.id} gens={gens} />}
               {jeu.id === 'grave' && <VerdictGrave s={s} moi={moi.id} gens={gens} />}
@@ -314,10 +320,11 @@ function Salon({ jeu }: { jeu: Def }) {
             </div>
           )}
         </div>
+        </div>
 
-        <div className="mt-3 w-full space-y-2.5">
-          <div className={`flex items-center gap-2 ${(phase === 'reglages' || (phase === 'jeu' && !seul && !(jeu.id === 'connait' && vedette !== moi.id))) && !erreur ? 'hidden' : ''}`}>
-            <img src="./art/stickers/panda-rire.webp" alt="" className="h-12 w-12 shrink-0 object-contain drop-shadow-[0_3px_0_#111]" />
+        <div className="mt-2.5 w-full space-y-2">
+          <div className={`flex items-center gap-2 ${(phase === 'reglages' || (phase === 'jeu' && !seul && !(jeu.id === 'connait' && vedette !== moi.id)) || (phase === 'vote' && jeu.id !== 'connait') || (phase === 'revele' && jeu.id === 'grave' && !seul)) && !erreur ? 'hidden' : ''}`}>
+            <img src="./art/stickers/panda-rire.webp" alt="" className={`${phase === 'revele' || phase === 'vote' ? 'h-12 w-12' : 'soiree-panda'} shrink-0 object-contain drop-shadow-[0_3px_0_#111]`} />
             <div className="soiree-bulle relative flex-1 rounded-2xl bg-[#FEF9EE] px-3 py-2">
               <p className="text-note font-bold leading-snug text-[#111]" aria-live="polite">{bulle}</p>
             </div>
@@ -343,7 +350,7 @@ const RUBAN_VOTE: Record<JeuDirect, string> = { avoues: '', classe: '', roles: '
 const RUBAN_VERDICT: Record<JeuDirect, string> = { avoues: '🫣 Les aveux de la famille', classe: '🏆 Le classement de la famille', roles: '👑 Verdict en direct', grave: '🌡️ Moyenne du salon', ecrit: '✍️ Les auteurs démasqués', verites: '🤥 Verdict du salon', connait: '⭐ Verdict complicité', probable: '🫵 Le verdict de la famille', trio: '💖 Les choix de la famille', dilemme: '🤔 La famille a choisi' }
 const SUIVANT: Record<JeuDirect, string> = { avoues: 'Question suivante', classe: 'Manche suivante', roles: 'Scénario suivant', grave: 'Situation suivante', ecrit: 'Question suivante', verites: 'Manche suivante', connait: 'Question suivante', probable: 'Question suivante', trio: 'Trio suivant', dilemme: 'Dilemme suivant' }
 const CONSIGNE: Record<JeuDirect, string> = {
-  avoues: 'Sois honnête ! « J’avoue » ou « Jamais » : personne ne voit ta réponse avant la fin.',
+  avoues: 'Sois honnête ! «\u00A0J’avoue\u00A0» ou «\u00A0Jamais\u00A0» : personne ne voit ta réponse avant la fin.',
   classe: 'Touche les cartes dans l’ordre : du moins pire (1) au pire (3) !',
   roles: 'Choisis une personne pour chacun des 3 rôles, puis envoie ton vote.',
   grave: 'Glisse le curseur ou touche un chiffre de 0 à 10, puis envoie ta note !',
@@ -359,7 +366,7 @@ function Question({ jeu, c, petit = false }: { jeu: JeuDirect; c: ContenuDirect;
   if (jeu === 'classe') return null
   if (JEUX_FAMILLE.includes(jeu)) return <QuestionFamille jeu={jeu} c={c} petit={petit} />
   const texte = jeu === 'grave' ? `${c.q} Grave à combien ?` : jeu === 'verites' ? `Thème : ${c.q}` : c.q
-  return <p className={`font-rond font-extrabold leading-snug text-[#111] ${petit ? 'mb-3 text-sous' : 'text-[20px]'}`}>{texte}</p>
+  return <p className={`font-rond font-extrabold leading-snug text-[#111] ${petit ? 'mb-3 text-sous' : 'soiree-question'}`}>{texte}</p>
 }
 
 const gros = 'soiree-bouton w-full rounded-2xl py-3 font-rond text-sous font-extrabold uppercase tracking-wide disabled:opacity-55'
@@ -368,9 +375,9 @@ function JouerAvoues({ c, repondre }: { c: ContenuDirect; repondre: (v: boolean)
   return (
     <>
       <Question jeu="avoues" c={c} />
-      <div className="mt-4 grid grid-cols-2 gap-3 border-t-2 border-black/15 pt-3.5">
-        <button type="button" onClick={() => repondre(true)} className="soiree-bouton flex flex-col items-center gap-0.5 rounded-2xl bg-[#FB7185] py-3.5 font-rond text-sous font-extrabold text-[#111]"><span className="text-2xl" aria-hidden="true">🫣</span>J’AVOUE</button>
-        <button type="button" onClick={() => repondre(false)} className="soiree-bouton flex flex-col items-center gap-0.5 rounded-2xl bg-[#34D399] py-3.5 font-rond text-sous font-extrabold text-[#111]"><span className="text-2xl" aria-hidden="true">😇</span>JAMAIS</button>
+      <div className="soiree-duo mt-4 grid grid-cols-2 gap-3 border-t-2 border-black/15 pt-3.5">
+        <button type="button" onClick={() => repondre(true)} className="soiree-bouton flex flex-col items-center justify-center gap-1.5 rounded-2xl bg-[#FB7185] py-3.5 font-rond text-titre3 font-extrabold text-[#111]"><span className="soiree-emoji" aria-hidden="true">🫣</span>J’AVOUE</button>
+        <button type="button" onClick={() => repondre(false)} className="soiree-bouton flex flex-col items-center justify-center gap-1.5 rounded-2xl bg-[#34D399] py-3.5 font-rond text-titre3 font-extrabold text-[#111]"><span className="soiree-emoji" aria-hidden="true">😇</span>JAMAIS</button>
       </div>
     </>
   )
@@ -418,12 +425,12 @@ function JouerClasse({ c, repondre }: { c: ContenuDirect; repondre: (v: number[]
         <button type="button" aria-label="Recommencer le classement" onClick={() => { tap(); setRangs([null, null, null]) }} className="soiree-petit -mr-1 -mt-5 flex h-8 w-8 items-center justify-center rounded-full bg-white text-[#111]"><RotateCcw size={14} strokeWidth={3} /></button>
       </div>
       <p className="-mt-3 mb-2 text-[11.5px] font-extrabold text-neutral-700">Touche dans l’ordre : du moins pire au pire.</p>
-      <div className="space-y-2">
+      <div className="flex grow flex-col gap-2">
         {items.map((t, i) => {
           const r = rangs[i]
           const b = r ? RANGS[r - 1] : null
           return (
-            <button key={i} type="button" onClick={() => toucher(i)} aria-label={`${t}${b ? `, rang ${r} : ${b.label}` : ''}`} className={`soiree-carte flex min-h-[64px] w-full items-center gap-2.5 rounded-2xl px-3 py-2.5 text-left ${r ? 'bg-white' : 'bg-[#FEF9EE]'}`}>
+            <button key={i} type="button" onClick={() => toucher(i)} aria-label={`${t}${b ? `, rang ${r} : ${b.label}` : ''}`} className={`soiree-carte flex min-h-[64px] w-full grow items-center gap-2.5 rounded-2xl px-3 py-2.5 text-left ${r ? 'bg-white' : 'bg-[#FEF9EE]'}`}>
               <span className="min-w-0 flex-1 font-rond text-sous font-extrabold leading-snug text-[#111]">{t}</span>
               {b ? <span className="soiree-sticker soiree-petit shrink-0 rounded-full px-2.5 py-1 text-center font-rond text-[11px] font-extrabold uppercase leading-tight text-[#111]" style={{ background: b.fond, '--rot': b.rot } as CSSProperties}>{r}<br />{b.label}</span>
                 : <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-[2.5px] border-dashed border-neutral-400 font-extrabold text-neutral-400" aria-hidden="true">?</span>}
@@ -449,9 +456,9 @@ function JouerRoles({ c, joueurs, gens, moi, repondre }: { c: ContenuDirect; jou
   return (
     <>
       <Question jeu="roles" c={c} petit />
-      <div className="-mt-1 space-y-1.5">
+      <div className="-mt-1 flex grow flex-col gap-2">
         {roles.map((role, r) => (
-          <div key={r} className="soiree-cadre rounded-2xl bg-[#FEF9EE] px-2.5 py-2">
+          <div key={r} className="soiree-cadre flex grow flex-col justify-center rounded-2xl bg-[#FEF9EE] px-2.5 py-2">
             <p className="mb-1.5 font-rond text-sous font-extrabold text-[#111]">{role}</p>
             <div className={`grid gap-1 ${joueurs.length <= 4 ? 'grid-cols-4' : 'grid-cols-[repeat(auto-fill,minmax(64px,1fr))]'}`}>
               {joueurs.map((j) => {
