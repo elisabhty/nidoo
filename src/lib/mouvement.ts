@@ -152,3 +152,48 @@ export function passerContenu(ancre: Element | null | undefined, sens: number, c
     if (visible(el.getBoundingClientRect())) el.animate([{ opacity: 0, transform: `translateX(${dx}px)` }, { opacity: 1, transform: 'none' }], { duration: 280, delay: 60, easing: COURBE, fill: 'backwards', id: NOM })
   }
 }
+
+/** Une image de `de` s'envole et se pose sur `vers` (un plat vers son jour) ; `arrivee` : quand elle y est. `dans` : elle
+ *  ne sort pas de ce cadre (un jour de la semaine suivante, caché sur le côté : elle part vers le bord). */
+export function voler(de: HTMLElement | null | undefined, vers: Element | null | undefined, arrivee: () => void, dans?: Element | null) {
+  const cadre = document.querySelector<HTMLElement>('.app-frame')
+  const a = de?.getBoundingClientRect()
+  const b = vers?.getBoundingClientRect()
+  const c = de && a && b && cadre && visible(a) && b.width > 0 && !calme() && !document.hidden ? copier(de) : null
+  if (!c || !a || !b || !cadre) return arrivee()
+  const borne = (dans ?? cadre).getBoundingClientRect()
+  poserCopie(c, a, cadre)
+  Object.assign(c.style, { zIndex: '60', transformOrigin: '50% 50%' })
+  const dx = Math.min(borne.right - 8, Math.max(borne.left + 8, b.left + b.width / 2)) - (a.left + a.width / 2)
+  const dy = b.top + b.height / 2 - (a.top + a.height / 2)
+  let fini = false
+  const fin = () => {
+    if (fini) return
+    fini = true
+    c.remove()
+    arrivee()
+  }
+  const vol = c.animate(
+    [
+      { transform: 'none', opacity: 1 },
+      { transform: 'translateY(-6px) scale(1.08)', opacity: 1, offset: 0.18, easing: 'cubic-bezier(0.4, 0, 0.5, 1)' },
+      { transform: `translate(${dx * 0.62}px, ${dy * 0.62 - 26}px) scale(0.5) rotate(${dx < 0 ? -10 : 10}deg)`, opacity: 1, offset: 0.66, easing: 'cubic-bezier(0.5, 0, 0.8, 0.6)' },
+      { transform: `translate(${dx}px, ${dy}px) scale(0.14)`, opacity: 0.85 },
+    ],
+    { duration: 620, easing: 'ease-out', fill: 'forwards', id: NOM },
+  )
+  vol.onfinish = fin
+  window.setTimeout(fin, 900)
+}
+
+/** Ce qu'on retire tombe et s'efface (une image : la vraie ligne a déjà laissé sa place). */
+export function tomber(el: HTMLElement | null | undefined) {
+  const cadre = document.querySelector<HTMLElement>('.app-frame')
+  const r = el?.getBoundingClientRect()
+  const c = el && r && cadre && visible(r) && !calme() && !document.hidden ? copier(el) : null
+  if (!c || !r || !cadre) return
+  poserCopie(c, r, cadre)
+  c.style.zIndex = '60'
+  c.animate([{ transform: 'none', opacity: 1 }, { transform: 'translateY(-8px) rotate(-4deg)', opacity: 1, offset: 0.25 }, { transform: 'translateY(58px) rotate(14deg) scale(0.8)', opacity: 0 }], { duration: 430, easing: 'cubic-bezier(0.5, 0, 0.8, 0.5)', fill: 'forwards' }).onfinish = () => c.remove()
+  window.setTimeout(() => c.remove(), 700)
+}

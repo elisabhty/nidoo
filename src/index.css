@@ -2252,6 +2252,38 @@ html.grand-texte .jeux-grille { grid-template-columns: repeat(2, minmax(0, 1fr))
 .etoiles-progression::-webkit-progress-value { background: #E9A23B; }
 .etoiles-progression::-moz-progress-bar { background: #E9A23B; }
 
+/* Les réactions des trois cartes de la Maison, à la place des notifications (Elisa, 16 déc.). Transform, opacité et
+   ombres seulement : rien ne pousse ce qui est autour. */
+/* « Annuler » : l'anneau se vide, le temps qu'on peut encore changer d'avis */
+.geste-annuler { animation: pop 0.34s var(--ease-rebond) both; }
+.geste-anneau { stroke-dasharray: 100; animation: gesteAnneau var(--duree, 5s) linear forwards; }
+@keyframes gesteAnneau { to { stroke-dashoffset: 100; } }
+/* le jour qui reçoit un plat : un halo qui se referme, et son chiffre saute */
+.jour-recoit { pointer-events: none; animation: jourRecoit 0.75s ease-out both; }
+@keyframes jourRecoit { 0% { box-shadow: inset 0 0 0 2.5px currentColor; opacity: 0.9; transform: scale(0.86); } 45% { transform: none; } 100% { box-shadow: inset 0 0 0 0 currentColor; opacity: 0; } }
+.jour-saute { display: inline-block; animation: jourSaute 0.46s var(--ease-rebond); }
+@keyframes jourSaute { 0% { transform: none; } 40% { transform: translateY(-4px) scale(1.14); } 100% { transform: none; } }
+/* le plat : il rebondit à chaque convive, et flotte pendant qu'on cherche son nouveau jour */
+.plat-rebond { animation: platRebond 0.42s var(--ressort); transform-origin: 50% 100%; }
+@keyframes platRebond { 0% { transform: none; } 30% { transform: scale(1.07, 0.9); } 62% { transform: scale(0.96, 1.06) translateY(-3%); } 100% { transform: none; } }
+.plat-flotte { display: block; animation: platFlotte 1.5s ease-in-out infinite; }
+@keyframes platFlotte { 0%, 100% { transform: rotate(-2.5deg); } 50% { transform: translateY(-4px) rotate(2.5deg); } }
+/* la tâche cochée : le trait se tire de gauche à droite, même sur deux lignes */
+.trait-barre { background: linear-gradient(currentColor, currentColor) 0 56% / 0 1.6px no-repeat; transition: background-size 0.2s ease-in; }
+.trait-barre-mis { background-size: 100% 1.6px; transition: background-size 0.42s cubic-bezier(0.5, 0, 0.2, 1) 0.08s; }
+/* un rendez-vous qui vient d'arriver : il se pose et s'illumine, sa feuille de calendrier tourne */
+.agenda-arrive { animation: agendaArrive 1.5s var(--ease-ressort) 0.28s both; }
+@keyframes agendaArrive { 0% { opacity: 0; transform: translateY(14px) scale(0.95); box-shadow: 0 0 0 0 rgba(112, 80, 213, 0); } 24% { opacity: 1; transform: scale(1.015); box-shadow: 0 0 0 3px rgba(112, 80, 213, 0.5); } 40% { transform: none; } 100% { opacity: 1; transform: none; box-shadow: 0 0 0 3px rgba(112, 80, 213, 0); } }
+.agenda-arrive .feuille-date { animation: feuilleTourne 0.6s var(--ease-rebond) 0.52s backwards; }
+@keyframes feuilleTourne { from { transform: perspective(160px) rotateX(-88deg); } to { transform: perspective(160px) rotateX(0); } }
+/* « + » : il tourne d'un quart sous le doigt */
+.plus-tourne svg { transition: transform 0.32s var(--ease-rebond); }
+.plus-tourne:active svg { transform: rotate(90deg); }
+@media (prefers-reduced-motion: reduce) {
+  .geste-annuler, .jour-recoit, .jour-saute, .plat-rebond, .plat-flotte, .agenda-arrive, .agenda-arrive .feuille-date { animation: none; }
+  .jour-recoit { display: none; }
+  .trait-barre, .trait-barre-mis, .plus-tourne svg { transition: none; }
+}
 /* « Ce soir, on mange quoi ? » (la Maison) : une autre idée arrive en glissant, les flèches du mélange tournent. */
 @keyframes ideeArrive { from { opacity: 0; transform: translateX(10px); } to { opacity: 1; transform: none; } }
 @keyframes ideeVisuel { from { opacity: 0; transform: scale(0.82) rotate(-6deg); } to { opacity: 1; transform: none; } }

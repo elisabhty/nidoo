@@ -5,14 +5,16 @@ import { CalendarDays, Check, ChevronRight, CircleCheck, ListChecks, Plus, Utens
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import type { Go } from '../App'
 import { assignes, tachePourMoi } from '../lib/ajoutTache'
-import { bravo } from '../lib/fete'
-import { select, success, tap } from '../lib/haptic'
+import { bravo, petille } from '../lib/fete'
+import { choc, select, success, tap } from '../lib/haptic'
 import { homeStories } from '../lib/homeStories'
 import { progressionParEvenement, textePreparatifs } from '../lib/lienTaches'
 import { useHome } from '../lib/store'
 import type { FamEvent, ListItem, Member } from '../lib/types'
+import { nextOccurrence } from '../lib/util'
 import { CeSoir } from './ceSoir'
 import { echeanceDite } from './choixEcheance'
+import { BoutonAnnuler } from './gestes'
 import { Avatar, Nombre } from './ui'
 
 type Onglet = 'agenda' | 'taches' | 'menu'
@@ -36,12 +38,14 @@ export function PileMaison({ go, prochains, onEvenement, onAjouter, onAgenda, on
   // la hauteur suit l'onglet en douceur : ce qui est dessous glisse au lieu de sauter
   const cadre = useRef<HTMLDivElement>(null)
   const contenu = useRef<HTMLDivElement>(null)
-  const avant = useRef<{ onglet: Onglet; h: number } | null>(null)
+  const avant = useRef<{ vue: string; h: number } | null>(null)
+  // (dans l'agenda, un rendez-vous de plus ou de moins aussi)
+  const vue = onglet === 'agenda' ? `agenda ${visibles.slice(0, 3).map((x) => x.e.id).join()}` : onglet
   useLayoutEffect(() => {
     const c = cadre.current, h = contenu.current?.getBoundingClientRect().height ?? 0
     const a = avant.current
-    avant.current = { onglet, h }
-    if (!c || !a || a.onglet === onglet || !a.h || !h || Math.abs(a.h - h) < 1 || calme() || !c.animate) return
+    avant.current = { vue, h }
+    if (!c || !a || a.vue === vue || !a.h || !h || Math.abs(a.h - h) < 1 || calme() || !c.animate) return
     c.animate([{ height: `${a.h}px`, overflow: 'clip' }, { height: `${h}px`, overflow: 'clip' }], { duration: 320, easing: 'cubic-bezier(0.32, 0.72, 0, 1)' })
   })
 
@@ -56,7 +60,7 @@ export function PileMaison({ go, prochains, onEvenement, onAjouter, onAgenda, on
     select()
     dernier = k
     // (la carte du repas a pu changer de hauteur depuis : on part de celle d'aujourd'hui)
-    avant.current = { onglet, h: contenu.current?.getBoundingClientRect().height ?? 0 }
+    avant.current = { vue, h: contenu.current?.getBoundingClientRect().height ?? 0 }
     setOnglet(k)
   }
   return (
@@ -75,7 +79,7 @@ export function PileMaison({ go, prochains, onEvenement, onAjouter, onAgenda, on
             }}
             aria-label={o.n ? `${o.nom}, ${o.n}` : o.nom}
             className={`pile-onglet flex min-h-10 min-w-0 items-center justify-center gap-1.5 rounded-full px-1 font-bold transition-colors duration-200 ${o.k === onglet ? 'text-white' : 'text-brume'}`}>
-            <span aria-hidden="true" className="pile-icone shrink-0">{o.icone}</span>
+            <span key={o.k === onglet ? 'on' : 'off'} aria-hidden="true" className={`pile-icone shrink-0 ${o.k === onglet ? 'icone-saute' : ''}`}>{o.icone}</span>
             <span className="truncate">{o.nom}</span>
             {!!o.n && <span aria-hidden="true" className={`grid h-[19px] min-w-[19px] shrink-0 place-items-center rounded-full px-1 text-[11.5px] font-extrabold tabular-nums ${o.k === onglet ? 'bg-white/25' : 'bg-neutre'}`}><Nombre n={o.n} /></span>}
           </button>
@@ -95,13 +99,17 @@ export function PileMaison({ go, prochains, onEvenement, onAjouter, onAgenda, on
   )
 }
 
-/** Trois tâches au plus : celles qui pressent d'abord, puis les miennes. On coche d'un toucher ; la ligne reste barrée le
- *  temps d'un regard, puis la suivante prend sa place. */
+/** Combien de temps une tâche cochée reste là, barrée, avec « Annuler » au bout de sa ligne. */
+const REPENTIR = 3600
+/** Trois tâches au plus : celles qui pressent d'abord, puis les miennes. On coche d'un toucher ; la ligne se barre et
+ *  propose « Annuler » sur place (plus de notification : Elisa, 16 déc.), puis la suivante prend sa place. */
 function VueTaches({ taches, onTaches }: { taches: ListItem[]; onTaches: (id?: string, saisir?: boolean) => void }) {
-  const { state, run, toast } = useHome()
+  const { state, run } = useHome()
   const { me, members } = state
   /** celles qu'on vient de cocher : encore là, barrées, puis elles se replient */
-  const [faites, setFaites] = useState<{ t: ListItem; rang: number; part: boolean }[]>([])
+  const [faites, setFaites] = useState<{ t: ListItem; rang: number; part: boolean; n: number; ecrit: Promise<boolean> }[]>([])
+  /** celle qu'on vient de décocher, ou qui n'a pas pu s'enregistrer : elle réagit un instant */
+  const [reagit, setReagit] = useState<{ id: string; quoi: 'revient' | 'rate' } | null>(null)
   const vivant = useRef(true)
   const minuteurs = useRef<number[]>([])
   useEffect(() => {
@@ -118,20 +126,36 @@ function VueTaches({ taches, onTaches }: { taches: ListItem[]; onTaches: (id?: s
   for (const f of [...faites].sort((a, b) => a.rang - b.rang)) lignes.splice(Math.min(f.rang, lignes.length), 0, { t: f.t, fait: true, part: f.part })
   const reste = taches.length - lignes.filter((l) => !l.fait).length
 
-  const poser = (t: ListItem, done: boolean) =>
-    run((a) => a.toggleItem(t, me.id), undefined, (st) => ({ ...st, items: st.items.map((x) => (x.id === t.id ? { ...x, done, done_by: done ? st.me.id : null } : x)) }))
-  const oublier = (id: string) => vivant.current && setFaites((l) => l.filter((f) => f.t.id !== id))
+  /** `apres` : l'écriture d'avant, sur la même tâche (cochée puis annulée aussitôt : elles partent dans l'ordre). */
+  const poser = (t: ListItem, done: boolean, apres?: Promise<boolean>) =>
+    run(async (a) => (await apres, a.toggleItem(t, me.id)), undefined, (st) => ({ ...st, items: st.items.map((x) => (x.id === t.id ? { ...x, done, done_by: done ? st.me.id : null } : x)) }))
+  const oublier = (id: string, quoi?: 'revient' | 'rate') => {
+    if (!vivant.current) return
+    setFaites((l) => l.filter((f) => f.t.id !== id))
+    if (!quoi) return
+    setReagit({ id, quoi })
+    plusTard(() => vivant.current && setReagit((x) => (x?.id === id ? null : x)), 600)
+  }
+  const annuler = (t: ListItem) => {
+    const f = faites.find((x) => x.t.id === t.id)
+    if (!f || f.part) return
+    choc()
+    oublier(t.id, 'revient')
+    void poser({ ...t, done: true }, false, f.ecrit)
+  }
   const cocher = async (t: ListItem, rang: number, rond: Element) => {
-    if (faites.some((f) => f.t.id === t.id)) return
+    if (faites.some((f) => f.t.id === t.id)) return annuler(t)
     tap()
-    setFaites((l) => [...l, { t, rang, part: false }])
-    const derniere = taches.length === 1
-    if (!(await poser(t, true))) return oublier(t.id)
+    if (taches.length === 1) bravo(rond)
+    else petille(rond)
+    const n = Date.now()
+    const ecrit = poser(t, true)
+    setFaites((l) => [...l, { t, rang, part: false, n, ecrit }])
+    if (!(await ecrit)) return oublier(t.id, 'rate')
     success()
-    if (derniere) bravo(rond)
-    toast(`« ${t.title} » : c’est fait`, 'ok', { label: 'Annuler', run: () => (oublier(t.id), void poser({ ...t, done: true }, false)) })
-    plusTard(() => vivant.current && setFaites((l) => l.map((f) => (f.t.id === t.id ? { ...f, part: true } : f))), 1100)
-    plusTard(() => oublier(t.id), calme() ? 1100 : 1450)
+    // (cochée, annulée, recochée : seul le dernier geste la fait partir)
+    plusTard(() => vivant.current && setFaites((l) => l.map((f) => (f.n === n ? { ...f, part: true } : f))), REPENTIR)
+    plusTard(() => vivant.current && setFaites((l) => l.filter((f) => f.n !== n)), REPENTIR + (calme() ? 0 : 350))
   }
 
   if (!lignes.length)
@@ -142,7 +166,7 @@ function VueTaches({ taches, onTaches }: { taches: ListItem[]; onTaches: (id?: s
           <span className="block text-sous font-extrabold">Tout est fait</span>
           <span className="block text-note text-brume">Rien à faire pour l’instant</span>
         </span>
-        <button type="button" aria-label="Ajouter une tâche" onClick={() => (tap(), onTaches(undefined, true))} className="presse grid h-11 w-11 shrink-0 place-items-center rounded-full bg-teinte-doux text-teinte-fonce"><Plus size={21} strokeWidth={2.6} aria-hidden="true" /></button>
+        <button type="button" aria-label="Ajouter une tâche" onClick={() => (tap(), onTaches(undefined, true))} className="presse plus-tourne grid h-11 w-11 shrink-0 place-items-center rounded-full bg-teinte-doux text-teinte-fonce"><Plus size={21} strokeWidth={2.6} aria-hidden="true" /></button>
       </div>
     )
   return (
@@ -152,18 +176,19 @@ function VueTaches({ taches, onTaches }: { taches: ListItem[]; onTaches: (id?: s
           const gens = assignes(t).map((id) => members.find((m) => m.id === id)).filter((m): m is Member => !!m)
           const pour = t.echeance ? echeanceDite(t.echeance) : null
           return (
-            <li key={t.id} className={`pile-tache ${part ? 'pile-tache-part' : ''}`}>
+            <li key={t.id} className={`pile-tache ${part ? 'pile-tache-part' : ''} ${reagit?.id === t.id && reagit.quoi === 'rate' ? 'secoue' : ''}`}>
               <div className="flex min-h-[52px] items-center gap-1 overflow-hidden">
-                <button type="button" role="checkbox" aria-checked={fait} aria-label={`${t.title} : ${fait ? 'fait' : 'cocher'}`} onClick={(e) => void cocher(t, rang, e.currentTarget)} className="presse -ml-1.5 grid h-11 w-11 shrink-0 place-items-center">
-                  <span className={`grid h-[26px] w-[26px] place-items-center rounded-full transition-colors duration-200 ${fait ? 'coche-saut bg-vert text-white' : 'shadow-[inset_0_0_0_2px_#CFC9DC]'}`}>{fait && <Check size={15} strokeWidth={3.4} />}</span>
+                <button type="button" role="checkbox" aria-checked={fait} aria-label={`${t.title} : ${fait ? 'fait, toucher pour annuler' : 'cocher'}`} onClick={(e) => void cocher(t, rang, e.currentTarget)} className="presse -ml-1.5 grid h-11 w-11 shrink-0 place-items-center">
+                  <span className={`grid h-[26px] w-[26px] place-items-center rounded-full transition-colors duration-200 ${fait ? 'coche-saut bg-vert text-white' : `shadow-[inset_0_0_0_2px_#CFC9DC] ${reagit?.id === t.id ? 'coche-retire' : ''}`}`}>{fait && <Check size={15} strokeWidth={3.4} />}</span>
                 </button>
                 <button type="button" onClick={() => (tap(), onTaches(t.id))} aria-label={`Ouvrir : ${t.title}`} className="presse flex min-h-11 min-w-0 flex-1 items-center gap-2 text-left">
                   <span className="min-w-0 flex-1">
-                    <span className={`line-clamp-2 text-sous font-bold leading-snug transition-colors duration-300 ${fait ? 'text-brume line-through' : ''}`}>{t.title}</span>
+                    <span className={`line-clamp-2 text-sous font-bold leading-snug transition-colors duration-300 ${fait ? 'text-brume' : ''}`}><span className={`trait-barre ${fait ? 'trait-barre-mis' : ''}`}>{t.title}</span></span>
                     {pour && !fait && <span className={`block text-note leading-snug ${pour.presse ? 'font-semibold text-peche-fonce' : 'text-brume'}`}>{pour.texte}</span>}
                   </span>
-                  {gens.length > 0 && <span className="flex shrink-0 -space-x-2" aria-hidden="true">{gens.slice(0, 3).map((m) => <span key={m.id} className="rounded-full ring-2 ring-white"><Avatar m={m} size={26} /></span>)}</span>}
+                  {gens.length > 0 && !fait && <span className="flex shrink-0 -space-x-2" aria-hidden="true">{gens.slice(0, 3).map((m) => <span key={m.id} className="rounded-full ring-2 ring-white"><Avatar m={m} size={26} /></span>)}</span>}
                 </button>
+                {fait && <BoutonAnnuler dit={`${t.title} : fait`} duree={REPENTIR} onClick={() => annuler(t)} />}
               </div>
             </li>
           )
@@ -181,16 +206,35 @@ function VueTaches({ taches, onTaches }: { taches: ListItem[]; onTaches: (id?: s
 function VueAgenda({ prochains, onEvenement, onAjouter, onAgenda }: { prochains: { e: FamEvent; at: Date }[]; onEvenement: (e: FamEvent, at: Date) => void; onAjouter: () => void; onAgenda: () => void }) {
   const { state } = useHome()
   const prep = progressionParEvenement(state.items)
+  // un rendez-vous qui vient d'arriver (ajouté ici, ou par un proche) s'illumine ; trop loin pour être sur la carte, la
+  // carte dit sa date un instant : on sait qu'il est noté
+  const connus = useRef(new Set(state.events.map((e) => e.id)))
+  const [neufs, setNeufs] = useState<string[]>([])
+  useLayoutEffect(() => {
+    const n = state.events.filter((e) => !connus.current.has(e.id)).map((e) => e.id)
+    connus.current = new Set(state.events.map((e) => e.id))
+    // (beaucoup d'un coup : un agenda importé, une autre maison)
+    if (n.length && n.length <= 3) setNeufs(n)
+  }, [state.events])
+  useEffect(() => {
+    if (!neufs.length) return
+    const t = window.setTimeout(() => setNeufs([]), 4200)
+    return () => window.clearTimeout(t)
+  }, [neufs])
+  const loin = state.events.find((e) => neufs.includes(e.id) && e.created_by === state.me.id && !prochains.some((x) => x.e.id === e.id))
+  const dateLoin = loin && nextOccurrence(loin).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })
   if (!prochains.length)
     return (
       <div className="flex items-center gap-3 py-1">
-        <span className="grid h-12 w-12 shrink-0 place-items-center rounded-[16px] bg-peche-doux text-peche-fonce" aria-hidden="true"><CalendarDays size={23} strokeWidth={2.2} /></span>
-        <span className="min-w-0 flex-1">
-          <span className="block text-sous font-extrabold">Rien de prévu</span>
-          <span className="block text-note text-brume">Dans les 15 jours</span>
+        {loin
+          ? <span key="note" className="coche-saut grid h-12 w-12 shrink-0 place-items-center rounded-[16px] bg-vert-doux text-vert-fonce" aria-hidden="true"><Check size={24} strokeWidth={3} /></span>
+          : <span key="vide" className="grid h-12 w-12 shrink-0 place-items-center rounded-[16px] bg-peche-doux text-peche-fonce" aria-hidden="true"><CalendarDays size={23} strokeWidth={2.2} /></span>}
+        <span key={loin?.id ?? 'rien'} role="status" className="anim-fondu min-w-0 flex-1">
+          <span className="line-clamp-1 text-sous font-extrabold">{loin ? loin.title : 'Rien de prévu'}</span>
+          <span className="block text-note text-brume">{loin ? `Noté pour le ${dateLoin}` : 'Dans les 15 jours'}</span>
         </span>
         {/* juste le « + », sans texte (Elisa, 16 déc.) : il ouvre tout de suite « Nouvel événement » */}
-        <button type="button" aria-label="Ajouter un événement" onClick={() => (tap(), onAjouter())} className="presse grid h-11 w-11 shrink-0 place-items-center rounded-full bg-teinte-doux text-teinte-fonce"><Plus size={21} strokeWidth={2.6} aria-hidden="true" /></button>
+        <button type="button" aria-label="Ajouter un événement" onClick={() => (tap(), onAjouter())} className="presse plus-tourne grid h-11 w-11 shrink-0 place-items-center rounded-full bg-teinte-doux text-teinte-fonce"><Plus size={21} strokeWidth={2.6} aria-hidden="true" /></button>
       </div>
     )
   return (
@@ -201,8 +245,8 @@ function VueAgenda({ prochains, onEvenement, onAjouter, onAgenda }: { prochains:
           const p = prep.get(e.id)
           return (
             <li key={e.id}>
-              <button type="button" onClick={() => (tap(), onEvenement(e, at))} className="presse flex w-full items-center gap-3 rounded-[18px] bg-teinte-doux/45 p-2.5 text-left">
-                <span className="grid h-11 w-11 shrink-0 place-items-center rounded-[14px] bg-white text-teinte-fonce shadow-[0_1px_4px_rgba(43,30,70,0.1)]" aria-hidden="true"><FeuilleDate d={at} /></span>
+              <button type="button" onClick={() => (tap(), onEvenement(e, at))} className={`presse flex w-full items-center gap-3 rounded-[18px] bg-teinte-doux/45 p-2.5 text-left ${neufs.includes(e.id) ? 'agenda-arrive' : ''}`}>
+                <span className="feuille-date grid h-11 w-11 shrink-0 place-items-center rounded-[14px] bg-white text-teinte-fonce shadow-[0_1px_4px_rgba(43,30,70,0.1)]" aria-hidden="true"><FeuilleDate d={at} /></span>
                 <span className="min-w-0 flex-1">
                   <span className="line-clamp-2 text-sous font-extrabold leading-snug">{e.title}</span>
                   <span className="line-clamp-1 text-note text-brume">{[s?.label, p ? textePreparatifs(p) : s?.detail].filter(Boolean).join(' · ')}</span>
@@ -214,6 +258,7 @@ function VueAgenda({ prochains, onEvenement, onAjouter, onAgenda }: { prochains:
         })}
       </ul>
       <div className="pile-pied pile-pied-nu">
+        {loin && <span role="status" className="anim-pop flex min-w-0 items-center gap-1 rounded-full bg-vert-doux px-2.5 py-1 text-mini font-bold text-vert-fonce"><Check size={13} strokeWidth={3} className="coche-saut shrink-0" aria-hidden="true" /> <span className="truncate">Noté pour le {dateLoin}</span></span>}
         <button type="button" onClick={() => (tap(), onAgenda())} className="pile-lien presse ml-auto">Tout l’agenda <ChevronRight size={14} strokeWidth={2.8} className="mt-px shrink-0" aria-hidden="true" /></button>
       </div>
     </>
