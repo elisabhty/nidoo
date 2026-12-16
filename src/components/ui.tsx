@@ -56,11 +56,18 @@ export function Rond({ children, onClick, label, tint = false }: { children: Rea
   )
 }
 
+/** On revient pendant qu'on écrivait : le clavier se range en même temps (un bouton ne le ferme pas tout seul sur iPhone). */
+const partir = (aller: () => void) => {
+  tap()
+  if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
+  aller()
+}
+
 /** « ‹ Accueil », en haut à gauche d'un onglet ouvert depuis la Maison (« Notre famille », et Organiser quand on y arrive
  *  par la carte de l'accueil, Elisa, 15 déc.) : on revient là où on était. */
 export function RetourAccueil({ onClick }: { onClick: () => void }) {
   return (
-    <button type="button" onClick={() => (tap(), onClick())} className="presse verre flex h-11 items-center gap-0.5 rounded-full pl-1.5 pr-3.5 text-appel font-semibold" aria-label="Retour à l’accueil">
+    <button type="button" onClick={() => partir(onClick)} className="presse verre flex h-11 items-center gap-0.5 rounded-full pl-1.5 pr-3.5 text-appel font-semibold" aria-label="Retour à l’accueil">
       <ChevronLeft size={22} strokeWidth={2.4} className="shrink-0" />
       <House size={18} strokeWidth={2.3} className="mr-1.5 shrink-0 text-teinte-fonce" aria-hidden="true" />
       Accueil
@@ -75,7 +82,7 @@ export const nomDuRetour = (r: Pick<Retour, 'vers'>) => (r.vers === 'maison' ? '
 export function BoutonRetour({ retour }: { retour: Retour }) {
   if (retour.vers === 'maison') return <RetourAccueil onClick={retour.aller} />
   return (
-    <button type="button" onClick={() => (tap(), retour.aller())} className="presse verre flex h-11 items-center gap-0.5 rounded-full pl-1.5 pr-3.5 text-appel font-semibold" aria-label="Retour à l’agenda">
+    <button type="button" onClick={() => partir(retour.aller)} className="presse verre flex h-11 items-center gap-0.5 rounded-full pl-1.5 pr-3.5 text-appel font-semibold" aria-label="Retour à l’agenda">
       <ChevronLeft size={22} strokeWidth={2.4} className="shrink-0" />
       <CalendarDays size={18} strokeWidth={2.3} className="mr-1.5 shrink-0 text-teinte-fonce" aria-hidden="true" />
       Agenda
@@ -109,6 +116,7 @@ export function Screen({ title, trailing, leading, children, compact = false, ti
           « en haut on a la barre ») ; ce qui défile s'arrête net sous elle, même clavier ouvert (barre du haut cachée) */}
       <div className="barre-etat pointer-events-none absolute inset-x-0 top-0 z-30 bg-fond" style={{ height: 'var(--sat)' }} aria-hidden="true" />
       <div
+        data-retour={leading ? '' : undefined}
         className={`ios-topbar pointer-events-none absolute inset-x-0 top-0 z-20 transition-[background-color,backdrop-filter,border-color] duration-200 ${compact || scrolled ? 'ios-toolbar-active' : 'border-b border-transparent'}`}
         style={{ paddingTop: 'var(--sat)' }}
       >

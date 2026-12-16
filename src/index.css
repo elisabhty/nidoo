@@ -642,7 +642,9 @@ html, body { overflow: hidden; width: 100%; }
 }
 #root { position: fixed; inset: 0; overflow: hidden; }
 
-[data-keyboard] .ios-topbar { visibility: hidden; pointer-events: none; }
+/* clavier ouvert, la barre du haut s'efface, sauf si elle porte un retour (« ‹ Accueil ») : sinon on ne pouvait plus
+   revenir en arrivant sur « Ajouter une tâche » (Elisa, 16 déc.) */
+[data-keyboard] .ios-topbar:not([data-retour]) { visibility: hidden; pointer-events: none; }
 /* clavier ouvert : plus de barre d'accueil d'iOS sous le contenu (le clavier la couvre) */
 [data-keyboard] { --sab: 0px; }
 /* L'appli iPhone et son clavier (useKeyboardViewport.ts) : l'appli suit le clavier qui monte et descend,

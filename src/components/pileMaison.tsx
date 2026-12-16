@@ -140,7 +140,7 @@ function VueTaches({ taches, onTaches }: { taches: ListItem[]; onTaches: (id?: s
           <span className="block text-sous font-extrabold">Tout est fait</span>
           <span className="block text-note text-brume">Rien à faire pour l’instant</span>
         </span>
-        <button type="button" onClick={() => (tap(), onTaches(undefined, true))} className="presse flex min-h-11 shrink-0 items-center gap-1 rounded-full bg-teinte-doux px-3.5 text-note font-bold text-teinte-fonce"><Plus size={16} strokeWidth={2.7} aria-hidden="true" /> Tâche</button>
+        <button type="button" aria-label="Ajouter une tâche" onClick={() => (tap(), onTaches(undefined, true))} className="presse grid h-11 w-11 shrink-0 place-items-center rounded-full bg-teinte-doux text-teinte-fonce"><Plus size={21} strokeWidth={2.6} aria-hidden="true" /></button>
       </div>
     )
   return (

@@ -54,7 +54,7 @@ const SPOTS: Record<string, Spot> = {
   boite: { left: 67, bottom: 12, w: 8.5, z: 6 },
   // le compagnon passe devant la famille : on doit pouvoir le voir, le nourrir et le caresser
   fleurs: { left: 28, bottom: 7, w: 15, z: 7, anim: 'balance 4.5s ease-in-out 0.6s infinite' },
-  compagnon: { left: 57, bottom: 7, w: 12, z: 9, anim: 'respire 3.4s ease-in-out infinite', roam: 'balade 16s ease-in-out 4s infinite' },
+  compagnon: { left: 57, bottom: 3, w: 12, z: 9, anim: 'respire 3.4s ease-in-out infinite', roam: 'balade 16s ease-in-out 4s infinite' },
   fontaine: { left: 2, bottom: 1, w: 18, z: 8, anim: 'respire 2.2s ease-in-out infinite' },
   potager: { left: 79, bottom: 0, w: 19, z: 9, anim: 'respire 5s ease-in-out 1s infinite' },
 }
@@ -271,7 +271,9 @@ export default function House({
     const glow = key === 'lanterne' && night ? 'drop-shadow(0 0 10px rgba(255,214,120,0.95))' : undefined
     const poked = poke?.key === key
     const sad = sadFilter(key)
-    const look = [glow ?? dim, sad].filter(Boolean).join(' ') || undefined
+    // la nuit assombrit les objets du décor, pas le compagnon : il est de la famille, éclairé comme elle (Elisa, 16 déc. :
+    // « pourquoi l'animal est sombre »)
+    const look = [glow ?? (key === 'compagnon' ? undefined : dim), sad].filter(Boolean).join(' ') || undefined
     return (
       <span
         key={key}
@@ -613,7 +615,7 @@ export default function House({
         />
       )}
       {!bare && pet && gold && (
-        <img src="./art/shop-gamelle.webp" alt="" className="pointer-events-none absolute block" style={{ left: `${50 + (SPOTS.compagnon.left + 11 - 50) * s}%`, bottom: '3%', width: `${5.5 * s}%`, zIndex: 8 }} />
+        <img src="./art/shop-gamelle.webp" alt="" className="pointer-events-none absolute block" style={{ left: `${50 + (SPOTS.compagnon.left + 13 - 50) * s}%`, bottom: '3%', width: `${5.5 * s}%`, zIndex: 8 }} />
       )}
 
       {/* vie du décor : lucioles la nuit, pollen le jour, neige sur le chalet */}

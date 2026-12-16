@@ -239,11 +239,12 @@ export const CARACTERES: Record<string, Caractere> = {
 }
 /** Des prénoms rigolos pour le bouton « Surprise ». */
 export const PET_COST = 30
-/** Il grandit avec l'amour : bébé, puis jeune (20 ♥), puis adulte (60 ♥). */
+/** Il grandit avec l'amour : bébé, puis jeune (20 ♥), puis adulte (60 ♥). scale : sa taille au jardin ; même bébé, il se
+ *  voit bien (Elisa, 16 déc. : « pourquoi l'animal est petit »). */
 export const PET_STAGES = [
-  { key: 'bebe', label: 'Bébé', min: 0, scale: 0.64 },
-  { key: 'jeune', label: 'Jeune', min: 20, scale: 0.82 },
-  { key: 'adulte', label: 'Adulte', min: 60, scale: 1 },
+  { key: 'bebe', label: 'Bébé', min: 0, scale: 0.95 },
+  { key: 'jeune', label: 'Jeune', min: 20, scale: 1.1 },
+  { key: 'adulte', label: 'Adulte', min: 60, scale: 1.2 },
 ]
 export const petStage = (love: number) => [...PET_STAGES].reverse().find((s) => love >= s.min) ?? PET_STAGES[0]
 export const nextStage = (love: number) => PET_STAGES.find((s) => s.min > love) ?? null
