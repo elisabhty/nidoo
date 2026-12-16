@@ -187,8 +187,8 @@ function VueAgenda({ prochains, onEvenement, onAjouter, onAgenda }: { prochains:
           <span className="block text-sous font-extrabold">Rien de prévu</span>
           <span className="block text-note text-brume">Dans les 15 jours</span>
         </span>
-        {/* « + Événement » et non « L'agenda » (Elisa, 16 déc.) : comme « + Tâche » à côté, il ajoute tout de suite */}
-        <button type="button" onClick={() => (tap(), onAjouter())} className="presse flex min-h-11 shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-teinte-doux px-3.5 text-note font-bold text-teinte-fonce"><Plus size={16} strokeWidth={2.7} aria-hidden="true" /> Événement</button>
+        {/* juste le « + », sans texte (Elisa, 16 déc.) : il ouvre tout de suite « Nouvel événement » */}
+        <button type="button" aria-label="Ajouter un événement" onClick={() => (tap(), onAjouter())} className="presse grid h-11 w-11 shrink-0 place-items-center rounded-full bg-teinte-doux text-teinte-fonce"><Plus size={21} strokeWidth={2.6} aria-hidden="true" /></button>
       </div>
     )
   return (
