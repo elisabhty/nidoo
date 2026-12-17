@@ -49,6 +49,12 @@ function useRituel(memberId: string) {
   return { ...etat, ouvert: etat.dernier?.date === etat.jour ? etat.dernier : null }
 }
 
+/** Le biscuit du jour, pour le Rituel familial de Maison : ouvert ou non, son billet, et les jours d'affilée. */
+export function useBiscuitDuJour(memberId: string) {
+  const { ouvert, jour } = useRituel(memberId)
+  return { billet: ouvert ? BILLETS[ouvert.fortuneIndex] : null, serie: serieBiscuits(carnetBiscuits(memberId).jours, jour) }
+}
+
 export function CarteBiscuits({ memberId, onOpen }: { memberId: string; onOpen: () => void }) {
   const { ouvert, jour } = useRituel(memberId)
   const serie = serieBiscuits(carnetBiscuits(memberId).jours, jour)

@@ -1,6 +1,7 @@
 import { CalendarDays, ChevronRight, Moon, Sun, Sunrise, Sunset, UserRoundPlus } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { DefisDuJour, QuestionSheet } from '../components/defis'
+import { BoiteFortuneCookies } from '../components/BoiteFortuneCookies'
 import { MotPage } from '../components/motmystere'
 import { pettedToday, useCare, usePet } from '../components/care'
 import { DecorPage, GoneSheet, useGone } from '../components/decor'
@@ -60,6 +61,7 @@ type Open =
   | { k: 'defiPhoto' }
   | { k: 'photosMaison'; mode: 'add' | 'replace'; index?: number }
   | { k: 'mot' }
+  | { k: 'biscuit' }
   | { k: 'evenement'; e: FamEvent; at?: Date }
   | { k: 'nouvelEvenement' }
   | { k: 'petit'; p: Petit }
@@ -96,7 +98,7 @@ type Phase = ReturnType<typeof dayPhase>
 
 /** Le bord du haut du ciel de l'accueil (index.css, .ciel-fondu) : la bande de l'heure de Safari le prolonge, et l'heure
  *  de l'iPhone s'écrit en blanc ou en noir selon lui (src/lib/bandeDuHaut.ts). */
-const HAUT_DU_CIEL: Record<string, string> = { matin: '#ffebda', jour: '#b8dafa', soir: '#ffd7b3', nuit: '#1F1838' }
+const HAUT_DU_CIEL: Record<string, string> = { matin: '#ffebda', jour: '#b8dafa', soir: '#ffd7b3', nuit: '#793ae3' }
 
 export default function Home({ go, ouvrirPublication, active = true }: { go: (t: Go, remonter?: boolean) => void; ouvrirPublication: (id: string) => void; active?: boolean }) {
   const { state, toast, run, api, reload } = useHome()
@@ -585,6 +587,7 @@ export default function Home({ go, ouvrirPublication, active = true }: { go: (t:
       {sheet?.k === 'evenement' && <EventDetailSheet event={sheet.e} at={sheet.at} onClose={() => setSheet(null)} />}
       {sheet?.k === 'nouvelEvenement' && <EventSheet onClose={() => setSheet(null)} />}
       {sheet?.k === 'mot' && <MotPage onClose={() => setSheet(null)} />}
+      {sheet?.k === 'biscuit' && <BoiteFortuneCookies key={me.id} memberId={me.id} memberName={me.display_name} onClose={() => setSheet(null)} />}
       {sheet?.k === 'petit' && <PetitSheet depart={sheet.p} onClose={() => setSheet(null)} />}
       {sheet?.k === 'semaine' && <SemaineSheet onClose={() => setSheet(null)} onFil={() => (setSheet(null), go('fil'))} />}
       {/* mon anniversaire : une seule fois, dans mon profil, avec mon accord pour l'agenda (Elisa, 29 nov.) */}

@@ -22,8 +22,9 @@ const SKY = {
   matin: 'linear-gradient(180deg, #FFD9C2 0%, #FBE3EC 45%, #EFE6FB 100%)',
   jour: 'linear-gradient(180deg, #CFE4FB 0%, #E6ECFC 50%, #F3ECFB 100%)',
   soir: 'linear-gradient(180deg, #F7B48E 0%, #EBB2C6 45%, #BFA6EC 100%)',
-  // la nuit (Elisa, 30 nov. : « plus douce et féerique ») : un ciel profond en haut, lavande à l'horizon
-  nuit: 'linear-gradient(180deg, #282043 0%, #3A2F63 30%, #50417F 62%, #8872AD 100%)',
+  // la nuit (Elisa, 30 nov. : « plus douce et féerique ») ; puis 18 déc. : « assez sombre, c'est pas une belle couleur » :
+  // le violet du ciel de ses films (l'accueil, « Découvrir mon nid »), qui s'éclaircit en lavande à l'horizon
+  nuit: 'linear-gradient(180deg, #7438DD 0%, #6B3BD3 38%, #7C52DA 70%, #A27FE6 100%)',
 } as const
 type Phase = keyof typeof SKY
 
@@ -185,7 +186,8 @@ export default function House({
   const has = (k: string) => items.includes(k) || (k === 'compagnon' && !!pet)
   // le compagnon grandit : bébé, jeune, adulte
   const spotW = (k: string) => SPOTS[k].w * (k === 'compagnon' && pet ? petStage(pet.love).scale : 1)
-  const dim = night ? 'brightness(0.72) saturate(0.9)' : undefined
+  // la nuit, à peine tamisé : les couleurs de la feutrine restent belles (Elisa, 18 déc.)
+  const dim = night ? 'brightness(0.9) saturate(0.95)' : undefined
   const [bounce, setBounce] = useState(0)
   const [poke, setPoke] = useState<{ key: string; n: number } | null>(null)
 
@@ -522,12 +524,12 @@ export default function House({
       <svg viewBox="0 0 320 220" preserveAspectRatio="none" className="absolute inset-0 h-full w-full" style={{ transform: 'translateY(calc(var(--par, 0) * 0.05px))' }} aria-hidden>
         <defs>
           <linearGradient id={`c1-${phase}-${uid}`} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" style={{ stopColor: night ? '#6E9487' : '#CDE9CC', transition: 'stop-color 0.85s ease' }} />
-            <stop offset="1" style={{ stopColor: night ? '#648B80' : '#B5DCB9', transition: 'stop-color 0.85s ease' }} />
+            <stop offset="0" style={{ stopColor: night ? '#8DB06E' : '#CDE9CC', transition: 'stop-color 0.85s ease' }} />
+            <stop offset="1" style={{ stopColor: night ? '#7EA463' : '#B5DCB9', transition: 'stop-color 0.85s ease' }} />
           </linearGradient>
           <linearGradient id={`c2-${phase}-${uid}`} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" style={{ stopColor: night ? '#4E786D' : '#BFE3C0', transition: 'stop-color 0.85s ease' }} />
-            <stop offset="1" style={{ stopColor: night ? '#456E65' : '#A3D2AB', transition: 'stop-color 0.85s ease' }} />
+            <stop offset="0" style={{ stopColor: night ? '#6C9A5C' : '#BFE3C0', transition: 'stop-color 0.85s ease' }} />
+            <stop offset="1" style={{ stopColor: night ? '#5F8C53' : '#A3D2AB', transition: 'stop-color 0.85s ease' }} />
           </linearGradient>
         </defs>
         <ellipse cx="60" cy="190" rx="170" ry="52" fill={`url(#c1-${phase}-${uid})`} />
@@ -586,7 +588,7 @@ export default function House({
         style={{ width: `${h.w}%`, bottom: `${h.bottom}%`, zIndex: 4 }}
       >
         <span key={bounce} className="block" style={{ animation: bounce ? 'rebond 0.7s var(--ressort)' : 'pousse 0.7s var(--ressort) both', transformOrigin: '50% 100%' }}>
-          <img src={`./art/maison-${type}.webp`} alt="" className="block w-full" style={{ animation: bare ? undefined : 'respire 5.5s ease-in-out infinite', transformOrigin: '50% 100%', filter: night ? 'brightness(0.86)' : 'brightness(1)', transition: 'filter 0.85s ease' }} />
+          <img src={`./art/maison-${type}.webp`} alt="" className="block w-full" style={{ animation: bare ? undefined : 'respire 5.5s ease-in-out infinite', transformOrigin: '50% 100%', filter: night ? 'brightness(0.96)' : 'brightness(1)', transition: 'filter 0.85s ease' }} />
         </span>
         {bounce > 0 && !bare && (
           <span key={`c${bounce}`} className="pointer-events-none absolute inset-x-0 top-0 flex justify-center">

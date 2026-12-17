@@ -1338,13 +1338,13 @@ html.kb-visible .editeur-legende.au-clavier { padding-bottom: 10px !important; }
     radial-gradient(circle at 90% 93%, #ffe7b5 1px, #ffc77838 2px, transparent 5px),
     radial-gradient(circle at 47% 6px, #ffe7b5 1px, transparent 2px),
     /* la nuit jusqu'en haut de l'écran (Elisa, 15 déc.) : l'heure de l'iPhone passe en blanc (src/lib/bandeDuHaut.ts) */
-    linear-gradient(#1f1838 var(--sat), #282043);
+    linear-gradient(#793ae3 var(--sat), #7438dd);
 }
 /* l'herbe du premier plan se fond dans la page */
 /* (un pixel sur le ciel du dessus : pas de trait clair à la jointure) */
 .maison-scene { margin-top: -1px; }
 .maison-fondu { height: 40px; margin-top: -1px; transition: opacity 0.4s ease; background: linear-gradient(#B4DCB8, #cfe6d3 36%, #F6F3FC); }
-.maison-fondu[data-phase="nuit"] { background: linear-gradient(#4B746A, #9db3b3 42%, #F6F3FC); }
+.maison-fondu[data-phase="nuit"] { background: linear-gradient(#5F8C53, #a9c39f 42%, #F6F3FC); }
 .nidoo-home-humeur { grid-area: humeur; }
 .nidoo-home-salut { grid-area: salut; display: grid; align-items: center; }
 .nidoo-home-salut > * { grid-area: 1 / 1; transition: opacity 0.25s ease, transform 0.3s var(--ease-ressort); }
@@ -1490,9 +1490,10 @@ html.grand-texte .pile-icone { display: none; }
 html.grand-texte .pile-onglet { font-size: 14.5px; }
 @media (prefers-reduced-motion: reduce) { .pile-vue, .ciel-arrive { animation: none; } .pile-tache, .nidoo-home-salut > *, .ciel-fondu { transition: none; } }
 /* le rituel : trois cartes qui se retournent */
-.rituel { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+/* quatre cartes, deux par deux (Elisa, 18 déc. : le biscuit porte-bonheur à côté du mot) : plus larges, leurs textes tiennent */
+.rituel { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .rituel-carte { min-width: 0; perspective: 900px; }
-.rituel-pivot { display: grid; height: 100%; min-height: 134px; transform-style: preserve-3d; transition: transform 0.62s cubic-bezier(0.34, 1.35, 0.64, 1); }
+.rituel-pivot { display: grid; height: 100%; min-height: 118px; transform-style: preserve-3d; transition: transform 0.62s cubic-bezier(0.34, 1.35, 0.64, 1); }
 .rituel-carte[data-dos] .rituel-pivot { transform: rotateY(180deg); }
 .rituel-face { position: relative; grid-area: 1 / 1; display: flex; min-width: 0; flex-direction: column; gap: 6px; padding: 10px; border: 1px solid var(--defi-trait); border-radius: 20px; color: var(--defi-encre); text-align: left; overflow-wrap: anywhere; -webkit-backface-visibility: hidden; backface-visibility: hidden; box-shadow: 0 4px 14px -8px rgba(60, 40, 110, 0.28); }
 .rituel-recto { background: linear-gradient(160deg, #ffffff7a, transparent 70%), var(--defi-fond); }
@@ -1561,6 +1562,7 @@ html.grand-texte .rituel-pivot { min-height: 118px; }
 .maison-defi-question { --defi-trait: #e0d6ec; --defi-fond: var(--color-teinte-doux); --defi-encre: #412d60; }
 .maison-defi-photo { --defi-trait: #eadbbc; --defi-fond: var(--color-creme); --defi-encre: #644820; }
 .maison-defi-mot { --defi-trait: #ead7cd; --defi-fond: var(--color-peche-doux); --defi-encre: #653c32; }
+.maison-defi-biscuit { --defi-trait: #cfdff2; --defi-fond: #e5effb; --defi-encre: #23415f; }
 .maison-defi-visuel { display: flex; flex: none; align-items: center; justify-content: center; height: 34px; }
 .maison-defi-titre { display: block; font-size: var(--t-sous); font-weight: 800; line-height: 1.2; }
 /* un défi fait : il s'efface un peu, la coche verte dit « c'est fait » */
@@ -2185,6 +2187,9 @@ html.grand-texte .jeux-grille { grid-template-columns: repeat(2, minmax(0, 1fr))
 }
 .maison-defi-mot:active .maison-defi-visuel {
   transform: translateY(-2px) rotate(-9deg) scale(1.1);
+}
+.maison-defi-biscuit:active .maison-defi-visuel {
+  transform: rotate(14deg) scale(1.12);
 }
 .maison-lieu-jeux:active .maison-lieu-image { transform: translateY(-4px) scale(1.12); }
 .maison-lieu-compagnon:active .maison-lieu-image { transform: rotate(8deg) scale(1.1); }

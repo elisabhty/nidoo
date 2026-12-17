@@ -1,4 +1,4 @@
-import { Camera, Check, ChevronLeft, ChevronRight, Clock, Ellipsis, Heart, Maximize2, RotateCw, Share, X } from 'lucide-react'
+import { Camera, Check, ChevronLeft, ChevronRight, Clock, Ellipsis, Flame, Heart, Maximize2, RotateCw, Share, X } from 'lucide-react'
 import { ouvrirChoixPhoto } from '../lib/phototheque'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { effacerBrouillon, garderBrouillon, idBrouillonQuestion, lireBrouillonQuestion, surBrouillons } from '../lib/brouillons'
@@ -11,14 +11,16 @@ import { useHome } from '../lib/store'
 import { compressImage, todayKey } from '../lib/util'
 import { Art, Avatar, Btn, choisir, confirmer, Eclat, Nombre, Sheet, Switch } from './ui'
 import { prendrePhoto } from './appareil'
+import { useBiscuitDuJour } from './BoiteFortuneCookies'
 import { useMotMoi } from './motmystere'
 import { PhotoEnGrand } from './photoEnGrand'
 import type { Answer } from '../lib/types'
 
 // Les défis du jour, réunis depuis Maison : la question du jour, le défi photo, le mot mystère, chacun avec les étoiles
-// à gagner.
+// à gagner, et le biscuit porte-bonheur à côté du mot (Elisa, 18 déc. : « mets aussi le biscuit porte-bonheur avec le
+// mot »), qui donne un message plutôt que des étoiles.
 
-export type Defi = 'question' | 'photo' | 'mot'
+export type Defi = 'question' | 'photo' | 'mot' | 'biscuit'
 
 const cleQuestion = (key: string) => `${todayKey()}:${key}`
 
@@ -40,6 +42,7 @@ export function DefisDuJour({ onOpen, onPublication, visible = true }: { visible
   const photosAutres = moments.filter((m) => m.member_id !== me.id && !m.reply_to && m.challenge === photo && !!m.image_url && todayKey(new Date(m.created_at)) === todayKey()).length
   const monMot = mot.find((l) => l.member_id === me.id)
   const motFini = !!monMot && (monMot.trouve || monMot.motifs.length >= MOT_ESSAIS)
+  const biscuit = useBiscuitDuJour(me.id)
 
   const [questionEnBrouillon, setQuestionEnBrouillon] = useState(false)
   const idBrouillon = idBrouillonQuestion(family.id, me.id)
@@ -69,6 +72,15 @@ export function DefisDuJour({ onOpen, onPublication, visible = true }: { visible
       texte: !monMot ? 'À toi de deviner' : monMot.trouve ? `Trouvé en ${monMot.motifs.length} essai${monMot.motifs.length > 1 ? 's' : ''}` : motFini ? 'Pas trouvé aujourd’hui, à demain !' : `${monMot.motifs.length} essai${monMot.motifs.length > 1 ? 's' : ''} sur ${MOT_ESSAIS}`,
       fait: motFini,
       etoiles: 2,
+    },
+    {
+      k: 'biscuit',
+      art: biscuit.billet ? 'jeu-biscuit-ouvert' : 'jeu-biscuit',
+      titre: 'Biscuit porte\u2011bonheur',
+      texte: 'Ton message du jour',
+      entier: biscuit.billet ? `Ton mot du jour : ${biscuit.billet.motCle}` : 'Ouvre ton biscuit du jour',
+      fait: !!biscuit.billet,
+      etoiles: 0,
     },
   ]
   const session = `${family.id}:${me.id}:${todayKey()}`
@@ -117,19 +129,21 @@ export function DefisDuJour({ onOpen, onPublication, visible = true }: { visible
                   type="button"
                   {...(tournee ? INERTE : {})}
                   onClick={() => (tap(), l.fait ? tourner(l.k) : onOpen(l.k))}
-                  aria-label={[l.titre, l.entier ?? l.texte, l.aide, l.fait ? 'Terminé. Retourner la carte' : `${l.etoiles} étoile${l.etoiles > 1 ? 's' : ''} à gagner`].filter(Boolean).join('. ')}
+                  aria-label={[l.titre, l.entier ?? l.texte, l.aide, l.fait ? 'Terminé. Retourner la carte' : l.etoiles ? `${l.etoiles} étoile${l.etoiles > 1 ? 's' : ''} à gagner` : l.k === 'biscuit' && biscuit.serie > 1 ? `${biscuit.serie} jours d’affilée` : null].filter(Boolean).join('. ')}
                   className="rituel-face rituel-recto"
                 >
                   <span className="flex items-start justify-between gap-1">
-                    <span className="maison-defi-visuel" aria-hidden="true"><Art name={l.art} size={l.k === 'mot' ? 40 : 35} /></span>
+                    <span className="maison-defi-visuel" aria-hidden="true"><Art name={l.art} size={l.k === 'mot' || l.k === 'biscuit' ? 40 : 35} /></span>
                     {l.fait ? (
                       <span className="relative grid h-[22px] w-[22px] shrink-0 place-items-center rounded-full bg-vert text-white" aria-hidden="true">
                         <Check size={13} strokeWidth={3.4} className={vientDeFinir(l.k) ? 'defi-vient-fait' : ''} />
                         {etoileGagnee(l) && <span className="etoile-gagnee"><Art name="picto-etoile" size={17} /></span>}
                       </span>
-                    ) : (
+                    ) : l.etoiles ? (
                       <span className="flex shrink-0 items-center gap-0.5 pt-0.5 text-legende font-extrabold" aria-hidden="true">+{l.etoiles} <Art name="picto-etoile" size={15} /></span>
-                    )}
+                    ) : l.k === 'biscuit' && biscuit.serie > 1 ? (
+                      <span className="flex shrink-0 items-center gap-0.5 pt-0.5 text-legende font-extrabold text-[#c2410c]" aria-hidden="true"><Flame size={13} fill="currentColor" />{biscuit.serie}</span>
+                    ) : null}
                   </span>
                   <span className="mt-auto block min-w-0">
                     <span className="maison-defi-titre">{l.titre}</span>
@@ -154,6 +168,14 @@ export function DefisDuJour({ onOpen, onPublication, visible = true }: { visible
                       {maPhoto?.image_url || maPhoto?.poster_url
                         ? <img src={maPhoto.image_url ?? maPhoto.poster_url ?? ''} alt="" draggable={false} className="min-h-0 w-full flex-1 rounded-[10px] object-cover" />
                         : <span className="grid flex-1 place-items-center"><Art name="picto-photo" size={46} /></span>}
+                    </Verso>
+                  ) : l.k === 'biscuit' ? (
+                    // le mot du billet en grand : on se souvient du message de la journée d'un coup d'œil
+                    <Verso action="Relire" onAction={() => onOpen('biscuit')}>
+                      {biscuit.billet && <span className="flex flex-1 flex-col items-center justify-center gap-0.5 text-center">
+                        <span className="text-[11px] font-bold uppercase tracking-[0.08em] opacity-70">Ton mot du jour</span>
+                        <span className="font-rond text-[19px] font-bold leading-tight [overflow-wrap:anywhere]">{biscuit.billet.motCle}</span>
+                      </span>}
                     </Verso>
                   ) : (
                     <Verso action="La grille" onAction={() => onOpen('mot')}>{tournee || dos.includes(l.k) ? <MotDuJour trouve={!!monMot?.trouve} essais={monMot?.motifs.length ?? 0} /> : null}</Verso>
