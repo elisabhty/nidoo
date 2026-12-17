@@ -17,8 +17,8 @@ import { demanderOrganiser } from '../lib/demandes'
 import { petille } from '../lib/fete'
 import { choc, select, success, tap, warn } from '../lib/haptic'
 import {
-  bouger, coursesDeLaSemaine, coursesEnvoyees, creneauEnClair, creneauxRestes, dateDe, etatCourses, etatDuJour, ideesPourLaMaison, JOURS, JOURS_COURTS, jourDuProchainRepas, lundiDe, noterCoursesEnvoyees, platsDu, prochainRepas, recetteDe, repasAMontrer, repasPasse, resteAFinir, restesPrevus, seGarde, titreRestes, trajets,
-  useMenus, type Creneau, type EtatJour, type Menu, type Repas,
+  bouger, coursesDeLaSemaine, coursesEnvoyees, creneauEnClair, creneauxRestes, dateDe, enOrdre, etatCourses, etatDuJour, ideesPourLaMaison, JOURS, JOURS_COURTS, jourDuProchainRepas, lundiDe, noterCoursesEnvoyees, platsDu, principalDe, prochainRepas, recetteDe, repasAMontrer, repasPasse, resteAFinir, restesPrevus, seGarde, titreRestes, trajets,
+  useMenus, type Creneau, type EtatJour, type Menu, type Repas, type Service,
 } from '../lib/menus'
 import { recolteDans } from '../lib/potager'
 import { estDeSaison, type Recette } from '../lib/recettes'
@@ -127,7 +127,8 @@ export function CeSoir({ go, onQuand }: { go: (t: Go) => void; /** de quel repas
   }
 
   const plats = platsDu(menus, jour, repas)
-  const plat = plats[0] ?? null
+  // le plat du repas, même quand l'entrée ou le dessert ont été posés avant lui
+  const plat = principalDe(plats) ?? null
   const auMenu = menus.map((m) => m.recette).join()
   // (sans savoir ce que la maison ne mange pas, aucune idée : jamais un plat avec un allergène par défaut)
   const idees = useMemo(() => (passe || !connue ? [] : ideesPourLaMaison(jour, repas, prefs, auMenu.split(','))), [jour, repas, prefs, auMenu, passe, connue])
@@ -233,8 +234,8 @@ export function CeSoir({ go, onQuand }: { go: (t: Go) => void; /** de quel repas
     if (c.jour !== jour) envoyer(image.current, c.jour)
     l.forEach((t) => bouger(cote, t))
     montrer(c)
-    const enFace = l[lot.length]?.m
-    proposer(`${nomDe(lot[0])} déplacé à ${creneauEnClair(c, maintenant)}${enFace ? `, échangé avec ${nomDe(enFace)}` : ''}`, () => {
+    const enFace = principalDe(l.slice(lot.length).map((t) => t.m))
+    proposer(`${nomDe(principalDe(lot)!)} déplacé à ${creneauEnClair(c, maintenant)}${enFace ? `, échangé avec ${nomDe(enFace)}` : ''}`, () => {
       success()
       l.forEach(({ m, vers }) => bouger(cote, { m: { ...m, ...vers }, vers: { jour: m.jour, repas: m.repas, ordre: m.ordre } }))
       setSens(jour > c.jour ? 1 : -1)
@@ -334,7 +335,7 @@ export function CeSoir({ go, onQuand }: { go: (t: Go) => void; /** de quel repas
     montrer({ jour: j, repas: j === prochain.jour ? prochain.repas : repasAMontrer(menus, j) })
   }
   // les restes : ceux de ce plat, pour après lui ; et, pour un repas vide, ceux du repas d'avant
-  const gardable = plats.find((m) => m.recette)
+  const gardable = plat?.recette ? plat : undefined
   const restes = gardable && creneauxRestes(gardable, maintenant).some((c) => c.jour <= suivante.jours[6]) && !restesPrevus(menus, gardable) ? gardable : null
   const aFinir = plat || passe ? null : resteAFinir(menus, { jour, repas })
   const ICONE = { size: 17, strokeWidth: 2.3 }
@@ -369,7 +370,11 @@ export function CeSoir({ go, onQuand }: { go: (t: Go) => void; /** de quel repas
   })
 
   const duPotager = !plat && r ? recolteDans(r.ingredients.map((i) => i.nom), state.recoltes ?? {}) : null
-  const details = [detailsDe(r), plats.length > 1 && `+ ${plats.length - 1} plat${plats.length > 2 ? 's' : ''}`].filter(Boolean).join(' · ')
+  // ce qui va avec, en deux mots : « + entrée et dessert » (le pain et le fromage ne se disent que s'il n'y a qu'eux)
+  const autres = new Set(enOrdre(plats).filter((x) => x.m !== plat).map((x) => x.service))
+  const dits = (l: [Service, string][]) => l.filter(([s]) => autres.has(s)).map(([, mot]) => mot).join(' et ')
+  const enPlus = dits([['entree', 'entrée'], ['dessert', 'dessert']]) || dits([['plat', 'un autre plat'], ['avec', 'accompagnement'], ['fromage', 'fromage']])
+  const details = [detailsDe(r), enPlus && `+ ${enPlus}`].filter(Boolean).join(' · ')
   const apercu = plat && quantites === plat.id ? lignes.filter((l) => l.besoin && !l.placard).slice(0, 2).map((l) => `${l.nom} ${l.besoin.replace(/ /g, '\u00a0')}`).join(' · ') : ''
   const ouvrir = () => (r ? (tap(), setOuverte({ r, pour: plat ? combien : undefined })) : maSemaine())
   const entree = sens > 0 ? 'anim-glisse-g' : sens < 0 ? 'anim-glisse-d' : ''
@@ -456,7 +461,7 @@ export function CeSoir({ go, onQuand }: { go: (t: Go) => void; /** de quel repas
                 <button type="button" onClick={() => (select(), montrer({ jour, repas: autre }))} className="presse mt-2 flex min-h-11 w-full items-center gap-2 rounded-[14px] bg-teinte-doux/45 pl-3 pr-2.5 text-left text-note">
                   <span className="shrink-0 text-teinte-fonce" aria-hidden="true">{autre === 'midi' ? <Sun size={15} strokeWidth={2.4} /> : <Moon size={15} strokeWidth={2.4} />}</span>
                   <b className="shrink-0 font-bold">{LIBELLE[autre]}</b>
-                  <span className="min-w-0 flex-1 truncate text-brume">{platsAutre.length ? platsAutre.map(nomDe).join(', ') : 'Rien de prévu'}</span>
+                  <span className="min-w-0 flex-1 truncate text-brume">{platsAutre.length ? enOrdre(platsAutre).map((x) => nomDe(x.m)).join(', ') : 'Rien de prévu'}</span>
                   <ChevronRight size={15} strokeWidth={2.6} className="shrink-0 text-brume" aria-hidden="true" />
                 </button>
               )}

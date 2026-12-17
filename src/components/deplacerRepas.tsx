@@ -7,7 +7,7 @@ import { Moon, Sun } from 'lucide-react'
 import { useEffect, useRef, useState, type RefObject } from 'react'
 import { isoJour, plusJours } from '../lib/cours'
 import { choc, select } from '../lib/haptic'
-import { creneauEnClair, creneauxRestes, dateDe, estAccompagnement, JOURS, joursOuPoser, platsDu, recetteDe, repasPasse, type Creneau, type Menu, type Repas } from '../lib/menus'
+import { creneauEnClair, creneauxRestes, dateDe, emojiDuMot, JOURS, joursOuPoser, platsDu, principalDe, recetteDe, repasPasse, serviceDe, type Creneau, type Menu, type Repas } from '../lib/menus'
 import { Vignette } from './menus'
 import { nomDe } from './repasMaison'
 import { surEcran } from './surEcran'
@@ -16,8 +16,6 @@ import { Sheet } from './ui'
 const majuscule = (t: string) => t.charAt(0).toUpperCase() + t.slice(1)
 const cleDe = (c: Creneau) => `${c.jour}|${c.repas}`
 const REPAS: Repas[] = ['midi', 'soir']
-/** Le plat d'un repas, d'abord ; à défaut, l'entrée ou le dessert. */
-const principal = (l: Menu[]) => l.find((m) => !estAccompagnement(recetteDe(m))) ?? l[0]
 
 function PetiteSemaine({ jours, menus, maintenant, de, ouvert, lue, vise, onChoisir }: {
   jours: string[]; menus: Menu[]; maintenant: Date
@@ -51,7 +49,7 @@ function PetiteSemaine({ jours, menus, maintenant, de, ouvert, lue, vise, onChoi
             const c = { jour, repas }
             const k = cleDe(c)
             const ici = k === cleDe(de)
-            const m = principal(platsDu(menus, jour, repas))
+            const m = principalDe(platsDu(menus, jour, repas))
             const ok = ouvert(c) && !ici && lue(jour)
             const dessous = !!vise && cleDe(vise) === k
             const dit = `${majuscule(creneauEnClair(c, maintenant))}, ${ici ? 'là où il est' : !ouvert(c) ? (repasPasse(c, maintenant) ? 'passé' : 'pas possible') : m ? `déjà prévu : ${nomDe(m)}` : 'libre'}`
@@ -66,7 +64,7 @@ function PetiteSemaine({ jours, menus, maintenant, de, ouvert, lue, vise, onChoi
                   : 'justify-center border-[1.5px] border-dashed border-[#CFC4EC] text-teinte-fonce'}`}>
                 {!ouvert(c) && !ici ? (repasPasse(c, maintenant) ? 'Passé' : '') : !lue(jour) ? null : m ? (
                   <>
-                    <span className="shrink-0 text-[17px] leading-none" aria-hidden="true">{recetteDe(m)?.emoji ?? '🍽️'}</span>
+                    <span className="shrink-0 text-[17px] leading-none" aria-hidden="true">{recetteDe(m)?.emoji ?? emojiDuMot(m.titre ?? '')}</span>
                     <span className="line-clamp-2 min-w-0 flex-1 [overflow-wrap:anywhere]">{nomDe(m)}</span>
                   </>
                 ) : dessous ? 'Ici' : 'Libre'}
@@ -81,18 +79,18 @@ function PetiteSemaine({ jours, menus, maintenant, de, ouvert, lue, vise, onChoi
 
 /** « Déplacer » et « Garder les restes » : on touche le repas où ça va. `lot` : un plat, ou tout le repas. */
 export function DeplacerSheet({ lot, restes = false, menus, maintenant, lue, onChoisir, onClose }: { lot: Menu[]; restes?: boolean; menus: Menu[]; maintenant: Date; lue: (jour: string) => boolean; onChoisir: (c: Creneau) => void; onClose: () => void }) {
-  const m = principal(lot)
+  const m = principalDe(lot)!
   const possibles = restes ? creneauxRestes(m, maintenant) : []
   const jours = restes ? [...new Set(possibles.map((c) => c.jour))] : joursOuPoser(m.jour, maintenant)
   const ouvert = (c: Creneau) => (restes ? possibles.some((x) => cleDe(x) === cleDe(c)) : !repasPasse(c, maintenant))
-  const echange = !restes && !repasPasse(m, maintenant) && lot.some((x) => !estAccompagnement(recetteDe(x))) && jours.some((jour) => REPAS.some((repas) => ouvert({ jour, repas }) && cleDe({ jour, repas }) !== cleDe(m) && platsDu(menus, jour, repas).length))
+  const echange = !restes && !repasPasse(m, maintenant) && lot.some((x) => serviceDe(x) === 'plat') && jours.some((jour) => REPAS.some((repas) => ouvert({ jour, repas }) && cleDe({ jour, repas }) !== cleDe(m) && platsDu(menus, jour, repas).length))
   return (
     <Sheet title={restes ? 'Garder les restes' : 'Déplacer'} onClose={onClose}>
       <div className="mb-4 mt-1 flex items-center gap-3">
         <Vignette r={recetteDe(m)} titre={m.titre} taille={46} grand />
         <p className="min-w-0 flex-1">
-          <span className="line-clamp-2 text-sous font-bold leading-snug">{nomDe(m)}{lot.length > 1 ? ` + ${lot.length - 1}` : ''}</span>
-          <span className="block text-note text-brume">{restes ? 'Pour quel repas ?' : majuscule(creneauEnClair(m, maintenant))}</span>
+          <span className="line-clamp-2 text-sous font-bold leading-snug">{nomDe(m)}</span>
+          <span className="block text-note text-brume">{restes ? 'Pour quel repas ?' : majuscule(creneauEnClair(m, maintenant))}{!restes && lot.length > 1 && ' · tout le repas'}</span>
         </p>
       </div>
       <PetiteSemaine jours={jours} menus={menus} maintenant={maintenant} de={m} ouvert={ouvert} lue={lue} onChoisir={onChoisir} />
@@ -230,7 +228,7 @@ export function PlatSouleve({ glisse, menus, maintenant, jours, lue }: { glisse:
   const { m, cible, dessus, haut } = glisse
   // elle tient dans la moitié de l'écran : sur un petit iPhone, les premiers jours seulement (« Déplacer » les montre tous)
   const lignes = Math.max(3, Math.min(jours.length, Math.floor((window.innerHeight / 2 - 84) / 48)))
-  const enFace = cible && !repasPasse(m, maintenant) && !estAccompagnement(recetteDe(m)) ? platsDu(menus, cible.jour, cible.repas).find((x) => !estAccompagnement(recetteDe(x))) : undefined
+  const enFace = cible && !repasPasse(m, maintenant) && serviceDe(m) === 'plat' ? platsDu(menus, cible.jour, cible.repas).find((x) => serviceDe(x) === 'plat') : undefined
   return surEcran(
     <>
       <div className="anim-fondu pointer-events-none absolute inset-0 z-[78] bg-[#201b2e]/20" aria-hidden="true" />

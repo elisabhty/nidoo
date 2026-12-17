@@ -253,6 +253,51 @@ export function etatDuJour(menus: Menu[], jour: string): EtatJour {
 export const repasAMontrer = (menus: Menu[], jour: string): Repas => (!platsDu(menus, jour, 'soir').length && platsDu(menus, jour, 'midi').length ? 'midi' : 'soir')
 export const recetteDe = (m: Menu): Recette | null => (m.recette ? trouverRecette(m.recette) ?? null : null)
 
+// ───────── L'ordre d'un repas ─────────
+// Elisa, 17 déc., devant un dîner où « Fromage » précédait « Salade verte » et où les yaourts n'étaient pas avec le dessert :
+// « je ne comprends pas l'ordre ». Un repas se lit comme on le mange : l'entrée, le plat et ce qui va avec, le fromage, le
+// dessert ; pas dans l'ordre où on l'a ajouté. Un mot (« Yaourt ») sait aussi où il va.
+
+export type Service = 'entree' | 'plat' | 'avec' | 'fromage' | 'dessert'
+const RANG: Record<Service, number> = { entree: 0, plat: 1, avec: 2, fromage: 3, dessert: 4 }
+const MOT_DESSERT = /^(yaourt|yahourt|fruit|salade de fruit|compote|glace|sorbet|gateau|dessert|mousse|flan|biscuit|cookie|creme (dessert|brulee|caramel)|fromage blanc|petit suisse|riz au lait|chocolat|pomme$|poire|banane|orange|clementine|mandarine|kiwi|raisin|ananas|mangue|fraise|framboise|tarte aux? (pomme|poire|fruit|citron|fraise|chocolat))/
+const MOT_FROMAGE = /^(fromage|plateau de fromage|camembert|comte|chevre|brie|roquefort|emmental)/
+const MOT_ENTREE = /^(entree|crudite|charcuterie|salade de |salade compose|carotte rapee|betterave|radis|melon|avocat|oeuf mimosa|taboule)/
+const MOT_AVEC = /^(salade( verte)?$|pain|baguette|riz|frite|puree|legume|haricot|semoule|quinoa|pomme de terre|ratatouille)/
+const MOT_SOUPE = /^(soupe|veloute|potage|bouillon)/
+/** Ce qu'est un plat dans son repas. */
+export function serviceDe(m: Menu): Service {
+  const r = recetteDe(m)
+  if (r) return r.cat === 'entree' || r.cat === 'dessert' ? r.cat : 'plat'
+  const k = cle(m.titre ?? '')
+  return MOT_DESSERT.test(k) ? 'dessert' : MOT_FROMAGE.test(k) ? 'fromage' : MOT_ENTREE.test(k) ? 'entree' : MOT_AVEC.test(k) ? 'avec' : 'plat'
+}
+/** Le plat du repas, celui qu'on montre en grand : une recette, sinon ce qu'on a écrit, sinon ce qu'il y a. */
+export const principalDe = (plats: Menu[]): Menu | undefined => {
+  const l = plats.filter((m) => serviceDe(m) === 'plat')
+  return l.find((m) => m.recette) ?? l[0] ?? plats[0]
+}
+/** Les plats d'un repas, dans l'ordre où on les mange. */
+export function enOrdre(plats: Menu[]): { m: Menu; service: Service }[] {
+  const p = principalDe(plats)
+  return plats
+    .map((m) => {
+      const s = serviceDe(m)
+      // un mot qu'on ne connaît pas, à côté d'une recette : il va avec elle ; une soupe, elle, la précède
+      const mot = s === 'plat' && m !== p && !m.recette && !!p?.recette
+      return { m, service: !mot ? s : MOT_SOUPE.test(cle(m.titre ?? '')) ? ('entree' as const) : ('avec' as const) }
+    })
+    .sort((a, b) => RANG[a.service] - RANG[b.service] || Number(b.m === p) - Number(a.m === p) || a.m.ordre - b.m.ordre)
+}
+/** L'image d'un repas écrit à la main (« Fromage », « Resto », « Restes : … ») : tous avaient la même assiette. */
+const IMAGES: [RegExp, string][] = [
+  [/^reste/, '🥡'], [/^salade de fruit/, '🍓'], [/^salade( verte)?$/, '🥬'], [/^salade/, '🥗'], [/^(pain|baguette)/, '🥖'], [/^(fromage blanc|petit suisse|yaourt|yahourt)/, '🥛'], [/^(fromage|plateau de fromage|camembert|comte|chevre|brie)/, '🧀'],
+  [/^(compote|pomme$)/, '🍏'], [/^fruit/, '🍎'], [/^(glace|sorbet)/, '🍨'], [/^(gateau|dessert|tarte)/, '🍰'], [/^(biscuit|cookie)/, '🍪'], [/^chocolat/, '🍫'], [/^(flan|creme|mousse)/, '🍮'],
+  [/^pizza/, '🍕'], [/^(sandwich|croque)/, '🥪'], [/^burger/, '🍔'], [/^(soupe|veloute|potage|bouillon)/, '🥣'], [/^(crudite|carotte)/, '🥕'], [/^charcuterie/, '🥓'], [/^frite/, '🍟'], [/^riz/, '🍚'], [/^(pate|spaghetti)/, '🍝'],
+  [/^(omelette|oeuf)/, '🍳'], [/^(crepe|galette)/, '🥞'], [/^(pique nique|piquenique)/, '🧺'], [/^(chez|invite)/, '🏡'], [/^(legume|haricot)/, '🥦'], [/^(sushi|maki)/, '🍣'], [/^raclette/, '🫕'],
+]
+export const emojiDuMot = (titre: string) => IMAGES.find(([re]) => re.test(cle(titre)))?.[1] ?? '🍽️'
+
 // ───────── Ce qu'il y a dans l'assiette ─────────
 
 const RE_POISSON = /\b(saumon|cabillaud|colin|thon|sardine|maquereau|truite|bar|dorade|merlu|lieu|poisson|crevette|moule|encornet|calamar|saint jacques|huitre|tarama)/
@@ -320,7 +365,8 @@ export function convientAuxProfils(r: Recette, profils: Profil[]): boolean {
 // ───────── Le bilan de la semaine ─────────
 
 export type Bilan = {
-  plats: number
+  /** combien de repas (un plat, son entrée et son dessert : un seul) */
+  repas: number
   /** pour toute la maison, en euros */
   budget: number
   /** par personne et par repas, en moyenne */
@@ -337,10 +383,15 @@ export function bilanDe(menus: Menu[], personnes: number): Bilan {
   const reps = rs.map((x) => ({ ...x, rep: reperesSurs(x.r) }))
   const avecKcal = reps.filter((x) => x.rep)
   const p = (r: Recette) => proteineDe(r)
+  // le budget et les calories comptent tout le repas, l'entrée et le dessert compris ; « par repas », seulement ceux dont on
+  // connaît le plat
+  const tout = menus.map((m) => ({ m, rep: recetteDe(m) ? reperesSurs(recetteDe(m)!) : null }))
+  const cleRepas = (m: Menu) => `${m.jour}|${m.repas}`
+  const connus = new Set(avecKcal.map((x) => cleRepas(x.m)))
   return {
-    plats: menus.length,
-    budget: Math.round(reps.reduce((s, x) => s + (x.rep?.prix ?? 0) * (x.m.portions ?? personnes), 0)),
-    kcal: avecKcal.length ? Math.round(avecKcal.reduce((s, x) => s + x.rep!.kcal, 0) / avecKcal.length) : null,
+    repas: new Set(menus.map(cleRepas)).size,
+    budget: Math.round(tout.reduce((s, x) => s + (x.rep?.prix ?? 0) * (x.m.portions ?? personnes), 0)),
+    kcal: connus.size ? Math.round(tout.filter((x) => connus.has(cleRepas(x.m))).reduce((s, x) => s + (x.rep?.kcal ?? 0), 0) / connus.size) : null,
     poisson: rs.filter((x) => p(x.r) === 'poisson').length,
     viandeRouge: rs.filter((x) => p(x.r) === 'viande-rouge').length,
     vegetarien: rs.filter((x) => p(x.r) === 'vegetarien').length,
@@ -480,8 +531,6 @@ export function ideesDuGenre(cat: 'entree' | 'dessert', jour: string, prefs: Pre
   const n = choix.length ? Math.round(d.getTime() / 86400000) % choix.length : 0
   return [...choix.slice(n), ...choix.slice(0, n)]
 }
-/** Ce qui accompagne le plat : une entrée, un dessert. */
-export const estAccompagnement = (r: Recette | null) => r?.cat === 'entree' || r?.cat === 'dessert'
 
 /** Un autre plat pour ce créneau (même profils), différent de ceux de la semaine ; une entrée se change pour une entrée,
  *  un dessert pour un dessert. */
@@ -541,7 +590,7 @@ export function joursOuPoser(jour: string, d: Date): string[] {
   return joursDe(isoJour(lundiDuPlat) > isoJour(ouvert) ? lundiDuPlat : ouvert)
 }
 const apres = (a: Creneau, b: Creneau) => a.jour > b.jour || (a.jour === b.jour && a.repas === 'soir' && b.repas === 'midi')
-const estPlat = (m: Menu) => !estAccompagnement(recetteDe(m))
+const estPlat = (m: Menu) => serviceDe(m) === 'plat'
 
 /** Un plat change de repas : ce qui bouge, et où. `lot` : un plat, ou tout un repas (l'entrée et le dessert suivent).
  *  Le repas est déjà pris : les deux plats s'échangent, sauf si celui d'où l'on vient est passé (on n'envoie rien dans le

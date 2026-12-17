@@ -14,9 +14,9 @@ import { duree } from '../lib/etapes'
 import { photoDe, type Recette } from '../lib/recettes'
 import { euros, minutesDe, reperesSurs } from '../lib/reperesRecettes'
 import {
-  autrePlat, bilanDe, composer, couvertsDu, creneauxEnClair, estAccompagnement, etatDuJour, EVT_MENUS, ideesDuGenre, noterCoursesEnvoyees, idMenu, coursesDeLaSemaine, creneauOuvert, dateDe, garderCreneaux, JOURS, JOURS_COURTS, lireCreneaux, lundiDe, platsDu,
+  autrePlat, bilanDe, composer, couvertsDu, creneauxEnClair, emojiDuMot, enOrdre, etatDuJour, EVT_MENUS, ideesDuGenre, noterCoursesEnvoyees, idMenu, coursesDeLaSemaine, creneauOuvert, dateDe, garderCreneaux, JOURS, JOURS_COURTS, lireCreneaux, lundiDe, platsDu,
   recetteDe, seGarde, sessionBatch, titreSemaine, useMenus, type Creneaux, type Menu, type Profil, type Repas, platsAllergie,
-  bouger, creneauEnClair, creneauxRestes, joursOuPoser, premierJourOuvert, repasPasse, resteAFinir, restesPrevus, titreRestes, trajets, type Creneau,
+  bouger, creneauEnClair, creneauxRestes, joursOuPoser, premierJourOuvert, principalDe, repasPasse, resteAFinir, restesPrevus, titreRestes, serviceDe, trajets, type Creneau, type Service,
 } from '../lib/menus'
 import { Btn, choisir, Nombre, Segments, Sheet, Switch } from './ui'
 import { FONDS, RecettesPage, useConvives } from './recettes'
@@ -58,7 +58,7 @@ export function Vignette({ r, taille = 46, titre, batch = false, pret = false, g
   return (
     <span className="relative block shrink-0" style={{ width: taille, height: taille }} aria-hidden="true">
       <span className="absolute inset-0 grid place-items-center overflow-hidden" style={{ borderRadius: taille >= 76 ? 20 : taille >= 64 ? 18 : taille >= 54 ? 15 : 13, background: r ? FONDS[r.cat] : 'linear-gradient(160deg,#F6F4FB,#E5E0F1)' }}>
-        {photo ? <img src={photo} alt="" loading="lazy" decoding="async" draggable={false} className="absolute inset-0 h-full w-full object-cover" /> : <span style={{ fontSize: taille * (grand ? 0.62 : 0.5) }} className="leading-none">{r?.emoji ?? (titre ? '🍽️' : '')}</span>}
+        {photo ? <img src={photo} alt="" loading="lazy" decoding="async" draggable={false} className="absolute inset-0 h-full w-full object-cover" /> : <span style={{ fontSize: taille * (grand ? 0.62 : 0.5) }} className="leading-none">{r?.emoji ?? (titre ? emojiDuMot(titre) : '')}</span>}
       </span>
       {/* un plat du batch cooking : une petite cocotte posée sur le coin de sa vignette (Elisa, 14 déc. : l'étiquette
           « Batch » était collée sous le temps) */}
@@ -182,7 +182,7 @@ export function MenusSemaine({ ouvrirRecette, onCourses, demande }: { /** la Mai
     if (!l.length) return choc()
     success()
     const de = { jour: lot[0].jour, repas: lot[0].repas }
-    const enFace = l.slice(lot.length).map((t) => t.m)
+    const enFace = principalDe(l.slice(lot.length).map((t) => t.m))
     const faire = () => {
       deplacerPour.current(l)
       setArrive(l.filter((t) => t.vers.jour === c.jour).map((t) => t.m.id))
@@ -190,7 +190,7 @@ export function MenusSemaine({ ouvrirRecette, onCourses, demande }: { /** la Mai
       setChange({
         anciens: [], nouveaux: lot.map((m) => m.id), de: creneauEnClair(de, maintenant), vers: creneauEnClair(c, maintenant),
         repas: c.repas,
-        ou: `${nomDuPlat(lot[0])}${enFace.length ? `, échangé avec ${nomDuPlat(enFace[0])}` : ''}`,
+        ou: `${nomDuPlat(principalDe(lot)!)}${enFace ? `, échangé avec ${nomDuPlat(enFace)}` : ''}`,
         defaire: () => {
           deplacerPour.current(l.map(({ m, vers }) => ({ m: { ...m, ...vers }, vers: { jour: m.jour, repas: m.repas, ordre: m.ordre } })))
           setArrive(l.map((t) => t.m.id))
@@ -327,10 +327,10 @@ export function MenusSemaine({ ouvrirRecette, onCourses, demande }: { /** la Mai
   const [ajout, setAjout] = useState<{ jour: string; repas: Repas; idee: Recette | null; /** un plat est déjà prévu : de quoi compléter le repas */ avec?: Recette[] } | null>(null)
   const ajouter = async (jour: string, repas: Repas) => {
     tap()
-    const plats = platsDu(menus, jour, repas).map(recetteDe)
+    const services = enOrdre(platsDu(menus, jour, repas)).map((x) => x.service)
     // sans les allergies, pas d'idée : on peut toujours écrire son repas ou choisir une recette
     if (!cuisine.connue) return setAjout({ jour, repas, idee: null })
-    const avec = plats.some((x) => !estAccompagnement(x)) ? (['entree', 'dessert'] as const).filter((c) => !plats.some((x) => x?.cat === c)).flatMap((c) => ideesDuGenre(c, jour, prefs).filter((x) => !menus.some((m) => m.recette === x.id)).slice(0, c === 'dessert' ? 2 : 1)) : undefined
+    const avec = services.includes('plat') ? (['entree', 'dessert'] as const).filter((c) => !services.includes(c)).flatMap((c) => ideesDuGenre(c, jour, prefs).filter((x) => !menus.some((m) => m.recette === x.id)).slice(0, c === 'dessert' ? 2 : 1)) : undefined
     setAjout({ jour, repas, avec, idee: autrePlat(jours, menus, { id: '', family_id: fid, jour, repas, recette: null, titre: 'x', ordre: 0, portions: null, batch: false, added_by: null }, profils, prefs) })
   }
   // les options d'un plat (les trois points) : une feuille rangée, plus une longue liste
@@ -579,12 +579,14 @@ export function MenusSemaine({ ouvrirRecette, onCourses, demande }: { /** la Mai
         {repasDuJour.map((r, n) => {
           const plats = platsDu(menus, jour, r)
           const couverts = couvertsDu(plats, personnes)
-          // l'entrée, le plat, le dessert ; le plat est montré en grand, ce qui l'accompagne sur une ligne
-          const rang = (m: Menu) => ({ entree: 0, dessert: 2 })[recetteDe(m)?.cat as string] ?? 1
-          const ranges = [...plats].sort((a, b) => rang(a) - rang(b))
-          const mets = plats.filter((m) => !estAccompagnement(recetteDe(m)))
-          const principal = mets.find((m) => m.recette) ?? mets[0] ?? plats[0]
-          const remplacable = principal && recetteDe(principal) && !(principal.batch && principal.pret) && mets.filter((m) => m.recette).length < 2 ? principal : null
+          // dans l'ordre où on les mange (Elisa, 17 déc. : « je ne comprends pas l'ordre ») : l'entrée ; le plat, en grand, et
+          // ce qui va avec, le fromage ; le dessert. Chaque moment a son nom, dès qu'il y en a deux.
+          const principal = principalDe(plats)
+          const ranges = enOrdre(plats)
+          const moments = ([['Entrée', ['entree']], ['Plat', ['plat', 'avec', 'fromage']], ['Dessert', ['dessert']]] as [string, Service[]][])
+            .map(([nom, services]) => ({ nom, plats: ranges.filter((x) => services.includes(x.service)).map((x) => x.m) }))
+            .filter((x) => x.plats.length)
+          const remplacable = principal && recetteDe(principal) && !(principal.batch && principal.pret) && plats.filter((m) => m.recette && serviceDe(m) === 'plat').length < 2 ? principal : null
           const cle = `${jour}|${r}`
           const vise = !!glisse && !glisse.dessus && glisse.cible?.jour === jour && glisse.cible.repas === r
           // derrière nous : on n'y pose plus rien ; mangé (ou marqué « Fait ») : il reste à garder les restes
@@ -637,7 +639,12 @@ export function MenusSemaine({ ouvrirRecette, onCourses, demande }: { /** la Mai
                       </div>
                     )}
                   </div>
-                  {ranges.map((m) => {
+                  <div className="flex flex-col gap-4">
+                  {moments.map((moment) => (
+                  <div key={moment.nom} role="group" aria-label={moment.nom}>
+                  {moments.length > 1 && <p className="mb-1.5 text-mini font-bold text-brume">{moment.nom}</p>}
+                  <div className="flex flex-col gap-2">
+                  {moment.plats.filter((m) => m.recette || m.id === principal?.id).map((m) => {
                     const rec = recetteDe(m)
                     const rep = rec ? reperesSurs(rec) : null
                     const min = rec ? minutesDe(rec) : null
@@ -662,12 +669,12 @@ export function MenusSemaine({ ouvrirRecette, onCourses, demande }: { /** la Mai
                     // ce qui va avec le plat (une entrée, un dessert, du pain) : une ligne, plus petite
                     if (m.id !== principal?.id)
                       return (
-                        <div key={m.id} data-plat={m.id} {...proprietes(m)} onAnimationEnd={arrivee} className={`${cadre} mt-2.5 gap-3 rounded-[18px] bg-fond p-2 pr-3.5`}>
+                        <div key={m.id} data-plat={m.id} {...proprietes(m)} onAnimationEnd={arrivee} className={`${cadre} gap-3 rounded-[18px] bg-fond p-2 pr-3.5`}>
                           <button type="button" onClick={ouvrir} tabIndex={-1} aria-hidden="true" className="shrink-0"><Vignette r={rec} titre={m.titre} taille={46} grand batch={m.batch} pret={m.batch && !!m.pret} aSavoir={!!alerte && !alerte.grave} /></button>
                           <div className="min-w-0 flex-1">
                             <button type="button" onClick={ouvrir} className="block w-full text-left">
                               <span className="line-clamp-2 text-sous font-bold leading-tight">{nom}</span>
-                              <span className="mt-0.5 block text-mini text-brume">{[rec?.cat === 'entree' ? 'Entrée' : rec?.cat === 'dessert' ? 'Dessert' : null, rep && `${Math.round(rep.kcal)} kcal`, rep && `${euros(rep.prix)}/pers.`, pour].filter(Boolean).join(' · ')}</span>
+                              <span className="mt-0.5 block text-mini text-brume">{[rep && `${Math.round(rep.kcal)} kcal`, rep && `${euros(rep.prix)}/pers.`, pour].filter(Boolean).join(' · ')}</span>
                             </button>
                             {avis}
                           </div>
@@ -719,6 +726,25 @@ export function MenusSemaine({ ouvrirRecette, onCourses, demande }: { /** la Mai
                       </div>
                     )
                   })}
+                  {/* ce qu'on a écrit d'un mot (pain, fromage, yaourt) : des pastilles côte à côte, plus une grande ligne chacun */}
+                  {(() => {
+                    const mots = moment.plats.filter((m) => !m.recette && m.id !== principal?.id)
+                    return mots.length > 0 && (
+                      <div className="flex flex-wrap gap-2">
+                        {mots.map((m) => (
+                          <button key={m.id} type="button" data-plat={m.id} {...proprietes(m)} onClick={() => void actions(m)} onAnimationEnd={() => setArrive((a) => a.filter((x) => x !== m.id))} aria-label={`Options : ${m.titre}`}
+                            className={`presse cible flex min-h-9 min-w-0 max-w-full select-none items-center gap-1.5 rounded-full bg-fond pl-2.5 pr-3.5 text-note font-semibold text-encre [-webkit-touch-callout:none] ${arrive.includes(m.id) ? 'anim-pop' : ''} ${glisse?.m.id === m.id ? 'opacity-30' : ''}`}>
+                            <span className="shrink-0 text-[17px] leading-none" aria-hidden="true">{emojiDuMot(m.titre ?? '')}</span>
+                            <span className="truncate">{m.titre}</span>
+                          </button>
+                        ))}
+                      </div>
+                    )
+                  })()}
+                  </div>
+                  </div>
+                  ))}
+                  </div>
                   {/* les gestes du repas, écrits en toutes lettres (« ↻ » seul ne disait pas ce qu'il faisait). Avant de le
                       cuisiner : le remplacer, le déplacer, le compléter. Une fois fait, ou passé : garder les restes, ou le
                       remettre à un autre jour (Elisa, 17 déc.) */}
@@ -765,12 +791,12 @@ export function MenusSemaine({ ouvrirRecette, onCourses, demande }: { /** la Mai
 
       {/* le bilan de la semaine : combien de repas, le budget, les calories (les pastilles de l'équilibre, poisson,
           légumineuses, viande rouge, légumes, sont retirées : Elisa, 14 déc.) */}
-      {bilan.plats > 0 && (
+      {bilan.repas > 0 && (
         <div data-glisse="bilan" className="mt-3 rounded-[24px] bg-carte p-4 shadow-carte">
           <p className="mb-2.5 text-[11px] font-extrabold uppercase tracking-[0.1em] text-brume">Bilan de la semaine</p>
           <div className="grid grid-cols-3">
             <div className="min-w-0 pr-2">
-              <span className="block font-rond text-[22px] font-bold leading-tight">{bilan.plats}</span>
+              <span className="block font-rond text-[22px] font-bold leading-tight">{bilan.repas}</span>
               <span className="mt-0.5 block text-mini font-semibold text-brume">repas</span>
             </div>
             <div className="min-w-0 border-l border-trait px-3">
@@ -851,6 +877,7 @@ export function MenusSemaine({ ouvrirRecette, onCourses, demande }: { /** la Mai
           idee={ajout.idee}
           restes={(() => { const x = resteAFinir(deux, ajout); return x ? titreRestes(x) : undefined })()}
           avec={ajout.avec}
+          deja={platsDu(menus, ajout.jour, ajout.repas).map((m) => m.titre ?? '')}
           onAvec={(x) => (poser(x, ajout.jour, ajout.repas), setAjout(null))}
           onClose={() => setAjout(null)}
           onEcrire={(t) => (poser(null, ajout.jour, ajout.repas, t), setAjout(null))}
@@ -985,9 +1012,9 @@ function CreneauxSheet({ creneaux, onClose, onChanger }: { creneaux: Creneaux; o
 
 /** « Ajouter au dîner » : on écrit tout de suite (ou on touche une idée toute faite), on choisit une recette, ou on
  *  prend l'idée de Nidoo, déjà nommée. */
-export function AjouterRepasSheet({ titre, quand, idee, restes, avec, onAvec, onClose, onEcrire, onRecettes, onIdee }: { titre: string; quand: string; idee: Recette | null; /** « Restes : … », le plat du repas d'avant */ restes?: string; /** le repas a déjà son plat : une entrée, des desserts pour le compléter */ avec?: Recette[]; onAvec?: (r: Recette) => void; onClose: () => void; onEcrire: (t: string) => void; onRecettes: () => void; onIdee: () => void }) {
+export function AjouterRepasSheet({ titre, quand, idee, restes, avec, deja = [], onAvec, onClose, onEcrire, onRecettes, onIdee }: { titre: string; quand: string; idee: Recette | null; /** « Restes : … », le plat du repas d'avant */ restes?: string; /** le repas a déjà son plat : une entrée, des desserts pour le compléter */ avec?: Recette[]; /** les mots déjà posés à ce repas (« Pain ») : on ne les repropose pas */ deja?: string[]; onAvec?: (r: Recette) => void; onClose: () => void; onEcrire: (t: string) => void; onRecettes: () => void; onIdee: () => void }) {
   const [t, setT] = useState('')
-  const IDEES = avec ? ['Salade verte', 'Pain', 'Fromage', 'Yaourt', 'Fruits', 'Compote'] : [restes ?? 'Restes', 'Resto', 'Pizza', 'Chez mamie', 'Sandwichs', 'Soupe et fromage']
+  const IDEES = (avec ? ['Salade verte', 'Pain', 'Fromage', 'Yaourt', 'Fruits', 'Compote'] : [restes ?? 'Restes', 'Resto', 'Pizza', 'Chez mamie', 'Sandwichs', 'Soupe et fromage']).filter((x) => !deja.includes(x))
   return (
     <Sheet title={titre} onClose={onClose}>
       <p className="-mt-1 text-note text-brume first-letter:uppercase">{quand}</p>
@@ -996,7 +1023,7 @@ export function AjouterRepasSheet({ titre, quand, idee, restes, avec, onAvec, on
         <button type="submit" disabled={!t.trim()} className="presse min-h-10 shrink-0 rounded-[12px] bg-teinte px-3.5 text-note font-bold text-white disabled:opacity-40">Ajouter</button>
       </form>
       <div className="mt-2.5 flex flex-wrap gap-2">
-        {IDEES.map((x) => <button key={x} type="button" onClick={() => (select(), onEcrire(x))} className={`${pastille(false)} max-w-full`}><span className="truncate">{x}</span></button>)}
+        {IDEES.map((x) => <button key={x} type="button" onClick={() => (select(), onEcrire(x))} className={`${pastille(false)} max-w-full`}><span className="shrink-0 text-[16px] leading-none" aria-hidden="true">{emojiDuMot(x)}</span><span className="truncate">{x}</span></button>)}
       </div>
       {!!avec?.length && (
         <ul className="mt-4 space-y-2">
