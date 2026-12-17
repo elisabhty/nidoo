@@ -1816,7 +1816,7 @@ export function RecetteSheet({ recette: donnee, onClose, onAjouter, onAjouterUn,
   const [pdf, setPdf] = useState(false)
   // ce qui, dans cette recette, ne va pas avec les préférences cuisine de la maison (une allergie d'abord)
   const prefsMaison = useCuisine(api, state.family.id).prefs
-  const alerteMaison = prefsMaison.fait && recette.cat !== 'liste' && recette.cat !== 'bebe' ? avertissement(conflitsDe(recette, prefsMaison)) : null
+  const alerteMaison = (prefsMaison.fait || prefsMaison.allergies.length > 0) && recette.cat !== 'liste' && recette.cat !== 'bebe' ? avertissement(conflitsDe(recette, prefsMaison)) : null
   // jsPDF et ses polices se préparent pendant qu'on lit la fiche : l'export part tout de suite
   useEffect(() => {
     const t = window.setTimeout(() => void prechargerPdf().catch(() => {}), 900)
@@ -2546,7 +2546,7 @@ export function RecettesPage({ onClose, onChoisir, occasion: occasionDepart, ret
   // que les recettes sans les allergènes, les aliments évités, et qui vont avec les régimes et les appareils
   const foyer = useHome()
   const maisonPrefs = useCuisine(foyer.api, foyer.state.family.id).prefs
-  const maisonPossible = maisonPrefs.fait && aDesContraintes(maisonPrefs)
+  const maisonPossible = (maisonPrefs.fait || maisonPrefs.allergies.length > 0) && aDesContraintes(maisonPrefs)
   const [pourNous, setPourNous] = useState(vuePage.pourNous)
   const maison = (r: Recette) => !maisonPossible || !pourNous || r.cat === 'bebe' || r.cat === 'liste' || convientALaMaison(r, maisonPrefs)
   const okAvec = (f: Filtres) => (r: Recette) => convient(r, f.regimes, f.objectifs) && pourAge(r, f.age) && pratique(f)(r) && maison(r)

@@ -8,7 +8,7 @@ import { isoJour, lundi, plusJours } from './cours'
 import { preparationDe, tempsDe } from './etapes'
 import { estDeSaison, ideesDuSoir, LES_RECETTES, ligneDe, portionsFamille, trouverRecette, type Ingredient, type Ligne, type Recette, type Unite } from './recettes'
 import { convient } from './regimes'
-import { convientALaMaison, type PrefsCuisine } from './cuisine'
+import { conflitsDe, convientALaMaison, type PrefsCuisine } from './cuisine'
 import { minutesDe, poidsPiece, reperesSurs } from './reperesRecettes'
 import type { Backend } from './types'
 
@@ -327,7 +327,7 @@ export function bilanDe(menus: Menu[], personnes: number): Bilan {
 
 /** `prefs` : les préférences cuisine de la maison (allergies, aliments évités, régimes, appareils) : rien de ce qui
  *  ne leur convient n'est proposé. */
-export type Demande = { profils: Profil[]; creneaux: Creneaux; batch: boolean; personnes: number; prefs?: PrefsCuisine; /** des recettes à ne pas proposer */ sans?: (string | null)[] }
+export type Demande = { profils: Profil[]; creneaux: Creneaux; batch: boolean; personnes: number; prefs?: PrefsCuisine; /** des recettes à ne pas proposer */ sans?: (string | null)[]; /** et seulement celles-ci (un plat du batch se garde) */ seulement?: (r: Recette) => boolean }
 export type Proposition = Omit<Menu, 'id' | 'family_id' | 'added_by'>
 
 /**
@@ -343,7 +343,7 @@ export function composer(jours: string[], deja: Menu[], d: Demande, hasard = Mat
   const enfants = d.prefs ? d.prefs.enfants + d.prefs.petits > 0 : false
   const petits = !!d.prefs?.petits
   const candidats = LES_RECETTES.filter(
-    (r) => PLATS.includes(r.cat) && convientAuxProfils(r, d.profils) && (!d.prefs || convientALaMaison(r, d.prefs)) && (!enfants || douxPourEnfants(r)) && (!petits || pourToutPetits(r)),
+    (r) => PLATS.includes(r.cat) && convientAuxProfils(r, d.profils) && (!d.prefs || convientALaMaison(r, d.prefs)) && (!enfants || douxPourEnfants(r)) && (!petits || pourToutPetits(r)) && (!d.seulement || d.seulement(r)),
   )
   const libres: { jour: string; repas: Repas; semaine: boolean }[] = []
   jours.forEach((jour, i) => {
@@ -458,12 +458,12 @@ export const estAccompagnement = (r: Recette | null) => r?.cat === 'entree' || r
 
 /** Un autre plat pour ce créneau (même profils), différent de ceux de la semaine ; une entrée se change pour une entrée,
  *  un dessert pour un dessert. */
-export function autrePlat(jours: string[], menus: Menu[], m: Menu, profils: Profil[], prefs?: PrefsCuisine): Recette | null {
+export function autrePlat(jours: string[], menus: Menu[], m: Menu, profils: Profil[], prefs?: PrefsCuisine, o: { sans?: string[]; seulement?: (r: Recette) => boolean } = {}): Recette | null {
   const actuel = recetteDe(m)
   if (prefs && (actuel?.cat === 'entree' || actuel?.cat === 'dessert')) {
     const l = ideesDuGenre(actuel.cat, m.jour, prefs)
     const k = l.findIndex((r) => r.id === actuel.id)
-    return [...l.slice(k + 1), ...l.slice(0, k + 1)].find((r) => !menus.some((x) => x.recette === r.id)) ?? null
+    return [...l.slice(k + 1), ...l.slice(0, k + 1)].find((r) => !menus.some((x) => x.recette === r.id) && !o.sans?.includes(r.id)) ?? null
   }
   const i = jours.indexOf(m.jour)
   const props = composer(jours, menus.filter((x) => x.id !== m.id && !(x.jour === m.jour && x.repas === m.repas)), {
@@ -473,10 +473,41 @@ export function autrePlat(jours: string[], menus: Menu[], m: Menu, profils: Prof
     personnes: 1,
     prefs,
     // jamais le plat qu'on change, ni un autre de ce même repas
-    sans: menus.map((x) => x.recette),
+    sans: [...menus.map((x) => x.recette), ...(o.sans ?? [])],
+    seulement: o.seulement,
   })
   const p = props.find((x) => x.jour === m.jour && x.repas === m.repas)
   return p?.recette ? trouverRecette(p.recette) ?? null : null
+}
+
+// ───────── Une allergie notée après coup ─────────
+// Composer ne propose jamais un plat avec un allergène de la maison ; mais une semaine composée lundi gardait ses plats
+// quand l'allergie était notée mardi (Elisa, 17 déc. : « pourquoi proposer ce plat si allergie soja »). On les retrouve,
+// et on les remplace d'un toucher.
+
+/** Les plats à venir, pas encore cuisinés, qui contiennent un allergène de la maison. */
+export const platsAllergie = (menus: Menu[], prefs: PrefsCuisine, aujourdHui: string): Menu[] =>
+  prefs.allergies.length ? menus.filter((m) => {
+    const r = m.jour >= aujourdHui && !m.pret ? recetteDe(m) : null
+    return !!r && conflitsDe(r, prefs).allergies.length > 0
+  }).sort((a, b) => a.jour.localeCompare(b.jour) || a.repas.localeCompare(b.repas) || a.ordre - b.ordre) : []
+
+/** Par quoi remplacer chacun : un plat qui va à toute la maison, jamais deux fois le même ; un plat servi deux fois (le
+ *  batch) est remplacé partout par le même, qui se garde aussi. Rien ne convient : il n'est pas dans la réponse. */
+export function remplacants(jours: string[], menus: Menu[], aChanger: Menu[], profils: Profil[], prefs: PrefsCuisine): Map<string, Recette> {
+  const parPlat = new Map<string, Recette | null>()
+  const sortie = new Map<string, Recette>()
+  for (const m of aChanger) {
+    const quoi = `${m.recette}|${m.batch}`
+    if (!parPlat.has(quoi)) {
+      const o = { sans: [...parPlat.values()].flatMap((r) => (r ? [r.id] : [])), seulement: m.batch ? seGarde : undefined }
+      // le style demandé d'abord (rapide, petit budget…) ; s'il ne laisse rien, tout ce qui convient à la maison
+      parPlat.set(quoi, autrePlat(jours, menus, m, profils, prefs, o) ?? autrePlat(jours, menus, m, [], prefs, o))
+    }
+    const r = parPlat.get(quoi)
+    if (r) sortie.set(m.id, r)
+  }
+  return sortie
 }
 
 // ───────── « Ce soir, on mange quoi ? » (la Maison) ─────────

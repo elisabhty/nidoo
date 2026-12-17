@@ -95,7 +95,7 @@ export function CeSoir({ go, onQuand }: { go: (t: Go) => void; /** de quel repas
   const menus = useMemo(() => [...new Map([...suivante.menus, ...semaine.menus].map((m) => [m.id, m])).values()], [semaine.menus, suivante.menus])
   const cote = (jour: string) => (jour > semaine.jours[6] ? suivante : semaine)
   const { erreur } = semaine
-  const { prefs, charge: prefsLues } = useCuisine(api, fid)
+  const { prefs, charge: prefsLues, connue } = useCuisine(api, fid)
   const convivesMaison = useConvives()
   const ages = useMemo(() => (prefs.fait ? agesDe(prefs) : convivesMaison.map((c) => c.age)), [prefs, convivesMaison])
   // sans réponse des préférences (pas de réseau), on n'attend pas pour toujours
@@ -127,7 +127,8 @@ export function CeSoir({ go, onQuand }: { go: (t: Go) => void; /** de quel repas
   const plats = platsDu(menus, jour, repas)
   const plat = plats[0] ?? null
   const auMenu = menus.map((m) => m.recette).join()
-  const idees = useMemo(() => (jour < aujourdHui ? [] : ideesPourLaMaison(jour, repas, prefs, auMenu.split(','))), [jour, repas, prefs, auMenu, aujourdHui])
+  // (sans savoir ce que la maison ne mange pas, aucune idée : jamais un plat avec un allergène par défaut)
+  const idees = useMemo(() => (jour < aujourdHui || !connue ? [] : ideesPourLaMaison(jour, repas, prefs, auMenu.split(','))), [jour, repas, prefs, auMenu, aujourdHui, connue])
   // l'idée qu'on regarde : la première est celle du jour ; pour un autre repas, on repart de la sienne
   const [choix, setChoix] = useState({ repas: cleRepas, n: 0 })
   const n = choix.repas === cleRepas ? choix.n : 0
@@ -414,6 +415,8 @@ export function CeSoir({ go, onQuand }: { go: (t: Go) => void; /** de quel repas
                       {(apercu || details) && <span key={apercu ? 'q' : 'd'} className="anim-fondu mt-0.5 line-clamp-2 text-note leading-snug text-brume">{apercu || details}</span>}
                     </button>
                     {mot?.cle === cleRepas ? <Etiquette key="mot" arrive ton={mot.ton} icone={mot.icone}>{mot.texte}</Etiquette>
+                      // un plat posé avant que l'allergie soit notée : on le remplace d'ici (et on ne propose pas d'en faire les courses)
+                      : alerte?.grave && !fait && !passe && idees.length ? <Etiquette ton="peche" icone={<RefreshCw size={13} strokeWidth={2.5} />} onClick={() => remplacer(plat, idees[0])} label={`Remplacer ${nom} par un plat sans allergène`}>Remplacer</Etiquette>
                       : plat.batch && fait ? <Etiquette ton="vert" icone={<CookingPot size={13} strokeWidth={2.5} />}>À réchauffer</Etiquette>
                       : plat.batch && !passe ? <Etiquette ton="peche" icone={<CookingPot size={13} strokeWidth={2.5} />} onClick={maSemaine} label="À préparer en batch cooking : ouvrir ma semaine">À préparer</Etiquette>
                       : achats === 'a-mettre' ? <Etiquette ton="teinte" icone={<ShoppingBasket size={13} strokeWidth={2.5} />} onClick={() => setFeuille({ k: 'courses', plat })} label={`Mettre les ingrédients de ${nom} dans les courses`}>+ Courses</Etiquette>
@@ -449,7 +452,7 @@ export function CeSoir({ go, onQuand }: { go: (t: Go) => void; /** de quel repas
                   {idees.length > 1 && <button type="button" data-haptique="choix" onClick={() => idee(1)} aria-label="Une autre idée" className={`${FLECHE} -mr-1`}><ChevronRight size={18} strokeWidth={2.6} aria-hidden="true" /></button>}
                 </div>
               ) : (
-                <p className="flex min-h-[98px] items-center text-sous text-brume">{passe ? 'Rien n’était prévu ce jour-là.' : 'Aucune idée ne convient à toute la maison. Choisis parmi toutes les recettes.'}</p>
+                <p className="flex min-h-[98px] items-center text-sous text-brume">{passe ? 'Rien n’était prévu ce jour-là.' : connue ? 'Aucune idée ne convient à toute la maison. Choisis parmi toutes les recettes.' : 'Je n’ai pas encore pu lire vos allergies : pas d’idée pour l’instant.'}</p>
               )}
               {ligneAutre && (
                 <button type="button" onClick={() => (select(), montrer({ jour, repas: autre }))} className="presse mt-2 flex min-h-11 w-full items-center gap-2 rounded-[14px] bg-teinte-doux/45 pl-3 pr-2.5 text-left text-note">

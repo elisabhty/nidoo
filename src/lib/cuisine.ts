@@ -213,11 +213,14 @@ export const agesDe = (p: PrefsCuisine): number[] => [...Array(Math.max(1, p.adu
 
 // ───────── Les préférences, chargées une fois et tenues à jour ─────────
 
-type Etat = { prefs: PrefsCuisine; charge: boolean }
+/** `connue` : on sait ce que la maison ne mange pas (lu à l'instant, ou gardé de la dernière fois sur ce téléphone). Tant
+ *  que c'est non, Nidoo ne propose aucun plat : « je ne sais pas » n'est pas « aucune allergie » (Elisa, 17 déc.). */
+type Etat = { prefs: PrefsCuisine; charge: boolean; connue: boolean }
+const GARDEES = (fid: string) => `nidoo.cuisine.${fid}`
 const etats = new Map<string, Etat>()
 const ecoutes = new Map<string, Set<() => void>>()
 const lances = new Set<string>()
-const VIDE: Etat = { prefs: PREFS_DEFAUT, charge: false }
+const VIDE: Etat = { prefs: PREFS_DEFAUT, charge: false, connue: false }
 const propre = (p: Partial<PrefsCuisine> | null): PrefsCuisine => {
   const liste = <T,>(l: unknown): T[] => (Array.isArray(l) ? (l as T[]) : [])
   return {
@@ -237,6 +240,11 @@ const propre = (p: Partial<PrefsCuisine> | null): PrefsCuisine => {
 }
 function poser(fid: string, e: Etat) {
   etats.set(fid, e)
+  try {
+    if (e.charge) localStorage.setItem(GARDEES(fid), JSON.stringify(e.prefs))
+  } catch {
+    /* rien : elles se reliront */
+  }
   ecoutes.get(fid)?.forEach((f) => f())
 }
 /** Les préférences de la maison, en direct. `garder` les change tout de suite ici et les envoie à la famille. */
@@ -254,12 +262,23 @@ export function useCuisine(api: Backend, fid: string) {
   useEffect(() => {
     if (lances.has(fid)) return
     lances.add(fid)
-    const charger = () =>
+    // celles de la dernière fois, le temps que la base réponde (ou sans réseau)
+    try {
+      const gardees = localStorage.getItem(GARDEES(fid))
+      if (gardees && !etats.has(fid)) poser(fid, { prefs: propre(JSON.parse(gardees)), charge: false, connue: true })
+    } catch {
+      /* illisibles : on attend la base */
+    }
+    let essai = 0
+    const charger = (): Promise<void> =>
       api.cuisine(fid).then(
-        (p) => poser(fid, { prefs: propre(p), charge: true }),
+        (p) => {
+          essai = 0
+          poser(fid, { prefs: propre(p), charge: true, connue: true })
+        },
         () => {
-          // pas de réponse : on garde ce qu'on a, on réessaiera à la prochaine ouverture
-          if (!etats.get(fid)?.charge) lances.delete(fid)
+          // pas de réponse : on garde ce qu'on a, et on redemande (3 s, 6 s, 12 s… une minute au plus)
+          if (!etats.get(fid)?.charge) window.setTimeout(() => void charger(), Math.min(60000, 3000 * 2 ** essai++))
         },
       )
     void charger()
@@ -268,7 +287,7 @@ export function useCuisine(api: Backend, fid: string) {
   const garder = useCallback(
     (p: PrefsCuisine) => {
       const avant = etats.get(fid)
-      poser(fid, { prefs: propre(p), charge: true })
+      poser(fid, { prefs: propre(p), charge: true, connue: true })
       return api.garderCuisine(fid, propre(p)).catch(() => {
         if (avant) poser(fid, avant)
         throw new Error('préférences non enregistrées')
@@ -276,5 +295,5 @@ export function useCuisine(api: Backend, fid: string) {
     },
     [api, fid],
   )
-  return { prefs: etat.prefs, charge: etat.charge, garder }
+  return { prefs: etat.prefs, charge: etat.charge, connue: etat.connue, garder }
 }
