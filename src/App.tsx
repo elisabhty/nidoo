@@ -375,10 +375,10 @@ export default function App() {
         } else if (chemin === 'recus') {
           navigate('maison')
           setAttention({})
-        } else if (chemin === 'compagnon') {
-          // « Notre compagnon » : sa page, par-dessus la Maison
+        } else if (chemin === 'compagnon' || chemin === 'potager') {
+          // « Notre compagnon », « Notre potager » : leur page, par-dessus la Maison
           navigate('maison')
-          demanderCompagnon()
+          demanderCompagnon(chemin)
         } else if (chemin === 'ouest') {
           // « Où est la famille » : l'onglet Carte
           navigate('carte')

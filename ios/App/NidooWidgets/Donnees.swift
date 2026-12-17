@@ -372,7 +372,12 @@ extension Etat {
                 Position(id: "moi", la: 45.9029, lo: 6.1269, p: 12, l: "Place de l’Hôtel de Ville", v: "Annecy", b: 71, q: ilYA(1)),
             ],
             en_route: true,
-            photo: Photo(id: "exemple", de: "lea", q: ilYA(40), d: "Un truc qui t’a fait rire", l: nil)
+            photo: Photo(id: "exemple", de: "lea", q: ilYA(40), d: "Un truc qui t’a fait rire", l: nil),
+            potager: Potager(ouvert: true, palier: 50, arrose: false, arroseurs: 1, famille: 4, carres: [
+                Potager.Carre(c: 0, p: "carotte", g: 1, m: 4, r: 8),
+                Potager.Carre(c: 1, p: "salade", g: 3, m: 4, r: 8),
+                Potager.Carre(c: 2, p: "tournesol", g: 3, m: 5, r: 10),
+            ])
         )
     }
 }

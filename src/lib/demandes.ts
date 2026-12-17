@@ -239,23 +239,25 @@ export function useDemandeUrgences(f: (m: ModeUrgences) => void) {
 }
 
 // « Notre compagnon » (le widget, Elisa, 15 déc. : « ça n'emmène pas vers l'animal ») : la Maison s'ouvre sur sa page.
-let compagnonEnAttente = false
-const ecoutesCompagnon = new Set<() => void>()
+// « Notre potager » (le widget, 18 déc.) : pareil, sur la page du potager.
+export type LieuDemande = 'compagnon' | 'potager'
+let lieuEnAttente: LieuDemande | null = null
+const ecoutesCompagnon = new Set<(l: LieuDemande) => void>()
 
-export function demanderCompagnon() {
-  compagnonEnAttente = true
-  for (const f of ecoutesCompagnon) f()
+export function demanderCompagnon(lieu: LieuDemande = 'compagnon') {
+  lieuEnAttente = lieu
+  for (const f of ecoutesCompagnon) f(lieu)
 }
 
-export function useDemandeCompagnon(f: () => void) {
+export function useDemandeCompagnon(f: (lieu: LieuDemande) => void) {
   const actuelle = useRef(f)
   actuelle.current = f
   useEffect(() => {
-    const prendre = () => {
-      compagnonEnAttente = false
-      actuelle.current()
+    const prendre = (lieu: LieuDemande) => {
+      lieuEnAttente = null
+      actuelle.current(lieu)
     }
-    if (compagnonEnAttente) prendre()
+    if (lieuEnAttente) prendre(lieuEnAttente)
     ecoutesCompagnon.add(prendre)
     return () => {
       ecoutesCompagnon.delete(prendre)

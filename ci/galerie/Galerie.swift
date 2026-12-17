@@ -156,6 +156,17 @@ struct Planche: View {
         return x
     }
 
+    /// « Notre potager » : un autre jour, un autre geste.
+    private func potager(etoiles: Int? = nil, _ change: (inout Etat.Potager) -> Void) -> Entree {
+        var x = Entree.exemple()
+        if var p = x.etat?.potager {
+            change(&p)
+            x.etat?.potager = p
+        }
+        if let etoiles { x.etat?.famille.e = etoiles }
+        return x
+    }
+
     /// Une maison toute neuve : pas d'attention, pas de date, rien à faire.
     private var toutCalme: Entree {
         var x = Entree.exemple()
@@ -260,6 +271,26 @@ struct Planche: View {
             Cadre(f: .systemMedium) { VueUrgences(e: EntreeUrgences(date: Date(), principal: "Maman"), f: .systemMedium) }
             Cadre(f: .systemMedium) { VueUrgences(e: EntreeUrgences(date: Date(), principal: "Marie-Christine"), f: .systemMedium) }
             Cadre(f: .systemMedium) { VueUrgences(e: EntreeUrgences(date: Date(), principal: nil), f: .systemMedium) }
+        case 15:
+            // Notre potager : à arroser, une récolte prête (en petit et en moyen), arrosé, fermé
+            HStack(spacing: 24) {
+                Cadre(f: .systemSmall) { VuePotager(e: e, f: .systemSmall) }
+                Cadre(f: .systemSmall) { VuePotager(e: potager { $0.carres[2].g = 5 }, f: .systemSmall) }
+            }
+            Cadre(f: .systemMedium) { VuePotager(e: e, f: .systemMedium) }
+            Cadre(f: .systemMedium) { VuePotager(e: potager { $0.carres[2].g = 5 }, f: .systemMedium) }
+            HStack(spacing: 24) {
+                Cadre(f: .systemSmall) { VuePotager(e: potager { $0.arrose = true; $0.arroseurs = 2 }, f: .systemSmall) }
+                Cadre(f: .systemSmall) { VuePotager(e: potager(etoiles: 9) { $0.ouvert = false; $0.carres = [] }, f: .systemSmall) }
+            }
+        case 16:
+            // Notre potager : toute la famille a arrosé, fermé (en moyen), rien de planté, une erreur
+            Cadre(f: .systemMedium) { VuePotager(e: potager { $0.arrose = true; $0.arroseurs = 4 }, f: .systemMedium) }
+            Cadre(f: .systemMedium) { VuePotager(e: potager(etoiles: 9) { $0.ouvert = false; $0.carres = [] }, f: .systemMedium) }
+            HStack(spacing: 24) {
+                Cadre(f: .systemSmall) { VuePotager(e: potager { $0.carres = [$0.carres[1]] }, f: .systemSmall) }
+                Cadre(f: .systemSmall) { VuePotager(e: potager { $0.carres = [] }, f: .systemSmall) }
+            }
         case 11:
             // L'activité en direct du prochain rendez-vous : écran verrouillé, île dynamique réduite puis ouverte
             VueRdvVerrou(genre: "rdv", s: rdv)

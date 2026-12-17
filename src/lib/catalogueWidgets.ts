@@ -32,6 +32,8 @@ export const CATALOGUE: readonly WidgetNidoo[] = [
   { kind: 'NidooSondage', nom: 'Sondage', court: 'Vote d’un toucher', long: 'Le sondage du moment : vote d’un toucher.', art: 'picto-bulle', tailles: ['moyen'] },
   { kind: 'NidooMur', nom: 'Le mur de la famille', court: 'Toute la maison d’un coup d’œil', long: 'Toute la maison d’un coup d’œil : les proches, la dernière attention, la prochaine date, ce qu’il reste à faire.', art: 'picto-photo', tailles: ['grand'] },
   { kind: 'NidooCompagnon', nom: 'Notre compagnon', court: 'Une friandise d’un toucher', long: 'Une friandise pour le compagnon de la famille.', art: 'pet-panda', tailles: ['petit'] },
+  // (Elisa, 18 déc. : « un widget plante pour cet écran, comme celui du chien »)
+  { kind: 'NidooPotager', nom: 'Notre potager', court: 'Arroser et récolter d’un toucher', long: 'Les trois carrés de la famille. Arrose d’un toucher, et récolte quand c’est mûr.', art: 'plant-pousse', tailles: ['petit', 'moyen'] },
 ]
 
 export const NOM_TAILLE: Record<Taille, string> = { petit: 'Petit', moyen: 'Moyen', grand: 'Grand' }

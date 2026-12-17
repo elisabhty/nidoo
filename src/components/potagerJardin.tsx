@@ -33,8 +33,10 @@ function Decor({ nuit, brume }: { nuit: boolean; /** pas encore ouvert : une bru
       <span className="jardin-colline absolute block" style={{ background: nuit ? '#4F6E5E' : '#C9E7B9' }} />
       <span className="jardin-barriere absolute inset-x-[-6px] block" style={nuit ? { filter: 'brightness(0.62)' } : undefined}><i /><i />{Array.from({ length: 10 }, (_, i) => <b key={i} style={{ left: `${i * 10.4 + 2}%` }} />)}</span>
       <span className="jardin-pelouse absolute block" style={{ background: nuit ? 'linear-gradient(180deg, #4C7A4F 0%, #335639 100%)' : 'linear-gradient(180deg, #BCE2A5 0%, #A3D188 55%, #8CBF70 100%)' }} />
-      {([[92, 0.33, '#FFF', '#F5B82E'], [4, 0.5, '#FFE3EC', '#E77BA0'], [95, 0.62, '#F1EAFF', '#6840CC'], [5, 0.76, '#FFF', '#F5B82E']] as const).map(([x, y, c, coeur], i) => (
-        <span key={i} className="absolute block h-[8px] w-[8px] rounded-full" style={{ left: `${x}%`, top: `calc(var(--horizon) + (100% - var(--horizon)) * ${y})`, background: `radial-gradient(circle, ${coeur} 0 32%, ${c} 36%)`, opacity: nuit ? 0.4 : 1 }} />
+      {([[92, 0.33, '#FFF', '#F5B82E'], [4, 0.5, '#FFE3EC', '#E77BA0'], [95, 0.62, '#F1EAFF', '#6840CC'], [5, 0.76, '#FFF', '#F5B82E']] as const).map(([x, y, c, coeur], i) => nuit ? (
+        <span key={i} className="jardin-luciole absolute block" style={{ left: `${x}%`, top: `calc(var(--horizon) + (100% - var(--horizon)) * ${y})`, animationDelay: `${i * -1.4}s` }} />
+      ) : (
+        <span key={i} className="absolute block h-[8px] w-[8px] rounded-full" style={{ left: `${x}%`, top: `calc(var(--horizon) + (100% - var(--horizon)) * ${y})`, background: `radial-gradient(circle, ${coeur} 0 32%, ${c} 36%)` }} />
       ))}
       {!nuit && <><Papillon className="left-[8%] top-[calc(var(--sat)+104px)]" c="#F5B82E" d="#FAD06C" t={20} /><Papillon className="right-[27%] top-[calc(var(--sat)+112px)]" c="#E77BA0" d="#F9B3C8" t={16} retard={-3.2} /></>}
       {brume && !nuit && <span className="absolute inset-0 block" style={{ background: 'linear-gradient(180deg, rgba(255,246,214,0) var(--sat), rgba(255,246,214,0.5) calc(var(--sat) + 70px), rgba(255,248,230,0.34) 55%, rgba(255,248,230,0) 100%)' }} />}
@@ -56,7 +58,8 @@ export function Jardin({ pet, nuit, brume, dit, saute, onCompagnon, children, su
       <Decor nuit={nuit} brume={brume} />
       <div className="jardin-haut relative z-10 flex items-end justify-end gap-2 px-4">
         <p role="status" className="mb-3 min-w-0">
-          <span key={dit} className={`anim-pop block rounded-[18px] bg-white/92 px-3.5 py-2 text-note font-semibold leading-snug text-encre shadow-[0_6px_18px_-8px_rgba(29,26,43,0.35)] ${pet ? 'rounded-br-[5px]' : ''}`}><Pictos>{dit}</Pictos></span>
+          {/* la bulle reste en place ; seuls ses mots changent (avant, elle disparaissait et revenait : un flash) */}
+          <span className={`anim-pop block rounded-[18px] bg-white px-3.5 py-2 text-note font-semibold leading-snug text-encre shadow-[0_6px_18px_-8px_rgba(29,26,43,0.35)] ${pet ? 'rounded-br-[5px]' : ''}`}><span key={dit} className="bulle-mot"><Pictos>{dit}</Pictos></span></span>
         </p>
         {pet && (
           <button data-calme type="button" onClick={onCompagnon} aria-label={`Caresser ${pet.name}`} className="relative -mb-1 block w-[78px] shrink-0">

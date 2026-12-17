@@ -199,3 +199,34 @@ struct DonnerFriandise: AppIntent {
         return .result()
     }
 }
+
+// ───────── Le potager ─────────
+
+/// « Notre potager » : l'arrosage du jour (+1 étoile ; tout pousse d'un cran, deux si toute la famille a arrosé).
+struct ArroserPotager: AppIntent {
+    static var title: LocalizedStringResource = "Arroser le potager"
+    static var isDiscoverable: Bool = false
+
+    func perform() async throws -> some IntentResult {
+        await Action.faire("arroser")
+        return .result()
+    }
+}
+
+/// « Notre potager » : récolter un carré mûr (ses étoiles vont à la maison).
+struct RecolterPotager: AppIntent {
+    static var title: LocalizedStringResource = "Récolter"
+    static var isDiscoverable: Bool = false
+
+    @Parameter(title: "Carré")
+    var c: Int
+
+    init() {}
+    init(c: Int) { self.c = c }
+
+    func perform() async throws -> some IntentResult {
+        let c = self.c
+        await Action.faire("recolter", ["c": c])
+        return .result()
+    }
+}

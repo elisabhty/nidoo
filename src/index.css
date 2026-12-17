@@ -1773,7 +1773,13 @@ html.grand-texte .soins-grille { grid-template-columns: 1fr; }
 .carre { position: relative; display: block; width: 90%; border-radius: 20px; padding: 8px; text-align: left; background: repeating-linear-gradient(180deg, rgba(60, 32, 10, 0) 0 13px, rgba(60, 32, 10, 0.16) 13px 14px), linear-gradient(180deg, #B98256 0%, #8A5A35 100%); box-shadow: inset 0 0 0 1.5px #CF9C70, 0 12px 20px -8px rgba(58, 36, 16, 0.5); }
 .carre-devant { width: 94%; }
 .carre:disabled { opacity: 1; }
-[data-nuit] .carre { filter: brightness(0.86); }
+/* l'appui sur un carré (Elisa, 18 déc. : « au premier appui, un comportement bizarre, style flash ») : le bois reste
+   plein (à 80 %, la pelouse se voyait au travers) et s'enfonce à peine ; la nuit l'assombrit par un voile, plus par un
+   filtre (sur l'iPhone, un filtre qui se met à bouger au premier toucher fait clignoter le carré) ; et son calque est
+   prêt dès l'arrivée */
+.carre { will-change: transform; }
+.carre.presse:active { opacity: 1; transform: scale(0.98); }
+[data-nuit] .carre::after { content: ''; position: absolute; z-index: 3; inset: 0; border-radius: inherit; background: rgba(16, 10, 44, 0.15); pointer-events: none; }
 .carre-terre { position: relative; min-height: 97px; padding: 8px 10px; border-radius: 14px; background: #7A5233; box-shadow: inset 0 3px 8px rgba(30, 16, 6, 0.45); transition: background-color 0.8s ease; }
 .carre-terre[data-humide] { background-color: #472C19; }
 /* la terre sèche craquelle */
@@ -1805,7 +1811,13 @@ html.grand-texte .soins-grille { grid-template-columns: 1fr; }
 .jardin-carte { margin-top: 18px; }
 /* (le collant compte depuis la marge du bas de la page, sur iPhone comme ailleurs) */
 .jardin-outils { position: sticky; bottom: -20px; }
-@media (prefers-reduced-motion: reduce) { .jardin-papillon, .jardin-saute, .cadenas-secoue, .carre-rang > img, .carre-mur .carre-rang > img { animation: none; } .carre-arrosoir { display: none; } }
+/* ce que dit le compagnon : la bulle reste, seuls ses mots changent (elle ne disparaît plus à chaque phrase) */
+.bulle-mot { display: block; animation: bulleMot 0.32s ease-out both; }
+@keyframes bulleMot { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: none; } }
+/* la nuit, les fleurettes du pré deviennent des lucioles (avant : des points gris) */
+.jardin-luciole { width: 5px; height: 5px; border-radius: 50%; background: #FFF6C2; box-shadow: 0 0 6px 2px rgba(255, 226, 120, 0.55); animation: lucioleVole 5.5s ease-in-out infinite; }
+@keyframes lucioleVole { 0%, 100% { opacity: 0.35; transform: translate(0, 0); } 30% { opacity: 1; transform: translate(5px, -6px); } 60% { opacity: 0.6; transform: translate(-3px, -10px); } 80% { opacity: 0.95; transform: translate(-6px, -3px); } }
+@media (prefers-reduced-motion: reduce) { .jardin-papillon, .jardin-saute, .cadenas-secoue, .bulle-mot, .jardin-luciole, .carre-rang > img, .carre-mur .carre-rang > img { animation: none; } .carre-arrosoir { display: none; } }
 @media (max-width: 359px) { .carre, .carre-devant { width: 100%; } .carre-geste { padding: 6px 8px; font-size: 12px; } .carre-rang > img { width: 46px; } .carre-rang[data-stade='jeune'] > img, .carre-rang[data-stade='mur'] > img { width: 52px; } }
 html.grand-texte .carre-terre { flex-wrap: wrap; }
 

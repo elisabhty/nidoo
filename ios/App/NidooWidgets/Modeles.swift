@@ -136,6 +136,38 @@ struct Etat: Codable {
         var l: String?
     }
 
+    /// « Notre potager » (Elisa, 18 déc.) : ouvert ou pas, les trois carrés, et l'arrosage du jour.
+    struct Potager: Codable {
+        struct Carre: Codable, Identifiable {
+            /// le carré (0, 1, 2), la plante, ses arrosages, combien il en faut pour qu'elle soit mûre, ce qu'elle rapporte
+            var c: Int
+            var p: String
+            var g: Int
+            var m: Int
+            var r: Int
+
+            var id: Int { c }
+            var mur: Bool { g >= m }
+            /// l'image du carré, comme dans l'appli : la graine, la pousse, le jeune plant, puis la plante mûre
+            var image: String {
+                if g <= 0 { return "bac-plant-graine" }
+                if mur { return "bac-\(p)" }
+                return Double(g) < Double(m) / 2 ? "bac-plant-pousse" : "bac-\(p)-jeune"
+            }
+        }
+
+        var ouvert: Bool
+        /// les étoiles qu'il faut pour l'ouvrir
+        var palier: Int
+        /// j'ai arrosé aujourd'hui ; combien l'ont fait, sur combien (toute la famille : ça pousse deux fois plus)
+        var arrose: Bool
+        var arroseurs: Int
+        var famille: Int
+        var carres: [Carre]
+
+        var tousOntArrose: Bool { famille >= 2 && arroseurs >= famille }
+    }
+
     var v: Int
     var maintenant: String
     var jour: String
@@ -156,6 +188,8 @@ struct Etat: Codable {
     var en_route: Bool?
     /// absent des états gardés avant « Notre photo »
     var photo: Photo?
+    /// absent des états gardés avant « Notre potager »
+    var potager: Potager?
 
     func membre(_ id: String?) -> Membre? {
         guard let id else { return nil }
@@ -391,6 +425,10 @@ enum Mots {
             case "PERSONNE_A_PREVENIR": return "Personne à prévenir pour l’instant"
             case "ACTION_INCONNUE": return "Ouvre NIDOO pour la mettre à jour"
             case "PAS_DE_COMPAGNON": return "Pas encore de compagnon"
+            case "DEJA_FAIT": return "Déjà arrosé aujourd’hui"
+            case "PARCELLE_VIDE": return "Déjà récolté"
+            case "PAS_ENCORE_MUR": return "Pas encore mûr"
+            case "PAS_INSTALLE": return "Le potager n’est pas ouvert"
             default: return "Ça n’a pas marché"
             }
         }

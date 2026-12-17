@@ -248,11 +248,11 @@ export default function Home({ go, ouvrirPublication, active = true }: { go: (t:
     go('organiser', !tache)
   }
   const lieux = useLieux({ versCourses: () => go('organiser') })
-  // le widget « Notre compagnon » : sa page, à la place de ce qui était ouvert
-  useDemandeCompagnon(() => {
+  // les widgets « Notre compagnon » et « Notre potager » : leur page, à la place de ce qui était ouvert
+  useDemandeCompagnon((lieu) => {
     setSheet(null)
     lieux.closeAll()
-    lieux.open({ k: 'compagnon' })
+    lieux.open({ k: lieu })
   })
   const care = useCare(() => lieux.open({ k: 'centre', achat: { article: 'croquettes', retour: 'Retour à Maison' } }))
   // les trois lieux de la maison, chacun avec un mot sur ce qui l'attend

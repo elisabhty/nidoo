@@ -70,6 +70,7 @@ struct Tendresse: WidgetBundle {
         OuWidget()
         PhotoWidgetFamille()
         CompagnonWidget()
+        PotagerWidget()
     }
 }
 
@@ -201,6 +202,18 @@ struct CompagnonWidget: Widget {
         .configurationDisplayName("Notre compagnon")
         .description("Une friandise pour le compagnon de la famille.")
         .supportedFamilies([.systemSmall])
+    }
+}
+
+/// « Notre potager » (Elisa, 18 déc. : « un widget plante comme celui du chien ») : les trois carrés, et le geste du jour.
+struct PotagerWidget: Widget {
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: "NidooPotager", provider: Fournisseur()) { e in
+            Selon { f in VuePotager(e: e, f: f) }
+        }
+        .configurationDisplayName("Notre potager")
+        .description("Les trois carrés de la famille. Arrose d’un toucher, et récolte quand c’est mûr.")
+        .supportedFamilies([.systemSmall, .systemMedium])
     }
 }
 
