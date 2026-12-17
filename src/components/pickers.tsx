@@ -544,7 +544,7 @@ export function ProfileStep({ name, setName, avatar, setAvatar, color, setColor,
 }
 
 /** Le choix du décor : trois cartes compactes ; celle choisie s'illumine et sa maison fait un petit bond. */
-export function HousePicker({ value, onChange, fonce = false }: { value: HouseType; onChange: (v: HouseType) => void; /** sur le fond violet de la création */ fonce?: boolean }) {
+export function HousePicker({ value, onChange }: { value: HouseType; onChange: (v: HouseType) => void }) {
   return (
     <div className="mt-2 grid grid-cols-3 gap-2.5" role="group" aria-label="L'ambiance de la maison">
       {HOUSES.map((h) => {
@@ -560,7 +560,7 @@ export function HousePicker({ value, onChange, fonce = false }: { value: HouseTy
             }}
             aria-pressed={on}
             aria-label={`${h.label} : ${h.hint}`}
-            className={`choix-maison presse relative flex min-w-0 flex-col overflow-hidden rounded-[18px] bg-carte p-0 text-center text-encre ${fonce ? 'choix-maison-fonce' : ''} ${on ? 'choix-maison-on' : ''}`}
+            className={`choix-maison presse relative flex min-w-0 flex-col overflow-hidden rounded-[18px] bg-carte p-0 text-center text-encre ${on ? 'choix-maison-on' : ''}`}
           >
             <div className="w-full shrink-0 overflow-hidden">
               <div key={on ? 'on' : 'off'} className={on ? 'maison-hop' : ''}>

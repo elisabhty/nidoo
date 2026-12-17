@@ -1,63 +1,54 @@
-import { useFeuilletage } from './useFeuilletage'
-import { useChampAccueil } from '../lib/useChampAccueil'
-import { ageProfil, groupeAge } from '../lib/ageProfil'
-import { AnniversaireJardin, GenreJardin, MochiDit, ProfilJardin, profilInitial } from './ProfilJardin'
-import { Jardin, PremiersPas } from './IntroFamille'
-import { DUREE_PREPARATION, IntroFamille, IntroVideo, MaisonPrete } from './Bienvenue'
-import './onboardingPremium.css'
 import { Capacitor } from '@capacitor/core'
-import { Camera, Check, ChevronDown, Pencil, Volume2, VolumeX, ChevronLeft, ChevronRight, Copy, Heart, House as HouseIcon, KeyRound, LockKeyhole, Mail, MapPin, Share, Sparkles, X } from 'lucide-react'
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
-import { LettresCode, useCopie } from '../components/copie'
-import House from '../components/House'
-import { PetFigure } from '../components/pet'
-import { CompagnonAnime } from '../components/clipCompagnon'
-import { CARACTERES, SPECIES } from '../lib/data'
-import { activerSons, jouer, precharger, sonCompagnon, sonsActives } from '../lib/sons'
-import { Avatar, Sheet } from '../components/ui'
-import { surEcran } from '../components/surEcran'
+import { Camera, Check, Copy, Heart, Info, Keyboard, KeyRound, LockKeyhole, Mail, MapPin, Pencil, Plus, Rows3, Share, Sparkles, UsersRound } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Character } from '../components/Character'
-import { coeurs, confettis, petille } from '../lib/fete'
-import { HousePicker, ProfileStep } from '../components/pickers'
-import { PORTRAITS, WidgetAccueil } from './WidgetAccueil'
-import { select as cran, success, tap, warn } from '../lib/haptic'
-import { preparerInstallation } from '../lib/installation'
-import { attendreAuNid } from '../lib/nid'
+import { CompagnonAnime } from '../components/clipCompagnon'
+import { LettresCode, useCopie } from '../components/copie'
+import { CompagnonIci, Habitant, IleNid, MochiALaCle, NomDecor, Plaque } from '../components/ileNid'
+import { Mochi, Parcours, Titre, type Pied } from '../components/parcours'
+import { PetFigure } from '../components/pet'
+import { ProfileStep } from '../components/pickers'
+import { Avatar, Sheet } from '../components/ui'
+import { ageProfil, groupeAge } from '../lib/ageProfil'
 import { CODE_LEN, normaliserCode } from '../lib/codeInvitation'
-import { shareInvite } from '../lib/share'
-import { useStore } from '../lib/store'
-import type { HouseType } from '../lib/types'
+import { CARACTERES, SPECIES } from '../lib/data'
+import { coeurs, confettis, petille } from '../lib/fete'
+import { select as cran, success, tap, warn } from '../lib/haptic'
+import { avance, preparerInstallation } from '../lib/installation'
 import { encodeLook, lookOf, randomLook } from '../lib/look'
+import { naissanceProfil, retenirNaissance, retenirProfil } from '../lib/naissance'
+import { attendreAuNid } from '../lib/nid'
 import { PEAUX } from '../lib/peaux'
-import { PERSOS, persoOf } from '../lib/persos'
 import { persoImg } from '../lib/personnalise'
+import { PERSOS, persoOf } from '../lib/persos'
 import { photoEnJpeg, presentationDePhoto, raisonPhoto } from '../lib/photoPersonnage'
 import { figurinePour, noterFigurine, type Presentation } from '../lib/presentation'
+import { shareInvite } from '../lib/share'
+import { jouer, precharger, sonCompagnon } from '../lib/sons'
+import { useStore } from '../lib/store'
+import { ONBOARDING as T } from '../lib/textes'
+import type { HouseType } from '../lib/types'
+import { useChampAccueil } from '../lib/useChampAccueil'
 import { errorText, familyLabel } from '../lib/util'
+import { BienvenueChez, DUREE_PREPARATION, Humeur, IntroVideo, Preparation } from './Bienvenue'
+import { Anniversaire, Genre, MOIS, Prenom, type Naissance } from './etapesProfil'
+import { useFeuilletage } from './useFeuilletage'
+import { PORTRAITS, WidgetAccueil } from './WidgetAccueil'
+import './moments.css'
 
 // chaque choix fait un petit « pop » (ElevenLabs), en plus du cran du téléphone
 const select = () => { cran(); jouer('choix', 0.45) }
-import { ONBOARDING as T } from '../lib/textes'
-import { naissanceProfil, retenirNaissance, retenirProfil } from '../lib/naissance'
 
-/* L’accueil vérifie l’invitation avant de demander un profil.
-   Depuis Famille, le choix de maison ouvre un parcours plus court. */
-type Step = 'construction' | 'revele' | 'premiersPas' | 'bonjour' | 'moments' | 'prenom' | 'qui' | 'anniv' | 'figurine' | 'choix' | 'code' | 'perso' | 'compagnon' | 'maison' | 'widget' | 'nid' | 'connexion' | 'invite'
+/* L'arrivée dans Nidoo, la même sur l'iPhone et sur le site (Elisa, 17 déc. : « je trouve que l'onboarding n'est pas
+   homogène niveau couleur niveau tout ») : il y avait trois mondes, la grille violette de l'appli, les pages crème du
+   site et le paysage du décor. Un seul cadre les remplace (components/parcours.tsx), dans le ciel de ses films.
+   L'invitation se vérifie avant de demander un profil. Depuis Famille, une deuxième maison prend un chemin plus court. */
+type Step = 'bonjour' | 'moments' | 'widget' | 'nid' | 'prenom' | 'qui' | 'anniv' | 'figurine' | 'compagnon' | 'maison' | 'connexion'
+  | 'choix' | 'code' | 'perso' | 'construction' | 'revele' | 'humeur' | 'invite'
 
 const NAME_MAX = 32
-const TITRES: Partial<Record<Step, string>> = {
-  code: 'Invitation', prenom: 'Ton profil', qui: 'Toi', anniv: 'Ton anniversaire', figurine: 'Ton personnage',
-  compagnon: 'Votre compagnon', maison: 'Votre maison', connexion: 'Récapitulatif',
-}
-
-const PANDA = (humeur: string) => `./art/stickers/panda-${humeur}.webp`
-
-/** Les images de l'accueil, générées avec ElevenLabs (Seedream 5.5, 8 déc. : « Belle image ») dans le style feutrine
- *  de la maison : l'enveloppe d'invitation et sa clé (rejoindre), Panda qui tend la clé (confirmation). */
-const ART = {
-  invitation: './art/accueil/invitation.webp',
-  cle: './art/accueil/panda-cle.webp',
-}
+/** Les pages qui montrent avant de demander : pas encore de barre, le nom de Nidoo à sa place. */
+const DECOUVERTE: Step[] = ['bonjour', 'moments', 'widget', 'nid']
 
 /** Des idées de nom pour la maison (un toucher remplit le champ). */
 const IDEES_NOMS = (prenom: string) => ['Notre petit cocon', 'Le nid douillet', prenom.trim() ? `La tribu de ${prenom.trim()}`.slice(0, NAME_MAX) : 'Notre refuge']
@@ -69,15 +60,6 @@ function Tete({ id, size = 34 }: { id: string; size?: number }) {
       <img src={`./art/persos/${id}.webp`} alt="" className="block max-w-none" style={{ width: size * 1.56, marginLeft: -size * 0.28, marginTop: -size * 0.04 }} />
     </span>
   )
-}
-
-/** Un petit saut (Panda caressé), puis il reprend ce qu'il faisait (flotter, saluer). */
-function sauter(el: Element | null | undefined) {
-  if (!(el instanceof HTMLElement)) return
-  el.classList.remove('panda-saute')
-  void el.offsetWidth
-  el.classList.add('panda-saute')
-  el.addEventListener('animationend', () => el.classList.remove('panda-saute'), { once: true })
 }
 
 // Les auteurs et les réactions sont cadrés dans la photo (x, y, côté sur 200 × 250).
@@ -138,7 +120,8 @@ function MomentsRelies() {
   }
   const { geste: balayage, clavier, clic } = useFeuilletage(feuilleter)
   return (
-    <main className="pm-moments">
+    <>
+      <div className="pc-scene pm-moments">
       <button type="button" className="pm-paquet" {...balayage} onKeyDown={clavier} onClick={clic}
         aria-label={`${SOUVENIRS[index].statut}, partagé par ${SOUVENIRS[index].qui} · Voir le moment suivant`}>
         {SOUVENIRS.map((m, i) => {
@@ -170,12 +153,12 @@ function MomentsRelies() {
           )
         })}
       </button>
-      <span className="pm-points" aria-hidden="true">
+      <span className="pc-points" aria-hidden="true">
         {SOUVENIRS.map((m, i) => <i key={m.photo} className={i === index ? 'actif' : ''}/>)}
       </span>
-      <h1 className="pm-titre mx-auto outline-hidden">Un petit geste,<br/><span className="pm-mot">un grand sourire.</span></h1>
-      <p className="pm-aide pm-moments-texte">Photos, réactions et petits mots : toute la famille suit le fil, où qu’elle soit.</p>
-    </main>
+      </div>
+      <Titre sous="Photos, réactions et petits mots : toute la famille suit le fil, où qu’elle soit.">Un petit geste,<br/>un grand sourire.</Titre>
+    </>
   )
 }
 
@@ -186,133 +169,6 @@ function cadragePortrait(photo: string, [x, y, cote]: PortraitSouvenir) {
     backgroundPosition: `${x / (200 - cote) * 100}% ${y / (250 - cote) * 100}%`,
   }
 }
-function MurDesMoments() {
-  const [ici, setIci] = useState(0)
-  const n = SOUVENIRS.length
-  const depart = useRef<number | null>(null)
-  const aller = (pas: number) => (tap(), setIci((i) => (i + pas + n) % n))
-  useEffect(() => {
-    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
-    const t = window.setTimeout(() => setIci((i) => (i + 1) % n), 4800)
-    return () => window.clearTimeout(t)
-  }, [ici, n])
-  // les emojis qui s'envolent depuis les proches qui réagissent ; un toucher en lâche une poignée
-  const [envols, setEnvols] = useState<{ id: number; e: string; x: number; d: number }[]>([])
-  const numero = useRef(0)
-  const lancer = (combien: number) =>
-    setEnvols((v) => [
-      ...v.slice(-12),
-      ...Array.from({ length: combien }, () => {
-        const liste = SOUVENIRS[ici].envols
-        return { id: ++numero.current, e: liste[Math.floor(Math.random() * liste.length)], x: Math.round(Math.random() * 44), d: Math.round((Math.random() - 0.5) * 50) }
-      }),
-    ])
-  useEffect(() => {
-    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
-    lancer(2)
-    const t = window.setInterval(() => lancer(1), 850)
-    return () => window.clearInterval(t)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ici])
-  const m = SOUVENIRS[ici]
-  return (
-    <main className="flex flex-1 flex-col justify-center pb-2">
-      <button
-        type="button"
-        data-calme
-        className="ob-album"
-        aria-label={`Souvenir ${ici + 1} sur ${n} : ${m.lieu}, ${m.statut}. Toucher pour voir le suivant`}
-        onPointerDown={(e) => (depart.current = e.clientX)}
-        onClick={(e) => {
-          const dx = depart.current === null ? 0 : e.clientX - depart.current
-          depart.current = null
-          if (!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) lancer(4)
-          aller(dx > 40 ? -1 : 1)
-        }}
-      >
-        {SOUVENIRS.map((s, i) => {
-          const rang = (i - ici + n) % n
-          return (
-            <span key={s.photo} className="ob-album-photo" data-rang={rang}>
-              <img src={s.photo} alt="" draggable={false} />
-              {rang === 0 && (
-                <>
-                  <span className="ob-album-voile" />
-                  <span className="ob-album-haut">
-                    <span className="ob-verre"><MapPin size={13} strokeWidth={0} fill="#FFD166" aria-hidden="true" />{s.lieu}</span>
-                    <span className="ob-verre ob-verre-clair">{s.quand}</span>
-                  </span>
-                  <span className="ob-album-bas">
-                    <span className="flex min-w-0 items-center gap-2">
-                      <span aria-hidden="true" className="relative shrink-0">
-                        <span className="ob-album-visage block h-12 w-12 rounded-full ring-1 ring-white/80" style={cadragePortrait(s.photo, s.portrait)} />
-                        <i className="ob-album-present" />
-                        <i className="ob-album-emoji">{s.emoji}</i>
-                      </span>
-                      <span className="ob-album-statut"><b>{s.qui}</b>{s.statut}</span>
-                    </span>
-                    <span className="flex shrink-0 -space-x-2">
-                      {s.reactions.map(([portrait, emoji], k) => (
-                        <span key={k} aria-hidden="true" className="ob-album-reaction relative" style={{ animationDelay: `${0.25 + k * 0.12}s` }}>
-                          <span className="ob-album-visage block h-[38px] w-[38px] rounded-full ring-1 ring-white/80" style={cadragePortrait(s.photo, portrait)} />
-                          <i className="ob-album-emoji ob-album-emoji-petit">{emoji}</i>
-                        </span>
-                      ))}
-                    </span>
-                  </span>
-                </>
-              )}
-            </span>
-          )
-        })}
-        {/* deux autocollants collés sur la photo (ils changent avec elle) et les emojis qui s'envolent */}
-        <img key={`a${ici}`} className="ob-album-sticker ob-album-sticker-a" src={`./art/stickers/${m.stickers[0]}.webp`} alt="" aria-hidden="true" draggable={false} />
-        <img key={`b${ici}`} className="ob-album-sticker ob-album-sticker-b" src={`./art/stickers/${m.stickers[1]}.webp`} alt="" aria-hidden="true" draggable={false} />
-        <span className="ob-album-envols" aria-hidden="true">
-          {envols.map((v) => (
-            <i key={v.id} style={{ right: v.x, '--d': `${v.d}px` } as CSSProperties} onAnimationEnd={() => setEnvols((l) => l.filter((x) => x.id !== v.id))}>{v.e}</i>
-          ))}
-        </span>
-      </button>
-      <div className="mt-3 flex justify-center gap-1.5" aria-hidden="true">
-        {SOUVENIRS.map((s, i) => <i key={s.photo} className={`ob-album-point ${i === ici ? 'ici' : ''}`} />)}
-      </div>
-      <div className="mt-3"><Titre avant="Chaque jour, des " mot="moments" apres=" à partager" /></div>
-      <p className="ob-sous mx-auto mt-2 max-w-[330px] text-center">Toute la famille réunie, même de loin</p>
-    </main>
-  )
-}
-
-/** Après « Accueillir Biscuit » (Elisa, 12 déc. : « il faut qu'après il y ait une animation quand il arrive dans la
- *  maison, qu'il est content » ; « dans la maison, on le voit pas ») : il arrive en trottinant devant la maison, des
- *  cœurs, il joue sa vidéo de joie, « Biscuit est chez lui ! », puis il reste devant la porte ; le toucher le fait
- *  rejouer. */
-function ArriveeCompagnon({ espece, nom }: { espece: string; nom: string }) {
-  const lui = useRef<HTMLButtonElement>(null)
-  const [joue, setJoue] = useState(0)
-  const [bulle, setBulle] = useState(false)
-  useEffect(() => {
-    const calme = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-    const arrive = window.setTimeout(() => {
-      success()
-      jouer(sonCompagnon(espece))
-      if (lui.current) coeurs(lui.current, 8)
-      setJoue(1)
-      setBulle(true)
-    }, calme ? 200 : 1050)
-    const fin = window.setTimeout(() => setBulle(false), calme ? 3200 : 5200)
-    return () => (window.clearTimeout(arrive), window.clearTimeout(fin))
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
-  return (
-    <button ref={lui} type="button" data-calme aria-label={`Caresser ${nom}`} className="ob-arrivee" onClick={(e) => (tap(), coeurs(e.currentTarget, 5), setJoue((j) => j + 1))}>
-      {bulle && <span className="ob-arrivee-bulle" role="status">{nom} est chez lui ! 🏡</span>}
-      <span className="ob-arrivee-ombre" aria-hidden="true" />
-      <CompagnonAnime espece={espece} joue={joue} className="ob-arrivee-figure" />
-    </button>
-  )
-}
-
 /** La rangée des compagnons : elle défile, son bord droit s'estompe tant qu'il en reste à voir, et à l'arrivée elle
  *  glisse un peu vers la gauche puis revient, pour montrer qu'on peut la faire défiler. */
 function RangeeCompagnons({ children }: { children: ReactNode }) {
@@ -332,7 +188,7 @@ function RangeeCompagnons({ children }: { children: ReactNode }) {
     const retour = window.setTimeout(() => z.scrollTo({ left: 0, behavior: 'smooth' }), 1600)
     return () => (window.clearTimeout(aller), window.clearTimeout(retour))
   }, [])
-  return <div ref={zone} onScroll={lire} data-bout={bout} className="compagnon-choix" role="group" aria-label="Choisir le compagnon">{children}</div>
+  return <div ref={zone} onScroll={lire} data-bout={bout} className="pc-rangee" role="group" aria-label="Choisir le compagnon">{children}</div>
 }
 
 /** Le salon du compagnon (Elisa, 9 déc. : « mettre aussi la partie où on va s'occuper d'un animal », puis « il faudrait
@@ -392,7 +248,7 @@ function SalonCompagnon({ espece, nom }: { espece: string; nom: string }) {
   const m = motsCompagnon(nom)[mot]
   return (
     <>
-      <div className="ob-salon mx-auto mt-3">
+      <div className="ob-salon">
         <div className="ob-salon-piece" aria-hidden="true">
           <img className="ob-salon-plante" src="./art/deco-fleurs.webp" alt="" draggable={false} />
           <span className="ob-salon-fenetre" />
@@ -421,7 +277,7 @@ function SalonCompagnon({ espece, nom }: { espece: string; nom: string }) {
         </button>
       </div>
       {/* deux gestes pour faire connaissance, et le lien qui grandit */}
-      <div className="ob-gestes mt-3 flex items-center gap-2">
+      <div className="ob-gestes flex items-center gap-2">
         <button type="button" className="ob-geste" onClick={(e) => faire('caresse', e.currentTarget)}>
           <img src="./art/stickers/emo-calin.webp" alt="" aria-hidden="true" draggable={false} /> Caresser
         </button>
@@ -438,39 +294,8 @@ function SalonCompagnon({ espece, nom }: { espece: string; nom: string }) {
 }
 
 const AVEC_WIDGETS = Capacitor.getPlatform() === 'ios'
-
-/** Ce que dit Panda quand on le caresse. */
-const CHATOUILLES = ['Hihi, ça chatouille !', 'Encore une caresse ? 🥰', 'Je suis tout doux, hein ?', 'On fait une super équipe !']
-
-/** Le panda et sa bulle, comme la mascotte de Requête. On peut le caresser : il saute, des cœurs s'envolent.
- *  La bulle rebondit à chaque nouvelle phrase. */
-function Panda({ humeur = 'heureux', children, visuel }: { humeur?: string; children: ReactNode; visuel?: ReactNode }) {
-  const [caresse, setCaresse] = useState(-1)
-  const texte = caresse >= 0 ? CHATOUILLES[caresse % CHATOUILLES.length] : children
-  const cle = typeof texte === 'string' ? texte : String(caresse)
-  return (
-    <div className="mt-5 flex items-center gap-3.5">
-      {visuel ?? (
-        <button
-          type="button"
-          data-calme aria-label="Caresser Mochi"
-          className="shrink-0"
-          onClick={(e) => {
-            tap()
-            coeurs(e.currentTarget, 7)
-            setCaresse((c) => c + 1)
-            sauter(e.currentTarget.querySelector('img'))
-          }}
-        >
-          <span key={humeur} className="ob-panda-respire block"><img src={PANDA(humeur)} alt="" width={74} height={74} className="ob-salut h-[74px] w-[74px] drop-shadow-[0_6px_10px_rgba(30,10,90,0.35)]" /></span>
-        </button>
-      )}
-      <p key={cle} className="ob-bulle queue-gauche bulle-rebond min-w-0 flex-1" aria-live="polite">{texte}</p>
-    </div>
-  )
-}
-
-const MOIS_LONGS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre']
+/** L'appli de l'iPhone ne demande pas l'année de naissance : le jour et le mois suffisent à la fête. */
+const AVEC_ANNEE = !Capacitor.isNativePlatform()
 
 // Signe solaire conventionnel, déduit du jour et du mois (sans année ni ascendant).
 const SIGNES = [
@@ -492,65 +317,6 @@ function signeAstrologique(jour: number, mois: number) {
   const courant = SIGNES[mois - 1]
   return jour >= courant.debut ? courant : SIGNES[(mois + 10) % 12]
 }
-
-/** Un titre avec un mot mis en avant : « Faisons [connaissance]. » */
-/** Le jour et le mois de l'anniversaire sans la liste native d'iOS, qui s'ouvrait de travers par-dessus l'écran
- *  (Elisa, 14 déc.) : chaque champ ouvre une feuille de Nidoo, une grille de jours ou une grille de mois. Le jour choisi,
- *  la feuille passe d'elle-même aux mois s'ils manquent, et l'inverse. */
-function ChampsAnniversaire({ jour, mois, choisir }: { jour: number | null; mois: number | null; choisir: (v: { j?: number | null; m?: number | null }) => void }) {
-  const [ouvert, ouvrir] = useState<'jour' | 'mois' | null>(null)
-  const max = mois ? new Date(2024, mois, 0).getDate() : 31
-  const nomMois = (m: number) => MOIS_LONGS[m - 1].charAt(0).toUpperCase() + MOIS_LONGS[m - 1].slice(1)
-  const champ = (quoi: 'jour' | 'mois', titre: string, valeur: string | null) => (
-    <div className="min-w-0">
-      <span className="mb-1.5 block px-1 text-sous font-bold" aria-hidden="true">{titre}</span>
-      <button type="button" className="ob-champ presse flex items-center justify-between gap-2 text-left" aria-haspopup="dialog"
-        aria-label={`${quoi === 'jour' ? 'Jour' : 'Mois'} de ton anniversaire${valeur ? ` : ${valeur}` : ''}`}
-        onClick={() => { tap(); ouvrir(quoi) }}>
-        <span className={`truncate ${valeur ? '' : 'font-medium text-[#3c3852]/50'}`}>{valeur ?? titre}</span>
-        <ChevronDown aria-hidden="true" size={19} className="shrink-0 text-[#777181]" />
-      </button>
-    </div>
-  )
-  return <>
-    <div className="mt-6 grid grid-cols-[1fr_1.7fr] gap-2.5">
-      {champ('jour', 'Jour', jour ? String(jour) : null)}
-      {champ('mois', 'Mois', mois ? nomMois(mois) : null)}
-    </div>
-    {ouvert && surEcran(
-      <Sheet title={ouvert === 'jour' ? 'Quel jour ?' : 'Quel mois ?'} onClose={() => ouvrir(null)}>
-        {ouvert === 'jour' ? (
-          <div key="jour" role="group" aria-label="Jour de ton anniversaire" className="anim-fondu grid grid-cols-7 gap-1.5 pb-3">
-            {Array.from({ length: max }, (_, i) => i + 1).map((j) => (
-              <button key={j} type="button" aria-pressed={jour === j}
-                className={`presse grid aspect-square place-items-center rounded-full text-[17px] font-bold tabular-nums ${jour === j ? 'bg-teinte text-white!' : 'bg-carte text-encre shadow-carte'}`}
-                onClick={() => { choisir({ j }); ouvrir(mois ? null : 'mois') }}>{j}</button>
-            ))}
-          </div>
-        ) : (
-          <div key="mois" role="group" aria-label="Mois de ton anniversaire" className="anim-fondu grid grid-cols-3 gap-2 pb-3">
-            {MOIS_LONGS.map((_, i) => (
-              <button key={i} type="button" aria-pressed={mois === i + 1}
-                className={`presse h-12 rounded-2xl px-1 text-[16px] font-bold ${mois === i + 1 ? 'bg-teinte text-white!' : 'bg-carte text-encre shadow-carte'}`}
-                onClick={() => { choisir({ m: i + 1 }); ouvrir(jour ? null : 'jour') }}>{nomMois(i + 1)}</button>
-            ))}
-          </div>
-        )}
-      </Sheet>,
-    )}
-  </>
-}
-
-function Titre({ avant = '', mot, apres = '' }: { avant?: string; mot: string; apres?: string }) {
-  return (
-    <h1 className="ob-titre text-center outline-hidden">
-      {avant}
-      <span className="ob-mot">{mot}</span>
-      {apres}
-    </h1>
-  )
-}
-
 
 export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
   const { api, open, toast, reload } = useStore()
@@ -576,16 +342,17 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
   const [codeError, setCodeError] = useState('')
   const [nameError, setNameError] = useState('')
   const [name, setName] = useState('')
-  const jardin = !onCancel && !Capacitor.isNativePlatform()
-  const fondClair = jardin || step === 'widget'
-  const [profil, modifierProfil] = useState(profilInitial)
   const [avatar, setAvatar] = useState(() => encodeLook(randomLook()))
   const [color, setColor] = useState('lavande')
   // l'anniversaire (jour et mois), demandé à l'arrivée (Elisa, 29 nov. : « obligatoire dans l'onboarding ») : il part
   // tout seul dans l'agenda de la maison, avec ceux de toute la famille
-  const [ne, setNe] = useState<{ j: number | null; m: number | null }>({ j: null, m: null })
-  const age = ageProfil(ne.j ?? 0, ne.m ?? 0, profil.annee)
-  const mmjj = ne.j && ne.m ? `${String(ne.m).padStart(2, '0')}-${String(ne.j).padStart(2, '0')}` : null
+  const [ne, setNe] = useState<Naissance>({ jour: 0, mois: 0, annee: 0 })
+  const [dateAuClavier, setDateAuClavier] = useState(false)
+  const age = AVEC_ANNEE ? ageProfil(ne.jour, ne.mois, ne.annee) : null
+  const jourOk = ne.jour > 0 && ne.mois > 0 && ne.mois <= 12 && ne.jour <= new Date(2024, ne.mois, 0).getDate()
+  const dateOk = AVEC_ANNEE ? age !== null : jourOk
+  const mmjj = dateOk ? `${String(ne.mois).padStart(2, '0')}-${String(ne.jour).padStart(2, '0')}` : null
+  const signe = jourOk ? signeAstrologique(ne.jour, ne.mois) : null
   // se présenter, pour qu'on propose la figurine qui ressemble
   const [pres, setPres] = useState<Presentation>({})
   // ton personnage à partir d'une photo : la photo (réduite) le temps de la lecture, puis ce que Panda en dit
@@ -640,38 +407,20 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
   // Les invitations par lien et l'ajout d'une maison arrivent directement au bon endroit.
   /** Revenu au film depuis la découverte : il repart tout de suite, sans les 2 s d'attente du premier passage. */
   const [filmRevu, setFilmRevu] = useState(false)
-  const [son, setSon] = useState(sonsActives)
   useEffect(() => precharger('choix', 'maison-prete', 'bienvenue'), [])
-  const basculerSon = () => {
-    activerSons(!son)
-    setSon(!son)
-    if (!son) jouer('choix', 0.45)
-  }
-  const container = useChampAccueil<HTMLDivElement>(jardin && step !== 'bonjour' && step !== 'premiersPas' && step !== 'revele' && step !== 'construction')
-  useEffect(() => {
-    if (!container.current) return
-    container.current.scrollTop = 0
-    const heading = container.current.querySelector('h1')
-    heading?.setAttribute('tabindex', '-1')
-    heading?.focus({ preventScroll: true })
-  }, [step])
+  const [widgetsAide, setWidgetsAide] = useState(false)
+  const container = useChampAccueil<HTMLDivElement>(step !== 'bonjour')
+  useEffect(() => { if (container.current) container.current.scrollTop = 0 }, [step]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Les images de l'accueil, chargées d'avance : chaque écran arrive entier (pas de panda ni de figurine qui apparaît après).
+  // Les images du parcours, chargées d'avance : chaque page arrive entière (pas de Mochi ni de maison qui apparaît après).
   useEffect(() => {
-    for (const h of ['heureux', 'motive', 'amour', 'fete', 'rire']) new Image().src = PANDA(h)
-    // l'invitation (rejoindre) et Panda qui tend la clé (dernière étape)
-    new Image().src = ART.invitation
-    new Image().src = ART.cle
+    for (const x of ['porte-panda', 'mochi-gateau', 'mochi-photo', 'accueil/invitation', 'accueil/ile', 'accueil/coeur-or-1', 'accueil/coeur-or-2', 'persos/f03', 'persos/h02', 'deco-arbre', 'deco-fleurs', 'deco-montgolfiere', 'maison-maison', 'maison-appartement', 'maison-chalet']) new Image().src = `./art/${x}.webp`
     if (onCancel || urlCode) return
-    new Image().src = './art/accueil/vallee.webp'
-    for (const deco of ['arbre', 'montgolfiere']) new Image().src = `./art/deco-${deco}.webp`
-    for (const type of ['maison', 'appartement', 'chalet']) new Image().src = `./art/maison-${type}.webp`
-    // Les souvenirs ne servent que sur le parcours de création.
+    new Image().src = './art/accueil/panda-cle.webp'
+    // Les souvenirs et les widgets ne servent que sur le chemin de la création.
     for (const m of SOUVENIRS) new Image().src = m.photo
-    if (jardin || AVEC_WIDGETS) for (const portrait of Object.values(PORTRAITS)) new Image().src = portrait
-    // Mochi qui parle, et Mochi qui demande une photo
-    if (jardin) for (const m of ['mochi-tete', 'mochi-photo']) new Image().src = `./art/${m}.webp`
-  }, [])
+    for (const portrait of Object.values(PORTRAITS)) new Image().src = portrait
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
   // …et les figurines qui ressemblent le plus à ce qu'on vient de dire
   useEffect(() => {
     if (!pres.genre && !pres.age) return
@@ -702,13 +451,11 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
     if (onCancel) return rejoint ? ['choix', 'code', 'perso'] : ['choix', 'perso', 'compagnon', 'maison']
     const profil: Step[] = ['prenom', 'qui', 'anniv', 'figurine']
     if (rejoint) return ['bonjour', 'code', ...profil, 'connexion']
-    // Une seule démonstration après le fil, hors des questions du profil. L’ajout reste propre à l’iPhone.
-    const widget: Step[] = jardin || AVEC_WIDGETS ? ['widget'] : []
     // Elisa, 14 déc. : « Quel sera ton nid ? » vient après « Tes proches, directement sur ton écran d’accueil » ;
     // « Commencer », sur le film, mène tout de suite à la découverte
-    return ['bonjour', 'moments', ...widget, 'nid', ...profil, 'compagnon', 'maison', 'connexion']
-  }, [onCancel, rejoint, jardin])
-  const etapes: Step[] = flow.filter((s) => s !== 'bonjour' && s !== 'moments' && s !== 'widget' && s !== 'nid')
+    return ['bonjour', 'moments', 'widget', 'nid', ...profil, 'compagnon', 'maison', 'connexion']
+  }, [onCancel, rejoint])
+  const etapes: Step[] = flow.filter((s) => !DECOUVERTE.includes(s))
   const rang = etapes.indexOf(step) + 1
   const aller = (s: Step, enArriere = false) => {
     setRetour(enArriere)
@@ -716,7 +463,7 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
     // en arrivant au personnage : la figurine qui ressemble à ce qu'on a dit (une fois par réponses données),
     // choisie avant d'afficher l'écran — pas une figurine au hasard remplacée sous les yeux
     const cle = JSON.stringify(pres)
-    const apresQui = flow.includes('qui') ? flow.indexOf(s) > flow.indexOf('qui') : s === 'perso' || (jardin && s === 'figurine')
+    const apresQui = flow.includes('qui') ? flow.indexOf(s) > flow.indexOf('qui') : s === 'perso'
     if (apresQui && cle !== '{}' && propose.current !== cle) {
       propose.current = cle
       const f = proposition({ age: 'adulte', ...pres })
@@ -731,7 +478,6 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
     const propositionInitiale = propose.current
     setCorrection({ annuler: () => {
       setName(name)
-      modifierProfil(profil)
       setNe(ne)
       setPres(pres)
       setAvatar(avatar)
@@ -806,15 +552,12 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
 
   // on garde les réponses pour plus tard (elles ne quittent pas l'appareil)
   const garderReponses = () => {
-    if (jardin && mmjj) {
+    if (mmjj) {
       retenirNaissance(mmjj)
       retenirProfil(mmjj)
     }
     try {
       localStorage.setItem('nidoo.bienvenue', JSON.stringify(pres))
-      if (jardin) localStorage.setItem('nidoo.profilLocal', JSON.stringify({
-        ...profil, prenom: profil.prenom.trim(), nom: profil.nom.trim(),
-      }))
     } catch {
       /* rien */
     }
@@ -835,15 +578,16 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
       if (!onCancel) (preparerInstallation(id, 'cree'), attendreAuNid(id))
       const cs = await api.circles().catch(() => api.circles().catch(() => []))
       const cercle = cs.find(c => c.family.id === id)
-      const reveler = !onCancel && (!jardin || !!cercle?.me.id)
+      const reveler = !onCancel
       if (!reveler) { success(); jouer('maison-prete', 0.75) }
       setCreated({ id, code: cercle?.family.invite_code ?? '', membre: cercle?.me.id ?? '' })
       setRetour(false)
       // la maison est créée en un instant : l'écran de préparation reste le temps de ses trois étapes (Elisa, 14 déc.)
       if (reveler) await new Promise((r) => window.setTimeout(r, Math.max(0, DUREE_PREPARATION - (Date.now() - debut))))
       setStep(reveler ? 'revele' : 'invite')
-    } catch {
-      setSubmitError(T.create.create_error)
+    } catch (e) {
+      // une raison connue (la formule gratuite n'a qu'une maison) se dit telle quelle : « Réessaie » n'y changerait rien
+      setSubmitError(/LIMITE_MAISONS/.test(String((e as { message?: unknown })?.message ?? e)) ? errorText(e) : T.create.create_error)
       if (!onCancel) setStep('connexion')
     }
     setBusy(false)
@@ -894,671 +638,383 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
     else void create()
   }
 
+  // l'humeur du jour, juste après l'arrivée : la famille ne la voit que si on la partage
+  const [humeur, setHumeur] = useState('')
+  const partagerHumeur = async () => {
+    if (busy || !humeur || !created?.membre) return
+    setBusy(true)
+    setSubmitError('')
+    try {
+      await api.setMood(created.membre, humeur, null)
+      success()
+      setStep('invite')
+    } catch {
+      setSubmitError('Enregistrement impossible. Vérifie ta connexion et réessaie.')
+    }
+    setBusy(false)
+  }
   const prenom = name.trim()
-  const header = step !== 'invite'
-  const pastel = step === 'connexion'
-  const pied = ((): { label: string; ok: boolean; go: () => void } | null => {
+
+  // où on en est, pour la barre de lumière et le ciel : la création, puis l'humeur et l'invitation, puis les questions
+  // de la maison (screens/Installation.tsx), qui repartent du même point
+  const role = rejoint ? 'rejoint' : 'cree'
+  const apres: Partial<Record<Step, number>> = { construction: etapes.length, revele: etapes.length, humeur: etapes.length + 0.5, invite: etapes.length + 1 }
+  const fait = correction ? etapes.length : apres[step] ?? rang
+  const part = DECOUVERTE.includes(step) ? null : onCancel ? (step === 'invite' ? 1 : rang / etapes.length) : avance(role, fait)
+  const pas = flow.includes(step) ? flow.indexOf(step) : flow.length + (step === 'invite' ? 2 : step === 'humeur' ? 1 : 0)
+
+  const codeInvitation = { label: 'J’ai un code d’invitation', icone: <KeyRound aria-hidden="true" />, go: () => { tap(); setPath('rejoindre'); aller('code') } }
+  const ouvrirMaison = async () => {
+    if (!created) return
+    tap()
+    setBusy(true)
+    setSubmitError('')
+    try {
+      await open(created.id)
+      onCancel?.()
+    } catch {
+      setSubmitError('Impossible d’ouvrir ta maison. Réessaie.')
+    } finally {
+      setBusy(false)
+    }
+  }
+  const partager = async () => {
+    if (partageEnCours.current || !created) return
+    const bouton = document.querySelector<HTMLElement>('.pc-suite')
+    partageEnCours.current = true
+    tap()
+    setSubmitError('')
+    setPartage('attente')
+    try {
+      const r = await shareInvite(family.trim(), created.code, prenom)
+      if (!bouton?.isConnected) return
+      if (r === 'copie') {
+        success()
+        petille(bouton)
+        setPartage('copie')
+      } else setPartage('repos')
+    } catch {
+      if (bouton?.isConnected) setPartage('repos')
+    } finally {
+      partageEnCours.current = false
+    }
+  }
+  const avecTap = (f: () => void) => () => (tap(), f())
+
+  // le bouton du bas : un seul par page, toujours au même endroit, et au besoin un lien dessous
+  const pied = ((): Pied | null => {
+    const suite = correction ? 'Valider' : 'Continuer'
     switch (step) {
       case 'moments':
+        return { label: 'Continuer', go: avecTap(suivant) }
       case 'widget':
-        return { label: 'Continuer', ok: true, go: suivant }
+        return { label: 'Continuer', go: avecTap(suivant), second: AVEC_WIDGETS ? { label: 'Comment les ajouter', icone: <Info aria-hidden="true" />, go: avecTap(() => setWidgetsAide(true)) } : null }
+      case 'nid':
+        return { label: 'Créer ma maison', go: avecTap(() => { setPath('creer'); aller('prenom') }), second: codeInvitation }
       case 'prenom':
-        return { label: 'Continuer', ok: !!prenom, go: suivant }
+        return { label: suite, ok: !!prenom, go: avecTap(suivant) }
       case 'qui':
-        return { label: 'Continuer', ok: !!pres.genre, go: suivant }
-      case 'figurine':
-        // pas encore de personnage : le bouton du bas ouvre les photos
-        if (jardin && !persoPret) return { label: lecture?.etat === 'lit' ? 'Mochi crée ton personnage…' : 'Choisir une photo', ok: lecture?.etat !== 'lit', go: () => champPhoto.current?.click() }
-        return { label: 'Continuer', ok: lecture?.etat !== 'lit', go: suivant }
+        return { label: suite, ok: !!pres.genre, go: avecTap(suivant) }
       case 'anniv':
-        if (jardin) return { label: 'Continuer', ok: age !== null, go: suivant }
-        // obligatoire : pas de « Passer »
-        return { label: 'Continuer', ok: !!mmjj, go: () => (mmjj && (retenirNaissance(mmjj), retenirProfil(mmjj)), suivant()) }
+        // obligatoire (Elisa, 29 nov.) : pas de « Passer »
+        return {
+          label: suite, ok: dateOk, go: avecTap(suivant),
+          second: { label: dateAuClavier ? 'Faire défiler' : 'Écrire la date', icone: dateAuClavier ? <Rows3 aria-hidden="true" /> : <Keyboard aria-hidden="true" />, go: avecTap(() => {
+            // une date écrite à moitié, ou impossible, ne reste pas dans les roues
+            if (dateAuClavier) setNe((d) => ({ jour: d.jour > 31 ? 0 : d.jour, mois: d.mois > 12 ? 0 : d.mois, annee: d.annee > new Date().getFullYear() || d.annee < new Date().getFullYear() - 120 ? 0 : d.annee }))
+            setDateAuClavier(!dateAuClavier)
+          }) },
+        }
+      case 'figurine': {
+        const lit = lecture?.etat === 'lit'
+        const choisir = { label: persoPret ? 'En choisir un autre' : 'Je préfère choisir moi-même', icone: <Sparkles aria-hidden="true" />, off: lit, go: () => (select(), setGalerieOuverte(true)) }
+        // pas encore de personnage : le bouton du bas ouvre les photos
+        return persoPret
+          ? { label: suite, ok: !lit, go: avecTap(suivant), second: choisir }
+          : { label: lit ? 'Mochi crée ton personnage…' : 'Choisir une photo', ok: !lit, icone: lit ? null : <Camera aria-hidden="true" />, go: avecTap(() => champPhoto.current?.click()), second: choisir }
+      }
       case 'choix':
-        return { label: 'Continuer', ok: !!path, go: suivant }
+        return { label: 'Continuer', ok: !!path, go: avecTap(suivant) }
       case 'code':
-        return { label: checking ? T.join.loading : T.join.submit, ok: !checking, go: () => void verify() }
+        return { label: checking ? T.join.loading : T.join.submit, ok: !checking, attente: checking, go: avecTap(() => void verify()) }
       case 'perso':
         return {
-          label: busy ? 'Envoi de la demande…' : onCancel && rejoint ? 'Envoyer ma demande' : 'Continuer',
-          ok: !!prenom && !busy,
-          go: () => (onCancel && path === 'rejoindre' ? void join() : suivant()),
+          label: busy ? 'Envoi de la demande…' : rejoint ? 'Envoyer ma demande' : 'Continuer', ok: !!prenom && !busy,
+          go: avecTap(() => (rejoint ? void join() : suivant())),
         }
       case 'compagnon':
-        return { label: jardin ? `Accueillir ${nomCompagnon}` : `Accueillir ${nomCompagnon} gratuitement`, ok: true, go: suivant }
+        return { label: correction ? 'Valider' : `Accueillir ${nomCompagnon}`, go: avecTap(suivant) }
       case 'maison':
-        return { label: busy ? T.create.loading : onCancel ? T.create.submit : 'Continuer', ok: !busy && family.trim().length >= 2 && !nameTooLong, go: validerMaison }
+        return { label: busy ? T.create.loading : onCancel ? T.create.submit : suite, ok: !busy && family.trim().length >= 2 && !nameTooLong, go: avecTap(validerMaison) }
+      case 'connexion':
+        return { label: busy ? (rejoint ? 'Envoi de la demande…' : T.create.loading) : rejoint ? 'Envoyer ma demande' : T.create.submit, ok: !busy, go: avecTap(entrer) }
+      case 'revele':
+        return { label: 'Continuer', go: avecTap(() => setStep(created?.membre ? 'humeur' : 'invite')) }
+      case 'humeur':
+        return {
+          label: busy ? 'Enregistrement…' : 'Partager mon humeur', ok: !!humeur && !busy, icone: <UsersRound aria-hidden="true" />, go: avecTap(() => void partagerHumeur()),
+          second: { label: 'Ne pas partager', off: busy, go: avecTap(() => setStep('invite')) },
+        }
+      case 'invite': {
+        const entrerIci = { label: busy ? 'Ouverture…' : onCancel ? T.invite.enter : 'Continuer', ok: !busy && partage !== 'attente', go: () => void ouvrirMaison() }
+        if (!created?.code) return entrerIci
+        return {
+          label: <span role="status">{partage === 'copie' ? 'Invitation copiée' : 'Partager le lien'}</span>, ok: !busy && partage !== 'attente',
+          icone: partage === 'copie' ? <Check aria-hidden="true" /> : <Share aria-hidden="true" />, go: () => void partager(), second: { ...entrerIci, off: !entrerIci.ok },
+        }
+      }
       default:
         return null
     }
   })()
 
-  if (step === 'construction' || step === 'revele') {
-    return <MaisonPrete nom={family.trim()} type={houseType} avatar={avatar} espece={compagnon} compagnon={nomCompagnon} suite={!onCancel}
-      entrer={step === 'revele' ? () => setStep(jardin ? 'premiersPas' : 'invite') : undefined} />
-  }
-  if (step === 'premiersPas' && created) {
-    return <PremiersPas maison={created} avatar={avatar} prenom={profil.prenom.trim() || prenom} terminer={() => setStep('invite')} />
-  }
-
   if (step === 'bonjour') {
-    const rejoindre = () => { setPath('rejoindre'); aller('code') }
-    return <IntroVideo commencer={() => { setFilmRevu(true); setPath('creer'); aller('moments') }} rejoindre={rejoindre} attendre={filmRevu ? 0 : 450} />
-  }
-  if (step === 'nid') {
-    return <IntroFamille type={houseType} choisir={setHouseType} son={son} basculerSon={basculerSon}
-      retour={back}
-      creer={() => { tap(); aller('prenom') }}
-      rejoindre={() => { tap(); setPath('rejoindre'); aller('code') }}
-    />
+    return <IntroVideo commencer={() => { setFilmRevu(true); setPath('creer'); aller('moments') }} rejoindre={() => { setPath('rejoindre'); aller('code') }} attendre={filmRevu ? 0 : 450} />
   }
 
+  const maPlace = preview && rejoint ? preview.house_type : houseType
+  const enLecture = lecture?.etat === 'lit'
+  // la maison se prépare, puis ses habitants arrivent : la même page, la même île
+  const page = step === 'revele' ? 'construction' : step
+  const peutRevenir = flow.includes(step) && !(step === 'choix' && !onCancel)
   return (
-    <div data-feuilles data-etape={step} data-fond-clavier={fondClair ? '#fff9ed' : pastel ? undefined : '#5132B4'} className={`ob ${fondClair ? 'nj-parcours' : ''} relative flex h-full flex-col ${pastel ? 'ob-pastel' : ''}`} style={{ paddingTop: 'var(--sat)' }}>
-      {header && fondClair && (
-        <div className="pm-entete shrink-0">
-          <button type="button" onClick={back} disabled={busy || checking || lecture?.etat === 'lit'} className="pm-rond" aria-label={correction ? 'Annuler la modification' : 'Retour'}>
-            <ChevronLeft size={22} strokeWidth={2.6} aria-hidden="true" />
-          </button>
-          {rang > 0
-            ? <div className="pm-avance">
-                <div>{TITRES[step]}<span>{correction ? 'Modifier' : `${rang} / ${etapes.length}`}</span></div>
-                <div className="pm-progres" role="progressbar" aria-label={TITRES[step]} aria-valuemin={0} aria-valuemax={etapes.length}
-                  aria-valuenow={correction ? etapes.length : rang} aria-valuetext={correction ? 'Modification' : `Étape ${rang} sur ${etapes.length}`}>
-                  <i style={{ width: correction ? '100%' : `${100 * rang / etapes.length}%` }}/>
-                </div>
-              </div>
-            : <span className="pm-marque">Nidoo</span>}
-          <button type="button" onClick={basculerSon} aria-pressed={son} aria-label={son ? 'Couper les sons' : 'Activer les sons'} className="pm-rond">
-            {son ? <Volume2 size={19} strokeWidth={2.4} aria-hidden="true" /> : <VolumeX size={19} strokeWidth={2.4} aria-hidden="true" />}
-          </button>
+    <Parcours etape={page} pas={pas} part={part} partTexte={correction ? 'Modification' : rang > 0 ? `Étape ${rang} sur ${etapes.length}` : undefined} sens={retour ? 'retour' : 'suite'}
+      retour={peutRevenir ? back : null} retourLabel={correction ? 'Annuler la modification' : rang === 1 && onCancel ? 'Annuler' : 'Retour'} retourOff={busy || checking || enLecture}
+      pied={pied} piedAvant={submitError && <p role="alert" className="pc-alerte">{submitError}</p>} corps={container} recit={step === 'moments' || step === 'widget'} liste={['connexion', 'compagnon', 'qui', 'humeur', 'perso'].includes(step)}>
+
+      {step === 'moments' && <MomentsRelies />}
+      {step === 'widget' && <WidgetAccueil maman={cadragePortrait(SOUVENIRS[0].photo, SOUVENIRS[0].portrait)} aide={widgetsAide} fermerAide={() => setWidgetsAide(false)} />}
+
+      {step === 'nid' && <>
+        <Titre sous="Choisis un décor pour ta famille.">Quel sera ton nid ?</Titre>
+        <div className="pc-scene pc-scene-nom">
+          <IleNid type={houseType} choisir={setHouseType}><MochiALaCle /></IleNid>
+          <NomDecor type={houseType} />
         </div>
-      )}
-      {header && !fondClair && (
-        <div className="shrink-0 px-5">
-          <div className="grid h-[52px] grid-cols-[1fr_auto_1fr] items-center">
-            <button type="button" onClick={back} disabled={busy || checking} className="presse -ml-2 flex h-11 w-fit items-center gap-0.5 rounded-lg pr-2 text-sous font-bold disabled:opacity-60">
-              <ChevronLeft size={21} strokeWidth={2.6} aria-hidden="true" /> {rang === 1 && onCancel ? 'Annuler' : 'Retour'}
-            </button>
-            <div className="flex flex-col items-center">
-              {rang > 0 && <p className="ob-etape-compte text-center text-note font-bold">Étape {rang} sur {etapes.length}</p>}
+      </>}
+
+      {step === 'prenom' && <Prenom nom={name} nommer={setName} continuer={suivant}
+        invitation={rejoint && preview ? `${(code === urlCode && invitePar) || 'Ta famille'} t’attend dans « ${familyLabel(preview.name)} ».` : undefined} />}
+
+      {step === 'qui' && <Genre prenom={prenom} genre={pres.genre} choisir={(genre) => {
+        select()
+        if (pres.genre === genre) return
+        setPres({ ...pres, genre })
+        setLecture(null)
+        setPersoPret(false)
+      }} />}
+
+      {step === 'anniv' && <Anniversaire date={ne} avecAnnee={AVEC_ANNEE} clavier={dateAuClavier}
+        mots={jourOk ? `Le ${ne.jour === 1 ? '1er' : ne.jour} ${MOIS[ne.mois - 1]} ? Je prépare le gâteau !` : 'Je n’oublie jamais un anniversaire. Promis !'}
+        sous={signe ? `${signe.symbole}\uFE0E ${signe.nom}${age !== null ? ` · ${age} an${age > 1 ? 's' : ''}` : ''}` : undefined}
+        alerte={!dateOk && (dateAuClavier || jourOk) && ne.jour && ne.mois && (!AVEC_ANNEE || ne.annee >= 1000) ? 'Vérifie ta date de naissance.' : undefined}
+        changer={(d) => {
+          if (!jourOk && d.jour && d.mois && !dateAuClavier) success()
+          setNe(d)
+          const a = AVEC_ANNEE ? ageProfil(d.jour, d.mois, d.annee) : null
+          if (a !== null) setPres((p) => ({ ...p, age: groupeAge(a) }))
+        }} />}
+
+      {step === 'figurine' && <>
+        {persoPret && !enLecture
+          ? <Titre key="la" sous="Tu pourras le changer quand tu veux.">{prenom ? `Te voilà, ${prenom} !` : 'Te voilà !'}</Titre>
+          : <Titre key="photo" sous="Une photo où l’on voit bien ton visage. Elle n’est pas gardée.">Ton personnage</Titre>}
+        <div className="pc-scene" aria-live="polite">
+          {enLecture ? (
+            <div className="grid justify-items-center gap-5">
+              <p className="pc-bulle mb-0!">Je regarde ta photo…</p>
+              {lecture?.photo && <span className="pc-photo"><img src={lecture.photo} alt="Ta photo" draggable={false} /></span>}
             </div>
-            <button type="button" onClick={basculerSon} aria-pressed={son} aria-label={son ? 'Couper les sons' : 'Activer les sons'} className="ob-son presse -mr-2 grid size-11 place-items-center justify-self-end rounded-full text-sous">
-              {son ? <Volume2 size={20} strokeWidth={2.4} aria-hidden="true" /> : <VolumeX size={20} strokeWidth={2.4} aria-hidden="true" />}
-            </button>
-          </div>
-          {rang > 0 && (
-            <div className="ob-traits" style={{ gridTemplateColumns: `repeat(${etapes.length}, 1fr)` }} aria-hidden="true">
-              {etapes.map((s, i) => (
-                <i key={s} className={i + 1 < rang ? 'fait' : i + 1 === rang ? 'ici' : ''} />
+          ) : persoPret ? (
+            <div className="pc-figurine">
+              <i className="pc-halo" />
+              <i className="pc-ombre" />
+              <span key={avatar} className="pc-perso"><Character look={lookOf(avatar)} className="h-full" /></span>
+            </div>
+          ) : <Mochi image="mochi-photo" taille={262} dit={lecture?.etat === 'erreur' ? lecture.msg ?? '' : 'Montre-moi une photo, et je crée ton personnage !'} />}
+        </div>
+        <input ref={champPhoto} type="file" accept="image/*" hidden onChange={(e) => (void lirePhoto(e.target.files?.[0]), (e.target.value = ''))} />
+        {galerieOuverte && (
+          <Sheet title="Choisis ton personnage" tall onClose={() => setGalerieOuverte(false)}>
+            <div className="pc-galerie">
+              {PERSOS.map((perso, index) => (
+                <button key={perso.id} type="button" aria-pressed={persoPret && persoOf(lookOf(avatar)).id === perso.id} onClick={() => {
+                  select()
+                  setAvatar(encodeLook({ ...lookOf(avatar), k: index + 1, a: perso.a, p: 0, q: 0, x: 0 }))
+                  setLecture(null)
+                  setPersoPret(true)
+                  setGalerieOuverte(false)
+                  // il dit aussi qui on est : on ne le remplace pas par une autre proposition
+                  const style: Presentation = { ...pres, genre: perso.g === 'bebe' ? 'neutre' : perso.g === 'femme' || perso.g === 'fille' ? 'femme' : 'homme' }
+                  propose.current = JSON.stringify(style)
+                  setPres(style)
+                }}>
+                  {persoPret && persoOf(lookOf(avatar)).id === perso.id && <Check aria-hidden="true" />}
+                  <img src={persoImg(perso, 0)} alt="" loading="lazy" />
+                  {perso.label}
+                </button>
               ))}
             </div>
-          )}
+          </Sheet>
+        )}
+      </>}
+
+      {step === 'choix' && <>
+        <Titre sous="Crée-⁠en une nouvelle, ou rejoins celle de tes proches.">Une autre maison ?</Titre>
+        <div className="pc-scene"><IleNid type={houseType}><MochiALaCle /></IleNid></div>
+        <div className="pc-choix" role="group" aria-label="Créer ou rejoindre">
+          {([['creer', 'Créer une maison', 'Tu inviteras tes proches juste après.', Plus], ['rejoindre', 'Rejoindre une maison', 'Avec le code reçu d’un proche.', Mail]] as const).map(([cle, titre, sous, Icone]) => (
+            <button key={cle} type="button" aria-pressed={path === cle} onClick={() => (select(), setPath(cle))}>
+              <span className="flex min-w-0 items-center gap-3.5"><Icone size={23} strokeWidth={2.3} className="shrink-0" aria-hidden="true" /><span className="min-w-0">{titre}<small>{sous}</small></span></span>
+              <span className="pc-coche" aria-hidden="true">{path === cle && <Check />}</span>
+            </button>
+          ))}
         </div>
-      )}
+      </>}
 
-      <div ref={container} className="no-bar flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto" style={{ paddingBottom: pied ? 12 : 'calc(var(--sab) + 18px)' }}>
-        <div key={step} className={`ob-stage ${retour ? 'ob-stage-retour' : 'ob-stage-suite'} flex flex-1 flex-col ${step === 'connexion' ? '' : 'px-5'}`}>
-          {step === 'moments' && (jardin ? <MomentsRelies/> : <MurDesMoments/>)}
-          {step === 'widget' && <WidgetAccueil ios={AVEC_WIDGETS} maman={cadragePortrait(SOUVENIRS[0].photo, SOUVENIRS[0].portrait)}/>}
+      {step === 'code' && <>
+        <Titre sous={T.join.description}>{invitePar && code === urlCode ? `${invitePar} t’invite !` : T.join.title}</Titre>
+        {/* l'invitation en feutrine : l'enveloppe et sa clé dorée flottent doucement dans le ciel */}
+        <div className="pc-scene"><div className="pc-envoi"><i className="pc-halo" /><img className="relative" src="./art/accueil/invitation.webp" alt="" draggable={false} /></div></div>
+        <form noValidate onSubmit={(e) => (e.preventDefault(), void verify())}>
+          <input
+            id="code-invitation"
+            className="pc-champ pc-code"
+            aria-label={T.join.field_label}
+            placeholder={T.join.placeholder}
+            inputMode="text"
+            autoCapitalize="characters"
+            autoComplete="one-time-code"
+            autoCorrect="off"
+            spellCheck={false}
+            readOnly={checking}
+            enterKeyHint="go"
+            aria-invalid={!!codeError}
+            aria-describedby="code-aide"
+            value={code}
+            onPaste={(e) => {
+              if (checking) return
+              const texte = e.clipboardData.getData('text')
+              if (texte.length < CODE_LEN) return
+              e.preventDefault()
+              const valeur = normaliserCode(texte)
+              setCode(valeur)
+              setPreview(null)
+              setCodeError(valeur.length === CODE_LEN ? '' : 'Vérifie le lien ou le code copié.')
+            }}
+            onChange={(e) => {
+              setCode(normaliserCode(e.target.value))
+              setPreview(null)
+              setCodeError('')
+            }}
+          />
+          <p id="code-aide" role={codeError ? 'alert' : 'status'} className={codeError ? 'pc-alerte' : 'pc-note'}>{codeError || (checking ? T.join.loading : T.join.helper)}</p>
+        </form>
+      </>}
 
-          {jardin && step === 'prenom' && <ProfilJardin profil={profil} modifier={modifierProfil} pseudo={name} nommer={setName}
-            continuer={suivant} invitation={rejoint && preview ? `${(code === urlCode && invitePar) || 'Ta famille'} t’attend dans « ${familyLabel(preview.name)} ». Choisis ton pseudo.` : undefined}/>}
-          {!jardin && step === 'prenom' && (
-            <form className="flex flex-1 flex-col" noValidate onSubmit={(e) => (e.preventDefault(), prenom && suivant())}>
-              {/* le code vérifié : la maison qui attend, pour savoir où l'on entre */}
-              {rejoint && preview && (
-                <div className="mx-auto mt-3 flex max-w-full items-center gap-2.5 rounded-full bg-white/[0.14] py-1.5 pl-1.5 pr-4 ring-[1.5px] ring-inset ring-white/25">
-                  <span className="h-8 w-11 shrink-0 overflow-hidden rounded-full bg-white">
-                    <House type={preview.house_type} items={[]} phase="jour" className="h-full aspect-auto!" bare />
-                  </span>
-                  <span className="min-w-0 truncate text-note font-bold">
-                    {familyLabel(preview.name)} · {invitePar ? `${invitePar} t’attend` : preview.member_count > 1 ? `${preview.member_count} proches t’attendent` : 'un proche t’attend'}
-                  </span>
-                </div>
-              )}
-              <div className="mt-5"><Titre avant="Comment t’" mot="appelles-tu" apres=" ?" /></div>
-              <p className="ob-sous mt-2 text-center">Choisis le nom que tes proches verront dans Nidoo.</p>
-              <label htmlFor="ob-prenom" className="mb-1.5 mt-6 px-1 text-sous font-bold text-white">Ton prénom ou ton surnom</label>
-              <input
-                id="ob-prenom"
-                className="ob-champ"
-                placeholder="Ex. Léa, Mamie Jo…"
-                autoComplete="given-name"
-                enterKeyHint="next"
-                maxLength={32}
-                required
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-              />
-            </form>
-          )}
+      {step === 'perso' && <>
+        <Titre sous={rejoint && preview ? `Pour « ${familyLabel(preview.name)} ». Un responsable acceptera ta demande.` : 'Pour cette maison. Tu pourras le changer quand tu veux.'}>Ton personnage</Titre>
+        <div className="my-auto py-4"><ProfileStep name={name} setName={setName} avatar={avatar} setAvatar={setAvatar} color={color} setColor={setColor} sansNom pres={pres} /></div>
+        <input id="ob-prenom" className="pc-champ" aria-label="Ton prénom ou ton surnom" placeholder="Ton prénom ou ton surnom" autoComplete="given-name" enterKeyHint="done" maxLength={32} value={name} onChange={(e) => setName(e.target.value)} />
+      </>}
 
-          {jardin && step === 'qui' && <GenreJardin genre={pres.genre} choisir={(genre) => {
-            select()
-            if (pres.genre === genre) return
-            setPres({ ...pres, genre })
-            setLecture(null)
-            setPersoPret(false)
-          }}/>}
-          {!jardin && step === 'qui' && (
-            <div className="flex flex-1 flex-col">
-              <div className="mt-4"><Titre avant="Tu " mot="es" /></div>
-              <p className="ob-sous mt-2 text-center">Choisis simplement ton profil pour continuer.</p>
-              <div role="group" aria-label="Ton profil" className="mx-auto my-auto flex w-full max-w-[340px] flex-col gap-3.5 py-5">
-                {/* Elisa, 14 déc. : une troisième réponse, « Je préfère ne pas le dire » (comme sur le web) ; le personnage
-                    proposé ensuite pioche alors parmi toutes les figurines (lib/presentation.ts) */}
-                {(['femme', 'homme', 'neutre'] as const).map((genre) => {
-                  const actif = pres.genre === genre
-                  return (
-                    <button key={genre} type="button" aria-pressed={actif}
-                      className="ob-puce presse flex h-[68px] w-full items-center justify-between! rounded-[24px]! px-6! text-[20px]!"
-                      onClick={() => {
-                        select()
-                        if (!actif) {
-                          setPres({ genre })
-                          setLecture(null)
-                        }
-                      }}>
-                      {genre === 'femme' ? 'Femme' : genre === 'homme' ? 'Homme' : 'Je préfère ne pas le dire'}
-                      <span aria-hidden="true" className={`grid h-7 w-7 place-items-center rounded-full ${actif ? 'bg-[#5B3CC4] text-white' : 'border border-white/40'}`}>
-                        {actif && <Check size={15} strokeWidth={3} />}
-                      </span>
-                    </button>
-                  )
-                })}
-              </div>
-            </div>
-          )}
-
-          {jardin && step === 'anniv' && <AnniversaireJardin jour={ne.j ?? 0} mois={ne.m ?? 0} annee={profil.annee} moisLongs={MOIS_LONGS}
-            age={age} signe={ne.j && ne.m ? signeAstrologique(ne.j,ne.m).symbole+' '+signeAstrologique(ne.j,ne.m).nom : ''}
-            changer={(j,m,a)=>{
-              select()
-              setNe({j,m})
-              modifierProfil({...profil, annee:a})
-              const valeur = ageProfil(j,m,a)
-              if (valeur !== null) setPres({...pres,age:groupeAge(valeur)})
-            }}/>}
-          {!jardin && step === 'anniv' && (() => {
-            const signe = ne.j && ne.m ? signeAstrologique(ne.j, ne.m) : null
-            const choisirNe = (v: { j?: number | null; m?: number | null }) => {
-              const n = { ...ne, ...v }
-              const lim = n.m ? new Date(2024, n.m, 0).getDate() : 31
-              if (n.j && n.j > lim) n.j = lim
-              if (n.j && n.m && !(ne.j && ne.m)) success()
-              else select()
-              setNe(n)
-            }
-            return (
-              <div className="flex flex-1 flex-col">
-                <div className="mt-4"><Titre avant="Ton " mot="anniversaire" apres=" ?" /></div>
-                <p className="ob-sous mt-2 text-center">Il rejoint l’agenda de la maison, avec ceux de toute la famille : plus personne ne l’oublie.</p>
-                <Panda humeur={signe ? 'fete' : 'heureux'}>
-                  {signe ? `Le ${ne.j === 1 ? '1er' : ne.j} ${MOIS_LONGS[ne.m! - 1]} ! Je préparerai les bougies 🎂` : `${prenom ? `${prenom}, tu` : 'Tu'} souffles tes bougies quel jour ?`}
-                </Panda>
-                <div key={`${ne.j}-${ne.m}`} className="ob-calendrier apercu-pop mx-auto mt-6">
-                  <p className="ob-calendrier-mois">{ne.m ? MOIS_LONGS[ne.m - 1] : 'mois'}</p>
-                  <p className="ob-calendrier-jour">{ne.j ?? '?'}</p>
-                  <p className="ob-calendrier-pied">{signe ? <span className="inline-flex items-center gap-1.5 font-extrabold text-[#5132B4]"><span aria-hidden="true" className="text-[17px] leading-none">{signe.symbole + '\uFE0E'}</span><span>{signe.nom}</span></span> : 'jour et mois'}</p>
-                </div>
-                <ChampsAnniversaire jour={ne.j ?? null} mois={ne.m ?? null} choisir={choisirNe} />
-                <p className="mt-2 px-1 text-note text-white/75">Pas besoin de l’année : seulement le jour qu’on fête. Tu pourras le changer dans Réglages.</p>
-              </div>
-            )
-          })()}
-
-          {step === 'figurine' && jardin && !persoPret && (
-            // d'abord Mochi et une photo ; le personnage n'apparaît qu'une fois créé
-            <div className="pm-ecran" aria-live="polite">
-              {lecture?.etat === 'lit' && lecture.photo ? <>
-                <MochiDit compact texte="Je regarde ta photo… je crée ton personnage !"/>
-                <div className="ob-figurine mx-auto mt-3">
-                  <span className="ob-figurine-sol" aria-hidden="true" />
-                  <span className="ob-figurine-photo ob-photo-perso-lit anim-pop"><img src={lecture.photo} alt="Ta photo" draggable={false} /></span>
-                </div>
-              </> : <>
-                <MochiDit grand key={lecture?.msg ?? 'photo'} texte={lecture?.etat === 'erreur' ? lecture.msg ?? '' : 'Montre-moi une photo de toi : je crée ton personnage !'}/>
-                <h1 className="pm-titre mx-auto">Ton personnage</h1>
-                <p className="pm-aide">Une photo où l’on voit bien ton visage. Elle n’est pas gardée.</p>
-                <button type="button" className="pm-lien" onClick={() => (select(), setGalerieOuverte(true))}>
-                  <Sparkles size={16} className="text-[#F6B93B]" aria-hidden="true" />Je préfère choisir moi-même
-                </button>
-              </>}
-            </div>
-          )}
-          {step === 'figurine' && (
-            <div className={`flex flex-1 flex-col ${jardin && !persoPret ? 'hidden' : ''}`}>
-              {jardin ? <>
-                <div className="mt-1" role="status">{(() => {
-                  const t = lecture?.etat === 'erreur' ? lecture.msg ?? '' : lecture?.etat === 'lit' ? 'Je regarde ta photo…' : lecture?.etat === 'ok' ? 'Il te ressemble, non ? Tu pourras le changer quand tu veux.' : 'Choisis celui qui te ressemble. Tu pourras le changer plus tard.'
-                  return <MochiDit key={t} compact texte={t} />
-                })()}</div>
-                <h1 className="pm-titre mx-auto">Voici ton personnage</h1>
-              </> : <div className="mt-4"><Titre avant="Ton " mot="personnage" /></div>}
-              {jardin ? null : <Panda humeur={lecture?.etat === 'erreur' ? 'heureux' : lecture?.etat === 'ok' ? 'fete' : 'amour'}>
-                {lecture?.etat === 'lit'
-                  ? 'Je regarde ta photo…'
-                  : lecture?.etat === 'erreur'
-                    ? lecture.msg
-                    : lecture?.etat === 'ok'
-                      ? 'Il te ressemble ? Tu pourras le changer en détail quand tu veux, dans ton compte.'
-                      : `Voilà ton personnage${prenom ? `, ${prenom}` : ''} ! Tu pourras le changer en détail plus tard, dans ton compte.`}
-              </Panda>}
-              {/* le personnage en grand, au milieu ; une photo, et celui qui te ressemble prend sa place */}
-              <div className="ob-figurine mx-auto mt-5" aria-live="polite">
-                <span className="ob-figurine-sol" aria-hidden="true" />
-                {lecture?.etat === 'lit' && lecture.photo ? (
-                  <span className="ob-figurine-photo ob-photo-perso-lit anim-pop"><img src={lecture.photo} alt="Ta photo" draggable={false} /></span>
-                ) : (
-                  <span key={avatar} className="ob-figurine-perso apercu-pop"><Character look={lookOf(avatar)} className="block h-auto w-full" /></span>
-                )}
-              </div>
-              <button type="button" className="ob-photo-perso presse mt-5" disabled={lecture?.etat === 'lit'} aria-busy={lecture?.etat === 'lit'} onClick={() => (tap(), champPhoto.current?.click())}>
-                <span className="ob-photo-perso-rond" aria-hidden="true"><Camera size={22} strokeWidth={2.3} /></span>
-                <span className="min-w-0 flex-1 text-left">
-                  <span className="block text-[15.5px] font-extrabold leading-5">{lecture?.etat === 'lit' ? 'Mochi regarde ta photo…' : lecture?.etat === 'ok' ? 'Essayer une autre photo' : 'À partir d’une photo de toi'}</span>
-                  <span className="mt-0.5 block text-[12.5px] font-semibold leading-4 text-white/75">Mochi choisit le personnage qui te ressemble. Ta photo n’est pas gardée.</span>
-                </span>
-              </button>
-              <button type="button" disabled={lecture?.etat === 'lit'} className="presse mx-auto mt-2 inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 text-[13px] font-bold" onClick={() => (select(), setGalerieOuverte(true))}>
-                <Sparkles size={14} className="text-[#F6B93B]" />Choisir parmi les personnages
-              </button>
-            </div>
-          )}
-
-          {step === 'figurine' && <>
-              {galerieOuverte && (
-                <Sheet title="Choisis ton personnage" onClose={() => setGalerieOuverte(false)}>
-                  <div className="grid grid-cols-3 gap-2 p-1">
-                    {PERSOS.map((perso, index) => {
-                      const actif = persoOf(lookOf(avatar)).id === perso.id
-                      return (
-                        <button key={perso.id} type="button" aria-pressed={actif} className={`presse relative min-w-0 rounded-2xl p-2 text-encre ${actif ? 'bg-[#EFE9FD] ring-2 ring-teinte' : 'bg-white shadow-xs'}`} onClick={() => {
-                          select()
-                          setAvatar(encodeLook({ ...lookOf(avatar), k: index + 1, a: perso.a, p: 0, q: 0, x: 0 }))
-                          setLecture(null)
-                          setPersoPret(true)
-                          setGalerieOuverte(false)
-                          if (jardin) {
-                            const genre = perso.g === 'bebe' ? 'neutre' : ['femme','fille'].includes(perso.g) ? 'femme' : 'homme'
-                            const style: Presentation = { ...pres, genre }
-                            propose.current = JSON.stringify(style)
-                            setPres(style)
-                          }
-                        }}>
-                          {actif && <Check size={16} className="absolute right-2 top-2 text-teinte" />}
-                          <img src={persoImg(perso, 0)} alt="" loading="lazy" className="mx-auto h-24 object-contain" />
-                          <span className="block text-xs font-bold">{perso.label}</span>
-                        </button>
-                      )
-                    })}
-                  </div>
-                </Sheet>
-              )}
-              <input ref={champPhoto} type="file" accept="image/*" hidden onChange={(e) => (void lirePhoto(e.target.files?.[0]), (e.target.value = ''))} />
-          </>}
-
-          {step === 'choix' && (
-            <div className="flex flex-1 flex-col">
-              <div className="mt-4"><Titre avant="Ta " mot="maison" apres=" t’attend." /></div>
-              <p className="ob-sous mt-2 text-center">Tu peux en créer une, ou rejoindre celle de tes proches.</p>
-              <Panda humeur="fete">On crée votre maison, ou tu as reçu un code d’invitation ?</Panda>
-              <div className="mt-5 grid gap-3" role="group" aria-label="Créer ou rejoindre">
-                {([
-                  { key: 'creer', titre: 'Créer une maison', sous: 'Tu inviteras tes proches juste après.', Icon: HouseIcon, fond: '#EEE8FC', encre: '#6646CC' },
-                  { key: 'rejoindre', titre: 'Rejoindre une maison', sous: 'Avec le code reçu d’un proche.', Icon: Mail, fond: '#FFEDE2', encre: '#E26F3C' },
-                ] as const).map(({ key, titre, sous, Icon, fond, encre }) => (
-                  <button key={key} type="button" aria-pressed={path === key} className="ob-choix min-h-[76px]!" onClick={(e) => (select(), path !== key && petille(e.currentTarget), setPath(key))}>
-                    <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[14px]" style={{ background: fond, color: encre }}>
-                      <Icon size={24} strokeWidth={2.3} />
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block text-[17px] font-extrabold">{titre}</span>
-                      <span className="mt-0.5 block text-note font-semibold text-[#625A75]">{sous}</span>
-                    </span>
-                    {path === key && <span className="ob-coche anim-pop"><Check size={15} strokeWidth={3.4} /></span>}
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {step === 'code' && (
-            <form className="flex flex-1 flex-col" noValidate onSubmit={(e) => (e.preventDefault(), void verify())}>
-              {invitePar && code === urlCode && <p className="ob-invite-par mx-auto mt-3">Invitation de {invitePar}</p>}
-              <div className="mt-4"><h1 className="ob-titre text-center outline-hidden">{T.join.title}</h1></div>
-              <p className="ob-sous mt-2 text-center">{T.join.description}</p>
-              {/* l'invitation en feutrine : l'enveloppe et sa clé dorée flottent doucement sur le violet */}
-              <img src={ART.invitation} alt="" draggable={false} className="ob-flotte ob-art-invitation mx-auto mt-5" />
-              <label htmlFor="code-invitation" className="mb-1.5 mt-6 px-1 text-sous font-bold text-white">{T.join.field_label}</label>
-              <input
-                id="code-invitation"
-                className={`ob-champ h-[68px]! text-center font-rond text-[30px]! font-extrabold uppercase tracking-[0.3em] placeholder:text-[18px]! placeholder:font-semibold placeholder:normal-case placeholder:tracking-normal ${codeError ? 'shadow-[0_0_0_3px_#FF8A80,0_4px_0_3px_rgba(36,16,110,0.28)]!' : ''}`}
-                placeholder={T.join.placeholder}
-                inputMode="text"
-                autoCapitalize="characters"
-                autoComplete="one-time-code"
-                autoCorrect="off"
-                spellCheck={false}
-                readOnly={checking}
-                enterKeyHint="go"
-                aria-invalid={!!codeError}
-                aria-describedby="code-aide"
-                value={code}
-                onPaste={e => {
-                  if (checking) return
-                  const texte = e.clipboardData.getData('text')
-                  if (texte.length < CODE_LEN) return
-                  e.preventDefault()
-                  const valeur = normaliserCode(texte)
-                  setCode(valeur)
-                  setPreview(null)
-                  setCodeError(valeur.length === CODE_LEN ? '' : 'Vérifie le lien ou le code copié.')
-                }}
-                onChange={(e) => {
-                  setCode(normaliserCode(e.target.value))
-                  setPreview(null)
-                  setCodeError('')
-                }}
-              />
-              <p id="code-aide" role={codeError ? 'alert' : 'status'} className={`mt-2 min-h-[20px] px-1 text-center text-sous font-semibold ${codeError ? 'text-[#FFD0CC]' : 'text-white/75'}`}>
-                {codeError || (checking ? T.join.loading : T.join.helper)}
-              </p>
-            </form>
-          )}
-
-          {step === 'perso' && (
-            <div className="flex flex-1 flex-col">
-              {path === 'rejoindre' && preview && (
-                <div className="mt-3 flex items-center gap-3 rounded-[18px] bg-white/[0.14] p-2.5 ring-[1.5px] ring-inset ring-white/30">
-                  <div className="h-[52px] w-[68px] shrink-0 overflow-hidden rounded-[12px]">
-                    <House type={preview.house_type} items={[]} phase="jour" className="h-full aspect-auto!" bare />
-                  </div>
-                  <div className="min-w-0">
-                    <p className="truncate text-appel font-extrabold">{familyLabel(preview.name)}</p>
-                    <p className="text-note font-semibold text-white/80">
-                      {preview.member_count} {preview.member_count > 1 ? 'membres' : 'membre'} · entrée après accord
-                    </p>
-                  </div>
-                </div>
-              )}
-              <div className="mt-4"><Titre avant="Ton " mot="personnage" apres="." /></div>
-              <p className="ob-sous mb-4 mt-2 text-center">
-                {propose.current ? `Voilà ton personnage${prenom ? `, ${prenom}` : ''} ! Change-le si tu veux, quand tu veux.` : `${prenom ? `À quoi tu ressembles, ${prenom} ? ` : ''}Tu pourras le changer quand tu veux.`}
-              </p>
-              <ProfileStep name={name} setName={setName} avatar={avatar} setAvatar={setAvatar} color={color} setColor={setColor} sansNom pres={pres} />
-              {onCancel && (
-                <>
-                  <label htmlFor="ob-prenom" className="mb-1.5 mt-5 px-1 text-sous font-bold text-white">Ton prénom ou ton surnom</label>
-                  <input id="ob-prenom" className="ob-champ" placeholder="Ex. Léa, Mamie Jo…" autoComplete="given-name" enterKeyHint="done" maxLength={32} value={name} onChange={(e) => setName(e.target.value)} />
-                  <p className="mt-2 px-1 text-note text-white/75">Il apparaît sous ton personnage, pour toute la famille.</p>
-                </>
-              )}
-            </div>
-          )}
-
-          {step === 'compagnon' && (
-            <div className="flex flex-1 flex-col">
-              {jardin ? <>
-                {/* le titre est déjà dans l'en-tête : sans le répéter, tout l'écran tient sans défiler (Elisa, 12 déc.) */}
-                <h1 className="sr-only">Votre compagnon</h1>
-                <MochiDit compact texte="Il vivra avec vous. Caressez-le, nourrissez-le, à tour de rôle !" />
-              </> : <>
-                <div className="mt-2"><Titre avant="Votre " mot="compagnon" /></div>
-                <p className="ob-sous mt-2 text-center">À tour de rôle, nourrissez-le et jouez avec lui.</p>
-              </>}
-              <SalonCompagnon espece={compagnon} nom={nomCompagnon} />
-              {/* tous les compagnons, en une rangée qui défile : on voit qu'il y en a d'autres (Elisa, 12 déc.) */}
-              <div className="compagnon-rangee">
-                <p className="compagnon-entete"><span>Choisis ton compagnon</span><span className="compagnon-glisse">{SPECIES.length} au choix <ChevronRight size={15} strokeWidth={2.6} aria-hidden="true" /></span></p>
-                <RangeeCompagnons>
-                  {SPECIES.map(x => (
-                    <button key={x.key} type="button" aria-pressed={compagnon === x.key} onClick={() => { select(); jouer(sonCompagnon(x.key)); setCompagnon(x.key) }} className={`presse relative flex flex-col items-center rounded-groupe bg-white p-2 text-encre ${compagnon === x.key ? 'ring-[3px] ring-[#FFC94D]' : ''}`}>
-                      <PetFigure pet={{species:x.key,outfit:null}} className="w-full max-w-[66px]" />
-                      <span className="mt-1 text-legende font-semibold">{nomsCompagnons[x.key]?.trim() || x.prenom}</span>
-                      {compagnon === x.key && <span className="absolute right-1 top-1 z-10 grid h-5 w-5 place-items-center rounded-full bg-teinte text-white shadow-[0_2px_6px_rgba(60,30,120,.35)]"><Check size={14} strokeWidth={3} /></span>}
-                    </button>
-                  ))}
-                </RangeeCompagnons>
-              </div>
-              <section className="compagnon-carte mt-3 rounded-[22px] p-3.5 text-encre" style={{ background: caractere.fond }}>
-                {!jardin && <h2 className="font-rond text-titre2">{nomCompagnon}</h2>}
-                <p className="text-note font-bold" style={{ color: caractere.encre }}>{caractere.traits.join(' · ')}</p>
-                <p className="compagnon-devise mt-0.5 text-sous">{caractere.devise}</p>
-                <label htmlFor="ob-compagnon" className="sr-only">Son prénom (facultatif)</label>
-                <div className="relative mt-2">
-                  <input enterKeyHint="done" id="ob-compagnon" className="w-full rounded-[14px] bg-white py-2.5 pl-3 pr-10 text-corps font-bold text-encre outline-hidden focus:ring-2 focus:ring-teinte" maxLength={20} autoComplete="off" placeholder={`Son prénom : ${animal.prenom}`} value={nomsCompagnons[compagnon] ?? animal.prenom} onChange={e => setNomsCompagnons(n => ({...n,[compagnon]:e.target.value}))} />
-                  <Pencil size={16} strokeWidth={2.4} aria-hidden="true" className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 opacity-45" />
-                </div>
-              </section>
-            </div>
-          )}
-
-          {step === 'maison' && (
-            <form className="flex flex-1 flex-col" noValidate onSubmit={(e) => (e.preventDefault(), validerMaison())}>
-              {jardin ? <>
-                <MochiDit compact texte="Choisis un nom pour votre nid. Tu peux encore changer le décor." />
-                <h1 className="pm-titre mx-auto">Ta maison</h1>
-              </> : <>
-                <div className="mt-4"><h1 className="ob-titre text-center outline-hidden">{T.create.title}</h1></div>
-                <p className="ob-sous mt-2 text-center">{T.create.description}</p>
-              </>}
-              {/* la maison telle qu'elle sera : le décor choisi, et son nom sur l'écriteau, à mesure qu'on l'écrit */}
-              <div className="nj-decor relative mt-4 overflow-hidden rounded-[24px] bg-white p-1 shadow-[0_5px_0_rgba(36,16,110,0.3)]">
-                <div key={houseType} className="maison-hop overflow-hidden rounded-groupe">
-                  <House type={houseType} items={[]} phase="jour" className="h-[154px] w-full sm:h-[184px]" ratio={16 / 7.5} />
-                </div>
-                {/* le compagnon qui vient d'être accueilli arrive en courant devant la maison, saute de joie et reste là */}
-                {!rejoint && <ArriveeCompagnon espece={compagnon} nom={nomCompagnon} />}
-              </div>
-              {/* la plaque de la porte (maquette « Nommer le nid », 9 déc.) : le nom s'y grave à mesure qu'on l'écrit ;
-                    la toucher ouvre le clavier */}
-                <button type="button" tabIndex={-1} aria-hidden="true" className={`ob-plaque ${plaqueActive ? 'ob-plaque-active' : ''}`} onClick={() => champMaison.current?.focus()}>
-                  <span className="ob-plaque-clou" /><span className="ob-plaque-clou" />
-                  <span className="ob-plaque-chez">Bienvenue chez</span>
-                  <span key={family.trim().length} className={`ob-plaque-nom ${family.trim() ? '' : 'ob-plaque-vide'}`}>{family.trim() || 'Ta maison'}</span>
-                </button>
-              {/* web : le décor d'abord, juste sous l'aperçu, pour le voir changer sans faire défiler */}
-              {jardin && <div className="pm-decors"><HousePicker value={houseType} onChange={setHouseType} /></div>}
-              <label htmlFor="nom-maison" className="mb-1.5 mt-5 px-1 text-sous font-bold text-white">{T.create.field_label}</label>
-              <div className="relative">
-              <input
-                id="nom-maison"
-                ref={champMaison}
-                onFocus={() => setPlaqueActive(true)}
-                onBlur={() => setPlaqueActive(false)}
-                autoComplete="off"
-                enterKeyHint="done"
-                className={`ob-champ ${nameError || nameTooLong ? 'shadow-[0_0_0_3px_#FF8A80,0_4px_0_3px_rgba(36,16,110,0.28)]!' : ''}`}
-                placeholder={T.create.placeholder}
-                maxLength={NAME_MAX}
-                value={family}
-                aria-invalid={!!nameError || nameTooLong}
-                aria-describedby={nameError || nameTooLong || family.length > NAME_MAX - 10 ? 'nom-maison-aide' : undefined}
-                onChange={(e) => {
-                  setFamily(e.target.value)
-                  setNameError('')
-                }}
-              />
-              {family && (
-                <button type="button" aria-label="Effacer le nom" className="ob-champ-effacer" onClick={() => (tap(), setFamily(''), setNameError(''), champMaison.current?.focus())}>
-                  <X size={15} strokeWidth={3} aria-hidden="true" />
-                </button>
-              )}
-              </div>
-              {nameError || nameTooLong || family.length > NAME_MAX - 10 ? (
-                <p id="nom-maison-aide" role={nameError || nameTooLong ? 'alert' : undefined} className={`mt-1.5 min-h-[20px] px-1 text-note font-semibold ${nameError || nameTooLong ? 'text-[#FFD0CC]' : 'text-white/75'}`}>
-                  {nameError || (nameTooLong ? T.create.name_too_long : `${family.trim().length}/${NAME_MAX}`)}
-                </p>
-              ) : (
-                <div className="mt-2 flex flex-wrap gap-1.5" role="group" aria-label="Des idées de nom">
-                  {IDEES_NOMS(prenom).map((idee) => (
-                    <button key={idee} type="button" className="ob-puce min-h-[34px]! max-w-full whitespace-normal! wrap-break-word px-3! text-[12px]!" aria-pressed={family === idee} onClick={(e) => (select(), family !== idee && petille(e.currentTarget), setFamily(idee))}>
-                      {idee}
-                    </button>
-                  ))}
-                </div>
-              )}
-              {!jardin && <>
-                <p className="mb-0 mt-5 px-1 text-sous font-bold text-white">{T.create.decor}</p>
-                <HousePicker value={houseType} onChange={setHouseType} fonce={!jardin} />
-              </>}
-            </form>
-          )}
-
-          {step === 'connexion' && (
-            <main className="mx-auto flex w-full max-w-[390px] flex-1 flex-col px-5 pb-5 pt-5">
-              {/* Panda tend la clé de la maison : un dernier geste avant d'entrer */}
-              {jardin ? <Jardin type={preview && rejoint ? preview.house_type : houseType}>
-                <span className="nj-habitant"><Character look={lookOf(avatar)} className="w-full"/></span>
-                {!rejoint && <span className="nj-animal"><PetFigure pet={{species:compagnon,outfit:null}} className="w-full"/></span>}
-              </Jardin> :
-                <img src={ART.cle} alt="" draggable={false} className="ob-flotte ob-art-cle mx-auto mb-3" />}
-              <h1 className="ob-titre text-center outline-hidden">Confirme ta {rejoint ? 'demande' : 'maison'}</h1>
-              <p className="ob-sous mt-2 text-center">
-                {rejoint ? 'Un responsable de la maison devra accepter ta demande.' : 'Tu pourras inviter tes proches dès que ta maison sera créée.'}
-              </p>
-              <div className="ob-confirmation mt-5 p-3">
-                {jardin ? <div className="pm-bilan">
-                  {rejoint && preview && <strong>{familyLabel(preview.name)}</strong>}
-                  {([
-                    { etape: 'prenom', titre: 'Pseudo', valeur: prenom },
-                    { etape: 'anniv', titre: 'Anniversaire', valeur: `${ne.j} ${MOIS_LONGS[(ne.m ?? 1) - 1]}` },
-                    { etape: 'figurine', titre: 'Personnage', valeur: <Avatar m={{ avatar, color }} size={34} ring /> },
-                    ...(!rejoint ? [
-                      { etape: 'compagnon', titre: 'Compagnon', valeur: nomCompagnon },
-                      { etape: 'maison', titre: 'Maison', valeur: family.trim() },
-                    ] as const : []),
-                  ] as const).map(({ etape, titre, valeur }) => (
-                    <button key={etape} type="button" disabled={busy} onClick={() => corriger(etape)}
-                      aria-label={`Modifier · ${titre}${typeof valeur === 'string' ? ' · ' + valeur : ''}`}>
-                      <span>{titre}</span>
-                      <b>{valeur}</b>
-                      <Pencil size={15} strokeWidth={2.2} aria-hidden="true"/>
-                    </button>
-                  ))}
-                </div> : <div className="flex items-center gap-3 rounded-[17px] bg-teinte-doux p-3">
-                  <Avatar m={{ avatar, color }} size={48} ring />
-                  <div className="min-w-0">
-                    <p className="wrap-break-word font-bold">{rejoint && preview ? familyLabel(preview.name) : family.trim()}</p>
-                    <p className="mt-0.5 wrap-break-word text-note text-brume">Ton prénom · {prenom}</p>
-                    {!rejoint && <p className="mt-0.5 text-note text-brume">Compagnon · {nomCompagnon} (offert)</p>}
-                  </div>
-                </div>}
-                {submitError && <p role="alert" className="mt-3 rounded-xl bg-[#FCE8E8] p-3 text-sous font-semibold text-[#8D2132]">{submitError}</p>}
-                <button type="button" className="ob-cta ob-cta-acces mt-3" onClick={() => (tap(), entrer())} disabled={busy}>
-                  {busy ? (rejoint ? 'Envoi de la demande…' : T.create.loading) : rejoint ? 'Envoyer ma demande' : T.create.submit}
-                  {!busy && <ChevronRight size={20} strokeWidth={2.8} aria-hidden="true" />}
-                </button>
-                <p className="ob-acces mt-3">
-                  <LockKeyhole size={15} strokeWidth={2} className="shrink-0" aria-hidden="true" />
-                  <span>Ton accès est lié à cet appareil et à ce navigateur.</span>
-                </p>
-              </div>
-            </main>
-          )}
-
-          {step === 'invite' && created && (
-            <div className="flex flex-1 flex-col pt-4 text-center">
-              {/* la maison un peu plus petite : le titre et le code remontent */}
-              {jardin ? <div className="nj-envoi" aria-hidden="true">
-                <img alt="" src="./art/stickers/ballons.webp"/>
-                <img alt="" src="./art/accueil/invitation.webp"/>
-                <img alt="" src="./art/stickers/etoile.webp"/>
-              </div> : <div className="mx-auto w-[82%] overflow-hidden rounded-[24px] bg-white p-1.5 shadow-[0_5px_0_rgba(36,16,110,0.32)]">
-                <div className="maison-hop overflow-hidden rounded-[19px]"><House type={houseType} items={[]} /></div>
-              </div>}
-              <h1 className="ob-titre mx-auto mt-5 max-w-[340px] outline-hidden">
-                {jardin && created.code ? <>Invite ta famille</> : <>Ta maison est <span className="ob-mot">prête</span> !</>}
-              </h1>
-              <p className="ob-sous mx-auto mt-2 max-w-[300px]">{!jardin ? T.invite.description : created.code ? 'Envoie le lien par WhatsApp ou SMS, ou donne ce code à tes proches.' : 'Tu retrouveras ton invitation dans « Notre famille », en touchant ton avatar.'}</p>
-              {created.code && (
-                <>
-                  <button
-                    onClick={(e) => void copier(created.code, e.currentTarget)}
-                    className="ob-choix relative mx-auto mt-5 w-auto! justify-center! gap-3! px-5! py-3!"
-                    aria-label={copie ? 'Code copié' : `Copier le code ${created.code}`}
-                  >
-                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[11px] bg-[#FFF4D6] text-[#B07A00]" aria-hidden="true">
-                      <KeyRound size={19} strokeWidth={2.4} />
-                    </span>
-                    <LettresCode code={created.code} vague={vague} className="font-rond text-[30px] font-extrabold tracking-[0.2em] text-encre" />
-                    {/* copié : la coche suffit (pas de bulle verte, Elisa, 3 déc.) */}
-                    {copie ? <Check size={20} strokeWidth={3} className="anim-pop text-teinte" /> : <Copy size={18} className="text-teinte" />}
-                    <span className="sr-only" role="status">{copie ? 'Code copié' : ''}</span>
-                  </button>
-                  <p className="mx-auto mt-3 max-w-[310px] text-note font-semibold text-white/85 text-pretty">{jardin ? 'Tu valideras chaque demande dans « Notre famille ».' : T.invite.code_hint}</p>
-                  <p className="mt-1 text-note font-semibold text-white/80">{T.invite.code_validite}</p>
-                </>
-              )}
-              <div className="flex-1" />
-              {created.code && <button
-                type="button"
-                className={jardin ? "ob-cta ob-cta-pret mt-4" : "ob-cta leger mt-3 order-1"}
-                disabled={busy || partage === 'attente'}
-                aria-busy={partage === 'attente'}
-                onClick={async (e) => {
-                  if (partageEnCours.current) return
-                  const bouton = e.currentTarget
-                  partageEnCours.current = true
-                  tap()
-                  setSubmitError('')
-                  setPartage('attente')
-                  try {
-                    const r = await shareInvite(family.trim(), created.code, prenom)
-                    if (!bouton.isConnected) return
-                    if (r === 'copie') {
-                      success()
-                      petille(bouton)
-                      setPartage('copie')
-                    } else setPartage('repos')
-                  } catch {
-                    if (bouton.isConnected) setPartage('repos')
-                  } finally {
-                    partageEnCours.current = false
-                  }
-                }}
-              >
-                {partage === 'copie' ? <Check size={19} strokeWidth={3} className="anim-pop" aria-hidden="true" /> : <Share size={19} strokeWidth={2.5} aria-hidden="true" />}
-                <span role="status">{partage === 'copie' ? 'Invitation copiée' : jardin ? 'Partager le lien' : T.invite.share}</span>
-              </button>}
-
-              <button
-                className={jardin && created.code ? "ob-cta leger nj-entrer" : "ob-cta ob-cta-pret mt-6"}
-                disabled={busy || partage === 'attente'}
-                onClick={async () => {
-                  tap()
-                  setBusy(true)
-                  setSubmitError('')
-                  try {
-                    await open(created.id)
-                    onCancel?.()
-                  } catch {
-                    setSubmitError('Impossible d’ouvrir ta maison. Réessaie.')
-                  } finally {
-                    setBusy(false)
-                  }
-                }}
-              >
-                {/* la première maison : les questions suivent, puis « Découvrir mon nid » ; ici, on ne fait que continuer */}
-                {onCancel && <HouseIcon size={20} strokeWidth={2.5} aria-hidden="true" />} {busy ? 'Ouverture…' : onCancel ? T.invite.enter : 'Continuer'}
-              </button>
-              {submitError && <p role="alert" className="mt-3 text-sous font-bold text-[#FFD0CC]">{submitError}</p>}
-              {!jardin && <p className="order-2 mt-3 text-note font-semibold text-white/75">{T.invite.later}</p>}
-            </div>
-          )}
+      {step === 'compagnon' && <>
+        <Titre sous="Il vivra avec vous. Caressez-⁠le, nourrissez-⁠le, à tour de rôle !">Votre compagnon</Titre>
+        <SalonCompagnon espece={compagnon} nom={nomCompagnon} />
+        {/* tous les compagnons, en une rangée qui défile : on voit qu'il y en a d'autres (Elisa, 12 déc.) */}
+        <RangeeCompagnons>
+          {SPECIES.map((x) => (
+            <button key={x.key} type="button" aria-pressed={compagnon === x.key} onClick={() => { select(); jouer(sonCompagnon(x.key)); setCompagnon(x.key) }}>
+              <PetFigure pet={{ species: x.key, outfit: null }} className="w-full" />
+              {nomsCompagnons[x.key]?.trim() || x.prenom}
+            </button>
+          ))}
+        </RangeeCompagnons>
+        <div className="pc-nom">
+          <span>{caractere.traits.join(' · ')}</span>
+          <div>
+            <input id="ob-compagnon" className="pc-champ" aria-label="Son prénom (facultatif)" enterKeyHint="done" maxLength={20} autoComplete="off" placeholder={animal.prenom} value={nomsCompagnons[compagnon] ?? animal.prenom} onChange={(e) => setNomsCompagnons((n) => ({ ...n, [compagnon]: e.target.value }))}
+              onKeyDown={(e) => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) e.currentTarget.blur() }} />
+            <Pencil aria-hidden="true" />
+          </div>
         </div>
-      </div>
+      </>}
 
-      {pied && (
-        <div className="shrink-0 px-5 pt-2" style={{ paddingBottom: step === 'maison' ? 'max(1.25rem, env(safe-area-inset-bottom))' : 'calc(var(--sab) + 16px)' }}>
-          {submitError && <p role="alert" className="mb-2 text-sous font-bold text-[#FFD0CC]">{submitError}</p>}
-          <button className={`ob-cta ${pied.ok ? 'ob-cta-pret' : ''}`} disabled={!pied.ok} onClick={() => (tap(), pied.go())}>
-            {correction ? 'Valider la modification' : pied.label} {pied.ok && !busy && !checking && <ChevronRight size={20} strokeWidth={2.8} />}
+      {step === 'maison' && <>
+        <Titre sous="Vous pourrez le changer plus tard.">Comment s’appelle votre nid ?</Titre>
+        {/* la maison telle qu'elle sera : le décor choisi (on peut encore en changer), le compagnon qui arrive, et son nom
+            sur la plaque, à mesure qu'on l'écrit */}
+        <div className="pc-scene"><IleNid type={houseType} choisir={setHouseType}>
+          <CompagnonIci espece={compagnon} nom={nomCompagnon} arrive />
+          <Plaque nom={family} actif={plaqueActive} onClick={() => champMaison.current?.focus()} />
+        </IleNid></div>
+        <form className="mt-3" noValidate onSubmit={(e) => (e.preventDefault(), champMaison.current?.blur(), validerMaison())}>
+          <input id="nom-maison" ref={champMaison} className="pc-champ" aria-label={T.create.field_label} placeholder={T.create.placeholder} autoComplete="off" enterKeyHint="done"
+            aria-invalid={!!nameError || nameTooLong} aria-describedby={nameError || nameTooLong ? 'nom-aide' : undefined}
+            onFocus={() => setPlaqueActive(true)} onBlur={() => setPlaqueActive(false)} value={family}
+            onChange={(e) => {
+              setFamily(e.target.value)
+              setNameError('')
+            }} />
+          {(nameError || nameTooLong) && <p id="nom-aide" role="alert" className="pc-alerte">{nameError || T.create.name_too_long}</p>}
+          <div className="pc-idees" role="group" aria-label="Des idées de nom">
+            {IDEES_NOMS(prenom).map((idee) => (
+              <button key={idee} type="button" aria-pressed={family === idee} onClick={(e) => (select(), family !== idee && petille(e.currentTarget), setFamily(idee), setNameError(''))}>{idee}</button>
+            ))}
+          </div>
+        </form>
+      </>}
+
+      {step === 'connexion' && <>
+        <Titre sous={rejoint ? 'Un responsable de la maison devra accepter ta demande.' : 'Touche une ligne pour la changer.'}>{rejoint && preview ? familyLabel(preview.name) : 'C’est bien ça ?'}</Titre>
+        <div className="pc-scene"><IleNid type={maPlace}>
+          <Habitant avatar={avatar} />
+          {!rejoint && <CompagnonIci espece={compagnon} nom={nomCompagnon} />}
+        </IleNid></div>
+        <div className="pc-carte pc-bilan">
+          {([
+            { etape: 'prenom', titre: 'Ton nom', valeur: prenom },
+            { etape: 'anniv', titre: 'Anniversaire', valeur: `${ne.jour === 1 ? '1er' : ne.jour} ${MOIS[(ne.mois || 1) - 1]}` },
+            { etape: 'figurine', titre: 'Personnage', valeur: <Avatar m={{ avatar, color }} size={34} ring /> },
+            ...(!rejoint ? [
+              { etape: 'compagnon', titre: 'Compagnon', valeur: nomCompagnon },
+              { etape: 'maison', titre: 'Votre nid', valeur: family.trim() },
+            ] as const : []),
+          ] as const).map(({ etape, titre, valeur }) => (
+            <button key={etape} type="button" disabled={busy} onClick={() => corriger(etape)} aria-label={`Modifier · ${titre}${typeof valeur === 'string' ? ' · ' + valeur : ''}`}>
+              <span>{titre}</span>
+              <b>{valeur}</b>
+              <Pencil strokeWidth={2.2} aria-hidden="true" />
+            </button>
+          ))}
+        </div>
+        <p className="pc-note"><LockKeyhole size={15} strokeWidth={2.2} aria-hidden="true" />{AVEC_ANNEE ? 'Ton accès est lié à cet appareil et à ce navigateur.' : 'Ton accès est lié à cet iPhone.'}</p>
+      </>}
+
+      {page === 'construction' && <>
+        {created && step === 'revele' ? <BienvenueChez nom={family.trim()} compagnon={nomCompagnon} /> : <Titre key="prepare" sous="Juste un instant.">On prépare<br/>ta maison…</Titre>}
+        <div className="pc-scene"><IleNid type={houseType}>
+          {step === 'revele' && <><Habitant avatar={avatar} /><CompagnonIci espece={compagnon} nom={nomCompagnon} /></>}
+        </IleNid></div>
+        {/* la place des étapes reste quand les habitants arrivent : l'île ne bouge pas */}
+        {step === 'revele' ? <div className="pc-etapes-place" aria-hidden="true" /> : <Preparation compagnon={nomCompagnon} />}
+      </>}
+
+      {step === 'humeur' && <Humeur prenom={prenom} avatar={avatar} humeur={humeur} choisir={setHumeur} attente={busy} />}
+
+      {step === 'invite' && created && <>
+        <Titre sous={created.code ? 'Envoie le lien, ou donne ce code à tes proches.' : 'Tu retrouveras ton invitation dans « Notre famille ».'}>Invite ta famille</Titre>
+        <div className="pc-scene"><div className="pc-envoi"><i className="pc-halo" /><img className="relative" src="./art/accueil/invitation.webp" alt="" draggable={false} /></div></div>
+        {created.code && <>
+          <button type="button" onClick={(e) => void copier(created.code, e.currentTarget)} className="pc-ticket" aria-label={copie ? 'Code copié' : `Copier le code ${created.code}`}>
+            <LettresCode code={created.code} vague={vague} className="pc-lettres" />
+            {/* copié : la coche suffit (pas de bulle verte, Elisa, 3 déc.) */}
+            {copie ? <Check strokeWidth={3} className="anim-pop" aria-hidden="true" /> : <Copy aria-hidden="true" />}
+            <span className="sr-only" role="status">{copie ? 'Code copié' : ''}</span>
           </button>
-        </div>
-      )}
-    </div>
+          <p className="pc-note">Tu valideras chaque demande. {T.invite.code_validite}</p>
+        </>}
+      </>}
+    </Parcours>
   )
 }

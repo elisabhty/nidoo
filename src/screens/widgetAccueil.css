@@ -1,12 +1,8 @@
 /* Un seul iPhone. Les widgets se placent en fonction de sa largeur, y compris en écran partagé. */
-.ob[data-etape=widget] > .no-bar { container-type:size }
-.pm-widget {
-  --legende:156px; display:flex; flex-direction:column; align-items:center;
-  text-align:center; margin:auto 0; padding-block:4px;
-}
-.pm-widget:has(.pm-lien) { --legende:202px }
+.pm-scene { flex-grow:5; align-items:flex-start }
 .pm-widget-demo {
-  position:relative; container-type:inline-size; width:min(100%,372px,max(240px,(100cqh - var(--legende)) / 1.24));
+  --pm-encre:#1f1833; --pm-violet:#6b45d8;
+  position:relative; container-type:inline-size; width:min(100%,360px,calc(var(--h) / 1.24));
   aspect-ratio:1/1.24; -webkit-tap-highlight-color:transparent;
 }
 .pm-ecran-widgets {
@@ -18,7 +14,7 @@
   position:absolute; inset:0 6%; border-radius:13cqi 13cqi 0 0; border:.65cqi solid #afa7b7;
   background:#8868d8 url('/art/accueil/vallee.webp') center 19% / cover;
   box-shadow:inset 0 0 0 1.8cqi #1c1825;
-  mask-image:linear-gradient(black 58%,transparent 96%);
+  -webkit-mask-image:linear-gradient(black 58%,transparent 96%); mask-image:linear-gradient(black 58%,transparent 96%);
 }
 .pm-statut {
   display:flex; align-items:center; gap:1cqi; position:relative; height:15cqi; padding:1.5cqi 8cqi 0 11cqi;
@@ -144,24 +140,6 @@
 .pm-jauge { position:absolute; inset:0 auto 0 0; z-index:-1; background:var(--rempli); transform-origin:left }
 .pm-score { margin-left:auto; font-size:4.4cqi; font-weight:880 }
 
-.ob.nj-parcours .ob-stage .pm-widget .pm-titre { max-width:none; font-size:clamp(24px,7.8vw,33px) }
-.pm-widget .pm-aide { max-width:34ch; text-wrap:balance; line-height:1.36; font-size:clamp(14px,4vw,16px) }
-.pm-widget .pm-lien { margin-top:4px }
-@container (height < 535px) {
-  .pm-widget { --legende:118px }
-  .pm-widget:has(.pm-lien) { --legende:160px }
-  .ob.nj-parcours .ob-stage .pm-widget .pm-titre { font-size:24px }
-  .pm-widget .pm-aide { margin-top:6px; font-size:13px }
-  .pm-widget .pm-lien { margin-top:0 }
-}
-
-@container (height < 465px) {
-  /* Sur iPhone SE, l’aide sous le titre donne déjà l’invitation à essayer les widgets. */
-  .pm-widget:has(.pm-lien) { --legende:114px }
-  .pm-widget:has(.pm-lien) .pm-aide {
-    position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%);
-  }
-}
 @container (width < 285px) {
   .pm-message { font-size:4.6cqi }
   .pm-message b { font-size:4.7cqi }
@@ -196,7 +174,7 @@
   .pm-widget-photo { transition:transform .65s cubic-bezier(.25,.84,.27,1.05) }
   .pm-widget-signature { transition:opacity .15s }
   .pm-widget-photo[data-rang="0"] .pm-widget-signature { transition-delay:.32s }
-  .pm-moka .pm-chat { animation:pm-respire 2.4s 1s ease-in-out infinite alternate; transform-origin:50% 100% }
+  .pm-moka .pm-chat { animation:pm-chat-respire 2.4s 1s ease-in-out infinite alternate; transform-origin:50% 100% }
   .pm-score,.pm-amour,.pm-case svg,.pm-votants img { animation:pm-point .4s cubic-bezier(.23,.94,.33,1.55) }
   .pm-tache b::after { transition:transform .27s ease-out }
   .pm-jauge { transition:width .33s ease; animation:pm-remplit .65s .57s backwards }
@@ -219,3 +197,4 @@
 @keyframes pm-apparait { from { opacity:0; scale:.8; translate:0 6cqi } }
 @keyframes pm-rappel { from { opacity:0; translate:16cqi -3cqi; scale:.7 } }
 @keyframes pm-remplit { from { transform:scaleX(0) } }
+@keyframes pm-chat-respire { to { transform:translateY(-3px) rotate(-2deg) } }

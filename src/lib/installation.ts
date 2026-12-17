@@ -79,10 +79,16 @@ export function pageVoisine(pages: readonly Page[], page: Page, sens: 1 | -1): P
 
 // ───────── « On personnalise ton expérience » (Elisa, 17 déc. : « un truc qui fait 0, 1 %, 2 %, 3 %, qui tourne ») ─────────
 
-/** Ce qui est déjà fait en arrivant : celle qui crée a donné son profil, son personnage, son compagnon et sa maison ;
- *  celui qui rejoint, son profil et son personnage. */
-const DEJA: Record<Role, number> = { cree: 4, rejoint: 2 }
-/** Où on en est, en vrai : les étapes faites sur toutes les étapes (profil compris). `faites` : les pages passées. */
+/** Ce qui est déjà fait en arrivant, une étape par question. Celle qui crée : son nom, qui elle est, son anniversaire, son
+ *  personnage, le compagnon, la maison, la relecture, l'invitation. Celui qui rejoint : le code et les mêmes questions
+ *  sur lui. */
+const DEJA: Record<Role, number> = { cree: 8, rejoint: 6 }
+/** Les pages qu'on attend ensuite (il peut y en avoir un peu moins : voir pagesDe). */
+const PREVUES: Record<Role, number> = { cree: 9, rejoint: 5 }
+/** La barre de lumière pendant la création, de 0 à 1 : la même que celle des questions qui suivent, elle ne repart pas de
+ *  zéro (Elisa, 17 déc. : « pas homogène »). */
+export const avance = (role: Role, faites: number) => Math.min(faites, DEJA[role]) / (DEJA[role] + PREVUES[role])
+/** Où on en est, en vrai : les étapes faites sur toutes les étapes (création comprise). `faites` : les pages passées. */
 export const pourcentage = (role: Role, pages: number, faites: number) => Math.round((100 * (DEJA[role] + Math.min(faites, pages))) / (DEJA[role] + pages))
 
 const enListe = (l: readonly string[], lien = 'et') => (l.length > 1 ? `${l.slice(0, -1).join(', ')} ${lien} ${l[l.length - 1]}` : l[0] ?? '')

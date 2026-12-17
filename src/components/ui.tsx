@@ -413,6 +413,10 @@ const CadreDesFeuilles = createContext<(() => HTMLElement | null) | null>(null)
 type ProprietesFeuille = Omit<Parameters<typeof FeuilleIci>[0], 'hors'>
 
 /** Feuille modale iOS : poignée, glisser vers le bas pour fermer. */
+/** Dans le parcours d'arrivée (components/parcours.tsx), les feuilles gardent le ciel de la nuit : pas de page blanche qui
+ *  surgit au milieu (Elisa, 17 déc. : « pas homogène niveau couleur »). */
+export const DansLeParcours = createContext(false)
+
 export function Sheet(props: ProprietesFeuille) {
   // dans une autre feuille, on se pose dans son cadre ; sinon on regarde d'abord où on serait posée (avant d'afficher
   // quoi que ce soit : rien ne bouge à l'écran)
@@ -443,6 +447,7 @@ function FeuilleIci({ title, onClose, children, tall = false, footer, cacherBasA
   sansFilet?: boolean
   /** Une feuille de nuit, sombre et tamisée (« Les nuits de Lou » : rien qui éblouisse à 3 h du matin). */
   sombre?: boolean }) {
+  const nuit = useContext(DansLeParcours)
   const [dy, setDy] = useState(0)
   const [contentScrolled, setContentScrolled] = useState(false)
   // une feuille à étapes : son titre change en fondu, à l'aller comme au retour (les autres ne bougent pas)
@@ -604,11 +609,11 @@ function FeuilleIci({ title, onClose, children, tall = false, footer, cacherBasA
       // posée ailleurs dans la page, elle n'envoie pas ses formulaires à ceux de la feuille du dessous
       onSubmit={cadre.current ? (e) => e.stopPropagation() : undefined}
     >
-      <button data-haptique="non" className={`feuille-voile ${relais ? '' : 'anim-fondu'} absolute inset-0 ${sombre ? 'bg-[#0B0C1C]/55' : 'bg-black/30'}`} style={{ opacity: ferme ? 0 : Math.max(0.3, 1 - dy / 400), transition: ferme ? 'opacity 0.3s ease-out' : undefined }} onClick={onClose} aria-label="Fermer" />
+      <button data-haptique="non" className={`feuille-voile ${relais ? '' : 'anim-fondu'} absolute inset-0 ${sombre || nuit ? 'bg-[#0B0C1C]/55' : 'bg-black/30'}`} style={{ opacity: ferme ? 0 : Math.max(0.3, 1 - dy / 400), transition: ferme ? 'opacity 0.3s ease-out' : undefined }} onClick={onClose} aria-label="Fermer" />
       <div
         ref={panel}
         tabIndex={-1}
-        className={`ios-sheet ${relais ? '' : 'anim-monte'} relative outline-hidden flex flex-col rounded-t-feuille ${sombre ? 'feuille-sombre' : 'bg-fond text-encre'} ${tall ? 'h-[92%]' : 'max-h-[92%]'}`}
+        className={`ios-sheet ${relais ? '' : 'anim-monte'} relative outline-hidden flex flex-col rounded-t-feuille ${sombre ? 'feuille-sombre' : nuit ? 'feuille-parcours' : 'bg-fond text-encre'} ${tall ? 'h-[92%]' : 'max-h-[92%]'}`}
         style={{ paddingBottom: 'calc(var(--sab) + 14px)', transform: ferme ? 'translateY(105%)' : dy ? `translateY(${dy}px)` : undefined, transition: ferme ? 'transform 0.32s cubic-bezier(0.32, 0.72, 0, 1)' : start.current === null ? 'transform 0.35s var(--ressort), padding-bottom 0.26s cubic-bezier(0.38, 0.7, 0.125, 1), height 0.26s cubic-bezier(0.38, 0.7, 0.125, 1), max-height 0.26s cubic-bezier(0.38, 0.7, 0.125, 1)' : 'none' }}
       >
         <div

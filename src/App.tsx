@@ -132,6 +132,9 @@ export default function App() {
     return () => window.clearTimeout(t)
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
   const accueil = status === 'ready' && !state && !requests.length
+  // l'écran de chargement de la première ouverture est dans le ciel de l'accueil (index.html) : plus une fois chez soi
+  const chezSoi = status === 'ready' && !!state
+  useEffect(() => { if (chezSoi) delete document.documentElement.dataset.premiere }, [chezSoi])
   const { partage, fermerPartage } = useIncomingShare()
   const [tab, setTab] = useState<Tab>('maison')
   const [visited, setVisited] = useState<Tab[]>(['maison'])
@@ -399,15 +402,18 @@ export default function App() {
   // Onboarding.tsx), ou redemandées depuis Famille › Réglages. Elles remplacent le guide : il ne suit pas derrière.
   const maison = state?.family.id
   const [installation, setInstallation] = useState<string | null>(null)
-  useEffect(() => {
+  // à la suite de la création, dans le même ciel : posées avant que la maison ne s'affiche, et sans fondu (on la voyait
+  // passer un instant entre « Invite ta famille » et les questions)
+  const [aLaSuite, setALaSuite] = useState(false)
+  useLayoutEffect(() => {
     const i = maison ? lireInstallation(maison) : null
-    if (maison && i && !i.pause) setInstallation(maison)
+    if (maison && i && !i.pause) (setInstallation(maison), setALaSuite(true))
   }, [maison])
   const installe = !!maison && installation === maison
   // « Découvrir mon nid » (Elisa, 17 déc.) : le film de Panda qui ouvre la porte, juste avant la maison. « fondu » : après
   // les questions, par-dessus elles ; « seul » : à l'ouverture de l'appli, une fois, pour ceux qui étaient déjà là.
   const [nid, setNid] = useState<'fondu' | 'seul' | 'ouvert' | null>(null)
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!maison || !nidADecouvrir(maison)) return
     // (les questions d'abord ; ni sur une page ouverte depuis un raccourci, ni sur un lien partagé)
     const i = lireInstallation(maison)
@@ -419,6 +425,7 @@ export default function App() {
     if (!state) return
     if (lireInstallation(state.family.id)) reprendreInstallation(state.family.id)
     else preparerInstallation(state.family.id, enfantsDe([state.me]).length ? 'rejoint' : 'cree')
+    setALaSuite(false)
     setInstallation(state.family.id)
   }
   const fermerInstallation = () => {
@@ -553,7 +560,7 @@ export default function App() {
               setAttention({ dessin })
             }} />}
             {guide && !installe && !nid && <Guide onClose={closeGuide} />}
-            {installe && <Installation key={`installation-${maison}`} nid={!!maison && nidADecouvrir(maison)} onFini={fermerInstallation} />}
+            {installe && <Installation key={`installation-${maison}`} aLaSuite={aLaSuite} nid={!!maison && nidADecouvrir(maison)} onFini={fermerInstallation} />}
             {nid && maison && <DecouvrirNid key={`nid-${maison}`} seul={nid === 'seul'} onOuvre={() => (nidDecouvert(maison), setNid('ouvert'))} onEntrer={() => setNid(null)} />}
             <LiveInvites />
           </>

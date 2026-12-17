@@ -1,13 +1,14 @@
 // « On installe la maison » (Elisa, 17 déc.) : les questions qui la remplissent pour de vrai, dès qu'on y entre pour la
-// première fois. Une question par page, une barre qui avance, un seul bouton en bas dont le texte suit la réponse,
-// comme les questions de la cuisine ; « Plus tard » passe la page. Tout s'enregistre au fur et à mesure dans la maison :
+// première fois. Une question par page, dans le même ciel et avec la même barre de lumière que la création
+// (components/parcours.tsx) ; un seul bouton en bas, dont le texte suit la réponse : tant que rien n'est dit, il est en
+// contour et passe la page. Tout s'enregistre au fur et à mesure dans la maison :
 // fermer l'appli ne perd rien, on reprend à la même page. Les règles (quelles pages, qui remplit quel emploi du temps)
 // sont dans lib/installation.ts.
 //
 // Les notifications et la position passent par la question d'iOS : notre page dit à quoi ça sert, puis un seul bouton,
 // sans « Plus tard » à côté (Apple refuse une page qui détourne de sa question : on répond non là où il la pose).
 import {
-  Baby, Backpack, BellRing, Briefcase, CalendarPlus, CalendarSync, Check, ChevronLeft, ChevronRight, CookingPot, Globe, GraduationCap, Heart, House, ListChecks, MapPin, Phone, Plus, RefreshCw, School, Send,
+  Baby, Backpack, BellRing, Briefcase, CalendarPlus, CalendarSync, Check, ChevronRight, CookingPot, Globe, GraduationCap, Heart, House, ListChecks, MapPin, Phone, Plus, RefreshCw, School, Send,
   Smartphone, Smile, Sofa, UserRoundPlus, X,
 } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
@@ -16,10 +17,11 @@ import { aDesCours, AjoutCoursSheet, DemanderCours, enfantsDe, useCours } from '
 import { ReponsesCuisine } from '../components/cuisinePrefs'
 import { GarderEnvieSheet } from '../components/boiteEnvies'
 import { usePartager } from '../components/ouEst'
+import { Parcours, Titre, type Pied } from '../components/parcours'
 import { Personnalisation } from '../components/personnalisation'
 import { PetitSheet, petitDe } from '../components/petit'
 import { EventSheet } from '../components/sheets'
-import { Art, Avatar, Btn, Sheet, Switch } from '../components/ui'
+import { Avatar, Btn, Sheet, Switch } from '../components/ui'
 import { ContactsUrgenceSheet, repertoire } from '../components/urgences'
 import { agendaPossible, lireSync } from '../lib/agendaTelephone'
 import { ecrireContacts, enregistrerContact, lireContacts, manqueContact, type ContactUrgence } from '../lib/contactsUrgence'
@@ -28,7 +30,7 @@ import { ALLERGENES, REGIMES_MAISON, useCuisine, type PrefsCuisine } from '../li
 import { petille } from '../lib/fete'
 import { select, success, tap } from '../lib/haptic'
 import {
-  aUnPlanning, finirInstallation, garderInstallation, garderJournees, installationVide, jeSuisEnCours, libelleNiveau, lireInstallation, lireJournees, modeDeDepart, NIVEAUX, pagesDe, pageVoisine, pourcentage, resumeInstallation, suspendreInstallation, telephoneParDefaut,
+  aUnPlanning, finirInstallation, garderInstallation, garderJournees, installationVide, jeSuisEnCours, libelleNiveau, lireInstallation, lireJournees, modeDeDepart, pagesDe, pageVoisine, pourcentage, resumeInstallation, suspendreInstallation, telephoneParDefaut,
   type Attendu, type Installation as Donnees, type Journee, type Niveau, type Page,
 } from '../lib/installation'
 import { autorisation, type Autorisation } from '../lib/localisation'
@@ -46,7 +48,7 @@ import type { Member } from '../lib/types'
 import { isoJour, plusJours } from '../lib/cours'
 
 const TITRES: Record<Page, { titre: string; sous: string }> = {
-  famille: { titre: 'Qui vit avec toi ?', sous: 'Ajoute les enfants maintenant, ou laisse-les arriver plus tard avec leur téléphone.' },
+  famille: { titre: 'Qui vit avec toi ?', sous: 'Ajoute les enfants maintenant, ou laisse-⁠les arriver plus tard avec leur téléphone.' },
   moi: { titre: 'Et toi, tes journées ?', sous: 'Nidoo prépare ce qui te sert. Plusieurs réponses possibles.' },
   plannings: { titre: 'Les emplois du temps', sous: 'Pour savoir qui finit à quelle heure, et quoi mettre dans le sac.' },
   allergies: { titre: 'Des allergies à la maison ?', sous: 'On les écarte complètement des menus. Vérifie toujours les étiquettes : les marques varient.' },
@@ -57,8 +59,8 @@ const TITRES: Record<Page, { titre: string; sous: string }> = {
   debut: { titre: 'On commence ?', sous: 'Ajoute une première chose, ou entre tout de suite.' },
 }
 
-/** Une image pour les pages qui ont de la place (les autres ont leurs personnages ou leurs réponses). */
-const IMAGES: Partial<Record<Page, string>> = { notifs: 'picto-cloche', position: 'picto-lieu', contacts: 'geste-calin', debut: 'maison-maison' }
+/** Un dessin au milieu, quand la page a de la place (sinon ses réponses la prennent toute). */
+const IMAGES: Partial<Record<Page, string>> = { moi: 'picto-activite', plannings: 'organiser', allergies: 'picto-repas', notifs: 'picto-cloche', position: 'picto-lieu', contacts: 'geste-calin', debut: 'picto-missions' }
 
 // ───────── Les petites pièces ─────────
 
@@ -270,8 +272,8 @@ const JOURNEES_ENFANT: { key: Journee; icone: ReactNode; label: string; aide: st
   { key: 'etudes', icone: <GraduationCap />, label: 'En études', aide: 'Fac, BTS, école, alternance…' },
 ]
 
-export default function Installation({ onFini, nid = false }: { /** Panda ouvre la porte juste après (« Découvrir mon nid ») */ nid?: boolean; /** termine : l'écran se retire ; `fini` : il ne reviendra pas */ onFini: () => void }) {
-  const { state, api, run, toast, reload } = useHome()
+export default function Installation({ onFini, nid = false, aLaSuite = false }: { /** juste après la création : le ciel est déjà là, pas de fondu */ aLaSuite?: boolean; /** Panda ouvre la porte juste après (« Découvrir mon nid ») */ nid?: boolean; /** termine : l'écran se retire ; `fini` : il ne reviendra pas */ onFini: () => void }) {
+  const { state, api, toast, reload } = useHome()
   const fid = state.family.id
   const moi = state.me
   const [d, setD] = useState<Donnees>(() => ({ ...(lireInstallation(fid) ?? installationVide('cree')), ...(lireJournees(moi.id).length ? { journees: lireJournees(moi.id) } : {}) }))
@@ -377,13 +379,9 @@ export default function Installation({ onFini, nid = false }: { /** Panda ouvre 
     nbEvenements.current = state.events.length
   }, [state.events, feuille, moi.id])
 
-  // la page change : en haut, et le titre lu par VoiceOver
-  const titre = useRef<HTMLHeadingElement>(null)
+  // la page change : on la voit du haut (son titre est lu par VoiceOver : components/parcours.tsx)
   const corps = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    titre.current?.focus({ preventScroll: true })
-    corps.current?.scrollTo({ top: 0 })
-  }, [page, phase])
+  useEffect(() => { corps.current?.scrollTo({ top: 0 }) }, [page, phase])
 
   const aller = (s: 1 | -1) => {
     const suite = pageVoisine(pages, page, s)
@@ -432,45 +430,53 @@ export default function Installation({ onFini, nid = false }: { /** Panda ouvre 
     if (page === 'moi') changer((x) => ({ ...x, journees: lireJournees(moi.id) }))
     aller(1)
   }
-  const plusTard = page !== 'notifs' && page !== 'debut'
+  // Un seul bouton. Tant que rien n'est dit, il est en contour et passe la question ; « Plus tard » ne vient dessous que
+  // là où le bouton fait autre chose (dire « aucune allergie », choisir un contact).
+  const plusTard = { label: 'Plus tard', go: passer }
+  const pied: Pied = ((): Pied => {
+    switch (page) {
+      case 'famille':
+        return petits.length + attendus.length ? { label: 'Continuer', go: () => void continuer() } : { label: 'Pas d’enfant à ajouter', contour: true, go: () => void continuer() }
+      case 'moi':
+        return d.journees.length ? { label: 'Continuer', go: () => void continuer() } : { ...plusTard, contour: true }
+      case 'plannings':
+        return aRemplir.length && !aRemplir.some(rempli) ? { ...plusTard, contour: true } : { label: 'Continuer', go: () => void continuer() }
+      case 'allergies':
+        return { label: p.allergies.length ? 'Continuer' : 'Aucune allergie', go: () => void continuer(), second: plusTard }
+      case 'gouts':
+        return { label: p.regimes.length + p.eviter.length ? 'Continuer' : 'On mange de tout', go: () => void continuer(), second: plusTard }
+      case 'notifs':
+        return { label: attente ? 'Un instant…' : 'Continuer', attente, go: () => void continuer() }
+      case 'position':
+        return { label: 'Continuer', ok: !occupe, go: () => void continuer() }
+      case 'contacts':
+        return contacts.length
+          ? { label: 'Continuer', go: () => void continuer() }
+          : { label: choisir ? 'Choisir dans mes contacts' : 'Ajouter un contact', icone: <UserRoundPlus aria-hidden="true" />, go: () => void ajouterContact(), second: plusTard }
+      case 'debut':
+        return { label: 'Terminer', go: () => void continuer() }
+    }
+  })()
 
-  const bouton: Record<Page, string> = {
-    famille: petits.length + attendus.length ? 'Continuer' : 'Pas d’enfant à ajouter',
-    moi: 'Continuer',
-    plannings: 'Continuer',
-    allergies: p.allergies.length ? 'Continuer' : 'Aucune allergie',
-    gouts: p.regimes.length + p.eviter.length ? 'Continuer' : 'On mange de tout',
-    notifs: attente ? 'Un instant…' : 'Continuer',
-    position: 'Continuer',
-    contacts: contacts.length ? 'Continuer' : choisir ? 'Choisir dans mes contacts' : 'Ajouter un contact',
-    debut: 'Terminer',
-  }
-  const go = () => (page === 'contacts' && !contacts.length ? void ajouterContact() : void continuer())
-
-  const CADRE = 'anim-fondu absolute inset-0 z-[39] flex flex-col bg-fond'
-  const PIED = { className: 'shrink-0 bg-fond px-5 pt-3', style: { paddingBottom: 'calc(var(--sab) + 14px)' } }
-  const TITRE = 'font-rond text-[27px] font-bold leading-[1.12] tracking-[-0.01em] text-balance outline-hidden'
+  // le ciel et la barre continuent là où la création les a laissés
+  const depart = d.role === 'cree' ? 14 : 8
+  const commun = { parDessus: aLaSuite ? 'direct' : 'fondu', label: 'Installer la maison', corps } as const
+  const plusTardTout = () => (tap(), suspendreInstallation(fid), onFini())
 
   if (phase === 'depart') {
     const cuisineAFaire = pages.includes('gouts')
     return (
-      <div role="dialog" aria-modal="true" aria-label="Installer la maison" className={CADRE} style={{ paddingTop: 'var(--sat)' }}>
-        <div className="shrink-0 px-5 pt-3">
-          <button type="button" onClick={() => (tap(), suspendreInstallation(fid), onFini())} aria-label="Finir plus tard" className="presse grid h-11 w-11 place-items-center rounded-full bg-neutre text-encre"><X size={20} strokeWidth={2.6} /></button>
-        </div>
-        <div className="no-bar min-h-0 flex-1 overflow-y-auto px-5 pb-4">
-          <Personnalisation moi={moi} jusqua={pourcentage(d.role, pages.length, 0)} duree={1900} onFini={() => select()}
-            titre={<h1 ref={titre} tabIndex={-1} className={TITRE}>On personnalise ton expérience</h1>}
-            sous="Le début est fait. Quelques questions courtes, et Nidoo vous ressemblera."
-            lignes={[
-              { texte: 'Ton profil et ton personnage', fait: true },
-              ...(d.role === 'cree' ? [{ texte: 'Ta maison', fait: true }, { texte: 'Ta famille et les emplois du temps', fait: false }] : [{ texte: jeSuisEnfant ? 'Ton emploi du temps' : 'Tes journées', fait: false }]),
-              ...(cuisineAFaire ? [{ texte: 'Vos repas et vos allergies', fait: false }] : []),
-              { texte: notifsFaites ? 'Ton pays et ta position' : 'Tes rappels et ta position', fait: false },
-            ]} />
-        </div>
-        <div {...PIED}><Btn onClick={() => (tap(), changer((x) => ({ ...x, commence: true })), setPhase('questions'))}>C’est parti</Btn></div>
-      </div>
+      <Parcours {...commun} liste etape="depart" pas={depart} part={pourcentage(d.role, pages.length, 0) / 100} retour={plusTardTout} retourLabel="Finir plus tard" retourIcone={<X aria-hidden="true" />}
+        pied={{ label: 'C’est parti', go: () => (tap(), changer((x) => ({ ...x, commence: true })), setPhase('questions')) }}>
+        <Personnalisation moi={moi} jusqua={pourcentage(d.role, pages.length, 0)} duree={1900} onFini={() => select()}
+          titre="On personnalise ton expérience" sous="Le début est fait. Quelques questions courtes, et Nidoo vous ressemblera."
+          lignes={[
+            { texte: 'Ton profil et ton personnage', fait: true },
+            ...(d.role === 'cree' ? [{ texte: 'Ta maison', fait: true }, { texte: 'Ta famille et les emplois du temps', fait: false }] : [{ texte: jeSuisEnfant ? 'Ton emploi du temps' : 'Tes journées', fait: false }]),
+            ...(cuisineAFaire ? [{ texte: 'Vos repas et vos allergies', fait: false }] : []),
+            { texte: notifsFaites ? 'Ton pays et ta position' : 'Tes rappels et ta position', fait: false },
+          ]} />
+      </Parcours>
     )
   }
 
@@ -484,38 +490,39 @@ export default function Installation({ onFini, nid = false }: { /** Panda ouvre 
       notifs: reponseNotifications() === 'oui', position: jePartage, contact: contacts[0]?.nom ?? null,
     })
     return (
-      <div role="dialog" aria-modal="true" aria-label="Installer la maison" className={CADRE} style={{ paddingTop: 'calc(var(--sat) + 28px)' }}>
-        <div className="no-bar min-h-0 flex-1 overflow-y-auto px-5 pb-4">
-          <Personnalisation moi={moi} jusqua={100} duree={3600} retenu={!pret} lignes={lignes.map((texte) => ({ texte, fait: true }))}
-            onFini={() => { setArrive(true); success(); petille(document.querySelector('.anneau')) }}
-            titre={<h1 ref={titre} tabIndex={-1} className={TITRE} aria-live="polite"><span key={String(arrive)} className="anim-fondu block">{arrive ? `C’est prêt, ${moi.display_name.split(' ')[0]} !` : 'On personnalise ton expérience…'}</span></h1>}
-            sous={arrive ? 'Tout se change quand tu veux, dans « Notre famille ».' : 'Nidoo se règle avec tes réponses.'} />
-        </div>
-        <div {...PIED}><div className="min-h-[52px]">{arrive && <div className="anim-monte"><Btn onClick={() => (tap(), onFini())}>{nid ? 'Continuer' : 'Entrer dans la maison'}</Btn></div>}</div></div>
-      </div>
+      <Parcours {...commun} liste etape="fin" pas={depart + pages.length + 1} part={null} pied={arrive ? { label: nid ? 'Continuer' : 'Entrer dans la maison', go: () => (tap(), onFini()) } : null}>
+        <Personnalisation moi={moi} jusqua={100} duree={3600} retenu={!pret} lignes={lignes.map((texte) => ({ texte, fait: true }))}
+          onFini={() => { setArrive(true); success(); petille(document.querySelector('.anneau')) }}
+          titre={arrive ? `C’est prêt, ${moi.display_name.split(' ')[0]} !` : 'On personnalise ton expérience…'}
+          sous={arrive ? 'Tout se change quand tu veux, dans « Notre famille ».' : 'Nidoo se règle avec tes réponses.'} />
+      </Parcours>
     )
   }
 
+  const image = IMAGES[page]
   return (
-    <div role="dialog" aria-modal="true" aria-label="Installer la maison" className="anim-fondu absolute inset-0 z-[39] flex flex-col bg-fond" style={{ paddingTop: 'var(--sat)' }}>
-      <div className="flex shrink-0 items-center gap-3 px-5 pb-1 pt-3">
-        <button type="button" onClick={() => aller(-1)} aria-label={rang <= 0 ? 'Finir plus tard' : 'Question précédente'} className="presse grid h-11 w-11 shrink-0 place-items-center rounded-full bg-neutre text-encre">
-          {rang <= 0 ? <X size={20} strokeWidth={2.6} /> : <ChevronLeft size={22} strokeWidth={2.6} />}
-        </button>
-        <div className="h-[6px] flex-1 overflow-hidden rounded-full bg-neutre" role="progressbar" aria-label="Questions" aria-valuemin={1} aria-valuemax={pages.length} aria-valuenow={rang + 1}>
-          {/* elle repart de l'anneau : le profil et la maison comptent déjà */}
-          <div className="h-full rounded-full bg-teinte transition-[width] duration-300 ease-out" style={{ width: `${pourcentage(d.role, pages.length, rang)}%` }} />
-        </div>
-        {plusTard
-          ? <button type="button" onClick={passer} className="presse -mr-2 min-h-11 shrink-0 px-2 text-sous font-semibold text-teinte-fonce">Plus tard</button>
-          : <span className="w-11 shrink-0" aria-hidden="true" />}
-      </div>
-
-      <div ref={corps} className="no-bar min-h-0 flex-1 overflow-y-auto px-5 pb-6">
-        <div key={page} className={sens === 1 ? 'question-suite' : 'question-retour'}>
-          {IMAGES[page] && <span className="anim-pop mt-3 block w-fit max-[359px]:hidden [@media(max-height:640px)]:hidden" aria-hidden="true"><Art name={IMAGES[page]} size={84} /></span>}
-          <h1 ref={titre} tabIndex={-1} className="mt-4 font-rond text-[29px] font-bold leading-[1.12] tracking-[-0.01em] text-balance outline-hidden">{page === 'plannings' && d.role === 'rejoint' ? 'Ton emploi du temps' : TITRES[page].titre}</h1>
-          <p className="mt-2 text-sous leading-snug text-brume text-pretty">{page === 'moi' && jeSuisEnfant ? 'Nidoo prépare ce qui te sert : tes cours, et quoi mettre dans ton sac.' : page === 'plannings' && d.role === 'rejoint' ? 'Il reste privé tant que tu ne le partages pas.' : TITRES[page].sous}</p>
+    <Parcours {...commun} liste etape={page} pas={depart + rang + 1} part={pourcentage(d.role, pages.length, rang) / 100} partTexte={`Question ${rang + 1} sur ${pages.length}`} sens={sens === 1 ? 'suite' : 'retour'}
+      retour={() => aller(-1)} retourLabel={rang <= 0 ? 'Finir plus tard' : 'Question précédente'} retourIcone={rang <= 0 ? <X aria-hidden="true" /> : undefined} pied={pied}
+      feuilles={<>
+        {feuille?.k === 'enfant' && (
+          <EnfantSheet age={feuille.age} onClose={fermer} onAttendu={(a) => changer((x) => ({ ...x, attendus: [...x.attendus, a] }))} onAjoute={(prenom, niveau) => setAClasser((l) => [...l, { prenom, niveau }])} />
+        )}
+        {feuille?.k === 'modifier' && <PetitSheet depart={petitDe(feuille.m)} onClose={fermer} />}
+        {feuille?.k === 'cours' && <AjoutCoursSheet enfant0={feuille.m.id} mode0={feuille.mode} onClose={fermer} />}
+        {feuille?.k === 'pays' && <PaysSheet pays={pays} onChoisir={confirmerPays} onClose={fermer} />}
+        {feuille?.k === 'contacts' && <ContactsUrgenceSheet onClose={fermer} onChange={() => setContacts(lireContacts())} />}
+        {feuille?.k === 'tache' && <TacheSheet onClose={fermer} onFait={(t) => setFaits((x) => ({ ...x, tache: t }))} />}
+        {feuille?.k === 'envie' && <GarderEnvieSheet onClose={fermer} onGarde={() => setFaits((x) => ({ ...x, envie: 'Elle est dans la Wishlist' }))} />}
+        {feuille?.k === 'evenement' && <EventSheet onClose={fermer} />}
+        {feuille?.k === 'agenda' && <AgendaTelephoneSheet onClose={fermer} onFait={() => setFaits((x) => ({ ...x, agenda: 'Il suit tes calendriers' }))} />}
+      </>}>
+      <Titre sous={page === 'moi' && jeSuisEnfant ? 'Nidoo prépare ce qui te sert : tes cours, et quoi mettre dans ton sac.' : page === 'plannings' && d.role === 'rejoint' ? 'Il reste privé tant que tu ne le partages pas.' : TITRES[page].sous}>
+        {page === 'plannings' && d.role === 'rejoint' ? 'Ton emploi du temps' : TITRES[page].titre}
+      </Titre>
+      {page === 'famille'
+        ? <div className="pc-scene" data-dessin aria-hidden="true"><div className="pc-trio"><i className="pc-halo" />{['gi4', 'b1', 'fa4'].map((x) => <img key={x} src={`./art/persos/${x}.webp`} alt="" draggable={false} />)}</div></div>
+        : image && <div className="pc-scene" data-dessin aria-hidden="true"><span className="pc-dessin"><i className="pc-halo" /><img src={`./art/${image}.webp`} alt="" draggable={false} /></span></div>}
+      <div className="pc-contenu">
 
           {page === 'famille' && (
             <div className="mt-6">
@@ -687,25 +694,8 @@ export default function Installation({ onFini, nid = false }: { /** Panda ouvre 
               </div>
             </div>
           )}
-        </div>
       </div>
-
-      <div className="shrink-0 border-t border-trait bg-fond px-5 pt-3" style={{ paddingBottom: 'calc(var(--sab) + 14px)' }}>
-        <Btn disabled={attente || (page === 'position' && occupe)} manque={page === 'moi' && !d.journees.length ? 'une réponse (ou « Plus tard »)' : null} onClick={go}>{bouton[page]}</Btn>
-      </div>
-
-      {feuille?.k === 'enfant' && (
-        <EnfantSheet age={feuille.age} onClose={fermer} onAttendu={(a) => changer((x) => ({ ...x, attendus: [...x.attendus, a] }))} onAjoute={(prenom, niveau) => setAClasser((l) => [...l, { prenom, niveau }])} />
-      )}
-      {feuille?.k === 'modifier' && <PetitSheet depart={petitDe(feuille.m)} onClose={fermer} />}
-      {feuille?.k === 'cours' && <AjoutCoursSheet enfant0={feuille.m.id} mode0={feuille.mode} onClose={fermer} />}
-      {feuille?.k === 'pays' && <PaysSheet pays={pays} onChoisir={confirmerPays} onClose={fermer} />}
-      {feuille?.k === 'contacts' && <ContactsUrgenceSheet onClose={fermer} onChange={() => setContacts(lireContacts())} />}
-      {feuille?.k === 'tache' && <TacheSheet onClose={fermer} onFait={(t) => setFaits((x) => ({ ...x, tache: t }))} />}
-      {feuille?.k === 'envie' && <GarderEnvieSheet onClose={fermer} onGarde={() => setFaits((x) => ({ ...x, envie: 'Elle est dans la Wishlist' }))} />}
-      {feuille?.k === 'evenement' && <EventSheet onClose={fermer} />}
-      {feuille?.k === 'agenda' && <AgendaTelephoneSheet onClose={fermer} onFait={() => setFaits((x) => ({ ...x, agenda: 'Il suit tes calendriers' }))} />}
-    </div>
+    </Parcours>
   )
 }
 

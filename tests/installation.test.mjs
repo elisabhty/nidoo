@@ -43,9 +43,9 @@ test('la page d’après, même si celle où l’on était a disparu', () => {
 })
 
 test('le pourcentage est vrai : le profil et la maison comptent déjà', () => {
-  assert.equal(I.pourcentage('cree', 9, 0), 31)
+  assert.equal(I.pourcentage('cree', 9, 0), 47)
   assert.equal(I.pourcentage('cree', 9, 9), 100)
-  assert.equal(I.pourcentage('rejoint', 5, 0), 29)
+  assert.equal(I.pourcentage('rejoint', 5, 0), 55)
   for (let k = 1; k <= 9; k++) assert.ok(I.pourcentage('cree', 9, k) > I.pourcentage('cree', 9, k - 1))
 })
 
@@ -142,4 +142,14 @@ test('un rendez-vous du téléphone devient un événement de Nidoo', () => {
   assert.deepEqual([a.kind, a.yearly, a.repete, a.ends_on], ['anniversaire', true, 'annee', null])
   assert.equal(A.versEvenement(rdv('z', 20, { titre: '', repete: 'bizarre' })).title, 'Rendez-vous')
   assert.equal(A.versEvenement(rdv('z', 20, { titre: 'a'.repeat(200) })).title.length, 60)
+})
+
+test('la barre est la même du début à la fin : les questions de la maison repartent où la création s’arrête', () => {
+  for (const [role, pages, etapes] of [['cree', 9, 8], ['rejoint', 5, 6]]) {
+    assert.equal(I.avance(role, 0), 0)
+    for (let k = 1; k <= etapes; k++) assert.ok(I.avance(role, k) > I.avance(role, k - 1))
+    assert.equal(Math.round(100 * I.avance(role, etapes)), I.pourcentage(role, pages, 0))
+    // une page de moins que prévu (pas d'emploi du temps, les notifications déjà données) : elle ne recule pas
+    assert.ok(I.pourcentage(role, pages - 1, 0) >= I.pourcentage(role, pages, 0))
+  }
 })

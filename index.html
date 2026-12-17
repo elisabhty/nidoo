@@ -15,6 +15,9 @@
          « il faut mettre vraiment un écran de chargement », à la place de l'image du film) : le mot « nidoo », son cœur
          qui bat, trois points qui patientent, sur le fond de la maison. L'appli reprend le même écran (Demarrage, dans
          src/App.tsx, avec les mêmes classes) le temps de lire ses données, puis prend sa place. -->
+    <!-- Première ouverture (pas encore de maison sur ce téléphone) : le même écran, déjà dans le ciel de l'accueil
+         (Elisa, 17 déc. : un parcours homogène du début à la fin). src/App.tsx retire la marque en entrant. -->
+    <script>try { if (!localStorage.getItem('nidoo.maison')) document.documentElement.dataset.premiere = '' } catch (e) {}</script>
     <style>
       html, body { margin: 0; height: 100%; background: #f8f7fc; }
       .demarrage { position: fixed; inset: 0; display: grid; place-items: center; background: #f8f7fc; }
@@ -32,6 +35,10 @@
       @keyframes demarrage-point { 0%, 55%, 100% { opacity: 0.22; transform: none; } 28% { opacity: 1; transform: translateY(-5px); } }
       @media (prefers-reduced-motion: reduce) { #demarrage svg, .demarrage-coeur, .demarrage i { animation: none; } .demarrage i { opacity: 0.5; } }
       @media (min-width: 640px) { html, body, #demarrage { background: #e9e4f2; } }
+      html[data-premiere] .demarrage { background: #793ae3 linear-gradient(180deg, #793ae3 0 7%, #5b30bd 40%, #3c2690 76%, #2e1b7b 96%); }
+      html[data-premiere] .demarrage g[stroke] { stroke: #fff; }
+      html[data-premiere] .demarrage i { background: #fff; opacity: 0.35; }
+      @media (max-width: 639px) { html[data-premiere], html[data-premiere] body { background: #2e1b7b; } }
     </style>
   </head>
   <body>

@@ -1,14 +1,12 @@
-import { Fragment, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
-import { ArrowRight, Check, ChevronLeft, ChevronRight, KeyRound, Pause, Play, Volume2, VolumeX } from 'lucide-react'
+import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { ArrowRight, Check, KeyRound, Pause, Play, Volume2, VolumeX } from 'lucide-react'
 import { Character } from '../components/Character'
-import { PetFigure, useGestes } from '../components/pet'
-import { HOUSES } from '../lib/data'
-import { coeurs, confettis } from '../lib/fete'
+import { ditChez } from '../components/ileNid'
+import { Titre } from '../components/parcours'
+import { MOODS } from '../lib/data'
+import { confettis, humeurEnVol } from '../lib/fete'
 import { select, tap } from '../lib/haptic'
 import { lookOf } from '../lib/look'
-import { jouer, sonCompagnon } from '../lib/sons'
-import type { HouseType } from '../lib/types'
-import { useFeuilletage } from './useFeuilletage'
 import './bienvenue.css'
 
 const mouvementReduit = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -216,93 +214,13 @@ export function IntroVideo({ commencer, rejoindre, attendre = 450 }: Accueil & {
           <div className="cinema-slogan"><Slogan key={tour} fixe={calme || indisponible}/></div>
           <img className="cinema-signature" src="./art/accueil/nidoo.svg" alt=""/>
         </div>
-        <button type="button" className="entree-suite" onClick={() => quitter(commencer)}>Commencer <ArrowRight/></button>
-        <button type="button" className="entree-code" onClick={() => quitter(rejoindre)}><KeyRound/> J’ai un code d’invitation</button>
+        {/* le même bouton, au même endroit, que sur toutes les pages qui suivent (components/parcours.css) */}
+        <button type="button" className="pc-suite" onClick={() => quitter(commencer)}>Commencer <ArrowRight/></button>
+        <span className="pc-second"><button type="button" className="pc-lien" onClick={() => quitter(rejoindre)}><KeyRound/> J’ai un code d’invitation</button></span>
       </section>
     </div>
   </main>
 }
-
-// Un seul paysage, du premier choix jusqu'à la remise des clés. Les figurines restent celles de l'app.
-function Paysage({ type, children, sens = 0 }: { type: HouseType; children: ReactNode; sens?: number }) {
-  return <div className="vallee" data-decor={type}>
-    <div className="vallee-ciel" aria-hidden="true"/>
-    <div className="vallee-sol">
-      <img className="vallee-ballon" draggable={false} src="./art/deco-montgolfiere.webp" alt=""/>
-      <div key={type} className="vallee-foyer" data-sens={sens}>
-        <img draggable={false} src={`./art/maison-${type}.webp`} alt=""/>
-        {type !== 'appartement' && <span className="vallee-fumee" aria-hidden="true"><i/><i/><i/></span>}
-      </div>
-      <img className="vallee-arbre" draggable={false} src="./art/deco-arbre.webp" alt=""/>
-      {children}
-    </div>
-  </div>
-}
-
-type Choix = Accueil & {
-  type: HouseType
-  choisir: (type: HouseType) => void
-  retour: () => void
-  creer: () => void
-  son: boolean
-  basculerSon: () => void
-}
-
-export function IntroFamille({ type, choisir, retour, creer, rejoindre, son, basculerSon }: Choix) {
-  const index = HOUSES.findIndex(h => h.key === type)
-  const [sens, orienter] = useState(0)
-  const [coucou, saluer] = useState(0)
-  const defiler = (pas: number) => {
-    select()
-    jouer('choix', .42)
-    orienter(pas)
-    choisir(HOUSES[(index + pas + HOUSES.length) % HOUSES.length].key)
-  }
-  const { geste, clavier } = useFeuilletage(defiler)
-  const titre = useRef<HTMLHeadingElement>(null)
-  useEffect(() => { titre.current?.focus({ preventScroll: true }) }, [])
-
-  return <main className="entree decouverte" onKeyDown={clavier}>
-    <div className="entree-page">
-      <div className="decouverte-scene" {...geste}>
-        <Paysage type={type} sens={sens}>
-          <button type="button" className="vallee-mochi" aria-label="Faire un câlin à Mochi" onClick={e => {
-            tap()
-            jouer('geste-calin', .6)
-            coeurs(e.currentTarget, 7)
-            saluer(n => n + 1)
-          }}>
-            <img key={coucou} src="./art/accueil/panda-cle.webp" alt="" draggable={false}/>
-          </button>
-        </Paysage>
-        <header className="entree-outils">
-          <button type="button" aria-label="Retour" onClick={retour}><ChevronLeft/></button>
-          <strong>Nidoo</strong>
-          <button type="button" aria-pressed={son} aria-label={son ? 'Couper les sons' : 'Activer les sons'} onClick={basculerSon}>
-            {son ? <Volume2/> : <VolumeX/>}
-          </button>
-        </header>
-        <h1 ref={titre} className="outline-hidden" tabIndex={-1}>Quel sera<br/>ton nid&nbsp;?</h1>
-        <p>Choisis un décor pour ta famille.</p>
-      </div>
-      <section className="entree-actions">
-        <div className="decouverte-choix" role="group" aria-label="Décor de la maison">
-          <button type="button" onClick={() => defiler(-1)} aria-label="Décor précédent"><ChevronLeft/></button>
-          <div aria-live="polite" aria-atomic="true">
-            <strong key={type}>{HOUSES[index].label}</strong>
-            <span className="sr-only">, {index + 1} sur {HOUSES.length}</span>
-            <div aria-hidden="true">{HOUSES.map(h => <i key={h.key} className={type === h.key ? 'actif' : ''}/>)}</div>
-          </div>
-          <button type="button" onClick={() => defiler(1)} aria-label="Décor suivant"><ChevronRight/></button>
-        </div>
-        <button type="button" className="entree-suite" onClick={creer}>Créer ma maison <ArrowRight/></button>
-        <button type="button" className="entree-code" onClick={rejoindre}><KeyRound/> Rejoindre avec un code</button>
-      </section>
-    </div>
-  </main>
-}
-
-type Emmenagement = { /** il reste des étapes avant la maison : on n'y entre pas encore */ suite?: boolean; nom: string; type: HouseType; avatar: string; espece: string; compagnon: string; entrer?: () => void }
 
 // Elisa, 14 déc. : « avant cette page il n'y a pas de chargement, on passe d'une page à une autre à une vitesse
 // folle ». La maison se crée en un instant sur le serveur ; l'écran « On prépare ta maison » reste donc le temps de
@@ -311,7 +229,7 @@ type Emmenagement = { /** il reste des étapes avant la maison : on n'y entre pa
 const ETAPE_MS = 1150
 export const DUREE_PREPARATION = 3 * ETAPE_MS + 450
 
-function Preparation({ compagnon }: { compagnon: string }) {
+export function Preparation({ compagnon }: { compagnon: string }) {
   const etapes = ['On ouvre les volets', 'On allume les lumières', `${compagnon} s’installe`]
   const [faites, cocher] = useState(0)
   useEffect(() => {
@@ -320,48 +238,46 @@ function Preparation({ compagnon }: { compagnon: string }) {
     return () => window.clearTimeout(t)
   }, [faites, etapes.length])
   return <>
-    <h1>On prépare<br/>ta maison…</h1>
     <span className="sr-only" role="status">{etapes[Math.min(faites, etapes.length - 1)]}</span>
-    <ol className="emmenagement-etapes" aria-hidden="true">
+    <ol className="pc-etapes" aria-hidden="true">
       {etapes.map((e, i) => (
         <li key={e} data-etat={i < faites ? 'fait' : i === faites ? 'en-cours' : 'a-venir'}>
-          <i>{i < faites && <Check strokeWidth={3.4}/>}</i>{e}
+          <i>{i < faites && <Check/>}</i>{e}
         </li>
       ))}
     </ol>
   </>
 }
 
-export function MaisonPrete({ nom, type, avatar, espece, compagnon, entrer, suite = false }: Emmenagement) {
-  const pret = !!entrer
-  const { corps, joie } = useGestes(pret)
+/** La maison est prête : ses habitants arrivent sur l'île, et on dit son nom. */
+export function BienvenueChez({ nom, compagnon }: { nom: string; compagnon: string }) {
   useEffect(() => {
-    if (!pret) return
     const t = window.setTimeout(() => confettis(), 460)
     return () => window.clearTimeout(t)
-  }, [pret])
+  }, [])
+  return <Titre sous={`Toi et ${compagnon} êtes chez vous.`}>{ditChez(nom) ? 'Bienvenue' : 'Bienvenue chez'}<br/><em>{nom}</em></Titre>
+}
 
-  return <main className="entree emmenagement">
-    <div className="entree-page" data-pret={pret}>
-      <div className="emmenagement-scene">
-        <Paysage type={type}>
-          {pret && <>
-            <span className="vallee-personnage"><Character look={lookOf(avatar)} pose="calin" className="w-full"/></span>
-            <button type="button" className="vallee-animal" aria-label={`Caresser ${compagnon}`} onClick={e => {
-              tap(); joie(); coeurs(e.currentTarget, 5); jouer(sonCompagnon(espece), .65)
-            }}>
-              <span className="block" ref={corps}><PetFigure pet={{ species: espece, outfit: null }} className="w-full"/></span>
-            </button>
-          </>}
-        </Paysage>
+const HUMEURS = ['heureux', 'serein', 'motive', 'bof', 'fatigue', 'chagrin']
+
+/** L'humeur du jour : mon personnage y pense, et la bulle change avec ce qu'on choisit. */
+export function Humeur({ prenom, avatar, humeur, choisir, attente }: { prenom: string; avatar: string; humeur: string; choisir: (h: string) => void; attente: boolean }) {
+  return <>
+    <Titre sous="Ta famille la verra, si tu la partages.">{prenom}, comment tu te sens ?</Titre>
+    <div className="pc-scene" aria-hidden="true">
+      <div className="pc-portrait">
+        <i className="pc-halo"/>
+        <i className="pc-ombre"/>
+        <span className="pc-perso relative block h-full"><Character look={lookOf(avatar)} className="h-full"/></span>
+        <span className="pc-pensee"><img key={humeur} src={humeur ? `./art/humeur-${humeur}.webp` : './art/picto-message.webp'} alt=""/></span>
       </div>
-      <section className="entree-actions" aria-live="polite">
-        {pret ? <>
-          <h1>Bienvenue chez<br/><em>{nom}</em></h1>
-          <p>Toi et {compagnon} êtes chez vous.</p>
-          <button type="button" className="entree-suite" onClick={() => { tap(); entrer() }}>{suite ? 'Continuer' : 'Entrer dans ma maison'} <ArrowRight/></button>
-        </> : <Preparation compagnon={compagnon}/>}
-      </section>
     </div>
-  </main>
+    <div className="pc-humeurs" role="group" aria-label="Ton humeur">
+      {MOODS.filter(m => HUMEURS.includes(m.key)).map(m => (
+        <button key={m.key} type="button" disabled={attente} aria-pressed={humeur === m.key} onClick={e => { tap(); choisir(m.key); humeurEnVol(e.currentTarget, m.key, 4) }}>
+          <img alt="" src={`./art/humeur-${m.key}.webp`}/>{m.label}
+        </button>
+      ))}
+    </div>
+  </>
 }

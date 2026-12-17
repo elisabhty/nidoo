@@ -6,6 +6,7 @@ import { ArrowRight, Volume2, VolumeX } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { success, tap } from '../lib/haptic'
 import { jouer, sonsActives } from '../lib/sons'
+import '../components/parcours.css'
 import './bienvenue.css'
 import './decouvrirNid.css'
 
@@ -97,7 +98,7 @@ export default function DecouvrirNid({ seul, onOuvre, onEntrer }: {
         </button>
       )}
       <div className="nid-bas">
-        <button type="button" className="entree-suite nid-bouton" disabled={part} onClick={entrer}>Découvrir mon nid <ArrowRight aria-hidden="true" /></button>
+        <button type="button" className="pc-suite nid-bouton" disabled={part} onClick={entrer}>Découvrir mon nid <ArrowRight aria-hidden="true" /></button>
       </div>
     </div>
   )

@@ -6,6 +6,7 @@
 import { Check } from 'lucide-react'
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import type { Member } from '../lib/types'
+import { Titre } from './parcours'
 import { Avatar } from './ui'
 
 const calme = () => typeof window === 'undefined' || !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
@@ -60,49 +61,39 @@ export function Personnalisation({ moi, jusqua, duree, retenu = false, titre, so
     return () => cancelAnimationFrame(image)
   }, [cible, duree, retenu])
 
-  const h = typeof window === 'undefined' ? 800 : window.innerHeight
-  // toute la liste doit tenir sans défiler : l'anneau prend la place qui reste (une fois comptés l'encoche, le bouton, le
-  // nombre, le titre et les lignes) ; trop peu de place, et le nombre se met à côté de lui
-  const reste = h - 197 - 196 - lignes.length * 38
-  const petit = reste < 136
-  const taille = petit ? 116 : Math.min(204, reste)
   const faites = lignes.filter((l) => l.fait).length
   const arrive = !retenu && n >= jusqua
   const degrade = useId()
   return (
-    <div className="flex min-h-full flex-col items-center pt-2 text-center">
-      <div className={petit ? 'flex items-center gap-5 pt-1' : 'contents'}>
-      <div className="anneau" data-tourne={!arrive || undefined} style={{ width: taille, height: taille }}
-        role="progressbar" aria-label="Personnalisation" aria-valuemin={0} aria-valuemax={100} aria-valuenow={arrive ? jusqua : undefined}>
-        <svg viewBox="0 0 220 220" className="absolute inset-0 h-full w-full -rotate-90" aria-hidden="true">
-          <defs>
-            <linearGradient id={degrade} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#F58B5C" /><stop offset="0.55" stopColor="#8E5AD8" /><stop offset="1" stopColor="#6840CC" /></linearGradient>
-          </defs>
-          <circle cx="110" cy="110" r={R} fill="none" stroke="#E6DFF5" strokeWidth="13" />
-          <circle ref={arc} cx="110" cy="110" r={R} fill="none" stroke={`url(#${degrade})`} strokeWidth="13" strokeLinecap={n ? 'round' : 'butt'} strokeDasharray={TOUR} strokeDashoffset={TOUR * (1 - ici.current / 100)} />
-        </svg>
-        <span className="anneau-comete" aria-hidden="true" />
-        <span className="absolute inset-0 grid place-items-center" aria-hidden="true"><Avatar m={moi} size={Math.round(taille * 0.72)} /></span>
+    <>
+      <Titre key={String(arrive && jusqua === 100)} sous={sous}>{titre}</Titre>
+      <div className="pc-scene">
+        <div className="pc-anneau anneau" data-tourne={!arrive || undefined} role="progressbar" aria-label="Personnalisation" aria-valuemin={0} aria-valuemax={100} aria-valuenow={arrive ? jusqua : undefined}>
+          <svg viewBox="0 0 220 220" className="absolute inset-0 h-full w-full -rotate-90" aria-hidden="true">
+            <defs>
+              <linearGradient id={degrade} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#FFC07E" /><stop offset="0.55" stopColor="#E3C8FF" /><stop offset="1" stopColor="#FFFFFF" /></linearGradient>
+            </defs>
+            <circle cx="110" cy="110" r={R} fill="none" stroke="#FFFFFF" strokeOpacity="0.16" strokeWidth="12" />
+            <circle ref={arc} cx="110" cy="110" r={R} fill="none" stroke={`url(#${degrade})`} strokeWidth="12" strokeLinecap={n ? 'round' : 'butt'} strokeDasharray={TOUR} strokeDashoffset={TOUR * (1 - ici.current / 100)} />
+          </svg>
+          <span className="anneau-comete" aria-hidden="true" />
+          <span className="pc-anneau-moi" aria-hidden="true"><Avatar m={moi} size={260} /></span>
+        </div>
       </div>
-      <p className={`${petit ? 'min-w-[112px] text-left' : 'mt-3'} font-rond text-[50px] font-bold leading-none tabular-nums tracking-[-0.02em] text-teinte-fonce`} aria-hidden="true">{n}<span className="ml-1 text-[26px]">%</span></p>
-      </div>
-      {/* la même place pour « On personnalise… » et « C'est prêt » : la liste ne bouge pas quand le titre change */}
-      <div className="mt-3 min-h-[102px]">{titre}{sous && <p className="mx-auto mt-2 max-w-[300px] text-sous leading-snug text-brume text-pretty">{sous}</p>}</div>
-      <ul className={`mt-3 w-full max-w-[330px] text-left ${petit ? 'space-y-1' : 'space-y-2'}`}>
+      <p className="pc-nombre" aria-hidden="true">{n}<small>%</small></p>
+      <ul className="pc-lignes">
         {lignes.map((l, i) => {
           // les lignes faites se partagent le chemin : la dernière se coche juste avant l'arrivée
           const coche = l.fait && n >= Math.round((jusqua * (i + 1)) / (faites + 0.35))
           return (
-            <li key={l.texte} data-coche={coche || undefined} className="personnalisation-ligne flex min-h-[30px] items-center gap-3">
-              <span aria-hidden="true" className={`grid h-6 w-6 shrink-0 place-items-center rounded-full transition-colors duration-300 ${coche ? 'bg-teinte text-white shadow-[inset_0_0_0_1.5px_var(--color-teinte)]' : 'shadow-[inset_0_0_0_1.5px_rgba(60,56,82,0.22)]'}`}>
-                {coche && <Check size={14} strokeWidth={3.2} className="anim-pop" />}
-              </span>
-              <span className={`min-w-0 flex-1 wrap-break-word text-corps font-semibold transition-colors duration-300 ${coche ? 'text-encre' : 'text-brume'}`}>{l.texte}{l.fait ? null : <span className="sr-only"> (à venir)</span>}</span>
+            <li key={l.texte} data-coche={coche || undefined}>
+              <span aria-hidden="true">{coche && <Check className="anim-pop" />}</span>
+              <span className="min-w-0 flex-1 wrap-break-word">{l.texte}{l.fait ? null : <span className="sr-only"> (à venir)</span>}</span>
             </li>
           )
         })}
       </ul>
       {children}
-    </div>
+    </>
   )
 }

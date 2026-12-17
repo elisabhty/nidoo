@@ -1,7 +1,8 @@
-import { BatteryFull, Check, Heart, House, Info, MapPin, Signal, Wifi, X } from 'lucide-react'
+import { BatteryFull, Check, Heart, House, MapPin, Signal, Wifi, X } from 'lucide-react'
 import { useEffect, useState, type CSSProperties } from 'react'
 import { surEcran } from '../components/surEcran'
 import { CompagnonAnime } from '../components/clipCompagnon'
+import { Titre } from '../components/parcours'
 import { WidgetsSheet } from '../components/monPersonnage'
 import { coeurs, petille } from '../lib/fete'
 import { feel, select, success, tap } from '../lib/haptic'
@@ -140,11 +141,12 @@ function Sondage() {
   )
 }
 
-export function WidgetAccueil({ ios, maman }: { ios: boolean; maman: CSSProperties }) {
-  const [comment, setComment] = useState(false)
+/** `aide` : la feuille « Comment les ajouter » (le lien sous le bouton, sur l'iPhone). */
+export function WidgetAccueil({ maman, aide, fermerAide }: { maman: CSSProperties; aide: boolean; fermerAide: () => void }) {
   const [carte, agrandir] = useState(false)
   return (
-    <main className="pm-widget" onKeyDown={e => { if (e.key === 'Escape') agrandir(false) }}>
+    <>
+    <div className="pc-scene pm-scene" onKeyDown={e => { if (e.key === 'Escape') agrandir(false) }}>
       <div className="pm-widget-demo" role="group" aria-label="Aperçu interactif des widgets Nidoo">
         <div className="pm-ecran-widgets">
           <span className="pm-telephone" aria-hidden="true">
@@ -153,7 +155,7 @@ export function WidgetAccueil({ ios, maman }: { ios: boolean; maman: CSSProperti
           <button type="button" className="pm-arrivee" aria-expanded={carte}
             aria-label={`Maman à la maison. Je suis bien arrivée. ${carte ? 'Réduire' : 'Agrandir'} la carte de démonstration`}
             onAnimationStart={e => {
-              if (e.animationName === 'pm-notification' && !document.hidden && !comment) feel('mot')
+              if (e.animationName === 'pm-notification' && !document.hidden && !aide) feel('mot')
             }}
             onClick={() => { tap(); agrandir(!carte) }}>
             <span className="pm-expediteur" style={maman}><img src="./icon-192.png" alt=""/></span>
@@ -172,21 +174,18 @@ export function WidgetAccueil({ ios, maman }: { ios: boolean; maman: CSSProperti
             </span>
           </button>
           <div className="pm-milieu" aria-hidden={carte}>
-            <Photos pause={carte || comment}/>
+            <Photos pause={carte || aide}/>
             <Compagnon/>
             <Tache/>
           </div>
           <Sondage/>
         </div>
       </div>
-      <h1 className="pm-titre outline-hidden">Tes proches, directement<br/><span className="pm-mot">sur ton écran d’accueil.</span></h1>
-      <p className="pm-aide">Essaie les widgets ! Touche la carte de Maman ou vote pour le dîner.</p>
-      {ios && <button type="button" className="pm-lien" onClick={() => { tap(); setComment(true) }}>
-        <Info size={17} strokeWidth={2.4} aria-hidden="true" /> Comment ajouter les widgets
-      </button>}
+    </div>
+      <Titre sous="Essaie-⁠les ! Touche la carte de Maman, ou vote pour le dîner.">Tes proches, directement sur ton écran d’accueil.</Titre>
       {/* la feuille se pose sur tout l'écran de l'appli, pas dans la page de l'accueil : elle passe devant « Continuer »
           et ne prend plus le texte centré de la page (Elisa, 14 déc.) */}
-      {comment && surEcran(<WidgetsSheet accueil onClose={() => setComment(false)}/>)}
-    </main>
+      {aide && surEcran(<WidgetsSheet accueil onClose={fermerAide}/>)}
+    </>
   )
 }
