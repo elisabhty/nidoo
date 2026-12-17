@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { Capacitor } from '@capacitor/core'
-import { BookOpen, Check, ChevronDown, ChevronLeft, ChevronRight, Clock, Flame, Hand, Lock, MessageCircleHeart, RotateCcw, Share2, Sparkle } from 'lucide-react'
+import { BookOpen, Check, ChevronDown, ChevronLeft, ChevronRight, Clock, Flame, Hand, Lock, MessageCircleHeart, RotateCcw, Send, Sparkle } from 'lucide-react'
 import {
   BILLETS, carnetBiscuits, cleBiscuit, cleCarnet, DEBUT_FIL, dernierBiscuit, messageBiscuit,
   msAvantMinuit, ouvrirBiscuit, preparerBoite, serieBiscuits, texteFilBiscuit, type Billet, type BiscuitOuvert,
@@ -10,7 +10,7 @@ import { partagerTexte } from '../lib/share'
 import { jouer, sonBiscuit } from '../lib/sons'
 import { useStore } from '../lib/store'
 import { todayKey } from '../lib/util'
-import { Btn, Sheet } from './ui'
+import { Sheet } from './ui'
 import './biscuits.css'
 
 const ENTIER = './art/jeu-biscuit.webp'
@@ -213,26 +213,27 @@ function Message({ billet, index, memberId, memberName, jour, anime, rejouer, ap
         <span className="biscuit-motcle"><Sparkle size={13} aria-hidden className="fill-current" />{billet.motCle}</span>
         <p className="select-text text-balance font-rond text-titre3 font-extrabold text-encre">«&nbsp;{billet.texte}&nbsp;»</p>
       </div>
-      <div className="biscuit-actions">
+      {/* côte à côte (maquette d'Elisa, 18 déc.) : partager dans le fil, ou l'envoyer à quelqu'un */}
+      <div className="biscuit-cote">
         {state && (
-          <Btn onClick={() => void publier()} disabled={envoi || dansLeFil || partage}>
+          <button type="button" className="presse ios-primary btn-desactive biscuit-partager" onClick={() => void publier()} disabled={envoi || dansLeFil || partage}
+            aria-label={dansLeFil || partage ? 'Partagé dans le fil' : 'Partager dans le fil'}>
             {dansLeFil || partage ? <Check size={20} aria-hidden className={partage ? 'icone-saute' : ''} /> : <MessageCircleHeart size={20} aria-hidden />}
-            <span aria-live="polite">{dansLeFil || partage ? 'Partagé dans le fil' : envoi ? 'Envoi…' : 'Partager dans le fil'}</span>
-          </Btn>
+            <span aria-live="polite">{dansLeFil || partage ? 'Partagé' : envoi ? 'Envoi…' : 'Partager'}</span>
+          </button>
         )}
-        {manuel ? (
-          <label className="w-full text-left text-note font-semibold">
-            Copie ce texte pour l’envoyer
-            <textarea readOnly autoFocus value={texte} rows={4} onFocus={e => e.currentTarget.select()}
-              className="mt-1 w-full select-text rounded-2xl bg-carte p-3 text-encre" />
-          </label>
-        ) : (
-          <Btn kind={state ? 'blanc' : 'plein'} className={state ? 'biscuit-btn-blanc' : ''} onClick={() => void envoyer()}>
-            {copie ? <Check size={18} aria-hidden /> : <Share2 size={18} aria-hidden />}
-            <span aria-live="polite">{copie ? 'Message copié !' : 'Envoyer par message'}</span>
-          </Btn>
-        )}
+        <button type="button" className={`presse biscuit-envoyer ${state ? '' : 'seul'}`} onClick={() => void envoyer()} aria-label={copie ? 'Message copié' : 'Envoyer par message'}>
+          {copie ? <Check size={19} aria-hidden /> : <Send size={19} aria-hidden />}
+          <span aria-live="polite">{copie ? 'Copié !' : 'Envoyer'}</span>
+        </button>
       </div>
+      {manuel && (
+        <label className="w-full text-left text-note font-semibold">
+          Copie ce texte pour l’envoyer
+          <textarea readOnly autoFocus value={texte} rows={4} onFocus={e => e.currentTarget.select()}
+            className="mt-1 w-full select-text rounded-2xl bg-carte p-3 text-encre" />
+        </label>
+      )}
       <Carnet memberId={memberId} jour={jour} actuel={index} />
       {rejouer && (
         <button type="button" className="presse flex min-h-11 items-center gap-1 text-mini font-semibold text-brume"
@@ -365,9 +366,12 @@ function Partie({ memberId, memberName, jour, dernier, simulation, rejouer, apre
             </span>
           </span>
           <span className="biscuit-moities" aria-hidden>
+            {/* le petit papier, entre les deux moitiés (maquette d'Elisa, 18 déc.) */}
+            <span className="biscuit-papier" />
             <img src={OUVERT} alt="" />
             <img src={OUVERT} alt="" />
           </span>
+          {ouvert && <span className="biscuit-scintille" aria-hidden><i>✦</i><i>✦</i><b /><b /><b /><b /></span>}
           {ouvert && anime && <Etincelles />}
           {ouvert && anime && <Miettes etape={3} />}
           {!ouvert && etape === 0 && <span className="biscuit-onde" aria-hidden />}

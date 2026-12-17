@@ -172,10 +172,7 @@ export function DefisDuJour({ onOpen, onPublication, visible = true }: { visible
                   ) : l.k === 'biscuit' ? (
                     // le mot du billet en grand : on se souvient du message de la journée d'un coup d'œil
                     <Verso action="Relire" onAction={() => onOpen('biscuit')}>
-                      {biscuit.billet && <span className="flex flex-1 flex-col items-center justify-center gap-0.5 text-center">
-                        <span className="text-[11px] font-bold uppercase tracking-[0.08em] opacity-70">Ton mot du jour</span>
-                        <span className="font-rond text-[19px] font-bold leading-tight [overflow-wrap:anywhere]">{biscuit.billet.motCle}</span>
-                      </span>}
+                      {biscuit.billet && <GrandMot etiquette="Ton mot du jour" mot={biscuit.billet.motCle} />}
                     </Verso>
                   ) : (
                     <Verso action="La grille" onAction={() => onOpen('mot')}>{tournee || dos.includes(l.k) ? <MotDuJour trouve={!!monMot?.trouve} essais={monMot?.motifs.length ?? 0} /> : null}</Verso>
@@ -200,18 +197,23 @@ function Verso({ action, onAction, children }: { action: string; onAction: () =>
   )
 }
 
-/** Le mot du jour, en petites tuiles (le mien : mon dernier essai, ou la solution si je ne l'ai pas trouvé). */
-function MotDuJour({ trouve, essais }: { trouve: boolean; essais: number }) {
-  const { moi } = useMotMoi()
-  const mot = moi?.solution ?? (trouve ? moi?.mots[moi.mots.length - 1] : null) ?? ''
+/** Un mot en grand sur le dos d'une carte, avec ce qu'il est au-dessus : le mot du biscuit, le mot mystère trouvé. */
+function GrandMot({ etiquette, mot }: { etiquette: string; mot: string }) {
   return (
-    <span className="flex flex-1 flex-col items-center justify-center gap-1.5 text-center">
-      <span className="flex gap-[2px]" aria-label={mot || undefined}>
-        {Array.from({ length: 5 }, (_, i) => <span key={i} aria-hidden="true" className={`grid h-[23px] w-[17px] place-items-center rounded-[5px] text-[12.5px] font-extrabold uppercase ${trouve ? 'bg-vert-doux text-vert-fonce' : 'bg-neutre text-encre'}`}>{mot[i] ?? ''}</span>)}
-      </span>
-      <span className="text-[11.5px] font-bold leading-tight">{trouve ? `Trouvé en ${essais} essai${essais > 1 ? 's' : ''}` : 'Pas trouvé, à demain'}</span>
+    <span className="flex flex-1 flex-col items-center justify-center gap-0.5 text-center">
+      <span className="text-[11px] font-bold uppercase tracking-[0.08em] opacity-70">{etiquette}</span>
+      <span className="font-rond text-[19px] font-bold leading-tight [overflow-wrap:anywhere]">{mot || '…'}</span>
     </span>
   )
+}
+
+/** Le mot mystère du jour, en grand comme celui du biscuit (Elisa, 18 déc. : « pareil, si on trouve le mot mystère, on aura
+ *  le mot direct dans la carte ») : le mien, ou la solution si je ne l'ai pas trouvé. */
+function MotDuJour({ trouve, essais }: { trouve: boolean; essais: number }) {
+  const { moi } = useMotMoi()
+  const brut = moi?.solution ?? (trouve ? moi?.mots[moi.mots.length - 1] : null) ?? ''
+  const mot = brut ? brut.charAt(0).toUpperCase() + brut.slice(1).toLowerCase() : ''
+  return <GrandMot etiquette={trouve ? `Trouvé en ${essais} essai${essais > 1 ? 's' : ''}` : 'Le mot était'} mot={mot} />
 }
 
 /** Après l’envoi, la question devient une conversation que la famille peut relire. */
