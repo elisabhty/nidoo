@@ -2568,26 +2568,19 @@ function NouvellePublication({ fichier, video: videoChoisie, brouillon, outil, d
                     {photos.length > 1 && (
                       <span className="pointer-events-none absolute left-4 top-4 rounded-full bg-black/45 px-2.5 py-1 text-note font-bold text-white backdrop-blur-sm" aria-hidden="true">{k + 1}/{photos.length}</span>
                     )}
+                    {/* « Décorer », en petit dans le coin de la photo, et la croix : la même pastille blanche, lisible sur une
+                        photo sombre comme sur une claire (Elisa, 17 déc. : le gros bouton mauve sous la photo « n'est pas
+                        top »). Toute la photo se touche aussi : la pastille le dit, elle n'est pas un second bouton. */}
+                    <span aria-hidden="true" className="pointer-events-none absolute bottom-4 left-4 flex h-9 items-center gap-1.5 rounded-full bg-white/92 pl-2.5 pr-3.5 text-note font-bold text-encre shadow-[0_2px_10px_rgba(0,0,0,0.22)]">
+                      <Sparkles size={15} strokeWidth={2.5} className="text-teinte" /> Décorer
+                    </span>
                     {/* la croix : 44 points, facile à toucher */}
-                    <button onClick={() => retirerPhoto(p.id)} className="presse verre absolute right-3.5 top-3.5 flex h-11 w-11 items-center justify-center rounded-full text-encre" aria-label={`Retirer la photo ${k + 1}`}>
-                      <X size={19} strokeWidth={2.4} />
+                    <button onClick={() => retirerPhoto(p.id)} className="presse absolute right-3 top-3 grid h-11 w-11 place-items-center" aria-label={`Retirer la photo ${k + 1}`}>
+                      <span className="grid h-9 w-9 place-items-center rounded-full bg-white/92 text-encre shadow-[0_2px_10px_rgba(0,0,0,0.22)]" aria-hidden="true"><X size={17} strokeWidth={2.6} /></span>
                     </button>
                   </div>
                 ))}
               </div>
-              {/* sous la photo, jamais dessus (rien ne cache l'image) : la seule action, décorer ; à plusieurs, on touche
-                  celle qu'on veut décorer */}
-              {photos.length === 1 ? (
-                <div className="relative flex justify-center px-4">
-                  <button onClick={() => { tap(); setDecorer({ i: 0, file: new File([photos[0].blob], 'photo.jpg', { type: 'image/jpeg' }) }) }} className="presse fil-outil flex h-11 items-center gap-1.5 rounded-full bg-teinte-doux pl-3.5 pr-4 text-sous font-semibold text-teinte-fonce">
-                    <Sparkles size={17} strokeWidth={2.4} /> Décorer la photo
-                  </button>
-                </div>
-              ) : (
-                <p className="relative flex items-center justify-center gap-1.5 px-4 text-note text-brume">
-                  <Sparkles size={14} strokeWidth={2.4} className="text-teinte" /> Touche une photo pour la décorer
-                </p>
-              )}
             </div>
           )}
           {sticker && (
