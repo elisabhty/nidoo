@@ -1,12 +1,12 @@
 import { Bookmark, Building2, Check, Clock, MapPin, Store, X } from 'lucide-react'
 import { memo, useEffect, useId, useRef, useState } from 'react'
-import { avecCodePostal, chercherAdresses, verifierAdresse, type Suggestion } from '../lib/adresses'
+import { avecCodePostal, chercherAdresses, laSeule, verifierAdresse, type Suggestion } from '../lib/adresses'
 import { cle, endroitNomme, endroitsQuiCollent } from '../lib/endroits'
 import { select, tap } from '../lib/haptic'
 import type { Endroit } from '../lib/types'
 import { IconeEndroit, PastilleEndroit } from './iconeEndroit'
 import { BoutonAnnuler } from './gestes'
-import { montrerDans } from './ui'
+import { HauteurDouce, montrerDans, Volet } from './ui'
 import { LIEU_VIDE, lieuCourt, lireLieu, type LieuSaisi } from '../lib/lieuEvenement'
 
 const AUCUN: readonly Endroit[] = []
@@ -33,7 +33,15 @@ export const ChampLieu = memo(function ChampLieu({ value, onChange, placeholder,
   const champ = useRef<HTMLInputElement>(null)
   const cadre = useRef<HTMLDivElement>(null)
   const tape = useRef(false)
-  const ouvert = focus && !choisi && value.trim().length >= 3 && (!dansEnvie || tape.current)
+  // « valider » sur le clavier sans avoir choisi : la liste reste là, clavier rangé, pour toucher la bonne (Elisa, 17 déc. :
+  // « trop brutal quand on appuie sur valider » : tout disparaissait, et l'adresse n'était pas prise)
+  const [garde, setGarde] = useState(false)
+  /** « valider » pendant la recherche : la réponse est prise dès qu'elle arrive, s'il n'y en a qu'une. */
+  const attend = useRef(false)
+  /** Ce à quoi la liste répond (pendant qu'on tape, celle d'avant reste : elle ne clignote plus). */
+  const [repondu, setRepondu] = useState('')
+  const bloc = useRef<HTMLDivElement>(null)
+  const ouvert = (focus || garde) && !choisi && value.trim().length >= 3 && (!dansEnvie || tape.current)
   // ouvert depuis la fiche d'un événement : le clavier vient tout de suite (après l'arrivée du champ)
   useEffect(() => {
     if (!autoFocus) return
@@ -44,8 +52,11 @@ export const ChampLieu = memo(function ChampLieu({ value, onChange, placeholder,
   useEffect(() => {
     const q = value.trim()
     setActif(-1)
-    setSuggestions([])
     setIndisponible(false)
+    if (q.length < 3) {
+      setSuggestions([])
+      setRepondu('')
+    }
     if (!ouvert) {
       setCherche(false)
       return
@@ -56,16 +67,30 @@ export const ChampLieu = memo(function ChampLieu({ value, onChange, placeholder,
       const afficher = (liste: Suggestion[]) => {
         if (!ctrl.signal.aborted) setSuggestions(liste)
       }
-      chercherAdresses(q, ctrl.signal, dansEnvie ? afficher : undefined)
-        .then(afficher)
-        .catch(() => { if (!ctrl.signal.aborted) setIndisponible(true) })
+      chercherAdresses(q, ctrl.signal, afficher)
+        .then((liste) => {
+          afficher(liste)
+          if (ctrl.signal.aborted) return
+          setRepondu(q)
+          const s = attend.current ? laSeule(q, liste) : null
+          attend.current = false
+          if (s) prendre(s.texte, s)
+        })
+        .catch(() => { if (!ctrl.signal.aborted) (setIndisponible(true), setSuggestions([]), setRepondu(q)) })
         .finally(() => !ctrl.signal.aborted && setCherche(false))
-    }, 280)
+    }, 220)
     return () => {
       ctrl.abort()
       window.clearTimeout(t)
     }
-  }, [value, ouvert, dansEnvie])
+  }, [value, ouvert, dansEnvie]) // eslint-disable-line react-hooks/exhaustive-deps
+  // la liste gardée se referme quand on touche ailleurs (au « clic », pas au toucher : rien ne bouge sous le doigt)
+  useEffect(() => {
+    if (!garde) return
+    const ailleurs = (e: MouseEvent) => { if (!bloc.current?.contains(e.target as Node)) setGarde(false) }
+    document.addEventListener('click', ailleurs)
+    return () => document.removeEventListener('click', ailleurs)
+  }, [garde])
 
   // Le clavier peut arriver avant ou après les résultats. Ne déplacer la fiche que si le bas est masqué.
   const defileALaMain = useRef(false)
@@ -113,7 +138,7 @@ export const ChampLieu = memo(function ChampLieu({ value, onChange, placeholder,
   }, [ajoutCp, focus])
   useEffect(() => {
     const q = value.trim()
-    if (dansEnvie || focus || choisi || !tape.current || !q || verifie.current === q || ajoutCp?.apres === value) return
+    if (dansEnvie || focus || garde || choisi || !tape.current || !q || verifie.current === q || ajoutCp?.apres === value) return
     const ctrl = new AbortController()
     const t = window.setTimeout(() => {
       verifie.current = q
@@ -124,6 +149,7 @@ export const ChampLieu = memo(function ChampLieu({ value, onChange, placeholder,
           setAjoutCp({ avant: value, apres, ville: `${r.sure.cp} ${r.sure.ville}` })
           verifie.current = apres.trim()
           onChange(apres)
+          onChoisi?.({ ...r.sure, texte: apres })
         } else if (r.choix.length > 1) setVilles(r.choix)
       })
     }, 350)
@@ -131,7 +157,7 @@ export const ChampLieu = memo(function ChampLieu({ value, onChange, placeholder,
       ctrl.abort()
       window.clearTimeout(t)
     }
-  }, [dansEnvie, focus, choisi, value]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [dansEnvie, focus, garde, choisi, value]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (focus) setVilles([])
   }, [focus])
@@ -141,6 +167,7 @@ export const ChampLieu = memo(function ChampLieu({ value, onChange, placeholder,
     verifie.current = apres.trim()
     setVilles([])
     onChange(apres)
+    onChoisi?.({ ...v, texte: apres })
     cadre.current?.animate?.([{ boxShadow: '0 0 0 3px rgba(112, 80, 213, 0.4)' }, { boxShadow: '0 0 0 3px rgba(112, 80, 213, 0)' }], { duration: 900, easing: 'ease-out' })
   }
 
@@ -150,10 +177,18 @@ export const ChampLieu = memo(function ChampLieu({ value, onChange, placeholder,
     if (!dansEnvie || !suggestion || !onChoisi) onChange(texte)
     if (suggestion) onChoisi?.(suggestion)
     setChoisi(true)
+    setGarde(false)
     setEdite(false)
-    setSuggestions([])
     // le champ s'éclaire (sans être recréé : sur iPhone, le recréer pendant la saisie perdait le toucher)
     if (!dansEnvie) cadre.current?.animate?.([{ boxShadow: '0 0 0 3px rgba(112, 80, 213, 0.4)', transform: 'scale(1.015)' }, { boxShadow: '0 0 0 3px rgba(112, 80, 213, 0)', transform: 'none' }], { duration: 900, easing: 'ease-out' })
+    champ.current?.blur()
+  }
+  /** La touche « valider » du clavier : la seule adresse possible est prise ; sinon la liste reste, pour choisir. */
+  const valider = () => {
+    const s = actif >= 0 ? suggestions[actif] : laSeule(value, suggestions)
+    if (ouvert && s) return prendre(s.texte, s)
+    attend.current = ouvert && cherche
+    if (ouvert) setGarde(true)
     champ.current?.blur()
   }
   // Toucher une adresse la met dans le champ (Elisa, 21 novembre : « quand on clique sur une adresse ça ne la met
@@ -192,7 +227,7 @@ export const ChampLieu = memo(function ChampLieu({ value, onChange, placeholder,
   const Icone = ({ s }: { s: Suggestion }) => (s.genre === 'lieu' ? <Store size={17} strokeWidth={2.3} /> : s.genre === 'ville' ? <Building2 size={17} strokeWidth={2.3} /> : <MapPin size={17} strokeWidth={2.3} />)
 
   return (
-    <div>
+    <div ref={bloc}>
       <div ref={cadre} className={dansEnvie
         ? 'flex items-center gap-2.5 rounded-[14px] text-brume focus-within:text-teinte'
         : 'flex items-center gap-2.5 rounded-[14px] bg-doux pl-3.5 pr-1 transition-shadow focus-within:shadow-[0_0_0_2px_rgba(112,80,213,0.35)]'}>
@@ -218,6 +253,8 @@ export const ChampLieu = memo(function ChampLieu({ value, onChange, placeholder,
             setEdite(true)
             if (dansEnvie && e.target.value !== value) setCherche(e.target.value.trim().length >= 3)
             setAjoutCp(null)
+            setGarde(false)
+            attend.current = false
             tape.current = true
             onChange(e.target.value)
           }}
@@ -233,15 +270,18 @@ export const ChampLieu = memo(function ChampLieu({ value, onChange, placeholder,
           enterKeyHint="done"
           autoComplete={dansEnvie ? 'off' : 'street-address'}
           onKeyDown={(e) => {
-            if (!dansEnvie || e.nativeEvent.isComposing) return
+            if (e.nativeEvent.isComposing) return
             if (ouvert && suggestions.length && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
               e.preventDefault()
               setActif((i) => e.key === 'ArrowDown' ? (i + 1) % suggestions.length : (i <= 0 ? suggestions.length : i) - 1)
-            } else if (e.key === 'Enter' || (ouvert && e.key === 'Escape')) {
+            } else if (e.key === 'Enter') {
               e.preventDefault()
-              const s = suggestions[actif]
-              if (e.key === 'Enter' && s) prendre(s.texte, s)
-              else { setFocus(false); champ.current?.blur() }
+              valider()
+            } else if (ouvert && e.key === 'Escape') {
+              e.preventDefault()
+              setGarde(false)
+              setFocus(false)
+              champ.current?.blur()
             }
           }}
           role={dansEnvie ? 'combobox' : undefined}
@@ -297,16 +337,16 @@ export const ChampLieu = memo(function ChampLieu({ value, onChange, placeholder,
       )}
 
       {/* le code postal trouvé tout seul */}
-      {!focus && ajoutCp && ajoutCp.apres === value && (
-        <p className="anim-entre mt-1.5 flex items-center gap-1.5 px-1 text-note text-brume">
+      <Volet ouvert={!focus && !!ajoutCp && ajoutCp.apres === value}>
+        {ajoutCp && <p className="flex pt-1.5 items-center gap-1.5 px-1 text-note text-brume">
           <Check size={14} strokeWidth={2.8} className="text-vert-fonce" />
           <span className="min-w-0 flex-1 truncate">Code postal ajouté : <span className="font-semibold text-encre">{ajoutCp.ville}</span></span>
           <BoutonAnnuler dit={`Code postal ajouté : ${ajoutCp.ville}`} duree={ANNULER_CP} onClick={() => { verifie.current = ajoutCp.avant.trim(); onChange(ajoutCp.avant); setAjoutCp(null) }} />
-        </p>
-      )}
+        </p>}
+      </Volet>
       {/* la même adresse dans plusieurs villes : laquelle ? */}
-      {!focus && villes.length > 1 && (
-        <div className="anim-entre mt-2 rounded-[14px] bg-peche-doux p-2.5" role="group" aria-label="Dans quelle ville ?">
+      <Volet ouvert={!focus && villes.length > 1} guider="contenu">
+        <div className="mt-2 rounded-[14px] bg-peche-doux p-2.5" role="group" aria-label="Dans quelle ville ?">
           <p className="mb-1.5 px-1 text-note font-semibold text-peche-fonce">Cette adresse existe dans plusieurs villes : laquelle ?</p>
           <div className="flex flex-col gap-1.5">
             {villes.map((v, i) => (
@@ -317,55 +357,58 @@ export const ChampLieu = memo(function ChampLieu({ value, onChange, placeholder,
             ))}
           </div>
         </div>
-      )}
+      </Volet>
 
       {/* en tapant : adresses et lieux */}
       {dansEnvie && focus && !choisi && value.trim().length < 3 && <p className="pb-2 pl-7 text-note text-brume">Tape au moins 3 caractères pour rechercher.</p>}
-      {dansEnvie && ouvert && !cherche && !suggestions.length && (
-        <p role="status" className="pb-3 pl-7 text-note text-brume">
-          {indisponible ? 'Recherche indisponible. Tu peux saisir l’adresse à la main.' : 'Aucun résultat. Vérifie l’orthographe ou précise la ville.'}
-        </p>
-      )}
-      {ouvert && (cherche || suggestions.length > 0) && (
-        <div className={dansEnvie ? 'anim-entre border-t border-trait' : 'anim-entre mt-2 overflow-hidden rounded-[14px] bg-carte shadow-[0_0_0_1px_rgba(60,56,82,0.08),0_8px_20px_-12px_rgba(29,26,43,0.18)]'}>
-          <div id={listeId} role="listbox" aria-label="Suggestions de lieux" aria-busy={cherche && !suggestions.length}>
-            {suggestions.map((s, i) => (
-              <button
-                key={s.texte}
-                id={`${listeId}-${i}`}
-                type="button"
-                role="option"
-                tabIndex={dansEnvie ? -1 : undefined}
-                aria-selected={actif === i}
-                {...toucher(s.texte, s)}
-                className={`presse-ligne ligne-arrive-pop flex min-h-11 w-full items-center gap-3 text-left aria-selected:bg-teinte-doux ${dansEnvie ? 'rounded-xl px-1' : 'pl-4'}`}
-                style={{ animationDelay: `${i * 40}ms` }}
-              >
-                <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${dansEnvie ? 'bg-teinte-doux text-teinte-fonce' : s.genre === 'lieu' ? 'bg-peche-doux text-peche-fonce' : 'bg-[#E3F0FF] text-[#2F6FD6]'}`}>
-                  <Icone s={s} />
-                </span>
-                <span className={`min-w-0 flex-1 ${dansEnvie ? 'py-2' : 'py-2.5 pr-4'} ${i < suggestions.length - 1 ? 'border-b border-trait' : ''}`}>
-                  <span className={dansEnvie ? 'block text-sous font-semibold wrap-anywhere' : 'block truncate text-corps'}>{s.titre}</span>
-                  {(s.detail || s.cp) && (
-                    <span className="flex items-center gap-1.5 text-note text-brume">
-                      {s.cp && s.genre !== 'ville' && <span className={`shrink-0 rounded-full px-1.5 text-mini font-bold tabular-nums leading-[18px] ${dansEnvie ? 'bg-teinte-doux text-teinte-fonce' : 'bg-[#E3F0FF] text-[#2F6FD6]'}`}>{s.cp}</span>}
-                      <span className={dansEnvie ? 'min-w-0 wrap-anywhere' : 'min-w-0 truncate'}>{s.genre === 'lieu' && s.cp ? s.detail.replace(`${s.cp} `, '') : s.detail}</span>
-                    </span>
-                  )}
-                </span>
-              </button>
+      <Volet ouvert={ouvert && (cherche || suggestions.length > 0 || !!repondu)}>
+        <div className={dansEnvie ? 'border-t border-trait' : 'pt-2'}>
+          <HauteurDouce className={dansEnvie ? '' : 'rounded-[14px] bg-carte shadow-[inset_0_0_0_1px_rgba(60,56,82,0.1)]'}>
+            {/* clavier rangé sans avoir choisi : on dit quoi faire */}
+            {garde && suggestions.length > 1 && <p role="status" className={`anim-fondu pb-0.5 pt-2.5 text-note font-semibold text-teinte-fonce ${dansEnvie ? 'px-1' : 'px-4'}`}>Laquelle ? Touche la bonne.</p>}
+            <div id={listeId} role="listbox" aria-label="Suggestions de lieux" aria-busy={cherche && !suggestions.length}>
+              {suggestions.map((s, i) => (
+                <button
+                  key={s.texte}
+                  id={`${listeId}-${i}`}
+                  type="button"
+                  role="option"
+                  tabIndex={dansEnvie ? -1 : undefined}
+                  aria-selected={actif === i}
+                  {...toucher(s.texte, s)}
+                  className={`presse-ligne anim-fondu flex min-h-11 w-full items-center gap-3 text-left aria-selected:bg-teinte-doux ${dansEnvie ? 'rounded-xl px-1' : 'pl-4'}`}
+                  style={{ animationDelay: `${i * 25}ms` }}
+                >
+                  <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${dansEnvie ? 'bg-teinte-doux text-teinte-fonce' : s.genre === 'lieu' ? 'bg-peche-doux text-peche-fonce' : 'bg-[#E3F0FF] text-[#2F6FD6]'}`}>
+                    <Icone s={s} />
+                  </span>
+                  <span className={`min-w-0 flex-1 ${dansEnvie ? 'py-2' : 'py-2.5 pr-4'} ${i < suggestions.length - 1 ? 'border-b border-trait' : ''}`}>
+                    <span className={dansEnvie ? 'block text-sous font-semibold wrap-anywhere' : 'line-clamp-2 wrap-break-word text-corps leading-snug'}>{s.titre}</span>
+                    {(s.detail || s.cp) && (
+                      <span className="mt-px flex items-center gap-1.5 text-note text-brume">
+                        {s.cp && s.genre !== 'ville' && <span className={`shrink-0 rounded-full px-1.5 text-mini font-bold tabular-nums leading-[18px] ${dansEnvie ? 'bg-teinte-doux text-teinte-fonce' : 'bg-[#E3F0FF] text-[#2F6FD6]'}`}>{s.cp}</span>}
+                        <span className={dansEnvie ? 'min-w-0 wrap-anywhere' : 'min-w-0 truncate'}>{s.genre === 'lieu' && s.cp ? s.detail.replace(`${s.cp} `, '') : s.detail}</span>
+                      </span>
+                    )}
+                  </span>
+                </button>
+              ))}
+            </div>
+            {!suggestions.length && (cherche || !repondu ? (
+              <p role="status" className={`flex items-center gap-2 py-3 text-note text-brume ${dansEnvie ? 'pl-7' : 'px-4'}`}>
+                <span className="points-attente" aria-hidden="true"><i /><i /><i /></span> {dansEnvie ? 'Recherche en cours…' : 'Je cherche…'}
+              </p>
+            ) : (
+              <p role="status" className={`py-3 text-note text-brume text-pretty ${dansEnvie ? 'pl-7' : 'px-4'}`}>
+                {indisponible ? 'Pas de réseau pour chercher. Tu peux l’écrire à la main.' : 'Rien trouvé. Vérifie le nom de la rue, ou ajoute la ville.'}
+              </p>
             ))}
-          </div>
-          {cherche && !suggestions.length && (
-            <p role="status" className="flex items-center gap-2 px-4 py-3 text-note text-brume">
-              <span className="points-attente" aria-hidden="true"><i /><i /><i /></span> {dansEnvie ? 'Recherche en cours…' : 'Je cherche…'}
-            </p>
-          )}
-          {suggestions.length > 0 && <p className={`border-t border-trait py-1.5 text-mini text-brume ${dansEnvie ? 'px-2' : 'px-4'}`}>
-            {dansEnvie ? 'Géoplateforme (IGN) · © OpenStreetMap' : 'Adresses : Géoplateforme (IGN) · Lieux : © OpenStreetMap'}
-          </p>}
+            {suggestions.length > 0 && <p className={`border-t border-trait py-1.5 text-mini text-brume ${dansEnvie ? 'px-2' : 'px-4'}`}>
+              {dansEnvie ? 'Géoplateforme (IGN) · © OpenStreetMap' : 'Adresses : Géoplateforme (IGN) · Lieux : © OpenStreetMap'}
+            </p>}
+          </HauteurDouce>
         </div>
-      )}
+      </Volet>
     </div>
   )
 })

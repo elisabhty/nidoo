@@ -13,7 +13,7 @@
 // n'affiche que ce qu'elle laisse voir, et on cache ce qu'elle refuserait.
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { Baby, Camera, Check, ChevronLeft, ChevronRight, ClipboardPaste, Columns3, FileUp, House, Link, List, Lock, PenLine, Plus, RefreshCw, ScanQrCode, Send, Trash2, Users } from 'lucide-react'
-import { Art, Avatar, Btn, confirmer, Segments, Sheet, Switch } from './ui'
+import { Art, Avatar, Btn, confirmer, Segments, Sheet, Switch, Volet } from './ui'
 import { CarteOrganiser } from './CarteOrganiser'
 import { ScanQr } from './scanQr'
 import { nouvelEleve, PetitSheet } from './petit'
@@ -236,8 +236,8 @@ export function CartesCoursAVenir({ onVoir }: { onVoir: (memberId: string) => vo
                   <ChevronRight size={17} strokeWidth={2.4} className={`text-pale transition-transform duration-200 ${deplie ? 'rotate-90' : ''}`} aria-hidden="true" />
                 </span>
               </button>
-              {deplie && (
-                <div className="anim-pop border-t border-trait px-3.5 pb-3.5 pt-3">
+              <Volet ouvert={deplie} guider="cadre">
+                <div className="border-t border-trait px-3.5 pb-3.5 pt-3">
                   {r.preparatifs.length > 0 && (
                     <div className="mb-3 rounded-2xl bg-fond p-2.5">
                       <p className="mb-1.5 px-1 text-mini font-semibold uppercase tracking-[0.02em] text-brume">À glisser dans le sac</p>
@@ -260,7 +260,7 @@ export function CartesCoursAVenir({ onVoir }: { onVoir: (memberId: string) => vo
                     Voir toute la semaine de {m.display_name} <ChevronRight size={16} strokeWidth={2.6} aria-hidden="true" />
                   </button>
                 </div>
-              )}
+              </Volet>
             </div>
           )
         })}

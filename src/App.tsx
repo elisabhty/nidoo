@@ -1,6 +1,7 @@
 import { CalendarDays, Gift, House as HouseIcon, MapPin, MessageCircleHeart } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { BarreOk } from './components/barreOk'
+import { chercherAutour, repereDe } from './lib/adresses'
 import { DrawingBanner, useUnseenDrawings } from './components/drawing'
 import { LiveInvites } from './components/planche'
 import Guide from './components/Guide'
@@ -117,6 +118,8 @@ export default function App() {
   // l'appli s'affiche : cette version marche (mise à jour à distance), puis on regarde s'il y a plus récent
   useEffect(() => appliPrete(), [])
   const { status, error, state, retry, requests, api, reload } = useStore()
+  // les adresses qu'on tape se cherchent d'abord près de chez nous (Elisa, 17 déc. : « il retrouve pas les adresses »)
+  useEffect(() => chercherAutour(repereDe(state)), [state?.positions, state?.endroits, state?.me.id]) // eslint-disable-line react-hooks/exhaustive-deps
   // la première ouverture : l'écran de chargement se pose un instant avant le film (voir CHARGEMENT_MIN)
   const [avantFilm, setAvantFilm] = useState(premiereOuverture)
   useEffect(() => {

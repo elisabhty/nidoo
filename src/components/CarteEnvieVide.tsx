@@ -1,5 +1,5 @@
 import { ChevronDown, ClipboardPaste, Plus, Sparkles } from 'lucide-react'
-import { Btn } from './ui'
+import { Btn, pousserVers } from './ui'
 
 // Chaque illustration occupe un carré dans une planche commune aux onglets ou aux occasions.
 const scenes = {
@@ -75,7 +75,11 @@ export function CarteListeFinie({ titre, description, ajout, coller }: {
 /** Le titre de ce qui est fait (« Déjà testés », « Déjà reçus »), sous la liste : il se déplie. */
 export function TitreDeja({ titre, nombre, ouvert, basculer }: { titre: string; nombre: number; ouvert: boolean; basculer: () => void }) {
   return (
-    <button type="button" onClick={basculer} aria-expanded={ouvert} className="presse flex min-h-11 w-full items-center gap-2 px-1 text-left">
+    <button type="button" onClick={(e) => {
+      // il s'ouvre sous le pli : la page descend pour le montrer (son bloc : le titre et sa liste)
+      if (!ouvert) pousserVers(e.currentTarget.closest('[data-glisse]')?.parentElement)
+      basculer()
+    }} aria-expanded={ouvert} className="presse flex min-h-11 w-full items-center gap-2 px-1 text-left">
       <span className="flex-1 font-rond text-titre3 font-bold">{titre} <span className="font-sans text-legende font-medium tabular-nums text-brume">{nombre}</span></span>
       <ChevronDown size={18} className={`text-brume transition-transform motion-reduce:transition-none ${ouvert ? 'rotate-180' : ''}`} aria-hidden="true" />
     </button>

@@ -1974,14 +1974,15 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
                   </button>
                 ))}
               </div>
-              <div id="course-suggestions" hidden={!suggestionsOuvertes} className="pt-2">
+              <Volet ouvert={suggestionsOuvertes} guider="contenu">
+              <div id="course-suggestions" className="pt-2">
                 {tuiles.length > 0 && (
                   <div className="grid grid-cols-4 gap-1.5" aria-label="Suggestions à ajouter">
                     {tuiles.map((t, n) => (
                       <button key={t} type="button" onPointerDown={garderLeClavier} onClick={() => prendre(t)} aria-label={`Ajouter ${t}`}
                         className={`presse ligne-arrive-pop relative flex min-h-[78px] min-w-0 flex-col items-center justify-center rounded-[16px] bg-doux px-1 pb-1.5 pt-1.5 text-center ${sortants.includes(t) ? 'idee-part' : ''}`} style={{ animationDelay: `${n * 30}ms` }}>
                         <IconeArticle nom={t} taille={42} className="-my-0.5" />
-                        <span className="mt-1 line-clamp-2 w-full wrap-break-word text-[12px] font-semibold leading-[1.15] text-encre">{t}</span>
+                        <span className="mt-1 line-clamp-2 w-full wrap-break-word text-[12px] font-semibold leading-[1.15] text-encre max-[380px]:text-[11px] max-[380px]:tracking-[-0.02em]">{t}</span>
                         <span className="absolute right-1 top-1 flex h-[18px] w-[18px] items-center justify-center rounded-full bg-carte text-teinte" aria-hidden="true"><Plus size={11} strokeWidth={3.2} /></span>
                       </button>
                     ))}
@@ -1999,6 +2000,7 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
                 )}
                 {!tuiles.length && !ideeRepas && <p className="px-1 py-2 text-note text-brume">Tes suggestions apparaîtront ici à mesure que tu utilises la liste.</p>}
               </div>
+              </Volet>
             </div>
           </Volet>
         )}

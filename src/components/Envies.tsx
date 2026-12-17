@@ -533,12 +533,13 @@ export function ListesEnvies({ vue, ajoutee, onDemande }: { vue: boolean; ajoute
     <div ref={entete} className="my-3 flex items-center justify-between gap-2">
       <button type="button" onClick={() => { tap(); setChoixOuvert(true) }} aria-label={`Changer d’occasion, ${labelOccasion(occasion)} ${delai}`.trim()} className="presse flex min-h-11 min-w-0 items-center gap-2 rounded-2xl px-1 text-left">
         <ImageListe key={occasion} cle={occasion} className="anim-pop size-8 shrink-0" />
+        {/* la flèche juste après le nom, et le délai dessous (Elisa, 17 déc. : « pourquoi la flèche est très loin ? » : quand
+            « dans 25 jours » passait à la ligne, la case gardait toute la largeur et la flèche restait au bout) */}
         <span className="min-w-0">
-          <span className="font-rond text-titre2 wrap-anywhere">{labelOccasion(occasion)}</span>
+          <span className="block font-rond text-titre2 leading-tight wrap-anywhere">{labelOccasion(occasion)}<ChevronDown size={18} strokeWidth={2.7} className="ml-1 inline-block -translate-y-px align-middle text-teinte" aria-hidden="true"/></span>
           {/* faite pour un événement : sa pastille, dessous, dit la date et dans combien de jours */}
-          {delai && !evenement && <span className="ml-1.5 inline-block text-sous font-medium whitespace-nowrap text-brume">{delai}</span>}
+          {delai && !evenement && <span className="block text-note font-medium text-brume">{delai}</span>}
         </span>
-        <ChevronDown size={18} strokeWidth={2.5} className="shrink-0 text-teinte" aria-hidden="true"/>
       </button>
       {editable && <button type="button" onClick={() => { tap(); setListeEnModif(occasion) }} aria-label={`Modifier la liste ${labelOccasion(occasion)}`} className="presse flex min-h-9 min-w-9 shrink-0 items-center justify-center gap-1.5 rounded-full bg-carte px-3 text-note font-bold text-teinte-fonce shadow-carte max-[359px]:px-0">
         {/* sur un petit écran, le crayon seul : « Anniversaire » garde sa ligne */}

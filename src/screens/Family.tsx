@@ -844,7 +844,7 @@ function InvitationFamille({ places, onClose, onContacter }: { places: number; o
               )}
             </div>
             {/* la question, dans la carte (une seule fenêtre à l'écran) */}
-            <Volet ouvert={demande && !expire}>
+            <Volet ouvert={demande && !expire} guider="contenu">
               <div className="mb-2.5 rounded-[18px] bg-doux px-3.5 pb-3 pt-2.5">
                 <p ref={question} tabIndex={-1} className="text-sous font-bold outline-hidden">Renouveler le code ?</p>
                 <p className="mt-0.5 text-note text-brume">Le code actuel ne sera plus valide. Le nouveau expirera dans 7 jours.</p>

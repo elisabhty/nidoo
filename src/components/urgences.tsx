@@ -411,7 +411,8 @@ function FormulaireContact({ fiche, contacts, onFini }: { fiche: Fiche; contacts
         <span id={`${id}-lien-valeur`} className={lien ? 'font-semibold' : 'text-brume'}>{lien || 'Non renseigné'}</span>
         <ChevronDown size={19} strokeWidth={2.4} className={`shrink-0 text-brume transition-transform ${liensOuverts ? 'rotate-180' : ''}`} aria-hidden="true" />
       </button>
-      <div id={`${id}-liens`} hidden={!liensOuverts} role="group" aria-labelledby={`${id}-lien-label`}>
+      <Volet ouvert={liensOuverts} deborde={4} guider="contenu">
+      <div id={`${id}-liens`} role="group" aria-labelledby={`${id}-lien-label`}>
         <div className="flex flex-wrap gap-2 px-1 pb-1 pt-3">
           {['', ...LIENS].map((l) => (
             <button
@@ -427,6 +428,7 @@ function FormulaireContact({ fiche, contacts, onFini }: { fiche: Fiche; contacts
           ))}
         </div>
       </div>
+      </Volet>
 
       <div className="mt-4">
         <ChampNumero

@@ -1393,7 +1393,7 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele,
                 <ChevronRight size={16} className={`shrink-0 transition-transform duration-200 ${ouvert === 'qui' ? 'rotate-90' : ''}`} aria-hidden="true" />
               </span>
             </button>
-            <Volet ouvert={ouvert === 'qui'} deborde={16}>
+            <Volet ouvert={ouvert === 'qui'} deborde={16} guider="contenu">
               <div className="pb-2"><WhoPicker value={who} onChange={setWho} /></div>
             </Volet>
           </div>

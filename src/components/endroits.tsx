@@ -18,14 +18,21 @@ import { ChampLieu } from './champLieu'
 import { ChampNumero } from './appeler'
 import { numeroCanonique, numeroPropre, numeroValable } from '../lib/telephone'
 import { PastilleEndroit } from './iconeEndroit'
-import { Avatar, Btn, ChampRequis, CHAMP_REQUIS, confirmer, Sheet } from './ui'
+import { Avatar, Btn, ChampRequis, CHAMP_REQUIS, confirmer, Sheet, Volet } from './ui'
 
 /** L'événement d'un proche qu'on n'a pas le droit de changer : on passe au suivant (comme avant, sans bruit). */
 const sautAuteur = (e: unknown) => {
   if (!(e instanceof Error && e.message === 'AUTEUR_SEUL')) throw e
 }
 
-type Point = { lat: number; lon: number; texte: string; de: string }
+/** Le dernier connu : ce qu'un volet montre encore pendant qu'il se referme. */
+function useDernier<T>(x: T | null): T | null {
+  const r = useRef<T | null>(x)
+  if (x !== null) r.current = x
+  return r.current
+}
+
+type Point = { lat: number; lon: number; texte: string; de: string; /** le numéro n'est pas dans les cartes : le milieu de la rue */ approche?: boolean }
 
 /** La fiche d'un lieu. `endroit` absent : un nouveau. `onFait` : le nom enregistré (null : retiré). */
 export function EndroitSheet({ endroit, onClose, onFait }: { endroit?: Endroit; onClose: () => void; onFait?: (nom: string | null) => void }) {
@@ -53,13 +60,17 @@ export function EndroitSheet({ endroit, onClose, onFait }: { endroit?: Endroit; 
   const champNom = useRef<HTMLInputElement>(null)
 
   const propre = nomPropre(nom)
-  const pris = !!propre && nomPris(propre, state.endroits, endroit?.id)
-  const doublon = pris ? state.endroits.find((e) => e.id !== endroit?.id && cle(e.nom) === cle(propre)) : undefined
+  // pendant l'enregistrement, nos lieux sont ceux d'avant : le nouveau y est déjà, et « Maison existe déjà » s'affichait
+  // une seconde, juste avant que la fiche se ferme (Elisa, 17 déc. : « un message que j'arrive pas à lire »)
+  const [fige, setFige] = useState<readonly Endroit[] | null>(null)
+  const endroits = fige ?? state.endroits
+  const pris = !!propre && nomPris(propre, endroits, endroit?.id)
+  const doublon = pris ? endroits.find((e) => e.id !== endroit?.id && cle(e.nom) === cle(propre)) : undefined
   // un nouveau lieu au nom d'un lieu qu'on a déjà (« Crèche » une 2ᵉ fois) : on propose de mettre celui-là à jour
   // (Elisa, 1ᵉʳ déc. : « quand on a le même nom de lieu, demander si on veut update ») plutôt que de bloquer
   const maj = !endroit ? doublon : undefined
   const cible = endroit ?? maj
-  const libres = nomsLibres(state.endroits.filter((e) => e.id !== endroit?.id))
+  const libres = nomsLibres(endroits.filter((e) => e.id !== endroit?.id))
   // les lieux déjà écrits dans l'agenda (« 15 Rue André Lalande, 91000 Évry ») : souvent l'adresse qu'on veut nommer
   const lieuxConnus = useMemo(
     () => [...new Set([...state.events].sort((a, b) => b.starts_at.localeCompare(a.starts_at)).map((e) => lireLieu(e.lieu).adresse).filter((x): x is string => !!x && !state.endroits.some((n) => cle(n.nom) === cle(x))))],
@@ -72,8 +83,11 @@ export function EndroitSheet({ endroit, onClose, onFait }: { endroit?: Endroit; 
   }, [state.positions, state.members, state.me.id])
   const pointValable = !!point && memeAdresse(point.texte, adresse)
   const de = pointValable ? point!.de : null
+  // ce que montrent les volets pendant qu'ils se referment
+  const pointVu = useDernier(pointValable ? point : null)
+  const majVue = useDernier(maj ?? null)
   // un autre de nos lieux au même endroit (Maison et École à la même adresse) : on le dit, sans bloquer
-  const voisin = pointValable ? voisinDe(point!, rayon, state.endroits, cible?.id) : null
+  const voisin = pointValable ? voisinDe(point!, rayon, endroits, cible?.id) : null
   // en le mettant à jour, sa zone reste la sienne tant qu'on n'en choisit pas une autre
   useEffect(() => {
     if (maj && !rayonTouche.current) setRayon(maj.rayon_m)
@@ -122,6 +136,7 @@ export function EndroitSheet({ endroit, onClose, onFait }: { endroit?: Endroit; 
     const nomFinal = maj ? maj.nom : propre
     // mis à jour sans numéro tapé : il garde le sien
     const telephone = numeroPropre(tel) ?? (maj ? (maj.telephone ?? null) : null)
+    setFige(state.endroits)
     const provisoire: Endroit = { id: cible?.id ?? `nouveau-${Date.now()}`, family_id: fid, nom: nomFinal, adresse: texte, lat, lon, rayon_m: rayon, created_at: cible?.created_at ?? new Date().toISOString(), telephone }
     const ok = await run(
       async (a) => {
@@ -134,8 +149,11 @@ export function EndroitSheet({ endroit, onClose, onFait }: { endroit?: Endroit; 
       undefined,
       (st: FamilyState) => ({ ...st, endroits: cible ? st.endroits.map((x) => (x.id === cible.id ? provisoire : x)) : [...st.endroits, provisoire] }),
     )
-    setBusy(false)
-    if (!ok) return
+    if (!ok) {
+      setBusy(false)
+      setFige(null)
+      return
+    }
     success()
     onFait?.(nomFinal)
     onClose()
@@ -171,7 +189,7 @@ export function EndroitSheet({ endroit, onClose, onFait }: { endroit?: Endroit; 
     ))
   }
 
-  const plein = !cible && state.endroits.length >= ENDROITS_MAX
+  const plein = !cible && endroits.length >= ENDROITS_MAX
   // « trop violet » (Elisa, 1ᵉʳ déc.) : choisi = blanc, liseré violet ; le violet plein reste au seul bouton du bas
   const puce = (on: boolean, surFond = false) =>
     `presse btn-fondu choix-pop flex shrink-0 items-center gap-1.5 rounded-full py-[7px] text-[14.5px] font-semibold transition-[background-color,box-shadow,color] duration-200 ${on ? 'bg-carte text-teinte-fonce shadow-[inset_0_0_0_1.5px_#6840CC]' : surFond ? 'bg-carte text-encre shadow-[0_0_0_1px_rgba(80,50,130,0.07)]' : 'bg-doux text-encre'}`
@@ -238,12 +256,13 @@ export function EndroitSheet({ endroit, onClose, onFait }: { endroit?: Endroit; 
         </div>
       )}
 
-      {maj && (
-        <div role="status" className="anim-entre carte-evt mt-3 flex items-start gap-3 rounded-[18px] bg-carte p-3.5">
+      {/* (elle s'ouvre en douceur : ce qui est dessous descend avec elle) */}
+      <Volet ouvert={!!maj} deborde={6}>
+        {majVue && <div role="status" className="carte-evt mb-1 mt-3 flex items-start gap-3 rounded-[18px] bg-carte p-3.5">
           <span className={`${tuile} mt-0.5`}><RefreshCw size={16} strokeWidth={2.4} /></span>
           <div className="min-w-0 flex-1">
-            <p className="text-sous font-bold text-encre">« {maj.nom} » existe déjà</p>
-            <p className="mt-0.5 text-note text-brume">On le met à jour avec la nouvelle adresse ?{maj.adresse ? ` Aujourd’hui : ${maj.adresse.replace(/\b\d{5}\s+/, '')}.` : ''}</p>
+            <p className="text-sous font-bold text-encre">« {majVue.nom} » existe déjà</p>
+            <p className="mt-0.5 text-note text-brume">On le met à jour avec la nouvelle adresse ?{majVue.adresse ? ` Aujourd’hui : ${majVue.adresse.replace(/\b\d{5}\s+/, '')}.` : ''}</p>
             <button
               type="button"
               onClick={() => {
@@ -256,17 +275,18 @@ export function EndroitSheet({ endroit, onClose, onFait }: { endroit?: Endroit; 
               Non, choisir un autre nom
             </button>
           </div>
-        </div>
-      )}
+        </div>}
+      </Volet>
 
       {/* l'adresse : à taper (la liste propose), ou là où je suis, ou là où est un proche. L'épingle n'est que dans le
           champ (Elisa, 1ᵉʳ déc. : « redondance de l'icône épingle ») ; les titres des deux cartes vont donc sans icône */}
-      <section className="carte-evt mt-5 rounded-groupe bg-carte p-4">
+      <section data-remonter="" className="carte-evt mt-5 rounded-groupe bg-carte p-4">
         <div className="mb-3 flex items-center gap-2.5">
           <h3 className="min-w-0 flex-1 text-corps font-bold">Adresse</h3>
           {/* l'adresse est sûre (choisie dans la liste, ma position, celle d'un proche) : on le voit ici, d'un pop */}
           {de ? (
-            <span key={de === 'moi' ? 'moi' : 'ok'} className="anim-pop flex items-center gap-1 text-note font-semibold text-vert-fonce"><Check size={14} strokeWidth={3} className="icone-saute" /> {de === 'moi' ? 'Ta position' : 'Trouvée'}</span>
+            // sa ville ici : dans le champ, une longue adresse se coupe avant
+            <span key={de === 'moi' ? 'moi' : 'ok'} className="anim-pop flex min-w-0 max-w-[62%] items-center gap-1 text-note font-semibold text-vert-fonce"><Check size={14} strokeWidth={3} className="icone-saute shrink-0" /> <span className="truncate">{de === 'moi' ? 'Ta position' : /\d{5}\s+([^,\d]+)$/.exec(adresse.trim())?.[1] ?? 'Trouvée'}</span></span>
           ) : <span className="text-note text-brume">Obligatoire</span>}
         </div>
         <ChampLieu
@@ -276,11 +296,12 @@ export function EndroitSheet({ endroit, onClose, onFait }: { endroit?: Endroit; 
             setIntrouvable(false)
           }}
           onChoisi={(s: Suggestion) => {
-            if (s.lat != null && s.lon != null) setPoint({ lat: s.lat, lon: s.lon, texte: s.texte, de: 'liste' })
+            if (s.lat != null && s.lon != null) setPoint({ lat: s.lat, lon: s.lon, texte: s.texte, de: 'liste', approche: s.approche })
           }}
           placeholder="Une adresse, une école, un lieu…"
           recents={lieuxConnus}
           label="Adresse"
+          remonter
         />
         {introuvable && (
           <p role="alert" className="anim-entre mt-2 px-1 text-note font-semibold text-peche-fonce">
@@ -317,7 +338,14 @@ export function EndroitSheet({ endroit, onClose, onFait }: { endroit?: Endroit; 
       </section>
 
       {/* Aperçu uniquement lorsque la position est connue. */}
-      {pointValable && <div className="mt-3"><ApercuLieu nom={maj ? maj.nom : propre} point={point} rayon={rayon} /></div>}
+      <Volet ouvert={pointValable} guider="contenu">
+        {pointVu && (
+          <div className="pt-3">
+            <ApercuLieu nom={maj ? maj.nom : propre} point={pointVu} rayon={rayon} />
+            {pointVu.approche && <p className="mt-2 px-1 text-note text-brume text-pretty">Ce numéro n’est pas encore dans les cartes : le point est au milieu de la rue. Sur place, « Utiliser ma position actuelle » le mettra juste.</p>}
+          </div>
+        )}
+      </Volet>
 
       <div className="groupe mt-3 shadow-carte">
         <button type="button" aria-expanded={optionsOuvertes} aria-controls={optionsId}
@@ -329,7 +357,9 @@ export function EndroitSheet({ endroit, onClose, onFait }: { endroit?: Endroit; 
           </span>
           <ChevronDown size={18} strokeWidth={2.4} className={`shrink-0 text-brume transition-transform duration-300 ${optionsOuvertes ? 'rotate-180' : ''}`} aria-hidden="true" />
         </button>
-        <div id={optionsId} hidden={!optionsOuvertes}>
+        {/* elles s'ouvrent en glissant, et la fiche descend pour les montrer (Elisa, 17 déc. : « normalement ça doit nous
+            pousser vers le bas ») */}
+        <Volet id={optionsId} ouvert={optionsOuvertes} guider="cadre">
           {/* son numéro : on l'appelle d'un toucher depuis « Nos lieux » et l'événement qui s'y passe */}
           <section className="border-t border-trait p-4">
             <ChampNumero valeur={tel} onChange={setTel} label="Téléphone" facultatif surCarte placeholder="1 23 45 67 89" aide="Pour l’appeler d’un toucher, depuis « Nos lieux » et l’agenda." />
@@ -375,7 +405,7 @@ export function EndroitSheet({ endroit, onClose, onFait }: { endroit?: Endroit; 
             </div>
             <p key={rayon} className="anim-entre mt-2.5 text-note text-brume">{taille?.aide ?? 'Plus grande pour un campus ou une grande entreprise.'}</p>
           </section>
-        </div>
+        </Volet>
       </div>
       {voisin && (
         <p className="anim-entre mt-2.5 flex gap-2 rounded-[12px] bg-carte px-3 py-2 text-note text-encre">

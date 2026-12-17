@@ -63,8 +63,9 @@ test('les suggestions gardent leur point ; une adresse écrite à la main le ret
         ? reponse([geo({ name: 'École Vaugelas', street: 'Rue Vaugelas', postcode: '74000', city: 'Annecy', osm_key: 'amenity' }, 6.1242, 45.9012)])
         : reponse([geo(rue('3 Rue des Écoles', '74000', 'Annecy', 0.9, '74, Haute-Savoie'), 6.1453, 45.9061)])
     const s = await chercherAdresses('3 rue des ecoles annecy', new AbortController().signal)
-    assert.deepEqual([s[0].titre, s[0].lat, s[0].lon], ['École Vaugelas', 45.9012, 6.1242])
-    assert.deepEqual([s[1].texte, s[1].lat, s[1].lon], ['3 Rue des Écoles, 74000 Annecy', 45.9061, 6.1453])
+    // une rue tapée : les adresses d'abord (avant le 17 déc., l'école passait devant)
+    assert.deepEqual([s[0].texte, s[0].lat, s[0].lon], ['3 Rue des Écoles, 74000 Annecy', 45.9061, 6.1453])
+    assert.deepEqual([s[1].titre, s[1].lat, s[1].lon], ['École Vaugelas', 45.9012, 6.1242])
     assert.deepEqual(await trouverPoint('3 rue des ecoles annecy'), { lat: 45.9061, lon: 6.1453, texte: '3 Rue des Écoles, 74000 Annecy' })
     // une ville seule, un résultat douteux, un service qui ne répond pas : pas de point (on demande de choisir dans la liste)
     globalThis.fetch = async () => reponse([geo({ label: 'Annecy', city: 'Annecy', postcode: '74000', type: 'municipality', score: 0.95 }, 6.12, 45.9)])
@@ -140,4 +141,80 @@ test('wishlist : la ville s’affiche avant la fin de la recherche et ne change 
   assert.equal((await rapide.promise)[0].texte, 'Lille')
   reponseLente.resolve(reponse([geo({ name: 'Lille Café', city: 'Lille', osm_key: 'amenity' }, 3.1, 50.6)]))
   assert.deepEqual((await tout).map((s) => s.titre), ['Lille', 'Lille Café'])
+})
+
+// ───────── « Il retrouve pas les adresses » (Elisa, 17 déc.) ─────────
+const { chercherAutour, repereDe, colle, laSeule } = await loadTs('src/lib/adresses.ts')
+const voie = (name, postcode, city, score) => ({ label: `${name} ${postcode} ${city}`, name, postcode, city, score, context: '34, Hérault, Occitanie', type: 'street', _type: 'address' })
+const poi = (toponym, city, category, postcode = ['91100']) => ({ _type: 'poi', toponym, city: [city], postcode, category, score: 0.5 })
+const signal = () => new AbortController().signal
+
+test('près de chez nous : le coin où l’on est part avec la recherche, arrondi à une dizaine de kilomètres', async (t) => {
+  // (le même module que « chercherAdresses » ci-dessus, chargé une seconde fois : on prend ici sa recherche à lui)
+  const A = await loadTs('src/lib/adresses.ts')
+  const urls = []
+  t.mock.method(globalThis, 'fetch', async (u) => (urls.push(String(u)), reponse([])))
+  await A.chercherAdresses('15 rue victor hugo', signal())
+  assert.ok(!urls.find((u) => u.includes('geopf')).includes('lat='), 'sans repère : toute la France')
+  urls.length = 0
+  A.chercherAutour({ lat: 48.61347, lon: 2.48211 })
+  await A.chercherAdresses('15 rue victor hugo', signal())
+  assert.equal(urls.length, 2)
+  assert.ok(urls.every((u) => u.includes('lat=48.6&lon=2.5')), urls.join('\n'))
+  assert.ok(urls.every((u) => !u.includes('48.61') && !u.includes('2.48')), 'jamais la maison')
+})
+
+test('d’où chercher : là où je suis, sinon la maison, sinon un lieu, sinon un proche', () => {
+  const moi = { id: 'm1' }
+  const p = (member_id, lat) => ({ member_id, lat, lon: 1 })
+  const e = (nom, lat) => ({ nom, lat, lon: 2 })
+  assert.equal(repereDe(null), null)
+  assert.equal(repereDe({ me: moi, positions: [], endroits: [] }), null)
+  assert.equal(repereDe({ me: moi, positions: [p('m2', 40), p('m1', 41)], endroits: [e('Maison', 42)] }).lat, 41)
+  assert.equal(repereDe({ me: moi, positions: [p('m2', 40)], endroits: [e('École', 43), e('Maison', 42)] }).lat, 42)
+  assert.equal(repereDe({ me: moi, positions: [p('m2', 40)], endroits: [e('École', 43)] }).lat, 43)
+  assert.equal(repereDe({ me: moi, positions: [p('m2', 40)], endroits: [] }).lat, 40)
+})
+
+test('une rue neuve, sans ses numéros : celui qu’on a tapé reste, et le point est dit approché', async (t) => {
+  t.mock.method(globalThis, 'fetch', async (u) => String(u).includes('photon') ? reponse([]) : reponse([geo(voie('Rue Luis Barragan', '34000', 'Montpellier', 0.65), 3.898394, 43.61747)]))
+  const [s] = await chercherAdresses('12 bis rue luis barra', signal())
+  assert.equal(s.texte, '12 bis Rue Luis Barragan, 34000 Montpellier')
+  assert.equal(s.approche, true)
+  const pt = await trouverPoint('12 Rue Luis Barragan, 34000 Montpellier')
+  assert.deepEqual(pt, { lat: 43.61747, lon: 3.898394, texte: '12 Rue Luis Barragan, 34000 Montpellier', approche: true })
+  // l'autre service connaît la maison : son vrai point, à la même place, et plus rien d'approché
+  t.mock.method(globalThis, 'fetch', async (u) => String(u).includes('photon')
+    ? reponse([geo({ housenumber: '12', street: 'Rue Luis Barragan', postcode: '34000', city: 'Montpellier', countrycode: 'FR', osm_key: 'building' }, 3.8991, 43.6179)])
+    : reponse([geo(voie('Rue Luis Barragan', '34000', 'Montpellier', 0.65), 3.898394, 43.61747)]))
+  const l = await chercherAdresses('12 rue luis barragan', signal())
+  assert.equal(l.length, 1)
+  assert.deepEqual([l[0].lat, l[0].lon, !!l[0].approche], [43.6179, 3.8991, false])
+})
+
+test('une école par son nom : les lieux de l’IGN, pas les ponts ni la rue du même nom en premier', async (t) => {
+  t.mock.method(globalThis, 'fetch', async (u) => {
+    if (String(u).includes('photon')) return reponse([])
+    if (String(u).includes('index=poi')) return reponse([geo(poi('École Élémentaire Jules Ferry', 'Corbeil-Essonnes', ['enseignement primaire', 'zone d’activité ou d’intérêt']), 2.47, 48.61), geo(poi('Pont', 'Corbeil-Essonnes', ['pont', 'construction']), 2.48, 48.61), geo(poi('Snecma', 'Corbeil-Essonnes', ['usine']), 2.48, 48.6)])
+    return reponse([geo(voie('Rue Jules Ferry', '91390', 'Morsang-sur-Orge', 0.63), 2.35, 48.66)])
+  })
+  const l = await chercherAdresses('ecole jules ferry corbeil', signal())
+  assert.equal(l[0].texte, 'École Élémentaire Jules Ferry, 91100 Corbeil-Essonnes')
+  assert.equal(l[0].detail, 'Enseignement primaire · Corbeil-Essonnes')
+  assert.ok(!l.some((s) => /Pont|Snecma/.test(s.titre)))
+})
+
+test('ce qui colle : une faute de frappe, un mot abrégé ou pas fini comptent ; un autre numéro, non', () => {
+  const s = { titre: '12 Avenue du Général Leclerc', texte: '12 Avenue du Général Leclerc, 91100 Corbeil-Essonnes', detail: 'Corbeil-Essonnes · Essonne' }
+  assert.equal(colle('12 av gal leclerc corbeil', s), 1)
+  assert.equal(colle('12 avenue general leclerk', s), 1)
+  assert.ok(colle('14 avenue general leclerc', s) < 1)
+})
+
+test('« valider » : la seule adresse possible est prise ; plusieurs, on choisit', () => {
+  const a = { titre: '12 Rue Luis Barragan', texte: '12 Rue Luis Barragan, 34000 Montpellier', detail: 'Montpellier · Hérault', genre: 'adresse' }
+  const b = { titre: '12 Impasse Luis Barragan', texte: '12 Impasse Luis Barragan, 85500 Les Herbiers', detail: 'Les Herbiers · Vendée', genre: 'adresse' }
+  assert.equal(laSeule('12 rue luis barra', [a, b]), a)
+  assert.equal(laSeule('12 luis barragan', [a, b]), null)
+  assert.equal(laSeule('montpellier', [{ ...a, genre: 'ville' }]), null)
 })

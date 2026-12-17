@@ -1421,6 +1421,40 @@ export function apresClavier(fn: () => void) {
   } else fn()
 }
 
+/** Ce qu'on vient d'ouvrir plus bas (« Déjà testés ») : la page descend pour le montrer, une fois ouvert (Elisa, 17 déc. :
+ *  « normalement ça doit nous pousser vers le bas »). Un doigt sur l'écran entre-temps, et elle ne bouge plus. */
+export function pousserVers(el: HTMLElement | null | undefined, dans = 440) {
+  const t = window.setTimeout(() => {
+    annuler()
+    if (el?.isConnected) montrerVolet(el, 'contenu')
+  }, dans)
+  const gestes = ['pointerdown', 'touchstart', 'wheel'] as const
+  const annuler = () => {
+    window.clearTimeout(t)
+    gestes.forEach((g) => window.removeEventListener(g, annuler))
+  }
+  gestes.forEach((g) => window.addEventListener(g, annuler, { passive: true }))
+}
+
+/** Ce qui change de hauteur sur place (des résultats qui arrivent pendant qu'on tape) : la boîte glisse d'une hauteur à
+ *  l'autre, ce qui est dessous suit (Elisa, 17 déc. : « trop brutal quand on tape »). */
+export function HauteurDouce({ children, className = '' }: { children: ReactNode; className?: string }) {
+  const ref = useRef<HTMLDivElement>(null)
+  const avant = useRef(0)
+  const anim = useRef<Animation | null>(null)
+  useLayoutEffect(() => {
+    const el = ref.current
+    if (!el?.animate) return
+    const vue = anim.current?.playState === 'running' ? el.getBoundingClientRect().height : avant.current
+    anim.current?.cancel()
+    const h = el.offsetHeight
+    avant.current = h
+    if (!vue || !h || Math.abs(vue - h) < 2 || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
+    anim.current = el.animate([{ height: `${vue}px` }, { height: `${h}px` }], { duration: 260, easing: SORTIE })
+  })
+  return <div ref={ref} className={`overflow-hidden ${className}`}>{children}</div>
+}
+
 /** Une partie qui s'ouvre et se referme en glissant (sa hauteur suit), au lieu d'apparaître d'un coup et de pousser
  *  tout le reste (Elisa, 28 nov. : « vérifie les sauts sur toutes les pages »). Fermée, elle ne se touche pas. */
 /** `deborde` : la largeur (px) que le contenu peut prendre de chaque côté sans être coupé, en général le retrait de la

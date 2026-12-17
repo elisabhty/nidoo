@@ -2171,12 +2171,12 @@ export function RecetteSheet({ recette: donnee, onClose, onAjouter, onAjouterUn,
             <span className="min-w-0 flex-1">Conseils pour bébé</span>
             <ChevronDown size={16} strokeWidth={2.6} className={`shrink-0 text-brume transition-transform duration-200 ${conseils ? 'rotate-180' : ''}`} />
           </button>
-          {conseils && (
-            <p className="anim-entre mt-1.5 px-1 text-note text-encre">
+          <Volet ouvert={conseils} guider="contenu">
+            <p className="pt-1.5 px-1 text-note text-encre">
               Cuisson à l’eau ou à la vapeur, sans sel (pas avant 3 ans) ni sucre, et pas de miel avant 1 an. Viande, poisson et œuf bien cuits à cœur, jamais de lait ni de fromage au lait cru.{recette.ingredients.some((i) => i.nom === 'Huile de colza') && ' L’huile s’ajoute crue, hors du feu : 1 cuillère à café par jour (2 après 1 an), en variant colza, noix et olive.'} Range-la dans une boîte en verre fermée. Le rythme de bébé se voit avec ton médecin ou la PMI.
               <span className="mt-1 block text-mini text-brume">D’après les repères de Santé publique France (Manger Bouger).</span>
             </p>
-          )}
+          </Volet>
         </div>
       ) : (
       /* pour qui : la famille (tout le monde compte), qu'on peut retirer ou remettre, et des invités */

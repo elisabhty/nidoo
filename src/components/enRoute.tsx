@@ -13,7 +13,7 @@ import { scenesDejaVues } from '../lib/scenes'
 import { useHome } from '../lib/store'
 import type { Member } from '../lib/types'
 import { BoutonAnnuler } from './gestes'
-import { Avatar, Btn, Sheet } from './ui'
+import { Avatar, Btn, Sheet, Volet } from './ui'
 
 /** « Je suis bien arrivé » touché en faisant défiler la page : le temps d'annuler, avant que rien ne parte. */
 const AVANT_ENVOI = 3500
@@ -187,7 +187,7 @@ export function EnRouteSheet({ onClose }: { onClose: () => void }) {
           {messageEnRoute(dans, maintenant, detail)}
         </p>
       </div>
-      {editer && (
+      <Volet ouvert={editer} guider="contenu">
         <div className="mt-2 rounded-[16px] bg-carte p-3">
           <label htmlFor="detail-trajet" className="text-note font-semibold text-encre">Ton détail (facultatif)</label>
           <textarea enterKeyHint="done" id="detail-trajet" value={detail} onChange={(e) => setDetail(e.target.value)} maxLength={MAX_DETAIL_TRAJET} rows={2}
@@ -195,7 +195,7 @@ export function EnRouteSheet({ onClose }: { onClose: () => void }) {
             className="mt-1.5 w-full resize-none rounded-xl bg-doux p-3 text-corps text-encre outline-hidden focus:ring-2 focus:ring-teinte/30" />
           <p className="text-right text-mini text-brume">{detail.length}/{MAX_DETAIL_TRAJET}</p>
         </div>
-      )}
+      </Volet>
     </Sheet>
   )
 }
