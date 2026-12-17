@@ -257,7 +257,7 @@ function VueAgenda({ prochains, onEvenement, onAjouter, onAgenda }: { prochains:
           )
         })}
       </ul>
-      <div className="pile-pied pile-pied-nu">
+      <div className="pile-pied pile-pied-seul">
         {loin && <span role="status" className="anim-pop flex min-w-0 items-center gap-1 rounded-full bg-vert-doux px-2.5 py-1 text-mini font-bold text-vert-fonce"><Check size={13} strokeWidth={3} className="coche-saut shrink-0" aria-hidden="true" /> <span className="truncate">Noté pour le {dateLoin}</span></span>}
         <button type="button" onClick={() => (tap(), onAgenda())} aria-label="Voir tout l’agenda" className="pile-lien presse ml-auto">Voir tout <ChevronRight size={14} strokeWidth={2.8} className="mt-px shrink-0" aria-hidden="true" /></button>
       </div>

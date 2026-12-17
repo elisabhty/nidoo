@@ -1756,7 +1756,8 @@ html.grand-texte .nidoo-home-salut-bas { display: block; }
 .pile-vue { animation: pileVue 0.28s var(--ease-ressort) backwards; }
 @keyframes pileVue { from { opacity: 0; transform: translateY(6px); } }
 .pile-pied { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px; min-height: 54px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--color-trait); }
-.pile-pied-nu { min-height: 44px; margin: 4px 0 -8px; padding-top: 0; border: 0; }
+/* l'agenda : « Voir tout » seul sous le trait (Elisa, 17 déc.), sans le vide que demande un bouton à côté */
+.pile-pied-seul { min-height: 49px; margin-top: 12px; margin-bottom: -8px; padding-top: 4px; }
 /* un lien se voit à son chevron, et reste à distance du bord de la carte (Elisa, 16 déc.) */
 .pile-lien { display: flex; align-items: center; min-height: 44px; padding: 0 4px; border-radius: 12px; color: var(--color-teinte-fonce); font-size: var(--t-note); font-weight: 700; white-space: nowrap; }
 .pile-lien:last-child { margin-right: 2px; }
