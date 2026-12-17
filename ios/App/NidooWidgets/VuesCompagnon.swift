@@ -180,7 +180,7 @@ struct VuePotager: View {
 
     private func petit(_ p: Etat.Potager, etoiles: Int) -> some View {
         VStack(spacing: 6) {
-            BacPotager(carres: p.carres, ouvert: p.ouvert, plante: 44)
+            BacPotager(carres: p.carres, ouvert: p.ouvert, plante: 50)
             Text(titre(p, etoiles: etoiles))
                 .font(rond(14)).foregroundStyle(Theme.encre)
                 .lineLimit(1).minimumScaleFactor(0.7)
@@ -231,7 +231,7 @@ struct BacPotager: View {
                             .padding(4.5)
                     )
                     .frame(height: plante * 0.6)
-                HStack(spacing: 0) {
+                HStack(alignment: .bottom, spacing: 0) {
                     ForEach(0..<3, id: \.self) { n in
                         place(n).frame(maxWidth: .infinity)
                     }
@@ -239,6 +239,8 @@ struct BacPotager: View {
                 .padding(.horizontal, 3)
                 .padding(.bottom, plante * 0.1)
             }
+            // la même hauteur, planté ou pas : le widget ne saute pas d'un jour à l'autre
+            .frame(height: plante * 1.1, alignment: .bottom)
             .overlay(alignment: .topTrailing) {
                 if !ouvert {
                     Image(systemName: "lock.fill")
@@ -269,12 +271,13 @@ struct BacPotager: View {
         } else if let c = carres.first(where: { $0.c == n }) {
             Art(c.image).frame(width: plante, height: plante, alignment: .bottom)
         } else {
+            // un carré vide : un « + » posé sur la terre
             Image(systemName: "plus")
-                .font(.system(size: plante * 0.22, weight: .heavy))
+                .font(.system(size: plante * 0.2, weight: .heavy))
                 .foregroundStyle(.white.opacity(0.9))
-                .frame(width: plante * 0.44, height: plante * 0.44)
+                .frame(width: plante * 0.4, height: plante * 0.4)
                 .background(Circle().fill(.white.opacity(0.2)))
-                .frame(height: plante * 0.42, alignment: .bottom)
+                .padding(.bottom, plante * 0.02)
         }
     }
 
