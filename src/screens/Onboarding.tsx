@@ -21,6 +21,7 @@ import { coeurs, confettis, petille } from '../lib/fete'
 import { HousePicker, ProfileStep } from '../components/pickers'
 import { PORTRAITS, WidgetAccueil } from './WidgetAccueil'
 import { select as cran, success, tap, warn } from '../lib/haptic'
+import { preparerInstallation } from '../lib/installation'
 import { CODE_LEN, normaliserCode } from '../lib/codeInvitation'
 import { shareInvite } from '../lib/share'
 import { useStore } from '../lib/store'
@@ -829,6 +830,8 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
       if (onCancel && naissanceProfil()) retenirNaissance(naissanceProfil())
       const id = await api.createFamily({ name: family.trim(), houseType, displayName: name.trim(), avatar, color, compagnon: { species: compagnon, name: nomCompagnon } })
       garderReponses()
+      // les questions qui remplissent la maison l'attendent à l'entrée (Elisa, 17 déc.) ; pas pour une deuxième maison
+      if (!onCancel) preparerInstallation(id, 'cree')
       const cs = await api.circles().catch(() => api.circles().catch(() => []))
       const cercle = cs.find(c => c.family.id === id)
       const reveler = !onCancel && (!jardin || !!cercle?.me.id)
@@ -854,6 +857,7 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
       // Le code ne fait pas entrer : il envoie une demande à la famille.
       const id = await api.joinFamily({ code, displayName: name.trim(), avatar, color })
       garderReponses()
+      if (!onCancel) preparerInstallation(id, 'rejoint')
       const url = new URL(location.href)
       url.searchParams.delete('code')
       url.searchParams.delete('de')

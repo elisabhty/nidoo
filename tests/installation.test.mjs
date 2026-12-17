@@ -1,0 +1,125 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { loadTs } from './loadTs.mjs'
+
+const I = await loadTs('src/lib/installation.ts')
+const P = await loadTs('src/lib/pays.ts')
+const T = await loadTs('src/lib/telephone.ts')
+const R = await loadTs('src/lib/rappelsRegles.ts')
+const A = await loadTs('src/lib/agendaRegles.ts')
+
+test('qui remplit l’emploi du temps dépend de l’âge', () => {
+  assert.equal(I.aUnPlanning('bebe'), false)
+  for (const n of ['maternelle', 'primaire']) {
+    assert.equal(I.telephoneParDefaut(n), false, n)
+    assert.equal(I.modeDeDepart(n), 'type', n)
+  }
+  for (const n of ['college', 'lycee']) {
+    assert.equal(I.telephoneParDefaut(n), true, n)
+    assert.equal(I.modeDeDepart(n), 'menu', n)
+  }
+  assert.equal(I.jeSuisEnCours(['travail']), false)
+  assert.equal(I.jeSuisEnCours(['travail', 'reconversion']), true)
+  assert.equal(I.jeSuisEnCours(['college']), true)
+  assert.equal(I.jeSuisEnCours([]), false)
+})
+
+test('seules les pages utiles se montrent', () => {
+  const tout = { role: 'cree', enfant: false, plannings: true, cuisineFaite: false, notifsFaites: false }
+  assert.deepEqual(I.pagesDe(tout), ['famille', 'moi', 'plannings', 'allergies', 'gouts', 'notifs', 'position', 'contacts', 'debut'])
+  // celui qui rejoint ne refait pas la maison ; un enfant ne tient pas les contacts d'urgence
+  assert.deepEqual(I.pagesDe({ ...tout, role: 'rejoint', enfant: true }), ['moi', 'plannings', 'notifs', 'position', 'debut'])
+  assert.deepEqual(I.pagesDe({ ...tout, plannings: false, cuisineFaite: true, notifsFaites: true }), ['famille', 'moi', 'position', 'contacts', 'debut'])
+})
+
+test('la page d’après, même si celle où l’on était a disparu', () => {
+  const pages = ['famille', 'moi', 'position', 'debut']
+  assert.equal(I.pageVoisine(pages, 'moi', 1), 'position')
+  assert.equal(I.pageVoisine(pages, 'famille', -1), null)
+  assert.equal(I.pageVoisine(pages, 'debut', 1), null)
+  // les notifications viennent d'être acceptées : leur page n'est plus dans la liste
+  assert.equal(I.pageVoisine(pages, 'notifs', 1), 'position')
+  assert.equal(I.pageVoisine(pages, 'notifs', -1), 'moi')
+})
+
+test('le pays : le fuseau, puis la langue, puis la France', () => {
+  assert.equal(P.devinerPays('Europe/Paris', 'en-US').code, 'FR')
+  assert.equal(P.devinerPays('Africa/Casablanca', 'fr-FR').code, 'MA')
+  assert.equal(P.devinerPays('Indian/Mayotte', 'fr').code, 'RE')
+  assert.equal(P.devinerPays('Etc/UTC', 'fr-BE').code, 'BE')
+  assert.equal(P.devinerPays(undefined, undefined).code, 'FR')
+  const dit = Object.fromEntries(T.PAYS.map((p) => [p.code, P.dansLePays(p)]))
+  assert.equal(dit.FR, 'en France')
+  assert.equal(dit.MA, 'au Maroc')
+  assert.equal(dit.NL, 'aux Pays-Bas')
+  assert.equal(dit.CI, 'en Côte d’Ivoire')
+  assert.equal(dit.DZ, 'en Algérie')
+  assert.equal(P.numerosFrancais(T.PAYS.find((p) => p.code === 'GP')), true)
+  assert.equal(P.numerosFrancais(T.PAYS.find((p) => p.code === 'BE')), false)
+})
+
+test('le rappel des tâches : les miennes, à venir, une seule notification par jour', () => {
+  const maintenant = new Date(2026, 11, 17, 10, 0)
+  const t = (id, extra) => ({ id, family_id: 'f', kind: 'tache', title: id, done: false, done_by: null, assigned_to: null, created_by: 'moi', created_at: '', ...extra })
+  const l = R.tachesARappeler([
+    t('dentiste', { echeance: '2026-12-18' }),
+    t('colis', { echeance: '2026-12-18', assigned_to: 'moi', created_by: 'lui' }),
+    t('poubelles', { echeance: '2026-12-20', assigned_to: 'lui', aussi_a: ['moi'] }),
+    t('a lui', { echeance: '2026-12-21', assigned_to: 'lui' }),
+    t('a personne, ecrite par lui', { echeance: '2026-12-21', created_by: 'lui' }),
+    t('faite', { echeance: '2026-12-22', done: true }),
+    t('ce matin, 9 h est passé', { echeance: '2026-12-17' }),
+    t('sans date', {}),
+    t('du lait', { kind: 'course', echeance: '2026-12-22' }),
+  ], 'moi', maintenant)
+  assert.deepEqual(l.map((x) => [x.at.getDate(), x.at.getHours(), x.titre, x.texte]), [
+    [18, 9, '2 choses à faire aujourd’hui', 'dentiste, colis'],
+    [20, 9, 'poubelles', 'À faire aujourd’hui'],
+  ])
+  assert.ok(l.every((x) => x.id >= 9_000_000 && x.id < 9_900_000))
+  assert.notEqual(l[0].id, l[1].id)
+})
+
+const h = (j, heure = 10) => new Date(2026, 11, j, heure).getTime()
+const rdv = (cle, j, extra = {}) => ({ cle, titre: cle, debut: h(j), fin: h(j, 11), journee: false, ...extra })
+const la = (id, titre, j) => ({ id, title: titre, starts_at: new Date(h(j)).toISOString() })
+
+test('l’agenda du téléphone : on ajoute, on suit, on retire, on ne double pas', () => {
+  const maintenant = h(17)
+  // première lecture : « judo » est déjà dans Nidoo
+  const un = A.comparer([rdv('dentiste', 20), rdv('Judo', 21), rdv('dentiste', 20)], {}, [la('e1', 'judo', 21)], maintenant)
+  assert.deepEqual(un.ajouter.map((r) => r.cle), ['dentiste'])
+  assert.equal(un.suite.Judo.id, 'e1')
+  // ensuite : déplacé là-bas, supprimé là-bas, supprimé ici, passé
+  const suivis = {
+    dentiste: { id: 'e2', trace: A.trace(rdv('dentiste', 20)) },
+    reunion: { id: 'e3', trace: A.trace(rdv('reunion', 22)) },
+    coiffeur: { id: 'e4', trace: A.trace(rdv('coiffeur', 23)) },
+    hier: { id: 'e5', trace: A.trace(rdv('hier', 16)) },
+  }
+  const deux = A.comparer([rdv('dentiste', 24), rdv('coiffeur', 23)], suivis, [la('e2', 'dentiste', 20), la('e3', 'reunion', 22), la('e5', 'hier', 16)], maintenant)
+  assert.deepEqual(deux.ajouter, [])
+  assert.deepEqual(deux.changer.map((c) => c.id), ['e2'])
+  assert.deepEqual(deux.retirer, ['e3'])
+  assert.equal(deux.suite.coiffeur.id, null, 'supprimé dans Nidoo : il ne revient pas')
+  // rien n'a bougé : rien à faire
+  const trois = A.comparer([rdv('dentiste', 20)], { dentiste: suivis.dentiste }, [la('e2', 'dentiste', 20)], maintenant)
+  assert.deepEqual([trois.ajouter.length, trois.changer.length, trois.retirer.length], [0, 0, 0])
+})
+
+test('un très gros calendrier : au-delà du plafond, rien de présent n’est retiré', () => {
+  const lus = Array.from({ length: 260 }, (_, i) => rdv(`r${i}`, 18 + (i % 10)))
+  const r = A.comparer(lus, { r250: { id: 'e250', trace: 'x' } }, [la('e250', 'r250', 20)], h(17))
+  assert.deepEqual(r.retirer, [])
+  assert.ok(r.ajouter.length <= 200)
+})
+
+test('un rendez-vous du téléphone devient un événement de Nidoo', () => {
+  const e = A.versEvenement(rdv('x', 20, { titre: '  Vacances à la mer  ', journee: true, debut: new Date(2026, 11, 20).getTime(), fin: new Date(2026, 11, 23).getTime() }))
+  assert.equal(e.title, 'Vacances à la mer')
+  assert.equal(e.ends_on, '2026-12-22', 'la fin d’une journée entière est exclue')
+  const a = A.versEvenement(rdv('y', 20, { titre: 'Anniversaire de Léa', repete: 'annee' }))
+  assert.deepEqual([a.kind, a.yearly, a.repete, a.ends_on], ['anniversaire', true, 'annee', null])
+  assert.equal(A.versEvenement(rdv('z', 20, { titre: '', repete: 'bizarre' })).title, 'Rendez-vous')
+  assert.equal(A.versEvenement(rdv('z', 20, { titre: 'a'.repeat(200) })).title.length, 60)
+})

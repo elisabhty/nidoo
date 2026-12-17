@@ -23,12 +23,17 @@ import { demanderCompagnon, demanderInviter, demanderOrganiser, demanderUrgences
 import { urgenceDuChemin } from './lib/urgences'
 import { partagerAuWidgetUrgences } from './lib/urgencesWidget'
 import { OuEstPage, SuiviPosition } from './components/ouEst'
+import { SuiviAgenda } from './components/agendaTelephone'
+import { enfantsDe } from './components/cours'
+import { lireInstallation, preparerInstallation, reprendreInstallation } from './lib/installation'
+import { planifierRappelsTaches } from './lib/rappelsTaches'
 import { chargerMapLibre, prechargerCarte } from './lib/fondCarte'
 import { suivreProchain } from './lib/direct'
 import { codeExpire, codeValable, resteAvantExpiration, voitLeCode } from './lib/invitation'
 import { NATIF_IOS } from './lib/pont'
 import Family from './screens/Family'
 import Home from './screens/Home'
+import Installation from './screens/Installation'
 import FilFamilial from './screens/FilFamilial'
 import Onboarding from './screens/Onboarding'
 import Organize from './screens/Organize'
@@ -319,6 +324,11 @@ export default function App() {
   useEffect(() => {
     if (state) void planifierRappels(state.events)
   }, [agendaSignature]) // eslint-disable-line react-hooks/exhaustive-deps
+  // et ceux de mes tâches, le matin de leur jour limite (lib/rappelsTaches.ts)
+  const tachesSignature = state ? state.items.filter((t) => t.kind === 'tache' && t.echeance && !t.done).map((t) => `${t.id}:${t.echeance}:${t.title}:${t.assigned_to ?? ''}:${t.aussi_a?.join(',') ?? ''}`).join('|') : ''
+  useEffect(() => {
+    if (state) void planifierRappelsTaches(state.items, state.me.id)
+  }, [tachesSignature, state?.me.id]) // eslint-disable-line react-hooks/exhaustive-deps
   // le minuteur d'une recette a sonné, on touche la notification : la recette s'ouvre, sur sa préparation
   useEffect(() => {
     const ouvrir = (recette: string) => {
@@ -375,6 +385,25 @@ export default function App() {
       return false
     }
   })
+  // « On installe la maison » (Elisa, 17 déc.) : les questions de départ, à la première entrée (elle est notée par
+  // Onboarding.tsx), ou redemandées depuis Famille › Réglages. Elles remplacent le guide : il ne suit pas derrière.
+  const maison = state?.family.id
+  const [installation, setInstallation] = useState<string | null>(null)
+  useEffect(() => {
+    const i = maison ? lireInstallation(maison) : null
+    if (maison && i && !i.pause) setInstallation(maison)
+  }, [maison])
+  const installe = !!maison && installation === maison
+  const installer = () => {
+    if (!state) return
+    if (lireInstallation(state.family.id)) reprendreInstallation(state.family.id)
+    else preparerInstallation(state.family.id, enfantsDe([state.me]).length ? 'rejoint' : 'cree')
+    setInstallation(state.family.id)
+  }
+  const fermerInstallation = () => {
+    setInstallation(null)
+    closeGuide()
+  }
   const closeGuide = () => {
     setGuide(false)
     try {
@@ -386,11 +415,11 @@ export default function App() {
   // L'import attend la maison et la fin du guide ; aucun article n'est écrit sans confirmation.
   const partageOuvert = useRef<typeof partage>(null)
   useEffect(() => {
-    if (!partage || !state || status !== 'ready' || guide || partageOuvert.current === partage) return
+    if (!partage || !state || status !== 'ready' || guide || installe || partageOuvert.current === partage) return
     partageOuvert.current = partage
     demanderOrganiser({ seg: 'course', partage: { url: partage.url, fermer: () => fermerPartage(partage) } })
     navigate('organiser')
-  }, [partage, state, status, guide]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [partage, state, status, guide, installe]) // eslint-disable-line react-hooks/exhaustive-deps
   const drawingsUnseen = useUnseenDrawings(state).length
   // du nouveau dans le fil depuis la dernière fois qu'on l'a ouvert
   const [filVu, setFilVu] = useState(() => {
@@ -435,8 +464,10 @@ export default function App() {
           <>
             {/* le partage en arrière-plan coupé : la position se remet à jour à chaque ouverture de l'appli */}
             <SuiviPosition key={`suivi-${state.family.id}`} />
+            {/* mon agenda de l'iPhone, s'il est synchronisé : relu à l'ouverture */}
+            <SuiviAgenda key={`agenda-${state.family.id}`} />
             <div ref={panes} className="nidoo-panes relative h-full" key={state.family.id} data-sens={sens ?? undefined}>
-              <div id="nidoo-tab-maison" data-tab="maison" hidden={tab !== 'maison' && parti?.tab !== 'maison'} className={`h-full ${ongletClasse('maison')}`}><Home go={go} ouvrirPublication={ouvrirPublication} active={tab === 'maison'} /></div>
+              <div id="nidoo-tab-maison" data-tab="maison" hidden={tab !== 'maison' && parti?.tab !== 'maison'} className={`h-full ${ongletClasse('maison')}`}><Home go={go} ouvrirPublication={ouvrirPublication} active={tab === 'maison' && !installe} /></div>
               {visited.includes('fil') && <div id="nidoo-tab-fil" data-tab="fil" hidden={tab !== 'fil' && parti?.tab !== 'fil'} className={`h-full ${ongletClasse('fil')}`}>
                 <FilFamilial raccourci={raccourciFil ? {
                   id: raccourciFil.id,
@@ -447,7 +478,7 @@ export default function App() {
               {visited.includes('organiser') && <div id="nidoo-tab-organiser" data-tab="organiser" hidden={tab !== 'organiser' && parti?.tab !== 'organiser'} className={`h-full ${ongletClasse('organiser')}`}><Organize retour={retourDe('organiser')} /></div>}
               {visited.includes('envies') && <div id="nidoo-tab-envies" data-tab="envies" hidden={tab !== 'envies' && parti?.tab !== 'envies'} className={`h-full ${ongletClasse('envies')}`}><Wishlist retour={retourDe('envies')} /></div>}
               {visited.includes('carte') && <div id="nidoo-tab-carte" data-tab="carte" hidden={tab !== 'carte' && parti?.tab !== 'carte'} className={`h-full ${ongletClasse('carte')}`}><OuEstPage onInviter={() => { demanderInviter(); navigate('famille') }} /></div>}
-              {visited.includes('famille') && <div id="nidoo-tab-famille" data-tab="famille" hidden={tab !== 'famille' && parti?.tab !== 'famille'} className={`h-full ${ongletClasse('famille')}`}><Family onGuide={() => setGuide(true)} onRetour={() => navigate('maison', false)} /></div>}
+              {visited.includes('famille') && <div id="nidoo-tab-famille" data-tab="famille" hidden={tab !== 'famille' && parti?.tab !== 'famille'} className={`h-full ${ongletClasse('famille')}`}><Family onGuide={() => setGuide(true)} onInstaller={installer} onRetour={() => navigate('maison', false)} /></div>}
             </div>
 
             {/* Barre d'onglets flottante en verre */}
@@ -492,12 +523,13 @@ export default function App() {
               })}
             </nav>
 
-            {tab === 'maison' && attention && !guide && <Incoming dessinPrioritaire={attention.dessin} onClose={() => setAttention(null)} />}
-            {tab !== 'maison' && !guide && <DrawingBanner onOpen={(dessin) => {
+            {tab === 'maison' && attention && !guide && !installe && <Incoming dessinPrioritaire={attention.dessin} onClose={() => setAttention(null)} />}
+            {tab !== 'maison' && !guide && !installe && <DrawingBanner onOpen={(dessin) => {
               navigate('maison', false)
               setAttention({ dessin })
             }} />}
-            {guide && <Guide onClose={closeGuide} />}
+            {guide && !installe && <Guide onClose={closeGuide} />}
+            {installe && <Installation key={`installation-${maison}`} onFini={fermerInstallation} />}
             <LiveInvites />
           </>
         )}

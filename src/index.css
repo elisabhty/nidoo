@@ -3385,5 +3385,10 @@ html.kb-ouvert .nidoo-toasts .anim-hud, html.sans-onglets .nidoo-toasts .anim-hu
   .question-suite { animation: question-suite 0.32s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
   .question-retour { animation: question-retour 0.32s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
 }
+/* « Nidoo te prévient au bon moment » : les trois exemples arrivent l'un après l'autre, comme de vraies notifications */
+@media (prefers-reduced-motion: no-preference) {
+  .installation-avis > li { animation: installation-avis 0.5s cubic-bezier(0.2, 0.9, 0.25, 1.08) both; }
+}
+@keyframes installation-avis { from { opacity: 0; transform: translateY(-14px) scale(0.97); } }
 @keyframes question-suite { from { opacity: 0; transform: translateX(22px); } }
 @keyframes question-retour { from { opacity: 0; transform: translateX(-22px); } }

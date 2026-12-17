@@ -5,7 +5,8 @@ import { ChevronDown, MessageCircle, Phone } from 'lucide-react'
 import { useCallback, useEffect, useId, useRef, useState, type MutableRefObject, type Ref } from 'react'
 import { select, success, tap } from '../lib/haptic'
 import { useHome } from '../lib/store'
-import { composerNumero, FRANCE, lienAppel, lienMessage, numeroAvecDrapeau, numeroCanonique, numeroPropre, numeroValable, PAYS, partieNationale, paysDe, type Pays } from '../lib/telephone'
+import { composerNumero, lienAppel, lienMessage, numeroAvecDrapeau, numeroCanonique, numeroPropre, numeroValable, PAYS, partieNationale, paysDe, type Pays } from '../lib/telephone'
+import { paysParDefaut } from '../lib/pays'
 import { Btn, confirmer, Sheet } from './ui'
 
 /** Un rond vert « Appeler » (listes, fiche sur la carte). */
@@ -57,8 +58,8 @@ export function ChampNumero({ valeur, onChange, label, aide, placeholder = '6 12
   inputRef?: Ref<HTMLInputElement>
 }) {
   const id = useId()
-  const [pays, setPays] = useState<Pays>(() => paysDe(valeur) ?? FRANCE)
-  const [saisie, setSaisie] = useState(() => partieNationale(valeur, paysDe(valeur) ?? FRANCE))
+  const [pays, setPays] = useState<Pays>(() => paysDe(valeur) ?? paysParDefaut())
+  const [saisie, setSaisie] = useState(() => partieNationale(valeur, paysDe(valeur) ?? paysParDefaut()))
   const [vu, setVu] = useState(false)
   // le clavier dès que la fenêtre s'ouvre, sans faire défiler ce qu'il y a derrière (autoFocus le faisait : la page
   // sautait pendant que « Mon numéro » montait ; comme useFocusPose)
@@ -76,7 +77,7 @@ export function ChampNumero({ valeur, onChange, label, aide, placeholder = '6 12
   useEffect(() => {
     if (valeur === envoye.current) return
     envoye.current = valeur
-    const p = paysDe(valeur) ?? FRANCE
+    const p = paysDe(valeur) ?? paysParDefaut()
     setPays(p)
     setSaisie(partieNationale(valeur, p))
   }, [valeur])
@@ -101,7 +102,7 @@ export function ChampNumero({ valeur, onChange, label, aide, placeholder = '6 12
     envoyer(pays, texte)
   }
   const choisirPays = (code: string) => {
-    const p = PAYS.find((x) => x.code === code) ?? FRANCE
+    const p = PAYS.find((x) => x.code === code) ?? paysParDefaut()
     select()
     setPays(p)
     envoyer(p, saisie)

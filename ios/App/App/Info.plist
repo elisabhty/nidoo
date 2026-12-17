@@ -12,6 +12,10 @@
 	<string>NIDOO écrit ce que tu dictes (une tâche, ta liste de courses, le nom d'un événement) avec la reconnaissance vocale d'Apple.</string>
 	<key>NSCalendarsWriteOnlyAccessUsageDescription</key>
 	<string>Nidoo ajoute à ton calendrier les événements de la famille que tu choisis.</string>
+	<key>NSCalendarsFullAccessUsageDescription</key>
+	<string>Pour « Synchroniser mon agenda » : les rendez-vous des calendriers que tu choisis arrivent dans l'agenda de ta famille. Nidoo n'y change rien.</string>
+	<key>NSCalendarsUsageDescription</key>
+	<string>Pour « Synchroniser mon agenda » : les rendez-vous des calendriers que tu choisis arrivent dans l'agenda de ta famille. Nidoo n'y change rien.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Pour « Où sont mes proches ? » : ta famille te voit sur la carte, seulement si tu choisis de partager ta position.</string>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>

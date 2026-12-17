@@ -57,6 +57,77 @@ function Compteur({ icone, label, aide, n, min, set }: { icone: ReactNode; label
   )
 }
 
+/** Les réponses à cocher d'une question (régimes, allergies, aliments à éviter) : dans les questions de la cuisine, et à
+ *  l'accueil d'une maison (Elisa, 17 déc. : « demander les préférences de la maison au niveau des plats, allergies »). */
+export function ReponsesCuisine({ etape, p, setP, compact = false }: { /** les régimes sur deux colonnes, comme les allergies (la page en pose une autre dessous) */ compact?: boolean; etape: 'regimes' | 'allergies' | 'eviter'; p: PrefsCuisine; setP: (f: (x: PrefsCuisine) => PrefsCuisine) => void }) {
+  const basculer = <K extends 'regimes' | 'allergies' | 'eviter'>(k: K, v: PrefsCuisine[K][number]) =>
+    setP((x) => ({ ...x, [k]: (x[k] as unknown[]).includes(v) ? (x[k] as unknown[]).filter((y) => y !== v) : [...(x[k] as unknown[]), v] }))
+
+  // « Autre aliment » : on cherche dans les ingrédients des recettes
+  const [q, setQ] = useState('')
+  const ingredients = useMemo(() => [...new Set(LES_RECETTES.filter((r) => r.cat !== 'liste').flatMap((r) => r.ingredients.map((x) => x.nom)))].sort((a, b) => a.localeCompare(b, 'fr')), [])
+  const idees = useMemo(() => {
+    const m = cle(q)
+    if (m.length < 2) return []
+    const deja = new Set(p.eviter.filter(estLibre).map((k) => cle(labelEviter(k))))
+    return ingredients.filter((n) => cle(n).includes(m) && !deja.has(cle(n))).slice(0, 5)
+  }, [q, ingredients, p.eviter])
+  const ajouterLibre = (nom: string) => {
+    if (!nom.trim()) return
+    select()
+    setP((x) => (x.eviter.some((k) => cle(labelEviter(k)) === cle(nom)) ? x : { ...x, eviter: [...x.eviter, libre(nom)] }))
+    setQ('')
+  }
+
+  return (
+    <>
+      {etape === 'regimes' && (
+        <div className={compact ? 'grid grid-cols-2 gap-2.5' : 'space-y-2.5'} role="group" aria-label="Régimes">
+          {REGIMES_MAISON.map((r) => (
+            <Reponse key={r.key} petit={compact} on={p.regimes.includes(r.key)} onClick={() => basculer('regimes', r.key)} icone={compact ? undefined : ICONE_REGIME[r.key]} label={r.label}
+              aide={r.key === 'grossesse' && !compact ? 'Sans les aliments à éviter enceinte' : undefined} />
+          ))}
+        </div>
+      )}
+
+      {etape === 'allergies' && (
+        <div className="grid grid-cols-2 gap-2.5" role="group" aria-label="Allergies">
+          {ALLERGENES.map((a) => <Reponse key={a.key} petit on={p.allergies.includes(a.key)} onClick={() => basculer('allergies', a.key)} label={a.label} />)}
+        </div>
+      )}
+
+      {etape === 'eviter' && (
+        <>
+          <div className="grid grid-cols-2 gap-2.5" role="group" aria-label="Aliments à éviter">
+            {EVITER.map((a) => <Reponse key={a.key} petit on={p.eviter.includes(a.key)} onClick={() => basculer('eviter', a.key)} label={a.label} />)}
+            {p.eviter.filter(estLibre).map((k) => <Reponse key={k} petit on onClick={() => basculer('eviter', k)} label={labelEviter(k)} />)}
+          </div>
+          <div className="relative mt-3">
+            <Search size={18} strokeWidth={2.5} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-brume" aria-hidden="true" />
+            <input value={q} onChange={(e) => setQ(e.target.value)} maxLength={30} enterKeyHint="done" autoComplete="off" autoCorrect="off" placeholder="Un autre aliment…" aria-label="Chercher un autre aliment à éviter"
+              onKeyDown={(e) => { if (e.key === 'Enter' && q.trim()) (e.preventDefault(), ajouterLibre(idees[0] ?? q)) }}
+              className="h-[54px] w-full rounded-[18px] bg-carte pl-11 pr-4 text-[16px] font-semibold shadow-[inset_0_0_0_1.5px_rgba(60,56,82,0.13)] outline-hidden placeholder:font-medium placeholder:text-brume focus:shadow-[inset_0_0_0_2px_#6840CC]" />
+          </div>
+          {q.trim().length >= 2 && (
+            <div className="mt-2 flex flex-wrap gap-2">
+              {idees.map((n) => (
+                <button key={n} type="button" onClick={() => ajouterLibre(n)} className="presse flex min-h-10 items-center gap-1.5 rounded-full bg-teinte-doux px-3.5 text-note font-bold text-teinte-fonce">
+                  <Plus size={14} strokeWidth={3} aria-hidden="true" />{n}
+                </button>
+              ))}
+              {!idees.some((n) => cle(n) === cle(q)) && (
+                <button type="button" onClick={() => ajouterLibre(q)} className="presse flex min-h-10 items-center gap-1.5 rounded-full bg-neutre px-3.5 text-note font-bold text-encre">
+                  <Plus size={14} strokeWidth={3} aria-hidden="true" />« {q.trim()} »
+                </button>
+              )}
+            </div>
+          )}
+        </>
+      )}
+    </>
+  )
+}
+
 const ETAPES = ['qui', 'regimes', 'allergies', 'eviter', 'appareils', 'style'] as const
 export type EtapeCuisine = (typeof ETAPES)[number]
 type Etape = EtapeCuisine
@@ -77,7 +148,7 @@ export function QuestionsCuisine({ depart, premiere, etape: etapeDepart, onClose
     titre.current?.focus({ preventScroll: true })
     corps.current?.scrollTo({ top: 0 })
   }, [i])
-  const basculer = <K extends 'regimes' | 'allergies' | 'eviter' | 'appareils' | 'styles'>(k: K, v: PrefsCuisine[K][number]) =>
+  const basculer = <K extends 'appareils' | 'styles'>(k: K, v: PrefsCuisine[K][number]) =>
     setP((x) => ({ ...x, [k]: (x[k] as unknown[]).includes(v) ? (x[k] as unknown[]).filter((y) => y !== v) : [...(x[k] as unknown[]), v] }))
   const suite = () => {
     if (!edition && i < ETAPES.length - 1) {
@@ -94,22 +165,6 @@ export function QuestionsCuisine({ depart, premiere, etape: etapeDepart, onClose
     if (i === 0 || edition) return onClose()
     setSens(-1)
     setI(i - 1)
-  }
-
-  // « Autre aliment » : on cherche dans les ingrédients des recettes
-  const [q, setQ] = useState('')
-  const ingredients = useMemo(() => [...new Set(LES_RECETTES.filter((r) => r.cat !== 'liste').flatMap((r) => r.ingredients.map((x) => x.nom)))].sort((a, b) => a.localeCompare(b, 'fr')), [])
-  const idees = useMemo(() => {
-    const m = cle(q)
-    if (m.length < 2) return []
-    const deja = new Set(p.eviter.filter(estLibre).map((k) => cle(labelEviter(k))))
-    return ingredients.filter((n) => cle(n).includes(m) && !deja.has(cle(n))).slice(0, 5)
-  }, [q, ingredients, p.eviter])
-  const ajouterLibre = (nom: string) => {
-    if (!nom.trim()) return
-    select()
-    setP((x) => (x.eviter.some((k) => cle(labelEviter(k)) === cle(nom)) ? x : { ...x, eviter: [...x.eviter, libre(nom)] }))
-    setQ('')
   }
 
   const QUESTIONS: Record<Etape, { titre: string; sous: string; bouton: string }> = {
@@ -183,49 +238,7 @@ export function QuestionsCuisine({ depart, premiere, etape: etapeDepart, onClose
             </div>
           )}
 
-          {etape === 'regimes' && (
-            <div className="mt-6 space-y-2.5" role="group" aria-label="Régimes">
-              {REGIMES_MAISON.map((r) => (
-                <Reponse key={r.key} on={p.regimes.includes(r.key)} onClick={() => basculer('regimes', r.key)} icone={ICONE_REGIME[r.key]} label={r.label}
-                  aide={r.key === 'grossesse' ? 'Sans les aliments à éviter enceinte' : undefined} />
-              ))}
-            </div>
-          )}
-
-          {etape === 'allergies' && (
-            <div className="mt-6 grid grid-cols-2 gap-2.5" role="group" aria-label="Allergies">
-              {ALLERGENES.map((a) => <Reponse key={a.key} petit on={p.allergies.includes(a.key)} onClick={() => basculer('allergies', a.key)} label={a.label} />)}
-            </div>
-          )}
-
-          {etape === 'eviter' && (
-            <>
-              <div className="mt-6 grid grid-cols-2 gap-2.5" role="group" aria-label="Aliments à éviter">
-                {EVITER.map((a) => <Reponse key={a.key} petit on={p.eviter.includes(a.key)} onClick={() => basculer('eviter', a.key)} label={a.label} />)}
-                {p.eviter.filter(estLibre).map((k) => <Reponse key={k} petit on onClick={() => basculer('eviter', k)} label={labelEviter(k)} />)}
-              </div>
-              <div className="relative mt-3">
-                <Search size={18} strokeWidth={2.5} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-brume" aria-hidden="true" />
-                <input value={q} onChange={(e) => setQ(e.target.value)} maxLength={30} enterKeyHint="done" autoComplete="off" autoCorrect="off" placeholder="Un autre aliment…" aria-label="Chercher un autre aliment à éviter"
-                  onKeyDown={(e) => { if (e.key === 'Enter' && q.trim()) (e.preventDefault(), ajouterLibre(idees[0] ?? q)) }}
-                  className="h-[54px] w-full rounded-[18px] bg-carte pl-11 pr-4 text-[16px] font-semibold shadow-[inset_0_0_0_1.5px_rgba(60,56,82,0.13)] outline-hidden placeholder:font-medium placeholder:text-brume focus:shadow-[inset_0_0_0_2px_#6840CC]" />
-              </div>
-              {q.trim().length >= 2 && (
-                <div className="mt-2 flex flex-wrap gap-2">
-                  {idees.map((n) => (
-                    <button key={n} type="button" onClick={() => ajouterLibre(n)} className="presse flex min-h-10 items-center gap-1.5 rounded-full bg-teinte-doux px-3.5 text-note font-bold text-teinte-fonce">
-                      <Plus size={14} strokeWidth={3} aria-hidden="true" />{n}
-                    </button>
-                  ))}
-                  {!idees.some((n) => cle(n) === cle(q)) && (
-                    <button type="button" onClick={() => ajouterLibre(q)} className="presse flex min-h-10 items-center gap-1.5 rounded-full bg-neutre px-3.5 text-note font-bold text-encre">
-                      <Plus size={14} strokeWidth={3} aria-hidden="true" />« {q.trim()} »
-                    </button>
-                  )}
-                </div>
-              )}
-            </>
-          )}
+          {(etape === 'regimes' || etape === 'allergies' || etape === 'eviter') && <div className="mt-6"><ReponsesCuisine etape={etape} p={p} setP={setP} /></div>}
 
           {etape === 'appareils' && (
             <div className="mt-6 space-y-2.5" role="group" aria-label="Appareils">

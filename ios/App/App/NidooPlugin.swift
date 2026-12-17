@@ -32,6 +32,8 @@ public class NidooPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "choisirPhotos", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "ecouteDirecte", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "urgences", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "agendas", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "agendaEvenements", returnType: CAPPluginReturnPromise),
     ]
 
     private static weak var actif: NidooPlugin?
@@ -187,6 +189,114 @@ public class NidooPlugin: CAPPlugin, CAPBridgedPlugin {
             while let p = dessus.presentedViewController { dessus = p }
             dessus.present(fiche, animated: true)
         }
+    }
+
+    // MARK: « Synchroniser mon agenda » (Elisa, 17 déc.)
+
+    /// Les calendriers de l'iPhone (iCloud, Google, Outlook… ceux de l'appli Calendrier). Demande l'accès la première
+    /// fois ; Nidoo les lit, n'y écrit rien. → { etat: oui | refuse, liste: [{ id, nom, compte, couleur }] }
+    @objc func agendas(_ call: CAPPluginCall) {
+        let rendre: (Bool) -> Void = { [weak self] accorde in
+            DispatchQueue.main.async {
+                guard let self, accorde else {
+                    call.resolve(["etat": "refuse"])
+                    return
+                }
+                // l'accès vient d'être donné : le magasin ouvert avant ne voyait rien
+                self.magasin.reset()
+                let liste = self.magasin.calendars(for: .event)
+                    .filter { $0.type != .birthday }
+                    .map { c -> [String: Any] in
+                        ["id": c.calendarIdentifier, "nom": c.title, "compte": c.source?.title ?? "", "couleur": NidooPlugin.hexa(c.cgColor)]
+                    }
+                call.resolve(["etat": "oui", "liste": liste])
+            }
+        }
+        if #available(iOS 17.0, *) {
+            magasin.requestFullAccessToEvents { accorde, _ in rendre(accorde) }
+        } else {
+            magasin.requestAccess(to: .event) { accorde, _ in rendre(accorde) }
+        }
+    }
+
+    /// Les rendez-vous des calendriers choisis, d'aujourd'hui à dans `jours` jours.
+    /// { ids, jours } → { evenements: [{ cle, titre, debut, fin (millisecondes), journee, lieu?, repete? }] }
+    @objc func agendaEvenements(_ call: CAPPluginCall) {
+        let etat = EKEventStore.authorizationStatus(for: .event)
+        let accorde: Bool
+        if #available(iOS 17.0, *) { accorde = etat == .fullAccess } else { accorde = etat == .authorized }
+        guard accorde else {
+            // surtout pas une liste vide : l'appli croirait que tout a été supprimé
+            call.reject("AGENDA_REFUSE")
+            return
+        }
+        let ids = Set((call.getArray("ids") ?? []).compactMap { $0 as? String })
+        let jours = min(max(call.getInt("jours") ?? 92, 1), 366)
+        let magasin = self.magasin
+        DispatchQueue.global(qos: .userInitiated).async {
+            let calendriers = magasin.calendars(for: .event).filter { ids.contains($0.calendarIdentifier) }
+            guard !calendriers.isEmpty else {
+                call.resolve(["evenements": [[String: Any]]()])
+                return
+            }
+            let debut = Calendar.current.startOfDay(for: Date())
+            let fin = Calendar.current.date(byAdding: .day, value: jours, to: debut) ?? debut.addingTimeInterval(Double(jours) * 86_400)
+            let lus = magasin.events(matching: magasin.predicateForEvents(withStart: debut, end: fin, calendars: calendriers))
+                .sorted { $0.startDate < $1.startDate }
+            var series = Set<String>()
+            var liste: [[String: Any]] = []
+            for ev in lus where ev.status != .canceled {
+                let base = ev.calendarItemExternalIdentifier ?? ev.eventIdentifier ?? UUID().uuidString
+                var depart: Date = ev.startDate
+                var arrivee: Date = ev.endDate
+                var cle = base
+                var rythme: String?
+                if ev.hasRecurrenceRules || ev.isDetached {
+                    rythme = ev.isDetached ? nil : NidooPlugin.rythme(ev.recurrenceRules)
+                    if rythme != nil {
+                        // une série simple : un seul événement qui revient, daté de sa toute première fois (stable)
+                        guard series.insert(base).inserted else { continue }
+                        if let id = ev.eventIdentifier, let premiere = magasin.event(withIdentifier: id), premiere.startDate < depart {
+                            depart = premiere.startDate
+                            arrivee = premiere.endDate
+                        }
+                    } else {
+                        // un rythme que Nidoo ne connaît pas : chaque fois, un événement
+                        cle = "\(base)|\(Int((ev.occurrenceDate ?? ev.startDate).timeIntervalSince1970))"
+                    }
+                }
+                var l: [String: Any] = [
+                    "cle": cle, "titre": ev.title ?? "", "debut": depart.timeIntervalSince1970 * 1000,
+                    "fin": arrivee.timeIntervalSince1970 * 1000, "journee": ev.isAllDay,
+                ]
+                if let lieu = ev.location, !lieu.isEmpty { l["lieu"] = lieu }
+                if let rythme { l["repete"] = rythme }
+                liste.append(l)
+            }
+            call.resolve(["evenements": liste])
+        }
+    }
+
+    /// Le rythme d'une série, s'il est de ceux de Nidoo (sans fin, un seul jour à la fois) ; nil sinon.
+    private static func rythme(_ regles: [EKRecurrenceRule]?) -> String? {
+        guard let regles, regles.count == 1, let r = regles.first, r.recurrenceEnd == nil else { return nil }
+        guard (r.daysOfTheWeek?.count ?? 0) <= 1, (r.setPositions?.isEmpty ?? true), (r.daysOfTheMonth?.count ?? 0) <= 1, (r.monthsOfTheYear?.count ?? 0) <= 1 else { return nil }
+        switch (r.frequency, r.interval) {
+        case (.daily, 1): return "jour"
+        case (.weekly, 1): return "semaine"
+        case (.weekly, 2): return "2semaines"
+        // « le deuxième mardi du mois » n'est pas « le 12 de chaque mois »
+        case (.monthly, 1): return (r.daysOfTheWeek?.isEmpty ?? true) ? "mois" : nil
+        case (.yearly, 1): return (r.daysOfTheWeek?.isEmpty ?? true) ? "annee" : nil
+        default: return nil
+        }
+    }
+
+    private static func hexa(_ c: CGColor?) -> String {
+        var r: CGFloat = 0, v: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+        guard let c, UIColor(cgColor: c).getRed(&r, green: &v, blue: &b, alpha: &a) else { return "#6646CC" }
+        let o = { (x: CGFloat) in Int((min(max(x, 0), 1) * 255).rounded()) }
+        return String(format: "#%02X%02X%02X", o(r), o(v), o(b))
     }
 }
 

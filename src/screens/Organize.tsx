@@ -20,7 +20,7 @@ import { ImporterLienSheet } from '../components/importerLien'
 import { lienDans } from '../lib/lienImport'
 import { LieuEvt } from '../components/iconeEndroit'
 import { BadgeCompteARebours, EventDetailSheet, EventSheet, EventIcon } from '../components/sheets'
-import { AjoutCoursSheet, CartesCoursAVenir, enfantsDe, useLienScolaire, VueCours, type Mode as ModeAjoutCours } from '../components/cours'
+import { AjoutCoursSheet, CartesCoursAVenir, elevesDe, useLienScolaire, VueCours, type Mode as ModeAjoutCours } from '../components/cours'
 import { BilletDirect, useBilletsMaison } from '../components/billets'
 import { Art, AuDessus, Avatar, Btn, choisir, montrerDans, Nombre, BoutonRetour, type Retour, Rond, Screen, Segments, Sheet, Volet } from '../components/ui'
 import { CarteOrganiser } from '../components/CarteOrganiser'
@@ -2514,7 +2514,7 @@ export default function Organize({ retour }: { /** ouvert depuis la carte de l'a
   const [enfantCours, setEnfantCours] = useState<string | null>(null)
   const [raccourciCours, setRaccourciCours] = useState(false)
   const [ajoutCours, setAjoutCours] = useState<{ enfant: string | null; mode?: ModeAjoutCours } | null>(null)
-  const avecEnfants = enfantsDe(state.members).length > 0
+  const avecEnfants = elevesDe(state.members, state.me).length > 0
   const [adding, setAdding] = useState<{ day?: Date; kind?: EventKind; pour?: Member } | null>(null)
   // la feuille « Importer un événement », et ce avec quoi elle s'ouvre (un fichier choisi sur la carte, un texte collé…)
   const [lienAgenda, setLienAgenda] = useState<DepartImport | null>(null)

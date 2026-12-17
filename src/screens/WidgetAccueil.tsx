@@ -81,7 +81,7 @@ function Compagnon() {
 function Tache() {
   const [faite, cocher] = useState(false)
   return (
-    <button type="button" className="pm-tache" aria-pressed={faite} aria-label="Mettre la table"
+    <button type="button" className="pm-tache" aria-pressed={faite} aria-label="Mettre à jour le planning"
       onClick={e => {
         cocher(!faite)
         if (faite) select()
@@ -92,7 +92,7 @@ function Tache() {
         }
       }}>
       <span className="pm-case">{faite && <Check strokeWidth={3.5}/>}</span>
-      <span><small>{faite ? 'C’est fait !' : 'À faire'}</small><b>Mettre la table</b></span>
+      <span><small>{faite ? 'C’est fait !' : 'À faire'}</small><b>Mettre à jour le planning</b></span>
     </button>
   )
 }

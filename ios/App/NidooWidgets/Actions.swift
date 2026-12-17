@@ -188,49 +188,7 @@ struct Voter: AppIntent {
     }
 }
 
-// ───────── Jouer ─────────
-
-struct LancerPartie: AppIntent {
-    static var title: LocalizedStringResource = "Lancer une partie"
-    static var isDiscoverable: Bool = false
-
-    @Parameter(title: "Jeu")
-    var k: String
-    @Parameter(title: "Contre")
-    var a: String
-
-    init() {}
-    init(k: String, a: String) {
-        self.k = k
-        self.a = a
-    }
-
-    func perform() async throws -> some IntentResult {
-        await Action.faire("jeu_lancer", ["k": k, "a": a])
-        return .result()
-    }
-}
-
-struct JouerCoup: AppIntent {
-    static var title: LocalizedStringResource = "Jouer"
-    static var isDiscoverable: Bool = false
-
-    @Parameter(title: "Partie")
-    var id: String
-    @Parameter(title: "Coup")
-    var c: Int
-
-    init() {}
-    init(id: String, c: Int) {
-        self.id = id
-        self.c = c
-    }
-
-    func perform() async throws -> some IntentResult {
-        await Action.faire("jeu_coup", ["id": id, "c": c])
-        return .result()
-    }
-}
+// ───────── Le compagnon ─────────
 
 struct DonnerFriandise: AppIntent {
     static var title: LocalizedStringResource = "Donner une friandise"
@@ -238,51 +196,6 @@ struct DonnerFriandise: AppIntent {
 
     func perform() async throws -> some IntentResult {
         await Action.faire("friandise")
-        return .result()
-    }
-}
-
-/// Le memory : tout se passe sur le téléphone.
-struct RetournerCarte: AppIntent {
-    static var title: LocalizedStringResource = "Retourner une carte"
-    static var isDiscoverable: Bool = false
-
-    @Parameter(title: "Carte")
-    var i: Int
-    @Parameter(title: "Paires")
-    var paires: Int
-
-    init() {}
-    init(i: Int, paires: Int) {
-        self.i = i
-        self.paires = paires
-    }
-
-    func perform() async throws -> some IntentResult {
-        var local = Memoire.local
-        var m = local.memory[String(paires)] ?? Memory.nouveau(paires: paires)
-        if m.cartes.count != paires * 2 { m = Memory.nouveau(paires: paires, record: m.record) }
-        m.retourner(i)
-        local.memory[String(paires)] = m
-        Memoire.local = local
-        return .result()
-    }
-}
-
-struct NouveauMemory: AppIntent {
-    static var title: LocalizedStringResource = "Rejouer au memory"
-    static var isDiscoverable: Bool = false
-
-    @Parameter(title: "Paires")
-    var paires: Int
-
-    init() {}
-    init(paires: Int) { self.paires = paires }
-
-    func perform() async throws -> some IntentResult {
-        var local = Memoire.local
-        local.memory[String(paires)] = Memory.nouveau(paires: paires, record: local.memory[String(paires)]?.record)
-        Memoire.local = local
         return .result()
     }
 }

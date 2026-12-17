@@ -11,6 +11,7 @@ import { endroitDe } from '../lib/endroits'
 import { select, success, tap } from '../lib/haptic'
 import { autorisation, ilYA, lirePosition, messagePosition } from '../lib/localisation'
 import { partagerTexte } from '../lib/share'
+import { numerosFrancais, paysParDefaut } from '../lib/pays'
 import { useHome } from '../lib/store'
 import { afficherNational, lienAppel, lienMessage, numeroAvecDrapeau, numeroCanonique, numeroValable } from '../lib/telephone'
 import { DUREE_DERNIERE_POSITION_URGENCE, lienCarte, lienPrevenir, lienUrgence, libelleUrgence, messageDernierePosition, messagePrevenir, messageSms114, SECOURS, UTILES, type ModeUrgences, type Urgence } from '../lib/urgences'
@@ -235,7 +236,7 @@ type Fiche = { c: ContactUrgence | null; rang: number }
  *  que la personne et le numéro choisis. Ailleurs (Safari), le bouton n'apparaît pas. null : refermé sans choisir. */
 type Choisi = { nom: string; numero: string | null } | null
 type ContactPicker = { select: (proprietes: string[], options?: { multiple?: boolean }) => Promise<{ name?: string[]; tel?: string[] }[]> }
-function repertoire(): (() => Promise<Choisi>) | null {
+export function repertoire(): (() => Promise<Choisi>) | null {
   const iphone = pont
   if (iphone) {
     return async () => {
@@ -695,6 +696,12 @@ export function UrgencesSheet({ onClose, mode = 'appeler' }: { onClose: () => vo
           {principal && <PrevenirAuto contact={principal} etat={etat} lien={() => lienPrevenir([principal.numero], message())} />}
           <MesContacts contacts={contacts} ouvrir={ouvrir} lienSms={lienSms} />
           <h3 className="mb-2 mt-5 px-1 font-rond text-titre3">Les secours</h3>
+          {/* hors de France (le pays confirmé à l'accueil) : ces numéros ne sont pas les bons, on le dit avant la liste */}
+          {!numerosFrancais(paysParDefaut()) && (
+            <p className="mb-2 rounded-[16px] bg-peche-doux px-3.5 py-2.5 text-sous font-semibold text-peche-fonce">
+              Ce sont les numéros de la France. Là où tu vis, appelle le numéro des secours de ton pays ; le 112 marche dans toute l’Union européenne.
+            </p>
+          )}
           <div className="groupe shadow-carte">
             <ListeNumeros liste={SECOURS} sms={sms114} />
           </div>

@@ -578,7 +578,7 @@ export default function Home({ go, ouvrirPublication, active = true }: { go: (t:
           onClose={() => (tap(), setMoment(null))}
         />
       )}
-      {duJour !== null && !sheet && <SerieDuJour gain={duJour.gain} jours={duJour.jours} serie={serie} prenom={me.display_name.split(' ')[0]} onClose={() => (tap(), setDuJour(null))} />}
+      {duJour !== null && !sheet && active && <SerieDuJour gain={duJour.gain} jours={duJour.jours} serie={serie} prenom={me.display_name.split(' ')[0]} onClose={() => (tap(), setDuJour(null))} />}
       {sheet?.k === 'question' && <QuestionSheet onClose={() => setSheet(null)} />}
       {sheet?.k === 'photosMaison' && <HousePhotosSheet mode={sheet.mode} index={sheet.index} onAttached={setSouvenirAccroche} onClose={() => setSheet(null)} />}
       {sheet?.k === 'defiPhoto' && <ComposeSheet challenge={challengeOfDay()} onClose={() => setSheet(null)} />}

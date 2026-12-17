@@ -77,7 +77,7 @@ function garderReglages(r: ReglagesPartage) {
 }
 
 /** Partager (ou remettre à jour) ma position : lue sur le téléphone, puis envoyée à la maison. */
-function usePartager() {
+export function usePartager() {
   const { api, run, state, toast } = useHome()
   const [occupe, setOccupe] = useState(false)
   // « Activer le partage » qui n'aboutit pas (refusé, pas de signal) : dit sous le bouton, là où on a touché (la

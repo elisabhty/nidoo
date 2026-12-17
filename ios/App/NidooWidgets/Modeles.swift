@@ -173,12 +173,6 @@ struct Etat: Codable {
         return possibles.first(where: { $0.tel }) ?? possibles.first
     }
 
-    /// La partie à montrer : celle en cours contre ce proche, sinon la dernière finie contre lui.
-    func partie(_ jeu: String, contre adversaire: String?) -> Partie? {
-        let miennes = parties.filter { $0.k == jeu && (adversaire == nil || $0.adversaire(de: moi) == adversaire) }
-        return miennes.first(where: { !$0.fini }) ?? miennes.first
-    }
-
     func choses(_ liste: String) -> [Chose] {
         switch liste {
         case "courses": return self.liste.filter { $0.k == "course" }
@@ -188,7 +182,7 @@ struct Etat: Codable {
     }
 }
 
-/// Ce que les widgets gardent pour eux sur le téléphone : la confirmation d'un envoi, la dernière erreur, le memory.
+/// Ce que les widgets gardent pour eux sur le téléphone : la confirmation d'un envoi, la dernière erreur.
 struct Local: Codable {
     struct Envoi: Codable {
         var a: String
@@ -199,8 +193,6 @@ struct Local: Codable {
     var envoi: Envoi?
     var erreur: String?
     var erreurLe: Double?
-    /// les parties de memory, par nombre de paires
-    var memory: [String: Memory] = [:]
 
     /// Vient-on d'envoyer ce geste à ce proche ? (la confirmation reste quelques secondes)
     func vientDEnvoyer(a: String, k: String? = nil, date: Date) -> Bool {
@@ -217,50 +209,6 @@ struct Local: Codable {
 
     static let dureeConfirmation: Double = 6
     static let dureeErreur: Double = 8
-}
-
-/// Le memory des animaux : il se joue tout seul dans le widget, sans serveur.
-struct Memory: Codable {
-    /// l'animal de chaque carte
-    var cartes: [Int]
-    var trouvees: [Int] = []
-    /// les cartes retournées en ce moment (0 à 2)
-    var ouvertes: [Int] = []
-    var ouvertLe: Double = 0
-    var coups = 0
-    var record: Int?
-
-    static let animaux = ["panda", "renard", "ours", "lapin", "chat", "chien", "hibou", "koala", "lion", "pingouin", "grenouille", "licorne"]
-    /// Une paire ratée reste visible ce temps-là, puis se referme toute seule.
-    static let pause: Double = 2.2
-
-    static func nouveau(paires: Int, record: Int? = nil) -> Memory {
-        let choisis = Array(animaux.indices.shuffled().prefix(paires))
-        return Memory(cartes: (choisis + choisis).shuffled(), record: record)
-    }
-
-    var gagne: Bool { !cartes.isEmpty && trouvees.count == cartes.count }
-
-    /// Les cartes à montrer face visible à cet instant.
-    func visibles(_ date: Date) -> [Int] {
-        if ouvertes.count == 2, date.timeIntervalSince1970 - ouvertLe >= Memory.pause { return trouvees }
-        return trouvees + ouvertes
-    }
-
-    mutating func retourner(_ i: Int, date: Date = Date()) {
-        guard i >= 0, i < cartes.count, !trouvees.contains(i) else { return }
-        if ouvertes.count == 2 { ouvertes = [] }
-        guard !ouvertes.contains(i) else { return }
-        ouvertes.append(i)
-        ouvertLe = date.timeIntervalSince1970
-        guard ouvertes.count == 2 else { return }
-        coups += 1
-        if cartes[ouvertes[0]] == cartes[ouvertes[1]] {
-            trouvees += ouvertes
-            ouvertes = []
-            if gagne, coups < (record ?? Int.max) { record = coups }
-        }
-    }
 }
 
 /// La mémoire des widgets, dans le groupe d'apps.

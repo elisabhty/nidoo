@@ -4,6 +4,8 @@ import WidgetKit
 
 // Les widgets de NIDOO. Chacun lit l'état de la maison avec la clé widget (voir Donnees.swift)
 // et ses boutons agissent sans ouvrir l'appli (voir Actions.swift).
+// (Les trois jeux, Morpion, Puissance 4 et Memory, sont partis le 17 déc., à la demande d'Elisa : moins de widgets dans
+// la galerie. Les parties se jouent dans l'appli ; « Le mur de la famille » dit toujours quand c'est à toi.)
 
 @main
 struct LotNidoo: WidgetBundle {
@@ -11,7 +13,6 @@ struct LotNidoo: WidgetBundle {
         Tendresse().body
         UrgencesWidget()
         Organisation().body
-        Jeux().body
         RendezVousDirect()
         if #available(iOS 18.0, *) {
             BisouControle()
@@ -68,6 +69,7 @@ struct Tendresse: WidgetBundle {
         HumeurWidget()
         OuWidget()
         PhotoWidgetFamille()
+        CompagnonWidget()
     }
 }
 
@@ -77,15 +79,6 @@ struct Organisation: WidgetBundle {
         AFaireWidget()
         SondageWidget()
         MurWidget()
-    }
-}
-
-struct Jeux: WidgetBundle {
-    var body: some Widget {
-        MorpionWidget()
-        Puissance4Widget()
-        MemoryWidget()
-        CompagnonWidget()
     }
 }
 
@@ -197,39 +190,6 @@ struct MurWidget: Widget {
         .configurationDisplayName("Le mur de la famille")
         .description("Toute la maison d’un coup d’œil : les proches, la dernière attention, la prochaine date, ce qu’il reste à faire.")
         .supportedFamilies([.systemLarge])
-    }
-}
-
-struct MorpionWidget: Widget {
-    var body: some WidgetConfiguration {
-        AppIntentConfiguration(kind: "NidooMorpion", intent: ChoixProche.self, provider: FournisseurProche()) { e in
-            Selon { f in VueMorpion(e: e, f: f) }
-        }
-        .configurationDisplayName("Morpion")
-        .description("Une partie contre un proche, chacun son tour, depuis l’écran d’accueil.")
-        .supportedFamilies([.systemMedium, .systemLarge])
-    }
-}
-
-struct Puissance4Widget: Widget {
-    var body: some WidgetConfiguration {
-        AppIntentConfiguration(kind: "NidooPuissance4", intent: ChoixProche.self, provider: FournisseurProche()) { e in
-            Selon { f in VuePuissance4(e: e, f: f) }
-        }
-        .configurationDisplayName("Puissance 4")
-        .description("Touche une colonne, le pion tombe. Contre un proche, chacun son tour.")
-        .supportedFamilies([.systemLarge])
-    }
-}
-
-struct MemoryWidget: Widget {
-    var body: some WidgetConfiguration {
-        StaticConfiguration(kind: "NidooMemory", provider: FournisseurLocal()) { e in
-            Selon { f in VueMemory(e: e, f: f) }
-        }
-        .configurationDisplayName("Memory des animaux")
-        .description("Retrouve les paires. Un petit jeu pour toi, même sans réseau.")
-        .supportedFamilies([.systemMedium, .systemLarge])
     }
 }
 

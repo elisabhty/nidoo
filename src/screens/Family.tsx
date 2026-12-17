@@ -1,5 +1,5 @@
 import { ActionModifier, IndiceModifier } from '../components/ActionModifier'
-import { ALargeSmall, Baby, Bell, Cake, House as HouseIcon, PawPrint, Sparkles, Check, ChevronRight, CircleHelp, Glasses, Clock, Copy, Heart, HeartPulse, Info, LayoutGrid, LocateFixed, LogOut, Mail, MessageCircle, Phone, Plus, RefreshCw, Share, ShieldCheck, Smartphone, Timer, Trash2, UserCog, UserRound, UserRoundPlus, Volume2, VolumeX } from 'lucide-react'
+import { ALargeSmall, Baby, Bell, Cake, CalendarSync, ListChecks, House as HouseIcon, PawPrint, Sparkles, Check, ChevronRight, CircleHelp, Glasses, Clock, Copy, Heart, HeartPulse, Info, LayoutGrid, LocateFixed, LogOut, Mail, MessageCircle, Phone, Plus, RefreshCw, Share, ShieldCheck, Smartphone, Timer, Trash2, UserCog, UserRound, UserRoundPlus, Volume2, VolumeX } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import House from '../components/House'
 import { DrawingsSheet } from '../components/drawing'
@@ -41,17 +41,21 @@ import { demanderPartage, useDemandeInviter } from '../lib/demandes'
 import { autoActif, etatDirect, reglerAuto, retirerRendezVous } from '../lib/direct'
 import { reglerGrandTexte, reglerModeSimple, useConfort } from '../lib/confort'
 import { HEURE_QUESTION, reglerRituel, rituelActif } from '../lib/rituels'
+import { AgendaTelephoneSheet } from '../components/agendaTelephone'
+import { agendaPossible, lireSync } from '../lib/agendaTelephone'
+import { lireInstallation } from '../lib/installation'
+import { planifierRappelsTaches, rappelsTachesActifs, reglerRappelsTaches } from '../lib/rappelsTaches'
 import { demanderNotifications, premiereNotification, reponseNotifications } from '../lib/notifications'
 import { Capacitor } from '@capacitor/core'
 
-type Open = null | 'profil' | 'maison' | 'plus' | 'compte' | 'ajouter' | 'widgets' | 'catalogue' | 'anniversaire' | 'invitation' | 'demandes' | 'numero' | 'gestion' | 'contacts' | 'confidentialite' | 'notifications' | 'rappels' | 'apropos' | 'partagerLien'
+type Open = null | 'agenda' | 'profil' | 'maison' | 'plus' | 'compte' | 'ajouter' | 'widgets' | 'catalogue' | 'anniversaire' | 'invitation' | 'demandes' | 'numero' | 'gestion' | 'contacts' | 'confidentialite' | 'notifications' | 'rappels' | 'apropos' | 'partagerLien'
 /** Le style de la maison, tel qu'on le choisit (Mes maisons › Personnalisation). */
 // le même nom que sur les cartes du choix (« Le Refuge », pas « Chalet »)
 const STYLE_MAISON = Object.fromEntries(HOUSES.map((h) => [h.key, h.label])) as Record<HouseType, string>
 const texteRecherche = (v: string) => v.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim()
 
 /** Taille des widgets iOS : petit 158 × 158, moyen 338 × 158, grand 338 × 354. */
-export default function Family({ onGuide, onRetour }: { onGuide: () => void; onRetour: () => void }) {
+export default function Family({ onGuide, onInstaller, onRetour }: { onGuide: () => void; /** les questions de départ de la maison, reprises ou refaites */ onInstaller: () => void; onRetour: () => void }) {
   const { state, run, api, circles, open, requests } = useHome()
   const { family, me, members } = state
   const [sheet, setSheet] = useState<Open>(null)
@@ -381,6 +385,7 @@ export default function Family({ onGuide, onRetour }: { onGuide: () => void; onR
           <NotificationsRow onClick={() => setSheet('notifications')} />
           <RappelRow />
           <RappelsEvenementsRow onClick={() => setSheet('rappels')} />
+          {agendaPossible() && <Row icon={<CalendarSync size={17} strokeWidth={2.4} />} tint="#2F7FD0" label="Synchroniser mon agenda" value={lireSync(state.family.id) ? 'Activé' : undefined} onClick={() => setSheet('agenda')} />}
           <DirectRow />
           {WIDGETS && <Row icon={<LayoutGrid size={16} strokeWidth={2.4} />} tint="#8E6FF0" label="Widgets" hint="Ta famille sur l’écran d’accueil" onClick={() => setSheet('widgets')} />}
         </GroupeReglages>
@@ -390,6 +395,8 @@ export default function Family({ onGuide, onRetour }: { onGuide: () => void; onR
           <Row icon={<UserCog size={17} strokeWidth={2.4} />} tint="#8E8AA3" label="Gestion du compte" onClick={() => setSheet('gestion')} last />
         </GroupeReglages>
         <GroupeReglages titre="Aide et informations">
+          {/* les questions de l'accueil (famille, emplois du temps, repas, autorisations) : à finir, ou à refaire */}
+          <Row icon={<ListChecks size={17} strokeWidth={2.4} />} tint="#236345" label="Installer la maison" value={lireInstallation(state.family.id) ? 'À finir' : undefined} onClick={onInstaller} />
           <Row icon={<CircleHelp size={17} strokeWidth={2.4} />} tint="#F58B5C" label="Comment ça marche" onClick={onGuide} />
           <Row icon={<Share size={17} strokeWidth={2.4} />} tint="#7A5AE0" label="Partager un lien vers Nidoo" onClick={() => setSheet('partagerLien')} />
           <MiseAJourRow />
@@ -525,6 +532,7 @@ export default function Family({ onGuide, onRetour }: { onGuide: () => void; onR
       {sheet === 'confidentialite' && <ConfidentialiteSheet reglable={!!state.positionsReglables} endroitsPartages={state.endroitsPartages} onClose={() => setSheet(null)} />}
       {sheet === 'notifications' && <NotificationsSheet onClose={() => setSheet(null)} />}
       {sheet === 'rappels' && <RappelsEvenementsSheet onClose={() => setSheet(null)} />}
+      {sheet === 'agenda' && <AgendaTelephoneSheet onClose={() => setSheet(null)} />}
       {sheet === 'apropos' && <AProposSheet onClose={() => setSheet(null)} />}
       {sheet === 'partagerLien' && (
         <Sheet title="Partager vers Nidoo" onClose={() => setSheet(null)}>
@@ -1062,10 +1070,12 @@ function NotificationsSheet({ onClose }: { onClose: () => void }) {
     void api.reglerNotifications(r).catch(() => undefined)
   }
   const prenom = state.me.display_name
+  const [rappelsTaches, setRappelsTaches] = useState(rappelsTachesActifs)
   const ce: { titre: string; detail: string }[] = [
     { titre: 'Question du jour', detail: `Tous les jours à ${HEURE_QUESTION} h, si tu l’as gardée` },
     { titre: 'Rappels d’événements', detail: 'Ceux que tu choisis dans la fiche d’un événement' },
     { titre: 'Minuteurs de recette', detail: 'Quand c’est l’heure de sortir le plat' },
+    { titre: 'Rappels de tâches', detail: 'À 9 h, le jour limite des tâches qui te reviennent' },
   ]
   return (
     <Sheet title="Notifications" onClose={onClose}>
@@ -1102,9 +1112,14 @@ function NotificationsSheet({ onClose }: { onClose: () => void }) {
       <h3 className="mb-2 mt-5 px-1 font-rond text-titre3">Ce que NIDOO t’envoie</h3>
       <div className="groupe shadow-carte">
         {ce.map((c, i) => (
-          <div key={c.titre} className={`px-4 py-3 ${i < ce.length - 1 ? 'border-b border-trait' : ''}`}>
-            <p className="text-corps font-semibold">{c.titre}</p>
-            <p className="text-note text-brume">{c.detail}</p>
+          <div key={c.titre} className={`flex items-center gap-3 px-4 py-3 ${i < ce.length - 1 ? 'border-b border-trait' : ''}`}>
+            <div className="min-w-0 flex-1">
+              <p className="text-corps font-semibold">{c.titre}</p>
+              <p className="text-note text-brume">{c.detail}</p>
+            </div>
+            {c.titre === 'Rappels de tâches' && (
+              <Switch on={rappelsTaches} label="Rappels de tâches" onChange={(v) => { setRappelsTaches(v); reglerRappelsTaches(v); void planifierRappelsTaches(state.items, state.me.id) }} />
+            )}
           </div>
         ))}
       </div>

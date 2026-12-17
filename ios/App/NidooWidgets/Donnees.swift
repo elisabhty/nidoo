@@ -91,10 +91,6 @@ enum Source {
         // la confirmation « envoyé » et le message d'erreur s'effacent
         if let envoi = base.local.envoi { instants.append(Date(timeIntervalSince1970: envoi.le + Local.dureeConfirmation)) }
         if let le = base.local.erreurLe { instants.append(Date(timeIntervalSince1970: le + Local.dureeErreur)) }
-        // une paire ratée au memory se referme
-        for m in base.local.memory.values where m.ouvertes.count == 2 {
-            instants.append(Date(timeIntervalSince1970: m.ouvertLe + Memory.pause))
-        }
         // à minuit, « demain » devient « aujourd'hui »
         if let demain = Calendar.current.date(byAdding: .day, value: 1, to: Calendar.current.startOfDay(for: maintenant)) {
             instants.append(demain.addingTimeInterval(2))
@@ -145,19 +141,6 @@ struct Fournisseur: TimelineProvider {
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<Entree>) -> Void) {
         Task { completion(Source.chronologie(await Source.entree())) }
-    }
-}
-
-/// Le memory : tout est sur le téléphone, on ne demande rien au serveur.
-struct FournisseurLocal: TimelineProvider {
-    func placeholder(in context: Context) -> Entree { .exemple() }
-
-    func getSnapshot(in context: Context, completion: @escaping (Entree) -> Void) {
-        completion(context.isPreview ? .exemple() : Entree(date: Date(), etat: nil, local: Memoire.local))
-    }
-
-    func getTimeline(in context: Context, completion: @escaping (Timeline<Entree>) -> Void) {
-        completion(Source.chronologie(Entree(date: Date(), etat: nil, local: Memoire.local)))
     }
 }
 

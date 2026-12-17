@@ -67,16 +67,6 @@ struct Planche: View {
         return x
     }
 
-    private var partieFinie: Entree {
-        var x = Entree.exemple()
-        if var etat = x.etat {
-            etat.parties[0] = Etat.Partie(id: "p1", k: "morpion", p1: "moi", p2: "mamie", tour: nil, fini: true, gagne: "moi",
-                                          g: [1, 2, 2, 0, 1, 0, 2, 0, 1], der: 8, ligne: [0, 4, 8], q: etat.parties[0].q)
-            x.etat = etat
-        }
-        return x
-    }
-
     private var erreur: Entree {
         var x = Entree.exemple()
         x.local.erreur = "Pas de réseau"
@@ -214,15 +204,11 @@ struct Planche: View {
             Cadre(f: .systemLarge) { VueMur(e: e, f: .systemLarge) }
             Cadre(f: .systemLarge) { VueMur(e: aDeux, f: .systemLarge) }
         case 4:
-            Cadre(f: .systemLarge) { VueMorpion(e: e, f: .systemLarge) }
-            Cadre(f: .systemLarge) { VuePuissance4(e: e, f: .systemLarge) }
+            // (les trois jeux sont partis le 17 déc.) la liste des tâches, en grand
+            Cadre(f: .systemLarge) { VueAFaire(e: e, f: .systemLarge) }
         case 5:
-            Cadre(f: .systemMedium) { VueMorpion(e: e, f: .systemMedium) }
-            Cadre(f: .systemMedium) { VueMorpion(e: partieFinie, f: .systemMedium) }
-            Cadre(f: .systemMedium) { VueMemory(e: e, f: .systemMedium) }
             Cadre(f: .systemMedium) { VueAttentions(e: envoye(a: "mamie", k: "calin"), f: .systemMedium) }
         case 6:
-            Cadre(f: .systemLarge) { VueMemory(e: e, f: .systemLarge) }
             Cadre(f: .systemLarge) { VueAFaire(e: sansTache, f: .systemLarge) }
         case 9:
             HStack(spacing: 24) {
@@ -310,7 +296,7 @@ struct Planche: View {
         default:
             Cadre(f: .systemMedium) { VueSondage(e: sixChoix, f: .systemMedium) }
             Cadre(f: .systemLarge) { VueMur(e: toutCalme, f: .systemLarge) }
-            Cadre(f: .systemMedium) { VueMorpion(e: pasBranche, f: .systemMedium) }
+            Cadre(f: .systemMedium) { VueAttentions(e: pasBranche, f: .systemMedium) }
         }
     }
 }

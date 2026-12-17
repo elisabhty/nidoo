@@ -1,5 +1,6 @@
 // Le catalogue des widgets (Elisa, 3 déc. : « une page dédiée aux widgets, avec des filtres par taille ») : les vrais
 // widgets de l'appli iPhone (ios/App/NidooWidgets), leurs tailles, et ce qu'ils font (leur description dans iOS).
+// Les trois jeux (Morpion, Puissance 4, Memory) sont partis le 17 déc., à sa demande : moins de widgets dans la galerie.
 
 export type Taille = 'petit' | 'moyen' | 'grand'
 
@@ -31,9 +32,6 @@ export const CATALOGUE: readonly WidgetNidoo[] = [
   { kind: 'NidooSondage', nom: 'Sondage', court: 'Vote d’un toucher', long: 'Le sondage du moment : vote d’un toucher.', art: 'picto-bulle', tailles: ['moyen'] },
   { kind: 'NidooMur', nom: 'Le mur de la famille', court: 'Toute la maison d’un coup d’œil', long: 'Toute la maison d’un coup d’œil : les proches, la dernière attention, la prochaine date, ce qu’il reste à faire.', art: 'picto-photo', tailles: ['grand'] },
   { kind: 'NidooCompagnon', nom: 'Notre compagnon', court: 'Une friandise d’un toucher', long: 'Une friandise pour le compagnon de la famille.', art: 'pet-panda', tailles: ['petit'] },
-  { kind: 'NidooMorpion', nom: 'Morpion', court: 'Une partie contre un proche', long: 'Une partie contre un proche, chacun son tour, depuis l’écran d’accueil.', art: 'jeu-morpion', tailles: ['moyen', 'grand'] },
-  { kind: 'NidooPuissance4', nom: 'Puissance 4', court: 'Chacun son tour', long: 'Touche une colonne, le pion tombe. Contre un proche, chacun son tour.', art: 'jeu-puissance4', tailles: ['grand'] },
-  { kind: 'NidooMemory', nom: 'Memory des animaux', court: 'Retrouve les paires', long: 'Retrouve les paires. Un petit jeu pour toi, même sans réseau.', art: 'jeu-memory', tailles: ['moyen', 'grand'] },
 ]
 
 export const NOM_TAILLE: Record<Taille, string> = { petit: 'Petit', moyen: 'Moyen', grand: 'Grand' }

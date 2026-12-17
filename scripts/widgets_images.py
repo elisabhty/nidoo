@@ -21,10 +21,8 @@ for n in ['maison', 'appartement', 'chalet']:
     IMAGES[f'maison-{n}'] = (f'maison-{n}', 420)
 for n in ['chat', 'chien', 'lapin', 'renard', 'panda', 'koala', 'pingouin', 'hibou']:
     IMAGES[f'pet-{n}'] = (f'pet-{n}', 300)
-for n in ['morpion', 'puissance4', 'memory']:
+for n in ['morpion', 'puissance4']:
     IMAGES[f'jeu-{n}'] = (f'jeu-{n}', 150)
-for n in ['panda', 'renard', 'ours', 'lapin', 'chat', 'chien', 'hibou', 'koala', 'lion', 'pingouin', 'grenouille', 'licorne']:
-    IMAGES[f'animal-{n}'] = (f'avatar-{n}', 150)
 IMAGES['friandises'] = ('shop-friandises', 120)
 IMAGES['panda'] = ('../panda', 300)
 

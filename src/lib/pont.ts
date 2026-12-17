@@ -32,6 +32,10 @@ export type Pont = {
   ecouteDirecte(): Promise<{ ok: boolean }>
   /** Le widget « Urgences » : le prénom de mon contact principal (null : pas encore de contact). */
   urgences(o: { principal: string | null }): Promise<void>
+  /** « Synchroniser mon agenda » : les calendriers de l'iPhone (demande l'accès la première fois), puis les rendez-vous
+   *  de ceux que j'ai choisis, d'aujourd'hui à dans `jours` jours. Lecture seule. */
+  agendas(): Promise<{ etat: 'oui' | 'refuse'; liste?: { id: string; nom: string; compte: string; couleur: string }[] }>
+  agendaEvenements(o: { ids: string[]; jours: number }): Promise<{ evenements: { cle: string; titre: string; debut: number; fin: number; journee: boolean; lieu?: string; repete?: string }[] }>
   addListener(nom: 'ouvrir', f: (e: { chemin: string }) => void): Promise<PluginListenerHandle>
 }
 

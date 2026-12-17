@@ -29,6 +29,7 @@ import {
   lienDuQr, partageDit, peutModifierCours, preparatifsSuggeres, prochainJourDecole, resume, semaineDe, semaineDite, vacancesDu,
   type Cours, type CoursLu, type CoursNouveau, type Creneau, type DonneesCours, type ModePartage, type PartageCours, type SemaineCours, type Vacances, type Zone,
 } from '../lib/cours'
+import { jeSuisEnCours, lireJournees } from '../lib/installation'
 import type { Member } from '../lib/types'
 
 const EVT = 'nidoo-cours'
@@ -38,6 +39,20 @@ export const signalerCours = () => window.dispatchEvent(new Event(EVT))
 export function enfantsDe(members: Member[]): Member[] {
   return members.filter((m) => ['fille', 'garcon'].includes(persoOf(lookOf(m.avatar, m.user_id ?? m.id)).g))
 }
+
+/** Ceux qui ont un emploi du temps (Elisa, 17 déc. : « est-ce que c'est un étudiant ? quelqu'un en reconversion ? ») :
+ *  les enfants de la maison, moi si j'ai dit que j'étudie ou que je me forme, et tout adulte dont on voit déjà des cours. */
+export function elevesDe(members: Member[], moi: Member, donnees?: DonneesCours | null): Member[] {
+  const enfants = enfantsDe(members)
+  const enCours = jeSuisEnCours(lireJournees(moi.id))
+  const autres = members.filter((m) => !enfants.includes(m) && ((m.id === moi.id && enCours) || (!!donnees && (aDesCours(donnees, m.id) || donnees.enfants.some((e) => e.member_id === m.id && e.ical_nom)))))
+  // moi d'abord : c'est mon emploi du temps que je viens voir
+  return [...autres.filter((m) => m.id === moi.id), ...enfants, ...autres.filter((m) => m.id !== moi.id)]
+}
+const estEnfant = (m: Member) => enfantsDe([m]).length > 0
+/** Les vacances scolaires mettent l'école en pause, pas une formation ni la fac : un adulte n'en a pas ici. */
+const AUCUNES_VACANCES: Vacances[] = []
+const vacancesPour = (m: Member | undefined, v: Vacances[]) => (m && !estEnfant(m) ? AUCUNES_VACANCES : v)
 
 // Ce que l'en-tête d'Organiser dit du lien avec l'école (maquette d'Elisa, 14 déc. : « Sync calendrier actif ») : le
 // dernier état lu par useCours, sans rien recharger de plus. Un fichier .ics importé ne compte pas (il ne se relit pas).
@@ -100,7 +115,7 @@ export function useCours() {
   return { donnees, setDonnees, erreur, recharger, vacances }
 }
 
-const aDesCours = (d: DonneesCours, id: string) => d.cours.some((c) => c.member_id === id) || d.seances.some((s) => s.member_id === id)
+export const aDesCours = (d: DonneesCours, id: string) => d.cours.some((c) => c.member_id === id) || d.seances.some((s) => s.member_id === id)
 
 // ───────── Une matière : son emoji, sa couleur ─────────
 
@@ -163,15 +178,15 @@ export function CartesCoursAVenir({ onVoir }: { onVoir: (memberId: string) => vo
   const [ouvert, setOuvert] = useState<string | null>(null)
   if (!donnees) return null
   const maintenant = new Date()
-  const cartes = enfantsDe(state.members)
+  const cartes = elevesDe(state.members, state.me, donnees)
     .filter((m) => aDesCours(donnees, m.id))
-    .map((m) => ({ m, j: prochainJourDecole(donnees, m.id, maintenant, vacances) }))
+    .map((m) => ({ m, j: prochainJourDecole(donnees, m.id, maintenant, vacancesPour(m, vacances)) }))
     // seulement les jours de classe tout proches (pas pendant les vacances)
     .filter((x): x is { m: Member; j: Prochain } => !!x.j && x.j.jour.getTime() - maintenant.getTime() < 3.5 * 86400000)
   if (!cartes.length) return null
   return (
     <section aria-label="L’école" className="mb-6">
-      <h2 className="entete">L’école</h2>
+      <h2 className="entete">{cartes.some((c) => estEnfant(c.m)) ? 'L’école' : 'Les cours'}</h2>
       <div className="mx-4 flex flex-col gap-2.5">
         {cartes.map(({ m, j }) => {
           const r = resume(j.creneaux)
@@ -189,7 +204,7 @@ export function CartesCoursAVenir({ onVoir }: { onVoir: (memberId: string) => vo
                   <span className="mt-0.5 font-rond text-[19px] font-semibold">{j.jour.getDate()}</span>
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block wrap-break-word text-corps font-semibold leading-snug">{m.display_name} · École</span>
+                  <span className="block wrap-break-word text-corps font-semibold leading-snug">{m.display_name} · {estEnfant(m) ? 'École' : 'Cours'}</span>
                   <span className={`mt-0.5 block text-note ${auj ? 'font-semibold text-peche-fonce' : 'text-brume'}`}>
                     {[quandJour(j.jour), r.debut && r.fin ? `${heureDite(r.debut)} – ${heureDite(r.fin)}` : '', r.cantine ? 'Cantine' : ''].filter(Boolean).join(' · ')}
                   </span>
@@ -279,9 +294,9 @@ export function VueCours(props: PropsVue) {
 function CorpsCours({ enfant0, onAjouter, onEnfant, onRaccourci, onPetit }: PropsVue & { onPetit: () => void }) {
   const { state, api, toast } = useHome()
   const fid = state.family.id
-  const { donnees, setDonnees, erreur, recharger, vacances } = useCours()
+  const { donnees, setDonnees, erreur, recharger, vacances: vacancesEcole } = useCours()
   const { estPret, cocher } = usePrets(donnees, setDonnees)
-  const enfants = enfantsDe(state.members)
+  const enfants = elevesDe(state.members, state.me, donnees)
   const [choisi, setChoisi] = useState<string | null>(() => {
     try {
       return enfant0 ?? localStorage.getItem(cleEnfant(fid))
@@ -291,6 +306,7 @@ function CorpsCours({ enfant0, onAjouter, onEnfant, onRaccourci, onPetit }: Prop
   })
   useEffect(() => { if (enfant0) setChoisi(enfant0) }, [enfant0])
   const enfant = enfants.find((m) => m.id === choisi) ?? enfants[0]
+  const vacances = vacancesPour(enfant, vacancesEcole)
   // le + d'Organiser ajoute pour l'enfant affiché
   const idEnfant = enfant?.id
   useEffect(() => { if (idEnfant) onEnfant?.(idEnfant) }, [idEnfant, onEnfant])
@@ -491,7 +507,7 @@ function CorpsCours({ enfant0, onAjouter, onEnfant, onRaccourci, onPetit }: Prop
           compact: true,
         }}>
           {/* les quatre façons, tout de suite : pas de bouton qui ouvre un menu */}
-          <OptionsAjout onChoisir={(k) => onAjouter(e.id, k)} />
+          <OptionsAjout onChoisir={(k) => onAjouter(e.id, k)} adulte={!estEnfant(e)} />
         </CarteOrganiser>
       ) : (
         <>
@@ -508,7 +524,7 @@ function CorpsCours({ enfant0, onAjouter, onEnfant, onRaccourci, onPetit }: Prop
               {semaineDite(semaine, jours)}
             </button>
             <button type="button" aria-label="Semaine suivante" onClick={() => changerSemaine(1)} className="presse cible flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-carte text-encre shadow-carte"><ChevronRight size={18} strokeWidth={2.6} /></button>
-            {donnees.zone && (
+            {donnees.zone && estEnfant(e) && (
               // le réglage, pas l'annonce des vacances : « Vacances zone B » laissait croire qu'on y était
               <button type="button" onClick={() => (tap(), setZoneOuverte(true))} aria-label={`Zone ${donnees.zone} des vacances scolaires : changer`} className="presse cible flex h-9 shrink-0 items-center rounded-full bg-carte px-3 text-note font-semibold text-encre shadow-carte">
                 Zone {donnees.zone}
@@ -990,12 +1006,21 @@ const OPTIONS_AJOUT: { k: Exclude<Mode, 'menu'>; icone: string; titre: string; t
   { k: 'cours', icone: '✏️', titre: 'Un cours ou une activité', texte: 'Un créneau à la fois' },
 ]
 
+/** Études, formation, reconversion : le lien vient de l'école ou du centre (ADE, Hyperplanning, Celcat…), et pas de journée
+ *  type d'école primaire. */
+const OPTIONS_ADULTE: typeof OPTIONS_AJOUT = [
+  { k: 'photo', icone: '📸', titre: 'Prendre en photo', texte: 'La feuille de ta formation, ou une capture d’écran' },
+  { k: 'lien', icone: '🔗', titre: 'Relier mon emploi du temps', texte: 'Le lien iCal de ton école ou de ton centre : il se met à jour tout seul' },
+  { k: 'cours', icone: '✏️', titre: 'Un cours ou une séance', texte: 'Un créneau à la fois' },
+]
+
 /** Les quatre façons de remplir un emploi du temps : dans la feuille du +, et tout de suite sur l'écran vide. */
-function OptionsAjout({ onChoisir }: { onChoisir: (k: Exclude<Mode, 'menu'>) => void }) {
+function OptionsAjout({ onChoisir, adulte = false }: { onChoisir: (k: Exclude<Mode, 'menu'>) => void; adulte?: boolean }) {
+  const options = adulte ? OPTIONS_ADULTE : OPTIONS_AJOUT
   return (
     <div className="groupe bg-fond">
-      {OPTIONS_AJOUT.map((o, i) => (
-        <button key={o.k} type="button" onClick={() => (tap(), onChoisir(o.k))} className={`presse-ligne flex min-h-[64px] w-full items-center gap-3 px-3.5 py-2.5 text-left ${i < OPTIONS_AJOUT.length - 1 ? 'border-b border-trait' : ''}`}>
+      {options.map((o, i) => (
+        <button key={o.k} type="button" onClick={() => (tap(), onChoisir(o.k))} className={`presse-ligne flex min-h-[64px] w-full items-center gap-3 px-3.5 py-2.5 text-left ${i < options.length - 1 ? 'border-b border-trait' : ''}`}>
           <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] bg-carte text-[20px] shadow-carte">{o.icone}</span>
           <span className="min-w-0 flex-1">
             <span className="block text-corps font-semibold">{o.titre}</span>
@@ -1012,7 +1037,7 @@ const cleDemande = (eleve: string) => `nidoo.cours.demande.${eleve}`
 
 /** Un élève qui a son compte tient son emploi du temps : on ne le remplit pas à sa place, on le lui demande (un mot,
  *  qu'il reçoit comme une attention). Une fois par jour, pour ne pas le harceler. */
-function DemanderCours({ eleve }: { eleve: Member }) {
+export function DemanderCours({ eleve }: { eleve: Member }) {
   const { state, run } = useHome()
   const [fait, setFait] = useState(() => {
     try {
@@ -1047,7 +1072,9 @@ function DemanderCours({ eleve }: { eleve: Member }) {
 
 export function AjoutCoursSheet({ enfant0, mode0 = 'menu', onClose }: { enfant0?: string | null; mode0?: Mode; onClose: () => void }) {
   const { state } = useHome()
-  const tous = enfantsDe(state.members)
+  const eleves = elevesDe(state.members, state.me)
+  const demande = state.members.find((m) => m.id === enfant0)
+  const tous = demande && !eleves.includes(demande) ? [demande, ...eleves] : eleves
   // seulement ceux que je peux remplir : le mien, et ceux des enfants sans téléphone (un élève qui a son compte remplit le sien)
   const enfants = tous.filter((m) => peutModifierCours(m, state.me))
   const [enfantId, setEnfantId] = useState(enfant0 ?? enfants[0]?.id ?? null)
@@ -1088,7 +1115,7 @@ export function AjoutCoursSheet({ enfant0, mode0 = 'menu', onClose }: { enfant0?
           </div>
         </>
       )}
-      <OptionsAjout onChoisir={setMode} />
+      <OptionsAjout onChoisir={setMode} adulte={!estEnfant(enfant)} />
     </Sheet>
   )
 }
@@ -1242,6 +1269,8 @@ function AjoutLien({ enfant, onClose, onRetour }: { enfant: Member; onClose: () 
   const { state, api, toast } = useHome()
   // l'élève relie le sien depuis son propre compte Pronote : pas d'enfant à choisir dans « Données à récupérer »
   const moi = enfant.id === state.me.id
+  // études, formation, reconversion (Elisa, 17 déc.) : le lien vient de l'école ou du centre, pas de Pronote
+  const adulte = !estEnfant(enfant)
   const sonEmploi = moi ? 'Ton emploi du temps' : `L’emploi du temps de ${enfant.display_name}`
   const [url, setUrl] = useState('')
   const [enCours, setEnCours] = useState(false)
@@ -1337,23 +1366,26 @@ function AjoutLien({ enfant, onClose, onRetour }: { enfant: Member; onClose: () 
     )
   }
   return (
-    <Sheet title="Relier Pronote" onClose={onClose} retour={onRetour}>
+    <Sheet title={adulte ? 'Relier mon emploi du temps' : 'Relier Pronote'} onClose={onClose} retour={onRetour}>
       <ol className="mb-4 flex flex-col gap-2.5 text-sous">
-        {[
+        {(adulte ? [
+          ['Dans ton espace en ligne', 'cherche « Exporter en iCal », « Synchroniser » ou « S’abonner au calendrier » (Hyperplanning, ADE, Ypareo…).'],
+          ['Ici', 'copie l’adresse, puis colle-la. Les séances déplacées ou annulées suivent toutes seules.'],
+        ] : [
           // le chemin de PRONOTE 2026 (vu sur la démo d'Index Éducation, sur ordinateur et sur le site mobile) : l'export
           // n'est plus dans l'emploi du temps ; un lien par enfant dans l'espace parents ; le QR code, sur ordinateur
           ['Pronote', moi ? 'Mes données › Compte › « Export au format iCal ».' : `Informations personnelles (ou Mes données) › Compte › « Export au format iCal », puis ${enfant.display_name} dans « Données à récupérer ».`],
           ['ÉcoleDirecte', 'Agenda › « Synchroniser mon agenda ».'],
           ['Ici', 'Pronote sur un ordinateur : scanne le QR code. Sur ce téléphone : « Copier l’adresse », puis colle-la. Les cours déplacés ou annulés suivent tout seuls.'],
-        ].map(([t, x], i) => (
+        ]).map(([t, x], i) => (
           <li key={t} className="flex gap-3">
             <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-teinte-doux text-note font-semibold text-teinte-fonce">{i + 1}</span>
             <span className="min-w-0 flex-1"><span className="font-semibold">{t}</span> : {x}</span>
           </li>
         ))}
       </ol>
-      <Btn onClick={() => (tap(), setErreur(null), setScan(true))} disabled={enCours}><ScanQrCode size={18} strokeWidth={2.4} /> {enCours ? 'Lecture du calendrier…' : 'Scanner le QR code'}</Btn>
-      <p className="mb-1.5 mt-4 text-note font-semibold text-brume">Ou colle l’adresse</p>
+      {!adulte && <Btn onClick={() => (tap(), setErreur(null), setScan(true))} disabled={enCours}><ScanQrCode size={18} strokeWidth={2.4} /> {enCours ? 'Lecture du calendrier…' : 'Scanner le QR code'}</Btn>}
+      <p className="mb-1.5 mt-4 text-note font-semibold text-brume">{adulte ? 'L’adresse du calendrier' : 'Ou colle l’adresse'}</p>
       <div className="flex items-center gap-2">
         <input enterKeyHint="done" id="cours-lien" className="champ min-w-0 flex-1" inputMode="url" autoComplete="off" autoCapitalize="off" spellCheck={false} placeholder="webcal://…" value={url} onChange={(e) => setUrl(e.target.value)} onPaste={(e) => { const t = e.clipboardData.getData('text').trim(); if (/^(webcals?|https?):\/\//i.test(t)) { e.preventDefault(); setUrl(t); void relier(t) } }} />
         <button type="button" aria-label="Coller le lien" onClick={() => void coller()} className="presse cible flex h-[48px] w-[48px] shrink-0 items-center justify-center rounded-[14px] bg-teinte-doux text-teinte-fonce"><ClipboardPaste size={19} strokeWidth={2.4} /></button>
@@ -1364,7 +1396,7 @@ function AjoutLien({ enfant, onClose, onRetour }: { enfant: Member; onClose: () 
         <FileUp size={18} strokeWidth={2.4} className="shrink-0 text-teinte-fonce" aria-hidden="true" />
         <span className="min-w-0 flex-1">
           <span className="block text-sous font-semibold">Ou importer le fichier .ics</span>
-          <span className="block text-note text-brume">Si le site de l’école refuse le lien : « Exporter », au même endroit dans Pronote. Il ne se relit pas tout seul.</span>
+          <span className="block text-note text-brume">{adulte ? 'Si le site refuse le lien : télécharge le calendrier. Il ne se relit pas tout seul.' : 'Si le site de l’école refuse le lien : « Exporter », au même endroit dans Pronote. Il ne se relit pas tout seul.'}</span>
         </span>
       </button>
       <input ref={champFichier} type="file" accept=".ics,text/calendar" hidden onChange={(e) => (void importer(e.target.files?.[0]), (e.target.value = ''))} />
