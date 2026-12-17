@@ -27,7 +27,7 @@
 // (120 et 6000 pour les aperçus) ; seulement http(s) vers des adresses publiques, 5 redirections, 8 s et 1,5 Mo par page ;
 // une lecture gardée 7 jours, un aperçu 30 jours.
 import { createClient } from 'jsr:@supabase/supabase-js@2'
-import { adresseDuPoint, estCarte, genreDuLieu, lieuDansLaPage, lieuDeLaCarte, memeLieu, type LieuCarte } from './lieuCarte.ts'
+import { adresseDuPoint, carteIntegree, estCarte, genreDuLieu, lieuDansLaPage, lieuDeLaCarte, lieuDuRepere, memeLieu, pointDuRepere, repereGoogle, villeDuPoint, type LieuCarte } from './lieuCarte.ts'
 import { decoder, donnees, estDeType, ingredientSimple, recetteDeLaPage, texteUtile } from './pageRecette.ts'
 import { choisirProduit, imageParasite, imagesProduit, indicesVariante, photoProduitValide, preuveProduit, titreProduit } from './imagesProduit.ts'
 
@@ -576,51 +576,73 @@ async function photon(chemin: string): Promise<Parameters<typeof memeLieu>[0]> {
   }
 }
 
-type LieuLu = LieuCarte & { image: string | null; categorie: string; lien: string }
+type LieuLu = LieuCarte & { image: string | null; categorie: string; lien: string; repere: string | null }
+/** Ce que dit un lien de carte. Google ne répond pas pareil à tout le monde, et un lien ne dit pas toujours tout : à un
+ *  iPhone, le lien court donne la vraie adresse (à un ordinateur, une page vide : c'était la panne du 17 déc.) ; aux aperçus
+ *  de liens, la page se présente. Si le nom manque encore, il est sur la carte à intégrer. Une lecture qui ne donne rien ne
+ *  gêne pas les autres. */
 async function lireCarte(lien: URL): Promise<LieuLu | null> {
-  // l'adresse où mène le lien court dit le nom et le point ; on garde la plus bavarde, même si la page ne répond pas
-  let lieu: LieuCarte | null = null
+  const lus: Record<'adresse' | 'carte' | 'titre' | 'page', LieuCarte | null> = { adresse: null, carte: null, titre: null, page: null }
+  let repere = repereGoogle(lien)
+  let fin = lien
+  let photo: { src: string; de: URL } | null = null
+  let categorie = ''
+  const vues: string[] = []
   const voir = (u: URL) => {
     const l = lieuDeLaCarte(u)
-    if (l) lieu = { titre: lieu?.titre || l.titre, adresse: lieu?.adresse || l.adresse, lat: lieu?.lat ?? l.lat, lon: lieu?.lon ?? l.lon }
+    const a = lus.adresse
+    if (l) lus.adresse = { titre: a?.titre || l.titre, adresse: a?.adresse || l.adresse, lat: a?.lat ?? l.lat, lon: a?.lon ?? l.lon }
+    repere ??= repereGoogle(u)
+    if (estCarte(u) && (l || repereGoogle(u))) fin = u
+  }
+  const ouvrir = async (u: URL, ua: string) => {
+    const page = await chercher(u, { ua, max: 900_000, passe: voir })
+    if (!page) return
+    const html = enTexte(page.corps, page.type)
+    vues.push(`${page.url.hostname}${page.url.pathname.slice(0, 14)} ${html.length}`)
+    const m = metas(html)
+    // « Ten Belles · 10 Rue de la Grange aux Belles, 75010 Paris »
+    const [nom, ...rue] = (m.get('og:title') ?? propre(html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1], 200)).replace(/\s+[-–·]\s+(?:Google Maps|Plans|Apple Maps)$/i, '').split(' · ').map((x) => propre(x, 160))
+    if (nom && !/google|^(?:plans|apple maps|maps|avant d|before you|sign in|connexion|erreur|error)/i.test(nom)) {
+      lus.titre ??= { titre: nom.slice(0, 80), adresse: nomEtRue(rue), lat: null, lon: null }
+      categorie ||= propre(m.get('og:description'), 120)
+      const src = m.get('og:image') ?? ''
+      // le logo de Google Maps, ou un bout de carte, n'est pas la photo du lieu
+      if (src && !/staticmap|gstatic|\/maps\/vt/.test(src)) photo ??= { src, de: page.url }
+    }
+    if (repere) lus.carte ??= lieuDuRepere(html, repere)
+    lus.page ??= lieuDansLaPage(html)
   }
   voir(lien)
-  const page = await chercher(lien, { ua: BUREAU, max: 600_000, passe: voir })
-  const html = page ? enTexte(page.corps, page.type) : ''
-  const m = metas(html)
-  let lu = lieu as LieuCarte | null
-  if (!lu?.titre && !lu?.adresse && html) lu = lieuDansLaPage(html) ?? lu
-  // « Ten Belles · 10 Rue de la Grange aux Belles, 75010 Paris » : quand la page se présente, elle le dit mieux
-  const [nom, ...rue] = (m.get('og:title') ?? '').split(' · ').map((x) => propre(x, 160))
-  const presente = !!nom && !/^(google maps|plans|apple maps|maps)$/i.test(nom)
-  if (!lu && !presente) {
-    console.log('carte muette', lien.hostname, page?.url.hostname ?? 'sans page', page?.url.pathname.match(/\/(place|search|dir|preview)\b/)?.[1] ?? '')
-    return null
-  }
-  const image = presente ? m.get('og:image') : undefined
-  return {
-    titre: lu?.titre || (presente ? nom.slice(0, 80) : ''),
-    adresse: lu?.adresse || (presente ? rue.join(', ') : ''),
-    lat: lu?.lat ?? null,
-    lon: lu?.lon ?? null,
-    // le logo de Google Maps n'est pas la photo du lieu
-    image: image && page ? await imageEnDonnees(image, page.url) : null,
-    categorie: presente ? propre(m.get('og:description'), 120) : '',
-    lien: page && estCarte(page.url) ? page.url.href : lien.href,
-  }
+  await Promise.all([ouvrir(lien, NAVIGATEUR), ouvrir(lien, APERCU)])
+  const nomme = () => lus.adresse?.titre || lus.carte?.titre || lus.titre?.titre || lus.page?.titre || ''
+  if (!nomme()) await Promise.all([repere ? ouvrir(carteIntegree(repere), NAVIGATEUR) : null, ouvrir(fin, BUREAU)])
+  const tous = [lus.adresse, lus.carte, lus.titre, lus.page]
+  const ou = tous.find((l) => l && l.lat !== null && l.lon !== null)
+  const titre = nomme()
+  const adresse = tous.map((l) => l?.adresse).find(Boolean) ?? ''
+  console.log(titre ? 'carte lue' : 'carte muette', Object.entries(lus).filter(([, l]) => l?.titre).map(([k]) => k).join('+') || '-', repere ? 'repere' : 'sans repere', vues.join(' | '))
+  if (!titre && !adresse && !ou && !repere) return null
+  const vue = photo as { src: string; de: URL } | null
+  return { titre, adresse, lat: ou?.lat ?? null, lon: ou?.lon ?? null, image: vue ? await imageEnDonnees(vue.src, vue.de) : null, categorie, lien: fin.href, repere }
 }
+const nomEtRue = (rue: string[]) => rue.join(', ').replace(/,\s*France$/i, '').slice(0, 160)
 
 /** Le lieu partagé devient un resto ou une sortie : sa rue et son genre, retrouvés sur la carte. */
 async function envieDeLaCarte(lien: URL): Promise<EnvieLue | { erreur: string }> {
   const l = await lireCarte(lien)
   if (!l) return { erreur: 'carte' }
   const ou = l.lat !== null && l.lon !== null ? { lat: l.lat, lon: l.lon } : null
-  const pres = ou ? `&lat=${ou.lat}&lon=${ou.lon}` : ''
+  // sans point écrit quelque part : celui de son identifiant, bon pour la ville
+  const vers = ou ?? (l.repere ? pointDuRepere(l.repere) : null)
+  const pres = vers ? `&lat=${vers.lat}&lon=${vers.lon}` : ''
   const [memes, autour] = await Promise.all([
     l.titre ? photon(`api/?q=${encodeURIComponent([l.titre, ou ? '' : l.adresse].filter(Boolean).join(', '))}&lang=fr&limit=8${pres}`) : Promise.resolve([]),
-    ou && !l.adresse ? photon(`reverse?lang=fr&limit=3${pres}`) : Promise.resolve([]),
+    vers && !l.adresse ? photon(`reverse?lang=fr&limit=3${pres}`) : Promise.resolve([]),
   ])
-  const trouve = memeLieu(memes, l.titre, ou)
+  const trouve = memeLieu(memes, l.titre, vers, ou || !l.adresse ? 300 : 5000, l.adresse)
+  const autourDuPoint = ou ? adresseDuPoint(autour) : villeDuPoint(autour)
+  if (!l.titre && !l.adresse && !autourDuPoint) return { erreur: 'carte' }
   let genre: EnvieLue['genre'] = genreDuLieu([l.categorie, l.titre], trouve?.cle, trouve?.valeur) ?? 'rien'
   if (genre === 'rien' && l.titre) {
     // ni la carte ni le nom ne le disent : Gemini connaît peut-être l'endroit (il ne choisit que le genre, rien d'autre)
@@ -630,7 +652,7 @@ async function envieDeLaCarte(lien: URL): Promise<EnvieLue | { erreur: string }>
   return {
     genre,
     titre: l.titre.slice(0, 60),
-    adresse: l.adresse || (trouve && /\d/.test(trouve.adresse) ? trouve.adresse : '') || adresseDuPoint(autour) || trouve?.adresse || '',
+    adresse: l.adresse || (trouve && /\d/.test(trouve.adresse) ? trouve.adresse : '') || autourDuPoint || trouve?.adresse || '',
     prix: '',
     image: l.image,
     lien: l.lien,
@@ -730,6 +752,14 @@ async function lire(lien: URL, prefere: Pour): Promise<Resultat | { erreur: stri
   const tiktok = /(^|\.)tiktok\.com$/.test(hote)
   const youtube = /(^|\.)(youtube\.com|youtu\.be)$/.test(hote)
   const instagram = /(^|\.)instagram\.com$/.test(hote)
+
+  // un resto ou un spa dans une liste de cadeaux : le nom du lieu
+  if (estCarte(lien)) {
+    const l = await lireCarte(lien)
+    if (!l?.titre) return { erreur: 'page' }
+    const nom = l.titre.slice(0, 80)
+    return { site: hote, lien: l.lien, image: l.image, pour: prefere === 'wishlist' ? 'wishlist' : 'rien', titre: nom, articles: [], cadeaux: prefere === 'wishlist' ? [{ nom, prix: '' }] : [], via: 'page' }
+  }
 
   // Instagram ne montre sa légende qu'aux aperçus de liens ; YouTube en dit plus à un ordinateur
   const page = await chercher(lien, { ua: instagram ? APERCU : youtube ? BUREAU : NAVIGATEUR })

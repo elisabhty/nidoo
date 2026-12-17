@@ -1,7 +1,10 @@
 // Un lieu partagé depuis Google Maps ou Plans (Elisa, 16 déc. : « j'ai testé un lien Maps, ça n'a pas récupéré les
 // infos »). La page de Google Maps est vide pour qui n'est pas un navigateur : son titre est « Google Maps » et son image,
 // le logo. Mais un lien court (maps.app.goo.gl) mène à une adresse web qui, elle, dit tout : le nom du lieu, parfois son
-// adresse, et le point exact. C'est elle qu'on lit ici, sans rien demander d'autre à Google.
+// adresse, et le point exact. C'est elle qu'on lit ici.
+// Certains liens n'ont aucun nom dans leur adresse, juste l'identifiant du lieu (Elisa, 17 déc. : « ça ne fonctionne
+// toujours pas », un café de Corbeil : « maps?ftid=0x47e5…:0x147b… »). Son nom se lit alors sur la carte que Google
+// propose aux autres sites (« Intégrer une carte »), et l'identifiant dit à lui seul à peu près où est le lieu.
 
 export type LieuCarte = { titre: string; adresse: string; lat: number | null; lon: number | null }
 
@@ -107,9 +110,65 @@ export function lieuDansLaPage(html: string): LieuCarte | null {
   return null
 }
 
+/** L'identifiant d'un lieu chez Google : « 0x47e5e7301e4ac8bd:0x147b0a7b945247b » (où il est, puis qui il est). */
+export function repereGoogle(u: URL): string | null {
+  return u.href.replace(/%25/g, '%').replace(/%3A/gi, ':').match(/0x[0-9a-f]{1,16}:0x[0-9a-f]{1,16}/i)?.[0].toLowerCase() ?? null
+}
+const numero = (repere: string) => BigInt(repere.split(':')[1]).toString()
+/** Sa carte, celle que Google laisse afficher sur les autres sites. */
+export const carteIntegree = (repere: string) => new URL(`https://www.google.com/maps?cid=${numero(repere)}&output=embed&hl=fr`)
+
+const texteJs = (s: string) => {
+  try {
+    return (JSON.parse(`"${s}"`) as string).replace(/\s+/g, ' ').trim()
+  } catch {
+    return s.trim()
+  }
+}
+const NB = '(-?\\d{1,3}(?:\\.\\d+)?)'
+/** Le nom, l'adresse et le point écrits à côté de l'identifiant, dans les données d'une page de Google. */
+export function lieuDuRepere(html: string, repere: string): LieuCarte | null {
+  const t = html.replace(/\\x22/gi, '"').replace(/\\+"/g, '"')
+  const ou = `\\s*,\\s*\\[(?:null\\s*,\\s*null\\s*,\\s*)?${NB}\\s*,\\s*${NB}\\]`
+  const m = t.match(new RegExp(`0x[0-9a-f]+:${repere.split(':')[1]}"\\s*,\\s*"([^"]{2,240})"(?:${ou})?`, 'i')) ?? t.match(new RegExp(`"([^"]{2,240})"${ou}\\s*,\\s*"${numero(repere)}"`))
+  const texte = m ? texteJs(m[1]) : ''
+  if (!m || /^(?:https?:|\/)|^0x/.test(texte) || !/\p{L}/u.test(texte)) return null
+  // juste après, parfois : le nom seul, puis les lignes de l'adresse (un nom qui contient une virgule reste entier)
+  const suite = t.slice(m.index! + m[0].length).match(/^[^[\]]*\]\s*,\s*"([^"]{2,120})"\s*,\s*\[((?:\s*"[^"]*"\s*,?)+)\]/)
+  const nom = suite ? texteJs(suite[1]) : ''
+  const lu = nom && texte.startsWith(nom)
+    ? { titre: nom.slice(0, 80), adresse: nomEtAdresse('x, ' + [...suite![2].matchAll(/"([^"]*)"/g)].map((x) => texteJs(x[1])).filter(Boolean).join(', ')).adresse }
+    : nomEtAdresse(texte)
+  const ici = point(m[2], m[3])
+  return lu.titre || lu.adresse ? { ...lu, lat: ici?.lat ?? null, lon: ici?.lon ?? null } : null
+}
+
+/** Où est le lieu, d'après son seul identifiant : la première moitié est une case de la grille « S2 » qui découpe la Terre.
+ *  Juste pour un commerce ; à 2 ou 3 km près pour quelques lieux anciens (la Tour Eiffel) : bon pour la ville, pas pour la
+ *  rue. */
+export function pointDuRepere(repere: string): { lat: number; lon: number } | null {
+  const id = BigInt(repere.split(':')[0])
+  const face = Number(id >> 61n)
+  if (!id || face > 5) return null
+  const CASES = [[[0, 0], [0, 1], [1, 1], [1, 0]], [[0, 0], [1, 0], [1, 1], [0, 1]], [[1, 1], [1, 0], [0, 0], [0, 1]], [[1, 1], [0, 1], [0, 0], [1, 0]]]
+  let sens = face & 1, x = 0, y = 0
+  for (let k = 0n; k < 30n; k++) {
+    const q = Number((id >> (59n - 2n * k)) & 3n)
+    const [a, b] = CASES[sens][q]
+    x = x * 2 + a
+    y = y * 2 + b
+    sens ^= [1, 0, 0, 3][q]
+  }
+  const droit = (n: number) => { const v = (n + 0.5) / 2 ** 30; return v >= 0.5 ? (4 * v * v - 1) / 3 : (1 - 4 * (1 - v) ** 2) / 3 }
+  const u = droit(x), v = droit(y)
+  const [X, Y, Z] = [[1, u, v], [-u, 1, v], [-u, -v, 1], [-1, -v, -u], [v, -1, -u], [v, u, -1]][face]
+  return { lat: (Math.atan2(Z, Math.hypot(X, Y)) * 180) / Math.PI, lon: (Math.atan2(Y, X) * 180) / Math.PI }
+}
+
 const MANGER = /^(?:restaurant|cafe|bar|pub|fast_food|ice_cream|biergarten|food_court|bakery|pastry|confectionery|deli|chocolate|tea|coffee|wine|cheese)$/
-const MOTS_MANGER = /\b(?:restaurants?|resto|caf[ée]s?|coffee|bistrots?|bistros?|brasseries?|pizz\w*|trattoria|osteria|ristorante|boulangeries?|p[âa]tisseries?|cr[êe]peries?|glaciers?|burgers?|sushis?|ramen|tacos?|kebab|grill|brunch|salon de th[ée]|traiteur|cantine|bouillon|bar [àa] \w+|tapas|food)\b/i
-const MOTS_LIEU = /\b(?:mus[ée]es?|museum|parcs?|jardins?|ch[âa]teaux?|th[ée][âa]tres?|cin[ée]mas?|zoo|aquarium|plages?|piscines?|h[ôo]tels?|stades?|galeries?|exposition|cath[ée]drale|[ée]glise|basilique|monument|spa|bowling|patinoire|escape|accrobranche|for[êe]t|lac|biblioth[èe]que|m[ée]diath[èe]que)\b/i
+// (« \b » ne voit pas la fin de « Café » : pour lui, é n'est pas une lettre)
+const MOTS_MANGER = /(?<![\p{L}\p{N}])(?:restaurants?|resto|caf[ée]s?|coffee|bistrots?|bistros?|brasseries?|pizz\p{L}*|trattoria|osteria|ristorante|boulangeries?|p[âa]tisseries?|cr[êe]peries?|glaciers?|burgers?|sushis?|ramen|tacos?|kebab|grill|brunch|salon de th[ée]|traiteur|cantine|bouillon|bar [àa] \p{L}+|tapas|food)(?![\p{L}\p{N}])/iu
+const MOTS_LIEU = /(?<![\p{L}\p{N}])(?:mus[ée]es?|museum|parcs?|jardins?|ch[âa]teaux?|th[ée][âa]tres?|cin[ée]mas?|zoo|aquarium|plages?|piscines?|h[ôo]tels?|stades?|galeries?|exposition|cath[ée]drale|[ée]glise|basilique|monument|spa|bowling|patinoire|escape|accrobranche|for[êe]t|lac|biblioth[èe]que|m[ée]diath[èe]que)(?![\p{L}\p{N}])/iu
 
 /** Où manger, ou à faire : d'après la carte (OpenStreetMap), sinon d'après son nom ; null quand rien ne le dit. */
 export function genreDuLieu(textes: string[], cle = '', valeur = ''): 'resto' | 'lieu' | null {
@@ -134,17 +193,22 @@ const enClair = (f: Trait, sansRue = false): SurCarte | null => {
   const ville = [p.postcode, p.city ?? p.town ?? p.village ?? (p.osm_key === 'place' ? p.name : undefined)].filter(Boolean).join(' ')
   return { adresse: [sansRue ? '' : rue, ville].filter(Boolean).join(', ').slice(0, 160), lat, lon, cle: p.osm_key ?? '', valeur: p.osm_value ?? '' }
 }
-/** Le même lieu sur OpenStreetMap : il porte ce nom, et il est à deux pas du point de Google (300 m). */
-export function memeLieu(traits: Trait[], titre: string, ou: { lat: number; lon: number } | null): SurCarte | null {
+/** Le même lieu sur OpenStreetMap : il porte ce nom, et il est à deux pas du point de Google (300 m). Sans point, il faut
+ *  au moins le même code postal que `adresse` : il y a un « Café de la Place » dans chaque ville. */
+export function memeLieu(traits: Trait[], titre: string, ou: { lat: number; lon: number } | null, rayon = 300, adresse = ''): SurCarte | null {
+  const cp = adresse.match(/\b\d{5}\b/)?.[0]
   const nom = simple(titre)
   if (nom.length < 3) return null
   for (const f of traits) {
     const n = simple(f.properties?.name ?? '')
     if (n.length < 3 || !(n.includes(nom) || nom.includes(n)) || ['highway', 'place', 'boundary', 'railway'].includes(f.properties?.osm_key ?? '')) continue
     const s = enClair(f)
-    if (s && (!ou || metres(ou, s) < 300)) return s
+    if (s && cp && f.properties?.postcode && f.properties.postcode !== cp) continue
+    if (s && (!ou || metres(ou, s) < rayon)) return s
   }
   return null
 }
+/** La ville autour d'un point : « 91100 Corbeil-Essonnes ». */
+export const villeDuPoint = (traits: Trait[]): string => traits.map((f) => enClair(f, true)?.adresse ?? '').find((a) => /\D{3}/.test(a)) ?? ''
 /** L'adresse la plus proche d'un point. */
 export const adresseDuPoint = (traits: Trait[]): string => traits.map((f) => enClair(f)?.adresse ?? '').find((a) => /\D{3}/.test(a)) ?? ''
