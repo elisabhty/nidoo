@@ -617,9 +617,6 @@ export function MenusSemaine({ ouvrirRecette, onCourses, demande }: { /** la Mai
           const mets = plats.filter((m) => !estAccompagnement(recetteDe(m)))
           const principal = mets.find((m) => m.recette) ?? mets[0] ?? plats[0]
           const remplacable = principal && recetteDe(principal) && !(principal.batch && principal.pret) && mets.filter((m) => m.recette).length < 2 ? principal : null
-          // le prix du repas, pour tout le monde ; on ne le dit que si on connaît celui de chaque plat
-          const prix = plats.map((m) => { const x = recetteDe(m); const rep = x ? reperesSurs(x) : null; return rep ? rep.prix * (m.portions ?? personnes) : null })
-          const total = prix.length && prix.every((x) => x !== null) ? prix.reduce((t: number, x) => t + x!, 0) : null
           const cle = `${jour}|${r}`
           const vise = glisse?.cible === `creneau:${cle}`
           return (
@@ -644,13 +641,11 @@ export function MenusSemaine({ ouvrirRecette, onCourses, demande }: { /** la Mai
                 </button>
               ) : (
                 <>
-                  {/* le repas, ce qu'il coûte, et pour combien : on règle les convives ici, le total suit (retours d'Elisa,
-                      16 déc. : « 2 pers. » semblait passif, « 1 plat » répétait ce qu'on voit) */}
+                  {/* le repas, et pour combien : on règle les convives ici (retours d'Elisa, 16 déc. : « 2 pers. » semblait
+                      passif, « 1 plat » répétait ce qu'on voit). Le prix est celui d'une personne, sous le plat : plus de
+                      total en plus (Elisa, 17 déc. : « juste le prix par personne ») */}
                   <div className="-mt-1 mb-2.5 flex min-h-10 items-center justify-between gap-2">
-                    <p className="flex min-w-0 items-baseline gap-2">
-                      <span className="shrink-0 text-[11px] font-extrabold uppercase tracking-[0.1em] text-brume">{LIBELLE_REPAS[r]}</span>
-                      {total !== null && <span key={total} className="anim-fondu truncate text-note font-bold tabular-nums max-[339px]:hidden">{euros(total)}<span className="font-medium text-brume max-[379px]:hidden"> en tout</span></span>}
-                    </p>
+                    <p className="shrink-0 text-[11px] font-extrabold uppercase tracking-[0.1em] text-brume">{LIBELLE_REPAS[r]}</p>
                     {couverts !== null && (
                       <div role="group" aria-label={`Pour ${couverts} personne${couverts > 1 ? 's' : ''}`} className="-mr-1 flex shrink-0 items-center rounded-full bg-fond p-1">
                         <button type="button" disabled={couverts <= 1} onClick={() => reglerCouverts(plats, couverts - 1)} aria-label="Une personne de moins" className={ROND_COUVERTS}><Minus size={14} strokeWidth={2.8} aria-hidden="true" /></button>
@@ -718,9 +713,12 @@ export function MenusSemaine({ ouvrirRecette, onCourses, demande }: { /** la Mai
                               </button>
                             ) : m.batch ? (
                               // un plat du batch n'est pas encore préparé : on invite à aller dans Batch (Elisa, 14 déc.)
-                              <button type="button" data-sans-glisser onClick={() => (select(), setFeuille('batch'))} aria-label={`${nom} : aller dans Batch pour le préparer d’avance`} className="presse cible flex max-w-full items-center gap-0.5 text-left font-bold text-[#C2562C]">
-                                <span className="min-w-0 truncate">À préparer</span> <ChevronRight size={14} strokeWidth={2.8} className="shrink-0" aria-hidden="true" />
-                              </button>
+                              <span className="flex items-center gap-1.5">
+                                <button type="button" data-sans-glisser onClick={() => (select(), setFeuille('batch'))} aria-label={`${nom} : aller dans Batch pour le préparer d’avance`} className="presse cible flex min-w-0 items-center gap-0.5 text-left font-bold text-[#C2562C]">
+                                  <span className="min-w-0 truncate">À préparer</span> <ChevronRight size={14} strokeWidth={2.8} className="shrink-0" aria-hidden="true" />
+                                </button>
+                                {rep && <span className="shrink-0 whitespace-nowrap">{euros(rep.prix)}/pers.</span>}
+                              </span>
                             ) : m.pret ? (
                               // marqué « Fait » (sur la Maison, ou dans ses options)
                               <span className="flex items-center gap-1 font-bold text-[#1E7A4C]"><Check size={14} strokeWidth={3.2} className="shrink-0" aria-hidden="true" /> Fait</span>
