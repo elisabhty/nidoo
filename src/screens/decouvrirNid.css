@@ -1,0 +1,56 @@
+/* « Découvrir mon nid » : Panda ouvre la porte, on entre (src/screens/DecouvrirNid.tsx).
+   Le film est en 9:16, les iPhone sont plus hauts : il garde toute sa largeur (ni Panda ni l'arbre coupés) et son ciel
+   se prolonge en haut et en bas, dans les deux violets mesurés sur ses bords. */
+.nid { position:absolute; inset:0; z-index:45; overflow:hidden; outline:none; background:transparent; color:white }
+.nid-decor { position:absolute; inset:0 }
+.nid[data-seul] { background:var(--color-fond) }
+.nid-ciel { position:absolute; inset:0; background:linear-gradient(180deg,#793ae3 0 9%,#3a2589 80%,#2e1b7b 93%) }
+.nid-scene {
+  /* le haut du film (le vide se partage : un peu plus en bas, la place du bouton), et la hauteur de la porte dessus */
+  --film:min(calc((100cqh - 100cqw*16/9)*.34),calc((100cqh - 100cqw*16/9)*.5)); --porte:calc(var(--film) + 100cqw*16/9*.594);
+  position:absolute; inset:0; transform-origin:55% var(--porte);
+}
+.nid-cadre {
+  position:absolute; left:0; width:100%; aspect-ratio:9/16;
+  top:var(--film);
+  -webkit-mask-image:linear-gradient(180deg,transparent,#000 9%,#000 90%,transparent); mask-image:linear-gradient(180deg,transparent,#000 9%,#000 90%,transparent);
+}
+.nid-cadre > * { position:absolute; inset:0; width:100%; height:100%; object-fit:cover }
+.nid-cadre video::-webkit-media-controls,
+.nid-cadre video::-webkit-media-controls-start-playback-button { display:none !important; -webkit-appearance:none; opacity:0 }
+/* la lumière de la porte : elle attend, invisible, là où la porte s'entrouvre */
+.nid-lumiere { position:absolute; left:55%; top:var(--porte); width:150cqh; height:150cqh; translate:-50% -50%; border-radius:50%; opacity:0; scale:.04;
+  background:radial-gradient(circle,#fffaf0 0 24%,#ffe9b8 40%,#ffd27aa6 56%,transparent 70%); pointer-events:none }
+.nid-son {
+  position:absolute; right:18px; top:calc(var(--haut) + 14px); width:44px; height:44px; border-radius:50%; display:grid; place-items:center;
+  background:#ffffff2b; border:1px solid #ffffff59; -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px);
+}
+.nid-son svg { width:18px; height:18px }
+.nid-bas { position:absolute; inset:auto 0 0; padding:0 26px max(calc(var(--bas) + 14px),4.4cqh) }
+.entree .nid-bouton { color:#21132e; background:white; box-shadow:0 12px 30px -12px #0d0533b3; position:relative }
+
+@media (prefers-reduced-motion:no-preference) {
+  .nid-decor, .nid-son { animation:nid-arrive .56s ease-out both }
+  .nid-bas { animation:nid-bouton .6s cubic-bezier(.2,.9,.3,1.15) .9s both }
+  /* la porte est ouverte : le bouton respire, un halo part de lui, et la scène ne se fige pas tout à fait */
+  .nid[data-ouverte] .nid-bouton { animation:nid-respire 2.6s ease-in-out infinite }
+  .nid[data-ouverte] .nid-bouton::after { content:""; position:absolute; inset:0; border-radius:inherit; pointer-events:none; animation:nid-halo 2.6s ease-out infinite }
+  .nid[data-ouverte] .nid-bouton svg { animation:nid-fleche 2.6s ease-in-out infinite }
+  .nid[data-ouverte]:not([data-part]) .nid-cadre { animation:nid-flotte 7s ease-in-out infinite alternate }
+  /* on entre : le film avance vers la porte, la lumière grandit, puis s'ouvre sur la maison */
+  .nid[data-part] { pointer-events:none; animation:nid-laisse .42s ease-in .63s both }
+  .nid[data-part] .nid-scene { animation:nid-avance 1.05s cubic-bezier(.55,.05,.75,.4) both }
+  .nid[data-part] .nid-lumiere { animation:nid-lumiere .78s cubic-bezier(.45,.05,.6,.6) .1s both }
+  .nid[data-part] .nid-bas, .nid[data-part] .nid-son { animation:none; opacity:0; transform:translateY(14px); transition:opacity .2s ease-out,transform .24s ease-in }
+}
+.nid[data-seul][data-part] { background:transparent }
+@media (prefers-reduced-motion:reduce) { .nid { transition:opacity .28s } .nid[data-part] { opacity:0 } }
+@keyframes nid-arrive { from { opacity:0 } }
+@keyframes nid-bouton { from { opacity:0; transform:translateY(22px) scale(.96) } }
+@keyframes nid-respire { 50% { transform:scale(1.025) } }
+@keyframes nid-halo { 0% { box-shadow:0 0 0 0 #ffffff8c } 70%,100% { box-shadow:0 0 0 18px #ffffff00 } }
+@keyframes nid-fleche { 0%,62%,100% { transform:none } 78% { transform:translateX(5px) } }
+@keyframes nid-flotte { to { transform:translateY(-5px) scale(1.012) } }
+@keyframes nid-avance { to { transform:scale(3.4) } }
+@keyframes nid-lumiere { 0% { opacity:0; scale:.04 } 30% { opacity:1 } 100% { opacity:1; scale:1 } }
+@keyframes nid-laisse { to { opacity:0 } }

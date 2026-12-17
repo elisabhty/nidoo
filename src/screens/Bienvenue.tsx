@@ -302,7 +302,7 @@ export function IntroFamille({ type, choisir, retour, creer, rejoindre, son, bas
   </main>
 }
 
-type Emmenagement = { nom: string; type: HouseType; avatar: string; espece: string; compagnon: string; entrer?: () => void }
+type Emmenagement = { /** il reste des étapes avant la maison : on n'y entre pas encore */ suite?: boolean; nom: string; type: HouseType; avatar: string; espece: string; compagnon: string; entrer?: () => void }
 
 // Elisa, 14 déc. : « avant cette page il n'y a pas de chargement, on passe d'une page à une autre à une vitesse
 // folle ». La maison se crée en un instant sur le serveur ; l'écran « On prépare ta maison » reste donc le temps de
@@ -332,7 +332,7 @@ function Preparation({ compagnon }: { compagnon: string }) {
   </>
 }
 
-export function MaisonPrete({ nom, type, avatar, espece, compagnon, entrer }: Emmenagement) {
+export function MaisonPrete({ nom, type, avatar, espece, compagnon, entrer, suite = false }: Emmenagement) {
   const pret = !!entrer
   const { corps, joie } = useGestes(pret)
   useEffect(() => {
@@ -359,7 +359,7 @@ export function MaisonPrete({ nom, type, avatar, espece, compagnon, entrer }: Em
         {pret ? <>
           <h1>Bienvenue chez<br/><em>{nom}</em></h1>
           <p>Toi et {compagnon} êtes chez vous.</p>
-          <button type="button" className="entree-suite" onClick={() => { tap(); entrer() }}>Entrer dans ma maison <ArrowRight/></button>
+          <button type="button" className="entree-suite" onClick={() => { tap(); entrer() }}>{suite ? 'Continuer' : 'Entrer dans ma maison'} <ArrowRight/></button>
         </> : <Preparation compagnon={compagnon}/>}
       </section>
     </div>

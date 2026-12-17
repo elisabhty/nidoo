@@ -270,7 +270,7 @@ const JOURNEES_ENFANT: { key: Journee; icone: ReactNode; label: string; aide: st
   { key: 'etudes', icone: <GraduationCap />, label: 'En études', aide: 'Fac, BTS, école, alternance…' },
 ]
 
-export default function Installation({ onFini }: { /** termine : l'écran se retire ; `fini` : il ne reviendra pas */ onFini: () => void }) {
+export default function Installation({ onFini, nid = false }: { /** Panda ouvre la porte juste après (« Découvrir mon nid ») */ nid?: boolean; /** termine : l'écran se retire ; `fini` : il ne reviendra pas */ onFini: () => void }) {
   const { state, api, run, toast, reload } = useHome()
   const fid = state.family.id
   const moi = state.me
@@ -280,6 +280,8 @@ export default function Installation({ onFini }: { /** termine : l'écran se ret
   // à la fin, avec ce qu'on a réglé
   const [phase, setPhase] = useState<'depart' | 'questions' | 'fin'>(() => (d.commence ? 'questions' : 'depart'))
   const [pret, setPret] = useState(false)
+  // l'affiche du film qui suit : prête avant qu'on y arrive
+  useEffect(() => { if (nid && phase === 'fin') new Image().src = './video/nid-porte.jpg' }, [nid, phase])
   const [arrive, setArrive] = useState(false)
   const ecritures = useRef<Promise<unknown>>(Promise.resolve())
   const [sens, setSens] = useState<1 | -1>(1)
@@ -489,7 +491,7 @@ export default function Installation({ onFini }: { /** termine : l'écran se ret
             titre={<h1 ref={titre} tabIndex={-1} className={TITRE} aria-live="polite"><span key={String(arrive)} className="anim-fondu block">{arrive ? `C’est prêt, ${moi.display_name.split(' ')[0]} !` : 'On personnalise ton expérience…'}</span></h1>}
             sous={arrive ? 'Tout se change quand tu veux, dans « Notre famille ».' : 'Nidoo se règle avec tes réponses.'} />
         </div>
-        <div {...PIED}><div className="min-h-[52px]">{arrive && <div className="anim-monte"><Btn onClick={() => (tap(), onFini())}>Entrer dans la maison</Btn></div>}</div></div>
+        <div {...PIED}><div className="min-h-[52px]">{arrive && <div className="anim-monte"><Btn onClick={() => (tap(), onFini())}>{nid ? 'Continuer' : 'Entrer dans la maison'}</Btn></div>}</div></div>
       </div>
     )
   }

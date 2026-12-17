@@ -22,6 +22,7 @@ import { HousePicker, ProfileStep } from '../components/pickers'
 import { PORTRAITS, WidgetAccueil } from './WidgetAccueil'
 import { select as cran, success, tap, warn } from '../lib/haptic'
 import { preparerInstallation } from '../lib/installation'
+import { attendreAuNid } from '../lib/nid'
 import { CODE_LEN, normaliserCode } from '../lib/codeInvitation'
 import { shareInvite } from '../lib/share'
 import { useStore } from '../lib/store'
@@ -831,7 +832,7 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
       const id = await api.createFamily({ name: family.trim(), houseType, displayName: name.trim(), avatar, color, compagnon: { species: compagnon, name: nomCompagnon } })
       garderReponses()
       // les questions qui remplissent la maison l'attendent à l'entrée (Elisa, 17 déc.) ; pas pour une deuxième maison
-      if (!onCancel) preparerInstallation(id, 'cree')
+      if (!onCancel) (preparerInstallation(id, 'cree'), attendreAuNid(id))
       const cs = await api.circles().catch(() => api.circles().catch(() => []))
       const cercle = cs.find(c => c.family.id === id)
       const reveler = !onCancel && (!jardin || !!cercle?.me.id)
@@ -857,7 +858,7 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
       // Le code ne fait pas entrer : il envoie une demande à la famille.
       const id = await api.joinFamily({ code, displayName: name.trim(), avatar, color })
       garderReponses()
-      if (!onCancel) preparerInstallation(id, 'rejoint')
+      if (!onCancel) (preparerInstallation(id, 'rejoint'), attendreAuNid(id))
       const url = new URL(location.href)
       url.searchParams.delete('code')
       url.searchParams.delete('de')
@@ -933,7 +934,7 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
   })()
 
   if (step === 'construction' || step === 'revele') {
-    return <MaisonPrete nom={family.trim()} type={houseType} avatar={avatar} espece={compagnon} compagnon={nomCompagnon}
+    return <MaisonPrete nom={family.trim()} type={houseType} avatar={avatar} espece={compagnon} compagnon={nomCompagnon} suite={!onCancel}
       entrer={step === 'revele' ? () => setStep(jardin ? 'premiersPas' : 'invite') : undefined} />
   }
   if (step === 'premiersPas' && created) {
@@ -1540,7 +1541,8 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
                   }
                 }}
               >
-                <HouseIcon size={20} strokeWidth={2.5} aria-hidden="true" /> {busy ? 'Ouverture…' : T.invite.enter}
+                {/* la première maison : les questions suivent, puis « Découvrir mon nid » ; ici, on ne fait que continuer */}
+                {onCancel && <HouseIcon size={20} strokeWidth={2.5} aria-hidden="true" />} {busy ? 'Ouverture…' : onCancel ? T.invite.enter : 'Continuer'}
               </button>
               {submitError && <p role="alert" className="mt-3 text-sous font-bold text-[#FFD0CC]">{submitError}</p>}
               {!jardin && <p className="order-2 mt-3 text-note font-semibold text-white/75">{T.invite.later}</p>}

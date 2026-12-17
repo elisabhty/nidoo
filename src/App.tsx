@@ -37,6 +37,8 @@ import Home from './screens/Home'
 import Installation from './screens/Installation'
 import FilFamilial from './screens/FilFamilial'
 import Onboarding from './screens/Onboarding'
+import DecouvrirNid from './screens/DecouvrirNid'
+import { nidADecouvrir, nidDecouvert } from './lib/nid'
 import Organize from './screens/Organize'
 import Waiting from './screens/Waiting'
 import Wishlist from './screens/Wishlist'
@@ -153,7 +155,12 @@ export default function App() {
   // Pareil pour la wishlist et l'album ouverts depuis un événement : « ‹ Agenda » (ou « ‹ Accueil ») y ramène. Pour
   // chaque page poussée, celle d'où l'on vient ; revenir d'une page garde le retour de la précédente.
   const [retours, setRetours] = useState<Partial<Record<Tab, Tab>>>({})
+  // l'appli s'ouvre pour quelque chose de précis (un widget, « Urgences » surtout, ou une notification) : le film de
+  // Panda ne passe pas devant, il attendra la prochaine fois
+  const demande = useRef(false)
   const navigate = (next: Tab, remonter = true, mode: 'onglet' | 'pousse' | 'retour' = 'onglet') => {
+    demande.current = true
+    setNid((n) => (n === 'seul' ? null : n))
     // le même onglet : on remonte en douceur ; un autre : il s'ouvre en haut, pas là où on l'avait laissé
     if (remonter && next === tab) {
       enHaut(next, true)
@@ -397,6 +404,17 @@ export default function App() {
     if (maison && i && !i.pause) setInstallation(maison)
   }, [maison])
   const installe = !!maison && installation === maison
+  // « Découvrir mon nid » (Elisa, 17 déc.) : le film de Panda qui ouvre la porte, juste avant la maison. « fondu » : après
+  // les questions, par-dessus elles ; « seul » : à l'ouverture de l'appli, une fois, pour ceux qui étaient déjà là.
+  const [nid, setNid] = useState<'fondu' | 'seul' | 'ouvert' | null>(null)
+  useEffect(() => {
+    if (!maison || !nidADecouvrir(maison)) return
+    // (les questions d'abord ; ni sur une page ouverte depuis un raccourci, ni sur un lien partagé)
+    const i = lireInstallation(maison)
+    if ((i && !i.pause) || demande.current || partage) return
+    setNid('seul')
+  }, [maison]) // eslint-disable-line react-hooks/exhaustive-deps
+  const auNid = !!nid && nid !== 'ouvert'
   const installer = () => {
     if (!state) return
     if (lireInstallation(state.family.id)) reprendreInstallation(state.family.id)
@@ -404,8 +422,11 @@ export default function App() {
     setInstallation(state.family.id)
   }
   const fermerInstallation = () => {
-    setInstallation(null)
     closeGuide()
+    if (!maison || !nidADecouvrir(maison)) return setInstallation(null)
+    // le film arrive en fondu par-dessus les questions, qui s'en vont ensuite : la maison ne se voit pas avant l'heure
+    setNid('fondu')
+    window.setTimeout(() => setInstallation(null), 640)
   }
   const closeGuide = () => {
     setGuide(false)
@@ -418,11 +439,11 @@ export default function App() {
   // L'import attend la maison et la fin du guide ; aucun article n'est écrit sans confirmation.
   const partageOuvert = useRef<typeof partage>(null)
   useEffect(() => {
-    if (!partage || !state || status !== 'ready' || guide || installe || partageOuvert.current === partage) return
+    if (!partage || !state || status !== 'ready' || guide || installe || nid || partageOuvert.current === partage) return
     partageOuvert.current = partage
     demanderOrganiser({ seg: 'course', partage: { url: partage.url, fermer: () => fermerPartage(partage) } })
     navigate('organiser')
-  }, [partage, state, status, guide, installe]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [partage, state, status, guide, installe, nid]) // eslint-disable-line react-hooks/exhaustive-deps
   const drawingsUnseen = useUnseenDrawings(state).length
   // du nouveau dans le fil depuis la dernière fois qu'on l'a ouvert
   const [filVu, setFilVu] = useState(() => {
@@ -470,7 +491,7 @@ export default function App() {
             {/* mon agenda de l'iPhone, s'il est synchronisé : relu à l'ouverture */}
             <SuiviAgenda key={`agenda-${state.family.id}`} />
             <div ref={panes} className="nidoo-panes relative h-full" key={state.family.id} data-sens={sens ?? undefined}>
-              <div id="nidoo-tab-maison" data-tab="maison" hidden={tab !== 'maison' && parti?.tab !== 'maison'} className={`h-full ${ongletClasse('maison')}`}><Home go={go} ouvrirPublication={ouvrirPublication} active={tab === 'maison' && !installe} /></div>
+              <div id="nidoo-tab-maison" data-tab="maison" hidden={tab !== 'maison' && parti?.tab !== 'maison'} className={`h-full ${ongletClasse('maison')}`}><Home go={go} ouvrirPublication={ouvrirPublication} active={tab === 'maison' && !installe && !auNid} /></div>
               {visited.includes('fil') && <div id="nidoo-tab-fil" data-tab="fil" hidden={tab !== 'fil' && parti?.tab !== 'fil'} className={`h-full ${ongletClasse('fil')}`}>
                 <FilFamilial raccourci={raccourciFil ? {
                   id: raccourciFil.id,
@@ -526,13 +547,14 @@ export default function App() {
               })}
             </nav>
 
-            {tab === 'maison' && attention && !guide && !installe && <Incoming dessinPrioritaire={attention.dessin} onClose={() => setAttention(null)} />}
-            {tab !== 'maison' && !guide && !installe && <DrawingBanner onOpen={(dessin) => {
+            {tab === 'maison' && attention && !guide && !installe && !nid && <Incoming dessinPrioritaire={attention.dessin} onClose={() => setAttention(null)} />}
+            {tab !== 'maison' && !guide && !installe && !nid && <DrawingBanner onOpen={(dessin) => {
               navigate('maison', false)
               setAttention({ dessin })
             }} />}
-            {guide && !installe && <Guide onClose={closeGuide} />}
-            {installe && <Installation key={`installation-${maison}`} onFini={fermerInstallation} />}
+            {guide && !installe && !nid && <Guide onClose={closeGuide} />}
+            {installe && <Installation key={`installation-${maison}`} nid={!!maison && nidADecouvrir(maison)} onFini={fermerInstallation} />}
+            {nid && maison && <DecouvrirNid key={`nid-${maison}`} seul={nid === 'seul'} onOuvre={() => (nidDecouvert(maison), setNid('ouvert'))} onEntrer={() => setNid(null)} />}
             <LiveInvites />
           </>
         )}
