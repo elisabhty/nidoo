@@ -149,6 +149,33 @@ export function dayLabel(d: Date): string {
 /** L'heure à la française, sans espace : « 9h30 », « 12h00 » (Elisa, 21 novembre). */
 export const timeLabel = (d: Date) => `${d.getHours()}h${String(d.getMinutes()).padStart(2, '0')}`
 
+/** Quand a lieu un événement, sur une seule ligne dans « À venir ». Le jour et le mois se lisent déjà à gauche et en
+ *  titre : plus loin qu'une semaine, la ligne dit dans combien de temps, à la place de la date (Elisa, 17 déc. : le
+ *  « Dans 25 jours » violet, sur sa ligne à lui, se confondait avec le lieu qui se touche).
+ *  « Demain · 10h00 · Tous les jeudis », « Dans 8 jours · 16h00 », « Du 28 au 29 novembre · dans 11 jours ».
+ *  `premier` : le premier événement de ce jour-là ; les suivants ne redisent pas le jour (« 12h00 »).
+ *  `date` : rien d'autre ne dit le mois (le filtre Anniversaires) : « 11 janvier 2027 · dans 25 jours ». */
+export function quandListe(e: Quand & { kind: string; all_day: boolean }, at: Date, o: { auj: Date; premier: boolean; date?: boolean }): string {
+  // à la suite d'une date : en minuscules, et jamais coupé en deux lignes
+  const petit = (t: string) => (t.charAt(0).toLowerCase() + t.slice(1)).replace(/ /g, '\u00a0')
+  const suite = (...t: (string | null | undefined | false)[]) => t.filter(Boolean).join(' · ')
+  if (e.kind === 'anniversaire') {
+    const compte = libelleCompteAReboursAnniversaire(at, o.auj)
+    if (compte && !o.date) return compte
+    return suite(at.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', ...(o.date && at.getFullYear() !== o.auj.getFullYear() ? { year: 'numeric' } : {}) }), compte && petit(compte))
+  }
+  const dans = joursAvantDate(at, o.auj)
+  const loin = o.premier && dans >= 7 && dans <= 60 ? `Dans ${dans} jours` : null
+  const enCours = at < o.auj ? 'En ce moment' : null
+  const heure = e.all_day ? '' : timeLabel(at)
+  const r = rythme(e, at)
+  const rep = repeteDe(e)
+  // plusieurs jours : les deux dates restent, la seconde n'est écrite nulle part ailleurs
+  if (r && (!rep || rep === 'annee')) return suite(enCours, r, loin && petit(loin))
+  const quand = o.premier ? suite(enCours ?? loin ?? dayLabel(at), heure) : heure || 'Toute la journée'
+  return suite(quand, rep === 'annee' ? 'chaque année' : r)
+}
+
 export function greeting(d = new Date()): string {
   const h = d.getHours()
   if (h < 5) return 'Encore debout'

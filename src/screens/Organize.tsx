@@ -22,7 +22,7 @@ import { LieuEvt } from '../components/iconeEndroit'
 import { PuceLien, TexteNotes } from '../components/notesEvenement'
 import { routeEvenement } from '../lib/allerEvenement'
 import { lireNotes } from '../lib/liensNotes'
-import { BadgeCompteARebours, EventDetailSheet, EventSheet, EventIcon } from '../components/sheets'
+import { EventDetailSheet, EventSheet, EventIcon } from '../components/sheets'
 import { AjoutCoursSheet, CartesCoursAVenir, elevesDe, useLienScolaire, VueCours, type Mode as ModeAjoutCours } from '../components/cours'
 import { BilletDirect, useBilletsMaison } from '../components/billets'
 import { Art, AuDessus, Avatar, Btn, choisir, montrerDans, Nombre, BoutonRetour, type Retour, Rond, Screen, Segments, Sheet, Volet } from '../components/ui'
@@ -43,7 +43,7 @@ import { anniversaireDe, groupesAnniversaires } from '../lib/naissance'
 import { categorieDe } from '../lib/categories'
 import { decalerMois, grilleDuMois, isoDe, isoJour, moisDe } from '../lib/moisGrille'
 import { ferie, feriesDuMois } from '../lib/joursSpeciaux'
-import { dayLabel, errorText, finDe, joursAvantDate, nextOccurrence, occursOn, repeteDe, rythme, timeLabel, todayKey } from '../lib/util'
+import { dayLabel, errorText, finDe, joursAvantDate, libelleCompteAReboursAnniversaire, nextOccurrence, occursOn, quandListe, repeteDe, rythme, timeLabel, todayKey } from '../lib/util'
 
 // « Repas » (Elisa, 14 déc. : « on n'a pas l'onglet à côté de Courses ») : les repas de la semaine, un jour à la fois
 type Seg = 'agenda' | 'course' | 'tache' | 'repas'
@@ -346,11 +346,11 @@ function JoursAgenda({ jours: tous, onOpen, onAdd, refs, className = '', sansPas
                     <span className="min-w-0 flex-1">
                       <span id={`jour-${k}-${e.id}-t`} aria-hidden="true" className="block wrap-break-word text-corps">{titreCalendrier(e)}</span>
                       <span id={`jour-${k}-${e.id}-q`} aria-hidden="true" className="block wrap-break-word text-note text-brume">
-                        {e.all_day ? (rythme(e, at) && !repeteDe(e) ? rythme(e, at) : 'Toute la journée') : timeLabel(at)}
+                        {/* un anniversaire dure toujours toute la journée : dans combien de jours, à la place */}
+                        {(e.kind === 'anniversaire' && libelleCompteAReboursAnniversaire(at)) || (e.all_day ? (rythme(e, at) && !repeteDe(e) ? rythme(e, at) : 'Toute la journée') : timeLabel(at))}
                         {repeteDe(e) && repeteDe(e) !== 'annee' ? ` · ${rythme(e, at)?.toLowerCase()}` : repeteDe(e) === 'annee' && e.kind !== 'anniversaire' ? ' · chaque année' : ''}
                         {!e.lieu && notes.texte ? ` · ${notes.texte}` : ''}
                       </span>
-                      {e.kind === 'anniversaire' && <BadgeCompteARebours at={at} />}
                       <LieuEvt ev={e} endroits={state.endroits} />
                       {liens.length > 0 && <span className="mt-1.5 flex w-fit max-w-full flex-wrap gap-1.5">{liens.map((l) => <PuceLien key={l.url} lien={l} />)}</span>}
                     </span>
@@ -2793,21 +2793,10 @@ export default function Organize({ retour }: { /** ouvert depuis la carte de l'a
                                 <span className="min-w-0 flex-1">
                                   <span id={`evt-${e.id}-t`} aria-hidden="true" className="block wrap-break-word text-corps leading-snug text-pretty">{titreCalendrier(e)}</span>
                                   <span id={`evt-${e.id}-q`} aria-hidden="true" className={`mt-0.5 block text-note ${today ? 'font-semibold text-peche-fonce' : 'text-brume'}`}>
-                                    {(() => {
-                                      // « Demain · 10h00 · Tous les jeudis », « Du 28 au 29 novembre », « Samedi · chaque année » ;
-                                      // sous le premier du jour, le jour n'est plus répété : « 12h00 », « Toute la journée »
-                                      const r = rythme(e, at)
-                                      const rep = repeteDe(e)
-                                      const heure = e.all_day ? '' : timeLabel(at)
-                                      if (e.kind === 'anniversaire') return [at.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', ...(filtreAnniv && at.getFullYear() !== start.getFullYear() ? { year: 'numeric' } : {}) }), rep === 'annee' ? 'chaque année' : ''].filter(Boolean).join(' · ')
-                                      const quand = k > 0 ? heure || 'Toute la journée' : [at < start ? 'En ce moment' : dayLabel(at), heure].filter(Boolean).join(' · ')
-                                      const t = rep && rep !== 'annee' ? [quand, r].filter(Boolean).join(' · ') : r ? (at < start ? `En ce moment · ${r}` : r) : [quand, e.yearly ? 'chaque année' : ''].filter(Boolean).join(' · ')
-                                      return t.charAt(0).toUpperCase() + t.slice(1)
-                                    })()}
+                                    {/* la date entière, pour VoiceOver : la ligne dit « Dans 25 jours » */}
+                                    <span className="sr-only">{at.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}, </span>
+                                    {quandListe(e, at, { auj: start, premier: k === 0, date: filtreAnniv })}
                                   </span>
-                                  {e.kind === 'anniversaire' && <BadgeCompteARebours at={at} reference={start} />}
-                                  {/* plus loin qu'une semaine, la date ne dit plus « mercredi » : dans combien de jours (le premier du jour) */}
-                                  {e.kind !== 'anniversaire' && k === 0 && dans >= 7 && dans <= 60 && <span className="block w-fit text-note font-semibold text-teinte-fonce">Dans {dans} jours</span>}
                                   {/* le lieu et les préparatifs sur une même ligne quand ils tiennent, sinon l'un sous l'autre */}
                                   {(e.lieu || prep) && (
                                     <span className="flex flex-wrap items-start gap-x-3">
