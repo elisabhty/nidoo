@@ -13,13 +13,16 @@ import { envol } from '../lib/sons'
 import { feel, select, success, tap, warn } from '../lib/haptic'
 import { useHome } from '../lib/store'
 import { partagerTexte } from '../lib/share'
-import { ouvrirLieu } from '../lib/plans'
+import { suivreRoute } from '../lib/plans'
+import { routeEvenement } from '../lib/allerEvenement'
+import { lienDuLieu, lireNotes } from '../lib/liensNotes'
+import { ICONES_LIEN, libelleLien, TexteNotes, versLien } from './notesEvenement'
 import { useLienTaches } from '../lib/lienTaches'
 import { quandCourt } from '../lib/quandEvenement'
 import { ChampsLieu } from './champLieu'
 import { useDictee } from '../lib/dictee'
 import { IconeEndroit } from './iconeEndroit'
-import { endroitNomme, lieuAffiche, lieuComplet, lieuPourItineraire } from '../lib/endroits'
+import { lieuAffiche, lieuComplet } from '../lib/endroits'
 import { composerLieu, LIEU_VIDE, lieuCourt, lireLieu, type LieuSaisi } from '../lib/lieuEvenement'
 import { lienAppel, numeroAvecDrapeau } from '../lib/telephone'
 import type { BilletALier, EventKind, FamEvent, ListItem, Member, Repete, Sticker, ThoughtKind } from '../lib/types'
@@ -1726,15 +1729,9 @@ export function EventDetailSheet({ event, at: choisie, onClose }: { event: FamEv
   }
   // le lieu : une de nos adresses (« École ») mène à son point exact ; sinon le texte, tel qu'il est écrit
   const lieuVu = ev.lieu ? lieuAffiche(ev.lieu, state.endroits) : null
-  const allerAuLieu = () => {
-    if (!ev.lieu) return
-    const e = lieuVu?.endroit
-    if (!lieuVu?.itineraire) return
-    // une de nos adresses : son point exact, sauf si une autre adresse a été écrite à côté de son nom
-    const l = lireLieu(ev.lieu)
-    const parSonPoint = e && (!l.adresse || endroitNomme(l.adresse, state.endroits)?.id === e.id)
-    void ouvrirLieu(lieuPourItineraire(ev.lieu, state.endroits), parSonPoint ? { lat: e.lat, lon: e.lon } : undefined)
-  }
+  const route = ev.lieu ? routeEvenement(ev, state.endroits) : null
+  const lienColle = lienDuLieu(ev.lieu)
+  const notes = lireNotes(ev.description)
   const actions = [
     // « Mon calendrier » (Elisa, 3 déc.) : celui du téléphone, pas l'agenda de NIDOO
     <ActionEvt key="cal" icone={CalendarPlus} label="Mon calendrier" onClick={calendrier} />,
@@ -1808,12 +1805,14 @@ export function EventDetailSheet({ event, at: choisie, onClose }: { event: FamEv
           </button>
         ))}
         {ev.lieu && (
-          <button type="button" onClick={() => (tap(), allerAuLieu())} disabled={!lieuVu?.itineraire} className={`presse-ligne block w-full text-left disabled:opacity-100 ${lieuArrive ? 'ligne-arrive' : ''}`}>
+          <button type="button" onClick={() => route && (tap(), suivreRoute(route))} disabled={!route} className={`presse-ligne block w-full text-left disabled:opacity-100 ${lieuArrive ? 'ligne-arrive' : ''}`}>
             {/* une de nos adresses : son nom, et l'adresse en dessous */}
             {/* sans adresse ni lieu enregistré (« Chez Mamie ») : le nom seul, pas d'itinéraire (Elisa, 3 déc.) */}
-            <Info icone={lieuVu?.endroit ? <IconeEndroit nom={lieuVu.endroit.nom} size={18} /> : <MapPin size={18} strokeWidth={2.3} />} fleche={!!lieuVu?.itineraire}>
-              <span className={`block wrap-break-word ${lieuVu?.endroit || lireLieu(ev.lieu).nom ? 'font-semibold' : ''}`}>{lieuVu?.titre ?? ev.lieu}</span>
-              {(lieuVu?.detail || lieuVu?.itineraire) && <span className="block wrap-break-word text-note text-brume">{lieuVu?.detail ?? 'Ouvrir l’itinéraire'}</span>}
+            <Info icone={lieuVu?.endroit ? <IconeEndroit nom={lieuVu.endroit.nom} size={18} /> : <MapPin size={18} strokeWidth={2.3} />} fleche={!!route}>
+              <span className={`block wrap-break-word ${lieuVu?.endroit || lireLieu(ev.lieu).nom ? 'font-semibold' : ''}`}>{lienColle ? lienColle.reste || lienColle.lien.nom : lieuVu?.titre ?? ev.lieu}</span>
+              {lieuVu?.detail && !lienColle && <span className="block wrap-break-word text-note text-brume">{lieuVu.detail}</span>}
+              {/* ce que fait la ligne, en violet : on voit qu'elle se touche (Elisa, 17 déc.) */}
+              {route && <span className="block text-note font-semibold text-teinte-fonce">{'lien' in route ? `Ouvrir ${route.lien.nom}` : 'Ouvrir l’itinéraire'}</span>}
             </Info>
           </button>
         )}
@@ -1826,7 +1825,7 @@ export function EventDetailSheet({ event, at: choisie, onClose }: { event: FamEv
             </Info>
           </a>
         )}
-        <Info icone={<Users size={18} strokeWidth={2.3} />} dernier={!ev.description}>
+        <Info icone={<Users size={18} strokeWidth={2.3} />} dernier={!notes.morceaux.length && !notes.seuls.length}>
           <span className="flex items-center gap-2">
             {concernes.length > 0 && (
               <span className="flex shrink-0 -space-x-2">
@@ -1840,13 +1839,24 @@ export function EventDetailSheet({ event, at: choisie, onClose }: { event: FamEv
             <span className="min-w-0">{qui}</span>
           </span>
         </Info>
-        {ev.description && (
-          <Info icone={<AlignLeft size={18} strokeWidth={2.3} />} dernier>
-            <button onClick={() => setToutLire((x) => !x)} className="block w-full whitespace-pre-wrap wrap-break-word text-left" style={toutLire ? undefined : { display: '-webkit-box', WebkitLineClamp: 4, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
-              {ev.description}
-            </button>
+        {notes.morceaux.length > 0 && (
+          <Info icone={<AlignLeft size={18} strokeWidth={2.3} />} dernier={!notes.seuls.length}>
+            {/* un toucher déplie le texte ; un lien dans la phrase, lui, s'ouvre */}
+            <div onClick={() => setToutLire((x) => !x)} className="whitespace-pre-wrap wrap-break-word" style={toutLire ? undefined : { display: '-webkit-box', WebkitLineClamp: 4, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
+              <TexteNotes morceaux={notes.morceaux} />
+            </div>
           </Info>
         )}
+        {notes.seuls.map((l, k) => {
+          const Icone = ICONES_LIEN[l.genre]
+          return (
+            <a key={l.url} {...versLien(l)} onClick={() => tap()} className="presse-ligne block w-full text-left">
+              <Info icone={<Icone size={18} strokeWidth={2.3} />} fleche dernier={k === notes.seuls.length - 1}>
+                <span className="block wrap-anywhere font-semibold text-teinte-fonce">{libelleLien(l)}</span>
+              </Info>
+            </a>
+          )
+        })}
       </div>
       {/* le billet, gardé avec l'événement, à montrer le jour J (Elisa, 12 déc.) */}
       <BilletsEvenement eventId={ev.id} createur={ev.created_by} />

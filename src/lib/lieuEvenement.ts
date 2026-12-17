@@ -40,3 +40,15 @@ export function lieuCourt(texte: string | null | undefined): string {
   const l = lireLieu(texte)
   return l.nom || l.adresse.split(',')[0].trim() || l.complement
 }
+
+const plat = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z\d]+/g, ' ').trim()
+
+/** Le lieu écrit sous le titre de l'événement. Quand il porte le même nom (« Gulli Parc Carré Sénart »), la suite de
+ *  son adresse, plus utile que le nom écrit deux fois ; '' quand il n'y a rien de plus à dire. */
+export function lieuSousTitre(texte: string | null | undefined, titre: string): string {
+  const court = lieuCourt(texte)
+  if (!court || plat(court) !== plat(titre)) return court
+  const l = lireLieu(texte)
+  const [debut, ...suite] = l.adresse.split(',')
+  return (plat(debut) === plat(titre) ? suite.join(',') : l.adresse).trim() || l.complement
+}

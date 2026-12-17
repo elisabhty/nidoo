@@ -1,9 +1,13 @@
 // L'image d'une de nos adresses, devinée à son nom : « École » a son cartable, « Bureau de Papa » sa mallette,
 // « Chez Mamie » un cœur. Personne n'a d'icône à choisir : on écrit le nom, l'image suit.
-import { Baby, Backpack, Briefcase, Heart, House, MapPin, Music, ShoppingBasket, Stethoscope, TrainFront, Trees, Volleyball, type LucideIcon } from 'lucide-react'
+import { Baby, Backpack, Briefcase, Heart, House, MapPin, Music, ShoppingBasket, Stethoscope, TrainFront, Trees, Volleyball, ChevronRight, Link2, type LucideIcon } from 'lucide-react'
 import { endroitNomme, genreEndroit, nomDuLieu, type GenreEndroit } from '../lib/endroits'
-import { lieuCourt } from '../lib/lieuEvenement'
-import type { Endroit } from '../lib/types'
+import { lieuCourt, lieuSousTitre } from '../lib/lieuEvenement'
+import { routeEvenement } from '../lib/allerEvenement'
+import { lienDuLieu } from '../lib/liensNotes'
+import { suivreRoute } from '../lib/plans'
+import { tap } from '../lib/haptic'
+import type { Endroit, FamEvent } from '../lib/types'
 
 const IMAGES: Record<GenreEndroit, { Icone: LucideIcon; fond: string; trait: string }> = {
   maison: { Icone: House, fond: 'bg-teinte-doux', trait: 'text-teinte-fonce' },
@@ -39,14 +43,31 @@ export function PastilleEndroit({ nom, size = 44, vivante = false }: { nom: stri
   )
 }
 
-/** Le lieu d'un événement dans une liste : une de nos adresses avec son image et son nom (« École »), sinon le texte. */
-export function LieuEvt({ lieu, endroits }: { lieu: string; endroits: readonly Endroit[] }) {
-  const e = endroitNomme(nomDuLieu(lieu), endroits)
+/** Le lieu d'un événement dans une liste : une de nos adresses avec son image et son nom (« École »), sinon le texte.
+ *  Quand on sait où c'est, il se touche et on y va (Elisa, 17 déc. : « on peut pas aller facilement sur Maps ») : il
+ *  passe alors en violet, la couleur des boutons. La ligne autour ouvre la fiche : le lieu est posé à côté de son
+ *  bouton, jamais dedans. */
+export function LieuEvt({ ev, endroits }: { ev: Pick<FamEvent, 'title' | 'lieu' | 'description'>; endroits: readonly Endroit[] }) {
+  if (!ev.lieu) return null
+  const route = routeEvenement(ev, endroits)
+  const colle = lienDuLieu(ev.lieu)
+  const e = endroitNomme(nomDuLieu(ev.lieu), endroits)
+  const texte = e ? e.nom : colle ? colle.reste || colle.lien.nom : lieuSousTitre(ev.lieu, ev.title) || (route ? 'Y aller' : lieuCourt(ev.lieu))
+  const dedans = (
+    <>
+      {e ? <IconeEndroit nom={e.nom} size={12} className="mt-[3px]" /> : colle && colle.lien.genre !== 'carte' ? <Link2 size={12} strokeWidth={2.4} className="mt-[3px] shrink-0" aria-hidden="true" /> : <MapPin size={12} strokeWidth={2.4} className="mt-[3px] shrink-0" aria-hidden="true" />}
+      <span className={`min-w-0 wrap-break-word ${route ? 'font-semibold' : e ? 'font-medium' : ''}`}>
+        {texte}
+        {/* la flèche dit qu'on y va : « Dans 8 jours », juste au-dessus, est violet aussi et ne se touche pas */}
+        {route && <ChevronRight size={13} strokeWidth={2.8} className="-mt-px ml-0.5 inline align-middle" aria-hidden="true" />}
+      </span>
+    </>
+  )
+  // sans adresse : le texte en gris, l'icône à la couleur du lieu ; le violet reste aux boutons (Elisa, 1er déc.)
+  if (!route) return <span className="mt-0.5 flex items-start gap-1 text-note text-brume">{dedans}</span>
   return (
-    // le texte en gris, l'icône à la couleur du lieu (École en bleu) : le violet reste aux boutons (Elisa, 1er déc.)
-    <span className="mt-0.5 flex items-start gap-1 text-note text-brume">
-      {e ? <IconeEndroit nom={e.nom} size={12} className="mt-[3px]" /> : <MapPin size={12} strokeWidth={2.4} className="mt-[3px] shrink-0" />}
-      <span className={`min-w-0 wrap-break-word ${e ? 'font-medium' : ''}`}>{e ? e.nom : lieuCourt(lieu)}</span>
-    </span>
+    <button type="button" onClick={() => (tap(), suivreRoute(route))} aria-label={'lien' in route ? `Ouvrir ${route.lien.nom}` : `Itinéraire vers ${e?.nom ?? lieuCourt(ev.lieu)}`} className="presse doigt mt-0.5 flex items-start gap-1 text-left text-note text-teinte-fonce">
+      {dedans}
+    </button>
   )
 }

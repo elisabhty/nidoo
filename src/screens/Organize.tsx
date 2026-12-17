@@ -19,6 +19,9 @@ import { IconeArticle } from '../components/iconeArticle'
 import { ImporterLienSheet } from '../components/importerLien'
 import { lienDans } from '../lib/lienImport'
 import { LieuEvt } from '../components/iconeEndroit'
+import { PuceLien, TexteNotes } from '../components/notesEvenement'
+import { routeEvenement } from '../lib/allerEvenement'
+import { lireNotes } from '../lib/liensNotes'
 import { BadgeCompteARebours, EventDetailSheet, EventSheet, EventIcon } from '../components/sheets'
 import { AjoutCoursSheet, CartesCoursAVenir, elevesDe, useLienScolaire, VueCours, type Mode as ModeAjoutCours } from '../components/cours'
 import { BilletDirect, useBilletsMaison } from '../components/billets'
@@ -255,6 +258,18 @@ function RubanSemaine({ onOpen, onAdd }: { onOpen: (o: Ouvert) => void; onAdd: (
   )
 }
 
+/** Une ligne de l'agenda : la toucher ouvre la fiche, mais le lieu et les liens dedans se touchent aussi (Elisa, 17 déc.).
+ *  Un bouton n'en contient pas un autre : celui de la ligne est posé dessous, et le contenu laisse passer le doigt sauf
+ *  là où il y a un bouton ou un lien (.ligne-evt). `id` : le titre est `id`-t et la date `id`-q, lus par VoiceOver. */
+function LigneEvt({ id, onOpen, className, children }: { id: string; onOpen: () => void; className: string; children: ReactNode }) {
+  return (
+    <div className="relative">
+      <button type="button" onClick={() => (tap(), onOpen())} aria-labelledby={`${id}-t ${id}-q`} className="presse-ligne absolute inset-0 w-full" />
+      <div className={`ligne-evt relative ${className}`}>{children}</div>
+    </div>
+  )
+}
+
 /** Les jours de l'agenda (la Semaine, et le jour touché dans Mois), dans une carte (Elisa, 30 nov. : « améliore l'UI
  *  UX ») : à gauche le jour (son nom court et sa date ; aujourd'hui en violet plein), au milieu ses événements ou
  *  « Rien de prévu », à droite « + » pour en ajouter un ce jour-là. Un jour vide se touche en entier pour ajouter. */
@@ -322,22 +337,27 @@ function JoursAgenda({ jours: tous, onOpen, onAdd, refs, className = '', sansPas
             <div className={`min-w-0 flex-1 ${past ? 'opacity-60' : ''}`}>
               {ferieLigne}
               {list.length ? (
-                list.map(({ e, at }, i) => (
-                  <button key={e.id} onClick={() => (tap(), onOpen({ e, at }))} className={`presse-ligne flex min-h-[60px] w-full items-center gap-2.5 py-2 pr-2 text-left ${i || fe ? 'border-t border-trait' : ''} ${evtsConnus.has(e.id) ? '' : 'ligne-arrive'}`}>
+                list.map(({ e, at }, i) => {
+                  const notes = lireNotes(e.description)
+                  const liens = notes.seuls.filter((l) => l !== notes.carte || !e.lieu || !routeEvenement(e, state.endroits)).slice(0, 2)
+                  return (
+                  <LigneEvt key={e.id} id={`jour-${k}-${e.id}`} onOpen={() => onOpen({ e, at })} className={`flex min-h-[60px] items-center gap-2.5 py-2 pr-2 ${i || fe ? 'border-t border-trait' : ''} ${evtsConnus.has(e.id) ? '' : 'ligne-arrive'}`}>
                     <EventIcon event={e} size={30} className="shrink-0" />
                     <span className="min-w-0 flex-1">
-                      <span className="block wrap-break-word text-corps">{titreCalendrier(e)}</span>
-                      <span className="block wrap-break-word text-note text-brume">
+                      <span id={`jour-${k}-${e.id}-t`} aria-hidden="true" className="block wrap-break-word text-corps">{titreCalendrier(e)}</span>
+                      <span id={`jour-${k}-${e.id}-q`} aria-hidden="true" className="block wrap-break-word text-note text-brume">
                         {e.all_day ? (rythme(e, at) && !repeteDe(e) ? rythme(e, at) : 'Toute la journée') : timeLabel(at)}
                         {repeteDe(e) && repeteDe(e) !== 'annee' ? ` · ${rythme(e, at)?.toLowerCase()}` : repeteDe(e) === 'annee' && e.kind !== 'anniversaire' ? ' · chaque année' : ''}
-                        {!e.lieu && e.description ? ` · ${e.description}` : ''}
+                        {!e.lieu && notes.texte ? ` · ${notes.texte}` : ''}
                       </span>
                       {e.kind === 'anniversaire' && <BadgeCompteARebours at={at} />}
-                      {e.lieu && <LieuEvt lieu={e.lieu} endroits={state.endroits} />}
+                      <LieuEvt ev={e} endroits={state.endroits} />
+                      {liens.length > 0 && <span className="mt-1.5 flex w-fit max-w-full flex-wrap gap-1.5">{liens.map((l) => <PuceLien key={l.url} lien={l} />)}</span>}
                     </span>
                     {!!e.members?.length && <MemberStack ids={e.members} size={24} max={3} />}
-                  </button>
-                ))
+                  </LigneEvt>
+                  )
+                })
               ) : fe ? null : (
                 <p className="flex min-h-[60px] items-center text-sous text-pale">Rien ce jour-là</p>
               )}
@@ -2748,16 +2768,14 @@ export default function Organize({ retour }: { /** ouvert depuis la carte de l'a
                             : dans >= 0 && dans <= 60 && estNoel(e) ? [{ membre: state.me.id, occasion: 'noel' }]
                             : listesLiees.filter((l) => l.event_id === e.id && state.members.some((m) => m.id === l.owner_id)).map((l) => ({ membre: l.owner_id, occasion: l.cle }))
                           const album = state.folders.find((f) => f.event_id === e.id)
-                          const puces = wishlists.length > 0 || !!billets || !!album
+                          const notes = lireNotes(e.description)
+                          const route = routeEvenement(e, state.endroits)
+                          // le lien Google Maps est déjà derrière le lieu : pas de pastille en plus
+                          const liens = notes.seuls.filter((l) => l !== notes.carte || !e.lieu || !route).slice(0, 2)
+                          const puces = wishlists.length > 0 || !!billets || !!album || liens.length > 0
                           return (
                             <div key={e.id}>
-                            <button
-                              onClick={() => {
-                                tap()
-                                setOpen({ e, at })
-                              }}
-                              className="presse-ligne flex w-full items-start gap-3 pl-3.5 text-left"
-                            >
+                            <LigneEvt id={`evt-${e.id}`} onOpen={() => setOpen({ e, at })} className="flex items-start gap-3 pl-3.5">
                               {/* le jour une seule fois : les suivants du même jour se rangent dessous */}
                               {k > 0 ? (
                                 <span className="w-[44px] shrink-0" aria-hidden="true" />
@@ -2773,8 +2791,8 @@ export default function Organize({ retour }: { /** ouvert depuis la carte de l'a
                               )}
                               <span className={`flex min-w-0 flex-1 items-start gap-2.5 pr-3.5 pt-3 ${puces ? 'pb-2' : 'pb-3'} ${k > 0 ? 'border-t border-trait' : ''}`}>
                                 <span className="min-w-0 flex-1">
-                                  <span className="block wrap-break-word text-corps leading-snug text-pretty">{titreCalendrier(e)}</span>
-                                  <span className={`mt-0.5 block text-note ${today ? 'font-semibold text-peche-fonce' : 'text-brume'}`}>
+                                  <span id={`evt-${e.id}-t`} aria-hidden="true" className="block wrap-break-word text-corps leading-snug text-pretty">{titreCalendrier(e)}</span>
+                                  <span id={`evt-${e.id}-q`} aria-hidden="true" className={`mt-0.5 block text-note ${today ? 'font-semibold text-peche-fonce' : 'text-brume'}`}>
                                     {(() => {
                                       // « Demain · 10h00 · Tous les jeudis », « Du 28 au 29 novembre », « Samedi · chaque année » ;
                                       // sous le premier du jour, le jour n'est plus répété : « 12h00 », « Toute la journée »
@@ -2793,7 +2811,7 @@ export default function Organize({ retour }: { /** ouvert depuis la carte de l'a
                                   {/* le lieu et les préparatifs sur une même ligne quand ils tiennent, sinon l'un sous l'autre */}
                                   {(e.lieu || prep) && (
                                     <span className="flex flex-wrap items-start gap-x-3">
-                                      {e.lieu && <LieuEvt lieu={e.lieu} endroits={state.endroits} />}
+                                      <LieuEvt ev={e} endroits={state.endroits} />
                                       {prep && (
                                         // « 2/5 préparatifs » (Elisa, 3 déc.) : gris ; en pêche quand ça presse et qu'il en reste ;
                                         // en vert quand tout est prêt
@@ -2812,7 +2830,7 @@ export default function Organize({ retour }: { /** ouvert depuis la carte de l'a
                                     </span>
                                   )}
                                   {/* la note, en entier quand elle est courte ; plus longue, elle reste dans la fiche */}
-                                  {e.description && e.description.length <= 140 && <span className="mt-0.5 block wrap-break-word text-note text-brume text-pretty">{e.description}</span>}
+                                  {notes.texte && notes.texte.length <= 140 && <span className="mt-0.5 block wrap-break-word text-note text-brume text-pretty"><TexteNotes morceaux={notes.morceaux} /></span>}
                                 </span>
                                 {/* les têtes, et l'image de la catégorie en petit dans leur coin (plus côte à côte : la place va au
                                     titre) ; sans personne, l'image seule sur un rond à sa couleur */}
@@ -2829,7 +2847,7 @@ export default function Organize({ retour }: { /** ouvert depuis la carte de l'a
                                   </span>
                                 )}
                               </span>
-                            </button>
+                            </LigneEvt>
                             {/* ce qu'on peut faire d'un toucher, sans ouvrir la fiche : ses idées cadeaux, le billet en grand */}
                             {puces && (
                               <div className="flex flex-wrap gap-1.5 pb-3 pl-[70px] pr-3.5">
@@ -2848,6 +2866,7 @@ export default function Organize({ retour }: { /** ouvert depuis la carte de l'a
                                     <Images size={14} strokeWidth={2.4} className="shrink-0" aria-hidden="true" /> Album
                                   </button>
                                 )}
+                                {liens.map((l) => <PuceLien key={l.url} lien={l} />)}
                               </div>
                             )}
                             </div>

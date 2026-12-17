@@ -156,6 +156,17 @@
   }
 }
 
+@utility doigt {
+  /* Un mot qui se touche au milieu d'une ligne (un lieu, un lien) : le doigt a de la marge autour, sans aller jusqu'aux
+     44 pt de .cible, qui prendraient le titre et l'heure juste au-dessus. */
+  position: relative;
+  &::before {
+    content: '';
+    position: absolute;
+    inset: -9px -8px;
+  }
+}
+
 @utility presse-ligne {
   /* le toucher d'une ligne : un voile violet très léger, plus de gros gris (Elisa, 21 novembre) */
   transition: background-color 0.22s ease;
@@ -2204,6 +2215,10 @@ html.grand-texte .jeux-grille { grid-template-columns: repeat(2, minmax(0, 1fr))
 @keyframes astuceEmoji { 0% { transform: scale(0.6) rotate(-12deg); } 60% { transform: scale(1.2) rotate(6deg); } 100% { transform: none; } }
 .astuce-emoji { animation: astuceEmoji 0.5s cubic-bezier(0.3, 0.8, 0.3, 1.2) 0.15s both; }
 @media (prefers-reduced-motion: reduce) { .astuce-entre, .astuce-emoji { animation: none; } }
+
+/* Une ligne de l'agenda : le contenu laisse passer le doigt jusqu'au bouton posé dessous, sauf ses propres boutons et liens */
+.ligne-evt { pointer-events: none; }
+.ligne-evt :is(button, a) { pointer-events: auto; }
 
 /* ───────── Sous le doigt, partout (Elisa, 2 déc. : « améliorer l'UI/UX, les micro-interactions, haptiques ») ───────── */
 /* Un bouton qui n'avait rien prévu répond quand même : il pâlit un instant sous le doigt. Ceux qui ont déjà leur geste
