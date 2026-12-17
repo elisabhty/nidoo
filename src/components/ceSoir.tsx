@@ -7,7 +7,7 @@
 // et un seul lien, « Ma semaine », mène à l'onglet « Repas ». Le titre suit l'heure (ce midi, ce soir, demain).
 // La recette et la liste des recettes s'ouvrent ici, sur la Maison ; les courses partent dans la liste et on y va, pour
 // les voir arriver.
-import { BookOpen, CalendarDays, CalendarPlus, Check, ChevronLeft, ChevronRight, CookingPot, EllipsisVertical, Leaf, Minus, Moon, Plus, RefreshCw, ShoppingBasket, Sparkles, Sprout, Sun, Trash2, TriangleAlert, Utensils } from 'lucide-react'
+import { BookOpen, CalendarClock, CalendarPlus, Check, ChevronLeft, ChevronRight, CookingPot, EllipsisVertical, Leaf, Minus, Moon, Plus, RefreshCw, Refrigerator, ShoppingBasket, Sparkles, Sprout, Sun, Trash2, TriangleAlert, Utensils } from 'lucide-react'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { Go } from '../App'
 import { ecrireArticle, lireArticle, memeArticle } from '../lib/courses'
@@ -17,7 +17,7 @@ import { demanderOrganiser } from '../lib/demandes'
 import { petille } from '../lib/fete'
 import { choc, select, success, tap, warn } from '../lib/haptic'
 import {
-  coursesDeLaSemaine, coursesEnvoyees, creneauEnClair, dateDe, etatCourses, etatDuJour, ideesPourLaMaison, JOURS, JOURS_COURTS, jourDuProchainRepas, lundiDe, noterCoursesEnvoyees, platsDu, prochainRepas, recetteDe, repasAMontrer, seGarde,
+  bouger, coursesDeLaSemaine, coursesEnvoyees, creneauEnClair, creneauxRestes, dateDe, etatCourses, etatDuJour, ideesPourLaMaison, JOURS, JOURS_COURTS, jourDuProchainRepas, lundiDe, noterCoursesEnvoyees, platsDu, prochainRepas, recetteDe, repasAMontrer, repasPasse, resteAFinir, restesPrevus, seGarde, titreRestes, trajets,
   useMenus, type Creneau, type EtatJour, type Menu, type Repas,
 } from '../lib/menus'
 import { recolteDans } from '../lib/potager'
@@ -25,6 +25,7 @@ import { estDeSaison, type Recette } from '../lib/recettes'
 import { useHome } from '../lib/store'
 import { tomber, voler } from '../lib/mouvement'
 import { BoutonAnnuler, useAnnuler } from './gestes'
+import { DeplacerSheet } from './deplacerRepas'
 import { AjouterRepasSheet, CoursesSheet, Vignette } from './menus'
 import { useMaintenant } from './nuits'
 import { RecetteSheet, RecettesPage, useConvives } from './recettes'
@@ -35,8 +36,8 @@ const majuscule = (t: string) => t.charAt(0).toUpperCase() + t.slice(1)
 const calme = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 const LIBELLE: Record<Repas, string> = { midi: 'Midi', soir: 'Soir' }
 
-/** Les sept jours, et la semaine d'après en glissant. `deplace` : on choisit le jour où va un plat. */
-function BandeJours({ semaines, menus, jour, aujourdHui, deplace, recu, enVol, onJour }: { /** le jour qui vient de recevoir quelque chose : il réagit */ recu: { jour: string; n: number } | null; /** un plat vole vers ce jour : son point attend qu'il arrive */ enVol: { jour: string; etat: EtatJour } | null; semaines: string[][]; menus: Menu[]; jour: string; aujourdHui: string; deplace: boolean; onJour: (j: string) => void }) {
+/** Les sept jours, et la semaine d'après en glissant. */
+function BandeJours({ semaines, menus, jour, aujourdHui, recu, enVol, onJour }: { /** le jour qui vient de recevoir quelque chose : il réagit */ recu: { jour: string; n: number } | null; /** un plat vole vers ce jour : son point attend qu'il arrive */ enVol: { jour: string; etat: EtatJour } | null; semaines: string[][]; menus: Menu[]; jour: string; aujourdHui: string; onJour: (j: string) => void }) {
   const bande = useRef<HTMLDivElement>(null)
   const page = Math.max(0, semaines.findIndex((s) => s.includes(jour)))
   const vue = useRef(page)
@@ -59,9 +60,9 @@ function BandeJours({ semaines, menus, jour, aujourdHui, deplace, recu, enVol, o
             const passe = j < aujourdHui
             const etat = enVol?.jour === j ? enVol.etat : etatDuJour(menus, j)
             return (
-              <button key={j} type="button" role="tab" data-jour-menu={j} aria-selected={choisi} disabled={deplace && passe} onClick={() => onJour(j)}
+              <button key={j} type="button" role="tab" data-jour-menu={j} aria-selected={choisi} onClick={() => onJour(j)}
                 aria-label={`${JOURS[i]} ${dateDe(j).getDate()}${j === aujourdHui ? ', aujourd’hui' : ''}, ${etat === 'vide' ? 'rien de prévu' : etat === 'fait' ? 'cuisiné' : 'repas prévu'}`}
-                className={`presse relative flex min-h-[54px] min-w-0 flex-col items-center justify-center gap-[5px] rounded-[16px] transition-[background-color,color,box-shadow] duration-200 ${choisi ? 'bg-teinte text-white' : deplace && !passe ? 'bg-teinte-doux/60 text-encre' : 'text-encre'} ${passe && !choisi ? 'opacity-55' : ''}`}>
+                className={`presse relative flex min-h-[54px] min-w-0 flex-col items-center justify-center gap-[5px] rounded-[16px] transition-[background-color,color,box-shadow] duration-200 ${choisi ? 'bg-teinte text-white' : 'text-encre'} ${passe && !choisi ? 'opacity-55' : ''}`}>
                 <span className={`text-[11.5px] font-semibold leading-none ${choisi ? '' : 'text-brume'}`}>{JOURS_COURTS[i]}</span>
                 {recu?.jour === j && <span key={`halo-${recu.n}`} aria-hidden="true" className={`jour-recoit absolute inset-0 rounded-[16px] ${choisi ? 'text-white' : 'text-teinte'}`} />}
                 <span key={recu?.jour === j ? `chiffre-${recu.n}` : choisi ? 'on' : 'off'} className={`${choisi || recu?.jour === j ? 'jour-saute ' : ''}font-rond text-[16px] font-bold leading-none tabular-nums ${!choisi && j === aujourdHui ? 'text-teinte-fonce' : ''}`}>{dateDe(j).getDate()}</span>
@@ -113,7 +114,8 @@ export function CeSoir({ go, onQuand }: { go: (t: Go) => void; /** de quel repas
   const { jour, repas } = choisi ?? prochain
   const cleRepas = `${jour}|${repas}`
   const quand = creneauEnClair({ jour, repas }, maintenant)
-  const passe = jour < aujourdHui
+  // derrière nous : un jour passé, ou le déjeuner d'aujourd'hui quand on est le soir (Elisa, 17 déc.)
+  const passe = repasPasse({ jour, repas }, maintenant)
   const nomOnglet = cleRepas === `${prochain.jour}|${prochain.repas}` ? prochain.quand : `ce ${repas}`
   useEffect(() => onQuand?.(nomOnglet), [nomOnglet]) // eslint-disable-line react-hooks/exhaustive-deps
   const [sens, setSens] = useState<1 | -1 | 0>(0)
@@ -128,7 +130,7 @@ export function CeSoir({ go, onQuand }: { go: (t: Go) => void; /** de quel repas
   const plat = plats[0] ?? null
   const auMenu = menus.map((m) => m.recette).join()
   // (sans savoir ce que la maison ne mange pas, aucune idée : jamais un plat avec un allergène par défaut)
-  const idees = useMemo(() => (jour < aujourdHui || !connue ? [] : ideesPourLaMaison(jour, repas, prefs, auMenu.split(','))), [jour, repas, prefs, auMenu, aujourdHui, connue])
+  const idees = useMemo(() => (passe || !connue ? [] : ideesPourLaMaison(jour, repas, prefs, auMenu.split(','))), [jour, repas, prefs, auMenu, passe, connue])
   // l'idée qu'on regarde : la première est celle du jour ; pour un autre repas, on repart de la sienne
   const [choix, setChoix] = useState({ repas: cleRepas, n: 0 })
   const n = choix.repas === cleRepas ? choix.n : 0
@@ -137,10 +139,10 @@ export function CeSoir({ go, onQuand }: { go: (t: Go) => void; /** de quel repas
   const nom = plat ? nomDe(plat) : r?.nom ?? ''
   const alerte = plat && r ? avertissement(conflitsDe(r, prefs)) : null
   const personnes = prefs.fait ? personnesDe(prefs) : Math.max(1, state.members.length)
-  // l'autre repas du jour : le midi quand il est prévu ; le soir, toujours, quand on regarde le midi
+  // l'autre repas du jour : le midi quand il est prévu ; le soir, tant qu'il est devant nous, quand on regarde le midi
   const autre: Repas = repas === 'soir' ? 'midi' : 'soir'
   const platsAutre = platsDu(menus, jour, autre)
-  const ligneAutre = platsAutre.length > 0 || (repas === 'midi' && !passe)
+  const ligneAutre = platsAutre.length > 0 || (repas === 'midi' && !repasPasse({ jour, repas: 'soir' }, maintenant))
 
   const [ouverte, setOuverte] = useState<{ r: Recette; pour?: number } | null>(null)
   const [toutes, setToutes] = useState(false)
@@ -148,8 +150,8 @@ export function CeSoir({ go, onQuand }: { go: (t: Go) => void; /** de quel repas
   /** écrire un repas ou choisir une recette pour ce jour ; la liste des recettes, pour poser ou remplacer ; les courses */
   const [feuille, setFeuille] = useState<{ k: 'ajouter' } | { k: 'recettes'; remplace: Menu | null } | { k: 'courses'; plat: Menu } | null>(null)
   const fermer = () => setFeuille(null)
-  /** le plat qu'on déplace : on touche son nouveau jour dans la bande */
-  const [deplace, setDeplace] = useState<Menu | null>(null)
+  /** le repas qu'on déplace, ou le plat dont on garde les restes : on touche où dans la petite semaine */
+  const [versOu, setVersOu] = useState<{ lot: Menu[]; restes?: boolean } | null>(null)
 
   // le serveur a refusé ce qu'on vient de faire (la carte est revenue comme avant) : on le dit
   const agi = useRef(0)
@@ -172,7 +174,6 @@ export function CeSoir({ go, onQuand }: { go: (t: Go) => void; /** de quel repas
   // les réactions de la carte : le jour qui reçoit un plat, le plat en vol, un mot sous le plat, l'image qui rebondit
   const tete = useRef<HTMLDivElement>(null)
   const image = useRef<HTMLButtonElement>(null)
-  const imageDeplacee = useRef<HTMLSpanElement>(null)
   const [recu, setRecu] = useState<{ jour: string; n: number; pose: boolean } | null>(null)
   /** `pose` : un plat vient d'apparaître sur la carte, son image arrive aussi */
   const recoit = (j: string, pose = false) => setRecu({ jour: j, n: Date.now(), pose })
@@ -224,30 +225,29 @@ export function CeSoir({ go, onQuand }: { go: (t: Go) => void; /** de quel repas
     recoit(jour, true)
     proposer(`${nomDe(p)} remplacé par ${x.nom}`, () => (s.retirer([id]), void s.poser([copieDe(p)], p.added_by ?? state.me.id), recoit(p.jour, true)))
   }
-  const deplacerAu = (p: Menu, j: string) => {
-    setDeplace(null)
-    if (j === p.jour) return
+  const deplacerA = (lot: Menu[], c: Creneau) => {
+    const l = trajets(menus, lot, c, maintenant)
+    if (!l.length) return choc()
     success()
     agi.current = Date.now()
-    const s = cote(p.jour)
-    const c = { jour: j, repas: p.repas }
-    envoyer(imageDeplacee.current, j)
-    s.changer(p.id, { jour: j, ordre: ordreAu(c, p.id) })
+    if (c.jour !== jour) envoyer(image.current, c.jour)
+    l.forEach((t) => bouger(cote, t))
     montrer(c)
-    proposer(`Déplacé à ${creneauEnClair(c, maintenant)}`, () => {
+    const enFace = l[lot.length]?.m
+    proposer(`${nomDe(lot[0])} déplacé à ${creneauEnClair(c, maintenant)}${enFace ? `, échangé avec ${nomDe(enFace)}` : ''}`, () => {
       success()
-      s.changer(p.id, { jour: p.jour, ordre: p.ordre })
-      setSens(p.jour > j ? 1 : -1)
-      setChoisi({ jour: p.jour, repas: p.repas })
-      recoit(p.jour)
+      l.forEach(({ m, vers }) => bouger(cote, { m: { ...m, ...vers }, vers: { jour: m.jour, repas: m.repas, ordre: m.ordre } }))
+      setSens(jour > c.jour ? 1 : -1)
+      setChoisi({ jour, repas })
+      recoit(jour)
     })
   }
   const garderLesRestes = (p: Menu, c: Creneau) => {
     // l'image du plat s'envole vers le jour où on finira les restes
     envoyer(image.current, c.jour)
-    const [id] = poser(c, { recette: null, titre: `Restes : ${nomDe(p)}`.slice(0, 80), portions: p.portions })
+    const [id] = poser(c, { recette: null, titre: titreRestes(p), portions: p.portions })
     const dit = `Restes ${creneauEnClair(c, maintenant)}`
-    setMot({ cle: cleRepas, texte: window.innerWidth < 360 ? majuscule(creneauEnClair(c, maintenant)) : dit, ton: 'teinte', icone: <CookingPot size={13} strokeWidth={2.5} /> })
+    setMot({ cle: cleRepas, texte: window.innerWidth < 360 ? majuscule(creneauEnClair(c, maintenant)) : dit, ton: 'teinte', icone: <Refrigerator size={13} strokeWidth={2.5} /> })
     proposer(dit, () => (choc(), setMot(null), cote(c.jour).retirer([id]), recoit(c.jour)))
   }
   const retirer = (p: Menu) => {
@@ -328,34 +328,36 @@ export function CeSoir({ go, onQuand }: { go: (t: Go) => void; /** de quel repas
     go('organiser')
   }
   const toucherJour = (j: string) => {
-    if (deplace) return deplacerAu(deplace, j)
     if (j === jour) return
     select()
     oublier()
     montrer({ jour: j, repas: j === prochain.jour ? prochain.repas : repasAMontrer(menus, j) })
   }
-  const demainMidi: Creneau = { jour: isoJour(plusJours(dateDe(jour), 1)), repas: 'midi' }
-  const veille = repas === 'soir' && platsDu(menus, jour, 'midi')[0] ? null : platsDu(menus, isoJour(plusJours(dateDe(jour), -1)), 'soir').find((m) => m.recette) ?? null
+  // les restes : ceux de ce plat, pour après lui ; et, pour un repas vide, ceux du repas d'avant
+  const gardable = plats.find((m) => m.recette)
+  const restes = gardable && creneauxRestes(gardable, maintenant).some((c) => c.jour <= suivante.jours[6]) && !restesPrevus(menus, gardable) ? gardable : null
+  const aFinir = plat || passe ? null : resteAFinir(menus, { jour, repas })
   const ICONE = { size: 17, strokeWidth: 2.3 }
   const actions = (plat
     ? [
-        !passe && { label: 'Changer de plat', icone: <RefreshCw {...ICONE} />, go: () => setFeuille({ k: 'recettes', remplace: plat }) },
-        { label: 'Déplacer à un autre jour', icone: <CalendarDays {...ICONE} />, go: () => setDeplace(plat) },
-        r && !passe && repas === 'soir' && demainMidi.jour <= suivante.jours[6] && { label: `Garder les restes pour ${creneauEnClair(demainMidi, maintenant)}`, icone: <CookingPot {...ICONE} />, go: () => garderLesRestes(plat, demainMidi) },
+        !passe && { label: 'Remplacer', icone: <RefreshCw {...ICONE} />, go: () => setFeuille({ k: 'recettes', remplace: plat }) },
+        { label: 'Déplacer', icone: <CalendarClock {...ICONE} />, go: () => setVersOu({ lot: plats }) },
+        restes && { label: 'Garder les restes', icone: <Refrigerator {...ICONE} />, go: () => setVersOu({ lot: [restes], restes: true }) },
         { label: 'Toutes les recettes', icone: <BookOpen {...ICONE} />, go: () => setToutes(true) },
         { label: 'Retirer du menu', icone: <Trash2 {...ICONE} />, go: () => retirer(plat), rouge: true },
       ]
     : [
         !passe && { label: 'Choisir ou écrire un repas', icone: <Utensils {...ICONE} />, go: () => setFeuille({ k: 'ajouter' }) },
-        !passe && veille && { label: 'Finir les restes de la veille', icone: <CookingPot {...ICONE} />, go: () => poserIci({ recette: null, titre: `Restes : ${nomDe(veille)}`.slice(0, 80), portions: veille.portions }, 'Les restes') },
-        !passe && repas === 'soir' && { label: 'Prévoir plutôt le midi', icone: <Sun {...ICONE} />, go: () => montrer({ jour, repas: 'midi' }) },
+        aFinir && { label: aFinir.jour === jour ? 'Finir les restes de midi' : 'Finir les restes de la veille', icone: <Refrigerator {...ICONE} />, go: () => poserIci({ recette: null, titre: titreRestes(aFinir), portions: aFinir.portions }, 'Les restes') },
+        // (jamais un déjeuner déjà passé : Elisa, 17 déc.)
+        repas === 'soir' && !repasPasse({ jour, repas: 'midi' }, maintenant) && { label: 'Prévoir plutôt le midi', icone: <Sun {...ICONE} />, go: () => montrer({ jour, repas: 'midi' }) },
         { label: 'Toutes les recettes', icone: <BookOpen {...ICONE} />, go: () => setToutes(true) },
       ]).filter(Boolean) as ActionBulle[]
 
   // d'un jour à l'autre, la carte change de hauteur en douceur
   const corps = useRef<HTMLDivElement>(null)
   const avant = useRef<{ cle: string; h: number } | null>(null)
-  const cleVue = `${cleRepas}|${plat?.id ?? 'idee'}|${!!deplace}|${pret}`
+  const cleVue = `${cleRepas}|${plat?.id ?? 'idee'}|${pret}`
   useLayoutEffect(() => {
     const el = corps.current
     if (!el) return
@@ -378,8 +380,8 @@ export function CeSoir({ go, onQuand }: { go: (t: Go) => void; /** de quel repas
     <>
       <h3 className="sr-only">{plat ? `Au menu ${quand}` : `${majuscule(quand)}, on mange quoi\u202F?`}</h3>
       <div ref={tete} className="-mx-1 -mt-1 flex items-center gap-0.5">
-        <BandeJours recu={recu} enVol={enVol} semaines={[semaine.jours, suivante.jours]} menus={menus} jour={deplace?.jour ?? jour} aujourdHui={aujourdHui} deplace={!!deplace} onJour={toucherJour} />
-        <button type="button" disabled={!pret || !!deplace} onClick={(e) => (tap(), setOptions(e.currentTarget))} aria-haspopup="menu" aria-expanded={!!options} aria-label={`Options : ${plat ? nom : quand}`} className="presse -mr-1 grid h-11 w-8 shrink-0 place-items-center rounded-full text-brume disabled:opacity-35">
+        <BandeJours recu={recu} enVol={enVol} semaines={[semaine.jours, suivante.jours]} menus={menus} jour={jour} aujourdHui={aujourdHui} onJour={toucherJour} />
+        <button type="button" disabled={!pret} onClick={(e) => (tap(), setOptions(e.currentTarget))} aria-haspopup="menu" aria-expanded={!!options} aria-label={`Options : ${plat ? nom : quand}`} className="presse -mr-1 grid h-11 w-8 shrink-0 place-items-center rounded-full text-brume disabled:opacity-35">
           <EllipsisVertical size={20} strokeWidth={2.4} aria-hidden="true" />
         </button>
       </div>
@@ -391,12 +393,6 @@ export function CeSoir({ go, onQuand }: { go: (t: Go) => void; /** de quel repas
               <span className="block h-4 w-2/3 animate-pulse rounded-full bg-doux motion-reduce:animate-none" />
               <span className="block h-3 w-1/3 animate-pulse rounded-full bg-doux motion-reduce:animate-none" />
             </span>
-          </div>
-        ) : deplace ? (
-          <div role="status" className="anim-fondu flex min-h-[100px] items-center gap-3 pt-3">
-            <span ref={imageDeplacee} className="plat-flotte shrink-0"><Vignette r={recetteDe(deplace)} titre={deplace.titre} taille={54} /></span>
-            <p className="min-w-0 flex-1 text-sous leading-snug text-brume">Touche le nouveau jour de <b className="font-bold text-encre">{nomDe(deplace)}</b></p>
-            <button type="button" onClick={() => (tap(), setDeplace(null))} className="presse min-h-10 shrink-0 rounded-full bg-neutre px-3.5 text-note font-bold">Annuler</button>
           </div>
         ) : (
           <>
@@ -421,6 +417,8 @@ export function CeSoir({ go, onQuand }: { go: (t: Go) => void; /** de quel repas
                       : plat.batch && !passe ? <Etiquette ton="peche" icone={<CookingPot size={13} strokeWidth={2.5} />} onClick={maSemaine} label="À préparer en batch cooking : ouvrir ma semaine">À préparer</Etiquette>
                       : achats === 'a-mettre' ? <Etiquette ton="teinte" icone={<ShoppingBasket size={13} strokeWidth={2.5} />} onClick={() => setFeuille({ k: 'courses', plat })} label={`Mettre les ingrédients de ${nom} dans les courses`}>+ Courses</Etiquette>
                       : achats === 'dans-la-liste' ? <Etiquette ton="neutre" icone={<ShoppingBasket size={13} strokeWidth={2.5} />} onClick={() => (demanderOrganiser({ seg: 'course' }), go('organiser'))} label="Dans la liste de courses : l’ouvrir">Dans la liste</Etiquette>
+                      // mangé : il en reste ? (Elisa, 17 déc. : « avant, tu avais un bouton pour les restes »)
+                      : restes && !plat.batch && (fait || passe) ? <Etiquette ton="teinte" icone={<Refrigerator size={13} strokeWidth={2.5} />} onClick={() => setVersOu({ lot: [restes], restes: true })} label={`Garder les restes de ${nomDe(restes)}`}>Garder les restes</Etiquette>
                       : achats === 'faites' ? <Etiquette ton="vert" icone={<Check size={13} strokeWidth={3} />}>Courses faites</Etiquette>
                       : null}
                   </div>
@@ -452,7 +450,7 @@ export function CeSoir({ go, onQuand }: { go: (t: Go) => void; /** de quel repas
                   {idees.length > 1 && <button type="button" data-haptique="choix" onClick={() => idee(1)} aria-label="Une autre idée" className={`${FLECHE} -mr-1`}><ChevronRight size={18} strokeWidth={2.6} aria-hidden="true" /></button>}
                 </div>
               ) : (
-                <p className="flex min-h-[98px] items-center text-sous text-brume">{passe ? 'Rien n’était prévu ce jour-là.' : connue ? 'Aucune idée ne convient à toute la maison. Choisis parmi toutes les recettes.' : 'Je n’ai pas encore pu lire vos allergies : pas d’idée pour l’instant.'}</p>
+                <p className="flex min-h-[98px] items-center text-sous text-brume">{passe ? (jour === aujourdHui ? 'Rien n’était prévu à ce repas.' : 'Rien n’était prévu ce jour-là.') : connue ? 'Aucune idée ne convient à toute la maison. Choisis parmi toutes les recettes.' : 'Je n’ai pas encore pu lire vos allergies : pas d’idée pour l’instant.'}</p>
               )}
               {ligneAutre && (
                 <button type="button" onClick={() => (select(), montrer({ jour, repas: autre }))} className="presse mt-2 flex min-h-11 w-full items-center gap-2 rounded-[14px] bg-teinte-doux/45 pl-3 pr-2.5 text-left text-note">
@@ -524,7 +522,7 @@ export function CeSoir({ go, onQuand }: { go: (t: Go) => void; /** de quel repas
           />
         )}
         {feuille?.k === 'ajouter' && (
-          <AjouterRepasSheet titre={`Ajouter au ${repas === 'midi' ? 'déjeuner' : 'dîner'}`} quand={quand} idee={r} onClose={fermer}
+          <AjouterRepasSheet titre={`Ajouter au ${repas === 'midi' ? 'déjeuner' : 'dîner'}`} quand={quand} idee={r} restes={aFinir ? titreRestes(aFinir) : undefined} onClose={fermer}
             onEcrire={(t) => (fermer(), poserIci({ recette: null, titre: t }, t))}
             onRecettes={() => setFeuille({ k: 'recettes', remplace: null })}
             onIdee={() => (fermer(), r && mettreAuMenu(r))} />
@@ -546,6 +544,14 @@ export function CeSoir({ go, onQuand }: { go: (t: Go) => void; /** de quel repas
               demanderOrganiser({ seg: 'course', ajouter: { recette: feuille.plat.recette ?? undefined, articles } })
               fermer()
               go('organiser')
+            }} />
+        )}
+        {versOu && (
+          <DeplacerSheet lot={versOu.lot} restes={versOu.restes} menus={menus} maintenant={maintenant} lue={(j) => cote(j).charge} onClose={() => setVersOu(null)}
+            onChoisir={(c) => {
+              setVersOu(null)
+              if (versOu.restes) garderLesRestes(versOu.lot[0], c)
+              else deplacerA(versOu.lot, c)
             }} />
         )}
         {options && <MenuBulle bouton={options} label={`Options : ${plat ? nom : quand}`} onClose={() => setOptions(null)} actions={actions} />}

@@ -28,12 +28,16 @@ test('composer, changer, les idées : jamais un allergène de la maison', () => 
 
 test('les plats déjà posés : ceux à venir, pas cuisinés, avec un allergène', () => {
   const menus = [plat(jours[3], 'soir', SOBA), plat(jours[1], 'soir', 'TH1', { pret: true }), plat(jours[0], 'soir', 'VG02'), plat(jours[2], 'soir', 'Q01')]
-  const soja = (j) => platsAllergie(menus, avec('soja'), j).map((m) => m.recette)
+  const matin = (j) => new Date(`${j}T09:00`)
+  const soja = (j) => platsAllergie(menus, avec('soja'), matin(j)).map((m) => m.recette)
   const attendu = menus.filter((m) => !m.pret && allergenesDe(recetteDe(m)).includes('soja')).sort((a, b) => a.jour.localeCompare(b.jour)).map((m) => m.recette)
   assert.ok(attendu.includes(SOBA) && attendu.includes('VG02'))
   assert.deepEqual(soja(jours[0]), attendu)
   assert.deepEqual(soja(jours[1]), attendu.filter((x) => x !== 'VG02'), 'un jour passé ne compte plus')
-  assert.deepEqual(platsAllergie(menus, PREFS_DEFAUT, jours[0]), [], 'pas d’allergie : rien à dire')
+  const midi = [plat(jours[0], 'midi', SOBA)]
+  assert.equal(platsAllergie(midi, avec('soja'), matin(jours[0])).length, 1)
+  assert.equal(platsAllergie(midi, avec('soja'), new Date(`${jours[0]}T20:55`)).length, 0, 'le déjeuner du jour est passé, le soir')
+  assert.deepEqual(platsAllergie(menus, PREFS_DEFAUT, matin(jours[0])), [], 'pas d’allergie : rien à dire')
 })
 
 test('la liste des recettes et l’idée de repas des courses suivent la maison', async () => {

@@ -124,6 +124,13 @@ export function useMenus(api: Backend, fid: string, debut: Date) {
   }, [cleVue, menus, erreur])
   const courant = useRef(menus)
   courant.current = menus
+  /** Un changement d'ici : à l'écran, et dans les semaines déjà vues (on suit parfois le plat dans la semaine d'à côté dans
+   *  le même geste : elle s'affichait un instant sans lui, et la page sautait). */
+  const retenir = useCallback((f: (m: Menu[]) => Menu[]) => {
+    const l = vues.get(cleVue)
+    if (l) vues.set(cleVue, f(l))
+    setMenus((m) => f(m ?? []))
+  }, [cleVue, setMenus])
   // Pendant qu'on écrit (deux repas du même plat, l'un après l'autre), une relecture partie trop tôt remontrerait un instant
   // ce qu'on vient de changer comme avant (Elisa, 16 déc. : « frigo et congélo, ça bugge ») : on relit quand tout est écrit.
   const enVol = useRef(0)
@@ -147,6 +154,10 @@ export function useMenus(api: Backend, fid: string, debut: Date) {
       setMenus((m) => m ?? [])
     }
   }, [api, fid, du, au, setMenus])
+  // la semaine qu'on regarde maintenant : un plat suivi dans une autre semaine pendant qu'il s'enregistre, c'est celle-là
+  // qu'il faut relire (sinon elle restait vide)
+  const relire = useRef(charger)
+  relire.current = charger
   useEffect(() => {
     void charger()
     const stop = api.ecouterMenus(fid, () => void charger())
@@ -168,42 +179,58 @@ export function useMenus(api: Backend, fid: string, debut: Date) {
       } catch {
         setMenus(avant)
         setErreur(true)
-        window.setTimeout(() => void charger(), 1500)
+        // (un plat refusé a pu s'afficher aussi dans la semaine d'à côté)
+        window.dispatchEvent(new CustomEvent(EVT_MENUS, { detail: courant }))
+        window.setTimeout(() => void relire.current(), 1500)
       }
       if (!enVol.current && aRelire.current) {
         aRelire.current = false
-        void charger()
+        void relire.current()
       }
     },
-    [charger],
+    [setMenus],
   )
   const poser = useCallback(
     (plats: Omit<Menu, 'id' | 'family_id' | 'added_by'>[], moi: string) => {
       const avant = courant.current
       const neufs: Menu[] = plats.map((p) => ({ ...p, id: idMenu(), family_id: fid, added_by: moi }))
-      setMenus((m) => [...(m ?? []), ...neufs])
+      retenir((m) => [...m, ...neufs])
       void essayer(avant, () => api.poserMenus(fid, neufs))
       return neufs.map((n) => n.id)
     },
-    [api, fid, essayer],
+    [api, fid, essayer, retenir],
   )
   const changer = useCallback(
     (id: string, o: Partial<Pick<Menu, 'jour' | 'repas' | 'ordre' | 'portions' | 'batch' | 'pret' | 'conservation'>>, /** un détail qui accompagne un autre changement : refusé, il ne défait rien à l'écran */ accessoire = false) => {
       const avant = courant.current
-      setMenus((m) => (m ?? []).map((x) => (x.id === id ? { ...x, ...o } : x)))
+      // (parti dans une autre semaine, il n'est plus dans celle-ci)
+      retenir((m) => m.map((x) => (x.id === id ? { ...x, ...o } : x)).filter((x) => x.jour >= du && x.jour <= au))
       void essayer(avant, () => (accessoire ? api.changerMenu(fid, id, o).catch(() => undefined) : api.changerMenu(fid, id, o)))
     },
-    [api, fid, essayer],
+    [api, fid, essayer, retenir, du, au],
   )
+  /** Un plat arrive de la semaine d'à côté : il s'affiche tout de suite, c'est elle qui l'enregistre. */
+  const accueillir = useCallback((m: Menu) => {
+    ecrits.current++
+    retenir((l) => [...l.filter((x) => x.id !== m.id), m])
+  }, [retenir])
   const retirer = useCallback(
     (ids: string[]) => {
       const avant = courant.current
-      setMenus((m) => (m ?? []).filter((x) => !ids.includes(x.id)))
+      retenir((m) => m.filter((x) => !ids.includes(x.id)))
       void essayer(avant, () => api.retirerMenus(fid, ids))
     },
-    [api, fid, essayer],
+    [api, fid, essayer, retenir],
   )
-  return { jours, menus: menus ?? [], charge: menus !== null, erreur, poser, changer, retirer, recharger: charger }
+  return { jours, menus: menus ?? [], charge: menus !== null, erreur, poser, changer, retirer, accueillir, recharger: charger }
+}
+export type Semaine = ReturnType<typeof useMenus>
+/** Déplace un plat, dans sa semaine ou vers celle d'à côté. `cote` : la semaine, parmi celles à l'écran, qui contient ce jour. */
+export function bouger(cote: (jour: string) => Semaine, { m, vers }: Trajet) {
+  const de = cote(m.jour)
+  const a = cote(vers.jour)
+  de.changer(m.id, vers)
+  if (a !== de) a.accueillir({ ...m, ...vers })
 }
 
 /** Les plats d'un créneau, dans l'ordre. */
@@ -337,8 +364,8 @@ export type Proposition = Omit<Menu, 'id' | 'family_id' | 'added_by'>
  * (repères du PNNS). En batch cooking : trois plats qui se gardent, cuisinés le dimanche, chacun pour deux repas.
  */
 export function composer(jours: string[], deja: Menu[], d: Demande, hasard = Math.random): Proposition[] {
-  const mois = new Date().getMonth() + 1
-  const aujourdHui = isoJour(new Date())
+  const maintenant = new Date()
+  const mois = maintenant.getMonth() + 1
   // des enfants à table : d'office, rien de piquant ni de cru ; un tout-petit : pas de fruits à coque entiers non plus
   const enfants = d.prefs ? d.prefs.enfants + d.prefs.petits > 0 : false
   const petits = !!d.prefs?.petits
@@ -348,8 +375,8 @@ export function composer(jours: string[], deja: Menu[], d: Demande, hasard = Mat
   const libres: { jour: string; repas: Repas; semaine: boolean }[] = []
   jours.forEach((jour, i) => {
     for (const repas of ['midi', 'soir'] as Repas[]) {
-      // les jours déjà passés ne se remplissent pas
-      if (jour >= aujourdHui && creneauOuvert(d.creneaux, i, repas) && !platsDu(deja, jour, repas).length) libres.push({ jour, repas, semaine: i < 5 })
+      // les repas déjà passés ne se remplissent pas (ni le déjeuner d'aujourd'hui, le soir)
+      if (!repasPasse({ jour, repas }, maintenant) && creneauOuvert(d.creneaux, i, repas) && !platsDu(deja, jour, repas).length) libres.push({ jour, repas, semaine: i < 5 })
     }
   })
   if (!libres.length || !candidats.length) return []
@@ -485,11 +512,80 @@ export function autrePlat(jours: string[], menus: Menu[], m: Menu, profils: Prof
 // et on choisit par quoi les remplacer dans les recettes.
 
 /** Les plats à venir, pas encore cuisinés, qui contiennent un allergène de la maison. */
-export const platsAllergie = (menus: Menu[], prefs: PrefsCuisine, aujourdHui: string): Menu[] =>
+export const platsAllergie = (menus: Menu[], prefs: PrefsCuisine, maintenant: Date): Menu[] =>
   prefs.allergies.length ? menus.filter((m) => {
-    const r = m.jour >= aujourdHui && !m.pret ? recetteDe(m) : null
+    const r = !repasPasse(m, maintenant) && !m.pret ? recetteDe(m) : null
     return !!r && conflitsDe(r, prefs).allergies.length > 0
   }).sort((a, b) => a.jour.localeCompare(b.jour) || a.repas.localeCompare(b.repas) || a.ordre - b.ordre) : []
+
+// ───────── Ce qui est passé, et où un plat peut aller ─────────
+// Elisa, 17 déc., un soir : « il nous dit remonter au déjeuner. Ben non, on peut pas, c'est le jour même, c'est déjà passé.
+// Soit le déjeuner du lendemain, soit le soir du lendemain, soit le déplacer dans la semaine ». Un seul endroit dit si un
+// repas est derrière nous ; tout ce qui pose, propose ou déplace un plat le lui demande.
+
+/** Un repas de la semaine : un jour, midi ou soir. */
+export type Creneau = { jour: string; repas: Repas }
+/** Derrière nous : un jour passé ; aujourd'hui, le déjeuner dès 15 h et le dîner dès 22 h. (La carte de la Maison, elle,
+ *  passe au repas suivant un peu plus tôt, voir prochainRepas : à 14 h 30, on peut encore être à table.) */
+export function repasPasse({ jour, repas }: Creneau, d: Date): boolean {
+  const auj = isoJour(d)
+  return jour < auj || (jour === auj && d.getHours() >= (repas === 'midi' ? 15 : 22))
+}
+/** Le premier jour où il reste un repas à prendre : aujourd'hui, ou demain une fois le dîner passé. */
+export const premierJourOuvert = (d: Date) => (repasPasse({ jour: isoJour(d), repas: 'soir' }, d) ? plusJours(d, 1) : d)
+/** Les sept jours où un plat peut aller : à partir de maintenant (le dimanche soir, c'est donc la semaine d'après) ; pour
+ *  un plat d'une semaine à venir, les jours de cette semaine-là. */
+export function joursOuPoser(jour: string, d: Date): string[] {
+  const lundiDuPlat = lundi(dateDe(jour))
+  const ouvert = premierJourOuvert(d)
+  return joursDe(isoJour(lundiDuPlat) > isoJour(ouvert) ? lundiDuPlat : ouvert)
+}
+const apres = (a: Creneau, b: Creneau) => a.jour > b.jour || (a.jour === b.jour && a.repas === 'soir' && b.repas === 'midi')
+const estPlat = (m: Menu) => !estAccompagnement(recetteDe(m))
+
+/** Un plat change de repas : ce qui bouge, et où. `lot` : un plat, ou tout un repas (l'entrée et le dessert suivent).
+ *  Le repas est déjà pris : les deux plats s'échangent, sauf si celui d'où l'on vient est passé (on n'envoie rien dans le
+ *  passé : ils sont alors ensemble) ; une entrée ou un dessert s'ajoute, sans rien déloger. */
+export type Trajet = { m: Menu; vers: Creneau & { ordre: number } }
+export function trajets(menus: Menu[], lot: Menu[], vers: Creneau, d: Date): Trajet[] {
+  const de = lot[0]
+  if (!de || repasPasse(vers, d) || (de.jour === vers.jour && de.repas === vers.repas)) return []
+  const pris = (x: Menu) => lot.some((y) => y.id === x.id)
+  const ici = platsDu(menus, de.jour, de.repas)
+  const la = platsDu(menus, vers.jour, vers.repas).filter((x) => !pris(x))
+  const echange = !repasPasse(de, d) && lot.some(estPlat) && la.some(estPlat)
+  // tout le repas contre tout le repas ; un plat sorti de son repas, contre le plat d'en face
+  const partent = !echange ? [] : ici.every(pris) ? la : la.filter(estPlat).slice(0, 1)
+  const apresEux = (l: Menu[]) => Math.max(-1, ...l.map((x) => x.ordre)) + 1
+  const oLa = apresEux(la.filter((x) => !partent.includes(x)))
+  const oIci = apresEux(ici.filter((x) => !pris(x)))
+  return [
+    ...lot.map((m, i) => ({ m, vers: { ...vers, ordre: oLa + i } })),
+    ...partent.map((m, i) => ({ m, vers: { jour: de.jour, repas: de.repas, ordre: oIci + i } })),
+  ]
+}
+
+/** « Restes : Pad thaï aux crevettes » */
+export const titreRestes = (m: Menu) => `Restes : ${recetteDe(m)?.nom ?? m.titre ?? ''}`.slice(0, 80)
+/** Quand finir les restes d'un plat : après lui, jamais avant (Elisa, 17 déc. : « les restes, ça sera pas pour la matinée,
+ *  ça sera que pour le lendemain ») ; le soir même pour un déjeuner ; trois jours au plus au frigo (repère Anses, comme
+ *  pour le batch). */
+export function creneauxRestes(m: Menu, d: Date): Creneau[] {
+  if (!m.recette) return []
+  return Array.from({ length: 4 }, (_, i) => isoJour(plusJours(dateDe(m.jour), i)))
+    .flatMap((jour) => (['midi', 'soir'] as Repas[]).map((repas) => ({ jour, repas })))
+    .filter((c) => apres(c, m) && !repasPasse(c, d))
+}
+/** Ses restes sont déjà au menu. */
+export const restesPrevus = (menus: Menu[], m: Menu) => menus.some((x) => !x.recette && x.titre === titreRestes(m) && apres(x, m))
+/** Le plat dont on peut finir les restes à ce repas : celui du repas d'avant (le dîner de la veille pour un déjeuner ; le
+ *  déjeuner du jour, sinon la veille au soir, pour un dîner), si ses restes ne sont pas déjà prévus. */
+export function resteAFinir(menus: Menu[], { jour, repas }: Creneau): Menu | null {
+  const plat = (j: string, r: Repas) => platsDu(menus, j, r).find((m) => m.recette && estPlat(m))
+  const midi = repas === 'soir' ? plat(jour, 'midi') : undefined
+  const m = midi ?? plat(isoJour(plusJours(dateDe(jour), -1)), 'soir')
+  return m && !restesPrevus(menus, m) ? m : null
+}
 
 // ───────── « Ce soir, on mange quoi ? » (la Maison) ─────────
 
@@ -509,8 +605,6 @@ export function prochainRepas(d: Date, menus: Menu[]): ProchainRepas {
   const midi = (demain || d.getHours() < 14) && (prevu('midi') || !prevu('soir'))
   return { jour, repas: midi ? 'midi' : 'soir', quand: `${demain ? 'demain' : 'ce'} ${midi ? 'midi' : 'soir'}` }
 }
-/** Un repas de la semaine : un jour, midi ou soir. */
-export type Creneau = { jour: string; repas: Repas }
 const ecart = (jour: string, aujourdHui: string) => Math.round((dateDe(jour).getTime() - dateDe(aujourdHui).getTime()) / 86400000)
 /** « ce midi », « demain soir », « jeudi midi », et au-delà de six jours « mardi 22 midi » */
 export function creneauEnClair({ jour, repas }: Creneau, d: Date): string {

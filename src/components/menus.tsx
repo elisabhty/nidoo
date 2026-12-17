@@ -1,9 +1,9 @@
 // « Ma semaine » : les menus de la semaine, pour toute la famille (Elisa, 14 déc.). Les jours, le midi et le soir ;
 // un plat se pose depuis les recettes (de Nidoo ou ajoutées par la famille), se remplace par une autre idée, se
-// déplace d'un appui long et d'un glissé (sur un autre créneau, ou sur un autre plat pour les échanger). « Composer ma
+// déplace vers un autre repas (« Déplacer », ou un appui long et un glissé : deplacerRepas.tsx). « Composer ma
 // semaine » remplit les trous selon les profils de la maison ; le batch cooking prépare le plan du dimanche ; les
 // courses de toute la semaine arrivent dans la liste en une fois.
-import { ArrowRight, ArrowUpDown, BookOpen, Trash2, CalendarDays, CalendarPlus, Check, ChevronLeft, ChevronRight, CookingPot, Droplet, Dumbbell, Flame, Minus, Moon, MoreHorizontal, Plus, RefreshCw, ShoppingBasket, SlidersHorizontal, Sun, TriangleAlert, Snowflake, Sparkles, Undo2, Users, Wheat, X } from 'lucide-react'
+import { ArrowRight, BookOpen, Trash2, CalendarClock, CalendarDays, CalendarPlus, Check, ChevronLeft, ChevronRight, CookingPot, Droplet, Dumbbell, Flame, Minus, Moon, MoreHorizontal, Plus, RefreshCw, Refrigerator, ShoppingBasket, SlidersHorizontal, Sun, TriangleAlert, Snowflake, Sparkles, Undo2, Users, Wheat, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { choc, select, success, tap } from '../lib/haptic'
 import { enGlissant, passerContenu } from '../lib/mouvement'
@@ -16,11 +16,14 @@ import { euros, minutesDe, reperesSurs } from '../lib/reperesRecettes'
 import {
   autrePlat, bilanDe, composer, couvertsDu, creneauxEnClair, estAccompagnement, etatDuJour, EVT_MENUS, ideesDuGenre, noterCoursesEnvoyees, idMenu, coursesDeLaSemaine, creneauOuvert, dateDe, garderCreneaux, JOURS, JOURS_COURTS, lireCreneaux, lundiDe, platsDu,
   recetteDe, seGarde, sessionBatch, titreSemaine, useMenus, type Creneaux, type Menu, type Profil, type Repas, platsAllergie,
+  bouger, creneauEnClair, creneauxRestes, joursOuPoser, premierJourOuvert, repasPasse, resteAFinir, restesPrevus, titreRestes, trajets, type Creneau,
 } from '../lib/menus'
 import { Btn, choisir, Nombre, Segments, Sheet, Switch } from './ui'
 import { FONDS, RecettesPage, useConvives } from './recettes'
 import { agesDe, ALLERGENES, APPAREILS, avertissement, conflitsDe, labelEviter, personnesDe, quiEnClair, REGIMES_MAISON, resume, useCuisine, type PrefsCuisine, type Style } from '../lib/cuisine'
 import { QuestionsCuisine, type EtapeCuisine } from './cuisinePrefs'
+import { DeplacerSheet, PlatSouleve, useGlisser } from './deplacerRepas'
+import { useMaintenant } from './nuits'
 import { surEcran } from './surEcran'
 
 /** Les questions de la cuisine se posent d'elles-mêmes la première fois qu'on ouvre « Ma semaine » (une fois par
@@ -41,7 +44,7 @@ const jourEnClair = (jour: string) => {
 
 const ROND_COUVERTS = 'presse cible grid h-8 w-8 shrink-0 place-items-center rounded-full bg-carte text-teinte-fonce shadow-[0_1px_3px_rgba(43,30,70,0.12)] disabled:opacity-40'
 const CHIFFRE = 'inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-fond px-2 py-[3px] text-mini font-semibold text-encre/80'
-const GESTE = 'presse flex min-h-11 min-w-0 flex-auto basis-0 max-[379px]:basis-auto max-[339px]:[&>svg]:hidden items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-3 text-note font-bold'
+const GESTE = 'presse flex min-h-11 min-w-0 flex-auto max-[374px]:[&>svg]:hidden items-center justify-center gap-[5px] whitespace-nowrap rounded-full px-2 text-note font-bold'
 
 /** Le jour, comme on le dit : « aujourd'hui », « demain », sinon « lundi 14 ». */
 const auJour = (jour: string, aujourdHui: string) => (jour === aujourdHui ? 'aujourd’hui' : jour === isoJour(plusJours(dateDe(aujourdHui), 1)) ? 'demain' : jourEnClair(jour))
@@ -68,106 +71,6 @@ export function Vignette({ r, taille = 46, titre, batch = false, pret = false, g
       )}
     </span>
   )
-}
-
-// ───────── Glisser-déposer ─────────
-
-type Glisse = { menu: Menu; x: number; y: number; dx: number; dy: number; largeur: number; cible: string | null }
-/** Un appui long sur un plat le soulève (un petit retour haptique), puis il suit le doigt ; près du haut ou du bas,
- *  la page défile toute seule. Lâché sur un créneau, il y va ; lâché sur un autre plat, les deux s'échangent. */
-function useGlisser(deposer: (m: Menu, cible: string) => void) {
-  const [glisse, setGlisse] = useState<Glisse | null>(null)
-  const etat = useRef<{ m: Menu; x0: number; y0: number; timer: number; actif: boolean; el: HTMLElement; pid: number } | null>(null)
-  const glisseRef = useRef<Glisse | null>(null)
-  glisseRef.current = glisse
-  const defile = useRef<HTMLElement | null>(null)
-  const anim = useRef(0)
-
-  const cibleSous = (x: number, y: number) => {
-    const el = document.elementFromPoint(x, y) as HTMLElement | null
-    // un jour de la bande, en haut : le plat ira ce jour-là
-    const jour = el?.closest<HTMLElement>('[data-jour]')
-    if (jour) return `jour:${jour.dataset.jour}`
-    const plat = el?.closest<HTMLElement>('[data-plat]')
-    if (plat) return `plat:${plat.dataset.plat}`
-    const c = el?.closest<HTMLElement>('[data-creneau]')
-    return c ? `creneau:${c.dataset.creneau}` : null
-  }
-  useEffect(() => {
-    if (!glisse) return
-    // pendant qu'un plat est soulevé, la page ne défile pas sous le doigt (seulement toute seule, près des bords)
-    const bloque = (e: TouchEvent) => e.preventDefault()
-    document.addEventListener('touchmove', bloque, { passive: false })
-    const boucle = () => {
-      const g = glisseRef.current
-      const box = defile.current
-      if (g && box) {
-        const r = box.getBoundingClientRect()
-        const v = g.y < r.top + 90 ? -Math.min(14, (r.top + 90 - g.y) / 5) : g.y > r.bottom - 110 ? Math.min(14, (g.y - (r.bottom - 110)) / 5) : 0
-        if (v) {
-          box.scrollTop += v
-          const cible = cibleSous(g.x, g.y)
-          if (cible !== g.cible) setGlisse({ ...g, cible })
-        }
-      }
-      anim.current = requestAnimationFrame(boucle)
-    }
-    anim.current = requestAnimationFrame(boucle)
-    return () => {
-      document.removeEventListener('touchmove', bloque)
-      cancelAnimationFrame(anim.current)
-    }
-  }, [!!glisse]) // eslint-disable-line react-hooks/exhaustive-deps
-
-  const fin = (lacher: boolean) => {
-    const e = etat.current
-    if (e) window.clearTimeout(e.timer)
-    const g = glisseRef.current
-    etat.current = null
-    if (g) {
-      setGlisse(null)
-      if (lacher && g.cible && g.cible !== `plat:${g.menu.id}`) deposer(g.menu, g.cible)
-    }
-  }
-  const proprietes = (m: Menu) => ({
-    onPointerDown: (ev: React.PointerEvent<HTMLElement>) => {
-      if (ev.button !== 0 || (ev.target as HTMLElement).closest('button[data-sans-glisser]')) return
-      const el = ev.currentTarget
-      defile.current = el.closest<HTMLElement>('.overflow-y-auto')
-      const lever = (x: number, y: number) => {
-        const r = el.getBoundingClientRect()
-        if (etat.current) etat.current.actif = true
-        select()
-        setGlisse({ menu: m, x, y, dx: x - r.left, dy: y - r.top, largeur: r.width, cible: `plat:${m.id}` })
-      }
-      const x0 = ev.clientX
-      const y0 = ev.clientY
-      etat.current = { m, x0, y0, actif: false, el, pid: ev.pointerId, timer: window.setTimeout(() => lever(x0, y0), ev.pointerType === 'mouse' ? 160 : 320) }
-    },
-    onPointerMove: (ev: React.PointerEvent<HTMLElement>) => {
-      const e = etat.current
-      if (!e || e.pid !== ev.pointerId) return
-      if (!e.actif) {
-        // on bouge avant l'appui long : c'est qu'on fait défiler la page
-        if (Math.hypot(ev.clientX - e.x0, ev.clientY - e.y0) > 9) {
-          window.clearTimeout(e.timer)
-          etat.current = null
-        }
-        return
-      }
-      ev.preventDefault()
-      const cible = cibleSous(ev.clientX, ev.clientY)
-      const g = glisseRef.current
-      if (g) {
-        if (cible !== g.cible && cible && cible !== `plat:${m.id}`) select()
-        setGlisse({ ...g, x: ev.clientX, y: ev.clientY, cible })
-      }
-    },
-    onPointerUp: () => fin(true),
-    onPointerCancel: () => fin(false),
-    onContextMenu: (ev: React.MouseEvent) => ev.preventDefault(),
-  })
-  return { glisse, proprietes, enCours: () => !!etat.current?.actif }
 }
 
 // ───────── La semaine ─────────
@@ -205,6 +108,13 @@ export function MenusSemaine({ ouvrirRecette, onCourses, demande }: { /** la Mai
   const [debut, setDebut] = useState(() => lundiDe())
   const semaine = useMenus(api, fid, debut)
   const { jours, menus } = semaine
+  const maintenant = useMaintenant()
+  // la semaine d'à côté, où un plat peut aller aussi (le dimanche soir, il ne reste qu'elle) : celle d'après ; depuis une
+  // semaine passée, celle d'aujourd'hui
+  const voisine = useMenus(api, fid, jours[6] < isoJour(premierJourOuvert(maintenant)) ? lundiDe(premierJourOuvert(maintenant)) : plusJours(debut, 7))
+  const deux = useMemo(() => [...menus, ...voisine.menus], [menus, voisine.menus])
+  const cote = (j: string) => (voisine.jours.includes(j) ? voisine : semaine)
+  const aPortee = (j: string) => jours.includes(j) || voisine.jours.includes(j)
   const [creneaux, setCreneaux] = useState<Creneaux>(() => lireCreneaux(fid))
   const [feuille, setFeuille] = useState<null | 'composer' | 'courses' | 'batch' | 'repas'>(null)
   // les questions de la cuisine : tout le parcours (la première fois), ou une seule question qu'on vient changer
@@ -213,7 +123,7 @@ export function MenusSemaine({ ouvrirRecette, onCourses, demande }: { /** la Mai
   const [choixPour, setChoixPour] = useState<{ jour: string; repas: Repas; /** le plat qu'on remplace (partout où il est, pour un plat du batch) : il reste au menu tant qu'on n'a pas choisi l'autre */ remplace?: Menu[]; haut?: boolean } | null>(null)
   const [annuler, setAnnuler] = useState<{ ids: string[]; n: number } | null>(null)
   const [arrive, setArrive] = useState<string[]>([])
-  const aujourdHui = isoJour(new Date())
+  const aujourdHui = isoJour(maintenant)
   const cetteSemaine = isoJour(lundiDe()) === jours[0]
   const bilan = useMemo(() => bilanDe(menus, personnes), [menus, personnes])
 
@@ -236,7 +146,7 @@ export function MenusSemaine({ ouvrirRecette, onCourses, demande }: { /** la Mai
     setIJour((d.getDay() + 6) % 7)
   }, [demande])
   // « Changer » : une autre idée de Nidoo à la place du plat, et de quoi revenir en arrière
-  const [change, setChange] = useState<{ anciens: Menu[]; nouveaux: string[]; de: string; vers: string; ou: string; /** fait depuis le bandeau des allergies : la réponse prend sa place, en haut */ haut?: boolean } | null>(null)
+  const [change, setChange] = useState<{ anciens: Menu[]; nouveaux: string[]; /** rien à barrer : des restes, posés en plus */ de: string | null; vers: string; ou: string; /** un plat déplacé, des restes : leur retour en arrière à eux */ defaire?: () => void; /** fait depuis le bandeau des allergies : la réponse prend sa place, en haut */ haut?: boolean } | null>(null)
   useEffect(() => {
     if (!change) return
     const t = window.setTimeout(() => setChange(null), 8000)
@@ -251,25 +161,58 @@ export function MenusSemaine({ ouvrirRecette, onCourses, demande }: { /** la Mai
     const n = deja.length ? couvertsDu(deja, personnes) : null
     enGlissant(racine.current, () => setArrive(semaine.poser([{ jour, repas, recette: r?.id ?? null, titre: r ? null : titre, ordre: ordreSuivant(jour, repas), portions: n === personnes ? null : n, batch: false }], moi)))
   }
-  const { glisse, proprietes } = useGlisser((m, cible) => {
-    if (cible.startsWith('plat:')) {
-      const autre = menus.find((x) => x.id === cible.slice(5))
-      if (!autre) return
-      semaine.changer(m.id, { jour: autre.jour, repas: autre.repas, ordre: autre.ordre })
-      semaine.changer(autre.id, { jour: m.jour, repas: m.repas, ordre: m.ordre })
-    } else if (cible.startsWith('jour:')) {
-      // lâché sur un jour de la bande : le même repas, ce jour-là (et on y va)
-      const jour = cible.slice(5)
-      if (jour === m.jour) return
-      semaine.changer(m.id, { jour, ordre: ordreSuivant(jour, m.repas, m.id) })
-      setIJour(Math.max(0, jours.indexOf(jour)))
-    } else {
-      const [jour, repas] = cible.slice(8).split('|') as [string, Repas]
-      if (jour === m.jour && repas === m.repas) return
-      semaine.changer(m.id, { jour, repas, ordre: ordreSuivant(jour, repas, m.id) })
-    }
+  // ───── Déplacer un plat, garder les restes ─────
+  /** « Déplacer » (un plat, ou tout le repas) ou « Garder les restes » : la petite semaine, à toucher */
+  const [versOu, setVersOu] = useState<{ lot: Menu[]; restes?: boolean } | null>(null)
+  const voirJour = (c: Creneau) => {
+    const d = dateDe(c.jour)
+    setDebut((x) => (isoJour(x) === isoJour(lundiDe(d)) ? x : lundiDe(d)))
+    setIJour((d.getDay() + 6) % 7)
+  }
+  const nomDuPlat = (m: Menu) => recetteDe(m)?.nom ?? m.titre ?? 'Le plat'
+  // (« Annuler » se touche plus tard, parfois sur une autre semaine : il se sert des semaines alors à l'écran)
+  const deplacerPour = useRef<(l: { m: Menu; vers: Creneau & { ordre: number } }[]) => void>(() => undefined)
+  deplacerPour.current = (l) => l.forEach((t) => bouger(cote, t))
+  const allerA = (lot: Menu[], c: Creneau) => {
+    const l = trajets(deux, lot, c, maintenant)
+    if (!l.length) return choc()
     success()
-    setArrive([m.id])
+    const de = { jour: lot[0].jour, repas: lot[0].repas }
+    const enFace = l.slice(lot.length).map((t) => t.m)
+    const faire = () => {
+      deplacerPour.current(l)
+      setArrive(l.filter((t) => t.vers.jour === c.jour).map((t) => t.m.id))
+      setAnnuler(null)
+      setChange({
+        anciens: [], nouveaux: lot.map((m) => m.id), de: creneauEnClair(de, maintenant), vers: creneauEnClair(c, maintenant),
+        ou: `${nomDuPlat(lot[0])}${enFace.length ? `, échangé avec ${nomDuPlat(enFace[0])}` : ''}`,
+        defaire: () => {
+          deplacerPour.current(l.map(({ m, vers }) => ({ m: { ...m, ...vers }, vers: { jour: m.jour, repas: m.repas, ordre: m.ordre } })))
+          setArrive(l.map((t) => t.m.id))
+          voirJour(de)
+        },
+      })
+    }
+    // le même jour, les deux repas glissent l'un vers l'autre ; un autre jour, on y va
+    if (c.jour === jour) return enGlissant(racine.current, faire)
+    faire()
+    voirJour(c)
+  }
+  const garderRestes = (m: Menu, c: Creneau) => {
+    success()
+    const ordre = Math.max(-1, ...platsDu(deux, c.jour, c.repas).map((x) => x.ordre)) + 1
+    const ids = cote(c.jour).poser([{ ...c, recette: null, titre: titreRestes(m), ordre, portions: m.portions, batch: false }], moi)
+    setArrive(ids)
+    setAnnuler(null)
+    setChange({ anciens: [], nouveaux: ids, de: null, vers: titreRestes(m), ou: `Au menu ${creneauEnClair(c, maintenant)}`, defaire: () => retirerRef.current(c.jour, ids) })
+  }
+  const retirerRef = useRef<(j: string, ids: string[]) => void>(() => undefined)
+  retirerRef.current = (j, ids) => cote(j).retirer(ids)
+  const restesDe = (m: Menu) => creneauxRestes(m, maintenant).some((c) => aPortee(c.jour)) && !restesPrevus(deux, m)
+  const { glisse, proprietes } = useGlisser(racine, {
+    ouvert: (c) => !repasPasse(c, maintenant),
+    deposer: (m, c) => allerA([m], c),
+    surPlace: (m) => setVersOu({ lot: [m] }),
   })
 
   /** Des plats du batch sont cuisinés (ou finalement pas) : la coche vaut pour toute la famille. */
@@ -293,7 +236,7 @@ export function MenusSemaine({ ouvrirRecette, onCourses, demande }: { /** la Mai
   }
   // des plats posés avant qu'une allergie soit notée : on le dit, et on choisit par quoi les remplacer (Elisa, 17 déc.)
   const [laisses, setLaisses] = useState<string[]>(() => lireLaisses(fid))
-  const allergiques = useMemo(() => (cuisine.connue ? platsAllergie(menus, prefs, aujourdHui).filter((m) => !laisses.includes(m.id)) : []), [cuisine.connue, menus, prefs, aujourdHui, laisses])
+  const allergiques = useMemo(() => (cuisine.connue ? platsAllergie(menus, prefs, maintenant).filter((m) => !laisses.includes(m.id)) : []), [cuisine.connue, menus, prefs, maintenant, laisses])
   // un plat du batch servi deux fois : une seule ligne, remplacé partout par le même
   const aRemplacer = [...allergiques.reduce((l, m) => {
     const k = m.batch ? `batch|${m.recette}` : m.id
@@ -343,6 +286,7 @@ export function MenusSemaine({ ouvrirRecette, onCourses, demande }: { /** la Mai
     if (!change) return
     tap()
     enGlissant(racine.current, () => {
+      if (change.defaire) return change.defaire(), setChange(null)
       semaine.retirer(change.nouveaux)
       setArrive(semaine.poser(change.anciens.map((m) => ({ ...m })), moi))
       setChange(null)
@@ -427,7 +371,7 @@ export function MenusSemaine({ ouvrirRecette, onCourses, demande }: { /** la Mai
   // passé, c'est aujourd'hui
   const tousBatch = menus.filter((m) => m.batch && m.recette)
   // les repas déjà passés ne comptent plus, ni pour la date, ni pour les courses (lundi est passé, jeudi se prépare encore)
-  const restants = tousBatch.filter((m) => m.jour >= aujourdHui)
+  const restants = tousBatch.filter((m) => !repasPasse(m, maintenant))
   const duBatch = restants.length ? restants : tousBatch
   const premierBatch = duBatch.map((m) => m.jour).sort()[0]
   const veilleBatch = isoJour(plusJours(premierBatch ? dateDe(premierBatch) : debut, -1))
@@ -436,9 +380,9 @@ export function MenusSemaine({ ouvrirRecette, onCourses, demande }: { /** la Mai
   // le batch remplit les repas de semaine qu'on planifie, midi et soir selon ce qu'on a défini (rien de défini en
   // semaine : les dîners)
   const creneauxBatch: Creneaux = { soirSemaine: creneaux.soirSemaine || !creneaux.midiSemaine, midiSemaine: creneaux.midiSemaine, soirWeekend: false, midiWeekend: false }
-  const soirsLibres = jours.slice(0, 5).reduce((n, j, i) => n + (['midi', 'soir'] as Repas[]).filter((r) => j >= aujourdHui && creneauOuvert(creneauxBatch, i, r) && !platsDu(menus, j, r).length).length, 0)
+  const soirsLibres = jours.slice(0, 5).reduce((n, j, i) => n + (['midi', 'soir'] as Repas[]).filter((r) => !repasPasse({ jour: j, repas: r }, maintenant) && creneauOuvert(creneauxBatch, i, r) && !platsDu(menus, j, r).length).length, 0)
   // les plats déjà posés qui se gardent bien (pas aujourd'hui ni avant) : on peut les préparer en batch d'un toucher
-  const aGarder = menus.filter((m) => !m.batch && m.jour >= aujourdHui && (() => { const r = recetteDe(m); return !!r && seGarde(r) })())
+  const aGarder = menus.filter((m) => !m.batch && !repasPasse(m, maintenant) && (() => { const r = recetteDe(m); return !!r && seGarde(r) })())
 
   // le jour qu'on regarde : ses repas (les créneaux qu'on planifie, ou ceux où il y a déjà un plat), ses chiffres
   const jour = jours[iJour]
@@ -459,12 +403,16 @@ export function MenusSemaine({ ouvrirRecette, onCourses, demande }: { /** la Mai
   const panneauChange = change && (
     <div data-glisse="change" className="anim-entre mt-2.5 rounded-[20px] bg-carte px-4 py-3 shadow-[0_12px_30px_-16px_rgba(40,20,90,0.4)]" role="status">
       <p className="flex items-center gap-2 text-sous">
-        <span className="min-w-0 shrink truncate text-brume line-through">{change.de}</span>
-        <ArrowRight size={15} strokeWidth={2.6} className="shrink-0 text-brume" aria-hidden="true" />
-        <span className="min-w-0 flex-1 truncate font-bold">{change.vers}</span>
+        {change.de === null ? <Refrigerator size={16} strokeWidth={2.4} className="shrink-0 text-teinte-fonce" aria-hidden="true" /> : (
+          <>
+            <span className="min-w-0 shrink truncate text-brume line-through first-letter:uppercase">{change.de}</span>
+            <ArrowRight size={15} strokeWidth={2.6} className="shrink-0 text-brume" aria-hidden="true" />
+          </>
+        )}
+        <span className="min-w-0 flex-1 truncate font-bold first-letter:uppercase">{change.vers}</span>
       </p>
       <div className="mt-1.5 flex items-center gap-2">
-        <span className="min-w-0 flex-1 text-note text-brume">{change.ou}</span>
+        <span className="line-clamp-2 min-w-0 flex-1 text-note leading-snug text-brume">{change.ou}</span>
         <button type="button" onClick={annulerChange} className="presse flex min-h-9 items-center gap-1 rounded-full bg-teinte px-4 text-note font-bold text-white">
           <Undo2 size={14} strokeWidth={2.6} aria-hidden="true" /> Annuler
         </button>
@@ -496,7 +444,7 @@ export function MenusSemaine({ ouvrirRecette, onCourses, demande }: { /** la Mai
           const choisi = i === iJour
           const auj = j === aujourdHui
           const etat = etatDuJour(menus, j)
-          const vise = glisse?.cible === `jour:${j}`
+          const vise = !!glisse && !glisse.dessus && glisse.cible?.jour === j
           return (
             <button key={j} type="button" role="tab" aria-selected={choisi} data-jour={j} onClick={() => (select(), i !== iJour && passerContenu(actionsSemaine.current, () => setIJour(i)))}
               aria-label={`${JOURS[i]} ${d.getDate()}${auj ? ', aujourd’hui' : ''}${etat === 'vide' ? ', rien de prévu' : etat === 'fait' ? ', cuisiné' : ', des repas prévus'}`}
@@ -620,7 +568,10 @@ export function MenusSemaine({ ouvrirRecette, onCourses, demande }: { /** la Mai
           const principal = mets.find((m) => m.recette) ?? mets[0] ?? plats[0]
           const remplacable = principal && recetteDe(principal) && !(principal.batch && principal.pret) && mets.filter((m) => m.recette).length < 2 ? principal : null
           const cle = `${jour}|${r}`
-          const vise = glisse?.cible === `creneau:${cle}`
+          const vise = !!glisse && !glisse.dessus && glisse.cible?.jour === jour && glisse.cible.repas === r
+          // derrière nous : on n'y pose plus rien ; mangé (ou marqué « Fait ») : il reste à garder les restes
+          const fini = repasPasse({ jour, repas: r }, maintenant)
+          const restes = principal && restesDe(principal) ? principal : null
           return (
             <div key={r} data-glisse={`creneau-${r}`} data-creneau={cle} className={`rounded-[24px] bg-carte px-4 py-4 transition-shadow duration-150 ${vise ? 'shadow-[0_0_0_2px_#6840CC]' : 'shadow-carte'}`}>
               {!semaine.charge ? (
@@ -628,6 +579,17 @@ export function MenusSemaine({ ouvrirRecette, onCourses, demande }: { /** la Mai
                 <div role="status" aria-label="Je lis ta semaine…" className="-my-1 flex min-h-11 items-center gap-3">
                   <span className="h-9 w-9 shrink-0 animate-pulse rounded-full bg-doux motion-reduce:animate-none" />
                   <span className="h-4 w-1/2 animate-pulse rounded-full bg-doux motion-reduce:animate-none" />
+                </div>
+              ) : plats.length === 0 && fini ? (
+                // passé, et rien n'y était : on le dit, sans proposer d'y ajouter un plat
+                <div className="-my-1 flex min-h-11 items-center gap-3 opacity-60">
+                  <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-fond text-brume" aria-hidden="true">
+                    {r === 'midi' ? <Sun size={16} strokeWidth={2.2} /> : <Moon size={16} strokeWidth={2.2} />}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-[11px] font-extrabold uppercase tracking-[0.1em] text-brume">{LIBELLE_REPAS[r]}</span>
+                    <span className="block text-sous font-semibold text-brume">Passé</span>
+                  </span>
                 </div>
               ) : plats.length === 0 ? (
                 // rien de prévu : une ligne, « Libre », et « Ajouter » (maquette d'Elisa, 14 déc.) ; on peut aussi y lâcher un plat
@@ -662,12 +624,11 @@ export function MenusSemaine({ ouvrirRecette, onCourses, demande }: { /** la Mai
                     const min = rec ? minutesDe(rec) : null
                     // un plat posé à la main qui ne va pas avec les préférences de la maison : on le dit
                     const alerte = rec ? avertissement(conflitsDe(rec, prefs)) : null
-                    const souleve = glisse?.menu.id === m.id
-                    const surLui = glisse && glisse.cible === `plat:${m.id}` && !souleve
+                    const souleve = glisse?.m.id === m.id
                     const ouvrir = () => (rec ? (tap(), ouvrirRecette(rec, m.portions ?? personnes)) : void actions(m))
                     const nom = rec?.nom ?? m.titre
                     const pour = couverts === null ? `pour ${m.portions ?? personnes}` : null
-                    const cadre = `plat-menu relative flex select-none items-center [-webkit-touch-callout:none] ${arrive.includes(m.id) ? 'anim-pop' : ''} ${souleve ? 'opacity-30' : ''} ${surLui ? 'shadow-[0_0_0_2px_#6840CC]' : ''}`
+                    const cadre = `plat-menu relative flex select-none items-center [-webkit-touch-callout:none] ${arrive.includes(m.id) ? 'anim-pop' : ''} ${souleve ? 'opacity-30' : ''}`
                     const arrivee = () => setArrive((a) => a.filter((x) => x !== m.id))
                     const points = (
                       <button type="button" data-sans-glisser onClick={() => void actions(m)} aria-label={`Options : ${nom}`} className="presse -mb-2.5 -mr-2.5 -mt-2 grid h-10 w-10 shrink-0 place-items-center self-start rounded-full text-brume">
@@ -739,16 +700,29 @@ export function MenusSemaine({ ouvrirRecette, onCourses, demande }: { /** la Mai
                       </div>
                     )
                   })}
-                  {/* les deux gestes du repas, écrits en toutes lettres (« ↻ » seul ne disait pas ce qu'il faisait) */}
+                  {/* les gestes du repas, écrits en toutes lettres (« ↻ » seul ne disait pas ce qu'il faisait). Avant de le
+                      cuisiner : le remplacer, le déplacer, le compléter. Une fois fait, ou passé : garder les restes, ou le
+                      remettre à un autre jour (Elisa, 17 déc.) */}
                   <div className="mt-3.5 flex gap-2 border-t border-trait pt-3">
-                    {remplacable && (
+                    {fini || (principal?.pret && !principal.batch) ? (
+                      restes && (
+                        <button type="button" onClick={() => (tap(), setVersOu({ lot: [restes], restes: true }))} className={`${GESTE} bg-teinte-doux text-teinte-fonce`}>
+                          <Refrigerator size={15} strokeWidth={2.5} className="shrink-0" aria-hidden="true" /> Garder les restes
+                        </button>
+                      )
+                    ) : remplacable && (
                       <button type="button" onClick={() => choisirALaPlace([remplacable])} aria-label={`Remplacer ${recetteDe(remplacable)?.nom} : choisir une recette`} className={`${GESTE} bg-teinte-doux text-teinte-fonce`}>
-                        <RefreshCw size={15} strokeWidth={2.6} className="shrink-0" aria-hidden="true" /> Remplacer{plats.length > 1 ? ' le plat' : ''}
+                        <RefreshCw size={15} strokeWidth={2.6} className="shrink-0" aria-hidden="true" /> Remplacer
                       </button>
                     )}
-                    <button type="button" onClick={() => void ajouter(jour, r)} aria-label={`Ajouter un autre plat ${JOURS[iJour].toLowerCase()} ${r === 'midi' ? 'midi' : 'soir'}`} className={`${GESTE} bg-fond text-encre`}>
-                      <Plus size={16} strokeWidth={2.7} className="shrink-0 text-teinte-fonce" aria-hidden="true" /> Ajouter{plats.length > 1 ? '' : ' un plat'}
+                    <button type="button" onClick={() => (tap(), setVersOu({ lot: plats }))} aria-label={`Déplacer le ${r === 'midi' ? 'déjeuner' : 'dîner'} à un autre jour`} className={`${GESTE} bg-fond text-encre`}>
+                      <CalendarClock size={15} strokeWidth={2.5} className="shrink-0 text-teinte-fonce" aria-hidden="true" /> Déplacer
                     </button>
+                    {!fini && (
+                      <button type="button" onClick={() => void ajouter(jour, r)} aria-label={`Ajouter un autre plat ${JOURS[iJour].toLowerCase()} ${r === 'midi' ? 'midi' : 'soir'}`} className={`${GESTE} bg-fond text-encre`}>
+                        <Plus size={16} strokeWidth={2.7} className="shrink-0 text-teinte-fonce" aria-hidden="true" /> Ajouter
+                      </button>
+                    )}
                   </div>
                 </>
               )}
@@ -793,15 +767,17 @@ export function MenusSemaine({ ouvrirRecette, onCourses, demande }: { /** la Mai
           </div>
         </div>
       )}
-      <p data-glisse="astuce" className="mt-4 px-2 text-center text-mini leading-snug text-brume">💡 Reste appuyé sur un plat pour le déplacer sur un autre jour ou l’échanger.</p>
+      {menus.length > 0 && <p data-glisse="astuce" className="mt-4 px-2 text-center text-mini leading-snug text-brume">💡 Reste appuyé sur un plat pour le glisser vers un autre repas.</p>}
 
-      {/* le plat soulevé suit le doigt */}
-      {glisse && surEcran(
-        <div className="pointer-events-none fixed z-[90] flex min-h-[58px] items-center gap-2.5 rounded-[14px] bg-carte p-1.5 pr-3 shadow-[0_18px_40px_-12px_rgba(40,20,90,0.45)]"
-          style={{ left: glisse.x - glisse.dx, top: glisse.y - glisse.dy, width: glisse.largeur, transform: 'scale(1.03) rotate(-1.2deg)' }}>
-          <Vignette r={recetteDe(glisse.menu)} titre={glisse.menu.titre} />
-          <span className="line-clamp-2 text-sous font-bold leading-snug">{recetteDe(glisse.menu)?.nom ?? glisse.menu.titre}</span>
-        </div>,
+      {/* le plat soulevé suit le doigt, et la petite semaine où le lâcher */}
+      {glisse && <PlatSouleve glisse={glisse} menus={deux} maintenant={maintenant} jours={joursOuPoser(glisse.m.jour, maintenant).filter(aPortee)} lue={(j) => cote(j).charge} />}
+      {versOu && surEcran(
+        <DeplacerSheet lot={versOu.lot} restes={versOu.restes} menus={deux} maintenant={maintenant} lue={(j) => cote(j).charge} onClose={() => setVersOu(null)}
+          onChoisir={(c) => {
+            setVersOu(null)
+            // (la feuille d'abord, le jour ensuite : les deux d'un coup, la page remontait tout en haut)
+            window.setTimeout(() => (versOu.restes ? garderRestes(versOu.lot[0], c) : allerA(versOu.lot, c)), 0)
+          }} />,
       )}
 
       {/* choisir un plat pour un repas : les recettes par-dessus la semaine (toucher une carte la pose) */}
@@ -856,6 +832,7 @@ export function MenusSemaine({ ouvrirRecette, onCourses, demande }: { /** la Mai
           titre={`Ajouter au ${ajout.repas === 'midi' ? 'déjeuner' : 'dîner'}`}
           quand={jourEnClair(ajout.jour)}
           idee={ajout.idee}
+          restes={(() => { const x = resteAFinir(deux, ajout); return x ? titreRestes(x) : undefined })()}
           avec={ajout.avec}
           onAvec={(x) => (poser(x, ajout.jour, ajout.repas), setAjout(null))}
           onClose={() => setAjout(null)}
@@ -870,6 +847,7 @@ export function MenusSemaine({ ouvrirRecette, onCourses, demande }: { /** la Mai
         const r = recetteDe(m)
         const n = m.portions ?? personnes
         const seul = platsDu(menus, m.jour, m.repas).length < 2
+        const fini = repasPasse(m, maintenant)
         const fermer = () => setOptionsDe(null)
         const ligne = (icone: React.ReactNode, label: string, go: () => void, rouge = false) => (
           <button key={label} type="button" onClick={() => (fermer(), go())} className={`presse-ligne flex min-h-12 w-full items-center gap-3 px-3.5 text-left text-sous font-semibold ${rouge ? 'text-[#C0392B]' : 'text-encre'}`}>
@@ -880,7 +858,7 @@ export function MenusSemaine({ ouvrirRecette, onCourses, demande }: { /** la Mai
         return surEcran(
           <Sheet title={r?.nom ?? m.titre ?? 'Repas'} onClose={fermer}>
             <p className="-mt-1 text-note text-brume">{jourEnClair(m.jour).charAt(0).toUpperCase()}{jourEnClair(m.jour).slice(1)}, {m.repas === 'midi' ? 'le midi' : 'le soir'}</p>
-            {/* en haut : pour combien, et le passer au déjeuner ou au dîner */}
+            {/* en haut : pour combien, et le déplacer (avant, « Mettre au déjeuner » le proposait le soir même : Elisa, 17 déc.) */}
             <div className={`mt-3 grid gap-2 ${seul ? '' : 'grid-cols-2 max-[339px]:grid-cols-1'}`}>
               <div hidden={seul} className={`${seul ? '' : 'flex'} min-h-12 items-center justify-between rounded-[16px] bg-carte pl-3.5 pr-1.5 shadow-carte`} role="group" aria-label={`Pour ${n} personne${n > 1 ? 's' : ''}`}>
                 <span className="text-note font-bold">Portions</span>
@@ -890,23 +868,19 @@ export function MenusSemaine({ ouvrirRecette, onCourses, demande }: { /** la Mai
                   <button type="button" disabled={n >= 12} onClick={() => (select(), semaine.changer(m.id, { portions: n + 1 === personnes ? null : n + 1 }))} aria-label="Une personne de plus" className="presse grid h-10 w-9 place-items-center text-[18px] font-bold text-teinte-fonce disabled:opacity-35">+</button>
                 </span>
               </div>
-              <button type="button" onClick={() => {
-                const autre: Repas = m.repas === 'soir' ? 'midi' : 'soir'
-                semaine.changer(m.id, { repas: autre, ordre: ordreSuivant(m.jour, autre, m.id) })
-                success()
-                fermer()
-              }} className="presse flex min-h-12 items-center justify-center gap-1.5 rounded-[16px] bg-carte px-2 text-note font-bold shadow-carte">
-                <ArrowUpDown size={15} strokeWidth={2.5} className="shrink-0 text-teinte-fonce" aria-hidden="true" /> {m.repas === 'soir' ? 'Mettre au déjeuner' : 'Mettre au dîner'}
+              <button type="button" onClick={() => (tap(), fermer(), setVersOu({ lot: [m] }))} className="presse flex min-h-12 items-center justify-center gap-1.5 rounded-[16px] bg-carte px-2 text-note font-bold shadow-carte">
+                <CalendarClock size={16} strokeWidth={2.4} className="shrink-0 text-teinte-fonce" aria-hidden="true" /> Déplacer
               </button>
             </div>
             <div className="mt-3 divide-y divide-trait overflow-hidden rounded-[16px] bg-carte shadow-carte">
               {r && ligne(<BookOpen size={18} strokeWidth={2.3} />, 'Voir la recette', () => ouvrirRecette(r, n))}
-              {ligne(<RefreshCw size={18} strokeWidth={2.3} />, 'Remplacer', () => choisirALaPlace([m]))}
-              {r && ligne(<Sparkles size={18} strokeWidth={2.3} />, 'Prendre une idée de Nidoo', () => changerPlat(m))}
-              {r && onCourses && ligne(<ShoppingBasket size={18} strokeWidth={2.3} />, 'Ajouter aux courses', () => setCoursesDe(m))}
+              {restesDe(m) && ligne(<Refrigerator size={18} strokeWidth={2.3} />, 'Garder les restes', () => setVersOu({ lot: [m], restes: true }))}
+              {!fini && ligne(<RefreshCw size={18} strokeWidth={2.3} />, 'Remplacer', () => choisirALaPlace([m]))}
+              {r && !fini && ligne(<Sparkles size={18} strokeWidth={2.3} />, 'Prendre une idée de Nidoo', () => changerPlat(m))}
+              {r && !fini && onCourses && ligne(<ShoppingBasket size={18} strokeWidth={2.3} />, 'Ajouter aux courses', () => setCoursesDe(m))}
               {r && m.batch && ligne(<Check size={18} strokeWidth={2.6} />, m.pret ? 'Pas encore préparé' : 'C’est préparé', () => marquerPret(menus.filter((x) => x.batch && x.recette === m.recette).map((x) => x.id), !m.pret))}
               {r && !m.batch && ligne(<Check size={18} strokeWidth={2.6} />, m.pret ? 'Revenir à « à faire »' : 'C’est fait', () => (semaine.changer(m.id, { pret: !m.pret }), m.pret ? tap() : success()))}
-              {r && ligne(<CookingPot size={18} strokeWidth={2.3} />, m.batch ? 'Retirer du batch cooking' : 'Ajouter au batch cooking', () => (semaine.changer(m.id, { batch: !m.batch, pret: false }), success()))}
+              {r && !fini && ligne(<CookingPot size={18} strokeWidth={2.3} />, m.batch ? 'Retirer du batch cooking' : 'Ajouter au batch cooking', () => (semaine.changer(m.id, { batch: !m.batch, pret: false }), success()))}
               {ligne(<Trash2 size={18} strokeWidth={2.3} />, 'Retirer du menu', () => (tap(), window.setTimeout(() => enGlissant(racine.current, () => (semaine.retirer([m.id]), setChange((c) => (c?.nouveaux.includes(m.id) ? null : c)))), 240)), true)}
             </div>
           </Sheet>,
@@ -994,9 +968,9 @@ function CreneauxSheet({ creneaux, onClose, onChanger }: { creneaux: Creneaux; o
 
 /** « Ajouter au dîner » : on écrit tout de suite (ou on touche une idée toute faite), on choisit une recette, ou on
  *  prend l'idée de Nidoo, déjà nommée. */
-export function AjouterRepasSheet({ titre, quand, idee, avec, onAvec, onClose, onEcrire, onRecettes, onIdee }: { titre: string; quand: string; idee: Recette | null; /** le repas a déjà son plat : une entrée, des desserts pour le compléter */ avec?: Recette[]; onAvec?: (r: Recette) => void; onClose: () => void; onEcrire: (t: string) => void; onRecettes: () => void; onIdee: () => void }) {
+export function AjouterRepasSheet({ titre, quand, idee, restes, avec, onAvec, onClose, onEcrire, onRecettes, onIdee }: { titre: string; quand: string; idee: Recette | null; /** « Restes : … », le plat du repas d'avant */ restes?: string; /** le repas a déjà son plat : une entrée, des desserts pour le compléter */ avec?: Recette[]; onAvec?: (r: Recette) => void; onClose: () => void; onEcrire: (t: string) => void; onRecettes: () => void; onIdee: () => void }) {
   const [t, setT] = useState('')
-  const IDEES = avec ? ['Salade verte', 'Pain', 'Fromage', 'Yaourt', 'Fruits', 'Compote'] : ['Restes', 'Resto', 'Pizza', 'Chez mamie', 'Sandwichs', 'Soupe et fromage']
+  const IDEES = avec ? ['Salade verte', 'Pain', 'Fromage', 'Yaourt', 'Fruits', 'Compote'] : [restes ?? 'Restes', 'Resto', 'Pizza', 'Chez mamie', 'Sandwichs', 'Soupe et fromage']
   return (
     <Sheet title={titre} onClose={onClose}>
       <p className="-mt-1 text-note text-brume first-letter:uppercase">{quand}</p>
@@ -1005,7 +979,7 @@ export function AjouterRepasSheet({ titre, quand, idee, avec, onAvec, onClose, o
         <button type="submit" disabled={!t.trim()} className="presse min-h-10 shrink-0 rounded-[12px] bg-teinte px-3.5 text-note font-bold text-white disabled:opacity-40">Ajouter</button>
       </form>
       <div className="mt-2.5 flex flex-wrap gap-2">
-        {IDEES.map((x) => <button key={x} type="button" onClick={() => (select(), onEcrire(x))} className={pastille(false)}>{x}</button>)}
+        {IDEES.map((x) => <button key={x} type="button" onClick={() => (select(), onEcrire(x))} className={`${pastille(false)} max-w-full`}><span className="truncate">{x}</span></button>)}
       </div>
       {!!avec?.length && (
         <ul className="mt-4 space-y-2">
@@ -1411,17 +1385,21 @@ export function PlanifierSheet({ recette, onClose }: { recette: Recette; onClose
   const { state, api } = useHome()
   const { prefs } = useCuisine(api, state.family.id)
   const personnes = prefs.fait ? personnesDe(prefs) : Math.max(1, state.members.length)
-  const [semaine, setSemaine] = useState<0 | 1>(0)
+  const maintenant = useMaintenant()
+  // le premier jour où il reste un repas à prendre (tard le soir, demain ; le dimanche soir, la semaine d'après)
+  const ouvert = isoJour(premierJourOuvert(maintenant))
+  const [semaine, setSemaine] = useState<0 | 1>(() => (ouvert > isoJour(plusJours(lundiDe(), 6)) ? 1 : 0))
   const debut = plusJours(lundiDe(), semaine * 7)
-  const aujourdHui = isoJour(new Date())
   const jours = Array.from({ length: 7 }, (_, i) => isoJour(plusJours(debut, i)))
-  const premierLibre = jours.find((j) => j >= aujourdHui) ?? jours[0]
-  const [jour, setJour] = useState(premierLibre)
-  const [repas, setRepas] = useState<Repas>('soir')
+  const [jour, setJour] = useState(ouvert)
+  const [choisiRepas, setRepas] = useState<Repas>('soir')
+  // le déjeuner d'aujourd'hui ne se prévoit plus une fois passé
+  const midiPasse = repasPasse({ jour, repas: 'midi' }, maintenant)
+  const repas: Repas = midiPasse ? 'soir' : choisiRepas
   const [portions, setPortions] = useState(personnes)
   const [fait, setFait] = useState(false)
   useEffect(() => {
-    if (!jours.includes(jour)) setJour(jours.find((j) => j >= aujourdHui) ?? jours[0])
+    if (!jours.includes(jour)) setJour(jours.find((j) => j >= ouvert) ?? jours[0])
   }, [semaine]) // eslint-disable-line react-hooks/exhaustive-deps
   const planifier = async () => {
     try {
@@ -1449,7 +1427,7 @@ export function PlanifierSheet({ recette, onClose }: { recette: Recette; onClose
       </div>
       <div className="mt-3 grid grid-cols-7 gap-1" role="group" aria-label="Le jour">
         {jours.map((j, i) => {
-          const passe = j < aujourdHui
+          const passe = j < ouvert
           const on = j === jour
           return (
             <button key={j} type="button" disabled={passe} aria-pressed={on} onClick={() => (select(), setJour(j))}
@@ -1460,9 +1438,11 @@ export function PlanifierSheet({ recette, onClose }: { recette: Recette; onClose
           )
         })}
       </div>
-      <div className="mt-3">
-        <Segments value={repas} onChange={(v) => (select(), setRepas(v))} options={[{ key: 'midi', label: 'Midi' }, { key: 'soir', label: 'Soir' }]} />
-      </div>
+      {!midiPasse && (
+        <div className="mt-3">
+          <Segments value={repas} onChange={(v) => (select(), setRepas(v))} options={[{ key: 'midi', label: 'Midi' }, { key: 'soir', label: 'Soir' }]} />
+        </div>
+      )}
       <div className="mt-3 flex items-center justify-between rounded-groupe bg-carte p-2 pl-3.5 shadow-carte">
         <span className="text-sous font-semibold">Pour {portions} personne{portions > 1 ? 's' : ''}</span>
         <span className="flex items-center gap-1">

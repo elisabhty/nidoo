@@ -2290,11 +2290,9 @@ html.grand-texte .jeux-grille { grid-template-columns: repeat(2, minmax(0, 1fr))
 @keyframes jourRecoit { 0% { box-shadow: inset 0 0 0 2.5px currentColor; opacity: 0.9; transform: scale(0.86); } 45% { transform: none; } 100% { box-shadow: inset 0 0 0 0 currentColor; opacity: 0; } }
 .jour-saute { display: inline-block; animation: jourSaute 0.46s var(--ease-rebond); }
 @keyframes jourSaute { 0% { transform: none; } 40% { transform: translateY(-4px) scale(1.14); } 100% { transform: none; } }
-/* le plat : il rebondit à chaque convive, et flotte pendant qu'on cherche son nouveau jour */
+/* le plat : il rebondit à chaque convive */
 .plat-rebond { animation: platRebond 0.42s var(--ressort); transform-origin: 50% 100%; }
 @keyframes platRebond { 0% { transform: none; } 30% { transform: scale(1.07, 0.9); } 62% { transform: scale(0.96, 1.06) translateY(-3%); } 100% { transform: none; } }
-.plat-flotte { display: block; animation: platFlotte 1.5s ease-in-out infinite; }
-@keyframes platFlotte { 0%, 100% { transform: rotate(-2.5deg); } 50% { transform: translateY(-4px) rotate(2.5deg); } }
 /* la tâche cochée : le trait se tire de gauche à droite, même sur deux lignes */
 .trait-barre { background: linear-gradient(currentColor, currentColor) 0 56% / 0 1.6px no-repeat; transition: background-size 0.2s ease-in; }
 .trait-barre-mis { background-size: 100% 1.6px; transition: background-size 0.42s cubic-bezier(0.5, 0, 0.2, 1) 0.08s; }
@@ -2307,7 +2305,7 @@ html.grand-texte .jeux-grille { grid-template-columns: repeat(2, minmax(0, 1fr))
 .plus-tourne svg { transition: transform 0.32s var(--ease-rebond); }
 .plus-tourne:active svg { transform: rotate(90deg); }
 @media (prefers-reduced-motion: reduce) {
-  .geste-annuler, .jour-recoit, .jour-saute, .plat-rebond, .plat-flotte, .agenda-arrive, .agenda-arrive .feuille-date { animation: none; }
+  .geste-annuler, .jour-recoit, .jour-saute, .plat-rebond, .agenda-arrive, .agenda-arrive .feuille-date { animation: none; }
   .jour-recoit { display: none; }
   .trait-barre, .trait-barre-mis, .plus-tourne svg { transition: none; }
 }
