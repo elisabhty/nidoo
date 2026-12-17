@@ -269,15 +269,8 @@ struct VueHumeur: View {
         if let etat = e.etat {
             let mienne = etat.moiMeme?.h
             VStack(alignment: .leading, spacing: 6) {
-                HStack {
-                    Text("Comment tu te sens ?").font(rond(14)).foregroundStyle(Theme.encre)
-                    Spacer(minLength: 0)
-                    if mienne != nil {
-                        Label("La famille le voit", systemImage: "checkmark.circle.fill")
-                            .font(rond(10.5, .semibold))
-                            .foregroundStyle(Theme.vert)
-                    }
-                }
+                // (sans « La famille le voit » à droite, Elisa, 17 déc. : l'humeur entourée dit déjà que c'est noté)
+                Text("Comment tu te sens ?").font(rond(14)).foregroundStyle(Theme.encre)
                 ForEach(0..<2, id: \.self) { ligne in
                     HStack(spacing: 5) {
                         ForEach(0..<4, id: \.self) { colonne in
