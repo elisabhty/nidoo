@@ -80,7 +80,15 @@ const SANS_EFFET_WEB = [
   'ios/App/App/Assets.xcassets/AppIcon.appiconset',
   'ios/App/NidooWidgets',
 ].map((c) => `':(exclude)${c}'`).join(' ')
-const natifSec = Number(git(`log -1 --format=%ct -- ios capacitor.config.ts ${SANS_EFFET_WEB}`))
+// Un ajout natif dont l'appli web se passe (17 déc. : la lecture des calendriers, cachée tant que l'appli installée ne la
+// connaît pas) ne doit pas priver les iPhone de la version : son commit est noté dans natifFacultatif (maj/regles.json).
+const facultatifs = new Set(regles.natifFacultatif ?? [])
+const natifSec = Number(
+  git(`log --format=%H:%ct -- ios capacitor.config.ts ${SANS_EFFET_WEB}`)
+    .split('\n')
+    .map((l) => l.split(':'))
+    .find(([sha]) => !facultatifs.has(sha))?.[1],
+)
 const natif = natifSec ? chiffres(new Date(natifSec * 1000)) : 0
 const natifMin = Math.max(natif, Number(regles.natifMin) || 0, inconnu ? version : 0)
 
