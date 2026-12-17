@@ -25,6 +25,9 @@ export function lienNomme(url: string): LienNote {
   return { genre: 'site', url, nom: nomDuSite(hote(url)) }
 }
 
+/** Le lien d'une envie, quand c'est la fiche du lieu dans Google Maps ou Plans. */
+export const ficheDe = (lien: string | null | undefined): LienNote | undefined => (lien && estLienCarte(lien) ? lienNomme(lien) : undefined)
+
 type Place = { debut: number; fin: number; lien: LienNote }
 const NUMERO = /(?:\+\d{2,3}[\s.\-\u00a0]?(?:\(0\))?|0)[1-9](?:[\s.\-\u00a0]?\d{2}){4}/g
 const MAIL = /[a-z\d][\w.+-]*@[a-z\d-]+(?:\.[a-z\d-]+)*\.[a-z]{2,24}/gi

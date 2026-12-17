@@ -1,6 +1,8 @@
-import { Link, MapPin, Navigation, Play } from 'lucide-react'
+import { Link, Navigation, Play } from 'lucide-react'
 import { VERDICTS } from '../lib/envies'
 import { ouvrirLieu } from '../lib/plans'
+import { ficheDe } from '../lib/liensNotes'
+import { AdresseTouche } from './adresse'
 import { tap } from '../lib/haptic'
 import type { VerdictLu } from '../lib/verdictFil'
 import { estVideo, IconeUnivers } from './boiteEnvies'
@@ -28,7 +30,7 @@ export function CarteVerdictFil({ v, photo, lien, onPhoto }: { v: VerdictLu; pho
           </span>
           <div className="pointer-events-none absolute inset-x-3 bottom-2.5 text-white">
             <p className="truncate text-corps font-bold leading-snug">{v.titre}</p>
-            {v.adresse && <p className="mt-0.5 flex items-center gap-1 text-note text-white/85"><MapPin size={13} className="shrink-0" aria-hidden="true" /><span className="truncate">{v.adresse}</span></p>}
+            {v.adresse && <AdresseTouche adresse={v.adresse} lieu={ouEst} lien={lien} surPhoto className="text-note" />}
           </div>
         </div>
       ) : (
@@ -36,7 +38,7 @@ export function CarteVerdictFil({ v, photo, lien, onPhoto }: { v: VerdictLu; pho
           <IconeUnivers genre={v.genre ?? 'resto'} taille={44} />
           <div className="min-w-0 flex-1">
             <p className="truncate text-corps font-bold leading-snug">{v.titre}</p>
-            {v.adresse && <p className="mt-0.5 flex items-center gap-1 text-note text-brume"><MapPin size={13} className="shrink-0" aria-hidden="true" /><span className="truncate">{v.adresse}</span></p>}
+            {v.adresse && <AdresseTouche adresse={v.adresse} lieu={ouEst} lien={lien} className="text-note" />}
           </div>
           <span className="inline-flex shrink-0 items-center gap-1 rounded-full border px-2.5 py-0.5 text-note font-bold" style={{ background: meta.fond, color: meta.encre, borderColor: meta.bord }}>
             <span aria-hidden="true">{meta.emoji}</span> {meta.label}
@@ -45,7 +47,7 @@ export function CarteVerdictFil({ v, photo, lien, onPhoto }: { v: VerdictLu; pho
       )}
       {v.avis && <p className="mx-3.5 mt-3 rounded-2xl bg-carte px-3.5 py-2.5 text-sous text-encre/85 wrap-break-word">« {v.avis} »</p>}
       <div className="flex flex-wrap gap-2 px-3.5 pb-3.5 pt-3">
-        <button type="button" onClick={() => { tap(); void ouvrirLieu(ouEst) }} className="presse flex min-h-10 items-center gap-1.5 rounded-full bg-teinte px-3.5 text-note font-bold text-white">
+        <button type="button" onClick={() => { tap(); void ouvrirLieu(ouEst, undefined, ficheDe(lien)) }} className="presse flex min-h-10 items-center gap-1.5 rounded-full bg-teinte px-3.5 text-note font-bold text-white">
           <Navigation size={14} strokeWidth={2.6} aria-hidden="true" /> Y aller
         </button>
         {lien && (

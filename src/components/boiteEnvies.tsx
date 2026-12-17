@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
-import { CalendarPlus, Check, Circle, Dices, Gift, Heart, ImagePlus, Link, Loader2, MapPin, MessageSquareText, MoreHorizontal, Navigation, Play, Plus, RotateCcw, Share2, Sparkles, StickyNote, Ticket, Trash2, type LucideIcon, UsersRound, UtensilsCrossed, X } from 'lucide-react'
+import { CalendarPlus, Check, Circle, Dices, Gift, Heart, ImagePlus, Link, Loader2, MessageSquareText, MoreHorizontal, Navigation, Play, Plus, RotateCcw, Share2, Sparkles, StickyNote, Ticket, Trash2, type LucideIcon, UsersRound, UtensilsCrossed, X } from 'lucide-react'
 import { Art, AuDessus, Avatar, Btn, PhraseQuiChange, Sheet } from './ui'
 import { AjouterCadeauSheet, ListesEnvies } from './Envies'
 import { Volets } from './volets'
@@ -19,6 +19,8 @@ import type { FamEvent } from '../lib/types'
 import { ago, blobToDataUrl, compressImage, errorText } from '../lib/util'
 import { ouvrirChoixPhoto } from '../lib/phototheque'
 import { ouvrirLieu } from '../lib/plans'
+import { ficheDe } from '../lib/liensNotes'
+import { AdresseTouche } from './adresse'
 import { adresseEnvie, situerEnvie, type Situe } from '../lib/situerEnvie'
 import { photoDuLien } from './importerLien'
 import { petille } from '../lib/fete'
@@ -347,7 +349,7 @@ function CarteLieu({ lieu: x, index: i, setListe, recharger, ranger }: { lieu: E
     <article data-glisse={x.id} className="groupe agenda-entre p-3 shadow-carte" style={{ animationDelay: Math.min(i * 40, 220) + 'ms' }}>
       <div className="flex items-start gap-3">
         {/* la vignette ; la vidéo d'origine (ou le lien) en badge sur son coin (Elisa, 15 déc. : le ▶ seul, entre deux
-            boutons, passait pour un décor) */}
+            boutons, passait pour un décor) ; en violet, comme tout ce qui s'ouvre (17 déc.) */}
         <div className={`relative shrink-0 ${x.fait_at ? 'size-16' : 'size-[76px]'}`}>
           <div className="flex size-full items-center justify-center overflow-hidden rounded-2xl bg-doux">
             {x.photo ? <img src={x.photo} alt="" className="h-full w-full object-cover" loading="lazy" /> : <IconeUnivers genre={x.genre} taille={x.fait_at ? 38 : 44} nu />}
@@ -355,7 +357,7 @@ function CarteLieu({ lieu: x, index: i, setListe, recharger, ranger }: { lieu: E
           {lien && (
             <a href={lien} target="_blank" rel="noopener noreferrer" aria-label={video ? `Voir la vidéo de ${x.titre}` : `Ouvrir le lien de ${x.titre}`}
               className="presse absolute -bottom-1.5 -right-1.5 grid size-10 place-items-center">
-              <span className="grid size-7 place-items-center rounded-full bg-black/60 text-white shadow-[0_2px_6px_rgba(0,0,0,0.25)] ring-2 ring-carte backdrop-blur-xs">
+              <span className="grid size-7 place-items-center rounded-full bg-teinte text-white shadow-[0_2px_6px_rgba(0,0,0,0.25)] ring-2 ring-carte">
                 {video ? <Play size={12} strokeWidth={2.6} fill="currentColor" className="ml-px" aria-hidden="true" /> : <Link size={13} strokeWidth={2.6} aria-hidden="true" />}
               </span>
             </a>
@@ -371,7 +373,7 @@ function CarteLieu({ lieu: x, index: i, setListe, recharger, ranger }: { lieu: E
               </button>
             )}
           </div>
-          {x.adresse && <p className="mt-0.5 flex items-start gap-1 text-legende text-brume"><MapPin size={13} className="mt-[3px] shrink-0" aria-hidden="true" /><span className="line-clamp-2">{x.adresse}</span></p>}
+          {x.adresse && <AdresseTouche adresse={x.adresse} lieu={ouEst(x)} lien={lien} />}
           {envies.length >= 2 && !x.fait_at && <p className="mt-0.5 text-note font-bold text-[#A4431E]">🔥 {envies.length === 2 ? 'À deux' : `À ${envies.length}`}</p>}
           {x.fait_at
             ? x.avis && <p className="mt-1.5 line-clamp-3 rounded-xl bg-doux px-2.5 py-1.5 text-legende italic text-encre/80">« {x.avis} »</p>
@@ -408,7 +410,7 @@ function CarteLieu({ lieu: x, index: i, setListe, recharger, ranger }: { lieu: E
       ) : (
         // un seul bouton plein (« Y aller ») ; les autres en mots (Elisa, 11 déc. : « ça fait trop »)
         <div className="mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-1">
-          <button type="button" onClick={() => void ouvrirLieu(ouEst(x))} className="presse flex min-h-9 items-center gap-1.5 rounded-full bg-teinte px-3 text-note font-bold text-white">
+          <button type="button" onClick={() => void ouvrirLieu(ouEst(x), undefined, ficheDe(lien))} className="presse flex min-h-9 items-center gap-1.5 rounded-full bg-teinte px-3 text-note font-bold text-white">
             <Navigation size={14} strokeWidth={2.6} aria-hidden="true" /> Y aller
           </button>
           <button type="button" onClick={() => { tap(); setPlanifier(true) }} className="presse flex min-h-11 items-center gap-1.5 text-note font-bold text-teinte-fonce">
@@ -488,12 +490,12 @@ function Roulette({ genre, lieux }: { genre: GenreLieu; lieux: EnvieLieu[] }) {
             <div className="min-w-0 flex-1 text-teinte-fonce">
               {!tourne && <p className="text-note font-bold uppercase tracking-wide opacity-80">Le hasard a choisi</p>}
               <p className="truncate text-sous font-extrabold">{tirage.titre}</p>
-              {tirage.adresse && <p className="truncate text-note opacity-80">{tirage.adresse}</p>}
+              {tirage.adresse && (tourne ? <p className="truncate text-note opacity-80">{tirage.adresse}</p> : <AdresseTouche adresse={tirage.adresse} lieu={ouEst(tirage)} lien={lienEnvie(tirage.lien)} className="text-note" />)}
             </div>
           </div>
           {!tourne && (
             <div className="anim-entre mt-2.5 flex gap-2">
-              <button type="button" onClick={() => void ouvrirLieu(ouEst(tirage))} className="presse flex min-h-9 flex-1 items-center justify-center gap-1.5 rounded-full bg-teinte text-note font-bold text-white"><Navigation size={14} strokeWidth={2.6} aria-hidden="true" /> Y aller</button>
+              <button type="button" onClick={() => void ouvrirLieu(ouEst(tirage), undefined, ficheDe(lienEnvie(tirage.lien)))} className="presse flex min-h-9 flex-1 items-center justify-center gap-1.5 rounded-full bg-teinte text-note font-bold text-white"><Navigation size={14} strokeWidth={2.6} aria-hidden="true" /> Y aller</button>
               <button type="button" onClick={() => setPlanifier(true)} className="presse flex min-h-9 flex-1 items-center justify-center gap-1.5 rounded-full bg-white text-note font-bold text-teinte-fonce"><CalendarPlus size={14} strokeWidth={2.4} aria-hidden="true" /> Planifier</button>
             </div>
           )}
@@ -702,13 +704,13 @@ export function FicheEnvieSheet({ lieu, onClose }: { lieu: EnvieLieu; onClose: (
           </div>
           <div className="min-w-0 flex-1">
             <p className="text-corps font-bold">{lieu.titre}</p>
-            {lieu.adresse && <p className="mt-0.5 text-sous text-brume">{lieu.adresse}</p>}
+            {lieu.adresse && <AdresseTouche adresse={lieu.adresse} lieu={ouEst(lieu)} lien={lien} className="text-sous" />}
             {v && <p className="mt-1 text-note font-bold" style={{ color: v.encre }}>{v.emoji} {v.label}{lieu.avis ? ` · « ${lieu.avis} »` : ''}</p>}
             {qui && <p className="mt-1 text-note text-brume">Ajouté par {qui.id === state.me.id ? 'toi' : qui.display_name}</p>}
           </div>
         </div>
         <div className="flex gap-2">
-          <Btn className="flex-1" onClick={() => void ouvrirLieu(ouEst(lieu))}><Navigation size={17} /> Y aller</Btn>
+          <Btn className="flex-1" onClick={() => void ouvrirLieu(ouEst(lieu), undefined, ficheDe(lien))}><Navigation size={17} /> Y aller</Btn>
           {lien && <a href={lien} target="_blank" rel="noopener noreferrer" className="presse flex min-h-12 flex-1 items-center justify-center gap-1.5 rounded-full bg-teinte-doux text-sous font-bold text-teinte-fonce">{estVideo(lien) ? <><Play size={16} fill="currentColor" aria-hidden="true" /> La vidéo</> : <><Link size={16} aria-hidden="true" /> Le lien</>}</a>}
         </div>
       </div>

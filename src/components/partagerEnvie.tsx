@@ -8,6 +8,8 @@ import { ValiderEnvie } from './champsEnvie'
 import { estVideo, IconeUnivers } from './boiteEnvies'
 import { useHome } from '../lib/store'
 import { ouvrirLieu } from '../lib/plans'
+import { ficheDe } from '../lib/liensNotes'
+import { AdresseTouche } from './adresse'
 import { success, tap } from '../lib/haptic'
 import { petille } from '../lib/fete'
 import { lireEnvieFil, SORTES, texteEnvie, type EnvieFil, type GenreEnvie } from '../lib/envieFil'
@@ -29,6 +31,8 @@ export function CarteEnvieFil({ e, photo, lien, onPhoto, apercu = false }: { e: 
   const sous = cadeau ? e.detail : e.adresse
   const grande = !!photo && !cadeau
   const video = !!lien && estVideo(lien)
+  const ouEst = [e.titre, e.adresse].filter(Boolean).join(', ')
+  const touche = !apercu && !cadeau && e.adresse
   const image = (classe: string) => onPhoto && photo
     ? <button type="button" onClick={() => onPhoto(photo)} aria-label="Voir la photo en grand" className="block size-full"><img src={photo} alt="" loading="lazy" className={`size-full ${classe}`} /></button>
     : <img src={photo!} alt="" className={`size-full ${classe}`} />
@@ -41,7 +45,7 @@ export function CarteEnvieFil({ e, photo, lien, onPhoto, apercu = false }: { e: 
           <div className="pointer-events-none absolute inset-x-3.5 bottom-3 text-white">
             <p className="text-note font-bold text-white/90">{sorte}</p>
             <p className="line-clamp-2 text-corps font-bold leading-snug">{e.titre}</p>
-            {sous && <p className="mt-0.5 flex items-start gap-1 text-note leading-snug text-white/85"><MapPin size={13} className="mt-[2px] shrink-0" aria-hidden="true" /><span className="line-clamp-2">{sous}</span></p>}
+            {touche ? <AdresseTouche adresse={touche} lieu={ouEst} lien={lien} surPhoto className="text-note leading-snug" /> : sous && <p className="mt-0.5 flex items-start gap-1 text-note leading-snug text-white/85"><MapPin size={13} className="mt-[2px] shrink-0" aria-hidden="true" /><span className="line-clamp-2">{sous}</span></p>}
           </div>
         </div>
       ) : (
@@ -51,7 +55,7 @@ export function CarteEnvieFil({ e, photo, lien, onPhoto, apercu = false }: { e: 
           <div className="min-w-0 flex-1">
             <p className="text-note font-bold text-teinte-fonce">{sorte}</p>
             <p className="line-clamp-2 text-corps font-bold leading-snug wrap-break-word">{e.titre}</p>
-            {sous && <p className="mt-0.5 flex items-start gap-1 text-note text-brume">{!cadeau && <MapPin size={13} className="mt-[3px] shrink-0" aria-hidden="true" />}<span className="line-clamp-2">{sous}</span></p>}
+            {touche ? <AdresseTouche adresse={touche} lieu={ouEst} lien={lien} className="text-note" /> : sous && <p className="mt-0.5 flex items-start gap-1 text-note text-brume">{!cadeau && <MapPin size={13} className="mt-[3px] shrink-0" aria-hidden="true" />}<span className="line-clamp-2">{sous}</span></p>}
           </div>
         </div>
       )}
@@ -59,7 +63,7 @@ export function CarteEnvieFil({ e, photo, lien, onPhoto, apercu = false }: { e: 
       {!apercu && (!cadeau || lien) && (
         <div className="flex flex-wrap gap-2 px-3.5 pt-3">
           {!cadeau && (
-            <button type="button" onClick={() => { tap(); void ouvrirLieu([e.titre, e.adresse].filter(Boolean).join(', ')) }} className="presse flex min-h-10 items-center gap-1.5 rounded-full bg-teinte px-3.5 text-note font-bold text-white">
+            <button type="button" onClick={() => { tap(); void ouvrirLieu(ouEst, undefined, ficheDe(lien)) }} className="presse flex min-h-10 items-center gap-1.5 rounded-full bg-teinte px-3.5 text-note font-bold text-white">
               <Navigation size={14} strokeWidth={2.6} aria-hidden="true" /> Y aller
             </button>
           )}

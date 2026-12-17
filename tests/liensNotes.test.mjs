@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { loadTs } from './loadTs.mjs'
-const { lireNotes, lienDuLieu } = await loadTs('src/lib/liensNotes.ts')
+const { lireNotes, lienDuLieu, ficheDe } = await loadTs('src/lib/liensNotes.ts')
 const { routeEvenement } = await loadTs('src/lib/allerEvenement.ts')
 const { lieuSousTitre } = await loadTs('src/lib/lieuEvenement.ts')
 
@@ -63,4 +63,9 @@ test('le lieu ne répète pas le titre', () => {
   assert.equal(lieuSousTitre("Gulli Parc\nAllée de l'avant scène, Lieusaint", 'gulli parc'), "Allée de l'avant scène, Lieusaint")
   assert.equal(lieuSousTitre('Gulli Parc Carré Sénart', 'Gulli Parc Carré Sénart'), '')
   assert.equal(lieuSousTitre('Cabinet du Dr Martin, Annecy', 'Dentiste de Léa'), 'Cabinet du Dr Martin')
+})
+
+test('la fiche d’une envie : seulement un lien Google Maps ou Plans', () => {
+  assert.deepEqual(ficheDe(MAPS), { genre: 'carte', url: MAPS, nom: 'Google Maps' })
+  for (const l of ['https://www.tiktok.com/@a/video/1', '', null, undefined]) assert.equal(ficheDe(l), undefined)
 })
