@@ -6,7 +6,7 @@ import { peutModifierEvenement } from '../lib/droits'
 import { useCuisine, vaALaMaison } from '../lib/cuisine'
 import { ListSuite, useListSuite } from '../components/listNavigation'
 import { ZonesTache, rondDepuisTitre } from '../components/zonesTache'
-import { Cake, BookOpen, CalendarDays, Paperclip, Check, Gift, House, Images, ListChecks, Ticket, ChevronDown, ChevronLeft, ChevronRight, Ellipsis, History, Link2, Lock, MapPin, Mic, Minus, Pencil, Plus, ShoppingCart, Sparkles, Users, X } from 'lucide-react'
+import { Cake, BookOpen, CalendarDays, Paperclip, Check, Gift, House, Images, ListChecks, Ticket, ChevronDown, ChevronLeft, ChevronRight, Ellipsis, History, Link2, Lock, MapPin, Mic, Minus, Pencil, Plus, ShoppingCart, Sparkles, Trash2, Users, X } from 'lucide-react'
 import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type MutableRefObject, type ReactNode } from 'react'
 import { additionner, AUTRES, cle, completer, comprendre, corrigerArticle, decouperListe, ecrireArticle, estVague, historique, iconeDe, precisions, lireArticle, memeArticle, lireQte, moinsUn, plusUn, pourAllerAvec, qteCourte, qteLisible, RAYONS, rayonDe, retenir, souvent } from '../lib/courses'
 import { occasionProche, trouverRecette, recetteDe, recettesAvec, recettesDe, recettesDuMoment, type Recette } from '../lib/recettes'
@@ -34,6 +34,8 @@ import { passerContenu } from '../lib/mouvement'
 import { bravo, confettis } from '../lib/fete'
 import { useHome } from '../lib/store'
 import { creerTimersListe } from '../lib/timersListe'
+import { PLI_MS, REPENTIR, reprendre, retirerPlusTard, useRetraits } from '../lib/repentirs'
+import { BoutonAnnuler, LigneRetiree, Repli } from '../components/gestes'
 import { annulerApresValidation, assignes, correspondAjout, doublonTache, versAssignes, effacerAnnulationTache, tachePourMoi, verrouillerTaches, type AnnulationTache } from '../lib/ajoutTache'
 import { estNoel } from '../lib/liensEvenements'
 import { useLiensEvenements } from '../lib/useLiensEvenements'
@@ -551,7 +553,7 @@ function Coche({ fait }: { fait: boolean }) {
 /** Une ligne de la liste. Retirée (poubelle ou « Retirer ») : elle frémit, s'efface en glissant un peu, et la place
  *  se referme d'un seul mouvement. Plus de bande rouge ni de fond rose, plus de glisser pour retirer (Elisa, 21 novembre :
  *  « j'aime pas le truc rouge qui apparaît, ça sert à rien »). */
-function Ligne({ children, partant = false, range = false, adieu = false, entre = false }: { children: ReactNode; partant?: boolean; range?: boolean; adieu?: boolean; entre?: boolean }) {
+function Ligne({ children, partant = false, range = false, entre = false }: { children: ReactNode; partant?: boolean; range?: boolean; entre?: boolean }) {
   // une ligne qui arrive ouvre sa place en douceur : les lignes dessous glissent, elles ne sautent plus
   const [ouverte, setOuverte] = useState(!entre)
   useLayoutEffect(() => {
@@ -563,7 +565,7 @@ function Ligne({ children, partant = false, range = false, adieu = false, entre 
     <div className={`grid transition-[grid-template-rows,opacity] duration-320 ease-ressort ${partant ? 'delay-140' : ''} ${partant || range || !ouverte ? 'grid-rows-[0fr] opacity-0' : 'grid-rows-[1fr]'}`}>
       <div className="min-h-0 overflow-hidden">
         <div
-          className={`bg-carte ${adieu && !partant ? 'adieu' : ''}`}
+          className="bg-carte"
           style={{ opacity: partant ? 0 : 1, transform: partant ? 'translateX(-18px)' : undefined, transition: 'opacity 0.24s ease-out, transform 0.28s cubic-bezier(0.4, 0, 0.6, 1)' }}
         >
           {children}
@@ -598,7 +600,7 @@ function Pli({ ferme = false, entre = false, className = '', children }: { ferme
       onTransitionEnd={(e) => { if (e.target === e.currentTarget && e.propertyName === 'grid-template-rows') setBouge(false) }}
       className={`grid transition-[grid-template-rows,opacity,margin-top] duration-300 ease-ressort motion-reduce:transition-none ${plie ? 'mt-0! grid-rows-[0fr] opacity-0' : 'grid-rows-[1fr]'} ${className}`}
     >
-      <div className={`min-h-0 ${plie || bouge ? 'overflow-hidden' : ''}`}>{children}</div>
+      <div className={`min-h-0 min-w-0 ${plie || bouge ? 'overflow-hidden' : ''}`}>{children}</div>
     </div>
   )
 }
@@ -973,6 +975,13 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
       .sort((a, b) => a.rang - b.rang || a.k - b.k)
       .map((x) => x.i)
   }
+  // ce qu'on vient de retirer garde sa place, barré, le temps d'« Annuler » ; mais il ne compte déjà plus
+  const retraits = useRetraits()
+  const retraitDe = (i: ListItem) => retraits.get(`article:${i.id}`)
+  const lot = retraits.get(`lot:${family.id}:${kind}`)
+  const dernierLot = useRef('')
+  const todoAvecRetires = todo
+  todo = todo.filter((i) => !retraitDe(i))
   const done = items.filter((i) => i.done)
   // les fautes déjà dans la liste de courses (Elisa, 3 déc. : « au lieu de fromage râpe, mettre fromage râpé et
   // fusionner tout ») : une ligne mal écrite prend le bon nom, et deux lignes du même article n'en font plus qu'une
@@ -1022,7 +1031,7 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
     const e = evtDe(t.event_id)
     return e ? nextOccurrence(e).getTime() : 0
   }
-  const enCours = tache ? [...todo].sort((a, b) => quandEvt(a) - quandEvt(b) || (quandEvt(a) ? String(a.event_id).localeCompare(String(b.event_id)) : 0)) : todo
+  const enCours = tache ? [...todoAvecRetires].sort((a, b) => quandEvt(a) - quandEvt(b) || (quandEvt(a) ? String(a.event_id).localeCompare(String(b.event_id)) : 0)) : todoAvecRetires
   const choisies = filtre === 'terminees' ? done : enCours.filter((i) => filtre === 'toutes' || tachePourMoi(i, me.id))
   // une longue liste de tâches : les six premières, puis « Voir plus » (Elisa, 2 déc. : « mettre voir plus quand il
   // y en a trop ») — avant, des pages de cinq (« Page 1 sur 4 ») qu'il fallait tourner une à une
@@ -1030,7 +1039,7 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
   const rangVise = raccourci?.tache && filtre === 'toutes' ? choisies.findIndex((i) => i.id === raccourci.tache) : -1
   const rangRevele = tacheRevelee && filtre !== 'terminees' ? choisies.findIndex(i => cleDe(i) === tacheRevelee || i.id === tacheRevelee) : -1
   const suite = useListSuite(choisies, 6, 15, kind + filtre, Math.max(rangVise, rangRevele) + 1)
-  const todoVisible = tache ? (filtre === 'terminees' ? [] : suite.visible) : todo
+  const todoVisible = tache ? (filtre === 'terminees' ? [] : suite.visible) : todoAvecRetires
   const doneVisible = tache ? (filtre === 'terminees' ? suite.visible : []) : done
   useLayoutEffect(() => {
     if (!raccourci) return
@@ -1068,7 +1077,7 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
   const rayons = tache
     ? []
     : [...RAYONS, AUTRES]
-        .map((r) => ({ r, items: todo.filter((i) => rayonDe(lireArticle(i.title).nom).key === r.key) }))
+        .map((r) => ({ r, items: todoAvecRetires.filter((i) => rayonDe(lireArticle(i.title).nom).key === r.key) }))
         .filter((x) => x.items.length)
   // un lien collé n'est pas un article : la rangée « Lire ce lien » le prend en charge
   const lienTape = !tache && !!title.trim() && !!lienDans(title)
@@ -1465,7 +1474,7 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
     void enregistrerEtat({ ...i, done: true })
   }
   const ouvrirEditionTache = (i: ListItem) => {
-    if (i.id.startsWith('attente-') || tachesOccupees.current.has(i.id) || barres.includes(i.id) || adieux.includes(i.id) || partants.includes(i.id)) return
+    if (i.id.startsWith('attente-') || tachesOccupees.current.has(i.id) || barres.includes(i.id) || partants.includes(i.id)) return
     tap()
     setTacheEnEdition(i)
     setEditTitre(i.title)
@@ -1509,7 +1518,7 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
     }
   }
   const basculer = (i: ListItem, el?: Element | null) => {
-    if (i.id.startsWith('attente-') || barres.includes(i.id) || (tache && (tachesOccupees.current.has(i.id) || adieux.includes(i.id) || partants.includes(i.id)))) return
+    if (i.id.startsWith('attente-') || barres.includes(i.id) || (tache && (tachesOccupees.current.has(i.id) || partants.includes(i.id)))) return
     const fait = !i.done
     if (!fait) {
       tap()
@@ -1547,7 +1556,7 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
           },
         })
         actualiserAnnulations(n => n + 1)
-        timers.planifier(() => effacerAnnulation(i.id, jeton), 5000)
+        timers.planifier(() => effacerAnnulation(i.id, jeton), REPENTIR)
         void ecriture.then(ok => {
           if (!ok) effacerAnnulation(i.id, jeton)
         })
@@ -1572,11 +1581,13 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
     setArrivees((a) => [...a.filter((x) => x !== k), k])
     timers.planifier(() => setArrivees((a) => a.filter((x) => x !== k)), 1500)
   }
-  const [adieux, setAdieux] = useState<string[]>([])
-  const retirerAnime = (ids: string[], glisse = false) => {
-    if (ids.some(id => adieux.includes(id) || (tache && partants.includes(id)))) return
+  /** Retirer, avec « Annuler » et son anneau (Elisa, 17 déc. : « généralise-le un peu partout ») : une ligne se barre à sa
+   *  place ; plusieurs d'un coup (« Vider le panier », « Effacer les tâches terminées ») se replient, et une seule ligne dit
+   *  combien. On ne retire pour de bon qu'une fois l'anneau vide. */
+  const retirerAnime = (ids: string[]) => {
+    if (!ids.length || ids.some(id => retraits.has(`article:${id}`) || partants.includes(id))) return
     if (tache) {
-      if (!ids.length || ids.some(id => id.startsWith('attente-'))) return
+      if (ids.some(id => id.startsWith('attente-'))) return
       if (!verrouillerTaches(tachesOccupees.current, ids)) {
         toast('Une tâche est encore en cours de synchronisation.', 'info')
         return
@@ -1584,18 +1595,50 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
       ids.forEach(id => effacerAnnulation(id))
     }
     choc()
-    // glissée hors de l'écran, la ligne est déjà partie : sa place se referme tout de suite
-    if (!glisse) setAdieux((a) => [...a, ...ids])
-    timers.planifier(() => setPartants((p) => [...p, ...ids]), glisse ? 120 : 420)
+    if (ids.length === 1) {
+      const id = ids[0]
+      const i = items.find((x) => x.id === id)
+      return retirerPlusTard({
+        cle: `article:${id}`,
+        faire: async () => {
+          if (timers.vivant) {
+            setPartants((p) => [...p, id])
+            await new Promise((ok) => window.setTimeout(ok, PLI_MS + 140))
+          }
+          await retirer([id])
+          if (timers.vivant) setPartants((p) => p.filter((x) => x !== id))
+        },
+        annule: () => {
+          if (tache) libererTaches([id])
+          if (i) marquerArrivee(tache ? i.title : lireArticle(i.title).nom)
+        },
+      })
+    }
+    dernierLot.current = tache ? `${ids.length} tâches effacées` : `${ids.length} articles retirés`
+    setPartants((p) => [...p, ...ids])
     timers.planifier(() => {
-      void retirer(ids)
-      if (timers.vivant) {
+      setChanges((c) => ({ ...c, ...Object.fromEntries(ids.map((id) => [id, { ...c[id], parti: true }])) }))
+      setPartants((p) => p.filter((x) => !ids.includes(x)))
+    }, PLI_MS + 140)
+    retirerPlusTard({
+      cle: `lot:${family.id}:${kind}`,
+      faire: () => retirer(ids),
+      annule: () => {
+        if (!timers.vivant) return
         setPartants((p) => p.filter((x) => !ids.includes(x)))
-        setAdieux((a) => a.filter((x) => !ids.includes(x)))
-      }
-      // plus de notification « retiré · Annuler » : la ligne qui frémit et part le dit déjà (Elisa, 21 novembre :
-      // « pas de notifications quand il y a une micro-interaction »)
-    }, 1100, true)
+        // (ce qui avait changé sur ces lignes, leur quantité par exemple, reste)
+        setChanges((c) => {
+          const n = { ...c }
+          for (const id of ids) {
+            const { parti: _parti, ...reste } = n[id] ?? {}
+            if (Object.keys(reste).length) n[id] = reste
+            else delete n[id]
+          }
+          return n
+        })
+        if (tache) libererTaches(ids)
+      },
+    })
   }
   const retirer = async (ids: string[]) => {
     const vrais = ids.filter((id) => !id.startsWith('attente-'))
@@ -1636,14 +1679,21 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
     const who = tache ? null : members.find((m) => m.id === i.assigned_to)
     const pourQui = tache ? assignes(i).map((id) => members.find((m) => m.id === id)).filter((m): m is Member => !!m) : []
     const attente = i.id.startsWith('attente-')
-    const occupee = attente || barres.includes(i.id) || tachesOccupees.current.has(i.id) || adieux.includes(i.id) || partants.includes(i.id)
+    const occupee = attente || barres.includes(i.id) || tachesOccupees.current.has(i.id) || partants.includes(i.id)
     const art = lireArticle(i.title)
     const evenement = tache && !dansEvt ? evtDe(i.event_id) : undefined
     // courses : qui l'a ajouté (quand ce n'est pas moi), d'un petit visage
     const auteur = !tache && i.created_by && i.created_by !== me.id ? members.find((m) => m.id === i.created_by) : undefined
+    const retrait = retraitDe(i)
+    if (retrait)
+      return (
+        <Ligne key={cleDe(i)} partant={partants.includes(i.id)}>
+          <LigneRetiree nom={tache ? i.title : art.nom} retrait={retrait} onPointerDown={garderLeClavier} className={`min-h-[54px] py-1.5 pl-4 pr-3 ${dernier ? '' : 'border-b border-trait'}`} />
+        </Ligne>
+      )
     return (
-      <Ligne key={cleDe(i)} entre={nouvelles.current.has(cleDe(i))} partant={partants.includes(i.id)} adieu={adieux.includes(i.id)} range={ranges.includes(i.id)}>
-        <Glisser actif={!tache && !editing && !attente} onRetirer={() => retirerAnime([i.id], true)}>
+      <Ligne key={cleDe(i)} entre={nouvelles.current.has(cleDe(i))} partant={partants.includes(i.id)} range={ranges.includes(i.id)}>
+        <Glisser actif={!tache && !editing && !attente} onRetirer={() => retirerAnime([i.id])}>
         <div data-ligne-tache={tache ? '' : undefined} className={`flex items-center bg-carte ${arrivees.includes(cle(tache ? i.title : art.nom)) ? 'ligne-arrive' : ''} ${barres.includes(i.id) ? 'ligne-faite' : ''} ${dernier || evenement || (!tache && !editing && !attente && estVague(art.nom)) ? '' : 'border-b border-trait'}`}>
           {/* le gris du toucher s'arrête avant la quantité, avec un peu d'air (Elisa, 21 novembre) */}
           {tache ? (
@@ -1728,6 +1778,18 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
     )
   }
 
+  // plusieurs retirés d'un coup : une seule ligne, là où on les a retirés (le panier en bas, les tâches en haut)
+  const bandeLot = (
+    <Repli ferme={lot?.phase !== 'attend'}>
+      {(lot || dernierLot.current) && (
+        <div className="groupe mx-4 mt-3 flex min-h-[52px] items-center gap-2.5 px-3.5 shadow-carte">
+          <Trash2 size={16} strokeWidth={2.4} className="shrink-0 text-brume" aria-hidden="true" />
+          <span className="min-w-0 flex-1 truncate text-note font-semibold text-brume">{dernierLot.current}</span>
+          <BoutonAnnuler key={lot?.n ?? 0} dit={dernierLot.current} duree={lot?.duree ?? REPENTIR} disabled={lot?.phase !== 'attend'} onPointerDown={garderLeClavier} onClick={() => void reprendre(`lot:${family.id}:${kind}`)} className="-mr-1.5" />
+        </div>
+      )}
+    </Repli>
+  )
   const premiereSaisie = items.length === 0 && !title.trim() && !dicte && !suggestionsOuvertes
   return (
     <>
@@ -2002,7 +2064,7 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
         )
       })()}
 
-      {/* « … · terminée · Annuler » : il glisse en place et repart de même (il arrivait d'un coup et poussait la liste,
+      {/* la tâche cochée, barrée, et « Annuler » : elle glisse en place et repart de même (il arrivait d'un coup et poussait la liste,
           Elisa, 14 déc. : « pas fluide ») ; en partant, il garde son texte le temps de se refermer */}
       {tache && (() => {
         const ouverts = [...annulations.current.entries()]
@@ -2012,16 +2074,18 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
           <Pli className="mt-1.5" ferme={!ouverts.length}>
             <div className="groupe mx-4 divide-y divide-trait shadow-carte" aria-hidden={!ouverts.length || undefined}>
               {montres.map(([id, a]) => (
-                <div key={id} className="flex min-h-11 items-center gap-2 px-3.5">
+                <div key={id} className="flex min-h-[52px] items-center gap-2 px-3.5">
                   <Check size={15} strokeWidth={2.5} className="shrink-0 text-vert-fonce" aria-hidden="true" />
-                  <span role="status" className="min-w-0 flex-1 truncate text-note text-brume">{a.titre} · terminée</span>
-                  <button type="button" disabled={!ouverts.length} tabIndex={ouverts.length ? undefined : -1} onPointerDown={garderLeClavier} onClick={a.annuler} aria-label={`Annuler la validation de ${a.titre}`} className="presse min-h-11 shrink-0 text-note font-semibold text-teinte-fonce">Annuler</button>
+                  <span className="min-w-0 flex-1 truncate text-note font-semibold text-brume"><span className="trait-tire">{a.titre}</span></span>
+                  <BoutonAnnuler dit={`${a.titre} : terminée`} duree={REPENTIR} disabled={!ouverts.length} onPointerDown={garderLeClavier} onClick={a.annuler} className="-mr-1.5" />
                 </div>
               ))}
             </div>
           </Pli>
         )
       })()}
+
+      {tache && bandeLot}
 
       {/* courses : où on en est (« 8 articles sur 21 · 38 % »), le mode courses pour le magasin, et « Modifier » */}
       {!tache && items.length > 0 && (() => {
@@ -2075,7 +2139,7 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
               <button type="button" onClick={() => basculerRayon(r.key)} aria-expanded={!ferme} className="presse mb-1 mt-3 flex min-h-11 w-full items-center gap-2 px-5 text-left">
                 <span className="flex h-7 w-7 items-center justify-center rounded-[9px] text-[15px]" style={{ background: COULEUR_RAYON[r.key] ?? '#EFEDF5' }} aria-hidden="true">{r.emoji}</span>
                 <span className="flex-1 text-sous font-bold">{r.label}</span>
-                <span className="text-note font-semibold text-brume">{dans.length}</span>
+                <span className="text-note font-semibold text-brume"><Nombre n={dans.filter((i) => !retraitDe(i)).length} /></span>
                 <ChevronDown size={17} strokeWidth={2.4} className={`text-brume transition-transform duration-300 ${ferme ? '-rotate-90' : ''}`} aria-hidden="true" />
               </button>
               <Volet ouvert={!ferme} guider="cadre" className="-mb-2">
@@ -2091,7 +2155,7 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
       {tache &&
         (() => {
           const libres = todoVisible.filter((t) => !evtDe(t.event_id))
-          const progressions = progressionParEvenement(items)
+          const progressions = progressionParEvenement(items.filter((i) => !retraitDe(i)))
           blocsMontres.current = []
           const groupes = paquets(
             todoVisible.filter((t) => evtDe(t.event_id)),
@@ -2117,7 +2181,7 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
               )}
               {groupes.map((p, n) => {
                 const e = p.evenement!
-                const nb = choisies.filter(t => t.event_id === e.id).length
+                const nb = choisies.filter(t => t.event_id === e.id && !retraitDe(t)).length
                 const progression = progressions.get(e.id)
                 const anime = p.taches.some(t => barres.includes(t.id) || ranges.includes(t.id))
                 const replie = groupesReplies.includes(e.id) && !anime
@@ -2162,6 +2226,7 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
           )
         })()}
 
+      {!tache && bandeLot}
       {doneVisible.length > 0 && (
         <>
           {/* le filtre « Terminées » choisi : pas de titre qui le redit, ni de grand vide au-dessus. Les tâches : plus de
@@ -2183,14 +2248,14 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
               const who = tache ? null : members.find((m) => m.id === i.done_by)
               const pourQui = tache ? assignes(i).map((id) => members.find((m) => m.id === id)).filter((m): m is Member => !!m) : []
               return (
-                <Ligne key={i.id} partant={partants.includes(i.id)} adieu={adieux.includes(i.id)}>
+                <Ligne key={i.id} partant={partants.includes(i.id)}>
                   <div data-ligne-tache={tache ? '' : undefined} className="flex items-center">
                   {tache ? (
                     <>
                       <ZonesTache
                         titre={i.title}
                         fait
-                        occupee={tachesOccupees.current.has(i.id) || adieux.includes(i.id) || partants.includes(i.id)}
+                        occupee={tachesOccupees.current.has(i.id) || partants.includes(i.id)}
                         editing={editing}
                         hauteur="min-h-[50px] py-2"
                         classeContenu={k < doneVisible.length - 1 ? 'border-b border-trait' : ''}
@@ -2202,7 +2267,7 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
                         <span className="opacity-70"><Tetes membres={pourQui} taille={26} /></span>
                       </ZonesTache>
                       {editing && (
-                        <button type="button" disabled={tachesOccupees.current.has(i.id) || adieux.includes(i.id) || partants.includes(i.id)} onClick={() => ouvrirEditionTache(i)} className="presse flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-teinte-fonce" aria-label={`Modifier ${i.title}`}><Pencil size={18} /></button>
+                        <button type="button" disabled={tachesOccupees.current.has(i.id) || partants.includes(i.id)} onClick={() => ouvrirEditionTache(i)} className="presse flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-teinte-fonce" aria-label={`Modifier ${i.title}`}><Pencil size={18} /></button>
                       )}
                     </>
                   ) : (
@@ -2383,7 +2448,7 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
                 </div>
               </div>
               <div className="nidoo-screen-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-6">
-                {rayons.map(({ r, items: dans }) => (
+                {rayons.map(({ r, items }) => ({ r, items: items.filter((i) => !retraitDe(i)) })).filter((x) => x.items.length).map(({ r, items: dans }) => (
                   <div key={r.key}>
                     <p className="mb-1.5 mt-3 flex items-center gap-2 px-1 text-sous font-bold text-brume">
                       <span aria-hidden="true">{r.emoji}</span> {r.label}

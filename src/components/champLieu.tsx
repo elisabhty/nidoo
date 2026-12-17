@@ -5,10 +5,13 @@ import { cle, endroitNomme, endroitsQuiCollent } from '../lib/endroits'
 import { select, tap } from '../lib/haptic'
 import type { Endroit } from '../lib/types'
 import { IconeEndroit, PastilleEndroit } from './iconeEndroit'
+import { BoutonAnnuler } from './gestes'
 import { montrerDans } from './ui'
 import { LIEU_VIDE, lieuCourt, lireLieu, type LieuSaisi } from '../lib/lieuEvenement'
 
 const AUCUN: readonly Endroit[] = []
+/** « Code postal ajouté » : le temps de s'apercevoir que ce n'est pas la bonne ville. */
+const ANNULER_CP = 8000
 
 /** Le lieu d'un événement : en tapant, une liste d'adresses et de lieux (gratuite) ; champ vide, les lieux déjà utilisés
  *  par la famille. Un toucher sur une suggestion la met dans le champ.
@@ -103,6 +106,11 @@ export const ChampLieu = memo(function ChampLieu({ value, onChange, placeholder,
   const [villes, setVilles] = useState<Suggestion[]>([])
   const [ajoutCp, setAjoutCp] = useState<{ avant: string; apres: string; ville: string } | null>(null)
   const verifie = useRef('')
+  useEffect(() => {
+    if (!ajoutCp || focus) return
+    const t = window.setTimeout(() => setAjoutCp(null), ANNULER_CP)
+    return () => window.clearTimeout(t)
+  }, [ajoutCp, focus])
   useEffect(() => {
     const q = value.trim()
     if (dansEnvie || focus || choisi || !tape.current || !q || verifie.current === q || ajoutCp?.apres === value) return
@@ -293,7 +301,7 @@ export const ChampLieu = memo(function ChampLieu({ value, onChange, placeholder,
         <p className="anim-entre mt-1.5 flex items-center gap-1.5 px-1 text-note text-brume">
           <Check size={14} strokeWidth={2.8} className="text-vert-fonce" />
           <span className="min-w-0 flex-1 truncate">Code postal ajouté : <span className="font-semibold text-encre">{ajoutCp.ville}</span></span>
-          <button type="button" onClick={() => { tap(); verifie.current = ajoutCp.avant.trim(); onChange(ajoutCp.avant); setAjoutCp(null) }} className="presse min-h-8 shrink-0 px-1 font-semibold text-teinte">Annuler</button>
+          <BoutonAnnuler dit={`Code postal ajouté : ${ajoutCp.ville}`} duree={ANNULER_CP} onClick={() => { verifie.current = ajoutCp.avant.trim(); onChange(ajoutCp.avant); setAjoutCp(null) }} />
         </p>
       )}
       {/* la même adresse dans plusieurs villes : laquelle ? */}

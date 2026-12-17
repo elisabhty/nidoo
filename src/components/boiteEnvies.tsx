@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
-import { CalendarPlus, Check, Circle, Dices, Gift, Heart, ImagePlus, Link, Loader2, MessageSquareText, MoreHorizontal, Navigation, Play, Plus, RotateCcw, Share2, Sparkles, StickyNote, Ticket, Trash2, type LucideIcon, UsersRound, UtensilsCrossed, X } from 'lucide-react'
+import { CalendarPlus, Check, Circle, Dices, Gift, Heart, ImagePlus, Link, Loader2, MessageSquareText, MoreHorizontal, Navigation, Play, Plus, RotateCcw, Share2, Sparkles, StickyNote, Ticket, type LucideIcon, UsersRound, UtensilsCrossed, X } from 'lucide-react'
 import { Art, AuDessus, Avatar, Btn, PhraseQuiChange, Sheet } from './ui'
 import { AjouterCadeauSheet, ListesEnvies } from './Envies'
 import { Volets } from './volets'
@@ -24,7 +24,9 @@ import { AdresseTouche } from './adresse'
 import { adresseEnvie, situerEnvie, type Situe } from '../lib/situerEnvie'
 import { photoDuLien } from './importerLien'
 import { petille } from '../lib/fete'
-import { select, success, tap } from '../lib/haptic'
+import { choc, select, success, tap } from '../lib/haptic'
+import { PLI_MS, retirerPlusTard, useRetraits } from '../lib/repentirs'
+import { LigneRetiree, Repli } from './gestes'
 import { enGlissant } from '../lib/mouvement'
 import { blobDeDataUrl, texteVerdict } from '../lib/verdictFil'
 import { lirePressePapiers } from '../lib/pressePapiers'
@@ -213,10 +215,12 @@ function ListeLieux({ genre, vue, onGarde }: { genre: GenreLieu; vue: boolean; o
   // les envies communes d'abord (« À deux »), puis les plus récentes
   const aFaire = miens.filter((x) => !x.fait_at).sort((a, b) => enviesDe(b).length - enviesDe(a).length || b.created_at.localeCompare(a.created_at))
   const faits = miens.filter((x) => x.fait_at).sort((a, b) => (b.fait_at ?? '').localeCompare(a.fait_at ?? ''))
-  const nombre = aFaire.length
+  const retraits = useRetraits()
+  const aFaireVraiment = aFaire.filter((x) => !retraits.has(`lieu:${x.id}`))
+  const nombre = aFaireVraiment.length
   // plus rien à tester : « Déjà testés » s'ouvre tout seul, pour habiller l'écran (Elisa, 15 déc.) ; tant qu'il reste
   // des adresses, il reste replié (on le rouvre d'un toucher)
-  const toutFait = !!liste && nombre === 0 && faits.length > 0
+  const toutFait = !!liste && aFaire.length === 0 && faits.length > 0
   useEffect(() => {
     if (toutFait) setFaitsOuverts(true)
   }, [toutFait])
@@ -225,7 +229,8 @@ function ListeLieux({ genre, vue, onGarde }: { genre: GenreLieu; vue: boolean; o
   const filtres = faits.length >= 3 && verdictsDonnes.length > 0
   const filtreActif: FiltreFaits = filtres && (filtre === 'tout' || verdictsDonnes.some((v) => v.cle === filtre)) ? filtre : 'tout'
   const faitsVus = filtreActif === 'tout' ? faits : faits.filter((x) => x.verdict === filtreActif)
-  const resume = resto
+  // (la dernière vient d'être retirée : on ne dit pas « 0 sortie faite » pendant qu'on peut encore l'annuler)
+  const resume = !nombre && !faits.length ? '\u00a0' : resto
     ? nombre === 0 ? `${faits.length} ${faits.length > 1 ? 'adresses testées' : 'adresse testée'}` : `${nombre} ${nombre === 1 ? 'adresse' : 'adresses'} à essayer`
     : nombre === 0 ? `${faits.length} ${faits.length > 1 ? 'sorties faites' : 'sortie faite'}` : `${nombre} ${nombre === 1 ? 'idée' : 'idées'} de sortie`
 
@@ -235,7 +240,7 @@ function ListeLieux({ genre, vue, onGarde }: { genre: GenreLieu; vue: boolean; o
         <h2 className="font-rond text-titre2">{resto ? 'Restos à tester' : 'Sorties à faire'}</h2>
         <p className="mt-0.5 text-note text-brume">{resume}</p>
       </div>}
-      {aFaire.length >= 2 && <div data-glisse="roulette"><Roulette genre={genre} lieux={aFaire} /></div>}
+      {nombre >= 2 && <div data-glisse="roulette"><Roulette genre={genre} lieux={aFaireVraiment} /></div>}
       {erreur && <div className="groupe mt-3 p-4 text-sous text-brume" role="alert">Impossible de charger la liste.<button className="ml-2 font-bold text-teinte" onClick={() => void recharger()}>Réessayer</button></div>}
       {!liste && !erreur && <div role="status" aria-label="Chargement" className="mt-3 space-y-2">{[0, 1].map((n) => <div key={n} className="groupe flex items-center gap-3 p-3 shadow-carte" aria-hidden="true"><div className="h-[76px] w-[76px] shrink-0 animate-pulse rounded-2xl bg-teinte-doux motion-reduce:animate-none" /><div className="flex-1 space-y-3"><div className="h-4 w-3/4 animate-pulse rounded-full bg-teinte-doux motion-reduce:animate-none" /><div className="h-3 w-1/3 animate-pulse rounded-full bg-doux motion-reduce:animate-none" /></div></div>)}</div>}
       {liste && miens.length === 0 && !erreur && (
@@ -345,6 +350,27 @@ function CarteLieu({ lieu: x, index: i, setListe, recharger, ranger }: { lieu: E
     }
   }
 
+  // « Retirer de la liste » : la carte se barre à sa place, « Annuler » la rend (Elisa, 17 déc. ; plus de « Retirer de vos
+  // envies ? » à confirmer)
+  const retrait = useRetraits().get(`lieu:${x.id}`)
+  const retirer = () => {
+    choc()
+    setEdition(false)
+    window.setTimeout(() => retirerPlusTard({
+      cle: `lieu:${x.id}`,
+      faire: async () => {
+        await new Promise((ok) => window.setTimeout(ok, PLI_MS))
+        try {
+          await api.retirerEnvieLieu(fid, x.id)
+        } catch (e) {
+          toast(errorText(e), 'err')
+        }
+        await recharger()
+      },
+    }), APRES_FEUILLE)
+  }
+  if (retrait) return <Repli glisse={x.id} ferme={retrait.phase === 'part'}><LigneRetiree nom={x.titre} retrait={retrait} className="groupe min-h-[60px] py-2 pl-4 pr-3 shadow-carte" /></Repli>
+
   return (
     <article data-glisse={x.id} className="groupe agenda-entre p-3 shadow-carte" style={{ animationDelay: Math.min(i * 40, 220) + 'ms' }}>
       <div className="flex items-start gap-3">
@@ -426,7 +452,7 @@ function CarteLieu({ lieu: x, index: i, setListe, recharger, ranger }: { lieu: E
           </button>
         </div>
       )}
-      {edition && <ModifierLieuSheet lieu={x} onClose={() => setEdition(false)} onFini={() => { setEdition(false); window.setTimeout(() => void recharger(), APRES_FEUILLE) }} />}
+      {edition && <ModifierLieuSheet lieu={x} onClose={() => setEdition(false)} onRetirer={retirer} onFini={() => { setEdition(false); window.setTimeout(() => void recharger(), APRES_FEUILLE) }} />}
       {planifier && createPortal(<EventSheet modele={sortiePourAgenda(x)} kind={x.genre === 'resto' ? 'repas' : 'sortie'} onClose={() => setPlanifier(false)} />, document.body)}
       {partager && <PartagerEnvieSheet envie={{ genre: x.genre, titre: x.titre, adresse: x.adresse, lien: lienEnvie(x.lien), photo: x.photo }} onClose={() => setPartager(false)} />}
       {verdict && <VerdictSheet lieu={x} edition={!!x.fait_at} onClose={() => setVerdict(false)} onFini={(patch) => {
@@ -631,7 +657,7 @@ function ChampsLieu({ genre, titre, adresse, note, onTitre, onAdresse, onNote, b
   )
 }
 
-function ModifierLieuSheet({ lieu, onClose, onFini }: { lieu: EnvieLieu; onClose: () => void; onFini: () => void }) {
+function ModifierLieuSheet({ lieu, onClose, onRetirer, onFini }: { lieu: EnvieLieu; onClose: () => void; onRetirer: () => void; onFini: () => void }) {
   const { state, api, toast } = useHome()
   const [titre, setTitre] = useState(lieu.titre)
   const [adresse, setAdresse] = useState(lieu.adresse)
@@ -639,7 +665,6 @@ function ModifierLieuSheet({ lieu, onClose, onFini }: { lieu: EnvieLieu; onClose
   const [note, setNote] = useState(lieu.note)
   const [genre, setGenre] = useState<GenreLieu>(lieu.genre)
   const [busy, setBusy] = useState(false)
-  const [retirer, setRetirer] = useState(false)
   const faire = async (f: () => Promise<void>, msg: string) => {
     if (busy) return
     setBusy(true)
@@ -663,15 +688,6 @@ function ModifierLieuSheet({ lieu, onClose, onFini }: { lieu: EnvieLieu; onClose
   const formId = useId()
   return (
     <AuDessus>
-      {retirer ? (
-        <Sheet title="Retirer de vos envies ?" onClose={() => setRetirer(false)}>
-          <div className="space-y-3">
-            <p className="text-center text-sous text-brume wrap-anywhere">{lieu.titre}</p>
-            <Btn disabled={busy} onClick={() => void faire(() => api.retirerEnvieLieu(state.family.id, lieu.id), 'Retiré')}><Trash2 size={18} /> Retirer</Btn>
-            <Btn kind="gris" onClick={() => setRetirer(false)}>Annuler</Btn>
-          </div>
-        </Sheet>
-      ) : (
         <Sheet title={genre === 'resto' ? 'Modifier le resto' : 'Modifier la sortie'} onClose={onClose}
           footer={<ValiderEnvie form={formId} disabled={busy || !titre.trim()}>{busy ? 'Enregistrement…' : 'Enregistrer'}</ValiderEnvie>}>
           <form id={formId} className="-mb-5 space-y-4 pt-1 [@media(max-height:680px)]:space-y-2.5"
@@ -681,10 +697,9 @@ function ModifierLieuSheet({ lieu, onClose, onFini }: { lieu: EnvieLieu; onClose
               onAdresse={(v, p) => { setAdresse(v); setSelection(p ?? null) }}
               surCarte={!!selection || (adresse === lieu.adresse && lieu.lat != null && lieu.lon != null)}
               onNote={setNote} busy={busy} image={lieu.photo} />
-            <RetirerEnvie disabled={busy} onClick={() => setRetirer(true)} />
+            <RetirerEnvie disabled={busy} onClick={onRetirer} />
           </form>
         </Sheet>
-      )}
     </AuDessus>
   )
 }

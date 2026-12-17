@@ -2296,6 +2296,13 @@ html.grand-texte .jeux-grille { grid-template-columns: repeat(2, minmax(0, 1fr))
 /* la tâche cochée : le trait se tire de gauche à droite, même sur deux lignes */
 .trait-barre { background: linear-gradient(currentColor, currentColor) 0 56% / 0 1.6px no-repeat; transition: background-size 0.2s ease-in; }
 .trait-barre-mis { background-size: 100% 1.6px; transition: background-size 0.42s cubic-bezier(0.5, 0, 0.2, 1) 0.08s; }
+/* ce qu'on vient de retirer : le même trait se tire tout seul, puis la ligne se replie quand l'anneau est vide */
+.trait-tire { background: linear-gradient(currentColor, currentColor) 0 56% / 100% 1.6px no-repeat; animation: traitTire 0.42s cubic-bezier(0.5, 0, 0.2, 1) 0.08s backwards; }
+@keyframes traitTire { from { background-size: 0 1.6px; } }
+.repli { display: grid; grid-template-rows: 1fr; transition: grid-template-rows 0.32s var(--ease-ressort), opacity 0.22s ease, margin 0.32s var(--ease-ressort); }
+.repli > div { min-height: 0; min-width: 0; }
+.repli-ferme { grid-template-rows: 0fr; opacity: 0; margin-top: 0 !important; }
+.repli-ferme > div { overflow: hidden; }
 /* un rendez-vous qui vient d'arriver : il se pose et s'illumine, sa feuille de calendrier tourne */
 .agenda-arrive { animation: agendaArrive 1.5s var(--ease-ressort) 0.28s both; }
 @keyframes agendaArrive { 0% { opacity: 0; transform: translateY(14px) scale(0.95); box-shadow: 0 0 0 0 rgba(112, 80, 213, 0); } 24% { opacity: 1; transform: scale(1.015); box-shadow: 0 0 0 3px rgba(112, 80, 213, 0.5); } 40% { transform: none; } 100% { opacity: 1; transform: none; box-shadow: 0 0 0 3px rgba(112, 80, 213, 0); } }
@@ -2307,7 +2314,8 @@ html.grand-texte .jeux-grille { grid-template-columns: repeat(2, minmax(0, 1fr))
 @media (prefers-reduced-motion: reduce) {
   .geste-annuler, .jour-recoit, .jour-saute, .plat-rebond, .agenda-arrive, .agenda-arrive .feuille-date { animation: none; }
   .jour-recoit { display: none; }
-  .trait-barre, .trait-barre-mis, .plus-tourne svg { transition: none; }
+  .trait-tire { animation: none; }
+  .trait-barre, .trait-barre-mis, .repli, .plus-tourne svg { transition: none; }
 }
 /* « Ce soir, on mange quoi ? » (la Maison) : une autre idée arrive en glissant, les flèches du mélange tournent. */
 @keyframes ideeArrive { from { opacity: 0; transform: translateX(10px); } to { opacity: 1; transform: none; } }
@@ -3163,11 +3171,6 @@ html.kb-ouvert .nidoo-toasts .anim-hud, html.sans-onglets .nidoo-toasts .anim-hu
   .soiree-entre { animation: none; }
   .soiree-barre, .soiree-carte, .soiree-bouton { transition: none; }
 }
-
-/* « Je suis bien arrivé » : le temps qui reste pour annuler (3,5 s), en fond du bouton */
-@keyframes bienArriveReste { from { width: 100%; } to { width: 0%; } }
-.bien-arrive-reste { width: 0; animation: bienArriveReste 3.5s linear both; }
-@media (prefers-reduced-motion: reduce) { .bien-arrive-reste { animation: none; width: 0; } }
 
 /* ─────────── Les micro-animations de l'accueil et des écrans (Tailwind 4) ─────────── */
 

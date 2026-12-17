@@ -7,7 +7,9 @@ import { apresGeste, enregistrerEnvie, nomsEnsemble, partDeChacun, type GesteRes
 import { anniversaireDe } from '../lib/naissance'
 import { blobToDataUrl, compressImage, errorText, joursAvantDate, nextOccurrence } from '../lib/util'
 import { coupDeCoeur, petille } from '../lib/fete'
-import { select, tap, success } from '../lib/haptic'
+import { choc, select, tap, success } from '../lib/haptic'
+import { PLI_MS, retirerPlusTard, useRetraits } from '../lib/repentirs'
+import { LigneRetiree, Repli } from './gestes'
 import { enGlissant, passerContenu } from '../lib/mouvement'
 import { PartagerEnvieSheet, publierEnvie, type EnvieAPartager } from './partagerEnvie'
 import { useDemandeEnvies } from '../lib/demandes'
@@ -379,6 +381,8 @@ export function ListesEnvies({ vue, ajoutee, onDemande }: { vue: boolean; ajoute
   const evenement = lien ? state.events.find((e) => e.id === lien) : undefined
   const date = evenement ? nextOccurrence(evenement) : occasion === 'noel' ? prochainNoel() : occasion === 'anniversaire' && birthday ? nextOccurrence(birthday) : null
   const days = date ? joursAvantDate(date) : null
+  const retraits = useRetraits()
+  const retraitDe = (w: Envie) => retraits.get(`envie:${w.id}`)
   const deLaListe = (data?.wishes ?? []).filter(w => w.owner_id === owner.id && w.occasion === occasion).sort((a,b) => Number(b.favorite)-Number(a.favorite) || b.created_at.localeCompare(a.created_at))
   const wishes = deLaListe.filter(w => !w.received)
   const recus = deLaListe.filter(w => w.received)
@@ -386,7 +390,8 @@ export function ListesEnvies({ vue, ajoutee, onDemande }: { vue: boolean; ajoute
   const toutRecu = wishes.length === 0 && recus.length > 0
   const recusOuvert = recusOuverts[owner.id + occasion] ?? toutRecu
   // sur la liste d'un proche : combien sont déjà pris (la mienne : la base ne me le dit pas)
-  const reservees = owner.id === me ? 0 : wishes.filter((w) => data?.reservations.some((x) => x.wish_id === w.id)).length
+  const restent = wishes.filter((w) => !retraitDe(w))
+  const reservees = owner.id === me ? 0 : restent.filter((w) => data?.reservations.some((x) => x.wish_id === w.id)).length
   // « Ce que j'offre » : tout ce que j'ai réservé, toutes listes confondues, sur ma page et pour moi seul
   const jOffre = (data?.reservations ?? []).filter((x) => x.member_id === me).flatMap((x) => {
     const w = data?.wishes.find((y) => y.id === x.wish_id)
@@ -425,9 +430,23 @@ export function ListesEnvies({ vue, ajoutee, onDemande }: { vue: boolean; ajoute
       if (current.current) { setBusy(false); setCoeursPoses(({ [w.id]: _fait, ...reste }) => reste) }
     }
   }
-  const retirer = async (envie: Envie) => {
-    if (!await confirmer({ title: 'Retirer de la wishlist ?', message: envie.title, confirm: 'Retirer', destructive: true })) return
-    await change(() => api.retirerEnvie(fid, envie.id), 'Retiré de la wishlist', null, () => setEditing(null))
+  // plus de « Retirer de la wishlist ? » : la carte se barre à sa place, et « Annuler » la rend (Elisa, 17 déc.)
+  const retirer = (envie: Envie) => {
+    choc()
+    setEditing(null)
+    // la feuille redescend d'abord : on voit la carte se barrer
+    window.setTimeout(() => enGlissant(racine.current, () => retirerPlusTard({
+      cle: `envie:${envie.id}`,
+      faire: async () => {
+        await new Promise((ok) => window.setTimeout(ok, PLI_MS))
+        try {
+          await api.retirerEnvie(fid, envie.id)
+        } catch (e) {
+          toast(errorText(e), 'err')
+        }
+        await reload()
+      },
+    })), 240)
   }
   const ajouterEnvie = () => { setColle(undefined); setAdding(true) }
   const collerLien = async () => {
@@ -541,11 +560,13 @@ export function ListesEnvies({ vue, ajoutee, onDemande }: { vue: boolean; ajoute
       ajout={editable ? { libelle: 'Ajouter une envie', ouvrir: ajouterEnvie } : undefined}
       coller={editable ? () => void collerLien() : undefined}
     /></div>}
-    {wishes.length > 0 && <p data-glisse="compte" className="mb-2 px-1 text-note font-medium text-brume">
-      {wishes.length} {wishes.length > 1 ? 'envies' : 'envie'}{!perso && <span className="wrap-anywhere"> pour {owner.display_name}</span>}{reservees > 0 && ` · ${reservees === wishes.length ? (reservees > 1 ? 'toutes réservées' : 'réservée') : `${reservees} réservée${reservees > 1 ? 's' : ''}`}`}
+    {restent.length > 0 && <p data-glisse="compte" className="mb-2 px-1 text-note font-medium text-brume">
+      {restent.length} {restent.length > 1 ? 'envies' : 'envie'}{!perso && <span className="wrap-anywhere"> pour {owner.display_name}</span>}{reservees > 0 && ` · ${reservees === restent.length ? (reservees > 1 ? 'toutes réservées' : 'réservée') : `${reservees} réservée${reservees > 1 ? 's' : ''}`}`}
     </p>}
     <div key={owner.id + occasion} className="space-y-2">
       {wishes.map((w, index) => {
+        const retrait = retraitDe(w)
+        if (retrait) return <Repli key={w.id} glisse={w.id} ferme={retrait.phase === 'part'}><LigneRetiree nom={w.title} retrait={retrait} className="groupe min-h-[60px] py-2 pl-4 pr-3 shadow-carte" /></Repli>
         const favori = coeursPoses[w.id] ?? w.favorite
         return <article key={w.id} data-glisse={w.id} className="groupe agenda-entre p-4 shadow-carte" style={{ animationDelay: Math.min(index * 40, 220) + 'ms' }}>
           <div className="flex items-start gap-3">
@@ -582,7 +603,7 @@ export function ListesEnvies({ vue, ajoutee, onDemande }: { vue: boolean; ajoute
         {/* à quoi ça sert, dit une fois */}
         {perso && <p data-glisse="recus-mot" className="px-1 text-note text-brume">Tes proches le voient, pour ne pas te les offrir deux fois.</p>}
         <div className="mt-2 space-y-2">
-          {recus.map((w) => <article key={w.id} data-glisse={w.id} className="groupe agenda-entre p-3 shadow-carte">
+          {recus.map((w) => retraitDe(w) ? <Repli key={w.id} glisse={w.id} ferme={retraitDe(w)!.phase === 'part'}><LigneRetiree nom={w.title} retrait={retraitDe(w)!} className="groupe min-h-[60px] py-2 pl-4 pr-3 shadow-carte" /></Repli> : <article key={w.id} data-glisse={w.id} className="groupe agenda-entre p-3 shadow-carte">
             <div className="flex items-center gap-3">
               {w.photo || !lienEnvie(w.link) ? <VignetteEnvie key={w.photo ?? 'vide'} photo={w.photo}/> : <VignetteDuLien url={lienEnvie(w.link)} envie={w}/>}
               <p title={w.title} className="line-clamp-2 min-w-0 flex-1 wrap-break-word text-sous font-semibold leading-snug">{w.title}</p>
@@ -654,7 +675,7 @@ export function ListesEnvies({ vue, ajoutee, onDemande }: { vue: boolean; ajoute
       </form>
     </Sheet>}
     {aPartager && <PartagerEnvieSheet envie={aPartager} onClose={() => setAPartager(null)} />}
-    {(editing || adding) && <EnvieSheet initial={editing} brouillon={editing ? undefined : colle} ownerId={owner.id} occasion={occasion} autresOccasions={toutesListes} listes={data?.listes} wishes={data?.wishes ?? []} busy={busy} onClose={() => { setEditing(null); setAdding(false) }} onRemove={editing ? () => void retirer(editing) : undefined} onSave={async (wish, partager, mot) => {
+    {(editing || adding) && <EnvieSheet initial={editing} brouillon={editing ? undefined : colle} ownerId={owner.id} occasion={occasion} autresOccasions={toutesListes} listes={data?.listes} wishes={data?.wishes ?? []} busy={busy} onClose={() => { setEditing(null); setAdding(false) }} onRemove={editing ? () => retirer(editing) : undefined} onSave={async (wish, partager, mot) => {
       let addedId = ''
       // passé dans une autre liste, ou à quelqu'un d'autre : on l'y suit, et il pétille là où il est arrivé (sans bandeau)
       const deplace = !!editing && (wish.owner_id !== editing.owner_id || wish.occasion !== editing.occasion)

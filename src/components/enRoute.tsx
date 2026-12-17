@@ -12,7 +12,11 @@ import { select, success, tap } from '../lib/haptic'
 import { scenesDejaVues } from '../lib/scenes'
 import { useHome } from '../lib/store'
 import type { Member } from '../lib/types'
+import { BoutonAnnuler } from './gestes'
 import { Avatar, Btn, Sheet } from './ui'
+
+/** « Je suis bien arrivé » touché en faisant défiler la page : le temps d'annuler, avant que rien ne parte. */
+const AVANT_ENVOI = 3500
 
 export function EnRouteSheet({ onClose }: { onClose: () => void }) {
   const { state, run } = useHome()
@@ -214,7 +218,6 @@ function PuceProche({ m, on, classe, onClick }: { m: Member; on: boolean; classe
 export function BienArriveLigne({ icone }: { icone: (enfant: ReactNode) => ReactNode }) {
   const { state, run } = useHome()
   const proches = useMemo(() => state.members.filter((m) => m.user_id && m.id !== state.me.id), [state.members, state.me.id])
-  // touché en faisant défiler la page ? 3 secondes et demie pour annuler, avant que rien ne parte
   const [etat, setEtat] = useState<'pret' | 'attente' | 'envoi' | 'envoye'>('pret')
   const [heure, setHeure] = useState('')
   const minuteur = useRef<number | null>(null)
@@ -242,7 +245,7 @@ export function BienArriveLigne({ icone }: { icone: (enfant: ReactNode) => React
     if (etat !== 'pret' || !proches.length) return
     tap()
     setEtat('attente')
-    minuteur.current = window.setTimeout(() => void envoyer(), 3500)
+    minuteur.current = window.setTimeout(() => void envoyer(), AVANT_ENVOI)
   }
   const annuler = () => {
     if (minuteur.current) window.clearTimeout(minuteur.current)
@@ -263,11 +266,7 @@ export function BienArriveLigne({ icone }: { icone: (enfant: ReactNode) => React
         </span>
       </button>
       {etat === 'attente' && (
-        <button type="button" onClick={annuler} className="presse anim-pop relative mr-3 flex h-10 shrink-0 items-center overflow-hidden rounded-full bg-teinte-doux px-3.5 text-note font-bold text-teinte-fonce">
-          {/* le temps qui reste, en fond du bouton */}
-          <span className="bien-arrive-reste absolute inset-y-0 left-0 bg-teinte/15" aria-hidden="true" />
-          <span className="relative">Annuler</span>
-        </button>
+        <BoutonAnnuler dit={`Envoi à ${a}`} duree={AVANT_ENVOI} onClick={annuler} className="mr-3" />
       )}
     </div>
   )

@@ -21,7 +21,9 @@ import { QuiAReagi, ReactionImg, ToutesReactions } from '../components/reactions
 import { ApercuVideo, CoupeVideo, useVideoAPreparer, VideoDuFil } from '../components/videos'
 import { dureeEnMots, VIDEO_FIL_MAX_S } from '../lib/video'
 import { estEmoji, lesPlusDonnees, motDe, RAPIDES, reaction, retenir } from '../lib/reactions'
-import { select, success, tap } from '../lib/haptic'
+import { choc, select, success, tap } from '../lib/haptic'
+import { PLI_MS, retirerPlusTard, useRetraits } from '../lib/repentirs'
+import { LigneRetiree, Repli } from '../components/gestes'
 import { bravo } from '../lib/fete'
 import { ajusterChampCommentaire } from '../lib/champCommentaire'
 import { useHome } from '../lib/store'
@@ -191,12 +193,14 @@ function Fil({ onAlbum, onAlbums, raccourci }: { onAlbum: (id: string) => void; 
   const filmerInput = useRef<HTMLInputElement>(null)
 
   // les commentaires, sous leur publication (du plus ancien au plus récent)
+  // (celui qu'on vient de supprimer n'y est déjà plus ; dans la discussion, « Annuler » peut encore le rendre)
+  const retraits = useRetraits()
   const coms = useMemo(() => {
     const par = new Map<string, Moment[]>()
-    for (const m of moments) if (m.reply_to) par.set(m.reply_to, [...(par.get(m.reply_to) ?? []), m])
+    for (const m of moments) if (m.reply_to && !retraits.has(`commentaire:${m.id}`)) par.set(m.reply_to, [...(par.get(m.reply_to) ?? []), m])
     for (const l of par.values()) l.sort((a, b) => a.created_at.localeCompare(b.created_at))
     return par
-  }, [moments])
+  }, [moments, retraits])
   const entrees = useMemo<Entree[]>(() => {
     // (un défi gardé dans le défi du jour n'y paraît pas)
     const posts: Entree[] = moments.filter((m) => !m.reply_to && !m.hors_fil).map((mo) => ({ k: 'post', id: mo.id, at: mo.created_at, mo }))
@@ -1544,7 +1548,8 @@ function FeuilleCommentaires({ post, ecrire, repondre, onPhoto, onClose }: { pos
   const fils = enFils(moments.filter((m) => m.reply_to === post.id), moments, members)
   const liste = fils.tetes.slice().sort(parDate)
   const reponses = fils.reponsesDe
-  const total = liste.reduce((n, c) => n + 1 + reponses(c).length, 0)
+  const retraits = useRetraits()
+  const total = liste.reduce((n, c) => n + [c, ...reponses(c)].filter((x) => !retraits.has(`commentaire:${x.id}`)).length, 0)
   const auteur = members.find((m) => m.id === post.member_id)
   const [texte, setTexte] = useState('')
   // Répondre (Elisa, 29 nov. : « pouvoir répondre aux commentaires également ») : le commentaire auquel on répond
@@ -1854,6 +1859,7 @@ function Commentaire({ c, texte, vers, cite, onCite, aime, nbAime, nbReponses = 
   const mien = c.member_id === me.id
   // « Modifier » : pendant une minute après l'envoi, plus ensuite (Elisa, 14 déc.) ; le menu se met à jour tout seul
   // quand la minute est passée
+  const retrait = useRetraits().get(`commentaire:${c.id}`)
   const [, revoirMenu] = useState(0)
   const resteModifier = mien && !provisoire ? DELAI_MODIFIER - (Date.now() - new Date(c.created_at).getTime()) : 0
   const modifiable = resteModifier > 0
@@ -1874,8 +1880,11 @@ function Commentaire({ c, texte, vers, cite, onCite, aime, nbAime, nbReponses = 
               label: 'Supprimer',
               destructive: true,
               go: async () => {
-                const message = nbReponses > 1 ? `Ses ${nbReponses} réponses partent avec lui.` : nbReponses ? 'Sa réponse part avec lui.' : undefined
-                if (await confirmer({ title: 'Supprimer ce commentaire ?', message, confirm: 'Supprimer', destructive: true })) void run((api) => api.deleteMoment(c))
+                const supprimer = () => run((api) => api.deleteMoment(c))
+                // des réponses partent avec lui : on demande ; sinon, il se barre et « Annuler » le rend (Elisa, 17 déc.)
+                if (!nbReponses) return choc(), retirerPlusTard({ cle: `commentaire:${c.id}`, faire: async () => (await new Promise((ok) => window.setTimeout(ok, PLI_MS)), await supprimer()) })
+                const message = nbReponses > 1 ? `Ses ${nbReponses} réponses partent avec lui.` : 'Sa réponse part avec lui.'
+                if (await confirmer({ title: 'Supprimer ce commentaire ?', message, confirm: 'Supprimer', destructive: true })) void supprimer()
               },
             }]
           : []),
@@ -1893,6 +1902,15 @@ function Commentaire({ c, texte, vers, cite, onCite, aime, nbAime, nbReponses = 
       reactions: [...st.reactions.filter((r) => !(r.moment_id === c.id && r.member_id === me.id)), ...(aime ? [] : [{ moment_id: c.id, member_id: me.id, emoji: 'coeur' }])],
     }))
   }
+  if (retrait)
+    return (
+      <Repli ferme={retrait.phase === 'part'}>
+        <div className="flex items-center gap-2.5">
+          <span className="opacity-50"><Avatar m={auteur} size={petit ? 28 : AVATAR_COMMENTAIRE} /></span>
+          <LigneRetiree nom={(c.body ?? '').replace(/\s+/g, ' ').trim() || 'Commentaire'} retrait={retrait} className="flex-1 rounded-[18px] bg-carte py-1.5 pl-3.5 pr-2 shadow-carte" />
+        </div>
+      </Repli>
+    )
   return (
     <div data-com={cleCommentaire(c)} className={`flex items-start gap-2.5 transition-opacity ${provisoire ? 'opacity-60' : envoyeIci.current ? '' : 'anim-fondu'}`}>
       <Avatar m={auteur} size={petit ? 28 : AVATAR_COMMENTAIRE} />
