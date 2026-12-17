@@ -699,7 +699,7 @@ export function UrgencesSheet({ onClose, mode = 'appeler' }: { onClose: () => vo
           {/* hors de France (le pays confirmé à l'accueil) : ces numéros ne sont pas les bons, on le dit avant la liste */}
           {!numerosFrancais(paysParDefaut()) && (
             <p className="mb-2 rounded-[16px] bg-peche-doux px-3.5 py-2.5 text-sous font-semibold text-peche-fonce">
-              Ce sont les numéros de la France. Là où tu vis, appelle le numéro des secours de ton pays ; le 112 marche dans toute l’Union européenne.
+              Ce sont les numéros de la France. Là où tu vis, appelle le numéro des secours de ton pays ; le 112 marche dans toute l’Union européenne.
             </p>
           )}
           <div className="groupe shadow-carte">

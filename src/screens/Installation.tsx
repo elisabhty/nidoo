@@ -47,9 +47,9 @@ const TITRES: Record<Page, { titre: string; sous: string }> = {
   famille: { titre: 'Qui vit avec toi ?', sous: 'Ajoute les enfants maintenant, ou laisse-les arriver plus tard avec leur téléphone.' },
   moi: { titre: 'Et toi, tes journées ?', sous: 'Nidoo prépare ce qui te sert. Plusieurs réponses possibles.' },
   plannings: { titre: 'Les emplois du temps', sous: 'Pour savoir qui finit à quelle heure, et quoi mettre dans le sac.' },
-  allergies: { titre: 'Des allergies à la maison ?', sous: 'On les écarte complètement des menus. Vérifie toujours les étiquettes : les marques varient.' },
-  gouts: { titre: 'Et à table ?', sous: 'Vos régimes, et ce que vous n’aimez pas : Nidoo ne le proposera pas.' },
-  notifs: { titre: 'Nidoo te prévient au bon moment', sous: 'Rien d’inutile : seulement ce que tu as demandé.' },
+  allergies: { titre: 'Des allergies à la maison ?', sous: 'On les écarte complètement des menus. Vérifie toujours les étiquettes : les marques varient.' },
+  gouts: { titre: 'Et à table ?', sous: 'Vos régimes, et ce que vous n’aimez pas : Nidoo ne le proposera pas.' },
+  notifs: { titre: 'Nidoo te prévient au bon moment', sous: 'Rien d’inutile : seulement ce que tu as demandé.' },
   position: { titre: 'Où es-tu ?', sous: 'Ton pays, et si tu veux, ta place sur la carte de la famille.' },
   contacts: { titre: 'Qui prévenir en cas d’urgence ?', sous: 'Un proche à appeler d’un toucher. Nidoo ne voit que la personne que tu choisis, pas le reste de tes contacts.' },
   debut: { titre: 'On commence ?', sous: 'Ajoute une première chose, ou entre tout de suite.' },
@@ -141,7 +141,7 @@ function EnfantSheet({ age, onClose, onAjoute, onAttendu }: { age: Age; onClose:
   }
   return (
     <Sheet title={age === 'bebe' ? 'Un bébé' : age === 'enfant' ? 'Un enfant' : 'Un ado'} onClose={onClose}
-      footer={<Btn disabled={envoi} manque={nom ? null : 'son prénom'} onClick={() => void ajouter()}>{envoi ? 'Un instant…' : telephone ? `Attendre ${nom || 'son arrivée'}` : nom ? `Ajouter ${nom}` : 'Ajouter'}</Btn>}>
+      footer={<Btn disabled={envoi} manque={nom ? null : 'son prénom'} onClick={() => void ajouter()}>{envoi ? 'Un instant…' : nom ? `Ajouter ${nom}` : 'Ajouter'}</Btn>}>
       <label className="mb-1.5 block px-1 text-sous font-semibold" htmlFor="enfant-prenom">Son prénom</label>
       <input id="enfant-prenom" className="champ w-full" maxLength={24} autoComplete="off" autoCapitalize="words" enterKeyHint="done" placeholder="Prénom" value={prenom} onChange={(e) => setPrenom(e.target.value)}
         onKeyDown={(e) => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) e.currentTarget.blur() }} />
@@ -153,7 +153,7 @@ function EnfantSheet({ age, onClose, onAjoute, onAttendu }: { age: Age; onClose:
           </div>
           <p className="mb-1.5 mt-4 px-1 text-sous font-semibold">Son emploi du temps</p>
           <div className="groupe bg-fond" role="radiogroup" aria-label="Qui remplit son emploi du temps">
-            {([[false, <UserRoundPlus key="m" />, 'Je le remplis', 'Pas de téléphone : c’est moi qui m’en occupe'], [true, <Smartphone key="t" />, 'Il le fera lui-même', 'Il arrivera avec son téléphone, grâce à ton invitation']] as const).map(([v, icone, t, d], i) => (
+            {([[false, <UserRoundPlus key="m" />, 'Je m’en occupe', 'Pas encore de téléphone'], [true, <Smartphone key="t" />, 'Depuis son téléphone', 'Dès son arrivée, grâce à ton invitation']] as const).map(([v, icone, t, d], i) => (
               <button key={t} type="button" role="radio" aria-checked={telephone === v} onClick={() => (select(), setTelephone(v))} className={`presse-ligne flex min-h-[62px] w-full items-center gap-3 px-3.5 py-2 text-left ${i ? '' : 'border-b border-trait'}`}>
                 <span aria-hidden="true" className={`grid h-6 w-6 shrink-0 place-items-center [&>svg]:h-[21px] [&>svg]:w-[21px] ${telephone === v ? 'text-teinte' : 'text-encre'}`}>{icone}</span>
                 <span className="min-w-0 flex-1"><span className="block text-corps font-semibold">{t}</span><span className="block text-note text-brume">{d}</span></span>
@@ -228,7 +228,7 @@ function TacheSheet({ onClose, onFait }: { onClose: () => void; onFait: (titre: 
   }
   return (
     <Sheet title="Une première tâche" onClose={onClose} footer={<Btn disabled={envoi} manque={titre.trim() ? null : 'ce qu’il y a à faire'} onClick={() => void ajouter()}>{envoi ? 'Un instant…' : 'Ajouter la tâche'}</Btn>}>
-      <input className="champ w-full" aria-label="Ce qu’il y a à faire" placeholder="Qu’y a-t-il à faire ?" maxLength={80} enterKeyHint="done" autoComplete="off" value={titre} onChange={(e) => setTitre(e.target.value)}
+      <input className="champ w-full" aria-label="Ce qu’il y a à faire" placeholder="Qu’y a-t-il à faire ?" maxLength={80} enterKeyHint="done" autoComplete="off" value={titre} onChange={(e) => setTitre(e.target.value)}
         onKeyDown={(e) => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) e.currentTarget.blur() }} />
       <div className="mt-2.5 flex flex-wrap gap-2">
         {IDEES.map((x) => <button key={x} type="button" onClick={() => (select(), setTitre(x))} className="presse min-h-10 rounded-full bg-teinte-doux px-3.5 text-note font-bold text-teinte-fonce">{x}</button>)}
@@ -392,11 +392,13 @@ export default function Installation({ onFini }: { /** termine : l'écran se ret
   const continuer = async () => {
     if (attente) return
     if (page === 'moi') garderJournees(moi.id, d.journees)
+    // les allergies s'enregistrent tout de suite : « Plus tard » à la page d'après ne doit pas les perdre
+    if (page === 'allergies') void cuisine.garder({ ...p, fait: false }).catch(() => toast('Pas de réseau : les allergies ne sont pas enregistrées.', 'err'))
     if (page === 'gouts') {
       // pour combien on cuisine : la famille qu'on vient de décrire (un bébé ne compte pas encore à table)
       const bebes = petits.filter((m) => lookOf(m.avatar, m.id).a === 3).length
       const jeunes = petits.filter((m) => ['maternelle', 'primaire'].includes(d.niveaux[m.id] ?? '') || lookOf(m.avatar, m.id).a === 2).length
-      void cuisine.garder({ ...p, adultes: Math.max(1, state.members.length - bebes - jeunes), enfants: jeunes, fait: true }).catch(() => toast('Pas de réseau : tu retrouveras ces questions dans « Repas ».', 'err'))
+      void cuisine.garder({ ...p, adultes: Math.max(1, state.members.length - bebes - jeunes), enfants: jeunes, fait: true }).catch(() => toast('Pas de réseau : tu retrouveras ces questions dans « Repas ».', 'err'))
     }
     if (page === 'position' && !paysOk) confirmerPays(pays)
     if (page === 'notifs' && NATIF_IOS) {
@@ -411,6 +413,7 @@ export default function Installation({ onFini }: { /** termine : l'écran se ret
   const passer = () => {
     // « Plus tard » ne garde pas une réponse à moitié donnée
     if (page === 'allergies' || page === 'gouts') setPrefs(null)
+    if (page === 'moi') changer((x) => ({ ...x, journees: lireJournees(moi.id) }))
     aller(1)
   }
   const plusTard = page !== 'notifs' && page !== 'debut'
@@ -497,7 +500,7 @@ export default function Installation({ onFini }: { /** termine : l'écran se ret
                     <Avatar m={m} size={46} />
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-corps font-bold">{m.id === moi.id ? 'Le tien' : m.display_name}</span>
-                      <span className={`block text-note leading-snug ${ok ? 'font-semibold text-vert-fonce' : 'text-brume'}`}>{ok ? 'C’est rempli' : petit ? 'Une journée type : classe, cantine, garderie' : jeSuisEnfant || m.id !== moi.id ? 'Le lien Pronote, un QR code ou une photo' : 'Le lien de ta formation, ou une photo'}</span>
+                      <span className={`block text-note leading-snug ${ok ? 'font-semibold text-vert-fonce' : 'text-brume'}`}>{ok ? 'C’est rempli' : petit ? 'Une journée type : classe, cantine, garderie' : jeSuisEnfant || m.id !== moi.id ? 'Le lien Pronote, un QR code ou une photo' : 'Le lien de ta formation, ou une photo'}</span>
                     </span>
                     {ok ? <span className="anim-pop grid h-8 w-8 shrink-0 place-items-center rounded-full bg-vert-doux text-vert-fonce" aria-hidden="true"><Check size={17} strokeWidth={3} /></span>
                       : <span className="flex min-h-9 shrink-0 items-center gap-1 rounded-full bg-teinte-doux px-3 text-note font-bold text-teinte-fonce"><Plus size={15} strokeWidth={2.8} aria-hidden="true" /> Ajouter</span>}
@@ -541,7 +544,7 @@ export default function Installation({ onFini }: { /** termine : l'écran se ret
               </ul>
               <p className="mt-5 flex gap-2.5 px-1 text-note leading-snug text-brume">
                 <BellRing size={17} strokeWidth={2.3} className="mt-px shrink-0" aria-hidden="true" />
-                <span>{NATIF_IOS ? 'Ton iPhone va te demander ton accord. Tu pourras tout régler dans « Notre famille ».' : 'Les notifications arrivent dans l’appli Nidoo de l’iPhone : elle te demandera ton accord.'}</span>
+                <span>{NATIF_IOS ? 'Ton iPhone va te demander ton accord. Tu pourras tout régler dans « Notre famille ».' : 'Les notifications arrivent dans l’appli Nidoo de l’iPhone : elle te demandera ton accord.'}</span>
               </p>
             </>
           )}
@@ -572,9 +575,9 @@ export default function Installation({ onFini }: { /** termine : l'écran se ret
                   {occupe ? 'On cherche où tu es…'
                     : erreur && !jePartage ? <span className="font-semibold text-peche-fonce">{erreur.texte}</span>
                     : jePartage && NATIF_IOS && acces === 'active' ? <>Choisis <strong>Toujours</strong> pour que ta famille te voie même l’appli fermée, et pour « Bien arrivé ! ». <a href="app-settings:" onClick={() => tap()} className="font-bold text-teinte-fonce underline underline-offset-2">Ouvrir les Réglages</a></>
-                    : jePartage && NATIF_IOS && acces === 'toujours' ? 'C’est réglé sur Toujours : ta position suit, même l’appli fermée.'
+                    : jePartage && NATIF_IOS && acces === 'toujours' ? 'C’est réglé sur Toujours : ta position suit, même l’appli fermée.'
                     : jePartage ? 'C’est fait. Tu peux arrêter quand tu veux, depuis la carte.'
-                    : NATIF_IOS ? <>Ton iPhone te posera la question : accepte, puis choisis <strong>Toujours</strong> pour que ça marche l’appli fermée. Tu peux arrêter quand tu veux.</>
+                    : NATIF_IOS ? <>Ton iPhone te posera la question : accepte, puis choisis <strong>Toujours</strong> pour que ça marche l’appli fermée. Tu peux arrêter quand tu veux.</>
                     : 'Seulement ta famille, et seulement tant que tu le veux.'}
                 </p>
               </section>
@@ -597,7 +600,7 @@ export default function Installation({ onFini }: { /** termine : l'écran se ret
               ) : (
                 <div className="rounded-[20px] bg-carte px-4 py-5 shadow-carte">
                   <ul className="space-y-3.5">
-                    {([[<Phone key="p" />, 'L’appeler d’un toucher, depuis « Urgences » ou le widget'], [<MapPin key="m" />, 'Lui envoyer ta position en cas de souci'], [<Heart key="h" />, 'Un parent, un voisin, la nounou : qui tu veux']] as const).map(([icone, t]) => (
+                    {([[<Phone key="p" />, 'L’appeler d’un toucher, depuis « Urgences » ou le widget'], [<MapPin key="m" />, 'Lui envoyer ta position en cas de souci'], [<Heart key="h" />, 'Un parent, un voisin, la nounou : qui tu veux']] as const).map(([icone, t]) => (
                       <li key={t} className="flex items-center gap-3 text-sous font-medium"><span aria-hidden="true" className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-teinte-doux text-teinte-fonce [&>svg]:h-[18px] [&>svg]:w-[18px]">{icone}</span>{t}</li>
                     ))}
                   </ul>
@@ -612,7 +615,7 @@ export default function Installation({ onFini }: { /** termine : l'écran se ret
             <div className="mt-6">
               <div className="groupe shadow-carte">
                 <Ligne icone={<ListChecks />} titre="Une première tâche" detail="À faire toi-même, ou à plusieurs" fait={faits.tache} onClick={() => setFeuille({ k: 'tache' })} />
-                <Ligne icone={<Heart />} titre="Une envie, avec un lien" detail="Un cadeau, un resto, une sortie : colle le lien" fait={faits.envie} onClick={() => setFeuille({ k: 'envie' })} />
+                <Ligne icone={<Heart />} titre="Une envie, avec un lien" detail="Un cadeau, un resto, une sortie : colle le lien" fait={faits.envie} onClick={() => setFeuille({ k: 'envie' })} />
                 <Ligne icone={<CalendarPlus />} titre="Un premier événement" detail="Un rendez-vous, un repas, un anniversaire" fait={faits.evenement} onClick={() => setFeuille({ k: 'evenement' })} dernier={!agendaPossible()} />
                 {agendaPossible() && <Ligne icone={<CalendarSync />} titre="Synchroniser mon agenda" detail="Google Agenda, iCloud, Outlook…" fait={faits.agenda} onClick={() => setFeuille({ k: 'agenda' })} dernier />}
               </div>

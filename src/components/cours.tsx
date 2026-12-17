@@ -1010,7 +1010,7 @@ const OPTIONS_AJOUT: { k: Exclude<Mode, 'menu'>; icone: string; titre: string; t
  *  type d'école primaire. */
 const OPTIONS_ADULTE: typeof OPTIONS_AJOUT = [
   { k: 'photo', icone: '📸', titre: 'Prendre en photo', texte: 'La feuille de ta formation, ou une capture d’écran' },
-  { k: 'lien', icone: '🔗', titre: 'Relier mon emploi du temps', texte: 'Le lien iCal de ton école ou de ton centre : il se met à jour tout seul' },
+  { k: 'lien', icone: '🔗', titre: 'Relier mon emploi du temps', texte: 'Le lien iCal de ton école ou de ton centre : il se met à jour tout seul' },
   { k: 'cours', icone: '✏️', titre: 'Un cours ou une séance', texte: 'Un créneau à la fois' },
 ]
 
@@ -1396,7 +1396,7 @@ function AjoutLien({ enfant, onClose, onRetour }: { enfant: Member; onClose: () 
         <FileUp size={18} strokeWidth={2.4} className="shrink-0 text-teinte-fonce" aria-hidden="true" />
         <span className="min-w-0 flex-1">
           <span className="block text-sous font-semibold">Ou importer le fichier .ics</span>
-          <span className="block text-note text-brume">{adulte ? 'Si le site refuse le lien : télécharge le calendrier. Il ne se relit pas tout seul.' : 'Si le site de l’école refuse le lien : « Exporter », au même endroit dans Pronote. Il ne se relit pas tout seul.'}</span>
+          <span className="block text-note text-brume">{adulte ? 'Si le site refuse le lien : télécharge le calendrier. Il ne se relit pas tout seul.' : 'Si le site de l’école refuse le lien : « Exporter », au même endroit dans Pronote. Il ne se relit pas tout seul.'}</span>
         </span>
       </button>
       <input ref={champFichier} type="file" accept=".ics,text/calendar" hidden onChange={(e) => (void importer(e.target.files?.[0]), (e.target.value = ''))} />

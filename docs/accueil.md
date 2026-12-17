@@ -38,3 +38,29 @@ Les trois scènes fictives de `public/art/accueil/widget-*.webp` ont été gén�
 Sur le web et sur iPhone, la création de maison propose cet essai juste après le fil. Le message « Je suis bien arrivée » reprend le portrait de Maman. Touche le message pour agrandir la carte fictive du quartier (`public/art/accueil/quartier.svg`). La démo ne demande aucune autorisation de localisation ou de notification. Une double impulsion accompagne le message sur les appareils compatibles. Le réglage de réduction des animations coupe cet effet et le défilement automatique.
 
 Donne une friandise à Moka pour lui ajouter trois cœurs, coche ou décoche « Mettre à jour le planning », puis vote pour la pizza ou les pâtes. Le décompte passe de quatre à cinq quand Tonton vote. Avec les animations réduites, les cinq votes sont présents dès le départ. Changer de plat déplace ta voix sans augmenter le total. Les essais sont oubliés en quittant l’étape.
+
+## Installer la maison (17 décembre)
+
+Une fois dans sa maison (créée ou rejointe), neuf pages courtes au plus la remplissent pour de vrai. Écran : `src/screens/Installation.tsx` ; règles testées : `src/lib/installation.ts`.
+
+| Page | Qui la voit | Ce qu'elle fait |
+| --- | --- | --- |
+| Qui vit avec toi ? | celle qui crée | ajoute bébé, enfant, ado ; ou note qu'il arrivera avec son téléphone (il n'est pas créé deux fois) |
+| Et toi, tes journées ? | tous | travail, études, reconversion, maison, retraite ; école, collège, lycée pour un enfant |
+| Les emplois du temps | s'il y en a à remplir | voir ci-dessous |
+| Allergies, puis régimes et goûts | celle qui crée, si la cuisine n'est pas réglée | les préférences repas de la maison |
+| Nidoo te prévient | si iOS n'a pas encore demandé | minuteurs, tâches, événements, puis la question d'iOS |
+| Où es-tu ? | tous | le pays (deviné d'après le fuseau), le partage de position |
+| Qui prévenir ? | les adultes | un contact d'urgence, choisi dans les Contacts d'Apple (aucun accès au répertoire) |
+| On commence ? | tous | une tâche, une envie, un événement, l'agenda de l'iPhone |
+
+Qui remplit l'emploi du temps :
+
+- bébé : personne ;
+- maternelle, primaire : le parent, avec une journée type ;
+- collège, lycée : l'élève, sur son téléphone, quand il rejoint la maison ; le parent s'il n'en a pas (Pronote, QR code, photo) ;
+- études, formation, reconversion : soi-même, avec un lien iCal ou une photo. Les vacances scolaires ne s'appliquent pas.
+
+« Plus tard » passe une page, la croix remet le tout à plus tard ; on la retrouve dans Famille › Réglages › « Installer la maison ». La page des notifications n'a pas de « Plus tard » : Apple demande que son message mène à la question d'iOS.
+
+La synchronisation de l'agenda (`src/lib/agendaTelephone.ts`, `agendas` et `agendaEvenements` dans `NidooPlugin.swift`) lit les calendriers choisis, trois mois devant, à l'ouverture de l'appli. Elle n'écrit rien dans le calendrier de l'iPhone. Elle demande une version installée après le 17 décembre ; avant, la ligne n'apparaît pas.
