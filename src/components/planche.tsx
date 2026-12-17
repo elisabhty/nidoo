@@ -1,4 +1,4 @@
-import { Brush, ChevronLeft, Eraser, Frame, Gift, Heart, Images, LoaderCircle, Move, PaintBucket, Palette, Pencil, Rainbow, Send, Sparkles, Sticker as StickerIcon, Trash2, Undo2, UsersRound } from 'lucide-react'
+import { Brush, ChevronLeft, Eraser, Frame, Gift, Heart, Images, LoaderCircle, Move, PaintBucket, Palette, Pencil, Rainbow, Sparkles, Sticker as StickerIcon, Trash2, Undo2, UsersRound } from 'lucide-react'
 import { ouvrirChoixPhoto } from '../lib/phototheque'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { CADRES, vignettesCadres } from '../lib/cadres'
@@ -16,7 +16,7 @@ import { DrawingCanvas, usePhoto } from './drawing'
 import { JeuxPage } from './jeux'
 import { PorteJeu } from './porte'
 import { FilterRow, nouveauSticker, StickerStage, StickerTray } from './stickers'
-import { Art, Avatar, Btn, choisir, confirmer, Envol, Sheet, Volet } from './ui'
+import { Art, Avatar, Btn, choisir, confirmer, Envol, Sheet } from './ui'
 import { prendrePhoto } from './appareil'
 
 const RATIO = `${DRAW_W} / ${DRAW_H}`
@@ -62,8 +62,6 @@ export function DrawSheet({ to: initialTo = null, onClose, carte, live: liveInit
   const [sent, setSent] = useState<false | 'moi' | 'partenaire'>(false)
   // un signe d'un toucher (un câlin, des bisous…) ou un petit mot, envoyés tout de suite : l'image qui s'envole
   const [geste, setGeste] = useState<string | null>(null)
-  const [motOuvert, setMotOuvert] = useState(false)
-  const [mot, setMot] = useState('')
   const [envoiGeste, setEnvoiGeste] = useState(false)
   const [strokes, setStrokes] = useState<Stroke[]>(() => draft?.strokes ?? [])
   const [stickers, setStickers] = useState<Sticker[]>(() => draft?.stickers ?? modele?.k ?? [])
@@ -559,11 +557,13 @@ export function DrawSheet({ to: initialTo = null, onClose, carte, live: liveInit
       // « Dessiner à deux » n'est plus proposé ici (Elisa, 4 déc. : « enlève le dessin à deux »)
     ]
     return (
-      <Sheet title={titre} onClose={onClose}>
-        <button onClick={() => setPhase('destinataire')} className="mb-3 min-h-11 text-sous font-semibold text-teinte-fonce">
-          Changer de destinataire
+      // le destinataire est choisi : « Changer », en petit à côté de son nom, laisse respirer le titre (Elisa, 18 déc.)
+      <Sheet title={titre} onClose={onClose} aCote={
+        <button type="button" onClick={() => (tap(), setPhase('destinataire'))} aria-label="Changer de destinataire" className="presse -my-2 flex min-h-11 shrink-0 items-center">
+          <span className="rounded-full bg-teinte-doux px-2.5 py-1 text-note font-bold text-teinte-fonce">Changer</span>
         </button>
-        <h3 className="mb-1 font-rond text-titre1">Un petit geste, à ta façon.</h3>
+      }>
+        <h3 className="mb-1 mt-1 font-rond text-titre1">Un petit geste, à ta façon.</h3>
         {humeur ? (
           <p className="mb-4 flex items-center gap-2 text-sous text-brume">
             <Avatar m={recipient!} size={26} mood />
@@ -572,9 +572,10 @@ export function DrawSheet({ to: initialTo = null, onClose, carte, live: liveInit
         ) : (
           <p className="mb-4 text-corps text-brume">Un signe d’un toucher, ou quelque chose fait main.</p>
         )}
-        {/* d'un toucher : c'est envoyé (Elisa, 29 nov. : « Touche un proche pour lui faire signe » fusionné ici) */}
+        {/* d'un toucher : c'est envoyé (Elisa, 29 nov. : « Touche un proche pour lui faire signe » fusionné ici) ; plus de
+            « Un petit mot » ici (Elisa, 18 déc.) : pour écrire, il y a la carte */}
         <p className="mb-2 text-note font-bold text-brume">D’un toucher</p>
-        <div className="grid grid-cols-5 gap-1.5" role="group" aria-label="Envoyer un signe">
+        <div className="grid grid-cols-4 gap-2" role="group" aria-label="Envoyer un signe">
           {THOUGHTS.map((t) => (
             <button
               key={t.key}
@@ -583,42 +584,11 @@ export function DrawSheet({ to: initialTo = null, onClose, carte, live: liveInit
               aria-label={`${t.label} : l’envoyer ${recipient ? `à ${recipient.display_name}` : 'à toute la famille'}`}
               className="presse geste-touche flex flex-col items-center gap-1 rounded-[18px] bg-carte px-0.5 pb-2 pt-2.5 shadow-carte disabled:opacity-60"
             >
-              <Art name={`geste-${t.key}`} size={38} />
+              <Art name={`geste-${t.key}`} size={42} />
               <span className="text-center text-mini font-semibold leading-tight">{t.label}</span>
             </button>
           ))}
-          <button
-            onClick={() => (tap(), setMotOuvert((v) => !v))}
-            aria-expanded={motOuvert}
-            className={`presse flex flex-col items-center gap-1 rounded-[18px] px-0.5 pb-2 pt-2.5 shadow-carte ${motOuvert ? 'bg-teinte-doux ring-2 ring-teinte' : 'bg-carte'}`}
-          >
-            <Art name="geste-mot" size={38} />
-            <span className={`text-center text-mini font-semibold leading-tight ${motOuvert ? 'text-teinte-fonce' : ''}`}>Un petit mot</span>
-          </button>
         </div>
-        {/* l'ombre et l'anneau du champ restent entiers (Elisa, 3 déc.) */}
-        <Volet ouvert={motOuvert} deborde={16} className="-mb-2">
-          <div className="flex items-end gap-2 pb-2 pt-2.5">
-            <textarea enterKeyHint="done"
-              aria-label="Ton petit mot"
-              rows={2}
-              maxLength={140}
-              value={mot}
-              onChange={(e) => setMot(e.target.value)}
-              placeholder={recipient ? `Un petit mot pour ${recipient.display_name}` : 'Un petit mot pour toute la famille'}
-              className="min-h-[46px] min-w-0 flex-1 resize-none rounded-[18px] bg-carte px-3.5 py-2.5 text-corps shadow-carte outline-hidden placeholder:text-brume focus:ring-2 focus:ring-teinte/30"
-            />
-            <button
-              onPointerDown={(e) => e.preventDefault()}
-              onClick={() => void envoyerGeste('mot', mot.trim())}
-              disabled={!mot.trim() || envoiGeste}
-              aria-label="Envoyer le petit mot"
-              className="presse ios-primary btn-desactive flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-white"
-            >
-              <Send size={18} strokeWidth={2.5} />
-            </button>
-          </div>
-        </Volet>
         <p className="mb-2 mt-5 text-note font-bold text-brume">Ou {recipient ? 'crée-lui' : 'créez-leur'} quelque chose</p>
         <div className="grid grid-cols-2 gap-2.5">
           {tuiles.map((t) => (

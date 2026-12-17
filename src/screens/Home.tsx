@@ -98,7 +98,7 @@ type Phase = ReturnType<typeof dayPhase>
 
 /** Le bord du haut du ciel de l'accueil (index.css, .ciel-fondu) : la bande de l'heure de Safari le prolonge, et l'heure
  *  de l'iPhone s'écrit en blanc ou en noir selon lui (src/lib/bandeDuHaut.ts). */
-const HAUT_DU_CIEL: Record<string, string> = { matin: '#ffebda', jour: '#b8dafa', soir: '#ffd7b3', nuit: '#793ae3' }
+const HAUT_DU_CIEL: Record<string, string> = { matin: '#ffebda', jour: '#b8dafa', soir: '#ffd7b3', nuit: '#2a1a6b' }
 
 export default function Home({ go, ouvrirPublication, active = true }: { go: (t: Go, remonter?: boolean) => void; ouvrirPublication: (id: string) => void; active?: boolean }) {
   const { state, toast, run, api, reload } = useHome()
@@ -490,7 +490,7 @@ export default function Home({ go, ouvrirPublication, active = true }: { go: (t:
                 encore l'appli : l'invitation elle-même (seul dans la maison, sa place l'attend au jardin) */}
             {!simple && actifs > 0 && (
               <div className="maison-ligne-accueil flex items-center">
-                <LigneMaison titre="Créer une attention" detail="Un petit mot, un dessin ou une carte" icone={<Art name="geste-coeur" size={35} />} teinte="creme" onClick={() => setSheet({ k: 'dessin', depuisAccueil: true })} sansFleche />
+                <LigneMaison titre="Créer une attention" detail="Un câlin, un dessin ou une carte" icone={<Art name="geste-coeur" size={35} />} teinte="creme" onClick={() => setSheet({ k: 'dessin', depuisAccueil: true })} sansFleche />
                 <button type="button" onClick={() => void inviter()} aria-label="Inviter un proche" className="presse mr-3 grid h-11 w-11 shrink-0 place-items-center rounded-full bg-teinte-doux text-[#493462]">
                   <UserRoundPlus size={19} strokeWidth={2.2} aria-hidden="true" />
                 </button>

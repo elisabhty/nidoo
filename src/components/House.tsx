@@ -23,8 +23,9 @@ const SKY = {
   jour: 'linear-gradient(180deg, #CFE4FB 0%, #E6ECFC 50%, #F3ECFB 100%)',
   soir: 'linear-gradient(180deg, #F7B48E 0%, #EBB2C6 45%, #BFA6EC 100%)',
   // la nuit (Elisa, 30 nov. : « plus douce et féerique ») ; puis 18 déc. : « assez sombre, c'est pas une belle couleur » :
-  // le violet du ciel de ses films (l'accueil, « Découvrir mon nid »), qui s'éclaircit en lavande à l'horizon
-  nuit: 'linear-gradient(180deg, #7438DD 0%, #6B3BD3 38%, #7C52DA 70%, #A27FE6 100%)',
+  // le violet du ciel de ses films, et un peu plus de nuit (Elisa, 18 déc. : « un peu plus noir, ça part trop violet ») :
+  // un indigo profond, qui s'éclaircit en lavande à l'horizon
+  nuit: 'linear-gradient(180deg, #2C1B70 0%, #35228A 38%, #4A33A6 70%, #7860C6 100%)',
 } as const
 type Phase = keyof typeof SKY
 
@@ -524,12 +525,12 @@ export default function House({
       <svg viewBox="0 0 320 220" preserveAspectRatio="none" className="absolute inset-0 h-full w-full" style={{ transform: 'translateY(calc(var(--par, 0) * 0.05px))' }} aria-hidden>
         <defs>
           <linearGradient id={`c1-${phase}-${uid}`} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" style={{ stopColor: night ? '#8DB06E' : '#CDE9CC', transition: 'stop-color 0.85s ease' }} />
-            <stop offset="1" style={{ stopColor: night ? '#7EA463' : '#B5DCB9', transition: 'stop-color 0.85s ease' }} />
+            <stop offset="0" style={{ stopColor: night ? '#82A668' : '#CDE9CC', transition: 'stop-color 0.85s ease' }} />
+            <stop offset="1" style={{ stopColor: night ? '#749B5D' : '#B5DCB9', transition: 'stop-color 0.85s ease' }} />
           </linearGradient>
           <linearGradient id={`c2-${phase}-${uid}`} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" style={{ stopColor: night ? '#6C9A5C' : '#BFE3C0', transition: 'stop-color 0.85s ease' }} />
-            <stop offset="1" style={{ stopColor: night ? '#5F8C53' : '#A3D2AB', transition: 'stop-color 0.85s ease' }} />
+            <stop offset="0" style={{ stopColor: night ? '#638F55' : '#BFE3C0', transition: 'stop-color 0.85s ease' }} />
+            <stop offset="1" style={{ stopColor: night ? '#57824C' : '#A3D2AB', transition: 'stop-color 0.85s ease' }} />
           </linearGradient>
         </defs>
         <ellipse cx="60" cy="190" rx="170" ry="52" fill={`url(#c1-${phase}-${uid})`} />

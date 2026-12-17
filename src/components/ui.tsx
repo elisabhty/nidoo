@@ -430,7 +430,7 @@ export function Sheet(props: ProprietesFeuille) {
   return <FeuilleIci {...props} hors={hors} />
 }
 
-function FeuilleIci({ title, onClose, children, tall = false, footer, cacherBasAuClavier = false, ferme = false, action, retour, sansFilet = false, sombre = false, hors }: {
+function FeuilleIci({ title, onClose, children, tall = false, footer, cacherBasAuClavier = false, ferme = false, action, retour, sansFilet = false, sombre = false, aCote, hors }: {
   /** le cadre hors de la zone qui défile (voir cadreHorsDefilement), ou null pour rester où elle est */
   hors: HTMLElement | null; title: string; onClose: () => void; children: ReactNode; tall?: boolean; footer?: ReactNode
   /** Le bouton principal en haut à droite (« Publier ») : la croix passe alors à gauche, comme dans iOS. */
@@ -446,7 +446,9 @@ function FeuilleIci({ title, onClose, children, tall = false, footer, cacherBasA
    *  Elisa, 6 déc. : « j'aime pas les deux traits »). */
   sansFilet?: boolean
   /** Une feuille de nuit, sombre et tamisée (« Les nuits de Lou » : rien qui éblouisse à 3 h du matin). */
-  sombre?: boolean }) {
+  sombre?: boolean
+  /** En petit, juste à côté du titre (« Pour Lou · Changer ») */
+  aCote?: ReactNode }) {
   const nuit = useContext(DansLeParcours)
   const [dy, setDy] = useState(0)
   const [contentScrolled, setContentScrolled] = useState(false)
@@ -640,7 +642,12 @@ function FeuilleIci({ title, onClose, children, tall = false, footer, cacherBasA
                 <ChevronLeft size={28} strokeWidth={2.4} />
               </button>
             )}
-            <h2 key={title} className={`text-center font-semibold leading-snug ${etapes.current ? 'anim-fondu' : ''} ${action ? 'truncate px-20 text-corps max-[359px]:px-[68px] max-[359px]:text-[14.5px]' : 'px-12 text-corps'}`}>{title}</h2>
+            {aCote && !action ? (
+              <div className="flex min-w-0 items-center justify-center gap-2 px-8">
+                <h2 key={title} className={`min-w-0 truncate text-center text-corps font-semibold leading-snug ${etapes.current ? 'anim-fondu' : ''}`}>{title}</h2>
+                <span className="contents" onPointerDown={(e) => e.stopPropagation()}>{aCote}</span>
+              </div>
+            ) : <h2 key={title} className={`text-center font-semibold leading-snug ${etapes.current ? 'anim-fondu' : ''} ${action ? 'truncate px-20 text-corps max-[359px]:px-[68px] max-[359px]:text-[14.5px]' : 'px-12 text-corps'}`}>{title}</h2>}
             <button
               onClick={onClose}
               onPointerDown={(e) => e.stopPropagation()}

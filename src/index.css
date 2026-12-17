@@ -1338,13 +1338,13 @@ html.kb-visible .editeur-legende.au-clavier { padding-bottom: 10px !important; }
     radial-gradient(circle at 90% 93%, #ffe7b5 1px, #ffc77838 2px, transparent 5px),
     radial-gradient(circle at 47% 6px, #ffe7b5 1px, transparent 2px),
     /* la nuit jusqu'en haut de l'écran (Elisa, 15 déc.) : l'heure de l'iPhone passe en blanc (src/lib/bandeDuHaut.ts) */
-    linear-gradient(#793ae3 var(--sat), #7438dd);
+    linear-gradient(#2a1a6b var(--sat), #2c1b70);
 }
 /* l'herbe du premier plan se fond dans la page */
 /* (un pixel sur le ciel du dessus : pas de trait clair à la jointure) */
 .maison-scene { margin-top: -1px; }
 .maison-fondu { height: 40px; margin-top: -1px; transition: opacity 0.4s ease; background: linear-gradient(#B4DCB8, #cfe6d3 36%, #F6F3FC); }
-.maison-fondu[data-phase="nuit"] { background: linear-gradient(#5F8C53, #a9c39f 42%, #F6F3FC); }
+.maison-fondu[data-phase="nuit"] { background: linear-gradient(#57824C, #a6c09b 42%, #F6F3FC); }
 .nidoo-home-humeur { grid-area: humeur; }
 .nidoo-home-salut { grid-area: salut; display: grid; align-items: center; }
 .nidoo-home-salut > * { grid-area: 1 / 1; transition: opacity 0.25s ease, transform 0.3s var(--ease-ressort); }
