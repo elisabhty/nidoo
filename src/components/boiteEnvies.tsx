@@ -6,7 +6,7 @@ import { AjouterCadeauSheet, ListesEnvies } from './Envies'
 import { Volets } from './volets'
 import { PartagerEnvieSheet, publierEnvie } from './partagerEnvie'
 import { CarteEnvieVide, CarteListeFinie, TitreDeja } from './CarteEnvieVide'
-import { BasculeEnvie, ChoixEnvie, DetailsEnvie, RetirerEnvie, ValiderEnvie } from './champsEnvie'
+import { BasculeEnvie, ChoixEnvie, DetailsEnvie, PartagerFil, RetirerEnvie, ValiderEnvie } from './champsEnvie'
 import { ChampLieu } from './champLieu'
 import { lienDans, lienDuCode, type DocumentALire } from '../lib/lienImport'
 import { ImporterRecetteSheet } from './importerRecette'
@@ -428,7 +428,7 @@ function CarteLieu({ lieu: x, index: i, setListe, recharger, ranger }: { lieu: E
       )}
       {edition && <ModifierLieuSheet lieu={x} onClose={() => setEdition(false)} onFini={() => { setEdition(false); window.setTimeout(() => void recharger(), APRES_FEUILLE) }} />}
       {planifier && createPortal(<EventSheet modele={sortiePourAgenda(x)} kind={x.genre === 'resto' ? 'repas' : 'sortie'} onClose={() => setPlanifier(false)} />, document.body)}
-      {partager && <PartagerEnvieSheet envie={{ genre: x.genre, titre: x.titre, adresse: x.adresse, mot: x.note, lien: lienEnvie(x.lien), photo: x.photo }} onClose={() => setPartager(false)} />}
+      {partager && <PartagerEnvieSheet envie={{ genre: x.genre, titre: x.titre, adresse: x.adresse, lien: lienEnvie(x.lien), photo: x.photo }} onClose={() => setPartager(false)} />}
       {verdict && <VerdictSheet lieu={x} edition={!!x.fait_at} onClose={() => setVerdict(false)} onFini={(patch) => {
         setVerdict(false)
         window.setTimeout(() => { ranger(x.id, patch); window.setTimeout(() => void recharger(), 600) }, APRES_FEUILLE)
@@ -783,6 +783,7 @@ export function GarderEnvieSheet({ lien: lienInitial = '', genre: genreInitial, 
   // première devient celle de la carte ; avec « Partager dans le Fil », elles partent toutes dans la publication
   const [photos, setPhotos] = useState<File[]>([])
   const [publier, setPublier] = useState(false)
+  const [message, setMessage] = useState('')
   const champPhotos = useRef<HTMLInputElement>(null)
   const vignettes = useMemo(() => photos.map((f) => URL.createObjectURL(f)), [photos])
   useEffect(() => () => vignettes.forEach((u) => URL.revokeObjectURL(u)), [vignettes])
@@ -993,7 +994,7 @@ export function GarderEnvieSheet({ lien: lienInitial = '', genre: genreInitial, 
       let dansLeFil = false
       if (publier && r !== 'deja') {
         const blobs = await Promise.all(photos.slice(0, 10).map((f) => compressImage(f, 1600, 0.82)))
-        dansLeFil = await publierEnvie(api, fid, moi, { genre: univers, titre: t, adresse: p?.adresse || a, mot: note, lien, photo }, blobs)
+        dansLeFil = await publierEnvie(api, fid, moi, { genre: univers, titre: t, adresse: p?.adresse || a, mot: message, lien, photo }, blobs)
           .then(() => true, () => (toast('Ajouté, mais pas pu le publier dans le Fil', 'err'), false))
       }
       success()
@@ -1170,9 +1171,7 @@ export function GarderEnvieSheet({ lien: lienInitial = '', genre: genreInitial, 
                   <input ref={champPhotos} type="file" accept="image/*" multiple data-max={10 - photos.length} className="hidden"
                     onChange={(e) => { const l = [...(e.target.files ?? [])].filter((f) => /^image\//.test(f.type)); e.target.value = ''; if (l.length) setPhotos((x) => [...x, ...l].slice(0, 10)) }} />
                 </div>
-                <BasculeEnvie active={publier} onChange={setPublier}>
-                  <UsersRound size={18} className="shrink-0 text-brume" aria-hidden="true" /> Partager dans le Fil
-                </BasculeEnvie>
+                <PartagerFil active={publier} onChange={setPublier} message={message} onMessage={setMessage} disabled={busy} />
               </>} />
           )}
 

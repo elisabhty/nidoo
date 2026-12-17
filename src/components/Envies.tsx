@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
-import { Check, ChevronDown, ChevronRight, ExternalLink, Eye, EyeOff, Gift, Heart, Trash2, ImagePlus, Images, Link, LockKeyhole, MoreHorizontal, Pencil, Plus, RotateCcw, ScanBarcode, Search, Tag, UsersRound, X } from 'lucide-react'
+import { Check, ChevronDown, ChevronRight, ExternalLink, Eye, EyeOff, Gift, Heart, Trash2, ImagePlus, Images, Link, LockKeyhole, MoreHorizontal, Pencil, Plus, RotateCcw, ScanBarcode, Search, Tag, X } from 'lucide-react'
 import { Art, AuDessus, Avatar, Btn, confirmer, Sheet } from './ui'
 import { useHome } from '../lib/store'
 import type { Member } from '../lib/types'
@@ -20,7 +20,7 @@ import { preparerDocument, SOUCIS_DOCUMENT } from '../lib/documentALire'
 import { lienDans } from '../lib/lienImport'
 import { liensMedia } from '../lib/lienMedia'
 import { CarteEnvieVide, CarteListeFinie, IllustrationEnvie, TitreDeja } from './CarteEnvieVide'
-import { BasculeEnvie, RetirerEnvie, ValiderEnvie } from './champsEnvie'
+import { PartagerFil, RetirerEnvie, ValiderEnvie } from './champsEnvie'
 import { CommentReserver, Reservation, SecretReservations } from './reserverCadeau'
 import { PastilleEvenement } from './evenementLie'
 import { signalerLiens } from '../lib/useLiensEvenements'
@@ -654,7 +654,7 @@ export function ListesEnvies({ vue, ajoutee, onDemande }: { vue: boolean; ajoute
       </form>
     </Sheet>}
     {aPartager && <PartagerEnvieSheet envie={aPartager} onClose={() => setAPartager(null)} />}
-    {(editing || adding) && <EnvieSheet initial={editing} brouillon={editing ? undefined : colle} ownerId={owner.id} occasion={occasion} autresOccasions={toutesListes} listes={data?.listes} wishes={data?.wishes ?? []} busy={busy} onClose={() => { setEditing(null); setAdding(false) }} onRemove={editing ? () => void retirer(editing) : undefined} onSave={async (wish, partager) => {
+    {(editing || adding) && <EnvieSheet initial={editing} brouillon={editing ? undefined : colle} ownerId={owner.id} occasion={occasion} autresOccasions={toutesListes} listes={data?.listes} wishes={data?.wishes ?? []} busy={busy} onClose={() => { setEditing(null); setAdding(false) }} onRemove={editing ? () => void retirer(editing) : undefined} onSave={async (wish, partager, mot) => {
       let addedId = ''
       // passé dans une autre liste, ou à quelqu'un d'autre : on l'y suit, et il pétille là où il est arrivé (sans bandeau)
       const deplace = !!editing && (wish.owner_id !== editing.owner_id || wish.occasion !== editing.occasion)
@@ -685,7 +685,7 @@ export function ListesEnvies({ vue, ajoutee, onDemande }: { vue: boolean; ajoute
           const pourQui = state.members.find((m) => m.id === wish.owner_id) ?? owner
           if (pourQui.id !== owner.id) setOwnerId(pourQui.id)
           // (la feuille est déjà fermée : la publication part derrière)
-          if (partager) void publierEnvie(api, fid, me, envieAPartager(wish, pourQui, me)).then(() => toast('Dans la wishlist, et dans le Fil'), () => toast('Ajouté, mais pas pu le publier dans le Fil', 'err'))
+          if (partager) void publierEnvie(api, fid, me, { ...envieAPartager(wish, pourQui, me), mot }).then(() => toast('Dans la wishlist, et dans le Fil'), () => toast('Ajouté, mais pas pu le publier dans le Fil', 'err'))
           else toast(pourQui.id === me ? 'Envie ajoutée' : 'Envie ajoutée pour ' + pourQui.display_name)
         }
       }
@@ -761,7 +761,7 @@ export function AjouterCadeauSheet({ brouillon, onClose, onAjoute }: { brouillon
   useEffect(() => { void api.envies(fid).then(setData).catch(() => undefined) }, [api, fid])
   const autres = autresListes([...(data?.wishes ?? []), ...(data?.listes ?? []).filter((l) => !l.masquee).map((l) => ({ occasion: l.cle }))])
   return <AuDessus>
-    <EnvieSheet initial={null} brouillon={brouillon} ownerId={state.me.id} occasion={occasionDuMoment()} autresOccasions={autres} listes={data?.listes} wishes={data?.wishes ?? []} busy={busy} onClose={onClose} onSave={async (wish, partager) => {
+    <EnvieSheet initial={null} brouillon={brouillon} ownerId={state.me.id} occasion={occasionDuMoment()} autresOccasions={autres} listes={data?.listes} wishes={data?.wishes ?? []} busy={busy} onClose={onClose} onSave={async (wish, partager, mot) => {
       if (busy) return
       setBusy(true)
       try {
@@ -770,7 +770,7 @@ export function AjouterCadeauSheet({ brouillon, onClose, onAjoute }: { brouillon
         success()
         // pas de bandeau : des étoiles là où on a touché « Ajouter » (Elisa, 12 déc.)
         const pourQui = wish.owner_id === state.me.id ? null : state.members.find((m) => m.id === wish.owner_id)
-        const partagee = partager && await publierEnvie(api, fid, state.me.id, envieAPartager(wish, pourQui ?? state.me, state.me.id)).then(() => true, () => (toast('Ajouté, mais pas pu le publier dans le Fil', 'err'), false))
+        const partagee = partager && await publierEnvie(api, fid, state.me.id, { ...envieAPartager(wish, pourQui ?? state.me, state.me.id), mot }).then(() => true, () => (toast('Ajouté, mais pas pu le publier dans le Fil', 'err'), false))
         if (partagee) toast('Dans la wishlist, et dans le Fil')
         else if (!partager) toast(pourQui ? `Ajouté pour ${pourQui.display_name} · ${labelOccasion(wish.occasion)}` : 'Ajouté à ta wishlist ' + labelOccasion(wish.occasion))
         onAjoute(wish.title, wish.occasion)
@@ -788,7 +788,7 @@ async function garderListe(api: { ecrireListeEnvie: (fid: string, owner: string,
   if (wish.occasion.startsWith('autre:')) await api.ecrireListeEnvie(fid, wish.owner_id, wish.occasion, { masquee: false }).catch(() => undefined)
 }
 
-function EnvieSheet({ initial, brouillon, ownerId, occasion, autresOccasions, listes, wishes, busy, onClose, onRemove, onSave }: { initial: Envie | null; brouillon?: BrouillonCadeau; ownerId: string; occasion: string; autresOccasions: string[]; listes?: ListeEnvie[]; wishes: Envie[]; busy: boolean; onClose: () => void; onRemove?: () => void; /** `partager` : et dans le Fil */ onSave: (wish: NouvelleEnvie, partager: boolean) => void }) {
+function EnvieSheet({ initial, brouillon, ownerId, occasion, autresOccasions, listes, wishes, busy, onClose, onRemove, onSave }: { initial: Envie | null; brouillon?: BrouillonCadeau; ownerId: string; occasion: string; autresOccasions: string[]; listes?: ListeEnvie[]; wishes: Envie[]; busy: boolean; onClose: () => void; onRemove?: () => void; /** `partager` : et dans le Fil, avec ce message */ onSave: (wish: NouvelleEnvie, partager: boolean, mot: string) => void }) {
   // « Pour qui ? » (Elisa, 14 déc. : « mettre l'icône de la personne… un enfant sans téléphone, pouvoir le choisir ») :
   // soi, ou un proche sans téléphone de la maison (la même règle que pour remplir sa liste). Une envie déjà créée aussi
   // change de personne et de liste (Elisa, 16 déc. : « on peut pas modifier Pour ni Noël »).
@@ -844,6 +844,7 @@ function EnvieSheet({ initial, brouillon, ownerId, occasion, autresOccasions, li
   const [photo, setPhoto] = useState(initial?.photo ?? (brouillon?.photo?.startsWith('data:') ? brouillon.photo : null))
   const [favorite, setFavorite] = useState(initial?.favorite ?? false)
   const [partager, setPartager] = useState(false)
+  const [message, setMessage] = useState('')
   const [loadingPhoto, setLoadingPhoto] = useState(false)
   // la photo d'un brouillon (l'image d'une page, une capture) : gardée chez nous, comme une photo choisie
   useEffect(() => {
@@ -1148,7 +1149,7 @@ function EnvieSheet({ initial, brouillon, ownerId, occasion, autresOccasions, li
       const montant = price === initial?.price ? price : formaterPrixEnvie(price)
       if (montant === null) { setPrixTouche(true); prixInput.current?.focus(); return }
       setError('')
-      onSave({ owner_id: pour, occasion: liste, title: title.trim(), price: montant, link: url, photo: photoBroken ? null : photo, favorite }, !initial && partager)
+      onSave({ owner_id: pour, occasion: liste, title: title.trim(), price: montant, link: url, photo: photoBroken ? null : photo, favorite }, !initial && partager, message)
     }}>
       {/* 1. Pour qui, dans quelle liste : une ligne, et un toucher pour changer, à l'ajout comme après. */}
       <div className="flex flex-wrap items-center gap-2">
@@ -1206,10 +1207,11 @@ function EnvieSheet({ initial, brouillon, ownerId, occasion, autresOccasions, li
             le coller, et « Coller » qui lit le presse-papiers ; puis, en plus petit, le scan et la photo ou le PDF */}
         <div className="flex min-h-[52px] items-center gap-2 rounded-2xl bg-carte pl-3.5 pr-1.5 shadow-[inset_0_0_0_1.5px_#CFC4EC] focus-within:shadow-[inset_0_0_0_1.5px_#6840CC]">
           <Link size={18} strokeWidth={2.2} className="shrink-0 text-teinte" aria-hidden="true" />
-          <input enterKeyHint="done" type="url" inputMode="url" autoCapitalize="none" autoCorrect="off" spellCheck={false} disabled={occupe} aria-label="Lien de l’article" placeholder="Colle le lien de l’article"
+          <input enterKeyHint="done" type="url" inputMode="url" autoCapitalize="none" autoCorrect="off" spellCheck={false} disabled={occupe} aria-label="Lien TikTok, Instagram ou d’une boutique" placeholder="Lien TikTok, Insta, site…"
             value={lienTape}
             onChange={(e) => { const v = e.target.value; if (estUnLien(v.trim())) { setLienTape(''); poserLien(lienEnvie(v.trim())) } else setLienTape(v) }}
-            onPaste={(e) => { const v = e.clipboardData.getData('text').trim(); if (estUnLien(v)) { e.preventDefault(); setLienTape(''); poserLien(lienEnvie(v)) } }}
+            // (« Partager » de TikTok ou d'Instagram copie parfois une phrase autour du lien)
+            onPaste={(e) => { const v = e.clipboardData.getData('text').trim(); const lien = lienDans(v) || (estUnLien(v) ? lienEnvie(v) : ''); if (lien) { e.preventDefault(); setLienTape(''); poserLien(lien) } }}
             className="min-h-11 min-w-0 flex-1 bg-transparent text-corps text-encre outline-hidden placeholder:text-pale" />
           <button type="button" disabled={occupe} onClick={() => { tap(); void collerLien() }} className="presse flex min-h-10 shrink-0 items-center gap-1.5 rounded-xl bg-teinte px-3.5 text-note font-bold text-white disabled:opacity-50">
             Coller
@@ -1339,9 +1341,7 @@ function EnvieSheet({ initial, brouillon, ownerId, occasion, autresOccasions, li
       </div>}
       {/* la même bascule que pour un resto ou une sortie (Elisa, 17 déc.) ; après coup, c'est « Partager » sur la carte */}
       {!initial && <div className="rounded-2xl bg-carte px-3.5 shadow-carte [&>button]:border-t-0">
-        <BasculeEnvie active={partager} onChange={setPartager}>
-          <UsersRound size={18} className="shrink-0 text-brume" aria-hidden="true" /> Partager dans le Fil
-        </BasculeEnvie>
+        <PartagerFil active={partager} onChange={setPartager} message={message} onMessage={setMessage} disabled={busy} />
       </div>}
       {onRemove && <RetirerEnvie disabled={occupe} onClick={onRemove} />}
     </form>

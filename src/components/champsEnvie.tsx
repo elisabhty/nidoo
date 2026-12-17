@@ -1,8 +1,8 @@
-import { useId, type ReactNode } from 'react'
-import { Check, Trash2 } from 'lucide-react'
+import { useEffect, useId, useRef, type ReactNode } from 'react'
+import { Check, MessageSquareText, Trash2, UsersRound } from 'lucide-react'
 import { select, tap } from '../lib/haptic'
 import { IllustrationEnvie, type SceneEnvie } from './CarteEnvieVide'
-import { Btn } from './ui'
+import { Btn, montrerDans } from './ui'
 
 type Option<K extends string> = { key: K; label: string } & ({ scene: SceneEnvie } | { emoji: string } | { icone: ReactNode })
 
@@ -69,6 +69,35 @@ export function BasculeEnvie({ children, active, onChange, coeur = false }: {
         <span className={`size-5 rounded-full bg-white shadow-xs transition-transform duration-300 ease-[var(--ressort)] motion-reduce:transition-none ${active ? 'translate-x-4' : ''}`} />
       </span>
     </button>
+  )
+}
+
+/** « Partager dans le Fil », à l'ajout d'une envie ; allumé, un message pour la publication. Il ne va que dans le Fil : la
+ *  note, elle, reste sur la carte (Elisa, 17 déc. : « la note est reliée au texte de la publication, ça devrait être
+ *  indépendant »). */
+export function PartagerFil({ active, onChange, message, onMessage, disabled }: { active: boolean; onChange: (v: boolean) => void; message: string; onMessage: (v: string) => void; disabled?: boolean }) {
+  // allumé : le champ du message arrive en dernier, parfois sous le bouton de la feuille ; on le fait voir
+  const champ = useRef<HTMLDivElement>(null)
+  useEffect(() => { if (active) montrerDans(champ.current) }, [active])
+  return (
+    <>
+      <BasculeEnvie active={active} onChange={onChange}>
+        <UsersRound size={18} className="shrink-0 text-brume" aria-hidden="true" /> Partager dans le Fil
+      </BasculeEnvie>
+      {active && <div ref={champ} className="anim-fondu border-t border-trait"><MessageFil message={message} onMessage={onMessage} disabled={disabled} /></div>}
+    </>
+  )
+}
+
+/** Le message de la publication, vide au départ : jamais repris de la note. */
+export function MessageFil({ message, onMessage, disabled, className = '' }: { message: string; onMessage: (v: string) => void; disabled?: boolean; className?: string }) {
+  return (
+    <label className={`flex min-h-12 items-center gap-2.5 text-brume focus-within:text-teinte ${className}`}>
+      <MessageSquareText size={18} className="shrink-0" aria-hidden="true" />
+      <input value={message} onChange={(e) => onMessage(e.target.value)} maxLength={200} enterKeyHint="done" disabled={disabled} aria-label="Message dans le Fil" placeholder="Ajouter un message"
+        onKeyDown={(e) => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) { e.preventDefault(); e.currentTarget.blur() } }}
+        className="min-h-12 min-w-0 flex-1 bg-transparent text-corps text-encre outline-hidden placeholder:text-pale" />
+    </label>
   )
 }
 

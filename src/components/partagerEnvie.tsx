@@ -2,9 +2,9 @@
 // dans le Fil ») : en l'ajoutant, ou plus tard depuis sa carte. On voit la carte telle qu'elle sera dans le Fil, on
 // ajoute un mot si on veut, et on publie.
 import { useId, useRef, useState } from 'react'
-import { Gift, Link, MapPin, MessageSquareText, Navigation, Play } from 'lucide-react'
+import { Gift, Link, MapPin, Navigation, Play } from 'lucide-react'
 import { AuDessus, Sheet } from './ui'
-import { ValiderEnvie } from './champsEnvie'
+import { MessageFil, ValiderEnvie } from './champsEnvie'
 import { estVideo, IconeUnivers } from './boiteEnvies'
 import { useHome } from '../lib/store'
 import { ouvrirLieu } from '../lib/plans'
@@ -16,10 +16,10 @@ import { lireEnvieFil, SORTES, texteEnvie, type EnvieFil, type GenreEnvie } from
 import { blobDeDataUrl } from '../lib/verdictFil'
 import { ago, errorText } from '../lib/util'
 
-export type EnvieAPartager = { genre: GenreEnvie; titre: string; adresse?: string; detail?: string; mot?: string; lien?: string; photo?: string | null }
+export type EnvieAPartager = { genre: GenreEnvie; titre: string; adresse?: string; detail?: string; lien?: string; photo?: string | null }
 
 /** Publie une envie dans le Fil. `photos` : celles qu'on vient de choisir (sinon, la photo de la carte). */
-export function publierEnvie(api: ReturnType<typeof useHome>['api'], fid: string, moi: string, x: EnvieAPartager, photos: Blob[] = []): Promise<unknown> {
+export function publierEnvie(api: ReturnType<typeof useHome>['api'], fid: string, moi: string, x: EnvieAPartager & { /** le message de la publication (jamais la note de la carte) */ mot: string }, photos: Blob[] = []): Promise<unknown> {
   const photo = photos[0] ?? blobDeDataUrl(x.photo)
   return api.postMoment(fid, moi, { body: texteEnvie(x), ...(photo ? { blob: photo, photos: photos.slice(1) } : {}) })
 }
@@ -82,7 +82,8 @@ export function CarteEnvieFil({ e, photo, lien, onPhoto, apercu = false }: { e: 
 /** « Partager » sur une carte de la Wishlist : la carte telle qu'elle sera dans le Fil, un mot à ajouter, et on publie. */
 export function PartagerEnvieSheet({ envie, onClose }: { envie: EnvieAPartager; onClose: () => void }) {
   const { state, api, toast, reload } = useHome()
-  const [mot, setMot] = useState(envie.mot ?? '')
+  // vide au départ : la note de la carte est une chose, le message du Fil une autre (Elisa, 17 déc.)
+  const [mot, setMot] = useState('')
   const [busy, setBusy] = useState(false)
   const carte = useRef<HTMLDivElement>(null)
   const formId = useId()
@@ -112,12 +113,7 @@ export function PartagerEnvieSheet({ envie, onClose }: { envie: EnvieAPartager; 
       <Sheet title="Partager dans le Fil" onClose={onClose} footer={<ValiderEnvie form={formId} disabled={busy}>{busy ? 'Publication…' : 'Publier'}</ValiderEnvie>}>
         <form id={formId} className="-mb-5 space-y-3.5 pt-1" onSubmit={(ev) => { ev.preventDefault(); void publier() }}>
           <div ref={carte}><CarteEnvieFil e={e} photo={envie.photo} apercu /></div>
-          <label className="flex min-h-12 items-center gap-2.5 rounded-2xl bg-carte px-3.5 text-brume shadow-carte focus-within:text-teinte focus-within:ring-2 focus-within:ring-teinte/40">
-            <MessageSquareText size={18} className="shrink-0" aria-hidden="true" />
-            <input value={mot} onChange={(ev) => setMot(ev.target.value)} maxLength={200} enterKeyHint="done" disabled={busy} aria-label="Ajouter un mot"
-              onKeyDown={(ev) => { if (ev.key === 'Enter' && !ev.nativeEvent.isComposing) { ev.preventDefault(); ev.currentTarget.blur() } }}
-              placeholder={envie.genre === 'cadeau' ? 'Ajouter un mot…' : 'On y va quand\u202F?'} className="min-h-12 min-w-0 flex-1 bg-transparent text-corps text-encre outline-hidden placeholder:text-pale" />
-          </label>
+          <MessageFil className="rounded-2xl bg-carte px-3.5 shadow-carte focus-within:ring-2 focus-within:ring-teinte/40" message={mot} onMessage={setMot} disabled={busy} />
           <p className="px-1 text-note text-brume">{deja ? `Déjà dans le Fil, ${ago(deja.created_at)}.` : 'Toute la maison le verra.'}</p>
         </form>
       </Sheet>
