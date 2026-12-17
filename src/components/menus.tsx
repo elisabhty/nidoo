@@ -3,7 +3,7 @@
 // déplace d'un appui long et d'un glissé (sur un autre créneau, ou sur un autre plat pour les échanger). « Composer ma
 // semaine » remplit les trous selon les profils de la maison ; le batch cooking prépare le plan du dimanche ; les
 // courses de toute la semaine arrivent dans la liste en une fois.
-import { ArrowRight, ArrowUpDown, BookOpen, Search, Trash2, CalendarDays, CalendarPlus, Check, ChevronLeft, ChevronRight, CookingPot, Droplet, Dumbbell, Flame, Minus, Moon, MoreHorizontal, Plus, RefreshCw, ShoppingBasket, SlidersHorizontal, Sun, TriangleAlert, Snowflake, Sparkles, Undo2, Users, Wheat, X } from 'lucide-react'
+import { ArrowRight, ArrowUpDown, BookOpen, Trash2, CalendarDays, CalendarPlus, Check, ChevronLeft, ChevronRight, CookingPot, Droplet, Dumbbell, Flame, Minus, Moon, MoreHorizontal, Plus, RefreshCw, ShoppingBasket, SlidersHorizontal, Sun, TriangleAlert, Snowflake, Sparkles, Undo2, Users, Wheat, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { choc, select, success, tap } from '../lib/haptic'
 import { enGlissant, passerContenu } from '../lib/mouvement'
@@ -15,7 +15,7 @@ import { photoDe, type Recette } from '../lib/recettes'
 import { euros, minutesDe, reperesSurs } from '../lib/reperesRecettes'
 import {
   autrePlat, bilanDe, composer, couvertsDu, creneauxEnClair, estAccompagnement, etatDuJour, EVT_MENUS, ideesDuGenre, noterCoursesEnvoyees, idMenu, coursesDeLaSemaine, creneauOuvert, dateDe, garderCreneaux, JOURS, JOURS_COURTS, lireCreneaux, lundiDe, platsDu,
-  recetteDe, seGarde, sessionBatch, titreSemaine, useMenus, type Creneaux, type Menu, type Profil, type Repas, platsAllergie, remplacants,
+  recetteDe, seGarde, sessionBatch, titreSemaine, useMenus, type Creneaux, type Menu, type Profil, type Repas, platsAllergie,
 } from '../lib/menus'
 import { Btn, choisir, Nombre, Segments, Sheet, Switch } from './ui'
 import { FONDS, RecettesPage, useConvives } from './recettes'
@@ -210,7 +210,7 @@ export function MenusSemaine({ ouvrirRecette, onCourses, demande }: { /** la Mai
   // les questions de la cuisine : tout le parcours (la première fois), ou une seule question qu'on vient changer
   const [questions, setQuestions] = useState<null | 'parcours' | EtapeCuisine>(null)
   const [ecrire, setEcrire] = useState<{ jour: string; repas: Repas } | null>(null)
-  const [choixPour, setChoixPour] = useState<{ jour: string; repas: Repas; /** le plat qu'on remplace : il reste au menu tant qu'on n'a pas choisi l'autre */ remplace?: Menu } | null>(null)
+  const [choixPour, setChoixPour] = useState<{ jour: string; repas: Repas; /** le plat qu'on remplace (partout où il est, pour un plat du batch) : il reste au menu tant qu'on n'a pas choisi l'autre */ remplace?: Menu[]; haut?: boolean } | null>(null)
   const [annuler, setAnnuler] = useState<{ ids: string[]; n: number } | null>(null)
   const [arrive, setArrive] = useState<string[]>([])
   const aujourdHui = isoJour(new Date())
@@ -291,28 +291,14 @@ export function MenusSemaine({ ouvrirRecette, onCourses, demande }: { /** la Mai
     toast('Je n’ai pas encore pu lire vos allergies. Réessaie dans un instant.', 'err')
     return true
   }
-  // des plats posés avant qu'une allergie soit notée : on le dit, et on les remplace d'un toucher (Elisa, 17 déc.)
+  // des plats posés avant qu'une allergie soit notée : on le dit, et on choisit par quoi les remplacer (Elisa, 17 déc.)
   const [laisses, setLaisses] = useState<string[]>(() => lireLaisses(fid))
   const allergiques = useMemo(() => (cuisine.connue ? platsAllergie(menus, prefs, aujourdHui).filter((m) => !laisses.includes(m.id)) : []), [cuisine.connue, menus, prefs, aujourdHui, laisses])
-  const remplacerAllergiques = () => {
-    const par = remplacants(jours, menus, allergiques, profils, prefs)
-    const anciens = allergiques.filter((m) => par.has(m.id))
-    if (!anciens.length) {
-      choc()
-      toast('Aucune recette ne convient à toute la maison. Choisis un plat à la main.', 'err')
-      return
-    }
-    success()
-    enGlissant(racine.current, () => {
-      semaine.retirer(anciens.map((m) => m.id))
-      const ids = semaine.poser(anciens.map((m) => ({ ...m, recette: par.get(m.id)!.id, titre: null, pret: false, conservation: null })), moi)
-      setArrive(ids)
-      setAnnuler(null)
-      // un seul plat : on va au jour où il est
-      if (anciens.length === 1) setIJour(Math.max(0, jours.indexOf(anciens[0].jour)))
-      setChange({ anciens, nouveaux: ids, de: recetteDe(anciens[0])?.nom ?? 'Le plat', vers: par.get(anciens[0].id)!.nom, ou: anciens.length === 1 ? `Changé pour ${jourEnClair(anciens[0].jour)}` : 'Sans vos allergènes', haut: true })
-    })
-  }
+  // un plat du batch servi deux fois : une seule ligne, remplacé partout par le même
+  const aRemplacer = [...allergiques.reduce((l, m) => {
+    const k = m.batch ? `batch|${m.recette}` : m.id
+    return l.set(k, [...(l.get(k) ?? []), m])
+  }, new Map<string, Menu[]>()).values()]
   const laisserAllergiques = () => {
     tap()
     const l = [...laisses, ...allergiques.map((m) => m.id)].slice(-60)
@@ -332,14 +318,26 @@ export function MenusSemaine({ ouvrirRecette, onCourses, demande }: { /** la Mai
       setChange({ anciens: [m], nouveaux: ids, de: recetteDe(m)?.nom ?? m.titre ?? 'Le plat', vers: n.nom, ou: `Changé pour ${jourEnClair(m.jour)}` })
     })
   }
-  /** Un plat choisi à la place d'un autre : au même endroit, pour autant de personnes. */
-  const remplacer = (m: Menu, r: Recette) => {
-    if (r.id === m.recette) return
+  /** Un plat choisi à la place d'un autre : au même endroit, pour autant de personnes ; on voit ce qui a changé, et on peut
+   *  revenir en arrière. `haut` : depuis le bandeau des allergies, la réponse prend sa place (et on va au jour du plat). */
+  const remplacer = (anciens: Menu[], r: Recette, haut = false) => {
+    const m = anciens[0]
+    if (!m || r.id === m.recette) return
     success()
     enGlissant(racine.current, () => {
-      semaine.retirer([m.id])
-      setArrive(semaine.poser([{ ...m, recette: r.id, titre: null, batch: m.batch && seGarde(r), pret: false, conservation: null }], moi))
+      semaine.retirer(anciens.map((x) => x.id))
+      const ids = semaine.poser(anciens.map((x) => ({ ...x, recette: r.id, titre: null, batch: x.batch && seGarde(r), pret: false, conservation: null })), moi)
+      setArrive(ids)
+      setAnnuler(null)
+      if (haut) setIJour(Math.max(0, jours.indexOf(m.jour)))
+      setChange({ anciens, nouveaux: ids, de: recetteDe(m)?.nom ?? m.titre ?? 'Le plat', vers: r.nom, ou: anciens.length > 1 ? `Changé pour ${anciens.length} repas` : `Changé pour ${jourEnClair(m.jour)}`, haut })
     })
+  }
+  /** « Remplacer » ouvre les recettes, on choisit (Elisa, 17 déc. : « il me donne un truc aléatoire, il faut qu'il me mette la
+   *  liste des recettes »). Une idée de Nidoo au hasard reste dans « ··· », sous son nom. */
+  const choisirALaPlace = (anciens: Menu[], haut = false) => {
+    tap()
+    setChoixPour({ jour: anciens[0].jour, repas: anciens[0].repas, remplace: anciens, haut })
   }
   const annulerChange = () => {
     if (!change) return
@@ -460,15 +458,11 @@ export function MenusSemaine({ ouvrirRecette, onCourses, demande }: { /** la Mai
 
   const panneauChange = change && (
     <div data-glisse="change" className="anim-entre mt-2.5 rounded-[20px] bg-carte px-4 py-3 shadow-[0_12px_30px_-16px_rgba(40,20,90,0.4)]" role="status">
-      {change.anciens.length > 1 ? (
-        <p className="text-sous font-bold">{change.anciens.length} plats remplacés</p>
-      ) : (
-        <p className="flex items-center gap-2 text-sous">
-          <span className="min-w-0 shrink truncate text-brume line-through">{change.de}</span>
-          <ArrowRight size={15} strokeWidth={2.6} className="shrink-0 text-brume" aria-hidden="true" />
-          <span className="min-w-0 flex-1 truncate font-bold">{change.vers}</span>
-        </p>
-      )}
+      <p className="flex items-center gap-2 text-sous">
+        <span className="min-w-0 shrink truncate text-brume line-through">{change.de}</span>
+        <ArrowRight size={15} strokeWidth={2.6} className="shrink-0 text-brume" aria-hidden="true" />
+        <span className="min-w-0 flex-1 truncate font-bold">{change.vers}</span>
+      </p>
       <div className="mt-1.5 flex items-center gap-2">
         <span className="min-w-0 flex-1 text-note text-brume">{change.ou}</span>
         <button type="button" onClick={annulerChange} className="presse flex min-h-9 items-center gap-1 rounded-full bg-teinte px-4 text-note font-bold text-white">
@@ -566,19 +560,27 @@ export function MenusSemaine({ ouvrirRecette, onCourses, demande }: { /** la Mai
           <div className="flex items-start gap-2.5">
             <TriangleAlert size={19} strokeWidth={2.4} className="mt-px shrink-0 text-[#C0392B]" aria-hidden="true" />
             <div className="min-w-0 flex-1">
-              <p className="text-sous font-bold leading-snug">{allergiques.length === 1 ? 'Un plat ne va pas avec vos allergies' : `${allergiques.length} plats ne vont pas avec vos allergies`}</p>
-              <p className="mt-0.5 text-note leading-snug text-encre/75">
-                {[...new Map(allergiques.map((m) => [m.recette, m])).values()].slice(0, 3).map((m) => {
-                  const r = recetteDe(m)!
-                  return <span key={m.recette} className="block"><span className="font-semibold text-[#C0392B]">{conflitsDe(r, prefs).allergies.map((a) => ALLERGENES.find((x) => x.key === a)!.label).join(', ')}</span> · {r.nom}</span>
-                })}
-              </p>
+              <p className="text-sous font-bold leading-snug">{aRemplacer.length === 1 ? 'Un plat ne va pas avec vos allergies' : `${aRemplacer.length} plats ne vont pas avec vos allergies`}</p>
             </div>
-            <button type="button" onClick={laisserAllergiques} aria-label="Les laisser au menu" className="presse cible -mr-1 -mt-1 grid h-8 w-8 shrink-0 place-items-center rounded-full text-brume"><X size={17} strokeWidth={2.6} aria-hidden="true" /></button>
+            <button type="button" onClick={laisserAllergiques} aria-label={aRemplacer.length === 1 ? 'Le laisser au menu' : 'Les laisser au menu'} className="presse cible -mr-1 -mt-1 grid h-8 w-8 shrink-0 place-items-center rounded-full text-brume"><X size={17} strokeWidth={2.6} aria-hidden="true" /></button>
           </div>
-          <button type="button" onClick={remplacerAllergiques} className="presse mt-3 flex min-h-11 w-full items-center justify-center gap-1.5 rounded-full bg-teinte text-note font-bold text-white">
-            <RefreshCw size={15} strokeWidth={2.6} className="shrink-0" aria-hidden="true" /> {allergiques.length === 1 ? 'Le remplacer' : 'Les remplacer'}
-          </button>
+          {/* chaque plat, le jour où il est, ce qu'il contient, et « Remplacer » : les recettes s'ouvrent, on choisit */}
+          <ul className="mt-2.5 space-y-2">
+            {aRemplacer.map((l) => {
+              const r = recetteDe(l[0])!
+              const contient = conflitsDe(r, prefs).allergies.map((a) => ALLERGENES.find((x) => x.key === a)!.label.toLowerCase()).join(', ')
+              return (
+                <li key={l[0].id} className="flex items-center gap-2.5 rounded-[16px] bg-carte py-2 pl-3 pr-2">
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-note font-bold leading-snug">{r.nom}</span>
+                    <span className="block text-mini font-semibold leading-snug text-[#C0392B]">{contient.charAt(0).toUpperCase() + contient.slice(1)}</span>
+                    <span className="block text-mini leading-snug text-brume">{l.map((m) => jourEnClair(m.jour)).join(', ').replace(/^./, (c) => c.toUpperCase())}</span>
+                  </span>
+                  <button type="button" onClick={() => choisirALaPlace(l, true)} aria-label={`Remplacer ${r.nom} : choisir une recette`} className="presse cible flex min-h-9 shrink-0 items-center rounded-full bg-teinte px-3.5 text-note font-bold text-white">Remplacer</button>
+                </li>
+              )
+            })}
+          </ul>
         </div>
       )}
 
@@ -740,7 +742,7 @@ export function MenusSemaine({ ouvrirRecette, onCourses, demande }: { /** la Mai
                   {/* les deux gestes du repas, écrits en toutes lettres (« ↻ » seul ne disait pas ce qu'il faisait) */}
                   <div className="mt-3.5 flex gap-2 border-t border-trait pt-3">
                     {remplacable && (
-                      <button type="button" onClick={() => changerPlat(remplacable)} aria-label={`Remplacer ${recetteDe(remplacable)?.nom} par une autre idée de Nidoo`} className={`${GESTE} bg-teinte-doux text-teinte-fonce`}>
+                      <button type="button" onClick={() => choisirALaPlace([remplacable])} aria-label={`Remplacer ${recetteDe(remplacable)?.nom} : choisir une recette`} className={`${GESTE} bg-teinte-doux text-teinte-fonce`}>
                         <RefreshCw size={15} strokeWidth={2.6} className="shrink-0" aria-hidden="true" /> Remplacer{plats.length > 1 ? ' le plat' : ''}
                       </button>
                     )}
@@ -804,9 +806,9 @@ export function MenusSemaine({ ouvrirRecette, onCourses, demande }: { /** la Mai
 
       {/* choisir un plat pour un repas : les recettes par-dessus la semaine (toucher une carte la pose) */}
       {choixPour && surEcran(
-        <RecettesPage choix titre="Choisir un plat" retour="Ma semaine" onClose={() => setChoixPour(null)}
+        <RecettesPage choix titre={choixPour.remplace ? 'Remplacer par…' : 'Choisir un plat'} retour="Ma semaine" onClose={() => setChoixPour(null)}
           onChoisir={(r) => {
-            if (choixPour.remplace) remplacer(choixPour.remplace, r)
+            if (choixPour.remplace) remplacer(choixPour.remplace, r, choixPour.haut)
             else poser(r, choixPour.jour, choixPour.repas)
             setChoixPour(null)
           }}
@@ -899,9 +901,9 @@ export function MenusSemaine({ ouvrirRecette, onCourses, demande }: { /** la Mai
             </div>
             <div className="mt-3 divide-y divide-trait overflow-hidden rounded-[16px] bg-carte shadow-carte">
               {r && ligne(<BookOpen size={18} strokeWidth={2.3} />, 'Voir la recette', () => ouvrirRecette(r, n))}
-              {r && ligne(<Sparkles size={18} strokeWidth={2.3} />, 'Remplacer par une autre idée', () => changerPlat(m))}
+              {ligne(<RefreshCw size={18} strokeWidth={2.3} />, 'Remplacer', () => choisirALaPlace([m]))}
+              {r && ligne(<Sparkles size={18} strokeWidth={2.3} />, 'Prendre une idée de Nidoo', () => changerPlat(m))}
               {r && onCourses && ligne(<ShoppingBasket size={18} strokeWidth={2.3} />, 'Ajouter aux courses', () => setCoursesDe(m))}
-              {ligne(<Search size={18} strokeWidth={2.3} />, 'Choisir un autre plat', () => setChoixPour({ jour: m.jour, repas: m.repas, remplace: m }))}
               {r && m.batch && ligne(<Check size={18} strokeWidth={2.6} />, m.pret ? 'Pas encore préparé' : 'C’est préparé', () => marquerPret(menus.filter((x) => x.batch && x.recette === m.recette).map((x) => x.id), !m.pret))}
               {r && !m.batch && ligne(<Check size={18} strokeWidth={2.6} />, m.pret ? 'Revenir à « à faire »' : 'C’est fait', () => (semaine.changer(m.id, { pret: !m.pret }), m.pret ? tap() : success()))}
               {r && ligne(<CookingPot size={18} strokeWidth={2.3} />, m.batch ? 'Retirer du batch cooking' : 'Ajouter au batch cooking', () => (semaine.changer(m.id, { batch: !m.batch, pret: false }), success()))}

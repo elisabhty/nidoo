@@ -415,8 +415,8 @@ export function CeSoir({ go, onQuand }: { go: (t: Go) => void; /** de quel repas
                       {(apercu || details) && <span key={apercu ? 'q' : 'd'} className="anim-fondu mt-0.5 line-clamp-2 text-note leading-snug text-brume">{apercu || details}</span>}
                     </button>
                     {mot?.cle === cleRepas ? <Etiquette key="mot" arrive ton={mot.ton} icone={mot.icone}>{mot.texte}</Etiquette>
-                      // un plat posé avant que l'allergie soit notée : on le remplace d'ici (et on ne propose pas d'en faire les courses)
-                      : alerte?.grave && !fait && !passe && idees.length ? <Etiquette ton="peche" icone={<RefreshCw size={13} strokeWidth={2.5} />} onClick={() => remplacer(plat, idees[0])} label={`Remplacer ${nom} par un plat sans allergène`}>Remplacer</Etiquette>
+                      // un plat posé avant que l'allergie soit notée : on choisit d'ici par quoi le remplacer (et on ne propose pas d'en faire les courses)
+                      : alerte?.grave && !fait && !passe ? <Etiquette ton="peche" icone={<RefreshCw size={13} strokeWidth={2.5} />} onClick={() => setFeuille({ k: 'recettes', remplace: plat })} label={`Remplacer ${nom} : choisir une recette`}>Remplacer</Etiquette>
                       : plat.batch && fait ? <Etiquette ton="vert" icone={<CookingPot size={13} strokeWidth={2.5} />}>À réchauffer</Etiquette>
                       : plat.batch && !passe ? <Etiquette ton="peche" icone={<CookingPot size={13} strokeWidth={2.5} />} onClick={maSemaine} label="À préparer en batch cooking : ouvrir ma semaine">À préparer</Etiquette>
                       : achats === 'a-mettre' ? <Etiquette ton="teinte" icone={<ShoppingBasket size={13} strokeWidth={2.5} />} onClick={() => setFeuille({ k: 'courses', plat })} label={`Mettre les ingrédients de ${nom} dans les courses`}>+ Courses</Etiquette>
@@ -530,7 +530,7 @@ export function CeSoir({ go, onQuand }: { go: (t: Go) => void; /** de quel repas
             onIdee={() => (fermer(), r && mettreAuMenu(r))} />
         )}
         {feuille?.k === 'recettes' && (
-          <RecettesPage choix titre="Choisir un plat" retour="Maison" onClose={fermer}
+          <RecettesPage choix titre={feuille.remplace ? 'Remplacer par…' : 'Choisir un plat'} retour="Maison" onClose={fermer}
             onChoisir={(x) => {
               if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
               if (feuille.remplace) remplacer(feuille.remplace, x)

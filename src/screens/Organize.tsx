@@ -3,6 +3,7 @@ import { ChoixEcheance, Echeance, echeanceDite, jourEcheance } from '../componen
 import { BarreLien, CarteImportBillet, EvenementDepuisLienSheet, type DepartImport } from '../components/lienAgenda'
 import { ActionModifier } from '../components/ActionModifier'
 import { peutModifierEvenement } from '../lib/droits'
+import { useCuisine, vaALaMaison } from '../lib/cuisine'
 import { ListSuite, useListSuite } from '../components/listNavigation'
 import { ZonesTache, rondDepuisTitre } from '../components/zonesTache'
 import { Cake, BookOpen, CalendarDays, Paperclip, Check, Gift, House, Images, ListChecks, Ticket, ChevronDown, ChevronLeft, ChevronRight, Ellipsis, History, Link2, Lock, MapPin, Mic, Minus, Pencil, Plus, ShoppingCart, Sparkles, Users, X } from 'lucide-react'
@@ -1096,8 +1097,11 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
     setRecette(r)
   }, [raccourci])
   const recetteTapee = tache || !title.trim() ? null : recetteDe(title)
-  const saisons = tache ? [] : recettesDuMoment()
-  const presque = tache ? [] : recettesAvec(nomsListe)
+  // l'idée de repas va à toute la maison (ses allergies d'abord) ; tant qu'on ne les connaît pas, pas d'idée
+  const cuisine = useCuisine(api, state.family.id)
+  const vaChezNous = (r: Recette) => cuisine.connue && vaALaMaison(r, cuisine.prefs)
+  const saisons = tache ? [] : recettesDuMoment(new Date(), 6, vaChezNous)
+  const presque = tache ? [] : recettesAvec(nomsListe, 2, vaChezNous)
   // tout a été retiré pendant « Modifier » : on en sort
   const rienAModifier = !(tache ? [...todoVisible, ...doneVisible] : todo).some((i) => !i.id.startsWith('attente-'))
   useEffect(() => {
@@ -1146,7 +1150,7 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
   // une seule idée de repas : celle que la liste permet presque, sinon une recette de saison
   // (sinon, quand une fête approche — Noël, Nouvel An, Épiphanie… — une recette de son menu, une différente chaque jour)
   const fete = tache ? null : occasionProche(new Date(), 40)
-  const menuFete = fete ? recettesDe(fete.key).filter((r) => r.cat !== 'liste') : []
+  const menuFete = fete ? recettesDe(fete.key).filter((r) => r.cat !== 'liste' && vaChezNous(r)) : []
   const recetteFete = menuFete.length ? menuFete[Math.floor(Date.now() / 86400000) % menuFete.length] : null
   const ideeRepas = presque[0]
     ? { r: presque[0].recette, texte: `Avec ta liste, il ne manque que ${presque[0].manque} article${presque[0].manque > 1 ? 's' : ''}` }

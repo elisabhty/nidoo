@@ -411,22 +411,25 @@ export function chercherRecettes(saisie: string): Recette[] {
 }
 
 /** Les recettes de saison (raclette en hiver, salade niçoise en été…), puis quelques classiques du quotidien. */
-export function recettesDuMoment(d = new Date(), max = 6): Recette[] {
+/** `va` : seulement celles qui conviennent (les préférences de la maison) ; celles qui manquent sont remplacées. */
+export function recettesDuMoment(d = new Date(), max = 6, va: (r: Recette) => boolean = () => true): Recette[] {
   const m = d.getMonth() + 1
   // les plats d'abord (les entrées et desserts de saison viennent après), du plus court de saison au plus long
   const plat = (r: Recette) => (r.cat === 'quotidien' || r.cat === 'weekend' ? 0 : 1)
-  const saison = LES_RECETTES.filter((r) => r.mois.length < 12 && r.mois.includes(m) && r.cat !== 'liste' && r.cat !== 'bebe').sort((a, b) => plat(a) - plat(b) || a.mois.length - b.mois.length)
-  const classiques = ['Q01', 'Q05', 'Q02', 'D01', 'Q04', 'Q23', 'Q24', 'D04', 'Q11', 'Q10'].map((id) => LES_RECETTES.find((r) => r.id === id)!)
+  const saison = LES_RECETTES.filter((r) => r.mois.length < 12 && r.mois.includes(m) && r.cat !== 'liste' && r.cat !== 'bebe' && va(r)).sort((a, b) => plat(a) - plat(b) || a.mois.length - b.mois.length)
+  const classiques = ['Q01', 'Q05', 'Q02', 'D01', 'Q04', 'Q23', 'Q24', 'D04', 'Q11', 'Q10'].map((id) => LES_RECETTES.find((r) => r.id === id)!).filter(va)
   const jour = Math.floor(d.getTime() / 86400000)
   const out: Recette[] = []
   for (const r of [...saison.slice(0, Math.ceil(max / 2)), ...classiques.map((_, i) => classiques[(i + jour) % classiques.length])]) if (!out.includes(r) && out.length < max) out.push(r)
+  // beaucoup d'écartées : la suite des plats de saison, puis ceux de toute l'année
+  if (out.length < max) for (const r of [...saison, ...LES_RECETTES.filter((x) => plat(x) === 0 && x.mois.includes(m) && va(x))]) if (!out.includes(r) && out.length < max) out.push(r)
   return out
 }
 
 /** Les recettes qu'on a presque déjà avec ce qu'il y a dans la liste (au moins deux ingrédients à acheter). */
-export function recettesAvec(noms: string[], max = 2): { recette: Recette; ont: number; manque: number }[] {
+export function recettesAvec(noms: string[], max = 2, va: (r: Recette) => boolean = () => true): { recette: Recette; ont: number; manque: number }[] {
   if (noms.length < 2) return []
-  return LES_RECETTES.filter((r) => r.cat !== 'liste' && r.cat !== 'bebe')
+  return LES_RECETTES.filter((r) => r.cat !== 'liste' && r.cat !== 'bebe' && va(r))
     .map((recette) => {
       const utiles = recette.ingredients.filter((i) => !i.placard && !i.base)
       const ont = utiles.filter((i) => noms.some((n) => memeArticle(n, i.nom) || (fiche(n) && fiche(n) === fiche(i.nom)))).length

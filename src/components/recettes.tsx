@@ -15,7 +15,7 @@ import { pastillesRepliees } from '../lib/pastilles'
 import { useHome } from '../lib/store'
 import { BUDGETS, DIFFICULTES, difficulteDe, euros, minutesDe, reperesSurs, TEMPS, type Budget, type Difficulte, type Temps } from '../lib/reperesRecettes'
 import { Avatar, Btn, Confettis, Page, Segments, Sheet, Volet } from './ui'
-import { aDesContraintes, avertissement, conflitsDe, contraintes, convientALaMaison, useCuisine } from '../lib/cuisine'
+import { aDesContraintes, avertissement, conflitsDe, contraintes, useCuisine, vaALaMaison } from '../lib/cuisine'
 import { PandaAnime } from './clipPanda'
 import { MenusSemaine, PlanifierSheet } from './menus'
 import { exporterRecettePdf, prechargerPdf } from '../lib/recettePdf'
@@ -1816,7 +1816,9 @@ export function RecetteSheet({ recette: donnee, onClose, onAjouter, onAjouterUn,
   const [pdf, setPdf] = useState(false)
   // ce qui, dans cette recette, ne va pas avec les préférences cuisine de la maison (une allergie d'abord)
   const prefsMaison = useCuisine(api, state.family.id).prefs
-  const alerteMaison = (prefsMaison.fait || prefsMaison.allergies.length > 0) && recette.cat !== 'liste' && recette.cat !== 'bebe' ? avertissement(conflitsDe(recette, prefsMaison)) : null
+  const avisMaison = (prefsMaison.fait || prefsMaison.allergies.length > 0) && recette.cat !== 'liste' ? avertissement(conflitsDe(recette, prefsMaison)) : null
+  // pour bébé, seulement une allergie (le régime et les appareils de la maison ne le concernent pas)
+  const alerteMaison = recette.cat === 'bebe' && !avisMaison?.grave ? null : avisMaison
   // jsPDF et ses polices se préparent pendant qu'on lit la fiche : l'export part tout de suite
   useEffect(() => {
     const t = window.setTimeout(() => void prechargerPdf().catch(() => {}), 900)
@@ -2547,8 +2549,12 @@ export function RecettesPage({ onClose, onChoisir, occasion: occasionDepart, ret
   const foyer = useHome()
   const maisonPrefs = useCuisine(foyer.api, foyer.state.family.id).prefs
   const maisonPossible = (maisonPrefs.fait || maisonPrefs.allergies.length > 0) && aDesContraintes(maisonPrefs)
-  const [pourNous, setPourNous] = useState(vuePage.pourNous)
-  const maison = (r: Recette) => !maisonPossible || !pourNous || r.cat === 'bebe' || r.cat === 'liste' || convientALaMaison(r, maisonPrefs)
+  // pour un repas de la semaine, on part toujours de ce qui va à la maison (ses allergies d'abord)
+  const [pourNous, setPourNous] = useState(choix || vuePage.pourNous)
+  // allumé, il trie toutes les listes, même sans autre filtre (17 déc. : il ne servait que si un filtre était choisi, et
+  // un burger aux œufs restait proposé à une maison allergique aux œufs)
+  const pourLaMaison = maisonPossible && pourNous
+  const maison = (r: Recette) => !pourLaMaison || vaALaMaison(r, maisonPrefs)
   const okAvec = (f: Filtres) => (r: Recette) => convient(r, f.regimes, f.objectifs) && pourAge(r, f.age) && pratique(f)(r) && maison(r)
   const ok = okAvec(filtres)
   const appliquer = (f: Filtres) => {
@@ -2602,7 +2608,7 @@ export function RecettesPage({ onClose, onChoisir, occasion: occasionDepart, ret
     : collection
       ? recettesDeCollection(collection)
       : cat === 'saison'
-      ? filtre ? toutes : recettesDuMoment(new Date(), 6)
+      ? filtre ? toutes : recettesDuMoment(new Date(), 6, maison)
       : cat === 'rapide'
         ? recettesRapides()
         : cat === 'sauvegardees'
@@ -2615,7 +2621,10 @@ export function RecettesPage({ onClose, onChoisir, occasion: occasionDepart, ret
               ? monde.flatMap((g) => g.recettes)
               : LES_RECETTES.filter((r) => r.cat === cat)
   // l'âge de bébé : les recettes de son âge d'abord (« 9–11 mois » : celles dès 9 mois, puis 8, 6, 4)
-  const liste = filtre ? brute.filter(ok).sort((a, b) => (age ? (b.age ?? 0) - (a.age ?? 0) : 0)) : brute
+  // celles qu'on a ajoutées ou sauvegardées ne disparaissent jamais toutes seules : leur allergène s'écrit sur la carte
+  const aNous = !q.trim() && (cat === 'sauvegardees' || cat === 'ajoutees')
+  const liste = filtre ? brute.filter(ok).sort((a, b) => (age ? (b.age ?? 0) - (a.age ?? 0) : 0)) : aNous ? brute : brute.filter(maison)
+  const ecartees = q.trim() && pourLaMaison ? brute.filter((r) => !maison(r)).length : 0
   // quatre pastilles (la revue du 6 déc. : « trop de boutons sur deux lignes ») : les sauvegardées et les filtres
   // passent sur la ligne de la recherche, les genres (desserts, entrées…) deviennent des collections
   const onglets: { key: Onglet; label: string }[] = [
@@ -2642,6 +2651,7 @@ export function RecettesPage({ onClose, onChoisir, occasion: occasionDepart, ret
     const prep = preparationDe(r.id)
     // le prix d'une part plutôt que « 4 pers. » (Elisa, 14 déc.) ; pour bébé, ses portions
     const rep = r.cat === 'bebe' ? null : reperesSurs(r)
+    const allergie = maisonPrefs.allergies.length && r.cat !== 'liste' ? avertissement({ ...conflitsDe(r, maisonPrefs), regimes: [], eviter: [], appareils: [] }) : null
     return (
       <div key={r.id} className={`relative min-w-0 ${cls}`}>
         <button type="button" onClick={() => (select(), onChoisir(r))} className="presse flex h-full w-full flex-col overflow-hidden rounded-[18px] bg-carte text-left shadow-carte">
@@ -2658,6 +2668,7 @@ export function RecettesPage({ onClose, onChoisir, occasion: occasionDepart, ret
             {/* le nom en entier (« Pizza maison jambon-champignons »), jamais coupé : les cartes d'une rangée prennent
                 la hauteur de la plus haute */}
             <span className="wrap-break-word text-sous font-bold leading-snug [hyphens:auto]" lang="fr">{r.nom}</span>
+            {allergie && <span className="mt-0.5 text-mini font-bold leading-snug text-[#C0392B]">{allergie.texte}</span>}
             <span className="mt-auto flex min-w-0 items-center gap-1 pt-1 text-note text-brume">
               {prep && <Clock size={13} strokeWidth={2.4} className="shrink-0" aria-hidden="true" />}
               <span className="truncate">{prep && `${duree(prep.minutes)} · `}{rep ? `${euros(rep.prix)}/pers.` : pour}</span>
@@ -2679,7 +2690,7 @@ export function RecettesPage({ onClose, onChoisir, occasion: occasionDepart, ret
   }
   // une collection en rangée qui défile, avec « Voir tout » (dès 4 recettes de saison)
   const rangee = (c: (typeof COLLECTIONS)[number]) => {
-    const rs = recettesDeCollection(c.key)
+    const rs = recettesDeCollection(c.key).filter(maison)
     if (rs.length < 4) return null
     return (
       <section key={c.key} className="mt-6" aria-label={c.titre}>
@@ -2707,9 +2718,9 @@ export function RecettesPage({ onClose, onChoisir, occasion: occasionDepart, ret
     </button>
   )
   // le menu d'une occasion, rangé comme un repas : entrées et apéros, plats, desserts
-  const menuVu = filtre ? menu.filter(ok) : menu
+  const menuVu = menu.filter(ok)
   const services = cat === 'occasion' && !q.trim() ? [...new Set(menuVu.map(service))].map((titre) => ({ titre, recettes: menuVu.filter((r) => service(r) === titre) })) : null
-  const mondeVu = filtre ? monde.map((g) => ({ ...g, recettes: g.recettes.filter(ok) })).filter((g) => g.recettes.length) : monde
+  const mondeVu = monde.map((g) => ({ ...g, recettes: g.recettes.filter(ok) })).filter((g) => g.recettes.length)
   const nVu = cat === 'monde' && !q.trim() ? mondeVu.reduce((n, g) => n + g.recettes.length, 0) : cat === 'occasion' && !q.trim() ? menuVu.length : liste.length
   // Le champ de recherche dit aussi qu'on peut y coller un lien (Elisa, 14 déc. : « mettre en avant qu'on peut mettre
   // aussi le lien d'un TikTok, Instagram, etc. qui analyse la recette ») : son invite alterne entre la recherche et le
@@ -2741,7 +2752,7 @@ export function RecettesPage({ onClose, onChoisir, occasion: occasionDepart, ret
   const basculerMaison = (v: boolean) => {
     select()
     setPourNous(v)
-    vuePage.pourNous = v
+    if (!choix) vuePage.pourNous = v
     setDitMaison(v ? 'Adaptées à la maison' : 'Toutes les recettes')
     window.clearTimeout(finDit.current)
     finDit.current = window.setTimeout(() => setDitMaison(null), 2200)
@@ -2973,7 +2984,7 @@ export function RecettesPage({ onClose, onChoisir, occasion: occasionDepart, ret
           </div>
           <p key={occasion} className="anim-entre mt-3 px-1 text-note text-brume">
             <span className="font-bold text-encre">{choisie.label}</span>
-            {choisie.dans !== null && ` · ${dansTexte(choisie.dans)}`} · {menu.length} recettes
+            {choisie.dans !== null && ` · ${dansTexte(choisie.dans)}`} · {menuVu.length} recette{menuVu.length > 1 ? 's' : ''}
           </p>
         </>
       )}
@@ -3047,8 +3058,14 @@ export function RecettesPage({ onClose, onChoisir, occasion: occasionDepart, ret
               grille(liste)
             ) : (
               <p className="mt-3 rounded-[18px] bg-carte px-4 py-6 text-center text-sous text-brume shadow-carte">
-                {filtre ? 'Aucune recette ici avec ces filtres.' : `Aucune recette pour « ${q} ».`}
+                {filtre ? 'Aucune recette ici avec ces filtres.' : !q.trim() ? 'Aucune recette ici ne va à toute la maison.' : ecartees ? `Aucune recette pour « ${q} » ne va à toute la maison.` : `Aucune recette pour « ${q} ».`}
               </p>
+            )}
+            {/* une recherche : celles que les préférences de la maison écartent, à voir quand même d'un toucher */}
+            {ecartees > 0 && (
+              <button type="button" onClick={() => basculerMaison(false)} className="presse mx-auto mt-3 flex min-h-11 items-center gap-1.5 px-3 text-note font-semibold text-brume">
+                {ecartees} recette{ecartees > 1 ? 's' : ''} écartée{ecartees > 1 ? 's' : ''} pour la maison · <span className="font-bold text-teinte-fonce">Voir</span>
+              </button>
             )}
             {/* les collections familiales (la revue du 6 déc.), en rangées, après les recettes du moment */}
             {!q.trim() && cat === 'saison' && !filtre && COLLECTIONS.map(rangee)}

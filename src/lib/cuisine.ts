@@ -164,6 +164,9 @@ export const convientALaMaison = (r: Recette, p: PrefsCuisine) => {
   const c = conflitsDe(r, p)
   return !c.allergies.length && !c.eviter.length && !c.regimes.length && !c.appareils.length
 }
+/** Les recettes pour bébé ont leurs propres règles (l'âge) : le régime ou les appareils de la maison ne les écartent pas ;
+ *  une allergie, si. Les listes toutes prêtes (barbecue, goûter) se trient article par article : jamais écartées. */
+export const vaALaMaison = (r: Recette, p: PrefsCuisine) => (r.cat === 'liste' ? true : r.cat === 'bebe' ? !conflitsDe(r, p).allergies.length : convientALaMaison(r, p))
 /** « Contient des arachides » : l'avertissement d'un plat, le plus grave d'abord (une allergie, puis le reste). */
 export function avertissement(c: Conflits): { grave: boolean; texte: string } | null {
   const liste = (l: string[]) => l.map((x) => x.toLowerCase()).join(', ')
