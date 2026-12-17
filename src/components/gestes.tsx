@@ -5,7 +5,8 @@
 import { Undo2 } from 'lucide-react'
 import { useCallback, useEffect, useState, type CSSProperties, type PointerEvent, type ReactNode } from 'react'
 import { tap } from '../lib/haptic'
-import { reprendre, type Retrait } from '../lib/repentirs'
+import { type Retrait } from '../lib/repentirs'
+import { reprendreSurPlace } from '../lib/retirer'
 
 export type Geste = { n: number; /** ce qui vient de se passer, pour qui écoute l'écran */ dit: string; annuler: () => void }
 /** Le dernier geste, qu'on peut annuler pendant `duree` ms. */
@@ -39,17 +40,17 @@ export function BoutonAnnuler({ dit, duree, onClick, className = '', disabled, o
 }
 
 /** Se replie en douceur : ce qui est dessous remonte, rien ne saute. */
-export function Repli({ ferme, glisse, className = '', children }: { ferme: boolean; /** (data-glisse, pour les listes d'enGlissant) */ glisse?: string; className?: string; children: ReactNode }) {
-  return <div data-glisse={glisse} aria-hidden={ferme || undefined} className={`repli ${ferme ? 'repli-ferme' : ''} ${className}`}><div>{children}</div></div>
+export function Repli({ ferme, glisse, retire, className = '', children }: { ferme: boolean; /** (data-glisse, pour les listes d'enGlissant) */ glisse?: string; /** (data-retire, la clé de ce qu'on retire : voir surPlace) */ retire?: string; className?: string; children: ReactNode }) {
+  return <div data-glisse={glisse} data-retire={retire} aria-hidden={ferme || undefined} className={`repli ${ferme ? 'repli-ferme' : ''} ${className}`}><div>{children}</div></div>
 }
 
 /** Ce qu'on vient de retirer, à sa place dans la liste : son nom se barre, « Annuler » au bout. */
 export function LigneRetiree({ nom, retrait, icone, className = '', onPointerDown }: { nom: string; retrait: Retrait; icone?: ReactNode; className?: string; onPointerDown?: (e: PointerEvent) => void }) {
   return (
-    <div className={`anim-fondu flex min-w-0 items-center gap-3 ${className}`}>
+    <div className={`flex min-w-0 items-center gap-3 ${className}`}>
       {icone}
-      <span className="line-clamp-2 min-w-0 flex-1 wrap-break-word text-sous font-semibold leading-snug text-brume"><span className="trait-tire">{nom}</span></span>
-      <BoutonAnnuler key={retrait.n} dit={`Retiré : ${nom}`} duree={retrait.duree} disabled={retrait.phase === 'part'} onPointerDown={onPointerDown} onClick={() => void reprendre(retrait.cle)} />
+      <span data-nom="" className="line-clamp-2 min-w-0 flex-1 wrap-break-word text-sous font-semibold leading-snug text-brume"><span className="trait-tire">{nom}</span></span>
+      <BoutonAnnuler key={retrait.n} dit={`Retiré : ${nom}`} duree={retrait.duree} disabled={retrait.phase === 'part'} onPointerDown={onPointerDown} onClick={() => reprendreSurPlace(retrait.cle)} />
     </div>
   )
 }

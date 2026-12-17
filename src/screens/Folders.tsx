@@ -19,7 +19,9 @@ import type { Acces } from '../lib/accesTaches'
 import { DessinSurPapier } from '../components/dessinPapier'
 import { Art, Avatar, Btn, choisir, confirmer, Rond, Screen, SearchField, Sheet, Vide, ChampRequis, CHAMP_REQUIS, apresClavier, useFocusPose } from '../components/ui'
 import { contentLine, folderStats, membersOf, subtreeIds, whoText } from '../lib/folders'
-import { select, success, tap } from '../lib/haptic'
+import { choc, select, success, tap } from '../lib/haptic'
+import { apresFeuille, enGlissant } from '../lib/mouvement'
+import { retirerConfirme } from '../lib/retirer'
 import { useHome } from '../lib/store'
 import { peutModifier, peutSupprimer, peutGererAlbum } from '../lib/droits'
 import type { FamilyState, Folder, FolderItem } from '../lib/types'
@@ -157,7 +159,7 @@ function useRetirer() {
   const { state, run } = useHome()
   const corbeille = !!state.corbeille
   // pas de bannière (la relecture du 6 déc.) : le souvenir quitte la liste sous les yeux, ça suffit à le dire
-  const retirer = (item: FolderItem) =>
+  const jeter = (item: FolderItem) =>
     corbeille
       ? run(
           (api) => api.jeter('folder_items', item.id),
@@ -169,6 +171,16 @@ function useRetirer() {
           }),
         )
       : run((api) => api.deleteFolderItem(item))
+  // l'écran revient, puis le souvenir s'en va sous les yeux (Elisa, 17 déc. : « c'est brutal ») : une note se replie, les
+  // photos d'après glissent pour prendre la place de la sienne
+  const retirer = async (item: FolderItem) => {
+    choc()
+    if (item.kind !== 'photo') return retirerConfirme(`souvenir:${item.id}`, () => jeter(item))
+    await apresFeuille()
+    let fait: Promise<boolean> = Promise.resolve(false)
+    enGlissant(document.querySelector<HTMLElement>('[data-photos-album]'), () => { fait = jeter(item) })
+    return fait
+  }
   return { retirer, apres: corbeille ? IL_RESTE : '' }
 }
 
@@ -395,8 +407,8 @@ export function FolderView({ id, onBack, retour = 'Le fil' }: { id: string; onBa
             {/* les photos : dans « Tout », seulement s'il y en a (« Ajouter », en haut, sert à en mettre) */}
             {showPhotos && (visiblePhotos.length > 0 || (filter === 'photos' && !q)) && <Bloc title="Photos" action={<BoutonDiaporama folder={folder} photos={photos} />}>
               {!visiblePhotos.length && <p className="-mt-1 mb-3 px-5 text-note text-brume">Ajoute des photos depuis ton téléphone ou le fil familial.</p>}
-              <ProgressiveList key={filter + id + 'photos'} items={visiblePhotos} size={12}>{(pagePhotos) => <div className="cascade mx-4 grid grid-cols-3 gap-2">
-                {pagePhotos.map(p => <div key={p.id} className={`relative aspect-square overflow-hidden rounded-[16px] bg-remplissage transition-opacity ${p.id.startsWith('envoi-') ? 'opacity-70' : ''}`}>
+              <ProgressiveList key={filter + id + 'photos'} items={visiblePhotos} size={12}>{(pagePhotos) => <div data-photos-album="" className="cascade mx-4 grid grid-cols-3 gap-2">
+                {pagePhotos.map(p => <div key={p.id} data-glisse={p.id} className={`relative aspect-square overflow-hidden rounded-[16px] bg-remplissage transition-opacity ${p.id.startsWith('envoi-') ? 'opacity-70' : ''}`}>
                   <button onClick={() => setViewer(photos.indexOf(p))} className="absolute inset-0 h-full w-full" aria-label={p.body ?? 'Ouvrir la photo'}>{p.image_url && <img src={p.image_url} alt="" loading="lazy" className="h-full w-full object-cover" />}</button>
                   {peutSupprimer(p.author_id, me, state.family) && !p.id.startsWith('envoi-') && <button onClick={() => void removeItem(p)} className="presse absolute right-0 top-0 flex h-11 w-11 items-center justify-center" aria-label="Retirer cette photo de l’album"><span className="flex h-6 w-6 items-center justify-center rounded-full bg-white/95 text-rouge shadow-carte"><Minus size={17} /></span></button>}
                 </div>)}
@@ -407,7 +419,7 @@ export function FolderView({ id, onBack, retour = 'Le fil' }: { id: string; onBa
             {showNotes && visibleNotes.length > 0 && <Bloc title="Notes">
               <ProgressiveList key={filter + id + 'notes'} items={visibleNotes} size={5}>{(pageNotes) => <div className="cascade space-y-2 px-4">{pageNotes.map(n => {
                 const by = members.find(m => m.id === n.author_id)
-                return <button key={n.id} onClick={() => { tap(); n.kind === 'dessin' ? setDrawingViewer(n) : setSheet({ k:'note', note:n }) }} className="presse ligne-glisse flex w-full items-start gap-3 rounded-groupe bg-carte p-4 text-left shadow-carte">
+                return <button key={n.id} data-retire={`souvenir:${n.id}`} onClick={() => { tap(); n.kind === 'dessin' ? setDrawingViewer(n) : setSheet({ k:'note', note:n }) }} className="presse ligne-glisse flex w-full items-start gap-3 rounded-groupe bg-carte p-4 text-left shadow-carte">
                   {/* une note dessinée : son dessin seul, posé sur le même papier crème qu'une note écrite */}
                   <span className="vignette flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-[13px] bg-[#FFF5D7] text-[#AD7A13]">{n.kind === 'dessin' && n.image_url ? <DessinSurPapier src={n.image_url} className="h-full w-full" fond="bg-[#FFF5D7]" marge="p-1" /> : <NotebookPen size={20} />}</span>
                   <span className="min-w-0 flex-1"><span className="line-clamp-2 block text-corps font-semibold">{n.title || (n.kind === 'dessin' ? 'Note dessinée' : 'Note sans titre')}</span><span className="mt-1 line-clamp-2 block whitespace-pre-line text-sous text-brume">{n.body}</span><span className="mt-2 flex items-center gap-1.5 text-note text-brume">{by && <Avatar m={by} size={18} />}<span className="truncate">{by?.display_name ?? 'Un proche'} · {ago(n.updated_at)}</span></span></span>
@@ -416,7 +428,7 @@ export function FolderView({ id, onBack, retour = 'Le fil' }: { id: string; onBa
               })}</div>}</ProgressiveList>
             </Bloc>}
             {(['audio','video'] as const).map(kind => { const entries = visibleMedia.filter(m => m.kind === kind); return entries.length > 0 && <Bloc key={kind} title={kind === 'audio' ? 'À écouter' : 'Vidéos'}>
-              <ProgressiveList key={filter + id + kind} items={entries} size={5}>{(pageMedia) => <div className="cascade space-y-3 px-4">{pageMedia.map(m => <div key={m.id} className="rounded-groupe bg-carte p-4 shadow-carte">
+              <ProgressiveList key={filter + id + kind} items={entries} size={5}>{(pageMedia) => <div className="cascade space-y-3 px-4">{pageMedia.map(m => <div key={m.id} data-retire={`souvenir:${m.id}`} className="rounded-groupe bg-carte p-4 shadow-carte">
                 <div className="mb-3 flex items-center gap-2.5">{m.kind === 'audio' ? <Mic size={21} className="shrink-0 text-teinte" /> : <Video size={21} className="shrink-0 text-teinte" />}<span className="min-w-0 flex-1 truncate text-corps font-semibold">{m.title || (m.kind === 'audio' ? 'Un souvenir vocal' : 'Un souvenir vidéo')}</span>{peutSupprimer(m.author_id, me, state.family) && !m.id.startsWith('envoi-') && <button onClick={() => void removeItem(m)} aria-label={`Retirer ${m.title || 'ce souvenir'}`} className="presse flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-remplissage text-rouge"><Minus size={19} /></button>}</div>
                 {m.media_url ? m.kind === 'audio' ? <audio src={m.media_url} controls preload="metadata" className="w-full" /> : <div className="overflow-hidden rounded-[14px]"><LecteurVideo id={m.id} url={m.media_url} poster={null} /></div> : <p className="text-sous text-brume">Ce souvenir ne peut pas être chargé. Réessaie dans un instant.</p>}
                 <p className="mt-2 text-note text-brume">Ajouté par {members.find(member => member.id === m.author_id)?.display_name ?? 'un proche'} · {ago(m.created_at)}</p>
@@ -674,7 +686,8 @@ function NoteSheet({ folder, note, onClose, onSaved }: { folder: Folder; note?: 
           onClick={async () => {
             const sienne = note!.author_id === state.me.id
             if (!(await confirmer({ title: 'Supprimer cette note ?', message: (sienne ? 'Elle disparaîtra pour tous les membres.' : `C’est la note de ${by?.display_name ?? 'un proche'} : elle disparaîtra pour tous les membres.`) + apres.replace('le restaurer', 'la restaurer'), confirm: 'Supprimer', destructive: true }))) return
-            if (await retirer(note!)) onClose()
+            onClose()
+            void retirer(note!)
           }}
         >
           <Trash2 size={17} /> Supprimer la note

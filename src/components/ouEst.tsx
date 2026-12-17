@@ -634,7 +634,7 @@ export function OuEstPage({ onInviter }: { onInviter: () => void }) {
           const la = points.filter((x) => ou(x.p)?.id === e.id).map((x) => x.m)
           const trait = i < tous.length - 1 ? 'border-b border-trait' : ''
           return (
-            <div key={e.id} className={`flex items-center ${arrivee === cle(e.nom) ? 'ligne-arrive' : ''}`}>
+            <div key={e.id} data-retire={`lieu-maison:${e.id}`} className={`flex items-center ${arrivee === cle(e.nom) ? 'ligne-arrive' : ''}`}>
               <button
                 onClick={() => (tap(), setFiche(e))}
                 className="presse-ligne ligne-glisse flex min-w-0 flex-1 items-center gap-3 self-stretch pl-3.5 text-left"

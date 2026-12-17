@@ -25,7 +25,8 @@ import { adresseEnvie, situerEnvie, type Situe } from '../lib/situerEnvie'
 import { photoDuLien } from './importerLien'
 import { petille } from '../lib/fete'
 import { choc, select, success, tap } from '../lib/haptic'
-import { PLI_MS, retirerPlusTard, useRetraits } from '../lib/repentirs'
+import { PLI_MS, useRetraits } from '../lib/repentirs'
+import { retirerSurPlace } from '../lib/retirer'
 import { LigneRetiree, Repli } from './gestes'
 import { enGlissant } from '../lib/mouvement'
 import { blobDeDataUrl, texteVerdict } from '../lib/verdictFil'
@@ -240,7 +241,7 @@ function ListeLieux({ genre, vue, onGarde }: { genre: GenreLieu; vue: boolean; o
         <h2 className="font-rond text-titre2">{resto ? 'Restos à tester' : 'Sorties à faire'}</h2>
         <p className="mt-0.5 text-note text-brume">{resume}</p>
       </div>}
-      {nombre >= 2 && <div data-glisse="roulette"><Roulette genre={genre} lieux={aFaireVraiment} /></div>}
+      {aFaire.length >= 2 && <Repli glisse="roulette" ferme={nombre < 2}><Roulette genre={genre} lieux={nombre < 2 ? aFaire : aFaireVraiment} /></Repli>}
       {erreur && <div className="groupe mt-3 p-4 text-sous text-brume" role="alert">Impossible de charger la liste.<button className="ml-2 font-bold text-teinte" onClick={() => void recharger()}>Réessayer</button></div>}
       {!liste && !erreur && <div role="status" aria-label="Chargement" className="mt-3 space-y-2">{[0, 1].map((n) => <div key={n} className="groupe flex items-center gap-3 p-3 shadow-carte" aria-hidden="true"><div className="h-[76px] w-[76px] shrink-0 animate-pulse rounded-2xl bg-teinte-doux motion-reduce:animate-none" /><div className="flex-1 space-y-3"><div className="h-4 w-3/4 animate-pulse rounded-full bg-teinte-doux motion-reduce:animate-none" /><div className="h-3 w-1/3 animate-pulse rounded-full bg-doux motion-reduce:animate-none" /></div></div>)}</div>}
       {liste && miens.length === 0 && !erreur && (
@@ -356,8 +357,10 @@ function CarteLieu({ lieu: x, index: i, setListe, recharger, ranger }: { lieu: E
   const retirer = () => {
     choc()
     setEdition(false)
-    window.setTimeout(() => retirerPlusTard({
+    void retirerSurPlace({
       cle: `lieu:${x.id}`,
+      nom: x.titre,
+      feuille: true,
       faire: async () => {
         await new Promise((ok) => window.setTimeout(ok, PLI_MS))
         try {
@@ -367,12 +370,12 @@ function CarteLieu({ lieu: x, index: i, setListe, recharger, ranger }: { lieu: E
         }
         await recharger()
       },
-    }), APRES_FEUILLE)
+    })
   }
-  if (retrait) return <Repli glisse={x.id} ferme={retrait.phase === 'part'}><LigneRetiree nom={x.titre} retrait={retrait} className="groupe min-h-[60px] py-2 pl-4 pr-3 shadow-carte" /></Repli>
+  if (retrait) return <Repli glisse={x.id} retire={retrait.cle} ferme={retrait.phase === 'part'}><LigneRetiree nom={x.titre} retrait={retrait} className="groupe min-h-[60px] py-2 pl-4 pr-3 shadow-carte" /></Repli>
 
   return (
-    <article data-glisse={x.id} className="groupe agenda-entre p-3 shadow-carte" style={{ animationDelay: Math.min(i * 40, 220) + 'ms' }}>
+    <article data-glisse={x.id} data-retire={`lieu:${x.id}`} className="groupe agenda-entre p-3 shadow-carte" style={{ animationDelay: Math.min(i * 40, 220) + 'ms' }}>
       <div className="flex items-start gap-3">
         {/* la vignette ; la vidéo d'origine (ou le lien) en badge sur son coin (Elisa, 15 déc. : le ▶ seul, entre deux
             boutons, passait pour un décor) ; en violet, comme tout ce qui s'ouvre (17 déc.) */}
@@ -391,7 +394,7 @@ function CarteLieu({ lieu: x, index: i, setListe, recharger, ranger }: { lieu: E
         </div>
         <div className="min-w-0 flex-1">
           <div className="flex items-start gap-2">
-            <p className="line-clamp-2 min-w-0 flex-1 wrap-break-word text-sous font-semibold leading-snug">{x.titre}</p>
+            <p data-nom="" className="line-clamp-2 min-w-0 flex-1 wrap-break-word text-sous font-semibold leading-snug">{x.titre}</p>
             {/* déjà testé : son verdict en badge ; le toucher rouvre l'avis, pour le nuancer ou en donner un */}
             {x.fait_at && (
               <button type="button" onClick={() => { tap(); setVerdict(true) }} aria-label={x.verdict ? `Modifier l’avis : ${VERDICTS.find((v) => v.cle === x.verdict)?.label}` : 'Donner un avis'} className="presse -my-1.5 -mr-1 flex min-h-9 shrink-0 items-center px-1">

@@ -22,7 +22,8 @@ import { ApercuVideo, CoupeVideo, useVideoAPreparer, VideoDuFil } from '../compo
 import { dureeEnMots, VIDEO_FIL_MAX_S } from '../lib/video'
 import { estEmoji, lesPlusDonnees, motDe, RAPIDES, reaction, retenir } from '../lib/reactions'
 import { choc, select, success, tap } from '../lib/haptic'
-import { PLI_MS, retirerPlusTard, useRetraits } from '../lib/repentirs'
+import { PLI_MS, useRetraits } from '../lib/repentirs'
+import { retirerConfirme, retirerSurPlace } from '../lib/retirer'
 import { LigneRetiree, Repli } from '../components/gestes'
 import { bravo } from '../lib/fete'
 import { ajusterChampCommentaire } from '../lib/champCommentaire'
@@ -962,13 +963,14 @@ function Publication({
         const corbeille = !!state.corbeille
         const message = `Elle disparaît du fil pour toute la famille${coms.length ? ', avec ses commentaires' : ''}.${corbeille ? ' Tu pourras la restaurer pendant 30 jours : Albums › Suppressions récentes.' : ''}`
         if (!(await confirmer({ title: 'Supprimer cette publication ?', message, confirm: 'Supprimer', destructive: true }))) return
-        if (!corbeille) return void run((api) => api.deleteMoment(mo))
-        // à la corbeille : elle quitte le fil tout de suite, et m'attend dans « Suppressions récentes »
-        void run(
+        choc()
+        if (!corbeille) return void retirerConfirme(`publication:${mo.id}`, () => run((api) => api.deleteMoment(mo)))
+        // à la corbeille : elle se replie dans le fil (Elisa, 17 déc. : « c'est brutal »), et m'attend dans « Suppressions récentes »
+        void retirerConfirme(`publication:${mo.id}`, () => run(
           (api) => api.jeter('moments', mo.id),
           undefined,
           (st: FamilyState) => ({ ...st, moments: st.moments.filter((m) => m.id !== mo.id), jetes: { moments: [{ ...mo, deleted_at: new Date().toISOString(), deleted_by: st.me.id }, ...(st.jetes?.moments ?? [])], folders: st.jetes?.folders ?? [], folderItems: st.jetes?.folderItems ?? [] } }),
-        )
+        ))
       } }] : []),
     ]
     const i = await choisir({ actions })
@@ -1021,7 +1023,7 @@ function Publication({
   const nbCommentaires = `${total} commentaire${total > 1 ? 's' : ''}`
   if (!auteur) return null
   return (
-    <article ref={art} className={`fil-carte relative ${pose ? 'anim-halo' : ''}`} aria-label={`Publication de ${auteur.display_name}`}>
+    <article ref={art} data-retire={`publication:${mo.id}`} className={`fil-carte relative ${pose ? 'anim-halo' : ''}`} aria-label={`Publication de ${auteur.display_name}`}>
       {pose && <Etincelles />}
       {/* un reflet passe sur la publication posée, comme sur une photo qu'on vient de tirer */}
       {pose && <span aria-hidden="true" className="reflet-carte" />}
@@ -1869,6 +1871,7 @@ function Commentaire({ c, texte, vers, cite, onCite, aime, nbAime, nbReponses = 
     return () => window.clearTimeout(t)
   }, [modifiable, c.created_at])
   if (!auteur) return null
+  const extrait = (t?: string | null) => (t ?? '').replace(/\s+/g, ' ').trim() || 'Commentaire'
   const qui = mien ? 'ton commentaire' : `le commentaire de ${auteur.display_name}`
   const actions: { label: string; destructive?: boolean; go: () => void }[] = provisoire
     ? []
@@ -1882,9 +1885,9 @@ function Commentaire({ c, texte, vers, cite, onCite, aime, nbAime, nbReponses = 
               go: async () => {
                 const supprimer = () => run((api) => api.deleteMoment(c))
                 // des réponses partent avec lui : on demande ; sinon, il se barre et « Annuler » le rend (Elisa, 17 déc.)
-                if (!nbReponses) return choc(), retirerPlusTard({ cle: `commentaire:${c.id}`, faire: async () => (await new Promise((ok) => window.setTimeout(ok, PLI_MS)), await supprimer()) })
+                if (!nbReponses) return choc(), void retirerSurPlace({ cle: `commentaire:${c.id}`, nom: extrait(c.body), feuille: true, faire: async () => (await new Promise((ok) => window.setTimeout(ok, PLI_MS)), await supprimer()) })
                 const message = nbReponses > 1 ? `Ses ${nbReponses} réponses partent avec lui.` : 'Sa réponse part avec lui.'
-                if (await confirmer({ title: 'Supprimer ce commentaire ?', message, confirm: 'Supprimer', destructive: true })) void supprimer()
+                if (await confirmer({ title: 'Supprimer ce commentaire ?', message, confirm: 'Supprimer', destructive: true })) choc(), void retirerConfirme(`commentaire:${c.id}`, supprimer)
               },
             }]
           : []),
@@ -1904,16 +1907,16 @@ function Commentaire({ c, texte, vers, cite, onCite, aime, nbAime, nbReponses = 
   }
   if (retrait)
     return (
-      <Repli ferme={retrait.phase === 'part'}>
+      <Repli retire={retrait.cle} ferme={retrait.phase === 'part'}>
         <div className="flex items-center gap-2.5">
-          <span className="opacity-50"><Avatar m={auteur} size={petit ? 28 : AVATAR_COMMENTAIRE} /></span>
-          <LigneRetiree nom={(c.body ?? '').replace(/\s+/g, ' ').trim() || 'Commentaire'} retrait={retrait} className="flex-1 rounded-[18px] bg-carte py-1.5 pl-3.5 pr-2 shadow-carte" />
+          <span data-reste="tete" className="opacity-50"><Avatar m={auteur} size={petit ? 28 : AVATAR_COMMENTAIRE} /></span>
+          <LigneRetiree nom={extrait(c.body)} retrait={retrait} className="flex-1 rounded-[18px] bg-carte py-1.5 pl-3.5 pr-2 shadow-carte" />
         </div>
       </Repli>
     )
   return (
-    <div data-com={cleCommentaire(c)} className={`flex items-start gap-2.5 transition-opacity ${provisoire ? 'opacity-60' : envoyeIci.current ? '' : 'anim-fondu'}`}>
-      <Avatar m={auteur} size={petit ? 28 : AVATAR_COMMENTAIRE} />
+    <div data-com={cleCommentaire(c)} data-retire={`commentaire:${c.id}`} className={`flex items-start gap-2.5 transition-opacity ${provisoire ? 'opacity-60' : envoyeIci.current ? '' : 'anim-fondu'}`}>
+      <span data-reste="tete" className="shrink-0"><Avatar m={auteur} size={petit ? 28 : AVATAR_COMMENTAIRE} /></span>
       <div className="min-w-0 flex-1">
         {/* le commentaire auquel on répond (ou qu'on modifie) : un liseré lavande, le temps d'écrire */}
         <div className={`relative rounded-[18px] bg-carte py-2 pl-3.5 shadow-carte transition-shadow duration-200 ${actions.length ? 'pr-10' : 'pr-3.5'} ${cible ? 'ring-2 ring-teinte/35' : ''} ${neuf ? 'com-arrive' : ''}`}>
@@ -1945,7 +1948,7 @@ function Commentaire({ c, texte, vers, cite, onCite, aime, nbAime, nbReponses = 
               </button>
             )
           })()}
-          {(texte ?? c.body) && <p className="whitespace-pre-wrap wrap-break-word text-sous"><AvecMention texte={(texte ?? c.body)!} /></p>}
+          {(texte ?? c.body) && <p data-nom="" className="whitespace-pre-wrap wrap-break-word text-sous"><AvecMention texte={(texte ?? c.body)!} /></p>}
           {c.sticker && <StickerImg cle={c.sticker} className="mt-1 block h-16 w-16 object-contain" />}
           {actions.length > 0 && (
             <button type="button" onClick={() => void menu()} aria-haspopup="menu" aria-label={`Options pour ${qui}`} className="presse cible absolute right-1.5 top-1 grid h-8 w-8 place-items-center rounded-full text-brume">

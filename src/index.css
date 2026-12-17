@@ -2296,13 +2296,21 @@ html.grand-texte .jeux-grille { grid-template-columns: repeat(2, minmax(0, 1fr))
 /* la tâche cochée : le trait se tire de gauche à droite, même sur deux lignes */
 .trait-barre { background: linear-gradient(currentColor, currentColor) 0 56% / 0 1.6px no-repeat; transition: background-size 0.2s ease-in; }
 .trait-barre-mis { background-size: 100% 1.6px; transition: background-size 0.42s cubic-bezier(0.5, 0, 0.2, 1) 0.08s; }
-/* ce qu'on vient de retirer : le même trait se tire tout seul, puis la ligne se replie quand l'anneau est vide */
-.trait-tire { background: linear-gradient(currentColor, currentColor) 0 56% / 100% 1.6px no-repeat; animation: traitTire 0.42s cubic-bezier(0.5, 0, 0.2, 1) 0.08s backwards; }
+/* ce qu'on vient de retirer : le même trait se tire tout seul, puis la ligne se replie quand l'anneau est vide
+   (le trait attend que le nom soit arrivé à sa place) */
+.trait-tire { background: linear-gradient(currentColor, currentColor) 0 56% / 100% 1.6px no-repeat; animation: traitTire 0.46s cubic-bezier(0.5, 0, 0.2, 1) 0.3s backwards; }
 @keyframes traitTire { from { background-size: 0 1.6px; } }
-.repli { display: grid; grid-template-rows: 1fr; transition: grid-template-rows 0.32s var(--ease-ressort), opacity 0.22s ease, margin 0.32s var(--ease-ressort); }
+.repli { display: grid; grid-template-rows: 1fr; transition: grid-template-rows 0.42s cubic-bezier(0.32, 0.72, 0, 1), opacity 0.26s ease, margin 0.42s cubic-bezier(0.32, 0.72, 0, 1); }
 .repli > div { min-height: 0; min-width: 0; }
-.repli-ferme { grid-template-rows: 0fr; opacity: 0; margin-top: 0 !important; }
+.repli-ferme { grid-template-rows: 0fr; opacity: 0; margin-top: 0 !important; margin-bottom: 0 !important; }
+/* la dernière d'une liste : celle d'avant perdra l'espace qui les séparait, il part avec elle (sinon la page sautait de 8 px) */
+.space-y-2 > .repli-ferme:last-child:not(:first-child) { margin-top: -8px !important; }
 .repli-ferme > div { overflow: hidden; }
+/* il prend la place de celui qui se replie : il s'ouvre au même rythme */
+.ligne-grandit { display: grid; animation: ligneGrandit 0.42s cubic-bezier(0.32, 0.72, 0, 1) both; }
+.ligne-grandit > * { min-height: 0; overflow: hidden; }
+@keyframes ligneGrandit { from { grid-template-rows: 0fr; opacity: 0; } to { grid-template-rows: 1fr; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .ligne-grandit { animation: none; } }
 /* un rendez-vous qui vient d'arriver : il se pose et s'illumine, sa feuille de calendrier tourne */
 .agenda-arrive { animation: agendaArrive 1.5s var(--ease-ressort) 0.28s both; }
 @keyframes agendaArrive { 0% { opacity: 0; transform: translateY(14px) scale(0.95); box-shadow: 0 0 0 0 rgba(112, 80, 213, 0); } 24% { opacity: 1; transform: scale(1.015); box-shadow: 0 0 0 3px rgba(112, 80, 213, 0.5); } 40% { transform: none; } 100% { opacity: 1; transform: none; box-shadow: 0 0 0 3px rgba(112, 80, 213, 0); } }

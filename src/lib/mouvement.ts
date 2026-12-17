@@ -168,6 +168,159 @@ export function enGlissant(racine: HTMLElement | null, changer: () => void) {
   }
 }
 
+// ───────── Retirer sans brusquer (Elisa, 17 déc. : « quand on supprime un événement ou un truc dans la wishlist, c'est
+// brutal après le retour à l'écran normal ») ─────────
+// Ce qu'on retire porte data-retire="sa clé", et son nom data-nom, avant comme après :
+//  • surPlace : la carte se tasse autour de son nom, qui ne disparaît jamais : il glisse jusqu'à sa place dans la ligne
+//    barrée (et data-reste="…", sa date par exemple, avec lui). « Annuler » fait le chemin inverse.
+//  • replier : ce qu'on a confirmé (une publication, un billet…) se replie là où il était, avant de partir pour de bon.
+
+/** La feuille est redescendue, l'écran est revenu : on peut voir bouger ce qu'il y a dessous. */
+export const APRES_FEUILLE = 360
+export const apresFeuille = () => new Promise<void>((ok) => window.setTimeout(ok, calme() ? 0 : APRES_FEUILLE))
+
+const DUREE_TASSE = 480
+const rangements = new WeakMap<Element, () => void>()
+const marques = (cle: string) => [...document.querySelectorAll<HTMLElement>(`[data-retire="${CSS.escape(cle)}"]`)].filter((el) => !el.closest('.fantome'))
+const aLEcran = (el: HTMLElement) => {
+  if (!el.offsetParent) return false
+  const r = el.getBoundingClientRect()
+  return r.height > 0 && r.bottom > 40 && r.top < window.innerHeight - 40
+}
+/** Voit-on, là, au moins un endroit où c'est affiché ? (sinon, « Annuler » se propose dans un bandeau) */
+export const seVoit = (cle: string) => typeof document !== 'undefined' && marques(cle).some(aLEcran)
+
+/** Ce qui reste à l'écran d'un état à l'autre : le nom, et ce qui porte data-reste. */
+const quiReste = (el: HTMLElement) => {
+  const m = new Map<string, HTMLElement>()
+  for (const n of el.querySelectorAll<HTMLElement>('[data-nom], [data-reste]')) {
+    const k = n.dataset.reste ?? 'nom'
+    const bloc = getComputedStyle(n).display === 'inline' ? n.parentElement : n
+    if (bloc && !m.has(k)) m.set(k, bloc)
+  }
+  return m
+}
+const laCarte = (el: HTMLElement) => (el.matches('.groupe') ? el : el.querySelector<HTMLElement>('.groupe'))
+/** Tout ce qu'il y a dans `el`, sauf ce qui reste (et ce qui le porte). */
+const autour = (el: HTMLElement, restent: HTMLElement[]): HTMLElement[] =>
+  ([...el.children] as HTMLElement[]).flatMap((f) => (restent.includes(f) ? [] : restent.some((n) => f.contains(n)) ? autour(f, restent) : [f]))
+
+/** Change ce qui porte cette clé en gardant son nom à l'écran : ce qui est dessous remonte avec lui, rien ne saute. */
+export function surPlace(cle: string, changer: () => void) {
+  if (typeof document === 'undefined' || calme() || document.hidden) return changer()
+  const avant = marques(cle).map((el) => {
+    if (!aLEcran(el)) return null
+    const r = el.getBoundingClientRect()
+    const restes = new Map([...quiReste(el)].map(([k, n]) => {
+      const s = getComputedStyle(n)
+      return [k, { r: n.getBoundingClientRect(), taille: parseFloat(s.fontSize) || 16, couleur: s.color }] as const
+    }))
+    rangements.get(el)?.()
+    return { r, copie: copier(el), restes }
+  })
+  if (!avant.some(Boolean)) return changer()
+  flushSync(changer)
+  marques(cle).forEach((el, i) => {
+    const a = avant[i]
+    if (!a || !el.offsetParent) return
+    // (sa petite entrée en cascade ne se joue pas : elle est déjà là)
+    for (const x of el.getAnimations?.() ?? []) if ('animationName' in x) x.finish()
+    const carte = laCarte(el)
+    const restent = new Map([...quiReste(el)].filter(([k]) => a.restes.has(k)))
+    const h0 = a.r.height
+    const h1 = el.getBoundingClientRect().height
+    const tasse = h1 < h0
+    const places = new Map([...restent].map(([k, n]) => [k, n.getBoundingClientRect()]))
+    const fini: (() => void)[] = []
+    const poser = (n: HTMLElement, style: Partial<CSSStyleDeclaration>) => {
+      const d = Object.fromEntries(Object.keys(style).map((k) => [k, n.style[k as 'color']]))
+      Object.assign(n.style, style)
+      fini.push(() => void Object.assign(n.style, d))
+    }
+    const jouer = (n: HTMLElement, k: Keyframe[], o: KeyframeAnimationOptions) => {
+      const x = n.animate(k, { easing: COURBE, id: NOM, ...o })
+      fini.push(() => x.cancel())
+      return x
+    }
+    // l'ancienne : son nom est déjà sur la nouvelle, le reste s'efface
+    if (a.copie && el.parentElement) {
+      const { c } = a.copie
+      const image = poserCopie(a.copie, a.r, el.parentElement)
+      fini.push(() => image.remove())
+      quiReste(c).forEach((n, k) => restent.has(k) && (n.style.visibility = 'hidden'))
+      const fond = laCarte(c)
+      if (tasse && fond && carte) {
+        // sa carte reste, et se tasse jusqu'à la taille de la ligne barrée, posée dessus sans fond le temps d'y être
+        ;[...fond.children].forEach((f) => f.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 190, easing: 'ease-out', fill: 'forwards' }))
+        Object.assign(fond.style, { overflow: 'hidden', minHeight: '0' })
+        fond.animate([{ height: `${fond.offsetHeight}px` }, { height: `${carte.offsetHeight}px` }], { duration: DUREE_TASSE, easing: COURBE, fill: 'forwards' })
+        poser(carte, { background: 'transparent', boxShadow: 'none' })
+      } else {
+        if (fond && !tasse) Object.assign(fond.style, { background: 'transparent', boxShadow: 'none' })
+        image.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 170, easing: 'ease-out', fill: 'forwards' })
+      }
+      if (tasse) poser(el, { position: 'relative', zIndex: '1' })
+    }
+    let dernier: Animation | null = null
+    if (tasse) {
+      dernier = jouer(el, [{ paddingBottom: `${h0 - h1 + (parseFloat(getComputedStyle(el).paddingBottom) || 0)}px` }, { paddingBottom: getComputedStyle(el).paddingBottom }], { duration: DUREE_TASSE })
+    } else {
+      const boite = carte ?? el
+      const b1 = boite.getBoundingClientRect().height
+      poser(boite, { overflow: 'hidden', minHeight: '0' })
+      dernier = jouer(boite, [{ height: `${Math.max(0, b1 - (h1 - h0))}px` }, { height: `${b1}px` }], { duration: DUREE_TASSE })
+      for (const f of autour(boite, [...restent.values()])) jouer(f, [{ opacity: 0 }, { opacity: 1 }], { duration: 280, delay: 110, easing: 'ease-out', fill: 'backwards' })
+    }
+    restent.forEach((n, cleReste) => {
+      const d = a.restes.get(cleReste)!
+      const r = places.get(cleReste)!
+      const s = getComputedStyle(n)
+      const k = n.dataset.reste ? d.r.width / (r.width || 1) : d.taille / (parseFloat(s.fontSize) || 16)
+      poser(n, { transformOrigin: '0 0' })
+      jouer(n, [{ transform: `translate(${d.r.left - r.left}px, ${d.r.top - r.top}px) scale(${k})`, color: d.couleur }, { transform: 'none', color: s.color }], { duration: DUREE_TASSE })
+    })
+    const ranger = () => {
+      if (rangements.get(el) !== ranger) return
+      rangements.delete(el)
+      fini.forEach((f) => f())
+    }
+    rangements.set(el, ranger)
+    dernier.onfinish = ranger
+    window.setTimeout(ranger, DUREE_TASSE + 200)
+  })
+}
+
+/** Replie ce qui porte cette clé, et le laisse replié. Rend de quoi le rouvrir (la suppression n'a pas abouti). */
+export async function replier(cle: string): Promise<() => void> {
+  if (typeof document === 'undefined' || calme() || document.hidden) return () => undefined
+  const anims = marques(cle).filter(aLEcran).map((el) => {
+    const s = getComputedStyle(el)
+    const cadre = el.parentElement && getComputedStyle(el.parentElement)
+    // ce qui séparait deux cartes s'en va avec celle-ci : l'espace de la colonne, ou, pour la dernière d'une liste
+    // (space-y-…), la marge que celle d'avant perdra
+    const colonne = cadre && (cadre.display.includes('grid') || (cadre.display.includes('flex') && cadre.flexDirection === 'column'))
+    const ecart = colonne && el.parentElement!.children.length > 1 ? parseFloat(cadre.rowGap) || 0 : 0
+    const derniere = !el.nextElementSibling && el.previousElementSibling && /(^|\s)space-y-/.test(el.parentElement?.className ?? '')
+    const marge = derniere ? parseFloat(getComputedStyle(el.previousElementSibling!).marginBottom) || 0 : 0
+    const overflow = el.style.overflow
+    el.style.overflow = 'hidden'
+    // dans une rangée (les billets), c'est la largeur qui se referme
+    const rangee = !colonne && cadre?.display.includes('flex')
+    const a = rangee ? el.animate([
+      { width: `${el.offsetWidth}px`, opacity: 1, transform: 'none', marginRight: s.marginRight },
+      { opacity: 0, transform: 'scale(0.9)', offset: 0.5 },
+      { width: '0px', opacity: 0, transform: 'scale(0.9)', marginRight: `${-(parseFloat(cadre!.columnGap) || 0)}px` },
+    ], { duration: 460, easing: COURBE, fill: 'forwards', id: NOM }) : el.animate([
+      { height: `${el.offsetHeight}px`, minHeight: '0px', opacity: 1, marginTop: s.marginTop, marginBottom: s.marginBottom, paddingTop: s.paddingTop, paddingBottom: s.paddingBottom },
+      { opacity: 0, offset: 0.55 },
+      { height: '0px', minHeight: '0px', opacity: 0, marginTop: `${-marge}px`, marginBottom: `${-ecart}px`, paddingTop: '0px', paddingBottom: '0px' },
+    ], { duration: 460, easing: COURBE, fill: 'forwards', id: NOM })
+    return { a, defaire: () => { a.cancel(); el.style.overflow = overflow } }
+  })
+  if (anims.length) await Promise.race([Promise.allSettled(anims.map((x) => x.a.finished)), new Promise((ok) => window.setTimeout(ok, 700))])
+  return () => anims.forEach((x) => x.defaire())
+}
+
 /** Les blocs affichés après `ancre`, jusqu'au bout de la zone qui défile (ou de `limite`). */
 function suite(ancre: Element, limite: Element, incluse: boolean): HTMLElement[] {
   const blocs: HTMLElement[] = []

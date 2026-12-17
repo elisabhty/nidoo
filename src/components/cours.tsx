@@ -20,7 +20,8 @@ import { nouvelEleve, PetitSheet } from './petit'
 import { useHome } from '../lib/store'
 import { lookOf } from '../lib/look'
 import { persoOf } from '../lib/persos'
-import { select, success, tap, warn } from '../lib/haptic'
+import { choc, select, success, tap, warn } from '../lib/haptic'
+import { retirerConfirme } from '../lib/retirer'
 import { passerContenu } from '../lib/mouvement'
 import { photoEnJpeg } from '../lib/photoPersonnage'
 import { vacancesDeLaZone, VILLES_DES_ZONES } from '../lib/vacances'
@@ -688,7 +689,7 @@ function ListeDuJour({ creneaux, date, maintenant, cascade, vacances, prenom, es
         const actuel = enCeMoment(c, date, maintenant)
         return (
           // les cartes arrivent l'une après l'autre au premier affichage ; d'un jour à l'autre, c'est la journée qui glisse
-          <li key={c.cle} className={`flex gap-2.5 ${cascade ? 'agenda-entre' : ''}`} style={cascade ? { animationDelay: `${Math.min(i * 35, 245)}ms` } : undefined}>
+          <li key={c.cle} data-retire={c.cours ? `cours:${c.cours.id}` : undefined} className={`flex gap-2.5 ${cascade ? 'agenda-entre' : ''}`} style={cascade ? { animationDelay: `${Math.min(i * 35, 245)}ms` } : undefined}>
             <span className="w-[42px] shrink-0 pt-3 text-right leading-tight">
               <span className="block text-note font-semibold tabular-nums">{heureDite(c.debut)}</span>
               <span className="block text-mini tabular-nums text-brume">{heureDite(c.fin)}</span>
@@ -941,10 +942,13 @@ function CoursFiche({ creneau, date, enfant, modifiable, estMoi, source, fichier
     if (!c.cours) return
     const ok = await confirmer({ title: `Retirer « ${c.titre} » ?`, message: `Le cours du ${JOURS[c.cours.jour - 1].toLowerCase()} ${heureDite(c.debut)} disparaît ${estMoi ? 'de ton emploi du temps' : `de l’emploi du temps de ${enfant.display_name}`}.`, confirm: 'Retirer', destructive: true })
     if (!ok) return
+    // la fiche redescend, puis le cours se replie dans la journée (Elisa, 17 déc. : « c'est brutal »)
+    const id = c.cours.id
+    choc()
+    onClose()
     try {
-      await api.retirerCours(state.family.id, [c.cours.id])
+      await retirerConfirme(`cours:${id}`, () => api.retirerCours(state.family.id, [id]))
       signalerCours()
-      onClose()
     } catch {
       toast('Pas de réseau : réessaie dans un instant.', 'err')
     }

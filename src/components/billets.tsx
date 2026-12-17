@@ -8,7 +8,8 @@ import { confirmer } from './ui'
 import { useHome } from '../lib/store'
 import { compressImage, errorText } from '../lib/util'
 import type { Billet, BilletALier } from '../lib/types'
-import { success, tap } from '../lib/haptic'
+import { choc, success, tap } from '../lib/haptic'
+import { retirerConfirme } from '../lib/retirer'
 
 /** Un fichier choisi devient un billet à envoyer : une photo réduite à 2000 px (le QR code reste net), un PDF tel quel. */
 export async function billetDuFichier(f: File): Promise<BilletALier> {
@@ -136,9 +137,11 @@ export function BilletsEvenement({ eventId, createur }: { eventId: string; creat
   const retirer = async (b: Billet) => {
     const ok = await confirmer({ title: 'Retirer ce billet ?', message: 'Il ne sera plus gardé avec l’événement, pour personne.', confirm: 'Retirer', destructive: true })
     if (!ok) return
+    // son image en grand se ferme, puis sa vignette se referme dans la fiche (Elisa, 17 déc. : « c'est brutal »)
+    choc()
+    setVu(null)
     try {
-      await api.retirerBillet(state.family.id, b)
-      setVu(null)
+      await retirerConfirme(`billet:${b.id}`, () => api.retirerBillet(state.family.id, b))
       setListe((l) => (l ?? []).filter((x) => x.id !== b.id))
       signalerBillets()
     } catch (e) {
@@ -168,7 +171,7 @@ export function BilletsEvenement({ eventId, createur }: { eventId: string; creat
       </div>
       <div className="-mx-1 mt-2 flex gap-2.5 overflow-x-auto no-bar px-1 pb-1 pt-1">
         {liste.map((b) => (
-          <div key={b.id} className="relative shrink-0">
+          <div key={b.id} data-retire={`billet:${b.id}`} className="relative shrink-0">
           <button type="button" onClick={() => ouvrir(b)} className="presse relative flex h-[92px] w-[92px] flex-col items-center justify-center gap-1 overflow-hidden rounded-2xl bg-doux ring-1 ring-trait" aria-label={`Ouvrir ${b.type === 'application/pdf' ? 'le PDF' : 'le billet'}${b.nom ? ` ${b.nom}` : ''}`}>
             {b.type !== 'application/pdf' && b.url ? (
               // la photo du billet en entier, comme un aperçu de Fichiers sur iPhone (Elisa, 13 déc. : « version Apple ») :

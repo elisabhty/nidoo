@@ -35,6 +35,7 @@ import { bravo, confettis } from '../lib/fete'
 import { useHome } from '../lib/store'
 import { creerTimersListe } from '../lib/timersListe'
 import { PLI_MS, REPENTIR, reprendre, retirerPlusTard, useRetraits } from '../lib/repentirs'
+import { cleEvenement, retirerSurPlace } from '../lib/retirer'
 import { BoutonAnnuler, LigneRetiree, Repli } from '../components/gestes'
 import { annulerApresValidation, assignes, correspondAjout, doublonTache, versAssignes, effacerAnnulationTache, tachePourMoi, verrouillerTaches, type AnnulationTache } from '../lib/ajoutTache'
 import { estNoel } from '../lib/liensEvenements'
@@ -68,6 +69,7 @@ function mondayOf(d: Date) {
 }
 function Semaine({ onOpen, onAdd }: { onOpen: (o: Ouvert) => void; onAdd: (day: Date) => void }) {
   const { state } = useHome()
+  const retraits = useRetraits()
   const [offset, setOffset] = useState(0)
   const refs = useRef<Record<string, HTMLDivElement | null>>({})
   const monday = mondayOf(new Date())
@@ -85,7 +87,7 @@ function Semaine({ onOpen, onAdd }: { onOpen: (o: Ouvert) => void; onAdd: (day: 
     monday.getMonth() === sunday.getMonth()
       ? `${monday.getDate()} – ${sunday.getDate()} ${sunday.toLocaleDateString('fr-FR', { month: 'long' })}`
       : `${monday.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })} – ${sunday.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}`
-  const total = byDay.reduce((n, l) => n + l.length, 0)
+  const total = byDay.reduce((n, l) => n + l.filter((x) => !retraits.has(cleEvenement(x.e.id))).length, 0)
 
   return (
     <>
@@ -143,7 +145,7 @@ function Semaine({ onOpen, onAdd }: { onOpen: (o: Ouvert) => void; onAdd: (day: 
                 <span className={`text-legende font-semibold uppercase ${now ? 'text-teinte' : 'text-brume'} ${efface ? 'opacity-60' : ''}`}>{day.toLocaleDateString('fr-FR', { weekday: 'narrow' })}</span>
                 <span className={`flex h-9 w-9 items-center justify-center rounded-full font-rond text-[17px] font-semibold ${now ? 'bg-teinte text-white' : fe ? `bg-peche-doux text-peche-fonce ${efface ? 'opacity-60' : ''}` : efface ? 'text-pale' : ''}`}>{day.getDate()}</span>
                 <span className="flex h-[6px] items-center gap-[3px]">
-                  {byDay[i].slice(0, 3).map((x) => (
+                  {byDay[i].filter((x) => !retraits.has(cleEvenement(x.e.id))).slice(0, 3).map((x) => (
                     <span key={x.e.id} className="h-[6px] w-[6px] rounded-full" style={{ background: categorieDe(x.e.kind).couleur }} />
                   ))}
                 </span>
@@ -200,6 +202,7 @@ const ENCRE = '#201b2e'
  */
 function RubanSemaine({ onOpen, onAdd }: { onOpen: (o: Ouvert) => void; onAdd: (day: Date) => void }) {
   const { state } = useHome()
+  const retraits = useRetraits()
   const [choisi, setChoisi] = useState<string | null>(null)
   const monday = mondayOf(new Date())
   const days = Array.from({ length: 7 }, (_, i) => new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + i))
@@ -243,7 +246,7 @@ function RubanSemaine({ onOpen, onAdd }: { onOpen: (o: Ouvert) => void; onAdd: (
                 <span className={`text-legende font-semibold ${now || pris ? 'text-teinte-fonce' : 'text-brume'} ${efface ? 'opacity-60' : ''}`}>{day.toLocaleDateString('fr-FR', { weekday: 'short' }).replace('.', '').replace(/^./, (c) => c.toUpperCase())}</span>
                 <span className={`flex h-9 w-9 items-center justify-center rounded-full font-rond text-[17px] font-semibold ${now ? 'bg-teinte text-white' : fe ? `bg-peche-doux text-peche-fonce ${efface ? 'opacity-60' : ''}` : efface ? 'text-pale opacity-60' : 'text-encre'}`}>{day.getDate()}</span>
                 <span className="flex h-[6px] items-center gap-[3px]">
-                  {byDay[i].slice(0, 3).map((x) => (
+                  {byDay[i].filter((x) => !retraits.has(cleEvenement(x.e.id))).slice(0, 3).map((x) => (
                     <span key={x.e.id} className="h-[6px] w-[6px] rounded-full" style={{ background: categorieDe(x.e.kind).couleur }} />
                   ))}
                 </span>
@@ -278,6 +281,7 @@ function LigneEvt({ id, onOpen, className, children }: { id: string; onOpen: () 
  *  « Rien de prévu », à droite « + » pour en ajouter un ce jour-là. Un jour vide se touche en entier pour ajouter. */
 function JoursAgenda({ jours: tous, onOpen, onAdd, refs, className = '', sansPasseVide = false }: { jours: { day: Date; list: Ouvert[] }[]; onOpen: (o: Ouvert) => void; onAdd: (day: Date) => void; refs?: MutableRefObject<Record<string, HTMLDivElement | null>>; className?: string; /** la Semaine : un jour passé où il n'y a rien eu n'a pas de ligne */ sansPasseVide?: boolean }) {
   const { state } = useHome()
+  const retraits = useRetraits()
   // à la première fois : tout ce qui existe déjà est connu ; ensuite, un événement nouveau s'éclaire une fois
   if (!evtsInit && state.events.length) {
     for (const e of state.events) evtsConnus.add(e.id)
@@ -343,11 +347,17 @@ function JoursAgenda({ jours: tous, onOpen, onAdd, refs, className = '', sansPas
                 list.map(({ e, at }, i) => {
                   const notes = lireNotes(e.description)
                   const liens = notes.seuls.filter((l) => l !== notes.carte || !e.lieu || !routeEvenement(e, state.endroits)).slice(0, 2)
+                  // supprimé : il se barre à sa place, « Annuler » au bout, puis sa ligne se replie (Elisa, 17 déc.)
+                  const retrait = retraits.get(cleEvenement(e.id))
                   return (
-                  <LigneEvt key={e.id} id={`jour-${k}-${e.id}`} onOpen={() => onOpen({ e, at })} className={`flex min-h-[60px] items-center gap-2.5 py-2 pr-2 ${i || fe ? 'border-t border-trait' : ''} ${evtsConnus.has(e.id) ? '' : 'ligne-arrive'}`}>
-                    <EventIcon event={e} size={30} className="shrink-0" />
+                  <Repli key={e.id} retire={cleEvenement(e.id)} ferme={retrait?.phase === 'part'}>
+                  {retrait ? (
+                    <LigneRetiree nom={titreCalendrier(e)} retrait={retrait} icone={<span data-reste="image" className="shrink-0"><EventIcon event={e} size={30} /></span>} className={`min-h-[60px] gap-2.5 py-2 pr-2 ${i || fe ? 'border-t border-trait' : ''}`} />
+                  ) : (
+                  <LigneEvt id={`jour-${k}-${e.id}`} onOpen={() => onOpen({ e, at })} className={`flex min-h-[60px] items-center gap-2.5 py-2 pr-2 ${i || fe ? 'border-t border-trait' : ''} ${evtsConnus.has(e.id) ? '' : 'ligne-arrive'}`}>
+                    <span data-reste="image" className="shrink-0"><EventIcon event={e} size={30} /></span>
                     <span className="min-w-0 flex-1">
-                      <span id={`jour-${k}-${e.id}-t`} aria-hidden="true" className="block wrap-break-word text-corps">{titreCalendrier(e)}</span>
+                      <span id={`jour-${k}-${e.id}-t`} data-nom="" aria-hidden="true" className="block wrap-break-word text-corps">{titreCalendrier(e)}</span>
                       <span id={`jour-${k}-${e.id}-q`} aria-hidden="true" className="block wrap-break-word text-note text-brume">
                         {/* un anniversaire dure toujours toute la journée : dans combien de jours, à la place */}
                         {(e.kind === 'anniversaire' && libelleCompteAReboursAnniversaire(at)) || (e.all_day ? (rythme(e, at) && !repeteDe(e) ? rythme(e, at) : 'Toute la journée') : timeLabel(at))}
@@ -359,6 +369,8 @@ function JoursAgenda({ jours: tous, onOpen, onAdd, refs, className = '', sansPas
                     </span>
                     {!!e.members?.length && <MemberStack ids={e.members} size={24} max={3} />}
                   </LigneEvt>
+                  )}
+                  </Repli>
                   )
                 })
               ) : fe ? null : (
@@ -383,6 +395,7 @@ function JoursAgenda({ jours: tous, onOpen, onAdd, refs, className = '', sansPas
  *  catégorie) ; on touche un jour, sa journée s'affiche dessous. On change de mois avec les flèches ou en glissant. */
 function Mois({ onOpen, onAdd }: { onOpen: (o: Ouvert) => void; onAdd: (day: Date) => void }) {
   const { state } = useHome()
+  const retraits = useRetraits()
   const auj = isoDe(new Date())
   const [vue, setVue] = useState(() => moisDe(auj))
   const [choisi, setChoisi] = useState(auj)
@@ -409,7 +422,7 @@ function Mois({ onOpen, onAdd }: { onOpen: (o: Ouvert) => void; onAdd: (day: Dat
     return m
   }, [cases, state.events])
   // combien de rendez-vous de la famille ce mois-ci (un événement sur plusieurs jours compte une fois)
-  const total = new Set([...parJour.values()].flat().map((x) => x.e.id)).size
+  const total = new Set([...parJour.values()].flat().map((x) => x.e.id).filter((id) => !retraits.has(cleEvenement(id)))).size
   const bouger = (d: number) => {
     tap()
     setSens(d)
@@ -487,7 +500,7 @@ function Mois({ onOpen, onAdd }: { onOpen: (o: Ouvert) => void; onAdd: (day: Dat
                   {Number(iso.slice(8))}
                 </span>
                 <span className="flex h-[6px] items-center gap-[3px]">
-                  {l.slice(0, 3).map((x) => (
+                  {l.filter((x) => !retraits.has(cleEvenement(x.e.id))).slice(0, 3).map((x) => (
                     <span key={x.e.id} className="h-[5px] w-[5px] rounded-full" style={{ background: categorieDe(x.e.kind).couleur }} />
                   ))}
                 </span>
@@ -553,7 +566,7 @@ function Coche({ fait }: { fait: boolean }) {
 /** Une ligne de la liste. Retirée (poubelle ou « Retirer ») : elle frémit, s'efface en glissant un peu, et la place
  *  se referme d'un seul mouvement. Plus de bande rouge ni de fond rose, plus de glisser pour retirer (Elisa, 21 novembre :
  *  « j'aime pas le truc rouge qui apparaît, ça sert à rien »). */
-function Ligne({ children, partant = false, range = false, entre = false }: { children: ReactNode; partant?: boolean; range?: boolean; entre?: boolean }) {
+function Ligne({ children, partant = false, range = false, entre = false, retire }: { children: ReactNode; /** (data-retire : voir surPlace) */ retire?: string; partant?: boolean; range?: boolean; entre?: boolean }) {
   // une ligne qui arrive ouvre sa place en douceur : les lignes dessous glissent, elles ne sautent plus
   const [ouverte, setOuverte] = useState(!entre)
   useLayoutEffect(() => {
@@ -562,7 +575,7 @@ function Ligne({ children, partant = false, range = false, entre = false }: { ch
     return () => cancelAnimationFrame(i)
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
   return (
-    <div className={`grid transition-[grid-template-rows,opacity] duration-320 ease-ressort ${partant ? 'delay-140' : ''} ${partant || range || !ouverte ? 'grid-rows-[0fr] opacity-0' : 'grid-rows-[1fr]'}`}>
+    <div data-retire={retire} className={`grid transition-[grid-template-rows,opacity] duration-320 ease-ressort ${partant ? 'delay-140' : ''} ${partant || range || !ouverte ? 'grid-rows-[0fr] opacity-0' : 'grid-rows-[1fr]'}`}>
       <div className="min-h-0 overflow-hidden">
         <div
           className="bg-carte"
@@ -1574,6 +1587,8 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
   // ajouter et retirer se sentent et se voient (Elisa, 21 novembre) : la ligne qui arrive s'éclaire un instant,
   // celle qui part vibre, file vers la gauche et la place se referme
   const [partants, setPartants] = useState<string[]>([])
+  /** Sa ligne se replie (cochée ou retirée) : sa carte, si elle était la dernière, se replie avec elle. */
+  const quitte = (id: string) => ranges.includes(id) || partants.includes(id)
   const [arrivees, setArrivees] = useState<string[]>([])
   const marquerArrivee = (nom: string) => {
     if (!timers.vivant) return
@@ -1598,8 +1613,9 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
     if (ids.length === 1) {
       const id = ids[0]
       const i = items.find((x) => x.id === id)
-      return retirerPlusTard({
+      return void retirerSurPlace({
         cle: `article:${id}`,
+        nom: !i ? '' : tache ? i.title : lireArticle(i.title).nom,
         faire: async () => {
           if (timers.vivant) {
             setPartants((p) => [...p, id])
@@ -1687,12 +1703,12 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
     const retrait = retraitDe(i)
     if (retrait)
       return (
-        <Ligne key={cleDe(i)} partant={partants.includes(i.id)}>
+        <Ligne key={cleDe(i)} retire={`article:${i.id}`} partant={partants.includes(i.id)}>
           <LigneRetiree nom={tache ? i.title : art.nom} retrait={retrait} onPointerDown={garderLeClavier} className={`min-h-[54px] py-1.5 pl-4 pr-3 ${dernier ? '' : 'border-b border-trait'}`} />
         </Ligne>
       )
     return (
-      <Ligne key={cleDe(i)} entre={nouvelles.current.has(cleDe(i))} partant={partants.includes(i.id)} range={ranges.includes(i.id)}>
+      <Ligne key={cleDe(i)} retire={`article:${i.id}`} entre={nouvelles.current.has(cleDe(i))} partant={partants.includes(i.id)} range={ranges.includes(i.id)}>
         <Glisser actif={!tache && !editing && !attente} onRetirer={() => retirerAnime([i.id])}>
         <div data-ligne-tache={tache ? '' : undefined} className={`flex items-center bg-carte ${arrivees.includes(cle(tache ? i.title : art.nom)) ? 'ligne-arrive' : ''} ${barres.includes(i.id) ? 'ligne-faite' : ''} ${dernier || evenement || (!tache && !editing && !attente && estVague(art.nom)) ? '' : 'border-b border-trait'}`}>
           {/* le gris du toucher s'arrête avant la quantité, avec un peu d'air (Elisa, 21 novembre) */}
@@ -1710,7 +1726,7 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
             >
               <span className="min-w-0 flex-1">
                 <span className="block text-corps">
-                  <span data-titre-ligne={cleDe(i)} className={barres.includes(i.id) ? 'barre-lente' : ''}>{i.title}</span>
+                  <span data-nom="" data-titre-ligne={cleDe(i)} className={barres.includes(i.id) ? 'barre-lente' : ''}>{i.title}</span>
                 </span>
                 {/* son échéance, sous le nom : en pêche quand c'est aujourd'hui ou passé */}
                 {i.echeance && <Echeance iso={i.echeance} className="mt-0.5" />}
@@ -1720,7 +1736,7 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
             <button ref={i.id === raccourci?.tache ? ligneVisee : undefined} onClick={(e) => basculer(i, e.currentTarget)} className={`presse-ligne flex min-w-0 flex-1 items-center gap-3 pl-4 pr-3 text-left ${evenement ? 'min-h-[44px] pb-0 pt-2' : 'min-h-[54px] py-2'} ${i.id === raccourci?.tache ? 'focus:bg-teinte-doux' : ''} ${!tache && !editing ? 'rounded-r-[16px]' : ''}`} aria-label={`Cocher ${i.title}${auteur ? `, ajouté par ${auteur.display_name}` : ''}`}>
               {barres.includes(i.id) ? <span className="coche-saut flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-teinte text-white"><Check size={17} strokeWidth={3.2} /></span> : <Coche fait={false} />}
               <span className="min-w-0 flex-1">
-                <span className="block text-corps"><span data-titre-ligne={cleDe(i)} className={barres.includes(i.id) ? 'barre-lente' : ''}>{tache ? i.title : art.nom}</span></span>
+                <span className="block text-corps"><span data-nom="" data-titre-ligne={cleDe(i)} className={barres.includes(i.id) ? 'barre-lente' : ''}>{tache ? i.title : art.nom}</span></span>
                 {!tache && !editing && estVague(art.nom) && <span className="mt-0.5 block text-note font-semibold text-peche-fonce">{decomposes.includes(i.id) ? 'D’autres ?' : 'Lesquels ?'}</span>}
               </span>
               {who && <Avatar m={who} size={28} />}
@@ -2135,7 +2151,8 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
         rayons.map(({ r, items: dans }) => {
           const ferme = replies.includes(r.key)
           return (
-            <div key={r.key}>
+            // le rayon se referme avec son dernier article (Elisa, 17 déc. : « c'est brutal »)
+            <Pli key={r.key} ferme={dans.every((i) => quitte(i.id))}>
               <button type="button" onClick={() => basculerRayon(r.key)} aria-expanded={!ferme} className="presse mb-1 mt-3 flex min-h-11 w-full items-center gap-2 px-5 text-left">
                 <span className="flex h-7 w-7 items-center justify-center rounded-[9px] text-[15px]" style={{ background: COULEUR_RAYON[r.key] ?? '#EFEDF5' }} aria-hidden="true">{r.emoji}</span>
                 <span className="flex-1 text-sous font-bold">{r.label}</span>
@@ -2147,7 +2164,7 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
                   <div className="groupe mx-4 overflow-hidden shadow-carte">{dans.map((i, k) => ligne(i, k === dans.length - 1))}</div>
                 </div>
               </Volet>
-            </div>
+            </Pli>
           )
         })}
       {/* les tâches : d'abord les libres, dans une carte ; puis celles des événements, une carte par événement sous son
@@ -2167,7 +2184,7 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
                 // la carte garde son nom quand une tâche arrive en haut, puis quand la vraie remplace celle montrée d'avance
                 // (Elisa, 6 déc. : « elle se crée dans la liste, elle disparaît puis elle réapparaît ») ; elle se replie
                 // avec sa dernière tâche cochée
-                <Pli key="libres" className="mt-2.5" entre={nouveauBloc('libres')} ferme={libres.every((t) => ranges.includes(t.id))}>
+                <Pli key="libres" className="mt-2.5" entre={nouveauBloc('libres')} ferme={libres.every((t) => quitte(t.id))}>
                   <div className="groupe mx-4 overflow-hidden shadow-carte">
                     {libres.map((i, k) => ligne(i, k === libres.length - 1))}
                   </div>
@@ -2175,7 +2192,7 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
               )}
               {groupes.length > 0 && (
                 // « Pour les événements » part avec la dernière carte d'événement
-                <Pli key="titre-evenements" entre={nouveauBloc('titre-evenements')} className={libres.length && !libres.every((t) => ranges.includes(t.id)) ? 'mt-6' : 'mt-2'} ferme={groupes.every((g) => g.taches.every((t) => ranges.includes(t.id)))}>
+                <Pli key="titre-evenements" entre={nouveauBloc('titre-evenements')} className={libres.length && !libres.every((t) => quitte(t.id)) ? 'mt-6' : 'mt-2'} ferme={groupes.every((g) => g.taches.every((t) => quitte(t.id)))}>
                   <h3 className="mx-5 mb-0.5 text-note font-semibold text-brume">Pour les événements</h3>
                 </Pli>
               )}
@@ -2189,7 +2206,7 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
                 const enCoursDeCocher = p.taches.filter(t => barres.includes(t.id) || ranges.includes(t.id)).length
                 const restantes = Math.max(0, nb - enCoursDeCocher)
                 return (
-                  <Pli key={`evt:${e.id}`} entre={nouveauBloc(`evt:${e.id}`)} className={n ? 'mt-3' : 'mt-2.5'} ferme={p.taches.every(t => ranges.includes(t.id))}>
+                  <Pli key={`evt:${e.id}`} entre={nouveauBloc(`evt:${e.id}`)} className={n ? 'mt-3' : 'mt-2.5'} ferme={p.taches.every(t => quitte(t.id))}>
                   <div className="groupe mx-4 overflow-hidden shadow-carte">
                     <div className={`flex min-h-[52px] items-center gap-1 bg-teinte-doux/40 pr-2 ${replie ? '' : 'border-b border-trait'}`}>
                       <button type="button" onClick={() => (tap(), onEvenement(e))} aria-label={`Ouvrir ${titreCalendrier(e)}`} className="presse-ligne flex min-h-[52px] min-w-0 flex-1 items-center gap-2.5 py-2 pl-4 pr-1 text-left">
@@ -2652,10 +2669,15 @@ export default function Organize({ retour }: { /** ouvert depuis la carte de l'a
     .map((e) => ({ e, at: nextOccurrence(e, false, start) }))
     .filter((x) => finDe(x.e, x.at) >= start) // un week-end commencé hier compte encore
     .sort(ordreAgenda)
+  // supprimé : il se barre à sa place le temps de changer d'avis, puis se replie (avec sa carte, et le titre de son mois,
+  // quand il y était seul) : rien ne saute (Elisa, 17 déc.)
+  const retraits = useRetraits()
+  const nbAVenir = tout.filter((x) => !retraits.has(cleEvenement(x.e.id))).length
+  const sEnVa = (x: Ouvert) => retraits.get(cleEvenement(x.e.id))?.phase === 'part'
   const preparations = progressionParEvenement(state.items)
   // ce qu'il reste, sur les onglets « À faire » et « Courses »
-  const resteAFaire = state.items.filter((i) => i.kind === 'tache' && !i.done).length
-  const resteCourses = state.items.filter((i) => i.kind === 'course' && !i.done).length
+  const resteAFaire = state.items.filter((i) => i.kind === 'tache' && !i.done && !retraits.has(`article:${i.id}`)).length
+  const resteCourses = state.items.filter((i) => i.kind === 'course' && !i.done && !retraits.has(`article:${i.id}`)).length
   // Le filtre Anniversaires garde les mêmes occurrences que l’agenda, triées comme les badges.
   // Sans filtre, on conserve le regroupement habituel par mois.
   const groups = new Map<string, typeof tout>()
@@ -2697,7 +2719,7 @@ export default function Organize({ retour }: { /** ouvert depuis la carte de l'a
         <p className="-mt-2 mb-3 flex items-center gap-1.5 px-5 text-note text-brume">
           {lienEcole && <span className={`h-[7px] w-[7px] shrink-0 rounded-full ${lienEcole.ok ? 'bg-vert' : 'bg-peche'}`} aria-hidden="true" />}
           <span className="min-w-0 truncate">
-            {tout.length ? `${tout.length} événement${tout.length > 1 ? 's' : ''} à venir` : 'Rien de prévu pour l’instant'}
+            {nbAVenir ? `${nbAVenir} événement${nbAVenir > 1 ? 's' : ''} à venir` : 'Rien de prévu pour l’instant'}
             {lienEcole && ` · ${lienEcole.nom} ${lienEcole.ok ? 'à jour' : 'ne répond plus'}`}
           </span>
         </p>
@@ -2817,13 +2839,23 @@ export default function Organize({ retour }: { /** ouvert depuis la carte de l'a
                 if (der && jourDe(der[0].at) === jourDe(x.at)) der.push(x)
                 else jours.push([x])
               }
+              const moisParti = list.every(sEnVa)
               return (
-                <section key={month} aria-label={month} className="mb-6">
+                <Repli key={month} ferme={moisParti}>
+                <section aria-label={month} className="pb-3.5">
                   <h2 className={`entete ${filtreAnniv && month === 'Prochainement' ? 'text-teinte-fonce!' : ''}`}>{month}</h2>
-                  <div className="mx-4 flex flex-col gap-2.5">
-                    {jours.map((jour) => (
-                      <div key={jourDe(jour[0].at)} className="groupe agenda-entre shadow-carte" style={entree(rangDuJour.get(jourDe(jour[0].at)) ?? 0)}>
-                        {jour.map(({ e, at }, k) => {
+                  <div className="mx-4">
+                    {jours.map((jour) => {
+                      const jourParti = jour.every(sEnVa)
+                      // la date est sur le premier de la journée ; celui qui s'en va la passe au suivant
+                      const tete = Math.max(0, jour.findIndex((x) => !sEnVa(x)))
+                      return (
+                      <Repli key={jourDe(jour[0].at)} ferme={jourParti && !moisParti}>
+                      <div className="pb-2.5">
+                      <div className="groupe agenda-entre shadow-carte" style={entree(rangDuJour.get(jourDe(jour[0].at)) ?? 0)}>
+                        {jour.map(({ e, at }, i) => {
+                          const k = i <= tete ? 0 : i
+                          const retrait = retraits.get(cleEvenement(e.id))
                           const today = dayLabel(at) === 'Aujourd’hui'
                           const prep = preparations.get(e.id)
                           const cat = categorieDe(e.kind)
@@ -2842,25 +2874,30 @@ export default function Organize({ retour }: { /** ouvert depuis la carte de l'a
                           // le lien Google Maps est déjà derrière le lieu : pas de pastille en plus
                           const liens = notes.seuls.filter((l) => l !== notes.carte || !e.lieu || !route).slice(0, 2)
                           const puces = wishlists.length > 0 || !!billets || !!album || liens.length > 0
+                          // le jour une seule fois : les suivants du même jour se rangent dessous
+                          const date = k > 0 ? (
+                            <span className="w-[44px] shrink-0" aria-hidden="true" />
+                          ) : (
+                            // la date sur un fond à la couleur de la catégorie (maquette d'Elisa, 14 déc.) ; aujourd'hui, en violet plein
+                            <span
+                              data-reste="date"
+                              className={`flex h-[48px] w-[44px] shrink-0 flex-col items-center justify-center rounded-[13px] leading-none ${i ? 'anim-fondu' : ''} ${today ? 'bg-teinte text-white' : ''}`}
+                              style={today ? undefined : { background: melange(cat.couleur, '#ffffff', 0.14), color: melange(cat.couleur, ENCRE, 0.5) }}
+                            >
+                              <span className="text-[11px] font-bold uppercase tracking-[0.03em]">{at.toLocaleDateString('fr-FR', { weekday: 'short' }).replace('.', '')}</span>
+                              <span className="mt-0.5 font-rond text-[19px] font-semibold">{at.getDate()}</span>
+                            </span>
+                          )
                           return (
-                            <div key={e.id}>
+                            <Repli key={e.id} retire={cleEvenement(e.id)} ferme={retrait?.phase === 'part' && !jourParti}>
+                            {retrait ? (
+                              <LigneRetiree nom={titreCalendrier(e)} retrait={retrait} icone={date} className={`${k > 0 ? 'min-h-[60px] [background:linear-gradient(var(--color-trait),var(--color-trait))_70px_0/100%_1px_no-repeat]' : 'min-h-[72px]'} pl-3.5 pr-3`} />
+                            ) : (<>
                             <LigneEvt id={`evt-${e.id}`} onOpen={() => setOpen({ e, at })} className="flex items-start gap-3 pl-3.5">
-                              {/* le jour une seule fois : les suivants du même jour se rangent dessous */}
-                              {k > 0 ? (
-                                <span className="w-[44px] shrink-0" aria-hidden="true" />
-                              ) : (
-                                // la date sur un fond à la couleur de la catégorie (maquette d'Elisa, 14 déc.) ; aujourd'hui, en violet plein
-                                <span
-                                  className={`mt-3 flex h-[48px] w-[44px] shrink-0 flex-col items-center justify-center rounded-[13px] leading-none ${today ? 'bg-teinte text-white' : ''}`}
-                                  style={today ? undefined : { background: melange(cat.couleur, '#ffffff', 0.14), color: melange(cat.couleur, ENCRE, 0.5) }}
-                                >
-                                  <span className="text-[11px] font-bold uppercase tracking-[0.03em]">{at.toLocaleDateString('fr-FR', { weekday: 'short' }).replace('.', '')}</span>
-                                  <span className="mt-0.5 font-rond text-[19px] font-semibold">{at.getDate()}</span>
-                                </span>
-                              )}
+                              <span className={`flex w-[44px] shrink-0 ${k > 0 ? '' : 'mt-3'}`}>{date}</span>
                               <span className={`flex min-w-0 flex-1 items-start gap-2.5 pr-3.5 pt-3 ${puces ? 'pb-2' : 'pb-3'} ${k > 0 ? 'border-t border-trait' : ''}`}>
                                 <span className="min-w-0 flex-1">
-                                  <span id={`evt-${e.id}-t`} aria-hidden="true" className="block wrap-break-word text-corps leading-snug text-pretty">{titreCalendrier(e)}</span>
+                                  <span id={`evt-${e.id}-t`} data-nom="" aria-hidden="true" className="block wrap-break-word text-corps leading-snug text-pretty">{titreCalendrier(e)}</span>
                                   <span id={`evt-${e.id}-q`} aria-hidden="true" className={`mt-0.5 block text-note ${today ? 'font-semibold text-peche-fonce' : 'text-brume'}`}>
                                     {/* la date entière, pour VoiceOver : la ligne dit « Dans 25 jours » */}
                                     <span className="sr-only">{at.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}, </span>
@@ -2927,13 +2964,18 @@ export default function Organize({ retour }: { /** ouvert depuis la carte de l'a
                                 {liens.map((l) => <PuceLien key={l.url} lien={l} />)}
                               </div>
                             )}
-                            </div>
+                            </>)}
+                            </Repli>
                           )
                         })}
                       </div>
-                    ))}
+                      </div>
+                      </Repli>
+                      )
+                    })}
                   </div>
                 </section>
+                </Repli>
               )
             })}
             </div>

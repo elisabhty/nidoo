@@ -4,13 +4,14 @@
 // donc exactement comme avant (ses réservations, sa place, qui l'avait ajoutée).
 import { useSyncExternalStore } from 'react'
 
-export type Retrait = { cle: string; n: number; duree: number; /** « part » : le temps est passé, elle se replie et s'enregistre */ phase: 'attend' | 'part' }
+export type Retrait = { cle: string; n: number; duree: number; /** rien à barrer sous les yeux : « Annuler » se propose dans un bandeau, avec ce nom */ bandeau?: string; /** « part » : le temps est passé, elle se replie et s'enregistre */ phase: 'attend' | 'part' }
 type Interne = Retrait & { faire: () => unknown; annule?: () => void; timer: ReturnType<typeof setTimeout> }
 
 /** Le temps pour changer d'avis, partout le même. */
 export const REPENTIR = 5000
 /** Le temps que la ligne se replie, avant que la liste change pour de bon. */
-export const PLI_MS = 340
+export const PLI_MS = 440
+const APRES_MS = 120
 
 const enCours = new Map<string, Interne>()
 let vue: ReadonlyMap<string, Retrait> = new Map()
@@ -34,15 +35,17 @@ export async function conclure(cle: string): Promise<void> {
   } catch {
     /* c'est à celui qui retire de le dire ; elle revient dans la liste */
   }
+  // la liste sans elle se dessine d'abord : oubliée trop tôt, elle réapparaissait entière le temps d'une image
+  await new Promise((ok) => setTimeout(ok, APRES_MS))
   if (enCours.get(cle) === part) {
     enCours.delete(cle)
     dire()
   }
 }
 /** Retire dans un instant, sauf « Annuler ». `annule` : de quoi remettre en place ce qu'on avait déjà changé à l'écran. */
-export function retirerPlusTard({ cle, faire, annule, duree = REPENTIR }: { cle: string; faire: () => unknown; annule?: () => void; duree?: number }) {
+export function retirerPlusTard({ cle, faire, annule, duree = REPENTIR, bandeau }: { cle: string; faire: () => unknown; annule?: () => void; duree?: number; bandeau?: string }) {
   void conclure(cle)
-  enCours.set(cle, { cle, n: ++numero, duree, phase: 'attend', faire, annule, timer: setTimeout(() => void conclure(cle), duree) })
+  enCours.set(cle, { cle, n: ++numero, duree, bandeau, phase: 'attend', faire, annule, timer: setTimeout(() => void conclure(cle), duree) })
   dire()
 }
 /** « Annuler ». Rend « false » quand il est trop tard. */

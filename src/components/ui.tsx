@@ -14,6 +14,8 @@ import { deltaVolet } from '../lib/defilementVolet'
 import { Character } from './Character'
 import { ouvrirChoixPhoto, photothequeDirecte } from '../lib/phototheque'
 import { Smiley } from './Smiley'
+import { BoutonAnnuler } from './gestes'
+import { reprendre, useRetraits } from '../lib/repentirs'
 
 /** Illustration 3D de la bibliothèque NIDOO (public/art). */
 export function Art({ name, size, className = '', alt = '' }: { name: string; size?: number; className?: string; alt?: string }) {
@@ -814,10 +816,18 @@ export function Toasts() {
   }, [toasts])
   // (avec un bouton, « Annuler », elle reste écrite : il faut pouvoir le toucher)
   const enEtoiles = (t: { tone: string; action?: unknown }) => t.tone === 'ok' && !t.action && !animationsCalmes()
+  // retiré d'un endroit où on ne le voit pas se barrer (un événement ouvert depuis un album) : on peut l'annuler ici
+  const retires = [...useRetraits().values()].filter((r) => r.bandeau && r.phase === 'attend')
   return (
-    <div className={`nidoo-toasts ${toasts.some((t) => t.action) ? 'en-haut' : ''} pointer-events-none absolute inset-x-0 z-70 flex flex-col items-center gap-2 px-5`} aria-live="polite">
+    <div className={`nidoo-toasts ${retires.length || toasts.some((t) => t.action) ? 'en-haut' : ''} pointer-events-none absolute inset-x-0 z-70 flex flex-col items-center gap-2 px-5`} aria-live="polite">
       {/* VoiceOver entend toujours la réussite */}
       {toasts.filter(enEtoiles).map((t) => <span key={t.id} className="sr-only">{t.text}</span>)}
+      {retires.map((r) => (
+        <div key={r.cle} className="anim-hud verre flex min-h-[48px] max-w-full items-center gap-3 rounded-full py-1 pl-4 pr-1 text-sous font-semibold text-brume">
+          <span className="min-w-0 truncate"><span className="trait-tire">{r.bandeau}</span></span>
+          <BoutonAnnuler key={r.n} dit={`Retiré : ${r.bandeau}`} duree={r.duree} onClick={() => void reprendre(r.cle)} className="pointer-events-auto" />
+        </div>
+      ))}
       {toasts.filter((t) => !enEtoiles(t)).map((t) => (
         <div key={t.id} className="anim-hud verre flex min-h-[44px] max-w-full items-center gap-2.5 rounded-full py-2 pl-2.5 pr-4 text-sous font-semibold text-encre">
           <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-white ${t.tone === 'err' ? 'bg-rouge' : t.tone === 'info' ? 'bg-teinte' : 'bg-vert'}`}>

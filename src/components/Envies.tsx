@@ -8,7 +8,8 @@ import { anniversaireDe } from '../lib/naissance'
 import { blobToDataUrl, compressImage, errorText, joursAvantDate, nextOccurrence } from '../lib/util'
 import { coupDeCoeur, petille } from '../lib/fete'
 import { choc, select, tap, success } from '../lib/haptic'
-import { PLI_MS, retirerPlusTard, useRetraits } from '../lib/repentirs'
+import { PLI_MS, useRetraits } from '../lib/repentirs'
+import { retirerSurPlace } from '../lib/retirer'
 import { LigneRetiree, Repli } from './gestes'
 import { enGlissant, passerContenu } from '../lib/mouvement'
 import { PartagerEnvieSheet, publierEnvie, type EnvieAPartager } from './partagerEnvie'
@@ -434,9 +435,11 @@ export function ListesEnvies({ vue, ajoutee, onDemande }: { vue: boolean; ajoute
   const retirer = (envie: Envie) => {
     choc()
     setEditing(null)
-    // la feuille redescend d'abord : on voit la carte se barrer
-    window.setTimeout(() => enGlissant(racine.current, () => retirerPlusTard({
+    // la feuille redescend d'abord, puis la carte se tasse autour de son nom (voir surPlace)
+    void retirerSurPlace({
       cle: `envie:${envie.id}`,
+      nom: envie.title,
+      feuille: true,
       faire: async () => {
         await new Promise((ok) => window.setTimeout(ok, PLI_MS))
         try {
@@ -446,7 +449,7 @@ export function ListesEnvies({ vue, ajoutee, onDemande }: { vue: boolean; ajoute
         }
         await reload()
       },
-    })), 240)
+    })
   }
   const ajouterEnvie = () => { setColle(undefined); setAdding(true) }
   const collerLien = async () => {
@@ -560,19 +563,20 @@ export function ListesEnvies({ vue, ajoutee, onDemande }: { vue: boolean; ajoute
       ajout={editable ? { libelle: 'Ajouter une envie', ouvrir: ajouterEnvie } : undefined}
       coller={editable ? () => void collerLien() : undefined}
     /></div>}
-    {restent.length > 0 && <p data-glisse="compte" className="mb-2 px-1 text-note font-medium text-brume">
-      {restent.length} {restent.length > 1 ? 'envies' : 'envie'}{!perso && <span className="wrap-anywhere"> pour {owner.display_name}</span>}{reservees > 0 && ` · ${reservees === restent.length ? (reservees > 1 ? 'toutes réservées' : 'réservée') : `${reservees} réservée${reservees > 1 ? 's' : ''}`}`}
+    {/* (la dernière vient d'être retirée : sa ligne se replie avec elle, rien ne saute) */}
+    {wishes.length > 0 && <p data-glisse="compte" className={`mb-2 px-1 text-note font-medium text-brume transition-opacity duration-300 ${restent.length ? '' : 'opacity-0'}`}>
+      {restent.length || 1} {restent.length > 1 ? 'envies' : 'envie'}{!perso && <span className="wrap-anywhere"> pour {owner.display_name}</span>}{reservees > 0 && ` · ${reservees === restent.length ? (reservees > 1 ? 'toutes réservées' : 'réservée') : `${reservees} réservée${reservees > 1 ? 's' : ''}`}`}
     </p>}
     <div key={owner.id + occasion} className="space-y-2">
       {wishes.map((w, index) => {
         const retrait = retraitDe(w)
-        if (retrait) return <Repli key={w.id} glisse={w.id} ferme={retrait.phase === 'part'}><LigneRetiree nom={w.title} retrait={retrait} className="groupe min-h-[60px] py-2 pl-4 pr-3 shadow-carte" /></Repli>
+        if (retrait) return <Repli key={w.id} glisse={w.id} retire={retrait.cle} ferme={retrait.phase === 'part'}><LigneRetiree nom={w.title} retrait={retrait} className="groupe min-h-[60px] py-2 pl-4 pr-3 shadow-carte" /></Repli>
         const favori = coeursPoses[w.id] ?? w.favorite
-        return <article key={w.id} data-glisse={w.id} className="groupe agenda-entre p-4 shadow-carte" style={{ animationDelay: Math.min(index * 40, 220) + 'ms' }}>
+        return <article key={w.id} data-glisse={w.id} data-retire={`envie:${w.id}`} className="groupe agenda-entre p-4 shadow-carte" style={{ animationDelay: Math.min(index * 40, 220) + 'ms' }}>
           <div className="flex items-start gap-3">
             {w.photo || !lienEnvie(w.link) ? <VignetteEnvie key={w.photo ?? "vide"} photo={w.photo}/> : <VignetteDuLien url={lienEnvie(w.link)!} envie={w} reparer={editable ? (patch) => void api.modifierEnvie(fid, w.id, patch).then(reload, () => undefined) : undefined}/>}
             <div className="min-w-0 flex-1">
-              <p title={w.title} className="line-clamp-2 wrap-break-word text-sous font-semibold leading-snug">{w.title}</p>
+              <p title={w.title} data-nom="" className="line-clamp-2 wrap-break-word text-sous font-semibold leading-snug">{w.title}</p>
               {w.price && <p className="text-legende font-medium tabular-nums text-brume">{w.price}</p>}
               {favori && <p className={`mt-0.5 w-fit text-note font-semibold text-[#B04B73] ${w.id in coeursPoses ? 'pret-arrive' : ''}`}><Art name="picto-coeur" size={14} className="picto-texte inline-block" /> Coup de cœur</p>}
               {w.link && lienEnvie(w.link) && <a href={lienEnvie(w.link)} target="_blank" rel="noopener noreferrer" className="mt-1 inline-flex items-center gap-1 text-note font-semibold text-teinte"><Link size={13}/> Voir le cadeau <ChevronRight size={13}/></a>}
@@ -603,10 +607,10 @@ export function ListesEnvies({ vue, ajoutee, onDemande }: { vue: boolean; ajoute
         {/* à quoi ça sert, dit une fois */}
         {perso && <p data-glisse="recus-mot" className="px-1 text-note text-brume">Tes proches le voient, pour ne pas te les offrir deux fois.</p>}
         <div className="mt-2 space-y-2">
-          {recus.map((w) => retraitDe(w) ? <Repli key={w.id} glisse={w.id} ferme={retraitDe(w)!.phase === 'part'}><LigneRetiree nom={w.title} retrait={retraitDe(w)!} className="groupe min-h-[60px] py-2 pl-4 pr-3 shadow-carte" /></Repli> : <article key={w.id} data-glisse={w.id} className="groupe agenda-entre p-3 shadow-carte">
+          {recus.map((w) => retraitDe(w) ? <Repli key={w.id} glisse={w.id} retire={retraitDe(w)!.cle} ferme={retraitDe(w)!.phase === 'part'}><LigneRetiree nom={w.title} retrait={retraitDe(w)!} className="groupe min-h-[60px] py-2 pl-4 pr-3 shadow-carte" /></Repli> : <article key={w.id} data-glisse={w.id} data-retire={`envie:${w.id}`} className="groupe agenda-entre p-3 shadow-carte">
             <div className="flex items-center gap-3">
               {w.photo || !lienEnvie(w.link) ? <VignetteEnvie key={w.photo ?? 'vide'} photo={w.photo}/> : <VignetteDuLien url={lienEnvie(w.link)} envie={w}/>}
-              <p title={w.title} className="line-clamp-2 min-w-0 flex-1 wrap-break-word text-sous font-semibold leading-snug">{w.title}</p>
+              <p title={w.title} data-nom="" className="line-clamp-2 min-w-0 flex-1 wrap-break-word text-sous font-semibold leading-snug">{w.title}</p>
               <span className="flex shrink-0 items-center gap-1 rounded-full bg-vert-doux px-2.5 py-0.5 text-note font-bold text-vert-fonce"><Check size={13} strokeWidth={3} aria-hidden="true"/>Reçu</span>
             </div>
             {editable && <div className="mt-2.5 flex items-center justify-end gap-1 border-t border-trait pt-1.5 text-note">

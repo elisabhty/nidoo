@@ -10,7 +10,9 @@ import { moodOf, MOODS, THOUGHTS, thoughtOf } from '../lib/data'
 import { Smiley } from './Smiley'
 import { bravo, confettis, humeurEnVol, photoEnVol } from '../lib/fete'
 import { envol } from '../lib/sons'
-import { feel, select, success, tap, warn } from '../lib/haptic'
+import { choc, feel, select, success, tap, warn } from '../lib/haptic'
+import { PLI_MS } from '../lib/repentirs'
+import { cleEvenement, retirerSurPlace } from '../lib/retirer'
 import { useHome } from '../lib/store'
 import { partagerTexte } from '../lib/share'
 import { suivreRoute } from '../lib/plans'
@@ -1693,9 +1695,22 @@ export function EventDetailSheet({ event, at: choisie, onClose }: { event: FamEv
   const qui = !concernes.length ? 'Toute la maison' : noms.length === 1 ? noms[0].replace(/^toi$/, 'Toi') : `${noms.slice(0, -1).join(', ')} et ${noms[noms.length - 1]}`.replace(/^toi/, 'Toi')
   // l'anniversaire d'un membre : sa tête à la place de l'image
   const fete = birthday ? state.members.find((m) => anniversaireDe(m, [ev])) : undefined
+  // plus de « Supprimer ? » à confirmer : la fiche redescend, l'événement se barre à sa place et « Annuler » le rend (Elisa,
+  // 17 déc.). Toute une série, elle, se confirme encore : on n'en voit qu'une date ici.
   const supprimer = async () => {
-    if (!(await confirmer({ title: `Supprimer « ${ev.title} » ?`, message: 'Il disparaîtra de l’agenda de toute la famille.', confirm: 'Supprimer l’événement', destructive: true }))) return
-    if (await run((api) => api.deleteEvent(ev.id))) (success(), onClose())
+    const serie = repeteDe(ev)
+    if (serie && !(await confirmer({ title: `Supprimer « ${titreCalendrier(ev)} » ?`, message: serie === 'annee' ? 'Il revient chaque année : toutes ses dates partent de l’agenda de la famille.' : 'Toutes ses dates partent de l’agenda de la famille.', confirm: serie === 'annee' ? 'Supprimer' : 'Supprimer toute la série', destructive: true }))) return
+    choc()
+    onClose()
+    void retirerSurPlace({
+      cle: cleEvenement(ev.id),
+      nom: titreCalendrier(ev),
+      feuille: true,
+      faire: async () => {
+        await new Promise((ok) => window.setTimeout(ok, PLI_MS))
+        await run((api) => api.deleteEvent(ev.id))
+      },
+    })
   }
   const calendrier = async () => {
     // une de nos adresses (« École ») : le calendrier du téléphone reçoit aussi l'adresse, le nom seul n'y dirait rien

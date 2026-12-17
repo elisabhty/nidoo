@@ -4,6 +4,12 @@ import { loadTs } from './loadTs.mjs'
 // « Annuler » et son anneau, partout (Elisa, 17 déc.) : retiré à l'écran tout de suite, pour de bon une fois l'anneau vide
 const { retirerPlusTard, reprendre, retraits, toutConclure, REPENTIR } = await loadTs('src/lib/repentirs.ts', { sansReact: true })
 const rien = () => new Promise((ok) => setImmediate(ok))
+// elle n'est oubliée qu'un instant après : la liste s'est redessinée sans elle, sinon elle réapparaissait une image
+const oubliee = async (t) => {
+  await rien()
+  t.mock.timers.tick(200)
+  await rien()
+}
 
 test('sans « Annuler » : retiré une seule fois, quand l’anneau est vide', async (t) => {
   t.mock.timers.enable({ apis: ['setTimeout'] })
@@ -15,6 +21,8 @@ test('sans « Annuler » : retiré une seule fois, quand l’anneau est vide', a
   t.mock.timers.tick(1)
   assert.deepEqual(fait, ['a'])
   await rien()
+  assert.equal(retraits().get('a').phase, 'part', 'encore repliée tant que la liste ne s’est pas redessinée')
+  await oubliee(t)
   assert.equal(retraits().has('a'), false)
   assert.equal(reprendre('a'), false, 'trop tard')
 })
@@ -38,7 +46,7 @@ test('pendant l’enregistrement, la ligne se replie et ne s’annule plus', asy
   assert.equal(retraits().get('c').phase, 'part')
   assert.equal(reprendre('c'), false)
   finir()
-  await rien()
+  await oubliee(t)
   assert.equal(retraits().has('c'), false)
 })
 
@@ -55,6 +63,7 @@ test('deux lots de suite : le premier part, le second a son anneau à lui', asyn
   t.mock.timers.tick(REPENTIR)
   await rien()
   assert.deepEqual(fait, [1, 2])
+  await oubliee(t)
 })
 
 test('on quitte l’appli : tout ce qui attendait est retiré, une erreur n’arrête pas le reste', async (t) => {
@@ -65,6 +74,7 @@ test('on quitte l’appli : tout ce qui attendait est retiré, une erreur n’ar
   toutConclure()
   await rien()
   assert.deepEqual(fait, ['y'])
+  await oubliee(t)
   assert.equal(retraits().size, 0)
   t.mock.timers.tick(REPENTIR)
   assert.deepEqual(fait, ['y'])

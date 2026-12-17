@@ -9,7 +9,8 @@ import { trouverPoint, type Suggestion } from '../lib/adresses'
 import { cercle, cle, ENDROITS_MAX, lieuComplet, memeAdresse, nomDuLieu, nomPris, nomPropre, nomsLibres, NOMS_COURANTS, RAYON, rayonSuggere, renommerLieu, TAILLES, voisinDe } from '../lib/endroits'
 import { composerLieu, lireLieu } from '../lib/lieuEvenement'
 import { chargerMapLibre, creditsReplies, urlStyleCarte, zoomPourRayon } from '../lib/fondCarte'
-import { select, success, tap } from '../lib/haptic'
+import { choc, select, success, tap } from '../lib/haptic'
+import { retirerConfirme } from '../lib/retirer'
 import { lirePosition, messagePosition, POSITION_DEMO, libelle, ancienne } from '../lib/localisation'
 import { useHome } from '../lib/store'
 import type { Endroit, FamilyState, Member } from '../lib/types'
@@ -149,7 +150,11 @@ export function EndroitSheet({ endroit, onClose, onFait }: { endroit?: Endroit; 
       confirm: 'Supprimer le lieu',
       destructive: true,
     }))) return
-    const ok = await run(
+    // la fiche redescend, puis le lieu se replie dans « Nos lieux » (Elisa, 17 déc. : « c'est brutal »)
+    choc()
+    onFait?.(null)
+    onClose()
+    void retirerConfirme(`lieu-maison:${endroit.id}`, () => run(
       async (a) => {
         await a.supprimerEndroit(fid, endroit.id)
         // les événements qui y avaient lieu gardent l'adresse en entier : rien ne se perd
@@ -163,10 +168,7 @@ export function EndroitSheet({ endroit, onClose, onFait }: { endroit?: Endroit; 
       },
       undefined,
       (st) => ({ ...st, endroits: st.endroits.filter((x) => x.id !== endroit.id) }),
-    )
-    if (!ok) return
-    onFait?.(null)
-    onClose()
+    ))
   }
 
   const plein = !cible && state.endroits.length >= ENDROITS_MAX
