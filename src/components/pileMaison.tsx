@@ -196,7 +196,7 @@ function VueTaches({ taches, onTaches }: { taches: ListItem[]; onTaches: (id?: s
       </ul>
       <div className="pile-pied">
         <button type="button" onClick={() => (tap(), onTaches(undefined, true))} className="presse flex min-h-11 items-center gap-1 rounded-full bg-teinte-doux px-3.5 text-note font-bold text-teinte-fonce"><Plus size={16} strokeWidth={2.7} aria-hidden="true" /> Ajouter</button>
-        <button type="button" onClick={() => (tap(), onTaches())} className="pile-lien presse ml-auto">{reste > 0 ? `Voir les ${taches.length} tâches` : 'Toutes les tâches'} <ChevronRight size={14} strokeWidth={2.8} className="mt-px shrink-0" aria-hidden="true" /></button>
+        <button type="button" onClick={() => (tap(), onTaches())} aria-label={`Voir les ${taches.length} tâches`} className="pile-lien presse ml-auto">Voir tout <ChevronRight size={14} strokeWidth={2.8} className="mt-px shrink-0" aria-hidden="true" /></button>
       </div>
     </>
   )
@@ -259,7 +259,7 @@ function VueAgenda({ prochains, onEvenement, onAjouter, onAgenda }: { prochains:
       </ul>
       <div className="pile-pied pile-pied-nu">
         {loin && <span role="status" className="anim-pop flex min-w-0 items-center gap-1 rounded-full bg-vert-doux px-2.5 py-1 text-mini font-bold text-vert-fonce"><Check size={13} strokeWidth={3} className="coche-saut shrink-0" aria-hidden="true" /> <span className="truncate">Noté pour le {dateLoin}</span></span>}
-        <button type="button" onClick={() => (tap(), onAgenda())} className="pile-lien presse ml-auto">Tout l’agenda <ChevronRight size={14} strokeWidth={2.8} className="mt-px shrink-0" aria-hidden="true" /></button>
+        <button type="button" onClick={() => (tap(), onAgenda())} aria-label="Voir tout l’agenda" className="pile-lien presse ml-auto">Voir tout <ChevronRight size={14} strokeWidth={2.8} className="mt-px shrink-0" aria-hidden="true" /></button>
       </div>
     </>
   )

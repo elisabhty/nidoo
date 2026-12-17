@@ -31,6 +31,8 @@ import { apercuMedia, apercuPersonnalise, amorceLien, NOTES_LIEN, extraireLienMe
 import { ApercuLienCompose, CarteLienFil } from '../components/CarteLienFil'
 import { CarteVerdictFil } from '../components/carteVerdictFil'
 import { lireVerdict } from '../lib/verdictFil'
+import { CarteEnvieFil } from '../components/partagerEnvie'
+import { lireEnvieFil } from '../lib/envieFil'
 import { photosDe, type FamilyState, type Folder, type FolderItem, type Member, type Moment } from '../lib/types'
 import { Ago, ago, compressImage, todayKey, uid } from '../lib/util'
 import { Corbeille } from './Corbeille'
@@ -900,6 +902,9 @@ function Publication({
   const grille = sorte === 'mot' ? lireGrilleMot(mo.body) : null
   // le verdict d'un resto ou d'une sortie (« 😍 Pépite : … ») : une carte avec la photo, l'adresse et l'avis
   const verdictFil = !sorte && !sondage ? lireVerdict(mo.body) : null
+  // une envie de la Wishlist partagée (« 🎟️ Sortie à faire : … ») : sa carte aussi (Elisa, 17 déc.) ; avec plusieurs
+  // photos, elles se montrent dessous, toutes
+  const envieFil = !sorte && !sondage && !verdictFil ? lireEnvieFil(mo.body) : null
   const duJour = !!sorte && todayKey(new Date(mo.created_at)) === todayKey()
   const monMot = state.mot.find((l) => l.member_id === me.id)
   const aFaire =
@@ -1030,7 +1035,7 @@ function Publication({
         <div className="min-w-0 flex-1">
           <p className="truncate text-corps font-bold leading-tight">{auteur.display_name}</p>
           <p className="truncate text-note tracking-normal text-brume">
-            {Ago(mo.created_at)}{sondage ? ' · a lancé un sondage' : verdictFil ? (verdictFil.genre === 'lieu' ? ' · a fait une sortie' : ' · a testé un resto') : ''}
+            {Ago(mo.created_at)}{sondage ? ' · a lancé un sondage' : verdictFil ? (verdictFil.genre === 'lieu' ? ' · a fait une sortie' : ' · a testé un resto') : envieFil ? ' · partage une envie' : ''}
             {/* « À tester », « Coup de cœur »… : un mot à côté de l'heure, plus une pastille au-dessus du lien */}
             {tagLien && <> · <span className="font-semibold" style={{ color: COULEURS_NOTE[tagLien].encre }}><span aria-hidden="true">{COULEURS_NOTE[tagLien].emoji} </span>{tagLien}</span></>}
           </p>
@@ -1108,7 +1113,8 @@ function Publication({
         </div>
       )}
       {verdictFil && <CarteVerdictFil v={verdictFil} photo={mo.image_url} lien={lien?.url} onPhoto={(u) => onPhoto(u)} />}
-      {mo.body && !sondage && !voilee && !grille && sorte !== 'question' && !verdictFil && (
+      {envieFil && <CarteEnvieFil e={envieFil} photo={toutesPhotos.length < 2 ? mo.image_url : null} lien={lien?.url} onPhoto={(u) => onPhoto(u)} />}
+      {mo.body && !sondage && !voilee && !grille && sorte !== 'question' && !verdictFil && !envieFil && (
         <div className="px-3.5 pt-1">
           {texteAffiche && <Texte body={texteAffiche} mine={false} emojis={emojisSeuls} repli={!entiere} />}
           {lien && <>
@@ -1151,7 +1157,7 @@ function Publication({
         </div>
       )}
       {mo.video_path && <div className="fil-media [&>div]:mt-0"><VideoDuFil mo={mo} /></div>}
-      {mo.image_url && toutesPhotos.length < 2 && !voilee && !vignetteLien && !verdictFil && (
+      {mo.image_url && toutesPhotos.length < 2 && !voilee && !vignetteLien && !verdictFil && !envieFil && (
         <button onClick={() => onPhoto(mo.image_url!)} className="fil-media fil-image-seule block" aria-label="Voir la photo en grand">
           <img src={mo.image_url} alt={mo.body ?? `Photo de ${auteur.display_name}`} loading="lazy" className="block" />
         </button>

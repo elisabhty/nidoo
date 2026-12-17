@@ -52,3 +52,14 @@ test('accrocher une photo ne remplace jamais automatiquement une photo déjà en
  assert.deepEqual(accrocherPhoto(['a','','b'],'x'),['a','x','b'])
  assert.deepEqual(pleine,['a','b','c','d','e'])
 })
+
+test('la photo d’une envie partagée ne s’accroche pas toute seule ; on peut la choisir',async()=>{
+ const {housePhotoSlots} = await loadTs('src/lib/housePhotos.ts')
+ const s=housePhotoSources({drawings:[],moments:[
+  {id:'zoo',image_url:'u1',created_at:'2026-12-17T10:00:00Z',body:'🎟️ Sortie à faire : Zoo'},
+  {id:'noel',image_url:'u2',created_at:'2026-12-16T10:00:00Z',body:'Le sapin !'},
+ ]})
+ assert.deepEqual(selectedHousePhotos(s,null).map(p=>p.id),['m:noel'])
+ assert.deepEqual(housePhotoSlots(s,null).map(p=>p.id),['m:noel'])
+ assert.deepEqual(selectedHousePhotos(s,['m:zoo']).map(p=>p.id),['m:zoo'])
+})

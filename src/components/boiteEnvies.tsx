@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
-import { CalendarPlus, Check, Circle, Dices, Gift, Heart, ImagePlus, Link, Loader2, MapPin, MessageSquareText, MoreHorizontal, Navigation, Play, Plus, RotateCcw, Sparkles, StickyNote, Ticket, Trash2, UsersRound, UtensilsCrossed, X, type LucideIcon } from 'lucide-react'
+import { CalendarPlus, Check, Circle, Dices, Gift, Heart, ImagePlus, Link, Loader2, MapPin, MessageSquareText, MoreHorizontal, Navigation, Play, Plus, RotateCcw, Share2, Sparkles, StickyNote, Ticket, Trash2, type LucideIcon, UsersRound, UtensilsCrossed, X } from 'lucide-react'
 import { Art, AuDessus, Avatar, Btn, PhraseQuiChange, Sheet } from './ui'
 import { AjouterCadeauSheet, ListesEnvies } from './Envies'
 import { Volets } from './volets'
+import { PartagerEnvieSheet, publierEnvie } from './partagerEnvie'
 import { CarteEnvieVide, CarteListeFinie, TitreDeja } from './CarteEnvieVide'
 import { BasculeEnvie, ChoixEnvie, DetailsEnvie, RetirerEnvie, ValiderEnvie } from './champsEnvie'
 import { ChampLieu } from './champLieu'
@@ -307,6 +308,7 @@ function CarteLieu({ lieu: x, index: i, setListe, recharger, ranger }: { lieu: E
   const moi = state.me.id
   const [edition, setEdition] = useState(false)
   const [planifier, setPlanifier] = useState(false)
+  const [partager, setPartager] = useState(false)
   const [verdict, setVerdict] = useState(false)
   const membre = (id: string | null) => state.members.find((m) => m.id === id) ?? (moi === id ? state.me : null)
   const qui = membre(x.added_by)
@@ -405,12 +407,16 @@ function CarteLieu({ lieu: x, index: i, setListe, recharger, ranger }: { lieu: E
         </div>
       ) : (
         // un seul bouton plein (« Y aller ») ; les autres en mots (Elisa, 11 déc. : « ça fait trop »)
-        <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
+        <div className="mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-1">
           <button type="button" onClick={() => void ouvrirLieu(ouEst(x))} className="presse flex min-h-9 items-center gap-1.5 rounded-full bg-teinte px-3 text-note font-bold text-white">
             <Navigation size={14} strokeWidth={2.6} aria-hidden="true" /> Y aller
           </button>
           <button type="button" onClick={() => { tap(); setPlanifier(true) }} className="presse flex min-h-11 items-center gap-1.5 text-note font-bold text-teinte-fonce">
-            <CalendarPlus size={14} strokeWidth={2.4} aria-hidden="true" /> Planifier
+            <CalendarPlus size={14} strokeWidth={2.4} aria-hidden="true" className="max-[389px]:hidden" /> Planifier
+          </button>
+          {/* dans le Fil, quand on veut (Elisa, 17 déc.) */}
+          <button type="button" onClick={() => { tap(); setPartager(true) }} aria-label={`Partager ${x.titre} dans le Fil`} className="presse flex min-h-11 items-center gap-1.5 text-note font-bold text-teinte-fonce">
+            <Share2 size={14} strokeWidth={2.4} aria-hidden="true" className="max-[389px]:hidden" /> Partager
           </button>
           {/* une case à cocher, en neutre (Elisa, 14 déc. : « le testé en vert, on dirait qu'on a déjà testé le resto ») */}
           <button type="button" onClick={() => { tap(); setVerdict(true) }} aria-label={x.genre === 'resto' ? 'Marquer comme testé' : 'Marquer comme fait'} className="presse cible ml-auto flex min-h-9 items-center gap-1.5 rounded-full bg-carte pl-2.5 pr-3 text-note font-bold text-encre shadow-[inset_0_0_0_1.5px_rgba(60,56,82,0.16)]">
@@ -420,6 +426,7 @@ function CarteLieu({ lieu: x, index: i, setListe, recharger, ranger }: { lieu: E
       )}
       {edition && <ModifierLieuSheet lieu={x} onClose={() => setEdition(false)} onFini={() => { setEdition(false); window.setTimeout(() => void recharger(), APRES_FEUILLE) }} />}
       {planifier && createPortal(<EventSheet modele={sortiePourAgenda(x)} kind={x.genre === 'resto' ? 'repas' : 'sortie'} onClose={() => setPlanifier(false)} />, document.body)}
+      {partager && <PartagerEnvieSheet envie={{ genre: x.genre, titre: x.titre, adresse: x.adresse, mot: x.note, lien: lienEnvie(x.lien), photo: x.photo }} onClose={() => setPartager(false)} />}
       {verdict && <VerdictSheet lieu={x} edition={!!x.fait_at} onClose={() => setVerdict(false)} onFini={(patch) => {
         setVerdict(false)
         window.setTimeout(() => { ranger(x.id, patch); window.setTimeout(() => void recharger(), 600) }, APRES_FEUILLE)
@@ -983,10 +990,8 @@ export function GarderEnvieSheet({ lien: lienInitial = '', genre: genreInitial, 
       // dans le Fil : ce qu'on a envie de tester, ses photos, le lien
       let dansLeFil = false
       if (publier && r !== 'deja') {
-        const ville = (p?.adresse || a).split(',').pop()?.trim()
-        const texte = `${univers === 'resto' ? '🍽️ Un resto à tester' : '🎟️ Une sortie à faire'} : ${t}${ville && ville !== t ? ` (${ville})` : ''}${note.trim() ? ` — ${note.trim()}` : ''}`.slice(0, 600)
         const blobs = await Promise.all(photos.slice(0, 10).map((f) => compressImage(f, 1600, 0.82)))
-        dansLeFil = await api.postMoment(fid, moi, { body: lien ? `${texte}\n${lien}` : texte, ...(blobs.length ? { blob: blobs[0], photos: blobs.slice(1) } : {}) })
+        dansLeFil = await publierEnvie(api, fid, moi, { genre: univers, titre: t, adresse: p?.adresse || a, mot: note, lien, photo }, blobs)
           .then(() => true, () => (toast('Ajouté, mais pas pu le publier dans le Fil', 'err'), false))
       }
       success()
