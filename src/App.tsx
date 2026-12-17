@@ -18,6 +18,7 @@ import { ecouterRituels, planifierRituels } from './lib/rituels'
 import { brancherPush, type OuvrirPush } from './lib/push'
 import { planifierRappels } from './lib/rappelsEvenements'
 import { ecouterMinuteurs } from './lib/minuteurs'
+import { effacer } from './lib/mouvement'
 import { demanderCompagnon, demanderInviter, demanderOrganiser, demanderUrgences, demandeDuChemin, useDemandeAlbumVue, useDemandeEnviesVue, useDemandeOuEst } from './lib/demandes'
 import { urgenceDuChemin } from './lib/urgences'
 import { partagerAuWidgetUrgences } from './lib/urgencesWidget'
@@ -133,7 +134,7 @@ export default function App() {
     scroll?.scrollTo({top:0,behavior:doux && !window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'smooth' : 'auto'})
   }
   // Passer d'un onglet à l'autre (Elisa, 12 déc. : « rends le passage de page en page plus fluide ») : la page qu'on
-  // quitte ne disparaît plus d'un coup, elle reste entière dessous pendant que l'autre apparaît par-dessus, sur place
+  // quitte ne disparaît plus d'un coup, elle s'efface par-dessus l'autre, déjà là, sur place
   // (« Notre famille » se pousse par la droite, comme une page iOS, et repart par où elle est venue).
   const [parti, setParti] = useState<{ tab: Tab; n: number } | null>(null)
   const [sens, setSens] = useState<'droite' | 'gauche' | 'pousse' | 'retire' | null>(null)
@@ -165,7 +166,7 @@ export default function App() {
       const n = Date.now()
       setParti({ tab, n })
       window.clearTimeout(finParti.current)
-      finParti.current = window.setTimeout(() => setParti((p) => (p?.n === n ? null : p)), entre || sort ? 400 : 280)
+      finParti.current = window.setTimeout(() => setParti((p) => (p?.n === n ? null : p)), entre || sort ? 400 : 1500)
     }
     setTab(next)
   }
@@ -174,6 +175,14 @@ export default function App() {
     const vers = retours[t]
     return vers === 'maison' || vers === 'organiser' ? { vers, aller: () => navigate(vers, false, 'retour') } : undefined
   }
+  // d'un onglet de la barre à l'autre : image par image (lib/mouvement.ts), une fois la nouvelle page dessinée dessous
+  useEffect(() => {
+    if (!parti || (sens !== 'droite' && sens !== 'gauche')) return
+    const el = panes.current?.querySelector<HTMLElement>(`:scope > [data-tab="${parti.tab}"]`)
+    if (!el || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    const arreter = effacer(el, 200, () => setParti((p) => (p?.n === parti.n ? null : p)))
+    return () => { arreter(); el.style.opacity = '' }
+  }, [parti]) // eslint-disable-line react-hooks/exhaustive-deps
   const ongletClasse = (t: Tab) => (!parti ? '' : parti.tab === t && tab !== t ? 'onglet-part' : tab === t ? 'onglet-arrive' : '')
   // les onglets se préparent en coulisse, un par un, quand l'iPhone n'a rien d'autre à faire : le premier passage sur
   // Fil, Organiser ou Wishlist n'a plus à tout construire au moment du toucher (la carte se charge, elle, au toucher)

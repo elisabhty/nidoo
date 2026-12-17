@@ -187,15 +187,11 @@ function ModifierListeSheet({ cle, n, busy, onClose, onEnregistrer, onSupprimer,
 
 // ce qu'on a déjà lu : en revenant sur « Cadeaux », la liste est là tout de suite (et se met à jour derrière)
 const enviesLues = new Map<string, Envies>()
-/** Lues d'avance : la première fois qu'on ouvre « Cadeaux », la liste est déjà là (pas de carte grise qui clignote). */
-export async function prechargerEnvies(api: ReturnType<typeof useHome>['api'], fid: string, moi: string) {
-  if (enviesLues.has(fid + moi)) return
-  const lues = await api.envies(fid)
-  if (!enviesLues.has(fid + moi)) enviesLues.set(fid + moi, lues)
-}
 /** Où est chaque cadeau : quand ça change, la liste se réarrange en glissant. */
 const plan = (d: Envies) => d.wishes.map((w) => `${w.id}${w.occasion}${w.received}${w.favorite}`).join()
-export function ListesEnvies({ occasionInitiale }: { occasionInitiale?: string }) {
+/** `vue` : c'est l'onglet qu'on regarde (il reste en place derrière les autres : volets.tsx). `ajoutee` : un cadeau vient
+ *  d'être rangé dans cette liste, on la montre. `onDemande` : l'agenda demande la liste de quelqu'un. */
+export function ListesEnvies({ vue, ajoutee, onDemande }: { vue: boolean; ajoutee?: { occasion?: string }; onDemande: () => void }) {
   const { state, api, toast } = useHome()
   const fid = state.family.id, me = state.me.id
   const [ownerId, setOwnerId] = useState(me)
@@ -203,11 +199,19 @@ export function ListesEnvies({ occasionInitiale }: { occasionInitiale?: string }
   // sa propre liste, ou celle d'un proche sans téléphone : toute la maison peut la remplir (Elisa, 14 déc. : « le père
   // aussi : que tout le monde voie la liste et ajoute »), plus seulement le parent qui a créé son profil
   const editable = owner.id === me || !owner.user_id
-  const [occasion, setOccasion] = useState(occasionInitiale ?? occasionDuMoment())
+  const [occasion, setOccasion] = useState(() => occasionDuMoment())
   // la liste demandée (depuis l'agenda…) s'ouvre même masquée ; celle choisie d'office, non
-  const demandee = useRef(occasionInitiale ?? '')
+  const demandee = useRef('')
+  useEffect(() => {
+    if (!ajoutee) return
+    setOwnerId(me)
+    if (!ajoutee.occasion) return
+    demandee.current = ajoutee.occasion
+    setOccasion(ajoutee.occasion)
+  }, [ajoutee, me])
   // « Sa wishlist » sur un anniversaire de l'agenda : ce proche, à cette liste
   useDemandeEnvies((d) => {
+    onDemande()
     if (!state.members.some((m) => m.id === d.membre)) return
     setOwnerId(d.membre)
     setOccasion(d.occasion)
@@ -219,6 +223,7 @@ export function ListesEnvies({ occasionInitiale }: { occasionInitiale?: string }
   // le « + » en haut à droite de la Wishlist : une envie pour moi (ou pour l'enfant sans téléphone qu'on regarde) ; sur la
   // liste d'un proche qui a son compte, on revient à la mienne pour ajouter
   useEffect(() => {
+    if (!vue) return
     const ouvrir = () => {
       const o = state.members.find((m) => m.id === ownerId)
       if (o && o.id !== me && o.user_id) setOwnerId(me)
@@ -227,7 +232,7 @@ export function ListesEnvies({ occasionInitiale }: { occasionInitiale?: string }
     }
     window.addEventListener('nidoo-envie-ajouter', ouvrir)
     return () => window.removeEventListener('nidoo-envie-ajouter', ouvrir)
-  }, [ownerId, me, state.members])
+  }, [vue, ownerId, me, state.members])
   const occasionId = useId()
   const [customTitle, setCustomTitle] = useState('')
   const [customIcone, setCustomIcone] = useState('a')
@@ -272,15 +277,24 @@ export function ListesEnvies({ occasionInitiale }: { occasionInitiale?: string }
       if (version === req.current && current.current) setError(errorText(e))
     }
   }, [api, fid])
+  // lue tout de suite, même derrière un autre onglet (elle sera prête), et quand une envie s'ajoute
   useEffect(() => {
     void reload()
-    const interval = window.setInterval(() => { if (!document.hidden) void reload() }, 12000)
-    const visible = () => { if (!document.hidden) void reload() }
     const ajoute = () => void reload()
-    document.addEventListener('visibilitychange', visible)
     window.addEventListener('nidoo-envies', ajoute)
-    return () => { window.clearInterval(interval); document.removeEventListener('visibilitychange', visible); window.removeEventListener('nidoo-envies', ajoute); req.current++ }
+    return () => window.removeEventListener('nidoo-envies', ajoute)
   }, [reload])
+  // tenue à jour tant qu'on la regarde ; en revenant dessus, relue une fois le passage fini
+  const derriere = useRef(false)
+  useEffect(() => {
+    if (!vue) return void (derriere.current = true)
+    const t = derriere.current ? window.setTimeout(() => void reload(), 350) : 0
+    derriere.current = false
+    const ici = () => { if (!document.hidden) void reload() }
+    const interval = window.setInterval(ici, 12000)
+    document.addEventListener('visibilitychange', ici)
+    return () => { window.clearTimeout(t); window.clearInterval(interval); document.removeEventListener('visibilitychange', ici) }
+  }, [reload, vue])
   // « Je l'ai reçu » (Elisa, 15 déc., devant « ✓ Reçu » puis « ✓ Remettre » : « on comprend pas l'état ») : le cadeau
   // quitte la liste pour « Déjà reçus », qui s'ouvre pour montrer où il est parti ; « Remettre dans la liste » le ramène.
   // Tout de suite sous le doigt, sans attendre le serveur ; un échec le remet comme avant.

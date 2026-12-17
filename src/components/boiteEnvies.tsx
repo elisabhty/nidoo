@@ -2,7 +2,8 @@ import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useSta
 import { createPortal } from 'react-dom'
 import { CalendarPlus, Check, Circle, Dices, Gift, Heart, ImagePlus, Link, Loader2, MapPin, MessageSquareText, MoreHorizontal, Navigation, Play, Plus, RotateCcw, Sparkles, StickyNote, Ticket, Trash2, UsersRound, UtensilsCrossed, X, type LucideIcon } from 'lucide-react'
 import { Art, AuDessus, Avatar, Btn, PhraseQuiChange, Sheet } from './ui'
-import { AjouterCadeauSheet, ListesEnvies, prechargerEnvies } from './Envies'
+import { AjouterCadeauSheet, ListesEnvies } from './Envies'
+import { Volets } from './volets'
 import { CarteEnvieVide, CarteListeFinie, TitreDeja } from './CarteEnvieVide'
 import { BasculeEnvie, ChoixEnvie, DetailsEnvie, RetirerEnvie, ValiderEnvie } from './champsEnvie'
 import { ChampLieu } from './champLieu'
@@ -21,8 +22,7 @@ import { adresseEnvie, situerEnvie, type Situe } from '../lib/situerEnvie'
 import { photoDuLien } from './importerLien'
 import { petille } from '../lib/fete'
 import { select, success, tap } from '../lib/haptic'
-import { enGlissant, passerContenu } from '../lib/mouvement'
-import { useDemandeEnviesVue } from '../lib/demandes'
+import { enGlissant } from '../lib/mouvement'
 import { blobDeDataUrl, texteVerdict } from '../lib/verdictFil'
 import { lirePressePapiers } from '../lib/pressePapiers'
 
@@ -76,31 +76,22 @@ export function BoiteEnvies() {
       return 'cadeau'
     }
   })
-  const { state, api } = useHome()
-  const fid = state.family.id, moi = state.me.id
-  // les trois listes sont lues dès l'arrivée : un onglet qu'on ouvre pour la première fois a déjà son contenu (Elisa,
-  // 17 déc. : « ça flashe, ça saute »)
-  useEffect(() => {
-    void prechargerEnvies(api, fid, moi).catch(() => undefined)
-    if (!lieuxLus.has(fid)) void api.enviesLieux(fid).then((l) => { if (!lieuxLus.has(fid)) lieuxLus.set(fid, l) }).catch(() => undefined)
-  }, [api, fid, moi])
-  const [occasionAjoutee, setOccasionAjoutee] = useState<string>()
+  const [ajoutee, setAjoutee] = useState<{ occasion?: string }>()
   const onglets = useRef<HTMLDivElement>(null)
-  const choisirUnivers = (u: Univers, occasion?: string) => {
+  const choisirUnivers = (u: Univers) => {
     tap()
-    // l'ancien onglet se fond dans le nouveau, sur place
-    passerContenu(onglets.current, () => {
-      setOccasionAjoutee(occasion)
-      setUnivers(u)
-    })
+    setUnivers(u)
     try {
       sessionStorage.setItem('nidoo-univers', u)
     } catch {
       /* rien */
     }
   }
-  // « Sa wishlist » depuis l'agenda : les cadeaux d'abord (la liste prend la demande en s'ouvrant)
-  useDemandeEnviesVue(() => setUnivers('cadeau'))
+  // « Garder une envie » l'a rangée dans un autre onglet : on y va (et sur la bonne liste, pour un cadeau)
+  const rangee = (u: Univers, occasion?: string) => {
+    if (u === 'cadeau') setAjoutee({ occasion })
+    choisirUnivers(u)
+  }
   return (
     <div>
       {/* le partage, dit dès l'arrivée, sous le titre (Elisa, 15 déc. : il était relégué tout en bas) */}
@@ -108,21 +99,37 @@ export function BoiteEnvies() {
         <UsersRound size={14} strokeWidth={2.3} className="shrink-0 text-teinte" aria-hidden="true" />
         <PhraseQuiChange phrases={QUI_VOIT} vue={QUI_VOIT[univers === 'cadeau' ? 0 : 1]} />
       </p>
-      <div ref={onglets} className="mx-4 mb-1">
+      <div ref={onglets} className="mx-4">
         <OngletsUnivers value={univers} onChange={choisirUnivers} />
       </div>
-      {univers === 'cadeau' ? <ListesEnvies occasionInitiale={occasionAjoutee} /> : <ListeLieux key={univers} genre={univers} onGarde={choisirUnivers} />}
+      {/* les trois onglets restent en place : rien à reconstruire quand on passe de l'un à l'autre (Elisa, 17 déc.) */}
+      <Volets<Univers> actif={univers} onglets={onglets} volets={[
+        // « Sa wishlist » depuis l'agenda : la liste prend la demande, et l'onglet des cadeaux vient devant
+        { cle: 'cadeau', contenu: (vue) => <ListesEnvies vue={vue} ajoutee={ajoutee} onDemande={() => setUnivers('cadeau')} /> },
+        { cle: 'resto', contenu: (vue) => <ListeLieux genre="resto" vue={vue} onGarde={rangee} /> },
+        { cle: 'lieu', contenu: (vue) => <ListeLieux genre="lieu" vue={vue} onGarde={rangee} /> },
+      ]} />
     </div>
   )
 }
 
 // ce qu'on a déjà lu : en revenant sur « Restos » ou « Sorties », la liste est là tout de suite (et se met à jour derrière)
 const lieuxLus = new Map<string, EnvieLieu[]>()
+// « Restos » et « Sorties » lisent la même liste : demandée par les deux au même moment, elle n'est lue qu'une fois
+let lectureLieux: { fid: string; t: number; p: Promise<EnvieLieu[]> } | null = null
+function lireLieux(api: ReturnType<typeof useHome>['api'], fid: string): Promise<EnvieLieu[]> {
+  const t = performance.now()
+  if (lectureLieux?.fid === fid && t - lectureLieux.t < 60) return lectureLieux.p
+  const p = api.enviesLieux(fid)
+  lectureLieux = { fid, t, p }
+  return p
+}
 /** Où est chaque adresse : quand ça change, la liste se réarrange en glissant. */
 const plan = (l: EnvieLieu[]) => l.map((x) => `${x.id}${x.fait_at ? '+' : ''}${(x.aussi ?? []).length}`).join()
 /** Les restos ou les sorties de la famille, tenus à jour (et rechargés quand une feuille en ajoute). `racine` : le bloc
- *  qui les montre (ses cartes glissent à leur nouvelle place). */
-export function useEnviesLieux(racine?: RefObject<HTMLElement>) {
+ *  qui les montre (ses cartes glissent à leur nouvelle place). `vue` : c'est l'onglet qu'on regarde ; derrière, la liste
+ *  est lue une fois, puis seulement quand une envie s'ajoute. */
+function useEnviesLieux(racine: RefObject<HTMLElement>, vue: boolean) {
   const { state, api } = useHome()
   const fid = state.family.id
   const [liste, setListe] = useState<EnvieLieu[] | null>(() => lieuxLus.get(fid) ?? null)
@@ -136,31 +143,42 @@ export function useEnviesLieux(racine?: RefObject<HTMLElement>) {
   const recharger = useCallback(async () => {
     const v = ++req.current
     try {
-      const l = await api.enviesLieux(fid)
+      const l = await lireLieux(api, fid)
       if (v !== req.current) return
       const poser = () => { setListe(l); setErreur(false) }
-      if (courante.current && plan(courante.current) !== plan(l)) enGlissant(racine?.current ?? null, poser)
+      if (courante.current && plan(courante.current) !== plan(l)) enGlissant(racine.current, poser)
       else poser()
     } catch {
       if (v === req.current) setErreur(true)
     }
   }, [api, fid, racine])
+  useEffect(() => () => void req.current++, [])
+  // lue tout de suite, même derrière un autre onglet (elle sera prête), et quand une envie s'ajoute
   useEffect(() => {
     void recharger()
-    const t = window.setInterval(() => { if (!document.hidden) void recharger() }, 15000)
-    const ici = () => void recharger()
-    window.addEventListener('nidoo-envies', ici)
-    document.addEventListener('visibilitychange', ici)
-    return () => { window.clearInterval(t); window.removeEventListener('nidoo-envies', ici); document.removeEventListener('visibilitychange', ici); req.current++ }
+    const ajoute = () => void recharger()
+    window.addEventListener('nidoo-envies', ajoute)
+    return () => window.removeEventListener('nidoo-envies', ajoute)
   }, [recharger])
+  // tenue à jour tant qu'on la regarde ; en revenant dessus, relue une fois le passage fini
+  const derriere = useRef(false)
+  useEffect(() => {
+    if (!vue) return void (derriere.current = true)
+    const t = derriere.current ? window.setTimeout(() => void recharger(), 350) : 0
+    derriere.current = false
+    const ici = () => { if (!document.hidden) void recharger() }
+    const interval = window.setInterval(ici, 15000)
+    document.addEventListener('visibilitychange', ici)
+    return () => { window.clearTimeout(t); window.clearInterval(interval); document.removeEventListener('visibilitychange', ici) }
+  }, [recharger, vue])
   return { liste, setListe, erreur, recharger }
 }
 
 type FiltreFaits = 'tout' | Verdict
 
-function ListeLieux({ genre, onGarde }: { genre: GenreLieu; onGarde: (u: Univers, occasion?: string) => void }) {
+function ListeLieux({ genre, vue, onGarde }: { genre: GenreLieu; vue: boolean; onGarde: (u: Univers, occasion?: string) => void }) {
   const racine = useRef<HTMLDivElement>(null)
-  const { liste, setListe, erreur, recharger } = useEnviesLieux(racine)
+  const { liste, setListe, erreur, recharger } = useEnviesLieux(racine, vue)
   const [ajout, setAjout] = useState(false)
   // « Coller un lien TikTok / Insta » sous la carte vide : ce qui a été collé part dans la feuille, qui le lit
   const [colle, setColle] = useState('')
@@ -169,10 +187,11 @@ function ListeLieux({ genre, onGarde }: { genre: GenreLieu; onGarde: (u: Univers
   const resto = genre === 'resto'
   // le « + » en haut à droite de la Wishlist (plus de grand bouton au-dessus de la liste : Elisa, 14 déc.)
   useEffect(() => {
+    if (!vue) return
     const ouvrir = () => { setColle(''); setAjout(true) }
     window.addEventListener('nidoo-envie-ajouter', ouvrir)
     return () => window.removeEventListener('nidoo-envie-ajouter', ouvrir)
-  }, [])
+  }, [vue])
   const ajouter = () => { tap(); setColle(''); setAjout(true) }
   const coller = async () => {
     tap()

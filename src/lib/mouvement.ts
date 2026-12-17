@@ -32,20 +32,48 @@ function finirEntrees(el: Element) {
 type Copie = { c: HTMLElement; enLigne: boolean }
 /** Ce que chaque copie doit retrouver une fois posée : ses rangées qui défilent, là où on les avait laissées. */
 const defiles = new WeakMap<HTMLElement, [Element, number, number][]>()
+/** Une image déjà à l'écran, redessinée à l'instant. Copiée telle quelle, Safari la redécode plus tard : pendant ce temps,
+ *  un trou (les têtes de la famille et les photos disparaissaient au toucher : Elisa, 17 déc.). null : pas encore chargée. */
+function redessiner(img: HTMLImageElement): HTMLCanvasElement | null {
+  const l = img.naturalWidth, h = img.naturalHeight, r = img.getBoundingClientRect()
+  if (!img.complete || !l || !h || !visible(r)) return null
+  const k = Math.min(1, (Math.max(r.width / l, r.height / h) || 1) * Math.min(3, window.devicePixelRatio || 1))
+  const c = document.createElement('canvas')
+  c.width = Math.max(1, Math.round(l * k))
+  c.height = Math.max(1, Math.round(h * k))
+  try {
+    c.getContext('2d')!.drawImage(img, 0, 0, c.width, c.height)
+  } catch {
+    return null
+  }
+  c.className = img.className
+  c.style.cssText = img.style.cssText
+  const s = getComputedStyle(img)
+  for (const p of ['display', 'position', 'top', 'right', 'bottom', 'left', 'width', 'height', 'maxWidth', 'maxHeight', 'margin', 'objectFit', 'objectPosition', 'borderRadius', 'opacity', 'filter', 'transform', 'zIndex'] as const) c.style[p] = s[p]
+  return c
+}
 /** Une image de ce qui s'en va : rien ne s'y touche, rien ne s'y lit. null : trop lourd, ou pas copiable. Elle doit
  *  être pareille au pixel près, sinon on voit un flash au moment où elle prend la place du vrai : les images sont
- *  dessinées tout de suite, une rangée garde son défilement, un champ ce qu'on y a tapé, et ce qui flotte reste à la
+ *  redessinées tout de suite, une rangée garde son défilement, un champ ce qu'on y a tapé, et ce qui flotte reste à la
  *  hauteur où il en était. */
 function copier(el: HTMLElement): Copie | null {
   const vrais = [el, ...el.querySelectorAll<HTMLElement>('*')]
-  if (vrais.length > 1500 || vrais.some((n) => n.matches('canvas, video, iframe'))) return null
-  const c = el.cloneNode(true) as HTMLElement
+  if (vrais.length > 1500 || vrais.some((n) => n.matches('video, iframe'))) return null
+  let c = el.cloneNode(true) as HTMLElement
   const copies = [c, ...c.querySelectorAll<HTMLElement>('*')]
   const places: [Element, number, number][] = []
   vrais.forEach((n, i) => {
     const k = copies[i]
     if (n.scrollLeft || n.scrollTop) places.push([k, n.scrollLeft, n.scrollTop])
-    if (n instanceof HTMLImageElement) (k as HTMLImageElement).decoding = 'sync'
+    if (n instanceof HTMLImageElement) {
+      const dessin = redessiner(n)
+      if (!dessin) return
+      copies[i] = dessin
+      if (i) k.replaceWith(dessin)
+      else c = dessin
+      return
+    }
+    if (n instanceof HTMLCanvasElement) (k as HTMLCanvasElement).getContext('2d')?.drawImage(n, 0, 0)
     else if (n instanceof HTMLInputElement && n.type !== 'file') Object.assign(k, { value: n.value, checked: n.checked })
     else if (n instanceof HTMLTextAreaElement || n instanceof HTMLSelectElement) (k as HTMLTextAreaElement).value = n.value
     // (les dégradés d'un dessin se retrouvent par leur id : ceux-là restent)
@@ -156,6 +184,25 @@ function suite(ancre: Element, limite: Element, incluse: boolean): HTMLElement[]
   return blocs
 }
 
+/** Efface `el` en douceur, image par image : l'animation n'avance que d'un petit pas par image vraiment affichée. Réglée
+ *  sur l'horloge, elle était déjà finie quand l'iPhone avait mis un instant à dessiner la page : rien, puis tout d'un bloc
+ *  (Elisa, 17 déc.). Rend de quoi l'arrêter. */
+export function effacer(el: HTMLElement, duree: number, fin: () => void): () => void {
+  let p = 0
+  let avant = 0
+  let f = 0
+  const pas = (t: number) => {
+    if (avant) p = Math.min(1, p + Math.min(t - avant, 26) / duree)
+    avant = t
+    el.style.opacity = String(1 - p * p * (3 - 2 * p))
+    if (p < 1) f = requestAnimationFrame(pas)
+    else fin()
+  }
+  // (une première image avec la nouvelle page dessous, et celle-ci entière par-dessus)
+  f = requestAnimationFrame(() => { f = requestAnimationFrame(pas) })
+  return () => cancelAnimationFrame(f)
+}
+
 /** La couleur sur laquelle un bloc est posé. */
 function fondDe(el: Element): string {
   for (let n: Element | null = el; n; n = n.parentElement) {
@@ -169,12 +216,12 @@ function imagesPretes(blocs: HTMLElement[], max: number): Promise<unknown> {
   const images = blocs.flatMap((b) => [...b.querySelectorAll('img')]).filter((i) => visible(i.getBoundingClientRect()))
   if (!images.length) return Promise.resolve()
   return Promise.race([
-    Promise.all(images.map((i) => { i.decoding = 'sync'; return i.decode?.().catch(() => undefined) })),
+    Promise.all(images.map((i) => i.decode?.().catch(() => undefined))),
     new Promise((fin) => window.setTimeout(fin, max)),
   ])
 }
 
-const FONDU = 240
+const FONDU = 200
 /**
  * Change ce qui est affiché sous des onglets (ou sous n'importe quel repère), en fondu, sur place. Le nouveau contenu
  * est là tout de suite, entier ; une image de l'ancien, opaque, posée exactement par-dessus, s'efface. Avant, l'un
@@ -228,11 +275,8 @@ export function passerContenu(ancre: Element | null | undefined, changer: () => 
   for (const { c, r } of copies) poserCopie(c!, new DOMRect(r.left - z.left, r.top - z.top, r.width, r.height), feuille, v)
   if (Math.abs(remonte) > 1) feuille.animate([{ transform: 'none' }, { transform: `translateY(${remonte}px)` }], { duration: 320, easing: COURBE, fill: 'forwards' })
   // elle ne s'efface que quand les images d'en dessous sont prêtes : une image qui arrive après coup, ça flashe aussi
-  const anim = voile.animate([{ opacity: 1 }, { opacity: 0 }], { duration: FONDU, easing: 'cubic-bezier(0.4, 0, 0.2, 1)', fill: 'forwards' })
-  anim.pause()
-  void imagesPretes(nouveaux, 160).then(() => anim.play())
-  anim.onfinish = () => voile.remove()
-  window.setTimeout(() => voile.remove(), FONDU + 500)
+  void imagesPretes(nouveaux, 100).then(() => effacer(voile, FONDU, () => voile.remove()))
+  window.setTimeout(() => voile.remove(), 2500)
 }
 
 /** Une image de `de` s'envole et se pose sur `vers` (un plat vers son jour) ; `arrivee` : quand elle y est. `dans` : elle
