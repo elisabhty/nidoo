@@ -3385,6 +3385,17 @@ html.kb-ouvert .nidoo-toasts .anim-hud, html.sans-onglets .nidoo-toasts .anim-hu
   .question-suite { animation: question-suite 0.32s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
   .question-retour { animation: question-retour 0.32s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
 }
+/* « On personnalise ton expérience » : l'anneau, et la comète qui tourne autour tant que le nombre monte */
+.anneau { position: relative; flex-shrink: 0; }
+.anneau-comete {
+  position: absolute; inset: -9px; border-radius: 50%; opacity: 0; transition: opacity 0.45s ease;
+  background: conic-gradient(from 0deg, rgba(245, 139, 92, 0) 0 58%, #f58b5c 99%, rgba(245, 139, 92, 0) 100%);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 4.5px), #000 calc(100% - 3.5px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 4.5px), #000 calc(100% - 3.5px));
+}
+.anneau[data-tourne] .anneau-comete { opacity: 1; animation: anneau-tourne 1.2s linear infinite; }
+@keyframes anneau-tourne { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .anneau[data-tourne] .anneau-comete { animation: none; opacity: 0; } }
 /* « Nidoo te prévient au bon moment » : les trois exemples arrivent l'un après l'autre, comme de vraies notifications */
 @media (prefers-reduced-motion: no-preference) {
   .installation-avis > li { animation: installation-avis 0.5s cubic-bezier(0.2, 0.9, 0.25, 1.08) both; }

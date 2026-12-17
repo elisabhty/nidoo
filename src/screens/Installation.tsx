@@ -16,6 +16,7 @@ import { aDesCours, AjoutCoursSheet, DemanderCours, enfantsDe, useCours } from '
 import { ReponsesCuisine } from '../components/cuisinePrefs'
 import { GarderEnvieSheet } from '../components/boiteEnvies'
 import { usePartager } from '../components/ouEst'
+import { Personnalisation } from '../components/personnalisation'
 import { PetitSheet, petitDe } from '../components/petit'
 import { EventSheet } from '../components/sheets'
 import { Art, Avatar, Btn, Sheet, Switch } from '../components/ui'
@@ -23,10 +24,11 @@ import { ContactsUrgenceSheet, repertoire } from '../components/urgences'
 import { agendaPossible, lireSync } from '../lib/agendaTelephone'
 import { ecrireContacts, enregistrerContact, lireContacts, manqueContact, type ContactUrgence } from '../lib/contactsUrgence'
 import { partagerAuWidgetUrgences } from '../lib/urgencesWidget'
-import { useCuisine, type PrefsCuisine } from '../lib/cuisine'
+import { ALLERGENES, REGIMES_MAISON, useCuisine, type PrefsCuisine } from '../lib/cuisine'
+import { petille } from '../lib/fete'
 import { select, success, tap } from '../lib/haptic'
 import {
-  aUnPlanning, finirInstallation, garderInstallation, garderJournees, installationVide, jeSuisEnCours, libelleNiveau, lireInstallation, lireJournees, modeDeDepart, NIVEAUX, pagesDe, pageVoisine, suspendreInstallation, telephoneParDefaut,
+  aUnPlanning, finirInstallation, garderInstallation, garderJournees, installationVide, jeSuisEnCours, libelleNiveau, lireInstallation, lireJournees, modeDeDepart, NIVEAUX, pagesDe, pageVoisine, pourcentage, resumeInstallation, suspendreInstallation, telephoneParDefaut,
   type Attendu, type Installation as Donnees, type Journee, type Niveau, type Page,
 } from '../lib/installation'
 import { autorisation, type Autorisation } from '../lib/localisation'
@@ -269,11 +271,17 @@ const JOURNEES_ENFANT: { key: Journee; icone: ReactNode; label: string; aide: st
 ]
 
 export default function Installation({ onFini }: { /** termine : l'écran se retire ; `fini` : il ne reviendra pas */ onFini: () => void }) {
-  const { state, api, run, toast } = useHome()
+  const { state, api, run, toast, reload } = useHome()
   const fid = state.family.id
   const moi = state.me
   const [d, setD] = useState<Donnees>(() => ({ ...(lireInstallation(fid) ?? installationVide('cree')), ...(lireJournees(moi.id).length ? { journees: lireJournees(moi.id) } : {}) }))
   const changer = (f: (x: Donnees) => Donnees) => setD((x) => { const y = f(x); garderInstallation(fid, y); return y })
+  // « On personnalise ton expérience » avant les questions (une seule fois : en reprenant, on revient à la question), et
+  // à la fin, avec ce qu'on a réglé
+  const [phase, setPhase] = useState<'depart' | 'questions' | 'fin'>(() => (d.commence ? 'questions' : 'depart'))
+  const [pret, setPret] = useState(false)
+  const [arrive, setArrive] = useState(false)
+  const ecritures = useRef<Promise<unknown>>(Promise.resolve())
   const [sens, setSens] = useState<1 | -1>(1)
   const [feuille, setFeuille] = useState<Feuille | null>(null)
   const fermer = () => setFeuille(null)
@@ -373,15 +381,21 @@ export default function Installation({ onFini }: { /** termine : l'écran se ret
   useEffect(() => {
     titre.current?.focus({ preventScroll: true })
     corps.current?.scrollTo({ top: 0 })
-  }, [page])
+  }, [page, phase])
 
   const aller = (s: 1 | -1) => {
     const suite = pageVoisine(pages, page, s)
     if (!suite) {
       if (s === 1) {
-        success()
+        tap()
         finirInstallation(fid)
-      } else suspendreInstallation(fid)
+        setPhase('fin')
+        // les 100 % attendent pour de vrai : la cuisine enregistrée, la maison relue (6 s au plus, sans réseau)
+        const attendre = new Promise((r) => window.setTimeout(r, 6000))
+        void Promise.race([Promise.allSettled([ecritures.current, reload()]), attendre]).then(() => setPret(true))
+        return
+      }
+      suspendreInstallation(fid)
       return onFini()
     }
     tap()
@@ -393,12 +407,12 @@ export default function Installation({ onFini }: { /** termine : l'écran se ret
     if (attente) return
     if (page === 'moi') garderJournees(moi.id, d.journees)
     // les allergies s'enregistrent tout de suite : « Plus tard » à la page d'après ne doit pas les perdre
-    if (page === 'allergies') void cuisine.garder({ ...p, fait: false }).catch(() => toast('Pas de réseau : les allergies ne sont pas enregistrées.', 'err'))
+    if (page === 'allergies') ecritures.current = cuisine.garder({ ...p, fait: false }).catch(() => toast('Pas de réseau : les allergies ne sont pas enregistrées.', 'err'))
     if (page === 'gouts') {
       // pour combien on cuisine : la famille qu'on vient de décrire (un bébé ne compte pas encore à table)
       const bebes = petits.filter((m) => lookOf(m.avatar, m.id).a === 3).length
       const jeunes = petits.filter((m) => ['maternelle', 'primaire'].includes(d.niveaux[m.id] ?? '') || lookOf(m.avatar, m.id).a === 2).length
-      void cuisine.garder({ ...p, adultes: Math.max(1, state.members.length - bebes - jeunes), enfants: jeunes, fait: true }).catch(() => toast('Pas de réseau : tu retrouveras ces questions dans « Repas ».', 'err'))
+      ecritures.current = cuisine.garder({ ...p, adultes: Math.max(1, state.members.length - bebes - jeunes), enfants: jeunes, fait: true }).catch(() => toast('Pas de réseau : tu retrouveras ces questions dans « Repas ».', 'err'))
     }
     if (page === 'position' && !paysOk) confirmerPays(pays)
     if (page === 'notifs' && NATIF_IOS) {
@@ -427,9 +441,58 @@ export default function Installation({ onFini }: { /** termine : l'écran se ret
     notifs: attente ? 'Un instant…' : 'Continuer',
     position: 'Continuer',
     contacts: contacts.length ? 'Continuer' : choisir ? 'Choisir dans mes contacts' : 'Ajouter un contact',
-    debut: 'Entrer dans la maison',
+    debut: 'Terminer',
   }
   const go = () => (page === 'contacts' && !contacts.length ? void ajouterContact() : void continuer())
+
+  const CADRE = 'anim-fondu absolute inset-0 z-[39] flex flex-col bg-fond'
+  const PIED = { className: 'shrink-0 bg-fond px-5 pt-3', style: { paddingBottom: 'calc(var(--sab) + 14px)' } }
+  const TITRE = 'font-rond text-[27px] font-bold leading-[1.12] tracking-[-0.01em] text-balance outline-hidden'
+
+  if (phase === 'depart') {
+    const cuisineAFaire = pages.includes('gouts')
+    return (
+      <div role="dialog" aria-modal="true" aria-label="Installer la maison" className={CADRE} style={{ paddingTop: 'var(--sat)' }}>
+        <div className="shrink-0 px-5 pt-3">
+          <button type="button" onClick={() => (tap(), suspendreInstallation(fid), onFini())} aria-label="Finir plus tard" className="presse grid h-11 w-11 place-items-center rounded-full bg-neutre text-encre"><X size={20} strokeWidth={2.6} /></button>
+        </div>
+        <div className="no-bar min-h-0 flex-1 overflow-y-auto px-5 pb-4">
+          <Personnalisation moi={moi} jusqua={pourcentage(d.role, pages.length, 0)} duree={1900} onFini={() => select()}
+            titre={<h1 ref={titre} tabIndex={-1} className={TITRE}>On personnalise ton expérience</h1>}
+            sous="Le début est fait. Quelques questions courtes, et Nidoo vous ressemblera."
+            lignes={[
+              { texte: 'Ton profil et ton personnage', fait: true },
+              ...(d.role === 'cree' ? [{ texte: 'Ta maison', fait: true }, { texte: 'Ta famille et les emplois du temps', fait: false }] : [{ texte: jeSuisEnfant ? 'Ton emploi du temps' : 'Tes journées', fait: false }]),
+              ...(cuisineAFaire ? [{ texte: 'Vos repas et vos allergies', fait: false }] : []),
+              { texte: notifsFaites ? 'Ton pays et ta position' : 'Tes rappels et ta position', fait: false },
+            ]} />
+        </div>
+        <div {...PIED}><Btn onClick={() => (tap(), changer((x) => ({ ...x, commence: true })), setPhase('questions'))}>C’est parti</Btn></div>
+      </div>
+    )
+  }
+
+  if (phase === 'fin') {
+    const noms = (cles: readonly string[], l: readonly { key: string; label: string }[]) => cles.map((k) => l.find((x) => x.key === k)?.label ?? '').filter(Boolean)
+    const lignes = resumeInstallation({
+      proches: state.members.filter((m) => m.id !== moi.id).map((m) => m.display_name),
+      attendus: attendus.map((a) => a.prenom),
+      plannings: [...aRemplir, ...leursComptes].filter(rempli).length,
+      repas: cuisine.prefs.fait || cuisine.prefs.allergies.length ? { allergies: noms(cuisine.prefs.allergies, ALLERGENES), regimes: noms(cuisine.prefs.regimes, REGIMES_MAISON), evites: cuisine.prefs.eviter.length } : null,
+      notifs: reponseNotifications() === 'oui', position: jePartage, contact: contacts[0]?.nom ?? null,
+    })
+    return (
+      <div role="dialog" aria-modal="true" aria-label="Installer la maison" className={CADRE} style={{ paddingTop: 'calc(var(--sat) + 28px)' }}>
+        <div className="no-bar min-h-0 flex-1 overflow-y-auto px-5 pb-4">
+          <Personnalisation moi={moi} jusqua={100} duree={3600} retenu={!pret} lignes={lignes.map((texte) => ({ texte, fait: true }))}
+            onFini={() => { setArrive(true); success(); petille(document.querySelector('.anneau')) }}
+            titre={<h1 ref={titre} tabIndex={-1} className={TITRE} aria-live="polite"><span key={String(arrive)} className="anim-fondu block">{arrive ? `C’est prêt, ${moi.display_name.split(' ')[0]} !` : 'On personnalise ton expérience…'}</span></h1>}
+            sous={arrive ? 'Tout se change quand tu veux, dans « Notre famille ».' : 'Nidoo se règle avec tes réponses.'} />
+        </div>
+        <div {...PIED}><div className="min-h-[52px]">{arrive && <div className="anim-monte"><Btn onClick={() => (tap(), onFini())}>Entrer dans la maison</Btn></div>}</div></div>
+      </div>
+    )
+  }
 
   return (
     <div role="dialog" aria-modal="true" aria-label="Installer la maison" className="anim-fondu absolute inset-0 z-[39] flex flex-col bg-fond" style={{ paddingTop: 'var(--sat)' }}>
@@ -438,7 +501,8 @@ export default function Installation({ onFini }: { /** termine : l'écran se ret
           {rang <= 0 ? <X size={20} strokeWidth={2.6} /> : <ChevronLeft size={22} strokeWidth={2.6} />}
         </button>
         <div className="h-[6px] flex-1 overflow-hidden rounded-full bg-neutre" role="progressbar" aria-label="Questions" aria-valuemin={1} aria-valuemax={pages.length} aria-valuenow={rang + 1}>
-          <div className="h-full rounded-full bg-teinte transition-[width] duration-300 ease-out" style={{ width: `${((rang + 1) / pages.length) * 100}%` }} />
+          {/* elle repart de l'anneau : le profil et la maison comptent déjà */}
+          <div className="h-full rounded-full bg-teinte transition-[width] duration-300 ease-out" style={{ width: `${pourcentage(d.role, pages.length, rang)}%` }} />
         </div>
         {plusTard
           ? <button type="button" onClick={passer} className="presse -mr-2 min-h-11 shrink-0 px-2 text-sous font-semibold text-teinte-fonce">Plus tard</button>

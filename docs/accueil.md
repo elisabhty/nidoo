@@ -43,6 +43,11 @@ Donne une friandise à Moka pour lui ajouter trois cœurs, coche ou décoche « 
 
 Une fois dans sa maison (créée ou rejointe), neuf pages courtes au plus la remplissent pour de vrai. Écran : `src/screens/Installation.tsx` ; règles testées : `src/lib/installation.ts`.
 
+Avant et après elles, « On personnalise ton expérience » (`src/components/personnalisation.tsx`) : mon personnage dans un anneau qui se remplit, le nombre qui monte de 0, une ligne qui se coche pour chaque chose faite.
+
+- Avant les questions, il s'arrête à ce qui est vraiment fait (31 % pour celle qui crée : profil, personnage, compagnon, maison) ; la barre des questions repart de là.
+- À la fin, de 0 à 100 %, il reprend ce qu'on a réglé, et seulement ça (`resumeInstallation`). Les 100 % attendent que la cuisine soit enregistrée et la maison relue, 6 secondes au plus.
+
 | Page | Qui la voit | Ce qu'elle fait |
 | --- | --- | --- |
 | Qui vit avec toi ? | celle qui crée | ajoute bébé, enfant, ado ; ou note qu'il arrivera avec son téléphone (il n'est pas créé deux fois) |

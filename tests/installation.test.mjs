@@ -42,6 +42,26 @@ test('la page d’après, même si celle où l’on était a disparu', () => {
   assert.equal(I.pageVoisine(pages, 'notifs', -1), 'moi')
 })
 
+test('le pourcentage est vrai : le profil et la maison comptent déjà', () => {
+  assert.equal(I.pourcentage('cree', 9, 0), 31)
+  assert.equal(I.pourcentage('cree', 9, 9), 100)
+  assert.equal(I.pourcentage('rejoint', 5, 0), 29)
+  for (let k = 1; k <= 9; k++) assert.ok(I.pourcentage('cree', 9, k) > I.pourcentage('cree', 9, k - 1))
+})
+
+test('le résumé ne dit que ce qui a vraiment été réglé', () => {
+  const rien = { proches: [], attendus: [], plannings: 0, repas: null, notifs: false, position: false, contact: null }
+  assert.deepEqual(I.resumeInstallation(rien), ['Ton profil et ton personnage', 'Ta maison'])
+  const N = '\u00a0'
+  assert.deepEqual(
+    I.resumeInstallation({ proches: ['Léa', 'Lou'], attendus: ['Tom'], plannings: 1, repas: { allergies: ['Arachides', 'Lait'], regimes: [], evites: 1 }, notifs: true, position: true, contact: 'Mamie Jo' }),
+    ['Ton profil et ton personnage', `Ta famille${N}: toi, Léa et Lou`, 'Tom arrive bientôt', 'Un emploi du temps', 'Menus sans arachides ni lait', 'Tes rappels sont activés', 'Ta place sur la carte', `En cas d’urgence${N}: Mamie Jo`],
+  )
+  assert.ok(I.resumeInstallation({ ...rien, repas: { allergies: [], regimes: [], evites: 0 } }).includes(`Repas${N}: on mange de tout`))
+  assert.ok(I.resumeInstallation({ ...rien, repas: { allergies: [], regimes: [], evites: 2 } }).includes('2 aliments évités'))
+  assert.ok(I.resumeInstallation({ ...rien, proches: ['a', 'b', 'c', 'd'] }).includes(`Ta famille${N}: 5 personnes`))
+})
+
 test('le pays : le fuseau, puis la langue, puis la France', () => {
   assert.equal(P.devinerPays('Europe/Paris', 'en-US').code, 'FR')
   assert.equal(P.devinerPays('Africa/Casablanca', 'fr-FR').code, 'MA')

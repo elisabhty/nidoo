@@ -26,6 +26,8 @@ export type Installation = {
   attendus: Attendu[]
   /** mes journées ; vide : pas encore dit */
   journees: Journee[]
+  /** la page « On personnalise ton expérience » est passée : en reprenant, on revient droit à la question */
+  commence?: boolean
   /** « Finir plus tard » : elle ne se rouvre plus toute seule, on la retrouve dans Famille › Réglages */
   pause?: boolean
 }
@@ -75,6 +77,42 @@ export function pageVoisine(pages: readonly Page[], page: Page, sens: 1 | -1): P
   return sens === 1 ? pages.find((p) => ordre.indexOf(p) > rang) ?? null : [...pages].reverse().find((p) => ordre.indexOf(p) < rang) ?? null
 }
 
+// ───────── « On personnalise ton expérience » (Elisa, 17 déc. : « un truc qui fait 0, 1 %, 2 %, 3 %, qui tourne ») ─────────
+
+/** Ce qui est déjà fait en arrivant : celle qui crée a donné son profil, son personnage, son compagnon et sa maison ;
+ *  celui qui rejoint, son profil et son personnage. */
+const DEJA: Record<Role, number> = { cree: 4, rejoint: 2 }
+/** Où on en est, en vrai : les étapes faites sur toutes les étapes (profil compris). `faites` : les pages passées. */
+export const pourcentage = (role: Role, pages: number, faites: number) => Math.round((100 * (DEJA[role] + Math.min(faites, pages))) / (DEJA[role] + pages))
+
+const enListe = (l: readonly string[], lien = 'et') => (l.length > 1 ? `${l.slice(0, -1).join(', ')} ${lien} ${l[l.length - 1]}` : l[0] ?? '')
+
+/** Ce que Nidoo a retenu, une ligne par réglage vraiment fait : une question passée n'apparaît pas. */
+export function resumeInstallation(o: {
+  proches: readonly string[]; attendus: readonly string[]; plannings: number
+  /** null : les repas n'ont pas été réglés */
+  repas: { allergies: readonly string[]; regimes: readonly string[]; evites: number } | null
+  notifs: boolean; position: boolean; contact: string | null
+}): string[] {
+  const l = ['Ton profil et ton personnage']
+  if (o.proches.length) l.push(`Ta famille\u00a0: ${o.proches.length > 3 ? `${o.proches.length + 1} personnes` : `toi, ${enListe(o.proches)}`}`)
+  else l.push('Ta maison')
+  if (o.attendus.length) l.push(`${enListe(o.attendus)} ${o.attendus.length > 1 ? 'arrivent' : 'arrive'} bientôt`)
+  if (o.plannings) l.push(o.plannings > 1 ? `${o.plannings} emplois du temps` : 'Un emploi du temps')
+  if (o.repas) {
+    const { allergies, regimes, evites } = o.repas
+    if (allergies.length) l.push(`Menus sans ${enListe(allergies.map((a) => a.toLowerCase()), 'ni')}`)
+    if (regimes.length) l.push(`Repas\u00a0: ${enListe(regimes.map((a) => a.toLowerCase()))}`)
+    // (la liste reste courte : les aliments évités se disent seulement s'il n'y a rien de plus important)
+    if (evites && !allergies.length && !regimes.length) l.push(evites > 1 ? `${evites} aliments évités` : 'Un aliment évité')
+    if (!allergies.length && !regimes.length && !evites) l.push('Repas\u00a0: on mange de tout')
+  }
+  if (o.notifs) l.push('Tes rappels sont activés')
+  if (o.position) l.push('Ta place sur la carte')
+  if (o.contact) l.push(`En cas d’urgence\u00a0: ${o.contact}`)
+  return l
+}
+
 // ───────── Gardé sur ce téléphone ─────────
 
 const cle = (fid: string) => `nidoo.installation.${fid}`
@@ -95,6 +133,7 @@ export function lireInstallation(fid: string): Installation | null {
       niveaux: v.niveaux && typeof v.niveaux === 'object' ? v.niveaux : {},
       attendus: Array.isArray(v.attendus) ? v.attendus.filter((a) => !!a && typeof a.prenom === 'string') : [],
       journees: Array.isArray(v.journees) ? v.journees : [],
+      ...(v.commence ? { commence: true } : {}),
       ...(v.pause ? { pause: true } : {}),
     }
   } catch {
