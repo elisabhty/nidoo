@@ -884,14 +884,25 @@ export function Eclat({ tour, couleur = '#E8457A' }: { tour: number; couleur?: s
   )
 }
 
-/** `passage` : ces onglets changent ce qui est dessous ; l'ancien contenu s'efface d'un côté, le nouveau arrive de l'autre
+/** Une phrase qui change avec l'onglet : toutes sont posées à la même place, et l'une se fond dans l'autre. La ligne ne
+ *  s'éteint pas, et la place de la plus longue est toujours gardée : rien ne bouge dessous (Elisa, 17 déc. : « ça flashe,
+ *  ça saute »). */
+export function PhraseQuiChange({ phrases, vue, className = '' }: { phrases: string[]; vue: string; className?: string }) {
+  return (
+    <span className={`grid min-w-0 items-center ${className}`}>
+      {phrases.map((p) => <span key={p} aria-hidden={p !== vue} className={`col-start-1 row-start-1 min-w-0 transition-opacity duration-240 motion-reduce:transition-none ${p === vue ? '' : 'opacity-0'}`}>{p}</span>)}
+    </span>
+  )
+}
+
+/** `passage` : ces onglets changent ce qui est dessous ; l'ancien contenu se fond dans le nouveau, sur place
  *  (lib/mouvement.ts). Un sélecteur : seulement dans ce bloc-là. Sans lui (un simple réglage), rien ne bouge. */
 export function Segments<T extends string>({ value, onChange: choisir, options, passage }: { value: T; onChange: (v: T) => void; options: { key: T; label: ReactNode }[]; passage?: boolean | string }) {
   const i = Math.max(0, options.findIndex((o) => o.key === value))
   const barre = useRef<HTMLDivElement>(null)
   const onChange = (v: T) => {
     if (!passage || v === value) return choisir(v)
-    passerContenu(barre.current, options.findIndex((o) => o.key === v) - i, () => choisir(v), { jusqua: typeof passage === 'string' ? passage : undefined })
+    passerContenu(barre.current, () => choisir(v), { jusqua: typeof passage === 'string' ? passage : undefined })
   }
   return (
     <div ref={barre} className="ios-segments relative isolate flex min-h-11 rounded-full p-[3px]" role="tablist">

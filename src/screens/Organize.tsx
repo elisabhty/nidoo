@@ -2641,8 +2641,7 @@ export default function Organize({ retour }: { /** ouvert depuis la carte de l'a
                   onClick={(e) => {
                     select()
                     if (k === vue) return
-                    const ordre: Vue[] = ['liste', 'semaine', 'mois', 'cours']
-                    passerContenu(e.currentTarget.parentElement, ordre.indexOf(k) - ordre.indexOf(vue), () => setVue(k))
+                    passerContenu(e.currentTarget.parentElement, () => setVue(k))
                   }}
                   aria-pressed={vue === k}
                   className={`presse cible min-h-9 shrink-0 whitespace-nowrap rounded-full px-3 text-note font-semibold transition-colors ${vue === k ? 'bg-teinte text-white' : 'bg-carte text-encre shadow-carte'}`}
@@ -2655,7 +2654,7 @@ export default function Organize({ retour }: { /** ouvert depuis la carte de l'a
             {vue === 'liste' && (
               <button
                 type="button"
-                onClick={(e) => (select(), passerContenu(e.currentTarget.parentElement, 0, () => setFiltreAnniv((f) => !f)))}
+                onClick={(e) => (select(), passerContenu(e.currentTarget.parentElement, () => setFiltreAnniv((f) => !f)))}
                 aria-pressed={filtreAnniv}
                 aria-label="Filtrer les anniversaires"
                 title={filtreAnniv ? 'Retirer le filtre Anniversaires' : 'Afficher seulement les anniversaires'}

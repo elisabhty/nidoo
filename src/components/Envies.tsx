@@ -187,6 +187,12 @@ function ModifierListeSheet({ cle, n, busy, onClose, onEnregistrer, onSupprimer,
 
 // ce qu'on a déjà lu : en revenant sur « Cadeaux », la liste est là tout de suite (et se met à jour derrière)
 const enviesLues = new Map<string, Envies>()
+/** Lues d'avance : la première fois qu'on ouvre « Cadeaux », la liste est déjà là (pas de carte grise qui clignote). */
+export async function prechargerEnvies(api: ReturnType<typeof useHome>['api'], fid: string, moi: string) {
+  if (enviesLues.has(fid + moi)) return
+  const lues = await api.envies(fid)
+  if (!enviesLues.has(fid + moi)) enviesLues.set(fid + moi, lues)
+}
 /** Où est chaque cadeau : quand ça change, la liste se réarrange en glissant. */
 const plan = (d: Envies) => d.wishes.map((w) => `${w.id}${w.occasion}${w.received}${w.favorite}`).join()
 export function ListesEnvies({ occasionInitiale }: { occasionInitiale?: string }) {
@@ -377,12 +383,11 @@ export function ListesEnvies({ occasionInitiale }: { occasionInitiale?: string }
   const selectOwner = (id: string) => {
     if (id === ownerId) return
     tap()
-    const rang = (x: string) => (x === me ? -1 : state.members.filter((m) => m.id !== me).findIndex((m) => m.id === x))
-    passerContenu(rangee.current, rang(id) - rang(ownerId), () => setOwnerId(id))
+    passerContenu(rangee.current, () => setOwnerId(id))
   }
   const choisirListe = (cle: string) => {
     setChoixOuvert(false)
-    if (cle !== occasion) passerContenu(entete.current, 0, () => setOccasion(cle), { incluse: true })
+    if (cle !== occasion) passerContenu(entete.current, () => setOccasion(cle), { incluse: true })
   }
   // Le coup de cœur (Elisa, 14 déc. : « micro-interaction quand on met coup de cœur ») : le cœur se remplit sous le
   // doigt et des petits cœurs s'envolent, sans attendre la réponse du serveur ; un échec le remet comme avant.
@@ -579,7 +584,7 @@ export function ListesEnvies({ occasionInitiale }: { occasionInitiale?: string }
       <div data-glisse="offre"><TitreDeja titre="Ce que j’offre" nombre={jOffre.length} ouvert={offreOuvert} basculer={() => { tap(); enGlissant(racine.current, () => setOffreOuvert((o) => !o)) }} /></div>
       {offreOuvert && <div data-glisse="offre-liste" className="groupe anim-fondu mt-1 shadow-carte">
         {jOffre.map(({ w, pour, n, aPlusieurs }, i) => <div key={w.id} className={`flex items-center gap-1 pr-2 ${i ? 'border-t border-trait' : ''}`}>
-          <button type="button" onClick={() => { tap(); document.querySelector('#nidoo-tab-envies .nidoo-screen-scroll')?.scrollTo({ top: 0 }); passerContenu(rangee.current, 1, () => { setOwnerId(pour.id); demandee.current = w.occasion; setOccasion(w.occasion) }) }} className="presse flex min-h-[60px] min-w-0 flex-1 items-center gap-3 py-2 pl-3.5 text-left" aria-label={`${w.title}, pour ${pour.display_name}, ${labelOccasion(w.occasion)}. Voir sa liste`}>
+          <button type="button" onClick={() => { tap(); passerContenu(rangee.current, () => { setOwnerId(pour.id); demandee.current = w.occasion; setOccasion(w.occasion); document.querySelector('#nidoo-tab-envies .nidoo-screen-scroll')?.scrollTo({ top: 0 }) }) }} className="presse flex min-h-[60px] min-w-0 flex-1 items-center gap-3 py-2 pl-3.5 text-left" aria-label={`${w.title}, pour ${pour.display_name}, ${labelOccasion(w.occasion)}. Voir sa liste`}>
             <Avatar m={pour} size={36} />
             <span className="min-w-0 flex-1">
               <span className="line-clamp-2 wrap-break-word text-sous font-semibold leading-snug">{w.title}</span>

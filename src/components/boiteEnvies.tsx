@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
 import { CalendarPlus, Check, Circle, Dices, Gift, Heart, ImagePlus, Link, Loader2, MapPin, MessageSquareText, MoreHorizontal, Navigation, Play, Plus, RotateCcw, Sparkles, StickyNote, Ticket, Trash2, UsersRound, UtensilsCrossed, X, type LucideIcon } from 'lucide-react'
-import { Art, AuDessus, Avatar, Btn, Sheet } from './ui'
-import { AjouterCadeauSheet, ListesEnvies } from './Envies'
+import { Art, AuDessus, Avatar, Btn, PhraseQuiChange, Sheet } from './ui'
+import { AjouterCadeauSheet, ListesEnvies, prechargerEnvies } from './Envies'
 import { CarteEnvieVide, CarteListeFinie, TitreDeja } from './CarteEnvieVide'
 import { BasculeEnvie, ChoixEnvie, DetailsEnvie, RetirerEnvie, ValiderEnvie } from './champsEnvie'
 import { ChampLieu } from './champLieu'
@@ -66,6 +66,7 @@ function sortiePourAgenda(x: EnvieLieu): FamEvent {
   }
 }
 
+const QUI_VOIT = ['Toute la maison voit les listes de chacun', 'Toute la maison voit et complète cette liste']
 export function BoiteEnvies() {
   const [univers, setUnivers] = useState<Univers>(() => {
     try {
@@ -75,13 +76,20 @@ export function BoiteEnvies() {
       return 'cadeau'
     }
   })
+  const { state, api } = useHome()
+  const fid = state.family.id, moi = state.me.id
+  // les trois listes sont lues dès l'arrivée : un onglet qu'on ouvre pour la première fois a déjà son contenu (Elisa,
+  // 17 déc. : « ça flashe, ça saute »)
+  useEffect(() => {
+    void prechargerEnvies(api, fid, moi).catch(() => undefined)
+    if (!lieuxLus.has(fid)) void api.enviesLieux(fid).then((l) => { if (!lieuxLus.has(fid)) lieuxLus.set(fid, l) }).catch(() => undefined)
+  }, [api, fid, moi])
   const [occasionAjoutee, setOccasionAjoutee] = useState<string>()
   const onglets = useRef<HTMLDivElement>(null)
   const choisirUnivers = (u: Univers, occasion?: string) => {
     tap()
-    const ordre: Univers[] = ['cadeau', 'resto', 'lieu']
-    // l'ancien onglet s'efface d'un côté, le nouveau arrive de l'autre
-    passerContenu(onglets.current, ordre.indexOf(u) - ordre.indexOf(univers), () => {
+    // l'ancien onglet se fond dans le nouveau, sur place
+    passerContenu(onglets.current, () => {
       setOccasionAjoutee(occasion)
       setUnivers(u)
     })
@@ -98,7 +106,7 @@ export function BoiteEnvies() {
       {/* le partage, dit dès l'arrivée, sous le titre (Elisa, 15 déc. : il était relégué tout en bas) */}
       <p className="-mt-1 mb-2 flex items-center gap-1.5 px-5 text-note font-medium text-brume">
         <UsersRound size={14} strokeWidth={2.3} className="shrink-0 text-teinte" aria-hidden="true" />
-        <span key={univers} className="anim-fondu min-w-0">{univers === 'cadeau' ? 'Toute la maison voit les listes de chacun' : 'Toute la maison voit et complète cette liste'}</span>
+        <PhraseQuiChange phrases={QUI_VOIT} vue={QUI_VOIT[univers === 'cadeau' ? 0 : 1]} />
       </p>
       <div ref={onglets} className="mx-4 mb-1">
         <OngletsUnivers value={univers} onChange={choisirUnivers} />
@@ -1200,7 +1208,9 @@ function OngletsUnivers({ value, onChange }: { value: Univers; onChange: (u: Uni
             onClick={() => !on && onChange(k)}
             className={`presse flex min-h-12 flex-1 items-center justify-center gap-1.5 text-sous transition-colors duration-200 motion-reduce:transition-none ${on ? 'font-bold text-encre' : 'font-medium text-brume'}`}
           >
-            <I size={17} strokeWidth={on ? 2.4 : 2} className={on ? 'text-teinte' : ''} aria-hidden="true" /> {UNIVERS[k].label}
+            <I size={17} strokeWidth={on ? 2.4 : 2} className={on ? 'text-teinte' : ''} aria-hidden="true" />
+            {/* sa place en gras est toujours gardée : rien ne se décale quand il le devient */}
+            <span className="place-gras" data-texte={UNIVERS[k].label}>{UNIVERS[k].label}</span>
           </button>
         )
       })}

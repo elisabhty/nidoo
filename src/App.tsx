@@ -133,7 +133,7 @@ export default function App() {
     scroll?.scrollTo({top:0,behavior:doux && !window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'smooth' : 'auto'})
   }
   // Passer d'un onglet à l'autre (Elisa, 12 déc. : « rends le passage de page en page plus fluide ») : la page qu'on
-  // quitte ne disparaît plus d'un coup, elle s'efface en glissant pendant que l'autre arrive du côté où est son onglet
+  // quitte ne disparaît plus d'un coup, elle reste entière dessous pendant que l'autre apparaît par-dessus, sur place
   // (« Notre famille » se pousse par la droite, comme une page iOS, et repart par où elle est venue).
   const [parti, setParti] = useState<{ tab: Tab; n: number } | null>(null)
   const [sens, setSens] = useState<'droite' | 'gauche' | 'pousse' | 'retire' | null>(null)

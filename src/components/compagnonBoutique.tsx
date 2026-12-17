@@ -11,7 +11,7 @@ import type { Pet } from '../lib/types'
 import { BagIcon } from './care'
 import { ApercuCompagnon } from './compagnonScene'
 import { StarsSheet } from './stars'
-import { Art, Btn, confirmerAchat, Etoiles, Nombre, Segments, Sheet } from './ui'
+import { Art, Btn, confirmerAchat, Etoiles, Nombre, PhraseQuiChange, Segments, Sheet } from './ui'
 import { Pictos } from './gains'
 
 export type Rayon = 'superette' | 'tenues' | 'nid' | 'animalerie'
@@ -117,16 +117,11 @@ export function BoutiqueCompagnon({ pet, rayon, onRayon, onClose, onServir }: {
   }
   const t = TITRES[rayon]
   const seMet = rayon === 'tenues' || rayon === 'nid'
-  const enEssai = essai ? SHOP.find((i) => i.key === essai) : null
-  const sur = rayon === 'tenues' ? SHOP.find((i) => i.key === pet.outfit)?.name ?? 'Aucune tenue'
-    : rayon === 'nid' ? SHOP.find((i) => i.key === pet.bed)?.name ?? 'Prairie fleurie'
-      : rayon === 'superette' ? (family.food ? `${family.food} repas en réserve` : 'Le placard est vide')
-        : `Ses affaires : ${ARTICLES.animalerie.filter((i) => owned.includes(i.key)).length} sur ${ARTICLES.animalerie.length}`
   return (
       <Sheet title={t.titre} onClose={onClose} tall
         footer={onServir && rayon === 'superette' ? <Btn onClick={onServir}>Servir son repas à {pet.name}</Btn> : undefined}>
         <div className="-mt-1 mb-3 flex items-center justify-between gap-3">
-          <p key={rayon} className="anim-fondu min-w-0 text-note text-brume">{t.sous}</p>
+          <p className="min-w-0 text-note text-brume"><PhraseQuiChange phrases={Object.values(TITRES).map((x) => x.sous)} vue={t.sous} /></p>
           <span className="flex h-9 shrink-0 items-center gap-1 rounded-full bg-[#FFF4DD] pl-2 pr-3 text-sous font-bold" aria-label={`${family.stars} étoiles`}><Etoiles n={family.stars} taille={20} /></span>
         </div>
         <div className="boutique-onglets">
@@ -134,10 +129,11 @@ export function BoutiqueCompagnon({ pet, rayon, onRayon, onClose, onServir }: {
             options={[{ key: 'superette', label: 'Supérette' }, { key: 'tenues', label: 'Garde\u2011robe' }, { key: 'nid', label: 'Son nid' }, { key: 'animalerie', label: 'Animalerie' }]} />
         </div>
         <div className="mt-3.5 pb-1">
-          {/* lui, dans chaque onglet : on voit ce qu'on essaie, et la liste ne saute pas d'un onglet à l'autre */}
+          {/* lui, dans chaque onglet : on voit ce qu'on essaie, et la liste ne saute pas d'un onglet à l'autre ; rien
+              d'écrit sur la scène (Elisa, 17 déc. : « ne mets pas de pills en haut à gauche ») : ce qu'il porte, ce
+              qu'on essaie et ce qui reste se lisent dans la liste, dessous */}
           <div className="mb-3">
-            <ApercuCompagnon pet={pet} outfit={outfit} bed={bed} gold={gold} jouet={rayon === 'animalerie' && essai?.startsWith('jeu:') ? essai : null} gamelle={rayon === 'superette' && family.food > 0}
-              legende={enEssai ? `${owned.includes(enEssai.key) ? '' : 'À l’essai : '}${owned.includes(enEssai.key) ? enEssai.name : enEssai.name.toLowerCase()}` : sur} />
+            <ApercuCompagnon pet={pet} outfit={outfit} bed={bed} gold={gold} jouet={rayon === 'animalerie' && essai?.startsWith('jeu:') ? essai : null} gamelle={rayon === 'superette' && family.food > 0} />
           </div>
           <ul className="space-y-2.5">
             {rayon === 'superette' && ligne('croquettes', <BagIcon size={44} empty={family.food === 0} />, 'Sac de croquettes', `${FOOD.meals} repas`, family.food ? <><Nombre n={family.food} /> repas en réserve</> : null, prix(null))}

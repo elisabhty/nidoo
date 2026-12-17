@@ -2,8 +2,8 @@
 // regarder ailleurs dans l'appli… entre changement d'onglet ça saute »). Deux mouvements, les mêmes partout :
 //  • enGlissant : ce qui change de place dans une liste (« Testé », « Je l'ai reçu », un ajout, un retrait) y va en
 //    glissant, et ce qui est autour se resserre ; chaque élément à suivre porte data-glisse="son identifiant".
-//  • passerContenu : sous des onglets, le contenu d'avant s'efface d'un côté pendant que l'autre arrive, comme entre
-//    les onglets du bas.
+//  • passerContenu : sous des onglets, le contenu d'avant se fond dans le nouveau, sur place, comme entre les onglets
+//    du bas (Elisa, 17 déc. : « c'est très brutal encore le passage entre onglets, ça flashe, ça saute »).
 // Seuls transform et opacity bougent (et la hauteur de la liste, pour que la page ne saute pas). Animations réduites :
 // le changement se fait tout de suite.
 import { flushSync } from 'react-dom'
@@ -28,24 +28,61 @@ function finirEntrees(el: Element) {
   }
 }
 
-/** Une image de ce qui s'en va : rien ne s'y touche, rien ne s'y lit. null : trop lourd, ou pas copiable. */
-function copier(el: HTMLElement): HTMLElement | null {
-  if (el.matches('canvas, video, iframe') || el.querySelector('canvas, video, iframe') || el.querySelectorAll('*').length > 1500) return null
+/** `enLigne` : l'original était rangé par un bloc « flex » ou « grid » (ses marges ne se mêlent pas à celles d'à côté). */
+type Copie = { c: HTMLElement; enLigne: boolean }
+/** Ce que chaque copie doit retrouver une fois posée : ses rangées qui défilent, là où on les avait laissées. */
+const defiles = new WeakMap<HTMLElement, [Element, number, number][]>()
+/** Une image de ce qui s'en va : rien ne s'y touche, rien ne s'y lit. null : trop lourd, ou pas copiable. Elle doit
+ *  être pareille au pixel près, sinon on voit un flash au moment où elle prend la place du vrai : les images sont
+ *  dessinées tout de suite, une rangée garde son défilement, un champ ce qu'on y a tapé, et ce qui flotte reste à la
+ *  hauteur où il en était. */
+function copier(el: HTMLElement): Copie | null {
+  const vrais = [el, ...el.querySelectorAll<HTMLElement>('*')]
+  if (vrais.length > 1500 || vrais.some((n) => n.matches('canvas, video, iframe'))) return null
   const c = el.cloneNode(true) as HTMLElement
-  for (const n of [c, ...c.querySelectorAll<HTMLElement>('[id], [data-glisse], [role]')]) for (const a of ['id', 'data-glisse', 'role']) n.removeAttribute(a)
+  const copies = [c, ...c.querySelectorAll<HTMLElement>('*')]
+  const places: [Element, number, number][] = []
+  vrais.forEach((n, i) => {
+    const k = copies[i]
+    if (n.scrollLeft || n.scrollTop) places.push([k, n.scrollLeft, n.scrollTop])
+    if (n instanceof HTMLImageElement) (k as HTMLImageElement).decoding = 'sync'
+    else if (n instanceof HTMLInputElement && n.type !== 'file') Object.assign(k, { value: n.value, checked: n.checked })
+    else if (n instanceof HTMLTextAreaElement || n instanceof HTMLSelectElement) (k as HTMLTextAreaElement).value = n.value
+    // (les dégradés d'un dessin se retrouvent par leur id : ceux-là restent)
+    for (const a of n instanceof HTMLElement ? ['id', 'data-glisse', 'role'] : ['data-glisse', 'role']) k.removeAttribute(a)
+  })
+  for (const a of el.getAnimations?.({ subtree: true }) ?? []) {
+    const e = a.effect as KeyframeEffect | null
+    const i = e?.target && !e.pseudoElement ? vrais.indexOf(e.target as HTMLElement) : -1
+    if (i < 0) continue
+    const s = getComputedStyle(vrais[i])
+    // (le bloc lui-même est posé d'après sa place à l'écran, qui compte déjà son mouvement)
+    Object.assign(copies[i].style, i ? { transform: s.transform, translate: s.translate, rotate: s.rotate, scale: s.scale, opacity: s.opacity } : { opacity: s.opacity })
+  }
+  if (places.length) defiles.set(c, places)
   c.classList.add('fantome')
   c.setAttribute('aria-hidden', 'true')
   c.setAttribute('inert', '')
-  return c
+  return { c, enLigne: /flex|grid/.test(el.parentElement ? getComputedStyle(el.parentElement).display : '') }
 }
-/** Pose une copie exactement là où était l'original, dans `cadre`. On la pose, on regarde où elle tombe, on la décale :
- *  `cadre` n'a pas besoin d'être en « relative » (les feuilles ouvertes depuis la liste se caleraient alors sur elle, au
- *  lieu de l'écran : Elisa, 15 déc.). */
-function poserCopie(c: HTMLElement, r: DOMRect, cadre: HTMLElement) {
-  Object.assign(c.style, { position: 'absolute', margin: '0', left: '0px', top: '0px', width: `${r.width}px`, height: `${r.height}px`, pointerEvents: 'none' })
-  cadre.appendChild(c)
+/** Pose une copie exactement là où était l'original, dans `cadre`, et rend le support posé (c'est lui qui bouge et qu'on
+ *  retire). On la pose, on regarde où elle tombe, on la décale : `cadre` n'a pas besoin d'être en « relative » (les
+ *  feuilles ouvertes depuis la liste se caleraient alors sur elle, au lieu de l'écran : Elisa, 15 déc.). `r` : sa place,
+ *  mesurée depuis `origine` (l'écran, sinon).
+ *  Le support garde à la copie les marges qu'elle avait dans la page : posée seule, la marge du premier élément la
+ *  poussait d'une dizaine de pixels vers le bas, et tout sautait au départ (Elisa, 17 déc.). */
+function poserCopie({ c, enLigne }: Copie, r: DOMRect, cadre: HTMLElement, origine = { left: 0, top: 0 }): HTMLElement {
+  const support = document.createElement('div')
+  support.className = 'fantome'
+  support.setAttribute('aria-hidden', 'true')
+  Object.assign(support.style, { position: 'absolute', display: enLigne ? 'grid' : 'block', left: '0px', top: '0px', width: `${r.width}px`, height: `${r.height}px`, pointerEvents: 'none' })
+  Object.assign(c.style, { position: 'static', margin: '0', width: `${r.width}px`, height: `${r.height}px` })
+  support.append(c)
+  cadre.append(support)
   const o = c.getBoundingClientRect()
-  Object.assign(c.style, { left: `${r.left - o.left}px`, top: `${r.top - o.top}px` })
+  Object.assign(support.style, { left: `${r.left - (o.left - origine.left)}px`, top: `${r.top - (o.top - origine.top)}px` })
+  defiles.get(c)?.forEach(([n, x, y]) => n.scrollTo(x, y))
+  return support
 }
 
 /** Change une liste en faisant glisser ce qui bouge. `racine` : le bloc qui contient les éléments (surtout
@@ -63,7 +100,7 @@ export function enGlissant(racine: HTMLElement | null, changer: () => void) {
   finirEntrees(racine)
   const apres = suivis()
   const ids = new Set(apres.map((el) => el.dataset.glisse!))
-  const copies: { c: HTMLElement; r: DOMRect; vers?: DOMRect }[] = []
+  const copies: { c: Copie; r: DOMRect; vers?: DOMRect }[] = []
   for (const el of apres) {
     const a = avant.get(el.dataset.glisse!)
     const r = el.getBoundingClientRect()
@@ -94,12 +131,12 @@ export function enGlissant(racine: HTMLElement | null, changer: () => void) {
     if (c) copies.push({ c, r: a.r })
   }
   for (const { c, r, vers } of copies) {
-    poserCopie(c, r, racine)
+    const image = poserCopie(c, r, racine)
     const anim = vers
-      ? c.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, offset: 0.5 }, { opacity: 0, transform: `translate(${vers.left - r.left}px, ${vers.top - r.top}px)` }], { duration: 460, easing: COURBE, fill: 'forwards' })
-      : c.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(0.975)' }], { duration: 190, easing: 'ease-out', fill: 'forwards' })
-    anim.onfinish = () => c.remove()
-    window.setTimeout(() => c.remove(), 700)
+      ? image.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, offset: 0.5 }, { opacity: 0, transform: `translate(${vers.left - r.left}px, ${vers.top - r.top}px)` }], { duration: 460, easing: COURBE, fill: 'forwards' })
+      : image.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(0.975)' }], { duration: 190, easing: 'ease-out', fill: 'forwards' })
+    anim.onfinish = () => image.remove()
+    window.setTimeout(() => image.remove(), 700)
   }
 }
 
@@ -119,38 +156,83 @@ function suite(ancre: Element, limite: Element, incluse: boolean): HTMLElement[]
   return blocs
 }
 
+/** La couleur sur laquelle un bloc est posé. */
+function fondDe(el: Element): string {
+  for (let n: Element | null = el; n; n = n.parentElement) {
+    const f = getComputedStyle(n).backgroundColor
+    if (f && f !== 'transparent' && !/(,\s*0|\/\s*0)\)$/.test(f)) return f
+  }
+  return '#f8f7fc'
+}
+/** Les images du nouveau contenu, prêtes à être dessinées (une image lente n'attend pas plus que `max` ms). */
+function imagesPretes(blocs: HTMLElement[], max: number): Promise<unknown> {
+  const images = blocs.flatMap((b) => [...b.querySelectorAll('img')]).filter((i) => visible(i.getBoundingClientRect()))
+  if (!images.length) return Promise.resolve()
+  return Promise.race([
+    Promise.all(images.map((i) => { i.decoding = 'sync'; return i.decode?.().catch(() => undefined) })),
+    new Promise((fin) => window.setTimeout(fin, max)),
+  ])
+}
+
+const FONDU = 240
 /**
- * Change ce qui est affiché sous des onglets (ou sous n'importe quel repère). `sens` : 1 vers la droite, -1 vers la
- * gauche, 0 un simple fondu. `jusqua` : le bloc au-delà duquel rien ne change (sinon, toute la zone qui défile).
+ * Change ce qui est affiché sous des onglets (ou sous n'importe quel repère), en fondu, sur place. Le nouveau contenu
+ * est là tout de suite, entier ; une image de l'ancien, opaque, posée exactement par-dessus, s'efface. Avant, l'un
+ * s'en allait pendant que l'autre arrivait, tous deux à moitié transparents : on voyait le fond entre les deux (le
+ * flash), et les deux glissaient (le saut). Si la page devient plus courte et remonte, elle remonte en douceur.
+ * `jusqua` : le bloc au-delà duquel rien ne change (sinon, toute la zone qui défile).
  */
-export function passerContenu(ancre: Element | null | undefined, sens: number, changer: () => void, { jusqua, incluse = false }: { jusqua?: string; incluse?: boolean } = {}) {
+export function passerContenu(ancre: Element | null | undefined, changer: () => void, { jusqua, incluse = false }: { jusqua?: string; incluse?: boolean } = {}) {
   const zone = ancre?.closest<HTMLElement>('.overflow-y-auto') ?? null
   const cadre = zone?.parentElement
-  const limite = (jusqua ? ancre?.closest(jusqua) : null) ?? zone
+  const limite = (jusqua ? ancre?.closest<HTMLElement>(jusqua) : null) ?? zone
   if (!ancre || !zone || !cadre || !limite || calme() || document.hidden) return changer()
-  const dx = Math.sign(sens) * 22
-  // l'image d'avant, découpée à la zone qui défile (elle ne passe ni sur la barre du haut, ni sur ce qui l'entoure)
+  // où tout est avant (mesuré avant de changer : une feuille qui rapetisse ne décale pas l'image de l'ancien)
   const z = zone.getBoundingClientRect()
+  const l = limite.getBoundingClientRect()
+  const repere = zone.offsetParent ?? cadre
+  const o = repere.getBoundingClientRect()
+  const defile = zone.scrollTop
+  const ancreVue = ancre.getBoundingClientRect().bottom > z.top
+  const copies = suite(ancre, limite, incluse).map((el) => ({ el, r: el.getBoundingClientRect() })).filter(({ r }) => visible(r)).map(({ el, r }) => ({ c: copier(el), r }))
+  const fond = fondDe(limite)
+  flushSync(changer)
+  const nouveaux = suite(ancre, limite, incluse)
+  nouveaux.forEach(finirEntrees)
+  // la page, plus courte, ne peut plus rester où elle était : elle remonte, et l'image de l'ancien avec elle
+  const remonte = ancreVue ? defile - zone.scrollTop : 0
+  if (Math.abs(remonte) > 1) for (const el of zone.children) el.animate([{ transform: `translateY(${-remonte}px)` }, { transform: 'none' }], { duration: 320, easing: COURBE, id: NOM })
+  // un bloc au milieu de la page (`jusqua`) prend sa nouvelle hauteur en douceur : ce qui est dessous ne saute pas
+  if (limite !== zone && Math.abs(limite.offsetHeight - l.height) > 2) limite.animate([{ height: `${l.height}px`, overflow: 'clip' }, { height: `${limite.offsetHeight}px`, overflow: 'clip' }], { duration: 320, easing: COURBE, id: NOM })
+  if (!copies.length) return
+  if (!copies.every((x) => x.c)) {
+    // une vidéo, un dessin : rien à montrer de l'ancien, le nouveau se pose en fondu
+    for (const el of nouveaux) if (visible(el.getBoundingClientRect())) el.animate([{ opacity: 0.2 }, { opacity: 1 }], { duration: FONDU, easing: 'ease-out', id: NOM })
+    return
+  }
+  // l'image de l'ancien, découpée à la zone qui défile (elle ne passe ni sur la barre du haut, ni sur ce qui l'entoure)
+  const haut = Math.min(...copies.map((x) => x.r.top), ...nouveaux.map((el) => el.getBoundingClientRect().top))
+  const bas = limite === zone ? z.bottom : l.bottom
   const voile = document.createElement('div')
   voile.className = 'fantome'
   voile.setAttribute('aria-hidden', 'true')
-  const copies = suite(ancre, limite, incluse).map((el) => ({ el, r: el.getBoundingClientRect() })).filter(({ r }) => visible(r)).map(({ el, r }) => ({ c: copier(el), r }))
-  flushSync(changer)
-  if (copies.length && copies.every((x) => x.c)) {
-    Object.assign(voile.style, { position: 'absolute', overflow: 'hidden', pointerEvents: 'none', width: `${z.width}px`, height: `${z.height}px` })
-    zone.after(voile)
-    const o = (voile.offsetParent ?? cadre).getBoundingClientRect()
-    Object.assign(voile.style, { left: `${z.left - o.left}px`, top: `${z.top - o.top}px` })
-    for (const { c, r } of copies) poserCopie(c!, r, voile)
-    const anim = voile.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: `translateX(${-dx}px)` }], { duration: 130, easing: 'ease-out', fill: 'forwards' })
-    anim.onfinish = () => voile.remove()
-    window.setTimeout(() => voile.remove(), 400)
-  }
-  for (const el of suite(ancre, limite, incluse)) {
-    finirEntrees(el)
-    // (l'ancien est presque parti quand le nouveau se montre : les deux textes ne se lisent pas l'un sur l'autre)
-    if (visible(el.getBoundingClientRect())) el.animate([{ opacity: 0, transform: `translateX(${dx}px)` }, { opacity: 1, transform: 'none' }], { duration: 280, delay: 60, easing: COURBE, fill: 'backwards', id: NOM })
-  }
+  Object.assign(voile.style, { position: 'absolute', zIndex: '15', overflow: 'hidden', pointerEvents: 'none', left: `${z.left - o.left - repere.clientLeft}px`, top: `${z.top - o.top - repere.clientTop}px`, width: `${z.width}px`, height: `${z.height}px` })
+  const feuille = document.createElement('div')
+  Object.assign(feuille.style, { position: 'absolute', inset: '0' })
+  const dessous = document.createElement('div')
+  Object.assign(dessous.style, { position: 'absolute', left: `${limite === zone ? 0 : l.left - z.left}px`, width: `${limite === zone ? z.width : l.width}px`, top: `${haut - z.top}px`, height: `${Math.max(0, bas - haut)}px`, background: fond, borderRadius: limite === zone ? '' : `0 0 ${getComputedStyle(limite).borderBottomRightRadius} ${getComputedStyle(limite).borderBottomLeftRadius}` })
+  feuille.append(dessous)
+  voile.append(feuille)
+  zone.after(voile)
+  const v = voile.getBoundingClientRect()
+  for (const { c, r } of copies) poserCopie(c!, new DOMRect(r.left - z.left, r.top - z.top, r.width, r.height), feuille, v)
+  if (Math.abs(remonte) > 1) feuille.animate([{ transform: 'none' }, { transform: `translateY(${remonte}px)` }], { duration: 320, easing: COURBE, fill: 'forwards' })
+  // elle ne s'efface que quand les images d'en dessous sont prêtes : une image qui arrive après coup, ça flashe aussi
+  const anim = voile.animate([{ opacity: 1 }, { opacity: 0 }], { duration: FONDU, easing: 'cubic-bezier(0.4, 0, 0.2, 1)', fill: 'forwards' })
+  anim.pause()
+  void imagesPretes(nouveaux, 160).then(() => anim.play())
+  anim.onfinish = () => voile.remove()
+  window.setTimeout(() => voile.remove(), FONDU + 500)
 }
 
 /** Une image de `de` s'envole et se pose sur `vers` (un plat vers son jour) ; `arrivee` : quand elle y est. `dans` : elle
@@ -159,10 +241,10 @@ export function voler(de: HTMLElement | null | undefined, vers: Element | null |
   const cadre = document.querySelector<HTMLElement>('.app-frame')
   const a = de?.getBoundingClientRect()
   const b = vers?.getBoundingClientRect()
-  const c = de && a && b && cadre && visible(a) && b.width > 0 && !calme() && !document.hidden ? copier(de) : null
-  if (!c || !a || !b || !cadre) return arrivee()
+  const copie = de && a && b && cadre && visible(a) && b.width > 0 && !calme() && !document.hidden ? copier(de) : null
+  if (!copie || !a || !b || !cadre) return arrivee()
   const borne = (dans ?? cadre).getBoundingClientRect()
-  poserCopie(c, a, cadre)
+  const c = poserCopie(copie, a, cadre)
   Object.assign(c.style, { zIndex: '60', transformOrigin: '50% 50%' })
   const dx = Math.min(borne.right - 8, Math.max(borne.left + 8, b.left + b.width / 2)) - (a.left + a.width / 2)
   const dy = b.top + b.height / 2 - (a.top + a.height / 2)
@@ -190,9 +272,9 @@ export function voler(de: HTMLElement | null | undefined, vers: Element | null |
 export function tomber(el: HTMLElement | null | undefined) {
   const cadre = document.querySelector<HTMLElement>('.app-frame')
   const r = el?.getBoundingClientRect()
-  const c = el && r && cadre && visible(r) && !calme() && !document.hidden ? copier(el) : null
-  if (!c || !r || !cadre) return
-  poserCopie(c, r, cadre)
+  const copie = el && r && cadre && visible(r) && !calme() && !document.hidden ? copier(el) : null
+  if (!copie || !r || !cadre) return
+  const c = poserCopie(copie, r, cadre)
   c.style.zIndex = '60'
   c.animate([{ transform: 'none', opacity: 1 }, { transform: 'translateY(-8px) rotate(-4deg)', opacity: 1, offset: 0.25 }, { transform: 'translateY(58px) rotate(14deg) scale(0.8)', opacity: 0 }], { duration: 430, easing: 'cubic-bezier(0.5, 0, 0.8, 0.5)', fill: 'forwards' }).onfinish = () => c.remove()
   window.setTimeout(() => c.remove(), 700)

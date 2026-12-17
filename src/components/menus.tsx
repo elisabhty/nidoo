@@ -404,14 +404,14 @@ export function MenusSemaine({ ouvrirRecette, onCourses, demande }: { /** la Mai
     <div ref={racine} className="pb-6">
       {/* la semaine qu'on regarde */}
       <div className="mt-3 flex items-center gap-1">
-        <button type="button" onClick={(e) => (select(), passerContenu(e.currentTarget.parentElement, -1, () => setDebut((d) => plusJours(d, -7))))} aria-label="Semaine précédente" className="presse grid h-11 w-11 shrink-0 place-items-center rounded-full text-encre">
+        <button type="button" onClick={(e) => (select(), passerContenu(e.currentTarget.parentElement, () => setDebut((d) => plusJours(d, -7)), { incluse: true }))} aria-label="Semaine précédente" className="presse grid h-11 w-11 shrink-0 place-items-center rounded-full text-encre">
           <ChevronLeft size={22} strokeWidth={2.4} />
         </button>
         <div className="min-w-0 flex-1 text-center">
-          <p key={jours[0]} className="anim-fondu font-rond text-titre3 leading-tight">{titreSemaine(debut)}</p>
+          <p className="font-rond text-titre3 leading-tight">{titreSemaine(debut)}</p>
           <p className="text-note text-brume">{cetteSemaine ? 'Cette semaine' : isoJour(plusJours(lundiDe(), 7)) === jours[0] ? 'La semaine prochaine' : jours[0] < aujourdHui ? 'Semaine passée' : 'Plus tard'}</p>
         </div>
-        <button type="button" onClick={(e) => (select(), passerContenu(e.currentTarget.parentElement, 1, () => setDebut((d) => plusJours(d, 7))))} aria-label="Semaine suivante" className="presse grid h-11 w-11 shrink-0 place-items-center rounded-full text-encre">
+        <button type="button" onClick={(e) => (select(), passerContenu(e.currentTarget.parentElement, () => setDebut((d) => plusJours(d, 7)), { incluse: true }))} aria-label="Semaine suivante" className="presse grid h-11 w-11 shrink-0 place-items-center rounded-full text-encre">
           <ChevronRight size={22} strokeWidth={2.4} />
         </button>
       </div>
@@ -426,7 +426,7 @@ export function MenusSemaine({ ouvrirRecette, onCourses, demande }: { /** la Mai
           const etat = etatDuJour(menus, j)
           const vise = glisse?.cible === `jour:${j}`
           return (
-            <button key={j} type="button" role="tab" aria-selected={choisi} data-jour={j} onClick={() => (select(), i !== iJour && passerContenu(actionsSemaine.current, i - iJour, () => setIJour(i)))}
+            <button key={j} type="button" role="tab" aria-selected={choisi} data-jour={j} onClick={() => (select(), i !== iJour && passerContenu(actionsSemaine.current, () => setIJour(i)))}
               aria-label={`${JOURS[i]} ${d.getDate()}${auj ? ', aujourd’hui' : ''}${etat === 'vide' ? ', rien de prévu' : etat === 'fait' ? ', cuisiné' : ', des repas prévus'}`}
               className={`presse flex min-w-0 flex-col items-center gap-1 rounded-[20px] pb-2 pt-2 transition-[background-color,box-shadow] duration-200 ${vise ? 'bg-teinte-doux shadow-[inset_0_0_0_2px_#6840CC]' : choisi ? 'bg-carte shadow-carte' : ''}`}>
               <span className={`text-[12px] font-semibold leading-none ${choisi ? 'text-encre' : 'text-brume'} ${j < aujourdHui && !choisi ? 'opacity-60' : ''}`}>{JOURS_COURTS[i].toLowerCase()}.</span>

@@ -160,7 +160,7 @@ export function FicheCompagnon({ pet, humeur }: { pet: Pet; humeur: Humeur }) {
 }
 
 /** L'aperçu de la boutique : lui, dans sa prairie, avec ce qu'on essaie. */
-export function ApercuCompagnon({ pet, outfit, bed, gold, jouet = null, gamelle = false, legende }: { pet: Pet; outfit: string | null; bed: string | null; gold: boolean; /** un jouet posé à côté de lui */ jouet?: string | null; /** sa gamelle, pleine */ gamelle?: boolean; legende: ReactNode }) {
+export function ApercuCompagnon({ pet, outfit, bed, gold, jouet = null, gamelle = false }: { pet: Pet; outfit: string | null; bed: string | null; gold: boolean; /** un jouet posé à côté de lui */ jouet?: string | null; /** sa gamelle, pleine */ gamelle?: boolean }) {
   return (
     <div className="scene-apercu relative overflow-hidden rounded-[22px] shadow-carte" role="img" aria-label={`${pet.name}${outfit ? `, avec ${shopItem(outfit)?.name.toLowerCase()}` : ''}${bed ? `, ${shopItem(bed)?.name.toLowerCase()} à côté` : ''}`}>
       <Prairie nuit={false} horizon={58} />
@@ -171,7 +171,6 @@ export function ApercuCompagnon({ pet, outfit, bed, gold, jouet = null, gamelle 
         <span aria-hidden className="absolute inset-x-[12%] bottom-[0.5%] block h-[8%] rounded-[50%] bg-[#1C3A18]/30 blur-[4px]" />
         <span key={outfit ?? 'sans'} className="anim-essai block"><PetFigure pet={{ species: pet.species, outfit }} yeux="cligne" className="w-full" /></span>
       </span>
-      <span className="absolute left-2.5 top-2.5 z-10 rounded-full bg-white/92 px-2.5 py-1 text-mini font-bold text-encre shadow-[0_2px_8px_-3px_rgba(29,26,43,0.25)]">{legende}</span>
     </div>
   )
 }

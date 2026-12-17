@@ -3210,34 +3210,34 @@ html.kb-ouvert .nidoo-toasts .anim-hud, html.sans-onglets .nidoo-toasts .anim-hu
 :is(button, a, [role='button']):active .lucide-chevron-right { translate: 3px 0; transition-duration: 0.08s; }
 :is(button, a, [role='button']):active .lucide-chevron-left { translate: -3px 0; transition-duration: 0.08s; }
 
+/* Un libellé qui passe en gras quand on le choisit : la largeur du gras est gardée d'avance, rien ne bouge autour */
+.place-gras { display: inline-block; }
+.place-gras::after { content: attr(data-texte); display: block; height: 0; overflow: hidden; visibility: hidden; font-weight: 700; }
+
 /* Changer d'onglet : la page arrive en fondu, d'un rien plus bas, sans à-coup */
 @keyframes ongletArrive { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 .nidoo-panes > [data-tab]:not([hidden]) { animation: ongletArrive 0.34s var(--ease-ressort) backwards; }
-/* Elisa, 12 déc. : « rends le passage de page en page plus fluide ». La page quittée reste un instant et s'efface en
-   glissant pendant que l'autre arrive du côté de son onglet ; « Notre famille » se pousse et se retire comme une page
-   iOS (la page de dessous recule d'un tiers). Seulement transform et opacity : tout se joue sur la carte graphique. */
+/* Elisa, 12 déc. : « rends le passage de page en page plus fluide », puis le 17 : « c'est très brutal encore, ça flashe,
+   ça saute ». La page quittée reste là, entière, et la nouvelle apparaît par-dessus, sur place : on ne voit jamais le
+   fond entre les deux, et rien ne glisse. « Notre famille » se pousse et se retire comme une page iOS (la page de
+   dessous recule d'un tiers). Seulement transform et opacity : tout se joue sur la carte graphique. */
 .nidoo-panes > .onglet-arrive { position: relative; z-index: 1; }
 .nidoo-panes > .onglet-part { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
 .nidoo-panes[data-sens='retire'] > .onglet-part { z-index: 2; box-shadow: -8px 0 30px rgba(29, 26, 43, 0.12); }
 .nidoo-panes[data-sens='pousse'] > .onglet-arrive { box-shadow: -8px 0 30px rgba(29, 26, 43, 0.12); }
-@keyframes ongletVientDroite { from { opacity: 0; transform: translateX(26px); } to { opacity: 1; transform: none; } }
-@keyframes ongletVientGauche { from { opacity: 0; transform: translateX(-26px); } to { opacity: 1; transform: none; } }
-@keyframes ongletFileGauche { to { opacity: 0; transform: translateX(-26px); } }
-@keyframes ongletFileDroite { to { opacity: 0; transform: translateX(26px); } }
+@keyframes ongletSePose { from { opacity: 0; } to { opacity: 1; } }
 @keyframes pagePoussee { from { transform: translateX(100%); } to { transform: none; } }
 @keyframes pageRecule { to { transform: translateX(-30%); } }
 @keyframes pageRevient { from { transform: translateX(-30%); } to { transform: none; } }
 @keyframes pageRetiree { to { transform: translateX(100%); } }
-.nidoo-panes[data-sens='droite'] > [data-tab]:not([hidden]):not(.onglet-part) { animation: ongletVientDroite 0.36s var(--ease-ressort) backwards; }
-.nidoo-panes[data-sens='gauche'] > [data-tab]:not([hidden]):not(.onglet-part) { animation: ongletVientGauche 0.36s var(--ease-ressort) backwards; }
+.nidoo-panes:is([data-sens='droite'], [data-sens='gauche']) > [data-tab]:not([hidden]):not(.onglet-part) { animation: ongletSePose 0.24s cubic-bezier(0.4, 0, 0.2, 1) backwards; }
 .nidoo-panes[data-sens='pousse'] > [data-tab]:not([hidden]):not(.onglet-part) { animation: pagePoussee 0.38s var(--ease-ressort) backwards; }
 .nidoo-panes[data-sens='retire'] > [data-tab]:not([hidden]):not(.onglet-part) { animation: pageRevient 0.36s var(--ease-ressort) backwards; }
-.nidoo-panes[data-sens='droite'] > .onglet-part { animation: ongletFileGauche 0.22s cubic-bezier(0.4, 0, 0.2, 1) forwards; }
-.nidoo-panes[data-sens='gauche'] > .onglet-part { animation: ongletFileDroite 0.22s cubic-bezier(0.4, 0, 0.2, 1) forwards; }
+.nidoo-panes:is([data-sens='droite'], [data-sens='gauche']) > .onglet-part { animation: none; }
 .nidoo-panes[data-sens='pousse'] > .onglet-part { animation: pageRecule 0.38s var(--ease-ressort) forwards; }
 .nidoo-panes[data-sens='retire'] > .onglet-part { animation: pageRetiree 0.34s var(--ease-ressort) forwards; }
 .nidoo-panes > .onglet-arrive, .nidoo-panes > .onglet-part { will-change: transform, opacity; }
-.nidoo-panes:is([data-sens='pousse'], [data-sens='retire']) > :is(.onglet-arrive, .onglet-part) { background: var(--color-fond); }
+.nidoo-panes > :is(.onglet-arrive, .onglet-part) { background: var(--color-fond); }
 
 /* Une feuille qui s'ouvre : ses blocs apparaissent l'un après l'autre, en fondu (sans bouger : rien ne se mesure de
    travers). :where() laisse la main à une animation déjà posée sur le bloc. */
