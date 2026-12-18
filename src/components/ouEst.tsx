@@ -206,12 +206,13 @@ export function SuiviPosition() {
   return null
 }
 
-/** La carte, plus grande : près de la moitié de l'écran (Elisa, 26 novembre : « davantage de place à la carte »). */
-const HAUTEUR_CARTE = 'clamp(300px, 46vh, 440px)'
-/** Personne sur la carte (ni nos lieux) : elle n'a que « Retrouve tes proches ici » à montrer. Plus basse, elle laisse
- *  « Activer le partage » au-dessus de la barre des onglets dès l'arrivée (Elisa, 6 déc. : le bouton était coupé) ;
- *  dès que quelqu'un y apparaît, elle reprend sa taille en glissant. */
-const HAUTEUR_CARTE_VIDE = 'clamp(220px, 28vh, 270px)'
+/** La carte, avec des proches dessus : un gros tiers de l'écran (Elisa, 26 novembre : « davantage de place à la
+ *  carte » ; 18 déc. : « la carte est trop grande ») ; le plein écran est à un toucher. */
+const HAUTEUR_CARTE = 'clamp(260px, 38vh, 350px)'
+/** Personne sur la carte (seulement nos lieux, ou rien) : elle n'a que « Retrouve tes proches ici » et la maison à
+ *  montrer. Plus basse, elle laisse ce qui suit au-dessus de la barre des onglets dès l'arrivée (Elisa, 6 déc. : le
+ *  bouton était coupé) ; dès qu'un proche y apparaît, elle reprend sa taille en glissant. */
+const HAUTEUR_CARTE_VIDE = 'clamp(210px, 28vh, 260px)'
 
 /** En démo seulement : voir mon partage comme dans l'appli iPhone (« Partage en arrière-plan »), pour le montrer. */
 const AUTO_DEMO: Autorisation | null = (() => {
@@ -433,7 +434,7 @@ export function OuEstPage({ onInviter }: { onInviter: () => void }) {
           points={points}
           moi={state.me.id}
           focus={focus}
-          hauteur={!points.length && !state.endroits.length ? HAUTEUR_CARTE_VIDE : HAUTEUR_CARTE}
+          hauteur={!points.length ? HAUTEUR_CARTE_VIDE : HAUTEUR_CARTE}
           endroits={state.endroits}
           cherche={occupe}
           onMoi={moi ? () => { viser(state.me.id); void partager(false) } : undefined}

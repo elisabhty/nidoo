@@ -20,12 +20,13 @@ export function Reservation({ reservations, prix, moi, ensemble, busy, agir }: {
   const { state } = useHome()
   const plein = 'presse cible flex min-h-9 shrink-0 items-center gap-1.5 rounded-full bg-teinte px-4 text-note font-bold text-white'
   const leger = 'presse cible flex min-h-9 shrink-0 items-center gap-1.5 px-1.5 text-note font-semibold text-teinte-fonce'
+  // libre : « Réserver » sur toute la largeur (le geste de cette carte), « À plusieurs » à côté, plus discret
   if (!reservations.length) return (
-    <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-      <button type="button" disabled={busy} onClick={(e) => agir('seul', e.currentTarget)} className={plein}>
-        <HandHeart size={16} strokeWidth={2.3} aria-hidden="true" /> Réserver
+    <div className="flex w-full gap-2">
+      <button type="button" disabled={busy} onClick={(e) => agir('seul', e.currentTarget)} className="presse cible flex min-h-11 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-full bg-teinte px-4 text-sous font-bold text-white">
+        <HandHeart size={17} strokeWidth={2.3} aria-hidden="true" /> Réserver
       </button>
-      {ensemble && <button type="button" disabled={busy} onClick={(e) => agir('plusieurs', e.currentTarget)} aria-label="L’offrir à plusieurs" className={leger}>
+      {ensemble && <button type="button" disabled={busy} onClick={(e) => agir('plusieurs', e.currentTarget)} aria-label="L’offrir à plusieurs" className="presse cible flex min-h-11 shrink-0 items-center gap-1.5 rounded-full bg-teinte-doux px-4 text-note font-bold text-teinte-fonce">
         <UsersRound size={16} strokeWidth={2.3} aria-hidden="true" /> À plusieurs
       </button>}
     </div>
@@ -34,12 +35,15 @@ export function Reservation({ reservations, prix, moi, ensemble, busy, agir }: {
   const jeSuis = reservations.some((x) => x.member_id === moi)
   if (!reservations.some((x) => x.a_plusieurs)) {
     const par = membre(reservations[0].member_id)
+    // réservé : un bandeau à la place du bouton, de la même hauteur (rien ne saute) ; vert quand c'est moi
     return (
-      <div className="anim-fondu flex min-h-9 min-w-0 flex-wrap items-center gap-x-2 text-note">
-        {par && <Avatar m={par} size={24} />}
-        <span className={`min-w-0 truncate font-bold ${jeSuis ? 'text-vert-fonce' : 'text-brume'}`}>{jeSuis ? 'Tu t’en occupes' : par ? `${par.display_name} s’en occupe` : 'Déjà réservé'}</span>
-        {jeSuis && <button type="button" disabled={busy} onClick={(e) => agir('retirer', e.currentTarget)} aria-label="Annuler ma réservation" className={leger}>Annuler</button>}
-        {jeSuis && ensemble && <button type="button" disabled={busy} onClick={(e) => agir('plusieurs', e.currentTarget)} aria-label="Proposer de l’offrir à plusieurs" className={leger}><UsersRound size={15} strokeWidth={2.3} aria-hidden="true" /> À plusieurs ?</button>}
+      <div className={`anim-fondu flex min-h-11 w-full items-center gap-2.5 rounded-2xl py-1.5 pl-2 pr-1 text-note ${jeSuis ? 'bg-vert-doux' : 'bg-doux'}`}>
+        {par ? <Avatar m={par} size={28} /> : <span className="grid size-7 shrink-0 place-items-center rounded-full bg-carte text-brume" aria-hidden="true"><HandHeart size={15} strokeWidth={2.3} /></span>}
+        <span className="min-w-0 flex-1 leading-snug">
+          <span className={`block truncate font-bold ${jeSuis ? 'text-vert-fonce' : 'text-encre'}`}>{jeSuis ? 'Tu t’en occupes' : par ? `${par.display_name} s’en occupe` : 'Déjà réservé'}</span>
+          {jeSuis && ensemble && <button type="button" disabled={busy} onClick={(e) => agir('plusieurs', e.currentTarget)} aria-label="Proposer de l’offrir à plusieurs" className="presse flex items-center gap-1 whitespace-nowrap font-semibold text-teinte-fonce"><UsersRound size={13} strokeWidth={2.4} aria-hidden="true" /> À plusieurs ?</button>}
+        </span>
+        {jeSuis && <button type="button" disabled={busy} onClick={(e) => agir('retirer', e.currentTarget)} aria-label="Annuler ma réservation" className={`${leger} px-3`}>Annuler</button>}
       </div>
     )
   }
@@ -49,7 +53,7 @@ export function Reservation({ reservations, prix, moi, ensemble, busy, agir }: {
   const part = partDeChacun(prix, ids.length)
   const detail = ids.length === 1 ? (jeSuis ? 'Tes proches peuvent s’y joindre' : 'Cherche du monde pour l’offrir') : `À ${ids.length}${part ? ` · ≈\u00A0${part}\u00A0€ chacun` : ''}`
   return (
-    <div className="anim-fondu flex w-full items-center gap-2.5 rounded-2xl bg-doux py-2 pl-2.5 pr-2">
+    <div className="anim-fondu flex min-h-11 w-full items-center gap-2.5 rounded-2xl bg-doux py-1.5 pl-2 pr-1.5">
       <span className="shrink-0" aria-hidden="true"><MemberStack ids={ids} size={28} max={3} /></span>
       <span className="min-w-0 flex-1 text-note leading-snug" aria-live="polite">
         <span className={`line-clamp-2 wrap-anywhere font-bold ${jeSuis ? 'text-vert-fonce' : 'text-encre'}`}>{nomsEnsemble(noms)}</span>

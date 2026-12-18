@@ -164,7 +164,7 @@ export function DefisDuJour({ onOpen, onPublication, visible = true }: { visible
                       </span>
                     </Verso>
                   ) : l.k === 'photo' ? (
-                    <Verso action="Voir" onAction={() => (maPhoto ? onPublication(maPhoto.id) : onOpen('photo'))}>
+                    <Verso action="Voir la photo" onAction={() => (maPhoto ? onPublication(maPhoto.id) : onOpen('photo'))}>
                       {maPhoto?.image_url || maPhoto?.poster_url
                         ? <img src={maPhoto.image_url ?? maPhoto.poster_url ?? ''} alt="" draggable={false} className="min-h-0 w-full flex-1 rounded-[10px] object-cover" />
                         : <span className="grid flex-1 place-items-center"><Art name="picto-photo" size={46} /></span>}
@@ -172,10 +172,10 @@ export function DefisDuJour({ onOpen, onPublication, visible = true }: { visible
                   ) : l.k === 'biscuit' ? (
                     // le mot du billet en grand : on se souvient du message de la journée d'un coup d'œil
                     <Verso action="Relire" onAction={() => onOpen('biscuit')}>
-                      {biscuit.billet && <GrandMot etiquette="Ton mot du jour" mot={biscuit.billet.motCle} />}
+                      {biscuit.billet && <GrandMot etiquette="Ton mot du jour" mot={biscuit.billet.motCle} coche />}
                     </Verso>
                   ) : (
-                    <Verso action="La grille" onAction={() => onOpen('mot')}>{tournee || dos.includes(l.k) ? <MotDuJour trouve={!!monMot?.trouve} essais={monMot?.motifs.length ?? 0} /> : null}</Verso>
+                    <Verso action="Voir la grille" onAction={() => onOpen('mot')}>{tournee || dos.includes(l.k) ? <MotDuJour trouve={!!monMot?.trouve} essais={monMot?.motifs.length ?? 0} /> : null}</Verso>
                   )}
                 </div>
               </div>
@@ -187,22 +187,31 @@ export function DefisDuJour({ onOpen, onPublication, visible = true }: { visible
   )
 }
 
-/** Le dos d'une carte : ce que ça a donné, et le bouton qui ouvre le détail. */
+/** Le dos d'une carte : ce que ça a donné, et ce qui ouvre le détail. Il a l'air de son recto (Elisa, 18 déc. : « la carte
+ *  mot mystère » détonnait, toute blanche avec un gros bouton) : sa couleur, son texte en haut et en bas, et son geste en
+ *  petit sous le titre, comme « Retourner ». */
 function Verso({ action, onAction, children }: { action: string; onAction: () => void; children: ReactNode }) {
   return (
     <>
       <span className="pointer-events-none relative flex min-h-0 flex-1 flex-col">{children}</span>
-      <button type="button" onClick={() => (tap(), onAction())} className="rituel-action presse relative">{action}</button>
+      <button type="button" onClick={() => (tap(), onAction())} className="rituel-action presse relative">
+        {action}<ChevronRight size={13} strokeWidth={3} className="shrink-0" aria-hidden="true" />
+      </button>
     </>
   )
 }
 
-/** Un mot en grand sur le dos d'une carte, avec ce qu'il est au-dessus : le mot du biscuit, le mot mystère trouvé. */
-function GrandMot({ etiquette, mot }: { etiquette: string; mot: string }) {
+/** Un mot en grand sur le dos d'une carte, avec ce qu'il est au-dessus : le mot du biscuit, le mot mystère. Rangé comme
+ *  le recto : ce qu'il est en haut (là où est l'image), le mot en bas (là où est le titre) ; trouvé, sa coche verte. */
+function GrandMot({ etiquette, mot, coche }: { etiquette: string; mot: string; coche?: boolean }) {
   return (
-    <span className="flex flex-1 flex-col items-center justify-center gap-0.5 text-center">
-      <span className="text-[11px] font-bold uppercase tracking-[0.08em] opacity-70">{etiquette}</span>
-      <span className="font-rond text-[19px] font-bold leading-tight [overflow-wrap:anywhere]">{mot || '…'}</span>
+    <span className="flex flex-1 flex-col">
+      <span className="flex items-start justify-between gap-1.5">
+        <span className="pt-0.5 text-[10.5px] font-extrabold uppercase leading-tight tracking-[0.07em] opacity-70">{etiquette}</span>
+        {coche && <span className="grid h-[22px] w-[22px] shrink-0 place-items-center rounded-full bg-vert text-white" aria-hidden="true"><Check size={13} strokeWidth={3.4} /></span>}
+      </span>
+      {/* un mot long (« Rayonnement ») un peu plus petit : il tient sur sa ligne, même sur un petit écran */}
+      <span className="mt-auto font-rond font-bold leading-[1.1] [overflow-wrap:anywhere]" style={{ fontSize: mot.length > 9 ? 18 : 22 }}>{mot || '…'}</span>
     </span>
   )
 }
@@ -213,7 +222,7 @@ function MotDuJour({ trouve, essais }: { trouve: boolean; essais: number }) {
   const { moi } = useMotMoi()
   const brut = moi?.solution ?? (trouve ? moi?.mots[moi.mots.length - 1] : null) ?? ''
   const mot = brut ? brut.charAt(0).toUpperCase() + brut.slice(1).toLowerCase() : ''
-  return <GrandMot etiquette={trouve ? `Trouvé en ${essais} essai${essais > 1 ? 's' : ''}` : 'Le mot était'} mot={mot} />
+  return <GrandMot etiquette={trouve ? `Trouvé en ${essais} essai${essais > 1 ? 's' : ''}` : 'Le mot était'} mot={mot} coche={trouve} />
 }
 
 /** Après l’envoi, la question devient une conversation que la famille peut relire. */

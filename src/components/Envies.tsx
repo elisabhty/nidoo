@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
-import { Check, ChevronDown, ChevronRight, ExternalLink, Eye, EyeOff, Gift, Heart, Trash2, ImagePlus, Images, Link, LockKeyhole, MoreHorizontal, Pencil, Plus, RotateCcw, ScanBarcode, Search, Tag, X } from 'lucide-react'
+import { Check, ChevronDown, ChevronRight, ExternalLink, Eye, EyeOff, Gift, Heart, Trash2, ImagePlus, Images, Link, LockKeyhole, MessageCircleHeart, MoreHorizontal, Pencil, Plus, RotateCcw, ScanBarcode, Search, Tag, X, type LucideIcon } from 'lucide-react'
 import { Art, AuDessus, Avatar, Btn, confirmer, Sheet } from './ui'
 import { useHome } from '../lib/store'
 import type { Member } from '../lib/types'
@@ -562,28 +562,31 @@ export function ListesEnvies({ vue, ajoutee, onDemande }: { vue: boolean; ajoute
         const retrait = retraitDe(w)
         if (retrait) return <Repli key={w.id} glisse={w.id} retire={retrait.cle} ferme={retrait.phase === 'part'}><LigneRetiree nom={w.title} retrait={retrait} className="groupe min-h-[60px] py-2 pl-4 pr-3 shadow-carte" /></Repli>
         const favori = coeursPoses[w.id] ?? w.favorite
-        return <article key={w.id} data-glisse={w.id} data-retire={`envie:${w.id}`} className="groupe agenda-entre p-4 shadow-carte" style={{ animationDelay: Math.min(index * 40, 220) + 'ms' }}>
+        return <article key={w.id} data-glisse={w.id} data-retire={`envie:${w.id}`} className="groupe agenda-entre overflow-hidden p-4 shadow-carte" style={{ animationDelay: Math.min(index * 40, 220) + 'ms' }}>
           <div className="flex items-start gap-3">
             {w.photo || !lienEnvie(w.link) ? <VignetteEnvie key={w.photo ?? "vide"} photo={w.photo}/> : <VignetteDuLien url={lienEnvie(w.link)!} envie={w} reparer={editable ? (patch) => void api.modifierEnvie(fid, w.id, patch).then(reload, () => undefined) : undefined}/>}
             <div className="min-w-0 flex-1">
               <p title={w.title} data-nom="" className="line-clamp-2 wrap-break-word text-sous font-semibold leading-snug">{w.title}</p>
               {w.price && <p className="text-legende font-medium tabular-nums text-brume">{w.price}</p>}
               {favori && <p className={`mt-0.5 w-fit text-note font-semibold text-[#B04B73] ${w.id in coeursPoses ? 'pret-arrive' : ''}`}><Art name="picto-coeur" size={14} className="picto-texte inline-block" /> Coup de cœur</p>}
-              {w.link && lienEnvie(w.link) && <a href={lienEnvie(w.link)} target="_blank" rel="noopener noreferrer" className="mt-1 inline-flex items-center gap-1 text-note font-semibold text-teinte"><Link size={13}/> Voir le cadeau <ChevronRight size={13}/></a>}
+              {w.link && lienEnvie(w.link) && <a href={lienEnvie(w.link)} target="_blank" rel="noopener noreferrer" className="mt-1 inline-flex items-center gap-1 whitespace-nowrap text-note font-semibold text-teinte"><Link size={13}/> Voir le cadeau <ChevronRight size={13}/></a>}
             </div>
             {editable && <button onClick={(e) => void basculerCoeur(w, e.currentTarget)} disabled={busy && !(w.id in coeursPoses)} aria-label={favori ? 'Retirer le coup de cœur' : 'Ajouter un coup de cœur'} aria-pressed={favori} className={`presse flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-[#B04B73] transition-colors duration-300 ${favori ? 'bg-[#FBE7EE]' : 'bg-doux'}`}><CoeurEnvie size={21} active={favori}/></button>}
           </div>
-          <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-            {owner.id !== me && <Reservation reservations={(data?.reservations ?? []).filter((x) => x.wish_id === w.id)} prix={w.price} moi={me} busy={busy}
-              ensemble={state.members.some((m) => m.user_id && m.id !== me && m.id !== owner.id)} agir={(geste, bouton) => void reserver(w, geste, bouton)} />}
-            {editable && <div className="ml-auto flex flex-wrap items-center justify-end gap-x-1 gap-y-2">
-              <button disabled={busy} onClick={() => setEditing(w)} className="presse min-h-9 px-2 text-note font-semibold text-teinte">Modifier</button>
-              {/* dans le Fil, quand on veut (Elisa, 17 déc.) */}
-              <button disabled={busy} onClick={() => { tap(); setAPartager(envieAPartager(w, owner, me)) }} aria-label={`Partager ${w.title} dans le Fil`} className="presse mr-1 min-h-9 px-2 text-note font-semibold text-teinte">Partager</button>
-              {/* une phrase et un paquet, pas une coche : c'est un geste à faire, pas un état (Elisa, 15 déc.) */}
-              <button disabled={busy} onClick={e => void basculerRecu(w, e.currentTarget)} className="presse cible flex min-h-9 items-center gap-1.5 rounded-full bg-carte px-3 text-note font-bold text-encre shadow-[inset_0_0_0_1.5px_rgba(60,56,82,0.16)]"><Gift size={15} strokeWidth={2.4} className="text-teinte" aria-hidden="true"/>{perso ? 'Je l’ai reçu' : 'Marquer comme reçu'}</button>
-            </div>}
-          </div>
+          {/* le bas de la carte (Elisa, 18 déc. : « améliore l'UI UX en bas, avec les textes boutons ») : réserver sur toute
+              la largeur, puis une barre de trois gestes pareils, collée au bas de la carte, comme les boutons d'une
+              alerte d'iOS (avant : deux liens, une pastille à bord, et des lignes qui se décalaient) */}
+          {owner.id !== me && <div className="mt-3.5">
+            <Reservation reservations={(data?.reservations ?? []).filter((x) => x.wish_id === w.id)} prix={w.price} moi={me} busy={busy}
+              ensemble={state.members.some((m) => m.user_id && m.id !== me && m.id !== owner.id)} agir={(geste, bouton) => void reserver(w, geste, bouton)} />
+          </div>}
+          {editable && <div className="-mx-4 -mb-4 mt-3.5 flex border-t border-trait">
+            <GesteEnvie icone={Pencil} label="Modifier" disabled={busy} onClick={() => { tap(); setEditing(w) }} />
+            {/* dans le Fil, quand on veut (Elisa, 17 déc.) : la bulle du Fil */}
+            <GesteEnvie icone={MessageCircleHeart} label="Partager" aria={`Partager ${w.title} dans le Fil`} disabled={busy} onClick={() => { tap(); setAPartager(envieAPartager(w, owner, me)) }} />
+            {/* un paquet et une phrase, pas une coche : c'est un geste à faire, pas un état (Elisa, 15 déc.) */}
+            <GesteEnvie icone={Gift} label="C’est reçu" aria={perso ? `J’ai reçu ${w.title}` : `${w.title} : c’est reçu`} disabled={busy} onClick={(e) => void basculerRecu(w, e.currentTarget)} />
+          </div>}
         </article>
       })}
     </div>
@@ -1362,4 +1365,15 @@ function EnvieSheet({ initial, brouillon, ownerId, occasion, autresOccasions, li
     </form>
     {petit && <PetitSheet depart={nouveauPetit()} onClose={() => setPetit(false)} />}
   </Sheet>
+}
+
+/** Un geste du bas d'une carte de cadeau : une icône et son mot, en violet, sur un tiers de la largeur. */
+function GesteEnvie({ icone: Icone, label, aria, disabled, onClick }: { icone: LucideIcon; label: string; aria?: string; disabled?: boolean; onClick: (e: React.MouseEvent<HTMLButtonElement>) => void }) {
+  return (
+    <button type="button" disabled={disabled} onClick={onClick} aria-label={aria} className="presse-ligne flex min-h-[46px] min-w-0 flex-1 items-center justify-center gap-1.5 px-1.5 text-note font-semibold text-teinte-fonce [&+&]:border-l [&+&]:border-trait">
+      {/* sur un petit écran, les mots seuls : « C’est reçu » tient en entier */}
+      <Icone size={16} strokeWidth={2.3} className="shrink-0 max-[359px]:hidden" aria-hidden="true" />
+      <span className="min-w-0 truncate">{label}</span>
+    </button>
+  )
 }
