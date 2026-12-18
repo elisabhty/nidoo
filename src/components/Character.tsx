@@ -135,7 +135,7 @@ function useDessus(p: Perso, src: string, cut: number | null, mains: Mains | nul
 
 /** Sous une jupe, un short ou une robe : la figurine sans son ancien bas, avec des jambes nues (src tant que ce n'est pas prêt). */
 function useJambes(p: Perso, src: string, ourlet: number | null, haut: HautNu | null) {
-  return useCalcul(p.id, ourlet == null ? null : `${src}|${ourlet}|${haut?.bretelles ?? ''}`, () => jambesPret(src, ourlet!, haut), () => renderJambes(p, src, ourlet!, haut), src)
+  return useCalcul(p.id, ourlet == null ? null : `${src}|${ourlet}|${haut ? `${haut.depuis},${haut.x0},${haut.x1},${haut.poignets ?? ''}` : ''}`, () => jambesPret(src, ourlet!, haut), () => renderJambes(p, src, ourlet!, haut), src)
 }
 
 /** La figurine sans l'ancien habit que le nouveau remplace (src tant que ce n'est pas prêt). */
@@ -409,15 +409,21 @@ function Figurine({ look, mood: humeur = null, bust = false, extras = false, cla
   // une robe, une jupe ou un short : sous l'ourlet, des jambes nues jusqu'aux chaussures ; la robe enlève aussi le haut
   const jambesNues = robe ? pRobe[0] : bas === 'jupe' || bas === 'short' ? pBas[0] : null
   const ourlet = jambesNues ? jambesNues.t + jambesNues.h : null
-  const hautNu = useMemo(() => (robe && pRobe[0] ? { menton: menton(p), bretelles: pRobe[0].t } : null), [robe, p, pRobe[0]?.t]) // eslint-disable-line react-hooks/exhaustive-deps
+  const mn = MAINS[p.id]
+  const b0 = mn ? mn[0] + mn[4] * 0.55 : 0, b1 = mn ? mn[2] - mn[4] * 0.55 : 1
+  // une jupe ou un short sur une tunique (son haut finit plus bas que le milieu de la jupe) : la tunique est rentrée
+  // dedans — sinon elle passait devant et cachait la jupe presque entière
+  const tunique = (bas === 'jupe' || bas === 'short') && !haut && !robe && !!pBas[0] && (TENUES[p.id]?.oh ?? 0) > pBas[0].t + pBas[0].h * 0.5
+  const hautNu = useMemo<HautNu | null>(
+    () => (robe && pRobe[0] && ourlet != null ? { depuis: ourlet - 0.025, x0: 0, x1: 1 } : tunique && pBas[0] ? { depuis: pBas[0].t + 0.015, x0: b0, x1: b1, poignets: mn ? Math.max(mn[1], mn[3]) + 0.012 : undefined } : null),
+    [robe, tunique, ourlet, b0, b1, pRobe[0]?.t, pBas[0]?.t], // eslint-disable-line react-hooks/exhaustive-deps
+  )
   const srcA = useJambes(p, src0, ourlet, hautNu)
   // un haut remplace l'ancien : ce qui dépassait autour du cou et des épaules s'en va
   const hautPose = !!pHaut[0]?.art.startsWith('hab-'), vestePose = !!pVeste[0]?.art.startsWith('hab-')
   const srcB0 = useSans(p, srcA, haut && pHaut[0] && !hautPose ? { pieces: pHaut, y0: pHaut[0].t - 0.05, y1: pHaut[0].t + pHaut[0].h * 0.4, regle: 'etendue' } : null)
   // les hauts et les vestes « portés » (manches le long du corps) : l'ancien haut ne dépasse plus
   const ment = menton(p)
-  const mn = MAINS[p.id]
-  const b0 = mn ? mn[0] + mn[4] * 0.55 : 0, b1 = mn ? mn[2] - mn[4] * 0.55 : 1
   const srcB1 = useEnfile(p, srcB0, useMemo(() => (hautPose ? { piece: pHaut[0], mode: 'peau' as const, menton: ment, buste: [b0, b1] as [number, number], poignets: mn ? (mn[1] + mn[3]) / 2 : undefined } : null), [hautPose, b0, b1, pHaut[0]?.art, pHaut[0]?.l, pHaut[0]?.t, pHaut[0]?.w, pHaut[0]?.h, ment])) // eslint-disable-line react-hooks/exhaustive-deps
   const srcB = useEnfile(p, srcB1, useMemo(() => (vestePose ? { piece: pVeste[0], mode: 'garde' as const, menton: ment, buste: [b0, b1] as [number, number] } : null), [vestePose, b0, b1, pVeste[0]?.art, pVeste[0]?.l, pVeste[0]?.t, pVeste[0]?.w, pVeste[0]?.h, ment])) // eslint-disable-line react-hooks/exhaustive-deps
   // un jean remplace son bas d'origine, qui s'en va tout entier (d'après le masque : plus de bande de l'ancienne jupe au-dessus)
@@ -426,7 +432,7 @@ function Figurine({ look, mood: humeur = null, bust = false, extras = false, cla
   const hautCh = TENUES[p.id]?.ct ?? (corps ? corps[4] - 0.075 : 0.9)
   const src = useSans(p, srcC, pieds && corps && pPieds.length ? { pieces: pPieds, y0: hautCh - 0.01, y1: corps[4] + 0.01, regle: 'forme', jambes: true, zones: [Z_CHAUSSURES] } : null)
   // sans nouveau haut, son haut d'origine repasse devant le bas de la boutique : le jean se glisse sous son pull
-  const hautDevant = !!bas && !haut && !robe
+  const hautDevant = !!bas && !haut && !robe && !tunique
   const calqueHaut = useCalcul(p.id, hautDevant ? src : null, () => hautSeulPret(src), () => renderHautSeul(p, src), '')
   const cut = `linear-gradient(to bottom, #000 ${(headCut(p) - 0.02) * 100}%, transparent ${(headCut(p) + 0.006) * 100}%)`
   const [t, h, x, c, , bx0, by0, bs0] = p.m

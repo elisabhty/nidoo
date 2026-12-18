@@ -440,10 +440,14 @@ export function renderDessus(p: Perso, src: string, cut: number, mains?: Mains |
  *  Le nouvel habit remplace ainsi son bas au lieu de se poser par-dessus. */
 const jambes = new Map<string, Promise<string>>()
 const jambesFait = new Map<string, string>()
-/** `haut` (une robe) : le haut de la figurine est retiré aussi, du menton à l'ourlet, et on redessine ses épaules,
- *  le haut de sa poitrine et ses bras nus jusqu'aux mains (`haut` = le haut des bretelles, `menton`). */
-export type HautNu = { menton: number; bretelles: number }
-const cleJambes = (src: string, ourlet: number, haut?: HautNu | null) => `${src}|${ourlet.toFixed(3)}|${haut ? haut.bretelles.toFixed(3) : ''}`
+/** `haut` : la robe à bretelles se porte par-dessus son haut, comme une robe chasuble (Elisa, 18 déc. : « que chaque
+ *  vêtement aille aux personnages » — les bras et les épaules nus redessinés avaient l'air découpés dans du carton,
+ *  surtout sur les bébés) ; seul ce qui dépasse sous son ourlet (une tunique) s'en va. */
+/** `depuis` (fraction de la toile) : sous cette ligne, son haut s'en va — entre les colonnes `x0` et `x1` (fractions de la
+ *  largeur ; ses manches, sur les côtés, restent). Une robe : sous son ourlet. Une jupe ou un short sur une tunique : la
+ *  tunique est rentrée dedans, sous la ceinture (sinon elle cachait la jupe presque entière). */
+export type HautNu = { depuis: number; x0: number; x1: number; poignets?: number }
+const cleJambes = (src: string, ourlet: number, haut?: HautNu | null) => `${src}|${ourlet.toFixed(3)}|${haut ? `${haut.depuis.toFixed(3)},${haut.x0.toFixed(3)},${haut.x1.toFixed(3)},${haut.poignets ?? ''}` : ''}`
 export const jambesPret = (src: string, ourlet: number, haut?: HautNu | null) => jambesFait.get(cleJambes(src, ourlet, haut))
 export function renderJambes(p: Perso, src: string, ourlet: number, haut?: HautNu | null): Promise<string> {
   const key = cleJambes(src, ourlet, haut)
@@ -471,46 +475,21 @@ export function renderJambes(p: Perso, src: string, ourlet: number, haut?: HautN
     const hautCh = Math.round((TENUES[p.id]?.ct ?? corps[4] - 0.06) * H)
     const pieds = [[pl, wl], [pr, wr]].map(([cx, fw]) => ({ cx, fw, haut: hautCh }))
     // son ancien bas s'en va tout entier (avec ses collants, ses chaussettes) — pas seulement sous l'ourlet : sa
-    // ceinture dépassait au-dessus du nouveau, ses côtés autour ; pour une robe, son haut s'en va aussi
+    // ceinture dépassait au-dessus du nouveau, ses côtés autour ; sous une robe, ce que son haut a sous l'ourlet aussi
     const retire = new Uint8Array(W * H)
+    // (sous les poignets, plus de manche : la tunique s'en va sur toute sa largeur, derrière les mains aussi)
+    const hy0 = haut ? Math.round(haut.depuis * H) : H, hx0 = haut ? haut.x0 * W : 0, hx1 = haut ? haut.x1 * W : W
+    const hyp = haut?.poignets != null ? Math.round(haut.poignets * H) : H
     for (let k = 0; k < W * H; k++) {
       const i = k * 4
       if (!d[i + 3]) continue
       const z = zoneHabit(m[i + 2])
-      if (z === Z_BAS || z === Z_JAMBES || (haut && z === Z_HAUT)) {
+      if (z === Z_BAS || z === Z_JAMBES || (haut && z === Z_HAUT && k >= hy0 * W && ((k % W >= hx0 && k % W <= hx1) || k >= hyp * W))) {
         d[i + 3] = 0
         retire[k] = 1
       }
     }
     sansLisere(d, m, retire, W, H)
-    // une robe : ses mains (la peau la plus haute de chaque côté, à hauteur des hanches : le poignet), où finiront ses bras nus
-    const mainsTrouvees: { x: number; y: number }[] = []
-    if (haut) {
-      const xa = Math.max(0, Math.round((bx - bw * 0.64) * W)), xz = Math.min(W - 1, Math.round((bx + bw * 0.64) * W))
-      for (const side of [-1, 1]) {
-        let top = -1, sx = 0, k = 0
-        for (let y = Math.round((hy - 0.2) * H); y < Math.round((hy + 0.12) * H) && top < 0; y++)
-          for (let x = xa; x <= xz; x++) {
-            if ((x - bx * W) * side < bw * 0.18 * W) continue
-            const i = (y * W + x) * 4
-            if (m[i] > 160 && d[i + 3] > 200) {
-              top = y
-              break
-            }
-          }
-        if (top >= 0)
-          for (let y = top; y < top + 0.02 * H; y++)
-            for (let x = xa; x <= xz; x++) {
-              if ((x - bx * W) * side < bw * 0.18 * W) continue
-              const i = (y * W + x) * 4
-              if (m[i] > 160 && d[i + 3] > 200) {
-                sx += x
-                k++
-              }
-            }
-        mainsTrouvees.push(k ? { x: sx / k, y: top } : { x: (bx + side * bw * 0.42) * W, y: (hy - 0.02) * H })
-      }
-    }
     ctx.putImageData(img, 0, 0)
     // une jambe teintée à la couleur de sa peau (ou de son collant)
     const tc = jambeTeintee(jambe, peau)
@@ -519,42 +498,6 @@ export function renderJambes(p: Perso, src: string, ourlet: number, haut?: HautN
     for (const { cx, fw, haut } of pieds) {
       const lw = fw * 0.82 * W
       ctx.drawImage(tc, cx * W - lw / 2, y0 - 0.01 * H, lw, haut - y0 + 0.02 * H)
-    }
-    if (haut) {
-      // les bras nus, de l'épaule au poignet, puis les épaules et le haut de la poitrine : de la couleur de sa peau
-      // (ses mains), même si ses jambes portent un collant
-      const tc = jambeTeintee(jambe, couleurJambes(p, d, m, W, H, hy, true))
-      const ys = (haut.menton + (hy - haut.menton) * 0.1) * H
-      const aw = bw * 0.17 * W
-      mainsTrouvees.forEach((mn, j) => {
-        const side = j ? 1 : -1
-        const xs = (bx + side * bw * 0.3) * W
-        const dx = mn.x - xs, dy = mn.y + 0.012 * H - ys
-        const len = Math.hypot(dx, dy)
-        ctx.save()
-        ctx.translate(xs, ys)
-        ctx.rotate(Math.atan2(dy, dx) - Math.PI / 2)
-        ctx.drawImage(tc, -aw / 2, -aw * 0.3, aw, len + aw * 0.3)
-        ctx.restore()
-      })
-      // le cou, qui s'évase en épaules arrondies, puis le haut de la poitrine
-      const top = (haut.menton - 0.01) * H, bas = (haut.bretelles + 0.08) * H
-      const cw = bw * 0.62 * W, nw = bw * 0.26 * W, cx = bx * W
-      const base = (haut.menton + 0.018) * H
-      ctx.save()
-      ctx.beginPath()
-      ctx.moveTo(cx - nw / 2, top)
-      ctx.lineTo(cx - nw / 2, base)
-      ctx.quadraticCurveTo(cx - nw / 2, ys - 0.004 * H, cx - cw / 2, ys + 0.02 * H)
-      ctx.lineTo(cx - cw / 2, bas)
-      ctx.lineTo(cx + cw / 2, bas)
-      ctx.lineTo(cx + cw / 2, ys + 0.02 * H)
-      ctx.quadraticCurveTo(cx + nw / 2, ys - 0.004 * H, cx + nw / 2, base)
-      ctx.lineTo(cx + nw / 2, top)
-      ctx.closePath()
-      ctx.clip()
-      ctx.drawImage(tc, cx - cw / 2, top, cw, bas - top)
-      ctx.restore()
     }
     ctx.globalCompositeOperation = 'source-over'
     const url = await new Promise<string>((ok) => cv.toBlob((bl) => ok(bl ? URL.createObjectURL(bl) : cv.toDataURL()), 'image/png'))
@@ -706,7 +649,17 @@ export function renderEnfile(p: Perso, src: string, e: Enfile): Promise<string> 
     const d = img.data
     // la bande où l'on travaille : jamais plus haut que le menton (le visage, les lunettes ne sont pas un habit)
     const ya = Math.max(0, Math.round(Math.max(q.t - 0.05, e.menton - 0.03) * H)), yz = Math.min(H, Math.round((q.t + q.h + 0.012) * H))
-    const xa = Math.max(0, Math.floor(q.l * W) - 2), xz = Math.min(W, Math.ceil((q.l + q.w) * W) + 2)
+    // en largeur : tout l'ancien haut, même plus large que le nouvel habit (une veste ample laissait un trait de sa manche
+    // le long du bras)
+    let xa = Math.max(0, Math.floor(q.l * W) - 2), xz = Math.min(W, Math.ceil((q.l + q.w) * W) + 2)
+    for (let y = ya; y < yz; y++)
+      for (let x = 0; x < W; x++) {
+        const i = (y * W + x) * 4
+        if (m[i + 3] > 0 && zoneHabit(m[i + 2]) === Z_HAUT && m[i + 1] < 128) {
+          if (x < xa) xa = x
+          if (x >= xz) xz = x + 1
+        }
+      }
     const cx = (q.l + q.w / 2) * W
     const max0 = Math.round(0.11 * H)
     // la demi-largeur du cou (pas celle de l'encolure, plus large)
@@ -882,8 +835,9 @@ export function renderEnfile(p: Perso, src: string, e: Enfile): Promise<string> 
       for (let k = -4; k <= 4; k++) if (finAncien.has(x + k)) autour.push(finAncien.get(x + k)!)
       const y1 = autour.length ? mediane(autour) : y0
       if (!rentrer || y1 - y0 > max || y1 <= y0) {
-        // hors du buste (sous une manche), ce qui ne peut pas être rentré s'en va
-        if (!buste) for (let y = y0; y < yz; y++) if (ancien(x, y)) oter(x, y)
+        // hors du buste (sous une manche), ce qui ne peut pas être rentré s'en va — sauf sous une tunique, qui continue
+        // derrière les mains jusqu'à son ourlet (sinon une encoche de chaque côté, à côté des mains)
+        if (!buste && !tunique) for (let y = y0; y < yz; y++) if (ancien(x, y)) oter(x, y)
         continue
       }
       for (let y = y0; y < y1; y++) {
@@ -904,8 +858,26 @@ export function renderEnfile(p: Perso, src: string, e: Enfile): Promise<string> 
     }
     // derrière ce qu'on a retiré, les cheveux longs continuent : là où ils touchent le trou du côté extérieur, ils le
     // remplissent (en miroir de leur bord), au lieu de laisser un jour entre la nouvelle manche et les cheveux
-    const loin = Math.round(0.08 * W)
+    // (le bord des cheveux qui touchait l'ancien haut, « rogné » plus haut, ne les arrête pas : il est mêlé de l'ancien
+    // haut, et il est refait avec eux quand le trou le longe — sinon un jour restait entre les cheveux et le nouvel habit,
+    // aux épaules des figurines aux cheveux longs)
+    const loin = Math.round(0.12 * W)
     const estCheveu = (x: number, y: number) => x >= 0 && x < W && m[(y * W + x) * 4 + 1] >= 128 && d[(y * W + x) * 4 + 3] > 200
+    for (let y = ya; y < yz; y++)
+      for (let x = xa; x < xz; x++) {
+        const k0 = y * W + x
+        if (!rogne[k0] || vide[k0] || couvert(x, y)) continue
+        let pres = false
+        for (let dy = -2; dy <= 2 && !pres; dy++)
+          for (let dx = -2; dx <= 2; dx++) {
+            const yy = y + dy, xx = x + dx
+            if (yy >= 0 && yy < H && xx >= 0 && xx < W && vide[yy * W + xx] && !rogne[yy * W + xx]) {
+              pres = true
+              break
+            }
+          }
+        if (pres) oter(x, y)
+      }
     for (let y = ya; y < yz; y++)
       for (let x = xa; x < xz; x++) {
         if (!vide[y * W + x]) continue
@@ -918,12 +890,12 @@ export function renderEnfile(p: Perso, src: string, e: Enfile): Promise<string> 
             xh = xx
             break
           }
-          if (!vide[y * W + xx] && d[(y * W + xx) * 4 + 3] > 40 && !cheveux[y * W + xx]) break
+          if (!vide[y * W + xx] && d[(y * W + xx) * 4 + 3] > 40 && !cheveux[y * W + xx] && !rogne[y * W + xx]) break
         }
         if (xh < 0) continue
-        // pris à quelques pixels de leur bord (une mèche fine n'a que ça)
+        // en miroir de leur bord (leur relief continue, pas une rayure d'une seule couleur), sinon au plus loin possible
         let xs = xh
-        for (let k = Math.min(Math.abs(xh - x), 4); k > 0; k--)
+        for (let k = Math.min(Math.abs(xh - x), 24); k > 0; k--)
           if (estCheveu(xh + s * k, y)) {
             xs = xh + s * k
             break

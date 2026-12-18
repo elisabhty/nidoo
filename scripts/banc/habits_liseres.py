@@ -1,5 +1,5 @@
 """Le liseré blanc des habits de la boutique (public/art/persos/acc-*.webp, posés sur la figurine, et leurs icônes
-public/art/mode-*.webp). Ils avaient été détourés sur fond blanc en ne retirant que le blanc pur : le bord gardait,
+public/art/mode-*.webp), et les compagnons. Ils avaient été détourés sur fond blanc en ne retirant que le blanc pur : le bord gardait,
 opaque, le mélange de l'habit et du fond — un fil blanc autour du pull, des points blancs sur les manches, des miettes
 blanches le long du jean, visibles dès que l'habit passe sur un fond foncé, la main ou les cheveux (Elisa, 18 déc. :
 « que les détourages soient parfaits »).
@@ -26,6 +26,10 @@ PORTES = ['blazer', 'chemise', 'colroule', 'fourrure', 'gilet', 'jean', 'jupe', 
 ICONES = PORTES + ['casquette', 'couronne', 'echarpe', 'fleurs', 'lunettes', 'noeud', 'paille', 'boucles', 'manteau',
                    'bottes', 'baskets']
 DEMELANGER = {'mariniere'}
+# les huit compagnons (public/art/pet-*.webp) : le même fil clair tout autour (le bord de l'oreille du panda, la tête
+# du pingouin, l'oreille du chien) — leur fourrure duveteuse se démélange, sans rien redétourer (leurs repères,
+# lib/animaux.ts, et leur masque pet-*-corps restent justes)
+COMPAGNONS = ['chat', 'chien', 'lapin', 'renard', 'panda', 'koala', 'hibou', 'pingouin']
 # le fond blanc enfermé dans l'objet (l'intérieur de la couronne de fleurs, du bracelet de la montre, de la pince du nœud) :
 # il restait blanc, et sur le poignet la montre portait une tache blanche
 TROUS = {'fleurs', 'montre', 'noeud'}
@@ -35,6 +39,8 @@ def fichiers():
         yield n, ART / 'persos' / f'acc-{n}.webp'
     for n in ICONES:
         yield n, ART / f'mode-{n}.webp'
+    for n in COMPAGNONS:
+        yield f'pet-{n}', ART / f'pet-{n}.webp'
 
 _session = None
 def rembg(rgb: Image.Image) -> np.ndarray:
@@ -124,6 +130,11 @@ def pompon(im):
         gros = np.isin(lab, [i + 1 for i, v in enumerate(t) if v >= 12])
         zone = ndimage.binary_dilation(gros, iterations=2) & haut & ~ouvert
         out[..., 3][zone] = 0
+    # le reste du bout de fond collé au pompon, à demi transparent après le détourage : ce qui est pâle et à plus de
+    # 2 px de la laine pleine s'en va
+    plein = out[..., 3] >= 200
+    loin_du_plein = ndimage.distance_transform_edt(~plein) > 2
+    out[..., 3][(out[..., 3] < 150) & loin_du_plein] = 0
     al = out[..., 3].astype(np.float32)
     for x in range(out.shape[1]):
         ys = np.where(al[:, x] > 220)[0]
@@ -162,7 +173,7 @@ def trous(im):
     return out
 
 def nettoyer(nom, im):
-    if nom in DEMELANGER:
+    if nom in DEMELANGER or nom.startswith('pet-'):
         return demelanger(im)
     neuf = redetourer(im)
     if nom == 'bonnet':

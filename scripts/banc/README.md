@@ -45,7 +45,15 @@ les jambes compris).
 
 `decoupe_reparer.py` — ce que le détourage a mangé là où du blanc touchait le fond blanc d'origine : la jambe de
 fi6, les baskets blanches dans les autres couleurs de peau (reprises sur la figurine de départ).
-Reste à faire à la main : la manche droite de h14, le bord droit de la manche de fa2 et de la tunique de f16.
+`manches_miroir.py` — la manche droite de h14 (chemise blanche) et de fa2 (sous-pull blanc), rongée par le détourage
+dans toutes leurs peaux : refaite d'après la manche gauche, en miroir (masque compris).
+
+`habits_liseres.py` — le liseré blanc (fil, miettes) laissé autour des habits de la boutique (`acc-*`, `mode-*`) par
+le détourage sur fond blanc : redétourés avec rembg, la marinière et les huit compagnons démélangés ; le fond blanc
+enfermé dans la montre, la couronne de fleurs et la pince du nœud devient transparent.
+
+Pour vérifier un habit sur les 82 figurines, une planche sur fond sombre (un trou ou un liseré s'y voit tout de suite) :
+`b.rendre(cases, sortie, transparent=True)` puis composer chaque case sur un fond foncé.
 
 ## Les compagnons (les animaux)
 
