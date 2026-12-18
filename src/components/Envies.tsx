@@ -15,7 +15,6 @@ import { enGlissant, passerContenu } from '../lib/mouvement'
 import { PartagerEnvieSheet, publierEnvie, type EnvieAPartager } from './partagerEnvie'
 import { useDemandeEnvies } from '../lib/demandes'
 import { photoDuLien } from './importerLien'
-import { lirePressePapiers } from '../lib/pressePapiers'
 import { useApercu } from './CarteLienFil'
 import { photoDApercu, titreCourt } from '../lib/apercuLien'
 import { ScanQr } from './scanQr'
@@ -452,13 +451,6 @@ export function ListesEnvies({ vue, ajoutee, onDemande }: { vue: boolean; ajoute
     })
   }
   const ajouterEnvie = () => { setColle(undefined); setAdding(true) }
-  const collerLien = async () => {
-    tap()
-    const t = await lirePressePapiers()
-    const l = lienDans(t) ?? lienEnvie(t)
-    setColle(l ? { link: l } : undefined)
-    setAdding(true)
-  }
   const proches = state.members.filter(m => m.id !== me)
   const perso = owner.id === me
   // personne d'autre n'a encore Nidoo dans la maison : personne ne peut réserver
@@ -555,14 +547,11 @@ export function ListesEnvies({ vue, ajoutee, onDemande }: { vue: boolean; ajoute
       titre={perso ? 'Qu’est-ce qui te ferait plaisir ?' : editable ? `Qu’est-ce qui ferait plaisir à ${owner.display_name} ?` : `${owner.display_name} n’a pas encore ajouté d’envie`}
       description={perso ? 'Partage tes envies avec tes proches et laisse-leur le plaisir de te surprendre.' : editable ? 'Partage quelques idées de cadeaux avec tes proches.' : 'Ses idées de cadeaux apparaîtront ici.'}
       ajout={editable ? { libelle: perso ? 'Ajouter ma première envie' : 'Ajouter une envie', ouvrir: ajouterEnvie } : undefined}
-      // le lien d'un article copié dans une boutique : la feuille le lit (nom, prix, photo)
-      coller={editable ? { libelle: 'Coller le lien d’un article', onClick: () => void collerLien() } : undefined}
     /></div>}
     {toutRecu && <div data-glisse="finie"><CarteListeFinie
       titre={perso ? 'Tu as tout reçu\u202F!' : `${owner.display_name} a tout reçu\u202F!`}
       description={editable ? 'Une nouvelle envie à partager\u202F?' : 'Ses prochaines idées de cadeaux apparaîtront ici.'}
       ajout={editable ? { libelle: 'Ajouter une envie', ouvrir: ajouterEnvie } : undefined}
-      coller={editable ? () => void collerLien() : undefined}
     /></div>}
     {/* (la dernière vient d'être retirée : sa ligne se replie avec elle, rien ne saute) */}
     {wishes.length > 0 && <p data-glisse="compte" className={`mb-2 px-1 text-note font-medium text-brume transition-opacity duration-300 ${restent.length ? '' : 'opacity-0'}`}>

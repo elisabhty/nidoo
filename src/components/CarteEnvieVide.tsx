@@ -1,4 +1,4 @@
-import { ChevronDown, ClipboardPaste, Plus, Sparkles } from 'lucide-react'
+import { ChevronDown, Plus, Sparkles } from 'lucide-react'
 import { Btn, pousserVers } from './ui'
 
 // Chaque illustration occupe un carré dans une planche commune aux onglets ou aux occasions.
@@ -17,8 +17,8 @@ type Props = {
   titre: string
   description: string
   ajout?: { libelle: string; ouvrir: () => void }
-  /** une seconde action, légère, sous la première : « Coller un lien TikTok / Insta » (Elisa, 15 déc.) */
-  coller?: { libelle: string; onClick: () => void }
+  // (plus de « Coller un lien… » sous le bouton : Elisa, 18 déc., « enlève la pill du bas, dans les 3 onglets » ; on
+  // colle un lien depuis la feuille d'ajout)
   /** l'image choisie pour une liste qu'on a créée (« picto-fete »), à la place de celle de la scène */
   art?: string | null
 }
@@ -28,7 +28,7 @@ export function IllustrationEnvie({ scene, className }: Pick<Props, 'scene'> & {
   return <img className={className} style={{ objectPosition: position }} src={`./art/${image}.webp`} alt="" draggable={false} />
 }
 
-export function CarteEnvieVide({ scene, titre, description, ajout, coller, art }: Props) {
+export function CarteEnvieVide({ scene, titre, description, ajout, art }: Props) {
   const { teinte } = scenes[scene]
   return (
     <div className="groupe flex flex-col items-center px-5 py-6 text-center shadow-carte" style={{ backgroundImage: `radial-gradient(ellipse 75% 55% at 50% 20%, ${teinte}, transparent)` }}>
@@ -41,32 +41,24 @@ export function CarteEnvieVide({ scene, titre, description, ajout, coller, art }
       <h2 className="text-balance font-rond text-titre2 wrap-anywhere">{titre}</h2>
       <p className="mt-2 max-w-[34ch] text-balance text-sous text-brume">{description}</p>
       {ajout && <Btn className="mt-5 max-w-sm" onClick={ajout.ouvrir}><Plus className="shrink-0" size={18} aria-hidden="true" />{ajout.libelle}</Btn>}
-      {coller && (
-        <button type="button" onClick={coller.onClick} className="presse mt-3 flex min-h-10 items-center gap-1.5 rounded-full bg-teinte-doux px-4 text-note font-bold text-teinte-fonce">
-          <Sparkles size={15} strokeWidth={2.4} aria-hidden="true" /> {coller.libelle}
-        </button>
-      )}
     </div>
   )
 }
 
 /** Plus rien dans la liste, tout est testé ou reçu : une carte qui le dit, et de quoi ajouter la suite sans remonter
  *  jusqu'au « + ». */
-export function CarteListeFinie({ titre, description, ajout, coller }: {
-  titre: string; description: string; ajout?: { libelle: string; ouvrir: () => void }; coller?: () => void
+export function CarteListeFinie({ titre, description, ajout }: {
+  titre: string; description: string; ajout?: { libelle: string; ouvrir: () => void }
 }) {
   return (
     <div className="anim-entre mt-3 flex flex-col items-center rounded-groupe border-[1.5px] border-dashed border-[#D8CDF5] bg-carte/70 px-5 py-5 text-center">
       <span className="grid size-10 place-items-center rounded-full bg-teinte-doux text-teinte" aria-hidden="true"><Sparkles size={20} strokeWidth={2.2} /></span>
       <p className="mt-2.5 text-sous font-bold wrap-anywhere">{titre}</p>
       <p className="mt-1 max-w-[32ch] text-balance text-note text-brume">{description}</p>
-      {(ajout || coller) && <div className="mt-3.5 flex flex-wrap justify-center gap-2">
-        {ajout && <button type="button" onClick={ajout.ouvrir} className="presse flex min-h-10 items-center gap-1.5 rounded-full bg-teinte px-4 text-note font-bold text-white">
+      {ajout && <div className="mt-3.5 flex flex-wrap justify-center gap-2">
+        <button type="button" onClick={ajout.ouvrir} className="presse flex min-h-10 items-center gap-1.5 rounded-full bg-teinte px-4 text-note font-bold text-white">
           <Plus size={16} strokeWidth={2.6} aria-hidden="true" /> {ajout.libelle}
-        </button>}
-        {coller && <button type="button" onClick={coller} className="presse flex min-h-10 items-center gap-1.5 rounded-full bg-teinte-doux px-4 text-note font-bold text-teinte-fonce">
-          <ClipboardPaste size={15} strokeWidth={2.4} aria-hidden="true" /> Coller un lien
-        </button>}
+        </button>
       </div>}
     </div>
   )

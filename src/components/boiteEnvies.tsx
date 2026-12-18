@@ -30,7 +30,6 @@ import { retirerSurPlace } from '../lib/retirer'
 import { LigneRetiree, Repli } from './gestes'
 import { enGlissant } from '../lib/mouvement'
 import { blobDeDataUrl, texteVerdict } from '../lib/verdictFil'
-import { lirePressePapiers } from '../lib/pressePapiers'
 
 // La boîte à envies de la famille (Elisa, 9 déc. : « tout réunir dans la Wishlist, avec trois univers : Cadeaux,
 // Restaurants et Lieux à faire ») : les cadeaux restent la wishlist de chacun ; les restos à tester et les sorties à
@@ -199,11 +198,6 @@ function ListeLieux({ genre, vue, onGarde }: { genre: GenreLieu; vue: boolean; o
     return () => window.removeEventListener('nidoo-envie-ajouter', ouvrir)
   }, [vue])
   const ajouter = () => { tap(); setColle(''); setAjout(true) }
-  const coller = async () => {
-    tap()
-    setColle(await lirePressePapiers())
-    setAjout(true)
-  }
 
   /** Une adresse change de côté (testée, ou à refaire) : sa carte y va en glissant, et « Déjà testés » s'ouvre pour la
    *  recevoir : on voit où elle est partie, avec son avis. */
@@ -250,7 +244,6 @@ function ListeLieux({ genre, vue, onGarde }: { genre: GenreLieu; vue: boolean; o
           titre={resto ? 'Une table qui te fait de l’œil\u202F?' : 'On fait quoi ce week-end\u202F?'}
           description={resto ? 'Brunch, street-food ou dîner en amoureux… Garde ici les adresses à tester.' : 'Une expo, une balade, un spectacle… Garde ici les idées qui te tentent.'}
           ajout={{ libelle: resto ? 'Ajouter un resto' : 'Ajouter une sortie', ouvrir: ajouter }}
-          coller={{ libelle: 'Coller un lien TikTok / Insta', onClick: () => void coller() }}
         /></div>
       )}
       {/* tout est testé : une carte qui le dit, et de quoi ajouter la prochaine adresse sans remonter jusqu'au « + » */}
@@ -259,7 +252,6 @@ function ListeLieux({ genre, vue, onGarde }: { genre: GenreLieu; vue: boolean; o
           titre={resto ? 'Tu as tout testé\u202F!' : 'Tout est fait\u202F!'}
           description={resto ? 'Une nouvelle pépite repérée sur TikTok ou Instagram\u202F?' : 'Une nouvelle idée de sortie repérée\u202F?'}
           ajout={{ libelle: resto ? 'Ajouter une adresse' : 'Ajouter une sortie', ouvrir: ajouter }}
-          coller={() => void coller()}
         /></div>
       )}
       {aFaire.length > 0 && <div className="mt-3 space-y-2">{aFaire.map((x, i) => <CarteLieu key={x.id} lieu={x} index={i} setListe={setListe} recharger={recharger} ranger={ranger} />)}</div>}
