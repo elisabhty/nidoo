@@ -6,7 +6,7 @@ import { ANIMAUX, type Animal } from './animaux'
 /** L'objet dans son image carrée de 320 (public/art/habit-*.webp, sans son ombre : scripts/banc/habits_animaux.py) :
  *  gauche, haut, droite, bas. */
 export const OBJET: Record<string, [number, number, number, number]> = {
-  'habit:noeud': [14, 145, 293, 307],
+  'habit:noeud': [13, 144, 294, 304],   // redétouré le 18 déc. (scripts/banc/habits_icones.py) : sans le bout d'ombre rosée dessous
   'habit:bandana': [13, 112, 306, 310],
   'habit:bonnet': [12, 62, 299, 310],
   'habit:pull': [10, 70, 306, 299],

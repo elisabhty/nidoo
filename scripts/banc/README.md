@@ -57,6 +57,9 @@ Même principe pour les huit compagnons (`public/art/pet-<espèce>.webp`) et ce 
   repères ; `components/pet.tsx` redessine la tête par-dessus ce qui se porte au cou.
 - `habits_animaux.py --ecrire` — retire l'ombre portée et le liseré blanc dessinés dans les images de l'animalerie
   (habits, paniers, jouets, gamelle). Une image déjà nettoyée est laissée telle quelle.
+- `habits_icones.py --ecrire` — redétoure les quatre habits de la garde-robe (bord doux, sans liseré ni reste
+  d'ombre, d'après leur image d'origine et rembg) sans les déplacer dans leur image, et écrit leur icône recadrée pour
+  les boutiques (`habit-*-icone.webp`).
 - `animaux_decoupe.py --ecrire` — comble ce que le détourage avait mordu (la tête du lapin et du panda), d'après la
   planche d'origine (`sources/compagnons.jpg`).
 
