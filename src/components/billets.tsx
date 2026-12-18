@@ -46,6 +46,13 @@ function VoirBillet({ billet, onClose, onRetirer }: { billet: Billet; onClose: (
   )
 }
 
+/** Le nom d'un fichier, lisible sur sa vignette : sans son extension, ses « _ » (et « %20 ») en espaces.
+ *  « CV_Elisa_Blanchart_DQA.pdf » → « CV Elisa Blanchart DQA ». */
+export function nomLisible(nom: string | null | undefined): string {
+  const n = (nom || '').replace(/\.(pdf|jpe?g|png|heic|webp)$/i, '').replace(/%20/g, ' ').replace(/_+/g, ' ').replace(/\s+/g, ' ').trim()
+  return n || 'PDF'
+}
+
 const EVT_BILLETS = 'nidoo-billets'
 const signalerBillets = () => window.dispatchEvent(new Event(EVT_BILLETS))
 
@@ -188,12 +195,14 @@ export function BilletsEvenement({ eventId, createur }: { eventId: string; creat
         <Ticket size={20} className="shrink-0 text-teinte-fonce" aria-hidden="true" />
         <h3 className="min-w-0 flex-1 font-rond text-titre3 leading-tight">{attendus > 1 ? `Billets · ${attendus}` : 'Billet'}</h3>
       </div>
-      <div className="-mx-1 mt-2 flex gap-2.5 overflow-x-auto no-bar px-1 pb-1 pt-1">
+      {/* rangés en grille, trois par ligne : tous visibles, aucun coupé au bord (Elisa, 18 déc. : « optimiser la mise des
+          fichiers, car c'est coupé » ; avant, une rangée qu'on faisait glisser, coupée au bord de la carte) */}
+      <div className="mt-2.5 grid grid-cols-3 gap-2.5">
         {/* le temps de les lire : leurs places, à leur taille */}
-        {!liste && Array.from({ length: attendus }, (_, i) => <span key={i} aria-hidden="true" className="block h-[92px] w-[92px] shrink-0 animate-pulse rounded-2xl bg-doux ring-1 ring-trait motion-reduce:animate-none" />)}
+        {!liste && Array.from({ length: attendus }, (_, i) => <span key={i} aria-hidden="true" className="block aspect-square w-full animate-pulse rounded-2xl bg-doux ring-1 ring-trait motion-reduce:animate-none" />)}
         {(liste ?? []).map((b) => (
-          <div key={b.id} data-retire={`billet:${b.id}`} className="relative shrink-0">
-          <button type="button" onClick={() => ouvrir(b)} className="presse relative flex h-[92px] w-[92px] flex-col items-center justify-center gap-1 overflow-hidden rounded-2xl bg-doux ring-1 ring-trait" aria-label={`Ouvrir ${b.type === 'application/pdf' ? 'le PDF' : 'le billet'}${b.nom ? ` ${b.nom}` : ''}`}>
+          <div key={b.id} data-retire={`billet:${b.id}`} className="relative min-w-0">
+          <button type="button" onClick={() => ouvrir(b)} className="presse relative flex aspect-square w-full flex-col items-center justify-center gap-1.5 overflow-hidden rounded-2xl bg-doux ring-1 ring-trait" aria-label={`Ouvrir ${b.type === 'application/pdf' ? 'le PDF' : 'le billet'}${b.nom ? ` ${b.nom}` : ''}`}>
             {b.type !== 'application/pdf' && b.url ? (
               // la photo du billet en entier, comme un aperçu de Fichiers sur iPhone (Elisa, 13 déc. : « version Apple ») :
               // posée au milieu de la vignette, à son format, coins arrondis, fin contour et petite ombre
@@ -202,9 +211,10 @@ export function BilletsEvenement({ eventId, createur }: { eventId: string; creat
               </span>
             ) : (
               <>
-                <FileText size={26} className="text-teinte-fonce" aria-hidden="true" />
-                {/* un nom de fichier d'un seul tenant (« MES_BILLETS_6940… ») se coupe où il faut, sans sortir de la vignette */}
-                <span className="line-clamp-2 w-full px-2 text-center text-[11px] font-semibold leading-tight break-all">{(b.nom || 'PDF').replace(/\.pdf$/i, '')}</span>
+                <FileText size={26} className="shrink-0 text-teinte-fonce" aria-hidden="true" />
+                {/* le nom, lisible : ses « _ » deviennent des espaces, il passe à la ligne entre les mots (plus « Résiliation
+                    con / trat ») ; un mot trop long pour la vignette se coupe quand même, sans en sortir */}
+                <span className="line-clamp-2 w-full px-2 text-center text-[11.5px] font-semibold leading-tight [overflow-wrap:anywhere]">{nomLisible(b.nom)}</span>
               </>
             )}
           </button>
@@ -214,7 +224,7 @@ export function BilletsEvenement({ eventId, createur }: { eventId: string; creat
           )}
           </div>
         ))}
-        <button type="button" disabled={envoi} onClick={() => (tap(), champ.current?.click())} className="presse flex h-[92px] w-[92px] shrink-0 flex-col items-center justify-center gap-1 rounded-2xl border-2 border-dashed border-teinte/35 text-note font-bold text-teinte-fonce disabled:opacity-60">
+        <button type="button" disabled={envoi} onClick={() => (tap(), champ.current?.click())} className="presse flex aspect-square w-full flex-col items-center justify-center gap-1 rounded-2xl border-2 border-dashed border-teinte/35 text-note font-bold text-teinte-fonce disabled:opacity-60">
           <Plus size={22} aria-hidden="true" />
           {envoi ? 'Envoi…' : 'Ajouter'}
         </button>
