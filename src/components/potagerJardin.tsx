@@ -69,13 +69,14 @@ export function Jardin({ pet, nuit, brume, dit, saute, onCompagnon, children, su
           </button>
         )}
       </div>
-      <section aria-label="Le jardin" className="relative z-10 flex flex-col gap-2.5 px-3.5">{children}</section>
+      <section aria-label="Le jardin" className="jardin-bacs relative z-10 flex flex-col px-3.5">{children}</section>
       {suite}
     </div>
   )
 }
 
-const PLACES = ['self-start', 'self-end', 'self-center carre-devant']
+// (les bacs prennent toute la largeur : Elisa, 18 déc., « on peut élargir les bacs ? pour que ça prenne plus de place »)
+const PLACES = ['', '', '']
 const Pancarte = ({ children }: { children: ReactNode }) => <span className="carre-pancarte truncate">{children}</span>
 
 /** Un carré encore fermé : ce qu'on y plantera, et son cadenas doré. */
@@ -85,10 +86,10 @@ export function CarreFerme({ n, palier, secoue, onClick }: { n: number; palier: 
     <button type="button" onClick={onClick} className={`carre carre-ferme presse ${PLACES[n]}`} aria-label={`${c.nom}, fermé. S’ouvre à ${palier} étoiles`}>
       <span className="carre-ruban" aria-hidden="true" />
       <span className="carre-terre flex items-center gap-3" data-humide>
-        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-[13px] bg-white/15"><Art name={`bac-${c.plante}`} size={38} /></span>
+        <span className="carre-icone grid shrink-0 place-items-center rounded-[13px] bg-white/15"><Art name={`bac-${c.plante}`} size={38} /></span>
         <span className="min-w-0 flex-1 text-left">
           <Pancarte>{c.nom}</Pancarte>
-          <span className="mt-1 block text-mini font-semibold text-white/90"><Pictos taille={15}>{`S’ouvre à ${palier} ★`}</Pictos></span>
+          <span className="carre-palier mt-1 block font-semibold text-white/90"><Pictos taille={15}>{`S’ouvre à ${palier} ★`}</Pictos></span>
         </span>
       </span>
       <span key={secoue} className={`carre-cadenas ${secoue ? 'cadenas-secoue' : ''}`} aria-hidden="true"><Lock size={17} strokeWidth={2.6} /></span>
@@ -122,7 +123,7 @@ export function Carre({ n, p, humide, verse, gain, enCours, onClick }: {
         </span>
       )}
       <span className="carre-terre flex items-stretch gap-2" data-humide={humide || undefined}>
-        <span className="flex min-w-0 flex-1 flex-col items-start justify-center">
+        <span className="relative flex min-w-0 flex-1 flex-col items-start justify-center">
           <span className="flex max-w-full items-center gap-2">
             <Pancarte>{info?.name ?? CARRES[n].nom}</Pancarte>
             {p && !mur && (
@@ -137,7 +138,8 @@ export function Carre({ n, p, humide, verse, gain, enCours, onClick }: {
             <span className="mt-2 flex items-center gap-2 pb-1 text-note font-bold text-white/95"><span className="grid h-8 w-8 place-items-center rounded-full bg-white/20"><Plus size={18} strokeWidth={2.8} /></span> Planter une graine</span>
           )}
         </span>
-        <span className="flex shrink-0 flex-col items-end justify-center">
+        {/* au-dessus des craquelures de la terre */}
+        <span className="relative flex shrink-0 flex-col items-end justify-center">
           {!p ? <span className="carre-geste bg-white text-vert-fonce">Semer</span>
             : mur ? <span className="carre-geste bouton-brille bg-[#F8C64A] text-[#3B2A06]">Récolter</span>
               : humide ? <span className="carre-geste bg-white/15 text-white">{etape} · À demain</span>
