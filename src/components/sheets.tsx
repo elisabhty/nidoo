@@ -1,6 +1,7 @@
 import { peutModifierEvenement } from '../lib/droits'
 import { AlignLeft, Bell, Ticket, TriangleAlert, Video, Cake, CalendarClock, CalendarDays, CalendarPlus, Camera, Check, Plus, ChevronDown, ChevronRight, Clock, Ellipsis, X, Frame, Images, ListChecks, MapPin, Mic, PenLine, Pencil, Phone, Repeat, Share, SlidersHorizontal, Sticker as StickerIcon, Timer, Trash2, Undo2, Users } from 'lucide-react'
-import { ChoixQui, Tetes } from './choixQui'
+import { ChoixQui, SigneTache } from './choixQui'
+import { accesDe } from '../lib/accesTaches'
 import { assignes } from '../lib/ajoutTache'
 import { listeDeNoms } from '../lib/cours'
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
@@ -2116,7 +2117,9 @@ function PreparationEvenement({ evenement, taches }: { evenement: string; taches
                   </span>
                   <span className="block text-note text-brume">{detail}</span>
                 </span>
-                {!tache.done && <Tetes membres={confiee} taille={27} />}
+                {/* pour toute la maison : la maison, comme dans les Tâches (Elisa, 18 déc. : « quand c'est pour toute la maison,
+                    il n'y a pas d'icône maison ? ») ; sinon les têtes */}
+                {!tache.done && <SigneTache pour={confiee} voient={[]} acces={accesDe(tache)} taille={27} />}
               </button>
             )
           })}
