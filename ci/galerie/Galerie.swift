@@ -179,7 +179,8 @@ struct Planche: View {
         let dans3h = "14:30"
         let reunion = Etat.Jour(id: "r1", t: "Réunion parents-profs", k: "ecole", s: nil, j: j, f: j, h: visioDabord ? dans1h : dans3h, l: nil, v: "https://meet.google.com/nid-dooa-gen", ya: false, an: false)
         let dentiste = Etat.Jour(id: "r2", t: "Dentiste de Tom", k: "rdv", s: nil, j: j, f: j, h: visioDabord ? dans3h : dans1h, l: "Cabinet du Dr Martin, Annecy", v: nil, ya: true, an: false)
-        x.etat?.dates = (visioDabord ? [reunion, dentiste] : [dentiste, reunion]) + (x.etat?.dates ?? [])
+        let avant = x.etat?.dates ?? []
+        x.etat?.dates = (visioDabord ? [reunion, dentiste] : [dentiste, reunion]) + avant
         return x
     }
 
