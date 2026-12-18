@@ -707,6 +707,8 @@ export function createLocalBackend(): Backend {
         { id: uid(), family_id: fid, title: 'Anniversaire de Mamie Jo', kind: 'anniversaire', starts_at: inDays(4), all_day: true, yearly: true, created_by: papa.id },
         { id: uid(), family_id: fid, title: 'Dîner tous ensemble', kind: 'evenement', starts_at: inDays(1, 19, 30), all_day: false, yearly: false, created_by: lea.id, lieu: 'Chez Papa, 3 rue des Lilas, Annecy', description: DINER },
         { id: uid(), family_id: fid, title: 'Dentiste de Léa', kind: 'rdv', starts_at: inDays(2, 14, 0), all_day: false, yearly: false, created_by: lea.id, lieu: 'Cabinet du Dr Martin, Annecy', members: [lea.id, papa.id] },
+        // une réunion en visio (Elisa, 18 déc.) : « Rejoindre » d'un toucher
+        { id: uid(), family_id: fid, title: 'Réunion parents-profs', kind: 'ecole', starts_at: inDays(3, 18, 30), all_day: false, yearly: false, created_by: papa.id, visio: 'https://meet.google.com/nid-dooa-gen', members: [papa.id, moi.id] },
       ],
       items: [
         { id: uid(), family_id: fid, kind: 'course', title: 'Farine et œufs', done: false, done_by: null, assigned_to: null, created_by: papa.id, created_at: iso(200) },
@@ -2033,6 +2035,7 @@ export function createLocalBackend(): Backend {
         if (e && patch.ends_on !== undefined) e.ends_on = patch.ends_on
         if (e && patch.description !== undefined) e.description = patch.description?.trim() || null
         if (e && patch.lieu !== undefined) e.lieu = patch.lieu?.trim() || null
+        if (e && patch.visio !== undefined) e.visio = patch.visio?.trim() || null
         if (e && patch.members) e.members = f.members.filter((m) => patch.members!.includes(m.id)).map((m) => m.id)
       }
       save()

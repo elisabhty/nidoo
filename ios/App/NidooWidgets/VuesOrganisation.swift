@@ -18,21 +18,66 @@ struct VueDates: View {
                     case .accessoryCircular: cercle(d)
                     case .accessoryRectangular: rectangle(d)
                     case .systemMedium: moyen(etat, d)
-                    default: petit(d)
+                    default: petit(d, lien: false)
                     }
                 } else {
                     rien
                 }
             }
             .fond(f) { Theme.azur }
-            // toucher : la fiche de cet événement dans l'agenda (Elisa, 21 novembre : « ça nous emmène que rien »)
-            .widgetURL(Partage.lien(etat.dates.first.map { "agenda/\($0.id)" } ?? "agenda"))
+            // toucher : la fiche de cet événement dans l'agenda (Elisa, 21 novembre : « ça nous emmène que rien ») ; le
+            // petit, le jour même, fait ce que dit son bouton (tout le petit widget est un seul bouton)
+            .widgetURL(Partage.lien(cheminPrincipal(etat)))
         } else {
             VueVide(e: e, f: f, titre: "Prochaines dates")
         }
     }
 
     private func jours(_ d: Etat.Jour) -> Int { max(0, Temps.dans(d.j, depuis: e.date)) }
+
+    // ── « Rejoindre », « Y aller » (Elisa, 18 déc. : « pouvoir la rejoindre via le widget quand c'est renseigné, ou le
+    // lieu ») : le jour même, un bouton pour ce qu'on va faire. Il ouvre NIDOO sur la fiche de l'événement, qui lance
+    // la visio (Zoom, Meet, Teams…) ou propose l'itinéraire ; un widget ne peut pas ouvrir une autre appli lui-même.
+
+    enum Geste {
+        case rejoindre, aller
+        var titre: String { self == .rejoindre ? "Rejoindre" : "Y aller" }
+        var icone: String { self == .rejoindre ? "video.fill" : "arrow.triangle.turn.up.right.diamond.fill" }
+        var chemin: String { self == .rejoindre ? "rejoindre" : "y-aller" }
+    }
+
+    /// Le geste de cette date : aujourd'hui, pas encore fini (3 h après son heure), avec une visio ou un endroit.
+    private func geste(_ d: Etat.Jour) -> Geste? {
+        guard jours(d) == 0, !finie(d) else { return nil }
+        if let v = d.v, !v.isEmpty { return .rejoindre }
+        if d.ya == true { return .aller }
+        return nil
+    }
+
+    private func finie(_ d: Etat.Jour) -> Bool {
+        guard let h = d.h, d.j == d.f else { return false }
+        let p = h.split(separator: ":").compactMap { Int($0) }
+        guard p.count == 2, let debut = Calendar.current.date(bySettingHour: p[0], minute: p[1], second: 0, of: e.date) else { return false }
+        return e.date.timeIntervalSince(debut) > 3 * 3600
+    }
+
+    private func cheminPrincipal(_ etat: Etat) -> String {
+        guard let d = etat.dates.first else { return "agenda" }
+        if f == .systemSmall, let g = geste(d) { return "agenda/\(d.id)/\(g.chemin)" }
+        return "agenda/\(d.id)"
+    }
+
+    /// Le bouton : violet, comme tout ce qui se touche dans NIDOO.
+    private func bouton(_ g: Geste) -> some View {
+        HStack(spacing: 5) {
+            Image(systemName: g.icone).font(.system(size: 11.5, weight: .bold))
+            Text(g.titre).font(rond(13)).lineLimit(1).minimumScaleFactor(0.8)
+        }
+        .foregroundStyle(.white)
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 7)
+        .background(Capsule().fill(Theme.violetFonce).shadow(color: Theme.violetFonce.opacity(0.28), radius: 3, y: 1.5))
+    }
 
     private func quand(_ d: Etat.Jour) -> String {
         var texte = Temps.jourCourt(jours(d) == 0 && d.j != d.f ? d.f : d.j)
@@ -80,23 +125,35 @@ struct VueDates: View {
         }
     }
 
-    private func petit(_ d: Etat.Jour) -> some View {
-        VStack(alignment: .leading, spacing: 3) {
+    /// `lien` : le bouton est un lien à lui (le moyen) ; dans le petit, c'est tout le widget qui le fait.
+    private func petit(_ d: Etat.Jour, lien: Bool) -> some View {
+        let g = geste(d)
+        return VStack(alignment: .leading, spacing: 3) {
             HStack(alignment: .top) {
-                Art(Mots.art(date: d.k)).frame(width: 44, height: 44)
+                Art(Mots.art(date: d.k)).frame(width: g == nil ? 44 : 38, height: g == nil ? 44 : 38)
                 Spacer(minLength: 0)
-                compte(d, taille: 34)
+                compte(d, taille: g == nil ? 34 : 30)
             }
             Spacer(minLength: 0)
-            Text(d.t).font(rond(15)).foregroundStyle(Theme.encre).lineLimit(2).minimumScaleFactor(0.8)
+            Text(d.t).font(rond(15)).foregroundStyle(Theme.encre).lineLimit(g == nil ? 2 : 1).minimumScaleFactor(0.8)
             Text(quand(d)).font(rond(11.5, .semibold)).foregroundStyle(Theme.brume).lineLimit(1).minimumScaleFactor(0.8)
+            if let g {
+                Group {
+                    if lien {
+                        Link(destination: Partage.lien("agenda/\(d.id)/\(g.chemin)")) { bouton(g) }
+                    } else {
+                        bouton(g)
+                    }
+                }
+                .padding(.top, 5)
+            }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
     }
 
     private func moyen(_ etat: Etat, _ d: Etat.Jour) -> some View {
         HStack(spacing: 12) {
-            petit(d).frame(width: 126)
+            petit(d, lien: true).frame(width: 126)
             VStack(spacing: 6) {
                 let suite = Array(etat.dates.dropFirst().prefix(3))
                 if suite.isEmpty {
@@ -114,6 +171,17 @@ struct VueDates: View {
                             Text(Temps.dansTexte(max(0, Temps.dans(s.j, depuis: e.date)))).font(rond(10.5, .medium)).foregroundStyle(Theme.brume)
                         }
                         Spacer(minLength: 0)
+                        // une autre réunion, un autre rendez-vous aujourd'hui : son petit bouton rond
+                        if let g = geste(s) {
+                            Link(destination: Partage.lien("agenda/\(s.id)/\(g.chemin)")) {
+                                Image(systemName: g.icone)
+                                    .font(.system(size: 10.5, weight: .bold))
+                                    .foregroundStyle(.white)
+                                    .frame(width: 24, height: 24)
+                                    .background(Circle().fill(Theme.violetFonce))
+                            }
+                            .accessibilityLabel(g.titre)
+                        }
                     }
                     .padding(.horizontal, 7)
                     .padding(.vertical, 4)

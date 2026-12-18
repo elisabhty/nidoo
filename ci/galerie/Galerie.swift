@@ -167,6 +167,22 @@ struct Planche: View {
         return x
     }
 
+    /// Prochaines dates, le jour même (Elisa, 18 déc.) : une réunion en visio dans une heure, puis un rendez-vous chez
+    /// le dentiste cet après-midi ; ou l'inverse.
+    private func aujourdhui(visioDabord: Bool) -> Entree {
+        // à 9 h, quelle que soit l'heure de la galerie
+        var x = vers(9)
+        let f = DateFormatter()
+        f.dateFormat = "yyyy-MM-dd"
+        let j = f.string(from: x.date)
+        let dans1h = "10:00"
+        let dans3h = "14:30"
+        let reunion = Etat.Jour(id: "r1", t: "Réunion parents-profs", k: "ecole", s: nil, j: j, f: j, h: visioDabord ? dans1h : dans3h, l: nil, v: "https://meet.google.com/nid-dooa-gen", ya: false, an: false)
+        let dentiste = Etat.Jour(id: "r2", t: "Dentiste de Tom", k: "rdv", s: nil, j: j, f: j, h: visioDabord ? dans3h : dans1h, l: "Cabinet du Dr Martin, Annecy", v: nil, ya: true, an: false)
+        x.etat?.dates = (visioDabord ? [reunion, dentiste] : [dentiste, reunion]) + (x.etat?.dates ?? [])
+        return x
+    }
+
     /// Une maison toute neuve : pas d'attention, pas de date, rien à faire.
     private var toutCalme: Entree {
         var x = Entree.exemple()
@@ -291,6 +307,15 @@ struct Planche: View {
                 Cadre(f: .systemSmall) { VuePotager(e: potager { $0.carres = [$0.carres[1]] }, f: .systemSmall) }
                 Cadre(f: .systemSmall) { VuePotager(e: potager { $0.carres = [] }, f: .systemSmall) }
             }
+        case 17:
+            // Prochaines dates, le jour même : « Rejoindre » (une visio), « Y aller » (une adresse)
+            HStack(spacing: 24) {
+                Cadre(f: .systemSmall) { VueDates(e: aujourdhui(visioDabord: true), f: .systemSmall) }
+                Cadre(f: .systemSmall) { VueDates(e: aujourdhui(visioDabord: false), f: .systemSmall) }
+            }
+            Cadre(f: .systemMedium) { VueDates(e: aujourdhui(visioDabord: true), f: .systemMedium) }
+            Cadre(f: .systemMedium) { VueDates(e: aujourdhui(visioDabord: false), f: .systemMedium) }
+            Cadre(f: .systemMedium) { VueDates(e: e, f: .systemMedium) }
         case 11:
             // L'activité en direct du prochain rendez-vous : écran verrouillé, île dynamique réduite puis ouverte
             VueRdvVerrou(genre: "rdv", s: rdv)

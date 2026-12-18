@@ -1,5 +1,5 @@
 import { peutModifierEvenement } from '../lib/droits'
-import { AlignLeft, Bell, Ticket, TriangleAlert, Cake, CalendarClock, CalendarDays, CalendarPlus, Camera, Check, Plus, ChevronDown, ChevronRight, Clock, Ellipsis, X, Frame, Images, ListChecks, MapPin, Mic, PenLine, Pencil, Phone, Repeat, Share, SlidersHorizontal, Sticker as StickerIcon, Timer, Trash2, Undo2, Users } from 'lucide-react'
+import { AlignLeft, Bell, Ticket, TriangleAlert, Video, Cake, CalendarClock, CalendarDays, CalendarPlus, Camera, Check, Plus, ChevronDown, ChevronRight, Clock, Ellipsis, X, Frame, Images, ListChecks, MapPin, Mic, PenLine, Pencil, Phone, Repeat, Share, SlidersHorizontal, Sticker as StickerIcon, Timer, Trash2, Undo2, Users } from 'lucide-react'
 import { ChoixQui, Tetes } from './choixQui'
 import { assignes } from '../lib/ajoutTache'
 import { listeDeNoms } from '../lib/cours'
@@ -15,13 +15,15 @@ import { PLI_MS } from '../lib/repentirs'
 import { cleEvenement, retirerSurPlace } from '../lib/retirer'
 import { useHome } from '../lib/store'
 import { partagerTexte } from '../lib/share'
-import { suivreRoute } from '../lib/plans'
+import { ouvrirAdresse, suivreRoute } from '../lib/plans'
 import { routeEvenement } from '../lib/allerEvenement'
 import { lienDuLieu, lireNotes } from '../lib/liensNotes'
 import { ICONES_LIEN, libelleLien, TexteNotes, versLien } from './notesEvenement'
 import { useLienTaches } from '../lib/lienTaches'
 import { quandCourt } from '../lib/quandEvenement'
 import { ChampsLieu } from './champLieu'
+import { ChampVisio } from './champVisio'
+import { lireVisio, nomVisio, visioDe, visioDuLieu } from '../lib/visio'
 import { useDictee } from '../lib/dictee'
 import { IconeEndroit } from './iconeEndroit'
 import { lieuAffiche, lieuComplet } from '../lib/endroits'
@@ -1049,7 +1051,7 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele,
   const kindChoisi = useRef(!!base)
   const [busy,setBusy] = useState(false)
   // une fiche courte (Elisa, 3 déc. : « créer un événement sans faire défiler ») : une seule partie dépliée à la fois
-  const [ouvert, setOuvert] = useState<null | 'qui' | 'rep' | 'lieu' | 'rappel' | 'prep' | 'notes'>(null)
+  const [ouvert, setOuvert] = useState<null | 'qui' | 'rep' | 'lieu' | 'visio' | 'rappel' | 'prep' | 'notes'>(null)
   const [choixIcone, setChoixIcone] = useState(false)
   const deplier = (k: NonNullable<typeof ouvert>) => (tap(), setOuvert((o) => (o === k ? null : k)))
   // mon rappel (sur ce téléphone) et la liste de préparation (des choses à faire liées à l'événement)
@@ -1093,8 +1095,12 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele,
   const repTouchee = useRef(false)
   const [time, setTime] = useState(base && !base.all_day ? `${pad(first.getHours())}:${pad(first.getMinutes())}` : categorieDe(kind0).heures[0])
   const [description, setDescription] = useState(base?.description ?? '')
+  // la visio (Elisa, 18 déc.) : son lien, à part ; un lien de visio collé dans le lieu, avant, passe ici
+  const [visioAvant] = useState(() => (base?.visio ? null : visioDuLieu(base?.lieu)))
+  const [visioTexte, setVisioTexte] = useState(base?.visio ?? visioAvant?.visio ?? '')
+  const visio = lireVisio(visioTexte)
   // le lieu en trois champs (nom, adresse, complément), gardé comme avant dans une seule colonne
-  const [lieuS, setLieuS] = useState<LieuSaisi>(() => lireLieu(base?.lieu))
+  const [lieuS, setLieuS] = useState<LieuSaisi>(() => lireLieu(visioAvant ? visioAvant.reste : base?.lieu))
   const lieu = composerLieu(lieuS) ?? ''
   const [who, setWho] = useState<string[]>(base?.members ?? qui0)
   const birthday = kind === 'anniversaire'
@@ -1177,6 +1183,12 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele,
 
   const save = async () => {
     if (busy || !title.trim() || !date || (!birthday && journee && !!fin && fin < date)) return
+    // un texte dans « Visio » qui n'est pas un lien : on le montre plutôt que de le perdre
+    if (visioTexte.trim() && !visio) {
+      warn()
+      setOuvert('visio')
+      return
+    }
     if (conflit) {
       // Elisa, 21 novembre : « pas choisissez une autre heure, mais décalez le rendez-vous ou ajoutez-le quand même »
       const { qui } = sujetConflit(conflit.communs)
@@ -1202,7 +1214,7 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele,
     if (Number.isNaN(starts.getTime())) return
     const ends_on = !birthday && allDay && fin > date ? fin : null
     const r: Repete | null = birthday ? 'annee' : rep
-    const champs = { sticker, title: title.trim(), kind, starts_at: starts.toISOString(), all_day: allDay, yearly: r === 'annee', weekly: r === 'semaine', ...(repOk ? { repete: r } : {}), ends_on, lieu: lieu.trim() || null, description: description.trim() || null, members: who }
+    const champs = { sticker, title: title.trim(), kind, starts_at: starts.toISOString(), all_day: allDay, yearly: r === 'annee', weekly: r === 'semaine', ...(repOk ? { repete: r } : {}), ends_on, lieu: lieu.trim() || null, visio: visio || null, description: description.trim() || null, members: who }
     setBusy(true)
     let nouveau: string | void = undefined
     const ok = await run(
@@ -1478,6 +1490,12 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele,
           <OptionEvt icone={MapPin} label="Lieu" valeur={lieuCourt(lieu)} ouvert={ouvert === 'lieu'} onToggle={() => deplier('lieu')}>
             <ChampsLieu valeur={lieuS} onChange={setLieuS} endroits={state.endroits} deja={lieuxConnus} onValider={() => setOuvert(null)} placeholderNom={categorieDe(kind).lieu} />
           </OptionEvt>
+          {/* le lien d'une réunion (Elisa, 18 déc.) : à côté du lieu, pas à sa place (une réunion peut avoir les deux) */}
+          {((!birthday && kind !== 'vacances') || visioTexte) && (
+            <OptionEvt icone={Video} label="Visio" valeur={visio ? nomVisio(visio) : ''} ouvert={ouvert === 'visio'} onToggle={() => deplier('visio')}>
+              <ChampVisio valeur={visioTexte} onChange={setVisioTexte} onValider={() => setOuvert(null)} />
+            </OptionEvt>
+          )}
           {/* plusieurs rappels au choix (Elisa, 3 déc.) : on en coche autant qu'on veut ; « Aucun » les retire */}
           <OptionEvt icone={Bell} label={rappels.length > 1 ? 'Rappels' : 'Rappel'} valeur={resumeRappels(rappels, birthday || journee)} ouvert={ouvert === 'rappel'} onToggle={() => deplier('rappel')} alerte={rappels.length && notifCoupees ? 'Les notifications de NIDOO sont coupées : autorise-les dans les Réglages de l’iPhone pour recevoir ce rappel.' : undefined}>
             <div className="flex flex-wrap gap-1.5" role="group" aria-label="Rappels">
@@ -1739,13 +1757,18 @@ export function EventDetailSheet({ event, at: choisie, onClose }: { event: FamEv
     else if (r === 'safari') toast('Le navigateur s’ouvre : touche « Ajouter » pour le mettre dans ton calendrier', 'info')
   }
   const partager = async () => {
-    const r = await partagerTexte(`${titreCalendrier(ev)} : ${quand.charAt(0).toLowerCase()}${quand.slice(1)}${ev.lieu ? `, ${lieuComplet(ev.lieu, state.endroits)}` : ''}${ev.description ? `\n${ev.description}` : ''}`)
+    const r = await partagerTexte(`${titreCalendrier(ev)} : ${quand.charAt(0).toLowerCase()}${quand.slice(1)}${ev.lieu ? `, ${lieuComplet(ev.lieu, state.endroits)}` : ''}${ev.visio ? `\nVisio : ${ev.visio}` : ''}${ev.description ? `\n${ev.description}` : ''}`)
     if (r === 'copie') toast('Copié : tu peux le coller dans un message')
   }
   // le lieu : une de nos adresses (« École ») mène à son point exact ; sinon le texte, tel qu'il est écrit
-  const lieuVu = ev.lieu ? lieuAffiche(ev.lieu, state.endroits) : null
-  const route = ev.lieu ? routeEvenement(ev, state.endroits) : null
-  const lienColle = lienDuLieu(ev.lieu)
+  // la visio (Elisa, 18 déc.) : sa ligne à elle ; un lien de visio collé dans le lieu (avant qu'elle ait son champ) y
+  // passe, le lieu garde le reste
+  const visio = visioDe(ev)
+  const avecVisio = visioDuLieu(ev.lieu)
+  const lieuEv = avecVisio ? avecVisio.reste || null : ev.lieu ?? null
+  const lieuVu = lieuEv ? lieuAffiche(lieuEv, state.endroits) : null
+  const route = lieuEv ? routeEvenement({ ...ev, lieu: lieuEv }, state.endroits) : null
+  const lienColle = lienDuLieu(lieuEv)
   const notes = lireNotes(ev.description)
   const actions = [
     // « Mon calendrier » (Elisa, 3 déc.) : celui du téléphone, pas l'agenda de NIDOO
@@ -1801,7 +1824,16 @@ export function EventDetailSheet({ event, at: choisie, onClose }: { event: FamEv
       </div>
 
       <div className="groupe mt-3">
-        {!ev.lieu && peutModifier && (ajoutLieu ? (
+        {visio && (
+          <button type="button" onClick={() => (tap(), ouvrirAdresse(visio))} className="presse-ligne block w-full text-left">
+            <Info icone={<Video size={18} strokeWidth={2.3} />} fleche>
+              <span className="block wrap-break-word font-semibold">{nomVisio(visio)}</span>
+              <span className="block text-note font-semibold text-teinte-fonce">Rejoindre la réunion</span>
+            </Info>
+          </button>
+        )}
+        {/* une réunion en visio n'a pas besoin qu'on lui demande une adresse */}
+        {!lieuEv && !visio && peutModifier && (ajoutLieu ? (
           <form className="anim-entre border-b border-trait p-3" onSubmit={(e) => { e.preventDefault(); void enregistrerLieu() }}>
             <ChampsLieu valeur={lieuS} onChange={setLieuS} endroits={state.endroits} deja={lieuxConnus} />
             <div className="mt-2.5 flex gap-2">
@@ -1819,12 +1851,12 @@ export function EventDetailSheet({ event, at: choisie, onClose }: { event: FamEv
             </Info>
           </button>
         ))}
-        {ev.lieu && (
+        {lieuEv && (
           <button type="button" onClick={() => route && (tap(), suivreRoute(route))} disabled={!route} className={`presse-ligne block w-full text-left disabled:opacity-100 ${lieuArrive ? 'ligne-arrive' : ''}`}>
             {/* une de nos adresses : son nom, et l'adresse en dessous */}
             {/* sans adresse ni lieu enregistré (« Chez Mamie ») : le nom seul, pas d'itinéraire (Elisa, 3 déc.) */}
             <Info icone={lieuVu?.endroit ? <IconeEndroit nom={lieuVu.endroit.nom} size={18} /> : <MapPin size={18} strokeWidth={2.3} />} fleche={!!route}>
-              <span className={`block wrap-break-word ${lieuVu?.endroit || lireLieu(ev.lieu).nom ? 'font-semibold' : ''}`}>{lienColle ? lienColle.reste || lienColle.lien.nom : lieuVu?.titre ?? ev.lieu}</span>
+              <span className={`block wrap-break-word ${lieuVu?.endroit || lireLieu(lieuEv).nom ? 'font-semibold' : ''}`}>{lienColle ? lienColle.reste || lienColle.lien.nom : lieuVu?.titre ?? lieuEv}</span>
               {lieuVu?.detail && !lienColle && <span className="block wrap-break-word text-note text-brume">{lieuVu.detail}</span>}
               {/* ce que fait la ligne, en violet : on voit qu'elle se touche (Elisa, 17 déc.) */}
               {route && <span className="block text-note font-semibold text-teinte-fonce">{'lien' in route ? `Ouvrir ${route.lien.nom}` : 'Ouvrir l’itinéraire'}</span>}

@@ -77,7 +77,7 @@ L'extension `NidooWidgets` (WidgetKit, iOS 17 et plus) est dans le projet Xcode,
 | Attentions | moyen | la dernière attention reçue, quatre gestes pour répondre |
 | Ma famille | moyen, grand | tout le monde et son humeur ; toucher quelqu'un : « je pense à toi » |
 | Mon humeur | moyen | dire son humeur du jour |
-| Prochaines dates | petit, moyen, écran verrouillé | le compte à rebours |
+| Prochaines dates | petit, moyen, écran verrouillé | le compte à rebours ; le jour même, « Rejoindre » (la visio de l'événement, colonne `events.visio`) ou « Y aller » (l'itinéraire) : le widget ouvre NIDOO sur `agenda/<id>/rejoindre` ou `agenda/<id>/y-aller`, qui lance la visio ou propose les cartes (un widget ne peut pas ouvrir une autre appli lui-même) |
 | À faire | moyen, grand | cocher les tâches ou les courses |
 | Sondage | moyen | voter |
 | Le mur de la famille | grand | toute la maison d'un coup d'œil |

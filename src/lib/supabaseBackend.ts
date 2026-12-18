@@ -1528,6 +1528,7 @@ export function createSupabaseBackend(): Backend {
             ...(patch.ends_on !== undefined ? { ends_on: patch.ends_on } : {}),
             ...(patch.description !== undefined ? { description: patch.description?.trim() || null } : {}),
             ...(patch.lieu !== undefined ? { lieu: patch.lieu?.trim().slice(0, 200) || null } : {}),
+            ...(patch.visio !== undefined ? { visio: patch.visio?.trim().slice(0, 500) || null } : {}),
             ...(patch.members ? { members: patch.members } : {}),
           })
           .eq('id', id)

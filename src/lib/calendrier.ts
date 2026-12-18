@@ -27,6 +27,9 @@ export const titreCalendrier = (e: Pick<FamEvent, 'kind' | 'title'>) => {
   return /^[aeiouyàâéèêëîïôûü]/i.test(p) ? `Anniversaire d’${p}` : `Anniversaire de ${p}`
 }
 
+/** Les notes du calendrier : le lien de la visio d'abord, puis les détails. */
+const notesCalendrier = (e: FamEvent) => [e.visio ? `Visio : ${e.visio}` : '', e.description ?? ''].filter(Boolean).join('\n\n')
+
 export function fichierIcs(e: FamEvent): string {
   const r = repeteDe(e)
   const debut = r ? nextOccurrence(e) : new Date(e.starts_at)
@@ -44,7 +47,10 @@ export function fichierIcs(e: FamEvent): string {
   // le genre, pour la page « Ajouter au calendrier » (son image) ; les calendriers ignorent les lignes X-
   lignes.push(`X-NIDOO-GENRE:${e.kind}`)
   if (e.lieu) lignes.push(`LOCATION:${texte(lieuUneLigne(e.lieu))}`)
-  if (e.description) lignes.push(`DESCRIPTION:${texte(e.description)}`)
+  // la visio (Elisa, 18 déc.) : son lien, que le calendrier montre (et sait rejoindre)
+  if (e.visio) lignes.push(`URL:${e.visio}`)
+  const notes = notesCalendrier(e)
+  if (notes) lignes.push(`DESCRIPTION:${texte(notes)}`)
   if (!e.all_day) lignes.push('BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${texte(e.title)}`, 'TRIGGER:-PT1H', 'END:VALARM')
   lignes.push('END:VEVENT', 'END:VCALENDAR')
   return lignes.join('\r\n')
@@ -77,7 +83,7 @@ async function ficheNative(e: FamEvent): Promise<'ajoute' | 'annule' | null> {
       fin: fin.getTime(),
       journee: e.all_day,
       lieu: e.lieu ? lieuUneLigne(e.lieu) : undefined,
-      notes: e.description ?? undefined,
+      notes: notesCalendrier(e) || undefined,
       repete: r ?? undefined,
       rappel: !e.all_day,
     })

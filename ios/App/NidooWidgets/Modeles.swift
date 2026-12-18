@@ -48,6 +48,10 @@ struct Etat: Codable {
         var f: String
         var h: String?
         var l: String?
+        /// le lien de sa visio, et s'il y a un endroit où aller (Elisa, 18 déc. : « la rejoindre via le widget ») ;
+        /// absents des états gardés avant
+        var v: String?
+        var ya: Bool?
         var an: Bool
     }
 

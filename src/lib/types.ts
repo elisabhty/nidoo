@@ -252,6 +252,8 @@ export type FamEvent = {
   created_by: string | null
   /** Où ça se passe (l'adresse, « chez Mamie »…) */
   lieu?: string | null
+  /** Le lien de la réunion en visio (Zoom, Meet, Teams…), à rejoindre d'un toucher (Elisa, 18 déc.) */
+  visio?: string | null
   /** Ce qu'il faut savoir : l'adresse, qui apporte quoi… */
   description?: string | null
   /** Les proches concernés (vide : toute la famille). */
@@ -451,7 +453,7 @@ export type AdventDoor = { year: number; day: number; opened_by: string | null; 
 
 export type Circle = { family: Family; me: Member }
 
-export type NewEvent = { sticker?: string | null; title: string; kind: EventKind; starts_at: string; all_day: boolean; yearly: boolean; weekly?: boolean; repete?: Repete | null; ends_on?: string | null; lieu?: string | null; description?: string | null; members?: string[] }
+export type NewEvent = { sticker?: string | null; title: string; kind: EventKind; starts_at: string; all_day: boolean; yearly: boolean; weekly?: boolean; repete?: Repete | null; ends_on?: string | null; lieu?: string | null; visio?: string | null; description?: string | null; members?: string[] }
 
 /** Les notifications des proches, sur l'iPhone : quand on me confie une tâche, quand on me répond. */
 export type ReglagesNotifications = { taches: boolean; reponses: boolean }

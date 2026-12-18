@@ -1,11 +1,12 @@
 // L'image d'une de nos adresses, devinée à son nom : « École » a son cartable, « Bureau de Papa » sa mallette,
 // « Chez Mamie » un cœur. Personne n'a d'icône à choisir : on écrit le nom, l'image suit.
-import { Baby, Backpack, Briefcase, Heart, House, MapPin, Music, ShoppingBasket, Stethoscope, TrainFront, Trees, Volleyball, ChevronRight, Link2, type LucideIcon } from 'lucide-react'
+import { Baby, Backpack, Briefcase, Heart, House, MapPin, Music, ShoppingBasket, Stethoscope, TrainFront, Trees, Volleyball, ChevronRight, Link2, Video, type LucideIcon } from 'lucide-react'
 import { endroitNomme, genreEndroit, nomDuLieu, type GenreEndroit } from '../lib/endroits'
 import { lieuCourt, lieuSousTitre } from '../lib/lieuEvenement'
 import { routeEvenement } from '../lib/allerEvenement'
 import { lienDuLieu } from '../lib/liensNotes'
-import { suivreRoute } from '../lib/plans'
+import { ouvrirAdresse, suivreRoute } from '../lib/plans'
+import { nomVisio, visioDe, visioDuLieu } from '../lib/visio'
 import { tap } from '../lib/haptic'
 import type { Endroit, FamEvent } from '../lib/types'
 
@@ -47,8 +48,24 @@ export function PastilleEndroit({ nom, size = 44, vivante = false }: { nom: stri
  *  Quand on sait où c'est, il se touche et on y va (Elisa, 17 déc. : « on peut pas aller facilement sur Maps ») : il
  *  passe alors en violet, la couleur des boutons. La ligne autour ouvre la fiche : le lieu est posé à côté de son
  *  bouton, jamais dedans. */
-export function LieuEvt({ ev, endroits }: { ev: Pick<FamEvent, 'title' | 'lieu' | 'description'>; endroits: readonly Endroit[] }) {
-  if (!ev.lieu) return null
+export function LieuEvt({ ev: evenement, endroits }: { ev: Pick<FamEvent, 'title' | 'lieu' | 'description' | 'visio'>; endroits: readonly Endroit[] }) {
+  // une réunion en visio (Elisa, 18 déc.) : sans autre lieu, son service en violet, et on la rejoint d'un toucher ; un
+  // lien de visio collé dans le lieu (avant qu'elle ait son champ) compte pareil
+  const visio = visioDe(evenement)
+  const avecVisio = visioDuLieu(evenement.lieu)
+  const ev = avecVisio ? { ...evenement, lieu: avecVisio.reste || null } : evenement
+  if (!ev.lieu) {
+    if (!visio) return null
+    return (
+      <button type="button" onClick={() => (tap(), ouvrirAdresse(visio))} aria-label={`Rejoindre la réunion sur ${nomVisio(visio)}`} className="presse doigt mt-0.5 flex items-start gap-1 text-left text-note text-teinte-fonce">
+        <Video size={12} strokeWidth={2.4} className="mt-[3px] shrink-0" aria-hidden="true" />
+        <span className="min-w-0 wrap-break-word font-semibold">
+          {nomVisio(visio)}
+          <ChevronRight size={13} strokeWidth={2.8} className="-mt-px ml-0.5 inline align-middle" aria-hidden="true" />
+        </span>
+      </button>
+    )
+  }
   const route = routeEvenement(ev, endroits)
   const colle = lienDuLieu(ev.lieu)
   const e = endroitNomme(nomDuLieu(ev.lieu), endroits)

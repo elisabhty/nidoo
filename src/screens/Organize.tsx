@@ -22,6 +22,8 @@ import { lienDans } from '../lib/lienImport'
 import { LieuEvt } from '../components/iconeEndroit'
 import { PuceLien, TexteNotes } from '../components/notesEvenement'
 import { routeEvenement } from '../lib/allerEvenement'
+import { ouvrirAdresse, suivreRoute } from '../lib/plans'
+import { visioDe } from '../lib/visio'
 import { lireNotes } from '../lib/liensNotes'
 import { EventDetailSheet, EventSheet, EventIcon } from '../components/sheets'
 import { AjoutCoursSheet, CartesCoursAVenir, elevesDe, useLienScolaire, VueCours, type Mode as ModeAjoutCours } from '../components/cours'
@@ -2646,6 +2648,11 @@ export default function Organize({ retour }: { /** ouvert depuis la carte de l'a
     if (e) {
       setAdding(null)
       setOpen({ e, at: nextOccurrence(e) })
+      // « Rejoindre », « Y aller » (le widget « Prochaines dates », Elisa, 18 déc.) : sa fiche s'ouvre, et la visio ou
+      // l'itinéraire part tout de suite ; au retour, on est sur la fiche
+      const visio = d.faire === 'rejoindre' ? visioDe(e) : null
+      const route = d.faire === 'aller' ? routeEvenement(e, state.endroits) : null
+      if (visio || route) window.setTimeout(() => (visio ? ouvrirAdresse(visio, true) : route && suivreRoute(route, true)), 450)
     }
   })
 
@@ -2906,7 +2913,7 @@ export default function Organize({ retour }: { /** ouvert depuis la carte de l'a
                                     {quandListe(e, at, { auj: start, premier: k === 0, date: filtreAnniv })}
                                   </span>
                                   {/* le lieu et les préparatifs sur une même ligne quand ils tiennent, sinon l'un sous l'autre */}
-                                  {(e.lieu || prep) && (
+                                  {(e.lieu || e.visio || prep) && (
                                     <span className="flex flex-wrap items-start gap-x-3">
                                       <LieuEvt ev={e} endroits={state.endroits} />
                                       {prep && (

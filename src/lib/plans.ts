@@ -34,14 +34,21 @@ export async function ouvrirLieu(lieu: string, vers?: Vers, fiche?: LienNote) {
   }
 }
 
-/** Dans l'appli iPhone, une adresse d'ailleurs s'ouvre dans l'appli concernée (ou Safari). */
-function ouvrirAdresse(url: string) {
+/** Dans l'appli iPhone, une adresse d'ailleurs s'ouvre dans l'appli concernée (ou Safari).
+ *  `sansToucher` : demandé par un widget, sans toucher dans la page ; l'iPhone bloque alors une nouvelle fenêtre, mais
+ *  laisse sortir la page elle-même vers une adresse d'ailleurs (la coque l'ouvre dans l'appli concernée, Nidoo reste
+ *  où il est). */
+export function ouvrirAdresse(url: string, sansToucher = false) {
+  if (sansToucher && Capacitor.isNativePlatform()) {
+    location.href = url
+    return
+  }
   const w = window.open(url, '_blank')
   if (!w && !Capacitor.isNativePlatform()) location.href = url
 }
 
 /** Y aller : on choisit son appli de cartes, ou le lien gardé s'ouvre tout de suite. */
-export function suivreRoute(r: Route) {
-  if ('lien' in r) ouvrirAdresse(r.lien.url)
+export function suivreRoute(r: Route, sansToucher = false) {
+  if ('lien' in r) ouvrirAdresse(r.lien.url, sansToucher)
   else void ouvrirLieu(r.lieu, r.vers, r.fiche)
 }
