@@ -31,7 +31,8 @@ export function LiensEvenement({ ev, fete, passe, onPartir }: { ev: FamEvent; /*
   const proprietaire = aQuiLaListe(ev, members, me.id)
   const nouvelleListe = connu && !office && !passe && !!proprietaire && aDesCadeaux(ev) && !reliees.some((l) => l.owner_id === proprietaire)
   const albums = folders.filter((f) => f.event_id === ev.id)
-  const nouvelAlbum = connu && !albums.length && aDesPhotos(ev)
+  // (l'album ne dépend pas des listes : sa ligne est là dès l'ouverture, rien ne saute)
+  const nouvelAlbum = !albums.length && aDesPhotos(ev)
   // les albums que je gère, pas encore reliés à un autre événement
   const libres = folders.filter((f) => !f.parent_id && (!f.event_id || !state.events.some((e) => e.id === f.event_id)) && peutGererAlbum(f, folders, me))
 

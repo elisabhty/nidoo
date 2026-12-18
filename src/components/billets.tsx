@@ -49,6 +49,13 @@ function VoirBillet({ billet, onClose, onRetirer }: { billet: Billet; onClose: (
 const EVT_BILLETS = 'nidoo-billets'
 const signalerBillets = () => window.dispatchEvent(new Event(EVT_BILLETS))
 
+// Ce qu'on sait déjà, pour que la fiche d'un événement s'ouvre à sa vraie taille (Elisa, 18 déc. : « quand on ouvre
+// cette page ça saute » : le billet arrivait après coup et poussait tout le reste) : les billets d'un événement déjà
+// ouvert (le temps que leurs adresses signées restent bonnes), et combien en a chaque événement (lu par l'agenda).
+const billetsVus = new Map<string, { l: Billet[]; le: number }>()
+const FRAIS_MS = 40 * 60_000
+let combienParEvenement: { fid: string; n: Map<string, number> } | null = null
+
 /** Les événements qui ont un billet (maquette d'Elisa, 14 déc. : « Voir QR » sur la carte) : combien, et si c'est une
  *  seule photo (elle s'ouvre alors en grand d'un toucher). Relu quand un billet est ajouté ou retiré, et au retour. */
 export function useBilletsMaison(actif: boolean): Map<string, { n: number; photo: boolean }> {
@@ -58,7 +65,12 @@ export function useBilletsMaison(actif: boolean): Map<string, { n: number; photo
   useEffect(() => {
     if (!actif) return
     let vivant = true
-    const lire = () => void api.billetsDeLaMaison(fid).then((l) => vivant && setLignes(l), () => undefined)
+    const lire = () => void api.billetsDeLaMaison(fid).then((l) => {
+      const n = new Map<string, number>()
+      for (const x of l) n.set(x.event_id, (n.get(x.event_id) ?? 0) + 1)
+      combienParEvenement = { fid, n }
+      if (vivant) setLignes(l)
+    }, () => undefined)
     const retour = () => { if (!document.hidden) lire() }
     lire()
     window.addEventListener(EVT_BILLETS, lire)
@@ -100,7 +112,15 @@ export function BilletDirect({ eventId, onClose, onFiche }: { eventId: string; o
 /** Dans la fiche de l'événement : ses billets, et « Ajouter un billet ». */
 export function BilletsEvenement({ eventId, createur }: { eventId: string; createur: string | null }) {
   const { state, api, toast } = useHome()
-  const [liste, setListe] = useState<Billet[] | null>(null)
+  const [liste, setListe] = useState<Billet[] | null>(() => {
+    const vu = billetsVus.get(eventId)
+    return vu && Date.now() - vu.le < FRAIS_MS ? vu.l : null
+  })
+  useEffect(() => {
+    if (liste) billetsVus.set(eventId, { l: liste, le: Date.now() })
+  }, [eventId, liste])
+  // pas encore lus : combien on en attend (0 si on ne sait pas : la ligne « Ajouter un billet », le cas le plus courant)
+  const attendus = liste ? liste.length : combienParEvenement?.fid === state.family.id ? (combienParEvenement.n.get(eventId) ?? 0) : 0
   const [vu, setVu] = useState<Billet | null>(null)
   const [envoi, setEnvoi] = useState(false)
   const champ = useRef<HTMLInputElement>(null)
@@ -149,10 +169,9 @@ export function BilletsEvenement({ eventId, createur }: { eventId: string; creat
     }
   }
 
-  if (!liste) return null
   const fichier = <input ref={champ} type="file" accept="image/*,application/pdf" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; void ajouter(f) }} />
   // pas encore de billet : une ligne discrète, pas une carte vide sur chaque anniversaire
-  if (!liste.length)
+  if (!attendus)
     return (
       <>
         <button type="button" disabled={envoi} onClick={() => (tap(), champ.current?.click())} className="presse groupe mt-3 flex min-h-[52px] w-full items-center gap-3 px-3.5 text-left disabled:opacity-60">
@@ -167,10 +186,12 @@ export function BilletsEvenement({ eventId, createur }: { eventId: string; creat
     <section className="groupe mt-3 p-3.5" aria-label="Billets">
       <div className="flex items-center gap-2">
         <Ticket size={20} className="shrink-0 text-teinte-fonce" aria-hidden="true" />
-        <h3 className="min-w-0 flex-1 font-rond text-titre3 leading-tight">{liste.length > 1 ? `Billets · ${liste.length}` : 'Billet'}</h3>
+        <h3 className="min-w-0 flex-1 font-rond text-titre3 leading-tight">{attendus > 1 ? `Billets · ${attendus}` : 'Billet'}</h3>
       </div>
       <div className="-mx-1 mt-2 flex gap-2.5 overflow-x-auto no-bar px-1 pb-1 pt-1">
-        {liste.map((b) => (
+        {/* le temps de les lire : leurs places, à leur taille */}
+        {!liste && Array.from({ length: attendus }, (_, i) => <span key={i} aria-hidden="true" className="block h-[92px] w-[92px] shrink-0 animate-pulse rounded-2xl bg-doux ring-1 ring-trait motion-reduce:animate-none" />)}
+        {(liste ?? []).map((b) => (
           <div key={b.id} data-retire={`billet:${b.id}`} className="relative shrink-0">
           <button type="button" onClick={() => ouvrir(b)} className="presse relative flex h-[92px] w-[92px] flex-col items-center justify-center gap-1 overflow-hidden rounded-2xl bg-doux ring-1 ring-trait" aria-label={`Ouvrir ${b.type === 'application/pdf' ? 'le PDF' : 'le billet'}${b.nom ? ` ${b.nom}` : ''}`}>
             {b.type !== 'application/pdf' && b.url ? (

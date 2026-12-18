@@ -20,11 +20,15 @@ export async function etatDirect(): Promise<EtatDirect> {
   if (!pont) return { possible: false, ids: [] }
   try {
     const r = await pont.activites()
-    return { possible: !!r.possible, ids: r.ids ?? [] }
+    return (dernierEtat = { possible: !!r.possible, ids: r.ids ?? [] })
   } catch {
-    return { possible: false, ids: [] } // une appli installée avant cette nouveauté
+    return (dernierEtat = { possible: false, ids: [] }) // une appli installée avant cette nouveauté
   }
 }
+
+/** Le dernier état lu : la fiche d'un événement s'ouvre avec (sans attendre l'iPhone, son interrupteur est déjà là). */
+let dernierEtat: EtatDirect | null = null
+export const etatDirectConnu = () => dernierEtat
 
 const lire = (cle: string) => {
   try {

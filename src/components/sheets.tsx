@@ -40,7 +40,7 @@ import { memoriserEdition, type EditionPhoto } from '../lib/editionPhoto'
 import { compressImage, dateEvenementAffichee, errorText, finDe, isToday, joursAvantDate, joursEnPlus, libelleCompteAReboursAnniversaire, occursOn, repeteDe, REPETITIONS, rythme, timeLabel, todayKey } from '../lib/util'
 import { useRepetitions } from '../lib/repeter'
 import { ajouterAuCalendrier, titreCalendrier } from '../lib/calendrier'
-import { etatDirect, retirerRendezVous, suivreRendezVous } from '../lib/direct'
+import { etatDirect, etatDirectConnu, retirerRendezVous, suivreRendezVous } from '../lib/direct'
 import { suivable } from '../lib/directRegles'
 import { anniversaireDe } from '../lib/naissance'
 import { CATEGORIES_PROPOSEES, categorieDe, suggererCategorie } from '../lib/categories'
@@ -1671,8 +1671,12 @@ export function EventDetailSheet({ event, at: choisie, onClose }: { event: FamEv
   const at = dateEvenementAffichee(ev, choisie)
   // l'activité en direct (appli iPhone) : ce rendez-vous sur l'écran verrouillé et dans l'île dynamique,
   // proposé quand il commence dans la journée (iOS la garde 8 heures au plus)
-  const [direct, setDirect] = useState<{ possible: boolean; suivi: boolean } | null>(null)
   const bientot = !!suivable(ev)
+  // (le dernier état connu d'abord : rien n'arrive après coup sous « À préparer »)
+  const [direct, setDirect] = useState<{ possible: boolean; suivi: boolean } | null>(() => {
+    const d = bientot ? etatDirectConnu() : null
+    return d && { possible: d.possible, suivi: d.ids.includes(ev.id) }
+  })
   useEffect(() => {
     if (!bientot) return
     let fini = false
