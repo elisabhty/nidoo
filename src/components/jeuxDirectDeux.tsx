@@ -54,9 +54,9 @@ export function JouerVerites({ c, repondre }: { c: ContenuDirect; repondre: (v: 
   const [p, setP] = useState(['', '', ''])
   const ok = p.every((x) => x.trim().length >= 2)
   const lignes = [
-    { label: 'Vrai 1', fond: '#6EE7B7', place: 'Une vraie anecdote sur toi…' },
-    { label: 'Vrai 2', fond: '#6EE7B7', place: 'Une deuxième vérité…' },
-    { label: 'Faux 🤥', fond: '#FB7185', place: 'Ton mensonge crédible…' },
+    { label: 'Vrai 1', fond: '#6EE7B7', place: 'Un fait sur toi…' },
+    { label: 'Vrai 2', fond: '#6EE7B7', place: 'Un autre fait…' },
+    { label: 'Faux 🤥', fond: '#FB7185', place: 'À toi de bluffer…' },
   ]
   return (
     <form data-ok className="flex grow flex-col" onSubmit={(e) => { e.preventDefault(); if (ok) repondre({ phrases: p.map((x) => x.trim()), mensonge: 2 }) }}>

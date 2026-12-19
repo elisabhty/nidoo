@@ -3,6 +3,8 @@
 // Les règles sont vérifiées par la base (supabase/migrations/0019_jeux_famille.sql) ; ce fichier les reprend
 // pour le mode démo, où les proches fictifs jouent aussi.
 
+import { tirerCartes } from './tirageJeux'
+
 export type PartieKind = 'bataille' | 'quidenous' | 'dessin' | 'annee' | 'telephone' | 'tour' | 'moitie'
 
 /** Un trait de dessin sur une feuille de 1000 × 750 : couleur, épaisseur, points [x, y, x, y…]. */
@@ -27,7 +29,7 @@ export type BatailleState = Fin & {
   s2: number[][]
   dernier?: { c: number; par: 1 | 2 }
 }
-/** Une question : le numéro d'une des nôtres (QUESTIONS_QDN), ou le texte d'une question écrite par la famille. */
+/** Une question : le numéro d’une des nôtres, ou le texte d'une question écrite par la famille. */
 export type QdnQuestion = number | string
 export type QdnRonde = { q: QdnQuestion; v: Record<string, string>; accord: boolean }
 export type QdnState = Fin & { q: QdnQuestion[]; i: number; votes: string[]; rondes: QdnRonde[]; accords: number }
@@ -97,8 +99,8 @@ export const SUJETS_MOITIE = [
 export const ANNEE_MIN = 1850
 export const ANNEE_PHOTOS = 5
 
-/** Les questions de Qui de nous ? (la base garde seulement leurs numéros). */
-export const QUESTIONS_QDN = [
+// Les parties déjà jouées stockent les indices 0 à 59. Ne jamais les réattribuer.
+const ARCHIVE_QDN = [
   'mange le plus',
   'ronfle le plus fort',
   'est toujours en retard',
@@ -162,8 +164,129 @@ export const QUESTIONS_QDN = [
 ]
 export const QDN_MANCHES = 8
 
-/** Le texte d'une question de Qui de nous (sans « Qui de nous quatre » ni le point d'interrogation). */
-export const texteQdn = (q: QdnQuestion | undefined) => (typeof q === 'string' ? q : q === undefined ? '…' : (QUESTIONS_QDN[q] ?? '…'))
+// Ces numéros sont persistés en base. Ajouter les futures cartes à la fin, sans renuméroter.
+export const THEMES_QDN = [
+  {
+    cle: 'manies', label: 'Manies', emoji: '🧦',
+    debut: 60,
+    cartes: [
+      'met plusieurs réveils à quelques minutes d’écart',
+      'garde le meilleur morceau pour la fin',
+      'relit le menu après avoir commandé',
+      'chante les instruments entre deux couplets',
+      'a toujours un verre d’eau à moitié plein quelque part',
+      'se prépare le plus vite pour sortir',
+      's’assoit toujours à la même place',
+      'plie soigneusement les emballages vides',
+      'raconte la fin de son histoire avant le début',
+      'change de voix au téléphone',
+      'ouvre les placards en cherchant une idée de goûter',
+      'dit « attends » avant même de savoir pourquoi',
+      'se promène en chaussettes même en plein hiver',
+      'se regarde dans les vitrines en passant',
+      'lit à haute voix les panneaux sur la route',
+      'fait des listes pour tout',
+      'remue les pieds au rythme de la musique',
+      'change les meubles de place sur un coup de tête',
+      'prend dix photos pour n’en choisir qu’une',
+      's’endort le plus vite pendant un trajet',
+      'parle à voix haute en faisant la cuisine',
+      'se lève pour vérifier que la porte est fermée',
+      'boit son chocolat quand il est déjà froid',
+      'cherche des formes dans les nuages',
+      'compte les marches en montant un escalier',
+      'imite les gens en racontant une conversation',
+      'se balade avec une petite réserve de goûters',
+      'a toujours une chanson dans la tête',
+      'sourit en lisant ses propres messages',
+      'termine ses phrases par « tu vois »',
+    ],
+  },
+  {
+    cle: 'talents', label: 'Talents', emoji: '🎯',
+    debut: 90,
+    cartes: [
+      'devine qui arrive rien qu’au bruit des clés',
+      'repère un arc-en-ciel avant tout le monde',
+      'réussit à ouvrir les bocaux les plus récalcitrants',
+      'reconnaît une ville sur une photo de rue',
+      'retient les paroles après une seule écoute',
+      'dessine le mieux de mémoire',
+      'trouve les mots les plus longs dans les jeux de lettres',
+      'fait rentrer toutes les valises dans le coffre',
+      'repère les constellations dans le ciel',
+      'sait faire rire quelqu’un sans dire un mot',
+      'reconnaît les épices en fermant les yeux',
+      'est le plus rapide pour démêler des écouteurs',
+      'calcule la monnaie de tête',
+      'trouve les meilleures rimes sur le moment',
+      'sait où est rangé le plus petit objet de la maison',
+      'remporte les duels de regard',
+      'imite le mieux le bruit des animaux',
+      'emballe les cadeaux aux formes les plus bizarres',
+      'réussit à faire tenir une tour de cartes',
+      'comprend les règles d’un jeu dès la première explication',
+      'reconnaît une fleur à son parfum',
+      'devine le coupable au début d’une enquête',
+      'fait les meilleures photos quand personne ne pose',
+      'se souvient du chemin après un seul passage',
+      'a la main verte même avec les plantes oubliées',
+      'sait choisir le melon le plus sucré',
+      'invente des histoires qui tiennent tout le monde en haleine',
+      'retrouve un titre de film avec deux indices',
+      'fait les avions en papier qui volent le plus loin',
+      'reconnaît un proche sur une photo de bébé',
+    ],
+  },
+  {
+    cle: 'liens', label: 'Complicité', emoji: '💛',
+    debut: 120,
+    cartes: [
+      'remarque tout de suite quand quelqu’un a besoin de souffler',
+      'donne des nouvelles même quand il ne se passe rien',
+      'se souvient des petits détails qu’on lui raconte',
+      'pense à laisser une part pour les absents',
+      'trouve les surnoms qui restent',
+      'propose de raccompagner les autres',
+      'nous fait découvrir le plus de nouvelles chansons',
+      'lance les applaudissements pour encourager quelqu’un',
+      'choisit des cadeaux qui tombent juste',
+      'aide les nouveaux à se sentir à leur place',
+      'nous rappelle les anniversaires à temps',
+      'envoie le message qui fait rire toute la famille',
+      'prend le temps de réexpliquer une règle',
+      'organise les retrouvailles les plus spontanées',
+      'sait faire la paix après un désaccord',
+      'nous raconte le mieux les histoires des anciens',
+      'propose de faire équipe avec la personne qui débute',
+      'nous motive quand on n’a plus envie de continuer',
+      'garde les cartes et les petits mots reçus',
+      'vient voir en cuisine si on a besoin d’aide',
+      'partage ses découvertes sans attendre qu’on lui demande',
+      'a le rire le plus contagieux autour de la table',
+      'pense à inclure les personnes qui habitent loin',
+      'prépare les boissons exactement comme chacun les aime',
+      'nous fait essayer des choses qu’on n’oserait pas faire seuls',
+      'sait quand un câlin vaut mieux qu’un conseil',
+      'donne une seconde vie aux jouets des autres',
+      'propose la première photo de groupe',
+      'trouve toujours un point commun entre deux personnes',
+      'fait durer les au revoir sur le pas de la porte',
+    ],
+  },
+]
+
+export function themeDeQuestion(q: QdnQuestion | undefined) {
+  return typeof q === 'number' ? THEMES_QDN.find((t) => q >= t.debut && q < t.debut + t.cartes.length) : undefined
+}
+
+export function texteQdn(q: QdnQuestion | undefined) {
+  if (typeof q === 'string') return q
+  if (q === undefined) return '…'
+  const t = themeDeQuestion(q)
+  return (t ? t.cartes[q - t.debut] : ARCHIVE_QDN[q]) ?? '…'
+}
+
 /** Les questions qu'on écrit soi-même en lançant la partie (Elisa, 29 nov. : « max 3 par personne »). */
 export const QDN_PERSO_MAX = 3
 /** « Qui de nous quatre chante faux ? » → « chante faux » : sans le début ni le point d'interrogation. */
@@ -181,13 +304,8 @@ export function quiDeNous(n: number) {
   return n === 2 ? 'Qui de nous deux' : `Qui de nous ${['', '', 'deux', 'trois', 'quatre', 'cinq', 'six', 'sept', 'huit'][n] ?? n}`
 }
 
-export function questionsAuHasard(k = QDN_MANCHES) {
-  const idx = [...QUESTIONS_QDN.keys()]
-  for (let i = idx.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1))
-    ;[idx[i], idx[j]] = [idx[j], idx[i]]
-  }
-  return idx.slice(0, k)
+export function questionsAuHasard(k = QDN_MANCHES, theme = THEMES_QDN[0]) {
+  return tirerCartes(`quidenous.${theme.cle}`, theme.cartes.length, k).map((i) => theme.debut + i)
 }
 
 /** Les cases d'un bateau, sur 8 × 8 : case = rangée*8 + colonne. */

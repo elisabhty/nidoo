@@ -1,6 +1,6 @@
 import { useState, type CSSProperties } from 'react'
 import { Crown } from 'lucide-react'
-import { GESTES, TRIOS } from '../lib/jeuxSoiree'
+import { GESTES, CHOSES } from '../lib/jeuxSoiree'
 import type { ContenuDirect, JeuDirect, SalonDirect } from '../lib/soireesDirect'
 import { select, success } from '../lib/haptic'
 import type { Member } from '../lib/types'
@@ -16,7 +16,7 @@ export const JEUX_FAMILLE: JeuDirect[] = ['probable', 'trio', 'dilemme']
 type Gens = Map<string, Member>
 const nomDe = (m: Member | undefined, moi: string) => (!m ? 'Quelqu’un' : m.id === moi ? 'Toi' : m.display_name)
 const gros = 'soiree-bouton w-full rounded-2xl py-3 font-rond text-sous font-extrabold uppercase tracking-wide disabled:opacity-55'
-const choseDe = (nom: string) => TRIOS.flat().find((c) => c.nom === nom)
+const choseDe = (nom: string) => CHOSES.get(nom)
 const EMOJI_GESTE = ['💖', '🔁', '🚫']
 
 function Visages({ ids, gens }: { ids: string[]; gens: Gens }) {

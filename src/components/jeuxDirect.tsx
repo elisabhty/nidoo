@@ -22,16 +22,16 @@ import { CompteurEtoiles } from './stars'
 // pour passer de l'un à l'autre). Le style BD des autres jeux de soirée, avec le Panda à la place de la mascotte.
 
 export const jeuxDirect = [
-  { id: 'probable', couleurs: { '--s0': '#f5a524', '--s1': '#f7b53e', '--s2': '#e0910f', '--accent': '#6b21a8' }, name: 'Qui est le plus susceptible de…', hint: 'Désignez-vous en secret.', art: 'stickers/panda-rire', haut: 'LE PLUS', bas: 'SUSCEPTIBLE…', sous: 'désigne quelqu’un en secret.' },
-  { id: 'trio', couleurs: { '--s0': '#13a36f', '--s1': '#17b27a', '--s2': '#0f8f61', '--accent': '#be185d' }, name: 'Garde, échange ou zappe ?', hint: 'Trois choses, trois décisions.', art: 'stickers/panda-amour', haut: 'GARDE, ÉCHANGE', bas: 'OU ZAPPE ?', sous: 'une chose de chaque.' },
-  { id: 'dilemme', couleurs: { '--s0': '#e2502b', '--s1': '#ea6440', '--s2': '#c8411f', '--accent': '#1e3a8a' }, name: 'Tu préfères ?', hint: 'Deux choix, un seul possible.', art: 'stickers/panda-nostalgique', haut: 'TU', bas: 'PRÉFÈRES ?', sous: 'deux choix, un seul possible.' },
-  { id: 'avoues', couleurs: { '--s0': '#e03a85', '--s1': '#ea4b93', '--s2': '#cc2c75', '--accent': '#6b21a8' }, name: 'T’avoues ou pas ?', hint: 'Avoue ou nie, en direct.', art: 'stickers/emo-timide', haut: 'T’AVOUES', bas: 'OU PAS ?', sous: 'avoue ou nie. découvre ce que la famille avoue.' },
-  { id: 'classe', couleurs: { '--s0': '#7c3aed', '--s1': '#8a4ff0', '--s2': '#6d2ad8', '--accent': '#0f766e' }, name: 'Classe-moi ça !', hint: 'Du moins pire au pire.', art: 'stickers/emo-reflechit', haut: 'CLASSE-MOI', bas: 'ÇA !', sous: 'du moins pire au pire. qui pense comme toi ?' },
-  { id: 'roles', couleurs: { '--s0': '#f0a20c', '--s1': '#f6b021', '--s2': '#de920a', '--accent': '#b91c1c' }, name: 'Donne les rôles', hint: 'Trois rôles, à qui ?', art: 'stickers/couronne', haut: 'DONNE', bas: 'LES RÔLES 👑', sous: 'répartis les 3 rôles. révélation en direct.' },
-  { id: 'grave', couleurs: { '--s0': '#0e9bb5', '--s1': '#13acc7', '--s2': '#0b879f', '--accent': '#c2410c' }, name: 'Grave à combien ?', hint: 'Note de 0 à 10.', art: 'stickers/panda-stresse', haut: 'GRAVE À', bas: 'COMBIEN ? 🌡️', sous: 'note de 0 à 10. découvre la moyenne.' },
-  { id: 'ecrit', couleurs: { '--s0': '#f97316', '--s1': '#fa8434', '--s2': '#e3620b', '--accent': '#1e3a8a' }, name: 'Qui l’a écrit ?', hint: 'Devine qui a écrit quoi.', art: 'stickers/lettre', haut: 'QUI L’A', bas: 'ÉCRIT ? ✍️', sous: 'réponds en secret. démasque les auteurs.' },
-  { id: 'verites', couleurs: { '--s0': '#dc2626', '--s1': '#e43a3a', '--s2': '#c41e1e', '--accent': '#581c87' }, name: 'Deux vérités, un mensonge', hint: 'Trouve le mensonge.', art: 'stickers/emo-coquin', haut: 'DEUX VÉRITÉS', bas: 'UN MENSONGE 🤥', sous: 'tout le monde écrit en même temps. puis on vote.' },
-  { id: 'connait', couleurs: { '--s0': '#a21caf', '--s1': '#b42ac2', '--s2': '#8f159b', '--accent': '#0f766e' }, name: 'Qui me connaît ?', hint: 'Devine la réponse de la vedette.', art: 'stickers/etoile', haut: 'QUI ME', bas: 'CONNAÎT ? ⭐', sous: 'devine la réponse de la vedette.' },
+  { id: 'probable', couleurs: { '--s0': '#f5a524', '--s1': '#f7b53e', '--s2': '#e0910f', '--accent': '#6b21a8' }, name: 'Qui est le plus susceptible de…', hint: 'Désignez-vous en secret.', art: 'stickers/panda-rire', haut: 'LE PLUS', bas: 'SUSCEPTIBLE…', sous: 'Qui le ferait vraiment ?' },
+  { id: 'trio', couleurs: { '--s0': '#13a36f', '--s1': '#17b27a', '--s2': '#0f8f61', '--accent': '#be185d' }, name: 'Garde, échange ou zappe ?', hint: 'Trois choses, trois décisions.', art: 'stickers/panda-amour', haut: 'GARDE, ÉCHANGE', bas: 'OU ZAPPE ?', sous: 'Un choix différent pour chaque carte.' },
+  { id: 'dilemme', couleurs: { '--s0': '#e2502b', '--s1': '#ea6440', '--s2': '#c8411f', '--accent': '#1e3a8a' }, name: 'Tu préfères ?', hint: 'Deux choix, un seul possible.', art: 'stickers/panda-nostalgique', haut: 'TU', bas: 'PRÉFÈRES ?', sous: 'Choisis ton camp !' },
+  { id: 'avoues', couleurs: { '--s0': '#e03a85', '--s1': '#ea4b93', '--s2': '#cc2c75', '--accent': '#6b21a8' }, name: 'T’avoues ou pas ?', hint: 'Avoue ou nie, en direct.', art: 'stickers/emo-timide', haut: 'T’AVOUES', bas: 'OU PAS ?', sous: 'Qui l’a déjà fait ?' },
+  { id: 'classe', couleurs: { '--s0': '#7c3aed', '--s1': '#8a4ff0', '--s2': '#6d2ad8', '--accent': '#0f766e' }, name: 'Classe-moi ça !', hint: 'Garde le pire pour la fin.', art: 'stickers/emo-reflechit', haut: 'CLASSE-MOI', bas: 'ÇA !', sous: 'Qui les classe comme toi ?' },
+  { id: 'roles', couleurs: { '--s0': '#f0a20c', '--s1': '#f6b021', '--s2': '#de920a', '--accent': '#b91c1c' }, name: 'Donne les rôles', hint: 'Trois rôles, à qui ?', art: 'stickers/couronne', haut: 'DONNE', bas: 'LES RÔLES 👑', sous: 'Qui ferait quoi dans cette situation ?' },
+  { id: 'grave', couleurs: { '--s0': '#0e9bb5', '--s1': '#13acc7', '--s2': '#0b879f', '--accent': '#c2410c' }, name: 'Grave à combien ?', hint: 'Note de 0 à 10.', art: 'stickers/panda-stresse', haut: 'GRAVE À', bas: 'COMBIEN ? 🌡️', sous: 'Donne ta note et compare avec les autres.' },
+  { id: 'ecrit', couleurs: { '--s0': '#f97316', '--s1': '#fa8434', '--s2': '#e3620b', '--accent': '#1e3a8a' }, name: 'Qui l’a écrit ?', hint: 'Devine qui a écrit quoi.', art: 'stickers/lettre', haut: 'QUI L’A', bas: 'ÉCRIT ? ✍️', sous: 'Sauras-tu reconnaître leur style ?' },
+  { id: 'verites', couleurs: { '--s0': '#dc2626', '--s1': '#e43a3a', '--s2': '#c41e1e', '--accent': '#581c87' }, name: 'Deux vérités, un mensonge', hint: 'Trouve le mensonge.', art: 'stickers/emo-coquin', haut: 'DEUX VÉRITÉS', bas: 'UN MENSONGE 🤥', sous: 'À toi de repérer le bluff !' },
+  { id: 'connait', couleurs: { '--s0': '#a21caf', '--s1': '#b42ac2', '--s2': '#8f159b', '--accent': '#0f766e' }, name: 'Qui me connaît ?', hint: 'Devine la réponse de la vedette.', art: 'stickers/etoile', haut: 'QUI ME', bas: 'CONNAÎT ? ⭐', sous: 'Réponds comme la vedette du tour.' },
 ] as const satisfies readonly { id: JeuDirect; couleurs: Record<string, string>; name: string; hint: string; art: string; haut: string; bas: string; sous: string }[]
 type Def = (typeof jeuxDirect)[number]
 
@@ -132,7 +132,7 @@ function Salon({ jeu }: { jeu: Def }) {
   const amb = s?.contenu.amb
   const deux = DEUX_TEMPS.includes(jeu.id)
   const etape = s?.etape ?? 1
-  // une partie : 10, 15 ou 20 manches tirées au hasard ; sans total, on est aux réglages
+  // une partie : 10, 15, 20 ou 30 manches tirées au hasard ; sans total, on est aux réglages
   const enPartie = !!s?.contenu.total
   const k = s?.contenu.k ?? 0
   const total = s?.contenu.total ?? 0
@@ -172,7 +172,7 @@ function Salon({ jeu }: { jeu: Def }) {
   let bulle: ReactNode = 'J’ouvre le salon…'
   if (erreur) bulle = erreur
   else if (!rpc) bulle = 'Ce jeu se joue en direct : il faut être connecté à la famille.'
-  else if (s && phase === 'reglages') bulle = seul ? 'Choisis l’ambiance et le nombre de questions. Préviens la famille pour jouer ensemble !' : 'Choisis l’ambiance et le nombre de questions : tout le salon joue la même partie.'
+  else if (s && phase === 'reglages') bulle = seul ? 'Choisis le thème et le nombre de manches. Préviens la famille pour jouer ensemble !' : 'Choisis le thème et le nombre de manches pour tout le monde.'
   else if (s && phase === 'jeu') bulle = seul && deux ? 'Ce jeu se joue à deux au moins : préviens la famille !' : jeu.id === 'connait' && vedette !== moi.id ? `Mets-toi dans la tête de ${nomDe(gens.get(vedette ?? ''), moi.id)} et réponds comme elle ou lui !` : CONSIGNE[jeu.id]
   else if (s && phase === 'attente' && seul) bulle = deux ? 'Réponse envoyée ! Il faut au moins une autre réponse : préviens la famille.' : 'Un instant…'
   else if (s && phase === 'attente') bulle = `${etape === 2 ? 'Vote envoyé' : 'Réponse envoyée'} ! On attend ${attendus.map((j) => nomDe(gens.get(j), moi.id)).join(', ') || 'les autres'}…`
@@ -245,13 +245,13 @@ function Salon({ jeu }: { jeu: Def }) {
             <div className="soiree-grande soiree-entre -mt-3 rounded-3xl bg-[#FEF9EE] px-3.5 pb-4 pt-3.5">
               {ambiances.length > 1 && (
                 <>
-                  <p className="mb-2 font-rond text-[12px] font-extrabold uppercase tracking-wider text-neutral-600">L’ambiance</p>
-                  <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label="Ambiance">
+                  <p className="mb-2 font-rond text-[12px] font-extrabold uppercase tracking-wider text-neutral-600">Le thème</p>
+                  <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label="Thème">
                     {ambiances.map((a) => (
                       <button key={a.cle} type="button" role="radio" aria-checked={ambReglee === a.cle} onClick={() => { select(); setAmbChoix(a.cle) }} className="soiree-carte relative flex flex-col items-center rounded-2xl px-1 py-2" style={{ background: ambReglee === a.cle ? '#FDE047' : '#fff' }}>
                         {ambReglee === a.cle && <span className="absolute -right-1.5 -top-2 flex h-6 w-6 items-center justify-center rounded-full border-2 border-[#111] bg-[#1C1917] text-white" aria-hidden="true"><Check size={13} strokeWidth={3.5} /></span>}
                         <span className="mb-0.5 flex h-9 w-9 items-center justify-center rounded-full border-[2.5px] border-[#111] text-lg" style={{ background: a.fond }} aria-hidden="true">{a.emoji}</span>
-                        <span className="font-rond text-[12px] font-extrabold uppercase text-[#111]">{a.label}</span>
+                        <span className="flex grow items-center font-rond text-[12px] font-extrabold leading-tight text-[#111] max-[360px]:text-[11px]">{a.label}</span>
                         <span className="text-[10.5px] font-bold text-neutral-600">{manches(jeu.id, a.cle).length} {unite[jeu.id]}</span>
                       </button>
                     ))}
@@ -274,7 +274,7 @@ function Salon({ jeu }: { jeu: Def }) {
                       )
                     })}
                   </div>
-                  <p className="mt-2 text-center text-[11.5px] font-bold text-neutral-600">Au hasard, sans doublon.</p>
+                  <p className="mt-2 text-center text-[11.5px] font-bold text-neutral-600">Tirage au sort sans doublon.</p>
                 </>
               ) : (
                 <p className={`text-center text-[12.5px] font-bold text-neutral-600 ${ambiances.length > 1 ? 'mt-3.5' : ''}`}>Au programme : {dispo} {unite[jeu.id]}, au hasard.</p>
@@ -360,7 +360,7 @@ const RUBAN_VERDICT: Record<JeuDirect, string> = { avoues: '🫣 Les aveux de la
 const SUIVANT: Record<JeuDirect, string> = { avoues: 'Question suivante', classe: 'Manche suivante', roles: 'Scénario suivant', grave: 'Situation suivante', ecrit: 'Question suivante', verites: 'Manche suivante', connait: 'Question suivante', probable: 'Question suivante', trio: 'Trio suivant', dilemme: 'Dilemme suivant' }
 const CONSIGNE: Record<JeuDirect, string> = {
   avoues: 'Sois honnête ! «\u00A0J’avoue\u00A0» ou «\u00A0Jamais\u00A0» : personne ne voit ta réponse avant la fin.',
-  classe: 'Touche les cartes dans l’ordre : du moins pire (1) au pire (3) !',
+  classe: 'Commence par ce qui te dérange le moins et termine par le pire.',
   roles: 'Choisis une personne pour chacun des 3 rôles, puis envoie ton vote.',
   grave: 'Glisse le curseur ou touche un chiffre de 0 à 10, puis envoie ta note !',
   ecrit: 'Écris une réponse courte (40 caractères max) : les autres devront deviner que c’est toi !',
@@ -374,7 +374,7 @@ const CONSIGNE: Record<JeuDirect, string> = {
 function Question({ jeu, c, petit = false, verdict = false }: { jeu: JeuDirect; c: ContenuDirect; petit?: boolean; verdict?: boolean }) {
   if (jeu === 'classe') return null
   if (JEUX_FAMILLE.includes(jeu)) return <QuestionFamille jeu={jeu} c={c} petit={petit} verdict={verdict} />
-  const texte = jeu === 'grave' ? `${c.q} Grave à combien ?` : jeu === 'verites' ? `Thème : ${c.q}` : c.q
+  const texte = jeu === 'grave' ? `${c.q} Grave à combien ?` : c.q
   return <p className={`font-rond font-extrabold leading-snug text-[#111] ${verdict ? 'soiree-question-verdict mb-3' : petit ? 'mb-3 text-sous' : 'soiree-question'}`}>{texte}</p>
 }
 
@@ -433,7 +433,7 @@ function JouerClasse({ c, repondre }: { c: ContenuDirect; repondre: (v: number[]
       <div className="flex justify-end">
         <button type="button" aria-label="Recommencer le classement" onClick={() => { tap(); setRangs([null, null, null]) }} className="soiree-petit -mr-1 -mt-5 flex h-8 w-8 items-center justify-center rounded-full bg-white text-[#111]"><RotateCcw size={14} strokeWidth={3} /></button>
       </div>
-      <p className="-mt-3 mb-2 text-[11.5px] font-extrabold text-neutral-700">Touche dans l’ordre : du moins pire au pire.</p>
+      <p className="-mt-3 mb-2 text-[11.5px] font-extrabold text-neutral-700">Garde le pire pour la fin.</p>
       <div className="flex grow flex-col gap-2">
         {items.map((t, i) => {
           const r = rangs[i]

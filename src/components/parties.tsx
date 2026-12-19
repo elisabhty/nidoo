@@ -14,7 +14,9 @@ import {
   PARTIES,
   PHRASES_DEMO,
   questionsAuHasard,
-  QUESTIONS_QDN,
+  THEMES_QDN,
+  themeDeQuestion,
+  QDN_MANCHES,
   quiDeNous,
   texteQdn,
   type AnneeState,
@@ -96,6 +98,7 @@ export function NewPartie({ kind, onClose, onStarted, avec }: { kind: PartieKind
   const seul = meta.max === 2
   const tour = kind === 'tour'
   const [who, setWho] = useState<string[]>(avec ?? (seul && proches.length === 1 ? [proches[0].id] : !seul ? [...(tour ? [PANDA] : []), ...proches.slice(0, meta.max - (tour ? 2 : 1)).map((m) => m.id)] : []))
+  const [theme, setTheme] = useState(THEMES_QDN[0])
   const [picks, setPicks] = useState<Pick[]>([])
   const [busy, setBusy] = useState(false)
   const input = useRef<HTMLInputElement>(null)
@@ -130,7 +133,7 @@ export function NewPartie({ kind, onClose, onStarted, avec }: { kind: PartieKind
         setup = { annees: picks.map((p) => p.annee) }
       }
       // plus de questions écrites par la famille dans les jeux (Elisa, 19 déc.) : rien que les nôtres
-      if (kind === 'quidenous') setup = { q: questionsAuHasard() }
+      if (kind === 'quidenous') setup = { q: questionsAuHasard(QDN_MANCHES, theme) }
       const id = await api.startPartie(state.family.id, kind, who, setup, blobs)
       // les autres reçoivent tout de suite l'invitation à rejoindre la salle
       inviterDansSalle(api, state.family.id, me.id, who, id, meta.name)
@@ -216,7 +219,21 @@ export function NewPartie({ kind, onClose, onStarted, avec }: { kind: PartieKind
       )}
       {kind === 'quidenous' && (
         <>
-          <p className="mt-5 text-center text-note text-brume">{QUESTIONS_QDN.length > 0 && `${quiDeNous(nbJoueurs)} ${QUESTIONS_QDN[0]} ?`} Huit questions, chacun retourne en secret la carte de quelqu’un, puis on découvre les choix.</p>
+          <fieldset className="mt-5 min-w-0">
+            <legend className="mb-2 w-full text-center text-sous font-semibold">Le thème</legend>
+            <div className="grid grid-cols-3 gap-2">
+              {THEMES_QDN.map((t) => (
+                <button key={t.cle} type="button" aria-pressed={t.cle === theme.cle} onClick={() => { select(); setTheme(t) }}
+                  className={`flex min-w-0 flex-col items-center rounded-2xl border px-1 py-2 text-[12px] font-bold max-[360px]:text-[11px] ${t.cle === theme.cle ? 'border-teinte bg-teinte text-white' : 'border-current/10 bg-white text-brume'}`}>
+                  <span className="text-xl" aria-hidden="true">{t.emoji}</span>
+                  {t.label}
+                  <span className="text-[10.5px] font-medium">{t.cartes.length} questions</span>
+                </button>
+              ))}
+            </div>
+          </fieldset>
+          <p className="mt-3 text-center text-note font-semibold" aria-live="polite">{quiDeNous(nbJoueurs)} {theme.cartes[0]} ?</p>
+          <p className="mt-1 text-center text-note text-brume">{QDN_MANCHES} questions par partie. Chacun vote en secret, puis on découvre les choix.</p>
         </>
       )}
       {kind === 'telephone' && <p className="mt-5 text-center text-note text-brume">Chacun écrit une phrase, le suivant la dessine, le suivant devine le dessin… À la fin, on découvre ce que sont devenues les phrases.</p>}
@@ -360,7 +377,7 @@ export function PartieView({ partie: p, onClose, onOpen, onNouvelle }: { partie:
     relance.current = true
     setBusy(true)
     try {
-      const id = await api.startPartie(state.family.id, p.kind, autres, p.kind === 'quidenous' ? { q: questionsAuHasard() } : {})
+      const id = await api.startPartie(state.family.id, p.kind, autres, p.kind === 'quidenous' ? { q: questionsAuHasard(QDN_MANCHES, themeDeQuestion((p.state as QdnState).q[0])) } : {})
       inviterDansSalle(api, state.family.id, me.id, p.players, id, PARTIES[p.kind].name)
       await reload()
       onOpen(id)
