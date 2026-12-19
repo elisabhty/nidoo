@@ -27,19 +27,58 @@ export const Z_HAUT = 1, Z_BAS = 2, Z_JAMBES = 3, Z_CHAUSSURES = 4
 export const zoneHabit = (bleu: number) => (bleu > 40 || bleu < 5 ? 0 : bleu < 15 ? Z_HAUT : bleu < 25 ? Z_BAS : bleu < 35 ? Z_JAMBES : Z_CHAUSSURES)
 
 /** Autour de ce qu'on vient de retirer (`retire`), le fin liseré à demi transparent du contour — qui n'est dans aucune
- *  zone du masque — s'en va aussi : sinon l'ancien habit laisserait son fantôme autour du nouveau. */
+ *  zone du masque — s'en va aussi : sinon l'ancien habit laisserait son fantôme autour du nouveau.
+ *  (Jusqu'à une opacité de 230, sur trois pixels : à 160 et deux pixels, il en restait un trait d'un pixel le long
+ *  d'une main ou d'un jean.) */
 function sansLisere(d: Uint8ClampedArray, m: Uint8ClampedArray, retire: Uint8Array, W: number, H: number) {
-  for (let tour = 0; tour < 2; tour++) {
+  for (let tour = 0; tour < 3; tour++) {
     const plus: number[] = []
     for (let y = 1; y < H - 1; y++)
       for (let x = 1; x < W - 1; x++) {
         const k = y * W + x, i = k * 4
-        if (!d[i + 3] || d[i + 3] >= 160 || retire[k] || m[i] > 128 || m[i + 1] > 128 || m[i + 2] > 4) continue
+        if (!d[i + 3] || d[i + 3] >= 230 || retire[k] || m[i] > 128 || m[i + 1] > 128 || m[i + 2] > 4) continue
         if (retire[k - 1] || retire[k + 1] || retire[k - W] || retire[k + W]) plus.push(k)
       }
     for (const k of plus) {
       d[k * 4 + 3] = 0
       retire[k] = 1
+    }
+  }
+}
+
+/** Les miettes : après un retrait, les îlots de quelques pixels (moins de `petit`, comptés là où l'image est franchement
+ *  visible) qui ne tiennent plus à rien s'en vont, avec leur voile — un tiret à côté d'une main, un point sous une manche. */
+function sansMiettes(d: Uint8ClampedArray, W: number, H: number, petit = 40) {
+  const vu = new Uint8Array(W * H)
+  const file = new Int32Array(W * H)
+  for (let k0 = 0; k0 < W * H; k0++) {
+    if (vu[k0] || d[k0 * 4 + 3] <= 40) continue
+    let tete = 0, fin = 0
+    file[fin++] = k0
+    vu[k0] = 1
+    while (tete < fin) {
+      const k = file[tete++], x = k % W, y = (k / W) | 0
+      for (let dy = -1; dy <= 1; dy++)
+        for (let dx = -1; dx <= 1; dx++) {
+          const xx = x + dx, yy = y + dy
+          if (xx < 0 || xx >= W || yy < 0 || yy >= H) continue
+          const j = yy * W + xx
+          if (vu[j] || d[j * 4 + 3] <= 40) continue
+          vu[j] = 1
+          file[fin++] = j
+        }
+    }
+    if (fin > petit) continue
+    for (let n = 0; n < fin; n++) {
+      const k = file[n], x = k % W, y = (k / W) | 0
+      d[k * 4 + 3] = 0
+      for (let dy = -2; dy <= 2; dy++)
+        for (let dx = -2; dx <= 2; dx++) {
+          const xx = x + dx, yy = y + dy
+          if (xx < 0 || xx >= W || yy < 0 || yy >= H) continue
+          const j = (yy * W + xx) * 4
+          if (d[j + 3] <= 40) d[j + 3] = 0
+        }
     }
   }
 }
@@ -347,10 +386,11 @@ const dessusFait = new Map<string, string>()
 /** `mains` : la peau repasse aussi devant sur les côtés (bras et mains), plus loin que `demi` du centre `cx`
  *  (fractions de la largeur) — pour une robe, une jupe ou un short, que les bras longent. */
 export type Mains = { cx: number; demi: number; depuis?: number }
-/** `cou` : le cou reste devant ce qui se porte (un col ouvert), jusqu'à `bas` (fraction de la toile). */
-export type Cou = { cx: number; demi: number; bas: number }
+/** `cou` : le cou reste devant ce qui se porte (un col ouvert), jusqu'à `bas` (fraction de la toile), puis s'efface
+ *  sur `fondu` (0,02 par défaut). */
+export type Cou = { cx: number; demi: number; bas: number; fondu?: number }
 const cleDessus = (src: string, cut: number, mains?: Mains | null, cou?: Cou | null) =>
-  `${src}|${cut.toFixed(3)}|${mains ? `${mains.cx.toFixed(3)},${mains.demi.toFixed(3)},${mains.depuis ?? 0}` : ''}|${cou ? `${cou.cx.toFixed(3)},${cou.demi.toFixed(3)},${cou.bas.toFixed(3)}` : ''}`
+  `${src}|${cut.toFixed(3)}|${mains ? `${mains.cx.toFixed(3)},${mains.demi.toFixed(3)},${mains.depuis ?? 0}` : ''}|${cou ? `${cou.cx.toFixed(3)},${cou.demi.toFixed(3)},${cou.bas.toFixed(4)},${(cou.fondu ?? 0.02).toFixed(4)}` : ''}`
 export const dessusPret = (src: string, cut: number, mains?: Mains | null, cou?: Cou | null) => dessusFait.get(cleDessus(src, cut, mains, cou))
 export function renderDessus(p: Perso, src: string, cut: number, mains?: Mains | null, cou?: Cou | null): Promise<string> {
   const key = cleDessus(src, cut, mains, cou)
@@ -369,6 +409,7 @@ export function renderDessus(p: Perso, src: string, cut: number, mains?: Mains |
     const a = new Float32Array(W * H)
     const y0 = cut * H, fondu = 0.018 * H
     const mx = mains ? mains.cx * W : 0, md = mains ? mains.demi * W : 0
+    const fonduCou = cou?.fondu ?? 0.02
     for (let y = 0; y < H; y++) {
       const haut = y < y0 ? 1 : Math.max(0, 1 - (y - y0) / fondu)
       for (let x = 0; x < W; x++) {
@@ -376,7 +417,7 @@ export function renderDessus(p: Perso, src: string, cut: number, mains?: Mains |
         // sur les côtés, les bras et les mains (fondu sur quelques pixels)
         const cote = mains && y >= (mains.depuis ?? 0) * H ? Math.max(0, Math.min(1, (Math.abs(x - mx) - md) / (0.02 * W))) : 0
         // le cou, devant un col ouvert (chemise, veste) : sinon le dos du col passerait dessus
-        const devant = cou && y < (cou.bas + 0.02) * H ? Math.max(0, Math.min(1, (cou.demi * W - Math.abs(x - cou.cx * W)) / (0.015 * W))) * Math.max(0, Math.min(1, (cou.bas * H - y) / (0.02 * H) + 1)) : 0
+        const devant = cou && y < (cou.bas + fonduCou) * H ? Math.max(0, Math.min(1, (cou.demi * W - Math.abs(x - cou.cx * W)) / (0.015 * W))) * Math.max(0, Math.min(1, (cou.bas * H - y) / (fonduCou * H) + 1)) : 0
         const peau = Math.max(haut, cote, devant)
         // la peau, et les yeux, la bouche et les sourcils (bleu), qui sont dans le visage
         a[y * W + x] = Math.max(m[i + 1] / 255, (Math.max(m[i], haut && m[i + 2] > 40 ? 255 : 0) / 255) * peau)
@@ -418,7 +459,12 @@ export function renderDessus(p: Perso, src: string, cut: number, mains?: Mains |
             bl += o[(yy * W + xx) * 4 + 2] * w
             n += w
           }
-        if (!n) continue
+        if (!n) {
+          // rien devant à prolonger : ce pixel d'à côté (l'ancien habit, souvent) ne repasse pas devant le nouveau —
+          // sauf là où la peau s'efface en douceur (le cou sur les épaules), qui garde sa propre couleur
+          if (a[k] <= 0) d[k * 4 + 3] = 0
+          continue
+        }
         d[k * 4] = r / n
         d[k * 4 + 1] = g / n
         d[k * 4 + 2] = bl / n
@@ -440,16 +486,18 @@ export function renderDessus(p: Perso, src: string, cut: number, mains?: Mains |
  *  Le nouvel habit remplace ainsi son bas au lieu de se poser par-dessus. */
 const jambes = new Map<string, Promise<string>>()
 const jambesFait = new Map<string, string>()
-/** `haut` : la robe à bretelles se porte par-dessus son haut, comme une robe chasuble (Elisa, 18 déc. : « que chaque
- *  vêtement aille aux personnages » — les bras et les épaules nus redessinés avaient l'air découpés dans du carton,
- *  surtout sur les bébés) ; seul ce qui dépasse sous son ourlet (une tunique) s'en va. */
-/** `depuis` (fraction de la toile) : sous cette ligne, son haut s'en va — entre les colonnes `x0` et `x1` (fractions de la
- *  largeur ; ses manches, sur les côtés, restent). Une robe : sous son ourlet. Une jupe ou un short sur une tunique : la
- *  tunique est rentrée dedans, sous la ceinture (sinon elle cachait la jupe presque entière). */
-export type HautNu = { depuis: number; x0: number; x1: number; poignets?: number }
-const cleJambes = (src: string, ourlet: number, haut?: HautNu | null) => `${src}|${ourlet.toFixed(3)}|${haut ? `${haut.depuis.toFixed(3)},${haut.x0.toFixed(3)},${haut.x1.toFixed(3)},${haut.poignets ?? ''}` : ''}`
-export const jambesPret = (src: string, ourlet: number, haut?: HautNu | null) => jambesFait.get(cleJambes(src, ourlet, haut))
-export function renderJambes(p: Perso, src: string, ourlet: number, haut?: HautNu | null): Promise<string> {
+/** `haut` : où son haut d'origine est coupé (`depuis`, fraction de la toile).
+ *  - Une robe à bretelles se porte par-dessus son haut, comme une robe chasuble (Elisa, 18 déc. : « que chaque vêtement
+ *    aille aux personnages » — les bras et les épaules nus redessinés avaient l'air découpés dans du carton, surtout sur
+ *    les bébés) : seul ce qui dépasse sous son ourlet (une tunique) s'en va, d'un trait droit qu'on ne voit pas.
+ *  - Un bas de la boutique sur une tunique ou une grenouillère (`ourlet`) : son haut est raccourci à hauteur des
+ *    poignets et repasse devant le bas, comme n'importe quel haut. La coupe se voit : c'est un ourlet, à peine arrondi
+ *    (plus bas au milieu), au bord adouci et un peu ombré — pas un trait droit avec une encoche de chaque côté. */
+export type HautNu = { depuis: number; ourlet?: boolean }
+const cleJambes = (src: string, ourlet: number | null, haut?: HautNu | null) => `${src}|${ourlet == null ? '' : ourlet.toFixed(3)}|${haut ? `${haut.depuis.toFixed(3)},${haut.ourlet ? 1 : 0}` : ''}`
+export const jambesPret = (src: string, ourlet: number | null, haut?: HautNu | null) => jambesFait.get(cleJambes(src, ourlet, haut))
+/** `ourlet` nul : pas de jambes nues à dessiner (un jean), seulement son haut à raccourcir. */
+export function renderJambes(p: Perso, src: string, ourlet: number | null, haut?: HautNu | null): Promise<string> {
   const key = cleJambes(src, ourlet, haut)
   const hit = jambes.get(key)
   if (hit) return hit
@@ -468,36 +516,74 @@ export function renderJambes(p: Perso, src: string, ourlet: number, haut?: HautN
     ctx.drawImage(im, 0, 0)
     const img = ctx.getImageData(0, 0, W, H)
     const d = img.data
-    const [pl, wl, pr, wr, , bx, bw, hy] = corps
-    const peau = couleurJambes(p, d, m, W, H, hy)
-    const y0 = Math.max(0, Math.round((ourlet - 0.025) * H))
+    const [pl, wl, pr, wr, , , , hy] = corps
+    const peau = ourlet == null ? null : couleurJambes(p, d, m, W, H, hy)
+    const y0 = ourlet == null ? H : Math.max(0, Math.round((ourlet - 0.025) * H))
     // le haut de ses chaussures (d'après le masque) : les jambes nues s'arrêtent là
     const hautCh = Math.round((TENUES[p.id]?.ct ?? corps[4] - 0.06) * H)
     const pieds = [[pl, wl], [pr, wr]].map(([cx, fw]) => ({ cx, fw, haut: hautCh }))
+    // la ligne où son haut est coupé, colonne par colonne : droite, ou en ourlet (2 à 3 pixels plus bas au milieu)
+    let coupe: Float32Array | null = null
+    if (haut) {
+      coupe = new Float32Array(W).fill(haut.depuis * H)
+      if (haut.ourlet) {
+        const yc = Math.round(haut.depuis * H)
+        let xa = W, xb = -1
+        for (let y = Math.max(0, yc - 4); y <= Math.min(H - 1, yc + 4); y++)
+          for (let x = 0; x < W; x++) {
+            const i = (y * W + x) * 4
+            if (d[i + 3] > 128 && zoneHabit(m[i + 2]) === Z_HAUT) {
+              if (x < xa) xa = x
+              if (x > xb) xb = x
+            }
+          }
+        if (xb > xa) {
+          const c = (xa + xb) / 2, r = (xb - xa) / 2
+          for (let x = 0; x < W; x++) {
+            const u = Math.max(-1, Math.min(1, (x - c) / r))
+            coupe[x] += 0.006 * H * (1 - u * u)
+          }
+        }
+      }
+    }
     // son ancien bas s'en va tout entier (avec ses collants, ses chaussettes) — pas seulement sous l'ourlet : sa
-    // ceinture dépassait au-dessus du nouveau, ses côtés autour ; sous une robe, ce que son haut a sous l'ourlet aussi
+    // ceinture dépassait au-dessus du nouveau, ses côtés autour ; et son haut, sous la ligne où il est coupé
     const retire = new Uint8Array(W * H)
-    // (sous les poignets, plus de manche : la tunique s'en va sur toute sa largeur, derrière les mains aussi)
-    const hy0 = haut ? Math.round(haut.depuis * H) : H, hx0 = haut ? haut.x0 * W : 0, hx1 = haut ? haut.x1 * W : W
-    const hyp = haut?.poignets != null ? Math.round(haut.poignets * H) : H
     for (let k = 0; k < W * H; k++) {
       const i = k * 4
       if (!d[i + 3]) continue
       const z = zoneHabit(m[i + 2])
-      if (z === Z_BAS || z === Z_JAMBES || (haut && z === Z_HAUT && k >= hy0 * W && ((k % W >= hx0 && k % W <= hx1) || k >= hyp * W))) {
+      if (ourlet != null && (z === Z_BAS || z === Z_JAMBES)) {
         d[i + 3] = 0
         retire[k] = 1
+      } else if (coupe && z === Z_HAUT) {
+        // le milieu du pixel par rapport à la ligne (négatif : au-dessus)
+        const dy = ((k / W) | 0) + 0.5 - coupe[k % W]
+        if (dy >= 0.5) {
+          d[i + 3] = 0
+          retire[k] = 1
+        } else if (haut!.ourlet && dy > -4) {
+          // le bord de l'ourlet : adouci sur un pixel, et l'étoffe qui s'arrondit, un peu dans l'ombre
+          if (dy > -0.5) d[i + 3] = Math.round(d[i + 3] * (0.5 - dy))
+          const f = 1 - 0.15 * (1 + dy / 4) * (1 + dy / 4)
+          d[i] *= f
+          d[i + 1] *= f
+          d[i + 2] *= f
+        }
       }
     }
     sansLisere(d, m, retire, W, H)
+    sansMiettes(d, W, H)
     ctx.putImageData(img, 0, 0)
-    // une jambe teintée à la couleur de sa peau (ou de son collant)
-    const tc = jambeTeintee(jambe, peau)
-    // derrière ce qui reste (les chaussures passent devant)
-    ctx.globalCompositeOperation = 'destination-over'
-    for (const { cx, fw, haut } of pieds) {
-      const lw = fw * 0.82 * W
-      ctx.drawImage(tc, cx * W - lw / 2, y0 - 0.01 * H, lw, haut - y0 + 0.02 * H)
+    if (ourlet != null && peau) {
+      // une jambe teintée à la couleur de sa peau (ou de son collant)
+      const tc = jambeTeintee(jambe, peau)
+      // derrière ce qui reste (les chaussures passent devant)
+      ctx.globalCompositeOperation = 'destination-over'
+      for (const { cx, fw, haut } of pieds) {
+        const lw = fw * 0.82 * W
+        ctx.drawImage(tc, cx * W - lw / 2, y0 - 0.01 * H, lw, haut - y0 + 0.02 * H)
+      }
     }
     ctx.globalCompositeOperation = 'source-over'
     const url = await new Promise<string>((ok) => cv.toBlob((bl) => ok(bl ? URL.createObjectURL(bl) : cv.toDataURL()), 'image/png'))
@@ -591,6 +677,7 @@ export function renderSans(p: Perso, src: string, r: Remplacement): Promise<stri
         troue = true
       }
     }
+    sansMiettes(d, W, H)
     ctx.putImageData(img, 0, 0)
     const corps = CORPS[p.id]
     if (r.jambes && troue && corps) {
@@ -647,8 +734,24 @@ export function renderEnfile(p: Perso, src: string, e: Enfile): Promise<string> 
     ctx.drawImage(im, 0, 0)
     const img = ctx.getImageData(0, 0, W, H)
     const d = img.data
+    /** l'image avant qu'on y touche (un trou d'épingle la retrouve, voir plus bas) */
+    const d0 = new Uint8ClampedArray(d)
     // la bande où l'on travaille : jamais plus haut que le menton (le visage, les lunettes ne sont pas un habit)
-    const ya = Math.max(0, Math.round(Math.max(q.t - 0.05, e.menton - 0.03) * H)), yz = Math.min(H, Math.round((q.t + q.h + 0.012) * H))
+    let ya = Math.max(0, Math.round(Math.max(q.t - 0.05, e.menton - 0.03) * H))
+    const yz = Math.min(H, Math.round((q.t + q.h + 0.012) * H))
+    // … sauf son ancien haut lui-même, qui peut monter plus haut sur les côtés (une capuche derrière la nuque : il en
+    // restait un bout de chaque côté de la mâchoire) : d'après le masque, on part de son point le plus haut
+    for (let y = Math.max(0, Math.round((e.menton - 0.12) * H)); y < ya; y++) {
+      let ici = false
+      for (let x = 0; x < W && !ici; x++) {
+        const i = (y * W + x) * 4
+        ici = zoneHabit(m[i + 2]) === Z_HAUT && m[i] < 128 && m[i + 1] < 128
+      }
+      if (ici) {
+        ya = y
+        break
+      }
+    }
     // en largeur : tout l'ancien haut, même plus large que le nouvel habit (une veste ample laissait un trait de sa manche
     // le long du bras)
     let xa = Math.max(0, Math.floor(q.l * W) - 2), xz = Math.min(W, Math.ceil((q.l + q.w) * W) + 2)
@@ -680,7 +783,8 @@ export function renderEnfile(p: Perso, src: string, e: Enfile): Promise<string> 
       d[(y * W + x) * 4 + 3] = 0
       vide[y * W + x] = 1
     }
-    // le bord des cheveux contre l'ancien habit (deux pixels, où les deux se mélangent) va avec l'habit
+    // le bord des cheveux contre l'ancien habit (deux pixels, où les deux se mélangent) va avec l'habit : il ne compte
+    // plus comme des cheveux, et à la fin ce qu'il en reste reprend leur couleur (voir « rogné », plus bas)
     const rogne = new Uint8Array(W * H)
     for (let tour = 0; tour < 2; tour++) {
       const habit = (x: number, y: number) => {
@@ -697,7 +801,6 @@ export function renderEnfile(p: Perso, src: string, e: Enfile): Promise<string> 
         cheveux[k] = 0
         rogne[k] = 1
         m[k * 4 + 1] = 0
-        if (n[k * 4 + 3] > 215) d[k * 4 + 3] = 0
       }
     }
     /** un pixel de son haut d'origine (d'après le masque — plus « ni peau ni cheveux » : son bas, ses bijoux n'en sont pas) */
@@ -739,9 +842,28 @@ export function renderEnfile(p: Perso, src: string, e: Enfile): Promise<string> 
     }
     // les colonnes du buste (entre les mains) : sous l'ourlet, seul ce qui est là peut rester
     const b0 = Math.max(r0, Math.round((e.buste?.[0] ?? 0) * W)), b1 = Math.min(r1, Math.round((e.buste?.[1] ?? 1) * W))
+    // Son haut d'origine descend-il bien plus bas que ses poignets (une grenouillère, une tunique, une robe) ? Alors, à
+    // côté du buste et sous la ligne des poignets, ce n'est pas une manche qui dépasse : c'est son corps. Sous une veste,
+    // on l'enlevait jusqu'en bas — une encoche rectangulaire dans la hanche des bébés, entre le ventre et la main.
+    let sousPoignets = yz
+    if (e.poignets != null) {
+      const bas: number[] = []
+      for (let x = b0; x <= b1; x++)
+        for (let y = H - 1; y >= ya; y--) {
+          const i = (y * W + x) * 4
+          if (d[i + 3] > 0 && zoneHabit(m[i + 2]) === Z_HAUT && m[i] < 128 && m[i + 1] < 128) {
+            bas.push(y)
+            break
+          }
+        }
+      bas.sort((u, v) => u - v)
+      if (bas.length && bas[bas.length >> 1] > (e.poignets + 0.05) * H) sousPoignets = Math.min(yz, Math.round((e.poignets + 0.015) * H))
+    }
     // la couleur du cou
     let sr = 0, sg = 0, sb = 0, k = 0
     const yc = Math.round(e.menton * H)
+    /** les pixels du cou (pour en tirer aussi sa peau la plus claire, voir `claire`) */
+    const duCou: number[] = []
     for (let y = Math.max(0, yc - Math.round(0.01 * H)); y < Math.min(H, yc + Math.round(0.05 * H)); y++)
       for (let x = Math.max(0, Math.round(cx - cou)); x < Math.min(W, Math.round(cx + cou)); x++) {
         const i = (y * W + x) * 4
@@ -750,83 +872,244 @@ export function renderEnfile(p: Perso, src: string, e: Enfile): Promise<string> 
         sg += d[i + 1]
         sb += d[i + 2]
         k++
+        duCou.push(i)
       }
-    const peau = k > 12 ? [sr / k, sg / k, sb / k] : lab2rgb(...(VISAGES[p.id]?.sk ?? [75, 12, 28]))
+    // (un bébé n'a pas de cou : sous son menton on ne trouve que l'ombre du menton, et son encolure devenait un carré
+    // marron — même sur une peau claire. Quand le « cou » trouvé est bien plus sombre que le bas du visage, ou qu'il
+    // n'y en a pas, on prend la peau du bas du visage, un peu ombrée.)
+    let vr = 0, vg = 0, vb = 0, vk = 0
+    for (let y = Math.max(0, yc - Math.round(0.06 * H)); y < Math.max(0, yc - Math.round(0.015 * H)); y++)
+      for (let x = Math.max(0, Math.round(cx - cou)); x < Math.min(W, Math.round(cx + cou)); x++) {
+        const i = (y * W + x) * 4
+        if (m[i] < 200 || d[i + 3] < 250) continue
+        vr += d[i]
+        vg += d[i + 1]
+        vb += d[i + 2]
+        vk++
+      }
+    const visage = vk > 12 ? [(vr / vk) * 0.93, (vg / vk) * 0.92, (vb / vk) * 0.91] : null
+    const clarte = (c: number[]) => c[0] * 0.3 + c[1] * 0.59 + c[2] * 0.11
+    const cou0 = k > 12 ? [sr / k, sg / k, sb / k] : null
+    const peau = cou0 && (!visage || clarte(cou0) >= clarte(visage) * 0.86) ? cou0 : visage ?? lab2rgb(...(VISAGES[p.id]?.sk ?? [75, 12, 28]))
+    // La peau hors de l'ombre du menton : le quart le plus clair du cou. La moyenne du cou est prise en bonne partie dans
+    // cette ombre : un décolleté peint de cette couleur (le col ouvert d'une chemise) était bien plus sombre et plus rose
+    // que le visage — un aplat qu'on remarquait.
+    let claire = peau
+    if (peau === cou0 && duCou.length >= 16) {
+      const tri = duCou.map((i) => [d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11, i]).sort((u, v) => v[0] - u[0])
+      const n = Math.max(4, tri.length >> 2)
+      let r = 0, g = 0, b = 0
+      for (let t = 0; t < n; t++) {
+        const i = tri[t][1]
+        r += d[i]
+        g += d[i + 1]
+        b += d[i + 2]
+      }
+      claire = [r / n, g / n, b / n]
+    }
     const rentre: number[] = []
     const poitrine = (q.t + q.h * 0.5) * H
     const sousMenton = e.menton * H - 2
-    const enPeau = (i: number) => {
-      // la peau du cou, un peu dans l'ombre du menton
-      d[i] = peau[0] * 0.95
-      d[i + 1] = peau[1] * 0.94
-      d[i + 2] = peau[2] * 0.93
+    /** ce qu'on a repeint en peau (le cou, dans l'encolure du nouvel habit) */
+    const nu = new Uint8Array(W * H)
+    /** la peau du cou à la hauteur `y` : dans l'ombre du menton juste dessous, puis de plus en plus claire en descendant */
+    const teinte = (y: number): [number, number, number] => {
+      const t = Math.max(0, Math.min(1, (y - sousMenton) / (0.03 * H)))
+      const a = 0.87 * (1 - t), b = 0.98 * t
+      return [peau[0] * a + claire[0] * b, (peau[1] * a + claire[1] * b) * 0.99, (peau[2] * a + claire[2] * b) * 0.98]
+    }
+    const enPeau = (i: number, y: number) => {
+      const c = teinte(y)
+      d[i] = c[0]
+      d[i + 1] = c[1]
+      d[i + 2] = c[2]
+      d[i + 3] = 255
+      nu[i >> 2] = 1
+    }
+    // l'encolure de l'habit : entre les deux pointes de son col (ses points les plus hauts, de chaque côté du milieu)
+    let colG = -1, colD = -1
+    {
+      const demi = Math.round(q.w * W * 0.3)
+      let haut = H
+      for (let x = cxi; x >= Math.max(xa, cxi - demi); x--)
+        if (debut[x] >= 0 && debut[x] < haut) {
+          haut = debut[x]
+          colG = x
+        }
+      haut = H
+      for (let x = cxi; x < Math.min(xz, cxi + demi); x++)
+        if (debut[x] >= 0 && debut[x] < haut) {
+          haut = debut[x]
+          colD = x
+        }
+      if (colG < 0 || colD < 0) colG = colD = -1
+    }
+    // la hauteur des pointes du col, et jusqu'où descend l'encolure
+    const yPics = colG >= 0 ? Math.min(debut[colG], debut[colD]) : -1
+    // Dans l'encolure, ce qui n'est rangé nulle part dans le masque (l'ombre de la tête sur l'ancien haut, un bout de
+    // col) suit l'ancien haut : sinon il en restait des miettes sombres sous le menton, autour du nouveau col
+    const autre = new Uint8Array(W * H)
+    if (colG >= 0) {
+      let yBas = 0
+      for (let x = colG; x <= colD; x++) if (debut[x] > yBas) yBas = debut[x]
+      for (let y = Math.max(ya, Math.round(sousMenton - 0.012 * H)); y <= Math.min(H - 1, yBas); y++)
+        for (let x = Math.max(xa, colG - 6); x <= Math.min(xz - 1, colD + 6); x++) {
+          const i = (y * W + x) * 4
+          if (d[i + 3] >= 160 && m[i] < 128 && m[i + 1] < 128 && m[i + 2] < 5 && !cheveux[y * W + x]) autre[y * W + x] = 1
+        }
     }
     for (let y = ya; y < yz; y++)
       for (let x = xa; x < xz; x++) {
-        if (couvert(x, y) || !ancien(x, y)) continue
+        if (couvert(x, y) || !(ancien(x, y) || autre[y * W + x])) continue
         const i = (y * W + x) * 4
         // le cou, qui se resserre au-dessus du menton (derrière la tête)
         const milieu = Math.abs(x - cx) < nuque * Math.max(0.35, Math.min(1, 1 - (sousMenton - y) / (0.035 * H)))
         if (debut[x] < 0) oter(x, y)
         else if (y < debut[x]) {
-          // au-dessus du nouvel habit : la peau du cou au milieu ; sur les côtés, une épaule plus haute que la sienne s'en va
+          // au-dessus du nouvel habit : la peau du cou au milieu ; sur les côtés, une épaule plus haute que la sienne s'en va.
+          if (x > colG && x < colD) {
+            // Sous une veste, tout ce qui est dans son encolure (entre les deux pointes de son col) reste : le haut porté
+            // dessous s'y voit — sinon un jour s'ouvrait entre le cou et le revers
+            if (e.mode === 'garde') continue
+            // Sous un haut, l'encolure montre la peau sur toute sa largeur : le cou sous le menton, qui s'évase en épaules
+            // jusqu'aux pointes du col (avant, seule une colonne étroite : autour, l'ancien haut restait dans le col des
+            // bébés, ou un jour)
+            if (y >= sousMenton) {
+              const t = yPics > sousMenton ? Math.min(1, (y - sousMenton) / (yPics - sousMenton)) : 1
+              if (Math.abs(x - cx) < nuque + (Math.max(cx - colG, colD - cx) - nuque) * t) {
+                enPeau(i, y)
+                continue
+              }
+            }
+          }
           if (!milieu) oter(x, y)
-          else if (e.mode === 'peau') enPeau(i)
+          else if (e.mode === 'peau') enPeau(i, y)
         } else if (y > fin[x]) {
           // sous le nouvel habit : sous les manches, l'ancienne s'en va ; sous l'ourlet, on verra s'il faut le rentrer
           if (e.mode === 'peau') rentre.push(x)
-          else if (x < b0 || x > b1) oter(x, y)
+          else if ((x < b0 || x > b1) && y < sousPoignets) oter(x, y)
         } else if (tx0[y] >= 0 && x > tx0[y] && x < tx1[y]) {
           // dans une ouverture du corps de l'habit : un col ouvert laisse voir la peau, une veste le haut porté dessous
-          if (e.mode === 'peau' && y < poitrine) enPeau(i)
+          if (e.mode === 'peau' && y < poitrine) enPeau(i, y)
         } else oter(x, y) // entre le bras et le corps
       }
+    // Le bord de la peau contre l'ancien haut (quelques pixels où les deux se mêlent : un fil rouge restait à la base
+    // du cou de f14, sous son pull rouge ; sous le menton d'un bébé, l'ombre de son col faisait une bande sombre de cinq
+    // pixels) : là où il touche le cou repeint et n'a pas la couleur de la peau, il est repeint — sur quatre pixels au plus
+    const [pL, pA, pB] = rgb2lab(peau[0], peau[1], peau[2])
+    for (let tour = 0; tour < 4; tour++) {
+      const plus: number[] = []
+      for (let y = Math.max(1, ya); y < Math.min(H - 1, yz); y++)
+        for (let x = Math.max(1, xa); x < Math.min(W - 1, xz); x++) {
+          const k0 = y * W + x, i = k0 * 4
+          if (nu[k0] || m[i] < 128 || d[i + 3] < 8 || y < sousMenton) continue
+          if (!(nu[k0 - 1] || nu[k0 + 1] || nu[k0 - W] || nu[k0 + W])) continue
+          const [L, A, B] = rgb2lab(d[i], d[i + 1], d[i + 2])
+          if (Math.hypot((L - pL) * 0.4, A - pA, B - pB) > 15) plus.push(k0)
+        }
+      for (const k0 of plus) enPeau(k0 * 4, (k0 / W) | 0)
+    }
+    // Là où la peau repeinte commence juste sous la vraie (le décolleté d'un col ouvert, le cou d'un bébé), les dernières
+    // lignes de la vraie peau portent l'ombre de l'ancien col : un trait en travers de la gorge, comme un collier, ou une
+    // bande sombre sous le menton. Sur cinq pixels, elles rejoignent peu à peu la teinte de la peau repeinte.
+    {
+      const vraie = (k0: number) => m[k0 * 4] >= 128 && !nu[k0] && d[k0 * 4 + 3] >= 250
+      const fait = new Uint8Array(W * H)
+      for (let x = Math.max(0, xa); x < Math.min(W, xz); x++)
+        for (let y = Math.max(6, Math.round(sousMenton)); y < Math.min(H - 1, yz); y++) {
+          const k0 = y * W + x
+          if (!nu[k0] || !vraie(k0 - W)) continue
+          for (let n = 0; n < 5; n++) {
+            const yy = y - 1 - n, kk = yy * W + x
+            if (!vraie(kk)) break
+            if (fait[kk]) continue
+            fait[kk] = 1
+            const w = (5 - n) / 6, c = teinte(yy), i = kk * 4
+            d[i] = d[i] * (1 - w) + c[0] * w
+            d[i + 1] = d[i + 1] * (1 - w) + c[1] * w
+            d[i + 2] = d[i + 2] * (1 - w) + c[2] * w
+          }
+        }
+    }
+    // La peau repeinte se fond dans la vraie : un aplat clair, posé à côté du cou qui est dans l'ombre du menton, faisait
+    // un point clair au coin du col (quelques pixels, mais on ne voyait qu'eux). Près de la vraie peau, la peau repeinte
+    // prend peu à peu sa couleur ; loin d'elle (le décolleté d'une chemise), elle garde la sienne.
+    for (let tour = 0; tour < 4; tour++) {
+      const c = new Uint8ClampedArray(d)
+      for (let y = Math.max(1, ya); y < Math.min(H - 1, yz); y++)
+        for (let x = Math.max(1, xa); x < Math.min(W - 1, xz); x++) {
+          const k0 = y * W + x
+          if (!nu[k0]) continue
+          let r = 0, g = 0, b = 0, n = 0
+          for (let dy = -1; dy <= 1; dy++)
+            for (let dx = -1; dx <= 1; dx++) {
+              const j = k0 + dy * W + dx
+              if (j === k0 || c[j * 4 + 3] < 250) continue
+              const vraie = m[j * 4] >= 128 && !nu[j]
+              if (!vraie && !nu[j]) continue
+              const w = vraie ? 2 : 1
+              r += c[j * 4] * w
+              g += c[j * 4 + 1] * w
+              b += c[j * 4 + 2] * w
+              n += w
+            }
+          if (!n) continue
+          const i = k0 * 4
+          d[i] = (c[i] + r / n) / 2
+          d[i + 1] = (c[i + 1] + g / n) / 2
+          d[i + 2] = (c[i + 2] + b / n) / 2
+        }
+    }
     // sous l'ourlet : un ancien haut un peu plus long est rentré (le bas remonte, en miroir, jusqu'à l'ourlet).
     // On le décide pour tout l'habit, pas colonne par colonne (sinon des rayures) : d'abord où finit l'ancien haut
     // dans chaque colonne, puis une ligne d'ourlet lissée ; un haut vraiment long (tunique, robe) reste dessous.
     const max = max0
     const cols = [...new Set(rentre)].sort((u, v) => u - v)
     const finAncien = new Map<number, number>()
-    const teintes: [number, number, number][] = []
     for (const x of cols) {
       const y0 = fin[x] + 1
-      // les couleurs de l'ancien haut dans cette colonne (sous le nouvel habit)
-      const refs: [number, number, number][] = []
-      for (let f = 0.35; f <= 0.9; f += 0.11) {
-        const y = Math.round(debut[x] + (fin[x] - debut[x]) * f)
-        if (ancien(x, y)) {
-          const i = (y * W + x) * 4
-          refs.push(rgb2lab(d[i], d[i + 1], d[i + 2]))
-        }
-      }
-      const meme = (y: number) => {
-        const i = (y * W + x) * 4
-        if (!ancien(x, y)) return false
-        const [L, A, B] = rgb2lab(d[i], d[i + 1], d[i + 2])
-        return refs.some(([l, a, b]) => Math.hypot((L - l) * 0.6, A - a, B - b) < 13)
-      }
+      // où finit l'ancien haut dans cette colonne : d'après le masque (avant, à sa couleur — son bord-côte ou l'ombre
+      // de son ourlet, un peu différents, n'étaient pas comptés : un fil de l'ancien haut restait sous le nouvel ourlet)
       let y1 = y0, rate = 0
       for (let y = y0; y < Math.min(H, y0 + max * 2); y++) {
-        if (meme(y)) {
+        if (ancien(x, y)) {
           y1 = y + 1
           rate = 0
         } else if (++rate >= 3) break
       }
       if (y1 > y0) finAncien.set(x, y1)
-      if (teintes.length < 160) teintes.push(...refs.slice(0, 2))
-    }
-    /** de la couleur de l'ancien haut */
-    const duHaut = (x: number, y: number) => {
-      const i = (y * W + x) * 4
-      const [L, A, B] = rgb2lab(d[i], d[i + 1], d[i + 2])
-      return teintes.some(([l, a, b]) => Math.hypot((L - l) * 0.6, A - a, B - b) < 11)
     }
     const mediane = (v: number[]) => [...v].sort((u, w) => u - w)[v.length >> 1]
     const longs = cols.filter((x) => x >= b0 && x <= b1 && finAncien.has(x)).map((x) => finAncien.get(x)! - fin[x] - 1)
-    // une tunique, une robe (un ourlet bien plus bas que les poignets) ne se rentre pas : elle reste dessous
+    // une tunique, une robe (un ourlet bien plus bas que les poignets) ne se rentre pas : elle reste dessous — si elle
+    // dépasse vraiment du nouvel habit. Quand il n'en dépasse qu'un liseré (moins de 0,025 de la toile), ce liseré se
+    // rentre comme pour un haut ordinaire (sinon il restait, avec le bout des anciennes manches de chaque côté).
     const ourlets = cols.filter((x) => x >= b0 && x <= b1 && finAncien.has(x)).map((x) => finAncien.get(x)!)
-    const tunique = e.poignets != null && ourlets.length > 0 && mediane(ourlets) > (e.poignets + 0.05) * H
+    const tunique = e.poignets != null && ourlets.length > 0 && mediane(ourlets) > (e.poignets + 0.05) * H && mediane(longs) >= 0.025 * H
     const rentrer = longs.length > 0 && mediane(longs) <= max && !tunique
+    /** le bas de la figurine (son pantalon, sa jupe, ses jambes, ses chaussures) : ni peau, ni cheveux, ni son haut */
+    const estBas = (x: number, y: number) => {
+      const j = (y * W + x) * 4
+      return d[j + 3] >= 200 && m[j] <= 128 && m[j + 1] < 128 && zoneHabit(m[j + 2]) !== Z_HAUT
+    }
+    // par ligne, d'où à où va ce bas (pour savoir si l'on est entre ses jambes ou au-delà de ses hanches)
+    const bas0 = new Int32Array(H).fill(-2), bas1 = new Int32Array(H).fill(-2)
+    const etendueBas = (y: number) => {
+      if (bas0[y] === -2) {
+        let a = -1, b = -1
+        for (let x = 0; x < W; x++)
+          if (estBas(x, y)) {
+            if (a < 0) a = x
+            b = x
+          }
+        bas0[y] = a
+        bas1[y] = b
+      }
+      return [bas0[y], bas1[y]]
+    }
+    // sous l'ancien ourlet, la bande où il fait de l'ombre sur le bas : elle est refaite avec lui (sinon un fil sombre
+    // restait en travers du pantalon, sous le nouvel ourlet)
+    const bande = Math.round(0.009 * H)
     for (const x of cols) {
       const y0 = fin[x] + 1
       const buste = x >= b0 && x <= b1
@@ -840,21 +1123,35 @@ export function renderEnfile(p: Perso, src: string, e: Enfile): Promise<string> 
         if (!buste && !tunique) for (let y = y0; y < yz; y++) if (ancien(x, y)) oter(x, y)
         continue
       }
-      for (let y = y0; y < y1; y++) {
-        if (!ancien(x, y)) continue
+      // où finit l'ancien haut dans cette colonne (jamais plus haut que la ligne lissée), puis la bande de son ombre
+      const fx = Math.max(y1, finAncien.get(x) ?? y1)
+      const yE = Math.min(H - 1, fx + bande)
+      for (let y = y0; y < yE; y++) {
+        const vieux = ancien(x, y)
+        if (!vieux && !(y >= y1 && estBas(x, y))) continue
+        const i = (y * W + x) * 4
         // en miroir autour de l'ancien ourlet : le haut du pantalon (ou de la jupe) remonte
-        const ys = Math.min(H - 1, y1 + 1 + (y1 - 1 - y))
-        const j = (ys * W + x) * 4, i = (y * W + x) * 4
-        if (d[j + 3] < 200 || m[j] > 128 || cheveux[ys * W + x]) {
-          if (!buste) oter(x, y)
-          continue
+        const ys = Math.min(H - 1, yE + (yE - 1 - y))
+        let xs = estBas(x, ys) ? x : -1
+        if (xs < 0) {
+          if (!vieux) continue
+          // rien dessous dans cette colonne : entre ses jambes le bas continue (on prend le plus proche sur la ligne,
+          // sinon un jour montait entre les jambes jusqu'au nouvel ourlet) ; au-delà de ses hanches, l'ancien haut s'en va
+          const [a, b] = etendueBas(ys)
+          if (a >= 0 && x > a && x < b) for (let k = 1; k < W && xs < 0; k++) xs = x - k >= a && estBas(x - k, ys) ? x - k : x + k <= b && estBas(x + k, ys) ? x + k : -1
+          if (xs < 0) {
+            if (!buste || d[(ys * W + x) * 4 + 3] < 200) oter(x, y)
+            continue
+          }
         }
+        const j = (ys * W + xs) * 4
         d[i] = d[j]
         d[i + 1] = d[j + 1]
         d[i + 2] = d[j + 2]
+        d[i + 3] = 255
       }
-      // sous une manche, plus bas que l'ourlet lissé : un coin de l'ancien haut qui pendrait encore s'en va
-      if (!buste) for (let y = y1; y < yz; y++) if (ancien(x, y) && duHaut(x, y)) oter(x, y)
+      // sous une manche, plus bas : un coin de l'ancien haut qui pendrait encore s'en va (d'après le masque)
+      if (!buste) for (let y = yE; y < yz; y++) if (ancien(x, y)) oter(x, y)
     }
     // derrière ce qu'on a retiré, les cheveux longs continuent : là où ils touchent le trou du côté extérieur, ils le
     // remplissent (en miroir de leur bord), au lieu de laisser un jour entre la nouvelle manche et les cheveux
@@ -862,6 +1159,8 @@ export function renderEnfile(p: Perso, src: string, e: Enfile): Promise<string> 
     // haut, et il est refait avec eux quand le trou le longe — sinon un jour restait entre les cheveux et le nouvel habit,
     // aux épaules des figurines aux cheveux longs)
     const loin = Math.round(0.12 * W)
+    /** les cheveux qu'on a refaits derrière ce qu'on a retiré */
+    const rempli = new Uint8Array(W * H)
     const estCheveu = (x: number, y: number) => x >= 0 && x < W && m[(y * W + x) * 4 + 1] >= 128 && d[(y * W + x) * 4 + 3] > 200
     for (let y = ya; y < yz; y++)
       for (let x = xa; x < xz; x++) {
@@ -890,9 +1189,16 @@ export function renderEnfile(p: Perso, src: string, e: Enfile): Promise<string> 
             xh = xx
             break
           }
-          if (!vide[y * W + xx] && d[(y * W + xx) * 4 + 3] > 40 && !cheveux[y * W + xx] && !rogne[y * W + xx]) break
+          // on ne traverse que ce qu'on a retiré (et le bord rogné des cheveux) : les cheveux doivent toucher le trou.
+          // Avant, le fond transparent se traversait aussi : une mèche qui pend loin de la tête (fa1) « remplissait »
+          // de sa couleur, en rayures, le vide laissé par une capuche — un pavé beige à côté du cou.
+          if (!vide[y * W + xx] && !cheveux[y * W + xx] && !rogne[y * W + xx]) break
         }
         if (xh < 0) continue
+        // … et il en faut une vraie épaisseur (pas une mèche de trois pixels, répétée en rayures)
+        let epais = 0
+        while (epais < 6 && estCheveu(xh + s * epais, y)) epais++
+        if (epais < 6) continue
         // en miroir de leur bord (leur relief continue, pas une rayure d'une seule couleur), sinon au plus loin possible
         let xs = xh
         for (let k = Math.min(Math.abs(xh - x), 24); k > 0; k--)
@@ -906,8 +1212,145 @@ export function renderEnfile(p: Perso, src: string, e: Enfile): Promise<string> 
         d[i + 1] = d[j + 1] * 0.92
         d[i + 2] = d[j + 2] * 0.91
         d[i + 3] = 255
+        rempli[y * W + x] = 1
       }
+    // Ces cheveux refaits ligne par ligne, chacune en miroir de son propre bord, étaient rayés à l'horizontale : ils sont
+    // lissés de haut en bas (les mèches tombent droit), avec les cheveux d'origine juste au-dessus et au-dessous.
+    for (let tour = 0; tour < 2; tour++) {
+      const c = new Uint8ClampedArray(d)
+      for (let y = Math.max(1, ya); y < Math.min(H - 1, yz); y++)
+        for (let x = xa; x < xz; x++) {
+          const k0 = y * W + x
+          if (!rempli[k0]) continue
+          const i = k0 * 4
+          let r = c[i] * 2, g = c[i + 1] * 2, b = c[i + 2] * 2, n = 2
+          for (const j0 of [k0 - W, k0 + W]) {
+            if (!rempli[j0] && !(cheveux[j0] && c[j0 * 4 + 3] > 200)) continue
+            r += c[j0 * 4]
+            g += c[j0 * 4 + 1]
+            b += c[j0 * 4 + 2]
+            n++
+          }
+          d[i] = r / n
+          d[i + 1] = g / n
+          d[i + 2] = b / n
+        }
+    }
+    // Les trous d'épingle autour du col : un petit îlot de ce qu'on a retiré, que rien n'a rempli et que des pixels
+    // visibles entourent de tous côtés (il ne donne pas sur le fond), laissait voir le fond à travers — un point clair
+    // entre le cou et le col, sous un fil à demi transparent du nouvel habit ou au bord de la mâchoire. Il est rebouché.
+    // (Seulement autour du col : entre un bras et le corps, le jour est voulu.)
+    {
+      const yCol = Math.min(yz, Math.round((q.t + q.h * 0.3) * H))
+      const xCol0 = Math.max(xa, Math.round(cx - q.w * W * 0.3)), xCol1 = Math.min(xz, Math.round(cx + q.w * W * 0.3))
+      const vu = new Uint8Array(W * H)
+      const bouche = new Uint8Array(W * H)
+      for (let y = ya; y < yCol; y++)
+        for (let x = xCol0; x < xCol1; x++) {
+          const k0 = y * W + x
+          if (!vide[k0] || d[k0 * 4 + 3] > 0 || vu[k0]) continue
+          const ilot = [k0]
+          vu[k0] = 1
+          let ouvert = false
+          for (let t = 0; t < ilot.length && ilot.length <= 60; t++) {
+            const kx = ilot[t] % W, ky = (ilot[t] / W) | 0
+            for (let v = 0; v < 4; v++) {
+              const xx = kx + (v === 0 ? 1 : v === 1 ? -1 : 0), yy = ky + (v === 2 ? 1 : v === 3 ? -1 : 0)
+              if (xx < 0 || xx >= W || yy < 0 || yy >= H) {
+                ouvert = true
+                continue
+              }
+              const j = yy * W + xx
+              if (d[j * 4 + 3] > 40) continue
+              // le fond — ou un grand vide déjà parcouru, dont celui-ci n'est qu'un reste
+              if (!vide[j] || vu[j] === 2) ouvert = true
+              else if (!vu[j]) {
+                vu[j] = 1
+                ilot.push(j)
+              }
+            }
+          }
+          if (ouvert || ilot.length > 60) {
+            // (on le note : parcouru seulement en partie, ses restes passeraient sinon pour des trous d'épingle, et
+            // l'ancien haut y revenait par miettes le long de l'épaule)
+            for (const k of ilot) vu[k] = 2
+            continue
+          }
+          // de proche en proche, avec la couleur de ce qui l'entoure — la peau du cou, l'ombre sous la mâchoire, les
+          // cheveux — mais pas celle de l'ancien haut resté sous le nouveau (un point rouge sous un gilet), ni un aplat de
+          // peau claire au milieu de l'ombre du menton
+          const reste = new Set(ilot)
+          for (let tour = 0; tour < 10 && reste.size; tour++) {
+            const faits: number[] = []
+            for (const k of reste) {
+              let r = 0, g = 0, b = 0, c = 0
+              for (let dy = -1; dy <= 1; dy++)
+                for (let dx = -1; dx <= 1; dx++) {
+                  const j = k + dy * W + dx
+                  if (j < 0 || j >= W * H || reste.has(j) || d[j * 4 + 3] <= 200) continue
+                  if (!nu[j] && !rempli[j] && !bouche[j] && m[j * 4] < 128 && m[j * 4 + 1] < 128 && zoneHabit(m[j * 4 + 2]) === Z_HAUT) continue
+                  r += d[j * 4]
+                  g += d[j * 4 + 1]
+                  b += d[j * 4 + 2]
+                  c++
+                }
+              if (c) faits.push(k, r / c, g / c, b / c)
+            }
+            if (!faits.length) break
+            for (let f = 0; f < faits.length; f += 4) {
+              const k = faits[f], i = k * 4
+              d[i] = faits[f + 1]
+              d[i + 1] = faits[f + 2]
+              d[i + 2] = faits[f + 3]
+              d[i + 3] = 255
+              bouche[k] = 1
+              vide[k] = 0
+              reste.delete(k)
+            }
+          }
+          // rien autour que l'ancien haut : il revient tel quel
+          for (const k of reste) {
+            const i = k * 4
+            d[i] = d0[i]
+            d[i + 1] = d0[i + 1]
+            d[i + 2] = d0[i + 2]
+            d[i + 3] = d0[i + 3]
+            vide[k] = 0
+          }
+        }
+    }
+    // Le bord « rogné » des cheveux qui est encore là reprend la couleur des cheveux d'à côté. Mêlé de l'ancien haut, il
+    // en laissait un liseré le long des cheveux, devant le nouvel habit ; et rendu transparent sous le nouvel habit
+    // (jusqu'au 18 déc. 2026), il laissait aux cheveux un bord en escalier et, juste à côté, un pointillé de l'ancien haut
+    // (les cheveux longs devant la manche d'un blazer).
+    for (let tour = 0; tour < 2; tour++) {
+      const faits: number[] = []
+      for (let y = Math.max(1, ya); y < Math.min(H - 1, yz); y++)
+        for (let x = Math.max(1, xa); x < Math.min(W - 1, xz); x++) {
+          const k0 = y * W + x
+          if (rogne[k0] !== 1 || !d[k0 * 4 + 3]) continue
+          let r = 0, g = 0, b = 0, c = 0
+          for (let dy = -1; dy <= 1; dy++)
+            for (let dx = -1; dx <= 1; dx++) {
+              const j = k0 + dy * W + dx
+              if (!(cheveux[j] || rogne[j] === 2) || d[j * 4 + 3] <= 200) continue
+              r += d[j * 4]
+              g += d[j * 4 + 1]
+              b += d[j * 4 + 2]
+              c++
+            }
+          if (c) faits.push(k0, r / c, g / c, b / c)
+        }
+      for (let f = 0; f < faits.length; f += 4) {
+        const i = faits[f] * 4
+        d[i] = faits[f + 1]
+        d[i + 1] = faits[f + 2]
+        d[i + 2] = faits[f + 3]
+      }
+      for (let f = 0; f < faits.length; f += 4) rogne[faits[f]] = 2
+    }
     sansLisere(d, m, vide, W, H)
+    sansMiettes(d, W, H)
     ctx.putImageData(img, 0, 0)
     const url = await new Promise<string>((ok) => cv.toBlob((bl) => ok(bl ? URL.createObjectURL(bl) : cv.toDataURL()), 'image/png'))
     enfileFait.set(key, url)
@@ -919,12 +1362,16 @@ export function renderEnfile(p: Perso, src: string, e: Enfile): Promise<string> 
 }
 
 /** Le haut d'origine de la figurine, seul (d'après le masque) : il repasse devant un bas de la boutique — le jean,
- *  la jupe se glissent sous son pull au lieu de se poser dessus comme un bloc. */
+ *  la jupe se glissent sous son pull au lieu de se poser dessus comme un bloc.
+ *  `bas` (fraction de la toile) : un haut raccourci (une tunique, voir HautNu) s'arrête là — plus bas, dans ce qui était
+ *  sa zone, il n'y a plus que les jambes nues redessinées, qui ne doivent pas repasser devant la jupe. */
 const hautSeul = new Map<string, Promise<string>>()
 const hautSeulFait = new Map<string, string>()
-export const hautSeulPret = (src: string) => hautSeulFait.get(src)
-export function renderHautSeul(p: Perso, src: string): Promise<string> {
-  const hit = hautSeul.get(src)
+const cleHautSeul = (src: string, bas?: number | null) => `${src}|${bas == null ? '' : bas.toFixed(4)}`
+export const hautSeulPret = (src: string, bas?: number | null) => hautSeulFait.get(cleHautSeul(src, bas))
+export function renderHautSeul(p: Perso, src: string, bas?: number | null): Promise<string> {
+  const key = cleHautSeul(src, bas)
+  const hit = hautSeul.get(key)
   if (hit) return hit
   const job = (async () => {
     const [im, mask] = await Promise.all([load(src), load(`./art/persos/${p.id}-m.webp`)])
@@ -940,7 +1387,8 @@ export function renderHautSeul(p: Perso, src: string): Promise<string> {
     const img = ctx.getImageData(0, 0, W, H)
     const d = img.data
     const a = new Uint8Array(W * H)
-    for (let k = 0; k < W * H; k++) a[k] = zoneHabit(m[k * 4 + 2]) === Z_HAUT ? 1 : 0
+    const fin = bas == null ? W * H : Math.min(W * H, Math.round(bas * H) * W)
+    for (let k = 0; k < fin; k++) a[k] = zoneHabit(m[k * 4 + 2]) === Z_HAUT ? 1 : 0
     for (let y = 0; y < H; y++)
       for (let x = 0; x < W; x++) {
         const k = y * W + x
@@ -961,10 +1409,10 @@ export function renderHautSeul(p: Perso, src: string): Promise<string> {
       }
     ctx.putImageData(img, 0, 0)
     const url = await new Promise<string>((ok) => cv.toBlob((bl) => ok(bl ? URL.createObjectURL(bl) : cv.toDataURL()), 'image/png'))
-    hautSeulFait.set(src, url)
+    hautSeulFait.set(key, url)
     return url
   })()
-  hautSeul.set(src, job)
-  job.catch(() => hautSeul.delete(src))
+  hautSeul.set(key, job)
+  job.catch(() => hautSeul.delete(key))
   return job
 }

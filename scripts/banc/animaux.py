@@ -25,6 +25,10 @@ PIEDS = {'pingouin': 0.875, 'hibou': 0.885}
 MANCHES = {'pingouin', 'hibou'}
 # les « yeux » du panda sont ses taches noires : ses vrais yeux sont un peu plus rapprochés
 ECART = {'panda': 0.86}
+# le milieu du corps, quand la mesure se trompe : le renard a sa grosse queue sur le côté, qui tirait son milieu vers
+# elle — son pull était décalé, et un pan du pull recouvrait la base de la queue (Elisa, 18 déc. : « pareil pour les
+# animaux »). Son corps est sous son museau.
+XC = {'renard': 0.548}
 
 def image(e):
     return np.array(Image.open(ART / f'pet-{e}.webp').convert('RGBA'))
@@ -89,7 +93,7 @@ def mesurer(e):
     pieds = PIEDS.get(e, 0.815) * N
     # le milieu du corps : à mi-chemin entre le milieu des yeux et celui de la silhouette, sous la tête
     xs = np.where(op[int(min(N - 1, ey + 1.55 * d))])[0]
-    xc = 0.5 * ex + 0.5 * float(np.median(xs))
+    xc = XC[e] * N if e in XC else 0.5 * ex + 0.5 * float(np.median(xs))
     # son corps sans sa queue : ligne par ligne, autour du milieu, pas plus large d'un côté que de l'autre (à 8 % près)
     corps = np.zeros((N, N), bool)
     for y in range(int(cou - 0.3 * d), N):
@@ -103,6 +107,10 @@ def mesurer(e):
     # la largeur de son corps (la médiane, du cou aux pattes) : le pull est taillé d'après elle
     larg = [np.ptp(np.where(corps[y])[0]) + 1 for y in range(int(cou), int(pieds)) if corps[y].any()]
     cw = float(np.median(larg))
+    # … et il ne s'évase pas sur les cuisses : jamais plus large que ce corps (à 12 % près). Le pull sans manches fait
+    # le tour du corps ; sans cette borne, son bord-côte s'étalait d'une patte arrière à l'autre, comme une jupe.
+    borne = cw * 1.12 / 2
+    corps &= np.abs(xx - xc) <= borne
     return dict(im=im, ex=ex, ey=ey, d=d, crane=crane, tw=tw, xc=xc, cw=cw, pieds=pieds, cou=cou, corps=corps)
 
 if __name__ == '__main__':

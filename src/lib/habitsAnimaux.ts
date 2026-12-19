@@ -13,9 +13,10 @@ export const OBJET: Record<string, [number, number, number, number]> = {
 }
 
 /** Le buste du pull dans son image (fractions de sa largeur) : ce qui est à gauche et à droite, ce sont ses manches.
- *  Un compagnon assis de face n'a pas de bras à y glisser : on ne garde que le buste, comme un petit pull sans
- *  manches — sinon le bout des manches dépassait sur ses hanches. Ceux qui ont des ailes le long du corps (le
- *  pingouin, le hibou) gardent les manches : elles tombent sur leurs ailes. */
+ *  Un compagnon assis de face n'a pas de bras à y glisser : il porte le pull sans manches (habit-pull-corps.webp, le
+ *  même, dont le tricot continue de chaque côté du buste), découpé à la forme de son corps — sinon le bout des manches
+ *  dépassait sur ses hanches. Le pull est taillé pour que ce buste couvre son corps. Ceux qui ont des ailes le long du
+ *  corps (le pingouin, le hibou) gardent les manches : elles tombent sur leurs ailes. */
 export const BUSTE_DU_PULL: [number, number] = [(10 + 0.14 * 296) / 320, (10 + 0.84 * 296) / 320]
 export const pullSansManches = (species: string) => !animal(species).manches
 
@@ -55,7 +56,7 @@ export function boiteHabit(outfit: string, species: string): Boite | null {
     case 'habit:pull': {
       // du menton au haut de ses pattes arrière : l'ouverture du col est glissée sous son menton (sa tête repasse
       // devant) ; le buste du pull (les sept dixièmes de sa largeur, voir BUSTE_DU_PULL) couvre juste son corps, et
-      // le pull est découpé à la forme de ce corps
+      // le pull (sans manches : son tricot en fait le tour) est découpé à la forme de ce corps
       const w = Math.max(0.5, Math.min(0.9, a.cw / 0.68))
       const t = cou - a.d * 0.3
       return { l: a.xc - w / 2, t, w, h: a.pieds - t }

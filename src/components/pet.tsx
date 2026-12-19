@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useId, useRef, type CSSProperties } from 'react'
 import { attenteGeste, gesteSuivant, MOUVEMENTS, type Geste } from '../lib/gestes'
-import { animal, boiteHabit, boiteImage, BUSTE_DU_PULL, contourTete, depasse, OBJET, pullSansManches, type Boite } from '../lib/habitsAnimaux'
+import { animal, boiteHabit, boiteImage, contourTete, depasse, OBJET, pullSansManches, type Boite } from '../lib/habitsAnimaux'
 import { PAUPIERES } from '../lib/paupieres'
 import type { Pet } from '../lib/types'
 
@@ -121,9 +121,12 @@ export function PetFigure({ pet, className = '', style, filter, yeux = 'ouverts'
   const outfit = pet.outfit && OBJET[pet.outfit] ? pet.outfit : null
   const objet = outfit ? boiteHabit(outfit, pet.species) : null
   const surLaTete = outfit === 'habit:bonnet'
-  // le pull sans ses manches (voir BUSTE_DU_PULL)
-  const sansManches = outfit === 'habit:pull' && pullSansManches(pet.species) ? { clipPath: `inset(0 ${(1 - BUSTE_DU_PULL[1]) * 100}% 0 ${BUSTE_DU_PULL[0] * 100}%)` } : null
-  const habit = outfit && objet && <img src={`./art/${outfit.replace(':', '-')}.webp`} alt="" className="absolute block max-w-none" style={{ ...pct(boiteImage(outfit, objet)), ...sansManches }} draggable={false} />
+  // Ceux qui n'ont pas de bras où glisser des manches portent le pull sans manches (public/art/habit-pull-corps.webp,
+  // scripts/banc/pull_corps.py : le même pull, dont le tricot fait le tour du corps). Il n'est plus découpé qu'à la
+  // forme de leur corps — avant, on n'en montrait que le milieu, d'un trait droit de chaque côté : un plastron plus
+  // étroit que l'animal, avec la couture sombre de l'emmanchure au bord.
+  const image = outfit === 'habit:pull' && pullSansManches(pet.species) ? 'habit-pull-corps' : outfit?.replace(':', '-')
+  const habit = outfit && objet && <img src={`./art/${image}.webp`} alt="" className="absolute block max-w-none" style={pct(boiteImage(outfit, objet))} draggable={false} />
   const trop = depasse(outfit, pet.species)
   // son corps sans sa queue (scripts/banc/animaux.py) : le pull ne déborde ni de lui ni sur sa queue
   const masque = `url("./art/pet-${pet.species}-corps.webp")`

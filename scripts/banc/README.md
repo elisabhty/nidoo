@@ -52,8 +52,34 @@ dans toutes leurs peaux : refaite d'après la manche gauche, en miroir (masque c
 le détourage sur fond blanc : redétourés avec rembg, la marinière et les huit compagnons démélangés ; le fond blanc
 enfermé dans la montre, la couronne de fleurs et la pince du nœud devient transparent.
 
+`figurines_detourage.py --tout` — le détourage des 82 figurines repris d'un coup, en une seule écriture par image
+(toutes les peaux) : l'anneau clair autour des mains (`mains_contour.py`, masque compris ; `--completer` pour une main
+dont le masque n'avait qu'un morceau), le fond blanc resté entre les jambes et entre les chaussures, les bosses, les
+miettes détachées, le liseré blanc du contour. `chaussures_contour.py` — polit le contour en escalier des chaussures
+claires.
+
+`masques_cheveux.py --ecrire` — les « cheveux » du masque qui sont en fait le haut de la figurine (le haut de la capuche
+de fa1, un trait en travers du pull de gm2) : rangés dans les cheveux, ils repassaient devant tous les habits.
+
 Pour vérifier un habit sur les 82 figurines, une planche sur fond sombre (un trou ou un liseré s'y voit tout de suite) :
-`b.rendre(cases, sortie, transparent=True)` puis composer chaque case sur un fond foncé.
+`b.rendre(cases, sortie, transparent=True)` puis composer chaque case sur un fond foncé. Et toujours un gros plan à la
+taille de la toile ou plus (`Banc(echelle=3)`) autour du col, des épaules et des mains : à 150 px de large, un trou de
+trois pixels, un bord en escalier ou une ailette au-dessus d'une épaule ne se voient pas.
+
+## Les hauts et les vestes « portés » (`hab-*.webp`)
+
+- `habits_encolures.py --ecrire` — retire les restes à demi transparents de la poupée dans le trou du col.
+- `chemise_col.py --ecrire` — éclaircit l'intérieur du col de la chemise (un pavé sombre contre le cou).
+- `sweat_poignets.py --ecrire` — rend plein l'intérieur des poignets du sweat (on voyait le fond à travers, sur les bébés).
+- `vestes_epaules.py --ecrire` — mesure le contour du haut de chaque veste (les pointes de son col, la ligne de ses
+  épaules) et écrit `src/lib/epaules.ts` : un haut porté sous une veste n'est visible qu'entre les deux pointes ou
+  sous cette ligne (`sousVeste`, dans `Character.tsx`). À relancer si l'image d'une veste change.
+- `HABITS` (`src/lib/persos.ts`) : les repères de chaque habit. `cy` — où commence le devant du col, au milieu — se
+  relit sur l'image (la première ligne pleine de la colonne du milieu) : la tête et le cou ne repassent jamais devant
+  plus bas que ça.
+
+Ces scripts réécrivent une image compressée : une seule fois chacun. Pour en enchaîner deux sur la même image, repartir
+de celle du dépôt (`git show HEAD:…`) et n'écrire qu'à la fin.
 
 ## Les compagnons (les animaux)
 
@@ -70,6 +96,10 @@ Même principe pour les huit compagnons (`public/art/pet-<espèce>.webp`) et ce 
   les boutiques (`habit-*-icone.webp`).
 - `animaux_decoupe.py --ecrire` — comble ce que le détourage avait mordu (la tête du lapin et du panda), d'après la
   planche d'origine (`sources/compagnons.jpg`).
+- `pull_corps.py --ecrire` — écrit `public/art/habit-pull-corps.webp`, le pull sans manches des compagnons qui n'ont
+  pas de bras (chat, chien, lapin, renard, panda, koala) : le tricot continue jusqu'aux bords, et le masque du corps
+  le découpe. Dans `animaux.py`, `XC` corrige le milieu du corps quand la queue le fausse (le renard), et le masque du
+  corps ne dépasse pas 1,12 fois sa largeur (sinon le pull s'évasait comme une jupe).
 
 Le banc sait aussi montrer un compagnon : une case `{'pet': 'renard', 'habit': 'habit:pull'}`.
 
