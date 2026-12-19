@@ -19,7 +19,7 @@ export type Pont = {
   positionSuivre(o: { oui: boolean }): Promise<{ etat: Autorisation }>
   /** L'activité en direct « prochain rendez-vous » (écran verrouillé, île dynamique) : la lancer ou la mettre à jour,
    *  la retirer, savoir lesquelles sont à l'écran. */
-  activite(o: { id: string; genre: string; titre: string; debut: number; lieu?: string; avec?: string }): Promise<{ etat: 'lancee' | 'refusee' | 'indisponible' }>
+  activite(o: { id: string; genre: string; titre: string; debut: number; lieu?: string; avec?: string; apres?: 'billet' | 'visio' | 'route' }): Promise<{ etat: 'lancee' | 'refusee' | 'indisponible' }>
   activiteFin(o: { id?: string }): Promise<void>
   activites(): Promise<{ possible: boolean; ids: string[] }>
   /** « Choisir dans mes contacts » (contacts d'urgence) : la fiche Contacts d'Apple, sans autorisation à demander ; on

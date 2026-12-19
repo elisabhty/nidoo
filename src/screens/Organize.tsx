@@ -2663,7 +2663,12 @@ export default function Organize({ retour }: { /** ouvert depuis la carte de l'a
     setRaccourciCourses((d.seg === 'course' && (d.recette || d.ajouter || d.partage)) || (d.seg === 'repas' && d.jour) ? d : undefined)
     if (d.seg === 'agenda') setVue('liste')
     const e = d.evt ? state.events.find((x) => x.id === d.evt) : undefined
-    if (e) {
+    if (e && d.faire === 'billet') {
+      // l'île, l'heure venue : « Ton billet » s'ouvre en grand (plusieurs billets ou un PDF : sa fiche, où ils sont tous)
+      setAdding(null)
+      setOpen(null)
+      setBilletVu({ e, at: nextOccurrence(e) })
+    } else if (e) {
       setAdding(null)
       setOpen({ e, at: nextOccurrence(e) })
       // « Rejoindre », « Y aller » (le widget « Prochaines dates », Elisa, 18 déc.) : sa fiche s'ouvre, et la visio ou

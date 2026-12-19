@@ -29,7 +29,7 @@ import { enfantsDe } from './components/cours'
 import { lireInstallation, preparerInstallation, reprendreInstallation } from './lib/installation'
 import { planifierRappelsTaches } from './lib/rappelsTaches'
 import { chargerMapLibre, prechargerCarte } from './lib/fondCarte'
-import { suivreLesChangements, suivreProchain } from './lib/direct'
+import { brancherBillets, suivreLesChangements, suivreProchain } from './lib/direct'
 import { codeExpire, codeValable, resteAvantExpiration, voitLeCode } from './lib/invitation'
 import { NATIF_IOS } from './lib/pont'
 import Family from './screens/Family'
@@ -282,6 +282,23 @@ export default function App() {
     }, 1200)
     return () => window.clearTimeout(t)
   }, [aUnEtat]) // eslint-disable-line react-hooks/exhaustive-deps
+  // l'île, l'heure venue, propose le billet s'il y en a un : la liste des billets de la maison, lue au besoin (gardée une
+  // minute, relue dès qu'un billet est ajouté ou retiré)
+  useEffect(() => {
+    const fid = state?.family.id
+    if (!fid || !NATIF_IOS) return
+    let lu: { le: number; ids: Set<string> } | null = null
+    const oublier = () => void (lu = null)
+    brancherBillets(async (id) => {
+      if (!lu || Date.now() - lu.le > 60_000) lu = { le: Date.now(), ids: new Set((await api.billetsDeLaMaison(fid)).map((x) => x.event_id)) }
+      return lu.ids.has(id)
+    })
+    window.addEventListener('nidoo-billets', oublier)
+    return () => {
+      brancherBillets(null)
+      window.removeEventListener('nidoo-billets', oublier)
+    }
+  }, [api, state?.family.id])
   // L'activité en direct (appli iPhone) : à l'ouverture et à chaque retour dans l'appli, le rendez-vous qui me
   // concerne et commence dans moins de deux heures s'affiche sur l'écran verrouillé et dans l'île dynamique.
   useEffect(() => {

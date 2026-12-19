@@ -46,6 +46,9 @@ struct RendezVous: ActivityAttributes {
         /// « Cabinet du Dr Martin, Annecy », « Avec Léa » : facultatifs
         var lieu: String?
         var avec: String?
+        /// L'heure venue, ce que l'île propose d'un toucher à la place de « C'est l'heure » (Elisa, 19 déc.) :
+        /// "billet" (le billet en grand), "visio" (rejoindre), "route" (l'itinéraire) ; nil : « C'est l'heure ».
+        var apres: String? = nil
     }
 
     /// l'événement de l'agenda, et son genre (evenement, rdv, anniversaire) pour l'illustration

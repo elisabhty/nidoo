@@ -310,7 +310,8 @@ extension NidooPlugin {
         }
         let etat = RendezVous.ContentState(
             titre: String(titre.prefix(80)), debut: Date(timeIntervalSince1970: ms / 1000),
-            lieu: call.getString("lieu").map { String($0.prefix(80)) }, avec: call.getString("avec").map { String($0.prefix(60)) }
+            lieu: call.getString("lieu").map { String($0.prefix(80)) }, avec: call.getString("avec").map { String($0.prefix(60)) },
+            apres: call.getString("apres").flatMap { ["billet", "visio", "route"].contains($0) ? $0 : nil }
         )
         let genre = call.getString("genre") ?? "evenement"
         DispatchQueue.main.async { call.resolve(["etat": Direct.lancer(id: id, genre: genre, etat: etat)]) }
@@ -613,9 +614,10 @@ enum Direct {
         }
     }
 
-    /// Les rendez-vous commencés depuis plus d'un quart d'heure s'effacent.
+    /// Les rendez-vous commencés depuis plus d'un quart d'heure s'effacent ; ceux qui proposent quelque chose (le
+    /// billet à montrer à l'entrée, la visio, l'itinéraire) restent deux heures.
     static func nettoyer() {
-        for a in Activity<RendezVous>.activities where a.content.state.debut.addingTimeInterval(900) < Date() {
+        for a in Activity<RendezVous>.activities where a.content.state.debut.addingTimeInterval(a.content.state.apres == nil ? 900 : 7200) < Date() {
             Task { await a.end(nil, dismissalPolicy: .immediate) }
         }
     }

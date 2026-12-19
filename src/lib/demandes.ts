@@ -8,7 +8,7 @@ import type { ModeUrgences } from './urgences'
 export type DemandeOrganiser = {
   seg: 'agenda' | 'tache' | 'course' | 'repas'; evt?: string; tache?: string; recette?: string
   /** le widget « Prochaines dates » (Elisa, 18 déc.) : rejoindre la visio de l'événement, ou y aller, tout de suite */
-  faire?: 'rejoindre' | 'aller'
+  faire?: 'rejoindre' | 'aller' | 'billet'
   /** ouvrir directement le champ pour écrire (« Ajouter une tâche » de l'accueil, quand il n'y en a encore aucune) */
   saisir?: boolean
   /** Un lien partagé par le système, gardé jusqu'à la fermeture de sa feuille. */
@@ -48,8 +48,9 @@ export function useDemandeOrganiser(f: (d: DemandeOrganiser) => void) {
 /** Le chemin d'un widget (« agenda/<id> », « afaire », « courses ») en demande pour l'onglet Organiser. */
 export function demandeDuChemin(chemin: string): DemandeOrganiser | null {
   const [quoi, id, geste] = chemin.split('/')
-  // « agenda/<id>/rejoindre », « agenda/<id>/y-aller » : les boutons du widget « Prochaines dates »
-  const faire = geste === 'rejoindre' ? 'rejoindre' : geste === 'y-aller' ? 'aller' : undefined
+  // « agenda/<id>/rejoindre », « agenda/<id>/y-aller » : les boutons du widget « Prochaines dates » (et l'île, l'heure
+  // venue) ; « agenda/<id>/billet » : le billet en grand, depuis l'île (Elisa, 19 déc.)
+  const faire = geste === 'rejoindre' ? 'rejoindre' : geste === 'y-aller' ? 'aller' : geste === 'billet' ? 'billet' : undefined
   if (quoi === 'agenda') return { seg: 'agenda', evt: id || undefined, ...(id && faire ? { faire } : {}) }
   if (quoi === 'afaire') return { seg: 'tache' }
   if (quoi === 'courses') return { seg: 'course' }

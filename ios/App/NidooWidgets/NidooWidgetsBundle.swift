@@ -29,14 +29,14 @@ struct RendezVousDirect: Widget {
             VueRdvVerrou(genre: c.attributes.genre, s: c.state, passe: c.isStale)
                 .activityBackgroundTint(Rdv.nuit.opacity(0.92))
                 .activitySystemActionForegroundColor(.white)
-                .widgetURL(Partage.lien("agenda/\(c.attributes.id)"))
+                .widgetURL(Rdv.lien(id: c.attributes.id, s: c.state, passe: c.isStale))
         } dynamicIsland: { c in
             DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
                     IleRdvIllustration(genre: c.attributes.genre).padding(.leading, 4)
                 }
                 DynamicIslandExpandedRegion(.trailing) {
-                    RdvCompte(debut: c.state.debut, taille: 22, passe: c.isStale)
+                    RdvCompte(debut: c.state.debut, taille: 22, passe: c.isStale, apres: c.state.apres)
                         .foregroundStyle(Rdv.lilas)
                         .padding(.trailing, 4)
                 }
@@ -49,13 +49,13 @@ struct RendezVousDirect: Widget {
             } compactLeading: {
                 IleRdvIllustration(genre: c.attributes.genre, taille: 22)
             } compactTrailing: {
-                RdvCompte(debut: c.state.debut, taille: 14, passe: c.isStale)
+                RdvCompte(debut: c.state.debut, taille: 14, passe: c.isStale, apres: c.state.apres)
                     .foregroundStyle(Rdv.lilas)
             } minimal: {
                 IleRdvIllustration(genre: c.attributes.genre, taille: 20)
             }
             .keylineTint(Rdv.lilas)
-            .widgetURL(Partage.lien("agenda/\(c.attributes.id)"))
+            .widgetURL(Rdv.lien(id: c.attributes.id, s: c.state, passe: c.isStale))
         }
     }
 }

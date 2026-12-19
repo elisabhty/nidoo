@@ -516,19 +516,46 @@ enum Rdv {
     static func details(_ s: RendezVous.ContentState) -> String {
         [heure(s.debut), s.lieu].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
     }
+
+    /// L'heure venue : ce que propose l'île (son mot et son icône), à la place de « C'est l'heure ».
+    static func apres(_ a: String?) -> (texte: String, icone: String)? {
+        switch a {
+        case "billet": return ("Ton billet", "ticket.fill")
+        case "visio": return ("Rejoindre", "video.fill")
+        case "route": return ("Y aller", "location.fill")
+        default: return nil
+        }
+    }
+
+    /// Où mène un toucher : la fiche du rendez-vous ; l'heure venue, le billet, la visio ou l'itinéraire.
+    static func lien(id: String, s: RendezVous.ContentState, passe: Bool) -> URL {
+        let geste = ["billet": "billet", "visio": "rejoindre", "route": "y-aller"][s.apres ?? ""]
+        let venue = passe || s.debut <= Date()
+        return Partage.lien(venue && geste != nil ? "agenda/\(id)/\(geste!)" : "agenda/\(id)")
+    }
 }
 
-/// Le temps qu'il reste : iOS le fait défiler tout seul. L'heure venue : « C'est l'heure ».
+/// Le temps qu'il reste : iOS le fait défiler tout seul. L'heure venue : « Ton billet », « Rejoindre », « Y aller »
+/// (un toucher y mène), sinon « C'est l'heure ».
 /// (Un texte qui compte prend toute la largeur qu'on lui laisse : on lui donne juste celle de ses chiffres.)
 struct RdvCompte: View {
     let debut: Date
     var taille: CGFloat = 30
     var passe = false
+    var apres: String? = nil
 
     var body: some View {
         let maintenant = Date()
         if passe || debut <= maintenant {
-            Text("C’est l’heure").font(rond(max(11, taille * 0.56))).lineLimit(1).fixedSize()
+            if let a = Rdv.apres(apres) {
+                HStack(spacing: max(3, taille * 0.18)) {
+                    Image(systemName: a.icone).font(.system(size: max(10, taille * 0.5), weight: .bold))
+                    Text(a.texte).font(rond(max(11, taille * 0.56))).lineLimit(1)
+                }
+                .fixedSize()
+            } else {
+                Text("C’est l’heure").font(rond(max(11, taille * 0.56))).lineLimit(1).fixedSize()
+            }
         } else {
             Text(timerInterval: maintenant...debut, countsDown: true)
                 .font(.system(size: taille, weight: .bold, design: .rounded))
@@ -565,7 +592,7 @@ struct VueRdvVerrou: View {
                 if !passe, s.debut > Date() {
                     Text("dans").font(rond(10.5, .semibold)).foregroundStyle(Color.white.opacity(0.6))
                 }
-                RdvCompte(debut: s.debut, taille: 24, passe: passe).foregroundStyle(Rdv.lilas)
+                RdvCompte(debut: s.debut, taille: 24, passe: passe, apres: s.apres).foregroundStyle(Rdv.lilas)
             }
         }
         .padding(.horizontal, 14)
