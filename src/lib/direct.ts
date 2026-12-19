@@ -8,6 +8,7 @@ import { avecQui, cleFois, prochainASuivre, suivable } from './directRegles'
 import { endroitNomme, nomDuLieu } from './endroits'
 import { lieuCourt } from './lieuEvenement'
 import { pont } from './pont'
+import { useSyncExternalStore } from 'react'
 import type { Endroit, FamEvent, Member } from './types'
 
 const CLE_AUTO = 'nidoo.direct.auto'
@@ -20,11 +21,32 @@ export async function etatDirect(): Promise<EtatDirect> {
   if (!pont) return { possible: false, ids: [] }
   try {
     const r = await pont.activites()
-    return (dernierEtat = { possible: !!r.possible, ids: r.ids ?? [] })
+    dernierEtat = { possible: !!r.possible, ids: r.ids ?? [] }
   } catch {
-    return (dernierEtat = { possible: false, ids: [] }) // une appli installée avant cette nouveauté
+    dernierEtat = { possible: false, ids: [] } // une appli installée avant cette nouveauté
   }
+  poser(dernierEtat.ids)
+  return dernierEtat
 }
+
+// Les rendez-vous dont le compte à rebours est à l'écran (écran verrouillé, île dynamique) : l'agenda les marque d'une
+// petite île (Elisa, 19 déc.). Relu à l'ouverture et à chaque retour dans l'appli : il a pu finir, ou être balayé.
+const AUCUN: string[] = []
+let suivis = AUCUN
+const ecoutes = new Set<() => void>()
+function poser(ids: string[]) {
+  if (ids.length === suivis.length && ids.every((x) => suivis.includes(x))) return
+  suivis = ids.length ? [...ids] : AUCUN
+  ecoutes.forEach((f) => f())
+}
+if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => !document.hidden && ecoutes.size && void etatDirect())
+const ecouter = (f: () => void) => {
+  ecoutes.add(f)
+  if (ecoutes.size === 1) void etatDirect()
+  return () => void ecoutes.delete(f)
+}
+/** Les identifiants des rendez-vous suivis en direct en ce moment (aucun sur le web). */
+export const useSuivisDirect = () => useSyncExternalStore(ecouter, () => suivis, () => AUCUN)
 
 /** Le dernier état lu : la fiche d'un événement s'ouvre avec (sans attendre l'iPhone, son interrupteur est déjà là). */
 let dernierEtat: EtatDirect | null = null
@@ -72,7 +94,10 @@ export async function suivreRendezVous(e: FamEvent, members: Member[], moi: stri
       ...(e.lieu?.trim() ? { lieu: (endroitNomme(nomDuLieu(e.lieu), endroits)?.nom ?? lieuCourt(e.lieu)).slice(0, 60) } : {}),
       ...(avecQui(e, members, moi) ? { avec: avecQui(e, members, moi)! } : {}),
     })
-    if (r.etat === 'lancee') noterVu(cleFois(e.id, at))
+    if (r.etat === 'lancee') {
+      noterVu(cleFois(e.id, at))
+      poser([...suivis.filter((x) => x !== e.id), e.id])
+    }
     return r.etat
   } catch {
     return 'indisponible'
@@ -86,6 +111,7 @@ export async function retirerRendezVous(e?: FamEvent) {
     const at = suivable(e)
     if (at) noterVu(cleFois(e.id, at))
   }
+  poser(e ? suivis.filter((x) => x !== e.id) : AUCUN)
   try {
     await pont.activiteFin(e ? { id: e.id } : {})
   } catch {

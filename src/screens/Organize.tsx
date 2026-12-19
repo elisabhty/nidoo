@@ -6,7 +6,7 @@ import { peutModifierEvenement } from '../lib/droits'
 import { useCuisine, vaALaMaison } from '../lib/cuisine'
 import { ListSuite, useListSuite } from '../components/listNavigation'
 import { ZonesTache, rondDepuisTitre } from '../components/zonesTache'
-import { Cake, BookOpen, CalendarDays, Paperclip, Check, Gift, House, Images, ListChecks, Ticket, ChevronDown, ChevronLeft, ChevronRight, Ellipsis, History, Link2, Lock, MapPin, Mic, Minus, Pencil, Plus, ShoppingCart, Sparkles, Trash2, Users, X } from 'lucide-react'
+import { Cake, BookOpen, CalendarDays, Paperclip, Check, Gift, House, Images, ListChecks, Ticket, ChevronDown, ChevronLeft, ChevronRight, Ellipsis, History, Link2, Lock, MapPin, Mic, Minus, Pencil, Plus, ShoppingCart, Sparkles, Timer, Trash2, Users, X } from 'lucide-react'
 import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type MutableRefObject, type ReactNode } from 'react'
 import { additionner, AUTRES, cle, completer, comprendre, corrigerArticle, decouperListe, ecrireArticle, estVague, historique, iconeDe, precisions, lireArticle, memeArticle, lireQte, moinsUn, plusUn, pourAllerAvec, qteCourte, qteLisible, RAYONS, rayonDe, retenir, souvent } from '../lib/courses'
 import { occasionProche, trouverRecette, recetteDe, recettesAvec, recettesDe, recettesDuMoment, type Recette } from '../lib/recettes'
@@ -36,6 +36,7 @@ import { choc, select, success, tap, warn } from '../lib/haptic'
 import { passerContenu } from '../lib/mouvement'
 import { bravo, confettis } from '../lib/fete'
 import { useHome } from '../lib/store'
+import { useSuivisDirect } from '../lib/direct'
 import { creerTimersListe } from '../lib/timersListe'
 import { PLI_MS, REPENTIR, reprendre, retirerPlusTard, useRetraits } from '../lib/repentirs'
 import { cleEvenement, retirerSurPlace } from '../lib/retirer'
@@ -2605,8 +2606,22 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
 }
 
 
+/** Le compte à rebours de ce rendez-vous est sur l'écran verrouillé et dans l'île dynamique (Elisa, 19 déc. : « une
+ *  icône qui dit qu'on a mis le compte à rebours dans l'île ») : une petite île noire, comme celle de l'iPhone, avec
+ *  son chrono, au bout de « Aujourd'hui · 15h00 ». Elle part quand on coupe le suivi dans la fiche. */
+function IleDirect() {
+  return (
+    <span className="inline-flex h-[17px] w-[30px] shrink-0 items-center justify-center rounded-full bg-[#1c1825] align-middle text-[#CFC1FF] shadow-[0_1px_3px_rgba(28,24,37,0.25)]">
+      <Timer size={11} strokeWidth={2.7} aria-hidden="true" />
+      <span className="sr-only">, compte à rebours sur l’écran verrouillé et dans l’île dynamique</span>
+    </span>
+  )
+}
+
 export default function Organize({ retour }: { /** ouvert depuis la carte de l'accueil : « ‹ Accueil » y ramène */ retour?: Retour }) {
   const { state, run } = useHome()
+  // les rendez-vous dont le compte à rebours est sur l'écran verrouillé et dans l'île dynamique
+  const enDirect = useSuivisDirect()
   const [idEvenementEnEdition, setIdEvenementEnEdition] = useState<string | null>(null)
   const evenementEnEdition = state.events.find(e => e.id === idEvenementEnEdition)
   const [etoiles, setEtoiles] = useState(false)
@@ -2915,10 +2930,11 @@ export default function Organize({ retour }: { /** ouvert depuis la carte de l'a
                               <span className={`flex min-w-0 flex-1 items-start gap-2.5 pr-3.5 pt-3 ${puces ? 'pb-2' : 'pb-3'} ${k > 0 ? 'border-t border-trait' : ''}`}>
                                 <span className="min-w-0 flex-1">
                                   <span id={`evt-${e.id}-t`} data-nom="" aria-hidden="true" className="block wrap-break-word text-corps leading-snug text-pretty">{titreCalendrier(e)}</span>
-                                  <span id={`evt-${e.id}-q`} aria-hidden="true" className={`mt-0.5 block text-note ${today ? 'font-semibold text-peche-fonce' : 'text-brume'}`}>
+                                  {/* (avec l'île : à l'étroit, elle passe seule à la ligne, l'heure reste entière) */}
+                                  <span id={`evt-${e.id}-q`} aria-hidden="true" className={`mt-0.5 text-note ${enDirect.includes(e.id) ? 'flex flex-wrap items-center gap-x-1.5' : 'block'} ${today ? 'font-semibold text-peche-fonce' : 'text-brume'}`}>
                                     {/* la date entière, pour VoiceOver : la ligne dit « Dans 25 jours » */}
                                     <span className="sr-only">{at.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}, </span>
-                                    {quandListe(e, at, { auj: start, premier: k === 0, date: filtreAnniv })}
+                                    {enDirect.includes(e.id) ? <><span>{quandListe(e, at, { auj: start, premier: k === 0, date: filtreAnniv })}</span><IleDirect /></> : quandListe(e, at, { auj: start, premier: k === 0, date: filtreAnniv })}
                                   </span>
                                   {/* le lieu et les préparatifs sur une même ligne quand ils tiennent, sinon l'un sous l'autre */}
                                   {(e.lieu || e.visio || prep) && (
