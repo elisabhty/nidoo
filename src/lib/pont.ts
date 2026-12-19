@@ -28,9 +28,10 @@ export type Pont = {
   /** « Choisir dans la photothèque », directement (sans le petit menu d'iOS) : la photothèque d'Apple, par-dessus
    *  l'appli, sans autorisation à demander ; chaque photo choisie est rendue en JPEG dans un fichier temporaire. */
   choisirPhotos(o: { max: number }): Promise<{ annule: boolean; fichiers: { chemin: string; nom: string; type: string }[] }>
-  /** Le diaporama sur la télé : le lecteur vidéo d'Apple, plein écran, avec la vidéo mise en ligne (`url`) ; son bouton
-   *  AirPlay envoie l'image et le son (celui de la page n'envoyait rien à une télé Samsung). Rendu dès qu'il est ouvert. */
-  lecteurTele(o: { url: string; titre: string }): Promise<{ etat: 'ouvert' }>
+  /** Le diaporama sur la télé : le lecteur vidéo d'Apple, plein écran, qui joue l'adresse en ligne `url` (un flux HLS,
+   *  ou la vidéo MP4) ; son bouton AirPlay donne cette adresse à la télé, qui va la chercher elle-même. Rendu dès qu'il
+   *  est ouvert. (Une première version, « lecteurTele », jouait la vidéo téléchargée : une Samsung restait à 0:00.) */
+  lireSurTele(o: { url: string; titre: string }): Promise<{ etat: 'ouvert' }>
   /** La coque déclare la reconnaissance vocale : le micro de l'appli peut écouter lui-même (src/lib/dictee.ts). */
   ecouteDirecte(): Promise<{ ok: boolean }>
   /** Le widget « Urgences » : le prénom de mon contact principal (null : pas encore de contact). */

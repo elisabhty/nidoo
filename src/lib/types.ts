@@ -615,7 +615,9 @@ export interface Backend {
   addFolderItem(folder: Folder, memberId: string, i: { kind: ItemKind; title?: string; body?: string; blob?: Blob; sourceMomentId?: string }): Promise<void>
   /** Une vidéo mise en ligne le temps de la regarder sur la télé : AirPlay a besoin d'une vraie adresse (une vidéo
    *  restée dans le téléphone n'y envoie que le son). Lien privé de 3 h, retiré quand on a fini ; null sans serveur. */
-  lienTele(folder: Folder, blob: Blob): Promise<{ url: string; retirer: () => Promise<void> } | null>
+  /** `hls` : la vidéo redécoupée en flux HLS (src/lib/teleHls.ts), ce que lisent les télés AirPlay ; l'adresse rendue est
+   *  alors celle de sa liste principale (`hls: true`). Si le découpage échoue, c'est la vidéo MP4. */
+  lienTele(folder: Folder, blob: Blob, o?: { hls?: boolean }): Promise<{ url: string; hls: boolean; retirer: () => Promise<void> } | null>
   updateFolderItem(id: string, patch: { title: string | null; body: string | null }): Promise<void>
   deleteFolderItem(item: FolderItem): Promise<void>
   react(moment: Moment, memberId: string, emoji: string | null): Promise<void>

@@ -805,7 +805,7 @@ function LecteurDiaporama({ d, res, folder, onClose }: { d: Diaporama; res: Ress
   }
   // pour la télé, la vidéo a besoin d'une vraie adresse (AirPlay n'envoie que le son d'une vidéo restée dans le
   // téléphone) : on la met en ligne, le temps du diaporama ouvert, puis on la retire
-  const [tele, setTele] = useState<{ cle: number; url: string | null; retirer?: () => Promise<void> } | null>(null)
+  const [tele, setTele] = useState<{ cle: number; url: string | null; hls: boolean; retirer?: () => Promise<void> } | null>(null)
   const retirerTele = useRef<(() => Promise<void>) | undefined>(undefined)
   useEffect(() => () => void retirerTele.current?.(), [])
   const versLaTele = async () => {
@@ -816,11 +816,13 @@ function LecteurDiaporama({ d, res, folder, onClose }: { d: Diaporama; res: Ress
     void son.current?.ac.suspend().catch(() => undefined)
     if (!tele || tele.cle !== p.cle) {
       setPrepa({ p: 0.99, pour: 'la télé' })
-      const l = await api.lienTele(folder, p.v.blob).catch(() => null)
+      // l'appli iPhone la joue dans le lecteur d'Apple : en flux HLS, ce que lisent les télés AirPlay (une Samsung
+      // restait à 0:00 avec la vidéo MP4, Elisa, 19 déc.)
+      const l = await api.lienTele(folder, p.v.blob, { hls: pontSait('lireSurTele') }).catch(() => null)
       setPrepa(null)
       void retirerTele.current?.()
       retirerTele.current = l?.retirer
-      setTele({ cle: p.cle, url: l?.url ?? null, retirer: l?.retirer })
+      setTele({ cle: p.cle, url: l?.url ?? null, hls: !!l?.hls, retirer: l?.retirer })
     }
     setPanneau('tele')
   }
@@ -896,7 +898,7 @@ function LecteurDiaporama({ d, res, folder, onClose }: { d: Diaporama; res: Ress
           <button onClick={() => setErreur(null)} className="presse mt-1 min-h-11 text-sous font-semibold text-teinte-fonce">OK</button>
         </div>
       )}
-      {panneau && prete && <PanneauVideo pour={panneau} p={prete} lien={tele?.cle === prete.cle ? tele.url : null} titre={d.titre.trim() || folder.name} onClose={() => setPanneau(null)} />}
+      {panneau && prete && <PanneauVideo pour={panneau} p={prete} lien={tele?.cle === prete.cle ? tele.url : null} hls={tele?.cle === prete.cle && tele.hls} titre={d.titre.trim() || folder.name} onClose={() => setPanneau(null)} />}
     </div>,
     document.body,
   )
@@ -917,7 +919,7 @@ function Rapide({ icone, nom, onClick, disabled = false }: { icone: ReactNode; n
  *  rien ne disait qu'aucune télé n'était trouvée (en 4G/5G, il n'y en a jamais). La vidéo est maintenant visible ; on
  *  rappelle qu'il faut le même Wi-Fi (sans parler de recopie de l'écran : Elisa, 11 déc.).
  *  Puis (« il n'y a que le son qui s'y joue, sans photo ») : la télé reçoit `lien`, la vidéo mise en ligne. */
-function PanneauVideo({ pour, p, lien, titre, onClose }: { pour: 'tele' | 'partager'; p: Pret; lien: string | null; titre: string; onClose: () => void }) {
+function PanneauVideo({ pour, p, lien, hls = false, titre, onClose }: { pour: 'tele' | 'partager'; p: Pret; lien: string | null; /** `lien` est un flux HLS, pour le lecteur de l'iPhone */ hls?: boolean; titre: string; onClose: () => void }) {
   type VideoAirPlay = HTMLVideoElement & { webkitShowPlaybackTargetPicker?: () => void; webkitEnterFullscreen?: () => void; webkitCurrentPlaybackTargetIsWireless?: boolean }
   const video = useRef<VideoAirPlay>(null)
   const fichier = useMemo(() => new File([p.v.blob], `diaporama-${titre.replace(/[^\p{L}\p{N}]+/gu, '-').toLowerCase() || 'nidoo'}.${p.v.blob.type.includes('webm') ? 'webm' : 'mp4'}`, { type: p.v.blob.type }), [p, titre])
@@ -926,7 +928,7 @@ function PanneauVideo({ pour, p, lien, titre, onClose }: { pour: 'tele' | 'parta
   // une télé AirPlay est-elle là (même Wi-Fi) ? et la vidéo y joue-t-elle déjà ?
   const [teles, setTeles] = useState<'?' | 'oui' | 'non'>('?')
   const [surTele, setSurTele] = useState(false)
-  // le lecteur de l'iPhone se prépare (la vidéo téléchargée puis réécrite : une ou deux secondes)
+  // le lecteur de l'iPhone s'ouvre
   const [ouvre, setOuvre] = useState(false)
   useEffect(() => {
     const v = video.current
@@ -944,7 +946,7 @@ function PanneauVideo({ pour, p, lien, titre, onClose }: { pour: 'tele' | 'parta
     <Sheet title={pour === 'tele' ? 'Sur la télé' : 'Partager le diaporama'} onClose={onClose}>
       <video
         ref={video}
-        src={pour === 'tele' && lien ? lien : p.url}
+        src={pour === 'tele' && lien && !hls ? lien : p.url}
         playsInline
         controls={pour === 'tele'}
         x-webkit-airplay="allow"
@@ -971,10 +973,10 @@ function PanneauVideo({ pour, p, lien, titre, onClose }: { pour: 'tele' | 'parta
                   const v = video.current
                   // l'appli iPhone : le lecteur d'Apple, celui des applis vidéo (Elisa, 19 déc. : avec celui de la page, la
                   // télé Samsung n'a jamais reçu la vidéo)
-                  if (lien && pont && pontSait('lecteurTele')) {
+                  if (lien && pont && pontSait('lireSurTele')) {
                     v?.pause()
                     setOuvre(true)
-                    const ok = await pont.lecteurTele({ url: lien, titre }).then(() => true, () => false)
+                    const ok = await pont.lireSurTele({ url: lien, titre }).then(() => true, () => false)
                     setOuvre(false)
                     if (ok) return
                   }
@@ -987,7 +989,7 @@ function PanneauVideo({ pour, p, lien, titre, onClose }: { pour: 'tele' | 'parta
                   else v.webkitShowPlaybackTargetPicker?.()
                 }}
               >
-                <Tv size={18} /> {ouvre ? 'Préparation…' : 'Choisir la télé'}
+                <Tv size={18} /> {ouvre ? 'Ouverture…' : 'Choisir la télé'}
               </Btn>
             </Etape>
             <Etape n={3} titre="Choisis ta télé">

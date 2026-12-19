@@ -164,6 +164,32 @@ export function createSupabaseBackend(): Backend {
       },
     },
   )
+  // Le diaporama pour la télé, en flux HLS (src/lib/teleHls.ts). Tout s'appelle `nom-…` (« tele-… » : retiré avec le
+  // reste au bout de 3 h s'il est resté).
+  const lienTeleHls = async (nom: string, blob: Blob) => {
+    const { enHls, publierHls } = await import('./teleHls')
+    const fichiers = await enHls(blob)
+    const poses: string[] = []
+    const retirer = async () => void (await sb.storage.from('dossiers').remove(poses).catch(() => undefined))
+    try {
+      const url = await publierHls(fichiers, {
+        poser: async (chemin, contenu, type) => {
+          check(await sb.storage.from('dossiers').upload(`${nom}-${chemin}`, contenu, { contentType: type, upsert: true }))
+          poses.push(`${nom}-${chemin}`)
+        },
+        signer: async (chemins) => {
+          const { data, error } = await sb.storage.from('dossiers').createSignedUrls(chemins.map((c) => `${nom}-${c}`), 3 * 3600)
+          const adresse = (c: string) => data?.find((d) => d.path === `${nom}-${c}`)?.signedUrl
+          if (error || chemins.some((c) => !adresse(c))) throw new Error(error?.message ?? 'LIEN_TELE')
+          return new Map(chemins.map((c) => [c, adresse(c)!]))
+        },
+      })
+      return { url, retirer }
+    } catch (e) {
+      await retirer()
+      throw e
+    }
+  }
   const removeUnusedAsset = async (path: string) => {
     const [items, covers] = await Promise.all([
       sb.from('folder_items').select('id').or(`image_path.eq.${path},media_path.eq.${path}`).limit(1),
@@ -1387,21 +1413,26 @@ export function createSupabaseBackend(): Backend {
       const paths = [...rows.flatMap((r) => [r.image_path, r.media_path]), ...covers].filter((p): p is string => !!p)
       if (paths.length) await sb.storage.from('dossiers').remove(paths)
     },
-    async lienTele(folder, blob) {
+    async lienTele(folder, blob, o) {
       const asset = folderAsset('video', blob)
       // dans le dossier de l'album (seuls ses membres y ont accès), sans ligne dans l'album : il n'y apparaît pas
-      const path = `${folder.root_id}/tele-${uid()}.${asset.extension}`
+      const nom = `${folder.root_id}/tele-${uid()}`
+      const path = `${nom}.${asset.extension}`
       // celles d'avant qu'on n'a pas pu retirer (l'appli fermée d'un coup) : au-delà de 3 h, leur lien ne marche plus
       const { data: vieilles } = await sb.storage.from('dossiers').list(folder.root_id, { search: 'tele-', limit: 100 })
       const perimees = (vieilles ?? []).filter((f) => f.name.startsWith('tele-') && Date.now() - Date.parse(f.created_at ?? '') > 3 * 3600000).map((f) => `${folder.root_id}/${f.name}`)
       if (perimees.length) await sb.storage.from('dossiers').remove(perimees).catch(() => undefined)
+      if (o?.hls) {
+        const flux = await lienTeleHls(nom, blob).catch(() => null)
+        if (flux) return { ...flux, hls: true }
+      }
       check(await sb.storage.from('dossiers').upload(path, blob, { contentType: asset.mime }))
       const { data, error } = await sb.storage.from('dossiers').createSignedUrl(path, 3 * 3600)
       if (error || !data?.signedUrl) {
         await sb.storage.from('dossiers').remove([path]).catch(() => undefined)
         throw new Error(error?.message ?? 'LIEN_TELE')
       }
-      return { url: data.signedUrl, retirer: async () => void (await sb.storage.from('dossiers').remove([path]).catch(() => undefined)) }
+      return { url: data.signedUrl, hls: false, retirer: async () => void (await sb.storage.from('dossiers').remove([path]).catch(() => undefined)) }
     },
     async addFolderItem(folder, memberId, i) {
       let path: string | null = null
