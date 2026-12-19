@@ -1,6 +1,6 @@
 import type { ApercuLienPersonnalise } from './lienMedia'
 import type { Envies, Envie, EnvieLieu, EnvieLue, NouvelleEnvie, NouvelleEnvieLieu, GesteReservation } from './envies'
-import type { CoursLu, CoursNouveau, DonneesCours, ModePartage, Zone } from './cours'
+import type { CoursLu, CoursNouveau, DonneesCours, ExceptionCours, ModePartage, Zone } from './cours'
 import type { Acces, AccesTache } from './accesTaches'
 import type { Nuits, ReglageNuits, Reveil } from './nuits'
 import type { Menu } from './menus'
@@ -520,6 +520,11 @@ export interface Backend {
   ajouterCours(familyId: string, c: CoursNouveau[]): Promise<void>
   modifierCours(familyId: string, id: string, patch: Partial<Omit<CoursNouveau, 'member_id'>>): Promise<void>
   retirerCours(familyId: string, ids: string[]): Promise<void>
+  /** Un cours changé (ou retiré : annule) pour un seul jour ; le reste des semaines ne bouge pas. Remplace ce qui était
+   *  déjà changé ce jour-là. */
+  changerCoursCeJour(familyId: string, e: ExceptionCours): Promise<void>
+  /** Ce jour-là redevient comme les autres semaines. */
+  retablirCoursCeJour(familyId: string, coursId: string, jour: string): Promise<void>
   /** Le lundi d'une semaine A pour cet enfant (« Inverser A et B »). */
   reglerSemaineA(familyId: string, memberId: string, lundi: string): Promise<void>
   /** « À glisser dans le sac » : coché ou décoché pour ce jour. */

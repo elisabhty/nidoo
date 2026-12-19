@@ -17,7 +17,7 @@ import type { ReglageNuits, Reveil } from './nuits'
 import type { DocumentALire, EvenementLu, LectureLien } from './lienImport'
 import type { ApercuDistant } from './apercuLien'
 import type { EnvieLieu, EnvieLue } from './envies'
-import { hm, type Cours, type CoursEnfant, type CoursLu, type PartageCours, type Pret, type Seance, type Zone } from './cours'
+import { hm, type Cours, type CoursEnfant, type CoursLu, type ExceptionCours, type PartageCours, type Pret, type Seance, type Zone } from './cours'
 
 /** La base refuse une catégorie qu'elle ne connaît pas encore (avant 20261129160000_agenda_categories.sql). */
 const refusCategorie = (e: { code?: string; message?: string } | null) => !!e && e.code === '23514' && /events_kind_check/.test(e.message ?? '')
@@ -534,7 +534,7 @@ export function createSupabaseBackend(): Backend {
       // les séances de Pronote : de lundi dernier à dans trois semaines
       const depuis = new Date(Date.now() - 8 * 86400000).toISOString()
       const jusqua = new Date(Date.now() + 22 * 86400000).toISOString()
-      const [c, s, e, p, z, pa] = await Promise.all([
+      const [c, s, e, p, z, pa, ex] = await Promise.all([
         sb.from('cours').select('id, family_id, member_id, jour, debut, fin, titre, salle, semaine, preparatifs').eq('family_id', fid),
         sb.from('cours_seances').select('id, member_id, uid, debut, fin, titre, salle, annule, motif').eq('family_id', fid).gte('debut', depuis).lt('debut', jusqua).order('debut').limit(2000),
         // « * » : ical_fichier arrive avec la migration 20261211000000 ; sans elle, la vue des cours marche quand même
@@ -543,8 +543,10 @@ export function createSupabaseBackend(): Backend {
         sb.from('cours_reglages').select('zone').eq('family_id', fid).maybeSingle(),
         // le réglage de mon emploi du temps (le seul que la base me laisse lire) ; absent avant la migration 20261211120000
         sb.from('cours_partages').select('member_id, mode, avec').eq('family_id', fid).maybeSingle(),
+        // les cours changés pour un seul jour ; absents avant la migration 20261219180308
+        sb.from('cours_exceptions').select('cours_id, member_id, jour, annule, debut, fin, titre, salle, preparatifs').eq('family_id', fid).gte('jour', depuis.slice(0, 10)),
       ])
-      const err = c.error ?? s.error ?? e.error ?? p.error ?? z.error ?? (pa.error && !tableAbsente(pa.error) ? pa.error : null)
+      const err = c.error ?? s.error ?? e.error ?? p.error ?? z.error ?? (pa.error && !tableAbsente(pa.error) ? pa.error : null) ?? (ex.error && !tableAbsente(ex.error) ? ex.error : null)
       if (err) throw new Error(err.message)
       return {
         cours: ((c.data ?? []) as Cours[]).map((x) => ({ ...x, debut: hm(x.debut), fin: hm(x.fin) })),
@@ -553,6 +555,7 @@ export function createSupabaseBackend(): Backend {
         prets: (p.data ?? []) as Pret[],
         zone: ((z.data as { zone: Zone | null } | null)?.zone ?? null),
         partage: pa.error ? null : ((pa.data as PartageCours | null) ?? null),
+        exceptions: ex.error ? [] : ((ex.data ?? []) as ExceptionCours[]).map((x) => ({ ...x, debut: x.debut ? hm(x.debut) : null, fin: x.fin ? hm(x.fin) : null })),
       }
     },
     async ajouterCours(fid, liste) {
@@ -567,6 +570,14 @@ export function createSupabaseBackend(): Backend {
     async retirerCours(fid, ids) {
       if (!ids.length) return
       const { error } = await sb.from('cours').delete().eq('family_id', fid).in('id', ids)
+      if (error) throw new Error(error.message)
+    },
+    async changerCoursCeJour(fid, e) {
+      const { error } = await sb.from('cours_exceptions').upsert({ ...e, family_id: fid, maj_le: new Date().toISOString() }, { onConflict: 'cours_id,jour' })
+      if (error) throw new Error(error.message)
+    },
+    async retablirCoursCeJour(fid, coursId, jour) {
+      const { error } = await sb.from('cours_exceptions').delete().eq('family_id', fid).eq('cours_id', coursId).eq('jour', jour)
       if (error) throw new Error(error.message)
     },
     async reglerSemaineA(fid, memberId, lundi) {

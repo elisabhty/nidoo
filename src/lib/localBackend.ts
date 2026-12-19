@@ -1,6 +1,6 @@
 import { apresGeste, enviesVisibles, type EnvieLieu, type Envies } from './envies'
 import { accesDe, peutModifierTache, peutReglerAcces, tacheVisible, type Acces } from './accesTaches'
-import { creneauxDuJour, isoJour, lundi, peutModifierCours, peutVoirCours, plusJours, type Cours, type CoursEnfant, type CoursNouveau, type PartageCours, type Pret, type Seance, type Zone } from './cours'
+import { creneauxDuJour, isoJour, lundi, peutModifierCours, peutVoirCours, plusJours, type Cours, type CoursEnfant, type CoursNouveau, type ExceptionCours, type PartageCours, type Pret, type Seance, type Zone } from './cours'
 import { etatNuit, gardesDe, nuitDerniere, type Nuits, type Reveil } from './nuits'
 import type { Menu } from './menus'
 import type { PrefsCuisine } from './cuisine'
@@ -34,7 +34,7 @@ type Raw = { envies?: Envies; lieux?: EnvieLieu[]; nuits?: Nuits; recettes?: Rec
   /** le potager : qui a arrosé, et quel jour (chacun peut arroser une fois par jour) */
   & { arrosages?: { day: string; member_id: string }[] }
   /** les plannings scolaires : les cours de la semaine, et ceux « lus dans Pronote » (les séances en sont tirées) */
-  & { coursDemo?: { cours: Cours[]; enfants: CoursEnfant[]; prets: Pret[]; zone: Zone | null; pronote: Record<string, Cours[]>; liens?: Record<string, string>; partages?: PartageCours[] } }
+  & { coursDemo?: { cours: Cours[]; enfants: CoursEnfant[]; prets: Pret[]; zone: Zone | null; pronote: Record<string, Cours[]>; liens?: Record<string, string>; partages?: PartageCours[]; exceptions?: ExceptionCours[] } }
 type Pending = MyRequest & { profile: { displayName: string; avatar: string; color: string } }
 type Db = { userId: string; families: Record<string, Raw>; pending?: Pending[] }
 const KEY = 'nidoo.demo.v2'
@@ -1076,6 +1076,7 @@ export function createLocalBackend(): Backend {
       return {
         cours: c.cours.filter((x) => voit(x.member_id)), seances, enfants, prets: c.prets.filter((p) => voit(p.member_id)), zone: c.zone,
         partage: c.partages?.find((p) => p.member_id === moi) ?? null,
+        exceptions: (c.exceptions ?? []).filter((x) => voit(x.member_id)),
       }
     },
     async ajouterCours(fid, liste) {
@@ -1096,6 +1097,22 @@ export function createLocalBackend(): Backend {
       if (!f.coursDemo) return
       for (const x of f.coursDemo.cours) if (ids.includes(x.id)) droitCours(fid, x.member_id, 'modifier')
       f.coursDemo.cours = f.coursDemo.cours.filter((x) => !ids.includes(x.id))
+      f.coursDemo.exceptions = (f.coursDemo.exceptions ?? []).filter((x) => !ids.includes(x.cours_id))
+      save()
+    },
+    async changerCoursCeJour(fid, e) {
+      const c = coursDemo(fid)
+      const cours = c.cours.find((x) => x.id === e.cours_id)
+      if (!cours) throw new Error('COURS_INCONNU')
+      droitCours(fid, cours.member_id, 'modifier')
+      c.exceptions = [...(c.exceptions ?? []).filter((x) => !(x.cours_id === e.cours_id && x.jour === e.jour)), { ...e, member_id: cours.member_id }]
+      save()
+    },
+    async retablirCoursCeJour(fid, coursId, jour) {
+      const c = coursDemo(fid)
+      const cours = c.cours.find((x) => x.id === coursId)
+      if (cours) droitCours(fid, cours.member_id, 'modifier')
+      c.exceptions = (c.exceptions ?? []).filter((x) => !(x.cours_id === coursId && x.jour === jour))
       save()
     },
     async reglerSemaineA(fid, memberId, l) {

@@ -32,6 +32,21 @@ export type CoursEnfant = {
   ical_fichier?: boolean
 }
 
+/** Un cours de la semaine changé pour un seul jour (Elisa, 19 déc. : « quand je modifie, ça se répercute partout, dans
+ *  toutes les semaines »). annule : pas ce jour-là ; sinon, ce qui est donné remplace le cours ce jour-là (null : comme
+ *  d'habitude). Migration 20261219180308_cours_exceptions.sql. */
+export type ExceptionCours = {
+  cours_id: string
+  member_id: string
+  jour: string
+  annule: boolean
+  debut: string | null
+  fin: string | null
+  titre: string | null
+  salle: string | null
+  preparatifs: string[] | null
+}
+
 /** « À glisser dans le sac » : coché pour un jour. */
 export type Pret = { member_id: string; jour: string; libelle: string; par: string | null }
 
@@ -41,7 +56,7 @@ export type ModePartage = 'prive' | 'selection' | 'famille'
 export type PartageCours = { member_id: string; mode: ModePartage; avec: string[] }
 
 /** partage : le réglage de mon emploi du temps (personne d'autre ne le lit) ; absent avant la migration. */
-export type DonneesCours = { cours: Cours[]; seances: Seance[]; enfants: CoursEnfant[]; prets: Pret[]; zone: Zone | null; partage?: PartageCours | null }
+export type DonneesCours = { cours: Cours[]; seances: Seance[]; enfants: CoursEnfant[]; prets: Pret[]; zone: Zone | null; partage?: PartageCours | null; exceptions?: ExceptionCours[] }
 
 type Qui = { id: string; user_id: string | null }
 
@@ -83,6 +98,8 @@ export type Creneau = {
   preparatifs: string[]
   /** le cours de la semaine (modifiable) ; absent pour une séance lue dans Pronote */
   cours?: Cours
+  /** ce jour-là, le cours est changé (ou retiré) rien que pour lui */
+  exception?: ExceptionCours
   pronote: boolean
 }
 
@@ -231,6 +248,15 @@ export function creneauxDuJour(d: DonneesCours, memberId: string, jour: Date): C
       // ses préparatifs vont à la séance du même créneau
       const s = res.find((x) => x.debut === debut)
       if (s && !s.annule && c.preparatifs.length) s.preparatifs = [...new Set([...s.preparatifs, ...c.preparatifs])]
+      continue
+    }
+    const ex = d.exceptions?.find((x) => x.cours_id === c.id && x.jour === iso)
+    if (ex) {
+      // changé (ou retiré) rien que ce jour-là
+      res.push({
+        cle: `c-${c.id}`, member_id: memberId, debut: hm(ex.debut ?? c.debut), fin: hm(ex.fin ?? c.fin), titre: ex.titre ?? c.titre, salle: ex.salle !== null ? ex.salle || null : c.salle,
+        annule: ex.annule, motif: ex.annule ? 'Pas ce jour-là' : null, preparatifs: ex.annule ? [] : (ex.preparatifs ?? c.preparatifs), cours: c, exception: ex, pronote: false,
+      })
       continue
     }
     res.push({ cle: `c-${c.id}`, member_id: memberId, debut, fin: hm(c.fin), titre: c.titre, salle: c.salle, annule: false, motif: null, preparatifs: c.preparatifs, cours: c, pronote: false })

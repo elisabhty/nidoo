@@ -17,8 +17,8 @@
 // téléphone garde le même emploi du temps, rien n'est ressaisi. Dans l'agenda, « Afficher les emplois du temps » glisse
 // les horaires choisis entre les rendez-vous (éteint au départ) : pour voir qui est libre avant de prendre un rendez-vous.
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
-import { CalendarClock, Camera, Check, ChevronLeft, ChevronRight, ClipboardPaste, Columns3, FileUp, House, Link, List, Lock, PenLine, Plus, RefreshCw, ScanQrCode, Send, Trash2, Users } from 'lucide-react'
-import { Art, Avatar, Btn, confirmer, Segments, Sheet, Switch, Volet } from './ui'
+import { CalendarClock, Camera, Check, ChevronLeft, ChevronRight, ClipboardPaste, Columns3, FileUp, House, Link, List, Lock, PenLine, Plus, RefreshCw, RotateCcw, ScanQrCode, Send, Trash2, Users } from 'lucide-react'
+import { Art, Avatar, Btn, choisir, confirmer, Segments, Sheet, Switch, Volet } from './ui'
 import { CarteOrganiser } from './CarteOrganiser'
 import { ScanQr } from './scanQr'
 import { nouvelEleve, PetitSheet } from './petit'
@@ -27,19 +27,25 @@ import { lookOf } from '../lib/look'
 import { persoOf } from '../lib/persos'
 import { choc, select, success, tap, warn } from '../lib/haptic'
 import { retirerConfirme } from '../lib/retirer'
-import { passerContenu } from '../lib/mouvement'
+import { enGlissant, passerContenu } from '../lib/mouvement'
 import { photoEnJpeg } from '../lib/photoPersonnage'
 import { vacancesDeLaZone, VILLES_DES_ZONES } from '../lib/vacances'
 import {
   apparence, chevauche, COULEURS, creneauxDuJour, depuisLecture, dureeDite, enCeMoment, heureDite, inverserSemaines, isoJour, JOURS, JOURS_COURTS, journeeType, listeDeNoms, lundi, plusJours,
   lienDuQr, partageDit, peutModifierCours, preparatifsSuggeres, prochainJourDecole, resume, semaineDe, semaineDite, vacancesDu,
-  type Cours, type CoursLu, type CoursNouveau, type Creneau, type DonneesCours, type ModePartage, type PartageCours, type SemaineCours, type Vacances, type Zone,
+  type Cours, type CoursLu, type CoursNouveau, type Creneau, type DonneesCours, type ExceptionCours, type ModePartage, type PartageCours, type SemaineCours, type Vacances, type Zone,
 } from '../lib/cours'
 import { jeSuisEnCours, lireJournees } from '../lib/installation'
 import type { Member } from '../lib/types'
 
 const EVT = 'nidoo-cours'
-export const signalerCours = () => window.dispatchEvent(new Event(EVT))
+/** Un cours ajouté, changé ou retiré ici : la journée relue glisse en douceur (une carte qui grandit d'une rangée « à
+ *  glisser dans le sac » pousse les suivantes sans les faire sauter, Elisa, 19 déc.). */
+let glisserProchaine = false
+export const signalerCours = (glisser?: unknown) => {
+  if (glisser === true) glisserProchaine = true
+  window.dispatchEvent(new Event(EVT))
+}
 
 /** Les enfants de la maison (les figurines « fille » et « garçon »), dans l'ordre de la famille. */
 export function enfantsDe(members: Member[]): Member[] {
@@ -94,7 +100,10 @@ export function useCours() {
     try {
       const d = await api.cours(fid)
       if (v !== req.current) return
-      setDonnees(d)
+      const liste = glisserProchaine ? document.querySelector<HTMLElement>('[data-liste-cours]') : null
+      glisserProchaine = false
+      if (liste) enGlissant(liste, () => setDonnees(d))
+      else setDonnees(d)
       retenirLien(d)
       setErreur(false)
       // Pronote : relu une fois par visite s'il date de plus de deux heures (rien ne part tout seul ailleurs) ; un
@@ -243,9 +252,10 @@ function PucePret({ libelle, pret, onChange }: { libelle: string; pret: boolean;
       type="button"
       aria-pressed={pret}
       onClick={(e) => (e.stopPropagation(), select(), onChange(!pret))}
-      className={`presse flex min-h-9 min-w-0 items-center gap-2 rounded-xl px-2.5 py-1.5 text-left text-note font-semibold transition-colors ${pret ? 'bg-vert-doux text-vert-fonce' : 'bg-carte text-encre shadow-carte'}`}
+      // coché : le violet de l'appli (le vert jurait avec lui, Elisa, 19 déc.)
+      className={`presse flex min-h-9 min-w-0 items-center gap-2 rounded-xl px-2.5 py-1.5 text-left text-note font-semibold transition-colors ${pret ? 'bg-carte/70 text-teinte-fonce shadow-[inset_0_0_0_1px_rgba(112,80,213,0.28)]' : 'bg-carte text-encre shadow-carte'}`}
     >
-      <span className={`flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full ${pret ? 'bg-vert-fonce text-white' : 'shadow-[inset_0_0_0_1.5px_#B9B4C8]'}`}>
+      <span className={`flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full transition-colors ${pret ? 'bg-teinte text-white' : 'shadow-[inset_0_0_0_1.5px_#B9B4C8]'}`}>
         {pret && <Check size={12} strokeWidth={3.2} />}
       </span>
       <span className="min-w-0 wrap-break-word">{libelle}</span>
@@ -267,6 +277,8 @@ function usePrets(donnees: DonneesCours | null, setDonnees: (d: DonneesCours) =>
 }
 
 const nomJour = (d: Date) => d.toLocaleDateString('fr-FR', { weekday: 'long' })
+/** « lundi 4 janvier » (pour « Seulement le lundi 4 janvier »). */
+const jourEnToutes = (d: Date) => d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })
 const quandJour = (d: Date) => {
   const auj = new Date()
   if (isoJour(d) === isoJour(auj)) return 'Aujourd’hui'
@@ -643,8 +655,16 @@ function CorpsCours({ enfant0, onAjouter, onEnfant, onRaccourci, onPetit }: Prop
             )}
             <BasculeVue vue={vue} onChange={setVue} />
           </div>
-          {(alterne || etat?.ical_nom || !donnees.zone || estMoi || !modifiable) && (
+          {/* toujours quelque chose : « Compléter » pour qui peut modifier, « Partagé par … » sinon */}
+          {(
           <div className="mx-4 mb-3 flex flex-wrap items-center gap-1.5">
+            {/* compléter, en haut avec les réglages de cet emploi du temps (Elisa, 19 déc. : « en bas ça fait bizarre ») ;
+                le + d'Organiser fait la même chose */}
+            {modifiable && (
+              <button type="button" onClick={() => (tap(), onAjouter(e.id))} className="presse flex min-h-8 items-center gap-1 rounded-full bg-teinte-doux pl-2.5 pr-3 text-note font-semibold text-teinte-fonce">
+                <Plus size={14} strokeWidth={2.8} aria-hidden="true" /> {estMoi ? 'Compléter mon emploi du temps' : 'Compléter l’emploi du temps'}
+              </button>
+            )}
             {/* qui voit cet emploi du temps : le mien se règle d'un toucher ; celui d'un autre élève, on sait qu'il nous l'a montré */}
             {estMoi ? (
               <button
@@ -764,12 +784,6 @@ function CorpsCours({ enfant0, onAjouter, onEnfant, onRaccourci, onPetit }: Prop
             <GrilleSemaine dates={dates} creneauxDe={creneauxDe} ouvrir={(i) => (select(), setSens(null), setJour(i + 1), setVue('jour'))} />
           )}
 
-          {/* le + d'Organiser fait la même chose : ici, un rappel discret au bout de la journée (pour qui peut modifier) */}
-          {modifiable && <div className="mx-4 mt-4 flex justify-center">
-            <button type="button" onClick={() => (tap(), onAjouter(e.id))} className="presse flex min-h-10 items-center gap-1.5 rounded-full bg-teinte-doux px-4 text-note font-semibold text-teinte-fonce">
-              <Plus size={16} strokeWidth={2.6} aria-hidden="true" /> {estMoi ? 'Compléter mon emploi du temps' : 'Compléter l’emploi du temps'}
-            </button>
-          </div>}
         </>
       )}
       {zoneOuverte && <ZoneSheet zone={donnees.zone} onChoisir={(z) => void changerZone(z)} onClose={() => setZoneOuverte(false)} />}
@@ -820,14 +834,14 @@ function ListeDuJour({ creneaux, date, maintenant, cascade, vacances, prenom, es
   if (vacances) return <p className="mx-5 py-6 text-center text-sous text-brume">Pas d’école : c’est les vacances.</p>
   if (!creneaux.length) return <p className="mx-5 py-6 text-center text-sous text-brume">Pas de cours {nomJour(date)} pour {prenom}.</p>
   return (
-    <ol className="mx-4 flex flex-col gap-2" aria-label={`Les cours de ${prenom}, ${nomJour(date)}`}>
+    <ol data-liste-cours="" className="mx-4 flex flex-col gap-2" aria-label={`Les cours de ${prenom}, ${nomJour(date)}`}>
       {creneaux.map((c, i) => {
         const a = apparence(c.titre)
         const coul = COULEURS[a.couleur]
         const actuel = enCeMoment(c, date, maintenant)
         return (
           // les cartes arrivent l'une après l'autre au premier affichage ; d'un jour à l'autre, c'est la journée qui glisse
-          <li key={c.cle} data-retire={c.cours ? `cours:${c.cours.id}` : undefined} className={`flex gap-2.5 ${cascade ? 'agenda-entre' : ''}`} style={cascade ? { animationDelay: `${Math.min(i * 35, 245)}ms` } : undefined}>
+          <li key={c.cle} data-glisse={c.cle} data-retire={c.cours ? `cours:${c.cours.id}` : undefined} className={`flex gap-2.5 ${cascade ? 'agenda-entre' : ''}`} style={cascade ? { animationDelay: `${Math.min(i * 35, 245)}ms` } : undefined}>
             <span className="w-[42px] shrink-0 pt-3 text-right leading-tight">
               <span className="block text-note font-semibold tabular-nums">{heureDite(c.debut)}</span>
               <span className="block text-mini tabular-nums text-brume">{heureDite(c.fin)}</span>
@@ -1074,12 +1088,42 @@ function CoursFiche({ creneau, date, enfant, modifiable, estMoi, source, fichier
   const c = creneau
   const a = apparence(c.titre)
   if (edition && c.cours && modifiable) {
-    return <FormulaireCours titreFeuille={estEnfant(enfant) ? 'Modifier le cours' : 'Modifier le créneau'} enfant={enfant} depart={c.cours} onClose={onClose} onRetour={() => setEdition(false)} />
+    return <FormulaireCours titreFeuille={estEnfant(enfant) ? 'Modifier le cours' : 'Modifier le créneau'} enfant={enfant} depart={c.cours} ceJour={{ date, creneau: c }} onClose={onClose} onRetour={() => setEdition(false)} />
+  }
+  // un cours de la semaine : changé ou retiré pour ce jour-là seulement, ou pour toutes les semaines (Elisa, 19 déc.)
+  const leJour = jourEnToutes(date)
+  const jourIso = isoJour(date)
+  const retablir = async () => {
+    if (!c.cours) return
+    tap()
+    try {
+      await api.retablirCoursCeJour(state.family.id, c.cours.id, jourIso)
+      success()
+      signalerCours(true)
+      onClose()
+    } catch {
+      toast('Pas de réseau : réessaie dans un instant.', 'err')
+    }
   }
   const retirer = async () => {
     if (!c.cours) return
-    const ok = await confirmer({ title: `Retirer « ${c.titre} » ?`, message: `Le cours du ${JOURS[c.cours.jour - 1].toLowerCase()} ${heureDite(c.debut)} disparaît ${estMoi ? 'de ton emploi du temps' : `de l’emploi du temps de ${enfant.display_name}`}.`, confirm: 'Retirer', destructive: true })
-    if (!ok) return
+    const lui = estMoi ? 'de ton emploi du temps' : `de l’emploi du temps de ${enfant.display_name}`
+    // déjà retiré ce jour-là : il ne reste qu'à le retirer de toutes les semaines
+    const i = c.exception?.annule
+      ? ((await confirmer({ title: `Retirer « ${c.titre} » ?`, message: `Le cours du ${JOURS[c.cours.jour - 1].toLowerCase()} ${heureDite(c.cours.debut)} disparaît ${lui}, toutes les semaines.`, confirm: 'Retirer', destructive: true })) ? 1 : -1)
+      : await choisir({ title: `Retirer « ${c.titre} »`, actions: [{ label: `Seulement le ${leJour}`, destructive: true }, { label: 'Toutes les semaines', destructive: true }] })
+    if (i < 0) return
+    if (i === 0) {
+      choc()
+      onClose()
+      try {
+        await api.changerCoursCeJour(state.family.id, { cours_id: c.cours.id, member_id: c.cours.member_id, jour: jourIso, annule: true, debut: null, fin: null, titre: null, salle: null, preparatifs: null })
+        signalerCours(true)
+      } catch {
+        toast('Pas de réseau : réessaie dans un instant.', 'err')
+      }
+      return
+    }
     // la fiche redescend, puis le cours se replie dans la journée (Elisa, 17 déc. : « c'est brutal »)
     const id = c.cours.id
     choc()
@@ -1105,6 +1149,12 @@ function CoursFiche({ creneau, date, enfant, modifiable, estMoi, source, fichier
           <span className="font-semibold">{c.motif ?? 'Cours annulé'}</span> : ce cours n’a pas lieu {quandJour(date).toLowerCase() === 'aujourd’hui' ? 'aujourd’hui' : `ce ${nomJour(date)}`}.
         </p>
       )}
+      {c.exception && !c.exception.annule && (
+        <p className="mt-4 flex items-start gap-2 rounded-2xl bg-teinte-doux px-3.5 py-3 text-sous text-teinte-fonce">
+          <CalendarClock size={16} strokeWidth={2.4} className="mt-0.5 shrink-0" aria-hidden="true" />
+          <span>Changé rien que pour le {leJour}. Les autres semaines, {heureDite(c.cours!.debut)} – {heureDite(c.cours!.fin)}{c.cours!.titre !== c.titre ? ` · ${c.cours!.titre}` : ''}.</span>
+        </p>
+      )}
       {c.preparatifs.length > 0 && !c.annule && (
         <div className="mt-4">
           <p className="mb-1.5 text-note font-semibold uppercase tracking-[0.02em] text-brume">{estEnfant(enfant) ? 'À glisser dans le sac' : 'À ne pas oublier'}</p>
@@ -1121,7 +1171,18 @@ function CoursFiche({ creneau, date, enfant, modifiable, estMoi, source, fichier
         </p>
       ) : c.cours ? (
         <div className="mt-5 flex flex-col gap-2">
-          <Btn kind="teinte" onClick={() => (tap(), setEdition(true))}><PenLine size={17} strokeWidth={2.4} /> {estEnfant(enfant) ? 'Modifier le cours' : 'Modifier le créneau'}</Btn>
+          {c.exception?.annule ? (
+            <Btn kind="teinte" onClick={() => void retablir()}><RotateCcw size={17} strokeWidth={2.4} /> Remettre ce {estEnfant(enfant) ? 'cours' : 'créneau'} le {leJour}</Btn>
+          ) : (
+            <>
+              <Btn kind="teinte" onClick={() => (tap(), setEdition(true))}><PenLine size={17} strokeWidth={2.4} /> {estEnfant(enfant) ? 'Modifier le cours' : 'Modifier le créneau'}</Btn>
+              {c.exception && (
+                <button type="button" onClick={() => void retablir()} className="presse flex min-h-11 items-center justify-center gap-1.5 text-sous font-semibold text-teinte-fonce">
+                  <RotateCcw size={16} strokeWidth={2.4} aria-hidden="true" /> Comme les autres semaines
+                </button>
+              )}
+            </>
+          )}
           <button type="button" onClick={() => void retirer()} className="presse flex min-h-11 items-center justify-center gap-1.5 text-sous font-semibold text-rouge">
             <Trash2 size={16} strokeWidth={2.4} aria-hidden="true" /> {estEnfant(enfant) ? 'Retirer ce cours' : 'Retirer ce créneau'}
           </button>
@@ -1690,15 +1751,22 @@ function SemaineType({ membre, onClose, onRetour }: { membre: Member; onClose: (
   )
 }
 
-function FormulaireCours({ titreFeuille, enfant, depart, onClose, onRetour }: { titreFeuille: string; enfant: Member; depart?: Cours; onClose: () => void; onRetour: () => void }) {
+function FormulaireCours({ titreFeuille, enfant, depart, ceJour, onClose, onRetour }: {
+  titreFeuille: string; enfant: Member; depart?: Cours
+  /** ouvert depuis un jour de l'emploi du temps : on part de ce qu'il est ce jour-là, et on demande en enregistrant si le
+   *  changement vaut pour ce jour-là seulement ou pour toutes les semaines */
+  ceJour?: { date: Date; creneau: Creneau }
+  onClose: () => void; onRetour: () => void
+}) {
   const { state, api, toast } = useHome()
-  const [titre, setTitre] = useState(depart?.titre ?? '')
+  const ici = ceJour?.creneau
+  const [titre, setTitre] = useState(ici?.titre ?? depart?.titre ?? '')
   const [jour, setJour] = useState(depart?.jour ?? 1)
-  const [debut, setDebut] = useState(depart?.debut ?? '14:00')
-  const [fin, setFin] = useState(depart?.fin ?? '15:00')
-  const [salle, setSalle] = useState(depart?.salle ?? '')
+  const [debut, setDebut] = useState(ici?.debut ?? depart?.debut ?? '14:00')
+  const [fin, setFin] = useState(ici?.fin ?? depart?.fin ?? '15:00')
+  const [salle, setSalle] = useState(ici?.salle ?? depart?.salle ?? '')
   const [semaine, setSemaine] = useState<SemaineCours>(depart?.semaine ?? 'toutes')
-  const [preparatifs, setPreparatifs] = useState<string[]>(depart?.preparatifs ?? [])
+  const [preparatifs, setPreparatifs] = useState<string[]>(ici?.preparatifs ?? depart?.preparatifs ?? [])
   const [ajoutPrep, setAjoutPrep] = useState('')
   const [enCours, setEnCours] = useState(false)
   const propositions = preparatifsSuggeres(titre).filter((p) => !preparatifs.includes(p))
@@ -1714,14 +1782,34 @@ function FormulaireCours({ titreFeuille, enfant, depart, onClose, onRetour }: { 
   const manque = !titre.trim() ? (ecole ? 'le nom du cours' : 'le nom du créneau') : fin <= debut ? 'une heure de fin après le début' : null
   const valider = async () => {
     if (manque) return
-    setEnCours(true)
     const c = { jour, debut, fin, titre: titre.trim().slice(0, 60), salle: salle.trim().slice(0, 40) || null, semaine, preparatifs }
+    // ce jour-là seulement, ou toutes les semaines ? (un autre jour de la semaine, d'autres semaines : toutes)
+    let seulementCeJour = false
+    if (depart && ceJour && jour === depart.jour && semaine === depart.semaine) {
+      const i = await choisir({ title: 'Enregistrer ce changement', actions: [{ label: `Seulement le ${jourEnToutes(ceJour.date)}` }, { label: 'Toutes les semaines' }] })
+      if (i < 0) return
+      seulementCeJour = i === 0
+    }
+    setEnCours(true)
     try {
-      if (depart) await api.modifierCours(state.family.id, depart.id, c)
-      else await api.ajouterCours(state.family.id, [{ ...c, member_id: enfant.id }])
+      if (depart && ceJour && seulementCeJour) {
+        // ce qui change par rapport aux autres semaines (le reste : comme d'habitude)
+        const autre = <T,>(v: T, d: T) => (JSON.stringify(v) === JSON.stringify(d) ? null : v)
+        const e: ExceptionCours = {
+          cours_id: depart.id, member_id: depart.member_id, jour: isoJour(ceJour.date), annule: false,
+          debut: autre(c.debut, depart.debut), fin: autre(c.fin, depart.fin), titre: autre(c.titre, depart.titre),
+          salle: (c.salle ?? '') === (depart.salle ?? '') ? null : (c.salle ?? ''), preparatifs: autre(c.preparatifs, depart.preparatifs),
+        }
+        if (e.debut === null && e.fin === null && e.titre === null && e.salle === null && e.preparatifs === null) await api.retablirCoursCeJour(state.family.id, depart.id, e.jour)
+        else await api.changerCoursCeJour(state.family.id, e)
+      } else if (depart) {
+        await api.modifierCours(state.family.id, depart.id, c)
+        // toutes les semaines : ce jour-là suit, lui aussi
+        if (ceJour?.creneau.exception) await api.retablirCoursCeJour(state.family.id, depart.id, isoJour(ceJour.date))
+      } else await api.ajouterCours(state.family.id, [{ ...c, member_id: enfant.id }])
       success()
-      signalerCours()
-      toast(depart ? (ecole ? 'Cours modifié' : 'Créneau modifié') : `${c.titre} ajouté pour ${enfant.id === state.me.id ? 'toi' : enfant.display_name}`)
+      signalerCours(true)
+      toast(depart ? (seulementCeJour && ceJour ? `Changé pour le ${jourEnToutes(ceJour.date)}` : ecole ? 'Cours modifié' : 'Créneau modifié') : `${c.titre} ajouté pour ${enfant.id === state.me.id ? 'toi' : enfant.display_name}`)
       onClose()
     } catch {
       toast('Pas de réseau : réessaie dans un instant.', 'err')

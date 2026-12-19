@@ -186,3 +186,28 @@ test('l’emploi du temps d’un élève qui a son compte : à lui, montré à q
   assert.equal(listeDeNoms(['Léa']), 'Léa')
   assert.equal(listeDeNoms(['Léa', 'Tom', 'Mamie Jo']), 'Léa, Tom et Mamie Jo')
 })
+
+test('un cours changé ou retiré rien que pour un jour (les autres semaines ne bougent pas)', () => {
+  const ex = (o) => ({ cours_id: 'Technologie', member_id: 'lea', jour: '2026-12-10', annule: false, debut: null, fin: null, titre: null, salle: null, preparatifs: null, ...o })
+  // changé ce jeudi-là : l'heure, la salle (vide : aucune) et le sac
+  const d = { ...donnees, exceptions: [ex({ debut: '09:00', fin: '10:00', salle: '', preparatifs: ['Clé USB'] })] }
+  const c = creneauxDuJour(d, 'lea', jeu10)
+  const t = c.find((x) => x.titre === 'Technologie')
+  assert.equal(t.debut, '09:00')
+  assert.equal(t.fin, '10:00')
+  assert.equal(t.salle, null)
+  assert.deepEqual(t.preparatifs, ['Clé USB'])
+  assert.equal(t.exception.jour, '2026-12-10')
+  assert.equal(t.cours.debut, '08:00:00')
+  // la semaine suivante : comme d'habitude
+  const apres = creneauxDuJour(d, 'lea', new Date(2026, 11, 17, 7, 30)).find((x) => x.titre === 'Technologie')
+  assert.equal(apres.debut, '08:00')
+  assert.equal(apres.exception, undefined)
+  // retiré ce jour-là : il reste, barré, sans rien dans le sac
+  const r = creneauxDuJour({ ...donnees, exceptions: [ex({ annule: true })] }, 'lea', jeu10).find((x) => x.titre === 'Technologie')
+  assert.equal(r.annule, true)
+  assert.equal(r.motif, 'Pas ce jour-là')
+  assert.deepEqual(r.preparatifs, [])
+  // un nouveau nom ce jour-là
+  assert.ok(creneauxDuJour({ ...donnees, exceptions: [ex({ titre: 'Sortie au musée' })] }, 'lea', jeu10).some((x) => x.titre === 'Sortie au musée'))
+})
