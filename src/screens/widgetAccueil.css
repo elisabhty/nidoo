@@ -102,8 +102,8 @@
 .pm-amour svg { width:4.2cqi; height:4.2cqi; color:#ff5288 }
 .pm-friandise { bottom:1.6cqi; right:1.5cqi; background:#fff; width:10cqi; height:10cqi; padding:.8cqi }
 .pm-tache {
-  position:absolute; right:0; top:71cqi; width:45%; height:15.5cqi; transform:rotate(3deg);
-  display:flex; align-items:center; gap:2cqi; padding:0 2.8cqi; text-align:left;
+  position:absolute; right:0; top:71cqi; width:45%; min-height:15.5cqi; transform:rotate(3deg);
+  display:flex; align-items:center; gap:2cqi; padding:1.6cqi 2.8cqi; text-align:left;
   background:linear-gradient(115deg,#eefef9,#ceffed); box-shadow:inset 0 0 0 1px #fffa,var(--flotte); border-radius:5cqi;
 }
 .pm-case {
@@ -112,9 +112,11 @@
 }
 .pm-case svg { width:95%; height:95% }
 .pm-tache small { display:block; color:#127360; font-size:3.3cqi; margin-bottom:.5cqi; font-weight:840 }
-.pm-tache b { position:relative; display:block; color:#153b39; font-size:3.97cqi; font-weight:820; letter-spacing:-.025em; white-space:nowrap }
-.pm-tache b::after { content:''; position:absolute; left:0; top:50%; height:2px; width:100%; background:#20504c; transform:scaleX(0); transform-origin:left }
-.pm-tache[aria-pressed=true] b::after { transform:none }
+/* le nom de la tâche tient dans sa carte, sur deux lignes au besoin (Elisa, 19 déc. : « planning » en débordait) ;
+   cochée, chaque ligne se barre */
+.pm-tache b { display:block; color:#153b39; font-size:3.97cqi; font-weight:820; letter-spacing:-.025em; line-height:1.1; text-wrap:balance; overflow-wrap:break-word }
+.pm-tache b span { background:linear-gradient(#20504c,#20504c) 0 58% / 0 2px no-repeat; -webkit-box-decoration-break:clone; box-decoration-break:clone }
+.pm-tache[aria-pressed=true] b span { background-size:100% 2px }
 .pm-tache[aria-pressed=true] .pm-case { background:#18866a; border-color:#18866a }
 
 /* Le vote et le nombre de voix se lisent sur les options. */
@@ -176,7 +178,7 @@
   .pm-widget-photo[data-rang="0"] .pm-widget-signature { transition-delay:.32s }
   .pm-moka .pm-chat { animation:pm-chat-respire 2.4s 1s ease-in-out infinite alternate; transform-origin:50% 100% }
   .pm-score,.pm-amour,.pm-case svg,.pm-votants img { animation:pm-point .4s cubic-bezier(.23,.94,.33,1.55) }
-  .pm-tache b::after { transition:transform .27s ease-out }
+  .pm-tache b span { transition:background-size .27s ease-out }
   .pm-jauge { transition:width .33s ease; animation:pm-remplit .65s .57s backwards }
   .pm-moka:active,.pm-tache:active,.pm-sondage button:active { scale:.96 }
 }

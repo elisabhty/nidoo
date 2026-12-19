@@ -93,7 +93,7 @@ function Tache() {
         }
       }}>
       <span className="pm-case">{faite && <Check strokeWidth={3.5}/>}</span>
-      <span><small>{faite ? 'C’est fait !' : 'À faire'}</small><b>Mettre à jour le planning</b></span>
+      <span><small>{faite ? 'C’est fait !' : 'À faire'}</small><b><span>Mettre à jour le planning</span></b></span>
     </button>
   )
 }
