@@ -465,18 +465,20 @@ export function FolderView({ id, onBack, retour = 'Le fil' }: { id: string; onBa
             setScrolled(y > 110)
             if (heroText.current) heroText.current.style.opacity = String(Math.max(0, 1 - y / 100))
           }}>
-          {/* couverture */}
-          <div className="relative w-full overflow-hidden" style={{ height: 'calc(var(--sat) + 210px)' }}>
+          {/* couverture : elle descend sous l'arrondi du contenu, sur toute sa hauteur (Elisa, 19 déc. : « l'arrondi, il y a
+              comme un pic » : l'arrondi faisait 28 px et la photo ne passait que 20 px dessous ; le bas de l'arrondi
+              tombait sur le fond, et la photo s'arrêtait net en pointe de chaque côté) */}
+          <div className="relative w-full overflow-hidden" style={{ height: 'calc(var(--sat) + 218px)' }}>
             <FolderCover folder={folder} url={stats.cover} size="lg" />
             {stats.cover && <span className="album-flou absolute inset-x-0 bottom-0 h-[52%]" />}
             {stats.cover && <span className="absolute inset-0 bg-linear-to-t from-black/75 via-black/15 to-black/30" />}
-            <div ref={heroText} className={`absolute bottom-7 left-5 ${stats.cover ? 'right-5 text-white' : 'right-[40%] text-encre'}`}>
+            <div ref={heroText} className={`absolute bottom-9 left-5 ${stats.cover ? 'right-5 text-white' : 'right-[40%] text-encre'}`}>
               <h1 className="wrap-break-word font-rond text-titre1" style={stats.cover ? { textShadow: '0 2px 16px rgba(0,0,0,0.25)' } : undefined}>{folder.name}</h1>
               <p className={`mt-0.5 text-sous ${stats.cover ? 'text-white/85' : 'text-encre/65'}`}>{contentLine({ ...stats, photos: photos.length, notes: notes.length, subfolders: 0, audios: media.filter(m => m.kind === 'audio').length, videos: media.filter(m => m.kind === 'video').length })}</p>
             </div>
           </div>
 
-          <div data-glisse-racine="" className="relative -mt-5 rounded-t-[28px] bg-fond pb-4 pt-3">
+          <div data-glisse-racine="" className="relative -mt-7 rounded-t-[28px] bg-fond pb-4 pt-3">
             {(peutRelier || prives) && (
               <div className="flex flex-wrap gap-2 px-4 pt-1 empty:hidden">
                 {prives && <PastilleAcces folder={folder} gere={admin} changer={() => setSheet({ k: 'acces' })} />}
