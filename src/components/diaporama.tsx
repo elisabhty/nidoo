@@ -106,12 +106,32 @@ function EditeurDiaporama({ folder, photos, onClose }: { folder: Folder; photos:
       vivant = false
     }
   }, [folder.id]) // eslint-disable-line react-hooks/exhaustive-deps
-  // gardé sur le téléphone à chaque changement
+  // gardé sur le téléphone à chaque changement (un instant après, pour ne pas écrire à chaque lettre)
+  const aGarder = useRef<Diaporama | null>(null)
   useEffect(() => {
     if (!d) return
-    const t = window.setTimeout(() => void garderDiaporama(d), 400)
+    aGarder.current = d
+    const t = window.setTimeout(() => {
+      aGarder.current = null
+      void garderDiaporama(d)
+    }, 400)
     return () => window.clearTimeout(t)
   }, [d])
+  // on ferme, ou l'appli passe en arrière-plan : le dernier changement est gardé tout de suite. Avant, un texte écrit
+  // juste avant de fermer était perdu : en rouvrant, la photo n'avait plus rien (Elisa, 19 déc.)
+  useEffect(() => {
+    const vite = () => {
+      const x = aGarder.current
+      aGarder.current = null
+      if (x) void garderDiaporama(x)
+    }
+    const cachee = () => document.hidden && vite()
+    document.addEventListener('visibilitychange', cachee)
+    return () => {
+      document.removeEventListener('visibilitychange', cachee)
+      vite()
+    }
+  }, [])
 
   const { res, version } = useRessources(d)
   const [dispo, setDispo] = useState<Set<string> | null>(null)
