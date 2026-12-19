@@ -30,9 +30,9 @@ function Visages({ ids, gens }: { ids: string[]; gens: Gens }) {
 /** « de dire… », mais « d’avoir… » */
 const deQ = (q: string) => (/^[aeiouyàâéèêëîïôœùûh]/i.test(q.trim()) ? `d’${q.trim()}` : `de ${q.trim()}`)
 
-export function QuestionFamille({ jeu, c, petit = false }: { jeu: JeuDirect; c: ContenuDirect; petit?: boolean }) {
+export function QuestionFamille({ jeu, c, petit = false, verdict = false }: { jeu: JeuDirect; c: ContenuDirect; petit?: boolean; verdict?: boolean }) {
   const texte = jeu === 'probable' ? `Qui est le plus susceptible ${deQ(c.q ?? '')}` : jeu === 'dilemme' ? 'Tu préfères…' : 'Garde, échange ou zappe ?'
-  return <p className={`font-rond font-extrabold leading-snug text-[#111] ${petit ? 'mb-3 text-sous' : jeu === 'dilemme' ? 'text-[22px]' : 'soiree-question'}`}>{texte}</p>
+  return <p className={`font-rond font-extrabold leading-snug text-[#111] ${verdict ? 'soiree-question-verdict mb-3' : petit ? 'mb-3 text-sous' : jeu === 'dilemme' ? 'text-[22px]' : 'soiree-question'}`}>{texte}</p>
 }
 
 // ───────────── Qui est le plus susceptible de… ─────────────
@@ -81,7 +81,7 @@ export function VerdictProbable({ s, moi, gens }: { s: SalonDirect; moi: string;
             </span>
             <span className="relative mt-1.5 flex items-center gap-1.5 text-[11.5px] font-bold text-neutral-700">
               {votants.length} voix · <Visages ids={votants} gens={gens} />
-              {s.reponses?.[moi] === cible && <span className="soiree-sticker rounded-full bg-[#111] px-2 py-0.5 text-[10px] font-extrabold uppercase text-[#FDE047]" style={{ '--rot': '-4deg' } as CSSProperties}>Ton vote</span>}
+              {s.reponses?.[moi] === cible && <span className="soiree-sticker shrink-0 whitespace-nowrap rounded-full bg-[#111] px-2 py-0.5 text-[10px] font-extrabold uppercase text-[#FDE047]" style={{ '--rot': '-4deg' } as CSSProperties}>Ton vote</span>}
             </span>
           </div>
         )
@@ -207,7 +207,7 @@ export function VerdictDilemme({ s, moi, gens }: { s: SalonDirect; moi: string; 
             </span>
             <span className="relative mt-1.5 flex flex-wrap items-center gap-2 text-[11.5px] font-bold text-[#111]">
               {ids.length > 0 && <><Visages ids={ids} gens={gens} />{ids.map((id) => nomDe(gens.get(id), moi)).join(', ')}</>}
-              {s.reponses?.[moi] === i && <span className="soiree-sticker rounded-full bg-[#111] px-2 py-0.5 text-[10px] font-extrabold uppercase text-[#FDE047]" style={{ '--rot': '-4deg' } as CSSProperties}>Ton choix</span>}
+              {s.reponses?.[moi] === i && <span className="soiree-sticker shrink-0 whitespace-nowrap rounded-full bg-[#111] px-2 py-0.5 text-[10px] font-extrabold uppercase text-[#FDE047]" style={{ '--rot': '-4deg' } as CSSProperties}>Ton choix</span>}
             </span>
           </div>
         )

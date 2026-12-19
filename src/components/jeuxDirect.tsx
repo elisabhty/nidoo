@@ -232,8 +232,10 @@ function Salon({ jeu }: { jeu: Def }) {
           )}
         </div>
 
-        <div className={`flex w-full flex-col justify-center ${phase === 'reglages' || phase === 'charge' ? 'mb-auto' : 'grow'}`}>
-        <div className={`relative flex w-full flex-col pt-3 ${phase === 'revele' || phase === 'vote' ? 'mt-1.5' : 'mt-3'} ${phase === 'jeu' ? 'max-h-[560px] grow' : ''}`}>
+        <div className={`flex w-full flex-col ${phase === 'reglages' || phase === 'charge' ? 'mb-auto justify-center' : 'grow'}`}>
+        {/* en partie, la carte garde la même taille d'une étape à l'autre (répondre, attendre, découvrir) : elle prend la
+            place qui reste, au lieu de flotter au milieu avec du vide au-dessus et en dessous (Elisa, 19 déc.) */}
+        <div className={`relative flex w-full flex-col pt-3 ${phase === 'revele' || phase === 'vote' ? 'mt-1.5' : 'mt-3'} ${phase === 'jeu' || phase === 'attente' ? 'max-h-[720px] grow' : phase === 'reglages' || phase === 'charge' ? '' : 'grow'}`}>
           {phase !== 'reglages' && (
             <span className="soiree-cadre absolute left-4 top-0 z-20 max-w-[85%] -rotate-2 truncate rounded-md bg-(--accent) px-3 py-1 font-rond text-[11px] font-extrabold uppercase tracking-wider text-white">
               {phase === 'attente' ? '📡 En direct' : phase === 'revele' ? RUBAN_VERDICT[jeu.id] : phase === 'vote' ? RUBAN_VOTE[jeu.id] : jeu.id === 'classe' ? s?.contenu.titre : RUBAN[jeu.id]}
@@ -282,7 +284,7 @@ function Salon({ jeu }: { jeu: Def }) {
               <button type="button" onClick={() => lancer(ambReglee, Math.min(longueur, dispo))} className="soiree-bouton mt-3 w-full rounded-2xl bg-[#FDE047] py-3.5 font-rond text-titre3 font-extrabold uppercase tracking-wide text-[#111]">C’est parti !</button>
             </div>
           ) : phase === 'jeu' ? (
-            <div key={`${s.id}-${s.manche}`} className="soiree-grande soiree-entre flex grow flex-col rounded-3xl bg-[#FDE047] px-4 pb-4 pt-7">
+            <div key={`${s.id}-${s.manche}`} className="soiree-grande soiree-entre flex grow flex-col rounded-3xl bg-[#FDE047] px-4 pb-4 pt-8">
               {jeu.id === 'avoues' && <JouerAvoues c={s.contenu} repondre={repondre} />}
               {jeu.id === 'grave' && <JouerGrave c={s.contenu} repondre={repondre} />}
               {jeu.id === 'classe' && <JouerClasse c={s.contenu} repondre={repondre} />}
@@ -295,7 +297,7 @@ function Salon({ jeu }: { jeu: Def }) {
               {jeu.id === 'dilemme' && <JouerDilemme c={s.contenu} repondre={repondre} />}
             </div>
           ) : phase === 'vote' ? (
-            <div key={`v-${s.id}-${s.manche}`} className="soiree-grande soiree-entre rounded-3xl bg-[#FDE047] px-4 pb-4 pt-7">
+            <div key={`v-${s.id}-${s.manche}`} className="soiree-grande soiree-entre flex grow flex-col rounded-3xl bg-[#FDE047] px-4 pb-4 pt-8">
               {jeu.id === 'ecrit' && <p className="mb-2 font-rond text-sous font-extrabold leading-snug text-[#111]">{s.contenu.q}</p>}
               {jeu.id === 'ecrit' && <VoterEcrit s={s} gens={gens} moi={moi.id} monTexte={monTexte.current} repondre={repondre} />}
               {jeu.id === 'verites' && <VoterVerites s={s} gens={gens} moi={moi.id} repondre={repondre} />}
@@ -303,8 +305,8 @@ function Salon({ jeu }: { jeu: Def }) {
             </div>
           ) : phase === 'attente' ? (
             // plus de bouton « Révéler » (Elisa, 12 déc.) : tout se dévoile seul quand chacun a répondu
-            <div className="soiree-grande soiree-entre rounded-3xl bg-[#FEF9EE] px-5 pb-5 pt-7 text-center">
-              <span className="soiree-cadre mx-auto mb-2 flex h-12 w-12 items-center justify-center rounded-full bg-[#FDE047] text-xl motion-safe:animate-bounce" aria-hidden="true">📡</span>
+            <div className="soiree-grande soiree-entre flex grow flex-col items-center justify-center rounded-3xl bg-[#FEF9EE] px-5 pb-5 pt-8 text-center">
+              <span className="soiree-cadre mx-auto mb-2 flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#FDE047] text-xl motion-safe:animate-bounce" aria-hidden="true">📡</span>
               <h3 className="font-rond text-titre3 font-extrabold text-[#111]">{etape === 2 ? 'Tes votes sont envoyés !' : 'Ta réponse est envoyée !'}</h3>
               <p className="mt-1 text-note font-bold text-neutral-600">{deux && etape === 1 ? (jeu.id === 'connait' ? 'Les réponses s’affichent dès que tout le monde a écrit.' : 'Les votes commencent dès que tout le monde a écrit.') : 'Tout se dévoile dès que tout le monde a répondu.'}</p>
               {patience && peutForcer && (
@@ -314,8 +316,9 @@ function Salon({ jeu }: { jeu: Def }) {
               )}
             </div>
           ) : (
-            <div key={`r-${s.id}-${s.manche}`} className="soiree-grande soiree-entre rounded-3xl bg-[#FEF9EE] px-4 pb-3.5 pt-6">
-              <Question jeu={jeu.id} c={s.contenu} petit />
+            // le ruban ne mord plus sur la question (pt-8) ; la question prend la place libre, la réponse de la famille en dessous
+            <div key={`r-${s.id}-${s.manche}`} className="soiree-grande soiree-entre flex grow flex-col rounded-3xl bg-[#FEF9EE] px-4 pb-3.5 pt-8">
+              <Question jeu={jeu.id} c={s.contenu} verdict />
               {jeu.id === 'avoues' && <VerdictAvoues s={s} moi={moi.id} gens={gens} />}
               {jeu.id === 'grave' && <VerdictGrave s={s} moi={moi.id} gens={gens} />}
               {jeu.id === 'classe' && <VerdictClasse s={s} moi={moi.id} gens={gens} />}
@@ -371,11 +374,11 @@ const CONSIGNE: Record<JeuDirect, string> = {
   dilemme: 'Un seul choix possible ! Personne ne voit le tien avant la fin.',
 }
 
-function Question({ jeu, c, petit = false }: { jeu: JeuDirect; c: ContenuDirect; petit?: boolean }) {
+function Question({ jeu, c, petit = false, verdict = false }: { jeu: JeuDirect; c: ContenuDirect; petit?: boolean; verdict?: boolean }) {
   if (jeu === 'classe') return null
-  if (JEUX_FAMILLE.includes(jeu)) return <QuestionFamille jeu={jeu} c={c} petit={petit} />
+  if (JEUX_FAMILLE.includes(jeu)) return <QuestionFamille jeu={jeu} c={c} petit={petit} verdict={verdict} />
   const texte = jeu === 'grave' ? `${c.q} Grave à combien ?` : jeu === 'verites' ? `Thème : ${c.q}` : c.q
-  return <p className={`font-rond font-extrabold leading-snug text-[#111] ${petit ? 'mb-3 text-sous' : 'soiree-question'}`}>{texte}</p>
+  return <p className={`font-rond font-extrabold leading-snug text-[#111] ${verdict ? 'soiree-question-verdict mb-3' : petit ? 'mb-3 text-sous' : 'soiree-question'}`}>{texte}</p>
 }
 
 const gros = 'soiree-bouton w-full rounded-2xl py-3 font-rond text-sous font-extrabold uppercase tracking-wide disabled:opacity-55'
@@ -521,7 +524,7 @@ function VerdictAvoues({ s, moi, gens }: PropsVerdict) {
               <span className="flex min-w-0 items-center gap-2">
                 <span aria-hidden="true">{l.emoji}</span>
                 <span className="font-rond text-sous font-extrabold uppercase text-[#111]">{l.label}</span>
-                {l.moiIci && <span className="soiree-sticker rounded-full bg-[#111] px-2 py-0.5 text-[10px] font-extrabold uppercase text-[#FDE047]" style={{ '--rot': '-4deg' } as CSSProperties}>Ton choix</span>}
+                {l.moiIci && <span className="soiree-sticker shrink-0 whitespace-nowrap rounded-full bg-[#111] px-2 py-0.5 text-[10px] font-extrabold uppercase text-[#FDE047]" style={{ '--rot': '-4deg' } as CSSProperties}>Ton choix</span>}
               </span>
               <span className="font-rond text-[26px] font-extrabold leading-none text-[#111]">{pct}%</span>
             </span>
@@ -544,7 +547,7 @@ function VerdictGrave({ s, moi, gens }: PropsVerdict) {
       <div className="soiree-cadre mb-3 rounded-2xl bg-[#FDE047] p-3">
         <div className="flex items-center justify-between">
           <span className="text-[11px] font-extrabold uppercase tracking-wider text-neutral-800">Moyenne de la famille</span>
-          {mienne !== undefined && <span className="rounded-full border-2 border-[#111] bg-white px-2 py-0.5 text-[11px] font-extrabold">Ta note : {mienne}/10</span>}
+          {mienne !== undefined && <span className="shrink-0 whitespace-nowrap rounded-full border-2 border-[#111] bg-white px-2 py-0.5 text-[11px] font-extrabold">Ta note : {mienne}/10</span>}
         </div>
         <p className="my-1 text-center font-rond text-[40px] font-extrabold leading-none text-[#111]">{moy.toFixed(1).replace('.', ',')} / 10</p>
         <div className="relative px-2 pb-1 pt-8">
