@@ -1046,6 +1046,19 @@ export function useFocusPose<T extends HTMLElement>(actif = true) {
   return ref
 }
 
+/** La dernière façon d'agir : au clavier (Tab, flèches) ou au doigt. Une feuille d'actions ouverte au doigt ne pose
+ *  plus le focus sur son premier bouton : sur l'iPhone, il s'y dessinait l'anneau violet du clavier, coupé en deux
+ *  barres au-dessus et au-dessous de « Plans » (Elisa, 19 déc. : « pourquoi il y a cette barre »). */
+let auClavier = false
+if (typeof window !== 'undefined') {
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'Tab' || e.key.startsWith('Arrow')) auClavier = true
+  }, true)
+  window.addEventListener('pointerdown', () => {
+    auClavier = false
+  }, true)
+}
+
 /** Propose plusieurs actions dans une feuille iOS ; renvoie l'indice choisi, ou -1 si annulé. */
 export function choisir(o: Omit<Ask, 'resolve'>): Promise<number> {
   // une feuille d'actions ouverte pendant qu'on écrit : le clavier se range d'abord, puis elle monte (plus de flash
@@ -1110,13 +1123,15 @@ export function ActionSheetHost() {
     if (!ask) return
     const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null
     const controls = () => Array.from(dialog.current?.querySelectorAll<HTMLButtonElement>('button:not([tabindex="-1"])') ?? [])
-    // (une confirmation qui efface : le clavier se pose sur « Annuler », pas sur « Supprimer »)
-    const frame = requestAnimationFrame(() => (dialog.current?.querySelector<HTMLButtonElement>('[data-premier]') ?? controls()[0])?.focus({preventScroll:true}))
+    // au clavier : le focus va au premier bouton (une confirmation qui efface : sur « Annuler », pas sur « Supprimer »).
+    // Au doigt : sur la fenêtre elle-même (VoiceOver lit son titre), sans anneau sur un bouton.
+    const frame = requestAnimationFrame(() => (auClavier ? dialog.current?.querySelector<HTMLButtonElement>('[data-premier]') ?? controls()[0] : dialog.current)?.focus({preventScroll:true}))
     const cancel = () => {ask.resolve(-1); setAsk(null)}
     const onKey = (e: KeyboardEvent) => {
       if(e.key === 'Escape') {e.preventDefault(); cancel(); return}
       if(e.key !== 'Tab') return
       const list = controls(), first = list[0], last = list[list.length - 1]
+      if(document.activeElement === dialog.current) {e.preventDefault(); (e.shiftKey ? last : first)?.focus(); return}
       if(e.shiftKey && document.activeElement === first) {e.preventDefault(); last?.focus()}
       else if(!e.shiftKey && document.activeElement === last) {e.preventDefault(); first?.focus()}
     }
@@ -1156,7 +1171,7 @@ export function ActionSheetHost() {
   if (conf?.jeu) {
     const action = ask.actions[0]
     return (
-      <div ref={dialog} className={`absolute inset-0 z-60 flex items-center justify-center px-7 ${sortie ? 'pointer-events-none' : ''}`} style={{ paddingTop: 'var(--sat)', paddingBottom: 'var(--sab)' }} role="alertdialog" aria-modal="true" aria-labelledby="confirmation-titre" aria-describedby={ask.message ? 'confirmation-texte' : undefined}>
+      <div ref={dialog} tabIndex={-1} className={`absolute inset-0 z-60 outline-hidden flex items-center justify-center px-7 ${sortie ? 'pointer-events-none' : ''}`} style={{ paddingTop: 'var(--sat)', paddingBottom: 'var(--sab)' }} role="alertdialog" aria-modal="true" aria-labelledby="confirmation-titre" aria-describedby={ask.message ? 'confirmation-texte' : undefined}>
         <button data-haptique="non" className={`${sortie ? 'anim-efface' : enchainee ? '' : 'anim-fondu'} absolute inset-0 bg-black/40`} onClick={() => done(-1)} tabIndex={-1} aria-label="Annuler" />
         <div className={`${sortie ? 'dialogue-sort' : 'dialogue-entre'} jeu-dialogue relative w-full max-w-[310px] px-5 pb-5 pt-6 text-center`}>
           {conf.icone && <span className="jeu-dialogue-icone mx-auto mb-3 flex h-14 w-14 items-center justify-center" aria-hidden="true">{conf.icone}</span>}
@@ -1173,7 +1188,7 @@ export function ActionSheetHost() {
   if (conf) {
     const action = ask.actions[0]
     return (
-      <div ref={dialog} className={`absolute inset-0 z-60 flex items-center justify-center px-7 ${sortie ? 'pointer-events-none' : ''}`} style={{ paddingTop: 'var(--sat)', paddingBottom: 'var(--sab)' }} role="alertdialog" aria-modal="true" aria-labelledby="confirmation-titre" aria-describedby={ask.message ? 'confirmation-texte' : undefined}>
+      <div ref={dialog} tabIndex={-1} className={`absolute inset-0 z-60 outline-hidden flex items-center justify-center px-7 ${sortie ? 'pointer-events-none' : ''}`} style={{ paddingTop: 'var(--sat)', paddingBottom: 'var(--sab)' }} role="alertdialog" aria-modal="true" aria-labelledby="confirmation-titre" aria-describedby={ask.message ? 'confirmation-texte' : undefined}>
         <button data-haptique="non" className={`${sortie ? 'anim-efface' : enchainee ? '' : 'anim-fondu'} absolute inset-0 bg-black/30`} onClick={() => done(-1)} tabIndex={-1} aria-label="Annuler" />
         {/* (Elisa, 3 déc. : « un peu trop imposante pour une simple confirmation » : plus petite, moins d'air, une
             petite icône, un bouton sans ombre) */}
@@ -1201,9 +1216,9 @@ export function ActionSheetHost() {
     )
   }
   return (
-    <div ref={dialog} className={`absolute inset-0 z-60 flex flex-col justify-end px-2.5 ${sortie ? 'pointer-events-none' : ''}`} style={{ paddingBottom: 'calc(var(--sab) + 10px)' }} role="alertdialog" aria-modal="true" aria-label={ask.title ?? 'Actions'}>
+    <div ref={dialog} tabIndex={-1} className={`absolute inset-0 z-60 outline-hidden flex flex-col justify-end px-2.5 ${sortie ? 'pointer-events-none' : ''}`} style={{ paddingBottom: 'calc(var(--sab) + 10px)' }} role="alertdialog" aria-modal="true" aria-label={ask.title ?? 'Actions'}>
       <button data-haptique="non" className={`${sortie ? 'anim-efface' : enchainee ? '' : 'anim-fondu'} absolute inset-0 bg-black/30`} onClick={() => done(-1)} tabIndex={-1} aria-label="Annuler" />
-      <div className={`${sortie ? 'anim-descend' : 'anim-monte'} relative`}>
+      <div className={`${sortie ? 'anim-descend' : 'anim-monte'} feuille-actions relative`}>
         <div className="verre overflow-hidden rounded-[26px] bg-white/85">
           {(ask.title || ask.message) && (
             <div className="border-b border-trait px-5 py-3.5 text-center">
