@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { loadTs } from './loadTs.mjs'
 const { lireNotes, lienDuLieu, ficheDe } = await loadTs('src/lib/liensNotes.ts')
 const { routeEvenement } = await loadTs('src/lib/allerEvenement.ts')
-const { lieuSousTitre } = await loadTs('src/lib/lieuEvenement.ts')
+const { lieuSousTitre, lieuDansListe, villeDe } = await loadTs('src/lib/lieuEvenement.ts')
 
 const MAPS = 'https://maps.app.goo.gl/s8ZZuoNsVtP6Ktbm9?g_st=ic'
 const ecole = { id: 'e1', family_id: 'f', nom: 'École', adresse: '3 rue des Écoles, Annecy', lat: 45.9, lon: 6.1, rayon_m: 150, created_at: '' }
@@ -63,6 +63,15 @@ test('le lieu ne répète pas le titre', () => {
   assert.equal(lieuSousTitre("Gulli Parc\nAllée de l'avant scène, Lieusaint", 'gulli parc'), "Allée de l'avant scène, Lieusaint")
   assert.equal(lieuSousTitre('Gulli Parc Carré Sénart', 'Gulli Parc Carré Sénart'), '')
   assert.equal(lieuSousTitre('Cabinet du Dr Martin, Annecy', 'Dentiste de Léa'), 'Cabinet du Dr Martin')
+})
+
+test('dans une liste, une adresse trop longue se dit par sa ville', () => {
+  assert.equal(villeDe("Shopping Parc de Carré Sénart Allée de l'avant scène, 77127 Lieusaint"), 'Lieusaint')
+  assert.equal(villeDe('3 rue des Lilas, 74000 Annecy, France'), 'Annecy')
+  assert.equal(villeDe('Chez Mamie'), '')
+  assert.equal(lieuDansListe("Shopping Parc de Carré Sénart Allée de l'avant scène, 77127 Lieusaint"), 'Lieusaint')
+  assert.equal(lieuDansListe('3 rue des Lilas, Annecy'), '3 rue des Lilas, Annecy')
+  assert.equal(lieuDansListe('Une très longue adresse sans aucune virgule dedans du tout'), 'Une très longue adresse sans aucune virgule dedans du tout')
 })
 
 test('la fiche d’une envie : seulement un lien Google Maps ou Plans', () => {

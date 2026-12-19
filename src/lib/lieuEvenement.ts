@@ -43,6 +43,20 @@ export function lieuCourt(texte: string | null | undefined): string {
 
 const plat = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z\d]+/g, ' ').trim()
 
+/** La ville d'une adresse (« …, 77127 Lieusaint » → « Lieusaint ») ; '' si on ne la trouve pas. */
+export function villeDe(adresse: string): string {
+  const parts = adresse.split(',').map((x) => x.trim()).filter(Boolean)
+  if (parts.length < 2) return ''
+  const ville = parts[parts.length - 1].replace(/\b\d{4,5}\b/g, '').replace(/\s+/g, ' ').trim()
+  return /^(france|belgique|suisse)$/i.test(ville) && parts.length > 2 ? villeDe(parts.slice(0, -1).join(', ')) : ville
+}
+
+/** Dans une liste, une adresse trop longue (deux ou trois lignes de violet sous le titre) se dit par sa ville : la
+ *  fiche donne l'adresse entière, et un toucher ouvre l'itinéraire (Elisa, 19 déc. : « trop de couleur »). */
+export function lieuDansListe(texte: string, max = 34): string {
+  return texte.length > max ? villeDe(texte) || texte : texte
+}
+
 /** Le lieu écrit sous le titre de l'événement. Quand il porte le même nom (« Gulli Parc Carré Sénart »), la suite de
  *  son adresse, plus utile que le nom écrit deux fois ; '' quand il n'y a rien de plus à dire. */
 export function lieuSousTitre(texte: string | null | undefined, titre: string): string {

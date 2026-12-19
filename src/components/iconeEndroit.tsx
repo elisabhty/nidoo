@@ -2,7 +2,7 @@
 // « Chez Mamie » un cœur. Personne n'a d'icône à choisir : on écrit le nom, l'image suit.
 import { Baby, Backpack, Briefcase, Heart, House, MapPin, Music, ShoppingBasket, Stethoscope, TrainFront, Trees, Volleyball, ChevronRight, Link2, Video, type LucideIcon } from 'lucide-react'
 import { endroitNomme, genreEndroit, nomDuLieu, type GenreEndroit } from '../lib/endroits'
-import { lieuCourt, lieuSousTitre } from '../lib/lieuEvenement'
+import { lieuCourt, lieuDansListe, lieuSousTitre } from '../lib/lieuEvenement'
 import { routeEvenement } from '../lib/allerEvenement'
 import { lienDuLieu } from '../lib/liensNotes'
 import { ouvrirAdresse, suivreRoute } from '../lib/plans'
@@ -69,11 +69,11 @@ export function LieuEvt({ ev: evenement, endroits }: { ev: Pick<FamEvent, 'title
   const route = routeEvenement(ev, endroits)
   const colle = lienDuLieu(ev.lieu)
   const e = endroitNomme(nomDuLieu(ev.lieu), endroits)
-  const texte = e ? e.nom : colle ? colle.reste || colle.lien.nom : lieuSousTitre(ev.lieu, ev.title) || (route ? 'Y aller' : lieuCourt(ev.lieu))
+  const texte = e ? e.nom : colle ? colle.reste || colle.lien.nom : lieuDansListe(lieuSousTitre(ev.lieu, ev.title)) || (route ? 'Y aller' : lieuCourt(ev.lieu))
   const dedans = (
     <>
       {e ? <IconeEndroit nom={e.nom} size={12} className="mt-[3px]" /> : colle && colle.lien.genre !== 'carte' ? <Link2 size={12} strokeWidth={2.4} className="mt-[3px] shrink-0" aria-hidden="true" /> : <MapPin size={12} strokeWidth={2.4} className="mt-[3px] shrink-0" aria-hidden="true" />}
-      <span className={`min-w-0 wrap-break-word ${route ? 'font-semibold' : e ? 'font-medium' : ''}`}>
+      <span className={`min-w-0 wrap-break-word ${route || e ? 'font-medium' : ''}`}>
         {texte}
         {/* la flèche dit qu'on y va : « Dans 8 jours », juste au-dessus, est violet aussi et ne se touche pas */}
         {route && <ChevronRight size={13} strokeWidth={2.8} className="-mt-px ml-0.5 inline align-middle" aria-hidden="true" />}

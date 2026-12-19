@@ -2931,7 +2931,7 @@ export default function Organize({ retour }: { /** ouvert depuis la carte de l'a
                                 <span className="min-w-0 flex-1">
                                   <span id={`evt-${e.id}-t`} data-nom="" aria-hidden="true" className="block wrap-break-word text-corps leading-snug text-pretty">{titreCalendrier(e)}</span>
                                   {/* (avec l'île : à l'étroit, elle passe seule à la ligne, l'heure reste entière) */}
-                                  <span id={`evt-${e.id}-q`} aria-hidden="true" className={`mt-0.5 text-note ${enDirect.includes(e.id) ? 'flex flex-wrap items-center gap-x-1.5' : 'block'} ${today ? 'font-semibold text-peche-fonce' : 'text-brume'}`}>
+                                  <span id={`evt-${e.id}-q`} aria-hidden="true" className={`mt-0.5 text-note ${enDirect.includes(e.id) ? 'flex flex-wrap items-center gap-x-1.5' : 'block'} ${today ? 'font-semibold text-encre' : 'text-brume'}`}>
                                     {/* la date entière, pour VoiceOver : la ligne dit « Dans 25 jours » */}
                                     <span className="sr-only">{at.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}, </span>
                                     {enDirect.includes(e.id) ? <><span>{quandListe(e, at, { auj: start, premier: k === 0, date: filtreAnniv })}</span><IleDirect /></> : quandListe(e, at, { auj: start, premier: k === 0, date: filtreAnniv })}
@@ -2941,9 +2941,9 @@ export default function Organize({ retour }: { /** ouvert depuis la carte de l'a
                                     <span className="flex flex-wrap items-start gap-x-3">
                                       <LieuEvt ev={e} endroits={state.endroits} />
                                       {prep && (
-                                        // « 2/5 préparatifs » (Elisa, 3 déc.) : gris ; en pêche quand ça presse et qu'il en reste ;
-                                        // en vert quand tout est prêt
-                                        <span className={`mt-0.5 flex items-center gap-1 whitespace-nowrap text-note ${prep.faites >= prep.total ? 'font-semibold text-vert-fonce' : at.getTime() - Date.now() < 2 * 86400000 ? 'font-semibold text-peche-fonce' : 'text-brume'}`}>
+                                        // « 2/5 préparatifs » (Elisa, 3 déc.) : en gris, et plus appuyé quand ça presse et qu'il en reste.
+                                        // Plus de pêche ni de vert (Elisa, 19 déc. : « trop de couleur au niveau de l'événement »)
+                                        <span className={`mt-0.5 flex items-center gap-1 whitespace-nowrap text-note text-brume ${prep.faites < prep.total && at.getTime() - Date.now() < 2 * 86400000 ? 'font-semibold' : ''}`}>
                                           <ListChecks size={13} strokeWidth={2.4} className="shrink-0" aria-hidden="true" />
                                           {/* le nombre saute quand un proche coche un préparatif (pas de notification) */}
                                           {prep.faites >= prep.total ? (
@@ -2976,16 +2976,17 @@ export default function Organize({ retour }: { /** ouvert depuis la carte de l'a
                                 )}
                               </span>
                             </LigneEvt>
-                            {/* ce qu'on peut faire d'un toucher, sans ouvrir la fiche : ses idées cadeaux, le billet en grand */}
+                            {/* ce qu'on peut faire d'un toucher, sans ouvrir la fiche : ses idées cadeaux, le billet en grand. Toutes du
+                                même violet clair (avant : pêche, vert, violet côte à côte) */}
                             {puces && (
                               <div className="flex flex-wrap gap-1.5 pb-3 pl-[70px] pr-3.5">
                                 {wishlists.map((w) => (
-                                  <button key={w.membre + w.occasion} type="button" onClick={() => (tap(), demanderEnvies(w))} className="presse cible flex min-h-8 items-center gap-1.5 rounded-full bg-peche-doux px-2.5 text-note font-semibold text-peche-fonce">
+                                  <button key={w.membre + w.occasion} type="button" onClick={() => (tap(), demanderEnvies(w))} className="presse cible flex min-h-8 items-center gap-1.5 rounded-full bg-teinte-doux px-2.5 text-note font-semibold text-teinte-fonce">
                                     <Gift size={14} strokeWidth={2.4} className="shrink-0" aria-hidden="true" /> {w.membre === state.me.id ? 'Ma wishlist' : fete ? 'Idées cadeaux' : `Wishlist de ${state.members.find((m) => m.id === w.membre)?.display_name}`}
                                   </button>
                                 ))}
                                 {billets && (
-                                  <button type="button" onClick={() => (tap(), billets.n === 1 && billets.photo ? setBilletVu({ e, at }) : setOpen({ e, at }))} className="presse cible flex min-h-8 items-center gap-1.5 rounded-full bg-vert-doux px-2.5 text-note font-semibold text-vert-fonce">
+                                  <button type="button" onClick={() => (tap(), billets.n === 1 && billets.photo ? setBilletVu({ e, at }) : setOpen({ e, at }))} className="presse cible flex min-h-8 items-center gap-1.5 rounded-full bg-teinte-doux px-2.5 text-note font-semibold text-teinte-fonce">
                                     <Ticket size={14} strokeWidth={2.4} className="shrink-0" aria-hidden="true" /> {billets.n > 1 ? `${billets.n} billets` : 'Billet'}
                                   </button>
                                 )}
