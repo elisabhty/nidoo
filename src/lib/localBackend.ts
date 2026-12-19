@@ -1234,7 +1234,7 @@ export function createLocalBackend(): Backend {
       save()
     },
     // Les jeux de soirée en direct, en démo : trois proches fictifs rejoignent le salon et répondent sous tes yeux.
-    async soiree(fid, jeu, action, id, manche, valeur) {
+    async soiree(fid, jeu, action, id, manche, valeur, partenaireDemo) {
       const f = db.families[fid]
       const moi = f?.members.find((m) => m.user_id === db.userId)
       if (!f || !moi) throw new Error('PAS_MEMBRE')
@@ -1247,7 +1247,7 @@ export function createLocalBackend(): Backend {
           const proches = f.members.filter((m) => m.user_id && m.user_id !== db.userId).slice(0, 3)
           proches.forEach((m, i) => window.setTimeout(() => {
             const x = salons.get(cle)
-            if (!x || x.joueurs.includes(m.id)) return
+            if (!x || x.joueurs.includes(m.id) || x.contenu.amb === 'couple') return
             x.joueurs = [...x.joueurs, m.id]
             bougeSalon(x)
             planifierSalon(x, m.id)
@@ -1265,8 +1265,17 @@ export function createLocalBackend(): Backend {
         if (!(DEUX_TEMPS.includes(jeu) && (s.etape ?? 1) === 1 && Object.keys(cachees.get(`${s.id}:1`) ?? {}).length < 2)) suiteSalon(s)
       }
       else if (action === 'suivante') {
+        const enDuo = s.contenu.amb === 'couple'
         s.manche += 1
         s.contenu = valeur as ContenuDirect
+        // Seuls les joueurs simulés changent de place. Un salon réel reste commun à la maison.
+        if (s.contenu.amb === 'couple' && partenaireDemo && f.members.some((m) => m.id === partenaireDemo && m.user_id && m.id !== moi.id)) {
+          s.joueurs = [moi.id, partenaireDemo]
+          if (jeu === 'connait') s.contenu.vedette = partenaireDemo
+        } else if (enDuo && s.contenu.amb !== 'couple') {
+          s.joueurs = [moi.id, ...f.members.filter((m) => m.user_id && m.id !== moi.id).slice(0, 3).map((m) => m.id)]
+          if (jeu === 'connait' && !s.joueurs.includes(s.contenu.vedette ?? '')) s.contenu.vedette = moi.id
+        }
         s.ont_repondu = []
         s.reponses = null
         s.etape = 1

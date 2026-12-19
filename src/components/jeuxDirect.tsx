@@ -4,10 +4,10 @@ import {
   AMBIANCES_DIRECT, DEUX_TEMPS, LONGUEURS, RANGS, chaos, demarrer, manches, prochaine, suivanteDansPartie, thermo, unite,
   type ActionDirect, type ContenuDirect, type JeuDirect, type ReponseDirect, type SalonDirect,
 } from '../lib/soireesDirect'
-import { useHome } from '../lib/store'
+import { EN_LIGNE, useHome } from '../lib/store'
 import { select, success, tap } from '../lib/haptic'
 import type { Member } from '../lib/types'
-import { Avatar, Page } from './ui'
+import { Avatar, Page, choisir } from './ui'
 import { usePrevenir } from './salle'
 import { ReactionsJeu } from './reactionsJeu'
 import { JEUX_FAMILLE, JouerDilemme, JouerProbable, JouerTrio, QuestionFamille, VerdictDilemme, VerdictProbable, VerdictTrio, bulleFamille } from './jeuxDirectFamille'
@@ -104,12 +104,12 @@ function Salon({ jeu }: { jeu: Def }) {
     }
   }, [rpc, api, fid, jeu.id, appliquer, lire])
 
-  const agir = async (action: Exclude<ActionDirect, 'entrer' | 'lire' | 'quitter'>, valeur?: unknown) => {
+  const agir = async (action: Exclude<ActionDirect, 'entrer' | 'lire' | 'quitter'>, valeur?: unknown, partenaireDemo?: string) => {
     const c = ref.current
     if (!rpc || !c || verrou.current) return
     verrou.current = true
     try {
-      appliquer(await rpc(fid, jeu.id, action, c.id, c.manche, valeur))
+      appliquer(await rpc(fid, jeu.id, action, c.id, c.manche, valeur, partenaireDemo))
       setErreur('')
     } catch {
       setErreur('Ça n’est pas passé. Réessaie.')
@@ -152,9 +152,34 @@ function Salon({ jeu }: { jeu: Def }) {
   const [ambChoix, setAmbChoix] = useState<string | null>(null)
   const [longueur, setLongueur] = useState<number>(10)
   const ambReglee = ambChoix ?? (amb && ambiances.some((a) => a.cle === amb) ? amb : ambiances[0].cle)
+  // Un thème choisi dans les réglages reste local jusqu’au lancement du salon.
+  const couple = (enPartie ? amb : ambReglee) === 'couple'
+  const duoDemo = couple && !EN_LIGNE && !enPartie
+  const invitationEnCours = absents.some(prevenu)
+  const inviterUnePersonne = async () => {
+    const i = await choisir({
+      title: 'Qui veux-tu inviter ?',
+      message: 'Une seule personne recevra ton invitation. La maison peut rejoindre le salon.',
+      actions: aPrevenir.map((id) => ({ label: nomDe(gens.get(id), moi.id) })),
+    })
+    const cible = aPrevenir[i]
+    if (cible && ref.current?.joueurs.length === 1 && !ref.current.joueurs.includes(cible)) await prevenir(cible)
+  }
   const dispo = manches(jeu.id, ambReglee).length
   const choixLongueur = [...new Set(LONGUEURS.map((n) => Math.min(n, dispo)))]
-  const lancer = (a: string, n: number) => { select(); void agir('suivante', avecVedette(demarrer(jeu.id, a, n), true)) }
+  const lancer = async (a: string, n: number) => {
+    select()
+    let partenaireDemo: string | undefined
+    if (!EN_LIGNE && a === 'couple' && !enPartie) {
+      const choix = state.members.filter((m) => m.user_id && m.id !== moi.id)
+      if (choix.length) {
+        const i = await choisir({ title: 'Avec qui tester ce jeu à deux ?', actions: choix.map((m) => ({ label: m.display_name })) })
+        if (!choix[i]) return
+        partenaireDemo = choix[i].id
+      }
+    }
+    await agir('suivante', avecVedette(demarrer(jeu.id, a, n), true), partenaireDemo)
+  }
   const reglages = () => { tap(); void agir('suivante', avecVedette(prochaine(jeu.id, null, s?.contenu.amb))) }
 
   // quelqu'un ne répond plus (téléphone posé, appli fermée) : au bout de 20 s, on peut ne plus l'attendre
@@ -172,6 +197,11 @@ function Salon({ jeu }: { jeu: Def }) {
   let bulle: ReactNode = 'J’ouvre le salon…'
   if (erreur) bulle = erreur
   else if (!rpc) bulle = 'Ce jeu se joue en direct : il faut être connecté à la famille.'
+  else if (s && couple && seul && deux && (phase === 'jeu' || phase === 'attente')) {
+    bulle = invitationEnCours
+      ? (phase === 'attente' ? 'Ta réponse est prête. On attend ton partenaire de jeu.' : 'Tu peux déjà répondre en attendant ton partenaire de jeu.')
+      : 'Il faut être deux pour cette manche. Invite la personne de ton choix.'
+  }
   else if (s && phase === 'reglages') bulle = seul ? 'Choisis le thème et le nombre de manches. Préviens la famille pour jouer ensemble !' : 'Choisis le thème et le nombre de manches pour tout le monde.'
   else if (s && phase === 'jeu') bulle = seul && deux ? 'Ce jeu se joue à deux au moins : préviens la famille !' : jeu.id === 'connait' && vedette !== moi.id ? `Mets-toi dans la tête de ${nomDe(gens.get(vedette ?? ''), moi.id)} et réponds comme elle ou lui !` : CONSIGNE[jeu.id]
   else if (s && phase === 'attente' && seul) bulle = deux ? 'Réponse envoyée ! Il faut au moins une autre réponse : préviens la famille.' : 'Un instant…'
@@ -196,15 +226,21 @@ function Salon({ jeu }: { jeu: Def }) {
           // en partie : une ligne, pour laisser la place au jeu (tout tient dans l'écran)
           <div className="flex w-full items-center gap-1.5">
             <span className="soiree-cadre -rotate-1 whitespace-nowrap rounded-lg bg-(--accent) px-2.5 py-1 font-rond text-[14px] font-extrabold text-white">{Math.min(k + 1, total)} / {total}</span>
+            {couple && (
+              <span className="soiree-petit shrink-0 rounded-2xl bg-[#FCE7F3] px-1.5 py-1 text-center text-[11px] font-extrabold leading-tight text-[#111]">
+                💞 Couple
+                {EN_LIGNE && <span className="block text-[10px] font-bold">Salon familial</span>}
+              </span>
+            )}
             <span className="flex-1" />
-            {jeu.id === 'connait' && <button type="button" disabled={!s || joueurs.length < 2} onClick={() => { tap(); if (s) void agir('suivante', avecVedette(s.contenu, true)) }} className="soiree-petit flex h-10 items-center rounded-full bg-[#FEF9EE] px-3 text-[12.5px] font-extrabold whitespace-nowrap text-[#111] disabled:opacity-60" aria-label="Changer de vedette">⭐ Vedette</button>}
+            {jeu.id === 'connait' && <button type="button" disabled={!s || joueurs.length < 2} onClick={() => { tap(); if (s) void agir('suivante', avecVedette(s.contenu, true)) }} className="soiree-petit flex h-10 items-center rounded-full bg-[#FEF9EE] px-3 text-[12.5px] font-extrabold whitespace-nowrap text-[#111] disabled:opacity-60" aria-label="Changer de vedette">⭐<span className={couple ? 'ml-1 max-[360px]:hidden' : 'ml-1'}>Vedette</span></button>}
             <ReactionsJeu session={s && joueurs.length > 1 ? s.id : null} clair />
           </div>
         )}
 
         {/* qui est dans le salon : un ✓ sur ceux qui ont répondu */}
         <div className="mt-2.5 flex w-full flex-wrap items-center justify-center gap-1.5" aria-label="Le salon" aria-live="polite">
-          {joueurs.map((j) => {
+          {(duoDemo ? [moi.id] : joueurs).map((j) => {
             const m = gens.get(j)
             const enJeu = phase !== 'reglages' && phase !== 'charge'
             const fait = !!s && enJeu && (s.reponses ? j in s.reponses : s.ont_repondu.includes(j))
@@ -223,9 +259,9 @@ function Salon({ jeu }: { jeu: Def }) {
               </span>
             )
           })}
-          {absents.length > 0 && (
-            <button type="button" disabled={!aPrevenir.length} onClick={() => void prevenir(aPrevenir)} className="soiree-petit flex min-h-8 items-center rounded-full bg-white px-3 text-[12px] font-extrabold text-[#111] disabled:opacity-70">
-              {aPrevenir.length ? '+ Prévenir la famille' : '✓ Famille prévenue'}
+          {absents.length > 0 && !duoDemo && (!couple || seul) && (
+            <button type="button" disabled={couple ? invitationEnCours : !aPrevenir.length} onClick={() => couple ? void inviterUnePersonne() : void prevenir(aPrevenir)} className="soiree-petit flex min-h-8 items-center rounded-full bg-white px-3 text-[12px] font-extrabold text-[#111] disabled:opacity-70">
+              {couple ? (invitationEnCours ? '✓ Invitation envoyée' : '+ Inviter une personne') : aPrevenir.length ? '+ Prévenir la famille' : '✓ Famille prévenue'}
             </button>
           )}
         </div>
@@ -246,13 +282,15 @@ function Salon({ jeu }: { jeu: Def }) {
               {ambiances.length > 1 && (
                 <>
                   <p className="mb-2 font-rond text-[12px] font-extrabold uppercase tracking-wider text-neutral-600">Le thème</p>
-                  <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label="Thème">
+                  <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Thème">
                     {ambiances.map((a) => (
-                      <button key={a.cle} type="button" role="radio" aria-checked={ambReglee === a.cle} onClick={() => { select(); setAmbChoix(a.cle) }} className="soiree-carte relative flex flex-col items-center rounded-2xl px-1 py-2" style={{ background: ambReglee === a.cle ? '#FDE047' : '#fff' }}>
+                      <button key={a.cle} type="button" role="radio" aria-checked={ambReglee === a.cle} onClick={() => { select(); setAmbChoix(a.cle) }} className="soiree-carte relative flex min-w-0 items-center gap-2 rounded-2xl px-2 py-2 text-left max-[360px]:gap-1 max-[360px]:px-1" style={{ background: ambReglee === a.cle ? '#FDE047' : '#fff' }}>
                         {ambReglee === a.cle && <span className="absolute -right-1.5 -top-2 flex h-6 w-6 items-center justify-center rounded-full border-2 border-[#111] bg-[#1C1917] text-white" aria-hidden="true"><Check size={13} strokeWidth={3.5} /></span>}
-                        <span className="mb-0.5 flex h-9 w-9 items-center justify-center rounded-full border-[2.5px] border-[#111] text-lg" style={{ background: a.fond }} aria-hidden="true">{a.emoji}</span>
-                        <span className="flex grow items-center font-rond text-[12px] font-extrabold leading-tight text-[#111] max-[360px]:text-[11px]">{a.label}</span>
-                        <span className="text-[10.5px] font-bold text-neutral-600">{manches(jeu.id, a.cle).length} {unite[jeu.id]}</span>
+                        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-[2.5px] border-[#111] text-lg max-[360px]:h-7 max-[360px]:w-7 max-[360px]:text-base" style={{ background: a.fond }} aria-hidden="true">{a.emoji}</span>
+                        <span className="flex min-w-0 flex-col leading-tight">
+                          <span className="font-rond text-[12px] font-extrabold text-[#111] max-[360px]:text-[11px]">{a.label}</span>
+                          <span className="text-[10.5px] font-bold text-neutral-600">{manches(jeu.id, a.cle).length} {unite[jeu.id]}</span>
+                        </span>
                       </button>
                     ))}
                   </div>
@@ -274,7 +312,7 @@ function Salon({ jeu }: { jeu: Def }) {
                       )
                     })}
                   </div>
-                  <p className="mt-2 text-center text-[11.5px] font-bold text-neutral-600">Tirage au sort sans doublon.</p>
+                  <p className="mt-2 text-center text-[11.5px] font-bold text-neutral-600">{duoDemo ? 'Choisis ton partenaire de démo à la prochaine étape.' : couple ? 'La maison peut rejoindre le salon et voir les résultats.' : 'Tirage au sort sans doublon.'}</p>
                 </>
               ) : (
                 <p className={`text-center text-[12.5px] font-bold text-neutral-600 ${ambiances.length > 1 ? 'mt-3.5' : ''}`}>Au programme : {dispo} {unite[jeu.id]}, au hasard.</p>

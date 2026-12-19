@@ -712,7 +712,7 @@ export interface Backend {
   chifoumi?(famille: string, proche: string, action: import('./chifoumi').ActionChifoumi, manche?: number, valeur?: string): Promise<import('./chifoumi').Manche>
   suivreChifoumi?(id: string, actualiser: () => void): () => void
   /** Les jeux de soirée en direct : le salon de la famille pour un jeu (soireesDirect.ts). */
-  soiree?(famille: string, jeu: import('./soireesDirect').JeuDirect, action: import('./soireesDirect').ActionDirect, id?: string | null, manche?: number | null, valeur?: unknown): Promise<import('./soireesDirect').SalonDirect>
+  soiree?(famille: string, jeu: import('./soireesDirect').JeuDirect, action: import('./soireesDirect').ActionDirect, id?: string | null, manche?: number | null, valeur?: unknown, partenaireDemo?: string): Promise<import('./soireesDirect').SalonDirect>
   suivreSoiree?(id: string, actualiser: () => void): () => void
   /** Les salons où quelqu'un joue en ce moment (pour « en direct » sur les tuiles). */
   soireesActives?(famille: string): Promise<{ jeu: import('./soireesDirect').JeuDirect; joueurs: string[] }[]>

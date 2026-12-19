@@ -97,8 +97,12 @@ export function NewPartie({ kind, onClose, onStarted, avec }: { kind: PartieKind
   const proches = members.filter((m) => m.user_id && m.id !== me.id)
   const seul = meta.max === 2
   const tour = kind === 'tour'
-  const [who, setWho] = useState<string[]>(avec ?? (seul && proches.length === 1 ? [proches[0].id] : !seul ? [...(tour ? [PANDA] : []), ...proches.slice(0, meta.max - (tour ? 2 : 1)).map((m) => m.id)] : []))
+  const [groupe, setGroupe] = useState<string[]>(avec ?? (seul && proches.length === 1 ? [proches[0].id] : !seul ? [...(tour ? [PANDA] : []), ...proches.slice(0, meta.max - (tour ? 2 : 1)).map((m) => m.id)] : []))
   const [theme, setTheme] = useState(THEMES_QDN[0])
+  const couple = kind === 'quidenous' && theme.cle === 'couple'
+  const [partenaire, setPartenaire] = useState<string | undefined>(proches.length === 1 ? proches[0].id : undefined)
+  // Ne jamais réutiliser la présélection de toute la maison pour une partie en couple.
+  const who = couple ? proches.filter((m) => m.id === partenaire).map((m) => m.id) : groupe
   const [picks, setPicks] = useState<Pick[]>([])
   const [busy, setBusy] = useState(false)
   const input = useRef<HTMLInputElement>(null)
@@ -111,8 +115,9 @@ export function NewPartie({ kind, onClose, onStarted, avec }: { kind: PartieKind
 
   const toggleWho = (id: string) => {
     select()
-    if (seul) return setWho([id])
-    setWho((w) => (w.includes(id) ? w.filter((x) => x !== id) : w.length >= meta.max - 1 ? w : [...w, id]))
+    if (couple) return setPartenaire(id)
+    if (seul) return setGroupe([id])
+    setGroupe((w) => (w.includes(id) ? w.filter((x) => x !== id) : w.length >= meta.max - 1 ? w : [...w, id]))
   }
   const togglePick = (p: Pick) => {
     select()
@@ -178,7 +183,7 @@ export function NewPartie({ kind, onClose, onStarted, avec }: { kind: PartieKind
           Ce jeu se joue à {meta.min} ou plus, toi compris. Il manque encore {meta.min - 1 - proches.length} proche{meta.min - 1 - proches.length > 1 ? 's' : ''} dans la maison : {voitLeCode(state.me) ? 'invite-les' : 'demande à un responsable de les inviter'}, puis revenez jouer !
         </p>
       )}
-      <p className="text-center text-sous text-brume">{seul ? 'Avec qui ?' : `Qui joue ? (${meta.min} joueurs ou plus, toi compris)`}</p>
+      <p className="text-center text-sous text-brume">{couple ? 'Avec qui veux-tu jouer ?' : seul ? 'Avec qui ?' : `Qui joue ? (${meta.min} joueurs ou plus, toi compris)`}</p>
       {proches.length || tour ? (
         <div className="no-bar rangee-persos mt-1.5 flex gap-4 overflow-x-auto px-2">
           {tour && (
@@ -221,19 +226,21 @@ export function NewPartie({ kind, onClose, onStarted, avec }: { kind: PartieKind
         <>
           <fieldset className="mt-5 min-w-0">
             <legend className="mb-2 w-full text-center text-sous font-semibold">Le thème</legend>
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-2 gap-2">
               {THEMES_QDN.map((t) => (
                 <button key={t.cle} type="button" aria-pressed={t.cle === theme.cle} onClick={() => { select(); setTheme(t) }}
-                  className={`flex min-w-0 flex-col items-center rounded-2xl border px-1 py-2 text-[12px] font-bold max-[360px]:text-[11px] ${t.cle === theme.cle ? 'border-teinte bg-teinte text-white' : 'border-current/10 bg-white text-brume'}`}>
+                  className={`flex min-h-14 min-w-0 items-center gap-2 rounded-2xl border px-2 py-1.5 text-left text-[12px] font-bold max-[360px]:text-[11px] ${t.cle === theme.cle ? 'border-teinte bg-teinte text-white' : 'border-current/10 bg-white text-brume'}`}>
                   <span className="text-xl" aria-hidden="true">{t.emoji}</span>
-                  {t.label}
-                  <span className="text-[10.5px] font-medium">{t.cartes.length} questions</span>
+                  <span className="flex min-w-0 flex-col">
+                    {t.label}
+                    <span className="text-[10.5px] font-medium">{t.cartes.length} questions</span>
+                  </span>
                 </button>
               ))}
             </div>
           </fieldset>
-          <p className="mt-3 text-center text-note font-semibold" aria-live="polite">{quiDeNous(nbJoueurs)} {theme.cartes[0]} ?</p>
-          <p className="mt-1 text-center text-note text-brume">{QDN_MANCHES} questions par partie. Chacun vote en secret, puis on découvre les choix.</p>
+          <p className="mt-3 text-center text-note font-semibold" aria-live="polite">{quiDeNous(couple ? 2 : nbJoueurs)} {theme.cartes[0]} ?</p>
+          <p className="mt-1 text-center text-note text-brume">{QDN_MANCHES} questions par partie. {couple ? 'Vous votez à deux. Les résultats sont visibles par la maison.' : 'Chacun vote en secret, puis on découvre les choix.'}</p>
         </>
       )}
       {kind === 'telephone' && <p className="mt-5 text-center text-note text-brume">Chacun écrit une phrase, le suivant la dessine, le suivant devine le dessin… À la fin, on découvre ce que sont devenues les phrases.</p>}

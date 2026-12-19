@@ -122,3 +122,22 @@ test('Qui de nous garde les anciennes questions et tire huit numéros du thème 
     for (const id of ids) assert.equal(themeDeQuestion(id), t)
   }
 })
+
+test('Le thème Couple est distinct des sélections familiales, y compris au moment de rejouer', () => {
+  for (const [jeu, themes] of Object.entries(AMBIANCES_DIRECT)) {
+    assert.equal(themes.filter((t) => t.cle === 'couple').length, 1, jeu)
+    assert.notEqual(prochaine(jeu, null).amb, 'couple')
+    const partie = demarrer(jeu, 'couple', 30)
+    assert.equal(partie.tirage.length, 30)
+    assert.equal(suivanteDansPartie(jeu, partie).amb, 'couple')
+    if (jeu === 'dilemme' || jeu === 'trio') {
+      const couples = new Set(manches(jeu, 'couple').map((c) => c.items.join('|')))
+      assert.ok(manches(jeu, 'tout').every((c) => !couples.has(c.items.join('|'))))
+    }
+  }
+  const theme = THEMES_QDN.find((t) => t.cle === 'couple')
+  assert.equal(theme.debut, 150)
+  assert.equal(themeDeQuestion(149).cle, 'liens')
+  assert.ok(questionsAuHasard().every((id) => themeDeQuestion(id) !== theme))
+  assert.ok(questionsAuHasard(8, theme).every((id) => themeDeQuestion(id) === theme))
+})

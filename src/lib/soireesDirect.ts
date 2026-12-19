@@ -49,7 +49,7 @@ const THEMES = {
   probable: PROBABLE, classe: CLASSE, roles: ROLES, trio: TRIO, dilemme: DILEMME,
 } satisfies Record<JeuDirect, Theme<unknown>[]>
 
-const FONDS = ['#FFFFFF', '#DDD6FE', '#FDA4AF']
+const FONDS = ['#FFFFFF', '#DDD6FE', '#FDA4AF', '#FCE7F3']
 export const AMBIANCES_DIRECT = Object.fromEntries(
   Object.entries(THEMES).map(([jeu, themes]) => [
     jeu, themes.map(({ cle, label, emoji }, i) => ({ cle, label, emoji, fond: FONDS[i % FONDS.length] })),
@@ -58,7 +58,7 @@ export const AMBIANCES_DIRECT = Object.fromEntries(
 
 function cartes<T>(themes: Theme<T>[], amb: string): T[] {
   // Les anciennes parties de dilemmes et de trios utilisaient une pioche unique.
-  if (amb === 'tout') return themes.flatMap((t) => t.cartes)
+  if (amb === 'tout') return themes.filter((t) => t.cle !== 'couple').flatMap((t) => t.cartes)
   return themes.find((t) => t.cle === amb)?.cartes ?? []
 }
 
