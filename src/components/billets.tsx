@@ -2,14 +2,14 @@
 // du billet, gardé avec l'événement. Le jour J, on ouvre la fiche, on touche le billet : il s'affiche en grand sur fond
 // blanc (le QR code se scanne mieux), ou le PDF s'ouvre. Tout le monde dans la maison les voit et peut en ajouter.
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { createPortal } from 'react-dom'
+import { createPortal, flushSync } from 'react-dom'
 import { FileText, Plus, Ticket, Trash2, X } from 'lucide-react'
 import { confirmer } from './ui'
 import { useHome } from '../lib/store'
 import { compressImage, errorText } from '../lib/util'
 import type { Billet, BilletALier } from '../lib/types'
 import { choc, success, tap } from '../lib/haptic'
-import { retirerConfirme } from '../lib/retirer'
+import { apresFeuille } from '../lib/mouvement'
 
 /** Un fichier choisi devient un billet à envoyer : une photo réduite à 2000 px (le QR code reste net), un PDF tel quel. */
 export async function billetDuFichier(f: File): Promise<BilletALier> {
@@ -161,17 +161,41 @@ export function BilletsEvenement({ eventId, createur }: { eventId: string; creat
     } else setVu(b)
   }
   const peutRetirer = (b: Billet) => b.ajoute_par === state.me.id || createur === state.me.id
+  // Retirer un billet de la grille (Elisa, 19 déc. : « quand on supprime un billet, ça fait très bizarre » : sa case
+  // se tassait en hauteur et restait vide le temps de l'envoi, puis tout sautait d'un coup). Maintenant : son image en
+  // grand se ferme, la vignette s'efface sur place, et les suivantes glissent jusqu'à leur nouvelle place (le « + »
+  // avec elles) ; le compte « Billets · n » suit. Si l'envoi échoue, il revient à sa place.
+  const grille = useRef<HTMLDivElement>(null)
   const retirer = async (b: Billet) => {
-    const ok = await confirmer({ title: 'Retirer ce billet ?', message: 'Il ne sera plus gardé avec l’événement, pour personne.', confirm: 'Retirer', destructive: true })
+    const ok = await confirmer({ title: 'Retirer ce billet ?', message: 'Il ne sera plus gardé avec l’événement, pour personne.', confirm: 'Retirer', destructive: true })
     if (!ok) return
-    // son image en grand se ferme, puis sa vignette se referme dans la fiche (Elisa, 17 déc. : « c'est brutal »)
     choc()
     setVu(null)
+    await apresFeuille()
+    const calme = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    const tuile = grille.current?.querySelector<HTMLElement>(`[data-retire="billet:${b.id}"]`)
+    if (tuile && !calme) await tuile.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(0.8)' }], { duration: 200, easing: 'ease-in', fill: 'forwards' }).finished.catch(() => undefined)
+    // les places d'avant, puis la grille sans lui, puis chacun glisse de l'ancienne à la nouvelle
+    const avant = new Map([...(grille.current?.children ?? [])].map((el) => [el as HTMLElement, el.getBoundingClientRect()]))
+    const hauteur = grille.current?.offsetHeight ?? 0
+    const rang = (liste ?? []).findIndex((x) => x.id === b.id)
+    flushSync(() => setListe((l) => (l ?? []).filter((x) => x.id !== b.id)))
+    // une rangée de moins : la grille se resserre en douceur, ce qui suit dans la fiche remonte avec elle
+    const g = grille.current
+    if (g && !calme && g.offsetHeight !== hauteur) g.animate([{ height: `${hauteur}px` }, { height: `${g.offsetHeight}px` }], { duration: 380, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' })
+    if (!calme)
+      for (const [el, r] of avant) {
+        if (!el.isConnected) continue
+        const n = el.getBoundingClientRect()
+        const dx = r.left - n.left
+        const dy = r.top - n.top
+        if (dx || dy) el.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }], { duration: 380, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' })
+      }
     try {
-      await retirerConfirme(`billet:${b.id}`, () => api.retirerBillet(state.family.id, b))
-      setListe((l) => (l ?? []).filter((x) => x.id !== b.id))
+      await api.retirerBillet(state.family.id, b)
       signalerBillets()
     } catch (e) {
+      if (vivant.current) setListe((l) => { const x = [...(l ?? [])]; x.splice(rang < 0 ? x.length : rang, 0, b); return x })
       toast(errorText(e), 'err')
     }
   }
@@ -197,7 +221,7 @@ export function BilletsEvenement({ eventId, createur }: { eventId: string; creat
       </div>
       {/* rangés en grille, trois par ligne : tous visibles, aucun coupé au bord (Elisa, 18 déc. : « optimiser la mise des
           fichiers, car c'est coupé » ; avant, une rangée qu'on faisait glisser, coupée au bord de la carte) */}
-      <div className="mt-2.5 grid grid-cols-3 gap-2.5">
+      <div ref={grille} className="mt-2.5 grid grid-cols-3 gap-2.5">
         {/* le temps de les lire : leurs places, à leur taille */}
         {!liste && Array.from({ length: attendus }, (_, i) => <span key={i} aria-hidden="true" className="block aspect-square w-full animate-pulse rounded-2xl bg-doux ring-1 ring-trait motion-reduce:animate-none" />)}
         {(liste ?? []).map((b) => (
