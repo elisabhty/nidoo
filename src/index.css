@@ -105,6 +105,9 @@
      seul (« Un petit mot, un dessin ou une / carte »). Hérité partout ; une classe text-wrap / text-nowrap l'emporte. */
   body {
     text-wrap: pretty;
+    /* un mot trop long pour sa place (« d'anniversaire » sur un petit écran) passe à la ligne au lieu de déborder sous
+       la tête ou le bouton d'à côté (le tour du 19 déc.) ; sans effet sur les mots qui tiennent */
+    overflow-wrap: break-word;
   }
   h1,
   h2,

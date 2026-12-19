@@ -206,15 +206,18 @@ export function CartesCoursAVenir({ onVoir }: { onVoir: (memberId: string) => vo
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="block wrap-break-word text-corps font-semibold leading-snug">{m.display_name} · {estEnfant(m) ? 'École' : 'Cours'}</span>
-                  <span className={`mt-0.5 block text-note ${auj ? 'font-semibold text-peche-fonce' : 'text-brume'}`}>
+                  {/* aujourd'hui : en noir, comme les événements (la date violette le dit déjà ; Elisa, 19 déc. : « trop de
+                      couleur ») */}
+                  <span className={`mt-0.5 block text-note ${auj ? 'font-semibold text-encre' : 'text-brume'}`}>
                     {[quandJour(j.jour), r.debut && r.fin ? `${heureDite(r.debut)} – ${heureDite(r.fin)}` : '', r.cantine ? 'Cantine' : ''].filter(Boolean).join(' · ')}
                   </span>
-                  {/* les cours phares, l'annulé, le cartable : des mots de couleur, plus des pastilles (Elisa, 11 déc.) */}
+                  {/* les cours phares, l'annulé, le cartable : des mots, plus des pastilles (Elisa, 11 déc.). La couleur reste à
+                      l'emoji du cours ; seul un cours annulé reste en pêche, c'est ce qu'il faut voir (19 déc.) */}
                   <span className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5">
                     {r.phares.map((c) => {
                       const a = apparence(c.titre)
                       return (
-                        <span key={c.cle} className="inline-flex items-center gap-1 text-note font-semibold" style={{ color: COULEURS[a.couleur].texte }}>
+                        <span key={c.cle} className="inline-flex items-center gap-1 text-note font-semibold text-encre/80">
                           <span aria-hidden="true">{a.emoji}</span> {c.titre}
                         </span>
                       )
@@ -225,7 +228,7 @@ export function CartesCoursAVenir({ onVoir }: { onVoir: (memberId: string) => vo
                       </span>
                     )}
                     {r.preparatifs.length > 0 && (
-                      <span className={`text-note font-semibold ${toutPret ? 'text-vert-fonce' : 'text-brume'}`}>
+                      <span className="text-note font-semibold text-brume">
                         {toutPret ? '✓ Tout est prêt' : `🎒 ${faits}/${r.preparatifs.length} à préparer`}
                       </span>
                     )}

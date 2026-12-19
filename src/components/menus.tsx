@@ -564,7 +564,7 @@ export function MenusSemaine({ ouvrirRecette, onCourses, demande }: { /** la Mai
             </div>
             <div className="mt-3 grid grid-cols-3 gap-2 border-t border-trait pt-3">
               {([['Protéines', chiffres.p], ['Glucides', chiffres.g], ['Lipides', chiffres.l]] as const).map(([label, v]) => (
-                <div key={label} className="min-w-0 rounded-[16px] bg-fond px-3 py-2">
+                <div key={label} className="min-w-0 rounded-[16px] bg-fond px-3 py-2 max-[359px]:px-2">
                   <p className="whitespace-nowrap font-rond text-[16px] font-bold leading-tight">{Math.round(v)} g</p>
                   <p className="truncate text-mini font-semibold text-brume">{label}</p>
                 </div>
@@ -800,7 +800,8 @@ export function MenusSemaine({ ouvrirRecette, onCourses, demande }: { /** la Mai
               <span className="mt-0.5 block text-mini font-semibold text-brume">repas</span>
             </div>
             <div className="min-w-0 border-l border-trait px-3">
-              <span className="block font-rond text-[22px] font-bold leading-tight">≈ {bilan.budget} €</span>
+              {/* (« ≈ 15 € » reste sur une ligne : sur un petit écran le € passait seul dessous) */}
+              <span className="block whitespace-nowrap font-rond text-[22px] font-bold leading-tight max-[359px]:text-[19px]">≈&nbsp;{bilan.budget}&nbsp;€</span>
               <span className="mt-0.5 block text-mini font-semibold text-brume">estimés</span>
             </div>
             <div className="min-w-0 border-l border-trait pl-3">

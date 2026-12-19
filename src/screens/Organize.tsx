@@ -1740,7 +1740,8 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
             <button ref={i.id === raccourci?.tache ? ligneVisee : undefined} onClick={(e) => basculer(i, e.currentTarget)} className={`presse-ligne flex min-w-0 flex-1 items-center gap-3 pl-4 pr-3 text-left ${evenement ? 'min-h-[44px] pb-0 pt-2' : 'min-h-[54px] py-2'} ${i.id === raccourci?.tache ? 'focus:bg-teinte-doux' : ''} ${!tache && !editing ? 'rounded-r-[16px]' : ''}`} aria-label={`Cocher ${i.title}${auteur ? `, ajouté par ${auteur.display_name}` : ''}`}>
               {barres.includes(i.id) ? <span className="coche-saut flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-teinte text-white"><Check size={17} strokeWidth={3.2} /></span> : <Coche fait={false} />}
               <span className="min-w-0 flex-1">
-                <span className="block text-corps"><span data-nom="" data-titre-ligne={cleDe(i)} className={barres.includes(i.id) ? 'barre-lente' : ''}>{tache ? i.title : art.nom}</span></span>
+                {/* (un long mot se coupe avec un tiret, à la française, plutôt que de passer sous la tête d'à côté) */}
+                <span className="block text-corps hyphens-auto"><span data-nom="" data-titre-ligne={cleDe(i)} className={barres.includes(i.id) ? 'barre-lente' : ''}>{tache ? i.title : art.nom}</span></span>
                 {!tache && !editing && estVague(art.nom) && <span className="mt-0.5 block text-note font-semibold text-peche-fonce">{decomposes.includes(i.id) ? 'D’autres ?' : 'Lesquels ?'}</span>}
               </span>
               {who && <Avatar m={who} size={28} />}

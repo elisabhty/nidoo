@@ -248,6 +248,7 @@ export function Corbeille({ onBack, retour = 'Albums' }: { onBack: () => void; r
   return (
     <Screen
       title="Suppressions récentes"
+      barreClasse="inset-x-[118px]"
       leading={
         <button onClick={() => { tap(); onBack() }} className="presse verre flex h-11 items-center gap-0.5 rounded-full pl-1.5 pr-3.5 text-appel font-semibold" aria-label={`Retour : ${retour}`}>
           <ChevronLeft size={22} strokeWidth={2.4} className="shrink-0" />

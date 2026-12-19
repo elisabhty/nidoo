@@ -133,7 +133,8 @@ function FolderCard({ folder, cover, line, last, onOpen, onEdit }: { folder: Fol
         <span className={`block truncate text-mini ${cover ? 'text-white/80' : 'text-encre/65'}`}>{Ago(new Date(last).toISOString())}</span>
       </span>
     </button>
-    {onEdit && <div className="absolute right-3 top-2"><ActionModifier label="Renommer" nom={folder.name} onClick={onEdit} /></div>}
+    {/* « Renommer » sur une petite pastille claire : posé à même l'image, son violet se mêlait au dessin (le tour du 19 déc.) */}
+    {onEdit && <div className="absolute right-2.5 top-1.5 [&_button>span]:rounded-full [&_button>span]:bg-white/85 [&_button>span]:px-2.5 [&_button>span]:py-1 [&_button>span]:shadow-[0_1px_4px_rgba(29,26,43,0.12)] [&_button>span]:backdrop-blur-sm"><ActionModifier label="Renommer" nom={folder.name} onClick={onEdit} /></div>}
     </div>
   )
 }
@@ -452,10 +453,16 @@ export function FolderView({ id, onBack, retour = 'Le fil' }: { id: string; onBa
               <ChevronLeft size={22} strokeWidth={2.4} className="shrink-0" />
               <span className="truncate">{retour}</span>
             </button>
-            <p className={`pointer-events-none absolute inset-x-[34%] truncate text-center text-corps font-semibold transition-opacity duration-200 ${scrolled ? 'opacity-100' : 'opacity-0'}`}>{folder.name}</p>
+            {/* le nom de l'album dans la barre, une fois la couverture passée : entre les boutons, jamais dessous (sur un
+                petit écran il chevauchait « Albums » et « ··· ») ; « Ajouter » se replie alors en « + » pour lui laisser
+                la place (Elisa, 19 déc. : le tour avant la mise en prod) */}
+            <p className={`pointer-events-none absolute inset-x-[118px] truncate text-center text-corps font-semibold transition-opacity duration-200 ${scrolled ? 'opacity-100' : 'opacity-0'}`}>{folder.name}</p>
             <div className="flex items-center gap-2">
               <Rond label="Options de l’album" onClick={menu}><Ellipsis size={20} /></Rond>
-              <button onClick={add} className="presse ajout-plus glass-tinted flex min-h-11 items-center gap-1 rounded-full pl-2.5 pr-3.5 text-sous font-semibold text-white"><Plus size={19} />Ajouter</button>
+              <button onClick={add} aria-label="Ajouter" className={`presse ajout-plus glass-tinted flex min-h-11 min-w-11 items-center justify-center rounded-full text-sous font-semibold text-white transition-[padding] duration-200 ${scrolled ? 'px-2.5' : 'pl-2.5 pr-3.5'}`}>
+                <Plus size={19} className="shrink-0" />
+                <span aria-hidden="true" className={`overflow-hidden whitespace-nowrap transition-[max-width,opacity,margin] duration-200 ${scrolled ? 'ml-0 max-w-0 opacity-0' : 'ml-1 max-w-[80px] opacity-100'}`}>Ajouter</span>
+              </button>
             </div>
           </div>
         </div>

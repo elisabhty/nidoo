@@ -197,6 +197,8 @@ export default function Family({ onGuide, onInstaller, onRetour }: { onGuide: ()
         principal
         title="Notre famille"
         leading={<RetourAccueil onClick={onRetour} />}
+        // le titre de la barre à côté de « ‹ Accueil », pas dessous (sur un petit écran ils se chevauchaient)
+        barreClasse="left-[150px] right-5"
       >
         <div className="mx-4 mb-4"><Segments passage value={section} onChange={setSection} options={[{key:'proches',label:'Mes proches'},{key:'maison',label:'Mes maisons'},{key:'reglages',label:'Réglages'}]} /></div>
         {admin && state.requests.length > 0 && (
