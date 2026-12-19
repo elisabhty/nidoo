@@ -6,7 +6,7 @@
 // son lieu), qu'on vérifie dans la fiche « Nouvel événement » avant de l'ajouter.
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { CalendarCheck, Camera, ClipboardPaste, FileText, Link, Paperclip, QrCode, Sparkles, type LucideIcon } from 'lucide-react'
+import { CalendarCheck, Camera, ClipboardPaste, FileText, Link, Paperclip, QrCode, RotateCcw, Sparkles, type LucideIcon } from 'lucide-react'
 import { Art, Btn, Sheet } from './ui'
 import { useHome } from '../lib/store'
 import { lienEnvie } from '../lib/envies'
@@ -159,6 +159,8 @@ export function EvenementDepuisLienSheet({ onClose, onLu, depart }: { onClose: (
   const fromFichier = useRef(false)
   const vivant = useRef(true)
   const tour = useRef(0)
+  // d'où venait la dernière lecture : « Réessayer » rouvre le QR code s'il venait de là
+  const [parQr, setParQr] = useState(false)
   useEffect(() => { vivant.current = true; return () => { vivant.current = false } }, [])
 
   const fini = (n: number, r: EvenementLu) => {
@@ -229,6 +231,7 @@ export function EvenementDepuisLienSheet({ onClose, onLu, depart }: { onClose: (
     }
   }
   const qr = (t: string) => {
+    setParQr(true)
     const l = lienEnvie(lienDuCode(t))
     billet.current = null
     if (l) return void lireLien(l)
@@ -260,6 +263,17 @@ export function EvenementDepuisLienSheet({ onClose, onLu, depart }: { onClose: (
   }, [fichier0, texte0]) // eslint-disable-line react-hooks/exhaustive-deps
   const aLaMain = () => onLu(lu ? evenementDepuisLien(lu, state.family.id) : evenementDepuisLien({ genre: 'sortie', titre: '', date: '', heure: '', date_fin: '', heure_fin: '', lieu: '', note: '', image: null, lien: lienEnvie(url.trim()) ?? '', site: '' }, state.family.id), billet.current)
   const lit = lecture.e === 'lecture'
+  // rien trouvé (ou pas pu lire) : la réponse prend la place de la lecture, au même endroit, avec de quoi repartir ; les
+  // sources (et la caméra du QR code) ne reviennent qu'avec « Réessayer » (Elisa, 19 déc. : « c'est brutal », et il
+  // fallait faire défiler sous la caméra pour voir qu'il n'avait rien trouvé)
+  const rate_ = lecture.e === 'souci' || lecture.e === 'vide'
+  const reessayer = () => {
+    tap()
+    tour.current++
+    setApercu(null)
+    billet.current = null
+    setLecture({ e: 'rien' })
+  }
 
   return createPortal(
     <Sheet title="Importer un événement" onClose={onClose}>
@@ -289,23 +303,34 @@ export function EvenementDepuisLienSheet({ onClose, onLu, depart }: { onClose: (
             </button>
           )}
         </div>
-        {!lit && <SourcesDocument scan0={!!depart?.scan} onFichier={(f) => void fichier(f)} onQr={qr} consigneQr="Vise le QR code du billet ou de l’affiche." />}
+        {!lit && !rate_ && <SourcesDocument scan0={!!depart?.scan || parQr} onFichier={(f) => (setParQr(false), void fichier(f))} onQr={qr} consigneQr="Vise le QR code du billet ou de l’affiche." />}
         {lit && (
           <div role="status" className="anim-fondu flex items-center gap-3 rounded-groupe bg-teinte-doux p-3">
             {apercu?.image ? (
               <img src={apercu.image} alt="" className="h-[52px] w-[52px] shrink-0 animate-pulse rounded-xl object-cover motion-reduce:animate-none" />
             ) : (
-              <Art name="avatar-panda" size={46} className="shrink-0 animate-pulse motion-reduce:animate-none" />
+              // la mascotte de Nidoo, le panda roux, les yeux qui brillent : il cherche
+              <Art name="humeur-motive" size={46} className="shrink-0 animate-pulse motion-reduce:animate-none" />
             )}
             <p className="text-sous font-semibold text-teinte-fonce">{LIT[lecture.quoi]}</p>
           </div>
         )}
-        {lecture.e === 'souci' && <p role="status" className="rounded-2xl bg-doux px-3 py-2 text-note text-brume">{lecture.texte}</p>}
-        {lecture.e === 'vide' && <p role="status" className="rounded-2xl bg-doux px-3 py-2 text-note text-brume">Je n’ai pas trouvé d’événement là-dedans (pas de date, pas de lieu).</p>}
-        {(lecture.e === 'souci' || lecture.e === 'vide') && (
-          <Btn type="button" kind="teinte" onClick={aLaMain}>
-            <CalendarCheck size={18} aria-hidden="true" /> Créer l’événement à la main
-          </Btn>
+        {rate_ && (
+          <div role="status" className="anim-fondu rounded-groupe bg-doux p-3">
+            <div className="flex items-center gap-3">
+              <Art name="humeur-bof" size={46} className="shrink-0" />
+              <p className="text-sous font-semibold text-encre/80">{lecture.e === 'vide' ? 'Je n’ai pas trouvé d’événement là‑dedans : pas de date, pas de lieu.' : lecture.texte}</p>
+            </div>
+            {/* (sur un petit écran : l'un sous l'autre, « Créer à la main » en premier) */}
+            <div className="mt-3 flex gap-2 max-[359px]:flex-col-reverse">
+              <button type="button" onClick={reessayer} className="presse flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-full bg-carte px-3 text-sous font-semibold text-teinte-fonce shadow-carte">
+                <RotateCcw size={16} strokeWidth={2.4} aria-hidden="true" /> Réessayer
+              </button>
+              <button type="button" onClick={aLaMain} className="presse flex min-h-11 flex-[1.5] items-center justify-center gap-1.5 rounded-full bg-teinte px-3 text-sous font-bold text-white">
+                <CalendarCheck size={17} aria-hidden="true" /> Créer à la main
+              </button>
+            </div>
+          </div>
         )}
       </form>
     </Sheet>,

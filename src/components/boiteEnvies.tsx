@@ -1117,7 +1117,7 @@ export function GarderEnvieSheet({ lien: lienInitial = '', genre: genreInitial, 
           {apercu ? (
             <img src={apercu} alt="" className="h-[52px] w-[52px] shrink-0 animate-pulse rounded-xl object-cover motion-reduce:animate-none" />
           ) : (
-            <Art name="avatar-panda" size={46} className="shrink-0 animate-pulse motion-reduce:animate-none" />
+            <Art name="humeur-motive" size={46} className="shrink-0 animate-pulse motion-reduce:animate-none" />
           )}
           <p className="text-sous font-semibold text-teinte-fonce">{LIT_ENVIE[lecture.quoi]}</p>
         </div>

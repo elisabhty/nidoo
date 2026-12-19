@@ -468,7 +468,7 @@ export default function Home({ go, ouvrirPublication, active = true }: { go: (t:
                 titre="Ton humeur du jour"
                 detail={humeurDuJour ? humeurDuJour.label : 'Partager mon humeur'}
                 accent={!humeurDuJour}
-                icone={humeurDuJour && me.mood ? <Smiley mood={me.mood} size={30} /> : <Art name="avatar-panda" size={32} />}
+                icone={humeurDuJour && me.mood ? <Smiley mood={me.mood} size={30} /> : <Art name="humeur-heureux" size={32} />}
                 teinte="creme"
                 onClick={() => setSheet({ k: 'humeur' })}
               />
