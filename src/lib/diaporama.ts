@@ -507,17 +507,11 @@ export async function chargerRessources(d: Diaporama, r: Ressources = { images: 
   return r
 }
 
-let dispo: Promise<Set<Musique>> | null = null
-/** Les musiques vraiment là (un fichier audio, pas une page d'erreur) : on ne propose que celles-ci. */
+/** Les musiques proposées : toutes, elles sont dans l'appli (public/sons). On ne les cherche plus une à une sur le
+ *  réseau : dans l'appli iPhone, la page les trouvait toutes absentes, et ne proposait que « Sans musique » (Elisa,
+ *  19 déc.). */
 export function musiquesDispo(): Promise<Set<Musique>> {
-  dispo ??= Promise.all(
-    MUSIQUES.map((m) =>
-      fetch(m.src, { method: 'HEAD' })
-        .then((r) => (r.ok && (r.headers.get('content-type') ?? '').startsWith('audio') ? m.cle : null))
-        .catch(() => null),
-    ),
-  ).then((l) => new Set(l.filter((x): x is Musique => !!x)))
-  return dispo
+  return Promise.resolve(new Set(MUSIQUES.map((m) => m.cle)))
 }
 
 const musiques = new Map<Musique, Promise<AudioBuffer | null>>()

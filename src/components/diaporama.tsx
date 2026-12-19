@@ -142,12 +142,6 @@ function EditeurDiaporama({ folder, photos, onClose }: { folder: Folder; photos:
   const diapo = d?.diapos[Math.min(sel, (d?.diapos.length ?? 1) - 1)]
   const changer = (f: (x: Diapo) => Diapo) => setD((v) => (v ? { ...v, diapos: v.diapos.map((x, k) => (k === sel ? f(x) : x)) } : v))
   const regler = (p: Partial<Diaporama>) => setD((v) => (v ? { ...v, ...p } : v))
-  // une musique choisie qui n'est pas (encore) là (« Tout doux », celle d'un diaporama neuf) : la première qui l'est,
-  // plutôt qu'un diaporama muet. (Sans réseau, aucune n'est trouvée : on ne touche à rien.)
-  useEffect(() => {
-    if (!dispo?.size || !d?.musique || dispo.has(d.musique)) return
-    regler({ musique: MUSIQUES.find((m) => dispo.has(m.cle))?.cle ?? null })
-  }, [dispo, d?.musique]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // l'aperçu : la photo choisie, qui se joue en boucle (figée pendant qu'on la règle, pour bien voir son texte)
   const toile = useRef<HTMLCanvasElement>(null)
