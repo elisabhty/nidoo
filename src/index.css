@@ -171,10 +171,12 @@
 }
 
 @utility presse-ligne {
-  /* le toucher d'une ligne : un voile violet très léger, plus de gros gris (Elisa, 21 novembre) */
+  /* le toucher d'une ligne : un voile gris très clair, comme dans les réglages de l'iPhone (Elisa, 19 déc. : « un peu
+     gris très clair » ; avant, un voile violet, qui se confondait avec les cartes lavande ; et pas le gros gris du
+     21 novembre) */
   transition: background-color 0.22s ease;
   &:active {
-    background-color: rgba(112, 80, 213, 0.05);
+    background-color: rgba(60, 56, 82, 0.06);
     transition-duration: 0s;
   }
 }
