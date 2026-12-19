@@ -208,6 +208,16 @@ const ENCRE = '#201b2e'
  * s'ouvre dessous (ce qui s'est passé, et « + » pour ajouter ce jour-là) ; on le retouche, elle se referme. Un jour passé
  * où il ne s'est rien passé ne mène nulle part, comme dans la vue Semaine.
  */
+/** Descendre jusqu'à la carte d'un jour dans la liste « À venir », qui s'éclaire un instant d'un contour violet. */
+function allerA(carte: HTMLElement, avant: () => void) {
+  avant()
+  const calme = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+  carte.scrollIntoView({ behavior: calme ? 'auto' : 'smooth', block: 'center' })
+  carte.classList.remove('jour-trouve')
+  void carte.offsetWidth
+  carte.classList.add('jour-trouve')
+}
+
 function RubanSemaine({ onOpen, onAdd }: { onOpen: (o: Ouvert) => void; onAdd: (day: Date) => void }) {
   const { state } = useHome()
   const retraits = useRetraits()
@@ -222,6 +232,17 @@ function RubanSemaine({ onOpen, onAdd }: { onOpen: (o: Ouvert) => void; onAdd: (
       .sort(ordreAgenda),
   )
   const n = days.findIndex((d) => todayKey(d) === choisi)
+  // le jour ouvert vient de recevoir ce qu'on y a ajouté (« + ») : il est maintenant dans la liste dessous, on le referme
+  // et on y descend, plutôt que de le montrer deux fois (Elisa, 19 déc.)
+  const nb = n >= 0 ? byDay[n].length : 0
+  useEffect(() => {
+    if (!choisi || !nb) return
+    const t = window.setTimeout(() => {
+      const carte = document.querySelector<HTMLElement>(`[data-jour-avenir="${choisi}"]`)
+      if (carte) allerA(carte, () => setChoisi(null))
+    }, 420)
+    return () => window.clearTimeout(t)
+  }, [choisi, nb])
   return (
     <>
       <div className="groupe mx-4 px-2 pb-2 pt-2.5 shadow-carte">
@@ -248,15 +269,7 @@ function RubanSemaine({ onOpen, onAdd }: { onOpen: (o: Ouvert) => void; onAdd: (
                   // un jour déjà dans la liste dessous (aujourd'hui, ou plus tard, avec ce qui est prévu) : on y va et sa carte
                   // s'éclaire, au lieu de le répéter sous le ruban (Elisa, 19 déc. : « ça fait comme un doublon »)
                   const carte = byDay[i].length ? document.querySelector<HTMLElement>(`[data-jour-avenir="${k}"]`) : null
-                  if (carte) {
-                    setChoisi(null)
-                    const calme = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-                    carte.scrollIntoView({ behavior: calme ? 'auto' : 'smooth', block: 'center' })
-                    carte.classList.remove('jour-trouve')
-                    void carte.offsetWidth
-                    carte.classList.add('jour-trouve')
-                    return
-                  }
+                  if (carte) return allerA(carte, () => setChoisi(null))
                   setChoisi(pris ? null : k)
                 }}
                 className={`flex flex-col items-center gap-1 rounded-[14px] py-1.5 transition-colors ${efface ? '' : 'presse'} ${pris ? 'bg-teinte-doux' : ''}`}
@@ -387,7 +400,7 @@ function JoursAgenda({ jours: tous, onOpen, onAdd, refs, className = '', sansPas
                   {retrait ? (
                     <LigneRetiree nom={titreCalendrier(e)} retrait={retrait} icone={<span data-reste="image" className="shrink-0"><EventIcon event={e} size={30} /></span>} className={`min-h-[60px] gap-2.5 py-2 pr-2 ${i || fe ? 'border-t border-trait' : ''}`} />
                   ) : (
-                  <LigneEvt id={`jour-${k}-${e.id}`} onOpen={() => onOpen({ e, at })} className={`flex min-h-[60px] items-center gap-2.5 py-2 pr-2 ${i || fe ? 'border-t border-trait' : ''} ${evtsConnus.has(e.id) ? '' : 'ligne-arrive'}`}>
+                  <LigneEvt id={`jour-${k}-${e.id}`} onOpen={() => onOpen({ e, at })} className={`flex min-h-[60px] items-center gap-2.5 py-2 pr-2 ${i || fe ? 'border-t border-trait' : ''} ${evtsConnus.has(e.id) ? '' : 'ligne-arrive-pop'}`}>
                     <span data-reste="image" className="shrink-0"><EventIcon event={e} size={30} /></span>
                     <span className="min-w-0 flex-1">
                       <span id={`jour-${k}-${e.id}-t`} data-nom="" aria-hidden="true" className="block wrap-break-word text-corps">{titreCalendrier(e)}</span>
