@@ -380,6 +380,9 @@ export function CeSoir({ go, onQuand }: { go: (t: Go) => void; /** de quel repas
   const entree = sens > 0 ? 'anim-glisse-g' : sens < 0 ? 'anim-glisse-d' : ''
   // sur un tout petit écran, l'image laisse sa place au nom
   const taille = window.innerWidth < 360 ? 56 : 76
+  // l'étiquette dit déjà « À réchauffer » ou « À préparer », avec sa casserole : pas de pastille batch en plus sur l'image
+  // (Elisa, 19 déc. : la même icône deux fois) ; quand l'étiquette dit autre chose, la pastille reste le seul signe
+  const batchDit = !!plat?.batch && mot?.cle !== cleRepas && !(alerte?.grave && !fait && !passe) && (fait || !passe)
   const FLECHE = 'presse cible grid h-9 w-9 shrink-0 place-items-center rounded-full bg-neutre text-encre/75'
   return (
     <>
@@ -407,7 +410,7 @@ export function CeSoir({ go, onQuand }: { go: (t: Go) => void; /** de quel repas
                 <div className="flex min-h-[98px] items-center gap-3">
                   <button ref={image} type="button" onClick={ouvrir} tabIndex={-1} aria-hidden="true" className="presse shrink-0">
                     {/* elle arrive quand on vient de la poser, et rebondit quand on ajoute un convive */}
-                    <span key={`${plat.id}-${rebonds}`} className={`block ${rebonds ? 'plat-rebond' : recu?.pose && recu.jour === jour ? 'idee-visuel' : ''}`}><Vignette r={r} titre={plat.titre} taille={taille} batch={plat.batch} grand /></span>
+                    <span key={`${plat.id}-${rebonds}`} className={`block ${rebonds ? 'plat-rebond' : recu?.pose && recu.jour === jour ? 'idee-visuel' : ''}`}><Vignette r={r} titre={plat.titre} taille={taille} batch={plat.batch && !batchDit} grand /></span>
                   </button>
                   <div className="min-w-0 flex-1">
                     {alerte?.grave && <span className="mb-0.5 flex items-center gap-1 text-mini font-bold text-[#C0392B]"><TriangleAlert size={13} strokeWidth={2.6} className="shrink-0" aria-hidden="true" /> {alerte.texte}</span>}
